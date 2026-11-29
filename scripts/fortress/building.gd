@@ -166,7 +166,7 @@ func update_need(fort: Node) -> bool:
 	match kind:
 		"scrapyard", "woodcutter":
 			resting = fort.wood >= fort.wood_cap() - 1 if not resting else fort.wood >= fort.wood_cap() * 0.85
-		"mushroom":
+		"mushroom", "gatherer":
 			resting = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
 		"workshop":
 			resting = fort.bows_total() >= fort.residents.size()
@@ -182,7 +182,7 @@ func rest_reason() -> String:
 	match kind:
 		"workshop": return "genug Bögen"
 		"scrapyard", "woodcutter": return "Holzlager voll"
-		"mushroom": return "Nahrungslager voll"
+		"mushroom", "gatherer": return "Nahrungslager voll"
 	return ""
 
 
