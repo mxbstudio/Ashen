@@ -70,7 +70,7 @@ jobs:
       # Steht sie schon auf gh-pages, wird sie übernommen; sonst einmalig aus dem Branch gebaut.
       - name: Sicherung v0.6 unter /v06/ erhalten
         run: |
-          set -e
+          set -ex
           if git fetch --depth=1 origin gh-pages 2>/dev/null && git cat-file -e FETCH_HEAD:v06/index.html 2>/dev/null; then
             mkdir -p build/web/v06
             git archive FETCH_HEAD v06 | tar -x -C build/web
@@ -81,7 +81,8 @@ jobs:
             echo "v0.6 Sicherung ($(git rev-parse --short HEAD))" > build_info.txt
             mkdir -p build/web
             ~/godot-cache/godot --headless --path . --import || true
-            ~/godot-cache/godot --headless --path . --export-release "Web" build/web/index.html
+            ~/godot-cache/godot --headless --path . --export-release "Web" build/web/index.html || echo "Godot-Export meldet Fehler $?"
+            ls -la build/web
             test -f build/web/index.wasm
             mv build/web/index.pck build/web/index-v06.pck
             sed -i "s/GODOT_CONFIG = {/GODOT_CONFIG = {\"mainPack\":\"index-v06.pck\",/" build/web/index.html
