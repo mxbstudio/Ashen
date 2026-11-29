@@ -1,15 +1,18 @@
 # Aschen – Fortschritt
 
-**Stand: v0.4 „Bewohner mit eigenem Leben“ ist gesichert (Branch `aschen-v0.4`, spielbar unter `/v04/`). Als Nächstes: Umbau zur Mauer-Idee. Davor v0.3 „Tiefe“: Leiste als Puzzle (Kombos, Abzweigungen, Talismane), Bewohner mit Eigenleben, Wahnsinn.** v0.2 fertig bis auf Werte-Feinschliff. Prototyp v0.1 war fertig mit Build #14.
+**Stand: v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`). Als Nächstes: Umbau zur Mauer-Idee. Davor v0.5 „Tag und Nacht“ (Max: „Passt soweit alles“), v0.4 „Bewohner mit eigenem Leben“, v0.3 „Tiefe“.** Prototyp v0.1 war fertig mit Build #14.
 
-## Sicherung von v0.4 (vor dem Umbau)
-- **Branch `aschen-v0.4`** = Stand von v0.4 (Commit `f0144d0`). Wird nicht mehr verändert, dient zum Wiederherstellen.
-  (Ein Git-Tag ließ sich aus der Claude-Umgebung nicht pushen, der Branch reicht.)
-- **Spielbar unter https://mxbstudio.github.io/Ashen/v04/**: Die Action „Web-Export“ übernimmt den Ordner `v04/`
-  bei jedem Build aus `gh-pages` (oder baut ihn einmalig aus dem Branch neu). Pushes auf `aschen-v0.4` lösen keinen Build aus.
+## Sicherung von v0.6 (vor dem Umbau)
+- **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
+  `claude/inspiring-hopper-ct8n3b`). Wird nicht mehr verändert, dient zum Wiederherstellen.
+  (Ein Git-Tag ließ sich aus der Claude-Umgebung nicht pushen, der Branch reicht. Der Branch `aschen-v0.4`
+  ist eine versehentlich angelegte ältere Sicherung und kann gelöscht werden.)
+- **Spielbar unter https://mxbstudio.github.io/Ashen/v06/**: Die Action „Web-Export“ übernimmt den Ordner `v06/`
+  bei jedem Build aus `gh-pages` (oder baut ihn einmalig aus dem Branch neu). Pushes auf die Sicherungs-Branches
+  lösen keinen Build aus.
 - **Achtung Speicherstand:** Beide Versionen laufen auf derselben Seite und teilen sich den Browser-Speicher
   (`user://spielstand.json`). Die neue Version muss deshalb **einen eigenen Dateinamen** bekommen
-  (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.4.
+  (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
 **Geplant: Aschen mit der neuen Idee „Die Mauer“ verbinden** (Max' Whiteboard „Aufbausimulation –
@@ -27,10 +30,11 @@ Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4). Kurz:
 
 Einschätzung (mit Max besprochen): machbar, etwa **6–9 Etappen**. Größte Brocken: Warensystem (ca. 15 Güter statt 3),
 Felder und Vieh, viele Gebäude, und **150–200 Einwohner am Handy** (Leistung zuerst ausprobieren, ggf. vereinfachen).
+Tag und Nacht (v0.5) und das Ziel „Überlebe 10 Nächte“ (v0.6) gibt es schon – mit Max klären, ob das Ziel bleibt.
 Empfehlung: Aschen selbst umbauen (Festung → Lager am Tor, Hüter → Held), nicht als zweiten Modus.
-**Zu Beginn mit Max klären:** umbauen oder zweiter Modus? Tag/Nacht (war vorher als nächster Schritt geplant)
-gleich mit einbauen? Dann Etappenplan festlegen. Erster Meilenstein-Vorschlag: Schauplatz Mauer + Trupps,
-neues Warensystem, Ausbaustufen 1–2.
+**Zu Beginn mit Max klären:** umbauen oder zweiter Modus? Dann Etappenplan festlegen. Erster Meilenstein-Vorschlag:
+Schauplatz Mauer + Trupps, neues Warensystem, Ausbaustufen 1–2.
+(Max' Test-Rückmeldung zu v0.6 – Länge, Belagerungen – steht noch aus.)
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
@@ -201,6 +205,53 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
 - **Gebiete erhellen statt selbst sammeln**: Draußen Gebiete hell machen (z. B. per Leuchtfeuer), dann Bewohner als Holzfäller und Jäger/Sammler dorthin schicken.
 - **Gebäude-Upgrades.**
 - **Begehbarer Wachturm**: erhöht stehen und von dort schießen.
+
+---
+
+# Version v0.6 – Überlebe 10 Nächte (zum Testen)
+
+Max hat „Klares Ziel + Nächte“ als nächste Etappe gewählt (erster Schritt zu „Jede Partie anders“).
+
+- **Ziel: 10 Nächte überleben.** Die Uhr zeigt „Tag 3/10 · Freizeit 0:45“. Startmeldung „Überlebe 10 Nächte.“
+- **Belagerungen kommen nachts** statt alle 8 Minuten: in **Nacht 2, 4, 6, 8** und in der **letzten Nacht** (10).
+  Nacht 1 ist eine Schonfrist. Die Glocke läutet zu Beginn der Nachtruhe; das Vorzeichen (Feuer flackert)
+  kommt 30 s vorher. Größe wie bisher: 18, 24, 30, 36 Angreifer.
+- **Morgens Bescheid**: „Heute Nacht: Belagerung!“ bzw. „Die letzte Nacht – der letzte Sturm kommt!“.
+  Neben der Sonne steht dann ein roter Punkt, nachts wird der Mond rot (Blutmond).
+- **Letzter Sturm** in Nacht 10: **40 Angreifer**. Hält das Tor → **Sieg** („10 Nächte überstanden“).
+  Fällt es → ein Bewohner stirbt, und sie kommen in der **nächsten Nacht wieder** (bis das Tor hält).
+- **Der Hauptmann ist jetzt freiwillig**: Wer ihn vorher besiegt, hat im letzten Sturm nur **26** statt 40 Angreifer
+  (vorher war er Pflicht und löste den letzten Sturm aus).
+- Weggefallen: `siege_interval` (alle 8 min) und `siege_retry_delay`. Neu in `scripts/config.gd`:
+  `nights_to_win` 10, `siege_first_night` 2, `siege_every` 2, `final_siege_size` 40 (vorher 30),
+  `final_siege_size_boss` 26. Im Werte-Menü: „Nächte bis zum Sieg“, „Belagerung jede … Nacht“.
+- Speicherstand: Anzahl Belagerungen und die Nacht der letzten Belagerung (ältere Stände laden weiter).
+- Automatisch geprüft (Godot 4.7.2): Belagerungsnächte 2/4/10/11 richtig, Vorzeichen vor Nacht 2, Belagerung
+  startet mit der Nachtruhe, letzte Nacht → letzter Sturm → Siegbildschirm; Spiel läuft fehlerfrei.
+
+---
+
+# Version v0.5 – Tag und Nacht (fertig, Max: „Passt soweit alles“)
+
+Max: „nachts dunkler, Gegner nachts gefährlicher, tagsüber etwas ruhiger“. Vorschlag (mittlere Stärke) umgesetzt:
+
+- **Verlauf** (folgt der Uhr aus v0.4, weich überblendet): Arbeitszeit = **Tag** (die ersten ≈ 21 s
+  Morgendämmerung) · Freizeit = **Abenddämmerung** (60 s, rötlicher Himmel) · Nachtruhe = **volle Nacht** (30 s).
+- **Aussehen**: Tag = fahler, warmgrauer Aschetag (Umgebungslicht 0,6, „Sonne“ 0,55) – deutlich heller als bisher,
+  aber Feuer und Laterne zählen weiter. Nacht = kaltes Mondlicht, etwas dunkler als bisher (Umgebung 0,2, Mond 0,1;
+  bisher immer 0,3 / 0,15). Nach dem Zeitsprung beim Tod gleitet das Licht in 2 s nach.
+- **Gegner** (Tag → Nacht): höchstens **10 → 16** gleichzeitig, Nachschub alle **4,5 s → 2 s** (vorher immer 3 s),
+  Schaden **×0,85 → ×1,25** (zusätzlich zum Dunkelheits-Bonus +50 %; gilt auch gegen Bewohner),
+  Anteil Verlorene **20 % → 35 %**, Raubzüge auf Fackeln **×0,67 → ×2** so oft.
+- **Wahnsinn** draußen im Dunkeln steigt am Tag ×0,75, nachts ×1,5.
+- **HUD**: Sonne bzw. Mondsichel hinter der Uhr. Meldungen: „Tag 2 – es wird hell, an die Arbeit“,
+  „Feierabend – es dämmert“, „Nachtruhe – die Dunkelheit wird stärker“.
+- Unverändert: „im Licht“ zählt weiter nur für Lichtkreise (Feuer, Laterne, Fackeln) – auch am Tag macht ein Gegner
+  außerhalb davon +50 % Schaden. Belagerungen kommen wie bisher unabhängig von der Tageszeit.
+- Neue Werte: Abschnitt „Tag und Nacht (v0.5)“ in `scripts/config.gd`; Skript `scripts/day_night.gd`;
+  Nacht-Anteil: `fortress.night()`, abrufbar überall als `Lights.night` / `Lights.by_time(tag, nacht)`.
+- Automatisch geprüft (Godot 4.7.2): Spiel läuft fehlerfrei; Bildschirmfotos Tag/Dämmerung/Nacht angesehen;
+  nachts deutlich mehr Gegner unterwegs.
 
 ---
 

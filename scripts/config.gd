@@ -84,15 +84,17 @@ var food_per_node := 5            # Nahrung pro Pilzstelle (v0.1: 3)
 var resource_regrow := 120.0       # s, bis eine leere Pilzstelle nachwächst (v0.1: 150)
 
 # --- Belagerung ------------------------------------------------------------
-var siege_interval := 480.0        # s (8 min)
-var siege_warning := 30.0          # s Vorzeichen
+var nights_to_win := 10           # Ziel (v0.6): so viele Nächte überleben – die letzte Nacht bringt den letzten Sturm
+var siege_first_night := 2         # erste Belagerung in dieser Nacht (Nacht 1 ist eine Schonfrist) …
+var siege_every := 2               # … danach jede 2. Nacht (2, 4, 6, 8) und immer in der letzten Nacht
+var siege_warning := 30.0          # s Vorzeichen (vor Beginn der Nachtruhe)
 var gate_health := 200.0
 var siege_size := 18               # Gegner in der ersten Belagerung
 var siege_growth := 6              # jede weitere Belagerung: so viele mehr
-var final_siege_size := 30         # letzte Belagerung nach dem Boss
+var final_siege_size := 40         # letzter Sturm in der letzten Nacht …
+var final_siege_size_boss := 26    # … so groß, wenn der Hauptmann vorher besiegt wurde
 var siege_batch := 4               # so viele erscheinen auf einmal
 var siege_batch_interval := 3.0    # s zwischen zwei Gruppen
-var siege_retry_delay := 60.0      # s Pause, falls das Tor in der letzten Belagerung fällt
 var gate_dps_crawler := 1.6        # Schaden pro Sekunde am Tor
 var gate_dps_lighteater := 1.0
 var gate_dps_lost := 5.0
@@ -253,6 +255,22 @@ var shrine_time := 1.5             # s neben einem Schrein stehen, um ihn zu öf
 var tool_speed_per_level := 0.35   # jede Werkzeug-Stufe: Abbauen +35 % schneller (Hüter und Bewohner)
 var tool_cost_wood := [6, 10, 16]  # Holz für Stufe 1 / 2 / 3
 var tool_cost_stone := [4, 8, 14]  # Stein für Stufe 1 / 2 / 3
+
+# --- Tag und Nacht (v0.5) ---------------------------------------------------------------
+# Nacht-Anteil 0 (Tag) … 1 (Nacht): Arbeitszeit = Tag, Freizeit = Abenddämmerung, Nachtruhe = Nacht,
+# zu Beginn der Arbeitszeit Morgendämmerung. Alle Tag/Nacht-Werte werden dazwischen weich überblendet.
+var dawn_share := 0.07             # Anteil des Tages für die Morgendämmerung (≈ 21 s)
+var spawn_interval_day := 4.5      # s zwischen zwei Nachschüben am Tag (Nacht: spawn_interval_night)
+var spawn_interval_night := 2.0
+var max_enemies_day := 10          # höchstens so viele Gegner am Tag (Nacht: max_enemies)
+var enemy_damage_day := 0.85       # Gegnerschaden am Tag ×0,85 …
+var enemy_damage_night := 1.25     # … und nachts ×1,25 (zusätzlich zum Dunkelheits-Bonus)
+var lost_share_day := 0.2          # Anteil Verlorene am Nachschub am Tag …
+var lost_share_night := 0.35       # … und nachts
+var raid_speed_day := 0.67         # Raubzüge auf Fackeln: am Tag seltener (×0,67 so oft) …
+var raid_speed_night := 2.0        # … nachts doppelt so oft
+var madness_day_factor := 0.75     # Wahnsinn draußen im Dunkeln steigt am Tag langsamer …
+var madness_night_factor := 1.5    # … und nachts schneller
 
 # --- Eigenes Leben der Bewohner (v0.4) ----------------------------------------------
 var day_length := 300.0            # s – ein Tag: Arbeitszeit, Freizeit, Nachtruhe
