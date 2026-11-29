@@ -38,7 +38,7 @@ var _house: Node3D
 var _plot: MeshInstance3D
 var _flags: Array[MeshInstance3D] = []
 
-const NAMES := {"woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte", "shelter": "Unterstand",
+const NAMES := {"kitchen": "Kochstelle", "woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte", "shelter": "Unterstand",
 		"storehouse": "Vorratslager", "scrapyard": "Trümmerhof",
 		"mushroom": "Pilzkeller", "tower": "Wachturm", "workshop": "Werkstatt", "carts": "Karrenschuppen", "tavern": "Gasthaus"}
 
@@ -61,6 +61,7 @@ static func base_cost(kind: String) -> int:
 		"workshop": return Config.cost_workshop
 		"carts": return Config.cost_carts
 		"tavern": return Config.cost_tavern
+		"kitchen": return Config.cost_kitchen
 		"woodcutter": return Config.cost_woodcutter
 		"gatherer": return Config.cost_gatherer
 		"shelter": return Config.cost_shelter
@@ -170,6 +171,10 @@ func update_need(fort: Node) -> bool:
 			resting = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
 		"workshop":
 			resting = fort.bows_total() >= fort.residents.size()
+		"kitchen":
+			var has_grain: bool = fort.amount("getreide") >= 1.0 or input.get("getreide", 0.0) >= 1.0 \
+					or incoming.get("getreide", 0.0) >= 1.0
+			resting = not has_grain or (fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85)
 		_:
 			resting = false
 	if resting != was:
@@ -181,6 +186,7 @@ func update_need(fort: Node) -> bool:
 func rest_reason() -> String:
 	match kind:
 		"workshop": return "genug Bögen"
+		"kitchen": return "kein Getreide" if get_parent().amount("getreide") < 1.0 else "Nahrungslager voll"
 		"scrapyard", "woodcutter": return "Holzlager voll"
 		"mushroom", "gatherer": return "Nahrungslager voll"
 	return ""
@@ -216,6 +222,7 @@ func tower_interval(l := -1) -> float:
 func description(l := 1) -> String:
 	match kind:
 		"storehouse": return "+%d Lagerplatz für Holz und Nahrung" % (Config.storehouse_bonus * l)
+		"kitchen": return "%s, je 1 Brei alle %d s aus 1 Getreide (Getreide ist roh nicht essbar)" % [_places(l), int(Config.kitchen_seconds)]
 		"woodcutter": return "%s – fällen Bäume bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
 		"gatherer": return "%s – sammeln Pilze bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
 		"shelter": return "%d Schlafplätze für Bewohner ohne eigenes Haus (schlafen wie zu Hause)" % (Config.shelter_beds * l)
@@ -332,6 +339,8 @@ func _update_label() -> void:
 			t += "\n%d %s zum Abholen%s" % [int(output[g]), Goods.name_of(g), " (voll)" if output[g] >= OUTPUT_MAX else ""]
 	if kind == "workshop" and built:
 		t += "\nHolz da: %d" % int(input.get("holz", 0.0))
+	if kind == "kitchen" and built:
+		t += "\nGetreide da: %d" % int(input.get("getreide", 0.0))
 	_label.text = t
 	_label.position.y = 4.4 if kind == "tower" else 3.2
 
@@ -384,6 +393,15 @@ func _build_house() -> void:
 	else:
 		_add_box(Vector3(3.4, 2.0, 3.0), Vector3(0, 1.0, 0), wall)
 		_add_box(Vector3(3.8, 0.3, 3.4), Vector3(0, 2.2, 0), roof)
+		if kind == "kitchen":
+			# Kochfeuer mit Kessel vor dem Haus
+			var ember := StandardMaterial3D.new()
+			ember.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			ember.albedo_color = Color(1.0, 0.5, 0.15)
+			_add_box(Vector3(0.6, 0.15, 0.6), Vector3(0, 0.08, 1.9), ember)
+			var pot := StandardMaterial3D.new()
+			pot.albedo_color = Color(0.15, 0.15, 0.17)
+			_add_box(Vector3(0.5, 0.4, 0.5), Vector3(0, 0.4, 1.9), pot)
 		if kind == "woodcutter":
 			# Holzstapel neben der Hütte
 			var logs := StandardMaterial3D.new()
@@ -479,6 +497,18 @@ func advance(dt: float) -> Dictionary:
 			out["made"] = _produce("holz", dt * work, Config.scrapyard_seconds_per_wood)
 		"mushroom":
 			out["made"] = _produce("pilze", dt * work, Config.mushroom_seconds_per_food)
+		"kitchen":
+			# Brei kochen: 1 Getreide (vom Träger gebracht) -> 1 Brei in den Abhol-Puffer
+			_timer += dt * work
+			while _timer >= Config.kitchen_seconds:
+				if input.get("getreide", 0.0) < 1.0 or output.get("brei", 0.0) >= OUTPUT_MAX:
+					_timer = Config.kitchen_seconds
+					break
+				_timer -= Config.kitchen_seconds
+				input["getreide"] -= 1.0
+				output["brei"] = output.get("brei", 0.0) + 1.0
+				out["made"] += 1
+				_update_label()
 		"workshop":
 			# Bögen bauen: braucht Holz (vom Träger gebracht); hört auf, wenn jeder Bewohner einen Bogen haben könnte
 			var fort := get_parent()
@@ -516,11 +546,18 @@ func output_free(good: String) -> float:
 	return output.get(good, 0.0) - reserved.get(good, 0.0)
 
 
-## Wie viel Holz soll die Werkstatt vorrätig haben (für zwei Bögen)?
+## Was verarbeitet das Gebäude (Träger bringen es vom Lagerplatz)? "" = nichts.
+func input_good() -> String:
+	return {"workshop": "holz", "kitchen": "getreide"}.get(kind, "")
+
+
+## Wie viel soll vorrätig sein? Werkstatt: Holz für zwei Bögen · Kochstelle: Getreide für 6 Brei.
 func input_wanted() -> float:
-	if kind != "workshop" or not built or resting or workers.is_empty():
+	var g := input_good()
+	if g == "" or not built or resting or workers.is_empty():
 		return 0.0
-	return maxf(Config.bow_wood_cost * 2.0 - input.get("holz", 0.0) - incoming.get("holz", 0.0), 0.0)
+	var want := Config.bow_wood_cost * 2.0 if kind == "workshop" else 6.0
+	return maxf(want - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)
 
 
 ## Wachturm: schießt auf den nächsten Gegner in Reichweite.

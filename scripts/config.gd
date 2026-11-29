@@ -30,7 +30,7 @@ var fire_wood_start := 20
 var fire_seconds_per_wood := 20.0
 var fire_light_radius := 10.0      # m Lichtkreis des Feuers
 var fire_refill_range := 3.5       # m – so nah ran, um die Laterne aufzufüllen
-var food_start := 75               # Getreide der Vorhut: 5 Leute × 15 Tage (Etappe 5, vorher 25)
+var food_start := 25               # Getreide der Vorhut (Etappe 5: Getreide muss erst zu Brei gekocht werden)
 var food_seconds_per_person := 300.0 # 1 Nahrung pro Bewohner und Tag (Etappe 5, vorher 75)
 var residents_start := 4          # Vorhut: 3 Arbeiter + Zimmermann (Etappe 5, vorher 7)
 var survivor_interval := 240.0     # s – so oft findet ein Überlebender das Licht (+1 Bewohner) – erst wenn alle Trupps da sind
@@ -53,6 +53,8 @@ var cost_carts := 10               # Karrenschuppen: je Stufe ein Karren (v0.3)
 var cost_woodcutter := 6           # Holzfällerhütte: Arbeiter fällen Bäume in der Nähe
 var cost_gatherer := 6             # Sammlerhütte: Arbeiter sammeln Pilze in der Nähe
 var cost_shelter := 8              # Unterstand: Schlafplätze für Bewohner ohne eigenes Haus
+var cost_kitchen := 5              # Kochstelle: kocht Getreide zu Brei
+var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Brei = Essen für 1 Bewohner und Tag)
 var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)
 var shelter_beds := 4              # Schlafplätze je Unterstand
 var cart_capacity := 15            # so viel passt auf einen Karren
@@ -104,13 +106,13 @@ var troop2_day := 4                # Trupp 2 „Hauptzug“ (Ochsenkarren) kommt
 var troop3_day := 8                # Trupp 3 „Nachzügler“ (langsam wegen Vieh)
 
 # --- Belagerung ------------------------------------------------------------
-var nights_to_win := 20           # Ziel: so viele Nächte überleben – die letzte Nacht bringt den letzten Sturm (Etappe 5, vorher 10)
-var siege_first_night := 9         # erste Belagerung: Schonfrist, bis alle drei Trupps da sind (Etappe 5, vorher 2) …
-var siege_every := 2               # … danach jede 2. Nacht (9, 11, 13 …) und immer in der letzten Nacht
+var nights_to_win := 10           # Ziel (v0.6): so viele Nächte überleben – die letzte Nacht bringt den letzten Sturm
+var siege_first_night := 2         # erste Belagerung in dieser Nacht (keine lange Schonfrist – Max) …
+var siege_every := 2               # … danach jede 2. Nacht (2, 4, 6, 8) und immer in der letzten Nacht
 var siege_warning := 30.0          # s Vorzeichen (vor Beginn der Nachtruhe)
 var gate_health := 200.0
 var siege_size := 18               # Gegner in der ersten Belagerung
-var siege_growth := 4              # jede weitere Belagerung: so viele mehr (Etappe 5, vorher 6)
+var siege_growth := 6              # jede weitere Belagerung: so viele mehr
 var final_siege_size := 40         # letzter Sturm in der letzten Nacht …
 var final_siege_size_boss := 26    # … so groß, wenn der Hauptmann vorher besiegt wurde
 var siege_batch := 4               # so viele erscheinen auf einmal

@@ -426,9 +426,17 @@ func transport_requests() -> Array:
 				continue
 			reqs.append({"from": b, "to": stockpile, "good": g, "n": int(minf(n, Config.carrier_load)), "prio": prio})
 		var need: float = b.input_wanted()
-		if need >= 1.0 and spendable("wood") >= 1 and not fire_low:   # das Feuer geht vor
-			var n := int(minf(minf(need, spendable("wood")), Config.carrier_load))
-			reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "prio": 1.5})
+		var ig: String = b.input_good()
+		if ig == "holz":
+			if need >= 1.0 and spendable("wood") >= 1 and not fire_low:   # das Feuer geht vor
+				var n := int(minf(minf(need, spendable("wood")), Config.carrier_load))
+				reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "prio": 1.5})
+		elif ig != "":
+			# Kochstelle: Getreide vom Lagerplatz (wichtiger, wenn das Essen knapp wird)
+			var have := floorf(amount(ig)) - _pending_pickup(ig)
+			var n2 := int(minf(minf(need, have), Config.carrier_load))
+			if n2 >= 1:
+				reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "prio": 2.5 if food_low else 1.6})
 	reqs.sort_custom(func(a, b): return a["prio"] > b["prio"])
 	return reqs
 
@@ -461,6 +469,12 @@ func _find_carrier(q: Dictionary) -> Node3D:
 	var b = q["from"]
 	if b != stockpile and q["n"] >= mini(Config.carrier_load, int(b.OUTPUT_MAX) - 2):
 		for w in b.workers:
+			if is_instance_valid(w) and w.can_carry():
+				return w
+	# Ware zum Verarbeiten (Kochstelle: Getreide, Werkstatt: Holz): ist kein Träger frei, holt ein Arbeiter sie selbst
+	var dst = q["to"]
+	if b == stockpile and dst != stockpile and dst.built:
+		for w in dst.workers:
 			if is_instance_valid(w) and w.can_carry():
 				return w
 	return null
@@ -688,7 +702,7 @@ const CORE_AREAS := [
 ]
 ## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Gasthaus, Karrenschuppen).
 ## Werkstatt und Wachturm entstehen aus den Ruinen; ältere Spielstände behalten ihre alten Gebäude.
-const BUILD_KINDS := ["woodcutter", "gatherer", "shelter", "storehouse"]
+const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
 
@@ -892,7 +906,7 @@ func _assign_jobs() -> void:
 		if r.is_free() and not _in_building(r):
 			free.append(r)
 	free.sort_custom(func(a, b): return (a.state == 0 and not a.auto_job) and not (b.state == 0 and not b.auto_job))
-	for kind in ["woodcutter", "gatherer", "mushroom", "scrapyard", "workshop", "carts", "tower"]:
+	for kind in ["kitchen", "woodcutter", "gatherer", "mushroom", "scrapyard", "workshop", "carts", "tower"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue
@@ -1591,10 +1605,10 @@ func shelter_bed(r: Node3D) -> Vector3:
 const TROOPS := [
 	{"name": "Vorhut"},
 	{"name": "Hauptzug", "day": "troop2_day", "people": 3, "children": 0,
-		"goods": {"getreide": 210, "holz": 40, "saatgut": 60, "werkzeug": 5, "speere": 4, "boegen": 2,
+		"goods": {"getreide": 70, "holz": 40, "saatgut": 60, "werkzeug": 5, "speere": 4, "boegen": 2,
 			"pfeile": 120, "salz": 10, "heilkraeuter": 10}},
 	{"name": "Nachzügler", "day": "troop3_day", "people": 3, "children": 1,
-		"goods": {"getreide": 105, "werkzeug": 2, "speere": 2}},
+		"goods": {"getreide": 35, "werkzeug": 2, "speere": 2}},
 ]
 
 ## Einwohner je Ausbaustufe (Entscheidung mit Max): [Mindestzahl, Höchstzahl]
@@ -1647,5 +1661,5 @@ func _troop_arrives(i: int) -> void:
 	message.emit("Trupp %d (%s) ist angekommen: %s" % [i + 1, t["name"], ", ".join(names)])
 	message.emit("Mitgebracht: " + ", ".join(parts))
 	if troops_arrived >= TROOPS.size():
-		message.emit("Die Karawane ist vollständig – bald kommen die ersten Anstürme.")
+		message.emit("Die Karawane ist vollständig.")
 

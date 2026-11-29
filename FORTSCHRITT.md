@@ -16,12 +16,13 @@
 
 ## Nächster Chat
 **Weiter mit Etappe 6 „Stufe 2 Felder“** (Plan siehe Tabelle unten). Stand: Etappen 1–5 fertig (Build #77),
-Etappe 5 noch nicht von Max getestet – zuerst seine Rückmeldung zu Trupps, Schonfrist, Essen pro Tag und den
-Gebäuden der Stufe 1 (Holzfällerhütte, Sammlerhütte, Unterstand) einholen.
+Erste Rückmeldung von Max zu Etappe 5 ist eingearbeitet (keine Schonfrist, Getreide nur über die Kochstelle essbar,
+ein Drittel Getreide). Weitere Rückmeldung zu Kochstelle, Hütten und Unterstand einholen.
 Geplant für Etappe 6:
+- Whiteboard anpassen? Dort steht noch „Getreide sättigt“ und „Kochstelle (Brei)“ unter Stufe 2.
 - **Felder frei aufziehen** (auf dem Raster, größer als 2 × 2), **säen/ernten** ohne Jahreszeiten, abgeerntetes Feld
   sofort neu bestellen (keine Brache). **Saatgut** zurücklegen (ca. 1/3 der Ernte, „nicht essen!“ – 60 bringt Trupp 2).
-- **Scheune** (Dreschen steckt drin), **Kornspeicher**, **Kochstelle (Brei)**, **Hausgarten** (Gemüse).
+- **Scheune** (Dreschen steckt drin), **Kornspeicher**, **Hausgarten** (Gemüse). Die Kochstelle gibt es schon (Stufe 1).
 - **Ausbaustufe 2** (Einwohner 10–18): Bedingung festlegen (z. B. Felder + Kornspeicher + 10 Bewohner), dann
   `fortress.stage()` echt berechnen; Wachen aus Reservewaffen ab Stufe 2 (Speere/Bögen/Pfeile liegen schon im Lager).
 - Offen aus Etappe 5: Tiere/Ochsenkarren/Pflug der Trupps (kommen mit Etappe 7), Hund (warnt vor Angriffen),
@@ -174,22 +175,27 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 
 ### Etappe 5 – Trupps + Stufe 1 (zum Testen)
 Nach Max' Whiteboard (Tabellen „Trupp 1/2/3“, Spalte „1 Ankunft“).
-- **Drei Trupps.** Trupp 1 **Vorhut** ist am Start da: **4 Bewohner** (3 Arbeiter + Zimmermann), 75 Getreide,
+- **Drei Trupps.** Trupp 1 **Vorhut** ist am Start da: **4 Bewohner** (3 Arbeiter + Zimmermann), 25 Getreide,
   20 Holz, 8 Stein, 5 Werkzeug, 5 Heilkräuter.
-  **Trupp 2 Hauptzug** kommt am Morgen von **Tag 4**: 3 Bewohner, 210 Getreide, 40 Holz, 60 Saatgut, 5 Werkzeug,
+  **Trupp 2 Hauptzug** kommt am Morgen von **Tag 4**: 3 Bewohner, 70 Getreide, 40 Holz, 60 Saatgut, 5 Werkzeug,
   4 Speere, 2 Bögen, 120 Pfeile, 10 Salz, 10 Heilkräuter.
-  **Trupp 3 Nachzügler** kommt an **Tag 8**: 3 Bewohner (davon 1 Kind), 105 Getreide, 2 Werkzeug, 2 Speere.
+  **Trupp 3 Nachzügler** kommt an **Tag 8**: 3 Bewohner (davon 1 Kind), 35 Getreide, 2 Werkzeug, 2 Speere.
+  (Getreide nach Max' Test auf etwa ein Drittel gekürzt – vorher 75/210/105.)
   Zusammen 10 Bewohner = Höchstzahl von Stufe 1. Meldung „Trupp 2 (Hauptzug) ist angekommen: …“ + „Mitgebracht: …“.
   Tiere (Hühner, Kuh, Schweine), Ochsenkarren und Pflug kommen erst mit Feldern/Ställen (Etappen 6–7).
   Überlebende, die das Licht finden, kommen erst, wenn alle drei Trupps da sind.
-- **Schonfrist**: erste Belagerung erst in **Nacht 9** (nach dem letzten Trupp), dann jede 2. Nacht (9, 11, …, 19)
-  und der letzte Sturm in **Nacht 20** (Ziel jetzt 20 statt 10 Nächte). Größe: 18, +4 je Belagerung, letzter Sturm 40.
-- **Essen/Hunger über die Güter**: Jeder Bewohner isst **1 Nahrung pro Tag** (vorher alle 75 s; passt jetzt zu
-  „75 Getreide = 5 Leute × 15 Tage“). Getreide wird zuletzt gegessen. Lagergrenze Nahrung 400 (vorher 25),
-  Holz 60 (vorher 30). Selbstständige Helfer sammeln Nahrung erst, wenn sie für weniger als ~20 Tage reicht.
-- **Anzeige oben links**: „Essen: 75 (reicht 18 Tage)“ (rot unter 2 Tagen) · „Stufe 1 · Bewohner 4/10 · ruhig“ ·
-  solange draußen keine Fackel brennt: „Trupp 2 (Hauptzug): Tag 4“ bzw. „Schonfrist: Ansturm in Nacht 9“.
-- **Gebäude der Stufe 1** (Baumenü „Neu bauen“): **Holzfällerhütte** (6 Holz, 2 Arbeiter, +1 je Stufe) – die Arbeiter
+- **Keine Schonfrist** (Max: „braucht man nicht“): Belagerungen wie in v0.6 in Nacht 2, 4, 6, 8 und der letzte Sturm in
+  Nacht 10. (Eine Zwischenversion in Build #76–78 hatte Schonfrist bis Nacht 9 und 20 Nächte – wieder zurückgenommen.)
+- **Getreide ist roh keine Nahrung** (Max): Erst die **Kochstelle** macht daraus **Brei** (1 Getreide → 1 Brei,
+  20 s pro Brei und Arbeiter). Gegessen werden Pilze, Brei und später Brot, Bier usw. – Getreide nicht mehr.
+  Achtung: Auf dem Whiteboard steht noch „Getreide sättigt“.
+- **Essen über die Güter**: Jeder Bewohner isst **1 Nahrung pro Tag** (vorher alle 75 s). Lagergrenze Nahrung 400
+  (vorher 25), Holz 60 (vorher 30). Selbstständige Helfer sammeln Pilze, wenn das Essen für weniger als ~20 Tage reicht.
+- **Anzeige oben links**: „Essen: 12 (3 Tage) · Getreide 25“ (rot unter 2 Tagen) · „Stufe 1 · Bewohner 4/10 · ruhig“ ·
+  solange draußen keine Fackel brennt: „Trupp 2 (Hauptzug): Tag 4“.
+- **Gebäude der Stufe 1** (Baumenü „Neu bauen“): **Kochstelle** (5 Holz, 1 Arbeiter, +1 je Stufe) – Träger bringen
+  Getreide vom Lagerplatz (ist keiner frei, holt es der Koch selbst), der Brei wird abgeholt. Ruht ohne Getreide.
+  **Holzfällerhütte** (6 Holz, 2 Arbeiter, +1 je Stufe) – die Arbeiter
   fällen Bäume bis 16 m um die Hütte (nur hinter der Mauer) und legen das Holz **an der Hütte** ab, Träger bringen es zum
   Lagerplatz. **Sammlerhütte** (6 Holz) – dasselbe mit Pilzen. **Unterstand** (8 Holz) – 4 Schlafplätze für Bewohner
   ohne eigenes Haus, sie schlafen dort so gut wie zu Hause. **Vorratslager** wie bisher.
@@ -197,10 +203,11 @@ Nach Max' Whiteboard (Tabellen „Trupp 1/2/3“, Spalte „1 Ankunft“).
   aus den Ruinen. Ältere Spielstände behalten ihre Gebäude.
   Tipp: Holzfäller- und Sammlerhütte an den Rand des Hains (z ≈ 12–16) setzen.
   Sammlerhütte und Holzfällerhütte ruhen (wie früher Pilzkeller/Trümmerhof), wenn das Lager fast voll ist.
-- Neue Werte (Werte-Menü): `troop2_day` 4, `troop3_day` 8, `siege_first_night` 9; in `config.gd` außerdem
-  `cost_woodcutter` 6, `cost_gatherer` 6, `cost_shelter` 8, `hut_radius` 16, `shelter_beds` 4.
-  Geändert: `residents_start` 7 → 4, `food_start` 25 → 75, `food_seconds_per_person` 75 → 300, `wood_cap` 30 → 60,
-  `food_cap` 25 → 400, `nights_to_win` 10 → 20, `siege_growth` 6 → 4.
+- Neue Werte (Werte-Menü): `troop2_day` 4, `troop3_day` 8, „Erste Belagerung in Nacht“ (`siege_first_night` 2);
+  in `config.gd` außerdem `cost_kitchen` 5, `kitchen_seconds` 20, `cost_woodcutter` 6, `cost_gatherer` 6,
+  `cost_shelter` 8, `hut_radius` 16, `shelter_beds` 4.
+  Geändert: `residents_start` 7 → 4, `food_start` bleibt 25 (jetzt Getreide, nicht essbar), `food_seconds_per_person`
+  75 → 300, `wood_cap` 30 → 60, `food_cap` 25 → 400. Brei zählt jetzt ab Stufe 1.
 - Speicherstand: angekommene Trupps werden gespeichert (ältere Stände: alle Trupps gelten als angekommen).
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**

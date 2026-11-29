@@ -201,6 +201,7 @@ func _cost_of(kind: String) -> Dictionary:
 
 func _desc(kind: String) -> String:
 	match kind:
+		"kitchen": return "1 Arbeitsplatz: kocht Getreide zu Brei (Getreide ist roh nicht essbar)"
 		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"gatherer": return "2 Sammler: sammeln Pilze bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"shelter": return "%d Schlafplätze für Bewohner ohne Haus" % Config.shelter_beds

@@ -349,8 +349,9 @@ func _draw_fortress(font: Font) -> void:
 	var food_days: float = fortress.food / per_day if per_day > 0.0 else 99.0
 	var low_food: bool = fortress.food < 3 or food_days < 2.0
 	var food_col := Color(0.6, 1, 0.85) if not low_food else Color(1, 0.25, 0.15).lerp(Color(0.6, 1, 0.85), blink)
-	draw_string(font, Vector2(x, y + 60), "Essen: %d (reicht %s)" % [int(fortress.food),
-			"%d Tage" % int(food_days) if food_days >= 2.0 else ("1 Tag" if food_days >= 1.0 else "< 1 Tag")],
+	draw_string(font, Vector2(x, y + 60), "Essen: %d (%s) · Getreide %d" % [int(fortress.food),
+			"%d Tage" % int(food_days) if food_days >= 2.0 else ("1 Tag" if food_days >= 1.0 else "< 1 Tag"),
+			int(fortress.amount("getreide"))],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 24, food_col)
 	var outside: int = fortress.residents_outside()
 	var shown_res: int = fortress.residents.size()
@@ -377,9 +378,6 @@ func _draw_fortress(font: Font) -> void:
 		if td > 0:
 			line4 = "Trupp %d (%s): Tag %d" % [fortress.troops_arrived + 1, fortress.next_troop_name(), td]
 			torch_col = Color(0.85, 0.9, 0.7)
-		elif fortress.day < Config.siege_first_night:
-			line4 = "Schonfrist: Ansturm in Nacht %d" % Config.siege_first_night
-			torch_col = Color(1, 0.75, 0.55)
 	draw_string(font, Vector2(x, y + 132), line4, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, torch_col)
 	var tools_left := int(fortress.amount("werkzeug"))
 	var tools_col := Color(0.82, 0.82, 0.92) if tools_left > 0 else Color(1, 0.45, 0.35)
