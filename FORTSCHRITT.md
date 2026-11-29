@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 5 „Trupps + Stufe 1“ zum Testen (Build #77), Etappen 2–4 von Max getestet und ausgebessert. Erster Meilenstein (Etappen 1–5) damit erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 5 „Trupps + Stufe 1“ zum Testen (Build #80), Etappen 2–4 von Max getestet und ausgebessert. Erster Meilenstein (Etappen 1–5) damit erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,11 +15,10 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Weiter mit Etappe 6 „Stufe 2 Felder“** (Plan siehe Tabelle unten). Stand: Etappen 1–5 fertig (Build #77),
+**Weiter mit Etappe 6 „Stufe 2 Felder“** (Plan siehe Tabelle unten). Stand: Etappen 1–5 fertig (Build #80),
 Erste Rückmeldung von Max zu Etappe 5 ist eingearbeitet (keine Schonfrist, Getreide nur über die Kochstelle essbar,
 ein Drittel Getreide). Weitere Rückmeldung zu Kochstelle, Hütten und Unterstand einholen.
 Geplant für Etappe 6:
-- Whiteboard anpassen? Dort steht noch „Getreide sättigt“ und „Kochstelle (Brei)“ unter Stufe 2.
 - **Felder frei aufziehen** (auf dem Raster, größer als 2 × 2), **säen/ernten** ohne Jahreszeiten, abgeerntetes Feld
   sofort neu bestellen (keine Brache). **Saatgut** zurücklegen (ca. 1/3 der Ernte, „nicht essen!“ – 60 bringt Trupp 2).
 - **Scheune** (Dreschen steckt drin), **Kornspeicher**, **Hausgarten** (Gemüse). Die Kochstelle gibt es schon (Stufe 1).
@@ -63,7 +62,7 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 | 2 | Warensystem: ca. 15 Güter, Lager/Lagerplatz, Werkzeug nutzt sich ab | mittel | fertig, von Max getestet |
 | 3 | Träger: Transportaufträge „bring X von A nach B“, Wege, Vorrang | groß | fertig, von Max getestet |
 | 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | fertig, von Max getestet |
-| 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | zum Testen (Build #77) |
+| 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | zum Testen (Build #80) |
 | 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | offen |
 | 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | offen |
 | 8 | Stufen 4–5: Brot, Bier, Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus | groß | offen |
@@ -188,7 +187,7 @@ Nach Max' Whiteboard (Tabellen „Trupp 1/2/3“, Spalte „1 Ankunft“).
   Nacht 10. (Eine Zwischenversion in Build #76–78 hatte Schonfrist bis Nacht 9 und 20 Nächte – wieder zurückgenommen.)
 - **Getreide ist roh keine Nahrung** (Max): Erst die **Kochstelle** macht daraus **Brei** (1 Getreide → 1 Brei,
   20 s pro Brei und Arbeiter). Gegessen werden Pilze, Brei und später Brot, Bier usw. – Getreide nicht mehr.
-  Achtung: Auf dem Whiteboard steht noch „Getreide sättigt“.
+  Whiteboard angepasst: Kochstelle unter Stufe 1, „Getreide ist roh nicht essbar“, Getreide 25/70/35, keine Schonfrist.
 - **Essen über die Güter**: Jeder Bewohner isst **1 Nahrung pro Tag** (vorher alle 75 s). Lagergrenze Nahrung 400
   (vorher 25), Holz 60 (vorher 30). Selbstständige Helfer sammeln Pilze, wenn das Essen für weniger als ~20 Tage reicht.
 - **Anzeige oben links**: „Essen: 12 (3 Tage) · Getreide 25“ (rot unter 2 Tagen) · „Stufe 1 · Bewohner 4/10 · ruhig“ ·
