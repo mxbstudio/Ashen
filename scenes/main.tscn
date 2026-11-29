@@ -5,7 +5,6 @@
 [ext_resource type="PackedScene" path="res://scenes/fire.tscn" id="3"]
 [ext_resource type="Script" path="res://scripts/fortress/fortress.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/fortress/gate.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/fortress/building.gd" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="7"]
 [ext_resource type="Script" path="res://scripts/enemy_spawner.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/camera_rig.gd" id="9"]
@@ -28,6 +27,7 @@
 [ext_resource type="Script" path="res://scripts/ui/place_buttons.gd" id="26"]
 [ext_resource type="Script" path="res://scripts/ui/event_panel.gd" id="27"]
 [ext_resource type="Script" path="res://scripts/ui/bar_toggle.gd" id="28"]
+[ext_resource type="Script" path="res://scripts/ui/build_panel.gd" id="40"]
 [ext_resource type="Script" path="res://scripts/ui/stock_panel.gd" id="29"]
 
 [sub_resource type="Environment" id="Env_1"]
@@ -67,41 +67,6 @@ script = ExtResource("5")
 [node name="GateLamp" type="Node3D" parent="Fortress"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -15.6)
 script = ExtResource("25")
-
-[node name="Storehouse" type="Node3D" parent="Fortress"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 6)
-script = ExtResource("6")
-kind = "storehouse"
-
-[node name="Scrapyard" type="Node3D" parent="Fortress"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 6)
-script = ExtResource("6")
-kind = "scrapyard"
-
-[node name="Mushroom" type="Node3D" parent="Fortress"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -5)
-script = ExtResource("6")
-kind = "mushroom"
-
-[node name="Workshop" type="Node3D" parent="Fortress"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8.5)
-script = ExtResource("6")
-kind = "workshop"
-
-[node name="Carts" type="Node3D" parent="Fortress"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0, -0.5)
-script = ExtResource("6")
-kind = "carts"
-
-[node name="Tavern" type="Node3D" parent="Fortress"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 0, 0.5)
-script = ExtResource("6")
-kind = "tavern"
-
-[node name="Tower" type="Node3D" parent="Fortress"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -8)
-script = ExtResource("6")
-kind = "tower"
 
 [node name="Player" parent="." node_paths=PackedStringArray("camera_rig", "respawn_point") instance=ExtResource("7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.5)
@@ -213,6 +178,17 @@ script = ExtResource("29")
 player = NodePath("../../Player")
 fortress = NodePath("../../Fortress")
 touch_controls = NodePath("../TouchControls")
+
+[node name="Build" type="Control" parent="UI" node_paths=PackedStringArray("player", "fortress", "touch_controls", "camera_rig")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("40")
+player = NodePath("../../Player")
+fortress = NodePath("../../Fortress")
+touch_controls = NodePath("../TouchControls")
+camera_rig = NodePath("../../CameraRig")
 
 [node name="Events" type="Control" parent="UI" node_paths=PackedStringArray("player", "fortress", "siege", "touch_controls")]
 layout_mode = 3

@@ -17,7 +17,7 @@ const HpBar := preload("res://scripts/hp_bar.gd")
 const DamageNumber := preload("res://scripts/damage_number.gd")
 const ArrowScript := preload("res://scripts/arrow.gd")
 
-enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, CART_OUT, DROP, DEFEND, LIFE, CARRY }
+enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, CART_OUT, DROP, DEFEND, LIFE, CARRY, BUILD }
 
 const GATE_IN := Vector3(0, 0, -9.5)     # innen vor dem Tor
 const GATE_OUT := Vector3(0, 0, -15.0)   # draußen vor dem Tor
@@ -78,6 +78,7 @@ var _tend: Node3D = null            # Fackel/Feuerstelle, an der er gerade neben
 var _tend_prev := 0                 # was er vorher gemacht hat
 var _tend_t := 0.0
 var _tend_cd := 0.0
+var _site: Node3D = null            # Baustelle, an der er gerade baut (Etappe 4)
 var _carry := {}                    # Träger-Auftrag (Etappe 3): {from, to, good, n, phase 0 = hin / 1 = zurück, got}
 
 
@@ -294,7 +295,8 @@ func set_zone_job(id: String, kind: String, auto := false) -> void:
 	_node = null
 	_tree = -1
 	_work_after_delivery = false
-	if state != State.HOME and state != State.DELIVER and state != State.DEFEND and state != State.CARRY:
+	if state != State.HOME and state != State.DELIVER and state != State.DEFEND and state != State.CARRY \
+			and state != State.BUILD:
 		_go_home()
 
 
@@ -379,6 +381,8 @@ func _process(delta: float) -> void:
 			_life_step(delta)
 		State.CARRY:
 			_carry_step(delta)
+		State.BUILD:
+			_build_step(delta)
 		State.DROP:
 			if not can_work() or not is_instance_valid(_depot):
 				_go_home()
@@ -1403,7 +1407,7 @@ func start_carry(q: Dictionary) -> void:
 		src.reserved[q["good"]] = src.reserved.get(q["good"], 0.0) + q["n"]
 	var dst = q["to"]
 	if "incoming" in dst:
-		dst.incoming += q["n"]
+		dst.incoming[q["good"]] = dst.incoming.get(q["good"], 0.0) + q["n"]
 	state = State.CARRY
 	_stand_up()
 	activity = "holt %d %s" % [q["n"], Goods.name_of(q["good"])]
@@ -1455,7 +1459,7 @@ func _carry_step(delta: float) -> void:
 	# abliefern
 	var n: int = _carry["got"]
 	if dst.has_method("input_wanted"):
-		dst.incoming = maxf(dst.incoming - _carry["n"], 0.0)
+		dst.incoming[g] = maxf(dst.incoming.get(g, 0.0) - _carry["n"], 0.0)
 		dst.input[g] = dst.input.get(g, 0.0) + n
 		dst.update_label()
 	elif fort:
@@ -1475,7 +1479,7 @@ func drop_carry(lost := false) -> void:
 	if _carry["phase"] == 0 and is_instance_valid(src) and src.has_method("output_free"):
 		src.reserved[g] = maxf(src.reserved.get(g, 0.0) - _carry["n"], 0.0)
 	if is_instance_valid(dst) and "incoming" in dst:
-		dst.incoming = maxf(dst.incoming - _carry["n"], 0.0)
+		dst.incoming[g] = maxf(dst.incoming.get(g, 0.0) - _carry["n"], 0.0)
 	if _carry.get("got", 0) > 0 and not lost:
 		var fort := _fort()
 		if fort:
@@ -1489,3 +1493,60 @@ func _after_carry() -> void:
 	activity = ""
 	_wait = 0.5
 	_pick_home_target()
+
+
+# --- Bauen (Etappe 4 der Mauer) ---------------------------------------------------------
+
+## An dieser Baustelle bauen (von der Festung zugeteilt, wenn das Material da ist).
+func start_build(site: Node3D) -> void:
+	_site = site
+	state = State.BUILD
+	_stand_up()
+	activity = "baut: %s" % site.display_name()
+	_path.clear()
+	var h: Vector3 = site.house_size if site.house_size != Vector3.ZERO else Vector3(3.4, 2, 3.0)
+	# eine Stelle am Rand der Baustelle, zur Seite des Feuers hin
+	var to_c := -site.global_position
+	to_c.y = 0
+	var side := to_c.normalized().rotated(Vector3.UP, _rng.randf_range(-0.9, 0.9))
+	var r := absf(side.x) * h.x / 2.0 + absf(side.z) * h.z / 2.0 + 0.45
+	_path.append(site.global_position + side * r)
+
+
+## Baustelle, an der er gerade baut (oder null).
+func building_site() -> Node3D:
+	return _site if state == State.BUILD and is_instance_valid(_site) else null
+
+
+## Baustelle ist fertig oder wurde aufgegeben: aufhören.
+func leave_site(site: Node3D) -> void:
+	if _site == site:
+		_stop_build()
+
+
+func _stop_build() -> void:
+	if is_instance_valid(_site):
+		_site.builders.erase(self)
+		_site.update_label()
+	_site = null
+	rotation.z = 0.0
+	if state == State.BUILD:
+		state = State.HOME
+		activity = ""
+		_wait = 0.5
+		_pick_home_target()
+
+
+func _build_step(delta: float) -> void:
+	var f := _fort()
+	if not is_instance_valid(_site) or _site.built or f == null or not _work_time() \
+			or Zones.recalled(get_tree()) or satiety < Config.hungry_below:
+		_stop_build()
+		return
+	if not _follow_path(delta, _speed()):
+		return
+	var to := _site.global_position - global_position
+	rotation.y = atan2(to.x, to.z)
+	_gather_t += delta
+	rotation.z = sin(_gather_t * 11.0) * 0.1   # hämmern
+	f.site_work(_site, delta * efficiency() * f.tool_speed())

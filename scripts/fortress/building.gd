@@ -1,11 +1,13 @@
-## Ein Gebäude in der Festung mit Stufen (0 = nur Bauplatz, 1–3 = gebaut/verbessert).
-## Vor dem Bau: Umriss am Boden mit Namen und Kosten. Nach dem Bau: einfaches Haus,
-## jede Stufe bekommt ein kleines Fähnchen mehr.
+## Ein Gebäude im Lager mit Stufen (0 = Baustelle, 1–3 = gebaut/verbessert).
+## Etappe 4 der Mauer: Gebäude werden im Baumenü frei auf dem Raster gesetzt (oder eine Ruine wird repariert).
+## Erst ist es eine Baustelle: Träger bringen das Material vom Lagerplatz (input), dann bauen Bewohner
+## (progress bis Config.build_seconds). Danach einfaches Haus, jede Stufe bekommt ein kleines Fähnchen mehr.
 ## Stufen: Vorratslager mehr Lagerplatz · Trümmerhof/Pilzkeller mehr Arbeitsplätze ·
 ## Wachturm mehr Schaden, Reichweite und Tempo.
 extends Node3D
 
 const ArrowScript := preload("res://scripts/arrow.gd")
+const HpBar := preload("res://scripts/hp_bar.gd")
 const MAX_LEVEL := 3
 
 @export var kind := "storehouse"   # storehouse, scrapyard, mushroom, tower, workshop, carts, tavern
@@ -20,7 +22,15 @@ var resting := false               # wird gerade nicht gebraucht (Lager voll / g
 var output := {}                   # Gut -> Menge, wartet aufs Abholen
 var input := {}                    # Gut -> Menge, vorrätig zum Verarbeiten
 var reserved := {}                 # Gut -> Menge, die ein Träger schon abholen will
-var incoming := 0.0                # Menge, die gerade hergebracht wird
+var incoming := {}                 # Gut -> Menge, die gerade hergebracht wird
+# --- Baustelle (Etappe 4 der Mauer) ---
+const SIZE := 4.0                  # Grundfläche 4 × 4 m = 2 × 2 Rasterfelder
+var progress := 0.0                # Bauarbeit in Sekunden (fertig bei Config.build_seconds)
+var builders: Array = []           # Bewohner, die gerade hier bauen
+var ruin_id := ""                  # repariert diese Ruine ("" = Neubau)
+var house_size := Vector3.ZERO     # Größe des Hauses (Ruine: so groß wie die Ruine), sonst Standard
+var _site: Node3D                  # Gerüst und Bretterstapel der Baustelle
+var _bar: Node3D                   # Fortschrittsbalken
 const OUTPUT_MAX := 8.0            # mehr passt nicht neben das Gebäude – dann wird nicht weiter hergestellt
 var _timer := 0.0
 var _label: Label3D
@@ -36,8 +46,12 @@ func display_name() -> String:
 	return NAMES[kind]
 
 
-## Baukosten (Stufe 1).
+## Baukosten (Stufe 1) in Holz – siehe auch build_cost().
 func cost() -> int:
+	return base_cost(kind)
+
+
+static func base_cost(kind: String) -> int:
 	match kind:
 		"storehouse": return Config.cost_storehouse
 		"scrapyard": return Config.cost_scrapyard
@@ -47,6 +61,57 @@ func cost() -> int:
 		"carts": return Config.cost_carts
 		"tavern": return Config.cost_tavern
 	return 0
+
+
+## Material für die Baustelle: Gut -> Menge. Ruinen zu reparieren ist günstiger.
+func build_cost() -> Dictionary:
+	if ruin_id != "":
+		return RUIN_COST.get(ruin_id, {"holz": 3}).duplicate()
+	var c := {"holz": cost()}
+	if kind == "tower":
+		c["stein"] = Config.cost_tower_stone
+	return c
+
+
+## Was eine Ruine zur Reparatur braucht (Holz + Stein).
+const RUIN_COST := {"lager": {"holz": 2, "stein": 2}, "wachhaus": {"holz": 4, "stein": 3},
+		"schmiede": {"holz": 4, "stein": 2}}
+
+
+static func cost_text(c: Dictionary) -> String:
+	var parts := []
+	for g in c:
+		parts.append("%d %s" % [c[g], Goods.name_of(g)])
+	return ", ".join(parts)
+
+
+## Wie viel von diesem Gut fehlt der Baustelle noch (ohne das, was schon unterwegs ist)?
+func site_missing(g: String) -> float:
+	if built:
+		return 0.0
+	return maxf(build_cost().get(g, 0) - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)
+
+
+## Liegt alles Material auf der Baustelle?
+func materials_complete() -> bool:
+	var c := build_cost()
+	for g in c:
+		if input.get(g, 0.0) < c[g]:
+			return false
+	return true
+
+
+func site_fraction() -> float:
+	return clampf(progress / maxf(Config.build_seconds, 1.0), 0.0, 1.0)
+
+
+## Ein Bewohner baut: amount Sekunden Arbeit. true = fertig.
+func add_work(amount: float) -> bool:
+	if built or not materials_complete():
+		return false
+	progress += amount
+	_update_label()
+	return progress >= Config.build_seconds
 
 
 ## Kosten für den nächsten Schritt (Bauen oder Verbessern).
@@ -143,12 +208,12 @@ func _ready() -> void:
 	add_to_group("buildings")
 	_plot = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(4, 4)
+	pm.size = Vector2(SIZE, SIZE) if house_size == Vector3.ZERO else Vector2(house_size.x + 0.6, house_size.z + 0.6)
 	_plot.mesh = pm
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1, 0.8, 0.5, 0.12)
+	mat.albedo_color = Color(0.85, 0.65, 0.4, 0.28)
 	_plot.material_override = mat
 	_plot.position.y = 0.02
 	add_child(_plot)
@@ -161,7 +226,41 @@ func _ready() -> void:
 	_label.position.y = 1.2
 	_label.modulate = Color(1, 0.85, 0.6, 0.85)
 	add_child(_label)
+	if not built:
+		_make_site()
 	_update_label()
+
+
+## Baustelle: vier Gerüstpfosten, ein Querbalken und ein Fortschrittsbalken.
+func _make_site() -> void:
+	_site = Node3D.new()
+	add_child(_site)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.5, 0.36, 0.22)
+	var half := (Vector2(house_size.x, house_size.z) if house_size != Vector3.ZERO else Vector2(3.4, 3.0)) / 2.0
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			var m := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.12, 2.2, 0.12)
+			m.mesh = bm
+			m.material_override = wood
+			m.position = Vector3(sx * half.x, 1.1, sz * half.y)
+			_site.add_child(m)
+	for sz in [-1, 1]:
+		var b := MeshInstance3D.new()
+		var bb := BoxMesh.new()
+		bb.size = Vector3(half.x * 2.0 + 0.2, 0.1, 0.1)
+		b.mesh = bb
+		b.material_override = wood
+		b.position = Vector3(0, 1.9, sz * half.y)
+		_site.add_child(b)
+	_bar = Node3D.new()
+	_bar.set_script(HpBar)
+	add_child(_bar)
+	_bar.setup(1.6)
+	_bar.position.y = 2.6
+	_bar._fill.material_override.albedo_color = Color(0.95, 0.75, 0.35)
 
 
 func update_label() -> void:
@@ -170,7 +269,22 @@ func update_label() -> void:
 
 func _update_label() -> void:
 	if not built:
-		_label.text = "%s\nBauen: %d Holz" % [display_name(), cost()]
+		var t := "Baustelle: %s" % display_name()
+		var c := build_cost()
+		if materials_complete():
+			t += "\nwird gebaut – %d %%" % roundi(site_fraction() * 100.0)
+			if builders.is_empty():
+				t += "\n(wartet auf Bauleute)"
+		else:
+			var parts := []
+			for g in c:
+				parts.append("%s %d/%d" % [Goods.name_of(g), int(input.get(g, 0.0)), c[g]])
+			t += "\n" + " · ".join(parts)
+		_label.text = t
+		_label.position.y = 3.2
+		if _bar:
+			_bar.set_fraction(maxf(site_fraction(), 0.002))
+			_bar.visible = materials_complete()   # Balken erst, wenn gebaut wird
 		return
 	var t := display_name() + (" (St. %d)" % level if level > 1 else "")
 	if needs_worker() and resting:
@@ -193,6 +307,14 @@ func _update_label() -> void:
 func improve() -> void:
 	if level == 0:
 		_build_house()
+		if _site:
+			_site.queue_free()
+			_bar.queue_free()
+			_site = null
+			_bar = null
+		input.clear()
+		incoming.clear()
+		builders.clear()
 	level += 1
 	built = true
 	Sfx.play_at("gate", global_position, 0.0, 0.0)
@@ -211,6 +333,11 @@ func _build_house() -> void:
 	if kind == "tower":
 		_add_box(Vector3(2, 4, 2), Vector3(0, 2, 0), wall)
 		_add_box(Vector3(2.6, 0.4, 2.6), Vector3(0, 4.2, 0), roof)
+	elif house_size != Vector3.ZERO:
+		# repariertes Gebäude in der alten Ruine: so groß wie die Ruine
+		var hs := house_size
+		_add_box(Vector3(hs.x, 2.0, hs.z), Vector3(0, 1.0, 0), wall)
+		_add_box(Vector3(hs.x + 0.4, 0.3, hs.z + 0.4), Vector3(0, 2.2, 0), roof)
 	else:
 		_add_box(Vector3(3.4, 2.0, 3.0), Vector3(0, 1.0, 0), wall)
 		_add_box(Vector3(3.8, 0.3, 3.4), Vector3(0, 2.2, 0), roof)
@@ -231,7 +358,8 @@ func _build_house() -> void:
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(2.2, 3, 2.2) if kind == "tower" else Vector3(3.4, 3, 3.0)
+	box.size = Vector3(2.2, 3, 2.2) if kind == "tower" else (Vector3(house_size.x, 3, house_size.z) \
+			if house_size != Vector3.ZERO else Vector3(3.4, 3, 3.0))
 	shape.shape = box
 	shape.position.y = 1.5
 	body.add_child(shape)
@@ -276,7 +404,10 @@ func climb_range_bonus() -> float:
 func work_spot() -> Vector3:
 	var to_center := -global_position
 	to_center.y = 0
-	return global_position + to_center.normalized() * 2.4
+	var d := to_center.normalized()
+	var hs := house_size if house_size != Vector3.ZERO else Vector3(3.4, 2, 3.0)
+	var extent := absf(d.x) * hs.x / 2.0 + absf(d.z) * hs.z / 2.0   # so weit reicht das Haus in diese Richtung
+	return global_position + d * maxf(2.4, extent + 0.7)
 
 
 func set_workers(list: Array[Node3D]) -> void:
@@ -340,7 +471,7 @@ func output_free(good: String) -> float:
 func input_wanted() -> float:
 	if kind != "workshop" or not built or resting or workers.is_empty():
 		return 0.0
-	return maxf(Config.bow_wood_cost * 2.0 - input.get("holz", 0.0) - incoming, 0.0)
+	return maxf(Config.bow_wood_cost * 2.0 - input.get("holz", 0.0) - incoming.get("holz", 0.0), 0.0)
 
 
 ## Wachturm: schießt auf den nächsten Gegner in Reichweite.

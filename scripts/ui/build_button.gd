@@ -1,5 +1,5 @@
-## Knopf "… bauen" bzw. "… verbessern".
-## Bauen: auf dem freien Bauplatz stehen. Verbessern: vor dem Gebäude stehen (Seite zum Feuer).
+## Knopf "… verbessern": vor dem Gebäude stehen (Seite zum Feuer).
+## (Neu gebaut wird seit Etappe 4 der Mauer über das Baumenü und Baustellen, siehe build_panel.gd.)
 ## Nach dem Drücken verschwindet der Knopf, bis der Hüter einmal weggeht –
 ## so wird nicht aus Versehen doppelt getippt.
 extends Button
@@ -38,7 +38,7 @@ func _process(_delta: float) -> void:
 		_locked = null
 	if player.is_alive() and not get_tree().paused:
 		for b in get_tree().get_nodes_in_group("buildings"):
-			if b.can_improve() and b != _locked and _near(b):
+			if b.built and b.can_improve() and b != _locked and _near(b):
 				_target = b
 				break
 	var show := _target != null
