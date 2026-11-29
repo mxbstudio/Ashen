@@ -4,7 +4,7 @@ name: Web-Export
 
 on:
   push:
-    branches-ignore: [gh-pages]
+    branches-ignore: [gh-pages, aschen-v0.4]
   workflow_dispatch:
 
 permissions:
@@ -65,6 +65,29 @@ jobs:
           mv build/web/index.pck build/web/index-$N.pck
           sed -i "s/GODOT_CONFIG = {/GODOT_CONFIG = {\"mainPack\":\"index-$N.pck\",/" build/web/index.html
           touch build/web/.nojekyll
+
+      # Sicherung: Aschen v0.4 (Branch "aschen-v0.4") bleibt unter /v04/ spielbar.
+      # Steht sie schon auf gh-pages, wird sie übernommen; sonst einmalig aus dem Branch gebaut.
+      - name: Sicherung v0.4 unter /v04/ erhalten
+        run: |
+          set -e
+          if git fetch --depth=1 origin gh-pages 2>/dev/null && git cat-file -e FETCH_HEAD:v04/index.html 2>/dev/null; then
+            mkdir -p build/web/v04
+            git archive FETCH_HEAD v04 | tar -x -C build/web
+          else
+            git fetch --depth=1 origin aschen-v0.4
+            git worktree add ../sicherung FETCH_HEAD
+            cd ../sicherung
+            echo "v0.4 Sicherung ($(git rev-parse --short HEAD))" > build_info.txt
+            mkdir -p build/web
+            ~/godot-cache/godot --headless --path . --import || true
+            ~/godot-cache/godot --headless --path . --export-release "Web" build/web/index.html
+            test -f build/web/index.wasm
+            mv build/web/index.pck build/web/index-v04.pck
+            sed -i "s/GODOT_CONFIG = {/GODOT_CONFIG = {\"mainPack\":\"index-v04.pck\",/" build/web/index.html
+            cp -r build/web "$GITHUB_WORKSPACE/build/web/v04"
+          fi
+          test -f build/web/v04/index.html
 
       - name: Auf GitHub Pages veröffentlichen
         uses: peaceiris/actions-gh-pages@v4

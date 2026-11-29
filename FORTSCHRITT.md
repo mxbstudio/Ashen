@@ -1,11 +1,36 @@
 # Aschen – Fortschritt
 
-**Stand: v0.4 „Bewohner mit eigenem Leben“ zum Testen. Davor v0.3 „Tiefe“: Leiste als Puzzle (Kombos, Abzweigungen, Talismane), Bewohner mit Eigenleben, Wahnsinn.** v0.2 fertig bis auf Werte-Feinschliff. Prototyp v0.1 war fertig mit Build #14.
+**Stand: v0.4 „Bewohner mit eigenem Leben“ ist gesichert (Branch `aschen-v0.4`, spielbar unter `/v04/`). Als Nächstes: Umbau zur Mauer-Idee. Davor v0.3 „Tiefe“: Leiste als Puzzle (Kombos, Abzweigungen, Talismane), Bewohner mit Eigenleben, Wahnsinn.** v0.2 fertig bis auf Werte-Feinschliff. Prototyp v0.1 war fertig mit Build #14.
+
+## Sicherung von v0.4 (vor dem Umbau)
+- **Branch `aschen-v0.4`** = Stand von v0.4 (Commit `f0144d0`). Wird nicht mehr verändert, dient zum Wiederherstellen.
+  (Ein Git-Tag ließ sich aus der Claude-Umgebung nicht pushen, der Branch reicht.)
+- **Spielbar unter https://mxbstudio.github.io/Ashen/v04/**: Die Action „Web-Export“ übernimmt den Ordner `v04/`
+  bei jedem Build aus `gh-pages` (oder baut ihn einmalig aus dem Branch neu). Pushes auf `aschen-v0.4` lösen keinen Build aus.
+- **Achtung Speicherstand:** Beide Versionen laufen auf derselben Seite und teilen sich den Browser-Speicher
+  (`user://spielstand.json`). Die neue Version muss deshalb **einen eigenen Dateinamen** bekommen
+  (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.4.
 
 ## Nächster Chat
-**Geplant: Tag und Nacht sichtbar machen** (Max hat sich dafür entschieden). Bisher läuft nur die Uhr
-(Arbeitszeit – Freizeit – Nachtruhe, siehe v0.4). Idee: nachts dunkler (Mond/Umgebungslicht), Gegner nachts
-gefährlicher/zahlreicher, tagsüber etwas Luft; passend zum Licht-Thema des Spiels. Mit Max abstimmen, wie stark.
+**Geplant: Aschen mit der neuen Idee „Die Mauer“ verbinden** (Max' Whiteboard „Aufbausimulation –
+Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4). Kurz:
+- Es wurde dunkel. Eine riesige Mauer hat einen großen Durchgang, der seit Jahrhunderten unbewacht ist. Eine Gruppe
+  reist hin und baut den Schutz wieder auf: erst Notfalllager, später Dorf am Fuß der Mauer. Ein Held verteidigt das Tor.
+- Ankunft in **3 Trupps** (Vorhut Tag 1, Hauptzug ca. Tag 4, Nachzügler mit Vieh ca. Tag 8), jeder mit eigenen
+  Startgütern; Schonfrist bis alle da sind. Ruinen an der Mauer reparieren statt neu bauen.
+- **8 Ausbaustufen** (5 → 200 Einwohner) mit rund 45 Gebäuden: Lagerplatz/Holzfäller → Getreidefeld/Speicher →
+  Vieh → Brot und Bier → Werkzeug und Eisen → Vorrat und Textil (Salz) → Mühle und Gemeinschaft → vollversorgt.
+- Vorgaben: nur ein Getreide, keine Jahreszeiten, kein Markt/Geld, kein Grundherr/Zehnt, keine Brache,
+  Saatgut zurücklegen, Futterkreislauf Heu → Vieh → Mist → Feld, Werkzeug nutzt sich ab, Eisen aus Erz + Holzkohle,
+  Salzsiederei an einer Solequelle, Getreide sättigt und Vielfalt gibt Bonus.
+- Kernkonflikt: Der Held kann nicht überall sein – Tor verteidigen oder mit anpacken? Tiere als Reserve.
+
+Einschätzung (mit Max besprochen): machbar, etwa **6–9 Etappen**. Größte Brocken: Warensystem (ca. 15 Güter statt 3),
+Felder und Vieh, viele Gebäude, und **150–200 Einwohner am Handy** (Leistung zuerst ausprobieren, ggf. vereinfachen).
+Empfehlung: Aschen selbst umbauen (Festung → Lager am Tor, Hüter → Held), nicht als zweiten Modus.
+**Zu Beginn mit Max klären:** umbauen oder zweiter Modus? Tag/Nacht (war vorher als nächster Schritt geplant)
+gleich mit einbauen? Dann Etappenplan festlegen. Erster Meilenstein-Vorschlag: Schauplatz Mauer + Trupps,
+neues Warensystem, Ausbaustufen 1–2.
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
