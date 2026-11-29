@@ -74,8 +74,7 @@ var tower_climb_range_per_level := 2.0  # m zusätzlich je Turmstufe über 1
 # --- Sammeln ----------------------------------------------------------------
 var gather_seconds := 1.2          # s pro Einheit, solange man neben der Fundstelle steht (v0.1: 0,6)
 var gather_range := 2.0            # m
-var tree_wood := 25                # Holz pro Baum – jeder Baum im Wald ist fällbar (v0.1: Holzhaufen mit 5)
-var tree_regrow := 360.0           # s, bis aus dem Stumpf wieder ein Baum gewachsen ist
+var tree_wood := 100               # Holz pro Baum – jeder Baum ist fällbar, wächst aber nicht nach (Stumpf bleibt)
 var rock_stone := 10               # Stein pro Felsen
 var rock_regrow := 600.0           # s, bis ein abgebauter Felsen wieder da ist
 var stone_cap := 40                # so viel Stein passt ins Lager (Vorratslager: +storehouse_bonus je Stufe)
@@ -434,7 +433,7 @@ func reset() -> void:
 		set(k, _defaults[k])
 
 
-## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste an/aus, E Bauen, F Turm/Reise.
+## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise.
 func _setup_input() -> void:
 	_bind("move_left", [KEY_A, KEY_LEFT])
 	_bind("move_right", [KEY_D, KEY_RIGHT])
@@ -442,7 +441,7 @@ func _setup_input() -> void:
 	_bind("move_down", [KEY_S, KEY_DOWN])
 	_bind("dash", [KEY_SPACE])
 	_bind("potion", [KEY_1])          # Trank (vorher Q)
-	_bind("bar_toggle", [KEY_R])      # Leiste an/aus
+	_bind("bar_toggle", [KEY_R])      # Leiste umbauen
 	_bind("interact", [KEY_E])        # Bauen / Verbessern / Fackel
 	_bind("interact2", [KEY_F])       # Turm besteigen / Schnellreise
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)

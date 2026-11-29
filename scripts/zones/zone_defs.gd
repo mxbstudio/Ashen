@@ -20,6 +20,18 @@ const ZONES := [
 		"trees": 6, "rocks": 2, "food": [Vector3(15, 0, -56), Vector3(23, 0, -64)]},
 ]
 
+## Der Hain hinter dem Lager (Süden): sicher hinter der Mauer, immer „hell“, kein Fackelpfahl.
+## Bäume und Pilzstellen legt world.gd an (_back_grove, BACK_FOOD); hier nur die Daten für die Einteilung.
+const GROVE := {"id": "hain", "name": "Hain hinter dem Lager", "torch": null, "center": Vector3(0, 0, 21),
+		"trees": 1, "rocks": 0, "food": [Vector3.ZERO]}
+const GROVE_MIN_Z := 16.0          # nur Bäume südlich davon gehören zum Hain
+
+
+## Alle Arbeitsorte für Holzfäller und Sammler: zuerst der sichere Hain, dann die Zonen draußen.
+static func all_zones() -> Array:
+	return [GROVE] + ZONES
+
+
 ## Pilzstellen, die zu keiner Zone gehören (liegen im Dunkeln – für den Hüter selbst).
 ## Holz gibt es überall: jeder Baum im Wald ist fällbar.
 const LOOSE_FOOD := [Vector3(9, 0, -40), Vector3(-12, 0, -44)]

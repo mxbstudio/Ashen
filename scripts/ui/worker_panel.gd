@@ -57,7 +57,7 @@ func _process(_delta: float) -> void:
 	var show: bool = player.is_alive() and not visible and not get_tree().paused
 	if _open_button.visible != show:
 		_open_button.visible = show
-	_open_button.position = Vector2(UiStyle.column(get_viewport_rect().size).position.x + 150, 272)
+	_open_button.position = Vector2(UiStyle.column(get_viewport_rect().size).position.x + 10, 272)
 
 
 func open() -> void:
@@ -102,9 +102,9 @@ func _rebuild() -> void:
 			_box.add_child(_building_row(b, free))
 	if not any:
 		_box.add_child(UiStyle.label("Noch keine Gebäude mit Arbeitsplätzen gebaut.", 22, Color(1, 1, 1, 0.5)))
-	_box.add_child(_section("Zonen draußen"))
+	_box.add_child(_section("Hain und Zonen draußen"))
 	var tree := get_tree()
-	for z in ZoneDefs.ZONES:
+	for z in ZoneDefs.all_zones():
 		var lit := Zones.is_lit(tree, z["id"])
 		var head := UiStyle.label("%s – %s" % [z["name"], Zones.status_text(tree, z["id"])], 26,
 				Color(1, 0.85, 0.5) if lit else Color(0.6, 0.6, 0.7))

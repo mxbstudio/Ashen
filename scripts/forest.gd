@@ -1,7 +1,7 @@
 ## Der Wald: alle Bäume draußen sind fällbar.
 ## Für gute Leistung im Browser gibt es KEIN eigenes Objekt pro Baum: alle Stämme werden in einem Rutsch
 ## gezeichnet (MultiMesh), und hier stehen nur Listen (Ort, Holz, Nachwachs-Zeit).
-## Gefällt -> der Stamm wird zum Stumpf gestaucht; nach Config.tree_regrow wächst er nach.
+## Gefällt -> der Stamm wird zum Stumpf gestaucht und bleibt so stehen (Bäume wachsen nicht nach, Wunsch Max).
 ## Wie viel Holz ein Baum noch hat, steht nur über Bäumen, an denen gerade gehackt wird.
 extends Node3D
 
@@ -12,9 +12,7 @@ var _pos := PackedVector3Array()
 var _height := PackedFloat32Array()
 var _yaw := PackedFloat32Array()
 var _wood := PackedInt32Array()
-var _regrow := PackedFloat32Array()
 var _grid := {}                    # Vector2i -> Array[int]
-var _stumps: Array[int] = []       # gefällte Bäume (warten aufs Nachwachsen)
 var _labels := {}                  # Baum -> [Label3D, Restzeit]
 var _trunks: MultiMesh
 var _branches: MultiMesh
@@ -34,7 +32,6 @@ func setup(trees: Array) -> void:
 		_height.append(t[1])
 		_yaw.append(t[2])
 		_wood.append(Config.tree_wood)
-		_regrow.append(0.0)
 		var c := _cell(t[0])
 		if not _grid.has(c):
 			_grid[c] = []
@@ -56,7 +53,7 @@ func has_wood(i: int) -> bool:
 
 
 ## Nächster Baum mit Holz im Umkreis (oder -1).
-func nearest(at: Vector3, radius: float) -> int:
+func nearest(at: Vector3, radius: float, min_z := -INF) -> int:
 	var best := -1
 	var best_d := radius
 	var c := _cell(at)
@@ -67,7 +64,7 @@ func nearest(at: Vector3, radius: float) -> int:
 			if not _grid.has(key):
 				continue
 			for i in _grid[key]:
-				if _wood[i] <= 0:
+				if _wood[i] <= 0 or _pos[i].z < min_z:
 					continue
 				var d := Vector2(_pos[i].x - at.x, _pos[i].z - at.z).length()
 				if d < best_d:
@@ -83,9 +80,7 @@ func take_one(i: int) -> bool:
 	_wood[i] -= 1
 	_show_label(i)
 	if _wood[i] <= 0:
-		_regrow[i] = Config.tree_regrow
-		_stumps.append(i)
-		_set_visual(i)
+		_set_visual(i)   # bleibt als Stumpf stehen
 	return true
 
 
@@ -96,14 +91,6 @@ func _process(delta: float) -> void:
 		if _labels[i][1] <= 0.0:
 			_labels[i][0].queue_free()
 			_labels.erase(i)
-	# Stümpfe wachsen nach
-	for k in range(_stumps.size() - 1, -1, -1):
-		var i: int = _stumps[k]
-		_regrow[i] -= delta
-		if _regrow[i] <= 0.0:
-			_wood[i] = Config.tree_wood
-			_stumps.remove_at(k)
-			_set_visual(i)
 
 
 func _show_label(i: int) -> void:
@@ -199,18 +186,16 @@ func _collision(p: Vector3) -> void:
 # --- Speicherstand -----------------------------------------------------------------
 
 func save_data() -> Dictionary:
-	return {"wood": Array(_wood), "regrow": Array(_regrow)}
+	return {"wood": Array(_wood), "full": Config.tree_wood}
 
 
 func load_data(d: Dictionary) -> void:
 	var w: Array = d.get("wood", [])
-	var r: Array = d.get("regrow", [])
 	if w.size() != _wood.size():
 		return   # anderer Wald (nach einem Update) -> Bäume bleiben voll
-	_stumps.clear()
+	var old_full := int(d.get("full", 25))   # volle Bäume eines älteren Stands bekommen das neue Holz pro Baum
 	for i in w.size():
 		_wood[i] = int(w[i])
-		_regrow[i] = float(r[i]) if i < r.size() else 0.0
-		if _wood[i] <= 0:
-			_stumps.append(i)
+		if _wood[i] >= old_full:
+			_wood[i] = Config.tree_wood
 		_set_visual(i)

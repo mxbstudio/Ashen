@@ -1,4 +1,4 @@
-## Skill-Leiste umbauen – überall über den Knopf „Leiste“ oben links (Spiel pausiert solange).
+## Skill-Leiste umbauen – über den Knopf „Leiste umbauen“ links über der Skill-Leiste (Spiel pausiert solange).
 ## Ziehen und Ablegen: Feld auf Feld = tauschen · Vorrat auf Feld = einsetzen (der alte wandert in den Vorrat) ·
 ## Feld in den Vorrat = herausnehmen. Antippen geht weiterhin.
 ## Bedienung: ein Feld antippen (wird markiert), dann
@@ -49,7 +49,7 @@ func _ready() -> void:
 
 ## Wichtig: Sichtbarkeit nur ändern, wenn nötig – sonst geht ein Fingertipp verloren.
 func _process(_delta: float) -> void:
-	var show: bool = player.is_alive() and not visible and not get_tree().paused
+	var show := false   # der Knopf sitzt jetzt über der Skill-Leiste (bar_toggle.gd)
 	if _open_button.visible != show:
 		_open_button.visible = show
 	_open_button.position = Vector2(UiStyle.column(get_viewport_rect().size).position.x + 10, 272)

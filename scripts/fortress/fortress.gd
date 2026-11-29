@@ -954,8 +954,7 @@ func zone_has(id: String, kind: String) -> bool:
 		return false
 	match kind:
 		"wood":
-			var forest := get_tree().get_first_node_in_group("forest")
-			return forest != null and forest.nearest(Zones.center(get_tree(), id), Config.torch_light_radius - 1.5) >= 0
+			return Zones.nearest_tree(get_tree(), id) >= 0
 		"food":
 			for r in get_tree().get_nodes_in_group("resources"):
 				if r.zone_id == id and r.is_available():
@@ -969,7 +968,7 @@ func zone_has(id: String, kind: String) -> bool:
 
 ## Eine helle Zone, in der es gerade etwas von dieser Art zu holen gibt ("" = keine).
 func _zone_with(kind: String) -> String:
-	for z in ZoneDefs.ZONES:
+	for z in ZoneDefs.all_zones():
 		if zone_has(z["id"], kind):
 			return z["id"]
 	return ""
@@ -982,7 +981,7 @@ func fallback_for(r: Node3D) -> Array:
 	var kinds := ["wood", "food", "stone"]
 	kinds.sort_custom(func(a, b): return need[a] > need[b])
 	var zones: Array = []
-	for z in ZoneDefs.ZONES:
+	for z in ZoneDefs.all_zones():
 		zones.append(z["id"])
 	zones.sort_custom(func(a, b): return Zones.center(get_tree(), a).distance_to(r.global_position) \
 			< Zones.center(get_tree(), b).distance_to(r.global_position))
@@ -1426,7 +1425,7 @@ func give_house(r: Node3D, hut: Node3D) -> void:
 func nearest_zone_with(kind: String, from: Vector3) -> String:
 	var best := ""
 	var best_d := INF
-	for z in ZoneDefs.ZONES:
+	for z in ZoneDefs.all_zones():
 		if zone_has(z["id"], kind):
 			var d := Zones.center(get_tree(), z["id"]).distance_to(from)
 			if d < best_d:

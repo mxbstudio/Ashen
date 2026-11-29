@@ -82,7 +82,7 @@ func _make_resources() -> void:
 	for p in ZoneDefs.LOOSE_FOOD:
 		_resource(p, "food", "")
 	for p in BACK_FOOD:
-		_resource(p, "food", "")
+		_resource(p, "food", "hain")   # Sammler können in den Hain hinter dem Lager geschickt werden
 
 
 func _resource(p: Vector3, kind: String, zone_id: String) -> void:

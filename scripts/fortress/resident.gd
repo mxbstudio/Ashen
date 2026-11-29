@@ -423,11 +423,9 @@ func _work(delta: float) -> void:
 	var forest := get_tree().get_first_node_in_group("forest")
 	var spot := Vector3.INF
 	if wk() == "wood":
-		var c := Zones.center(get_tree(), wz())
-		if forest == null or not forest.has_wood(_tree) \
-				or forest.tree_pos(_tree).distance_to(c) > Config.torch_light_radius - 1.0:   # Baum muss in SEINER Zone stehen
-			# nur Bäume, die sicher im Licht der Zone stehen
-			_tree = forest.nearest(Zones.center(get_tree(), wz()), Config.torch_light_radius - 1.5) if forest else -1
+		if forest == null or not Zones.tree_in_zone(get_tree(), wz(), _tree):   # Baum muss in SEINER Zone stehen
+			# nur Bäume, die sicher im Licht der Zone (bzw. im Hain) stehen
+			_tree = Zones.nearest_tree(get_tree(), wz())
 			_gather_t = 0.0
 		if _tree >= 0:
 			spot = forest.tree_pos(_tree)
@@ -508,7 +506,11 @@ func _go_out() -> void:
 	state = State.OUT
 	_fleeing = false
 	_path.clear()
-	if not is_exposed():
+	if wz() == "hain":
+		if is_exposed():   # von draußen erst durchs Tor herein
+			_path.append(GATE_OUT)
+			_path.append(GATE_IN)
+	elif not is_exposed():
 		_path.append(GATE_IN)
 		_path.append(GATE_OUT)
 	_path.append(Zones.center(get_tree(), wz()) + Vector3(_rng.randf_range(-1.5, 1.5), 0, _rng.randf_range(1.0, 2.0)))
@@ -1138,7 +1140,7 @@ func _start_act(a: String) -> void:
 			activity = "hackt Holz fürs eigene Haus (%d/%d)" % [house_wood, Config.house_wood]
 			var z: String = f.nearest_zone_with("wood", global_position)
 			var forest := get_tree().get_first_node_in_group("forest")
-			var t: int = forest.nearest(Zones.center(get_tree(), z), Config.torch_light_radius - 1.5) if forest and z != "" else -1
+			var t: int = Zones.nearest_tree(get_tree(), z) if forest else -1
 			if t < 0:
 				_no_chop = 30.0
 				_start_act(_choose_act())
