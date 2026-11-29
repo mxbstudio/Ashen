@@ -15,7 +15,7 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Weiter mit Etappe 5 „Trupps + Stufe 1“** (Plan siehe Tabelle unten). Stand: Etappen 1–4 fertig (Build #72),
+**Weiter mit Etappe 5 „Trupps + Stufe 1“** (Plan siehe Tabelle unten). Stand: Etappen 1–4 fertig (Build #74),
 2, 3 und 4 noch nicht von Max getestet – zuerst seine Rückmeldung zu Warensystem, Trägern und Bauen einholen.
 Geplant für Etappe 5:
 - **3 Trupps** kommen nacheinander an (Vorhut ist schon da), jeder mit Startgütern; **Schonfrist** vor dem ersten Ansturm.
