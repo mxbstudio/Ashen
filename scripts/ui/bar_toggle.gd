@@ -1,6 +1,6 @@
-## Knopf „Leiste an/aus“ links über der Skill-Leiste (Taste R).
-## Außerdem hier: die übrigen Tasten für den PC – E Bauen/Fackel, F Turm/Schnellreise, L Menü „Leiste“, B „Bewohner“.
-## Die Leiste läuft nur, wenn sie eingeschaltet ist – unabhängig davon, wie weit die Gegner weg sind.
+## Knopf „Leiste umbauen“ links über der Skill-Leiste (Taste Q oder R) – öffnet das Menü zum Umbauen.
+## (Früher „Leiste an/aus“; auf Wunsch von Max ist die Leiste jetzt immer an.)
+## Außerdem hier: die übrigen Tasten für den PC – E Bauen/Fackel, F Turm/Schnellreise, L „Lager“, B „Bewohner“.
 extends Button
 
 @export var player: Node3D
@@ -10,7 +10,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # L/B schließen die Menüs auch im Pausenzustand
 	add_to_group("touch_blockers")
 	focus_mode = Control.FOCUS_NONE
-	custom_minimum_size = Vector2(190, 62)
+	custom_minimum_size = Vector2(230, 62)
 	add_theme_font_size_override("font_size", 24)
 	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	pressed.connect(_on_pressed)
@@ -18,13 +18,12 @@ func _ready() -> void:
 
 
 func _on_pressed() -> void:
-	player.skill_bar.toggle()
-	_update()
+	_toggle_menu("BarEditor")
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("bar_toggle") and not get_tree().paused:
-		_on_pressed()
+	if event.is_action_pressed("bar_toggle"):
+		_toggle_menu("BarEditor")
 	elif event.is_action_pressed("interact") and not get_tree().paused:
 		_press_first(["TorchButton", "BuildButton"])
 	elif event.is_action_pressed("interact2") and not get_tree().paused:
@@ -62,16 +61,14 @@ func _toggle_menu(n: String) -> void:
 
 
 func _update() -> void:
-	var on: bool = player.skill_bar.active
-	text = ("Leiste: AN" if on else "Leiste: AUS") + UiStyle.key_hint("R")
-	var col := Color(0.4, 0.9, 0.45) if on else Color(0.75, 0.4, 0.35)
+	text = "Leiste umbauen" + UiStyle.key_hint("Q")
+	var col := Color(1, 0.7, 0.3)
 	add_theme_stylebox_override("normal", UiStyle.box(Color(col, 0.35), Color(col, 0.9), 3))
 	add_theme_stylebox_override("hover", UiStyle.box(Color(col, 0.45), Color(col, 1.0), 3))
 	add_theme_stylebox_override("pressed", UiStyle.box(Color(col, 0.7), Color.WHITE, 3))
 
 
 ## Wichtig: Sichtbarkeit nur ändern, wenn nötig – sonst geht ein Fingertipp verloren.
-var _shown_on := false
 func _process(_delta: float) -> void:
 	UiStyle.update_columns(get_tree())   # Menüs auf Breitbild-Monitoren mittig halten
 	var show: bool = player.is_alive() and not get_tree().paused
@@ -80,6 +77,5 @@ func _process(_delta: float) -> void:
 	var vp := get_viewport_rect().size
 	size = custom_minimum_size
 	position = Vector2(UiStyle.column(vp).position.x + 16, vp.y - 500)
-	if _shown_on != player.skill_bar.active:
-		_shown_on = player.skill_bar.active
-		_update()
+	if not player.skill_bar.active:   # die Leiste ist immer an (auch bei alten Spielständen)
+		player.skill_bar.active = true

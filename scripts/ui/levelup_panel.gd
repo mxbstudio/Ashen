@@ -1,6 +1,6 @@
 ## Stufenaufstieg: Spiel pausiert, 3 Karten zur Auswahl, eine antippen.
 ## Angebote: neue Skills (jeden Skill gibt es nur einmal) oder eine Stufe mehr für einen
-## Skill, den man schon hat. Neue Skills landen im Vorrat (einsetzen im Menü „Leiste“).
+## Skill, den man schon hat. Neue Skills landen im Vorrat (einsetzen über „Leiste umbauen“).
 extends Control
 
 @export var player: Node3D

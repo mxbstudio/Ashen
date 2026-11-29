@@ -23,6 +23,7 @@ const GATE_IN := Vector3(0, 0, -9.5)     # innen vor dem Tor
 const GATE_OUT := Vector3(0, 0, -15.0)   # draußen vor dem Tor
 
 var job: Node3D = null             # Gebäude, in dem er arbeitet (oder null)
+var _in_shelter := false           # schläft heute Nacht im Unterstand
 var zone_id := ""                  # Zonen-Arbeit: in welcher Zone ("" = keine)
 var zone_kind := ""                # "wood" (Holzfäller), "food" (Sammler) oder "stone" (Steinbrecher)
 var _alt_zone := ""                # Ausweich-Arbeit: in der eigenen Zone ist nichts mehr zu holen -> hilft hier
@@ -248,6 +249,8 @@ func has_zone_job() -> bool:
 
 ## Schlüssel der von Max eingeteilten Zonen-Arbeit ("" = keine oder nur selbst gewählt).
 func zone_key() -> String:
+	if zone_id.begins_with("b:"):
+		return ""   # Arbeit einer Holzfäller-/Sammlerhütte zählt als Gebäude-Arbeit
 	return "%s:%s" % [zone_id, zone_kind] if has_zone_job() and not auto_job else ""
 
 
@@ -279,6 +282,11 @@ func assign(building: Node3D) -> void:
 	if building == job:
 		return
 	job = building
+	# Holzfäller-/Sammlerhütte: gearbeitet wird draußen hinter der Mauer, rund um die Hütte (wie in einer Zone)
+	if job and job.hut_kind() != "":
+		set_zone_job(Zones.hut_id(job), job.hut_kind())
+	elif zone_id.begins_with("b:"):
+		set_zone_job("", "")
 	if state == State.HOME:
 		_pick_home_target()
 
@@ -423,11 +431,9 @@ func _work(delta: float) -> void:
 	var forest := get_tree().get_first_node_in_group("forest")
 	var spot := Vector3.INF
 	if wk() == "wood":
-		var c := Zones.center(get_tree(), wz())
-		if forest == null or not forest.has_wood(_tree) \
-				or forest.tree_pos(_tree).distance_to(c) > Config.torch_light_radius - 1.0:   # Baum muss in SEINER Zone stehen
-			# nur Bäume, die sicher im Licht der Zone stehen
-			_tree = forest.nearest(Zones.center(get_tree(), wz()), Config.torch_light_radius - 1.5) if forest else -1
+		if forest == null or not Zones.tree_in_zone(get_tree(), wz(), _tree):   # Baum muss in SEINER Zone stehen
+			# nur Bäume, die sicher im Licht der Zone (bzw. im Hain) stehen
+			_tree = Zones.nearest_tree(get_tree(), wz())
 			_gather_t = 0.0
 		if _tree >= 0:
 			spot = forest.tree_pos(_tree)
@@ -496,7 +502,7 @@ func _find_node() -> Node3D:
 	var best_d := INF
 	var group := "rocks" if wk() == "stone" else "resources"
 	for r in get_tree().get_nodes_in_group(group):
-		if r.zone_id == wz() and (wk() == "stone" or r.kind == wk()) and r.is_available():
+		if (wk() == "stone" or r.kind == wk()) and r.is_available() and Zones.node_in_zone(get_tree(), wz(), r):
 			var d := global_position.distance_to(r.global_position)
 			if d < best_d:
 				best_d = d
@@ -508,7 +514,11 @@ func _go_out() -> void:
 	state = State.OUT
 	_fleeing = false
 	_path.clear()
-	if not is_exposed():
+	if wz() == "hain":
+		if is_exposed():   # von draußen erst durchs Tor herein
+			_path.append(GATE_OUT)
+			_path.append(GATE_IN)
+	elif not is_exposed():
 		_path.append(GATE_IN)
 		_path.append(GATE_OUT)
 	_path.append(Zones.center(get_tree(), wz()) + Vector3(_rng.randf_range(-1.5, 1.5), 0, _rng.randf_range(1.0, 2.0)))
@@ -809,6 +819,8 @@ func _cart_total() -> int:
 func _unload_or_home() -> void:
 	var fort := get_tree().get_first_node_in_group("fortress")
 	var d: Node3D = fort.depot_of(wz()) if fort and fort.has_carts() else null
+	if wz().begins_with("b:"):
+		d = Zones.hut_of(get_tree(), wz())   # Hütten-Arbeiter legen an ihrer Hütte ab, Träger holen es
 	if d == null or d.space(cargo_kind) <= 0:
 		_go_home()
 		return
@@ -1132,13 +1144,15 @@ func _start_act(a: String) -> void:
 			activity = "isst zu Hause aus dem eigenen Vorrat"
 			_path_to(house.bed_pos())
 		"sleep":
-			activity = "schläft" + ("" if house else " am Feuer")
-			_path_to(house.bed_pos() if house else _around(fire, 2.5, 3.5))
+			var bed: Vector3 = f.shelter_bed(self) if house == null else Vector3.INF
+			_in_shelter = bed != Vector3.INF
+			activity = "schläft" + ("" if house else (" im Unterstand" if _in_shelter else " am Feuer"))
+			_path_to(house.bed_pos() if house else (bed if _in_shelter else _around(fire, 2.5, 3.5)))
 		"chop":
 			activity = "hackt Holz fürs eigene Haus (%d/%d)" % [house_wood, Config.house_wood]
 			var z: String = f.nearest_zone_with("wood", global_position)
 			var forest := get_tree().get_first_node_in_group("forest")
-			var t: int = forest.nearest(Zones.center(get_tree(), z), Config.torch_light_radius - 1.5) if forest and z != "" else -1
+			var t: int = Zones.nearest_tree(get_tree(), z) if forest else -1
 			if t < 0:
 				_no_chop = 30.0
 				_start_act(_choose_act())
@@ -1207,7 +1221,7 @@ func _life_step(delta: float) -> void:
 				if not _follow_path(delta, _speed()):
 					return
 				_lie_down()
-			var k := Config.sleep_home_factor if house else Config.sleep_fire_factor
+			var k := Config.sleep_home_factor if house or _in_shelter else Config.sleep_fire_factor
 			energy = minf(energy + delta * 100.0 / (Config.day_length * (1.0 - Config.work_share - Config.free_share)) * k, 100.0)
 			if f.phase() != "night":
 				_after_act()

@@ -57,7 +57,7 @@ func _process(_delta: float) -> void:
 	var show: bool = player.is_alive() and not visible and not get_tree().paused
 	if _open_button.visible != show:
 		_open_button.visible = show
-	_open_button.position = Vector2(UiStyle.column(get_viewport_rect().size).position.x + 336, 272)
+	_open_button.position = Vector2(UiStyle.column(get_viewport_rect().size).position.x + 196, 272)
 
 
 func open() -> void:
@@ -139,6 +139,6 @@ func _amount_text(id: String, n: float) -> String:
 func _note(id: String) -> String:
 	if id == "werkzeug" and fortress.amount("werkzeug") > 0.0:
 		return "\n(nächstes zu %d %% abgenutzt)" % roundi(fortress.tool_wear * 100.0)
-	if Goods.is_food(id) and id == "getreide":
-		return "\n(Nahrung gesamt %d / %d)" % [int(fortress.food), fortress.food_cap()]
+	if id == "getreide":
+		return "\n(roh nicht essbar – die Kochstelle macht Brei · Essen gesamt %d)" % int(fortress.food)
 	return ""

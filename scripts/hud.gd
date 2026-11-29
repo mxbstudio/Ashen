@@ -332,7 +332,7 @@ func _draw_fortress(font: Font) -> void:
 		return
 	var x := UiStyle.column(size).position.x + MARGIN
 	var y := 40.0
-	draw_rect(Rect2(x - 6, y - 4, 360, 222), Color(0, 0, 0, 0.4))
+	draw_rect(Rect2(x - 6, y - 4, 400, 222), Color(0, 0, 0, 0.4))
 	var secs := int(fortress.wood_seconds_left())
 	var low_wood: bool = fortress.wood < 5
 	var blink := 0.5 + 0.5 * sin(_t * 8.0)
@@ -344,17 +344,22 @@ func _draw_fortress(font: Font) -> void:
 		var jitter := absf(sin(_t * 13.0) * sin(_t * 5.0))
 		wood_col = Color(1, 0.45, 0.15, 0.35 + 0.65 * jitter)
 	draw_string(font, Vector2(x, y + 24), fire_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, wood_col)
-	var low_food: bool = fortress.food < 3
+	# Essen: wie viele Tage reicht es noch? (1 Nahrung pro Bewohner alle food_seconds_per_person)
+	var per_day: float = fortress.residents.size() * Config.day_length / maxf(Config.food_seconds_per_person, 1.0)
+	var food_days: float = fortress.food / per_day if per_day > 0.0 else 99.0
+	var low_food: bool = fortress.food < 3 or food_days < 2.0
 	var food_col := Color(0.6, 1, 0.85) if not low_food else Color(1, 0.25, 0.15).lerp(Color(0.6, 1, 0.85), blink)
-	draw_string(font, Vector2(x, y + 60), "Nahrung: %d / %d" % [int(fortress.food), fortress.food_cap()],
+	draw_string(font, Vector2(x, y + 60), "Essen: %d (%s) · Getreide %d" % [int(fortress.food),
+			"%d Tage" % int(food_days) if food_days >= 2.0 else ("1 Tag" if food_days >= 1.0 else "< 1 Tag"),
+			int(fortress.amount("getreide"))],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 24, food_col)
 	var outside: int = fortress.residents_outside()
 	var shown_res: int = fortress.residents.size()
 	if player.madness.lie_amount() > 0.0:
 		shown_res = maxi(0, shown_res + (1 if sin(_t * 2.3) > 0.0 else -2))
 	var avg: float = fortress.average_mood()
-	draw_string(font, Vector2(x, y + 96), "Bewohner: %d%s · %s" % [shown_res,
-			" (%d drau.)" % outside if outside > 0 else "", ResidentData.mood_word(avg)],
+	draw_string(font, Vector2(x, y + 96), "Stufe %d · Bewohner %d/%d%s · %s" % [fortress.stage(), shown_res,
+			fortress.stage_max_residents(), " (%d drau.)" % outside if outside > 0 else "", ResidentData.mood_word(avg)],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 24, ResidentData.mood_color(avg) if fortress.residents.size() > 0 else Color(0.9, 0.85, 0.8))
 	# Fackeln draußen: wie viele brennen? Rot blinkend, wenn eine angegriffen wird.
 	var burning := 0
@@ -366,8 +371,14 @@ func _draw_fortress(font: Font) -> void:
 			burning += 1
 			attacked = attacked or t.under_attack()
 	var torch_col := Color(1, 0.8, 0.5) if not attacked else Color(1, 0.25, 0.15).lerp(Color(1, 0.8, 0.5), blink)
-	draw_string(font, Vector2(x, y + 132), "Fackeln: %d / %d brennen%s" % [burning, total, "  !" if attacked else ""],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 24, torch_col)
+	var line4 := "Fackeln: %d / %d brennen%s" % [burning, total, "  !" if attacked else ""]
+	if burning == 0 and not attacked:
+		# solange draußen nichts brennt: wann kommt der nächste Trupp bzw. der erste Ansturm?
+		var td: int = fortress.next_troop_day()
+		if td > 0:
+			line4 = "Trupp %d (%s): Tag %d" % [fortress.troops_arrived + 1, fortress.next_troop_name(), td]
+			torch_col = Color(0.85, 0.9, 0.7)
+	draw_string(font, Vector2(x, y + 132), line4, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, torch_col)
 	var tools_left := int(fortress.amount("werkzeug"))
 	var tools_col := Color(0.82, 0.82, 0.92) if tools_left > 0 else Color(1, 0.45, 0.35)
 	draw_string(font, Vector2(x, y + 168), "Stein %d · Bögen %d · Werkzeug %d" % [int(fortress.stone),

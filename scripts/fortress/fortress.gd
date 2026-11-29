@@ -63,6 +63,7 @@ var away: Array = []               # Bewohner, die gerade unterwegs sind (Ereign
 var ration_t := 0.0                # s mit gekürzten Rationen (Ereignis)
 var tools := {"wood": 0, "stone": 0, "food": 0}   # Werkzeug-Stufen: Axt, Spitzhacke, Sammelkorb
 var day := 1                       # Tag (v0.4)
+var troops_arrived := 1            # Etappe 5: so viele Trupps sind schon da (1 = nur die Vorhut)
 var day_time := 0.0                # s seit Tagesbeginn
 var huts: Array = []               # Bauplätze/Häuser der Bewohner
 var _last_phase := "work"
@@ -173,6 +174,12 @@ func add_good(id: String, n: float) -> void:
 	if id == "food" or id == "wood" or id == "stone":
 		id = Goods.LEGACY[id]
 	stock[id] = maxf(stock.get(id, 0.0) + n, 0.0)
+
+
+## Wie viele Tage reicht das Essen noch (1 Nahrung pro Bewohner alle Config.food_seconds_per_person)?
+func food_days() -> float:
+	var per_day := residents.size() * Config.day_length / maxf(Config.food_seconds_per_person, 1.0)
+	return food_total() / per_day if per_day > 0.0 else 99.0
 
 
 ## Alles Essbare zusammen.
@@ -346,7 +353,7 @@ func advance(dt: float) -> void:
 	_survivor_acc += dt
 	while _survivor_acc >= Config.survivor_interval:
 		_survivor_acc -= Config.survivor_interval
-		if residents.size() < Config.residents_max and food >= Config.survivor_min_food:
+		if residents.size() < Config.residents_max and food >= Config.survivor_min_food and troops_arrived >= TROOPS.size():
 			var nr := _add_resident(Vector3(0, 0, -9.5))   # kommt durchs Tor herein
 			_assign_jobs()
 			Sfx.play_at("pickup", Vector3(0, 0, -9.5), 0.0, 0.0)
@@ -419,9 +426,17 @@ func transport_requests() -> Array:
 				continue
 			reqs.append({"from": b, "to": stockpile, "good": g, "n": int(minf(n, Config.carrier_load)), "prio": prio})
 		var need: float = b.input_wanted()
-		if need >= 1.0 and spendable("wood") >= 1 and not fire_low:   # das Feuer geht vor
-			var n := int(minf(minf(need, spendable("wood")), Config.carrier_load))
-			reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "prio": 1.5})
+		var ig: String = b.input_good()
+		if ig == "holz":
+			if need >= 1.0 and spendable("wood") >= 1 and not fire_low:   # das Feuer geht vor
+				var n := int(minf(minf(need, spendable("wood")), Config.carrier_load))
+				reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "prio": 1.5})
+		elif ig != "":
+			# Kochstelle: Getreide vom Lagerplatz (wichtiger, wenn das Essen knapp wird)
+			var have := floorf(amount(ig)) - _pending_pickup(ig)
+			var n2 := int(minf(minf(need, have), Config.carrier_load))
+			if n2 >= 1:
+				reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "prio": 2.5 if food_low else 1.6})
 	reqs.sort_custom(func(a, b): return a["prio"] > b["prio"])
 	return reqs
 
@@ -454,6 +469,12 @@ func _find_carrier(q: Dictionary) -> Node3D:
 	var b = q["from"]
 	if b != stockpile and q["n"] >= mini(Config.carrier_load, int(b.OUTPUT_MAX) - 2):
 		for w in b.workers:
+			if is_instance_valid(w) and w.can_carry():
+				return w
+	# Ware zum Verarbeiten (Kochstelle: Getreide, Werkstatt: Holz): ist kein Träger frei, holt ein Arbeiter sie selbst
+	var dst = q["to"]
+	if b == stockpile and dst != stockpile and dst.built:
+		for w in dst.workers:
 			if is_instance_valid(w) and w.can_carry():
 				return w
 	return null
@@ -679,7 +700,9 @@ const CORE_AREAS := [
 	[-5.6, -10.0, -2.4, -8.0],     # Übungsplatz
 	[-11.4, -9.8, -9.2, 3.4],      # Gräber an der Westmauer
 ]
-const BUILD_KINDS := ["scrapyard", "mushroom", "storehouse", "workshop", "tavern", "carts", "tower"]
+## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Gasthaus, Karrenschuppen).
+## Werkstatt und Wachturm entstehen aus den Ruinen; ältere Spielstände behalten ihre alten Gebäude.
+const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
 
@@ -873,7 +896,8 @@ func _assign_jobs() -> void:
 	for b in buildings:
 		var list: Array[Node3D] = []
 		for w in b.workers:
-			if residents.has(w) and not b.resting and not w.has_zone_job() and list.size() < b.wanted_workers():
+			if residents.has(w) and not b.resting and (not w.has_zone_job() or w.zone_id.begins_with("b:")) \
+					and list.size() < b.wanted_workers():
 				list.append(w)
 		b.set_workers(list)
 	# 2. freie Bewohner auf offene Plätze (wer gerade in der Festung ist, zuerst)
@@ -882,7 +906,7 @@ func _assign_jobs() -> void:
 		if r.is_free() and not _in_building(r):
 			free.append(r)
 	free.sort_custom(func(a, b): return (a.state == 0 and not a.auto_job) and not (b.state == 0 and not b.auto_job))
-	for kind in ["mushroom", "scrapyard", "workshop", "carts", "tower"]:
+	for kind in ["kitchen", "woodcutter", "gatherer", "mushroom", "scrapyard", "workshop", "carts", "tower"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue
@@ -943,7 +967,8 @@ func helpers() -> Dictionary:
 ## Wie dringend braucht das Lager gerade Holz, Nahrung, Stein? (0 = gar nicht, >1 = dringend)
 func needs() -> Dictionary:
 	var w := 2.0 if wood_seconds_left() < 180.0 else 1.0 - wood / wood_cap()
-	var f := 2.0 if food < residents.size() * 2 else 1.0 - food / food_cap()
+	var days := food_days()
+	var f := 2.0 if days < 2.0 else clampf(1.0 - days / 20.0, 0.0, 1.0)   # Etappe 5: nach Tagen, nicht nach Lagergrenze
 	var st := 0.6 * (1.0 - stone / stone_cap())
 	return {"wood": w, "food": f, "stone": st}
 
@@ -954,22 +979,21 @@ func zone_has(id: String, kind: String) -> bool:
 		return false
 	match kind:
 		"wood":
-			var forest := get_tree().get_first_node_in_group("forest")
-			return forest != null and forest.nearest(Zones.center(get_tree(), id), Config.torch_light_radius - 1.5) >= 0
+			return Zones.nearest_tree(get_tree(), id) >= 0
 		"food":
 			for r in get_tree().get_nodes_in_group("resources"):
-				if r.zone_id == id and r.is_available():
+				if r.is_available() and Zones.node_in_zone(get_tree(), id, r):
 					return true
 		"stone":
 			for r in get_tree().get_nodes_in_group("rocks"):
-				if r.zone_id == id and r.is_available():
+				if r.is_available() and Zones.node_in_zone(get_tree(), id, r):
 					return true
 	return false
 
 
 ## Eine helle Zone, in der es gerade etwas von dieser Art zu holen gibt ("" = keine).
 func _zone_with(kind: String) -> String:
-	for z in ZoneDefs.ZONES:
+	for z in ZoneDefs.all_zones():
 		if zone_has(z["id"], kind):
 			return z["id"]
 	return ""
@@ -982,7 +1006,7 @@ func fallback_for(r: Node3D) -> Array:
 	var kinds := ["wood", "food", "stone"]
 	kinds.sort_custom(func(a, b): return need[a] > need[b])
 	var zones: Array = []
-	for z in ZoneDefs.ZONES:
+	for z in ZoneDefs.all_zones():
 		zones.append(z["id"])
 	zones.sort_custom(func(a, b): return Zones.center(get_tree(), a).distance_to(r.global_position) \
 			< Zones.center(get_tree(), b).distance_to(r.global_position))
@@ -1343,6 +1367,7 @@ func _clock_step(dt: float) -> void:
 		day_time -= Config.day_length
 		day += 1
 	var p := phase()
+	_troops_step(p)
 	if p != _last_phase:
 		_last_phase = p
 		match p:
@@ -1426,7 +1451,7 @@ func give_house(r: Node3D, hut: Node3D) -> void:
 func nearest_zone_with(kind: String, from: Vector3) -> String:
 	var best := ""
 	var best_d := INF
-	for z in ZoneDefs.ZONES:
+	for z in ZoneDefs.all_zones():
 		if zone_has(z["id"], kind):
 			var d := Zones.center(get_tree(), z["id"]).distance_to(from)
 			if d < best_d:
@@ -1554,3 +1579,87 @@ func eat_place() -> Dictionary:
 			return {"pos": b.work_spot() + Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6)), "tavern": 0}
 	var a := _rng.randf() * TAU
 	return {"pos": Vector3(cos(a), 0, sin(a)) * 2.6, "tavern": 0}
+
+
+## Unterstand (Etappe 5): Schlafplatz für einen Bewohner ohne eigenes Haus – oder Vector3.INF, wenn keiner frei ist.
+func shelter_bed(r: Node3D) -> Vector3:
+	var homeless := residents.filter(func(x): return x.house == null)
+	var idx := homeless.find(r)
+	if idx < 0:
+		return Vector3.INF
+	for b in buildings:
+		if b.kind != "shelter" or not b.built:
+			continue
+		var beds: int = Config.shelter_beds * b.level
+		if idx < beds:
+			var col := idx % 4
+			return b.global_position + Vector3(-1.2 + col * 0.8, 0, -0.5 + 1.0 * (idx / 4 % 2))
+		idx -= beds
+	return Vector3.INF
+
+
+# --- Trupps und Ausbaustufe (Etappe 5 der Mauer) ----------------------------------------
+## Die Karawane kommt in drei Trupps (Whiteboard von Max). Trupp 1 (Vorhut) ist am Start schon da:
+## Config.residents_start Leute und start_stock(). Trupp 2 und 3 kommen am Morgen ihres Tages durchs Tor.
+## Tiere (Hühner, Kuh, Schweine) und der Pflug kommen erst mit den Ställen und Feldern (Etappen 6–7).
+const TROOPS := [
+	{"name": "Vorhut"},
+	{"name": "Hauptzug", "day": "troop2_day", "people": 3, "children": 0,
+		"goods": {"getreide": 70, "holz": 40, "saatgut": 60, "werkzeug": 5, "speere": 4, "boegen": 2,
+			"pfeile": 120, "salz": 10, "heilkraeuter": 10}},
+	{"name": "Nachzügler", "day": "troop3_day", "people": 3, "children": 1,
+		"goods": {"getreide": 35, "werkzeug": 2, "speere": 2}},
+]
+
+## Einwohner je Ausbaustufe (Entscheidung mit Max): [Mindestzahl, Höchstzahl]
+const STAGE_RESIDENTS := [[5, 10], [10, 18], [15, 25], [20, 32], [28, 40], [35, 50], [45, 62], [55, 80]]
+
+
+## Ausbaustufe des Dorfs (1–8). Stufe 2 kommt mit den Feldern (Etappe 6).
+func stage() -> int:
+	return 1
+
+
+func stage_max_residents() -> int:
+	return STAGE_RESIDENTS[stage() - 1][1]
+
+
+## Tag, an dem der nächste Trupp ankommt (0 = alle sind da).
+func next_troop_day() -> int:
+	if troops_arrived >= TROOPS.size():
+		return 0
+	return int(Config.get(TROOPS[troops_arrived]["day"]))
+
+
+func next_troop_name() -> String:
+	return "" if troops_arrived >= TROOPS.size() else TROOPS[troops_arrived]["name"]
+
+
+func _troops_step(p: String) -> void:
+	if troops_arrived >= TROOPS.size() or p == "night":
+		return
+	if day >= next_troop_day():
+		_troop_arrives(troops_arrived)
+
+
+func _troop_arrives(i: int) -> void:
+	var t: Dictionary = TROOPS[i]
+	troops_arrived = i + 1
+	var names := []
+	for k in int(t["people"]):
+		var id := new_identity()
+		if k < int(t["children"]):
+			id["age"] = 0.0   # ein Kind
+		var r := _add_resident(Vector3(-1.5 + k * 1.0, 0, -9.0 + (k % 2) * 0.6), id)
+		names.append(r.res_name)
+	var parts := []
+	for g in t["goods"]:
+		add_good(g, float(t["goods"][g]))
+		parts.append("%d %s" % [t["goods"][g], Goods.name_of(g)])
+	_assign_jobs()
+	Sfx.play_at("gate", Vector3(0, 0, -9.5), 0.0, 0.0)
+	message.emit("Trupp %d (%s) ist angekommen: %s" % [i + 1, t["name"], ", ".join(names)])
+	message.emit("Mitgebracht: " + ", ".join(parts))
+	if troops_arrived >= TROOPS.size():
+		message.emit("Die Karawane ist vollständig.")
+

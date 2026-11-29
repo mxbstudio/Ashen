@@ -30,18 +30,18 @@ var fire_wood_start := 20
 var fire_seconds_per_wood := 20.0
 var fire_light_radius := 10.0      # m Lichtkreis des Feuers
 var fire_refill_range := 3.5       # m – so nah ran, um die Laterne aufzufüllen
-var food_start := 25               # (v0.1: 15)
-var food_seconds_per_person := 75.0 # (v0.1: 60)
-var residents_start := 7          # (v0.1: 5)
-var survivor_interval := 240.0     # s – so oft findet ein Überlebender das Licht (+1 Bewohner)
+var food_start := 25               # Getreide der Vorhut (Etappe 5: Getreide muss erst zu Brei gekocht werden)
+var food_seconds_per_person := 300.0 # 1 Nahrung pro Bewohner und Tag (Etappe 5, vorher 75)
+var residents_start := 4          # Vorhut: 3 Arbeiter + Zimmermann (Etappe 5, vorher 7)
+var survivor_interval := 240.0     # s – so oft findet ein Überlebender das Licht (+1 Bewohner) – erst wenn alle Trupps da sind
 var residents_max := 12            # mehr Bewohner kommen nicht dazu
 var survivor_min_food := 3         # nur wenn mindestens so viel Nahrung da ist
 var scrapyard_seconds_per_wood := 45.0   # Trümmerhof
 var mushroom_seconds_per_food := 30.0  # Pilzkeller (v0.1: 40)
 var starve_seconds := 30.0         # ohne Nahrung stirbt alle 30 s ein Bewohner
 var vital_reserve := 5            # Holz und Nahrung: darunter darf nichts verbraucht werden (nur Feuer und Essen)
-var wood_cap := 30                 # so viel Holz passt ohne Vorratslager ins Lager
-var food_cap := 25
+var wood_cap := 60                 # so viel Holz passt ohne Vorratslager ins Lager (Etappe 5, vorher 30)
+var food_cap := 400                 # Nahrung (Etappe 5: die Trupps bringen ~390 Getreide, vorher 25)
 var storehouse_bonus := 30         # Vorratslager: +30 auf beide Grenzen
 var cost_storehouse := 5           # Baukosten in Holz
 var cost_scrapyard := 8
@@ -49,6 +49,14 @@ var cost_mushroom := 8
 var cost_tower := 10
 var cost_workshop := 8             # Werkstatt (baut Bögen)
 var cost_carts := 10               # Karrenschuppen: je Stufe ein Karren (v0.3)
+# --- Gebäude der Stufe 1 (Etappe 5 der Mauer) ---
+var cost_woodcutter := 6           # Holzfällerhütte: Arbeiter fällen Bäume in der Nähe
+var cost_gatherer := 6             # Sammlerhütte: Arbeiter sammeln Pilze in der Nähe
+var cost_shelter := 8              # Unterstand: Schlafplätze für Bewohner ohne eigenes Haus
+var cost_kitchen := 5              # Kochstelle: kocht Getreide zu Brei
+var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Brei = Essen für 1 Bewohner und Tag)
+var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)
+var shelter_beds := 4              # Schlafplätze je Unterstand
 var cart_capacity := 15            # so viel passt auf einen Karren
 var cart_speed := 2.2              # m/s mit Karren (etwas langsamer als zu Fuß)
 var cart_min_load := 4             # erst ab so viel Vorrat fährt ein Karren zu einem Lagerplatz
@@ -74,8 +82,7 @@ var tower_climb_range_per_level := 2.0  # m zusätzlich je Turmstufe über 1
 # --- Sammeln ----------------------------------------------------------------
 var gather_seconds := 1.2          # s pro Einheit, solange man neben der Fundstelle steht (v0.1: 0,6)
 var gather_range := 2.0            # m
-var tree_wood := 25                # Holz pro Baum – jeder Baum im Wald ist fällbar (v0.1: Holzhaufen mit 5)
-var tree_regrow := 360.0           # s, bis aus dem Stumpf wieder ein Baum gewachsen ist
+var tree_wood := 100               # Holz pro Baum – jeder Baum ist fällbar, wächst aber nicht nach (Stumpf bleibt)
 var rock_stone := 10               # Stein pro Felsen
 var rock_regrow := 600.0           # s, bis ein abgebauter Felsen wieder da ist
 var stone_cap := 40                # so viel Stein passt ins Lager (Vorratslager: +storehouse_bonus je Stufe)
@@ -94,9 +101,13 @@ var cost_tower_stone := 4          # Wachturm braucht zusätzlich Stein
 var food_per_node := 5            # Nahrung pro Pilzstelle (v0.1: 3)
 var resource_regrow := 120.0       # s, bis eine leere Pilzstelle nachwächst (v0.1: 150)
 
+# --- Trupps (Etappe 5 der Mauer): die Karawane kommt in drei Trupps ---
+var troop2_day := 4                # Trupp 2 „Hauptzug“ (Ochsenkarren) kommt am Morgen dieses Tages
+var troop3_day := 8                # Trupp 3 „Nachzügler“ (langsam wegen Vieh)
+
 # --- Belagerung ------------------------------------------------------------
 var nights_to_win := 10           # Ziel (v0.6): so viele Nächte überleben – die letzte Nacht bringt den letzten Sturm
-var siege_first_night := 2         # erste Belagerung in dieser Nacht (Nacht 1 ist eine Schonfrist) …
+var siege_first_night := 2         # erste Belagerung in dieser Nacht (keine lange Schonfrist – Max) …
 var siege_every := 2               # … danach jede 2. Nacht (2, 4, 6, 8) und immer in der letzten Nacht
 var siege_warning := 30.0          # s Vorzeichen (vor Beginn der Nachtruhe)
 var gate_health := 200.0
@@ -434,7 +445,7 @@ func reset() -> void:
 		set(k, _defaults[k])
 
 
-## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste an/aus, E Bauen, F Turm/Reise.
+## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise.
 func _setup_input() -> void:
 	_bind("move_left", [KEY_A, KEY_LEFT])
 	_bind("move_right", [KEY_D, KEY_RIGHT])
@@ -442,7 +453,7 @@ func _setup_input() -> void:
 	_bind("move_down", [KEY_S, KEY_DOWN])
 	_bind("dash", [KEY_SPACE])
 	_bind("potion", [KEY_1])          # Trank (vorher Q)
-	_bind("bar_toggle", [KEY_R])      # Leiste an/aus
+	_bind("bar_toggle", [KEY_R])      # Leiste umbauen
 	_bind("interact", [KEY_E])        # Bauen / Verbessern / Fackel
 	_bind("interact2", [KEY_F])       # Turm besteigen / Schnellreise
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)

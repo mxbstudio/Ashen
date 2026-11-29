@@ -16,12 +16,12 @@ const DEFS := {
 	"stein": {"name": "Stein", "group": "Bau", "stage": 1, "color": Color(0.6, 0.6, 0.65)},
 	"lehm": {"name": "Lehm", "group": "Bau", "stage": 3, "color": Color(0.55, 0.38, 0.25)},
 	# Nahrung
-	"getreide": {"name": "Getreide", "group": "Nahrung", "stage": 1, "color": Color(0.85, 0.75, 0.4), "food": true},
+	"getreide": {"name": "Getreide", "group": "Nahrung", "stage": 1, "color": Color(0.85, 0.75, 0.4)},   # roh nicht essbar (Max): Kochstelle macht Brei
 	"pilze": {"name": "Pilze", "group": "Nahrung", "stage": 1, "color": Color(0.45, 0.85, 0.75), "food": true},
 	"fisch": {"name": "Fisch", "group": "Nahrung", "stage": 1, "color": Color(0.55, 0.65, 0.75), "food": true},
 	"eier": {"name": "Eier", "group": "Nahrung", "stage": 2, "color": Color(0.95, 0.92, 0.85), "food": true},
 	"gemuese": {"name": "Gemüse", "group": "Nahrung", "stage": 2, "color": Color(0.45, 0.7, 0.3), "food": true},
-	"brei": {"name": "Brei", "group": "Nahrung", "stage": 2, "color": Color(0.9, 0.85, 0.7), "food": true},
+	"brei": {"name": "Brei", "group": "Nahrung", "stage": 1, "color": Color(0.9, 0.85, 0.7), "food": true},
 	"milch": {"name": "Milch", "group": "Nahrung", "stage": 3, "color": Color(0.95, 0.95, 0.95), "food": true},
 	"brot": {"name": "Brot", "group": "Nahrung", "stage": 4, "color": Color(0.75, 0.5, 0.25), "food": true},
 	"bier": {"name": "Bier", "group": "Nahrung", "stage": 4, "color": Color(0.8, 0.6, 0.2), "food": true},
@@ -50,7 +50,8 @@ const DEFS := {
 }
 
 ## In dieser Reihenfolge wird gegessen: zuerst, was verdirbt oder wenig wert ist, Getreide (Grundnahrung) zuletzt.
-const EAT_ORDER := ["pilze", "fisch", "eier", "milch", "gemuese", "fleisch", "brei", "brot", "bier", "getreide"]
+## Getreide ist roh keine Nahrung (Max, Etappe 5): erst die Kochstelle macht Brei daraus (später Brot, Bier).
+const EAT_ORDER := ["pilze", "fisch", "eier", "milch", "gemuese", "fleisch", "brei", "brot", "bier"]
 
 ## Alte Namen aus Aschen (wood/food/stone) -> Gut. "food" landet als Pilze im Lager (Pilzkeller, Sammler).
 const LEGACY := {"wood": "holz", "food": "pilze", "stone": "stein"}

@@ -117,7 +117,7 @@ func _process(delta: float) -> void:
 	var show: bool = player.is_alive() and not visible and not get_tree().paused
 	if _open_button.visible != show:
 		_open_button.visible = show
-	_open_button.position = Vector2(UiStyle.column(get_viewport_rect().size).position.x + 466, 272)
+	_open_button.position = Vector2(UiStyle.column(get_viewport_rect().size).position.x + 326, 272)
 	if _placing != "" and camera_rig:
 		# Kamera folgt der Vorschau (das Spiel ist pausiert, die Kamera bewegt sich sonst nicht)
 		var w := 1.0 - exp(-8.0 * delta)
@@ -201,6 +201,10 @@ func _cost_of(kind: String) -> Dictionary:
 
 func _desc(kind: String) -> String:
 	match kind:
+		"kitchen": return "1 Arbeitsplatz: kocht Getreide zu Brei (Getreide ist roh nicht essbar)"
+		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
+		"gatherer": return "2 Sammler: sammeln Pilze bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
+		"shelter": return "%d Schlafplätze für Bewohner ohne Haus" % Config.shelter_beds
 		"storehouse": return "+%d Platz für Holz, Nahrung und Stein" % Config.storehouse_bonus
 		"scrapyard": return "1 Arbeitsplatz: Holz aus Trümmern"
 		"mushroom": return "1 Arbeitsplatz: Pilze"
