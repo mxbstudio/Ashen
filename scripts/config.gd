@@ -79,7 +79,7 @@ var tree_regrow := 360.0           # s, bis aus dem Stumpf wieder ein Baum gewac
 var rock_stone := 10               # Stein pro Felsen
 var rock_regrow := 600.0           # s, bis ein abgebauter Felsen wieder da ist
 var stone_cap := 40                # so viel Stein passt ins Lager (Vorratslager: +storehouse_bonus je Stufe)
-var stone_start := 0
+var stone_start := 8               # Etappe 4: die Vorhut bringt etwas Stein mit (für Wachturm und Ruinen; vorher 0)
 # --- Waren (Etappe 2 der Mauer) ---
 var tools_start := 5               # Werkzeug der Vorhut (Äxte, Säge, Hammer)
 var herbs_start := 5               # Heilkräuter, Verbände
@@ -87,6 +87,10 @@ var tool_units_per_tool := 120     # so viele Einheiten (gesammelt, gefällt, he
 var no_tool_speed := 0.5           # ohne Werkzeug: Arbeit nur halb so schnell
 var carrier_load := 4              # Träger: so viel trägt einer auf einmal (Etappe 3)
 var carrier_speed := 2.6           # Träger: Tempo m/s
+# --- Bauen (Etappe 4 der Mauer) ---
+var build_seconds := 60.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
+var builders_per_site := 2         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
+var cost_tower_stone := 4          # Wachturm braucht zusätzlich Stein
 var food_per_node := 5            # Nahrung pro Pilzstelle (v0.1: 3)
 var resource_regrow := 120.0       # s, bis eine leere Pilzstelle nachwächst (v0.1: 150)
 
@@ -445,6 +449,7 @@ func _setup_input() -> void:
 	_bind("drop_pile", [KEY_G])       # Trage als Haufen abladen (draußen an Lagerplätzen)
 	_bind("menu_people", [KEY_B])     # Menü „Bewohner"
 	_bind("menu_stock", [KEY_L])      # Menü „Lager“ (Etappe 2 der Mauer)
+	_bind("menu_build", [KEY_N])      # Menü „Bauen“ (Etappe 4 der Mauer)
 
 
 func _bind(action: String, keys: Array) -> void:

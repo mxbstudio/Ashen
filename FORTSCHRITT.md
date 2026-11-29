@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 3 „Träger“ zum Testen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`). Davor v0.5 „Tag und Nacht“ (Max: „Passt soweit alles“), v0.4 „Bewohner mit eigenem Leben“, v0.3 „Tiefe“.** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 4 „Bauen“ zum Testen (Etappen 2 und 3 auch noch ungetestet). v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`). Davor v0.5 „Tag und Nacht“ (Max: „Passt soweit alles“), v0.4 „Bewohner mit eigenem Leben“, v0.3 „Tiefe“.** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,19 +15,19 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Weiter mit Etappe 4 „Bauen“** (Plan siehe unten). Stand: Etappen 1–3 fertig (Build #70), 2 und 3 noch nicht
-von Max getestet – zuerst seine Rückmeldung zu Warensystem und Trägern einholen.
-Geplant für Etappe 4:
-- **Raster** im Lager hinter der Mauer (z. B. 2-m-Felder); Kern fest (Tor, Lagerplatz, Ruinen), alles andere frei.
-- **Bedienung am Handy**: Gebäude im Baumenü wählen, Vorschau auf dem Raster verschieben (grün/rot), bestätigen.
-- **Baustellen**: Material (Holz, Bretter, Stein …) wird von Trägern hingetragen (Transportaufträge aus Etappe 3),
-  danach bauen Bewohner; Fortschrittsbalken.
-- **Ruinen reparieren** (altes Lager, Wachhaus, Schmiede) statt neu bauen – günstiger.
-- Offen: Was passiert mit den alten festen Gebäuden (Vorratslager, Trümmerhof, Pilzkeller, Werkstatt, Karrenschuppen,
-  Gasthaus, Wachturm)? Vorschlag: übergangsweise behalten, in Etappe 5 durch die Gebäude der Stufe 1 ersetzen.
-- Technik-Hinweise: Lagerplatz `fortress.STOCKPILE_POS`, Aufträge `fortress.transport_requests()`, Träger in
-  `resident.gd` (State.CARRY), Puffer `building.output/input`. Godot zum Testen lässt sich in der Claude-Umgebung
-  herunterladen (4.7.2, läuft headless und mit `xvfb-run` für Bilder).
+**Weiter mit Etappe 5 „Trupps + Stufe 1“** (Plan siehe Tabelle unten). Stand: Etappen 1–4 fertig (Build #72),
+2, 3 und 4 noch nicht von Max getestet – zuerst seine Rückmeldung zu Warensystem, Trägern und Bauen einholen.
+Geplant für Etappe 5:
+- **3 Trupps** kommen nacheinander an (Vorhut ist schon da), jeder mit Startgütern; **Schonfrist** vor dem ersten Ansturm.
+- **Essen/Hunger** über die Güter, **Ausbaustufen-Anzeige** (Stufe 1 von 8, Einwohner 5–10).
+- **Gebäude der Stufe 1** ersetzen die übergangsweise baubaren alten Gebäude (Trümmerhof, Pilzkeller, Werkstatt,
+  Karrenschuppen, Gasthaus, Vorratslager, Wachturm) – z. B. Holzfällerhütte, Sammlerhütte, Brunnen, Unterstand.
+  Dafür die Liste `fortress.BUILD_KINDS` und `building.gd` erweitern.
+- Offen: Holzfäller/Sammler im Hain hinter dem Lager arbeiten lassen (bisher nur draußen in den Zonen).
+- Technik-Hinweise: Baustellen `fortress.add_site()/cancel_site()/site_work()`, Platzprüfung `fortress.place_blocker()`,
+  fester Kern `fortress.CORE_AREAS`, Ruinen `world.RUINS` + `fortress.RUIN_REPAIR` + `building.RUIN_COST`,
+  Bauleute `resident.gd` (State.BUILD), Baumenü `scripts/ui/build_panel.gd`. Godot zum Testen lässt sich in der
+  Claude-Umgebung herunterladen (4.7.2, läuft headless und mit `xvfb-run` für Bilder).
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4
@@ -58,7 +58,7 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 | 1 | Schauplatz Mauer: riesige Mauer mit großem Tor, Lager dahinter, Ruinen, Held statt Hüter, eigener Speicherstand, Leistungstest am Handy (80 Träger) | groß | fertig, am Handy getestet (120 Träger: Ø 67 FPS) |
 | 2 | Warensystem: ca. 15 Güter, Lager/Lagerplatz, Werkzeug nutzt sich ab | mittel | zum Testen |
 | 3 | Träger: Transportaufträge „bring X von A nach B“, Wege, Vorrang | groß | zum Testen |
-| 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | offen |
+| 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | zum Testen |
 | 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | offen |
 | 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | offen |
 | 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | offen |
@@ -131,6 +131,33 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Lager-Menü** zeigt zusätzlich „Noch nicht am Lagerplatz: …“ und „Träger unterwegs: 2“.
 - Speicherstand: Puffer der Gebäude werden gespeichert, was Träger gerade tragen, kommt ins Lager.
 - Neue Werte (Werte-Menü): `carrier_load` 4, `carrier_speed` 2,6 m/s.
+
+### Etappe 4 – Bauen (zum Testen)
+- **Alte feste Gebäude entfernt** (Entscheidung Max: „erstmal entfernen“). Am Anfang steht im Lager nichts außer
+  dem festen Kern. Die alten Gebäudearten (Trümmerhof, Pilzkeller, Vorratslager, Werkstatt, Gasthaus, Karrenschuppen,
+  Wachturm) lassen sich **übergangsweise im Baumenü frei bauen**, damit Holz und Nahrung weiter hergestellt werden –
+  in Etappe 5 kommen dafür die Gebäude der Stufe 1. Ältere Spielstände: gebaute Gebäude bleiben an ihrem alten Platz.
+- **Baumenü**: Knopf „Bauen“ oben links neben „Lager“ (Taste N). Darin: Ruinen reparieren, Neu bauen (mit Kosten),
+  laufende Baustellen (mit „Aufgeben“ – das gebrachte Material kommt zurück ins Lager). Das Spiel ist solange pausiert.
+- **Raster** hinter der Mauer: 2-m-Felder von x −28 bis +28, z −10 (Mauer) bis +16 (Hain). Ein Gebäude belegt
+  2 × 2 Felder (4 × 4 m). **Fester Kern** (rot): Feuer mit Platz drumherum, Weg vom Tor zum Feuer, Lagerplatz,
+  Übungsplatz, Gräber, die Häuser der Bewohner und die Ruinen.
+- **Setzen am Handy**: Die Vorschau (grün = passt, rot = kein Platz + Grund) mit dem Finger verschieben (ziehen)
+  oder auf eine Stelle tippen; die Kamera folgt der Vorschau. Unten „Zurück“ und „Hier bauen“.
+  Am PC: Pfeile/WASD verschieben um ein Feld, Enter baut, Esc geht zurück.
+- **Baustellen**: Gerüst mit Schild „Baustelle: Pilzkeller · Holz 3/8“. Bezahlt wird nicht sofort – **Träger bringen
+  das Material vom Lagerplatz** (Transportaufträge aus Etappe 3, Vorrang 1,2; Holz nur, was nicht fürs Feuer gebraucht
+  wird, und gar keins, wenn das Feuer < 3 min reicht). Ist alles da, **bauen bis zu 2 freie Bewohner** (Hämmern,
+  Fortschrittsbalken, nur in der Arbeitszeit). Ein Bau nutzt Werkzeug ab wie 4 Einheiten Arbeit; ohne Werkzeug
+  geht es halb so schnell. Freie Bewohner, die sonst selbstständig draußen helfen würden, bleiben dafür im Lager.
+- **Ruinen reparieren** (günstiger, Gebäude bekommt die Größe der Ruine): altes Lager → Vorratslager (2 Holz, 2 Stein),
+  Wachhaus → Wachturm (4 Holz, 3 Stein), Schmiede → Werkstatt (4 Holz, 2 Stein). Ist sie fertig, verschwindet die Ruine.
+- **Verbessern** (Stufe 2 und 3) geht weiter wie bisher sofort vor dem Gebäude mit Holz.
+- Mehrere Vorratslager zählen jetzt alle (vorher nur das erste).
+- Neue/geänderte Werte: `build_seconds` 60 (Arbeit pro Baustelle), `builders_per_site` 2, `cost_tower_stone` 4
+  (Wachturm neu: 10 Holz + 4 Stein), **`stone_start` 8** (vorher 0, für Wachturm und Ruinen). Im Werte-Menü:
+  „Bauen: Arbeit pro Baustelle“, „Bauen: Bauleute pro Baustelle“, „Stein am Start“.
+- Speicherstand: Gebäude werden jetzt mit Art, Lage, Stufe, Baufortschritt und Ruine gespeichert.
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.

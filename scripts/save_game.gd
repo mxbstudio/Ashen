@@ -103,7 +103,7 @@ func _collect() -> Dictionary:
 			"graves": fortress.graves, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
 			"huts": fortress.huts.map(func(h): return h.built),
-			"buildings": {},
+			"buildings": [],
 		},
 		"shrines": get_tree().get_nodes_in_group("shrines").map(func(sh): return sh.opened),
 		"depots": get_tree().get_nodes_in_group("depots").filter(func(dp): return dp.zone_id != "").map(
@@ -121,8 +121,11 @@ func _collect() -> Dictionary:
 		"siege": {"count": siege.count, "last_night": siege.last_night},
 		"boss_defeated": get_parent().boss_defeated,
 	}
+	# Gebäude und Baustellen (Etappe 4: frei gesetzt, deshalb mit Art und Lage)
 	for b in fortress.buildings:
-		d["fort"]["buildings"][b.name] = [b.level, b.wanted, b.output.duplicate(), b.input.duplicate()]
+		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
+				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
+				"progress": b.progress, "ruin": b.ruin_id})
 	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
 	for r in fortress.residents:
 		var c: Dictionary = r.carried()
@@ -252,19 +255,7 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress._eat_acc = float(f.get("eat", 0.0))
 	fortress._starve_acc = float(f.get("starve", 0.0))
 	fortress._survivor_acc = float(f.get("survivor", 0.0))
-	var levels: Dictionary = f.get("buildings", {})
-	for b in fortress.buildings:
-		var e = levels.get(String(b.name), 0)
-		var lvl := int(e[0]) if typeof(e) == TYPE_ARRAY else int(e)   # ältere Stände: nur die Stufe
-		for i in lvl:
-			b.improve()
-		b.wanted = int(e[1]) if typeof(e) == TYPE_ARRAY else b.capacity()
-		if typeof(e) == TYPE_ARRAY and e.size() >= 4:
-			for k in e[2]:
-				b.output[str(k)] = float(e[2][k])
-			for k in e[3]:
-				b.input[str(k)] = float(e[3][k])
-			b.update_label()
+	_apply_buildings(f.get("buildings", []))
 	# Bewohner: v2 mit Name/Eigenschaften/Stimmung, v1 nur mit Leben
 	var list: Array = f.get("residents", [])
 	var with_identity := not list.is_empty() and typeof(list[0]) == TYPE_DICTIONARY
@@ -315,6 +306,44 @@ func _apply_fortress(f: Dictionary) -> void:
 	for k in jobs:
 		fortress.zone_jobs[k] = int(jobs[k])
 	fortress._assign_jobs()
+
+
+## Alte Stände (bis Etappe 3): feste Gebäude, gespeichert nach Namen. Gebaute kommen an ihren alten Platz.
+const OLD_BUILDINGS := {"Storehouse": ["storehouse", Vector3(-7, 0, 6)], "Scrapyard": ["scrapyard", Vector3(7, 0, 6)],
+		"Mushroom": ["mushroom", Vector3(-7, 0, -5)], "Workshop": ["workshop", Vector3(0, 0, 8.5)],
+		"Carts": ["carts", Vector3(7.5, 0, -0.5)], "Tavern": ["tavern", Vector3(-7.5, 0, 0.5)],
+		"Tower": ["tower", Vector3(6, 0, -8)]}
+
+
+func _apply_buildings(saved) -> void:
+	var list := []
+	if typeof(saved) == TYPE_DICTIONARY:
+		for n in saved:
+			var e = saved[n]
+			var lvl := int(e[0]) if typeof(e) == TYPE_ARRAY else int(e)
+			if lvl <= 0 or not OLD_BUILDINGS.has(n):
+				continue
+			var o: Array = OLD_BUILDINGS[n]
+			list.append({"kind": o[0], "x": o[1].x, "z": o[1].z, "level": lvl,
+					"wanted": e[1] if typeof(e) == TYPE_ARRAY else -1,
+					"output": e[2] if typeof(e) == TYPE_ARRAY and e.size() >= 4 else {},
+					"input": e[3] if typeof(e) == TYPE_ARRAY and e.size() >= 4 else {}})
+	elif typeof(saved) == TYPE_ARRAY:
+		list = saved
+	for e in list:
+		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])), str(e.get("ruin", "")))
+		var lvl := int(e.get("level", 0))
+		for i in lvl:
+			b.improve()
+		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()
+		b.progress = float(e.get("progress", 0.0))
+		for k in e.get("output", {}):
+			b.output[str(k)] = float(e["output"][k])
+		for k in e.get("input", {}):
+			b.input[str(k)] = float(e["input"][k])
+		if b.built and b.ruin_id != "":
+			fortress.remove_ruin(b.ruin_id)
+		b.update_label()
 
 
 func _apply_player(p: Dictionary) -> void:

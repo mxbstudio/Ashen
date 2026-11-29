@@ -13,6 +13,8 @@ signal message(text: String)
 const ResidentScript := preload("res://scripts/fortress/resident.gd")
 const HutScript := preload("res://scripts/fortress/hut.gd")
 const StockpileScript := preload("res://scripts/fortress/stockpile.gd")
+const BuildingScript := preload("res://scripts/fortress/building.gd")
+const WorldScript := preload("res://scripts/world.gd")
 const STOCKPILE_POS := Vector3(2.8, 0, -5.0)   # Lagerplatz: zwischen Tor und Feuer
 
 ## Bauplätze für eigene Häuser (an der Süd- und Ostmauer, innen)
@@ -75,9 +77,6 @@ func _ready() -> void:
 	stockpile = StockpileScript.new()
 	add_child(stockpile)
 	stockpile.position = STOCKPILE_POS
-	for c in get_children():
-		if c.is_in_group("buildings") or c.has_method("build"):
-			buildings.append(c)
 	_rng.randomize()
 	for p in HUT_SPOTS:
 		var h := Node3D.new()
@@ -224,21 +223,30 @@ func tool_speed() -> float:
 
 
 func wood_cap() -> int:
-	return Config.wood_cap + Config.storehouse_bonus * _level_of("storehouse")
+	return Config.wood_cap + Config.storehouse_bonus * _levels_sum("storehouse")
 
 
 func stone_cap() -> int:
-	return Config.stone_cap + Config.storehouse_bonus * _level_of("storehouse")
+	return Config.stone_cap + Config.storehouse_bonus * _levels_sum("storehouse")
 
 
 func food_cap() -> int:
-	return Config.food_cap + Config.storehouse_bonus * _level_of("storehouse")
+	return Config.food_cap + Config.storehouse_bonus * _levels_sum("storehouse")
+
+
+## Alle Stufen dieser Gebäudeart zusammen (mehrere Vorratslager zählen alle).
+func _levels_sum(kind: String) -> int:
+	var n := 0
+	for b in buildings:
+		if b.kind == kind:
+			n += b.level
+	return n
 
 
 ## Stufe des (ersten) Gebäudes dieser Art (0 = nicht gebaut).
 func _level_of(kind: String) -> int:
 	for b in buildings:
-		if b.kind == kind:
+		if b.kind == kind and b.built:
 			return b.level
 	return 0
 
@@ -373,6 +381,7 @@ func _transport_step() -> void:
 		if carrier == null:
 			continue
 		carrier.start_carry(q)
+	_builder_step()
 
 
 ## Alle offenen Transportaufträge, wichtigste zuerst.
@@ -381,8 +390,19 @@ func transport_requests() -> Array:
 	var reqs := []
 	var fire_low := wood_seconds_left() < 180.0
 	var food_low := food < residents.size() * 2.0
+	# was die Baustellen nehmen dürfen (ohne das, was Träger gerade schon am Lagerplatz abholen wollen)
+	var budget := {"holz": 0.0 if fire_low else float(spendable("wood")) - _pending_pickup("holz")}
 	for b in buildings:
 		if not b.built:
+			# Baustelle: Material vom Lagerplatz hinbringen (Holz nur, was nicht fürs Feuer gebraucht wird)
+			for g in b.build_cost():
+				var miss: float = b.site_missing(g)
+				if not budget.has(g):
+					budget[g] = floorf(amount(g)) - _pending_pickup(g)
+				var n := int(minf(minf(ceilf(miss), budget[g]), Config.carrier_load))
+				if n >= 1:
+					budget[g] -= n
+					reqs.append({"from": stockpile, "to": b, "good": g, "n": n, "prio": 1.2})
 			continue
 		for g in b.output:
 			var n: float = minf(floorf(b.output_free(g)), floorf(room_for(g)))
@@ -404,6 +424,16 @@ func transport_requests() -> Array:
 			reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "prio": 1.5})
 	reqs.sort_custom(func(a, b): return a["prio"] > b["prio"])
 	return reqs
+
+
+## So viel von einem Gut wollen Träger gerade am Lagerplatz abholen (noch nicht aus dem Lager genommen).
+func _pending_pickup(g: String) -> float:
+	var n := 0.0
+	for r in residents:
+		var c: Dictionary = r._carry
+		if not c.is_empty() and c["phase"] == 0 and c["from"] == stockpile and c["good"] == g:
+			n += c["n"]
+	return n
 
 
 ## Wer trägt? Zuerst ein freier Bewohner, der gerade am Feuer bummelt (der nächste zur Abholstelle).
@@ -615,12 +645,13 @@ func deposit(carry: Dictionary) -> Dictionary:
 	return gave
 
 
-## Bauen oder verbessern möglich? Die Reserve (5 Holz) bleibt immer fürs Feuer.
+## Verbessern möglich? Die Reserve (5 Holz) bleibt immer fürs Feuer.
+## (Neu gebaut wird über Baustellen, siehe add_site.)
 func can_build(b: Node3D) -> bool:
-	return b.can_improve() and spendable("wood") >= b.next_cost()
+	return b.built and b.can_improve() and spendable("wood") >= b.next_cost()
 
 
-## Bauen bzw. eine Stufe verbessern.
+## Eine Stufe verbessern (sofort, bezahlt mit Holz aus dem Lager).
 func build(b: Node3D) -> void:
 	if not can_build(b):
 		return
@@ -633,6 +664,194 @@ func build(b: Node3D) -> void:
 		message.emit("%s gebaut (−%d Holz)" % [b.display_name(), c])
 	else:
 		message.emit("%s auf Stufe %d (−%d Holz)" % [b.display_name(), b.level, c])
+
+
+# --- Bauen (Etappe 4 der Mauer): Raster, Baustellen, Ruinen ---------------------------
+
+const GRID := 2.0                  # Rasterfeld 2 × 2 m
+const BUILD_MIN := Vector2(-28, -10)   # Baugebiet hinter der Mauer (x, z) …
+const BUILD_MAX := Vector2(28, 16)     # … bis zum Hain im Süden
+## Fester Kern: hier darf nichts gebaut werden (x0, z0, x1, z1)
+const CORE_AREAS := [
+	[-5.0, -5.0, 5.0, 5.0],        # Feuer und der Platz drumherum
+	[-3.0, -10.5, 3.0, -5.0],      # Weg vom Tor zum Feuer
+	[0.5, -7.6, 5.4, -2.4],        # Lagerplatz
+	[-5.6, -10.0, -2.4, -8.0],     # Übungsplatz
+	[-11.4, -9.8, -9.2, 3.4],      # Gräber an der Westmauer
+]
+const BUILD_KINDS := ["scrapyard", "mushroom", "storehouse", "workshop", "tavern", "carts", "tower"]
+## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
+const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
+
+
+## Alle gesperrten Flächen: fester Kern, Häuser der Bewohner, Ruinen, Gebäude und Baustellen.
+func blocked_areas() -> Array:
+	var out: Array = CORE_AREAS.duplicate()
+	for h in huts:
+		var p: Vector3 = h.position
+		out.append([p.x - 1.0, p.z - 1.0, p.x + 1.0, p.z + 1.0])
+	for r in WorldScript.RUINS:
+		var p: Vector3 = r["pos"]
+		var sz: Vector3 = r["size"]
+		out.append([p.x - sz.x / 2.0 - 0.4, p.z - sz.z / 2.0 - 0.4, p.x + sz.x / 2.0 + 0.4, p.z + sz.z / 2.0 + 1.0])
+	for b in buildings:
+		out.append(_rect_of(b.position, b.house_size))
+	return out
+
+
+func _rect_of(p: Vector3, hs := Vector3.ZERO) -> Array:
+	var h := Vector2(BuildingScript.SIZE, BuildingScript.SIZE) / 2.0
+	if hs != Vector3.ZERO:
+		h = Vector2(hs.x / 2.0 + 0.3, hs.z / 2.0 + 0.3)
+	return [p.x - h.x, p.z - h.y, p.x + h.x, p.z + h.y]
+
+
+## Mitte eines 2 × 2-Gebäudes auf das Raster setzen (Ecken auf den Rasterlinien).
+static func snap(p: Vector3) -> Vector3:
+	return Vector3(roundf(p.x / GRID) * GRID, 0, roundf(p.z / GRID) * GRID)
+
+
+## Darf hier ein neues Gebäude stehen? "" = ja, sonst der Grund.
+func place_blocker(p: Vector3) -> String:
+	var r := _rect_of(p)
+	if r[0] < BUILD_MIN.x or r[2] > BUILD_MAX.x or r[3] > BUILD_MAX.y:
+		return "außerhalb des Lagers"
+	if r[1] < BUILD_MIN.y:
+		return "zu nah an der Mauer"
+	for a in blocked_areas():
+		if r[0] < a[2] - 0.01 and r[2] > a[0] + 0.01 and r[1] < a[3] - 0.01 and r[3] > a[1] + 0.01:
+			return "hier ist kein Platz"
+	return ""
+
+
+## Baustelle anlegen (Material bringen die Träger). ruin_id = Ruine reparieren statt neu bauen.
+func add_site(kind: String, pos: Vector3, ruin_id := "") -> Node3D:
+	var b := Node3D.new()
+	b.set_script(BuildingScript)
+	b.kind = kind
+	b.ruin_id = ruin_id
+	if ruin_id != "":
+		for r in WorldScript.RUINS:
+			if r["id"] == ruin_id:
+				pos = r["pos"]
+				b.house_size = Vector3(r["size"].x, 2.0, r["size"].z)
+	b.name = "%s_%d" % [kind, Time.get_ticks_usec() % 1000000]
+	add_child(b)
+	b.position = pos
+	buildings.append(b)
+	if ruin_id != "":
+		_ruin_sign(ruin_id, false)   # das Schild der Ruine stört neben dem der Baustelle
+	return b
+
+
+## Baustelle aufgeben: das schon gebrachte Material kommt zurück ins Lager.
+func cancel_site(b: Node3D) -> void:
+	if b.built or not buildings.has(b):
+		return
+	for g in b.input:
+		add_good(g, b.input[g])
+	buildings.erase(b)
+	if b.ruin_id != "":
+		_ruin_sign(b.ruin_id, true)
+	for r in residents:
+		r.leave_site(b)
+	b.queue_free()
+	message.emit("Baustelle %s aufgegeben – das Material ist zurück im Lager." % b.display_name())
+
+
+## Die Ruine verschwindet (sie ist repariert).
+func remove_ruin(ruin_id: String) -> void:
+	for n in get_tree().get_nodes_in_group("ruins"):
+		if n.get_meta("ruin_id", "") == ruin_id:
+			n.queue_free()
+
+
+func _ruin_sign(ruin_id: String, on: bool) -> void:
+	for n in get_tree().get_nodes_in_group("ruins"):
+		if n.get_meta("ruin_id", "") == ruin_id:
+			for c in n.get_children():
+				if c is Label3D:
+					c.visible = on
+
+
+## Wird gerade an dieser Ruine gebaut (oder ist sie schon repariert)?
+func ruin_taken(ruin_id: String) -> bool:
+	for b in buildings:
+		if b.ruin_id == ruin_id:
+			return true
+	return false
+
+
+func sites() -> Array:
+	return buildings.filter(func(b): return not b.built)
+
+
+## Wie viele Hände brauchen die Baustellen gerade im Lager? (Bauleute + ein Träger, wenn Material fehlt)
+func site_hands_needed() -> int:
+	var n := 0
+	var carry := false
+	for b in buildings:
+		if b.built:
+			continue
+		if b.materials_complete():
+			n += maxi(Config.builders_per_site - b.builders.size(), 0)
+		elif _site_can_get(b):
+			carry = true
+	return n + (1 if carry else 0)
+
+
+## Liegt im Lager etwas, das die Baustelle noch braucht?
+func _site_can_get(b: Node3D) -> bool:
+	for g in b.build_cost():
+		if b.site_missing(g) >= 1.0 and (spendable("wood") >= 1 if g == "holz" else amount(g) >= 1.0):
+			return true
+	return false
+
+
+## Bauleute: Freie Bewohner im Lager gehen zu Baustellen, deren Material vollständig ist.
+func _builder_step() -> void:
+	for b in buildings:
+		if b.built or not b.materials_complete():
+			continue
+		b.builders = b.builders.filter(func(w): return is_instance_valid(w) and w.building_site() == b)
+		while b.builders.size() < Config.builders_per_site:
+			var best: Node3D = null
+			var best_d := INF
+			for r in residents:
+				if not r.can_carry() or not r.is_free() or r.has_zone_job():
+					continue
+				var d: float = r.global_position.distance_squared_to(b.global_position)
+				if d < best_d:
+					best_d = d
+					best = r
+			if best == null:
+				return
+			best.start_build(b)
+			b.builders.append(best)
+			b.update_label()
+
+
+## Ein Bewohner hat an der Baustelle gearbeitet (Sekunden). Fertig -> Gebäude steht.
+func site_work(b: Node3D, amount: float) -> void:
+	wear_tools(amount / maxf(Config.build_seconds, 1.0) * 4.0)   # ein Bau nutzt so viel ab wie 4 Einheiten Arbeit
+	if not b.add_work(amount):
+		return
+	for r in residents:
+		r.leave_site(b)
+	b.improve()
+	b.wanted = b.capacity()
+	if b.ruin_id != "":
+		remove_ruin(b.ruin_id)
+	# den Helden nicht im neuen Haus einsperren
+	var player := get_tree().get_first_node_in_group("player")
+	if player:
+		var r := _rect_of(b.position, b.house_size)
+		var pp: Vector3 = player.global_position
+		if pp.x > r[0] and pp.x < r[2] and pp.z > r[1] and pp.z < r[3]:
+			player.global_position = b.work_spot()
+	_assign_jobs()
+	Sfx.play_at("gate", b.global_position, 0.0, 0.0)
+	message.emit(("%s repariert" if b.ruin_id != "" else "%s fertig gebaut") % b.display_name())
 
 
 ## Bewohner verteilen. Grundsatz: Max teilt über das Menü ein – niemand wird automatisch
@@ -786,6 +1005,15 @@ func _auto_jobs() -> void:
 	for k in need:
 		zone_for[k] = _zone_with(k)
 	var free := residents.filter(func(r): return r.is_free() and r.state != 4 and r.hp >= r.max_hp() * 0.6)
+	# Baustellen brauchen Leute im Lager (Träger und Bauleute): so viele bleiben daheim bzw. kommen zurück
+	var keep_home := site_hands_needed()
+	if keep_home > 0:
+		free.sort_custom(func(a, b): return not a.auto_job and b.auto_job)   # wer daheim ist, zuerst
+		while keep_home > 0 and not free.is_empty():
+			var r: Node3D = free.pop_front()
+			if r.auto_job:
+				r.set_zone_job("", "")
+			keep_home -= 1
 	# wer schon hilft, zuerst (damit er bleiben kann)
 	free.sort_custom(func(a, b): return a.auto_job and not b.auto_job)
 	for r in free:

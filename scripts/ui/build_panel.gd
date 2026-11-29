@@ -1,0 +1,460 @@
+## Baumenü (Etappe 4 der Mauer). Knopf „Bauen“ oben links (Taste N).
+## 1. Liste: Gebäude neu bauen, Ruinen reparieren, laufende Baustellen (aufgeben).
+## 2. Setzen: Das Raster im Lager wird sichtbar, die Vorschau (grün = passt, rot = kein Platz) lässt sich
+##    mit dem Finger verschieben (ziehen oder auf eine Stelle tippen), dann „Hier bauen“.
+##    Am PC: Pfeile/WASD verschieben um ein Feld, Enter baut, Esc geht zurück.
+## Das Spiel ist pausiert, solange das Menü offen ist. Bezahlt wird nicht sofort:
+## Träger bringen das Material vom Lagerplatz zur Baustelle, dann bauen freie Bewohner.
+extends Control
+
+const Building := preload("res://scripts/fortress/building.gd")
+
+@export var player: Node3D
+@export var fortress: Node3D
+@export var touch_controls: Control
+@export var camera_rig: Node3D
+
+var _open_button: Button
+var _menu: Control
+var _box: VBoxContainer
+# --- Setzen ---
+var _placing := ""                 # Gebäudeart, die gerade gesetzt wird ("" = Liste)
+var _place_ui: Control
+var _info: Label
+var _ok_btn: Button
+var _back_btn: Button
+var _helpers: Node3D               # Raster, Sperrflächen, Vorschau (nur beim Setzen)
+var _ghost: Node3D
+var _ghost_mat := StandardMaterial3D.new()
+var _plate_mat := StandardMaterial3D.new()
+var _pos := Vector3.ZERO           # Mitte der Vorschau (auf dem Raster)
+var _free_pos := Vector3.ZERO      # ungerundete Position beim Ziehen
+var _touch_index := -1
+var _touch_start := Vector2.ZERO
+var _touch_last := Vector2.INF     # letzte Fingerstelle beim Ziehen
+var _moved := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = false
+	# --- Liste ---
+	_menu = Control.new()
+	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_menu.mouse_filter = Control.MOUSE_FILTER_STOP
+	_menu.add_to_group("touch_blockers")
+	add_child(_menu)
+	var bg := ColorRect.new()
+	bg.color = Color(0, 0, 0, 0.9)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_menu.add_child(bg)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	UiStyle.keep_in_column(scroll, 24)
+	scroll.offset_top = 60
+	scroll.offset_bottom = -150
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_menu.add_child(scroll)
+	_box = VBoxContainer.new()
+	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_box.add_theme_constant_override("separation", 8)
+	scroll.add_child(_box)
+	var done := UiStyle.button("Fertig", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
+	done.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	UiStyle.keep_in_column(done, 24)
+	done.offset_top = -130
+	done.offset_bottom = -30
+	done.pressed.connect(close)
+	_menu.add_child(done)
+	# --- Setzen: oben ein Hinweis, unten zwei Knöpfe; dazwischen sieht man das Lager ---
+	_place_ui = Control.new()
+	_place_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_place_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place_ui.visible = false
+	add_child(_place_ui)
+	var top := PanelContainer.new()
+	top.add_theme_stylebox_override("panel", UiStyle.box(Color(0, 0, 0, 0.75), Color(1, 0.8, 0.5, 0.5)))
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	UiStyle.keep_in_column(top, 16)
+	top.offset_top = 330
+	top.mouse_filter = Control.MOUSE_FILTER_STOP
+	top.add_to_group("touch_blockers")
+	_place_ui.add_child(top)
+	_info = UiStyle.label("", 24)
+	top.add_child(_info)
+	_ok_btn = UiStyle.button("Hier bauen" + UiStyle.key_hint("Enter"), Color(0.4, 0.95, 0.45), 30, Vector2(0, 100))
+	_ok_btn.pressed.connect(_confirm)
+	_back_btn = UiStyle.button("Zurück" + UiStyle.key_hint("Esc"), Color(0.9, 0.6, 0.45), 30, Vector2(0, 100))
+	_back_btn.pressed.connect(_back_to_list)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	UiStyle.keep_in_column(row, 24)
+	row.offset_top = -150
+	row.offset_bottom = -40
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for b in [_back_btn, _ok_btn]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_to_group("touch_blockers")
+		row.add_child(b)
+	_place_ui.add_child(row)
+	# Knopf zum Öffnen (oben links neben „Lager“)
+	_open_button = UiStyle.button("Bauen" + UiStyle.key_hint("N"), Color(0.95, 0.7, 0.35), 22, Vector2(120, 58))
+	_open_button.add_to_group("touch_blockers")
+	_open_button.pressed.connect(open)
+	_open_button.visible = false
+	add_sibling.call_deferred(_open_button)
+	for m in [_ghost_mat, _plate_mat]:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.no_depth_test = m == _plate_mat
+
+
+## Wichtig: Sichtbarkeit nur ändern, wenn nötig – sonst geht ein Fingertipp verloren.
+func _process(delta: float) -> void:
+	var show: bool = player.is_alive() and not visible and not get_tree().paused
+	if _open_button.visible != show:
+		_open_button.visible = show
+	_open_button.position = Vector2(UiStyle.column(get_viewport_rect().size).position.x + 466, 272)
+	if _placing != "" and camera_rig:
+		# Kamera folgt der Vorschau (das Spiel ist pausiert, die Kamera bewegt sich sonst nicht)
+		var w := 1.0 - exp(-8.0 * delta)
+		camera_rig.global_position = camera_rig.global_position.lerp(_pos, w)
+
+
+func open() -> void:
+	touch_controls.reset()
+	get_tree().paused = true
+	visible = true
+	_show_list()
+
+
+func close() -> void:
+	_end_placing()
+	visible = false
+	get_tree().paused = false
+
+
+# --- Liste ------------------------------------------------------------------------
+
+func _show_list() -> void:
+	_end_placing()
+	_menu.visible = true
+	_rebuild()
+
+
+func _rebuild() -> void:
+	for c in _box.get_children():
+		c.queue_free()
+	_box.add_child(UiStyle.label("Bauen", 40, Color(1, 0.85, 0.5)))
+	_box.add_child(UiStyle.label("Wähle ein Gebäude und setze es auf das Raster im Lager. Bezahlt wird nicht sofort: "
+			+ "Träger bringen das Material vom Lagerplatz, dann bauen freie Bewohner (nur in der Arbeitszeit).",
+			20, Color(1, 1, 1, 0.6)))
+	_box.add_child(UiStyle.label("Im Lager: %d Holz (davon %d fürs Feuer) · %d Stein" % [int(fortress.wood),
+			mini(int(fortress.wood), Config.vital_reserve), int(fortress.stone)], 22, Color(1, 0.9, 0.6)))
+	_box.add_child(_section("Ruinen reparieren (günstiger)"))
+	for r in fortress.WorldScript.RUINS:
+		var kind: String = fortress.RUIN_REPAIR[r["id"]]
+		var b := _site_for_ruin(r["id"])
+		var name: String = r["name"].replace("Ruine: ", "")
+		name = name[0].to_upper() + name.substr(1)
+		if b == null:
+			var cost: Dictionary = Building.RUIN_COST[r["id"]]
+			var btn := UiStyle.button("%s reparieren → %s\n%s" % [name, Building.NAMES[kind], Building.cost_text(cost)], Color(0.8, 0.75, 0.6), 22, Vector2(0, 92))
+			btn.pressed.connect(_repair.bind(r["id"]))
+			_box.add_child(btn)
+		elif b.built:
+			_box.add_child(_note("%s: repariert (%s)" % [name, b.display_name()]))
+		else:
+			_box.add_child(_note("%s: wird repariert" % name))
+	_box.add_child(_section("Neu bauen"))
+	for kind in fortress.BUILD_KINDS:
+		var c := _cost_of(kind)
+		var btn := UiStyle.button("%s – %s\n%s" % [Building.NAMES[kind], Building.cost_text(c), _desc(kind)],
+				Color(0.95, 0.7, 0.35), 21, Vector2(0, 100))
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.pressed.connect(_start_placing.bind(kind))
+		_box.add_child(btn)
+	var list: Array = fortress.sites()
+	if not list.is_empty():
+		_box.add_child(_section("Baustellen"))
+		for s in list:
+			_box.add_child(_site_row(s))
+	UiStyle.pass_touch(_box)
+
+
+func _site_for_ruin(id: String) -> Node3D:
+	for b in fortress.buildings:
+		if b.ruin_id == id:
+			return b
+	return null
+
+
+func _cost_of(kind: String) -> Dictionary:
+	var c := {"holz": Building.base_cost(kind)}
+	if kind == "tower":
+		c["stein"] = Config.cost_tower_stone
+	return c
+
+
+func _desc(kind: String) -> String:
+	match kind:
+		"storehouse": return "+%d Platz für Holz, Nahrung und Stein" % Config.storehouse_bonus
+		"scrapyard": return "1 Arbeitsplatz: Holz aus Trümmern"
+		"mushroom": return "1 Arbeitsplatz: Pilze"
+		"workshop": return "1 Arbeitsplatz: Bögen (braucht Holz)"
+		"tavern": return "Bewohner essen hier besser"
+		"carts": return "1 Karren holt Waren von den Lagerplätzen draußen"
+		"tower": return "Bewohner schießen vom Turm, der Held kann hinauf"
+	return ""
+
+
+func _site_row(s: Node3D) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var c: Dictionary = s.build_cost()
+	var t: String = s.display_name() + (" (Ruine)" if s.ruin_id != "" else "")
+	if s.materials_complete():
+		t += "\nwird gebaut – %d %%" % roundi(s.site_fraction() * 100.0)
+	else:
+		var parts := []
+		for g in c:
+			parts.append("%s %d/%d" % [Goods.name_of(g), int(s.input.get(g, 0.0)), c[g]])
+		t += "\nMaterial: " + " · ".join(parts)
+	var l := UiStyle.label(t, 22)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var x := UiStyle.button("Aufgeben", Color(1, 0.5, 0.4), 20, Vector2(140, 70))
+	x.pressed.connect(func():
+		fortress.cancel_site(s)
+		_rebuild())
+	row.add_child(x)
+	return row
+
+
+func _section(t: String) -> Label:
+	var h := UiStyle.label(t, 28, Color(1, 0.75, 0.4))
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return h
+
+
+func _note(t: String) -> Label:
+	var l := UiStyle.label(t, 22, Color(1, 1, 1, 0.55))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return l
+
+
+func _repair(id: String) -> void:
+	var b: Node3D = fortress.add_site(fortress.RUIN_REPAIR[id], Vector3.ZERO, id)
+	get_tree().call_group("hud", "toast", "Baustelle an der Ruine: %s – Träger bringen %s" % [b.display_name(),
+			Building.cost_text(b.build_cost())])
+	_rebuild()
+
+
+# --- Setzen -----------------------------------------------------------------------
+
+func _start_placing(kind: String) -> void:
+	_placing = kind
+	_menu.visible = false
+	_place_ui.visible = true
+	_make_helpers()
+	touch_controls.visible = false   # Joystick und Knöpfe stören beim Setzen
+	var p: Vector3 = player.global_position + player.facing * 4.0
+	_free_pos = _find_free_near(p)
+	_set_pos(_free_pos)
+	if camera_rig:
+		camera_rig.global_position = player.global_position
+
+
+func _end_placing() -> void:
+	_placing = ""
+	_touch_index = -1
+	if touch_controls:
+		touch_controls.visible = true
+	if _place_ui:
+		_place_ui.visible = false
+	if _helpers and is_instance_valid(_helpers):
+		_helpers.queue_free()
+	_helpers = null
+
+
+func _back_to_list() -> void:
+	_show_list()
+
+
+func _confirm() -> void:
+	if _placing == "" or fortress.place_blocker(_pos) != "":
+		return
+	var b: Node3D = fortress.add_site(_placing, _pos)
+	Sfx.play("pickup", -4.0)
+	get_tree().call_group("hud", "toast", "Baustelle %s angelegt – Träger bringen %s" % [b.display_name(),
+			Building.cost_text(b.build_cost())])
+	close()
+
+
+## Nächste freie Stelle um p (spiralförmig nach außen), sonst die Mitte des Baugebiets.
+func _find_free_near(p: Vector3) -> Vector3:
+	var c := _clamp_area(fortress.snap(p))
+	for ring in 12:
+		for dx in range(-ring, ring + 1):
+			for dz in range(-ring, ring + 1):
+				if maxi(absi(dx), absi(dz)) != ring:
+					continue
+				var q := _clamp_area(c + Vector3(dx, 0, dz) * fortress.GRID)
+				if fortress.place_blocker(q) == "":
+					return q
+	return c
+
+
+func _clamp_area(p: Vector3) -> Vector3:
+	var h: float = Building.SIZE / 2.0
+	return Vector3(clampf(p.x, fortress.BUILD_MIN.x + h, fortress.BUILD_MAX.x - h), 0,
+			clampf(p.z, fortress.BUILD_MIN.y + h, fortress.BUILD_MAX.y - h))
+
+
+func _set_pos(p: Vector3) -> void:
+	_free_pos = _clamp_area(p)
+	_pos = fortress.snap(_free_pos)
+	_pos = _clamp_area(_pos)
+	if _ghost:
+		_ghost.position = _pos + Vector3(0, 0.02, 0)
+	var why: String = fortress.place_blocker(_pos)
+	var ok := why == ""
+	var col := Color(0.35, 1.0, 0.45) if ok else Color(1.0, 0.35, 0.3)
+	_ghost_mat.albedo_color = Color(col, 0.45)
+	_plate_mat.albedo_color = Color(col, 0.35)
+	_ok_btn.disabled = not ok
+	_info.text = "%s – %s\n%s" % [Building.NAMES[_placing], Building.cost_text(_cost_of(_placing)),
+			"Hier ist Platz. Ziehen oder tippen zum Verschieben." if ok else "Nicht hier: %s" % why]
+
+
+## Raster (2-m-Felder), gesperrte Flächen (rot) und die Vorschau.
+func _make_helpers() -> void:
+	_helpers = Node3D.new()
+	fortress.add_child(_helpers)
+	var mn: Vector2 = fortress.BUILD_MIN
+	var mx: Vector2 = fortress.BUILD_MAX
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_LINES)
+	var x := mn.x
+	while x <= mx.x + 0.01:
+		im.surface_add_vertex(Vector3(x, 0.04, mn.y))
+		im.surface_add_vertex(Vector3(x, 0.04, mx.y))
+		x += fortress.GRID
+	var z := mn.y
+	while z <= mx.y + 0.01:
+		im.surface_add_vertex(Vector3(mn.x, 0.04, z))
+		im.surface_add_vertex(Vector3(mx.x, 0.04, z))
+		z += fortress.GRID
+	im.surface_end()
+	var grid := MeshInstance3D.new()
+	grid.mesh = im
+	var gm := StandardMaterial3D.new()
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.albedo_color = Color(1, 0.95, 0.8, 0.22)
+	grid.material_override = gm
+	grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_helpers.add_child(grid)
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.albedo_color = Color(1, 0.3, 0.25, 0.16)
+	for a in fortress.blocked_areas():
+		var q := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(a[2] - a[0], a[3] - a[1])
+		q.mesh = pm
+		q.material_override = bm
+		q.position = Vector3((a[0] + a[2]) / 2.0, 0.03, (a[1] + a[3]) / 2.0)
+		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_helpers.add_child(q)
+	_ghost = Node3D.new()
+	_helpers.add_child(_ghost)
+	var plate := MeshInstance3D.new()
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(Building.SIZE, Building.SIZE)
+	plate.mesh = pl
+	plate.material_override = _plate_mat
+	plate.position.y = 0.03
+	_ghost.add_child(plate)
+	var house := MeshInstance3D.new()
+	var hb := BoxMesh.new()
+	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(3.4, 2.0, 3.0)
+	house.mesh = hb
+	house.material_override = _ghost_mat
+	house.position.y = hb.size.y / 2.0
+	house.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ghost.add_child(house)
+
+
+## Stelle auf dem Boden unter einem Bildschirmpunkt.
+func _ground(screen: Vector2) -> Vector3:
+	var cam: Camera3D = camera_rig.camera
+	var o := cam.project_ray_origin(screen)
+	var d := cam.project_ray_normal(screen)
+	if absf(d.y) < 0.001:
+		return o
+	return o + d * (-o.y / d.y)
+
+
+func _over_button(pos: Vector2) -> bool:
+	for c in get_tree().get_nodes_in_group("touch_blockers"):
+		if c.is_visible_in_tree() and c.get_global_rect().has_point(pos):
+			return true
+	return false
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if _placing == "":
+		if event.is_action_pressed("ui_cancel"):
+			close()
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed and _touch_index == -1 and not _over_button(event.position):
+			_touch_index = event.index
+			_touch_start = event.position
+			_touch_last = Vector2.INF
+			_moved = false
+			get_viewport().set_input_as_handled()
+		elif not event.pressed and event.index == _touch_index:
+			_touch_index = -1
+			if not _moved:
+				_set_pos(_ground(event.position))   # angetippt: dorthin
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag and event.index == _touch_index:
+		if event.position.distance_to(_touch_start) > 14.0:
+			_moved = true
+			_touch_last = _touch_start if _touch_last == Vector2.INF else _touch_last
+		if _moved:
+			# um so viel verschieben, wie der Finger über den Boden gewandert ist
+			var d := _ground(event.position) - _ground(_touch_last)
+			_set_pos(_free_pos + Vector3(d.x, 0, d.z))
+			_touch_last = event.position
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_accept"):
+		_confirm()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		_back_to_list()
+		get_viewport().set_input_as_handled()
+	else:
+		var dir := Vector2.ZERO
+		if event.is_action_pressed("move_left"):
+			dir = Vector2.LEFT
+		elif event.is_action_pressed("move_right"):
+			dir = Vector2.RIGHT
+		elif event.is_action_pressed("move_up"):
+			dir = Vector2.UP
+		elif event.is_action_pressed("move_down"):
+			dir = Vector2.DOWN
+		if dir != Vector2.ZERO:
+			# die Kamera schaut schräg (45°) aufs Raster: rechts/links = x, hoch/runter = z
+			_set_pos(_pos + Vector3(dir.x, 0, dir.y) * fortress.GRID)
+			get_viewport().set_input_as_handled()

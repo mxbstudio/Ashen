@@ -330,12 +330,12 @@ func _back_grove(rng: RandomNumberGenerator) -> Array:
 	return out
 
 
-## Ruinen am Fuß der Mauer (innen): Hier stand früher eine Wache. In Etappe 4 werden sie repariert,
-## bis dahin sind sie nur zu sehen.
+## Ruinen am Fuß der Mauer (innen): Hier stand früher eine Wache. Im Baumenü lassen sie sich reparieren
+## (günstiger als neu bauen, siehe fortress.RUIN_REPAIR und building.RUIN_COST).
 const RUINS := [
-	{"name": "Ruine: altes Lager", "pos": Vector3(-20, 0, -8.0), "size": Vector3(6, 2.2, 3.5)},
-	{"name": "Ruine: Schmiede", "pos": Vector3(21, 0, -8.0), "size": Vector3(4.5, 1.8, 3.5)},
-	{"name": "Ruine: Wachhaus", "pos": Vector3(13, 0, -8.2), "size": Vector3(3.5, 2.6, 3.0)},
+	{"id": "lager", "name": "Ruine: altes Lager", "pos": Vector3(-20, 0, -8.0), "size": Vector3(6, 2.2, 3.5)},
+	{"id": "schmiede", "name": "Ruine: Schmiede", "pos": Vector3(21, 0, -8.0), "size": Vector3(4.5, 1.8, 3.5)},
+	{"id": "wachhaus", "name": "Ruine: Wachhaus", "pos": Vector3(13, 0, -8.2), "size": Vector3(3.5, 2.6, 3.0)},
 ]
 
 
@@ -349,6 +349,8 @@ func _make_ruins() -> void:
 	for r in RUINS:
 		var root := Node3D.new()
 		root.position = r["pos"]
+		root.add_to_group("ruins")
+		root.set_meta("ruin_id", r["id"])
 		add_child(root)
 		var sz: Vector3 = r["size"]
 		# Mauerreste: Rückwand fast ganz, Seiten halb, Vorderseite nur Stümpfe
@@ -376,7 +378,7 @@ func _make_ruins() -> void:
 		body.add_child(shape)
 		root.add_child(body)
 		var label := Label3D.new()
-		label.text = r["name"]
+		label.text = r["name"] + "\n(im Baumenü reparieren)"
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.fixed_size = true
 		label.pixel_size = 0.0008
