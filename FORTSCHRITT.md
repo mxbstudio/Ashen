@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 6 „Stufe 2 Felder“ zum Testen (Build #82), Etappe 5 „Trupps + Stufe 1“ (Build #80) wartet noch auf weitere Rückmeldung. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 6 „Stufe 2 Felder“ zum Testen (Build #83), Etappe 5 „Trupps + Stufe 1“ (Build #80) wartet noch auf weitere Rückmeldung. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -68,7 +68,7 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 | 3 | Träger: Transportaufträge „bring X von A nach B“, Wege, Vorrang | groß | fertig, von Max getestet |
 | 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | fertig, von Max getestet |
 | 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | zum Testen (Build #80) |
-| 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | zum Testen (Build #82) |
+| 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | zum Testen (Build #83) |
 | 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | offen |
 | 8 | Stufen 4–5: Brot, Bier, Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus | groß | offen |
 | 9 | Stufen 6–7: Schlachter, Räucherkammer, Salz, Textil, Leder, Steinbruch → Mühle, Kirche, Vielfalt-Bonus | groß | offen |
@@ -250,6 +250,17 @@ Nach Max' Whiteboard (Spalte „2 Erstes Feld“, „Saatgut zurücklegen ca. 1/
   Saatgut pendelt sich bei der Zahl der Rasterfelder ein, Stufe 2 kommt mit dem 10. Bewohner; Speichern/Laden ok.
 - **Verschoben:** Wachen aus den Reservewaffen (Speere/Bögen liegen im Lager; Bögen werden wie bisher automatisch
   verteilt) – kommt mit Etappe 10 „Wachen“ oder früher, wenn Max es möchte. Tiere, Ochsen und Pflug: Etappe 7.
+
+### Nach Max' erster Rückmeldung zu Etappe 6
+- **Saatgut am Start** (Max: „Man braucht Saatgut am Anfang, sonst kann man kein Getreide anbauen“): Die Vorhut bringt
+  jetzt **20 Saatgut** mit – genug für ein erstes kleines Feld, bevor der Hauptzug an Tag 4 die 60 Saatgut bringt.
+  Neuer Wert `seed_start` 20 (Werte-Menü „Saatgut am Start“). Whiteboard (Trupp 1) angepasst.
+- **Gasthaus aus der Kochstelle** (Wunsch Max): Ab **Ausbaustufe 2** lässt sich die Kochstelle vor Ort verbessern
+  (wie die anderen Gebäude, 10 Holz) → **Gasthaus**: kocht weiter Brei (2 Köche), dazu bekommt es Tische, Bänke und ein
+  Schild, und **die Bewohner essen dort** – 1 Nahrung sättigt +15 % mehr, Stimmung +4 je Mahlzeit (Werte vom alten
+  Gasthaus: `tavern_satiety_per_level`, `tavern_mood`). Noch eine Stufe (16 Holz) → Gasthaus Stufe 2: 3 Köche, +30 %,
+  Stimmung +8. Vor Stufe 2 zeigt der Knopf „Gasthaus erst ab Ausbaustufe 2“. Whiteboard: „Gasthaus (Kochstelle
+  verbessern)“ in Spalte 2.
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.

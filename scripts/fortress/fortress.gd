@@ -162,7 +162,7 @@ func average_mood() -> float:
 static func start_stock() -> Dictionary:
 	return {"holz": float(Config.fire_wood_start), "getreide": float(Config.food_start),
 			"stein": float(Config.stone_start), "werkzeug": float(Config.tools_start),
-			"heilkraeuter": float(Config.herbs_start)}
+			"heilkraeuter": float(Config.herbs_start), "saatgut": float(Config.seed_start)}
 
 
 ## Menge eines Guts im Lager.
@@ -711,7 +711,15 @@ func deposit(carry: Dictionary) -> Dictionary:
 ## Verbessern möglich? Die Reserve (5 Holz) bleibt immer fürs Feuer.
 ## (Neu gebaut wird über Baustellen, siehe add_site.)
 func can_build(b: Node3D) -> bool:
-	return b.built and b.can_improve() and spendable("wood") >= b.next_cost()
+	return b.built and b.can_improve() and spendable("wood") >= b.next_cost() and improve_blocker(b) == ""
+
+
+## Warum kann dieses Gebäude (noch) nicht verbessert werden? "" = es geht (vom Holz abgesehen).
+## Kochstelle → Gasthaus erst ab Ausbaustufe 2 (Wunsch Max).
+func improve_blocker(b: Node3D) -> String:
+	if b.kind == "kitchen" and b.level == 1 and stage() < 2:
+		return "Gasthaus erst ab Ausbaustufe 2"
+	return ""
 
 
 ## Eine Stufe verbessern (sofort, bezahlt mit Holz aus dem Lager).
@@ -725,6 +733,8 @@ func build(b: Node3D) -> void:
 	_assign_jobs()
 	if b.level == 1:
 		message.emit("%s gebaut (−%d Holz)" % [b.display_name(), c])
+	elif b.kind == "kitchen" and b.level == 2:
+		message.emit("Die Kochstelle ist jetzt ein Gasthaus – hier wird gegessen (−%d Holz)" % c)
 	else:
 		message.emit("%s auf Stufe %d (−%d Holz)" % [b.display_name(), b.level, c])
 
@@ -1620,14 +1630,18 @@ func _make_training_post() -> void:
 # --- Essen: Gasthaus oder Lager (v0.4) ---------------------------------------------------
 
 func tavern_level() -> int:
+	for b in buildings:
+		if b.is_inn():
+			return b.inn_level()
 	return _level_of("tavern")
 
 
 ## Wo isst man? Im Gasthaus, sonst am Lager (Vorratslager, ohne das am Feuer). {"pos", "tavern": Stufe}
 func eat_place() -> Dictionary:
 	for b in buildings:
-		if b.kind == "tavern" and b.built:
-			return {"pos": b.work_spot() + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8)), "tavern": b.level}
+		if (b.kind == "tavern" and b.built) or b.is_inn():
+			return {"pos": b.work_spot() + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8)),
+					"tavern": b.inn_level() if b.is_inn() else b.level}
 	for b in buildings:
 		if b.kind == "storehouse" and b.built:
 			return {"pos": b.work_spot() + Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6)), "tavern": 0}

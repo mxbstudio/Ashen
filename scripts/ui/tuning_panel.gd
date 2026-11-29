@@ -16,6 +16,7 @@ const ENTRIES := [
 	["Holz am Start", "fire_wood_start", 5, 60, 5, "ab Neustart"],
 	["Getreide am Start", "food_start", 5, 300, 5, "ab Neustart"],
 	["Werkzeug am Start", "tools_start", 0, 20, 1, "ab Neustart"],
+	["Saatgut am Start", "seed_start", 0, 100, 5, "ab Neustart"],
 	["Werkzeug hält … Einheiten", "tool_units_per_tool", 20, 600, 20, ""],
 	["Ohne Werkzeug: Tempo ×", "no_tool_speed", 0.1, 1.0, 0.1, ""],
 	["Träger: Einheiten pro Gang", "carrier_load", 1, 10, 1, ""],

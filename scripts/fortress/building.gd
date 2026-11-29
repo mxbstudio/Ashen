@@ -55,7 +55,18 @@ const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "granary": "Kornspei
 
 
 func display_name() -> String:
-	return NAMES[kind]
+	return "Gasthaus" if is_inn() else NAMES[kind]
+
+
+## Gasthaus = verbesserte Kochstelle (ab Stufe 2 der Kochstelle, Wunsch Max). Es wird weiter Brei gekocht,
+## und die Bewohner essen hier (sättigt mehr, hebt die Stimmung – wie das alte Gasthaus).
+func is_inn() -> bool:
+	return kind == "kitchen" and level >= 2
+
+
+## Stufe des Gasthauses (Kochstelle Stufe 2 = Gasthaus Stufe 1).
+func inn_level() -> int:
+	return level - 1 if is_inn() else 0
 
 
 func is_field() -> bool:
@@ -297,7 +308,11 @@ func description(l := 1) -> String:
 				_places(l), int(Config.barn_seconds)]
 		"granary": return "+%d Platz für Getreide und für Saatgut" % (Config.granary_bonus * l)
 		"garden": return "%s, je 1 Gemüse alle %d s (ohne Saatgut)" % [_places(l), int(Config.garden_seconds)]
-		"kitchen": return "%s, je 1 Brei alle %d s aus 1 Getreide (Getreide ist roh nicht essbar)" % [_places(l), int(Config.kitchen_seconds)]
+		"kitchen":
+			if l >= 2:
+				return "Gasthaus: %s kochen Brei, Bewohner essen hier – 1 Nahrung sättigt +%d %%, Stimmung +%d" % [
+						_places(l), roundi(Config.tavern_satiety_per_level * (l - 1) * 100), roundi(Config.tavern_mood * (l - 1))]
+			return "%s, je 1 Brei alle %d s aus 1 Getreide (Getreide ist roh nicht essbar)" % [_places(l), int(Config.kitchen_seconds)]
 		"woodcutter": return "%s – fällen Bäume bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
 		"gatherer": return "%s – sammeln Pilze bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
 		"shelter": return "%d Schlafplätze für Bewohner ohne eigenes Haus (schlafen wie zu Hause)" % (Config.shelter_beds * l)
@@ -405,7 +420,8 @@ func _update_label() -> void:
 			_bar.set_fraction(maxf(site_fraction(), 0.002))
 			_bar.visible = materials_complete()   # Balken erst, wenn gebaut wird
 		return
-	var t := display_name() + (" (St. %d)" % level if level > 1 else "")
+	var t := display_name() + (" (St. %d)" % level if level > 1 and not is_inn() else "") \
+			+ (" (St. %d)" % inn_level() if inn_level() > 1 else "")
 	if needs_worker() and resting:
 		t += "\n(ruht – %s)" % rest_reason()
 	elif needs_worker():
@@ -453,6 +469,8 @@ func improve() -> void:
 	level += 1
 	built = true
 	Sfx.play_at("gate", global_position, 0.0, 0.0)
+	if kind == "kitchen" and level == 2:
+		_make_inn()
 	_add_flag()
 	_update_label()
 
@@ -577,6 +595,27 @@ func _build_field() -> void:
 		_house.add_child(m)
 		_crops.append(m)
 	_update_crops()
+
+
+## Aus der Kochstelle wird ein Gasthaus: Tische und Bänke vor dem Haus, ein Schild mit Krug.
+func _make_inn() -> void:
+	if _house == null:
+		return
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.45, 0.3, 0.18)
+	var d := work_spot() - global_position
+	d.y = 0
+	var side := d.normalized().cross(Vector3.UP)
+	for k in [-1, 1]:
+		var p: Vector3 = d.normalized() * 2.6 + side * 1.4 * k
+		_add_box(Vector3(1.0, 0.08, 0.7), p + Vector3(0, 0.7, 0), wood)          # Tisch
+		_add_box(Vector3(0.12, 0.7, 0.12), p + Vector3(0, 0.35, 0), wood)
+		for s in [-1, 1]:
+			_add_box(Vector3(1.0, 0.08, 0.25), p + d.normalized() * 0.6 * s + Vector3(0, 0.4, 0), wood)   # Bänke
+	var sign := StandardMaterial3D.new()
+	sign.albedo_color = Color(0.85, 0.6, 0.25)
+	_add_box(Vector3(0.08, 1.2, 0.08), d.normalized() * 1.9 + side * 1.9 + Vector3(0, 1.8, 0), wood)
+	_add_box(Vector3(0.6, 0.5, 0.06), d.normalized() * 1.9 + side * 1.9 + Vector3(0, 2.3, 0), sign)
 
 
 ## Hausgarten: niedriger Zaun, vier Beete mit Gemüse.

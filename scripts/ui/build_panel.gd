@@ -236,7 +236,7 @@ func _cost_of(kind: String) -> Dictionary:
 
 func _desc(kind: String) -> String:
 	match kind:
-		"kitchen": return "1 Arbeitsplatz: kocht Getreide zu Brei (Getreide ist roh nicht essbar)"
+		"kitchen": return "1 Arbeitsplatz: kocht Getreide zu Brei (Getreide ist roh nicht essbar). Ab Stufe 2 vor Ort zum Gasthaus verbessern"
 		"field": return "Größe frei (%d–%d Rasterfelder je Seite). Bauern säen Saatgut, ernten Garben – 1/3 bleibt Saatgut" % [
 				Config.field_cells_min, Config.field_cells_max]
 		"barn": return "1 Arbeitsplatz: drischt die Garben vom Feld zu Getreide und legt Saatgut zurück"

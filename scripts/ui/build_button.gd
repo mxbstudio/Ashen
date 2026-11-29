@@ -46,13 +46,17 @@ func _process(_delta: float) -> void:
 		var ok: bool = fortress.can_build(_target)
 		disabled = not ok
 		var c: int = _target.next_cost()
+		var why: String = fortress.improve_blocker(_target)
+		var no_text: String = why if why != "" else "Nicht genug Holz – %d bleiben fürs Feuer" % Config.vital_reserve
 		if not _target.built:
-			text = "%s bauen (%d Holz)\n%s" % [_target.display_name(), c,
-					_target.description(1) if ok else "Nicht genug Holz – %d bleiben fürs Feuer" % Config.vital_reserve]
+			text = "%s bauen (%d Holz)\n%s" % [_target.display_name(), c, _target.description(1) if ok else no_text]
 		else:
 			var nl: int = _target.level + 1
-			text = "%s verbessern → Stufe %d (%d Holz)\n%s" % [_target.display_name(), nl, c,
-					_target.description(nl) if ok else "Nicht genug Holz – %d bleiben fürs Feuer" % Config.vital_reserve]
+			var goal := "Stufe %d" % nl
+			if _target.kind == "kitchen":
+				goal = "Gasthaus" if nl == 2 else "Gasthaus Stufe %d" % (nl - 1)
+			text = "%s verbessern → %s (%d Holz)\n%s" % [_target.display_name(), goal, c,
+					_target.description(nl) if ok else no_text]
 		text += UiStyle.key_hint("E")
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size

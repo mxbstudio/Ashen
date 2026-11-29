@@ -109,6 +109,7 @@ var stone_start := 8               # Etappe 4: die Vorhut bringt etwas Stein mit
 # --- Waren (Etappe 2 der Mauer) ---
 var tools_start := 5               # Werkzeug der Vorhut (Äxte, Säge, Hammer)
 var herbs_start := 5               # Heilkräuter, Verbände
+var seed_start := 20               # Saatgut der Vorhut – für ein erstes kleines Feld (Max: ohne geht es nicht los)
 var tool_units_per_tool := 120     # so viele Einheiten (gesammelt, gefällt, hergestellt) hält ein Werkzeug
 var no_tool_speed := 0.5           # ohne Werkzeug: Arbeit nur halb so schnell
 var carrier_load := 4              # Träger: so viel trägt einer auf einmal (Etappe 3)
