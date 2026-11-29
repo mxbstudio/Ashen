@@ -33,6 +33,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_menu("BarEditor")
 	elif event.is_action_pressed("menu_people"):
 		_toggle_menu("Workers")
+	elif event.is_action_pressed("menu_stock"):
+		_toggle_menu("Stock")
 
 
 ## Den ersten sichtbaren, nicht gesperrten Knopf auslösen.

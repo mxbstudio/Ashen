@@ -251,7 +251,7 @@ func _people() -> Control:
 			+ "essen, Holz fürs eigene Haus hacken und bauen, Nahrung für zu Hause sammeln, trainieren (Kampf-Stufe: zäher "
 			+ "und treffsicherer), am Feuer zusammensitzen – daraus werden Paare, und Paare mit Haus bekommen Kinder. "
 			+ "Stimmung: satt, ausgeruht, Haus, Partner, Kinder, sicheres Feuer und Prediger heben sie; Hunger, Müdigkeit, "
-			+ "Tote und der Wahn des Hüters drücken sie.", 18, Color(1, 1, 1, 0.5)))
+			+ "Tote und der Wahn des Helden drücken sie.", 18, Color(1, 1, 1, 0.5)))
 	return col
 
 

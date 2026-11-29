@@ -16,7 +16,7 @@ const TRAITS := {
 	"fleissig": ["Fleißig", "arbeitet 25 % schneller"],
 	"genuegsam": ["Genügsam", "isst nur halb so viel"],
 	"vielfrass": ["Vielfraß", "isst doppelt so viel"],
-	"prediger": ["Prediger", "hebt die Stimmung aller, beruhigt den Hüter am Feuer"],
+	"prediger": ["Prediger", "hebt die Stimmung aller, beruhigt den Helden am Feuer"],
 	"kraenklich": ["Kränklich", "−25 % Leben, heilt langsam"],
 	"feuerhueter": ["Feuerhüter", "das Feuer braucht 10 % weniger Holz"],
 	"aengstlich": ["Ängstlich", "geht bei schlechter Stimmung nicht hinaus"],

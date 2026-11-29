@@ -142,7 +142,7 @@ func _build(id: String) -> Dictionary:
 		"prayer":
 			if player.madness.value < 50.0 or fortress.spendable("food") < 5:
 				return {}
-			return {"id": id, "title": "Ein Gebet für den Hüter",
+			return {"id": id, "title": "Ein Gebet für den Helden",
 				"text": "Die Bewohner haben deine Augen gesehen. Sie wollen für dich beten – und Nahrung opfern.",
 				"a": ["Annehmen", "−25 Wahnsinn, −5 Nahrung", _pray],
 				"b": ["Ablehnen", "Sie fühlen sich zurückgewiesen (Stimmung runter)", _refuse_prayer]}

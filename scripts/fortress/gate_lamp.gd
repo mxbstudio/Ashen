@@ -24,7 +24,7 @@ func _ready() -> void:
 		cm.radial_segments = 6
 		bowl.mesh = cm
 		bowl.material_override = stone
-		bowl.position = Vector3(side * 3.2, 0.45, 0)
+		bowl.position = Vector3(side * 3.6, 0.45, 0)
 		add_child(bowl)
 		var flame := MeshInstance3D.new()
 		var cone := CylinderMesh.new()
@@ -34,7 +34,7 @@ func _ready() -> void:
 		cone.radial_segments = 6
 		flame.mesh = cone
 		flame.material_override = fm
-		flame.position = Vector3(side * 3.2, 1.25, 0)
+		flame.position = Vector3(side * 3.6, 1.25, 0)
 		add_child(flame)
 		_flames.append(flame)
 	_light = OmniLight3D.new()

@@ -39,5 +39,10 @@ func set_fraction(f: float) -> void:
 	visible = f < 0.999 and f > 0.0
 	f = clampf(f, 0.0, 1.0)
 	_fill.scale = Vector3(maxf(f, 0.001), 1, 1)
-	# links ausrichten: Füllung nach links schieben (in Bildschirm-Richtung)
-	_fill.position = _cam_right * (-(1.0 - f) * W / 2.0)
+	# links ausrichten: Füllung nach links schieben (in Bildschirm-Richtung).
+	# Die Richtung gilt in der Welt – dreht sich der Träger (z. B. ein Bewohner beim Laufen),
+	# muss sie in seine eigene Drehung umgerechnet werden, sonst rutscht die Füllung zur Seite.
+	var dir := _cam_right
+	if is_inside_tree():
+		dir = global_basis.orthonormalized().inverse() * _cam_right
+	_fill.position = dir * (-(1.0 - f) * W / 2.0)

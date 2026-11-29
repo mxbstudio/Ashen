@@ -17,7 +17,7 @@ const MODIFIER := "modifier"
 
 const DEFS := {
 	"sickle": {"name": "Sichelhieb", "short": "Sichel", "type": ATTACK, "elem": "Klinge",
-			"desc": "Nahkampf-Bogen vor dem Hüter. Gegen erschütterte Gegner doppelt (Zerschmettern)"},
+			"desc": "Nahkampf-Bogen vor dem Helden. Gegen erschütterte Gegner doppelt (Zerschmettern)"},
 	"bow": {"name": "Bogenschuss", "short": "Bogen", "type": ATTACK, "elem": "Klinge",
 			"desc": "Pfeil auf den nächsten Gegner. Trifft er Brennende: Flammenpfeil (Explosion)"},
 	"ember": {"name": "Glutwurf", "short": "Glut", "type": ATTACK, "elem": "Feuer",

@@ -5,7 +5,7 @@
 ## - Laden geschieht über das Startfenster (ui/continue_panel.gd): apply().
 extends Node
 
-const PATH := "user://spielstand.json"
+const PATH := "user://mauer_spielstand.json"
 const SmallTorch := preload("res://scripts/zones/small_torch.gd")
 const FirePit := preload("res://scripts/zones/fire_pit.gd")
 const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mit Namen); 1 wird noch gelesen
@@ -95,7 +95,7 @@ func _collect() -> Dictionary:
 			"talismans": Array(player.talismans), "equipped": Array(player.equipped),
 		},
 		"fort": {
-			"wood": fortress.wood, "food": fortress.food, "stone": fortress.stone,
+			"stock": fortress.stock.duplicate(), "tool_wear": fortress.tool_wear,
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
 			"survivor": fortress._survivor_acc, "zone_jobs": fortress.zone_jobs,
@@ -122,7 +122,12 @@ func _collect() -> Dictionary:
 		"boss_defeated": get_parent().boss_defeated,
 	}
 	for b in fortress.buildings:
-		d["fort"]["buildings"][b.name] = [b.level, b.wanted]
+		d["fort"]["buildings"][b.name] = [b.level, b.wanted, b.output.duplicate(), b.input.duplicate()]
+	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
+	for r in fortress.residents:
+		var c: Dictionary = r.carried()
+		if not c.is_empty():
+			d["fort"]["stock"][c["good"]] = d["fort"]["stock"].get(c["good"], 0.0) + c["n"]
 	for t in get_tree().get_nodes_in_group("torches"):
 		d["torches"][t.zone_id] = [t.built, t.fuel]
 	return d
@@ -149,8 +154,8 @@ func summary(d: Dictionary) -> String:
 	var t := int(d.get("time", 0.0))
 	var pl: Dictionary = d.get("player", {})
 	var fo: Dictionary = d.get("fort", {})
-	return "Spielzeit %d:%02d · Hüter-Stufe %d · %d Bewohner · %d Holz" % [t / 60, t % 60,
-			int(pl.get("level", 1)), fo.get("residents", []).size(), int(fo.get("wood", 0))]
+	return "Spielzeit %d:%02d · Helden-Stufe %d · %d Bewohner · %d Holz" % [t / 60, t % 60,
+			int(pl.get("level", 1)), fo.get("residents", []).size(), int(fo.get("stock", {}).get("holz", fo.get("wood", 0)))]
 
 
 ## Den gespeicherten Stand ins laufende Spiel übernehmen.
@@ -230,9 +235,18 @@ func _apply_world(d: Dictionary) -> void:
 
 
 func _apply_fortress(f: Dictionary) -> void:
-	fortress.wood = float(f.get("wood", fortress.wood))
-	fortress.food = float(f.get("food", fortress.food))
-	fortress.stone = float(f.get("stone", 0.0))
+	if f.has("stock"):
+		var st := {}
+		var saved: Dictionary = f["stock"]
+		for k in saved:
+			st[str(k)] = float(saved[k])
+		fortress.stock = st
+	else:   # alter Stand (vor Etappe 2): nur Holz, Nahrung, Stein
+		fortress.stock = {}
+		fortress.wood = float(f.get("wood", 0.0))
+		fortress.food = float(f.get("food", 0.0))
+		fortress.stone = float(f.get("stone", 0.0))
+	fortress.tool_wear = float(f.get("tool_wear", 0.0))
 	fortress.bows = int(f.get("bows", 0))
 	fortress._burn_acc = float(f.get("burn", 0.0))
 	fortress._eat_acc = float(f.get("eat", 0.0))
@@ -245,6 +259,12 @@ func _apply_fortress(f: Dictionary) -> void:
 		for i in lvl:
 			b.improve()
 		b.wanted = int(e[1]) if typeof(e) == TYPE_ARRAY else b.capacity()
+		if typeof(e) == TYPE_ARRAY and e.size() >= 4:
+			for k in e[2]:
+				b.output[str(k)] = float(e[2][k])
+			for k in e[3]:
+				b.input[str(k)] = float(e[3][k])
+			b.update_label()
 	# Bewohner: v2 mit Name/Eigenschaften/Stimmung, v1 nur mit Leben
 	var list: Array = f.get("residents", [])
 	var with_identity := not list.is_empty() and typeof(list[0]) == TYPE_DICTIONARY

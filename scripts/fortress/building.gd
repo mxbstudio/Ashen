@@ -15,6 +15,13 @@ var built := false                 # = level >= 1
 var workers: Array[Node3D] = []    # zugeteilte Bewohner
 var wanted := 0                    # so viele sollen hier arbeiten (Einteilen-Menü; beim Bauen = alle Plätze)
 var resting := false               # wird gerade nicht gebraucht (Lager voll / genug Bögen) -> Arbeiter helfen woanders
+# --- Waren (Etappe 3 der Mauer): Was hergestellt wird, liegt erst am Gebäude, bis ein Träger es zum Lagerplatz bringt.
+# Was ein Gebäude verbraucht (Werkstatt: Holz), muss ein Träger vom Lagerplatz herbringen.
+var output := {}                   # Gut -> Menge, wartet aufs Abholen
+var input := {}                    # Gut -> Menge, vorrätig zum Verarbeiten
+var reserved := {}                 # Gut -> Menge, die ein Träger schon abholen will
+var incoming := 0.0                # Menge, die gerade hergebracht wird
+const OUTPUT_MAX := 8.0            # mehr passt nicht neben das Gebäude – dann wird nicht weiter hergestellt
 var _timer := 0.0
 var _label: Label3D
 var _house: Node3D
@@ -173,6 +180,11 @@ func _update_label() -> void:
 			t += "\n(kein Bewohner)"
 		elif capacity() > 1:
 			t += "\n%d/%d Bewohner" % [workers.size(), capacity()]
+	for g in output:
+		if output[g] >= 1.0:
+			t += "\n%d %s zum Abholen%s" % [int(output[g]), Goods.name_of(g), " (voll)" if output[g] >= OUTPUT_MAX else ""]
+	if kind == "workshop" and built:
+		t += "\nHolz da: %d" % int(input.get("holz", 0.0))
 	_label.text = t
 	_label.position.y = 4.4 if kind == "tower" else 3.2
 
@@ -275,36 +287,60 @@ func set_workers(list: Array[Node3D]) -> void:
 ## Läuft pro Sekunde in der Festung (auch beim "Zeitsprung" nach dem Tod).
 ## Jeder Bewohner hier arbeitet für sich. Gibt zurück, was produziert wurde: {"wood": n, "food": n}
 func advance(dt: float) -> Dictionary:
-	var out := {"wood": 0, "food": 0, "bows": 0}
+	var out := {"made": 0, "bows": 0}
 	if not built or workers.is_empty():
 		return out
 	var work := 0.0                # Arbeitskraft: jeder Bewohner nach Stimmung und Fleiß (v0.3)
 	for w in workers:
-		work += w.efficiency() if is_instance_valid(w) else 0.0
+		if is_instance_valid(w) and not w.is_carrying():   # wer gerade etwas wegträgt, arbeitet nicht
+			work += w.efficiency()
 	match kind:
 		"scrapyard":
-			_timer += dt * work
-			while _timer >= Config.scrapyard_seconds_per_wood:
-				_timer -= Config.scrapyard_seconds_per_wood
-				out["wood"] += 1
+			out["made"] = _produce("holz", dt * work, Config.scrapyard_seconds_per_wood)
 		"mushroom":
-			_timer += dt * work
-			while _timer >= Config.mushroom_seconds_per_food:
-				_timer -= Config.mushroom_seconds_per_food
-				out["food"] += 1
+			out["made"] = _produce("pilze", dt * work, Config.mushroom_seconds_per_food)
 		"workshop":
-			# Bögen bauen: kostet Holz; hört auf, wenn jeder Bewohner einen Bogen haben könnte
+			# Bögen bauen: braucht Holz (vom Träger gebracht); hört auf, wenn jeder Bewohner einen Bogen haben könnte
 			var fort := get_parent()
 			_timer += dt * work
 			while _timer >= Config.bow_craft_seconds:
 				if fort.bows_total() + out["bows"] >= fort.residents.size() \
-						or fort.wood + out["wood"] - Config.bow_wood_cost < Config.vital_reserve:
+						or input.get("holz", 0.0) < Config.bow_wood_cost:
 					_timer = Config.bow_craft_seconds   # wartet auf Holz bzw. Bedarf
 					break
 				_timer -= Config.bow_craft_seconds
-				out["wood"] -= Config.bow_wood_cost
+				input["holz"] -= Config.bow_wood_cost
 				out["bows"] += 1
+				out["made"] += 1
 	return out
+
+
+## Herstellen in den Ausgabe-Puffer. Ist er voll, wartet das Gebäude.
+func _produce(good: String, amount: float, secs: float) -> int:
+	var made := 0
+	_timer += amount
+	while _timer >= secs:
+		if output.get(good, 0.0) >= OUTPUT_MAX:
+			_timer = secs
+			break
+		_timer -= secs
+		output[good] = output.get(good, 0.0) + 1.0
+		made += 1
+	if made > 0:
+		_update_label()
+	return made
+
+
+## Wie viel kann noch abgeholt werden (ohne das schon Reservierte)?
+func output_free(good: String) -> float:
+	return output.get(good, 0.0) - reserved.get(good, 0.0)
+
+
+## Wie viel Holz soll die Werkstatt vorrätig haben (für zwei Bögen)?
+func input_wanted() -> float:
+	if kind != "workshop" or not built or resting or workers.is_empty():
+		return 0.0
+	return maxf(Config.bow_wood_cost * 2.0 - input.get("holz", 0.0) - incoming, 0.0)
 
 
 ## Wachturm: schießt auf den nächsten Gegner in Reichweite.
