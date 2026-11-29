@@ -460,10 +460,13 @@ func _work(delta: float) -> void:
 	_gather_t += delta
 	rotation.z = sin(_gather_t * 9.0) * 0.08   # kleine Arbeitsbewegung
 	var fort := get_tree().get_first_node_in_group("fortress")
-	if _gather_t >= Config.worker_gather_seconds / efficiency() * (fort.tool_factor(wk()) if fort else 1.0):
+	if _gather_t >= Config.worker_gather_seconds / efficiency() \
+			* (fort.tool_factor(wk()) / fort.tool_speed() if fort else 1.0):
 		_gather_t = 0.0
 		var ok: bool = forest.take_one(_tree) if wk() == "wood" else _node.take_one()
 		if ok:
+			if fort:
+				fort.wear_tools(1.0)
 			cargo += 1
 			cargo_kind = wk()
 			_load_mat.albedo_color = {"wood": Color(0.5, 0.32, 0.18), "food": Color(0.45, 0.85, 0.75),

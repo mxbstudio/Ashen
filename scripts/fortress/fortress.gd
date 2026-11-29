@@ -20,10 +20,25 @@ const HUT_SPOTS := [Vector3(-10.4, 0, 10.6), Vector3(-8.4, 0, 10.6), Vector3(-6.
 		Vector3(10.6, 0, -3.2), Vector3(10.6, 0, -5.2), Vector3(-2.6, 0, -6.4)]
 const TRAINING_POS := Vector3(-4.0, 0, -9.0)   # Übungsplatz innen neben dem Tor
 
-var wood := 0.0                    # Holz im Feuer/Lager
-var food := 0.0
-var stone := 0.0                   # Stein (für Feuerstellen)
-var bows := 0                      # Bögen im Lager (nicht verteilt)
+## Das Lager (Etappe 2 der Mauer): Gut -> Menge, siehe goods.gd.
+## Die alten Werte wood/food/stone/bows sind nur noch Fenster auf das Lager, damit der übrige Code weiterläuft:
+## wood = Holz, stone = Stein, bows = Bögen, food = alles Essbare zusammen (Zugang landet als Pilze,
+## gegessen wird in der Reihenfolge Goods.EAT_ORDER).
+var stock := {}
+var tool_wear := 0.0               # angesammelte Abnutzung; bei 1,0 zerbricht ein Werkzeug
+
+var wood: float:                   # Holz im Feuer/Lager
+	get: return stock.get("holz", 0.0)
+	set(v): stock["holz"] = v
+var food: float:
+	get: return food_total()
+	set(v): _set_food(v)
+var stone: float:                  # Stein (für Feuerstellen)
+	get: return stock.get("stein", 0.0)
+	set(v): stock["stein"] = v
+var bows: int:                     # Bögen im Lager (nicht verteilt)
+	get: return int(stock.get("boegen", 0))
+	set(v): stock["boegen"] = v
 var armed_target := 0              # (alt, v0.2: im Menü eingestellt) – Bögen werden jetzt automatisch verteilt
 var _courier_t := 0.0
 var _smart_t := 0.0
@@ -52,9 +67,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	add_to_group("fortress")
-	wood = Config.fire_wood_start
-	food = Config.food_start
-	stone = Config.stone_start
+	stock = start_stock()
 	for c in get_children():
 		if c.is_in_group("buildings") or c.has_method("build"):
 			buildings.append(c)
@@ -137,6 +150,72 @@ func average_mood() -> float:
 	return sum / residents.size()
 
 
+## Was die Vorhut (Trupp 1) mitbringt. (Trupp 2 und 3 kommen in Etappe 5.)
+static func start_stock() -> Dictionary:
+	return {"holz": float(Config.fire_wood_start), "getreide": float(Config.food_start),
+			"stein": float(Config.stone_start), "werkzeug": float(Config.tools_start),
+			"heilkraeuter": float(Config.herbs_start)}
+
+
+## Menge eines Guts im Lager.
+func amount(id: String) -> float:
+	return stock.get(id, 0.0)
+
+
+## Gut ins Lager legen bzw. (negativ) herausnehmen. Nie unter 0.
+func add_good(id: String, n: float) -> void:
+	if id == "food" or id == "wood" or id == "stone":
+		id = Goods.LEGACY[id]
+	stock[id] = maxf(stock.get(id, 0.0) + n, 0.0)
+
+
+## Alles Essbare zusammen.
+func food_total() -> float:
+	var t := 0.0
+	for id in Goods.EAT_ORDER:
+		t += stock.get(id, 0.0)
+	return t
+
+
+## Neuer Gesamtwert für Nahrung (alter Code): mehr -> als Pilze dazu, weniger -> in Ess-Reihenfolge abziehen.
+func _set_food(v: float) -> void:
+	var delta := v - food_total()
+	if delta > 0.0:
+		stock["pilze"] = stock.get("pilze", 0.0) + delta
+		return
+	var need := -delta
+	for id in Goods.EAT_ORDER:
+		if need <= 0.0:
+			break
+		var have: float = stock.get(id, 0.0)
+		var take := minf(have, need)
+		if take > 0.0:
+			stock[id] = have - take
+			need -= take
+
+
+## Werkzeug nutzt sich ab: units = so viel wurde gerade mit Werkzeug gearbeitet (gesammelt, gefällt, hergestellt).
+## Je Config.tool_units_per_tool Einheiten zerbricht eins.
+func wear_tools(units: float) -> void:
+	if amount("werkzeug") <= 0.0 or Config.tool_units_per_tool <= 0:
+		return
+	tool_wear += units / float(Config.tool_units_per_tool)
+	while tool_wear >= 1.0 and amount("werkzeug") > 0.0:
+		tool_wear -= 1.0
+		add_good("werkzeug", -1.0)
+		var left := int(amount("werkzeug"))
+		if left == 0:
+			tool_wear = 0.0
+			message.emit("Das letzte Werkzeug ist zerbrochen – die Arbeit geht nur noch langsam.")
+		else:
+			message.emit("Ein Werkzeug ist zerbrochen (noch %d)." % left)
+
+
+## Arbeitstempo durch Werkzeug: mit Werkzeug 1, ohne Config.no_tool_speed (langsamer).
+func tool_speed() -> float:
+	return 1.0 if amount("werkzeug") > 0.0 else Config.no_tool_speed
+
+
 func wood_cap() -> int:
 	return Config.wood_cap + Config.storehouse_bonus * _level_of("storehouse")
 
@@ -199,9 +278,13 @@ func advance(dt: float) -> void:
 		if phase() != "work" and b.kind != "tower":
 			continue
 		# Gebäude arbeiten nur in der Arbeitszeit, dafür entsprechend schneller – pro Tag liefern sie so viel wie früher
-		var out: Dictionary = b.advance(dt / Config.work_share if b.kind != "tower" else dt)
+		var bdt: float = dt / Config.work_share if b.kind != "tower" else dt
+		if b.kind != "tower":
+			bdt *= tool_speed()         # ohne Werkzeug arbeitet es sich langsamer
+		var out: Dictionary = b.advance(bdt)
 		wood = minf(wood + out["wood"], wood_cap())
 		food = minf(food + out["food"], food_cap())
+		wear_tools(out["wood"] + out["food"] + out.get("bows", 0))
 		if out.get("bows", 0) > 0:
 			bows += out["bows"]
 			_bowyer_call(b)

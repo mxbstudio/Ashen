@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 1 „Schauplatz Mauer“. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`). Davor v0.5 „Tag und Nacht“ (Max: „Passt soweit alles“), v0.4 „Bewohner mit eigenem Leben“, v0.3 „Tiefe“.** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 2 „Warensystem“ zum Testen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`). Davor v0.5 „Tag und Nacht“ (Max: „Passt soweit alles“), v0.4 „Bewohner mit eigenem Leben“, v0.3 „Tiefe“.** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -41,7 +41,7 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 | # | Etappe | Aufwand | Status |
 |---|---|---|---|
 | 1 | Schauplatz Mauer: riesige Mauer mit großem Tor, Lager dahinter, Ruinen, Held statt Hüter, eigener Speicherstand, Leistungstest am Handy (80 Träger) | groß | fertig, am Handy getestet (120 Träger: Ø 67 FPS) |
-| 2 | Warensystem: ca. 15 Güter, Lager/Lagerplatz, Werkzeug nutzt sich ab | mittel | offen |
+| 2 | Warensystem: ca. 15 Güter, Lager/Lagerplatz, Werkzeug nutzt sich ab | mittel | zum Testen |
 | 3 | Träger: Transportaufträge „bring X von A nach B“, Wege, Vorrang | groß | offen |
 | 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | offen |
 | 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | offen |
@@ -82,6 +82,23 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Hain hinter dem Lager** (Wunsch Max): Bäume (fällbar) und 4 Pilzstellen im Süden des Lagers (z = 17 … 25),
   mit einer Gasse in der Mitte. Sicher, aber weit vom Feuer. Bewohner arbeiten dort noch nicht
   (das kommt mit den Holzfällern/Sammlern in Etappe 5).
+
+### Etappe 2 – Warensystem (zum Testen)
+- **Güterliste** `scripts/goods.gd` (30 Güter in 5 Gruppen: Bau, Nahrung, Landwirtschaft, Handwerk,
+  Waffen & Versorgung). Jedes Gut hat Namen, Farbe (für die Kisten der Träger) und die Ausbaustufe, ab der es zählt.
+- **Lager** = `fortress.stock` (Gut → Menge). Die alten Werte laufen übergangsweise darüber:
+  Holz = „holz“, Stein = „stein“, Bögen = „boegen“, **Nahrung = alles Essbare zusammen**.
+  Neue Nahrung aus Pilzkeller, Sammlern und Trage kommt als **Pilze** ins Lager. Gegessen wird in der Reihenfolge
+  Pilze, Fisch, Eier, Milch, Gemüse, Fleisch, Brei, Brot, Bier – **Getreide zuletzt**.
+- **Startvorrat der Vorhut**: 20 Holz, 25 Getreide, 5 Werkzeug, 5 Heilkräuter (Trupp 2 und 3 kommen in Etappe 5).
+- **Werkzeug nutzt sich ab**: Jede gesammelte, gefällte oder hergestellte Einheit nutzt es ab; nach 120 Einheiten
+  zerbricht eins (Meldung „Ein Werkzeug ist zerbrochen (noch 4)“). **Ohne Werkzeug** arbeiten Bewohner und Gebäude
+  nur halb so schnell. HUD: „Stein 0 · Bögen 0 · Werkzeug 5“ (rot, wenn keins mehr da ist).
+- **Lager-Menü**: Knopf „Lager“ oben links neben „Bewohner“ (Taste L). Zeigt alle Güter nach Gruppen, mit Grenzen
+  (Holz 20 / 30), Nahrung gesamt und wie weit das nächste Werkzeug abgenutzt ist.
+- Speicherstand speichert das ganze Lager (ältere Stände werden umgerechnet).
+- Neue Werte (Werte-Menü): `tools_start` 5, `herbs_start` 5, `tool_units_per_tool` 120, `no_tool_speed` 0,5;
+  „Nahrung am Start“ heißt jetzt „Getreide am Start“.
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.

@@ -368,8 +368,10 @@ func _draw_fortress(font: Font) -> void:
 	var torch_col := Color(1, 0.8, 0.5) if not attacked else Color(1, 0.25, 0.15).lerp(Color(1, 0.8, 0.5), blink)
 	draw_string(font, Vector2(x, y + 132), "Fackeln: %d / %d brennen%s" % [burning, total, "  !" if attacked else ""],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 24, torch_col)
-	draw_string(font, Vector2(x, y + 168), "Stein: %d   Bögen: %d" % [int(fortress.stone), fortress.bows_total()],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.82, 0.82, 0.92))
+	var tools_left := int(fortress.amount("werkzeug"))
+	var tools_col := Color(0.82, 0.82, 0.92) if tools_left > 0 else Color(1, 0.45, 0.35)
+	draw_string(font, Vector2(x, y + 168), "Stein %d · Bögen %d · Werkzeug %d" % [int(fortress.stone),
+			fortress.bows_total(), tools_left], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, tools_col)
 	# Uhr: Tag, Phase, Restzeit der Phase
 	var left := int(fortress.phase_left())
 	var pcol: Color = {"work": Color(1, 0.9, 0.6), "free": Color(0.6, 0.9, 1.0), "night": Color(0.7, 0.7, 1.0)}[fortress.phase()]

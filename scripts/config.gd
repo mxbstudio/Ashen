@@ -80,6 +80,11 @@ var rock_stone := 10               # Stein pro Felsen
 var rock_regrow := 600.0           # s, bis ein abgebauter Felsen wieder da ist
 var stone_cap := 40                # so viel Stein passt ins Lager (Vorratslager: +storehouse_bonus je Stufe)
 var stone_start := 0
+# --- Waren (Etappe 2 der Mauer) ---
+var tools_start := 5               # Werkzeug der Vorhut (Äxte, Säge, Hammer)
+var herbs_start := 5               # Heilkräuter, Verbände
+var tool_units_per_tool := 120     # so viele Einheiten (gesammelt, gefällt, hergestellt) hält ein Werkzeug
+var no_tool_speed := 0.5           # ohne Werkzeug: Arbeit nur halb so schnell
 var food_per_node := 5            # Nahrung pro Pilzstelle (v0.1: 3)
 var resource_regrow := 120.0       # s, bis eine leere Pilzstelle nachwächst (v0.1: 150)
 
@@ -423,7 +428,7 @@ func reset() -> void:
 		set(k, _defaults[k])
 
 
-## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, R Leiste an/aus, E Bauen, F Turm/Reise.
+## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste an/aus, E Bauen, F Turm/Reise.
 func _setup_input() -> void:
 	_bind("move_left", [KEY_A, KEY_LEFT])
 	_bind("move_right", [KEY_D, KEY_RIGHT])
@@ -437,6 +442,7 @@ func _setup_input() -> void:
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)
 	_bind("drop_pile", [KEY_G])       # Trage als Haufen abladen (draußen an Lagerplätzen)
 	_bind("menu_people", [KEY_B])     # Menü „Bewohner"
+	_bind("menu_stock", [KEY_L])      # Menü „Lager“ (Etappe 2 der Mauer)
 
 
 func _bind(action: String, keys: Array) -> void:

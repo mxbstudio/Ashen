@@ -95,7 +95,7 @@ func _collect() -> Dictionary:
 			"talismans": Array(player.talismans), "equipped": Array(player.equipped),
 		},
 		"fort": {
-			"wood": fortress.wood, "food": fortress.food, "stone": fortress.stone,
+			"stock": fortress.stock.duplicate(), "tool_wear": fortress.tool_wear,
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
 			"survivor": fortress._survivor_acc, "zone_jobs": fortress.zone_jobs,
@@ -150,7 +150,7 @@ func summary(d: Dictionary) -> String:
 	var pl: Dictionary = d.get("player", {})
 	var fo: Dictionary = d.get("fort", {})
 	return "Spielzeit %d:%02d · Helden-Stufe %d · %d Bewohner · %d Holz" % [t / 60, t % 60,
-			int(pl.get("level", 1)), fo.get("residents", []).size(), int(fo.get("wood", 0))]
+			int(pl.get("level", 1)), fo.get("residents", []).size(), int(fo.get("stock", {}).get("holz", fo.get("wood", 0)))]
 
 
 ## Den gespeicherten Stand ins laufende Spiel übernehmen.
@@ -230,9 +230,18 @@ func _apply_world(d: Dictionary) -> void:
 
 
 func _apply_fortress(f: Dictionary) -> void:
-	fortress.wood = float(f.get("wood", fortress.wood))
-	fortress.food = float(f.get("food", fortress.food))
-	fortress.stone = float(f.get("stone", 0.0))
+	if f.has("stock"):
+		var st := {}
+		var saved: Dictionary = f["stock"]
+		for k in saved:
+			st[str(k)] = float(saved[k])
+		fortress.stock = st
+	else:   # alter Stand (vor Etappe 2): nur Holz, Nahrung, Stein
+		fortress.stock = {}
+		fortress.wood = float(f.get("wood", 0.0))
+		fortress.food = float(f.get("food", 0.0))
+		fortress.stone = float(f.get("stone", 0.0))
+	fortress.tool_wear = float(f.get("tool_wear", 0.0))
 	fortress.bows = int(f.get("bows", 0))
 	fortress._burn_acc = float(f.get("burn", 0.0))
 	fortress._eat_acc = float(f.get("eat", 0.0))

@@ -14,7 +14,10 @@ const PerfTest := preload("res://scripts/perf_test.gd")
 const ENTRIES := [
 	["Feuer & Vorräte"],
 	["Holz am Start", "fire_wood_start", 5, 60, 5, "ab Neustart"],
-	["Nahrung am Start", "food_start", 5, 60, 5, "ab Neustart"],
+	["Getreide am Start", "food_start", 5, 150, 5, "ab Neustart"],
+	["Werkzeug am Start", "tools_start", 0, 20, 1, "ab Neustart"],
+	["Werkzeug hält … Einheiten", "tool_units_per_tool", 20, 600, 20, ""],
+	["Ohne Werkzeug: Tempo ×", "no_tool_speed", 0.1, 1.0, 0.1, ""],
 	["Feuer: Sekunden pro Holz", "fire_seconds_per_wood", 5, 60, 5, ""],
 	["Nahrung: Sekunden pro Bewohner", "food_seconds_per_person", 20, 180, 5, ""],
 	["Lager: Holz ohne Vorratslager", "wood_cap", 10, 100, 5, ""],
