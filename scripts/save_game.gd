@@ -98,7 +98,7 @@ func _collect() -> Dictionary:
 			"stock": fortress.stock.duplicate(), "tool_wear": fortress.tool_wear,
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
-			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "zone_jobs": fortress.zone_jobs,
+			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "stage": fortress.stage_reached, "zone_jobs": fortress.zone_jobs,
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
@@ -126,6 +126,11 @@ func _collect() -> Dictionary:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
 				"progress": b.progress, "ruin": b.ruin_id})
+		if b.is_field():
+			var e: Dictionary = d["fort"]["buildings"].back()
+			e["cells"] = [b.cells.x, b.cells.y]
+			e["cell_state"] = b.cell_state.duplicate()
+			e["cell_t"] = b.cell_t.duplicate()
 	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
 	for r in fortress.residents:
 		var c: Dictionary = r.carried()
@@ -256,6 +261,7 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress._starve_acc = float(f.get("starve", 0.0))
 	fortress._survivor_acc = float(f.get("survivor", 0.0))
 	fortress.troops_arrived = int(f.get("troops", fortress.TROOPS.size()))   # ältere Stände: alle Trupps sind schon da
+	fortress.stage_reached = int(f.get("stage", 1))
 	_apply_buildings(f.get("buildings", []))
 	# Bewohner: v2 mit Name/Eigenschaften/Stimmung, v1 nur mit Leben
 	var list: Array = f.get("residents", [])
@@ -332,7 +338,9 @@ func _apply_buildings(saved) -> void:
 	elif typeof(saved) == TYPE_ARRAY:
 		list = saved
 	for e in list:
-		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])), str(e.get("ruin", "")))
+		var c: Array = e.get("cells", [0, 0])
+		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])), str(e.get("ruin", "")),
+				Vector2i(int(c[0]), int(c[1])))
 		var lvl := int(e.get("level", 0))
 		for i in lvl:
 			b.improve()
@@ -344,6 +352,13 @@ func _apply_buildings(saved) -> void:
 			b.input[str(k)] = float(e["input"][k])
 		if b.built and b.ruin_id != "":
 			fortress.remove_ruin(b.ruin_id)
+		if b.is_field():
+			var st: Array = e.get("cell_state", [])
+			var tt: Array = e.get("cell_t", [])
+			for i in mini(st.size(), b.cell_state.size()):
+				b.cell_state[i] = int(st[i])
+				b.cell_t[i] = float(tt[i]) if i < tt.size() else 0.0
+			b.grow(0.0)
 		b.update_label()
 
 

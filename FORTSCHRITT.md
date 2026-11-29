@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 5 „Trupps + Stufe 1“ zum Testen (Build #80), Etappen 2–4 von Max getestet und ausgebessert. Erster Meilenstein (Etappen 1–5) damit erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 6 „Stufe 2 Felder“ zum Testen (Build #84), danach kommt Etappe 7 „Stufe 3 Vieh“ (neuer Chat). Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,22 +15,30 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Weiter mit Etappe 6 „Stufe 2 Felder“** (Plan siehe Tabelle unten). Stand: Etappen 1–5 fertig (Build #80),
-Erste Rückmeldung von Max zu Etappe 5 ist eingearbeitet (keine Schonfrist, Getreide nur über die Kochstelle essbar,
-ein Drittel Getreide). Weitere Rückmeldung zu Kochstelle, Hütten und Unterstand einholen.
-Geplant für Etappe 6:
-- **Felder frei aufziehen** (auf dem Raster, größer als 2 × 2), **säen/ernten** ohne Jahreszeiten, abgeerntetes Feld
-  sofort neu bestellen (keine Brache). **Saatgut** zurücklegen (ca. 1/3 der Ernte, „nicht essen!“ – 60 bringt Trupp 2).
-- **Scheune** (Dreschen steckt drin), **Kornspeicher**, **Hausgarten** (Gemüse). Die Kochstelle gibt es schon (Stufe 1).
-- **Ausbaustufe 2** (Einwohner 10–18): Bedingung festlegen (z. B. Felder + Kornspeicher + 10 Bewohner), dann
-  `fortress.stage()` echt berechnen; Wachen aus Reservewaffen ab Stufe 2 (Speere/Bögen/Pfeile liegen schon im Lager).
-- Offen aus Etappe 5: Tiere/Ochsenkarren/Pflug der Trupps (kommen mit Etappe 7), Hund (warnt vor Angriffen),
-  Fischer und Lehmhütte aus Max' Stufe-1-Spalte (Fischer braucht Wasser auf der Karte).
-- Technik-Hinweise: Trupps `fortress.TROOPS` / `_troop_arrives()`, Stufen `fortress.STAGE_RESIDENTS` / `stage()`,
-  Hütten-Arbeit über Arbeitsort-Kennung `"b:<id>"` in `zones.gd` (`hut_id`, `node_in_zone`, `nearest_tree`),
-  Hain `"hain"` (`ZoneDefs.GROVE`), Gebäude `building.gd` (`hut_kind()`, `put()`), Baumenü `fortress.BUILD_KINDS`.
-  Godot zum Testen in der Claude-Umgebung herunterladen (4.7.2); Testskripte vorher den Spielstand
-  `user://mauer_spielstand.json` löschen lassen, sonst pausiert der „Weiterspielen?“-Dialog.
+**Weiter mit Etappe 7 „Stufe 3 Vieh“** (Plan siehe Tabelle unten). Stand: Etappen 1–6 fertig (Build #84).
+Etappe 6 „Stufe 2 Felder“ ist umgesetzt, dazu nach Max' erster Rückmeldung: 20 Saatgut am Start, Kochstelle ab
+Ausbaustufe 2 zum Gasthaus verbessern. Zuerst Max' Rückmeldung zu Feldern (Größe aufziehen am Handy, Wachstumszeit,
+Menge an Essen), Scheune, Kornspeicher, Hausgarten, Gasthaus und Stufe 2 einholen und einarbeiten.
+Geplant für Etappe 7 (Whiteboard Spalte „3 Vieh“, 15–25 Einwohner):
+- **Wiese (Heu)**, **Rinderstall** (Ochsen, Milch), **Schweinestall**, **Hühnerstall** (Eier), **Lehmgrube** (Lehm).
+  Engpass laut Whiteboard: **Heu begrenzt das Vieh, Mist erhöht den Ertrag** (Futterkreislauf Heu → Vieh → Mist → Feld).
+- **Ochsen pflügen** (Felder schneller anlegen/bestellen), **Zucht**, **Tiere als Reserve** (schlachten hilft jetzt,
+  fehlt später bei Zucht und Pflug).
+- Die Tiere der Trupps nachliefern: Trupp 2 Ochsenkarren, Trupp 3 Kuh, 2 Schweine, Hühner, Pflug (Whiteboard-Tabellen).
+- **Ausbaustufe 3** (Einwohner 15–25): Bedingung festlegen (z. B. Ställe + Wiese + 15 Bewohner), in
+  `fortress.next_stage_needs()` ergänzen.
+- Noch offen: **Wachen aus den Reservewaffen** (verschoben, Etappe 10 oder früher), **Hund** (warnt vor Angriffen),
+  Fischer und Lehmhütte aus Stufe 1 (Fischer braucht Wasser auf der Karte).
+- Technik-Hinweise: Felder `building.gd` (`cells`, `cell_state`, `grow()`, `_field_work()`, `footprint()`, `rect()`),
+  Setzen mit Größe `build_panel.gd` (`_cells`, `_resize()`, `_half()`), Platzprüfung `fortress.place_blocker(p, half)`,
+  `fortress.snap_cells()`. Garben Feld → Scheune in `fortress.transport_requests()` (`_barn_with_room()`),
+  Saatgut-Reserve `fortress.seed_wanted()`, Getreideplatz `grain_cap()`. Ausbaustufe `stage_reached`,
+  `next_stage_needs()`, `_stage_step()`; Baumenü-Abschnitte `fortress.BUILD_STAGES`. Gasthaus = Kochstelle ab Stufe 2
+  (`is_inn()`, `inn_level()`, `fortress.improve_blocker()`). Trupps `fortress.TROOPS`.
+  Godot zum Testen in der Claude-Umgebung herunterladen (4.7.2); Testskripte (SceneTree, `-s res://tests/…`,
+  `--fixed-fps 30`) vorher den Spielstand `user://mauer_spielstand.json` löschen lassen und `paused` jedes Bild
+  zurücksetzen (Ereignisse pausieren). Bildschirmfoto geht mit `xvfb-run … --rendering-driver opengl3`.
+  Testskripte nicht committen.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4
@@ -63,7 +71,7 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 | 3 | Träger: Transportaufträge „bring X von A nach B“, Wege, Vorrang | groß | fertig, von Max getestet |
 | 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | fertig, von Max getestet |
 | 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | zum Testen (Build #80) |
-| 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | offen |
+| 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | zum Testen (Build #84) |
 | 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | offen |
 | 8 | Stufen 4–5: Brot, Bier, Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus | groß | offen |
 | 9 | Stufen 6–7: Schlachter, Räucherkammer, Salz, Textil, Leder, Steinbruch → Mühle, Kirche, Vielfalt-Bonus | groß | offen |
@@ -208,6 +216,54 @@ Nach Max' Whiteboard (Tabellen „Trupp 1/2/3“, Spalte „1 Ankunft“).
   Geändert: `residents_start` 7 → 4, `food_start` bleibt 25 (jetzt Getreide, nicht essbar), `food_seconds_per_person`
   75 → 300, `wood_cap` 30 → 60, `food_cap` 25 → 400. Brei zählt jetzt ab Stufe 1.
 - Speicherstand: angekommene Trupps werden gespeichert (ältere Stände: alle Trupps gelten als angekommen).
+
+### Etappe 6 – Stufe 2 Felder (zum Testen)
+Nach Max' Whiteboard (Spalte „2 Erstes Feld“, „Saatgut zurücklegen ca. 1/3“, „Dreschen steckt in der Scheune“,
+„Keine Brache“, „Keine Jahreszeiten“).
+- **Baumenü** jetzt in zwei Abschnitten: „Neu bauen – Stufe 1“ und „Neu bauen – Stufe 2 (Felder)“, darüber steht,
+  was für Ausbaustufe 2 noch fehlt („✓ Getreidefeld · ✗ Scheune …“).
+- **Getreidefeld frei aufziehen**: Beim Setzen erscheinen die Knöpfe **Breite −/+** und **Länge −/+** (am PC
+  Umschalt + Pfeile). 2–6 Rasterfelder je Seite (4–12 m), neu 4 × 3. Kostet 1 Holz je 4 Rasterfelder (Zaun, Pflöcke);
+  Anlegen = umgraben, 5 s Arbeit je Rasterfeld. Über das Feld kann man laufen.
+- **Säen, wachsen, ernten** je Rasterfeld: Bauern säen 1 Saatgut (6 s), das Getreide **wächst 2 Tage** (600 s, auch
+  nachts und ohne Bauern, sichtbar: grüne Halme werden höher, reif = golden), Ernte 8 s → **3 Garben**. Abgeerntet wird
+  **sofort neu gesät** (keine Brache). 1 Bauer je 6 Rasterfelder (1–4). Solange alles wächst, ruht das Feld
+  („ruht – Getreide wächst“) und die Bauern helfen woanders. Schild: „reif 6 · wächst 3 · leer 3“.
+- **Garben** (neues Gut) liegen am Feld, Träger bringen sie **direkt in die Scheune** (passt 16).
+- **Scheune** (10 Holz, 1 Arbeiter, +1 je Stufe): **drischt** 1 Garbe → 1 Getreide (5 s). **Saatgut zurücklegen:**
+  Solange weniger Saatgut da ist, als alle Felder zusammen Rasterfelder haben, drischt sie Saatgut statt Getreide –
+  so bleibt automatisch etwa 1/3 der Ernte als Saat. Saatgut wird nie gegessen oder gekocht.
+- **Kornspeicher** (8 Holz, kein Arbeiter, auf Stelzen): +150 Platz für Getreide und extra +150 für Saatgut
+  (ohne Kornspeicher je 150). Die Trupps dürfen trotzdem mehr mitbringen.
+- **Hausgarten** (4 Holz, 1 Arbeiter): **Gemüse** ohne Saatgut, 1 alle 40 s. Gemüse ist sofort essbar.
+- **Ausbaustufe 2** wird erreicht mit **Getreidefeld + Scheune + Kornspeicher + 10 Bewohnern** (bleibt dann, auch wenn
+  jemand stirbt). Meldung „Ausbaustufe 2 erreicht! Bis zu 18 Bewohner …“, Stimmung +8. Anzeige oben links
+  „Stufe 2 · Bewohner 10/18“. Solange kein Trupp mehr unterwegs ist, steht in der 4. Zeile, was noch fehlt
+  („Für Stufe 2: Feld, Scheune, Speicher, 10 Bew.“). Anzeige Essen: „· Saat 60“.
+- **Höchstzahl Bewohner = Ausbaustufe** (Stufe 1: 10, Stufe 2: 18) – gilt für Überlebende, Geburten und Ereignisse
+  (vorher fest 12, „Bewohner höchstens“ ist aus dem Werte-Menü raus).
+- Beim Hauptzug (Saatgut) kommt der Hinweis „Mit dem Saatgut lassen sich Felder bestellen: Bauen → Stufe 2 …“.
+- Neue Werte (Werte-Menü, Abschnitt „Felder (Stufe 2)“): `field_grow_seconds` 600, `field_yield` 3,
+  `field_sow_seconds` 6, `field_harvest_seconds` 8, `field_cells_per_farmer` 6, `barn_seconds` 5, `garden_seconds` 40,
+  `grain_cap` 150, `stage2_residents` 10. Fest in `config.gd`: `field_cells_default` 4 × 3, `field_cells_min` 2,
+  `field_cells_max` 6, `field_wood_per_cells` 4, `field_plow_seconds` 5, `cost_barn` 10, `cost_granary` 8,
+  `granary_bonus` 150, `cost_garden` 4.
+- Speicherstand: Felder mit Größe und Zustand jedes Rasterfelds, erreichte Ausbaustufe.
+- Getestet in der Claude-Umgebung (Schnelldurchlauf 12 Tage): Felder werden bestellt, Garben in die Scheune getragen,
+  Saatgut pendelt sich bei der Zahl der Rasterfelder ein, Stufe 2 kommt mit dem 10. Bewohner; Speichern/Laden ok.
+- **Verschoben:** Wachen aus den Reservewaffen (Speere/Bögen liegen im Lager; Bögen werden wie bisher automatisch
+  verteilt) – kommt mit Etappe 10 „Wachen“ oder früher, wenn Max es möchte. Tiere, Ochsen und Pflug: Etappe 7.
+
+### Nach Max' erster Rückmeldung zu Etappe 6
+- **Saatgut am Start** (Max: „Man braucht Saatgut am Anfang, sonst kann man kein Getreide anbauen“): Die Vorhut bringt
+  jetzt **20 Saatgut** mit – genug für ein erstes kleines Feld, bevor der Hauptzug an Tag 4 die 60 Saatgut bringt.
+  Neuer Wert `seed_start` 20 (Werte-Menü „Saatgut am Start“). Whiteboard (Trupp 1) angepasst.
+- **Gasthaus aus der Kochstelle** (Wunsch Max): Ab **Ausbaustufe 2** lässt sich die Kochstelle vor Ort verbessern
+  (wie die anderen Gebäude, 10 Holz) → **Gasthaus**: kocht weiter Brei (2 Köche), dazu bekommt es Tische, Bänke und ein
+  Schild, und **die Bewohner essen dort** – 1 Nahrung sättigt +15 % mehr, Stimmung +4 je Mahlzeit (Werte vom alten
+  Gasthaus: `tavern_satiety_per_level`, `tavern_mood`). Noch eine Stufe (16 Holz) → Gasthaus Stufe 2: 3 Köche, +30 %,
+  Stimmung +8. Vor Stufe 2 zeigt der Knopf „Gasthaus erst ab Ausbaustufe 2“. Whiteboard: „Gasthaus (Kochstelle
+  verbessern)“ in Spalte 2.
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.

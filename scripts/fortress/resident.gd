@@ -1518,12 +1518,12 @@ func start_build(site: Node3D) -> void:
 	_stand_up()
 	activity = "baut: %s" % site.display_name()
 	_path.clear()
-	var h: Vector3 = site.house_size if site.house_size != Vector3.ZERO else Vector3(3.4, 2, 3.0)
+	var h: Vector2 = site.footprint()
 	# eine Stelle am Rand der Baustelle, zur Seite des Feuers hin
 	var to_c := -site.global_position
 	to_c.y = 0
 	var side := to_c.normalized().rotated(Vector3.UP, _rng.randf_range(-0.9, 0.9))
-	var r := absf(side.x) * h.x / 2.0 + absf(side.z) * h.z / 2.0 + 0.45
+	var r := absf(side.x) * h.x / 2.0 + absf(side.z) * h.y / 2.0 + 0.45
 	_path.append(site.global_position + side * r)
 
 
