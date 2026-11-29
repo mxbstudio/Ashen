@@ -1,13 +1,20 @@
-## Die Spielwelt: Boden, Festungsmauer mit einem Tor, das dunkle Gebiet davor,
-## Felsen und tote Bäume. Alles aus einfachen Formen, im Code erzeugt.
+## Die Spielwelt: Boden, die riesige Mauer mit dem großen Tor, das Lager dahinter, das dunkle Gebiet davor,
+## Ruinen, Felsen und tote Bäume. Alles aus einfachen Formen, im Code erzeugt.
 ##
 ## Karte (von oben, x nach rechts, z nach unten):
-##   z = +14 … -12  : Festung (24 × 24 m) mit Feuer in der Mitte, Tor in der Nordmauer (z = -12)
-##   z = -12 … -90  : das Gebiet draußen (60 m breit)
+##   z = +26 … -10,5 : das Lager am Fuß der Mauer (60 m breit) mit dem Feuer bei (0, 0)
+##   z = -10,5 … -13,5: die Mauer (3 m dick, 12 m hoch, läuft über die ganze Breite), Tor bei x = 0
+##   z = -13,5 … -90  : das Gebiet draußen (60 m breit)
 extends Node3D
 
-const FORT_HALF := 12.0            # Festung: x und z von -12 bis +12
-const GATE_WIDTH := 4.0
+const FORT_HALF := 12.0            # alter Festungskern (Gebäude, Häuser) – x und z von -12 bis +12
+const GATE_WIDTH := 6.0            # großer Durchgang
+const WALL_Z := -12.0              # Mitte der Mauer
+const WALL_THICK := 3.0
+const WALL_HEIGHT := 12.0          # so hoch sieht sie aus …
+const WALL_BLOCK_HEIGHT := 3.0     # … aber nur so hoch ist sie für Sichtlinien (der Wachturm sieht darüber)
+const WALL_SEG := 6.0              # Länge eines Mauerstücks (jedes wird einzeln durchsichtig)
+const CAMP_MAX_Z := 26.0           # Südrand des Lagers
 const OUT_MIN := Vector2(-30, -92) # Außengebiet (x, z)
 const OUT_MAX := Vector2(30, -12)
 const BEACON_POS := Vector3(0, 0, -50)
@@ -22,6 +29,8 @@ const DepotScript := preload("res://scripts/zones/depot.gd")
 
 var _rock_mat := StandardMaterial3D.new()
 var _wall_mat := StandardMaterial3D.new()
+var _wall_segs: Array = []         # [Material, Mitte x] – Mauerstücke, die vor dem Helden durchsichtig werden
+var _player: Node3D
 
 
 func _ready() -> void:
@@ -30,7 +39,8 @@ func _ready() -> void:
 	_wall_mat.albedo_color = Color(0.36, 0.33, 0.3)
 	_make_ground()
 	_make_bounds()
-	_make_fort_walls()
+	_make_great_wall()
+	_make_ruins()
 	_make_resources()
 	_make_torches()
 	_make_shrines()
@@ -130,8 +140,12 @@ func _make_ground() -> void:
 	# Außen: dunkler, kalter Boden
 	_ground(Vector3(0, 0, (OUT_MIN.y + OUT_MAX.y) / 2.0), Vector2(OUT_MAX.x - OUT_MIN.x, OUT_MAX.y - OUT_MIN.y),
 			Color(0.17, 0.17, 0.18))
-	# Festung: gestampfte Erde, etwas wärmer
-	_ground(Vector3(0, 0, 1), Vector2(FORT_HALF * 2 + 6, FORT_HALF * 2 + 2), Color(0.24, 0.21, 0.18))
+	# Lager: gestampfte Erde, etwas wärmer (die ganze Breite hinter der Mauer)
+	var camp_min := WALL_Z   # bis zur Mauermitte, damit der Tordurchgang Boden hat
+	_ground(Vector3(0, 0, (camp_min + CAMP_MAX_Z) / 2.0), Vector2(OUT_MAX.x - OUT_MIN.x, CAMP_MAX_Z - camp_min),
+			Color(0.21, 0.19, 0.16))
+	# der alte Festungskern rund ums Feuer: etwas heller
+	_ground(Vector3(0, 0.005, 1), Vector2(FORT_HALF * 2 + 4, FORT_HALF * 2), Color(0.25, 0.22, 0.18))
 	# Flecken, damit man Bewegung sieht
 	var spot_mat := StandardMaterial3D.new()
 	spot_mat.albedo_color = Color(0.14, 0.14, 0.15)
@@ -163,38 +177,187 @@ func _ground(center: Vector3, size: Vector2, col: Color) -> void:
 	add_child(g)
 
 
-## Unsichtbare Grenzen um die ganze Karte.
+## Unsichtbare Grenzen um die ganze Karte (Außengebiet + Lager).
 func _make_bounds() -> void:
 	var zmin := OUT_MIN.y
-	var zmax := FORT_HALF + 2.0
+	var zmax := CAMP_MAX_Z
 	_box_body(Vector3(OUT_MIN.x - 0.5, 2, (zmin + zmax) / 2), Vector3(1, 4, zmax - zmin), null)
 	_box_body(Vector3(OUT_MAX.x + 0.5, 2, (zmin + zmax) / 2), Vector3(1, 4, zmax - zmin), null)
 	_box_body(Vector3(0, 2, zmin - 0.5), Vector3(OUT_MAX.x - OUT_MIN.x + 2, 4, 1), null)
 	_box_body(Vector3(0, 2, zmax + 0.5), Vector3(OUT_MAX.x - OUT_MIN.x + 2, 4, 1), null)
-	# Außerhalb der Festung, aber neben ihr (links/rechts) ist kein Gebiet: sperren
-	var side_w := OUT_MAX.x - FORT_HALF
-	_box_body(Vector3(FORT_HALF + side_w / 2 + 0.5, 2, 1), Vector3(side_w, 4, FORT_HALF * 2 + 2), null)
-	_box_body(Vector3(-FORT_HALF - side_w / 2 - 0.5, 2, 1), Vector3(side_w, 4, FORT_HALF * 2 + 2), null)
 
 
-## Mauer: hinten (Nord, mit Tor) und links hoch, vorne/rechts niedrig,
-## damit sie den Blick der Kamera nicht verdeckt.
-func _make_fort_walls() -> void:
-	var h := FORT_HALF
-	var high := 3.0
-	var low := 1.0
-	var t := 0.8
-	var seg := h - GATE_WIDTH / 2.0
-	# Nordmauer mit Lücke fürs Tor
-	_box_body(Vector3(-(GATE_WIDTH / 2 + seg / 2), high / 2, -h), Vector3(seg, high, t), _wall_mat)
-	_box_body(Vector3(GATE_WIDTH / 2 + seg / 2, high / 2, -h), Vector3(seg, high, t), _wall_mat)
-	# Torpfosten
+## Die Mauer: läuft über die ganze Karte (und sichtbar noch weit darüber hinaus), mit dem großen Tor in der Mitte.
+## Sie besteht aus Stücken von 6 m; jedes Stück wird durchsichtig, wenn es dem Helden die Sicht nimmt.
+## Kollision nur 3 m hoch: reicht zum Aufhalten, und vom Wachturm aus sieht man darüber.
+func _make_great_wall() -> void:
+	_wall_mat.albedo_color = Color(0.34, 0.32, 0.31)
+	var half_gate := GATE_WIDTH / 2.0
+	var reach := 84.0               # so weit läuft die Mauer sichtbar nach links und rechts
+	# Kollision: links und rechts vom Tor je ein Block bis zum Kartenrand
+	var inner := OUT_MAX.x + 1.0
 	for side in [-1, 1]:
-		_box_body(Vector3(side * (GATE_WIDTH / 2 + 0.4), 2.0, -h), Vector3(0.8, 4.0, 1.2), _wall_mat)
-	# Westmauer (hoch), Ost- und Südmauer (niedrig)
-	_box_body(Vector3(-h, high / 2, 0), Vector3(t, high, h * 2), _wall_mat)
-	_box_body(Vector3(h, low / 2, 0), Vector3(t, low, h * 2), _wall_mat)
-	_box_body(Vector3(0, low / 2, h), Vector3(h * 2 + t, low, t), _wall_mat)
+		var body := StaticBody3D.new()
+		var len := inner - half_gate
+		body.position = Vector3(side * (half_gate + len / 2.0), WALL_BLOCK_HEIGHT / 2.0, WALL_Z)
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(len, WALL_BLOCK_HEIGHT, WALL_THICK)
+		shape.shape = box
+		body.add_child(shape)
+		add_child(body)
+	# Sichtbare Stücke
+	var stone_dark := Color(0.27, 0.26, 0.25)
+	for side in [-1, 1]:
+		var x0 := half_gate
+		var i := 0
+		while x0 < reach:
+			var len := minf(WALL_SEG, reach - x0)
+			var cx: float = side * (x0 + len / 2.0)
+			var mat := StandardMaterial3D.new()
+			# leicht wechselnde Farbe: man sieht die Steinlagen
+			mat.albedo_color = _wall_mat.albedo_color.lerp(stone_dark, 0.35 if i % 2 == 1 else 0.0)
+			var seg := Node3D.new()
+			seg.position = Vector3(cx, 0, WALL_Z)
+			add_child(seg)
+			_mesh_box(seg, Vector3(len, WALL_HEIGHT, WALL_THICK), Vector3(0, WALL_HEIGHT / 2.0, 0), mat)
+			# Zinnen oben
+			var n := int(len / 1.5)
+			for k in n:
+				var zx := -len / 2.0 + 0.75 + k * 1.5
+				for zz in [-WALL_THICK / 2.0 + 0.25, WALL_THICK / 2.0 - 0.25]:
+					_mesh_box(seg, Vector3(0.8, 0.9, 0.5), Vector3(zx, WALL_HEIGHT + 0.45, zz), mat)
+			# Strebepfeiler innen (Lagerseite) – zeigen die Größe
+			if i % 2 == 0:
+				_mesh_box(seg, Vector3(1.4, WALL_HEIGHT * 0.8, 1.2),
+						Vector3(len / 2.0 - 0.7, WALL_HEIGHT * 0.4, WALL_THICK / 2.0 + 0.6), mat)
+			_wall_segs.append([mat, cx])
+			x0 += len
+			i += 1
+	# Torbogen über dem Durchgang und zwei Tortürme
+	var arch := StandardMaterial3D.new()
+	arch.albedo_color = Color(0.3, 0.28, 0.27)
+	var top := Node3D.new()
+	top.position = Vector3(0, 0, WALL_Z)
+	add_child(top)
+	_mesh_box(top, Vector3(GATE_WIDTH, WALL_HEIGHT - 6.5, WALL_THICK), Vector3(0, 6.5 + (WALL_HEIGHT - 6.5) / 2.0, 0), arch)
+	_wall_segs.append([arch, 0.0])
+	for side in [-1, 1]:
+		var tmat := StandardMaterial3D.new()
+		tmat.albedo_color = Color(0.31, 0.29, 0.28)
+		var tw := Node3D.new()
+		tw.position = Vector3(side * (half_gate + 1.6), 0, WALL_Z)
+		add_child(tw)
+		_mesh_box(tw, Vector3(3.2, WALL_HEIGHT + 3.0, WALL_THICK + 2.0), Vector3(0, (WALL_HEIGHT + 3.0) / 2.0, 0), tmat)
+		for k in 4:
+			var a := TAU * k / 4.0 + PI / 4.0
+			_mesh_box(tw, Vector3(0.8, 1.0, 0.8), Vector3(cos(a) * 1.25, WALL_HEIGHT + 3.5, sin(a) * 2.0), tmat)
+		_wall_segs.append([tmat, side * (half_gate + 1.6)])
+		# Torturm-Kollision (damit niemand durch die Ecke läuft)
+		var body := StaticBody3D.new()
+		body.position = Vector3(side * (half_gate + 1.6), WALL_BLOCK_HEIGHT / 2.0, WALL_Z)
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(3.2, WALL_BLOCK_HEIGHT, WALL_THICK + 2.0)
+		shape.shape = box
+		body.add_child(shape)
+		add_child(body)
+	for e in _wall_segs:
+		var m: StandardMaterial3D = e[0]
+		m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+
+
+func _mesh_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+## Mauerstücke zwischen Kamera und Held durchsichtig machen. Die Kamera schaut schräg von rechts vorne (45°):
+## Steht der Held draußen vor der Mauer (oder auf dem Wachturm), verdeckt ihn das Stück, das um seinen Abstand
+## zur Mauer nach rechts versetzt liegt.
+func _process(delta: float) -> void:
+	if _player == null or not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node3D
+		if _player == null:
+			return
+	var p := _player.global_position
+	var on_tower: bool = "on_tower" in _player and _player.on_tower != null
+	var behind := p.z < WALL_Z + WALL_THICK / 2.0 + 0.5 or on_tower
+	var hit_x := p.x + maxf(WALL_Z - p.z, 0.0)
+	for e in _wall_segs:
+		var m: StandardMaterial3D = e[0]
+		var goal := 1.0
+		if behind and absf(e[1] - hit_x) < 15.0 and p.z > WALL_Z - 26.0:
+			goal = 0.18
+		var a := move_toward(m.albedo_color.a, goal, delta * 3.0)
+		if a == m.albedo_color.a:
+			continue
+		m.albedo_color.a = a
+		m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if a >= 0.999 \
+				else BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+
+
+## Ruinen am Fuß der Mauer (innen): Hier stand früher eine Wache. In Etappe 4 werden sie repariert,
+## bis dahin sind sie nur zu sehen.
+const RUINS := [
+	{"name": "Ruine: altes Lager", "pos": Vector3(-20, 0, -8.0), "size": Vector3(6, 2.2, 3.5)},
+	{"name": "Ruine: Schmiede", "pos": Vector3(21, 0, -8.0), "size": Vector3(4.5, 1.8, 3.5)},
+	{"name": "Ruine: Wachhaus", "pos": Vector3(13, 0, -8.2), "size": Vector3(3.5, 2.6, 3.0)},
+]
+
+
+func _make_ruins() -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.3, 0.28, 0.26)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.2, 0.15, 0.1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	for r in RUINS:
+		var root := Node3D.new()
+		root.position = r["pos"]
+		add_child(root)
+		var sz: Vector3 = r["size"]
+		# Mauerreste: Rückwand fast ganz, Seiten halb, Vorderseite nur Stümpfe
+		_mesh_box(root, Vector3(sz.x, sz.y, 0.4), Vector3(0, sz.y / 2.0, -sz.z / 2.0), mat)
+		for side in [-1, 1]:
+			var h := sz.y * rng.randf_range(0.4, 0.8)
+			_mesh_box(root, Vector3(0.4, h, sz.z), Vector3(side * sz.x / 2.0, h / 2.0, 0), mat)
+			var h2 := sz.y * rng.randf_range(0.15, 0.35)
+			_mesh_box(root, Vector3(sz.x * 0.3, h2, 0.4), Vector3(side * sz.x * 0.35, h2 / 2.0, sz.z / 2.0), mat)
+		# eingestürzte Dachbalken und Steine
+		for k in 3:
+			var b := _mesh_box(root, Vector3(sz.x * 0.8, 0.15, 0.2),
+					Vector3(rng.randf_range(-0.5, 0.5), 0.2 + k * 0.1, rng.randf_range(-1.0, 1.0)), wood)
+			b.rotation = Vector3(0, rng.randf_range(-0.6, 0.6), rng.randf_range(-0.25, 0.25))
+		for k in 5:
+			var st := _mesh_box(root, Vector3.ONE * rng.randf_range(0.3, 0.6),
+					Vector3(rng.randf_range(-sz.x / 2, sz.x / 2), 0.15, rng.randf_range(0.3, sz.z / 2 + 1.0)), mat)
+			st.rotation.y = rng.randf() * TAU
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(sz.x, 2.0, sz.z)
+		shape.shape = box
+		shape.position.y = 1.0
+		body.add_child(shape)
+		root.add_child(body)
+		var label := Label3D.new()
+		label.text = r["name"]
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.fixed_size = true
+		label.pixel_size = 0.0008
+		label.font_size = 24
+		label.outline_size = 8
+		label.modulate = Color(0.8, 0.75, 0.65, 0.8)
+		label.position.y = sz.y + 0.6
+		root.add_child(label)
 
 
 func _box_body(pos: Vector3, size: Vector3, mat: Material) -> void:

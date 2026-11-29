@@ -126,6 +126,8 @@ func _process(_delta: float) -> void:
 	if _details:
 		for k in _watched:
 			txt += "\n%s: %s" % [k, str(_watched[k])]
+	elif _watched.has("Leistungstest"):
+		txt += " · Test " + str(_watched["Leistungstest"])   # immer zu sehen (in derselben Zeile)
 	_info.text = txt
 
 	for e in _error_lines:

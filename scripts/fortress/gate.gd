@@ -16,7 +16,7 @@ func _ready() -> void:
 	collision_mask = 0
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(4.0, 3.0, 0.6)
+	box.size = Vector3(6.0, 3.0, 0.6)
 	shape.shape = box
 	shape.position.y = 1.5
 	add_child(shape)
@@ -24,10 +24,10 @@ func _ready() -> void:
 	for side in [-1, 1]:
 		var d := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(1.9, 2.8, 0.25)
+		bm.size = Vector3(2.9, 6.3, 0.3)
 		d.mesh = bm
 		d.material_override = _mat
-		d.position = Vector3(side * 1.0, 1.4, 0)
+		d.position = Vector3(side * 1.5, 3.15, 0)
 		add_child(d)
 		_doors.append(d)
 
@@ -56,4 +56,4 @@ func _process(delta: float) -> void:
 			(Color(0.15, 0.1, 0.07) if broken_look else Color(0.3, 0.2, 0.12))
 	for d in _doors:
 		d.rotation.x = 1.3 if broken_look else 0.0   # zerbrochen: Türflügel liegen am Boden
-		d.position.y = 0.3 if broken_look else 1.4
+		d.position.y = 0.3 if broken_look else 3.15

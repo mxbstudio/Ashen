@@ -5,7 +5,7 @@
 ## - Laden geschieht über das Startfenster (ui/continue_panel.gd): apply().
 extends Node
 
-const PATH := "user://spielstand.json"
+const PATH := "user://mauer_spielstand.json"
 const SmallTorch := preload("res://scripts/zones/small_torch.gd")
 const FirePit := preload("res://scripts/zones/fire_pit.gd")
 const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mit Namen); 1 wird noch gelesen
@@ -149,7 +149,7 @@ func summary(d: Dictionary) -> String:
 	var t := int(d.get("time", 0.0))
 	var pl: Dictionary = d.get("player", {})
 	var fo: Dictionary = d.get("fort", {})
-	return "Spielzeit %d:%02d · Hüter-Stufe %d · %d Bewohner · %d Holz" % [t / 60, t % 60,
+	return "Spielzeit %d:%02d · Helden-Stufe %d · %d Bewohner · %d Holz" % [t / 60, t % 60,
 			int(pl.get("level", 1)), fo.get("residents", []).size(), int(fo.get("wood", 0))]
 
 

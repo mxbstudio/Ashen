@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`). Als Nächstes: Umbau zur Mauer-Idee. Davor v0.5 „Tag und Nacht“ (Max: „Passt soweit alles“), v0.4 „Bewohner mit eigenem Leben“, v0.3 „Tiefe“.** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 1 „Schauplatz Mauer“. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`). Davor v0.5 „Tag und Nacht“ (Max: „Passt soweit alles“), v0.4 „Bewohner mit eigenem Leben“, v0.3 „Tiefe“.** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -14,27 +14,65 @@
   (`user://spielstand.json`). Die neue Version muss deshalb **einen eigenen Dateinamen** bekommen
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
-## Nächster Chat
-**Geplant: Aschen mit der neuen Idee „Die Mauer“ verbinden** (Max' Whiteboard „Aufbausimulation –
-Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4). Kurz:
-- Es wurde dunkel. Eine riesige Mauer hat einen großen Durchgang, der seit Jahrhunderten unbewacht ist. Eine Gruppe
-  reist hin und baut den Schutz wieder auf: erst Notfalllager, später Dorf am Fuß der Mauer. Ein Held verteidigt das Tor.
-- Ankunft in **3 Trupps** (Vorhut Tag 1, Hauptzug ca. Tag 4, Nachzügler mit Vieh ca. Tag 8), jeder mit eigenen
-  Startgütern; Schonfrist bis alle da sind. Ruinen an der Mauer reparieren statt neu bauen.
-- **8 Ausbaustufen** (5 → 200 Einwohner) mit rund 45 Gebäuden: Lagerplatz/Holzfäller → Getreidefeld/Speicher →
-  Vieh → Brot und Bier → Werkzeug und Eisen → Vorrat und Textil (Salz) → Mühle und Gemeinschaft → vollversorgt.
-- Vorgaben: nur ein Getreide, keine Jahreszeiten, kein Markt/Geld, kein Grundherr/Zehnt, keine Brache,
-  Saatgut zurücklegen, Futterkreislauf Heu → Vieh → Mist → Feld, Werkzeug nutzt sich ab, Eisen aus Erz + Holzkohle,
-  Salzsiederei an einer Solequelle, Getreide sättigt und Vielfalt gibt Bonus.
-- Kernkonflikt: Der Held kann nicht überall sein – Tor verteidigen oder mit anpacken? Tiere als Reserve.
+## Die Mauer (v0.7) – Entscheidungen und Etappenplan
+Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4
 
-Einschätzung (mit Max besprochen): machbar, etwa **6–9 Etappen**. Größte Brocken: Warensystem (ca. 15 Güter statt 3),
-Felder und Vieh, viele Gebäude, und **150–200 Einwohner am Handy** (Leistung zuerst ausprobieren, ggf. vereinfachen).
-Tag und Nacht (v0.5) und das Ziel „Überlebe 10 Nächte“ (v0.6) gibt es schon – mit Max klären, ob das Ziel bleibt.
-Empfehlung: Aschen selbst umbauen (Festung → Lager am Tor, Hüter → Held), nicht als zweiten Modus.
-**Zu Beginn mit Max klären:** umbauen oder zweiter Modus? Dann Etappenplan festlegen. Erster Meilenstein-Vorschlag:
-Schauplatz Mauer + Trupps, neues Warensystem, Ausbaustufen 1–2.
-(Max' Test-Rückmeldung zu v0.6 – Länge, Belagerungen – steht noch aus.)
+**Entschieden mit Max (Chat vom 29.11.):**
+- **Aschen wird umgebaut** (kein zweiter Modus). Festung → Lager/Dorf am Fuß der Mauer, Hüter → **Held**.
+  v0.6 bleibt unter `/v06/` unverändert.
+- **Ziel: die Anstürme überleben.** Ein voll ausgebautes Dorf hilft dabei, ist aber nicht selbst das Ziel.
+  Die Anstürme werden mit der Zeit stärker, am Ende kommt ein letzter großer Sturm.
+- **Bleibt:** Held selbst steuern + Kampf (Skills, Level), Licht und Dunkelheit, Wahnsinn, Tag und Nacht.
+- **Bauen:** Kern fest (Tor, Ruinen, Lagerplatz an der Mauer), alles andere (Häuser, Werkstätten, Ställe,
+  Felder) frei auf einem Raster.
+- **Waren: alles wird sichtbar getragen** (wie bei Siedler).
+- **Einwohnerzahlen verkleinert**, dafür ist jeder sichtbar:
+  Stufe 1: 5–10 · 2: 10–18 · 3: 15–25 · 4: 20–32 · 5: 28–40 · 6: 35–50 · 7: 45–62 · 8: 55–80.
+- **Partie ca. 3–4 Stunden** (40–50 Tage à 5 min), Spielstand bleibt erhalten.
+- **Lage:** Das Dorf liegt **hinter** der Mauer (Süden), Gegner kommen von draußen (Norden) durchs Tor.
+  Holz, Erz, Felder usw. gibt es auch **vor** der Mauer im Dunkeln – nur mit Licht und Begleitschutz.
+- **Wachen** aus den Reservewaffen (Speere, Bögen) ab Stufe 2, sobald der Hauptzug da ist.
+- **Hund** warnt vor Angriffen (Vorwarnung kommt früher).
+- **Wahnsinn** steigt weiter im Dunkeln draußen vor der Mauer, Licht hilft dagegen.
+- Speicherstand bekommt einen eigenen Namen: `user://mauer_spielstand.json`.
+
+**Etappenplan (10 Etappen):**
+
+| # | Etappe | Aufwand | Status |
+|---|---|---|---|
+| 1 | Schauplatz Mauer: riesige Mauer mit großem Tor, Lager dahinter, Ruinen, Held statt Hüter, eigener Speicherstand, Leistungstest am Handy (80 Träger) | groß | in Arbeit |
+| 2 | Warensystem: ca. 15 Güter, Lager/Lagerplatz, Werkzeug nutzt sich ab | mittel | offen |
+| 3 | Träger: Transportaufträge „bring X von A nach B“, Wege, Vorrang | groß | offen |
+| 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | offen |
+| 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | offen |
+| 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | offen |
+| 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | offen |
+| 8 | Stufen 4–5: Brot, Bier, Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus | groß | offen |
+| 9 | Stufen 6–7: Schlachter, Räucherkammer, Salz, Textil, Leder, Steinbruch → Mühle, Kirche, Vielfalt-Bonus | groß | offen |
+| 10 | Stufe 8 + Endsturm: Anstürme an Stufen/Tage gekoppelt, Wachen, Balance im Werte-Menü | mittel | offen |
+
+**Erster Meilenstein = Etappen 1–5:** Ankunft an der Mauer spielbar (3 Trupps, getragene Waren, Stufe 1).
+Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/Stein, Gebäude, Zonen)
+übergangsweise weiter, damit jeder Build spielbar bleibt.
+
+### Etappe 1 – Schauplatz Mauer (zum Testen)
+- **Die Mauer**: läuft über die ganze Kartenbreite (und sichtbar weit darüber hinaus), 12 m hoch, 3 m dick,
+  mit Zinnen, Strebepfeilern und zwei Tortürmen. **Großes Tor** (6 m breit, 6,3 m hohe Torflügel).
+  Für Sichtlinien zählt die Mauer nur 3 m hoch – vom Wachturm aus sieht und schießt man darüber.
+- **Durchsichtig**: Steht der Held draußen vor der Mauer oder auf dem Wachturm, werden die Mauerstücke,
+  die ihn verdecken würden, durchsichtig.
+- **Lager hinter der Mauer**: Das Gebiet hinter der Mauer ist jetzt 60 m breit und reicht bis z = +26 (vorher 24 × 24 m
+  Festung). Die alten Festungsmauern an den Seiten und hinten sind weg – die große Mauer schützt das Lager.
+  Die bisherigen Gebäude stehen übergangsweise weiter um das Feuer.
+- **Ruinen** am Fuß der Mauer (nur zu sehen, Reparieren kommt in Etappe 4): altes Lager, Wachhaus, Schmiede.
+- **Held statt Hüter** in den Texten; Start-Hinweise: „Der Durchgang in der Mauer ist seit Jahrhunderten
+  unbewacht“ · „Überlebe die Anstürme (10 Nächte)“.
+- **Eigener Speicherstand** `user://mauer_spielstand.json` (der von v0.6 bleibt unberührt).
+- **Leistungstest** im Werte-Menü (ganz unten): 40 / 80 / 120 Träger laufen im Lager hin und her, tragen Kisten
+  und „denken“ alle 0,5 s nach. Nach 3 s Anlauf wird 10 s gemessen; das Ergebnis steht oben links neben der
+  Build-Nummer („Test 80: Ø 58, min 41“). „Leistungstest beenden“ entfernt sie wieder.
+- Neue Werte (fest in `world.gd`): `GATE_WIDTH` 6, `WALL_HEIGHT` 12, `WALL_THICK` 3, `WALL_BLOCK_HEIGHT` 3,
+  `CAMP_MAX_Z` 26. Torfeuer jetzt bei z = −15,6.
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.

@@ -24,9 +24,9 @@ func _ready() -> void:
 	add_child(dn)
 	_spawn_boss()
 	# kurzer Ziel-Hinweis beim Start
-	get_tree().call_group("hud", "toast", "Halte das Feuer am Brennen.", 6.0)
-	get_tree().call_group("hud", "toast", "Erhelle Zonen draußen, schicke Bewohner hin.", 6.0)
-	get_tree().call_group("hud", "toast", "Überlebe %d Nächte." % Config.nights_to_win, 6.0)
+	get_tree().call_group("hud", "toast", "Der Durchgang in der Mauer ist seit Jahrhunderten unbewacht.", 6.0)
+	get_tree().call_group("hud", "toast", "Halte das Feuer am Brennen, verteidige das Tor.", 6.0)
+	get_tree().call_group("hud", "toast", "Überlebe die Anstürme (%d Nächte)." % Config.nights_to_win, 6.0)
 
 
 func _spawn_boss() -> void:
@@ -82,4 +82,4 @@ func _on_siege_ended(held: bool, final: bool) -> void:
 
 func _on_fire_out() -> void:
 	game_over.show_end("Das Feuer ist erloschen",
-			"Die Dunkelheit hat die Festung verschluckt.\nDer Durchgang ist verloren.")
+			"Die Dunkelheit hat das Lager verschluckt.\nDer Durchgang ist verloren.")

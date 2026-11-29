@@ -80,9 +80,9 @@ func _process(_delta: float) -> void:
 		_listener.make_current()
 
 
-## In der Festung? (Mauer bei z = −12, Festung bis z = +14, x ±12)
+## Im Lager hinter der Mauer? (Mauer bei z = −12, sie läuft über die ganze Breite)
 static func _inside(p: Vector3) -> bool:
-	return p.z > -12.0 and absf(p.x) < 12.5
+	return p.z > -12.0
 
 
 ## Würde der Hüter einen Klang an diesem Ort hören? (für Meldungen wie den Ruf des Bogners)
