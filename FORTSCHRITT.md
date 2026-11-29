@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 4 „Bauen“ zum Testen (Etappen 2 und 3 auch noch ungetestet). v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`). Davor v0.5 „Tag und Nacht“ (Max: „Passt soweit alles“), v0.4 „Bewohner mit eigenem Leben“, v0.3 „Tiefe“.** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 5 „Trupps + Stufe 1“ zum Testen (Build #77), Etappen 2–4 von Max getestet und ausgebessert. Erster Meilenstein (Etappen 1–5) damit erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,19 +15,22 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Weiter mit Etappe 5 „Trupps + Stufe 1“** (Plan siehe Tabelle unten). Stand: Etappen 1–4 fertig (Build #74),
-2, 3 und 4 noch nicht von Max getestet – zuerst seine Rückmeldung zu Warensystem, Trägern und Bauen einholen.
-Geplant für Etappe 5:
-- **3 Trupps** kommen nacheinander an (Vorhut ist schon da), jeder mit Startgütern; **Schonfrist** vor dem ersten Ansturm.
-- **Essen/Hunger** über die Güter, **Ausbaustufen-Anzeige** (Stufe 1 von 8, Einwohner 5–10).
-- **Gebäude der Stufe 1** ersetzen die übergangsweise baubaren alten Gebäude (Trümmerhof, Pilzkeller, Werkstatt,
-  Karrenschuppen, Gasthaus, Vorratslager, Wachturm) – z. B. Holzfällerhütte, Sammlerhütte, Brunnen, Unterstand.
-  Dafür die Liste `fortress.BUILD_KINDS` und `building.gd` erweitern.
-- Offen: Holzfäller/Sammler im Hain hinter dem Lager arbeiten lassen (bisher nur draußen in den Zonen).
-- Technik-Hinweise: Baustellen `fortress.add_site()/cancel_site()/site_work()`, Platzprüfung `fortress.place_blocker()`,
-  fester Kern `fortress.CORE_AREAS`, Ruinen `world.RUINS` + `fortress.RUIN_REPAIR` + `building.RUIN_COST`,
-  Bauleute `resident.gd` (State.BUILD), Baumenü `scripts/ui/build_panel.gd`. Godot zum Testen lässt sich in der
-  Claude-Umgebung herunterladen (4.7.2, läuft headless und mit `xvfb-run` für Bilder).
+**Weiter mit Etappe 6 „Stufe 2 Felder“** (Plan siehe Tabelle unten). Stand: Etappen 1–5 fertig (Build #77),
+Etappe 5 noch nicht von Max getestet – zuerst seine Rückmeldung zu Trupps, Schonfrist, Essen pro Tag und den
+Gebäuden der Stufe 1 (Holzfällerhütte, Sammlerhütte, Unterstand) einholen.
+Geplant für Etappe 6:
+- **Felder frei aufziehen** (auf dem Raster, größer als 2 × 2), **säen/ernten** ohne Jahreszeiten, abgeerntetes Feld
+  sofort neu bestellen (keine Brache). **Saatgut** zurücklegen (ca. 1/3 der Ernte, „nicht essen!“ – 60 bringt Trupp 2).
+- **Scheune** (Dreschen steckt drin), **Kornspeicher**, **Kochstelle (Brei)**, **Hausgarten** (Gemüse).
+- **Ausbaustufe 2** (Einwohner 10–18): Bedingung festlegen (z. B. Felder + Kornspeicher + 10 Bewohner), dann
+  `fortress.stage()` echt berechnen; Wachen aus Reservewaffen ab Stufe 2 (Speere/Bögen/Pfeile liegen schon im Lager).
+- Offen aus Etappe 5: Tiere/Ochsenkarren/Pflug der Trupps (kommen mit Etappe 7), Hund (warnt vor Angriffen),
+  Fischer und Lehmhütte aus Max' Stufe-1-Spalte (Fischer braucht Wasser auf der Karte).
+- Technik-Hinweise: Trupps `fortress.TROOPS` / `_troop_arrives()`, Stufen `fortress.STAGE_RESIDENTS` / `stage()`,
+  Hütten-Arbeit über Arbeitsort-Kennung `"b:<id>"` in `zones.gd` (`hut_id`, `node_in_zone`, `nearest_tree`),
+  Hain `"hain"` (`ZoneDefs.GROVE`), Gebäude `building.gd` (`hut_kind()`, `put()`), Baumenü `fortress.BUILD_KINDS`.
+  Godot zum Testen in der Claude-Umgebung herunterladen (4.7.2); Testskripte vorher den Spielstand
+  `user://mauer_spielstand.json` löschen lassen, sonst pausiert der „Weiterspielen?“-Dialog.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4
@@ -56,10 +59,10 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 | # | Etappe | Aufwand | Status |
 |---|---|---|---|
 | 1 | Schauplatz Mauer: riesige Mauer mit großem Tor, Lager dahinter, Ruinen, Held statt Hüter, eigener Speicherstand, Leistungstest am Handy (80 Träger) | groß | fertig, am Handy getestet (120 Träger: Ø 67 FPS) |
-| 2 | Warensystem: ca. 15 Güter, Lager/Lagerplatz, Werkzeug nutzt sich ab | mittel | zum Testen |
-| 3 | Träger: Transportaufträge „bring X von A nach B“, Wege, Vorrang | groß | zum Testen |
-| 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | zum Testen |
-| 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | offen |
+| 2 | Warensystem: ca. 15 Güter, Lager/Lagerplatz, Werkzeug nutzt sich ab | mittel | fertig, von Max getestet |
+| 3 | Träger: Transportaufträge „bring X von A nach B“, Wege, Vorrang | groß | fertig, von Max getestet |
+| 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | fertig, von Max getestet |
+| 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | zum Testen (Build #77) |
 | 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | offen |
 | 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | offen |
 | 8 | Stufen 4–5: Brot, Bier, Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus | groß | offen |
@@ -193,6 +196,7 @@ Nach Max' Whiteboard (Tabellen „Trupp 1/2/3“, Spalte „1 Ankunft“).
   Trümmerhof, Pilzkeller, Gasthaus und Karrenschuppen sind nicht mehr neu baubar; Werkstatt und Wachturm entstehen
   aus den Ruinen. Ältere Spielstände behalten ihre Gebäude.
   Tipp: Holzfäller- und Sammlerhütte an den Rand des Hains (z ≈ 12–16) setzen.
+  Sammlerhütte und Holzfällerhütte ruhen (wie früher Pilzkeller/Trümmerhof), wenn das Lager fast voll ist.
 - Neue Werte (Werte-Menü): `troop2_day` 4, `troop3_day` 8, `siege_first_night` 9; in `config.gd` außerdem
   `cost_woodcutter` 6, `cost_gatherer` 6, `cost_shelter` 8, `hut_radius` 16, `shelter_beds` 4.
   Geändert: `residents_start` 7 → 4, `food_start` 25 → 75, `food_seconds_per_person` 75 → 300, `wood_cap` 30 → 60,
@@ -361,6 +365,7 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
 - **Jede Partie anders**: zufällige Karte, klares Ziel („Überlebe 10 Nächte“), Fortschritt zwischen Partien
   (Herkünfte, „Asche“ zum Freischalten).
 - **Echte Grafik und Klang** – zum Schluss.
+- **Holz pro Baum** (100) vielleicht später noch anpassen (Max, 29.11.).
 
 ## Ideen für später (v0.2) – von Max beim Testen
 - ~~**Wald** außerhalb der Festung~~ → in Etappe 7 umgesetzt.
