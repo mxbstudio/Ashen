@@ -81,6 +81,8 @@ func _make_resources() -> void:
 			_resource(p, "food", z["id"])
 	for p in ZoneDefs.LOOSE_FOOD:
 		_resource(p, "food", "")
+	for p in BACK_FOOD:
+		_resource(p, "food", "")
 
 
 func _resource(p: Vector3, kind: String, zone_id: String) -> void:
@@ -303,6 +305,31 @@ func _process(delta: float) -> void:
 				else BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 
 
+## Hinter dem Lager (Süden): ein kleiner Hain mit Pilzstellen – sicher, aber weit vom Feuer.
+const BACK_GROVE_MIN_Z := 17.0
+const BACK_FOOD := [Vector3(-21, 0, 21), Vector3(-9, 0, 23.5), Vector3(12, 0, 22), Vector3(23, 0, 19.5)]
+
+
+func _back_grove(rng: RandomNumberGenerator) -> Array:
+	var out := []
+	var x := -28.0
+	while x <= 28.0:
+		var z := BACK_GROVE_MIN_Z
+		while z <= CAMP_MAX_Z - 1.0:
+			var p := Vector3(x + rng.randf_range(-1.0, 1.0), 0, z + rng.randf_range(-1.0, 1.0))
+			z += 3.0
+			if absf(p.x) < 4.0 or rng.randf() < 0.35:     # Gasse in der Mitte, Lücken
+				continue
+			var near_food := false
+			for f in BACK_FOOD:
+				if p.distance_to(f) < 2.5:
+					near_food = true
+			if not near_food:
+				out.append([p, rng.randf_range(2.5, 4.5), rng.randf() * TAU])
+		x += 3.0
+	return out
+
+
 ## Ruinen am Fuß der Mauer (innen): Hier stand früher eine Wache. In Etappe 4 werden sie repariert,
 ## bis dahin sind sie nur zu sehen.
 const RUINS := [
@@ -420,6 +447,8 @@ func _make_obstacles() -> void:
 	for zd in ZoneDefs.ZONES:
 		for p in ZoneDefs.rock_spots(zd):
 			_mineable_rock(p, 0.9, zd["id"])
+	# kleiner Hain hinter dem Lager (am Ende, damit die Nummern der übrigen Bäume gleich bleiben)
+	trees.append_array(_back_grove(rng))
 	var forest := Node3D.new()
 	forest.set_script(ForestScript)
 	add_child(forest)

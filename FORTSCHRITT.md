@@ -40,7 +40,7 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 
 | # | Etappe | Aufwand | Status |
 |---|---|---|---|
-| 1 | Schauplatz Mauer: riesige Mauer mit großem Tor, Lager dahinter, Ruinen, Held statt Hüter, eigener Speicherstand, Leistungstest am Handy (80 Träger) | groß | in Arbeit |
+| 1 | Schauplatz Mauer: riesige Mauer mit großem Tor, Lager dahinter, Ruinen, Held statt Hüter, eigener Speicherstand, Leistungstest am Handy (80 Träger) | groß | fertig, am Handy getestet (120 Träger: Ø 67 FPS) |
 | 2 | Warensystem: ca. 15 Güter, Lager/Lagerplatz, Werkzeug nutzt sich ab | mittel | offen |
 | 3 | Träger: Transportaufträge „bring X von A nach B“, Wege, Vorrang | groß | offen |
 | 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | offen |
@@ -73,6 +73,15 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
   Build-Nummer („Test 80: Ø 58, min 41“). „Leistungstest beenden“ entfernt sie wieder.
 - Neue Werte (fest in `world.gd`): `GATE_WIDTH` 6, `WALL_HEIGHT` 12, `WALL_THICK` 3, `WALL_BLOCK_HEIGHT` 3,
   `CAMP_MAX_Z` 26. Torfeuer jetzt bei z = −15,6.
+
+### Nach Max' Test von Etappe 1
+- **Leistungstest am Handy: 120 Träger → Ø 67 FPS, schlechtestes Bild 38 FPS.** Reicht für „alles wird getragen“
+  mit bis zu 80 Einwohnern. Kurze Einbrüche im Auge behalten.
+- **Hungerleiste verschoben** (Max): Die Füllung wurde in der Drehung des Bewohners verschoben, wenn er lief.
+  Behoben in `hp_bar.gd` (Richtung wird in die eigene Drehung umgerechnet).
+- **Hain hinter dem Lager** (Wunsch Max): Bäume (fällbar) und 4 Pilzstellen im Süden des Lagers (z = 17 … 25),
+  mit einer Gasse in der Mitte. Sicher, aber weit vom Feuer. Bewohner arbeiten dort noch nicht
+  (das kommt mit den Holzfällern/Sammlern in Etappe 5).
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
