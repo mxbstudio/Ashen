@@ -14,6 +14,21 @@
   (`user://spielstand.json`). Die neue Version muss deshalb **einen eigenen Dateinamen** bekommen
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
+## Nächster Chat
+**Weiter mit Etappe 4 „Bauen“** (Plan siehe unten). Stand: Etappen 1–3 fertig (Build #70), 2 und 3 noch nicht
+von Max getestet – zuerst seine Rückmeldung zu Warensystem und Trägern einholen.
+Geplant für Etappe 4:
+- **Raster** im Lager hinter der Mauer (z. B. 2-m-Felder); Kern fest (Tor, Lagerplatz, Ruinen), alles andere frei.
+- **Bedienung am Handy**: Gebäude im Baumenü wählen, Vorschau auf dem Raster verschieben (grün/rot), bestätigen.
+- **Baustellen**: Material (Holz, Bretter, Stein …) wird von Trägern hingetragen (Transportaufträge aus Etappe 3),
+  danach bauen Bewohner; Fortschrittsbalken.
+- **Ruinen reparieren** (altes Lager, Wachhaus, Schmiede) statt neu bauen – günstiger.
+- Offen: Was passiert mit den alten festen Gebäuden (Vorratslager, Trümmerhof, Pilzkeller, Werkstatt, Karrenschuppen,
+  Gasthaus, Wachturm)? Vorschlag: übergangsweise behalten, in Etappe 5 durch die Gebäude der Stufe 1 ersetzen.
+- Technik-Hinweise: Lagerplatz `fortress.STOCKPILE_POS`, Aufträge `fortress.transport_requests()`, Träger in
+  `resident.gd` (State.CARRY), Puffer `building.output/input`. Godot zum Testen lässt sich in der Claude-Umgebung
+  herunterladen (4.7.2, läuft headless und mit `xvfb-run` für Bilder).
+
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4
 
