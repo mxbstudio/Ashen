@@ -10,7 +10,7 @@ const ArrowScript := preload("res://scripts/arrow.gd")
 const HpBar := preload("res://scripts/hp_bar.gd")
 const MAX_LEVEL := 3
 
-@export var kind := "storehouse"   # storehouse, scrapyard, mushroom, tower, workshop, carts, tavern
+@export var kind := "storehouse"   # Stufe 1: woodcutter, gatherer, shelter, storehouse · alt: scrapyard, mushroom, tower, workshop, carts, tavern
 
 var level := 0                     # 0 = noch nicht gebaut
 var built := false                 # = level >= 1
@@ -38,7 +38,8 @@ var _house: Node3D
 var _plot: MeshInstance3D
 var _flags: Array[MeshInstance3D] = []
 
-const NAMES := {"storehouse": "Vorratslager", "scrapyard": "Trümmerhof",
+const NAMES := {"woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte", "shelter": "Unterstand",
+		"storehouse": "Vorratslager", "scrapyard": "Trümmerhof",
 		"mushroom": "Pilzkeller", "tower": "Wachturm", "workshop": "Werkstatt", "carts": "Karrenschuppen", "tavern": "Gasthaus"}
 
 
@@ -60,7 +61,34 @@ static func base_cost(kind: String) -> int:
 		"workshop": return Config.cost_workshop
 		"carts": return Config.cost_carts
 		"tavern": return Config.cost_tavern
+		"woodcutter": return Config.cost_woodcutter
+		"gatherer": return Config.cost_gatherer
+		"shelter": return Config.cost_shelter
 	return 0
+
+
+## Hütte, deren Arbeiter draußen (hinter der Mauer) Bäume fällen bzw. Pilze sammeln? -> "wood" / "food" / "".
+func hut_kind() -> String:
+	return {"woodcutter": "wood", "gatherer": "food"}.get(kind, "")
+
+
+## Ablegen an der Hütte (wie an einem Lagerplatz): kind "wood"/"food" -> Holz/Pilze in den Abhol-Puffer.
+func is_safe() -> bool:
+	return built
+
+
+func space(k: String) -> int:
+	var g: String = Goods.LEGACY.get(k, k)
+	return maxi(int(OUTPUT_MAX - output.get(g, 0.0)), 0)
+
+
+func put(k: String, n: int) -> int:
+	var g: String = Goods.LEGACY.get(k, k)
+	var m := mini(n, space(k))
+	if m > 0:
+		output[g] = output.get(g, 0.0) + m
+		_update_label()
+	return m
 
 
 ## Material für die Baustelle: Gut -> Menge. Ruinen zu reparieren ist günstiger.
@@ -127,7 +155,7 @@ func can_improve() -> bool:
 
 
 func needs_worker() -> bool:
-	return kind != "storehouse" and kind != "tavern"
+	return kind != "storehouse" and kind != "tavern" and kind != "shelter"
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -136,7 +164,7 @@ func needs_worker() -> bool:
 func update_need(fort: Node) -> bool:
 	var was := resting
 	match kind:
-		"scrapyard":
+		"scrapyard", "woodcutter":
 			resting = fort.wood >= fort.wood_cap() - 1 if not resting else fort.wood >= fort.wood_cap() * 0.85
 		"mushroom":
 			resting = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
@@ -153,7 +181,7 @@ func update_need(fort: Node) -> bool:
 func rest_reason() -> String:
 	match kind:
 		"workshop": return "genug Bögen"
-		"scrapyard": return "Holzlager voll"
+		"scrapyard", "woodcutter": return "Holzlager voll"
 		"mushroom": return "Nahrungslager voll"
 	return ""
 
@@ -166,6 +194,8 @@ func capacity(at_level := -1) -> int:
 	var l := level if at_level < 0 else at_level
 	if l <= 0 or not needs_worker():
 		return 0
+	if kind == "woodcutter" or kind == "gatherer":
+		return l + 1   # Stufe 1: 2 Arbeiter, jede Stufe einer mehr
 	return 1 if kind == "tower" else l
 
 
@@ -186,6 +216,9 @@ func tower_interval(l := -1) -> float:
 func description(l := 1) -> String:
 	match kind:
 		"storehouse": return "+%d Lagerplatz für Holz und Nahrung" % (Config.storehouse_bonus * l)
+		"woodcutter": return "%s – fällen Bäume bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
+		"gatherer": return "%s – sammeln Pilze bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
+		"shelter": return "%d Schlafplätze für Bewohner ohne eigenes Haus (schlafen wie zu Hause)" % (Config.shelter_beds * l)
 		"scrapyard": return "%s, je +1 Holz alle %d s" % [_places(l), int(Config.scrapyard_seconds_per_wood)]
 		"mushroom": return "%s, je +1 Nahrung alle %d s" % [_places(l), int(Config.mushroom_seconds_per_food)]
 		"tavern": return "Bewohner essen hier: 1 Nahrung sättigt +%d %%, Stimmung +%d" % [
@@ -338,10 +371,26 @@ func _build_house() -> void:
 		var hs := house_size
 		_add_box(Vector3(hs.x, 2.0, hs.z), Vector3(0, 1.0, 0), wall)
 		_add_box(Vector3(hs.x + 0.4, 0.3, hs.z + 0.4), Vector3(0, 2.2, 0), roof)
+	elif kind == "shelter":
+		# Unterstand: offenes Dach auf vier Pfosten, darunter Schlafplätze
+		for sx in [-1, 1]:
+			for sz in [-1, 1]:
+				_add_box(Vector3(0.18, 2.0, 0.18), Vector3(sx * 1.6, 1.0, sz * 1.4), wall)
+		_add_box(Vector3(3.8, 0.25, 3.4), Vector3(0, 2.1, 0), roof)
+		var straw := StandardMaterial3D.new()
+		straw.albedo_color = Color(0.6, 0.52, 0.3)
+		for i in 4:
+			_add_box(Vector3(0.7, 0.12, 1.8), Vector3(-1.2 + i * 0.8, 0.06, 0), straw)
 	else:
 		_add_box(Vector3(3.4, 2.0, 3.0), Vector3(0, 1.0, 0), wall)
 		_add_box(Vector3(3.8, 0.3, 3.4), Vector3(0, 2.2, 0), roof)
-		if kind == "mushroom":
+		if kind == "woodcutter":
+			# Holzstapel neben der Hütte
+			var logs := StandardMaterial3D.new()
+			logs.albedo_color = Color(0.5, 0.32, 0.18)
+			for i in 3:
+				_add_box(Vector3(1.4, 0.22, 0.22), Vector3(0, 0.12 + i * 0.22, 1.75), logs)
+		if kind == "mushroom" or kind == "gatherer":
 			# leuchtende Pilze vor dem Keller
 			var glow := StandardMaterial3D.new()
 			glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

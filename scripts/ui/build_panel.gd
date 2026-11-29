@@ -201,6 +201,9 @@ func _cost_of(kind: String) -> Dictionary:
 
 func _desc(kind: String) -> String:
 	match kind:
+		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
+		"gatherer": return "2 Sammler: sammeln Pilze bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
+		"shelter": return "%d Schlafplätze für Bewohner ohne Haus" % Config.shelter_beds
 		"storehouse": return "+%d Platz für Holz, Nahrung und Stein" % Config.storehouse_bonus
 		"scrapyard": return "1 Arbeitsplatz: Holz aus Trümmern"
 		"mushroom": return "1 Arbeitsplatz: Pilze"

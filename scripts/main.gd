@@ -27,7 +27,9 @@ func _ready() -> void:
 	get_tree().call_group("hud", "toast", "Der Durchgang in der Mauer ist seit Jahrhunderten unbewacht.", 6.0)
 	get_tree().call_group("hud", "toast", "Halte das Feuer am Brennen, verteidige das Tor.", 6.0)
 	get_tree().call_group("hud", "toast", "Überlebe die Anstürme (%d Nächte)." % Config.nights_to_win, 6.0)
-	get_tree().call_group("hud", "toast", "Baue im Menü „Bauen“ – zuerst Trümmerhof (Holz) und Pilzkeller (Nahrung).", 7.0)
+	get_tree().call_group("hud", "toast", "Die Vorhut ist da – der Hauptzug folgt an Tag %d, die Nachzügler an Tag %d." % [
+			Config.troop2_day, Config.troop3_day], 7.0)
+	get_tree().call_group("hud", "toast", "Baue im Menü „Bauen“ – zuerst eine Holzfällerhütte am Hain.", 7.0)
 
 
 func _spawn_boss() -> void:

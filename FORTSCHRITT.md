@@ -159,6 +159,46 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
   „Bauen: Arbeit pro Baustelle“, „Bauen: Bauleute pro Baustelle“, „Stein am Start“.
 - Speicherstand: Gebäude werden jetzt mit Art, Lage, Stufe, Baufortschritt und Ruine gespeichert.
 
+### Nach Max' Test von Etappen 2–4 (Chat vom 29.11., zweiter Chat)
+- **Knopf „Leiste an/aus“ entfernt** (Max: „brauchen wir eigentlich nicht mehr“). Die Leiste ist immer an.
+  An seiner Stelle (links über der Skill-Leiste) sitzt jetzt **„Leiste umbauen“** (Taste Q, R geht auch).
+  Der alte Knopf „Leiste“ oben links ist weg; „Bewohner“, „Lager“, „Bauen“ rücken nach links.
+- **Hain hinter dem Lager als Arbeitsort**: Im Menü „Bewohner“ steht unter „Hain und Zonen draußen“ zuerst
+  **„Hain hinter dem Lager – sicher hinter der Mauer“** mit Holzfällern und Sammlern. Immer „hell“, kein Weg durchs Tor.
+  Auch selbstständige Helfer und das Holzhacken fürs eigene Haus nutzen den Hain.
+- **Bäume: 100 Holz pro Baum, wachsen nicht nach** – der Stumpf bleibt stehen (`tree_wood` 25 → 100,
+  `tree_regrow` entfernt). Volle Bäume aus älteren Spielständen bekommen die 100 Holz. Pilze unverändert.
+
+### Etappe 5 – Trupps + Stufe 1 (zum Testen)
+Nach Max' Whiteboard (Tabellen „Trupp 1/2/3“, Spalte „1 Ankunft“).
+- **Drei Trupps.** Trupp 1 **Vorhut** ist am Start da: **4 Bewohner** (3 Arbeiter + Zimmermann), 75 Getreide,
+  20 Holz, 8 Stein, 5 Werkzeug, 5 Heilkräuter.
+  **Trupp 2 Hauptzug** kommt am Morgen von **Tag 4**: 3 Bewohner, 210 Getreide, 40 Holz, 60 Saatgut, 5 Werkzeug,
+  4 Speere, 2 Bögen, 120 Pfeile, 10 Salz, 10 Heilkräuter.
+  **Trupp 3 Nachzügler** kommt an **Tag 8**: 3 Bewohner (davon 1 Kind), 105 Getreide, 2 Werkzeug, 2 Speere.
+  Zusammen 10 Bewohner = Höchstzahl von Stufe 1. Meldung „Trupp 2 (Hauptzug) ist angekommen: …“ + „Mitgebracht: …“.
+  Tiere (Hühner, Kuh, Schweine), Ochsenkarren und Pflug kommen erst mit Feldern/Ställen (Etappen 6–7).
+  Überlebende, die das Licht finden, kommen erst, wenn alle drei Trupps da sind.
+- **Schonfrist**: erste Belagerung erst in **Nacht 9** (nach dem letzten Trupp), dann jede 2. Nacht (9, 11, …, 19)
+  und der letzte Sturm in **Nacht 20** (Ziel jetzt 20 statt 10 Nächte). Größe: 18, +4 je Belagerung, letzter Sturm 40.
+- **Essen/Hunger über die Güter**: Jeder Bewohner isst **1 Nahrung pro Tag** (vorher alle 75 s; passt jetzt zu
+  „75 Getreide = 5 Leute × 15 Tage“). Getreide wird zuletzt gegessen. Lagergrenze Nahrung 400 (vorher 25),
+  Holz 60 (vorher 30). Selbstständige Helfer sammeln Nahrung erst, wenn sie für weniger als ~20 Tage reicht.
+- **Anzeige oben links**: „Essen: 75 (reicht 18 Tage)“ (rot unter 2 Tagen) · „Stufe 1 · Bewohner 4/10 · ruhig“ ·
+  solange draußen keine Fackel brennt: „Trupp 2 (Hauptzug): Tag 4“ bzw. „Schonfrist: Ansturm in Nacht 9“.
+- **Gebäude der Stufe 1** (Baumenü „Neu bauen“): **Holzfällerhütte** (6 Holz, 2 Arbeiter, +1 je Stufe) – die Arbeiter
+  fällen Bäume bis 16 m um die Hütte (nur hinter der Mauer) und legen das Holz **an der Hütte** ab, Träger bringen es zum
+  Lagerplatz. **Sammlerhütte** (6 Holz) – dasselbe mit Pilzen. **Unterstand** (8 Holz) – 4 Schlafplätze für Bewohner
+  ohne eigenes Haus, sie schlafen dort so gut wie zu Hause. **Vorratslager** wie bisher.
+  Trümmerhof, Pilzkeller, Gasthaus und Karrenschuppen sind nicht mehr neu baubar; Werkstatt und Wachturm entstehen
+  aus den Ruinen. Ältere Spielstände behalten ihre Gebäude.
+  Tipp: Holzfäller- und Sammlerhütte an den Rand des Hains (z ≈ 12–16) setzen.
+- Neue Werte (Werte-Menü): `troop2_day` 4, `troop3_day` 8, `siege_first_night` 9; in `config.gd` außerdem
+  `cost_woodcutter` 6, `cost_gatherer` 6, `cost_shelter` 8, `hut_radius` 16, `shelter_beds` 4.
+  Geändert: `residents_start` 7 → 4, `food_start` 25 → 75, `food_seconds_per_person` 75 → 300, `wood_cap` 30 → 60,
+  `food_cap` 25 → 400, `nights_to_win` 10 → 20, `siege_growth` 6 → 4.
+- Speicherstand: angekommene Trupps werden gespeichert (ältere Stände: alle Trupps gelten als angekommen).
+
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
 
