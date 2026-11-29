@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 5 „Trupps + Stufe 1“ zum Testen (Build #80), Etappen 2–4 von Max getestet und ausgebessert. Erster Meilenstein (Etappen 1–5) damit erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 6 „Stufe 2 Felder“ zum Testen (Build #82), Etappe 5 „Trupps + Stufe 1“ (Build #80) wartet noch auf weitere Rückmeldung. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,6 +15,11 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
+**Etappe 6 ist umgesetzt (zum Testen, siehe Abschnitt „Etappe 6“ unten).** Max' Rückmeldung zu Feldern, Scheune,
+Kornspeicher, Hausgarten und Stufe 2 einholen, dann weiter mit Etappe 7 „Stufe 3 Vieh“.
+Noch offen aus der Planung von Etappe 6: **Wachen aus den Reservewaffen ab Stufe 2** (verschoben – siehe unten).
+
+*Alter Plan für Etappe 6 (zur Erinnerung):*
 **Weiter mit Etappe 6 „Stufe 2 Felder“** (Plan siehe Tabelle unten). Stand: Etappen 1–5 fertig (Build #80),
 Erste Rückmeldung von Max zu Etappe 5 ist eingearbeitet (keine Schonfrist, Getreide nur über die Kochstelle essbar,
 ein Drittel Getreide). Weitere Rückmeldung zu Kochstelle, Hütten und Unterstand einholen.
@@ -63,7 +68,7 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 | 3 | Träger: Transportaufträge „bring X von A nach B“, Wege, Vorrang | groß | fertig, von Max getestet |
 | 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | fertig, von Max getestet |
 | 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | zum Testen (Build #80) |
-| 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | offen |
+| 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | zum Testen (Build #82) |
 | 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | offen |
 | 8 | Stufen 4–5: Brot, Bier, Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus | groß | offen |
 | 9 | Stufen 6–7: Schlachter, Räucherkammer, Salz, Textil, Leder, Steinbruch → Mühle, Kirche, Vielfalt-Bonus | groß | offen |
@@ -208,6 +213,43 @@ Nach Max' Whiteboard (Tabellen „Trupp 1/2/3“, Spalte „1 Ankunft“).
   Geändert: `residents_start` 7 → 4, `food_start` bleibt 25 (jetzt Getreide, nicht essbar), `food_seconds_per_person`
   75 → 300, `wood_cap` 30 → 60, `food_cap` 25 → 400. Brei zählt jetzt ab Stufe 1.
 - Speicherstand: angekommene Trupps werden gespeichert (ältere Stände: alle Trupps gelten als angekommen).
+
+### Etappe 6 – Stufe 2 Felder (zum Testen)
+Nach Max' Whiteboard (Spalte „2 Erstes Feld“, „Saatgut zurücklegen ca. 1/3“, „Dreschen steckt in der Scheune“,
+„Keine Brache“, „Keine Jahreszeiten“).
+- **Baumenü** jetzt in zwei Abschnitten: „Neu bauen – Stufe 1“ und „Neu bauen – Stufe 2 (Felder)“, darüber steht,
+  was für Ausbaustufe 2 noch fehlt („✓ Getreidefeld · ✗ Scheune …“).
+- **Getreidefeld frei aufziehen**: Beim Setzen erscheinen die Knöpfe **Breite −/+** und **Länge −/+** (am PC
+  Umschalt + Pfeile). 2–6 Rasterfelder je Seite (4–12 m), neu 4 × 3. Kostet 1 Holz je 4 Rasterfelder (Zaun, Pflöcke);
+  Anlegen = umgraben, 5 s Arbeit je Rasterfeld. Über das Feld kann man laufen.
+- **Säen, wachsen, ernten** je Rasterfeld: Bauern säen 1 Saatgut (6 s), das Getreide **wächst 2 Tage** (600 s, auch
+  nachts und ohne Bauern, sichtbar: grüne Halme werden höher, reif = golden), Ernte 8 s → **3 Garben**. Abgeerntet wird
+  **sofort neu gesät** (keine Brache). 1 Bauer je 6 Rasterfelder (1–4). Solange alles wächst, ruht das Feld
+  („ruht – Getreide wächst“) und die Bauern helfen woanders. Schild: „reif 6 · wächst 3 · leer 3“.
+- **Garben** (neues Gut) liegen am Feld, Träger bringen sie **direkt in die Scheune** (passt 16).
+- **Scheune** (10 Holz, 1 Arbeiter, +1 je Stufe): **drischt** 1 Garbe → 1 Getreide (5 s). **Saatgut zurücklegen:**
+  Solange weniger Saatgut da ist, als alle Felder zusammen Rasterfelder haben, drischt sie Saatgut statt Getreide –
+  so bleibt automatisch etwa 1/3 der Ernte als Saat. Saatgut wird nie gegessen oder gekocht.
+- **Kornspeicher** (8 Holz, kein Arbeiter, auf Stelzen): +150 Platz für Getreide und extra +150 für Saatgut
+  (ohne Kornspeicher je 150). Die Trupps dürfen trotzdem mehr mitbringen.
+- **Hausgarten** (4 Holz, 1 Arbeiter): **Gemüse** ohne Saatgut, 1 alle 40 s. Gemüse ist sofort essbar.
+- **Ausbaustufe 2** wird erreicht mit **Getreidefeld + Scheune + Kornspeicher + 10 Bewohnern** (bleibt dann, auch wenn
+  jemand stirbt). Meldung „Ausbaustufe 2 erreicht! Bis zu 18 Bewohner …“, Stimmung +8. Anzeige oben links
+  „Stufe 2 · Bewohner 10/18“. Solange kein Trupp mehr unterwegs ist, steht in der 4. Zeile, was noch fehlt
+  („Für Stufe 2: Feld, Scheune, Speicher, 10 Bew.“). Anzeige Essen: „· Saat 60“.
+- **Höchstzahl Bewohner = Ausbaustufe** (Stufe 1: 10, Stufe 2: 18) – gilt für Überlebende, Geburten und Ereignisse
+  (vorher fest 12, „Bewohner höchstens“ ist aus dem Werte-Menü raus).
+- Beim Hauptzug (Saatgut) kommt der Hinweis „Mit dem Saatgut lassen sich Felder bestellen: Bauen → Stufe 2 …“.
+- Neue Werte (Werte-Menü, Abschnitt „Felder (Stufe 2)“): `field_grow_seconds` 600, `field_yield` 3,
+  `field_sow_seconds` 6, `field_harvest_seconds` 8, `field_cells_per_farmer` 6, `barn_seconds` 5, `garden_seconds` 40,
+  `grain_cap` 150, `stage2_residents` 10. Fest in `config.gd`: `field_cells_default` 4 × 3, `field_cells_min` 2,
+  `field_cells_max` 6, `field_wood_per_cells` 4, `field_plow_seconds` 5, `cost_barn` 10, `cost_granary` 8,
+  `granary_bonus` 150, `cost_garden` 4.
+- Speicherstand: Felder mit Größe und Zustand jedes Rasterfelds, erreichte Ausbaustufe.
+- Getestet in der Claude-Umgebung (Schnelldurchlauf 12 Tage): Felder werden bestellt, Garben in die Scheune getragen,
+  Saatgut pendelt sich bei der Zahl der Rasterfelder ein, Stufe 2 kommt mit dem 10. Bewohner; Speichern/Laden ok.
+- **Verschoben:** Wachen aus den Reservewaffen (Speere/Bögen liegen im Lager; Bögen werden wie bisher automatisch
+  verteilt) – kommt mit Etappe 10 „Wachen“ oder früher, wenn Max es möchte. Tiere, Ochsen und Pflug: Etappe 7.
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.

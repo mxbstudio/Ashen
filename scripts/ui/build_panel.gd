@@ -33,6 +33,9 @@ var _touch_index := -1
 var _touch_start := Vector2.ZERO
 var _touch_last := Vector2.INF     # letzte Fingerstelle beim Ziehen
 var _moved := false
+var _cells := Vector2i.ZERO        # Feld: Größe in Rasterfeldern (nur beim Setzen eines Felds)
+var _size_row: HBoxContainer       # Feld: Knöpfe für Breite und Länge
+var _size_btns := {}
 
 
 func _ready() -> void:
@@ -100,6 +103,22 @@ func _ready() -> void:
 		b.add_to_group("touch_blockers")
 		row.add_child(b)
 	_place_ui.add_child(row)
+	# Feld: Größe ändern (über den beiden Knöpfen)
+	_size_row = HBoxContainer.new()
+	_size_row.add_theme_constant_override("separation", 10)
+	_size_row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	UiStyle.keep_in_column(_size_row, 24)
+	_size_row.offset_top = -250
+	_size_row.offset_bottom = -165
+	_size_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for k in [["w-", "Breite −"], ["w+", "Breite +"], ["h-", "Länge −"], ["h+", "Länge +"]]:
+		var b := UiStyle.button(k[1], Color(0.85, 0.8, 0.5), 22, Vector2(0, 80))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_to_group("touch_blockers")
+		b.pressed.connect(_resize.bind(k[0]))
+		_size_row.add_child(b)
+		_size_btns[k[0]] = b
+	_place_ui.add_child(_size_row)
 	# Knopf zum Öffnen (oben links neben „Lager“)
 	_open_button = UiStyle.button("Bauen" + UiStyle.key_hint("N"), Color(0.95, 0.7, 0.35), 22, Vector2(120, 58))
 	_open_button.add_to_group("touch_blockers")
@@ -169,14 +188,17 @@ func _rebuild() -> void:
 			_box.add_child(_note("%s: repariert (%s)" % [name, b.display_name()]))
 		else:
 			_box.add_child(_note("%s: wird repariert" % name))
-	_box.add_child(_section("Neu bauen"))
-	for kind in fortress.BUILD_KINDS:
-		var c := _cost_of(kind)
-		var btn := UiStyle.button("%s – %s\n%s" % [Building.NAMES[kind], Building.cost_text(c), _desc(kind)],
-				Color(0.95, 0.7, 0.35), 21, Vector2(0, 100))
-		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.pressed.connect(_start_placing.bind(kind))
-		_box.add_child(btn)
+	for st in fortress.BUILD_STAGES.size():
+		_box.add_child(_section("Neu bauen – Stufe %d" % (st + 1) + (" (Felder)" if st == 1 else "")))
+		if st == 1:
+			_box.add_child(_note(_stage_note()))
+		for kind in fortress.BUILD_STAGES[st]:
+			var c := _cost_of(kind)
+			var btn := UiStyle.button("%s – %s\n%s" % [Building.NAMES[kind], Building.cost_text(c), _desc(kind)],
+					Color(0.95, 0.7, 0.35) if st == 0 else Color(0.85, 0.85, 0.4), 21, Vector2(0, 100))
+			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			btn.pressed.connect(_start_placing.bind(kind))
+			_box.add_child(btn)
 	var list: Array = fortress.sites()
 	if not list.is_empty():
 		_box.add_child(_section("Baustellen"))
@@ -192,7 +214,20 @@ func _site_for_ruin(id: String) -> Node3D:
 	return null
 
 
+## Was fehlt noch für die nächste Ausbaustufe?
+func _stage_note() -> String:
+	var needs: Array = fortress.next_stage_needs()
+	if needs.is_empty():
+		return "Ausbaustufe %d erreicht." % fortress.stage()
+	var parts := []
+	for n in needs:
+		parts.append(("✓ " if n[1] else "✗ ") + n[0])
+	return "Für Ausbaustufe %d: %s" % [fortress.stage() + 1, " · ".join(parts)]
+
+
 func _cost_of(kind: String) -> Dictionary:
+	if kind == "field":
+		return {"holz": Building.field_cost(_cells if _cells != Vector2i.ZERO else Config.field_cells_default)}
 	var c := {"holz": Building.base_cost(kind)}
 	if kind == "tower":
 		c["stein"] = Config.cost_tower_stone
@@ -202,6 +237,11 @@ func _cost_of(kind: String) -> Dictionary:
 func _desc(kind: String) -> String:
 	match kind:
 		"kitchen": return "1 Arbeitsplatz: kocht Getreide zu Brei (Getreide ist roh nicht essbar)"
+		"field": return "Größe frei (%d–%d Rasterfelder je Seite). Bauern säen Saatgut, ernten Garben – 1/3 bleibt Saatgut" % [
+				Config.field_cells_min, Config.field_cells_max]
+		"barn": return "1 Arbeitsplatz: drischt die Garben vom Feld zu Getreide und legt Saatgut zurück"
+		"granary": return "+%d Platz für Getreide und für Saatgut" % Config.granary_bonus
+		"garden": return "1 Arbeitsplatz: Gemüse (ohne Saatgut)"
 		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"gatherer": return "2 Sammler: sammeln Pilze bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"shelter": return "%d Schlafplätze für Bewohner ohne Haus" % Config.shelter_beds
@@ -262,6 +302,8 @@ func _repair(id: String) -> void:
 
 func _start_placing(kind: String) -> void:
 	_placing = kind
+	_cells = Config.field_cells_default if kind == "field" else Vector2i.ZERO
+	_size_row.visible = kind == "field"
 	_menu.visible = false
 	_place_ui.visible = true
 	_make_helpers()
@@ -290,9 +332,9 @@ func _back_to_list() -> void:
 
 
 func _confirm() -> void:
-	if _placing == "" or fortress.place_blocker(_pos) != "":
+	if _placing == "" or fortress.place_blocker(_pos, _half()) != "":
 		return
-	var b: Node3D = fortress.add_site(_placing, _pos)
+	var b: Node3D = fortress.add_site(_placing, _pos, "", _cells)
 	Sfx.play("pickup", -4.0)
 	get_tree().call_group("hud", "toast", "Baustelle %s angelegt – Träger bringen %s" % [b.display_name(),
 			Building.cost_text(b.build_cost())])
@@ -301,38 +343,74 @@ func _confirm() -> void:
 
 ## Nächste freie Stelle um p (spiralförmig nach außen), sonst die Mitte des Baugebiets.
 func _find_free_near(p: Vector3) -> Vector3:
-	var c := _clamp_area(fortress.snap(p))
+	var c := _clamp_area(_snap(p))
 	for ring in 12:
 		for dx in range(-ring, ring + 1):
 			for dz in range(-ring, ring + 1):
 				if maxi(absi(dx), absi(dz)) != ring:
 					continue
-				var q := _clamp_area(c + Vector3(dx, 0, dz) * fortress.GRID)
-				if fortress.place_blocker(q) == "":
+				var q := _snap(_clamp_area(c + Vector3(dx, 0, dz) * fortress.GRID))
+				if fortress.place_blocker(q, _half()) == "":
 					return q
 	return c
 
 
+## Halbe Größe der Vorschau in m (Feld: nach Rasterfeldern), Vector2.ZERO = normales Gebäude.
+func _half() -> Vector2:
+	return Vector2(_cells) * fortress.GRID / 2.0 if _placing == "field" else Vector2.ZERO
+
+
 func _clamp_area(p: Vector3) -> Vector3:
-	var h: float = Building.SIZE / 2.0
-	return Vector3(clampf(p.x, fortress.BUILD_MIN.x + h, fortress.BUILD_MAX.x - h), 0,
-			clampf(p.z, fortress.BUILD_MIN.y + h, fortress.BUILD_MAX.y - h))
+	var h := _half() if _placing == "field" else Vector2.ONE * Building.SIZE / 2.0
+	return Vector3(clampf(p.x, fortress.BUILD_MIN.x + h.x, fortress.BUILD_MAX.x - h.x), 0,
+			clampf(p.z, fortress.BUILD_MIN.y + h.y, fortress.BUILD_MAX.y - h.y))
+
+
+func _snap(p: Vector3) -> Vector3:
+	return fortress.snap_cells(p, _cells) if _placing == "field" else fortress.snap(p)
+
+
+## Feld größer/kleiner machen (Knöpfe bzw. Umschalt + Pfeile).
+func _resize(what: String) -> void:
+	if _placing != "field":
+		return
+	var c := _cells
+	match what:
+		"w-": c.x -= 1
+		"w+": c.x += 1
+		"h-": c.y -= 1
+		"h+": c.y += 1
+	c = c.clamp(Vector2i.ONE * Config.field_cells_min, Vector2i.ONE * Config.field_cells_max)
+	if c == _cells:
+		return
+	_cells = c
+	_update_ghost_size()
+	_set_pos(_free_pos)
 
 
 func _set_pos(p: Vector3) -> void:
 	_free_pos = _clamp_area(p)
-	_pos = fortress.snap(_free_pos)
+	_pos = _snap(_free_pos)
 	_pos = _clamp_area(_pos)
+	if _placing == "field":
+		_pos = _snap(_pos)            # nach dem Begrenzen wieder aufs Raster
 	if _ghost:
 		_ghost.position = _pos + Vector3(0, 0.02, 0)
-	var why: String = fortress.place_blocker(_pos)
+	var why: String = fortress.place_blocker(_pos, _half())
 	var ok := why == ""
 	var col := Color(0.35, 1.0, 0.45) if ok else Color(1.0, 0.35, 0.3)
 	_ghost_mat.albedo_color = Color(col, 0.45)
 	_plate_mat.albedo_color = Color(col, 0.35)
 	_ok_btn.disabled = not ok
-	_info.text = "%s – %s\n%s" % [Building.NAMES[_placing], Building.cost_text(_cost_of(_placing)),
-			"Hier ist Platz. Ziehen oder tippen zum Verschieben." if ok else "Nicht hier: %s" % why]
+	var title: String = Building.NAMES[_placing]
+	if _placing == "field":
+		title += " %d × %d Rasterfelder (%d × %d m)" % [_cells.x, _cells.y, _cells.x * 2, _cells.y * 2]
+		for k in _size_btns:
+			var v: int = _cells.x if k.begins_with("w") else _cells.y
+			_size_btns[k].disabled = v <= Config.field_cells_min if k.ends_with("-") else v >= Config.field_cells_max
+	_info.text = "%s – %s\n%s" % [title, Building.cost_text(_cost_of(_placing)),
+			("Hier ist Platz. Ziehen oder tippen zum Verschieben." + ("\nGröße: Knöpfe unten (am PC Umschalt + Pfeile)." if _placing == "field" else ""))
+			if ok else "Nicht hier: %s" % why]
 
 
 ## Raster (2-m-Felder), gesperrte Flächen (rot) und die Vorschau.
@@ -384,7 +462,11 @@ func _make_helpers() -> void:
 	plate.mesh = pl
 	plate.material_override = _plate_mat
 	plate.position.y = 0.03
+	plate.name = "Plate"
 	_ghost.add_child(plate)
+	if _placing == "field" or _placing == "garden":
+		_update_ghost_size()
+		return                         # Feld und Garten: nur die Fläche, kein Haus
 	var house := MeshInstance3D.new()
 	var hb := BoxMesh.new()
 	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(3.4, 2.0, 3.0)
@@ -393,6 +475,14 @@ func _make_helpers() -> void:
 	house.position.y = hb.size.y / 2.0
 	house.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ghost.add_child(house)
+
+
+## Feld: Vorschaufläche an die Größe anpassen.
+func _update_ghost_size() -> void:
+	if _ghost == null or not _ghost.has_node("Plate"):
+		return
+	var pl: PlaneMesh = _ghost.get_node("Plate").mesh
+	pl.size = Vector2(_cells) * fortress.GRID if _placing == "field" else Vector2(Building.SIZE, Building.SIZE)
 
 
 ## Stelle auf dem Boden unter einem Bildschirmpunkt.
@@ -459,6 +549,10 @@ func _input(event: InputEvent) -> void:
 		elif event.is_action_pressed("move_down"):
 			dir = Vector2.DOWN
 		if dir != Vector2.ZERO:
-			# die Kamera schaut schräg (45°) aufs Raster: rechts/links = x, hoch/runter = z
-			_set_pos(_pos + Vector3(dir.x, 0, dir.y) * fortress.GRID)
+			if _placing == "field" and Input.is_key_pressed(KEY_SHIFT):
+				# Umschalt + Pfeile: Feld breiter/schmaler bzw. länger/kürzer
+				_resize({Vector2.LEFT: "w-", Vector2.RIGHT: "w+", Vector2.UP: "h-", Vector2.DOWN: "h+"}[dir])
+			else:
+				# die Kamera schaut schräg (45°) aufs Raster: rechts/links = x, hoch/runter = z
+				_set_pos(_pos + Vector3(dir.x, 0, dir.y) * fortress.GRID)
 			get_viewport().set_input_as_handled()

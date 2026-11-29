@@ -349,9 +349,10 @@ func _draw_fortress(font: Font) -> void:
 	var food_days: float = fortress.food / per_day if per_day > 0.0 else 99.0
 	var low_food: bool = fortress.food < 3 or food_days < 2.0
 	var food_col := Color(0.6, 1, 0.85) if not low_food else Color(1, 0.25, 0.15).lerp(Color(0.6, 1, 0.85), blink)
-	draw_string(font, Vector2(x, y + 60), "Essen: %d (%s) · Getreide %d" % [int(fortress.food),
+	var seed: int = int(fortress.amount("saatgut"))
+	draw_string(font, Vector2(x, y + 60), "Essen: %d (%s) · Getreide %d%s" % [int(fortress.food),
 			"%d Tage" % int(food_days) if food_days >= 2.0 else ("1 Tag" if food_days >= 1.0 else "< 1 Tag"),
-			int(fortress.amount("getreide"))],
+			int(fortress.amount("getreide")), " · Saat %d" % seed if seed > 0 else ""],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 24, food_col)
 	var outside: int = fortress.residents_outside()
 	var shown_res: int = fortress.residents.size()
@@ -378,7 +379,16 @@ func _draw_fortress(font: Font) -> void:
 		if td > 0:
 			line4 = "Trupp %d (%s): Tag %d" % [fortress.troops_arrived + 1, fortress.next_troop_name(), td]
 			torch_col = Color(0.85, 0.9, 0.7)
-	draw_string(font, Vector2(x, y + 132), line4, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, torch_col)
+		else:
+			# alle Trupps da: was fehlt noch für die nächste Ausbaustufe?
+			var miss := []
+			for nd in fortress.next_stage_needs():
+				if not nd[1]:
+					miss.append(nd[0].replace("Getreidefeld", "Feld").replace("Kornspeicher", "Speicher").replace(" Bewohner", " Bew."))
+			if not miss.is_empty():
+				line4 = "Für Stufe %d: %s" % [fortress.stage() + 1, ", ".join(miss)]
+				torch_col = Color(0.85, 0.9, 0.7)
+	draw_string(font, Vector2(x, y + 132), line4, HORIZONTAL_ALIGNMENT_LEFT, 400, 24 if line4.length() < 30 else 19, torch_col)
 	var tools_left := int(fortress.amount("werkzeug"))
 	var tools_col := Color(0.82, 0.82, 0.92) if tools_left > 0 else Color(1, 0.45, 0.35)
 	draw_string(font, Vector2(x, y + 168), "Stein %d · Bögen %d · Werkzeug %d" % [int(fortress.stone),

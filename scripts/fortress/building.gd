@@ -10,7 +10,8 @@ const ArrowScript := preload("res://scripts/arrow.gd")
 const HpBar := preload("res://scripts/hp_bar.gd")
 const MAX_LEVEL := 3
 
-@export var kind := "storehouse"   # Stufe 1: woodcutter, gatherer, shelter, storehouse · alt: scrapyard, mushroom, tower, workshop, carts, tavern
+@export var kind := "storehouse"   # Stufe 1: kitchen, woodcutter, gatherer, shelter, storehouse · Stufe 2: field, barn, granary, garden
+                                   # alt: scrapyard, mushroom, tower, workshop, carts, tavern
 
 var level := 0                     # 0 = noch nicht gebaut
 var built := false                 # = level >= 1
@@ -37,14 +38,52 @@ var _label: Label3D
 var _house: Node3D
 var _plot: MeshInstance3D
 var _flags: Array[MeshInstance3D] = []
+# --- Getreidefeld (Etappe 6 der Mauer): frei aufgezogen, cells = Rasterfelder (je 2 × 2 m) breit × lang.
+# Jedes Rasterfeld: 0 = leer (wartet auf Saat), 1 = wächst (cell_t Sekunden), 2 = reif (wartet auf Ernte).
+# Abgeerntet wird sofort neu gesät (keine Brache), wenn Saatgut da ist.
+var cells := Vector2i.ZERO
+var cell_state: Array = []
+var cell_t: Array = []
+var _crops: Array[MeshInstance3D] = []
+var _crop_mats: Array[StandardMaterial3D] = []
+const BARN_IN_MAX := 16.0          # so viele Garben passen in die Scheune
 
-const NAMES := {"kitchen": "Kochstelle", "woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte", "shelter": "Unterstand",
+const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "granary": "Kornspeicher", "garden": "Hausgarten",
+		"kitchen": "Kochstelle", "woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte", "shelter": "Unterstand",
 		"storehouse": "Vorratslager", "scrapyard": "Trümmerhof",
 		"mushroom": "Pilzkeller", "tower": "Wachturm", "workshop": "Werkstatt", "carts": "Karrenschuppen", "tavern": "Gasthaus"}
 
 
 func display_name() -> String:
 	return NAMES[kind]
+
+
+func is_field() -> bool:
+	return kind == "field"
+
+
+## Anzahl der Rasterfelder eines Getreidefelds.
+func cell_count() -> int:
+	return cells.x * cells.y
+
+
+## Grundfläche in m (x, z): Feld = Rasterfelder × 2 m, repariertes Gebäude = Ruine, sonst das Standardhaus.
+func footprint() -> Vector2:
+	if is_field():
+		return Vector2(cells) * 2.0
+	if house_size != Vector3.ZERO:
+		return Vector2(house_size.x, house_size.z)
+	return Vector2(3.4, 3.0)
+
+
+## Gesperrte Fläche (x0, z0, x1, z1) – Lage relativ zur Festung.
+func rect() -> Array:
+	var h := Vector2(SIZE, SIZE) / 2.0
+	if is_field():
+		h = Vector2(cells)            # cells × 2 m / 2
+	elif house_size != Vector3.ZERO:
+		h = Vector2(house_size.x / 2.0 + 0.3, house_size.z / 2.0 + 0.3)
+	return [position.x - h.x, position.z - h.y, position.x + h.x, position.z + h.y]
 
 
 ## Baukosten (Stufe 1) in Holz – siehe auch build_cost().
@@ -65,7 +104,15 @@ static func base_cost(kind: String) -> int:
 		"woodcutter": return Config.cost_woodcutter
 		"gatherer": return Config.cost_gatherer
 		"shelter": return Config.cost_shelter
+		"barn": return Config.cost_barn
+		"granary": return Config.cost_granary
+		"garden": return Config.cost_garden
 	return 0
+
+
+## Feld: 1 Holz (Zaun, Pflöcke) je Config.field_wood_per_cells Rasterfelder.
+static func field_cost(c: Vector2i) -> int:
+	return maxi(ceili(float(c.x * c.y) / maxf(Config.field_wood_per_cells, 1)), 1)
 
 
 ## Hütte, deren Arbeiter draußen (hinter der Mauer) Bäume fällen bzw. Pilze sammeln? -> "wood" / "food" / "".
@@ -80,7 +127,7 @@ func is_safe() -> bool:
 
 func space(k: String) -> int:
 	var g: String = Goods.LEGACY.get(k, k)
-	return maxi(int(OUTPUT_MAX - output.get(g, 0.0)), 0)
+	return maxi(int(output_cap() - output.get(g, 0.0)), 0)
 
 
 func put(k: String, n: int) -> int:
@@ -96,7 +143,7 @@ func put(k: String, n: int) -> int:
 func build_cost() -> Dictionary:
 	if ruin_id != "":
 		return RUIN_COST.get(ruin_id, {"holz": 3}).duplicate()
-	var c := {"holz": cost()}
+	var c := {"holz": field_cost(cells) if is_field() else cost()}
 	if kind == "tower":
 		c["stein"] = Config.cost_tower_stone
 	return c
@@ -131,7 +178,14 @@ func materials_complete() -> bool:
 
 
 func site_fraction() -> float:
-	return clampf(progress / maxf(Config.build_seconds, 1.0), 0.0, 1.0)
+	return clampf(progress / maxf(site_seconds(), 1.0), 0.0, 1.0)
+
+
+## Arbeit bis zur Fertigstellung (s): Feld umgraben je Rasterfeld, sonst Config.build_seconds.
+func site_seconds() -> float:
+	if is_field():
+		return Config.field_plow_seconds * cell_count()
+	return Config.build_seconds
 
 
 ## Ein Bewohner baut: amount Sekunden Arbeit. true = fertig.
@@ -140,7 +194,7 @@ func add_work(amount: float) -> bool:
 		return false
 	progress += amount
 	_update_label()
-	return progress >= Config.build_seconds
+	return progress >= site_seconds()
 
 
 ## Kosten für den nächsten Schritt (Bauen oder Verbessern).
@@ -152,11 +206,11 @@ func next_cost() -> int:
 
 
 func can_improve() -> bool:
-	return level < MAX_LEVEL
+	return level < MAX_LEVEL and not is_field()   # ein Feld wird größer, indem man ein zweites daneben anlegt
 
 
 func needs_worker() -> bool:
-	return kind != "storehouse" and kind != "tavern" and kind != "shelter"
+	return kind != "storehouse" and kind != "tavern" and kind != "shelter" and kind != "granary"
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -175,6 +229,17 @@ func update_need(fort: Node) -> bool:
 			var has_grain: bool = fort.amount("getreide") >= 1.0 or input.get("getreide", 0.0) >= 1.0 \
 					or incoming.get("getreide", 0.0) >= 1.0
 			resting = not has_grain or (fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85)
+		"garden":
+			resting = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
+		"field":
+			# nichts zu tun, solange alles wächst (oder Saatgut fehlt) – dann helfen die Bauern woanders
+			resting = not field_has_work(fort)
+		"barn":
+			var garben: float = input.get("garben", 0.0) + incoming.get("garben", 0.0) + fort.amount("garben")
+			for f in fort.buildings:
+				if f.is_field():
+					garben += f.output.get("garben", 0.0)
+			resting = garben < 1.0 or (fort.room_for("getreide") < 1.0 and fort.seed_wanted() <= 0.0)
 		_:
 			resting = false
 	if resting != was:
@@ -188,7 +253,9 @@ func rest_reason() -> String:
 		"workshop": return "genug Bögen"
 		"kitchen": return "kein Getreide" if get_parent().amount("getreide") < 1.0 else "Nahrungslager voll"
 		"scrapyard", "woodcutter": return "Holzlager voll"
-		"mushroom", "gatherer": return "Nahrungslager voll"
+		"mushroom", "gatherer", "garden": return "Nahrungslager voll"
+		"field": return "Saatgut fehlt" if _bare_cells() > 0 and _ripe_cells() == 0 and _growing_cells() == 0 else "Getreide wächst"
+		"barn": return "keine Garben" if get_parent().room_for("getreide") >= 1.0 else "Kornspeicher voll"
 	return ""
 
 
@@ -202,6 +269,8 @@ func capacity(at_level := -1) -> int:
 		return 0
 	if kind == "woodcutter" or kind == "gatherer":
 		return l + 1   # Stufe 1: 2 Arbeiter, jede Stufe einer mehr
+	if is_field():
+		return clampi(ceili(float(cell_count()) / maxf(Config.field_cells_per_farmer, 1)), 1, 4)
 	return 1 if kind == "tower" else l
 
 
@@ -222,6 +291,12 @@ func tower_interval(l := -1) -> float:
 func description(l := 1) -> String:
 	match kind:
 		"storehouse": return "+%d Lagerplatz für Holz und Nahrung" % (Config.storehouse_bonus * l)
+		"field": return "%d Rasterfelder, %s – säen (1 Saatgut), wachsen, ernten (%d Garben je Feld)" % [
+				cell_count(), _places(l), Config.field_yield]
+		"barn": return "%s, drischt je 1 Garbe alle %d s zu Getreide (bzw. Saatgut, solange es fehlt)" % [
+				_places(l), int(Config.barn_seconds)]
+		"granary": return "+%d Platz für Getreide und für Saatgut" % (Config.granary_bonus * l)
+		"garden": return "%s, je 1 Gemüse alle %d s (ohne Saatgut)" % [_places(l), int(Config.garden_seconds)]
 		"kitchen": return "%s, je 1 Brei alle %d s aus 1 Getreide (Getreide ist roh nicht essbar)" % [_places(l), int(Config.kitchen_seconds)]
 		"woodcutter": return "%s – fällen Bäume bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
 		"gatherer": return "%s – sammeln Pilze bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
@@ -249,6 +324,9 @@ func _ready() -> void:
 	_plot = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(SIZE, SIZE) if house_size == Vector3.ZERO else Vector2(house_size.x + 0.6, house_size.z + 0.6)
+	if is_field():
+		pm.size = footprint()
+		_init_cells()
 	_plot.mesh = pm
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -277,17 +355,18 @@ func _make_site() -> void:
 	add_child(_site)
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.5, 0.36, 0.22)
-	var half := (Vector2(house_size.x, house_size.z) if house_size != Vector3.ZERO else Vector2(3.4, 3.0)) / 2.0
+	var half := footprint() / 2.0
+	var post_h := 0.7 if is_field() else 2.2   # Feld: nur Pflöcke an den Ecken
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
 			var m := MeshInstance3D.new()
 			var bm := BoxMesh.new()
-			bm.size = Vector3(0.12, 2.2, 0.12)
+			bm.size = Vector3(0.12, post_h, 0.12)
 			m.mesh = bm
 			m.material_override = wood
-			m.position = Vector3(sx * half.x, 1.1, sz * half.y)
+			m.position = Vector3(sx * half.x, post_h / 2.0, sz * half.y)
 			_site.add_child(m)
-	for sz in [-1, 1]:
+	for sz in ([] if is_field() else [-1, 1]):
 		var b := MeshInstance3D.new()
 		var bb := BoxMesh.new()
 		bb.size = Vector3(half.x * 2.0 + 0.2, 0.1, 0.1)
@@ -334,15 +413,29 @@ func _update_label() -> void:
 			t += "\n(kein Bewohner)"
 		elif capacity() > 1:
 			t += "\n%d/%d Bewohner" % [workers.size(), capacity()]
+	if is_field():
+		t = "%s (%d×%d)" % [display_name(), cells.x, cells.y] + t.substr(display_name().length())
+		var parts := []
+		if _ripe_cells() > 0:
+			parts.append("reif %d" % _ripe_cells())
+		if _growing_cells() > 0:
+			parts.append("wächst %d" % _growing_cells())
+		if _bare_cells() > 0:
+			parts.append("leer %d" % _bare_cells())
+		t += "\n" + " · ".join(parts)
+		if input.get("saatgut", 0.0) >= 1.0:
+			t += "\nSaatgut da: %d" % int(input["saatgut"])
 	for g in output:
 		if output[g] >= 1.0:
-			t += "\n%d %s zum Abholen%s" % [int(output[g]), Goods.name_of(g), " (voll)" if output[g] >= OUTPUT_MAX else ""]
+			t += "\n%d %s zum Abholen%s" % [int(output[g]), Goods.name_of(g), " (voll)" if output[g] >= output_cap() else ""]
 	if kind == "workshop" and built:
 		t += "\nHolz da: %d" % int(input.get("holz", 0.0))
 	if kind == "kitchen" and built:
 		t += "\nGetreide da: %d" % int(input.get("getreide", 0.0))
+	if kind == "barn" and built:
+		t += "\nGarben da: %d" % int(input.get("garben", 0.0))
 	_label.text = t
-	_label.position.y = 4.4 if kind == "tower" else 3.2
+	_label.position.y = 4.4 if kind == "tower" else (1.4 if is_field() or kind == "garden" else 3.2)
 
 
 ## Bauen bzw. eine Stufe verbessern (Kosten zieht die Festung ab).
@@ -372,9 +465,31 @@ func _build_house() -> void:
 	wall.albedo_color = Color(0.32, 0.27, 0.22)
 	var roof := StandardMaterial3D.new()
 	roof.albedo_color = Color(0.2, 0.15, 0.12)
+	if is_field():
+		_build_field()
+		return
+	if kind == "garden":
+		_build_garden(wall)
+		return
 	if kind == "tower":
 		_add_box(Vector3(2, 4, 2), Vector3(0, 2, 0), wall)
 		_add_box(Vector3(2.6, 0.4, 2.6), Vector3(0, 4.2, 0), roof)
+	elif kind == "barn":
+		# Scheune: größer, hohes Dach, großes Tor zur Feuerseite, Garbenstapel davor
+		_add_box(Vector3(3.6, 2.4, 3.2), Vector3(0, 1.2, 0), wall)
+		_add_box(Vector3(4.0, 0.5, 3.6), Vector3(0, 2.6, 0), roof)
+		_add_box(Vector3(2.6, 0.5, 2.4), Vector3(0, 3.0, 0), roof)
+		var sheaf := StandardMaterial3D.new()
+		sheaf.albedo_color = Color(0.85, 0.7, 0.3)
+		for i in 3:
+			_add_box(Vector3(0.35, 0.6, 0.35), Vector3(-0.6 + i * 0.6, 0.3, 1.85), sheaf)
+	elif kind == "granary":
+		# Kornspeicher: auf Stelzen (gegen Mäuse und Nässe)
+		for sx in [-1, 1]:
+			for sz in [-1, 1]:
+				_add_box(Vector3(0.22, 0.8, 0.22), Vector3(sx * 1.3, 0.4, sz * 1.1), wall)
+		_add_box(Vector3(3.0, 1.6, 2.6), Vector3(0, 1.6, 0), wall)
+		_add_box(Vector3(3.4, 0.35, 3.0), Vector3(0, 2.55, 0), roof)
 	elif house_size != Vector3.ZERO:
 		# repariertes Gebäude in der alten Ruine: so groß wie die Ruine
 		var hs := house_size
@@ -433,12 +548,60 @@ func _build_house() -> void:
 	_house.add_child(body)
 
 
+## Feld: brauner Acker mit einem Pflanzenbüschel je Rasterfeld (wächst sichtbar, reif = golden),
+## Pflöcke an den Ecken. Man kann darüber laufen (keine Kollision).
+func _build_field() -> void:
+	var soil := StandardMaterial3D.new()
+	soil.albedo_color = Color(0.3, 0.22, 0.14)
+	var fp := footprint()
+	_add_box(Vector3(fp.x - 0.1, 0.06, fp.y - 0.1), Vector3(0, 0.03, 0), soil)
+	var stake := StandardMaterial3D.new()
+	stake.albedo_color = Color(0.45, 0.33, 0.2)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			_add_box(Vector3(0.1, 0.6, 0.1), Vector3(sx * fp.x / 2.0, 0.3, sz * fp.y / 2.0), stake)
+	_crop_mats.clear()
+	for c in [Color(0.35, 0.6, 0.25), Color(0.85, 0.72, 0.3)]:   # wächst, reif
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		_crop_mats.append(m)
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.5, 1.0, 1.5)
+	_crops.clear()
+	for i in cell_count():
+		var m := MeshInstance3D.new()
+		m.mesh = bm
+		m.position = _cell_local(i)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visible = false
+		_house.add_child(m)
+		_crops.append(m)
+	_update_crops()
+
+
+## Hausgarten: niedriger Zaun, vier Beete mit Gemüse.
+func _build_garden(wall: Material) -> void:
+	var soil := StandardMaterial3D.new()
+	soil.albedo_color = Color(0.32, 0.24, 0.15)
+	var leaf := StandardMaterial3D.new()
+	leaf.albedo_color = Color(0.35, 0.65, 0.28)
+	for sx in [-1, 1]:
+		_add_box(Vector3(0.08, 0.5, 3.6), Vector3(sx * 1.8, 0.25, 0), wall)
+		_add_box(Vector3(3.6, 0.5, 0.08), Vector3(0, 0.25, sx * 1.8), wall)
+	for i in 4:
+		var p := Vector3(-0.8 + (i % 2) * 1.6, 0, -0.8 + (i / 2) * 1.6)
+		_add_box(Vector3(1.2, 0.15, 1.2), p + Vector3(0, 0.075, 0), soil)
+		_add_box(Vector3(0.9, 0.3, 0.9), p + Vector3(0, 0.3, 0), leaf)
+
+
 ## Pro Stufe ein Fähnchen auf dem Dach (man sieht die Stufe von Weitem).
 func _add_flag() -> void:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = Color(0.85, 0.45, 0.2)
-	var top := 4.4 if kind == "tower" else 2.35
+	if is_field() or kind == "garden":
+		return   # Feld und Garten haben kein Dach
+	var top := 4.4 if kind == "tower" else (3.25 if kind == "barn" else 2.35)
 	var x := -0.7 + 0.7 * _flags.size()
 	var pole := _add_box(Vector3(0.06, 0.9, 0.06), Vector3(x, top + 0.45, 0), m)
 	var flag := _add_box(Vector3(0.4, 0.25, 0.04), Vector3(x + 0.2, top + 0.75, 0), m)
@@ -469,11 +632,13 @@ func climb_range_bonus() -> float:
 
 ## Stelle, an der Bewohner arbeiten und der Hüter verbessern kann (vor dem Gebäude, Richtung Feuer).
 func work_spot() -> Vector3:
+	if is_field():
+		return global_position + _cell_local(_next_work_cell())
 	var to_center := -global_position
 	to_center.y = 0
 	var d := to_center.normalized()
-	var hs := house_size if house_size != Vector3.ZERO else Vector3(3.4, 2, 3.0)
-	var extent := absf(d.x) * hs.x / 2.0 + absf(d.z) * hs.z / 2.0   # so weit reicht das Haus in diese Richtung
+	var hs := footprint()
+	var extent := absf(d.x) * hs.x / 2.0 + absf(d.z) * hs.y / 2.0   # so weit reicht das Haus in diese Richtung
 	return global_position + d * maxf(2.4, extent + 0.7)
 
 
@@ -497,11 +662,29 @@ func advance(dt: float) -> Dictionary:
 			out["made"] = _produce("holz", dt * work, Config.scrapyard_seconds_per_wood)
 		"mushroom":
 			out["made"] = _produce("pilze", dt * work, Config.mushroom_seconds_per_food)
+		"garden":
+			out["made"] = _produce("gemuese", dt * work, Config.garden_seconds)
+		"field":
+			out["made"] = _field_work(dt * work)
+		"barn":
+			# dreschen: 1 Garbe -> 1 Getreide, oder Saatgut, solange davon zu wenig zurückgelegt ist
+			var fort := get_parent()
+			_timer += dt * work
+			while _timer >= Config.barn_seconds:
+				var g := "saatgut" if fort.seed_wanted() > 0.0 else "getreide"
+				if input.get("garben", 0.0) < 1.0 or output.get(g, 0.0) >= OUTPUT_MAX:
+					_timer = Config.barn_seconds
+					break
+				_timer -= Config.barn_seconds
+				input["garben"] -= 1.0
+				output[g] = output.get(g, 0.0) + 1.0
+				out["made"] += 1
+				_update_label()
 		"kitchen":
 			# Brei kochen: 1 Getreide (vom Träger gebracht) -> 1 Brei in den Abhol-Puffer
 			_timer += dt * work
 			while _timer >= Config.kitchen_seconds:
-				if input.get("getreide", 0.0) < 1.0 or output.get("brei", 0.0) >= OUTPUT_MAX:
+				if input.get("getreide", 0.0) < 1.0 or output.get("brei", 0.0) >= output_cap():
 					_timer = Config.kitchen_seconds
 					break
 				_timer -= Config.kitchen_seconds
@@ -530,7 +713,7 @@ func _produce(good: String, amount: float, secs: float) -> int:
 	var made := 0
 	_timer += amount
 	while _timer >= secs:
-		if output.get(good, 0.0) >= OUTPUT_MAX:
+		if output.get(good, 0.0) >= output_cap():
 			_timer = secs
 			break
 		_timer -= secs
@@ -541,6 +724,11 @@ func _produce(good: String, amount: float, secs: float) -> int:
 	return made
 
 
+## So viel darf am Gebäude liegen, bevor es wartet. Feld: die ganze Ernte.
+func output_cap() -> float:
+	return float(cell_count() * Config.field_yield) if is_field() else OUTPUT_MAX
+
+
 ## Wie viel kann noch abgeholt werden (ohne das schon Reservierte)?
 func output_free(good: String) -> float:
 	return output.get(good, 0.0) - reserved.get(good, 0.0)
@@ -548,16 +736,163 @@ func output_free(good: String) -> float:
 
 ## Was verarbeitet das Gebäude (Träger bringen es vom Lagerplatz)? "" = nichts.
 func input_good() -> String:
-	return {"workshop": "holz", "kitchen": "getreide"}.get(kind, "")
+	return {"workshop": "holz", "kitchen": "getreide", "field": "saatgut", "barn": "garben"}.get(kind, "")
 
 
 ## Wie viel soll vorrätig sein? Werkstatt: Holz für zwei Bögen · Kochstelle: Getreide für 6 Brei.
 func input_wanted() -> float:
 	var g := input_good()
+	if kind == "barn":
+		return garben_room()
 	if g == "" or not built or resting or workers.is_empty():
 		return 0.0
 	var want := Config.bow_wood_cost * 2.0 if kind == "workshop" else 6.0
+	if is_field():
+		want = _bare_cells()           # Saatgut für jedes leere Rasterfeld
 	return maxf(want - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)
+
+
+## Scheune: so viele Garben passen noch hinein (auch was gerade gebracht wird, zählt).
+func garben_room() -> float:
+	if kind != "barn" or not built:
+		return 0.0
+	return maxf(BARN_IN_MAX - input.get("garben", 0.0) - incoming.get("garben", 0.0), 0.0)
+
+
+# --- Getreidefeld (Etappe 6 der Mauer) ------------------------------------------------
+
+func _init_cells() -> void:
+	if cell_state.size() != cell_count():
+		cell_state.resize(cell_count())
+		cell_state.fill(0)
+		cell_t.resize(cell_count())
+		cell_t.fill(0.0)
+
+
+## Mitte eines Rasterfelds (relativ zum Feld).
+func _cell_local(i: int) -> Vector3:
+	var cx := i % maxi(cells.x, 1)
+	var cz := i / maxi(cells.x, 1)
+	return Vector3(-cells.x + 1.0 + cx * 2.0, 0, -cells.y + 1.0 + cz * 2.0)
+
+
+func _count_cells(st: int) -> int:
+	return cell_state.count(st)
+
+
+func _bare_cells() -> int:
+	return _count_cells(0)
+
+
+func _growing_cells() -> int:
+	return _count_cells(1)
+
+
+func _ripe_cells() -> int:
+	return _count_cells(2)
+
+
+## Gibt es für die Bauern etwas zu tun (ernten, oder säen mit Saatgut)?
+func field_has_work(fort: Node) -> bool:
+	if not built:
+		return false
+	if _ripe_cells() > 0 and output_cap() - output.get("garben", 0.0) >= Config.field_yield:
+		return true
+	if _bare_cells() > 0:
+		return input.get("saatgut", 0.0) + incoming.get("saatgut", 0.0) >= 1.0 or fort.amount("saatgut") >= 1.0
+	return false
+
+
+## Wo arbeitet ein Bauer gerade? Ein reifes Rasterfeld, sonst ein leeres, sonst irgendeins.
+func _next_work_cell() -> int:
+	var n := cell_count()
+	if n <= 0:
+		return 0
+	var pick := []
+	for want in [2, 0]:
+		for i in n:
+			if cell_state[i] == want:
+				pick.append(i)
+		if not pick.is_empty():
+			break
+	if pick.is_empty():
+		return randi() % n
+	return pick[randi() % pick.size()]
+
+
+## Bauern arbeiten (amount = Arbeitssekunden): zuerst ernten, dann säen. Gibt die Zahl der Handgriffe zurück.
+func _field_work(amount: float) -> int:
+	var made := 0
+	_timer += amount
+	while true:
+		var ripe := cell_state.find(2)
+		var bare := cell_state.find(0)
+		if ripe >= 0 and output_cap() - output.get("garben", 0.0) >= Config.field_yield:
+			if _timer < Config.field_harvest_seconds:
+				break
+			_timer -= Config.field_harvest_seconds
+			cell_state[ripe] = 0
+			cell_t[ripe] = 0.0
+			output["garben"] = output.get("garben", 0.0) + Config.field_yield
+			made += 1
+		elif bare >= 0 and input.get("saatgut", 0.0) >= 1.0:
+			if _timer < Config.field_sow_seconds:
+				break
+			_timer -= Config.field_sow_seconds
+			input["saatgut"] -= 1.0
+			cell_state[bare] = 1
+			cell_t[bare] = 0.0
+			made += 1
+		else:
+			_timer = 0.0               # nichts zu tun: Arbeit verfällt
+			break
+	if made > 0:
+		_update_crops()
+		_update_label()
+	return made
+
+
+## Das Getreide wächst – auch nachts und ohne Bauern (wird jede Sekunde von der Festung aufgerufen).
+func grow(dt: float) -> void:
+	if not built:
+		return
+	var ripened := false
+	for i in cell_state.size():
+		if cell_state[i] == 1:
+			cell_t[i] += dt
+			if cell_t[i] >= Config.field_grow_seconds:
+				cell_state[i] = 2
+				ripened = true
+	_update_crops()
+	if ripened:
+		_update_label()
+
+
+func _update_crops() -> void:
+	if _crops.size() != cell_state.size() or _crop_mats.size() < 2:
+		return
+	for i in _crops.size():
+		var m := _crops[i]
+		var st: int = cell_state[i]
+		m.visible = st != 0
+		if st == 0:
+			continue
+		var h := 0.85 if st == 2 else lerpf(0.08, 0.7, clampf(cell_t[i] / maxf(Config.field_grow_seconds, 1.0), 0.0, 1.0))
+		m.scale = Vector3(1, h, 1)
+		m.position.y = h / 2.0
+		m.material_override = _crop_mats[1 if st == 2 else 0]
+
+
+## Abholen/Abliefern am Feld: am Rand, Richtung Feuer.
+func drop_spot(rng: RandomNumberGenerator) -> Vector3:
+	if not is_field():
+		return work_spot() + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6))
+	var to_c := -global_position
+	to_c.y = 0
+	var d := to_c.normalized()
+	var fp := footprint()
+	var extent := absf(d.x) * fp.x / 2.0 + absf(d.z) * fp.y / 2.0
+	return global_position + d * (extent + 0.5) + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6))
 
 
 ## Wachturm: schießt auf den nächsten Gegner in Reichweite.
