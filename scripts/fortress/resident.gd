@@ -17,7 +17,7 @@ const HpBar := preload("res://scripts/hp_bar.gd")
 const DamageNumber := preload("res://scripts/damage_number.gd")
 const ArrowScript := preload("res://scripts/arrow.gd")
 
-enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, CART_OUT, DROP, DEFEND, LIFE }
+enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, CART_OUT, DROP, DEFEND, LIFE, CARRY }
 
 const GATE_IN := Vector3(0, 0, -9.5)     # innen vor dem Tor
 const GATE_OUT := Vector3(0, 0, -15.0)   # draußen vor dem Tor
@@ -78,6 +78,7 @@ var _tend: Node3D = null            # Fackel/Feuerstelle, an der er gerade neben
 var _tend_prev := 0                 # was er vorher gemacht hat
 var _tend_t := 0.0
 var _tend_cd := 0.0
+var _carry := {}                    # Träger-Auftrag (Etappe 3): {from, to, good, n, phase 0 = hin / 1 = zurück, got}
 
 
 func _ready() -> void:
@@ -293,7 +294,7 @@ func set_zone_job(id: String, kind: String, auto := false) -> void:
 	_node = null
 	_tree = -1
 	_work_after_delivery = false
-	if state != State.HOME and state != State.DELIVER and state != State.DEFEND:
+	if state != State.HOME and state != State.DELIVER and state != State.DEFEND and state != State.CARRY:
 		_go_home()
 
 
@@ -327,7 +328,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 func _process(delta: float) -> void:
 	_flash -= delta
 	_mat.albedo_color = Color(1, 0.75, 0.7) if _flash > 0.0 else Color(0.5, 0.45, 0.38)
-	_load_mesh.visible = cargo > 0 or state == State.DELIVER
+	_load_mesh.visible = cargo > 0 or state == State.DELIVER or (state == State.CARRY and _carry.get("got", 0) > 0)
 	_bow_mesh.visible = has_bow
 	var driving := is_driver() and state in [State.CART_OUT, State.BACK]
 	if _cart.visible != driving:
@@ -376,6 +377,8 @@ func _process(delta: float) -> void:
 			_defend_step(delta)
 		State.LIFE:
 			_life_step(delta)
+		State.CARRY:
+			_carry_step(delta)
 		State.DROP:
 			if not can_work() or not is_instance_valid(_depot):
 				_go_home()
@@ -515,6 +518,10 @@ func _go_home() -> void:
 	if global_position.z < -11.0:
 		_path.append(GATE_OUT)
 		_path.append(GATE_IN)
+	var fort := _fort()
+	if (cargo > 0 or _cart_total() > 0) and fort and fort.stockpile:
+		_path.append(fort.stockpile.drop_spot(_rng))   # mit Ladung zuerst zum Lagerplatz
+		return
 	var a := _rng.randf_range(-PI * 0.8, -PI * 0.2)   # Seite des Feuers zum Tor hin
 	_path.append(Vector3(cos(a), 0, sin(a)) * 3.0)
 
@@ -1359,3 +1366,126 @@ func _stand_up() -> void:
 		rotation.x = 0.0
 		position.y = 0.0
 	rotation.z = 0.0
+
+
+# --- Träger (Etappe 3 der Mauer) ------------------------------------------------------
+
+## Trägt er gerade (Auftrag läuft)?
+func is_carrying() -> bool:
+	return state == State.CARRY
+
+
+## Hat er einen Auftrag angenommen (auch wenn er gerade unterbrochen wurde)?
+func has_carry_job() -> bool:
+	return not _carry.is_empty()
+
+
+## Kann er jetzt einen Trageauftrag übernehmen? (drinnen, gesund genug, Arbeitszeit, nicht schon beschäftigt)
+func can_carry() -> bool:
+	return state == State.HOME and _carry.is_empty() and not is_child() and not _fleeing \
+			and hp >= max_hp() * 0.6 and not is_exposed() and _work_time() and cargo == 0 and not is_driver()
+
+
+## Was er gerade in Händen trägt ({} = nichts) – für Lager-Anzeige und Speicherstand.
+func carried() -> Dictionary:
+	if _carry.is_empty() or _carry.get("got", 0) <= 0:
+		return {}
+	return {"good": _carry["good"], "n": _carry["got"]}
+
+
+## Auftrag annehmen: zur Abholstelle laufen.
+func start_carry(q: Dictionary) -> void:
+	_carry = q.duplicate()
+	_carry["phase"] = 0
+	_carry["got"] = 0
+	var src = q["from"]
+	if src.has_method("output_free"):
+		src.reserved[q["good"]] = src.reserved.get(q["good"], 0.0) + q["n"]
+	var dst = q["to"]
+	if "incoming" in dst:
+		dst.incoming += q["n"]
+	state = State.CARRY
+	_stand_up()
+	activity = "holt %d %s" % [q["n"], Goods.name_of(q["good"])]
+	_path.clear()
+	_path.append(_spot_of(src))
+
+
+func _spot_of(n: Node3D) -> Vector3:
+	if n.has_method("drop_spot"):
+		return n.drop_spot(_rng)
+	if n.has_method("work_spot"):
+		return n.work_spot() + Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6))
+	return n.global_position
+
+
+func _carry_step(delta: float) -> void:
+	var src = _carry.get("from")
+	var dst = _carry.get("to")
+	if not is_instance_valid(src) or not is_instance_valid(dst):
+		drop_carry()
+		_after_carry()
+		return
+	if not _follow_path(delta, Config.carrier_speed * (1.3 if has_trait("flink") else 1.0)):
+		return
+	var g: String = _carry["good"]
+	var fort := _fort()
+	if _carry["phase"] == 0:
+		# abholen
+		var got := 0
+		if src.has_method("output_free"):
+			src.reserved[g] = maxf(src.reserved.get(g, 0.0) - _carry["n"], 0.0)
+			got = int(minf(_carry["n"], src.output.get(g, 0.0)))
+			src.output[g] = src.output.get(g, 0.0) - got
+			src.update_label()
+		elif fort:
+			got = int(minf(_carry["n"], fort.amount(g)))
+			fort.add_good(g, -got)
+		if got <= 0:
+			drop_carry()
+			_after_carry()
+			return
+		_carry["got"] = got
+		_load_mat.albedo_color = Goods.color_of(g)
+		_carry["phase"] = 1
+		activity = "bringt %d %s" % [got, Goods.name_of(g)]
+		_path.clear()
+		_path.append(_spot_of(dst))
+		return
+	# abliefern
+	var n: int = _carry["got"]
+	if dst.has_method("input_wanted"):
+		dst.incoming = maxf(dst.incoming - _carry["n"], 0.0)
+		dst.input[g] = dst.input.get(g, 0.0) + n
+		dst.update_label()
+	elif fort:
+		fort.add_good(g, n)
+	_number("+%d %s" % [n, Goods.name_of(g)], Goods.color_of(g).lightened(0.3))
+	_carry = {}
+	_after_carry()
+
+
+## Auftrag abbrechen: Reservierungen freigeben; was er schon trägt, kommt ins Lager (lost = es ist verloren).
+func drop_carry(lost := false) -> void:
+	if _carry.is_empty():
+		return
+	var src = _carry.get("from")
+	var dst = _carry.get("to")
+	var g: String = _carry["good"]
+	if _carry["phase"] == 0 and is_instance_valid(src) and src.has_method("output_free"):
+		src.reserved[g] = maxf(src.reserved.get(g, 0.0) - _carry["n"], 0.0)
+	if is_instance_valid(dst) and "incoming" in dst:
+		dst.incoming = maxf(dst.incoming - _carry["n"], 0.0)
+	if _carry.get("got", 0) > 0 and not lost:
+		var fort := _fort()
+		if fort:
+			fort.add_good(g, _carry["got"])
+	_carry = {}
+
+
+func _after_carry() -> void:
+	if state == State.CARRY:
+		state = State.HOME
+	activity = ""
+	_wait = 0.5
+	_pick_home_target()

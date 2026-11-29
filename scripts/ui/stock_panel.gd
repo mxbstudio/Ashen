@@ -92,6 +92,18 @@ func _rebuild() -> void:
 		_box.add_child(h)
 		for r in rows:
 			_box.add_child(_row(r[0], r[1]))
+	var away: Dictionary = fortress.goods_outside_stock()
+	if not away.is_empty():
+		var parts := []
+		for g in away:
+			parts.append("%d %s" % [int(away[g]), Goods.name_of(g)])
+		_box.add_child(UiStyle.label("Noch nicht am Lagerplatz (an Gebäuden oder unterwegs): " + ", ".join(parts),
+				22, Color(0.8, 0.9, 1.0, 0.8)))
+	var carriers := 0
+	for r in fortress.residents:
+		if r.is_carrying():
+			carriers += 1
+	_box.add_child(UiStyle.label("Träger unterwegs: %d" % carriers, 22, Color(0.8, 0.9, 1.0, 0.8)))
 	_box.add_child(UiStyle.label("Gegessen wird zuerst, was schnell verdirbt – Getreide zuletzt. "
 			+ "Ohne Werkzeug geht jede Arbeit nur halb so schnell.", 20, Color(1, 1, 1, 0.55)))
 	UiStyle.pass_touch(_box)

@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 2 „Warensystem“ zum Testen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`). Davor v0.5 „Tag und Nacht“ (Max: „Passt soweit alles“), v0.4 „Bewohner mit eigenem Leben“, v0.3 „Tiefe“.** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 3 „Träger“ zum Testen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`). Davor v0.5 „Tag und Nacht“ (Max: „Passt soweit alles“), v0.4 „Bewohner mit eigenem Leben“, v0.3 „Tiefe“.** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -42,7 +42,7 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 |---|---|---|---|
 | 1 | Schauplatz Mauer: riesige Mauer mit großem Tor, Lager dahinter, Ruinen, Held statt Hüter, eigener Speicherstand, Leistungstest am Handy (80 Träger) | groß | fertig, am Handy getestet (120 Träger: Ø 67 FPS) |
 | 2 | Warensystem: ca. 15 Güter, Lager/Lagerplatz, Werkzeug nutzt sich ab | mittel | zum Testen |
-| 3 | Träger: Transportaufträge „bring X von A nach B“, Wege, Vorrang | groß | offen |
+| 3 | Träger: Transportaufträge „bring X von A nach B“, Wege, Vorrang | groß | zum Testen |
 | 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | offen |
 | 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | offen |
 | 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | offen |
@@ -99,6 +99,23 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - Speicherstand speichert das ganze Lager (ältere Stände werden umgerechnet).
 - Neue Werte (Werte-Menü): `tools_start` 5, `herbs_start` 5, `tool_units_per_tool` 120, `no_tool_speed` 0,5;
   „Nahrung am Start“ heißt jetzt „Getreide am Start“.
+
+### Etappe 3 – Träger (zum Testen)
+- **Lagerplatz** zwischen Tor und Feuer (bei x 2,8 / z −5): Bretterboden mit **Kistenstapeln in der Farbe jedes Guts**
+  (eine Kiste je 5 Einheiten, bis 12 Güter zu sehen). Das Lager (`stock`) liegt hier.
+- **Gebäude legen ihre Ware erst neben sich ab** (Trümmerhof: Holz, Pilzkeller: Pilze; höchstens 8, dann warten sie).
+  Schild: „3 Pilze zum Abholen“. **Die Werkstatt braucht Holz vor Ort** („Holz da: 4“) – Träger bringen es vom Lagerplatz.
+- **Transportaufträge** (jede Sekunde, nur in der Arbeitszeit): „bring X von A nach B“, wichtigste zuerst:
+  Holz, wenn das Feuer < 3 min reicht (+3), Nahrung, wenn sie knapp ist (+2), Holz für die Werkstatt (1,5), sonst 1.
+  Normalerweise wird eine **volle Ladung (4)** abgewartet; in der Not geht ein Träger auch mit weniger los.
+  Bei knappem Feuer bekommt die Werkstatt kein Holz.
+- **Wer trägt?** Zuerst freie Bewohner, die gerade am Feuer stehen (der nächste). Ist keiner frei, trägt ein Arbeiter
+  des Gebäudes seine Ware selbst weg (solange arbeitet er dort nicht). Träger tragen eine Kiste in der Farbe der Ware.
+- **Holzfäller/Sammler/Karren** bringen ihre Ladung jetzt zum Lagerplatz statt ans Feuer.
+- Wird ein Träger unterbrochen (Belagerung, Turm), kommt seine Ladung ins Lager; stirbt er, ist sie weg.
+- **Lager-Menü** zeigt zusätzlich „Noch nicht am Lagerplatz: …“ und „Träger unterwegs: 2“.
+- Speicherstand: Puffer der Gebäude werden gespeichert, was Träger gerade tragen, kommt ins Lager.
+- Neue Werte (Werte-Menü): `carrier_load` 4, `carrier_speed` 2,6 m/s.
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.

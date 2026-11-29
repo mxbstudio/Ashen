@@ -18,6 +18,8 @@ const ENTRIES := [
 	["Werkzeug am Start", "tools_start", 0, 20, 1, "ab Neustart"],
 	["Werkzeug hält … Einheiten", "tool_units_per_tool", 20, 600, 20, ""],
 	["Ohne Werkzeug: Tempo ×", "no_tool_speed", 0.1, 1.0, 0.1, ""],
+	["Träger: Einheiten pro Gang", "carrier_load", 1, 10, 1, ""],
+	["Träger: Tempo m/s", "carrier_speed", 1, 6, 0.2, ""],
 	["Feuer: Sekunden pro Holz", "fire_seconds_per_wood", 5, 60, 5, ""],
 	["Nahrung: Sekunden pro Bewohner", "food_seconds_per_person", 20, 180, 5, ""],
 	["Lager: Holz ohne Vorratslager", "wood_cap", 10, 100, 5, ""],

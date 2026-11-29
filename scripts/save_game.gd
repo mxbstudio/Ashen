@@ -122,7 +122,12 @@ func _collect() -> Dictionary:
 		"boss_defeated": get_parent().boss_defeated,
 	}
 	for b in fortress.buildings:
-		d["fort"]["buildings"][b.name] = [b.level, b.wanted]
+		d["fort"]["buildings"][b.name] = [b.level, b.wanted, b.output.duplicate(), b.input.duplicate()]
+	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
+	for r in fortress.residents:
+		var c: Dictionary = r.carried()
+		if not c.is_empty():
+			d["fort"]["stock"][c["good"]] = d["fort"]["stock"].get(c["good"], 0.0) + c["n"]
 	for t in get_tree().get_nodes_in_group("torches"):
 		d["torches"][t.zone_id] = [t.built, t.fuel]
 	return d
@@ -254,6 +259,12 @@ func _apply_fortress(f: Dictionary) -> void:
 		for i in lvl:
 			b.improve()
 		b.wanted = int(e[1]) if typeof(e) == TYPE_ARRAY else b.capacity()
+		if typeof(e) == TYPE_ARRAY and e.size() >= 4:
+			for k in e[2]:
+				b.output[str(k)] = float(e[2][k])
+			for k in e[3]:
+				b.input[str(k)] = float(e[3][k])
+			b.update_label()
 	# Bewohner: v2 mit Name/Eigenschaften/Stimmung, v1 nur mit Leben
 	var list: Array = f.get("residents", [])
 	var with_identity := not list.is_empty() and typeof(list[0]) == TYPE_DICTIONARY

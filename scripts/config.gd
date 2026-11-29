@@ -85,6 +85,8 @@ var tools_start := 5               # Werkzeug der Vorhut (Äxte, Säge, Hammer)
 var herbs_start := 5               # Heilkräuter, Verbände
 var tool_units_per_tool := 120     # so viele Einheiten (gesammelt, gefällt, hergestellt) hält ein Werkzeug
 var no_tool_speed := 0.5           # ohne Werkzeug: Arbeit nur halb so schnell
+var carrier_load := 4              # Träger: so viel trägt einer auf einmal (Etappe 3)
+var carrier_speed := 2.6           # Träger: Tempo m/s
 var food_per_node := 5            # Nahrung pro Pilzstelle (v0.1: 3)
 var resource_regrow := 120.0       # s, bis eine leere Pilzstelle nachwächst (v0.1: 150)
 

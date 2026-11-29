@@ -12,6 +12,8 @@ signal message(text: String)
 
 const ResidentScript := preload("res://scripts/fortress/resident.gd")
 const HutScript := preload("res://scripts/fortress/hut.gd")
+const StockpileScript := preload("res://scripts/fortress/stockpile.gd")
+const STOCKPILE_POS := Vector3(2.8, 0, -5.0)   # Lagerplatz: zwischen Tor und Feuer
 
 ## Bauplätze für eigene Häuser (an der Süd- und Ostmauer, innen)
 const HUT_SPOTS := [Vector3(-10.4, 0, 10.6), Vector3(-8.4, 0, 10.6), Vector3(-6.4, 0, 10.6), Vector3(-4.4, 0, 10.6),
@@ -26,6 +28,8 @@ const TRAINING_POS := Vector3(-4.0, 0, -9.0)   # Übungsplatz innen neben dem To
 ## gegessen wird in der Reihenfolge Goods.EAT_ORDER).
 var stock := {}
 var tool_wear := 0.0               # angesammelte Abnutzung; bei 1,0 zerbricht ein Werkzeug
+var stockpile: Node3D              # der Lagerplatz (Etappe 3)
+var _transport_t := 0.0
 
 var wood: float:                   # Holz im Feuer/Lager
 	get: return stock.get("holz", 0.0)
@@ -68,6 +72,9 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	add_to_group("fortress")
 	stock = start_stock()
+	stockpile = StockpileScript.new()
+	add_child(stockpile)
+	stockpile.position = STOCKPILE_POS
 	for c in get_children():
 		if c.is_in_group("buildings") or c.has_method("build"):
 			buildings.append(c)
@@ -281,10 +288,8 @@ func advance(dt: float) -> void:
 		var bdt: float = dt / Config.work_share if b.kind != "tower" else dt
 		if b.kind != "tower":
 			bdt *= tool_speed()         # ohne Werkzeug arbeitet es sich langsamer
-		var out: Dictionary = b.advance(bdt)
-		wood = minf(wood + out["wood"], wood_cap())
-		food = minf(food + out["food"], food_cap())
-		wear_tools(out["wood"] + out["food"] + out.get("bows", 0))
+		var out: Dictionary = b.advance(bdt)   # Hergestelltes liegt am Gebäude, Träger bringen es zum Lagerplatz
+		wear_tools(out["made"])
 		if out.get("bows", 0) > 0:
 			bows += out["bows"]
 			_bowyer_call(b)
@@ -297,6 +302,11 @@ func advance(dt: float) -> void:
 	if _courier_t >= 1.0:
 		_courier_t = 0.0
 		_send_couriers()
+	# Träger: Waren zwischen Gebäuden und Lagerplatz bewegen
+	_transport_t += dt
+	if _transport_t >= 1.0:
+		_transport_t = 0.0
+		_transport_step()
 	# schlaue Bewohner: ruhende Gebäude, freie Bewohner helfen, wo das Lager etwas braucht
 	_smart_t += dt
 	if _smart_t >= Config.smart_interval:
@@ -337,6 +347,102 @@ func advance(dt: float) -> void:
 	_away_step(dt)
 
 
+# --- Träger (Etappe 3 der Mauer) -----------------------------------------------------
+
+## Passt noch etwas von diesem Gut ins Lager?
+func room_for(id: String) -> float:
+	match id:
+		"holz": return wood_cap() - wood
+		"stein": return stone_cap() - stone
+	if Goods.is_food(id):
+		return food_cap() - food
+	return 9999.0
+
+
+## Einmal pro Sekunde: Was muss getragen werden? Die wichtigsten Aufträge zuerst an freie Bewohner,
+## sonst trägt ein Arbeiter des Gebäudes seine Ware selbst weg (wenn sich genug angesammelt hat).
+func _transport_step() -> void:
+	for r in residents:
+		if r.has_carry_job() and not r.is_carrying():
+			r.drop_carry()            # Auftrag wurde unterbrochen (z. B. Belagerung): Reservierungen freigeben
+	if phase() != "work":
+		return
+	var reqs := transport_requests()
+	for q in reqs:
+		var carrier := _find_carrier(q)
+		if carrier == null:
+			continue
+		carrier.start_carry(q)
+
+
+## Alle offenen Transportaufträge, wichtigste zuerst.
+## Auftrag: {from: Gebäude oder Lagerplatz, to: …, good, n, prio}
+func transport_requests() -> Array:
+	var reqs := []
+	var fire_low := wood_seconds_left() < 180.0
+	var food_low := food < residents.size() * 2.0
+	for b in buildings:
+		if not b.built:
+			continue
+		for g in b.output:
+			var n: float = minf(floorf(b.output_free(g)), floorf(room_for(g)))
+			if n < 1.0:
+				continue
+			var prio := 1.0 + n / 10.0
+			var urgent: bool = (g == "holz" and fire_low) or (Goods.is_food(g) and food_low)
+			if g == "holz" and fire_low:
+				prio += 3.0
+			elif Goods.is_food(g) and food_low:
+				prio += 2.0
+			# normalerweise erst eine volle Ladung abwarten (oder bis das Gebäude stillsteht)
+			if not urgent and n < Config.carrier_load and (not b.resting and b.output.get(g, 0.0) < b.OUTPUT_MAX):
+				continue
+			reqs.append({"from": b, "to": stockpile, "good": g, "n": int(minf(n, Config.carrier_load)), "prio": prio})
+		var need: float = b.input_wanted()
+		if need >= 1.0 and spendable("wood") >= 1 and not fire_low:   # das Feuer geht vor
+			var n := int(minf(minf(need, spendable("wood")), Config.carrier_load))
+			reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "prio": 1.5})
+	reqs.sort_custom(func(a, b): return a["prio"] > b["prio"])
+	return reqs
+
+
+## Wer trägt? Zuerst ein freier Bewohner, der gerade am Feuer bummelt (der nächste zur Abholstelle).
+## Sonst – nur beim Abholen an einem Gebäude, wenn genug zusammengekommen ist – einer der Arbeiter dort.
+func _find_carrier(q: Dictionary) -> Node3D:
+	var src: Vector3 = q["from"].global_position
+	var best: Node3D = null
+	var best_d := INF
+	for r in residents:
+		if not r.can_carry() or not r.is_free() or r.has_zone_job():
+			continue
+		var d: float = r.global_position.distance_squared_to(src)
+		if d < best_d:
+			best_d = d
+			best = r
+	if best:
+		return best
+	var b = q["from"]
+	if b != stockpile and q["n"] >= mini(Config.carrier_load, int(b.OUTPUT_MAX) - 2):
+		for w in b.workers:
+			if is_instance_valid(w) and w.can_carry():
+				return w
+	return null
+
+
+## Wie viel liegt gerade nicht im Lager: an Gebäuden zum Abholen und unterwegs in Händen.
+func goods_outside_stock() -> Dictionary:
+	var d := {}
+	for b in buildings:
+		for g in b.output:
+			if b.output[g] >= 1.0:
+				d[g] = d.get(g, 0.0) + b.output[g]
+	for r in residents:
+		var c: Dictionary = r.carried()
+		if not c.is_empty():
+			d[c["good"]] = d.get(c["good"], 0.0) + c["n"]
+	return d
+
+
 ## Ein Bewohner stirbt. victim = null -> bevorzugt einer ohne Arbeit, sonst der letzte.
 ## reason darf "%s" für den Namen enthalten. Er bekommt ein Grab, alle trauern, der Verbundene am meisten.
 func kill_resident(reason: String, victim: Node3D = null) -> void:
@@ -361,6 +467,7 @@ func kill_resident(reason: String, victim: Node3D = null) -> void:
 func remove_resident(victim: Node3D, reason: String, death := false, keep_bond := false) -> void:
 	if not residents.has(victim):
 		return
+	victim.drop_carry(death)   # Reservierungen freigeben; was er trug, landet im Lager (stirbt er, ist es weg)
 	if death:
 		for r in residents:
 			if r == victim:
