@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 6 „Stufe 2 Felder“ zum Testen (Build #83), Etappe 5 „Trupps + Stufe 1“ (Build #80) wartet noch auf weitere Rückmeldung. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 6 „Stufe 2 Felder“ zum Testen (Build #84), danach kommt Etappe 7 „Stufe 3 Vieh“ (neuer Chat). Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,27 +15,30 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Etappe 6 ist umgesetzt (zum Testen, siehe Abschnitt „Etappe 6“ unten).** Max' Rückmeldung zu Feldern, Scheune,
-Kornspeicher, Hausgarten und Stufe 2 einholen, dann weiter mit Etappe 7 „Stufe 3 Vieh“.
-Noch offen aus der Planung von Etappe 6: **Wachen aus den Reservewaffen ab Stufe 2** (verschoben – siehe unten).
-
-*Alter Plan für Etappe 6 (zur Erinnerung):*
-**Weiter mit Etappe 6 „Stufe 2 Felder“** (Plan siehe Tabelle unten). Stand: Etappen 1–5 fertig (Build #80),
-Erste Rückmeldung von Max zu Etappe 5 ist eingearbeitet (keine Schonfrist, Getreide nur über die Kochstelle essbar,
-ein Drittel Getreide). Weitere Rückmeldung zu Kochstelle, Hütten und Unterstand einholen.
-Geplant für Etappe 6:
-- **Felder frei aufziehen** (auf dem Raster, größer als 2 × 2), **säen/ernten** ohne Jahreszeiten, abgeerntetes Feld
-  sofort neu bestellen (keine Brache). **Saatgut** zurücklegen (ca. 1/3 der Ernte, „nicht essen!“ – 60 bringt Trupp 2).
-- **Scheune** (Dreschen steckt drin), **Kornspeicher**, **Hausgarten** (Gemüse). Die Kochstelle gibt es schon (Stufe 1).
-- **Ausbaustufe 2** (Einwohner 10–18): Bedingung festlegen (z. B. Felder + Kornspeicher + 10 Bewohner), dann
-  `fortress.stage()` echt berechnen; Wachen aus Reservewaffen ab Stufe 2 (Speere/Bögen/Pfeile liegen schon im Lager).
-- Offen aus Etappe 5: Tiere/Ochsenkarren/Pflug der Trupps (kommen mit Etappe 7), Hund (warnt vor Angriffen),
-  Fischer und Lehmhütte aus Max' Stufe-1-Spalte (Fischer braucht Wasser auf der Karte).
-- Technik-Hinweise: Trupps `fortress.TROOPS` / `_troop_arrives()`, Stufen `fortress.STAGE_RESIDENTS` / `stage()`,
-  Hütten-Arbeit über Arbeitsort-Kennung `"b:<id>"` in `zones.gd` (`hut_id`, `node_in_zone`, `nearest_tree`),
-  Hain `"hain"` (`ZoneDefs.GROVE`), Gebäude `building.gd` (`hut_kind()`, `put()`), Baumenü `fortress.BUILD_KINDS`.
-  Godot zum Testen in der Claude-Umgebung herunterladen (4.7.2); Testskripte vorher den Spielstand
-  `user://mauer_spielstand.json` löschen lassen, sonst pausiert der „Weiterspielen?“-Dialog.
+**Weiter mit Etappe 7 „Stufe 3 Vieh“** (Plan siehe Tabelle unten). Stand: Etappen 1–6 fertig (Build #84).
+Etappe 6 „Stufe 2 Felder“ ist umgesetzt, dazu nach Max' erster Rückmeldung: 20 Saatgut am Start, Kochstelle ab
+Ausbaustufe 2 zum Gasthaus verbessern. Zuerst Max' Rückmeldung zu Feldern (Größe aufziehen am Handy, Wachstumszeit,
+Menge an Essen), Scheune, Kornspeicher, Hausgarten, Gasthaus und Stufe 2 einholen und einarbeiten.
+Geplant für Etappe 7 (Whiteboard Spalte „3 Vieh“, 15–25 Einwohner):
+- **Wiese (Heu)**, **Rinderstall** (Ochsen, Milch), **Schweinestall**, **Hühnerstall** (Eier), **Lehmgrube** (Lehm).
+  Engpass laut Whiteboard: **Heu begrenzt das Vieh, Mist erhöht den Ertrag** (Futterkreislauf Heu → Vieh → Mist → Feld).
+- **Ochsen pflügen** (Felder schneller anlegen/bestellen), **Zucht**, **Tiere als Reserve** (schlachten hilft jetzt,
+  fehlt später bei Zucht und Pflug).
+- Die Tiere der Trupps nachliefern: Trupp 2 Ochsenkarren, Trupp 3 Kuh, 2 Schweine, Hühner, Pflug (Whiteboard-Tabellen).
+- **Ausbaustufe 3** (Einwohner 15–25): Bedingung festlegen (z. B. Ställe + Wiese + 15 Bewohner), in
+  `fortress.next_stage_needs()` ergänzen.
+- Noch offen: **Wachen aus den Reservewaffen** (verschoben, Etappe 10 oder früher), **Hund** (warnt vor Angriffen),
+  Fischer und Lehmhütte aus Stufe 1 (Fischer braucht Wasser auf der Karte).
+- Technik-Hinweise: Felder `building.gd` (`cells`, `cell_state`, `grow()`, `_field_work()`, `footprint()`, `rect()`),
+  Setzen mit Größe `build_panel.gd` (`_cells`, `_resize()`, `_half()`), Platzprüfung `fortress.place_blocker(p, half)`,
+  `fortress.snap_cells()`. Garben Feld → Scheune in `fortress.transport_requests()` (`_barn_with_room()`),
+  Saatgut-Reserve `fortress.seed_wanted()`, Getreideplatz `grain_cap()`. Ausbaustufe `stage_reached`,
+  `next_stage_needs()`, `_stage_step()`; Baumenü-Abschnitte `fortress.BUILD_STAGES`. Gasthaus = Kochstelle ab Stufe 2
+  (`is_inn()`, `inn_level()`, `fortress.improve_blocker()`). Trupps `fortress.TROOPS`.
+  Godot zum Testen in der Claude-Umgebung herunterladen (4.7.2); Testskripte (SceneTree, `-s res://tests/…`,
+  `--fixed-fps 30`) vorher den Spielstand `user://mauer_spielstand.json` löschen lassen und `paused` jedes Bild
+  zurücksetzen (Ereignisse pausieren). Bildschirmfoto geht mit `xvfb-run … --rendering-driver opengl3`.
+  Testskripte nicht committen.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4
@@ -68,7 +71,7 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 | 3 | Träger: Transportaufträge „bring X von A nach B“, Wege, Vorrang | groß | fertig, von Max getestet |
 | 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | fertig, von Max getestet |
 | 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | zum Testen (Build #80) |
-| 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | zum Testen (Build #83) |
+| 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | zum Testen (Build #84) |
 | 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | offen |
 | 8 | Stufen 4–5: Brot, Bier, Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus | groß | offen |
 | 9 | Stufen 6–7: Schlachter, Räucherkammer, Salz, Textil, Leder, Steinbruch → Mühle, Kirche, Vielfalt-Bonus | groß | offen |
