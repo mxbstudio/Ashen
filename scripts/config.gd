@@ -113,10 +113,8 @@ var stage3_residents := 15         # Ausbaustufe 3: so viele Bewohner + Wiese, R
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
 var miniature_blur := 7.0          # Unschärfe am Rand (Bildpunkte)
-var miniature_dark := 1.0          # außerhalb der Unschärfe: 1 = schwarz (nur Lichter leuchten), 0 = nur unscharf
-var miniature_wave := 1.5          # Wabern bei vollem Wahnsinn (beginnt ab Wahnsinn 20, 0 = nie)
-var miniature_outer := 0.42        # hier endet die Unschärfe, dahinter ist es schwarz
-var miniature_light := 0.42        # ab dieser Helligkeit leuchtet etwas im Schwarzen (Feuer, Fackeln)
+var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
+var miniature_wave := 1.0          # Wabern bei vollem Wahnsinn (beginnt ab Wahnsinn 20, 0 = nie)
 var miniature_inner := 0.22        # so weit (Anteil der Bildbreite) ist es um die Mitte scharf
 var skill_xp_base := 90.0          # s Übung für Stufe 1; Stufe n braucht base × (1 + 2 + … + n) s (Stufe 5: 1350 s)
 var skill_bonus := 0.1             # je Stufe so viel schneller (+10 %)
@@ -455,6 +453,9 @@ var autosave_interval := 20.0      # s zwischen zwei automatischen Speicherungen
 
 
 const SETTINGS_PATH := "user://einstellungen.json"
+## Wird diese Zahl erhöht, werden die im Browser gemerkten Werte einmal verworfen (Lautstärke bleibt).
+## 2: Max hatte aus Versehen Werte verstellt (30.11.).
+const SETTINGS_VERSION := 2
 var _defaults := {}                # Werte, auf die "Neu starten" zurücksetzt
 var _originals := {}               # Werte genau wie in dieser Datei
 
@@ -472,6 +473,7 @@ func _ready() -> void:
 ## Im Werte-Menü verstellte Werte im Browser merken (bleiben auch nach dem Schließen erhalten).
 func save_settings(extra := {}) -> void:
 	var changed := extra.duplicate()
+	changed["_v"] = SETTINGS_VERSION
 	for k in _originals:
 		if get(k) != _originals[k]:
 			changed[k] = get(k)
@@ -492,6 +494,8 @@ func _load_settings() -> Dictionary:
 	f.close()
 	if typeof(d) != TYPE_DICTIONARY:
 		return {}
+	if int(d.get("_v", 0)) != SETTINGS_VERSION:
+		return {"sfx": d["sfx"]} if d.has("sfx") else {}   # alte Werte verwerfen, nur die Lautstärke behalten
 	for k in d:
 		if _originals.has(k):
 			var old = _originals[k]

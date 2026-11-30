@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 7 „Stufe 3 Vieh“ mit Max' Rückmeldungen (Können, eigene Gärten, feste Häuser, mehr Bewohner, Karren, Miniatur-Look) zum Testen (Build #90), danach kommt Etappe 8 „Stufen 4–5“. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 7 „Stufe 3 Vieh“ mit Max' Rückmeldungen (Können, eigene Gärten, feste Häuser, mehr Bewohner, Karren, Miniatur-Look) zum Testen (Build #91), danach kommt Etappe 8 „Stufen 4–5“. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,7 +15,7 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Zuerst Max' Rückmeldung zu Etappe 7 „Stufe 3 Vieh“ und den Änderungen danach einholen** (Build #90): Wiese/Heu-Menge, Ställe, Tiere im
+**Zuerst Max' Rückmeldung zu Etappe 7 „Stufe 3 Vieh“ und den Änderungen danach einholen** (Build #91): Wiese/Heu-Menge, Ställe, Tiere im
 Pferch, Schlachten im Lager-Menü, Mist auf den Feldern, Ochsenpflug, Zucht, Lehmgrube, Bedingung für Ausbaustufe 3.
 Außerdem: Können der Bewohner, eigene Gärten, feste Häuser (hängt jemand fest?), Karren, Bautempo, Zahl der Bewohner,
 Miniatur-Look (FPS am Handy!) und ob noch jemand trotz Essen verhungert.
@@ -364,13 +364,13 @@ Heu → Vieh → Mist → Feld“, „Tiere als Reserve“, Trupp-Tabellen).
   Modelllandschaft. Im Werte-Menü ganz oben (Abschnitt „Ansicht“): an/aus, Unschärfe am Rand, Größe der scharfen Mitte.
   **Am Handy auf die FPS achten** – der Effekt kostet etwas Leistung; falls es ruckelt, ausschalten und Bescheid sagen.
   (Eine echte Kamera-Tiefenunschärfe gibt es im Renderer „Compatibility“ nicht, darum ein eigener Effekt.)
-- **Miniatur-Look: außen schwarz, Lichter, Wabern beim Wahnsinn (Wunsch Max):** scharfe Mitte → Unschärfe →
-  dahinter **alles schwarz** (glatter Übergang, nicht fleckig). Nur **Lichter** (Feuer, Fackeln, beleuchtete Stellen,
-  ab Helligkeit 0,42) leuchten im Schwarzen als verschwommene Flecken – je weiter weg, desto unschärfer; kommt man
-  näher, werden sie scharf. Das **Wabern** (Grenze treibt wie Rauch, Bild flimmert im Übergang) gibt es nur noch mit
-  **Wahnsinn**: ab Wahnsinn 20 langsam stärker, bei 100 voll. Werte-Menü „Ansicht“: Rand der Unschärfe
-  (`miniature_outer` 0,42), Schwarz außen (`miniature_dark` 1), Lichter ab Helligkeit (`miniature_light` 0,42),
-  Wabern bei Wahnsinn (`miniature_wave` 1,5).
+- **Miniatur-Look „außen schwarz, nur Lichter leuchten“ (Build #91) wieder zurückgenommen** – Max fand die Version
+  davor (#89) besser. Stand jetzt: Ansicht wie #89 (Rand unscharf und dunkel, `miniature_dark` 0,75), aber das
+  **Wabern gibt es nur noch mit Wahnsinn** (ab 20 langsam stärker, bei 100 voll, `miniature_wave` 1). Ohne Wahnsinn
+  ist der Rand ruhig und glatt.
+- **Werte-Menü: gemerkte Werte einmal verworfen.** Max hatte aus Versehen Werte verstellt (die liegen nur in seinem
+  Browser, `user://einstellungen.json`). `Config.SETTINGS_VERSION` = 2: Beim nächsten Laden werden alte gemerkte
+  Werte verworfen (Lautstärke bleibt). Für später: Mit „Alles auf Standard“ im Werte-Menü geht das jederzeit selbst.
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
