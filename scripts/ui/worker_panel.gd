@@ -225,8 +225,9 @@ func _people() -> Control:
 			needs.append("Haus (Vorrat %d)" % int(r.pantry))
 		elif not r.is_child():
 			needs.append("kein Haus (%d/%d Holz)" % [r.house_wood, Config.house_wood])
-		if int(r.combat) > 0:
-			needs.append("Kampf %d" % int(r.combat))
+		var sk: String = r.skills_text()
+		if sk != "":
+			needs.append("kann: " + sk)
 		extra.append(", ".join(needs))
 		if r.bond_name != "":
 			extra.append("%s mit %s" % [r.bond_kind, r.bond_name])

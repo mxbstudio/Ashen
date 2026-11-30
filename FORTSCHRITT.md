@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 6 „Stufe 2 Felder“ zum Testen (Build #84), danach kommt Etappe 7 „Stufe 3 Vieh“ (neuer Chat). Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 7 „Stufe 3 Vieh“ mit Max' Rückmeldungen (Können, eigene Gärten, feste Häuser, mehr Bewohner, Karren, Miniatur-Look) zum Testen (Build #91), danach kommt Etappe 8 „Stufen 4–5“. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,26 +15,30 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Weiter mit Etappe 7 „Stufe 3 Vieh“** (Plan siehe Tabelle unten). Stand: Etappen 1–6 fertig (Build #84).
-Etappe 6 „Stufe 2 Felder“ ist umgesetzt, dazu nach Max' erster Rückmeldung: 20 Saatgut am Start, Kochstelle ab
-Ausbaustufe 2 zum Gasthaus verbessern. Zuerst Max' Rückmeldung zu Feldern (Größe aufziehen am Handy, Wachstumszeit,
-Menge an Essen), Scheune, Kornspeicher, Hausgarten, Gasthaus und Stufe 2 einholen und einarbeiten.
-Geplant für Etappe 7 (Whiteboard Spalte „3 Vieh“, 15–25 Einwohner):
-- **Wiese (Heu)**, **Rinderstall** (Ochsen, Milch), **Schweinestall**, **Hühnerstall** (Eier), **Lehmgrube** (Lehm).
-  Engpass laut Whiteboard: **Heu begrenzt das Vieh, Mist erhöht den Ertrag** (Futterkreislauf Heu → Vieh → Mist → Feld).
-- **Ochsen pflügen** (Felder schneller anlegen/bestellen), **Zucht**, **Tiere als Reserve** (schlachten hilft jetzt,
-  fehlt später bei Zucht und Pflug).
-- Die Tiere der Trupps nachliefern: Trupp 2 Ochsenkarren, Trupp 3 Kuh, 2 Schweine, Hühner, Pflug (Whiteboard-Tabellen).
-- **Ausbaustufe 3** (Einwohner 15–25): Bedingung festlegen (z. B. Ställe + Wiese + 15 Bewohner), in
-  `fortress.next_stage_needs()` ergänzen.
-- Noch offen: **Wachen aus den Reservewaffen** (verschoben, Etappe 10 oder früher), **Hund** (warnt vor Angriffen),
-  Fischer und Lehmhütte aus Stufe 1 (Fischer braucht Wasser auf der Karte).
-- Technik-Hinweise: Felder `building.gd` (`cells`, `cell_state`, `grow()`, `_field_work()`, `footprint()`, `rect()`),
-  Setzen mit Größe `build_panel.gd` (`_cells`, `_resize()`, `_half()`), Platzprüfung `fortress.place_blocker(p, half)`,
-  `fortress.snap_cells()`. Garben Feld → Scheune in `fortress.transport_requests()` (`_barn_with_room()`),
-  Saatgut-Reserve `fortress.seed_wanted()`, Getreideplatz `grain_cap()`. Ausbaustufe `stage_reached`,
-  `next_stage_needs()`, `_stage_step()`; Baumenü-Abschnitte `fortress.BUILD_STAGES`. Gasthaus = Kochstelle ab Stufe 2
-  (`is_inn()`, `inn_level()`, `fortress.improve_blocker()`). Trupps `fortress.TROOPS`.
+**Zuerst Max' Rückmeldung zu Etappe 7 „Stufe 3 Vieh“ und den Änderungen danach einholen** (Build #91): Wiese/Heu-Menge, Ställe, Tiere im
+Pferch, Schlachten im Lager-Menü, Mist auf den Feldern, Ochsenpflug, Zucht, Lehmgrube, Bedingung für Ausbaustufe 3.
+Außerdem: Können der Bewohner, eigene Gärten, feste Häuser (hängt jemand fest?), Karren, Bautempo, Zahl der Bewohner,
+Miniatur-Look (FPS am Handy!) und ob noch jemand trotz Essen verhungert.
+Danach **Etappe 8 „Stufen 4–5“** (Whiteboard Spalten „4 Brot und Bier“ und „5 Werkzeug und Bau“):
+- Stufe 4 (20–40 Einwohner): **Backofen** (Brot), **Brauerei** (Bier), weitere Felder. Engpass: **Brennholz** für Ofen
+  und Brauerei. Offene Frage an Max: Die Wassermühle kommt laut Whiteboard erst in Stufe 7 – backt der Ofen bis dahin
+  direkt aus Getreide (Handmühle im Backhaus)?
+- Stufe 5 (28–50): **Zimmerei** (Bretter), **Köhlerei** (Holzkohle), **Eisenerz-Mine** (vor der Mauer?), **Rennofen**
+  (Eisen), **Schmiede** (Werkzeug!), **Fachwerkhaus** (Lehm + Bretter). Engpass: Eisenerz und Holzkohle; Werkzeug nutzt
+  sich ab und kann endlich nachgemacht werden.
+- Ausbaustufen 4 und 5 in `fortress.next_stage_needs()` ergänzen, Baumenü-Abschnitte in `fortress.BUILD_STAGES`.
+- Noch offen: **Wachen aus den Reservewaffen** (Etappe 10 oder früher), **Hund** (warnt vor Angriffen, Trupp 1 auf dem
+  Whiteboard), Fischer und Lehmhütte aus Stufe 1 (Fischer braucht Wasser auf der Karte).
+- Technik-Hinweise: Gebäude in `building.gd` (`NAMES`, `kind_cost()`, `base_cost()`, `update_need()`, `rest_reason()`,
+  `capacity()`, `description()`, `_build_house()`, `advance()`, `input_good()`/`input_wanted()`), Feld/Wiese mit Raster
+  (`has_cells()`, `cells`, `cell_state`, `cell_mist`, `grow()`), Ställe (`is_stall()`, `animals`, `stall_tick()`,
+  `_stall_work()`). Tiere: `fortress.herd`, `house_animals()`, `housed()`, `plow_factor()`, `slaughter()`,
+  `_night_breeding()`, sichtbare Tiere `scripts/fortress/animals.gd`. Träger-Aufträge `fortress.transport_requests()`
+  (Mist aufs Feld dort), Lagergrenzen `room_for()`. Baumenü `build_panel.gd` (`_sizable()` für Feld und Wiese,
+  `_cost_of()` → `Building.kind_cost()`). Werte-Menü `tuning_panel.gd` (Abschnitt „Vieh (Stufe 3)“).
+  Können: `resident.gd` (`SKILLS`, `skill_level()`, `skill_factor()`, `train()`), Gebäude `building.skill_cat()`.
+  Eigene Gärten: `hut.gd` (`garden`, `veg`, `garden_rect()`), `fortress.garden_allowed()`, Freizeit `garden_build`/`garden`.
+  Feste Häuser: `fortress.avoid()` / `_update_solid()`, benutzt in `resident._step_towards()`.
   Godot zum Testen in der Claude-Umgebung herunterladen (4.7.2); Testskripte (SceneTree, `-s res://tests/…`,
   `--fixed-fps 30`) vorher den Spielstand `user://mauer_spielstand.json` löschen lassen und `paused` jedes Bild
   zurücksetzen (Ereignisse pausieren). Bildschirmfoto geht mit `xvfb-run … --rendering-driver opengl3`.
@@ -72,7 +76,7 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 | 4 | Bauen: Raster am Handy, Baustellen (Material wird hingetragen), Ruinen reparieren | groß | fertig, von Max getestet |
 | 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | zum Testen (Build #80) |
 | 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | zum Testen (Build #84) |
-| 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | offen |
+| 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | zum Testen (Build #86) |
 | 8 | Stufen 4–5: Brot, Bier, Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus | groß | offen |
 | 9 | Stufen 6–7: Schlachter, Räucherkammer, Salz, Textil, Leder, Steinbruch → Mühle, Kirche, Vielfalt-Bonus | groß | offen |
 | 10 | Stufe 8 + Endsturm: Anstürme an Stufen/Tage gekoppelt, Wachen, Balance im Werte-Menü | mittel | offen |
@@ -265,6 +269,109 @@ Nach Max' Whiteboard (Spalte „2 Erstes Feld“, „Saatgut zurücklegen ca. 1/
   Stimmung +8. Vor Stufe 2 zeigt der Knopf „Gasthaus erst ab Ausbaustufe 2“. Whiteboard: „Gasthaus (Kochstelle
   verbessern)“ in Spalte 2.
 
+### Etappe 7 – Stufe 3 Vieh (zum Testen)
+Nach Max' Whiteboard (Spalte „3 Vieh“, Engpass „Heu begrenzt das Vieh, Mist erhöht den Ertrag“, „Futterkreislauf
+Heu → Vieh → Mist → Feld“, „Tiere als Reserve“, Trupp-Tabellen).
+- **Die Tiere kommen mit den Trupps:** Hauptzug (Tag 4) **2 Ochsen und 6 Hühner**, Nachzügler (Tag 8) **1 Kuh,
+  2 Schweine und den Pflug**. Ohne Stall **grasen sie im Hain** hinter dem Lager (sichtbar) – sie kosten nichts, geben
+  aber auch nichts und bekommen keinen Nachwuchs. Ältere Spielstände bekommen die Tiere der schon angekommenen Trupps.
+- **Baumenü „Neu bauen – Stufe 3 (Vieh)“** (grün). Was für die nächste Ausbaustufe fehlt, steht jetzt immer über dem
+  Abschnitt dieser Stufe.
+  - **Wiese** (frei aufziehen wie ein Feld, 1 Holz je 4 Rasterfelder): Das Gras wächst **von selbst** in 1 Tag
+    (300 s) nach, **Mäher** (1 je 8 Rasterfelder) mähen je Rasterfeld **1 Heu** (4 s). Heu kommt zum Lagerplatz
+    (Platz 120). Man kann darüber laufen.
+  - **Rinderstall** (10 Holz + 4 Lehm): 4 Plätze je Stufe für Ochsen und Kühe (Kühe zuerst), 1 Melker.
+    Jede Kuh gibt **3 Milch am Tag**, jedes Rind **1 Mist**, frisst **2 Heu**.
+  - **Schweinestall** (6 Holz + 2 Lehm): 4 Plätze je Stufe. Schweine fressen 1 Heu, geben ½ Mist, vermehren sich.
+  - **Hühnerstall** (5 Holz): 8 Plätze je Stufe, 1 Hühnermagd: je Huhn **½ Ei am Tag**. Hühner picken selbst (kein Heu).
+  - **Lehmgrube** (4 Holz): 1 Lehm alle 30 s je Arbeiter, ruht ab 60 Lehm. Lehm braucht man für Rinder- und
+    Schweinestall (später Fachwerk).
+  - Ställe lassen sich vor Ort verbessern (mehr Plätze). Jeder Stall hat hinten einen Schuppen, vorn einen Pferch,
+    in dem die Tiere herumlaufen. Schild: „2 Ochsen, 1 Kuh (Platz 4) · Heu da: 3“.
+- **Heu begrenzt das Vieh:** Die Tiere im Stall fressen rund um die Uhr Heu, das Träger vom Lagerplatz bringen (Vorrat
+  für 2 Tage, dringender, wenn gerade keins da ist). Reicht es nicht, **hungern sie**: keine Milch, keine Eier, kein
+  Mist, kein Nachwuchs („zu wenig Heu“ am Schild). Sterben müssen sie nicht.
+- **Mist erhöht den Ertrag:** Mist geht zum Lagerplatz, Träger bringen ihn auf die Felder. Beim Säen wird gleich gedüngt:
+  ein **gedüngtes Rasterfeld gibt 5 statt 3 Garben**. Feld-Schild: „… · gedüngt 4 · Mist da: 3“.
+- **Ochsen pflügen:** Stehen satte Ochsen im Rinderstall und ist der Pflug da, geht **Anlegen und Säen doppelt so
+  schnell**.
+- **Zucht (nachts):** Kuh + Ochse satt im Stall → 25 % Chance auf ein Kalb; 2 Schweine → 50 % Ferkel; 2 Hühner → 50 %
+  Küken – nur, wenn im Stall Platz ist. Meldung „Nachwuchs im Stall: ein Ferkel“.
+- **Tiere als Reserve:** Im **Lager-Menü** gibt es jetzt den Abschnitt **„Tiere“** (wie viele, wie viele im Stall) mit
+  **„Schlachten“**: Rind 10 Fleisch, Schwein 8, Huhn 1. Fleisch ist Nahrung. Das Tier fehlt danach bei Zucht und Pflug.
+- Milch, Eier und Fleisch werden gegessen (Ess-Reihenfolge wie bisher: Pilze, Fisch, Eier, Milch, Gemüse, Fleisch, Brei …).
+- **Ausbaustufe 3** mit **Wiese + Rinderstall + Lehmgrube + 15 Bewohnern** → bis zu 25 Bewohner.
+- Neue Werte (Werte-Menü, Abschnitt „Vieh (Stufe 3)“): `meadow_grow_seconds` 300, `meadow_yield` 1, `hay_cattle` 2,
+  `hay_pig` 1, `milk_per_cow` 3, `eggs_per_hen` 0,5, `field_mist_bonus` 2, `plow_factor` 0,5, `breed_pig_chance` 0,5,
+  `breed_cattle_chance` 0,25, `claypit_seconds` 30, `stage3_residents` 15. Fest in `config.gd`: `meadow_mow_seconds` 4,
+  `meadow_cells_per_mower` 8, `hay_cap` 120, `cost_cattle` 10 + `cost_cattle_clay` 4, `cost_pigsty` 6 +
+  `cost_pigsty_clay` 2, `cost_henhouse` 5, `cost_claypit` 4, `clay_cap` 60, `stall_cattle` 4, `stall_pigs` 4,
+  `stall_hens` 8, `mist_cattle` 1, `mist_pig` 0,5, `breed_hen_chance` 0,5, `meat_cattle` 10, `meat_pig` 8, `meat_hen` 1.
+  Neue Güter: **Pflug**; Fleisch zählt jetzt ab Stufe 3. Das Lager-Menü zeigt Güter jetzt nach der erreichten Stufe.
+- Speicherstand: Tiere, gedüngte Rasterfelder, Wiesen.
+- Getestet in der Claude-Umgebung (Schnelldurchlauf): Heu wird gemäht und in die Ställe getragen, Milch/Eier/Mist
+  entstehen, Mist landet auf dem Feld (gedüngte Rasterfelder), Pflug wirkt, nachts kam Nachwuchs, Schlachten gibt
+  Fleisch, Ausbaustufe 3 wird erreicht, Speichern/Laden ok. Eine 3 × 3-Wiese reicht für etwa 4 Rinder, nicht für
+  4 Rinder + 4 Schweine – Heu ist also wirklich der Engpass.
+- **Nicht umgesetzt:** Hund (warnt vor Angriffen), Wachen, Ochsenkarren als Transportmittel.
+
+### Nach Max' Rückmeldung zu Etappe 7 (Chat vom 30.11.)
+- **Können (Wunsch Max):** Jeder Bewohner wird in dem, was er tut, langsam besser und schneller. Arten: **Bauen**
+  (Baustellen, eigenes Haus), **Holz** (fällen), **Sammeln** (Pilze, Stein), **Feldarbeit** (Feld, Wiese, Scheune,
+  Garten), **Vieh** (Ställe), **Handwerk** (Kochstelle, Werkstatt, Lehmgrube), **Tragen** (Träger laufen schneller),
+  **Kampf** (wie bisher die Kampf-Stufe – steigt jetzt auch durch Schießen vom Turm, von der Mauer und draußen).
+  Stufe 1 nach 90 s Übung, Stufe n nach 90 × (1 + … + n) s, höchstens Stufe 5 (nach 1350 s ≈ 6–7 Arbeitstagen in
+  derselben Arbeit). Jede Stufe **+10 % Tempo**. Neue Stufe: Anzeige über dem Kopf („Bauen 2“) und Meldung, wenn der
+  Held in der Nähe ist. Menü „Bewohner“: „kann: Bauen 2, Holz 1“. Wird mit dem Bewohner gespeichert.
+  Werte: `skill_xp_base` 90, `skill_bonus` 0,1, `skill_max` 5, `combat_xp_per_shot` 3 (Werte-Menü: die ersten beiden).
+- **Bauzeit kürzer:** `build_seconds` 60 → **45** (Arbeit pro Baustelle). Dazu macht Übung im Bauen schneller.
+- **Hausgarten neu (Wunsch Max):** kein Gebäude mehr im Baumenü. Stattdessen legt **jeder Bewohner mit Haus irgendwann
+  in seiner Freizeit selbst einen Garten neben seinem Haus an** (20 s Arbeit, zur Mauer bzw. zum Hain hin, nur wenn dort
+  Platz ist). Darin wächst Gemüse (1 alle 150 s, höchstens 3), das die Bewohner in der Freizeit für den eigenen Vorrat
+  ernten und zu Hause essen. Der Garten sperrt die Fläche fürs Bauen. Schild am Haus: „Haus von Anna · Garten“.
+  Ältere Spielstände behalten gebaute Hausgärten. Werte: `home_garden_build_time` 20, `home_garden_seconds` 150
+  (Werte-Menü), `home_garden_max` 3. Whiteboard angepasst.
+- **Häuser sind fest:** Bewohner laufen nicht mehr durch Gebäude und Häuser, sondern an der Wand entlang außen herum.
+  Über Felder, Wiesen, Gärten und die Lehmgrube dürfen sie weiter laufen. Liegt ihr Ziel im Gebäude (Unterstand) oder
+  stehen sie schon darin (z. B. gerade fertig gebaut), dürfen sie durch.
+- **Mehr Bewohner:**
+  - **Neuankömmlinge:** Mit jeder neuen Ausbaustufe kommen **3 Leute** durchs Tor („Die Kunde vom Lager an der Mauer
+    hat sich herumgesprochen …“), manchmal ein Paar (`newcomers_per_stage` 3, Werte-Menü).
+  - Überlebende kommen öfter: alle **180 s** statt 240 s, mit **Gasthaus +50 % je Stufe** öfter (`survivor_inn_bonus`).
+  - Kinder: Chance je Nacht für ein Paar mit Haus **0,45** statt 0,35 (Werte-Menü).
+
+### Nach Max' zweiter Rückmeldung (Chat vom 30.11.)
+- **Verhungert trotz 130 Essen – Ursache behoben:** Ein hungriger Bewohner im Lager konnte sofort wieder als Träger oder
+  Bauarbeiter eingeteilt werden, bevor er zum Essen kam (das konnte sich wiederholen). Jetzt: Wer hungrig ist, wird
+  nicht mehr eingeteilt (Träger, Karren, Bau erst ab Sättigung 33), und ein Träger mit Hunger legt seine Ladung ab und
+  geht essen. Außerdem: Wer an einer Hausecke 2 s kaum vorankommt, darf kurz durchgehen (kein Festhängen mehr).
+- **Karren wieder da (Wunsch Max):** **Karrenschuppen** im Baumenü (Stufe 1, 10 Holz, 1 Karrenfahrer je Stufe).
+  Der Fahrer übernimmt Transportaufträge ab **6 Waren** und nimmt **bis zu 15** auf einmal mit (Ernte, Heu,
+  Baumaterial, Holz …). Mit Ochsen im Dorf fährt der Karren schneller (Ochsenkarren, ×1,3). Der Karren ist sichtbar.
+  Werte: `cart_job_min` 6, `cart_capacity` 15 (Werte-Menü), `cart_ox_factor` 1,3.
+- **Bauen schneller:**
+  - Gebaut wird schon, **sobald das erste Material da ist** (so weit es reicht) – vorher erst bei vollständigem Material.
+    Fehlt Material, gehen die Bauleute so lange tragen.
+  - Baumaterial hat jetzt Vorrang 1,8 (vorher 1,2) vor anderen Transporten (`site_carry_prio`).
+  - 3 Bauleute je Baustelle (vorher 2), Arbeit pro Baustelle **35 s** (vorher 45).
+- **Noch mehr Bewohner:**
+  - **Höchstzahlen je Ausbaustufe angehoben:** 14 · 24 · 32 · 40 · 50 · 60 · 75 · 95 (vorher 10 · 18 · 25 · 32 · 40 ·
+    50 · 62 · 80).
+  - **Größere Trupps:** Hauptzug 5 Leute (vorher 3), Nachzügler 4 (davon 1 Kind, vorher 3). Zusammen 13. Whiteboard angepasst.
+  - **Überlebende** kommen jetzt **von Anfang an** (vorher erst, wenn alle Trupps da waren), alle **120 s** (vorher 180).
+- **Miniatur-Look (Wunsch Max):** Bildschirm-Effekt (`shaders/miniature.gdshader`, `scripts/miniature.gd`): Die Mitte um
+  den Helden ist scharf, nach außen wird es unscharf, dazu etwas kräftigere Farben – wie ein Foto von einer
+  Modelllandschaft. Im Werte-Menü ganz oben (Abschnitt „Ansicht“): an/aus, Unschärfe am Rand, Größe der scharfen Mitte.
+  **Am Handy auf die FPS achten** – der Effekt kostet etwas Leistung; falls es ruckelt, ausschalten und Bescheid sagen.
+  (Eine echte Kamera-Tiefenunschärfe gibt es im Renderer „Compatibility“ nicht, darum ein eigener Effekt.)
+- **Miniatur-Look „außen schwarz, nur Lichter leuchten“ (Build #91) wieder zurückgenommen** – Max fand die Version
+  davor (#89) besser. Stand jetzt: Ansicht wie #89 (Rand unscharf und dunkel, `miniature_dark` 0,75), aber das
+  **Wabern gibt es nur noch mit Wahnsinn** (ab 20 langsam stärker, bei 100 voll, `miniature_wave` 1). Ohne Wahnsinn
+  ist der Rand ruhig und glatt.
+- **Werte-Menü: gemerkte Werte einmal verworfen.** Max hatte aus Versehen Werte verstellt (die liegen nur in seinem
+  Browser, `user://einstellungen.json`). `Config.SETTINGS_VERSION` = 2: Beim nächsten Laden werden alte gemerkte
+  Werte verworfen (Lautstärke bleibt). Für später: Mit „Alles auf Standard“ im Werte-Menü geht das jederzeit selbst.
+
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
 
@@ -387,6 +494,11 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
 | Pilzstellen | 6 à 3 Nahrung, nachwachsen 150 s | 13 à 5 Nahrung, nachwachsen 120 s | Max: mehr Nahrung |
 | Pilzkeller | 1 Nahrung / 40 s | 1 Nahrung / 30 s | Max: mehr Nahrung |
 | Nahrung am Start | 15 | 25 | Max: mehr Nahrung |
+| Bauzeit (`build_seconds`) | 60 s | 45 s, dann 35 s | Max: etwas zu lang |
+| Bauleute je Baustelle | 2 | 3 | Max: Bauen dauert zu lange |
+| Überlebende (`survivor_interval`) | alle 240 s, erst nach allen Trupps | alle 120 s, von Anfang an (+ Gasthaus) | Max: mehr Bewohner |
+| Höchstzahl Bewohner Stufe 1/2/3 | 10/18/25 | 14/24/32 | Max: mehr Bewohner |
+| Kinder (`child_chance`) | 0,35 | 0,45 | Max: mehr Bewohner |
 | Bewohner-Leben | 25 | 40 | auf dem dunklen Weg zur Zone starben zu viele |
 | Kriecher bemerken Bewohner ab | 10 m, Biss alle 2 s | 7 m, Biss alle 2,5 s | ebenso |
 | Schaden an Bewohnern | voll | ×0,5 | Probelauf: Kriecher-Rudel vor dem Tor |

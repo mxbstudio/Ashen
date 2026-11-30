@@ -65,6 +65,10 @@ var tools := {"wood": 0, "stone": 0, "food": 0}   # Werkzeug-Stufen: Axt, Spitzh
 var day := 1                       # Tag (v0.4)
 var troops_arrived := 1            # Etappe 5: so viele Trupps sind schon da (1 = nur die Vorhut)
 var stage_reached := 1             # Etappe 6: erreichte Ausbaustufe (sinkt nicht wieder)
+var herd := {}                     # Etappe 7: alle Tiere des Dorfs, Art -> Anzahl (in Ställen oder grasen frei im Hain)
+var _loose_herd: Node3D            # sichtbare Tiere ohne Stall (im Hain)
+const AnimalsScript := preload("res://scripts/fortress/animals.gd")
+const PASTURE_POS := Vector3(-9.0, 0, 19.5)   # hier grasen Tiere ohne Stall (Hain hinter dem Lager)
 var day_time := 0.0                # s seit Tagesbeginn
 var huts: Array = []               # Bauplätze/Häuser der Bewohner
 var _last_phase := "work"
@@ -87,6 +91,10 @@ func _ready() -> void:
 		h.position = p
 		huts.append(h)
 	_make_training_post()
+	_loose_herd = AnimalsScript.new()
+	add_child(_loose_herd)
+	_loose_herd.position = PASTURE_POS
+	_loose_herd.area = Rect2(-3.5, -2.0, 7.0, 4.0)
 	for i in Config.residents_start:
 		var a := TAU * i / Config.residents_start
 		_add_resident(Vector3(cos(a), 0, sin(a)) * 3.5)
@@ -316,9 +324,14 @@ func advance(dt: float) -> void:
 	if _fire_dead:
 		return
 	# Gebäude produzieren – nur in der Arbeitszeit
+	_update_solid()
+	for h in huts:
+		h.grow_garden(dt)                # Gemüse in den eigenen Gärten wächst
 	for b in buildings:
-		if b.is_field():
-			b.grow(dt)                   # Getreide wächst auch nachts
+		if b.has_cells():
+			b.grow(dt)                   # Getreide und Gras wachsen auch nachts
+		if b.is_stall():
+			b.stall_tick(dt)             # Tiere fressen Heu rund um die Uhr
 		if phase() != "work" and b.kind != "tower":
 			continue
 		# Gebäude arbeiten nur in der Arbeitszeit, dafür entsprechend schneller – pro Tag liefern sie so viel wie früher
@@ -355,6 +368,7 @@ func advance(dt: float) -> void:
 		if changed:
 			_assign_jobs()
 		_auto_jobs()
+		house_animals()
 		_stage_step()
 	_clock_step(dt)
 	_needs_step(dt)
@@ -373,10 +387,10 @@ func advance(dt: float) -> void:
 	if ration_t > 0.0:
 		ration_t -= dt
 	# Überlebende finden das Licht
-	_survivor_acc += dt
+	_survivor_acc += dt * (1.0 + Config.survivor_inn_bonus * tavern_level())   # ein Gasthaus spricht sich herum
 	while _survivor_acc >= Config.survivor_interval:
 		_survivor_acc -= Config.survivor_interval
-		if residents.size() < stage_max_residents() and food >= Config.survivor_min_food and troops_arrived >= TROOPS.size():
+		if residents.size() < stage_max_residents() and food >= Config.survivor_min_food:   # jetzt auch schon vor den Trupps
 			var nr := _add_resident(Vector3(0, 0, -9.5))   # kommt durchs Tor herein
 			_assign_jobs()
 			Sfx.play_at("pickup", Vector3(0, 0, -9.5), 0.0, 0.0)
@@ -393,6 +407,7 @@ func room_for(id: String) -> float:
 		"holz": return wood_cap() - wood
 		"stein": return stone_cap() - stone
 		"getreide", "saatgut": return grain_cap() - amount(id)
+		"heu": return Config.hay_cap - amount(id)
 	if Goods.is_food(id):
 		return food_cap() - food
 	return 9999.0
@@ -408,6 +423,14 @@ func _transport_step() -> void:
 		return
 	var reqs := transport_requests()
 	for q in reqs:
+		# Karren (Wunsch Max): große Ladungen fährt ein Karrenfahrer, wenn einer frei ist
+		if int(q.get("avail", q["n"])) >= Config.cart_job_min:
+			var drv := _free_driver(q)
+			if drv:
+				var qc: Dictionary = q.duplicate()
+				qc["n"] = mini(int(q["avail"]), Config.cart_capacity)
+				drv.start_carry(qc)
+				continue
 		var carrier := _find_carrier(q)
 		if carrier == null:
 			continue
@@ -415,7 +438,24 @@ func _transport_step() -> void:
 	_builder_step()
 
 
+## Ein freier Karrenfahrer (Karrenschuppen) nahe der Abholstelle – oder null.
+func _free_driver(q: Dictionary) -> Node3D:
+	var src: Vector3 = q["from"].global_position
+	var best: Node3D = null
+	var best_d := INF
+	for r in residents:
+		if not r.is_driver() or r.state != 0 or not r._carry.is_empty() or r._cart_total() > 0 \
+				or r.hp < r.max_hp() * 0.6 or r.satiety < Config.hungry_below + 8.0 or r.is_exposed():
+			continue
+		var d: float = r.global_position.distance_squared_to(src)
+		if d < best_d:
+			best_d = d
+			best = r
+	return best
+
+
 ## Alle offenen Transportaufträge, wichtigste zuerst.
+## n = was ein Träger mitnimmt, avail = was insgesamt bereitliegt (so viel nimmt ein Karren).
 ## Auftrag: {from: Gebäude oder Lagerplatz, to: …, good, n, prio}
 func transport_requests() -> Array:
 	var reqs := []
@@ -430,10 +470,11 @@ func transport_requests() -> Array:
 				var miss: float = b.site_missing(g)
 				if not budget.has(g):
 					budget[g] = floorf(amount(g)) - _pending_pickup(g)
-				var n := int(minf(minf(ceilf(miss), budget[g]), Config.carrier_load))
+				var all := int(minf(minf(ceilf(miss), budget[g]), Config.cart_capacity))
+				var n := mini(all, Config.carrier_load)
 				if n >= 1:
-					budget[g] -= n
-					reqs.append({"from": stockpile, "to": b, "good": g, "n": n, "prio": 1.2})
+					budget[g] -= all
+					reqs.append({"from": stockpile, "to": b, "good": g, "n": n, "avail": all, "prio": Config.site_carry_prio})
 			continue
 		for g in b.output:
 			var dst: Node3D = stockpile
@@ -456,19 +497,29 @@ func transport_requests() -> Array:
 			# normalerweise erst eine volle Ladung abwarten (oder bis das Gebäude stillsteht)
 			if not urgent and n < Config.carrier_load and (not b.resting and b.output.get(g, 0.0) < b.output_cap()):
 				continue
-			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, Config.carrier_load)), "prio": prio})
+			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, Config.carrier_load)), "avail": int(n), "prio": prio})
 		var need: float = b.input_wanted()
 		var ig: String = b.input_good()
 		if ig == "holz":
 			if need >= 1.0 and spendable("wood") >= 1 and not fire_low:   # das Feuer geht vor
 				var n := int(minf(minf(need, spendable("wood")), Config.carrier_load))
-				reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "prio": 1.5})
+				reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "avail": int(minf(need, spendable("wood"))), "prio": 1.5})
 		elif ig != "":
-			# Kochstelle: Getreide vom Lagerplatz (wichtiger, wenn das Essen knapp wird)
+			# Kochstelle: Getreide vom Lagerplatz (wichtiger, wenn das Essen knapp wird) · Ställe: Heu
 			var have := floorf(amount(ig)) - _pending_pickup(ig)
 			var n2 := int(minf(minf(need, have), Config.carrier_load))
+			var pr := 2.5 if food_low else 1.6
+			if b.is_stall():
+				pr = 2.2 if not b.fed else 1.4
 			if n2 >= 1:
-				reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "prio": 2.5 if food_low else 1.6})
+				reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "avail": int(minf(need, have)), "prio": pr})
+		if b.is_field():
+			# Mist aus dem Lager aufs Feld (düngt beim Säen)
+			var mw: float = b.mist_wanted()
+			var mh := floorf(amount("mist")) - _pending_pickup("mist")
+			var n3 := int(minf(minf(mw, mh), Config.carrier_load))
+			if n3 >= 1:
+				reqs.append({"from": stockpile, "to": b, "good": "mist", "n": n3, "prio": 1.3})
 	reqs.sort_custom(func(a, b): return a["prio"] > b["prio"])
 	return reqs
 
@@ -755,8 +806,12 @@ const CORE_AREAS := [
 ## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Gasthaus, Karrenschuppen).
 ## Werkstatt und Wachturm entstehen aus den Ruinen; ältere Spielstände behalten ihre alten Gebäude.
 ## Etappe 6: Stufe 2 – Felder, Scheune (drischt), Kornspeicher, Hausgarten.
-const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse"], ["field", "barn", "granary", "garden"]]
-const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "field", "barn", "granary", "garden"]
+## Etappe 7: Stufe 3 – Wiese (Heu), Ställe, Lehmgrube.
+## Der Hausgarten ist kein eigenes Gebäude mehr (Wunsch Max): jeder Bewohner mit Haus legt sich selbst einen an (hut.gd).
+const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts"], ["field", "barn", "granary"],
+		["meadow", "cattle", "pigsty", "henhouse", "claypit"]]
+const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "field", "barn", "granary",
+		"meadow", "cattle", "pigsty", "henhouse", "claypit"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
 
@@ -773,7 +828,73 @@ func blocked_areas() -> Array:
 		out.append([p.x - sz.x / 2.0 - 0.4, p.z - sz.z / 2.0 - 0.4, p.x + sz.x / 2.0 + 0.4, p.z + sz.z / 2.0 + 1.0])
 	for b in buildings:
 		out.append(b.rect())
+	for h in huts:
+		if h.garden:
+			out.append(h.garden_rect())
 	return out
+
+
+## Darf an diesem Haus ein Garten angelegt werden? (gebaut, noch keiner, und die Fläche daneben ist frei)
+func garden_allowed(h: Node3D) -> bool:
+	if h == null or not h.built or h.garden:
+		return false
+	var g: Array = h.garden_rect()
+	if g[0] < BUILD_MIN.x - 2.0 or g[2] > BUILD_MAX.x + 2.0 or g[3] > BUILD_MAX.y:
+		return false
+	for a in blocked_areas():
+		if g[0] < a[2] - 0.01 and g[2] > a[0] + 0.01 and g[1] < a[3] - 0.01 and g[3] > a[1] + 0.01:
+			return false
+	return true
+
+
+# --- Feste Gebäude (Wunsch Max): Bewohner laufen nicht mehr hindurch ----------------------
+var _solid: Array = []             # [x0, z0, x1, z1] der festen Häuser (Felder, Wiesen, Gärten, Grube nicht)
+
+
+func _update_solid() -> void:
+	_solid.clear()
+	var m := 0.3                     # so viel Abstand halten sie zur Wand
+	for b in buildings:
+		if not b.built or b.has_cells() or b.kind == "garden" or b.kind == "claypit":
+			continue
+		var fp: Vector2 = b.footprint() / 2.0
+		if b.kind == "tower":
+			fp = Vector2(1.0, 1.0)
+		var p: Vector3 = b.position
+		_solid.append([p.x - fp.x - m, p.z - fp.y - m, p.x + fp.x + m, p.z + fp.y + m])
+	for h in huts:
+		if h.built:
+			var p: Vector3 = h.position
+			_solid.append([p.x - 0.75 - m, p.z - 0.75 - m, p.x + 0.75 + m, p.z + 0.75 + m])
+
+
+static func _inside(p: Vector3, r: Array) -> bool:
+	return p.x > r[0] and p.x < r[2] and p.z > r[1] and p.z < r[3]
+
+
+## Schritt eines Bewohners anpassen: Läuft er in ein Haus, geht er an der Wand entlang außen herum
+## (zur Ecke, die näher am Ziel liegt). Liegt das Ziel im Haus (Schlafplatz, Unterstand) oder steht er
+## schon darin, darf er durch.
+func avoid(from: Vector3, target: Vector3, step: Vector3) -> Vector3:
+	if _solid.is_empty():
+		return step
+	var o := global_position
+	var pos := from - o
+	var tgt := target - o
+	var np := pos + step
+	var len := step.length()
+	for r in _solid:
+		if not _inside(np, r) or _inside(tgt, r) or _inside(pos, r):
+			continue
+		if pos.x <= r[0] or pos.x >= r[2]:
+			# kommt von links/rechts: an der Wand entlang in z
+			var dz := signf(step.z) if absf(step.z) > len * 0.15 else (1.0 if tgt.z > (r[1] + r[3]) / 2.0 else -1.0)
+			step = Vector3(0, 0, dz * len)
+		else:
+			var dx := signf(step.x) if absf(step.x) > len * 0.15 else (1.0 if tgt.x > (r[0] + r[2]) / 2.0 else -1.0)
+			step = Vector3(dx * len, 0, 0)
+		np = pos + step
+	return step
 
 
 func _rect_of(p: Vector3, hs := Vector3.ZERO) -> Array:
@@ -814,7 +935,7 @@ func add_site(kind: String, pos: Vector3, ruin_id := "", cells := Vector2i.ZERO)
 	var b := Node3D.new()
 	b.set_script(BuildingScript)
 	b.kind = kind
-	if kind == "field":
+	if kind == "field" or kind == "meadow":
 		b.cells = cells if cells != Vector2i.ZERO else Config.field_cells_default
 	b.ruin_id = ruin_id
 	if ruin_id != "":
@@ -880,9 +1001,9 @@ func site_hands_needed() -> int:
 	for b in buildings:
 		if b.built:
 			continue
-		if b.materials_complete():
+		if b.has_site_work():
 			n += maxi(Config.builders_per_site - b.builders.size(), 0)
-		elif _site_can_get(b):
+		if not b.materials_complete() and _site_can_get(b):
 			carry = true
 	return n + (1 if carry else 0)
 
@@ -898,7 +1019,7 @@ func _site_can_get(b: Node3D) -> bool:
 ## Bauleute: Freie Bewohner im Lager gehen zu Baustellen, deren Material vollständig ist.
 func _builder_step() -> void:
 	for b in buildings:
-		if b.built or not b.materials_complete():
+		if b.built or not b.has_site_work():
 			continue
 		b.builders = b.builders.filter(func(w): return is_instance_valid(w) and w.building_site() == b)
 		while b.builders.size() < Config.builders_per_site:
@@ -931,11 +1052,13 @@ func site_work(b: Node3D, amount: float) -> void:
 		remove_ruin(b.ruin_id)
 	# den Helden nicht im neuen Haus einsperren
 	var player := get_tree().get_first_node_in_group("player")
-	if player and not b.is_field() and b.kind != "garden":   # über Feld und Garten kann man laufen
+	if player and not b.has_cells() and b.kind != "garden" and b.kind != "claypit":   # über Feld, Wiese, Garten, Grube kann man laufen
 		var r: Array = b.rect()
 		var pp: Vector3 = player.global_position
 		if pp.x > r[0] and pp.x < r[2] and pp.z > r[1] and pp.z < r[3]:
 			player.global_position = b.work_spot()
+	if b.is_stall():
+		house_animals()
 	_assign_jobs()
 	Sfx.play_at("gate", b.global_position, 0.0, 0.0)
 	message.emit(("%s repariert" if b.ruin_id != "" else "%s fertig gebaut") % b.display_name())
@@ -970,7 +1093,8 @@ func _assign_jobs() -> void:
 		if r.is_free() and not _in_building(r):
 			free.append(r)
 	free.sort_custom(func(a, b): return (a.state == 0 and not a.auto_job) and not (b.state == 0 and not b.auto_job))
-	for kind in ["kitchen", "barn", "field", "garden", "woodcutter", "gatherer", "mushroom", "scrapyard", "workshop", "carts", "tower"]:
+	for kind in ["kitchen", "barn", "field", "cattle", "henhouse", "pigsty", "garden", "meadow", "woodcutter", "gatherer",
+			"claypit", "mushroom", "scrapyard", "workshop", "carts", "tower"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue
@@ -1440,6 +1564,7 @@ func _clock_step(dt: float) -> void:
 			"night":
 				message.emit("Nachtruhe – die Dunkelheit wird stärker")
 				_night_births()
+				_night_breeding()
 
 
 ## Hunger und Müdigkeit. Ohne jede Sättigung verliert man Leben – und verhungert.
@@ -1670,17 +1795,21 @@ func shelter_bed(r: Node3D) -> Vector3:
 ## Die Karawane kommt in drei Trupps (Whiteboard von Max). Trupp 1 (Vorhut) ist am Start schon da:
 ## Config.residents_start Leute und start_stock(). Trupp 2 und 3 kommen am Morgen ihres Tages durchs Tor.
 ## Tiere (Hühner, Kuh, Schweine) und der Pflug kommen erst mit den Ställen und Feldern (Etappen 6–7).
+## Etappe 7: Die Tiere kommen mit (Whiteboard): Hauptzug 2 Ochsen (am Karren) und 6 Hühner, Nachzügler Kuh, 2 Schweine, Pflug.
 const TROOPS := [
 	{"name": "Vorhut"},
-	{"name": "Hauptzug", "day": "troop2_day", "people": 3, "children": 0,
+	{"name": "Hauptzug", "day": "troop2_day", "people": 5, "children": 0,
 		"goods": {"getreide": 70, "holz": 40, "saatgut": 60, "werkzeug": 5, "speere": 4, "boegen": 2,
-			"pfeile": 120, "salz": 10, "heilkraeuter": 10}},
-	{"name": "Nachzügler", "day": "troop3_day", "people": 3, "children": 1,
-		"goods": {"getreide": 35, "werkzeug": 2, "speere": 2}},
+			"pfeile": 120, "salz": 10, "heilkraeuter": 10},
+		"animals": {"ochse": 2, "huhn": 6}},
+	{"name": "Nachzügler", "day": "troop3_day", "people": 4, "children": 1,
+		"goods": {"getreide": 35, "werkzeug": 2, "speere": 2, "pflug": 1},
+		"animals": {"kuh": 1, "schwein": 2}},
 ]
 
 ## Einwohner je Ausbaustufe (Entscheidung mit Max): [Mindestzahl, Höchstzahl]
-const STAGE_RESIDENTS := [[5, 10], [10, 18], [15, 25], [20, 32], [28, 40], [35, 50], [45, 62], [55, 80]]
+## Max (30.11.): „Man braucht noch mehr Bewohner“ – Höchstzahlen angehoben (vorher 10, 18, 25, 32, 40, 50, 62, 80).
+const STAGE_RESIDENTS := [[5, 14], [10, 24], [15, 32], [20, 40], [28, 50], [35, 60], [45, 75], [55, 95]]
 
 
 ## Ausbaustufe des Dorfs (1–8). Einmal erreicht, bleibt sie (auch wenn ein Bewohner stirbt).
@@ -1694,6 +1823,10 @@ func next_stage_needs() -> Array:
 		return [["Getreidefeld", _has_built("field")], ["Scheune", _has_built("barn")],
 				["Kornspeicher", _has_built("granary")],
 				["%d Bewohner" % Config.stage2_residents, residents.size() >= Config.stage2_residents]]
+	if stage_reached == 2:
+		return [["Wiese", _has_built("meadow")], ["Rinderstall", _has_built("cattle")],
+				["Lehmgrube", _has_built("claypit")],
+				["%d Bewohner" % Config.stage3_residents, residents.size() >= Config.stage3_residents]]
 	return []
 
 
@@ -1717,6 +1850,23 @@ func _stage_step() -> void:
 	mood_shock(8.0)
 	message.emit("Ausbaustufe %d erreicht! Bis zu %d Bewohner – Überlebende finden jetzt eher zu euch." % [
 			stage_reached, stage_max_residents()])
+	_newcomers()
+
+
+## Neuankömmlinge (Wunsch Max: mehr Bewohner): Mit jeder neuen Ausbaustufe spricht sich das Lager an der Mauer
+## herum – eine kleine Gruppe kommt durchs Tor (nur so viele, wie Platz ist).
+func _newcomers() -> void:
+	var n := mini(Config.newcomers_per_stage, stage_max_residents() - residents.size())
+	if n <= 0:
+		return
+	var names := []
+	for k in n:
+		var r := _add_resident(Vector3(-1.0 + k * 1.0, 0, -9.3))
+		names.append(r.res_name)
+	if n >= 2 and _rng.randf() < 0.5:
+		bond(find_resident(names[0]), find_resident(names[1]), "Paar")
+	_assign_jobs()
+	message.emit("Die Kunde vom Lager an der Mauer hat sich herumgesprochen: %s kommen dazu." % ", ".join(names))
 
 
 func stage_max_residents() -> int:
@@ -1759,8 +1909,132 @@ func _troop_arrives(i: int) -> void:
 	Sfx.play_at("gate", Vector3(0, 0, -9.5), 0.0, 0.0)
 	message.emit("Trupp %d (%s) ist angekommen: %s" % [i + 1, t["name"], ", ".join(names)])
 	message.emit("Mitgebracht: " + ", ".join(parts))
+	var an: Dictionary = t.get("animals", {})
+	if not an.is_empty():
+		var ap := []
+		for sp in an:
+			herd[sp] = herd.get(sp, 0) + int(an[sp])
+			ap.append("%d %s" % [an[sp], animal_name(sp, an[sp])])
+		house_animals()
+		message.emit("Tiere: %s – ohne Stall grasen sie im Hain (Bauen → Stufe 3: Ställe, Wiese für Heu)." % ", ".join(ap))
 	if t["goods"].has("saatgut"):
 		message.emit("Mit dem Saatgut lassen sich Felder bestellen: Bauen → Stufe 2 (Getreidefeld, Scheune, Kornspeicher).")
+	if t["goods"].has("pflug"):
+		message.emit("Mit dem Pflug ziehen Ochsen im Rinderstall die Felder doppelt so schnell um.")
 	if troops_arrived >= TROOPS.size():
 		message.emit("Die Karawane ist vollständig.")
 
+
+
+# --- Vieh (Etappe 7 der Mauer) -------------------------------------------------------------
+## Alle Tiere stehen in herd. Ställe nehmen so viele auf, wie Platz ist (house_animals), der Rest grast im Hain:
+## ohne Stall fressen sie kein Heu, geben aber auch nichts (keine Milch, Eier, Mist) und vermehren sich nicht.
+## Im Stall fressen Rinder und Schweine Heu (Träger bringen es von der Wiese über den Lagerplatz).
+## Ochsen im Stall + Pflug: Felder schneller anlegen und säen. Schlachten (Lager-Menü) gibt Fleisch – fehlt aber später.
+
+const ANIMAL_NAMES := {"ochse": ["Ochse", "Ochsen"], "kuh": ["Kuh", "Kühe"], "schwein": ["Schwein", "Schweine"],
+		"huhn": ["Huhn", "Hühner"]}
+
+
+func animal_name(sp: String, n := 1) -> String:
+	var a: Array = ANIMAL_NAMES.get(sp, [sp, sp])
+	return a[0] if n == 1 else a[1]
+
+
+func herd_total() -> int:
+	var n := 0
+	for sp in herd:
+		n += herd[sp]
+	return n
+
+
+## Tiere auf die Ställe verteilen (Kühe vor Ochsen, damit es Milch gibt). Der Rest grast im Hain.
+func house_animals() -> void:
+	var left := herd.duplicate()
+	for b in buildings:
+		if not b.is_stall() or not b.built:
+			continue
+		var room: int = b.stall_room()
+		var a := {}
+		var order: Array = {"cattle": ["kuh", "ochse"], "pigsty": ["schwein"], "henhouse": ["huhn"]}[b.kind]
+		for sp in order:
+			var n := mini(int(left.get(sp, 0)), room)
+			if n > 0:
+				a[sp] = n
+				left[sp] = left[sp] - n
+				room -= n
+		b.set_animals(a)
+	var loose := {}
+	for sp in left:
+		if left[sp] > 0:
+			loose[sp] = left[sp]
+	if _loose_herd:
+		_loose_herd.set_animals(loose)
+
+
+## Tiere, die gerade in einem Stall stehen: Art -> Anzahl.
+func housed() -> Dictionary:
+	var d := {}
+	for b in buildings:
+		if b.is_stall() and b.built:
+			for sp in b.animals:
+				d[sp] = d.get(sp, 0) + b.animals[sp]
+	return d
+
+
+## Ochsen (satt im Stall) + Pflug: Anlegen und Säen gehen schneller (× Config.plow_factor).
+func plow_factor() -> float:
+	if amount("pflug") < 1.0:
+		return 1.0
+	for b in buildings:
+		if b.kind == "cattle" and b.built and b.fed and b.animals.get("ochse", 0) > 0:
+			return Config.plow_factor
+	return 1.0
+
+
+func meat_of(sp: String) -> int:
+	match sp:
+		"ochse", "kuh": return Config.meat_cattle
+		"schwein": return Config.meat_pig
+	return Config.meat_hen
+
+
+## Ein Tier schlachten (Lager-Menü): Fleisch ins Lager. Zuerst eins ohne Stall.
+func slaughter(sp: String) -> bool:
+	if herd.get(sp, 0) <= 0:
+		return false
+	herd[sp] -= 1
+	var meat := meat_of(sp)
+	add_good("fleisch", meat)
+	house_animals()
+	message.emit("%s geschlachtet: +%d Fleisch (noch %d %s)" % [animal_name(sp), meat, herd[sp], animal_name(sp, herd[sp])])
+	return true
+
+
+## Nachts: satte Tiere im Stall bekommen manchmal Nachwuchs (wenn Platz ist).
+func _night_breeding() -> void:
+	var born := []
+	for b in buildings:
+		if not b.is_stall() or not b.built or not b.fed:
+			continue
+		var free: int = b.stall_room() - b.animal_count()
+		if free <= 0:
+			continue
+		var a: Dictionary = b.animals
+		match b.kind:
+			"cattle":
+				if a.get("kuh", 0) >= 1 and a.get("ochse", 0) >= 1 and _rng.randf() < Config.breed_cattle_chance:
+					var sp := "kuh" if _rng.randf() < 0.5 else "ochse"
+					herd[sp] = herd.get(sp, 0) + 1
+					born.append("ein Kalb (%s)" % animal_name(sp))
+			"pigsty":
+				if a.get("schwein", 0) >= 2 and _rng.randf() < Config.breed_pig_chance:
+					herd["schwein"] = herd.get("schwein", 0) + 1
+					born.append("ein Ferkel")
+			"henhouse":
+				if a.get("huhn", 0) >= 2 and _rng.randf() < Config.breed_hen_chance:
+					herd["huhn"] = herd.get("huhn", 0) + 1
+					born.append("ein Küken")
+	if not born.is_empty():
+		house_animals()
+		message.emit("Nachwuchs im Stall: " + ", ".join(born))

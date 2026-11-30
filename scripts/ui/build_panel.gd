@@ -189,13 +189,13 @@ func _rebuild() -> void:
 		else:
 			_box.add_child(_note("%s: wird repariert" % name))
 	for st in fortress.BUILD_STAGES.size():
-		_box.add_child(_section("Neu bauen – Stufe %d" % (st + 1) + (" (Felder)" if st == 1 else "")))
-		if st == 1:
+		_box.add_child(_section("Neu bauen – Stufe %d" % (st + 1) + ["", " (Felder)", " (Vieh)"][mini(st, 2)]))
+		if st == fortress.stage():
 			_box.add_child(_note(_stage_note()))
 		for kind in fortress.BUILD_STAGES[st]:
 			var c := _cost_of(kind)
 			var btn := UiStyle.button("%s – %s\n%s" % [Building.NAMES[kind], Building.cost_text(c), _desc(kind)],
-					Color(0.95, 0.7, 0.35) if st == 0 else Color(0.85, 0.85, 0.4), 21, Vector2(0, 100))
+					[Color(0.95, 0.7, 0.35), Color(0.85, 0.85, 0.4), Color(0.6, 0.85, 0.5)][mini(st, 2)], 21, Vector2(0, 100))
 			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			btn.pressed.connect(_start_placing.bind(kind))
 			_box.add_child(btn)
@@ -226,12 +226,13 @@ func _stage_note() -> String:
 
 
 func _cost_of(kind: String) -> Dictionary:
-	if kind == "field":
-		return {"holz": Building.field_cost(_cells if _cells != Vector2i.ZERO else Config.field_cells_default)}
-	var c := {"holz": Building.base_cost(kind)}
-	if kind == "tower":
-		c["stein"] = Config.cost_tower_stone
-	return c
+	return Building.kind_cost(kind, _cells if _sizable(kind) else Vector2i.ZERO)
+
+
+## Feld und Wiese werden frei aufgezogen (Breite/Länge in Rasterfeldern).
+func _sizable(kind := "") -> bool:
+	var k := kind if kind != "" else _placing
+	return k == "field" or k == "meadow"
 
 
 func _desc(kind: String) -> String:
@@ -242,6 +243,11 @@ func _desc(kind: String) -> String:
 		"barn": return "1 Arbeitsplatz: drischt die Garben vom Feld zu Getreide und legt Saatgut zurück"
 		"granary": return "+%d Platz für Getreide und für Saatgut" % Config.granary_bonus
 		"garden": return "1 Arbeitsplatz: Gemüse (ohne Saatgut)"
+		"meadow": return "Größe frei. Mäher machen Heu, das Gras wächst von selbst nach – Heu begrenzt das Vieh"
+		"cattle": return "Für Ochsen und Kühe (%d Plätze), 1 Melker: Milch und Mist. Ochsen + Pflug: Felder schneller" % Config.stall_cattle
+		"pigsty": return "Für Schweine (%d Plätze): vermehren sich, geben Mist – Fleisch als Reserve" % Config.stall_pigs
+		"henhouse": return "Für Hühner (%d Plätze), 1 Hühnermagd: Eier (picken selbst, kein Heu)" % Config.stall_hens
+		"claypit": return "1 Arbeitsplatz: Lehm (für Rinder- und Schweinestall)"
 		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"gatherer": return "2 Sammler: sammeln Pilze bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"shelter": return "%d Schlafplätze für Bewohner ohne Haus" % Config.shelter_beds
@@ -250,7 +256,7 @@ func _desc(kind: String) -> String:
 		"mushroom": return "1 Arbeitsplatz: Pilze"
 		"workshop": return "1 Arbeitsplatz: Bögen (braucht Holz)"
 		"tavern": return "Bewohner essen hier besser"
-		"carts": return "1 Karren holt Waren von den Lagerplätzen draußen"
+		"carts": return "1 Karrenfahrer: fährt große Ladungen (bis %d) – Ernte, Heu, Baumaterial. Mit Ochsen schneller" % Config.cart_capacity
 		"tower": return "Bewohner schießen vom Turm, der Held kann hinauf"
 	return ""
 
@@ -302,8 +308,8 @@ func _repair(id: String) -> void:
 
 func _start_placing(kind: String) -> void:
 	_placing = kind
-	_cells = Config.field_cells_default if kind == "field" else Vector2i.ZERO
-	_size_row.visible = kind == "field"
+	_cells = Config.field_cells_default if _sizable(kind) else Vector2i.ZERO
+	_size_row.visible = _sizable(kind)
 	_menu.visible = false
 	_place_ui.visible = true
 	_make_helpers()
@@ -357,22 +363,22 @@ func _find_free_near(p: Vector3) -> Vector3:
 
 ## Halbe Größe der Vorschau in m (Feld: nach Rasterfeldern), Vector2.ZERO = normales Gebäude.
 func _half() -> Vector2:
-	return Vector2(_cells) * fortress.GRID / 2.0 if _placing == "field" else Vector2.ZERO
+	return Vector2(_cells) * fortress.GRID / 2.0 if _sizable() else Vector2.ZERO
 
 
 func _clamp_area(p: Vector3) -> Vector3:
-	var h := _half() if _placing == "field" else Vector2.ONE * Building.SIZE / 2.0
+	var h := _half() if _sizable() else Vector2.ONE * Building.SIZE / 2.0
 	return Vector3(clampf(p.x, fortress.BUILD_MIN.x + h.x, fortress.BUILD_MAX.x - h.x), 0,
 			clampf(p.z, fortress.BUILD_MIN.y + h.y, fortress.BUILD_MAX.y - h.y))
 
 
 func _snap(p: Vector3) -> Vector3:
-	return fortress.snap_cells(p, _cells) if _placing == "field" else fortress.snap(p)
+	return fortress.snap_cells(p, _cells) if _sizable() else fortress.snap(p)
 
 
 ## Feld größer/kleiner machen (Knöpfe bzw. Umschalt + Pfeile).
 func _resize(what: String) -> void:
-	if _placing != "field":
+	if not _sizable():
 		return
 	var c := _cells
 	match what:
@@ -392,7 +398,7 @@ func _set_pos(p: Vector3) -> void:
 	_free_pos = _clamp_area(p)
 	_pos = _snap(_free_pos)
 	_pos = _clamp_area(_pos)
-	if _placing == "field":
+	if _sizable():
 		_pos = _snap(_pos)            # nach dem Begrenzen wieder aufs Raster
 	if _ghost:
 		_ghost.position = _pos + Vector3(0, 0.02, 0)
@@ -403,13 +409,13 @@ func _set_pos(p: Vector3) -> void:
 	_plate_mat.albedo_color = Color(col, 0.35)
 	_ok_btn.disabled = not ok
 	var title: String = Building.NAMES[_placing]
-	if _placing == "field":
+	if _sizable():
 		title += " %d × %d Rasterfelder (%d × %d m)" % [_cells.x, _cells.y, _cells.x * 2, _cells.y * 2]
 		for k in _size_btns:
 			var v: int = _cells.x if k.begins_with("w") else _cells.y
 			_size_btns[k].disabled = v <= Config.field_cells_min if k.ends_with("-") else v >= Config.field_cells_max
 	_info.text = "%s – %s\n%s" % [title, Building.cost_text(_cost_of(_placing)),
-			("Hier ist Platz. Ziehen oder tippen zum Verschieben." + ("\nGröße: Knöpfe unten (am PC Umschalt + Pfeile)." if _placing == "field" else ""))
+			("Hier ist Platz. Ziehen oder tippen zum Verschieben." + ("\nGröße: Knöpfe unten (am PC Umschalt + Pfeile)." if _sizable() else ""))
 			if ok else "Nicht hier: %s" % why]
 
 
@@ -464,7 +470,7 @@ func _make_helpers() -> void:
 	plate.position.y = 0.03
 	plate.name = "Plate"
 	_ghost.add_child(plate)
-	if _placing == "field" or _placing == "garden":
+	if _sizable() or _placing == "garden" or _placing == "claypit":
 		_update_ghost_size()
 		return                         # Feld und Garten: nur die Fläche, kein Haus
 	var house := MeshInstance3D.new()
@@ -482,7 +488,7 @@ func _update_ghost_size() -> void:
 	if _ghost == null or not _ghost.has_node("Plate"):
 		return
 	var pl: PlaneMesh = _ghost.get_node("Plate").mesh
-	pl.size = Vector2(_cells) * fortress.GRID if _placing == "field" else Vector2(Building.SIZE, Building.SIZE)
+	pl.size = Vector2(_cells) * fortress.GRID if _sizable() else Vector2(Building.SIZE, Building.SIZE)
 
 
 ## Stelle auf dem Boden unter einem Bildschirmpunkt.
@@ -549,7 +555,7 @@ func _input(event: InputEvent) -> void:
 		elif event.is_action_pressed("move_down"):
 			dir = Vector2.DOWN
 		if dir != Vector2.ZERO:
-			if _placing == "field" and Input.is_key_pressed(KEY_SHIFT):
+			if _sizable() and Input.is_key_pressed(KEY_SHIFT):
 				# Umschalt + Pfeile: Feld breiter/schmaler bzw. länger/kürzer
 				_resize({Vector2.LEFT: "w-", Vector2.RIGHT: "w+", Vector2.UP: "h-", Vector2.DOWN: "h+"}[dir])
 			else:

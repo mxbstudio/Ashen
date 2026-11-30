@@ -7,7 +7,6 @@ extends Control
 @export var fortress: Node3D
 @export var touch_controls: Control
 
-const STAGE := 1                   # aktuelle Ausbaustufe (kommt in Etappe 5)
 
 var _open_button: Button
 var _box: VBoxContainer
@@ -82,7 +81,7 @@ func _rebuild() -> void:
 			var n: float = fortress.amount(id)
 			if id == "boegen":
 				n = fortress.bows_total()
-			if n <= 0.0 and Goods.DEFS[id]["stage"] > STAGE:
+			if n <= 0.0 and Goods.DEFS[id]["stage"] > fortress.stage():
 				continue
 			rows.append([id, n])
 		if rows.is_empty():
@@ -92,6 +91,7 @@ func _rebuild() -> void:
 		_box.add_child(h)
 		for r in rows:
 			_box.add_child(_row(r[0], r[1]))
+	_animal_rows()
 	var away: Dictionary = fortress.goods_outside_stock()
 	if not away.is_empty():
 		var parts := []
@@ -107,6 +107,39 @@ func _rebuild() -> void:
 	_box.add_child(UiStyle.label("Gegessen wird zuerst, was schnell verdirbt – Getreide zuletzt. "
 			+ "Ohne Werkzeug geht jede Arbeit nur halb so schnell.", 20, Color(1, 1, 1, 0.55)))
 	UiStyle.pass_touch(_box)
+
+
+## Tiere (Etappe 7): wie viele, wie viele im Stall – und Schlachten (gibt Fleisch, fehlt aber später bei Zucht und Pflug).
+func _animal_rows() -> void:
+	if fortress.herd_total() <= 0:
+		return
+	var h := UiStyle.label("Tiere", 30, Color(1, 0.75, 0.4))
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_box.add_child(h)
+	var inside: Dictionary = fortress.housed()
+	for sp in ["ochse", "kuh", "schwein", "huhn"]:
+		var n: int = fortress.herd.get(sp, 0)
+		if n <= 0:
+			continue
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var st: int = inside.get(sp, 0)
+		var where := "alle im Stall" if st >= n else ("%d im Stall, %d grasen im Hain" % [st, n - st] if st > 0 else "grasen im Hain (kein Stall)")
+		var l := UiStyle.label("%d %s\n(%s)" % [n, fortress.animal_name(sp, n), where], 22)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		var b := UiStyle.button("Schlachten\n+%d Fleisch" % fortress.meat_of(sp), Color(1, 0.55, 0.45), 19, Vector2(170, 70))
+		b.pressed.connect(func():
+			fortress.slaughter(sp)
+			_rebuild())
+		row.add_child(b)
+		_box.add_child(row)
+	var tip := "Tiere als Reserve: Schlachten hilft jetzt, fehlt später bei Zucht und Pflug."
+	if fortress.amount("pflug") >= 1.0:
+		tip += " Pflug: " + ("Ochsen pflügen – Felder gehen doppelt so schnell." if fortress.plow_factor() < 1.0
+				else "braucht satte Ochsen im Rinderstall.")
+	_box.add_child(UiStyle.label(tip, 20, Color(1, 1, 1, 0.55)))
 
 
 func _row(id: String, n: float) -> Control:
@@ -133,6 +166,7 @@ func _amount_text(id: String, n: float) -> String:
 	match id:
 		"holz": return "%d / %d" % [int(n), fortress.wood_cap()]
 		"stein": return "%d / %d" % [int(n), fortress.stone_cap()]
+		"heu": return "%d / %d" % [int(n), Config.hay_cap]
 	return str(int(n))
 
 

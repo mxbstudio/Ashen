@@ -98,11 +98,12 @@ func _collect() -> Dictionary:
 			"stock": fortress.stock.duplicate(), "tool_wear": fortress.tool_wear,
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
-			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "stage": fortress.stage_reached, "zone_jobs": fortress.zone_jobs,
+			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "stage": fortress.stage_reached, "herd": fortress.herd, "zone_jobs": fortress.zone_jobs,
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
 			"huts": fortress.huts.map(func(h): return h.built),
+			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),
 			"buildings": [],
 		},
 		"shrines": get_tree().get_nodes_in_group("shrines").map(func(sh): return sh.opened),
@@ -126,11 +127,12 @@ func _collect() -> Dictionary:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
 				"progress": b.progress, "ruin": b.ruin_id})
-		if b.is_field():
+		if b.has_cells():
 			var e: Dictionary = d["fort"]["buildings"].back()
 			e["cells"] = [b.cells.x, b.cells.y]
 			e["cell_state"] = b.cell_state.duplicate()
 			e["cell_t"] = b.cell_t.duplicate()
+			e["cell_mist"] = b.cell_mist.duplicate()
 	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
 	for r in fortress.residents:
 		var c: Dictionary = r.carried()
@@ -262,7 +264,20 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress._survivor_acc = float(f.get("survivor", 0.0))
 	fortress.troops_arrived = int(f.get("troops", fortress.TROOPS.size()))   # ältere Stände: alle Trupps sind schon da
 	fortress.stage_reached = int(f.get("stage", 1))
+	# Tiere (Etappe 7): ältere Stände bekommen die Tiere der Trupps, die schon angekommen sind
+	fortress.herd = {}
+	if f.has("herd"):
+		for k in f["herd"]:
+			fortress.herd[str(k)] = int(f["herd"][k])
+	else:
+		for i in range(1, mini(fortress.troops_arrived, fortress.TROOPS.size())):
+			var an: Dictionary = fortress.TROOPS[i].get("animals", {})
+			for k in an:
+				fortress.herd[k] = fortress.herd.get(k, 0) + int(an[k])
+		if fortress.troops_arrived >= fortress.TROOPS.size() and fortress.amount("pflug") < 1.0:
+			fortress.add_good("pflug", 1.0)
 	_apply_buildings(f.get("buildings", []))
+	fortress.house_animals()
 	# Bewohner: v2 mit Name/Eigenschaften/Stimmung, v1 nur mit Leben
 	var list: Array = f.get("residents", [])
 	var with_identity := not list.is_empty() and typeof(list[0]) == TYPE_DICTIONARY
@@ -291,6 +306,11 @@ func _apply_fortress(f: Dictionary) -> void:
 		if bool(hb[i]):
 			fortress.huts[i].built = true
 			fortress.huts[i]._build_visual()
+	var hg: Array = f.get("hut_gardens", [])
+	for i in mini(hg.size(), fortress.huts.size()):
+		if bool(hg[i][0]) and fortress.huts[i].built:
+			fortress.huts[i].veg = float(hg[i][1])
+			fortress.huts[i].make_garden()
 	if with_identity:
 		for h in fortress.huts:
 			h.residents.clear()
@@ -352,12 +372,14 @@ func _apply_buildings(saved) -> void:
 			b.input[str(k)] = float(e["input"][k])
 		if b.built and b.ruin_id != "":
 			fortress.remove_ruin(b.ruin_id)
-		if b.is_field():
+		if b.has_cells():
 			var st: Array = e.get("cell_state", [])
 			var tt: Array = e.get("cell_t", [])
+			var mm: Array = e.get("cell_mist", [])
 			for i in mini(st.size(), b.cell_state.size()):
 				b.cell_state[i] = int(st[i])
 				b.cell_t[i] = float(tt[i]) if i < tt.size() else 0.0
+				b.cell_mist[i] = int(mm[i]) if i < mm.size() else 0
 			b.grow(0.0)
 		b.update_label()
 

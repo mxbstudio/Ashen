@@ -33,7 +33,7 @@ var fire_refill_range := 3.5       # m – so nah ran, um die Laterne aufzufüll
 var food_start := 25               # Getreide der Vorhut (Etappe 5: Getreide muss erst zu Brei gekocht werden)
 var food_seconds_per_person := 300.0 # 1 Nahrung pro Bewohner und Tag (Etappe 5, vorher 75)
 var residents_start := 4          # Vorhut: 3 Arbeiter + Zimmermann (Etappe 5, vorher 7)
-var survivor_interval := 240.0     # s – so oft findet ein Überlebender das Licht (+1 Bewohner) – erst wenn alle Trupps da sind
+var survivor_interval := 120.0     # s – so oft findet ein Überlebender das Licht (+1 Bewohner) – erst wenn alle Trupps da sind
 var residents_max := 12            # (alt) – seit Etappe 6 gilt die Höchstzahl der Ausbaustufe (fortress.STAGE_RESIDENTS)
 var survivor_min_food := 3         # nur wenn mindestens so viel Nahrung da ist
 var scrapyard_seconds_per_wood := 45.0   # Trümmerhof
@@ -76,8 +76,62 @@ var granary_bonus := 150           # Kornspeicher: + so viel je Stufe
 var cost_garden := 4               # Hausgarten: Gemüse ohne Saatgut
 var garden_seconds := 40.0         # s pro Gemüse und Arbeiter
 var stage2_residents := 10         # Ausbaustufe 2: so viele Bewohner + Feld, Scheune und Kornspeicher
+# --- Stufe 3: Vieh (Etappe 7 der Mauer) ---
+var cost_meadow_per_cells := 4     # Wiese kostet 1 Holz (Zaun) je so viele Rasterfelder
+var meadow_grow_seconds := 300.0   # s, bis gemähtes Gras wieder schnittreif ist (1 Tag, wächst von selbst nach)
+var meadow_mow_seconds := 4.0      # s Arbeit je Rasterfeld beim Mähen
+var meadow_yield := 1              # Heu je Rasterfeld und Schnitt
+var meadow_cells_per_mower := 8    # je so viele Rasterfelder ein Mäher (1–4)
+var hay_cap := 120                 # so viel Heu passt ins Lager
+var cost_cattle := 10              # Rinderstall: Holz (+ Lehm)
+var cost_cattle_clay := 4
+var cost_pigsty := 6               # Schweinestall: Holz (+ Lehm)
+var cost_pigsty_clay := 2
+var cost_henhouse := 5             # Hühnerstall: Holz
+var cost_claypit := 4              # Lehmgrube: Holz
+var claypit_seconds := 30.0        # s pro Lehm und Arbeiter
+var clay_cap := 60                 # Lehmgrube ruht, wenn so viel Lehm im Lager liegt
+var stall_cattle := 4              # Plätze im Rinderstall je Stufe (Ochsen und Kühe)
+var stall_pigs := 4                # Plätze im Schweinestall je Stufe
+var stall_hens := 8                # Plätze im Hühnerstall je Stufe
+var hay_cattle := 2.0              # Heu je Rind und Tag
+var hay_pig := 1.0                 # Heu je Schwein und Tag (Hühner picken selbst)
+var milk_per_cow := 3.0            # Milch je Kuh und Tag (mit Melker)
+var eggs_per_hen := 0.5            # Eier je Huhn und Tag (mit Hühnermagd)
+var mist_cattle := 1.0             # Mist je Rind und Tag
+var mist_pig := 0.5                # Mist je Schwein und Tag
+var field_mist_bonus := 2          # gedüngtes Rasterfeld: so viele Garben mehr
+var plow_factor := 0.5             # Ochsen + Pflug: Anlegen und Säen dauern nur so lange (×)
+var breed_cattle_chance := 0.25    # je Nacht: Kalb, wenn Kuh + Ochse satt im Stall stehen und Platz ist
+var breed_pig_chance := 0.5        # je Nacht: Ferkel, wenn 2 Schweine satt im Stall stehen
+var breed_hen_chance := 0.5        # je Nacht: Küken, wenn 2 Hühner im Stall sind
+var meat_cattle := 10              # Fleisch beim Schlachten
+var meat_pig := 8
+var meat_hen := 1
+var stage3_residents := 15         # Ausbaustufe 3: so viele Bewohner + Wiese, Rinderstall, Lehmgrube
+# --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
+# --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
+var miniature := true
+var miniature_blur := 7.0          # Unschärfe am Rand (Bildpunkte)
+var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
+var miniature_wave := 1.0          # Wabern bei vollem Wahnsinn (beginnt ab Wahnsinn 20, 0 = nie)
+var miniature_inner := 0.22        # so weit (Anteil der Bildbreite) ist es um die Mitte scharf
+var skill_xp_base := 90.0          # s Übung für Stufe 1; Stufe n braucht base × (1 + 2 + … + n) s (Stufe 5: 1350 s)
+var skill_bonus := 0.1             # je Stufe so viel schneller (+10 %)
+var skill_max := 5
+var combat_xp_per_shot := 3.0      # Kampf-Übung je Schuss (wie 3 s Training am Übungsplatz)
+# --- Eigener Garten am Haus (Wunsch Max, ersetzt den Hausgarten als Gebäude) ---
+var home_garden_build_time := 20.0 # s Arbeit, bis der Garten angelegt ist
+var home_garden_seconds := 150.0   # s, bis ein Gemüse reif ist (2 am Tag)
+var home_garden_max := 3           # so viel reifes Gemüse hält ein Garten
+# --- Zuzug (Wunsch Max: mehr Bewohner) ---
+var newcomers_per_stage := 3       # so viele kommen, wenn eine neue Ausbaustufe erreicht ist
+var survivor_inn_bonus := 0.5      # Gasthaus: Überlebende kommen je Stufe um so viel öfter (+50 %)
 var cart_capacity := 15            # so viel passt auf einen Karren
 var cart_speed := 2.2              # m/s mit Karren (etwas langsamer als zu Fuß)
+var cart_job_min := 6             # Karren im Lager (Wunsch Max): ab so viel Ware fährt ein Karren statt eines Trägers
+var cart_ox_factor := 1.3          # mit Ochsen im Dorf fährt der Karren so viel schneller (Ochsenkarren)
+var site_carry_prio := 1.8         # Vorrang für Baumaterial (vorher 1,2 – Baustellen warteten zu lange)
 var cart_min_load := 4             # erst ab so viel Vorrat fährt ein Karren zu einem Lagerplatz
 var depot_cap := 20                # so viel passt je Rohstoff auf einen Lagerplatz an der Fackel
 var bow_craft_seconds := 60.0      # s pro Bogen und Bewohner in der Werkstatt
@@ -115,8 +169,8 @@ var no_tool_speed := 0.5           # ohne Werkzeug: Arbeit nur halb so schnell
 var carrier_load := 4              # Träger: so viel trägt einer auf einmal (Etappe 3)
 var carrier_speed := 2.6           # Träger: Tempo m/s
 # --- Bauen (Etappe 4 der Mauer) ---
-var build_seconds := 60.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
-var builders_per_site := 2         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
+var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
+var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
 var cost_tower_stone := 4          # Wachturm braucht zusätzlich Stein
 var food_per_node := 5            # Nahrung pro Pilzstelle (v0.1: 3)
 var resource_regrow := 120.0       # s, bis eine leere Pilzstelle nachwächst (v0.1: 150)
@@ -335,7 +389,7 @@ var own_carry := 5                 # so viel trägt man in der Freizeit für sic
 var train_seconds_per_level := 120.0 # s Training für eine Kampf-Stufe
 var combat_max := 5
 var courtship_needed := 25.0       # s gemeinsame Zeit am Feuer, bis zwei ein Paar werden
-var child_chance := 0.35           # pro Nacht für ein Paar mit Haus
+var child_chance := 0.45           # pro Nacht für ein Paar mit Haus (vorher 0,35 – Max: mehr Bewohner)
 var child_grow := 600.0            # s bis ein Kind erwachsen ist (2 Tage)
 
 # --- Wahnsinn (v0.3) -----------------------------------------------------------
@@ -399,6 +453,9 @@ var autosave_interval := 20.0      # s zwischen zwei automatischen Speicherungen
 
 
 const SETTINGS_PATH := "user://einstellungen.json"
+## Wird diese Zahl erhöht, werden die im Browser gemerkten Werte einmal verworfen (Lautstärke bleibt).
+## 2: Max hatte aus Versehen Werte verstellt (30.11.).
+const SETTINGS_VERSION := 2
 var _defaults := {}                # Werte, auf die "Neu starten" zurücksetzt
 var _originals := {}               # Werte genau wie in dieser Datei
 
@@ -416,6 +473,7 @@ func _ready() -> void:
 ## Im Werte-Menü verstellte Werte im Browser merken (bleiben auch nach dem Schließen erhalten).
 func save_settings(extra := {}) -> void:
 	var changed := extra.duplicate()
+	changed["_v"] = SETTINGS_VERSION
 	for k in _originals:
 		if get(k) != _originals[k]:
 			changed[k] = get(k)
@@ -436,6 +494,8 @@ func _load_settings() -> Dictionary:
 	f.close()
 	if typeof(d) != TYPE_DICTIONARY:
 		return {}
+	if int(d.get("_v", 0)) != SETTINGS_VERSION:
+		return {"sfx": d["sfx"]} if d.has("sfx") else {}   # alte Werte verwerfen, nur die Lautstärke behalten
 	for k in d:
 		if _originals.has(k):
 			var old = _originals[k]
