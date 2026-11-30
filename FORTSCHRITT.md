@@ -15,11 +15,13 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Zuerst Max' Rückmeldung zu Etappe 7 „Stufe 3 Vieh“ und den Änderungen danach einholen** (Build #91): Wiese/Heu-Menge, Ställe, Tiere im
-Pferch, Schlachten im Lager-Menü, Mist auf den Feldern, Ochsenpflug, Zucht, Lehmgrube, Bedingung für Ausbaustufe 3.
-Außerdem: Können der Bewohner, eigene Gärten, feste Häuser (hängt jemand fest?), Karren, Bautempo, Zahl der Bewohner,
-Miniatur-Look (FPS am Handy!) und ob noch jemand trotz Essen verhungert.
-Danach **Etappe 8 „Stufen 4–5“** (Whiteboard Spalten „4 Brot und Bier“ und „5 Werkzeug und Bau“):
+**Kurz Max' Rückmeldung zum Balancing einholen** (Builds #93–#95, Chat vom 30.11., dritter Chat): Ist es jetzt schwer
+genug? Einbruch ins Lager, Belagerung jede Nacht (Nacht 2 ohne Wachturm vermutlich hart), Gegner +8 % je Tag, weniger
+Vorräte (Garten, Pilze, Bäume 40 Holz, Sammeln 6 s), Energie-Pausen bei 15 %, breiteres Lager (x ±48).
+Alle Werte stehen im Werte-Menü. **Werkzeug** gibt es bisher nur von den Trupps (5 + 5 + 2 = 12) – Max hat danach
+gefragt, die **Schmiede in Etappe 8 ist deshalb wichtig**.
+Danach **Etappe 8 „Stufen 4–5“** (Max: „Dann bitte mit Etappe 8 weitermachen“; Whiteboard Spalten „4 Brot und Bier“
+und „5 Werkzeug und Bau“):
 - Stufe 4 (20–40 Einwohner): **Backofen** (Brot), **Brauerei** (Bier), weitere Felder. Engpass: **Brennholz** für Ofen
   und Brauerei. Offene Frage an Max: Die Wassermühle kommt laut Whiteboard erst in Stufe 7 – backt der Ofen bis dahin
   direkt aus Getreide (Handmühle im Backhaus)?
@@ -42,7 +44,13 @@ Danach **Etappe 8 „Stufen 4–5“** (Whiteboard Spalten „4 Brot und Bier“
   Godot zum Testen in der Claude-Umgebung herunterladen (4.7.2); Testskripte (SceneTree, `-s res://tests/…`,
   `--fixed-fps 30`) vorher den Spielstand `user://mauer_spielstand.json` löschen lassen und `paused` jedes Bild
   zurücksetzen (Ereignisse pausieren). Bildschirmfoto geht mit `xvfb-run … --rendering-driver opengl3`.
-  Testskripte nicht committen.
+  Testskripte nicht committen (`tests/` steht in `.git/info/exclude`). Nützlich war ein Schnelldurchlauf mit
+  `Engine.time_scale = 4`, Belagerungen aus (`siege_first_night` = 99) und einem Bauplan über `fortress.place_blocker()`
+  + `fortress.add_site(kind, pos, "", cells)` – so lässt sich der Vorrat je Tag mit alten und neuen Werten vergleichen.
+  Config im Testskript über `root.get_node("Config")` ansprechen (der Autoload-Name ist dort noch nicht bekannt).
+  Neu seit dem Balancing: Einbruch `enemy_base._raid_think()`, `siege.raiding`, `fortress.plunder()`;
+  Gegner-Stärke `EnemyBase.power_on_day()`; Energie/Pause `resident.on_break`, `_start_break()`, `_break_step()`;
+  Lagerbreite `world.CAMP_HALF_X`, Baugebiet `fortress.BUILD_MIN/MAX`, Hain gesperrt in `CORE_AREAS`.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4
