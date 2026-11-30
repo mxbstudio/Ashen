@@ -15,11 +15,30 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Zuerst Max' Rückmeldung zu Etappe 7 „Stufe 3 Vieh“ und den Änderungen danach einholen** (Build #91): Wiese/Heu-Menge, Ställe, Tiere im
-Pferch, Schlachten im Lager-Menü, Mist auf den Feldern, Ochsenpflug, Zucht, Lehmgrube, Bedingung für Ausbaustufe 3.
-Außerdem: Können der Bewohner, eigene Gärten, feste Häuser (hängt jemand fest?), Karren, Bautempo, Zahl der Bewohner,
-Miniatur-Look (FPS am Handy!) und ob noch jemand trotz Essen verhungert.
-Danach **Etappe 8 „Stufen 4–5“** (Whiteboard Spalten „4 Brot und Bier“ und „5 Werkzeug und Bau“):
+Stand: Etappen 1–7 fertig, dazu Max' Rückmeldungen (Build #91, PR #10). Reihenfolge für den neuen Chat:
+
+**1. Max' Rückmeldung zu Build #91 einholen und einarbeiten:** Wiese/Heu-Menge, Ställe, Tiere im Pferch, Schlachten
+im Lager-Menü, Mist auf den Feldern, Ochsenpflug, Zucht, Lehmgrube, Bedingung für Ausbaustufe 3. Außerdem: Können der
+Bewohner, eigene Gärten, feste Häuser (hängt jemand fest?), Karren, Bautempo, Zahl der Bewohner, Miniatur-Look
+(FPS am Handy! Wabern nur bei Wahnsinn) und ob noch jemand trotz Essen verhungert.
+
+**2. Balance – das Spiel ist zu leicht (Max, 30.11.):** „Man hat von allem zu viel, und die Gegner sind zu wenige oder
+zu schwach.“ Mit Max klären, was sich am meisten zu reichlich anfühlt, dann gezielt nachstellen. Stellschrauben:
+- **Zu viel Vorrat/Ertrag:** Trupps bringen viel mit (Getreide 25/70/35, Holz 20/40, Werkzeug 5/5/2, Saatgut 20/60),
+  100 Holz pro Baum (`tree_wood`), Lagergrenze Nahrung 400 (`food_cap`), Feld 3 Garben (+2 mit Mist), Kuh 3 Milch,
+  Huhn ½ Ei, eigene Gärten, Pilze. Seit dem letzten Chat kommen außerdem viel mehr Bewohner (Überlebende alle 120 s
+  von Anfang an, Neuankömmlinge je Stufe, höhere Höchstzahlen) – mehr Hände = mehr von allem.
+  Möglich: weniger Startgut, weniger Holz pro Baum, Verderb (Milch, Fleisch, Gemüse halten nicht ewig), mehr Verbrauch
+  (Holz für Häuser/Feuer im Winter-Ersatz), Essen pro Bewohner höher.
+- **Gegner zu wenige/zu schwach:** Belagerungen nur jede 2. Nacht (`siege_every` 2), 18 Angreifer (+6 je Belagerung,
+  `siege_size`/`siege_growth`), Torleben 200, höchstens 16 Gegner gleichzeitig (`max_enemies`, Leistung!).
+  Möglich: **Teil von Etappe 10 vorziehen – Anstürme an Ausbaustufe und Tage koppeln** (größeres Dorf lockt mehr an),
+  stärkere/neue Gegnerarten in Belagerungen, Gegner greifen auch Bewohner und Gebäude an (siehe „Für später gemerkt“:
+  Lager plündern, Turm-Schützen jagen), Tor stärker beanspruchen. Achtung Handy-Leistung bei mehr Gegnern.
+- Vorgehen: Max fragen, ob Balance vor Etappe 8 kommt (Empfehlung: ja, kurz – sonst wird jede neue Stufe noch leichter).
+  Werte im Werte-Menü anbieten, damit Max selbst probieren kann; danach fest in `config.gd`.
+
+**3. Danach Etappe 8 „Stufen 4–5“** (Whiteboard Spalten „4 Brot und Bier“ und „5 Werkzeug und Bau“):
 - Stufe 4 (20–40 Einwohner): **Backofen** (Brot), **Brauerei** (Bier), weitere Felder. Engpass: **Brennholz** für Ofen
   und Brauerei. Offene Frage an Max: Die Wassermühle kommt laut Whiteboard erst in Stufe 7 – backt der Ofen bis dahin
   direkt aus Getreide (Handmühle im Backhaus)?
@@ -532,6 +551,7 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
 - HUD-Übersicht: oben links Festung (Feuer/Holz mit Restzeit bzw. „Feuer flackert …“ als Vorzeichen, Nahrung, Bewohner); oben rechts Leben, Laterne, Tränke, Stufe/EP, Trage, Vorrat; oben Mitte Belagerung/Boss; Mitte kurze Meldungen; unten Skill-Leiste mit Marker über Joystick/Dash/Trank.
 
 ## Für eine spätere Etappe gemerkt (Max)
+- **Spiel zu leicht** (Max, 30.11.): von allem zu viel, Gegner zu wenige/zu schwach – steht als Punkt 2 unter „Nächster Chat“.
 - ~~**Bewohner mit eigenständigem Leben**~~ → in v0.4 umgesetzt.
 - **Mehr Gegner und abwechslungsreichere Belagerungen** (Max: „noch nicht“, später): Gegner, die gezielt Systeme
   angreifen (Lagerplätze/Karren plündern, unter der Mauer durchgraben, Turm-Schützen jagen), Angriffe von mehreren
