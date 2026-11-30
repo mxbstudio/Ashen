@@ -12,6 +12,7 @@ const MAX_LEVEL := 3
 
 @export var kind := "storehouse"   # Stufe 1: kitchen, woodcutter, gatherer, shelter, storehouse · Stufe 2: field, barn, granary, garden
                                    # Stufe 3: meadow, cattle, pigsty, henhouse, claypit
+                                   # Stufe 4: bakery, brewery · Stufe 5: sawmill, charcoal, mine, smelter, smithy, timber
                                    # alt: scrapyard, mushroom, tower, workshop, carts, tavern
 
 var level := 0                     # 0 = noch nicht gebaut
@@ -62,7 +63,43 @@ const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "granary": "Kornspei
 		"kitchen": "Kochstelle", "woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte", "shelter": "Unterstand",
 		"storehouse": "Vorratslager", "scrapyard": "Trümmerhof",
 		"meadow": "Wiese", "cattle": "Rinderstall", "pigsty": "Schweinestall", "henhouse": "Hühnerstall", "claypit": "Lehmgrube",
-		"mushroom": "Pilzkeller", "tower": "Wachturm", "workshop": "Werkstatt", "carts": "Karrenschuppen", "tavern": "Gasthaus"}
+		"mushroom": "Pilzkeller", "tower": "Wachturm", "workshop": "Werkstatt", "carts": "Karrenschuppen", "tavern": "Gasthaus",
+		"bakery": "Backhaus", "brewery": "Brauerei", "sawmill": "Zimmerei", "charcoal": "Köhlerei", "mine": "Eisenmine",
+		"smelter": "Rennofen", "smithy": "Schmiede", "timber": "Fachwerkhaus"}
+var _rest_why := ""                # Werkstätten (Etappe 8): warum sie gerade ruhen
+
+
+## Werkstätten der Stufen 4–5 (Etappe 8 der Mauer): Rezept = Zutaten (Träger bringen sie vom Lagerplatz)
+## -> Ware (liegt am Gebäude, bis ein Träger sie abholt). Die Mine braucht keine Zutaten.
+## Das Backhaus hat eine Handmühle (Entscheidung Max): es backt direkt aus Getreide, bis später die Wassermühle kommt.
+static func recipe(k: String) -> Dictionary:
+	match k:
+		"bakery": return {"in": {"getreide": Config.bakery_grain, "holz": Config.bakery_wood}, "out": "brot",
+				"n": Config.bakery_bread, "secs": Config.bakery_seconds}
+		"brewery": return {"in": {"getreide": Config.brewery_grain, "holz": Config.brewery_wood}, "out": "bier",
+				"n": Config.brewery_beer, "secs": Config.brewery_seconds}
+		"sawmill": return {"in": {"holz": 1}, "out": "bretter", "n": Config.sawmill_boards, "secs": Config.sawmill_seconds}
+		"charcoal": return {"in": {"holz": Config.charcoal_wood}, "out": "holzkohle", "n": Config.charcoal_out,
+				"secs": Config.charcoal_seconds}
+		"mine": return {"in": {}, "out": "eisenerz", "n": 1, "secs": Config.mine_seconds}
+		"smelter": return {"in": {"eisenerz": Config.smelter_ore, "holzkohle": Config.smelter_coal}, "out": "eisen",
+				"n": 1, "secs": Config.smelter_seconds}
+		"smithy": return {"in": {"eisen": 1, "holzkohle": Config.smithy_coal}, "out": "werkzeug", "n": 1,
+				"secs": Config.smithy_seconds}
+	return {}
+
+
+func is_crafter() -> bool:
+	return not recipe(kind).is_empty()
+
+
+## „2 Getreide + 1 Holz → 3 Brot“
+static func recipe_text(k: String) -> String:
+	var r := recipe(k)
+	var parts := []
+	for g in r["in"]:
+		parts.append("%d %s" % [r["in"][g], Goods.name_of(g)])
+	return ("%s → " % " + ".join(parts) if not parts.is_empty() else "") + "%d %s" % [r["n"], Goods.name_of(r["out"])]
 
 
 func display_name() -> String:
@@ -85,7 +122,8 @@ func skill_cat() -> String:
 	match kind:
 		"field", "meadow", "garden", "barn": return "feld"
 		"cattle", "pigsty", "henhouse": return "vieh"
-		"kitchen", "workshop", "claypit": return "handwerk"
+		"kitchen", "workshop", "claypit", "bakery", "brewery", "sawmill", "charcoal", "smelter", "smithy": return "handwerk"
+		"mine": return "sammeln"
 		"scrapyard": return "holz"
 		"mushroom": return "sammeln"
 	return ""
@@ -175,6 +213,14 @@ static func base_cost(kind: String) -> int:
 		"pigsty": return Config.cost_pigsty
 		"henhouse": return Config.cost_henhouse
 		"claypit": return Config.cost_claypit
+		"bakery": return Config.cost_bakery
+		"brewery": return Config.cost_brewery
+		"sawmill": return Config.cost_sawmill
+		"charcoal": return Config.cost_charcoal
+		"mine": return Config.cost_mine
+		"smelter": return Config.cost_smelter
+		"smithy": return Config.cost_smithy
+		"timber": return Config.cost_timber
 	return 0
 
 
@@ -190,6 +236,20 @@ static func kind_cost(k: String, c := Vector2i.ZERO) -> Dictionary:
 		"tower": d["stein"] = Config.cost_tower_stone
 		"cattle": d["lehm"] = Config.cost_cattle_clay
 		"pigsty": d["lehm"] = Config.cost_pigsty_clay
+		"bakery": d["stein"] = Config.cost_bakery_stone
+		"brewery": d["lehm"] = Config.cost_brewery_clay
+		"sawmill": d["stein"] = Config.cost_sawmill_stone
+		"charcoal": d["lehm"] = Config.cost_charcoal_clay
+		"mine": d["bretter"] = Config.cost_mine_boards
+		"smelter":
+			d["stein"] = Config.cost_smelter_stone
+			d["lehm"] = Config.cost_smelter_clay
+		"smithy":
+			d["stein"] = Config.cost_smithy_stone
+			d["bretter"] = Config.cost_smithy_boards
+		"timber":
+			d["lehm"] = Config.cost_timber_clay
+			d["bretter"] = Config.cost_timber_boards
 	return d
 
 
@@ -314,7 +374,7 @@ func can_improve() -> bool:
 
 
 func needs_worker() -> bool:
-	return kind != "storehouse" and kind != "tavern" and kind != "shelter" and kind != "granary"
+	return kind != "storehouse" and kind != "tavern" and kind != "shelter" and kind != "granary" and kind != "timber"
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -344,6 +404,9 @@ func update_need(fort: Node) -> bool:
 			resting = fort.amount("lehm") >= Config.clay_cap if not resting else fort.amount("lehm") >= Config.clay_cap * 0.85
 		"cattle", "pigsty", "henhouse":
 			resting = animal_count() == 0
+		"bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy":
+			_rest_why = _craft_rest(fort)
+			resting = _rest_why != ""
 		"barn":
 			var garben: float = input.get("garben", 0.0) + incoming.get("garben", 0.0) + fort.amount("garben")
 			for f in fort.buildings:
@@ -369,7 +432,29 @@ func rest_reason() -> String:
 		"meadow": return "Gras wächst" if _ripe_cells() == 0 else "Heulager voll"
 		"claypit": return "genug Lehm"
 		"cattle", "pigsty", "henhouse": return "keine Tiere"
+	if is_crafter():
+		return _rest_why
 	return ""
+
+
+## Werkstatt (Etappe 8): Warum soll sie ruhen? "" = sie wird gebraucht.
+## Ruht, wenn eine Zutat weder im Lager noch am Gebäude ist, oder wenn genug von der Ware da ist.
+func _craft_rest(fort: Node) -> String:
+	var r := recipe(kind)
+	for g in r["in"]:
+		if fort.amount(g) + input.get(g, 0.0) + incoming.get(g, 0.0) < r["in"][g]:
+			return "%s fehlt" % Goods.name_of(g)
+	var o: String = r["out"]
+	var full: bool
+	if o == "werkzeug":
+		var target: float = Config.tools_target + floorf(fort.residents.size() / 5.0)
+		full = fort.amount(o) >= (target if not resting else target - 1.0)
+		return "genug Werkzeug" if full else ""
+	if Goods.is_food(o):
+		full = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
+		return "Nahrungslager voll" if full else ""
+	full = fort.room_for(o) < r["n"] if not resting else fort.room_for(o) < Config.good_cap * 0.15
+	return ("Lager voll (%s)" % Goods.name_of(o)) if full else ""
 
 
 func wanted_workers() -> int:
@@ -422,6 +507,11 @@ func description(l := 1) -> String:
 		"henhouse": return "Platz für %d Hühner, 1 Hühnermagd – je Huhn %.1f Eier am Tag (picken selbst)" % [
 				stall_room(l), Config.eggs_per_hen]
 		"claypit": return "%s, je 1 Lehm alle %d s (für Ställe, später Fachwerk)" % [_places(l), int(Config.claypit_seconds)]
+		"bakery", "brewery", "sawmill", "charcoal", "smelter", "smithy":
+			return "%s, je %s alle %d s" % [_places(l), recipe_text(kind), int(recipe(kind)["secs"])]
+		"mine": return "%s, je 1 Eisenerz alle %d s (aus dem Fels unter der Mauer)" % [_places(l), int(Config.mine_seconds)]
+		"timber": return "%d Betten für Bewohner ohne eigenes Haus – sicher und gemütlich (Stimmung +%d)" % [
+				Config.timber_beds * l, int(Config.timber_mood)]
 		"garden": return "%s, je 1 Gemüse alle %d s (ohne Saatgut)" % [_places(l), int(Config.garden_seconds)]
 		"kitchen":
 			if l >= 2:
@@ -576,10 +666,15 @@ func _update_label() -> void:
 		t += "\nHolz da: %d" % int(input.get("holz", 0.0))
 	if kind == "kitchen" and built:
 		t += "\nGetreide da: %d" % int(input.get("getreide", 0.0))
+	if is_crafter() and built and kind != "mine":
+		var have := []
+		for g in recipe(kind)["in"]:
+			have.append("%s %d" % [Goods.name_of(g), int(input.get(g, 0.0))])
+		t += "\nda: " + " · ".join(have)
 	if kind == "barn" and built:
 		t += "\nGarben da: %d" % int(input.get("garben", 0.0))
 	_label.text = t
-	_label.position.y = 4.4 if kind == "tower" else (1.4 if has_cells() or kind == "garden" or kind == "claypit" else 3.2)
+	_label.position.y = 4.4 if kind == "tower" or kind == "timber" else (1.4 if has_cells() or kind == "garden" or kind == "claypit" else 3.2)
 
 
 ## Bauen bzw. eine Stufe verbessern (Kosten zieht die Festung ab).
@@ -647,6 +742,14 @@ func _build_house() -> void:
 				_add_box(Vector3(0.22, 0.8, 0.22), Vector3(sx * 1.3, 0.4, sz * 1.1), wall)
 		_add_box(Vector3(3.0, 1.6, 2.6), Vector3(0, 1.6, 0), wall)
 		_add_box(Vector3(3.4, 0.35, 3.0), Vector3(0, 2.55, 0), roof)
+	elif kind == "charcoal":
+		_build_charcoal(wall)
+	elif kind == "mine":
+		_build_mine(wall, roof)
+	elif kind == "smelter":
+		_build_smelter(wall)
+	elif kind == "timber":
+		_build_timber(roof)
 	elif house_size != Vector3.ZERO:
 		# repariertes Gebäude in der alten Ruine: so groß wie die Ruine
 		var hs := house_size
@@ -674,6 +777,64 @@ func _build_house() -> void:
 			var pot := StandardMaterial3D.new()
 			pot.albedo_color = Color(0.15, 0.15, 0.17)
 			_add_box(Vector3(0.5, 0.4, 0.5), Vector3(0, 0.4, 1.9), pot)
+		if kind == "bakery" or kind == "smithy":
+			# Backofen (Kuppel aus Stein) bzw. Esse mit Glut und Amboss, dazu ein Schornstein
+			var stone := StandardMaterial3D.new()
+			stone.albedo_color = Color(0.55, 0.52, 0.5)
+			var ember := StandardMaterial3D.new()
+			ember.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			ember.albedo_color = Color(1.0, 0.45, 0.12)
+			_add_box(Vector3(0.45, 1.4, 0.45), Vector3(1.1, 2.9, -0.8), stone)
+			if kind == "bakery":
+				var dome := MeshInstance3D.new()
+				var sm := SphereMesh.new()
+				sm.radius = 0.75
+				sm.height = 1.1
+				dome.mesh = sm
+				dome.material_override = stone
+				dome.position = Vector3(0, 0.3, 1.95)
+				_house.add_child(dome)
+				_add_box(Vector3(0.4, 0.3, 0.1), Vector3(0, 0.3, 2.68), ember)
+				var bread := StandardMaterial3D.new()
+				bread.albedo_color = Color(0.75, 0.5, 0.25)
+				for i in 3:
+					_add_box(Vector3(0.3, 0.15, 0.2), Vector3(-1.3 + i * 0.35, 0.55, 1.8), bread)
+				_add_box(Vector3(1.2, 0.08, 0.5), Vector3(-0.95, 0.45, 1.8), wall)   # Brett mit Broten
+			else:
+				_add_box(Vector3(1.0, 0.7, 0.8), Vector3(-0.6, 0.35, 1.9), stone)   # Esse
+				_add_box(Vector3(0.6, 0.08, 0.5), Vector3(-0.6, 0.72, 1.9), ember)
+				var iron := StandardMaterial3D.new()
+				iron.albedo_color = Color(0.2, 0.2, 0.22)
+				_add_box(Vector3(0.25, 0.45, 0.25), Vector3(0.7, 0.22, 1.9), wall)   # Klotz
+				_add_box(Vector3(0.6, 0.15, 0.25), Vector3(0.7, 0.52, 1.9), iron)    # Amboss
+		if kind == "brewery":
+			# Fässer und ein Braukessel vor dem Haus
+			var barrel := StandardMaterial3D.new()
+			barrel.albedo_color = Color(0.55, 0.35, 0.18)
+			for i in 3:
+				var b := MeshInstance3D.new()
+				var cm := CylinderMesh.new()
+				cm.top_radius = 0.3
+				cm.bottom_radius = 0.3
+				cm.height = 0.7
+				b.mesh = cm
+				b.material_override = barrel
+				b.position = Vector3(-1.2 + i * 0.7, 0.35, 1.95)
+				_house.add_child(b)
+			var pot := StandardMaterial3D.new()
+			pot.albedo_color = Color(0.6, 0.4, 0.2)
+			_add_box(Vector3(0.7, 0.6, 0.7), Vector3(1.3, 0.3, 1.9), pot)
+		if kind == "sawmill":
+			# Sägebock mit Stamm und ein Stapel Bretter
+			var logs := StandardMaterial3D.new()
+			logs.albedo_color = Color(0.5, 0.32, 0.18)
+			var planks := StandardMaterial3D.new()
+			planks.albedo_color = Color(0.75, 0.56, 0.32)
+			_add_box(Vector3(0.15, 0.6, 0.15), Vector3(-1.2, 0.3, 1.9), logs)
+			_add_box(Vector3(0.15, 0.6, 0.15), Vector3(0.2, 0.3, 1.9), logs)
+			_add_box(Vector3(1.8, 0.3, 0.3), Vector3(-0.5, 0.75, 1.9), logs)
+			for i in 4:
+				_add_box(Vector3(1.2, 0.06, 0.4), Vector3(1.1, 0.04 + i * 0.07, 2.0), planks)
 		if kind == "woodcutter":
 			# Holzstapel neben der Hütte
 			var logs := StandardMaterial3D.new()
@@ -783,6 +944,12 @@ func _add_flag() -> void:
 	if has_cells() or kind == "garden" or kind == "claypit":
 		return   # Feld, Wiese, Garten und Grube haben kein Dach
 	var top := 4.4 if kind == "tower" else (3.25 if kind == "barn" else (2.05 if is_stall() else 2.35))
+	if kind == "timber":
+		top = 4.05
+	elif kind == "charcoal" or kind == "smelter":
+		top = 2.0
+	elif kind == "mine":
+		top = 1.8
 	var x := -0.7 + 0.7 * _flags.size()
 	var pole := _add_box(Vector3(0.06, 0.9, 0.06), Vector3(x, top + 0.45, 0), m)
 	var flag := _add_box(Vector3(0.4, 0.25, 0.04), Vector3(x + 0.2, top + 0.75, 0), m)
@@ -869,6 +1036,8 @@ func advance(dt: float) -> Dictionary:
 				output[g] = output.get(g, 0.0) + 1.0
 				out["made"] += 1
 				_update_label()
+		"bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy":
+			out["made"] = _craft(dt * work)
 		"kitchen":
 			# Brei kochen: 1 Getreide (vom Träger gebracht) -> 1 Brei in den Abhol-Puffer
 			_timer += dt * work
@@ -895,6 +1064,31 @@ func advance(dt: float) -> Dictionary:
 				out["bows"] += 1
 				out["made"] += 1
 	return out
+
+
+## Werkstatt (Etappe 8): nach Rezept herstellen – Zutaten aus dem Vorrat am Gebäude, Ware in den Abhol-Puffer.
+func _craft(amount: float) -> int:
+	var r := recipe(kind)
+	var secs: float = maxf(r["secs"], 1.0)
+	var o: String = r["out"]
+	var made := 0
+	_timer += amount
+	while _timer >= secs:
+		var ok: bool = output.get(o, 0.0) + r["n"] <= output_cap()
+		for g in r["in"]:
+			if input.get(g, 0.0) < r["in"][g]:
+				ok = false
+		if not ok:
+			_timer = secs   # wartet auf Zutaten bzw. bis abgeholt ist
+			break
+		_timer -= secs
+		for g in r["in"]:
+			input[g] -= r["in"][g]
+		output[o] = output.get(o, 0.0) + r["n"]
+		made += r["n"]
+	if made > 0:
+		_update_label()
+	return made
 
 
 ## Herstellen in den Ausgabe-Puffer. Ist er voll, wartet das Gebäude.
@@ -931,6 +1125,24 @@ func output_free(good: String) -> float:
 func input_good() -> String:
 	return {"workshop": "holz", "kitchen": "getreide", "field": "saatgut", "barn": "garben",
 			"cattle": "heu", "pigsty": "heu"}.get(kind, "")
+
+
+## Alle Güter, die Träger herbringen sollen (Werkstätten der Stufen 4–5 brauchen mehrere).
+func input_goods() -> Array:
+	if is_crafter():
+		return recipe(kind)["in"].keys()
+	var g := input_good()
+	return [] if g == "" else [g]
+
+
+## Wie viel von diesem Gut soll noch gebracht werden?
+func input_need(g: String) -> float:
+	if not is_crafter():
+		return input_wanted() if g == input_good() else 0.0
+	if not built or resting or workers.is_empty():
+		return 0.0
+	var per: float = recipe(kind)["in"].get(g, 0)
+	return maxf(per * 3.0 - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)   # Vorrat für 3 Durchgänge
 
 
 ## Wie viel soll vorrätig sein? Werkstatt: Holz für zwei Bögen · Kochstelle: Getreide für 6 Brei.
@@ -1220,6 +1432,100 @@ func _build_stall(wall: Material, roof: Material) -> void:
 	shape.position = Vector3(0, 1.0, -1.2)
 	body.add_child(shape)
 	_house.add_child(body)
+
+
+## Köhlerei: rauchender Kohlenmeiler (Erdhügel), Holzstapel und ein kleiner Unterstand.
+func _build_charcoal(wall: Material) -> void:
+	var earth := StandardMaterial3D.new()
+	earth.albedo_color = Color(0.18, 0.16, 0.14)
+	var mound := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 1.3
+	sm.height = 1.6
+	mound.mesh = sm
+	mound.material_override = earth
+	mound.position = Vector3(-0.3, 0.1, 0.2)
+	_house.add_child(mound)
+	var smoke := StandardMaterial3D.new()
+	smoke.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke.albedo_color = Color(0.6, 0.6, 0.6, 0.35)
+	for i in 3:
+		_add_box(Vector3(0.3 + i * 0.15, 0.3, 0.3 + i * 0.15), Vector3(-0.3 + i * 0.1, 1.1 + i * 0.45, 0.2), smoke)
+	var logs := StandardMaterial3D.new()
+	logs.albedo_color = Color(0.5, 0.32, 0.18)
+	for i in 3:
+		_add_box(Vector3(0.22, 0.22, 1.4), Vector3(1.3, 0.12 + i * 0.22, 0.2), logs)
+	_add_box(Vector3(0.8, 0.1, 0.8), Vector3(1.3, 1.4, -1.2), wall)
+	for sx in [-1, 1]:
+		_add_box(Vector3(0.08, 1.4, 0.08), Vector3(1.3 + sx * 0.35, 0.7, -1.2), wall)
+
+
+## Eisenmine: Stolleneingang mit Holzrahmen (zur Mauer hin, in den Fels), Erzhaufen und eine Lore.
+func _build_mine(wall: Material, roof: Material) -> void:
+	var rock := StandardMaterial3D.new()
+	rock.albedo_color = Color(0.4, 0.38, 0.37)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.05, 0.05, 0.06)
+	var ore := StandardMaterial3D.new()
+	ore.albedo_color = Color(0.5, 0.35, 0.3)
+	_add_box(Vector3(3.4, 1.8, 1.6), Vector3(0, 0.9, -1.0), rock)
+	_add_box(Vector3(1.2, 1.3, 0.1), Vector3(0, 0.65, -0.15), dark)          # Stolleneingang
+	for sx in [-1, 1]:
+		_add_box(Vector3(0.18, 1.5, 0.18), Vector3(sx * 0.7, 0.75, -0.1), wall)
+	_add_box(Vector3(1.7, 0.18, 0.22), Vector3(0, 1.5, -0.1), wall)
+	_add_box(Vector3(1.0, 0.45, 0.8), Vector3(-1.0, 0.22, 1.0), ore)          # Erzhaufen
+	_add_box(Vector3(0.7, 0.4, 0.5), Vector3(0.9, 0.35, 0.9), roof)           # Lore
+	_add_box(Vector3(0.05, 0.03, 2.0), Vector3(0.75, 0.02, 0.6), wall)
+	_add_box(Vector3(0.05, 0.03, 2.0), Vector3(1.05, 0.02, 0.6), wall)
+
+
+## Rennofen: hoher Schacht aus Lehm mit Glut unten, daneben Erz und Holzkohle.
+func _build_smelter(wall: Material) -> void:
+	var clay := StandardMaterial3D.new()
+	clay.albedo_color = Color(0.55, 0.38, 0.25)
+	var ember := StandardMaterial3D.new()
+	ember.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ember.albedo_color = Color(1.0, 0.5, 0.15)
+	var oven := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.45
+	cm.bottom_radius = 0.8
+	cm.height = 2.4
+	oven.mesh = cm
+	oven.material_override = clay
+	oven.position = Vector3(0, 1.2, 0)
+	_house.add_child(oven)
+	_add_box(Vector3(0.4, 0.3, 0.1), Vector3(0, 0.25, 0.75), ember)
+	var coal := StandardMaterial3D.new()
+	coal.albedo_color = Color(0.12, 0.12, 0.12)
+	var ore := StandardMaterial3D.new()
+	ore.albedo_color = Color(0.5, 0.35, 0.3)
+	_add_box(Vector3(0.8, 0.35, 0.7), Vector3(-1.2, 0.17, 0.8), coal)
+	_add_box(Vector3(0.8, 0.35, 0.7), Vector3(1.2, 0.17, 0.8), ore)
+	_add_box(Vector3(2.8, 0.1, 1.2), Vector3(0, 1.9, -1.0), wall)             # Schutzdach
+	for sx in [-1, 1]:
+		_add_box(Vector3(0.12, 1.9, 0.12), Vector3(sx * 1.3, 0.95, -1.0), wall)
+
+
+## Fachwerkhaus: weiße Lehmwände mit dunklen Balken, zwei Geschosse, steiles Dach.
+func _build_timber(roof: Material) -> void:
+	var plaster := StandardMaterial3D.new()
+	plaster.albedo_color = Color(0.85, 0.8, 0.7)
+	var beam := StandardMaterial3D.new()
+	beam.albedo_color = Color(0.25, 0.17, 0.1)
+	_add_box(Vector3(3.4, 3.0, 3.0), Vector3(0, 1.5, 0), plaster)
+	for y in [0.05, 1.5, 2.95]:
+		_add_box(Vector3(3.46, 0.14, 3.06), Vector3(0, y, 0), beam)
+	for sx in [-1.7, -0.6, 0.6, 1.7]:
+		for sz in [-1, 1]:
+			_add_box(Vector3(0.14, 3.0, 0.06), Vector3(sx, 1.5, sz * 1.52), beam)
+	for sz in [-1, 1]:
+		_add_box(Vector3(0.06, 1.6, 0.14), Vector3(-1.0, 0.75, sz * 1.52), beam).rotation.z = 0.7   # Streben
+		_add_box(Vector3(0.06, 1.6, 0.14), Vector3(1.0, 0.75, sz * 1.52), beam).rotation.z = -0.7
+	_add_box(Vector3(3.8, 0.35, 3.4), Vector3(0, 3.15, 0), roof)
+	_add_box(Vector3(3.0, 0.4, 2.4), Vector3(0, 3.5, 0), roof)
+	_add_box(Vector3(1.8, 0.4, 1.4), Vector3(0, 3.85, 0), roof)
 
 
 ## Lehmgrube: eine Grube mit einem Lehmhaufen und einer Schubkarre daneben (begehbar).

@@ -450,6 +450,7 @@ func room_for(id: String) -> float:
 		"stein": return stone_cap() - stone
 		"getreide", "saatgut": return grain_cap() - amount(id)
 		"heu": return Config.hay_cap - amount(id)
+		"bretter", "holzkohle", "eisenerz", "eisen": return Config.good_cap - amount(id)
 	if Goods.is_food(id):
 		return food_cap() - food
 	return 9999.0
@@ -540,21 +541,29 @@ func transport_requests() -> Array:
 			if not urgent and n < Config.carrier_load and (not b.resting and b.output.get(g, 0.0) < b.output_cap()):
 				continue
 			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, Config.carrier_load)), "avail": int(n), "prio": prio})
-		var need: float = b.input_wanted()
-		var ig: String = b.input_good()
-		if ig == "holz":
-			if need >= 1.0 and spendable("wood") >= 1 and not fire_low:   # das Feuer geht vor
-				var n := int(minf(minf(need, spendable("wood")), Config.carrier_load))
-				reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "avail": int(minf(need, spendable("wood"))), "prio": 1.5})
-		elif ig != "":
-			# Kochstelle: Getreide vom Lagerplatz (wichtiger, wenn das Essen knapp wird) · Ställe: Heu
-			var have := floorf(amount(ig)) - _pending_pickup(ig)
-			var n2 := int(minf(minf(need, have), Config.carrier_load))
-			var pr := 2.5 if food_low else 1.6
-			if b.is_stall():
-				pr = 2.2 if not b.fed else 1.4
-			if n2 >= 1:
-				reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "avail": int(minf(need, have)), "prio": pr})
+		for ig in b.input_goods():
+			var need: float = b.input_need(ig)
+			if need < 1.0:
+				continue
+			if ig == "holz":
+				# Holz (Werkstatt, Backhaus, Brauerei, Zimmerei, Köhlerei): das Feuer geht vor
+				var wood_ok := float(spendable("wood")) - _pending_pickup("holz")
+				if wood_ok >= 1.0 and not fire_low:
+					var n := int(minf(minf(need, wood_ok), Config.carrier_load))
+					reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "avail": int(minf(need, wood_ok)), "prio": 1.5})
+			else:
+				# Kochstelle/Backhaus: Getreide (wichtiger, wenn das Essen knapp wird) · Ställe: Heu · Erz, Kohle, Eisen
+				var have := floorf(amount(ig)) - _pending_pickup(ig)
+				var n2 := int(minf(minf(need, have), Config.carrier_load))
+				var pr := 1.6
+				if b.kind == "kitchen" or b.kind == "bakery":
+					pr = 2.5 if food_low else 1.6
+				elif b.kind == "brewery":
+					pr = 1.2 if food_low else 1.5   # Bier ist nicht so wichtig wie Brot
+				elif b.is_stall():
+					pr = 2.2 if not b.fed else 1.4
+				if n2 >= 1:
+					reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "avail": int(minf(need, have)), "prio": pr})
 		if b.is_field():
 			# Mist aus dem Lager aufs Feld (düngt beim Säen)
 			var mw: float = b.mist_wanted()
@@ -851,10 +860,14 @@ const CORE_AREAS := [
 ## Etappe 6: Stufe 2 – Felder, Scheune (drischt), Kornspeicher, Hausgarten.
 ## Etappe 7: Stufe 3 – Wiese (Heu), Ställe, Lehmgrube.
 ## Der Hausgarten ist kein eigenes Gebäude mehr (Wunsch Max): jeder Bewohner mit Haus legt sich selbst einen an (hut.gd).
+## Etappe 8: Stufe 4 – Backhaus (Brot, mit Handmühle), Brauerei (Bier) · Stufe 5 – Zimmerei (Bretter), Köhlerei
+## (Holzkohle), Eisenmine (an der Mauer), Rennofen (Eisen), Schmiede (Werkzeug), Fachwerkhaus (Betten).
 const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts"], ["field", "barn", "granary"],
-		["meadow", "cattle", "pigsty", "henhouse", "claypit"]]
+		["meadow", "cattle", "pigsty", "henhouse", "claypit"], ["bakery", "brewery"],
+		["sawmill", "charcoal", "mine", "smelter", "smithy", "timber"]]
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "field", "barn", "granary",
-		"meadow", "cattle", "pigsty", "henhouse", "claypit"]
+		"meadow", "cattle", "pigsty", "henhouse", "claypit", "bakery", "brewery",
+		"sawmill", "charcoal", "mine", "smelter", "smithy", "timber"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
 
@@ -959,7 +972,7 @@ static func snap_cells(p: Vector3, c: Vector2i) -> Vector3:
 
 
 ## Darf hier ein neues Gebäude stehen? "" = ja, sonst der Grund. half = halbe Größe (Feld), sonst 2 × 2 Rasterfelder.
-func place_blocker(p: Vector3, half := Vector2.ZERO) -> String:
+func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
 	var r := _rect_of(p)
 	if half != Vector2.ZERO:
 		r = [p.x - half.x, p.z - half.y, p.x + half.x, p.z + half.y]
@@ -967,6 +980,8 @@ func place_blocker(p: Vector3, half := Vector2.ZERO) -> String:
 		return "außerhalb des Lagers"
 	if r[1] < BUILD_MIN.y:
 		return "zu nah an der Mauer"
+	if kind == "mine" and r[1] > Config.mine_max_z:
+		return "die Mine muss direkt an die Mauer (das Erz liegt im Fels darunter)"
 	for a in blocked_areas():
 		if r[0] < a[2] - 0.01 and r[2] > a[0] + 0.01 and r[1] < a[3] - 0.01 and r[3] > a[1] + 0.01:
 			return "hier ist kein Platz"
@@ -1136,8 +1151,9 @@ func _assign_jobs() -> void:
 		if r.is_free() and not _in_building(r):
 			free.append(r)
 	free.sort_custom(func(a, b): return (a.state == 0 and not a.auto_job) and not (b.state == 0 and not b.auto_job))
-	for kind in ["kitchen", "barn", "field", "cattle", "henhouse", "pigsty", "garden", "meadow", "woodcutter", "gatherer",
-			"claypit", "mushroom", "scrapyard", "workshop", "carts", "tower"]:
+	for kind in ["kitchen", "bakery", "barn", "field", "cattle", "henhouse", "pigsty", "garden", "meadow", "woodcutter",
+			"gatherer", "claypit", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
+			"mushroom", "scrapyard", "workshop", "carts", "tower"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue
@@ -1636,6 +1652,8 @@ func personal_mood(r: Node3D) -> float:
 		return m + 5.0
 	if r.house:
 		m += 6.0
+	elif in_timber_house(r):
+		m += Config.timber_mood   # Fachwerkhaus: warm, trocken, sicher
 	elif day > 1:
 		m -= 4.0
 	if r.bond_kind == "Paar":
@@ -1823,15 +1841,33 @@ func shelter_bed(r: Node3D) -> Vector3:
 	var idx := homeless.find(r)
 	if idx < 0:
 		return Vector3.INF
-	for b in buildings:
-		if b.kind != "shelter" or not b.built:
-			continue
-		var beds: int = Config.shelter_beds * b.level
-		if idx < beds:
-			var col := idx % 4
-			return b.global_position + Vector3(-1.2 + col * 0.8, 0, -0.5 + 1.0 * (idx / 4 % 2))
-		idx -= beds
+	for want in ["timber", "shelter"]:   # Fachwerkhaus zuerst (Etappe 8), dann Unterstände
+		for b in buildings:
+			if b.kind != want or not b.built:
+				continue
+			var beds: int = (Config.timber_beds if want == "timber" else Config.shelter_beds) * b.level
+			if idx < beds:
+				if want == "timber":
+					# im Haus: nebeneinander an der Rückwand (das Haus ist fest, nur Bewohner, die hier schlafen, dürfen hinein)
+					return b.global_position + Vector3(-1.2 + (idx % 4) * 0.8, 0, -0.6 + 0.9 * (idx / 4 % 2))
+				var col := idx % 4
+				return b.global_position + Vector3(-1.2 + col * 0.8, 0, -0.5 + 1.0 * (idx / 4 % 2))
+			idx -= beds
 	return Vector3.INF
+
+
+## Wohnt dieser Bewohner (ohne eigenes Haus) im Fachwerkhaus? (Stimmung, Etappe 8)
+func in_timber_house(r: Node3D) -> bool:
+	if r.house != null:
+		return false
+	var beds := 0
+	for b in buildings:
+		if b.kind == "timber" and b.built:
+			beds += Config.timber_beds * b.level
+	if beds == 0:
+		return false
+	var idx := residents.filter(func(x): return x.house == null).find(r)
+	return idx >= 0 and idx < beds
 
 
 # --- Trupps und Ausbaustufe (Etappe 5 der Mauer) ----------------------------------------
@@ -1870,6 +1906,15 @@ func next_stage_needs() -> Array:
 		return [["Wiese", _has_built("meadow")], ["Rinderstall", _has_built("cattle")],
 				["Lehmgrube", _has_built("claypit")],
 				["%d Bewohner" % Config.stage3_residents, residents.size() >= Config.stage3_residents]]
+	if stage_reached == 3:
+		return [["Backhaus", _has_built("bakery")], ["Brauerei", _has_built("brewery")],
+				["Gasthaus", tavern_level() > 0],
+				["%d Bewohner" % Config.stage4_residents, residents.size() >= Config.stage4_residents]]
+	if stage_reached == 4:
+		return [["Zimmerei", _has_built("sawmill")], ["Köhlerei", _has_built("charcoal")],
+				["Eisenmine", _has_built("mine")], ["Rennofen", _has_built("smelter")],
+				["Schmiede", _has_built("smithy")], ["Fachwerkhaus", _has_built("timber")],
+				["%d Bewohner" % Config.stage5_residents, residents.size() >= Config.stage5_residents]]
 	return []
 
 

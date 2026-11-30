@@ -1505,6 +1505,11 @@ func _eat(f: Node3D) -> void:
 		f.food -= take
 		got = take / cost
 	satiety = minf(satiety + got * per_food, 100.0)
+	if got > 0.0 and not is_child() and f.amount("bier") >= 1.0:
+		# Etappe 8: ein Krug Bier zum Essen hebt die Stimmung (zählt auch als Nahrung)
+		f.add_good("bier", -1.0)
+		satiety = minf(satiety + per_food * 0.5, 100.0)
+		mood = minf(mood + Config.beer_mood, 100.0)
 	if got <= 0.0:
 		_number("nichts zu essen …", Color(1, 0.5, 0.4))
 	elif _eat_tavern > 0:
