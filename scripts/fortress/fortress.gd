@@ -1612,11 +1612,11 @@ func _clock_step(dt: float) -> void:
 ## Hunger und Müdigkeit. Ohne jede Sättigung verliert man Leben – und verhungert.
 func _needs_step(dt: float) -> void:
 	var drain := Config.meal_satiety / Config.food_seconds_per_person
-	var tired := 100.0 / (Config.day_length * (Config.work_share + Config.free_share) * 1.15)
+	var tired := 100.0 / maxf(Config.energy_awake_seconds, 1.0)
 	for r in residents.duplicate():
 		r.age += dt
 		r.satiety = maxf(r.satiety - drain * r.appetite() * dt, 0.0)
-		if not r._lying:
+		if not r._lying and not r.on_break:
 			r.energy = maxf(r.energy - tired * dt, 0.0)
 		if r.satiety <= 0.0:
 			r.hp -= Config.starve_damage * dt
