@@ -80,6 +80,17 @@ func inn_level() -> int:
 	return level - 1 if is_inn() else 0
 
 
+## Welches Können üben die Arbeiter hier? (siehe resident.gd SKILLS)
+func skill_cat() -> String:
+	match kind:
+		"field", "meadow", "garden", "barn": return "feld"
+		"cattle", "pigsty", "henhouse": return "vieh"
+		"kitchen", "workshop", "claypit": return "handwerk"
+		"scrapyard": return "holz"
+		"mushroom": return "sammeln"
+	return ""
+
+
 func is_field() -> bool:
 	return kind == "field"
 
@@ -802,10 +813,12 @@ func advance(dt: float) -> Dictionary:
 	var out := {"made": 0, "bows": 0}
 	if not built or workers.is_empty():
 		return out
-	var work := 0.0                # Arbeitskraft: jeder Bewohner nach Stimmung und Fleiß (v0.3)
+	var work := 0.0                # Arbeitskraft: jeder Bewohner nach Stimmung, Fleiß und Übung
+	var cat := skill_cat()
 	for w in workers:
 		if is_instance_valid(w) and not w.is_carrying():   # wer gerade etwas wegträgt, arbeitet nicht
-			work += w.efficiency()
+			work += w.efficiency() * w.skill_factor(cat)
+			w.train(cat, dt * Config.work_share)   # dt läuft in der Arbeitszeit schneller – zurück auf echte Sekunden
 	match kind:
 		"scrapyard":
 			out["made"] = _produce("holz", dt * work, Config.scrapyard_seconds_per_wood)
@@ -1225,6 +1238,9 @@ func _process(delta: float) -> void:
 	arrow.global_position = global_position + Vector3(0, 4.5, 0)
 	var sharp: bool = workers.any(func(w): return is_instance_valid(w) and w.has_trait("schuetze"))
 	arrow.launch(best, tower_damage() * (1.5 if sharp else 1.0), {}, self)
+	for w in workers:
+		if is_instance_valid(w):
+			w.train("kampf", Config.combat_xp_per_shot)   # wer vom Turm schießt, wird besser
 
 
 ## Wird vom Pfeil aufgerufen (wie beim Hüter).

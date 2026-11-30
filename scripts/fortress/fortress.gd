@@ -324,6 +324,9 @@ func advance(dt: float) -> void:
 	if _fire_dead:
 		return
 	# Gebäude produzieren – nur in der Arbeitszeit
+	_update_solid()
+	for h in huts:
+		h.grow_garden(dt)                # Gemüse in den eigenen Gärten wächst
 	for b in buildings:
 		if b.has_cells():
 			b.grow(dt)                   # Getreide und Gras wachsen auch nachts
@@ -384,7 +387,7 @@ func advance(dt: float) -> void:
 	if ration_t > 0.0:
 		ration_t -= dt
 	# Überlebende finden das Licht
-	_survivor_acc += dt
+	_survivor_acc += dt * (1.0 + Config.survivor_inn_bonus * tavern_level())   # ein Gasthaus spricht sich herum
 	while _survivor_acc >= Config.survivor_interval:
 		_survivor_acc -= Config.survivor_interval
 		if residents.size() < stage_max_residents() and food >= Config.survivor_min_food and troops_arrived >= TROOPS.size():
@@ -778,9 +781,10 @@ const CORE_AREAS := [
 ## Werkstatt und Wachturm entstehen aus den Ruinen; ältere Spielstände behalten ihre alten Gebäude.
 ## Etappe 6: Stufe 2 – Felder, Scheune (drischt), Kornspeicher, Hausgarten.
 ## Etappe 7: Stufe 3 – Wiese (Heu), Ställe, Lehmgrube.
-const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse"], ["field", "barn", "granary", "garden"],
+## Der Hausgarten ist kein eigenes Gebäude mehr (Wunsch Max): jeder Bewohner mit Haus legt sich selbst einen an (hut.gd).
+const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse"], ["field", "barn", "granary"],
 		["meadow", "cattle", "pigsty", "henhouse", "claypit"]]
-const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "field", "barn", "granary", "garden",
+const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "field", "barn", "granary",
 		"meadow", "cattle", "pigsty", "henhouse", "claypit"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
@@ -798,7 +802,73 @@ func blocked_areas() -> Array:
 		out.append([p.x - sz.x / 2.0 - 0.4, p.z - sz.z / 2.0 - 0.4, p.x + sz.x / 2.0 + 0.4, p.z + sz.z / 2.0 + 1.0])
 	for b in buildings:
 		out.append(b.rect())
+	for h in huts:
+		if h.garden:
+			out.append(h.garden_rect())
 	return out
+
+
+## Darf an diesem Haus ein Garten angelegt werden? (gebaut, noch keiner, und die Fläche daneben ist frei)
+func garden_allowed(h: Node3D) -> bool:
+	if h == null or not h.built or h.garden:
+		return false
+	var g: Array = h.garden_rect()
+	if g[0] < BUILD_MIN.x - 2.0 or g[2] > BUILD_MAX.x + 2.0 or g[3] > BUILD_MAX.y:
+		return false
+	for a in blocked_areas():
+		if g[0] < a[2] - 0.01 and g[2] > a[0] + 0.01 and g[1] < a[3] - 0.01 and g[3] > a[1] + 0.01:
+			return false
+	return true
+
+
+# --- Feste Gebäude (Wunsch Max): Bewohner laufen nicht mehr hindurch ----------------------
+var _solid: Array = []             # [x0, z0, x1, z1] der festen Häuser (Felder, Wiesen, Gärten, Grube nicht)
+
+
+func _update_solid() -> void:
+	_solid.clear()
+	var m := 0.3                     # so viel Abstand halten sie zur Wand
+	for b in buildings:
+		if not b.built or b.has_cells() or b.kind == "garden" or b.kind == "claypit":
+			continue
+		var fp: Vector2 = b.footprint() / 2.0
+		if b.kind == "tower":
+			fp = Vector2(1.0, 1.0)
+		var p: Vector3 = b.position
+		_solid.append([p.x - fp.x - m, p.z - fp.y - m, p.x + fp.x + m, p.z + fp.y + m])
+	for h in huts:
+		if h.built:
+			var p: Vector3 = h.position
+			_solid.append([p.x - 0.75 - m, p.z - 0.75 - m, p.x + 0.75 + m, p.z + 0.75 + m])
+
+
+static func _inside(p: Vector3, r: Array) -> bool:
+	return p.x > r[0] and p.x < r[2] and p.z > r[1] and p.z < r[3]
+
+
+## Schritt eines Bewohners anpassen: Läuft er in ein Haus, geht er an der Wand entlang außen herum
+## (zur Ecke, die näher am Ziel liegt). Liegt das Ziel im Haus (Schlafplatz, Unterstand) oder steht er
+## schon darin, darf er durch.
+func avoid(from: Vector3, target: Vector3, step: Vector3) -> Vector3:
+	if _solid.is_empty():
+		return step
+	var o := global_position
+	var pos := from - o
+	var tgt := target - o
+	var np := pos + step
+	var len := step.length()
+	for r in _solid:
+		if not _inside(np, r) or _inside(tgt, r) or _inside(pos, r):
+			continue
+		if pos.x <= r[0] or pos.x >= r[2]:
+			# kommt von links/rechts: an der Wand entlang in z
+			var dz := signf(step.z) if absf(step.z) > len * 0.15 else (1.0 if tgt.z > (r[1] + r[3]) / 2.0 else -1.0)
+			step = Vector3(0, 0, dz * len)
+		else:
+			var dx := signf(step.x) if absf(step.x) > len * 0.15 else (1.0 if tgt.x > (r[0] + r[2]) / 2.0 else -1.0)
+			step = Vector3(dx * len, 0, 0)
+		np = pos + step
+	return step
 
 
 func _rect_of(p: Vector3, hs := Vector3.ZERO) -> Array:
@@ -1753,6 +1823,23 @@ func _stage_step() -> void:
 	mood_shock(8.0)
 	message.emit("Ausbaustufe %d erreicht! Bis zu %d Bewohner – Überlebende finden jetzt eher zu euch." % [
 			stage_reached, stage_max_residents()])
+	_newcomers()
+
+
+## Neuankömmlinge (Wunsch Max: mehr Bewohner): Mit jeder neuen Ausbaustufe spricht sich das Lager an der Mauer
+## herum – eine kleine Gruppe kommt durchs Tor (nur so viele, wie Platz ist).
+func _newcomers() -> void:
+	var n := mini(Config.newcomers_per_stage, stage_max_residents() - residents.size())
+	if n <= 0:
+		return
+	var names := []
+	for k in n:
+		var r := _add_resident(Vector3(-1.0 + k * 1.0, 0, -9.3))
+		names.append(r.res_name)
+	if n >= 2 and _rng.randf() < 0.5:
+		bond(find_resident(names[0]), find_resident(names[1]), "Paar")
+	_assign_jobs()
+	message.emit("Die Kunde vom Lager an der Mauer hat sich herumgesprochen: %s kommen dazu." % ", ".join(names))
 
 
 func stage_max_residents() -> int:

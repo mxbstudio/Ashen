@@ -103,6 +103,7 @@ func _collect() -> Dictionary:
 			"graves": fortress.graves, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
 			"huts": fortress.huts.map(func(h): return h.built),
+			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),
 			"buildings": [],
 		},
 		"shrines": get_tree().get_nodes_in_group("shrines").map(func(sh): return sh.opened),
@@ -305,6 +306,11 @@ func _apply_fortress(f: Dictionary) -> void:
 		if bool(hb[i]):
 			fortress.huts[i].built = true
 			fortress.huts[i]._build_visual()
+	var hg: Array = f.get("hut_gardens", [])
+	for i in mini(hg.size(), fortress.huts.size()):
+		if bool(hg[i][0]) and fortress.huts[i].built:
+			fortress.huts[i].veg = float(hg[i][1])
+			fortress.huts[i].make_garden()
 	if with_identity:
 		for h in fortress.huts:
 			h.residents.clear()

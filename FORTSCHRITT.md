@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 7 „Stufe 3 Vieh“ zum Testen (Build #86), danach kommt Etappe 8 „Stufen 4–5“. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 7 „Stufe 3 Vieh“ mit Max' Rückmeldung (Können, eigene Gärten, feste Häuser, mehr Bewohner) zum Testen (Build #87), danach kommt Etappe 8 „Stufen 4–5“. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,7 +15,7 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Zuerst Max' Rückmeldung zu Etappe 7 „Stufe 3 Vieh“ einholen** (Build #86): Wiese/Heu-Menge, Ställe, Tiere im
+**Zuerst Max' Rückmeldung zu Etappe 7 „Stufe 3 Vieh“ und den Änderungen danach einholen** (Build #87): Wiese/Heu-Menge, Ställe, Tiere im
 Pferch, Schlachten im Lager-Menü, Mist auf den Feldern, Ochsenpflug, Zucht, Lehmgrube, Bedingung für Ausbaustufe 3.
 Danach **Etappe 8 „Stufen 4–5“** (Whiteboard Spalten „4 Brot und Bier“ und „5 Werkzeug und Bau“):
 - Stufe 4 (20–32 Einwohner): **Backofen** (Brot), **Brauerei** (Bier), weitere Felder. Engpass: **Brennholz** für Ofen
@@ -34,6 +34,9 @@ Danach **Etappe 8 „Stufen 4–5“** (Whiteboard Spalten „4 Brot und Bier“
   `_night_breeding()`, sichtbare Tiere `scripts/fortress/animals.gd`. Träger-Aufträge `fortress.transport_requests()`
   (Mist aufs Feld dort), Lagergrenzen `room_for()`. Baumenü `build_panel.gd` (`_sizable()` für Feld und Wiese,
   `_cost_of()` → `Building.kind_cost()`). Werte-Menü `tuning_panel.gd` (Abschnitt „Vieh (Stufe 3)“).
+  Können: `resident.gd` (`SKILLS`, `skill_level()`, `skill_factor()`, `train()`), Gebäude `building.skill_cat()`.
+  Eigene Gärten: `hut.gd` (`garden`, `veg`, `garden_rect()`), `fortress.garden_allowed()`, Freizeit `garden_build`/`garden`.
+  Feste Häuser: `fortress.avoid()` / `_update_solid()`, benutzt in `resident._step_towards()`.
   Godot zum Testen in der Claude-Umgebung herunterladen (4.7.2); Testskripte (SceneTree, `-s res://tests/…`,
   `--fixed-fps 30`) vorher den Spielstand `user://mauer_spielstand.json` löschen lassen und `paused` jedes Bild
   zurücksetzen (Ereignisse pausieren). Bildschirmfoto geht mit `xvfb-run … --rendering-driver opengl3`.
@@ -310,6 +313,31 @@ Heu → Vieh → Mist → Feld“, „Tiere als Reserve“, Trupp-Tabellen).
   4 Rinder + 4 Schweine – Heu ist also wirklich der Engpass.
 - **Nicht umgesetzt:** Hund (warnt vor Angriffen), Wachen, Ochsenkarren als Transportmittel.
 
+### Nach Max' Rückmeldung zu Etappe 7 (Chat vom 30.11.)
+- **Können (Wunsch Max):** Jeder Bewohner wird in dem, was er tut, langsam besser und schneller. Arten: **Bauen**
+  (Baustellen, eigenes Haus), **Holz** (fällen), **Sammeln** (Pilze, Stein), **Feldarbeit** (Feld, Wiese, Scheune,
+  Garten), **Vieh** (Ställe), **Handwerk** (Kochstelle, Werkstatt, Lehmgrube), **Tragen** (Träger laufen schneller),
+  **Kampf** (wie bisher die Kampf-Stufe – steigt jetzt auch durch Schießen vom Turm, von der Mauer und draußen).
+  Stufe 1 nach 90 s Übung, Stufe n nach 90 × (1 + … + n) s, höchstens Stufe 5 (nach 1350 s ≈ 6–7 Arbeitstagen in
+  derselben Arbeit). Jede Stufe **+10 % Tempo**. Neue Stufe: Anzeige über dem Kopf („Bauen 2“) und Meldung, wenn der
+  Held in der Nähe ist. Menü „Bewohner“: „kann: Bauen 2, Holz 1“. Wird mit dem Bewohner gespeichert.
+  Werte: `skill_xp_base` 90, `skill_bonus` 0,1, `skill_max` 5, `combat_xp_per_shot` 3 (Werte-Menü: die ersten beiden).
+- **Bauzeit kürzer:** `build_seconds` 60 → **45** (Arbeit pro Baustelle). Dazu macht Übung im Bauen schneller.
+- **Hausgarten neu (Wunsch Max):** kein Gebäude mehr im Baumenü. Stattdessen legt **jeder Bewohner mit Haus irgendwann
+  in seiner Freizeit selbst einen Garten neben seinem Haus an** (20 s Arbeit, zur Mauer bzw. zum Hain hin, nur wenn dort
+  Platz ist). Darin wächst Gemüse (1 alle 150 s, höchstens 3), das die Bewohner in der Freizeit für den eigenen Vorrat
+  ernten und zu Hause essen. Der Garten sperrt die Fläche fürs Bauen. Schild am Haus: „Haus von Anna · Garten“.
+  Ältere Spielstände behalten gebaute Hausgärten. Werte: `home_garden_build_time` 20, `home_garden_seconds` 150
+  (Werte-Menü), `home_garden_max` 3. Whiteboard angepasst.
+- **Häuser sind fest:** Bewohner laufen nicht mehr durch Gebäude und Häuser, sondern an der Wand entlang außen herum.
+  Über Felder, Wiesen, Gärten und die Lehmgrube dürfen sie weiter laufen. Liegt ihr Ziel im Gebäude (Unterstand) oder
+  stehen sie schon darin (z. B. gerade fertig gebaut), dürfen sie durch.
+- **Mehr Bewohner:**
+  - **Neuankömmlinge:** Mit jeder neuen Ausbaustufe kommen **3 Leute** durchs Tor („Die Kunde vom Lager an der Mauer
+    hat sich herumgesprochen …“), manchmal ein Paar (`newcomers_per_stage` 3, Werte-Menü).
+  - Überlebende kommen öfter: alle **180 s** statt 240 s, mit **Gasthaus +50 % je Stufe** öfter (`survivor_inn_bonus`).
+  - Kinder: Chance je Nacht für ein Paar mit Haus **0,45** statt 0,35 (Werte-Menü).
+
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
 
@@ -432,6 +460,9 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
 | Pilzstellen | 6 à 3 Nahrung, nachwachsen 150 s | 13 à 5 Nahrung, nachwachsen 120 s | Max: mehr Nahrung |
 | Pilzkeller | 1 Nahrung / 40 s | 1 Nahrung / 30 s | Max: mehr Nahrung |
 | Nahrung am Start | 15 | 25 | Max: mehr Nahrung |
+| Bauzeit (`build_seconds`) | 60 s | 45 s | Max: etwas zu lang |
+| Überlebende (`survivor_interval`) | alle 240 s | alle 180 s (+ Gasthaus) | Max: mehr Bewohner |
+| Kinder (`child_chance`) | 0,35 | 0,45 | Max: mehr Bewohner |
 | Bewohner-Leben | 25 | 40 | auf dem dunklen Weg zur Zone starben zu viele |
 | Kriecher bemerken Bewohner ab | 10 m, Biss alle 2 s | 7 m, Biss alle 2,5 s | ebenso |
 | Schaden an Bewohnern | voll | ×0,5 | Probelauf: Kriecher-Rudel vor dem Tor |

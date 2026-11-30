@@ -43,7 +43,8 @@ var grief := 0.0                    # s Trauer übrig
 # --- eigenes Leben (v0.4) ---
 var satiety := 80.0                 # Sättigung 0–100 (sinkt, Essen füllt auf)
 var energy := 100.0                 # Kraft 0–100 (sinkt im Wachsein, Schlaf füllt auf)
-var combat := 0.0                   # Kampf-Stufe 0–5 (Training am Übungsplatz)
+var combat := 0.0                   # Kampf-Stufe 0–5 (Training am Übungsplatz, Schießen von Turm und Mauer)
+var skills := {}                    # Können (Wunsch Max): Art -> Übungszeit in s, siehe SKILLS / skill_level()
 var age := 99999.0                  # s seit der Geburt (Kinder: < Config.child_grow)
 var house: Node3D = null            # eigenes Haus (oder null)
 var pantry := 0.0                   # Nahrung im eigenen Haus
@@ -167,6 +168,10 @@ func setup_identity(d: Dictionary) -> void:
 	satiety = float(d.get("satiety", _rng.randf_range(45.0, 95.0)))   # verschieden satt -> essen nicht alle gleichzeitig
 	energy = float(d.get("energy", 100.0))
 	combat = float(d.get("combat", 0.0))
+	skills = {}
+	var sk: Dictionary = d.get("skills", {})
+	for k in sk:
+		skills[str(k)] = float(sk[k])
 	age = float(d.get("age", 99999.0))
 	pantry = float(d.get("pantry", 0.0))
 	house_wood = int(d.get("house_wood", 0))
@@ -179,7 +184,7 @@ func identity() -> Dictionary:
 	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
 	return {"name": res_name, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
 			"grief": grief, "hp": hp, "satiety": satiety, "energy": energy, "combat": combat, "age": age,
-			"pantry": pantry, "house_wood": house_wood,
+			"pantry": pantry, "house_wood": house_wood, "skills": skills.duplicate(),
 			"house": fort.huts.find(house) if fort and house else -1}
 
 
@@ -213,6 +218,57 @@ func efficiency() -> float:
 	if energy < 25.0:
 		e *= 0.6   # übermüdet
 	return e
+
+
+## --- Können (Wunsch Max): Wer etwas oft tut, wird darin besser und schneller. ---
+## Übungszeit in Sekunden je Art; Stufe n ist erreicht nach Config.skill_xp_base × (1 + 2 + … + n) s.
+## Jede Stufe macht Config.skill_bonus schneller (Kampf: wie bisher combat, +20 % Schaden je Stufe).
+const SKILLS := {"bauen": "Bauen", "holz": "Holz", "sammeln": "Sammeln", "feld": "Feldarbeit", "vieh": "Vieh",
+		"handwerk": "Handwerk", "tragen": "Tragen", "kampf": "Kampf"}
+
+
+func skill_level(cat: String) -> int:
+	if cat == "kampf":
+		return int(combat)
+	var xp: float = skills.get(cat, 0.0)
+	var n := 0
+	while n < Config.skill_max and xp >= Config.skill_xp_base * (n + 1) * (n + 2) / 2.0:
+		n += 1
+	return n
+
+
+## Tempo-Faktor durch Übung (1 = ungeübt).
+func skill_factor(cat: String) -> float:
+	if cat == "" or cat == "kampf":
+		return 1.0
+	return 1.0 + Config.skill_bonus * skill_level(cat)
+
+
+## sec Sekunden geübt. Neue Stufe -> kurze Anzeige über dem Kopf.
+func train(cat: String, sec: float) -> void:
+	if cat == "" or sec <= 0.0 or is_child():
+		return
+	var before := skill_level(cat)
+	if cat == "kampf":
+		combat = minf(combat + sec / Config.train_seconds_per_level, Config.combat_max)
+	else:
+		skills[cat] = skills.get(cat, 0.0) + sec
+	var now := skill_level(cat)
+	if now > before:
+		_number("%s %d" % [SKILLS[cat], now], Color(1, 0.85, 0.45))
+		var f := _fort()
+		if f and Sfx.audible(global_position):
+			f.message.emit("%s ist besser geworden: %s Stufe %d" % [res_name, SKILLS[cat], now])
+
+
+## Kurz für Menüs: "Bauen 2, Holz 1" (nur geübte Arten).
+func skills_text() -> String:
+	var parts := []
+	for k in SKILLS:
+		var l := skill_level(k)
+		if l > 0:
+			parts.append("%s %d" % [SKILLS[k], l])
+	return ", ".join(parts)
 
 
 func appetite() -> float:
@@ -473,9 +529,11 @@ func _work(delta: float) -> void:
 	_gather_t += delta
 	rotation.z = sin(_gather_t * 9.0) * 0.08   # kleine Arbeitsbewegung
 	var fort := get_tree().get_first_node_in_group("fortress")
-	if _gather_t >= Config.worker_gather_seconds / efficiency() \
+	var cat := "holz" if wk() == "wood" else "sammeln"
+	if _gather_t >= Config.worker_gather_seconds / (efficiency() * skill_factor(cat)) \
 			* (fort.tool_factor(wk()) / fort.tool_speed() if fort else 1.0):
 		_gather_t = 0.0
+		train(cat, Config.worker_gather_seconds)
 		var ok: bool = forest.take_one(_tree) if wk() == "wood" else _node.take_one()
 		if ok:
 			if fort:
@@ -720,6 +778,7 @@ func _defend(delta: float) -> void:
 	get_parent().add_child(arrow)
 	arrow.global_position = global_position + Vector3(0, 1.2, 0)
 	arrow.launch(best, Config.resident_bow_damage * (2.0 if has_trait("schuetze") else 1.0) * combat_factor(), {}, self)
+	train("kampf", Config.combat_xp_per_shot)
 	Sfx.play_at("shoot", global_position, -10.0)
 
 
@@ -739,13 +798,19 @@ func _follow_path(delta: float, speed: float) -> bool:
 
 
 ## Ein Schritt Richtung Ziel. true = angekommen.
+## Gebäude sind fest (Wunsch Max): Steht eins im Weg, geht er außen herum (fortress.avoid).
 func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 	var to := target - global_position
 	to.y = 0
 	if to.length() <= 0.25:
 		return true
-	global_position += to.normalized() * minf(speed * delta, to.length())
-	rotation.y = atan2(to.x, to.z)
+	var step := to.normalized() * minf(speed * delta, to.length())
+	var f := _fort()
+	if f:
+		step = f.avoid(global_position, target, step)
+	global_position += step
+	if step.length_squared() > 0.000001:
+		rotation.y = atan2(step.x, step.z)
 	return false
 
 
@@ -1119,6 +1184,11 @@ func _choose_act() -> String:
 			return "build"
 		if house_wood < Config.house_wood and f.hut_for(self) != null and f.nearest_zone_with("wood", global_position) != "":
 			return "chop"
+	# eigener Garten am Haus (Wunsch Max): irgendwann anlegen, dann ab und zu Gemüse für den eigenen Vorrat ernten
+	if house != null and not house.garden and f.garden_allowed(house) and _rng.randf() < 0.4:
+		return "garden_build"
+	if house != null and house.garden and house.veg >= 1.0 and pantry < Config.pantry_max - 0.5:
+		return "garden"
 	if house != null and pantry < Config.pantry_max - 1 and _no_forage <= 0.0 \
 			and f.nearest_zone_with("food", global_position) != "":
 		return "forage"
@@ -1177,6 +1247,12 @@ func _start_act(a: String) -> void:
 				return
 			_own_target = best
 			_path_to(best.global_position)
+		"garden_build":
+			activity = "legt einen Garten am Haus an"
+			_path_to(house.garden_pos())
+		"garden":
+			activity = "erntet Gemüse im eigenen Garten"
+			_path_to(house.garden_pos())
 		"train":
 			activity = "trainiert für den Kampf (Stufe %d)" % int(combat)
 			_path_to(f.training_spot() + Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(0.8, 1.4)))
@@ -1230,7 +1306,8 @@ func _life_step(delta: float) -> void:
 		"build":
 			if not _follow_path(delta, _speed()):
 				return
-			_act_t += delta
+			_act_t += delta * skill_factor("bauen")
+			train("bauen", delta)
 			rotation.z = sin(_act_t * 9.0) * 0.08
 			if _act_t >= Config.house_build_time:
 				rotation.z = 0.0
@@ -1241,6 +1318,35 @@ func _life_step(delta: float) -> void:
 				_after_act()
 		"forage":
 			_forage_step(delta, f)
+		"garden_build":
+			if house == null or house.garden:
+				_after_act()
+				return
+			if not _follow_path(delta, _speed()):
+				return
+			_act_t += delta * skill_factor("feld")
+			train("feld", delta)
+			rotation.z = sin(_act_t * 9.0) * 0.08
+			if _act_t >= Config.home_garden_build_time:
+				rotation.z = 0.0
+				if f.garden_allowed(house):
+					house.make_garden()
+					f.message.emit("%s hat einen Garten am Haus angelegt." % res_name)
+				_after_act()
+		"garden":
+			if house == null or not house.garden:
+				_after_act()
+				return
+			if not _follow_path(delta, _speed()):
+				return
+			_act_t += delta * skill_factor("feld")
+			train("feld", delta)
+			if _act_t >= 3.0:
+				var got: float = house.harvest(floorf(Config.pantry_max - pantry))
+				if got > 0.0:
+					pantry += got
+					_number("+%d Gemüse für zu Hause" % int(got), Color(0.6, 1, 0.5))
+				_after_act()
 		"train":
 			if not _follow_path(delta, _speed()):
 				return
@@ -1321,8 +1427,9 @@ func _chop_step(delta: float, f: Node3D) -> void:
 		return
 	_act_t += delta
 	rotation.z = sin(_act_t * 9.0) * 0.08
-	if _act_t >= Config.worker_gather_seconds / efficiency() * f.tool_factor("wood"):
+	if _act_t >= Config.worker_gather_seconds / (efficiency() * skill_factor("holz")) * f.tool_factor("wood"):
 		_act_t = 0.0
+		train("holz", Config.worker_gather_seconds)
 		if forest.take_one(t):
 			_own += 1
 
@@ -1347,8 +1454,9 @@ func _forage_step(delta: float, f: Node3D) -> void:
 	if not _follow_path(delta, _speed()):
 		return
 	_act_t += delta
-	if _act_t >= Config.worker_gather_seconds / efficiency() * f.tool_factor("food"):
+	if _act_t >= Config.worker_gather_seconds / (efficiency() * skill_factor("sammeln")) * f.tool_factor("food"):
 		_act_t = 0.0
+		train("sammeln", Config.worker_gather_seconds)
 		if node.take_one():
 			_own += 1
 
@@ -1444,7 +1552,8 @@ func _carry_step(delta: float) -> void:
 		drop_carry()
 		_after_carry()
 		return
-	if not _follow_path(delta, Config.carrier_speed * (1.3 if has_trait("flink") else 1.0)):
+	train("tragen", delta)
+	if not _follow_path(delta, Config.carrier_speed * (1.3 if has_trait("flink") else 1.0) * skill_factor("tragen")):
 		return
 	var g: String = _carry["good"]
 	var fort := _fort()
@@ -1563,4 +1672,5 @@ func _build_step(delta: float) -> void:
 	rotation.y = atan2(to.x, to.z)
 	_gather_t += delta
 	rotation.z = sin(_gather_t * 11.0) * 0.1   # hämmern
-	f.site_work(_site, delta * efficiency() * f.tool_speed())
+	f.site_work(_site, delta * efficiency() * skill_factor("bauen") * f.tool_speed())
+	train("bauen", delta)

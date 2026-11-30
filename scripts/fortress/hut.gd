@@ -5,6 +5,12 @@ extends Node3D
 var built := false
 var claimed_by: Node3D = null      # wer gerade dafür Holz sammelt
 var residents: Array = []          # wer hier wohnt (Paar, Kinder)
+# --- eigener Garten (Wunsch Max): Wer ein Haus hat, legt sich irgendwann selbst einen Garten daneben an.
+# Darin wächst langsam Gemüse, das die Bewohner in ihrer Freizeit für den eigenen Vorrat ernten.
+var garden := false
+var veg := 0.0                     # reifes Gemüse im Garten
+var _garden_node: Node3D
+var _veg_meshes: Array[MeshInstance3D] = []
 var _label: Label3D
 var _house: Node3D
 var _plot: MeshInstance3D
@@ -46,6 +52,93 @@ func bed_pos() -> Vector3:
 	return global_position + to_center.normalized() * 1.1
 
 
+## Mitte des Gartens: neben dem Haus, von der Lagermitte weg.
+func garden_pos() -> Vector3:
+	return global_position + _out_dir() * 1.8
+
+
+## Richtung vom Lager weg, gerade (nach außen zur Mauer bzw. zum Hain), damit der Garten neben dem Haus liegt.
+func _out_dir() -> Vector3:
+	var p := position
+	if absf(p.x) > absf(p.z):
+		return Vector3(signf(p.x), 0, 0)
+	return Vector3(0, 0, signf(p.z) if p.z != 0.0 else 1.0)
+
+
+## Fläche des Gartens (x0, z0, x1, z1) – Lage relativ zur Festung (wie die Hütte selbst).
+func garden_rect() -> Array:
+	var c := position + _out_dir() * 1.8
+	return [c.x - 0.75, c.z - 0.75, c.x + 0.75, c.z + 0.75]
+
+
+## Garten anlegen (ein Bewohner hat ihn in seiner Freizeit gebaut).
+func make_garden() -> void:
+	if garden:
+		return
+	garden = true
+	_build_garden_visual()
+	update_label()
+
+
+## Gemüse wächst (jede Sekunde von der Festung aufgerufen).
+func grow_garden(dt: float) -> void:
+	if not garden:
+		return
+	var before := int(veg)
+	veg = minf(veg + dt / maxf(Config.home_garden_seconds, 1.0), Config.home_garden_max)
+	if int(veg) != before:
+		_update_veg()
+
+
+## Ernten: bis zu n Gemüse herausnehmen. Gibt zurück, wie viel es war.
+func harvest(n: float) -> float:
+	var got := minf(floorf(veg), n)
+	veg -= got
+	_update_veg()
+	return got
+
+
+func _build_garden_visual() -> void:
+	if _garden_node:
+		return
+	_garden_node = Node3D.new()
+	add_child(_garden_node)
+	_garden_node.position = _out_dir() * 1.8
+	var soil := StandardMaterial3D.new()
+	soil.albedo_color = Color(0.32, 0.24, 0.15)
+	var fence := StandardMaterial3D.new()
+	fence.albedo_color = Color(0.45, 0.33, 0.2)
+	_garden_box(Vector3(1.3, 0.06, 1.3), Vector3(0, 0.03, 0), soil)
+	for k in [-1, 1]:
+		_garden_box(Vector3(0.05, 0.35, 1.4), Vector3(k * 0.7, 0.17, 0), fence)
+		_garden_box(Vector3(1.4, 0.35, 0.05), Vector3(0, 0.17, k * 0.7), fence)
+	var leaf := StandardMaterial3D.new()
+	leaf.albedo_color = Color(0.4, 0.7, 0.3)
+	for i in 4:
+		var m := _garden_box(Vector3(0.38, 0.3, 0.38), Vector3(-0.3 + (i % 2) * 0.6, 0.15, -0.3 + (i / 2) * 0.6), leaf)
+		_veg_meshes.append(m)
+	_update_veg()
+
+
+func _garden_box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	m.mesh = bm
+	m.material_override = mat
+	m.position = pos
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_garden_node.add_child(m)
+	return m
+
+
+## Je reifem Gemüse ein volles Büschel, sonst kleine Pflänzchen.
+func _update_veg() -> void:
+	for i in _veg_meshes.size():
+		var full := i < int(veg)
+		_veg_meshes[i].scale = Vector3.ONE * (1.0 if full else 0.4)
+
+
 func build_for(r: Node3D) -> void:
 	built = true
 	claimed_by = null
@@ -77,6 +170,8 @@ func update_label() -> void:
 		if is_instance_valid(r) and not r.is_child():
 			names.append(r.res_name)
 	_label.text = "Haus von " + " & ".join(names) if not names.is_empty() else "leeres Haus"
+	if garden:
+		_label.text += " · Garten"
 
 
 func _build_visual() -> void:

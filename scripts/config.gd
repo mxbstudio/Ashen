@@ -33,7 +33,7 @@ var fire_refill_range := 3.5       # m – so nah ran, um die Laterne aufzufüll
 var food_start := 25               # Getreide der Vorhut (Etappe 5: Getreide muss erst zu Brei gekocht werden)
 var food_seconds_per_person := 300.0 # 1 Nahrung pro Bewohner und Tag (Etappe 5, vorher 75)
 var residents_start := 4          # Vorhut: 3 Arbeiter + Zimmermann (Etappe 5, vorher 7)
-var survivor_interval := 240.0     # s – so oft findet ein Überlebender das Licht (+1 Bewohner) – erst wenn alle Trupps da sind
+var survivor_interval := 180.0     # s – so oft findet ein Überlebender das Licht (+1 Bewohner) – erst wenn alle Trupps da sind
 var residents_max := 12            # (alt) – seit Etappe 6 gilt die Höchstzahl der Ausbaustufe (fortress.STAGE_RESIDENTS)
 var survivor_min_food := 3         # nur wenn mindestens so viel Nahrung da ist
 var scrapyard_seconds_per_wood := 45.0   # Trümmerhof
@@ -109,6 +109,18 @@ var meat_cattle := 10              # Fleisch beim Schlachten
 var meat_pig := 8
 var meat_hen := 1
 var stage3_residents := 15         # Ausbaustufe 3: so viele Bewohner + Wiese, Rinderstall, Lehmgrube
+# --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
+var skill_xp_base := 90.0          # s Übung für Stufe 1; Stufe n braucht base × (1 + 2 + … + n) s (Stufe 5: 1350 s)
+var skill_bonus := 0.1             # je Stufe so viel schneller (+10 %)
+var skill_max := 5
+var combat_xp_per_shot := 3.0      # Kampf-Übung je Schuss (wie 3 s Training am Übungsplatz)
+# --- Eigener Garten am Haus (Wunsch Max, ersetzt den Hausgarten als Gebäude) ---
+var home_garden_build_time := 20.0 # s Arbeit, bis der Garten angelegt ist
+var home_garden_seconds := 150.0   # s, bis ein Gemüse reif ist (2 am Tag)
+var home_garden_max := 3           # so viel reifes Gemüse hält ein Garten
+# --- Zuzug (Wunsch Max: mehr Bewohner) ---
+var newcomers_per_stage := 3       # so viele kommen, wenn eine neue Ausbaustufe erreicht ist
+var survivor_inn_bonus := 0.5      # Gasthaus: Überlebende kommen je Stufe um so viel öfter (+50 %)
 var cart_capacity := 15            # so viel passt auf einen Karren
 var cart_speed := 2.2              # m/s mit Karren (etwas langsamer als zu Fuß)
 var cart_min_load := 4             # erst ab so viel Vorrat fährt ein Karren zu einem Lagerplatz
@@ -148,7 +160,7 @@ var no_tool_speed := 0.5           # ohne Werkzeug: Arbeit nur halb so schnell
 var carrier_load := 4              # Träger: so viel trägt einer auf einmal (Etappe 3)
 var carrier_speed := 2.6           # Träger: Tempo m/s
 # --- Bauen (Etappe 4 der Mauer) ---
-var build_seconds := 60.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
+var build_seconds := 45.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
 var builders_per_site := 2         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
 var cost_tower_stone := 4          # Wachturm braucht zusätzlich Stein
 var food_per_node := 5            # Nahrung pro Pilzstelle (v0.1: 3)
@@ -368,7 +380,7 @@ var own_carry := 5                 # so viel trägt man in der Freizeit für sic
 var train_seconds_per_level := 120.0 # s Training für eine Kampf-Stufe
 var combat_max := 5
 var courtship_needed := 25.0       # s gemeinsame Zeit am Feuer, bis zwei ein Paar werden
-var child_chance := 0.35           # pro Nacht für ein Paar mit Haus
+var child_chance := 0.45           # pro Nacht für ein Paar mit Haus (vorher 0,35 – Max: mehr Bewohner)
 var child_grow := 600.0            # s bis ein Kind erwachsen ist (2 Tage)
 
 # --- Wahnsinn (v0.3) -----------------------------------------------------------

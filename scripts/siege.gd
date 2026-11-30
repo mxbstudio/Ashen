@@ -177,6 +177,7 @@ func _defend(delta: float) -> void:
 	if shooter.has_trait("schuetze"):
 		dmg *= 2.0
 	dmg *= shooter.combat_factor()   # Kampftraining (v0.4)
+	shooter.train("kampf", Config.combat_xp_per_shot)   # wer kämpft, wird besser (Wunsch Max)
 	var arrow := Node3D.new()
 	arrow.set_script(ArrowScript)
 	fortress.add_child(arrow)
