@@ -17,11 +17,13 @@
 ## Nächster Chat
 **Zuerst Max' Rückmeldung zu Etappe 7 „Stufe 3 Vieh“ und den Änderungen danach einholen** (Build #88): Wiese/Heu-Menge, Ställe, Tiere im
 Pferch, Schlachten im Lager-Menü, Mist auf den Feldern, Ochsenpflug, Zucht, Lehmgrube, Bedingung für Ausbaustufe 3.
+Außerdem: Können der Bewohner, eigene Gärten, feste Häuser (hängt jemand fest?), Karren, Bautempo, Zahl der Bewohner,
+Miniatur-Look (FPS am Handy!) und ob noch jemand trotz Essen verhungert.
 Danach **Etappe 8 „Stufen 4–5“** (Whiteboard Spalten „4 Brot und Bier“ und „5 Werkzeug und Bau“):
-- Stufe 4 (20–32 Einwohner): **Backofen** (Brot), **Brauerei** (Bier), weitere Felder. Engpass: **Brennholz** für Ofen
+- Stufe 4 (20–40 Einwohner): **Backofen** (Brot), **Brauerei** (Bier), weitere Felder. Engpass: **Brennholz** für Ofen
   und Brauerei. Offene Frage an Max: Die Wassermühle kommt laut Whiteboard erst in Stufe 7 – backt der Ofen bis dahin
   direkt aus Getreide (Handmühle im Backhaus)?
-- Stufe 5 (28–40): **Zimmerei** (Bretter), **Köhlerei** (Holzkohle), **Eisenerz-Mine** (vor der Mauer?), **Rennofen**
+- Stufe 5 (28–50): **Zimmerei** (Bretter), **Köhlerei** (Holzkohle), **Eisenerz-Mine** (vor der Mauer?), **Rennofen**
   (Eisen), **Schmiede** (Werkzeug!), **Fachwerkhaus** (Lehm + Bretter). Engpass: Eisenerz und Holzkohle; Werkzeug nutzt
   sich ab und kann endlich nachgemacht werden.
 - Ausbaustufen 4 und 5 in `fortress.next_stage_needs()` ergänzen, Baumenü-Abschnitte in `fortress.BUILD_STAGES`.
