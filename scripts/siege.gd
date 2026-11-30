@@ -1,9 +1,11 @@
-## Belagerungen kommen nachts (v0.6): in Nacht 2, 4, 6, 8 … und immer in der letzten Nacht (Config.nights_to_win).
+## Belagerungen kommen nachts: ab Nacht 2 jede Nacht (Balancing 30.11., vorher 2, 4, 6, 8) und immer in der letzten Nacht (Config.nights_to_win).
 ## Ablauf:
 ##   1. Vorzeichen (30 s vor der Nachtruhe): das Feuer flackert unruhig.
 ##   2. Mit der Nachtruhe läutet die Glocke: Gegner erscheinen vor dem Tor und schlagen darauf ein.
 ##   3. Bewohner steigen auf den Wachturm und schießen von dort (ohne Turm: niemand). Der Hüter kann draußen mitkämpfen.
-##   4. Ende: alle Angreifer tot -> überstanden. Tor fällt -> ein Bewohner stirbt, Angreifer ziehen ab.
+##   4. Ende: alle Angreifer tot -> überstanden. Tor fällt -> Einbruch (Balancing 30.11.): die Angreifer dringen
+##      ins Lager ein, jagen Bewohner und plündern den Lagerplatz, bis sie erschlagen sind oder nach
+##      Config.raid_time Sekunden mit ihrer Beute abziehen.
 ## Hält das Tor in der letzten Nacht, ist das Spiel gewonnen. Fällt es, kommen sie in der nächsten Nacht wieder.
 ## Wer vorher den Hauptmann besiegt, hat es im letzten Sturm leichter.
 extends Node
@@ -31,6 +33,9 @@ var _to_spawn := 0
 var _spawn_t := 0.0
 var _enemies: Array[Node3D] = []
 var _defense_t := 0.0
+var raiding := false               # Tor gefallen: Angreifer sind im Lager
+var raid_left := 0.0               # s, bis sie mit der Beute abziehen
+var _escaped := 0                  # so viele sind mit Beute entkommen
 var _omen_announced := false
 var _announced_day := 1            # für die Morgen-Meldung „Heute Nacht: Belagerung!“
 var _rng := RandomNumberGenerator.new()
@@ -82,6 +87,11 @@ func _process(delta: float) -> void:
 		if _rumble_t <= 0.0:
 			_rumble_t = 7.0
 			Sfx.play("omen", -2.0, 0.1)
+	if active and raiding:
+		raid_left -= delta
+		if raid_left <= 0.0:
+			_raid_over()
+			return
 	if active:
 		_spawn_step(delta)
 		_defend(delta)
@@ -141,6 +151,7 @@ func _spawn_step(delta: float) -> void:
 		var e: EnemyBase = script.new()
 		e.player = player
 		e.siege_gate = gate
+		e.raider = raiding
 		spawner.add_child(e)
 		e.global_position = Vector3(_rng.randf_range(-8, 8), 0, _rng.randf_range(-34, -28))
 		_enemies.append(e)
@@ -198,15 +209,32 @@ func _check_end() -> void:
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
 			return
-	_end(true)
+	_end(not raiding)
 
 
 func _on_gate_broken() -> void:
 	if not active:
 		return
-	fortress.kill_resident("Das Tor ist gefallen – %s ist tot.")
+	raiding = true
+	_escaped = 0
+	raid_left = Config.raid_time
+	_to_spawn = mini(_to_spawn, Config.raid_extra)   # ein paar strömen noch nach
+	fortress.plunder_started()
 	fortress.mood_shock(-8.0)
-	# Angreifer ziehen ab
+	get_tree().call_group("hud", "toast", "Das Tor ist gefallen – sie dringen ins Lager ein!")
+	Sfx.play("bell", 0.0, 0.0)
+	for e in _enemies:
+		if is_instance_valid(e) and e.is_alive():
+			e.raider = true
+
+
+## Ein Eindringling ist mit seiner Beute durchs Tor entkommen.
+func raider_escaped(_e: Node3D) -> void:
+	_escaped += 1
+
+
+## Die Zeit des Einbruchs ist um: wer noch lebt, zieht mit seiner Beute ab.
+func _raid_over() -> void:
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
 			e.queue_free()
@@ -214,6 +242,8 @@ func _on_gate_broken() -> void:
 
 
 func _end(held: bool) -> void:
+	var was_raid := raiding
+	raiding = false
 	active = false
 	fortress.end_defense()   # alle steigen vom Turm
 	_to_spawn = 0
@@ -225,6 +255,10 @@ func _end(held: bool) -> void:
 		won = true
 	if held:
 		get_tree().call_group("hud", "toast", "Belagerung überstanden!")
+	elif was_raid:
+		var loot: String = fortress.plunder_summary()
+		get_tree().call_group("hud", "toast", ("Die Eindringlinge sind fort." if attackers_alive() + _escaped > 0 \
+				else "Alle Eindringlinge sind erschlagen.") + (" Geraubt: " + loot if loot != "" else ""))
 	siege_ended.emit(held, was_final)
 
 

@@ -837,7 +837,7 @@ func advance(dt: float) -> Dictionary:
 	var work := 0.0                # Arbeitskraft: jeder Bewohner nach Stimmung, Fleiß und Übung
 	var cat := skill_cat()
 	for w in workers:
-		if is_instance_valid(w) and not w.is_carrying():   # wer gerade etwas wegträgt, arbeitet nicht
+		if is_instance_valid(w) and not w.is_carrying() and not w.on_break:   # wer trägt oder Pause macht, arbeitet nicht
 			work += w.efficiency() * w.skill_factor(cat)
 			w.train(cat, dt * Config.work_share)   # dt läuft in der Arbeitszeit schneller – zurück auf echte Sekunden
 	match kind:

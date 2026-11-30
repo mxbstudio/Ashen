@@ -185,6 +185,48 @@ func add_good(id: String, n: float) -> void:
 	stock[id] = maxf(stock.get(id, 0.0) + n, 0.0)
 
 
+# --- Plündern (Einbruch ins Lager, Balancing 30.11.) ---
+var _plundered := {}
+const PLUNDER_GOODS := ["getreide", "holz", "saatgut", "stein", "heu"]
+
+
+func plunder_started() -> void:
+	_plundered.clear()
+
+
+## Ein Eindringling am Lagerplatz: raubt n Einheiten (zufällig, je mehr da ist, desto eher). Gibt zurück, wie viele.
+func plunder(n: int) -> int:
+	var got := 0
+	for k in n:
+		var ids: Array = Goods.EAT_ORDER + PLUNDER_GOODS
+		var total := 0.0
+		for id in ids:
+			total += floorf(stock.get(id, 0.0))
+		if total < 1.0:
+			return got
+		var roll := _rng.randf() * total
+		for id in ids:
+			roll -= floorf(stock.get(id, 0.0))
+			if roll < 0.0:
+				add_good(id, -1.0)
+				if _plundered.is_empty():
+					message.emit("Sie plündern den Lagerplatz!")
+				_plundered[id] = _plundered.get(id, 0) + 1
+				got += 1
+				break
+	return got
+
+
+## „12 Getreide, 5 Holz …“ – was beim letzten Einbruch verloren ging.
+func plunder_summary() -> String:
+	var parts: Array = []
+	var ids: Array = _plundered.keys()
+	ids.sort_custom(func(a, b): return _plundered[a] > _plundered[b])
+	for id in ids:
+		parts.append("%d %s" % [_plundered[id], Goods.name_of(id)])
+	return ", ".join(parts)
+
+
 ## Wie viele Tage reicht das Essen noch (1 Nahrung pro Bewohner alle Config.food_seconds_per_person)?
 func food_days() -> float:
 	var per_day := residents.size() * Config.day_length / maxf(Config.food_seconds_per_person, 1.0)
@@ -793,8 +835,8 @@ func build(b: Node3D) -> void:
 # --- Bauen (Etappe 4 der Mauer): Raster, Baustellen, Ruinen ---------------------------
 
 const GRID := 2.0                  # Rasterfeld 2 × 2 m
-const BUILD_MIN := Vector2(-28, -10)   # Baugebiet hinter der Mauer (x, z) …
-const BUILD_MAX := Vector2(28, 16)     # … bis zum Hain im Süden
+const BUILD_MIN := Vector2(-46, -10)   # Baugebiet hinter der Mauer (x, z; Wunsch Max 30.11.: breiter, vorher ±28) …
+const BUILD_MAX := Vector2(46, 24)     # … in der Mitte bis zum Hain im Süden, an den Seiten neben dem Hain bis z = 24
 ## Fester Kern: hier darf nichts gebaut werden (x0, z0, x1, z1)
 const CORE_AREAS := [
 	[-5.0, -5.0, 5.0, 5.0],        # Feuer und der Platz drumherum
@@ -802,6 +844,7 @@ const CORE_AREAS := [
 	[0.5, -7.6, 5.4, -2.4],        # Lagerplatz
 	[-5.6, -10.0, -2.4, -8.0],     # Übungsplatz
 	[-11.4, -9.8, -9.2, 3.4],      # Gräber an der Westmauer
+	[-29.5, 16.0, 29.5, 27.0],     # der Hain hinter dem Lager
 ]
 ## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Gasthaus, Karrenschuppen).
 ## Werkstatt und Wachturm entstehen aus den Ruinen; ältere Spielstände behalten ihre alten Gebäude.
@@ -839,7 +882,7 @@ func garden_allowed(h: Node3D) -> bool:
 	if h == null or not h.built or h.garden:
 		return false
 	var g: Array = h.garden_rect()
-	if g[0] < BUILD_MIN.x - 2.0 or g[2] > BUILD_MAX.x + 2.0 or g[3] > BUILD_MAX.y:
+	if g[0] < BUILD_MIN.x or g[2] > BUILD_MAX.x or g[3] > BUILD_MAX.y:
 		return false
 	for a in blocked_areas():
 		if g[0] < a[2] - 0.01 and g[2] > a[0] + 0.01 and g[1] < a[3] - 0.01 and g[3] > a[1] + 0.01:
@@ -1570,11 +1613,11 @@ func _clock_step(dt: float) -> void:
 ## Hunger und Müdigkeit. Ohne jede Sättigung verliert man Leben – und verhungert.
 func _needs_step(dt: float) -> void:
 	var drain := Config.meal_satiety / Config.food_seconds_per_person
-	var tired := 100.0 / (Config.day_length * (Config.work_share + Config.free_share) * 1.15)
+	var tired := 100.0 / maxf(Config.energy_awake_seconds, 1.0)
 	for r in residents.duplicate():
 		r.age += dt
 		r.satiety = maxf(r.satiety - drain * r.appetite() * dt, 0.0)
-		if not r._lying:
+		if not r._lying and not r.on_break:
 			r.energy = maxf(r.energy - tired * dt, 0.0)
 		if r.satiety <= 0.0:
 			r.hp -= Config.starve_damage * dt
@@ -1799,11 +1842,11 @@ func shelter_bed(r: Node3D) -> Vector3:
 const TROOPS := [
 	{"name": "Vorhut"},
 	{"name": "Hauptzug", "day": "troop2_day", "people": 5, "children": 0,
-		"goods": {"getreide": 70, "holz": 40, "saatgut": 60, "werkzeug": 5, "speere": 4, "boegen": 2,
+		"goods": {"getreide": 50, "holz": 25, "saatgut": 50, "werkzeug": 5, "speere": 4, "boegen": 2,
 			"pfeile": 120, "salz": 10, "heilkraeuter": 10},
 		"animals": {"ochse": 2, "huhn": 6}},
 	{"name": "Nachzügler", "day": "troop3_day", "people": 4, "children": 1,
-		"goods": {"getreide": 35, "werkzeug": 2, "speere": 2, "pflug": 1},
+		"goods": {"getreide": 25, "werkzeug": 2, "speere": 2, "pflug": 1},
 		"animals": {"kuh": 1, "schwein": 2}},
 ]
 

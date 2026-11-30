@@ -15,6 +15,7 @@ const WALL_HEIGHT := 12.0          # so hoch sieht sie aus …
 const WALL_BLOCK_HEIGHT := 3.0     # … aber nur so hoch ist sie für Sichtlinien (der Wachturm sieht darüber)
 const WALL_SEG := 6.0              # Länge eines Mauerstücks (jedes wird einzeln durchsichtig)
 const CAMP_MAX_Z := 26.0           # Südrand des Lagers
+const CAMP_HALF_X := 48.0          # Lager reicht seitlich bis x = ±48 (Wunsch Max 30.11.: mehr Platz zum Bauen; vorher ±30)
 const OUT_MIN := Vector2(-30, -92) # Außengebiet (x, z)
 const OUT_MAX := Vector2(30, -12)
 const BEACON_POS := Vector3(0, 0, -50)
@@ -144,7 +145,7 @@ func _make_ground() -> void:
 			Color(0.17, 0.17, 0.18))
 	# Lager: gestampfte Erde, etwas wärmer (die ganze Breite hinter der Mauer)
 	var camp_min := WALL_Z   # bis zur Mauermitte, damit der Tordurchgang Boden hat
-	_ground(Vector3(0, 0, (camp_min + CAMP_MAX_Z) / 2.0), Vector2(OUT_MAX.x - OUT_MIN.x, CAMP_MAX_Z - camp_min),
+	_ground(Vector3(0, 0, (camp_min + CAMP_MAX_Z) / 2.0), Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - camp_min),
 			Color(0.21, 0.19, 0.16))
 	# der alte Festungskern rund ums Feuer: etwas heller
 	_ground(Vector3(0, 0.005, 1), Vector2(FORT_HALF * 2 + 4, FORT_HALF * 2), Color(0.25, 0.22, 0.18))
@@ -183,10 +184,14 @@ func _ground(center: Vector3, size: Vector2, col: Color) -> void:
 func _make_bounds() -> void:
 	var zmin := OUT_MIN.y
 	var zmax := CAMP_MAX_Z
-	_box_body(Vector3(OUT_MIN.x - 0.5, 2, (zmin + zmax) / 2), Vector3(1, 4, zmax - zmin), null)
-	_box_body(Vector3(OUT_MAX.x + 0.5, 2, (zmin + zmax) / 2), Vector3(1, 4, zmax - zmin), null)
+	# draußen vor der Mauer: x = ±30
+	_box_body(Vector3(OUT_MIN.x - 0.5, 2, (zmin + WALL_Z) / 2), Vector3(1, 4, WALL_Z - zmin), null)
+	_box_body(Vector3(OUT_MAX.x + 0.5, 2, (zmin + WALL_Z) / 2), Vector3(1, 4, WALL_Z - zmin), null)
 	_box_body(Vector3(0, 2, zmin - 0.5), Vector3(OUT_MAX.x - OUT_MIN.x + 2, 4, 1), null)
-	_box_body(Vector3(0, 2, zmax + 0.5), Vector3(OUT_MAX.x - OUT_MIN.x + 2, 4, 1), null)
+	# das Lager hinter der Mauer ist breiter: x = ±CAMP_HALF_X
+	_box_body(Vector3(-CAMP_HALF_X - 0.5, 2, (WALL_Z + zmax) / 2), Vector3(1, 4, zmax - WALL_Z), null)
+	_box_body(Vector3(CAMP_HALF_X + 0.5, 2, (WALL_Z + zmax) / 2), Vector3(1, 4, zmax - WALL_Z), null)
+	_box_body(Vector3(0, 2, zmax + 0.5), Vector3(CAMP_HALF_X * 2 + 2, 4, 1), null)
 
 
 ## Die Mauer: läuft über die ganze Karte (und sichtbar noch weit darüber hinaus), mit dem großen Tor in der Mitte.
@@ -197,7 +202,7 @@ func _make_great_wall() -> void:
 	var half_gate := GATE_WIDTH / 2.0
 	var reach := 84.0               # so weit läuft die Mauer sichtbar nach links und rechts
 	# Kollision: links und rechts vom Tor je ein Block bis zum Kartenrand
-	var inner := OUT_MAX.x + 1.0
+	var inner := CAMP_HALF_X + 1.0
 	for side in [-1, 1]:
 		var body := StaticBody3D.new()
 		var len := inner - half_gate

@@ -220,7 +220,7 @@ func _people() -> Control:
 		# Bedürfnisse und eigenes Leben
 		var needs := []
 		needs.append("satt" if r.satiety >= 60.0 else ("hungrig" if r.satiety >= 25.0 else "hungert!"))
-		needs.append("ausgeruht" if r.energy >= 50.0 else ("müde" if r.energy >= 25.0 else "erschöpft"))
+		needs.append("macht Pause" if r.on_break else ("Energie %d %%" % roundi(r.energy)))
 		if r.house:
 			needs.append("Haus (Vorrat %d)" % int(r.pantry))
 		elif not r.is_child():

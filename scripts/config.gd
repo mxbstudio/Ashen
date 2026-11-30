@@ -42,7 +42,7 @@ var starve_seconds := 30.0         # ohne Nahrung stirbt alle 30 s ein Bewohner
 var vital_reserve := 5            # Holz und Nahrung: darunter darf nichts verbraucht werden (nur Feuer und Essen)
 var wood_cap := 60                 # so viel Holz passt ohne Vorratslager ins Lager (Etappe 5, vorher 30)
 var food_cap := 400                 # Nahrung (Etappe 5: die Trupps bringen ~390 Getreide, vorher 25)
-var storehouse_bonus := 30         # Vorratslager: +30 auf beide Grenzen
+var storehouse_bonus := 30         # Vorratslager: +30 auf Holz, Stein und Nahrung je Stufe
 var cost_storehouse := 5           # Baukosten in Holz
 var cost_scrapyard := 8
 var cost_mushroom := 8
@@ -96,7 +96,7 @@ var stall_pigs := 4                # Plätze im Schweinestall je Stufe
 var stall_hens := 8                # Plätze im Hühnerstall je Stufe
 var hay_cattle := 2.0              # Heu je Rind und Tag
 var hay_pig := 1.0                 # Heu je Schwein und Tag (Hühner picken selbst)
-var milk_per_cow := 3.0            # Milch je Kuh und Tag (mit Melker)
+var milk_per_cow := 2.0            # Milch je Kuh und Tag (mit Melker; vorher 3)
 var eggs_per_hen := 0.5            # Eier je Huhn und Tag (mit Hühnermagd)
 var mist_cattle := 1.0             # Mist je Rind und Tag
 var mist_pig := 0.5                # Mist je Schwein und Tag
@@ -122,8 +122,8 @@ var skill_max := 5
 var combat_xp_per_shot := 3.0      # Kampf-Übung je Schuss (wie 3 s Training am Übungsplatz)
 # --- Eigener Garten am Haus (Wunsch Max, ersetzt den Hausgarten als Gebäude) ---
 var home_garden_build_time := 20.0 # s Arbeit, bis der Garten angelegt ist
-var home_garden_seconds := 150.0   # s, bis ein Gemüse reif ist (2 am Tag)
-var home_garden_max := 3           # so viel reifes Gemüse hält ein Garten
+var home_garden_seconds := 300.0   # s, bis ein Gemüse reif ist (1 am Tag; Balancing 30.11., vorher 150)
+var home_garden_max := 2           # so viel reifes Gemüse hält ein Garten (vorher 3)
 # --- Zuzug (Wunsch Max: mehr Bewohner) ---
 var newcomers_per_stage := 3       # so viele kommen, wenn eine neue Ausbaustufe erreicht ist
 var survivor_inn_bonus := 0.5      # Gasthaus: Überlebende kommen je Stufe um so viel öfter (+50 %)
@@ -155,8 +155,8 @@ var tower_climb_range_per_level := 2.0  # m zusätzlich je Turmstufe über 1
 # --- Sammeln ----------------------------------------------------------------
 var gather_seconds := 1.2          # s pro Einheit, solange man neben der Fundstelle steht (v0.1: 0,6)
 var gather_range := 2.0            # m
-var tree_wood := 100               # Holz pro Baum – jeder Baum ist fällbar, wächst aber nicht nach (Stumpf bleibt)
-var rock_stone := 10               # Stein pro Felsen
+var tree_wood := 40                # Holz pro Baum (Balancing 30.11., vorher 100) – jeder Baum ist fällbar, wächst aber nicht nach
+var rock_stone := 6                # Stein pro Felsen (vorher 10)
 var rock_regrow := 600.0           # s, bis ein abgebauter Felsen wieder da ist
 var stone_cap := 40                # so viel Stein passt ins Lager (Vorratslager: +storehouse_bonus je Stufe)
 var stone_start := 8               # Etappe 4: die Vorhut bringt etwas Stein mit (für Wachturm und Ruinen; vorher 0)
@@ -172,8 +172,8 @@ var carrier_speed := 2.6           # Träger: Tempo m/s
 var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
 var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
 var cost_tower_stone := 4          # Wachturm braucht zusätzlich Stein
-var food_per_node := 5            # Nahrung pro Pilzstelle (v0.1: 3)
-var resource_regrow := 120.0       # s, bis eine leere Pilzstelle nachwächst (v0.1: 150)
+var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Balancing 30.11. wieder 3)
+var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (vorher 120)
 
 # --- Trupps (Etappe 5 der Mauer): die Karawane kommt in drei Trupps ---
 var troop2_day := 4                # Trupp 2 „Hauptzug“ (Ochsenkarren) kommt am Morgen dieses Tages
@@ -182,21 +182,29 @@ var troop3_day := 8                # Trupp 3 „Nachzügler“ (langsam wegen Vi
 # --- Belagerung ------------------------------------------------------------
 var nights_to_win := 10           # Ziel (v0.6): so viele Nächte überleben – die letzte Nacht bringt den letzten Sturm
 var siege_first_night := 2         # erste Belagerung in dieser Nacht (keine lange Schonfrist – Max) …
-var siege_every := 2               # … danach jede 2. Nacht (2, 4, 6, 8) und immer in der letzten Nacht
+var siege_every := 1               # … danach jede Nacht (Balancing 30.11., vorher jede 2.) und immer in der letzten Nacht
 var siege_warning := 30.0          # s Vorzeichen (vor Beginn der Nachtruhe)
 var gate_health := 200.0
-var siege_size := 18               # Gegner in der ersten Belagerung
-var siege_growth := 6              # jede weitere Belagerung: so viele mehr
-var final_siege_size := 40         # letzter Sturm in der letzten Nacht …
-var final_siege_size_boss := 26    # … so groß, wenn der Hauptmann vorher besiegt wurde
+var siege_size := 16               # Gegner in der ersten Belagerung (vorher 18, dafür jetzt jede Nacht)
+var siege_growth := 4              # jede weitere Belagerung: so viele mehr (vorher 6)
+var final_siege_size := 60         # letzter Sturm in der letzten Nacht … (vorher 40)
+var final_siege_size_boss := 42    # … so groß, wenn der Hauptmann vorher besiegt wurde (vorher 26)
 var siege_batch := 4               # so viele erscheinen auf einmal
 var siege_batch_interval := 3.0    # s zwischen zwei Gruppen
-var gate_dps_crawler := 1.6        # Schaden pro Sekunde am Tor
-var gate_dps_lighteater := 1.0
-var gate_dps_lost := 5.0
+var gate_dps_crawler := 2.4        # Schaden pro Sekunde am Tor (Balancing 30.11.: ×1,5)
+var gate_dps_lighteater := 1.5
+var gate_dps_lost := 7.5
 var resident_defense_damage := 2.0 # Bewohner schießen von der Mauer (pro Pfeil)
 var resident_defense_interval := 3.5 # s pro Bewohner-Schuss (geteilt durch Anzahl Bewohner)
-var siege_player_engage := 3.0     # m – so nah muss der Hüter sein, damit Belagerer ihn angreifen
+var siege_player_engage := 3.0     # m – so nah muss der Held sein, damit Belagerer ihn angreifen
+# Einbruch (Balancing 30.11.): fällt das Tor, dringen die Angreifer ins Lager ein
+var raid_time := 60.0              # s, dann ziehen die Übrigen mit ihrer Beute ab
+var raid_extra := 6                # so viele noch nicht erschienene Angreifer strömen höchstens noch nach
+var raid_loot := 4                 # so viele Waren schleppt ein Eindringling vom Lagerplatz weg, dann flieht er damit
+var raid_plunder_seconds := 1.5    # s je geraubter Ware
+var raid_hunt_range := 14.0        # m – so weit suchen Eindringlinge im Lager nach Bewohnern
+var raid_damage_factor := 0.75     # Schaden der Eindringlinge an Bewohnern im Lager (× zum Schaden draußen)
+var enemy_power_per_day := 0.08    # Gegner werden jeden Tag stärker: Leben und Schaden +8 % je Tag (Tag 10: ×1,72)
 
 # --- Leuchtfeuer ------------------------------------------------------------
 var beacon_light_radius := 7.0
@@ -235,8 +243,8 @@ var resident_hp := 40.0            # Leben eines Bewohners (heilt am Feuer; zuer
 var resident_heal_per_second := 3.0
 var worker_speed := 2.6            # m/s draußen (Holzfäller/Sammler)
 var worker_carry := 3              # so viel bringt ein Bewohner pro Gang mit (zuerst 2)
-var worker_gather_seconds := 4.0   # s pro Einheit an der Fundstelle
-var resident_damage_factor := 0.5  # Gegner machen Bewohnern nur diesen Anteil ihres Schadens
+var worker_gather_seconds := 6.0   # s pro Einheit an der Fundstelle (Balancing 30.11., vorher 4)
+var resident_damage_factor := 0.7  # Gegner machen Bewohnern nur diesen Anteil ihres Schadens (vorher 0,5)
 var resident_hunt_range := 7.0     # m (zuerst 10) – so nah müssen Gegner sein, um einen Bewohner draußen anzugreifen
 
 # --- Boss -------------------------------------------------------------------
@@ -358,8 +366,8 @@ var tool_cost_stone := [4, 8, 14]  # Stein für Stufe 1 / 2 / 3
 var dawn_share := 0.07             # Anteil des Tages für die Morgendämmerung (≈ 21 s)
 var spawn_interval_day := 4.5      # s zwischen zwei Nachschüben am Tag (Nacht: spawn_interval_night)
 var spawn_interval_night := 2.0
-var max_enemies_day := 10          # höchstens so viele Gegner am Tag (Nacht: max_enemies)
-var enemy_damage_day := 0.85       # Gegnerschaden am Tag ×0,85 …
+var max_enemies_day := 12          # höchstens so viele Gegner am Tag (Nacht: max_enemies; vorher 10)
+var enemy_damage_day := 1.0        # Gegnerschaden am Tag ×1 (vorher 0,85) …
 var enemy_damage_night := 1.25     # … und nachts ×1,25 (zusätzlich zum Dunkelheits-Bonus)
 var lost_share_day := 0.2          # Anteil Verlorene am Nachschub am Tag …
 var lost_share_night := 0.35       # … und nachts
@@ -372,6 +380,11 @@ var madness_night_factor := 1.5    # … und nachts schneller
 var day_length := 300.0            # s – ein Tag: Arbeitszeit, Freizeit, Nachtruhe
 var work_share := 0.7              # Anteil Arbeitszeit am Tag
 var free_share := 0.2              # Anteil Freizeit (der Rest ist Nachtruhe)
+# Energie (Wunsch Max 30.11.): sinkt im Wachsein, bei 15 % macht der Bewohner Pause, Schlaf füllt sie ganz auf
+var energy_awake_seconds := 180.0  # s wach, bis die Energie von 100 auf 0 sinkt (vorher fest ≈ 310 s)
+var energy_break_at := 15.0        # darunter macht er eine Pause …
+var energy_break_until := 60.0     # … bis die Energie wieder so hoch ist
+var energy_break_rate := 2.5       # so viel Energie pro s bringt die Pause (15 → 60 in 18 s)
 var meal_satiety := 34.0           # so viel Sättigung (0–100) bringt 1 Nahrung; verbraucht wird wie früher 1 Nahrung / food_seconds_per_person
 var hungry_below := 25.0           # darunter MUSS gegessen werden – sofort, auch mitten in der Arbeit (Gasthaus, sonst Lager)
 var starving_below := 25.0         # (gleich wie hungry_below)
@@ -454,8 +467,8 @@ var autosave_interval := 20.0      # s zwischen zwei automatischen Speicherungen
 
 const SETTINGS_PATH := "user://einstellungen.json"
 ## Wird diese Zahl erhöht, werden die im Browser gemerkten Werte einmal verworfen (Lautstärke bleibt).
-## 2: Max hatte aus Versehen Werte verstellt (30.11.).
-const SETTINGS_VERSION := 2
+## 2: Max hatte aus Versehen Werte verstellt (30.11.). 3: Balancing 30.11. (die neuen Standardwerte sollen greifen).
+const SETTINGS_VERSION := 3
 var _defaults := {}                # Werte, auf die "Neu starten" zurücksetzt
 var _originals := {}               # Werte genau wie in dieser Datei
 

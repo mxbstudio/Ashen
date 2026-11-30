@@ -147,6 +147,14 @@ func _ready() -> void:
 	_hunger_bar.scale = Vector3(0.8, 0.45, 0.8)
 	_hunger_bar.position.y = 1.8
 	_hunger_bar._fill.material_override.albedo_color = Color(0.95, 0.95, 0.95)
+	# Energieleiste: dünn, gelb, unter der Hungerleiste
+	_energy_bar = Node3D.new()
+	_energy_bar.set_script(HpBar)
+	add_child(_energy_bar)
+	_energy_bar.setup(0.8)
+	_energy_bar.scale = Vector3(0.8, 0.45, 0.8)
+	_energy_bar.position.y = 1.7
+	_energy_bar._fill.material_override.albedo_color = Color(1.0, 0.82, 0.25)
 	_name_label = Label3D.new()
 	_name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_name_label.fixed_size = true
@@ -323,6 +331,11 @@ func is_exposed() -> bool:
 	return global_position.z < -12.3
 
 
+## Schläft er sicher hinter Türen (Haus oder Unterstand)? Dann kommen Eindringlinge nicht an ihn heran.
+func is_sheltered() -> bool:
+	return _act == "sleep" and _lying and (house != null or _in_shelter)
+
+
 func is_alive() -> bool:
 	return hp > 0.0
 
@@ -367,7 +380,7 @@ func set_zone_job(id: String, kind: String, auto := false) -> void:
 		_go_home()
 
 
-## Getroffen (nur draußen möglich).
+## Getroffen (draußen – oder im Lager, wenn das Tor gefallen ist).
 func take_damage(amount: float, _from: Node3D = null) -> void:
 	if not is_alive():
 		return
@@ -380,7 +393,11 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	if hp <= 0.0:
 		var fort := get_tree().get_first_node_in_group("fortress")
 		if fort:
-			fort.kill_resident("%s wurde draußen getötet.", self)
+			fort.kill_resident("%s wurde draußen getötet." if is_exposed() else "%s wurde im Lager getötet.", self)
+		return
+	# Eindringling im Lager (Tor gefallen): weglaufen, nach hinten ins Lager
+	if not is_exposed() and _from != null and _from.get("raider"):
+		_flee_from(_from)
 		return
 	# verletzt: Ladung bleibt, aber sofort zurück in die Festung
 	if state == State.TEND:
@@ -392,6 +409,70 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	elif state != State.HOME and not _fleeing:
 		_fleeing = true
 		_go_home()
+
+
+## --- Pause (Wunsch Max): Energie unter 15 % -> er setzt sich hin, bis sie wieder bei 60 % ist. ---
+## Was er gerade tat (Auftrag, Ladung, Arbeit), bleibt erhalten – nach der Pause macht er dort weiter.
+func _can_break() -> bool:
+	if _lying or _fleeing or is_exposed() or state == State.DEFEND or satiety < Config.hungry_below:
+		return false
+	if state == State.LIFE and _act in ["sleep", "eat"]:
+		return false
+	var f := _fort()
+	if f and f.phase() == "night":
+		return false
+	return true
+
+
+func _start_break() -> void:
+	on_break = true
+	rotation.z = 0.0
+	position.y = -0.35   # sitzt
+	_number("Pause", Color(0.55, 0.8, 1.0))
+
+
+## true = Pause läuft weiter (diesen Frame nichts anderes tun).
+func _break_step(delta: float) -> bool:
+	var f := _fort()
+	var stop: bool = state == State.DEFEND or _fleeing or (f != null and f.phase() == "night") \
+			or satiety < Config.hungry_below
+	energy = minf(energy + Config.energy_break_rate * delta, 100.0)
+	if stop or energy >= Config.energy_break_until:
+		_end_break()
+		return false
+	return true
+
+
+func _end_break() -> void:
+	on_break = false
+	if not _lying:
+		position.y = 0.0
+
+
+## Eindringlinge im Lager: weg vom Angreifer, nach hinten ans Ende des Lagers (Verlorene sind langsamer).
+func _flee_from(enemy: Node3D) -> void:
+	if state == State.DEFEND:
+		stop_defend()
+	if state == State.TEND:
+		_end_tend(false)
+	if state == State.DELIVER:
+		_work_after_delivery = false
+		_abort_delivery()
+	if state == State.LIFE:
+		_end_life()
+	drop_carry()
+	if on_break:
+		_end_break()
+	_stand_up()
+	var away := global_position - enemy.global_position
+	away.y = 0.0
+	var x := clampf(global_position.x + signf(away.x) * 6.0, -44.0, 44.0)
+	state = State.BACK
+	_fleeing = true
+	rotation.z = 0.0
+	_path.clear()
+	_path.append(Vector3(x, 0, 23.0))
+	activity = "flieht vor den Eindringlingen"
 
 
 func _process(delta: float) -> void:
@@ -409,6 +490,19 @@ func _process(delta: float) -> void:
 		_hunger_bar._fill.material_override.albedo_color = Color(1, 0.55, 0.45) if fmod(Time.get_ticks_msec() / 400.0, 2.0) < 1.0 else Color(0.95, 0.95, 0.95)
 	else:
 		_hunger_bar._fill.material_override.albedo_color = Color(0.95, 0.95, 0.95)
+	_energy_bar.set_fraction(maxf(energy / 100.0, 0.002))
+	if on_break:
+		_energy_bar._fill.material_override.albedo_color = Color(0.55, 0.8, 1.0)   # erholt sich: hellblau
+	elif energy < Config.energy_break_at + 10.0:
+		_energy_bar._fill.material_override.albedo_color = Color(1, 0.5, 0.2) if fmod(Time.get_ticks_msec() / 400.0, 2.0) < 1.0 else Color(1.0, 0.82, 0.25)
+	else:
+		_energy_bar._fill.material_override.albedo_color = Color(1.0, 0.82, 0.25)
+	if on_break:
+		if _break_step(delta):
+			return
+	elif energy < Config.energy_break_at and _can_break():
+		_start_break()
+		return
 	_life_tick -= delta
 	if _life_tick <= 0.0:
 		_life_tick = 0.5
@@ -1100,6 +1194,8 @@ var _lying := false
 var _was_child := false
 var _eat_tavern := 0               # Stufe des Gasthauses, in dem er gerade isst (0 = am Lager)
 var _hunger_bar: Node3D
+var _energy_bar: Node3D            # Energie (Wunsch Max): gelb, unter der Hungerleiste
+var on_break := false              # macht gerade Pause (Energie unter Config.energy_break_at)
 
 
 func is_child() -> bool:

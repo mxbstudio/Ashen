@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 7 „Stufe 3 Vieh“ mit Max' Rückmeldungen (Können, eigene Gärten, feste Häuser, mehr Bewohner, Karren, Miniatur-Look) zum Testen (Build #91), danach kommt Etappe 8 „Stufen 4–5“. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Balancing „zu leicht“ (Einbruch ins Lager, Belagerung jede Nacht, Gegner jeden Tag stärker, weniger Vorräte), Energie mit Pausen und mehr Platz zum Bauen zum Testen; davor Etappe 7 „Stufe 3 Vieh“ mit Max' Rückmeldungen (Können, eigene Gärten, feste Häuser, mehr Bewohner, Karren, Miniatur-Look) zum Testen (Build #91), danach kommt Etappe 8 „Stufen 4–5“. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,11 +15,13 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Zuerst Max' Rückmeldung zu Etappe 7 „Stufe 3 Vieh“ und den Änderungen danach einholen** (Build #91): Wiese/Heu-Menge, Ställe, Tiere im
-Pferch, Schlachten im Lager-Menü, Mist auf den Feldern, Ochsenpflug, Zucht, Lehmgrube, Bedingung für Ausbaustufe 3.
-Außerdem: Können der Bewohner, eigene Gärten, feste Häuser (hängt jemand fest?), Karren, Bautempo, Zahl der Bewohner,
-Miniatur-Look (FPS am Handy!) und ob noch jemand trotz Essen verhungert.
-Danach **Etappe 8 „Stufen 4–5“** (Whiteboard Spalten „4 Brot und Bier“ und „5 Werkzeug und Bau“):
+**Kurz Max' Rückmeldung zum Balancing einholen** (Builds #93–#95, Chat vom 30.11., dritter Chat): Ist es jetzt schwer
+genug? Einbruch ins Lager, Belagerung jede Nacht (Nacht 2 ohne Wachturm vermutlich hart), Gegner +8 % je Tag, weniger
+Vorräte (Garten, Pilze, Bäume 40 Holz, Sammeln 6 s), Energie-Pausen bei 15 %, breiteres Lager (x ±48).
+Alle Werte stehen im Werte-Menü. **Werkzeug** gibt es bisher nur von den Trupps (5 + 5 + 2 = 12) – Max hat danach
+gefragt, die **Schmiede in Etappe 8 ist deshalb wichtig**.
+Danach **Etappe 8 „Stufen 4–5“** (Max: „Dann bitte mit Etappe 8 weitermachen“; Whiteboard Spalten „4 Brot und Bier“
+und „5 Werkzeug und Bau“):
 - Stufe 4 (20–40 Einwohner): **Backofen** (Brot), **Brauerei** (Bier), weitere Felder. Engpass: **Brennholz** für Ofen
   und Brauerei. Offene Frage an Max: Die Wassermühle kommt laut Whiteboard erst in Stufe 7 – backt der Ofen bis dahin
   direkt aus Getreide (Handmühle im Backhaus)?
@@ -42,7 +44,13 @@ Danach **Etappe 8 „Stufen 4–5“** (Whiteboard Spalten „4 Brot und Bier“
   Godot zum Testen in der Claude-Umgebung herunterladen (4.7.2); Testskripte (SceneTree, `-s res://tests/…`,
   `--fixed-fps 30`) vorher den Spielstand `user://mauer_spielstand.json` löschen lassen und `paused` jedes Bild
   zurücksetzen (Ereignisse pausieren). Bildschirmfoto geht mit `xvfb-run … --rendering-driver opengl3`.
-  Testskripte nicht committen.
+  Testskripte nicht committen (`tests/` steht in `.git/info/exclude`). Nützlich war ein Schnelldurchlauf mit
+  `Engine.time_scale = 4`, Belagerungen aus (`siege_first_night` = 99) und einem Bauplan über `fortress.place_blocker()`
+  + `fortress.add_site(kind, pos, "", cells)` – so lässt sich der Vorrat je Tag mit alten und neuen Werten vergleichen.
+  Config im Testskript über `root.get_node("Config")` ansprechen (der Autoload-Name ist dort noch nicht bekannt).
+  Neu seit dem Balancing: Einbruch `enemy_base._raid_think()`, `siege.raiding`, `fortress.plunder()`;
+  Gegner-Stärke `EnemyBase.power_on_day()`; Energie/Pause `resident.on_break`, `_start_break()`, `_break_step()`;
+  Lagerbreite `world.CAMP_HALF_X`, Baugebiet `fortress.BUILD_MIN/MAX`, Hain gesperrt in `CORE_AREAS`.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4
@@ -372,6 +380,61 @@ Heu → Vieh → Mist → Feld“, „Tiere als Reserve“, Trupp-Tabellen).
   Browser, `user://einstellungen.json`). `Config.SETTINGS_VERSION` = 2: Beim nächsten Laden werden alte gemerkte
   Werte verworfen (Lautstärke bleibt). Für später: Mit „Alles auf Standard“ im Werte-Menü geht das jederzeit selbst.
 
+### Balancing „zu leicht“ (Chat vom 30.11., dritter Chat)
+Max: „Das Spiel ist mir zu leicht – man hat von allem zu viel, und die Gegner sind zu wenige oder zu schwach.“
+**Gegner und Belagerungen:**
+- **Einbruch ins Lager (neu):** Fällt das Tor, ziehen die Angreifer nicht mehr einfach ab (vorher: 1 Bewohner tot).
+  Sie **dringen ins Lager ein**: Kriecher und Verlorene jagen wache Bewohner, Lichtfresser und alle ohne Opfer
+  **plündern den Lagerplatz** (je Eindringling bis zu 4 Waren, dann flieht er damit durchs Tor). Höchstens 6 weitere
+  strömen noch nach. Nach **60 s** ziehen die Übrigen mit ihrer Beute ab. Anzeige oben: „EINBRUCH INS LAGER –
+  Sie ziehen ab in 45 s“, danach „Die Eindringlinge sind fort. Geraubt: 12 Getreide, 5 Holz …“.
+  Sicher sind: wer im **Haus oder Unterstand schläft**, und vor Kriechern, wer **im Licht** von Feuer/Fackel ist.
+  Angegriffene Bewohner **fliehen** nach hinten ins Lager (Verlorene sind langsamer als sie).
+  Test ohne Held (Nacht 2, 4 Bewohner): 1 Bewohner tot, gut die Hälfte von Getreide und Holz geraubt.
+  Erschlägt der Held alle Eindringlinge, ist der Raub kleiner; in der letzten Nacht zählt ein Einbruch nicht als gehalten.
+- **Belagerung jede Nacht** ab Nacht 2 (vorher jede 2.): 16 Angreifer, **+4 je Belagerung** (Nacht 9: 44),
+  **letzter Sturm 60** (mit besiegtem Hauptmann 42; vorher 40/26).
+- **Torschaden ×1,5:** Kriecher 2,4/s, Lichtfresser 1,5/s, Verlorener 7,5/s.
+- **Gegner werden jeden Tag stärker:** Leben und Schaden +8 % je Tag (Tag 5: ×1,32, Tag 10: ×1,72) – draußen, bei
+  Belagerungen und gegen Bewohner. Der Hauptmann bleibt gleich.
+- Am Tag mehr Gegner draußen (höchstens 12 statt 10), Gegnerschaden am Tag ×1 (vorher ×0,85),
+  Schaden an Bewohnern ×0,7 (vorher ×0,5).
+**Weniger von allem:**
+- **Eigener Garten:** 1 Gemüse am Tag (300 s statt 150 s), höchstens 2 statt 3.
+- **Pilze:** 3 je Pilzstelle (vorher 5), wachsen nach 200 s nach (vorher 120 s).
+- **Sammeln/Fällen langsamer:** 6 s je Einheit (vorher 4 s) – Holz, Pilze, Stein.
+- **Bäume:** 40 Holz je Baum (vorher 100) – der Hain ist schneller leer, später muss man vor die Mauer.
+- **Stein:** 6 je Felsen (vorher 10). **Milch:** 2 je Kuh und Tag (vorher 3).
+- **Trupps bringen weniger:** Hauptzug 50 Getreide, 25 Holz, 50 Saatgut (vorher 70/40/60), Nachzügler 25 Getreide
+  (vorher 35). Whiteboard noch anpassen.
+- Schnelldurchlauf in der Claude-Umgebung (ohne Belagerungen, Bauen nach Plan: Kochstelle, 2 Sammlerhütten,
+  Holzfällerhütte, Unterstände, 2 Felder, Scheune, Kornspeicher …): niemand verhungert, der Essensvorrat bleibt bei
+  2–4 Tagen (Tag 10: 133 Essen = 4 Tage), die Pilze im Hain sind ab Tag 7 abgeerntet – Felder und Kochstelle werden
+  wirklich gebraucht. **Zum Vergleich mit den alten Werten:** Tag 10 → 330 Essen (10 Tage Vorrat), 142 Pilze übrig.
+- Alle neuen Werte im Werte-Menü (Abschnitt „Belagerung“): Anstieg je Belagerung, Letzter Sturm, Torschaden Kriecher,
+  Einbruch (Sekunden bis Abzug, Beute je Eindringling, Schaden an Bewohnern), Gegner stärker je Tag, Max. Gegner am Tag;
+  unter „Vieh“: Eigener Garten Gemüse höchstens. `Config.SETTINGS_VERSION` = 3 (gemerkte Werte werden einmal verworfen,
+  damit die neuen Standardwerte greifen).
+- Neue Werte in `config.gd`: `raid_time` 60, `raid_extra` 6, `raid_loot` 4, `raid_plunder_seconds` 1,5,
+  `raid_hunt_range` 14, `raid_damage_factor` 0,75, `enemy_power_per_day` 0,08.
+
+### Energie und mehr Platz zum Bauen (Wunsch Max, 30.11.)
+- **Energie der Bewohner** (neue Anzeige): dünne **gelbe Leiste** unter der weißen Hungerleiste (nur sichtbar, wenn
+  nicht voll). Sie sinkt, solange der Bewohner wach ist (von 100 auf 0 in 180 s), Schlaf füllt sie auf.
+  Unter 25 % blinkt sie orange. **Bei 15 % macht er Pause:** setzt sich hin („Pause“ über dem Kopf, Leiste hellblau),
+  erholt sich mit 2,5 je s bis **60 %** (≈ 18 s) und macht dann genau dort weiter, wo er war (Ladung, Auftrag, Arbeit
+  bleiben). In der Pause arbeitet er auch im Gebäude nicht mit. Keine Pause draußen vor der Mauer, auf dem Wachturm,
+  auf der Flucht, beim Essen/Schlafen, nachts oder mit Hunger (erst essen). Im Schnelldurchlauf: etwa **2 Pausen
+  am Tag** je Bewohner (Mitte der Arbeitszeit und abends). Menü „Bewohner“ zeigt „Energie 42 %“ bzw. „macht Pause“.
+  Werte (Werte-Menü, Abschnitt „Bewohner“): `energy_awake_seconds` 180 (vorher fest ≈ 310 s, ohne Pausen),
+  `energy_break_at` 15, `energy_break_until` 60, `energy_break_rate` 2,5. Wie bisher: unter 25 % arbeitet er
+  langsamer (×0,6) und die Stimmung sinkt.
+- **Mehr Platz zum Bauen** (Max meinte Bauplatz, nicht Lagergrenzen – die kurz erhöhten Lagergrenzen sind wieder
+  auf den alten Werten): Das Lager hinter der Mauer ist jetzt **96 m breit statt 60** (x = ±48, `world.CAMP_HALF_X`).
+  Baugebiet x −46 … +46 (vorher ±28); in der Mitte weiter bis zum Hain (z = 16), **an den Seiten neben dem Hain bis
+  z = 24**. Der Hain selbst ist gesperrt (`CORE_AREAS`). Etwa 1,8-mal so viel Bauplatz. Draußen vor der Mauer bleibt
+  alles gleich (x = ±30); die große Mauer hält die Gegner über die ganze Lagerbreite auf.
+
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
 
@@ -500,6 +563,19 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
 | Höchstzahl Bewohner Stufe 1/2/3 | 10/18/25 | 14/24/32 | Max: mehr Bewohner |
 | Kinder (`child_chance`) | 0,35 | 0,45 | Max: mehr Bewohner |
 | Bewohner-Leben | 25 | 40 | auf dem dunklen Weg zur Zone starben zu viele |
+| Belagerung | jede 2. Nacht, 18 (+6), letzte 40 | jede Nacht, 16 (+4), letzte 60 | Max: zu leicht |
+| Tor fällt | 1 Bewohner tot, Angreifer ziehen ab | Einbruch ins Lager: jagen, plündern, 60 s | Max: zu leicht |
+| Torschaden Kriecher/Lichtfresser/Verlorener | 1,6 / 1,0 / 5,0 | 2,4 / 1,5 / 7,5 | Max: zu leicht |
+| Gegner-Stärke | immer gleich | +8 % Leben und Schaden je Tag | Max: Gegner zu schwach |
+| Eigener Garten | 1 Gemüse / 150 s, max 3 | 1 / 300 s, max 2 | Max: von allem zu viel |
+| Pilzstelle | 5, nachwachsen 120 s | 3, nachwachsen 200 s | ebenso |
+| Sammeln/Fällen (`worker_gather_seconds`) | 4 s | 6 s | ebenso |
+| Holz pro Baum | 100 | 40 | ebenso |
+| Stein pro Felsen | 10 | 6 | ebenso |
+| Milch je Kuh | 3 | 2 | ebenso |
+| Energie | sinkt in ≈ 310 s, keine Pausen | sinkt in 180 s, Pause bei 15 % bis 60 % | Wunsch Max |
+| Baugebiet im Lager | x ±28, z −10 … 16 | x ±46, an den Seiten bis z = 24 (Lager 96 m breit) | Wunsch Max: mehr Platz zum Bauen |
+| Hauptzug / Nachzügler | 70 Getreide, 40 Holz, 60 Saat / 35 Getreide | 50, 25, 50 / 25 | ebenso |
 | Kriecher bemerken Bewohner ab | 10 m, Biss alle 2 s | 7 m, Biss alle 2,5 s | ebenso |
 | Schaden an Bewohnern | voll | ×0,5 | Probelauf: Kriecher-Rudel vor dem Tor |
 | Lichtfresser-Raubzug | alle 45 s, 8 s/s | alle 90 s, 5 s/s | Probelauf: Fackel-Nachlegen fraß mehr Holz als gehackt wurde |
