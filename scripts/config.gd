@@ -113,8 +113,10 @@ var stage3_residents := 15         # Ausbaustufe 3: so viele Bewohner + Wiese, R
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
 var miniature_blur := 7.0          # Unschärfe am Rand (Bildpunkte)
-var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
-var miniature_wave := 1.0          # wie stark die Grenze wabert (0 = ruhig)
+var miniature_dark := 1.0          # außerhalb der Unschärfe: 1 = schwarz (nur Lichter leuchten), 0 = nur unscharf
+var miniature_wave := 1.5          # Wabern bei vollem Wahnsinn (beginnt ab Wahnsinn 20, 0 = nie)
+var miniature_outer := 0.42        # hier endet die Unschärfe, dahinter ist es schwarz
+var miniature_light := 0.42        # ab dieser Helligkeit leuchtet etwas im Schwarzen (Feuer, Fackeln)
 var miniature_inner := 0.22        # so weit (Anteil der Bildbreite) ist es um die Mitte scharf
 var skill_xp_base := 90.0          # s Übung für Stufe 1; Stufe n braucht base × (1 + 2 + … + n) s (Stufe 5: 1350 s)
 var skill_bonus := 0.1             # je Stufe so viel schneller (+10 %)

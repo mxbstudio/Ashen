@@ -25,4 +25,9 @@ func _process(_delta: float) -> void:
 		_mat.set_shader_parameter("blur", Config.miniature_blur)
 		_mat.set_shader_parameter("inner", Config.miniature_inner)
 		_mat.set_shader_parameter("darkness", Config.miniature_dark)
-		_mat.set_shader_parameter("wave", Config.miniature_wave)
+		_mat.set_shader_parameter("outer", maxf(Config.miniature_outer, Config.miniature_inner + 0.05))
+		_mat.set_shader_parameter("light_from", Config.miniature_light)
+		# Wabern nur mit Wahnsinn: ab 20 langsam stärker, bei 100 voll
+		var p := get_tree().get_first_node_in_group("player")
+		var m: float = p.madness.value if p and p.get("madness") else 0.0
+		_mat.set_shader_parameter("wave", Config.miniature_wave * clampf((m - 20.0) / 80.0, 0.0, 1.0))
