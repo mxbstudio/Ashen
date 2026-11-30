@@ -16,6 +16,8 @@ const ENTRIES := [
 	["Miniatur-Look (1 = an, 0 = aus)", "miniature", 0, 1, 1, ""],
 	["Miniatur: Unschärfe am Rand", "miniature_blur", 1, 16, 1, ""],
 	["Miniatur: scharfe Mitte", "miniature_inner", 0.05, 0.45, 0.01, ""],
+	["Miniatur: Dunkelheit am Rand", "miniature_dark", 0, 1, 0.05, "0 = aus"],
+	["Miniatur: Wabern", "miniature_wave", 0, 3, 0.25, "0 = ruhig"],
 	["Karren: Waren pro Fahrt", "cart_capacity", 6, 30, 1, ""],
 	["Feuer & Vorräte"],
 	["Holz am Start", "fire_wood_start", 5, 60, 5, "ab Neustart"],

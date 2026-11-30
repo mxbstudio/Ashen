@@ -24,3 +24,5 @@ func _process(_delta: float) -> void:
 	if on:
 		_mat.set_shader_parameter("blur", Config.miniature_blur)
 		_mat.set_shader_parameter("inner", Config.miniature_inner)
+		_mat.set_shader_parameter("darkness", Config.miniature_dark)
+		_mat.set_shader_parameter("wave", Config.miniature_wave)

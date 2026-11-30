@@ -113,6 +113,8 @@ var stage3_residents := 15         # Ausbaustufe 3: so viele Bewohner + Wiese, R
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
 var miniature_blur := 7.0          # Unschärfe am Rand (Bildpunkte)
+var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
+var miniature_wave := 1.0          # wie stark die Grenze wabert (0 = ruhig)
 var miniature_inner := 0.22        # so weit (Anteil der Bildbreite) ist es um die Mitte scharf
 var skill_xp_base := 90.0          # s Übung für Stufe 1; Stufe n braucht base × (1 + 2 + … + n) s (Stufe 5: 1350 s)
 var skill_bonus := 0.1             # je Stufe so viel schneller (+10 %)
