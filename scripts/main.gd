@@ -23,6 +23,9 @@ func _ready() -> void:
 	dn.sky_light = $Moon
 	add_child(dn)
 	_spawn_boss()
+	var mini := CanvasLayer.new()
+	mini.set_script(load("res://scripts/miniature.gd"))
+	add_child(mini)
 	# kurzer Ziel-Hinweis beim Start
 	get_tree().call_group("hud", "toast", "Der Durchgang in der Mauer ist seit Jahrhunderten unbewacht.", 6.0)
 	get_tree().call_group("hud", "toast", "Halte das Feuer am Brennen, verteidige das Tor.", 6.0)

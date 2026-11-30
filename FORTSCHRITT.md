@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 7 „Stufe 3 Vieh“ mit Max' Rückmeldung (Können, eigene Gärten, feste Häuser, mehr Bewohner) zum Testen (Build #87), danach kommt Etappe 8 „Stufen 4–5“. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 7 „Stufe 3 Vieh“ mit Max' Rückmeldungen (Können, eigene Gärten, feste Häuser, mehr Bewohner, Karren, Miniatur-Look) zum Testen (Build #88), danach kommt Etappe 8 „Stufen 4–5“. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,7 +15,7 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Zuerst Max' Rückmeldung zu Etappe 7 „Stufe 3 Vieh“ und den Änderungen danach einholen** (Build #87): Wiese/Heu-Menge, Ställe, Tiere im
+**Zuerst Max' Rückmeldung zu Etappe 7 „Stufe 3 Vieh“ und den Änderungen danach einholen** (Build #88): Wiese/Heu-Menge, Ställe, Tiere im
 Pferch, Schlachten im Lager-Menü, Mist auf den Feldern, Ochsenpflug, Zucht, Lehmgrube, Bedingung für Ausbaustufe 3.
 Danach **Etappe 8 „Stufen 4–5“** (Whiteboard Spalten „4 Brot und Bier“ und „5 Werkzeug und Bau“):
 - Stufe 4 (20–32 Einwohner): **Backofen** (Brot), **Brauerei** (Bier), weitere Felder. Engpass: **Brennholz** für Ofen
@@ -338,6 +338,31 @@ Heu → Vieh → Mist → Feld“, „Tiere als Reserve“, Trupp-Tabellen).
   - Überlebende kommen öfter: alle **180 s** statt 240 s, mit **Gasthaus +50 % je Stufe** öfter (`survivor_inn_bonus`).
   - Kinder: Chance je Nacht für ein Paar mit Haus **0,45** statt 0,35 (Werte-Menü).
 
+### Nach Max' zweiter Rückmeldung (Chat vom 30.11.)
+- **Verhungert trotz 130 Essen – Ursache behoben:** Ein hungriger Bewohner im Lager konnte sofort wieder als Träger oder
+  Bauarbeiter eingeteilt werden, bevor er zum Essen kam (das konnte sich wiederholen). Jetzt: Wer hungrig ist, wird
+  nicht mehr eingeteilt (Träger, Karren, Bau erst ab Sättigung 33), und ein Träger mit Hunger legt seine Ladung ab und
+  geht essen. Außerdem: Wer an einer Hausecke 2 s kaum vorankommt, darf kurz durchgehen (kein Festhängen mehr).
+- **Karren wieder da (Wunsch Max):** **Karrenschuppen** im Baumenü (Stufe 1, 10 Holz, 1 Karrenfahrer je Stufe).
+  Der Fahrer übernimmt Transportaufträge ab **6 Waren** und nimmt **bis zu 15** auf einmal mit (Ernte, Heu,
+  Baumaterial, Holz …). Mit Ochsen im Dorf fährt der Karren schneller (Ochsenkarren, ×1,3). Der Karren ist sichtbar.
+  Werte: `cart_job_min` 6, `cart_capacity` 15 (Werte-Menü), `cart_ox_factor` 1,3.
+- **Bauen schneller:**
+  - Gebaut wird schon, **sobald das erste Material da ist** (so weit es reicht) – vorher erst bei vollständigem Material.
+    Fehlt Material, gehen die Bauleute so lange tragen.
+  - Baumaterial hat jetzt Vorrang 1,8 (vorher 1,2) vor anderen Transporten (`site_carry_prio`).
+  - 3 Bauleute je Baustelle (vorher 2), Arbeit pro Baustelle **35 s** (vorher 45).
+- **Noch mehr Bewohner:**
+  - **Höchstzahlen je Ausbaustufe angehoben:** 14 · 24 · 32 · 40 · 50 · 60 · 75 · 95 (vorher 10 · 18 · 25 · 32 · 40 ·
+    50 · 62 · 80).
+  - **Größere Trupps:** Hauptzug 5 Leute (vorher 3), Nachzügler 4 (davon 1 Kind, vorher 3). Zusammen 13. Whiteboard angepasst.
+  - **Überlebende** kommen jetzt **von Anfang an** (vorher erst, wenn alle Trupps da waren), alle **120 s** (vorher 180).
+- **Miniatur-Look (Wunsch Max):** Bildschirm-Effekt (`shaders/miniature.gdshader`, `scripts/miniature.gd`): Die Mitte um
+  den Helden ist scharf, nach außen wird es unscharf, dazu etwas kräftigere Farben – wie ein Foto von einer
+  Modelllandschaft. Im Werte-Menü ganz oben (Abschnitt „Ansicht“): an/aus, Unschärfe am Rand, Größe der scharfen Mitte.
+  **Am Handy auf die FPS achten** – der Effekt kostet etwas Leistung; falls es ruckelt, ausschalten und Bescheid sagen.
+  (Eine echte Kamera-Tiefenunschärfe gibt es im Renderer „Compatibility“ nicht, darum ein eigener Effekt.)
+
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
 
@@ -460,8 +485,10 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
 | Pilzstellen | 6 à 3 Nahrung, nachwachsen 150 s | 13 à 5 Nahrung, nachwachsen 120 s | Max: mehr Nahrung |
 | Pilzkeller | 1 Nahrung / 40 s | 1 Nahrung / 30 s | Max: mehr Nahrung |
 | Nahrung am Start | 15 | 25 | Max: mehr Nahrung |
-| Bauzeit (`build_seconds`) | 60 s | 45 s | Max: etwas zu lang |
-| Überlebende (`survivor_interval`) | alle 240 s | alle 180 s (+ Gasthaus) | Max: mehr Bewohner |
+| Bauzeit (`build_seconds`) | 60 s | 45 s, dann 35 s | Max: etwas zu lang |
+| Bauleute je Baustelle | 2 | 3 | Max: Bauen dauert zu lange |
+| Überlebende (`survivor_interval`) | alle 240 s, erst nach allen Trupps | alle 120 s, von Anfang an (+ Gasthaus) | Max: mehr Bewohner |
+| Höchstzahl Bewohner Stufe 1/2/3 | 10/18/25 | 14/24/32 | Max: mehr Bewohner |
 | Kinder (`child_chance`) | 0,35 | 0,45 | Max: mehr Bewohner |
 | Bewohner-Leben | 25 | 40 | auf dem dunklen Weg zur Zone starben zu viele |
 | Kriecher bemerken Bewohner ab | 10 m, Biss alle 2 s | 7 m, Biss alle 2,5 s | ebenso |

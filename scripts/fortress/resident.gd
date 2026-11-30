@@ -81,6 +81,9 @@ var _tend_prev := 0                 # was er vorher gemacht hat
 var _tend_t := 0.0
 var _tend_cd := 0.0
 var _site: Node3D = null            # Baustelle, an der er gerade baut (Etappe 4)
+var _ghost_t := 0.0                 # s, in denen er Häuser nicht umgeht (war festgehangen)
+var _prog_t := 0.0
+var _prog_pos := Vector3.ZERO
 var _carry := {}                    # Träger-Auftrag (Etappe 3): {from, to, good, n, phase 0 = hin / 1 = zurück, got}
 
 
@@ -394,12 +397,12 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 func _process(delta: float) -> void:
 	_flash -= delta
 	_mat.albedo_color = Color(1, 0.75, 0.7) if _flash > 0.0 else Color(0.5, 0.45, 0.38)
-	_load_mesh.visible = cargo > 0 or state == State.DELIVER or (state == State.CARRY and _carry.get("got", 0) > 0)
+	var driving := is_driver() and state in [State.CART_OUT, State.BACK, State.CARRY]
+	_load_mesh.visible = (cargo > 0 or state == State.DELIVER or (state == State.CARRY and _carry.get("got", 0) > 0)) and not driving
 	_bow_mesh.visible = has_bow
-	var driving := is_driver() and state in [State.CART_OUT, State.BACK]
 	if _cart.visible != driving:
 		_cart.visible = driving
-	_cart_load_mesh.visible = _cart_total() > 0
+	_cart_load_mesh.visible = _cart_total() > 0 or (driving and _carry.get("got", 0) > 0)
 	_update_name_label()
 	_hunger_bar.set_fraction(maxf(satiety / 100.0, 0.002))
 	if satiety < Config.hungry_below:
@@ -805,8 +808,16 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 	if to.length() <= 0.25:
 		return true
 	var step := to.normalized() * minf(speed * delta, to.length())
+	# hängt er an einer Hausecke fest (kommt seit 2 s kaum voran), geht er kurz einfach durch
+	_ghost_t -= delta
+	_prog_t += delta
+	if _prog_t >= 2.0:
+		if global_position.distance_to(_prog_pos) < speed * 0.5:
+			_ghost_t = 2.5
+		_prog_pos = global_position
+		_prog_t = 0.0
 	var f := _fort()
-	if f:
+	if f and _ghost_t <= 0.0:
 		step = f.avoid(global_position, target, step)
 	global_position += step
 	if step.length_squared() > 0.000001:
@@ -1141,6 +1152,11 @@ func _life_decide() -> void:
 	if state == State.HOME:
 		if is_child() or phase != "work" or satiety < Config.starving_below:
 			_start_life()
+	elif state == State.CARRY and satiety < Config.hungry_below:
+		# Hunger geht vor: die Ladung kommt ins Lager, dann essen (vorher konnte ein Träger verhungern)
+		drop_carry()
+		_after_carry()
+		_start_life()
 	elif state in [State.OUT, State.WORK] and not _fleeing:
 		# Feierabend (oder großer Hunger): mit der Ladung heim
 		if phase != "work" or satiety < Config.hungry_below:
@@ -1509,6 +1525,7 @@ func has_carry_job() -> bool:
 ## Kann er jetzt einen Trageauftrag übernehmen? (drinnen, gesund genug, Arbeitszeit, nicht schon beschäftigt)
 func can_carry() -> bool:
 	return state == State.HOME and _carry.is_empty() and not is_child() and not _fleeing \
+			and satiety >= Config.hungry_below + 8.0 \
 			and hp >= max_hp() * 0.6 and not is_exposed() and _work_time() and cargo == 0 and not is_driver()
 
 
@@ -1553,7 +1570,11 @@ func _carry_step(delta: float) -> void:
 		_after_carry()
 		return
 	train("tragen", delta)
-	if not _follow_path(delta, Config.carrier_speed * (1.3 if has_trait("flink") else 1.0) * skill_factor("tragen")):
+	var spd := Config.carrier_speed * (1.3 if has_trait("flink") else 1.0)
+	if is_driver():
+		var fo := _fort()
+		spd = Config.cart_speed * (Config.cart_ox_factor if fo and fo.herd.get("ochse", 0) > 0 else 1.0)   # Ochsenkarren
+	if not _follow_path(delta, spd * skill_factor("tragen")):
 		return
 	var g: String = _carry["good"]
 	var fort := _fort()
@@ -1663,8 +1684,8 @@ func _stop_build() -> void:
 func _build_step(delta: float) -> void:
 	var f := _fort()
 	if not is_instance_valid(_site) or _site.built or f == null or not _work_time() \
-			or Zones.recalled(get_tree()) or satiety < Config.hungry_below:
-		_stop_build()
+			or Zones.recalled(get_tree()) or satiety < Config.hungry_below or not _site.has_site_work():
+		_stop_build()   # (kein Material für weitere Arbeit da: er hilft lieber tragen)
 		return
 	if not _follow_path(delta, _speed()):
 		return

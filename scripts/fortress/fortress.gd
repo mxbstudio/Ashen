@@ -390,7 +390,7 @@ func advance(dt: float) -> void:
 	_survivor_acc += dt * (1.0 + Config.survivor_inn_bonus * tavern_level())   # ein Gasthaus spricht sich herum
 	while _survivor_acc >= Config.survivor_interval:
 		_survivor_acc -= Config.survivor_interval
-		if residents.size() < stage_max_residents() and food >= Config.survivor_min_food and troops_arrived >= TROOPS.size():
+		if residents.size() < stage_max_residents() and food >= Config.survivor_min_food:   # jetzt auch schon vor den Trupps
 			var nr := _add_resident(Vector3(0, 0, -9.5))   # kommt durchs Tor herein
 			_assign_jobs()
 			Sfx.play_at("pickup", Vector3(0, 0, -9.5), 0.0, 0.0)
@@ -423,6 +423,14 @@ func _transport_step() -> void:
 		return
 	var reqs := transport_requests()
 	for q in reqs:
+		# Karren (Wunsch Max): große Ladungen fährt ein Karrenfahrer, wenn einer frei ist
+		if int(q.get("avail", q["n"])) >= Config.cart_job_min:
+			var drv := _free_driver(q)
+			if drv:
+				var qc: Dictionary = q.duplicate()
+				qc["n"] = mini(int(q["avail"]), Config.cart_capacity)
+				drv.start_carry(qc)
+				continue
 		var carrier := _find_carrier(q)
 		if carrier == null:
 			continue
@@ -430,7 +438,24 @@ func _transport_step() -> void:
 	_builder_step()
 
 
+## Ein freier Karrenfahrer (Karrenschuppen) nahe der Abholstelle – oder null.
+func _free_driver(q: Dictionary) -> Node3D:
+	var src: Vector3 = q["from"].global_position
+	var best: Node3D = null
+	var best_d := INF
+	for r in residents:
+		if not r.is_driver() or r.state != 0 or not r._carry.is_empty() or r._cart_total() > 0 \
+				or r.hp < r.max_hp() * 0.6 or r.satiety < Config.hungry_below + 8.0 or r.is_exposed():
+			continue
+		var d: float = r.global_position.distance_squared_to(src)
+		if d < best_d:
+			best_d = d
+			best = r
+	return best
+
+
 ## Alle offenen Transportaufträge, wichtigste zuerst.
+## n = was ein Träger mitnimmt, avail = was insgesamt bereitliegt (so viel nimmt ein Karren).
 ## Auftrag: {from: Gebäude oder Lagerplatz, to: …, good, n, prio}
 func transport_requests() -> Array:
 	var reqs := []
@@ -445,10 +470,11 @@ func transport_requests() -> Array:
 				var miss: float = b.site_missing(g)
 				if not budget.has(g):
 					budget[g] = floorf(amount(g)) - _pending_pickup(g)
-				var n := int(minf(minf(ceilf(miss), budget[g]), Config.carrier_load))
+				var all := int(minf(minf(ceilf(miss), budget[g]), Config.cart_capacity))
+				var n := mini(all, Config.carrier_load)
 				if n >= 1:
-					budget[g] -= n
-					reqs.append({"from": stockpile, "to": b, "good": g, "n": n, "prio": 1.2})
+					budget[g] -= all
+					reqs.append({"from": stockpile, "to": b, "good": g, "n": n, "avail": all, "prio": Config.site_carry_prio})
 			continue
 		for g in b.output:
 			var dst: Node3D = stockpile
@@ -471,13 +497,13 @@ func transport_requests() -> Array:
 			# normalerweise erst eine volle Ladung abwarten (oder bis das Gebäude stillsteht)
 			if not urgent and n < Config.carrier_load and (not b.resting and b.output.get(g, 0.0) < b.output_cap()):
 				continue
-			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, Config.carrier_load)), "prio": prio})
+			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, Config.carrier_load)), "avail": int(n), "prio": prio})
 		var need: float = b.input_wanted()
 		var ig: String = b.input_good()
 		if ig == "holz":
 			if need >= 1.0 and spendable("wood") >= 1 and not fire_low:   # das Feuer geht vor
 				var n := int(minf(minf(need, spendable("wood")), Config.carrier_load))
-				reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "prio": 1.5})
+				reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "avail": int(minf(need, spendable("wood"))), "prio": 1.5})
 		elif ig != "":
 			# Kochstelle: Getreide vom Lagerplatz (wichtiger, wenn das Essen knapp wird) · Ställe: Heu
 			var have := floorf(amount(ig)) - _pending_pickup(ig)
@@ -486,7 +512,7 @@ func transport_requests() -> Array:
 			if b.is_stall():
 				pr = 2.2 if not b.fed else 1.4
 			if n2 >= 1:
-				reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "prio": pr})
+				reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "avail": int(minf(need, have)), "prio": pr})
 		if b.is_field():
 			# Mist aus dem Lager aufs Feld (düngt beim Säen)
 			var mw: float = b.mist_wanted()
@@ -782,9 +808,9 @@ const CORE_AREAS := [
 ## Etappe 6: Stufe 2 – Felder, Scheune (drischt), Kornspeicher, Hausgarten.
 ## Etappe 7: Stufe 3 – Wiese (Heu), Ställe, Lehmgrube.
 ## Der Hausgarten ist kein eigenes Gebäude mehr (Wunsch Max): jeder Bewohner mit Haus legt sich selbst einen an (hut.gd).
-const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse"], ["field", "barn", "granary"],
+const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts"], ["field", "barn", "granary"],
 		["meadow", "cattle", "pigsty", "henhouse", "claypit"]]
-const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "field", "barn", "granary",
+const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "field", "barn", "granary",
 		"meadow", "cattle", "pigsty", "henhouse", "claypit"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
@@ -975,9 +1001,9 @@ func site_hands_needed() -> int:
 	for b in buildings:
 		if b.built:
 			continue
-		if b.materials_complete():
+		if b.has_site_work():
 			n += maxi(Config.builders_per_site - b.builders.size(), 0)
-		elif _site_can_get(b):
+		if not b.materials_complete() and _site_can_get(b):
 			carry = true
 	return n + (1 if carry else 0)
 
@@ -993,7 +1019,7 @@ func _site_can_get(b: Node3D) -> bool:
 ## Bauleute: Freie Bewohner im Lager gehen zu Baustellen, deren Material vollständig ist.
 func _builder_step() -> void:
 	for b in buildings:
-		if b.built or not b.materials_complete():
+		if b.built or not b.has_site_work():
 			continue
 		b.builders = b.builders.filter(func(w): return is_instance_valid(w) and w.building_site() == b)
 		while b.builders.size() < Config.builders_per_site:
@@ -1772,17 +1798,18 @@ func shelter_bed(r: Node3D) -> Vector3:
 ## Etappe 7: Die Tiere kommen mit (Whiteboard): Hauptzug 2 Ochsen (am Karren) und 6 Hühner, Nachzügler Kuh, 2 Schweine, Pflug.
 const TROOPS := [
 	{"name": "Vorhut"},
-	{"name": "Hauptzug", "day": "troop2_day", "people": 3, "children": 0,
+	{"name": "Hauptzug", "day": "troop2_day", "people": 5, "children": 0,
 		"goods": {"getreide": 70, "holz": 40, "saatgut": 60, "werkzeug": 5, "speere": 4, "boegen": 2,
 			"pfeile": 120, "salz": 10, "heilkraeuter": 10},
 		"animals": {"ochse": 2, "huhn": 6}},
-	{"name": "Nachzügler", "day": "troop3_day", "people": 3, "children": 1,
+	{"name": "Nachzügler", "day": "troop3_day", "people": 4, "children": 1,
 		"goods": {"getreide": 35, "werkzeug": 2, "speere": 2, "pflug": 1},
 		"animals": {"kuh": 1, "schwein": 2}},
 ]
 
 ## Einwohner je Ausbaustufe (Entscheidung mit Max): [Mindestzahl, Höchstzahl]
-const STAGE_RESIDENTS := [[5, 10], [10, 18], [15, 25], [20, 32], [28, 40], [35, 50], [45, 62], [55, 80]]
+## Max (30.11.): „Man braucht noch mehr Bewohner“ – Höchstzahlen angehoben (vorher 10, 18, 25, 32, 40, 50, 62, 80).
+const STAGE_RESIDENTS := [[5, 14], [10, 24], [15, 32], [20, 40], [28, 50], [35, 60], [45, 75], [55, 95]]
 
 
 ## Ausbaustufe des Dorfs (1–8). Einmal erreicht, bleibt sie (auch wenn ein Bewohner stirbt).

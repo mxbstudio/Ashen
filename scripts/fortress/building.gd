@@ -271,13 +271,34 @@ func site_seconds() -> float:
 	return Config.build_seconds
 
 
+## Anteil des Materials, der schon auf der Baustelle liegt (0–1).
+func material_fraction() -> float:
+	var c := build_cost()
+	var need := 0.0
+	var have := 0.0
+	for g in c:
+		need += c[g]
+		have += minf(input.get(g, 0.0), c[g])
+	return 1.0 if need <= 0.0 else have / need
+
+
+## Gibt es gerade etwas zu bauen? Gebaut werden darf schon, sobald das erste Material da ist –
+## so weit, wie das Material reicht (Wunsch Max: Bauen ging zu langsam los).
+func has_site_work() -> bool:
+	if built:
+		return false
+	if materials_complete():
+		return progress < site_seconds()
+	return progress < site_seconds() * material_fraction() - 0.05
+
+
 ## Ein Bewohner baut: amount Sekunden Arbeit. true = fertig.
 func add_work(amount: float) -> bool:
-	if built or not materials_complete():
+	if built or material_fraction() <= 0.0:
 		return false
-	progress += amount
+	progress = minf(progress + amount, site_seconds() * material_fraction())
 	_update_label()
-	return progress >= site_seconds()
+	return progress >= site_seconds() and materials_complete()
 
 
 ## Kosten für den nächsten Schritt (Bauen oder Verbessern).
@@ -414,7 +435,7 @@ func description(l := 1) -> String:
 		"mushroom": return "%s, je +1 Nahrung alle %d s" % [_places(l), int(Config.mushroom_seconds_per_food)]
 		"tavern": return "Bewohner essen hier: 1 Nahrung sättigt +%d %%, Stimmung +%d" % [
 				roundi(Config.tavern_satiety_per_level * l * 100), roundi(Config.tavern_mood * l)]
-		"carts": return "%d Karren – holen Holz, Nahrung, Stein von den Lagerplätzen an den Fackeln (je %d)" % [
+		"carts": return "%d Karren (je %d Waren) – fahren große Ladungen im Lager, mit Ochsen schneller" % [
 				capacity(l), Config.cart_capacity]
 		"workshop": return "%s, je 1 Bogen alle %d s (%d Holz pro Bogen)" % [_places(l),
 				int(Config.bow_craft_seconds), Config.bow_wood_cost]
@@ -499,11 +520,11 @@ func _update_label() -> void:
 	if not built:
 		var t := "Baustelle: %s" % display_name()
 		var c := build_cost()
-		if materials_complete():
+		if progress > 0.0:
 			t += "\nwird gebaut – %d %%" % roundi(site_fraction() * 100.0)
-			if builders.is_empty():
-				t += "\n(wartet auf Bauleute)"
-		else:
+		if has_site_work() and builders.is_empty():
+			t += "\n(wartet auf Bauleute)"
+		if not materials_complete():
 			var parts := []
 			for g in c:
 				parts.append("%s %d/%d" % [Goods.name_of(g), int(input.get(g, 0.0)), c[g]])
@@ -512,7 +533,7 @@ func _update_label() -> void:
 		_label.position.y = 3.2
 		if _bar:
 			_bar.set_fraction(maxf(site_fraction(), 0.002))
-			_bar.visible = materials_complete()   # Balken erst, wenn gebaut wird
+			_bar.visible = progress > 0.0   # Balken erst, wenn gebaut wird
 		return
 	var t := display_name() + (" (St. %d)" % level if level > 1 and not is_inn() else "") \
 			+ (" (St. %d)" % inn_level() if inn_level() > 1 else "")

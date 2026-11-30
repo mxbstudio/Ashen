@@ -256,7 +256,7 @@ func _desc(kind: String) -> String:
 		"mushroom": return "1 Arbeitsplatz: Pilze"
 		"workshop": return "1 Arbeitsplatz: Bögen (braucht Holz)"
 		"tavern": return "Bewohner essen hier besser"
-		"carts": return "1 Karren holt Waren von den Lagerplätzen draußen"
+		"carts": return "1 Karrenfahrer: fährt große Ladungen (bis %d) – Ernte, Heu, Baumaterial. Mit Ochsen schneller" % Config.cart_capacity
 		"tower": return "Bewohner schießen vom Turm, der Held kann hinauf"
 	return ""
 
