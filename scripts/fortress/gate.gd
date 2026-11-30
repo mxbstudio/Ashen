@@ -7,6 +7,7 @@ var hp := 0.0
 var _mat := StandardMaterial3D.new()
 var _flash := 0.0
 var _doors: Array[MeshInstance3D] = []
+var shape: CollisionShape3D        # zerbrochen: Gegner laufen durch (Einbruch ins Lager)
 
 
 func _ready() -> void:
@@ -14,7 +15,7 @@ func _ready() -> void:
 	add_to_group("gate")
 	collision_layer = 16           # Ebene 5: nur Gegner stoßen dagegen
 	collision_mask = 0
-	var shape := CollisionShape3D.new()
+	shape = CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(6.0, 3.0, 0.6)
 	shape.shape = box
@@ -42,11 +43,13 @@ func take_damage(amount: float) -> void:
 	hp = maxf(hp - amount, 0.0)
 	_flash = 0.1
 	if hp <= 0.0:
+		shape.set_deferred("disabled", true)
 		broken.emit()
 
 
 func repair_full() -> void:
 	hp = Config.gate_health
+	shape.set_deferred("disabled", false)
 
 
 func _process(delta: float) -> void:

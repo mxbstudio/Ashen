@@ -22,6 +22,18 @@ var model: Node3D                  # dreht sich in Laufrichtung
 var siege_gate: Node3D = null
 var gate_dps := 1.0
 var _gate_slot := 0.0              # wo am Tor (seitlich) er angreift
+# Einbruch (Balancing 30.11.): Ist das Tor gefallen, dringen die Angreifer ins Lager ein, jagen Bewohner
+# und plündern den Lagerplatz – bis der Held sie erschlägt oder die Zeit des Einbruchs um ist.
+var raider := false
+var _raid_target: Node3D = null
+var _raid_check := 0.0
+var _raid_cd := 0.0
+var _raid_best := INF
+var _raid_stuck := 0.0
+var _raid_side := 0.0
+var _loot := 0                     # so viel hat er schon geraubt – ist er voll, flieht er damit
+# Stärke (Balancing 30.11.): Gegner werden mit jedem Tag stärker (Leben und Schaden)
+var power := 1.0
 
 # Bewohner draußen jagen (v0.2): Kriecher und Verlorene greifen Bewohner vor der Mauer an
 var hunts_residents := false
@@ -56,6 +68,9 @@ func _ready() -> void:
 	model = Node3D.new()
 	add_child(model)
 	_build()
+	if not is_in_group("boss"):
+		power = power_on_day(_current_day())
+		max_hp *= power
 	hp = max_hp
 	_hp_bar = Node3D.new()
 	_hp_bar.set_script(HpBar)
@@ -65,6 +80,16 @@ func _ready() -> void:
 	var sight := Node.new()
 	sight.set_script(SightScript)
 	add_child(sight)
+
+
+## Stärke der Gegner an Tag `day`: Leben und Schaden × (1 + enemy_power_per_day × (Tag − 1)).
+static func power_on_day(day: int) -> float:
+	return 1.0 + Config.enemy_power_per_day * maxf(day - 1, 0)
+
+
+func _current_day() -> int:
+	var f := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
+	return int(f.day) if f else 1
 
 
 ## Von Unterklassen überschrieben: Aussehen bauen (Meshes in `model`, Kollisionsform).
@@ -165,7 +190,7 @@ func in_darkness() -> bool:
 
 ## Schaden am Hüter – im Dunkeln um den Dunkelheits-Bonus erhöht.
 func hurt_player(base_damage: float) -> void:
-	var amount := base_damage * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night)
+	var amount := base_damage * power * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night)
 	if in_darkness():
 		amount *= 1.0 + Config.dark_damage_bonus
 	player.take_damage(amount, self)
@@ -206,6 +231,8 @@ func _physics_process(delta: float) -> void:
 			call("_set_sucking", false)   # Lichtfresser lässt los
 	elif _in_siege_mode():
 		desired = _siege_think(delta)
+	elif raider:
+		desired = _raid_think(delta)
 	elif _update_prey(delta):
 		desired = _hunt_think(delta)
 	else:
@@ -320,7 +347,7 @@ func _siege_think(delta: float) -> Vector3:
 				_siege_best = INF
 				global_position = siege_gate.global_position + Vector3(randf_range(-5, 5), 0, -7.0)
 		return v.normalized() * speed
-	siege_gate.take_damage(gate_dps * delta)
+	siege_gate.take_damage(gate_dps * power * delta)
 	if randf() < delta * 1.5:
 		Sfx.play_at("gate", global_position, -8.0)
 	# kleines Wackeln beim Schlagen
@@ -363,6 +390,95 @@ func _hunt_think(_delta: float) -> Vector3:
 		return v.normalized() * speed
 	if _hunt_cd <= 0.0:
 		_hunt_cd = hunt_interval
-		var amount := hunt_damage * Config.resident_damage_factor * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night) * (1.0 + Config.dark_damage_bonus if in_darkness() else 1.0)
+		var amount := hunt_damage * power * Config.resident_damage_factor * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night) * (1.0 + Config.dark_damage_bonus if in_darkness() else 1.0)
 		_prey.take_damage(amount, self)
 	return Vector3.ZERO
+
+
+
+# --- Einbruch ins Lager ------------------------------------------------------------
+
+## Durchs zerbrochene Tor ins Lager, dann den nächsten wachen Bewohner jagen (Kriecher, Verlorene) oder
+## den Lagerplatz plündern (Lichtfresser, oder wenn kein Bewohner in der Nähe ist). Wer im Haus oder
+## Unterstand schläft, ist sicher – und vor Kriechern auch, wer im Licht des Feuers oder einer Fackel steht. Hat ein Eindringling genug geraubt, flieht er damit durchs Tor.
+func _raid_think(delta: float) -> Vector3:
+	# steht der Hüter direkt daneben, wehrt er sich gegen ihn (eigenes Verhalten der Gegnerart)
+	if player_available() and flat_to_player().length() < Config.siege_player_engage:
+		return _think(delta)
+	var fort := get_tree().get_first_node_in_group("fortress")
+	if fort == null:
+		return Vector3.ZERO
+	var p := global_position
+	var wall_z := -12.0
+	if _loot >= Config.raid_loot:
+		# mit der Beute zurück durchs Tor in die Dunkelheit
+		if p.z < wall_z - 8.0:
+			get_tree().call_group("siege", "raider_escaped", self)
+			queue_free()
+			return Vector3.ZERO
+		var out := Vector3(clampf(p.x, -1.5, 1.5), 0, wall_z - 10.0) if p.z < wall_z + 1.5 \
+				else Vector3(clampf(p.x, -1.5, 1.5), 0, wall_z)
+		return _raid_move(out, delta)
+	# noch vor der Mauer: erst zum Tordurchgang
+	if p.z < wall_z + 1.0:
+		var gx := clampf(p.x, -1.8, 1.8)
+		var target := Vector3(gx, 0, wall_z + 3.0) if absf(p.x) < 2.2 or p.z > wall_z - 2.0 \
+				else Vector3(gx, 0, wall_z - 3.0)
+		return _raid_move(target, delta)
+	_raid_cd -= delta
+	_raid_check -= delta
+	if _raid_check <= 0.0 or _raid_target == null or not is_instance_valid(_raid_target):
+		_raid_check = 0.5
+		_raid_target = fort.stockpile
+		if hunts_residents:
+			var best_d := Config.raid_hunt_range
+			for r in get_tree().get_nodes_in_group("residents"):
+				if not r.is_alive() or r.global_position.z < wall_z or r.is_sheltered():
+					continue
+				# Kriecher scheuen das Licht auch im Lager: wer am Feuer oder an einer Fackel ist, ist vor ihnen sicher
+				if hunt_avoids_light and Lights.fixed_source_at(r.global_position) != null:
+					continue
+				var d := p.distance_to(r.global_position)
+				if d < best_d:
+					best_d = d
+					_raid_target = r
+	if _raid_target == null:
+		return Vector3.ZERO
+	var v := _raid_target.global_position - p
+	v.y = 0
+	var reach := 0.9 + hit_radius + (1.2 if _raid_target == fort.stockpile else 0.0)
+	if v.length() > reach:
+		return _raid_move(_raid_target.global_position, delta)
+	if _raid_cd <= 0.0:
+		if _raid_target == fort.stockpile:
+			_raid_cd = Config.raid_plunder_seconds
+			_loot += fort.plunder(1)
+			Sfx.play_at("gate", p, -10.0)
+		elif _raid_target.is_alive():
+			_raid_cd = hunt_interval
+			var amount := hunt_damage * power * Config.resident_damage_factor * Config.raid_damage_factor \
+					* Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night)
+			_raid_target.take_damage(amount, self)
+	model.rotation.x = sin(Time.get_ticks_msec() / 90.0) * 0.15
+	return Vector3.ZERO
+
+
+## Zum Ziel laufen; hängt er fest (Haus, Mauerecke), weicht er eine Weile seitlich aus.
+func _raid_move(target: Vector3, delta: float) -> Vector3:
+	model.rotation.x = 0.0
+	var v := target - global_position
+	v.y = 0
+	if v.length() < _raid_best - 0.3:
+		_raid_best = v.length()
+		_raid_stuck = 0.0
+	else:
+		_raid_stuck += delta
+		if _raid_stuck > 1.5:
+			_raid_stuck = 0.0
+			_raid_best = INF
+			_raid_side = 1.2 * (1.0 if randf() < 0.5 else -1.0)
+	var dir := v.normalized()
+	if absf(_raid_side) > 0.05:
+		dir = (dir + Vector3(-dir.z, 0, dir.x) * _raid_side).normalized()
+		_raid_side = move_toward(_raid_side, 0.0, delta * 0.8)
+	return dir * speed

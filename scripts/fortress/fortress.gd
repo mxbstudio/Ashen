@@ -185,6 +185,48 @@ func add_good(id: String, n: float) -> void:
 	stock[id] = maxf(stock.get(id, 0.0) + n, 0.0)
 
 
+# --- Plündern (Einbruch ins Lager, Balancing 30.11.) ---
+var _plundered := {}
+const PLUNDER_GOODS := ["getreide", "holz", "saatgut", "stein", "heu"]
+
+
+func plunder_started() -> void:
+	_plundered.clear()
+
+
+## Ein Eindringling am Lagerplatz: raubt n Einheiten (zufällig, je mehr da ist, desto eher). Gibt zurück, wie viele.
+func plunder(n: int) -> int:
+	var got := 0
+	for k in n:
+		var ids: Array = Goods.EAT_ORDER + PLUNDER_GOODS
+		var total := 0.0
+		for id in ids:
+			total += floorf(stock.get(id, 0.0))
+		if total < 1.0:
+			return got
+		var roll := _rng.randf() * total
+		for id in ids:
+			roll -= floorf(stock.get(id, 0.0))
+			if roll < 0.0:
+				add_good(id, -1.0)
+				if _plundered.is_empty():
+					message.emit("Sie plündern den Lagerplatz!")
+				_plundered[id] = _plundered.get(id, 0) + 1
+				got += 1
+				break
+	return got
+
+
+## „12 Getreide, 5 Holz …“ – was beim letzten Einbruch verloren ging.
+func plunder_summary() -> String:
+	var parts: Array = []
+	var ids: Array = _plundered.keys()
+	ids.sort_custom(func(a, b): return _plundered[a] > _plundered[b])
+	for id in ids:
+		parts.append("%d %s" % [_plundered[id], Goods.name_of(id)])
+	return ", ".join(parts)
+
+
 ## Wie viele Tage reicht das Essen noch (1 Nahrung pro Bewohner alle Config.food_seconds_per_person)?
 func food_days() -> float:
 	var per_day := residents.size() * Config.day_length / maxf(Config.food_seconds_per_person, 1.0)
@@ -1799,11 +1841,11 @@ func shelter_bed(r: Node3D) -> Vector3:
 const TROOPS := [
 	{"name": "Vorhut"},
 	{"name": "Hauptzug", "day": "troop2_day", "people": 5, "children": 0,
-		"goods": {"getreide": 70, "holz": 40, "saatgut": 60, "werkzeug": 5, "speere": 4, "boegen": 2,
+		"goods": {"getreide": 50, "holz": 25, "saatgut": 50, "werkzeug": 5, "speere": 4, "boegen": 2,
 			"pfeile": 120, "salz": 10, "heilkraeuter": 10},
 		"animals": {"ochse": 2, "huhn": 6}},
 	{"name": "Nachzügler", "day": "troop3_day", "people": 4, "children": 1,
-		"goods": {"getreide": 35, "werkzeug": 2, "speere": 2, "pflug": 1},
+		"goods": {"getreide": 25, "werkzeug": 2, "speere": 2, "pflug": 1},
 		"animals": {"kuh": 1, "schwein": 2}},
 ]
 

@@ -323,6 +323,11 @@ func is_exposed() -> bool:
 	return global_position.z < -12.3
 
 
+## Schläft er sicher hinter Türen (Haus oder Unterstand)? Dann kommen Eindringlinge nicht an ihn heran.
+func is_sheltered() -> bool:
+	return _act == "sleep" and _lying and (house != null or _in_shelter)
+
+
 func is_alive() -> bool:
 	return hp > 0.0
 
@@ -367,7 +372,7 @@ func set_zone_job(id: String, kind: String, auto := false) -> void:
 		_go_home()
 
 
-## Getroffen (nur draußen möglich).
+## Getroffen (draußen – oder im Lager, wenn das Tor gefallen ist).
 func take_damage(amount: float, _from: Node3D = null) -> void:
 	if not is_alive():
 		return
@@ -380,7 +385,11 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	if hp <= 0.0:
 		var fort := get_tree().get_first_node_in_group("fortress")
 		if fort:
-			fort.kill_resident("%s wurde draußen getötet.", self)
+			fort.kill_resident("%s wurde draußen getötet." if is_exposed() else "%s wurde im Lager getötet.", self)
+		return
+	# Eindringling im Lager (Tor gefallen): weglaufen, nach hinten ins Lager
+	if not is_exposed() and _from != null and _from.get("raider"):
+		_flee_from(_from)
 		return
 	# verletzt: Ladung bleibt, aber sofort zurück in die Festung
 	if state == State.TEND:
@@ -392,6 +401,30 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	elif state != State.HOME and not _fleeing:
 		_fleeing = true
 		_go_home()
+
+
+## Eindringlinge im Lager: weg vom Angreifer, nach hinten ans Ende des Lagers (Verlorene sind langsamer).
+func _flee_from(enemy: Node3D) -> void:
+	if state == State.DEFEND:
+		stop_defend()
+	if state == State.TEND:
+		_end_tend(false)
+	if state == State.DELIVER:
+		_work_after_delivery = false
+		_abort_delivery()
+	if state == State.LIFE:
+		_end_life()
+	drop_carry()
+	_stand_up()
+	var away := global_position - enemy.global_position
+	away.y = 0.0
+	var x := clampf(global_position.x + signf(away.x) * 6.0, -26.0, 26.0)
+	state = State.BACK
+	_fleeing = true
+	rotation.z = 0.0
+	_path.clear()
+	_path.append(Vector3(x, 0, 23.0))
+	activity = "flieht vor den Eindringlingen"
 
 
 func _process(delta: float) -> void:
