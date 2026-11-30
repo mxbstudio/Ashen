@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Balancing „zu leicht“ (Einbruch ins Lager, Belagerung jede Nacht, Gegner jeden Tag stärker, weniger Vorräte), Energie mit Pausen und mehr Platz im Lager zum Testen; davor Etappe 7 „Stufe 3 Vieh“ mit Max' Rückmeldungen (Können, eigene Gärten, feste Häuser, mehr Bewohner, Karren, Miniatur-Look) zum Testen (Build #91), danach kommt Etappe 8 „Stufen 4–5“. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Balancing „zu leicht“ (Einbruch ins Lager, Belagerung jede Nacht, Gegner jeden Tag stärker, weniger Vorräte), Energie mit Pausen und mehr Platz zum Bauen zum Testen; davor Etappe 7 „Stufe 3 Vieh“ mit Max' Rückmeldungen (Können, eigene Gärten, feste Häuser, mehr Bewohner, Karren, Miniatur-Look) zum Testen (Build #91), danach kommt Etappe 8 „Stufen 4–5“. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -410,7 +410,7 @@ Max: „Das Spiel ist mir zu leicht – man hat von allem zu viel, und die Gegne
 - Neue Werte in `config.gd`: `raid_time` 60, `raid_extra` 6, `raid_loot` 4, `raid_plunder_seconds` 1,5,
   `raid_hunt_range` 14, `raid_damage_factor` 0,75, `enemy_power_per_day` 0,08.
 
-### Energie und mehr Platz im Lager (Wunsch Max, 30.11.)
+### Energie und mehr Platz zum Bauen (Wunsch Max, 30.11.)
 - **Energie der Bewohner** (neue Anzeige): dünne **gelbe Leiste** unter der weißen Hungerleiste (nur sichtbar, wenn
   nicht voll). Sie sinkt, solange der Bewohner wach ist (von 100 auf 0 in 180 s), Schlaf füllt sie auf.
   Unter 25 % blinkt sie orange. **Bei 15 % macht er Pause:** setzt sich hin („Pause“ über dem Kopf, Leiste hellblau),
@@ -421,8 +421,11 @@ Max: „Das Spiel ist mir zu leicht – man hat von allem zu viel, und die Gegne
   Werte (Werte-Menü, Abschnitt „Bewohner“): `energy_awake_seconds` 180 (vorher fest ≈ 310 s, ohne Pausen),
   `energy_break_at` 15, `energy_break_until` 60, `energy_break_rate` 2,5. Wie bisher: unter 25 % arbeitet er
   langsamer (×0,6) und die Stimmung sinkt.
-- **Mehr Platz im Lager:** Holz 120 (vorher 60), Stein 80 (40), Nahrung 600 (400), Getreide und Saatgut je 250 (150),
-  Heu 200 (120), Vorratslager +60 je Stufe (+30).
+- **Mehr Platz zum Bauen** (Max meinte Bauplatz, nicht Lagergrenzen – die kurz erhöhten Lagergrenzen sind wieder
+  auf den alten Werten): Das Lager hinter der Mauer ist jetzt **96 m breit statt 60** (x = ±48, `world.CAMP_HALF_X`).
+  Baugebiet x −46 … +46 (vorher ±28); in der Mitte weiter bis zum Hain (z = 16), **an den Seiten neben dem Hain bis
+  z = 24**. Der Hain selbst ist gesperrt (`CORE_AREAS`). Etwa 1,8-mal so viel Bauplatz. Draußen vor der Mauer bleibt
+  alles gleich (x = ±30); die große Mauer hält die Gegner über die ganze Lagerbreite auf.
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
@@ -563,8 +566,7 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
 | Stein pro Felsen | 10 | 6 | ebenso |
 | Milch je Kuh | 3 | 2 | ebenso |
 | Energie | sinkt in ≈ 310 s, keine Pausen | sinkt in 180 s, Pause bei 15 % bis 60 % | Wunsch Max |
-| Lagerplatz Holz/Stein/Nahrung/Getreide/Heu | 60 / 40 / 400 / 150 / 120 | 120 / 80 / 600 / 250 / 200 | Wunsch Max: mehr Platz |
-| Vorratslager je Stufe | +30 | +60 | ebenso |
+| Baugebiet im Lager | x ±28, z −10 … 16 | x ±46, an den Seiten bis z = 24 (Lager 96 m breit) | Wunsch Max: mehr Platz zum Bauen |
 | Hauptzug / Nachzügler | 70 Getreide, 40 Holz, 60 Saat / 35 Getreide | 50, 25, 50 / 25 | ebenso |
 | Kriecher bemerken Bewohner ab | 10 m, Biss alle 2 s | 7 m, Biss alle 2,5 s | ebenso |
 | Schaden an Bewohnern | voll | ×0,5 | Probelauf: Kriecher-Rudel vor dem Tor |

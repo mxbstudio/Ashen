@@ -835,8 +835,8 @@ func build(b: Node3D) -> void:
 # --- Bauen (Etappe 4 der Mauer): Raster, Baustellen, Ruinen ---------------------------
 
 const GRID := 2.0                  # Rasterfeld 2 × 2 m
-const BUILD_MIN := Vector2(-28, -10)   # Baugebiet hinter der Mauer (x, z) …
-const BUILD_MAX := Vector2(28, 16)     # … bis zum Hain im Süden
+const BUILD_MIN := Vector2(-46, -10)   # Baugebiet hinter der Mauer (x, z; Wunsch Max 30.11.: breiter, vorher ±28) …
+const BUILD_MAX := Vector2(46, 24)     # … in der Mitte bis zum Hain im Süden, an den Seiten neben dem Hain bis z = 24
 ## Fester Kern: hier darf nichts gebaut werden (x0, z0, x1, z1)
 const CORE_AREAS := [
 	[-5.0, -5.0, 5.0, 5.0],        # Feuer und der Platz drumherum
@@ -844,6 +844,7 @@ const CORE_AREAS := [
 	[0.5, -7.6, 5.4, -2.4],        # Lagerplatz
 	[-5.6, -10.0, -2.4, -8.0],     # Übungsplatz
 	[-11.4, -9.8, -9.2, 3.4],      # Gräber an der Westmauer
+	[-29.5, 16.0, 29.5, 27.0],     # der Hain hinter dem Lager
 ]
 ## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Gasthaus, Karrenschuppen).
 ## Werkstatt und Wachturm entstehen aus den Ruinen; ältere Spielstände behalten ihre alten Gebäude.
@@ -881,7 +882,7 @@ func garden_allowed(h: Node3D) -> bool:
 	if h == null or not h.built or h.garden:
 		return false
 	var g: Array = h.garden_rect()
-	if g[0] < BUILD_MIN.x - 2.0 or g[2] > BUILD_MAX.x + 2.0 or g[3] > BUILD_MAX.y:
+	if g[0] < BUILD_MIN.x or g[2] > BUILD_MAX.x or g[3] > BUILD_MAX.y:
 		return false
 	for a in blocked_areas():
 		if g[0] < a[2] - 0.01 and g[2] > a[0] + 0.01 and g[1] < a[3] - 0.01 and g[3] > a[1] + 0.01:

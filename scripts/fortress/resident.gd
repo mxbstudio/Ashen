@@ -466,7 +466,7 @@ func _flee_from(enemy: Node3D) -> void:
 	_stand_up()
 	var away := global_position - enemy.global_position
 	away.y = 0.0
-	var x := clampf(global_position.x + signf(away.x) * 6.0, -26.0, 26.0)
+	var x := clampf(global_position.x + signf(away.x) * 6.0, -44.0, 44.0)
 	state = State.BACK
 	_fleeing = true
 	rotation.z = 0.0
