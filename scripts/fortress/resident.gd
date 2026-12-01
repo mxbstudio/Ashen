@@ -326,6 +326,24 @@ func is_free() -> bool:
 	return job == null and (not has_zone_job() or auto_job) and not is_child()
 
 
+## Tut er gerade etwas Anstrengendes? (Wunsch Max, 1.12.: Energie sinkt nur dann.)
+## Holz fällen, Stein brechen, sammeln, tragen, bauen, kämpfen/verteidigen, üben, im Gebäude arbeiten,
+## Fackeln versorgen, Karren fahren, am eigenen Haus/Garten arbeiten. Herumstehen, Reden, Essen, Spielen nicht.
+func is_working() -> bool:
+	if on_break or _lying:
+		return false
+	match state:
+		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.CART_OUT, State.DROP:
+			return true
+		State.LIFE:
+			return _act in ["chop", "build", "garden_build", "garden", "forage", "train"]
+		State.HOME:
+			var f := _fort()
+			return job != null and is_instance_valid(job) and job.built and not job.resting \
+					and job.workers.has(self) and f != null and f.phase() == "work" and job.kind != "tower"
+	return false
+
+
 ## Steht er draußen vor der Mauer (dort können Gegner ihn erreichen)?
 func is_exposed() -> bool:
 	return global_position.z < -12.3

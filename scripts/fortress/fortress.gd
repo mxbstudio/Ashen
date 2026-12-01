@@ -1659,7 +1659,7 @@ func _needs_step(dt: float) -> void:
 	for r in residents.duplicate():
 		r.age += dt
 		r.satiety = maxf(r.satiety - drain * r.appetite() * dt, 0.0)
-		if not r._lying and not r.on_break:
+		if r.is_working():   # Wunsch Max: Energie sinkt nur, wenn er etwas tut
 			r.energy = maxf(r.energy - tired * dt, 0.0)
 		if r.satiety <= 0.0:
 			r.hp -= Config.starve_damage * dt

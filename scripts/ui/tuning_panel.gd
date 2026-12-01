@@ -43,7 +43,7 @@ const ENTRIES := [
 	["Können: Übung für Stufe 1 (s)", "skill_xp_base", 20, 600, 10, ""],
 	["Können: schneller je Stufe", "skill_bonus", 0, 0.5, 0.05, ""],
 	["Eigener Garten: s pro Gemüse", "home_garden_seconds", 30, 600, 15, ""],
-	["Energie: s wach bis leer", "energy_awake_seconds", 60, 900, 15, ""],
+	["Energie: s Arbeit bis leer", "energy_awake_seconds", 60, 900, 15, ""],
 	["Energie: Pause unter … %", "energy_break_at", 0, 50, 5, "0 = keine Pausen"],
 	["Energie: Pause bis … %", "energy_break_until", 20, 100, 5, ""],
 	["Energie: Erholung pro s in der Pause", "energy_break_rate", 0.5, 10, 0.5, ""],

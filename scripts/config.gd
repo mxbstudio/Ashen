@@ -493,7 +493,7 @@ var day_length := 300.0            # s – ein Tag: Arbeitszeit, Freizeit, Nacht
 var work_share := 0.7              # Anteil Arbeitszeit am Tag
 var free_share := 0.2              # Anteil Freizeit (der Rest ist Nachtruhe)
 # Energie (Wunsch Max 30.11.): sinkt im Wachsein, bei 15 % macht der Bewohner Pause, Schlaf füllt sie ganz auf
-var energy_awake_seconds := 180.0  # s wach, bis die Energie von 100 auf 0 sinkt (vorher fest ≈ 310 s)
+var energy_awake_seconds := 180.0  # s Arbeit, bis die Energie von 100 auf 0 sinkt (sinkt nur beim Arbeiten, Kämpfen, Tragen …)
 var energy_break_at := 15.0        # darunter macht er eine Pause …
 var energy_break_until := 60.0     # … bis die Energie wieder so hoch ist
 var energy_break_rate := 2.5       # so viel Energie pro s bringt die Pause (15 → 60 in 18 s)

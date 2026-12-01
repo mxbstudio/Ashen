@@ -15,7 +15,7 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Max' Rückmeldung zu Etappen 8 und 9 einholen** (Chat vom 30.11./1.12., vierter Chat): Laufen Brot/Bier, die
+**Max' Rückmeldung zu Etappen 8 und 9 und zur Energie (sinkt nur noch bei Arbeit, Build #99) einholen** (Chat vom 30.11./1.12., vierter Chat): Laufen Brot/Bier, die
 Werkzeug-Kette (Mine → Rennofen → Schmiede), Salz/Räuchern/Käse, Textil (Schafe/Flachs → Weberei → Stoff), Leder,
 Mühle und Kirche? Ist das Verderben (10 % am Tag) zu hart? Werte im Werte-Menü (Abschnitte „Brot, Bier, Werkzeug
 (Stufen 4–5)“ und „Vorrat, Textil, Mühle (Stufen 6–7)“).
@@ -519,6 +519,15 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   `leather_per_resident` 0,05, `millstone_stone` 6, `mill_flour` 3, `bakery_flour_bread` 4, `bakery_flour_factor` 0,6,
   `commons_bonus` 150, `variety_free` 3, `variety_max` 9 und die Baukosten (`cost_…`).
 - Speicherstand: Schafe, „Hirte war da“ (`sheep_came`), alles Weitere wie gehabt.
+
+### Energie nur bei Arbeit (Wunsch Max, 1.12.)
+- Max: „Energie soll nur runtergehen, wenn man etwas tut – Holz fällen, Stein brechen, Nahrung sammeln, kämpfen,
+  tragen usw.“ Jetzt sinkt sie nur noch, wenn ein Bewohner **arbeitet**: in einer Zone sammeln/fällen/Stein brechen
+  (und die Ladung zurückbringen), tragen, Karren fahren, bauen, im Gebäude arbeiten (in der Arbeitszeit, wenn es nicht
+  ruht), Fackeln versorgen, verteidigen/kämpfen, üben, am eigenen Haus oder Garten arbeiten, für sich sammeln.
+  **Kein Verbrauch** beim Herumstehen, Reden, Essen, Spielen (Kinder), Schlafen, in der Pause und auf dem Weg zur Arbeit.
+  Neue Prüfung `resident.is_working()`, benutzt in `fortress._needs_step()`. Wert `energy_awake_seconds` (180) heißt im
+  Werte-Menü jetzt „Energie: s Arbeit bis leer“.
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
