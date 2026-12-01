@@ -26,6 +26,10 @@ const DEFS := {
 	"brot": {"name": "Brot", "group": "Nahrung", "stage": 4, "color": Color(0.75, 0.5, 0.25), "food": true},
 	"bier": {"name": "Bier", "group": "Nahrung", "stage": 4, "color": Color(0.8, 0.6, 0.2), "food": true},
 	"fleisch": {"name": "Fleisch", "group": "Nahrung", "stage": 3, "color": Color(0.75, 0.3, 0.3), "food": true},
+	"raeucherfleisch": {"name": "Räucherfleisch", "group": "Nahrung", "stage": 6, "color": Color(0.55, 0.25, 0.18), "food": true},
+	"kaese": {"name": "Käse", "group": "Nahrung", "stage": 6, "color": Color(0.95, 0.8, 0.35), "food": true},
+	"honig": {"name": "Honig", "group": "Nahrung", "stage": 7, "color": Color(0.95, 0.7, 0.15), "food": true},
+	"mehl": {"name": "Mehl", "group": "Nahrung", "stage": 7, "color": Color(0.97, 0.95, 0.9)},   # aus der Wassermühle, fürs Backhaus
 	# Landwirtschaft
 	"saatgut": {"name": "Saatgut", "group": "Landwirtschaft", "stage": 2, "color": Color(0.7, 0.6, 0.3)},
 	"garben": {"name": "Garben", "group": "Landwirtschaft", "stage": 2, "color": Color(0.88, 0.72, 0.3)},   # Ernte vom Feld, die Scheune drischt sie
@@ -53,7 +57,12 @@ const DEFS := {
 
 ## In dieser Reihenfolge wird gegessen: zuerst, was verdirbt oder wenig wert ist, Getreide (Grundnahrung) zuletzt.
 ## Getreide ist roh keine Nahrung (Max, Etappe 5): erst die Kochstelle macht Brei daraus (später Brot, Bier).
-const EAT_ORDER := ["pilze", "fisch", "eier", "milch", "gemuese", "fleisch", "brei", "brot", "bier"]
+## Etappe 9: Was verdirbt (Fleisch, Milch, Fisch), wird zuerst gegessen – Haltbares (Käse, Räucherfleisch) zuletzt.
+const EAT_ORDER := ["pilze", "fisch", "eier", "milch", "gemuese", "fleisch", "honig", "brei", "brot", "kaese",
+		"raeucherfleisch", "bier"]
+
+## Etappe 9: Diese Güter verderben langsam im Lager (Config.spoil_per_day) – Salz macht sie haltbar.
+const SPOILS := ["fleisch", "milch", "fisch"]
 
 ## Alte Namen aus Aschen (wood/food/stone) -> Gut. "food" landet als Pilze im Lager (Pilzkeller, Sammler).
 const LEGACY := {"wood": "holz", "food": "pilze", "stone": "stein"}

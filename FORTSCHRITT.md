@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 8 „Stufen 4–5“ (Backhaus mit Handmühle, Brauerei, Zimmerei, Köhlerei, Eisenmine, Rennofen, Schmiede, Fachwerkhaus) zum Testen; das Balancing „zu leicht“ (Build #95) passt laut Max. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 9 „Stufen 6–7“ (Schlachter, Räucherkammer, Milchkammer, Schafstall, Flachsfeld, Weberei, Salzsiederei an der Solequelle, Steinbruch, Wassermühle am Bach, Gerberei, Imkerei, Kirche, Gemeinschaftslager; Verderben, Kleidung, Vielfalt-Bonus) und Etappe 8 „Stufen 4–5“ zum Testen. Danach kommt Etappe 10 „Stufe 8 + Endsturm“. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,24 +15,28 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Max' Rückmeldung zu Etappe 8 einholen** (Chat vom 30.11., vierter Chat): Laufen Brot, Bier und die Werkzeug-Kette
-(Mine → Rennofen → Schmiede)? Reicht das Werkzeug jetzt? Ist Brennholz spürbar knapp? Werte stehen im Werte-Menü
-(Abschnitt „Brot, Bier, Werkzeug (Stufen 4–5)“).
-**Offene Frage an Max:** Das Spiel endet noch nach **10 Nächten** (`nights_to_win`), Stufe 4 braucht 20 und Stufe 5
-28 Bewohner – in 10 Tagen ist das kaum zu schaffen. Geplant waren 40–50 Tage; die Kopplung der Anstürme an Stufen und
-Tage ist Etappe 10. Soll `nights_to_win` schon jetzt hoch (z. B. 30)?
-Danach **Etappe 9 „Stufen 6–7“** (Whiteboard): Schlachter, Räucherkammer, Salz, Textil (Flachs/Wolle → Stoff), Leder
-(Häute → Leder), Steinbruch → Wassermühle (dann backt das Backhaus mit Mehl schneller/ergiebiger), Kirche,
-Vielfalt-Bonus beim Essen.
-- Noch offen: **Wachen aus den Reservewaffen** (Etappe 10 oder früher), **Hund** (warnt vor Angriffen), Fischer und
-  Lehmhütte aus Stufe 1 (Fischer braucht Wasser auf der Karte), Erz/Holz **vor der Mauer** mit Begleitschutz.
-- Technik-Hinweise (zusätzlich zu den älteren unten in „Etappe 7“ / „Balancing“): Werkstätten mit Rezept
-  `Building.recipe(kind)` (`in` = Zutaten, `out`, `n`, `secs`), `is_crafter()`, `_craft()`, `_craft_rest()`;
-  Träger bringen mehrere Zutaten über `input_goods()` / `input_need(g)` (alte Gebäude laufen über `input_good()` /
-  `input_wanted()` weiter). Arbeiter-Reihenfolge in `fortress._assign_jobs()` (Liste der Arten – neue Arten dort
-  eintragen!). Mine nur an der Mauer: `place_blocker(p, half, kind)`. Betten: `shelter_bed()` (Fachwerkhaus zuerst),
-  `in_timber_house()`. Bier beim Essen: `resident._eat()`. Lagergrenze neuer Güter: `room_for()` / `Config.good_cap`.
-  Godot 4.7.2 zum Testen herunterladen; Testskripte in `tests/` (steht in `.git/info/exclude`).
+**Max' Rückmeldung zu Etappen 8 und 9 einholen** (Chat vom 30.11./1.12., vierter Chat): Laufen Brot/Bier, die
+Werkzeug-Kette (Mine → Rennofen → Schmiede), Salz/Räuchern/Käse, Textil (Schafe/Flachs → Weberei → Stoff), Leder,
+Mühle und Kirche? Ist das Verderben (10 % am Tag) zu hart? Werte im Werte-Menü (Abschnitte „Brot, Bier, Werkzeug
+(Stufen 4–5)“ und „Vorrat, Textil, Mühle (Stufen 6–7)“).
+**Offene Frage an Max (noch nicht beantwortet):** Das Spiel endet nach **10 Nächten** (`nights_to_win`), die Stufen 4–7
+brauchen 20/28/35/45 Bewohner – in 10 Tagen nicht zu schaffen. Geplant waren 40–50 Tage. Das gehört zu Etappe 10.
+Danach **Etappe 10 „Stufe 8 + Endsturm“** (Whiteboard Spalte „8 Vollversorgt“, 55–95 Bewohner): Obstgarten,
+Fischteich, Töpferei, Dorffest; **Anstürme an Stufen/Tage koppeln**, Partie 40–50 Tage, letzter großer Sturm;
+**Wachen aus den Reservewaffen** (Speere, Bögen); Balance im Werte-Menü. Dazu noch offen: **Hund** (warnt vor
+Angriffen), Fischer (der Bach ist jetzt da!), Lehmhütte, Erz/Holz **vor der Mauer** mit Begleitschutz.
+- Technik-Hinweise: Werkstätten mit Rezept `Building.recipe(kind)` (`in`, `out`, `n`, `secs`, optional `any` = eine
+  Zutat reicht), im Spiel `my_recipe()` (Backhaus mit Mühle → Mehl, Steinbruch → Mühlstein, solange
+  `fortress.millstones_wanted()` > 0), `is_crafter()`, `_craft()`, `_craft_rest()`. Träger: `input_goods()` /
+  `input_need(g)`. **Neue Gebäudearten immer auch in `fortress._assign_jobs()` (Liste der Arten), in
+  `BUILD_STAGES`/`BUILD_KINDS` und – falls sie eine eigene Zeile im `match` haben – in `update_need()`/`advance()`
+  eintragen.** GDScript erlaubt **keine mehrzeiligen `match`-Muster** (Parse-Fehler, dann lädt das ganze Spiel nicht –
+  vor dem Push alle geänderten Skripte laden lassen!). Wiese und Flachsfeld: `is_meadow()`, `meadow_good()`.
+  Schlachter: `fortress.butcher_pick()` / `butcher_one()` (nur Tiere ohne Stallplatz). Schafe: `sheep_came`.
+  Verderben/Kleidung: `fortress._goods_step()`, `clothed`; Stimmung: `mood_target()` mit `church_mood()`,
+  `variety_mood()`. Bach/Solequelle: `world.STREAM_X`, `SOLE_POS`, Bauregeln in `place_blocker(p, half, kind)`.
+  Godot 4.7.2 zum Testen herunterladen; Testskripte in `tests/` (in `.git/info/exclude` eintragen). Ein Schnelldurchlauf
+  mit 30 Bewohnern braucht ~4 min Echtzeit für 4 Spieltage – Ausgabe in eine Datei schreiben, nicht über `| tail`.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4
@@ -68,7 +72,7 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 | 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | zum Testen (Build #84) |
 | 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | zum Testen (Build #86) |
 | 8 | Stufen 4–5: Brot, Bier, Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus | groß | zum Testen |
-| 9 | Stufen 6–7: Schlachter, Räucherkammer, Salz, Textil, Leder, Steinbruch → Mühle, Kirche, Vielfalt-Bonus | groß | offen |
+| 9 | Stufen 6–7: Schlachter, Räucherkammer, Salz, Textil, Leder, Steinbruch → Mühle, Kirche, Vielfalt-Bonus | groß | zum Testen |
 | 10 | Stufe 8 + Endsturm: Anstürme an Stufen/Tage gekoppelt, Wachen, Balance im Werte-Menü | mittel | offen |
 
 **Erster Meilenstein = Etappen 1–5:** Ankunft an der Mauer spielbar (3 Trupps, getragene Waren, Stufe 1).
@@ -458,6 +462,63 @@ Nach Max' Whiteboard (Spalten „4 Brot und Bier“, „5 Werkzeug und Bau“). 
   `cost_smelter` 2 + 8 Stein + 6 Lehm, `cost_smithy` 8 + 6 Stein + 6 Bretter, `cost_timber` 6 + 8 Lehm + 10 Bretter),
   `timber_mood` 5, `mine_max_z` −6, `good_cap` 60.
 - **Nicht umgesetzt:** Erz vor der Mauer (die Mine liegt an der Mauer), Wassermühle (Stufe 7).
+
+### Etappe 9 – Stufen 6–7 (zum Testen)
+Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeinschaft“, offene Frage „Salzsiederei mit Solequelle“,
+„Mühlsteine aus eigenem Steinbruch“, „Leder: Schlachter liefert Häute → Gerberei“, „Vielfalt gibt Bonus“).
+- **Neu auf der Karte:** ein **Bach** kommt an der Ostseite des Lagers unter der Mauer hervor (x ≈ 41, für die
+  Wassermühle), an der Westseite sprudelt eine **Solequelle** (x ≈ −41, z ≈ 4, für die Salzsiederei). Beide sind
+  nicht bebaubar.
+- **Verderben (neu):** Fleisch, Milch und Fisch verderben langsam im Lager (**10 % am Tag**). Haltbar machen sie
+  Räucherkammer (Räucherfleisch) und Milchkammer (Käse) – dafür braucht man **Salz** (Engpass der Stufe 6).
+  Gegessen wird zuerst, was verdirbt; Käse, Räucherfleisch und Bier zuletzt.
+- **Stufe 6 „Vorrat und Textil“** (Baumenü, lila):
+  - **Schlachter** (10 Holz + 2 Stein): schlachtet alle 60 s ein Tier **ohne Stallplatz** (mindestens 2 je Art bleiben; Schweine
+    und Schafe zuerst, Hühner nie) → Fleisch und **Häute** (Rind 2, Schwein/Schaf 1). Auch Schlachten im Lager-Menü
+    gibt jetzt Häute.
+  - **Räucherkammer** (6 Holz + 4 Lehm): 2 Fleisch + 1 Salz + 1 Holz → 2 **Räucherfleisch** (verdirbt nicht).
+  - **Milchkammer** (8 Holz + 2 Stein): 3 Milch + 1 Salz → 2 **Käse** (verdirbt nicht).
+  - **Schafstall** (8 Holz): 6 Plätze je Stufe, 1 Schäfer. Kein Trupp hat Schafe – **sobald der erste Schafstall
+    steht, bringt ein Hirte 4 Schafe**. Schafe fressen 1 Heu, geben 1 **Wolle** am Tag, ½ Mist, vermehren sich nachts
+    (50 %). Fleisch 6 beim Schlachten.
+  - **Flachsfeld** (frei aufziehen, 1 Holz je 4 Rasterfelder): Flachs wächst von selbst in 2 Tagen nach (blau blühend),
+    1 **Flachs** je Rasterfeld.
+  - **Weberei** (8 Holz + 4 Bretter): 2 Flachs **oder** 2 Wolle → 1 **Stoff**.
+  - **Salzsiederei** (6 Holz + 4 Stein, **nur an der Solequelle**): 2 Holz → 2 **Salz** (Sole wird über Feuer gesiedet).
+  - **Ausbaustufe 6** mit Schlachter, Räucherkammer, Milchkammer, Salzsiederei, Weberei, Schafstall oder Flachsfeld
+    und **35 Bewohnern** → bis zu 60.
+- **Stufe 7 „Mühle und Gemeinschaft“** (Baumenü, türkis):
+  - **Steinbruch** (8 Holz, **nur direkt an der Mauer**): 1 **Stein** alle 30 s – endlich Stein hinter der Mauer.
+    Solange ein **Mühlstein** gebraucht wird (für die erste Wassermühle bzw. ihre Baustelle), haut er stattdessen
+    Mühlsteine (6-mal so lange wie ein Stein).
+  - **Wassermühle** (10 Holz + 8 Bretter + **2 Mühlsteine**, **nur am Bach**): 2 Getreide → 3 **Mehl**, das Wasserrad
+    dreht sich. **Steht eine Mühle, backt das Backhaus aus Mehl:** 2 Mehl + 1 Holz → **4 Brot**, und schneller (×0,6)
+    – die Handmühle hat ausgedient.
+  - **Gerberei** (8 Holz + 4 Lehm): 2 Häute + 1 Salz → 2 **Leder**.
+  - **Imkerei** (4 Holz + 2 Bretter): Bienenkörbe, 1 **Honig** alle 60 s (noch eine Sorte Essen).
+  - **Kirche** (10 Holz + 24 Stein + 10 Bretter + 4 Stoff): **Stimmung +8 für alle** (+2 je weitere Stufe), Trauer
+    vergeht doppelt so schnell. Turm mit Glocke.
+  - **Gemeinschaftslager** (10 Holz + 12 Stein + 10 Bretter): **+150 Platz für alles** (Holz, Nahrung, Stein,
+    Getreide, Heu und die Handwerksgüter).
+  - **Ausbaustufe 7** mit allen sechs und **45 Bewohnern** → bis zu 75.
+- **Kleidung (neu):** Jeder Bewohner verbraucht etwas Stoff (0,1 am Tag) und Leder (0,05 am Tag). Reicht es, sind alle
+  „gut gekleidet“: Stimmung **+2 für Stoff, +2 für Leder**.
+- **Vielfalt-Bonus (neu):** Liegen **mehr als 3 Sorten Essen** im Lager (je mindestens 1), gibt es **+1,5 Stimmung je
+  weitere Sorte** (höchstens +9). Sorten: Pilze, Fisch, Eier, Milch, Gemüse, Fleisch, Honig, Brei, Brot, Käse,
+  Räucherfleisch, Bier.
+- **Lager-Menü** zeigt eine Zeile „Essen: 7 Sorten → Stimmung +6 · gut gekleidet: Stoff und Leder · Kirche +8“
+  und die Tiere jetzt mit Schafen.
+- Neue Güter: Räucherfleisch, Käse, Honig, Mehl (Salz, Flachs, Wolle, Stoff, Häute, Leder, Mühlsteine gab es schon).
+  Lagergrenze für die Handwerksgüter je 60 (+ Gemeinschaftslager), Mühlsteine 10.
+- Neue Werte (Werte-Menü, Abschnitt „Vorrat, Textil, Mühle (Stufen 6–7)“): `spoil_per_day` 0,1, `butcher_seconds` 60,
+  `butcher_keep` 2, `smokehouse_seconds` 30, `dairy_seconds` 30, `saltworks_seconds` 30, `weaver_seconds` 40,
+  `flax_grow_seconds` 600, `wool_per_sheep` 1, `clothes_mood` 4, `stage6_residents` 35, `quarry_seconds` 30,
+  `mill_seconds` 20, `tannery_seconds` 40, `apiary_seconds` 60, `church_mood` 8, `variety_mood` 1,5,
+  `stage7_residents` 45. Fest in `config.gd`: `flax_yield` 1, `hay_sheep` 1, `stall_sheep` 6, `breed_sheep_chance` 0,5,
+  `sheep_arrive` 4, `meat_sheep` 6, `hides_cattle` 2, `hides_small` 1, `cloth_per_resident` 0,1,
+  `leather_per_resident` 0,05, `millstone_stone` 6, `mill_flour` 3, `bakery_flour_bread` 4, `bakery_flour_factor` 0,6,
+  `commons_bonus` 150, `variety_free` 3, `variety_max` 9 und die Baukosten (`cost_…`).
+- Speicherstand: Schafe, „Hirte war da“ (`sheep_came`), alles Weitere wie gehabt.
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.

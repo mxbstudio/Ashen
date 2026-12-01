@@ -190,14 +190,14 @@ func _rebuild() -> void:
 			_box.add_child(_note("%s: wird repariert" % name))
 	for st in fortress.BUILD_STAGES.size():
 		_box.add_child(_section("Neu bauen – Stufe %d" % (st + 1) + ["", " (Felder)", " (Vieh)", " (Brot und Bier)",
-				" (Werkzeug und Bau)"][mini(st, 4)]))
+				" (Werkzeug und Bau)", " (Vorrat und Textil)", " (Mühle und Gemeinschaft)"][mini(st, 6)]))
 		if st == fortress.stage():
 			_box.add_child(_note(_stage_note()))
 		for kind in fortress.BUILD_STAGES[st]:
 			var c := _cost_of(kind)
 			var btn := UiStyle.button("%s – %s\n%s" % [Building.NAMES[kind], Building.cost_text(c), _desc(kind)],
 					[Color(0.95, 0.7, 0.35), Color(0.85, 0.85, 0.4), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45),
-					Color(0.65, 0.75, 0.95)][mini(st, 4)], 21, Vector2(0, 100))
+					Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9), Color(0.6, 0.9, 0.9)][mini(st, 6)], 21, Vector2(0, 100))
 			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			btn.pressed.connect(_start_placing.bind(kind))
 			_box.add_child(btn)
@@ -234,7 +234,7 @@ func _cost_of(kind: String) -> Dictionary:
 ## Feld und Wiese werden frei aufgezogen (Breite/Länge in Rasterfeldern).
 func _sizable(kind := "") -> bool:
 	var k := kind if kind != "" else _placing
-	return k == "field" or k == "meadow"
+	return k == "field" or k == "meadow" or k == "flax"
 
 
 func _desc(kind: String) -> String:
@@ -257,6 +257,20 @@ func _desc(kind: String) -> String:
 		"mine": return "Nur direkt an der Mauer: 1 Eisenerz alle %d s aus dem Fels darunter" % int(Config.mine_seconds)
 		"smelter": return "%s" % Building.recipe_text(kind)
 		"smithy": return "%s – endlich Nachschub an Werkzeug" % Building.recipe_text(kind)
+		"butcher": return "Schlachtet Tiere ohne Stallplatz (mind. %d je Art bleiben): Fleisch und Häute" % Config.butcher_keep
+		"smokehouse": return "%s – Räucherfleisch verdirbt nicht" % Building.recipe_text(kind)
+		"dairy": return "%s – Käse verdirbt nicht" % Building.recipe_text(kind)
+		"sheepfold": return "Für Schafe (%d Plätze), 1 Schäfer: Wolle. Ein Hirte bringt %d Schafe, sobald er steht" % [
+				Config.stall_sheep, Config.sheep_arrive]
+		"flax": return "Größe frei. Flachs wächst von selbst nach – für die Weberei"
+		"weaver": return "%s – Stoff für Kleidung (Stimmung) und die Kirche" % Building.recipe_text(kind)
+		"saltworks": return "Nur an der Solequelle (Westseite): %s" % Building.recipe_text(kind)
+		"quarry": return "Nur direkt an der Mauer: Stein, und Mühlsteine für die Wassermühle"
+		"mill": return "Nur am Bach (Ostseite): %s – dann backt das Backhaus aus Mehl (mehr Brot)" % Building.recipe_text(kind)
+		"tannery": return "%s – Leder für Schuhe (Stimmung)" % Building.recipe_text(kind)
+		"apiary": return "1 Imker: Honig (noch eine Sorte Essen für die Vielfalt)"
+		"church": return "Stimmung +%d für alle, Trauer vergeht schneller" % int(Config.church_mood)
+		"commons": return "+%d Platz für alles im Lager" % Config.commons_bonus
 		"timber": return "%d Betten für Bewohner ohne Haus, sicher und gemütlich (Stimmung +%d)" % [
 				Config.timber_beds, int(Config.timber_mood)]
 		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
@@ -326,8 +340,12 @@ func _start_placing(kind: String) -> void:
 	_make_helpers()
 	touch_controls.visible = false   # Joystick und Knöpfe stören beim Setzen
 	var p: Vector3 = player.global_position + player.facing * 4.0
-	if kind == "mine":
-		p.z = fortress.BUILD_MIN.y + 2.0   # die Mine gehört an die Mauer
+	if kind == "mine" or kind == "quarry":
+		p.z = fortress.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
+	elif kind == "mill":
+		p = Vector3(36, 0, 4)               # an den Bach
+	elif kind == "saltworks":
+		p = Vector3(-36, 0, 4)              # an die Solequelle
 	_free_pos = _find_free_near(p)
 	_set_pos(_free_pos)
 	if camera_rig:

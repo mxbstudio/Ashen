@@ -10,6 +10,7 @@ const LOOK := {
 	"kuh": {"size": Vector3(0.45, 0.55, 0.9), "color": Color(0.85, 0.82, 0.75), "speed": 0.35},
 	"schwein": {"size": Vector3(0.35, 0.32, 0.6), "color": Color(0.9, 0.6, 0.6), "speed": 0.5},
 	"huhn": {"size": Vector3(0.16, 0.2, 0.22), "color": Color(0.95, 0.93, 0.85), "speed": 0.7},
+	"schaf": {"size": Vector3(0.35, 0.4, 0.55), "color": Color(0.9, 0.88, 0.8), "speed": 0.4},
 }
 
 var area := Rect2(-1, -1, 2, 2)    # (x, z) relativ zu diesem Knoten

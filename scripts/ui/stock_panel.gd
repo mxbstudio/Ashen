@@ -92,6 +92,15 @@ func _rebuild() -> void:
 		for r in rows:
 			_box.add_child(_row(r[0], r[1]))
 	_animal_rows()
+	# Etappe 9: Vielfalt, Kleidung, Kirche – was die Stimmung hebt
+	var mood := ["Essen: %d Sorten" % fortress.food_variety() + (" → Stimmung +%d" % roundi(fortress.variety_mood())
+			if fortress.variety_mood() > 0.0 else " (ab %d gibt es Stimmung)" % (Config.variety_free + 1))]
+	if fortress.clothed["stoff"] or fortress.clothed["leder"]:
+		mood.append("gut gekleidet: %s" % " und ".join((["Stoff"] if fortress.clothed["stoff"] else [])
+				+ (["Leder"] if fortress.clothed["leder"] else [])))
+	if fortress.church_mood() > 0.0:
+		mood.append("Kirche +%d" % roundi(fortress.church_mood()))
+	_box.add_child(UiStyle.label(" · ".join(mood), 22, Color(1.0, 0.9, 0.7, 0.85)))
 	var away: Dictionary = fortress.goods_outside_stock()
 	if not away.is_empty():
 		var parts := []
@@ -104,7 +113,8 @@ func _rebuild() -> void:
 		if r.is_carrying():
 			carriers += 1
 	_box.add_child(UiStyle.label("Träger unterwegs: %d" % carriers, 22, Color(0.8, 0.9, 1.0, 0.8)))
-	_box.add_child(UiStyle.label("Gegessen wird zuerst, was schnell verdirbt – Getreide zuletzt. "
+	_box.add_child(UiStyle.label("Gegessen wird zuerst, was schnell verdirbt – Getreide zuletzt. Fleisch, Milch und Fisch verderben langsam, "
+			+ "Räucherfleisch und Käse halten. "
 			+ "Ohne Werkzeug geht jede Arbeit nur halb so schnell.", 20, Color(1, 1, 1, 0.55)))
 	UiStyle.pass_touch(_box)
 
@@ -117,7 +127,7 @@ func _animal_rows() -> void:
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_box.add_child(h)
 	var inside: Dictionary = fortress.housed()
-	for sp in ["ochse", "kuh", "schwein", "huhn"]:
+	for sp in ["ochse", "kuh", "schwein", "huhn", "schaf"]:
 		var n: int = fortress.herd.get(sp, 0)
 		if n <= 0:
 			continue

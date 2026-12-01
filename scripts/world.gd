@@ -42,6 +42,7 @@ func _ready() -> void:
 	_make_bounds()
 	_make_great_wall()
 	_make_ruins()
+	_make_water()
 	_make_resources()
 	_make_torches()
 	_make_shrines()
@@ -337,6 +338,57 @@ func _back_grove(rng: RandomNumberGenerator) -> Array:
 
 ## Ruinen am Fuß der Mauer (innen): Hier stand früher eine Wache. Im Baumenü lassen sie sich reparieren
 ## (günstiger als neu bauen, siehe fortress.RUIN_REPAIR und building.RUIN_COST).
+## Etappe 9: Ein Bach kommt unter der Mauer hervor und fließt an der Ostseite durchs Lager (für die Wassermühle),
+## an der Westseite sprudelt eine Solequelle (für die Salzsiederei). Beide sind fester Kern (nicht bebaubar).
+const STREAM_X := 41.0
+const STREAM_HALF := 1.1
+const SOLE_POS := Vector3(-41.0, 0, 4.0)
+const SOLE_RADIUS := 1.4
+
+
+func _make_water() -> void:
+	var water := StandardMaterial3D.new()
+	water.albedo_color = Color(0.2, 0.38, 0.5)
+	water.metallic = 0.3
+	water.roughness = 0.15
+	var bank := StandardMaterial3D.new()
+	bank.albedo_color = Color(0.3, 0.27, 0.22)
+	var z0 := WALL_Z + WALL_THICK / 2.0
+	var length := CAMP_MAX_Z - z0
+	_mesh_box(self, Vector3(STREAM_HALF * 2.0 + 0.6, 0.04, length), Vector3(STREAM_X, 0.02, z0 + length / 2.0), bank)
+	_mesh_box(self, Vector3(STREAM_HALF * 2.0, 0.06, length), Vector3(STREAM_X, 0.04, z0 + length / 2.0), water)
+	_mesh_box(self, Vector3(STREAM_HALF * 2.0 + 0.4, 1.0, 0.3), Vector3(STREAM_X, 0.5, z0 + 0.1), _rock_mat)   # Gitter in der Mauer
+	# Solequelle: ein runder Tümpel mit Steinen und einem weißen Salzrand
+	var pool := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = SOLE_RADIUS
+	cm.bottom_radius = SOLE_RADIUS
+	cm.height = 0.06
+	pool.mesh = cm
+	var brine := StandardMaterial3D.new()
+	brine.albedo_color = Color(0.45, 0.6, 0.62)
+	brine.roughness = 0.1
+	pool.material_override = brine
+	pool.position = SOLE_POS + Vector3(0, 0.04, 0)
+	add_child(pool)
+	var salt := StandardMaterial3D.new()
+	salt.albedo_color = Color(0.92, 0.92, 0.9)
+	for i in 8:
+		var a := TAU * i / 8.0
+		_mesh_box(self, Vector3(0.45, 0.18 + 0.1 * (i % 2), 0.45), SOLE_POS + Vector3(cos(a), 0, sin(a)) * (SOLE_RADIUS + 0.2) + Vector3(0, 0.1, 0),
+				salt if i % 3 == 0 else _rock_mat)
+	var lbl := Label3D.new()
+	lbl.text = "Solequelle"
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.fixed_size = true
+	lbl.pixel_size = 0.0007
+	lbl.font_size = 24
+	lbl.outline_size = 6
+	lbl.modulate = Color(0.85, 0.9, 0.95, 0.8)
+	lbl.position = SOLE_POS + Vector3(0, 1.4, 0)
+	add_child(lbl)
+
+
 const RUINS := [
 	{"id": "lager", "name": "Ruine: altes Lager", "pos": Vector3(-20, 0, -8.0), "size": Vector3(6, 2.2, 3.5)},
 	{"id": "schmiede", "name": "Ruine: Schmiede", "pos": Vector3(21, 0, -8.0), "size": Vector3(4.5, 1.8, 3.5)},
