@@ -13,9 +13,10 @@ const PerfTest := preload("res://scripts/perf_test.gd")
 ## Einträge mit nur einem Text sind Überschriften.
 const ENTRIES := [
 	["Ansicht"],
-	["Miniatur-Look (1 = an, 0 = aus)", "miniature", 0, 1, 1, ""],
-	["Miniatur: Unschärfe am Rand", "miniature_blur", 1, 16, 1, ""],
-	["Miniatur: scharfe Mitte", "miniature_inner", 0.05, 0.45, 0.01, ""],
+	["Tilt-Shift-Look (1 = an, 0 = aus)", "miniature", 0, 1, 1, ""],
+	["Tilt-Shift: Unschärfe oben/unten", "miniature_blur", 1, 20, 1, ""],
+	["Tilt-Shift: scharfer Streifen", "miniature_inner", 0.02, 0.4, 0.01, "halbe Höhe"],
+	["Tilt-Shift: Übergang", "miniature_soft", 0.05, 0.6, 0.05, ""],
 	["Miniatur: Dunkelheit am Rand", "miniature_dark", 0, 1, 0.05, "0 = aus"],
 	["Miniatur: Wabern bei Wahnsinn", "miniature_wave", 0, 3, 0.25, "0 = nie"],
 	["Karren: Waren pro Fahrt", "cart_capacity", 6, 30, 1, ""],

@@ -224,10 +224,11 @@ var stage7_residents := 45         # Ausbaustufe 7: so viele Bewohner + Steinbru
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
-var miniature_blur := 7.0          # Unschärfe am Rand (Bildpunkte)
+var miniature_blur := 9.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
 var miniature_wave := 1.0          # Wabern bei vollem Wahnsinn (beginnt ab Wahnsinn 20, 0 = nie)
-var miniature_inner := 0.22        # so weit (Anteil der Bildbreite) ist es um die Mitte scharf
+var miniature_inner := 0.1         # halbe Höhe des scharfen Streifens (Anteil der Bildhöhe)
+var miniature_soft := 0.3          # Übergang: so weit (Bildhöhe) nimmt die Unschärfe oben/unten zu
 var skill_xp_base := 90.0          # s Übung für Stufe 1; Stufe n braucht base × (1 + 2 + … + n) s (Stufe 5: 1350 s)
 var skill_bonus := 0.1             # je Stufe so viel schneller (+10 %)
 var skill_max := 5
@@ -580,7 +581,8 @@ var autosave_interval := 20.0      # s zwischen zwei automatischen Speicherungen
 const SETTINGS_PATH := "user://einstellungen.json"
 ## Wird diese Zahl erhöht, werden die im Browser gemerkten Werte einmal verworfen (Lautstärke bleibt).
 ## 2: Max hatte aus Versehen Werte verstellt (30.11.). 3: Balancing 30.11. (die neuen Standardwerte sollen greifen).
-const SETTINGS_VERSION := 3
+## 4: Tilt-Shift-Optik (1.12.) – „scharfe Mitte“ ist jetzt die Höhe des scharfen Streifens.
+const SETTINGS_VERSION := 4
 var _defaults := {}                # Werte, auf die "Neu starten" zurücksetzt
 var _originals := {}               # Werte genau wie in dieser Datei
 

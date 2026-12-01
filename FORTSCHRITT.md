@@ -15,7 +15,7 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Max' Rückmeldung zu Etappen 8 und 9 und zur Energie (sinkt nur noch bei Arbeit, Build #99) einholen** (Chat vom 30.11./1.12., vierter Chat): Laufen Brot/Bier, die
+**Max' Rückmeldung zu Etappen 8 und 9, zur Energie (sinkt nur noch bei Arbeit) und zur Tilt-Shift-Optik (Build #100) einholen** (Chat vom 30.11./1.12., vierter Chat): Laufen Brot/Bier, die
 Werkzeug-Kette (Mine → Rennofen → Schmiede), Salz/Räuchern/Käse, Textil (Schafe/Flachs → Weberei → Stoff), Leder,
 Mühle und Kirche? Ist das Verderben (10 % am Tag) zu hart? Werte im Werte-Menü (Abschnitte „Brot, Bier, Werkzeug
 (Stufen 4–5)“ und „Vorrat, Textil, Mühle (Stufen 6–7)“).
@@ -528,6 +528,19 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   **Kein Verbrauch** beim Herumstehen, Reden, Essen, Spielen (Kinder), Schlafen, in der Pause und auf dem Weg zur Arbeit.
   Neue Prüfung `resident.is_working()`, benutzt in `fortress._needs_step()`. Wert `energy_awake_seconds` (180) heißt im
   Werte-Menü jetzt „Energie: s Arbeit bis leer“.
+
+### Tilt-Shift-Optik (Wunsch Max, 1.12.)
+- Max: Der Miniatur-Look soll eine **Tilt-Shift-Optik** sein („oben und unten unscharf“). Recherche: Beim Tilt-Shift
+  bleibt ein **waagerechter Streifen** scharf, Vorder- und Hintergrund (oben/unten) verschwimmen; kräftigere Farben und
+  etwas mehr Kontrast verstärken den Spielzeug-Eindruck.
+- Umgesetzt in `shaders/miniature.gdshader`: statt eines runden scharfen Bereichs jetzt ein **scharfer Streifen**
+  in Höhe des Helden (über die ganze Bildbreite), nach oben und unten nimmt die Unschärfe zu. Farben kräftiger
+  (Sättigung 1,3 statt 1,18, Kontrast 1,1 statt 1,05). Dunkel wird es oben/unten mit der Unschärfe, an den Seiten nur
+  leicht. Wabern weiter nur mit Wahnsinn.
+- Werte-Menü (Abschnitt „Ansicht“): „Tilt-Shift: Unschärfe oben/unten“ (`miniature_blur` 9, vorher 7),
+  „Tilt-Shift: scharfer Streifen“ (`miniature_inner` 0,1 = halbe Streifenhöhe als Anteil der Bildhöhe),
+  „Tilt-Shift: Übergang“ (`miniature_soft` 0,3, neu). `Config.SETTINGS_VERSION` = 4 (gemerkte Werte werden einmal
+  verworfen, weil „scharfe Mitte“ jetzt etwas anderes bedeutet).
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
