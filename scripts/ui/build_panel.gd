@@ -189,13 +189,15 @@ func _rebuild() -> void:
 		else:
 			_box.add_child(_note("%s: wird repariert" % name))
 	for st in fortress.BUILD_STAGES.size():
-		_box.add_child(_section("Neu bauen – Stufe %d" % (st + 1) + ["", " (Felder)", " (Vieh)"][mini(st, 2)]))
+		_box.add_child(_section("Neu bauen – Stufe %d" % (st + 1) + ["", " (Felder)", " (Vieh)", " (Brot und Bier)",
+				" (Werkzeug und Bau)", " (Vorrat und Textil)", " (Mühle und Gemeinschaft)"][mini(st, 6)]))
 		if st == fortress.stage():
 			_box.add_child(_note(_stage_note()))
 		for kind in fortress.BUILD_STAGES[st]:
 			var c := _cost_of(kind)
 			var btn := UiStyle.button("%s – %s\n%s" % [Building.NAMES[kind], Building.cost_text(c), _desc(kind)],
-					[Color(0.95, 0.7, 0.35), Color(0.85, 0.85, 0.4), Color(0.6, 0.85, 0.5)][mini(st, 2)], 21, Vector2(0, 100))
+					[Color(0.95, 0.7, 0.35), Color(0.85, 0.85, 0.4), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45),
+					Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9), Color(0.6, 0.9, 0.9)][mini(st, 6)], 21, Vector2(0, 100))
 			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			btn.pressed.connect(_start_placing.bind(kind))
 			_box.add_child(btn)
@@ -232,7 +234,7 @@ func _cost_of(kind: String) -> Dictionary:
 ## Feld und Wiese werden frei aufgezogen (Breite/Länge in Rasterfeldern).
 func _sizable(kind := "") -> bool:
 	var k := kind if kind != "" else _placing
-	return k == "field" or k == "meadow"
+	return k == "field" or k == "meadow" or k == "flax"
 
 
 func _desc(kind: String) -> String:
@@ -247,7 +249,30 @@ func _desc(kind: String) -> String:
 		"cattle": return "Für Ochsen und Kühe (%d Plätze), 1 Melker: Milch und Mist. Ochsen + Pflug: Felder schneller" % Config.stall_cattle
 		"pigsty": return "Für Schweine (%d Plätze): vermehren sich, geben Mist – Fleisch als Reserve" % Config.stall_pigs
 		"henhouse": return "Für Hühner (%d Plätze), 1 Hühnermagd: Eier (picken selbst, kein Heu)" % Config.stall_hens
-		"claypit": return "1 Arbeitsplatz: Lehm (für Rinder- und Schweinestall)"
+		"claypit": return "1 Arbeitsplatz: Lehm (für Ställe, Brauerei, Köhlerei, Rennofen, Fachwerkhaus)"
+		"bakery": return "Backhaus mit Handmühle: %s (braucht Brennholz)" % Building.recipe_text(kind)
+		"brewery": return "%s – zum Essen ein Bier hebt die Stimmung (+%d)" % [Building.recipe_text(kind), int(Config.beer_mood)]
+		"sawmill": return "%s – Bretter für Mine, Schmiede und Fachwerkhaus" % Building.recipe_text(kind)
+		"charcoal": return "Kohlenmeiler: %s – für Rennofen und Schmiede" % Building.recipe_text(kind)
+		"mine": return "Nur direkt an der Mauer: 1 Eisenerz alle %d s aus dem Fels darunter" % int(Config.mine_seconds)
+		"smelter": return "%s" % Building.recipe_text(kind)
+		"smithy": return "%s – endlich Nachschub an Werkzeug" % Building.recipe_text(kind)
+		"butcher": return "Schlachtet Tiere ohne Stallplatz (mind. %d je Art bleiben): Fleisch und Häute" % Config.butcher_keep
+		"smokehouse": return "%s – Räucherfleisch verdirbt nicht" % Building.recipe_text(kind)
+		"dairy": return "%s – Käse verdirbt nicht" % Building.recipe_text(kind)
+		"sheepfold": return "Für Schafe (%d Plätze), 1 Schäfer: Wolle. Ein Hirte bringt %d Schafe, sobald er steht" % [
+				Config.stall_sheep, Config.sheep_arrive]
+		"flax": return "Größe frei. Flachs wächst von selbst nach – für die Weberei"
+		"weaver": return "%s – Stoff für Kleidung (Stimmung) und die Kirche" % Building.recipe_text(kind)
+		"saltworks": return "Nur an der Solequelle (Westseite): %s" % Building.recipe_text(kind)
+		"quarry": return "Nur direkt an der Mauer: Stein, und Mühlsteine für die Wassermühle"
+		"mill": return "Nur am Bach (Ostseite): %s – dann backt das Backhaus aus Mehl (mehr Brot)" % Building.recipe_text(kind)
+		"tannery": return "%s – Leder für Schuhe (Stimmung)" % Building.recipe_text(kind)
+		"apiary": return "1 Imker: Honig (noch eine Sorte Essen für die Vielfalt)"
+		"church": return "Stimmung +%d für alle, Trauer vergeht schneller" % int(Config.church_mood)
+		"commons": return "+%d Platz für alles im Lager" % Config.commons_bonus
+		"timber": return "%d Betten für Bewohner ohne Haus, sicher und gemütlich (Stimmung +%d)" % [
+				Config.timber_beds, int(Config.timber_mood)]
 		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"gatherer": return "2 Sammler: sammeln Pilze bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"shelter": return "%d Schlafplätze für Bewohner ohne Haus" % Config.shelter_beds
@@ -315,6 +340,12 @@ func _start_placing(kind: String) -> void:
 	_make_helpers()
 	touch_controls.visible = false   # Joystick und Knöpfe stören beim Setzen
 	var p: Vector3 = player.global_position + player.facing * 4.0
+	if kind == "mine" or kind == "quarry":
+		p.z = fortress.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
+	elif kind == "mill":
+		p = Vector3(36, 0, 4)               # an den Bach
+	elif kind == "saltworks":
+		p = Vector3(-36, 0, 4)              # an die Solequelle
 	_free_pos = _find_free_near(p)
 	_set_pos(_free_pos)
 	if camera_rig:
@@ -338,7 +369,7 @@ func _back_to_list() -> void:
 
 
 func _confirm() -> void:
-	if _placing == "" or fortress.place_blocker(_pos, _half()) != "":
+	if _placing == "" or fortress.place_blocker(_pos, _half(), _placing) != "":
 		return
 	var b: Node3D = fortress.add_site(_placing, _pos, "", _cells)
 	Sfx.play("pickup", -4.0)
@@ -356,7 +387,7 @@ func _find_free_near(p: Vector3) -> Vector3:
 				if maxi(absi(dx), absi(dz)) != ring:
 					continue
 				var q := _snap(_clamp_area(c + Vector3(dx, 0, dz) * fortress.GRID))
-				if fortress.place_blocker(q, _half()) == "":
+				if fortress.place_blocker(q, _half(), _placing) == "":
 					return q
 	return c
 
@@ -402,7 +433,7 @@ func _set_pos(p: Vector3) -> void:
 		_pos = _snap(_pos)            # nach dem Begrenzen wieder aufs Raster
 	if _ghost:
 		_ghost.position = _pos + Vector3(0, 0.02, 0)
-	var why: String = fortress.place_blocker(_pos, _half())
+	var why: String = fortress.place_blocker(_pos, _half(), _placing)
 	var ok := why == ""
 	var col := Color(0.35, 1.0, 0.45) if ok else Color(1.0, 0.35, 0.3)
 	_ghost_mat.albedo_color = Color(col, 0.45)

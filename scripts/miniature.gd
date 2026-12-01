@@ -1,5 +1,5 @@
 ## Miniatur-Look (Wunsch Max): Bildschirm-Effekt über der 3D-Welt, unter der Bedienung.
-## Die Mitte ist scharf, der Rand unscharf (shaders/miniature.gdshader). An/aus im Werte-Menü (Config.miniature).
+## Tilt-Shift-Optik: ein waagerechter Streifen ist scharf, oben und unten unscharf (shaders/miniature.gdshader). An/aus im Werte-Menü (Config.miniature).
 extends CanvasLayer
 
 var _rect: ColorRect
@@ -24,6 +24,7 @@ func _process(_delta: float) -> void:
 	if on:
 		_mat.set_shader_parameter("blur", Config.miniature_blur)
 		_mat.set_shader_parameter("inner", Config.miniature_inner)
+		_mat.set_shader_parameter("soft", Config.miniature_soft)
 		_mat.set_shader_parameter("darkness", Config.miniature_dark)
 		# Wabern nur mit Wahnsinn (Wunsch Max): ab 20 langsam stärker, bei 100 voll
 		var p := get_tree().get_first_node_in_group("player")

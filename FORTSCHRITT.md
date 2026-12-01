@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Balancing „zu leicht“ (Einbruch ins Lager, Belagerung jede Nacht, Gegner jeden Tag stärker, weniger Vorräte), Energie mit Pausen und mehr Platz zum Bauen zum Testen; davor Etappe 7 „Stufe 3 Vieh“ mit Max' Rückmeldungen (Können, eigene Gärten, feste Häuser, mehr Bewohner, Karren, Miniatur-Look) zum Testen (Build #91), danach kommt Etappe 8 „Stufen 4–5“. Erster Meilenstein (Etappen 1–5) erreicht. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 9 „Stufen 6–7“ (Schlachter, Räucherkammer, Milchkammer, Schafstall, Flachsfeld, Weberei, Salzsiederei an der Solequelle, Steinbruch, Wassermühle am Bach, Gerberei, Imkerei, Kirche, Gemeinschaftslager; Verderben, Kleidung, Vielfalt-Bonus) und Etappe 8 „Stufen 4–5“ zum Testen. Danach kommt Etappe 10 „Stufe 8 + Endsturm“. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,42 +15,28 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Kurz Max' Rückmeldung zum Balancing einholen** (Builds #93–#95, Chat vom 30.11., dritter Chat): Ist es jetzt schwer
-genug? Einbruch ins Lager, Belagerung jede Nacht (Nacht 2 ohne Wachturm vermutlich hart), Gegner +8 % je Tag, weniger
-Vorräte (Garten, Pilze, Bäume 40 Holz, Sammeln 6 s), Energie-Pausen bei 15 %, breiteres Lager (x ±48).
-Alle Werte stehen im Werte-Menü. **Werkzeug** gibt es bisher nur von den Trupps (5 + 5 + 2 = 12) – Max hat danach
-gefragt, die **Schmiede in Etappe 8 ist deshalb wichtig**.
-Danach **Etappe 8 „Stufen 4–5“** (Max: „Dann bitte mit Etappe 8 weitermachen“; Whiteboard Spalten „4 Brot und Bier“
-und „5 Werkzeug und Bau“):
-- Stufe 4 (20–40 Einwohner): **Backofen** (Brot), **Brauerei** (Bier), weitere Felder. Engpass: **Brennholz** für Ofen
-  und Brauerei. Offene Frage an Max: Die Wassermühle kommt laut Whiteboard erst in Stufe 7 – backt der Ofen bis dahin
-  direkt aus Getreide (Handmühle im Backhaus)?
-- Stufe 5 (28–50): **Zimmerei** (Bretter), **Köhlerei** (Holzkohle), **Eisenerz-Mine** (vor der Mauer?), **Rennofen**
-  (Eisen), **Schmiede** (Werkzeug!), **Fachwerkhaus** (Lehm + Bretter). Engpass: Eisenerz und Holzkohle; Werkzeug nutzt
-  sich ab und kann endlich nachgemacht werden.
-- Ausbaustufen 4 und 5 in `fortress.next_stage_needs()` ergänzen, Baumenü-Abschnitte in `fortress.BUILD_STAGES`.
-- Noch offen: **Wachen aus den Reservewaffen** (Etappe 10 oder früher), **Hund** (warnt vor Angriffen, Trupp 1 auf dem
-  Whiteboard), Fischer und Lehmhütte aus Stufe 1 (Fischer braucht Wasser auf der Karte).
-- Technik-Hinweise: Gebäude in `building.gd` (`NAMES`, `kind_cost()`, `base_cost()`, `update_need()`, `rest_reason()`,
-  `capacity()`, `description()`, `_build_house()`, `advance()`, `input_good()`/`input_wanted()`), Feld/Wiese mit Raster
-  (`has_cells()`, `cells`, `cell_state`, `cell_mist`, `grow()`), Ställe (`is_stall()`, `animals`, `stall_tick()`,
-  `_stall_work()`). Tiere: `fortress.herd`, `house_animals()`, `housed()`, `plow_factor()`, `slaughter()`,
-  `_night_breeding()`, sichtbare Tiere `scripts/fortress/animals.gd`. Träger-Aufträge `fortress.transport_requests()`
-  (Mist aufs Feld dort), Lagergrenzen `room_for()`. Baumenü `build_panel.gd` (`_sizable()` für Feld und Wiese,
-  `_cost_of()` → `Building.kind_cost()`). Werte-Menü `tuning_panel.gd` (Abschnitt „Vieh (Stufe 3)“).
-  Können: `resident.gd` (`SKILLS`, `skill_level()`, `skill_factor()`, `train()`), Gebäude `building.skill_cat()`.
-  Eigene Gärten: `hut.gd` (`garden`, `veg`, `garden_rect()`), `fortress.garden_allowed()`, Freizeit `garden_build`/`garden`.
-  Feste Häuser: `fortress.avoid()` / `_update_solid()`, benutzt in `resident._step_towards()`.
-  Godot zum Testen in der Claude-Umgebung herunterladen (4.7.2); Testskripte (SceneTree, `-s res://tests/…`,
-  `--fixed-fps 30`) vorher den Spielstand `user://mauer_spielstand.json` löschen lassen und `paused` jedes Bild
-  zurücksetzen (Ereignisse pausieren). Bildschirmfoto geht mit `xvfb-run … --rendering-driver opengl3`.
-  Testskripte nicht committen (`tests/` steht in `.git/info/exclude`). Nützlich war ein Schnelldurchlauf mit
-  `Engine.time_scale = 4`, Belagerungen aus (`siege_first_night` = 99) und einem Bauplan über `fortress.place_blocker()`
-  + `fortress.add_site(kind, pos, "", cells)` – so lässt sich der Vorrat je Tag mit alten und neuen Werten vergleichen.
-  Config im Testskript über `root.get_node("Config")` ansprechen (der Autoload-Name ist dort noch nicht bekannt).
-  Neu seit dem Balancing: Einbruch `enemy_base._raid_think()`, `siege.raiding`, `fortress.plunder()`;
-  Gegner-Stärke `EnemyBase.power_on_day()`; Energie/Pause `resident.on_break`, `_start_break()`, `_break_step()`;
-  Lagerbreite `world.CAMP_HALF_X`, Baugebiet `fortress.BUILD_MIN/MAX`, Hain gesperrt in `CORE_AREAS`.
+**Max' Rückmeldung zu Etappen 8 und 9, zur Energie (sinkt nur noch bei Arbeit) und zur Tilt-Shift-Optik (Build #100) einholen** (Chat vom 30.11./1.12., vierter Chat): Laufen Brot/Bier, die
+Werkzeug-Kette (Mine → Rennofen → Schmiede), Salz/Räuchern/Käse, Textil (Schafe/Flachs → Weberei → Stoff), Leder,
+Mühle und Kirche? Ist das Verderben (10 % am Tag) zu hart? Werte im Werte-Menü (Abschnitte „Brot, Bier, Werkzeug
+(Stufen 4–5)“ und „Vorrat, Textil, Mühle (Stufen 6–7)“).
+**Offene Frage an Max (noch nicht beantwortet):** Das Spiel endet nach **10 Nächten** (`nights_to_win`), die Stufen 4–7
+brauchen 20/28/35/45 Bewohner – in 10 Tagen nicht zu schaffen. Geplant waren 40–50 Tage. Das gehört zu Etappe 10.
+Danach **Etappe 10 „Stufe 8 + Endsturm“** (Whiteboard Spalte „8 Vollversorgt“, 55–95 Bewohner): Obstgarten,
+Fischteich, Töpferei, Dorffest; **Anstürme an Stufen/Tage koppeln**, Partie 40–50 Tage, letzter großer Sturm;
+**Wachen aus den Reservewaffen** (Speere, Bögen); Balance im Werte-Menü. Dazu noch offen: **Hund** (warnt vor
+Angriffen), Fischer (der Bach ist jetzt da!), Lehmhütte, Erz/Holz **vor der Mauer** mit Begleitschutz.
+- Technik-Hinweise: Werkstätten mit Rezept `Building.recipe(kind)` (`in`, `out`, `n`, `secs`, optional `any` = eine
+  Zutat reicht), im Spiel `my_recipe()` (Backhaus mit Mühle → Mehl, Steinbruch → Mühlstein, solange
+  `fortress.millstones_wanted()` > 0), `is_crafter()`, `_craft()`, `_craft_rest()`. Träger: `input_goods()` /
+  `input_need(g)`. **Neue Gebäudearten immer auch in `fortress._assign_jobs()` (Liste der Arten), in
+  `BUILD_STAGES`/`BUILD_KINDS` und – falls sie eine eigene Zeile im `match` haben – in `update_need()`/`advance()`
+  eintragen.** GDScript erlaubt **keine mehrzeiligen `match`-Muster** (Parse-Fehler, dann lädt das ganze Spiel nicht –
+  vor dem Push alle geänderten Skripte laden lassen!). Wiese und Flachsfeld: `is_meadow()`, `meadow_good()`.
+  Schlachter: `fortress.butcher_pick()` / `butcher_one()` (nur Tiere ohne Stallplatz). Schafe: `sheep_came`.
+  Verderben/Kleidung: `fortress._goods_step()`, `clothed`; Stimmung: `mood_target()` mit `church_mood()`,
+  `variety_mood()`. Bach/Solequelle: `world.STREAM_X`, `SOLE_POS`, Bauregeln in `place_blocker(p, half, kind)`.
+  Godot 4.7.2 zum Testen herunterladen; Testskripte in `tests/` (in `.git/info/exclude` eintragen). Ein Schnelldurchlauf
+  mit 30 Bewohnern braucht ~4 min Echtzeit für 4 Spieltage – Ausgabe in eine Datei schreiben, nicht über `| tail`.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4
@@ -85,8 +71,8 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 | 5 | Trupps + Stufe 1: 3 Trupps mit Startgütern, Schonfrist, Essen/Hunger, Ausbaustufen-Anzeige, Gebäude Stufe 1 | mittel | zum Testen (Build #80) |
 | 6 | Stufe 2 Felder: Felder frei aufziehen, säen/ernten, Saatgut, Scheune, Kornspeicher, Brei, Hausgarten | groß | zum Testen (Build #84) |
 | 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | zum Testen (Build #86) |
-| 8 | Stufen 4–5: Brot, Bier, Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus | groß | offen |
-| 9 | Stufen 6–7: Schlachter, Räucherkammer, Salz, Textil, Leder, Steinbruch → Mühle, Kirche, Vielfalt-Bonus | groß | offen |
+| 8 | Stufen 4–5: Brot, Bier, Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus | groß | zum Testen |
+| 9 | Stufen 6–7: Schlachter, Räucherkammer, Salz, Textil, Leder, Steinbruch → Mühle, Kirche, Vielfalt-Bonus | groß | zum Testen |
 | 10 | Stufe 8 + Endsturm: Anstürme an Stufen/Tage gekoppelt, Wachen, Balance im Werte-Menü | mittel | offen |
 
 **Erster Meilenstein = Etappen 1–5:** Ankunft an der Mauer spielbar (3 Trupps, getragene Waren, Stufe 1).
@@ -434,6 +420,127 @@ Max: „Das Spiel ist mir zu leicht – man hat von allem zu viel, und die Gegne
   Baugebiet x −46 … +46 (vorher ±28); in der Mitte weiter bis zum Hain (z = 16), **an den Seiten neben dem Hain bis
   z = 24**. Der Hain selbst ist gesperrt (`CORE_AREAS`). Etwa 1,8-mal so viel Bauplatz. Draußen vor der Mauer bleibt
   alles gleich (x = ±30); die große Mauer hält die Gegner über die ganze Lagerbreite auf.
+
+### Etappe 8 – Stufen 4–5 (zum Testen)
+Nach Max' Whiteboard (Spalten „4 Brot und Bier“, „5 Werkzeug und Bau“). Max zum Balancing (#95): „passt“.
+**Entscheidung Max:** Bis die Wassermühle (Stufe 7) kommt, hat das **Backhaus eine Handmühle** und backt direkt aus Getreide.
+- **Werkstätten mit Rezept:** Träger bringen die Zutaten vom Lagerplatz (Vorrat für 3 Durchgänge), die Ware liegt am
+  Gebäude, bis sie abgeholt wird. Schild: „da: Getreide 4 · Holz 2“. Sie **ruhen**, wenn eine Zutat fehlt
+  („ruht – Holzkohle fehlt“) oder genug da ist. Holz bekommen sie nur, wenn das Feuer nicht knapp ist (Feuer geht vor).
+  Arbeit übt „Handwerk“ (Mine: „Sammeln“), nutzt Werkzeug ab wie alles andere.
+- **Stufe 4 „Brot und Bier“** (Baumenü, rot):
+  - **Backhaus** (10 Holz + 4 Stein): 2 Getreide + 1 Holz → **3 Brot** alle 30 s (Brei: 1 Getreide → 1). Ofen-Kuppel,
+    Schornstein, Brote auf dem Brett. Getreide-Vorrang wie die Kochstelle (höher, wenn das Essen knapp ist).
+  - **Brauerei** (12 Holz + 3 Lehm): 2 Getreide + 1 Holz → **2 Bier** alle 40 s. Fässer und Braukessel.
+    **Bier zum Essen:** Wer isst und es gibt Bier, trinkt einen Krug dazu – Stimmung **+5**, sättigt etwas (Kinder nicht).
+  - **Ausbaustufe 4** mit **Backhaus + Brauerei + Gasthaus + 20 Bewohnern** → bis zu 40 Bewohner.
+  - Engpass: **Brennholz** (Feuer, Backhaus, Brauerei, Köhlerei, Zimmerei brauchen alle Holz).
+- **Stufe 5 „Werkzeug und Bau“** (Baumenü, blau):
+  - **Zimmerei** (10 Holz + 2 Stein): 1 Holz → **2 Bretter** alle 20 s.
+  - **Köhlerei** (6 Holz + 4 Lehm): Kohlenmeiler, 3 Holz → **2 Holzkohle** alle 30 s.
+  - **Eisenmine** (8 Holz + 4 Bretter): **nur direkt an der Mauer** (das Erz liegt im Fels darunter; rot: „die Mine
+    muss direkt an die Mauer“), 1 **Eisenerz** alle 40 s. Stolleneingang, Erzhaufen, Lore.
+  - **Rennofen** (2 Holz + 8 Stein + 6 Lehm): 2 Eisenerz + 2 Holzkohle → **1 Eisen** alle 40 s.
+  - **Schmiede** (8 Holz + 6 Stein + 6 Bretter): 1 Eisen + 1 Holzkohle → **1 Werkzeug** alle 45 s. **Endlich Nachschub
+    an Werkzeug.** Ruht bei **10 Werkzeug + 1 je 5 Bewohner** im Lager („ruht – genug Werkzeug“).
+  - **Fachwerkhaus** (6 Holz + 8 Lehm + 10 Bretter): **6 Betten** je Stufe für Bewohner ohne eigenes Haus (vor den
+    Unterständen belegt), sicher bei Einbrüchen, **Stimmung +5** (statt −4 ohne Haus). Weiße Wände, dunkle Balken.
+  - **Ausbaustufe 5** mit **allen sechs + 28 Bewohnern** → bis zu 50 Bewohner.
+  - Engpass: **Eisenerz und Holzkohle**.
+- **Lagergrenze** für Bretter, Holzkohle, Eisenerz, Eisen: je 60 (`good_cap`). Brot und Bier zählen zur Nahrung.
+- Schnelldurchlauf in der Claude-Umgebung (alle Werkstätten gebaut, 23 Bewohner, ohne Belagerungen): nach 5 Tagen
+  ~100 Brot, ~15 Bier, Bretter bis zur Grenze, aus Erz und Holzkohle wurden ~9 Werkzeuge, dann ruhte die Schmiede.
+  Getreide war ohne Felder nach 5 Tagen alle, Holz lag meist unter 20 – Holz ist wirklich der Engpass.
+  Speichern/Laden ok (Vorräte an den Werkstätten bleiben).
+- Neue Werte (Werte-Menü, Abschnitt „Brot, Bier, Werkzeug (Stufen 4–5)“): `bakery_seconds` 30, `bakery_bread` 3,
+  `brewery_seconds` 40, `brewery_beer` 2, `beer_mood` 5, `stage4_residents` 20, `sawmill_seconds` 20,
+  `charcoal_seconds` 30, `mine_seconds` 40, `smelter_seconds` 40, `smithy_seconds` 45, `tools_target` 10,
+  `timber_beds` 6, `stage5_residents` 28. Fest in `config.gd`: Rezeptmengen (`bakery_grain` 2, `bakery_wood` 1,
+  `brewery_grain` 2, `brewery_wood` 1, `sawmill_boards` 2, `charcoal_wood` 3, `charcoal_out` 2, `smelter_ore` 2,
+  `smelter_coal` 2, `smithy_coal` 1), Baukosten (`cost_bakery` 10 + `cost_bakery_stone` 4, `cost_brewery` 12 +
+  `cost_brewery_clay` 3, `cost_sawmill` 10 + 2 Stein, `cost_charcoal` 6 + 4 Lehm, `cost_mine` 8 + 4 Bretter,
+  `cost_smelter` 2 + 8 Stein + 6 Lehm, `cost_smithy` 8 + 6 Stein + 6 Bretter, `cost_timber` 6 + 8 Lehm + 10 Bretter),
+  `timber_mood` 5, `mine_max_z` −6, `good_cap` 60.
+- **Nicht umgesetzt:** Erz vor der Mauer (die Mine liegt an der Mauer), Wassermühle (Stufe 7).
+
+### Etappe 9 – Stufen 6–7 (zum Testen)
+Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeinschaft“, offene Frage „Salzsiederei mit Solequelle“,
+„Mühlsteine aus eigenem Steinbruch“, „Leder: Schlachter liefert Häute → Gerberei“, „Vielfalt gibt Bonus“).
+- **Neu auf der Karte:** ein **Bach** kommt an der Ostseite des Lagers unter der Mauer hervor (x ≈ 41, für die
+  Wassermühle), an der Westseite sprudelt eine **Solequelle** (x ≈ −41, z ≈ 4, für die Salzsiederei). Beide sind
+  nicht bebaubar.
+- **Verderben (neu):** Fleisch, Milch und Fisch verderben langsam im Lager (**10 % am Tag**). Haltbar machen sie
+  Räucherkammer (Räucherfleisch) und Milchkammer (Käse) – dafür braucht man **Salz** (Engpass der Stufe 6).
+  Gegessen wird zuerst, was verdirbt; Käse, Räucherfleisch und Bier zuletzt.
+- **Stufe 6 „Vorrat und Textil“** (Baumenü, lila):
+  - **Schlachter** (10 Holz + 2 Stein): schlachtet alle 60 s ein Tier **ohne Stallplatz** (mindestens 2 je Art bleiben; Schweine
+    und Schafe zuerst, Hühner nie) → Fleisch und **Häute** (Rind 2, Schwein/Schaf 1). Auch Schlachten im Lager-Menü
+    gibt jetzt Häute.
+  - **Räucherkammer** (6 Holz + 4 Lehm): 2 Fleisch + 1 Salz + 1 Holz → 2 **Räucherfleisch** (verdirbt nicht).
+  - **Milchkammer** (8 Holz + 2 Stein): 3 Milch + 1 Salz → 2 **Käse** (verdirbt nicht).
+  - **Schafstall** (8 Holz): 6 Plätze je Stufe, 1 Schäfer. Kein Trupp hat Schafe – **sobald der erste Schafstall
+    steht, bringt ein Hirte 4 Schafe**. Schafe fressen 1 Heu, geben 1 **Wolle** am Tag, ½ Mist, vermehren sich nachts
+    (50 %). Fleisch 6 beim Schlachten.
+  - **Flachsfeld** (frei aufziehen, 1 Holz je 4 Rasterfelder): Flachs wächst von selbst in 2 Tagen nach (blau blühend),
+    1 **Flachs** je Rasterfeld.
+  - **Weberei** (8 Holz + 4 Bretter): 2 Flachs **oder** 2 Wolle → 1 **Stoff**.
+  - **Salzsiederei** (6 Holz + 4 Stein, **nur an der Solequelle**): 2 Holz → 2 **Salz** (Sole wird über Feuer gesiedet).
+  - **Ausbaustufe 6** mit Schlachter, Räucherkammer, Milchkammer, Salzsiederei, Weberei, Schafstall oder Flachsfeld
+    und **35 Bewohnern** → bis zu 60.
+- **Stufe 7 „Mühle und Gemeinschaft“** (Baumenü, türkis):
+  - **Steinbruch** (8 Holz, **nur direkt an der Mauer**): 1 **Stein** alle 30 s – endlich Stein hinter der Mauer.
+    Solange ein **Mühlstein** gebraucht wird (für die erste Wassermühle bzw. ihre Baustelle), haut er stattdessen
+    Mühlsteine (6-mal so lange wie ein Stein).
+  - **Wassermühle** (10 Holz + 8 Bretter + **2 Mühlsteine**, **nur am Bach**): 2 Getreide → 3 **Mehl**, das Wasserrad
+    dreht sich. **Steht eine Mühle, backt das Backhaus aus Mehl:** 2 Mehl + 1 Holz → **4 Brot**, und schneller (×0,6)
+    – die Handmühle hat ausgedient.
+  - **Gerberei** (8 Holz + 4 Lehm): 2 Häute + 1 Salz → 2 **Leder**.
+  - **Imkerei** (4 Holz + 2 Bretter): Bienenkörbe, 1 **Honig** alle 60 s (noch eine Sorte Essen).
+  - **Kirche** (10 Holz + 24 Stein + 10 Bretter + 4 Stoff): **Stimmung +8 für alle** (+2 je weitere Stufe), Trauer
+    vergeht doppelt so schnell. Turm mit Glocke.
+  - **Gemeinschaftslager** (10 Holz + 12 Stein + 10 Bretter): **+150 Platz für alles** (Holz, Nahrung, Stein,
+    Getreide, Heu und die Handwerksgüter).
+  - **Ausbaustufe 7** mit allen sechs und **45 Bewohnern** → bis zu 75.
+- **Kleidung (neu):** Jeder Bewohner verbraucht etwas Stoff (0,1 am Tag) und Leder (0,05 am Tag). Reicht es, sind alle
+  „gut gekleidet“: Stimmung **+2 für Stoff, +2 für Leder**.
+- **Vielfalt-Bonus (neu):** Liegen **mehr als 3 Sorten Essen** im Lager (je mindestens 1), gibt es **+1,5 Stimmung je
+  weitere Sorte** (höchstens +9). Sorten: Pilze, Fisch, Eier, Milch, Gemüse, Fleisch, Honig, Brei, Brot, Käse,
+  Räucherfleisch, Bier.
+- **Lager-Menü** zeigt eine Zeile „Essen: 7 Sorten → Stimmung +6 · gut gekleidet: Stoff und Leder · Kirche +8“
+  und die Tiere jetzt mit Schafen.
+- Neue Güter: Räucherfleisch, Käse, Honig, Mehl (Salz, Flachs, Wolle, Stoff, Häute, Leder, Mühlsteine gab es schon).
+  Lagergrenze für die Handwerksgüter je 60 (+ Gemeinschaftslager), Mühlsteine 10.
+- Neue Werte (Werte-Menü, Abschnitt „Vorrat, Textil, Mühle (Stufen 6–7)“): `spoil_per_day` 0,1, `butcher_seconds` 60,
+  `butcher_keep` 2, `smokehouse_seconds` 30, `dairy_seconds` 30, `saltworks_seconds` 30, `weaver_seconds` 40,
+  `flax_grow_seconds` 600, `wool_per_sheep` 1, `clothes_mood` 4, `stage6_residents` 35, `quarry_seconds` 30,
+  `mill_seconds` 20, `tannery_seconds` 40, `apiary_seconds` 60, `church_mood` 8, `variety_mood` 1,5,
+  `stage7_residents` 45. Fest in `config.gd`: `flax_yield` 1, `hay_sheep` 1, `stall_sheep` 6, `breed_sheep_chance` 0,5,
+  `sheep_arrive` 4, `meat_sheep` 6, `hides_cattle` 2, `hides_small` 1, `cloth_per_resident` 0,1,
+  `leather_per_resident` 0,05, `millstone_stone` 6, `mill_flour` 3, `bakery_flour_bread` 4, `bakery_flour_factor` 0,6,
+  `commons_bonus` 150, `variety_free` 3, `variety_max` 9 und die Baukosten (`cost_…`).
+- Speicherstand: Schafe, „Hirte war da“ (`sheep_came`), alles Weitere wie gehabt.
+
+### Energie nur bei Arbeit (Wunsch Max, 1.12.)
+- Max: „Energie soll nur runtergehen, wenn man etwas tut – Holz fällen, Stein brechen, Nahrung sammeln, kämpfen,
+  tragen usw.“ Jetzt sinkt sie nur noch, wenn ein Bewohner **arbeitet**: in einer Zone sammeln/fällen/Stein brechen
+  (und die Ladung zurückbringen), tragen, Karren fahren, bauen, im Gebäude arbeiten (in der Arbeitszeit, wenn es nicht
+  ruht), Fackeln versorgen, verteidigen/kämpfen, üben, am eigenen Haus oder Garten arbeiten, für sich sammeln.
+  **Kein Verbrauch** beim Herumstehen, Reden, Essen, Spielen (Kinder), Schlafen, in der Pause und auf dem Weg zur Arbeit.
+  Neue Prüfung `resident.is_working()`, benutzt in `fortress._needs_step()`. Wert `energy_awake_seconds` (180) heißt im
+  Werte-Menü jetzt „Energie: s Arbeit bis leer“.
+
+### Tilt-Shift-Optik (Wunsch Max, 1.12.)
+- Max: Der Miniatur-Look soll eine **Tilt-Shift-Optik** sein („oben und unten unscharf“). Recherche: Beim Tilt-Shift
+  bleibt ein **waagerechter Streifen** scharf, Vorder- und Hintergrund (oben/unten) verschwimmen; kräftigere Farben und
+  etwas mehr Kontrast verstärken den Spielzeug-Eindruck.
+- Umgesetzt in `shaders/miniature.gdshader`: statt eines runden scharfen Bereichs jetzt ein **scharfer Streifen**
+  in Höhe des Helden (über die ganze Bildbreite), nach oben und unten nimmt die Unschärfe zu. Farben kräftiger
+  (Sättigung 1,3 statt 1,18, Kontrast 1,1 statt 1,05). Dunkel wird es oben/unten mit der Unschärfe, an den Seiten nur
+  leicht. Wabern weiter nur mit Wahnsinn.
+- Werte-Menü (Abschnitt „Ansicht“): „Tilt-Shift: Unschärfe oben/unten“ (`miniature_blur` 9, vorher 7),
+  „Tilt-Shift: scharfer Streifen“ (`miniature_inner` 0,1 = halbe Streifenhöhe als Anteil der Bildhöhe),
+  „Tilt-Shift: Übergang“ (`miniature_soft` 0,3, neu). `Config.SETTINGS_VERSION` = 4 (gemerkte Werte werden einmal
+  verworfen, weil „scharfe Mitte“ jetzt etwas anderes bedeutet).
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.

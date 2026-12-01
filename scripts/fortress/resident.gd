@@ -326,6 +326,24 @@ func is_free() -> bool:
 	return job == null and (not has_zone_job() or auto_job) and not is_child()
 
 
+## Tut er gerade etwas Anstrengendes? (Wunsch Max, 1.12.: Energie sinkt nur dann.)
+## Holz fällen, Stein brechen, sammeln, tragen, bauen, kämpfen/verteidigen, üben, im Gebäude arbeiten,
+## Fackeln versorgen, Karren fahren, am eigenen Haus/Garten arbeiten. Herumstehen, Reden, Essen, Spielen nicht.
+func is_working() -> bool:
+	if on_break or _lying:
+		return false
+	match state:
+		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.CART_OUT, State.DROP:
+			return true
+		State.LIFE:
+			return _act in ["chop", "build", "garden_build", "garden", "forage", "train"]
+		State.HOME:
+			var f := _fort()
+			return job != null and is_instance_valid(job) and job.built and not job.resting \
+					and job.workers.has(self) and f != null and f.phase() == "work" and job.kind != "tower"
+	return false
+
+
 ## Steht er draußen vor der Mauer (dort können Gegner ihn erreichen)?
 func is_exposed() -> bool:
 	return global_position.z < -12.3
@@ -1505,6 +1523,11 @@ func _eat(f: Node3D) -> void:
 		f.food -= take
 		got = take / cost
 	satiety = minf(satiety + got * per_food, 100.0)
+	if got > 0.0 and not is_child() and f.amount("bier") >= 1.0:
+		# Etappe 8: ein Krug Bier zum Essen hebt die Stimmung (zählt auch als Nahrung)
+		f.add_good("bier", -1.0)
+		satiety = minf(satiety + per_food * 0.5, 100.0)
+		mood = minf(mood + Config.beer_mood, 100.0)
 	if got <= 0.0:
 		_number("nichts zu essen …", Color(1, 0.5, 0.4))
 	elif _eat_tavern > 0:
