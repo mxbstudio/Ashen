@@ -542,6 +542,19 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   „Tilt-Shift: Übergang“ (`miniature_soft` 0,3, neu). `Config.SETTINGS_VERSION` = 4 (gemerkte Werte werden einmal
   verworfen, weil „scharfe Mitte“ jetzt etwas anderes bedeutet).
 
+### Zoom (Wunsch Max, 1.12., fünfter Chat)
+- Max möchte herauszoomen bzw. den Ausschnitt einstellen können. Neu: `scripts/ui/zoom_buttons.gd` (Knoten
+  `UI/ZoomButtons`, letzter Knoten unter `UI`, damit er alle Finger mitbekommt).
+- **Handy:** zwei Finger auseinander/zusammenziehen (erst ab 40 px Bewegung, damit Joystick + Dash nicht ausgelöst
+  wird; Finger auf Dash/Trank und auf Knöpfen zählen nicht) oder Knöpfe **„+“ / „−“** am rechten Rand.
+  Beim Zoomen mit zwei Fingern bleibt der Held stehen (Joystick wird losgelassen).
+- **PC:** Mausrad, Tasten **+ / −** (auch Ziffernblock), Touchpad-Geste.
+- Verstellt wird `camera_width` (Start 14 m), jetzt **8–32 m** (vorher im Werte-Menü 8–26). Der Wert wird im
+  Browser gemerkt (1 s nach dem letzten Zoomen). Auf dem Turm kommen wie bisher 5 m dazu.
+- Einschränkungen: Weit herausgezoomt sieht man mehr Gelände – Gegner erscheinen weiterhin ab 14 m Abstand
+  (`spawn_min_distance`), im Dunkeln sind sie aber durch die Sicht verborgen. Mehr Bildausschnitt kann am Handy
+  etwas mehr Leistung kosten. Namen und Lebensbalken bleiben gleich groß.
+
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
 

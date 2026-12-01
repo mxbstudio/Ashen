@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world.gd" id="2"]
@@ -29,6 +29,7 @@
 [ext_resource type="Script" path="res://scripts/ui/bar_toggle.gd" id="28"]
 [ext_resource type="Script" path="res://scripts/ui/build_panel.gd" id="40"]
 [ext_resource type="Script" path="res://scripts/ui/stock_panel.gd" id="29"]
+[ext_resource type="Script" path="res://scripts/ui/zoom_buttons.gd" id="41"]
 
 [sub_resource type="Environment" id="Env_1"]
 background_mode = 1
@@ -233,4 +234,13 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("24")
 save_game = NodePath("../../SaveGame")
+touch_controls = NodePath("../TouchControls")
+
+[node name="ZoomButtons" type="Control" parent="UI" node_paths=PackedStringArray("touch_controls")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("41")
 touch_controls = NodePath("../TouchControls")

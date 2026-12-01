@@ -187,7 +187,7 @@ const ENTRIES := [
 	["Held & Technik"],
 	["Laterne: Brenndauer s", "lantern_burn_time", 60, 480, 20, ""],
 	["Laufgeschwindigkeit", "player_speed", 3.0, 10.0, 0.5, ""],
-	["Kamera-Breite m", "camera_width", 8, 26, 1, ""],
+	["Kamera-Breite m (Zoom)", "camera_width", 8, 32, 1, "auch: zwei Finger, +/− oder Mausrad"],
 	["Lautstärke dB", "sfx", -30, 6, 2, ""],
 ]
 
