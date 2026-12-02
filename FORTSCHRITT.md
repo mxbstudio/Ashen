@@ -560,6 +560,16 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
 
+### Fehler behoben: Fokus-Matrix reagierte nicht (Rückmeldung Max, 2.12., achter Chat)
+- **Ursache:** Jeder Klick/Tipp kam doppelt an – als Maus- und als Touch-Ereignis (Godot bildet Touch aus der Maus nach,
+  `emulate_touch_from_mouse`, und die Maus aus Touch). Das Netz wertete beide aus; der zweite Druck galt als
+  „Doppeltipp = ausgewogen“ und setzte sofort alles zurück. Ziehen ging dadurch auch nicht.
+- **Fix:** `focus_matrix.gd` wertet nur noch Maus-Ereignisse aus (kommen am PC und am Handy an), Touch-Ereignisse werden
+  geschluckt, damit das Menü beim Ziehen nicht scrollt. Doppeltipp zählt nur noch an fast derselben Stelle (60 px).
+- Derselbe Fehler steckte im Antippen der Build-Zeile oben links (Details ein/aus schaltete doppelt) – mit behoben.
+- Automatisch geprüft (Godot 4.7.2, Maus + Touch wie im Browser gleichzeitig geschickt): alter Stand bleibt bei 0 %,
+  neuer Stand: Klick setzt Nahrung 80 %, Ziehen setzt Holz 65 %, echter Doppeltipp = ausgewogen.
+
 ### Fokus-Matrix und Mindestvorrat (Wunsch Max, 2.12., siebter Chat) – ersetzt die Vorrang-Knöpfe
 - Im Bewohner-Menü statt der Knöpfe „Ausgewogen/Baustellen/Holz/Nahrung“ ein **Netz mit 5 Achsen**: Baustellen, Holz,
   Nahrung, Handwerk, Verteidigung. Punkt nach außen ziehen = wichtiger, Mitte = egal (5-%-Schritte).

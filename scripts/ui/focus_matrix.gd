@@ -9,6 +9,7 @@ signal changed
 var fortress: Node3D
 var _axis := -1                    # gerade gezogene Achse
 var _last_tap := -10.0
+var _last_tap_pos := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -71,6 +72,12 @@ func _draw() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	# Nur Maus-Ereignisse auswerten: Ein Fingertipp kommt in Godot zusätzlich als Maus-Ereignis an, ein Mausklick
+	# (emulate_touch_from_mouse) zusätzlich als Touch-Ereignis. Beide auszuwerten machte aus jedem Tipp einen
+	# „Doppeltipp“ – das Netz sprang sofort auf ausgewogen zurück (Fehler aus Build #115).
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		accept_event()                  # nicht ans Menü weiterreichen (sonst scrollt es beim Ziehen)
+		return
 	var pos := Vector2.ZERO
 	var down := false
 	var moved := false
@@ -82,18 +89,7 @@ func _gui_input(event: InputEvent) -> void:
 			queue_redraw()
 			accept_event()
 			return
-	elif event is InputEventScreenTouch:
-		pos = event.position
-		down = event.pressed
-		if not down:
-			_axis = -1
-			queue_redraw()
-			accept_event()
-			return
 	elif event is InputEventMouseMotion and _axis >= 0:
-		pos = event.position
-		moved = true
-	elif event is InputEventScreenDrag and _axis >= 0:
 		pos = event.position
 		moved = true
 	else:
@@ -104,7 +100,7 @@ func _gui_input(event: InputEvent) -> void:
 		if v.length() > _radius() + 60.0:
 			return                      # außerhalb des Netzes: nicht festhalten (Menü scrollt weiter)
 		var now := Time.get_ticks_msec() / 1000.0
-		if now - _last_tap < 0.35:
+		if now - _last_tap < 0.35 and pos.distance_to(_last_tap_pos) < 60.0:
 			fortress.reset_focus()      # Doppeltipp: ausgewogen
 			_last_tap = -10.0
 			_axis = -1
@@ -113,6 +109,10 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 			return
 		_last_tap = now
+		_last_tap_pos = pos
+		if v.length() < 12.0:
+			accept_event()              # genau in der Mitte: keine Richtung erkennbar
+			return
 		# Achse, die dem Finger am nächsten liegt (nach Richtung)
 		var best := 0
 		var best_dot := -INF
