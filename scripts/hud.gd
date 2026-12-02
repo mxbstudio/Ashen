@@ -1,5 +1,5 @@
 ## HUD (Anzeige am Bildschirm). Wächst mit jeder Etappe.
-## Oben rechts: Leben, Laterne, Tränke. Unten: Skill-Leiste (über den Touch-Knöpfen).
+## Oben rechts: Trage, Vorrat. Unten: Skill-Leiste mit Erfahrungsleiste darüber (über den Touch-Knöpfen).
 ## Roter Bildschirmrand bei Treffern, Todesbildschirm.
 extends Control
 
@@ -91,16 +91,11 @@ func _draw() -> void:
 	var x := col.end.x - BAR_W - MARGIN
 	var y := MARGIN + 6.0
 	_draw_player_bars(font)   # Leben, Laterne, Wahn direkt an der Spielfigur
-	draw_string(font, Vector2(x, y + 22), "Tränke: %d / %d" % [player.potions, player.potions_max()],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.6, 1.0, 0.6, 0.9))
-	y += 34.0
-	draw_string(font, Vector2(x, y + 22), "Stufe %d" % player.level,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.85, 0.8, 1.0, 0.9))
-	var xr := Rect2(x + 90, y + 8, BAR_W - 90, 14)
-	draw_rect(xr, Color(0, 0, 0, 0.6))
-	draw_rect(Rect2(xr.position, Vector2(xr.size.x * float(player.xp) / player.xp_for_next_level(), xr.size.y)),
-			Color(0.65, 0.6, 1.0))
-	y += 34.0
+	if Config.potions_enabled:
+		draw_string(font, Vector2(x, y + 22), "Tränke: %d / %d" % [player.potions, player.potions_max()],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.6, 1.0, 0.6, 0.9))
+		y += 34.0
+	# Stufe und Erfahrung stehen jetzt direkt über der Skill-Leiste (Wunsch Max)
 	var load_txt := "Trage %d/%d" % [player.carry_total(), Config.carry_capacity]
 	if player.carry_total() > 0:
 		var parts := []
@@ -244,6 +239,21 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 	# Hintergrund
 	draw_rect(Rect2(x0 - 10, y0 - 10, total + 20, slot_h + 20), Color(0, 0, 0, 0.45))
 
+	# Erfahrung (Wunsch Max): schmale Leiste direkt über der Skill-Leiste, links die Heldenstufe
+	var xy := y0 - 46.0
+	var lvl_txt := "Stufe %d" % player.level
+	var lw := font.get_string_size(lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	var xr := Rect2(x0 - 10 + lw + 12, xy, total + 20 - lw - 12, 12)
+	draw_string_outline(font, Vector2(x0 - 10, xy + 12), lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.8))
+	draw_string(font, Vector2(x0 - 10, xy + 12), lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.85, 0.8, 1.0, 0.95))
+	draw_rect(xr.grow(2), Color(0, 0, 0, 0.6))
+	var xf := clampf(float(player.xp) / maxf(player.xp_for_next_level(), 1), 0.0, 1.0)
+	draw_rect(Rect2(xr.position, Vector2(xr.size.x * xf, xr.size.y)), Color(0.65, 0.6, 1.0, 0.95))
+	var xt := "%d / %d EP" % [player.xp, player.xp_for_next_level()]
+	var xw := font.get_string_size(xt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	draw_string_outline(font, Vector2(xr.get_center().x - xw / 2.0, xy + 11), xt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.9))
+	draw_string(font, Vector2(xr.get_center().x - xw / 2.0, xy + 11), xt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.9))
+
 	for i in n:
 		var id: String = bar.slots[i]
 		var r := Rect2(x0 + i * (slot_w + gap), y0, slot_w, slot_h)
@@ -286,9 +296,9 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 		var k: float = 1.0 - p[2] / POPUP_TIME
 		var txt: String = p[0]
 		var ps := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 34)
-		draw_string_outline(font, Vector2((size.x - ps.x) / 2.0, y0 - 40 - k * 50), txt,
+		draw_string_outline(font, Vector2((size.x - ps.x) / 2.0, y0 - 70 - k * 50), txt,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 8, Color(0, 0, 0, 1.0 - k))
-		draw_string(font, Vector2((size.x - ps.x) / 2.0, y0 - 40 - k * 50), txt,
+		draw_string(font, Vector2((size.x - ps.x) / 2.0, y0 - 70 - k * 50), txt,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(p[1].lightened(0.3), 1.0 - k))
 
 	# vorgemerkte Modifikatoren anzeigen

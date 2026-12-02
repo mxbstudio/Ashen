@@ -101,7 +101,7 @@ func _collect() -> Dictionary:
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
 			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "stage": fortress.stage_reached, "herd": fortress.herd, "sheep_came": fortress.sheep_came,
-			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "priority": fortress.priority, "armor_orders": fortress.armor_orders, "zone_jobs": fortress.zone_jobs,
+			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "armor_orders": fortress.armor_orders, "zone_jobs": fortress.zone_jobs,
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
@@ -286,7 +286,19 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.feast_t = float(fe[1])
 	fortress.feast_cool = float(fe[2])
 	fortress.feasts_held = int(fe[3])
-	fortress.priority = str(f.get("priority", ""))
+	# Fokus-Matrix und Mindestwerte; ältere Stände hatten einen Vorrang-Knopf -> diese Achse ganz nach außen
+	var fo: Dictionary = f.get("focus", {})
+	fortress.reset_focus()
+	for k in fo:
+		if fortress.focus.has(k):
+			fortress.focus[k] = clampf(float(fo[k]), 0.0, 1.0)
+	var old_p := str(f.get("priority", ""))
+	if fo.is_empty() and fortress.focus.has(old_p):
+		fortress.focus[old_p] = 1.0
+	var mi: Dictionary = f.get("minimum", {})
+	for k in mi:
+		if fortress.minimum.has(k):
+			fortress.minimum[k] = maxi(int(mi[k]), 0)
 	fortress.armor_orders = int(f.get("armor_orders", 0))
 	_apply_buildings(f.get("buildings", []))
 	fortress.house_animals()
@@ -409,6 +421,10 @@ func _apply_player(p: Dictionary) -> void:
 	var tl: Dictionary = p.get("talents", {})
 	for k in tl:
 		player.talents[str(k)] = int(tl[k])
+	if not Config.potions_enabled and player.talents.has("trank"):
+		# Tränke vorerst aus: Punkte in „Heilkunde“ gibt es zurück
+		player.talent_points += int(player.talents["trank"])
+		player.talents.erase("trank")
 	player.armor = int(p.get("armor", 0))
 	var bo: Array = p.get("bonus", [0.0, 0.0, 0])
 	player.bonus_hp = float(bo[0])

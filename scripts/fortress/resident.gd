@@ -1373,8 +1373,8 @@ func _choose_act() -> String:
 	if house != null and pantry < Config.pantry_max - 1 and _no_forage <= 0.0 \
 			and f.nearest_zone_with("food", global_position) != "":
 		return "forage"
-	if combat < Config.combat_max and _rng.randf() < 0.35:
-		return "train"
+	if combat < Config.combat_max and _rng.randf() < 0.35 + 0.5 * f.focus_eff("wehr"):
+		return "train"   # Fokus „Verteidigung“: öfter auf den Übungsplatz
 	return "social"
 
 

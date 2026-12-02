@@ -22,6 +22,8 @@ var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
 var dash_duration := 0.18          # s
 var dash_cooldown := 0.6           # s bis zum nächsten Dash
+var potions_enabled := false      # Tränke vorerst aus (Wunsch Max, 2.12.) – kommen später mit dem Alchemisten zurück
+var talent_shine := 0.1            # Talent „Heller Schein“: Laternen-Lichtkreis +10 % je Rang (ersetzt „Heilkunde“, solange es keine Tränke gibt)
 var potions_start := 3
 var potion_heal := 40.0
 var carry_capacity := 6            # Trage: Einheiten (v0.1: 15 – sammeln sollen jetzt die Bewohner)
@@ -68,6 +70,10 @@ var cost_gatherer := 6             # Sammlerhütte: Arbeiter sammeln Pilze in de
 var cost_shelter := 8              # Unterstand: Schlafplätze für Bewohner ohne eigenes Haus
 var cost_kitchen := 5              # Kochstelle: kocht Getreide zu Brei
 var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Brei = Essen für 1 Bewohner und Tag)
+var forester_stage := 3            # Försterei / Pilzzucht (Holzfäller- bzw. Sammlerhütte Stufe 3) ab dieser Ausbaustufe
+var replant_wood := 8              # Försterei: je so viel gefälltes Holz wird ein Baumstumpf neu bepflanzt
+var tree_regrow := 600.0           # s, bis ein Setzling wieder ein fällbarer Baum ist (2 Spieltage)
+var mushroom_farm_factor := 3.0    # Pilzzucht: Pilzstellen um die Hütte wachsen so viel schneller nach
 var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)
 var shelter_beds := 4              # Schlafplätze je Unterstand
 # --- Stufe 2: Felder (Etappe 6 der Mauer) ---
@@ -319,6 +325,8 @@ var tool_units_per_tool := 120     # so viele Einheiten (gesammelt, gefällt, he
 var no_tool_speed := 0.5           # ohne Werkzeug: Arbeit nur halb so schnell
 var carrier_load := 4              # Träger: so viel trägt einer auf einmal (Etappe 3)
 var carrier_speed := 2.6           # Träger: Tempo m/s
+var neighbor_radius := 6.0         # m Abstand (Wand zu Wand): so nah beliefern sich Gebäude direkt, ohne Lagerplatz (Wunsch Max)
+var towers_free_max := 1           # so viele Wachtürme darf man zusätzlich zur reparierten Ruine frei bauen
 # --- Bauen (Etappe 4 der Mauer) ---
 var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
 var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle

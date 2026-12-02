@@ -75,20 +75,74 @@ var feast_cool := 0.0              # so lange (s) bis zum nächsten möglichen F
 var feasts_held := 0               # so viele Feste wurden schon gefeiert
 var _pot_break := 0.0
 ## Vorrang (Wunsch Max, 2.12.): "" = ausgewogen, "bau" = Baustellen zuerst, "holz" / "nahrung" = sammeln zuerst.
-var priority := ""
 var armor_orders := 0              # beim Schmied bestellte Rüstungsteile für den Held (noch nicht angelegt)
-const PRIORITIES := {"": "Ausgewogen", "bau": "Baustellen", "holz": "Holz", "nahrung": "Nahrung"}
+
+# --- Fokus-Matrix und Mindestwerte (Wunsch Max, 2.12.; ersetzt die Vorrang-Knöpfe) -----------------
+const FOCUS_KEYS := ["bau", "holz", "nahrung", "handwerk", "wehr"]
+const FOCUS_NAMES := {"bau": "Baustellen", "holz": "Holz", "nahrung": "Nahrung", "handwerk": "Handwerk", "wehr": "Verteidigung"}
+const FOCUS_COLORS := {"bau": Color(0.95, 0.7, 0.35), "holz": Color(0.75, 0.55, 0.35), "nahrung": Color(0.6, 0.9, 0.45),
+		"handwerk": Color(0.65, 0.75, 0.95), "wehr": Color(0.95, 0.5, 0.45)}
+var focus := {"bau": 0.0, "holz": 0.0, "nahrung": 0.0, "handwerk": 0.0, "wehr": 0.0}   # 0 = Mitte (egal) … 1 = außen
+const MINIMUM_KEYS := ["holz", "nahrung", "stein"]
+var minimum := {"holz": 0, "nahrung": 0, "stein": 0}   # fällt der Vorrat darunter, holen freie Helfer zuerst das
 
 
-func set_priority(p: String) -> void:
-	priority = p
+func set_focus(k: String, v: float) -> void:
+	focus[k] = clampf(v, 0.0, 1.0)
+
+
+func reset_focus() -> void:
+	for k in focus:
+		focus[k] = 0.0
+
+
+## Wirksamer Fokus 0…1: wie weit diese Achse über dem Schnitt der anderen liegt. Es zählt nur das Verhältnis –
+## alle ganz außen ist dasselbe wie alle in der Mitte.
+func focus_eff(k: String) -> float:
+	var others := 0.0
+	for o in FOCUS_KEYS:
+		if o != k:
+			others += focus[o]
+	return clampf(focus[k] - others / float(FOCUS_KEYS.size() - 1), 0.0, 1.0)
+
+
+## Anteile für die Anzeige („Nahrung 50 %“) – leer, wenn alles gleich ist.
+func focus_shares() -> Dictionary:
+	var sum := 0.0
+	var mx := 0.0
+	var mn := 1.0
+	for k in FOCUS_KEYS:
+		sum += focus[k]
+		mx = maxf(mx, focus[k])
+		mn = minf(mn, focus[k])
+	if sum <= 0.0 or mx - mn < 0.05:
+		return {}
+	var out := {}
+	for k in FOCUS_KEYS:
+		out[k] = focus[k] / sum
+	return out
+
+
+func set_minimum(k: String, v: int) -> void:
+	minimum[k] = maxi(v, 0)
 	_auto_jobs()
-	message.emit("Vorrang: %s" % PRIORITIES.get(p, "Ausgewogen"))
 
 
-## So viele Bauleute je Baustelle (mit Vorrang „Baustellen“ doppelt so viele).
+## Liegt der Vorrat unter dem eingestellten Mindestwert? (Nahrung = alles Essbare zusammen)
+func below_minimum(k: String) -> bool:
+	var m: int = minimum.get(k, 0)
+	if m <= 0:
+		return false
+	match k:
+		"holz": return wood < m
+		"nahrung": return food < m
+		"stein": return stone < m
+	return false
+
+
+## So viele Bauleute je Baustelle (mit vollem Fokus „Baustellen“ doppelt so viele).
 func builders_per_site() -> int:
-	return Config.builders_per_site * (2 if priority == "bau" else 1)
+	return Config.builders_per_site + roundi(Config.builders_per_site * focus_eff("bau"))
 
 
 ## Darf dieser Bewohner gerade bauen bzw. Baumaterial tragen? Frei – oder mit Vorrang „Baustellen“ auch,
@@ -98,7 +152,7 @@ func _site_hand(r: Node3D) -> bool:
 		return false
 	if r.is_free() and not r.has_zone_job():
 		return true
-	return priority == "bau" and r.job != null and is_instance_valid(r.job) and r.job.kind != "tower" \
+	return focus_eff("bau") >= 0.5 and r.job != null and is_instance_valid(r.job) and r.job.kind != "tower" \
 			and not r.has_zone_job() and r.state in [0, 2] and not r.is_exposed()
 var _loose_herd: Node3D            # sichtbare Tiere ohne Stall (im Hain)
 const AnimalsScript := preload("res://scripts/fortress/animals.gd")
@@ -548,6 +602,11 @@ func transport_requests() -> Array:
 	var food_low := food < residents.size() * 2.0
 	# was die Baustellen nehmen dürfen (ohne das, was Träger gerade schon am Lagerplatz abholen wollen)
 	var budget := {"holz": 0.0 if fire_low else float(spendable("wood")) - _pending_pickup("holz")}
+	# Nachbarn beliefern sich direkt (Wunsch Max): liegt ein Abnehmer nah genug, geht die Ware gleich dorthin
+	var near := _near_requests(fire_low)
+	var near_out: Dictionary = near[1]   # Gebäude -> {Gut: true}: diese Ware geht gerade zum Nachbarn
+	var near_in: Dictionary = near[2]    # Gebäude -> {Gut: Menge}, die der Nachbar schon bringt
+	reqs.append_array(near[0])
 	for b in buildings:
 		if not b.built:
 			# Baustelle: Material vom Lagerplatz hinbringen (Holz nur, was nicht fürs Feuer gebraucht wird)
@@ -560,9 +619,11 @@ func transport_requests() -> Array:
 				if n >= 1:
 					budget[g] -= all
 					reqs.append({"from": stockpile, "to": b, "good": g, "n": n, "avail": all,
-							"prio": Config.site_carry_prio + (4.0 if priority == "bau" else 0.0), "site": true})
+							"prio": Config.site_carry_prio + 4.0 * focus_eff("bau"), "site": true})
 			continue
 		for g in b.output:
+			if near_out.has(b) and near_out[b].has(g):
+				continue
 			var dst: Node3D = stockpile
 			var room := floorf(room_for(g))
 			if g == "garben":
@@ -578,8 +639,14 @@ func transport_requests() -> Array:
 			var urgent: bool = (g == "holz" and fire_low) or (Goods.is_food(g) and food_low) or g == "ruestung"
 			if g == "ruestung":
 				prio += 3.0   # Rüstung für den Held: gleich ins Lager, dort legt er sie an
-			if (g == "holz" and priority == "holz") or (Goods.is_food(g) and priority == "nahrung"):
-				prio += 2.5                 # Vorrang: das zuerst ins Lager
+			if g == "holz":
+				prio += 2.5 * focus_eff("holz") + (3.0 if below_minimum("holz") else 0.0)   # Fokus/Mindestwert: zuerst ins Lager
+			elif Goods.is_food(g):
+				prio += 2.5 * focus_eff("nahrung") + (3.0 if below_minimum("nahrung") else 0.0)
+			elif g == "stein":
+				prio += 3.0 if below_minimum("stein") else 0.0
+			elif b.is_crafter():
+				prio += 1.5 * focus_eff("handwerk")
 			if g == "holz" and fire_low:
 				prio += 3.0
 			elif Goods.is_food(g) and food_low:
@@ -589,7 +656,7 @@ func transport_requests() -> Array:
 				continue
 			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, Config.carrier_load)), "avail": int(n), "prio": prio})
 		for ig in b.input_goods():
-			var need: float = b.input_need(ig)
+			var need: float = b.input_need(ig) - (near_in[b].get(ig, 0.0) if near_in.has(b) else 0.0)
 			if need < 1.0:
 				continue
 			if ig == "holz":
@@ -597,7 +664,8 @@ func transport_requests() -> Array:
 				var wood_ok := float(spendable("wood")) - _pending_pickup("holz")
 				if wood_ok >= 1.0 and not fire_low:
 					var n := int(minf(minf(need, wood_ok), Config.carrier_load))
-					reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "avail": int(minf(need, wood_ok)), "prio": 1.5})
+					reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "avail": int(minf(need, wood_ok)),
+							"prio": 1.5 + (1.5 * focus_eff("handwerk") if b.is_crafter() else 0.0)})
 			else:
 				# Kochstelle/Backhaus: Getreide (wichtiger, wenn das Essen knapp wird) · Ställe: Heu · Erz, Kohle, Eisen
 				var have := floorf(amount(ig)) - _pending_pickup(ig)
@@ -609,17 +677,113 @@ func transport_requests() -> Array:
 					pr = 1.2 if food_low else 1.5   # Bier ist nicht so wichtig wie Brot
 				elif b.is_stall():
 					pr = 2.2 if not b.fed else 1.4
+				if b.is_crafter():
+					pr += 1.5 * focus_eff("handwerk")
 				if n2 >= 1:
 					reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "avail": int(minf(need, have)), "prio": pr})
 		if b.is_field():
 			# Mist aus dem Lager aufs Feld (düngt beim Säen)
-			var mw: float = b.mist_wanted()
+			var mw: float = b.mist_wanted() - (near_in[b].get("mist", 0.0) if near_in.has(b) else 0.0)
 			var mh := floorf(amount("mist")) - _pending_pickup("mist")
 			var n3 := int(minf(minf(mw, mh), Config.carrier_load))
 			if n3 >= 1:
 				reqs.append({"from": stockpile, "to": b, "good": "mist", "n": n3, "prio": 1.3})
 	reqs.sort_custom(func(a, b): return a["prio"] > b["prio"])
 	return reqs
+
+
+## Nachbarschaft (Wunsch Max): Gebäude, die voneinander abhängen, versorgen sich direkt, wenn sie nah beieinander
+## stehen (Abstand Wand zu Wand höchstens `Config.neighbor_radius`). Z. B. Holzfäller → Zimmerei, Mine → Rennofen,
+## Wiese → Stall, Stall → Feld (Mist). Getragen wird von den Arbeitern selbst (siehe _find_carrier).
+## Rückgabe: [Aufträge, {Gebäude: {Gut: true}} für die Lieferanten, {Gebäude: {Gut: Menge}} für die Abnehmer]
+func _near_requests(fire_low: bool) -> Array:
+	var reqs := []
+	var out_used := {}
+	var in_given := {}
+	if Config.neighbor_radius <= 0.0:
+		return [reqs, out_used, in_given]
+	for b in buildings:
+		if not b.built or b.output.is_empty():
+			continue
+		for g in b.output:
+			if g == "garben" or g == "ruestung" or (g == "holz" and fire_low):
+				continue                 # Garben gehen ohnehin in die Scheune, Rüstung zum Held, Holz zuerst ans Feuer
+			var have: float = floorf(b.output_free(g))
+			if have < 1.0:
+				continue
+			var best: Node3D = null
+			var best_need := 0.0
+			var best_d := INF
+			for c in buildings:
+				if c == b or not c.built:
+					continue
+				var need: float = _near_need(c, g) - (in_given[c].get(g, 0.0) if in_given.has(c) else 0.0)
+				if need < 1.0:
+					continue
+				var d: float = near_gap(b, c)
+				if d <= Config.neighbor_radius and d < best_d:
+					best_d = d
+					best = c
+					best_need = need
+			if best == null:
+				continue
+			var n := int(minf(minf(have, best_need), Config.carrier_load))
+			if not out_used.has(b):
+				out_used[b] = {}
+			out_used[b][g] = true
+			if not in_given.has(best):
+				in_given[best] = {}
+			in_given[best][g] = in_given[best].get(g, 0.0) + n
+			reqs.append({"from": b, "to": best, "good": g, "n": n, "avail": n, "prio": 2.0, "near": true})
+	return [reqs, out_used, in_given]
+
+
+## So viel will dieses Gebäude von dem Gut haben (0 = braucht es nicht).
+func _near_need(c: Node3D, g: String) -> float:
+	if g == "mist":
+		return c.mist_wanted() if c.is_field() else 0.0
+	if g in c.input_goods():
+		return c.input_need(g)
+	return 0.0
+
+
+## Abstand zweier Gebäude von Wand zu Wand (0, wenn sie sich berühren).
+static func near_gap(a: Node3D, b: Node3D) -> float:
+	var ra: Array = a.rect()
+	var rb: Array = b.rect()
+	var dx := maxf(0.0, maxf(ra[0] - rb[2], rb[0] - ra[2]))
+	var dz := maxf(0.0, maxf(ra[1] - rb[3], rb[1] - ra[3]))
+	return Vector2(dx, dz).length()
+
+
+## Für das Baumenü: welche gebauten Nachbarn würden diese Gebäudeart an dieser Stelle direkt beliefern
+## bzw. von ihr beliefert? -> „Holz von Holzfällerhütte · Bretter an Schmiede“ ("" = keine)
+func near_partners_text(kind: String, r: Array) -> String:
+	if Config.neighbor_radius <= 0.0:
+		return ""
+	var parts := []
+	var ins := BuildingScript.kind_inputs(kind)
+	var outs := BuildingScript.kind_outputs(kind)
+	for c in buildings:
+		if c.kind == "gatework":
+			continue
+		var cr: Array = c.rect()
+		var dx := maxf(0.0, maxf(r[0] - cr[2], cr[0] - r[2]))
+		var dz := maxf(0.0, maxf(r[1] - cr[3], cr[1] - r[3]))
+		if Vector2(dx, dz).length() > Config.neighbor_radius:
+			continue
+		var cn: String = BuildingScript.NAMES.get(c.kind, c.kind)
+		for g in BuildingScript.kind_outputs(c.kind):
+			if g != "garben" and g in ins:
+				var t := "%s von %s" % [Goods.name_of(g), cn]
+				if not t in parts:
+					parts.append(t)
+		for g in outs:
+			if g != "garben" and g in BuildingScript.kind_inputs(c.kind):
+				var t2 := "%s an %s" % [Goods.name_of(g), cn]
+				if not t2 in parts:
+					parts.append(t2)
+	return " · ".join(parts)
 
 
 ## Scheune, in die noch Garben passen (die mit dem meisten Platz), sonst null.
@@ -645,6 +809,11 @@ func _pending_pickup(g: String) -> float:
 ## Wer trägt? Zuerst ein freier Bewohner, der gerade am Feuer bummelt (der nächste zur Abholstelle).
 ## Sonst – nur beim Abholen an einem Gebäude, wenn genug zusammengekommen ist – einer der Arbeiter dort.
 func _find_carrier(q: Dictionary) -> Node3D:
+	if q.get("near", false):
+		# Nachbarn (Wunsch Max): der Arbeiter des Abnehmers holt es sich selbst, sonst bringt es einer des Lieferanten
+		for w in q["to"].workers + q["from"].workers:
+			if is_instance_valid(w) and w.can_carry():
+				return w
 	var src: Vector3 = q["from"].global_position
 	var best: Node3D = null
 	var best_d := INF
@@ -657,7 +826,7 @@ func _find_carrier(q: Dictionary) -> Node3D:
 			best = r
 	if best:
 		return best
-	if q.get("site", false) and priority == "bau":
+	if q.get("site", false) and focus_eff("bau") >= 0.5:
 		# Vorrang Baustellen: auch Gebäude-Arbeiter tragen das Material hin
 		for r in residents:
 			if not _site_hand(r) or r.is_free() or r.building_site() != null or r.is_carrying():
@@ -879,6 +1048,8 @@ func can_build(b: Node3D) -> bool:
 func improve_blocker(b: Node3D) -> String:
 	if b.kind == "kitchen" and b.level == 1 and stage() < 2:
 		return "Gasthaus erst ab Ausbaustufe 2"
+	if (b.kind == "woodcutter" or b.kind == "gatherer") and b.level == 2 and stage() < Config.forester_stage:
+		return "%s erst ab Ausbaustufe %d" % ["Försterei" if b.kind == "woodcutter" else "Pilzzucht", Config.forester_stage]
 	return ""
 
 
@@ -924,13 +1095,13 @@ const CORE_AREAS := [
 ## Etappe 8: Stufe 4 – Backhaus (Brot, mit Handmühle), Brauerei (Bier) · Stufe 5 – Zimmerei (Bretter), Köhlerei
 ## (Holzkohle), Eisenmine (an der Mauer), Rennofen (Eisen), Schmiede (Werkzeug), Fachwerkhaus (Betten).
 const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts"], ["field", "barn", "granary"],
-		["meadow", "cattle", "pigsty", "henhouse", "claypit"], ["bakery", "brewery"],
+		["meadow", "cattle", "pigsty", "henhouse", "claypit", "tower"], ["bakery", "brewery"],
 		["sawmill", "charcoal", "mine", "smelter", "smithy", "timber"],
 		["butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks"],
 		["quarry", "mill", "tannery", "apiary", "church", "commons"],
 		["orchard", "fishpond", "pottery", "festground"]]
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "field", "barn", "granary",
-		"meadow", "cattle", "pigsty", "henhouse", "claypit", "bakery", "brewery",
+		"meadow", "cattle", "pigsty", "henhouse", "claypit", "tower", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "smithy", "timber",
 		"butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks",
 		"quarry", "mill", "tannery", "apiary", "church", "commons",
@@ -1038,6 +1209,15 @@ static func snap_cells(p: Vector3, c: Vector2i) -> Vector3:
 	return Vector3(roundf((p.x - h.x) / GRID) * GRID + h.x, 0, roundf((p.z - h.y) / GRID) * GRID + h.y)
 
 
+## Frei gebaute Wachtürme (Wunsch Max: ein zweiter Turm neben dem aus der Wachhaus-Ruine), Baustellen mitgezählt.
+func free_towers() -> int:
+	var n := 0
+	for b in buildings:
+		if b.kind == "tower" and b.ruin_id == "":
+			n += 1
+	return n
+
+
 ## Darf hier ein neues Gebäude stehen? "" = ja, sonst der Grund. half = halbe Größe (Feld), sonst 2 × 2 Rasterfelder.
 func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
 	var r := _rect_of(p)
@@ -1049,6 +1229,8 @@ func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
 		return "zu nah an der Mauer"
 	if kind != "" and not kind_unlocked(kind):
 		return "erst ab Ausbaustufe %d" % kind_unlock_stage(kind)
+	if kind == "tower" and free_towers() >= Config.towers_free_max:
+		return "es gibt schon einen zweiten Wachturm"
 	if (kind == "mine" or kind == "quarry") and r[1] > Config.mine_max_z:
 		return "%s muss direkt an die Mauer (in den Fels darunter)" % ("die Mine" if kind == "mine" else "der Steinbruch")
 	if kind == "mill" and r[2] < WorldScript.STREAM_X - WorldScript.STREAM_HALF - 2.5:
@@ -1137,9 +1319,12 @@ func site_hands_needed() -> int:
 		if not b.materials_complete() and _site_can_get(b):
 			carry = true
 	n += 1 if carry else 0
-	if priority == "bau" and sites().size() > 0:
+	var gather := maxf(focus_eff("holz"), focus_eff("nahrung"))
+	if below_minimum("holz") or below_minimum("nahrung") or below_minimum("stein"):
+		return mini(n, 1)               # Mindestwert unterschritten: sammeln geht vor, einer bleibt für die Baustellen
+	if focus_eff("bau") >= 0.5 and focus_eff("bau") >= gather and sites().size() > 0:
 		return 999                      # alle freien bleiben im Lager, solange eine Baustelle offen ist
-	if priority == "holz" or priority == "nahrung":
+	if gather >= 0.5:
 		return mini(n, 1)               # sammeln geht vor, einer bleibt für die Baustellen
 	return n
 
@@ -1432,14 +1617,25 @@ func needs() -> Dictionary:
 	var days := food_days()
 	var f := 2.0 if days < 2.0 else clampf(1.0 - days / 20.0, 0.0, 1.0)   # Etappe 5: nach Tagen, nicht nach Lagergrenze
 	var st := 0.6 * (1.0 - stone / stone_cap())
-	if priority == "holz":      # Vorrang: alle freien Helfer holen Holz (bis das Lager voll ist), anderes nur in der Not
-		w = 3.0 if wood < wood_cap() - 1 else 0.0
-		f = f if days < 2.0 else 0.0
-		st = 0.0
-	elif priority == "nahrung":
-		f = 3.0 if food < food_cap() - 1 else 0.0
-		w = w if wood_seconds_left() < 180.0 else 0.0
-		st = 0.0
+	# Fokus-Matrix: je weiter außen, desto mehr freie Helfer holen das (bis das Lager voll ist); die anderen treten zurück
+	var eh := focus_eff("holz")
+	var en := focus_eff("nahrung")
+	if wood < wood_cap() - 1:
+		w += 2.5 * eh
+	if food < food_cap() - 1:
+		f += 2.5 * en
+	if wood_seconds_left() >= 180.0:
+		w *= 1.0 - 0.8 * en
+	if days >= 2.0:
+		f *= 1.0 - 0.8 * eh
+	st *= 1.0 - 0.8 * maxf(eh, en)
+	# Mindestwerte (Wunsch Max): darunter wird das zuerst geholt
+	if below_minimum("holz") and wood < wood_cap() - 1:
+		w = maxf(w, 3.0)
+	if below_minimum("nahrung") and food < food_cap() - 1:
+		f = maxf(f, 3.0)
+	if below_minimum("stein") and stone < stone_cap() - 1:
+		st = maxf(st, 3.0)
 	return {"wood": w, "food": f, "stone": st}
 
 

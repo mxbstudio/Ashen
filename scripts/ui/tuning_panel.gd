@@ -29,6 +29,7 @@ const ENTRIES := [
 	["Ohne Werkzeug: Tempo ×", "no_tool_speed", 0.1, 1.0, 0.1, ""],
 	["Träger: Einheiten pro Gang", "carrier_load", 1, 10, 1, ""],
 	["Träger: Tempo m/s", "carrier_speed", 1, 6, 0.2, ""],
+	["Nachbarn beliefern sich bis (m)", "neighbor_radius", 0, 20, 1, "0 = aus"],
 	["Bauen: Arbeit pro Baustelle (s)", "build_seconds", 10, 180, 5, ""],
 	["Bauen: Bauleute pro Baustelle", "builders_per_site", 1, 4, 1, ""],
 	["Stein am Start", "stone_start", 0, 40, 2, "ab Neustart"],

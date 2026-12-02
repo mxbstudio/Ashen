@@ -32,6 +32,11 @@ func button_center(action: String) -> Vector2:
 	return Vector2.ZERO
 
 
+## Runde Knöpfe rechts unten (Trank nur, wenn es Tränke gibt).
+func actions() -> Array:
+	return ["dash", "potion"] if Config.potions_enabled else ["dash"]
+
+
 func button_radius(action: String) -> float:
 	return Config.button_radius * (1.0 if action == "dash" else 0.7)
 
@@ -68,7 +73,7 @@ func _blocked(pos: Vector2) -> bool:
 func _on_touch_down(index: int, pos: Vector2) -> void:
 	if _blocked(pos):
 		return
-	for action in ["dash", "potion"]:
+	for action in actions():
 		if pos.distance_to(button_center(action)) <= button_radius(action) * 1.2:
 			_button_touch[index] = action
 			_pressed[action] = true
@@ -143,7 +148,7 @@ func _draw() -> void:
 		draw_circle(c, r * 0.42, Color(1, 1, 1, 0.08))
 
 	var font := get_theme_default_font()
-	for action in ["dash", "potion"]:
+	for action in actions():
 		var c := button_center(action)
 		var br := button_radius(action)
 		var a := 0.75 if _pressed[action] else IDLE_ALPHA

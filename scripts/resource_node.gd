@@ -62,7 +62,7 @@ func take_one() -> bool:
 		return false
 	amount -= 1
 	if amount <= 0:
-		_regrow = Config.resource_regrow
+		_regrow = Config.resource_regrow / _farm_factor()
 	_update()
 	return true
 
@@ -79,3 +79,12 @@ func _process(delta: float) -> void:
 		if _regrow <= 0.0:
 			amount = _full_amount()
 			_update()
+
+
+## Pilzzucht (Sammlerhütte Stufe 3, Wunsch Max): Stellen in der Nähe einer solchen Hütte wachsen schneller nach.
+func _farm_factor() -> float:
+	for b in get_tree().get_nodes_in_group("buildings"):
+		if b.kind == "gatherer" and b.replants() \
+				and Vector2(b.global_position.x - global_position.x, b.global_position.z - global_position.z).length() <= Config.hut_radius:
+			return Config.mushroom_farm_factor
+	return 1.0

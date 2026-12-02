@@ -85,6 +85,8 @@ func _pick_options() -> Array[String]:
 	var boni := BONI.keys()
 	boni.shuffle()
 	for b in boni:
+		if b == "b_flask" and not Config.potions_enabled:
+			continue   # Tränke vorerst aus
 		if out.size() < 3:
 			out.append(b)
 	return out

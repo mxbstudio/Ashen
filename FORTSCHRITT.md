@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (siebter Chat, Build #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat statt Vorrang-Knöpfen, Försterei/Pilzzucht (Stufe 3 der Holzfäller-/Sammlerhütte), XP-Leiste über der Skill-Leiste, Tränke vorerst aus. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,11 +15,14 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Stand nach dem sechsten Chat (2.12., Build #110):** Fix „Gebäude erst ab passender Ausbaustufe“, Vorrang-Knöpfe im Bewohner-Menü, Tor-Knopf verschoben, **Talentbaum + Rüstung** (Menü „Talente“), Labung 25 %, Angriffstempo der Bewohner wächst mit Übung und **Etappe 10,
-zweiter Teil „Stufe 8 Vollversorgt“** (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest). Damit sind alle 8 Stufen
-des Whiteboards gebaut.
-**Zuerst Max' Rückmeldung einholen** zu: Talentbaum (Werte passend? mehr Talente?), Rüstung, Angriffstempo der Bewohner, Stufe 8 (Dorffest – zu teuer/zu billig? Töpfe spürbar?), Stufensperre im Baumenü,
+**Stand nach dem siebten Chat (2.12., Build #115):** Nachbarn beliefern sich direkt (bis 6 m, Arbeiter holen selbst),
+**zweiter Wachturm** (ab Ausbaustufe 2), **Fokus-Matrix** (Netz mit 5 Achsen) + **Mindestvorrat** im Bewohner-Menü,
+**Försterei** (Holzfällerhütte Stufe 3 pflanzt Bäume nach) und **Pilzzucht** (Sammlerhütte Stufe 3), beide ab Ausbaustufe 3,
+**XP-Leiste über der Skill-Leiste**, **Tränke vorerst aus** (Talent „Heilkunde“ → „Heller Schein“).
+Davor (sechster Chat, #110): Talentbaum + Rüstung, Stufe 8 „Vollversorgt“, Stufensperre im Baumenü, Vorrang/Tor-Knopf.
+**Zuerst Max' Rückmeldung einholen** zu: Fokus-Matrix + Mindestvorrat (Griffe am Handy gut greifbar?), Försterei/Pilzzucht, XP-Leiste, Nachbarn beliefern sich, zweiter Wachturm, Talentbaum (Werte passend? mehr Talente?), Rüstung, Angriffstempo der Bewohner, Stufe 8 (Dorffest – zu teuer/zu billig? Töpfe spürbar?), Stufensperre im Baumenü,
 Etappen 8/9, Tor/Wachen/Bosse. Fragen: Hält das Tor lange genug? Wachen zu stark/schwach? Avatar schaffbar?
+**Gemerkt für später:** **Alchemist** (bringt die Tränke zurück), Runen + Runenwörter + Ausrüstungsplätze (siehe „Für eine spätere Etappe gemerkt“) – bei der Planung ansprechen.
 **Danach offen (Etappe 10 Rest / neue Etappe):** **Hund** (warnt vor Angriffen), **Fischer am Bach**, Lehmhütte,
 Erz/Holz **vor der Mauer** mit Begleitschutz, **Bogenschützen-Wachen** (Bögen aus dem Lager). Langfristig: eine ganze
 50-Tage-Partie durchspielen und die Kurve (Gegnerstärke, Torleben, Bosse) im Werte-Menü nachziehen.
@@ -540,6 +543,65 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   „Tilt-Shift: Übergang“ (`miniature_soft` 0,3, neu). `Config.SETTINGS_VERSION` = 4 (gemerkte Werte werden einmal
   verworfen, weil „scharfe Mitte“ jetzt etwas anderes bedeutet).
 
+### Försterei, Pilzzucht, XP-Leiste, Tränke vorerst aus (Wunsch Max, 2.12., siebter Chat)
+- **Försterei** = Holzfällerhütte **Stufe 3** (normaler Knopf „verbessern“ vor der Hütte, 16 Holz), erst **ab Ausbaustufe 3**
+  (`forester_stage`). Je **8 Holz** (`replant_wood`), das die Holzfäller an der Hütte abliefern, wird der nächste
+  Baumstumpf im Umkreis (16 m) bepflanzt. Der Setzling wächst sichtbar und ist nach **600 s = 2 Spieltagen**
+  (`tree_regrow`) wieder ein voller Baum (40 Holz). Die Holzfäller gehen dafür nicht extra hin (vereinfacht).
+  Code: `building.replants()`, `_replant()`, `forest.plant_near()`, `forest._grow` (im Speicherstand unter „grow“).
+- **Pilzzucht** = Sammlerhütte **Stufe 3**, ebenfalls ab Ausbaustufe 3: Pilzstellen bis 16 m um die Hütte wachsen
+  **3× so schnell** nach (`mushroom_farm_factor`; normal 200 s). Code: `resource_node._farm_factor()`.
+- **XP-Leiste** jetzt direkt **über der Skill-Leiste** (links „Stufe N“, in der Leiste „7 / 20 EP“); oben rechts entfernt.
+  Die aufsteigenden Skillnamen stehen dafür etwas höher.
+- **Tränke vorerst aus** (`potions_enabled` = false; kommen später mit dem **Alchemisten** zurück): kein Trank-Knopf,
+  keine Anzeige, Taste 1 ohne Wirkung, keine Bonus-Karte „Feldflasche“. Im Talent-Ast „Licht“ ersetzt
+  **„Heller Schein“** (Laterne leuchtet +10 % weiter je Rang, `talent_shine`) die „Heilkunde“, damit Reihe 3 erreichbar
+  bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
+- Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
+  wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Fokus-Matrix und Mindestvorrat (Wunsch Max, 2.12., siebter Chat) – ersetzt die Vorrang-Knöpfe
+- Im Bewohner-Menü statt der Knöpfe „Ausgewogen/Baustellen/Holz/Nahrung“ ein **Netz mit 5 Achsen**: Baustellen, Holz,
+  Nahrung, Handwerk, Verteidigung. Punkt nach außen ziehen = wichtiger, Mitte = egal (5-%-Schritte).
+  Ziehen irgendwo im Netz bewegt den Punkt der Achse, die in Fingerrichtung liegt. **Doppeltipp = ausgewogen.**
+  Darunter die Anteile („Baustellen 20 % · Nahrung 44 % …“).
+- **Es zählt nur das Verhältnis:** wirksamer Fokus = Wert der Achse − Schnitt der anderen (0…1), `fortress.focus_eff(k)`.
+  Alle außen = alle in der Mitte = ausgewogen.
+- Wirkung (mit vollem Fokus; dazwischen anteilig):
+  - **Baustellen:** Bauleute je Baustelle bis doppelt, Material +4 Vorrang; ab 50 % helfen auch Gebäude-Arbeiter und
+    alle Freien bleiben im Lager (wie früher der Knopf).
+  - **Holz / Nahrung:** Bedarf +2,5 → freie Helfer holen das, die anderen Arten treten zurück (bis −80 %);
+    Ware +2,5 Vorrang ins Lager. Ab 50 % bleibt nur einer für die Baustellen.
+  - **Handwerk:** Zutaten für Werkstätten und deren Ware +1,5 Vorrang.
+  - **Verteidigung:** Bewohner gehen in der Freizeit öfter auf den Übungsplatz (35 % → bis 85 %).
+- **Mindestvorrat** (Holz, Nahrung = Essen ohne rohes Getreide, Stein; mit − / + in 10er- bzw. 5er-Schritten, „aus“ = 0):
+  fällt der Vorrat darunter, ist der Bedarf sofort „dringend“ (3), die Ware hat +3 Vorrang ins Lager und nur einer bleibt
+  für die Baustellen. Die Zeile wird rot („– wird geholt“). Gilt für **freie Helfer**; eingeteilte Gebäude-Arbeiter bleiben.
+- Speicherstand: `focus` und `minimum`; ältere Stände mit Vorrang-Knopf bekommen diese Achse ganz außen.
+- Code: `scripts/ui/focus_matrix.gd` (Netz), `worker_panel._priority_row()` / `_minimum_row()`, in `fortress.gd`
+  `FOCUS_KEYS`, `focus`, `focus_eff()`, `focus_shares()`, `minimum`, `below_minimum()`; `priority` gibt es nicht mehr.
+- Automatisch geprüft (Godot 4.7.2): Ziehen im Netz setzt den Wert, Anteile stimmen, Mindestwert macht Nahrung dringend,
+  Bewohner-Menü baut sich fehlerfrei auf.
+
+### Nachbarn beliefern sich, zweiter Wachturm (Wunsch Max, 2.12., siebter Chat)
+- **Nachbarschaft:** Gebäude, die voneinander abhängen, versorgen sich direkt – ohne Umweg über den Lagerplatz –,
+  wenn sie nah beieinander stehen (Abstand **Wand zu Wand höchstens 6 m** = 3 Rasterfelder). Beispiele: Holzfäller →
+  Zimmerei/Köhlerei/Backhaus/Töpferei, Mine und Köhlerei → Rennofen, Rennofen → Schmiede, Scheune → Kochstelle/Backhaus/
+  Brauerei/Mühle, Wiese → Ställe (Heu), Ställe → Feld (Mist), Lehmgrube → Töpferei, Flachsfeld/Schafstall → Weberei usw.
+  - Getragen wird **vom Arbeiter des Abnehmers** („der Zimmerer holt sich das Holz“), ist keiner frei, bringt es ein
+    Arbeiter des Lieferanten, sonst ein freier Träger.
+  - Geliefert wird nur, was der Abnehmer gerade braucht (seine Zutaten für ~3 Durchgänge, Heu für 2 Tage usw.).
+    Der Rest geht wie bisher zum Lagerplatz. Holz geht zuerst ans Feuer, wenn es knapp ist.
+  - **Beim Bauen** steht unter der Vorschau: „Direkt beliefert (ohne Lagerplatz): Holz von Holzfällerhütte · Bretter an Schmiede“.
+  - Code: `fortress._near_requests()`, `_near_need()`, `near_gap()`, `near_partners_text()`; Tabellen
+    `Building.kind_outputs()` / `kind_inputs()`. Aufträge mit `"near": true`, `_find_carrier()` nimmt dafür zuerst die Arbeiter.
+  - Neuer Wert (Werte-Menü, „Feuer & Vorräte“): `neighbor_radius` 6 m („Nachbarn beliefern sich bis (m)“, 0 = aus).
+- **Zweiter Wachturm:** Der Wachturm steht jetzt in der Bauliste (bei Stufe 3, also **ab Ausbaustufe 2**), zusätzlich zur
+  Wachhaus-Ruine. Höchstens **ein** frei gebauter Turm (`towers_free_max` 1). Kosten wie bisher 10 Holz + 4 Stein.
+  Beide Türme geben Schützenplätze (4/6/8 je nach Stufe), der Held kann auf beide hinauf (Knopf beim nächsten Turm).
+- Automatisch geprüft (Godot 4.7.2): Zimmerei neben der Holzfällerhütte – der Zimmerer holt 3 Holz direkt dort,
+  der Rest geht zum Lagerplatz; zweiter Turm baubar, ein dritter wird abgelehnt; keine Skriptfehler.
+
 ### Talentbaum, Rüstung, Labung, Angriffstempo der Bewohner (Wunsch Max, 2.12., sechster Chat)
 - **Labung – Abzweigung „Lebensband“:** jeder Treffer heilt jetzt nur noch **25 %** (vorher 40 %).
 - **Talentbaum** (Max wählte: Talentbaum + Rüstung aus der Schmiede): neuer Knopf **„Talente“** unter „Bewohner“
@@ -869,6 +931,16 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
   (Herkünfte, „Asche“ zum Freischalten).
 - **Echte Grafik und Klang** – zum Schluss.
 - **Holz pro Baum** (100) vielleicht später noch anpassen (Max, 29.11.).
+- **Alchemist** (Max, 2.12., siebter Chat): neues Gebäude, das Tränke braut – dann kommen die Tränke zurück
+  (`Config.potions_enabled` = true schaltet Knopf, Anzeige, Bonus-Karte und Talent „Heilkunde“ wieder ein).
+  Idee: Zutaten aus Heilkräutern, Honig, Pilzen; Tränke als Lagerware statt Auffüllen am Feuer.
+- **Runen und Runenwörter** (Max, 2.12., siebter Chat): ähnlich wie das Runensystem in Diablo 2, aber **keine magischen
+  Gegenstände** – nur Runen, die man in Ausrüstung einsetzt, und **Runenwörter** (bestimmte Runen in fester Reihenfolge
+  ergeben einen starken Bonus), die man sich **beim Schmied zusammenschmieden lässt**. Dazu **mehrere Ausrüstungsplätze**:
+  Kopf, Torso, Waffe, Schuhe, Handschuhe, Beine (bisher gibt es nur Rüstungsteile aus der Schmiede, Menü „Talente“).
+  Gedanken dazu: Runen und Runenwörter eigene Namen/Zeichen geben (nicht die aus Diablo übernehmen); passt zum Talentbaum
+  und zur Schmiede (Stufe 5, Eisen + Holzkohle); Runen z. B. als Beute von Nacht-Bossen oder aus Ruinen/vor der Mauer;
+  Ausrüstungsteile brauchen Eisen, Leder, Stoff – das gibt den Werkstätten der Stufen 5–7 einen Zweck für den Held.
 
 ## Ideen für später (v0.2) – von Max beim Testen
 - ~~**Wald** außerhalb der Festung~~ → in Etappe 7 umgesetzt.

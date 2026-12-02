@@ -16,6 +16,7 @@ const DEFS := {
 	"blut": {"name": "Blutdurst", "branch": "Kampf", "tier": 2, "max": 3},
 	"docht": {"name": "Langer Docht", "branch": "Licht", "tier": 0, "max": 3},
 	"trank": {"name": "Heilkunde", "branch": "Licht", "tier": 1, "max": 3},
+	"schein": {"name": "Heller Schein", "branch": "Licht", "tier": 1, "max": 3},
 	"klar": {"name": "Klarer Geist", "branch": "Licht", "tier": 2, "max": 3},
 }
 
@@ -31,6 +32,7 @@ static func desc(id: String) -> String:
 		"blut": return "+%d Leben je besiegtem Gegner je Rang" % int(Config.talent_lifesteal)
 		"docht": return "+%d s Laterne je Rang" % int(Config.talent_wick)
 		"trank": return "Tränke heilen +%d %% je Rang" % roundi(Config.talent_potion * 100)
+		"schein": return "Laterne leuchtet %d %% weiter je Rang" % roundi(Config.talent_shine * 100)
 		"klar": return "Wahnsinn steigt %d %% langsamer je Rang" % roundi(Config.talent_calm * 100)
 	return ""
 
@@ -38,6 +40,8 @@ static func desc(id: String) -> String:
 static func in_branch(branch: String) -> Array:
 	var out := []
 	for id in DEFS:
+		if id == "trank" and not Config.potions_enabled or id == "schein" and Config.potions_enabled:
+			continue   # Tränke vorerst aus: statt „Heilkunde“ gibt es „Heller Schein“
 		if DEFS[id]["branch"] == branch:
 			out.append(id)
 	return out

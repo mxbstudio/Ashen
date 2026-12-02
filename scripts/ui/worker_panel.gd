@@ -4,6 +4,8 @@
 ## Pausiert das Spiel, solange es offen ist.
 extends Control
 
+const FocusMatrixScript := preload("res://scripts/ui/focus_matrix.gd")
+
 @export var player: Node3D
 @export var fortress: Node3D
 @export var touch_controls: Control
@@ -120,30 +122,64 @@ func _rebuild() -> void:
 	UiStyle.pass_touch(_box)
 
 
-## Vorrang (Wunsch Max): Was sollen die Bewohner zuerst tun?
+## Fokus-Matrix (Wunsch Max, ersetzt die Vorrang-Knöpfe): Punkte im Netz ziehen – außen = wichtiger.
+## Darunter die Mindestwerte: fällt ein Vorrat darunter, holen freie Helfer zuerst das.
 func _priority_row() -> Control:
 	var v := VBoxContainer.new()
-	var t := UiStyle.label("Vorrang – was zuerst?", 26, Color(1, 0.85, 0.5))
+	var t := UiStyle.label("Fokus – worauf achten die Bewohner?", 26, Color(1, 0.85, 0.5))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	v.add_child(t)
+	var m := Control.new()
+	m.set_script(FocusMatrixScript)
+	m.fortress = fortress
+	v.add_child(m)
+	var share := UiStyle.label("", 21, Color(0.75, 1, 0.8))
+	v.add_child(share)
+	var upd := func():
+		var sh: Dictionary = fortress.focus_shares()
+		if sh.is_empty():
+			share.text = "Ausgewogen – die Bewohner verteilen sich nach Bedarf."
+		else:
+			var parts := []
+			for k in fortress.FOCUS_KEYS:
+				if sh[k] >= 0.01:
+					parts.append("%s %d %%" % [fortress.FOCUS_NAMES[k], roundi(sh[k] * 100.0)])
+			share.text = " · ".join(parts)
+	upd.call()
+	m.changed.connect(upd)
+	v.add_child(UiStyle.label("Punkt nach außen ziehen = wichtiger, Mitte = egal. Es zählt nur das Verhältnis. "
+			+ "Doppeltipp ins Netz = ausgewogen. Baustellen: mehr Bauleute, ganz außen helfen auch Gebäude-Arbeiter · "
+			+ "Holz/Nahrung: freie Helfer holen das, es wird zuerst ins Lager getragen · Handwerk: Werkstätten bekommen "
+			+ "ihre Zutaten zuerst · Verteidigung: öfter auf den Übungsplatz.", 19, Color(1, 1, 1, 0.55)))
+	var mt := UiStyle.label("Mindestvorrat – darunter holen freie Helfer zuerst das", 24, Color(1, 0.85, 0.5))
+	mt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	v.add_child(mt)
+	for k in fortress.MINIMUM_KEYS:
+		v.add_child(_minimum_row(k))
+	return v
+
+
+func _minimum_row(k: String) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	for p in fortress.PRIORITIES:
-		var on: bool = fortress.priority == p
-		var b := UiStyle.button(("✓ " if on else "") + fortress.PRIORITIES[p],
-				Color(0.6, 1, 0.6) if on else Color(0.8, 0.8, 0.8), 21, Vector2(0, 64))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func():
-			fortress.set_priority(p)
-			_rebuild())
-		row.add_child(b)
-	v.add_child(row)
-	var why: String = {"": "Bewohner verteilen sich nach Bedarf.",
-		"bau": "Alle Freien bauen und tragen Material – auch Gebäude-Arbeiter helfen und kehren danach zurück. Doppelt so viele Bauleute je Baustelle.",
-		"holz": "Alle freien Helfer fällen Holz (bis das Lager voll ist), Holz wird zuerst ins Lager getragen.",
-		"nahrung": "Alle freien Helfer sammeln Nahrung (bis das Lager voll ist), Essen wird zuerst ins Lager getragen."}[fortress.priority]
-	v.add_child(UiStyle.label(why, 20, Color(1, 1, 1, 0.6)))
-	return v
+	var have: float = {"holz": fortress.wood, "nahrung": fortress.food, "stein": fortress.stone}[k]
+	var m: int = fortress.minimum[k]
+	var low: bool = fortress.below_minimum(k)
+	var name: String = {"holz": "Holz", "nahrung": "Nahrung", "stein": "Stein"}[k]
+	var l := UiStyle.label("%s: mind. %s (da: %d)%s" % [name, str(m) if m > 0 else "aus", int(have), " – wird geholt" if low else ""],
+			22, Color(1, 0.6, 0.5) if low else Color(1, 1, 1, 0.85))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var step := 5 if k == "stein" else 10
+	var minus := UiStyle.button("−", Color(0.9, 0.6, 0.45), 28, Vector2(72, 60))
+	minus.disabled = m <= 0
+	minus.pressed.connect(func(): fortress.set_minimum(k, m - step); _rebuild())
+	row.add_child(minus)
+	var plus := UiStyle.button("+", Color(0.6, 1, 0.6), 28, Vector2(72, 60))
+	plus.pressed.connect(func(): fortress.set_minimum(k, m + step); _rebuild())
+	row.add_child(plus)
+	return row
 
 
 func _row(zone_id: String, kind: String, title: String, lit: bool) -> Control:
