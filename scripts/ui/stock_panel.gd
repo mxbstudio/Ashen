@@ -100,7 +100,14 @@ func _rebuild() -> void:
 				+ (["Leder"] if fortress.clothed["leder"] else [])))
 	if fortress.church_mood() > 0.0:
 		mood.append("Kirche +%d" % roundi(fortress.church_mood()))
+	if fortress.feast_t > 0.0:
+		mood.append("Dorffest +%d (noch %.1f Tage)" % [int(Config.feast_mood), fortress.feast_t / Config.day_length])
 	_box.add_child(UiStyle.label(" · ".join(mood), 22, Color(1.0, 0.9, 0.7, 0.85)))
+	if fortress.amount("toepfe") > 0.0 or fortress.has_built("pottery"):
+		_box.add_child(UiStyle.label("Töpfe: %d von %d – Fleisch, Milch, Fisch und Obst verderben %d %% langsamer" % [
+				int(fortress.amount("toepfe")), ceili(fortress.residents.size() * Config.pots_per_resident),
+				roundi(Config.pots_spoil_cut * fortress.pots_share() * 100)], 22, Color(1.0, 0.9, 0.7, 0.85)))
+	_feast_row()
 	var away: Dictionary = fortress.goods_outside_stock()
 	if not away.is_empty():
 		var parts := []
@@ -117,6 +124,22 @@ func _rebuild() -> void:
 			+ "Räucherfleisch und Käse halten. "
 			+ "Ohne Werkzeug geht jede Arbeit nur halb so schnell.", 20, Color(1, 1, 1, 0.55)))
 	UiStyle.pass_touch(_box)
+
+
+## Dorffest (Stufe 8): mit Festplatz kann Max ein Fest ansetzen – gefeiert wird in der nächsten Freizeit.
+func _feast_row() -> void:
+	if not fortress.has_built("festground"):
+		return
+	var why: String = fortress.feast_blocker()
+	var b := UiStyle.button("Dorffest ansetzen\n%d Nahrung + %d Bier → Stimmung +%d für %s Tage" % [Config.feast_food,
+			Config.feast_beer, int(Config.feast_mood), str(Config.feast_days)], Color(0.95, 0.8, 0.55), 21, Vector2(0, 84))
+	b.disabled = why != ""
+	b.pressed.connect(func():
+		fortress.plan_feast()
+		_rebuild())
+	_box.add_child(b)
+	if why != "":
+		_box.add_child(UiStyle.label(why, 20, Color(1, 1, 1, 0.55)))
 
 
 ## Tiere (Etappe 7): wie viele, wie viele im Stall – und Schlachten (gibt Fleisch, fehlt aber später bei Zucht und Pflug).

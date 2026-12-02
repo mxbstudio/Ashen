@@ -119,13 +119,13 @@ func _card(id: String) -> Button:
 func _choose(id: String) -> void:
 	match id:
 		"b_health":
-			Config.player_max_health += 15.0
+			player.bonus_hp += 15.0
 			player.heal(15.0)
 		"b_wick":
-			Config.lantern_burn_time += 20.0
+			player.bonus_wick += 20.0
 			player.lantern.fuel += 20.0
 		"b_flask":
-			Config.potions_start += 1
+			player.bonus_potions += 1
 			player.potions += 1
 		_:
 			if id.begins_with("up:"):

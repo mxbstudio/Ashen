@@ -14,7 +14,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
-	fuel = Config.lantern_burn_time
+	fuel = _max()
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.72, 0.4)
 	_light.omni_attenuation = 0.6       # flacher Abfall -> klarer Lichtkreis
@@ -44,7 +44,7 @@ func _exit_tree() -> void:
 
 ## Anteil Brennstoff 0..1
 func fraction() -> float:
-	return clampf(fuel / Config.lantern_burn_time, 0.0, 1.0)
+	return clampf(fuel / _max(), 0.0, 1.0)
 
 
 ## Aktueller Lichtradius in Metern (für Gegner, HUD usw.)
@@ -60,10 +60,10 @@ func drain(seconds: float) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	var source := Lights.lantern_refill_at(global_position)   # Feuer, Leuchtfeuer, Feuerstelle
-	var now_refilling := source != null and fuel < Config.lantern_burn_time
+	var now_refilling := source != null and fuel < _max()
 	if source != null:
-		fuel = minf(fuel + Config.lantern_burn_time / Config.lantern_refill_seconds * delta,
-				Config.lantern_burn_time)
+		fuel = minf(fuel + _max() / Config.lantern_refill_seconds * delta,
+				_max())
 	else:
 		var player := get_tree().get_first_node_in_group("player")
 		var rate := 0.7 if player and player.has_talisman("wick") else 1.0   # Stiller Docht
@@ -82,3 +82,9 @@ func _process(delta: float) -> void:
 	_glow.scale = Vector3.ONE * lerpf(0.6, 1.1, f) * flicker
 
 	DebugOverlay.watch("Laterne", "%d s · Radius %.1f m%s" % [int(fuel), r, " · füllt auf" if refilling else ""])
+
+
+## Brenndauer: Grundwert + Bonus-Karte + Talent „Langer Docht“ (beim Held, siehe player.lantern_max()).
+func _max() -> float:
+	var p := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
+	return p.lantern_max() if p and p.has_method("lantern_max") else Config.lantern_burn_time

@@ -5,6 +5,19 @@ extends Node
 
 # --- Hüter -----------------------------------------------------------------
 var player_max_health := 100.0
+# --- Talentbaum und Rüstung des Helden (Wunsch Max, 2.12.) ---
+var talent_hp := 15.0              # Lebenskraft: maximales Leben je Rang
+var talent_armor := 0.06           # Dicke Haut: weniger Schaden je Rang (Anteil)
+var talent_regen := 0.3            # Zähes Fleisch: Leben pro Sekunde je Rang
+var talent_damage := 0.06          # Wucht: mehr Schaden je Rang
+var talent_haste := 0.05           # Flinke Hände: kürzere Angriffszeit je Rang
+var talent_lifesteal := 2.0        # Blutdurst: Leben je besiegtem Gegner je Rang
+var talent_wick := 20.0            # Langer Docht: s Laterne je Rang
+var talent_potion := 0.25          # Heilkunde: Tränke heilen mehr je Rang
+var talent_calm := 0.1             # Klarer Geist: Wahn-Zuwachs weniger je Rang
+var armor_hp := 25.0               # Rüstung: maximales Leben je Teil (Helm, Kettenhemd, Schild)
+var armor_iron := 3                # Rüstungsteil in der Schmiede: so viel Eisen …
+var armor_coal := 1                # … und Holzkohle
 var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
 var dash_duration := 0.18          # s
@@ -221,6 +234,31 @@ var cost_commons := 10             # Gemeinschaftslager: Holz + Stein + Bretter
 var cost_commons_stone := 12
 var cost_commons_boards := 10
 var stage7_residents := 45         # Ausbaustufe 7: so viele Bewohner + Steinbruch, Wassermühle, Gerberei, Imkerei, Kirche, Gemeinschaftslager
+# --- Stufe 8: Vollversorgt (Etappe 10, zweiter Teil). Ziel: vielfältiges Essen, Vorräte gegen Missernten. ---
+var orchard_seconds := 50.0        # Obstgarten: s je Ernte und Arbeiter
+var orchard_fruit := 2             # Obst je Ernte
+var fishpond_seconds := 40.0       # Fischteich: s je Fang und Arbeiter
+var fishpond_fish := 2             # Fisch je Fang
+var pottery_seconds := 40.0        # Töpferei: 2 Lehm + 1 Holz -> 2 Töpfe
+var pots_per_resident := 0.5       # Töpfe: so viele je Bewohner schützen die Vorräte voll …
+var pots_spoil_cut := 0.6          # … dann verdirbt so viel weniger (× 0,4)
+var pots_break_per_resident := 0.03   # Töpfe, die je Bewohner und Tag zerbrechen
+var feast_food := 40               # Dorffest: so viel Nahrung wird aufgetischt …
+var feast_beer := 10               # … und so viel Bier
+var feast_mood := 12.0             # Dorffest: Stimmung für alle …
+var feast_days := 1.5              # … so viele Tage lang
+var feast_cooldown_days := 3.0     # frühestens nach so vielen Tagen wieder ein Fest
+var stage8_residents := 55         # Ausbaustufe 8: so viele Bewohner + Obstgarten, Fischteich, Töpferei, Festplatz, ein Dorffest
+var cost_orchard := 10             # Obstgarten: Holz + Bretter
+var cost_orchard_boards := 4
+var cost_fishpond := 6             # Fischteich: Holz + Stein
+var cost_fishpond_stone := 6
+var cost_pottery := 8              # Töpferei: Holz + Lehm + Stein
+var cost_pottery_clay := 4
+var cost_pottery_stone := 2
+var cost_festground := 12          # Festplatz: Holz + Bretter + Stoff (Wimpel)
+var cost_festground_boards := 6
+var cost_festground_cloth := 4
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
@@ -542,6 +580,7 @@ var pantry_max := 2                # so viel Nahrung passt in den eigenen Vorrat
 var own_carry := 5                 # so viel trägt man in der Freizeit für sich auf einmal
 var train_seconds_per_level := 120.0 # s Training für eine Kampf-Stufe
 var combat_max := 5
+var attack_slow_start := 2.5       # Bewohner ohne Kampf-Übung greifen so viel langsamer an (×); mit Stufe 5 normal
 var courtship_needed := 25.0       # s gemeinsame Zeit am Feuer, bis zwei ein Paar werden
 var child_chance := 0.45           # pro Nacht für ein Paar mit Haus (vorher 0,35 – Max: mehr Bewohner)
 var child_grow := 600.0            # s bis ein Kind erwachsen ist (2 Tage)
@@ -692,11 +731,13 @@ func _setup_input() -> void:
 	_bind("bar_toggle", [KEY_R])      # Leiste umbauen
 	_bind("interact", [KEY_E])        # Bauen / Verbessern / Fackel
 	_bind("interact2", [KEY_F])       # Turm besteigen / Schnellreise
+	_bind("gate_upgrade", [KEY_T])    # Tor verstärken (vorher auch F – lag mit der Schnellreise auf einem Platz)
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)
 	_bind("drop_pile", [KEY_G])       # Trage als Haufen abladen (draußen an Lagerplätzen)
 	_bind("menu_people", [KEY_B])     # Menü „Bewohner"
 	_bind("menu_stock", [KEY_L])      # Menü „Lager“ (Etappe 2 der Mauer)
 	_bind("menu_build", [KEY_N])      # Menü „Bauen“ (Etappe 4 der Mauer)
+	_bind("menu_talents", [KEY_K])    # Menü „Talente“ (Talentbaum, Rüstung)
 
 
 func _bind(action: String, keys: Array) -> void:

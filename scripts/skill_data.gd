@@ -62,7 +62,7 @@ const BRANCHES := {
 			"b": ["Funkentod", "Brennende Gegner explodieren beim Tod"]},
 	"bell": {"a": ["Sog", "Zieht Gegner heran statt wegzustoßen"],
 			"b": ["Lichtglocke", "Jeder getroffene Gegner gibt 1 s Laternenlicht"]},
-	"mend": {"a": ["Lebensband", "Jeder Treffer heilt, aber nur 40 %"],
+	"mend": {"a": ["Lebensband", "Jeder Treffer heilt, aber nur 25 %"],
 			"b": ["Überfluss", "Heilung über das Maximum füllt die Laterne"]},
 	"echo": {"a": ["Nachhall", "Kein längerer Cast, Wiederholung nur 60 %"],
 			"b": ["Dreiklang", "Dreimal statt zweimal, Cast ×2,2"]},

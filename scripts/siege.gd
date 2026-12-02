@@ -228,9 +228,9 @@ func _defend(delta: float) -> void:
 	if shooters.is_empty():
 		return
 	# Bewohner mit Bogen und gute Schützen zählen doppelt
-	var n: int = shooters.size()
+	var n := 0.0   # Bewohner mit Bogen und gute Schützen zählen doppelt, Ungeübte schießen seltener
 	for r in shooters:
-		n += (1 if r.has_bow else 0) + (1 if r.has_trait("schuetze") else 0)
+		n += (1.0 + (1.0 if r.has_bow else 0.0) + (1.0 if r.has_trait("schuetze") else 0.0)) / r.attack_interval_factor()
 	_defense_t -= delta
 	if _defense_t > 0.0:
 		return
@@ -280,7 +280,7 @@ func _guard_step(delta: float) -> void:
 		if best == null:
 			_guard_cd[g] = 0.3
 			continue
-		_guard_cd[g] = Config.guard_interval * randf_range(0.85, 1.15)
+		_guard_cd[g] = Config.guard_interval * g.attack_interval_factor() * randf_range(0.85, 1.15)
 		var dmg: float = Config.guard_damage * g.combat_factor()
 		g.train("kampf", Config.combat_xp_per_shot)
 		g.stab()

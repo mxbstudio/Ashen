@@ -370,8 +370,8 @@ func _mad_sacrifice_res(r: Node3D) -> void:
 
 
 func _mad_sacrifice_self() -> void:
-	Config.player_max_health = maxf(Config.player_max_health - 15.0, 30.0)
-	player.health = minf(player.health, Config.player_max_health)
+	player.bonus_hp -= 15.0
+	player.health = minf(player.health, player.max_hp())
 	player.hurt_flash = 0.35
 	_toast("Du schneidest tief. Die Stimmen trinken.")
 

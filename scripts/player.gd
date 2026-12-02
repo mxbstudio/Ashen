@@ -35,12 +35,70 @@ var carry := {"wood": 0, "food": 0, "stone": 0}   # Inhalt der Trage
 var _gather_t := 0.0
 var _full_warned := false
 var on_tower: Node3D = null        # Wachturm, auf dem er gerade steht (oder null)
+# --- Talentbaum und Rüstung (Wunsch Max, 2.12.) – alles im Spielstand ---
+var talent_points := 0             # noch nicht verteilte Talentpunkte (1 je Heldenstufe)
+var talents := {}                  # Talent -> Rang (siehe talent_data.gd)
+var armor := 0                     # Rüstungsteile aus der Schmiede (0–3: Helm, Kettenhemd, Schild)
+var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“ (+), Ereignisse (−)
+var bonus_wick := 0.0              # Bonus-Karte „Langer Docht“
+var bonus_potions := 0             # Bonus-Karte „Feldflasche“
+const ARMOR_NAMES := ["Helm", "Kettenhemd", "Schild"]
+
+
+func talent(id: String) -> int:
+	return int(talents.get(id, 0))
+
+
+## Maximales Leben: Grundwert + Bonus-Karten/Ereignisse + Talent „Lebenskraft“ + Rüstung.
+func max_hp() -> float:
+	return maxf(Config.player_max_health + bonus_hp + talent("leben") * Config.talent_hp + armor * Config.armor_hp, 30.0)
+
+
+func lantern_max() -> float:
+	return Config.lantern_burn_time + bonus_wick + talent("docht") * Config.talent_wick
+
+
+func potions_max() -> int:
+	return Config.potions_start + bonus_potions
+
+
+## Talent kaufen: kostet 1 Punkt, Reihe muss frei sein. true = geklappt.
+func can_learn(id: String) -> bool:
+	var d: Dictionary = TalentData.DEFS[id]
+	return talent_points > 0 and talent(id) < d["max"] and branch_points(d["branch"]) >= TalentData.TIER_POINTS[d["tier"]]
+
+
+func learn(id: String) -> bool:
+	if not can_learn(id):
+		return false
+	var before := max_hp()
+	talents[id] = talent(id) + 1
+	talent_points -= 1
+	if max_hp() > before:
+		health += max_hp() - before   # neues Leben gleich voll
+	return true
+
+
+func branch_points(branch: String) -> int:
+	var n := 0
+	for id in TalentData.in_branch(branch):
+		n += talent(id)
+	return n
+
+
+## Ein Rüstungsteil aus der Schmiede anlegen.
+func add_armor() -> void:
+	if armor >= ARMOR_NAMES.size():
+		return
+	armor += 1
+	health += Config.armor_hp
+	get_tree().call_group("hud", "toast", "%s angelegt: +%d Leben" % [ARMOR_NAMES[armor - 1], int(Config.armor_hp)])
 
 
 func _ready() -> void:
 	add_to_group("player")
-	health = Config.player_max_health
-	potions = Config.potions_start
+	health = max_hp()
+	potions = potions_max()
 	collision_layer = 2            # Ebene 2: Hüter (Gegner laufen nicht gegen ihn)
 	collision_mask = 1             # stößt nur an die Welt
 	madness = MadnessScript.new()
@@ -69,6 +127,7 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 		return   # während des Dashs und kurz nach dem Wiedererscheinen unverwundbar
 	if has_talisman("haste"):
 		amount *= 1.2
+	amount *= maxf(1.0 - Config.talent_armor * talent("haut"), 0.2)   # Talent „Dicke Haut“
 	if _from:
 		DebugOverlay.watch("Letzter Treffer", "%s (%d)" % [_from.get_script().resource_path.get_file().get_basename(), int(amount)])
 	health -= amount
@@ -82,7 +141,7 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 func heal(amount: float) -> void:
 	if not is_alive():
 		return
-	health = minf(health + amount, Config.player_max_health)
+	health = minf(health + amount, max_hp())
 
 
 func gain_xp(amount: int) -> void:
@@ -90,6 +149,7 @@ func gain_xp(amount: int) -> void:
 	while xp >= xp_for_next_level():
 		xp -= xp_for_next_level()
 		level += 1
+		talent_points += 1
 		Sfx.play("levelup", 0.0, 0.0)
 		leveled_up.emit(level)
 
@@ -104,12 +164,13 @@ func show_heal(amount: float) -> void:
 
 
 func drink_potion() -> void:
-	if not is_alive() or potions <= 0 or health >= Config.player_max_health:
+	if not is_alive() or potions <= 0 or health >= max_hp():
 		return
 	potions -= 1
-	heal(Config.potion_heal)
+	var h: float = Config.potion_heal * (1.0 + Config.talent_potion * talent("trank"))   # Talent „Heilkunde“
+	heal(h)
 	Sfx.play("pickup", 0.0, 0.0)
-	_spawn_number(Config.potion_heal, Color(0.4, 1, 0.5), "+")
+	_spawn_number(h, Color(0.4, 1, 0.5), "+")
 
 
 func _spawn_number(amount: float, col: Color, prefix := "") -> void:
@@ -207,9 +268,9 @@ func _die() -> void:
 func _respawn() -> void:
 	on_tower = null
 	madness.add(-Config.madness_death_relief)   # der Tod klärt den Geist etwas
-	health = Config.player_max_health
-	potions = Config.potions_start
-	lantern.fuel = Config.lantern_burn_time
+	health = max_hp()
+	potions = potions_max()
+	lantern.fuel = lantern_max()
 	model.visible = true
 	protect_timer = Config.respawn_protection
 	if respawn_point:
@@ -228,13 +289,15 @@ func _physics_process(delta: float) -> void:
 		if dead_timer <= 0.0:
 			_respawn()
 		return
+	if talent("regen") > 0 and health < max_hp():
+		heal(Config.talent_regen * talent("regen") * delta)   # Talent „Zähes Fleisch“
 
 	# Am Feuer: langsam heilen, Tränke auffüllen, Trage abladen
 	var src := Lights.refill_source_at(global_position)
 	if src != null:
 		heal(Config.fire_heal_per_second * delta)
 		if Config.potions_refill_at_fire:
-			potions = Config.potions_start
+			potions = potions_max()
 		if not src.is_in_group("beacon"):
 			_unload()   # am Leuchtfeuer nicht – dort kann man nur einen Haufen machen (Knopf „Abladen“)
 	if Input.is_action_just_pressed("potion"):

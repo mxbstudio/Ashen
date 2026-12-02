@@ -889,7 +889,7 @@ func _defend(delta: float) -> void:
 				best = e
 	if best == null:
 		return
-	_shoot_cd = Config.resident_bow_interval
+	_shoot_cd = Config.resident_bow_interval * attack_interval_factor()
 	var arrow := Node3D.new()
 	arrow.set_script(ArrowScript)
 	get_parent().add_child(arrow)
@@ -1267,6 +1267,12 @@ func combat_factor() -> float:
 	return 1.0 + 0.2 * floorf(combat)
 
 
+## Angriffstempo (Wunsch Max): ungeübt langsam (× attack_slow_start auf die Pause zwischen zwei Angriffen),
+## mit jeder Kampf-Übung schneller, bei Stufe 5 normal. Gleitend, nicht nur ganze Stufen.
+func attack_interval_factor() -> float:
+	return lerpf(Config.attack_slow_start, 1.0, clampf(combat / maxf(Config.combat_max, 1.0), 0.0, 1.0))
+
+
 func _fort() -> Node3D:
 	return get_tree().get_first_node_in_group("fortress")
 
@@ -1346,6 +1352,8 @@ func _choose_act() -> String:
 		return "eat"
 	if house and pantry >= 1.0 and satiety < Config.snack_below and not is_child():
 		return "snack"
+	if f.feast_active() and _rng.randf() < 0.85:
+		return "feast"   # Stufe 8: Dorffest am Festplatz
 	if is_child():
 		return "play"
 	if Zones.recalled(get_tree()):
@@ -1435,6 +1443,9 @@ func _start_act(a: String) -> void:
 		"play":
 			activity = "spielt"
 			_path_to(_around(fire, 2.0, 4.5))
+		"feast":
+			activity = "feiert das Dorffest"
+			_path_to(_around(f.festground_pos(), 1.0, 3.2))
 
 
 func _life_step(delta: float) -> void:
@@ -1532,6 +1543,16 @@ func _life_step(delta: float) -> void:
 				f.message.emit("%s hat trainiert: Kampf-Stufe %d" % [res_name, int(combat)])
 			if _act_t > 25.0:
 				rotation.z = 0.0
+				_after_act()
+		"feast":
+			if not _follow_path(delta, _speed()):
+				return
+			_act_t += delta
+			rotation.y += delta * 2.5            # tanzt um den Maibaum
+			position.y = absf(sin(_act_t * 6.0)) * 0.12
+			f.courtship_tick(self, delta)
+			if _act_t > 15.0 or not f.feast_active():
+				position.y = 0.0
 				_after_act()
 		"social", "play":
 			if not _follow_path(delta, _speed() * (1.2 if _act == "play" else 1.0)):

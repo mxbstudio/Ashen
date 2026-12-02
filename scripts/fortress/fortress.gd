@@ -68,6 +68,38 @@ var stage_reached := 1             # Etappe 6: erreichte Ausbaustufe (sinkt nich
 var herd := {}                     # Etappe 7: alle Tiere des Dorfs, Art -> Anzahl (in Ställen oder grasen frei im Hain)
 var sheep_came := false            # Etappe 9: der Hirte mit den Schafen ist da (kommt, wenn der erste Schafstall steht)
 var clothed := {"stoff": false, "leder": false}   # Etappe 9: genug Stoff/Leder für Kleidung und Schuhe?
+# --- Dorffest (Stufe 8): Max setzt es im Lager-Menü an, gefeiert wird in der nächsten Freizeit am Festplatz.
+var feast_planned := false         # angesetzt, wartet auf die Freizeit
+var feast_t := 0.0                 # so lange (s) hebt das letzte Fest noch die Stimmung
+var feast_cool := 0.0              # so lange (s) bis zum nächsten möglichen Fest
+var feasts_held := 0               # so viele Feste wurden schon gefeiert
+var _pot_break := 0.0
+## Vorrang (Wunsch Max, 2.12.): "" = ausgewogen, "bau" = Baustellen zuerst, "holz" / "nahrung" = sammeln zuerst.
+var priority := ""
+var armor_orders := 0              # beim Schmied bestellte Rüstungsteile für den Held (noch nicht angelegt)
+const PRIORITIES := {"": "Ausgewogen", "bau": "Baustellen", "holz": "Holz", "nahrung": "Nahrung"}
+
+
+func set_priority(p: String) -> void:
+	priority = p
+	_auto_jobs()
+	message.emit("Vorrang: %s" % PRIORITIES.get(p, "Ausgewogen"))
+
+
+## So viele Bauleute je Baustelle (mit Vorrang „Baustellen“ doppelt so viele).
+func builders_per_site() -> int:
+	return Config.builders_per_site * (2 if priority == "bau" else 1)
+
+
+## Darf dieser Bewohner gerade bauen bzw. Baumaterial tragen? Frei – oder mit Vorrang „Baustellen“ auch,
+## wer in einem Gebäude arbeitet (er kehrt danach an seinen Platz zurück). Nicht: Turm-Schützen, Zonen-Arbeiter draußen.
+func _site_hand(r: Node3D) -> bool:
+	if not r.can_carry() or r.is_child():
+		return false
+	if r.is_free() and not r.has_zone_job():
+		return true
+	return priority == "bau" and r.job != null and is_instance_valid(r.job) and r.job.kind != "tower" \
+			and not r.has_zone_job() and r.state in [0, 2] and not r.is_exposed()
 var _loose_herd: Node3D            # sichtbare Tiere ohne Stall (im Hain)
 const AnimalsScript := preload("res://scripts/fortress/animals.gd")
 const PASTURE_POS := Vector3(-9.0, 0, 19.5)   # hier grasen Tiere ohne Stall (Hain hinter dem Lager)
@@ -458,7 +490,7 @@ func room_for(id: String) -> float:
 		"stein": return stone_cap() - stone
 		"getreide", "saatgut": return grain_cap() - amount(id)
 		"heu": return Config.hay_cap + commons_bonus() - amount(id)
-		"bretter", "holzkohle", "eisenerz", "eisen", "salz", "flachs", "wolle", "stoff", "haeute", "leder", "mehl":
+		"bretter", "holzkohle", "eisenerz", "eisen", "salz", "flachs", "wolle", "stoff", "haeute", "leder", "mehl", "toepfe":
 			return Config.good_cap + commons_bonus() - amount(id)
 		"muehlstein": return 10.0 - amount(id)
 	if Goods.is_food(id):
@@ -527,7 +559,8 @@ func transport_requests() -> Array:
 				var n := mini(all, Config.carrier_load)
 				if n >= 1:
 					budget[g] -= all
-					reqs.append({"from": stockpile, "to": b, "good": g, "n": n, "avail": all, "prio": Config.site_carry_prio})
+					reqs.append({"from": stockpile, "to": b, "good": g, "n": n, "avail": all,
+							"prio": Config.site_carry_prio + (4.0 if priority == "bau" else 0.0), "site": true})
 			continue
 		for g in b.output:
 			var dst: Node3D = stockpile
@@ -542,7 +575,11 @@ func transport_requests() -> Array:
 			if n < 1.0:
 				continue
 			var prio := 1.0 + n / 10.0
-			var urgent: bool = (g == "holz" and fire_low) or (Goods.is_food(g) and food_low)
+			var urgent: bool = (g == "holz" and fire_low) or (Goods.is_food(g) and food_low) or g == "ruestung"
+			if g == "ruestung":
+				prio += 3.0   # Rüstung für den Held: gleich ins Lager, dort legt er sie an
+			if (g == "holz" and priority == "holz") or (Goods.is_food(g) and priority == "nahrung"):
+				prio += 2.5                 # Vorrang: das zuerst ins Lager
 			if g == "holz" and fire_low:
 				prio += 3.0
 			elif Goods.is_food(g) and food_low:
@@ -620,6 +657,17 @@ func _find_carrier(q: Dictionary) -> Node3D:
 			best = r
 	if best:
 		return best
+	if q.get("site", false) and priority == "bau":
+		# Vorrang Baustellen: auch Gebäude-Arbeiter tragen das Material hin
+		for r in residents:
+			if not _site_hand(r) or r.is_free() or r.building_site() != null or r.is_carrying():
+				continue
+			var d2: float = r.global_position.distance_squared_to(src)
+			if d2 < best_d:
+				best_d = d2
+				best = r
+		if best:
+			return best
 	var b = q["from"]
 	if b != stockpile and q["n"] >= mini(Config.carrier_load, int(b.output_cap()) - 2):
 		for w in b.workers:
@@ -879,12 +927,14 @@ const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storeho
 		["meadow", "cattle", "pigsty", "henhouse", "claypit"], ["bakery", "brewery"],
 		["sawmill", "charcoal", "mine", "smelter", "smithy", "timber"],
 		["butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks"],
-		["quarry", "mill", "tannery", "apiary", "church", "commons"]]
+		["quarry", "mill", "tannery", "apiary", "church", "commons"],
+		["orchard", "fishpond", "pottery", "festground"]]
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "field", "barn", "granary",
 		"meadow", "cattle", "pigsty", "henhouse", "claypit", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "smithy", "timber",
 		"butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks",
-		"quarry", "mill", "tannery", "apiary", "church", "commons"]
+		"quarry", "mill", "tannery", "apiary", "church", "commons",
+		"orchard", "fishpond", "pottery", "festground"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
 
@@ -928,7 +978,7 @@ func _update_solid() -> void:
 	_solid.clear()
 	var m := 0.3                     # so viel Abstand halten sie zur Wand
 	for b in buildings:
-		if not b.built or b.has_cells() or b.kind == "garden" or b.kind == "claypit":
+		if not b.built or b.has_cells() or b.kind == "garden" or b.kind == "claypit" or b.kind == "festground":
 			continue
 		var fp: Vector2 = b.footprint() / 2.0
 		if b.kind == "tower":
@@ -997,6 +1047,8 @@ func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
 		return "außerhalb des Lagers"
 	if r[1] < BUILD_MIN.y:
 		return "zu nah an der Mauer"
+	if kind != "" and not kind_unlocked(kind):
+		return "erst ab Ausbaustufe %d" % kind_unlock_stage(kind)
 	if (kind == "mine" or kind == "quarry") and r[1] > Config.mine_max_z:
 		return "%s muss direkt an die Mauer (in den Fels darunter)" % ("die Mine" if kind == "mine" else "der Steinbruch")
 	if kind == "mill" and r[2] < WorldScript.STREAM_X - WorldScript.STREAM_HALF - 2.5:
@@ -1081,10 +1133,15 @@ func site_hands_needed() -> int:
 		if b.built:
 			continue
 		if b.has_site_work():
-			n += maxi(Config.builders_per_site - b.builders.size(), 0)
+			n += maxi(builders_per_site() - b.builders.size(), 0)
 		if not b.materials_complete() and _site_can_get(b):
 			carry = true
-	return n + (1 if carry else 0)
+	n += 1 if carry else 0
+	if priority == "bau" and sites().size() > 0:
+		return 999                      # alle freien bleiben im Lager, solange eine Baustelle offen ist
+	if priority == "holz" or priority == "nahrung":
+		return mini(n, 1)               # sammeln geht vor, einer bleibt für die Baustellen
+	return n
 
 
 ## Liegt im Lager etwas, das die Baustelle noch braucht?
@@ -1101,11 +1158,11 @@ func _builder_step() -> void:
 		if b.built or not b.has_site_work():
 			continue
 		b.builders = b.builders.filter(func(w): return is_instance_valid(w) and w.building_site() == b)
-		while b.builders.size() < Config.builders_per_site:
+		while b.builders.size() < builders_per_site():
 			var best: Node3D = null
 			var best_d := INF
 			for r in residents:
-				if not r.can_carry() or not r.is_free() or r.has_zone_job():
+				if not _site_hand(r) or r.building_site() != null or r.is_carrying():
 					continue
 				var d: float = r.global_position.distance_squared_to(b.global_position)
 				if d < best_d:
@@ -1223,6 +1280,38 @@ func guard_count() -> int:
 
 
 ## Die Schmiede schmiedet Speere statt Werkzeug, solange Wachen ohne Speer sind und genug Werkzeug da ist.
+## Rüstung für den Held (Wunsch Max, 2.12.): so viele Teile soll die Schmiede noch schmieden.
+func armor_wanted() -> int:
+	var made := amount("ruestung")
+	for b in buildings:
+		if b.kind == "smithy":
+			made += b.output.get("ruestung", 0.0)
+	for r in residents:
+		if not r._carry.is_empty() and r._carry.get("good", "") == "ruestung":
+			made += r._carry["n"]
+	return maxi(armor_orders - int(made), 0)
+
+
+## Warum kann gerade kein Rüstungsteil bestellt werden? "" = es geht.
+func armor_blocker() -> String:
+	var p := get_tree().get_first_node_in_group("player")
+	if p == null:
+		return "kein Held"
+	if p.armor + armor_orders >= p.ARMOR_NAMES.size():
+		return "Alle Teile sind bestellt." if armor_orders > 0 else "Der Held trägt schon die ganze Rüstung."
+	if not _has_built("smithy"):
+		return "Erst eine Schmiede bauen (Ausbaustufe 5)."
+	return ""
+
+
+func order_armor() -> bool:
+	if armor_blocker() != "":
+		return false
+	armor_orders += 1
+	message.emit("Bei der Schmiede bestellt: ein Rüstungsteil (%d Eisen + %d Holzkohle)." % [Config.armor_iron, Config.armor_coal])
+	return true
+
+
 func spears_wanted() -> int:
 	if guard_slots() <= 0 or amount("werkzeug") < Config.smithy_spears_from_tools:
 		return 0
@@ -1279,7 +1368,7 @@ func _assign_jobs() -> void:
 	for kind in ["kitchen", "bakery", "barn", "field", "cattle", "henhouse", "pigsty", "garden", "meadow", "woodcutter",
 			"gatherer", "claypit", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"saltworks", "sheepfold", "flax", "mill", "quarry", "butcher", "smokehouse", "dairy", "weaver", "tannery", "apiary",
-			"mushroom", "scrapyard", "workshop", "carts", "tower"]:
+			"orchard", "fishpond", "pottery", "mushroom", "scrapyard", "workshop", "carts", "tower"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue
@@ -1343,6 +1432,14 @@ func needs() -> Dictionary:
 	var days := food_days()
 	var f := 2.0 if days < 2.0 else clampf(1.0 - days / 20.0, 0.0, 1.0)   # Etappe 5: nach Tagen, nicht nach Lagergrenze
 	var st := 0.6 * (1.0 - stone / stone_cap())
+	if priority == "holz":      # Vorrang: alle freien Helfer holen Holz (bis das Lager voll ist), anderes nur in der Not
+		w = 3.0 if wood < wood_cap() - 1 else 0.0
+		f = f if days < 2.0 else 0.0
+		st = 0.0
+	elif priority == "nahrung":
+		f = 3.0 if food < food_cap() - 1 else 0.0
+		w = w if wood_seconds_left() < 180.0 else 0.0
+		st = 0.0
 	return {"wood": w, "food": f, "stone": st}
 
 
@@ -1462,6 +1559,8 @@ func mood_target() -> float:
 	t += 8.0 * trait_count("prediger")
 	# Etappe 9: Kirche, gute Kleidung, abwechslungsreiches Essen
 	t += church_mood() + variety_mood()
+	if feast_t > 0.0:
+		t += Config.feast_mood   # Stufe 8: Dorffest
 	for g in clothed:
 		if clothed[g]:
 			t += Config.clothes_mood / 2.0
@@ -1791,10 +1890,11 @@ func _needs_step(dt: float) -> void:
 var _spoiled := 0.0
 func _goods_step(dt: float) -> void:
 	var f := dt / maxf(Config.day_length, 1.0)
+	var spoil: float = Config.spoil_per_day * (1.0 - Config.pots_spoil_cut * pots_share())
 	for g in Goods.SPOILS:
 		var have := amount(g)
 		if have > 0.0:
-			var lost := have * Config.spoil_per_day * f
+			var lost := have * spoil * f
 			stock[g] = have - lost
 			_spoiled += lost
 	for g in ["stoff", "leder"]:
@@ -1805,6 +1905,104 @@ func _goods_step(dt: float) -> void:
 			clothed[g] = true
 		else:
 			clothed[g] = false
+
+
+	# Stufe 8: Töpfe zerbrechen mit der Zeit
+	if amount("toepfe") > 0.0:
+		_pot_break += residents.size() * Config.pots_break_per_resident * f
+		if _pot_break >= 1.0:
+			add_good("toepfe", -floorf(_pot_break))
+			_pot_break -= floorf(_pot_break)
+	_feast_step(dt)
+	# Rüstung: liegt ein fertiges Teil im Lager, legt der Held es an
+	if amount("ruestung") >= 1.0 and armor_orders > 0:
+		var pl := get_tree().get_first_node_in_group("player")
+		if pl and pl.armor < pl.ARMOR_NAMES.size():
+			add_good("ruestung", -1.0)
+			armor_orders -= 1
+			pl.add_armor()
+
+
+## Töpfe (Stufe 8): Anteil der Vorräte, die in Töpfen lagern (0–1). Voll bei Config.pots_per_resident je Bewohner.
+func pots_share() -> float:
+	var need := residents.size() * Config.pots_per_resident
+	return 0.0 if need <= 0.0 else clampf(amount("toepfe") / need, 0.0, 1.0)
+
+
+## So viele Töpfe will die Töpferei im Lager haben (dann ruht sie).
+func pots_target() -> float:
+	return ceilf(residents.size() * Config.pots_per_resident) + 5.0
+
+
+# --- Dorffest (Stufe 8) -----------------------------------------------------------
+
+## Warum kann gerade kein Fest angesetzt werden? "" = es geht.
+func feast_blocker() -> String:
+	if not _has_built("festground"):
+		return "Erst einen Festplatz bauen (Stufe 8)."
+	if feast_planned:
+		return "Das Fest ist angesetzt – gefeiert wird in der nächsten Freizeit."
+	if feast_cool > 0.0:
+		return "Das letzte Fest ist erst kurz her (wieder in %.1f Tagen)." % (feast_cool / Config.day_length)
+	if food_total() - amount("bier") < Config.feast_food:
+		return "Zu wenig Essen: %d Nahrung nötig (ohne Bier)." % Config.feast_food
+	if amount("bier") < Config.feast_beer:
+		return "Zu wenig Bier: %d nötig." % Config.feast_beer
+	return ""
+
+
+func plan_feast() -> bool:
+	if feast_blocker() != "":
+		return false
+	feast_planned = true
+	message.emit("Dorffest angesetzt – in der nächsten Freizeit wird am Festplatz gefeiert!")
+	return true
+
+
+func feast_active() -> bool:
+	return feast_t > 0.0 and phase() == "free" and _has_built("festground")
+
+
+func festground_pos() -> Vector3:
+	for b in buildings:
+		if b.kind == "festground" and b.built:
+			return b.position
+	return Vector3.ZERO
+
+
+func _feast_step(dt: float) -> void:
+	feast_cool = maxf(feast_cool - dt, 0.0)
+	feast_t = maxf(feast_t - dt, 0.0)
+	if not feast_planned or phase() != "free":
+		return
+	feast_planned = false
+	var siege := get_tree().get_first_node_in_group("siege")
+	if (siege and siege.get("active")) or food_total() - amount("bier") < Config.feast_food \
+			or amount("bier") < Config.feast_beer or not _has_built("festground"):
+		message.emit("Das Dorffest fällt aus – es fehlt an Essen oder Bier (oder es ist Belagerung).")
+		return
+	add_good("bier", -float(Config.feast_beer))
+	# aufgetischt wird von allem etwas (Vielfalt!), nicht nur das, was zuerst verdirbt
+	var need := float(Config.feast_food)
+	var sorts := []
+	for id in Goods.EAT_ORDER:
+		if id != "bier" and amount(id) >= 1.0:
+			sorts.append(id)
+	while need > 0.01 and not sorts.is_empty():
+		var each := need / sorts.size()
+		for id in sorts.duplicate():
+			var take := minf(each, amount(id))
+			add_good(id, -take)
+			need -= take
+			if amount(id) < 0.01:
+				sorts.erase(id)
+	feasts_held += 1
+	feast_t = Config.feast_days * Config.day_length
+	feast_cool = Config.feast_cooldown_days * Config.day_length
+	mood_shock(Config.feast_mood * 0.5)   # sofort spürbar, der Rest kommt über mood_target()
+	Sfx.play_at("gate", festground_pos(), 0.0, 0.0)
+	message.emit("Dorffest! Alle feiern am Festplatz – Stimmung +%d für %s Tage." % [int(Config.feast_mood),
+			str(Config.feast_days)])
 
 
 ## Wie viele Sorten Essen liegen im Lager (je mindestens 1)? Für den Vielfalt-Bonus.
@@ -2114,11 +2312,29 @@ func next_stage_needs() -> Array:
 				["Gerberei", _has_built("tannery")], ["Imkerei", _has_built("apiary")], ["Kirche", _has_built("church")],
 				["Gemeinschaftslager", _has_built("commons")],
 				["%d Bewohner" % Config.stage7_residents, residents.size() >= Config.stage7_residents]]
+	if stage_reached == 7:
+		return [["Obstgarten", _has_built("orchard")], ["Fischteich", _has_built("fishpond")],
+				["Töpferei", _has_built("pottery")], ["Festplatz", _has_built("festground")],
+				["ein Dorffest", feasts_held > 0],
+				["%d Bewohner" % Config.stage8_residents, residents.size() >= Config.stage8_residents]]
 	return []
 
 
 func has_built(kind: String) -> bool:
 	return _has_built(kind)
+
+
+## Ab welcher Ausbaustufe darf diese Gebäudeart gebaut werden? Die Gebäude der Stufe N braucht man, um Stufe N
+## zu erreichen – sie sind also ab Stufe N−1 frei (Stufe 1 und 2 gleich zu Beginn). 0 = keine Bauliste-Art.
+static func kind_unlock_stage(kind: String) -> int:
+	for st in BUILD_STAGES.size():
+		if kind in BUILD_STAGES[st]:
+			return maxi(st, 1)
+	return 0
+
+
+func kind_unlocked(kind: String) -> bool:
+	return stage_reached >= kind_unlock_stage(kind)
 
 
 ## Mühlsteine (Etappe 9): so viele fehlen noch für die Wassermühlen-Baustellen – und für die erste Mühle,
