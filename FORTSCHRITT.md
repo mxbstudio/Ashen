@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (siebter Chat): Nachbarn beliefern sich direkt, zweiter Wachturm (Build #111). Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -539,6 +539,25 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   „Tilt-Shift: scharfer Streifen“ (`miniature_inner` 0,1 = halbe Streifenhöhe als Anteil der Bildhöhe),
   „Tilt-Shift: Übergang“ (`miniature_soft` 0,3, neu). `Config.SETTINGS_VERSION` = 4 (gemerkte Werte werden einmal
   verworfen, weil „scharfe Mitte“ jetzt etwas anderes bedeutet).
+
+### Nachbarn beliefern sich, zweiter Wachturm (Wunsch Max, 2.12., siebter Chat)
+- **Nachbarschaft:** Gebäude, die voneinander abhängen, versorgen sich direkt – ohne Umweg über den Lagerplatz –,
+  wenn sie nah beieinander stehen (Abstand **Wand zu Wand höchstens 6 m** = 3 Rasterfelder). Beispiele: Holzfäller →
+  Zimmerei/Köhlerei/Backhaus/Töpferei, Mine und Köhlerei → Rennofen, Rennofen → Schmiede, Scheune → Kochstelle/Backhaus/
+  Brauerei/Mühle, Wiese → Ställe (Heu), Ställe → Feld (Mist), Lehmgrube → Töpferei, Flachsfeld/Schafstall → Weberei usw.
+  - Getragen wird **vom Arbeiter des Abnehmers** („der Zimmerer holt sich das Holz“), ist keiner frei, bringt es ein
+    Arbeiter des Lieferanten, sonst ein freier Träger.
+  - Geliefert wird nur, was der Abnehmer gerade braucht (seine Zutaten für ~3 Durchgänge, Heu für 2 Tage usw.).
+    Der Rest geht wie bisher zum Lagerplatz. Holz geht zuerst ans Feuer, wenn es knapp ist.
+  - **Beim Bauen** steht unter der Vorschau: „Direkt beliefert (ohne Lagerplatz): Holz von Holzfällerhütte · Bretter an Schmiede“.
+  - Code: `fortress._near_requests()`, `_near_need()`, `near_gap()`, `near_partners_text()`; Tabellen
+    `Building.kind_outputs()` / `kind_inputs()`. Aufträge mit `"near": true`, `_find_carrier()` nimmt dafür zuerst die Arbeiter.
+  - Neuer Wert (Werte-Menü, „Feuer & Vorräte“): `neighbor_radius` 6 m („Nachbarn beliefern sich bis (m)“, 0 = aus).
+- **Zweiter Wachturm:** Der Wachturm steht jetzt in der Bauliste (bei Stufe 3, also **ab Ausbaustufe 2**), zusätzlich zur
+  Wachhaus-Ruine. Höchstens **ein** frei gebauter Turm (`towers_free_max` 1). Kosten wie bisher 10 Holz + 4 Stein.
+  Beide Türme geben Schützenplätze (4/6/8 je nach Stufe), der Held kann auf beide hinauf (Knopf beim nächsten Turm).
+- Automatisch geprüft (Godot 4.7.2): Zimmerei neben der Holzfällerhütte – der Zimmerer holt 3 Holz direkt dort,
+  der Rest geht zum Lagerplatz; zweiter Turm baubar, ein dritter wird abgelehnt; keine Skriptfehler.
 
 ### Talentbaum, Rüstung, Labung, Angriffstempo der Bewohner (Wunsch Max, 2.12., sechster Chat)
 - **Labung – Abzweigung „Lebensband“:** jeder Treffer heilt jetzt nur noch **25 %** (vorher 40 %).

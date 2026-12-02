@@ -175,6 +175,32 @@ func skill_cat() -> String:
 	return ""
 
 
+## Was diese Gebäudeart herstellt bzw. was Träger an ihr abholen (für die Nachbarschafts-Anzeige beim Bauen).
+static func kind_outputs(k: String) -> Array:
+	var r := recipe(k)
+	if not r.is_empty():
+		return ["ruestung", "speere", r["out"]] if k == "smithy" else ([r["out"], "muehlstein"] if k == "quarry" else [r["out"]])
+	return {"woodcutter": ["holz"], "scrapyard": ["holz"], "gatherer": ["pilze"], "mushroom": ["pilze"],
+			"barn": ["getreide", "saatgut"], "kitchen": ["brei"], "claypit": ["lehm"], "meadow": ["heu"], "flax": ["flachs"],
+			"cattle": ["milch", "mist"], "pigsty": ["mist"], "henhouse": ["eier"], "sheepfold": ["wolle", "mist"],
+			"butcher": ["fleisch", "haeute"], "field": ["garben"]}.get(k, [])
+
+
+## Was diese Gebäudeart verarbeitet (Zutaten, Futter, Saatgut, Mist).
+static func kind_inputs(k: String) -> Array:
+	var r := recipe(k)
+	var out: Array = r["in"].keys() if not r.is_empty() else []
+	if k == "bakery":
+		out.append("mehl")         # mit Wassermühle im Dorf backt es aus Mehl
+	var g: String = {"workshop": "holz", "kitchen": "getreide", "field": "saatgut", "cattle": "heu", "pigsty": "heu",
+			"sheepfold": "heu"}.get(k, "")
+	if g != "":
+		out.append(g)
+	if k == "field":
+		out.append("mist")
+	return out
+
+
 func is_field() -> bool:
 	return kind == "field"
 

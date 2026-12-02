@@ -201,6 +201,9 @@ func _rebuild() -> void:
 			_box.add_child(_note("Gesperrt – erst ab Ausbaustufe %d: %s" % [st, ", ".join(names)]))
 			continue
 		for kind in fortress.BUILD_STAGES[st]:
+			if kind == "tower" and fortress.free_towers() >= Config.towers_free_max:
+				_box.add_child(_note("Zweiter Wachturm: schon gebaut bzw. in Bau"))
+				continue
 			var c := _cost_of(kind)
 			var btn := UiStyle.button("%s – %s\n%s" % [Building.NAMES[kind], Building.cost_text(c), _desc(kind)],
 					[Color(0.95, 0.7, 0.35), Color(0.85, 0.85, 0.4), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45),
@@ -294,7 +297,7 @@ func _desc(kind: String) -> String:
 		"workshop": return "1 Arbeitsplatz: Bögen (braucht Holz)"
 		"tavern": return "Bewohner essen hier besser"
 		"carts": return "1 Karrenfahrer: fährt große Ladungen (bis %d) – Ernte, Heu, Baumaterial. Mit Ochsen schneller" % Config.cart_capacity
-		"tower": return "Bewohner schießen vom Turm, der Held kann hinauf"
+		"tower": return "Zweiter Wachturm (zusätzlich zur Wachhaus-Ruine): mehr Plätze für Schützen, der Held kann hinauf. Am besten nah ans Tor"
 	return ""
 
 
@@ -460,6 +463,11 @@ func _set_pos(p: Vector3) -> void:
 	_info.text = "%s – %s\n%s" % [title, Building.cost_text(_cost_of(_placing)),
 			("Hier ist Platz. Ziehen oder tippen zum Verschieben." + ("\nGröße: Knöpfe unten (am PC Umschalt + Pfeile)." if _sizable() else ""))
 			if ok else "Nicht hier: %s" % why]
+	# Nachbarn (Wunsch Max): wer würde hier direkt beliefern bzw. beliefert werden?
+	var h := _half() if _sizable() else Vector2.ONE * Building.SIZE / 2.0
+	var near: String = fortress.near_partners_text(_placing, [_pos.x - h.x, _pos.z - h.y, _pos.x + h.x, _pos.z + h.y])
+	if near != "":
+		_info.text += "\nDirekt beliefert (ohne Lagerplatz): " + near
 
 
 ## Raster (2-m-Felder), gesperrte Flächen (rot) und die Vorschau.

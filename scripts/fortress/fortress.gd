@@ -548,6 +548,11 @@ func transport_requests() -> Array:
 	var food_low := food < residents.size() * 2.0
 	# was die Baustellen nehmen dürfen (ohne das, was Träger gerade schon am Lagerplatz abholen wollen)
 	var budget := {"holz": 0.0 if fire_low else float(spendable("wood")) - _pending_pickup("holz")}
+	# Nachbarn beliefern sich direkt (Wunsch Max): liegt ein Abnehmer nah genug, geht die Ware gleich dorthin
+	var near := _near_requests(fire_low)
+	var near_out: Dictionary = near[1]   # Gebäude -> {Gut: true}: diese Ware geht gerade zum Nachbarn
+	var near_in: Dictionary = near[2]    # Gebäude -> {Gut: Menge}, die der Nachbar schon bringt
+	reqs.append_array(near[0])
 	for b in buildings:
 		if not b.built:
 			# Baustelle: Material vom Lagerplatz hinbringen (Holz nur, was nicht fürs Feuer gebraucht wird)
@@ -563,6 +568,8 @@ func transport_requests() -> Array:
 							"prio": Config.site_carry_prio + (4.0 if priority == "bau" else 0.0), "site": true})
 			continue
 		for g in b.output:
+			if near_out.has(b) and near_out[b].has(g):
+				continue
 			var dst: Node3D = stockpile
 			var room := floorf(room_for(g))
 			if g == "garben":
@@ -589,7 +596,7 @@ func transport_requests() -> Array:
 				continue
 			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, Config.carrier_load)), "avail": int(n), "prio": prio})
 		for ig in b.input_goods():
-			var need: float = b.input_need(ig)
+			var need: float = b.input_need(ig) - (near_in[b].get(ig, 0.0) if near_in.has(b) else 0.0)
 			if need < 1.0:
 				continue
 			if ig == "holz":
@@ -613,13 +620,107 @@ func transport_requests() -> Array:
 					reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "avail": int(minf(need, have)), "prio": pr})
 		if b.is_field():
 			# Mist aus dem Lager aufs Feld (düngt beim Säen)
-			var mw: float = b.mist_wanted()
+			var mw: float = b.mist_wanted() - (near_in[b].get("mist", 0.0) if near_in.has(b) else 0.0)
 			var mh := floorf(amount("mist")) - _pending_pickup("mist")
 			var n3 := int(minf(minf(mw, mh), Config.carrier_load))
 			if n3 >= 1:
 				reqs.append({"from": stockpile, "to": b, "good": "mist", "n": n3, "prio": 1.3})
 	reqs.sort_custom(func(a, b): return a["prio"] > b["prio"])
 	return reqs
+
+
+## Nachbarschaft (Wunsch Max): Gebäude, die voneinander abhängen, versorgen sich direkt, wenn sie nah beieinander
+## stehen (Abstand Wand zu Wand höchstens `Config.neighbor_radius`). Z. B. Holzfäller → Zimmerei, Mine → Rennofen,
+## Wiese → Stall, Stall → Feld (Mist). Getragen wird von den Arbeitern selbst (siehe _find_carrier).
+## Rückgabe: [Aufträge, {Gebäude: {Gut: true}} für die Lieferanten, {Gebäude: {Gut: Menge}} für die Abnehmer]
+func _near_requests(fire_low: bool) -> Array:
+	var reqs := []
+	var out_used := {}
+	var in_given := {}
+	if Config.neighbor_radius <= 0.0:
+		return [reqs, out_used, in_given]
+	for b in buildings:
+		if not b.built or b.output.is_empty():
+			continue
+		for g in b.output:
+			if g == "garben" or g == "ruestung" or (g == "holz" and fire_low):
+				continue                 # Garben gehen ohnehin in die Scheune, Rüstung zum Held, Holz zuerst ans Feuer
+			var have: float = floorf(b.output_free(g))
+			if have < 1.0:
+				continue
+			var best: Node3D = null
+			var best_need := 0.0
+			var best_d := INF
+			for c in buildings:
+				if c == b or not c.built:
+					continue
+				var need: float = _near_need(c, g) - (in_given[c].get(g, 0.0) if in_given.has(c) else 0.0)
+				if need < 1.0:
+					continue
+				var d: float = near_gap(b, c)
+				if d <= Config.neighbor_radius and d < best_d:
+					best_d = d
+					best = c
+					best_need = need
+			if best == null:
+				continue
+			var n := int(minf(minf(have, best_need), Config.carrier_load))
+			if not out_used.has(b):
+				out_used[b] = {}
+			out_used[b][g] = true
+			if not in_given.has(best):
+				in_given[best] = {}
+			in_given[best][g] = in_given[best].get(g, 0.0) + n
+			reqs.append({"from": b, "to": best, "good": g, "n": n, "avail": n, "prio": 2.0, "near": true})
+	return [reqs, out_used, in_given]
+
+
+## So viel will dieses Gebäude von dem Gut haben (0 = braucht es nicht).
+func _near_need(c: Node3D, g: String) -> float:
+	if g == "mist":
+		return c.mist_wanted() if c.is_field() else 0.0
+	if g in c.input_goods():
+		return c.input_need(g)
+	return 0.0
+
+
+## Abstand zweier Gebäude von Wand zu Wand (0, wenn sie sich berühren).
+static func near_gap(a: Node3D, b: Node3D) -> float:
+	var ra: Array = a.rect()
+	var rb: Array = b.rect()
+	var dx := maxf(0.0, maxf(ra[0] - rb[2], rb[0] - ra[2]))
+	var dz := maxf(0.0, maxf(ra[1] - rb[3], rb[1] - ra[3]))
+	return Vector2(dx, dz).length()
+
+
+## Für das Baumenü: welche gebauten Nachbarn würden diese Gebäudeart an dieser Stelle direkt beliefern
+## bzw. von ihr beliefert? -> „Holz von Holzfällerhütte · Bretter an Schmiede“ ("" = keine)
+func near_partners_text(kind: String, r: Array) -> String:
+	if Config.neighbor_radius <= 0.0:
+		return ""
+	var parts := []
+	var ins := BuildingScript.kind_inputs(kind)
+	var outs := BuildingScript.kind_outputs(kind)
+	for c in buildings:
+		if c.kind == "gatework":
+			continue
+		var cr: Array = c.rect()
+		var dx := maxf(0.0, maxf(r[0] - cr[2], cr[0] - r[2]))
+		var dz := maxf(0.0, maxf(r[1] - cr[3], cr[1] - r[3]))
+		if Vector2(dx, dz).length() > Config.neighbor_radius:
+			continue
+		var cn: String = BuildingScript.NAMES.get(c.kind, c.kind)
+		for g in BuildingScript.kind_outputs(c.kind):
+			if g != "garben" and g in ins:
+				var t := "%s von %s" % [Goods.name_of(g), cn]
+				if not t in parts:
+					parts.append(t)
+		for g in outs:
+			if g != "garben" and g in BuildingScript.kind_inputs(c.kind):
+				var t2 := "%s an %s" % [Goods.name_of(g), cn]
+				if not t2 in parts:
+					parts.append(t2)
+	return " · ".join(parts)
 
 
 ## Scheune, in die noch Garben passen (die mit dem meisten Platz), sonst null.
@@ -645,6 +746,11 @@ func _pending_pickup(g: String) -> float:
 ## Wer trägt? Zuerst ein freier Bewohner, der gerade am Feuer bummelt (der nächste zur Abholstelle).
 ## Sonst – nur beim Abholen an einem Gebäude, wenn genug zusammengekommen ist – einer der Arbeiter dort.
 func _find_carrier(q: Dictionary) -> Node3D:
+	if q.get("near", false):
+		# Nachbarn (Wunsch Max): der Arbeiter des Abnehmers holt es sich selbst, sonst bringt es einer des Lieferanten
+		for w in q["to"].workers + q["from"].workers:
+			if is_instance_valid(w) and w.can_carry():
+				return w
 	var src: Vector3 = q["from"].global_position
 	var best: Node3D = null
 	var best_d := INF
@@ -924,13 +1030,13 @@ const CORE_AREAS := [
 ## Etappe 8: Stufe 4 – Backhaus (Brot, mit Handmühle), Brauerei (Bier) · Stufe 5 – Zimmerei (Bretter), Köhlerei
 ## (Holzkohle), Eisenmine (an der Mauer), Rennofen (Eisen), Schmiede (Werkzeug), Fachwerkhaus (Betten).
 const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts"], ["field", "barn", "granary"],
-		["meadow", "cattle", "pigsty", "henhouse", "claypit"], ["bakery", "brewery"],
+		["meadow", "cattle", "pigsty", "henhouse", "claypit", "tower"], ["bakery", "brewery"],
 		["sawmill", "charcoal", "mine", "smelter", "smithy", "timber"],
 		["butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks"],
 		["quarry", "mill", "tannery", "apiary", "church", "commons"],
 		["orchard", "fishpond", "pottery", "festground"]]
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "field", "barn", "granary",
-		"meadow", "cattle", "pigsty", "henhouse", "claypit", "bakery", "brewery",
+		"meadow", "cattle", "pigsty", "henhouse", "claypit", "tower", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "smithy", "timber",
 		"butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks",
 		"quarry", "mill", "tannery", "apiary", "church", "commons",
@@ -1038,6 +1144,15 @@ static func snap_cells(p: Vector3, c: Vector2i) -> Vector3:
 	return Vector3(roundf((p.x - h.x) / GRID) * GRID + h.x, 0, roundf((p.z - h.y) / GRID) * GRID + h.y)
 
 
+## Frei gebaute Wachtürme (Wunsch Max: ein zweiter Turm neben dem aus der Wachhaus-Ruine), Baustellen mitgezählt.
+func free_towers() -> int:
+	var n := 0
+	for b in buildings:
+		if b.kind == "tower" and b.ruin_id == "":
+			n += 1
+	return n
+
+
 ## Darf hier ein neues Gebäude stehen? "" = ja, sonst der Grund. half = halbe Größe (Feld), sonst 2 × 2 Rasterfelder.
 func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
 	var r := _rect_of(p)
@@ -1049,6 +1164,8 @@ func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
 		return "zu nah an der Mauer"
 	if kind != "" and not kind_unlocked(kind):
 		return "erst ab Ausbaustufe %d" % kind_unlock_stage(kind)
+	if kind == "tower" and free_towers() >= Config.towers_free_max:
+		return "es gibt schon einen zweiten Wachturm"
 	if (kind == "mine" or kind == "quarry") and r[1] > Config.mine_max_z:
 		return "%s muss direkt an die Mauer (in den Fels darunter)" % ("die Mine" if kind == "mine" else "der Steinbruch")
 	if kind == "mill" and r[2] < WorldScript.STREAM_X - WorldScript.STREAM_HALF - 2.5:

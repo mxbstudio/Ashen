@@ -319,6 +319,8 @@ var tool_units_per_tool := 120     # so viele Einheiten (gesammelt, gefällt, he
 var no_tool_speed := 0.5           # ohne Werkzeug: Arbeit nur halb so schnell
 var carrier_load := 4              # Träger: so viel trägt einer auf einmal (Etappe 3)
 var carrier_speed := 2.6           # Träger: Tempo m/s
+var neighbor_radius := 6.0         # m Abstand (Wand zu Wand): so nah beliefern sich Gebäude direkt, ohne Lagerplatz (Wunsch Max)
+var towers_free_max := 1           # so viele Wachtürme darf man zusätzlich zur reparierten Ruine frei bauen
 # --- Bauen (Etappe 4 der Mauer) ---
 var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
 var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
