@@ -277,7 +277,7 @@ func on_enemy_died(e: Node3D, was_burning: bool) -> void:
 		_explode(e.global_position, 3.0, 8.0 * (1.0 + Config.skill_damage_per_level * (_lvl("ember") - 1)),
 				e, Config.ember_burn_dps)
 	if e.is_in_group("boss"):
-		player.find_talisman("dem Hauptmann")
+		player.find_talisman("dem Hauptmann" if int(e.get("tier")) == 0 else str(e.get("boss_name")).replace("Der ", "dem ").replace("Die ", "der "))
 	elif e.get("is_lost") and randf() < Config.lost_talisman_chance:
 		player.find_talisman("einem Verlorenen")
 

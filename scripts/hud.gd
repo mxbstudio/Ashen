@@ -436,7 +436,7 @@ func _draw_siege(font: Font) -> void:
 	var gate: Node3D = siege.gate
 	var w := 360.0
 	var x := (size.x - w) / 2.0
-	var y := 300.0
+	var y := 380.0   # unter den Menü-Knöpfen (vorher 300 – überlappte sie)
 	var title := "LETZTE BELAGERUNG" if siege.is_final else "BELAGERUNG"
 	if siege.raiding:
 		title = "EINBRUCH INS LAGER"
@@ -447,21 +447,25 @@ func _draw_siege(font: Font) -> void:
 		_draw_bar_at(font, x, y + 10, w, "Sie ziehen ab in %d s" % ceili(siege.raid_left),
 				siege.raid_left / maxf(Config.raid_time, 1.0), Color(0.8, 0.25, 0.2))
 	else:
-		_draw_bar_at(font, x, y + 10, w, "Tor  %d / %d" % [ceili(gate.hp), int(Config.gate_health)],
-				gate.hp / Config.gate_health, Color(0.75, 0.5, 0.3))
+		_draw_bar_at(font, x, y + 10, w, "%s  %d / %d" % [gate.level_name(), ceili(gate.hp), int(gate.max_hp())],
+				gate.hp / maxf(gate.max_hp(), 1.0), Color(0.75, 0.5, 0.3))
 	draw_string(font, Vector2(x, y + 82), "Angreifer: %d" % siege.attackers_left(),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.8))
 
 
 ## Lebensbalken des Bosses, sobald er kämpft.
 func _draw_boss(font: Font) -> void:
-	var boss := get_tree().get_first_node_in_group("boss")
-	if boss == null or not boss.is_engaged():
+	var boss: Node = null
+	for b in get_tree().get_nodes_in_group("boss"):
+		if b.is_engaged() and (boss == null or b.tier > boss.tier):   # Nacht-Boss vor dem Hauptmann
+			boss = b
+	if boss == null:
 		return
 	var col := UiStyle.column(size)
 	var w := col.size.x - 80.0
-	_draw_bar_at(font, col.position.x + 40.0, 280.0, w, "Der verwandelte Hauptmann",
-			boss.hp / boss.max_hp, Color(0.7, 0.15, 0.2))
+	var y := 480.0 if siege != null and siege.active else 380.0   # unter der Belagerungs-Anzeige
+	_draw_bar_at(font, col.position.x + 40.0, y, w, boss.boss_name,
+			boss.hp / boss.max_hp, Color(0.55, 0.2, 0.85) if boss.tier == 5 else Color(0.7, 0.15, 0.2))
 
 
 func _draw_bar_at(font: Font, x: float, y: float, w: float, label: String, frac: float, col: Color) -> void:

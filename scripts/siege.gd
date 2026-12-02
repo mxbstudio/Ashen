@@ -8,6 +8,8 @@
 ##      Config.raid_time Sekunden mit ihrer Beute abziehen.
 ## Hält das Tor in der letzten Nacht, ist das Spiel gewonnen. Fällt es, kommen sie in der nächsten Nacht wieder.
 ## Wer vorher den Hauptmann besiegt, hat es im letzten Sturm leichter.
+## Boss-Nächte (Wunsch Max 2.12.): alle Config.boss_night_every Nächte (10, 20, 30, 40) kommt ein Nacht-Boss mit,
+## in der letzten Nacht (50) der Avatar der Dunkelheit (siehe enemies/boss.gd). Die Belagerung endet erst, wenn auch er fällt.
 extends Node
 
 signal siege_started(final: bool)
@@ -17,6 +19,7 @@ const ArrowScript := preload("res://scripts/arrow.gd")
 const Crawler := preload("res://scripts/enemies/crawler.gd")
 const LightEater := preload("res://scripts/enemies/lighteater.gd")
 const Lost := preload("res://scripts/enemies/lost.gd")
+const BossScript := preload("res://scripts/enemies/boss.gd")
 
 @export var fortress: Node3D
 @export var fire: Node3D
@@ -39,6 +42,8 @@ var _escaped := 0                  # so viele sind mit Beute entkommen
 var _omen_announced := false
 var _announced_day := 1            # für die Morgen-Meldung „Heute Nacht: Belagerung!“
 var _rng := RandomNumberGenerator.new()
+var _boss_tier := 0                # Boss dieser Belagerung (0 = keiner) …
+var _boss_t := -1.0                # … erscheint nach so vielen Sekunden (−1 = schon da / keiner)
 
 
 func _ready() -> void:
@@ -63,6 +68,19 @@ func is_final_night() -> bool:
 	return fortress.day >= Config.nights_to_win
 
 
+## Welcher Boss kommt in Nacht n? 0 = keiner, 1–4 = Nacht-Bosse, 5 = Avatar der Dunkelheit (letzte Nacht).
+func boss_tier(n: int) -> int:
+	if n >= Config.nights_to_win:
+		return 5
+	if Config.boss_night_every <= 0 or n % Config.boss_night_every != 0:
+		return 0
+	return clampi(n / Config.boss_night_every, 1, 4)
+
+
+func boss_name(t: int) -> String:
+	return BossScript.TIERS[t][0] if BossScript.TIERS.has(t) else ""
+
+
 func omen_active() -> bool:
 	return not active and siege_tonight() and fortress.phase() == "free" \
 			and fortress.phase_left() <= Config.siege_warning
@@ -78,8 +96,13 @@ func _process(delta: float) -> void:
 	if fortress.day != _announced_day:
 		_announced_day = fortress.day
 		if siege_tonight():
-			get_tree().call_group("hud", "toast", "Die letzte Nacht – der letzte Sturm kommt!" if is_final_night()
-					else "Heute Nacht: Belagerung!")
+			var bt := boss_tier(fortress.day)
+			if is_final_night():
+				get_tree().call_group("hud", "toast", "Die letzte Nacht – der Avatar der Dunkelheit kommt!", 6.0)
+			elif bt > 0:
+				get_tree().call_group("hud", "toast", "Heute Nacht: Belagerung – und %s kommt mit!" % boss_name(bt), 6.0)
+			else:
+				get_tree().call_group("hud", "toast", "Heute Nacht: Belagerung!")
 	if not active and siege_tonight() and fortress.phase() == "night":
 		_start()
 	if omen_active():
@@ -119,7 +142,10 @@ func _start() -> void:
 	if is_final:
 		_to_spawn = Config.final_siege_size_boss if get_parent().get("boss_defeated") else Config.final_siege_size
 	else:
-		_to_spawn = Config.siege_size + Config.siege_growth * (count - 1)
+		_to_spawn = mini(Config.siege_size + Config.siege_growth * (count - 1) + Config.siege_per_stage * (fortress.stage() - 1),
+				maxi(Config.siege_size_max, Config.siege_size))
+	_boss_tier = boss_tier(fortress.day)
+	_boss_t = 9.0 if _boss_tier > 0 else -1.0   # der Boss kommt nach den ersten Gruppen
 	_spawn_t = 0.0
 	_enemies.clear()
 	spawner.enabled = false
@@ -135,6 +161,10 @@ func _start() -> void:
 
 
 func _spawn_step(delta: float) -> void:
+	if _boss_t >= 0.0:
+		_boss_t -= delta
+		if _boss_t < 0.0:
+			_spawn_boss()
 	if _to_spawn <= 0:
 		return
 	_spawn_t -= delta
@@ -158,10 +188,42 @@ func _spawn_step(delta: float) -> void:
 		_to_spawn -= 1
 
 
+func _spawn_boss() -> void:
+	var b: EnemyBase = BossScript.new()
+	b.configure(_boss_tier)
+	b.player = player
+	b.siege_gate = gate
+	b.raider = raiding
+	spawner.add_child(b)
+	b.global_position = Vector3(0, 0, -36)
+	b.home = b.global_position
+	_enemies.append(b)
+	get_tree().call_group("hud", "bell")
+	Sfx.play("omen", 3.0, 0.0)
+	get_tree().call_group("hud", "toast", "%s erscheint vor dem Tor!" % b.boss_name, 5.0)
+
+
+## Ein Boss ruft Kriecher aus der Dunkelheit (zählen als Angreifer).
+func summon(pos: Vector3, n: int) -> void:
+	if not active:
+		return
+	n = mini(n, Config.max_enemies + 4 - attackers_alive())
+	for i in n:
+		var e: EnemyBase = Crawler.new()
+		e.player = player
+		e.siege_gate = gate
+		e.raider = raiding
+		spawner.add_child(e)
+		var a := _rng.randf() * TAU
+		e.global_position = pos + Vector3(cos(a), 0, sin(a)) * 3.0
+		_enemies.append(e)
+
+
 ## Bewohner steigen auf den Wachturm und schießen von oben (nicht mehr unsichtbar „von der Mauer“).
 ## Ohne Wachturm schießt niemand – je höher der Turm, desto mehr Plätze (4 / 6 / 8).
 func _defend(delta: float) -> void:
 	fortress.update_defense()   # wer heimkommt, steigt hinauf
+	_guard_step(delta)
 	var shooters: Array = fortress.defenders()
 	if shooters.is_empty():
 		return
@@ -197,6 +259,35 @@ func _defend(delta: float) -> void:
 	Sfx.play_at("shoot", shooter.global_position, -10.0)
 
 
+var _guard_cd := {}               # Wache -> s bis zum nächsten Stich
+
+
+## Wachen am Tor (Etappe 10): stechen mit dem Speer nach dem nächsten Angreifer in Reichweite (auch durchs Tor).
+func _guard_step(delta: float) -> void:
+	for g in fortress.guards():
+		var cd: float = _guard_cd.get(g, 0.0) - delta
+		if cd > 0.0:
+			_guard_cd[g] = cd
+			continue
+		var best: Node3D = null
+		var best_d := Config.guard_reach
+		for e in _enemies:
+			if is_instance_valid(e) and e.is_alive():
+				var d: float = Vector2(e.global_position.x - g.global_position.x, e.global_position.z - g.global_position.z).length() - e.hit_radius
+				if d < best_d:
+					best_d = d
+					best = e
+		if best == null:
+			_guard_cd[g] = 0.3
+			continue
+		_guard_cd[g] = Config.guard_interval * randf_range(0.85, 1.15)
+		var dmg: float = Config.guard_damage * g.combat_factor()
+		g.train("kampf", Config.combat_xp_per_shot)
+		g.stab()
+		best.take_damage(dmg, null)
+		Sfx.play_at("hit", g.global_position, -12.0)
+
+
 ## Wird vom Pfeil der Bewohner aufgerufen.
 func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 	if is_instance_valid(target) and target.is_alive():
@@ -204,7 +295,7 @@ func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 
 
 func _check_end() -> void:
-	if _to_spawn > 0:
+	if _to_spawn > 0 or _boss_t >= 0.0:
 		return
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
@@ -246,7 +337,9 @@ func _end(held: bool) -> void:
 	raiding = false
 	active = false
 	fortress.end_defense()   # alle steigen vom Turm
+	_guard_cd.clear()
 	_to_spawn = 0
+	_boss_t = -1.0
 	spawner.enabled = true
 	gate.repair_full()
 	_omen_announced = false
@@ -273,7 +366,7 @@ func attackers_alive() -> int:
 
 ## Lebende Angreifer (für das HUD).
 func attackers_left() -> int:
-	var n := _to_spawn
+	var n := _to_spawn + (1 if _boss_t >= 0.0 else 0)
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
 			n += 1

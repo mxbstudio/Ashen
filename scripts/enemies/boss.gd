@@ -2,9 +2,37 @@
 ## - Nahkampfschlag mit kurzer Vorwarnung
 ## - Flächenangriff: roter Kreis an der Stelle des Hüters, nach 1,4 s schlägt es dort ein
 ## Wartet in seiner Arena. Entfernt sich der Hüter zu weit (oder stirbt), kehrt er zurück und heilt.
+##
+## Nacht-Bosse (Wunsch Max 2.12.): Mit `configure(tier)` wird daraus ein Boss, der mit der Belagerung ans Tor kommt
+## (tier 1–4 in den Nächten 10/20/30/40, tier 5 = Avatar der Dunkelheit in der letzten Nacht). Er schlägt aufs Tor ein,
+## bis der Held näher als Config.siege_boss_engage kommt – dann kämpft er gegen ihn. Fällt das Tor, dringt er mit ein.
 extends EnemyBase
 
 signal defeated
+
+## Aussehen und Fähigkeiten der Nacht-Bosse: Name, Rüstung, Haut, Größe, Tempo-Faktor, Flächenangriff alle … s,
+## Kriecher rufen alle … s (0 = nie; der Avatar nutzt Config.avatar_summon_interval).
+const TIERS := {
+	1: ["Der Torbrecher", Color(0.3, 0.26, 0.22), Color(0.36, 0.26, 0.22), 1.1, 1.0, 6.0, 0.0],
+	2: ["Die Schattenmutter", Color(0.24, 0.18, 0.3), Color(0.32, 0.22, 0.36), 1.15, 1.1, 6.0, 16.0],
+	3: ["Der Knochenfürst", Color(0.62, 0.58, 0.5), Color(0.5, 0.46, 0.4), 1.2, 1.4, 4.5, 0.0],
+	4: ["Der Fürst der Nacht", Color(0.12, 0.08, 0.1), Color(0.35, 0.1, 0.12), 1.3, 1.25, 4.5, 14.0],
+	5: ["Avatar der Dunkelheit", Color(0.04, 0.03, 0.06), Color(0.1, 0.05, 0.14), 1.7, 1.15, 4.0, 1.0],
+}
+
+var tier := 0                      # 0 = der Hauptmann in seiner Arena
+var boss_name := "Der verwandelte Hauptmann"
+var _k := 1.0                      # Größe
+var _area_every := 0.0
+var _summon_every := 0.0
+var _summon_t := 6.0
+var _engaged_once := false
+
+
+## Vor dem Hinzufügen aufrufen: macht aus dem Hauptmann einen Nacht-Boss (1–4) oder den Avatar (5).
+func configure(t: int) -> void:
+	tier = clampi(t, 1, 5)
+	boss_name = TIERS[tier][0]
 
 enum State { IDLE, CHASE, MELEE, AREA, RECOVER }
 
@@ -23,11 +51,34 @@ var _windup := 1.0
 func _build() -> void:
 	max_hp = Config.hp_boss
 	speed = Config.boss_speed
-	hit_radius = 1.3
-	xp = Config.xp_boss
+	_area_every = Config.boss_area_interval
+	var armor_col := Color(0.22, 0.22, 0.25)
+	var flesh_col := Color(0.3, 0.22, 0.24)
+	if tier > 0:
+		var d: Array = TIERS[tier]
+		armor_col = d[1]
+		flesh_col = d[2]
+		_k = d[3]
+		speed *= d[4]
+		_area_every = d[5]
+		_summon_every = Config.avatar_summon_interval if tier == 5 else d[6]
+		if tier == 5:
+			max_hp = Config.avatar_hp
+			power = Config.avatar_damage
+		else:
+			max_hp = Config.siege_boss_hp + Config.siege_boss_hp_step * (tier - 1)
+			power = 1.0 + Config.siege_boss_damage_step * tier
+		gate_dps = Config.siege_boss_gate_dps * (1.5 if tier == 1 else 1.0)
+		hunts_residents = true
+		hunt_damage = Config.boss_melee_damage * 0.6
+		xp = Config.xp_boss * (1 + tier)
+		_state = State.CHASE
+	hit_radius = 1.3 * _k
+	if tier == 0:
+		xp = Config.xp_boss
 	add_to_group("boss")
-	var armor := make_mat(Color(0.22, 0.22, 0.25))
-	var flesh := make_mat(Color(0.3, 0.22, 0.24))
+	var armor := make_mat(armor_col)
+	var flesh := make_mat(flesh_col)
 	var body := CapsuleMesh.new()
 	body.radius = 1.2
 	body.height = 3.6
@@ -53,8 +104,27 @@ func _build() -> void:
 	helm.radius = 0.55
 	helm.height = 1.0
 	add_mesh(helm, armor, Vector3(0, 3.9, 0.1))
+	if tier >= 4:
+		# Hörner
+		var horn := CylinderMesh.new()
+		horn.top_radius = 0.0
+		horn.bottom_radius = 0.16
+		horn.height = 1.0
+		for side in [-1, 1]:
+			var h := add_mesh(horn, armor, Vector3(side * 0.4, 4.45, 0.0))
+			h.rotation.z = -side * 0.5
 	add_eyes(3.95, 0.5, 0.2, 0.09)
-	add_collision(1.2, 3.6)
+	model.scale = Vector3.ONE * _k
+	add_collision(1.2 * _k, 3.6 * _k)
+	if tier == 5:
+		# der Avatar trägt sein eigenes, violettes Zwielicht mit sich
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(0.55, 0.2, 0.9)
+		glow.light_energy = 1.4
+		glow.omni_range = 9.0
+		glow.shadow_enabled = false
+		glow.position = Vector3(0, 4.0, 0)
+		add_child(glow)
 	_warn = MeshInstance3D.new()
 	var disc := CylinderMesh.new()
 	disc.top_radius = 1.0
@@ -73,17 +143,51 @@ func _build() -> void:
 
 
 func _bar_height() -> float:
-	return 4.8
+	return 4.8 * _k
 
 
 func is_engaged() -> bool:
+	if tier > 0:
+		return is_alive()   # Nacht-Bosse zeigen ihren Balken, solange sie leben
 	return _state != State.IDLE and is_alive()
 
 
 func _die() -> void:
 	_warn.visible = false
 	super._die()
+	if tier > 0:
+		get_tree().call_group("hud", "toast", "%s ist gefallen!" % boss_name, 4.0)
+		Sfx.play("bell", 0.0, 0.0)
 	defeated.emit()
+
+
+## Nacht-Boss: bleibt am Tor, bis der Held nah genug herankommt (weiter als normale Angreifer).
+func _in_siege_mode() -> bool:
+	if tier == 0 or siege_gate == null or not is_instance_valid(siege_gate) or not siege_gate.is_intact():
+		return false
+	if player_available() and flat_to_player().length() < Config.siege_boss_engage:
+		return false
+	return true
+
+
+## Im Lager: ein Boss plündert nicht und flieht nicht mit Beute – er geht auf den Held los
+## (lebt der nicht, jagt er Bewohner wie die anderen Eindringlinge).
+func _raid_think(delta: float) -> Vector3:
+	if tier > 0 and player_available():
+		return _think(delta)
+	_loot = 0
+	return super._raid_think(delta)
+
+
+func _process(delta: float) -> void:
+	if tier == 0 or not is_alive() or _summon_every <= 0.0:
+		return
+	_summon_t -= delta
+	if _summon_t <= 0.0:
+		_summon_t = _summon_every
+		var n := 3 if tier == 5 else 2
+		get_tree().call_group("siege", "summon", global_position, n)
+		Sfx.play_at("omen", global_position, 0.0)
 
 
 func _think(delta: float) -> Vector3:
@@ -92,8 +196,11 @@ func _think(delta: float) -> Vector3:
 	var have_player := player_available()
 	var to_p := flat_to_player() if have_player else Vector3.ZERO
 	var d := to_p.length()
-	# Leine: zu weit weg oder Hüter tot -> zurück und heilen
-	if not have_player or (player.global_position - home).length() > Config.boss_leash:
+	if tier > 0 and not have_player:
+		_warn.visible = false
+		return Vector3.ZERO
+	# Leine: zu weit weg oder Hüter tot -> zurück und heilen (nur der Hauptmann in seiner Arena)
+	if tier == 0 and (not have_player or (player.global_position - home).length() > Config.boss_leash):
 		_warn.visible = false
 		_state = State.IDLE
 		if to_home.length() > 0.5:
@@ -111,13 +218,13 @@ func _think(delta: float) -> Vector3:
 		State.CHASE:
 			_area_cd -= delta
 			if _area_cd <= 0.0:
-				_area_cd = Config.boss_area_interval
-				_begin_strike(player.global_position, Config.boss_area_radius,
+				_area_cd = _area_every
+				_begin_strike(player.global_position, Config.boss_area_radius * (1.3 if tier == 5 else 1.0),
 						Config.boss_area_damage, Config.boss_area_windup)
 				_state = State.AREA
 				return Vector3.ZERO
-			if d < Config.boss_melee_reach:
-				_begin_strike(global_position + to_p.normalized() * 2.0, 2.0,
+			if d < Config.boss_melee_reach * _k:
+				_begin_strike(global_position + to_p.normalized() * 2.0 * _k, 2.0 * _k,
 						Config.boss_melee_damage, Config.boss_melee_windup)
 				_state = State.MELEE
 				return Vector3.ZERO

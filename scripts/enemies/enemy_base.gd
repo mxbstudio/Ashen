@@ -347,7 +347,7 @@ func _siege_think(delta: float) -> Vector3:
 				_siege_best = INF
 				global_position = siege_gate.global_position + Vector3(randf_range(-5, 5), 0, -7.0)
 		return v.normalized() * speed
-	siege_gate.take_damage(gate_dps * power * delta)
+	siege_gate.take_damage(gate_dps * (1.0 + (power - 1.0) * Config.gate_power_share) * delta)   # Torschaden wächst nur gedämpft mit
 	if randf() < delta * 1.5:
 		Sfx.play_at("gate", global_position, -8.0)
 	# kleines Wackeln beim Schlagen

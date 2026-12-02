@@ -293,15 +293,32 @@ var troop2_day := 4                # Trupp 2 „Hauptzug“ (Ochsenkarren) kommt
 var troop3_day := 8                # Trupp 3 „Nachzügler“ (langsam wegen Vieh)
 
 # --- Belagerung ------------------------------------------------------------
-var nights_to_win := 10           # Ziel (v0.6): so viele Nächte überleben – die letzte Nacht bringt den letzten Sturm
+var nights_to_win := 50           # Ziel: so viele Nächte überleben (Wunsch Max 2.12., vorher 10) – in der letzten kommt der Avatar der Dunkelheit
 var siege_first_night := 2         # erste Belagerung in dieser Nacht (keine lange Schonfrist – Max) …
 var siege_every := 1               # … danach jede Nacht (Balancing 30.11., vorher jede 2.) und immer in der letzten Nacht
 var siege_warning := 30.0          # s Vorzeichen (vor Beginn der Nachtruhe)
 var gate_health := 200.0
 var siege_size := 16               # Gegner in der ersten Belagerung (vorher 18, dafür jetzt jede Nacht)
-var siege_growth := 4              # jede weitere Belagerung: so viele mehr (vorher 6)
-var final_siege_size := 60         # letzter Sturm in der letzten Nacht … (vorher 40)
-var final_siege_size_boss := 42    # … so groß, wenn der Hauptmann vorher besiegt wurde (vorher 26)
+var siege_growth := 1              # jede weitere Belagerung: so viele mehr (vorher 2; dazu siege_per_stage je Ausbaustufe)
+var siege_size_max := 70           # mehr Angreifer bringt eine normale Belagerung nie (ab ca. Nacht 28)
+var final_siege_size := 90         # letzter Sturm in der letzten Nacht … (vorher 60)
+var final_siege_size_boss := 70    # … so groß, wenn der Hauptmann vorher besiegt wurde (vorher 42)
+# Tor ausbauen (Etappe 10): Stufe 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor, 4 Eisentor – als Baustelle neben dem Tor
+var gate_health_2 := 400.0         # Torleben Bohlentor (Stufe 1: gate_health)
+var gate_health_3 := 700.0         # beschlagenes Tor
+var gate_health_4 := 1000.0        # Eisentor
+var gate_stage_2 := 2              # ab dieser Ausbaustufe des Dorfs möglich
+var gate_stage_3 := 5
+var gate_stage_4 := 6
+var gate_power_share := 0.5        # Torschaden wächst nur zur Hälfte mit der Gegnerstärke (Tag 30: ×1,87 statt ×2,74)
+# Wachen (Etappe 10): Bewohner mit Speeren aus dem Lager stehen bei Belagerungen innen am Tor und stechen zu
+var guard_stage := 2               # ab dieser Ausbaustufe
+var guard_posts := 4               # Plätze am Tor (+ 2 je Torstufe über 1)
+var guard_damage := 4.0            # Schaden je Stich (× Kampftraining)
+var guard_interval := 2.0          # s zwischen zwei Stichen einer Wache
+var guard_reach := 4.5             # m – so weit reicht der Speer (durchs Tor)
+var smithy_spears_from_tools := 4  # Schmiede: liegen so viele Werkzeuge im Lager, schmiedet sie Speere, solange Wachen keinen haben
+var siege_per_stage := 3           # Belagerung: so viele Angreifer mehr je Ausbaustufe über 1
 var siege_batch := 4               # so viele erscheinen auf einmal
 var siege_batch_interval := 3.0    # s zwischen zwei Gruppen
 var gate_dps_crawler := 2.4        # Schaden pro Sekunde am Tor (Balancing 30.11.: ×1,5)
@@ -317,7 +334,7 @@ var raid_loot := 4                 # so viele Waren schleppt ein Eindringling vo
 var raid_plunder_seconds := 1.5    # s je geraubter Ware
 var raid_hunt_range := 14.0        # m – so weit suchen Eindringlinge im Lager nach Bewohnern
 var raid_damage_factor := 0.75     # Schaden der Eindringlinge an Bewohnern im Lager (× zum Schaden draußen)
-var enemy_power_per_day := 0.08    # Gegner werden jeden Tag stärker: Leben und Schaden +8 % je Tag (Tag 10: ×1,72)
+var enemy_power_per_day := 0.06    # Gegner werden jeden Tag stärker: Leben und Schaden +6 % je Tag (Tag 10: ×1,54, Tag 30: ×2,74, Tag 50: ×3,94; vorher 0,08 bei 10 Nächten)
 
 # --- Leuchtfeuer ------------------------------------------------------------
 var beacon_light_radius := 7.0
@@ -372,6 +389,17 @@ var boss_area_radius := 3.5
 var boss_area_windup := 1.4        # s Vorwarnung (roter Kreis)
 var boss_area_interval := 6.0      # s zwischen zwei Flächenangriffen
 var xp_boss := 40
+# Nacht-Bosse (Wunsch Max 2.12.): alle boss_night_every Nächte kommt mit der Belagerung ein Boss ans Tor,
+# in der letzten Nacht der Avatar der Dunkelheit. Leben: siege_boss_hp + siege_boss_hp_step × (Nummer − 1).
+var boss_night_every := 10
+var siege_boss_hp := 900.0
+var siege_boss_hp_step := 500.0    # Nacht 10: 900, 20: 1400, 30: 1900, 40: 2400
+var siege_boss_damage_step := 0.25 # Schaden × (1 + Schritt × Nummer): Nacht 10 ×1,25 … Nacht 40 ×2
+var siege_boss_gate_dps := 5.0     # Torschaden pro Sekunde (× Schaden-Faktor des Bosses; Torbrecher ×1,5)
+var siege_boss_engage := 7.0       # m – so nah muss der Held sein, damit der Boss vom Tor ablässt und ihn angreift
+var avatar_hp := 4000.0            # Avatar der Dunkelheit (Nacht 50)
+var avatar_damage := 2.5           # Schaden × (wie siege_boss_damage_step)
+var avatar_summon_interval := 12.0 # s – ruft so oft Kriecher aus der Dunkelheit
 
 # --- Skills (Cast-Zeiten in s) --------------------------------------------
 var cast_sickle := 0.8
@@ -565,6 +593,7 @@ var sight_range := 24.0            # m – weiter weg sieht man nichts (auch kei
 
 # --- Kamera ----------------------------------------------------------------
 var camera_width := 14.0           # wie viele Meter waagerecht ins Bild passen (Hochformat)
+var ui_scale_pc := 0.7            # Bedienung am PC (nicht am Handy) so groß (Wunsch Max 2.12.: Knöpfe und Leiste waren zu groß)
 var camera_follow := 0.0           # 0 = Kamera klebt direkt am Hüter; >0 = weiches Folgen
 
 # --- Touch-Steuerung -------------------------------------------------------

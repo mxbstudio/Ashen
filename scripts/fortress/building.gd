@@ -69,7 +69,7 @@ const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "granary": "Kornspei
 		"butcher": "Schlachter", "smokehouse": "Räucherkammer", "dairy": "Milchkammer", "sheepfold": "Schafstall",
 		"flax": "Flachsfeld", "weaver": "Weberei", "saltworks": "Salzsiederei",
 		"quarry": "Steinbruch", "mill": "Wassermühle", "tannery": "Gerberei", "apiary": "Imkerei", "church": "Kirche",
-		"commons": "Gemeinschaftslager"}
+		"commons": "Gemeinschaftslager", "gatework": "Torverstärkung"}
 var _rest_why := ""
 var _mill_wheel: Node3D            # Wassermühle: das Rad dreht sich                # Werkstätten (Etappe 8): warum sie gerade ruhen
 
@@ -112,6 +112,9 @@ func my_recipe() -> Dictionary:
 	if kind == "bakery" and fort and fort.has_method("has_built") and fort.has_built("mill"):
 		return {"in": {"mehl": 2, "holz": Config.bakery_wood}, "out": "brot", "n": Config.bakery_flour_bread,
 				"secs": Config.bakery_seconds * Config.bakery_flour_factor}
+	if kind == "smithy" and fort and fort.has_method("spears_wanted") and fort.spears_wanted() > 0:
+		# Etappe 10: Speere für die Wachen, solange genug Werkzeug im Lager liegt
+		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
 	if kind == "quarry" and fort and fort.has_method("millstones_wanted") and fort.millstones_wanted() > 0.0:
 		return {"in": {}, "out": "muehlstein", "n": 1, "secs": Config.quarry_seconds * Config.millstone_stone}
 	return recipe(kind)
@@ -362,6 +365,10 @@ func put(k: String, n: int) -> int:
 
 ## Material für die Baustelle: Gut -> Menge. Ruinen zu reparieren ist günstiger.
 func build_cost() -> Dictionary:
+	if kind == "gatework":   # Etappe 10: Material für die nächste Torstufe
+		var fort := get_parent()
+		var l: int = fort.gate_level() + 1 if fort and fort.has_method("gate_level") else 2
+		return fort.GATE_COSTS.get(l, {"holz": 1}).duplicate() if fort else {"holz": 1}
 	if ruin_id != "":
 		return RUIN_COST.get(ruin_id, {"holz": 3}).duplicate()
 	return kind_cost(kind, cells)

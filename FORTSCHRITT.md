@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – Etappe 9 „Stufen 6–7“ (Schlachter, Räucherkammer, Milchkammer, Schafstall, Flachsfeld, Weberei, Salzsiederei an der Solequelle, Steinbruch, Wassermühle am Bach, Gerberei, Imkerei, Kirche, Gemeinschaftslager; Verderben, Kleidung, Vielfalt-Bonus) und Etappe 8 „Stufen 4–5“ zum Testen. Danach kommt Etappe 10 „Stufe 8 + Endsturm“. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu: Partie 50 Nächte mit Nacht-Bossen (10/20/30/40) und Avatar der Dunkelheit in Nacht 50, Zoom, kleinere PC-Bedienung (Build #103), Tor ausbauen + Wachen mit Speeren (Build #104). Zum Testen: Etappe 9 „Stufen 6–7“ (Schlachter, Räucherkammer, Milchkammer, Schafstall, Flachsfeld, Weberei, Salzsiederei an der Solequelle, Steinbruch, Wassermühle am Bach, Gerberei, Imkerei, Kirche, Gemeinschaftslager; Verderben, Kleidung, Vielfalt-Bonus) und Etappe 8 „Stufen 4–5“ zum Testen. Danach kommt Etappe 10 „Stufe 8 + Endsturm“. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,16 +15,17 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Max' Rückmeldung zu Etappen 8 und 9, zur Energie (sinkt nur noch bei Arbeit) und zur Tilt-Shift-Optik (Build #100) einholen** (Chat vom 30.11./1.12., vierter Chat): Laufen Brot/Bier, die
-Werkzeug-Kette (Mine → Rennofen → Schmiede), Salz/Räuchern/Käse, Textil (Schafe/Flachs → Weberei → Stoff), Leder,
-Mühle und Kirche? Ist das Verderben (10 % am Tag) zu hart? Werte im Werte-Menü (Abschnitte „Brot, Bier, Werkzeug
-(Stufen 4–5)“ und „Vorrat, Textil, Mühle (Stufen 6–7)“).
-**Offene Frage an Max (noch nicht beantwortet):** Das Spiel endet nach **10 Nächten** (`nights_to_win`), die Stufen 4–7
-brauchen 20/28/35/45 Bewohner – in 10 Tagen nicht zu schaffen. Geplant waren 40–50 Tage. Das gehört zu Etappe 10.
-Danach **Etappe 10 „Stufe 8 + Endsturm“** (Whiteboard Spalte „8 Vollversorgt“, 55–95 Bewohner): Obstgarten,
-Fischteich, Töpferei, Dorffest; **Anstürme an Stufen/Tage koppeln**, Partie 40–50 Tage, letzter großer Sturm;
-**Wachen aus den Reservewaffen** (Speere, Bögen); Balance im Werte-Menü. Dazu noch offen: **Hund** (warnt vor
-Angriffen), Fischer (der Bach ist jetzt da!), Lehmhütte, Erz/Holz **vor der Mauer** mit Begleitschutz.
+**Stand nach dem fünften Chat (1./2.12., Build #104):** Zoom, Partie 50 Nächte mit Nacht-Bossen und Avatar,
+kleinere PC-Bedienung, **Tor ausbauen + Wachen + Belagerung an Ausbaustufe gekoppelt** (Etappe 10, erster Teil).
+**Zuerst Max' Rückmeldung einholen** zu: Etappen 8/9 (Brot/Bier, Werkzeug-Kette Mine → Rennofen → Schmiede,
+Salz/Räuchern/Käse, Textil, Leder, Mühle, Kirche, Verderben 10 %/Tag), Energie, Tilt-Shift, Zoom, Bossen, Tor/Wachen.
+Fragen: Hält das Tor jetzt lange genug? Sind die Wachen zu stark/schwach? Ist der Avatar schaffbar?
+Werte im Werte-Menü (Abschnitt „Belagerung“).
+**Danach Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“** (Whiteboard Spalte 8, 55–95 Bewohner): Obstgarten,
+Fischteich, Töpferei, Dorffest. Dazu noch offen: **Hund** (warnt vor Angriffen), **Fischer** (am Bach),
+Lehmhütte, Erz/Holz **vor der Mauer** mit Begleitschutz, **Bogenschützen-Wachen** (Bögen aus dem Lager; bisher
+schießen Bewohner mit Bogen nur vom Wachturm). Langfristig: eine ganze 50-Tage-Partie durchspielen und die Kurve
+(Gegnerstärke, Torleben, Bosse) im Werte-Menü nachziehen.
 - Technik-Hinweise: Werkstätten mit Rezept `Building.recipe(kind)` (`in`, `out`, `n`, `secs`, optional `any` = eine
   Zutat reicht), im Spiel `my_recipe()` (Backhaus mit Mühle → Mehl, Steinbruch → Mühlstein, solange
   `fortress.millstones_wanted()` > 0), `is_crafter()`, `_craft()`, `_craft_rest()`. Träger: `input_goods()` /
@@ -73,7 +74,7 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 | 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | zum Testen (Build #86) |
 | 8 | Stufen 4–5: Brot, Bier, Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus | groß | zum Testen |
 | 9 | Stufen 6–7: Schlachter, Räucherkammer, Salz, Textil, Leder, Steinbruch → Mühle, Kirche, Vielfalt-Bonus | groß | zum Testen |
-| 10 | Stufe 8 + Endsturm: Anstürme an Stufen/Tage gekoppelt, Wachen, Balance im Werte-Menü | mittel | offen |
+| 10 | Stufe 8 + Endsturm: Anstürme an Stufen/Tage gekoppelt, Wachen, Balance im Werte-Menü | mittel | erster Teil zum Testen: 50 Nächte, Nacht-Bosse, Avatar, Tor ausbauen, Wachen (Build #104); offen: Stufe 8 |
 
 **Erster Meilenstein = Etappen 1–5:** Ankunft an der Mauer spielbar (3 Trupps, getragene Waren, Stufe 1).
 Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/Stein, Gebäude, Zonen)
@@ -541,6 +542,74 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   „Tilt-Shift: scharfer Streifen“ (`miniature_inner` 0,1 = halbe Streifenhöhe als Anteil der Bildhöhe),
   „Tilt-Shift: Übergang“ (`miniature_soft` 0,3, neu). `Config.SETTINGS_VERSION` = 4 (gemerkte Werte werden einmal
   verworfen, weil „scharfe Mitte“ jetzt etwas anderes bedeutet).
+
+### Tor ausbauen, Wachen, Belagerung an Ausbaustufe gekoppelt (Etappe 10, erster Teil, 2.12.)
+- **Tor ausbauen:** Steht der Held innen am Tor, erscheint der Knopf **„Tor verstärken“** (Taste F). Er legt eine
+  Baustelle **„Torverstärkung“** rechts neben dem Tor an (`fortress.GATEWORK_POS`, freigehaltener Platz in
+  `CORE_AREAS`); Träger bringen das Material, Bauleute bauen – danach ist das Tor eine Stufe stärker (und heil).
+  Stufen und Material (`fortress.GATE_COSTS`):
+  | Stufe | Tor | Leben | Material | ab Ausbaustufe |
+  |---|---|---|---|---|
+  | 1 | Holztor | 200 (`gate_health`) | – | – |
+  | 2 | Bohlentor | 400 (`gate_health_2`) | 8 Holz, 6 Stein | 2 (`gate_stage_2`) |
+  | 3 | Beschlagenes Tor | 700 (`gate_health_3`) | 10 Bretter, 4 Eisen | 5 (`gate_stage_3`) |
+  | 4 | Eisentor | 1000 (`gate_health_4`) | 8 Eisen, 10 Stein, 6 Bretter | 6 (`gate_stage_4`) |
+  Ab Stufe 3 Eisenbänder am Tor. Die Torstufe steht im Spielstand (`siege.gate_level`). Die HUD-Anzeige nennt das Tor.
+- **Torschaden wächst nur gedämpft** mit der Gegnerstärke: `gate_power_share` **0,5** (Tag 30: ×1,87 statt ×2,74).
+- **Wachen:** Ab Ausbaustufe 2 (`guard_stage`) stellen sich bei Belagerungen Bewohner mit **Speeren aus dem Lager**
+  innen ans Tor (Plätze `guard_posts` **4** + 2 je Torstufe über 1, höchstens so viele wie Speere im Lager). Sie stechen
+  durchs Tor nach dem nächsten Angreifer in **4,5 m** (`guard_reach`): **4 Schaden** × Kampftraining alle **2 s**
+  (`guard_damage`, `guard_interval`), werden dabei besser (Kampf-Übung). Wachen fliehen beim Einbruch nicht, sie halten
+  ihren Platz. Sichtbarer Speer und Stoß-Bewegung. Technik: `fortress.guard_slots()/guard_count()/guards()`,
+  `resident.is_guard()/stab()`, `siege._guard_step()`; `fortress.defenders()` zählt nur noch die Turm-Schützen.
+- **Die Schmiede schmiedet Speere** (1 Eisen + 1 Holz → 1 Speer), solange Wachen ohne Speer sind und mindestens
+  **4 Werkzeuge** im Lager liegen (`smithy_spears_from_tools`), sonst Werkzeug wie bisher (`fortress.spears_wanted()`).
+- **Belagerung an Ausbaustufe gekoppelt:** Angreifer = `siege_size` 16 + `siege_growth` **1** je Belagerung (vorher 2)
+  + `siege_per_stage` **3** je Ausbaustufe über 1, höchstens 70. Wer das Dorf ausbaut, bekommt mehr Gegner – hat dafür
+  aber Turm, Wachen und ein stärkeres Tor.
+- Getestet (Testskript): Torverstärkung wird gebracht und gebaut (Holztor → Bohlentor), 6–8 Wachen ziehen ans Tor
+  und stechen (im Test mit 6 Schaden: 17 → 4 Angreifer in wenigen Sekunden – deshalb auf 4 Schaden / 2 s gesenkt).
+
+### Partie 50 Nächte, Nacht-Bosse (Wunsch Max, 2.12., fünfter Chat)
+- `nights_to_win` 10 → **50**. Damit die Belagerungen nicht ausufern: `siege_growth` 4 → **2**, neu `siege_size_max`
+  **70** (ab ca. Nacht 28), letzter Sturm `final_siege_size` 60 → **90** (mit besiegtem Hauptmann 42 → **70**),
+  `enemy_power_per_day` 0,08 → **0,06** (Tag 10 ×1,54, Tag 30 ×2,74, Tag 50 ×3,94).
+- **Nacht-Bosse** (`boss_night_every` 10): In den Nächten 10/20/30/40 kommt ~9 s nach Beginn der Belagerung ein Boss
+  ans Tor: **Der Torbrecher** (schlägt das Tor ×1,5), **Die Schattenmutter** (ruft Kriecher), **Der Knochenfürst**
+  (schneller, häufiger Flächenangriff), **Der Fürst der Nacht** (Hörner, ruft Kriecher, schnell). Leben
+  `siege_boss_hp` 900 + `siege_boss_hp_step` 500 je Boss, Schaden ×1,25 … ×2 (`siege_boss_damage_step` 0,25),
+  Torschaden `siege_boss_gate_dps` 5/s × Schaden-Faktor. Er lässt vom Tor ab, wenn der Held näher als 7 m kommt
+  (`siege_boss_engage`). Die Belagerung endet erst, wenn auch er fällt. Fällt das Tor, kommt er mit ins Lager, plündert
+  aber nicht, sondern geht auf den Held los; nach `raid_time` zieht er mit den anderen ab.
+- **Nacht 50: Avatar der Dunkelheit** – riesig (×1,7), schwarz mit violettem Zwielicht und Hörnern, `avatar_hp`
+  4000, Schaden ×2,5 (`avatar_damage`), größerer Flächenangriff alle 4 s, ruft alle 12 s drei Kriecher
+  (`avatar_summon_interval`; höchstens bis 4 über `max_enemies`). Sieg = Avatar und alle Angreifer besiegt, Tor hält.
+  Fällt das Tor, kommt er in der nächsten Nacht wieder.
+- Morgen-Meldung nennt den Boss („Heute Nacht: Belagerung – und Der Torbrecher kommt mit!“). Lebensbalken mit Namen
+  unter der Belagerungs-Anzeige (die Anzeige liegt jetzt bei y 380 statt 300 und überdeckt die Menü-Knöpfe nicht mehr).
+  Der Hauptmann in der Arena bleibt wie bisher (optional, macht den letzten Sturm kleiner).
+- Werte-Menü „Belagerung“: Boss alle … Nächte, Nacht-Boss Leben/+je Boss/Torschaden, Avatar Leben/Schaden,
+  Angreifer höchstens. Technik: `boss.gd` `configure(tier)` + `TIERS`, `siege.boss_tier(n)`, `siege.summon(pos, n)`.
+- Getestet (Testskript, Nacht 10/20/50 erzwungen): Boss erscheint, greift Tor und Held an, Avatar ruft Kriecher.
+  Nicht getestet: eine ganze Partie über 50 Tage.
+
+### Bedienung am PC kleiner (Wunsch Max, 2.12.)
+- Am PC (nicht Handy/Tablet) wird die ganze Bedienung verkleinert: `ui_scale_pc` **0,7** (Werte-Menü „Bedienung am PC:
+  Größe“, 0,4–1,2). Umsetzung über `content_scale_factor` des Fensters in `UiStyle.apply_ui_scale()` – trifft alle
+  Knöpfe, Menüs, HUD und die Skill-Leiste auf einmal; die 3D-Welt bleibt gleich. Am Handy immer 1.
+
+### Zoom (Wunsch Max, 1.12., fünfter Chat)
+- Max möchte herauszoomen bzw. den Ausschnitt einstellen können. Neu: `scripts/ui/zoom_buttons.gd` (Knoten
+  `UI/ZoomButtons`, letzter Knoten unter `UI`, damit er alle Finger mitbekommt).
+- **Handy:** zwei Finger auseinander/zusammenziehen (erst ab 40 px Bewegung, damit Joystick + Dash nicht ausgelöst
+  wird; Finger auf Dash/Trank und auf Knöpfen zählen nicht) oder Knöpfe **„+“ / „−“** am rechten Rand.
+  Beim Zoomen mit zwei Fingern bleibt der Held stehen (Joystick wird losgelassen).
+- **PC:** Mausrad, Tasten **+ / −** (auch Ziffernblock), Touchpad-Geste.
+- Verstellt wird `camera_width` (Start 14 m), jetzt **8–32 m** (vorher im Werte-Menü 8–26). Der Wert wird im
+  Browser gemerkt (1 s nach dem letzten Zoomen). Auf dem Turm kommen wie bisher 5 m dazu.
+- Einschränkungen: Weit herausgezoomt sieht man mehr Gelände – Gegner erscheinen weiterhin ab 14 m Abstand
+  (`spawn_min_distance`), im Dunkeln sind sie aber durch die Sicht verborgen. Mehr Bildausschnitt kann am Handy
+  etwas mehr Leistung kosten. Namen und Lebensbalken bleiben gleich groß.
 
 Spielen im Handy-Browser: **https://mxbstudio.github.io/Ashen/**
 Die Build-Nummer oben links im Spiel (z. B. `#5 (abc1234)`) zeigt, welcher Stand geladen ist.
