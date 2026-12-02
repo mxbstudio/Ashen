@@ -15,7 +15,7 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Neunter Chat:** Pfeile eingeführt, Essen je Sorte + Abwechslung, Hund 5 s (siehe Abschnitte). **Zuerst Max fragen:** Essen (Werte, Abwechslung spürbar?), reicht der Pfeil-Vorrat, fühlen sich die Steine fair an, sammeln die Bewohner schnell genug ein, sind die Bewohner jetzt langsam genug? Danach wie geplant **Runen-Entwurf**.
+**Stand nach dem neunten Chat (2.12., Build #123):** Pfeile eingeführt, Essen je Sorte + Abwechslung, Hund 5 s (siehe Abschnitte). **Offene Frage an Max:** Soll auch die bestehende Morgen-Meldung „Heute Nacht: Belagerung!“ (`siege.gd`, `_announced_day`) weg? Max sagte „eine Meldung, dass heute Nacht belagert wird, finde ich nicht gut – man ist selbst schuld, wenn man es verpennt“; bisher nur für Pfeile umgesetzt. **Zuerst Max fragen:** Essen (Werte, Abwechslung spürbar?), reicht der Pfeil-Vorrat, fühlen sich die Steine fair an, sammeln die Bewohner schnell genug ein, sind die Bewohner jetzt langsam genug? Danach wie geplant **Runen-Entwurf**.
 **Stand nach dem achten Chat (2.12., Build #119):** Fokus-Matrix repariert (Klick kam doppelt an), **Alchemist +
 Kräutergarten** (Tränke aus dem Lager), **Hundehütte** (Hund bellt 15 s vor Belagerungen, kein Flackern/Grollen mehr),
 **6 Ausrüstungsplätze** (Helm, Kettenhemd, Schwert, Handschuhe, Beinschienen, Stiefel aus Schmiede und Gerberei),
