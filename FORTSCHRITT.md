@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (siebter Chat): Nachbarn beliefern sich direkt, zweiter Wachturm (Build #112). Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (siebter Chat): Nachbarn beliefern sich direkt, zweiter Wachturm (Build #112), Fokus-Matrix + Mindestvorrat statt Vorrang-Knöpfen (Build #114). Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -18,7 +18,7 @@
 **Stand nach dem sechsten Chat (2.12., Build #110):** Fix „Gebäude erst ab passender Ausbaustufe“, Vorrang-Knöpfe im Bewohner-Menü, Tor-Knopf verschoben, **Talentbaum + Rüstung** (Menü „Talente“), Labung 25 %, Angriffstempo der Bewohner wächst mit Übung und **Etappe 10,
 zweiter Teil „Stufe 8 Vollversorgt“** (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest). Damit sind alle 8 Stufen
 des Whiteboards gebaut.
-**Zuerst Max' Rückmeldung einholen** zu: Talentbaum (Werte passend? mehr Talente?), Rüstung, Angriffstempo der Bewohner, Stufe 8 (Dorffest – zu teuer/zu billig? Töpfe spürbar?), Stufensperre im Baumenü,
+**Zuerst Max' Rückmeldung einholen** zu: Fokus-Matrix + Mindestvorrat, Nachbarn beliefern sich, zweiter Wachturm, Talentbaum (Werte passend? mehr Talente?), Rüstung, Angriffstempo der Bewohner, Stufe 8 (Dorffest – zu teuer/zu billig? Töpfe spürbar?), Stufensperre im Baumenü,
 Etappen 8/9, Tor/Wachen/Bosse. Fragen: Hält das Tor lange genug? Wachen zu stark/schwach? Avatar schaffbar?
 **Gemerkt für später:** Runen + Runenwörter + Ausrüstungsplätze (siehe „Für eine spätere Etappe gemerkt“) – bei der Planung ansprechen.
 **Danach offen (Etappe 10 Rest / neue Etappe):** **Hund** (warnt vor Angriffen), **Fischer am Bach**, Lehmhütte,
@@ -540,6 +540,29 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   „Tilt-Shift: scharfer Streifen“ (`miniature_inner` 0,1 = halbe Streifenhöhe als Anteil der Bildhöhe),
   „Tilt-Shift: Übergang“ (`miniature_soft` 0,3, neu). `Config.SETTINGS_VERSION` = 4 (gemerkte Werte werden einmal
   verworfen, weil „scharfe Mitte“ jetzt etwas anderes bedeutet).
+
+### Fokus-Matrix und Mindestvorrat (Wunsch Max, 2.12., siebter Chat) – ersetzt die Vorrang-Knöpfe
+- Im Bewohner-Menü statt der Knöpfe „Ausgewogen/Baustellen/Holz/Nahrung“ ein **Netz mit 5 Achsen**: Baustellen, Holz,
+  Nahrung, Handwerk, Verteidigung. Punkt nach außen ziehen = wichtiger, Mitte = egal (5-%-Schritte).
+  Ziehen irgendwo im Netz bewegt den Punkt der Achse, die in Fingerrichtung liegt. **Doppeltipp = ausgewogen.**
+  Darunter die Anteile („Baustellen 20 % · Nahrung 44 % …“).
+- **Es zählt nur das Verhältnis:** wirksamer Fokus = Wert der Achse − Schnitt der anderen (0…1), `fortress.focus_eff(k)`.
+  Alle außen = alle in der Mitte = ausgewogen.
+- Wirkung (mit vollem Fokus; dazwischen anteilig):
+  - **Baustellen:** Bauleute je Baustelle bis doppelt, Material +4 Vorrang; ab 50 % helfen auch Gebäude-Arbeiter und
+    alle Freien bleiben im Lager (wie früher der Knopf).
+  - **Holz / Nahrung:** Bedarf +2,5 → freie Helfer holen das, die anderen Arten treten zurück (bis −80 %);
+    Ware +2,5 Vorrang ins Lager. Ab 50 % bleibt nur einer für die Baustellen.
+  - **Handwerk:** Zutaten für Werkstätten und deren Ware +1,5 Vorrang.
+  - **Verteidigung:** Bewohner gehen in der Freizeit öfter auf den Übungsplatz (35 % → bis 85 %).
+- **Mindestvorrat** (Holz, Nahrung = Essen ohne rohes Getreide, Stein; mit − / + in 10er- bzw. 5er-Schritten, „aus“ = 0):
+  fällt der Vorrat darunter, ist der Bedarf sofort „dringend“ (3), die Ware hat +3 Vorrang ins Lager und nur einer bleibt
+  für die Baustellen. Die Zeile wird rot („– wird geholt“). Gilt für **freie Helfer**; eingeteilte Gebäude-Arbeiter bleiben.
+- Speicherstand: `focus` und `minimum`; ältere Stände mit Vorrang-Knopf bekommen diese Achse ganz außen.
+- Code: `scripts/ui/focus_matrix.gd` (Netz), `worker_panel._priority_row()` / `_minimum_row()`, in `fortress.gd`
+  `FOCUS_KEYS`, `focus`, `focus_eff()`, `focus_shares()`, `minimum`, `below_minimum()`; `priority` gibt es nicht mehr.
+- Automatisch geprüft (Godot 4.7.2): Ziehen im Netz setzt den Wert, Anteile stimmen, Mindestwert macht Nahrung dringend,
+  Bewohner-Menü baut sich fehlerfrei auf.
 
 ### Nachbarn beliefern sich, zweiter Wachturm (Wunsch Max, 2.12., siebter Chat)
 - **Nachbarschaft:** Gebäude, die voneinander abhängen, versorgen sich direkt – ohne Umweg über den Lagerplatz –,
