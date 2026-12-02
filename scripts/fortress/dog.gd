@@ -1,5 +1,5 @@
 ## Hund (Wunsch Max, achter Chat): wohnt in der Hundehütte und läuft um sie herum.
-## 15 s vor einer Belagerung (Config.dog_warning) rennt er zum Tor und bellt – das ist die einzige Warnung
+## 5 s vor einer Belagerung (Config.dog_warning) rennt er zum Tor und bellt – das ist die einzige Warnung
 ## (das unruhige Flackern und Grollen gibt es nicht mehr). Ohne Hund kommt nur die Meldung am Morgen.
 extends Node3D
 

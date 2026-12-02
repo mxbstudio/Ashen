@@ -151,7 +151,7 @@ const ENTRIES := [
 	["Alchemist: s je Trank", "alchemist_seconds", 10, 240, 5, ""],
 	["Alchemist: Tränke vorrätig", "potion_stock_target", 0, 30, 1, ""],
 	["Trank heilt", "potion_heal", 10, 150, 5, ""],
-	["Hund bellt … s vorher", "dog_warning", 0, 60, 5, ""],
+	["Hund bellt … s vorher", "dog_warning", 0, 60, 1, ""],
 	["Helm: Leben", "gear_helm_hp", 0, 100, 5, ""],
 	["Kettenhemd: Leben", "gear_chest_hp", 0, 100, 5, ""],
 	["Beinschienen: Leben", "gear_legs_hp", 0, 100, 5, ""],

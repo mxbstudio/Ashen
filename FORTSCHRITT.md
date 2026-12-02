@@ -583,6 +583,7 @@ Warnung bei wenigen Pfeilen, keine Morgen-Meldung) – „wer es verpennt, ist s
   Tag 4) nicht leer ist. **Ältere Spielstände** mit Wachturm bekommen einmalig bis zu **150 Pfeile** (`arrows_old_save`).
 - **Bewohner schießen langsamer:** Mauer-Schützen `resident_defense_interval` 3,5 → **5,0 s** (geteilt durch die Zahl
   der Schützen), Bewohner draußen `resident_bow_interval` 1,8 → **2,5 s**. Der Wachturm selbst ist unverändert.
+- **Hund bellt nur noch 5 s vorher** (`dog_warning` 15 → 5, Wunsch Max).
 - **Anzeige:** HUD-Zeile „Stein · Bögen · **Pfeile** · Werkzeug“, im Lager-Menü „Pfeile am Boden: N“.
 - Alle Werte im Werte-Menü (neuer Abschnitt „Pfeile“, dazu die beiden Schuss-Abstände unter „Gebäude“).
 - Code: `fortress.shoot()`, `has_arrows()`, `shot_range()`, `arrow_spent()`, `add_arrow_pile()`, `arrows_lying()`;

@@ -282,7 +282,7 @@ var cost_alchemist := 8            # Alchemist: Holz + Stein + Lehm
 var cost_alchemist_stone := 4
 var cost_alchemist_clay := 3
 var cost_doghouse := 5             # Hundehütte: Holz
-var dog_warning := 15.0            # s: so lange vor einer Belagerung bellt der Hund
+var dog_warning := 5.0             # s: so lange vor einer Belagerung bellt der Hund (neunter Chat: vorher 15)
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true

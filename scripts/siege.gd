@@ -1,6 +1,6 @@
 ## Belagerungen kommen nachts: ab Nacht 2 jede Nacht (Balancing 30.11., vorher 2, 4, 6, 8) und immer in der letzten Nacht (Config.nights_to_win).
 ## Ablauf:
-##   1. Warnung: Steht eine Hundehütte, bellt der Hund Config.dog_warning (15 s) vor der Nachtruhe (Wunsch Max,
+##   1. Warnung: Steht eine Hundehütte, bellt der Hund Config.dog_warning (5 s) vor der Nachtruhe (Wunsch Max,
 ##      achter Chat – ersetzt das unruhige Flackern und Grollen). Ohne Hund gibt es nur die Meldung am Morgen.
 ##      Die Bewohner draußen kommen weiterhin Config.siege_warning (30 s) vorher heim.
 ##   2. Mit der Nachtruhe läutet die Glocke: Gegner erscheinen vor dem Tor und schlagen darauf ein.
