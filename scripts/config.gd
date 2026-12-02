@@ -229,6 +229,15 @@ var commons_bonus := 150           # Gemeinschaftslager: so viel mehr Platz für
 var variety_free := 3              # Vielfalt: ab so vielen Sorten Essen im Lager gibt es Stimmung …
 var variety_mood := 1.5            # … je weitere Sorte (höchstens variety_max)
 var variety_max := 9.0
+# Abwechslung (Wunsch Max, neunter Chat) – ersetzt die Vielfalt im Lager: jeder Bewohner merkt sich seine letzten
+# Mahlzeiten; ab diet_free + 1 verschiedenen Sorten darin wird er schneller und zufriedener.
+var diet_meals := 5                # so viele Mahlzeiten merkt er sich
+var diet_free := 2                 # ab der 3. Sorte gibt es …
+var diet_speed := 0.05             # … je Sorte so viel schneller (3 Sorten +5 %, 5 Sorten +15 %)
+var diet_mood := 2.0               # … und so viel Stimmung
+var veg_heal := 5.0                # Gemüse heilt so viel Leben je Portion
+var milk_child_boost := 60.0       # Milch: Kinder wachsen je Portion so viele s schneller
+var honey_mood := 3.0              # Honig: Stimmung je Portion
 var cost_quarry := 8
 var cost_mill := 10                # Wassermühle: Holz + Bretter + Mühlsteine
 var cost_mill_boards := 8

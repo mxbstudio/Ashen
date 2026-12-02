@@ -1852,7 +1852,7 @@ func mood_target() -> float:
 		t -= 10.0
 	t += 8.0 * trait_count("prediger")
 	# Etappe 9: Kirche, gute Kleidung, abwechslungsreiches Essen
-	t += church_mood() + variety_mood()
+	t += church_mood()   # Abwechslung beim Essen zählt jetzt je Bewohner (personal_mood)
 	if feast_t > 0.0:
 		t += Config.feast_mood   # Stufe 8: Dorffest
 	for g in clothed:
@@ -2301,6 +2301,33 @@ func _feast_step(dt: float) -> void:
 			str(Config.feast_days)])
 
 
+## Was isst ein Bewohner als Nächstes? (Wunsch Max, neunter Chat) Eine Sorte, die er zuletzt nicht gegessen hat –
+## bei Gleichstand zuerst, was verdirbt, sonst in der alten Ess-Reihenfolge. Bier nicht (das gibt es zum Essen dazu).
+func pick_meal(recent: Array) -> String:
+	var best := ""
+	var best_score := INF
+	for i in Goods.EAT_ORDER.size():
+		var id: String = Goods.EAT_ORDER[i]
+		if id == "bier" or amount(id) < 0.05:
+			continue
+		var score: float = recent.count(id) * 100.0 + (0.0 if Goods.SPOILS.has(id) else 50.0) + i
+		if score < best_score:
+			best_score = score
+			best = id
+	return best
+
+
+## Durchschnittliche Abwechslung der Erwachsenen (verschiedene Sorten in den letzten Mahlzeiten).
+func diet_average() -> float:
+	var n := 0
+	var sum := 0
+	for r in residents:
+		if not r.is_child():
+			n += 1
+			sum += r.diet_sorts()
+	return float(sum) / n if n > 0 else 0.0
+
+
 ## Wie viele Sorten Essen liegen im Lager (je mindestens 1)? Für den Vielfalt-Bonus.
 func food_variety() -> int:
 	var n := 0
@@ -2327,6 +2354,7 @@ func church_mood() -> float:
 ## Persönliche Stimmung: Haus, Partner, Kinder heben sie – Hunger und Müdigkeit drücken sie.
 func personal_mood(r: Node3D) -> float:
 	var m := 0.0
+	m += r.diet_bonus() * Config.diet_mood   # Abwechslung beim Essen (neunter Chat)
 	if r.satiety < 25.0:
 		m -= 15.0
 	if r.energy < 25.0:

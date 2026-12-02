@@ -93,8 +93,8 @@ func _rebuild() -> void:
 			_box.add_child(_row(r[0], r[1]))
 	_animal_rows()
 	# Etappe 9: Vielfalt, Kleidung, Kirche – was die Stimmung hebt
-	var mood := ["Essen: %d Sorten" % fortress.food_variety() + (" → Stimmung +%d" % roundi(fortress.variety_mood())
-			if fortress.variety_mood() > 0.0 else " (ab %d gibt es Stimmung)" % (Config.variety_free + 1))]
+	var mood := ["Essen: %d Sorten im Lager · Abwechslung im Schnitt %.1f/%d (ab %d Sorten schneller und zufriedener)" % [
+			fortress.food_variety(), fortress.diet_average(), Config.diet_meals, Config.diet_free + 1]]
 	if fortress.clothed["stoff"] or fortress.clothed["leder"]:
 		mood.append("gut gekleidet: %s" % " und ".join((["Stoff"] if fortress.clothed["stoff"] else [])
 				+ (["Leder"] if fortress.clothed["leder"] else [])))
