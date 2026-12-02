@@ -997,6 +997,8 @@ func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
 		return "außerhalb des Lagers"
 	if r[1] < BUILD_MIN.y:
 		return "zu nah an der Mauer"
+	if kind != "" and not kind_unlocked(kind):
+		return "erst ab Ausbaustufe %d" % kind_unlock_stage(kind)
 	if (kind == "mine" or kind == "quarry") and r[1] > Config.mine_max_z:
 		return "%s muss direkt an die Mauer (in den Fels darunter)" % ("die Mine" if kind == "mine" else "der Steinbruch")
 	if kind == "mill" and r[2] < WorldScript.STREAM_X - WorldScript.STREAM_HALF - 2.5:
@@ -2119,6 +2121,19 @@ func next_stage_needs() -> Array:
 
 func has_built(kind: String) -> bool:
 	return _has_built(kind)
+
+
+## Ab welcher Ausbaustufe darf diese Gebäudeart gebaut werden? Die Gebäude der Stufe N braucht man, um Stufe N
+## zu erreichen – sie sind also ab Stufe N−1 frei (Stufe 1 und 2 gleich zu Beginn). 0 = keine Bauliste-Art.
+static func kind_unlock_stage(kind: String) -> int:
+	for st in BUILD_STAGES.size():
+		if kind in BUILD_STAGES[st]:
+			return maxi(st, 1)
+	return 0
+
+
+func kind_unlocked(kind: String) -> bool:
+	return stage_reached >= kind_unlock_stage(kind)
 
 
 ## Mühlsteine (Etappe 9): so viele fehlen noch für die Wassermühlen-Baustellen – und für die erste Mühle,

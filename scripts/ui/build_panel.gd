@@ -193,6 +193,13 @@ func _rebuild() -> void:
 				" (Werkzeug und Bau)", " (Vorrat und Textil)", " (Mühle und Gemeinschaft)"][mini(st, 6)]))
 		if st == fortress.stage():
 			_box.add_child(_note(_stage_note()))
+		if st > fortress.stage():
+			# gesperrt (Fehler Max, #104: auf Stufe 1 ließ sich schon alles bauen) – nur eine kurze Zeile
+			var names := []
+			for kind in fortress.BUILD_STAGES[st]:
+				names.append(Building.NAMES[kind])
+			_box.add_child(_note("Gesperrt – erst ab Ausbaustufe %d: %s" % [st, ", ".join(names)]))
+			continue
 		for kind in fortress.BUILD_STAGES[st]:
 			var c := _cost_of(kind)
 			var btn := UiStyle.button("%s – %s\n%s" % [Building.NAMES[kind], Building.cost_text(c), _desc(kind)],
