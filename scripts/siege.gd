@@ -142,7 +142,8 @@ func _start() -> void:
 	if is_final:
 		_to_spawn = Config.final_siege_size_boss if get_parent().get("boss_defeated") else Config.final_siege_size
 	else:
-		_to_spawn = mini(Config.siege_size + Config.siege_growth * (count - 1), maxi(Config.siege_size_max, Config.siege_size))
+		_to_spawn = mini(Config.siege_size + Config.siege_growth * (count - 1) + Config.siege_per_stage * (fortress.stage() - 1),
+				maxi(Config.siege_size_max, Config.siege_size))
 	_boss_tier = boss_tier(fortress.day)
 	_boss_t = 9.0 if _boss_tier > 0 else -1.0   # der Boss kommt nach den ersten Gruppen
 	_spawn_t = 0.0
@@ -222,6 +223,7 @@ func summon(pos: Vector3, n: int) -> void:
 ## Ohne Wachturm schießt niemand – je höher der Turm, desto mehr Plätze (4 / 6 / 8).
 func _defend(delta: float) -> void:
 	fortress.update_defense()   # wer heimkommt, steigt hinauf
+	_guard_step(delta)
 	var shooters: Array = fortress.defenders()
 	if shooters.is_empty():
 		return
@@ -255,6 +257,35 @@ func _defend(delta: float) -> void:
 	arrow.global_position = shooter.global_position + Vector3(0, 1.2, 0)
 	arrow.launch(best, dmg, {}, self)
 	Sfx.play_at("shoot", shooter.global_position, -10.0)
+
+
+var _guard_cd := {}               # Wache -> s bis zum nächsten Stich
+
+
+## Wachen am Tor (Etappe 10): stechen mit dem Speer nach dem nächsten Angreifer in Reichweite (auch durchs Tor).
+func _guard_step(delta: float) -> void:
+	for g in fortress.guards():
+		var cd: float = _guard_cd.get(g, 0.0) - delta
+		if cd > 0.0:
+			_guard_cd[g] = cd
+			continue
+		var best: Node3D = null
+		var best_d := Config.guard_reach
+		for e in _enemies:
+			if is_instance_valid(e) and e.is_alive():
+				var d: float = Vector2(e.global_position.x - g.global_position.x, e.global_position.z - g.global_position.z).length() - e.hit_radius
+				if d < best_d:
+					best_d = d
+					best = e
+		if best == null:
+			_guard_cd[g] = 0.3
+			continue
+		_guard_cd[g] = Config.guard_interval * randf_range(0.85, 1.15)
+		var dmg: float = Config.guard_damage * g.combat_factor()
+		g.train("kampf", Config.combat_xp_per_shot)
+		g.stab()
+		best.take_damage(dmg, null)
+		Sfx.play_at("hit", g.global_position, -12.0)
 
 
 ## Wird vom Pfeil der Bewohner aufgerufen.
@@ -306,6 +337,7 @@ func _end(held: bool) -> void:
 	raiding = false
 	active = false
 	fortress.end_defense()   # alle steigen vom Turm
+	_guard_cd.clear()
 	_to_spawn = 0
 	_boss_t = -1.0
 	spawner.enabled = true

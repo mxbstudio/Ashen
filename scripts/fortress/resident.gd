@@ -469,6 +469,8 @@ func _end_break() -> void:
 
 ## Eindringlinge im Lager: weg vom Angreifer, nach hinten ans Ende des Lagers (Verlorene sind langsamer).
 func _flee_from(enemy: Node3D) -> void:
+	if is_guard():
+		return   # Wachen (Etappe 10) halten ihren Platz am Tor und wehren sich mit dem Speer
 	if state == State.DEFEND:
 		stop_defend()
 	if state == State.TEND:
@@ -1131,6 +1133,11 @@ func defend(tower: Node3D, post: Vector3) -> void:
 	_path.append(tower.work_spot())
 
 
+## Steht er als Wache am Tor (statt auf dem Wachturm)?
+func is_guard() -> bool:
+	return state == State.DEFEND and is_instance_valid(_post_tower) and _post_tower.is_in_group("gate")
+
+
 func stop_defend() -> void:
 	if state != State.DEFEND:
 		return
@@ -1138,6 +1145,8 @@ func stop_defend() -> void:
 		global_position = _post_tower.work_spot()   # wieder herunter
 	on_post = false
 	_post_tower = null
+	if _spear:
+		_spear.visible = false
 	state = State.HOME
 	_wait = 1.0
 	_pick_home_target()
@@ -1154,6 +1163,40 @@ func _defend_step(delta: float) -> void:
 		return
 	global_position = _post
 	rotation.y = PI   # nach Norden, zum Tor hin
+	if is_guard():
+		_spear_anim(delta)
+
+
+
+var _stab_t := 0.0
+
+
+## Die Wache hat zugestochen (vom Siege-Skript aufgerufen): kurz nach vorn stoßen.
+func stab() -> void:
+	_stab_t = 0.25
+
+
+var _spear: MeshInstance3D
+
+
+func _spear_anim(delta: float) -> void:
+	if _spear == null:
+		_spear = MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.03
+		c.bottom_radius = 0.03
+		c.height = 2.2
+		c.radial_segments = 5
+		_spear.mesh = c
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.55, 0.45, 0.32)
+		_spear.material_override = m
+		_spear.position = Vector3(0.3, 1.1, 0.3)
+		_spear.rotation.x = 0.5
+		add_child(_spear)
+	_spear.visible = true
+	_stab_t = maxf(_stab_t - delta, 0.0)
+	global_position = _post + Vector3(0, 0, -0.5 * sin(_stab_t / 0.25 * PI))
 
 
 

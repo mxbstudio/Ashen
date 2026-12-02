@@ -862,6 +862,7 @@ const CORE_AREAS := [
 	[-3.0, -10.5, 3.0, -5.0],      # Weg vom Tor zum Feuer
 	[0.5, -7.6, 5.4, -2.4],        # Lagerplatz
 	[-5.6, -10.0, -2.4, -8.0],     # Übungsplatz
+	[3.4, -10.6, 6.6, -8.2],       # Platz für die Torverstärkung (Etappe 10, GATEWORK_POS)
 	[-11.4, -9.8, -9.2, 3.4],      # Gräber an der Westmauer
 	[-29.5, 16.0, 29.5, 27.0],     # der Hain hinter dem Lager
 	[39.6, -10.5, 42.4, 27.0],     # der Bach an der Ostseite (Etappe 9, world.STREAM_X)
@@ -1124,6 +1125,9 @@ func site_work(b: Node3D, amount: float) -> void:
 		return
 	for r in residents:
 		r.leave_site(b)
+	if b.kind == "gatework":
+		_finish_gatework(b)
+		return
 	b.improve()
 	b.wanted = b.capacity()
 	if b.ruin_id != "":
@@ -1140,6 +1144,107 @@ func site_work(b: Node3D, amount: float) -> void:
 	_assign_jobs()
 	Sfx.play_at("gate", b.global_position, 0.0, 0.0)
 	message.emit(("%s repariert" if b.ruin_id != "" else "%s fertig gebaut") % b.display_name())
+
+
+# --- Tor ausbauen (Etappe 10) ------------------------------------------------------------
+
+const GATEWORK_POS := Vector3(5.0, 0, -9.4)   # Baustelle der Torverstärkung (innen, rechts neben dem Tor)
+## Material je neuer Torstufe
+const GATE_COSTS := {2: {"holz": 8, "stein": 6}, 3: {"bretter": 10, "eisen": 4}, 4: {"eisen": 8, "stein": 10, "bretter": 6}}
+
+
+func gate_node() -> Node3D:
+	return get_tree().get_first_node_in_group("gate")
+
+
+func gate_level() -> int:
+	var g := gate_node()
+	return g.level if g else 1
+
+
+## Ab welcher Ausbaustufe des Dorfs ist Torstufe l möglich?
+func gate_stage_needed(l: int) -> int:
+	match l:
+		2: return Config.gate_stage_2
+		3: return Config.gate_stage_3
+	return Config.gate_stage_4
+
+
+func gatework_site() -> Node3D:
+	for b in buildings:
+		if b.kind == "gatework":
+			return b
+	return null
+
+
+## Warum kann das Tor gerade nicht verstärkt werden? "" = es geht.
+func gate_upgrade_blocker() -> String:
+	var l := gate_level()
+	if l >= 4:
+		return "Das Tor ist schon ein Eisentor"
+	if gatework_site() != null:
+		return "Die Torverstärkung ist schon in Arbeit"
+	if stage() < gate_stage_needed(l + 1):
+		return "%s erst ab Ausbaustufe %d" % [gate_node().level_name(l + 1), gate_stage_needed(l + 1)]
+	return ""
+
+
+## Baustelle für die nächste Torstufe anlegen – das Material tragen die Träger hin, die Bauleute verstärken das Tor.
+func start_gate_upgrade() -> void:
+	if gate_upgrade_blocker() != "":
+		return
+	add_site("gatework", GATEWORK_POS)
+	message.emit("Torverstärkung: %s – Material: %s" % [gate_node().level_name(gate_level() + 1),
+			BuildingScript.cost_text(GATE_COSTS[gate_level() + 1])])
+
+
+func _finish_gatework(b: Node3D) -> void:
+	buildings.erase(b)
+	b.queue_free()
+	var g := gate_node()
+	if g:
+		g.set_level(g.level + 1)
+		Sfx.play_at("gate", g.global_position, 2.0, 0.0)
+		message.emit("Das Tor ist jetzt ein %s (%d Leben)." % [g.level_name(), int(g.max_hp())])
+
+
+# --- Wachen (Etappe 10) ------------------------------------------------------------------
+
+## Plätze für Wachen am Tor (mehr mit stärkerem Tor).
+func guard_slots() -> int:
+	if stage() < Config.guard_stage:
+		return 0
+	return Config.guard_posts + 2 * (gate_level() - 1)
+
+
+## So viele Wachen kann es geben: Plätze, aber nur so viele, wie Speere im Lager liegen.
+func guard_count() -> int:
+	return mini(guard_slots(), int(amount("speere")))
+
+
+## Die Schmiede schmiedet Speere statt Werkzeug, solange Wachen ohne Speer sind und genug Werkzeug da ist.
+func spears_wanted() -> int:
+	if guard_slots() <= 0 or amount("werkzeug") < Config.smithy_spears_from_tools:
+		return 0
+	return maxi(guard_slots() - int(amount("speere")), 0)
+
+
+func guard_posts_pos() -> Array:
+	var g := gate_node()
+	var out := []
+	if g == null:
+		return out
+	var n := guard_count()
+	for i in n:
+		var row := i / 6
+		var col := i % 6
+		out.append(g.global_position + Vector3(-2.5 + col * 1.0, 0, 1.4 + row * 0.9))
+	return out
+
+
+## Bewohner, die gerade am Tor Wache stehen.
+func guards() -> Array:
+	return residents.filter(func(r): return r.state == 8 and r.on_post and r.is_guard())
 
 
 ## Bewohner verteilen. Grundsatz: Max teilt über das Menü ein – niemand wird automatisch
@@ -1568,10 +1673,24 @@ func tower_posts() -> Array:
 
 ## Wer gerade in der Festung ist (und nicht schwer verletzt), steigt auf einen freien Platz.
 func update_defense() -> void:
+	# Wachen zuerst ans Tor (mit Speeren aus dem Lager)
+	var gposts := guard_posts_pos()
+	var gtaken := 0
+	for r in residents:
+		if r.state == 8 and r.is_guard():
+			gtaken += 1
+	for r in residents:
+		if gtaken >= gposts.size():
+			break
+		if r.state in [0, 9] and r.hp >= r.max_hp() * 0.4 and not r.is_child():
+			if r.state == 9:
+				r._end_life()
+			r.defend(gate_node(), gposts[gtaken])
+			gtaken += 1
 	var posts := tower_posts()
 	var taken := 0
 	for r in residents:
-		if r.state == 8:
+		if r.state == 8 and not r.is_guard():
 			taken += 1
 	for r in residents:
 		if taken >= posts.size():
@@ -1591,7 +1710,7 @@ func end_defense() -> void:
 
 ## Bewohner, die oben auf dem Turm stehen.
 func defenders() -> Array:
-	return residents.filter(func(r): return r.state == 8 and r.on_post)
+	return residents.filter(func(r): return r.state == 8 and r.on_post and not r.is_guard())
 
 
 # --- Eigenes Leben (v0.4): Tagesablauf, Bedürfnisse, Häuser, Paare, Kinder -------------

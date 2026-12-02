@@ -447,8 +447,8 @@ func _draw_siege(font: Font) -> void:
 		_draw_bar_at(font, x, y + 10, w, "Sie ziehen ab in %d s" % ceili(siege.raid_left),
 				siege.raid_left / maxf(Config.raid_time, 1.0), Color(0.8, 0.25, 0.2))
 	else:
-		_draw_bar_at(font, x, y + 10, w, "Tor  %d / %d" % [ceili(gate.hp), int(Config.gate_health)],
-				gate.hp / Config.gate_health, Color(0.75, 0.5, 0.3))
+		_draw_bar_at(font, x, y + 10, w, "%s  %d / %d" % [gate.level_name(), ceili(gate.hp), int(gate.max_hp())],
+				gate.hp / maxf(gate.max_hp(), 1.0), Color(0.75, 0.5, 0.3))
 	draw_string(font, Vector2(x, y + 82), "Angreifer: %d" % siege.attackers_left(),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.8))
 

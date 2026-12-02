@@ -299,10 +299,26 @@ var siege_every := 1               # … danach jede Nacht (Balancing 30.11., vo
 var siege_warning := 30.0          # s Vorzeichen (vor Beginn der Nachtruhe)
 var gate_health := 200.0
 var siege_size := 16               # Gegner in der ersten Belagerung (vorher 18, dafür jetzt jede Nacht)
-var siege_growth := 2              # jede weitere Belagerung: so viele mehr (vorher 4, bei 10 Nächten)
+var siege_growth := 1              # jede weitere Belagerung: so viele mehr (vorher 2; dazu siege_per_stage je Ausbaustufe)
 var siege_size_max := 70           # mehr Angreifer bringt eine normale Belagerung nie (ab ca. Nacht 28)
 var final_siege_size := 90         # letzter Sturm in der letzten Nacht … (vorher 60)
 var final_siege_size_boss := 70    # … so groß, wenn der Hauptmann vorher besiegt wurde (vorher 42)
+# Tor ausbauen (Etappe 10): Stufe 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor, 4 Eisentor – als Baustelle neben dem Tor
+var gate_health_2 := 400.0         # Torleben Bohlentor (Stufe 1: gate_health)
+var gate_health_3 := 700.0         # beschlagenes Tor
+var gate_health_4 := 1000.0        # Eisentor
+var gate_stage_2 := 2              # ab dieser Ausbaustufe des Dorfs möglich
+var gate_stage_3 := 5
+var gate_stage_4 := 6
+var gate_power_share := 0.5        # Torschaden wächst nur zur Hälfte mit der Gegnerstärke (Tag 30: ×1,87 statt ×2,74)
+# Wachen (Etappe 10): Bewohner mit Speeren aus dem Lager stehen bei Belagerungen innen am Tor und stechen zu
+var guard_stage := 2               # ab dieser Ausbaustufe
+var guard_posts := 4               # Plätze am Tor (+ 2 je Torstufe über 1)
+var guard_damage := 4.0            # Schaden je Stich (× Kampftraining)
+var guard_interval := 2.0          # s zwischen zwei Stichen einer Wache
+var guard_reach := 4.5             # m – so weit reicht der Speer (durchs Tor)
+var smithy_spears_from_tools := 4  # Schmiede: liegen so viele Werkzeuge im Lager, schmiedet sie Speere, solange Wachen keinen haben
+var siege_per_stage := 3           # Belagerung: so viele Angreifer mehr je Ausbaustufe über 1
 var siege_batch := 4               # so viele erscheinen auf einmal
 var siege_batch_interval := 3.0    # s zwischen zwei Gruppen
 var gate_dps_crawler := 2.4        # Schaden pro Sekunde am Tor (Balancing 30.11.: ×1,5)
