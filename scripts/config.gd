@@ -5,6 +5,19 @@ extends Node
 
 # --- Hüter -----------------------------------------------------------------
 var player_max_health := 100.0
+# --- Talentbaum und Rüstung des Helden (Wunsch Max, 2.12.) ---
+var talent_hp := 15.0              # Lebenskraft: maximales Leben je Rang
+var talent_armor := 0.06           # Dicke Haut: weniger Schaden je Rang (Anteil)
+var talent_regen := 0.3            # Zähes Fleisch: Leben pro Sekunde je Rang
+var talent_damage := 0.06          # Wucht: mehr Schaden je Rang
+var talent_haste := 0.05           # Flinke Hände: kürzere Angriffszeit je Rang
+var talent_lifesteal := 2.0        # Blutdurst: Leben je besiegtem Gegner je Rang
+var talent_wick := 20.0            # Langer Docht: s Laterne je Rang
+var talent_potion := 0.25          # Heilkunde: Tränke heilen mehr je Rang
+var talent_calm := 0.1             # Klarer Geist: Wahn-Zuwachs weniger je Rang
+var armor_hp := 25.0               # Rüstung: maximales Leben je Teil (Helm, Kettenhemd, Schild)
+var armor_iron := 3                # Rüstungsteil in der Schmiede: so viel Eisen …
+var armor_coal := 1                # … und Holzkohle
 var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
 var dash_duration := 0.18          # s
@@ -567,6 +580,7 @@ var pantry_max := 2                # so viel Nahrung passt in den eigenen Vorrat
 var own_carry := 5                 # so viel trägt man in der Freizeit für sich auf einmal
 var train_seconds_per_level := 120.0 # s Training für eine Kampf-Stufe
 var combat_max := 5
+var attack_slow_start := 2.5       # Bewohner ohne Kampf-Übung greifen so viel langsamer an (×); mit Stufe 5 normal
 var courtship_needed := 25.0       # s gemeinsame Zeit am Feuer, bis zwei ein Paar werden
 var child_chance := 0.45           # pro Nacht für ein Paar mit Haus (vorher 0,35 – Max: mehr Bewohner)
 var child_grow := 600.0            # s bis ein Kind erwachsen ist (2 Tage)
@@ -723,6 +737,7 @@ func _setup_input() -> void:
 	_bind("menu_people", [KEY_B])     # Menü „Bewohner"
 	_bind("menu_stock", [KEY_L])      # Menü „Lager“ (Etappe 2 der Mauer)
 	_bind("menu_build", [KEY_N])      # Menü „Bauen“ (Etappe 4 der Mauer)
+	_bind("menu_talents", [KEY_K])    # Menü „Talente“ (Talentbaum, Rüstung)
 
 
 func _bind(action: String, keys: Array) -> void:

@@ -117,6 +117,10 @@ func my_recipe() -> Dictionary:
 	if kind == "bakery" and fort and fort.has_method("has_built") and fort.has_built("mill"):
 		return {"in": {"mehl": 2, "holz": Config.bakery_wood}, "out": "brot", "n": Config.bakery_flour_bread,
 				"secs": Config.bakery_seconds * Config.bakery_flour_factor}
+	if kind == "smithy" and fort and fort.has_method("armor_wanted") and fort.armor_wanted() > 0:
+		# Rüstung für den Held (bestellt im Menü „Talente“) geht vor
+		return {"in": {"eisen": Config.armor_iron, "holzkohle": Config.armor_coal}, "out": "ruestung", "n": 1,
+				"secs": Config.smithy_seconds * 2.0}
 	if kind == "smithy" and fort and fort.has_method("spears_wanted") and fort.spears_wanted() > 0:
 		# Etappe 10: Speere für die Wachen, solange genug Werkzeug im Lager liegt
 		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
@@ -1991,7 +1995,11 @@ func _process(delta: float) -> void:
 			best = e
 	if best == null:
 		return
-	_timer = tower_interval()
+	var slow := INF   # ungeübte Schützen schießen langsamer (der beste auf dem Turm zählt)
+	for w in workers:
+		if is_instance_valid(w):
+			slow = minf(slow, w.attack_interval_factor())
+	_timer = tower_interval() * (slow if slow < INF else 1.0)
 	var arrow := Node3D.new()
 	arrow.set_script(ArrowScript)
 	get_parent().add_child(arrow)

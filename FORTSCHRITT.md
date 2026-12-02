@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,10 +15,10 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Stand nach dem sechsten Chat (2.12., Build #109):** Fix „Gebäude erst ab passender Ausbaustufe“, Vorrang-Knöpfe im Bewohner-Menü, Tor-Knopf verschoben und **Etappe 10,
+**Stand nach dem sechsten Chat (2.12., Build #110):** Fix „Gebäude erst ab passender Ausbaustufe“, Vorrang-Knöpfe im Bewohner-Menü, Tor-Knopf verschoben, **Talentbaum + Rüstung** (Menü „Talente“), Labung 25 %, Angriffstempo der Bewohner wächst mit Übung und **Etappe 10,
 zweiter Teil „Stufe 8 Vollversorgt“** (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest). Damit sind alle 8 Stufen
 des Whiteboards gebaut.
-**Zuerst Max' Rückmeldung einholen** zu: Stufe 8 (Dorffest – zu teuer/zu billig? Töpfe spürbar?), Stufensperre im Baumenü,
+**Zuerst Max' Rückmeldung einholen** zu: Talentbaum (Werte passend? mehr Talente?), Rüstung, Angriffstempo der Bewohner, Stufe 8 (Dorffest – zu teuer/zu billig? Töpfe spürbar?), Stufensperre im Baumenü,
 Etappen 8/9, Tor/Wachen/Bosse. Fragen: Hält das Tor lange genug? Wachen zu stark/schwach? Avatar schaffbar?
 **Danach offen (Etappe 10 Rest / neue Etappe):** **Hund** (warnt vor Angriffen), **Fischer am Bach**, Lehmhütte,
 Erz/Holz **vor der Mauer** mit Begleitschutz, **Bogenschützen-Wachen** (Bögen aus dem Lager). Langfristig: eine ganze
@@ -539,6 +539,34 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   „Tilt-Shift: scharfer Streifen“ (`miniature_inner` 0,1 = halbe Streifenhöhe als Anteil der Bildhöhe),
   „Tilt-Shift: Übergang“ (`miniature_soft` 0,3, neu). `Config.SETTINGS_VERSION` = 4 (gemerkte Werte werden einmal
   verworfen, weil „scharfe Mitte“ jetzt etwas anderes bedeutet).
+
+### Talentbaum, Rüstung, Labung, Angriffstempo der Bewohner (Wunsch Max, 2.12., sechster Chat)
+- **Labung – Abzweigung „Lebensband“:** jeder Treffer heilt jetzt nur noch **25 %** (vorher 40 %).
+- **Talentbaum** (Max wählte: Talentbaum + Rüstung aus der Schmiede): neuer Knopf **„Talente“** unter „Bewohner“
+  (Taste **K**, zeigt offene Punkte: „Talente (2)“). **Jede Heldenstufe gibt 1 Talentpunkt** (ältere Spielstände
+  bekommen die Punkte ihrer bisherigen Stufen nachträglich). Drei Äste, Reihe 2 ab 3 Punkten im Ast, Reihe 3 ab 6:
+  | Ast | Reihe 1 | Reihe 2 | Reihe 3 |
+  |---|---|---|---|
+  | Zähigkeit | Lebenskraft: +15 Leben je Rang (5) | Dicke Haut: −6 % Schaden (3) | Zähes Fleisch: +0,3 Leben/s (3) |
+  | Kampf | Wucht: +6 % Schaden (5) | Flinke Hände: −5 % Angriffszeit (3) | Blutdurst: +2 Leben je Kill (3) |
+  | Licht | Langer Docht: +20 s Laterne (3) | Heilkunde: Tränke +25 % (3) | Klarer Geist: Wahn steigt −10 % (3) |
+- **Rüstung aus der Schmiede:** Im Talente-Menü „Nächstes Teil bei der Schmiede bestellen“ (Helm, Kettenhemd, Schild,
+  je **3 Eisen + 1 Holzkohle**, doppelte Schmiedezeit) → je **+25 Leben**. Bestellte Teile gehen vor Speeren und
+  Werkzeug; das fertige Teil wird sofort ins Lager getragen und der Held legt es an (Meldung „Helm angelegt: +25 Leben“).
+- **Fehler nebenbei behoben:** Die Bonus-Karten (Zähigkeit, Langer Docht, Feldflasche) und das Ereignis, das Leben
+  kostet, änderten die Grundwerte im Werte-Menü – nach dem Neuladen waren sie weg bzw. wirkten auch in einem neuen Spiel.
+  Jetzt gehören sie zum Held und stehen im Spielstand (`bonus_hp`, `bonus_wick`, `bonus_potions`).
+- **Bewohner greifen ungeübt langsamer an:** Die Pause zwischen zwei Angriffen ist ohne Kampf-Übung **×2,5** so lang und
+  wird mit der Übung gleitend kürzer, bei Kampf-Stufe 5 normal (`attack_slow_start`, Werte-Menü „Belagerung“). Gilt für
+  Bogen draußen, Schützen auf Mauer und Turm (der beste Schütze zählt) und die Wachen mit Speer.
+- Technik: `talent_data.gd` (`class_name TalentData`), `player.max_hp()`, `lantern_max()`, `potions_max()`, `learn()`,
+  `add_armor()`; `fortress.armor_orders`, `armor_wanted()`, `order_armor()`; Gut `ruestung`;
+  `resident.attack_interval_factor()`; Menü `scripts/ui/talent_panel.gd` (Knoten `UI/Talents`). Neue Werte in
+  `config.gd`: `talent_hp` 15, `talent_armor` 0,06, `talent_regen` 0,3, `talent_damage` 0,06, `talent_haste` 0,05,
+  `talent_lifesteal` 2, `talent_wick` 20, `talent_potion` 0,25, `talent_calm` 0,1, `armor_hp` 25, `armor_iron` 3, `armor_coal` 1.
+- Getestet (Testskript): Talente lernen inkl. Sperre der Reihen, Leben 100 → 160 (4× Lebenskraft) → 185 mit Helm aus der
+  Schmiede; Speichern/Laden von Talenten, Punkten, Rüstung und Bestellungen; Angriffstempo-Faktor 2,5 / 1,75 / 1,0.
+  **Hinweis:** Neue `class_name`-Skripte erst nach `godot --headless --import` bekannt (beim Testen daran denken).
 
 ### Vorrang-Knöpfe, Tor-Knopf verschoben (Wunsch Max, 2.12., sechster Chat)
 - **Vorrang** (Bewohner-Menü oben, „Vorrang – was zuerst?“): **Ausgewogen** (wie bisher) · **Baustellen** · **Holz** · **Nahrung**.

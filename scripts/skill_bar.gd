@@ -75,6 +75,7 @@ func current_cast_time() -> float:
 		t *= 0.75
 	if _talisman("wick"):
 		t *= 1.15
+	t *= maxf(1.0 - Config.talent_haste * player.talent("tempo"), 0.5)   # Talent „Flinke Hände“
 	return t
 
 
@@ -123,7 +124,7 @@ func _physics_process(delta: float) -> void:
 		progress = 0.0
 		var id := slots[index]
 		if id == "":
-			player.lantern.fuel = minf(player.lantern.fuel + 3.0, Config.lantern_burn_time)   # Leerer Kelch
+			player.lantern.fuel = minf(player.lantern.fuel + 3.0, player.lantern_max())   # Leerer Kelch
 		else:
 			_execute(id)
 		_advance_index()

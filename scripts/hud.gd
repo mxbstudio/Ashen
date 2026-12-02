@@ -91,7 +91,7 @@ func _draw() -> void:
 	var x := col.end.x - BAR_W - MARGIN
 	var y := MARGIN + 6.0
 	_draw_player_bars(font)   # Leben, Laterne, Wahn direkt an der Spielfigur
-	draw_string(font, Vector2(x, y + 22), "Tränke: %d / %d" % [player.potions, Config.potions_start],
+	draw_string(font, Vector2(x, y + 22), "Tränke: %d / %d" % [player.potions, player.potions_max()],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.6, 1.0, 0.6, 0.9))
 	y += 34.0
 	draw_string(font, Vector2(x, y + 22), "Stufe %d" % player.level,
@@ -145,7 +145,7 @@ func _draw_player_bars(font: Font) -> void:
 	var bh := h * 0.85
 	var gap := maxf(h * 0.42, 34.0)
 	# Leben links
-	var hf: float = player.health / Config.player_max_health
+	var hf: float = player.health / player.max_hp()
 	var hcol := Color(0.9, 0.22, 0.2)
 	if hf < 0.25:
 		hcol = hcol.lerp(Color(1, 0.6, 0.5), 0.5 + 0.5 * sin(_t * 9.0))

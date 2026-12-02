@@ -205,12 +205,13 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 			amount = target.hp   # Ernte
 			if not boss:
 				_combo(target, "Ernte")
+	amount *= 1.0 + Config.talent_damage * player.talent("kraft")   # Talent „Wucht“
 	var dealt: float = minf(amount, target.hp)
 	target.take_damage(amount, player)
 	# --- Heilung ---
 	var h: float = ctx.get("heal", 0.0)
 	if h > 0.0:
-		var give := h * 0.4 if _br("mend", "a") else h
+		var give := h * 0.25 if _br("mend", "a") else h   # Max: 40 % war zu stark
 		_heal(give)
 		if not _br("mend", "a"):
 			ctx["heal"] = 0.0
@@ -231,7 +232,7 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 func _heal(amount: float) -> void:
 	if amount <= 0.0:
 		return
-	var over: float = player.health + amount - Config.player_max_health
+	var over: float = player.health + amount - player.max_hp()
 	player.heal(amount)
 	player.show_heal(amount)
 	if over > 0.0 and _br("mend", "b"):
@@ -239,7 +240,7 @@ func _heal(amount: float) -> void:
 
 
 func _lantern(seconds: float) -> void:
-	player.lantern.fuel = minf(player.lantern.fuel + seconds, Config.lantern_burn_time)
+	player.lantern.fuel = minf(player.lantern.fuel + seconds, player.lantern_max())
 
 
 ## Kombo-Schriftzug über dem Gegner.
@@ -272,6 +273,8 @@ func _explode(pos: Vector3, radius: float, dmg: float, except: Node3D, burn: flo
 ## Ein Gegner ist gestorben (vom Gegner gemeldet).
 func on_enemy_died(e: Node3D, was_burning: bool) -> void:
 	player.skill_bar.on_kill()
+	if player.talent("blut") > 0:
+		_heal(Config.talent_lifesteal * player.talent("blut"))   # Talent „Blutdurst“
 	if was_burning and _br("ember", "b"):
 		_combo(e, "Funkentod!")
 		_explode(e.global_position, 3.0, 8.0 * (1.0 + Config.skill_damage_per_level * (_lvl("ember") - 1)),

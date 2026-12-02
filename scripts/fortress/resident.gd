@@ -889,7 +889,7 @@ func _defend(delta: float) -> void:
 				best = e
 	if best == null:
 		return
-	_shoot_cd = Config.resident_bow_interval
+	_shoot_cd = Config.resident_bow_interval * attack_interval_factor()
 	var arrow := Node3D.new()
 	arrow.set_script(ArrowScript)
 	get_parent().add_child(arrow)
@@ -1265,6 +1265,12 @@ func is_child() -> bool:
 
 func combat_factor() -> float:
 	return 1.0 + 0.2 * floorf(combat)
+
+
+## Angriffstempo (Wunsch Max): ungeübt langsam (× attack_slow_start auf die Pause zwischen zwei Angriffen),
+## mit jeder Kampf-Übung schneller, bei Stufe 5 normal. Gleitend, nicht nur ganze Stufen.
+func attack_interval_factor() -> float:
+	return lerpf(Config.attack_slow_start, 1.0, clampf(combat / maxf(Config.combat_max, 1.0), 0.0, 1.0))
 
 
 func _fort() -> Node3D:

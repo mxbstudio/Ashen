@@ -76,6 +76,7 @@ var feasts_held := 0               # so viele Feste wurden schon gefeiert
 var _pot_break := 0.0
 ## Vorrang (Wunsch Max, 2.12.): "" = ausgewogen, "bau" = Baustellen zuerst, "holz" / "nahrung" = sammeln zuerst.
 var priority := ""
+var armor_orders := 0              # beim Schmied bestellte Rüstungsteile für den Held (noch nicht angelegt)
 const PRIORITIES := {"": "Ausgewogen", "bau": "Baustellen", "holz": "Holz", "nahrung": "Nahrung"}
 
 
@@ -574,7 +575,9 @@ func transport_requests() -> Array:
 			if n < 1.0:
 				continue
 			var prio := 1.0 + n / 10.0
-			var urgent: bool = (g == "holz" and fire_low) or (Goods.is_food(g) and food_low)
+			var urgent: bool = (g == "holz" and fire_low) or (Goods.is_food(g) and food_low) or g == "ruestung"
+			if g == "ruestung":
+				prio += 3.0   # Rüstung für den Held: gleich ins Lager, dort legt er sie an
 			if (g == "holz" and priority == "holz") or (Goods.is_food(g) and priority == "nahrung"):
 				prio += 2.5                 # Vorrang: das zuerst ins Lager
 			if g == "holz" and fire_low:
@@ -1277,6 +1280,38 @@ func guard_count() -> int:
 
 
 ## Die Schmiede schmiedet Speere statt Werkzeug, solange Wachen ohne Speer sind und genug Werkzeug da ist.
+## Rüstung für den Held (Wunsch Max, 2.12.): so viele Teile soll die Schmiede noch schmieden.
+func armor_wanted() -> int:
+	var made := amount("ruestung")
+	for b in buildings:
+		if b.kind == "smithy":
+			made += b.output.get("ruestung", 0.0)
+	for r in residents:
+		if not r._carry.is_empty() and r._carry.get("good", "") == "ruestung":
+			made += r._carry["n"]
+	return maxi(armor_orders - int(made), 0)
+
+
+## Warum kann gerade kein Rüstungsteil bestellt werden? "" = es geht.
+func armor_blocker() -> String:
+	var p := get_tree().get_first_node_in_group("player")
+	if p == null:
+		return "kein Held"
+	if p.armor + armor_orders >= p.ARMOR_NAMES.size():
+		return "Alle Teile sind bestellt." if armor_orders > 0 else "Der Held trägt schon die ganze Rüstung."
+	if not _has_built("smithy"):
+		return "Erst eine Schmiede bauen (Ausbaustufe 5)."
+	return ""
+
+
+func order_armor() -> bool:
+	if armor_blocker() != "":
+		return false
+	armor_orders += 1
+	message.emit("Bei der Schmiede bestellt: ein Rüstungsteil (%d Eisen + %d Holzkohle)." % [Config.armor_iron, Config.armor_coal])
+	return true
+
+
 func spears_wanted() -> int:
 	if guard_slots() <= 0 or amount("werkzeug") < Config.smithy_spears_from_tools:
 		return 0
@@ -1879,6 +1914,13 @@ func _goods_step(dt: float) -> void:
 			add_good("toepfe", -floorf(_pot_break))
 			_pot_break -= floorf(_pot_break)
 	_feast_step(dt)
+	# Rüstung: liegt ein fertiges Teil im Lager, legt der Held es an
+	if amount("ruestung") >= 1.0 and armor_orders > 0:
+		var pl := get_tree().get_first_node_in_group("player")
+		if pl and pl.armor < pl.ARMOR_NAMES.size():
+			add_good("ruestung", -1.0)
+			armor_orders -= 1
+			pl.add_armor()
 
 
 ## Töpfe (Stufe 8): Anteil der Vorräte, die in Töpfen lagern (0–1). Voll bei Config.pots_per_resident je Bewohner.

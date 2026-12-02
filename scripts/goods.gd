@@ -52,6 +52,7 @@ const DEFS := {
 	"toepfe": {"name": "Töpfe", "group": "Handwerk", "stage": 8, "color": Color(0.72, 0.42, 0.28)},   # Töpferei: Vorräte verderben langsamer
 	# Waffen & Versorgung
 	"boegen": {"name": "Bögen", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.55, 0.35, 0.18)},
+	"ruestung": {"name": "Rüstungsteile", "group": "Waffen & Versorgung", "stage": 5, "color": Color(0.5, 0.52, 0.58)},   # für den Held
 	"speere": {"name": "Speere", "group": "Waffen & Versorgung", "stage": 2, "color": Color(0.6, 0.55, 0.45)},
 	"pfeile": {"name": "Pfeile", "group": "Waffen & Versorgung", "stage": 2, "color": Color(0.7, 0.6, 0.45)},
 	"heilkraeuter": {"name": "Heilkräuter", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.4, 0.75, 0.4)},

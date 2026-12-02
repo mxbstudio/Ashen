@@ -1,4 +1,4 @@
-[gd_scene load_steps=35 format=3]
+[gd_scene load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world.gd" id="2"]
@@ -31,6 +31,7 @@
 [ext_resource type="Script" path="res://scripts/ui/stock_panel.gd" id="29"]
 [ext_resource type="Script" path="res://scripts/ui/zoom_buttons.gd" id="41"]
 [ext_resource type="Script" path="res://scripts/ui/gate_button.gd" id="42"]
+[ext_resource type="Script" path="res://scripts/ui/talent_panel.gd" id="43"]
 
 [sub_resource type="Environment" id="Env_1"]
 background_mode = 1
@@ -183,6 +184,16 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("29")
+player = NodePath("../../Player")
+fortress = NodePath("../../Fortress")
+touch_controls = NodePath("../TouchControls")
+
+[node name="Talents" type="Control" parent="UI" node_paths=PackedStringArray("player", "fortress", "touch_controls")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("43")
 player = NodePath("../../Player")
 fortress = NodePath("../../Fortress")
 touch_controls = NodePath("../TouchControls")

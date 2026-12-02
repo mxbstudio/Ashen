@@ -168,6 +168,7 @@ const ENTRIES := [
 	["Wachen: Plätze am Tor", "guard_posts", 0, 12, 1, "+2 je Torstufe"],
 	["Wachen: Schaden je Stich", "guard_damage", 1, 30, 1, ""],
 	["Wachen: s je Stich", "guard_interval", 0.5, 5.0, 0.1, ""],
+	["Bewohner ungeübt: Angriffe langsamer ×", "attack_slow_start", 1.0, 5.0, 0.25, "Kampf-Stufe 5 = normal"],
 	["Wachen ab Ausbaustufe", "guard_stage", 1, 8, 1, ""],
 	["Anstieg je Belagerung", "siege_growth", 0, 20, 1, ""],
 	["Letzter Sturm: Angreifer", "final_siege_size", 10, 150, 5, ""],

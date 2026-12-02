@@ -38,6 +38,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_menu("Stock")
 	elif event.is_action_pressed("menu_build"):
 		_toggle_menu("Build")
+	elif event.is_action_pressed("menu_talents"):
+		_toggle_menu("Talents")
 
 
 ## Den ersten sichtbaren, nicht gesperrten Knopf auslösen.
