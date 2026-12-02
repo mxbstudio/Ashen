@@ -98,7 +98,8 @@ func _collect() -> Dictionary:
 			"stock": fortress.stock.duplicate(), "tool_wear": fortress.tool_wear,
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
-			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "stage": fortress.stage_reached, "herd": fortress.herd, "sheep_came": fortress.sheep_came, "zone_jobs": fortress.zone_jobs,
+			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "stage": fortress.stage_reached, "herd": fortress.herd, "sheep_came": fortress.sheep_came,
+			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "zone_jobs": fortress.zone_jobs,
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
@@ -278,6 +279,11 @@ func _apply_fortress(f: Dictionary) -> void:
 		if fortress.troops_arrived >= fortress.TROOPS.size() and fortress.amount("pflug") < 1.0:
 			fortress.add_good("pflug", 1.0)
 	fortress.sheep_came = bool(f.get("sheep_came", false))
+	var fe: Array = f.get("feast", [false, 0.0, 0.0, 0])   # Stufe 8: Dorffest
+	fortress.feast_planned = bool(fe[0])
+	fortress.feast_t = float(fe[1])
+	fortress.feast_cool = float(fe[2])
+	fortress.feasts_held = int(fe[3])
 	_apply_buildings(f.get("buildings", []))
 	fortress.house_animals()
 	# Bewohner: v2 mit Name/Eigenschaften/Stimmung, v1 nur mit Leben

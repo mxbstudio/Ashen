@@ -69,7 +69,8 @@ const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "granary": "Kornspei
 		"butcher": "Schlachter", "smokehouse": "Räucherkammer", "dairy": "Milchkammer", "sheepfold": "Schafstall",
 		"flax": "Flachsfeld", "weaver": "Weberei", "saltworks": "Salzsiederei",
 		"quarry": "Steinbruch", "mill": "Wassermühle", "tannery": "Gerberei", "apiary": "Imkerei", "church": "Kirche",
-		"commons": "Gemeinschaftslager", "gatework": "Torverstärkung"}
+		"commons": "Gemeinschaftslager", "gatework": "Torverstärkung",
+		"orchard": "Obstgarten", "fishpond": "Fischteich", "pottery": "Töpferei", "festground": "Festplatz"}
 var _rest_why := ""
 var _mill_wheel: Node3D            # Wassermühle: das Rad dreht sich                # Werkstätten (Etappe 8): warum sie gerade ruhen
 
@@ -102,6 +103,10 @@ static func recipe(k: String) -> Dictionary:
 		"mill": return {"in": {"getreide": 2}, "out": "mehl", "n": Config.mill_flour, "secs": Config.mill_seconds}
 		"tannery": return {"in": {"haeute": 2, "salz": 1}, "out": "leder", "n": 2, "secs": Config.tannery_seconds}
 		"apiary": return {"in": {}, "out": "honig", "n": 1, "secs": Config.apiary_seconds}
+		# Stufe 8 (Etappe 10): Vollversorgt
+		"orchard": return {"in": {}, "out": "obst", "n": Config.orchard_fruit, "secs": Config.orchard_seconds}
+		"fishpond": return {"in": {}, "out": "fisch", "n": Config.fishpond_fish, "secs": Config.fishpond_seconds}
+		"pottery": return {"in": {"lehm": 2, "holz": 1}, "out": "toepfe", "n": 2, "secs": Config.pottery_seconds}
 	return {}
 
 
@@ -155,7 +160,9 @@ func skill_cat() -> String:
 		"field", "meadow", "garden", "barn": return "feld"
 		"cattle", "pigsty", "henhouse": return "vieh"
 		"kitchen", "workshop", "claypit", "bakery", "brewery", "sawmill", "charcoal", "smelter", "smithy": return "handwerk"
-		"mine", "quarry", "apiary": return "sammeln"
+		"mine", "quarry", "apiary", "fishpond": return "sammeln"
+		"orchard": return "feld"
+		"pottery": return "handwerk"
 		"smokehouse", "dairy", "saltworks", "weaver", "mill", "tannery", "butcher": return "handwerk"
 		"sheepfold": return "vieh"
 		"flax": return "feld"
@@ -284,6 +291,10 @@ static func base_cost(kind: String) -> int:
 		"apiary": return Config.cost_apiary
 		"church": return Config.cost_church
 		"commons": return Config.cost_commons
+		"orchard": return Config.cost_orchard
+		"fishpond": return Config.cost_fishpond
+		"pottery": return Config.cost_pottery
+		"festground": return Config.cost_festground
 	return 0
 
 
@@ -331,6 +342,14 @@ static func kind_cost(k: String, c := Vector2i.ZERO) -> Dictionary:
 		"commons":
 			d["stein"] = Config.cost_commons_stone
 			d["bretter"] = Config.cost_commons_boards
+		"orchard": d["bretter"] = Config.cost_orchard_boards
+		"fishpond": d["stein"] = Config.cost_fishpond_stone
+		"pottery":
+			d["lehm"] = Config.cost_pottery_clay
+			d["stein"] = Config.cost_pottery_stone
+		"festground":
+			d["bretter"] = Config.cost_festground_boards
+			d["stoff"] = Config.cost_festground_cloth
 	return d
 
 
@@ -460,7 +479,7 @@ func can_improve() -> bool:
 
 func needs_worker() -> bool:
 	return kind != "storehouse" and kind != "tavern" and kind != "shelter" and kind != "granary" and kind != "timber" \
-			and kind != "church" and kind != "commons"
+			and kind != "church" and kind != "commons" and kind != "festground"
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -495,7 +514,7 @@ func update_need(fort: Node) -> bool:
 			if _rest_why == "" and (fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85):
 				_rest_why = "Nahrungslager voll"
 			resting = _rest_why != ""
-		"smokehouse", "dairy", "saltworks", "weaver", "quarry", "mill", "tannery", "apiary", "bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy":
+		"smokehouse", "dairy", "saltworks", "weaver", "quarry", "mill", "tannery", "apiary", "bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "orchard", "fishpond", "pottery":
 			_rest_why = _craft_rest(fort)
 			resting = _rest_why != ""
 		"barn":
@@ -542,6 +561,10 @@ func _craft_rest(fort: Node) -> String:
 		return "%s fehlt" % " und ".join(missing)
 	var o: String = r["out"]
 	var full: bool
+	if o == "toepfe":   # Stufe 8: genug Töpfe für alle Vorräte (+ ein paar zum Ersetzen)
+		var want: float = fort.pots_target()
+		full = fort.amount(o) >= (want if not resting else want - 2.0)
+		return "genug Töpfe" if full else ""
 	if o == "werkzeug":
 		var target: float = Config.tools_target + floorf(fort.residents.size() / 5.0)
 		full = fort.amount(o) >= (target if not resting else target - 1.0)
@@ -608,6 +631,12 @@ func description(l := 1) -> String:
 		"quarry": return "%s, je 1 Stein alle %d s – haut Mühlsteine (%d Stein), solange einer gebraucht wird" % [
 				_places(l), int(Config.quarry_seconds), Config.millstone_stone]
 		"apiary": return "%s, je 1 Honig alle %d s" % [_places(l), int(Config.apiary_seconds)]
+		"orchard": return "%s, je %d Obst alle %d s" % [_places(l), Config.orchard_fruit, int(Config.orchard_seconds)]
+		"fishpond": return "%s, je %d Fisch alle %d s" % [_places(l), Config.fishpond_fish, int(Config.fishpond_seconds)]
+		"pottery": return "%s, je %s alle %d s – Töpfe lassen Vorräte langsamer verderben" % [
+				_places(l), recipe_text(kind), int(Config.pottery_seconds)]
+		"festground": return "Hier feiert das Dorf: Dorffest im Lager-Menü ansetzen (Stimmung +%d für %s Tage)" % [
+				int(Config.feast_mood), str(Config.feast_days)]
 		"butcher": return "%s – schlachtet alle %d s ein Tier ohne Stallplatz (mind. %d je Art bleiben): Fleisch und Häute" % [
 				_places(l), int(Config.butcher_seconds), Config.butcher_keep]
 		"sheepfold": return "Platz für %d Schafe, 1 Schäfer – je Schaf %.1f Wolle am Tag, fressen %d Heu" % [
@@ -861,6 +890,14 @@ func _build_house() -> void:
 		_build_quarry(wall)
 	elif kind == "apiary":
 		_build_apiary(wall, roof)
+	elif kind == "orchard":
+		_build_orchard(wall)
+	elif kind == "fishpond":
+		_build_fishpond(wall)
+	elif kind == "pottery":
+		_build_pottery(wall, roof)
+	elif kind == "festground":
+		_build_festground(wall)
 	elif kind == "church":
 		_build_church(roof)
 	elif kind == "commons":
@@ -1079,6 +1116,12 @@ func _add_flag() -> void:
 		top = 3.4
 	elif kind == "apiary":
 		top = 1.5
+	elif kind == "orchard" or kind == "festground":
+		top = 3.2
+	elif kind == "fishpond":
+		top = 0.6
+	elif kind == "pottery":
+		top = 2.6
 	var x := -0.7 + 0.7 * _flags.size()
 	var pole := _add_box(Vector3(0.06, 0.9, 0.06), Vector3(x, top + 0.45, 0), m)
 	var flag := _add_box(Vector3(0.4, 0.25, 0.04), Vector3(x + 0.2, top + 0.75, 0), m)
@@ -1165,7 +1208,7 @@ func advance(dt: float) -> Dictionary:
 				output[g] = output.get(g, 0.0) + 1.0
 				out["made"] += 1
 				_update_label()
-		"bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "smokehouse", "dairy", "saltworks", "weaver", "quarry", "mill", "tannery", "apiary":
+		"bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "smokehouse", "dairy", "saltworks", "weaver", "quarry", "mill", "tannery", "apiary", "orchard", "fishpond", "pottery":
 			out["made"] = _craft(dt * work)
 		"butcher":
 			_timer += dt * work
@@ -1780,6 +1823,99 @@ func _build_apiary(wall: Material, roof: Material) -> void:
 		_house.add_child(hive)
 	_add_box(Vector3(1.4, 1.4, 1.0), Vector3(0, 0.7, -1.0), wall)
 	_add_box(Vector3(1.7, 0.15, 1.3), Vector3(0, 1.45, -1.0), roof)
+
+
+## Obstgarten (Stufe 8): vier Apfelbäume mit roten Früchten, ein niedriger Zaun, ein Korb.
+func _build_orchard(wall: Material) -> void:
+	var leaf := StandardMaterial3D.new()
+	leaf.albedo_color = Color(0.3, 0.55, 0.25)
+	var fruit := StandardMaterial3D.new()
+	fruit.albedo_color = Color(0.85, 0.2, 0.15)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			var p := Vector3(sx * 0.85, 0, sz * 0.8)
+			_add_box(Vector3(0.16, 1.2, 0.16), p + Vector3(0, 0.6, 0), wall)
+			var crown := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.6
+			sm.height = 1.0
+			crown.mesh = sm
+			crown.material_override = leaf
+			crown.position = p + Vector3(0, 1.6, 0)
+			_house.add_child(crown)
+			for i in 3:
+				var a: float = i * TAU / 3.0 + float(sx)
+				_add_box(Vector3(0.14, 0.14, 0.14), p + Vector3(cos(a) * 0.6, 1.35, sin(a) * 0.6), fruit)
+	for sz in [-1, 1]:
+		_add_box(Vector3(3.6, 0.08, 0.06), Vector3(0, 0.35, sz * 1.7), wall)
+	_add_box(Vector3(0.5, 0.35, 0.5), Vector3(1.4, 0.18, 0), wall)           # Korb
+	_add_box(Vector3(0.36, 0.1, 0.36), Vector3(1.4, 0.38, 0), fruit)
+
+
+## Fischteich (Stufe 8): Wasserfläche mit Steinrand, ein kleiner Steg mit Netz.
+func _build_fishpond(wall: Material) -> void:
+	var water := StandardMaterial3D.new()
+	water.albedo_color = Color(0.2, 0.4, 0.55)
+	water.roughness = 0.15
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.55, 0.55, 0.52)
+	_add_box(Vector3(3.2, 0.05, 2.8), Vector3(0, 0.05, 0), water)
+	for sz in [-1, 1]:
+		_add_box(Vector3(3.6, 0.2, 0.25), Vector3(0, 0.1, sz * 1.5), stone)
+	for sx in [-1, 1]:
+		_add_box(Vector3(0.25, 0.2, 3.0), Vector3(sx * 1.7, 0.1, 0), stone)
+	_add_box(Vector3(0.6, 0.08, 1.4), Vector3(0.9, 0.3, 0.7), wall)           # Steg
+	for sx in [0.65, 1.15]:
+		_add_box(Vector3(0.08, 0.4, 0.08), Vector3(sx, 0.15, 0.1), wall)
+	var net := StandardMaterial3D.new()
+	net.albedo_color = Color(0.75, 0.7, 0.55)
+	_add_box(Vector3(0.6, 0.5, 0.05), Vector3(-1.2, 0.45, -1.5), net)         # Netz zum Trocknen
+
+
+## Töpferei (Stufe 8): Werkstatt mit runden Brennofen, Töpfe auf dem Regal.
+func _build_pottery(wall: Material, roof: Material) -> void:
+	var clay := StandardMaterial3D.new()
+	clay.albedo_color = Color(0.72, 0.42, 0.28)
+	_add_box(Vector3(2.2, 1.8, 2.2), Vector3(-0.5, 0.9, -0.3), wall)
+	_add_box(Vector3(2.6, 0.3, 2.6), Vector3(-0.5, 1.95, -0.3), roof)
+	var kiln := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.7
+	sm.height = 1.2
+	kiln.mesh = sm
+	kiln.material_override = clay
+	kiln.position = Vector3(1.1, 0.5, 0.6)
+	_house.add_child(kiln)
+	_add_box(Vector3(1.6, 0.08, 0.4), Vector3(-0.5, 0.6, 1.05), wall)          # Regal
+	for i in 4:
+		var pot := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.1
+		cm.bottom_radius = 0.14
+		cm.height = 0.28
+		pot.mesh = cm
+		pot.material_override = clay
+		pot.position = Vector3(-1.1 + i * 0.4, 0.78, 1.05)
+		_house.add_child(pot)
+
+
+## Festplatz (Stufe 8): Maibaum mit Wimpeln, Tische mit Bänken.
+func _build_festground(wall: Material) -> void:
+	_add_box(Vector3(0.18, 3.2, 0.18), Vector3(0, 1.6, 0), wall)                # Maibaum
+	var colors := [Color(0.9, 0.25, 0.2), Color(0.95, 0.8, 0.25), Color(0.3, 0.55, 0.9), Color(0.4, 0.75, 0.35)]
+	for i in 8:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = colors[i % 4]
+		var a := i * TAU / 8.0
+		_add_box(Vector3(0.22, 0.28, 0.03), Vector3(cos(a) * 0.45, 2.7 - (i % 2) * 0.25, sin(a) * 0.45), m)
+	var wreath := StandardMaterial3D.new()
+	wreath.albedo_color = Color(0.3, 0.55, 0.25)
+	_add_box(Vector3(0.7, 0.12, 0.7), Vector3(0, 2.95, 0), wreath)
+	for sx in [-1, 1]:
+		_add_box(Vector3(0.6, 0.08, 1.8), Vector3(sx * 1.2, 0.55, 0), wall)     # Tisch
+		for leg in [-0.7, 0.7]:
+			_add_box(Vector3(0.08, 0.5, 0.08), Vector3(sx * 1.2, 0.27, leg), wall)
+		_add_box(Vector3(0.25, 0.06, 1.8), Vector3(sx * 1.65, 0.32, 0), wall)    # Bank
 
 
 ## Kirche: langes Schiff mit Turm, Glocke unter dem Turmdach.

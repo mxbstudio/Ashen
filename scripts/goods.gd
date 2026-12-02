@@ -29,6 +29,7 @@ const DEFS := {
 	"raeucherfleisch": {"name": "Räucherfleisch", "group": "Nahrung", "stage": 6, "color": Color(0.55, 0.25, 0.18), "food": true},
 	"kaese": {"name": "Käse", "group": "Nahrung", "stage": 6, "color": Color(0.95, 0.8, 0.35), "food": true},
 	"honig": {"name": "Honig", "group": "Nahrung", "stage": 7, "color": Color(0.95, 0.7, 0.15), "food": true},
+	"obst": {"name": "Obst", "group": "Nahrung", "stage": 8, "color": Color(0.85, 0.3, 0.25), "food": true},   # Obstgarten
 	"mehl": {"name": "Mehl", "group": "Nahrung", "stage": 7, "color": Color(0.97, 0.95, 0.9)},   # aus der Wassermühle, fürs Backhaus
 	# Landwirtschaft
 	"saatgut": {"name": "Saatgut", "group": "Landwirtschaft", "stage": 2, "color": Color(0.7, 0.6, 0.3)},
@@ -48,6 +49,7 @@ const DEFS := {
 	"haeute": {"name": "Häute", "group": "Handwerk", "stage": 6, "color": Color(0.6, 0.45, 0.35)},
 	"leder": {"name": "Leder", "group": "Handwerk", "stage": 6, "color": Color(0.5, 0.3, 0.18)},
 	"muehlstein": {"name": "Mühlsteine", "group": "Handwerk", "stage": 7, "color": Color(0.5, 0.5, 0.5)},
+	"toepfe": {"name": "Töpfe", "group": "Handwerk", "stage": 8, "color": Color(0.72, 0.42, 0.28)},   # Töpferei: Vorräte verderben langsamer
 	# Waffen & Versorgung
 	"boegen": {"name": "Bögen", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.55, 0.35, 0.18)},
 	"speere": {"name": "Speere", "group": "Waffen & Versorgung", "stage": 2, "color": Color(0.6, 0.55, 0.45)},
@@ -58,11 +60,11 @@ const DEFS := {
 ## In dieser Reihenfolge wird gegessen: zuerst, was verdirbt oder wenig wert ist, Getreide (Grundnahrung) zuletzt.
 ## Getreide ist roh keine Nahrung (Max, Etappe 5): erst die Kochstelle macht Brei daraus (später Brot, Bier).
 ## Etappe 9: Was verdirbt (Fleisch, Milch, Fisch), wird zuerst gegessen – Haltbares (Käse, Räucherfleisch) zuletzt.
-const EAT_ORDER := ["pilze", "fisch", "eier", "milch", "gemuese", "fleisch", "honig", "brei", "brot", "kaese",
+const EAT_ORDER := ["pilze", "fisch", "obst", "eier", "milch", "gemuese", "fleisch", "honig", "brei", "brot", "kaese",
 		"raeucherfleisch", "bier"]
 
 ## Etappe 9: Diese Güter verderben langsam im Lager (Config.spoil_per_day) – Salz macht sie haltbar.
-const SPOILS := ["fleisch", "milch", "fisch"]
+const SPOILS := ["fleisch", "milch", "fisch", "obst"]   # Stufe 8: Obst auch; Töpfe bremsen das Verderben
 
 ## Alte Namen aus Aschen (wood/food/stone) -> Gut. "food" landet als Pilze im Lager (Pilzkeller, Sammler).
 const LEGACY := {"wood": "holz", "food": "pilze", "stone": "stein"}

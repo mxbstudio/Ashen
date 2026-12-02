@@ -190,7 +190,7 @@ func _rebuild() -> void:
 			_box.add_child(_note("%s: wird repariert" % name))
 	for st in fortress.BUILD_STAGES.size():
 		_box.add_child(_section("Neu bauen – Stufe %d" % (st + 1) + ["", " (Felder)", " (Vieh)", " (Brot und Bier)",
-				" (Werkzeug und Bau)", " (Vorrat und Textil)", " (Mühle und Gemeinschaft)"][mini(st, 6)]))
+				" (Werkzeug und Bau)", " (Vorrat und Textil)", " (Mühle und Gemeinschaft)", " (Vollversorgt)"][mini(st, 7)]))
 		if st == fortress.stage():
 			_box.add_child(_note(_stage_note()))
 		if st > fortress.stage():
@@ -204,7 +204,7 @@ func _rebuild() -> void:
 			var c := _cost_of(kind)
 			var btn := UiStyle.button("%s – %s\n%s" % [Building.NAMES[kind], Building.cost_text(c), _desc(kind)],
 					[Color(0.95, 0.7, 0.35), Color(0.85, 0.85, 0.4), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45),
-					Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9), Color(0.6, 0.9, 0.9)][mini(st, 6)], 21, Vector2(0, 100))
+					Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9), Color(0.6, 0.9, 0.9), Color(0.95, 0.8, 0.55)][mini(st, 7)], 21, Vector2(0, 100))
 			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			btn.pressed.connect(_start_placing.bind(kind))
 			_box.add_child(btn)
@@ -278,6 +278,11 @@ func _desc(kind: String) -> String:
 		"apiary": return "1 Imker: Honig (noch eine Sorte Essen für die Vielfalt)"
 		"church": return "Stimmung +%d für alle, Trauer vergeht schneller" % int(Config.church_mood)
 		"commons": return "+%d Platz für alles im Lager" % Config.commons_bonus
+		"orchard": return "1 Obstbauer: Obst (noch eine Sorte Essen, verdirbt langsam)"
+		"fishpond": return "1 Fischer: Fisch aus dem eigenen Teich (verdirbt langsam)"
+		"pottery": return "%s – Töpfe: Vorräte verderben langsamer (bis −%d %%)" % [Building.recipe_text(kind),
+				roundi(Config.pots_spoil_cut * 100)]
+		"festground": return "Maibaum und Tische: hier feiert das Dorf das Dorffest (im Lager-Menü ansetzen)"
 		"timber": return "%d Betten für Bewohner ohne Haus, sicher und gemütlich (Stimmung +%d)" % [
 				Config.timber_beds, int(Config.timber_mood)]
 		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)

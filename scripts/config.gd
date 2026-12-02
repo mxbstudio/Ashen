@@ -221,6 +221,31 @@ var cost_commons := 10             # Gemeinschaftslager: Holz + Stein + Bretter
 var cost_commons_stone := 12
 var cost_commons_boards := 10
 var stage7_residents := 45         # Ausbaustufe 7: so viele Bewohner + Steinbruch, Wassermühle, Gerberei, Imkerei, Kirche, Gemeinschaftslager
+# --- Stufe 8: Vollversorgt (Etappe 10, zweiter Teil). Ziel: vielfältiges Essen, Vorräte gegen Missernten. ---
+var orchard_seconds := 50.0        # Obstgarten: s je Ernte und Arbeiter
+var orchard_fruit := 2             # Obst je Ernte
+var fishpond_seconds := 40.0       # Fischteich: s je Fang und Arbeiter
+var fishpond_fish := 2             # Fisch je Fang
+var pottery_seconds := 40.0        # Töpferei: 2 Lehm + 1 Holz -> 2 Töpfe
+var pots_per_resident := 0.5       # Töpfe: so viele je Bewohner schützen die Vorräte voll …
+var pots_spoil_cut := 0.6          # … dann verdirbt so viel weniger (× 0,4)
+var pots_break_per_resident := 0.03   # Töpfe, die je Bewohner und Tag zerbrechen
+var feast_food := 40               # Dorffest: so viel Nahrung wird aufgetischt …
+var feast_beer := 10               # … und so viel Bier
+var feast_mood := 12.0             # Dorffest: Stimmung für alle …
+var feast_days := 1.5              # … so viele Tage lang
+var feast_cooldown_days := 3.0     # frühestens nach so vielen Tagen wieder ein Fest
+var stage8_residents := 55         # Ausbaustufe 8: so viele Bewohner + Obstgarten, Fischteich, Töpferei, Festplatz, ein Dorffest
+var cost_orchard := 10             # Obstgarten: Holz + Bretter
+var cost_orchard_boards := 4
+var cost_fishpond := 6             # Fischteich: Holz + Stein
+var cost_fishpond_stone := 6
+var cost_pottery := 8              # Töpferei: Holz + Lehm + Stein
+var cost_pottery_clay := 4
+var cost_pottery_stone := 2
+var cost_festground := 12          # Festplatz: Holz + Bretter + Stoff (Wimpel)
+var cost_festground_boards := 6
+var cost_festground_cloth := 4
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true

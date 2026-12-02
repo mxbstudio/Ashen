@@ -68,6 +68,12 @@ var stage_reached := 1             # Etappe 6: erreichte Ausbaustufe (sinkt nich
 var herd := {}                     # Etappe 7: alle Tiere des Dorfs, Art -> Anzahl (in Ställen oder grasen frei im Hain)
 var sheep_came := false            # Etappe 9: der Hirte mit den Schafen ist da (kommt, wenn der erste Schafstall steht)
 var clothed := {"stoff": false, "leder": false}   # Etappe 9: genug Stoff/Leder für Kleidung und Schuhe?
+# --- Dorffest (Stufe 8): Max setzt es im Lager-Menü an, gefeiert wird in der nächsten Freizeit am Festplatz.
+var feast_planned := false         # angesetzt, wartet auf die Freizeit
+var feast_t := 0.0                 # so lange (s) hebt das letzte Fest noch die Stimmung
+var feast_cool := 0.0              # so lange (s) bis zum nächsten möglichen Fest
+var feasts_held := 0               # so viele Feste wurden schon gefeiert
+var _pot_break := 0.0
 var _loose_herd: Node3D            # sichtbare Tiere ohne Stall (im Hain)
 const AnimalsScript := preload("res://scripts/fortress/animals.gd")
 const PASTURE_POS := Vector3(-9.0, 0, 19.5)   # hier grasen Tiere ohne Stall (Hain hinter dem Lager)
@@ -458,7 +464,7 @@ func room_for(id: String) -> float:
 		"stein": return stone_cap() - stone
 		"getreide", "saatgut": return grain_cap() - amount(id)
 		"heu": return Config.hay_cap + commons_bonus() - amount(id)
-		"bretter", "holzkohle", "eisenerz", "eisen", "salz", "flachs", "wolle", "stoff", "haeute", "leder", "mehl":
+		"bretter", "holzkohle", "eisenerz", "eisen", "salz", "flachs", "wolle", "stoff", "haeute", "leder", "mehl", "toepfe":
 			return Config.good_cap + commons_bonus() - amount(id)
 		"muehlstein": return 10.0 - amount(id)
 	if Goods.is_food(id):
@@ -879,12 +885,14 @@ const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storeho
 		["meadow", "cattle", "pigsty", "henhouse", "claypit"], ["bakery", "brewery"],
 		["sawmill", "charcoal", "mine", "smelter", "smithy", "timber"],
 		["butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks"],
-		["quarry", "mill", "tannery", "apiary", "church", "commons"]]
+		["quarry", "mill", "tannery", "apiary", "church", "commons"],
+		["orchard", "fishpond", "pottery", "festground"]]
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "field", "barn", "granary",
 		"meadow", "cattle", "pigsty", "henhouse", "claypit", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "smithy", "timber",
 		"butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks",
-		"quarry", "mill", "tannery", "apiary", "church", "commons"]
+		"quarry", "mill", "tannery", "apiary", "church", "commons",
+		"orchard", "fishpond", "pottery", "festground"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
 
@@ -928,7 +936,7 @@ func _update_solid() -> void:
 	_solid.clear()
 	var m := 0.3                     # so viel Abstand halten sie zur Wand
 	for b in buildings:
-		if not b.built or b.has_cells() or b.kind == "garden" or b.kind == "claypit":
+		if not b.built or b.has_cells() or b.kind == "garden" or b.kind == "claypit" or b.kind == "festground":
 			continue
 		var fp: Vector2 = b.footprint() / 2.0
 		if b.kind == "tower":
@@ -1281,7 +1289,7 @@ func _assign_jobs() -> void:
 	for kind in ["kitchen", "bakery", "barn", "field", "cattle", "henhouse", "pigsty", "garden", "meadow", "woodcutter",
 			"gatherer", "claypit", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"saltworks", "sheepfold", "flax", "mill", "quarry", "butcher", "smokehouse", "dairy", "weaver", "tannery", "apiary",
-			"mushroom", "scrapyard", "workshop", "carts", "tower"]:
+			"orchard", "fishpond", "pottery", "mushroom", "scrapyard", "workshop", "carts", "tower"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue
@@ -1464,6 +1472,8 @@ func mood_target() -> float:
 	t += 8.0 * trait_count("prediger")
 	# Etappe 9: Kirche, gute Kleidung, abwechslungsreiches Essen
 	t += church_mood() + variety_mood()
+	if feast_t > 0.0:
+		t += Config.feast_mood   # Stufe 8: Dorffest
 	for g in clothed:
 		if clothed[g]:
 			t += Config.clothes_mood / 2.0
@@ -1793,10 +1803,11 @@ func _needs_step(dt: float) -> void:
 var _spoiled := 0.0
 func _goods_step(dt: float) -> void:
 	var f := dt / maxf(Config.day_length, 1.0)
+	var spoil: float = Config.spoil_per_day * (1.0 - Config.pots_spoil_cut * pots_share())
 	for g in Goods.SPOILS:
 		var have := amount(g)
 		if have > 0.0:
-			var lost := have * Config.spoil_per_day * f
+			var lost := have * spoil * f
 			stock[g] = have - lost
 			_spoiled += lost
 	for g in ["stoff", "leder"]:
@@ -1807,6 +1818,97 @@ func _goods_step(dt: float) -> void:
 			clothed[g] = true
 		else:
 			clothed[g] = false
+
+
+	# Stufe 8: Töpfe zerbrechen mit der Zeit
+	if amount("toepfe") > 0.0:
+		_pot_break += residents.size() * Config.pots_break_per_resident * f
+		if _pot_break >= 1.0:
+			add_good("toepfe", -floorf(_pot_break))
+			_pot_break -= floorf(_pot_break)
+	_feast_step(dt)
+
+
+## Töpfe (Stufe 8): Anteil der Vorräte, die in Töpfen lagern (0–1). Voll bei Config.pots_per_resident je Bewohner.
+func pots_share() -> float:
+	var need := residents.size() * Config.pots_per_resident
+	return 0.0 if need <= 0.0 else clampf(amount("toepfe") / need, 0.0, 1.0)
+
+
+## So viele Töpfe will die Töpferei im Lager haben (dann ruht sie).
+func pots_target() -> float:
+	return ceilf(residents.size() * Config.pots_per_resident) + 5.0
+
+
+# --- Dorffest (Stufe 8) -----------------------------------------------------------
+
+## Warum kann gerade kein Fest angesetzt werden? "" = es geht.
+func feast_blocker() -> String:
+	if not _has_built("festground"):
+		return "Erst einen Festplatz bauen (Stufe 8)."
+	if feast_planned:
+		return "Das Fest ist angesetzt – gefeiert wird in der nächsten Freizeit."
+	if feast_cool > 0.0:
+		return "Das letzte Fest ist erst kurz her (wieder in %.1f Tagen)." % (feast_cool / Config.day_length)
+	if food_total() - amount("bier") < Config.feast_food:
+		return "Zu wenig Essen: %d Nahrung nötig (ohne Bier)." % Config.feast_food
+	if amount("bier") < Config.feast_beer:
+		return "Zu wenig Bier: %d nötig." % Config.feast_beer
+	return ""
+
+
+func plan_feast() -> bool:
+	if feast_blocker() != "":
+		return false
+	feast_planned = true
+	message.emit("Dorffest angesetzt – in der nächsten Freizeit wird am Festplatz gefeiert!")
+	return true
+
+
+func feast_active() -> bool:
+	return feast_t > 0.0 and phase() == "free" and _has_built("festground")
+
+
+func festground_pos() -> Vector3:
+	for b in buildings:
+		if b.kind == "festground" and b.built:
+			return b.position
+	return Vector3.ZERO
+
+
+func _feast_step(dt: float) -> void:
+	feast_cool = maxf(feast_cool - dt, 0.0)
+	feast_t = maxf(feast_t - dt, 0.0)
+	if not feast_planned or phase() != "free":
+		return
+	feast_planned = false
+	var siege := get_tree().get_first_node_in_group("siege")
+	if (siege and siege.get("active")) or food_total() - amount("bier") < Config.feast_food \
+			or amount("bier") < Config.feast_beer or not _has_built("festground"):
+		message.emit("Das Dorffest fällt aus – es fehlt an Essen oder Bier (oder es ist Belagerung).")
+		return
+	add_good("bier", -float(Config.feast_beer))
+	# aufgetischt wird von allem etwas (Vielfalt!), nicht nur das, was zuerst verdirbt
+	var need := float(Config.feast_food)
+	var sorts := []
+	for id in Goods.EAT_ORDER:
+		if id != "bier" and amount(id) >= 1.0:
+			sorts.append(id)
+	while need > 0.01 and not sorts.is_empty():
+		var each := need / sorts.size()
+		for id in sorts.duplicate():
+			var take := minf(each, amount(id))
+			add_good(id, -take)
+			need -= take
+			if amount(id) < 0.01:
+				sorts.erase(id)
+	feasts_held += 1
+	feast_t = Config.feast_days * Config.day_length
+	feast_cool = Config.feast_cooldown_days * Config.day_length
+	mood_shock(Config.feast_mood * 0.5)   # sofort spürbar, der Rest kommt über mood_target()
+	Sfx.play_at("gate", festground_pos(), 0.0, 0.0)
+	message.emit("Dorffest! Alle feiern am Festplatz – Stimmung +%d für %s Tage." % [int(Config.feast_mood),
+			str(Config.feast_days)])
 
 
 ## Wie viele Sorten Essen liegen im Lager (je mindestens 1)? Für den Vielfalt-Bonus.
@@ -2116,6 +2218,11 @@ func next_stage_needs() -> Array:
 				["Gerberei", _has_built("tannery")], ["Imkerei", _has_built("apiary")], ["Kirche", _has_built("church")],
 				["Gemeinschaftslager", _has_built("commons")],
 				["%d Bewohner" % Config.stage7_residents, residents.size() >= Config.stage7_residents]]
+	if stage_reached == 7:
+		return [["Obstgarten", _has_built("orchard")], ["Fischteich", _has_built("fishpond")],
+				["Töpferei", _has_built("pottery")], ["Festplatz", _has_built("festground")],
+				["ein Dorffest", feasts_held > 0],
+				["%d Bewohner" % Config.stage8_residents, residents.size() >= Config.stage8_residents]]
 	return []
 
 

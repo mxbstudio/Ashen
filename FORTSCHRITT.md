@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu: Partie 50 Nächte mit Nacht-Bossen (10/20/30/40) und Avatar der Dunkelheit in Nacht 50, Zoom, kleinere PC-Bedienung (Build #103), Tor ausbauen + Wachen mit Speeren (Build #104). Zum Testen: Etappe 9 „Stufen 6–7“ (Schlachter, Räucherkammer, Milchkammer, Schafstall, Flachsfeld, Weberei, Salzsiederei an der Solequelle, Steinbruch, Wassermühle am Bach, Gerberei, Imkerei, Kirche, Gemeinschaftslager; Verderben, Kleidung, Vielfalt-Bonus) und Etappe 8 „Stufen 4–5“ zum Testen. Danach kommt Etappe 10 „Stufe 8 + Endsturm“. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #106). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,23 +15,20 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Stand nach dem fünften Chat (1./2.12., Build #104):** Zoom, Partie 50 Nächte mit Nacht-Bossen und Avatar,
-kleinere PC-Bedienung, **Tor ausbauen + Wachen + Belagerung an Ausbaustufe gekoppelt** (Etappe 10, erster Teil).
-**Zuerst Max' Rückmeldung einholen** zu: Etappen 8/9 (Brot/Bier, Werkzeug-Kette Mine → Rennofen → Schmiede,
-Salz/Räuchern/Käse, Textil, Leder, Mühle, Kirche, Verderben 10 %/Tag), Energie, Tilt-Shift, Zoom, Bossen, Tor/Wachen.
-Fragen: Hält das Tor jetzt lange genug? Sind die Wachen zu stark/schwach? Ist der Avatar schaffbar?
-Werte im Werte-Menü (Abschnitt „Belagerung“).
-**Danach Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“** (Whiteboard Spalte 8, 55–95 Bewohner): Obstgarten,
-Fischteich, Töpferei, Dorffest. Dazu noch offen: **Hund** (warnt vor Angriffen), **Fischer** (am Bach),
-Lehmhütte, Erz/Holz **vor der Mauer** mit Begleitschutz, **Bogenschützen-Wachen** (Bögen aus dem Lager; bisher
-schießen Bewohner mit Bogen nur vom Wachturm). Langfristig: eine ganze 50-Tage-Partie durchspielen und die Kurve
-(Gegnerstärke, Torleben, Bosse) im Werte-Menü nachziehen.
+**Stand nach dem sechsten Chat (2.12., Build #106):** Fix „Gebäude erst ab passender Ausbaustufe“ und **Etappe 10,
+zweiter Teil „Stufe 8 Vollversorgt“** (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest). Damit sind alle 8 Stufen
+des Whiteboards gebaut.
+**Zuerst Max' Rückmeldung einholen** zu: Stufe 8 (Dorffest – zu teuer/zu billig? Töpfe spürbar?), Stufensperre im Baumenü,
+Etappen 8/9, Tor/Wachen/Bosse. Fragen: Hält das Tor lange genug? Wachen zu stark/schwach? Avatar schaffbar?
+**Danach offen (Etappe 10 Rest / neue Etappe):** **Hund** (warnt vor Angriffen), **Fischer am Bach**, Lehmhütte,
+Erz/Holz **vor der Mauer** mit Begleitschutz, **Bogenschützen-Wachen** (Bögen aus dem Lager). Langfristig: eine ganze
+50-Tage-Partie durchspielen und die Kurve (Gegnerstärke, Torleben, Bosse) im Werte-Menü nachziehen.
 - Technik-Hinweise: Werkstätten mit Rezept `Building.recipe(kind)` (`in`, `out`, `n`, `secs`, optional `any` = eine
   Zutat reicht), im Spiel `my_recipe()` (Backhaus mit Mühle → Mehl, Steinbruch → Mühlstein, solange
   `fortress.millstones_wanted()` > 0), `is_crafter()`, `_craft()`, `_craft_rest()`. Träger: `input_goods()` /
   `input_need(g)`. **Neue Gebäudearten immer auch in `fortress._assign_jobs()` (Liste der Arten), in
   `BUILD_STAGES`/`BUILD_KINDS` und – falls sie eine eigene Zeile im `match` haben – in `update_need()`/`advance()`
-  eintragen.** GDScript erlaubt **keine mehrzeiligen `match`-Muster** (Parse-Fehler, dann lädt das ganze Spiel nicht –
+  eintragen.** Neue Bau-Stufe: auch die Titel-/Farblisten in `build_panel._rebuild()`. GDScript erlaubt **keine mehrzeiligen `match`-Muster** (Parse-Fehler, dann lädt das ganze Spiel nicht –
   vor dem Push alle geänderten Skripte laden lassen!). Wiese und Flachsfeld: `is_meadow()`, `meadow_good()`.
   Schlachter: `fortress.butcher_pick()` / `butcher_one()` (nur Tiere ohne Stallplatz). Schafe: `sheep_came`.
   Verderben/Kleidung: `fortress._goods_step()`, `clothed`; Stimmung: `mood_target()` mit `church_mood()`,
@@ -74,7 +71,7 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 | 7 | Stufe 3 Vieh: Heu, Ställe, Mist → Ertrag, Ochsen pflügen, Zucht, Tiere als Reserve | groß | zum Testen (Build #86) |
 | 8 | Stufen 4–5: Brot, Bier, Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus | groß | zum Testen |
 | 9 | Stufen 6–7: Schlachter, Räucherkammer, Salz, Textil, Leder, Steinbruch → Mühle, Kirche, Vielfalt-Bonus | groß | zum Testen |
-| 10 | Stufe 8 + Endsturm: Anstürme an Stufen/Tage gekoppelt, Wachen, Balance im Werte-Menü | mittel | erster Teil zum Testen: 50 Nächte, Nacht-Bosse, Avatar, Tor ausbauen, Wachen (Build #104); offen: Stufe 8 |
+| 10 | Stufe 8 + Endsturm: Anstürme an Stufen/Tage gekoppelt, Wachen, Balance im Werte-Menü | mittel | zum Testen: 50 Nächte, Nacht-Bosse, Avatar, Tor ausbauen, Wachen (#104), Stufe 8 Vollversorgt (#106) |
 
 **Erster Meilenstein = Etappen 1–5:** Ankunft an der Mauer spielbar (3 Trupps, getragene Waren, Stufe 1).
 Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/Stein, Gebäude, Zonen)
@@ -542,6 +539,43 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   „Tilt-Shift: scharfer Streifen“ (`miniature_inner` 0,1 = halbe Streifenhöhe als Anteil der Bildhöhe),
   „Tilt-Shift: Übergang“ (`miniature_soft` 0,3, neu). `Config.SETTINGS_VERSION` = 4 (gemerkte Werte werden einmal
   verworfen, weil „scharfe Mitte“ jetzt etwas anderes bedeutet).
+
+### Fix: Gebäude erst ab passender Ausbaustufe (Max, 2.12., sechster Chat)
+- Max: „Man kann auf Stufe 1 schon Gebäude der Stufe 8 bauen.“ Das Baumenü hatte gar keine Sperre.
+- Jetzt: Die Gebäude der Stufe N braucht man, um Stufe N zu erreichen – sie sind deshalb **ab Ausbaustufe N−1** frei
+  (Stufe 1 und 2 gleich zu Beginn). Gesperrte Stufen stehen im Baumenü nur als eine graue Zeile
+  („Gesperrt – erst ab Ausbaustufe 3: Backhaus, Brauerei“). Auch beim Setzen wird geprüft („erst ab Ausbaustufe N“).
+- Technik: `fortress.kind_unlock_stage(kind)`, `kind_unlocked(kind)`, Prüfung in `place_blocker()`.
+  Ältere Spielstände behalten schon gebaute Gebäude.
+
+### Etappe 10, zweiter Teil – Stufe 8 „Vollversorgt“ (zum Testen, 2.12.)
+Nach Max' Whiteboard (Spalte „8 Vollversorgt“: Obstgarten, Fischteich, Töpferei, Dorffest; Engpass „vielfältige Ernährung,
+Vorräte gegen Missernten“). Baumenü, gelb, frei ab Ausbaustufe 7.
+- **Obstgarten** (10 Holz + 4 Bretter): 1 Obstbauer, **2 Obst** alle 50 s. Obst ist neues Essen (noch eine Sorte für die
+  Vielfalt), verdirbt aber wie Fleisch/Milch/Fisch. Vier Apfelbäume, Zaun, Korb. Übt „Feld“.
+- **Fischteich** (6 Holz + 6 Stein): 1 Fischer, **2 Fisch** alle 40 s. Wasserfläche mit Steinrand, Steg, Netz. Übt „Sammeln“.
+  Frei setzbar (nicht am Bach – dort ist schon die Mühle).
+- **Töpferei** (8 Holz + 4 Lehm + 2 Stein): 2 Lehm + 1 Holz → **2 Töpfe** alle 40 s. **Töpfe schützen die Vorräte:** Liegen
+  ½ Topf je Bewohner im Lager, verderben Fleisch, Milch, Fisch und Obst **60 % langsamer** (anteilig, wenn es weniger
+  sind). Töpfe zerbrechen (0,03 je Bewohner und Tag). Die Töpferei ruht bei „genug Töpfe“ (½ je Bewohner + 5).
+- **Festplatz** (12 Holz + 6 Bretter + 4 Stoff): Maibaum mit Wimpeln, Tische und Bänke, begehbar. Damit kann Max im
+  **Lager-Menü „Dorffest ansetzen“**: kostet **40 Nahrung** (von allen Sorten etwas, ohne Bier) + **10 Bier**. Gefeiert
+  wird in der **nächsten Freizeit**: die Bewohner tanzen um den Maibaum, alle bekommen **Stimmung +12 für 1,5 Tage**
+  (die Hälfte sofort). Danach **3 Tage Pause** bis zum nächsten Fest. Fehlt beim Feierabend Essen/Bier, fällt es aus.
+- **Ausbaustufe 8** mit allen vier, **einem gefeierten Dorffest** und **55 Bewohnern** → bis zu 95 Bewohner.
+- Lager-Menü: Zeile „Töpfe: 12 von 28 – … verderben 26 % langsamer“, Knopf „Dorffest ansetzen“ (grau mit Grund, wenn es
+  nicht geht), in der Stimmungszeile „Dorffest +12 (noch 1,2 Tage)“.
+- Neue Güter: **Obst** (Nahrung), **Töpfe** (Handwerk, Lagergrenze wie die anderen Handwerksgüter).
+- Neue Werte (Werte-Menü, Abschnitt „Vorrat, Textil, Mühle“ unten): `orchard_seconds` 50, `fishpond_seconds` 40,
+  `pottery_seconds` 40, `pots_spoil_cut` 0,6, `feast_food` 40, `feast_beer` 10, `feast_mood` 12, `feast_days` 1,5,
+  `feast_cooldown_days` 3, `stage8_residents` 55. Fest in `config.gd`: `orchard_fruit` 2, `fishpond_fish` 2,
+  `pots_per_resident` 0,5, `pots_break_per_resident` 0,03 und die Baukosten (`cost_orchard` …, `cost_festground_cloth`).
+- Technik: `fortress.pots_share()`, `pots_target()`, `feast_blocker()`, `plan_feast()`, `feast_active()`,
+  `_feast_step()`, Spielstand-Feld `feast` = [angesetzt, Wirkung s, Pause s, gefeiert]. Bewohner: Freizeit-Tätigkeit
+  `"feast"` in `resident.gd`.
+- Getestet (Testskript, 56 Bewohner): Obst, Fisch und Töpfe werden hergestellt und zum Lagerplatz getragen; das Fest
+  startet mit der Freizeit, ~55 Bewohner feiern am Festplatz, Stimmung steigt, Ausbaustufe 8 wird erreicht;
+  Speichern/Laden ok. Modelle per Bildschirmfoto angesehen. **Nicht getestet:** eine lange Partie mit Stufe 8 (Balance).
 
 ### Tor ausbauen, Wachen, Belagerung an Ausbaustufe gekoppelt (Etappe 10, erster Teil, 2.12.)
 - **Tor ausbauen:** Steht der Held innen am Tor, erscheint der Knopf **„Tor verstärken“** (Taste F). Er legt eine

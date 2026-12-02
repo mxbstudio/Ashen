@@ -1346,6 +1346,8 @@ func _choose_act() -> String:
 		return "eat"
 	if house and pantry >= 1.0 and satiety < Config.snack_below and not is_child():
 		return "snack"
+	if f.feast_active() and _rng.randf() < 0.85:
+		return "feast"   # Stufe 8: Dorffest am Festplatz
 	if is_child():
 		return "play"
 	if Zones.recalled(get_tree()):
@@ -1435,6 +1437,9 @@ func _start_act(a: String) -> void:
 		"play":
 			activity = "spielt"
 			_path_to(_around(fire, 2.0, 4.5))
+		"feast":
+			activity = "feiert das Dorffest"
+			_path_to(_around(f.festground_pos(), 1.0, 3.2))
 
 
 func _life_step(delta: float) -> void:
@@ -1532,6 +1537,16 @@ func _life_step(delta: float) -> void:
 				f.message.emit("%s hat trainiert: Kampf-Stufe %d" % [res_name, int(combat)])
 			if _act_t > 25.0:
 				rotation.z = 0.0
+				_after_act()
+		"feast":
+			if not _follow_path(delta, _speed()):
+				return
+			_act_t += delta
+			rotation.y += delta * 2.5            # tanzt um den Maibaum
+			position.y = absf(sin(_act_t * 6.0)) * 0.12
+			f.courtship_tick(self, delta)
+			if _act_t > 15.0 or not f.feast_active():
+				position.y = 0.0
 				_after_act()
 		"social", "play":
 			if not _follow_path(delta, _speed() * (1.2 if _act == "play" else 1.0)):
