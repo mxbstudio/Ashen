@@ -34,7 +34,24 @@ func button_center(action: String) -> Vector2:
 
 ## Runde Knöpfe rechts unten (Trank nur, wenn es Tränke gibt).
 func actions() -> Array:
-	return ["dash", "potion"] if Config.potions_enabled else ["dash"]
+	var pl := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
+	return ["dash", "potion"] if pl != null and pl.potions_on() else ["dash"]
+
+
+var _n_actions := -1
+var _check_t := 0.0
+
+
+## Trank-Knopf erscheint, sobald es einen Alchemisten gibt – dann einmal neu zeichnen.
+func _process(delta: float) -> void:
+	_check_t -= delta
+	if _check_t > 0.0:
+		return
+	_check_t = 1.0
+	var n := actions().size()
+	if n != _n_actions:
+		_n_actions = n
+		queue_redraw()
 
 
 func button_radius(action: String) -> float:

@@ -286,6 +286,9 @@ func _desc(kind: String) -> String:
 		"pottery": return "%s – Töpfe: Vorräte verderben langsamer (bis −%d %%)" % [Building.recipe_text(kind),
 				roundi(Config.pots_spoil_cut * 100)]
 		"festground": return "Maibaum und Tische: hier feiert das Dorf das Dorffest (im Lager-Menü ansetzen)"
+		"herbgarden": return "1 Kräuterfrau: Heilkräuter für den Alchemisten"
+		"alchemist": return "%s – der Held füllt am Feuer seine Tränke aus dem Lager auf" % Building.recipe_text(kind)
+		"doghouse": return "Ein Hund zieht ein. Er bellt %d s, bevor eine Belagerung beginnt – ohne Hund keine Warnung" % int(Config.dog_warning)
 		"timber": return "%d Betten für Bewohner ohne Haus, sicher und gemütlich (Stimmung +%d)" % [
 				Config.timber_beds, int(Config.timber_mood)]
 		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)

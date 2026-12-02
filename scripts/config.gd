@@ -22,7 +22,7 @@ var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
 var dash_duration := 0.18          # s
 var dash_cooldown := 0.6           # s bis zum nächsten Dash
-var potions_enabled := false      # Tränke vorerst aus (Wunsch Max, 2.12.) – kommen später mit dem Alchemisten zurück
+var potions_enabled := true       # Tränke: kommen mit dem Alchemisten (Wunsch Max, achter Chat), vorher keine
 var talent_shine := 0.1            # Talent „Heller Schein“: Laternen-Lichtkreis +10 % je Rang (ersetzt „Heilkunde“, solange es keine Tränke gibt)
 var potions_start := 3
 var potion_heal := 40.0
@@ -265,6 +265,19 @@ var cost_pottery_stone := 2
 var cost_festground := 12          # Festplatz: Holz + Bretter + Stoff (Wimpel)
 var cost_festground_boards := 6
 var cost_festground_cloth := 4
+# --- Alchemist und Hund (Wunsch Max, achter Chat) ---
+var herbgarden_seconds := 40.0     # Kräutergarten: s je Ernte und Arbeiter …
+var herbgarden_herbs := 2          # … so viele Heilkräuter
+var alchemist_seconds := 45.0      # Alchemist: s je Trank
+var alchemist_herbs := 2           # Heiltrank aus so vielen Heilkräutern …
+var alchemist_mushrooms := 1       # … und Pilzen
+var potion_stock_target := 8       # so viele Tränke hält der Alchemist im Lager vorrätig
+var cost_herbgarden := 6           # Kräutergarten: Holz
+var cost_alchemist := 8            # Alchemist: Holz + Stein + Lehm
+var cost_alchemist_stone := 4
+var cost_alchemist_clay := 3
+var cost_doghouse := 5             # Hundehütte: Holz
+var dog_warning := 15.0            # s: so lange vor einer Belagerung bellt der Hund
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true

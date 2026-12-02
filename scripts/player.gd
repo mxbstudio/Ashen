@@ -62,6 +62,31 @@ func potions_max() -> int:
 	return Config.potions_start + bonus_potions if Config.potions_enabled else 0
 
 
+## Gibt es überhaupt Tränke? Erst mit dem Alchemisten (Wunsch Max, achter Chat) – vorher kein Knopf, keine Anzeige.
+func potions_on() -> bool:
+	if not Config.potions_enabled:
+		return false
+	if potions > 0:
+		return true
+	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
+	return fort != null and (fort.has_built("alchemist") or fort.amount("traenke") >= 1.0)
+
+
+## Am Feuer: Tränke aus dem Lager nachfüllen (der Alchemist braut sie).
+func _refill_potions() -> void:
+	if potions >= potions_max():
+		return
+	var fort := get_tree().get_first_node_in_group("fortress")
+	if fort == null:
+		return
+	var n := mini(potions_max() - potions, int(fort.amount("traenke")))
+	if n <= 0:
+		return
+	fort.add_good("traenke", -float(n))
+	potions += n
+	get_tree().call_group("hud", "toast", "%d Heiltrank aus dem Lager genommen" % n if n == 1 else "%d Heiltränke aus dem Lager genommen" % n)
+
+
 ## Talent kaufen: kostet 1 Punkt, Reihe muss frei sein. true = geklappt.
 func can_learn(id: String) -> bool:
 	var d: Dictionary = TalentData.DEFS[id]
@@ -98,7 +123,7 @@ func add_armor() -> void:
 func _ready() -> void:
 	add_to_group("player")
 	health = max_hp()
-	potions = potions_max()
+	potions = 0                    # Tränke gibt es erst vom Alchemisten (aus dem Lager)
 	collision_layer = 2            # Ebene 2: Hüter (Gegner laufen nicht gegen ihn)
 	collision_mask = 1             # stößt nur an die Welt
 	madness = MadnessScript.new()
@@ -269,7 +294,6 @@ func _respawn() -> void:
 	on_tower = null
 	madness.add(-Config.madness_death_relief)   # der Tod klärt den Geist etwas
 	health = max_hp()
-	potions = potions_max()
 	lantern.fuel = lantern_max()
 	model.visible = true
 	protect_timer = Config.respawn_protection
@@ -297,7 +321,7 @@ func _physics_process(delta: float) -> void:
 	if src != null:
 		heal(Config.fire_heal_per_second * delta)
 		if Config.potions_refill_at_fire:
-			potions = potions_max()
+			_refill_potions()
 		if not src.is_in_group("beacon"):
 			_unload()   # am Leuchtfeuer nicht – dort kann man nur einen Haufen machen (Knopf „Abladen“)
 	if Config.potions_enabled and Input.is_action_just_pressed("potion"):

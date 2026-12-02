@@ -91,7 +91,7 @@ func _draw() -> void:
 	var x := col.end.x - BAR_W - MARGIN
 	var y := MARGIN + 6.0
 	_draw_player_bars(font)   # Leben, Laterne, Wahn direkt an der Spielfigur
-	if Config.potions_enabled:
+	if player.potions_on():
 		draw_string(font, Vector2(x, y + 22), "Tränke: %d / %d" % [player.potions, player.potions_max()],
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.6, 1.0, 0.6, 0.9))
 		y += 34.0
@@ -348,11 +348,6 @@ func _draw_fortress(font: Font) -> void:
 	var blink := 0.5 + 0.5 * sin(_t * 8.0)
 	var wood_col := Color(1, 0.7, 0.35) if not low_wood else Color(1, 0.25, 0.15).lerp(Color(1, 0.7, 0.35), blink)
 	var fire_txt := "Feuer: %d Holz  (%d:%02d)" % [int(fortress.wood), secs / 60, secs % 60]
-	if siege and siege.omen_active():
-		# Vorzeichen: Feuerzeile flackert unruhig (kein Countdown)
-		fire_txt = "Feuer flackert …  %d Holz" % int(fortress.wood)
-		var jitter := absf(sin(_t * 13.0) * sin(_t * 5.0))
-		wood_col = Color(1, 0.45, 0.15, 0.35 + 0.65 * jitter)
 	draw_string(font, Vector2(x, y + 24), fire_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, wood_col)
 	# Essen: wie viele Tage reicht es noch? (1 Nahrung pro Bewohner alle food_seconds_per_person)
 	var per_day: float = fortress.residents.size() * Config.day_length / maxf(Config.food_seconds_per_person, 1.0)

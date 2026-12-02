@@ -544,7 +544,7 @@ func room_for(id: String) -> float:
 		"stein": return stone_cap() - stone
 		"getreide", "saatgut": return grain_cap() - amount(id)
 		"heu": return Config.hay_cap + commons_bonus() - amount(id)
-		"bretter", "holzkohle", "eisenerz", "eisen", "salz", "flachs", "wolle", "stoff", "haeute", "leder", "mehl", "toepfe":
+		"bretter", "holzkohle", "eisenerz", "eisen", "salz", "flachs", "wolle", "stoff", "haeute", "leder", "mehl", "toepfe", "heilkraeuter":
 			return Config.good_cap + commons_bonus() - amount(id)
 		"muehlstein": return 10.0 - amount(id)
 	if Goods.is_food(id):
@@ -1094,8 +1094,8 @@ const CORE_AREAS := [
 ## Der Hausgarten ist kein eigenes Gebäude mehr (Wunsch Max): jeder Bewohner mit Haus legt sich selbst einen an (hut.gd).
 ## Etappe 8: Stufe 4 – Backhaus (Brot, mit Handmühle), Brauerei (Bier) · Stufe 5 – Zimmerei (Bretter), Köhlerei
 ## (Holzkohle), Eisenmine (an der Mauer), Rennofen (Eisen), Schmiede (Werkzeug), Fachwerkhaus (Betten).
-const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts"], ["field", "barn", "granary"],
-		["meadow", "cattle", "pigsty", "henhouse", "claypit", "tower"], ["bakery", "brewery"],
+const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "doghouse"], ["field", "barn", "granary"],
+		["meadow", "cattle", "pigsty", "henhouse", "claypit", "tower", "herbgarden"], ["bakery", "brewery", "alchemist"],
 		["sawmill", "charcoal", "mine", "smelter", "smithy", "timber"],
 		["butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks"],
 		["quarry", "mill", "tannery", "apiary", "church", "commons"],
@@ -1105,7 +1105,7 @@ const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehous
 		"sawmill", "charcoal", "mine", "smelter", "smithy", "timber",
 		"butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks",
 		"quarry", "mill", "tannery", "apiary", "church", "commons",
-		"orchard", "fishpond", "pottery", "festground"]
+		"orchard", "fishpond", "pottery", "festground", "doghouse", "herbgarden", "alchemist"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
 
@@ -1553,7 +1553,7 @@ func _assign_jobs() -> void:
 	for kind in ["kitchen", "bakery", "barn", "field", "cattle", "henhouse", "pigsty", "garden", "meadow", "woodcutter",
 			"gatherer", "claypit", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"saltworks", "sheepfold", "flax", "mill", "quarry", "butcher", "smokehouse", "dairy", "weaver", "tannery", "apiary",
-			"orchard", "fishpond", "pottery", "mushroom", "scrapyard", "workshop", "carts", "tower"]:
+			"orchard", "fishpond", "pottery", "herbgarden", "alchemist", "mushroom", "scrapyard", "workshop", "carts", "tower"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue

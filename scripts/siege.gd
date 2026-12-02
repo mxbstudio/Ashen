@@ -1,6 +1,8 @@
 ## Belagerungen kommen nachts: ab Nacht 2 jede Nacht (Balancing 30.11., vorher 2, 4, 6, 8) und immer in der letzten Nacht (Config.nights_to_win).
 ## Ablauf:
-##   1. Vorzeichen (30 s vor der Nachtruhe): das Feuer flackert unruhig.
+##   1. Warnung: Steht eine Hundehütte, bellt der Hund Config.dog_warning (15 s) vor der Nachtruhe (Wunsch Max,
+##      achter Chat – ersetzt das unruhige Flackern und Grollen). Ohne Hund gibt es nur die Meldung am Morgen.
+##      Die Bewohner draußen kommen weiterhin Config.siege_warning (30 s) vorher heim.
 ##   2. Mit der Nachtruhe läutet die Glocke: Gegner erscheinen vor dem Tor und schlagen darauf ein.
 ##   3. Bewohner steigen auf den Wachturm und schießen von dort (ohne Turm: niemand). Der Hüter kann draußen mitkämpfen.
 ##   4. Ende: alle Angreifer tot -> überstanden. Tor fällt -> Einbruch (Balancing 30.11.): die Angreifer dringen
@@ -105,11 +107,6 @@ func _process(delta: float) -> void:
 				get_tree().call_group("hud", "toast", "Heute Nacht: Belagerung!")
 	if not active and siege_tonight() and fortress.phase() == "night":
 		_start()
-	if omen_active():
-		_rumble_t -= delta
-		if _rumble_t <= 0.0:
-			_rumble_t = 7.0
-			Sfx.play("omen", -2.0, 0.1)
 	if active and raiding:
 		raid_left -= delta
 		if raid_left <= 0.0:
@@ -121,16 +118,19 @@ func _process(delta: float) -> void:
 		_check_end()
 
 
+## Bellt der Hund gerade? (Belagerung kommt gleich, und es gibt eine Hundehütte)
+func dog_warning_active() -> bool:
+	return not active and siege_tonight() and fortress.phase() == "free" \
+			and fortress.phase_left() <= Config.dog_warning and fortress.has_built("doghouse")
+
+
 func _update_omen() -> void:
-	var omen := omen_active()
-	fire.omen = omen
-	player.lantern.omen = omen
-	if omen and not _omen_announced:
+	var bark := dog_warning_active()
+	for d in get_tree().get_nodes_in_group("dogs"):
+		d.barking = bark
+	if bark and not _omen_announced:
 		_omen_announced = true
-		get_tree().call_group("hud", "toast", "Das Feuer flackert unruhig …")
-		if fortress.zone_workers_total() > 0:
-			get_tree().call_group("hud", "toast", "Die Bewohner draußen kehren heim.")
-		Sfx.play("omen", 0.0, 0.0)
+		get_tree().call_group("hud", "toast", "Der Hund bellt – sie kommen!", 5.0)
 
 
 func _start() -> void:
