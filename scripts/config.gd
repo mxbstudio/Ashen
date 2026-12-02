@@ -453,9 +453,15 @@ var boss_area_radius := 3.5
 var boss_area_windup := 1.4        # s Vorwarnung (roter Kreis)
 var boss_area_interval := 6.0      # s zwischen zwei Flächenangriffen
 var xp_boss := 40
+var resident_flee_time := 25.0     # s: angegriffene Bewohner bleiben so lange im Dorf, bevor sie wieder hinausgehen
 # Nacht-Bosse (Wunsch Max 2.12.): alle boss_night_every Nächte kommt mit der Belagerung ein Boss ans Tor,
 # in der letzten Nacht der Avatar der Dunkelheit. Leben: siege_boss_hp + siege_boss_hp_step × (Nummer − 1).
 var boss_night_every := 10
+# Kleiner Boss (Wunsch Max, achter Chat): jede miniboss_every-te Belagerung (ohne großen Boss) kommt der Rottenführer.
+var miniboss_every := 5
+var miniboss_hp := 400.0           # Leben des ersten …
+var miniboss_hp_step := 150.0      # … und so viel mehr je weiterem (5.: 400, 10.: 550, 15.: 700 …)
+var miniboss_damage_step := 0.1    # Schaden × (1 + Schritt × Nummer)
 var siege_boss_hp := 900.0
 var siege_boss_hp_step := 500.0    # Nacht 10: 900, 20: 1400, 30: 1900, 40: 2400
 var siege_boss_damage_step := 0.25 # Schaden × (1 + Schritt × Nummer): Nacht 10 ×1,25 … Nacht 40 ×2

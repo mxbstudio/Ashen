@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (achter Chat, Build #118): Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,16 +15,19 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Stand nach dem achten Chat (2.12., Build #118):** Fokus-Matrix repariert (Klick kam doppelt an), **Alchemist +
+**Stand nach dem achten Chat (2.12., Build #119):** Fokus-Matrix repariert (Klick kam doppelt an), **Alchemist +
 Kräutergarten** (Tränke aus dem Lager), **Hundehütte** (Hund bellt 15 s vor Belagerungen, kein Flackern/Grollen mehr),
-**6 Ausrüstungsplätze** (Helm, Kettenhemd, Schwert, Handschuhe, Beinschienen, Stiefel aus Schmiede und Gerberei).
+**6 Ausrüstungsplätze** (Helm, Kettenhemd, Schwert, Handschuhe, Beinschienen, Stiefel aus Schmiede und Gerberei),
+**Bewohner fliehen bei Angriffen ins Dorf** (25 s), **kleiner Boss „Rottenführer“ jede 5. Belagerung**.
 **Zuerst Max' Rückmeldung einholen** zu: Fokus-Matrix jetzt bedienbar (Handy + PC)? Tränke (Menge, Preis, Tempo des
-Alchemisten), Hund (15 s genug?), Ausrüstung (Zutaten/Wirkung passend?), dazu die offenen Fragen aus dem siebten Chat
-(Försterei/Pilzzucht, XP-Leiste, Nachbarn, zweiter Wachturm, Talentbaum, Stufe 8, Tor/Wachen/Bosse).
-**Als Nächstes geplant:** **Runen + Runenwörter** (eingesetzt in die Ausrüstungsteile, Runenwörter beim Schmied) – vorher
-Entwurf mit Max abstimmen (Namen, Wirkungen, woher Runen kommen). Danach offen: **Fischer am Bach**, Lehmhütte,
-Erz/Holz **vor der Mauer** mit Begleitschutz; langfristig eine ganze 50-Nächte-Partie durchspielen und die Kurve
-(Gegnerstärke, Torleben, Bosse) im Werte-Menü nachziehen.
+Alchemisten), Hund (15 s genug?), Ausrüstung (Zutaten/Wirkung passend?), Flucht der Bewohner, Rottenführer (zu stark/schwach?),
+dazu die offenen Fragen aus dem siebten Chat (Försterei/Pilzzucht, XP-Leiste, Nachbarn, zweiter Wachturm, Talentbaum,
+Stufe 8, Tor/Wachen/Bosse).
+**Als Nächstes geplant:** **Runen + Runenwörter** (eingesetzt in die Ausrüstungsteile, Runenwörter beim Schmied) – zuerst
+einen Entwurf mit Max abstimmen (Runennamen/Zeichen, Wirkungen, Runenwörter, woher Runen kommen: z. B. Beute von Bossen
+und Rottenführern, Ruinen, vor der Mauer). **Gemerkt:** hochwertige Klänge mit Splice (siehe „Für eine spätere Etappe
+gemerkt“ – Sound-Liste vorbereiten, Lizenz klären). Danach offen: **Fischer am Bach**, Lehmhütte, Erz/Holz **vor der
+Mauer** mit Begleitschutz; langfristig eine ganze 50-Nächte-Partie durchspielen und die Kurve im Werte-Menü nachziehen.
 - Technik-Hinweise: Werkstätten mit Rezept `Building.recipe(kind)` (`in`, `out`, `n`, `secs`, optional `any` = eine
   Zutat reicht), im Spiel `my_recipe()` (Backhaus mit Mühle → Mehl, Steinbruch → Mühlstein, solange
   `fortress.millstones_wanted()` > 0), `is_crafter()`, `_craft()`, `_craft_rest()`. Träger: `input_goods()` /
@@ -560,6 +563,20 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
 
+### Bewohner fliehen ins Dorf, kleiner Boss jede 5. Belagerung (Wunsch Max, 2.12., achter Chat)
+- **Flucht:** Wird ein Bewohner angegriffen – draußen vor der Mauer oder im Dorf, von jedem Gegner (auch vom Boss) –,
+  läuft er **weg vom Angreifer nach hinten ins Dorf** (draußen erst durchs Tor), Meldung über ihm „flieht ins Dorf“.
+  Danach bleibt er **25 s** (`resident_flee_time`) im Dorf, bevor er wieder hinaus zur Arbeit geht. Seine Ladung behält er.
+  **Ausnahmen:** Wachen am Tor und Schützen auf dem Turm halten ihren Platz. (Vorher liefen Verletzte nur zum Feuer
+  zurück – das liegt nah am Tor – und gingen gleich wieder hinaus.)
+- **Kleiner Boss „Der Rottenführer“:** jede **5. Belagerung** (`miniboss_every`; 5., 10., 15. … = Nacht 6, 11, 16 …),
+  außer in Nächten mit großem Boss oder dem Avatar. Kleiner (×0,8), rostrot, ruft keine Kriecher, schlägt das Tor
+  schwächer ein. Leben **400**, je weiterem +150 (`miniboss_hp`, `miniboss_hp_step`), Schaden ×(1 + 0,1 × Nummer).
+  Meldung am Morgen: „Heute Nacht: Belagerung – ein Rottenführer führt sie an!“. Die Belagerung endet erst, wenn er fällt.
+- Code: `resident._flee_from()` (jetzt für alle Angriffe), `_scared_t`; `siege.mini_boss(n, night)`, `boss.configure(t, mini_nr)`.
+- Automatisch geprüft (Godot 4.7.2): Bewohner draußen getroffen → Weg durchs Tor nach hinten ins Dorf, 25 s Angst;
+  Rottenführer bei Belagerung 5/10/15/20/25/30; Nr. 2 hat 550 Leben.
+
 ### Alchemist, Hund, Ausrüstungsplätze (Wunsch Max, 2.12., achter Chat)
 Max wählte: Alchemist (Kräutergarten + Tränke aus dem Lager), Hundehütte mit Warnung nur 15 s vorher, von den Runen erst
 nur die Ausrüstungsplätze. „Bogenschützen-Wachen“ gestrichen – Bewohner schießen schon vom Wachturm (mit Bogen doppelt stark).
@@ -989,6 +1006,14 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
   Gedanken dazu: Runen und Runenwörter eigene Namen/Zeichen geben (nicht die aus Diablo übernehmen); passt zum Talentbaum
   und zur Schmiede (Stufe 5, Eisen + Holzkohle); Runen z. B. als Beute von Nacht-Bossen oder aus Ruinen/vor der Mauer;
   Ausrüstungsteile brauchen Eisen, Leder, Stoff – das gibt den Werkstätten der Stufen 5–7 einen Zweck für den Held.
+- **Hochwertige Klänge mit Splice** (Max, 2.12., achter Chat): alle Platzhalter-Klänge (bisher im Code erzeugt, `sfx.gd`)
+  durch echte Sounds ersetzen, ggf. fehlende kaufen. **Einschränkung:** Claude kann sich nicht bei Splice anmelden, nichts
+  kaufen und nichts von dort herunterladen. Vorschlag: Claude erstellt eine **Sound-Liste** (jeder Klang im Spiel: wofür,
+  Länge, Charakter, Suchbegriffe für Splice, Dateiname), Max lädt die Dateien herunter und legt sie in einen Ordner
+  `sounds/` im Projekt, Claude baut sie ein (mit dem erzeugten Klang als Ersatz, falls eine Datei fehlt) und gleicht die
+  Lautstärken an. **Vorher Lizenz prüfen:** Splice-Samples sind für eigene Werke gedacht, dürfen aber nicht als einzelne
+  Samples weitergegeben werden – im Web-Spiel liegen die Dateien im Paket; Max sollte in den Splice-Bedingungen nachsehen,
+  ob Soundeffekte in Spielen erlaubt sind. Alternativ/ergänzend: freie Sammlungen (z. B. CC0).
 
 ## Ideen für später (v0.2) – von Max beim Testen
 - ~~**Wald** außerhalb der Festung~~ → in Etappe 7 umgesetzt.

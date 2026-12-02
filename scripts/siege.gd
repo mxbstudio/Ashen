@@ -46,6 +46,7 @@ var _announced_day := 1            # für die Morgen-Meldung „Heute Nacht: Bel
 var _rng := RandomNumberGenerator.new()
 var _boss_tier := 0                # Boss dieser Belagerung (0 = keiner) …
 var _boss_t := -1.0                # … erscheint nach so vielen Sekunden (−1 = schon da / keiner)
+var _mini := 0                     # kleiner Boss dieser Belagerung (die wievielte, 0 = keiner)
 
 
 func _ready() -> void:
@@ -79,6 +80,14 @@ func boss_tier(n: int) -> int:
 	return clampi(n / Config.boss_night_every, 1, 4)
 
 
+## Kommt bei der n-ten Belagerung (in Nacht night) ein kleiner Boss? Gibt seine Nummer zurück (0 = nein).
+## Jede Config.miniboss_every-te Belagerung, wenn nicht schon ein großer Boss oder der Avatar kommt.
+func mini_boss(n: int, night: int) -> int:
+	if Config.miniboss_every <= 0 or n <= 0 or n % Config.miniboss_every != 0 or boss_tier(night) > 0:
+		return 0
+	return n / Config.miniboss_every
+
+
 func boss_name(t: int) -> String:
 	return BossScript.TIERS[t][0] if BossScript.TIERS.has(t) else ""
 
@@ -103,6 +112,8 @@ func _process(delta: float) -> void:
 				get_tree().call_group("hud", "toast", "Die letzte Nacht – der Avatar der Dunkelheit kommt!", 6.0)
 			elif bt > 0:
 				get_tree().call_group("hud", "toast", "Heute Nacht: Belagerung – und %s kommt mit!" % boss_name(bt), 6.0)
+			elif mini_boss(count + 1, fortress.day) > 0:
+				get_tree().call_group("hud", "toast", "Heute Nacht: Belagerung – ein Rottenführer führt sie an!", 6.0)
 			else:
 				get_tree().call_group("hud", "toast", "Heute Nacht: Belagerung!")
 	if not active and siege_tonight() and fortress.phase() == "night":
@@ -145,7 +156,8 @@ func _start() -> void:
 		_to_spawn = mini(Config.siege_size + Config.siege_growth * (count - 1) + Config.siege_per_stage * (fortress.stage() - 1),
 				maxi(Config.siege_size_max, Config.siege_size))
 	_boss_tier = boss_tier(fortress.day)
-	_boss_t = 9.0 if _boss_tier > 0 else -1.0   # der Boss kommt nach den ersten Gruppen
+	_mini = mini_boss(count, fortress.day)
+	_boss_t = 9.0 if _boss_tier > 0 or _mini > 0 else -1.0   # der Boss kommt nach den ersten Gruppen
 	_spawn_t = 0.0
 	_enemies.clear()
 	spawner.enabled = false
@@ -190,7 +202,7 @@ func _spawn_step(delta: float) -> void:
 
 func _spawn_boss() -> void:
 	var b: EnemyBase = BossScript.new()
-	b.configure(_boss_tier)
+	b.configure(maxi(_boss_tier, 1), _mini if _boss_tier == 0 else 0)
 	b.player = player
 	b.siege_gate = gate
 	b.raider = raiding
