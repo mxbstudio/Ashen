@@ -91,6 +91,7 @@ func _rebuild() -> void:
 			+ "sonst warten sie am Feuer. Draußen im Dunkeln greifen Kriecher an – mit Bogen wehren sie sich. "
 			+ "Bei Belagerung kommen alle heim. Freie Bewohner helfen selbstständig, wo das Lager etwas braucht; "
 			+ "Gebäude ruhen, solange ihr Lager voll ist (ihre Arbeiter helfen dann woanders).", 20, Color(1, 1, 1, 0.6)))
+	_box.add_child(_priority_row())
 	_box.add_child(_bow_row())
 	_box.add_child(_tools())
 	_box.add_child(_people())
@@ -117,6 +118,32 @@ func _rebuild() -> void:
 		if z.get("rocks", 0) > 0:
 			_box.add_child(_row(z["id"], "stone", "Steinbrecher", lit))
 	UiStyle.pass_touch(_box)
+
+
+## Vorrang (Wunsch Max): Was sollen die Bewohner zuerst tun?
+func _priority_row() -> Control:
+	var v := VBoxContainer.new()
+	var t := UiStyle.label("Vorrang – was zuerst?", 26, Color(1, 0.85, 0.5))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	v.add_child(t)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	for p in fortress.PRIORITIES:
+		var on: bool = fortress.priority == p
+		var b := UiStyle.button(("✓ " if on else "") + fortress.PRIORITIES[p],
+				Color(0.6, 1, 0.6) if on else Color(0.8, 0.8, 0.8), 21, Vector2(0, 64))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func():
+			fortress.set_priority(p)
+			_rebuild())
+		row.add_child(b)
+	v.add_child(row)
+	var why: String = {"": "Bewohner verteilen sich nach Bedarf.",
+		"bau": "Alle Freien bauen und tragen Material – auch Gebäude-Arbeiter helfen und kehren danach zurück. Doppelt so viele Bauleute je Baustelle.",
+		"holz": "Alle freien Helfer fällen Holz (bis das Lager voll ist), Holz wird zuerst ins Lager getragen.",
+		"nahrung": "Alle freien Helfer sammeln Nahrung (bis das Lager voll ist), Essen wird zuerst ins Lager getragen."}[fortress.priority]
+	v.add_child(UiStyle.label(why, 20, Color(1, 1, 1, 0.6)))
+	return v
 
 
 func _row(zone_id: String, kind: String, title: String, lit: bool) -> Control:

@@ -38,13 +38,13 @@ func _process(_delta: float) -> void:
 				text = why
 			else:
 				text = "Tor verstärken: %s (%s)" % [g.level_name(to), fortress.BuildingScript.cost_text(fortress.GATE_COSTS[to])] \
-						+ UiStyle.key_hint("F")
+						+ UiStyle.key_hint("T")
 			if disabled != (why != ""):
 				disabled = why != ""
 	if show:
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size
-		position = Vector2((vp.x - size.x) / 2.0, vp.y - 680.0)
+		position = Vector2((vp.x - size.x) / 2.0, vp.y - 780.0)   # über „Schnellreise“ (lag vorher genau darauf)
 	if visible != show:
 		visible = show
 

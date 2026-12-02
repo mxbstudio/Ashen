@@ -99,7 +99,7 @@ func _collect() -> Dictionary:
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
 			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "stage": fortress.stage_reached, "herd": fortress.herd, "sheep_came": fortress.sheep_came,
-			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "zone_jobs": fortress.zone_jobs,
+			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "priority": fortress.priority, "zone_jobs": fortress.zone_jobs,
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
@@ -284,6 +284,7 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.feast_t = float(fe[1])
 	fortress.feast_cool = float(fe[2])
 	fortress.feasts_held = int(fe[3])
+	fortress.priority = str(f.get("priority", ""))
 	_apply_buildings(f.get("buildings", []))
 	fortress.house_animals()
 	# Bewohner: v2 mit Name/Eigenschaften/Stimmung, v1 nur mit Leben

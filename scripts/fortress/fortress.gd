@@ -74,6 +74,31 @@ var feast_t := 0.0                 # so lange (s) hebt das letzte Fest noch die 
 var feast_cool := 0.0              # so lange (s) bis zum nächsten möglichen Fest
 var feasts_held := 0               # so viele Feste wurden schon gefeiert
 var _pot_break := 0.0
+## Vorrang (Wunsch Max, 2.12.): "" = ausgewogen, "bau" = Baustellen zuerst, "holz" / "nahrung" = sammeln zuerst.
+var priority := ""
+const PRIORITIES := {"": "Ausgewogen", "bau": "Baustellen", "holz": "Holz", "nahrung": "Nahrung"}
+
+
+func set_priority(p: String) -> void:
+	priority = p
+	_auto_jobs()
+	message.emit("Vorrang: %s" % PRIORITIES.get(p, "Ausgewogen"))
+
+
+## So viele Bauleute je Baustelle (mit Vorrang „Baustellen“ doppelt so viele).
+func builders_per_site() -> int:
+	return Config.builders_per_site * (2 if priority == "bau" else 1)
+
+
+## Darf dieser Bewohner gerade bauen bzw. Baumaterial tragen? Frei – oder mit Vorrang „Baustellen“ auch,
+## wer in einem Gebäude arbeitet (er kehrt danach an seinen Platz zurück). Nicht: Turm-Schützen, Zonen-Arbeiter draußen.
+func _site_hand(r: Node3D) -> bool:
+	if not r.can_carry() or r.is_child():
+		return false
+	if r.is_free() and not r.has_zone_job():
+		return true
+	return priority == "bau" and r.job != null and is_instance_valid(r.job) and r.job.kind != "tower" \
+			and not r.has_zone_job() and r.state in [0, 2] and not r.is_exposed()
 var _loose_herd: Node3D            # sichtbare Tiere ohne Stall (im Hain)
 const AnimalsScript := preload("res://scripts/fortress/animals.gd")
 const PASTURE_POS := Vector3(-9.0, 0, 19.5)   # hier grasen Tiere ohne Stall (Hain hinter dem Lager)
@@ -533,7 +558,8 @@ func transport_requests() -> Array:
 				var n := mini(all, Config.carrier_load)
 				if n >= 1:
 					budget[g] -= all
-					reqs.append({"from": stockpile, "to": b, "good": g, "n": n, "avail": all, "prio": Config.site_carry_prio})
+					reqs.append({"from": stockpile, "to": b, "good": g, "n": n, "avail": all,
+							"prio": Config.site_carry_prio + (4.0 if priority == "bau" else 0.0), "site": true})
 			continue
 		for g in b.output:
 			var dst: Node3D = stockpile
@@ -549,6 +575,8 @@ func transport_requests() -> Array:
 				continue
 			var prio := 1.0 + n / 10.0
 			var urgent: bool = (g == "holz" and fire_low) or (Goods.is_food(g) and food_low)
+			if (g == "holz" and priority == "holz") or (Goods.is_food(g) and priority == "nahrung"):
+				prio += 2.5                 # Vorrang: das zuerst ins Lager
 			if g == "holz" and fire_low:
 				prio += 3.0
 			elif Goods.is_food(g) and food_low:
@@ -626,6 +654,17 @@ func _find_carrier(q: Dictionary) -> Node3D:
 			best = r
 	if best:
 		return best
+	if q.get("site", false) and priority == "bau":
+		# Vorrang Baustellen: auch Gebäude-Arbeiter tragen das Material hin
+		for r in residents:
+			if not _site_hand(r) or r.is_free() or r.building_site() != null or r.is_carrying():
+				continue
+			var d2: float = r.global_position.distance_squared_to(src)
+			if d2 < best_d:
+				best_d = d2
+				best = r
+		if best:
+			return best
 	var b = q["from"]
 	if b != stockpile and q["n"] >= mini(Config.carrier_load, int(b.output_cap()) - 2):
 		for w in b.workers:
@@ -1091,10 +1130,15 @@ func site_hands_needed() -> int:
 		if b.built:
 			continue
 		if b.has_site_work():
-			n += maxi(Config.builders_per_site - b.builders.size(), 0)
+			n += maxi(builders_per_site() - b.builders.size(), 0)
 		if not b.materials_complete() and _site_can_get(b):
 			carry = true
-	return n + (1 if carry else 0)
+	n += 1 if carry else 0
+	if priority == "bau" and sites().size() > 0:
+		return 999                      # alle freien bleiben im Lager, solange eine Baustelle offen ist
+	if priority == "holz" or priority == "nahrung":
+		return mini(n, 1)               # sammeln geht vor, einer bleibt für die Baustellen
+	return n
 
 
 ## Liegt im Lager etwas, das die Baustelle noch braucht?
@@ -1111,11 +1155,11 @@ func _builder_step() -> void:
 		if b.built or not b.has_site_work():
 			continue
 		b.builders = b.builders.filter(func(w): return is_instance_valid(w) and w.building_site() == b)
-		while b.builders.size() < Config.builders_per_site:
+		while b.builders.size() < builders_per_site():
 			var best: Node3D = null
 			var best_d := INF
 			for r in residents:
-				if not r.can_carry() or not r.is_free() or r.has_zone_job():
+				if not _site_hand(r) or r.building_site() != null or r.is_carrying():
 					continue
 				var d: float = r.global_position.distance_squared_to(b.global_position)
 				if d < best_d:
@@ -1353,6 +1397,14 @@ func needs() -> Dictionary:
 	var days := food_days()
 	var f := 2.0 if days < 2.0 else clampf(1.0 - days / 20.0, 0.0, 1.0)   # Etappe 5: nach Tagen, nicht nach Lagergrenze
 	var st := 0.6 * (1.0 - stone / stone_cap())
+	if priority == "holz":      # Vorrang: alle freien Helfer holen Holz (bis das Lager voll ist), anderes nur in der Not
+		w = 3.0 if wood < wood_cap() - 1 else 0.0
+		f = f if days < 2.0 else 0.0
+		st = 0.0
+	elif priority == "nahrung":
+		f = 3.0 if food < food_cap() - 1 else 0.0
+		w = w if wood_seconds_left() < 180.0 else 0.0
+		st = 0.0
 	return {"wood": w, "food": f, "stone": st}
 
 

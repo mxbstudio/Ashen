@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,7 +15,7 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Stand nach dem sechsten Chat (2.12., Build #108):** Fix „Gebäude erst ab passender Ausbaustufe“ und **Etappe 10,
+**Stand nach dem sechsten Chat (2.12., Build #109):** Fix „Gebäude erst ab passender Ausbaustufe“, Vorrang-Knöpfe im Bewohner-Menü, Tor-Knopf verschoben und **Etappe 10,
 zweiter Teil „Stufe 8 Vollversorgt“** (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest). Damit sind alle 8 Stufen
 des Whiteboards gebaut.
 **Zuerst Max' Rückmeldung einholen** zu: Stufe 8 (Dorffest – zu teuer/zu billig? Töpfe spürbar?), Stufensperre im Baumenü,
@@ -540,6 +540,21 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   „Tilt-Shift: Übergang“ (`miniature_soft` 0,3, neu). `Config.SETTINGS_VERSION` = 4 (gemerkte Werte werden einmal
   verworfen, weil „scharfe Mitte“ jetzt etwas anderes bedeutet).
 
+### Vorrang-Knöpfe, Tor-Knopf verschoben (Wunsch Max, 2.12., sechster Chat)
+- **Vorrang** (Bewohner-Menü oben, „Vorrang – was zuerst?“): **Ausgewogen** (wie bisher) · **Baustellen** · **Holz** · **Nahrung**.
+  Wird im Spielstand gemerkt (`fortress.priority`).
+  - **Baustellen:** Solange eine Baustelle offen ist, bleiben alle Freien im Lager (keine selbstständigen Sammler), je
+    Baustelle doppelt so viele Bauleute, Baumaterial wird zuerst getragen. **Auch Gebäude-Arbeiter** (nicht Turm, nicht
+    Zonen draußen) bauen und tragen mit und kehren danach an ihren Platz zurück.
+  - **Holz / Nahrung:** Alle freien Helfer holen das (bis das Lager voll ist), anderes nur in der Not (Feuer < 3 min bzw.
+    Essen < 2 Tage). Höchstens einer bleibt für die Baustellen. Diese Ware wird zuerst zum Lagerplatz getragen.
+    Max' Einteilung (Gebäude, Zonen) bleibt unverändert.
+  - Technik: `set_priority()`, `builders_per_site()`, `_site_hand(r)`, `needs()`, `site_hands_needed()`, `transport_requests()`.
+  - Getestet (Testskript, 14 Bewohner, 9 davon in Kochstellen): „Baustellen“ → 8 Gebäude-Arbeiter bauen, alle Freien
+    tragen; „Holz“ → alle freien Helfer fällen Holz.
+- **„Tor verstärken“ lag genau auf „Schnellreise zum Leuchtfeuer“** (beide an derselben Stelle, beide Taste F). Der
+  Tor-Knopf sitzt jetzt 100 px darüber und hat die eigene **Taste T**.
+
 ### Fix: Gebäude erst ab passender Ausbaustufe (Max, 2.12., sechster Chat)
 - Max: „Man kann auf Stufe 1 schon Gebäude der Stufe 8 bauen.“ Das Baumenü hatte gar keine Sperre.
 - Jetzt: Die Gebäude der Stufe N braucht man, um Stufe N zu erreichen – sie sind deshalb **ab Ausbaustufe N−1** frei
@@ -578,7 +593,7 @@ Vorräte gegen Missernten“). Baumenü, gelb, frei ab Ausbaustufe 7.
   Speichern/Laden ok. Modelle per Bildschirmfoto angesehen. **Nicht getestet:** eine lange Partie mit Stufe 8 (Balance).
 
 ### Tor ausbauen, Wachen, Belagerung an Ausbaustufe gekoppelt (Etappe 10, erster Teil, 2.12.)
-- **Tor ausbauen:** Steht der Held innen am Tor, erscheint der Knopf **„Tor verstärken“** (Taste F). Er legt eine
+- **Tor ausbauen:** Steht der Held innen am Tor, erscheint der Knopf **„Tor verstärken“** (Taste T, vorher F). Er legt eine
   Baustelle **„Torverstärkung“** rechts neben dem Tor an (`fortress.GATEWORK_POS`, freigehaltener Platz in
   `CORE_AREAS`); Träger bringen das Material, Bauleute bauen – danach ist das Tor eine Stufe stärker (und heil).
   Stufen und Material (`fortress.GATE_COSTS`):
