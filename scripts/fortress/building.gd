@@ -123,10 +123,12 @@ func my_recipe() -> Dictionary:
 	if kind == "bakery" and fort and fort.has_method("has_built") and fort.has_built("mill"):
 		return {"in": {"mehl": 2, "holz": Config.bakery_wood}, "out": "brot", "n": Config.bakery_flour_bread,
 				"secs": Config.bakery_seconds * Config.bakery_flour_factor}
-	if kind == "smithy" and fort and fort.has_method("armor_wanted") and fort.armor_wanted() > 0:
-		# Rüstung für den Held (bestellt im Menü „Talente“) geht vor
-		return {"in": {"eisen": Config.armor_iron, "holzkohle": Config.armor_coal}, "out": "ruestung", "n": 1,
-				"secs": Config.smithy_seconds * 2.0}
+	if (kind == "smithy" or kind == "tannery") and fort and fort.has_method("gear_next"):
+		# Ausrüstung für den Held (bestellt im Menü „Talente“) geht vor
+		var slot: String = fort.gear_next(kind)
+		if slot != "":
+			return {"in": GearData.DEFS[slot]["in"], "out": "ruestung", "n": 1,
+					"secs": recipe(kind)["secs"] * Config.gear_craft_factor}
 	if kind == "smithy" and fort and fort.has_method("spears_wanted") and fort.spears_wanted() > 0:
 		# Etappe 10: Speere für die Wachen, solange genug Werkzeug im Lager liegt
 		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
@@ -197,7 +199,7 @@ func skill_cat() -> String:
 static func kind_outputs(k: String) -> Array:
 	var r := recipe(k)
 	if not r.is_empty():
-		return ["ruestung", "speere", r["out"]] if k == "smithy" else ([r["out"], "muehlstein"] if k == "quarry" else [r["out"]])
+		return ["ruestung", "speere", r["out"]] if k == "smithy" else (["ruestung", r["out"]] if k == "tannery" else ([r["out"], "muehlstein"] if k == "quarry" else [r["out"]]))
 	return {"woodcutter": ["holz"], "scrapyard": ["holz"], "gatherer": ["pilze"], "mushroom": ["pilze"],
 			"barn": ["getreide", "saatgut"], "kitchen": ["brei"], "claypit": ["lehm"], "meadow": ["heu"], "flax": ["flachs"],
 			"cattle": ["milch", "mist"], "pigsty": ["mist"], "henhouse": ["eier"], "sheepfold": ["wolle", "mist"],
@@ -1379,6 +1381,9 @@ func _craft(amount: float) -> int:
 			input[g] -= r["in"][g]
 		output[o] = output.get(o, 0.0) + r["n"]
 		made += r["n"]
+		if o == "ruestung":
+			get_parent().gear_crafted(kind)   # Ausrüstung: dieses Teil ist fertig
+			break
 	if made > 0:
 		_update_label()
 	return made

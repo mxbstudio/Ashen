@@ -15,9 +15,14 @@ var talent_lifesteal := 2.0        # Blutdurst: Leben je besiegtem Gegner je Ran
 var talent_wick := 20.0            # Langer Docht: s Laterne je Rang
 var talent_potion := 0.25          # Heilkunde: Tränke heilen mehr je Rang
 var talent_calm := 0.1             # Klarer Geist: Wahn-Zuwachs weniger je Rang
-var armor_hp := 25.0               # Rüstung: maximales Leben je Teil (Helm, Kettenhemd, Schild)
-var armor_iron := 3                # Rüstungsteil in der Schmiede: so viel Eisen …
-var armor_coal := 1                # … und Holzkohle
+# Ausrüstung des Helden (Wunsch Max, achter Chat) – Zutaten je Teil in gear_data.gd
+var gear_helm_hp := 25.0           # Helm (Kopf): maximales Leben
+var gear_chest_hp := 35.0          # Kettenhemd (Torso): maximales Leben
+var gear_legs_hp := 25.0           # Beinschienen (Beine): maximales Leben
+var gear_sword_damage := 0.2       # Schwert (Waffe): mehr Schaden (Anteil)
+var gear_gloves_haste := 0.08      # Lederhandschuhe: kürzere Angriffszeit (Anteil)
+var gear_boots_speed := 0.1        # Lederstiefel: schneller laufen (Anteil)
+var gear_craft_factor := 2.0       # ein Ausrüstungsteil dauert so viel länger als die übliche Ware der Werkstatt
 var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
 var dash_duration := 0.18          # s

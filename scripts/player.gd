@@ -38,11 +38,10 @@ var on_tower: Node3D = null        # Wachturm, auf dem er gerade steht (oder nul
 # --- Talentbaum und Rüstung (Wunsch Max, 2.12.) – alles im Spielstand ---
 var talent_points := 0             # noch nicht verteilte Talentpunkte (1 je Heldenstufe)
 var talents := {}                  # Talent -> Rang (siehe talent_data.gd)
-var armor := 0                     # Rüstungsteile aus der Schmiede (0–3: Helm, Kettenhemd, Schild)
+var gear := {}                     # Ausrüstung: Platz ("kopf", "torso" …) -> true, wenn das Teil angelegt ist (gear_data.gd)
 var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“ (+), Ereignisse (−)
 var bonus_wick := 0.0              # Bonus-Karte „Langer Docht“
 var bonus_potions := 0             # Bonus-Karte „Feldflasche“
-const ARMOR_NAMES := ["Helm", "Kettenhemd", "Schild"]
 
 
 func talent(id: String) -> int:
@@ -51,7 +50,7 @@ func talent(id: String) -> int:
 
 ## Maximales Leben: Grundwert + Bonus-Karten/Ereignisse + Talent „Lebenskraft“ + Rüstung.
 func max_hp() -> float:
-	return maxf(Config.player_max_health + bonus_hp + talent("leben") * Config.talent_hp + armor * Config.armor_hp, 30.0)
+	return maxf(Config.player_max_health + bonus_hp + talent("leben") * Config.talent_hp + gear_hp(), 30.0)
 
 
 func lantern_max() -> float:
@@ -111,13 +110,31 @@ func branch_points(branch: String) -> int:
 	return n
 
 
-## Ein Rüstungsteil aus der Schmiede anlegen.
-func add_armor() -> void:
-	if armor >= ARMOR_NAMES.size():
+## Ausrüstung: Leben aus Helm, Kettenhemd und Beinschienen.
+func gear_hp() -> float:
+	var h := 0.0
+	for s in gear:
+		if GearData.DEFS[s]["effect"] == "hp":
+			h += GearData.value(s)
+	return h
+
+
+## Wirkung eines Teils, wenn es angelegt ist (sonst 0) – für Schaden, Angriffszeit, Tempo.
+func gear_bonus(effect: String) -> float:
+	for s in gear:
+		if GearData.DEFS[s]["effect"] == effect:
+			return GearData.value(s)
+	return 0.0
+
+
+## Ein Ausrüstungsteil aus der Werkstatt anlegen.
+func equip_gear(slot: String) -> void:
+	if gear.has(slot) or not GearData.DEFS.has(slot):
 		return
-	armor += 1
-	health += Config.armor_hp
-	get_tree().call_group("hud", "toast", "%s angelegt: +%d Leben" % [ARMOR_NAMES[armor - 1], int(Config.armor_hp)])
+	var before := max_hp()
+	gear[slot] = true
+	health += max_hp() - before
+	get_tree().call_group("hud", "toast", "%s angelegt: %s" % [GearData.DEFS[slot]["name"], GearData.effect_text(slot)])
 
 
 func _ready() -> void:
@@ -348,7 +365,7 @@ func _physics_process(delta: float) -> void:
 		_dash_time -= delta
 		velocity = _dash_dir * Config.dash_speed
 	else:
-		velocity = move * Config.player_speed
+		velocity = move * Config.player_speed * (1.0 + gear_bonus("speed"))   # Lederstiefel
 
 	move_and_slide()
 	global_position.y = 0.0

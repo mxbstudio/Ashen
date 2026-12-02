@@ -75,7 +75,7 @@ var feast_cool := 0.0              # so lange (s) bis zum nächsten möglichen F
 var feasts_held := 0               # so viele Feste wurden schon gefeiert
 var _pot_break := 0.0
 ## Vorrang (Wunsch Max, 2.12.): "" = ausgewogen, "bau" = Baustellen zuerst, "holz" / "nahrung" = sammeln zuerst.
-var armor_orders := 0              # beim Schmied bestellte Rüstungsteile für den Held (noch nicht angelegt)
+var gear_orders: Array = []        # bestellte Ausrüstung für den Held (noch nicht angelegt), siehe gear_next()
 
 # --- Fokus-Matrix und Mindestwerte (Wunsch Max, 2.12.; ersetzt die Vorrang-Knöpfe) -----------------
 const FOCUS_KEYS := ["bau", "holz", "nahrung", "handwerk", "wehr"]
@@ -1465,36 +1465,61 @@ func guard_count() -> int:
 
 
 ## Die Schmiede schmiedet Speere statt Werkzeug, solange Wachen ohne Speer sind und genug Werkzeug da ist.
-## Rüstung für den Held (Wunsch Max, 2.12.): so viele Teile soll die Schmiede noch schmieden.
-func armor_wanted() -> int:
-	var made := amount("ruestung")
-	for b in buildings:
-		if b.kind == "smithy":
-			made += b.output.get("ruestung", 0.0)
-	for r in residents:
-		if not r._carry.is_empty() and r._carry.get("good", "") == "ruestung":
-			made += r._carry["n"]
-	return maxi(armor_orders - int(made), 0)
-
-
-## Warum kann gerade kein Rüstungsteil bestellt werden? "" = es geht.
-func armor_blocker() -> String:
-	var p := get_tree().get_first_node_in_group("player")
-	if p == null:
-		return "kein Held"
-	if p.armor + armor_orders >= p.ARMOR_NAMES.size():
-		return "Alle Teile sind bestellt." if armor_orders > 0 else "Der Held trägt schon die ganze Rüstung."
-	if not _has_built("smithy"):
-		return "Erst eine Schmiede bauen (Ausbaustufe 5)."
+## Ausrüstung für den Held (Wunsch Max, achter Chat): bestellte Teile in der Reihenfolge der Bestellung.
+## Jede Bestellung: {"slot": "kopf", "made": false}. Die Werkstatt fertigt das erste offene Teil, das sie kann;
+## ist es fertig, wird es ins Lager getragen (Ware „Ausrüstung“) und der Held legt es an.
+func gear_next(shop: String) -> String:
+	for o in gear_orders:
+		if not o["made"] and GearData.DEFS[o["slot"]]["shop"] == shop:
+			return o["slot"]
 	return ""
 
 
-func order_armor() -> bool:
-	if armor_blocker() != "":
+## Eine Werkstatt hat ein Teil fertig.
+func gear_crafted(shop: String) -> void:
+	for o in gear_orders:
+		if not o["made"] and GearData.DEFS[o["slot"]]["shop"] == shop:
+			o["made"] = true
+			return
+
+
+func gear_ordered(slot: String) -> bool:
+	for o in gear_orders:
+		if o["slot"] == slot:
+			return true
+	return false
+
+
+## Warum kann dieses Teil gerade nicht bestellt werden? "" = es geht.
+func gear_blocker(slot: String) -> String:
+	var p := get_tree().get_first_node_in_group("player")
+	if p == null:
+		return "kein Held"
+	if p.gear.has(slot):
+		return "angelegt"
+	if gear_ordered(slot):
+		return "bestellt"
+	var shop: String = GearData.DEFS[slot]["shop"]
+	if not _has_built(shop):
+		return "erst %s bauen (Ausbaustufe %d)" % [GearData.SHOP_NAMES[shop], GearData.SHOP_STAGE[shop]]
+	return ""
+
+
+func order_gear(slot: String) -> bool:
+	if gear_blocker(slot) != "":
 		return false
-	armor_orders += 1
-	message.emit("Bei der Schmiede bestellt: ein Rüstungsteil (%d Eisen + %d Holzkohle)." % [Config.armor_iron, Config.armor_coal])
+	gear_orders.append({"slot": slot, "made": false})
+	message.emit("Bei der %s bestellt: %s (%s)." % [GearData.SHOP_NAMES[GearData.DEFS[slot]["shop"]],
+			GearData.DEFS[slot]["name"], GearData.cost_text(slot)])
 	return true
+
+
+## Bestellung zurücknehmen (nur solange das Teil noch nicht gefertigt ist).
+func cancel_gear(slot: String) -> void:
+	for o in gear_orders:
+		if o["slot"] == slot and not o["made"]:
+			gear_orders.erase(o)
+			return
 
 
 func spears_wanted() -> int:
@@ -2110,13 +2135,15 @@ func _goods_step(dt: float) -> void:
 			add_good("toepfe", -floorf(_pot_break))
 			_pot_break -= floorf(_pot_break)
 	_feast_step(dt)
-	# Rüstung: liegt ein fertiges Teil im Lager, legt der Held es an
-	if amount("ruestung") >= 1.0 and armor_orders > 0:
+	# Ausrüstung: liegt ein fertiges Teil im Lager, legt der Held es an
+	if amount("ruestung") >= 1.0:
 		var pl := get_tree().get_first_node_in_group("player")
-		if pl and pl.armor < pl.ARMOR_NAMES.size():
-			add_good("ruestung", -1.0)
-			armor_orders -= 1
-			pl.add_armor()
+		for o in gear_orders:
+			if o["made"] and pl:
+				add_good("ruestung", -1.0)
+				gear_orders.erase(o)
+				pl.equip_gear(o["slot"])
+				break
 
 
 ## Töpfe (Stufe 8): Anteil der Vorräte, die in Töpfen lagern (0–1). Voll bei Config.pots_per_resident je Bewohner.

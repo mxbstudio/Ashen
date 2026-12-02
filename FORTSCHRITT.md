@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (siebter Chat, Build #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat statt Vorrang-Knöpfen, Försterei/Pilzzucht (Stufe 3 der Holzfäller-/Sammlerhütte), XP-Leiste über der Skill-Leiste, Tränke vorerst aus. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (achter Chat, Build #118): Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,17 +15,16 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Stand nach dem siebten Chat (2.12., Build #115):** Nachbarn beliefern sich direkt (bis 6 m, Arbeiter holen selbst),
-**zweiter Wachturm** (ab Ausbaustufe 2), **Fokus-Matrix** (Netz mit 5 Achsen) + **Mindestvorrat** im Bewohner-Menü,
-**Försterei** (Holzfällerhütte Stufe 3 pflanzt Bäume nach) und **Pilzzucht** (Sammlerhütte Stufe 3), beide ab Ausbaustufe 3,
-**XP-Leiste über der Skill-Leiste**, **Tränke vorerst aus** (Talent „Heilkunde“ → „Heller Schein“).
-Davor (sechster Chat, #110): Talentbaum + Rüstung, Stufe 8 „Vollversorgt“, Stufensperre im Baumenü, Vorrang/Tor-Knopf.
-**Zuerst Max' Rückmeldung einholen** zu: Fokus-Matrix + Mindestvorrat (Griffe am Handy gut greifbar?), Försterei/Pilzzucht, XP-Leiste, Nachbarn beliefern sich, zweiter Wachturm, Talentbaum (Werte passend? mehr Talente?), Rüstung, Angriffstempo der Bewohner, Stufe 8 (Dorffest – zu teuer/zu billig? Töpfe spürbar?), Stufensperre im Baumenü,
-Etappen 8/9, Tor/Wachen/Bosse. Fragen: Hält das Tor lange genug? Wachen zu stark/schwach? Avatar schaffbar?
-**Gemerkt für später:** **Alchemist** (bringt die Tränke zurück), Runen + Runenwörter + Ausrüstungsplätze (siehe „Für eine spätere Etappe gemerkt“) – bei der Planung ansprechen.
-**Danach offen (Etappe 10 Rest / neue Etappe):** **Hund** (warnt vor Angriffen), **Fischer am Bach**, Lehmhütte,
-Erz/Holz **vor der Mauer** mit Begleitschutz, **Bogenschützen-Wachen** (Bögen aus dem Lager). Langfristig: eine ganze
-50-Tage-Partie durchspielen und die Kurve (Gegnerstärke, Torleben, Bosse) im Werte-Menü nachziehen.
+**Stand nach dem achten Chat (2.12., Build #118):** Fokus-Matrix repariert (Klick kam doppelt an), **Alchemist +
+Kräutergarten** (Tränke aus dem Lager), **Hundehütte** (Hund bellt 15 s vor Belagerungen, kein Flackern/Grollen mehr),
+**6 Ausrüstungsplätze** (Helm, Kettenhemd, Schwert, Handschuhe, Beinschienen, Stiefel aus Schmiede und Gerberei).
+**Zuerst Max' Rückmeldung einholen** zu: Fokus-Matrix jetzt bedienbar (Handy + PC)? Tränke (Menge, Preis, Tempo des
+Alchemisten), Hund (15 s genug?), Ausrüstung (Zutaten/Wirkung passend?), dazu die offenen Fragen aus dem siebten Chat
+(Försterei/Pilzzucht, XP-Leiste, Nachbarn, zweiter Wachturm, Talentbaum, Stufe 8, Tor/Wachen/Bosse).
+**Als Nächstes geplant:** **Runen + Runenwörter** (eingesetzt in die Ausrüstungsteile, Runenwörter beim Schmied) – vorher
+Entwurf mit Max abstimmen (Namen, Wirkungen, woher Runen kommen). Danach offen: **Fischer am Bach**, Lehmhütte,
+Erz/Holz **vor der Mauer** mit Begleitschutz; langfristig eine ganze 50-Nächte-Partie durchspielen und die Kurve
+(Gegnerstärke, Torleben, Bosse) im Werte-Menü nachziehen.
 - Technik-Hinweise: Werkstätten mit Rezept `Building.recipe(kind)` (`in`, `out`, `n`, `secs`, optional `any` = eine
   Zutat reicht), im Spiel `my_recipe()` (Backhaus mit Mühle → Mehl, Steinbruch → Mühlstein, solange
   `fortress.millstones_wanted()` > 0), `is_crafter()`, `_craft()`, `_craft_rest()`. Träger: `input_goods()` /
@@ -36,6 +35,7 @@ Erz/Holz **vor der Mauer** mit Begleitschutz, **Bogenschützen-Wachen** (Bögen 
   Schlachter: `fortress.butcher_pick()` / `butcher_one()` (nur Tiere ohne Stallplatz). Schafe: `sheep_came`.
   Verderben/Kleidung: `fortress._goods_step()`, `clothed`; Stimmung: `mood_target()` mit `church_mood()`,
   `variety_mood()`. Bach/Solequelle: `world.STREAM_X`, `SOLE_POS`, Bauregeln in `place_blocker(p, half, kind)`.
+  Neue `class_name`-Skripte (z. B. `gear_data.gd`) brauchen lokal einmal `godot --headless --import`, sonst „not declared“.
   Godot 4.7.2 zum Testen herunterladen; Testskripte in `tests/` (in `.git/info/exclude` eintragen). Ein Schnelldurchlauf
   mit 30 Bewohnern braucht ~4 min Echtzeit für 4 Spieltage – Ausgabe in eine Datei schreiben, nicht über `| tail`.
 
@@ -560,6 +560,44 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
 
+### Alchemist, Hund, Ausrüstungsplätze (Wunsch Max, 2.12., achter Chat)
+Max wählte: Alchemist (Kräutergarten + Tränke aus dem Lager), Hundehütte mit Warnung nur 15 s vorher, von den Runen erst
+nur die Ausrüstungsplätze. „Bogenschützen-Wachen“ gestrichen – Bewohner schießen schon vom Wachturm (mit Bogen doppelt stark).
+- **Kräutergarten** (ab Ausbaustufe 2, 6 Holz, 1 Kräuterfrau): 2 Heilkräuter alle 40 s (`herbgarden_seconds`, `herbgarden_herbs`).
+- **Alchemist** (ab Ausbaustufe 3, 8 Holz + 4 Stein + 3 Lehm, 1 Arbeitsplatz je Stufe): **2 Heilkräuter + 1 Pilze → 1 Heiltrank**
+  alle 45 s; hält **8 Tränke** im Lager vorrätig (`potion_stock_target`), dann ruht er („genug Tränke“). Neue Ware „Heiltränke“.
+- **Tränke sind wieder an** (`potions_enabled` = true), aber: Der Held **startet ohne Tränke**; Trank-Knopf, Anzeige
+  „Tränke x/3“ und die Bonus-Karte „Feldflasche“ erscheinen erst, wenn ein Alchemist steht (oder Tränke da sind). Am Feuer
+  füllt er **aus dem Lager** auf (Meldung „2 Heiltränke aus dem Lager genommen“), nicht mehr gratis; nach dem Tod auch nicht.
+  Heilkräuter gibt es weiter auch im Startvorrat (Vorhut) und beim Hauptzug (10).
+- **Talent „Heilkunde“** ist wieder da – **zusätzlich** zu „Heller Schein“ (beide in Reihe 2 des Asts „Licht“).
+- **Hundehütte** (ab Ausbaustufe 1, 5 Holz, keine Arbeiter): ein Hund läuft um die Hütte herum. **15 s vor einer Belagerung**
+  (`dog_warning`) rennt er innen vors Tor, springt und **bellt** (erzeugter Klang „bark“), Meldung „Der Hund bellt – sie kommen!“.
+  **Ohne Hund gibt es keine Warnung kurz vorher**, nur die Meldung am Morgen („Heute Nacht: Belagerung!“).
+  **Entfernt:** unruhiges Flackern von Feuer und Laterne, das Grollen, die Meldung „Das Feuer flackert unruhig …“ und die
+  flackernde Feuerzeile im HUD. **Geblieben:** Die Bewohner draußen kommen weiter 30 s vorher heim (`siege_warning`, still).
+- **Ausrüstung statt Rüstung** – im Menü „Talente“ sechs Plätze, je ein Teil zum Bestellen (nochmal tippen = abbestellen):
+  | Platz | Teil | Werkstatt | Zutaten | Wirkung |
+  |---|---|---|---|---|
+  | Kopf | Helm | Schmiede | 3 Eisen + 1 Holzkohle | +25 Leben |
+  | Torso | Kettenhemd | Schmiede | 4 Eisen + 1 Holzkohle + 2 Stoff | +35 Leben |
+  | Waffe | Schwert | Schmiede | 3 Eisen + 2 Holzkohle + 1 Leder | +20 % Schaden |
+  | Handschuhe | Lederhandschuhe | Gerberei | 2 Leder + 1 Stoff | −8 % Angriffszeit |
+  | Beine | Beinschienen | Schmiede | 3 Eisen + 1 Holzkohle + 1 Leder | +25 Leben |
+  | Schuhe | Lederstiefel | Gerberei | 3 Leder | +10 % Laufgeschwindigkeit |
+  Die Werkstatt fertigt bestellte Teile **vor** ihrer üblichen Ware (doppelte Zeit, `gear_craft_factor`), das Teil wird ins
+  Lager getragen (Ware „Ausrüstung“) und der Held legt es an. Werte im Werte-Menü (`gear_…`), Zutaten in `scripts/gear_data.gd`.
+  **Ältere Spielstände:** Helm/Kettenhemd/Schild → Helm/Kettenhemd/Beinschienen; offene Bestellungen werden übernommen.
+- Code: `building.gd` (Arten `herbgarden`, `alchemist`, `doghouse`, Hund als Kind der Hütte), `fortress/dog.gd`,
+  `siege.dog_warning_active()`, `player.potions_on()/_refill_potions()/gear/equip_gear()/gear_bonus()`,
+  `fortress.gear_orders/gear_next()/gear_crafted()/order_gear()/cancel_gear()`, `talent_panel._gear_rows()`.
+- **Offen/Einschränkungen:** Der Hund kann nicht sterben und es gibt nur einen Hund je Hütte (mehrere Hütten = mehrere Hunde,
+  bringt nichts extra). Runen + Runenwörter fehlen noch (die Ausrüstungsteile sind dafür vorbereitet). Die Heiltrank-Werte
+  (40 Leben, 3 Tränke) sind die alten – beim Testen prüfen, ob 8 im Lager und 45 s je Trank passen.
+- Automatisch geprüft (Godot 4.7.2): Hund bellt in den letzten 15 s vor einer Belagerungsnacht, Feuer flackert nicht mehr;
+  ohne Alchemist keine Tränke, mit Alchemist nimmt der Held am Feuer 3 aus dem Lager (5 → 2); Freischalt-Stufen 1/2/3;
+  Bestellung bei Schmiede und Gerberei, Rezepte wechseln auf das Teil, Helm angelegt (+25 Leben); alter Spielstand übernommen.
+
 ### Fehler behoben: Fokus-Matrix reagierte nicht (Rückmeldung Max, 2.12., achter Chat)
 - **Ursache:** Jeder Klick/Tipp kam doppelt an – als Maus- und als Touch-Ereignis (Godot bildet Touch aus der Maus nach,
   `emulate_touch_from_mouse`, und die Maus aus Touch). Das Netz wertete beide aus; der zweite Druck galt als
@@ -941,7 +979,7 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
   (Herkünfte, „Asche“ zum Freischalten).
 - **Echte Grafik und Klang** – zum Schluss.
 - **Holz pro Baum** (100) vielleicht später noch anpassen (Max, 29.11.).
-- **Alchemist** (Max, 2.12., siebter Chat): neues Gebäude, das Tränke braut – dann kommen die Tränke zurück
+- ~~**Alchemist**~~ → im achten Chat umgesetzt. (Max, 2.12., siebter Chat): neues Gebäude, das Tränke braut – dann kommen die Tränke zurück
   (`Config.potions_enabled` = true schaltet Knopf, Anzeige, Bonus-Karte und Talent „Heilkunde“ wieder ein).
   Idee: Zutaten aus Heilkräutern, Honig, Pilzen; Tränke als Lagerware statt Auffüllen am Feuer.
 - **Runen und Runenwörter** (Max, 2.12., siebter Chat): ähnlich wie das Runensystem in Diablo 2, aber **keine magischen
