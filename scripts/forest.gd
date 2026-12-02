@@ -12,6 +12,8 @@ var _pos := PackedVector3Array()
 var _height := PackedFloat32Array()
 var _yaw := PackedFloat32Array()
 var _wood := PackedInt32Array()
+var _grow := {}                    # Försterei: Setzling -> Sekunden, bis er wieder ein Baum ist
+var _grow_vis := 0.0
 var _grid := {}                    # Vector2i -> Array[int]
 var _labels := {}                  # Baum -> [Label3D, Restzeit]
 var _trunks: MultiMesh
@@ -84,7 +86,50 @@ func take_one(i: int) -> bool:
 	return true
 
 
+## Försterei: den nächsten Baumstumpf (ohne Setzling) im Umkreis bepflanzen. false = keiner da.
+func plant_near(at: Vector3, radius: float) -> bool:
+	var best := -1
+	var best_d := radius
+	var c := _cell(at)
+	var r := int(ceil(radius / CELL))
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			var key := Vector2i(c.x + dx, c.y + dz)
+			if not _grid.has(key):
+				continue
+			for i in _grid[key]:
+				if _wood[i] > 0 or _grow.has(i):
+					continue
+				var d := Vector2(_pos[i].x - at.x, _pos[i].z - at.z).length()
+				if d < best_d:
+					best_d = d
+					best = i
+	if best < 0:
+		return false
+	_grow[best] = Config.tree_regrow
+	_set_visual(best)
+	return true
+
+
+func growing() -> int:
+	return _grow.size()
+
+
 func _process(delta: float) -> void:
+	# Setzlinge wachsen (alle paar Sekunden neu zeichnen)
+	if not _grow.is_empty():
+		_grow_vis -= delta
+		var redraw := _grow_vis <= 0.0
+		if redraw:
+			_grow_vis = 3.0
+		for i in _grow.keys():
+			_grow[i] -= delta
+			if _grow[i] <= 0.0:
+				_grow.erase(i)
+				_wood[i] = Config.tree_wood
+				_set_visual(i)
+			elif redraw:
+				_set_visual(i)
 	# Holz-Anzeigen ausblenden, wenn eine Weile nicht mehr gehackt wurde
 	for i in _labels.keys():
 		_labels[i][1] -= delta
@@ -117,6 +162,12 @@ func _cell(p: Vector3) -> Vector2i:
 
 func _trunk_transform(i: int) -> Transform3D:
 	var p := _pos[i]
+	if _wood[i] <= 0 and _grow.has(i):
+		# Setzling: wächst vom Stumpf zum vollen Baum
+		var k := clampf(1.0 - _grow[i] / maxf(Config.tree_regrow, 1.0), 0.0, 1.0)
+		var s := lerpf(0.12, 0.9, k)
+		var sb := Basis(Vector3.UP, _yaw[i]).scaled(Vector3(0.4 + 0.6 * k, _height[i] / 3.0 * s, 0.4 + 0.6 * k))
+		return Transform3D(sb, p).translated_local(Vector3(0, 1.5, 0))
 	if _wood[i] <= 0:
 		# Stumpf: kurz und etwas breiter
 		return Transform3D(Basis(Vector3.UP, _yaw[i]).scaled(Vector3(1.2, 0.14, 1.2)), p + Vector3(0, 0.2, 0))
@@ -125,6 +176,10 @@ func _trunk_transform(i: int) -> Transform3D:
 
 
 func _branch_transform(i: int) -> Transform3D:
+	if _wood[i] <= 0 and _grow.has(i) and _grow[i] < Config.tree_regrow * 0.5:
+		var k := clampf(1.0 - _grow[i] / maxf(Config.tree_regrow, 1.0), 0.0, 1.0)
+		var bb := Basis(Vector3.UP, _yaw[i]).scaled(Vector3(k, _height[i] / 3.0 * k, k))
+		return Transform3D(bb, _pos[i]).translated_local(Vector3(0.3, 2.0 * k, 0)).rotated_local(Vector3(0, 0, 1), -0.9)
 	if _wood[i] <= 0:
 		return Transform3D(Basis().scaled(Vector3.ONE * 0.001), _pos[i])   # unsichtbar
 	var b := Basis(Vector3.UP, _yaw[i]).scaled(Vector3(1, _height[i] / 3.0, 1))
@@ -186,7 +241,10 @@ func _collision(p: Vector3) -> void:
 # --- Speicherstand -----------------------------------------------------------------
 
 func save_data() -> Dictionary:
-	return {"wood": Array(_wood), "full": Config.tree_wood}
+	var g := {}
+	for i in _grow:
+		g[str(i)] = _grow[i]
+	return {"wood": Array(_wood), "full": Config.tree_wood, "grow": g}
 
 
 func load_data(d: Dictionary) -> void:
@@ -198,4 +256,10 @@ func load_data(d: Dictionary) -> void:
 		_wood[i] = int(w[i])
 		if _wood[i] >= old_full:
 			_wood[i] = Config.tree_wood
-		_set_visual(i)
+	var g: Dictionary = d.get("grow", {})
+	for k in g:
+		var i2 := int(k)
+		if i2 >= 0 and i2 < _wood.size() and _wood[i2] <= 0:
+			_grow[i2] = float(g[k])
+	for i3 in _wood.size():
+		_set_visual(i3)

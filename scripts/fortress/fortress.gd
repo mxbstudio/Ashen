@@ -1048,6 +1048,8 @@ func can_build(b: Node3D) -> bool:
 func improve_blocker(b: Node3D) -> String:
 	if b.kind == "kitchen" and b.level == 1 and stage() < 2:
 		return "Gasthaus erst ab Ausbaustufe 2"
+	if (b.kind == "woodcutter" or b.kind == "gatherer") and b.level == 2 and stage() < Config.forester_stage:
+		return "%s erst ab Ausbaustufe %d" % ["Försterei" if b.kind == "woodcutter" else "Pilzzucht", Config.forester_stage]
 	return ""
 
 

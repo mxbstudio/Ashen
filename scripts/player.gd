@@ -59,7 +59,7 @@ func lantern_max() -> float:
 
 
 func potions_max() -> int:
-	return Config.potions_start + bonus_potions
+	return Config.potions_start + bonus_potions if Config.potions_enabled else 0
 
 
 ## Talent kaufen: kostet 1 Punkt, Reihe muss frei sein. true = geklappt.
@@ -300,7 +300,7 @@ func _physics_process(delta: float) -> void:
 			potions = potions_max()
 		if not src.is_in_group("beacon"):
 			_unload()   # am Leuchtfeuer nicht – dort kann man nur einen Haufen machen (Knopf „Abladen“)
-	if Input.is_action_just_pressed("potion"):
+	if Config.potions_enabled and Input.is_action_just_pressed("potion"):
 		drink_potion()
 	if on_tower:
 		_tower_step(delta)

@@ -144,7 +144,18 @@ static func recipe_text(k: String) -> String:
 
 
 func display_name() -> String:
-	return "Gasthaus" if is_inn() else NAMES[kind]
+	if is_inn():
+		return "Gasthaus"
+	if kind == "woodcutter" and level >= 3:
+		return "Försterei"
+	if kind == "gatherer" and level >= 3:
+		return "Pilzzucht"
+	return NAMES[kind]
+
+
+## Holzfällerhütte Stufe 3 = Försterei (pflanzt nach), Sammlerhütte Stufe 3 = Pilzzucht (Wunsch Max).
+func replants() -> bool:
+	return built and level >= 3 and (kind == "woodcutter" or kind == "gatherer")
 
 
 ## Gasthaus = verbesserte Kochstelle (ab Stufe 2 der Kochstelle, Wunsch Max). Es wird weiter Brei gekocht,
@@ -408,8 +419,26 @@ func put(k: String, n: int) -> int:
 	var m := mini(n, space(k))
 	if m > 0:
 		output[g] = output.get(g, 0.0) + m
+		if kind == "woodcutter" and replants() and g == "holz":
+			_replant(m)
 		_update_label()
 	return m
+
+
+var _plant_acc := 0.0              # Försterei: gefälltes Holz seit dem letzten Setzling
+
+
+## Försterei: je Config.replant_wood Holz bepflanzen die Holzfäller den nächsten Baumstumpf um die Hütte.
+func _replant(wood_in: int) -> void:
+	_plant_acc += wood_in
+	var forest := get_tree().get_first_node_in_group("forest")
+	if forest == null:
+		return
+	while _plant_acc >= Config.replant_wood:
+		_plant_acc -= Config.replant_wood
+		if not forest.plant_near(global_position, Config.hut_radius):
+			_plant_acc = 0.0           # kein Stumpf mehr in der Nähe
+			break
 
 
 ## Material für die Baustelle: Gut -> Menge. Ruinen zu reparieren ist günstiger.
@@ -684,8 +713,16 @@ func description(l := 1) -> String:
 				return "Gasthaus: %s kochen Brei, Bewohner essen hier – 1 Nahrung sättigt +%d %%, Stimmung +%d" % [
 						_places(l), roundi(Config.tavern_satiety_per_level * (l - 1) * 100), roundi(Config.tavern_mood * (l - 1))]
 			return "%s, je 1 Brei alle %d s aus 1 Getreide (Getreide ist roh nicht essbar)" % [_places(l), int(Config.kitchen_seconds)]
-		"woodcutter": return "%s – fällen Bäume bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
-		"gatherer": return "%s – sammeln Pilze bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
+		"woodcutter":
+			if l >= 3:
+				return "Försterei: %s – fällen Bäume und pflanzen nach (1 Setzling je %d Holz, wächst in %d Tagen nach)" % [
+						_places(l), Config.replant_wood, roundi(Config.tree_regrow / Config.day_length)]
+			return "%s – fällen Bäume bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
+		"gatherer":
+			if l >= 3:
+				return "Pilzzucht: %s – Pilzstellen bis %d m um die Hütte wachsen %d× so schnell nach" % [
+						_places(l), int(Config.hut_radius), roundi(Config.mushroom_farm_factor)]
+			return "%s – sammeln Pilze bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
 		"shelter": return "%d Schlafplätze für Bewohner ohne eigenes Haus (schlafen wie zu Hause)" % (Config.shelter_beds * l)
 		"scrapyard": return "%s, je +1 Holz alle %d s" % [_places(l), int(Config.scrapyard_seconds_per_wood)]
 		"mushroom": return "%s, je +1 Nahrung alle %d s" % [_places(l), int(Config.mushroom_seconds_per_food)]

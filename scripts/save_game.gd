@@ -421,6 +421,10 @@ func _apply_player(p: Dictionary) -> void:
 	var tl: Dictionary = p.get("talents", {})
 	for k in tl:
 		player.talents[str(k)] = int(tl[k])
+	if not Config.potions_enabled and player.talents.has("trank"):
+		# Tränke vorerst aus: Punkte in „Heilkunde“ gibt es zurück
+		player.talent_points += int(player.talents["trank"])
+		player.talents.erase("trank")
 	player.armor = int(p.get("armor", 0))
 	var bo: Array = p.get("bonus", [0.0, 0.0, 0])
 	player.bonus_hp = float(bo[0])

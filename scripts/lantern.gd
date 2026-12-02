@@ -49,7 +49,9 @@ func fraction() -> float:
 
 ## Aktueller Lichtradius in Metern (für Gegner, HUD usw.)
 func get_light_radius() -> float:
-	return lerpf(Config.lantern_radius_min, Config.lantern_radius_max, fraction())
+	var p: Node = owner   # der Held (Laterne hängt am Modell)
+	var k: float = 1.0 + (Config.talent_shine * p.talent("schein") if p and p.has_method("talent") else 0.0)   # Talent „Heller Schein“
+	return lerpf(Config.lantern_radius_min, Config.lantern_radius_max, fraction()) * k
 
 
 ## Brennstoff abziehen (z. B. später durch Lichtfresser oder Opferlicht).

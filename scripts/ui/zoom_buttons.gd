@@ -139,7 +139,7 @@ func _finger_dist() -> float:
 ## Liegt die Stelle auf einem Knopf der Oberfläche (oder auf Dash/Trank)?
 func _blocked(pos: Vector2) -> bool:
 	if touch_controls and touch_controls.has_method("button_center"):
-		for action in ["dash", "potion"]:
+		for action in touch_controls.actions():
 			if pos.distance_to(touch_controls.button_center(action)) <= touch_controls.button_radius(action) * 1.2:
 				return true
 	for c in get_tree().get_nodes_in_group("touch_blockers"):
