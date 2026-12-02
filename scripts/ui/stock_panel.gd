@@ -115,6 +115,9 @@ func _rebuild() -> void:
 			parts.append("%d %s" % [int(away[g]), Goods.name_of(g)])
 		_box.add_child(UiStyle.label("Noch nicht am Lagerplatz (an Gebäuden oder unterwegs): " + ", ".join(parts),
 				22, Color(0.8, 0.9, 1.0, 0.8)))
+	if fortress.arrows_lying() > 0:
+		_box.add_child(UiStyle.label("Pfeile am Boden: %d – Bewohner sammeln sie bei Tag ein" % fortress.arrows_lying(),
+				22, Color(0.8, 0.9, 1.0, 0.8)))
 	var carriers := 0
 	for r in fortress.residents:
 		if r.is_carrying():

@@ -312,8 +312,19 @@ var depot_cap := 20                # so viel passt je Rohstoff auf einen Lagerpl
 var bow_craft_seconds := 60.0      # s pro Bogen und Bewohner in der Werkstatt
 var bow_wood_cost := 4             # Holz pro Bogen
 var resident_bow_damage := 5.0     # Bewohner mit Bogen: Schaden pro Pfeil
-var resident_bow_interval := 1.8   # s zwischen zwei Schüssen
+var resident_bow_interval := 2.5   # s zwischen zwei Schüssen (neunter Chat: langsamer, vorher 1,8)
 var resident_bow_range := 10.0     # m
+# Pfeile (Wunsch Max, neunter Chat): Turm, Mauer-Schützen und Bewohner draußen verbrauchen 1 Pfeil je Schuss
+# (der Held nicht). Ohne Pfeile werfen sie Steine. Ein Teil der Pfeile bleibt liegen und wird eingesammelt.
+var arrows_per_wood := 10          # Werkstatt: so viele Pfeile aus 1 Holz …
+var arrow_craft_seconds := 20.0    # … in so vielen Sekunden (je Arbeiter)
+var arrow_stock_target := 300      # so viele Pfeile hält der Bogner vorrätig, dann ruht er
+var arrow_recover := 0.4           # Anteil der verschossenen Pfeile, der wieder eingesammelt werden kann
+var arrow_carry := 30              # so viele Pfeile trägt ein Bewohner auf einmal vom Haufen ins Lager
+var arrows_start := 60             # Pfeile der Vorhut (damit der Turm vor dem Hauptzug nicht leer ist)
+var arrows_old_save := 150         # ältere Spielstände mit Wachturm bekommen einmalig so viele
+var stone_throw_damage := 0.5      # ohne Pfeile: Steinwurf macht so viel vom Schaden …
+var stone_throw_range := 0.6       # … und reicht so weit wie ein Schuss (Anteil)
 var tower_range := 14.0            # m – Wachturm schießt auf Gegner in dieser Nähe
 var tower_damage := 6.0
 var tower_interval := 1.5          # s zwischen zwei Schüssen
@@ -389,7 +400,7 @@ var gate_dps_crawler := 2.4        # Schaden pro Sekunde am Tor (Balancing 30.11
 var gate_dps_lighteater := 1.5
 var gate_dps_lost := 7.5
 var resident_defense_damage := 2.0 # Bewohner schießen von der Mauer (pro Pfeil)
-var resident_defense_interval := 3.5 # s pro Bewohner-Schuss (geteilt durch Anzahl Bewohner)
+var resident_defense_interval := 5.0 # s pro Bewohner-Schuss (geteilt durch Anzahl Bewohner; neunter Chat: vorher 3,5)
 var siege_player_engage := 3.0     # m – so nah muss der Held sein, damit Belagerer ihn angreifen
 # Einbruch (Balancing 30.11.): fällt das Tor, dringen die Angreifer ins Lager ein
 var raid_time := 60.0              # s, dann ziehen die Übrigen mit ihrer Beute ab

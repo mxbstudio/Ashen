@@ -110,6 +110,10 @@ func _collect() -> Dictionary:
 			"huts": fortress.huts.map(func(h): return h.built),
 			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),
 			"buildings": [],
+			# Pfeile (neunter Chat): liegen gebliebene Pfeile; "arrows" = Stand kennt schon Pfeile
+			"arrows": 1,
+			"arrow_piles": get_tree().get_nodes_in_group("arrow_piles").filter(func(p): return not p.is_queued_for_deletion()).map(
+					func(p): return [p.global_position.x, p.global_position.z, p.output.get("pfeile", 0.0)]),
 		},
 		"shrines": get_tree().get_nodes_in_group("shrines").map(func(sh): return sh.opened),
 		"depots": get_tree().get_nodes_in_group("depots").filter(func(dp): return dp.zone_id != "").map(
@@ -362,6 +366,14 @@ func _apply_fortress(f: Dictionary) -> void:
 	var jobs: Dictionary = f.get("zone_jobs", {})
 	for k in jobs:
 		fortress.zone_jobs[k] = int(jobs[k])
+	# Pfeile (neunter Chat): liegen gebliebene wieder hinlegen; ältere Stände mit Wachturm bekommen einmalig welche
+	for p in get_tree().get_nodes_in_group("arrow_piles"):
+		p.queue_free()
+	for e in f.get("arrow_piles", []):
+		if float(e[2]) >= 1.0:
+			fortress.add_arrow_pile(Vector3(float(e[0]), 0, float(e[1])), float(e[2]))
+	if not f.has("arrows") and fortress.has_built("tower") and fortress.amount("pfeile") < Config.arrows_old_save:
+		fortress.add_good("pfeile", Config.arrows_old_save - fortress.amount("pfeile"))
 	fortress._assign_jobs()
 
 

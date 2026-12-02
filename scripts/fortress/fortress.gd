@@ -13,6 +13,8 @@ signal message(text: String)
 const ResidentScript := preload("res://scripts/fortress/resident.gd")
 const HutScript := preload("res://scripts/fortress/hut.gd")
 const StockpileScript := preload("res://scripts/fortress/stockpile.gd")
+const ArrowScript := preload("res://scripts/arrow.gd")
+const ArrowPileScript := preload("res://scripts/fortress/arrow_pile.gd")
 const BuildingScript := preload("res://scripts/fortress/building.gd")
 const WorldScript := preload("res://scripts/world.gd")
 const STOCKPILE_POS := Vector3(2.8, 0, -5.0)   # Lagerplatz: zwischen Tor und Feuer
@@ -258,7 +260,8 @@ func average_mood() -> float:
 static func start_stock() -> Dictionary:
 	return {"holz": float(Config.fire_wood_start), "getreide": float(Config.food_start),
 			"stein": float(Config.stone_start), "werkzeug": float(Config.tools_start),
-			"heilkraeuter": float(Config.herbs_start), "saatgut": float(Config.seed_start)}
+			"heilkraeuter": float(Config.herbs_start), "saatgut": float(Config.seed_start),
+			"pfeile": float(Config.arrows_start)}
 
 
 ## Menge eines Guts im Lager.
@@ -475,6 +478,8 @@ func advance(dt: float) -> void:
 			bdt *= tool_speed()         # ohne Werkzeug arbeitet es sich langsamer
 		var out: Dictionary = b.advance(bdt)   # Hergestelltes liegt am Gebäude, Träger bringen es zum Lagerplatz
 		wear_tools(out["made"])
+		if out.get("arrows", 0) > 0:
+			add_good("pfeile", out["arrows"])   # der Bogner legt die Pfeile gleich ins Lager
 		if out.get("bows", 0) > 0:
 			bows += out["bows"]
 			_bowyer_call(b)
@@ -563,7 +568,7 @@ func _transport_step() -> void:
 	var reqs := transport_requests()
 	for q in reqs:
 		# Karren (Wunsch Max): große Ladungen fährt ein Karrenfahrer, wenn einer frei ist
-		if int(q.get("avail", q["n"])) >= Config.cart_job_min:
+		if int(q.get("avail", q["n"])) >= Config.cart_job_min and not q.get("nocart", false):
 			var drv := _free_driver(q)
 			if drv:
 				var qc: Dictionary = q.duplicate()
@@ -688,6 +693,16 @@ func transport_requests() -> Array:
 			var n3 := int(minf(minf(mw, mh), Config.carrier_load))
 			if n3 >= 1:
 				reqs.append({"from": stockpile, "to": b, "good": "mist", "n": n3, "prio": 1.3})
+	# Pfeile einsammeln (Wunsch Max): nur, wenn keine Belagerung läuft und niemand zurückgerufen ist
+	var sg := get_tree().get_first_node_in_group("siege")
+	if not (sg and sg.get("active")) and not Zones.recalled(get_tree()):
+		for p in get_tree().get_nodes_in_group("arrow_piles"):
+			if p.is_queued_for_deletion():
+				continue
+			var na := int(minf(floorf(p.output_free("pfeile")), Config.arrow_carry))
+			if na >= 1:
+				reqs.append({"from": p, "to": stockpile, "good": "pfeile", "n": na, "avail": na, "prio": 1.7,
+						"nocart": true})
 	reqs.sort_custom(func(a, b): return a["prio"] > b["prio"])
 	return reqs
 
@@ -921,6 +936,64 @@ func remove_resident(victim: Node3D, reason: String, death := false, keep_bond :
 	if death:
 		resident_died.emit(reason)
 	message.emit(reason)
+
+
+# --- Pfeile (Wunsch Max, neunter Chat) -------------------------------------------------------
+
+## Sind Pfeile im Lager? Sonst werfen die Schützen Steine (weniger Schaden, kürzere Reichweite).
+func has_arrows() -> bool:
+	return amount("pfeile") >= 1.0
+
+
+## Reichweite eines Schützen: ohne Pfeile kürzer (Steinwurf).
+func shot_range(r: float) -> float:
+	return r if has_arrows() else r * Config.stone_throw_range
+
+
+## Ein Bewohner (oder der Turm) schießt: verbraucht 1 Pfeil – ohne Pfeile fliegt ein Stein.
+## by = wer den Treffer meldet (hit()), dmg = Schaden mit Pfeil.
+func shoot(by: Node, from: Vector3, target: Node3D, dmg: float) -> void:
+	var arrow := Node3D.new()
+	arrow.set_script(ArrowScript)
+	if has_arrows():
+		add_good("pfeile", -1.0)
+		arrow.spent_to = self
+	else:
+		arrow.stone = true
+		dmg *= Config.stone_throw_damage
+	add_child(arrow)
+	arrow.global_position = from
+	arrow.launch(target, dmg, {}, by)
+
+
+## Ein verschossener Pfeil landet: ein Teil bleibt brauchbar liegen (Haufen in der Nähe, sonst ein neuer).
+func arrow_spent(pos: Vector3) -> void:
+	if _rng.randf() >= Config.arrow_recover:
+		return
+	pos.y = 0.0
+	for p in get_tree().get_nodes_in_group("arrow_piles"):
+		if not p.is_queued_for_deletion() and Vector2(p.global_position.x - pos.x, p.global_position.z - pos.z).length() < 3.0:
+			p.add(1.0)
+			return
+	add_arrow_pile(pos, 1.0)
+
+
+func add_arrow_pile(pos: Vector3, n: float) -> Node3D:
+	var pile := Node3D.new()
+	pile.set_script(ArrowPileScript)
+	pile.output["pfeile"] = n
+	add_child(pile)
+	pile.global_position = Vector3(pos.x, 0.0, pos.z)
+	return pile
+
+
+## Pfeile, die noch draußen liegen (für Lager-Anzeige und Speicherstand).
+func arrows_lying() -> int:
+	var n := 0.0
+	for p in get_tree().get_nodes_in_group("arrow_piles"):
+		if not p.is_queued_for_deletion():
+			n += p.output.get("pfeile", 0.0)
+	return int(n)
 
 
 ## Alle Bögen: im Lager + von Bewohnern getragen.

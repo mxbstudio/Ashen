@@ -9,6 +9,8 @@ var burn_dps := 0.0
 var _combat: Node
 var _dir := Vector3.FORWARD
 var _travelled := 0.0
+var stone := false                 # ohne Pfeile: geworfener Stein (vor launch() setzen)
+var spent_to: Node = null          # Festung: ein Teil der Pfeile bleibt liegen (fortress.arrow_spent)
 
 
 ## Pfeil (burning = false) oder Glutwurf (burning = true). heal = Kontext des Angriffs (siehe combat.gd).
@@ -21,7 +23,15 @@ func launch(target: Node3D, damage: float, heal: Dictionary, combat: Node, burni
 	var mesh := MeshInstance3D.new()
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	if burning:
+	if stone:
+		var st := SphereMesh.new()
+		st.radius = 0.12
+		st.height = 0.24
+		st.radial_segments = 6
+		st.rings = 3
+		mesh.mesh = st
+		mat.albedo_color = Color(0.55, 0.55, 0.58)
+	elif burning:
 		var s := SphereMesh.new()
 		s.radius = 0.2
 		s.height = 0.4
@@ -44,6 +54,7 @@ func _physics_process(delta: float) -> void:
 		_dir = (aim - global_position).normalized()
 		if global_position.distance_to(aim) < 0.6:
 			_combat.hit(_target, _damage, _heal)
+			_spend()
 			if _burning and is_instance_valid(_target) and _target.is_alive():
 				_target.ignite(burn_dps, Config.ember_burn_time)
 			if _burning and _combat.has_method("ember_impact"):
@@ -55,4 +66,12 @@ func _physics_process(delta: float) -> void:
 	_travelled += step
 	look_at(global_position + _dir, Vector3.UP)
 	if _travelled > Config.bow_range * 1.5:
+		_spend()
 		queue_free()
+
+
+## Pfeil bleibt (zum Teil) am Boden liegen und kann eingesammelt werden.
+func _spend() -> void:
+	if stone or _burning or not is_instance_valid(spent_to):
+		return
+	spent_to.arrow_spent(global_position)
