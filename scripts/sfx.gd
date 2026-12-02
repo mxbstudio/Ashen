@@ -40,6 +40,7 @@ func _ready() -> void:
 	add_child(_listener)
 	_streams["bell"] = _bell()
 	_streams["omen"] = _rumble()
+	_streams["bark"] = _bark()   # Hund (Warnung vor Belagerungen)
 	_streams["hit"] = _noise_hit(0.07, 0.5)
 	_streams["swing"] = _whoosh(0.16)
 	_streams["shoot"] = _twang()
@@ -147,6 +148,27 @@ func _bell() -> AudioStreamWAV:
 		for p in partials:
 			v += sin(TAU * p[0] * t) * p[1] * exp(-t * p[2])
 		s[i] = v * 0.35 * minf(t * 200.0, 1.0)
+	return _wav(s)
+
+
+## Hundebellen: zwei kurze, raue „Wuff“ (Ton fällt ab, mit Rauschen).
+func _bark() -> AudioStreamWAV:
+	var dur := 0.55
+	var n := int(RATE * dur)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var v := 0.0
+		for t0 in [0.0, 0.28]:
+			var u: float = t - t0
+			if u >= 0.0 and u < 0.2:
+				var f := 520.0 - u * 1300.0
+				ph += TAU * f / RATE
+				var env := minf(u / 0.012, 1.0) * exp(-u * 14.0)
+				v += (sin(ph) + 0.5 * sin(ph * 2.0) + randf_range(-0.6, 0.6)) * env
+		s[i] = clampf(v * 0.45, -1.0, 1.0)
 	return _wav(s)
 
 

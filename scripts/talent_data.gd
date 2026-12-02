@@ -40,8 +40,8 @@ static func desc(id: String) -> String:
 static func in_branch(branch: String) -> Array:
 	var out := []
 	for id in DEFS:
-		if id == "trank" and not Config.potions_enabled or id == "schein" and Config.potions_enabled:
-			continue   # Tränke vorerst aus: statt „Heilkunde“ gibt es „Heller Schein“
+		if id == "trank" and not Config.potions_enabled:
+			continue   # Tränke aus: nur „Heller Schein“ (mit Tränken gibt es beide)
 		if DEFS[id]["branch"] == branch:
 			out.append(id)
 	return out

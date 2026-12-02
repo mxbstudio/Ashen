@@ -1,4 +1,4 @@
-## Talente (Wunsch Max, 2.12.): Talentbaum des Helden und Rüstung aus der Schmiede. Knopf „Talente“ oben (Taste K).
+## Talente (Wunsch Max, 2.12.): Talentbaum des Helden und Ausrüstung (6 Plätze) aus den Werkstätten. Knopf „Talente“ oben (Taste K).
 ## Jede Heldenstufe gibt 1 Talentpunkt. Pausiert das Spiel, solange es offen ist.
 extends Control
 
@@ -87,7 +87,7 @@ func _rebuild() -> void:
 		_box.add_child(h)
 		for id in TalentData.in_branch(br):
 			_box.add_child(_talent_button(id))
-	_armor_rows()
+	_gear_rows()
 	UiStyle.pass_touch(_box)
 
 
@@ -111,23 +111,46 @@ func _talent_button(id: String) -> Control:
 	return b
 
 
-## Rüstung aus der Schmiede: Teil für Teil bestellen, die Schmiede schmiedet es, dann legt der Held es an.
-func _armor_rows() -> void:
-	var h := UiStyle.label("Rüstung (%d/%d)" % [player.armor, player.ARMOR_NAMES.size()], 30, Color(1, 0.75, 0.4))
+## Ausrüstung (Wunsch Max, achter Chat): sechs Plätze, je ein Teil bei der passenden Werkstatt bestellen.
+## Die Werkstatt fertigt es vor ihrer üblichen Ware, dann wird es ins Lager getragen und der Held legt es an.
+func _gear_rows() -> void:
+	var h := UiStyle.label("Ausrüstung (%d/%d)" % [player.gear.size(), GearData.SLOTS.size()], 30, Color(1, 0.75, 0.4))
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_box.add_child(h)
-	var parts := []
-	for i in player.ARMOR_NAMES.size():
-		var n: String = player.ARMOR_NAMES[i]
-		parts.append(("✓ " if i < player.armor else ("bestellt: " if i < player.armor + fortress.armor_orders else "")) + n)
-	_box.add_child(UiStyle.label(" · ".join(parts), 22, Color(1, 0.9, 0.7, 0.85)))
-	var why: String = fortress.armor_blocker()
-	var b := UiStyle.button("Nächstes Teil bei der Schmiede bestellen\n%d Eisen + %d Holzkohle → +%d Leben" % [
-			Config.armor_iron, Config.armor_coal, int(Config.armor_hp)], Color(0.7, 0.75, 0.85), 21, Vector2(0, 84))
-	b.disabled = why != ""
-	b.pressed.connect(func():
-		fortress.order_armor()
-		_rebuild())
-	_box.add_child(b)
-	var tip := why if why != "" else "Die Schmiede schmiedet bestellte Teile vor Speeren und Werkzeug. Liegt ein Teil im Lager, legt der Held es an."
-	_box.add_child(UiStyle.label(tip, 20, Color(1, 1, 1, 0.55)))
+	for slot in GearData.SLOTS:
+		var d: Dictionary = GearData.DEFS[slot]
+		var why: String = fortress.gear_blocker(slot)
+		var head := "%s: %s – %s" % [GearData.SLOT_NAMES[slot], d["name"], GearData.effect_text(slot)]
+		var text: String
+		var col := Color(0.7, 0.75, 0.85)
+		if why == "angelegt":
+			text = "✓ " + head
+			col = Color(0.6, 0.9, 0.6)
+		elif why == "bestellt":
+			text = "%s\nbestellt bei der %s – tippen zum Abbestellen" % [head, GearData.SHOP_NAMES[d["shop"]]]
+			col = Color(1, 0.85, 0.5)
+		elif why != "":
+			text = "%s\n%s · %s" % [head, GearData.cost_text(slot), why]
+			col = Color(0.5, 0.5, 0.55)
+		else:
+			text = "%s\nbestellen bei der %s: %s" % [head, GearData.SHOP_NAMES[d["shop"]], GearData.cost_text(slot)]
+		var b := UiStyle.button(text, col, 21, Vector2(0, 84))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.disabled = why != "" and why != "bestellt"
+		var made := false
+		for o in fortress.gear_orders:
+			if o["slot"] == slot and o["made"]:
+				made = true
+		if made:
+			b.text = "%s\nfertig – wird ins Lager gebracht" % head
+			b.disabled = true
+		b.pressed.connect(func():
+			if fortress.gear_ordered(slot):
+				fortress.cancel_gear(slot)
+			else:
+				fortress.order_gear(slot)
+			_rebuild())
+		_box.add_child(b)
+	_box.add_child(UiStyle.label("Bestellte Teile fertigt die Werkstatt vor ihrer üblichen Ware. Liegt ein Teil im Lager, "
+			+ "legt der Held es an.", 20, Color(1, 1, 1, 0.55)))
+

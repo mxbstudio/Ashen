@@ -100,7 +100,9 @@ func _build_ui() -> void:
 
 
 func _on_info_input(event: InputEvent) -> void:
-	if (event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed:
+	# Nur die Maus: Ein Tipp kommt zusätzlich als Maus-Ereignis an (und ein Klick als Touch) – beides
+	# auszuwerten schaltete die Details zweimal um, also gar nicht.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_details = not _details
 
 

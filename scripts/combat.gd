@@ -205,7 +205,7 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 			amount = target.hp   # Ernte
 			if not boss:
 				_combo(target, "Ernte")
-	amount *= 1.0 + Config.talent_damage * player.talent("kraft")   # Talent „Wucht“
+	amount *= 1.0 + Config.talent_damage * player.talent("kraft") + player.gear_bonus("dmg")   # Talent „Wucht“, Schwert
 	var dealt: float = minf(amount, target.hp)
 	target.take_damage(amount, player)
 	# --- Heilung ---

@@ -30,9 +30,15 @@ var _engaged_once := false
 
 
 ## Vor dem Hinzufügen aufrufen: macht aus dem Hauptmann einen Nacht-Boss (1–4) oder den Avatar (5).
-func configure(t: int) -> void:
+func configure(t: int, mini_nr := 0) -> void:
 	tier = clampi(t, 1, 5)
 	boss_name = TIERS[tier][0]
+	mini = mini_nr
+	if mini > 0:
+		boss_name = "Der Rottenführer"
+
+
+var mini := 0                      # > 0: kleiner Boss (jede 5. Belagerung), die wievielte er ist
 
 enum State { IDLE, CHASE, MELEE, AREA, RECOVER }
 
@@ -69,9 +75,18 @@ func _build() -> void:
 			max_hp = Config.siege_boss_hp + Config.siege_boss_hp_step * (tier - 1)
 			power = 1.0 + Config.siege_boss_damage_step * tier
 		gate_dps = Config.siege_boss_gate_dps * (1.5 if tier == 1 else 1.0)
+		if mini > 0:
+			# kleiner Boss (Wunsch Max, achter Chat): kleiner, schwächer, ruft niemanden, rostrot
+			armor_col = Color(0.42, 0.2, 0.14)
+			flesh_col = Color(0.36, 0.24, 0.2)
+			_k = 0.8
+			_summon_every = 0.0
+			max_hp = Config.miniboss_hp + Config.miniboss_hp_step * (mini - 1)
+			power = 1.0 + Config.miniboss_damage_step * mini
+			gate_dps = Config.siege_boss_gate_dps * 0.6
 		hunts_residents = true
 		hunt_damage = Config.boss_melee_damage * 0.6
-		xp = Config.xp_boss * (1 + tier)
+		xp = Config.xp_boss * (1 + tier) if mini == 0 else Config.xp_boss
 		_state = State.CHASE
 	hit_radius = 1.3 * _k
 	if tier == 0:

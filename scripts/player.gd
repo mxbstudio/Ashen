@@ -38,11 +38,10 @@ var on_tower: Node3D = null        # Wachturm, auf dem er gerade steht (oder nul
 # --- Talentbaum und Rüstung (Wunsch Max, 2.12.) – alles im Spielstand ---
 var talent_points := 0             # noch nicht verteilte Talentpunkte (1 je Heldenstufe)
 var talents := {}                  # Talent -> Rang (siehe talent_data.gd)
-var armor := 0                     # Rüstungsteile aus der Schmiede (0–3: Helm, Kettenhemd, Schild)
+var gear := {}                     # Ausrüstung: Platz ("kopf", "torso" …) -> true, wenn das Teil angelegt ist (gear_data.gd)
 var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“ (+), Ereignisse (−)
 var bonus_wick := 0.0              # Bonus-Karte „Langer Docht“
 var bonus_potions := 0             # Bonus-Karte „Feldflasche“
-const ARMOR_NAMES := ["Helm", "Kettenhemd", "Schild"]
 
 
 func talent(id: String) -> int:
@@ -51,7 +50,7 @@ func talent(id: String) -> int:
 
 ## Maximales Leben: Grundwert + Bonus-Karten/Ereignisse + Talent „Lebenskraft“ + Rüstung.
 func max_hp() -> float:
-	return maxf(Config.player_max_health + bonus_hp + talent("leben") * Config.talent_hp + armor * Config.armor_hp, 30.0)
+	return maxf(Config.player_max_health + bonus_hp + talent("leben") * Config.talent_hp + gear_hp(), 30.0)
 
 
 func lantern_max() -> float:
@@ -60,6 +59,31 @@ func lantern_max() -> float:
 
 func potions_max() -> int:
 	return Config.potions_start + bonus_potions if Config.potions_enabled else 0
+
+
+## Gibt es überhaupt Tränke? Erst mit dem Alchemisten (Wunsch Max, achter Chat) – vorher kein Knopf, keine Anzeige.
+func potions_on() -> bool:
+	if not Config.potions_enabled:
+		return false
+	if potions > 0:
+		return true
+	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
+	return fort != null and (fort.has_built("alchemist") or fort.amount("traenke") >= 1.0)
+
+
+## Am Feuer: Tränke aus dem Lager nachfüllen (der Alchemist braut sie).
+func _refill_potions() -> void:
+	if potions >= potions_max():
+		return
+	var fort := get_tree().get_first_node_in_group("fortress")
+	if fort == null:
+		return
+	var n := mini(potions_max() - potions, int(fort.amount("traenke")))
+	if n <= 0:
+		return
+	fort.add_good("traenke", -float(n))
+	potions += n
+	get_tree().call_group("hud", "toast", "%d Heiltrank aus dem Lager genommen" % n if n == 1 else "%d Heiltränke aus dem Lager genommen" % n)
 
 
 ## Talent kaufen: kostet 1 Punkt, Reihe muss frei sein. true = geklappt.
@@ -86,19 +110,37 @@ func branch_points(branch: String) -> int:
 	return n
 
 
-## Ein Rüstungsteil aus der Schmiede anlegen.
-func add_armor() -> void:
-	if armor >= ARMOR_NAMES.size():
+## Ausrüstung: Leben aus Helm, Kettenhemd und Beinschienen.
+func gear_hp() -> float:
+	var h := 0.0
+	for s in gear:
+		if GearData.DEFS[s]["effect"] == "hp":
+			h += GearData.value(s)
+	return h
+
+
+## Wirkung eines Teils, wenn es angelegt ist (sonst 0) – für Schaden, Angriffszeit, Tempo.
+func gear_bonus(effect: String) -> float:
+	for s in gear:
+		if GearData.DEFS[s]["effect"] == effect:
+			return GearData.value(s)
+	return 0.0
+
+
+## Ein Ausrüstungsteil aus der Werkstatt anlegen.
+func equip_gear(slot: String) -> void:
+	if gear.has(slot) or not GearData.DEFS.has(slot):
 		return
-	armor += 1
-	health += Config.armor_hp
-	get_tree().call_group("hud", "toast", "%s angelegt: +%d Leben" % [ARMOR_NAMES[armor - 1], int(Config.armor_hp)])
+	var before := max_hp()
+	gear[slot] = true
+	health += max_hp() - before
+	get_tree().call_group("hud", "toast", "%s angelegt: %s" % [GearData.DEFS[slot]["name"], GearData.effect_text(slot)])
 
 
 func _ready() -> void:
 	add_to_group("player")
 	health = max_hp()
-	potions = potions_max()
+	potions = 0                    # Tränke gibt es erst vom Alchemisten (aus dem Lager)
 	collision_layer = 2            # Ebene 2: Hüter (Gegner laufen nicht gegen ihn)
 	collision_mask = 1             # stößt nur an die Welt
 	madness = MadnessScript.new()
@@ -269,7 +311,6 @@ func _respawn() -> void:
 	on_tower = null
 	madness.add(-Config.madness_death_relief)   # der Tod klärt den Geist etwas
 	health = max_hp()
-	potions = potions_max()
 	lantern.fuel = lantern_max()
 	model.visible = true
 	protect_timer = Config.respawn_protection
@@ -297,7 +338,7 @@ func _physics_process(delta: float) -> void:
 	if src != null:
 		heal(Config.fire_heal_per_second * delta)
 		if Config.potions_refill_at_fire:
-			potions = potions_max()
+			_refill_potions()
 		if not src.is_in_group("beacon"):
 			_unload()   # am Leuchtfeuer nicht – dort kann man nur einen Haufen machen (Knopf „Abladen“)
 	if Config.potions_enabled and Input.is_action_just_pressed("potion"):
@@ -324,7 +365,7 @@ func _physics_process(delta: float) -> void:
 		_dash_time -= delta
 		velocity = _dash_dir * Config.dash_speed
 	else:
-		velocity = move * Config.player_speed
+		velocity = move * Config.player_speed * (1.0 + gear_bonus("speed"))   # Lederstiefel
 
 	move_and_slide()
 	global_position.y = 0.0

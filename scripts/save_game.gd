@@ -21,6 +21,8 @@ var finished := false              # Spiel zu Ende (Sieg/Niederlage) -> nichts m
 var _timer := 0.0
 
 
+var _old_armor_orders := 0       # Rüstungs-Bestellungen aus älteren Spielständen (werden zu Ausrüstung)
+
 func _ready() -> void:
 	add_to_group("save")
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -93,7 +95,7 @@ func _collect() -> Dictionary:
 			"slots": Array(bar.slots), "stash": Array(bar.stash), "levels": bar.levels,
 			"branches": bar.branches, "madness": player.madness.value, "bar_on": bar.active,
 			"talismans": Array(player.talismans), "equipped": Array(player.equipped),
-			"talent_points": player.talent_points, "talents": player.talents, "armor": player.armor,
+			"talent_points": player.talent_points, "talents": player.talents, "gear": player.gear.keys(),
 			"bonus": [player.bonus_hp, player.bonus_wick, player.bonus_potions],
 		},
 		"fort": {
@@ -101,7 +103,7 @@ func _collect() -> Dictionary:
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
 			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "stage": fortress.stage_reached, "herd": fortress.herd, "sheep_came": fortress.sheep_came,
-			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "armor_orders": fortress.armor_orders, "zone_jobs": fortress.zone_jobs,
+			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "zone_jobs": fortress.zone_jobs,
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
@@ -299,7 +301,11 @@ func _apply_fortress(f: Dictionary) -> void:
 	for k in mi:
 		if fortress.minimum.has(k):
 			fortress.minimum[k] = maxi(int(mi[k]), 0)
-	fortress.armor_orders = int(f.get("armor_orders", 0))
+	fortress.gear_orders = []
+	for o in f.get("gear_orders", []):
+		if o is Dictionary and GearData.DEFS.has(str(o.get("slot", ""))):
+			fortress.gear_orders.append({"slot": str(o["slot"]), "made": bool(o.get("made", false))})
+	_old_armor_orders = int(f.get("armor_orders", 0))   # Stand vor den Ausrüstungsplätzen (achter Chat)
 	_apply_buildings(f.get("buildings", []))
 	fortress.house_animals()
 	# Bewohner: v2 mit Name/Eigenschaften/Stimmung, v1 nur mit Leben
@@ -425,7 +431,19 @@ func _apply_player(p: Dictionary) -> void:
 		# Tränke vorerst aus: Punkte in „Heilkunde“ gibt es zurück
 		player.talent_points += int(player.talents["trank"])
 		player.talents.erase("trank")
-	player.armor = int(p.get("armor", 0))
+	player.gear = {}
+	if p.has("gear"):
+		for s in p["gear"]:
+			if GearData.DEFS.has(str(s)):
+				player.gear[str(s)] = true
+	else:
+		# ältere Stände: Helm, Kettenhemd, Schild -> Helm, Kettenhemd, Beinschienen (Plätze Kopf, Torso, Beine)
+		var old := ["kopf", "torso", "beine"]
+		var n := int(p.get("armor", 0))
+		for i in mini(n, 3):
+			player.gear[old[i]] = true
+		for i in range(n, mini(n + _old_armor_orders, 3)):
+			fortress.gear_orders.append({"slot": old[i], "made": i - n < int(fortress.amount("ruestung"))})
 	var bo: Array = p.get("bonus", [0.0, 0.0, 0])
 	player.bonus_hp = float(bo[0])
 	player.bonus_wick = float(bo[1])

@@ -15,14 +15,19 @@ var talent_lifesteal := 2.0        # Blutdurst: Leben je besiegtem Gegner je Ran
 var talent_wick := 20.0            # Langer Docht: s Laterne je Rang
 var talent_potion := 0.25          # Heilkunde: Tränke heilen mehr je Rang
 var talent_calm := 0.1             # Klarer Geist: Wahn-Zuwachs weniger je Rang
-var armor_hp := 25.0               # Rüstung: maximales Leben je Teil (Helm, Kettenhemd, Schild)
-var armor_iron := 3                # Rüstungsteil in der Schmiede: so viel Eisen …
-var armor_coal := 1                # … und Holzkohle
+# Ausrüstung des Helden (Wunsch Max, achter Chat) – Zutaten je Teil in gear_data.gd
+var gear_helm_hp := 25.0           # Helm (Kopf): maximales Leben
+var gear_chest_hp := 35.0          # Kettenhemd (Torso): maximales Leben
+var gear_legs_hp := 25.0           # Beinschienen (Beine): maximales Leben
+var gear_sword_damage := 0.2       # Schwert (Waffe): mehr Schaden (Anteil)
+var gear_gloves_haste := 0.08      # Lederhandschuhe: kürzere Angriffszeit (Anteil)
+var gear_boots_speed := 0.1        # Lederstiefel: schneller laufen (Anteil)
+var gear_craft_factor := 2.0       # ein Ausrüstungsteil dauert so viel länger als die übliche Ware der Werkstatt
 var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
 var dash_duration := 0.18          # s
 var dash_cooldown := 0.6           # s bis zum nächsten Dash
-var potions_enabled := false      # Tränke vorerst aus (Wunsch Max, 2.12.) – kommen später mit dem Alchemisten zurück
+var potions_enabled := true       # Tränke: kommen mit dem Alchemisten (Wunsch Max, achter Chat), vorher keine
 var talent_shine := 0.1            # Talent „Heller Schein“: Laternen-Lichtkreis +10 % je Rang (ersetzt „Heilkunde“, solange es keine Tränke gibt)
 var potions_start := 3
 var potion_heal := 40.0
@@ -265,6 +270,19 @@ var cost_pottery_stone := 2
 var cost_festground := 12          # Festplatz: Holz + Bretter + Stoff (Wimpel)
 var cost_festground_boards := 6
 var cost_festground_cloth := 4
+# --- Alchemist und Hund (Wunsch Max, achter Chat) ---
+var herbgarden_seconds := 40.0     # Kräutergarten: s je Ernte und Arbeiter …
+var herbgarden_herbs := 2          # … so viele Heilkräuter
+var alchemist_seconds := 45.0      # Alchemist: s je Trank
+var alchemist_herbs := 2           # Heiltrank aus so vielen Heilkräutern …
+var alchemist_mushrooms := 1       # … und Pilzen
+var potion_stock_target := 8       # so viele Tränke hält der Alchemist im Lager vorrätig
+var cost_herbgarden := 6           # Kräutergarten: Holz
+var cost_alchemist := 8            # Alchemist: Holz + Stein + Lehm
+var cost_alchemist_stone := 4
+var cost_alchemist_clay := 3
+var cost_doghouse := 5             # Hundehütte: Holz
+var dog_warning := 15.0            # s: so lange vor einer Belagerung bellt der Hund
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
@@ -435,9 +453,15 @@ var boss_area_radius := 3.5
 var boss_area_windup := 1.4        # s Vorwarnung (roter Kreis)
 var boss_area_interval := 6.0      # s zwischen zwei Flächenangriffen
 var xp_boss := 40
+var resident_flee_time := 25.0     # s: angegriffene Bewohner bleiben so lange im Dorf, bevor sie wieder hinausgehen
 # Nacht-Bosse (Wunsch Max 2.12.): alle boss_night_every Nächte kommt mit der Belagerung ein Boss ans Tor,
 # in der letzten Nacht der Avatar der Dunkelheit. Leben: siege_boss_hp + siege_boss_hp_step × (Nummer − 1).
 var boss_night_every := 10
+# Kleiner Boss (Wunsch Max, achter Chat): jede miniboss_every-te Belagerung (ohne großen Boss) kommt der Rottenführer.
+var miniboss_every := 5
+var miniboss_hp := 400.0           # Leben des ersten …
+var miniboss_hp_step := 150.0      # … und so viel mehr je weiterem (5.: 400, 10.: 550, 15.: 700 …)
+var miniboss_damage_step := 0.1    # Schaden × (1 + Schritt × Nummer)
 var siege_boss_hp := 900.0
 var siege_boss_hp_step := 500.0    # Nacht 10: 900, 20: 1400, 30: 1900, 40: 2400
 var siege_boss_damage_step := 0.25 # Schaden × (1 + Schritt × Nummer): Nacht 10 ×1,25 … Nacht 40 ×2

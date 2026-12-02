@@ -65,6 +65,7 @@ var _gather_t := 0.0
 var _node: Node3D = null           # Pilzstelle, an der er gerade sammelt (Sammler)
 var _tree := -1                    # Baum, an dem er gerade hackt (Holzfäller)
 var _fleeing := false
+var _scared_t := 0.0               # s: nach einem Angriff bleibt er so lange im Dorf (Wunsch Max, achter Chat)
 var _flash := 0.0
 var _rng := RandomNumberGenerator.new()
 var _mat := StandardMaterial3D.new()
@@ -364,7 +365,7 @@ func can_work() -> bool:
 		_alt_zone = ""   # Ausweich-Zone ist dunkel geworden: wieder die eigene Arbeit
 		_alt_kind = ""
 	return has_zone_job() and Zones.is_lit(get_tree(), wz()) and not Zones.recalled(get_tree()) and not refuses() \
-			and _work_time() and not is_child()
+			and _work_time() and not is_child() and _scared_t <= 0.0
 
 
 ## Gebäude-Arbeit zuteilen (von der Festung).
@@ -413,8 +414,9 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		if fort:
 			fort.kill_resident("%s wurde draußen getötet." if is_exposed() else "%s wurde im Lager getötet.", self)
 		return
-	# Eindringling im Lager (Tor gefallen): weglaufen, nach hinten ins Lager
-	if not is_exposed() and _from != null and _from.get("raider"):
+	# Angegriffen (Wunsch Max, achter Chat): jeder flieht ins Dorf – weg vom Angreifer, nach hinten ins Lager
+	# (draußen erst durchs Tor). Wachen und Schützen auf dem Turm halten ihren Platz.
+	if _from != null and is_instance_valid(_from) and not is_guard() and state != State.DEFEND:
 		_flee_from(_from)
 		return
 	# verletzt: Ladung bleibt, aber sofort zurück in die Festung
@@ -480,6 +482,9 @@ func _flee_from(enemy: Node3D) -> void:
 		_abort_delivery()
 	if state == State.LIFE:
 		_end_life()
+	if state == State.BUILD:
+		_stop_build()
+	var outside := is_exposed()
 	drop_carry()
 	if on_break:
 		_end_break()
@@ -489,14 +494,20 @@ func _flee_from(enemy: Node3D) -> void:
 	var x := clampf(global_position.x + signf(away.x) * 6.0, -44.0, 44.0)
 	state = State.BACK
 	_fleeing = true
+	_scared_t = Config.resident_flee_time
 	rotation.z = 0.0
 	_path.clear()
+	if outside or global_position.z < -11.0:
+		_path.append(GATE_OUT)            # draußen: erst durchs Tor (Ladung bleibt dabei)
+		_path.append(GATE_IN)
+		x = clampf(x, -12.0, 12.0)
 	_path.append(Vector3(x, 0, 23.0))
-	activity = "flieht vor den Eindringlingen"
+	activity = "flieht ins Dorf" if outside else "flieht vor den Eindringlingen"
 
 
 func _process(delta: float) -> void:
 	_flash -= delta
+	_scared_t -= delta
 	_mat.albedo_color = Color(1, 0.75, 0.7) if _flash > 0.0 else Color(0.5, 0.45, 0.38)
 	var driving := is_driver() and state in [State.CART_OUT, State.BACK, State.CARRY]
 	_load_mesh.visible = (cargo > 0 or state == State.DELIVER or (state == State.CARRY and _carry.get("got", 0) > 0)) and not driving
