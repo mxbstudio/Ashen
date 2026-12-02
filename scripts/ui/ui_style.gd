@@ -53,9 +53,19 @@ static func keep_in_column(ctrl: Control, margin: float) -> void:
 
 ## Alle Menü-Inhalte an die Spalte anpassen (läuft jedes Bild, auch im Pausenzustand – siehe bar_toggle.gd).
 static func update_columns(tree: SceneTree) -> void:
+	apply_ui_scale(tree)
 	for c in tree.get_nodes_in_group("column_fit"):
 		if c.is_inside_tree():
 			fit_column(c, c.get_meta("col_margin"))
+
+
+## Bedienung am PC kleiner (Wunsch Max): verkleinert alle Knöpfe, Menüs und die Skill-Leiste auf einmal.
+## Die Anzeigen rechnen mit der (dadurch größeren) Bildschirmfläche weiter wie bisher. Am Handy immer 1.
+static func apply_ui_scale(tree: SceneTree) -> void:
+	var k: float = 1.0 if is_phone() else clampf(Config.ui_scale_pc, 0.4, 1.5)
+	var w := tree.root
+	if w and absf(w.content_scale_factor - k) > 0.001:
+		w.content_scale_factor = k
 
 
 ## Echtes Handy/Tablet? (Dann keine Tasten-Hinweise.)
