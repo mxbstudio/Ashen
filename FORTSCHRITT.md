@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (siebter Chat): Nachbarn beliefern sich direkt, zweiter Wachturm (Build #111). Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (siebter Chat): Nachbarn beliefern sich direkt, zweiter Wachturm (Build #112). Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -20,6 +20,7 @@ zweiter Teil „Stufe 8 Vollversorgt“** (Obstgarten, Fischteich, Töpferei, Fe
 des Whiteboards gebaut.
 **Zuerst Max' Rückmeldung einholen** zu: Talentbaum (Werte passend? mehr Talente?), Rüstung, Angriffstempo der Bewohner, Stufe 8 (Dorffest – zu teuer/zu billig? Töpfe spürbar?), Stufensperre im Baumenü,
 Etappen 8/9, Tor/Wachen/Bosse. Fragen: Hält das Tor lange genug? Wachen zu stark/schwach? Avatar schaffbar?
+**Gemerkt für später:** Runen + Runenwörter + Ausrüstungsplätze (siehe „Für eine spätere Etappe gemerkt“) – bei der Planung ansprechen.
 **Danach offen (Etappe 10 Rest / neue Etappe):** **Hund** (warnt vor Angriffen), **Fischer am Bach**, Lehmhütte,
 Erz/Holz **vor der Mauer** mit Begleitschutz, **Bogenschützen-Wachen** (Bögen aus dem Lager). Langfristig: eine ganze
 50-Tage-Partie durchspielen und die Kurve (Gegnerstärke, Torleben, Bosse) im Werte-Menü nachziehen.
@@ -888,6 +889,13 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
   (Herkünfte, „Asche“ zum Freischalten).
 - **Echte Grafik und Klang** – zum Schluss.
 - **Holz pro Baum** (100) vielleicht später noch anpassen (Max, 29.11.).
+- **Runen und Runenwörter** (Max, 2.12., siebter Chat): ähnlich wie das Runensystem in Diablo 2, aber **keine magischen
+  Gegenstände** – nur Runen, die man in Ausrüstung einsetzt, und **Runenwörter** (bestimmte Runen in fester Reihenfolge
+  ergeben einen starken Bonus), die man sich **beim Schmied zusammenschmieden lässt**. Dazu **mehrere Ausrüstungsplätze**:
+  Kopf, Torso, Waffe, Schuhe, Handschuhe, Beine (bisher gibt es nur Rüstungsteile aus der Schmiede, Menü „Talente“).
+  Gedanken dazu: Runen und Runenwörter eigene Namen/Zeichen geben (nicht die aus Diablo übernehmen); passt zum Talentbaum
+  und zur Schmiede (Stufe 5, Eisen + Holzkohle); Runen z. B. als Beute von Nacht-Bossen oder aus Ruinen/vor der Mauer;
+  Ausrüstungsteile brauchen Eisen, Leder, Stoff – das gibt den Werkstätten der Stufen 5–7 einen Zweck für den Held.
 
 ## Ideen für später (v0.2) – von Max beim Testen
 - ~~**Wald** außerhalb der Festung~~ → in Etappe 7 umgesetzt.
