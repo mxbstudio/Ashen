@@ -181,9 +181,8 @@ func _rebuild() -> void:
 		name = name[0].to_upper() + name.substr(1)
 		if b == null:
 			var cost: Dictionary = Building.RUIN_COST[r["id"]]
-			var btn := UiStyle.button("%s reparieren → %s\n%s" % [name, Building.NAMES[kind], Building.cost_text(cost)], Color(0.8, 0.75, 0.6), 22, Vector2(0, 92))
-			btn.pressed.connect(_repair.bind(r["id"]))
-			_box.add_child(btn)
+			_box.add_child(_entry("%s reparieren → %s" % [name, Building.NAMES[kind]], Building.cost_text(cost),
+					Color(0.8, 0.75, 0.6), _repair.bind(r["id"])))
 		elif b.built:
 			_box.add_child(_note("%s: repariert (%s)" % [name, b.display_name()]))
 		else:
@@ -205,12 +204,10 @@ func _rebuild() -> void:
 				_box.add_child(_note("Zweiter Wachturm: schon gebaut bzw. in Bau"))
 				continue
 			var c := _cost_of(kind)
-			var btn := UiStyle.button("%s%s – %s\n%s" % [Building.NAMES[kind], _have_text(kind), Building.cost_text(c), _desc(kind)],
+			_box.add_child(_entry(Building.NAMES[kind], "%s – %s" % [Building.cost_text(c), _desc(kind)],
 					[Color(0.95, 0.7, 0.35), Color(0.85, 0.85, 0.4), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45),
-					Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9), Color(0.6, 0.9, 0.9), Color(0.95, 0.8, 0.55)][mini(st, 7)], 21, Vector2(0, 100))
-			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			btn.pressed.connect(_start_placing.bind(kind))
-			_box.add_child(btn)
+					Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9), Color(0.6, 0.9, 0.9), Color(0.95, 0.8, 0.55)][mini(st, 7)],
+					_start_placing.bind(kind), _counts(kind)))
 	_lantern_rows()
 	var list: Array = fortress.sites()
 	if not list.is_empty():
@@ -243,22 +240,59 @@ func _lantern_rows() -> void:
 			_box.add_child(btn)
 
 
-## Wie oft gibt es das schon? (Wunsch Max, elfter Chat) – „ (2× gebaut, 1 im Bau)“ oder "".
-func _have_text(kind: String) -> String:
-	var done := 0
-	var site := 0
+## Knopf im Baumenü (Wunsch Max, zwölfter Chat): Name hell, darunter Kosten und Beschreibung kleiner und
+## gedämpfter, alles linksbündig. Rechts ein Zähler, wie oft es das Gebäude schon gibt (counts = [gebaut, im Bau]).
+func _entry(title: String, text: String, col: Color, on_press: Callable, counts := Vector2i(-1, 0)) -> Control:
+	var wrap := MarginContainer.new()      # Knopf und Beschriftung liegen übereinander, gleich groß
+	var btn := UiStyle.button("", col, 18, Vector2(0, 84))
+	btn.pressed.connect(on_press)
+	wrap.add_child(btn)
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right"]:
+		pad.add_theme_constant_override("margin_" + side, 16)
+	for side in ["top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, 9)
+	wrap.add_child(pad)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 12)
+	pad.add_child(row)
+	var col_box := VBoxContainer.new()
+	col_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_box.add_theme_constant_override("separation", 2)
+	row.add_child(col_box)
+	var t := UiStyle.label(title, 23, Color(1, 0.97, 0.88))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	col_box.add_child(t)
+	var d := UiStyle.label(text, 17, Color(1, 1, 1, 0.62))
+	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	col_box.add_child(d)
+	if counts.x >= 0:
+		var n := VBoxContainer.new()
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		n.alignment = BoxContainer.ALIGNMENT_CENTER
+		n.custom_minimum_size.x = 64
+		var big := UiStyle.label("%d×" % counts.x, 30, Color(1, 0.95, 0.75) if counts.x > 0 else Color(1, 1, 1, 0.3))
+		n.add_child(big)
+		var small := UiStyle.label("gebaut" if counts.y == 0 else "+%d im Bau" % counts.y, 14,
+				Color(1, 1, 1, 0.5) if counts.y == 0 else Color(1, 0.8, 0.45, 0.9))
+		n.add_child(small)
+		row.add_child(n)
+	return wrap
+
+
+## Wie oft gibt es das schon? (Wunsch Max, elfter Chat) – [gebaut, im Bau], Ruinen zählen nicht mit.
+func _counts(kind: String) -> Vector2i:
+	var c := Vector2i.ZERO
 	for b in fortress.buildings:
 		if b.kind == kind and b.ruin_id == "":
 			if b.built:
-				done += 1
+				c.x += 1
 			else:
-				site += 1
-	var parts := []
-	if done > 0:
-		parts.append("%d× gebaut" % done)
-	if site > 0:
-		parts.append("%d im Bau" % site)
-	return "" if parts.is_empty() else " (%s)" % ", ".join(parts)
+				c.y += 1
+	return c
 
 
 func _site_for_ruin(id: String) -> Node3D:
