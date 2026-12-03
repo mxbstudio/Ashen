@@ -19,7 +19,7 @@
 Morgen-Meldung entfernt (nur die letzte Nacht wird noch angesagt). Max: Pfeile passen bisher („hatte noch keinen Mangel“),
 Essen/Steine/Einsammeln noch nicht getestet. **Zuerst Max fragen:** Runen (Fundraten, Stärke, Bedienung im Menü
 „Talente → Ausrüstung & Runen“, verborgene Runen gefunden?), dazu die offenen Punkte vom neunten Chat.
-**Als Nächstes:** **Skill-Entwurf** für Max' Ideen (siehe „Für eine spätere Etappe gemerkt“: Aura „Bekehren“ + Unterstützungs-
+**Offen:** Max' Antworten zu Schlafqualität/eigenem Antrieb (siehe Abschnitt „Eine Stelle – ein Sammler …“). **Als Nächstes:** **Skill-Entwurf** für Max' Ideen (siehe „Für eine spätere Etappe gemerkt“: Aura „Bekehren“ + Unterstützungs-
 Skills, Inspiration League of Legends) – zuerst Entwurf zum Absegnen, weil es in die Skill-Leiste eingreift.
 **Stand nach dem neunten Chat (2.12., Build #123):** Pfeile eingeführt, Essen je Sorte + Abwechslung, Hund 5 s (siehe Abschnitte). **Offene Frage an Max:** Soll auch die bestehende Morgen-Meldung „Heute Nacht: Belagerung!“ (`siege.gd`, `_announced_day`) weg? Max sagte „eine Meldung, dass heute Nacht belagert wird, finde ich nicht gut – man ist selbst schuld, wenn man es verpennt“; bisher nur für Pfeile umgesetzt. **Zuerst Max fragen:** Essen (Werte, Abwechslung spürbar?), reicht der Pfeil-Vorrat, fühlen sich die Steine fair an, sammeln die Bewohner schnell genug ein, sind die Bewohner jetzt langsam genug? Danach wie geplant **Runen-Entwurf**.
 **Stand nach dem achten Chat (2.12., Build #119):** Fokus-Matrix repariert (Klick kam doppelt an), **Alchemist +
@@ -569,6 +569,29 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Eine Stelle – ein Sammler, Hilfe bei Angriffen, Steindolch (Wunsch Max, 3.12., zehnter Chat)
+- **Fehler behoben: alle stürmten auf eine Nahrungsstelle.** Sammler in der Zone und Bewohner, die in der Freizeit für
+  zu Hause sammeln, suchten sich die nächste volle Stelle, ohne zu prüfen, ob schon einer hingeht – wuchs eine nach,
+  liefen alle hin. Jetzt **reserviert** jeder seine Stelle (auch Felsen); andere nehmen eine freie Stelle oder suchen
+  sich andere Arbeit. Code: `resident._taken_by_other()`, Meta `claim` an der Fundstelle. Testlauf: nie mehr als 1 je Stelle.
+- **Hilfe:** Wird ein Bewohner von einem Gegner getroffen, kommen bis zu **4** Bewohner im Umkreis von **10 m** (gleiche Seite
+  der Mauer) zu Hilfe („hilft!“): mit Bogen schießen sie, mit **Steindolch** stechen sie (**4** Schaden), sonst Fäuste (**1,5**),
+  je Treffer × Kampf-Übung, Abstand **1,6 s** × Angriffstempo der Übung. Sie helfen höchstens **20 s**, bis der Gegner fällt,
+  und fliehen selbst erst unter **40 %** Leben. Nicht: Kinder, Wachen, Schützen auf Turm/Mauer, Fliehende, Ängstliche
+  bei schlechter Stimmung, Verletzte (< 60 %), Schlafende im Haus. Der Angegriffene flieht weiter wie bisher.
+  Werte-Menü: neuer Abschnitt „Hilfe unter Bewohnern“. Code: `_call_help()`, `start_help()`, `_help_step()`, `State.HELP`.
+- **Steindolch als Freizeit-Projekt:** Wer keinen hat, arbeitet in der Freizeit manchmal daran (Chance **30 %**): erst
+  1 Holz **selbst** von einem Baum schlagen, dann 1 Stein **selbst** von einem Felsen brechen (in einer Steinzone, ohne
+  Steinzone ein Felsen höchstens **25 m** vor dem Tor), dann **20 s** zu Hause/am Feuer schnitzen (übt Handwerk).
+  Meldung „X hat sich einen Steindolch geschnitzt.“ Menü „Bewohner“ zeigt „Steindolch“. Im Spielstand.
+- **Grundsatz (Max):** Freizeit-Projekte holen **nichts aus dem Gemeinschaftslager** – wer ein Projekt hat (Haus, Dolch …),
+  besorgt sich das Material selbst. (Haus und Garten hielten das schon so.)
+- **Offen – Max' Antworten fehlen noch** zum Vorschlag „Schlafqualität + eigener Antrieb“ (Haus 100 %, Fachwerkhaus 90 %,
+  Unterstand 70 %, Feuer 50 %, satt/hungrig/Kleidung/Paar/Belagerung; Freizeit nach dem, was fehlt: Nickerchen, Stimmung,
+  Üben). Frage 2 (Üben auch mit Herstellen?) ist durch den Grundsatz oben wohl „nur lernen“.
+- Automatisch geprüft: Reservierung, 3 Helfer gegen einen Kriecher (10 → 1 Leben in ~8 s), Dolch-Projekt komplett
+  (Holz → Stein → geschnitzt), keine Skriptfehler.
 
 ### Pfeile beiläufig einsammeln (Wunsch Max, 3.12., zehnter Chat)
 - Max: „Jeder soll auch beiläufig Pfeile einsammeln. Kein großer Umweg, aber einen kleinen Schlenker kann man machen.“
