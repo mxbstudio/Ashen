@@ -75,7 +75,7 @@ func current_cast_time() -> float:
 		t *= 0.75
 	if _talisman("wick"):
 		t *= 1.15
-	t *= maxf(1.0 - Config.talent_haste * player.talent("tempo") - player.gear_bonus("haste"), 0.5)   # Talent „Flinke Hände“, Handschuhe
+	t *= maxf(1.0 - Config.talent_haste * player.talent("tempo") - player.gear_bonus("haste") - player.rune_stat("haste"), 0.5)   # Talent „Flinke Hände“, Handschuhe
 	return t
 
 

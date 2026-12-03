@@ -125,9 +125,9 @@ func my_recipe() -> Dictionary:
 				"secs": Config.bakery_seconds * Config.bakery_flour_factor}
 	if (kind == "smithy" or kind == "tannery") and fort and fort.has_method("gear_next"):
 		# Ausrüstung für den Held (bestellt im Menü „Talente“) geht vor
-		var slot: String = fort.gear_next(kind)
-		if slot != "":
-			return {"in": GearData.DEFS[slot]["in"], "out": "ruestung", "n": 1,
+		var gin: Dictionary = fort.gear_next_in(kind)
+		if not gin.is_empty():
+			return {"in": gin, "out": "ruestung", "n": 1,
 					"secs": recipe(kind)["secs"] * Config.gear_craft_factor}
 	if kind == "smithy" and fort and fort.has_method("spears_wanted") and fort.spears_wanted() > 0:
 		# Etappe 10: Speere für die Wachen, solange genug Werkzeug im Lager liegt

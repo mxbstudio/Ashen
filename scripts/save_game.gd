@@ -97,6 +97,7 @@ func _collect() -> Dictionary:
 			"talismans": Array(player.talismans), "equipped": Array(player.equipped),
 			"talent_points": player.talent_points, "talents": player.talents, "gear": player.gear.keys(),
 			"bonus": [player.bonus_hp, player.bonus_wick, player.bonus_potions],
+			"runes": player.runes.duplicate(), "sockets": player.sockets.duplicate(true), "words": player.words.duplicate(),
 		},
 		"fort": {
 			"stock": fortress.stock.duplicate(), "tool_wear": fortress.tool_wear,
@@ -116,6 +117,9 @@ func _collect() -> Dictionary:
 					func(p): return [p.global_position.x, p.global_position.z, p.output.get("pfeile", 0.0)]),
 		},
 		"shrines": get_tree().get_nodes_in_group("shrines").map(func(sh): return sh.opened),
+		"rune_stones": get_tree().get_nodes_in_group("rune_stones").map(func(st): return st.ready_day),
+		"rune_pickups": get_tree().get_nodes_in_group("rune_pickups").filter(func(rp): return not rp.is_queued_for_deletion()).map(
+				func(rp): return [rp.rune_id, rp.global_position.x, rp.global_position.z]),
 		"depots": get_tree().get_nodes_in_group("depots").filter(func(dp): return dp.zone_id != "").map(
 				func(dp): return [dp.zone_id, dp.stock]),
 		"event_t": get_tree().get_first_node_in_group("events").time_left,
@@ -234,6 +238,16 @@ func _apply_world(d: Dictionary) -> void:
 		t.built = true
 		t.fuel = float(e[2])
 		t._update_visuals()
+	var stones: Array = d.get("rune_stones", [])
+	var stone_nodes := get_tree().get_nodes_in_group("rune_stones")
+	if stones.size() == stone_nodes.size():
+		for i in stone_nodes.size():
+			stone_nodes[i].ready_day = int(stones[i])
+	for rp in get_tree().get_nodes_in_group("rune_pickups"):
+		rp.queue_free()
+	for e in d.get("rune_pickups", []):
+		if e is Array and e.size() >= 3 and RuneData.DEFS.has(str(e[0])):
+			RuneDrops.spawn_pickup(get_tree().current_scene, str(e[0]), Vector3(float(e[1]), 0, float(e[2])))
 	var shrines: Array = d.get("shrines", [])
 	var shrine_nodes := get_tree().get_nodes_in_group("shrines")
 	if shrines.size() == shrine_nodes.size():
@@ -308,7 +322,10 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.gear_orders = []
 	for o in f.get("gear_orders", []):
 		if o is Dictionary and GearData.DEFS.has(str(o.get("slot", ""))):
-			fortress.gear_orders.append({"slot": str(o["slot"]), "made": bool(o.get("made", false))})
+			var go := {"slot": str(o["slot"]), "made": bool(o.get("made", false))}
+			if o.has("word") and RuneData.WORDS.has(str(o["word"])):
+				go["word"] = str(o["word"])
+			fortress.gear_orders.append(go)
 	_old_armor_orders = int(f.get("armor_orders", 0))   # Stand vor den Ausrüstungsplätzen (achter Chat)
 	_apply_buildings(f.get("buildings", []))
 	fortress.house_animals()
@@ -456,6 +473,29 @@ func _apply_player(p: Dictionary) -> void:
 			player.gear[old[i]] = true
 		for i in range(n, mini(n + _old_armor_orders, 3)):
 			fortress.gear_orders.append({"slot": old[i], "made": i - n < int(fortress.amount("ruestung"))})
+	# Runen (zehnter Chat)
+	player.runes = {}
+	var ru: Dictionary = p.get("runes", {})
+	for k in ru:
+		if RuneData.DEFS.has(str(k)) and int(ru[k]) > 0:
+			player.runes[str(k)] = int(ru[k])
+	player.sockets = {}
+	var so: Dictionary = p.get("sockets", {})
+	for k in so:
+		if not RuneData.SOCKETS.has(str(k)):
+			continue
+		var arr := []
+		for e in so[k]:
+			if e is Dictionary and RuneData.DEFS.has(str(e.get("id", ""))) and arr.size() < RuneData.SOCKETS[str(k)]:
+				arr.append({"id": str(e["id"]), "left": int(e.get("left", -1))})
+		if not arr.is_empty():
+			player.sockets[str(k)] = arr
+	player.words = {}
+	var wo: Dictionary = p.get("words", {})
+	for k in wo:
+		if RuneData.WORDS.has(str(wo[k])):
+			player.words[str(k)] = str(wo[k])
+	player._rune_dirty = true
 	var bo: Array = p.get("bonus", [0.0, 0.0, 0])
 	player.bonus_hp = float(bo[0])
 	player.bonus_wick = float(bo[1])

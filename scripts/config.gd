@@ -23,6 +23,13 @@ var gear_sword_damage := 0.2       # Schwert (Waffe): mehr Schaden (Anteil)
 var gear_gloves_haste := 0.08      # Lederhandschuhe: kürzere Angriffszeit (Anteil)
 var gear_boots_speed := 0.1        # Lederstiefel: schneller laufen (Anteil)
 var gear_craft_factor := 2.0       # ein Ausrüstungsteil dauert so viel länger als die übliche Ware der Werkstatt
+# Runen (Wunsch Max, zehnter Chat) – Runen und Wirkungen in rune_data.gd
+var rune_drop_chance := 0.01       # Chance, dass ein besiegter Gegner eine häufige Rune fallen lässt
+var rune_drop_mid_chance := 0.2    # … davon ist sie mittel statt häufig
+var runestone_recharge_days := 5   # nach so vielen Tagen leuchtet ein geleerter Runenstein wieder
+var runestone_time := 1.5          # s neben einem Runenstein stehen
+var rune_gate_range := 12.0        # m: „nahe am Tor“ für Mauer/Wacht/Torwacht
+var rune_ally_range := 10.0        # m: Verbündete in der Nähe (Hall, Hallruf)
 var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
 var dash_duration := 0.18          # s

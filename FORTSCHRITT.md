@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (zehnter Chat): **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,6 +15,12 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
+**Stand nach dem zehnten Chat (3.12.):** **Runen + Runenwörter** eingebaut (siehe Abschnitt „Runen und Runenwörter“),
+Morgen-Meldung entfernt (nur die letzte Nacht wird noch angesagt). Max: Pfeile passen bisher („hatte noch keinen Mangel“),
+Essen/Steine/Einsammeln noch nicht getestet. **Zuerst Max fragen:** Runen (Fundraten, Stärke, Bedienung im Menü
+„Talente → Ausrüstung & Runen“, verborgene Runen gefunden?), dazu die offenen Punkte vom neunten Chat.
+**Als Nächstes:** **Skill-Entwurf** für Max' Ideen (siehe „Für eine spätere Etappe gemerkt“: Aura „Bekehren“ + Unterstützungs-
+Skills, Inspiration League of Legends) – zuerst Entwurf zum Absegnen, weil es in die Skill-Leiste eingreift.
 **Stand nach dem neunten Chat (2.12., Build #123):** Pfeile eingeführt, Essen je Sorte + Abwechslung, Hund 5 s (siehe Abschnitte). **Offene Frage an Max:** Soll auch die bestehende Morgen-Meldung „Heute Nacht: Belagerung!“ (`siege.gd`, `_announced_day`) weg? Max sagte „eine Meldung, dass heute Nacht belagert wird, finde ich nicht gut – man ist selbst schuld, wenn man es verpennt“; bisher nur für Pfeile umgesetzt. **Zuerst Max fragen:** Essen (Werte, Abwechslung spürbar?), reicht der Pfeil-Vorrat, fühlen sich die Steine fair an, sammeln die Bewohner schnell genug ein, sind die Bewohner jetzt langsam genug? Danach wie geplant **Runen-Entwurf**.
 **Stand nach dem achten Chat (2.12., Build #119):** Fokus-Matrix repariert (Klick kam doppelt an), **Alchemist +
 Kräutergarten** (Tränke aus dem Lager), **Hundehütte** (Hund bellt 15 s vor Belagerungen, kein Flackern/Grollen mehr),
@@ -564,6 +570,61 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
 
+### Runen und Runenwörter (Wunsch Max, 3.12., zehnter Chat)
+Max segnete den Entwurf ab: Wirkung **je nach Platz verschieden**, Herausnehmen **kostenlos**, **mehr** Runen/Wörter gern,
+**Verschmelzen ja**, Fundorte entscheidet Claude. Dazu Max' Idee: **einige Runen sieht man nur mit 25/50/75 Wahn oder bei
+voller/leerer Laterne**, und sie haben eine **Haltbarkeit** (besondere nur einmal).
+- **Daten:** `scripts/rune_data.gd` (`class_name RuneData`): Runen, Wirkungen (Angriff = Schwert/Handschuhe, Schutz = Helm,
+  Kettenhemd, Beinschienen, Stiefel), eigene Zeichen (Striche, gezeichnet in `ui/rune_glyph.gd`), Runenwörter, Texte.
+- **Fassungen:** Helm 2, Kettenhemd 3, Schwert 3, Handschuhe 2, Beinschienen 2, Stiefel 2 – nur in angelegten Teilen.
+- **12 normale Runen** (Reihe fürs Verschmelzen, häufig → selten):
+  | Rune | Angriff | Schutz |
+  |---|---|---|
+  | Asch | +5 % Schaden | +10 Leben |
+  | Flink | −4 % Angriffszeit | +4 % Laufen |
+  | Docht | +1 Leben je Kill | +10 s Laterne |
+  | Stein | +10 % gegen Bosse | −4 % erlittener Schaden |
+  | Dorn | +1 s Laterne je Kill | Angreifer nehmen 4 Schaden |
+  | Glut | Brand 3/s | Wahn steigt 8 % langsamer |
+  | Wacht | +12 % Schaden nahe am Tor (12 m) | +0,3 Leben/s |
+  | Hall | Glocke +15 % | Bewohner in 10 m greifen 10 % schneller an |
+  | Quell | Labung +30 % | Tränke +20 % |
+  | Morgen | Licht-Skills +20 % | Lichtradius +15 % |
+  | Nacht | Dunkle Skills +20 % | −1 Wahn je Kill |
+  | Mauer | +15 % Schaden | Tor nimmt 10 % weniger Schaden (Held in 12 m) |
+- **5 verborgene Runen** (nur an ihrem Runenstein, nur unter Bedingung sichtbar; halten N Belagerungen, Herausnehmen = zerfällt):
+  Flüster (ab Wahn 25, 5×: +20 % Schaden / −10 % Schaden ab Wahn 25), Riss (ab Wahn 50, 3×: Dunkle +35 % / +3 Leben je Kill),
+  Leere (ab Wahn 75, **1×**: +40 % Schaden / −25 % Schaden), Sonne (volle Laterne ≥ 95 %, 5×: Licht +35 % / Laterne brennt
+  30 % langsamer), Finster (leere Laterne, 3×: +30 % Schaden / −20 % Schaden bei leerer Laterne).
+- **13 Runenwörter** (Reihenfolge zählt, beim Schmied: Runen + 2 Eisen + 1 Holzkohle, doppelte Schmiedezeit; Runen sind
+  danach verbraucht, das Wort bleibt im Teil): Morgenrot, Wachauge (Helm) · Torwacht, Aschenleib (Kettenhemd) · Wachfeuer,
+  Glockenklinge, Letzter Morgen (Schwert) · Blutband, Funkenhand (Handschuhe) · Hallruf, Felsfest (Beinschienen) ·
+  Sturmschritt, Quellgang (Stiefel). Runen und Wirkungen im Menü bzw. in `rune_data.gd`.
+- **Verschmelzen:** 3 gleiche normale Runen → 1 der nächsten in der Reihe, sobald ein **Alchemist** steht.
+- **Fundorte:** Ruine repariert → 1 häufige · jeder besiegte Gegner **1 %** (`rune_drop_chance`, davon 20 % mittel) – die Rune
+  liegt leuchtend am Boden, der Held hebt sie auf (bleibt im Spielstand) · **Rottenführer** 1 mittlere · **Nacht-Boss** 1 seltene
+  + 1 mittlere · Hauptmann 1 seltene · **8 Runensteine vor der Mauer** (3 normale: zufällig häufig/mittel; 5 verborgene),
+  1,5 s daneben stehen; danach erloschen, nach **5 Tagen** (`runestone_recharge_days`) leuchten sie wieder.
+  Plätze: Sonne (−8/−18, direkt vor dem Tor), Flüster (−21/−23), normal (11/−31), (−17/−37), (6/−65), Riss (20/−60),
+  Leere (−17/−64), Finster (25/−87).
+- **Menü:** „Talente“ hat jetzt zwei Reiter: **Talente** und **Ausrüstung & Runen** (Ausrüstung bestellen, Fassungen unter jedem
+  angelegten Teil: „+ Rune“ → Rune wählen, tippen = herausnehmen; Runenbeutel mit Verschmelzen; Runenwörter bestellen/abbestellen).
+- **Werte-Menü** neuer Abschnitt „Runen“ (Chancen, Aufladen der Steine, Reichweiten). Speicherstand: Beutel, Fassungen,
+  Runenwörter, Runensteine, liegende Runen (ältere Stände starten ohne Runen).
+- **Morgen-Meldung entfernt** (Max: ja): kein „Heute Nacht: Belagerung!“ mehr, auch nicht für Rottenführer/Nacht-Bosse.
+  Nur die letzte Nacht (Avatar) wird noch angesagt. Gewarnt wird nur vom Hund kurz vorher.
+- Code: `player.rune_stat()`, `add_rune()`, `socket_rune()`, `unsocket_rune()`, `fuse_runes()`, `runes_wear()` (in `siege._end()`),
+  `reserve_word()`/`apply_word()`; `fortress.order_word()/cancel_word()/word_blocker()/gear_next_in()`; `rune_drops.gd`,
+  `rune_pickup.gd`, `rune_stone.gd`; Hooks in `combat.hit()` (`_rune_mult`), `madness.add()`, `lantern.gd`, `gate.take_damage()`,
+  `resident.attack_interval_factor()`, `skill_bar` (Angriffszeit).
+- **Einschränkungen / offen:** Balance geschätzt (grob 40–70 Runen pro 50-Nächte-Partie inkl. Steine – durch Verschmelzen
+  werden daraus weniger, seltenere). Verborgene Runen zählen Belagerungen nur, solange sie stecken. Die Zeichen sind schlichte
+  Striche (echte Grafik später). Ein Runenwort lässt sich nicht wieder entfernen (nur durch ein neues Teil – gibt es noch nicht).
+- Automatisch geprüft (Godot 4.7.2): Einsetzen nur in angelegte Teile, Werte (Schaden, Leben, Wahn-Rüstung), volle Fassung,
+  Verschmelzen 3 Asch → Flink, Runenwort bestellen/abbestellen (Runen zurück), Schmied-Zutaten, Runenwort angelegt
+  (Treffer 10 → 15 mit Schwert + Wachfeuer, Brand), verborgener Stein stumm bei Wahn 10 und lesbar bei Wahn 40,
+  Rune „Leere“ zerfällt nach einer Belagerung, Gegner lassen Runen fallen, Speichern/Laden, Menü baut sich auf, keine Skriptfehler.
+
 ### Essen: jede Sorte wirkt anders, Abwechslung (Wunsch Max, 2.12., neunter Chat)
 Max: „Die Nahrungsquellen bringen unterschiedliche Vorteile … wenn man viele verschiedene Sachen isst, ist es besonders gut.“
 Entwurf abgesegnet („ja, perfekt“).
@@ -1070,6 +1131,11 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
   Gedanken dazu: Runen und Runenwörter eigene Namen/Zeichen geben (nicht die aus Diablo übernehmen); passt zum Talentbaum
   und zur Schmiede (Stufe 5, Eisen + Holzkohle); Runen z. B. als Beute von Nacht-Bossen oder aus Ruinen/vor der Mauer;
   Ausrüstungsteile brauchen Eisen, Leder, Stoff – das gibt den Werkstätten der Stufen 5–7 einen Zweck für den Held.
+- **Skills: Aura „Bekehren“ + Unterstützung** (Max, 3.12., zehnter Chat): Aura-Skill – der erste Gegner in Reichweite der Aura
+  wird bekehrt und kämpft für den Spieler, bis er stirbt oder nach x Sekunden; Stufe 1 ein Gegner, Stufe 2 zwei usw.
+  Dazu Skills, die Verbündete stärken: Buff, Unterstützung, Heilung, Schild (wirken auf Bekehrte, Bewohner, Wachen).
+  Dass das eine Kombo ergibt, soll im Spieltext **nicht** erwähnt werden. Allgemein gern bei **League of Legends**
+  inspirieren lassen. → Nächster Schritt: Entwurf zum Absegnen (greift in die Skill-Leiste ein).
 - **Hochwertige Klänge mit Splice** (Max, 2.12., achter Chat): alle Platzhalter-Klänge (bisher im Code erzeugt, `sfx.gd`)
   durch echte Sounds ersetzen, ggf. fehlende kaufen. **Einschränkung:** Claude kann sich nicht bei Splice anmelden, nichts
   kaufen und nichts von dort herunterladen. Vorschlag: Claude erstellt eine **Sound-Liste** (jeder Klang im Spiel: wofür,

@@ -1297,7 +1297,12 @@ func combat_factor() -> float:
 ## Angriffstempo (Wunsch Max): ungeübt langsam (× attack_slow_start auf die Pause zwischen zwei Angriffen),
 ## mit jeder Kampf-Übung schneller, bei Stufe 5 normal. Gleitend, nicht nur ganze Stufen.
 func attack_interval_factor() -> float:
-	return lerpf(Config.attack_slow_start, 1.0, clampf(combat / maxf(Config.combat_max, 1.0), 0.0, 1.0))
+	var f := lerpf(Config.attack_slow_start, 1.0, clampf(combat / maxf(Config.combat_max, 1.0), 0.0, 1.0))
+	var pl := get_tree().get_first_node_in_group("player")
+	if pl and pl.has_method("rune_stat") and pl.rune_stat("ally") > 0.0 and pl.is_alive() \
+			and pl.global_position.distance_to(global_position) < Config.rune_ally_range:
+		f /= 1.0 + pl.rune_stat("ally")   # Runen „Hall“, „Hallruf“
+	return f
 
 
 func _fort() -> Node3D:

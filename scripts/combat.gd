@@ -164,7 +164,7 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0) -> void:
 		if r > 0 and r <= echoes and _br("echo", "a"):
 			rep_mult *= 0.6   # Nachhall
 		# Labung: der erste Treffer dieses Angriffs heilt (einmal pro Wiederholung)
-		var mend_amount := Config.mend_heal + Config.mend_heal_per_level * (_lvl("mend") - 1)
+		var mend_amount: float = (Config.mend_heal + Config.mend_heal_per_level * (_lvl("mend") - 1)) * (1.0 + player.rune_stat("mend"))
 		var ctx := {"heal": mend_amount * mods.count("mend"), "skill": id,
 				"burn": burn_dps, "burn_time": burn_time}
 		Sfx.play("swing" if id in ["sickle", "bell", "rift", "purge"] else "shoot")
@@ -206,6 +206,7 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 			if not boss:
 				_combo(target, "Ernte")
 	amount *= 1.0 + Config.talent_damage * player.talent("kraft") + player.gear_bonus("dmg")   # Talent „Wucht“, Schwert
+	amount *= _rune_mult(skill, boss)
 	var dealt: float = minf(amount, target.hp)
 	target.take_damage(amount, player)
 	# --- Heilung ---
@@ -219,14 +220,36 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 		_heal(dealt * 0.2)
 	# --- Zustände ---
 	if target.is_alive():
-		if ctx.get("burn", 0.0) > 0.0:
-			target.ignite(ctx["burn"], ctx.get("burn_time", Config.ember_burn_time))
+		var burn: float = maxf(ctx.get("burn", 0.0), player.rune_stat("burn"))   # Runen „Glut“, „Wachfeuer“ …
+		if burn > 0.0:
+			target.ignite(burn, ctx.get("burn_time", Config.ember_burn_time))
 		if skill == "bow" and _br("bow", "b"):
 			target.mark(Config.mark_time)
 	if skill == "bell" and _br("bell", "b"):
 		_lantern(1.0)
 	if skill == "scream" and _br("scream", "b"):
 		_lantern(2.0)
+
+
+## Runen: Schaden-Faktor für diesen Treffer.
+func _rune_mult(skill: String, boss: bool) -> float:
+	var m: float = 1.0 + player.rune_stat("dmg")
+	if boss:
+		m += player.rune_stat("boss")
+	if player.rune_stat("gate_dmg") > 0.0 and _flat_dist(player.global_position, Vector3(0, 0, -12.0)) < Config.rune_gate_range:
+		m += player.rune_stat("gate_dmg")
+	if player.madness.value >= 25.0:
+		m += player.rune_stat("mad_dmg")
+	if player.lantern.fuel <= 0.0:
+		m += player.rune_stat("dark_lantern_dmg")
+	if skill != "":
+		if SkillData.is_light(skill):
+			m += player.rune_stat("light")
+		if SkillData.is_dark(skill):
+			m += player.rune_stat("dark")
+		if SkillData.DEFS.has(skill) and SkillData.DEFS[skill].get("elem", "") == "Klang":
+			m += player.rune_stat("klang")
+	return m
 
 
 func _heal(amount: float) -> void:
@@ -273,6 +296,8 @@ func _explode(pos: Vector3, radius: float, dmg: float, except: Node3D, burn: flo
 ## Ein Gegner ist gestorben (vom Gegner gemeldet).
 func on_enemy_died(e: Node3D, was_burning: bool) -> void:
 	player.skill_bar.on_kill()
+	player.rune_on_kill()
+	RuneDrops.on_enemy_died(e)
 	if player.talent("blut") > 0:
 		_heal(Config.talent_lifesteal * player.talent("blut"))   # Talent „Blutdurst“
 	if was_burning and _br("ember", "b"):

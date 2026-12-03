@@ -106,16 +106,10 @@ func _process(delta: float) -> void:
 	_update_omen()
 	if fortress.day != _announced_day:
 		_announced_day = fortress.day
-		if siege_tonight():
-			var bt := boss_tier(fortress.day)
-			if is_final_night():
-				get_tree().call_group("hud", "toast", "Die letzte Nacht – der Avatar der Dunkelheit kommt!", 6.0)
-			elif bt > 0:
-				get_tree().call_group("hud", "toast", "Heute Nacht: Belagerung – und %s kommt mit!" % boss_name(bt), 6.0)
-			elif mini_boss(count + 1, fortress.day) > 0:
-				get_tree().call_group("hud", "toast", "Heute Nacht: Belagerung – ein Rottenführer führt sie an!", 6.0)
-			else:
-				get_tree().call_group("hud", "toast", "Heute Nacht: Belagerung!")
+		# Keine Morgen-Meldung mehr für normale Belagerungen, Rottenführer und Nacht-Bosse (Wunsch Max, zehnter Chat):
+		# „wer es verpennt, ist selbst schuld“ – gewarnt wird nur noch vom Hund kurz vorher. Nur die letzte Nacht wird angesagt.
+		if siege_tonight() and is_final_night():
+			get_tree().call_group("hud", "toast", "Die letzte Nacht – der Avatar der Dunkelheit kommt!", 6.0)
 	if not active and siege_tonight() and fortress.phase() == "night":
 		_start()
 	if active and raiding:
@@ -360,6 +354,9 @@ func _end(held: bool) -> void:
 		var loot: String = fortress.plunder_summary()
 		get_tree().call_group("hud", "toast", ("Die Eindringlinge sind fort." if attackers_alive() + _escaped > 0 \
 				else "Alle Eindringlinge sind erschlagen.") + (" Geraubt: " + loot if loot != "" else ""))
+	var pl := get_tree().get_first_node_in_group("player")
+	if pl and pl.has_method("runes_wear"):
+		pl.runes_wear()   # verborgene Runen halten nur ein paar Belagerungen
 	siege_ended.emit(held, was_final)
 
 

@@ -1447,6 +1447,9 @@ func site_work(b: Node3D, amount: float) -> void:
 	b.wanted = b.capacity()
 	if b.ruin_id != "":
 		remove_ruin(b.ruin_id)
+		var hero := get_tree().get_first_node_in_group("player")
+		if hero and hero.has_method("add_rune"):
+			hero.add_rune(RuneData.random_of_tier(1), "den Trümmern")   # Runen (zehnter Chat)
 	# den Helden nicht im neuen Haus einsperren
 	var player := get_tree().get_first_node_in_group("player")
 	if player and not b.has_cells() and b.kind != "garden" and b.kind != "claypit":   # über Feld, Wiese, Garten, Grube kann man laufen
@@ -1542,23 +1545,87 @@ func guard_count() -> int:
 ## Jede Bestellung: {"slot": "kopf", "made": false}. Die Werkstatt fertigt das erste offene Teil, das sie kann;
 ## ist es fertig, wird es ins Lager getragen (Ware „Ausrüstung“) und der Held legt es an.
 func gear_next(shop: String) -> String:
+	var o := _gear_next_order(shop)
+	return o["slot"] if not o.is_empty() else ""
+
+
+## Werkstatt einer Bestellung: Runenwörter schmiedet immer der Schmied.
+func _order_shop(o: Dictionary) -> String:
+	return "smithy" if o.has("word") else GearData.DEFS[o["slot"]]["shop"]
+
+
+func _gear_next_order(shop: String) -> Dictionary:
 	for o in gear_orders:
-		if not o["made"] and GearData.DEFS[o["slot"]]["shop"] == shop:
-			return o["slot"]
-	return ""
+		if not o["made"] and _order_shop(o) == shop:
+			return o
+	return {}
+
+
+## Zutaten der nächsten Bestellung dieser Werkstatt (Teil oder Runenwort).
+func gear_next_in(shop: String) -> Dictionary:
+	var o := _gear_next_order(shop)
+	if o.is_empty():
+		return {}
+	return RuneData.WORD_COST if o.has("word") else GearData.DEFS[o["slot"]]["in"]
 
 
 ## Eine Werkstatt hat ein Teil fertig.
 func gear_crafted(shop: String) -> void:
+	var o := _gear_next_order(shop)
+	if not o.is_empty():
+		o["made"] = true
+
+
+## Runenwort beim Schmied bestellen (Wunsch Max, zehnter Chat). Die Runen werden gleich aus dem Beutel genommen.
+func word_blocker(wid: String) -> String:
+	var p := get_tree().get_first_node_in_group("player")
+	var slot: String = RuneData.WORDS[wid]["slot"]
+	if p == null:
+		return "kein Held"
+	if p.words.get(slot, "") == wid:
+		return "eingeschmiedet"
 	for o in gear_orders:
-		if not o["made"] and GearData.DEFS[o["slot"]]["shop"] == shop:
-			o["made"] = true
+		if o.get("word", "") == wid:
+			return "bestellt"
+	if not p.gear.has(slot):
+		return "erst %s anlegen" % GearData.DEFS[slot]["name"]
+	if p.words.has(slot):
+		return "%s trägt schon ein Runenwort" % GearData.DEFS[slot]["name"]
+	for o in gear_orders:
+		if o["slot"] == slot and o.has("word"):
+			return "anderes Runenwort bestellt"
+	if not p.can_make_word(wid):
+		return "Runen fehlen"
+	if not _has_built("smithy"):
+		return "erst Schmiede bauen (Ausbaustufe %d)" % GearData.SHOP_STAGE["smithy"]
+	return ""
+
+
+func order_word(wid: String) -> bool:
+	if word_blocker(wid) != "":
+		return false
+	var p := get_tree().get_first_node_in_group("player")
+	if not p.reserve_word(wid):
+		return false
+	gear_orders.append({"slot": RuneData.WORDS[wid]["slot"], "made": false, "word": wid})
+	message.emit("Beim Schmied bestellt: Runenwort „%s“ (%s + 2 Eisen + 1 Holzkohle)." % [RuneData.WORDS[wid]["name"],
+			RuneData.word_runes_text(wid)])
+	return true
+
+
+func cancel_word(wid: String) -> void:
+	for o in gear_orders:
+		if o.get("word", "") == wid and not o["made"]:
+			gear_orders.erase(o)
+			var p := get_tree().get_first_node_in_group("player")
+			if p:
+				p.return_word_runes(wid)
 			return
 
 
 func gear_ordered(slot: String) -> bool:
 	for o in gear_orders:
-		if o["slot"] == slot:
+		if o["slot"] == slot and not o.has("word"):
 			return true
 	return false
 
@@ -1590,7 +1657,7 @@ func order_gear(slot: String) -> bool:
 ## Bestellung zurücknehmen (nur solange das Teil noch nicht gefertigt ist).
 func cancel_gear(slot: String) -> void:
 	for o in gear_orders:
-		if o["slot"] == slot and not o["made"]:
+		if o["slot"] == slot and not o["made"] and not o.has("word"):
 			gear_orders.erase(o)
 			return
 
@@ -2215,7 +2282,10 @@ func _goods_step(dt: float) -> void:
 			if o["made"] and pl:
 				add_good("ruestung", -1.0)
 				gear_orders.erase(o)
-				pl.equip_gear(o["slot"])
+				if o.has("word"):
+					pl.apply_word(o["slot"], o["word"])
+				else:
+					pl.equip_gear(o["slot"])
 				break
 
 

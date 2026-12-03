@@ -86,6 +86,10 @@ func is_intact() -> bool:
 func take_damage(amount: float) -> void:
 	if hp <= 0.0:
 		return
+	var pl := get_tree().get_first_node_in_group("player")
+	if pl and pl.has_method("rune_stat") and pl.is_alive() and pl.rune_stat("gate_guard") > 0.0 \
+			and pl.global_position.distance_to(global_position) < Config.rune_gate_range:
+		amount *= maxf(1.0 - pl.rune_stat("gate_guard"), 0.3)   # Runen „Mauer“, „Torwacht“
 	hp = maxf(hp - amount, 0.0)
 	_flash = 0.1
 	if hp <= 0.0:
