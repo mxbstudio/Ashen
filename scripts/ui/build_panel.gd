@@ -211,12 +211,36 @@ func _rebuild() -> void:
 			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			btn.pressed.connect(_start_placing.bind(kind))
 			_box.add_child(btn)
+	_lantern_rows()
 	var list: Array = fortress.sites()
 	if not list.is_empty():
 		_box.add_child(_section("Baustellen"))
 		for s in list:
 			_box.add_child(_site_row(s))
 	UiStyle.pass_touch(_box)
+
+
+## Laternen (elfter Chat): eine Fackel zur Laterne ausbauen lassen – die Schmiede macht sie, ein Bewohner setzt sie ein.
+func _lantern_rows() -> void:
+	var torches: Array = get_tree().get_nodes_in_group("torches").filter(func(t): return t.built)
+	if torches.is_empty() or fortress.stage() < fortress.kind_unlock_stage("smithy"):
+		return
+	_box.add_child(_section("Fackeln zu Laternen ausbauen"))
+	_box.add_child(_note("Die Schmiede macht eine Laterne aus %d Eisen und %d Brettern, ein Bewohner setzt sie ein. Sie brennt Holzkohle – 1 Holzkohle hält %d× so lange wie 1 Holz –, leuchtet etwas weiter, und Lichtfresser brauchen doppelt so lange.%s" % [
+			Config.lantern_iron, Config.lantern_boards, int(Config.lantern_burn_factor),
+			"" if fortress.has_built("smithy") else " (Noch keine Schmiede!)"]))
+	for t in torches:
+		if t.lantern:
+			_box.add_child(_note("%s: fertig" % t.title()))
+		elif t.lantern_wanted:
+			_box.add_child(_note("%s: Laterne bestellt%s" % [t.title(), " – liegt im Lager, wird gebracht" if fortress.amount("laterne") >= 1.0 else ""]))
+		else:
+			var btn := UiStyle.button("%s → Laterne (%d Eisen, %d Bretter)" % [t.title(), Config.lantern_iron, Config.lantern_boards],
+					Color(0.95, 0.8, 0.45), 21, Vector2(0, 70))
+			btn.pressed.connect(func():
+				t.lantern_wanted = true
+				_rebuild())
+			_box.add_child(btn)
 
 
 ## Wie oft gibt es das schon? (Wunsch Max, elfter Chat) – „ (2× gebaut, 1 im Bau)“ oder "".

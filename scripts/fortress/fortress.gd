@@ -1048,6 +1048,7 @@ func _hand_out_bows() -> Array:
 func _send_couriers() -> void:
 	if Zones.recalled(get_tree()):
 		return
+	_torch_couriers()
 	for pit in get_tree().get_nodes_in_group("fire_pits"):
 		if not pit.needs_wood() or (pit.courier and is_instance_valid(pit.courier)):
 			continue
@@ -1064,6 +1065,53 @@ func _send_couriers() -> void:
 			return
 		wood -= n
 		best.start_delivery(pit, n)
+
+
+## Fackeln (elfter Chat, Max: „gehen immer wieder aus“): Bisher legten nur Bewohner nach, die zufällig in der Zone
+## arbeiteten. Jetzt bringt ein freier Bewohner von selbst Brennstoff, wenn eine Fackel unter Config.torch_courier_below ist
+## (Holz – die Laterne Holzkohle), und er bringt eine fertige Laterne aus dem Lager zur bestellten Fackel.
+func _torch_couriers() -> void:
+	for t in get_tree().get_nodes_in_group("torches"):
+		if not t.built or (t.courier and is_instance_valid(t.courier)) or (t.tender and is_instance_valid(t.tender)):
+			continue
+		var good := ""
+		var n := 0
+		if t.lantern_wanted and not t.lantern and amount("laterne") >= 1.0:
+			good = "laterne"
+			n = 1
+		elif t.needs_wood():
+			good = t.fuel_good()
+			n = mini(Config.firepit_courier_wood, t.wood_space())
+			n = mini(n, spendable("wood") if good == "holz" else int(amount(good)))
+		if n <= 0:
+			continue
+		var best := _courier_candidate()
+		if best == null:
+			return
+		add_good(good, -float(n))
+		best.start_delivery(t, n, good)
+
+
+## Wer kann Brennstoff bringen? Freie Bewohner – sonst einer, dessen Gebäude gerade ruht.
+func _courier_candidate() -> Node3D:
+	var alt: Node3D = null
+	for r in residents:
+		if r.state != 0 or r.is_child() or r.hp < r.max_hp() * 0.6 or r.refuses():
+			continue
+		if r.is_free():
+			return r
+		if alt == null and r.job and is_instance_valid(r.job) and r.job.resting and not r.has_zone_job():
+			alt = r
+	return alt
+
+
+## Laternen, die die Schmiede noch machen soll: bestellt, nicht fertig, nicht im Lager und nicht unterwegs.
+func lanterns_wanted() -> int:
+	var n := 0
+	for t in get_tree().get_nodes_in_group("torches"):
+		if t.lantern_wanted and not t.lantern and not (t.courier and is_instance_valid(t.courier) and t.courier._delivery_good == "laterne"):
+			n += 1
+	return maxi(n - int(amount("laterne")), 0)
 
 
 ## Wie viele Bewohner sind insgesamt für Zonen eingeteilt?

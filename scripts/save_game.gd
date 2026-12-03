@@ -152,7 +152,7 @@ func _collect() -> Dictionary:
 		if not c.is_empty():
 			d["fort"]["stock"][c["good"]] = d["fort"]["stock"].get(c["good"], 0.0) + c["n"]
 	for t in get_tree().get_nodes_in_group("torches"):
-		d["torches"][t.zone_id] = [t.built, t.fuel]
+		d["torches"][t.zone_id] = [t.built, t.fuel, t.lantern, t.lantern_wanted]
 	return d
 
 
@@ -208,6 +208,10 @@ func _apply_world(d: Dictionary) -> void:
 		if torches.has(t.zone_id):
 			t.built = bool(torches[t.zone_id][0])
 			t.fuel = float(torches[t.zone_id][1])
+			var td: Array = torches[t.zone_id]
+			t.lantern_wanted = td.size() > 3 and bool(td[3])
+			if td.size() > 2 and bool(td[2]):
+				t.make_lantern(true)
 			t._update_visuals()
 	get_tree().get_first_node_in_group("forest").load_data(d.get("forest", {}))
 	var rocks: Array = d.get("rocks", [])

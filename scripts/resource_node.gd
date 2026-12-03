@@ -49,7 +49,7 @@ func _ready() -> void:
 
 
 func _full_amount() -> int:
-	return Config.food_per_node
+	return Config.mushroom_farm_yield if _farm_factor() > 1.0 else Config.food_per_node
 
 
 func is_available() -> bool:

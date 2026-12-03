@@ -85,7 +85,8 @@ var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Br
 var forester_stage := 3            # Försterei / Pilzzucht (Holzfäller- bzw. Sammlerhütte Stufe 3) ab dieser Ausbaustufe
 var replant_wood := 8              # Försterei: je so viel gefälltes Holz wird ein Baumstumpf neu bepflanzt
 var tree_regrow := 600.0           # s, bis ein Setzling wieder ein fällbarer Baum ist (2 Spieltage)
-var mushroom_farm_factor := 3.0    # Pilzzucht: Pilzstellen um die Hütte wachsen so viel schneller nach
+var mushroom_farm_factor := 4.0    # Pilzzucht: Pilzstellen um die Hütte wachsen so viel schneller nach (elfter Chat: 3 → 4)
+var mushroom_farm_yield := 5       # Pilzzucht: so viel Nahrung je Stelle (sonst food_per_node = 3)
 var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)
 var shelter_beds := 4              # Schlafplätze je Unterstand
 # --- Stufe 2: Felder (Etappe 6 der Mauer) ---
@@ -486,6 +487,13 @@ var firepit_refill_below := 0.35   # Bewohner bringen Holz, wenn weniger als 35 
 var smart_interval := 5.0          # s – so oft schauen freie Bewohner, was das Lager braucht
 var smart_min_need := 0.15         # darunter (Lager fast voll) hilft niemand selbstständig
 var smart_need_per_helper := 0.25  # jeder Helfer senkt den Bedarf etwas -> sie verteilen sich
+# Laterne (elfter Chat, Vorschlag von Claude, Max: „ja, alles“): Fackel ausbauen – die Schmiede macht sie aus Eisen + Brettern
+var lantern_iron := 1
+var lantern_boards := 2
+var lantern_burn_factor := 4.0     # 1 Holzkohle brennt so viel länger als 1 Holz in der Fackel
+var lantern_drain_factor := 0.5    # Lichtfresser saugen an der Laterne nur halb so schnell
+var lantern_radius_factor := 1.2   # leuchtet etwas weiter als die Fackel
+var torch_courier_below := 0.5     # Fackel unter diesem Anteil: ein freier Bewohner bringt von selbst Brennstoff (elfter Chat)
 var tend_below := 0.5              # Bewohner legen nebenbei nach, wenn eine Fackel/Feuerstelle unter 50 % ist
 var tend_cooldown := 15.0          # s Pause, bevor derselbe Bewohner wieder nachlegt
 var firepit_courier_wood := 3      # so viel Holz bringt ein Bewohner auf einmal

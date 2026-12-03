@@ -9,6 +9,9 @@ extends Node3D
 
 var built := false                 # Pfahl steht schon
 var tender: Node3D = null          # Bewohner, der gerade nebenbei Holz nachlegt
+var courier: Node3D = null         # Bewohner, der gerade Brennstoff (oder die Laterne) hierher bringt
+var lantern := false               # zur Laterne ausgebaut (elfter Chat): brennt Holzkohle, viel länger
+var lantern_wanted := false        # Laterne bestellt (Baumenü) – die Schmiede macht sie, ein Bewohner bringt sie
 var fuel := 0.0                    # Sekunden Brenndauer übrig
 var _attacked_t := 0.0             # > 0: ein Lichtfresser saugt gerade daran
 var _warned_low := false
@@ -40,7 +43,57 @@ func is_burning() -> bool:
 
 # --- Werte je Art (Feuerstelle und kleine Fackel überschreiben sie) ---------------
 func seconds_per_wood() -> float:
-	return Config.torch_seconds_per_wood
+	return Config.torch_seconds_per_wood * (Config.lantern_burn_factor if lantern else 1.0)
+
+
+## Brennstoff: Holz – die Laterne brennt Holzkohle.
+func fuel_good() -> String:
+	return "holzkohle" if lantern else "holz"
+
+
+## Braucht sie Brennstoff? Dann bringt ein freier Bewohner welchen (fortress._send_couriers).
+func needs_wood() -> bool:
+	return built and fuel < max_fuel() * Config.torch_courier_below
+
+
+## Die Laterne einsetzen: der Brennstoff bleibt, es passt aber viel mehr hinein.
+func make_lantern(silent := false) -> void:
+	lantern = true
+	lantern_wanted = false
+	_build_lantern_visual()
+	if not silent:
+		_toast("%s ist jetzt eine Laterne" % title())
+	_update_visuals()
+
+
+func _build_lantern_visual() -> void:
+	if _pole == null or _pole.get_node_or_null("Laterne") != null:
+		return
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.18, 0.18, 0.2)
+	var cage := Node3D.new()
+	cage.name = "Laterne"
+	_pole.add_child(cage)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			var bar := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.05, 0.7, 0.05)
+			bar.mesh = bm
+			bar.material_override = iron
+			bar.position = Vector3(sx * 0.25, 2.95, sz * 0.25)
+			cage.add_child(bar)
+	var top := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.05
+	tm.bottom_radius = 0.38
+	tm.height = 0.25
+	tm.radial_segments = 4
+	top.mesh = tm
+	top.material_override = iron
+	top.position.y = 3.4
+	top.rotation.y = PI / 4.0
+	cage.add_child(top)
 
 
 func max_wood() -> int:
@@ -48,7 +101,7 @@ func max_wood() -> int:
 
 
 func light_radius_full() -> float:
-	return Config.torch_light_radius
+	return Config.torch_light_radius * (Config.lantern_radius_factor if lantern else 1.0)
 
 
 ## Größe der Flamme (Feuerstelle größer, kleine Fackel kleiner).
@@ -58,7 +111,7 @@ func flame_size() -> float:
 
 ## Name in Meldungen, z. B. "Fackel Westsenke".
 func title() -> String:
-	return "Fackel " + zone_name
+	return ("Laterne " if lantern else "Fackel ") + zone_name
 
 
 func max_fuel() -> float:
@@ -115,7 +168,7 @@ func drain(seconds: float) -> void:
 	if _warn_cd <= 0.0:
 		_warn_cd = 12.0
 		_toast("Ein Lichtfresser frisst an: %s!" % title())
-	_burn(seconds)
+	_burn(seconds * (Config.lantern_drain_factor if lantern else 1.0))   # das Gehäuse schützt die Flamme
 
 
 ## Zeit vergehen lassen (normal jedes Bild; beim Tod des Hüters 60 s auf einmal).

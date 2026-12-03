@@ -95,6 +95,7 @@ var _bow_mesh: MeshInstance3D
 var _shoot_cd := 0.0
 var _delivery: Node3D = null        # Feuerstelle, zu der er Holz bringt
 var _delivery_wood := 0
+var _delivery_good := "holz"        # was er bringt: Holz, Holzkohle (Laterne) oder eine Laterne (elfter Chat)
 var _work_after_delivery := false  # Holzfäller: nach dem Abliefern weiterarbeiten
 var _tend: Node3D = null            # Fackel/Feuerstelle, an der er gerade nebenbei nachlegt
 var _tend_prev := 0                 # was er vorher gemacht hat
@@ -838,11 +839,14 @@ func _arrive_home() -> void:
 # --- Feuerstellen mit Holz versorgen ------------------------------------------------
 
 ## Von der Festung losgeschickt: n Holz (schon aus dem Lager genommen) zur Feuerstelle bringen.
-func start_delivery(pit: Node3D, n: int) -> void:
+func start_delivery(pit: Node3D, n: int, good := "holz") -> void:
 	_delivery_wood = n
+	_delivery_good = good
 	_work_after_delivery = false
 	_head_to_pit(pit)
-	_number("bringt Holz", Color(1, 0.8, 0.5))
+	_number("bringt " + {"holz": "Holz", "holzkohle": "Holzkohle", "laterne": "eine Laterne"}.get(good, good), Color(1, 0.8, 0.5))
+	if good != "holz":
+		_load_mat.albedo_color = Goods.color_of(good)
 
 
 func _head_to_pit(pit: Node3D) -> void:
@@ -859,11 +863,17 @@ func _head_to_pit(pit: Node3D) -> void:
 
 
 func _finish_delivery() -> void:
-	var n := mini(_delivery_wood, _delivery.wood_space())
-	if n > 0:
-		_delivery.add_wood(n)
-		_number("+%d Holz ins Feuer" % n, Color(1, 0.75, 0.45))
-	_delivery_wood -= n
+	if _delivery_good == "laterne":
+		if not _delivery.lantern:
+			_delivery.make_lantern()
+			_number("Laterne eingesetzt", Color(1, 0.9, 0.6))
+			_delivery_wood = 0
+	else:
+		var n := mini(_delivery_wood, _delivery.wood_space())
+		if n > 0:
+			_delivery.add_wood(n)
+			_number("+%d %s" % [n, "Holzkohle in die Laterne" if _delivery_good == "holzkohle" else "Holz ins Feuer"], Color(1, 0.75, 0.45))
+		_delivery_wood -= n
 	_delivery.courier = null
 	_delivery = null
 	_after_delivery()
@@ -879,9 +889,15 @@ func _abort_delivery() -> void:
 
 func _after_delivery() -> void:
 	if _delivery_wood > 0:
-		cargo = _delivery_wood
-		cargo_kind = "wood"
+		if _delivery_good == "holz":
+			cargo = _delivery_wood
+			cargo_kind = "wood"
+		else:
+			var fo := _fort()
+			if fo:
+				fo.add_good(_delivery_good, float(_delivery_wood))   # Holzkohle/Laterne zurück ins Lager
 	_delivery_wood = 0
+	_delivery_good = "holz"
 	if _work_after_delivery and can_work() and cargo == 0:
 		_work_after_delivery = false
 		state = State.WORK
@@ -908,10 +924,15 @@ func _torch_to_tend() -> Node3D:
 		return null
 	var fort := get_tree().get_first_node_in_group("fortress")
 	var has_wood: bool = (cargo_kind == "wood" and cargo > 0) or (fort and fort.spendable("wood") >= 1)
-	if not has_wood:
+	var has_coal: bool = fort != null and fort.amount("holzkohle") >= 1.0
+	if not has_wood and not has_coal:
 		return null
 	for t in get_tree().get_nodes_in_group("torches") + get_tree().get_nodes_in_group("fire_pits"):
 		if not t.built or t.wood_space() < 1 or t.fuel >= t.max_fuel() * Config.tend_below:
+			continue
+		if (t.lantern and not has_coal) or (not t.lantern and not has_wood):
+			continue
+		if t.courier and is_instance_valid(t.courier):
 			continue
 		if t.tender and is_instance_valid(t.tender):
 			continue
@@ -942,6 +963,13 @@ func _tend_step(delta: float) -> void:
 	if _tend_t < 1.2:
 		return   # kurz nachlegen
 	var fort := get_tree().get_first_node_in_group("fortress")
+	if _tend.lantern:
+		if fort and fort.amount("holzkohle") >= 1.0:
+			fort.add_good("holzkohle", -1.0)   # die Laterne brennt Holzkohle
+			_tend.add_wood(1)
+			_number("+1 Holzkohle nachgelegt", Color(1, 0.75, 0.45))
+		_end_tend(true)
+		return
 	if cargo_kind == "wood" and cargo > 0:
 		cargo -= 1
 	elif fort and fort.spendable("wood") >= 1:
