@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (zehnter Chat): **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,6 +15,19 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
+**Plan für den elften Chat (von Max abgesegnet, 3.12.):**
+1. **Schlafqualität** bauen – Max: „Ja“ zu den Werten: eigenes Haus 100 %, Fachwerkhaus 90 %, Unterstand 70 %, am Feuer 50 %;
+   satt ins Bett +10 %, hungrig −20 %, gute Kleidung +10 %, Paar im eigenen Haus +5 %, Belagerung in der Nacht −20 %.
+   Wer schlecht schläft, startet mit weniger Energie (früher Pause, schlechtere Stimmung). Menü „Bewohner“: „hat gut/schlecht
+   geschlafen (am Feuer)“. Code-Stelle: `resident._life_step` → `"sleep"` (`sleep_home_factor`/`sleep_fire_factor`).
+2. **Eigener Antrieb** in der Freizeit (`resident._choose_act`): statt Würfeln das, was am meisten fehlt – Energie niedrig →
+   Nickerchen zu Hause/im Bett; Stimmung niedrig → Gesellschaft, Kirche, Gasthaus/Bier, Fest; sonst **üben** (Kampf auf dem
+   Übungsplatz, sonst freiwillig an seiner Arbeitsstelle). Eigenschaften färben das (Fleißige üben öfter, Ängstliche suchen
+   Gesellschaft). Üben = **nur lernen, nichts herstellen** (Claude schlug A vor, weil Herstellen Zutaten aus dem Lager bräuchte –
+   Max' Grundsatz). Kurz bei Max nachfragen, ob A passt. **Müde gehen abends früher ins Bett** (Max: ja).
+3. Danach **Entwürfe zum Absegnen**: Skills (Aura „Bekehren“ + Unterstützung, LoL-Inspiration) und **Patrouillen** (siehe gemerkt).
+4. Rückmeldung von Max zu Runen, Hilfe, Dolch, Pfeile einholen.
+
 **Stand nach dem zehnten Chat (3.12.):** **Runen + Runenwörter** eingebaut (siehe Abschnitt „Runen und Runenwörter“),
 Morgen-Meldung entfernt (nur die letzte Nacht wird noch angesagt). Max: Pfeile passen bisher („hatte noch keinen Mangel“),
 Essen/Steine/Einsammeln noch nicht getestet. **Zuerst Max fragen:** Runen (Fundraten, Stärke, Bedienung im Menü
@@ -1163,6 +1176,10 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
   Gedanken dazu: Runen und Runenwörter eigene Namen/Zeichen geben (nicht die aus Diablo übernehmen); passt zum Talentbaum
   und zur Schmiede (Stufe 5, Eisen + Holzkohle); Runen z. B. als Beute von Nacht-Bossen oder aus Ruinen/vor der Mauer;
   Ausrüstungsteile brauchen Eisen, Leder, Stoff – das gibt den Werkstätten der Stufen 5–7 einen Zweck für den Held.
+- **Patrouillen** (Max, 3.12., zehnter Chat): Patrouillen ausbilden – sie brauchen Ausrüstung und sind besser im Kampf.
+  Gedanken: passt zu den Wachen (Speere aus der Schmiede) und zur Hilfe unter Bewohnern; Ausrüstung käme aus Schmiede/Gerberei
+  (Gemeinschaftslager ist hier in Ordnung – Verteidigung ist keine Freizeit). Offen: wo patrouillieren sie (Dorf, vor der Mauer,
+  Zonen mit Sammlern?), wie viele, wer wird ausgebildet (Übungsplatz?), arbeiten sie nebenher? → Entwurf zum Absegnen.
 - **Skills: Aura „Bekehren“ + Unterstützung** (Max, 3.12., zehnter Chat): Aura-Skill – der erste Gegner in Reichweite der Aura
   wird bekehrt und kämpft für den Spieler, bis er stirbt oder nach x Sekunden; Stufe 1 ein Gegner, Stufe 2 zwei usw.
   Dazu Skills, die Verbündete stärken: Buff, Unterstützung, Heilung, Schild (wirken auf Bekehrte, Bewohner, Wachen).
