@@ -24,6 +24,8 @@ const GATE_OUT := Vector3(0, 0, -15.0)   # draußen vor dem Tor
 
 var job: Node3D = null             # Gebäude, in dem er arbeitet (oder null)
 var _in_shelter := false           # schläft heute Nacht im Unterstand
+var sleep_q := -1.0                # Schlafqualität der letzten Nacht (0–1,15; −1 = noch nicht geschlafen), elfter Chat
+var sleep_place := ""              # wo er zuletzt geschlafen hat ("Haus", "Fachwerkhaus", "Unterstand", "am Feuer")
 var zone_id := ""                  # Zonen-Arbeit: in welcher Zone ("" = keine)
 var zone_kind := ""                # "wood" (Holzfäller), "food" (Sammler) oder "stone" (Steinbrecher)
 var _alt_zone := ""                # Ausweich-Arbeit: in der eigenen Zone ist nichts mehr zu holen -> hilft hier
@@ -190,6 +192,8 @@ func setup_identity(d: Dictionary) -> void:
 	grief = float(d.get("grief", 0.0))
 	satiety = float(d.get("satiety", _rng.randf_range(45.0, 95.0)))   # verschieden satt -> essen nicht alle gleichzeitig
 	energy = float(d.get("energy", 100.0))
+	sleep_q = float(d.get("sleep_q", -1.0))
+	sleep_place = str(d.get("sleep_place", ""))
 	pocket_arrows = int(d.get("pocket_arrows", 0))
 	var dg: Array = d.get("dagger", [false, 0, 0])
 	has_dagger = bool(dg[0])
@@ -214,6 +218,7 @@ func identity() -> Dictionary:
 	return {"name": res_name, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
 			"grief": grief, "hp": hp, "satiety": satiety, "energy": energy, "meals": meals.duplicate(), "combat": combat, "age": age,
 			"pantry": pantry, "house_wood": house_wood, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
+			"sleep_q": sleep_q, "sleep_place": sleep_place,
 			"dagger": [has_dagger, dagger_wood, dagger_stone],
 			"house": fort.huts.find(house) if fort and house else -1}
 
@@ -356,7 +361,7 @@ func is_working() -> bool:
 		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.CART_OUT, State.DROP, State.HELP:
 			return true
 		State.LIFE:
-			return _act in ["chop", "build", "garden_build", "garden", "forage", "train", "dagger"]
+			return _act in ["chop", "build", "garden_build", "garden", "forage", "train", "dagger", "practice"]
 		State.HOME:
 			var f := _fort()
 			return job != null and is_instance_valid(job) and job.built and not job.resting \
@@ -1485,7 +1490,12 @@ func _choose_act() -> String:
 		return "play"
 	if Zones.recalled(get_tree()):
 		return "social"
-	if bond_kind != "Paar" and _rng.randf() < 0.3:
+	# Eigener Antrieb (elfter Chat, Wunsch Max): zuerst das, was am meisten fehlt
+	if energy < Config.drive_tired and satiety >= 30.0:
+		return "sleep"    # müde: Nickerchen bzw. früh ins Bett
+	if mood < Config.drive_mood_low + (15.0 if has_trait("aengstlich") else 0.0) or grief > 0.0:
+		return _cheer_act(f)   # Stimmung heben: Gesellschaft, Kirche, Gasthaus
+	if bond_kind != "Paar" and _rng.randf() < (0.15 if has_trait("fleissig") else 0.3):
 		return "social"   # wer allein ist, sucht öfter Gesellschaft
 	if house == null and _no_chop <= 0.0:
 		if house_wood >= Config.house_wood and f.hut_for(self) != null:
@@ -1502,9 +1512,71 @@ func _choose_act() -> String:
 		return "forage"
 	if not has_dagger and _no_dagger <= 0.0 and _rng.randf() < Config.dagger_chance:
 		return "dagger"   # Freizeit-Projekt: eigener Steindolch (Holz und Stein selbst besorgt)
-	if combat < Config.combat_max and _rng.randf() < 0.35 + 0.5 * f.focus_eff("wehr"):
-		return "train"   # Fokus „Verteidigung“: öfter auf den Übungsplatz
+	# sonst üben (nur lernen, nichts herstellen – Max: Variante A): Kampf auf dem Übungsplatz oder an der Arbeitsstelle
+	var p := Config.drive_practice + (0.25 if has_trait("fleissig") else 0.0) - (0.2 if has_trait("aengstlich") else 0.0)
+	if _rng.randf() < p:
+		var cat := practice_cat()
+		if combat < Config.combat_max and (cat == "" or _rng.randf() < 0.4 + 0.5 * f.focus_eff("wehr")):
+			return "train"   # Fokus „Verteidigung“: öfter auf den Übungsplatz
+		if cat != "":
+			return "practice"
 	return "social"
+
+
+## Was kann er an seiner Arbeitsstelle üben? "" = nichts (keine Arbeitsstelle im Dorf oder schon ausgelernt).
+func practice_cat() -> String:
+	if job == null or not is_instance_valid(job) or not job.built or job.kind == "tower":
+		return ""
+	var cat: String = job.skill_cat()
+	if cat == "" or cat == "kampf" or skill_level(cat) >= Config.skill_max:
+		return ""
+	return cat
+
+
+## Schlechte Stimmung oder Trauer: Kirche (Trost), Gasthaus oder Gesellschaft am Feuer.
+func _cheer_act(f: Node3D) -> String:
+	var opts := ["social"]
+	if has_trait("aengstlich"):
+		opts.append("social")   # Ängstliche suchen vor allem Gesellschaft
+	if f.church_mood() > 0.0:
+		opts.append("church")
+		if grief > 0.0:
+			opts.append_array(["church", "church"])
+	if f.eat_place()["tavern"] > 0:
+		opts.append("tavern")
+	return opts[_rng.randi() % opts.size()]
+
+
+## Schlafqualität jetzt (Werte von Max): Ort + satt/hungrig, Kleidung, Paar im eigenen Haus, Belagerung.
+func sleep_quality() -> float:
+	var f := _fort()
+	var q := Config.sleep_q_fire
+	if house:
+		q = Config.sleep_q_home
+	elif _in_shelter:
+		q = Config.sleep_q_timber if f and f.in_timber_house(self) else Config.sleep_q_shelter
+	if satiety >= 60.0:
+		q += Config.sleep_fed_bonus
+	elif satiety < 40.0:
+		q -= Config.sleep_hungry_malus
+	if f:
+		for g in f.clothed:
+			if f.clothed[g]:
+				q += Config.sleep_clothes_bonus / 2.0
+		var sg := get_tree().get_first_node_in_group("siege")
+		if sg and sg.last_night == f.day and f.phase() != "work":
+			q -= Config.sleep_siege_malus
+	if house and bond_kind == "Paar" and house.residents.any(func(x): return is_instance_valid(x) and x.res_name == bond_name):
+		q += Config.sleep_couple_bonus
+	return clampf(q, 0.1, 1.15)
+
+
+## Für das Menü „Bewohner“: „hat gut geschlafen (Haus)“.
+func sleep_text() -> String:
+	if sleep_q < 0.0:
+		return ""
+	var w := "gut" if sleep_q >= 0.85 else ("mäßig" if sleep_q >= 0.65 else "schlecht")
+	return "hat %s geschlafen (%s, %d %%)" % [w, sleep_place, roundi(minf(sleep_q, 1.0) * 100)]
 
 
 func _start_act(a: String) -> void:
@@ -1526,7 +1598,10 @@ func _start_act(a: String) -> void:
 		"sleep":
 			var bed: Vector3 = f.shelter_bed(self) if house == null else Vector3.INF
 			_in_shelter = bed != Vector3.INF
-			activity = "schläft" + ("" if house else (" im Unterstand" if _in_shelter else " am Feuer"))
+			var timber: bool = _in_shelter and f.in_timber_house(self)
+			sleep_place = "Haus" if house else ("Fachwerkhaus" if timber else ("Unterstand" if _in_shelter else "am Feuer"))
+			activity = ("schläft" if f.phase() == "night" else ("macht ein Nickerchen" if energy >= 25.0 else "geht früh ins Bett")) \
+					+ ("" if house else (" im " + sleep_place if _in_shelter else " am Feuer"))
 			_path_to(house.bed_pos() if house else (bed if _in_shelter else _around(fire, 2.5, 3.5)))
 		"chop":
 			activity = "hackt Holz fürs eigene Haus (%d/%d)" % [house_wood, Config.house_wood]
@@ -1601,6 +1676,15 @@ func _start_act(a: String) -> void:
 		"garden":
 			activity = "erntet Gemüse im eigenen Garten"
 			_path_to(house.garden_pos())
+		"practice":
+			activity = "übt freiwillig: %s (Stufe %d)" % [SKILLS[practice_cat()], skill_level(practice_cat())]
+			_path_to(job.work_spot() + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8)))
+		"church":
+			activity = "betet in der Kirche" if grief <= 0.0 else "sucht Trost in der Kirche"
+			_path_to(f.kind_spot("church") + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.6, 0.6)))
+		"tavern":
+			activity = "sitzt im Gasthaus"
+			_path_to(f.eat_place()["pos"])
 		"train":
 			activity = "trainiert für den Kampf (Stufe %d)" % int(combat)
 			_path_to(f.training_spot() + Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(0.8, 1.4)))
@@ -1649,10 +1733,13 @@ func _life_step(delta: float) -> void:
 				if not _follow_path(delta, _speed()):
 					return
 				_lie_down()
-			var k := Config.sleep_home_factor if house or _in_shelter else Config.sleep_fire_factor
+			# Schlafqualität (elfter Chat): bestimmt, wie schnell die Energie zurückkommt (1 = in einer Nacht ganz voll)
+			sleep_q = sleep_quality()
+			var k := minf(sleep_q, 1.0)
 			energy = minf(energy + delta * 100.0 / (Config.day_length * (1.0 - Config.work_share - Config.free_share)) * k, 100.0)
-			if f.phase() != "night":
-				_after_act()
+			var ph: String = f.phase()
+			if ph == "work" or (ph == "free" and energy >= 95.0):
+				_after_act()   # Morgen – oder nach dem Nickerchen ausgeschlafen
 		"chop":
 			_chop_step(delta, f)
 		"dagger":
@@ -1701,6 +1788,33 @@ func _life_step(delta: float) -> void:
 					pantry += got
 					_number("+%d Gemüse für zu Hause" % int(got), Color(0.6, 1, 0.5))
 				_after_act()
+		"practice":
+			var cat := practice_cat()
+			if cat == "":
+				_after_act()
+				return
+			if not _follow_path(delta, _speed()):
+				return
+			_act_t += delta
+			rotation.z = sin(_act_t * 9.0) * 0.08   # übt die Handgriffe – stellt aber nichts her
+			train(cat, delta)
+			if _act_t > Config.drive_practice_time:
+				rotation.z = 0.0
+				_after_act()
+		"church", "tavern":
+			if not _follow_path(delta, _speed()):
+				return
+			_act_t += delta
+			if _act_t > (15.0 if _act == "church" else 12.0):
+				if _act == "church":
+					mood = minf(mood + Config.drive_church_mood, 100.0)
+					grief = maxf(grief - 30.0, 0.0)
+				else:
+					mood = minf(mood + Config.drive_social_mood, 100.0)
+					if f.amount("bier") >= 1.0:   # ein Krug Bier (wie zum Essen)
+						f.add_good("bier", -1.0)
+						mood = minf(mood + Config.beer_mood, 100.0)
+				_after_act()
 		"train":
 			if not _follow_path(delta, _speed()):
 				return
@@ -1731,6 +1845,8 @@ func _life_step(delta: float) -> void:
 			if _act == "social":
 				f.courtship_tick(self, delta)
 			if _act_t > (20.0 if _act == "social" else 8.0):
+				if _act == "social":
+					mood = minf(mood + Config.drive_social_mood, 100.0)   # Gesellschaft tut gut
 				_after_act()
 		_:
 			_after_act()

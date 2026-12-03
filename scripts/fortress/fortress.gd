@@ -2439,6 +2439,8 @@ func personal_mood(r: Node3D) -> float:
 		m -= 15.0
 	if r.energy < 25.0:
 		m -= 8.0
+	if r.sleep_q >= 0.0:
+		m += (minf(r.sleep_q, 1.0) - 0.8) * Config.sleep_mood   # Schlafqualität (elfter Chat): gut +4, am Feuer −6
 	if r.is_child():
 		return m + 5.0
 	if r.house:
@@ -2726,6 +2728,14 @@ func next_stage_needs() -> Array:
 
 func has_built(kind: String) -> bool:
 	return _has_built(kind)
+
+
+## Arbeitsplatz des ersten fertigen Gebäudes dieser Art (z. B. Kirche für den Kirchgang) – sonst das Feuer.
+func kind_spot(kind: String) -> Vector3:
+	for b in buildings:
+		if b.kind == kind and b.built:
+			return b.work_spot()
+	return Vector3(2.6, 0, 0)
 
 
 ## Ab welcher Ausbaustufe darf diese Gebäudeart gebaut werden? Die Gebäude der Stufe N braucht man, um Stufe N

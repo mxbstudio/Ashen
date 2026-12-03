@@ -284,6 +284,8 @@ func _people() -> Control:
 		var needs := []
 		needs.append("satt" if r.satiety >= 60.0 else ("hungrig" if r.satiety >= 25.0 else "hungert!"))
 		needs.append("macht Pause" if r.on_break else ("Energie %d %%" % roundi(r.energy)))
+		if r.sleep_text() != "":
+			needs.append(r.sleep_text())
 		if not r.meals.is_empty():
 			needs.append("Abwechslung %d/%d%s" % [r.diet_sorts(), Config.diet_meals,
 					(" (+%d %%)" % roundi(r.diet_bonus() * Config.diet_speed * 100)) if r.diet_bonus() > 0 else ""])

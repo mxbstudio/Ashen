@@ -590,6 +590,32 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
 
+### Schlafqualität und eigener Antrieb in der Freizeit (Wunsch Max, 3.12., elfter Chat)
+- **Schlafqualität** (Werte von Max): eigenes Haus **100 %**, Fachwerkhaus **90 %**, Unterstand **70 %**, am Feuer **50 %**;
+  satt ins Bett (Sättigung ≥ 60) **+10 %**, hungrig (< 40) **−20 %**, gute Kleidung **+10 %** (Stoff und Leder je +5 %),
+  Paar im eigenen Haus **+5 %**, Belagerung in dieser Nacht **−20 %** (höchstens 115 %, mindestens 10 %).
+  Die Qualität bestimmt, **wie schnell der Schlaf die Energie auffüllt** (100 % = in einer Nacht von 0 auf 100, wie bisher
+  im Haus; am Feuer nur halb so schnell). Wer schlecht schläft, startet also mit weniger Energie und macht früher Pause.
+  **Stimmung:** (Qualität − 80 %) × 20 → gut geschlafen +4, am Feuer −6, hungrig am Feuer −10.
+  Menü „Bewohner“: „hat gut/mäßig/schlecht geschlafen (am Feuer, 50 %)“. Im Spielstand.
+- **Eigener Antrieb** (`resident._choose_act`): nach Essen/Fest/Kindern zuerst, was am meisten fehlt:
+  1. **Müde** (Energie < 45): in der Freizeit **Nickerchen bzw. früh ins Bett** (steht wieder auf, wenn die Energie 95 hat;
+     nachts schläft er sowieso). Anzeige „macht ein Nickerchen“ / „geht früh ins Bett“.
+  2. **Schlechte Stimmung** (< 45, Ängstliche schon < 60) oder **Trauer**: zufällig Gesellschaft am Feuer (+3),
+     **Kirche** (+6, Trauer −30 s; Trauernde gehen bevorzugt dorthin) oder **Gasthaus** (+3, dazu ein Bier aus dem Lager,
+     falls da: +5 – wie beim Essen). Ängstliche wählen öfter Gesellschaft. Gesellschaft am Feuer hebt jetzt immer +3.
+  3. Alleinstehende suchen weiter manchmal Gesellschaft (30 %, Fleißige 15 %), dann die Projekte (Haus, Garten, Vorrat, Dolch).
+  4. Sonst **üben** (Chance 60 %, Fleißige +25 %, Ängstliche −20 %): Kampf auf dem Übungsplatz (Fokus „Verteidigung“ öfter)
+     oder **freiwillig an der eigenen Arbeitsstelle** 20 s die Handgriffe üben – **nur lernen, nichts herstellen, nichts aus
+     dem Lager** (Max: Variante A). Üben kostet Energie wie Arbeit.
+- Werte-Menü: neuer Abschnitt **„Schlaf und Freizeit“** (alle Werte oben). `sleep_home_factor`/`sleep_fire_factor` sind
+  ersetzt durch `sleep_q_*`. Code: `resident.sleep_quality()`, `sleep_text()`, `practice_cat()`, `_cheer_act()`,
+  Tätigkeiten `practice`, `church`, `tavern`; `fortress.kind_spot(kind)`; Stimmung in `fortress.personal_mood()`.
+- **Hinweis:** Wer schlecht schläft und früh ins Bett geht, holt die Energie teilweise wieder auf – dafür fehlt ihm die
+  Freizeit (keine Projekte, kein Üben). Am Anfang schlafen alle am Feuer (50 %) → Stimmung etwas niedriger als vorher.
+- Automatisch geprüft (Godot 4.7.2, 3 Spieltage): keine Skriptfehler; Schlafqualität 0,1–0,6 am Feuer je nach Hunger/
+  Belagerung; Müde gehen in der Freizeit ins Bett; Üben an der Werkstatt +20 s Handwerk; Kirche +9, Gasthaus +6 Stimmung.
+
 ### Eine Stelle – ein Sammler, Hilfe bei Angriffen, Steindolch (Wunsch Max, 3.12., zehnter Chat)
 - **Fehler behoben: alle stürmten auf eine Nahrungsstelle.** Sammler in der Zone und Bewohner, die in der Freizeit für
   zu Hause sammeln, suchten sich die nächste volle Stelle, ohne zu prüfen, ob schon einer hingeht – wuchs eine nach,
