@@ -17,7 +17,7 @@ const HpBar := preload("res://scripts/hp_bar.gd")
 const DamageNumber := preload("res://scripts/damage_number.gd")
 const ArrowScript := preload("res://scripts/arrow.gd")
 
-enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, CART_OUT, DROP, DEFEND, LIFE, CARRY, BUILD }
+enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, CART_OUT, DROP, DEFEND, LIFE, CARRY, BUILD, HELP }
 
 const GATE_IN := Vector3(0, 0, -9.5)     # innen vor dem Tor
 const GATE_OUT := Vector3(0, 0, -15.0)   # draußen vor dem Tor
@@ -66,6 +66,16 @@ var _gather_t := 0.0
 var _node: Node3D = null           # Pilzstelle, an der er gerade sammelt (Sammler)
 var _tree := -1                    # Baum, an dem er gerade hackt (Holzfäller)
 var _fleeing := false
+var has_dagger := false             # selbst geschnitzter Steindolch (Freizeit-Projekt, zehnter Chat)
+var dagger_wood := 0                # dafür selbst geschlagenes Holz (0/1)
+var dagger_stone := 0               # dafür selbst gebrochener Stein (0/1)
+var _no_dagger := 0.0
+var _help_target: Node3D = null     # Gegner, gegen den er einem anderen Bewohner hilft
+var _help_t := 0.0
+var _hit_cd := 0.0
+var pocket_arrows := 0             # beiläufig eingesammelte Pfeile (zehnter Chat), kommen im Lager an, sobald er drinnen ist
+var _detour_pile: Node3D = null    # Pfeilhaufen, zu dem er gerade einen kleinen Schlenker macht
+var _detour_t := 0.0
 var _scared_t := 0.0               # s: nach einem Angriff bleibt er so lange im Dorf (Wunsch Max, achter Chat)
 var _flash := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -180,6 +190,11 @@ func setup_identity(d: Dictionary) -> void:
 	grief = float(d.get("grief", 0.0))
 	satiety = float(d.get("satiety", _rng.randf_range(45.0, 95.0)))   # verschieden satt -> essen nicht alle gleichzeitig
 	energy = float(d.get("energy", 100.0))
+	pocket_arrows = int(d.get("pocket_arrows", 0))
+	var dg: Array = d.get("dagger", [false, 0, 0])
+	has_dagger = bool(dg[0])
+	dagger_wood = int(dg[1])
+	dagger_stone = int(dg[2])
 	meals = Array(d.get("meals", [])).map(func(x): return str(x))
 	combat = float(d.get("combat", 0.0))
 	skills = {}
@@ -198,7 +213,8 @@ func identity() -> Dictionary:
 	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
 	return {"name": res_name, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
 			"grief": grief, "hp": hp, "satiety": satiety, "energy": energy, "meals": meals.duplicate(), "combat": combat, "age": age,
-			"pantry": pantry, "house_wood": house_wood, "skills": skills.duplicate(),
+			"pantry": pantry, "house_wood": house_wood, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
+			"dagger": [has_dagger, dagger_wood, dagger_stone],
 			"house": fort.huts.find(house) if fort and house else -1}
 
 
@@ -337,10 +353,10 @@ func is_working() -> bool:
 	if on_break or _lying:
 		return false
 	match state:
-		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.CART_OUT, State.DROP:
+		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.CART_OUT, State.DROP, State.HELP:
 			return true
 		State.LIFE:
-			return _act in ["chop", "build", "garden_build", "garden", "forage", "train"]
+			return _act in ["chop", "build", "garden_build", "garden", "forage", "train", "dagger"]
 		State.HOME:
 			var f := _fort()
 			return job != null and is_instance_valid(job) and job.built and not job.resting \
@@ -417,6 +433,11 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		if fort:
 			fort.kill_resident("%s wurde draußen getötet." if is_exposed() else "%s wurde im Lager getötet.", self)
 		return
+	# Hilfe (zehnter Chat): Bewohner in der Nähe kommen dazu
+	if _from != null and is_instance_valid(_from) and _from.is_in_group("enemies"):
+		_call_help(_from)
+	if state == State.HELP and hp > max_hp() * Config.help_flee_hp:
+		return   # wer hilft, kämpft weiter, bis er selbst schwer verletzt ist
 	# Angegriffen (Wunsch Max, achter Chat): jeder flieht ins Dorf – weg vom Angreifer, nach hinten ins Lager
 	# (draußen erst durchs Tor). Wachen und Schützen auf dem Turm halten ihren Platz.
 	if _from != null and is_instance_valid(_from) and not is_guard() and state != State.DEFEND:
@@ -578,6 +599,8 @@ func _process(delta: float) -> void:
 			_carry_step(delta)
 		State.BUILD:
 			_build_step(delta)
+		State.HELP:
+			_help_step(delta)
 		State.DROP:
 			if not can_work() or not is_instance_valid(_depot):
 				_go_home()
@@ -593,6 +616,15 @@ func _home(delta: float) -> void:
 		_hp_bar.set_fraction(hp / max_hp())
 	_wait -= delta
 	if can_work() and _wait <= 0.0 and hp >= max_hp() * 0.6:
+		# erst schauen, ob dort überhaupt eine freie Stelle ist (sonst läuft er umsonst hin und her)
+		var fz := _fort()
+		if fz and wk() != "wood" and not fz.zone_has(wz(), wk(), self):
+			var alt: Array = fz.fallback_for(self)
+			if alt.is_empty():
+				_wait = 8.0
+				return
+			_find_other_work()
+			return
 		_go_out()
 		return
 	if is_driver() and _wait <= 0.0 and hp >= max_hp() * 0.6 and not Zones.recalled(get_tree()) and not refuses() \
@@ -625,7 +657,7 @@ func _work(delta: float) -> void:
 		if _tree >= 0:
 			spot = forest.tree_pos(_tree)
 	else:
-		if _node == null or not is_instance_valid(_node) or not _node.is_available():
+		if _node == null or not is_instance_valid(_node) or not _node.is_available() or _taken_by_other(_node):
 			_node = _find_node()
 			_gather_t = 0.0
 		if _node:
@@ -643,7 +675,7 @@ func _work(delta: float) -> void:
 		if _alt_check <= 0.0:
 			_alt_check = 10.0
 			var f := get_tree().get_first_node_in_group("fortress")
-			if f and f.zone_has(zone_id, zone_kind) and cargo == 0:
+			if f and f.zone_has(zone_id, zone_kind, self) and cargo == 0:
 				_alt_zone = ""
 				_alt_kind = ""
 				_number("zurück zur eigenen Arbeit", Color(0.8, 0.9, 1.0))
@@ -691,12 +723,22 @@ func _find_node() -> Node3D:
 	var best_d := INF
 	var group := "rocks" if wk() == "stone" else "resources"
 	for r in get_tree().get_nodes_in_group(group):
-		if (wk() == "stone" or r.kind == wk()) and r.is_available() and Zones.node_in_zone(get_tree(), wz(), r):
+		if (wk() == "stone" or r.kind == wk()) and r.is_available() and Zones.node_in_zone(get_tree(), wz(), r) \
+				and not _taken_by_other(r):
 			var d := global_position.distance_to(r.global_position)
 			if d < best_d:
 				best_d = d
 				best = r
+	if best:
+		best.set_meta("claim", self)
 	return best
+
+
+## Ist diese Fundstelle schon von einem anderen Bewohner belegt? (Wunsch Max: auf eine Stelle reicht einer –
+## vorher stürmten alle auf eine Pilzstelle, sobald sie nachgewachsen war.)
+func _taken_by_other(node: Node3D) -> bool:
+	var f := _fort()
+	return f != null and f.claimed_by_other(node, self)
 
 
 func _go_out() -> void:
@@ -923,9 +965,62 @@ func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 func _follow_path(delta: float, speed: float) -> bool:
 	if _path.is_empty():
 		return true
+	_detour_t -= delta
+	if _detour_t <= 0.0:
+		_detour_t = 0.5
+		_arrow_detour()
 	if _step_towards(_path[0], speed, delta):
 		_path.pop_front()
+		if _detour_pile != null:
+			_take_pocket_arrows()
 	return _path.is_empty()
+
+
+## Beiläufig Pfeile einsammeln (Wunsch Max, zehnter Chat): Liegt ein Pfeilhaufen nur einen kleinen Schlenker vom Weg
+## entfernt (höchstens Config.arrow_detour m Umweg bis zum nächsten Wegpunkt), geht er kurz hin und nimmt sie mit.
+## Drinnen im Lager kommen sie dann ins Lager. Nicht bei Belagerung, auf der Flucht, beim Tragen von Pfeilen oder als Kind.
+func _arrow_detour() -> void:
+	if pocket_arrows > 0 and global_position.z > -11.0:
+		var f0 := _fort()
+		if f0:
+			f0.add_good("pfeile", float(pocket_arrows))
+		pocket_arrows = 0
+	if _detour_pile != null or _fleeing or is_child() or _path.is_empty() or pocket_arrows >= Config.arrow_carry \
+			or Config.arrow_detour <= 0.0 or state == State.DEFEND or _carry.get("good", "") == "pfeile":
+		return
+	var sg := get_tree().get_first_node_in_group("siege")
+	if sg and sg.get("active"):
+		return
+	var next: Vector3 = _path[0]
+	var direct := _flat(global_position, next)
+	for p in get_tree().get_nodes_in_group("arrow_piles"):
+		if p.is_queued_for_deletion() or p.output_free("pfeile") < 1.0:
+			continue
+		var pp: Vector3 = p.global_position
+		if (pp.z > -12.0) != (global_position.z > -12.0) or (pp.z > -12.0) != (next.z > -12.0):
+			continue   # nicht durch die Mauer hindurch
+		if _flat(global_position, pp) + _flat(pp, next) - direct <= Config.arrow_detour:
+			_detour_pile = p
+			_path.push_front(pp)
+			return
+
+
+func _take_pocket_arrows() -> void:
+	var p := _detour_pile
+	_detour_pile = null
+	if not is_instance_valid(p) or p.is_queued_for_deletion() or _flat(global_position, p.global_position) > 1.5:
+		return
+	var n := int(minf(floorf(p.output_free("pfeile")), Config.arrow_carry - pocket_arrows))
+	if n <= 0:
+		return
+	p.output["pfeile"] = p.output.get("pfeile", 0.0) - n
+	p.update_label()
+	pocket_arrows += n
+	_number("+%d Pfeile" % n, Color(1, 0.9, 0.7))
+
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 ## Ein Schritt Richtung Ziel. true = angekommen.
@@ -1297,7 +1392,12 @@ func combat_factor() -> float:
 ## Angriffstempo (Wunsch Max): ungeübt langsam (× attack_slow_start auf die Pause zwischen zwei Angriffen),
 ## mit jeder Kampf-Übung schneller, bei Stufe 5 normal. Gleitend, nicht nur ganze Stufen.
 func attack_interval_factor() -> float:
-	return lerpf(Config.attack_slow_start, 1.0, clampf(combat / maxf(Config.combat_max, 1.0), 0.0, 1.0))
+	var f := lerpf(Config.attack_slow_start, 1.0, clampf(combat / maxf(Config.combat_max, 1.0), 0.0, 1.0))
+	var pl := get_tree().get_first_node_in_group("player")
+	if pl and pl.has_method("rune_stat") and pl.rune_stat("ally") > 0.0 and pl.is_alive() \
+			and pl.global_position.distance_to(global_position) < Config.rune_ally_range:
+		f /= 1.0 + pl.rune_stat("ally")   # Runen „Hall“, „Hallruf“
+	return f
 
 
 func _fort() -> Node3D:
@@ -1400,6 +1500,8 @@ func _choose_act() -> String:
 	if house != null and pantry < Config.pantry_max - 1 and _no_forage <= 0.0 \
 			and f.nearest_zone_with("food", global_position) != "":
 		return "forage"
+	if not has_dagger and _no_dagger <= 0.0 and _rng.randf() < Config.dagger_chance:
+		return "dagger"   # Freizeit-Projekt: eigener Steindolch (Holz und Stein selbst besorgt)
 	if combat < Config.combat_max and _rng.randf() < 0.35 + 0.5 * f.focus_eff("wehr"):
 		return "train"   # Fokus „Verteidigung“: öfter auf den Übungsplatz
 	return "social"
@@ -1446,15 +1548,53 @@ func _start_act(a: String) -> void:
 			var z2: String = f.nearest_zone_with("food", global_position)
 			var best: Node3D = null
 			for r in get_tree().get_nodes_in_group("resources"):
-				if r.zone_id == z2 and r.is_available():
+				if r.zone_id == z2 and r.is_available() and not _taken_by_other(r):
 					best = r
 					break
+			if best:
+				best.set_meta("claim", self)
 			if best == null:
 				_no_forage = 30.0
 				_start_act(_choose_act())
 				return
 			_own_target = best
 			_path_to(best.global_position)
+		"dagger":
+			_own = 0
+			if dagger_wood < 1:
+				var zw: String = f.nearest_zone_with("wood", global_position)
+				var forest2 := get_tree().get_first_node_in_group("forest")
+				var t2: int = Zones.nearest_tree(get_tree(), zw) if forest2 and zw != "" else -1
+				if t2 < 0:
+					_no_dagger = 60.0
+					_start_act(_choose_act())
+					return
+				activity = "holt sich Holz für einen Dolch"
+				_own_target = t2
+				_path_to(forest2.tree_pos(t2))
+			elif dagger_stone < 1:
+				var zs: String = f.nearest_zone_with("stone", global_position)
+				var rock: Node3D = null
+				var rd := INF
+				for r in get_tree().get_nodes_in_group("rocks"):
+					# in einer beleuchteten Steinzone – oder (ohne Steinzone) ein Felsen nah vor dem Tor
+					if r.is_available() and not _taken_by_other(r) and (Zones.node_in_zone(get_tree(), zs, r) if zs != "" \
+							else r.global_position.distance_to(GATE_OUT) < Config.dagger_rock_range):
+						var dd := global_position.distance_to(r.global_position)
+						if dd < rd:
+							rd = dd
+							rock = r
+				if rock == null:
+					_no_dagger = 60.0
+					_start_act(_choose_act())
+					return
+				activity = "bricht sich Stein für einen Dolch"
+				rock.set_meta("claim", self)
+				_own_target = rock
+				_path_to(rock.global_position + (global_position - rock.global_position).normalized() * (rock.reach() * 0.8))
+			else:
+				activity = "schnitzt sich einen Steindolch"
+				_path_to(house.bed_pos() if house else _around(fire, 2.5, 3.5))
 		"garden_build":
 			activity = "legt einen Garten am Haus an"
 			_path_to(house.garden_pos())
@@ -1478,6 +1618,7 @@ func _start_act(a: String) -> void:
 func _life_step(delta: float) -> void:
 	_no_chop -= delta
 	_no_forage -= delta
+	_no_dagger -= delta
 	if not is_exposed() and hp < max_hp():
 		var rate := Config.resident_heal_per_second * (0.5 if has_trait("kraenklich") else 1.0)
 		hp = minf(hp + rate * delta, max_hp())
@@ -1514,6 +1655,8 @@ func _life_step(delta: float) -> void:
 				_after_act()
 		"chop":
 			_chop_step(delta, f)
+		"dagger":
+			_dagger_step(delta, f)
 		"build":
 			if not _follow_path(delta, _speed()):
 				return
@@ -1682,6 +1825,130 @@ func _chop_step(delta: float, f: Node3D) -> void:
 		train("holz", Config.worker_gather_seconds)
 		if forest.take_one(t):
 			_own += 1
+
+
+## Freizeit-Projekt Dolch (Wunsch Max, zehnter Chat): Holz und Stein besorgt er sich selbst (nicht aus dem Lager),
+## dann schnitzt er ihn zu Hause bzw. am Feuer. Mit Dolch hilft er anderen Bewohnern kräftiger.
+func _dagger_step(delta: float, f: Node3D) -> void:
+	if has_dagger:
+		_after_act()
+		return
+	if not _follow_path(delta, _speed()):
+		return
+	_act_t += delta
+	rotation.z = sin(_act_t * 9.0) * 0.08
+	if dagger_wood < 1:
+		var forest := get_tree().get_first_node_in_group("forest")
+		if forest == null or typeof(_own_target) != TYPE_INT or not forest.has_wood(_own_target):
+			_after_act()
+			return
+		if _act_t >= Config.worker_gather_seconds / (efficiency() * skill_factor("holz")):
+			if forest.take_one(_own_target):
+				dagger_wood = 1
+				train("holz", Config.worker_gather_seconds)
+				_number("Holz für den Dolch", Color(1, 0.75, 0.45))
+			_start_act("dagger")
+	elif dagger_stone < 1:
+		var rock = _own_target
+		if rock == null or typeof(rock) != TYPE_OBJECT or not is_instance_valid(rock) or not rock.is_available():
+			_after_act()
+			return
+		if _act_t >= Config.worker_gather_seconds / (efficiency() * skill_factor("sammeln")):
+			if rock.take_one():
+				dagger_stone = 1
+				_number("Stein für den Dolch", Color(0.75, 0.75, 0.8))
+			_start_act("dagger")
+	elif _act_t >= Config.dagger_carve_time / skill_factor("handwerk"):
+		rotation.z = 0.0
+		train("handwerk", Config.dagger_carve_time)
+		has_dagger = true
+		dagger_wood = 0
+		dagger_stone = 0
+		_number("Steindolch!", Color(1, 0.9, 0.5))
+		f.message.emit("%s hat sich einen Steindolch geschnitzt." % res_name)
+		_after_act()
+
+
+## ---------------------------------------------------------------- Hilfe (zehnter Chat)
+## Wird ein Bewohner von einem Gegner getroffen, kommen andere in der Nähe ihm zu Hilfe (höchstens Config.help_max):
+## mit Bogen schießen sie, mit Dolch stechen sie, sonst schlagen sie mit den Fäusten (schwach).
+## Nicht: Kinder, Wachen, Schützen auf Turm/Mauer, Fliehende, Ängstliche bei schlechter Stimmung, Verletzte, Schlafende im Haus.
+func _call_help(enemy: Node3D) -> void:
+	var f := _fort()
+	if f == null:
+		return
+	var n := 0
+	for r in f.residents:
+		if r.state == State.HELP and r._help_target == enemy:
+			n += 1
+	for r in f.residents:
+		if n >= Config.help_max:
+			return
+		if r == self or not r.is_alive() or r.is_child() or r.is_guard() or r._fleeing or r.is_sheltered() \
+				or r.state in [State.DEFEND, State.HELP] or r.hp < r.max_hp() * 0.6 or r.refuses():
+			continue
+		if (r.global_position.z > -12.0) != (global_position.z > -12.0):
+			continue
+		if r.global_position.distance_to(global_position) > Config.help_range:
+			continue
+		r.start_help(enemy)
+		n += 1
+
+
+func start_help(enemy: Node3D) -> void:
+	if state == State.TEND:
+		_end_tend(false)
+	if state == State.DELIVER:
+		_work_after_delivery = false
+		_abort_delivery()
+	if state == State.LIFE:
+		_end_life()
+	if state == State.BUILD:
+		_stop_build()
+	drop_carry()
+	if on_break:
+		_end_break()
+	_stand_up()
+	rotation.z = 0.0
+	_path.clear()
+	state = State.HELP
+	_help_target = enemy
+	_help_t = Config.help_time
+	_hit_cd = 0.3
+	_number("hilft!", Color(1, 0.8, 0.4))
+
+
+func _help_step(delta: float) -> void:
+	_help_t -= delta
+	var e := _help_target
+	if e == null or not is_instance_valid(e) or not e.is_alive() or _help_t <= 0.0:
+		_help_target = null
+		state = State.HOME
+		_wait = 1.0
+		_go_home()
+		return
+	var d := global_position.distance_to(e.global_position)
+	if has_bow:
+		var rng: float = _fort().shot_range(Config.resident_bow_range) * 0.8
+		if d > rng:
+			_step_towards(e.global_position, _speed() * 1.3, delta)
+		else:
+			_defend(delta)
+		return
+	var reach: float = 1.2 + (e.hit_radius if "hit_radius" in e else 0.5)
+	if d > reach:
+		_step_towards(e.global_position, _speed() * 1.3, delta)
+		return
+	_hit_cd -= delta
+	if _hit_cd > 0.0:
+		return
+	_hit_cd = Config.help_melee_interval * attack_interval_factor()
+	var dmg: float = (Config.dagger_damage if has_dagger else Config.fist_damage) * combat_factor()
+	e.take_damage(dmg, self)
+	train("kampf", Config.combat_xp_per_shot)
+	rotation.z = 0.25
+	get_tree().create_timer(0.15).timeout.connect(func(): if is_instance_valid(self): rotation.z = 0.0)
+	Sfx.play_at("swing", global_position, -12.0)
 
 
 func _forage_step(delta: float, f: Node3D) -> void:

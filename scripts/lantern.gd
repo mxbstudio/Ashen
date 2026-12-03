@@ -51,6 +51,8 @@ func fraction() -> float:
 func get_light_radius() -> float:
 	var p: Node = owner   # der Held (Laterne hängt am Modell)
 	var k: float = 1.0 + (Config.talent_shine * p.talent("schein") if p and p.has_method("talent") else 0.0)   # Talent „Heller Schein“
+	if p and p.has_method("rune_stat"):
+		k += p.rune_stat("shine")   # Rune „Morgen“
 	return lerpf(Config.lantern_radius_min, Config.lantern_radius_max, fraction()) * k
 
 
@@ -69,6 +71,8 @@ func _process(delta: float) -> void:
 	else:
 		var player := get_tree().get_first_node_in_group("player")
 		var rate := 0.7 if player and player.has_talisman("wick") else 1.0   # Stiller Docht
+		if player and player.has_method("rune_stat"):
+			rate *= maxf(1.0 - player.rune_stat("lantern_slow"), 0.3)   # Rune „Sonne“
 		fuel = maxf(fuel - delta * rate, 0.0)
 	if now_refilling != refilling:
 		refilling = now_refilling

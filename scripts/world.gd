@@ -26,6 +26,7 @@ const TorchScript := preload("res://scripts/zones/torch_post.gd")
 const ForestScript := preload("res://scripts/forest.gd")
 const RockScript := preload("res://scripts/rock_node.gd")
 const ShrineScript := preload("res://scripts/shrine.gd")
+const RuneStoneScript := preload("res://scripts/rune_stone.gd")
 const DepotScript := preload("res://scripts/zones/depot.gd")
 
 var _rock_mat := StandardMaterial3D.new()
@@ -46,6 +47,7 @@ func _ready() -> void:
 	_make_resources()
 	_make_torches()
 	_make_shrines()
+	_make_rune_stones()
 	_make_depots()
 	_make_obstacles()
 
@@ -73,6 +75,16 @@ func _make_shrines() -> void:
 		sh.set_script(ShrineScript)
 		sh.position = p
 		add_child(sh)
+
+
+## Runensteine vor der Mauer (zehnter Chat), siehe rune_stone.gd.
+func _make_rune_stones() -> void:
+	for sp in RuneStoneScript.SPOTS:
+		var st := Node3D.new()
+		st.set_script(RuneStoneScript)
+		st.hidden_rune = sp[1]
+		st.position = sp[0]
+		add_child(st)
 
 
 ## Pilzstellen: die meisten gehören zu einer Zone (siehe zones/zone_defs.gd).

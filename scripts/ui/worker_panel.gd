@@ -291,6 +291,10 @@ func _people() -> Control:
 			needs.append("Haus (Vorrat %d)" % int(r.pantry))
 		elif not r.is_child():
 			needs.append("kein Haus (%d/%d Holz)" % [r.house_wood, Config.house_wood])
+		if r.has_dagger:
+			needs.append("Steindolch")
+		elif r.dagger_wood + r.dagger_stone > 0:
+			needs.append("Dolch: %s" % ("Holz" if r.dagger_wood > 0 else "Stein") + " da")
 		var sk: String = r.skills_text()
 		if sk != "":
 			needs.append("kann: " + sk)

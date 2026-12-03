@@ -46,6 +46,8 @@ func add(amount: float) -> void:
 		amount *= 2.0
 	if amount > 0.0 and player.has_method("talent"):
 		amount *= maxf(1.0 - Config.talent_calm * player.talent("klar"), 0.2)   # Talent „Klarer Geist“
+	if amount > 0.0 and player.has_method("rune_stat"):
+		amount *= maxf(1.0 - player.rune_stat("calm"), 0.2)   # Runen „Glut“, „Morgenrot“
 	value = clampf(value + amount, 0.0, 100.0)
 
 

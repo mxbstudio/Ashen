@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,6 +15,32 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
+**Plan für den elften Chat (von Max abgesegnet, 3.12.):**
+1. **Schlafqualität** bauen – Max: „Ja“ zu den Werten: eigenes Haus 100 %, Fachwerkhaus 90 %, Unterstand 70 %, am Feuer 50 %;
+   satt ins Bett +10 %, hungrig −20 %, gute Kleidung +10 %, Paar im eigenen Haus +5 %, Belagerung in der Nacht −20 %.
+   Wer schlecht schläft, startet mit weniger Energie (früher Pause, schlechtere Stimmung). Menü „Bewohner“: „hat gut/schlecht
+   geschlafen (am Feuer)“. Code-Stelle: `resident._life_step` → `"sleep"` (`sleep_home_factor`/`sleep_fire_factor`).
+2. **Eigener Antrieb** in der Freizeit (`resident._choose_act`): statt Würfeln das, was am meisten fehlt – Energie niedrig →
+   Nickerchen zu Hause/im Bett; Stimmung niedrig → Gesellschaft, Kirche, Gasthaus/Bier, Fest; sonst **üben** (Kampf auf dem
+   Übungsplatz, sonst freiwillig an seiner Arbeitsstelle). Eigenschaften färben das (Fleißige üben öfter, Ängstliche suchen
+   Gesellschaft). Üben = **nur lernen, nichts herstellen** (Claude schlug A vor, weil Herstellen Zutaten aus dem Lager bräuchte –
+   Max' Grundsatz). **Max: Variante A** – „er wird aber auch während der Arbeitszeit besser, also eigentlich beides;
+   in der Freizeit soll er nur keine Ressourcen verbrauchen.“ (Üben bei der Arbeit gibt es schon: `train()`.)
+   **Müde gehen abends früher ins Bett** (Max: ja).
+3. **Patrouillen** (Max: „brauchen wir schon in der nächsten Etappe“) – zuerst kurzer Entwurf zum Absegnen (siehe gemerkt),
+   dann bauen.
+4. **Neues Gebäude: Friedhof** (Wunsch Max, 3.12.) – bisher gibt es nur Gräber mit Namen an der Westmauer (v0.3, Trauer).
+   Entwurf zum Absegnen: z. B. frei baubar (ab welcher Stufe?), Gräber wandern dorthin, Besuch in der Freizeit lindert
+   Trauer/hebt Stimmung (passt zum „eigenen Antrieb“), evtl. Totengräber; Verbindung zu Wahn/Dunkelheit?
+5. Danach Entwurf **Skills** (Aura „Bekehren“ + Unterstützung, LoL-Inspiration).
+6. Rückmeldung von Max zu Runen, Hilfe, Dolch, Pfeile einholen.
+
+**Stand nach dem zehnten Chat (3.12.):** **Runen + Runenwörter** eingebaut (siehe Abschnitt „Runen und Runenwörter“),
+Morgen-Meldung entfernt (nur die letzte Nacht wird noch angesagt). Max: Pfeile passen bisher („hatte noch keinen Mangel“),
+Essen/Steine/Einsammeln noch nicht getestet. **Zuerst Max fragen:** Runen (Fundraten, Stärke, Bedienung im Menü
+„Talente → Ausrüstung & Runen“, verborgene Runen gefunden?), dazu die offenen Punkte vom neunten Chat.
+**Offen:** Max' Antworten zu Schlafqualität/eigenem Antrieb (siehe Abschnitt „Eine Stelle – ein Sammler …“). **Als Nächstes:** **Skill-Entwurf** für Max' Ideen (siehe „Für eine spätere Etappe gemerkt“: Aura „Bekehren“ + Unterstützungs-
+Skills, Inspiration League of Legends) – zuerst Entwurf zum Absegnen, weil es in die Skill-Leiste eingreift.
 **Stand nach dem neunten Chat (2.12., Build #123):** Pfeile eingeführt, Essen je Sorte + Abwechslung, Hund 5 s (siehe Abschnitte). **Offene Frage an Max:** Soll auch die bestehende Morgen-Meldung „Heute Nacht: Belagerung!“ (`siege.gd`, `_announced_day`) weg? Max sagte „eine Meldung, dass heute Nacht belagert wird, finde ich nicht gut – man ist selbst schuld, wenn man es verpennt“; bisher nur für Pfeile umgesetzt. **Zuerst Max fragen:** Essen (Werte, Abwechslung spürbar?), reicht der Pfeil-Vorrat, fühlen sich die Steine fair an, sammeln die Bewohner schnell genug ein, sind die Bewohner jetzt langsam genug? Danach wie geplant **Runen-Entwurf**.
 **Stand nach dem achten Chat (2.12., Build #119):** Fokus-Matrix repariert (Klick kam doppelt an), **Alchemist +
 Kräutergarten** (Tränke aus dem Lager), **Hundehütte** (Hund bellt 15 s vor Belagerungen, kein Flackern/Grollen mehr),
@@ -564,6 +590,98 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
 
+### Eine Stelle – ein Sammler, Hilfe bei Angriffen, Steindolch (Wunsch Max, 3.12., zehnter Chat)
+- **Fehler behoben: alle stürmten auf eine Nahrungsstelle.** Sammler in der Zone und Bewohner, die in der Freizeit für
+  zu Hause sammeln, suchten sich die nächste volle Stelle, ohne zu prüfen, ob schon einer hingeht – wuchs eine nach,
+  liefen alle hin. Jetzt **reserviert** jeder seine Stelle (auch Felsen); andere nehmen eine freie Stelle oder suchen
+  sich andere Arbeit. Code: `resident._taken_by_other()`, Meta `claim` an der Fundstelle. Testlauf: nie mehr als 1 je Stelle.
+  **Nachbesserung (Build #131, Rückmeldung Max: viele am Leuchtfeuer mit „hilft bei: Nahrung“):** Die Ausweich-Arbeit
+  (`fortress.fallback_for`) prüfte nur, ob es in einer Zone Nahrung gibt – nicht, ob die Stellen schon reserviert sind.
+  Folge: hingelaufen, nichts frei, wieder „hilft bei“ – eine Schleife. Jetzt zählt `zone_has(id, kind, who)` nur Stellen,
+  die kein anderer reserviert hat, und wer daheim wartet, läuft erst los, wenn in seiner Zone etwas frei ist (sonst wartet
+  er still 8 s bzw. hilft woanders).
+- **Hilfe:** Wird ein Bewohner von einem Gegner getroffen, kommen bis zu **4** Bewohner im Umkreis von **10 m** (gleiche Seite
+  der Mauer) zu Hilfe („hilft!“): mit Bogen schießen sie, mit **Steindolch** stechen sie (**4** Schaden), sonst Fäuste (**1,5**),
+  je Treffer × Kampf-Übung, Abstand **1,6 s** × Angriffstempo der Übung. Sie helfen höchstens **20 s**, bis der Gegner fällt,
+  und fliehen selbst erst unter **40 %** Leben. Nicht: Kinder, Wachen, Schützen auf Turm/Mauer, Fliehende, Ängstliche
+  bei schlechter Stimmung, Verletzte (< 60 %), Schlafende im Haus. Der Angegriffene flieht weiter wie bisher.
+  Werte-Menü: neuer Abschnitt „Hilfe unter Bewohnern“. Code: `_call_help()`, `start_help()`, `_help_step()`, `State.HELP`.
+- **Steindolch als Freizeit-Projekt:** Wer keinen hat, arbeitet in der Freizeit manchmal daran (Chance **30 %**): erst
+  1 Holz **selbst** von einem Baum schlagen, dann 1 Stein **selbst** von einem Felsen brechen (in einer Steinzone, ohne
+  Steinzone ein Felsen höchstens **25 m** vor dem Tor), dann **20 s** zu Hause/am Feuer schnitzen (übt Handwerk).
+  Meldung „X hat sich einen Steindolch geschnitzt.“ Menü „Bewohner“ zeigt „Steindolch“. Im Spielstand.
+- **Grundsatz (Max):** Freizeit-Projekte holen **nichts aus dem Gemeinschaftslager** – wer ein Projekt hat (Haus, Dolch …),
+  besorgt sich das Material selbst. (Haus und Garten hielten das schon so.)
+- **Offen – Max' Antworten fehlen noch** zum Vorschlag „Schlafqualität + eigener Antrieb“ (Haus 100 %, Fachwerkhaus 90 %,
+  Unterstand 70 %, Feuer 50 %, satt/hungrig/Kleidung/Paar/Belagerung; Freizeit nach dem, was fehlt: Nickerchen, Stimmung,
+  Üben). Frage 2 (Üben auch mit Herstellen?) ist durch den Grundsatz oben wohl „nur lernen“.
+- Automatisch geprüft: Reservierung, 3 Helfer gegen einen Kriecher (10 → 1 Leben in ~8 s), Dolch-Projekt komplett
+  (Holz → Stein → geschnitzt), keine Skriptfehler.
+
+### Pfeile beiläufig einsammeln (Wunsch Max, 3.12., zehnter Chat)
+- Max: „Jeder soll auch beiläufig Pfeile einsammeln. Kein großer Umweg, aber einen kleinen Schlenker kann man machen.“
+- Jeder Bewohner (außer Kindern), der unterwegs ist, prüft alle 0,5 s, ob ein Pfeilhaufen höchstens **4 m Umweg**
+  (`arrow_detour`, Werte-Menü „Pfeile“) bis zu seinem nächsten Wegpunkt entfernt liegt – dann geht er kurz hin, nimmt bis
+  zu 30 Pfeile mit („+12 Pfeile“ über dem Kopf) und läuft weiter. Sobald er wieder drinnen im Lager ist, kommen sie ins Lager.
+  Nicht während einer Belagerung, auf der Flucht oder wenn er gerade ohnehin Pfeile trägt. Nicht durch die Mauer hindurch.
+  Die bisherigen Sammel-Aufträge bleiben zusätzlich. Pfeile in der Tasche stehen im Spielstand.
+- Code: `resident._arrow_detour()`, `_take_pocket_arrows()`, `pocket_arrows` (in `_follow_path`).
+
+### Runen und Runenwörter (Wunsch Max, 3.12., zehnter Chat)
+Max segnete den Entwurf ab: Wirkung **je nach Platz verschieden**, Herausnehmen **kostenlos**, **mehr** Runen/Wörter gern,
+**Verschmelzen ja**, Fundorte entscheidet Claude. Dazu Max' Idee: **einige Runen sieht man nur mit 25/50/75 Wahn oder bei
+voller/leerer Laterne**, und sie haben eine **Haltbarkeit** (besondere nur einmal).
+- **Daten:** `scripts/rune_data.gd` (`class_name RuneData`): Runen, Wirkungen (Angriff = Schwert/Handschuhe, Schutz = Helm,
+  Kettenhemd, Beinschienen, Stiefel), eigene Zeichen (Striche, gezeichnet in `ui/rune_glyph.gd`), Runenwörter, Texte.
+- **Fassungen:** Helm 2, Kettenhemd 3, Schwert 3, Handschuhe 2, Beinschienen 2, Stiefel 2 – nur in angelegten Teilen.
+- **12 normale Runen** (Reihe fürs Verschmelzen, häufig → selten):
+  | Rune | Angriff | Schutz |
+  |---|---|---|
+  | Asch | +5 % Schaden | +10 Leben |
+  | Flink | −4 % Angriffszeit | +4 % Laufen |
+  | Docht | +1 Leben je Kill | +10 s Laterne |
+  | Stein | +10 % gegen Bosse | −4 % erlittener Schaden |
+  | Dorn | +1 s Laterne je Kill | Angreifer nehmen 4 Schaden |
+  | Glut | Brand 3/s | Wahn steigt 8 % langsamer |
+  | Wacht | +12 % Schaden nahe am Tor (12 m) | +0,3 Leben/s |
+  | Hall | Glocke +15 % | Bewohner in 10 m greifen 10 % schneller an |
+  | Quell | Labung +30 % | Tränke +20 % |
+  | Morgen | Licht-Skills +20 % | Lichtradius +15 % |
+  | Nacht | Dunkle Skills +20 % | −1 Wahn je Kill |
+  | Mauer | +15 % Schaden | Tor nimmt 10 % weniger Schaden (Held in 12 m) |
+- **5 verborgene Runen** (nur an ihrem Runenstein, nur unter Bedingung sichtbar; halten N Belagerungen, Herausnehmen = zerfällt):
+  Flüster (ab Wahn 25, 5×: +20 % Schaden / −10 % Schaden ab Wahn 25), Riss (ab Wahn 50, 3×: Dunkle +35 % / +3 Leben je Kill),
+  Leere (ab Wahn 75, **1×**: +40 % Schaden / −25 % Schaden), Sonne (volle Laterne ≥ 95 %, 5×: Licht +35 % / Laterne brennt
+  30 % langsamer), Finster (leere Laterne, 3×: +30 % Schaden / −20 % Schaden bei leerer Laterne).
+- **13 Runenwörter** (Reihenfolge zählt, beim Schmied: Runen + 2 Eisen + 1 Holzkohle, doppelte Schmiedezeit; Runen sind
+  danach verbraucht, das Wort bleibt im Teil): Morgenrot, Wachauge (Helm) · Torwacht, Aschenleib (Kettenhemd) · Wachfeuer,
+  Glockenklinge, Letzter Morgen (Schwert) · Blutband, Funkenhand (Handschuhe) · Hallruf, Felsfest (Beinschienen) ·
+  Sturmschritt, Quellgang (Stiefel). Runen und Wirkungen im Menü bzw. in `rune_data.gd`.
+- **Verschmelzen:** 3 gleiche normale Runen → 1 der nächsten in der Reihe, sobald ein **Alchemist** steht.
+- **Fundorte:** Ruine repariert → 1 häufige · jeder besiegte Gegner **1 %** (`rune_drop_chance`, davon 20 % mittel) – die Rune
+  liegt leuchtend am Boden, der Held hebt sie auf (bleibt im Spielstand) · **Rottenführer** 1 mittlere · **Nacht-Boss** 1 seltene
+  + 1 mittlere · Hauptmann 1 seltene · **8 Runensteine vor der Mauer** (3 normale: zufällig häufig/mittel; 5 verborgene),
+  1,5 s daneben stehen; danach erloschen, nach **5 Tagen** (`runestone_recharge_days`) leuchten sie wieder.
+  Plätze: Sonne (−8/−18, direkt vor dem Tor), Flüster (−21/−23), normal (11/−31), (−17/−37), (6/−65), Riss (20/−60),
+  Leere (−17/−64), Finster (25/−87).
+- **Menü:** „Talente“ hat jetzt zwei Reiter: **Talente** und **Ausrüstung & Runen** (Ausrüstung bestellen, Fassungen unter jedem
+  angelegten Teil: „+ Rune“ → Rune wählen, tippen = herausnehmen; Runenbeutel mit Verschmelzen; Runenwörter bestellen/abbestellen).
+- **Werte-Menü** neuer Abschnitt „Runen“ (Chancen, Aufladen der Steine, Reichweiten). Speicherstand: Beutel, Fassungen,
+  Runenwörter, Runensteine, liegende Runen (ältere Stände starten ohne Runen).
+- **Morgen-Meldung entfernt** (Max: ja): kein „Heute Nacht: Belagerung!“ mehr, auch nicht für Rottenführer/Nacht-Bosse.
+  Nur die letzte Nacht (Avatar) wird noch angesagt. Gewarnt wird nur vom Hund kurz vorher.
+- Code: `player.rune_stat()`, `add_rune()`, `socket_rune()`, `unsocket_rune()`, `fuse_runes()`, `runes_wear()` (in `siege._end()`),
+  `reserve_word()`/`apply_word()`; `fortress.order_word()/cancel_word()/word_blocker()/gear_next_in()`; `rune_drops.gd`,
+  `rune_pickup.gd`, `rune_stone.gd`; Hooks in `combat.hit()` (`_rune_mult`), `madness.add()`, `lantern.gd`, `gate.take_damage()`,
+  `resident.attack_interval_factor()`, `skill_bar` (Angriffszeit).
+- **Einschränkungen / offen:** Balance geschätzt (grob 40–70 Runen pro 50-Nächte-Partie inkl. Steine – durch Verschmelzen
+  werden daraus weniger, seltenere). Verborgene Runen zählen Belagerungen nur, solange sie stecken. Die Zeichen sind schlichte
+  Striche (echte Grafik später). Ein Runenwort lässt sich nicht wieder entfernen (nur durch ein neues Teil – gibt es noch nicht).
+- Automatisch geprüft (Godot 4.7.2): Einsetzen nur in angelegte Teile, Werte (Schaden, Leben, Wahn-Rüstung), volle Fassung,
+  Verschmelzen 3 Asch → Flink, Runenwort bestellen/abbestellen (Runen zurück), Schmied-Zutaten, Runenwort angelegt
+  (Treffer 10 → 15 mit Schwert + Wachfeuer, Brand), verborgener Stein stumm bei Wahn 10 und lesbar bei Wahn 40,
+  Rune „Leere“ zerfällt nach einer Belagerung, Gegner lassen Runen fallen, Speichern/Laden, Menü baut sich auf, keine Skriptfehler.
+
 ### Essen: jede Sorte wirkt anders, Abwechslung (Wunsch Max, 2.12., neunter Chat)
 Max: „Die Nahrungsquellen bringen unterschiedliche Vorteile … wenn man viele verschiedene Sachen isst, ist es besonders gut.“
 Entwurf abgesegnet („ja, perfekt“).
@@ -1070,6 +1188,15 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
   Gedanken dazu: Runen und Runenwörter eigene Namen/Zeichen geben (nicht die aus Diablo übernehmen); passt zum Talentbaum
   und zur Schmiede (Stufe 5, Eisen + Holzkohle); Runen z. B. als Beute von Nacht-Bossen oder aus Ruinen/vor der Mauer;
   Ausrüstungsteile brauchen Eisen, Leder, Stoff – das gibt den Werkstätten der Stufen 5–7 einen Zweck für den Held.
+- **Patrouillen** (Max, 3.12., zehnter Chat): Patrouillen ausbilden – sie brauchen Ausrüstung und sind besser im Kampf.
+  Gedanken: passt zu den Wachen (Speere aus der Schmiede) und zur Hilfe unter Bewohnern; Ausrüstung käme aus Schmiede/Gerberei
+  (Gemeinschaftslager ist hier in Ordnung – Verteidigung ist keine Freizeit). Offen: wo patrouillieren sie (Dorf, vor der Mauer,
+  Zonen mit Sammlern?), wie viele, wer wird ausgebildet (Übungsplatz?), arbeiten sie nebenher? → Entwurf zum Absegnen.
+- **Skills: Aura „Bekehren“ + Unterstützung** (Max, 3.12., zehnter Chat): Aura-Skill – der erste Gegner in Reichweite der Aura
+  wird bekehrt und kämpft für den Spieler, bis er stirbt oder nach x Sekunden; Stufe 1 ein Gegner, Stufe 2 zwei usw.
+  Dazu Skills, die Verbündete stärken: Buff, Unterstützung, Heilung, Schild (wirken auf Bekehrte, Bewohner, Wachen).
+  Dass das eine Kombo ergibt, soll im Spieltext **nicht** erwähnt werden. Allgemein gern bei **League of Legends**
+  inspirieren lassen. → Nächster Schritt: Entwurf zum Absegnen (greift in die Skill-Leiste ein).
 - **Hochwertige Klänge mit Splice** (Max, 2.12., achter Chat): alle Platzhalter-Klänge (bisher im Code erzeugt, `sfx.gd`)
   durch echte Sounds ersetzen, ggf. fehlende kaufen. **Einschränkung:** Claude kann sich nicht bei Splice anmelden, nichts
   kaufen und nichts von dort herunterladen. Vorschlag: Claude erstellt eine **Sound-Liste** (jeder Klang im Spiel: wofür,
