@@ -24,9 +24,16 @@
    Nickerchen zu Hause/im Bett; Stimmung niedrig → Gesellschaft, Kirche, Gasthaus/Bier, Fest; sonst **üben** (Kampf auf dem
    Übungsplatz, sonst freiwillig an seiner Arbeitsstelle). Eigenschaften färben das (Fleißige üben öfter, Ängstliche suchen
    Gesellschaft). Üben = **nur lernen, nichts herstellen** (Claude schlug A vor, weil Herstellen Zutaten aus dem Lager bräuchte –
-   Max' Grundsatz). Kurz bei Max nachfragen, ob A passt. **Müde gehen abends früher ins Bett** (Max: ja).
-3. Danach **Entwürfe zum Absegnen**: Skills (Aura „Bekehren“ + Unterstützung, LoL-Inspiration) und **Patrouillen** (siehe gemerkt).
-4. Rückmeldung von Max zu Runen, Hilfe, Dolch, Pfeile einholen.
+   Max' Grundsatz). **Max: Variante A** – „er wird aber auch während der Arbeitszeit besser, also eigentlich beides;
+   in der Freizeit soll er nur keine Ressourcen verbrauchen.“ (Üben bei der Arbeit gibt es schon: `train()`.)
+   **Müde gehen abends früher ins Bett** (Max: ja).
+3. **Patrouillen** (Max: „brauchen wir schon in der nächsten Etappe“) – zuerst kurzer Entwurf zum Absegnen (siehe gemerkt),
+   dann bauen.
+4. **Neues Gebäude: Friedhof** (Wunsch Max, 3.12.) – bisher gibt es nur Gräber mit Namen an der Westmauer (v0.3, Trauer).
+   Entwurf zum Absegnen: z. B. frei baubar (ab welcher Stufe?), Gräber wandern dorthin, Besuch in der Freizeit lindert
+   Trauer/hebt Stimmung (passt zum „eigenen Antrieb“), evtl. Totengräber; Verbindung zu Wahn/Dunkelheit?
+5. Danach Entwurf **Skills** (Aura „Bekehren“ + Unterstützung, LoL-Inspiration).
+6. Rückmeldung von Max zu Runen, Hilfe, Dolch, Pfeile einholen.
 
 **Stand nach dem zehnten Chat (3.12.):** **Runen + Runenwörter** eingebaut (siehe Abschnitt „Runen und Runenwörter“),
 Morgen-Meldung entfernt (nur die letzte Nacht wird noch angesagt). Max: Pfeile passen bisher („hatte noch keinen Mangel“),
