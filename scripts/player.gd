@@ -360,6 +360,15 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 		return
 	if is_dashing() or protect_timer > 0.0:
 		return   # während des Dashs und kurz nach dem Wiedererscheinen unverwundbar
+	if _shield > 0.0 and Time.get_ticks_msec() / 1000.0 < _shield_until:   # Schutzwall (zwölfter Chat)
+		var a := minf(_shield, amount)
+		_shield -= a
+		amount -= a
+		if _shield_thorns > 0.0 and _from and _from.has_method("take_damage") and _from.is_in_group("enemies"):
+			_from.take_damage(a * _shield_thorns, self)
+		if amount <= 0.0:
+			_spawn_number(a, Color(0.55, 0.8, 1.0))
+			return
 	if has_talisman("haste"):
 		amount *= 1.2
 	amount *= maxf(1.0 - Config.talent_armor * talent("haut"), 0.2)   # Talent „Dicke Haut“
@@ -374,6 +383,42 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 	_spawn_number(amount, Color(1, 0.3, 0.25))
 	if health <= 0.0:
 		_die()
+
+
+# --- Segen (zwölfter Chat): Weckruf und Schutzwall wirken auch auf den Held ---
+var _rally_until := 0.0
+var _rally_dmg := 0.0
+var _shield := 0.0
+var _shield_until := 0.0
+var _shield_thorns := 0.0
+
+
+func ally_rally(dmg: float, _haste: float, _spd: float, t: float) -> void:
+	_rally_until = Time.get_ticks_msec() / 1000.0 + t
+	_rally_dmg = dmg
+
+
+## Schadensbonus aus dem Weckruf (0 = keiner).
+func rally_bonus() -> float:
+	return _rally_dmg if Time.get_ticks_msec() / 1000.0 < _rally_until else 0.0
+
+
+func ally_shield(amount: float, t: float, thorns: float) -> void:
+	_shield = maxf(_shield if Time.get_ticks_msec() / 1000.0 < _shield_until else 0.0, amount)
+	_shield_until = Time.get_ticks_msec() / 1000.0 + t
+	_shield_thorns = thorns
+
+
+func shield_left() -> float:
+	return _shield if Time.get_ticks_msec() / 1000.0 < _shield_until else 0.0
+
+
+func ally_missing() -> float:
+	return 0.0   # Handauflegen heilt den Held nicht (dafür gibt es Labung)
+
+
+func ally_heal(amount: float) -> void:
+	heal(amount)
 
 
 func heal(amount: float) -> void:

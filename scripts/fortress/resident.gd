@@ -326,7 +326,7 @@ func appetite() -> float:
 
 
 func _speed() -> float:
-	return Config.worker_speed * (1.3 if has_trait("flink") else 1.0)
+	return Config.worker_speed * (1.3 if has_trait("flink") else 1.0) * (1.0 + _rally_spd if _rally_t > 0.0 else 1.0)
 
 
 func carry_cap() -> int:
@@ -443,6 +443,15 @@ func set_zone_job(id: String, kind: String, auto := false) -> void:
 func take_damage(amount: float, _from: Node3D = null) -> void:
 	if not is_alive():
 		return
+	if _shield > 0.0:   # Schutzwall fängt zuerst ab
+		var a := minf(_shield, amount)
+		_shield -= a
+		amount -= a
+		if _shield_thorns > 0.0 and _from != null and is_instance_valid(_from) and _from.is_in_group("enemies"):
+			_from.take_damage(a * _shield_thorns, self)
+		if amount <= 0.0:
+			_number("geblockt", Color(0.55, 0.8, 1.0))
+			return
 	hp -= amount
 	_flash = 0.12
 	Sfx.play_at("hurt", global_position, -8.0)
@@ -555,6 +564,7 @@ func _flee_from(enemy: Node3D) -> void:
 
 
 func _process(delta: float) -> void:
+	_ally_step(delta)
 	_flash -= delta
 	_scared_t -= delta
 	_mat.albedo_color = Color(1, 0.75, 0.7) if _flash > 0.0 else Color(0.5, 0.45, 0.38)
@@ -1467,7 +1477,7 @@ func is_child() -> bool:
 
 
 func combat_factor() -> float:
-	return 1.0 + 0.2 * floorf(combat)
+	return (1.0 + 0.2 * floorf(combat)) * (1.0 + _rally_dmg if _rally_t > 0.0 else 1.0)
 
 
 ## Angriffstempo (Wunsch Max): ungeübt langsam (× attack_slow_start auf die Pause zwischen zwei Angriffen),
@@ -1478,7 +1488,56 @@ func attack_interval_factor() -> float:
 	if pl and pl.has_method("rune_stat") and pl.rune_stat("ally") > 0.0 and pl.is_alive() \
 			and pl.global_position.distance_to(global_position) < Config.rune_ally_range:
 		f /= 1.0 + pl.rune_stat("ally")   # Runen „Hall“, „Hallruf“
+	if _rally_t > 0.0:
+		f /= 1.0 + _rally_haste   # Weckruf
 	return f
+
+
+# --- Segen des Helden (zwölfter Chat): Weckruf, Handauflegen, Schutzwall ---
+var _rally_t := 0.0
+var _rally_dmg := 0.0
+var _rally_haste := 0.0
+var _rally_spd := 0.0
+var _shield := 0.0
+var _shield_t := 0.0
+var _shield_thorns := 0.0
+
+
+func ally_rally(dmg: float, haste: float, spd: float, t: float) -> void:
+	_rally_t = t
+	_rally_dmg = dmg
+	_rally_haste = haste
+	_rally_spd = spd
+	_number("Weckruf!", Color(1, 0.8, 0.35))
+
+
+func ally_missing() -> float:
+	return max_hp() - hp
+
+
+func ally_heal(amount: float) -> void:
+	if not is_alive():
+		return
+	var h := minf(amount, max_hp() - hp)
+	if h <= 0.0:
+		return
+	hp += h
+	_hp_bar.set_fraction(hp / max_hp())
+	_number("+%d" % roundi(h), Color(0.4, 1, 0.5))
+
+
+func ally_shield(amount: float, t: float, thorns: float) -> void:
+	_shield = maxf(_shield, amount)
+	_shield_t = t
+	_shield_thorns = thorns
+	_number("Schild", Color(0.55, 0.8, 1.0))
+
+
+func _ally_step(delta: float) -> void:
+	_rally_t -= delta
+	_shield_t -= delta
+	if _shield_t <= 0.0:
+		_shield = 0.0
 
 
 func _fort() -> Node3D:
@@ -2140,7 +2199,7 @@ func start_help(enemy: Node3D) -> void:
 func _help_step(delta: float) -> void:
 	_help_t -= delta
 	var e := _help_target
-	if e == null or not is_instance_valid(e) or not e.is_alive() or _help_t <= 0.0:
+	if e == null or not is_instance_valid(e) or not e.is_alive() or not e.is_in_group("enemies") or _help_t <= 0.0:
 		_help_target = null
 		state = State.HOME
 		_wait = 1.0
@@ -2505,7 +2564,8 @@ func _patrol_step(delta: float) -> void:
 	_patrol_scan -= delta
 	if _patrol_scan <= 0.0:
 		_patrol_scan = 0.3
-		if _patrol_target == null or not is_instance_valid(_patrol_target) or not _patrol_target.is_alive():
+		if _patrol_target == null or not is_instance_valid(_patrol_target) or not _patrol_target.is_alive() \
+				or not _patrol_target.is_in_group("enemies"):
 			_patrol_target = null
 			var best_d := Config.patrol_sight
 			for e in get_tree().get_nodes_in_group("enemies"):

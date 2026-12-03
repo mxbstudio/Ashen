@@ -14,6 +14,8 @@ extends RefCounted
 
 const ATTACK := "attack"
 const MODIFIER := "modifier"
+const AURA := "aura"         # belegt ein Feld, wird nie gecastet, wirkt ständig (zwölfter Chat)
+const SUPPORT := "support"   # Segen: Cast wie ein Angriff, wirkt auf Verbündete (zwölfter Chat)
 
 const DEFS := {
 	"sickle": {"name": "Sichelhieb", "short": "Sichel", "type": ATTACK, "elem": "Klinge",
@@ -50,6 +52,15 @@ const DEFS := {
 			"desc": "Gegner rundum fliehen voller Furcht. Nährt den Wahnsinn. Stärker, je klarer dein Geist ist"},
 	"pact": {"name": "Schattenpakt", "short": "Pakt", "type": MODIFIER, "elem": "Schatten", "dark": true,
 			"desc": "Nächster Angriff stärker. Nährt den Wahnsinn. Stärker, je klarer dein Geist ist"},
+	# --- Aura und Segen (zwölfter Chat, Inspiration League of Legends) ---
+	"convert": {"name": "Bekehren", "short": "Bekehren", "type": AURA, "elem": "Seele",
+			"desc": "Aura: Der erste Gegner, der dir zu nahe kommt, kämpft eine Weile für dich und zerfällt dann zu Asche. Bosse widerstehen"},
+	"rally": {"name": "Weckruf", "short": "Weckruf", "type": SUPPORT, "elem": "Klang",
+			"desc": "Verbündete in der Nähe schlagen kurz härter und schneller zu"},
+	"lay": {"name": "Handauflegen", "short": "Hände", "type": SUPPORT, "elem": "Licht",
+			"desc": "Heilt den am schwersten verletzten Verbündeten in der Nähe (nicht dich selbst)"},
+	"ward": {"name": "Schutzwall", "short": "Wall", "type": SUPPORT, "elem": "Licht",
+			"desc": "Schild auf den Bedrängtesten in der Nähe (auch dich): fängt Schaden ab"},
 }
 
 ## Abzweigungen ab Stufe 3: [Name, Regel]
@@ -86,6 +97,14 @@ const BRANCHES := {
 			"b": ["Seelenraub", "Jeder Getroffene gibt 2 s Laternenlicht"]},
 	"pact": {"a": ["Tiefer Pakt", "Doppelte Wirkung, doppelter Wahn"],
 			"b": ["Stiller Pakt", "Nährt den Wahn nicht, halbe Wirkung"]},
+	"convert": {"a": ["Gefolgschaft", "Bekehrte bleiben doppelt so lange"],
+			"b": ["Glutseele", "Bekehrte zerbersten am Ende in Flammen"]},
+	"rally": {"a": ["Sturmruf", "Verbündete laufen auch schneller"],
+			"b": ["Kriegsruf", "Doppelte Dauer, halber Umkreis"]},
+	"lay": {"a": ["Kette", "Heilt 3 Verbündete, je 50 %"],
+			"b": ["Quell", "Heilt alle in 4 m über 4 s"]},
+	"ward": {"a": ["Dornen", "Wer den Schild trifft, verletzt sich selbst"],
+			"b": ["Mauerschluss", "Alle in 4 m, je halber Schild"]},
 }
 
 
@@ -95,6 +114,23 @@ static func is_attack(id: String) -> bool:
 
 static func is_modifier(id: String) -> bool:
 	return DEFS.has(id) and DEFS[id]["type"] == MODIFIER
+
+
+static func is_aura(id: String) -> bool:
+	return DEFS.has(id) and DEFS[id]["type"] == AURA
+
+
+static func is_support(id: String) -> bool:
+	return DEFS.has(id) and DEFS[id]["type"] == SUPPORT
+
+
+static func type_name(id: String) -> String:
+	match DEFS[id]["type"] if DEFS.has(id) else "":
+		ATTACK: return "Angriff"
+		MODIFIER: return "Modifikator"
+		AURA: return "Aura"
+		SUPPORT: return "Segen"
+	return ""
 
 
 static func is_dark(id: String) -> bool:
@@ -126,6 +162,9 @@ static func cast_time(id: String) -> float:
 		"scream": return Config.cast_scream
 		"purge": return Config.cast_purge
 		"lance": return Config.cast_lance
+		"rally": return Config.cast_rally
+		"lay": return Config.cast_lay
+		"ward": return Config.cast_ward
 	if is_modifier(id):
 		return Config.cast_modifier
 	return 0.0
@@ -136,6 +175,10 @@ static func color(id: String) -> Color:
 		return Color(0.7, 0.35, 0.95)
 	if is_light(id):
 		return Color(1.0, 0.9, 0.45)
+	if is_aura(id):
+		return Color(0.55, 0.95, 0.85)
+	if is_support(id):
+		return Color(0.5, 0.95, 0.55)
 	if is_attack(id):
 		return Color(0.95, 0.5, 0.25)
 	if is_modifier(id):
@@ -169,4 +212,8 @@ static func upgrade_text(id: String) -> String:
 		"mirror": return "Kopie +%d %% Schaden" % int(Config.mirror_per_level * 100)
 		"oath": return "Runden-Bonus +%d %%" % int(Config.oath_per_level * 100)
 		"pact": return "+10 % Wirkung"
+		"convert": return "1 Bekehrter mehr gleichzeitig, +%d s" % int(Config.convert_time_per_level)
+		"rally": return "+%d %% Schaden" % int(Config.rally_per_level * 100)
+		"lay": return "+%d Heilung" % int(Config.lay_heal_per_level)
+		"ward": return "+%d Schild" % int(Config.ward_per_level)
 	return ""

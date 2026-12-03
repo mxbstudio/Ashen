@@ -292,6 +292,11 @@ func _guard_step(delta: float) -> void:
 		Sfx.play_at("hit", g.global_position, -12.0)
 
 
+## Ein Angreifer wurde bekehrt (Aura „Bekehren“): zählt nicht mehr zur Belagerung.
+func forget_enemy(e: Node3D) -> void:
+	_enemies.erase(e)
+
+
 ## Wird vom Pfeil der Bewohner aufgerufen.
 func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 	if is_instance_valid(target) and target.is_alive():

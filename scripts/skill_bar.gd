@@ -42,6 +42,17 @@ func has_attack() -> bool:
 	return false
 
 
+## Liegt diese Aura in der Leiste und wirkt gerade? (Auren werden nie gecastet, siehe zwölfter Chat)
+func aura_on(id: String) -> bool:
+	return active and slots.has(id) and player.is_alive()
+
+
+## Feld, das die Leiste überspringt: leer (ohne Leeren Kelch) oder eine Aura.
+func _skips(i: int) -> bool:
+	var id := slots[i]
+	return SkillData.is_aura(id) or (id == "" and not _talisman("chalice"))
+
+
 func has_branch(id: String, b: String) -> bool:
 	return branches.get(id, "") == b
 
@@ -69,7 +80,7 @@ func current_cast_time() -> float:
 	if id == "":
 		return 0.4 if _talisman("chalice") else 0.0
 	var t := SkillData.cast_time(id)
-	if SkillData.is_attack(id) and pending_mods.has("echo") and not has_branch("echo", "a"):
+	if (SkillData.is_attack(id) or SkillData.is_support(id)) and pending_mods.has("echo") and not has_branch("echo", "a"):
 		t *= echo_multiplier() + (0.6 if has_branch("echo", "b") else 0.0)
 	if _talisman("haste"):
 		t *= 0.75
@@ -103,18 +114,18 @@ func on_kill() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	player.combat.aura_step(delta)
 	running = active and has_attack() and player.is_alive() and player.combat.enemy_near()
 	if not running:
 		progress = 0.0
 		waiting = false
 		return
 	index = clampi(index, 0, slots.size() - 1)
-	# leere Slots überspringen (mit dem Leeren Kelch nicht)
-	if not _talisman("chalice"):
-		var guard := 0
-		while slots[index] == "" and guard < slots.size():
-			_advance_index()
-			guard += 1
+	# leere Slots (mit dem Leeren Kelch nicht) und Auren überspringen
+	var guard := 0
+	while _skips(index) and guard < slots.size():
+		_advance_index()
+		guard += 1
 	# Die Leiste lädt, sobald irgendein Angriff der Leiste einen Gegner in Reichweite hat (+ etwas Puffer).
 	waiting = not player.combat.bar_in_range()
 	if waiting:
@@ -166,6 +177,8 @@ func _execute(id: String) -> void:
 		_:
 			if SkillData.is_modifier(id):
 				pending_mods.append(id)
+			elif SkillData.is_support(id):
+				_fire_support(id, 1.0)
 			else:
 				_fire_attack(id, 1.0)
 	_last_index = index
@@ -182,6 +195,17 @@ func _fire_attack(id: String, mult: float) -> void:
 	_attack_count += 1
 	var extra := 1 if _talisman("bellrope") and _attack_count % 3 == 0 else 0
 	player.combat.perform(id, mods, mult, extra)
+
+
+## Segen: Echo, Opferlicht und Schwur wirken mit (werden verbraucht), andere Modifikatoren warten auf den nächsten Angriff.
+func _fire_support(id: String, mult: float) -> void:
+	var used := []
+	for m in pending_mods:
+		if m in ["echo", "sacrifice", "oath"]:
+			used.append(m)
+	for m in used:
+		pending_mods.erase(m)
+	player.combat.support(id, used, mult)
 
 
 ## Schwur: im letzten Feld (oder mit „Ewiger Schwur“ überall) -> Bonus für die ganze nächste Runde.
@@ -211,6 +235,10 @@ func _mirror(_i: int) -> void:
 				_oath(prev)
 			else:
 				pending_mods.append(left)
+	elif SkillData.is_aura(left):
+		return
+	elif SkillData.is_support(left) and not has_branch("mirror", "b"):
+		_fire_support(left, 1.0 if has_branch("mirror", "a") else Config.mirror_copy + Config.mirror_per_level * (level_of("mirror") - 1))
 	elif not has_branch("mirror", "b"):
 		var m := 1.0 if has_branch("mirror", "a") else Config.mirror_copy + Config.mirror_per_level * (level_of("mirror") - 1)
 		_fire_attack(left, minf(m, 1.0))
