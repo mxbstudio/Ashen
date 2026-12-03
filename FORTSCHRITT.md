@@ -24,7 +24,7 @@
 3. Gemerkt: **Totengräber** (Friedhof), Patrouillen mit Leder-Wams (+Leben) sobald Gerberei da ist, Sound-Liste (Splice).
 
 **Stand nach dem elften Chat (3.12., Build #136):** Schlafqualität + eigener Antrieb (Build #134), Friedhof und Wachstube/
-Patrouillen (Build #136) – siehe die beiden Abschnitte unten. Max' Vorgaben: Patrouille **nur außerhalb des Dorfs**, braucht
+Patrouillen (Build #135; #136 = nur diese Notiz) – siehe die beiden Abschnitte unten. Max' Vorgaben: Patrouille **nur außerhalb des Dorfs**, braucht
 **Speer und Bogen**; Friedhof „passt erstmal so“, Totengräber gemerkt.
 
 **Stand nach dem zehnten Chat (3.12.):** **Runen + Runenwörter** eingebaut (siehe Abschnitt „Runen und Runenwörter“),
