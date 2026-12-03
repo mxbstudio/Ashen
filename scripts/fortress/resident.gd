@@ -616,6 +616,15 @@ func _home(delta: float) -> void:
 		_hp_bar.set_fraction(hp / max_hp())
 	_wait -= delta
 	if can_work() and _wait <= 0.0 and hp >= max_hp() * 0.6:
+		# erst schauen, ob dort überhaupt eine freie Stelle ist (sonst läuft er umsonst hin und her)
+		var fz := _fort()
+		if fz and wk() != "wood" and not fz.zone_has(wz(), wk(), self):
+			var alt: Array = fz.fallback_for(self)
+			if alt.is_empty():
+				_wait = 8.0
+				return
+			_find_other_work()
+			return
 		_go_out()
 		return
 	if is_driver() and _wait <= 0.0 and hp >= max_hp() * 0.6 and not Zones.recalled(get_tree()) and not refuses() \
@@ -666,7 +675,7 @@ func _work(delta: float) -> void:
 		if _alt_check <= 0.0:
 			_alt_check = 10.0
 			var f := get_tree().get_first_node_in_group("fortress")
-			if f and f.zone_has(zone_id, zone_kind) and cargo == 0:
+			if f and f.zone_has(zone_id, zone_kind, self) and cargo == 0:
 				_alt_zone = ""
 				_alt_kind = ""
 				_number("zurück zur eigenen Arbeit", Color(0.8, 0.9, 1.0))
@@ -728,10 +737,8 @@ func _find_node() -> Node3D:
 ## Ist diese Fundstelle schon von einem anderen Bewohner belegt? (Wunsch Max: auf eine Stelle reicht einer –
 ## vorher stürmten alle auf eine Pilzstelle, sobald sie nachgewachsen war.)
 func _taken_by_other(node: Node3D) -> bool:
-	var c = node.get_meta("claim") if node.has_meta("claim") else null
-	if c == null or not is_instance_valid(c) or c == self or not c.is_alive():
-		return false
-	return c._node == node or (typeof(c._own_target) == TYPE_OBJECT and c._own_target == node)
+	var f := _fort()
+	return f != null and f.claimed_by_other(node, self)
 
 
 func _go_out() -> void:

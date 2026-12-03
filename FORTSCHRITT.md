@@ -595,6 +595,11 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   zu Hause sammeln, suchten sich die nächste volle Stelle, ohne zu prüfen, ob schon einer hingeht – wuchs eine nach,
   liefen alle hin. Jetzt **reserviert** jeder seine Stelle (auch Felsen); andere nehmen eine freie Stelle oder suchen
   sich andere Arbeit. Code: `resident._taken_by_other()`, Meta `claim` an der Fundstelle. Testlauf: nie mehr als 1 je Stelle.
+  **Nachbesserung (Build #129, Rückmeldung Max: viele am Leuchtfeuer mit „hilft bei: Nahrung“):** Die Ausweich-Arbeit
+  (`fortress.fallback_for`) prüfte nur, ob es in einer Zone Nahrung gibt – nicht, ob die Stellen schon reserviert sind.
+  Folge: hingelaufen, nichts frei, wieder „hilft bei“ – eine Schleife. Jetzt zählt `zone_has(id, kind, who)` nur Stellen,
+  die kein anderer reserviert hat, und wer daheim wartet, läuft erst los, wenn in seiner Zone etwas frei ist (sonst wartet
+  er still 8 s bzw. hilft woanders).
 - **Hilfe:** Wird ein Bewohner von einem Gegner getroffen, kommen bis zu **4** Bewohner im Umkreis von **10 m** (gleiche Seite
   der Mauer) zu Hilfe („hilft!“): mit Bogen schießen sie, mit **Steindolch** stechen sie (**4** Schaden), sonst Fäuste (**1,5**),
   je Treffer × Kampf-Übung, Abstand **1,6 s** × Angriffstempo der Übung. Sie helfen höchstens **20 s**, bis der Gegner fällt,

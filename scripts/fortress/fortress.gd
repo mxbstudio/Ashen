@@ -1805,7 +1805,9 @@ func needs() -> Dictionary:
 
 
 ## Gibt es in dieser Zone gerade etwas von dieser Art zu holen (und ist sie hell)?
-func zone_has(id: String, kind: String) -> bool:
+## who = der fragende Bewohner: Stellen, die ein anderer schon reserviert hat, zählen nicht (zehnter Chat –
+## sonst liefen alle „hilft bei: Nahrung“ zu einer belegten Stelle und wieder zurück).
+func zone_has(id: String, kind: String, who: Node3D = null) -> bool:
 	if id == "" or not Zones.is_lit(get_tree(), id):
 		return false
 	match kind:
@@ -1813,13 +1815,21 @@ func zone_has(id: String, kind: String) -> bool:
 			return Zones.nearest_tree(get_tree(), id) >= 0
 		"food":
 			for r in get_tree().get_nodes_in_group("resources"):
-				if r.is_available() and Zones.node_in_zone(get_tree(), id, r):
+				if r.is_available() and not claimed_by_other(r, who) and Zones.node_in_zone(get_tree(), id, r):
 					return true
 		"stone":
 			for r in get_tree().get_nodes_in_group("rocks"):
-				if r.is_available() and Zones.node_in_zone(get_tree(), id, r):
+				if r.is_available() and not claimed_by_other(r, who) and Zones.node_in_zone(get_tree(), id, r):
 					return true
 	return false
+
+
+## Hat ein anderer Bewohner (nicht who) diese Fundstelle reserviert und ist auf dem Weg/dabei?
+static func claimed_by_other(node: Node3D, who: Node3D) -> bool:
+	var c = node.get_meta("claim") if node.has_meta("claim") else null
+	if c == null or not is_instance_valid(c) or c == who or not c.is_alive():
+		return false
+	return c._node == node or (typeof(c._own_target) == TYPE_OBJECT and c._own_target == node)
 
 
 ## Eine helle Zone, in der es gerade etwas von dieser Art zu holen gibt ("" = keine).
@@ -1845,7 +1855,7 @@ func fallback_for(r: Node3D) -> Array:
 		if need[k] <= Config.smart_min_need:
 			continue
 		for z in zones:
-			if zone_has(z, k):
+			if zone_has(z, k, r):
 				return [z, k]
 	return []
 
