@@ -84,6 +84,7 @@ const ENTRIES := [
 	["Pfeile vorrätig halten", "arrow_stock_target", 0, 2000, 50, ""],
 	["Pfeile: Anteil zum Einsammeln", "arrow_recover", 0, 1, 0.05, ""],
 	["Pfeile: so viele trägt einer", "arrow_carry", 5, 100, 5, ""],
+	["Pfeile: Umweg für beiläufiges Einsammeln (m)", "arrow_detour", 0, 15, 1, ""],
 	["Steinwurf: Anteil Schaden", "stone_throw_damage", 0.1, 1, 0.05, ""],
 	["Steinwurf: Anteil Reichweite", "stone_throw_range", 0.2, 1, 0.05, ""],
 	["Felder (Stufe 2)"],

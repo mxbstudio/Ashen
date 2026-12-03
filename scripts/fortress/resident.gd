@@ -66,6 +66,9 @@ var _gather_t := 0.0
 var _node: Node3D = null           # Pilzstelle, an der er gerade sammelt (Sammler)
 var _tree := -1                    # Baum, an dem er gerade hackt (Holzfäller)
 var _fleeing := false
+var pocket_arrows := 0             # beiläufig eingesammelte Pfeile (zehnter Chat), kommen im Lager an, sobald er drinnen ist
+var _detour_pile: Node3D = null    # Pfeilhaufen, zu dem er gerade einen kleinen Schlenker macht
+var _detour_t := 0.0
 var _scared_t := 0.0               # s: nach einem Angriff bleibt er so lange im Dorf (Wunsch Max, achter Chat)
 var _flash := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -180,6 +183,7 @@ func setup_identity(d: Dictionary) -> void:
 	grief = float(d.get("grief", 0.0))
 	satiety = float(d.get("satiety", _rng.randf_range(45.0, 95.0)))   # verschieden satt -> essen nicht alle gleichzeitig
 	energy = float(d.get("energy", 100.0))
+	pocket_arrows = int(d.get("pocket_arrows", 0))
 	meals = Array(d.get("meals", [])).map(func(x): return str(x))
 	combat = float(d.get("combat", 0.0))
 	skills = {}
@@ -198,7 +202,7 @@ func identity() -> Dictionary:
 	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
 	return {"name": res_name, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
 			"grief": grief, "hp": hp, "satiety": satiety, "energy": energy, "meals": meals.duplicate(), "combat": combat, "age": age,
-			"pantry": pantry, "house_wood": house_wood, "skills": skills.duplicate(),
+			"pantry": pantry, "house_wood": house_wood, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
 			"house": fort.huts.find(house) if fort and house else -1}
 
 
@@ -923,9 +927,62 @@ func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 func _follow_path(delta: float, speed: float) -> bool:
 	if _path.is_empty():
 		return true
+	_detour_t -= delta
+	if _detour_t <= 0.0:
+		_detour_t = 0.5
+		_arrow_detour()
 	if _step_towards(_path[0], speed, delta):
 		_path.pop_front()
+		if _detour_pile != null:
+			_take_pocket_arrows()
 	return _path.is_empty()
+
+
+## Beiläufig Pfeile einsammeln (Wunsch Max, zehnter Chat): Liegt ein Pfeilhaufen nur einen kleinen Schlenker vom Weg
+## entfernt (höchstens Config.arrow_detour m Umweg bis zum nächsten Wegpunkt), geht er kurz hin und nimmt sie mit.
+## Drinnen im Lager kommen sie dann ins Lager. Nicht bei Belagerung, auf der Flucht, beim Tragen von Pfeilen oder als Kind.
+func _arrow_detour() -> void:
+	if pocket_arrows > 0 and global_position.z > -11.0:
+		var f0 := _fort()
+		if f0:
+			f0.add_good("pfeile", float(pocket_arrows))
+		pocket_arrows = 0
+	if _detour_pile != null or _fleeing or is_child() or _path.is_empty() or pocket_arrows >= Config.arrow_carry \
+			or Config.arrow_detour <= 0.0 or state == State.DEFEND or _carry.get("good", "") == "pfeile":
+		return
+	var sg := get_tree().get_first_node_in_group("siege")
+	if sg and sg.get("active"):
+		return
+	var next: Vector3 = _path[0]
+	var direct := _flat(global_position, next)
+	for p in get_tree().get_nodes_in_group("arrow_piles"):
+		if p.is_queued_for_deletion() or p.output_free("pfeile") < 1.0:
+			continue
+		var pp: Vector3 = p.global_position
+		if (pp.z > -12.0) != (global_position.z > -12.0) or (pp.z > -12.0) != (next.z > -12.0):
+			continue   # nicht durch die Mauer hindurch
+		if _flat(global_position, pp) + _flat(pp, next) - direct <= Config.arrow_detour:
+			_detour_pile = p
+			_path.push_front(pp)
+			return
+
+
+func _take_pocket_arrows() -> void:
+	var p := _detour_pile
+	_detour_pile = null
+	if not is_instance_valid(p) or p.is_queued_for_deletion() or _flat(global_position, p.global_position) > 1.5:
+		return
+	var n := int(minf(floorf(p.output_free("pfeile")), Config.arrow_carry - pocket_arrows))
+	if n <= 0:
+		return
+	p.output["pfeile"] = p.output.get("pfeile", 0.0) - n
+	p.update_label()
+	pocket_arrows += n
+	_number("+%d Pfeile" % n, Color(1, 0.9, 0.7))
+
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 ## Ein Schritt Richtung Ziel. true = angekommen.

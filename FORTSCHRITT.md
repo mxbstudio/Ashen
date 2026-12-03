@@ -570,6 +570,15 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
 
+### Pfeile beiläufig einsammeln (Wunsch Max, 3.12., zehnter Chat)
+- Max: „Jeder soll auch beiläufig Pfeile einsammeln. Kein großer Umweg, aber einen kleinen Schlenker kann man machen.“
+- Jeder Bewohner (außer Kindern), der unterwegs ist, prüft alle 0,5 s, ob ein Pfeilhaufen höchstens **4 m Umweg**
+  (`arrow_detour`, Werte-Menü „Pfeile“) bis zu seinem nächsten Wegpunkt entfernt liegt – dann geht er kurz hin, nimmt bis
+  zu 30 Pfeile mit („+12 Pfeile“ über dem Kopf) und läuft weiter. Sobald er wieder drinnen im Lager ist, kommen sie ins Lager.
+  Nicht während einer Belagerung, auf der Flucht oder wenn er gerade ohnehin Pfeile trägt. Nicht durch die Mauer hindurch.
+  Die bisherigen Sammel-Aufträge bleiben zusätzlich. Pfeile in der Tasche stehen im Spielstand.
+- Code: `resident._arrow_detour()`, `_take_pocket_arrows()`, `pocket_arrows` (in `_follow_path`).
+
 ### Runen und Runenwörter (Wunsch Max, 3.12., zehnter Chat)
 Max segnete den Entwurf ab: Wirkung **je nach Platz verschieden**, Herausnehmen **kostenlos**, **mehr** Runen/Wörter gern,
 **Verschmelzen ja**, Fundorte entscheidet Claude. Dazu Max' Idee: **einige Runen sieht man nur mit 25/50/75 Wahn oder bei

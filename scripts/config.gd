@@ -337,6 +337,7 @@ var arrow_craft_seconds := 20.0    # … in so vielen Sekunden (je Arbeiter)
 var arrow_stock_target := 300      # so viele Pfeile hält der Bogner vorrätig, dann ruht er
 var arrow_recover := 0.4           # Anteil der verschossenen Pfeile, der wieder eingesammelt werden kann
 var arrow_carry := 30              # so viele Pfeile trägt ein Bewohner auf einmal vom Haufen ins Lager
+var arrow_detour := 4.0            # m Umweg, den ein Bewohner unterwegs für einen Pfeilhaufen macht (beiläufig einsammeln)
 var arrows_start := 60             # Pfeile der Vorhut (damit der Turm vor dem Hauptzug nicht leer ist)
 var arrows_old_save := 150         # ältere Spielstände mit Wachturm bekommen einmalig so viele
 var stone_throw_damage := 0.5      # ohne Pfeile: Steinwurf macht so viel vom Schaden …
