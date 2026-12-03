@@ -370,6 +370,7 @@ var dagger_chance := 0.3           # Chance, in der Freizeit am Dolch zu arbeite
 var dagger_carve_time := 20.0      # s zum Schnitzen
 var dagger_rock_range := 25.0      # m: ohne Steinzone sucht er einen Felsen so nah vor dem Tor
 var arrow_detour := 4.0            # m Umweg, den ein Bewohner unterwegs für einen Pfeilhaufen macht (beiläufig einsammeln)
+var arrow_return_at := 10          # eingesammelte Pfeile: ab so vielen bringt er sie extra zum Lagerplatz (sonst nebenbei, elfter Chat)
 var arrows_start := 60             # Pfeile der Vorhut (damit der Turm vor dem Hauptzug nicht leer ist)
 var arrows_old_save := 150         # ältere Spielstände mit Wachturm bekommen einmalig so viele
 var stone_throw_damage := 0.5      # ohne Pfeile: Steinwurf macht so viel vom Schaden …

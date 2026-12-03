@@ -641,6 +641,11 @@ func _home(delta: float) -> void:
 		hp = minf(hp + rate * delta, max_hp())
 		_hp_bar.set_fraction(hp / max_hp())
 	_wait -= delta
+	if _wait <= 0.0 and _wants_arrow_trip() and not is_exposed():
+		_path_to(_fort().stockpile.drop_spot(_rng))
+		state = State.BACK   # bringt die Pfeile zum Lagerplatz, dann zurück
+		activity = "bringt %d Pfeile zum Lager" % pocket_arrows
+		return
 	if is_patrol() and _wait <= 0.0:
 		if _patrol_ready():
 			_start_patrol()
@@ -803,6 +808,7 @@ func _go_home() -> void:
 
 ## Am Feuer angekommen: Ladung abgeben.
 func _arrive_home() -> void:
+	_drop_pocket_arrows()
 	state = State.HOME
 	_fleeing = false
 	_wait = 2.0
@@ -1010,11 +1016,7 @@ func _follow_path(delta: float, speed: float) -> bool:
 ## entfernt (höchstens Config.arrow_detour m Umweg bis zum nächsten Wegpunkt), geht er kurz hin und nimmt sie mit.
 ## Drinnen im Lager kommen sie dann ins Lager. Nicht bei Belagerung, auf der Flucht, beim Tragen von Pfeilen oder als Kind.
 func _arrow_detour() -> void:
-	if pocket_arrows > 0 and global_position.z > -11.0:
-		var f0 := _fort()
-		if f0:
-			f0.add_good("pfeile", float(pocket_arrows))
-		pocket_arrows = 0
+	_drop_pocket_arrows()
 	if _detour_pile != null or _fleeing or is_child() or _path.is_empty() or pocket_arrows >= Config.arrow_carry \
 			or Config.arrow_detour <= 0.0 or state == State.DEFEND or _carry.get("good", "") == "pfeile":
 		return
@@ -1033,6 +1035,24 @@ func _arrow_detour() -> void:
 			_detour_pile = p
 			_path.push_front(pp)
 			return
+
+
+## Eingesammelte Pfeile (Wunsch Max, elfter Chat): kommen erst ins Lager, wenn er ohnehin am Lagerplatz vorbeikommt.
+## Ab Config.arrow_return_at Pfeilen geht er extra hin (_home bzw. Freizeit „arrows“).
+func _drop_pocket_arrows() -> void:
+	if pocket_arrows <= 0:
+		return
+	var f0 := _fort()
+	if f0 and f0.stockpile and _flat(global_position, f0.stockpile.global_position) < 4.0:
+		f0.add_good("pfeile", float(pocket_arrows))
+		_number("%d Pfeile abgegeben" % pocket_arrows, Color(1, 0.9, 0.7))
+		pocket_arrows = 0
+
+
+## Volle Tasche: extra zum Lagerplatz.
+func _wants_arrow_trip() -> bool:
+	var f0 := _fort()
+	return pocket_arrows >= Config.arrow_return_at and f0 != null and f0.stockpile != null and not is_child()
 
 
 func _take_pocket_arrows() -> void:
@@ -1518,6 +1538,8 @@ func _choose_act() -> String:
 		return "play"
 	if Zones.recalled(get_tree()):
 		return "social"
+	if _wants_arrow_trip():
+		return "arrows"
 	# Eigener Antrieb (elfter Chat, Wunsch Max): zuerst das, was am meisten fehlt
 	if energy < Config.drive_tired and satiety >= 30.0:
 		return "sleep"    # müde: Nickerchen bzw. früh ins Bett
@@ -1709,6 +1731,9 @@ func _start_act(a: String) -> void:
 		"practice":
 			activity = "übt freiwillig: %s (Stufe %d)" % [SKILLS[practice_cat()], skill_level(practice_cat())]
 			_path_to(job.work_spot() + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8)))
+		"arrows":
+			activity = "bringt %d Pfeile zum Lager" % pocket_arrows
+			_path_to(f.stockpile.drop_spot(_rng))
 		"grave":
 			activity = "besucht das Grab von %s" % mourns
 			var gp: Vector3 = f.grave_of(mourns)
@@ -1836,6 +1861,10 @@ func _life_step(delta: float) -> void:
 			train(cat, delta)
 			if _act_t > Config.drive_practice_time:
 				rotation.z = 0.0
+				_after_act()
+		"arrows":
+			if _follow_path(delta, _speed()):
+				_drop_pocket_arrows()
 				_after_act()
 		"grave":
 			if not _follow_path(delta, _speed() * 0.8):

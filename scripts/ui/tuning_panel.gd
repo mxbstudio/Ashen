@@ -382,7 +382,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _menu_button.is_inside_tree():
 		var vp := get_viewport_rect().size
-		_menu_button.position = Vector2((vp.x - _menu_button.size.x) / 2.0 + 10.0, 6)
+		_menu_button.position = Vector2((vp.x - _menu_button.size.x) / 2.0 + 10.0, 42)   # unter der Rohstoff-Leiste
 		var show := not get_tree().paused
 		if _menu_button.visible != show:
 			_menu_button.visible = show

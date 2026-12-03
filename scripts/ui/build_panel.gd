@@ -205,7 +205,7 @@ func _rebuild() -> void:
 				_box.add_child(_note("Zweiter Wachturm: schon gebaut bzw. in Bau"))
 				continue
 			var c := _cost_of(kind)
-			var btn := UiStyle.button("%s – %s\n%s" % [Building.NAMES[kind], Building.cost_text(c), _desc(kind)],
+			var btn := UiStyle.button("%s%s – %s\n%s" % [Building.NAMES[kind], _have_text(kind), Building.cost_text(c), _desc(kind)],
 					[Color(0.95, 0.7, 0.35), Color(0.85, 0.85, 0.4), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45),
 					Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9), Color(0.6, 0.9, 0.9), Color(0.95, 0.8, 0.55)][mini(st, 7)], 21, Vector2(0, 100))
 			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -217,6 +217,24 @@ func _rebuild() -> void:
 		for s in list:
 			_box.add_child(_site_row(s))
 	UiStyle.pass_touch(_box)
+
+
+## Wie oft gibt es das schon? (Wunsch Max, elfter Chat) – „ (2× gebaut, 1 im Bau)“ oder "".
+func _have_text(kind: String) -> String:
+	var done := 0
+	var site := 0
+	for b in fortress.buildings:
+		if b.kind == kind and b.ruin_id == "":
+			if b.built:
+				done += 1
+			else:
+				site += 1
+	var parts := []
+	if done > 0:
+		parts.append("%d× gebaut" % done)
+	if site > 0:
+		parts.append("%d im Bau" % site)
+	return "" if parts.is_empty() else " (%s)" % ", ".join(parts)
 
 
 func _site_for_ruin(id: String) -> Node3D:

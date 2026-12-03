@@ -133,6 +133,8 @@ func _update_omen() -> void:
 	var bark := dog_warning_active()
 	for d in get_tree().get_nodes_in_group("dogs"):
 		d.barking = bark
+	if bark:
+		fortress.update_defense()   # Wunsch Max (elfter Chat): beim Bellen schon auf den Turm und ans Tor
 	if bark and not _omen_announced:
 		_omen_announced = true
 		get_tree().call_group("hud", "toast", "Der Hund bellt – sie kommen!", 5.0)

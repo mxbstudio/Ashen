@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (elfter Chat, Build #136): **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (elfter Chat, Build #137): Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -21,9 +21,11 @@
    genug vorhanden?). Dazu offen von vorher: Runen, Hilfe, Dolch, Pfeile.
 2. **Skill-Entwurf** (Aura „Bekehren“ + Unterstützungs-Skills, LoL-Inspiration, siehe „Für eine spätere Etappe gemerkt“) –
    zuerst Entwurf zum Absegnen, weil es in die Skill-Leiste eingreift.
-3. Gemerkt: **Totengräber** (Friedhof), Patrouillen mit Leder-Wams (+Leben) sobald Gerberei da ist, Sound-Liste (Splice).
+3. **Laterne** (Ausbau der Fackel): Max' Antwort auf den Vorschlag (1 Eisen + 2 Bretter aus der Schmiede ab Stufe 5,
+   brennt Holzkohle 4× so lange wie die Fackel Holz, Lichtfresser brauchen länger) einholen, dann bauen.
+4. Gemerkt: **Totengräber** (Friedhof), Patrouillen mit Leder-Wams (+Leben) sobald Gerberei da ist, Sound-Liste (Splice).
 
-**Stand nach dem elften Chat (3.12., Build #136):** Schlafqualität + eigener Antrieb (Build #134), Friedhof und Wachstube/
+**Stand nach dem elften Chat (3.12., Build #137):** dazu Hund → sofort Verteidigung, Pfeile nebenbei abgeben, Baumstümpfe, Rohstoff-Leiste, Baumenü-Zähler (Build #137). Schlafqualität + eigener Antrieb (Build #134), Friedhof und Wachstube/
 Patrouillen (Build #135; #136 = nur diese Notiz) – siehe die beiden Abschnitte unten. Max' Vorgaben: Patrouille **nur außerhalb des Dorfs**, braucht
 **Speer und Bogen**; Friedhof „passt erstmal so“, Totengräber gemerkt.
 
@@ -581,6 +583,26 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Hund → sofort auf Turm und Tor, Pfeile nebenbei abgeben, Baumstümpfe, Rohstoff-Leiste, Baumenü-Zähler (Wunsch Max, 3.12., elfter Chat)
+- **Hund bellt → Verteidigung:** Sobald der Hund bellt (5 s vor der Belagerung), steigen die Bewohner schon auf den Wachturm
+  und stellen sich als Wachen ans Tor (`siege._update_omen()` ruft `fortress.update_defense()`). Getestet: 4 von 4 oben,
+  bevor die Belagerung beginnt.
+- **Eingesammelte Pfeile** kommen nicht mehr sofort ins Lager, wenn der Bewohner drinnen ist, sondern erst, wenn er **ohnehin
+  am Lagerplatz vorbeikommt** (höchstens 4 m) oder heimkommt. **Ab 10 Pfeilen** (`arrow_return_at`) geht er **extra** hin
+  (in der Arbeitszeit aus dem Leerlauf, in der Freizeit als Tätigkeit „bringt N Pfeile zum Lager“).
+  Code: `resident._drop_pocket_arrows()`, `_wants_arrow_trip()`.
+- **Baumstümpfe ausrupfen:** Ein gefällter Baum bleibt als Stumpf stehen; der gibt beim Ausrupfen noch **2 Holz**
+  (`forest.STUMP_WOOD`), danach ist er weg. Holzfäller, Bewohner (eigenes Haus, Dolch) und der Held nehmen zuerst volle Bäume,
+  gibt es in Reichweite keinen mehr, rupfen sie Stümpfe aus. Die **Försterei** pflanzt auch an Stellen, wo der Stumpf schon
+  weg ist. Kodierung in `forest._wood`: > 0 Baum, 0 Stumpf, −1 halb ausgerupft, −2 weg (steht so im Spielstand).
+- **Rohstoff-Leiste** ganz oben in der Mitte: Farbfeld mit Kürzel + Menge für Holz, Bretter, Stein, Lehm, Nahrung (alles
+  Essbare), Getreide, Eisen, Werkzeug, Pfeile, Speere, Bögen – jeweils erst ab der Ausbaustufe, auf der man sie braucht
+  (oder wenn schon etwas da ist). Alles andere im Lager-Menü. Der Knopf „Werte“ sitzt jetzt darunter, die Zeilen oben links
+  rücken etwas zusammen. Code: `hud._draw_resource_bar()`, `TOPBAR_GOODS`. Am PC und Handy (Bildschirmfoto) geprüft.
+- **Baumenü:** hinter jedem Gebäude steht, wie oft es das schon gibt – „Kochstelle (2× gebaut, 1 im Bau)“
+  (`build_panel._have_text()`, Ruinen-Reparaturen zählen nicht mit).
+- **Offen (Frage an Max):** Fackeln zu **Laternen** ausbauen – Vorschlag siehe Chat/„Nächster Chat“.
 
 ### Friedhof (Wunsch Max, 3.12., elfter Chat)
 - **Friedhof** frei baubar **ab Ausbaustufe 2** (Bauliste Stufe 3): **6 Holz + 4 Stein**, ohne Arbeiter. Niedriger Zaun, Kreuz.
