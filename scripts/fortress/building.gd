@@ -567,7 +567,8 @@ func update_need(fort: Node) -> bool:
 		"mushroom", "gatherer":
 			resting = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
 		"workshop":
-			resting = fort.bows_total() >= fort.residents.size()
+			var arrow_want: float = Config.arrow_stock_target if not resting else Config.arrow_stock_target - Config.arrows_per_wood * 3
+			resting = fort.bows_total() >= fort.residents.size() and fort.amount("pfeile") >= arrow_want
 		"kitchen":
 			var has_grain: bool = fort.amount("getreide") >= 1.0 or input.get("getreide", 0.0) >= 1.0 \
 					or incoming.get("getreide", 0.0) >= 1.0
@@ -607,7 +608,7 @@ func update_need(fort: Node) -> bool:
 ## Warum ruht es? (für Menü und Schild)
 func rest_reason() -> String:
 	match kind:
-		"workshop": return "genug Bögen"
+		"workshop": return "genug Bögen und Pfeile"
 		"kitchen": return "kein Getreide" if get_parent().amount("getreide") < 1.0 else "Nahrungslager voll"
 		"scrapyard", "woodcutter": return "Holzlager voll"
 		"mushroom", "gatherer", "garden": return "Nahrungslager voll"
@@ -752,8 +753,8 @@ func description(l := 1) -> String:
 				roundi(Config.tavern_satiety_per_level * l * 100), roundi(Config.tavern_mood * l)]
 		"carts": return "%d Karren (je %d Waren) – fahren große Ladungen im Lager, mit Ochsen schneller" % [
 				capacity(l), Config.cart_capacity]
-		"workshop": return "%s, je 1 Bogen alle %d s (%d Holz pro Bogen)" % [_places(l),
-				int(Config.bow_craft_seconds), Config.bow_wood_cost]
+		"workshop": return "%s, je 1 Bogen alle %d s (%d Holz) oder %d Pfeile alle %d s (1 Holz)" % [_places(l),
+				int(Config.bow_craft_seconds), Config.bow_wood_cost, Config.arrows_per_wood, int(Config.arrow_craft_seconds)]
 		"tower": return "Schaden %d · Reichweite %d m · alle %.1f s (braucht Bewohner)" % [
 				roundi(tower_damage(l)), roundi(tower_range(l)), tower_interval(l)]
 	return ""
@@ -1341,16 +1342,27 @@ func advance(dt: float) -> Dictionary:
 				_update_label()
 		"workshop":
 			# Bögen bauen: braucht Holz (vom Träger gebracht); hört auf, wenn jeder Bewohner einen Bogen haben könnte
+			# Pfeile (neunter Chat): 1 Holz -> 10 Pfeile direkt ins Lager. Sind sie knapp, gehen sie vor den Bögen.
 			var fort := get_parent()
 			_timer += dt * work
-			while _timer >= Config.bow_craft_seconds:
-				if fort.bows_total() + out["bows"] >= fort.residents.size() \
-						or input.get("holz", 0.0) < Config.bow_wood_cost:
-					_timer = Config.bow_craft_seconds   # wartet auf Holz bzw. Bedarf
+			while true:
+				var arrows: float = fort.amount("pfeile") + out.get("arrows", 0)
+				var bow_need: bool = fort.bows_total() + out["bows"] < fort.residents.size()
+				var arrow_need: bool = arrows < Config.arrow_stock_target
+				var bow: bool = bow_need and not (arrow_need and arrows < Config.arrow_stock_target * 0.3)
+				var secs: float = Config.bow_craft_seconds if bow else Config.arrow_craft_seconds
+				var cost: int = Config.bow_wood_cost if bow else 1
+				if (not bow and not arrow_need) or input.get("holz", 0.0) < cost:
+					_timer = minf(_timer, secs)   # wartet auf Holz bzw. Bedarf
 					break
-				_timer -= Config.bow_craft_seconds
-				input["holz"] -= Config.bow_wood_cost
-				out["bows"] += 1
+				if _timer < secs:
+					break
+				_timer -= secs
+				input["holz"] -= cost
+				if bow:
+					out["bows"] += 1
+				else:
+					out["arrows"] = out.get("arrows", 0) + Config.arrows_per_wood
 				out["made"] += 1
 	return out
 
@@ -2147,7 +2159,7 @@ func _process(delta: float) -> void:
 	if _timer > 0.0:
 		return
 	var best: Node3D = null
-	var best_d := tower_range()
+	var best_d: float = get_parent().shot_range(tower_range())   # ohne Pfeile: Steine, kürzer
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if not e.is_alive():
 			continue
@@ -2162,12 +2174,8 @@ func _process(delta: float) -> void:
 		if is_instance_valid(w):
 			slow = minf(slow, w.attack_interval_factor())
 	_timer = tower_interval() * (slow if slow < INF else 1.0)
-	var arrow := Node3D.new()
-	arrow.set_script(ArrowScript)
-	get_parent().add_child(arrow)
-	arrow.global_position = global_position + Vector3(0, 4.5, 0)
 	var sharp: bool = workers.any(func(w): return is_instance_valid(w) and w.has_trait("schuetze"))
-	arrow.launch(best, tower_damage() * (1.5 if sharp else 1.0), {}, self)
+	get_parent().shoot(self, global_position + Vector3(0, 4.5, 0), best, tower_damage() * (1.5 if sharp else 1.0))
 	for w in workers:
 		if is_instance_valid(w):
 			w.train("kampf", Config.combat_xp_per_shot)   # wer vom Turm schießt, wird besser

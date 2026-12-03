@@ -396,8 +396,8 @@ func _draw_fortress(font: Font) -> void:
 	draw_string(font, Vector2(x, y + 132), line4, HORIZONTAL_ALIGNMENT_LEFT, 400, 24 if line4.length() < 30 else 19, torch_col)
 	var tools_left := int(fortress.amount("werkzeug"))
 	var tools_col := Color(0.82, 0.82, 0.92) if tools_left > 0 else Color(1, 0.45, 0.35)
-	draw_string(font, Vector2(x, y + 168), "Stein %d · Bögen %d · Werkzeug %d" % [int(fortress.stone),
-			fortress.bows_total(), tools_left], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, tools_col)
+	draw_string(font, Vector2(x, y + 168), "Stein %d · Bögen %d · Pfeile %d · Werkzeug %d" % [int(fortress.stone),
+			fortress.bows_total(), int(fortress.amount("pfeile")), tools_left], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, tools_col)
 	# Uhr: Tag, Phase, Restzeit der Phase
 	var left := int(fortress.phase_left())
 	var pcol: Color = {"work": Color(1, 0.9, 0.6), "free": Color(0.6, 0.9, 1.0), "night": Color(0.7, 0.7, 1.0)}[fortress.phase()]

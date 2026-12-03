@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,6 +15,7 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
+**Stand nach dem neunten Chat (2.12., Build #123):** Pfeile eingeführt, Essen je Sorte + Abwechslung, Hund 5 s (siehe Abschnitte). **Offene Frage an Max:** Soll auch die bestehende Morgen-Meldung „Heute Nacht: Belagerung!“ (`siege.gd`, `_announced_day`) weg? Max sagte „eine Meldung, dass heute Nacht belagert wird, finde ich nicht gut – man ist selbst schuld, wenn man es verpennt“; bisher nur für Pfeile umgesetzt. **Zuerst Max fragen:** Essen (Werte, Abwechslung spürbar?), reicht der Pfeil-Vorrat, fühlen sich die Steine fair an, sammeln die Bewohner schnell genug ein, sind die Bewohner jetzt langsam genug? Danach wie geplant **Runen-Entwurf**.
 **Stand nach dem achten Chat (2.12., Build #119):** Fokus-Matrix repariert (Klick kam doppelt an), **Alchemist +
 Kräutergarten** (Tränke aus dem Lager), **Hundehütte** (Hund bellt 15 s vor Belagerungen, kein Flackern/Grollen mehr),
 **6 Ausrüstungsplätze** (Helm, Kettenhemd, Schwert, Handschuhe, Beinschienen, Stiefel aus Schmiede und Gerberei),
@@ -562,6 +563,69 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Essen: jede Sorte wirkt anders, Abwechslung (Wunsch Max, 2.12., neunter Chat)
+Max: „Die Nahrungsquellen bringen unterschiedliche Vorteile … wenn man viele verschiedene Sachen isst, ist es besonders gut.“
+Entwurf abgesegnet („ja, perfekt“).
+- **Wirkung je Sorte** (Sättigung × `meal_satiety` 34, Energie sofort beim Essen; Tabelle `Goods.FOOD_EFFECT`):
+  | Sorte | Sättigung | Energie | Besonderheit |
+  |---|---|---|---|
+  | Pilze | 0,8 | – | Notessen |
+  | Brei | 1,0 | +5 | |
+  | Gemüse | 0,9 | +5 | heilt +5 Leben (`veg_heal`) |
+  | Obst | 0,7 | +15 | |
+  | Eier | 0,9 | +10 | |
+  | Fisch | 1,0 | +10 | |
+  | Milch | 0,8 | +5 | Kinder wachsen je Portion 60 s schneller (`milk_child_boost`) |
+  | Fleisch | 1,4 | +15 | |
+  | Brot | 1,3 | +10 | |
+  | Käse | 1,3 | +10 | |
+  | Räucherfleisch | 1,6 | +20 | |
+  | Honig | 0,6 | +25 | Stimmung +3 (`honey_mood`) |
+  | Bier | wie bisher zusätzlich zum Essen | | Stimmung |
+- **Wahl:** Jeder isst Portion für Portion (bis satt) eine Sorte, die in seinen letzten Portionen am seltensten
+  vorkam; bei Gleichstand zuerst, was verdirbt (Fleisch, Milch, Fisch, Obst), dann die alte Ess-Reihenfolge
+  (`fortress.pick_meal()`). Eine Mahlzeit sind meist 2–3 Portionen.
+- **Abwechslung je Bewohner:** Er merkt sich die letzten **5 Portionen** (`diet_meals`, wird gespeichert). Ab 3
+  verschiedenen Sorten (`diet_free` 2) je Sorte **+5 % Arbeitstempo** (`diet_speed`) und **+2 Stimmung** (`diet_mood`):
+  3 Sorten +5 %/+2, 4 Sorten +10 %/+4, 5 Sorten +15 %/+6. **Ersetzt** den alten Vielfalt-Bonus aus dem Lager.
+- Anzeige: Bewohner-Menü „Abwechslung 4/5 (+10 %)“, Lager-Menü „Abwechslung im Schnitt x/5“, beim Essen „isst Fisch, Obst …“.
+- Bekannte Folgen: Seltenes (Honig, Räucherfleisch) wird schnell gegessen statt gehortet; Vorräte können schneller
+  schrumpfen, weil Pilze/Obst weniger sättigen. Am Anfang (nur Pilze und Brei) gibt es kaum Bonus – erst ab Stufe 2–3.
+- Automatisch geprüft (Godot 4.7.2): 6 Mahlzeiten mit 8 Sorten im Lager → Sorten wechseln, 5/5 Abwechslung,
+  Energie steigt, Tempo ×1,15, Stimmung +6, im Speicherstand; Spiel läuft ohne Skriptfehler.
+
+### Pfeile (Wunsch Max, 2.12., neunter Chat)
+Max: „Es wirkt unrealistisch, dass unbegrenzt geschossen wird.“ Entscheidungen: Der Held verbraucht **keine** Pfeile,
+Bewohner holen die liegen gebliebenen Pfeile selbst, Pfeile vor den Runen. **Keine Ansage** zu Pfeilen (keine
+Warnung bei wenigen Pfeilen, keine Morgen-Meldung) – „wer es verpennt, ist selbst schuld“. Nur eine neutrale Anzeige.
+- **Verbrauch:** Wachturm, Schützen auf der Mauer und Bewohner mit Bogen draußen verbrauchen **1 Pfeil je Schuss**
+  (aus dem Lager). Wachen am Tor stechen weiter mit dem Speer. Der Held schießt unbegrenzt.
+- **Ohne Pfeile werfen sie Steine:** grauer Stein statt Pfeil, **50 % Schaden** (`stone_throw_damage`) und **60 %
+  Reichweite** (`stone_throw_range`). Kein Totalausfall, aber deutlich schwächer.
+- **Liegen gebliebene Pfeile:** **40 %** der verschossenen Pfeile (`arrow_recover`) bleiben dort liegen, wo sie
+  auftreffen (meist vor der Mauer). Haufen im Umkreis von 3 m werden zusammengelegt, mit Zahl darüber („25 Pfeile“).
+  **Bei Tag in der Arbeitszeit** und ohne laufende Belagerung holen **freie Bewohner** sie ab (durchs Tor, je Gang
+  bis zu **30 Pfeile**, `arrow_carry`) und bringen sie zum Lagerplatz. Kein Karren. Die Haufen werden gespeichert.
+- **Bogner in der Werkstatt:** macht jetzt auch Pfeile: **1 Holz → 10 Pfeile alle 20 s** (`arrows_per_wood`,
+  `arrow_craft_seconds`), direkt ins Lager (wie die Bögen). Er hält **300 Pfeile** vorrätig (`arrow_stock_target`),
+  dann ruht er („genug Bögen und Pfeile“). Sind weniger als 30 % davon da, gehen Pfeile vor den Bögen.
+- **Start:** Die Vorhut bringt jetzt **60 Pfeile** mit (`arrows_start`), damit der Turm vor dem Hauptzug (120 Pfeile,
+  Tag 4) nicht leer ist. **Ältere Spielstände** mit Wachturm bekommen einmalig bis zu **150 Pfeile** (`arrows_old_save`).
+- **Bewohner schießen langsamer:** Mauer-Schützen `resident_defense_interval` 3,5 → **5,0 s** (geteilt durch die Zahl
+  der Schützen), Bewohner draußen `resident_bow_interval` 1,8 → **2,5 s**. Der Wachturm selbst ist unverändert.
+- **Hund bellt nur noch 5 s vorher** (`dog_warning` 15 → 5, Wunsch Max).
+- **Anzeige:** HUD-Zeile „Stein · Bögen · **Pfeile** · Werkzeug“, im Lager-Menü „Pfeile am Boden: N“.
+- Alle Werte im Werte-Menü (neuer Abschnitt „Pfeile“, dazu die beiden Schuss-Abstände unter „Gebäude“).
+- Code: `fortress.shoot()`, `has_arrows()`, `shot_range()`, `arrow_spent()`, `add_arrow_pile()`, `arrows_lying()`;
+  neu `scripts/fortress/arrow_pile.gd` (sieht für Träger aus wie ein Gebäude mit Ware zum Abholen);
+  `resident._route()` (Weg durchs Tor, wenn das Ziel auf der anderen Seite der Mauer liegt); `arrow.gd`: `stone`, `spent_to`.
+- **Grobe Rechnung zum Verbrauch:** frühe Belagerung (16 Gegner) ca. 100–250 Schüsse, späte (70–90) eher 800–1500.
+  Davon kommen 40 % zurück. Ob 300 Vorrat und 10 Pfeile/Holz später reichen, muss eine lange Partie zeigen.
+- Automatisch geprüft (Godot 4.7.2): Start 60 Pfeile; Haufen entstehen und werden zusammengelegt; ein Bewohner geht
+  durchs Tor, holt sie und bringt sie ins Lager; Werkstatt macht aus 5 Holz 50 Pfeile und ruht bei 400;
+  in einer Belagerung sind die Pfeile leer, danach fliegen Steine und die Gegner fallen trotzdem; Haufen überstehen
+  Speichern/Laden; alter Stand mit Turm bekommt 150 Pfeile; keine Skriptfehler.
 
 ### Bewohner fliehen ins Dorf, kleiner Boss jede 5. Belagerung (Wunsch Max, 2.12., achter Chat)
 - **Flucht:** Wird ein Bewohner angegriffen – draußen vor der Mauer oder im Dorf, von jedem Gegner (auch vom Boss) –,

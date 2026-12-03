@@ -44,6 +44,7 @@ var grief := 0.0                    # s Trauer übrig
 var satiety := 80.0                 # Sättigung 0–100 (sinkt, Essen füllt auf)
 var energy := 100.0                 # Kraft 0–100 (sinkt im Wachsein, Schlaf füllt auf)
 var combat := 0.0                   # Kampf-Stufe 0–5 (Training am Übungsplatz, Schießen von Turm und Mauer)
+var meals: Array = []               # letzte Mahlzeiten (Sorten) – für die Abwechslung (neunter Chat)
 var skills := {}                    # Können (Wunsch Max): Art -> Übungszeit in s, siehe SKILLS / skill_level()
 var age := 99999.0                  # s seit der Geburt (Kinder: < Config.child_grow)
 var house: Node3D = null            # eigenes Haus (oder null)
@@ -179,6 +180,7 @@ func setup_identity(d: Dictionary) -> void:
 	grief = float(d.get("grief", 0.0))
 	satiety = float(d.get("satiety", _rng.randf_range(45.0, 95.0)))   # verschieden satt -> essen nicht alle gleichzeitig
 	energy = float(d.get("energy", 100.0))
+	meals = Array(d.get("meals", [])).map(func(x): return str(x))
 	combat = float(d.get("combat", 0.0))
 	skills = {}
 	var sk: Dictionary = d.get("skills", {})
@@ -195,7 +197,7 @@ func setup_identity(d: Dictionary) -> void:
 func identity() -> Dictionary:
 	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
 	return {"name": res_name, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
-			"grief": grief, "hp": hp, "satiety": satiety, "energy": energy, "combat": combat, "age": age,
+			"grief": grief, "hp": hp, "satiety": satiety, "energy": energy, "meals": meals.duplicate(), "combat": combat, "age": age,
 			"pantry": pantry, "house_wood": house_wood, "skills": skills.duplicate(),
 			"house": fort.huts.find(house) if fort and house else -1}
 
@@ -227,6 +229,7 @@ func efficiency() -> float:
 		e *= 0.6
 	if has_trait("fleissig"):
 		e *= 1.25
+	e *= 1.0 + diet_bonus() * Config.diet_speed   # Abwechslung beim Essen (neunter Chat)
 	if energy < 25.0:
 		e *= 0.6   # übermüdet
 	return e
@@ -891,7 +894,7 @@ func _defend(delta: float) -> void:
 	if _shoot_cd > 0.0:
 		return
 	var best: Node3D = null
-	var best_d := Config.resident_bow_range
+	var best_d: float = Config.resident_bow_range if _fort() == null else _fort().shot_range(Config.resident_bow_range)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.is_alive():
 			var d := global_position.distance_to(e.global_position)
@@ -901,11 +904,11 @@ func _defend(delta: float) -> void:
 	if best == null:
 		return
 	_shoot_cd = Config.resident_bow_interval * attack_interval_factor()
-	var arrow := Node3D.new()
-	arrow.set_script(ArrowScript)
-	get_parent().add_child(arrow)
-	arrow.global_position = global_position + Vector3(0, 1.2, 0)
-	arrow.launch(best, Config.resident_bow_damage * (2.0 if has_trait("schuetze") else 1.0) * combat_factor(), {}, self)
+	var fo := _fort()
+	if fo == null:
+		return
+	fo.shoot(self, global_position + Vector3(0, 1.2, 0), best,
+			Config.resident_bow_damage * (2.0 if has_trait("schuetze") else 1.0) * combat_factor())   # 1 Pfeil (sonst Stein)
 	train("kampf", Config.combat_xp_per_shot)
 	Sfx.play_at("shoot", global_position, -10.0)
 
@@ -1270,6 +1273,19 @@ var _energy_bar: Node3D            # Energie (Wunsch Max): gelb, unter der Hunge
 var on_break := false              # macht gerade Pause (Energie unter Config.energy_break_at)
 
 
+## Abwechslung (neunter Chat): verschiedene Sorten in den letzten Mahlzeiten …
+func diet_sorts() -> int:
+	var seen := {}
+	for m in meals:
+		seen[m] = true
+	return seen.size()
+
+
+## … und wie viele Stufen Bonus das gibt (3 Sorten = 1, 5 Sorten = 3).
+func diet_bonus() -> int:
+	return maxi(diet_sorts() - Config.diet_free, 0)
+
+
 func is_child() -> bool:
 	return age < Config.child_grow
 
@@ -1586,18 +1602,42 @@ func _after_act() -> void:
 
 
 ## Essen: im Gasthaus (sättigt besser, hebt die Stimmung) oder am Lager (nicht so befriedigend).
+## Neunter Chat (Wunsch Max): Jede Sorte sättigt anders und gibt Energie; er wählt, was er zuletzt nicht hatte.
 func _eat(f: Node3D) -> void:
 	var per_food := Config.meal_satiety * (1.0 + Config.tavern_satiety_per_level * _eat_tavern)
-	var want := (95.0 - satiety) / per_food   # Nahrung, die er bräuchte
-	if want <= 0.0:
+	if satiety >= 95.0:
 		return
 	var cost := 0.5 if f.ration_t > 0.0 else 1.0       # gekürzte Rationen: halb so viel
 	var got := 0.0
-	if f.food > 0.0:
-		var take := minf(want * cost, f.food)
-		f.food -= take
-		got = take / cost
-	satiety = minf(satiety + got * per_food, 100.0)
+	var ate := []
+	for _i in 6:
+		if satiety >= 95.0:
+			break
+		var id: String = f.pick_meal(meals)
+		if id == "":
+			break
+		var sat: float = per_food * Goods.satiety_of(id)
+		var units := minf(minf((95.0 - satiety) / sat, 1.0), f.amount(id) / cost)
+		if units <= 0.0:
+			break
+		f.add_good(id, -units * cost)
+		got += units
+		satiety = minf(satiety + units * sat, 100.0)
+		energy = minf(energy + Goods.energy_of(id) * units, 100.0)
+		match id:
+			"gemuese":
+				hp = minf(hp + Config.veg_heal * units, max_hp())
+			"milch":
+				if is_child():
+					age += Config.milk_child_boost * units
+			"honig":
+				mood = minf(mood + Config.honey_mood * units, 100.0)
+		meals.append(id)
+		ate.append(Goods.name_of(id))
+	while meals.size() > Config.diet_meals:
+		meals.pop_front()
+	if not ate.is_empty():
+		activity = "isst " + ", ".join(ate)
 	if got > 0.0 and not is_child() and f.amount("bier") >= 1.0:
 		# Etappe 8: ein Krug Bier zum Essen hebt die Stimmung (zählt auch als Nahrung)
 		f.add_good("bier", -1.0)
@@ -1744,8 +1784,20 @@ func start_carry(q: Dictionary) -> void:
 	state = State.CARRY
 	_stand_up()
 	activity = "holt %d %s" % [q["n"], Goods.name_of(q["good"])]
+	_route(_spot_of(src))
+
+
+## Weg zu einem Ziel – liegt es auf der anderen Seite der Mauer (Pfeilhaufen draußen), geht es durchs Tor.
+func _route(to: Vector3) -> void:
 	_path.clear()
-	_path.append(_spot_of(src))
+	var outside := to.z < -12.3
+	if is_exposed() and not outside:
+		_path.append(GATE_OUT)
+		_path.append(GATE_IN)
+	elif not is_exposed() and outside:
+		_path.append(GATE_IN)
+		_path.append(GATE_OUT)
+	_path.append(to)
 
 
 func _spot_of(n: Node3D) -> Vector3:
@@ -1791,8 +1843,7 @@ func _carry_step(delta: float) -> void:
 		_load_mat.albedo_color = Goods.color_of(g)
 		_carry["phase"] = 1
 		activity = "bringt %d %s" % [got, Goods.name_of(g)]
-		_path.clear()
-		_path.append(_spot_of(dst))
+		_route(_spot_of(dst))
 		return
 	# abliefern
 	var n: int = _carry["got"]

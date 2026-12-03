@@ -1,6 +1,6 @@
 ## Belagerungen kommen nachts: ab Nacht 2 jede Nacht (Balancing 30.11., vorher 2, 4, 6, 8) und immer in der letzten Nacht (Config.nights_to_win).
 ## Ablauf:
-##   1. Warnung: Steht eine Hundehütte, bellt der Hund Config.dog_warning (15 s) vor der Nachtruhe (Wunsch Max,
+##   1. Warnung: Steht eine Hundehütte, bellt der Hund Config.dog_warning (5 s) vor der Nachtruhe (Wunsch Max,
 ##      achter Chat – ersetzt das unruhige Flackern und Grollen). Ohne Hund gibt es nur die Meldung am Morgen.
 ##      Die Bewohner draußen kommen weiterhin Config.siege_warning (30 s) vorher heim.
 ##   2. Mit der Nachtruhe läutet die Glocke: Gegner erscheinen vor dem Tor und schlagen darauf ein.
@@ -249,7 +249,7 @@ func _defend(delta: float) -> void:
 	_defense_t = Config.resident_defense_interval / n
 	var shooter: Node3D = shooters[_rng.randi() % shooters.size()]
 	var best: Node3D = null
-	var best_d := 20.0
+	var best_d: float = fortress.shot_range(20.0)   # ohne Pfeile: Steinwurf, kürzer
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
 			var d: float = e.global_position.distance_to(shooter.global_position)
@@ -263,11 +263,7 @@ func _defend(delta: float) -> void:
 		dmg *= 2.0
 	dmg *= shooter.combat_factor()   # Kampftraining (v0.4)
 	shooter.train("kampf", Config.combat_xp_per_shot)   # wer kämpft, wird besser (Wunsch Max)
-	var arrow := Node3D.new()
-	arrow.set_script(ArrowScript)
-	fortress.add_child(arrow)
-	arrow.global_position = shooter.global_position + Vector3(0, 1.2, 0)
-	arrow.launch(best, dmg, {}, self)
+	fortress.shoot(self, shooter.global_position + Vector3(0, 1.2, 0), best, dmg)   # 1 Pfeil (sonst Stein)
 	Sfx.play_at("shoot", shooter.global_position, -10.0)
 
 

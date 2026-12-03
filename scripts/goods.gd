@@ -54,7 +54,7 @@ const DEFS := {
 	"boegen": {"name": "Bögen", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.55, 0.35, 0.18)},
 	"ruestung": {"name": "Ausrüstung", "group": "Waffen & Versorgung", "stage": 5, "color": Color(0.5, 0.52, 0.58)},   # für den Held
 	"speere": {"name": "Speere", "group": "Waffen & Versorgung", "stage": 2, "color": Color(0.6, 0.55, 0.45)},
-	"pfeile": {"name": "Pfeile", "group": "Waffen & Versorgung", "stage": 2, "color": Color(0.7, 0.6, 0.45)},
+	"pfeile": {"name": "Pfeile", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.7, 0.6, 0.45)},
 	"heilkraeuter": {"name": "Heilkräuter", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.4, 0.75, 0.4)},
 	"traenke": {"name": "Heiltränke", "group": "Waffen & Versorgung", "stage": 3, "color": Color(0.85, 0.25, 0.3)},   # Alchemist, für den Held
 }
@@ -64,6 +64,23 @@ const DEFS := {
 ## Etappe 9: Was verdirbt (Fleisch, Milch, Fisch), wird zuerst gegessen – Haltbares (Käse, Räucherfleisch) zuletzt.
 const EAT_ORDER := ["pilze", "fisch", "obst", "eier", "milch", "gemuese", "fleisch", "honig", "brei", "brot", "kaese",
 		"raeucherfleisch", "bier"]
+
+## Wirkung der Sorten (Wunsch Max, neunter Chat): [Sättigung als Vielfaches von Config.meal_satiety, Energie sofort].
+## Besonderheiten (Gemüse heilt, Milch lässt Kinder wachsen, Honig hebt die Stimmung) stehen in resident._eat().
+const FOOD_EFFECT := {
+	"pilze": [0.8, 0.0], "brei": [1.0, 5.0], "gemuese": [0.9, 5.0], "obst": [0.7, 15.0], "eier": [0.9, 10.0],
+	"fisch": [1.0, 10.0], "milch": [0.8, 5.0], "fleisch": [1.4, 15.0], "brot": [1.3, 10.0], "kaese": [1.3, 10.0],
+	"raeucherfleisch": [1.6, 20.0], "honig": [0.6, 25.0], "bier": [0.5, 0.0],
+}
+
+
+static func satiety_of(id: String) -> float:
+	return FOOD_EFFECT.get(id, [1.0, 0.0])[0]
+
+
+static func energy_of(id: String) -> float:
+	return FOOD_EFFECT.get(id, [1.0, 0.0])[1]
+
 
 ## Etappe 9: Diese Güter verderben langsam im Lager (Config.spoil_per_day) – Salz macht sie haltbar.
 const SPOILS := ["fleisch", "milch", "fisch", "obst"]   # Stufe 8: Obst auch; Töpfe bremsen das Verderben

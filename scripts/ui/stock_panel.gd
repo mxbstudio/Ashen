@@ -93,8 +93,8 @@ func _rebuild() -> void:
 			_box.add_child(_row(r[0], r[1]))
 	_animal_rows()
 	# Etappe 9: Vielfalt, Kleidung, Kirche – was die Stimmung hebt
-	var mood := ["Essen: %d Sorten" % fortress.food_variety() + (" → Stimmung +%d" % roundi(fortress.variety_mood())
-			if fortress.variety_mood() > 0.0 else " (ab %d gibt es Stimmung)" % (Config.variety_free + 1))]
+	var mood := ["Essen: %d Sorten im Lager · Abwechslung im Schnitt %.1f/%d (ab %d Sorten schneller und zufriedener)" % [
+			fortress.food_variety(), fortress.diet_average(), Config.diet_meals, Config.diet_free + 1]]
 	if fortress.clothed["stoff"] or fortress.clothed["leder"]:
 		mood.append("gut gekleidet: %s" % " und ".join((["Stoff"] if fortress.clothed["stoff"] else [])
 				+ (["Leder"] if fortress.clothed["leder"] else [])))
@@ -114,6 +114,9 @@ func _rebuild() -> void:
 		for g in away:
 			parts.append("%d %s" % [int(away[g]), Goods.name_of(g)])
 		_box.add_child(UiStyle.label("Noch nicht am Lagerplatz (an Gebäuden oder unterwegs): " + ", ".join(parts),
+				22, Color(0.8, 0.9, 1.0, 0.8)))
+	if fortress.arrows_lying() > 0:
+		_box.add_child(UiStyle.label("Pfeile am Boden: %d – Bewohner sammeln sie bei Tag ein" % fortress.arrows_lying(),
 				22, Color(0.8, 0.9, 1.0, 0.8)))
 	var carriers := 0
 	for r in fortress.residents:
