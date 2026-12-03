@@ -276,7 +276,7 @@ func _people() -> Control:
 			traits.append("%s (%s)" % [ResidentData.trait_name(t), ResidentData.trait_desc(t)])
 		var line := "%s%s · %s %d" % [r.res_name, " (Kind)" if r.is_child() else "", ResidentData.mood_word(r.mood), roundi(r.mood)]
 		var extra := []
-		if r.state == 9 and r.activity != "":
+		if (r.state == 9 or r.state == 13) and r.activity != "":
 			extra.append("jetzt: " + r.activity)
 		elif not r.is_child():
 			extra.append(_job_text(r))
@@ -293,6 +293,9 @@ func _people() -> Control:
 			needs.append("Haus (Vorrat %d)" % int(r.pantry))
 		elif not r.is_child():
 			needs.append("kein Haus (%d/%d Holz)" % [r.house_wood, Config.house_wood])
+		if r.is_patrol():
+			var miss: String = r.patrol_missing()
+			needs.append("Patrouille: " + ("Speer und Bogen" if miss == "" else "es fehlt " + miss))
 		if r.has_dagger:
 			needs.append("Steindolch")
 		elif r.dagger_wood + r.dagger_stone > 0:

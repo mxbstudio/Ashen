@@ -298,6 +298,28 @@ var cost_alchemist := 8            # Alchemist: Holz + Stein + Lehm
 var cost_alchemist_stone := 4
 var cost_alchemist_clay := 3
 var cost_doghouse := 5             # Hundehütte: Holz
+# Friedhof (elfter Chat, Wunsch Max): ab Ausbaustufe 2, Gräber ziehen hierher, Trauernde besuchen das Grab
+var cost_cemetery := 6              # Holz
+var cost_cemetery_stone := 4
+var cemetery_graves := 12           # Gräber je Stufe
+var cemetery_grief := 0.5           # Trauer vergeht für alle so viel schneller (+50 %)
+var grave_visit_grief := 60.0       # Grabbesuch: so viele s Trauer weniger …
+var grave_visit_mood := 4.0         # … und Stimmung +
+# Patrouillen (elfter Chat, Wunsch Max): Wachstube ab Ausbaustufe 3, laufen nur draußen vor der Mauer
+var cost_guardhouse := 10           # Holz
+var cost_guardhouse_stone := 4
+var patrol_per_level := 2           # Plätze je Stufe der Wachstube
+var patrol_sight := 12.0            # m: so weit sehen sie Gegner
+var patrol_spear_damage := 5.0      # Speerstich (× Kampftraining)
+var patrol_stab_interval := 1.6     # s zwischen zwei Stichen (× Angriffstempo)
+var patrol_combat_max := 8          # Patrouillen lernen weiter als andere (sonst combat_max)
+var patrol_train := 0.25            # Kampf-Übung je s auf Patrouille (Anteil echter Übung)
+var patrol_wait := 3.0              # s Halt an jedem Wegpunkt
+var patrol_flee_hp := 0.4           # darunter brechen sie ab und gehen heim
+var patrol_min_combat := 2.0        # Ausbildung: erst ab dieser Kampf-Stufe geht er hinaus (vorher Übungsplatz)
+var patrol_engage_hp := 20.0        # Nahkampf nur gegen Gegner bis so viel Leben je Patrouille in der Nähe (sonst Abstand + Bogen)
+var patrol_keep_away := 7.0         # m Abstand zu starken Gegnern
+var patrol_heal_first := 0.9        # verletzt heimgekommen: erst ab so viel Leben wieder hinaus
 var dog_warning := 5.0             # s: so lange vor einer Belagerung bellt der Hund (neunter Chat: vorher 15)
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---

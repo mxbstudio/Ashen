@@ -288,6 +288,8 @@ func _desc(kind: String) -> String:
 		"festground": return "Maibaum und Tische: hier feiert das Dorf das Dorffest (im Lager-Menü ansetzen)"
 		"herbgarden": return "1 Kräuterfrau: Heilkräuter für den Alchemisten"
 		"alchemist": return "%s – der Held füllt am Feuer seine Tränke aus dem Lager auf" % Building.recipe_text(kind)
+		"cemetery": return "Die Gräber ziehen hierher (%d Plätze). Trauer vergeht schneller, Trauernde besuchen das Grab" % Config.cemetery_graves
+		"guardhouse": return "Patrouillen (2 Plätze): mit Speer und Bogen aus dem Lager draußen vor der Mauer unterwegs, schützen die Sammler"
 		"doghouse": return "Ein Hund zieht ein. Er bellt %d s, bevor eine Belagerung beginnt – ohne Hund keine Warnung" % int(Config.dog_warning)
 		"timber": return "%d Betten für Bewohner ohne Haus, sicher und gemütlich (Stimmung +%d)" % [
 				Config.timber_beds, int(Config.timber_mood)]
