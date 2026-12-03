@@ -6,7 +6,8 @@
 extends Node3D
 
 const CELL := 4.0                  # Rastergröße für die schnelle "nächster Baum"-Suche
-const LABEL_TIME := 3.0            # s, so lange bleibt die Holz-Anzeige nach dem letzten Hieb
+const LABEL_TIME := 3.0
+const STUMP_WOOD := 2              # ein Stumpf gibt beim Ausrupfen so viel Holz            # s, so lange bleibt die Holz-Anzeige nach dem letzten Hieb
 
 var _pos := PackedVector3Array()
 var _height := PackedFloat32Array()
@@ -50,12 +51,23 @@ func tree_pos(i: int) -> Vector3:
 	return _pos[i]
 
 
+## Holz: voller Baum (_wood > 0) – oder ein Stumpf zum Ausrupfen (Wunsch Max, elfter Chat: zählt als 2 Holz).
+## _wood: > 0 Baum, 0 Stumpf, −1 halb ausgerupft, ≤ −2 weg (die Försterei kann dort neu pflanzen).
 func has_wood(i: int) -> bool:
-	return i >= 0 and i < _wood.size() and _wood[i] > 0
+	return i >= 0 and i < _wood.size() and (_wood[i] > 0 or is_stump(i))
 
 
-## Nächster Baum mit Holz im Umkreis (oder -1).
+func is_stump(i: int) -> bool:
+	return i >= 0 and i < _wood.size() and _wood[i] <= 0 and _wood[i] > -STUMP_WOOD and not _grow.has(i)
+
+
+## Nächster Baum mit Holz im Umkreis (oder -1). Volle Bäume zuerst, sonst ein Stumpf zum Ausrupfen.
 func nearest(at: Vector3, radius: float, min_z := -INF) -> int:
+	var t := _nearest(at, radius, min_z, false)
+	return t if t >= 0 else _nearest(at, radius, min_z, true)
+
+
+func _nearest(at: Vector3, radius: float, min_z: float, stumps: bool) -> int:
 	var best := -1
 	var best_d := radius
 	var c := _cell(at)
@@ -66,7 +78,7 @@ func nearest(at: Vector3, radius: float, min_z := -INF) -> int:
 			if not _grid.has(key):
 				continue
 			for i in _grid[key]:
-				if _wood[i] <= 0 or _pos[i].z < min_z:
+				if (not is_stump(i) if stumps else _wood[i] <= 0) or _pos[i].z < min_z:
 					continue
 				var d := Vector2(_pos[i].x - at.x, _pos[i].z - at.z).length()
 				if d < best_d:
@@ -79,10 +91,13 @@ func nearest(at: Vector3, radius: float, min_z := -INF) -> int:
 func take_one(i: int) -> bool:
 	if not has_wood(i):
 		return false
+	var stump := _wood[i] <= 0
 	_wood[i] -= 1
 	_show_label(i)
 	if _wood[i] <= 0:
-		_set_visual(i)   # bleibt als Stumpf stehen
+		_set_visual(i)   # bleibt als Stumpf stehen – bzw. der Stumpf wird kleiner / ist ausgerupft
+	if stump and _wood[i] <= -STUMP_WOOD and _labels.has(i):
+		_labels[i][0].text = "ausgerupft"
 	return true
 
 
@@ -152,7 +167,7 @@ func _show_label(i: int) -> void:
 		l.modulate = Color(1, 0.85, 0.6, 0.9)
 		add_child(l)
 		l.global_position = _pos[i] + Vector3(0, minf(_height[i], 4.0) + 0.4, 0)
-	l.text = "Baum: %d Holz" % _wood[i] if _wood[i] > 0 else "gefällt"
+	l.text = "Baum: %d Holz" % _wood[i] if _wood[i] > 0 else ("gefällt" if _wood[i] == 0 else "Stumpf: %d Holz" % (_wood[i] + STUMP_WOOD))
 	_labels[i] = [l, LABEL_TIME]
 
 
@@ -168,9 +183,15 @@ func _trunk_transform(i: int) -> Transform3D:
 		var s := lerpf(0.12, 0.9, k)
 		var sb := Basis(Vector3.UP, _yaw[i]).scaled(Vector3(0.4 + 0.6 * k, _height[i] / 3.0 * s, 0.4 + 0.6 * k))
 		return Transform3D(sb, p).translated_local(Vector3(0, 1.5, 0))
+	if _wood[i] <= -STUMP_WOOD:
+		return Transform3D(Basis().scaled(Vector3.ONE * 0.001), p)   # ausgerupft: nichts mehr zu sehen
 	if _wood[i] <= 0:
-		# Stumpf: kurz und etwas breiter
-		return Transform3D(Basis(Vector3.UP, _yaw[i]).scaled(Vector3(1.2, 0.14, 1.2)), p + Vector3(0, 0.2, 0))
+		# Stumpf: kurz und etwas breiter (halb ausgerupft: kleiner und schief)
+		var half := _wood[i] < 0
+		var sb := Basis(Vector3.UP, _yaw[i]).scaled(Vector3(1.0, 0.09, 1.0) if half else Vector3(1.2, 0.14, 1.2))
+		if half:
+			sb = Basis(Vector3(1, 0, 0), 0.35) * sb
+		return Transform3D(sb, p + Vector3(0, 0.15 if half else 0.2, 0))
 	var b := Basis(Vector3.UP, _yaw[i]).scaled(Vector3(1, _height[i] / 3.0, 1))
 	return Transform3D(b, p).translated_local(Vector3(0, 1.5, 0))
 

@@ -5,7 +5,6 @@
 ## - Bewohner bringen von selbst Holz, wenn sie bald ausgeht (siehe fortress.gd / resident.gd)
 extends "res://scripts/zones/torch_post.gd"
 
-var courier: Node3D = null         # Bewohner, der gerade Holz hierher bringt
 var depot: Node3D                  # Lagerplatz daneben: hier kann der Hüter einen Haufen machen, Karren holen ihn ab
 
 

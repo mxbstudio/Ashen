@@ -12,6 +12,60 @@ var _bell_flash := 0.0
 const BAR_W := 230.0
 const BAR_H := 26.0
 const MARGIN := 16.0
+const TOPBAR_H := 38.0     # Rohstoff-Leiste ganz oben (Wunsch Max, elfter Chat)
+const LINE_SHIFT := 4.0
+const TOPBAR_GOODS := ["holz", "bretter", "stein", "lehm", "nahrung", "getreide", "eisen", "werkzeug", "pfeile", "speere", "boegen"]    # die Zeilen oben links rücken dafür je 4 px zusammen
+
+
+## Rohstoff-Leiste oben in der Mitte: je Gut ein Farbfeld mit Kürzel und die Menge im Lager.
+## Nur die wichtigsten Rohstoffe (TOPBAR_GOODS, ab ihrer Ausbaustufe), Essbares zusammen als „Nahrung“. Alles andere: Lager-Menü.
+func _draw_resource_bar(font: Font) -> void:
+	if fortress == null:
+		return
+	var items := []
+	for id in TOPBAR_GOODS:
+		var n: int = int(fortress.food) if id == "nahrung" else int(fortress.amount(id))
+		var st: int = 1 if id == "nahrung" else int(Goods.DEFS[id]["stage"])
+		if st > fortress.stage() and n < 1:
+			continue   # kommt erst auf einer späteren Ausbaustufe
+		if id == "nahrung":
+			items.append(["Na", Color(0.45, 0.85, 0.55), n])
+		else:
+			items.append([Goods.name_of(id).substr(0, 2), Goods.color_of(id), n])
+	if items.is_empty():
+		return
+	var fs := 19
+	var box := 22.0
+	var widths := []
+	for it in items:
+		widths.append(box + 4.0 + font.get_string_size(str(it[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 12.0)
+	var col := UiStyle.column(size)
+	var max_w := col.size.x - 400.0   # links steht die Build-Nummer – beidseitig Platz lassen
+	var rows := [[]]
+	var row_w := [0.0]
+	for i in items.size():
+		if row_w[-1] + widths[i] > max_w and not rows[-1].is_empty():
+			rows.append([])
+			row_w.append(0.0)
+		rows[-1].append(i)
+		row_w[-1] += widths[i]
+	var y := 4.0
+	for r in rows.size():
+		var x: float = (size.x - row_w[r]) / 2.0
+		draw_rect(Rect2(x - 6.0, y - 2.0, row_w[r] + 4.0, box + 4.0), Color(0, 0, 0, 0.45))
+		for i in rows[r]:
+			var it: Array = items[i]
+			var c: Color = it[1]
+			draw_rect(Rect2(x, y, box, box), c)
+			var dark := c.get_luminance() > 0.55
+			var ab: String = it[0]
+			var aw := font.get_string_size(ab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			draw_string(font, Vector2(x + (box - aw) / 2.0, y + 16.5), ab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
+					Color(0.08, 0.06, 0.05) if dark else Color(1, 1, 1, 0.95))
+			draw_string(font, Vector2(x + box + 4.0, y + 18.5), str(it[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+					Color(0.95, 0.92, 0.85, 0.95))
+			x += widths[i]
+		y += box + 6.0
 
 var _t := 0.0
 var _slot_flash := {}      # Feld-Nummer -> Restzeit des Aufblitzens
@@ -89,7 +143,8 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var col := UiStyle.column(size)
 	var x := col.end.x - BAR_W - MARGIN
-	var y := MARGIN + 6.0
+	var y := MARGIN + 6.0 + TOPBAR_H
+	_draw_resource_bar(font)
 	_draw_player_bars(font)   # Leben, Laterne, Wahn direkt an der Spielfigur
 	if player.potions_on():
 		draw_string(font, Vector2(x, y + 22), "Tränke: %d / %d" % [player.potions, player.potions_max()],
@@ -341,8 +396,8 @@ func _draw_fortress(font: Font) -> void:
 	if fortress == null:
 		return
 	var x := UiStyle.column(size).position.x + MARGIN
-	var y := 40.0
-	draw_rect(Rect2(x - 6, y - 4, 400, 222), Color(0, 0, 0, 0.4))
+	var y := 40.0 + TOPBAR_H - 4.0 * LINE_SHIFT   # Platz für die Rohstoff-Leiste (Zeilen dafür etwas enger)
+	draw_rect(Rect2(x - 6, y - 4, 400, 222 - 5.0 * LINE_SHIFT), Color(0, 0, 0, 0.4))
 	var secs := int(fortress.wood_seconds_left())
 	var low_wood: bool = fortress.wood < 5
 	var blink := 0.5 + 0.5 * sin(_t * 8.0)
@@ -355,7 +410,7 @@ func _draw_fortress(font: Font) -> void:
 	var low_food: bool = fortress.food < 3 or food_days < 2.0
 	var food_col := Color(0.6, 1, 0.85) if not low_food else Color(1, 0.25, 0.15).lerp(Color(0.6, 1, 0.85), blink)
 	var seed: int = int(fortress.amount("saatgut"))
-	draw_string(font, Vector2(x, y + 60), "Essen: %d (%s) · Getreide %d%s" % [int(fortress.food),
+	draw_string(font, Vector2(x, y + 60 - 1 * LINE_SHIFT), "Essen: %d (%s) · Getreide %d%s" % [int(fortress.food),
 			"%d Tage" % int(food_days) if food_days >= 2.0 else ("1 Tag" if food_days >= 1.0 else "< 1 Tag"),
 			int(fortress.amount("getreide")), " · Saat %d" % seed if seed > 0 else ""],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 24, food_col)
@@ -364,7 +419,7 @@ func _draw_fortress(font: Font) -> void:
 	if player.madness.lie_amount() > 0.0:
 		shown_res = maxi(0, shown_res + (1 if sin(_t * 2.3) > 0.0 else -2))
 	var avg: float = fortress.average_mood()
-	draw_string(font, Vector2(x, y + 96), "Stufe %d · Bewohner %d/%d%s · %s" % [fortress.stage(), shown_res,
+	draw_string(font, Vector2(x, y + 96 - 2 * LINE_SHIFT), "Stufe %d · Bewohner %d/%d%s · %s" % [fortress.stage(), shown_res,
 			fortress.stage_max_residents(), " (%d drau.)" % outside if outside > 0 else "", ResidentData.mood_word(avg)],
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 24, ResidentData.mood_color(avg) if fortress.residents.size() > 0 else Color(0.9, 0.85, 0.8))
 	# Fackeln draußen: wie viele brennen? Rot blinkend, wenn eine angegriffen wird.
@@ -393,19 +448,19 @@ func _draw_fortress(font: Font) -> void:
 			if not miss.is_empty():
 				line4 = "Für Stufe %d: %s" % [fortress.stage() + 1, ", ".join(miss)]
 				torch_col = Color(0.85, 0.9, 0.7)
-	draw_string(font, Vector2(x, y + 132), line4, HORIZONTAL_ALIGNMENT_LEFT, 400, 24 if line4.length() < 30 else 19, torch_col)
+	draw_string(font, Vector2(x, y + 132 - 3 * LINE_SHIFT), line4, HORIZONTAL_ALIGNMENT_LEFT, 400, 24 if line4.length() < 30 else 19, torch_col)
 	var tools_left := int(fortress.amount("werkzeug"))
 	var tools_col := Color(0.82, 0.82, 0.92) if tools_left > 0 else Color(1, 0.45, 0.35)
-	draw_string(font, Vector2(x, y + 168), "Stein %d · Bögen %d · Pfeile %d · Werkzeug %d" % [int(fortress.stone),
+	draw_string(font, Vector2(x, y + 168 - 4 * LINE_SHIFT), "Stein %d · Bögen %d · Pfeile %d · Werkzeug %d" % [int(fortress.stone),
 			fortress.bows_total(), int(fortress.amount("pfeile")), tools_left], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, tools_col)
 	# Uhr: Tag, Phase, Restzeit der Phase
 	var left := int(fortress.phase_left())
 	var pcol: Color = {"work": Color(1, 0.9, 0.6), "free": Color(0.6, 0.9, 1.0), "night": Color(0.7, 0.7, 1.0)}[fortress.phase()]
 	var clock_txt := "Tag %d/%d · %s %d:%02d" % [fortress.day, Config.nights_to_win, fortress.phase_name(), left / 60, left % 60]
-	draw_string(font, Vector2(x, y + 204), clock_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, pcol)
+	draw_string(font, Vector2(x, y + 204 - 5 * LINE_SHIFT), clock_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, pcol)
 	# Sonne/Mond hinter der Uhr
 	var n: float = Lights.night
-	var icon := Vector2(x + font.get_string_size(clock_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 20, y + 196)
+	var icon := Vector2(x + font.get_string_size(clock_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 20, y + 196 - 5 * LINE_SHIFT)
 	var blood: bool = siege != null and (siege.siege_tonight() or siege.active)   # Belagerungsnacht: roter Mond
 	if n < 0.5:
 		draw_circle(icon, 9.0, Color(1.0, 0.82, 0.45, 1.0 - n))

@@ -17,13 +17,21 @@ const HpBar := preload("res://scripts/hp_bar.gd")
 const DamageNumber := preload("res://scripts/damage_number.gd")
 const ArrowScript := preload("res://scripts/arrow.gd")
 
-enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, CART_OUT, DROP, DEFEND, LIFE, CARRY, BUILD, HELP }
+enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, CART_OUT, DROP, DEFEND, LIFE, CARRY, BUILD, HELP, PATROL }
 
 const GATE_IN := Vector3(0, 0, -9.5)     # innen vor dem Tor
 const GATE_OUT := Vector3(0, 0, -15.0)   # draußen vor dem Tor
 
 var job: Node3D = null             # Gebäude, in dem er arbeitet (oder null)
 var _in_shelter := false           # schläft heute Nacht im Unterstand
+var sleep_q := -1.0                # Schlafqualität der letzten Nacht (0–1,15; −1 = noch nicht geschlafen), elfter Chat
+var mourns := ""                   # um wen er trauert (Grabbesuch auf dem Friedhof)
+var patrol_spear := false          # Patrouille: eigener Speer aus dem Lager (elfter Chat)
+var _patrol_target: Node3D = null
+var _patrol_scan := 0.0
+var _patrol_wait := 0.0
+var _patrol_i := 0
+var sleep_place := ""              # wo er zuletzt geschlafen hat ("Haus", "Fachwerkhaus", "Unterstand", "am Feuer")
 var zone_id := ""                  # Zonen-Arbeit: in welcher Zone ("" = keine)
 var zone_kind := ""                # "wood" (Holzfäller), "food" (Sammler) oder "stone" (Steinbrecher)
 var _alt_zone := ""                # Ausweich-Arbeit: in der eigenen Zone ist nichts mehr zu holen -> hilft hier
@@ -87,6 +95,7 @@ var _bow_mesh: MeshInstance3D
 var _shoot_cd := 0.0
 var _delivery: Node3D = null        # Feuerstelle, zu der er Holz bringt
 var _delivery_wood := 0
+var _delivery_good := "holz"        # was er bringt: Holz, Holzkohle (Laterne) oder eine Laterne (elfter Chat)
 var _work_after_delivery := false  # Holzfäller: nach dem Abliefern weiterarbeiten
 var _tend: Node3D = null            # Fackel/Feuerstelle, an der er gerade nebenbei nachlegt
 var _tend_prev := 0                 # was er vorher gemacht hat
@@ -190,6 +199,10 @@ func setup_identity(d: Dictionary) -> void:
 	grief = float(d.get("grief", 0.0))
 	satiety = float(d.get("satiety", _rng.randf_range(45.0, 95.0)))   # verschieden satt -> essen nicht alle gleichzeitig
 	energy = float(d.get("energy", 100.0))
+	sleep_q = float(d.get("sleep_q", -1.0))
+	mourns = str(d.get("mourns", ""))
+	patrol_spear = bool(d.get("patrol_spear", false))
+	sleep_place = str(d.get("sleep_place", ""))
 	pocket_arrows = int(d.get("pocket_arrows", 0))
 	var dg: Array = d.get("dagger", [false, 0, 0])
 	has_dagger = bool(dg[0])
@@ -214,6 +227,7 @@ func identity() -> Dictionary:
 	return {"name": res_name, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
 			"grief": grief, "hp": hp, "satiety": satiety, "energy": energy, "meals": meals.duplicate(), "combat": combat, "age": age,
 			"pantry": pantry, "house_wood": house_wood, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
+			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "patrol_spear": patrol_spear,
 			"dagger": [has_dagger, dagger_wood, dagger_stone],
 			"house": fort.huts.find(house) if fort and house else -1}
 
@@ -281,7 +295,7 @@ func train(cat: String, sec: float) -> void:
 		return
 	var before := skill_level(cat)
 	if cat == "kampf":
-		combat = minf(combat + sec / Config.train_seconds_per_level, Config.combat_max)
+		combat = minf(combat + sec / Config.train_seconds_per_level, combat_cap())
 	else:
 		skills[cat] = skills.get(cat, 0.0) + sec
 	var now := skill_level(cat)
@@ -353,10 +367,10 @@ func is_working() -> bool:
 	if on_break or _lying:
 		return false
 	match state:
-		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.CART_OUT, State.DROP, State.HELP:
+		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.CART_OUT, State.DROP, State.HELP, State.PATROL:
 			return true
 		State.LIFE:
-			return _act in ["chop", "build", "garden_build", "garden", "forage", "train", "dagger"]
+			return _act in ["chop", "build", "garden_build", "garden", "forage", "train", "dagger", "practice"]
 		State.HOME:
 			var f := _fort()
 			return job != null and is_instance_valid(job) and job.built and not job.resting \
@@ -391,6 +405,13 @@ func can_work() -> bool:
 func assign(building: Node3D) -> void:
 	if building == job:
 		return
+	if patrol_spear and (building == null or building.kind != "guardhouse"):
+		patrol_spear = false   # keine Patrouille mehr: der Speer kommt zurück ins Lager
+		var fo := _fort()
+		if fo:
+			fo.add_good("speere", 1.0)
+		if state == State.PATROL:
+			_go_home()
 	job = building
 	# Holzfäller-/Sammlerhütte: gearbeitet wird draußen hinter der Mauer, rund um die Hütte (wie in einer Zone)
 	if job and job.hut_kind() != "":
@@ -438,6 +459,10 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		_call_help(_from)
 	if state == State.HELP and hp > max_hp() * Config.help_flee_hp:
 		return   # wer hilft, kämpft weiter, bis er selbst schwer verletzt ist
+	if state == State.PATROL and hp > max_hp() * Config.patrol_flee_hp:
+		if _from != null and is_instance_valid(_from) and _from.is_in_group("enemies"):
+			_patrol_target = _from   # Patrouille wehrt sich
+		return
 	# Angegriffen (Wunsch Max, achter Chat): jeder flieht ins Dorf – weg vom Angreifer, nach hinten ins Lager
 	# (draußen erst durchs Tor). Wachen und Schützen auf dem Turm halten ihren Platz.
 	if _from != null and is_instance_valid(_from) and not is_guard() and state != State.DEFEND:
@@ -601,6 +626,8 @@ func _process(delta: float) -> void:
 			_build_step(delta)
 		State.HELP:
 			_help_step(delta)
+		State.PATROL:
+			_patrol_step(delta)
 		State.DROP:
 			if not can_work() or not is_instance_valid(_depot):
 				_go_home()
@@ -615,6 +642,15 @@ func _home(delta: float) -> void:
 		hp = minf(hp + rate * delta, max_hp())
 		_hp_bar.set_fraction(hp / max_hp())
 	_wait -= delta
+	if _wait <= 0.0 and _wants_arrow_trip() and not is_exposed():
+		_path_to(_fort().stockpile.drop_spot(_rng))
+		state = State.BACK   # bringt die Pfeile zum Lagerplatz, dann zurück
+		activity = "bringt %d Pfeile zum Lager" % pocket_arrows
+		return
+	if is_patrol() and _wait <= 0.0:
+		if _patrol_ready():
+			_start_patrol()
+			return
 	if can_work() and _wait <= 0.0 and hp >= max_hp() * 0.6:
 		# erst schauen, ob dort überhaupt eine freie Stelle ist (sonst läuft er umsonst hin und her)
 		var fz := _fort()
@@ -773,6 +809,7 @@ func _go_home() -> void:
 
 ## Am Feuer angekommen: Ladung abgeben.
 func _arrive_home() -> void:
+	_drop_pocket_arrows()
 	state = State.HOME
 	_fleeing = false
 	_wait = 2.0
@@ -802,11 +839,14 @@ func _arrive_home() -> void:
 # --- Feuerstellen mit Holz versorgen ------------------------------------------------
 
 ## Von der Festung losgeschickt: n Holz (schon aus dem Lager genommen) zur Feuerstelle bringen.
-func start_delivery(pit: Node3D, n: int) -> void:
+func start_delivery(pit: Node3D, n: int, good := "holz") -> void:
 	_delivery_wood = n
+	_delivery_good = good
 	_work_after_delivery = false
 	_head_to_pit(pit)
-	_number("bringt Holz", Color(1, 0.8, 0.5))
+	_number("bringt " + {"holz": "Holz", "holzkohle": "Holzkohle", "laterne": "eine Laterne"}.get(good, good), Color(1, 0.8, 0.5))
+	if good != "holz":
+		_load_mat.albedo_color = Goods.color_of(good)
 
 
 func _head_to_pit(pit: Node3D) -> void:
@@ -823,11 +863,17 @@ func _head_to_pit(pit: Node3D) -> void:
 
 
 func _finish_delivery() -> void:
-	var n := mini(_delivery_wood, _delivery.wood_space())
-	if n > 0:
-		_delivery.add_wood(n)
-		_number("+%d Holz ins Feuer" % n, Color(1, 0.75, 0.45))
-	_delivery_wood -= n
+	if _delivery_good == "laterne":
+		if not _delivery.lantern:
+			_delivery.make_lantern()
+			_number("Laterne eingesetzt", Color(1, 0.9, 0.6))
+			_delivery_wood = 0
+	else:
+		var n := mini(_delivery_wood, _delivery.wood_space())
+		if n > 0:
+			_delivery.add_wood(n)
+			_number("+%d %s" % [n, "Holzkohle in die Laterne" if _delivery_good == "holzkohle" else "Holz ins Feuer"], Color(1, 0.75, 0.45))
+		_delivery_wood -= n
 	_delivery.courier = null
 	_delivery = null
 	_after_delivery()
@@ -843,9 +889,15 @@ func _abort_delivery() -> void:
 
 func _after_delivery() -> void:
 	if _delivery_wood > 0:
-		cargo = _delivery_wood
-		cargo_kind = "wood"
+		if _delivery_good == "holz":
+			cargo = _delivery_wood
+			cargo_kind = "wood"
+		else:
+			var fo := _fort()
+			if fo:
+				fo.add_good(_delivery_good, float(_delivery_wood))   # Holzkohle/Laterne zurück ins Lager
 	_delivery_wood = 0
+	_delivery_good = "holz"
 	if _work_after_delivery and can_work() and cargo == 0:
 		_work_after_delivery = false
 		state = State.WORK
@@ -872,10 +924,15 @@ func _torch_to_tend() -> Node3D:
 		return null
 	var fort := get_tree().get_first_node_in_group("fortress")
 	var has_wood: bool = (cargo_kind == "wood" and cargo > 0) or (fort and fort.spendable("wood") >= 1)
-	if not has_wood:
+	var has_coal: bool = fort != null and fort.amount("holzkohle") >= 1.0
+	if not has_wood and not has_coal:
 		return null
 	for t in get_tree().get_nodes_in_group("torches") + get_tree().get_nodes_in_group("fire_pits"):
 		if not t.built or t.wood_space() < 1 or t.fuel >= t.max_fuel() * Config.tend_below:
+			continue
+		if (t.lantern and not has_coal) or (not t.lantern and not has_wood):
+			continue
+		if t.courier and is_instance_valid(t.courier):
 			continue
 		if t.tender and is_instance_valid(t.tender):
 			continue
@@ -906,6 +963,13 @@ func _tend_step(delta: float) -> void:
 	if _tend_t < 1.2:
 		return   # kurz nachlegen
 	var fort := get_tree().get_first_node_in_group("fortress")
+	if _tend.lantern:
+		if fort and fort.amount("holzkohle") >= 1.0:
+			fort.add_good("holzkohle", -1.0)   # die Laterne brennt Holzkohle
+			_tend.add_wood(1)
+			_number("+1 Holzkohle nachgelegt", Color(1, 0.75, 0.45))
+		_end_tend(true)
+		return
 	if cargo_kind == "wood" and cargo > 0:
 		cargo -= 1
 	elif fort and fort.spendable("wood") >= 1:
@@ -980,11 +1044,7 @@ func _follow_path(delta: float, speed: float) -> bool:
 ## entfernt (höchstens Config.arrow_detour m Umweg bis zum nächsten Wegpunkt), geht er kurz hin und nimmt sie mit.
 ## Drinnen im Lager kommen sie dann ins Lager. Nicht bei Belagerung, auf der Flucht, beim Tragen von Pfeilen oder als Kind.
 func _arrow_detour() -> void:
-	if pocket_arrows > 0 and global_position.z > -11.0:
-		var f0 := _fort()
-		if f0:
-			f0.add_good("pfeile", float(pocket_arrows))
-		pocket_arrows = 0
+	_drop_pocket_arrows()
 	if _detour_pile != null or _fleeing or is_child() or _path.is_empty() or pocket_arrows >= Config.arrow_carry \
 			or Config.arrow_detour <= 0.0 or state == State.DEFEND or _carry.get("good", "") == "pfeile":
 		return
@@ -1003,6 +1063,24 @@ func _arrow_detour() -> void:
 			_detour_pile = p
 			_path.push_front(pp)
 			return
+
+
+## Eingesammelte Pfeile (Wunsch Max, elfter Chat): kommen erst ins Lager, wenn er ohnehin am Lagerplatz vorbeikommt.
+## Ab Config.arrow_return_at Pfeilen geht er extra hin (_home bzw. Freizeit „arrows“).
+func _drop_pocket_arrows() -> void:
+	if pocket_arrows <= 0:
+		return
+	var f0 := _fort()
+	if f0 and f0.stockpile and _flat(global_position, f0.stockpile.global_position) < 4.0:
+		f0.add_good("pfeile", float(pocket_arrows))
+		_number("%d Pfeile abgegeben" % pocket_arrows, Color(1, 0.9, 0.7))
+		pocket_arrows = 0
+
+
+## Volle Tasche: extra zum Lagerplatz.
+func _wants_arrow_trip() -> bool:
+	var f0 := _fort()
+	return pocket_arrows >= Config.arrow_return_at and f0 != null and f0.stockpile != null and not is_child()
 
 
 func _take_pocket_arrows() -> void:
@@ -1288,7 +1366,7 @@ func stab() -> void:
 var _spear: MeshInstance3D
 
 
-func _spear_anim(delta: float) -> void:
+func _spear_anim(delta: float, at_post := true) -> void:
 	if _spear == null:
 		_spear = MeshInstance3D.new()
 		var c := CylinderMesh.new()
@@ -1305,7 +1383,10 @@ func _spear_anim(delta: float) -> void:
 		add_child(_spear)
 	_spear.visible = true
 	_stab_t = maxf(_stab_t - delta, 0.0)
-	global_position = _post + Vector3(0, 0, -0.5 * sin(_stab_t / 0.25 * PI))
+	if at_post:
+		global_position = _post + Vector3(0, 0, -0.5 * sin(_stab_t / 0.25 * PI))
+	else:
+		_spear.position.z = 0.3 + 0.5 * sin(_stab_t / 0.25 * PI)   # Patrouille: nur der Speer stößt vor
 
 
 
@@ -1485,7 +1566,14 @@ func _choose_act() -> String:
 		return "play"
 	if Zones.recalled(get_tree()):
 		return "social"
-	if bond_kind != "Paar" and _rng.randf() < 0.3:
+	if _wants_arrow_trip():
+		return "arrows"
+	# Eigener Antrieb (elfter Chat, Wunsch Max): zuerst das, was am meisten fehlt
+	if energy < Config.drive_tired and satiety >= 30.0:
+		return "sleep"    # müde: Nickerchen bzw. früh ins Bett
+	if mood < Config.drive_mood_low + (15.0 if has_trait("aengstlich") else 0.0) or grief > 0.0:
+		return _cheer_act(f)   # Stimmung heben: Gesellschaft, Kirche, Gasthaus
+	if bond_kind != "Paar" and _rng.randf() < (0.15 if has_trait("fleissig") else 0.3):
 		return "social"   # wer allein ist, sucht öfter Gesellschaft
 	if house == null and _no_chop <= 0.0:
 		if house_wood >= Config.house_wood and f.hut_for(self) != null:
@@ -1502,9 +1590,73 @@ func _choose_act() -> String:
 		return "forage"
 	if not has_dagger and _no_dagger <= 0.0 and _rng.randf() < Config.dagger_chance:
 		return "dagger"   # Freizeit-Projekt: eigener Steindolch (Holz und Stein selbst besorgt)
-	if combat < Config.combat_max and _rng.randf() < 0.35 + 0.5 * f.focus_eff("wehr"):
-		return "train"   # Fokus „Verteidigung“: öfter auf den Übungsplatz
+	# sonst üben (nur lernen, nichts herstellen – Max: Variante A): Kampf auf dem Übungsplatz oder an der Arbeitsstelle
+	var p := Config.drive_practice + (0.25 if has_trait("fleissig") else 0.0) - (0.2 if has_trait("aengstlich") else 0.0)
+	if _rng.randf() < p:
+		var cat := practice_cat()
+		if combat < combat_cap() and (cat == "" or _rng.randf() < 0.4 + 0.5 * f.focus_eff("wehr")):
+			return "train"   # Fokus „Verteidigung“: öfter auf den Übungsplatz
+		if cat != "":
+			return "practice"
 	return "social"
+
+
+## Was kann er an seiner Arbeitsstelle üben? "" = nichts (keine Arbeitsstelle im Dorf oder schon ausgelernt).
+func practice_cat() -> String:
+	if job == null or not is_instance_valid(job) or not job.built or job.kind == "tower":
+		return ""
+	var cat: String = job.skill_cat()
+	if cat == "" or cat == "kampf" or skill_level(cat) >= Config.skill_max:
+		return ""
+	return cat
+
+
+## Schlechte Stimmung oder Trauer: Kirche (Trost), Gasthaus oder Gesellschaft am Feuer.
+func _cheer_act(f: Node3D) -> String:
+	var opts := ["social"]
+	if has_trait("aengstlich"):
+		opts.append("social")   # Ängstliche suchen vor allem Gesellschaft
+	if f.church_mood() > 0.0:
+		opts.append("church")
+		if grief > 0.0:
+			opts.append_array(["church", "church"])
+	if f.eat_place()["tavern"] > 0:
+		opts.append("tavern")
+	if grief > 0.0 and mourns != "" and f._cemetery() != null and f.grave_of(mourns) != Vector3.INF:
+		return "grave"   # Friedhof: Trauernde besuchen das Grab
+	return opts[_rng.randi() % opts.size()]
+
+
+## Schlafqualität jetzt (Werte von Max): Ort + satt/hungrig, Kleidung, Paar im eigenen Haus, Belagerung.
+func sleep_quality() -> float:
+	var f := _fort()
+	var q := Config.sleep_q_fire
+	if house:
+		q = Config.sleep_q_home
+	elif _in_shelter:
+		q = Config.sleep_q_timber if f and f.in_timber_house(self) else Config.sleep_q_shelter
+	if satiety >= 60.0:
+		q += Config.sleep_fed_bonus
+	elif satiety < 40.0:
+		q -= Config.sleep_hungry_malus
+	if f:
+		for g in f.clothed:
+			if f.clothed[g]:
+				q += Config.sleep_clothes_bonus / 2.0
+		var sg := get_tree().get_first_node_in_group("siege")
+		if sg and sg.last_night == f.day and f.phase() != "work":
+			q -= Config.sleep_siege_malus
+	if house and bond_kind == "Paar" and house.residents.any(func(x): return is_instance_valid(x) and x.res_name == bond_name):
+		q += Config.sleep_couple_bonus
+	return clampf(q, 0.1, 1.15)
+
+
+## Für das Menü „Bewohner“: „hat gut geschlafen (Haus)“.
+func sleep_text() -> String:
+	if sleep_q < 0.0:
+		return ""
+	var w := "gut" if sleep_q >= 0.85 else ("mäßig" if sleep_q >= 0.65 else "schlecht")
+	return "hat %s geschlafen (%s, %d %%)" % [w, sleep_place, roundi(minf(sleep_q, 1.0) * 100)]
 
 
 func _start_act(a: String) -> void:
@@ -1526,7 +1678,10 @@ func _start_act(a: String) -> void:
 		"sleep":
 			var bed: Vector3 = f.shelter_bed(self) if house == null else Vector3.INF
 			_in_shelter = bed != Vector3.INF
-			activity = "schläft" + ("" if house else (" im Unterstand" if _in_shelter else " am Feuer"))
+			var timber: bool = _in_shelter and f.in_timber_house(self)
+			sleep_place = "Haus" if house else ("Fachwerkhaus" if timber else ("Unterstand" if _in_shelter else "am Feuer"))
+			activity = ("schläft" if f.phase() == "night" else ("macht ein Nickerchen" if energy >= 25.0 else "geht früh ins Bett")) \
+					+ ("" if house else (" im " + sleep_place if _in_shelter else " am Feuer"))
 			_path_to(house.bed_pos() if house else (bed if _in_shelter else _around(fire, 2.5, 3.5)))
 		"chop":
 			activity = "hackt Holz fürs eigene Haus (%d/%d)" % [house_wood, Config.house_wood]
@@ -1601,6 +1756,22 @@ func _start_act(a: String) -> void:
 		"garden":
 			activity = "erntet Gemüse im eigenen Garten"
 			_path_to(house.garden_pos())
+		"practice":
+			activity = "übt freiwillig: %s (Stufe %d)" % [SKILLS[practice_cat()], skill_level(practice_cat())]
+			_path_to(job.work_spot() + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8)))
+		"arrows":
+			activity = "bringt %d Pfeile zum Lager" % pocket_arrows
+			_path_to(f.stockpile.drop_spot(_rng))
+		"grave":
+			activity = "besucht das Grab von %s" % mourns
+			var gp: Vector3 = f.grave_of(mourns)
+			_path_to(gp if gp != Vector3.INF else f.kind_spot("cemetery"))
+		"church":
+			activity = "betet in der Kirche" if grief <= 0.0 else "sucht Trost in der Kirche"
+			_path_to(f.kind_spot("church") + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.6, 0.6)))
+		"tavern":
+			activity = "sitzt im Gasthaus"
+			_path_to(f.eat_place()["pos"])
 		"train":
 			activity = "trainiert für den Kampf (Stufe %d)" % int(combat)
 			_path_to(f.training_spot() + Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(0.8, 1.4)))
@@ -1649,10 +1820,15 @@ func _life_step(delta: float) -> void:
 				if not _follow_path(delta, _speed()):
 					return
 				_lie_down()
-			var k := Config.sleep_home_factor if house or _in_shelter else Config.sleep_fire_factor
+			# Schlafqualität (elfter Chat): bestimmt, wie schnell die Energie zurückkommt (1 = in einer Nacht ganz voll)
+			sleep_q = sleep_quality()
+			if f.phase() == "night" and not activity.begins_with("schläft"):
+				activity = "schläft" + ("" if house else (" im " + sleep_place if _in_shelter else " am Feuer"))
+			var k := minf(sleep_q, 1.0)
 			energy = minf(energy + delta * 100.0 / (Config.day_length * (1.0 - Config.work_share - Config.free_share)) * k, 100.0)
-			if f.phase() != "night":
-				_after_act()
+			var ph: String = f.phase()
+			if ph == "work" or (ph == "free" and energy >= 95.0):
+				_after_act()   # Morgen – oder nach dem Nickerchen ausgeschlafen
 		"chop":
 			_chop_step(delta, f)
 		"dagger":
@@ -1701,13 +1877,54 @@ func _life_step(delta: float) -> void:
 					pantry += got
 					_number("+%d Gemüse für zu Hause" % int(got), Color(0.6, 1, 0.5))
 				_after_act()
+		"practice":
+			var cat := practice_cat()
+			if cat == "":
+				_after_act()
+				return
+			if not _follow_path(delta, _speed()):
+				return
+			_act_t += delta
+			rotation.z = sin(_act_t * 9.0) * 0.08   # übt die Handgriffe – stellt aber nichts her
+			train(cat, delta)
+			if _act_t > Config.drive_practice_time:
+				rotation.z = 0.0
+				_after_act()
+		"arrows":
+			if _follow_path(delta, _speed()):
+				_drop_pocket_arrows()
+				_after_act()
+		"grave":
+			if not _follow_path(delta, _speed() * 0.8):
+				return
+			_act_t += delta
+			if _act_t > 12.0:
+				grief = maxf(grief - Config.grave_visit_grief, 0.0)
+				mood = minf(mood + Config.grave_visit_mood, 100.0)
+				if grief <= 0.0:
+					mourns = ""
+				_after_act()
+		"church", "tavern":
+			if not _follow_path(delta, _speed()):
+				return
+			_act_t += delta
+			if _act_t > (15.0 if _act == "church" else 12.0):
+				if _act == "church":
+					mood = minf(mood + Config.drive_church_mood, 100.0)
+					grief = maxf(grief - 30.0, 0.0)
+				else:
+					mood = minf(mood + Config.drive_social_mood, 100.0)
+					if f.amount("bier") >= 1.0:   # ein Krug Bier (wie zum Essen)
+						f.add_good("bier", -1.0)
+						mood = minf(mood + Config.beer_mood, 100.0)
+				_after_act()
 		"train":
 			if not _follow_path(delta, _speed()):
 				return
 			_act_t += delta
 			rotation.z = sin(_act_t * 12.0) * 0.12   # Schwertübungen
 			var before := int(combat)
-			combat = minf(combat + delta / Config.train_seconds_per_level, Config.combat_max)
+			combat = minf(combat + delta / Config.train_seconds_per_level, combat_cap())
 			if int(combat) > before:
 				_number("Kampf-Stufe %d" % int(combat), Color(1, 0.8, 0.5))
 				f.message.emit("%s hat trainiert: Kampf-Stufe %d" % [res_name, int(combat)])
@@ -1731,6 +1948,8 @@ func _life_step(delta: float) -> void:
 			if _act == "social":
 				f.courtship_tick(self, delta)
 			if _act_t > (20.0 if _act == "social" else 8.0):
+				if _act == "social":
+					mood = minf(mood + Config.drive_social_mood, 100.0)   # Gesellschaft tut gut
 				_after_act()
 		_:
 			_after_act()
@@ -1885,7 +2104,7 @@ func _call_help(enemy: Node3D) -> void:
 		if n >= Config.help_max:
 			return
 		if r == self or not r.is_alive() or r.is_child() or r.is_guard() or r._fleeing or r.is_sheltered() \
-				or r.state in [State.DEFEND, State.HELP] or r.hp < r.max_hp() * 0.6 or r.refuses():
+				or r.state in [State.DEFEND, State.HELP, State.PATROL] or r.hp < r.max_hp() * 0.6 or r.refuses():
 			continue
 		if (r.global_position.z > -12.0) != (global_position.z > -12.0):
 			continue
@@ -2207,3 +2426,143 @@ func _build_step(delta: float) -> void:
 	rotation.z = sin(_gather_t * 11.0) * 0.1   # hämmern
 	f.site_work(_site, delta * efficiency() * skill_factor("bauen") * f.tool_speed())
 	train("bauen", delta)
+
+
+## ---------------------------------------------------------------- Patrouillen (elfter Chat, Wunsch Max)
+## Arbeitet er in der Wachstube? Dann geht er in der Arbeitszeit mit Speer und Bogen draußen vor der Mauer auf Runde
+## (zu den Zonen, in denen gesammelt wird), greift Gegner in Config.patrol_sight an und kommt abends heim.
+func is_patrol() -> bool:
+	return job != null and is_instance_valid(job) and job.kind == "guardhouse" and job.built
+
+
+## Höchste Kampf-Stufe: Patrouillen lernen weiter.
+func combat_cap() -> float:
+	return float(Config.patrol_combat_max) if is_patrol() else float(Config.combat_max)
+
+
+## Ausgerüstet und bereit? Holt sich den Speer aus dem Lager (den Bogen verteilt die Festung, Patrouillen zuerst).
+func _patrol_ready() -> bool:
+	if combat < Config.patrol_min_combat and _fort() and _fort().phase() == "work" and hp >= max_hp() * 0.6 \
+			and satiety >= Config.hungry_below:
+		return true   # Ausbildung auf dem Übungsplatz geht auch ohne Ausrüstung
+	var f := _fort()
+	if f == null or f.phase() != "work" or Zones.recalled(get_tree()) or hp < max_hp() * Config.patrol_heal_first \
+			or satiety < Config.hungry_below or is_child():
+		return false
+	if not patrol_spear and f.amount("speere") >= 1.0:
+		f.add_good("speere", -1.0)
+		patrol_spear = true
+		_number("nimmt einen Speer", Color(0.9, 0.85, 0.6))
+	if not patrol_spear or not has_bow:
+		_wait = 5.0
+		return false
+	return true
+
+
+## Was fehlt der Patrouille? (für das Menü) "" = alles da.
+func patrol_missing() -> String:
+	var m := []
+	if not patrol_spear:
+		m.append("Speer")
+	if not has_bow:
+		m.append("Bogen")
+	return " und ".join(m)
+
+
+func _start_patrol() -> void:
+	_stand_up()
+	state = State.PATROL
+	_patrol_target = null
+	_patrol_wait = 0.0
+	_path.clear()
+	activity = "auf Patrouille"
+
+
+func _patrol_step(delta: float) -> void:
+	var f := _fort()
+	if f == null or f.phase() != "work" or Zones.recalled(get_tree()) or satiety < Config.hungry_below \
+			or hp < max_hp() * Config.patrol_flee_hp:
+		_patrol_target = null
+		if _spear:
+			_spear.visible = false
+		activity = ""
+		_go_home()
+		return
+	if combat < Config.patrol_min_combat:
+		# Ausbildung: erst auf dem Übungsplatz üben, dann hinaus
+		activity = "wird ausgebildet (Kampf %.1f / %d)" % [combat, int(Config.patrol_min_combat)]
+		if _path.is_empty() and global_position.distance_to(f.training_spot()) > 2.5:
+			_path_to(f.training_spot() + Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(0.8, 1.4)))
+		if not _follow_path(delta, _speed()):
+			return
+		train("kampf", delta)
+		rotation.z = sin(Time.get_ticks_msec() / 80.0) * 0.12
+		if combat >= Config.patrol_min_combat:
+			rotation.z = 0.0
+			_number("ausgebildet!", Color(1, 0.85, 0.45))
+		return
+	train("kampf", delta * Config.patrol_train)
+	_patrol_scan -= delta
+	if _patrol_scan <= 0.0:
+		_patrol_scan = 0.3
+		if _patrol_target == null or not is_instance_valid(_patrol_target) or not _patrol_target.is_alive():
+			_patrol_target = null
+			var best_d := Config.patrol_sight
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e.is_alive() and e.global_position.z < -12.0:   # nur draußen vor der Mauer
+					var d := global_position.distance_to(e.global_position)
+					if d < best_d:
+						best_d = d
+						_patrol_target = e
+	_spear_anim(delta, false)
+	var e := _patrol_target
+	if e != null and is_instance_valid(e) and e.is_alive() and is_exposed():
+		activity = "Patrouille: kämpft"
+		_path.clear()
+		var d := global_position.distance_to(e.global_position)
+		if float(e.hp) > Config.patrol_engage_hp * _patrol_buddies():
+			# zu stark für den Speer: Abstand halten, der Bogen schießt von selbst
+			activity = "Patrouille: hält Abstand und schießt"
+			if d < Config.patrol_keep_away:
+				var away := global_position - e.global_position
+				away.y = 0.0
+				var to := global_position + away.normalized() * 3.0
+				to.z = minf(to.z, -13.0)   # draußen bleiben
+				_step_towards(to, _speed() * 1.1, delta)
+			elif d > f.shot_range(Config.resident_bow_range) * 0.8:
+				_step_towards(e.global_position, _speed(), delta)
+			return
+		var reach: float = 1.6 + (e.hit_radius if "hit_radius" in e else 0.5)
+		if d > reach:
+			_step_towards(e.global_position, _speed() * 1.2, delta)   # der Bogen schießt unterwegs von selbst
+			return
+		_hit_cd -= delta
+		if _hit_cd > 0.0:
+			return
+		_hit_cd = Config.patrol_stab_interval * attack_interval_factor()
+		e.take_damage(Config.patrol_spear_damage * combat_factor(), self)
+		train("kampf", Config.combat_xp_per_shot)
+		stab()
+		Sfx.play_at("swing", global_position, -12.0)
+		return
+	activity = "auf Patrouille"
+	if _path.is_empty():
+		_patrol_wait -= delta
+		if _patrol_wait > 0.0:
+			return
+		_patrol_wait = Config.patrol_wait
+		var route: Array = f.patrol_route()
+		_patrol_i = (_patrol_i + 1) % route.size()
+		_path_to(route[_patrol_i] + Vector3(_rng.randf_range(-2.0, 2.0), 0, _rng.randf_range(-2.0, 2.0)))
+	_follow_path(delta, _speed())
+
+
+## Wie viele Patrouillen (mit ihm) sind gerade in der Nähe? Zu zweit trauen sie sich an stärkere Gegner.
+func _patrol_buddies() -> int:
+	var n := 1
+	var f := _fort()
+	if f:
+		for r in f.residents:
+			if r != self and r.state == State.PATROL and r.global_position.distance_to(global_position) < 10.0:
+				n += 1
+	return n

@@ -72,7 +72,8 @@ const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "granary": "Kornspei
 		"quarry": "Steinbruch", "mill": "Wassermühle", "tannery": "Gerberei", "apiary": "Imkerei", "church": "Kirche",
 		"commons": "Gemeinschaftslager", "gatework": "Torverstärkung",
 		"orchard": "Obstgarten", "fishpond": "Fischteich", "pottery": "Töpferei", "festground": "Festplatz",
-		"herbgarden": "Kräutergarten", "alchemist": "Alchemist", "doghouse": "Hundehütte"}
+		"herbgarden": "Kräutergarten", "alchemist": "Alchemist", "doghouse": "Hundehütte",
+		"cemetery": "Friedhof", "guardhouse": "Wachstube"}
 var _rest_why := ""
 var _mill_wheel: Node3D            # Wassermühle: das Rad dreht sich                # Werkstätten (Etappe 8): warum sie gerade ruhen
 
@@ -129,6 +130,10 @@ func my_recipe() -> Dictionary:
 		if not gin.is_empty():
 			return {"in": gin, "out": "ruestung", "n": 1,
 					"secs": recipe(kind)["secs"] * Config.gear_craft_factor}
+	if kind == "smithy" and fort and fort.has_method("lanterns_wanted") and fort.lanterns_wanted() > 0:
+		# elfter Chat: bestellte Laternen für die Fackeln
+		return {"in": {"eisen": Config.lantern_iron, "bretter": Config.lantern_boards}, "out": "laterne", "n": 1,
+				"secs": Config.smithy_seconds}
 	if kind == "smithy" and fort and fort.has_method("spears_wanted") and fort.spears_wanted() > 0:
 		# Etappe 10: Speere für die Wachen, solange genug Werkzeug im Lager liegt
 		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
@@ -199,7 +204,7 @@ func skill_cat() -> String:
 static func kind_outputs(k: String) -> Array:
 	var r := recipe(k)
 	if not r.is_empty():
-		return ["ruestung", "speere", r["out"]] if k == "smithy" else (["ruestung", r["out"]] if k == "tannery" else ([r["out"], "muehlstein"] if k == "quarry" else [r["out"]]))
+		return ["ruestung", "speere", "laterne", r["out"]] if k == "smithy" else (["ruestung", r["out"]] if k == "tannery" else ([r["out"], "muehlstein"] if k == "quarry" else [r["out"]]))
 	return {"woodcutter": ["holz"], "scrapyard": ["holz"], "gatherer": ["pilze"], "mushroom": ["pilze"],
 			"barn": ["getreide", "saatgut"], "kitchen": ["brei"], "claypit": ["lehm"], "meadow": ["heu"], "flax": ["flachs"],
 			"cattle": ["milch", "mist"], "pigsty": ["mist"], "henhouse": ["eier"], "sheepfold": ["wolle", "mist"],
@@ -347,6 +352,8 @@ static func base_cost(kind: String) -> int:
 		"herbgarden": return Config.cost_herbgarden
 		"alchemist": return Config.cost_alchemist
 		"doghouse": return Config.cost_doghouse
+		"cemetery": return Config.cost_cemetery
+		"guardhouse": return Config.cost_guardhouse
 		"festground": return Config.cost_festground
 	return 0
 
@@ -403,6 +410,8 @@ static func kind_cost(k: String, c := Vector2i.ZERO) -> Dictionary:
 		"alchemist":
 			d["stein"] = Config.cost_alchemist_stone
 			d["lehm"] = Config.cost_alchemist_clay
+		"cemetery": d["stein"] = Config.cost_cemetery_stone
+		"guardhouse": d["stein"] = Config.cost_guardhouse_stone
 		"festground":
 			d["bretter"] = Config.cost_festground_boards
 			d["stoff"] = Config.cost_festground_cloth
@@ -553,7 +562,8 @@ func can_improve() -> bool:
 
 func needs_worker() -> bool:
 	return kind != "storehouse" and kind != "tavern" and kind != "shelter" and kind != "granary" and kind != "timber" \
-			and kind != "church" and kind != "commons" and kind != "festground" and kind != "doghouse"
+			and kind != "church" and kind != "commons" and kind != "festground" and kind != "doghouse" \
+			and kind != "cemetery"
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -670,6 +680,8 @@ func capacity(at_level := -1) -> int:
 		return clampi(ceili(float(cell_count()) / maxf(Config.meadow_cells_per_mower, 1)), 1, 4)
 	if is_stall():
 		return 1
+	if kind == "guardhouse":
+		return Config.patrol_per_level * l
 	return 1 if kind == "tower" else l
 
 
@@ -715,6 +727,9 @@ func description(l := 1) -> String:
 		"alchemist": return "%s, je %s alle %d s – der Held füllt am Feuer seine Tränke aus dem Lager auf" % [
 				_places(l), recipe_text(kind), int(Config.alchemist_seconds)]
 		"doghouse": return "Der Hund bellt %d s, bevor eine Belagerung beginnt" % int(Config.dog_warning)
+		"cemetery": return "Platz für %d Gräber – Trauer vergeht schneller, Trauernde besuchen das Grab" % (Config.cemetery_graves * l)
+		"guardhouse": return "%d Plätze für Patrouillen (je 1 Speer + 1 Bogen) – sie laufen draußen vor der Mauer zu den Sammlern" % (
+				Config.patrol_per_level * l)
 		"pottery": return "%s, je %s alle %d s – Töpfe lassen Vorräte langsamer verderben" % [
 				_places(l), recipe_text(kind), int(Config.pottery_seconds)]
 		"festground": return "Hier feiert das Dorf: Dorffest im Lager-Menü ansetzen (Stimmung +%d für %s Tage)" % [
@@ -1000,6 +1015,10 @@ func _build_house() -> void:
 			dog.position = Vector3(0.8, 0, 1.4)
 	elif kind == "festground":
 		_build_festground(wall)
+	elif kind == "cemetery":
+		_build_cemetery(wall)
+	elif kind == "guardhouse":
+		_build_guardhouse(wall, roof)
 	elif kind == "church":
 		_build_church(roof)
 	elif kind == "commons":
@@ -1228,6 +1247,8 @@ func _add_flag() -> void:
 		top = 0.8
 	elif kind == "doghouse":
 		top = 1.3
+	elif kind == "cemetery":
+		top = 1.0
 	var x := -0.7 + 0.7 * _flags.size()
 	var pole := _add_box(Vector3(0.06, 0.9, 0.06), Vector3(x, top + 0.45, 0), m)
 	var flag := _add_box(Vector3(0.4, 0.25, 0.04), Vector3(x + 0.2, top + 0.75, 0), m)
@@ -2075,6 +2096,30 @@ func _build_doghouse(wall: Material, roof: Material) -> void:
 	var bowl := StandardMaterial3D.new()
 	bowl.albedo_color = Color(0.6, 0.35, 0.2)
 	_add_box(Vector3(0.35, 0.1, 0.35), Vector3(0.7, 0.05, 0.8), bowl)
+
+
+## Friedhof (elfter Chat): niedriger Zaun mit Tor, Kreuz in der Mitte. Die Grabsteine setzt die Festung (_update_graves).
+func _build_cemetery(wall: Material) -> void:
+	for side in [-1, 1]:
+		_add_box(Vector3(3.8, 0.5, 0.1), Vector3(0, 0.25, side * 1.9), wall)    # Zaun vorn/hinten
+		_add_box(Vector3(0.1, 0.5, 3.8), Vector3(side * 1.9, 0.25, 0), wall)    # Zaun links/rechts
+	_add_box(Vector3(0.12, 1.3, 0.12), Vector3(0, 0.65, -1.5), wall)           # Kreuz
+	_add_box(Vector3(0.6, 0.1, 0.1), Vector3(0, 1.0, -1.5), wall)
+
+
+## Wachstube (elfter Chat): kleines Steinhaus mit Speergestell und Zielscheibe.
+func _build_guardhouse(wall: Material, roof: Material) -> void:
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.5, 0.5, 0.52)
+	_add_box(Vector3(3.0, 1.9, 2.6), Vector3(0, 0.95, -0.3), stone)
+	_add_box(Vector3(3.4, 0.3, 3.0), Vector3(0, 2.0, -0.3), roof)
+	_add_box(Vector3(2.4, 0.3, 2.2), Vector3(0, 2.3, -0.3), roof)
+	_add_box(Vector3(1.6, 0.1, 0.1), Vector3(0, 1.1, 1.2), wall)              # Speergestell
+	for i in 4:
+		_add_box(Vector3(0.05, 1.8, 0.05), Vector3(-0.6 + i * 0.4, 0.9, 1.25), wall)
+	var target := StandardMaterial3D.new()
+	target.albedo_color = Color(0.85, 0.75, 0.55)
+	_add_box(Vector3(0.7, 0.7, 0.08), Vector3(1.4, 0.8, 1.4), target)          # Zielscheibe
 
 
 ## Festplatz (Stufe 8): Maibaum mit Wimpeln, Tische mit Bänken.

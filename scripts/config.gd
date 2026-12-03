@@ -85,7 +85,8 @@ var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Br
 var forester_stage := 3            # Försterei / Pilzzucht (Holzfäller- bzw. Sammlerhütte Stufe 3) ab dieser Ausbaustufe
 var replant_wood := 8              # Försterei: je so viel gefälltes Holz wird ein Baumstumpf neu bepflanzt
 var tree_regrow := 600.0           # s, bis ein Setzling wieder ein fällbarer Baum ist (2 Spieltage)
-var mushroom_farm_factor := 3.0    # Pilzzucht: Pilzstellen um die Hütte wachsen so viel schneller nach
+var mushroom_farm_factor := 4.0    # Pilzzucht: Pilzstellen um die Hütte wachsen so viel schneller nach (elfter Chat: 3 → 4)
+var mushroom_farm_yield := 5       # Pilzzucht: so viel Nahrung je Stelle (sonst food_per_node = 3)
 var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)
 var shelter_beds := 4              # Schlafplätze je Unterstand
 # --- Stufe 2: Felder (Etappe 6 der Mauer) ---
@@ -298,6 +299,28 @@ var cost_alchemist := 8            # Alchemist: Holz + Stein + Lehm
 var cost_alchemist_stone := 4
 var cost_alchemist_clay := 3
 var cost_doghouse := 5             # Hundehütte: Holz
+# Friedhof (elfter Chat, Wunsch Max): ab Ausbaustufe 2, Gräber ziehen hierher, Trauernde besuchen das Grab
+var cost_cemetery := 6              # Holz
+var cost_cemetery_stone := 4
+var cemetery_graves := 12           # Gräber je Stufe
+var cemetery_grief := 0.5           # Trauer vergeht für alle so viel schneller (+50 %)
+var grave_visit_grief := 60.0       # Grabbesuch: so viele s Trauer weniger …
+var grave_visit_mood := 4.0         # … und Stimmung +
+# Patrouillen (elfter Chat, Wunsch Max): Wachstube ab Ausbaustufe 3, laufen nur draußen vor der Mauer
+var cost_guardhouse := 10           # Holz
+var cost_guardhouse_stone := 4
+var patrol_per_level := 2           # Plätze je Stufe der Wachstube
+var patrol_sight := 12.0            # m: so weit sehen sie Gegner
+var patrol_spear_damage := 5.0      # Speerstich (× Kampftraining)
+var patrol_stab_interval := 1.6     # s zwischen zwei Stichen (× Angriffstempo)
+var patrol_combat_max := 8          # Patrouillen lernen weiter als andere (sonst combat_max)
+var patrol_train := 0.25            # Kampf-Übung je s auf Patrouille (Anteil echter Übung)
+var patrol_wait := 3.0              # s Halt an jedem Wegpunkt
+var patrol_flee_hp := 0.4           # darunter brechen sie ab und gehen heim
+var patrol_min_combat := 2.0        # Ausbildung: erst ab dieser Kampf-Stufe geht er hinaus (vorher Übungsplatz)
+var patrol_engage_hp := 20.0        # Nahkampf nur gegen Gegner bis so viel Leben je Patrouille in der Nähe (sonst Abstand + Bogen)
+var patrol_keep_away := 7.0         # m Abstand zu starken Gegnern
+var patrol_heal_first := 0.9        # verletzt heimgekommen: erst ab so viel Leben wieder hinaus
 var dog_warning := 5.0             # s: so lange vor einer Belagerung bellt der Hund (neunter Chat: vorher 15)
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
@@ -348,6 +371,7 @@ var dagger_chance := 0.3           # Chance, in der Freizeit am Dolch zu arbeite
 var dagger_carve_time := 20.0      # s zum Schnitzen
 var dagger_rock_range := 25.0      # m: ohne Steinzone sucht er einen Felsen so nah vor dem Tor
 var arrow_detour := 4.0            # m Umweg, den ein Bewohner unterwegs für einen Pfeilhaufen macht (beiläufig einsammeln)
+var arrow_return_at := 10          # eingesammelte Pfeile: ab so vielen bringt er sie extra zum Lagerplatz (sonst nebenbei, elfter Chat)
 var arrows_start := 60             # Pfeile der Vorhut (damit der Turm vor dem Hauptzug nicht leer ist)
 var arrows_old_save := 150         # ältere Spielstände mit Wachturm bekommen einmalig so viele
 var stone_throw_damage := 0.5      # ohne Pfeile: Steinwurf macht so viel vom Schaden …
@@ -463,6 +487,13 @@ var firepit_refill_below := 0.35   # Bewohner bringen Holz, wenn weniger als 35 
 var smart_interval := 5.0          # s – so oft schauen freie Bewohner, was das Lager braucht
 var smart_min_need := 0.15         # darunter (Lager fast voll) hilft niemand selbstständig
 var smart_need_per_helper := 0.25  # jeder Helfer senkt den Bedarf etwas -> sie verteilen sich
+# Laterne (elfter Chat, Vorschlag von Claude, Max: „ja, alles“): Fackel ausbauen – die Schmiede macht sie aus Eisen + Brettern
+var lantern_iron := 1
+var lantern_boards := 2
+var lantern_burn_factor := 4.0     # 1 Holzkohle brennt so viel länger als 1 Holz in der Fackel
+var lantern_drain_factor := 0.5    # Lichtfresser saugen an der Laterne nur halb so schnell
+var lantern_radius_factor := 1.2   # leuchtet etwas weiter als die Fackel
+var torch_courier_below := 0.5     # Fackel unter diesem Anteil: ein freier Bewohner bringt von selbst Brennstoff (elfter Chat)
 var tend_below := 0.5              # Bewohner legen nebenbei nach, wenn eine Fackel/Feuerstelle unter 50 % ist
 var tend_cooldown := 15.0          # s Pause, bevor derselbe Bewohner wieder nachlegt
 var firepit_courier_wood := 3      # so viel Holz bringt ein Bewohner auf einmal
@@ -642,8 +673,24 @@ var cost_tavern := 10              # Gasthaus (v0.4)
 var tavern_satiety_per_level := 0.15 # Gasthaus: jede Stufe macht 1 Nahrung 15 % sättigender
 var tavern_mood := 4.0             # Gasthaus: Stimmung + (je Stufe), am Lager dagegen −3
 var starve_damage := 0.5           # Leben pro s ohne jede Sättigung
-var sleep_home_factor := 1.0       # Erholung im eigenen Haus
-var sleep_fire_factor := 0.6       # Erholung am Feuer (ohne Haus)
+# Schlafqualität (elfter Chat, Werte von Max): so schnell füllt der Schlaf die Energie (1 = in einer Nacht ganz voll)
+var sleep_q_home := 1.0            # eigenes Haus
+var sleep_q_timber := 0.9          # Fachwerkhaus
+var sleep_q_shelter := 0.7         # Unterstand
+var sleep_q_fire := 0.5            # am Feuer
+var sleep_fed_bonus := 0.1         # satt ins Bett (Sättigung ≥ 60)
+var sleep_hungry_malus := 0.2      # hungrig ins Bett (Sättigung < 40)
+var sleep_clothes_bonus := 0.1     # gute Kleidung (Stoff und Leder reichen; je Hälfte 0,05)
+var sleep_couple_bonus := 0.05     # Paar im eigenen Haus
+var sleep_siege_malus := 0.2       # Belagerung in der Nacht
+var sleep_mood := 20.0             # Stimmung: (Schlafqualität − 0,8) × das (gut geschlafen +4, am Feuer −6)
+# Eigener Antrieb in der Freizeit (elfter Chat): was am meisten fehlt
+var drive_tired := 45.0            # Energie darunter: in der Freizeit früh ins Bett / Nickerchen
+var drive_mood_low := 45.0         # Stimmung darunter: Gesellschaft, Kirche, Gasthaus suchen
+var drive_social_mood := 3.0       # Stimmung + nach einer Runde am Feuer
+var drive_church_mood := 6.0       # Stimmung + nach einem Kirchgang (Trauer lässt schneller nach)
+var drive_practice := 0.6          # Chance, in der Freizeit zu üben (Fleißige +0,25, Ängstliche −0,2)
+var drive_practice_time := 20.0    # s Üben an der Arbeitsstelle (nur lernen, nichts herstellen)
 var house_wood := 8                # Holz, das ein Bewohner für sein Haus selbst hackt
 var house_build_time := 15.0       # s Bauzeit
 var pantry_max := 2                # so viel Nahrung passt in den eigenen Vorrat (Max: nicht zu viel bunkern; zuerst 6)

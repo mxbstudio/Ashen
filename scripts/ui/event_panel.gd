@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 ## Ein passendes Ereignis würfeln (nicht zweimal dasselbe hintereinander).
 func _pick() -> Dictionary:
 	var list := []
-	var ids := ["stranger", "kin", "hunger", "quarrel", "relic", "heretic", "prayer"]
+	var ids := ["stranger", "kin", "hunger", "relic", "heretic", "prayer"]   # „Streit am Feuer“ entfernt (Wunsch Max, elfter Chat)
 	if player.madness.value >= Config.madness_event_threshold:
 		ids = MAD_EVENTS   # komplett wahnsinnig: nur noch die Entscheidungen des Wahns
 	for id in ids:

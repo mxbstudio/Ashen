@@ -912,6 +912,7 @@ func remove_resident(victim: Node3D, reason: String, death := false, keep_bond :
 			r.mood = maxf(r.mood - Config.mood_on_death, 0.0)
 			if r.bond_name == victim.res_name:
 				r.grief = Config.grief_time
+				r.mourns = victim.res_name   # für den Grabbesuch (Friedhof)
 				r.mood = maxf(r.mood - 30.0, 0.0)
 				message.emit("%s trauert um %s." % [r.res_name, victim.res_name])
 	if victim.house:
@@ -1032,7 +1033,8 @@ func _bowyer_call(workshop: Node3D) -> void:
 func _hand_out_bows() -> Array:
 	var got := []
 	var order := residents.filter(func(r): return not r.has_bow)
-	order.sort_custom(func(a, b): return a.has_zone_job() and not b.has_zone_job())
+	order.sort_custom(func(a, b): return (a.is_patrol() and not b.is_patrol()) \
+			or (a.is_patrol() == b.is_patrol() and a.has_zone_job() and not b.has_zone_job()))   # Patrouillen zuerst
 	for r in order:
 		if bows <= 0:
 			break
@@ -1046,6 +1048,7 @@ func _hand_out_bows() -> Array:
 func _send_couriers() -> void:
 	if Zones.recalled(get_tree()):
 		return
+	_torch_couriers()
 	for pit in get_tree().get_nodes_in_group("fire_pits"):
 		if not pit.needs_wood() or (pit.courier and is_instance_valid(pit.courier)):
 			continue
@@ -1062,6 +1065,53 @@ func _send_couriers() -> void:
 			return
 		wood -= n
 		best.start_delivery(pit, n)
+
+
+## Fackeln (elfter Chat, Max: „gehen immer wieder aus“): Bisher legten nur Bewohner nach, die zufällig in der Zone
+## arbeiteten. Jetzt bringt ein freier Bewohner von selbst Brennstoff, wenn eine Fackel unter Config.torch_courier_below ist
+## (Holz – die Laterne Holzkohle), und er bringt eine fertige Laterne aus dem Lager zur bestellten Fackel.
+func _torch_couriers() -> void:
+	for t in get_tree().get_nodes_in_group("torches"):
+		if not t.built or (t.courier and is_instance_valid(t.courier)) or (t.tender and is_instance_valid(t.tender)):
+			continue
+		var good := ""
+		var n := 0
+		if t.lantern_wanted and not t.lantern and amount("laterne") >= 1.0:
+			good = "laterne"
+			n = 1
+		elif t.needs_wood():
+			good = t.fuel_good()
+			n = mini(Config.firepit_courier_wood, t.wood_space())
+			n = mini(n, spendable("wood") if good == "holz" else int(amount(good)))
+		if n <= 0:
+			continue
+		var best := _courier_candidate()
+		if best == null:
+			return
+		add_good(good, -float(n))
+		best.start_delivery(t, n, good)
+
+
+## Wer kann Brennstoff bringen? Freie Bewohner – sonst einer, dessen Gebäude gerade ruht.
+func _courier_candidate() -> Node3D:
+	var alt: Node3D = null
+	for r in residents:
+		if r.state != 0 or r.is_child() or r.hp < r.max_hp() * 0.6 or r.refuses():
+			continue
+		if r.is_free():
+			return r
+		if alt == null and r.job and is_instance_valid(r.job) and r.job.resting and not r.has_zone_job():
+			alt = r
+	return alt
+
+
+## Laternen, die die Schmiede noch machen soll: bestellt, nicht fertig, nicht im Lager und nicht unterwegs.
+func lanterns_wanted() -> int:
+	var n := 0
+	for t in get_tree().get_nodes_in_group("torches"):
+		if t.lantern_wanted and not t.lantern and not (t.courier and is_instance_valid(t.courier) and t.courier._delivery_good == "laterne"):
+			n += 1
+	return maxi(n - int(amount("laterne")), 0)
 
 
 ## Wie viele Bewohner sind insgesamt für Zonen eingeteilt?
@@ -1133,6 +1183,8 @@ func build(b: Node3D) -> void:
 	var c: int = b.next_cost()
 	wood -= c
 	b.improve()
+	if b.kind == "cemetery":
+		_update_graves()   # die Gräber ziehen auf den Friedhof
 	b.wanted = b.capacity()   # neue Plätze: freie Bewohner rücken automatisch nach
 	_assign_jobs()
 	if b.level == 1:
@@ -1168,7 +1220,7 @@ const CORE_AREAS := [
 ## Etappe 8: Stufe 4 – Backhaus (Brot, mit Handmühle), Brauerei (Bier) · Stufe 5 – Zimmerei (Bretter), Köhlerei
 ## (Holzkohle), Eisenmine (an der Mauer), Rennofen (Eisen), Schmiede (Werkzeug), Fachwerkhaus (Betten).
 const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "doghouse"], ["field", "barn", "granary"],
-		["meadow", "cattle", "pigsty", "henhouse", "claypit", "tower", "herbgarden"], ["bakery", "brewery", "alchemist"],
+		["meadow", "cattle", "pigsty", "henhouse", "claypit", "tower", "herbgarden", "cemetery"], ["bakery", "brewery", "alchemist", "guardhouse"],
 		["sawmill", "charcoal", "mine", "smelter", "smithy", "timber"],
 		["butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks"],
 		["quarry", "mill", "tannery", "apiary", "church", "commons"],
@@ -1178,7 +1230,7 @@ const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehous
 		"sawmill", "charcoal", "mine", "smelter", "smithy", "timber",
 		"butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks",
 		"quarry", "mill", "tannery", "apiary", "church", "commons",
-		"orchard", "fishpond", "pottery", "festground", "doghouse", "herbgarden", "alchemist"]
+		"orchard", "fishpond", "pottery", "festground", "doghouse", "herbgarden", "alchemist", "cemetery", "guardhouse"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
 
@@ -1444,6 +1496,8 @@ func site_work(b: Node3D, amount: float) -> void:
 		_finish_gatework(b)
 		return
 	b.improve()
+	if b.kind == "cemetery":
+		_update_graves()   # die Gräber ziehen auf den Friedhof
 	b.wanted = b.capacity()
 	if b.ruin_id != "":
 		remove_ruin(b.ruin_id)
@@ -1537,7 +1591,23 @@ func guard_slots() -> int:
 
 ## So viele Wachen kann es geben: Plätze, aber nur so viele, wie Speere im Lager liegen.
 func guard_count() -> int:
-	return mini(guard_slots(), int(amount("speere")))
+	return mini(guard_slots(), int(amount("speere")) + residents.filter(func(r): return r.patrol_spear).size())
+
+
+## Patrouillen (elfter Chat): Wegpunkte draußen vor der Mauer – die Zonen, in denen gerade jemand arbeitet,
+## sonst ein Bogen vor dem Tor.
+func patrol_route() -> Array:
+	var out := []
+	var seen := {}
+	for r in residents:
+		if r.has_zone_job() and not r.zone_id.begins_with("b:") and not seen.has(r.zone_id):
+			seen[r.zone_id] = true
+			var c: Vector3 = Zones.center(get_tree(), r.zone_id)
+			if c.z < -13.0:
+				out.append(c)
+	if out.is_empty():
+		out = [Vector3(-9, 0, -20), Vector3(0, 0, -24), Vector3(9, 0, -20)]
+	return out
 
 
 ## Die Schmiede schmiedet Speere statt Werkzeug, solange Wachen ohne Speer sind und genug Werkzeug da ist.
@@ -1718,7 +1788,7 @@ func _assign_jobs() -> void:
 	for kind in ["kitchen", "bakery", "barn", "field", "cattle", "henhouse", "pigsty", "garden", "meadow", "woodcutter",
 			"gatherer", "claypit", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"saltworks", "sheepfold", "flax", "mill", "quarry", "butcher", "smokehouse", "dairy", "weaver", "tannery", "apiary",
-			"orchard", "fishpond", "pottery", "herbgarden", "alchemist", "mushroom", "scrapyard", "workshop", "carts", "tower"]:
+			"orchard", "fishpond", "pottery", "herbgarden", "alchemist", "mushroom", "scrapyard", "workshop", "carts", "guardhouse", "tower"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue
@@ -1946,7 +2016,7 @@ func _mood_step(dt: float) -> void:
 	for r in residents:
 		var own := target - (30.0 if r.grief > 0.0 else 0.0) + personal_mood(r)
 		r.mood = move_toward(r.mood, own, Config.mood_rate * dt)
-		r.grief = maxf(r.grief - dt * (2.0 if church_mood() > 0.0 else 1.0), 0.0)   # Kirche: Trost
+		r.grief = maxf(r.grief - dt * grief_rate(), 0.0)   # Kirche und Friedhof: Trost
 	# Verzweifelte verlassen vielleicht die Festung (einmal pro Minute würfeln)
 	_desert_acc += dt
 	while _desert_acc >= 60.0:
@@ -1997,7 +2067,9 @@ func _away_step(dt: float) -> void:
 
 ## Grabsteine an der Westmauer (innen), mit Namen.
 func _update_graves() -> void:
-	while _grave_nodes.size() < graves.size() and _grave_nodes.size() < 18:
+	var cem := _cemetery()
+	var cap := 18 if cem == null else maxi(18, Config.cemetery_graves * cem.level)
+	while _grave_nodes.size() < graves.size() and _grave_nodes.size() < cap:
 		var i := _grave_nodes.size()
 		var g := Node3D.new()
 		add_child(g)
@@ -2023,8 +2095,41 @@ func _update_graves() -> void:
 		g.add_child(l)
 		_grave_nodes.append(g)
 	for i in _grave_nodes.size():
+		_grave_nodes[i].position = _grave_pos(i, cem)
+	for i in _grave_nodes.size():
 		var idx := graves.size() - _grave_nodes.size() + i   # die jüngsten Gräber zeigen
 		(_grave_nodes[i].get_child(1) as Label3D).text = "† " + str(graves[idx][0])
+
+
+## Friedhof (elfter Chat): der erste fertige – oder null.
+func _cemetery() -> Node3D:
+	for b in buildings:
+		if b.kind == "cemetery" and b.built:
+			return b
+	return null
+
+
+## Platz des i-ten Grabsteins: auf dem Friedhof (4 nebeneinander) – ohne Friedhof an der Westmauer.
+func _grave_pos(i: int, cem: Node3D) -> Vector3:
+	if cem != null and i < Config.cemetery_graves * cem.level:
+		var rows: int = 3 * cem.level
+		var p: Vector3 = cem.global_position - global_position
+		return p + Vector3(-1.2 + (i % 4) * 0.8, 0, -0.9 + (i / 4) * (2.6 / maxf(rows, 1)))
+	return Vector3(-10.6 + (i % 2) * 0.9, 0, -9.0 + (i / 2) * 1.3)
+
+
+## Wo liegt dieser Tote? Für den Grabbesuch – Vector3.INF, wenn es kein Grab (mehr zu sehen) gibt.
+func grave_of(dead: String) -> Vector3:
+	for i in _grave_nodes.size():
+		var idx := graves.size() - _grave_nodes.size() + i
+		if idx >= 0 and graves[idx][0] == dead:
+			return _grave_nodes[i].global_position + Vector3(0, 0, 0.6)
+	return Vector3.INF
+
+
+## Trauer vergeht schneller: Kirche (doppelt), Friedhof (+50 %).
+func grief_rate() -> float:
+	return 1.0 + (1.0 if church_mood() > 0.0 else 0.0) + (Config.cemetery_grief if _cemetery() != null else 0.0)
 
 
 func update_graves() -> void:
@@ -2149,10 +2254,17 @@ func update_defense() -> void:
 	for r in residents:
 		if r.state == 8 and r.is_guard():
 			gtaken += 1
-	for r in residents:
+	var spare := int(amount("speere"))   # Speere im Lager; Patrouillen bringen ihren eigenen mit (elfter Chat)
+	var order := residents.duplicate()
+	order.sort_custom(func(a, b): return a.patrol_spear and not b.patrol_spear)
+	for r in order:
 		if gtaken >= gposts.size():
 			break
 		if r.state in [0, 9] and r.hp >= r.max_hp() * 0.4 and not r.is_child():
+			if not r.patrol_spear:
+				if spare <= 0:
+					continue
+				spare -= 1
 			if r.state == 9:
 				r._end_life()
 			r.defend(gate_node(), gposts[gtaken])
@@ -2439,6 +2551,8 @@ func personal_mood(r: Node3D) -> float:
 		m -= 15.0
 	if r.energy < 25.0:
 		m -= 8.0
+	if r.sleep_q >= 0.0:
+		m += (minf(r.sleep_q, 1.0) - 0.8) * Config.sleep_mood   # Schlafqualität (elfter Chat): gut +4, am Feuer −6
 	if r.is_child():
 		return m + 5.0
 	if r.house:
@@ -2726,6 +2840,14 @@ func next_stage_needs() -> Array:
 
 func has_built(kind: String) -> bool:
 	return _has_built(kind)
+
+
+## Arbeitsplatz des ersten fertigen Gebäudes dieser Art (z. B. Kirche für den Kirchgang) – sonst das Feuer.
+func kind_spot(kind: String) -> Vector3:
+	for b in buildings:
+		if b.kind == kind and b.built:
+			return b.work_spot()
+	return Vector3(2.6, 0, 0)
 
 
 ## Ab welcher Ausbaustufe darf diese Gebäudeart gebaut werden? Die Gebäude der Stufe N braucht man, um Stufe N

@@ -205,18 +205,60 @@ func _rebuild() -> void:
 				_box.add_child(_note("Zweiter Wachturm: schon gebaut bzw. in Bau"))
 				continue
 			var c := _cost_of(kind)
-			var btn := UiStyle.button("%s – %s\n%s" % [Building.NAMES[kind], Building.cost_text(c), _desc(kind)],
+			var btn := UiStyle.button("%s%s – %s\n%s" % [Building.NAMES[kind], _have_text(kind), Building.cost_text(c), _desc(kind)],
 					[Color(0.95, 0.7, 0.35), Color(0.85, 0.85, 0.4), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45),
 					Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9), Color(0.6, 0.9, 0.9), Color(0.95, 0.8, 0.55)][mini(st, 7)], 21, Vector2(0, 100))
 			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			btn.pressed.connect(_start_placing.bind(kind))
 			_box.add_child(btn)
+	_lantern_rows()
 	var list: Array = fortress.sites()
 	if not list.is_empty():
 		_box.add_child(_section("Baustellen"))
 		for s in list:
 			_box.add_child(_site_row(s))
 	UiStyle.pass_touch(_box)
+
+
+## Laternen (elfter Chat): eine Fackel zur Laterne ausbauen lassen – die Schmiede macht sie, ein Bewohner setzt sie ein.
+func _lantern_rows() -> void:
+	var torches: Array = get_tree().get_nodes_in_group("torches").filter(func(t): return t.built)
+	if torches.is_empty() or fortress.stage() < fortress.kind_unlock_stage("smithy"):
+		return
+	_box.add_child(_section("Fackeln zu Laternen ausbauen"))
+	_box.add_child(_note("Die Schmiede macht eine Laterne aus %d Eisen und %d Brettern, ein Bewohner setzt sie ein. Sie brennt Holzkohle – 1 Holzkohle hält %d× so lange wie 1 Holz –, leuchtet etwas weiter, und Lichtfresser brauchen doppelt so lange.%s" % [
+			Config.lantern_iron, Config.lantern_boards, int(Config.lantern_burn_factor),
+			"" if fortress.has_built("smithy") else " (Noch keine Schmiede!)"]))
+	for t in torches:
+		if t.lantern:
+			_box.add_child(_note("%s: fertig" % t.title()))
+		elif t.lantern_wanted:
+			_box.add_child(_note("%s: Laterne bestellt%s" % [t.title(), " – liegt im Lager, wird gebracht" if fortress.amount("laterne") >= 1.0 else ""]))
+		else:
+			var btn := UiStyle.button("%s → Laterne (%d Eisen, %d Bretter)" % [t.title(), Config.lantern_iron, Config.lantern_boards],
+					Color(0.95, 0.8, 0.45), 21, Vector2(0, 70))
+			btn.pressed.connect(func():
+				t.lantern_wanted = true
+				_rebuild())
+			_box.add_child(btn)
+
+
+## Wie oft gibt es das schon? (Wunsch Max, elfter Chat) – „ (2× gebaut, 1 im Bau)“ oder "".
+func _have_text(kind: String) -> String:
+	var done := 0
+	var site := 0
+	for b in fortress.buildings:
+		if b.kind == kind and b.ruin_id == "":
+			if b.built:
+				done += 1
+			else:
+				site += 1
+	var parts := []
+	if done > 0:
+		parts.append("%d× gebaut" % done)
+	if site > 0:
+		parts.append("%d im Bau" % site)
+	return "" if parts.is_empty() else " (%s)" % ", ".join(parts)
 
 
 func _site_for_ruin(id: String) -> Node3D:
@@ -288,6 +330,8 @@ func _desc(kind: String) -> String:
 		"festground": return "Maibaum und Tische: hier feiert das Dorf das Dorffest (im Lager-Menü ansetzen)"
 		"herbgarden": return "1 Kräuterfrau: Heilkräuter für den Alchemisten"
 		"alchemist": return "%s – der Held füllt am Feuer seine Tränke aus dem Lager auf" % Building.recipe_text(kind)
+		"cemetery": return "Die Gräber ziehen hierher (%d Plätze). Trauer vergeht schneller, Trauernde besuchen das Grab" % Config.cemetery_graves
+		"guardhouse": return "Patrouillen (2 Plätze): mit Speer und Bogen aus dem Lager draußen vor der Mauer unterwegs, schützen die Sammler"
 		"doghouse": return "Ein Hund zieht ein. Er bellt %d s, bevor eine Belagerung beginnt – ohne Hund keine Warnung" % int(Config.dog_warning)
 		"timber": return "%d Betten für Bewohner ohne Haus, sicher und gemütlich (Stimmung +%d)" % [
 				Config.timber_beds, int(Config.timber_mood)]

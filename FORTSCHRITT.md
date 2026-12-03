@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,25 +15,17 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Plan für den elften Chat (von Max abgesegnet, 3.12.):**
-1. **Schlafqualität** bauen – Max: „Ja“ zu den Werten: eigenes Haus 100 %, Fachwerkhaus 90 %, Unterstand 70 %, am Feuer 50 %;
-   satt ins Bett +10 %, hungrig −20 %, gute Kleidung +10 %, Paar im eigenen Haus +5 %, Belagerung in der Nacht −20 %.
-   Wer schlecht schläft, startet mit weniger Energie (früher Pause, schlechtere Stimmung). Menü „Bewohner“: „hat gut/schlecht
-   geschlafen (am Feuer)“. Code-Stelle: `resident._life_step` → `"sleep"` (`sleep_home_factor`/`sleep_fire_factor`).
-2. **Eigener Antrieb** in der Freizeit (`resident._choose_act`): statt Würfeln das, was am meisten fehlt – Energie niedrig →
-   Nickerchen zu Hause/im Bett; Stimmung niedrig → Gesellschaft, Kirche, Gasthaus/Bier, Fest; sonst **üben** (Kampf auf dem
-   Übungsplatz, sonst freiwillig an seiner Arbeitsstelle). Eigenschaften färben das (Fleißige üben öfter, Ängstliche suchen
-   Gesellschaft). Üben = **nur lernen, nichts herstellen** (Claude schlug A vor, weil Herstellen Zutaten aus dem Lager bräuchte –
-   Max' Grundsatz). **Max: Variante A** – „er wird aber auch während der Arbeitszeit besser, also eigentlich beides;
-   in der Freizeit soll er nur keine Ressourcen verbrauchen.“ (Üben bei der Arbeit gibt es schon: `train()`.)
-   **Müde gehen abends früher ins Bett** (Max: ja).
-3. **Patrouillen** (Max: „brauchen wir schon in der nächsten Etappe“) – zuerst kurzer Entwurf zum Absegnen (siehe gemerkt),
-   dann bauen.
-4. **Neues Gebäude: Friedhof** (Wunsch Max, 3.12.) – bisher gibt es nur Gräber mit Namen an der Westmauer (v0.3, Trauer).
-   Entwurf zum Absegnen: z. B. frei baubar (ab welcher Stufe?), Gräber wandern dorthin, Besuch in der Freizeit lindert
-   Trauer/hebt Stimmung (passt zum „eigenen Antrieb“), evtl. Totengräber; Verbindung zu Wahn/Dunkelheit?
-5. Danach Entwurf **Skills** (Aura „Bekehren“ + Unterstützung, LoL-Inspiration).
-6. Rückmeldung von Max zu Runen, Hilfe, Dolch, Pfeile einholen.
+**Plan für den zwölften Chat:**
+1. **Zuerst Max' Rückmeldung** zu Schlafqualität (Stimmung am Anfang zu niedrig?), eigenem Antrieb (sieht man Nickerchen,
+   Kirchgang, Üben?), Friedhof (Grabbesuch) und Patrouillen (Ausbildung ~1 Arbeitstag zu lang? stark genug? Speer + Bogen
+   genug vorhanden?). Dazu offen von vorher: Runen, Hilfe, Dolch, Pfeile.
+2. **Skill-Entwurf** (Aura „Bekehren“ + Unterstützungs-Skills, LoL-Inspiration, siehe „Für eine spätere Etappe gemerkt“) –
+   zuerst Entwurf zum Absegnen, weil es in die Skill-Leiste eingreift.
+3. Gemerkt: **Totengräber** (Friedhof), Patrouillen mit Leder-Wams (+Leben) sobald Gerberei da ist, Sound-Liste (Splice).
+
+**Stand nach dem elften Chat (3.12., Build #138):** zuletzt Fackel-Boten, Laternen, Pilzzucht, Streit weg (#138); dazu Hund → sofort Verteidigung, Pfeile nebenbei abgeben, Baumstümpfe, Rohstoff-Leiste, Baumenü-Zähler (Build #137). Schlafqualität + eigener Antrieb (Build #134), Friedhof und Wachstube/
+Patrouillen (Build #135; #136 = nur diese Notiz) – siehe die beiden Abschnitte unten. Max' Vorgaben: Patrouille **nur außerhalb des Dorfs**, braucht
+**Speer und Bogen**; Friedhof „passt erstmal so“, Totengräber gemerkt.
 
 **Stand nach dem zehnten Chat (3.12.):** **Runen + Runenwörter** eingebaut (siehe Abschnitt „Runen und Runenwörter“),
 Morgen-Meldung entfernt (nur die letzte Nacht wird noch angesagt). Max: Pfeile passen bisher („hatte noch keinen Mangel“),
@@ -589,6 +581,102 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Fackeln versorgen, Laternen, Pilzzucht, Streit-Ereignis weg (Wunsch Max, 3.12., elfter Chat)
+- **Fehler behoben: Fackeln gingen immer wieder aus.** Bisher legten nur Bewohner nach, die zufällig in der Zone arbeiteten
+  (nebenbei, `_torch_to_tend`). Ohne Arbeiter dort ging die Fackel aus. Jetzt bringt ein **freier Bewohner von selbst
+  Brennstoff**, sobald eine Fackel unter **50 %** ist (`torch_courier_below`) – wie bisher schon bei den Feuerstellen.
+  Ist keiner frei, springt einer ein, dessen Gebäude gerade ruht. Code: `fortress._torch_couriers()`, `_courier_candidate()`.
+  Getestet: Fackel mit 60 s → nach kurzer Zeit 292 s.
+- **Laterne** (Vorschlag Claude, Max: „ja, alles“): Im **Baumenü** unter „Fackeln zu Laternen ausbauen“ (ab Ausbaustufe 4,
+  sobald die Schmiede baubar ist) eine Fackel auswählen → die **Schmiede** macht eine Laterne aus **1 Eisen + 2 Brettern**
+  (neue Ware „Laternen“), Träger bringen sie ins Lager, ein freier Bewohner setzt sie ein (Eisenkäfig mit Dach am Pfahl).
+  Die Laterne **brennt Holzkohle**: 1 Holzkohle hält **4×** so lange wie 1 Holz (voll 24 min statt 6 min), **Lichtfresser
+  saugen halb so schnell**, das Licht reicht **20 % weiter** (die Arbeits-Zone bleibt gleich groß). Nachgelegt wird
+  Holzkohle (nebenbei oder per Bote). Im Spielstand. Werte-Menü (Abschnitt „Fackeln“): `lantern_*`, `torch_courier_below`.
+- **Pilzzucht** (Max: „etwas schneller oder mehr“): wächst jetzt **4×** so schnell nach (vorher 3×, also 50 s statt 67 s)
+  und jede Stelle gibt **5 statt 3 Nahrung** (`mushroom_farm_factor`, `mushroom_farm_yield`, Werte-Menü).
+- **Ereignis „Streit am Feuer“ entfernt** (Max: „kann weg“).
+
+### Hund → sofort auf Turm und Tor, Pfeile nebenbei abgeben, Baumstümpfe, Rohstoff-Leiste, Baumenü-Zähler (Wunsch Max, 3.12., elfter Chat)
+- **Hund bellt → Verteidigung:** Sobald der Hund bellt (5 s vor der Belagerung), steigen die Bewohner schon auf den Wachturm
+  und stellen sich als Wachen ans Tor (`siege._update_omen()` ruft `fortress.update_defense()`). Getestet: 4 von 4 oben,
+  bevor die Belagerung beginnt.
+- **Eingesammelte Pfeile** kommen nicht mehr sofort ins Lager, wenn der Bewohner drinnen ist, sondern erst, wenn er **ohnehin
+  am Lagerplatz vorbeikommt** (höchstens 4 m) oder heimkommt. **Ab 10 Pfeilen** (`arrow_return_at`) geht er **extra** hin
+  (in der Arbeitszeit aus dem Leerlauf, in der Freizeit als Tätigkeit „bringt N Pfeile zum Lager“).
+  Code: `resident._drop_pocket_arrows()`, `_wants_arrow_trip()`.
+- **Baumstümpfe ausrupfen:** Ein gefällter Baum bleibt als Stumpf stehen; der gibt beim Ausrupfen noch **2 Holz**
+  (`forest.STUMP_WOOD`), danach ist er weg. Holzfäller, Bewohner (eigenes Haus, Dolch) und der Held nehmen zuerst volle Bäume,
+  gibt es in Reichweite keinen mehr, rupfen sie Stümpfe aus. Die **Försterei** pflanzt auch an Stellen, wo der Stumpf schon
+  weg ist. Kodierung in `forest._wood`: > 0 Baum, 0 Stumpf, −1 halb ausgerupft, −2 weg (steht so im Spielstand).
+- **Rohstoff-Leiste** ganz oben in der Mitte: Farbfeld mit Kürzel + Menge für Holz, Bretter, Stein, Lehm, Nahrung (alles
+  Essbare), Getreide, Eisen, Werkzeug, Pfeile, Speere, Bögen – jeweils erst ab der Ausbaustufe, auf der man sie braucht
+  (oder wenn schon etwas da ist). Alles andere im Lager-Menü. Der Knopf „Werte“ sitzt jetzt darunter, die Zeilen oben links
+  rücken etwas zusammen. Code: `hud._draw_resource_bar()`, `TOPBAR_GOODS`. Am PC und Handy (Bildschirmfoto) geprüft.
+- **Baumenü:** hinter jedem Gebäude steht, wie oft es das schon gibt – „Kochstelle (2× gebaut, 1 im Bau)“
+  (`build_panel._have_text()`, Ruinen-Reparaturen zählen nicht mit).
+- Laternen: siehe Abschnitt „Fackeln versorgen, Laternen …“ (Build #138).
+
+### Friedhof (Wunsch Max, 3.12., elfter Chat)
+- **Friedhof** frei baubar **ab Ausbaustufe 2** (Bauliste Stufe 3): **6 Holz + 4 Stein**, ohne Arbeiter. Niedriger Zaun, Kreuz.
+- Die **Grabsteine ziehen auf den Friedhof** (12 je Stufe, verbessern = mehr Platz); ohne Friedhof bleiben sie an der Westmauer.
+- **Trauer vergeht für alle 50 % schneller** (`cemetery_grief`, zusammen mit der Kirche: `fortress.grief_rate()`).
+- **Grabbesuch:** Wer trauert (`resident.mourns` = Name des verstorbenen Partners), geht in der Freizeit zum Grab
+  („besucht das Grab von X“, 12 s): **Trauer −60 s, Stimmung +4**. Kommt über den eigenen Antrieb (Trauer → `_cheer_act`).
+- **Gemerkt (Max):** Totengräber als eigene Arbeit; Verbindung zum Wahn erst einmal nicht.
+- Werte-Menü: Abschnitt „Friedhof“. Code: `fortress._cemetery()`, `_grave_pos()`, `grave_of()`, `building._build_cemetery()`.
+
+### Wachstube und Patrouillen (Wunsch Max, 3.12., elfter Chat)
+- **Wachstube** **ab Ausbaustufe 3** (Bauliste Stufe 4): **10 Holz + 4 Stein**, **2 Plätze je Stufe**. Bewohner wie bei jeder
+  Arbeitsstelle zuteilen (Menü „Bewohner“ / vor dem Gebäude).
+- **Ausrüstung (Max: Speer und Bogen):** Die Patrouille holt sich **1 Speer aus dem Lager** (kommt zurück, wenn sie die
+  Wachstube verlässt; stirbt sie, ist er weg). **Bögen** verteilt die Festung wie bisher – Patrouillen bekommen zuerst einen.
+  Fehlt etwas, wartet sie („Patrouille: es fehlt Speer“ im Menü „Bewohner“).
+- **Ausbildung:** Unter **Kampf-Stufe 2** übt sie zuerst auf dem Übungsplatz („wird ausgebildet“, auch ohne Ausrüstung) –
+  dauert etwa einen Arbeitstag. Patrouillen lernen bis **Kampf-Stufe 8** (andere 5) und üben unterwegs nebenbei (25 %).
+- **Runde nur draußen vor der Mauer (Max):** in der Arbeitszeit zu den Zonen, in denen gerade jemand sammelt/fällt/Stein bricht
+  (ohne solche Zonen: ein Bogen vor dem Tor), an jedem Punkt 3 s Halt. Abends, bei Hunger, beim Rückruf vor einer Belagerung
+  oder unter 40 % Leben gehen sie heim; wieder hinaus erst mit 90 % Leben.
+- **Kampf:** Gegner draußen in **12 m** greifen sie an: **Speer 5 Schaden** × Kampf-Übung alle 1,6 s (× Angriffstempo);
+  der **Bogen schießt dabei von selbst** (verbraucht Pfeile). **Starke Gegner** (mehr als 20 Leben je Patrouille in der Nähe,
+  z. B. Verlorene mit 80) greifen sie nicht im Nahkampf an: **Abstand halten (7 m) und schießen** – zu zweit trauen sie sich mehr.
+  Getroffen fliehen sie nicht (erst unter 40 %).
+- **Belagerung:** Patrouillen stellen sich **zuerst als Wachen ans Tor** und bringen ihren eigenen Speer mit
+  (`guard_count()` zählt ihre Speere mit).
+- Werte-Menü: Abschnitt „Patrouillen (Wachstube)“. Code: `State.PATROL`, `resident.is_patrol()`, `_patrol_ready()`,
+  `_patrol_step()`, `_patrol_buddies()`, `combat_cap()`, `fortress.patrol_route()`, `building._build_guardhouse()`.
+- Getestet (Godot 4.7.2): Ausbildung 0 → 2 in gut einem Arbeitstag; ausgebildete Patrouille tötet Lichtfresser und Kriecher
+  ohne Schaden; gegen einen Verlorenen (80 Leben) schießt sie aus 7 m Abstand (73 → 24), ohne die Regel lief sie in den Tod
+  bzw. floh ständig. Grabbesuch: Trauer 100 → 47, Stimmung +4. Keine Skriptfehler.
+- **Einschränkung:** Eine einzelne Patrouille ist gegen Gruppen weiter schwach (Bewohner haben wenig Leben). Möglich später:
+  Leder-Wams (+Leben) aus der Gerberei, mehr Plätze.
+
+### Schlafqualität und eigener Antrieb in der Freizeit (Wunsch Max, 3.12., elfter Chat)
+- **Schlafqualität** (Werte von Max): eigenes Haus **100 %**, Fachwerkhaus **90 %**, Unterstand **70 %**, am Feuer **50 %**;
+  satt ins Bett (Sättigung ≥ 60) **+10 %**, hungrig (< 40) **−20 %**, gute Kleidung **+10 %** (Stoff und Leder je +5 %),
+  Paar im eigenen Haus **+5 %**, Belagerung in dieser Nacht **−20 %** (höchstens 115 %, mindestens 10 %).
+  Die Qualität bestimmt, **wie schnell der Schlaf die Energie auffüllt** (100 % = in einer Nacht von 0 auf 100, wie bisher
+  im Haus; am Feuer nur halb so schnell). Wer schlecht schläft, startet also mit weniger Energie und macht früher Pause.
+  **Stimmung:** (Qualität − 80 %) × 20 → gut geschlafen +4, am Feuer −6, hungrig am Feuer −10.
+  Menü „Bewohner“: „hat gut/mäßig/schlecht geschlafen (am Feuer, 50 %)“. Im Spielstand.
+- **Eigener Antrieb** (`resident._choose_act`): nach Essen/Fest/Kindern zuerst, was am meisten fehlt:
+  1. **Müde** (Energie < 45): in der Freizeit **Nickerchen bzw. früh ins Bett** (steht wieder auf, wenn die Energie 95 hat;
+     nachts schläft er sowieso). Anzeige „macht ein Nickerchen“ / „geht früh ins Bett“.
+  2. **Schlechte Stimmung** (< 45, Ängstliche schon < 60) oder **Trauer**: zufällig Gesellschaft am Feuer (+3),
+     **Kirche** (+6, Trauer −30 s; Trauernde gehen bevorzugt dorthin) oder **Gasthaus** (+3, dazu ein Bier aus dem Lager,
+     falls da: +5 – wie beim Essen). Ängstliche wählen öfter Gesellschaft. Gesellschaft am Feuer hebt jetzt immer +3.
+  3. Alleinstehende suchen weiter manchmal Gesellschaft (30 %, Fleißige 15 %), dann die Projekte (Haus, Garten, Vorrat, Dolch).
+  4. Sonst **üben** (Chance 60 %, Fleißige +25 %, Ängstliche −20 %): Kampf auf dem Übungsplatz (Fokus „Verteidigung“ öfter)
+     oder **freiwillig an der eigenen Arbeitsstelle** 20 s die Handgriffe üben – **nur lernen, nichts herstellen, nichts aus
+     dem Lager** (Max: Variante A). Üben kostet Energie wie Arbeit.
+- Werte-Menü: neuer Abschnitt **„Schlaf und Freizeit“** (alle Werte oben). `sleep_home_factor`/`sleep_fire_factor` sind
+  ersetzt durch `sleep_q_*`. Code: `resident.sleep_quality()`, `sleep_text()`, `practice_cat()`, `_cheer_act()`,
+  Tätigkeiten `practice`, `church`, `tavern`; `fortress.kind_spot(kind)`; Stimmung in `fortress.personal_mood()`.
+- **Hinweis:** Wer schlecht schläft und früh ins Bett geht, holt die Energie teilweise wieder auf – dafür fehlt ihm die
+  Freizeit (keine Projekte, kein Üben). Am Anfang schlafen alle am Feuer (50 %) → Stimmung etwas niedriger als vorher.
+- Automatisch geprüft (Godot 4.7.2, 3 Spieltage): keine Skriptfehler; Schlafqualität 0,1–0,6 am Feuer je nach Hunger/
+  Belagerung; Müde gehen in der Freizeit ins Bett; Üben an der Werkstatt +20 s Handwerk; Kirche +9, Gasthaus +6 Stimmung.
 
 ### Eine Stelle – ein Sammler, Hilfe bei Angriffen, Steindolch (Wunsch Max, 3.12., zehnter Chat)
 - **Fehler behoben: alle stürmten auf eine Nahrungsstelle.** Sammler in der Zone und Bewohner, die in der Freizeit für
@@ -1188,7 +1276,8 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
   Gedanken dazu: Runen und Runenwörter eigene Namen/Zeichen geben (nicht die aus Diablo übernehmen); passt zum Talentbaum
   und zur Schmiede (Stufe 5, Eisen + Holzkohle); Runen z. B. als Beute von Nacht-Bossen oder aus Ruinen/vor der Mauer;
   Ausrüstungsteile brauchen Eisen, Leder, Stoff – das gibt den Werkstätten der Stufen 5–7 einen Zweck für den Held.
-- **Patrouillen** (Max, 3.12., zehnter Chat): Patrouillen ausbilden – sie brauchen Ausrüstung und sind besser im Kampf.
+- **Totengräber** (Max, 3.12., elfter Chat): eigene Arbeit am Friedhof (Friedhof selbst ist gebaut, siehe oben).
+- ~~**Patrouillen**~~ → im elften Chat umgesetzt (Wachstube). (Max, 3.12., zehnter Chat): Patrouillen ausbilden – sie brauchen Ausrüstung und sind besser im Kampf.
   Gedanken: passt zu den Wachen (Speere aus der Schmiede) und zur Hilfe unter Bewohnern; Ausrüstung käme aus Schmiede/Gerberei
   (Gemeinschaftslager ist hier in Ordnung – Verteidigung ist keine Freizeit). Offen: wo patrouillieren sie (Dorf, vor der Mauer,
   Zonen mit Sammlern?), wie viele, wer wird ausgebildet (Übungsplatz?), arbeiten sie nebenher? → Entwurf zum Absegnen.
