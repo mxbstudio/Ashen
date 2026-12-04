@@ -83,12 +83,13 @@ void fragment() {
 	vec2 to_p = p - hero.xz;
 	float dist_h = length(to_p);
 	float facing_dot = dot(to_p / max(dist_h, 0.001), normalize(view_dir));
-	float in_view = smoothstep(view_cos - 0.3, view_cos + 0.1, facing_dot + (smoke - 0.5) * 0.12);   // weicher Rand (Wunsch Max)
-	float back = 1.0 - smoothstep(view_back * 0.6, view_back * 1.4, dist_h);
+	float in_view = smoothstep(view_cos - 0.55, view_cos + 0.25, facing_dot + (smoke - 0.5) * 0.15);   // breiter, weicher Rand (Wunsch Max)
+	in_view = in_view * in_view * (3.0 - 2.0 * in_view);   // noch sanfter ein-/ausblenden
+	float back = 1.0 - smoothstep(view_back * 0.3, view_back * 2.0, dist_h);
 	float lamp_lit = 0.0;
 	if (lamp_r > 0.0) {
 		float dl = dist_h + (smoke - 0.5) * edge_noise * min(lamp_r * 0.3, 1.8);
-		lamp_lit = 1.0 - smoothstep(lamp_r * 0.65, lamp_r * 1.06, dl);
+		lamp_lit = 1.0 - smoothstep(lamp_r * 0.4, lamp_r * 1.15, dl);   // weicher Rand der Laterne
 	}
 	// Tag: dunstige Sichtweite um den Helden
 	float day_r = day_sight;
