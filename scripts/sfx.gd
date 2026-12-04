@@ -1,5 +1,8 @@
-## Einfache Platzhalter-Klänge (Autoload "Sfx"). Werden beim Start im Code erzeugt –
-## keine Sounddateien, kein FMOD. Aufruf überall: Sfx.play("bell")
+## Klänge (Autoload "Sfx"). Aufruf überall: Sfx.play("bell")
+## Vierzehnter Chat: Zu jedem Klang gibt es bis zu drei Kandidaten aus Splice (sounds/<name>_<n>.ogg)
+## und den alten, im Code erzeugten Platzhalter („Alt“). Im Klang-Menü wählt Max je Klang einen aus und
+## stellt die Lautstärke ein – gespeichert in user://mauer_klaenge.json (eigene Datei, damit das Werte-Menü
+## sie nicht überschreibt). Quellen der Dateien: sounds/QUELLEN.md.
 ## Im Browser startet der Ton erst nach der ersten Berührung (Regel der Browser).
 ## Räumlich: Sfx.play_at("call", ort) – leiser mit der Entfernung zum Hüter, links/rechts verteilt,
 ## die Festungsmauer dämpft (drinnen hört man draußen kaum und umgekehrt). Zu weit weg: gar nicht.
@@ -7,10 +10,35 @@ extends Node
 
 const RATE := 22050
 const VOICES := 10
+const CHOICE_PATH := "user://mauer_klaenge.json"
+const MAX_CANDIDATES := 3
+
+## [Schlüssel, Anzeigename, wofür, Standard-Kandidat (0 = Alt), Standard-Lautstärke dB]
+const SOUNDS := [
+	["bell", "Glocke", "Alarm: Belagerung beginnt, Boss erscheint", 1, 0.0],
+	["omen", "Grollen", "Vorzeichen, Wahnsinn, Boss-Ruf, Skill „Riss“", 1, -2.0],
+	["bark", "Hund", "bellt kurz vor einer Belagerung", 1, 0.0],
+	["hit", "Treffer", "Schlag trifft einen Gegner", 1, -6.0],
+	["swing", "Schwung", "Schwert-/Sichel-Hieb des Helden", 1, -6.0],
+	["shoot", "Schuss", "Pfeil von Held, Turm und Bewohnern", 1, -6.0],
+	["hurt", "Schmerz", "Held wird getroffen", 1, -3.0],
+	["slam", "Aufprall", "schwerer Schlag (Boss, Verlorene, Skill)", 1, -2.0],
+	["gate", "Holz-Schlag", "Tor, Gegner am Tor, Gebäude fertig, Bau", 1, -4.0],
+	["pickup", "Aufheben", "Aufsammeln, Fackel nachfüllen, Werte ändern", 1, -8.0],
+	["levelup", "Aufstieg", "Stufe/Talent, Haus ausgebaut", 1, -3.0],
+	["death", "Tod", "Held stirbt, Fackel erlischt", 1, -2.0],
+	["ignite", "Entzünden", "Feuer/Fackel/Leuchtfeuer an, Feuer-Skill", 1, -4.0],
+	["call", "Ruf", "Bogner ruft „Bogen fertig!“", 1, -3.0],
+]
 
 var volume_db := -6.0
 var _streams := {}
+var _synth := {}                    # alte, im Code erzeugte Klänge („Alt“)
+var _candidates := {}               # Schlüssel → Array der geladenen Splice-Klänge (Index 0 = Kandidat 1)
+var _pick := {}                     # Schlüssel → gewählter Kandidat (0 = Alt)
+var _gain := {}                     # Schlüssel → eigene Lautstärke in dB
 var _players: Array[AudioStreamPlayer] = []
+var _preview: AudioStreamPlayer
 var _last := {}                     # gegen zu viele gleiche Klänge auf einmal
 var _next := 0
 const VOICES_3D := 12
@@ -38,20 +66,123 @@ func _ready() -> void:
 		_players3d.append(p3)
 	_listener = AudioListener3D.new()
 	add_child(_listener)
-	_streams["bell"] = _bell()
-	_streams["omen"] = _rumble()
-	_streams["bark"] = _bark()   # Hund (Warnung vor Belagerungen)
-	_streams["hit"] = _noise_hit(0.07, 0.5)
-	_streams["swing"] = _whoosh(0.16)
-	_streams["shoot"] = _twang()
-	_streams["hurt"] = _thump(0.18, 110.0, 0.9)
-	_streams["slam"] = _thump(0.4, 60.0, 1.0)
-	_streams["gate"] = _thump(0.12, 80.0, 0.5)
-	_streams["pickup"] = _chirp(0.09, 600.0, 900.0)
-	_streams["levelup"] = _arpeggio([523.0, 659.0, 784.0, 1047.0])
-	_streams["death"] = _arpeggio([392.0, 330.0, 262.0, 196.0], 0.18)
-	_streams["ignite"] = _whoosh(0.5)
-	_streams["call"] = _arpeggio([587.0, 784.0, 587.0], 0.13)   # Ruf des Bogners
+	_preview = AudioStreamPlayer.new()
+	add_child(_preview)
+	_synth["bell"] = _bell()
+	_synth["omen"] = _rumble()
+	_synth["bark"] = _bark()   # Hund (Warnung vor Belagerungen)
+	_synth["hit"] = _noise_hit(0.07, 0.5)
+	_synth["swing"] = _whoosh(0.16)
+	_synth["shoot"] = _twang()
+	_synth["hurt"] = _thump(0.18, 110.0, 0.9)
+	_synth["slam"] = _thump(0.4, 60.0, 1.0)
+	_synth["gate"] = _thump(0.12, 80.0, 0.5)
+	_synth["pickup"] = _chirp(0.09, 600.0, 900.0)
+	_synth["levelup"] = _arpeggio([523.0, 659.0, 784.0, 1047.0])
+	_synth["death"] = _arpeggio([392.0, 330.0, 262.0, 196.0], 0.18)
+	_synth["ignite"] = _whoosh(0.5)
+	_synth["call"] = _arpeggio([587.0, 784.0, 587.0], 0.13)   # Ruf des Bogners
+	_load_candidates()
+	_load_choices()
+
+
+# --- Klang-Auswahl (Klang-Menü) -----------------------------------------------
+
+func _load_candidates() -> void:
+	for e in SOUNDS:
+		var list := []
+		for i in range(1, MAX_CANDIDATES + 1):
+			var path := "res://sounds/%s_%d.ogg" % [e[0], i]
+			if ResourceLoader.exists(path):
+				var st = load(path)
+				if st is AudioStream:
+					list.append(st)
+		_candidates[e[0]] = list
+
+
+func _load_choices() -> void:
+	var saved := {}
+	if FileAccess.file_exists(CHOICE_PATH):
+		var f := FileAccess.open(CHOICE_PATH, FileAccess.READ)
+		if f:
+			var d = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				saved = d
+	for e in SOUNDS:
+		var s: Dictionary = saved.get(e[0], {}) if saved.get(e[0]) is Dictionary else {}
+		_pick[e[0]] = int(s.get("pick", e[3]))
+		_gain[e[0]] = float(s.get("db", e[4]))
+		_apply(e[0])
+
+
+func _apply(key: String) -> void:
+	var list: Array = _candidates.get(key, [])
+	var i: int = _pick.get(key, 0)
+	if i < 0 or i > list.size():
+		i = 0 if list.is_empty() else 1
+		_pick[key] = i
+	_streams[key] = list[i - 1] if i > 0 else _synth[key]
+
+
+func save_choices() -> void:
+	var d := {}
+	for e in SOUNDS:
+		d[e[0]] = {"pick": _pick[e[0]], "db": _gain[e[0]]}
+	var f := FileAccess.open(CHOICE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(d))
+		f.close()
+
+
+## Wie viele Splice-Kandidaten es für diesen Klang gibt.
+func candidate_count(key: String) -> int:
+	return (_candidates.get(key, []) as Array).size()
+
+
+func picked(key: String) -> int:
+	return _pick.get(key, 0)
+
+
+func gain(key: String) -> float:
+	return _gain.get(key, 0.0)
+
+
+func choose(key: String, i: int) -> void:
+	_pick[key] = i
+	_apply(key)
+
+
+func set_gain(key: String, db: float) -> void:
+	_gain[key] = db
+
+
+## Auf Standard zurück (Kandidat und Lautstärke wie in SOUNDS).
+func reset_choice(key: String) -> void:
+	for e in SOUNDS:
+		if e[0] == key:
+			_pick[key] = e[3]
+			_gain[key] = e[4]
+			_apply(key)
+
+
+## Im Menü anhören: eigener Kanal, ohne Tonhöhen-Schwankung, mit der eingestellten Lautstärke.
+func preview(key: String) -> void:
+	if not _streams.has(key):
+		return
+	_preview.stop()
+	_preview.stream = _streams[key]
+	_preview.volume_db = volume_db + _gain.get(key, 0.0)
+	_preview.pitch_scale = 1.0
+	_preview.play()
+
+
+## Text zum Kopieren für Claude (damit die Auswahl fest in den Code kommt).
+func choices_text() -> String:
+	var lines := []
+	for e in SOUNDS:
+		var i: int = _pick[e[0]]
+		lines.append("%s: %s, %+.0f dB" % [e[1], "Alt" if i == 0 else "Kandidat %d" % i, _gain[e[0]]])
+	return "\n".join(lines)
 
 
 ## Klang abspielen. pitch_var = zufällige Tonhöhen-Schwankung (klingt natürlicher).
@@ -65,7 +196,7 @@ func play(name: String, volume := 0.0, pitch_var := 0.08) -> void:
 	var p := _players[_next]
 	_next = (_next + 1) % VOICES
 	p.stream = _streams[name]
-	p.volume_db = volume_db + volume
+	p.volume_db = volume_db + volume + _gain.get(name, 0.0)
 	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
 	p.play()
 
@@ -115,7 +246,7 @@ func play_at(name: String, pos: Vector3, volume := 0.0, pitch_var := 0.08) -> vo
 	var damp := 0.0
 	if player and _inside(pos) != _inside(player.global_position):
 		damp = WALL_DAMP
-	p.volume_db = volume_db + volume + 4.0 - damp
+	p.volume_db = volume_db + volume + _gain.get(name, 0.0) + 4.0 - damp
 	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
 	p.global_position = pos + Vector3(0, 1.0, 0)
 	p.play()

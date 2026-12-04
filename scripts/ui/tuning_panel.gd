@@ -8,6 +8,7 @@ extends Control
 @export var touch_controls: Control
 
 const PerfTest := preload("res://scripts/perf_test.gd")
+const SoundPanel := preload("res://scripts/ui/sound_panel.gd")
 
 ## [Anzeigename, Wert in Config (oder "sfx"), Minimum, Maximum, Schritt, Hinweis]
 ## Einträge mit nur einem Text sind Überschriften.
@@ -396,6 +397,12 @@ func _ready() -> void:
 	_menu_button.add_to_group("touch_blockers")
 	_menu_button.pressed.connect(open)
 	add_sibling.call_deferred(_menu_button)
+	# Klang-Menü (vierzehnter Chat) – eigener Knopf „Klänge“ links daneben
+	var sounds := Control.new()
+	sounds.set_script(SoundPanel)
+	sounds.name = "Sounds"
+	sounds.touch_controls = touch_controls
+	add_sibling.call_deferred(sounds)
 
 
 func _process(_delta: float) -> void:
