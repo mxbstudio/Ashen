@@ -14,6 +14,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	add_to_group("hero_lantern")   # zählt nur für das Sichtfeld des Helden (nach vorn), siehe Lights.hero_can_see()
 	fuel = _max()
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.72, 0.4)

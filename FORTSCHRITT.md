@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (vierzehnter Chat, Build #166): **echte Klänge von Splice** (14 Klänge × 3 Kandidaten, Max: „passen erstmal so“ = jeweils Kandidat 1) + **Klang-Menü** (Knopf „Klänge“ oben rechts: auswählen, anhören, Lautstärke), **Sichtfeld 180°** (von der Mitte aus sanft dunkler, bei ±90° schwarz; Feuer/Fackeln nur im Blickfeld sichtbar), Patrouillen nur defensiv und zäher, kleiner Wachturm sieht 10 m und trifft härter, Rufe über den Köpfen kleiner. Davor (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,26 +15,26 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Plan für den vierzehnten Chat: Klänge (Wunsch Max: „sehr, sehr wichtig“).**
-1. **Klänge mit Splice + Klang-Menü.** Max möchte, dass Claude möglichst alles selbst organisiert und er nur noch in einem
-   Menü korrigiert. **Splice-Connector:** Max hat Splice mit Claude verbunden (Werkzeuge: Klang beschreiben/suchen,
-   Stacks, Herunterladen). Im 13. Chat war er in der Sitzung aber **nicht aktiviert** – vor dem neuen Chat unter
-   https://claude.ai/customize/connectors beim Splice-Connector die Werkzeuge erlauben. Plan:
-   - Claude erstellt die **Sound-Liste** (jeder Klang im Spiel aus `sfx.gd`: wofür, Länge, Charakter, Dateiname).
-   - Claude **sucht pro Klang 2–3 Kandidaten bei Splice und lädt sie selbst herunter** nach `sounds/` (erst einmal mit
-     2–3 Klängen ausprobieren, ob Suche + Herunterladen in die Cloud-Umgebung klappt; Credits/Abo von Max beachten).
-   - Falls der Connector doch nicht reicht: Ersatz sind freie Klänge (CC0, z. B. Kenney) oder Max lädt Dateien über
-     GitHub „Add file → Upload files“ nach `sounds/` hoch.
-   - Neues **Klang-Menü** im Spiel: jeder Klang mit Abspielen-Knopf, Lautstärke, Auswahl zwischen den Kandidaten,
-     Einstellungen gespeichert.
-   - **Lizenz:** Splice-Samples sind laut Splice für eigene Werke freigegeben; Max prüft trotzdem kurz, ob das auch für
-     Soundeffekte in einem (Web-)Spiel gilt (im Web-Spiel liegen die Dateien im Paket).
-2. **Kleine Punkte aus Max' Rückmeldung (13. Chat)**, gern vorher schnell erledigen:
-   - **Patrouillen nur noch defensiv** (wie die Bewohner: erst angreifen, wenn ein Gegner auf sie zukommt – `threatens()`).
-   - **Patrouillen halten zu wenig aus** (mehr Leben, z. B. +50 %; Leder-Wams später).
-   - **Kleiner Wachturm** sieht zu wenig (Turm-Fackel 5 m) und ist nicht besonders stark → Fackel/Sicht größer
-     (z. B. Turmwache sieht 10 m auch im Dunkeln) und mehr Schaden.
-   - **„hilft!“ über den Köpfen kleiner** (und ähnliche Rufe).
+**Als Nächstes: Übersicht Skills und Gebäude / Gebäudestufen abschaffen** – Whiteboard „Stammbaum“
+https://claude.ai/artifact/QD4QxFpt9CVNhNYhbiPeyQ (Seite „Gebäude“ = Vorschlag ohne Stufen, mit offenen Fragen +
+Vermutungen; Seite „Skills“ = heutiger Stand). Max' Idee: **Gebäudestufen abschaffen** – alles schaltet sich frei, sobald
+das nötige Gebäude steht (Holzfällerhütte → Zimmerei → alles mit Brettern, sofern die übrigen Rohstoffe auch da sind).
+Zuerst mit Max die offenen Fragen auf dem Whiteboard durchgehen, dann in Etappen umbauen.
+
+Kurz fragen: Sichtfeld (#166) passt? Patrouillen (defensiv, +50 % Leben), kleiner Wachturm (10 m Sicht, Schaden 8),
+kleinere Rufe – passt?
+
+**Klänge:** Max: „passen erstmal so“ → Standard bleibt jeweils Kandidat 1. Die nicht gewählten Kandidaten (2 + 3) liegen
+noch in `sounds/` – irgendwann löschen (Spielpaket kleiner), sobald Max sicher ist; `sounds/QUELLEN.md` mitpflegen.
+**Noch keine Klänge für:** Schritte, Holzhacken, Hämmern/Bauen, Bewohner-Stimmen, Tiere (außer Hund), Wind/Nacht-
+Atmosphäre, Musik (je neuer Klang ~3 Splice-Credits + eine Stelle im Code).
+
+**Weitere Wünsche (später):** Dunkelheits-Look (eigener Chat), neue Gegner/abwechslungsreichere Belagerungen, Karte
+etwas größer, mehr Skills.
+
+**Plan des vierzehnten Chats (erledigt, siehe Abschnitt „Klänge von Splice + Klang-Menü“):**
+1. ~~Klänge mit Splice + Klang-Menü.~~ Erledigt (Build #155).
+2. ~~Kleine Punkte: Patrouillen defensiv + mehr Leben, kleiner Wachturm, „hilft!“ kleiner.~~ Erledigt (Build #154).
 3. **Übersicht Skills und Gebäude** („Stammbaum“) – im 13. Chat als Whiteboard erstellt: https://claude.ai/artifact/QD4QxFpt9CVNhNYhbiPeyQ (Seite „Gebäude“ = Vorschlag ohne Stufen, mit offenen Fragen + Vermutungen; Seite „Skills“ = heutiger Stand). Max' Idee:
    **Gebäudestufen abschaffen** – alles schaltet sich frei, sobald das nötige Gebäude steht (Holzfällerhütte → Zimmerei →
    alles mit Brettern, sofern die übrigen Rohstoffe auch da sind). Nach dem Klang-Chat besprechen und umbauen.
@@ -56,6 +56,9 @@
 - **Karte etwas größer** (zufällige Karte noch nicht).
 - **Mehr Skills** („sind eigentlich immer gut“).
 - Totengräber kann warten. Grafik zum Schluss.
+
+**Stand nach dem vierzehnten Chat (4.12., Build #166):** kleine Punkte (#154), Klänge + Klang-Menü (#155), Sichtfeld 180°
+nach Umwegen (#158–#163) wieder drin und weich (#164–#166) – siehe die Abschnitte unten.
 
 **Stand nach dem dreizehnten Chat (4.12., Build #149):** Gegner scheuen das Licht (#146), echte Dunkelheit mit
 Dunkelheits-Maske (#147), Bewohner wehren sich erst bei Gefahr + ruhigeres Wabern (#148), Bildschirm aufgeräumt (#149) –
@@ -623,6 +626,72 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Sichtfeld: sanft von der Mitte bis schwarz bei 180°, Licht nur im Blickfeld (Wunsch Max, 4.12., vierzehnter Chat) – #166
+- Shader: `in_view = smoothstep(view_cos, 1.0, Blick·Richtung)` – in der Blickmitte voll hell, zur Seite hin immer
+  dunkler, bei ±90° schwarz. Gilt jetzt für **alles Licht** (auch Feuer, Fackeln, Tagsicht); hinten nur der Nahkreis
+  (`hero_view_back` 1,2 m), Laterne hinten aus (`hero_lamp_behind` 0,5 → 0). Im Dorf bleibt alles sichtbar.
+- Logik passend: `Lights.hero_can_see` prüft zuerst das Blickfeld, dann Lichtquellen; Gegner gilt als gesehen, wenn das
+  Blickfeld dort mindestens 20 % hell ist (`hero_view_min_fade` 0,2). Gegner im Feuerschein außerhalb des Blickfelds
+  sind unsichtbar und werden nicht beschossen.
+
+### Sichtfeld 180° wieder drin, weich (Wunsch Max, 4.12., vierzehnter Chat) – #164
+- **Auflösung:** Das „Laufen im Schwarzen“ war kein Fehler – Max' Laterne war leer, und ein dunkler, eckiger Boden am
+  Baum hat irritiert (Screenshots #163). Max: „180° sind gut. Mach es weich.“
+- #164 = Code von #160 (Blickrichtung `view_dir` nur durch Laufen, Laternenkreis hinten gedämpft `hero_lamp_behind` 0,5,
+  Gegner hinten unsichtbar) + **breiterer, weicher Rand** des Blickfelds im Shader. Die Abschnitte unten (Rücknahmen,
+  Laternen-Fix) sind damit überholt; der Laternen-Fix (#162) bleibt verworfen.
+- #165 (Max: „smoother, mehr Fade-out/in“): Blickfeld voll hell bis ca. ±75°, blendet weich bis ca. ±125° aus
+  (Shader `in_view` breiter + zusätzlich geglättet), Laternenkreis weicher Rand (0,4 r … 1,15 r statt 0,65 … 1,06),
+  Nahkreis hinten weicher, Mitdrehen langsamer (`hero_view_turn` 12 → 6).
+
+### „Ich laufe oft im Schwarzen“ (4.12., vierzehnter Chat) – Laternen-Fix versucht und zurückgenommen
+- Nach dem Rückbau der 180° (#161) blieb der Fehler. Claudes Vermutung: Die Laterne brennt 180 s, ihr Radius schrumpft
+  8 → 2 m; seit der echten Dunkelheit (13. Chat) ist dann fast alles schwarz (per Testbild bestätigt). Fix #162: Laterne
+  zeigt im Bild mindestens 5 m (`lantern_view_min`). Max: „immer noch so – mach es wieder zu der Version vor den 180°“
+  → **#163: auch zurückgenommen, Spielcode exakt wie #157.**
+- **Offen:** Tritt es in #163 weiter auf, war es schon vor den 180° da. Dann zuerst prüfen, ob der Handy-Browser eine alte
+  Version lädt (Build-Nummer oben links), und einen Screenshot besorgen; notfalls bis #151 (vor diesem Chat) zurück.
+
+### Sichtfeld 180° – versucht und zurückgenommen (Wunsch Max, 4.12., vierzehnter Chat)
+- Max wollte, dass der Held nur 180° nach vorn sieht. Umgesetzt in #158 (Dunkelheits-Maske + `Lights.hero_can_see()`),
+  nachgebessert in #159 (eigene Blickrichtung `view_dir`, nur Laufen dreht sie) und #160 (Laternenkreis hinten gedämpft).
+- Max am Handy: „Sichtfeld springt, ich laufe manchmal im Schwarzen und sehe meinen Lichtradius nicht“ – blieb auch nach
+  beiden Fixes. In Claudes Tests (Desktop-Renderer und Touch-Joystick) stimmte die Richtung; die Ursache am Handy ist
+  **nicht geklärt** (kein Screenshot). Max: „mach es einfach wieder rückgängig“ → **#161: alle drei Commits zurückgenommen**,
+  Sicht wieder rundum wie in #155. Falls später nochmal: zuerst Screenshot vom Handy besorgen.
+
+### Klänge von Splice + Klang-Menü (Wunsch Max, 4.12., vierzehnter Chat)
+- **Splice-Connector funktioniert in der Cloud-Sitzung:** Suche (`describe_a_sound`), Download (`download_asset` gibt
+  einen 2-Minuten-Link, den Claude sofort mit `curl` holt). Jede neue Datei kostet **1 Credit** (Max hat „alle, ~42“
+  freigegeben, verbraucht: **42**; Tageslimit 100 Downloads). Max hat entschieden: Dateien **trotz öffentlichem Repo**
+  in `sounds/` ablegen (Splice verbietet die Weitergabe einzelner Samples – kleines Restrisiko, Max prüft die Bedingungen).
+- **Aufbereitung** (ffmpeg): Stille am Anfang weg, auf Klanglänge gekürzt + ausgeblendet, mono 44,1 kHz, Lautheit
+  angeglichen (−16 LUFS), OGG Vorbis q4 → alle 42 Dateien zusammen **1,1 MB**. Namen: `sounds/<klang>_<1–3>.ogg`,
+  Quellen (Original-Dateiname, Pack, UUID) in `sounds/QUELLEN.md`.
+- **14 Klänge** (`Sfx.SOUNDS`): Glocke, Grollen, Hund, Treffer, Schwung, Schuss, Schmerz, Aufprall, Holz-Schlag (Tor/Bau),
+  Aufheben, Aufstieg, Tod, Entzünden, Ruf (Bogner). Die alten, im Code erzeugten Klänge bleiben als Auswahl **„Alt“**.
+- **Klang-Menü** (`scripts/ui/sound_panel.gd`, Knopf „Klänge“ oben rechts neben „Werte“): je Klang „Alt“/1/2/3
+  (Antippen = wählen + anhören), ▶ = nochmal hören, −/+ = Lautstärke in 2-dB-Schritten (−30 … +12), „Auswahl kopieren
+  (für Claude)“, „Alles auf Standard“. Gespeichert in `user://mauer_klaenge.json` (eigene Datei, weil
+  `Config.save_settings()` die Einstellungsdatei jedes Mal neu schreibt). Spiel pausiert, solange das Menü offen ist.
+- **Standard bis zu Max' Auswahl:** jeweils Kandidat 1 (Claudes Favorit nach Beschreibung – Claude kann die Klänge
+  nicht selbst anhören!), Lautstärke: Glocke/Hund 0, Grollen/Aufprall/Tod −2, Schmerz/Aufstieg/Ruf −3,
+  Holz-Schlag/Entzünden −4, Treffer/Schwung/Schuss −6, Aufheben −8 dB (häufige Klänge leiser).
+- Technik: `Sfx.play()`/`play_at()` rechnen die eigene Lautstärke je Klang dazu (`_gain`), `Sfx.preview()` spielt auf
+  einem eigenen Kanal (auch im Pausenzustand). Neue Kandidaten: einfach `sounds/<klang>_<n>.ogg` ablegen (bis 3, sonst
+  `MAX_CANDIDATES` erhöhen) – das Menü zeigt sie automatisch.
+- **Lücken:** Kandidaten sind nur nach Beschreibung ausgewählt (einige könnten unpassend klingen, z. B. „Ruf“ =
+  Kampfschrei statt „Bogen fertig!“); einige Klänge laufen sehr oft (Aufheben, Holz-Schlag) – evtl. nerven sie auf Dauer.
+  Nicht gewählte Dateien bleiben bis zur Auswahl im Spielpaket (1,1 MB, für das Web-Spiel unkritisch).
+
+### Patrouillen defensiv, kleiner Wachturm stärker, kleinere Rufe (Wunsch Max, 4.12., vierzehnter Chat)
+- **Patrouillen** greifen nur noch Gegner an, die etwas vorhaben (`threatens()`, wie Bewohner und Türme) oder sie selbst
+  angegriffen haben (5 s lang); zieht sich ein Gegner zurück, lassen sie ihn ziehen. **Leben ×1,5**
+  (`Config.patrol_hp_factor`, in `resident.max_hp()`).
+- **Kleiner Wachturm:** Turmwache sieht Gegner bis **10 m auch im Dunkeln** (`outpost_sight`), Schaden 5 → **8**,
+  Reichweite 12 → **13 m**, Fackel-Licht 5 → **6,5 m**.
+- **Rufe über den Köpfen** („hilft!“, „+3 Holz“, „Weckruf!“ usw.) kleiner: Schrift 48 → 30 (Schadenszahlen bleiben groß).
 
 ### Bildschirm aufgeräumt (Wunsch Max, 4.12., dreizehnter Chat)
 - **Alte Anzeige oben links entfernt** (Feuer/Essen/Stufe/Fackeln/Stein/Tag – stand doppelt). Stattdessen:

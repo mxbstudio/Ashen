@@ -13,6 +13,11 @@ uniform int light_count = 0;
 uniform float night = 1.0;        // 0 = Tag, 1 = Nacht
 uniform vec3 hero = vec3(0.0);
 uniform float day_sight = 11.0;   // m – am Tag sieht man so weit um den Helden
+uniform vec2 view_dir = vec2(0.0, 1.0);  // Blickrichtung des Helden (x, z)
+uniform float view_cos = 0.0;     // cos(halber Sichtwinkel): 0 = 180°, -1 = rundum
+uniform float view_back = 1.2;    // m – so weit sieht er auch nach hinten
+uniform float lamp_behind = 0.5;  // Laterne hinter dem Helden: so hell (Lichtkreis bleibt sichtbar)
+uniform float lamp_r = 0.0;       // Lichtkreis der Laterne des Helden (leuchtet nur ins Blickfeld)
 uniform float night_dark = 0.96;  // so dunkel wird es nachts außerhalb des Lichts
 uniform float day_dark = 0.8;     // so dunkel wird es am Tag hinter der Sichtweite
 uniform float village_dark = 0.55;// höchstens so dunkel im Dorf hinter der Mauer
@@ -63,6 +68,14 @@ void fragment() {
 	float n2 = fbm(p * 0.45 - vec2(t * 0.018, t * 0.04));
 	float smoke = n1 * 0.65 + n2 * 0.35;
 
+	// Blickfeld des Helden (vierzehnter Chat): von der Mitte aus immer sanfter, bei ±90° (= 180° Sichtfeld) schwarz.
+	// Gilt für alles Licht – auch Feuer und Fackeln sieht man nur im Blickfeld; hinten nur ganz nah um den Helden.
+	vec2 to_p = p - hero.xz;
+	float dist_h = length(to_p);
+	float facing_dot = dot(to_p / max(dist_h, 0.001), normalize(view_dir));
+	float in_view = smoothstep(view_cos, 1.0, facing_dot + (smoke - 0.5) * 0.1);
+	float back = 1.0 - smoothstep(view_back * 0.3, view_back * 2.0, dist_h);
+
 	float lit = 0.0;
 	for (int i = 0; i < 48; i++) {
 		if (i >= light_count) {
@@ -74,11 +87,16 @@ void fragment() {
 		float d = length(p - l.xy) + (smoke - 0.5) * edge_noise * min(r * 0.3, 1.8);
 		lit = max(lit, 1.0 - smoothstep(r * 0.65, r * 1.06, d));
 	}
+	float lamp_lit = 0.0;
+	if (lamp_r > 0.0) {
+		float dl = dist_h + (smoke - 0.5) * edge_noise * min(lamp_r * 0.3, 1.8);
+		lamp_lit = 1.0 - smoothstep(lamp_r * 0.4, lamp_r * 1.15, dl);   // weicher Rand der Laterne
+	}
 	// Tag: dunstige Sichtweite um den Helden
 	float day_r = day_sight;
-	float dh = length(p - hero.xz) + (smoke - 0.5) * edge_noise * 2.5;
-	float day_lit = 1.0 - smoothstep(day_r * 0.55, day_r * 1.1, dh);
-	lit = max(lit, day_lit * (1.0 - night));
+	float dh = dist_h + (smoke - 0.5) * edge_noise * 2.5;
+	float day_lit = (1.0 - smoothstep(day_r * 0.55, day_r * 1.1, dh)) * (1.0 - night);
+	lit = max(max(lit, max(lamp_lit, day_lit)) * in_view, max(back, lamp_lit * lamp_behind));
 
 	float strength = mix(day_dark, night_dark, night);
 	// im Dorf hinter der Mauer bleibt es etwas heller (dort wird gebaut und verwaltet)

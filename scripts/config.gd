@@ -318,6 +318,7 @@ var patrol_stab_interval := 1.6     # s zwischen zwei Stichen (× Angriffstempo)
 var patrol_combat_max := 8          # Patrouillen lernen weiter als andere (sonst combat_max)
 var patrol_train := 0.25            # Kampf-Übung je s auf Patrouille (Anteil echter Übung)
 var patrol_wait := 3.0              # s Halt an jedem Wegpunkt
+var patrol_hp_factor := 1.5        # Patrouillen halten mehr aus (vierzehnter Chat: +50 %)
 var patrol_flee_hp := 0.4           # darunter brechen sie ab und gehen heim
 var patrol_min_combat := 2.0        # Ausbildung: erst ab dieser Kampf-Stufe geht er hinaus (vorher Übungsplatz)
 var patrol_engage_hp := 20.0        # Nahkampf nur gegen Gegner bis so viel Leben je Patrouille in der Nähe (sonst Abstand + Bogen)
@@ -417,10 +418,11 @@ var cost_tower_stone := 4          # Wachturm braucht zusätzlich Stein
 var cost_outpost := 8              # Holz
 var cost_outpost_stone := 4
 var outposts_max := 4
-var outpost_range := 12.0          # m
-var outpost_damage := 5.0
+var outpost_range := 13.0          # m (vierzehnter Chat: 12 → 13)
+var outpost_sight := 10.0          # m – so weit sieht die Turmwache Gegner auch im Dunkeln (vierzehnter Chat)
+var outpost_damage := 8.0         # vierzehnter Chat: 5 → 8 (Max: „nicht besonders stark“)
 var outpost_interval := 1.6        # s zwischen zwei Schüssen
-var outpost_light := 5.0           # m Lichtkreis der Fackel oben (dreizehnter Chat: 7 → 5, Gegner meiden ihn)
+var outpost_light := 6.5           # m Lichtkreis der Fackel oben (dreizehnter Chat: 7 → 5, vierzehnter: → 6,5)
 var outpost_torch_fuel := 40.0     # s – so viel Brenndauer kann ein Lichtfresser oben wegsaugen, dann ist sie aus (bis die Turmwache sie wieder anzündet)
 var outpost_relight := 30.0        # s – so lange braucht die Turmwache, bis sie die erloschene Fackel wieder angezündet hat
 var outpost_gap := 8.0             # m Mindestabstand zwischen zwei kleinen Wachtürmen
@@ -802,6 +804,11 @@ var darkness_day := 0.8            # so dunkel am Tag hinter der Sichtweite
 var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
 var day_sight := 11.0              # m – am Tag sieht man so weit (Held, Türme, Bewohner); nachts nur, was im Licht steht
 var threat_range := 8.0            # m – kommt ein Gegner so nah auf einen Bewohner zu, wehrt der sich (vorher nicht)
+var hero_view_angle := 180.0       # Grad – so breit sieht der Held nach vorn (vierzehnter Chat, Wunsch Max; 360 = rundum)
+var hero_view_turn := 6.0          # wie schnell das Sichtfeld der Laufrichtung folgt (größer = schneller)
+var hero_lamp_behind := 0.0        # so hell leuchtet die Laterne hinter dem Helden (1 = wie vorn, 0 = schwarz); Gegner dort sieht er trotzdem nicht
+var hero_view_min_fade := 0.2       # Logik: Gegner gilt als gesehen, wenn das Blickfeld dort mindestens so hell ist (wie im Bild)
+var hero_view_back := 1.2          # m – so nah merkt er auch, was hinter ihm ist
 var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die glühenden Augen
 
 # --- Kamera ----------------------------------------------------------------
