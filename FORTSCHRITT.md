@@ -35,7 +35,7 @@
    - **Kleiner Wachturm** sieht zu wenig (Turm-Fackel 5 m) und ist nicht besonders stark → Fackel/Sicht größer
      (z. B. Turmwache sieht 10 m auch im Dunkeln) und mehr Schaden.
    - **„hilft!“ über den Köpfen kleiner** (und ähnliche Rufe).
-3. **Übersicht Skills und Gebäude** („Stammbaum“) – im 13. Chat als Artefakt erstellt (Link siehe unten). Max' Idee:
+3. **Übersicht Skills und Gebäude** („Stammbaum“) – im 13. Chat als Whiteboard erstellt: https://claude.ai/artifact/QD4QxFpt9CVNhNYhbiPeyQ (Seite „Gebäude“ = Vorschlag ohne Stufen, mit offenen Fragen + Vermutungen; Seite „Skills“ = heutiger Stand). Max' Idee:
    **Gebäudestufen abschaffen** – alles schaltet sich frei, sobald das nötige Gebäude steht (Holzfällerhütte → Zimmerei →
    alles mit Brettern, sofern die übrigen Rohstoffe auch da sind). Nach dem Klang-Chat besprechen und umbauen.
 
@@ -1453,7 +1453,7 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
   Ausrüstungsteile brauchen Eisen, Leder, Stoff – das gibt den Werkstätten der Stufen 5–7 einen Zweck für den Held.
 - **Totengräber** (Max, 3.12., elfter Chat): eigene Arbeit am Friedhof (Friedhof selbst ist gebaut, siehe oben). Max (13. Chat): kann warten.
 - **Dunkelheits-Look** (Max, 4.12., 13. Chat): eigener Chat – „richtig geil, wie man es vorher noch nicht gesehen hat, super kreativ, dynamisch, hochqualitativ und schön düster“.
-- **Gebäudestufen abschaffen** (Max, 4.12., 13. Chat): alles schaltet sich frei, sobald das nötige Gebäude steht (Beispiel: Holzfällerhütte → Zimmerei → alles mit Brettern). Übersicht als Stammbaum im 13. Chat erstellt.
+- **Gebäudestufen abschaffen** (Max, 4.12., 13. Chat): alles schaltet sich frei, sobald das nötige Gebäude steht (Beispiel: Holzfällerhütte → Zimmerei → alles mit Brettern). Übersicht als Stammbaum: https://claude.ai/artifact/QD4QxFpt9CVNhNYhbiPeyQ
 - **Karte etwas größer** (Max, 13. Chat); zufällige Karte noch nicht.
 - **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“).
 - ~~**Patrouillen**~~ → im elften Chat umgesetzt (Wachstube). (Max, 3.12., zehnter Chat): Patrouillen ausbilden – sie brauchen Ausrüstung und sind besser im Kampf.
