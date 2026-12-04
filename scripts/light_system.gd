@@ -48,18 +48,18 @@ func can_see(pos: Vector3, viewer: Vector3) -> bool:
 func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 	if not Config.sight_enabled or pos.z > -12.0:
 		return true
+	var to := Vector2(pos.x - hero.global_position.x, pos.z - hero.global_position.z)
+	var d := to.length()
+	if d <= Config.hero_view_back:
+		return true
+	if not in_hero_view(to / maxf(d, 0.001), hero):
+		return false   # außerhalb des Blickfelds: auch im Licht von Feuern/Fackeln nicht
 	for s in _sources:
 		if s.is_in_group("hero_lantern"):
 			continue
 		var r: float = s.get_light_radius()
 		if r > 0.0 and Vector2(pos.x - s.global_position.x, pos.z - s.global_position.z).length() < r:
 			return true
-	var to := Vector2(pos.x - hero.global_position.x, pos.z - hero.global_position.z)
-	var d := to.length()
-	if d <= Config.hero_view_back:
-		return true
-	if not in_hero_view(to / maxf(d, 0.001), hero):
-		return false
 	var lamp := get_tree().get_first_node_in_group("hero_lantern")
 	if lamp and d < lamp.get_light_radius():
 		return true
@@ -74,7 +74,8 @@ func in_hero_view(dir: Vector2, hero: Node3D) -> bool:
 	if not (f is Vector3):
 		return true
 	var fv := Vector2(f.x, f.z).normalized()
-	return fv.dot(dir) >= cos(deg_to_rad(Config.hero_view_angle * 0.5))
+	var c := cos(deg_to_rad(Config.hero_view_angle * 0.5))
+	return smoothstep(c, 1.0, fv.dot(dir)) >= Config.hero_view_min_fade   # wie im Bild: zur Seite hin immer dunkler
 
 
 ## Liegt die Stelle innerhalb irgendeines Lichtkreises?

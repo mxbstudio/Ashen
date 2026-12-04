@@ -68,6 +68,14 @@ void fragment() {
 	float n2 = fbm(p * 0.45 - vec2(t * 0.018, t * 0.04));
 	float smoke = n1 * 0.65 + n2 * 0.35;
 
+	// Blickfeld des Helden (vierzehnter Chat): von der Mitte aus immer sanfter, bei ±90° (= 180° Sichtfeld) schwarz.
+	// Gilt für alles Licht – auch Feuer und Fackeln sieht man nur im Blickfeld; hinten nur ganz nah um den Helden.
+	vec2 to_p = p - hero.xz;
+	float dist_h = length(to_p);
+	float facing_dot = dot(to_p / max(dist_h, 0.001), normalize(view_dir));
+	float in_view = smoothstep(view_cos, 1.0, facing_dot + (smoke - 0.5) * 0.1);
+	float back = 1.0 - smoothstep(view_back * 0.3, view_back * 2.0, dist_h);
+
 	float lit = 0.0;
 	for (int i = 0; i < 48; i++) {
 		if (i >= light_count) {
@@ -79,13 +87,6 @@ void fragment() {
 		float d = length(p - l.xy) + (smoke - 0.5) * edge_noise * min(r * 0.3, 1.8);
 		lit = max(lit, 1.0 - smoothstep(r * 0.65, r * 1.06, d));
 	}
-	// Blickfeld des Helden (vierzehnter Chat): Laterne und Tages-Sicht nur nach vorn, hinten nur ganz nah
-	vec2 to_p = p - hero.xz;
-	float dist_h = length(to_p);
-	float facing_dot = dot(to_p / max(dist_h, 0.001), normalize(view_dir));
-	float in_view = smoothstep(view_cos - 0.55, view_cos + 0.25, facing_dot + (smoke - 0.5) * 0.15);   // breiter, weicher Rand (Wunsch Max)
-	in_view = in_view * in_view * (3.0 - 2.0 * in_view);   // noch sanfter ein-/ausblenden
-	float back = 1.0 - smoothstep(view_back * 0.3, view_back * 2.0, dist_h);
 	float lamp_lit = 0.0;
 	if (lamp_r > 0.0) {
 		float dl = dist_h + (smoke - 0.5) * edge_noise * min(lamp_r * 0.3, 1.8);
@@ -95,7 +96,7 @@ void fragment() {
 	float day_r = day_sight;
 	float dh = dist_h + (smoke - 0.5) * edge_noise * 2.5;
 	float day_lit = (1.0 - smoothstep(day_r * 0.55, day_r * 1.1, dh)) * (1.0 - night);
-	lit = max(lit, max(max(lamp_lit, day_lit) * in_view, max(back, lamp_lit * lamp_behind)));
+	lit = max(max(lit, max(lamp_lit, day_lit)) * in_view, max(back, lamp_lit * lamp_behind));
 
 	float strength = mix(day_dark, night_dark, night);
 	// im Dorf hinter der Mauer bleibt es etwas heller (dort wird gebaut und verwaltet)

@@ -806,7 +806,8 @@ var day_sight := 11.0              # m – am Tag sieht man so weit (Held, Türm
 var threat_range := 8.0            # m – kommt ein Gegner so nah auf einen Bewohner zu, wehrt der sich (vorher nicht)
 var hero_view_angle := 180.0       # Grad – so breit sieht der Held nach vorn (vierzehnter Chat, Wunsch Max; 360 = rundum)
 var hero_view_turn := 6.0          # wie schnell das Sichtfeld der Laufrichtung folgt (größer = schneller)
-var hero_lamp_behind := 0.5        # so hell leuchtet die Laterne hinter dem Helden (1 = wie vorn, 0 = schwarz); Gegner dort sieht er trotzdem nicht
+var hero_lamp_behind := 0.0        # so hell leuchtet die Laterne hinter dem Helden (1 = wie vorn, 0 = schwarz); Gegner dort sieht er trotzdem nicht
+var hero_view_min_fade := 0.2       # Logik: Gegner gilt als gesehen, wenn das Blickfeld dort mindestens so hell ist (wie im Bild)
 var hero_view_back := 1.2          # m – so nah merkt er auch, was hinter ihm ist
 var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die glühenden Augen
 
