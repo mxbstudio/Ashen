@@ -33,7 +33,7 @@ func nearest_enemies(max_range: float, n: int) -> Array:
 	var candidates := []
 	for e in enemies():
 		var d := _flat_dist(e.global_position, player.global_position)
-		if d <= max_range and Lights.can_see(e.global_position, player.global_position):   # nur, was man sieht
+		if d <= max_range and Lights.hero_can_see(e.global_position, player):   # nur, was man sieht (nur nach vorn)
 			candidates.append([d, e])
 	candidates.sort_custom(func(a, b): return a[0] < b[0])
 	var out := []
