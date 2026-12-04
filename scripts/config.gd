@@ -83,8 +83,10 @@ var cost_shelter := 8              # Unterstand: Schlafplätze für Bewohner ohn
 var cost_kitchen := 5              # Kochstelle: kocht Getreide zu Brei
 var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Brei = Essen für 1 Bewohner und Tag)
 var forester_stage := 3            # Försterei / Pilzzucht (Holzfäller- bzw. Sammlerhütte Stufe 3) ab dieser Ausbaustufe
-var replant_wood := 8              # Försterei: je so viel gefälltes Holz wird ein Baumstumpf neu bepflanzt
-var tree_regrow := 600.0           # s, bis ein Setzling wieder ein fällbarer Baum ist (2 Spieltage)
+var tree_wild_seed := 900.0        # s – im Schnitt so lange, bis ein gefällter Baum von selbst wieder austreibt (3 Tage)
+var tree_wild_slow := 2.0          # … und er wächst dann so viel langsamer als ein gepflanzter Setzling (2 Tage)
+var replant_wood := 5              # Försterei: je so viel gefälltes Holz wird ein Baumstumpf neu bepflanzt
+var tree_regrow := 300.0           # s, bis ein Setzling wieder ein fällbarer Baum ist (1 Spieltag; Wunsch Max 4.12., vorher 2)
 var mushroom_farm_factor := 4.0    # Pilzzucht: Pilzstellen um die Hütte wachsen so viel schneller nach (elfter Chat: 3 → 4)
 var mushroom_farm_yield := 5       # Pilzzucht: so viel Nahrung je Stelle (sonst food_per_node = 3)
 var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)
@@ -411,6 +413,16 @@ var towers_free_max := 1           # so viele Wachtürme darf man zusätzlich zu
 var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
 var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
 var cost_tower_stone := 4          # Wachturm braucht zusätzlich Stein
+# Kleiner Wachturm draußen vor der Mauer (Wunsch Max, 4.12.): Baustelle, 1 Turmwache, Fackel oben
+var cost_outpost := 8              # Holz
+var cost_outpost_stone := 4
+var outposts_max := 4
+var outpost_range := 12.0          # m
+var outpost_damage := 5.0
+var outpost_interval := 1.6        # s zwischen zwei Schüssen
+var outpost_light := 7.0           # m Lichtkreis der Fackel oben (Kriecher meiden ihn)
+var outpost_gap := 8.0             # m Mindestabstand zwischen zwei kleinen Wachtürmen
+var outpost_cover := 0.5           # die Turmwache oben nimmt nur so viel Schaden
 var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Balancing 30.11. wieder 3)
 var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (vorher 120)
 
@@ -731,6 +743,37 @@ var cast_lance := 0.9              # Lichtlanze
 var lance_damage := 12.0
 var lance_madness := 0.8
 var vigil_madness := 3.0           # Andacht (Modifikator)
+
+# --- Aura „Bekehren“ und Segen (Wunsch Max, zwölfter Chat) ---------------------------
+# Aura: belegt ein Feld der Leiste, wird nie gecastet, wirkt solange sie in der Leiste liegt und die Leiste an ist.
+var convert_radius := 5.0          # m – wer so nah an den Held kommt, wird bekehrt
+var convert_time := 12.0           # s – so lange kämpft ein Bekehrter, dann zerfällt er zu Asche
+var convert_time_per_level := 3.0  # +s je Stufe
+var convert_recharge := 6.0        # s – ist ein Bekehrter fort, so lange bis der Platz wieder frei ist
+var convert_damage := 2.0          # Bekehrte schlagen so viel stärker zu als gegen Bewohner (× Jagdschaden)
+var convert_interval := 1.5        # s zwischen zwei Schlägen eines Bekehrten
+var convert_seek := 12.0           # m – so weit sucht ein Bekehrter nach Gegnern
+var convert_aggro := 4.0           # m – so nah greifen Gegner einen Bekehrten an
+var convert_lantern := 2.0         # Bekehrter Lichtfresser: so viel Laternenlicht pro s
+var convert_blast_radius := 3.0    # „Glutseele“: Feuer beim Zerfallen
+var convert_blast_damage := 15.0
+# Segen: Cast-Zeit wie ein Angriff, wirken auf Verbündete (Bewohner, Wachen, Patrouillen, Bekehrte)
+var cast_rally := 0.9              # Weckruf
+var rally_radius := 8.0
+var rally_time := 5.0
+var rally_damage := 0.25           # +25 % Schaden
+var rally_haste := 0.2             # +20 % Angriffstempo
+var rally_per_level := 0.08        # +8 % Schaden je Stufe
+var cast_lay := 1.0                # Handauflegen
+var lay_radius := 10.0
+var lay_heal := 14.0
+var lay_heal_per_level := 5.0
+var cast_ward := 0.9               # Schutzwall
+var ward_radius := 10.0
+var ward_amount := 18.0            # fängt so viel Schaden ab
+var ward_per_level := 6.0
+var ward_time := 6.0
+var ward_thorns := 0.5             # „Dornen“: Angreifer nehmen so viel vom abgefangenen Schaden
 
 # --- Bewohner mit Eigenleben (v0.3) ----------------------------------------------
 var mood_start := 60.0             # Stimmung 0–100

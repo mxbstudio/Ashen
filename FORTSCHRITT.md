@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,13 +15,18 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Plan für den zwölften Chat:**
-1. **Zuerst Max' Rückmeldung** zu Schlafqualität (Stimmung am Anfang zu niedrig?), eigenem Antrieb (sieht man Nickerchen,
-   Kirchgang, Üben?), Friedhof (Grabbesuch) und Patrouillen (Ausbildung ~1 Arbeitstag zu lang? stark genug? Speer + Bogen
-   genug vorhanden?). Dazu offen von vorher: Runen, Hilfe, Dolch, Pfeile.
-2. **Skill-Entwurf** (Aura „Bekehren“ + Unterstützungs-Skills, LoL-Inspiration, siehe „Für eine spätere Etappe gemerkt“) –
-   zuerst Entwurf zum Absegnen, weil es in die Skill-Leiste eingreift.
-3. Gemerkt: **Totengräber** (Friedhof), Patrouillen mit Leder-Wams (+Leben) sobald Gerberei da ist, Sound-Liste (Splice).
+**Plan für den dreizehnten Chat:**
+1. **Zuerst Max' Rückmeldung** zu den **kleinen Wachtürmen** (Kosten, Stärke, nachts leer okay?), dem Nachwachsen der
+   Bäume (3 + 2 Tage von selbst), der Dorf-Beschriftung, zu **Bekehren + Segen** (zu stark bei Belagerungen? Dauer/Anzahl? Segen spürbar?
+   Ring sichtbar genug?) und zum neuen Baumenü. Dazu weiter offen: Schlafqualität, eigener Antrieb, Friedhof,
+   Patrouillen (Ausbildung, Stärke, Speer + Bogen), Runen, Hilfe, Dolch, Pfeile – Max hat dazu im zwölften Chat noch
+   nichts gesagt.
+2. Gemerkt: **Totengräber** (Friedhof), Patrouillen mit Leder-Wams (+Leben) sobald Gerberei da ist, Sound-Liste (Splice),
+   evtl. weitere Auren (z. B. Mut-Aura) oder „Sammelruf“-Segen, falls Max mehr Unterstützung will.
+
+**Stand nach dem zwölften Chat (4.12., Build #143):** Aura „Bekehren“ + Weckruf/Handauflegen/Schutzwall (#141), Baumenü
+umgestaltet, Dorf-Beschriftung Name weiß (#142), Bäume wachsen schneller und von selbst, kleine Wachtürme draußen (#143) –
+siehe die Abschnitte unten.
 
 **Stand nach dem elften Chat (3.12., Build #138):** zuletzt Fackel-Boten, Laternen, Pilzzucht, Streit weg (#138); dazu Hund → sofort Verteidigung, Pfeile nebenbei abgeben, Baumstümpfe, Rohstoff-Leiste, Baumenü-Zähler (Build #137). Schlafqualität + eigener Antrieb (Build #134), Friedhof und Wachstube/
 Patrouillen (Build #135; #136 = nur diese Notiz) – siehe die beiden Abschnitte unten. Max' Vorgaben: Patrouille **nur außerhalb des Dorfs**, braucht
@@ -581,6 +586,65 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Kleine Wachtürme draußen, Bäume wachsen von selbst (Wunsch Max, 4.12., zwölfter Chat)
+- **Kleiner Wachturm** (`outpost`, Baumenü Stufe 3): **8 Holz + 4 Stein**, höchstens **4**, nur **draußen vor der Mauer**
+  (x −28…28, z −70…−17), nicht vor dem Tor (|x| < 5 bis z −27), nicht am Leuchtfeuer, nicht auf Bäumen/Felsen,
+  8 m Abstand zueinander. Wird als **Baustelle** gebaut: Träger tragen das Material hinaus, Bauleute bauen draußen.
+- **1 Turmwache** (Bewohner): geht in der **Arbeitszeit** hinaus, steigt hinauf und schießt von oben (Schaden 5 ×
+  Kampftraining, 12 m, alle 1,6 s; Pfeile aus dem Lager, ohne Pfeile Steine wie beim großen Turm). Oben nimmt sie nur
+  halben Schaden und bleibt, bis sie schwer verletzt ist. Abends, hungrig oder verletzt kommt sie herunter und geht heim.
+  **Nachts ist der Turm leer** – nur die Fackel brennt.
+- **Fackel oben** (7 m, brennt immer, braucht kein Holz): zählt als feste Lichtquelle – Kriecher meiden sie, Gegner darin
+  sind schwächer. Macht **keine** Sammelzone hell (dafür bleiben die Zonen-Fackeln).
+- Gegner können den Turm selbst **nicht** beschädigen (anders als im ersten Vorschlag) – sie greifen die Turmwache an.
+- Bäume **wachsen jetzt auch von selbst** nach: jeder gefällte Baum treibt im Schnitt nach **3 Tagen** neu aus
+  (`tree_wild_seed` 900 s) und braucht dann **2 Tage** bis zum fällbaren Baum (`tree_wild_slow` × `tree_regrow`).
+  Die Försterei bleibt schneller (Setzling in 1 Tag).
+- Technik: `fortress._outpost_blocker()`, `area_min/max(kind)`, `building._outpost_step()`, Turmwache in `resident.gd`
+  (`State.WATCH`, `is_on_watch()`, `_watch_step()`).
+
+### Beschriftung im Dorf, Bäume wachsen schneller (Wunsch Max, 4.12., zwölfter Chat)
+- Über jedem Gebäude steht der **Name in Weiß**, alles Weitere (Bewohner, Waren, Baustellen-Material) **kleiner und
+  gedämpft** darunter (`building._set_label()`, zwei Label3D: `_label` + `_sub`).
+- **Bäume wachsen schneller nach** (Försterei): Setzling ist nach **1 Spieltag** fällbar (`tree_regrow` 300 s, vorher 600),
+  und die Holzfäller pflanzen **je 5 Holz** einen Setzling (`replant_wood` 5, vorher 8). Ohne Försterei wachsen Bäume
+  weiterhin nicht von selbst nach.
+
+### Aura „Bekehren“ und Segen (Wunsch Max, 3.12., zwölfter Chat)
+Entwurf von Max abgesegnet („ja, passt!“). Inspiration League of Legends; dass Bekehrte + Segen eine Kombo ergeben,
+steht bewusst **nirgends** im Spieltext.
+- **Zwei neue Skill-Typen** (`skill_data.gd`): **Aura** (belegt ein Feld, wird nie gecastet – die Leiste überspringt
+  das Feld, Anzeige „Aura“; wirkt, solange sie in der Leiste liegt und die Leiste an ist) und **Segen** (Cast-Zeit wie ein
+  Angriff, wirkt auf Verbündete). Die Leiste läuft weiterhin nur, wenn ein **Angriff** einen Gegner in Reichweite hat.
+  Alle vier kommen normal über die Level-up-Karten (ab Stufe 2, keine Sperre).
+- **Bekehren** (Aura): Der nächste Gegner, der dem Held auf 5 m nahe kommt, wird bekehrt (türkis, „bekehrt!“, volles
+  Leben), kämpft 12 s (+3 s je Stufe) gegen die anderen und **zerfällt dann zu Asche** (keine EP). Gleichzeitig so viele
+  Bekehrte wie die Stufe; ist einer fort, ist der Platz nach 6 s wieder frei. Bosse, Rottenführer und die Übungspuppe
+  widerstehen. Bekehrter **Lichtfresser** kämpft nicht, sondern füllt die Laterne (2/s). Gegner greifen Bekehrte in 4 m
+  an. Bekehrte Belagerer zählen nicht mehr zur Belagerung. Schwacher Ring am Boden zeigt die Reichweite.
+  Abzweigung: **Gefolgschaft** (doppelte Dauer) / **Glutseele** (zerbersten in Flammen: 15 Schaden + Brand in 3 m).
+- **Weckruf** (0,9 s): Verbündete in 8 m (auch der Held) 5 s lang +25 % Schaden (+8 % je Stufe) und +20 % Angriffstempo.
+  Sturmruf (+30 % Laufen) / Kriegsruf (doppelte Dauer, halber Umkreis).
+- **Handauflegen** (1,0 s): heilt den am schwersten verletzten Verbündeten in 10 m um 14 (+5 je Stufe), nie den Held.
+  Kette (3 Ziele je 50 %) / Quell (alle in 4 m um den Verletztesten, 4 s lang).
+- **Schutzwall** (0,9 s): Schild 18 (+6 je Stufe) für 6 s auf den Bedrängtesten in 10 m (meiste Gegner in 4 m, auch der Held).
+  Dornen (Angreifer nehmen 50 % des Abgefangenen) / Mauerschluss (alle in 4 m, je halber Schild).
+- **Verbündete** = Bewohner (auch Wachen, Patrouillen, Schützen; keine Kinder, keine Schlafenden im Haus) und Bekehrte.
+  Der Hund ist nicht dabei (er kämpft nicht).
+- **Modifikatoren auf Segen:** Echo (doppelt), Opferlicht (stärker, kostet wie sonst), Schwur und Runden-Bonus wirken mit;
+  Spiegel kopiert Segen. Andere Modifikatoren warten auf den nächsten Angriff.
+- Werte: Abschnitt „Aura „Bekehren“ und Segen“ in `config.gd`. Technik: `combat.aura_step()` / `support()` / `allies()`,
+  in `enemy_base.gd` `convert()`, `_convert_think()`, `_update_convert_prey()`; einheitliche Schnittstelle
+  `ally_rally/ally_heal/ally_shield/ally_missing` in Bewohner, Held und Gegner; `siege.forget_enemy()`.
+- Geprüft (Godot 4.7.2, automatisch): Bekehren (Kriecher, Verlorener, Lichtfresser), Zerfall nach Dauer, Nachladen,
+  Belagerung mit Bekehren Stufe 5 endet sauber, Handauflegen „Kette“ + Echo + Spiegel, Mauerschluss, Weckruf, Schild am Held.
+- **Offen für Max' Test:** Bekehren ist auf hohen Stufen bei Belagerungen sehr stark (Stufe 5 hat 16 Angreifer in ~8 s
+  aufgerieben) – ggf. Anzahl/Dauer senken. Schild/Weckruf laufen in Echtzeit weiter, auch wenn ein Menü pausiert.
+
+### Baumenü übersichtlicher (Wunsch Max, 3.12., zwölfter Chat)
+Gebäudename heller und größer, darunter Kosten + Beschreibung kleiner, gedämpft und **linksbündig**; rechts am Knopf
+ein Zähler „2× gebaut“ bzw. „+1 im Bau“ (vorher stand die Anzahl klein hinter dem Namen). Ruinen ebenso (ohne Zähler).
 
 ### Fackeln versorgen, Laternen, Pilzzucht, Streit-Ereignis weg (Wunsch Max, 3.12., elfter Chat)
 - **Fehler behoben: Fackeln gingen immer wieder aus.** Bisher legten nur Bewohner nach, die zufällig in der Zone arbeiteten
@@ -1281,7 +1345,7 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
   Gedanken: passt zu den Wachen (Speere aus der Schmiede) und zur Hilfe unter Bewohnern; Ausrüstung käme aus Schmiede/Gerberei
   (Gemeinschaftslager ist hier in Ordnung – Verteidigung ist keine Freizeit). Offen: wo patrouillieren sie (Dorf, vor der Mauer,
   Zonen mit Sammlern?), wie viele, wer wird ausgebildet (Übungsplatz?), arbeiten sie nebenher? → Entwurf zum Absegnen.
-- **Skills: Aura „Bekehren“ + Unterstützung** (Max, 3.12., zehnter Chat): Aura-Skill – der erste Gegner in Reichweite der Aura
+- ~~**Skills: Aura „Bekehren“ + Unterstützung**~~ → im zwölften Chat umgesetzt. (Max, 3.12., zehnter Chat): Aura-Skill – der erste Gegner in Reichweite der Aura
   wird bekehrt und kämpft für den Spieler, bis er stirbt oder nach x Sekunden; Stufe 1 ein Gegner, Stufe 2 zwei usw.
   Dazu Skills, die Verbündete stärken: Buff, Unterstützung, Heilung, Schild (wirken auf Bekehrte, Bewohner, Wachen).
   Dass das eine Kombo ergibt, soll im Spieltext **nicht** erwähnt werden. Allgemein gern bei **League of Legends**

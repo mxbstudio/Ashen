@@ -1220,7 +1220,7 @@ const CORE_AREAS := [
 ## Etappe 8: Stufe 4 – Backhaus (Brot, mit Handmühle), Brauerei (Bier) · Stufe 5 – Zimmerei (Bretter), Köhlerei
 ## (Holzkohle), Eisenmine (an der Mauer), Rennofen (Eisen), Schmiede (Werkzeug), Fachwerkhaus (Betten).
 const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "doghouse"], ["field", "barn", "granary"],
-		["meadow", "cattle", "pigsty", "henhouse", "claypit", "tower", "herbgarden", "cemetery"], ["bakery", "brewery", "alchemist", "guardhouse"],
+		["meadow", "cattle", "pigsty", "henhouse", "claypit", "tower", "outpost", "herbgarden", "cemetery"], ["bakery", "brewery", "alchemist", "guardhouse"],
 		["sawmill", "charcoal", "mine", "smelter", "smithy", "timber"],
 		["butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks"],
 		["quarry", "mill", "tannery", "apiary", "church", "commons"],
@@ -1230,7 +1230,7 @@ const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehous
 		"sawmill", "charcoal", "mine", "smelter", "smithy", "timber",
 		"butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks",
 		"quarry", "mill", "tannery", "apiary", "church", "commons",
-		"orchard", "fishpond", "pottery", "festground", "doghouse", "herbgarden", "alchemist", "cemetery", "guardhouse"]
+		"orchard", "fishpond", "pottery", "festground", "doghouse", "herbgarden", "alchemist", "cemetery", "guardhouse", "outpost"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
 
@@ -1277,7 +1277,7 @@ func _update_solid() -> void:
 		if not b.built or b.has_cells() or b.kind == "garden" or b.kind == "claypit" or b.kind == "festground":
 			continue
 		var fp: Vector2 = b.footprint() / 2.0
-		if b.kind == "tower":
+		if b.kind == "tower" or b.kind == "outpost":
 			fp = Vector2(1.0, 1.0)
 		var p: Vector3 = b.position
 		_solid.append([p.x - fp.x - m, p.z - fp.y - m, p.x + fp.x + m, p.z + fp.y + m])
@@ -1343,8 +1343,58 @@ func free_towers() -> int:
 	return n
 
 
+## Baugebiet für diese Gebäudeart: der kleine Wachturm steht draußen vor der Mauer, alles andere im Lager.
+const OUTPOST_MIN := Vector2(-28, -70)
+const OUTPOST_MAX := Vector2(28, -17)
+
+
+func area_min(kind: String) -> Vector2:
+	return OUTPOST_MIN if kind == "outpost" else BUILD_MIN
+
+
+func area_max(kind: String) -> Vector2:
+	return OUTPOST_MAX if kind == "outpost" else BUILD_MAX
+
+
+## Kleine Wachtürme (Baustellen mitgezählt).
+func outposts() -> int:
+	return buildings.filter(func(b): return b.kind == "outpost").size()
+
+
+## Kleiner Wachturm (Wunsch Max, 4.12.): nur draußen, nicht vor dem Tor, nicht auf Bäumen/Felsen, mit Abstand.
+func _outpost_blocker(p: Vector3) -> String:
+	if not kind_unlocked("outpost"):
+		return "erst ab Ausbaustufe %d" % kind_unlock_stage("outpost")
+	if p.x < OUTPOST_MIN.x or p.x > OUTPOST_MAX.x or p.z < OUTPOST_MIN.y or p.z > OUTPOST_MAX.y:
+		return "nur draußen vor der Mauer (nicht zu weit weg)"
+	if absf(p.x) < 5.0 and p.z > -27.0:
+		return "vor dem Tor muss der Weg frei bleiben"
+	if Vector2(p.x, p.z).distance_to(Vector2(WorldScript.BEACON_POS.x, WorldScript.BEACON_POS.z)) < 6.0:
+		return "zu nah am Leuchtfeuer"
+	var n := 0
+	for b in buildings:
+		if b.kind != "outpost":
+			continue
+		n += 1
+		if Vector2(b.position.x - p.x, b.position.z - p.z).length() < Config.outpost_gap:
+			return "zu nah am nächsten kleinen Wachturm"
+	if n >= Config.outposts_max:
+		return "es gibt schon %d kleine Wachtürme" % Config.outposts_max
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.4, 2.0, 2.4)
+	q.shape = box
+	q.transform = Transform3D(Basis(), p + Vector3(0, 1.0, 0))
+	q.collision_mask = 1
+	if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+		return "hier steht ein Baum oder Fels"
+	return ""
+
+
 ## Darf hier ein neues Gebäude stehen? "" = ja, sonst der Grund. half = halbe Größe (Feld), sonst 2 × 2 Rasterfelder.
 func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
+	if kind == "outpost":
+		return _outpost_blocker(p)
 	var r := _rect_of(p)
 	if half != Vector2.ZERO:
 		r = [p.x - half.x, p.z - half.y, p.x + half.x, p.z + half.y]
@@ -1788,7 +1838,7 @@ func _assign_jobs() -> void:
 	for kind in ["kitchen", "bakery", "barn", "field", "cattle", "henhouse", "pigsty", "garden", "meadow", "woodcutter",
 			"gatherer", "claypit", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"saltworks", "sheepfold", "flax", "mill", "quarry", "butcher", "smokehouse", "dairy", "weaver", "tannery", "apiary",
-			"orchard", "fishpond", "pottery", "herbgarden", "alchemist", "mushroom", "scrapyard", "workshop", "carts", "guardhouse", "tower"]:
+			"orchard", "fishpond", "pottery", "herbgarden", "alchemist", "mushroom", "scrapyard", "workshop", "carts", "guardhouse", "outpost", "tower"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue

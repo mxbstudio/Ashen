@@ -329,11 +329,16 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 		var label := SkillData.short_with_level(id, bar.level_of(id)) if id != "" else "leer"
 		var fs := 26 if slot_w >= 125.0 else 22
 		var ts := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
+		while ts.x > slot_w - 8.0 and fs > 14:   # lange Namen (z. B. „Bekehren II“) kleiner schreiben
+			fs -= 2
+			ts = font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 		draw_string(font, r.position + Vector2((slot_w - ts.x) / 2.0, slot_h / 2.0 + 4),
 				label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 				Color(1, 1, 1, 0.9 if id != "" else 0.35))
 		if id != "":
 			var ct := "%.1fs" % SkillData.cast_time(id)
+			if SkillData.is_aura(id):
+				ct = "Aura"
 			var cs := font.get_string_size(ct, HORIZONTAL_ALIGNMENT_CENTER, -1, 18)
 			draw_string(font, r.position + Vector2((slot_w - cs.x) / 2.0, slot_h - 14), ct,
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.5))

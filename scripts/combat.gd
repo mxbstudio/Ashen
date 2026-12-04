@@ -122,6 +122,7 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0) -> void:
 			player.madness.add(Config.pact_madness * (2.0 if _br("pact", "a") else 1.0))
 	dmg_mult *= 1.0 + Config.oath_next * mods.count("oath")
 	dmg_mult *= 1.0 + player.skill_bar.round_bonus
+	dmg_mult *= 1.0 + player.rally_bonus()   # Weckruf
 	dmg_mult *= 1.0 + player.madness.damage_bonus()
 	if _tal("ashheart") and player.lantern.fraction() < 0.3:
 		dmg_mult *= 1.4
@@ -185,6 +186,8 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0) -> void:
 func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	if not is_instance_valid(target) or not target.is_alive():
 		return
+	if target.has_method("is_converted") and target.is_converted():
+		return   # inzwischen bekehrt (Pfeil war schon unterwegs)
 	var skill: String = ctx.get("skill", "")
 	var boss: bool = target.is_in_group("boss")
 	# --- Kombos ---
@@ -520,3 +523,208 @@ func _scream(mult: float, ctx: Dictionary) -> void:
 
 func _flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+# --- Aura „Bekehren“ und Segen (Wunsch Max, zwölfter Chat) ---------------------------------
+
+var _converts: Array = []          # lebende Bekehrte
+var _recharge: Array = []          # s, bis ein Platz wieder frei ist
+var _convert_check := 0.0
+var _ring: MeshInstance3D
+
+
+## Läuft jedes Bild (aus der Leiste): Bekehrte zählen, Plätze nachladen, den nächsten Gegner bekehren.
+func aura_step(delta: float) -> void:
+	var on: bool = player.skill_bar.aura_on("convert")
+	_show_ring(on)
+	for i in range(_recharge.size() - 1, -1, -1):
+		_recharge[i] -= delta
+		if _recharge[i] <= 0.0:
+			_recharge.remove_at(i)
+	if not on:
+		return
+	_convert_check -= delta
+	if _convert_check > 0.0:
+		return
+	_convert_check = 0.2
+	if _converts.size() + _recharge.size() >= _lvl("convert"):
+		return
+	var best: Node3D = null
+	var best_d := Config.convert_radius
+	for e in enemies():
+		if e.is_in_group("boss") or not e.has_method("convert"):
+			continue   # Bosse und Rottenführer widerstehen, die Übungspuppe auch
+		var d := _flat_dist(e.global_position, player.global_position)
+		if d < best_d:
+			best_d = d
+			best = e
+	if best == null:
+		return
+	var t := Config.convert_time + Config.convert_time_per_level * (_lvl("convert") - 1)
+	if _br("convert", "a"):
+		t *= 2.0
+	best.convert(t, _br("convert", "b"))
+	_converts.append(best)
+	best.convert_ended.connect(_on_convert_ended, CONNECT_ONE_SHOT)
+	get_tree().call_group("siege", "forget_enemy", best)
+	Sfx.play_at("pickup", best.global_position, -4.0)
+
+
+func _on_convert_ended(e: Node3D) -> void:
+	_converts.erase(e)
+	_recharge.append(Config.convert_recharge)
+
+
+## Schwacher Kreis am Boden: so weit reicht die Aura.
+func _show_ring(on: bool) -> void:
+	if _ring == null:
+		if not on:
+			return
+		_ring = MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = Config.convert_radius - 0.06
+		tm.outer_radius = Config.convert_radius
+		tm.rings = 48
+		tm.ring_segments = 4
+		_ring.mesh = tm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(0.55, 0.95, 0.85, 0.25)
+		_ring.material_override = m
+		_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ring.position.y = 0.05
+		player.add_child(_ring)
+	if _ring.visible != on:
+		_ring.visible = on
+
+
+## Verbündete im Umkreis: Bewohner (keine Kinder), Bekehrte – und der Held selbst, wenn with_hero.
+func allies(radius: float, with_hero: bool) -> Array:
+	var out := []
+	var p: Vector3 = player.global_position
+	for r in get_tree().get_nodes_in_group("residents"):
+		if r.is_alive() and not r.is_child() and not r.is_sheltered() and _flat_dist(r.global_position, p) <= radius:
+			out.append(r)
+	for c in get_tree().get_nodes_in_group("converts"):
+		if c.is_alive() and _flat_dist(c.global_position, p) <= radius:
+			out.append(c)
+	if with_hero and player.is_alive():
+		out.append(player)
+	return out
+
+
+## Wie bedrängt ist ein Verbündeter? (Gegner in 4 m – für den Schutzwall)
+func _pressure(a: Node3D) -> int:
+	var n := 0
+	for e in enemies():
+		if _flat_dist(e.global_position, a.global_position) < 4.0:
+			n += 1
+	return n
+
+
+## Einen Segen wirken. mods = verbrauchte Modifikatoren (Echo, Opferlicht, Schwur), mult = Spiegel.
+func support(id: String, mods: Array, mult := 1.0) -> void:
+	var repeats := 1 + mods.count("echo") * (2 if _br("echo", "b") else 1)
+	var strength: float = mult * (1.0 + player.skill_bar.round_bonus) * (1.0 + Config.oath_next * mods.count("oath"))
+	for i in mods.count("sacrifice"):
+		strength *= Config.sacrifice_multiplier + Config.sacrifice_per_level * (_lvl("sacrifice") - 1)
+		_pay_sacrifice()
+	for r in repeats:
+		if r > 0:
+			await get_tree().create_timer(0.25).timeout
+		if not is_instance_valid(player) or not player.is_alive():
+			return
+		var k: float = strength * (0.6 if r > 0 and _br("echo", "a") else 1.0)
+		Sfx.play("pickup", -6.0)
+		match id:
+			"rally": _rally(k)
+			"lay": _lay(k)
+			"ward": _ward(k)
+
+
+func _pay_sacrifice() -> void:
+	if _br("sacrifice", "a"):
+		player.take_damage(6.0, null, true)
+	elif _br("sacrifice", "b"):
+		player.madness.add(5.0)
+	else:
+		player.lantern.drain(Config.sacrifice_lantern_cost)
+
+
+func _rally(k: float) -> void:
+	var radius := Config.rally_radius * (0.5 if _br("rally", "b") else 1.0)
+	var t := Config.rally_time * (2.0 if _br("rally", "b") else 1.0)
+	var dmg := (Config.rally_damage + Config.rally_per_level * (_lvl("rally") - 1)) * k
+	var spd := 0.3 if _br("rally", "a") else 0.0
+	for a in allies(radius, true):
+		a.ally_rally(dmg, Config.rally_haste * k, spd, t)
+	_pulse(radius, Color(1.0, 0.8, 0.35))
+
+
+func _lay(k: float) -> void:
+	var amount := (Config.lay_heal + Config.lay_heal_per_level * (_lvl("lay") - 1)) * k
+	var list := allies(Config.lay_radius, false).filter(func(a): return a.ally_missing() > 0.5)
+	if _br("lay", "b"):
+		# Quell: alle in 4 m um den am schwersten Verletzten, über 4 s
+		if list.is_empty():
+			return
+		list.sort_custom(func(a, b): return a.ally_missing() > b.ally_missing())
+		var c: Vector3 = list[0].global_position
+		for t in 4:
+			for a in allies(Config.lay_radius + 4.0, false):
+				if _flat_dist(a.global_position, c) <= 4.0:
+					a.ally_heal(amount * 0.35)
+			await get_tree().create_timer(1.0).timeout
+			if not is_instance_valid(player):
+				return
+		return
+	list.sort_custom(func(a, b): return a.ally_missing() > b.ally_missing())
+	var n := 3 if _br("lay", "a") else 1
+	for i in mini(n, list.size()):
+		list[i].ally_heal(amount * (0.5 if n > 1 else 1.0))
+
+
+func _ward(k: float) -> void:
+	var amount := (Config.ward_amount + Config.ward_per_level * (_lvl("ward") - 1)) * k
+	var thorns := Config.ward_thorns if _br("ward", "a") else 0.0
+	var list := allies(Config.ward_radius, true)
+	if list.is_empty():
+		return
+	var best: Node3D = list[0]
+	var best_p := -1
+	for a in list:
+		var pr := _pressure(a)
+		if pr > best_p:
+			best_p = pr
+			best = a
+	if _br("ward", "b"):
+		for a in list:
+			if _flat_dist(a.global_position, best.global_position) <= 4.0:
+				a.ally_shield(amount * 0.5, Config.ward_time, thorns)
+	else:
+		best.ally_shield(amount, Config.ward_time, thorns)
+
+
+## Kurzer leuchtender Ring um den Held (Weckruf).
+func _pulse(radius: float, col: Color) -> void:
+	var mi := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.9
+	tm.outer_radius = 1.0
+	tm.rings = 40
+	tm.ring_segments = 4
+	mi.mesh = tm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(col, 0.6)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	player.get_parent().add_child(mi)
+	mi.global_position = player.global_position + Vector3(0, 0.1, 0)
+	var tw := mi.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(mi, "scale", Vector3.ONE * radius, 0.4)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.4)
+	tw.chain().tween_callback(mi.queue_free)

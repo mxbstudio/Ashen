@@ -181,9 +181,8 @@ func _rebuild() -> void:
 		name = name[0].to_upper() + name.substr(1)
 		if b == null:
 			var cost: Dictionary = Building.RUIN_COST[r["id"]]
-			var btn := UiStyle.button("%s reparieren → %s\n%s" % [name, Building.NAMES[kind], Building.cost_text(cost)], Color(0.8, 0.75, 0.6), 22, Vector2(0, 92))
-			btn.pressed.connect(_repair.bind(r["id"]))
-			_box.add_child(btn)
+			_box.add_child(_entry("%s reparieren → %s" % [name, Building.NAMES[kind]], Building.cost_text(cost),
+					Color(0.8, 0.75, 0.6), _repair.bind(r["id"])))
 		elif b.built:
 			_box.add_child(_note("%s: repariert (%s)" % [name, b.display_name()]))
 		else:
@@ -201,16 +200,17 @@ func _rebuild() -> void:
 			_box.add_child(_note("Gesperrt – erst ab Ausbaustufe %d: %s" % [st, ", ".join(names)]))
 			continue
 		for kind in fortress.BUILD_STAGES[st]:
+			if kind == "outpost" and fortress.outposts() >= Config.outposts_max:
+				_box.add_child(_note("Kleine Wachtürme: alle %d gebaut bzw. in Bau" % Config.outposts_max))
+				continue
 			if kind == "tower" and fortress.free_towers() >= Config.towers_free_max:
 				_box.add_child(_note("Zweiter Wachturm: schon gebaut bzw. in Bau"))
 				continue
 			var c := _cost_of(kind)
-			var btn := UiStyle.button("%s%s – %s\n%s" % [Building.NAMES[kind], _have_text(kind), Building.cost_text(c), _desc(kind)],
+			_box.add_child(_entry(Building.NAMES[kind], "%s – %s" % [Building.cost_text(c), _desc(kind)],
 					[Color(0.95, 0.7, 0.35), Color(0.85, 0.85, 0.4), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45),
-					Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9), Color(0.6, 0.9, 0.9), Color(0.95, 0.8, 0.55)][mini(st, 7)], 21, Vector2(0, 100))
-			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			btn.pressed.connect(_start_placing.bind(kind))
-			_box.add_child(btn)
+					Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9), Color(0.6, 0.9, 0.9), Color(0.95, 0.8, 0.55)][mini(st, 7)],
+					_start_placing.bind(kind), _counts(kind)))
 	_lantern_rows()
 	var list: Array = fortress.sites()
 	if not list.is_empty():
@@ -243,22 +243,59 @@ func _lantern_rows() -> void:
 			_box.add_child(btn)
 
 
-## Wie oft gibt es das schon? (Wunsch Max, elfter Chat) – „ (2× gebaut, 1 im Bau)“ oder "".
-func _have_text(kind: String) -> String:
-	var done := 0
-	var site := 0
+## Knopf im Baumenü (Wunsch Max, zwölfter Chat): Name hell, darunter Kosten und Beschreibung kleiner und
+## gedämpfter, alles linksbündig. Rechts ein Zähler, wie oft es das Gebäude schon gibt (counts = [gebaut, im Bau]).
+func _entry(title: String, text: String, col: Color, on_press: Callable, counts := Vector2i(-1, 0)) -> Control:
+	var wrap := MarginContainer.new()      # Knopf und Beschriftung liegen übereinander, gleich groß
+	var btn := UiStyle.button("", col, 18, Vector2(0, 84))
+	btn.pressed.connect(on_press)
+	wrap.add_child(btn)
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right"]:
+		pad.add_theme_constant_override("margin_" + side, 16)
+	for side in ["top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, 9)
+	wrap.add_child(pad)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 12)
+	pad.add_child(row)
+	var col_box := VBoxContainer.new()
+	col_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_box.add_theme_constant_override("separation", 2)
+	row.add_child(col_box)
+	var t := UiStyle.label(title, 23, Color(1, 0.97, 0.88))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	col_box.add_child(t)
+	var d := UiStyle.label(text, 17, Color(1, 1, 1, 0.62))
+	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	col_box.add_child(d)
+	if counts.x >= 0:
+		var n := VBoxContainer.new()
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		n.alignment = BoxContainer.ALIGNMENT_CENTER
+		n.custom_minimum_size.x = 64
+		var big := UiStyle.label("%d×" % counts.x, 30, Color(1, 0.95, 0.75) if counts.x > 0 else Color(1, 1, 1, 0.3))
+		n.add_child(big)
+		var small := UiStyle.label("gebaut" if counts.y == 0 else "+%d im Bau" % counts.y, 14,
+				Color(1, 1, 1, 0.5) if counts.y == 0 else Color(1, 0.8, 0.45, 0.9))
+		n.add_child(small)
+		row.add_child(n)
+	return wrap
+
+
+## Wie oft gibt es das schon? (Wunsch Max, elfter Chat) – [gebaut, im Bau], Ruinen zählen nicht mit.
+func _counts(kind: String) -> Vector2i:
+	var c := Vector2i.ZERO
 	for b in fortress.buildings:
 		if b.kind == kind and b.ruin_id == "":
 			if b.built:
-				done += 1
+				c.x += 1
 			else:
-				site += 1
-	var parts := []
-	if done > 0:
-		parts.append("%d× gebaut" % done)
-	if site > 0:
-		parts.append("%d im Bau" % site)
-	return "" if parts.is_empty() else " (%s)" % ", ".join(parts)
+				c.y += 1
+	return c
 
 
 func _site_for_ruin(id: String) -> Node3D:
@@ -344,6 +381,7 @@ func _desc(kind: String) -> String:
 		"workshop": return "1 Arbeitsplatz: Bögen (braucht Holz)"
 		"tavern": return "Bewohner essen hier besser"
 		"carts": return "1 Karrenfahrer: fährt große Ladungen (bis %d) – Ernte, Heu, Baumaterial. Mit Ochsen schneller" % Config.cart_capacity
+		"outpost": return "Draußen vor der Mauer (höchstens %d): 1 Turmwache schießt in der Arbeitszeit von oben, die Fackel hält Kriecher fern. Material wird hinausgetragen" % Config.outposts_max
 		"tower": return "Zweiter Wachturm (zusätzlich zur Wachhaus-Ruine): mehr Plätze für Schützen, der Held kann hinauf. Am besten nah ans Tor"
 	return ""
 
@@ -408,6 +446,8 @@ func _start_placing(kind: String) -> void:
 		p = Vector3(36, 0, 4)               # an den Bach
 	elif kind == "saltworks":
 		p = Vector3(-36, 0, 4)              # an die Solequelle
+	elif kind == "outpost" and player.global_position.z > -17.0:
+		p = Vector3(10, 0, -24)             # draußen vor der Mauer
 	_free_pos = _find_free_near(p)
 	_set_pos(_free_pos)
 	if camera_rig:
@@ -461,8 +501,9 @@ func _half() -> Vector2:
 
 func _clamp_area(p: Vector3) -> Vector3:
 	var h := _half() if _sizable() else Vector2.ONE * Building.SIZE / 2.0
-	return Vector3(clampf(p.x, fortress.BUILD_MIN.x + h.x, fortress.BUILD_MAX.x - h.x), 0,
-			clampf(p.z, fortress.BUILD_MIN.y + h.y, fortress.BUILD_MAX.y - h.y))
+	var mn: Vector2 = fortress.area_min(_placing)
+	var mx: Vector2 = fortress.area_max(_placing)
+	return Vector3(clampf(p.x, mn.x + h.x, mx.x - h.x), 0, clampf(p.z, mn.y + h.y, mx.y - h.y))
 
 
 func _snap(p: Vector3) -> Vector3:
@@ -521,8 +562,8 @@ func _set_pos(p: Vector3) -> void:
 func _make_helpers() -> void:
 	_helpers = Node3D.new()
 	fortress.add_child(_helpers)
-	var mn: Vector2 = fortress.BUILD_MIN
-	var mx: Vector2 = fortress.BUILD_MAX
+	var mn: Vector2 = fortress.area_min(_placing)
+	var mx: Vector2 = fortress.area_max(_placing)
 	var im := ImmediateMesh.new()
 	im.surface_begin(Mesh.PRIMITIVE_LINES)
 	var x := mn.x
@@ -573,7 +614,7 @@ func _make_helpers() -> void:
 		return                         # Feld und Garten: nur die Fläche, kein Haus
 	var house := MeshInstance3D.new()
 	var hb := BoxMesh.new()
-	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(3.4, 2.0, 3.0)
+	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(1.8, 3.4, 1.8) if _placing == "outpost" else Vector3(3.4, 2.0, 3.0)
 	house.mesh = hb
 	house.material_override = _ghost_mat
 	house.position.y = hb.size.y / 2.0

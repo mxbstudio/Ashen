@@ -36,7 +36,8 @@ var _site: Node3D                  # Gerüst und Bretterstapel der Baustelle
 var _bar: Node3D                   # Fortschrittsbalken
 const OUTPUT_MAX := 8.0            # mehr passt nicht neben das Gebäude – dann wird nicht weiter hergestellt
 var _timer := 0.0
-var _label: Label3D
+var _label: Label3D               # Name (weiß) – darunter _sub mit den Einzelheiten (kleiner, gedämpft)
+var _sub: Label3D
 var _house: Node3D
 var _plot: MeshInstance3D
 var _flags: Array[MeshInstance3D] = []
@@ -73,7 +74,7 @@ const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "granary": "Kornspei
 		"commons": "Gemeinschaftslager", "gatework": "Torverstärkung",
 		"orchard": "Obstgarten", "fishpond": "Fischteich", "pottery": "Töpferei", "festground": "Festplatz",
 		"herbgarden": "Kräutergarten", "alchemist": "Alchemist", "doghouse": "Hundehütte",
-		"cemetery": "Friedhof", "guardhouse": "Wachstube"}
+		"cemetery": "Friedhof", "guardhouse": "Wachstube", "outpost": "Kleiner Wachturm"}
 var _rest_why := ""
 var _mill_wheel: Node3D            # Wassermühle: das Rad dreht sich                # Werkstätten (Etappe 8): warum sie gerade ruhen
 
@@ -312,6 +313,7 @@ static func base_cost(kind: String) -> int:
 		"scrapyard": return Config.cost_scrapyard
 		"mushroom": return Config.cost_mushroom
 		"tower": return Config.cost_tower
+		"outpost": return Config.cost_outpost
 		"workshop": return Config.cost_workshop
 		"carts": return Config.cost_carts
 		"tavern": return Config.cost_tavern
@@ -369,6 +371,7 @@ static func kind_cost(k: String, c := Vector2i.ZERO) -> Dictionary:
 	var d := {"holz": base_cost(k)}
 	match k:
 		"tower": d["stein"] = Config.cost_tower_stone
+		"outpost": d["stein"] = Config.cost_outpost_stone
 		"cattle": d["lehm"] = Config.cost_cattle_clay
 		"pigsty": d["lehm"] = Config.cost_pigsty_clay
 		"bakery": d["stein"] = Config.cost_bakery_stone
@@ -682,7 +685,7 @@ func capacity(at_level := -1) -> int:
 		return 1
 	if kind == "guardhouse":
 		return Config.patrol_per_level * l
-	return 1 if kind == "tower" else l
+	return 1 if kind == "tower" or kind == "outpost" else l
 
 
 # --- Wachturm-Werte je Stufe ----------------------------------------------------
@@ -772,6 +775,8 @@ func description(l := 1) -> String:
 				int(Config.bow_craft_seconds), Config.bow_wood_cost, Config.arrows_per_wood, int(Config.arrow_craft_seconds)]
 		"tower": return "Schaden %d · Reichweite %d m · alle %.1f s (braucht Bewohner)" % [
 				roundi(tower_damage(l)), roundi(tower_range(l)), tower_interval(l)]
+		"outpost": return "1 Turmwache: schießt in der Arbeitszeit von oben (Schaden %d · %d m), Fackel oben hält Kriecher fern" % [
+				roundi(Config.outpost_damage), roundi(Config.outpost_range)]
 	return ""
 
 
@@ -800,11 +805,21 @@ func _ready() -> void:
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.fixed_size = true
 	_label.pixel_size = 0.0009
-	_label.font_size = 34
+	_label.font_size = 32
 	_label.outline_size = 10
 	_label.position.y = 1.2
-	_label.modulate = Color(1, 0.85, 0.6, 0.85)
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_label.modulate = Color(1, 1, 1, 0.95)
 	add_child(_label)
+	_sub = Label3D.new()
+	_sub.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_sub.fixed_size = true
+	_sub.pixel_size = 0.0009
+	_sub.font_size = 21
+	_sub.outline_size = 7
+	_sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_sub.modulate = Color(1, 0.85, 0.6, 0.75)
+	_label.add_child(_sub)
 	if not built:
 		_make_site()
 	_update_label()
@@ -860,8 +875,7 @@ func _update_label() -> void:
 			for g in c:
 				parts.append("%s %d/%d" % [Goods.name_of(g), int(input.get(g, 0.0)), c[g]])
 			t += "\n" + " · ".join(parts)
-		_label.text = t
-		_label.position.y = 3.2
+		_set_label(t, 3.2)
 		if _bar:
 			_bar.set_fraction(maxf(site_fraction(), 0.002))
 			_bar.visible = progress > 0.0   # Balken erst, wenn gebaut wird
@@ -914,8 +928,15 @@ func _update_label() -> void:
 		t += "\nda: " + " · ".join(have)
 	if kind == "barn" and built:
 		t += "\nGarben da: %d" % int(input.get("garben", 0.0))
-	_label.text = t
-	_label.position.y = 6.8 if kind == "church" else 4.4 if kind == "tower" or kind == "timber" else (1.4 if has_cells() or kind == "garden" or kind == "claypit" else 3.2)
+	_set_label(t, 6.8 if kind == "church" else 4.6 if kind == "outpost" else 4.4 if kind == "tower" or kind == "timber" else (1.4 if has_cells() or kind == "garden" or kind == "claypit" else 3.2))
+
+
+## Beschriftung über dem Gebäude (Wunsch Max, zwölfter Chat): erste Zeile = Name in Weiß, der Rest kleiner darunter.
+func _set_label(t: String, y: float) -> void:
+	var cut := t.find("\n")
+	_label.text = t if cut < 0 else t.substr(0, cut)
+	_sub.text = "" if cut < 0 else t.substr(cut + 1)
+	_label.position.y = y
 
 
 ## Bauen bzw. eine Stufe verbessern (Kosten zieht die Festung ab).
@@ -967,6 +988,28 @@ func _build_house() -> void:
 	if kind == "tower":
 		_add_box(Vector3(2, 4, 2), Vector3(0, 2, 0), wall)
 		_add_box(Vector3(2.6, 0.4, 2.6), Vector3(0, 4.2, 0), roof)
+	elif kind == "outpost":
+		# Kleiner Wachturm: vier Pfosten, Plattform mit Brüstung, Fackel oben
+		for sx in [-1, 1]:
+			for sz in [-1, 1]:
+				_add_box(Vector3(0.2, 3.0, 0.2), Vector3(sx * 0.7, 1.5, sz * 0.7), wall)
+		_add_box(Vector3(1.8, 0.15, 1.8), Vector3(0, 2.9, 0), roof)
+		for side in [Vector3(0, 3.2, 0.85), Vector3(0, 3.2, -0.85)]:
+			_add_box(Vector3(1.8, 0.45, 0.08), side, wall)
+		for side in [Vector3(0.85, 3.2, 0), Vector3(-0.85, 3.2, 0)]:
+			_add_box(Vector3(0.08, 0.45, 1.8), side, wall)
+		_add_box(Vector3(0.6, 0.7, 0.08), Vector3(0, 1.0, 0.75), roof)   # Leiter
+		var flame := StandardMaterial3D.new()
+		flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		flame.albedo_color = Color(1.0, 0.7, 0.25)
+		_add_box(Vector3(0.08, 0.7, 0.08), Vector3(0.8, 3.6, 0.8), wall)
+		_add_box(Vector3(0.22, 0.3, 0.22), Vector3(0.8, 4.05, 0.8), flame)
+		var lt := OmniLight3D.new()
+		lt.light_color = Color(1.0, 0.7, 0.4)
+		lt.omni_range = Config.outpost_light
+		lt.light_energy = 1.6
+		lt.position = Vector3(0.8, 4.2, 0.8)
+		_house.add_child(lt)
 	elif kind == "barn":
 		# Scheune: größer, hohes Dach, großes Tor zur Feuerseite, Garbenstapel davor
 		_add_box(Vector3(3.6, 2.4, 3.2), Vector3(0, 1.2, 0), wall)
@@ -2198,6 +2241,9 @@ func _build_claypit(wall: Material) -> void:
 func _process(delta: float) -> void:
 	if _mill_wheel:
 		_mill_wheel.rotation.x += delta * 0.8
+	if kind == "outpost":
+		_outpost_step(delta)
+		return
 	if kind != "tower" or not built or workers.is_empty():
 		return
 	_timer -= delta
@@ -2224,6 +2270,64 @@ func _process(delta: float) -> void:
 	for w in workers:
 		if is_instance_valid(w):
 			w.train("kampf", Config.combat_xp_per_shot)   # wer vom Turm schießt, wird besser
+
+
+# --- Kleiner Wachturm draußen (Wunsch Max, 4.12.) ---
+var _lit := false
+
+
+## Lichtkreis der Fackel oben (für Lights: Kriecher meiden ihn, Gegner darin sind schwächer).
+func get_light_radius() -> float:
+	return Config.outpost_light if kind == "outpost" and built else 0.0
+
+
+func can_refill_at(_pos: Vector3) -> bool:
+	return false   # zählt als feste Lichtquelle, füllt aber die Laterne nicht
+
+
+func _exit_tree() -> void:
+	if _lit:
+		Lights.unregister(self)
+
+
+## Steht die Turmwache oben? Dann schießt der Turm auf den nächsten Gegner in Reichweite.
+func _outpost_step(delta: float) -> void:
+	if not built:
+		return
+	if not _lit:
+		_lit = true
+		Lights.register(self)
+	var w: Node3D = null
+	for r in workers:
+		if is_instance_valid(r) and r.is_on_watch():
+			w = r
+	if w == null:
+		return
+	_timer -= delta
+	if _timer > 0.0:
+		return
+	var best: Node3D = null
+	var best_d: float = get_parent().shot_range(Config.outpost_range)   # ohne Pfeile: Steine, kürzer
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_alive():
+			continue
+		var d := global_position.distance_to(e.global_position)
+		if d < best_d:
+			best_d = d
+			best = e
+	if best == null:
+		_timer = 0.3
+		return
+	_timer = Config.outpost_interval * w.attack_interval_factor()
+	var dmg: float = Config.outpost_damage * w.combat_factor() * (1.5 if w.has_trait("schuetze") else 1.0)
+	get_parent().shoot(self, global_position + Vector3(0, 3.6, 0), best, dmg)
+	w.train("kampf", Config.combat_xp_per_shot)
+	Sfx.play_at("shoot", global_position, -10.0)
+
+
+## Wo steigt die Turmwache hinauf? (vor der Leiter)
+func watch_spot() -> Vector3:
+	return global_position + Vector3(0, 0, 1.3)
 
 
 ## Wird vom Pfeil aufgerufen (wie beim Hüter).

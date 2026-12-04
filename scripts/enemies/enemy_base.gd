@@ -5,6 +5,7 @@ class_name EnemyBase
 extends CharacterBody3D
 
 signal died(enemy: EnemyBase)
+signal convert_ended(enemy: EnemyBase)   # Bekehrter ist fort (erschlagen oder zu Asche zerfallen)
 
 const DamageNumber := preload("res://scripts/damage_number.gd")
 const HpBar := preload("res://scripts/hp_bar.gd")
@@ -113,6 +114,17 @@ func is_alive() -> bool:
 func take_damage(amount: float, _from: Node3D = null) -> void:
 	if not is_alive():
 		return
+	if _convert_t > 0.0:
+		if _from == null or not is_instance_valid(_from) or not _from.is_in_group("enemies"):
+			return   # Bekehrte verletzen nur noch Gegner
+		if _shield > 0.0:
+			var a := minf(_shield, amount)
+			_shield -= a
+			amount -= a
+			if _shield_thorns > 0.0:
+				_from.take_damage(a * _shield_thorns, self)
+			if amount <= 0.0:
+				return
 	if _mark_t > 0.0:
 		amount *= 1.0 + Config.mark_bonus
 	hp -= amount
@@ -177,6 +189,9 @@ func _die() -> void:
 	collision_layer = 0
 	collision_mask = 0
 	_hp_bar.visible = false
+	if _convert_t > 0.0:
+		_end_convert()
+		return   # Bekehrte geben keine EP
 	if player and player.has_method("gain_xp"):
 		player.gain_xp(xp)
 		player.combat.on_enemy_died(self, _burn_time > 0.0)
@@ -224,11 +239,24 @@ func _physics_process(delta: float) -> void:
 	_stagger_t -= delta
 	_mark_t -= delta
 	var desired: Vector3
-	if _fear_t > 0.0 and player_available():
+	if _convert_t > 0.0:
+		_convert_t -= delta
+		_rally_t -= delta
+		_shield_t -= delta
+		if _shield_t <= 0.0:
+			_shield = 0.0
+		if _convert_t <= 0.0:
+			_convert_t = 0.001
+			_die()   # zerfällt zu Asche
+			return
+		desired = _convert_think(delta)
+	elif _fear_t > 0.0 and player_available():
 		_fear_t -= delta
 		desired = -flat_to_player().normalized() * speed * 1.2
 		if has_method("_set_sucking"):
 			call("_set_sucking", false)   # Lichtfresser lässt los
+	elif _update_convert_prey(delta):
+		desired = _hunt_think(delta)   # einen Bekehrten in der Nähe angreifen
 	elif _in_siege_mode():
 		desired = _siege_think(delta)
 	elif raider:
@@ -266,6 +294,14 @@ func _update_visuals(delta: float) -> void:
 		else:
 			_mats[i].albedo_color = _base_colors[i]
 	# Augen: im Dunkeln grell rot (= stärker), im Licht matter
+	if _convert_t > 0.0:
+		var glow := Color(0.55, 0.95, 0.85)
+		for i in _mats.size():
+			if not white:
+				_mats[i].albedo_color = _base_colors[i].lerp(glow, 0.55)
+		for m in _eye_mats:
+			m.albedo_color = Color(0.8, 1.0, 0.95)
+		return
 	var dark := in_darkness()
 	for m in _eye_mats:
 		m.albedo_color = Color(1.0, 0.15, 0.1) if dark else Color(0.7, 0.35, 0.2)
@@ -482,3 +518,156 @@ func _raid_move(target: Vector3, delta: float) -> Vector3:
 		dir = (dir + Vector3(-dir.z, 0, dir.x) * _raid_side).normalized()
 		_raid_side = move_toward(_raid_side, 0.0, delta * 0.8)
 	return dir * speed
+
+
+
+# --- Bekehrt (Aura „Bekehren“, zwölfter Chat) ---------------------------------------------
+# Ein Bekehrter verlässt die Gruppe "enemies", kämpft gegen seine früheren Verbündeten und zerfällt am Ende
+# zu Asche (keine EP). Ein bekehrter Lichtfresser kämpft nicht, sondern füllt die Laterne des Helden.
+
+var _convert_t := 0.0
+var _convert_blast := false
+var _convert_target: Node3D = null
+var _convert_check := 0.0
+var _convert_cd := 0.0
+var _rally_t := 0.0
+var _rally_dmg := 0.0
+var _rally_haste := 0.0
+var _rally_spd := 0.0
+var _shield := 0.0
+var _shield_t := 0.0
+var _shield_thorns := 0.0
+
+
+func is_converted() -> bool:
+	return _convert_t > 0.0
+
+
+func convert(duration: float, blast: bool) -> void:
+	_convert_t = duration
+	_convert_blast = blast
+	remove_from_group("enemies")
+	add_to_group("converts")
+	siege_gate = null
+	raider = false
+	_prey = null
+	_fear_t = 0.0
+	_burn_time = 0.0
+	_stagger_t = 0.0
+	_mark_t = 0.0
+	hp = max_hp
+	_hp_bar.set_fraction(1.0)
+	model.rotation.x = 0.0
+	if has_method("_set_sucking"):
+		call("_set_sucking", false)
+	var warn = get("_warn")
+	if warn is Node3D:
+		warn.visible = false   # Verlorener holte gerade aus
+	var num := Label3D.new()
+	num.set_script(DamageNumber)
+	num.setup(0, Color(0.55, 0.95, 0.85))
+	num.text = "bekehrt!"
+	get_parent().add_child(num)
+	num.global_position = global_position + Vector3(0, _bar_height() + 0.5, 0)
+
+
+func _end_convert() -> void:
+	remove_from_group("converts")
+	if _convert_blast:
+		# Glutseele: zerbirst in Flammen
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.is_alive() and e.global_position.distance_to(global_position) <= Config.convert_blast_radius:
+				e.take_damage(Config.convert_blast_damage * power, self)
+				if e.is_alive():
+					e.ignite(3.0, 4.0)
+		Sfx.play_at("hit", global_position, -2.0)
+	convert_ended.emit(self)
+
+
+## Was tut ein Bekehrter? Den nächsten Gegner suchen und zuschlagen – sonst dem Helden folgen.
+func _convert_think(delta: float) -> Vector3:
+	if hunt_damage <= 0.0:
+		# Lichtfresser: schwebt zum Held und gibt ihm Licht
+		if player_available():
+			player.lantern.fuel = minf(player.lantern.fuel + Config.convert_lantern * delta, player.lantern_max())
+			var v := flat_to_player()
+			if v.length() > 1.8:
+				return v.normalized() * speed
+		return Vector3.ZERO
+	_convert_cd -= delta
+	_convert_check -= delta
+	if _convert_check <= 0.0 or _convert_target == null or not is_instance_valid(_convert_target) \
+			or not _convert_target.is_alive() or not _convert_target.is_in_group("enemies"):
+		_convert_check = 0.3
+		_convert_target = null
+		var best_d := Config.convert_seek
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if not e.is_alive() or not e.has_method("is_converted"):
+				continue
+			var d := global_position.distance_to(e.global_position)
+			if d < best_d:
+				best_d = d
+				_convert_target = e
+	var spd := speed * (1.0 + _rally_spd if _rally_t > 0.0 else 1.0)
+	if _convert_target == null:
+		if player_available():
+			var v := flat_to_player()
+			if v.length() > 2.5:
+				return v.normalized() * spd
+		return Vector3.ZERO
+	var w := _convert_target.global_position - global_position
+	w.y = 0
+	var reach: float = 0.8 + hit_radius + _convert_target.hit_radius
+	if w.length() > reach:
+		return w.normalized() * spd
+	if _convert_cd <= 0.0:
+		_convert_cd = Config.convert_interval / (1.0 + _rally_haste if _rally_t > 0.0 else 1.0)
+		var dmg := hunt_damage * power * Config.convert_damage * (1.0 + _rally_dmg if _rally_t > 0.0 else 1.0)
+		_convert_target.take_damage(dmg, self)
+		model.rotation.x = 0.25
+		get_tree().create_timer(0.12).timeout.connect(func(): if is_instance_valid(self): model.rotation.x = 0.0)
+	return Vector3.ZERO
+
+
+## Greift dieser Gegner gerade einen Bekehrten in der Nähe an?
+func _update_convert_prey(delta: float) -> bool:
+	if hunt_damage <= 0.0:
+		return false
+	if _prey != null and is_instance_valid(_prey) and _prey.is_in_group("converts") and _prey.is_alive() \
+			and global_position.distance_to(_prey.global_position) < Config.convert_aggro + 2.0:
+		_hunt_cd -= delta
+		return true
+	var conv := get_tree().get_nodes_in_group("converts")
+	if conv.is_empty():
+		return false
+	for c in conv:
+		if c.is_alive() and global_position.distance_to(c.global_position) < Config.convert_aggro:
+			_prey = c
+			_hunt_cd -= delta
+			return true
+	return false
+
+
+# Segen des Helden wirken auch auf Bekehrte
+func ally_rally(dmg: float, haste: float, spd: float, t: float) -> void:
+	_rally_t = t
+	_rally_dmg = dmg
+	_rally_haste = haste
+	_rally_spd = spd
+
+
+func ally_missing() -> float:
+	return max_hp - hp
+
+
+func ally_heal(amount: float) -> void:
+	if not is_alive():
+		return
+	hp = minf(hp + amount, max_hp)
+	_hp_bar.set_fraction(hp / max_hp)
+
+
+func ally_shield(amount: float, t: float, thorns: float) -> void:
+	_shield = maxf(_shield, amount)
+	_shield_t = t
+	_shield_thorns = thorns
