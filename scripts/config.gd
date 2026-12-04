@@ -420,7 +420,9 @@ var outposts_max := 4
 var outpost_range := 12.0          # m
 var outpost_damage := 5.0
 var outpost_interval := 1.6        # s zwischen zwei Schüssen
-var outpost_light := 7.0           # m Lichtkreis der Fackel oben (Kriecher meiden ihn)
+var outpost_light := 5.0           # m Lichtkreis der Fackel oben (dreizehnter Chat: 7 → 5, Gegner meiden ihn)
+var outpost_torch_fuel := 40.0     # s – so viel Brenndauer kann ein Lichtfresser oben wegsaugen, dann ist sie aus (bis die Turmwache sie wieder anzündet)
+var outpost_relight := 30.0        # s – so lange braucht die Turmwache, bis sie die erloschene Fackel wieder angezündet hat
 var outpost_gap := 8.0             # m Mindestabstand zwischen zwei kleinen Wachtürmen
 var outpost_cover := 0.5           # die Turmwache oben nimmt nur so viel Schaden
 var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Balancing 30.11. wieder 3)
@@ -483,9 +485,9 @@ var beacon_refill_range := 3.0
 var torch_build_cost := 4          # Holz zum Errichten (brennt danach mit voller Ladung)
 var torch_max_wood := 4            # so viele Scheite passen hinein
 var torch_seconds_per_wood := 90.0 # s Brenndauer pro Holz (voll = 4 × 90 s = 6 min)
-var torch_light_radius := 8.0      # m – Lichtkreis der Zone, Kriecher meiden ihn
-var torch_drain_lighteater := 5.0  # s Fackel-Brenndauer, die ein Lichtfresser pro Sekunde frisst (zuerst 8)
-var torch_raid_interval := 90.0    # s – so oft schickt die Dunkelheit einen Lichtfresser zu einer Fackel (zuerst 45)
+var torch_light_radius := 7.0      # m (dreizehnter Chat: 8 → 7) – Lichtkreis der Zone, Kriecher meiden ihn
+var torch_drain_lighteater := 6.0  # (dreizehnter Chat: 5 → 6) s Fackel-Brenndauer, die ein Lichtfresser pro Sekunde frisst (zuerst 8)
+var torch_raid_interval := 60.0    # (dreizehnter Chat: 90 → 60) s – so oft schickt die Dunkelheit einen Lichtfresser zu einer Fackel (zuerst 45)
 var small_torch_cost := 1          # Holz für eine kleine Fackel
 var small_torch_seconds := 120.0   # s Brenndauer einer kleinen Fackel
 var small_torch_radius := 4.5      # m Lichtkreis
@@ -493,7 +495,7 @@ var small_torch_max := 6           # höchstens so viele gleichzeitig (Leistung 
 var firepit_stone_cost := 5        # Stein für eine Feuerstelle (dazu 1 Holz als erste Füllung)
 var firepit_max_wood := 6          # so viele Scheite passen hinein
 var firepit_seconds_per_wood := 90.0
-var firepit_light_radius := 9.0    # m
+var firepit_light_radius := 8.0    # m (dreizehnter Chat: 9 → 8)
 var firepit_max := 4               # höchstens so viele (Leistung im Browser)
 var firepit_refill_below := 0.35   # Bewohner bringen Holz, wenn weniger als 35 % drin sind
 var smart_interval := 5.0          # s – so oft schauen freie Bewohner, was das Lager braucht
@@ -594,7 +596,11 @@ var crawler_damage := 5.0
 var crawler_attack_pause := Vector2(1.5, 3.5)   # s zwischen zwei Angriffen (zufällig)
 var crawler_gaze_angle := 50.0     # Grad: so weit seitlich zählt noch als „angeschaut“ – dann weichen Kriecher zurück
 var crawler_gaze_backoff := 3.0    # m so weit weichen angeschaute Kriecher zusätzlich zurück
-var crawler_light_courage := 0.35  # Chance, trotzdem anzugreifen, wenn der Hüter im Licht einer Fackel/Feuerstelle steht
+var crawler_light_courage := 0.35  # (seit dem dreizehnten Chat ungenutzt – ersetzt durch „gereizt“, siehe enemy_provoke_time)
+# Lichtscheu (Wunsch Max, dreizehnter Chat): Gegner meiden feste Lichtkreise (Fackel, Feuerstelle, Turm-Fackel, Feuer …)
+# und greifen niemanden darin an – außer sie sind gereizt (selbst getroffen oder ein Nachbar) oder belagern.
+var enemy_provoke_time := 10.0     # s gereizt nach einem Treffer
+var enemy_provoke_spread := 6.0    # m – Gegner in diesem Umkreis werden mitgereizt
 # Lichtfresser: saugen an der Laterne statt den Hüter zu verletzen
 var lighteater_speed := 3.2
 var lighteater_drain := 6.0        # s Laternenlicht pro Sekunde, solange er saugt

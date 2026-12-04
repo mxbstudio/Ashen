@@ -1,4 +1,4 @@
-## Kriecher: schnell, schwach, im Schwarm. Lichtscheu, aber nicht lichtdicht:
+## Kriecher: schnell, schwach, im Schwarm. Lichtscheu (dreizehnter Chat: greifen im Licht nur an, wenn gereizt):
 ## lauert am Rand des Laternenlichts und schleicht sich HINTER den Hüter, springt dann hinein, beißt
 ## und zieht sich zurück. Schaut der Hüter sie an, weichen sie zurück. Licht ist ihnen unangenehm (sie verweilen nicht darin und laufen dort langsamer),
 ## aber sie laufen hindurch und greifen manchmal auch im Licht von Fackeln und Feuerstellen an.
@@ -76,8 +76,8 @@ func _think(delta: float) -> Vector3:
 			if _attack_cd <= 0.0 and not in_fort:
 				var me := -to_p   # vom Hüter zu mir
 				var behind_now := absf(angle_difference(atan2(me.z, me.x), behind - _slot_offset)) < 1.0
-				# im Licht einer Fackel trauen sie sich seltener – aber sie trauen sich
-				var brave := not player_lit or randf() < Config.crawler_light_courage
+				# im Licht einer Fackel/Feuerstelle greifen sie nicht an – außer sie sind gereizt (dreizehnter Chat)
+				var brave := not player_lit or is_provoked()
 				if brave and not _looked_at(to_p, d) and (behind_now or _attack_cd < -8.0):
 					_state = State.ATTACK
 				elif not brave:
@@ -87,6 +87,9 @@ func _think(delta: float) -> Vector3:
 			if in_fort:
 				_state = State.RETREAT
 				_retreat_t = 0.6
+			elif player_lit and not is_provoked():
+				_state = State.RETREAT   # er ist ins Licht getreten: abbrechen
+				_retreat_t = 0.5
 			elif d < 0.9 + hit_radius:
 				hurt_player(Config.crawler_damage)
 				_state = State.RETREAT

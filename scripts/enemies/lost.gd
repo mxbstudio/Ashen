@@ -1,4 +1,4 @@
-## Verlorener: langsam, groß, viel Leben. Ignoriert das Licht.
+## Verlorener: langsam, groß, viel Leben. Meidet feste Lichtkreise, solange er nicht gereizt ist (dreizehnter Chat).
 ## Holt sichtbar aus (roter Kreis am Boden) und schlägt dann hart zu – rechtzeitig wegdashen!
 extends EnemyBase
 
@@ -74,7 +74,7 @@ func _think(delta: float) -> Vector3:
 	var d := to_p.length()
 	match _state:
 		State.WALK:
-			if d < Config.lost_reach:
+			if d < Config.lost_reach and not shuns(player.global_position):
 				_state = State.WINDUP
 				_t = Config.lost_windup
 				_strike_pos = global_position + to_p.normalized() * minf(d, 1.6)
@@ -93,7 +93,7 @@ func _think(delta: float) -> Vector3:
 				Sfx.play_at("slam", global_position, -6.0)
 				var pd := Vector2(player.global_position.x - _strike_pos.x,
 						player.global_position.z - _strike_pos.z).length()
-				if pd < 1.3:
+				if pd < 1.3 and not shuns(player.global_position):
 					hurt_player(Config.lost_damage)
 				_state = State.RECOVER
 				_t = 0.8

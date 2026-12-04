@@ -40,7 +40,7 @@ var power := 1.0
 var hunts_residents := false
 var hunt_damage := 0.0
 var hunt_interval := 1.5           # s zwischen zwei Schlägen gegen einen Bewohner
-var hunt_avoids_light := false     # Kriecher: Bewohner im Licht einer Fackel/des Feuers sind sicher
+var hunt_avoids_light := false     # Kriecher: beim Einbruch ins Lager sind Bewohner im Licht des Feuers/einer Fackel sicher
 var _prey: Node3D = null
 var _prey_check := 0.0
 var _hunt_cd := 0.0
@@ -59,6 +59,11 @@ var _burn_tick := 0.0
 var _stagger_t := 0.0              # erschüttert (Glockenschlag): langsam, Sichel macht doppelt Schaden
 var _mark_t := 0.0                 # markiert (Bogen „Markieren“): nimmt mehr Schaden von allem
 var _fear_t := 0.0                 # Furcht (Leerenschrei): flieht vor dem Hüter
+# Lichtscheu (Wunsch Max, dreizehnter Chat): Gegner trauen sich nicht in feste Lichtkreise (Fackel, Feuerstelle,
+# Turm-Fackel, Feuer …) und greifen niemanden an, der darin steht – außer sie sind gereizt (getroffen worden, oder ein
+# Nachbar wurde getroffen), belagern das Tor oder sind eingedrungen. Der Lichtfresser ist nicht lichtscheu.
+var light_shy := true
+var _provoked_t := 0.0
 
 
 func _ready() -> void:
@@ -127,6 +132,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 				return
 	if _mark_t > 0.0:
 		amount *= 1.0 + Config.mark_bonus
+	provoke()
 	hp -= amount
 	_flash = 0.1
 	Sfx.play_at("hit", global_position, -6.0)
@@ -175,6 +181,54 @@ func stagger(t: float) -> void:
 
 func mark(t: float) -> void:
 	_mark_t = maxf(_mark_t, t)
+
+
+## Gereizt: traut sich jetzt auch ins Licht und greift dort an – die Nachbarn ringsum ebenso.
+func provoke() -> void:
+	if _provoked_t > 0.5 or not is_inside_tree():
+		_provoked_t = maxf(_provoked_t, Config.enemy_provoke_time)
+		return
+	_provoked_t = Config.enemy_provoke_time
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and e is EnemyBase and e.global_position.distance_to(global_position) < Config.enemy_provoke_spread:
+			e._provoked_t = maxf(e._provoked_t, Config.enemy_provoke_time)
+
+
+## Darf er ins Licht und dort angreifen? (gereizt, Belagerung/Einbruch, Boss, oder gar nicht lichtscheu)
+func is_provoked() -> bool:
+	return _provoked_t > 0.0 or not light_shy or siege_gate != null or raider or is_in_group("boss")
+
+
+## Steht die Stelle im Kreis einer festen Lichtquelle, in den er sich (ungereizt) nicht traut?
+func shuns(pos: Vector3) -> bool:
+	return not is_provoked() and Lights.fixed_source_at(pos) != null
+
+
+## Lenkt die gewünschte Bewegung am Lichtkreis vorbei: nicht hinein, und wer drin steht, geht hinaus.
+func _avoid_light(desired: Vector3) -> Vector3:
+	var ahead := global_position
+	if desired.length() > 0.05:
+		ahead += desired.normalized() * (0.8 + hit_radius)
+	var src := Lights.fixed_source_at(ahead, 0.3)
+	if src == null:
+		src = Lights.fixed_source_at(global_position, 0.3)
+	if src == null:
+		return desired
+	var out := global_position - src.global_position
+	out.y = 0
+	if out.length() < 0.05:
+		out = Vector3(1, 0, 0)
+	var n := out.normalized()
+	var inward := -desired.dot(n)
+	if inward > 0.0:
+		desired += n * inward   # nur den Teil Richtung Licht wegnehmen: er gleitet am Rand entlang
+		var side := Vector3(-n.z, 0, n.x)
+		if desired.length() < speed * 0.3:
+			desired += side * speed * 0.6 * (1.0 if side.dot(desired) >= 0.0 else -1.0)
+	var d := Vector2(global_position.x - src.global_position.x, global_position.z - src.global_position.z).length()
+	if d < src.get_light_radius():
+		desired += n * speed * 0.9   # steht schon im Licht: hinaus
+	return desired.limit_length(speed)
 
 
 func frighten(t: float) -> void:
@@ -238,6 +292,7 @@ func _physics_process(delta: float) -> void:
 				return
 	_stagger_t -= delta
 	_mark_t -= delta
+	_provoked_t -= delta
 	var desired: Vector3
 	if _convert_t > 0.0:
 		_convert_t -= delta
@@ -263,8 +318,12 @@ func _physics_process(delta: float) -> void:
 		desired = _raid_think(delta)
 	elif _update_prey(delta):
 		desired = _hunt_think(delta)
+		if not is_provoked():
+			desired = _avoid_light(desired)
 	else:
 		desired = _think(delta)
+		if not is_provoked():
+			desired = _avoid_light(desired)
 	if _stagger_t > 0.0:
 		desired *= Config.stagger_slow
 	velocity = desired + _knock
@@ -409,8 +468,8 @@ func _update_prey(delta: float) -> bool:
 		for r in get_tree().get_nodes_in_group("residents"):
 			if not r.is_alive() or not r.is_exposed():
 				continue
-			if hunt_avoids_light and Lights.fixed_source_at(r.global_position) != null:
-				continue
+			if shuns(r.global_position):
+				continue   # wer im Licht steht, ist sicher – solange er nicht gereizt ist
 			var d := global_position.distance_to(r.global_position)
 			if d < best_d:
 				best_d = d
@@ -424,7 +483,7 @@ func _hunt_think(_delta: float) -> Vector3:
 	v.y = 0
 	if v.length() > 0.8 + hit_radius:
 		return v.normalized() * speed
-	if _hunt_cd <= 0.0:
+	if _hunt_cd <= 0.0 and not shuns(_prey.global_position):
 		_hunt_cd = hunt_interval
 		var amount := hunt_damage * power * Config.resident_damage_factor * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night) * (1.0 + Config.dark_damage_bonus if in_darkness() else 1.0)
 		_prey.take_damage(amount, self)

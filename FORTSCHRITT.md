@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (dreizehnter Chat): **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,7 +15,11 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Plan für den dreizehnten Chat:**
+**Dreizehnter Chat (läuft):** Max' Rückmeldung zu Fackeln/Turm draußen → Gegner lichtscheu, Fackeln anfälliger
+(siehe Abschnitt „Gegner scheuen das Licht …“). **Max fragen:** Kann man an den Fackeln jetzt arbeiten? Fackeln zu
+anfällig/zu klein? Reizt der automatische Angriff des Helden zu oft?
+
+**Plan für den dreizehnten Chat (noch offen):**
 1. **Zuerst Max' Rückmeldung** zu den **kleinen Wachtürmen** (Kosten, Stärke, nachts leer okay?), dem Nachwachsen der
    Bäume (3 + 2 Tage von selbst), der Dorf-Beschriftung, zu **Bekehren + Segen** (zu stark bei Belagerungen? Dauer/Anzahl? Segen spürbar?
    Ring sichtbar genug?) und zum neuen Baumenü. Dazu weiter offen: Schlafqualität, eigener Antrieb, Friedhof,
@@ -586,6 +590,33 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Gegner scheuen das Licht, Fackeln anfälliger (Wunsch Max, 4.12., dreizehnter Chat)
+Max: „Monster sollen sich generell eher nicht ins Licht trauen. Die Fackeln draußen müssten dann anfälliger oder kleiner
+werden. Im Kampf trauen sich Monster schon ins Licht, greifen aber erstmal niemanden im Hellen an.“
+- **Lichtscheu:** Kriecher und Verlorene gehen nicht mehr in feste Lichtkreise (Zonen-Fackel, kleine Fackel, Feuerstelle,
+  Turm-Fackel, Leuchtfeuer, Feuer …) – sie gleiten am Rand entlang, wer drin steht, geht hinaus. Wer im Licht steht
+  (Bewohner **und** Held), wird **nicht angegriffen**. Die Laterne des Helden zählt nicht (wie bisher).
+- **Gereizt (= im Kampf):** Wird ein Gegner getroffen (Held, Turm, Schützen, Wachen, Patrouillen, Brand …), ist er
+  **10 s gereizt**, ebenso alle Gegner in **6 m** um ihn. Gereizte gehen ins Licht und greifen dort jeden an; danach
+  ziehen sie sich wieder ins Dunkel zurück. Achtung: Der Held greift automatisch an, sobald ein Gegner in Reichweite ist –
+  das reizt sie auch.
+- **Ausnahmen:** Belagerer am Tor, Eindringlinge im Lager, Bosse und Rottenführer sind immer „im Kampf“ (wie bisher).
+  Der **Lichtfresser** ist nicht lichtscheu – er bleibt die Gefahr für die Fackeln.
+- **Fackeln anfälliger/kleiner:** Zonen-Fackel Lichtkreis **8 → 7 m**, Feuerstelle **9 → 8 m**, Turm-Fackel **7 → 5 m**
+  (kleine Fackel bleibt 4,5 m). Lichtfresser-Raubzüge **alle 60 s statt 90 s** und sie saugen **6 statt 5 s/s**.
+- **Turm-Fackel kann ausgehen:** Lichtfresser fliegen jetzt auch die kleinen Wachtürme an und saugen die Fackel oben aus
+  (40 s „Glut“, also ~7 s Saugen). Dann ist es dort dunkel, bis die **Turmwache oben steht und sie nach 30 s wieder
+  anzündet** – nachts (Turm leer) erst am Morgen. Meldungen „Ein Lichtfresser frisst an der Fackel des kleinen
+  Wachturms!“ / „… ist erloschen“. (Nicht im Spielstand: nach dem Laden brennt sie wieder.)
+- Werte-Menü: „Gegner: gereizt s“ (`enemy_provoke_time` 10), „Gegner: reizt Nachbarn in m“ (`enemy_provoke_spread` 6),
+  „Lichtfresser saugt Fackel s/s“, „Wachturm-Fackel: Lichtradius m“, „Wachturm-Fackel: Glut s“ (`outpost_torch_fuel` 40);
+  `outpost_relight` 30. „Kriecher: Mut im Fackellicht“ ist entfallen.
+- Technik: `enemy_base.gd` – `provoke()`, `is_provoked()`, `shuns(pos)`, `_avoid_light()`, `light_shy` (Lichtfresser
+  false); Turm-Fackel in `building.gd` (`is_burning()`, `drain()`, Gruppe `outpost_torches`).
+- Geprüft (Godot 4.7.2, automatisch): 3 Kriecher + 1 Verlorener an einer Fackel, Held und Bewohner im Licht → 30 s lang
+  kein Schaden, keiner näher als 7,3 m (Lichtkreis 7 m). Nach einem Treffer: Verlorener und Kriecher kommen bis 1,7 m
+  heran und greifen an, nach 10 s ziehen sie sich wieder hinaus. Lichtfresser löscht die Turm-Fackel.
 
 ### Kleine Wachtürme draußen, Bäume wachsen von selbst (Wunsch Max, 4.12., zwölfter Chat)
 - **Kleiner Wachturm** (`outpost`, Baumenü Stufe 3): **8 Holz + 4 Stein**, höchstens **4**, nur **draußen vor der Mauer**

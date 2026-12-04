@@ -775,7 +775,7 @@ func description(l := 1) -> String:
 				int(Config.bow_craft_seconds), Config.bow_wood_cost, Config.arrows_per_wood, int(Config.arrow_craft_seconds)]
 		"tower": return "Schaden %d · Reichweite %d m · alle %.1f s (braucht Bewohner)" % [
 				roundi(tower_damage(l)), roundi(tower_range(l)), tower_interval(l)]
-		"outpost": return "1 Turmwache: schießt in der Arbeitszeit von oben (Schaden %d · %d m), Fackel oben hält Kriecher fern" % [
+		"outpost": return "1 Turmwache: schießt in der Arbeitszeit von oben (Schaden %d · %d m), Fackel oben hält Gegner fern (Lichtfresser können sie löschen)" % [
 				roundi(Config.outpost_damage), roundi(Config.outpost_range)]
 	return ""
 
@@ -1003,8 +1003,9 @@ func _build_house() -> void:
 		flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		flame.albedo_color = Color(1.0, 0.7, 0.25)
 		_add_box(Vector3(0.08, 0.7, 0.08), Vector3(0.8, 3.6, 0.8), wall)
-		_add_box(Vector3(0.22, 0.3, 0.22), Vector3(0.8, 4.05, 0.8), flame)
+		_outpost_flame = _add_box(Vector3(0.22, 0.3, 0.22), Vector3(0.8, 4.05, 0.8), flame)
 		var lt := OmniLight3D.new()
+		_outpost_lamp = lt
 		lt.light_color = Color(1.0, 0.7, 0.4)
 		lt.omni_range = Config.outpost_light
 		lt.light_energy = 1.6
@@ -2274,11 +2275,44 @@ func _process(delta: float) -> void:
 
 # --- Kleiner Wachturm draußen (Wunsch Max, 4.12.) ---
 var _lit := false
+# Dreizehnter Chat: Die Fackel oben kann ein Lichtfresser aussaugen – dann bleibt sie aus, bis die Turmwache
+# wieder oben steht und sie anzündet (nach outpost_relight s; nachts also erst am Morgen).
+var _torch_glow := 0.0
+var _torch_warn_cd := 0.0
+var _torch_relight := 0.0
+var _outpost_flame: Node3D
+var _outpost_lamp: OmniLight3D
 
 
-## Lichtkreis der Fackel oben (für Lights: Kriecher meiden ihn, Gegner darin sind schwächer).
+## Lichtkreis der Fackel oben (für Lights: Gegner meiden ihn, Gegner darin sind schwächer).
 func get_light_radius() -> float:
-	return Config.outpost_light if kind == "outpost" and built else 0.0
+	return Config.outpost_light if is_burning() else 0.0
+
+
+## Brennt die Fackel oben? (für die Raubzüge der Lichtfresser, enemy_spawner.gd)
+func is_burning() -> bool:
+	return kind == "outpost" and built and _torch_glow > 0.0
+
+
+## Lichtfresser saugt an der Fackel oben.
+func drain(seconds: float) -> void:
+	if not is_burning():
+		return
+	_torch_glow -= seconds
+	if _torch_glow <= 0.0:
+		_torch_glow = 0.0
+		_show_outpost_torch()
+		get_tree().call_group("hud", "toast", "Die Fackel am kleinen Wachturm ist erloschen")
+	elif _torch_warn_cd <= 0.0:
+		_torch_warn_cd = 12.0
+		get_tree().call_group("hud", "toast", "Ein Lichtfresser frisst an der Fackel des kleinen Wachturms!")
+
+
+func _show_outpost_torch() -> void:
+	if _outpost_flame:
+		_outpost_flame.visible = is_burning()
+	if _outpost_lamp:
+		_outpost_lamp.visible = is_burning()
 
 
 func can_refill_at(_pos: Vector3) -> bool:
@@ -2294,15 +2328,25 @@ func _exit_tree() -> void:
 func _outpost_step(delta: float) -> void:
 	if not built:
 		return
+	_torch_warn_cd -= delta
 	if not _lit:
 		_lit = true
+		_torch_glow = Config.outpost_torch_fuel
 		Lights.register(self)
+		add_to_group("outpost_torches")
 	var w: Node3D = null
 	for r in workers:
 		if is_instance_valid(r) and r.is_on_watch():
 			w = r
 	if w == null:
 		return
+	if _torch_glow <= 0.0:
+		_torch_relight += delta   # die Turmwache zündet sie nach einer Weile wieder an
+		if _torch_relight >= Config.outpost_relight:
+			_torch_relight = 0.0
+			_torch_glow = Config.outpost_torch_fuel
+			_show_outpost_torch()
+			Sfx.play_at("ignite", global_position, -4.0, 0.0)
 	_timer -= delta
 	if _timer > 0.0:
 		return

@@ -19,6 +19,7 @@ func _build() -> void:
 	gate_dps = Config.gate_dps_lighteater
 	_gate_slot = randf_range(-1.7, 1.7)
 	xp = Config.xp_lighteater
+	light_shy = false   # wird vom Licht angezogen
 	_t = randf() * 10.0
 	var body := SphereMesh.new()
 	body.radius = 0.3
@@ -87,12 +88,13 @@ func _think(delta: float) -> Vector3:
 func _think_torch(delta: float) -> Vector3:
 	var to_t := torch_target.global_position - global_position
 	to_t.y = 0
-	if to_t.length() > 1.6:
+	var tower: bool = torch_target.is_in_group("outpost_torches")   # Fackel oben am kleinen Wachturm
+	if to_t.length() > (2.8 if tower else 1.6):
 		_set_sucking(false)
 		return to_t.normalized() * speed
 	_set_sucking(true)
 	torch_target.drain(Config.torch_drain_lighteater * delta)
-	_update_beam(torch_target.global_position + Vector3(0, 2.8, 0))
+	_update_beam(torch_target.global_position + (Vector3(0.8, 4.1, 0.8) if tower else Vector3(0, 2.8, 0)))
 	return to_t.normalized().cross(Vector3.UP) * 0.6
 
 
