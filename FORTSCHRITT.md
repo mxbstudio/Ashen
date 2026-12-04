@@ -17,18 +17,18 @@
 ## Nächster Chat
 **Plan für den vierzehnten Chat: Klänge (Wunsch Max: „sehr, sehr wichtig“).**
 1. **Klänge mit Splice + Klang-Menü.** Max möchte, dass Claude möglichst alles selbst organisiert und er nur noch in einem
-   Menü korrigiert. **Einschränkung:** Claude kann sich nicht bei Splice anmelden, dort nichts kaufen und nichts
-   herunterladen. Plan:
-   - Claude erstellt die **Sound-Liste** (jeder Klang im Spiel aus `sfx.gd`: wofür, Länge, Charakter, Suchbegriffe für
-     Splice, Dateiname).
-   - Claude holt als **ersten Entwurf freie Klänge (CC0, z. B. Kenney-Pakete)** selbst, falls das Netz es erlaubt, damit
-     das Spiel sofort echte Klänge hat.
-   - Neues **Klang-Menü** im Spiel: jeder Klang mit Abspielen-Knopf, Lautstärke, Auswahl zwischen mehreren Dateien
-     (Vorschläge), Einstellungen gespeichert.
-   - Max lädt seine Splice-Favoriten herunter und legt sie in `sounds/` (z. B. über GitHub „Add file → Upload files“) –
-     Claude baut sie ein, im Menü wählt Max aus.
-   - **Vorher Lizenz klären:** Max prüft in den Splice-Bedingungen, ob Samples als Soundeffekte in einem (Web-)Spiel
-     erlaubt sind (im Web-Spiel liegen die Dateien im Paket).
+   Menü korrigiert. **Splice-Connector:** Max hat Splice mit Claude verbunden (Werkzeuge: Klang beschreiben/suchen,
+   Stacks, Herunterladen). Im 13. Chat war er in der Sitzung aber **nicht aktiviert** – vor dem neuen Chat unter
+   https://claude.ai/customize/connectors beim Splice-Connector die Werkzeuge erlauben. Plan:
+   - Claude erstellt die **Sound-Liste** (jeder Klang im Spiel aus `sfx.gd`: wofür, Länge, Charakter, Dateiname).
+   - Claude **sucht pro Klang 2–3 Kandidaten bei Splice und lädt sie selbst herunter** nach `sounds/` (erst einmal mit
+     2–3 Klängen ausprobieren, ob Suche + Herunterladen in die Cloud-Umgebung klappt; Credits/Abo von Max beachten).
+   - Falls der Connector doch nicht reicht: Ersatz sind freie Klänge (CC0, z. B. Kenney) oder Max lädt Dateien über
+     GitHub „Add file → Upload files“ nach `sounds/` hoch.
+   - Neues **Klang-Menü** im Spiel: jeder Klang mit Abspielen-Knopf, Lautstärke, Auswahl zwischen den Kandidaten,
+     Einstellungen gespeichert.
+   - **Lizenz:** Splice-Samples sind laut Splice für eigene Werke freigegeben; Max prüft trotzdem kurz, ob das auch für
+     Soundeffekte in einem (Web-)Spiel gilt (im Web-Spiel liegen die Dateien im Paket).
 2. **Kleine Punkte aus Max' Rückmeldung (13. Chat)**, gern vorher schnell erledigen:
    - **Patrouillen nur noch defensiv** (wie die Bewohner: erst angreifen, wenn ein Gegner auf sie zukommt – `threatens()`).
    - **Patrouillen halten zu wenig aus** (mehr Leben, z. B. +50 %; Leder-Wams später).
