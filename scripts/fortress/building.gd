@@ -2253,8 +2253,8 @@ func _process(delta: float) -> void:
 	var best: Node3D = null
 	var best_d: float = get_parent().shot_range(tower_range())   # ohne Pfeile: Steine, kürzer
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if not e.is_alive():
-			continue
+		if not e.is_alive() or not Lights.can_see(e.global_position, global_position):
+			continue   # nur, was man sieht (Dunkelheit)
 		var d := global_position.distance_to(e.global_position)
 		if d < best_d:
 			best_d = d
@@ -2353,8 +2353,8 @@ func _outpost_step(delta: float) -> void:
 	var best: Node3D = null
 	var best_d: float = get_parent().shot_range(Config.outpost_range)   # ohne Pfeile: Steine, kürzer
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if not e.is_alive():
-			continue
+		if not e.is_alive() or not Lights.can_see(e.global_position, global_position):
+			continue   # nur, was man sieht (Dunkelheit)
 		var d := global_position.distance_to(e.global_position)
 		if d < best_d:
 			best_d = d

@@ -1,7 +1,7 @@
 ## Sicht: Was sieht der Hüter von diesem Gegner? (hängt als Kind an jedem Gegner)
 ## - VOLL: freie Sicht vom Hüter UND der Gegner steht im Licht (oder ganz nah)
 ##         – oder er steht im Licht eines Feuers/einer Fackel/Feuerstelle (dort wachen die Bewohner)
-## - AUGEN: freie Sicht, aber er steht im Dunkeln -> nur die glühenden Augen sind zu sehen
+## - AUGEN: freie Sicht, im Dunkeln, aber ganz nah (Config.eyes_range) -> kurz aufblitzende Augen (dreizehnter Chat)
 ## - NICHTS: etwas ist im Weg (Baum, Fels, Mauer) oder er ist zu weit weg
 ## Geprüft wird nur ein paar Mal pro Sekunde (spart Leistung im Browser).
 extends Node
@@ -12,6 +12,7 @@ const CHECK_INTERVAL := 0.15
 
 var seen := Seen.FULL
 var _t := 0.0
+var _phase := randf() * 3.0
 @onready var enemy: Node3D = get_parent()
 
 
@@ -37,7 +38,7 @@ func _evaluate() -> Seen:
 		return Seen.FULL
 	var pos: Vector3 = enemy.global_position
 	if Lights.fixed_source_at(pos) != null:
-		return Seen.FULL   # im Licht eines Feuers: immer sichtbar
+		return Seen.FULL   # im Licht eines Feuers/einer Fackel: immer sichtbar
 	var player := enemy.player as Node3D
 	if player == null or not is_instance_valid(player):
 		return Seen.NOTHING
@@ -46,9 +47,17 @@ func _evaluate() -> Seen:
 		return Seen.NOTHING
 	if not player.combat.has_line_of_sight(enemy):
 		return Seen.NOTHING
-	if d <= Config.sight_near or Lights.is_lit(pos):
+	if Lights.can_see(pos, player.global_position):
 		return Seen.FULL
-	return Seen.EYES
+	# Dunkelheit (dreizehnter Chat): nur ganz nah blitzen kurz die Augen auf
+	if d <= Config.eyes_range and _blink():
+		return Seen.EYES
+	return Seen.NOTHING
+
+
+## Augen im Dunkeln: mal offen, mal zu (jeder Gegner in eigenem Takt).
+func _blink() -> bool:
+	return fmod(Time.get_ticks_msec() / 1000.0 + _phase, 2.6) < 1.5
 
 
 ## Körper bzw. nur die Augen zeigen.

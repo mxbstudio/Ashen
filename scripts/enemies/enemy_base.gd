@@ -390,6 +390,7 @@ func add_eyes(height: float, forward: float, spread: float, size: float) -> void
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = Color(1, 0.2, 0.1)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA   # nach der Dunkelheits-Maske zeichnen: die Augen glühen hindurch
 	_eye_mats.append(m)
 	var s := SphereMesh.new()
 	s.radius = size

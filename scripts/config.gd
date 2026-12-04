@@ -513,7 +513,7 @@ var tend_cooldown := 15.0          # s Pause, bevor derselbe Bewohner wieder nac
 var firepit_courier_wood := 3      # so viel Holz bringt ein Bewohner auf einmal
 var torch_use_range := 2.6         # m – so nah muss der Hüter ran zum Errichten/Nachlegen
 
-var gate_light_radius := 6.0       # m – Torfeuer: hält Kriecher vom Platz vor dem Tor fern
+var gate_light_radius := 9.0       # m (dreizehnter Chat: 6 → 9, damit man Belagerer sieht) – Torfeuer: hält Kriecher vom Platz vor dem Tor fern
 
 # --- Bewohner draußen (v0.2) ------------------------------------------------
 var resident_hp := 40.0            # Leben eines Bewohners (heilt am Feuer; zuerst 25)
@@ -795,6 +795,13 @@ var event_first := 150.0           # s bis zum ersten Ereignis
 var sight_enabled := true          # false = alle Gegner immer sichtbar (wie v0.2)
 var sight_near := 3.5              # m – so nah sieht man einen Gegner auch im Dunkeln ganz
 var sight_range := 24.0            # m – weiter weg sieht man nichts (auch keine Augen)
+# Dunkelheit (Wunsch Max, dreizehnter Chat): außerhalb des Lichts sieht man (fast) nichts – und schießt auch nicht darauf.
+var darkness := true               # Dunkelheits-Maske an (false = altes Bild; Sicht-Regeln gelten trotzdem)
+var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 = schwarz)
+var darkness_day := 0.8            # so dunkel am Tag hinter der Sichtweite
+var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
+var day_sight := 11.0              # m – am Tag sieht man so weit (Held, Türme, Bewohner); nachts nur, was im Licht steht
+var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die glühenden Augen
 
 # --- Kamera ----------------------------------------------------------------
 var camera_width := 14.0           # wie viele Meter waagerecht ins Bild passen (Hochformat)
