@@ -23,6 +23,10 @@ func _ready() -> void:
 	dn.sky_light = $Moon
 	add_child(dn)
 	_spawn_boss()
+	var dark := MeshInstance3D.new()   # Dunkelheits-Maske (dreizehnter Chat)
+	dark.set_script(load("res://scripts/darkness.gd"))
+	dark.player = player
+	add_child(dark)
 	var mini := CanvasLayer.new()
 	mini.set_script(load("res://scripts/miniature.gd"))
 	add_child(mini)

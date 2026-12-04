@@ -33,6 +33,15 @@ func light_level(pos: Vector3) -> float:
 	return best
 
 
+## Sieht man von `viewer` aus, was an `pos` steht? (Dunkelheit, dreizehnter Chat)
+## Im Licht (Laterne, Fackel, Feuer …) immer; ganz nah auch im Dunkeln; am Tag bis zur Sichtweite (nachts gar nicht).
+func can_see(pos: Vector3, viewer: Vector3) -> bool:
+	if not Config.sight_enabled or is_lit(pos) or pos.z > -12.0:
+		return true   # im Licht – oder im Dorf hinter der Mauer, dort bleibt es dämmrig statt schwarz
+	var d := Vector2(pos.x - viewer.x, pos.z - viewer.z).length()
+	return d <= Config.sight_near or d <= Config.day_sight * (1.0 - night)
+
+
 ## Liegt die Stelle innerhalb irgendeines Lichtkreises?
 func is_lit(pos: Vector3) -> bool:
 	return light_level(pos) > 0.0

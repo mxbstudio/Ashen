@@ -46,7 +46,7 @@ func _ready() -> void:
 	done.offset_bottom = -30
 	done.pressed.connect(close)
 	add_child(done)
-	_open_button = UiStyle.button("Talente" + UiStyle.key_hint("K"), Color(0.75, 0.7, 1.0), 22, Vector2(120, 58))
+	_open_button = UiStyle.button("Talente" + UiStyle.key_hint("K"), Color(0.75, 0.7, 1.0), 18, Vector2(130, 54))
 	_open_button.add_to_group("touch_blockers")
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
@@ -62,7 +62,7 @@ func _process(_delta: float) -> void:
 	t += UiStyle.key_hint("K")
 	if _open_button.text != t:
 		_open_button.text = t
-	_open_button.position = Vector2(UiStyle.column(get_viewport_rect().size).position.x + 10, 336)
+	UiStyle.place_in_row(_open_button, 4)
 
 
 func open() -> void:

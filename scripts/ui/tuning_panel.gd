@@ -72,6 +72,9 @@ const ENTRIES := [
 	["Fackel: Sekunden pro Holz", "torch_seconds_per_wood", 20, 300, 10, ""],
 	["Fackel: Lichtradius m", "torch_light_radius", 4, 14, 1, ""],
 	["Lichtfresser-Raubzug alle … s", "torch_raid_interval", 15, 240, 15, ""],
+	["Lichtfresser saugt Fackel s/s", "torch_drain_lighteater", 1, 20, 1, ""],
+	["Wachturm-Fackel: Lichtradius m", "outpost_light", 2, 10, 0.5, "neue Türme"],
+	["Wachturm-Fackel: Glut s", "outpost_torch_fuel", 5, 200, 5, ""],
 	["Fackel: Bote bringt Brennstoff unter", "torch_courier_below", 0, 1, 0.05, "Anteil"],
 	["Laterne: Eisen", "lantern_iron", 0, 5, 1, ""],
 	["Laterne: Bretter", "lantern_boards", 0, 10, 1, ""],
@@ -275,7 +278,8 @@ const ENTRIES := [
 	["Kriecher-Schaden", "crawler_damage", 1, 20, 1, "neue Gegner"],
 	["Verlorener-Schaden", "lost_damage", 5, 60, 1, "neue Gegner"],
 	["Kriecher: Blickkegel Grad", "crawler_gaze_angle", 0, 120, 5, "0 = weichen nie zurück"],
-	["Kriecher: Mut im Fackellicht", "crawler_light_courage", 0.0, 1.0, 0.05, ""],
+	["Gegner: gereizt s (dann auch ins Licht)", "enemy_provoke_time", 0, 30, 1, ""],
+	["Gegner: reizt Nachbarn in m", "enemy_provoke_spread", 0, 15, 1, ""],
 	["Boss-Leben", "hp_boss", 200, 3000, 100, "ab Neustart"],
 	["Sichelhieb-Schaden", "sickle_damage", 4, 40, 1, ""],
 	["Bogenschuss-Schaden", "bow_damage", 3, 30, 1, ""],
@@ -302,6 +306,13 @@ const ENTRIES := [
 	["Sicht"],
 	["Sicht an (1) / aus (0)", "sight_enabled", 0, 1, 1, "0 = alle Gegner sichtbar"],
 	["Im Dunkeln ganz sichtbar bis m", "sight_near", 0, 10, 0.5, ""],
+	["Dunkelheit-Bild an (1) / aus (0)", "darkness", 0, 1, 1, "bei Ruckeln aus"],
+	["Dunkelheit nachts", "darkness_night", 0, 1, 0.02, "1 = schwarz"],
+	["Dunkelheit am Tag", "darkness_day", 0, 1, 0.02, ""],
+	["Dunkelheit im Dorf höchstens", "darkness_village", 0, 1, 0.05, ""],
+	["Sichtweite am Tag m", "day_sight", 0, 30, 1, ""],
+	["Augen im Dunkeln bis m", "eyes_range", 0, 10, 0.5, ""],
+	["Bewohner wehren sich ab m (kommt auf sie zu)", "threat_range", 2, 20, 1, ""],
 	["Held & Technik"],
 	["Laterne: Brenndauer s", "lantern_burn_time", 60, 480, 20, ""],
 	["Laufgeschwindigkeit", "player_speed", 3.0, 10.0, 0.5, ""],
@@ -380,8 +391,8 @@ func _ready() -> void:
 	done.offset_bottom = -30
 	done.pressed.connect(close)
 	add_child(done)
-	# kleiner Knopf oben in der Mitte zum Öffnen
-	_menu_button = UiStyle.button("Werte", Color(0.7, 0.7, 0.8), 20, Vector2(110, 54))
+	# kleiner Knopf oben rechts zum Öffnen (über der Rohstoff-Leiste, dreizehnter Chat)
+	_menu_button = UiStyle.button("Werte", Color(0.7, 0.7, 0.8), 15, Vector2(76, 28))
 	_menu_button.add_to_group("touch_blockers")
 	_menu_button.pressed.connect(open)
 	add_sibling.call_deferred(_menu_button)
@@ -390,7 +401,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _menu_button.is_inside_tree():
 		var vp := get_viewport_rect().size
-		_menu_button.position = Vector2((vp.x - _menu_button.size.x) / 2.0 + 10.0, 42)   # unter der Rohstoff-Leiste
+		_menu_button.size = _menu_button.custom_minimum_size
+		_menu_button.position = Vector2(UiStyle.column(vp).end.x - _menu_button.size.x - 6.0, 1.0)   # oben rechts
 		var show := not get_tree().paused
 		if _menu_button.visible != show:
 			_menu_button.visible = show

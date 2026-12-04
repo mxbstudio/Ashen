@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,14 +15,51 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Plan für den dreizehnten Chat:**
-1. **Zuerst Max' Rückmeldung** zu den **kleinen Wachtürmen** (Kosten, Stärke, nachts leer okay?), dem Nachwachsen der
-   Bäume (3 + 2 Tage von selbst), der Dorf-Beschriftung, zu **Bekehren + Segen** (zu stark bei Belagerungen? Dauer/Anzahl? Segen spürbar?
-   Ring sichtbar genug?) und zum neuen Baumenü. Dazu weiter offen: Schlafqualität, eigener Antrieb, Friedhof,
-   Patrouillen (Ausbildung, Stärke, Speer + Bogen), Runen, Hilfe, Dolch, Pfeile – Max hat dazu im zwölften Chat noch
-   nichts gesagt.
-2. Gemerkt: **Totengräber** (Friedhof), Patrouillen mit Leder-Wams (+Leben) sobald Gerberei da ist, Sound-Liste (Splice),
-   evtl. weitere Auren (z. B. Mut-Aura) oder „Sammelruf“-Segen, falls Max mehr Unterstützung will.
+**Plan für den vierzehnten Chat: Klänge (Wunsch Max: „sehr, sehr wichtig“).**
+1. **Klänge mit Splice + Klang-Menü.** Max möchte, dass Claude möglichst alles selbst organisiert und er nur noch in einem
+   Menü korrigiert. **Splice-Connector:** Max hat Splice mit Claude verbunden (Werkzeuge: Klang beschreiben/suchen,
+   Stacks, Herunterladen). Im 13. Chat war er in der Sitzung aber **nicht aktiviert** – vor dem neuen Chat unter
+   https://claude.ai/customize/connectors beim Splice-Connector die Werkzeuge erlauben. Plan:
+   - Claude erstellt die **Sound-Liste** (jeder Klang im Spiel aus `sfx.gd`: wofür, Länge, Charakter, Dateiname).
+   - Claude **sucht pro Klang 2–3 Kandidaten bei Splice und lädt sie selbst herunter** nach `sounds/` (erst einmal mit
+     2–3 Klängen ausprobieren, ob Suche + Herunterladen in die Cloud-Umgebung klappt; Credits/Abo von Max beachten).
+   - Falls der Connector doch nicht reicht: Ersatz sind freie Klänge (CC0, z. B. Kenney) oder Max lädt Dateien über
+     GitHub „Add file → Upload files“ nach `sounds/` hoch.
+   - Neues **Klang-Menü** im Spiel: jeder Klang mit Abspielen-Knopf, Lautstärke, Auswahl zwischen den Kandidaten,
+     Einstellungen gespeichert.
+   - **Lizenz:** Splice-Samples sind laut Splice für eigene Werke freigegeben; Max prüft trotzdem kurz, ob das auch für
+     Soundeffekte in einem (Web-)Spiel gilt (im Web-Spiel liegen die Dateien im Paket).
+2. **Kleine Punkte aus Max' Rückmeldung (13. Chat)**, gern vorher schnell erledigen:
+   - **Patrouillen nur noch defensiv** (wie die Bewohner: erst angreifen, wenn ein Gegner auf sie zukommt – `threatens()`).
+   - **Patrouillen halten zu wenig aus** (mehr Leben, z. B. +50 %; Leder-Wams später).
+   - **Kleiner Wachturm** sieht zu wenig (Turm-Fackel 5 m) und ist nicht besonders stark → Fackel/Sicht größer
+     (z. B. Turmwache sieht 10 m auch im Dunkeln) und mehr Schaden.
+   - **„hilft!“ über den Köpfen kleiner** (und ähnliche Rufe).
+3. **Übersicht Skills und Gebäude** („Stammbaum“) – im 13. Chat als Whiteboard erstellt: https://claude.ai/artifact/QD4QxFpt9CVNhNYhbiPeyQ (Seite „Gebäude“ = Vorschlag ohne Stufen, mit offenen Fragen + Vermutungen; Seite „Skills“ = heutiger Stand). Max' Idee:
+   **Gebäudestufen abschaffen** – alles schaltet sich frei, sobald das nötige Gebäude steht (Holzfällerhütte → Zimmerei →
+   alles mit Brettern, sofern die übrigen Rohstoffe auch da sind). Nach dem Klang-Chat besprechen und umbauen.
+
+**Max' Rückmeldung (13. Chat, 4.12.) – Stand der offenen Fragen:**
+- Fackeln: Arbeiten an den Fackeln geht jetzt („glaube ja“), Fackeln okay, der kleine Wachturm sieht vielleicht zu wenig.
+- Dunkelheit: passt (Handy, Schwierigkeit, Belagerungen). **Wabern** „schon besser, aber noch nicht so besonders“ –
+  Max wünscht sich einen **eigenen Chat für den Dunkelheits-Look**: „richtig geil, wie man es vorher noch nicht gesehen
+  hat – super kreativ, dynamisch, hochqualitativ und schön düster“.
+- Bildschirm passt. Bäume nachwachsen passt. Baumenü passt.
+- Kleine Wachtürme „nicht besonders stark“. Patrouillen „halten eventuell zu wenig aus“.
+- Schlafqualität/eigener Antrieb, Hilfe, Dolch, Pfeile/Steine: passt. „hilft!“ muss nicht so groß über den Köpfen stehen.
+- Noch nicht (ausgiebig) getestet: Bekehren + Segen, Friedhof, Runen.
+
+**Für spätere Chats (Max, 13. Chat):**
+- **Dunkelheits-Look** als eigener Chat (siehe oben).
+- **Neue Gegner / abwechslungsreichere Belagerungen: „unbedingt!“** – Schützen jagen, Lager plündern, Angriffe von
+  mehreren Seiten, Fallen; **kein Untergraben** („nur graben fände ich nicht gut“).
+- **Karte etwas größer** (zufällige Karte noch nicht).
+- **Mehr Skills** („sind eigentlich immer gut“).
+- Totengräber kann warten. Grafik zum Schluss.
+
+**Stand nach dem dreizehnten Chat (4.12., Build #149):** Gegner scheuen das Licht (#146), echte Dunkelheit mit
+Dunkelheits-Maske (#147), Bewohner wehren sich erst bei Gefahr + ruhigeres Wabern (#148), Bildschirm aufgeräumt (#149) –
+siehe die Abschnitte unten.
 
 **Stand nach dem zwölften Chat (4.12., Build #143):** Aura „Bekehren“ + Weckruf/Handauflegen/Schutzwall (#141), Baumenü
 umgestaltet, Dorf-Beschriftung Name weiß (#142), Bäume wachsen schneller und von selbst, kleine Wachtürme draußen (#143) –
@@ -586,6 +623,80 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Bildschirm aufgeräumt (Wunsch Max, 4.12., dreizehnter Chat)
+- **Alte Anzeige oben links entfernt** (Feuer/Essen/Stufe/Fackeln/Stein/Tag – stand doppelt). Stattdessen:
+  - **Rohstoff-Leiste** ganz oben jetzt **volle Breite**, **unter** der Build-Nummer/FPS-Zeile (`TOPBAR_Y` 30), vorne neu
+    **„Bw 4/14“** (Bewohner / Platz, Feld in der Farbe der Stimmung; der Wahn lügt hier wie vorher).
+  - **Statuszeile** darunter: Sonne/Mond (roter Mond = Belagerungsnacht) · „Tag 1/50 · Arbeitszeit 1:26“ · „Feuer 6:33“
+    · „Essen 3 Tage“ · „Stufe 1“ (Feuer/Essen blinken rot, wenn knapp).
+  - **Zweite Zeile nur bei Bedarf** (klein): Lichtfresser frisst an einer Fackel / „Fackeln 2/4 brennen“ / nächster Trupp /
+    was für die nächste Stufe fehlt.
+  - Weggefallen (steht in der Leiste oder im Lager-Menü): Holz-Anzahl beim Feuer, Getreide/Saat, Bögen, Werkzeug, Stimmungswort.
+- **Menü-Knöpfe in einer Reihe direkt über der EP-Leiste:** Leiste · Bewohner · Lager · Bauen · Talente
+  (`UiStyle.menu_row()`/`place_in_row()`). „Leiste umbauen“ heißt jetzt kurz „Leiste“.
+  Feuerstelle/Kl. Fackel/Abladen rechts rücken 90 px höher.
+- **„Werte“** klein oben rechts (über der Rohstoff-Leiste).
+- Geprüft: Bildschirmfotos im Hochformat 720×1280 (Tag, Nacht, Dorf).
+
+### Bewohner wehren sich erst, wenn ein Gegner etwas vorhat; ruhigeres Wabern (Wunsch Max, 4.12., dreizehnter Chat)
+- Bewohner mit Bogen, Turmwachen (kleiner Wachturm) und der große Wachturm schießen nur noch auf Gegner, die **etwas
+  vorhaben** (`enemy_base.threatens(pos)`): Belagerung/Einbruch, er jagt gerade einen Bewohner, er ist gereizt und
+  näher als 12 m, er **kommt in 8 m auf sie zu** (`threat_range`), oder ein Lichtfresser frisst an einem Licht in der
+  Nähe. Wer nur am Lichtrand lauert, wird in Ruhe gelassen (und so auch nicht gereizt).
+  **Patrouillen** jagen weiter alles Sichtbare draußen – das ist ihre Aufgabe.
+- Test: Bewohner mit Bogen an der Fackel, 4 lauernde Gegner am Rand → 30 s kein Schuss; ein angreifender Kriecher
+  wurde erschossen.
+- **Wabern ruhiger und weicher:** Rauch ~3× langsamer und großflächiger, Rand weicher, Fackel-Flackern langsamer und
+  schwächer (`shaders/darkness.gdshader`).
+
+### Echte Dunkelheit: Dunkelheits-Maske, Sicht, Zielen nur auf Sichtbares (Wunsch Max, 4.12., dreizehnter Chat)
+Max: „Dunkelheit noch krasser – Gegner kann man erst beschießen, wenn man sie sieht, außerhalb der Fackeln sieht man
+(fast) nichts.“ Entscheidungen Max: Tag dunstig (~11 m Sicht), Augen nur ganz nah, Türme/Schützen/Bewohner auch nur auf
+Sichtbares (dafür größeres Torfeuer), Laterne **nicht** größer.
+- **Dunkelheits-Maske** (`shaders/darkness.gdshader`, `scripts/darkness.gd`): ein Bildschirm-Rechteck liest die Tiefe,
+  rechnet die Stelle in der Welt aus und misst den Abstand zum nächsten Licht (die 48 nächsten Quellen aus `Lights`).
+  Nachts außerhalb des Lichts **96 % schwarz**, am Tag **80 %** hinter **11 m** um den Helden, im Dorf hinter der Mauer
+  höchstens **55 %** (dort wird verwaltet). Rand rauchig/wabernd (Rauschen), Fackeln flackern, graue Schwaden am Rand,
+  leichtes warmes Glimmen innen. Schrift, Flammen und Gegner-Augen (jetzt durchsichtiges Material) liegen darüber.
+- **Sicht** (`Lights.can_see(pos, viewer)`): sichtbar ist, was im Licht steht (Laterne, Fackel, Feuer …), was im Dorf
+  ist, was ganz nah ist (`sight_near` 3,5 m) und am Tag, was in `day_sight` (11 m) liegt. Gegner im Dunkeln sind
+  **unsichtbar**; nur bis **4,5 m** (`eyes_range`) blitzen kurz die Augen auf (`enemy_sight.gd`).
+- **Zielen nur auf Sichtbares:** Held (`combat.nearest_enemies`), großer Wachturm, kleiner Wachturm, Bewohner mit Bogen,
+  Patrouillen. Nebeneffekt: Der Held reizt keine Gegner mehr aus dem Dunkeln.
+- **Torfeuer 6 → 9 m** (`gate_light_radius`), damit man Belagerer am Tor sieht.
+- Werte-Menü (Abschnitt Sicht): „Dunkelheit-Bild an/aus“ (bei Ruckeln am Handy aus – die Sicht-Regeln gelten weiter),
+  „Dunkelheit nachts/am Tag/im Dorf“, „Sichtweite am Tag m“, „Augen im Dunkeln bis m“.
+- Geprüft: Bildschirmfotos (Godot 4.7.2, Xvfb, Compatibility) bei Nacht, Tag und im Dorf; Licht-Test von oben unverändert.
+- **Offen für Max' Test:** Leistung am Handy, ob es zu schwer geworden ist (Kriecher von hinten sieht man erst in der
+  Laterne), ob Belagerungen nachts noch zu halten sind.
+
+### Gegner scheuen das Licht, Fackeln anfälliger (Wunsch Max, 4.12., dreizehnter Chat)
+Max: „Monster sollen sich generell eher nicht ins Licht trauen. Die Fackeln draußen müssten dann anfälliger oder kleiner
+werden. Im Kampf trauen sich Monster schon ins Licht, greifen aber erstmal niemanden im Hellen an.“
+- **Lichtscheu:** Kriecher und Verlorene gehen nicht mehr in feste Lichtkreise (Zonen-Fackel, kleine Fackel, Feuerstelle,
+  Turm-Fackel, Leuchtfeuer, Feuer …) – sie gleiten am Rand entlang, wer drin steht, geht hinaus. Wer im Licht steht
+  (Bewohner **und** Held), wird **nicht angegriffen**. Die Laterne des Helden zählt nicht (wie bisher).
+- **Gereizt (= im Kampf):** Wird ein Gegner getroffen (Held, Turm, Schützen, Wachen, Patrouillen, Brand …), ist er
+  **10 s gereizt**, ebenso alle Gegner in **6 m** um ihn. Gereizte gehen ins Licht und greifen dort jeden an; danach
+  ziehen sie sich wieder ins Dunkel zurück. Achtung: Der Held greift automatisch an, sobald ein Gegner in Reichweite ist –
+  das reizt sie auch.
+- **Ausnahmen:** Belagerer am Tor, Eindringlinge im Lager, Bosse und Rottenführer sind immer „im Kampf“ (wie bisher).
+  Der **Lichtfresser** ist nicht lichtscheu – er bleibt die Gefahr für die Fackeln.
+- **Fackeln anfälliger/kleiner:** Zonen-Fackel Lichtkreis **8 → 7 m**, Feuerstelle **9 → 8 m**, Turm-Fackel **7 → 5 m**
+  (kleine Fackel bleibt 4,5 m). Lichtfresser-Raubzüge **alle 60 s statt 90 s** und sie saugen **6 statt 5 s/s**.
+- **Turm-Fackel kann ausgehen:** Lichtfresser fliegen jetzt auch die kleinen Wachtürme an und saugen die Fackel oben aus
+  (40 s „Glut“, also ~7 s Saugen). Dann ist es dort dunkel, bis die **Turmwache oben steht und sie nach 30 s wieder
+  anzündet** – nachts (Turm leer) erst am Morgen. Meldungen „Ein Lichtfresser frisst an der Fackel des kleinen
+  Wachturms!“ / „… ist erloschen“. (Nicht im Spielstand: nach dem Laden brennt sie wieder.)
+- Werte-Menü: „Gegner: gereizt s“ (`enemy_provoke_time` 10), „Gegner: reizt Nachbarn in m“ (`enemy_provoke_spread` 6),
+  „Lichtfresser saugt Fackel s/s“, „Wachturm-Fackel: Lichtradius m“, „Wachturm-Fackel: Glut s“ (`outpost_torch_fuel` 40);
+  `outpost_relight` 30. „Kriecher: Mut im Fackellicht“ ist entfallen.
+- Technik: `enemy_base.gd` – `provoke()`, `is_provoked()`, `shuns(pos)`, `_avoid_light()`, `light_shy` (Lichtfresser
+  false); Turm-Fackel in `building.gd` (`is_burning()`, `drain()`, Gruppe `outpost_torches`).
+- Geprüft (Godot 4.7.2, automatisch): 3 Kriecher + 1 Verlorener an einer Fackel, Held und Bewohner im Licht → 30 s lang
+  kein Schaden, keiner näher als 7,3 m (Lichtkreis 7 m). Nach einem Treffer: Verlorener und Kriecher kommen bis 1,7 m
+  heran und greifen an, nach 10 s ziehen sie sich wieder hinaus. Lichtfresser löscht die Turm-Fackel.
 
 ### Kleine Wachtürme draußen, Bäume wachsen von selbst (Wunsch Max, 4.12., zwölfter Chat)
 - **Kleiner Wachturm** (`outpost`, Baumenü Stufe 3): **8 Holz + 4 Stein**, höchstens **4**, nur **draußen vor der Mauer**
@@ -1323,7 +1434,7 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
 
 ## Für eine spätere Etappe gemerkt (Max)
 - ~~**Bewohner mit eigenständigem Leben**~~ → in v0.4 umgesetzt.
-- **Mehr Gegner und abwechslungsreichere Belagerungen** (Max: „noch nicht“, später): Gegner, die gezielt Systeme
+- **Mehr Gegner und abwechslungsreichere Belagerungen** (Max: „noch nicht“, später; 13. Chat: „unbedingt!“, aber **kein Untergraben**): Gegner, die gezielt Systeme
   angreifen (Lagerplätze/Karren plündern, unter der Mauer durchgraben, Turm-Schützen jagen), Angriffe von mehreren
   Seiten, Fallen, die man vorher baut.
 - **Jede Partie anders**: zufällige Karte, klares Ziel („Überlebe 10 Nächte“), Fortschritt zwischen Partien
@@ -1340,7 +1451,11 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
   Gedanken dazu: Runen und Runenwörter eigene Namen/Zeichen geben (nicht die aus Diablo übernehmen); passt zum Talentbaum
   und zur Schmiede (Stufe 5, Eisen + Holzkohle); Runen z. B. als Beute von Nacht-Bossen oder aus Ruinen/vor der Mauer;
   Ausrüstungsteile brauchen Eisen, Leder, Stoff – das gibt den Werkstätten der Stufen 5–7 einen Zweck für den Held.
-- **Totengräber** (Max, 3.12., elfter Chat): eigene Arbeit am Friedhof (Friedhof selbst ist gebaut, siehe oben).
+- **Totengräber** (Max, 3.12., elfter Chat): eigene Arbeit am Friedhof (Friedhof selbst ist gebaut, siehe oben). Max (13. Chat): kann warten.
+- **Dunkelheits-Look** (Max, 4.12., 13. Chat): eigener Chat – „richtig geil, wie man es vorher noch nicht gesehen hat, super kreativ, dynamisch, hochqualitativ und schön düster“.
+- **Gebäudestufen abschaffen** (Max, 4.12., 13. Chat): alles schaltet sich frei, sobald das nötige Gebäude steht (Beispiel: Holzfällerhütte → Zimmerei → alles mit Brettern). Übersicht als Stammbaum: https://claude.ai/artifact/QD4QxFpt9CVNhNYhbiPeyQ
+- **Karte etwas größer** (Max, 13. Chat); zufällige Karte noch nicht.
+- **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“).
 - ~~**Patrouillen**~~ → im elften Chat umgesetzt (Wachstube). (Max, 3.12., zehnter Chat): Patrouillen ausbilden – sie brauchen Ausrüstung und sind besser im Kampf.
   Gedanken: passt zu den Wachen (Speere aus der Schmiede) und zur Hilfe unter Bewohnern; Ausrüstung käme aus Schmiede/Gerberei
   (Gemeinschaftslager ist hier in Ordnung – Verteidigung ist keine Freizeit). Offen: wo patrouillieren sie (Dorf, vor der Mauer,

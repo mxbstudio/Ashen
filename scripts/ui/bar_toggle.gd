@@ -10,8 +10,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # L/B schließen die Menüs auch im Pausenzustand
 	add_to_group("touch_blockers")
 	focus_mode = Control.FOCUS_NONE
-	custom_minimum_size = Vector2(230, 62)
-	add_theme_font_size_override("font_size", 24)
+	custom_minimum_size = Vector2(130, 54)
+	add_theme_font_size_override("font_size", 18)
 	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	pressed.connect(_on_pressed)
 	_update()
@@ -65,7 +65,7 @@ func _toggle_menu(n: String) -> void:
 
 
 func _update() -> void:
-	text = "Leiste umbauen" + UiStyle.key_hint("Q")
+	text = "Leiste" + UiStyle.key_hint("Q")   # Skill-Leiste umbauen
 	var col := Color(1, 0.7, 0.3)
 	add_theme_stylebox_override("normal", UiStyle.box(Color(col, 0.35), Color(col, 0.9), 3))
 	add_theme_stylebox_override("hover", UiStyle.box(Color(col, 0.45), Color(col, 1.0), 3))
@@ -78,8 +78,6 @@ func _process(_delta: float) -> void:
 	var show: bool = player.is_alive() and not get_tree().paused
 	if visible != show:
 		visible = show
-	var vp := get_viewport_rect().size
-	size = custom_minimum_size
-	position = Vector2(UiStyle.column(vp).position.x + 16, vp.y - 500)
+	UiStyle.place_in_row(self, 0)   # in der Menü-Reihe über der EP-Leiste (dreizehnter Chat)
 	if not player.skill_bar.active:   # die Leiste ist immer an (auch bei alten Spielständen)
 		player.skill_bar.active = true
