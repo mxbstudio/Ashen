@@ -68,12 +68,12 @@ func _process(_delta: float) -> void:
 	_torch_btn.size = _torch_btn.custom_minimum_size
 	_pit_btn.size = _pit_btn.custom_minimum_size
 	var right := UiStyle.column(vp).end.x
-	_torch_btn.position = Vector2(right - 130, vp.y - 455)   # über der Skill-Leiste, rechts
-	_pit_btn.position = Vector2(right - 130, vp.y - 537)
+	_torch_btn.position = Vector2(right - 130, vp.y - 545)   # über der Skill-Leiste, rechts
+	_pit_btn.position = Vector2(right - 130, vp.y - 627)
 	if _depot:
 		_drop_btn.text = "Abladen\n(Haufen)" + UiStyle.key_hint("G").replace("  ", " ")
 		_drop_btn.size = _drop_btn.custom_minimum_size
-		_drop_btn.position = Vector2(right - 130, vp.y - 619)
+		_drop_btn.position = Vector2(right - 130, vp.y - 709)
 
 
 ## Lagerplatz draußen in Reichweite (an Fackel, Leuchtfeuer oder Feuerstelle)?

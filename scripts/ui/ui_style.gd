@@ -74,6 +74,26 @@ static func is_phone() -> bool:
 
 
 ## Tasten-Hinweis für den PC, z. B. "  [E]" (am Handy leer).
+## Menü-Knöpfe in einer Reihe direkt über der Erfahrungsleiste (Wunsch Max, dreizehnter Chat):
+## 0 Leiste umbauen · 1 Bewohner · 2 Lager · 3 Bauen · 4 Talente. Gibt Lage und Größe des Knopfs zurück.
+static func menu_row(vp: Vector2, i: int) -> Rect2:
+	var col := column(vp)
+	var gap := 6.0
+	var n := 5
+	var w := (col.size.x - 20.0 - gap * (n - 1)) / n
+	var h := 54.0
+	var y := vp.y - 360.0 - 46.0 - 10.0 - h   # Skill-Leiste beginnt bei vp.y − 360, die EP-Leiste 46 darüber
+	return Rect2(col.position.x + 10.0 + i * (w + gap), y, w, h)
+
+
+## Einen Menü-Knopf an seinen Platz in der Reihe setzen.
+static func place_in_row(b: Control, i: int) -> void:
+	var r := menu_row(b.get_viewport_rect().size, i)
+	b.custom_minimum_size = r.size
+	b.size = r.size
+	b.position = r.position
+
+
 static func key_hint(key: String) -> String:
 	return "" if is_phone() else "  [%s]" % key
 

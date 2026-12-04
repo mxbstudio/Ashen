@@ -47,7 +47,7 @@ func _ready() -> void:
 	done.pressed.connect(close)
 	add_child(done)
 	# Knopf "Bewohner" oben links neben "Leiste" – überall erreichbar
-	_open_button = UiStyle.button("Bewohner" + UiStyle.key_hint("B"), Color(0.6, 0.9, 0.7), 22, Vector2(150, 58))
+	_open_button = UiStyle.button("Bewohner" + UiStyle.key_hint("B"), Color(0.6, 0.9, 0.7), 18, Vector2(130, 54))
 	_open_button.add_to_group("touch_blockers")
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
@@ -59,7 +59,7 @@ func _process(_delta: float) -> void:
 	var show: bool = player.is_alive() and not visible and not get_tree().paused
 	if _open_button.visible != show:
 		_open_button.visible = show
-	_open_button.position = Vector2(UiStyle.column(get_viewport_rect().size).position.x + 10, 272)
+	UiStyle.place_in_row(_open_button, 1)
 
 
 func open() -> void:

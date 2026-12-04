@@ -391,8 +391,8 @@ func _ready() -> void:
 	done.offset_bottom = -30
 	done.pressed.connect(close)
 	add_child(done)
-	# kleiner Knopf oben in der Mitte zum Öffnen
-	_menu_button = UiStyle.button("Werte", Color(0.7, 0.7, 0.8), 20, Vector2(110, 54))
+	# kleiner Knopf oben rechts zum Öffnen (über der Rohstoff-Leiste, dreizehnter Chat)
+	_menu_button = UiStyle.button("Werte", Color(0.7, 0.7, 0.8), 15, Vector2(76, 28))
 	_menu_button.add_to_group("touch_blockers")
 	_menu_button.pressed.connect(open)
 	add_sibling.call_deferred(_menu_button)
@@ -401,7 +401,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _menu_button.is_inside_tree():
 		var vp := get_viewport_rect().size
-		_menu_button.position = Vector2((vp.x - _menu_button.size.x) / 2.0 + 10.0, 42)   # unter der Rohstoff-Leiste
+		_menu_button.size = _menu_button.custom_minimum_size
+		_menu_button.position = Vector2(UiStyle.column(vp).end.x - _menu_button.size.x - 6.0, 1.0)   # oben rechts
 		var show := not get_tree().paused
 		if _menu_button.visible != show:
 			_menu_button.visible = show
