@@ -8,7 +8,6 @@ const MAX_LIGHTS := 48
 var player: Node3D
 var _mat: ShaderMaterial
 var _buf: Array[Vector4] = []
-var _view_dir := Vector2(0, 1)       # geglättete Blickrichtung des Helden (dreht weich mit)
 
 
 func _ready() -> void:
@@ -24,7 +23,7 @@ func _ready() -> void:
 	_buf.resize(MAX_LIGHTS)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	visible = Config.darkness
 	if not visible:
 		return
@@ -34,12 +33,8 @@ func _process(delta: float) -> void:
 	global_position = cam.global_position + (-cam.global_transform.basis.z) * 2.0   # immer vor der Kamera
 	var focus: Vector3 = player.global_position if is_instance_valid(player) else cam.global_position
 	var list := []
-	var lamp_r := 0.0
 	for s in Lights._sources:
 		if not is_instance_valid(s):
-			continue
-		if s.is_in_group("hero_lantern"):
-			lamp_r = s.get_light_radius()   # die Laterne des Helden leuchtet nur in sein Blickfeld (Shader)
 			continue
 		var r: float = s.get_light_radius()
 		if r <= 0.0:
@@ -55,16 +50,6 @@ func _process(delta: float) -> void:
 	_mat.set_shader_parameter("light_count", n)
 	_mat.set_shader_parameter("night", Lights.night)
 	_mat.set_shader_parameter("hero", focus)
-	if is_instance_valid(player) and player.get("facing") is Vector3:
-		var f: Vector3 = player.facing
-		var want := Vector2(f.x, f.z).normalized()
-		if want.length() > 0.5:
-			var a := lerp_angle(_view_dir.angle(), want.angle(), 1.0 - exp(-10.0 * delta))
-			_view_dir = Vector2.from_angle(a)
-	_mat.set_shader_parameter("view_dir", _view_dir)
-	_mat.set_shader_parameter("view_cos", cos(deg_to_rad(minf(Config.hero_view_angle, 360.0) * 0.5)))
-	_mat.set_shader_parameter("view_back", Config.hero_view_back)
-	_mat.set_shader_parameter("lamp_r", lamp_r)
 	_mat.set_shader_parameter("day_sight", Config.day_sight)
 	_mat.set_shader_parameter("night_dark", Config.darkness_night)
 	_mat.set_shader_parameter("day_dark", Config.darkness_day)
