@@ -83,7 +83,7 @@ func _process(delta: float) -> void:
 	var flicker_amount := 0.04 + (0.25 if f < 0.2 else 0.0) + (0.3 * absf(sin(_t * 2.3)) if omen else 0.0)
 	var flicker := 1.0 + (sin(_t * 11.0) * 0.6 + sin(_t * 27.0) * 0.4) * flicker_amount
 	var r := get_light_radius()
-	_light.omni_range = r * 1.3 * flicker
+	_light.omni_range = maxf(r, Config.lantern_view_min) * 1.3 * flicker   # sichtbar mindestens der Nahbereich (nur Bild)
 	_light.light_energy = lerpf(0.9, 1.6, f) * flicker
 	_glow.scale = Vector3.ONE * lerpf(0.6, 1.1, f) * flicker
 

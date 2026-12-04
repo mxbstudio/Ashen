@@ -49,6 +49,7 @@ var potions_refill_at_fire := true # am Feuer werden die Tränke wieder aufgefü
 var lantern_burn_time := 180.0     # s volle Brenndauer
 var lantern_radius_max := 8.0      # m
 var lantern_radius_min := 2.0      # m
+var lantern_view_min := 5.0        # m – so groß zeigt das Bild den Laternenkreis mindestens (voll hell bis ~3,3 m, wie sight_near)
 var lantern_refill_seconds := 3.0  # s am Feuer von leer bis voll
 var dark_damage_bonus := 0.5       # +50 % Gegnerschaden außerhalb des Lichts
 

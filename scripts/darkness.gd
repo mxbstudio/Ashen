@@ -37,6 +37,10 @@ func _process(_delta: float) -> void:
 		if not is_instance_valid(s):
 			continue
 		var r: float = s.get_light_radius()
+		if is_instance_valid(player) and s.owner == player:
+			# Laterne des Helden (vierzehnter Chat, Max: „ich laufe oft im Schwarzen“): auch fast leer zeigt das Bild
+			# mindestens den Nahbereich, in dem man Gegner ohnehin sieht (sight_near). Gegner scheuen weiter nur r.
+			r = maxf(r, Config.lantern_view_min)
 		if r <= 0.0:
 			continue
 		var p: Vector3 = s.global_position
