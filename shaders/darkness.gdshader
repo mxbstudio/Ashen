@@ -59,8 +59,8 @@ void fragment() {
 
 	// wabernder Rauch: verschiebt den Rand und macht die Dunkelheit fleckig
 	float t = TIME;
-	float n1 = fbm(p * 0.35 + vec2(t * 0.11, -t * 0.07));
-	float n2 = fbm(p * 0.9 - vec2(t * 0.05, t * 0.13));
+	float n1 = fbm(p * 0.22 + vec2(t * 0.035, -t * 0.022));
+	float n2 = fbm(p * 0.45 - vec2(t * 0.018, t * 0.04));
 	float smoke = n1 * 0.65 + n2 * 0.35;
 
 	float lit = 0.0;
@@ -69,10 +69,10 @@ void fragment() {
 			break;
 		}
 		vec4 l = lights[i];
-		float flick = 1.0 + l.w * (0.035 * sin(t * 9.0 + float(i) * 1.7) + 0.02 * sin(t * 23.0 + float(i) * 3.1));
+		float flick = 1.0 + l.w * (0.02 * sin(t * 2.3 + float(i) * 1.7) + 0.01 * sin(t * 4.1 + float(i) * 3.1));
 		float r = l.z * flick;
-		float d = length(p - l.xy) + (smoke - 0.5) * edge_noise * min(r * 0.35, 2.2);
-		lit = max(lit, 1.0 - smoothstep(r * 0.72, r * 1.04, d));
+		float d = length(p - l.xy) + (smoke - 0.5) * edge_noise * min(r * 0.3, 1.8);
+		lit = max(lit, 1.0 - smoothstep(r * 0.65, r * 1.06, d));
 	}
 	// Tag: dunstige Sichtweite um den Helden
 	float day_r = day_sight;

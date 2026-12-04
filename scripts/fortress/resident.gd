@@ -1023,7 +1023,7 @@ func _defend(delta: float) -> void:
 	var best: Node3D = null
 	var best_d: float = Config.resident_bow_range if _fort() == null else _fort().shot_range(Config.resident_bow_range)
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.is_alive() and Lights.can_see(e.global_position, global_position):   # nur, was man sieht
+		if e.is_alive() and Lights.can_see(e.global_position, global_position) and e.threatens(global_position):   # nur, was man sieht und was etwas vorhat
 			var d := global_position.distance_to(e.global_position)
 			if d < best_d:
 				best_d = d
@@ -2680,7 +2680,7 @@ func _watch_step(delta: float) -> void:
 		var best := Config.outpost_range
 		for x in get_tree().get_nodes_in_group("enemies"):
 			var d := global_position.distance_to(x.global_position)
-			if x.is_alive() and d < best and Lights.can_see(x.global_position, global_position):
+			if x.is_alive() and d < best and Lights.can_see(x.global_position, global_position) and x.threatens(global_position):
 				best = d
 				e = x
 		if e:

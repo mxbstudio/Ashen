@@ -801,6 +801,7 @@ var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 =
 var darkness_day := 0.8            # so dunkel am Tag hinter der Sichtweite
 var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
 var day_sight := 11.0              # m – am Tag sieht man so weit (Held, Türme, Bewohner); nachts nur, was im Licht steht
+var threat_range := 8.0            # m – kommt ein Gegner so nah auf einen Bewohner zu, wehrt der sich (vorher nicht)
 var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die glühenden Augen
 
 # --- Kamera ----------------------------------------------------------------

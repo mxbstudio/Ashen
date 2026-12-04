@@ -231,6 +231,32 @@ func _avoid_light(desired: Vector3) -> Vector3:
 	return desired.limit_length(speed)
 
 
+## Merkt ein Bewohner bei `pos`, dass dieser Gegner etwas vorhat? (Wunsch Max, dreizehnter Chat)
+## Erst dann wehren sich Bewohner, Turmwachen und Türme – nicht schon, wenn er nur am Rand des Lichts lauert.
+## Ja bei: Belagerung/Einbruch, er jagt gerade einen Bewohner, er ist im Kampf (gereizt) und nah,
+## er kommt in der Nähe auf `pos` zu, oder ein Lichtfresser frisst an einem Licht in der Nähe.
+func threatens(pos: Vector3) -> bool:
+	if siege_gate != null or raider:
+		return true
+	if _prey != null and is_instance_valid(_prey) and _prey.is_in_group("residents"):
+		return true
+	var to := pos - global_position
+	to.y = 0.0
+	var d := to.length()
+	if _provoked_t > 0.0 and d < Config.threat_range * 1.5:
+		return true
+	if d < Config.threat_range and d > 0.01:
+		var v := velocity
+		v.y = 0.0
+		if v.length() > 0.5 and v.normalized().dot(to / d) > 0.6:
+			return true   # kommt auf ihn zu
+	var tt = get("torch_target")
+	if tt is Node3D and is_instance_valid(tt) and get("_sucking") == true \
+			and Vector2(tt.global_position.x - pos.x, tt.global_position.z - pos.z).length() < Config.threat_range * 1.5:
+		return true   # frisst an „unserem“ Licht
+	return false
+
+
 func frighten(t: float) -> void:
 	if is_in_group("boss"):
 		t *= 0.3   # der Hauptmann lässt sich kaum erschrecken

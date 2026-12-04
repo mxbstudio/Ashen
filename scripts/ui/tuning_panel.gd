@@ -312,6 +312,7 @@ const ENTRIES := [
 	["Dunkelheit im Dorf höchstens", "darkness_village", 0, 1, 0.05, ""],
 	["Sichtweite am Tag m", "day_sight", 0, 30, 1, ""],
 	["Augen im Dunkeln bis m", "eyes_range", 0, 10, 0.5, ""],
+	["Bewohner wehren sich ab m (kommt auf sie zu)", "threat_range", 2, 20, 1, ""],
 	["Held & Technik"],
 	["Laterne: Brenndauer s", "lantern_burn_time", 60, 480, 20, ""],
 	["Laufgeschwindigkeit", "player_speed", 3.0, 10.0, 0.5, ""],

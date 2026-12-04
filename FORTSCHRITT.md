@@ -591,6 +591,17 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
 
+### Bewohner wehren sich erst, wenn ein Gegner etwas vorhat; ruhigeres Wabern (Wunsch Max, 4.12., dreizehnter Chat)
+- Bewohner mit Bogen, Turmwachen (kleiner Wachturm) und der große Wachturm schießen nur noch auf Gegner, die **etwas
+  vorhaben** (`enemy_base.threatens(pos)`): Belagerung/Einbruch, er jagt gerade einen Bewohner, er ist gereizt und
+  näher als 12 m, er **kommt in 8 m auf sie zu** (`threat_range`), oder ein Lichtfresser frisst an einem Licht in der
+  Nähe. Wer nur am Lichtrand lauert, wird in Ruhe gelassen (und so auch nicht gereizt).
+  **Patrouillen** jagen weiter alles Sichtbare draußen – das ist ihre Aufgabe.
+- Test: Bewohner mit Bogen an der Fackel, 4 lauernde Gegner am Rand → 30 s kein Schuss; ein angreifender Kriecher
+  wurde erschossen.
+- **Wabern ruhiger und weicher:** Rauch ~3× langsamer und großflächiger, Rand weicher, Fackel-Flackern langsamer und
+  schwächer (`shaders/darkness.gdshader`).
+
 ### Echte Dunkelheit: Dunkelheits-Maske, Sicht, Zielen nur auf Sichtbares (Wunsch Max, 4.12., dreizehnter Chat)
 Max: „Dunkelheit noch krasser – Gegner kann man erst beschießen, wenn man sie sieht, außerhalb der Fackeln sieht man
 (fast) nichts.“ Entscheidungen Max: Tag dunstig (~11 m Sicht), Augen nur ganz nah, Türme/Schützen/Bewohner auch nur auf
