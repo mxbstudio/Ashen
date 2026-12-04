@@ -1,7 +1,8 @@
 ## Der Wald: alle Bäume draußen sind fällbar.
 ## Für gute Leistung im Browser gibt es KEIN eigenes Objekt pro Baum: alle Stämme werden in einem Rutsch
 ## gezeichnet (MultiMesh), und hier stehen nur Listen (Ort, Holz, Nachwachs-Zeit).
-## Gefällt -> der Stamm wird zum Stumpf gestaucht und bleibt so stehen (Bäume wachsen nicht nach, Wunsch Max).
+## Gefällt -> der Stamm wird zum Stumpf gestaucht. Die Försterei pflanzt nach; dazu wachsen Bäume von selbst langsam
+## wieder (Wunsch Max, 4.12.): jeder gefällte Baum treibt im Schnitt nach Config.tree_wild_seed s neu aus.
 ## Wie viel Holz ein Baum noch hat, steht nur über Bäumen, an denen gerade gehackt wird.
 extends Node3D
 
@@ -15,6 +16,7 @@ var _yaw := PackedFloat32Array()
 var _wood := PackedInt32Array()
 var _grow := {}                    # Försterei: Setzling -> Sekunden, bis er wieder ein Baum ist
 var _grow_vis := 0.0
+var _wild_t := 0.0                 # Takt für das Nachwachsen von selbst
 var _grid := {}                    # Vector2i -> Array[int]
 var _labels := {}                  # Baum -> [Label3D, Restzeit]
 var _trunks: MultiMesh
@@ -131,6 +133,15 @@ func growing() -> int:
 
 
 func _process(delta: float) -> void:
+	# Von selbst (Wunsch Max, 4.12.): gefällte Bäume treiben langsam wieder aus
+	_wild_t -= delta
+	if _wild_t <= 0.0:
+		_wild_t = 10.0
+		var p := 10.0 / maxf(Config.tree_wild_seed, 10.0)
+		for i in _wood.size():
+			if _wood[i] <= 0 and not _grow.has(i) and randf() < p:
+				_grow[i] = Config.tree_regrow * Config.tree_wild_slow
+				_set_visual(i)
 	# Setzlinge wachsen (alle paar Sekunden neu zeichnen)
 	if not _grow.is_empty():
 		_grow_vis -= delta

@@ -83,6 +83,8 @@ var cost_shelter := 8              # Unterstand: Schlafplätze für Bewohner ohn
 var cost_kitchen := 5              # Kochstelle: kocht Getreide zu Brei
 var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Brei = Essen für 1 Bewohner und Tag)
 var forester_stage := 3            # Försterei / Pilzzucht (Holzfäller- bzw. Sammlerhütte Stufe 3) ab dieser Ausbaustufe
+var tree_wild_seed := 900.0        # s – im Schnitt so lange, bis ein gefällter Baum von selbst wieder austreibt (3 Tage)
+var tree_wild_slow := 2.0          # … und er wächst dann so viel langsamer als ein gepflanzter Setzling (2 Tage)
 var replant_wood := 5              # Försterei: je so viel gefälltes Holz wird ein Baumstumpf neu bepflanzt
 var tree_regrow := 300.0           # s, bis ein Setzling wieder ein fällbarer Baum ist (1 Spieltag; Wunsch Max 4.12., vorher 2)
 var mushroom_farm_factor := 4.0    # Pilzzucht: Pilzstellen um die Hütte wachsen so viel schneller nach (elfter Chat: 3 → 4)
@@ -411,6 +413,16 @@ var towers_free_max := 1           # so viele Wachtürme darf man zusätzlich zu
 var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
 var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
 var cost_tower_stone := 4          # Wachturm braucht zusätzlich Stein
+# Kleiner Wachturm draußen vor der Mauer (Wunsch Max, 4.12.): Baustelle, 1 Turmwache, Fackel oben
+var cost_outpost := 8              # Holz
+var cost_outpost_stone := 4
+var outposts_max := 4
+var outpost_range := 12.0          # m
+var outpost_damage := 5.0
+var outpost_interval := 1.6        # s zwischen zwei Schüssen
+var outpost_light := 7.0           # m Lichtkreis der Fackel oben (Kriecher meiden ihn)
+var outpost_gap := 8.0             # m Mindestabstand zwischen zwei kleinen Wachtürmen
+var outpost_cover := 0.5           # die Turmwache oben nimmt nur so viel Schaden
 var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Balancing 30.11. wieder 3)
 var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (vorher 120)
 

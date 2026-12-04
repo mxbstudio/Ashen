@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (zwölfter Chat): **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (zwölfter Chat): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -16,7 +16,8 @@
 
 ## Nächster Chat
 **Plan für den dreizehnten Chat:**
-1. **Zuerst Max' Rückmeldung** zu **Bekehren + Segen** (zu stark bei Belagerungen? Dauer/Anzahl? Segen spürbar?
+1. **Zuerst Max' Rückmeldung** zu den **kleinen Wachtürmen** (Kosten, Stärke, nachts leer okay?), dem Nachwachsen der
+   Bäume (3 + 2 Tage von selbst), der Dorf-Beschriftung, zu **Bekehren + Segen** (zu stark bei Belagerungen? Dauer/Anzahl? Segen spürbar?
    Ring sichtbar genug?) und zum neuen Baumenü. Dazu weiter offen: Schlafqualität, eigener Antrieb, Friedhof,
    Patrouillen (Ausbildung, Stärke, Speer + Bogen), Runen, Hilfe, Dolch, Pfeile – Max hat dazu im zwölften Chat noch
    nichts gesagt.
@@ -584,6 +585,23 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Kleine Wachtürme draußen, Bäume wachsen von selbst (Wunsch Max, 4.12., zwölfter Chat)
+- **Kleiner Wachturm** (`outpost`, Baumenü Stufe 3): **8 Holz + 4 Stein**, höchstens **4**, nur **draußen vor der Mauer**
+  (x −28…28, z −70…−17), nicht vor dem Tor (|x| < 5 bis z −27), nicht am Leuchtfeuer, nicht auf Bäumen/Felsen,
+  8 m Abstand zueinander. Wird als **Baustelle** gebaut: Träger tragen das Material hinaus, Bauleute bauen draußen.
+- **1 Turmwache** (Bewohner): geht in der **Arbeitszeit** hinaus, steigt hinauf und schießt von oben (Schaden 5 ×
+  Kampftraining, 12 m, alle 1,6 s; Pfeile aus dem Lager, ohne Pfeile Steine wie beim großen Turm). Oben nimmt sie nur
+  halben Schaden und bleibt, bis sie schwer verletzt ist. Abends, hungrig oder verletzt kommt sie herunter und geht heim.
+  **Nachts ist der Turm leer** – nur die Fackel brennt.
+- **Fackel oben** (7 m, brennt immer, braucht kein Holz): zählt als feste Lichtquelle – Kriecher meiden sie, Gegner darin
+  sind schwächer. Macht **keine** Sammelzone hell (dafür bleiben die Zonen-Fackeln).
+- Gegner können den Turm selbst **nicht** beschädigen (anders als im ersten Vorschlag) – sie greifen die Turmwache an.
+- Bäume **wachsen jetzt auch von selbst** nach: jeder gefällte Baum treibt im Schnitt nach **3 Tagen** neu aus
+  (`tree_wild_seed` 900 s) und braucht dann **2 Tage** bis zum fällbaren Baum (`tree_wild_slow` × `tree_regrow`).
+  Die Försterei bleibt schneller (Setzling in 1 Tag).
+- Technik: `fortress._outpost_blocker()`, `area_min/max(kind)`, `building._outpost_step()`, Turmwache in `resident.gd`
+  (`State.WATCH`, `is_on_watch()`, `_watch_step()`).
 
 ### Beschriftung im Dorf, Bäume wachsen schneller (Wunsch Max, 4.12., zwölfter Chat)
 - Über jedem Gebäude steht der **Name in Weiß**, alles Weitere (Bewohner, Waren, Baustellen-Material) **kleiner und

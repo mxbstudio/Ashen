@@ -200,6 +200,9 @@ func _rebuild() -> void:
 			_box.add_child(_note("Gesperrt – erst ab Ausbaustufe %d: %s" % [st, ", ".join(names)]))
 			continue
 		for kind in fortress.BUILD_STAGES[st]:
+			if kind == "outpost" and fortress.outposts() >= Config.outposts_max:
+				_box.add_child(_note("Kleine Wachtürme: alle %d gebaut bzw. in Bau" % Config.outposts_max))
+				continue
 			if kind == "tower" and fortress.free_towers() >= Config.towers_free_max:
 				_box.add_child(_note("Zweiter Wachturm: schon gebaut bzw. in Bau"))
 				continue
@@ -378,6 +381,7 @@ func _desc(kind: String) -> String:
 		"workshop": return "1 Arbeitsplatz: Bögen (braucht Holz)"
 		"tavern": return "Bewohner essen hier besser"
 		"carts": return "1 Karrenfahrer: fährt große Ladungen (bis %d) – Ernte, Heu, Baumaterial. Mit Ochsen schneller" % Config.cart_capacity
+		"outpost": return "Draußen vor der Mauer (höchstens %d): 1 Turmwache schießt in der Arbeitszeit von oben, die Fackel hält Kriecher fern. Material wird hinausgetragen" % Config.outposts_max
 		"tower": return "Zweiter Wachturm (zusätzlich zur Wachhaus-Ruine): mehr Plätze für Schützen, der Held kann hinauf. Am besten nah ans Tor"
 	return ""
 
@@ -442,6 +446,8 @@ func _start_placing(kind: String) -> void:
 		p = Vector3(36, 0, 4)               # an den Bach
 	elif kind == "saltworks":
 		p = Vector3(-36, 0, 4)              # an die Solequelle
+	elif kind == "outpost" and player.global_position.z > -17.0:
+		p = Vector3(10, 0, -24)             # draußen vor der Mauer
 	_free_pos = _find_free_near(p)
 	_set_pos(_free_pos)
 	if camera_rig:
@@ -495,8 +501,9 @@ func _half() -> Vector2:
 
 func _clamp_area(p: Vector3) -> Vector3:
 	var h := _half() if _sizable() else Vector2.ONE * Building.SIZE / 2.0
-	return Vector3(clampf(p.x, fortress.BUILD_MIN.x + h.x, fortress.BUILD_MAX.x - h.x), 0,
-			clampf(p.z, fortress.BUILD_MIN.y + h.y, fortress.BUILD_MAX.y - h.y))
+	var mn: Vector2 = fortress.area_min(_placing)
+	var mx: Vector2 = fortress.area_max(_placing)
+	return Vector3(clampf(p.x, mn.x + h.x, mx.x - h.x), 0, clampf(p.z, mn.y + h.y, mx.y - h.y))
 
 
 func _snap(p: Vector3) -> Vector3:
@@ -555,8 +562,8 @@ func _set_pos(p: Vector3) -> void:
 func _make_helpers() -> void:
 	_helpers = Node3D.new()
 	fortress.add_child(_helpers)
-	var mn: Vector2 = fortress.BUILD_MIN
-	var mx: Vector2 = fortress.BUILD_MAX
+	var mn: Vector2 = fortress.area_min(_placing)
+	var mx: Vector2 = fortress.area_max(_placing)
 	var im := ImmediateMesh.new()
 	im.surface_begin(Mesh.PRIMITIVE_LINES)
 	var x := mn.x
@@ -607,7 +614,7 @@ func _make_helpers() -> void:
 		return                         # Feld und Garten: nur die Fläche, kein Haus
 	var house := MeshInstance3D.new()
 	var hb := BoxMesh.new()
-	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(3.4, 2.0, 3.0)
+	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(1.8, 3.4, 1.8) if _placing == "outpost" else Vector3(3.4, 2.0, 3.0)
 	house.mesh = hb
 	house.material_override = _ghost_mat
 	house.position.y = hb.size.y / 2.0
