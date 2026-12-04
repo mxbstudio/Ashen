@@ -19,6 +19,29 @@ const DEFS := {
 	"schuhe": {"name": "Lederstiefel", "shop": "tannery", "in": {"leder": 3}, "effect": "speed"},
 }
 const SHOP_NAMES := {"smithy": "Schmiede", "tannery": "Gerberei"}
+## Ausrüstung für Patrouillen und Wachen (Wunsch Max, 15. Chat): Ware im Lager, bestellt im Menü „Talente →
+## Ausrüstung & Runen“. Patrouillen nehmen sich, was da ist; Wachen am Tor, was übrig ist.
+const WATCH := {
+	"wachhelm": {"name": "Wachhelm", "shop": "smithy", "in": {"eisen": 2, "holzkohle": 1}},
+	"schild": {"name": "Schild", "shop": "smithy", "in": {"bretter": 3, "eisen": 1}},
+	"lederwams": {"name": "Lederwams", "shop": "tannery", "in": {"leder": 2}},
+}
+
+
+static func watch_effect_text(g: String) -> String:
+	match g:
+		"wachhelm": return "+%d Leben" % int(Config.watch_helm_hp)
+		"schild": return "−%d %% Schaden" % roundi(Config.watch_shield_block * 100)
+		"lederwams": return "+%d Leben" % int(Config.watch_vest_hp)
+	return ""
+
+
+static func watch_cost_text(g: String) -> String:
+	var parts := []
+	var d: Dictionary = WATCH[g]["in"]
+	for k in d:
+		parts.append("%d %s" % [d[k], Goods.name_of(k)])
+	return " + ".join(parts)
 
 
 ## Wert der Wirkung (aus dem Werte-Menü).

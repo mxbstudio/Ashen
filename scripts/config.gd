@@ -23,6 +23,11 @@ var gear_sword_damage := 0.2       # Schwert (Waffe): mehr Schaden (Anteil)
 var gear_gloves_haste := 0.08      # Lederhandschuhe: kürzere Angriffszeit (Anteil)
 var gear_boots_speed := 0.1        # Lederstiefel: schneller laufen (Anteil)
 var gear_craft_factor := 2.0       # ein Ausrüstungsteil dauert so viel länger als die übliche Ware der Werkstatt
+# Ausrüstung für Patrouillen und Wachen (15. Chat, ersetzt die +50 % Leben der Patrouillen)
+var watch_helm_hp := 20.0          # Wachhelm: + Leben
+var watch_shield_block := 0.2      # Schild: so viel weniger Schaden (Anteil)
+var watch_vest_hp := 25.0          # Lederwams: + Leben
+var watch_drop_chance := 0.6       # stirbt der Träger, bleibt jedes Teil mit dieser Chance liegen
 # Runen (Wunsch Max, zehnter Chat) – Runen und Wirkungen in rune_data.gd
 var rune_drop_chance := 0.01       # Chance, dass ein besiegter Gegner eine häufige Rune fallen lässt
 var rune_drop_mid_chance := 0.2    # … davon ist sie mittel statt häufig
@@ -312,7 +317,6 @@ var patrol_stab_interval := 1.6     # s zwischen zwei Stichen (× Angriffstempo)
 var patrol_combat_max := 8          # Patrouillen lernen weiter als andere (sonst combat_max)
 var patrol_train := 0.25            # Kampf-Übung je s auf Patrouille (Anteil echter Übung)
 var patrol_wait := 3.0              # s Halt an jedem Wegpunkt
-var patrol_hp_factor := 1.5        # Patrouillen halten mehr aus (vierzehnter Chat: +50 %)
 var patrol_flee_hp := 0.4           # darunter brechen sie ab und gehen heim
 var patrol_min_combat := 2.0        # Ausbildung: erst ab dieser Kampf-Stufe geht er hinaus (vorher Übungsplatz)
 var patrol_engage_hp := 20.0        # Nahkampf nur gegen Gegner bis so viel Leben je Patrouille in der Nähe (sonst Abstand + Bogen)

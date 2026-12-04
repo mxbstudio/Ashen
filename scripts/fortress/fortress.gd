@@ -15,6 +15,7 @@ const HutScript := preload("res://scripts/fortress/hut.gd")
 const StockpileScript := preload("res://scripts/fortress/stockpile.gd")
 const ArrowScript := preload("res://scripts/arrow.gd")
 const ArrowPileScript := preload("res://scripts/fortress/arrow_pile.gd")
+const GearDropScript := preload("res://scripts/fortress/gear_drop.gd")
 const BuildingScript := preload("res://scripts/fortress/building.gd")
 const WorldScript := preload("res://scripts/world.gd")
 const STOCKPILE_POS := Vector3(2.8, 0, -5.0)   # Lagerplatz: zwischen Tor und Feuer
@@ -80,6 +81,7 @@ var feasts_held := 0               # so viele Feste wurden schon gefeiert
 var _pot_break := 0.0
 ## Vorrang (Wunsch Max, 2.12.): "" = ausgewogen, "bau" = Baustellen zuerst, "holz" / "nahrung" = sammeln zuerst.
 var gear_orders: Array = []        # bestellte Ausrüstung für den Held (noch nicht angelegt), siehe gear_next()
+var watch_orders := {}             # 15. Chat: bestellte Ausrüstung für Patrouillen/Wachen (Ware -> Anzahl)
 
 # --- Fokus-Matrix und Mindestwerte (Wunsch Max, 2.12.; ersetzt die Vorrang-Knöpfe) -----------------
 const FOCUS_KEYS := ["bau", "holz", "nahrung", "handwerk", "wehr"]
@@ -705,6 +707,11 @@ func transport_requests() -> Array:
 			if na >= 1:
 				reqs.append({"from": p, "to": stockpile, "good": "pfeile", "n": na, "avail": na, "prio": 1.7,
 						"nocart": true})
+		# Ausrüstung von Gefallenen (15. Chat)
+		for p in get_tree().get_nodes_in_group("gear_drops"):
+			if p.is_queued_for_deletion() or p.good() == "" or p.output_free(p.good()) < 1.0:
+				continue
+			reqs.append({"from": p, "to": stockpile, "good": p.good(), "n": 1, "avail": 1, "prio": 1.8, "nocart": true})
 	reqs.sort_custom(func(a, b): return a["prio"] > b["prio"])
 	return reqs
 
@@ -907,6 +914,10 @@ func remove_resident(victim: Node3D, reason: String, death := false, keep_bond :
 	if not residents.has(victim):
 		return
 	victim.drop_carry(death)   # Reservierungen freigeben; was er trug, landet im Lager (stirbt er, ist es weg)
+	if death:
+		victim.wgear_drop()        # 15. Chat: Ausrüstung bleibt zum Teil liegen
+	else:
+		victim.wgear_return()
 	if death:
 		for r in residents:
 			if r == victim:
@@ -1806,6 +1817,44 @@ func cancel_gear(slot: String) -> void:
 			return
 
 
+# --- Ausrüstung für Patrouillen und Wachen (Wunsch Max, 15. Chat) ------------------------------------
+## Nächstes bestelltes Teil dieser Werkstatt ("" = keins).
+func watch_next(shop: String) -> String:
+	for g in GearData.WATCH:
+		if GearData.WATCH[g]["shop"] == shop and int(watch_orders.get(g, 0)) > 0:
+			return g
+	return ""
+
+
+func watch_crafted(g: String) -> void:
+	watch_orders[g] = maxi(int(watch_orders.get(g, 0)) - 1, 0)
+
+
+## Bestellung ändern (+1 / −1). Gibt false zurück, wenn es nicht geht.
+func order_watch(g: String, delta: int) -> bool:
+	var n := int(watch_orders.get(g, 0)) + delta
+	if n < 0 or n > 20:
+		return false
+	if delta > 0 and not _has_built(GearData.WATCH[g]["shop"]):
+		return false
+	watch_orders[g] = n
+	return true
+
+
+## So viele Teile dieser Art tragen Bewohner gerade.
+func watch_worn(g: String) -> int:
+	return residents.filter(func(r): return r.wgear.has(g)).size()
+
+
+func add_gear_drop(pos: Vector3, g: String) -> Node3D:
+	var d := Node3D.new()
+	d.set_script(GearDropScript)
+	d.output[g] = 1.0
+	add_child(d)
+	d.global_position = Vector3(pos.x, 0.0, pos.z)
+	return d
+
+
 func spears_wanted() -> int:
 	if guard_slots() <= 0 or amount("werkzeug") < Config.smithy_spears_from_tools:
 		return 0
@@ -2342,6 +2391,7 @@ func update_defense() -> void:
 			if r.state == 9:
 				r._end_life()
 			r.defend(gate_node(), gposts[gtaken])
+			r.wgear_take()   # 15. Chat: Wachen nehmen, was an Ausrüstung übrig ist
 			gtaken += 1
 	var posts := tower_posts()
 	var taken := 0

@@ -27,6 +27,8 @@ var _in_shelter := false           # schläft heute Nacht im Unterstand
 var sleep_q := -1.0                # Schlafqualität der letzten Nacht (0–1,15; −1 = noch nicht geschlafen), elfter Chat
 var mourns := ""                   # um wen er trauert (Grabbesuch auf dem Friedhof)
 var patrol_spear := false          # Patrouille: eigener Speer aus dem Lager (elfter Chat)
+var wgear := {}                    # 15. Chat: getragene Ausrüstung (Wachhelm, Schild, Lederwams) für Patrouille/Wache
+var _wgear_meshes := {}
 var _patrol_target: Node3D = null
 var _patrol_scan := 0.0
 var _patrol_wait := 0.0
@@ -155,6 +157,7 @@ func _ready() -> void:
 	_bow_mesh.rotation.z = 0.35
 	_bow_mesh.visible = false
 	add_child(_bow_mesh)
+	_build_wgear_meshes()
 	_hp_bar = Node3D.new()
 	_hp_bar.set_script(HpBar)
 	add_child(_hp_bar)
@@ -203,6 +206,11 @@ func setup_identity(d: Dictionary) -> void:
 	sleep_q = float(d.get("sleep_q", -1.0))
 	mourns = str(d.get("mourns", ""))
 	patrol_spear = bool(d.get("patrol_spear", false))
+	wgear.clear()
+	for g in d.get("wgear", []):
+		if GearData.WATCH.has(str(g)):
+			wgear[str(g)] = true
+	_show_wgear()
 	sleep_place = str(d.get("sleep_place", ""))
 	pocket_arrows = int(d.get("pocket_arrows", 0))
 	var dg: Array = d.get("dagger", [false, 0, 0])
@@ -228,7 +236,7 @@ func identity() -> Dictionary:
 	return {"name": res_name, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
 			"grief": grief, "hp": hp, "satiety": satiety, "energy": energy, "meals": meals.duplicate(), "combat": combat, "age": age,
 			"pantry": pantry, "house_wood": house_wood, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
-			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "patrol_spear": patrol_spear,
+			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "patrol_spear": patrol_spear, "wgear": wgear.keys(),
 			"dagger": [has_dagger, dagger_wood, dagger_stone],
 			"house": fort.huts.find(house) if fort and house else -1}
 
@@ -246,8 +254,10 @@ func max_hp() -> float:
 	m *= 1.0 + 0.1 * floorf(combat)   # Kampftraining macht zäher
 	if is_child():
 		m *= 0.5
-	if is_patrol():
-		m *= Config.patrol_hp_factor   # Patrouillen halten mehr aus
+	if wgear.has("wachhelm"):
+		m += Config.watch_helm_hp      # 15. Chat: Ausrüstung statt fest +50 % für Patrouillen
+	if wgear.has("lederwams"):
+		m += Config.watch_vest_hp
 	return m
 
 
@@ -408,6 +418,8 @@ func can_work() -> bool:
 func assign(building: Node3D) -> void:
 	if building == job:
 		return
+	if not wgear.is_empty() and (building == null or building.kind != "guardhouse") and not is_guard():
+		wgear_return()   # keine Patrouille mehr: Ausrüstung zurück ins Lager
 	if patrol_spear and (building == null or building.kind != "guardhouse"):
 		patrol_spear = false   # keine Patrouille mehr: der Speer kommt zurück ins Lager
 		var fo := _fort()
@@ -448,6 +460,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		return
 	if _on_watch:
 		amount *= Config.outpost_cover   # oben auf dem kleinen Wachturm geschützt
+	if wgear.has("schild"):
+		amount *= 1.0 - Config.watch_shield_block   # 15. Chat: Schild
 	if _shield > 0.0:   # Schutzwall fängt zuerst ab
 		var a := minf(_shield, amount)
 		_shield -= a
@@ -1353,6 +1367,8 @@ func is_guard() -> bool:
 func stop_defend() -> void:
 	if state != State.DEFEND:
 		return
+	if not is_patrol():
+		wgear_return()   # 15. Chat: Wache vorbei – Ausrüstung zurück ins Lager (Patrouillen behalten ihre)
 	if on_post and is_instance_valid(_post_tower):
 		global_position = _post_tower.work_spot()   # wieder herunter
 	on_post = false
@@ -2527,10 +2543,111 @@ func _patrol_ready() -> bool:
 		f.add_good("speere", -1.0)
 		patrol_spear = true
 		_number("nimmt einen Speer", Color(0.9, 0.85, 0.6))
+	wgear_take()   # 15. Chat: was an Ausrüstung im Lager liegt (fehlt etwas, geht er trotzdem)
 	if not patrol_spear or not has_bow:
 		_wait = 5.0
 		return false
 	return true
+
+
+## ---------------------------------------------------------------- Ausrüstung für Patrouillen und Wachen (15. Chat)
+## Nimmt aus dem Lager, was ihm noch fehlt und dort liegt.
+func wgear_take() -> void:
+	var f := _fort()
+	if f == null or is_child():
+		return
+	var took := []
+	for g in GearData.WATCH:
+		if not wgear.has(g) and f.amount(g) >= 1.0:
+			f.add_good(g, -1.0)
+			wgear[g] = true
+			took.append(GearData.WATCH[g]["name"])
+			if g != "schild":
+				hp += Config.watch_helm_hp if g == "wachhelm" else Config.watch_vest_hp   # mehr Leben gleich voll dazu
+	if not took.is_empty():
+		_number("legt an: " + ", ".join(took), Color(0.75, 0.85, 1.0))
+		_show_wgear()
+
+
+## Alles zurück ins Lager (keine Patrouille/Wache mehr).
+func wgear_return() -> void:
+	if wgear.is_empty():
+		return
+	var f := _fort()
+	for g in wgear:
+		if f:
+			f.add_good(g, 1.0)
+	wgear.clear()
+	hp = minf(hp, max_hp())
+	_show_wgear()
+
+
+## Gestorben: jedes Teil bleibt mit Config.watch_drop_chance liegen (Max: 60 %), sonst ist es kaputt.
+func wgear_drop() -> void:
+	var f := _fort()
+	var i := 0
+	for g in wgear:
+		if f and _rng.randf() < Config.watch_drop_chance:
+			f.add_gear_drop(global_position + Vector3(0.6 * i - 0.6, 0, 0.4), g)
+		i += 1
+	wgear.clear()
+
+
+func wgear_text() -> String:
+	var n := []
+	for g in GearData.WATCH:
+		if wgear.has(g):
+			n.append(GearData.WATCH[g]["name"])
+	return ", ".join(n)
+
+
+func _build_wgear_meshes() -> void:
+	var helm := MeshInstance3D.new()
+	var hs := SphereMesh.new()
+	hs.radius = 0.2
+	hs.height = 0.2
+	hs.is_hemisphere = true
+	helm.mesh = hs
+	var hm := StandardMaterial3D.new()
+	hm.albedo_color = Color(0.6, 0.62, 0.66)
+	hm.metallic = 0.6
+	helm.material_override = hm
+	helm.position.y = 1.4
+	add_child(helm)
+	_wgear_meshes["wachhelm"] = helm
+	var sh := MeshInstance3D.new()
+	var sc := CylinderMesh.new()
+	sc.top_radius = 0.26
+	sc.bottom_radius = 0.26
+	sc.height = 0.05
+	sc.radial_segments = 10
+	sh.mesh = sc
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(0.6, 0.45, 0.28)
+	sh.material_override = sm
+	sh.position = Vector3(-0.33, 0.85, 0.05)
+	sh.rotation.z = PI / 2.0
+	add_child(sh)
+	_wgear_meshes["schild"] = sh
+	var vest := MeshInstance3D.new()
+	var vc := CylinderMesh.new()
+	vc.top_radius = 0.3
+	vc.bottom_radius = 0.31
+	vc.height = 0.45
+	vc.radial_segments = 8
+	vest.mesh = vc
+	var vm := StandardMaterial3D.new()
+	vm.albedo_color = Color(0.45, 0.3, 0.2)
+	vest.material_override = vm
+	vest.position.y = 0.85
+	add_child(vest)
+	_wgear_meshes["lederwams"] = vest
+	_show_wgear()
+
+
+func _show_wgear() -> void:
+	for g in _wgear_meshes:
+		_wgear_meshes[g].visible = wgear.has(g)
 
 
 ## Was fehlt der Patrouille? (für das Menü) "" = alles da.

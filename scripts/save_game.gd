@@ -104,7 +104,7 @@ func _collect() -> Dictionary:
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
 			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "unlocked": fortress.unlocked.keys(), "seen_goods": fortress.seen_goods.keys(), "herd": fortress.herd, "sheep_came": fortress.sheep_came,
-			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "zone_jobs": fortress.zone_jobs,
+			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(), "zone_jobs": fortress.zone_jobs,
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
@@ -113,6 +113,8 @@ func _collect() -> Dictionary:
 			"buildings": [],
 			# Pfeile (neunter Chat): liegen gebliebene Pfeile; "arrows" = Stand kennt schon Pfeile
 			"arrows": 1,
+			"gear_drops": get_tree().get_nodes_in_group("gear_drops").filter(func(p): return not p.is_queued_for_deletion() and p.good() != "").map(
+					func(p): return [p.global_position.x, p.global_position.z, p.good()]),
 			"arrow_piles": get_tree().get_nodes_in_group("arrow_piles").filter(func(p): return not p.is_queued_for_deletion()).map(
 					func(p): return [p.global_position.x, p.global_position.z, p.output.get("pfeile", 0.0)]),
 		},
@@ -396,6 +398,15 @@ func _apply_fortress(f: Dictionary) -> void:
 	# Pfeile (neunter Chat): liegen gebliebene wieder hinlegen; ältere Stände mit Wachturm bekommen einmalig welche
 	for p in get_tree().get_nodes_in_group("arrow_piles"):
 		p.queue_free()
+	for p in get_tree().get_nodes_in_group("gear_drops"):
+		p.queue_free()
+	for e in f.get("gear_drops", []):
+		if GearData.WATCH.has(str(e[2])):
+			fortress.add_gear_drop(Vector3(float(e[0]), 0, float(e[1])), str(e[2]))
+	fortress.watch_orders.clear()
+	var wo: Dictionary = f.get("watch_orders", {})
+	for k in wo:
+		fortress.watch_orders[str(k)] = int(wo[k])
 	for e in f.get("arrow_piles", []):
 		if float(e[2]) >= 1.0:
 			fortress.add_arrow_pile(Vector3(float(e[0]), 0, float(e[1])), float(e[2]))
