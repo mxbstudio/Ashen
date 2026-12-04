@@ -62,7 +62,6 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("view_cos", cos(deg_to_rad(minf(Config.hero_view_angle, 360.0) * 0.5)))
 	_mat.set_shader_parameter("view_back", Config.hero_view_back)
 	_mat.set_shader_parameter("lamp_r", lamp_r)
-	_mat.set_shader_parameter("lamp_behind", Config.hero_lamp_behind)
 	_mat.set_shader_parameter("day_sight", Config.day_sight)
 	_mat.set_shader_parameter("night_dark", Config.darkness_night)
 	_mat.set_shader_parameter("day_dark", Config.darkness_day)
