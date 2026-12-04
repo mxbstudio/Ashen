@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (vierzehnter Chat, Build #165): **echte Klänge von Splice** (14 Klänge × 3 Kandidaten) + **Klang-Menü** (Knopf „Klänge“ oben rechts: auswählen, anhören, Lautstärke), Patrouillen nur defensiv und zäher, kleiner Wachturm sieht 10 m und trifft härter, Rufe über den Köpfen kleiner. Davor (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (vierzehnter Chat, Build #166): **echte Klänge von Splice** (14 Klänge × 3 Kandidaten, Max: „passen erstmal so“ = jeweils Kandidat 1) + **Klang-Menü** (Knopf „Klänge“ oben rechts: auswählen, anhören, Lautstärke), **Sichtfeld 180°** (von der Mitte aus sanft dunkler, bei ±90° schwarz; Feuer/Fackeln nur im Blickfeld sichtbar), Patrouillen nur defensiv und zäher, kleiner Wachturm sieht 10 m und trifft härter, Rufe über den Köpfen kleiner. Davor (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,19 +15,22 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Zuerst Max fragen: Klänge.** Max hört im Spiel (Knopf **„Klänge“** oben rechts, neben „Werte“) jeden Klang durch,
-wählt „Alt“ oder Kandidat 1–3 und stellt die Lautstärke ein, dann **„Auswahl kopieren (für Claude)“** und den Text in den
-Chat. Claude trägt die Auswahl als Standard in `Sfx.SOUNDS` ein (Spalten 4 + 5) und **löscht die nicht gewählten Dateien**
-aus `sounds/` (macht das Spielpaket kleiner) – Quellenliste `sounds/QUELLEN.md` mitpflegen. Passt bei einem Klang
-keiner, sucht Claude neue Kandidaten (Splice-Connector muss in der Sitzung aktiv sein; je Download 1 Credit).
-Dazu fragen: Patrouillen (defensiv, +50 % Leben), kleiner Wachturm (10 m Sicht, Schaden 8), kleinere Rufe – passt?
+**Als Nächstes: Übersicht Skills und Gebäude / Gebäudestufen abschaffen** – Whiteboard „Stammbaum“
+https://claude.ai/artifact/QD4QxFpt9CVNhNYhbiPeyQ (Seite „Gebäude“ = Vorschlag ohne Stufen, mit offenen Fragen +
+Vermutungen; Seite „Skills“ = heutiger Stand). Max' Idee: **Gebäudestufen abschaffen** – alles schaltet sich frei, sobald
+das nötige Gebäude steht (Holzfällerhütte → Zimmerei → alles mit Brettern, sofern die übrigen Rohstoffe auch da sind).
+Zuerst mit Max die offenen Fragen auf dem Whiteboard durchgehen, dann in Etappen umbauen.
 
-**Danach (Plan): Übersicht Skills und Gebäude / Gebäudestufen abschaffen** – siehe Punkt 3 unten (Whiteboard
-„Stammbaum“). Weitere Wünsche: Dunkelheits-Look (eigener Chat), neue Gegner/abwechslungsreichere Belagerungen.
+Kurz fragen: Sichtfeld (#166) passt? Patrouillen (defensiv, +50 % Leben), kleiner Wachturm (10 m Sicht, Schaden 8),
+kleinere Rufe – passt?
 
+**Klänge:** Max: „passen erstmal so“ → Standard bleibt jeweils Kandidat 1. Die nicht gewählten Kandidaten (2 + 3) liegen
+noch in `sounds/` – irgendwann löschen (Spielpaket kleiner), sobald Max sicher ist; `sounds/QUELLEN.md` mitpflegen.
 **Noch keine Klänge für:** Schritte, Holzhacken, Hämmern/Bauen, Bewohner-Stimmen, Tiere (außer Hund), Wind/Nacht-
-Atmosphäre, Musik. Wenn Max mehr Klänge möchte: Liste mit ihm abstimmen (jeder neue Klang braucht eine Stelle im Code
-und ~3 Credits).
+Atmosphäre, Musik (je neuer Klang ~3 Splice-Credits + eine Stelle im Code).
+
+**Weitere Wünsche (später):** Dunkelheits-Look (eigener Chat), neue Gegner/abwechslungsreichere Belagerungen, Karte
+etwas größer, mehr Skills.
 
 **Plan des vierzehnten Chats (erledigt, siehe Abschnitt „Klänge von Splice + Klang-Menü“):**
 1. ~~Klänge mit Splice + Klang-Menü.~~ Erledigt (Build #155).
@@ -54,9 +57,8 @@ und ~3 Credits).
 - **Mehr Skills** („sind eigentlich immer gut“).
 - Totengräber kann warten. Grafik zum Schluss.
 
-**Stand nach dem vierzehnten Chat (4.12., Build #161):** kleine Punkte (#154), Klänge + Klang-Menü (#155); Sichtfeld 180°
-versucht (#158–#160) und auf Max' Wunsch **wieder zurückgenommen** (#161, siehe unten) – siehe die
-Abschnitte unten.
+**Stand nach dem vierzehnten Chat (4.12., Build #166):** kleine Punkte (#154), Klänge + Klang-Menü (#155), Sichtfeld 180°
+nach Umwegen (#158–#163) wieder drin und weich (#164–#166) – siehe die Abschnitte unten.
 
 **Stand nach dem dreizehnten Chat (4.12., Build #149):** Gegner scheuen das Licht (#146), echte Dunkelheit mit
 Dunkelheits-Maske (#147), Bewohner wehren sich erst bei Gefahr + ruhigeres Wabern (#148), Bildschirm aufgeräumt (#149) –
@@ -624,6 +626,14 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Sichtfeld: sanft von der Mitte bis schwarz bei 180°, Licht nur im Blickfeld (Wunsch Max, 4.12., vierzehnter Chat) – #166
+- Shader: `in_view = smoothstep(view_cos, 1.0, Blick·Richtung)` – in der Blickmitte voll hell, zur Seite hin immer
+  dunkler, bei ±90° schwarz. Gilt jetzt für **alles Licht** (auch Feuer, Fackeln, Tagsicht); hinten nur der Nahkreis
+  (`hero_view_back` 1,2 m), Laterne hinten aus (`hero_lamp_behind` 0,5 → 0). Im Dorf bleibt alles sichtbar.
+- Logik passend: `Lights.hero_can_see` prüft zuerst das Blickfeld, dann Lichtquellen; Gegner gilt als gesehen, wenn das
+  Blickfeld dort mindestens 20 % hell ist (`hero_view_min_fade` 0,2). Gegner im Feuerschein außerhalb des Blickfelds
+  sind unsichtbar und werden nicht beschossen.
 
 ### Sichtfeld 180° wieder drin, weich (Wunsch Max, 4.12., vierzehnter Chat) – #164
 - **Auflösung:** Das „Laufen im Schwarzen“ war kein Fehler – Max' Laterne war leer, und ein dunkler, eckiger Boden am
