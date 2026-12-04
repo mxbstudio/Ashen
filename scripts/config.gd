@@ -805,7 +805,6 @@ var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mau
 var day_sight := 11.0              # m – am Tag sieht man so weit (Held, Türme, Bewohner); nachts nur, was im Licht steht
 var threat_range := 8.0            # m – kommt ein Gegner so nah auf einen Bewohner zu, wehrt der sich (vorher nicht)
 var hero_view_angle := 180.0       # Grad – so breit sieht der Held nach vorn (vierzehnter Chat, Wunsch Max; 360 = rundum)
-var hero_view_turn := 12.0         # wie schnell das Sichtfeld der Laufrichtung folgt (größer = schneller)
 var hero_view_back := 1.2          # m – so nah merkt er auch, was hinter ihm ist
 var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die glühenden Augen
 

@@ -70,7 +70,7 @@ func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 func in_hero_view(dir: Vector2, hero: Node3D) -> bool:
 	if Config.hero_view_angle >= 359.0:
 		return true
-	var f = hero.get("view_dir")
+	var f = hero.get("facing")
 	if not (f is Vector3):
 		return true
 	var fv := Vector2(f.x, f.z).normalized()

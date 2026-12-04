@@ -20,9 +20,6 @@ var talismans: Array[String] = []  # gefundene Talismane
 var equipped: Array[String] = []   # angelegte Talismane (höchstens Config.talisman_slots)
 
 var facing := Vector3(0, 0, 1)     # Blickrichtung auf dem Boden
-## Sichtfeld (vierzehnter Chat): folgt nur der Laufrichtung, weich gedreht – nicht dem automatischen Drehen zu
-## Gegnern/Skills und nicht dem Loslassen des Joysticks. Bild (darkness.gd) und Logik (Lights) nutzen genau diese.
-var view_dir := Vector3(0, 0, 1)
 var _dash_time := 0.0
 var _dash_cd := 0.0
 var _dash_dir := Vector3.ZERO
@@ -603,9 +600,6 @@ func _physics_process(delta: float) -> void:
 		if move.length() > 1.0 or not Config.joystick_analog:
 			move = move.normalized()
 		facing = move.normalized()
-		if input.length() > 0.35:   # nur bewusstes Laufen dreht das Sichtfeld
-			var a := lerp_angle(atan2(view_dir.x, view_dir.z), atan2(facing.x, facing.z), 1.0 - exp(-Config.hero_view_turn * delta))
-			view_dir = Vector3(sin(a), 0.0, cos(a))
 	elif _dash_time <= 0.0:
 		face_nearest_enemy()   # steht er still, schaut er zum nächsten Gegner
 

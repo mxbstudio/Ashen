@@ -24,7 +24,7 @@ func _ready() -> void:
 	_buf.resize(MAX_LIGHTS)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	visible = Config.darkness
 	if not visible:
 		return
@@ -55,9 +55,12 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("light_count", n)
 	_mat.set_shader_parameter("night", Lights.night)
 	_mat.set_shader_parameter("hero", focus)
-	if is_instance_valid(player) and player.get("view_dir") is Vector3:
-		var f: Vector3 = player.view_dir   # dieselbe Richtung wie in der Logik (Lights.in_hero_view)
-		_view_dir = Vector2(f.x, f.z).normalized()
+	if is_instance_valid(player) and player.get("facing") is Vector3:
+		var f: Vector3 = player.facing
+		var want := Vector2(f.x, f.z).normalized()
+		if want.length() > 0.5:
+			var a := lerp_angle(_view_dir.angle(), want.angle(), 1.0 - exp(-10.0 * delta))
+			_view_dir = Vector2.from_angle(a)
 	_mat.set_shader_parameter("view_dir", _view_dir)
 	_mat.set_shader_parameter("view_cos", cos(deg_to_rad(minf(Config.hero_view_angle, 360.0) * 0.5)))
 	_mat.set_shader_parameter("view_back", Config.hero_view_back)
