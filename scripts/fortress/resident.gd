@@ -31,6 +31,7 @@ var _patrol_target: Node3D = null
 var _patrol_scan := 0.0
 var _patrol_wait := 0.0
 var _patrol_i := 0
+var _patrol_hit_ms := -100000      # wann die Patrouille zuletzt angegriffen wurde (dann wehrt sie sich weiter)
 var sleep_place := ""              # wo er zuletzt geschlafen hat ("Haus", "Fachwerkhaus", "Unterstand", "am Feuer")
 var zone_id := ""                  # Zonen-Arbeit: in welcher Zone ("" = keine)
 var zone_kind := ""                # "wood" (Holzfäller), "food" (Sammler) oder "stone" (Steinbrecher)
@@ -245,6 +246,8 @@ func max_hp() -> float:
 	m *= 1.0 + 0.1 * floorf(combat)   # Kampftraining macht zäher
 	if is_child():
 		m *= 0.5
+	if is_patrol():
+		m *= Config.patrol_hp_factor   # Patrouillen halten mehr aus
 	return m
 
 
@@ -475,6 +478,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	if state == State.PATROL and hp > max_hp() * Config.patrol_flee_hp:
 		if _from != null and is_instance_valid(_from) and _from.is_in_group("enemies"):
 			_patrol_target = _from   # Patrouille wehrt sich
+			_patrol_hit_ms = Time.get_ticks_msec()
 		return
 	# Angegriffen (Wunsch Max, achter Chat): jeder flieht ins Dorf – weg vom Angreifer, nach hinten ins Lager
 	# (draußen erst durchs Tor). Wachen und Schützen auf dem Turm halten ihren Platz.
@@ -1159,7 +1163,7 @@ func _pick_home_target() -> void:
 func _number(text: String, col: Color) -> void:
 	var num := Label3D.new()
 	num.set_script(DamageNumber)
-	num.setup(0, col)
+	num.setup(0, col, true)   # Meldungen über den Köpfen klein (Wunsch Max)
 	num.text = text
 	get_parent().add_child(num)
 	num.global_position = global_position + Vector3(0, 2.2, 0)
@@ -2578,9 +2582,13 @@ func _patrol_step(delta: float) -> void:
 		if _patrol_target == null or not is_instance_valid(_patrol_target) or not _patrol_target.is_alive() \
 				or not _patrol_target.is_in_group("enemies"):
 			_patrol_target = null
+		elif not _patrol_target.threatens(global_position) and Time.get_ticks_msec() - _patrol_hit_ms > 5000:
+			_patrol_target = null   # defensiv: zieht er sich zurück, lässt die Patrouille ihn ziehen
+		if _patrol_target == null:
 			var best_d := Config.patrol_sight
 			for e in get_tree().get_nodes_in_group("enemies"):
-				if e.is_alive() and e.global_position.z < -12.0 and Lights.can_see(e.global_position, global_position):   # nur draußen, nur Sichtbares
+				if e.is_alive() and e.global_position.z < -12.0 and Lights.can_see(e.global_position, global_position) \
+						and e.threatens(global_position):   # nur draußen, nur Sichtbares, nur wer etwas vorhat (defensiv)
 					var d := global_position.distance_to(e.global_position)
 					if d < best_d:
 						best_d = d
