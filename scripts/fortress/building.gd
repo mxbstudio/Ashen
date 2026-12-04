@@ -36,7 +36,8 @@ var _site: Node3D                  # Gerüst und Bretterstapel der Baustelle
 var _bar: Node3D                   # Fortschrittsbalken
 const OUTPUT_MAX := 8.0            # mehr passt nicht neben das Gebäude – dann wird nicht weiter hergestellt
 var _timer := 0.0
-var _label: Label3D
+var _label: Label3D               # Name (weiß) – darunter _sub mit den Einzelheiten (kleiner, gedämpft)
+var _sub: Label3D
 var _house: Node3D
 var _plot: MeshInstance3D
 var _flags: Array[MeshInstance3D] = []
@@ -800,11 +801,21 @@ func _ready() -> void:
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.fixed_size = true
 	_label.pixel_size = 0.0009
-	_label.font_size = 34
+	_label.font_size = 32
 	_label.outline_size = 10
 	_label.position.y = 1.2
-	_label.modulate = Color(1, 0.85, 0.6, 0.85)
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_label.modulate = Color(1, 1, 1, 0.95)
 	add_child(_label)
+	_sub = Label3D.new()
+	_sub.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_sub.fixed_size = true
+	_sub.pixel_size = 0.0009
+	_sub.font_size = 21
+	_sub.outline_size = 7
+	_sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_sub.modulate = Color(1, 0.85, 0.6, 0.75)
+	_label.add_child(_sub)
 	if not built:
 		_make_site()
 	_update_label()
@@ -860,8 +871,7 @@ func _update_label() -> void:
 			for g in c:
 				parts.append("%s %d/%d" % [Goods.name_of(g), int(input.get(g, 0.0)), c[g]])
 			t += "\n" + " · ".join(parts)
-		_label.text = t
-		_label.position.y = 3.2
+		_set_label(t, 3.2)
 		if _bar:
 			_bar.set_fraction(maxf(site_fraction(), 0.002))
 			_bar.visible = progress > 0.0   # Balken erst, wenn gebaut wird
@@ -914,8 +924,15 @@ func _update_label() -> void:
 		t += "\nda: " + " · ".join(have)
 	if kind == "barn" and built:
 		t += "\nGarben da: %d" % int(input.get("garben", 0.0))
-	_label.text = t
-	_label.position.y = 6.8 if kind == "church" else 4.4 if kind == "tower" or kind == "timber" else (1.4 if has_cells() or kind == "garden" or kind == "claypit" else 3.2)
+	_set_label(t, 6.8 if kind == "church" else 4.4 if kind == "tower" or kind == "timber" else (1.4 if has_cells() or kind == "garden" or kind == "claypit" else 3.2))
+
+
+## Beschriftung über dem Gebäude (Wunsch Max, zwölfter Chat): erste Zeile = Name in Weiß, der Rest kleiner darunter.
+func _set_label(t: String, y: float) -> void:
+	var cut := t.find("\n")
+	_label.text = t if cut < 0 else t.substr(0, cut)
+	_sub.text = "" if cut < 0 else t.substr(cut + 1)
+	_label.position.y = y
 
 
 ## Bauen bzw. eine Stufe verbessern (Kosten zieht die Festung ab).

@@ -83,8 +83,8 @@ var cost_shelter := 8              # Unterstand: Schlafplätze für Bewohner ohn
 var cost_kitchen := 5              # Kochstelle: kocht Getreide zu Brei
 var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Brei = Essen für 1 Bewohner und Tag)
 var forester_stage := 3            # Försterei / Pilzzucht (Holzfäller- bzw. Sammlerhütte Stufe 3) ab dieser Ausbaustufe
-var replant_wood := 8              # Försterei: je so viel gefälltes Holz wird ein Baumstumpf neu bepflanzt
-var tree_regrow := 600.0           # s, bis ein Setzling wieder ein fällbarer Baum ist (2 Spieltage)
+var replant_wood := 5              # Försterei: je so viel gefälltes Holz wird ein Baumstumpf neu bepflanzt
+var tree_regrow := 300.0           # s, bis ein Setzling wieder ein fällbarer Baum ist (1 Spieltag; Wunsch Max 4.12., vorher 2)
 var mushroom_farm_factor := 4.0    # Pilzzucht: Pilzstellen um die Hütte wachsen so viel schneller nach (elfter Chat: 3 → 4)
 var mushroom_farm_yield := 5       # Pilzzucht: so viel Nahrung je Stelle (sonst food_per_node = 3)
 var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)

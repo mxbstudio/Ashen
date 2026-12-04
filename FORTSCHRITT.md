@@ -585,6 +585,13 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
 
+### Beschriftung im Dorf, Bäume wachsen schneller (Wunsch Max, 4.12., zwölfter Chat)
+- Über jedem Gebäude steht der **Name in Weiß**, alles Weitere (Bewohner, Waren, Baustellen-Material) **kleiner und
+  gedämpft** darunter (`building._set_label()`, zwei Label3D: `_label` + `_sub`).
+- **Bäume wachsen schneller nach** (Försterei): Setzling ist nach **1 Spieltag** fällbar (`tree_regrow` 300 s, vorher 600),
+  und die Holzfäller pflanzen **je 5 Holz** einen Setzling (`replant_wood` 5, vorher 8). Ohne Försterei wachsen Bäume
+  weiterhin nicht von selbst nach.
+
 ### Aura „Bekehren“ und Segen (Wunsch Max, 3.12., zwölfter Chat)
 Entwurf von Max abgesegnet („ja, passt!“). Inspiration League of Legends; dass Bekehrte + Segen eine Kombo ergeben,
 steht bewusst **nirgends** im Spieltext.
