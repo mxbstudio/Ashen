@@ -42,6 +42,41 @@ func can_see(pos: Vector3, viewer: Vector3) -> bool:
 	return d <= Config.sight_near or d <= Config.day_sight * (1.0 - night)
 
 
+## Sieht der Held, was an `pos` steht? (vierzehnter Chat, Wunsch Max: Sichtfeld nur nach vorn, Config.hero_view_angle)
+## Im Licht fremder Lichtquellen (Feuer, Fackeln …) und im Dorf immer; ganz nah (hero_view_back) auch hinter ihm;
+## sonst nur in Blickrichtung: dort im Schein der eigenen Laterne, ganz nah oder am Tag bis zur Sichtweite.
+func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
+	if not Config.sight_enabled or pos.z > -12.0:
+		return true
+	for s in _sources:
+		if s.is_in_group("hero_lantern"):
+			continue
+		var r: float = s.get_light_radius()
+		if r > 0.0 and Vector2(pos.x - s.global_position.x, pos.z - s.global_position.z).length() < r:
+			return true
+	var to := Vector2(pos.x - hero.global_position.x, pos.z - hero.global_position.z)
+	var d := to.length()
+	if d <= Config.hero_view_back:
+		return true
+	if not in_hero_view(to / maxf(d, 0.001), hero):
+		return false
+	var lamp := get_tree().get_first_node_in_group("hero_lantern")
+	if lamp and d < lamp.get_light_radius():
+		return true
+	return d <= Config.sight_near or d <= Config.day_sight * (1.0 - night)
+
+
+## Liegt die Richtung `dir` (auf dem Boden, Länge 1) im Blickfeld des Helden?
+func in_hero_view(dir: Vector2, hero: Node3D) -> bool:
+	if Config.hero_view_angle >= 359.0:
+		return true
+	var f = hero.get("view_dir")
+	if not (f is Vector3):
+		return true
+	var fv := Vector2(f.x, f.z).normalized()
+	return fv.dot(dir) >= cos(deg_to_rad(Config.hero_view_angle * 0.5))
+
+
 ## Liegt die Stelle innerhalb irgendeines Lichtkreises?
 func is_lit(pos: Vector3) -> bool:
 	return light_level(pos) > 0.0

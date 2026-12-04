@@ -47,10 +47,11 @@ func _evaluate() -> Seen:
 		return Seen.NOTHING
 	if not player.combat.has_line_of_sight(enemy):
 		return Seen.NOTHING
-	if Lights.can_see(pos, player.global_position):
+	if Lights.hero_can_see(pos, player):
 		return Seen.FULL
-	# Dunkelheit (dreizehnter Chat): nur ganz nah blitzen kurz die Augen auf
-	if d <= Config.eyes_range and _blink():
+	# Dunkelheit (dreizehnter Chat): nur ganz nah blitzen kurz die Augen auf – nur im Blickfeld (vierzehnter Chat)
+	if d <= Config.eyes_range and _blink() \
+			and Lights.in_hero_view(Vector2(pos.x - player.global_position.x, pos.z - player.global_position.z).normalized(), player):
 		return Seen.EYES
 	return Seen.NOTHING
 
