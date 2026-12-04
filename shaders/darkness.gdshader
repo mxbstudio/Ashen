@@ -16,6 +16,7 @@ uniform float day_sight = 11.0;   // m – am Tag sieht man so weit um den Helde
 uniform vec2 view_dir = vec2(0.0, 1.0);  // Blickrichtung des Helden (x, z)
 uniform float view_cos = 0.0;     // cos(halber Sichtwinkel): 0 = 180°, -1 = rundum
 uniform float view_back = 1.2;    // m – so weit sieht er auch nach hinten
+uniform float lamp_behind = 0.5;  // Laterne hinter dem Helden: so hell (Lichtkreis bleibt sichtbar)
 uniform float lamp_r = 0.0;       // Lichtkreis der Laterne des Helden (leuchtet nur ins Blickfeld)
 uniform float night_dark = 0.96;  // so dunkel wird es nachts außerhalb des Lichts
 uniform float day_dark = 0.8;     // so dunkel wird es am Tag hinter der Sichtweite
@@ -82,7 +83,7 @@ void fragment() {
 	vec2 to_p = p - hero.xz;
 	float dist_h = length(to_p);
 	float facing_dot = dot(to_p / max(dist_h, 0.001), normalize(view_dir));
-	float in_view = smoothstep(view_cos - 0.12, view_cos + 0.12, facing_dot + (smoke - 0.5) * 0.15);
+	float in_view = smoothstep(view_cos - 0.1, view_cos + 0.05, facing_dot + (smoke - 0.5) * 0.08);
 	float back = 1.0 - smoothstep(view_back * 0.6, view_back * 1.4, dist_h);
 	float lamp_lit = 0.0;
 	if (lamp_r > 0.0) {
@@ -93,7 +94,7 @@ void fragment() {
 	float day_r = day_sight;
 	float dh = dist_h + (smoke - 0.5) * edge_noise * 2.5;
 	float day_lit = (1.0 - smoothstep(day_r * 0.55, day_r * 1.1, dh)) * (1.0 - night);
-	lit = max(lit, max(max(lamp_lit, day_lit) * in_view, back));
+	lit = max(lit, max(max(lamp_lit, day_lit) * in_view, max(back, lamp_lit * lamp_behind)));
 
 	float strength = mix(day_dark, night_dark, night);
 	// im Dorf hinter der Mauer bleibt es etwas heller (dort wird gebaut und verwaltet)
