@@ -91,7 +91,7 @@ func _build(id: String) -> Dictionary:
 		return _build_mad(id)
 	match id:
 		"stranger":
-			if fortress.residents.size() >= fortress.stage_max_residents():
+			if not fortress.has_room():
 				return {}
 			return {"id": id, "title": "Ein Fremder am Tor",
 				"text": "Ein ausgemergelter Mann klopft ans Tor. Er hustet Blut in seinen Ärmel.",

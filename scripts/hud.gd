@@ -29,12 +29,11 @@ func _draw_resource_bar(font: Font) -> float:
 	if player.madness.lie_amount() > 0.0:
 		shown_res = maxi(0, shown_res + (1 if sin(_t * 2.3) > 0.0 else -2))   # der Wahn lügt
 	var mood_col: Color = ResidentData.mood_color(fortress.average_mood()) if fortress.residents.size() > 0 else Color(0.7, 0.7, 0.7)
-	items.append(["Bw", mood_col, "%d/%d" % [shown_res, fortress.stage_max_residents()]])
+	items.append(["Bw", mood_col, "%d/%d" % [shown_res, fortress.residents_cap()]])
 	for id in TOPBAR_GOODS:
 		var n: int = int(fortress.food) if id == "nahrung" else int(fortress.amount(id))
-		var st: int = 1 if id == "nahrung" else int(Goods.DEFS[id]["stage"])
-		if st > fortress.stage() and n < 1:
-			continue   # kommt erst auf einer späteren Ausbaustufe
+		if id != "nahrung" and n < 1 and not fortress.good_known(id):
+			continue   # gab es noch nie
 		if id == "nahrung":
 			items.append(["Na", Color(0.45, 0.85, 0.55), n])
 		else:
@@ -93,7 +92,6 @@ func _draw_status(font: Font, y: float) -> float:
 	var low_food: bool = fortress.food < 3 or food_days < 2.0
 	var food_col := Color(0.6, 1, 0.85) if not low_food else Color(1, 0.25, 0.15).lerp(Color(0.6, 1, 0.85), blink)
 	parts.append(["Essen %s" % ("%d Tage" % int(food_days) if food_days >= 2.0 else ("1 Tag" if food_days >= 1.0 else "< 1 Tag")), food_col])
-	parts.append(["Stufe %d" % fortress.stage(), Color(0.9, 0.85, 0.8)])
 	var fs := 18
 	var sep := "  ·  "
 	var sep_w := font.get_string_size(sep, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -143,13 +141,8 @@ func _draw_status(font: Font, y: float) -> float:
 		var td: int = fortress.next_troop_day()
 		if td > 0:
 			hint = "Trupp %d (%s): Tag %d" % [fortress.troops_arrived + 1, fortress.next_troop_name(), td]
-		else:
-			var miss := []
-			for nd in fortress.next_stage_needs():
-				if not nd[1]:
-					miss.append(nd[0].replace("Getreidefeld", "Feld").replace("Kornspeicher", "Speicher").replace(" Bewohner", " Bew."))
-			if not miss.is_empty():
-				hint = "Für Stufe %d: %s" % [fortress.stage() + 1, ", ".join(miss)]
+		elif not fortress.has_room() and fortress.residents.size() < Config.residents_max:
+			hint = "Kein Platz für Neue – Unterstand oder Fachwerkhaus bauen"   # fünfzehnter Chat: Wohnplätze
 	if hint != "":
 		var hs := 16
 		var hw := minf(font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x, size.x - 40.0)

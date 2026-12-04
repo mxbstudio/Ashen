@@ -66,7 +66,9 @@ var ration_t := 0.0                # s mit gekürzten Rationen (Ereignis)
 var tools := {"wood": 0, "stone": 0, "food": 0}   # Werkzeug-Stufen: Axt, Spitzhacke, Sammelkorb
 var day := 1                       # Tag (v0.4)
 var troops_arrived := 1            # Etappe 5: so viele Trupps sind schon da (1 = nur die Vorhut)
-var stage_reached := 1             # Etappe 6: erreichte Ausbaustufe (sinkt nicht wieder)
+var unlocked := {}                 # fünfzehnter Chat: Gebäudearten, die schon baubar sind (statt Ausbaustufe)
+var _unlock_init := false
+var seen_goods := {}                # Waren, die es schon einmal gab (Lager-Anzeige zeigt sie dann immer)
 var herd := {}                     # Etappe 7: alle Tiere des Dorfs, Art -> Anzahl (in Ställen oder grasen frei im Hain)
 var sheep_came := false            # Etappe 9: der Hirte mit den Schafen ist da (kommt, wenn der erste Schafstall steht)
 var clothed := {"stoff": false, "leder": false}   # Etappe 9: genug Stoff/Leder für Kleidung und Schuhe?
@@ -509,7 +511,7 @@ func advance(dt: float) -> void:
 			_assign_jobs()
 		_auto_jobs()
 		house_animals()
-		_stage_step()
+		_unlock_step()
 	_clock_step(dt)
 	_needs_step(dt)
 	_goods_step(dt)
@@ -531,7 +533,7 @@ func advance(dt: float) -> void:
 	_survivor_acc += dt * (1.0 + Config.survivor_inn_bonus * tavern_level())   # ein Gasthaus spricht sich herum
 	while _survivor_acc >= Config.survivor_interval:
 		_survivor_acc -= Config.survivor_interval
-		if residents.size() < stage_max_residents() and food >= Config.survivor_min_food:   # jetzt auch schon vor den Trupps
+		if has_room() and food >= Config.survivor_min_food:   # jetzt auch schon vor den Trupps
 			var nr := _add_resident(Vector3(0, 0, -9.5))   # kommt durchs Tor herein
 			_assign_jobs()
 			Sfx.play_at("pickup", Vector3(0, 0, -9.5), 0.0, 0.0)
@@ -1169,10 +1171,12 @@ func can_build(b: Node3D) -> bool:
 ## Warum kann dieses Gebäude (noch) nicht verbessert werden? "" = es geht (vom Holz abgesehen).
 ## Kochstelle → Gasthaus erst ab Ausbaustufe 2 (Wunsch Max).
 func improve_blocker(b: Node3D) -> String:
-	if b.kind == "kitchen" and b.level == 1 and stage() < 2:
-		return "Gasthaus erst ab Ausbaustufe 2"
-	if (b.kind == "woodcutter" or b.kind == "gatherer") and b.level == 2 and stage() < Config.forester_stage:
-		return "%s erst ab Ausbaustufe %d" % ["Försterei" if b.kind == "woodcutter" else "Pilzzucht", Config.forester_stage]
+	if b.kind == "kitchen" and b.level == 1 and not _has_built("field"):
+		return "Gasthaus braucht: Getreidefeld"
+	if b.kind == "woodcutter" and b.level == 2 and not _has_built("sawmill"):
+		return "Försterei braucht: Zimmerei"
+	if b.kind == "gatherer" and b.level == 2 and not _has_built("herbgarden"):
+		return "Pilzzucht braucht: Kräutergarten"
 	return ""
 
 
@@ -1219,12 +1223,37 @@ const CORE_AREAS := [
 ## Der Hausgarten ist kein eigenes Gebäude mehr (Wunsch Max): jeder Bewohner mit Haus legt sich selbst einen an (hut.gd).
 ## Etappe 8: Stufe 4 – Backhaus (Brot, mit Handmühle), Brauerei (Bier) · Stufe 5 – Zimmerei (Bretter), Köhlerei
 ## (Holzkohle), Eisenmine (an der Mauer), Rennofen (Eisen), Schmiede (Werkzeug), Fachwerkhaus (Betten).
-const BUILD_STAGES := [["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "doghouse"], ["field", "barn", "granary"],
-		["meadow", "cattle", "pigsty", "henhouse", "claypit", "tower", "outpost", "herbgarden", "cemetery"], ["bakery", "brewery", "alchemist", "guardhouse"],
-		["sawmill", "charcoal", "mine", "smelter", "smithy", "timber"],
-		["butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks"],
-		["quarry", "mill", "tannery", "apiary", "church", "commons"],
-		["orchard", "fishpond", "pottery", "festground"]]
+## Fünfzehnter Chat (Wunsch Max, Whiteboard „Stammbaum“): **keine Ausbaustufen mehr.** Ein Gebäude wird baubar,
+## sobald die Gebäude davor stehen. Je Art eine Liste von Bedingungen; jede Bedingung = Liste von Arten, von denen
+## eine fertig stehen muss ([] = von Anfang an). Rohstoffe aus den Baukosten (Lehm, Bretter, Stoff, Mühlstein) und
+## Zutaten (Holzkohle, Salz, Flachs/Wolle) sind als ihr Gebäude mit eingetragen. Einmal frei, bleibt es frei.
+const UNLOCKS := {
+	"kitchen": [], "woodcutter": [], "gatherer": [], "shelter": [], "storehouse": [], "doghouse": [],
+	"field": [], "claypit": [], "tower": [], "cemetery": [], "fishpond": [],
+	"sawmill": [["woodcutter"]], "herbgarden": [["gatherer"]], "carts": [["storehouse"]],
+	"barn": [["field"]], "granary": [["field"]], "henhouse": [["field"]], "bakery": [["field"]],
+	"brewery": [["field"], ["claypit"]], "meadow": [["field"]], "flax": [["field"]],
+	"charcoal": [["claypit"]], "pottery": [["claypit"]], "pigsty": [["claypit"]],
+	"outpost": [["tower"]],
+	"mine": [["sawmill"]], "weaver": [["sawmill"], ["flax", "sheepfold"]], "apiary": [["sawmill"]],
+	"orchard": [["sawmill"]], "timber": [["sawmill"], ["claypit"]], "commons": [["sawmill"]],
+	"alchemist": [["herbgarden"], ["claypit"]],
+	"cattle": [["meadow"], ["claypit"]], "sheepfold": [["meadow"]],
+	"smelter": [["mine"], ["charcoal"], ["claypit"]],
+	"church": [["weaver"]], "festground": [["weaver"]],
+	"butcher": [["cattle", "pigsty", "sheepfold"]], "saltworks": [["cattle", "pigsty", "sheepfold"]],
+	"dairy": [["cattle", "pigsty", "sheepfold"], ["saltworks"]],
+	"smithy": [["smelter"]], "guardhouse": [["smithy"]], "quarry": [["smithy"]],
+	"mill": [["quarry"]],
+	"smokehouse": [["butcher"], ["saltworks"], ["claypit"]], "tannery": [["butcher"], ["saltworks"], ["claypit"]],
+}
+## Reihenfolge im Baumenü: grob wie früher die Stufen (Abschnittstitel, Arten)
+const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "doghouse", "cemetery", "fishpond"]],
+		["Felder und Vieh", ["field", "barn", "granary", "henhouse", "meadow", "flax", "cattle", "pigsty", "sheepfold", "claypit"]],
+		["Verteidigung", ["tower", "outpost", "guardhouse"]],
+		["Essen und Trinken", ["bakery", "brewery", "herbgarden", "alchemist", "butcher", "smokehouse", "dairy", "saltworks"]],
+		["Werkzeug und Bau", ["sawmill", "charcoal", "pottery", "mine", "smelter", "smithy", "quarry", "mill", "timber"]],
+		["Textil und Gemeinschaft", ["weaver", "tannery", "apiary", "orchard", "church", "commons", "festground"]]]
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "field", "barn", "granary",
 		"meadow", "cattle", "pigsty", "henhouse", "claypit", "tower", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "smithy", "timber",
@@ -1364,7 +1393,7 @@ func outposts() -> int:
 ## Kleiner Wachturm (Wunsch Max, 4.12.): nur draußen, nicht vor dem Tor, nicht auf Bäumen/Felsen, mit Abstand.
 func _outpost_blocker(p: Vector3) -> String:
 	if not kind_unlocked("outpost"):
-		return "erst ab Ausbaustufe %d" % kind_unlock_stage("outpost")
+		return kind_needs_text("outpost")
 	if p.x < OUTPOST_MIN.x or p.x > OUTPOST_MAX.x or p.z < OUTPOST_MIN.y or p.z > OUTPOST_MAX.y:
 		return "nur draußen vor der Mauer (nicht zu weit weg)"
 	if absf(p.x) < 5.0 and p.z > -27.0:
@@ -1403,7 +1432,7 @@ func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
 	if r[1] < BUILD_MIN.y:
 		return "zu nah an der Mauer"
 	if kind != "" and not kind_unlocked(kind):
-		return "erst ab Ausbaustufe %d" % kind_unlock_stage(kind)
+		return kind_needs_text(kind)
 	if kind == "tower" and free_towers() >= Config.towers_free_max:
 		return "es gibt schon einen zweiten Wachturm"
 	if (kind == "mine" or kind == "quarry") and r[1] > Config.mine_max_z:
@@ -1584,12 +1613,8 @@ func gate_level() -> int:
 	return g.level if g else 1
 
 
-## Ab welcher Ausbaustufe des Dorfs ist Torstufe l möglich?
-func gate_stage_needed(l: int) -> int:
-	match l:
-		2: return Config.gate_stage_2
-		3: return Config.gate_stage_3
-	return Config.gate_stage_4
+## Welches Gebäude braucht Torstufe l? (fünfzehnter Chat, statt Ausbaustufe 2/5/6)
+const GATE_NEEDS := {2: "sawmill", 3: "smelter", 4: "quarry"}
 
 
 func gatework_site() -> Node3D:
@@ -1606,8 +1631,9 @@ func gate_upgrade_blocker() -> String:
 		return "Das Tor ist schon ein Eisentor"
 	if gatework_site() != null:
 		return "Die Torverstärkung ist schon in Arbeit"
-	if stage() < gate_stage_needed(l + 1):
-		return "%s erst ab Ausbaustufe %d" % [gate_node().level_name(l + 1), gate_stage_needed(l + 1)]
+	var need: String = GATE_NEEDS[l + 1]
+	if not _has_built(need):
+		return "%s braucht: %s" % [gate_node().level_name(l + 1), BuildingScript.NAMES[need]]
 	return ""
 
 
@@ -1634,8 +1660,6 @@ func _finish_gatework(b: Node3D) -> void:
 
 ## Plätze für Wachen am Tor (mehr mit stärkerem Tor).
 func guard_slots() -> int:
-	if stage() < Config.guard_stage:
-		return 0
 	return Config.guard_posts + 2 * (gate_level() - 1)
 
 
@@ -1717,7 +1741,7 @@ func word_blocker(wid: String) -> String:
 	if not p.can_make_word(wid):
 		return "Runen fehlen"
 	if not _has_built("smithy"):
-		return "erst Schmiede bauen (Ausbaustufe %d)" % GearData.SHOP_STAGE["smithy"]
+		return "erst Schmiede bauen"
 	return ""
 
 
@@ -1761,7 +1785,7 @@ func gear_blocker(slot: String) -> String:
 		return "bestellt"
 	var shop: String = GearData.DEFS[slot]["shop"]
 	if not _has_built(shop):
-		return "erst %s bauen (Ausbaustufe %d)" % [GearData.SHOP_NAMES[shop], GearData.SHOP_STAGE[shop]]
+		return "erst %s bauen" % GearData.SHOP_NAMES[shop]
 	return ""
 
 
@@ -2713,7 +2737,7 @@ func _night_births() -> void:
 			continue
 		done[p] = true
 		done[r] = true
-		if residents.size() >= stage_max_residents() or food < residents.size() * 1.5:
+		if residents.size() >= Config.residents_max or food < residents.size() * 1.5:
 			continue
 		if (r.mood + p.mood) / 2.0 < 55.0 or _rng.randf() > Config.child_chance:
 			continue
@@ -2841,51 +2865,36 @@ const TROOPS := [
 		"animals": {"kuh": 1, "schwein": 2}},
 ]
 
-## Einwohner je Ausbaustufe (Entscheidung mit Max): [Mindestzahl, Höchstzahl]
-## Max (30.11.): „Man braucht noch mehr Bewohner“ – Höchstzahlen angehoben (vorher 10, 18, 25, 32, 40, 50, 62, 80).
-const STAGE_RESIDENTS := [[5, 14], [10, 24], [15, 32], [20, 40], [28, 50], [35, 60], [45, 75], [55, 95]]
+## Wohnplätze (fünfzehnter Chat, ersetzen die Höchstzahl je Ausbaustufe): am Lagerfeuer, im eigenen Haus (ein Paar,
+## Kinder kommen dazu), im Unterstand und im Fachwerkhaus. Überlebende kommen nur, wenn ein Platz frei ist;
+## die Trupps kommen trotzdem. Dazu eine Sicherheitsgrenze für die Leistung am Handy (Config.residents_max).
+func places() -> int:
+	var n := Config.fire_places
+	for h in huts:
+		if h.built:
+			n += Config.hut_places
+	for b in buildings:
+		if not b.built:
+			continue
+		if b.kind == "shelter":
+			n += Config.shelter_beds * b.level
+		elif b.kind == "timber":
+			n += Config.timber_beds * b.level
+	return n
 
 
-## Ausbaustufe des Dorfs (1–8). Einmal erreicht, bleibt sie (auch wenn ein Bewohner stirbt).
-func stage() -> int:
-	return stage_reached
+func adults() -> int:
+	return residents.filter(func(x): return not x.is_child()).size()
 
 
-## Was fehlt noch für die nächste Ausbaustufe? [[Text, erfüllt?], …] ([] = keine weitere Stufe in diesem Stand)
-func next_stage_needs() -> Array:
-	if stage_reached == 1:
-		return [["Getreidefeld", _has_built("field")], ["Scheune", _has_built("barn")],
-				["Kornspeicher", _has_built("granary")],
-				["%d Bewohner" % Config.stage2_residents, residents.size() >= Config.stage2_residents]]
-	if stage_reached == 2:
-		return [["Wiese", _has_built("meadow")], ["Rinderstall", _has_built("cattle")],
-				["Lehmgrube", _has_built("claypit")],
-				["%d Bewohner" % Config.stage3_residents, residents.size() >= Config.stage3_residents]]
-	if stage_reached == 3:
-		return [["Backhaus", _has_built("bakery")], ["Brauerei", _has_built("brewery")],
-				["Gasthaus", tavern_level() > 0],
-				["%d Bewohner" % Config.stage4_residents, residents.size() >= Config.stage4_residents]]
-	if stage_reached == 4:
-		return [["Zimmerei", _has_built("sawmill")], ["Köhlerei", _has_built("charcoal")],
-				["Eisenmine", _has_built("mine")], ["Rennofen", _has_built("smelter")],
-				["Schmiede", _has_built("smithy")], ["Fachwerkhaus", _has_built("timber")],
-				["%d Bewohner" % Config.stage5_residents, residents.size() >= Config.stage5_residents]]
-	if stage_reached == 5:
-		return [["Schlachter", _has_built("butcher")], ["Räucherkammer", _has_built("smokehouse")],
-				["Milchkammer", _has_built("dairy")], ["Salzsiederei", _has_built("saltworks")],
-				["Weberei", _has_built("weaver")], ["Schafstall oder Flachsfeld", _has_built("sheepfold") or _has_built("flax")],
-				["%d Bewohner" % Config.stage6_residents, residents.size() >= Config.stage6_residents]]
-	if stage_reached == 6:
-		return [["Steinbruch", _has_built("quarry")], ["Wassermühle", _has_built("mill")],
-				["Gerberei", _has_built("tannery")], ["Imkerei", _has_built("apiary")], ["Kirche", _has_built("church")],
-				["Gemeinschaftslager", _has_built("commons")],
-				["%d Bewohner" % Config.stage7_residents, residents.size() >= Config.stage7_residents]]
-	if stage_reached == 7:
-		return [["Obstgarten", _has_built("orchard")], ["Fischteich", _has_built("fishpond")],
-				["Töpferei", _has_built("pottery")], ["Festplatz", _has_built("festground")],
-				["ein Dorffest", feasts_held > 0],
-				["%d Bewohner" % Config.stage8_residents, residents.size() >= Config.stage8_residents]]
-	return []
+## Anzeige oben „Bw 12/16“: Kinder brauchen keinen eigenen Platz, deshalb zählen sie auf beiden Seiten mit.
+func residents_cap() -> int:
+	return mini(places() + residents.size() - adults(), Config.residents_max)
+
+
+## Ist noch Platz für einen Erwachsenen (Überlebender, Fremder)?
+func has_room() -> bool:
+	return adults() < places() and residents.size() < Config.residents_max
 
 
 func has_built(kind: String) -> bool:
@@ -2900,17 +2909,29 @@ func kind_spot(kind: String) -> Vector3:
 	return Vector3(2.6, 0, 0)
 
 
-## Ab welcher Ausbaustufe darf diese Gebäudeart gebaut werden? Die Gebäude der Stufe N braucht man, um Stufe N
-## zu erreichen – sie sind also ab Stufe N−1 frei (Stufe 1 und 2 gleich zu Beginn). 0 = keine Bauliste-Art.
-static func kind_unlock_stage(kind: String) -> int:
-	for st in BUILD_STAGES.size():
-		if kind in BUILD_STAGES[st]:
-			return maxi(st, 1)
-	return 0
+## Was fehlt noch, damit diese Art baubar wird? Liste von Texten wie „Zimmerei“ oder „Rinderstall oder Schweinestall“.
+func kind_needs(kind: String) -> Array:
+	var out := []
+	for group in UNLOCKS.get(kind, []):
+		var ok := false
+		for k in group:
+			if _has_built(k):
+				ok = true
+				break
+		if not ok:
+			out.append(" oder ".join(group.map(func(k): return BuildingScript.NAMES.get(k, k))))
+	return out
 
 
 func kind_unlocked(kind: String) -> bool:
-	return stage_reached >= kind_unlock_stage(kind)
+	return unlocked.has(kind) or kind_needs(kind).is_empty()
+
+
+## „braucht: Zimmerei, Lehmgrube“ ("" = baubar)
+func kind_needs_text(kind: String) -> String:
+	if kind_unlocked(kind):
+		return ""
+	return "braucht: " + ", ".join(kind_needs(kind))
 
 
 ## Mühlsteine (Etappe 9): so viele fehlen noch für die Wassermühlen-Baustellen – und für die erste Mühle,
@@ -2936,40 +2957,32 @@ func _has_built(kind: String) -> bool:
 	return false
 
 
-## Prüfen, ob die nächste Ausbaustufe erreicht ist (alle paar Sekunden).
-func _stage_step() -> void:
-	var needs := next_stage_needs()
-	if needs.is_empty():
+## Wird diese Ware schon angezeigt? Grundwaren immer, alles andere, sobald es sie einmal gab.
+func good_known(id: String) -> bool:
+	return int(Goods.DEFS[id]["stage"]) <= 1 or seen_goods.has(id) or amount(id) >= 1.0
+
+
+## Neu baubare Gebäude merken und melden (alle paar Sekunden). Beim ersten Mal (Spielstart, Laden) still.
+func _unlock_step() -> void:
+	var fresh := []
+	for kind in BUILD_KINDS:
+		if unlocked.has(kind):
+			continue
+		var has_one := buildings.any(func(b): return b.kind == kind)   # alte Spielstände: was schon steht, bleibt frei
+		if has_one or kind_needs(kind).is_empty():
+			unlocked[kind] = true
+			if not UNLOCKS.get(kind, []).is_empty():
+				fresh.append(BuildingScript.NAMES.get(kind, kind))
+	for id in Goods.DEFS:
+		if not seen_goods.has(id) and amount(id) >= 1.0:
+			seen_goods[id] = true
+	if not _unlock_init:
+		_unlock_init = true
 		return
-	for n in needs:
-		if not n[1]:
-			return
-	stage_reached += 1
-	Sfx.play_at("gate", Vector3.ZERO, 0.0, 0.0)
-	mood_shock(8.0)
-	message.emit("Ausbaustufe %d erreicht! Bis zu %d Bewohner – Überlebende finden jetzt eher zu euch." % [
-			stage_reached, stage_max_residents()])
-	_newcomers()
+	if not fresh.is_empty():
+		Sfx.play_at("gate", Vector3.ZERO, 0.0, 0.0)
+		message.emit("Neu baubar: %s" % ", ".join(fresh))
 
-
-## Neuankömmlinge (Wunsch Max: mehr Bewohner): Mit jeder neuen Ausbaustufe spricht sich das Lager an der Mauer
-## herum – eine kleine Gruppe kommt durchs Tor (nur so viele, wie Platz ist).
-func _newcomers() -> void:
-	var n := mini(Config.newcomers_per_stage, stage_max_residents() - residents.size())
-	if n <= 0:
-		return
-	var names := []
-	for k in n:
-		var r := _add_resident(Vector3(-1.0 + k * 1.0, 0, -9.3))
-		names.append(r.res_name)
-	if n >= 2 and _rng.randf() < 0.5:
-		bond(find_resident(names[0]), find_resident(names[1]), "Paar")
-	_assign_jobs()
-	message.emit("Die Kunde vom Lager an der Mauer hat sich herumgesprochen: %s kommen dazu." % ", ".join(names))
-
-
-func stage_max_residents() -> int:
-	return STAGE_RESIDENTS[stage() - 1][1]
 
 
 ## Tag, an dem der nächste Trupp ankommt (0 = alle sind da).

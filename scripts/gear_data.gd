@@ -19,7 +19,6 @@ const DEFS := {
 	"schuhe": {"name": "Lederstiefel", "shop": "tannery", "in": {"leder": 3}, "effect": "speed"},
 }
 const SHOP_NAMES := {"smithy": "Schmiede", "tannery": "Gerberei"}
-const SHOP_STAGE := {"smithy": 5, "tannery": 7}
 
 
 ## Wert der Wirkung (aus dem Werte-Menü).
