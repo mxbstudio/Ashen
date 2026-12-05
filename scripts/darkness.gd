@@ -15,6 +15,7 @@ var _light_occ: Array[Vector2] = []
 var _view_dir := Vector2(0, 1)       # geglättete Blickrichtung des Helden (dreht weich mit)
 var _mad_shown := 0.0                # Wahnsinn fürs Bild (gleitet weich nach)
 var _siege_shown := 0.0
+var _hero_lit := 0.0                 # Held steht im Licht -> kein Blickfeld-Schleier (gleitet weich)
 var _boss_shown := 0.0
 # Baustein 5 (19. Chat): angezeigter Lichtkreis je Quelle – neue Lichter breiten sich aus, erlöschende werden verschluckt.
 # Quelle -> [angezeigter Radius, Stelle x/z, Art]. Nur Bild: die Spiel-Logik nimmt weiter den echten Radius.
@@ -150,6 +151,9 @@ func _process(_delta: float) -> void:
 	_mad_shown = move_toward(_mad_shown, mad, _delta * 0.2)
 	_mat.set_shader_parameter("madness", _mad_shown)
 	# Teil 2 (19. Chat): Nebel, Lichtschein, Nacht reagiert, Mond, aschiger Tag
+	var hl := Lights.hero_in_light(player) if is_instance_valid(player) else 0.0
+	_hero_lit = move_toward(_hero_lit, hl, _delta * 1.5)
+	_mat.set_shader_parameter("hero_lit", _hero_lit)
 	_mat.set_shader_parameter("look_halo", 1.0 if Config.look_halo else 0.0)
 	_mat.set_shader_parameter("halo_count", mini(Config.look_halos, n) if Config.look_halo else 0)
 	_mat.set_shader_parameter("look_react", 1.0 if react else 0.0)

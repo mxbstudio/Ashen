@@ -46,6 +46,7 @@ uniform float siege = 0.0;        // 0 … 1: Belagerung läuft (gleitet weich)
 uniform float boss_night = 0.0;   // 0 … 1: Boss oder Rottenführer in dieser Belagerung
 uniform int halo_count = 0;       // Lichtschein nur für die nächsten Lichter (Leistung)
 // Asche passt sich der Tilt-Shift-Optik an: außerhalb des scharfen Streifens werden Flocken zu weichen, großen Scheiben
+uniform float hero_lit = 0.0;     // 19. Chat: Held steht selbst im Licht (Feuer, Fackel, Tag) -> Blickfeld gilt nicht
 uniform float tilt_on = 1.0;
 uniform float ash_fall = 0.45;    // m/s – so schnell sinkt die Asche
 uniform float tilt_inner = 0.1;
@@ -166,6 +167,8 @@ void fragment() {
 	float facing_dot = dot(to_v / max(length(to_v), 0.001), normalize(view_dir));
 	float in_view = smoothstep(view_cos, 1.0, facing_dot + (smoke - 0.5) * 0.1);
 	float back = 1.0 - smoothstep(view_back * 0.3, view_back * 2.0, dist_h);
+	in_view = mix(in_view, 1.0, hero_lit);   // im Licht: kein schwarzer Schleier hinter dem Helden
+	back = max(back, hero_lit);
 
 	float lit = 0.0;
 	int best = -1;   // das Licht, das hier am stärksten scheint (für Ranken und Farbe)
@@ -194,6 +197,7 @@ void fragment() {
 		if (lamp_lit > 0.0 && lamp_occ.y > 0.5) {
 			lamp_lit *= shade(p, lamp_pos, lamp_occ);
 		}
+		lamp_lit *= mix(0.25, 1.0, night);   // am Tag hebt sich der Laternenkreis kaum ab (kein Fleck um den Helden)
 		if (lamp_lit > lit) {
 			lit = lamp_lit;
 			best = 48;
@@ -241,7 +245,7 @@ void fragment() {
 	float a = mix(strength, world_a, vis);
 	a *= mix(mix(0.8, 1.0, smoke), mix(0.86, 1.0, smoke), look_smoke);
 	float strict = max(max(in_view, back), in_village);
-	a = mix(a, mix(0.985, a, strict), view_only);
+	a = mix(a, mix(0.985, a, strict), view_only * (1.0 - hero_lit));
 
 	// Farbe der Finsternis: Ruß-Schwarz mit braunen Schwaden, die quellen (19. Chat). Bleibt so dunkel wie vorher –
 	// nur die Farbe der Dunkelheit selbst bewegt sich, darunter wird nichts sichtbar.

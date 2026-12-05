@@ -16,7 +16,7 @@
 
 ## Nächster Chat
 **19. Chat (5.12.): Dunkelheits-Look Teil 1 (Build #194) und Teil 2 (Build #196) gebaut, Absturz-Suche eingebaut,
-Nebel realistischer + Asche weicher (#198), dann Nebel weg + Asche in 3D (#199), Ascheregen wie Schnee (Build #200)** –
+Nebel realistischer + Asche weicher (#198), dann Nebel weg + Asche in 3D (#199), Ascheregen wie Schnee (#200), kein Schleier im Licht (Build #201)** –
 Abschnitte „Dunkelheits-Look, Teil 1/Teil 2“ und „Abstürze“ unten. **Zuerst Max fragen:** Ist das Spiel wieder
 abgestürzt? Was stand beim nächsten Start gelb unter „Letztes Mal: …“ (Gerät/Browser, wie lange gespielt)?
 Max zu den neuen Gegnern und den offenen Punkten aus dem 17. Chat: „Das passt schon grob – die kleineren Sachen heben wir
@@ -667,6 +667,16 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Kein schwarzer Schleier, wenn der Held im Licht steht (Max, 5.12., 19. Chat) – #201
+Max: „Um den Spieler ist noch der schwarze Schleier zu sehen – den soll man nur sehen, wenn er im Dunkeln ist.“
+Ursache: Das Blickfeld (180°, Test „Nur Blickfeld sichtbar“) machte auch am Feuer und am Tag alles hinter dem Helden
+schwarz; am Tag hob sich außerdem der Laternenkreis vom gedämpften Tageslicht ab.
+- `Lights.hero_in_light(hero)` (0 … 1): Licht fremder Quellen am Helden (ab dem äußeren Drittel des Kreises voll, nicht im
+  Schatten) oder Tageslicht. Steht er im Licht, gilt das Blickfeld nicht – **Bild** (Shader `hero_lit`, gleitet weich)
+  **und Logik** (`hero_can_see`) gleich: er sieht rundum, was hell ist. Im Dunkeln bleibt alles wie bisher.
+- Am Tag hebt sich die eigene Laterne kaum noch ab (nur Bild, 25 %).
+- `darkness_day` **0,7 → 0,45** (am Tag heller; im Werte-Menü „Dunkelheit am Tag“).
 
 ### Ascheregen wie Schnee (Wunsch Max, 5.12., 19. Chat) – #200
 Max: „Kann man die Asche so machen, als würde es Asche regnen? Etwas langsamer, von oben nach unten, wie Schnee.“
