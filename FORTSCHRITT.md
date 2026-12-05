@@ -18,7 +18,7 @@
 **Zuerst Max fragen:** Wie spielt es sich ohne Ausbaustufen (siehe Abschnitt „Ausbaustufen abgeschafft“)? Reihenfolge
 im Baumenü verständlich? Reichen die Wohnplätze (Feuer 6, Haus 2, Unterstand 4, Fachwerkhaus 6), kommen genug Bewohner?
 Belagerungen zu stark/schwach (+2 je Nacht)? Gasthaus ab Getreidefeld, Försterei ab Zimmerei, Pilzzucht ab Kräutergarten okay?
-Patrouillen-Ausrüstung (Wachhelm, Schild, Lederwams): Werte, Kosten, Bestellen im Menü verständlich? Halten
+Sichtfeld ohne Scheinwerfer (#171): so richtig? Laterne 5 m genug? Patrouillen-Ausrüstung (Wachhelm, Schild, Lederwams): Werte, Kosten, Bestellen im Menü verständlich? Halten
 Patrouillen jetzt genug aus?
 **Danach:** die Wünsche unten (neue Gegner, Dunkelheits-Look, Karte größer, mehr Skills).
 
@@ -624,6 +624,19 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Sichtfeld macht kein Licht mehr (Wunsch Max, 5.12., fünfzehnter Chat)
+Max: „Das Sichtfeld soll nur das sichtbar machen, was schon hell ist … vom Spieler geht kein Scheinwerfer los.“
+- Shader `darkness.gdshader`: Licht kommt nur noch von Lichtquellen (Feuer, Fackeln, Laternen, **eigene Laterne als
+  ganz normale runde Lichtquelle**) und vom Tageslicht (**am Tag überall**, kein 11-m-Kreis um den Helden mehr).
+  Das Blickfeld (180°, weich) und der Nahkreis hinten zeigen nur, was davon beleuchtet ist (`lit = Licht × Sicht`);
+  ganz nah im Dunkeln sieht der Held nichts mehr extra. Rauch und warmer Saum sitzen nur noch am Rand des Lichts,
+  nicht am Rand des Blickfelds.
+- Logik passend (`Lights.hero_can_see`): im Blickfeld nur, was im Licht steht oder bei Tag (statt `sight_near`/`day_sight`).
+  Türme/Bewohner sehen wie bisher (`can_see`).
+- **Laterne leuchtet weniger weit:** `lantern_radius_max` 8 → **5 m**, `lantern_radius_min` 2 → 1,5 m. Wirkt auch aufs
+  Spiel (Gegner scheuen das Licht, Wahnsinn im Dunkeln) – im Werte-Menü einstellbar.
+- Geprüft mit echten Testbildern (Nacht vor der Mauer, Tag): kein Lichtkegel mehr, Laternenkreis klein und rund.
 
 ### Ausrüstung für Patrouillen und Wachen (Wunsch Max, 4.12., fünfzehnter Chat)
 Ersetzt die pauschalen +50 % Leben der Patrouillen (`patrol_hp_factor` entfernt).

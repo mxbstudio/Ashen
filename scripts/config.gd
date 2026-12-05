@@ -52,8 +52,8 @@ var potions_refill_at_fire := true # am Feuer werden die Tränke wieder aufgefü
 
 # --- Laterne ---------------------------------------------------------------
 var lantern_burn_time := 180.0     # s volle Brenndauer
-var lantern_radius_max := 8.0      # m
-var lantern_radius_min := 2.0      # m
+var lantern_radius_max := 5.0      # m (fünfzehnter Chat, Max: „nicht so weit“ – vorher 8)
+var lantern_radius_min := 1.5      # m (vorher 2)
 var lantern_refill_seconds := 3.0  # s am Feuer von leer bis voll
 var dark_damage_bonus := 0.5       # +50 % Gegnerschaden außerhalb des Lichts
 

@@ -87,16 +87,18 @@ void fragment() {
 		float d = length(p - l.xy) + (smoke - 0.5) * edge_noise * min(r * 0.3, 1.8);
 		lit = max(lit, 1.0 - smoothstep(r * 0.65, r * 1.06, d));
 	}
-	float lamp_lit = 0.0;
+	// Die Laterne ist eine ganz normale, runde Lichtquelle am Helden (fünfzehnter Chat, Wunsch Max: kein Scheinwerfer).
 	if (lamp_r > 0.0) {
 		float dl = dist_h + (smoke - 0.5) * edge_noise * min(lamp_r * 0.3, 1.8);
-		lamp_lit = 1.0 - smoothstep(lamp_r * 0.4, lamp_r * 1.15, dl);   // weicher Rand der Laterne
+		lit = max(lit, 1.0 - smoothstep(lamp_r * 0.5, lamp_r * 1.1, dl));
 	}
-	// Tag: dunstige Sichtweite um den Helden
-	float day_r = day_sight;
-	float dh = dist_h + (smoke - 0.5) * edge_noise * 2.5;
-	float day_lit = (1.0 - smoothstep(day_r * 0.55, day_r * 1.1, dh)) * (1.0 - night);
-	lit = max(max(lit, max(lamp_lit, day_lit)) * in_view, max(back, lamp_lit * lamp_behind));
+	// Tag: Tageslicht ist überall (kein Kreis um den Helden mehr)
+	lit = max(lit, 1.0 - night);
+	// Sichtfeld (fünfzehnter Chat, Wunsch Max): macht nur sichtbar, was ohnehin hell ist – es erzeugt kein Licht.
+	// Vorn das Blickfeld, hinten nur der Nahkreis; beides zeigt nur Beleuchtetes.
+	float vis = max(in_view, back);
+	float light = lit;
+	lit = light * vis;
 
 	float strength = mix(day_dark, night_dark, night);
 	// im Dorf hinter der Mauer bleibt es etwas heller (dort wird gebaut und verwaltet)
@@ -109,10 +111,11 @@ void fragment() {
 	a *= mix(0.8, 1.0, smoke);   // Rauchschwaden: mal etwas dichter, mal etwas lichter
 
 	// Schwaden am Rand des Lichts: kalter, grauer Rauch, der hineinkriecht
-	float edge = smoothstep(0.0, 0.25, lit) * (1.0 - smoothstep(0.25, 0.9, lit));
+	// (am Rand des Lichts selbst, nicht am Rand des Sichtfelds – sonst sähe das Blickfeld wie ein Lichtkegel aus)
+	float edge = smoothstep(0.0, 0.25, light) * (1.0 - smoothstep(0.25, 0.9, light)) * vis * night;
 	float wisp = smoothstep(0.45, 0.8, n2);
 	// schwaches Glimmen ganz innen am Rand (warm), kaum sichtbar
-	float rim = smoothstep(0.55, 0.75, lit) * (1.0 - smoothstep(0.75, 0.98, lit));
+	float rim = smoothstep(0.55, 0.75, light) * (1.0 - smoothstep(0.75, 0.98, light)) * vis * night;
 	vec3 col = mix(dark_color, smoke_color, edge * wisp);
 	col = mix(col, rim_color, rim * 0.6);
 	ALBEDO = col;
