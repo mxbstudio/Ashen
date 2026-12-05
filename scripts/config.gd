@@ -884,6 +884,11 @@ var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 =
 var darkness_day := 0.7            # so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
 var village_sight := true          # 16. Chat (Max): Sicht und Schatten auch im Dorf – dort so dunkel wie draußen, Blickfeld gilt (false = altes dämmriges Dorf)
 var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
+# Dunkelheits-Look (Wunsch Max, 19. Chat: nur Optik, rauchig-braun-schwarz) – je Baustein an/aus (bei Ruckeln am Handy aus)
+var look_smoke := true             # lebende Schwaden in der Dunkelheit
+var look_tendrils := true          # Ranken greifen vom Rand ins Licht (mit Wahnsinn gieriger)
+var look_colors := true            # Lichtfarben je Lichtart: Kern gold, Mitte orange, Rand tiefrot
+var look_ash := true               # Asche und Glut in der Luft (nur im Licht sichtbar, am Tag schwach überall)
 var day_sight := 11.0              # m – am Tag sieht man so weit (Held, Türme, Bewohner); nachts nur, was im Licht steht
 var threat_range := 8.0            # m – kommt ein Gegner so nah auf einen Bewohner zu, wehrt der sich (vorher nicht)
 var hero_view_angle := 180.0       # Grad – so breit sieht der Held nach vorn (vierzehnter Chat, Wunsch Max; 360 = rundum)
