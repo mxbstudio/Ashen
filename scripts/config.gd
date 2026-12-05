@@ -890,6 +890,12 @@ var look_tendrils := false         # Ranken greifen vom Rand ins Licht (mit Wahn
 var look_colors := true            # Lichtfarben je Lichtart: Kern gold, Mitte orange, Rand tiefrot
 var look_ash_fall := 0.45          # m/s – so schnell rieselt die Asche herab (wie Schnee)
 var look_ash := true               # Asche und Glut in der Luft (nur im Licht sichtbar, am Tag schwach überall)
+# 20. Chat: Asche als echte 3D-Flocken (scripts/ash_fall.gd, shaders/ash.gdshader) statt im Dunkelheits-Shader gemalt
+var look_ash_count := 1000         # so viele Flocken gleichzeitig (weniger = schneller am Handy)
+var look_ash_size := 0.1           # m – Größe einer Flocke
+var look_ash_bright := 1.0         # Helligkeit der Flocken
+var look_ash_top := 5.5            # m – so hoch beginnen sie zu fallen
+var look_ash_lie := 3.5            # s – so lange liegen sie am Boden und verglimmen
 var look_halo := true              # Lichtschein um Flammen (Bodennebel auf Wunsch Max entfernt, 19. Chat)
 var look_halos := 10               # Lichtschein für so viele Lichter (die nächsten) – weniger = schneller (Handy)
 var look_react := true             # Nacht reagiert: Licht breitet sich aus/wird verschluckt, Belagerung dichter, Boss-Nacht rötlich

@@ -22,6 +22,7 @@ var _boss_shown := 0.0
 var _shown := {}
 var _fort: Node = null
 var _siege: Node = null
+var ash: MeshInstance3D = null       # Asche als 3D-Teilchen (20. Chat) – bekommt Lichter und Blickfeld von hier
 
 
 func _ready() -> void:
@@ -38,12 +39,15 @@ func _ready() -> void:
 	_buf.resize(MAX_LIGHTS)
 	_occ.resize(MAX_OCC)
 	_light_occ.resize(MAX_LIGHTS)
+	ash = MeshInstance3D.new()
+	ash.set_script(load("res://scripts/ash_fall.gd"))
+	add_child(ash)   # top_level: liegt fest in der Welt, folgt nicht der Maske
 
 
 func _process(_delta: float) -> void:
 	visible = Config.darkness
 	if not visible:
-		return
+		return   # Asche hängt als Kind mit dran und verschwindet mit
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
@@ -144,7 +148,6 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("look_smoke", 1.0 if Config.look_smoke else 0.0)
 	_mat.set_shader_parameter("look_tendrils", 1.0 if Config.look_tendrils else 0.0)
 	_mat.set_shader_parameter("look_colors", 1.0 if Config.look_colors else 0.0)
-	_mat.set_shader_parameter("look_ash", 1.0 if Config.look_ash else 0.0)
 	var mad := 0.0
 	if is_instance_valid(player) and player.get("madness") != null:
 		mad = clampf(player.madness.value / 100.0, 0.0, 1.0)
@@ -172,10 +175,18 @@ func _process(_delta: float) -> void:
 	_boss_shown = move_toward(_boss_shown, bs, _delta * 0.15)
 	_mat.set_shader_parameter("siege", _siege_shown)
 	_mat.set_shader_parameter("boss_night", _boss_shown)
-	_mat.set_shader_parameter("ash_fall", Config.look_ash_fall)
-	_mat.set_shader_parameter("tilt_on", 1.0 if Config.miniature else 0.0)
-	_mat.set_shader_parameter("tilt_inner", Config.miniature_inner)
-	_mat.set_shader_parameter("tilt_soft", Config.miniature_soft)
+	# Asche (20. Chat): dieselben Lichter (die nächsten zum Helden) und dasselbe Blickfeld
+	if ash:
+		var lp := Vector2(lamp.global_position.x, lamp.global_position.z) if lamp else Vector2.ZERO
+		ash.update(_buf, n, focus, lp, lamp_r, {
+			"view_dir": _view_dir,
+			"view_cos": cos(deg_to_rad(minf(Config.hero_view_angle, 360.0) * 0.5)),
+			"view_back": Config.hero_view_back,
+			"view_offset": Config.hero_view_offset,
+			"hero_lit": _hero_lit,
+			"lamp_all": 1.0 if Config.hero_lamp_all else 0.0,
+			"village_sight": 1.0 if Config.village_sight else 0.0,
+		})
 
 
 ## Art der Lichtquelle für die Lichtfarbe im Shader (19. Chat): 0 Feuer, 1 Fackel, 2 Torfeuer, 3 Laterne, 4 Leuchtfeuer.

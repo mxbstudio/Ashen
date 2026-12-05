@@ -782,6 +782,25 @@ Max' Wahl aus dem Entwurf: **nur Optik** (Sicht-Regeln im Spiel unverändert), B
 - Geprüft mit Testbildern (Godot 4.7.2, Xvfb, Compatibility): Nacht am Tor, Lagerfeuer mit Wahnsinn 95, Tag; keine
   Skriptfehler. Testszene `tests/shot.tscn` + `tests/shots.sh` (nicht im Git).
 
+### Asche als echte 3D-Teilchen (Wunsch Max, 5.12., 20. Chat)
+Max: „Asche wirkt nicht wirklich 3D.“ Die gemalte Asche im Dunkelheits-Shader ist **entfernt**; neu:
+`scripts/ash_fall.gd` + `shaders/ash.gdshader` (Kind von `darkness.gd`, bekommt von dort Lichter und Blickfeld).
+- **Bauweise:** ein Netz aus N kleinen Vierecken (N = `look_ash_count`), der Shader rechnet jede Flocke **ohne Zustand**
+  aus Zeit und Nummer aus (keine GPUParticles – läuft so sicher im Browser/am Handy, kaum Rechenlast). Flocken liegen
+  in einem an der Kamera ausgerichteten Kasten um den Helden und bleiben fest in der Welt (laufen nicht mit).
+- **Bewegung:** sinken wie Schnee (`look_ash_fall` 0,45 m/s, je Flocke 0,65–1,35×) aus ~`look_ash_top` 5,5 m, leichter
+  Wind, Pendeln, **Trudeln** (dreht sich, wird von der Kante schmal, blitzt flach kurz auf). **Landen** am Boden, liegen
+  ~`look_ash_lie` 3,5 s und verglimmen (Glutflocken glimmen pulsierend aus), dann fängt die Flocke oben woanders neu an.
+- **Räumlich:** echter Tiefentest – Dächer, Mauer, Türme, Bäume verdecken Flocken dahinter; nahe Flocken größer
+  (Kamera ist orthografisch, daher nachgebildet); außerhalb des scharfen Tilt-Shift-Streifens und weit vor/hinter dem
+  Helden werden sie zu **weichen, großen Scheiben** (wie Lichtpunkte außer Fokus).
+- **Licht:** nur sichtbar, wo Licht sie in ihrer Höhe trifft (12 nächste Lichter + Laterne, ohne Schatten), Blickfeld
+  wie bei der Dunkelheit; nahe Flammen warm gefärbt, 14 % sind **Glut** und glühen orange auf. Am Tag schwach überall.
+- **Werte-Menü (Sicht):** „Look: Asche“ an/aus, „fällt m/s“, **„Anzahl Flocken“ (Standard 1000, 0–3000; weniger =
+  schneller am Handy)**, „Größe“ 0,1 m, „Helligkeit“, „Fallhöhe“, „liegt am Boden s“.
+- Grenzen: am PC im Querformat ist der Kasten breiter -> Flocken lichter verteilt (dann Anzahl erhöhen). Keine Schatten
+  auf Flocken (zu teuer). Geprüft mit Testbildern (Feuer nachts, Laterne im Wald, Tag, Verdeckung am Tor).
+
 ### Neue Gegner und abwechslungsreichere Belagerungen (Wunsch Max, 5.12., 18. Chat) – #191
 Entwurf im Chat abgesegnet (Max: „Passt alles. Setze alles direkt um“ – auch die Sturmleitern). Kein Untergraben.
 **Angriffsformen** (`siege.gd`, `FORMS`, `pick_form()`): Jede Belagerung zieht eine Form; die **erste Hälfte** der Angreifer
