@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (fünfzehnter Chat, Build #174): **Sicht nur durch echtes Licht** (Sichtfeld hellt nichts auf, überall gleiche Grund-Dunkelheit, eigener Laternenkreis 5 m rundum, Test-Modus „nur Blickfeld sichtbar“), **Ausbaustufen abgeschafft** – Gebäude werden baubar, sobald die Gebäude davor stehen (Whiteboard „Stammbaum“), Baumenü in Gruppen mit grauen Einträgen „braucht: …“, Bewohner nach **Wohnplätzen**, Belagerungen wachsen nur noch mit der Nacht; **Ausrüstung für Patrouillen und Wachen** (Wachhelm, Schild, Lederwams – bestellen, bleibt beim Tod zu 60 % liegen) statt +50 % Leben. Davor (vierzehnter Chat, Build #166): **echte Klänge von Splice** (14 Klänge × 3 Kandidaten, Max: „passen erstmal so“ = jeweils Kandidat 1) + **Klang-Menü** (Knopf „Klänge“ oben rechts: auswählen, anhören, Lautstärke), **Sichtfeld 180°** (von der Mitte aus sanft dunkler, bei ±90° schwarz; Feuer/Fackeln nur im Blickfeld sichtbar), Patrouillen nur defensiv und zäher, kleiner Wachturm sieht 10 m und trifft härter, Rufe über den Köpfen kleiner. Davor (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (sechzehnter Chat, Build #182): **Schatten „Weg 2“** – Bäume, Felsen und Gebäude werfen Schatten in der Dunkelheit, dahinter ist es so dunkel wie ohne Licht, und das zählt auch im Spiel (Gegner unsichtbar, Türme/Bewohner sehen sie nicht); **Sicht und Schatten auch im Dorf** (so dunkel wie draußen), **Dorf 20 m tiefer**, **kleiner Wachturm mit 3 Turmwachen** und ohne Begrenzung, Laufgeschwindigkeiten gezähmt, ruhende Gebäude bringen ihre Ware selbst ins Lager, Gerberei-Fehler behoben, kein Sammeln während die Leiste kämpft. **Als Nächstes: Wege im Dorf.** Davor (fünfzehnter Chat, Build #174): **Sicht nur durch echtes Licht** (Sichtfeld hellt nichts auf, überall gleiche Grund-Dunkelheit, eigener Laternenkreis 5 m rundum, Test-Modus „nur Blickfeld sichtbar“), **Ausbaustufen abgeschafft** – Gebäude werden baubar, sobald die Gebäude davor stehen (Whiteboard „Stammbaum“), Baumenü in Gruppen mit grauen Einträgen „braucht: …“, Bewohner nach **Wohnplätzen**, Belagerungen wachsen nur noch mit der Nacht; **Ausrüstung für Patrouillen und Wachen** (Wachhelm, Schild, Lederwams – bestellen, bleibt beim Tod zu 60 % liegen) statt +50 % Leben. Davor (vierzehnter Chat, Build #166): **echte Klänge von Splice** (14 Klänge × 3 Kandidaten, Max: „passen erstmal so“ = jeweils Kandidat 1) + **Klang-Menü** (Knopf „Klänge“ oben rechts: auswählen, anhören, Lautstärke), **Sichtfeld 180°** (von der Mitte aus sanft dunkler, bei ±90° schwarz; Feuer/Fackeln nur im Blickfeld sichtbar), Patrouillen nur defensiv und zäher, kleiner Wachturm sieht 10 m und trifft härter, Rufe über den Köpfen kleiner. Davor (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,19 +15,21 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Als Nächstes: Schatten „Weg 2“ (Max hat entschieden)** – Bäume (und Felsen/Gebäude?) werfen Schatten **in der
-Dunkelheits-Maske**: hinter einem Baum ist es so dunkel wie ohne Licht, und das zählt auch im Spiel (Gegner dort
-unsichtbar, `Lights.hero_can_see`/`can_see`/`light_level` müssen dieselben Schatten kennen). Max: „das Licht geht durch die
-Bäume durch“. Plan: Bäume als Kreise (Stamm-Radius) an den Shader geben (nur die ~30 nächsten zur Kamera), für jede
-Lichtquelle (nur die ~8 nächsten zum Helden) prüfen, ob die Strecke Licht → Bildpunkt einen Baumkreis schneidet; weicher
-Rand. **Leistung am Handy messen** (Max hatte 36 FPS bei #172), notfalls weniger Lichter/Bäume. Zuerst klären: auch
-Felsen und Gebäude als Schattenwerfer? Wie weich/lang sollen die Schatten sein? Code: `shaders/darkness.gdshader`,
-`scripts/darkness.gd` (füllt die Lichterliste), `scripts/light_system.gd`, Bäume in `scripts/forest.gd`.
+**Als Nächstes: Wege im Dorf** (Wunsch Max, 16. Chat – „eine Mischung“): (1) **Wege selbst bauen** – Eintrag „Weg“ im
+Baumenü, Feld für Feld (2 × 2 m Raster) legen, kostet etwas Stein, Bewohner laufen darauf schneller (z. B. +25 %), darauf
+darf nichts gebaut werden – zur Ordnung des Dorfs; **und** (3) **Trampelpfade entstehen von selbst**, wo Bewohner oft
+laufen (Optik + etwas schneller, verblassen wieder). Vor dem Bauen mit Max klären: Kosten, Tempo-Bonus, Bedienung beim
+Legen (ziehen wie beim Feld?), können Trampelpfade zu echten Wegen ausgebaut werden?
+**Erledigt (16. Chat): Schatten „Weg 2“** – siehe Abschnitt „Schatten Weg 2“ unten. Max: „Schatten ist super so.“
+Noch offen: FPS am Handy mit Schatten an/aus? Max: Mauer und Tor brauchen erstmal keinen Schatten (Ruinen: offen).
+**Neu (16. Chat, #181):** nicht gleichzeitig kämpfen und sammeln, Sicht + Schatten im Dorf wie draußen, Dorf 20 m tiefer,
+keine Begrenzung für kleine Wachtürme (Abschnitt unten).
+**Neu (16. Chat, #180):** 3 Turmwachen je kleinem Wachturm, Laufgeschwindigkeiten gezähmt; Fehler aus #179 behoben (Abschnitt unten).
+**Neu (16. Chat, #179):** ruhende Gebäude – ein Bewohner bringt die liegen gebliebene Ware selbst ins Lager (Abschnitt unten).
+**Fehler behoben (16. Chat, #178):** Gerberei zeigte „Leder fehlt“ und blieb stehen – siehe Abschnitt unten.
+Max (16. Chat): Test-Modus „Nur Blickfeld sichtbar“ **bleibt an**.
 
-**Zuerst Max fragen:**
-- **Test-Modus „Nur Blickfeld sichtbar“** (`hero_view_only`, Werte-Menü, in #174 **an**): hinter dem Helden ist alles
-  schwarz (auch Licht und der eigene Laternenkreis; nur 1,2 m Nahkreis und das Dorf bleiben). Behalten oder aus?
-  Hinweis: mit „an“ ist der eigene Laternenkreis hinten wieder abgeschnitten (sieht vorn wieder etwas wie ein Halbkreis aus).
+**Noch offen aus dem 15. Chat:**
 - Sicht #173/#174 so richtig? Am Tag draußen zu dunkel (`darkness_day` 0,7)? Laterne 5 m genug?
 - Ohne Ausbaustufen (#169): Reihenfolge im Baumenü verständlich, reichen die Wohnplätze (Feuer 6, Haus 2, Unterstand 4,
   Fachwerkhaus 6), Belagerungen (+2 je Nacht)? Gasthaus ab Getreidefeld, Försterei ab Zimmerei, Pilzzucht ab Kräutergarten?
@@ -637,6 +639,71 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Kämpfen statt sammeln, Sicht im Dorf, Dorf tiefer, Wachtürme ohne Begrenzung (Wunsch Max, 5.12., 16. Chat) – #181
+- **Nicht gleichzeitig schießen und sammeln:** Solange die Skill-Leiste kämpft (Gegner in Reichweite), ruht das Sammeln
+  (`player._gather`: `skill_bar.running and not skill_bar.waiting`). Der Fortschritt bleibt, es geht weiter, sobald
+  kein Gegner mehr in Reichweite ist. (Kampf hat Vorrang – so steht man nicht wehrlos am Baum.)
+- **Sicht und Schatten im Dorf** (Max: „wie draußen“): `village_sight` (Werte-Menü, Standard an) – im Dorf gelten
+  Blickfeld, Test-Modus „Nur Blickfeld“ und die Grund-Dunkelheit wie draußen (vorher höchstens 0,55 und immer sichtbar).
+  Logik passend: `can_see`/`hero_can_see` ohne Dorf-Ausnahme. Achtung: mit „Nur Blickfeld“ an verschwindet auch das
+  große Feuer, wenn man wegschaut.
+- **Dorf 20 m tiefer:** `CAMP_MAX_Z` 26 → **46**, `BUILD_MAX.y` 24 → **44**; der Hain hinter dem Lager (Bäume, Pilzstellen,
+  `ZoneDefs.GROVE`) rückt mit nach hinten (z 37–46), Bach und Bebauungsgrenze mit. Die frühere Hain-Fläche (z 16–27, Mitte)
+  ist jetzt bebaubar. Baum-Nummern bleiben gleich (Spielstände passen).
+- **Kleine Wachtürme ohne Begrenzung** (`outposts_max` 4 → 99; nur der Mindestabstand 8 m bleibt). Max fand keinen
+  mehr – vermutlich waren 4 gebaut (dann verschwand der Eintrag mit „alle 4 gebaut“).
+
+### Kleiner Wachturm: 3 Turmwachen, Laufgeschwindigkeiten gezähmt (Wunsch Max, 5.12., sechzehnter Chat) – #180
+- **Kleiner Wachturm:** `outpost_guards` **3** Plätze (vorher 1). Jede Turmwache oben schießt selbst, mit eigenem Takt
+  (`building._guard_timers`, `_outpost_target()`), Pfeil fliegt von ihrem Platz ab; drei Plätze nebeneinander auf der
+  Plattform (`watch_top()`). Zu mehreren zünden sie die erloschene Fackel schneller wieder an. Alte Spielstände: Wachtürme
+  mit 1 Platz werden beim Laden einmal auf 3 gestellt (Gebäude im Speicherstand jetzt mit `"v": 2`).
+  Geprüft: alle drei steigen hinauf und treffen (ungeübt je ~4 s Takt).
+- **Laufgeschwindigkeit** (Max: „manche sind echt extrem schnell“): Ursache waren Träger mit viel Übung im Tragen
+  (+10 % je Stufe, bis +50 %) und Eigenschaft „Flink“ (×1,3) zusammen – bis ~5 m/s statt 2,6 m/s (der Held läuft 6).
+  Jetzt: Tragen-Übung `carry_skill_speed` **+4 %** je Stufe (höchstens +20 %), „Flink“ `trait_fast` **×1,15**.
+  Schnellster Träger ~3,4 m/s. Beides im Werte-Menü (bei „Bewohner-Stimmung“), Turmwachen bei den Gegner-Werten.
+- **Fehler aus #179 behoben:** Holte ein Bewohner einen Pfeilhaufen ab, gab es einen Skriptfehler (`resting` fehlt am
+  Pfeilhaufen) – jetzt geprüft mit `b.get("resting")`.
+
+### Ruhende Gebäude: Ware wird selbst ins Lager gebracht (Wunsch Max, 5.12., sechzehnter Chat) – #179
+Max: „Wenn ein Gebäude nichts zu tun hat, aber auf seinen Waren sitzt, bringt einer der Bewohner die Waren selbst ins Lager.“
+Bisher: Ein ruhendes Gebäude lässt seine Arbeiter frei; die Ware holte nur ein ganz freier Bewohner ab (die sind meist als
+Helfer draußen) – sie blieb liegen. Jetzt (`fortress._resting_carrier()`, aufgerufen in `_find_carrier()`): ruht das
+Gebäude, bringt die Ware (schon ab 1 Stück) zuerst **wer zuletzt dort gearbeitet hat** (`building.last_workers`), sonst
+ein freier Helfer im Dorf, sonst der nächste Bewohner im Dorf, der gerade tragen kann (auch aus einem anderen Gebäude,
+nur für diesen einen Gang). Nur zur Arbeitszeit, nur drinnen, nicht wenn das Lager für die Ware voll ist.
+Geprüft mit Testskript (ruhende Gerberei mit 2 Leder → nach ~4 s im Lager).
+
+### Fehler: Gerberei „Leder fehlt“ (Rückmeldung Max, 5.12., sechzehnter Chat) – #178
+War bei der Gerberei Ausrüstung bestellt (Lederstiefel, Lederhandschuhe, Lederwams), wollte sie zuerst die Ausrüstung
+machen – die braucht aber Leder, das nur die Gerberei selbst herstellt: sie wartete für immer. Jetzt
+(`building._lacks_own_output()` in `my_recipe()`): fehlt einer Bestellung genau die eigene Ware der Werkstatt, macht sie
+zuerst diese (Gerberei gerbt Leder aus Häuten + Salz), danach die Ausrüstung. Gilt genauso für die Schmiede (falls eine
+Bestellung Werkzeug bräuchte) und für bestellte Wach-Ausrüstung. Geprüft mit Testskript (Lager 0 Leder → Leder-Rezept,
+5 Leder → Stiefel).
+
+### Schatten „Weg 2“ (Wunsch Max, 5.12., sechzehnter Chat) – #177
+Max: „Bäume werfen Schatten in der Dunkelheit selbst – hinter einem Baum ist es so dunkel wie ohne Licht, und das zählt
+auch im Spiel.“ Entscheidungen Max: **Bäume, Felsen und Gebäude**; Breite **mittel mit weichem Rand**; Schatten reicht
+**bis zum Ende des Lichts**; Test-Modus „Nur Blickfeld sichtbar“ bleibt an.
+- Schattenwerfer sind Kreise am Boden: Baum `shadow_tree_r` **0,3 m** (nur stehende Bäume, keine Stümpfe/Setzlinge),
+  Fels Größe × `shadow_rock_k` **0,8** (schrumpft beim Abbauen), Gebäude kürzere Seite × `shadow_building_k` **0,45**
+  (nur fertige, geschlossene Gebäude – keine Felder, Gärten, Gehege, Teich, Festplatz, Friedhof, kleiner Wachturm).
+  Mauer, Tor und Ruinen werfen (noch) keinen Schatten. Steckt ein Licht im Werfer (Fackel am Gebäude, Turm-Fackel),
+  wirft dieser für dieses Licht keinen Schatten; Stellen im Werfer selbst (Stamm, Dach) liegen nicht im eigenen Schatten.
+- **Eine gemeinsame Rechnung für Bild und Spiel:** `Lights.occluders_for(quelle)` baut einmal pro Bild je Licht die
+  Liste der Werfer (die `shadow_per_light` **14** nächsten zum Licht); `Lights.in_shadow()`/`lights_up()` nutzen sie in
+  `light_level`, `is_lit`, `hero_can_see` und neu `fixed_light_at` (enemy_sight). Felsen/Gebäude melden sich mit
+  `Lights.register_occluder()` an (Raster 4 m, Methode `shadow_radius()`), Bäume liefert `forest.shadow_circles()`.
+- Shader: `darkness.gd` gibt die Werfer der Helden-Laterne und der `shadow_lights` **12** nächsten Lichter an den Shader
+  (`occ[96]`, `light_occ[48]`); gerechnet wird nur, wo das Licht überhaupt zählt. Weicher Rand `shadow_soft` **0,5**
+  (nach hinten breiter). Weiter entfernte Lichter zeigen im Bild keine Schatten, in der Logik schon (fällt kaum auf).
+- Werte-Menü (Sicht): „Schatten an/aus“, „Schatten: Breite Baum“, „Schatten: Weichheit“, „Schatten: Lichter im Bild“
+  (weniger = schneller am Handy).
+- Leistung: im Test-Renderer (Software) kein messbarer Unterschied an/aus; `light_level` ~7 µs statt ~5 µs je Aufruf.
+  **Am Handy noch nicht gemessen** – Max fragen.
 
 ### Sichtfeld macht kein Licht mehr (Wunsch Max, 5.12., fünfzehnter Chat)
 Max: „Das Sichtfeld soll nur das sichtbar machen, was schon hell ist … vom Spieler geht kein Scheinwerfer los.“

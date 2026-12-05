@@ -14,7 +14,7 @@ const WALL_THICK := 3.0
 const WALL_HEIGHT := 12.0          # so hoch sieht sie aus …
 const WALL_BLOCK_HEIGHT := 3.0     # … aber nur so hoch ist sie für Sichtlinien (der Wachturm sieht darüber)
 const WALL_SEG := 6.0              # Länge eines Mauerstücks (jedes wird einzeln durchsichtig)
-const CAMP_MAX_Z := 26.0           # Südrand des Lagers
+const CAMP_MAX_Z := 46.0           # Südrand des Lagers (16. Chat, Wunsch Max: 20 m tiefer, vorher 26)
 const CAMP_HALF_X := 48.0          # Lager reicht seitlich bis x = ±48 (Wunsch Max 30.11.: mehr Platz zum Bauen; vorher ±30)
 const OUT_MIN := Vector2(-30, -92) # Außengebiet (x, z)
 const OUT_MAX := Vector2(30, -12)
@@ -324,8 +324,8 @@ func _process(delta: float) -> void:
 
 
 ## Hinter dem Lager (Süden): ein kleiner Hain mit Pilzstellen – sicher, aber weit vom Feuer.
-const BACK_GROVE_MIN_Z := 17.0
-const BACK_FOOD := [Vector3(-21, 0, 21), Vector3(-9, 0, 23.5), Vector3(12, 0, 22), Vector3(23, 0, 19.5)]
+const BACK_GROVE_MIN_Z := 37.0     # 16. Chat: Hain mit dem Lager 20 m nach hinten gerückt (vorher 17)
+const BACK_FOOD := [Vector3(-21, 0, 41), Vector3(-9, 0, 43.5), Vector3(12, 0, 42), Vector3(23, 0, 39.5)]
 
 
 func _back_grove(rng: RandomNumberGenerator) -> Array:

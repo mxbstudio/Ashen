@@ -9,7 +9,7 @@ const NAMES := ["Hanna", "Jorin", "Mara", "Tilo", "Greta", "Anselm", "Wiebke", "
 
 ## Eigenschaften: [Name, Wirkung]
 const TRAITS := {
-	"flink": ["Flink", "läuft draußen 30 % schneller"],
+	"flink": ["Flink", "läuft 15 % schneller"],
 	"kraeftig": ["Kräftig", "trägt 2 mehr pro Gang"],
 	"zaeh": ["Zäh", "+50 % Leben"],
 	"schuetze": ["Guter Schütze", "Bogen und Mauer: doppelter Schaden"],

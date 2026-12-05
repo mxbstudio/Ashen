@@ -22,9 +22,9 @@ const ZONES := [
 
 ## Der Hain hinter dem Lager (Süden): sicher hinter der Mauer, immer „hell“, kein Fackelpfahl.
 ## Bäume und Pilzstellen legt world.gd an (_back_grove, BACK_FOOD); hier nur die Daten für die Einteilung.
-const GROVE := {"id": "hain", "name": "Hain hinter dem Lager", "torch": null, "center": Vector3(0, 0, 21),
+const GROVE := {"id": "hain", "name": "Hain hinter dem Lager", "torch": null, "center": Vector3(0, 0, 41),
 		"trees": 1, "rocks": 0, "food": [Vector3.ZERO]}
-const GROVE_MIN_Z := 16.0          # nur Bäume südlich davon gehören zum Hain
+const GROVE_MIN_Z := 36.0          # nur Bäume südlich davon gehören zum Hain
 
 
 ## Alle Arbeitsorte für Holzfäller und Sammler: zuerst der sichere Hain, dann die Zonen draußen.

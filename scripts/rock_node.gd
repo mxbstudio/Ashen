@@ -52,6 +52,21 @@ func _ready() -> void:
 	add_child(_label)
 
 
+## Schatten (16. Chat): solange Stein da ist, wirft der Fels einen Schatten (wird beim Abbauen kleiner).
+func shadow_radius() -> float:
+	if amount <= 0 or _mesh == null:
+		return 0.0
+	return radius * Config.shadow_rock_k * _mesh.scale.x
+
+
+func _enter_tree() -> void:
+	Lights.register_occluder.call_deferred(self)
+
+
+func _exit_tree() -> void:
+	Lights.unregister_occluder(self)
+
+
 func is_available() -> bool:
 	return amount > 0
 

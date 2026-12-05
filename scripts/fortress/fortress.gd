@@ -866,6 +866,8 @@ func _find_carrier(q: Dictionary) -> Node3D:
 		for w in b.workers:
 			if is_instance_valid(w) and w.can_carry():
 				return w
+	if b != stockpile and b.get("resting") == true:   # nur Gebäude (Pfeilhaufen haben kein „ruht“)
+		return _resting_carrier(b)
 	# Ware zum Verarbeiten (Kochstelle: Getreide, Werkstatt: Holz): ist kein Träger frei, holt ein Arbeiter sie selbst
 	var dst = q["to"]
 	if b == stockpile and dst != stockpile and dst.built:
@@ -873,6 +875,29 @@ func _find_carrier(q: Dictionary) -> Node3D:
 			if is_instance_valid(w) and w.can_carry():
 				return w
 	return null
+
+
+## Wunsch Max (16. Chat): Ein Gebäude hat nichts zu tun, sitzt aber auf seinen Waren – dann bringt einer der Bewohner
+## sie selbst ins Lager: zuerst wer zuletzt dort gearbeitet hat, sonst ein freier Helfer im Dorf, sonst der nächste
+## Bewohner im Dorf, der gerade tragen kann (auch einer, der in einem anderen Gebäude arbeitet – nur für den einen Gang).
+func _resting_carrier(b: Node3D) -> Node3D:
+	for w in b.workers + b.last_workers:
+		if is_instance_valid(w) and residents.has(w) and w.can_carry():
+			return w
+	var src: Vector3 = b.global_position
+	var best: Node3D = null
+	var best_d := INF
+	var best_free := false
+	for r in residents:
+		if not r.can_carry() or (r.has_zone_job() and not r.auto_job):
+			continue
+		var free: bool = r.is_free()
+		var d: float = r.global_position.distance_squared_to(src)
+		if (free and not best_free) or (free == best_free and d < best_d):
+			best = r
+			best_d = d
+			best_free = free
+	return best
 
 
 ## Wie viel liegt gerade nicht im Lager: an Gebäuden zum Abholen und unterwegs in Händen.
@@ -1214,7 +1239,7 @@ func build(b: Node3D) -> void:
 
 const GRID := 2.0                  # Rasterfeld 2 × 2 m
 const BUILD_MIN := Vector2(-46, -10)   # Baugebiet hinter der Mauer (x, z; Wunsch Max 30.11.: breiter, vorher ±28) …
-const BUILD_MAX := Vector2(46, 24)     # … in der Mitte bis zum Hain im Süden, an den Seiten neben dem Hain bis z = 24
+const BUILD_MAX := Vector2(46, 44)     # … bis zum Hain im Süden (16. Chat, Wunsch Max: 20 m tiefer, vorher z = 24)
 ## Fester Kern: hier darf nichts gebaut werden (x0, z0, x1, z1)
 const CORE_AREAS := [
 	[-5.0, -5.0, 5.0, 5.0],        # Feuer und der Platz drumherum
@@ -1223,8 +1248,8 @@ const CORE_AREAS := [
 	[-5.6, -10.0, -2.4, -8.0],     # Übungsplatz
 	[3.4, -10.6, 6.6, -8.2],       # Platz für die Torverstärkung (Etappe 10, GATEWORK_POS)
 	[-11.4, -9.8, -9.2, 3.4],      # Gräber an der Westmauer
-	[-29.5, 16.0, 29.5, 27.0],     # der Hain hinter dem Lager
-	[39.6, -10.5, 42.4, 27.0],     # der Bach an der Ostseite (Etappe 9, world.STREAM_X)
+	[-29.5, 36.0, 29.5, 47.0],     # der Hain hinter dem Lager (16. Chat: 20 m nach hinten)
+	[39.6, -10.5, 42.4, 47.0],     # der Bach an der Ostseite (Etappe 9, world.STREAM_X)
 	[-42.8, 2.2, -39.2, 5.8],      # die Solequelle an der Westseite (world.SOLE_POS)
 ]
 ## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Gasthaus, Karrenschuppen).
@@ -1896,6 +1921,8 @@ func _assign_jobs() -> void:
 			r.set_zone_job("", "")
 	# 1b. Gebäude: Tote und Überzählige raus; ruhende Gebäude lassen ihre Arbeiter frei
 	for b in buildings:
+		if b.resting and not b.workers.is_empty():
+			b.last_workers = b.workers.duplicate()   # sie bringen die liegen gebliebene Ware weg (16. Chat)
 		var list: Array[Node3D] = []
 		for w in b.workers:
 			if residents.has(w) and not b.resting and (not w.has_zone_job() or w.zone_id.begins_with("b:")) \

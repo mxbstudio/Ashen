@@ -141,7 +141,7 @@ func _collect() -> Dictionary:
 	for b in fortress.buildings:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
-				"progress": b.progress, "ruin": b.ruin_id})
+				"progress": b.progress, "ruin": b.ruin_id, "v": 2})
 		if b.has_cells():
 			var e: Dictionary = d["fort"]["buildings"].back()
 			e["cells"] = [b.cells.x, b.cells.y]
@@ -445,6 +445,8 @@ func _apply_buildings(saved) -> void:
 		for i in lvl:
 			b.improve()
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()
+		if b.kind == "outpost" and int(e.get("v", 1)) < 2:
+			b.wanted = b.capacity()   # 16. Chat: früher passte nur 1 Turmwache hinauf, jetzt 3 – alte Stände einmal auffüllen
 		b.progress = float(e.get("progress", 0.0))
 		for k in e.get("output", {}):
 			b.output[str(k)] = float(e["output"][k])

@@ -334,6 +334,8 @@ var miniature_soft := 0.3          # Übergang: so weit (Bildhöhe) nimmt die Un
 var skill_xp_base := 90.0          # s Übung für Stufe 1; Stufe n braucht base × (1 + 2 + … + n) s (Stufe 5: 1350 s)
 var skill_bonus := 0.1             # je Stufe so viel schneller (+10 %)
 var skill_max := 5
+var carry_skill_speed := 0.04      # 16. Chat: Übung im Tragen macht nur so viel schneller je Stufe (vorher 10 %, Träger waren bis +50 % schneller)
+var trait_fast := 1.15             # 16. Chat: Eigenschaft „Flink“ läuft so viel schneller (vorher 1,3)
 var combat_xp_per_shot := 3.0      # Kampf-Übung je Schuss (wie 3 s Training am Übungsplatz)
 # --- Eigener Garten am Haus (Wunsch Max, ersetzt den Hausgarten als Gebäude) ---
 var home_garden_build_time := 20.0 # s Arbeit, bis der Garten angelegt ist
@@ -414,7 +416,7 @@ var cost_tower_stone := 4          # Wachturm braucht zusätzlich Stein
 # Kleiner Wachturm draußen vor der Mauer (Wunsch Max, 4.12.): Baustelle, 1 Turmwache, Fackel oben
 var cost_outpost := 8              # Holz
 var cost_outpost_stone := 4
-var outposts_max := 4
+var outposts_max := 99             # 16. Chat (Max): keine Begrenzung mehr (vorher 4) – nur Mindestabstand outpost_gap
 var outpost_range := 13.0          # m (vierzehnter Chat: 12 → 13)
 var outpost_sight := 10.0          # m – so weit sieht die Turmwache Gegner auch im Dunkeln (vierzehnter Chat)
 var outpost_damage := 8.0         # vierzehnter Chat: 5 → 8 (Max: „nicht besonders stark“)
@@ -423,6 +425,7 @@ var outpost_light := 6.5           # m Lichtkreis der Fackel oben (dreizehnter C
 var outpost_torch_fuel := 40.0     # s – so viel Brenndauer kann ein Lichtfresser oben wegsaugen, dann ist sie aus (bis die Turmwache sie wieder anzündet)
 var outpost_relight := 30.0        # s – so lange braucht die Turmwache, bis sie die erloschene Fackel wieder angezündet hat
 var outpost_gap := 8.0             # m Mindestabstand zwischen zwei kleinen Wachtürmen
+var outpost_guards := 3           # 16. Chat (Max): so viele Turmwachen passen auf einen kleinen Wachturm (vorher 1), jede schießt selbst
 var outpost_cover := 0.5           # die Turmwache oben nimmt nur so viel Schaden
 var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Balancing 30.11. wieder 3)
 var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (vorher 120)
@@ -793,6 +796,7 @@ var sight_range := 24.0            # m – weiter weg sieht man nichts (auch kei
 var darkness := true               # Dunkelheits-Maske an (false = altes Bild; Sicht-Regeln gelten trotzdem)
 var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 = schwarz)
 var darkness_day := 0.7            # so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
+var village_sight := true          # 16. Chat (Max): Sicht und Schatten auch im Dorf – dort so dunkel wie draußen, Blickfeld gilt (false = altes dämmriges Dorf)
 var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
 var day_sight := 11.0              # m – am Tag sieht man so weit (Held, Türme, Bewohner); nachts nur, was im Licht steht
 var threat_range := 8.0            # m – kommt ein Gegner so nah auf einen Bewohner zu, wehrt der sich (vorher nicht)
@@ -804,6 +808,15 @@ var hero_view_only := true         # Test (Max, 15. Chat): außerhalb des Blickf
 var hero_lamp_all := true          # 15. Chat: eigener Laternenkreis rundum sichtbar (sonst nur im Blickfeld = wirkt wie Scheinwerfer)
 var hero_view_offset := 0.0        # m – Blickfeld beginnt so weit hinter dem Helden
 var hero_view_back := 1.2          # m – so nah merkt er auch, was hinter ihm ist
+# Schatten „Weg 2“ (Wunsch Max, 16. Chat): Bäume, Felsen und Gebäude werfen Schatten in der Dunkelheit – dahinter ist
+# es so dunkel wie ohne Licht, und das zählt auch im Spiel (Gegner dort unsichtbar, Türme/Bewohner sehen sie nicht).
+var shadows := true                # Schatten an (false = Licht geht durch alles hindurch)
+var shadow_tree_r := 0.3           # m – so breit (Halbmesser) ist der Schatten eines Baums (Stamm unten 0,3 m)
+var shadow_rock_k := 0.8           # Felsen: Schatten-Halbmesser = Felsgröße × das
+var shadow_building_k := 0.45      # Gebäude: Schatten-Halbmesser = kürzere Seite × das (als Kreis angenähert)
+var shadow_soft := 0.5             # wie weich der Rand ist (größer = weicher; wird nach hinten weicher)
+var shadow_lights := 12            # nur so viele Lichter (die nächsten zum Helden) zeigen im Bild Schatten (Leistung)
+var shadow_per_light := 14         # höchstens so viele Schattenwerfer je Licht (die nächsten zum Licht)
 var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die glühenden Augen
 
 # --- Kamera ----------------------------------------------------------------

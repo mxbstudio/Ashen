@@ -128,6 +128,23 @@ func plant_near(at: Vector3, radius: float) -> bool:
 	return true
 
 
+## Schatten „Weg 2“ (16. Chat): stehende Bäume im Umkreis als Kreise (x, z, Halbmesser) an `out` anhängen.
+## Stümpfe und Setzlinge werfen keinen Schatten. Abgefragt von Lights.occluders_for().
+func shadow_circles(at: Vector2, radius: float, out: Array) -> void:
+	var c := Vector2i(floori(at.x / CELL), floori(at.y / CELL))
+	var r := int(ceil(radius / CELL))
+	var rad := Config.shadow_tree_r
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			var key := Vector2i(c.x + dx, c.y + dz)
+			if not _grid.has(key):
+				continue
+			for i in _grid[key]:
+				if _wood[i] <= 0 or _grow.has(i):
+					continue
+				out.append(Vector3(_pos[i].x, _pos[i].z, rad))
+
+
 func growing() -> int:
 	return _grow.size()
 

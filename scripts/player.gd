@@ -702,6 +702,11 @@ func _gather(delta: float) -> void:
 			_full_warned = true
 			get_tree().call_group("hud", "toast", "Trage voll (%d)" % Config.carry_capacity)
 		return
+	if skill_bar.running and not skill_bar.waiting:
+		# 16. Chat (Max): nicht gleichzeitig schießen und sammeln – solange die Leiste kämpft, ruht das Sammeln
+		# (der Fortschritt bleibt erhalten und läuft weiter, sobald kein Gegner mehr in Reichweite ist)
+		_ring().hide_ring()
+		return
 	var kind: String = ("stone" if node.is_in_group("rocks") else node.kind) if node else "wood"
 	var fort := get_tree().get_first_node_in_group("fortress")
 	var need: float = Config.gather_seconds * (fort.tool_factor(kind) if fort else 1.0)   # Werkzeuge

@@ -4,10 +4,14 @@
 extends MeshInstance3D
 
 const MAX_LIGHTS := 48
+const MAX_OCC := 96          # Schattenwerfer insgesamt im Shader (16. Chat)
+const MAX_OCC_PER_LIGHT := 16
 
 var player: Node3D
 var _mat: ShaderMaterial
 var _buf: Array[Vector4] = []
+var _occ: Array[Vector4] = []
+var _light_occ: Array[Vector2] = []
 var _view_dir := Vector2(0, 1)       # geglättete Blickrichtung des Helden (dreht weich mit)
 
 
@@ -22,6 +26,8 @@ func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 16384.0   # nie wegschneiden (die Ecken setzt der Shader)
 	_buf.resize(MAX_LIGHTS)
+	_occ.resize(MAX_OCC)
+	_light_occ.resize(MAX_LIGHTS)
 
 
 func _process(_delta: float) -> void:
@@ -35,24 +41,42 @@ func _process(_delta: float) -> void:
 	var focus: Vector3 = player.global_position if is_instance_valid(player) else cam.global_position
 	var list := []
 	var lamp_r := 0.0
+	var lamp: Node3D = null
 	for s in Lights._sources:
 		if not is_instance_valid(s):
 			continue
 		if s.is_in_group("hero_lantern"):
-			lamp_r = s.get_light_radius()   # die Laterne des Helden leuchtet nur in sein Blickfeld (Shader)
+			lamp_r = s.get_light_radius()   # die Laterne des Helden: runde Lichtquelle am Helden (Shader)
+			lamp = s
 			continue
 		var r: float = s.get_light_radius()
 		if r <= 0.0:
 			continue
 		var p: Vector3 = s.global_position
-		list.append([Vector2(p.x - focus.x, p.z - focus.z).length() - r, Vector4(p.x, p.z, r, 1.0)])
-	if list.size() > MAX_LIGHTS:
-		list.sort_custom(func(a, b): return a[0] < b[0])
+		list.append([Vector2(p.x - focus.x, p.z - focus.z).length() - r, Vector4(p.x, p.z, r, 1.0), s])
+	list.sort_custom(func(a, b): return a[0] < b[0])   # die nächsten zuerst – nur sie zeigen Schatten
 	var n := mini(list.size(), MAX_LIGHTS)
+	# Schatten (16. Chat): die Laterne des Helden zuerst, dann die nächsten Lichter – dieselben Listen wie in der Logik
+	var used := 0
+	var per := mini(Config.shadow_per_light, MAX_OCC_PER_LIGHT)
+	var lamp_occ := Vector2.ZERO
+	if lamp and lamp_r > 0.0:
+		used = _put_occ(Lights.occluders_for(lamp), used, per)
+		lamp_occ = Vector2(0, used)
+		_mat.set_shader_parameter("lamp_pos", Vector2(lamp.global_position.x, lamp.global_position.z))
 	for i in MAX_LIGHTS:
 		_buf[i] = list[i][1] if i < n else Vector4.ZERO
+		_light_occ[i] = Vector2.ZERO
+		if i < n and i < Config.shadow_lights and used < MAX_OCC:
+			var start := used
+			used = _put_occ(Lights.occluders_for(list[i][2]), used, per)
+			_light_occ[i] = Vector2(start, used - start)
 	_mat.set_shader_parameter("lights", _buf)
 	_mat.set_shader_parameter("light_count", n)
+	_mat.set_shader_parameter("occ", _occ)
+	_mat.set_shader_parameter("light_occ", _light_occ)
+	_mat.set_shader_parameter("lamp_occ", lamp_occ)
+	_mat.set_shader_parameter("shadow_soft", Config.shadow_soft)
 	_mat.set_shader_parameter("night", Lights.night)
 	_mat.set_shader_parameter("hero", focus)
 	if is_instance_valid(player) and player.get("view_dir") is Vector3:
@@ -70,3 +94,15 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("night_dark", Config.darkness_night)
 	_mat.set_shader_parameter("day_dark", Config.darkness_day)
 	_mat.set_shader_parameter("village_dark", Config.darkness_village)
+	_mat.set_shader_parameter("village_sight", 1.0 if Config.village_sight else 0.0)
+
+
+## Schattenwerfer einer Lichtquelle hinten an die Liste für den Shader hängen; gibt den neuen Füllstand zurück.
+func _put_occ(src: Array, used: int, per: int) -> int:
+	for k in mini(src.size(), per):
+		if used >= MAX_OCC:
+			break
+		var c: Vector3 = src[k]
+		_occ[used] = Vector4(c.x, c.y, c.z, 0.0)
+		used += 1
+	return used

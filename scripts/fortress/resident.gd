@@ -339,7 +339,7 @@ func appetite() -> float:
 
 
 func _speed() -> float:
-	return Config.worker_speed * (1.3 if has_trait("flink") else 1.0) * (1.0 + _rally_spd if _rally_t > 0.0 else 1.0)
+	return Config.worker_speed * (Config.trait_fast if has_trait("flink") else 1.0) * (1.0 + _rally_spd if _rally_t > 0.0 else 1.0)
 
 
 func carry_cap() -> int:
@@ -1278,7 +1278,7 @@ func _cart_out(delta: float) -> void:
 	if Zones.recalled(get_tree()) or not is_instance_valid(_depot) or not _depot.is_safe():
 		_go_home()
 		return
-	var spd := Config.cart_speed * (1.3 if has_trait("flink") else 1.0)
+	var spd := Config.cart_speed * (Config.trait_fast if has_trait("flink") else 1.0)
 	if not _follow_path(delta, spd):
 		return
 	_wait += delta
@@ -2392,11 +2392,11 @@ func _carry_step(delta: float) -> void:
 		_after_carry()
 		return
 	train("tragen", delta)
-	var spd := Config.carrier_speed * (1.3 if has_trait("flink") else 1.0)
+	var spd := Config.carrier_speed * (Config.trait_fast if has_trait("flink") else 1.0)
 	if is_driver():
 		var fo := _fort()
 		spd = Config.cart_speed * (Config.cart_ox_factor if fo and fo.herd.get("ochse", 0) > 0 else 1.0)   # Ochsenkarren
-	if not _follow_path(delta, spd * skill_factor("tragen")):
+	if not _follow_path(delta, spd * (1.0 + Config.carry_skill_speed * skill_level("tragen"))):
 		return
 	var g: String = _carry["good"]
 	var fort := _fort()
@@ -2814,8 +2814,8 @@ func _watch_step(delta: float) -> void:
 		return
 	if not _follow_path(delta, _speed()):
 		return
-	_on_watch = true   # oben
-	global_position = job.global_position + Vector3(0, 2.95, 0)
+	_on_watch = true   # oben – mehrere Turmwachen stehen nebeneinander (16. Chat)
+	global_position = job.global_position + job.watch_top(self)
 
 
 func _leave_watch() -> void:
