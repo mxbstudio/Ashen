@@ -296,6 +296,8 @@ func _people() -> Control:
 		if r.is_patrol():
 			var miss: String = r.patrol_missing()
 			needs.append("Patrouille: " + ("Speer und Bogen" if miss == "" else "es fehlt " + miss))
+		if not r.wgear.is_empty():
+			needs.append("trägt: " + r.wgear_text())
 		if r.has_dagger:
 			needs.append("Steindolch")
 		elif r.dagger_wood + r.dagger_stone > 0:

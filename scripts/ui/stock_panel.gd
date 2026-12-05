@@ -81,7 +81,7 @@ func _rebuild() -> void:
 			var n: float = fortress.amount(id)
 			if id == "boegen":
 				n = fortress.bows_total()
-			if n <= 0.0 and Goods.DEFS[id]["stage"] > fortress.stage():
+			if n <= 0.0 and not fortress.good_known(id):
 				continue
 			rows.append([id, n])
 		if rows.is_empty():

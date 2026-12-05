@@ -149,7 +149,7 @@ func _start() -> void:
 	if is_final:
 		_to_spawn = Config.final_siege_size_boss if get_parent().get("boss_defeated") else Config.final_siege_size
 	else:
-		_to_spawn = mini(Config.siege_size + Config.siege_growth * (count - 1) + Config.siege_per_stage * (fortress.stage() - 1),
+		_to_spawn = mini(Config.siege_size + Config.siege_growth * (count - 1),
 				maxi(Config.siege_size_max, Config.siege_size))
 	_boss_tier = boss_tier(fortress.day)
 	_mini = mini_boss(count, fortress.day)

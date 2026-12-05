@@ -131,6 +131,10 @@ func my_recipe() -> Dictionary:
 		if not gin.is_empty():
 			return {"in": gin, "out": "ruestung", "n": 1,
 					"secs": recipe(kind)["secs"] * Config.gear_craft_factor}
+		# 15. Chat: bestellte Ausrüstung für Patrouillen und Wachen
+		var wg: String = fort.watch_next(kind)
+		if wg != "":
+			return {"in": GearData.WATCH[wg]["in"], "out": wg, "n": 1, "secs": recipe(kind)["secs"] * Config.gear_craft_factor}
 	if kind == "smithy" and fort and fort.has_method("lanterns_wanted") and fort.lanterns_wanted() > 0:
 		# elfter Chat: bestellte Laternen für die Fackeln
 		return {"in": {"eisen": Config.lantern_iron, "bretter": Config.lantern_boards}, "out": "laterne", "n": 1,
@@ -205,7 +209,7 @@ func skill_cat() -> String:
 static func kind_outputs(k: String) -> Array:
 	var r := recipe(k)
 	if not r.is_empty():
-		return ["ruestung", "speere", "laterne", r["out"]] if k == "smithy" else (["ruestung", r["out"]] if k == "tannery" else ([r["out"], "muehlstein"] if k == "quarry" else [r["out"]]))
+		return ["ruestung", "speere", "laterne", "wachhelm", "schild", r["out"]] if k == "smithy" else (["ruestung", "lederwams", r["out"]] if k == "tannery" else ([r["out"], "muehlstein"] if k == "quarry" else [r["out"]]))
 	return {"woodcutter": ["holz"], "scrapyard": ["holz"], "gatherer": ["pilze"], "mushroom": ["pilze"],
 			"barn": ["getreide", "saatgut"], "kitchen": ["brei"], "claypit": ["lehm"], "meadow": ["heu"], "flax": ["flachs"],
 			"cattle": ["milch", "mist"], "pigsty": ["mist"], "henhouse": ["eier"], "sheepfold": ["wolle", "mist"],
@@ -1460,6 +1464,9 @@ func _craft(amount: float) -> int:
 		made += r["n"]
 		if o == "ruestung":
 			get_parent().gear_crafted(kind)   # Ausrüstung: dieses Teil ist fertig
+			break
+		if GearData.WATCH.has(o):
+			get_parent().watch_crafted(o)     # Patrouillen-Ausrüstung: Bestellung erledigt
 			break
 	if made > 0:
 		_update_label()

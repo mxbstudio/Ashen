@@ -187,19 +187,17 @@ func _rebuild() -> void:
 			_box.add_child(_note("%s: repariert (%s)" % [name, b.display_name()]))
 		else:
 			_box.add_child(_note("%s: wird repariert" % name))
-	for st in fortress.BUILD_STAGES.size():
-		_box.add_child(_section("Neu bauen – Stufe %d" % (st + 1) + ["", " (Felder)", " (Vieh)", " (Brot und Bier)",
-				" (Werkzeug und Bau)", " (Vorrat und Textil)", " (Mühle und Gemeinschaft)", " (Vollversorgt)"][mini(st, 7)]))
-		if st == fortress.stage():
-			_box.add_child(_note(_stage_note()))
-		if st > fortress.stage():
-			# gesperrt (Fehler Max, #104: auf Stufe 1 ließ sich schon alles bauen) – nur eine kurze Zeile
-			var names := []
-			for kind in fortress.BUILD_STAGES[st]:
-				names.append(Building.NAMES[kind])
-			_box.add_child(_note("Gesperrt – erst ab Ausbaustufe %d: %s" % [st, ", ".join(names)]))
-			continue
-		for kind in fortress.BUILD_STAGES[st]:
+	# Fünfzehnter Chat: keine Ausbaustufen mehr – Gruppen, darin erst das Baubare, dann grau „braucht: …“
+	var cols := [Color(0.95, 0.7, 0.35), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45), Color(0.85, 0.85, 0.4),
+			Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9)]
+	for gi in fortress.BUILD_GROUPS.size():
+		var group: Array = fortress.BUILD_GROUPS[gi]
+		_box.add_child(_section(group[0]))
+		var locked := []
+		for kind in group[1]:
+			if not fortress.kind_unlocked(kind):
+				locked.append(kind)
+				continue
 			if kind == "outpost" and fortress.outposts() >= Config.outposts_max:
 				_box.add_child(_note("Kleine Wachtürme: alle %d gebaut bzw. in Bau" % Config.outposts_max))
 				continue
@@ -208,9 +206,10 @@ func _rebuild() -> void:
 				continue
 			var c := _cost_of(kind)
 			_box.add_child(_entry(Building.NAMES[kind], "%s – %s" % [Building.cost_text(c), _desc(kind)],
-					[Color(0.95, 0.7, 0.35), Color(0.85, 0.85, 0.4), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45),
-					Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9), Color(0.6, 0.9, 0.9), Color(0.95, 0.8, 0.55)][mini(st, 7)],
-					_start_placing.bind(kind), _counts(kind)))
+					cols[gi % cols.size()], _start_placing.bind(kind), _counts(kind)))
+		for kind in locked:
+			_box.add_child(_entry(Building.NAMES[kind], "%s · %s" % [fortress.kind_needs_text(kind), _desc(kind)],
+					Color(0.42, 0.42, 0.42), func(): pass, Vector2i(-1, 0), true))
 	_lantern_rows()
 	var list: Array = fortress.sites()
 	if not list.is_empty():
@@ -223,7 +222,7 @@ func _rebuild() -> void:
 ## Laternen (elfter Chat): eine Fackel zur Laterne ausbauen lassen – die Schmiede macht sie, ein Bewohner setzt sie ein.
 func _lantern_rows() -> void:
 	var torches: Array = get_tree().get_nodes_in_group("torches").filter(func(t): return t.built)
-	if torches.is_empty() or fortress.stage() < fortress.kind_unlock_stage("smithy"):
+	if torches.is_empty() or not fortress.has_built("smithy"):
 		return
 	_box.add_child(_section("Fackeln zu Laternen ausbauen"))
 	_box.add_child(_note("Die Schmiede macht eine Laterne aus %d Eisen und %d Brettern, ein Bewohner setzt sie ein. Sie brennt Holzkohle – 1 Holzkohle hält %d× so lange wie 1 Holz –, leuchtet etwas weiter, und Lichtfresser brauchen doppelt so lange.%s" % [
@@ -245,7 +244,7 @@ func _lantern_rows() -> void:
 
 ## Knopf im Baumenü (Wunsch Max, zwölfter Chat): Name hell, darunter Kosten und Beschreibung kleiner und
 ## gedämpfter, alles linksbündig. Rechts ein Zähler, wie oft es das Gebäude schon gibt (counts = [gebaut, im Bau]).
-func _entry(title: String, text: String, col: Color, on_press: Callable, counts := Vector2i(-1, 0)) -> Control:
+func _entry(title: String, text: String, col: Color, on_press: Callable, counts := Vector2i(-1, 0), grey := false) -> Control:
 	var wrap := MarginContainer.new()      # Knopf und Beschriftung liegen übereinander, gleich groß
 	var btn := UiStyle.button("", col, 18, Vector2(0, 84))
 	btn.pressed.connect(on_press)
@@ -266,10 +265,10 @@ func _entry(title: String, text: String, col: Color, on_press: Callable, counts 
 	col_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col_box.add_theme_constant_override("separation", 2)
 	row.add_child(col_box)
-	var t := UiStyle.label(title, 23, Color(1, 0.97, 0.88))
+	var t := UiStyle.label(title, 23, Color(1, 1, 1, 0.45) if grey else Color(1, 0.97, 0.88))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	col_box.add_child(t)
-	var d := UiStyle.label(text, 17, Color(1, 1, 1, 0.62))
+	var d := UiStyle.label(text, 17, Color(1, 0.8, 0.6, 0.6) if grey else Color(1, 1, 1, 0.62))
 	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	col_box.add_child(d)
 	if counts.x >= 0:
@@ -305,17 +304,6 @@ func _site_for_ruin(id: String) -> Node3D:
 	return null
 
 
-## Was fehlt noch für die nächste Ausbaustufe?
-func _stage_note() -> String:
-	var needs: Array = fortress.next_stage_needs()
-	if needs.is_empty():
-		return "Ausbaustufe %d erreicht." % fortress.stage()
-	var parts := []
-	for n in needs:
-		parts.append(("✓ " if n[1] else "✗ ") + n[0])
-	return "Für Ausbaustufe %d: %s" % [fortress.stage() + 1, " · ".join(parts)]
-
-
 func _cost_of(kind: String) -> Dictionary:
 	return Building.kind_cost(kind, _cells if _sizable(kind) else Vector2i.ZERO)
 
@@ -328,7 +316,7 @@ func _sizable(kind := "") -> bool:
 
 func _desc(kind: String) -> String:
 	match kind:
-		"kitchen": return "1 Arbeitsplatz: kocht Getreide zu Brei (Getreide ist roh nicht essbar). Ab Stufe 2 vor Ort zum Gasthaus verbessern"
+		"kitchen": return "1 Arbeitsplatz: kocht Getreide zu Brei (Getreide ist roh nicht essbar). Mit Getreidefeld vor Ort zum Gasthaus verbessern"
 		"field": return "Größe frei (%d–%d Rasterfelder je Seite). Bauern säen Saatgut, ernten Garben – 1/3 bleibt Saatgut" % [
 				Config.field_cells_min, Config.field_cells_max]
 		"barn": return "1 Arbeitsplatz: drischt die Garben vom Feld zu Getreide und legt Saatgut zurück"

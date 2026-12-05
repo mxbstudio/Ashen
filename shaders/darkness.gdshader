@@ -17,6 +17,9 @@ uniform vec2 view_dir = vec2(0.0, 1.0);  // Blickrichtung des Helden (x, z)
 uniform float view_cos = 0.0;     // cos(halber Sichtwinkel): 0 = 180°, -1 = rundum
 uniform float view_back = 1.2;    // m – so weit sieht er auch nach hinten
 uniform float lamp_behind = 0.5;  // Laterne hinter dem Helden: so hell (Lichtkreis bleibt sichtbar)
+uniform float view_only = 0.0;    // Test (Max, 15. Chat): außerhalb des Blickfelds alles schwarz, auch Licht
+uniform float lamp_all = 1.0;     // eigener Laternenkreis rundum sichtbar (1) oder nur im Blickfeld (0)
+uniform float view_offset = 0.0;  // m – das Blickfeld beginnt so weit hinter dem Helden (breiter, kein harter Halbkreis)
 uniform float lamp_r = 0.0;       // Lichtkreis der Laterne des Helden (leuchtet nur ins Blickfeld)
 uniform float night_dark = 0.96;  // so dunkel wird es nachts außerhalb des Lichts
 uniform float day_dark = 0.8;     // so dunkel wird es am Tag hinter der Sichtweite
@@ -72,7 +75,8 @@ void fragment() {
 	// Gilt für alles Licht – auch Feuer und Fackeln sieht man nur im Blickfeld; hinten nur ganz nah um den Helden.
 	vec2 to_p = p - hero.xz;
 	float dist_h = length(to_p);
-	float facing_dot = dot(to_p / max(dist_h, 0.001), normalize(view_dir));
+	vec2 to_v = to_p + normalize(view_dir) * view_offset;   // Blickfeld von etwas hinter dem Helden aus
+	float facing_dot = dot(to_v / max(length(to_v), 0.001), normalize(view_dir));
 	float in_view = smoothstep(view_cos, 1.0, facing_dot + (smoke - 0.5) * 0.1);
 	float back = 1.0 - smoothstep(view_back * 0.3, view_back * 2.0, dist_h);
 
@@ -87,17 +91,15 @@ void fragment() {
 		float d = length(p - l.xy) + (smoke - 0.5) * edge_noise * min(r * 0.3, 1.8);
 		lit = max(lit, 1.0 - smoothstep(r * 0.65, r * 1.06, d));
 	}
+	// Die Laterne ist eine ganz normale, runde Lichtquelle am Helden (fünfzehnter Chat, Wunsch Max: kein Scheinwerfer).
 	float lamp_lit = 0.0;
 	if (lamp_r > 0.0) {
 		float dl = dist_h + (smoke - 0.5) * edge_noise * min(lamp_r * 0.3, 1.8);
-		lamp_lit = 1.0 - smoothstep(lamp_r * 0.4, lamp_r * 1.15, dl);   // weicher Rand der Laterne
+		lamp_lit = 1.0 - smoothstep(lamp_r * 0.5, lamp_r * 1.1, dl);
+		lit = max(lit, lamp_lit);
 	}
-	// Tag: dunstige Sichtweite um den Helden
-	float day_r = day_sight;
-	float dh = dist_h + (smoke - 0.5) * edge_noise * 2.5;
-	float day_lit = (1.0 - smoothstep(day_r * 0.55, day_r * 1.1, dh)) * (1.0 - night);
-	lit = max(max(lit, max(lamp_lit, day_lit)) * in_view, max(back, lamp_lit * lamp_behind));
-
+	float light = lit;   // nur echte Lichtquellen (Feuer, Fackeln, Laternen, eigene Laterne)
+	// Grund-Dunkelheit der Welt: am Tag gedämpft, nachts fast schwarz – überall gleich, nicht um den Helden herum.
 	float strength = mix(day_dark, night_dark, night);
 	// im Dorf hinter der Mauer bleibt es etwas heller (dort wird gebaut und verwaltet)
 	float in_village = smoothstep(wall_z - 1.0, wall_z + 2.0, world.z);
@@ -105,14 +107,24 @@ void fragment() {
 	if (depth >= 0.99999) {
 		strength = max(strength, 0.6);   // Hintergrund
 	}
-	float a = strength * (1.0 - lit);
+	float world_a = strength * (1.0 - light);   // so hell ist es dort wirklich
+	// Sichtfeld (fünfzehnter Chat, Wunsch Max): zeigt nur, wie hell es dort wirklich ist – es hellt nichts auf.
+	// Außerhalb des Blickfelds (außer ganz nah und im eigenen Lichtkreis) sieht man fremdes Licht nicht: dort bleibt
+	// es so dunkel wie die Welt ohne Licht. Unbeleuchtete Stellen sind überall gleich dunkel – das Blickfeld hat dort
+	// keinen sichtbaren Rand und macht nichts heller.
+	float vis = max(max(in_view, back), max(lamp_lit * lamp_all, in_village));
+	float a = mix(strength, world_a, vis);
 	a *= mix(0.8, 1.0, smoke);   // Rauchschwaden: mal etwas dichter, mal etwas lichter
+	// Test „nur Blickfeld“: was nicht im Blickfeld liegt (außer ganz nah am Helden und im Dorf), ist schwarz
+	float strict = max(max(in_view, back), in_village);
+	a = mix(a, mix(0.985, a, strict), view_only);
 
 	// Schwaden am Rand des Lichts: kalter, grauer Rauch, der hineinkriecht
-	float edge = smoothstep(0.0, 0.25, lit) * (1.0 - smoothstep(0.25, 0.9, lit));
+	// (am Rand des Lichts selbst, nicht am Rand des Sichtfelds – sonst sähe das Blickfeld wie ein Lichtkegel aus)
+	float edge = smoothstep(0.0, 0.25, light) * (1.0 - smoothstep(0.25, 0.9, light)) * vis * night;
 	float wisp = smoothstep(0.45, 0.8, n2);
 	// schwaches Glimmen ganz innen am Rand (warm), kaum sichtbar
-	float rim = smoothstep(0.55, 0.75, lit) * (1.0 - smoothstep(0.75, 0.98, lit));
+	float rim = smoothstep(0.55, 0.75, light) * (1.0 - smoothstep(0.75, 0.98, light)) * vis * night;
 	vec3 col = mix(dark_color, smoke_color, edge * wisp);
 	col = mix(col, rim_color, rim * 0.6);
 	ALBEDO = col;

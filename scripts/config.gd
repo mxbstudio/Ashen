@@ -23,6 +23,11 @@ var gear_sword_damage := 0.2       # Schwert (Waffe): mehr Schaden (Anteil)
 var gear_gloves_haste := 0.08      # Lederhandschuhe: kürzere Angriffszeit (Anteil)
 var gear_boots_speed := 0.1        # Lederstiefel: schneller laufen (Anteil)
 var gear_craft_factor := 2.0       # ein Ausrüstungsteil dauert so viel länger als die übliche Ware der Werkstatt
+# Ausrüstung für Patrouillen und Wachen (15. Chat, ersetzt die +50 % Leben der Patrouillen)
+var watch_helm_hp := 20.0          # Wachhelm: + Leben
+var watch_shield_block := 0.2      # Schild: so viel weniger Schaden (Anteil)
+var watch_vest_hp := 25.0          # Lederwams: + Leben
+var watch_drop_chance := 0.6       # stirbt der Träger, bleibt jedes Teil mit dieser Chance liegen
 # Runen (Wunsch Max, zehnter Chat) – Runen und Wirkungen in rune_data.gd
 var rune_drop_chance := 0.01       # Chance, dass ein besiegter Gegner eine häufige Rune fallen lässt
 var rune_drop_mid_chance := 0.2    # … davon ist sie mittel statt häufig
@@ -47,8 +52,8 @@ var potions_refill_at_fire := true # am Feuer werden die Tränke wieder aufgefü
 
 # --- Laterne ---------------------------------------------------------------
 var lantern_burn_time := 180.0     # s volle Brenndauer
-var lantern_radius_max := 8.0      # m
-var lantern_radius_min := 2.0      # m
+var lantern_radius_max := 5.0      # m (fünfzehnter Chat, Max: „nicht so weit“ – vorher 8)
+var lantern_radius_min := 1.5      # m (vorher 2)
 var lantern_refill_seconds := 3.0  # s am Feuer von leer bis voll
 var dark_damage_bonus := 0.5       # +50 % Gegnerschaden außerhalb des Lichts
 
@@ -61,7 +66,6 @@ var food_start := 25               # Getreide der Vorhut (Etappe 5: Getreide mus
 var food_seconds_per_person := 300.0 # 1 Nahrung pro Bewohner und Tag (Etappe 5, vorher 75)
 var residents_start := 4          # Vorhut: 3 Arbeiter + Zimmermann (Etappe 5, vorher 7)
 var survivor_interval := 120.0     # s – so oft findet ein Überlebender das Licht (+1 Bewohner) – erst wenn alle Trupps da sind
-var residents_max := 12            # (alt) – seit Etappe 6 gilt die Höchstzahl der Ausbaustufe (fortress.STAGE_RESIDENTS)
 var survivor_min_food := 3         # nur wenn mindestens so viel Nahrung da ist
 var scrapyard_seconds_per_wood := 45.0   # Trümmerhof
 var mushroom_seconds_per_food := 30.0  # Pilzkeller (v0.1: 40)
@@ -82,7 +86,6 @@ var cost_gatherer := 6             # Sammlerhütte: Arbeiter sammeln Pilze in de
 var cost_shelter := 8              # Unterstand: Schlafplätze für Bewohner ohne eigenes Haus
 var cost_kitchen := 5              # Kochstelle: kocht Getreide zu Brei
 var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Brei = Essen für 1 Bewohner und Tag)
-var forester_stage := 3            # Försterei / Pilzzucht (Holzfäller- bzw. Sammlerhütte Stufe 3) ab dieser Ausbaustufe
 var tree_wild_seed := 900.0        # s – im Schnitt so lange, bis ein gefällter Baum von selbst wieder austreibt (3 Tage)
 var tree_wild_slow := 2.0          # … und er wächst dann so viel langsamer als ein gepflanzter Setzling (2 Tage)
 var replant_wood := 5              # Försterei: je so viel gefälltes Holz wird ein Baumstumpf neu bepflanzt
@@ -91,6 +94,9 @@ var mushroom_farm_factor := 4.0    # Pilzzucht: Pilzstellen um die Hütte wachse
 var mushroom_farm_yield := 5       # Pilzzucht: so viel Nahrung je Stelle (sonst food_per_node = 3)
 var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)
 var shelter_beds := 4              # Schlafplätze je Unterstand
+var fire_places := 6               # Wohnplätze am Lagerfeuer (15. Chat: Bewohner nach Wohnplätzen statt Ausbaustufe)
+var hut_places := 2                # Wohnplätze je eigenem Haus (ein Paar; Kinder kommen dazu)
+var residents_max := 120           # Sicherheitsgrenze für die Leistung am Handy (getestet: 120 Träger, Ø 67 FPS)
 # --- Stufe 2: Felder (Etappe 6 der Mauer) ---
 var field_cells_default := Vector2i(4, 3)   # neues Feld: so viele Rasterfelder (je 2 × 2 m) breit × lang
 var field_cells_min := 2           # Feld: mindestens so viele Rasterfelder je Seite (2 × 2 nur als kleinstes)
@@ -109,7 +115,6 @@ var grain_cap := 150               # so viel Getreide (und extra so viel Saatgut
 var granary_bonus := 150           # Kornspeicher: + so viel je Stufe
 var cost_garden := 4               # Hausgarten: Gemüse ohne Saatgut
 var garden_seconds := 40.0         # s pro Gemüse und Arbeiter
-var stage2_residents := 10         # Ausbaustufe 2: so viele Bewohner + Feld, Scheune und Kornspeicher
 # --- Stufe 3: Vieh (Etappe 7 der Mauer) ---
 var cost_meadow_per_cells := 4     # Wiese kostet 1 Holz (Zaun) je so viele Rasterfelder
 var meadow_grow_seconds := 300.0   # s, bis gemähtes Gras wieder schnittreif ist (1 Tag, wächst von selbst nach)
@@ -142,7 +147,6 @@ var breed_hen_chance := 0.5        # je Nacht: Küken, wenn 2 Hühner im Stall s
 var meat_cattle := 10              # Fleisch beim Schlachten
 var meat_pig := 8
 var meat_hen := 1
-var stage3_residents := 15         # Ausbaustufe 3: so viele Bewohner + Wiese, Rinderstall, Lehmgrube
 # --- Stufe 4: Brot und Bier (Etappe 8 der Mauer). Brennholz ist der Engpass. ---
 var bakery_seconds := 30.0         # Backhaus: s je Backgang (mit Handmühle: 2 Getreide + 1 Holz -> 3 Brot)
 var bakery_grain := 2
@@ -157,7 +161,6 @@ var cost_bakery := 10              # Backhaus: Holz (+ Stein für den Ofen)
 var cost_bakery_stone := 4
 var cost_brewery := 12             # Brauerei: Holz (+ Lehm)
 var cost_brewery_clay := 3
-var stage4_residents := 20         # Ausbaustufe 4: so viele Bewohner + Backhaus, Brauerei, Gasthaus
 # --- Stufe 5: Werkzeug und Bau (Etappe 8 der Mauer). Eisenerz und Holzkohle sind der Engpass. ---
 var sawmill_seconds := 20.0        # Zimmerei: s je 1 Holz -> 2 Bretter
 var sawmill_boards := 2
@@ -189,7 +192,6 @@ var cost_timber := 6               # Fachwerkhaus: Holz + Lehm + Bretter
 var cost_timber_clay := 8
 var cost_timber_boards := 10
 var mine_max_z := -6.0             # Mine: muss bis an den Fels unter der Mauer reichen (z kleiner als das)
-var stage5_residents := 28         # Ausbaustufe 5: so viele Bewohner + Zimmerei, Köhlerei, Mine, Rennofen, Schmiede, Fachwerkhaus
 var good_cap := 60                 # Lagergrenze für Brot, Bier, Bretter, Holzkohle, Eisenerz, Eisen (je Gut)
 # --- Stufe 6: Vorrat und Textil (Etappe 9 der Mauer). Salz ist der Engpass (haltbare Vorräte). ---
 var spoil_per_day := 0.1           # so viel von Fleisch, Milch und Fisch verdirbt je Tag im Lager (Anteil)
@@ -224,7 +226,6 @@ var cost_weaver := 8
 var cost_weaver_boards := 4
 var cost_saltworks := 6
 var cost_saltworks_stone := 4
-var stage6_residents := 35         # Ausbaustufe 6: so viele Bewohner + Schlachter, Räucherkammer, Milchkammer, Salzsiederei, Weberei
 # --- Stufe 7: Mühle und Gemeinschaft (Etappe 9 der Mauer). Mühlsteine sind der Engpass. ---
 var quarry_seconds := 30.0         # Steinbruch (an der Mauer): s je Stein und Arbeiter
 var millstone_stone := 6           # Steinbruch: so viel Stein wird zu einem Mühlstein (solange einer gebraucht wird)
@@ -263,7 +264,6 @@ var cost_church_cloth := 4
 var cost_commons := 10             # Gemeinschaftslager: Holz + Stein + Bretter
 var cost_commons_stone := 12
 var cost_commons_boards := 10
-var stage7_residents := 45         # Ausbaustufe 7: so viele Bewohner + Steinbruch, Wassermühle, Gerberei, Imkerei, Kirche, Gemeinschaftslager
 # --- Stufe 8: Vollversorgt (Etappe 10, zweiter Teil). Ziel: vielfältiges Essen, Vorräte gegen Missernten. ---
 var orchard_seconds := 50.0        # Obstgarten: s je Ernte und Arbeiter
 var orchard_fruit := 2             # Obst je Ernte
@@ -278,7 +278,6 @@ var feast_beer := 10               # … und so viel Bier
 var feast_mood := 12.0             # Dorffest: Stimmung für alle …
 var feast_days := 1.5              # … so viele Tage lang
 var feast_cooldown_days := 3.0     # frühestens nach so vielen Tagen wieder ein Fest
-var stage8_residents := 55         # Ausbaustufe 8: so viele Bewohner + Obstgarten, Fischteich, Töpferei, Festplatz, ein Dorffest
 var cost_orchard := 10             # Obstgarten: Holz + Bretter
 var cost_orchard_boards := 4
 var cost_fishpond := 6             # Fischteich: Holz + Stein
@@ -318,7 +317,6 @@ var patrol_stab_interval := 1.6     # s zwischen zwei Stichen (× Angriffstempo)
 var patrol_combat_max := 8          # Patrouillen lernen weiter als andere (sonst combat_max)
 var patrol_train := 0.25            # Kampf-Übung je s auf Patrouille (Anteil echter Übung)
 var patrol_wait := 3.0              # s Halt an jedem Wegpunkt
-var patrol_hp_factor := 1.5        # Patrouillen halten mehr aus (vierzehnter Chat: +50 %)
 var patrol_flee_hp := 0.4           # darunter brechen sie ab und gehen heim
 var patrol_min_combat := 2.0        # Ausbildung: erst ab dieser Kampf-Stufe geht er hinaus (vorher Übungsplatz)
 var patrol_engage_hp := 20.0        # Nahkampf nur gegen Gegner bis so viel Leben je Patrouille in der Nähe (sonst Abstand + Bogen)
@@ -342,7 +340,6 @@ var home_garden_build_time := 20.0 # s Arbeit, bis der Garten angelegt ist
 var home_garden_seconds := 300.0   # s, bis ein Gemüse reif ist (1 am Tag; Balancing 30.11., vorher 150)
 var home_garden_max := 2           # so viel reifes Gemüse hält ein Garten (vorher 3)
 # --- Zuzug (Wunsch Max: mehr Bewohner) ---
-var newcomers_per_stage := 3       # so viele kommen, wenn eine neue Ausbaustufe erreicht ist
 var survivor_inn_bonus := 0.5      # Gasthaus: Überlebende kommen je Stufe um so viel öfter (+50 %)
 var cart_capacity := 15            # so viel passt auf einen Karren
 var cart_speed := 2.2              # m/s mit Karren (etwas langsamer als zu Fuß)
@@ -441,7 +438,7 @@ var siege_every := 1               # … danach jede Nacht (Balancing 30.11., vo
 var siege_warning := 30.0          # s Vorzeichen (vor Beginn der Nachtruhe)
 var gate_health := 200.0
 var siege_size := 16               # Gegner in der ersten Belagerung (vorher 18, dafür jetzt jede Nacht)
-var siege_growth := 1              # jede weitere Belagerung: so viele mehr (vorher 2; dazu siege_per_stage je Ausbaustufe)
+var siege_growth := 2              # jede weitere Belagerung: so viele mehr (15. Chat: 1 → 2, ersetzt die +3 je Ausbaustufe)
 var siege_size_max := 70           # mehr Angreifer bringt eine normale Belagerung nie (ab ca. Nacht 28)
 var final_siege_size := 90         # letzter Sturm in der letzten Nacht … (vorher 60)
 var final_siege_size_boss := 70    # … so groß, wenn der Hauptmann vorher besiegt wurde (vorher 42)
@@ -449,18 +446,13 @@ var final_siege_size_boss := 70    # … so groß, wenn der Hauptmann vorher bes
 var gate_health_2 := 400.0         # Torleben Bohlentor (Stufe 1: gate_health)
 var gate_health_3 := 700.0         # beschlagenes Tor
 var gate_health_4 := 1000.0        # Eisentor
-var gate_stage_2 := 2              # ab dieser Ausbaustufe des Dorfs möglich
-var gate_stage_3 := 5
-var gate_stage_4 := 6
 var gate_power_share := 0.5        # Torschaden wächst nur zur Hälfte mit der Gegnerstärke (Tag 30: ×1,87 statt ×2,74)
 # Wachen (Etappe 10): Bewohner mit Speeren aus dem Lager stehen bei Belagerungen innen am Tor und stechen zu
-var guard_stage := 2               # ab dieser Ausbaustufe
 var guard_posts := 4               # Plätze am Tor (+ 2 je Torstufe über 1)
 var guard_damage := 4.0            # Schaden je Stich (× Kampftraining)
 var guard_interval := 2.0          # s zwischen zwei Stichen einer Wache
 var guard_reach := 4.5             # m – so weit reicht der Speer (durchs Tor)
 var smithy_spears_from_tools := 4  # Schmiede: liegen so viele Werkzeuge im Lager, schmiedet sie Speere, solange Wachen keinen haben
-var siege_per_stage := 3           # Belagerung: so viele Angreifer mehr je Ausbaustufe über 1
 var siege_batch := 4               # so viele erscheinen auf einmal
 var siege_batch_interval := 3.0    # s zwischen zwei Gruppen
 var gate_dps_crawler := 2.4        # Schaden pro Sekunde am Tor (Balancing 30.11.: ×1,5)
@@ -800,7 +792,7 @@ var sight_range := 24.0            # m – weiter weg sieht man nichts (auch kei
 # Dunkelheit (Wunsch Max, dreizehnter Chat): außerhalb des Lichts sieht man (fast) nichts – und schießt auch nicht darauf.
 var darkness := true               # Dunkelheits-Maske an (false = altes Bild; Sicht-Regeln gelten trotzdem)
 var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 = schwarz)
-var darkness_day := 0.8            # so dunkel am Tag hinter der Sichtweite
+var darkness_day := 0.7            # so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
 var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
 var day_sight := 11.0              # m – am Tag sieht man so weit (Held, Türme, Bewohner); nachts nur, was im Licht steht
 var threat_range := 8.0            # m – kommt ein Gegner so nah auf einen Bewohner zu, wehrt der sich (vorher nicht)
@@ -808,6 +800,9 @@ var hero_view_angle := 180.0       # Grad – so breit sieht der Held nach vorn 
 var hero_view_turn := 6.0          # wie schnell das Sichtfeld der Laufrichtung folgt (größer = schneller)
 var hero_lamp_behind := 0.0        # so hell leuchtet die Laterne hinter dem Helden (1 = wie vorn, 0 = schwarz); Gegner dort sieht er trotzdem nicht
 var hero_view_min_fade := 0.2       # Logik: Gegner gilt als gesehen, wenn das Blickfeld dort mindestens so hell ist (wie im Bild)
+var hero_view_only := true         # Test (Max, 15. Chat): außerhalb des Blickfelds alles schwarz, auch Licht und eigener Laternenkreis
+var hero_lamp_all := true          # 15. Chat: eigener Laternenkreis rundum sichtbar (sonst nur im Blickfeld = wirkt wie Scheinwerfer)
+var hero_view_offset := 0.0        # m – Blickfeld beginnt so weit hinter dem Helden
 var hero_view_back := 1.2          # m – so nah merkt er auch, was hinter ihm ist
 var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die glühenden Augen
 

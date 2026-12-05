@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (vierzehnter Chat, Build #166): **echte Klänge von Splice** (14 Klänge × 3 Kandidaten, Max: „passen erstmal so“ = jeweils Kandidat 1) + **Klang-Menü** (Knopf „Klänge“ oben rechts: auswählen, anhören, Lautstärke), **Sichtfeld 180°** (von der Mitte aus sanft dunkler, bei ±90° schwarz; Feuer/Fackeln nur im Blickfeld sichtbar), Patrouillen nur defensiv und zäher, kleiner Wachturm sieht 10 m und trifft härter, Rufe über den Köpfen kleiner. Davor (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (fünfzehnter Chat, Build #174): **Sicht nur durch echtes Licht** (Sichtfeld hellt nichts auf, überall gleiche Grund-Dunkelheit, eigener Laternenkreis 5 m rundum, Test-Modus „nur Blickfeld sichtbar“), **Ausbaustufen abgeschafft** – Gebäude werden baubar, sobald die Gebäude davor stehen (Whiteboard „Stammbaum“), Baumenü in Gruppen mit grauen Einträgen „braucht: …“, Bewohner nach **Wohnplätzen**, Belagerungen wachsen nur noch mit der Nacht; **Ausrüstung für Patrouillen und Wachen** (Wachhelm, Schild, Lederwams – bestellen, bleibt beim Tod zu 60 % liegen) statt +50 % Leben. Davor (vierzehnter Chat, Build #166): **echte Klänge von Splice** (14 Klänge × 3 Kandidaten, Max: „passen erstmal so“ = jeweils Kandidat 1) + **Klang-Menü** (Knopf „Klänge“ oben rechts: auswählen, anhören, Lautstärke), **Sichtfeld 180°** (von der Mitte aus sanft dunkler, bei ±90° schwarz; Feuer/Fackeln nur im Blickfeld sichtbar), Patrouillen nur defensiv und zäher, kleiner Wachturm sieht 10 m und trifft härter, Rufe über den Köpfen kleiner. Davor (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,14 +15,25 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Als Nächstes: Übersicht Skills und Gebäude / Gebäudestufen abschaffen** – Whiteboard „Stammbaum“
-https://claude.ai/artifact/QD4QxFpt9CVNhNYhbiPeyQ (Seite „Gebäude“ = Vorschlag ohne Stufen, mit offenen Fragen +
-Vermutungen; Seite „Skills“ = heutiger Stand). Max' Idee: **Gebäudestufen abschaffen** – alles schaltet sich frei, sobald
-das nötige Gebäude steht (Holzfällerhütte → Zimmerei → alles mit Brettern, sofern die übrigen Rohstoffe auch da sind).
-Zuerst mit Max die offenen Fragen auf dem Whiteboard durchgehen, dann in Etappen umbauen.
+**Als Nächstes: Schatten „Weg 2“ (Max hat entschieden)** – Bäume (und Felsen/Gebäude?) werfen Schatten **in der
+Dunkelheits-Maske**: hinter einem Baum ist es so dunkel wie ohne Licht, und das zählt auch im Spiel (Gegner dort
+unsichtbar, `Lights.hero_can_see`/`can_see`/`light_level` müssen dieselben Schatten kennen). Max: „das Licht geht durch die
+Bäume durch“. Plan: Bäume als Kreise (Stamm-Radius) an den Shader geben (nur die ~30 nächsten zur Kamera), für jede
+Lichtquelle (nur die ~8 nächsten zum Helden) prüfen, ob die Strecke Licht → Bildpunkt einen Baumkreis schneidet; weicher
+Rand. **Leistung am Handy messen** (Max hatte 36 FPS bei #172), notfalls weniger Lichter/Bäume. Zuerst klären: auch
+Felsen und Gebäude als Schattenwerfer? Wie weich/lang sollen die Schatten sein? Code: `shaders/darkness.gdshader`,
+`scripts/darkness.gd` (füllt die Lichterliste), `scripts/light_system.gd`, Bäume in `scripts/forest.gd`.
 
-Kurz fragen: Sichtfeld (#166) passt? Patrouillen (defensiv, +50 % Leben), kleiner Wachturm (10 m Sicht, Schaden 8),
-kleinere Rufe – passt?
+**Zuerst Max fragen:**
+- **Test-Modus „Nur Blickfeld sichtbar“** (`hero_view_only`, Werte-Menü, in #174 **an**): hinter dem Helden ist alles
+  schwarz (auch Licht und der eigene Laternenkreis; nur 1,2 m Nahkreis und das Dorf bleiben). Behalten oder aus?
+  Hinweis: mit „an“ ist der eigene Laternenkreis hinten wieder abgeschnitten (sieht vorn wieder etwas wie ein Halbkreis aus).
+- Sicht #173/#174 so richtig? Am Tag draußen zu dunkel (`darkness_day` 0,7)? Laterne 5 m genug?
+- Ohne Ausbaustufen (#169): Reihenfolge im Baumenü verständlich, reichen die Wohnplätze (Feuer 6, Haus 2, Unterstand 4,
+  Fachwerkhaus 6), Belagerungen (+2 je Nacht)? Gasthaus ab Getreidefeld, Försterei ab Zimmerei, Pilzzucht ab Kräutergarten?
+- Patrouillen-Ausrüstung (#170): Werte, Kosten, Bestellen verständlich? Halten Patrouillen genug aus?
+
+**Danach:** die Wünsche unten (neue Gegner, Dunkelheits-Look, Karte größer, mehr Skills).
 
 **Klänge:** Max: „passen erstmal so“ → Standard bleibt jeweils Kandidat 1. Die nicht gewählten Kandidaten (2 + 3) liegen
 noch in `sounds/` – irgendwann löschen (Spielpaket kleiner), sobald Max sicher ist; `sounds/QUELLEN.md` mitpflegen.
@@ -96,8 +107,8 @@ Mauer** mit Begleitschutz; langfristig eine ganze 50-Nächte-Partie durchspielen
   Zutat reicht), im Spiel `my_recipe()` (Backhaus mit Mühle → Mehl, Steinbruch → Mühlstein, solange
   `fortress.millstones_wanted()` > 0), `is_crafter()`, `_craft()`, `_craft_rest()`. Träger: `input_goods()` /
   `input_need(g)`. **Neue Gebäudearten immer auch in `fortress._assign_jobs()` (Liste der Arten), in
-  `BUILD_STAGES`/`BUILD_KINDS` und – falls sie eine eigene Zeile im `match` haben – in `update_need()`/`advance()`
-  eintragen.** Neue Bau-Stufe: auch die Titel-/Farblisten in `build_panel._rebuild()`. GDScript erlaubt **keine mehrzeiligen `match`-Muster** (Parse-Fehler, dann lädt das ganze Spiel nicht –
+  `UNLOCKS` (was sie freischaltet), `BUILD_GROUPS` (Baumenü), `BUILD_KINDS` und – falls sie eine eigene Zeile im `match` haben – in `update_need()`/`advance()`
+  eintragen.** GDScript erlaubt **keine mehrzeiligen `match`-Muster** (Parse-Fehler, dann lädt das ganze Spiel nicht –
   vor dem Push alle geänderten Skripte laden lassen!). Wiese und Flachsfeld: `is_meadow()`, `meadow_good()`.
   Schlachter: `fortress.butcher_pick()` / `butcher_one()` (nur Tiere ohne Stallplatz). Schafe: `sheep_came`.
   Verderben/Kleidung: `fortress._goods_step()`, `clothed`; Stimmung: `mood_target()` mit `church_mood()`,
@@ -626,6 +637,80 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Sichtfeld macht kein Licht mehr (Wunsch Max, 5.12., fünfzehnter Chat)
+Max: „Das Sichtfeld soll nur das sichtbar machen, was schon hell ist … vom Spieler geht kein Scheinwerfer los.“
+- Shader `darkness.gdshader`: Licht kommt nur noch von Lichtquellen (Feuer, Fackeln, Laternen, **eigene Laterne als
+  ganz normale runde Lichtquelle**) und vom Tageslicht (**am Tag überall**, kein 11-m-Kreis um den Helden mehr).
+  Das Blickfeld (180°, weich) und der Nahkreis hinten zeigen nur, was davon beleuchtet ist (`lit = Licht × Sicht`);
+  ganz nah im Dunkeln sieht der Held nichts mehr extra. Rauch und warmer Saum sitzen nur noch am Rand des Lichts,
+  nicht am Rand des Blickfelds.
+- Logik passend (`Lights.hero_can_see`): im Blickfeld nur, was im Licht steht oder bei Tag (statt `sight_near`/`day_sight`).
+  Türme/Bewohner sehen wie bisher (`can_see`).
+- **Laterne leuchtet weniger weit:** `lantern_radius_max` 8 → **5 m**, `lantern_radius_min` 2 → 1,5 m. Wirkt auch aufs
+  Spiel (Gegner scheuen das Licht, Wahnsinn im Dunkeln) – im Werte-Menü einstellbar.
+- Geprüft mit echten Testbildern (Nacht vor der Mauer, Tag): kein Lichtkegel mehr, Laternenkreis klein und rund.
+- Max (#171): „wirkt immer noch wie ein Scheinwerfer“ – Ursache: der runde Laternenkreis wird vom Blickfeld halbiert.
+  Zwei Lösungen eingebaut (Werte-Menü): **A** `hero_lamp_all` (eigener Laternenkreis rundum sichtbar, Blickfeld nur für
+  fremdes Licht) – **Standard ab #172**; **B** `hero_view_offset` (Blickfeld beginnt x m hinter dem Helden). Max'
+  Entscheidung A oder B steht noch aus. Vergleichsbild im Chat. Laternen-Reichweite jetzt auch im Werte-Menü.
+- **#174 Test-Modus „Nur Blickfeld sichtbar“** (Max: „dass man wirklich nur das sieht, wohin der Spieler schaut“):
+  `hero_view_only` (Werte-Menü, Standard an) – außerhalb des Blickfelds ist alles schwarz, auch Licht und der eigene
+  Laternenkreis; sichtbar bleiben der Nahkreis (1,2 m) und das Dorf hinter der Mauer.
+- Max (#172, Screenshot bei Tag): „Das Sichtfeld macht die Stellen im Dunkeln hell, obwohl da keine Lichtquellen sind.“
+  Ursache: Tageslicht war als „überall hell“ gerechnet. **#173:** Die Welt hat eine überall gleiche Grund-Dunkelheit
+  (Tag `darkness_day` **0,7**, Nacht 0,96, Dorf höchstens 0,55); hell ist nur, wo eine Lichtquelle leuchtet. Das Blickfeld
+  entscheidet nur noch, ob man **fremdes Licht** sieht (außerhalb bleibt es dort so dunkel wie ohne Licht) – unbeleuchtete
+  Stellen sehen vorn und hinten gleich aus, kein sichtbarer Rand. Eigener Laternenkreis rundum (A). Logik: am Tag gilt
+  ein Gegner als gesehen, wenn das gedämpfte Tageslicht reicht (`(1 − Nacht) × (1 − darkness_day) ≥ 0,25`).
+
+### Ausrüstung für Patrouillen und Wachen (Wunsch Max, 4.12., fünfzehnter Chat)
+Ersetzt die pauschalen +50 % Leben der Patrouillen (`patrol_hp_factor` entfernt).
+- **Drei Teile** (`GearData.WATCH`, Waren im Lager): **Wachhelm** (Schmiede, 2 Eisen + 1 Holzkohle, +20 Leben),
+  **Schild** (Schmiede, 3 Bretter + 1 Eisen, −20 % Schaden), **Lederwams** (Gerberei, 2 Leder, +25 Leben).
+  Werte im Werte-Menü (`watch_helm_hp`, `watch_shield_block`, `watch_vest_hp`).
+- **Bestellen (Max):** Menü „Talente → Ausrüstung & Runen“, Abschnitt „Ausrüstung für Patrouillen und Wachen“: je Teil
+  +1/−1, Anzeige im Lager / getragen / bestellt. Die Werkstatt fertigt nach der Helden-Ausrüstung und vor Laternen,
+  Speeren und Werkzeug (Fertigungszeit × `gear_craft_factor`). Code: `fortress.watch_orders`, `watch_next()`,
+  `watch_crafted()`, `order_watch()`, `building.my_recipe()`.
+- **Anlegen:** Patrouillen nehmen sich vor dem Hinausgehen, was im Lager liegt (fehlt etwas, gehen sie trotzdem).
+  **Wachen am Tor nehmen, was übrig ist** (Max: ja) und geben es zurück, wenn die Wache vorbei ist; Patrouillen
+  behalten ihre. Wer die Wachstube verlässt, gibt alles zurück. Sichtbar: Helm auf dem Kopf, Schild am Arm, brauner Wams.
+  Menü „Bewohner“: „trägt: Wachhelm, Schild“. Code: `resident.wgear`, `wgear_take()`, `wgear_return()`.
+- **Tod (Max):** Jedes Teil bleibt mit **60 %** liegen (`watch_drop_chance`), sonst ist es kaputt. Liegende Teile
+  (`gear_drop.gd`, Gruppe `gear_drops`, im Speicherstand) holen Träger bei Tag zum Lagerplatz (wie Pfeile, nicht während
+  einer Belagerung).
+- Automatisch geprüft (Godot 4.7.2): Bestellen nur mit Werkstatt, Schmiede-Rezept wechselt auf die Bestellung, Anlegen
+  (+20 Leben, Schild 10 → 8 Schaden), Speichern, Zurückgeben, Liegenbleiben beim Tod, Träger-Auftrag, Menü baut sich auf.
+
+### Ausbaustufen abgeschafft (Wunsch Max, 4.12., fünfzehnter Chat)
+Whiteboard „Stammbaum“ (Seite „Gebäude“): https://claude.ai/artifact/QD4QxFpt9CVNhNYhbiPeyQ – alle Fragen dort beantwortet.
+- **Freischalten nach Gebäuden** (`fortress.UNLOCKS`): Ein Gebäude wird baubar, sobald die Gebäude davor fertig stehen.
+  Von Anfang an: Kochstelle, Holzfällerhütte, Sammlerhütte, Unterstand, Vorratslager, Hundehütte, Getreidefeld,
+  Lehmgrube, Wachturm, Friedhof, **Fischteich** (Max: „Fisch von Anfang an ist okay“). Danach z. B. Holzfällerhütte →
+  Zimmerei → Mine/Weberei/Imkerei/Obstgarten/Fachwerkhaus/Gemeinschaftslager; Getreidefeld → Scheune, Kornspeicher,
+  Hühnerstall, Backhaus, Brauerei, Wiese, Flachsfeld; ein Stall (Rind/Schwein/Schaf) → Schlachter, Salzsiederei,
+  Milchkammer (+ Salz); Mine + Köhlerei → Rennofen → Schmiede → Wachstube, Steinbruch → Wassermühle.
+  Rohstoffe aus Kosten/Zutaten zählen als ihr Gebäude (Lehm = Lehmgrube, Holzkohle = Köhlerei, Salz = Salzsiederei,
+  Flachs/Wolle = Flachsfeld oder Schafstall). Einmal frei, bleibt frei (`fortress.unlocked`, im Speicherstand).
+  Meldung „Neu baubar: …“ mit Ton.
+- **Baumenü** in sechs Gruppen (`BUILD_GROUPS`): Grundversorgung, Felder und Vieh, Verteidigung, Essen und Trinken,
+  Werkzeug und Bau, Textil und Gemeinschaft. Gesperrte Gebäude **grau mit „braucht: …“** am Ende der Gruppe.
+- **Auch umgekoppelt:** Gasthaus braucht Getreidefeld (vorher Stufe 2), Försterei braucht Zimmerei, Pilzzucht braucht
+  Kräutergarten (vorher Stufe 3), Tor 2/3/4 brauchen Zimmerei / Rennofen / Steinbruch (`GATE_NEEDS`, vorher Stufe 2/5/6),
+  Wachen sobald Speere da sind (vorher Stufe 2), Laternen sobald die Schmiede steht.
+- **Bewohner nach Wohnplätzen** (`fortress.places()`): Lagerfeuer 6 (`fire_places`), eigenes Haus 2 (`hut_places`,
+  Kinder kommen dazu), Unterstand 4 je Stufe, Fachwerkhaus 6 je Stufe. Überlebende und der Fremde kommen nur bei freiem
+  Platz, die **Trupps kommen trotzdem** (Tag 4 und 8). Sicherheitsgrenze 120 Bewohner (`residents_max`, Handy-Leistung).
+  Oben „Bw 12/16“ (Kinder zählen auf beiden Seiten mit); ist alles voll: Hinweis „Kein Platz für Neue – Unterstand oder
+  Fachwerkhaus bauen“. Die +3 Neuankömmlinge je Stufe entfallen.
+- **Belagerungen nur nach der Nacht:** `siege_growth` 1 → **2** je Belagerung, dafür keine +3 je Ausbaustufe mehr
+  (gleich stark wie vorher bei typischem Ausbau, Höchstwert 70 etwa ab Nacht 28).
+- Lager und Rohstoff-Leiste zeigen eine Ware, sobald es sie einmal gab (`seen_goods`). Anzeige „Stufe N“ oben entfernt.
+- Werte-Menü: Stufen-Regler entfernt; neu Wohnplätze Feuer/Haus/Unterstand und Höchstzahl Bewohner.
+- Alte Spielstände laufen weiter: alles, was schon steht, bleibt baubar; die alte Stufe wird nicht mehr beachtet.
+- Automatisch geprüft (Godot 4.7.2): alle Skripte laden, alle 46 Arten in `UNLOCKS` und `BUILD_GROUPS`, Startauswahl,
+  „braucht“-Texte, Zimmerei nach Holzfällerhütte frei, Tor-/Försterei-Sperre, Baumenü baut sich auf.
 
 ### Sichtfeld: sanft von der Mitte bis schwarz bei 180°, Licht nur im Blickfeld (Wunsch Max, 4.12., vierzehnter Chat) – #166
 - Shader: `in_view = smoothstep(view_cos, 1.0, Blick·Richtung)` – in der Blickmitte voll hell, zur Seite hin immer
@@ -1510,6 +1595,7 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
   (Herkünfte, „Asche“ zum Freischalten).
 - **Echte Grafik und Klang** – zum Schluss.
 - **Holz pro Baum** (100) vielleicht später noch anpassen (Max, 29.11.).
+- ~~**Patrouillen: mehr Ausrüstung statt fest mehr Leben**~~ → im 15. Chat umgesetzt.
 - ~~**Alchemist**~~ → im achten Chat umgesetzt. (Max, 2.12., siebter Chat): neues Gebäude, das Tränke braut – dann kommen die Tränke zurück
   (`Config.potions_enabled` = true schaltet Knopf, Anzeige, Bonus-Karte und Talent „Heilkunde“ wieder ein).
   Idee: Zutaten aus Heilkräutern, Honig, Pilzen; Tränke als Lagerware statt Auffüllen am Feuer.

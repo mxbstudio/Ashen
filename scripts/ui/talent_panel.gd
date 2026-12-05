@@ -95,6 +95,7 @@ func _rebuild() -> void:
 	_box.add_child(tabs)
 	if _tab == 1:
 		_gear_rows()
+		_watch_rows()
 		_rune_rows()
 		UiStyle.pass_touch(_box)
 		return
@@ -176,6 +177,41 @@ func _gear_rows() -> void:
 	_box.add_child(UiStyle.label("Bestellte Teile fertigt die Werkstatt vor ihrer üblichen Ware. Liegt ein Teil im Lager, "
 			+ "legt der Held es an.", 20, Color(1, 1, 1, 0.55)))
 
+
+
+## Ausrüstung für Patrouillen und Wachen (Wunsch Max, 15. Chat): Stückzahl bestellen (+1 / −1).
+func _watch_rows() -> void:
+	var h := UiStyle.label("Ausrüstung für Patrouillen und Wachen", 30, Color(1, 0.75, 0.4))
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_box.add_child(h)
+	for g in GearData.WATCH:
+		var d: Dictionary = GearData.WATCH[g]
+		var shop: String = d["shop"]
+		var has_shop: bool = fortress.has_built(shop)
+		var ordered := int(fortress.watch_orders.get(g, 0))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var info := "%s: %s – %s\n%s · im Lager %d · getragen %d%s" % [d["name"], GearData.watch_effect_text(g),
+				GearData.watch_cost_text(g), GearData.SHOP_NAMES[shop], int(fortress.amount(g)), fortress.watch_worn(g),
+				(" · bestellt %d" % ordered) if ordered > 0 else ""]
+		if not has_shop:
+			info += " · erst %s bauen" % GearData.SHOP_NAMES[shop]
+		var l := UiStyle.label(info, 20, Color(1, 0.85, 0.5) if ordered > 0 else (Color(0.75, 0.8, 0.9) if has_shop else Color(0.5, 0.5, 0.55)))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		for step in [-1, 1]:
+			var b := UiStyle.button("−1" if step < 0 else "+1", Color(0.7, 0.75, 0.85), 24, Vector2(76, 70))
+			b.disabled = (step < 0 and ordered <= 0) or (step > 0 and not has_shop)
+			b.pressed.connect(func():
+				fortress.order_watch(g, step)
+				_rebuild())
+			row.add_child(b)
+		_box.add_child(row)
+	_box.add_child(UiStyle.label("Patrouillen nehmen sich, was im Lager liegt, bevor sie hinausgehen; Wachen am Tor nehmen, was übrig ist, "
+			+ "und geben es nach der Belagerung zurück. Stirbt einer, bleibt jedes Teil zu %d %% liegen – Träger sammeln es bei Tag ein."
+			% roundi(Config.watch_drop_chance * 100), 20, Color(1, 1, 1, 0.55)))
 
 
 ## ---------------------------------------------------------------- Runen (zehnter Chat)

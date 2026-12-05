@@ -103,8 +103,8 @@ func _collect() -> Dictionary:
 			"stock": fortress.stock.duplicate(), "tool_wear": fortress.tool_wear,
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
-			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "stage": fortress.stage_reached, "herd": fortress.herd, "sheep_came": fortress.sheep_came,
-			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "zone_jobs": fortress.zone_jobs,
+			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "unlocked": fortress.unlocked.keys(), "seen_goods": fortress.seen_goods.keys(), "herd": fortress.herd, "sheep_came": fortress.sheep_came,
+			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(), "zone_jobs": fortress.zone_jobs,
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
@@ -113,6 +113,8 @@ func _collect() -> Dictionary:
 			"buildings": [],
 			# Pfeile (neunter Chat): liegen gebliebene Pfeile; "arrows" = Stand kennt schon Pfeile
 			"arrows": 1,
+			"gear_drops": get_tree().get_nodes_in_group("gear_drops").filter(func(p): return not p.is_queued_for_deletion() and p.good() != "").map(
+					func(p): return [p.global_position.x, p.global_position.z, p.good()]),
 			"arrow_piles": get_tree().get_nodes_in_group("arrow_piles").filter(func(p): return not p.is_queued_for_deletion()).map(
 					func(p): return [p.global_position.x, p.global_position.z, p.output.get("pfeile", 0.0)]),
 		},
@@ -291,7 +293,13 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress._starve_acc = float(f.get("starve", 0.0))
 	fortress._survivor_acc = float(f.get("survivor", 0.0))
 	fortress.troops_arrived = int(f.get("troops", fortress.TROOPS.size()))   # ältere Stände: alle Trupps sind schon da
-	fortress.stage_reached = int(f.get("stage", 1))
+	fortress.unlocked.clear()
+	for k in f.get("unlocked", []):
+		fortress.unlocked[str(k)] = true
+	fortress.seen_goods.clear()
+	for k in f.get("seen_goods", []):
+		fortress.seen_goods[str(k)] = true
+	fortress._unlock_init = false   # beim nächsten Prüfen still nachtragen (alte Spielstände: alles, was schon steht)
 	# Tiere (Etappe 7): ältere Stände bekommen die Tiere der Trupps, die schon angekommen sind
 	fortress.herd = {}
 	if f.has("herd"):
@@ -390,6 +398,15 @@ func _apply_fortress(f: Dictionary) -> void:
 	# Pfeile (neunter Chat): liegen gebliebene wieder hinlegen; ältere Stände mit Wachturm bekommen einmalig welche
 	for p in get_tree().get_nodes_in_group("arrow_piles"):
 		p.queue_free()
+	for p in get_tree().get_nodes_in_group("gear_drops"):
+		p.queue_free()
+	for e in f.get("gear_drops", []):
+		if GearData.WATCH.has(str(e[2])):
+			fortress.add_gear_drop(Vector3(float(e[0]), 0, float(e[1])), str(e[2]))
+	fortress.watch_orders.clear()
+	var wo: Dictionary = f.get("watch_orders", {})
+	for k in wo:
+		fortress.watch_orders[str(k)] = int(wo[k])
 	for e in f.get("arrow_piles", []):
 		if float(e[2]) >= 1.0:
 			fortress.add_arrow_pile(Vector3(float(e[0]), 0, float(e[1])), float(e[2]))

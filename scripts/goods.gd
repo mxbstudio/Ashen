@@ -53,6 +53,9 @@ const DEFS := {
 	# Waffen & Versorgung
 	"boegen": {"name": "Bögen", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.55, 0.35, 0.18)},
 	"ruestung": {"name": "Ausrüstung", "group": "Waffen & Versorgung", "stage": 5, "color": Color(0.5, 0.52, 0.58)},   # für den Held
+	"wachhelm": {"name": "Wachhelme", "group": "Waffen & Versorgung", "stage": 5, "color": Color(0.55, 0.57, 0.62)},   # 15. Chat: für Patrouillen/Wachen
+	"schild": {"name": "Schilde", "group": "Waffen & Versorgung", "stage": 5, "color": Color(0.6, 0.45, 0.28)},
+	"lederwams": {"name": "Lederwämser", "group": "Waffen & Versorgung", "stage": 6, "color": Color(0.45, 0.3, 0.2)},
 	"speere": {"name": "Speere", "group": "Waffen & Versorgung", "stage": 2, "color": Color(0.6, 0.55, 0.45)},
 	"laterne": {"name": "Laternen", "group": "Waffen & Versorgung", "stage": 5, "color": Color(0.35, 0.33, 0.25)},   # Schmiede, für die Fackeln
 	"pfeile": {"name": "Pfeile", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.7, 0.6, 0.45)},
