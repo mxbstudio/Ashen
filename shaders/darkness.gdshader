@@ -17,6 +17,8 @@ uniform vec2 view_dir = vec2(0.0, 1.0);  // Blickrichtung des Helden (x, z)
 uniform float view_cos = 0.0;     // cos(halber Sichtwinkel): 0 = 180°, -1 = rundum
 uniform float view_back = 1.2;    // m – so weit sieht er auch nach hinten
 uniform float lamp_behind = 0.5;  // Laterne hinter dem Helden: so hell (Lichtkreis bleibt sichtbar)
+uniform float lamp_all = 1.0;     // eigener Laternenkreis rundum sichtbar (1) oder nur im Blickfeld (0)
+uniform float view_offset = 0.0;  // m – das Blickfeld beginnt so weit hinter dem Helden (breiter, kein harter Halbkreis)
 uniform float lamp_r = 0.0;       // Lichtkreis der Laterne des Helden (leuchtet nur ins Blickfeld)
 uniform float night_dark = 0.96;  // so dunkel wird es nachts außerhalb des Lichts
 uniform float day_dark = 0.8;     // so dunkel wird es am Tag hinter der Sichtweite
@@ -72,7 +74,8 @@ void fragment() {
 	// Gilt für alles Licht – auch Feuer und Fackeln sieht man nur im Blickfeld; hinten nur ganz nah um den Helden.
 	vec2 to_p = p - hero.xz;
 	float dist_h = length(to_p);
-	float facing_dot = dot(to_p / max(dist_h, 0.001), normalize(view_dir));
+	vec2 to_v = to_p + normalize(view_dir) * view_offset;   // Blickfeld von etwas hinter dem Helden aus
+	float facing_dot = dot(to_v / max(length(to_v), 0.001), normalize(view_dir));
 	float in_view = smoothstep(view_cos, 1.0, facing_dot + (smoke - 0.5) * 0.1);
 	float back = 1.0 - smoothstep(view_back * 0.3, view_back * 2.0, dist_h);
 
@@ -88,9 +91,11 @@ void fragment() {
 		lit = max(lit, 1.0 - smoothstep(r * 0.65, r * 1.06, d));
 	}
 	// Die Laterne ist eine ganz normale, runde Lichtquelle am Helden (fünfzehnter Chat, Wunsch Max: kein Scheinwerfer).
+	float lamp_lit = 0.0;
 	if (lamp_r > 0.0) {
 		float dl = dist_h + (smoke - 0.5) * edge_noise * min(lamp_r * 0.3, 1.8);
-		lit = max(lit, 1.0 - smoothstep(lamp_r * 0.5, lamp_r * 1.1, dl));
+		lamp_lit = 1.0 - smoothstep(lamp_r * 0.5, lamp_r * 1.1, dl);
+		lit = max(lit, lamp_lit);
 	}
 	// Tag: Tageslicht ist überall (kein Kreis um den Helden mehr)
 	lit = max(lit, 1.0 - night);
@@ -98,7 +103,8 @@ void fragment() {
 	// Vorn das Blickfeld, hinten nur der Nahkreis; beides zeigt nur Beleuchtetes.
 	float vis = max(in_view, back);
 	float light = lit;
-	lit = light * vis;
+	lit = max(light * vis, lamp_lit * lamp_all);   // den eigenen Lichtkreis sieht er rundum (wenn lamp_all)
+	vis = max(vis, lamp_lit * lamp_all);
 
 	float strength = mix(day_dark, night_dark, night);
 	// im Dorf hinter der Mauer bleibt es etwas heller (dort wird gebaut und verwaltet)

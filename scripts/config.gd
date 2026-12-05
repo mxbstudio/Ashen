@@ -800,6 +800,8 @@ var hero_view_angle := 180.0       # Grad – so breit sieht der Held nach vorn 
 var hero_view_turn := 6.0          # wie schnell das Sichtfeld der Laufrichtung folgt (größer = schneller)
 var hero_lamp_behind := 0.0        # so hell leuchtet die Laterne hinter dem Helden (1 = wie vorn, 0 = schwarz); Gegner dort sieht er trotzdem nicht
 var hero_view_min_fade := 0.2       # Logik: Gegner gilt als gesehen, wenn das Blickfeld dort mindestens so hell ist (wie im Bild)
+var hero_lamp_all := true          # 15. Chat: eigener Laternenkreis rundum sichtbar (sonst nur im Blickfeld = wirkt wie Scheinwerfer)
+var hero_view_offset := 0.0        # m – Blickfeld beginnt so weit hinter dem Helden
 var hero_view_back := 1.2          # m – so nah merkt er auch, was hinter ihm ist
 var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die glühenden Augen
 

@@ -18,7 +18,7 @@
 **Zuerst Max fragen:** Wie spielt es sich ohne Ausbaustufen (siehe Abschnitt „Ausbaustufen abgeschafft“)? Reihenfolge
 im Baumenü verständlich? Reichen die Wohnplätze (Feuer 6, Haus 2, Unterstand 4, Fachwerkhaus 6), kommen genug Bewohner?
 Belagerungen zu stark/schwach (+2 je Nacht)? Gasthaus ab Getreidefeld, Försterei ab Zimmerei, Pilzzucht ab Kräutergarten okay?
-Sichtfeld ohne Scheinwerfer (#171): so richtig? Laterne 5 m genug? Patrouillen-Ausrüstung (Wachhelm, Schild, Lederwams): Werte, Kosten, Bestellen im Menü verständlich? Halten
+Sichtfeld: A (Laternenkreis rundum, Standard #172) oder B (Blickfeld beginnt hinter dem Helden)? Laterne 5 m genug? Patrouillen-Ausrüstung (Wachhelm, Schild, Lederwams): Werte, Kosten, Bestellen im Menü verständlich? Halten
 Patrouillen jetzt genug aus?
 **Danach:** die Wünsche unten (neue Gegner, Dunkelheits-Look, Karte größer, mehr Skills).
 
@@ -637,6 +637,10 @@ Max: „Das Sichtfeld soll nur das sichtbar machen, was schon hell ist … vom S
 - **Laterne leuchtet weniger weit:** `lantern_radius_max` 8 → **5 m**, `lantern_radius_min` 2 → 1,5 m. Wirkt auch aufs
   Spiel (Gegner scheuen das Licht, Wahnsinn im Dunkeln) – im Werte-Menü einstellbar.
 - Geprüft mit echten Testbildern (Nacht vor der Mauer, Tag): kein Lichtkegel mehr, Laternenkreis klein und rund.
+- Max (#171): „wirkt immer noch wie ein Scheinwerfer“ – Ursache: der runde Laternenkreis wird vom Blickfeld halbiert.
+  Zwei Lösungen eingebaut (Werte-Menü): **A** `hero_lamp_all` (eigener Laternenkreis rundum sichtbar, Blickfeld nur für
+  fremdes Licht) – **Standard ab #172**; **B** `hero_view_offset` (Blickfeld beginnt x m hinter dem Helden). Max'
+  Entscheidung A oder B steht noch aus. Vergleichsbild im Chat. Laternen-Reichweite jetzt auch im Werte-Menü.
 
 ### Ausrüstung für Patrouillen und Wachen (Wunsch Max, 4.12., fünfzehnter Chat)
 Ersetzt die pauschalen +50 % Leben der Patrouillen (`patrol_hp_factor` entfernt).
