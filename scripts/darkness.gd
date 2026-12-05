@@ -21,7 +21,7 @@ func _ready() -> void:
 	mesh = q
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/darkness.gdshader")
-	_mat.render_priority = Material.RENDER_PRIORITY_MIN   # vor Schrift, Flammen und Augen zeichnen
+	_mat.render_priority = Material.RENDER_PRIORITY_MIN + 1   # vor Schrift, Flammen und Augen zeichnen (nur die Wege am Boden davor, 17. Chat)
 	material_override = _mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 16384.0   # nie wegschneiden (die Ecken setzt der Shader)

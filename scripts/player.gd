@@ -668,41 +668,75 @@ func carry_total() -> int:
 	return carry["wood"] + carry["food"] + carry["stone"]
 
 
-## Bleibt der Hüter neben einer Pilzstelle oder einem Baum stehen, sammelt bzw. hackt er automatisch.
-## Im Laufen nicht – sonst würde er beim Durchqueren des Waldes ständig nebenbei hacken.
+## Sammeln nur auf Knopfdruck (Wunsch Max, 17. Chat – vorher automatisch beim Stehenbleiben, das störte den Kampf):
+## Steht der Held neben einer Pilzstelle, einem Baum oder Felsen, erscheint der Knopf „Holz hacken“ usw. (Taste C).
+## Danach sammelt er weiter, bis er sich bewegt, die Trage voll ist oder nichts mehr in Reichweite ist.
+## Solange die Leiste kämpft, ruht das Sammeln weiterhin (16. Chat).
 var _gather_key := ""
+var gather_on := false
 
-func _gather(delta: float) -> void:
+
+## Was liegt in Reichweite? "" = nichts, sonst "wood", "food" oder "stone".
+func gather_kind() -> String:
+	var t := _gather_target()
+	if t[0] != null:
+		return "stone" if t[0].is_in_group("rocks") else t[0].kind
+	return "wood" if t[1] >= 0 else ""
+
+
+## Knopf „Sammeln“ gedrückt: an/aus.
+func toggle_gather() -> void:
+	if gather_on:
+		gather_on = false
+		_ring().hide_ring()
+	elif gather_kind() != "" and not on_tower:
+		gather_on = true
+		_full_warned = false
+
+
+func _gather_target() -> Array:
 	var node: Node3D = null
 	var tree := -1
 	var forest := get_tree().get_first_node_in_group("forest")
-	if velocity.length() < 0.1:
-		for r in get_tree().get_nodes_in_group("resources"):
-			if r.is_available() and _flat(r.global_position).distance_to(_flat(global_position)) < Config.gather_range:
+	for r in get_tree().get_nodes_in_group("resources"):
+		if r.is_available() and _flat(r.global_position).distance_to(_flat(global_position)) < Config.gather_range:
+			node = r
+			break
+	if node == null:
+		for r in get_tree().get_nodes_in_group("rocks"):
+			if r.is_available() and _flat(r.global_position).distance_to(_flat(global_position)) < r.reach():
 				node = r
 				break
-		if node == null:
-			for r in get_tree().get_nodes_in_group("rocks"):
-				if r.is_available() and _flat(r.global_position).distance_to(_flat(global_position)) < r.reach():
-					node = r
-					break
-		if node == null and forest:
-			tree = forest.nearest(global_position, Config.gather_range)
+	if node == null and forest:
+		tree = forest.nearest(global_position, Config.gather_range)
+	return [node, tree]
+
+
+func _gather(delta: float) -> void:
+	if velocity.length() >= 0.1 and gather_on:
+		gather_on = false              # losgelaufen: Sammeln vorbei (neu bestätigen)
+	if not gather_on:
+		_gather_key = ""
+		_ring().hide_ring()
+		return
+	var t := _gather_target()
+	var node: Node3D = t[0]
+	var tree: int = t[1]
+	var forest := get_tree().get_first_node_in_group("forest")
 	var key := str(node.get_instance_id()) if node else ("tree%d" % tree if tree >= 0 else "")
 	if key != _gather_key:
 		_gather_key = key
 		_gather_t = 0.0
 	if key == "":
-		_full_warned = false
+		gather_on = false
 		_ring().hide_ring()
 		return
 	if carry_total() >= Config.carry_capacity:
 		_ring().hide_ring()
-		if not _full_warned:
-			_full_warned = true
-			get_tree().call_group("hud", "toast", "Trage voll (%d)" % Config.carry_capacity)
+		gather_on = false
+		get_tree().call_group("hud", "toast", "Trage voll (%d)" % Config.carry_capacity)
 		return
-	if skill_bar.running and not skill_bar.waiting:
+	if skill_bar.running and not skill_bar.waiting and (not skill_bar.always or combat.enemy_near()):
 		# 16. Chat (Max): nicht gleichzeitig schießen und sammeln – solange die Leiste kämpft, ruht das Sammeln
 		# (der Fortschritt bleibt erhalten und läuft weiter, sobald kein Gegner mehr in Reichweite ist)
 		_ring().hide_ring()

@@ -18,6 +18,7 @@ const ArrowPileScript := preload("res://scripts/fortress/arrow_pile.gd")
 const GearDropScript := preload("res://scripts/fortress/gear_drop.gd")
 const BuildingScript := preload("res://scripts/fortress/building.gd")
 const WorldScript := preload("res://scripts/world.gd")
+const PathsScript := preload("res://scripts/fortress/paths.gd")
 const STOCKPILE_POS := Vector3(2.8, 0, -5.0)   # Lagerplatz: zwischen Tor und Feuer
 
 ## Bauplätze für eigene Häuser (an der Süd- und Ostmauer, innen)
@@ -169,6 +170,7 @@ var _last_phase := "work"
 var _desert_acc := 0.0
 var _grave_nodes: Array[Node3D] = []
 var _rng := RandomNumberGenerator.new()
+var paths: Node3D                  # Wege im Dorf (17. Chat, paths.gd)
 
 
 func _ready() -> void:
@@ -178,6 +180,10 @@ func _ready() -> void:
 	add_child(stockpile)
 	stockpile.position = STOCKPILE_POS
 	_rng.randomize()
+	paths = PathsScript.new()       # Wege und Trampelpfade (17. Chat)
+	paths.name = "Paths"
+	add_child(paths)
+	paths.setup(self)
 	for p in HUT_SPOTS:
 		var h := Node3D.new()
 		h.set_script(HutScript)
@@ -514,6 +520,7 @@ func advance(dt: float) -> void:
 		_auto_jobs()
 		house_animals()
 		_unlock_step()
+		_fill_empty_huts()
 	_clock_step(dt)
 	_needs_step(dt)
 	_goods_step(dt)
@@ -1328,7 +1335,7 @@ func garden_allowed(h: Node3D) -> bool:
 	for a in blocked_areas():
 		if g[0] < a[2] - 0.01 and g[2] > a[0] + 0.01 and g[1] < a[3] - 0.01 and g[3] > a[1] + 0.01:
 			return false
-	return true
+	return not paths.road_in_rect(g)   # auf Wegen wird nichts angelegt
 
 
 # --- Feste Gebäude (Wunsch Max): Bewohner laufen nicht mehr hindurch ----------------------
@@ -1480,6 +1487,8 @@ func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
 	for a in blocked_areas():
 		if r[0] < a[2] - 0.01 and r[2] > a[0] + 0.01 and r[1] < a[3] - 0.01 and r[3] > a[1] + 0.01:
 			return "hier ist kein Platz"
+	if paths.road_in_rect(r):
+		return "hier liegt ein Weg (erst entfernen: Bauen → Wege)"
 	return ""
 
 
@@ -2731,6 +2740,8 @@ func children_of(r: Node3D) -> int:
 
 ## Bauplatz für diesen Bewohner (sein reservierter, sonst ein freier – der wird reserviert).
 func hut_for(r: Node3D) -> Node3D:
+	if r.house != null:
+		return null                  # wohnt schon (z. B. in ein leeres Haus gezogen, 17. Chat)
 	for h in huts:
 		if h.claimed_by == r and not h.built:
 			return h
@@ -2739,6 +2750,75 @@ func hut_for(r: Node3D) -> Node3D:
 			h.claimed_by = r
 			return h
 	return null
+
+
+## Leere Häuser (Wunsch Max, 17. Chat): Sind alle Erwachsenen eines Hauses gestorben (oder fortgegangen), zieht ein
+## Bewohner ohne Haus ein – Paare zuerst, sein Partner zieht mit. Leben dort nur noch Kinder, kümmert er sich um sie.
+## Holz, das er schon für ein eigenes Haus gehackt hatte, bringt er ins Lager.
+func _fill_empty_huts() -> void:
+	for h in huts:
+		if not h.built or h.adults() > 0:
+			continue
+		var homeless := residents.filter(func(x): return x.house == null and not x.is_child() and x.is_alive())
+		if homeless.is_empty():
+			return
+		var pick: Node3D = homeless[0]
+		for x in homeless:
+			if x.bond_kind == "Paar":
+				var p0: Node3D = find_resident(x.bond_name)
+				if p0 and p0.house == null:
+					pick = x
+					break
+		var kids: int = h.residents.size()
+		_move_into(pick, h)
+		var p: Node3D = find_resident(pick.bond_name) if pick.bond_kind == "Paar" else null
+		if p and p.house == null and not p.is_child():
+			_move_into(p, h)
+			message.emit("%s und %s ziehen in ein leeres Haus%s." % [pick.res_name, p.res_name, " und kümmern sich um die Kinder" if kids > 0 else ""])
+		else:
+			message.emit("%s zieht in ein leeres Haus%s." % [pick.res_name, " und kümmert sich um die Kinder" if kids > 0 else ""])
+		Sfx.play_at("gate", h.global_position, -4.0, 0.0)
+	# Wohnt dort nur noch ein Erwachsener (Wunsch Max, 17. Chat), zieht einer ohne Haus dazu – sein Partner zuerst,
+	# sonst jemand ohne Partner (Paare ohne Haus warten auf ein ganzes leeres Haus).
+	for h in huts:
+		if not h.built or h.adults() != 1:
+			continue
+		var host: Node3D = null
+		for x in h.residents:
+			if is_instance_valid(x) and not x.is_child():
+				host = x
+		if host == null:
+			continue
+		var pick: Node3D = null
+		if host.bond_kind == "Paar":
+			var p1: Node3D = find_resident(host.bond_name)
+			if p1 and p1.house == null and not p1.is_child():
+				pick = p1
+		if pick == null:
+			for x in residents:
+				if x.house != null or x.is_child() or not x.is_alive():
+					continue
+				var xp: Node3D = find_resident(x.bond_name) if x.bond_kind == "Paar" else null
+				if xp != null:
+					continue             # hat einen Partner – lieber zusammen in ein leeres Haus
+				pick = x
+				break
+		if pick == null:
+			continue
+		_move_into(pick, h)
+		message.emit("%s zieht zu %s ins Haus." % [pick.res_name, host.res_name])
+		Sfx.play_at("gate", h.global_position, -4.0, 0.0)
+
+
+func _move_into(r: Node3D, h: Node3D) -> void:
+	for o in huts:
+		if o.claimed_by == r and not o.built:
+			o.claimed_by = null        # sein angefangener Bauplatz wird wieder frei
+	if r.house_wood > 0:
+		add_good("holz", r.house_wood)
+		r.house_wood = 0
+	r.house = h
+	h.move_in(r)
 
 
 ## Haus fertig: der Bewohner (und sein Partner, falls der noch keins hat) zieht ein.

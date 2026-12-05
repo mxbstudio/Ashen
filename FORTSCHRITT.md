@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (sechzehnter Chat, Build #182): **Schatten „Weg 2“** – Bäume, Felsen und Gebäude werfen Schatten in der Dunkelheit, dahinter ist es so dunkel wie ohne Licht, und das zählt auch im Spiel (Gegner unsichtbar, Türme/Bewohner sehen sie nicht); **Sicht und Schatten auch im Dorf** (so dunkel wie draußen), **Dorf 20 m tiefer**, **kleiner Wachturm mit 3 Turmwachen** und ohne Begrenzung, Laufgeschwindigkeiten gezähmt, ruhende Gebäude bringen ihre Ware selbst ins Lager, Gerberei-Fehler behoben, kein Sammeln während die Leiste kämpft. **Als Nächstes: Wege im Dorf.** Davor (fünfzehnter Chat, Build #174): **Sicht nur durch echtes Licht** (Sichtfeld hellt nichts auf, überall gleiche Grund-Dunkelheit, eigener Laternenkreis 5 m rundum, Test-Modus „nur Blickfeld sichtbar“), **Ausbaustufen abgeschafft** – Gebäude werden baubar, sobald die Gebäude davor stehen (Whiteboard „Stammbaum“), Baumenü in Gruppen mit grauen Einträgen „braucht: …“, Bewohner nach **Wohnplätzen**, Belagerungen wachsen nur noch mit der Nacht; **Ausrüstung für Patrouillen und Wachen** (Wachhelm, Schild, Lederwams – bestellen, bleibt beim Tod zu 60 % liegen) statt +50 % Leben. Davor (vierzehnter Chat, Build #166): **echte Klänge von Splice** (14 Klänge × 3 Kandidaten, Max: „passen erstmal so“ = jeweils Kandidat 1) + **Klang-Menü** (Knopf „Klänge“ oben rechts: auswählen, anhören, Lautstärke), **Sichtfeld 180°** (von der Mitte aus sanft dunkler, bei ±90° schwarz; Feuer/Fackeln nur im Blickfeld sichtbar), Patrouillen nur defensiv und zäher, kleiner Wachturm sieht 10 m und trifft härter, Rufe über den Köpfen kleiner. Davor (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (17. Chat, Build #188): runder Knopf „Leiste“ (Normal / Dauer / Aus, Taste V), Sammeln nur noch per Knopf (Taste C), leere und halb leere Häuser werden wieder bezogen; **Wege im Dorf** – Wege selbst malen (Baumenü → Wege, 1 Stein je Feld, +15 %, darauf wird nicht gebaut), Trampelpfade entstehen von selbst (bis +5 %, verblassen wieder), Bewohner suchen sich Wege (Wegsuche auf dem Raster). Davor (sechzehnter Chat, Build #182): **Schatten „Weg 2“** – Bäume, Felsen und Gebäude werfen Schatten in der Dunkelheit, dahinter ist es so dunkel wie ohne Licht, und das zählt auch im Spiel (Gegner unsichtbar, Türme/Bewohner sehen sie nicht); **Sicht und Schatten auch im Dorf** (so dunkel wie draußen), **Dorf 20 m tiefer**, **kleiner Wachturm mit 3 Turmwachen** und ohne Begrenzung, Laufgeschwindigkeiten gezähmt, ruhende Gebäude bringen ihre Ware selbst ins Lager, Gerberei-Fehler behoben, kein Sammeln während die Leiste kämpft. **Als Nächstes: Wege im Dorf.** Davor (fünfzehnter Chat, Build #174): **Sicht nur durch echtes Licht** (Sichtfeld hellt nichts auf, überall gleiche Grund-Dunkelheit, eigener Laternenkreis 5 m rundum, Test-Modus „nur Blickfeld sichtbar“), **Ausbaustufen abgeschafft** – Gebäude werden baubar, sobald die Gebäude davor stehen (Whiteboard „Stammbaum“), Baumenü in Gruppen mit grauen Einträgen „braucht: …“, Bewohner nach **Wohnplätzen**, Belagerungen wachsen nur noch mit der Nacht; **Ausrüstung für Patrouillen und Wachen** (Wachhelm, Schild, Lederwams – bestellen, bleibt beim Tod zu 60 % liegen) statt +50 % Leben. Davor (vierzehnter Chat, Build #166): **echte Klänge von Splice** (14 Klänge × 3 Kandidaten, Max: „passen erstmal so“ = jeweils Kandidat 1) + **Klang-Menü** (Knopf „Klänge“ oben rechts: auswählen, anhören, Lautstärke), **Sichtfeld 180°** (von der Mitte aus sanft dunkler, bei ±90° schwarz; Feuer/Fackeln nur im Blickfeld sichtbar), Patrouillen nur defensiv und zäher, kleiner Wachturm sieht 10 m und trifft härter, Rufe über den Köpfen kleiner. Davor (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,11 +15,21 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Als Nächstes: Wege im Dorf** (Wunsch Max, 16. Chat – „eine Mischung“): (1) **Wege selbst bauen** – Eintrag „Weg“ im
-Baumenü, Feld für Feld (2 × 2 m Raster) legen, kostet etwas Stein, Bewohner laufen darauf schneller (z. B. +25 %), darauf
-darf nichts gebaut werden – zur Ordnung des Dorfs; **und** (3) **Trampelpfade entstehen von selbst**, wo Bewohner oft
-laufen (Optik + etwas schneller, verblassen wieder). Vor dem Bauen mit Max klären: Kosten, Tempo-Bonus, Bedienung beim
-Legen (ziehen wie beim Feld?), können Trampelpfade zu echten Wegen ausgebaut werden?
+**Stand nach dem 17. Chat (5.12., Build #188).** Geplanter nächster Schritt (18. Chat):
+1. **Zuerst Max' Rückmeldung** zu Wegen/Trampelpfaden/Wegsuche (Fragen unten), Sammeln per Knopf (Taste C),
+   Knopf „Leiste“ Normal/Dauer/Aus (Taste V; Name evtl. verwechselbar mit Menü „Leiste [Q]“ – umbenennen in „Angriff“?),
+   leere/halb leere Häuser. Kleine Korrekturen gleich erledigen.
+2. **Dann die nächste große Etappe mit Max wählen** – Vorschlag: **neue Gegner / abwechslungsreichere Belagerungen**
+   (Max: „unbedingt!“ – Schützen jagen, Lager plündern, Angriffe von mehreren Seiten, Fallen; **kein Untergraben**).
+   Zuerst einen Entwurf zum Absegnen (Gegnerarten, Verhalten, ab welcher Nacht, Gegenmittel). Alternativen:
+   Dunkelheits-Look (eigener Chat), Karte größer, mehr Skills.
+
+**Erledigt (17. Chat, #184): Wege im Dorf** – siehe Abschnitt „Wege im Dorf“ unten. **#185–#188:** leere und halb leere Häuser werden wieder bezogen, Sammeln nur per Knopf, Knopf „Leiste“ Normal/Dauer/Aus (Abschnitte unten). **Zuerst Max fragen:** Malen am Handy
+angenehm (Kamera am Bildrand)? Tempo +15 %/+5 % spürbar? Trampelpfade zu schnell/zu langsam, zu breit, gut sichtbar?
+Nehmen die Bewohner die Wege (Umwege)? Ruckelt es am Handy mit vielen Bewohnern (sonst `path_search` aus bzw. Budget)?
+Ideen dazu (noch nicht gebaut): Held auch schneller auf Wegen? Wege auch draußen vor der Mauer? Verschiedene Beläge
+(Kies billig, Pflaster teurer)?
+**Danach (offen):** die Wünsche unten (neue Gegner/abwechslungsreichere Belagerungen, Dunkelheits-Look, Karte größer, mehr Skills).
 **Erledigt (16. Chat): Schatten „Weg 2“** – siehe Abschnitt „Schatten Weg 2“ unten. Max: „Schatten ist super so.“
 Noch offen: FPS am Handy mit Schatten an/aus? Max: Mauer und Tor brauchen erstmal keinen Schatten (Ruinen: offen).
 **Neu (16. Chat, #181):** nicht gleichzeitig kämpfen und sammeln, Sicht + Schatten im Dorf wie draußen, Dorf 20 m tiefer,
@@ -639,6 +649,64 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Knopf „Leiste“: Normal / Dauer / Aus (Wunsch Max, 5.12., 17. Chat) – #187, #188
+- Runder Knopf **„Leiste“** links neben dem Trank-Knopf (ohne Trank-Knopf auf dessen Platz), am PC **Taste V**
+  (`touch_controls.gd`: `toggle_auto()` → `skill_bar.cycle_mode()`). Jeder Druck schaltet weiter:
+  **Normal** (wie immer: läuft nur, wenn ein Gegner in Reichweite ist) → **Dauer** (läuft durchgehend, auch ohne Gegner;
+  `skill_bar.always`) → **Aus** (greift nicht an; `active = false`) → Normal. Farben: Normal gelb, Dauer rot, Aus grau.
+- #187 war zuerst nur an/aus (Missverständnis) – Max: „bei Aus wie immer, bei An durchgehend“ → drei Stufen in #188.
+- **Auren wirken immer** (auch bei „Aus“). Sammeln ruht bei „Dauer“ nur, wenn ein Gegner nah ist.
+- Nicht im Spielstand: nach dem Laden ist die Leiste wieder auf „Normal“. Die frühere Zwangs-Einschaltung in
+  `bar_toggle.gd` ist entfernt.
+
+### Sammeln nur auf Knopfdruck, Mitbewohner für Alleinwohnende (Wunsch Max, 5.12., 17. Chat) – #186
+- **Kein automatisches Sammeln mehr** (Max: „unterbricht ständig den Angriff“): Steht der Held neben Baum, Pilzstelle
+  oder Fels, erscheint der Knopf **„Holz hacken“ / „Nahrung sammeln“ / „Stein abbauen“** (am PC **Taste C**,
+  `ui/gather_button.gd`). Danach sammelt er weiter – auch am nächsten Baum daneben –, bis er **losläuft**, die Trage
+  voll ist oder nichts mehr in Reichweite ist. Währenddessen heißt der Knopf „Aufhören“. Kampf hat weiterhin Vorrang
+  (solange die Leiste kämpft, ruht das Sammeln). Der Knopf sucht sich einen freien Platz über anderen Kontext-Knöpfen.
+  Technik: `player.gather_on`, `toggle_gather()`, `gather_kind()`.
+- **Alleinwohnende bekommen Mitbewohner:** Wohnt in einem Haus nur noch ein Erwachsener, zieht sein Partner ohne Haus
+  dazu, sonst ein Bewohner ohne Haus **und ohne Partner** („… zieht zu … ins Haus“). Paare ohne Haus warten auf ein
+  ganzes leeres Haus (oder bauen sich eins).
+
+### Leere Häuser werden wieder bezogen (Wunsch Max, 5.12., 17. Chat) – #185
+- Sterben alle Erwachsenen eines Hauses (oder gehen fort), zieht ein **Bewohner ohne Haus** ein (alle 5 s geprüft,
+  `fortress._fill_empty_huts()`): **Paare zuerst**, der Partner zieht mit. Leben dort nur noch Kinder, gilt das Haus
+  auch als leer – die Neuen „kümmern sich um die Kinder“. Meldung „… zieht in ein leeres Haus“.
+- Wer schon Holz für ein eigenes Haus gehackt hatte, bringt es ins Lager; sein angefangener Bauplatz wird wieder frei.
+- Halb belegte Häuser: siehe #186.
+
+### Wege im Dorf (Wunsch Max, 5.12., 17. Chat) – #184
+Max' Antworten: **1 Stein je Feld, sofort fertig** · **+15 % auf Wegen / +5 % auf voll ausgetretenen Trampelpfaden** ·
+**Malen + Radierer** · **Bewohner suchen sich Wege (Wegsuche)**.
+- **Baumenü → Abschnitt „Wege“ → „Wege legen / entfernen“**: eigener Mal-Modus. Mit dem Finger (am PC: Maus) über
+  die Rasterfelder fahren legt Feld für Feld einen Weg (auch kurvig, keine Lücken beim schnellen Ziehen). Knopf „Modus:
+  Legen/Entfernen“ schaltet um – Entfernen gibt den Stein zurück. Am Bildrand wandert die Kamera mit. „Fertig“ schließt.
+  Am PC: Pfeile bewegen den Rahmen, Enter legt/entfernt, Esc zurück. Ohne Stein im Lager: Hinweis „Kein Stein mehr“.
+- **Auf Wegen wird nichts gebaut** (Gebäude, Felder, Hausgärten: „hier liegt ein Weg (erst entfernen …)“). Wege gehen nur
+  auf freie Felder; auf dem Feuerplatz und dem Torweg (fester Kern) sind sie erlaubt.
+- **Trampelpfade** entstehen von selbst: jedes Rasterfeld nutzt sich ab, wenn Bewohner darüber laufen
+  (`Config.trample_gain` 0,02 je Meter ≈ 25 Durchgänge bis voll) und verblasst ohne Benutzung (`trample_fade` 0,0011/s
+  ≈ 3 Tage von voll bis weg). Sichtbar ab etwa 15 %, Tempo-Bonus ab 20 % bis +5 % bei voll. Nicht auf Feldern/unter
+  Gebäuden/auf Wegen. **Ausbauen:** einfach einen Weg darüber malen.
+- **Wegsuche** (`paths.gd`, A* auf dem 2-m-Raster, 46 × 27 Felder): beim Losgehen zu einem Wegpunkt im Dorf (ab 6 m)
+  sucht der Bewohner einmal den günstigsten Weg – Wege und Trampelpfade sind billiger, feste Häuser werden umgangen –
+  und zieht danach Geraden, wo es nichts kostet. Ergebnisse werden gemerkt (gleiche Gänge = keine neue Suche), höchstens
+  **1 Suche je Bild** (`path_budget`), sonst im nächsten Bild. Ohne gebaute Wege und mit freier Sicht gehen sie wie
+  früher geradeaus (kostet fast nichts). Abschaltbar: `Config.path_search`.
+- **Leistung Handy:** Wege und Trampelpfade liegen in **einer** kleinen Textur (1 Pixel = 1 Rasterfeld) auf einer Fläche
+  über dem Dorfboden → ein Zeichenaufruf. Trampelpfade/Sperrflächen werden alle 2 s nachgezogen. Eine Wegsuche quer durchs
+  ganze Dorf dauert am PC ~0,8 ms (Handy grob geschätzt 3–6 ms, deshalb nur 1 je Bild).
+- Gespeichert im Spielstand (`fort.paths`: Wege + Trampelpfade).
+- **Beim Bauen leuchten die Wege** (Setzen von Gebäuden und Wege malen), sonst sähe man sie im Dunkeln nicht. Dafür
+  werden die Wege normal **vor** der Dunkelheits-Maske gezeichnet (`darkness.gd`: Maske jetzt `RENDER_PRIORITY_MIN + 1`,
+  Wege `MIN`) – nachts sind sie also genauso dunkel wie der Boden.
+- Schräg gemalte Wege bekommen ein Feld dazwischen (hängen nicht nur an den Ecken zusammen).
+- Beobachtet (gab es schon vorher, nicht geändert): Die Platzhalter der Hausplätze sind nachts als helle Quadrate zu sehen.
+- **Einschränkungen:** Der Held läuft auf Wegen nicht schneller (nur Bewohner). Draußen vor der Mauer gibt es keine Wege/
+  Trampelpfade. Gänge unter 6 m gehen immer geradeaus.
 
 ### Kämpfen statt sammeln, Sicht im Dorf, Dorf tiefer, Wachtürme ohne Begrenzung (Wunsch Max, 5.12., 16. Chat) – #181
 - **Nicht gleichzeitig schießen und sammeln:** Solange die Skill-Leiste kämpft (Gegner in Reichweite), ruht das Sammeln

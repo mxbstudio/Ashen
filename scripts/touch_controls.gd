@@ -1,6 +1,6 @@
 ## Touch-Steuerung fürs Handy:
 ## - untere Bildschirmhälfte: Joystick erscheint dort, wo der Daumen aufsetzt
-## - rechts unten: großer Dash-Knopf, darüber der Trank-Knopf
+## - rechts unten: großer Dash-Knopf, darüber der Trank-Knopf, links daneben „Leiste“ (Normal → Dauer → Aus)
 ## Die Eingaben werden als ganz normale "Aktionen" weitergegeben (wie Tasten),
 ## deshalb funktionieren Touch und Tastatur gleich.
 extends Control
@@ -11,7 +11,7 @@ var _joy_index := -1
 var _joy_center := Vector2.ZERO
 var _joy_vec := Vector2.ZERO
 var _button_touch := {}     # Touch-Nummer -> Aktion ("dash"/"potion")
-var _pressed := {"dash": false, "potion": false}
+var _pressed := {"dash": false, "potion": false, "auto": false}
 
 
 func _ready() -> void:
@@ -29,13 +29,17 @@ func button_center(action: String) -> Vector2:
 			return Vector2(right - r - 40, s.y - r - 40)
 		"potion":
 			return Vector2(right - r - 40 - r * 2.0, s.y - r * 0.7 - 30)
+		"auto":
+			# links neben dem Trank (ohne Trank-Knopf auf dessen Platz)
+			var shift := r * 1.6 if actions().has("potion") else 0.0
+			return Vector2(right - r - 40 - r * 2.0 - shift, s.y - r * 0.7 - 30)
 	return Vector2.ZERO
 
 
 ## Runde Knöpfe rechts unten (Trank nur, wenn es Tränke gibt).
 func actions() -> Array:
 	var pl := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
-	return ["dash", "potion"] if pl != null and pl.potions_on() else ["dash"]
+	return ["dash", "potion", "auto"] if pl != null and pl.potions_on() else ["dash", "auto"]
 
 
 var _n_actions := -1
@@ -75,7 +79,7 @@ func reset() -> void:
 	_joy_index = -1
 	_joy_vec = Vector2.ZERO
 	_button_touch.clear()
-	_pressed = {"dash": false, "potion": false}
+	_pressed = {"dash": false, "potion": false, "auto": false}
 	queue_redraw()
 
 
@@ -92,6 +96,10 @@ func _on_touch_down(index: int, pos: Vector2) -> void:
 		return
 	for action in actions():
 		if pos.distance_to(button_center(action)) <= button_radius(action) * 1.2:
+			if action == "auto":
+				toggle_auto()          # Schalter, keine gedrückte Taste
+				get_viewport().set_input_as_handled()
+				return
 			_button_touch[index] = action
 			_pressed[action] = true
 			Input.action_press(action)
@@ -104,6 +112,24 @@ func _on_touch_down(index: int, pos: Vector2) -> void:
 		_joy_vec = Vector2.ZERO
 		get_viewport().set_input_as_handled()
 		queue_redraw()
+
+
+## Leiste umschalten (Wunsch Max, 17. Chat): Normal (nur bei Gegnern, wie immer) → Dauer (läuft durchgehend, auch
+## ohne Gegner) → Aus (greift nicht an; Auren wirken weiter) → Normal.
+func toggle_auto() -> void:
+	var pl := get_tree().get_first_node_in_group("player")
+	if pl == null or not pl.is_alive():
+		return
+	var m: String = pl.skill_bar.cycle_mode()
+	get_tree().call_group("hud", "toast", {"Normal": "Leiste: normal (nur bei Gegnern)",
+			"Dauer": "Leiste: läuft durchgehend", "Aus": "Leiste: aus"}[m])
+	queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("auto_attack") and not get_tree().paused:
+		toggle_auto()
+		get_viewport().set_input_as_handled()
 
 
 func _on_touch_up(index: int) -> void:
@@ -170,18 +196,35 @@ func _draw() -> void:
 		var br := button_radius(action)
 		var a := 0.75 if _pressed[action] else IDLE_ALPHA
 		var col := Color(1, 0.75, 0.4, a) if action == "dash" else Color(0.6, 0.9, 0.6, a)
+		var label := "Dash" if action == "dash" else "Trank"
+		if action == "auto":
+			var m := _auto_mode()
+			a = 0.45 if m == "Aus" else 0.6
+			col = {"Normal": Color(0.95, 0.8, 0.45, a), "Dauer": Color(1.0, 0.45, 0.3, a), "Aus": Color(0.6, 0.6, 0.6, a)}[m]
+			label = "Leiste\n" + m
 		draw_circle(c, br, Color(col, a * 0.5))
 		draw_arc(c, br, 0, TAU, 48, col, 3.0)
-		var label := "Dash" if action == "dash" else "Trank"
 		var fs := 30 if action == "dash" else 24
 		var ts := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
-		draw_string(font, c + Vector2(-ts.x / 2.0, ts.y / 4.0), label,
-				HORIZONTAL_ALIGNMENT_CENTER, -1, fs, Color(1, 1, 1, 0.85))
-		var hint := UiStyle.key_hint("Leertaste" if action == "dash" else "1").strip_edges()
+		if action == "auto":
+			fs = 20
+			ts = font.get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
+			draw_multiline_string(font, c + Vector2(-ts.x / 2.0, -ts.y / 2.0 + fs * 0.85), label,
+					HORIZONTAL_ALIGNMENT_CENTER, ts.x, fs, -1, Color(1, 1, 1, 0.85))
+		else:
+			draw_string(font, c + Vector2(-ts.x / 2.0, ts.y / 4.0), label,
+					HORIZONTAL_ALIGNMENT_CENTER, -1, fs, Color(1, 1, 1, 0.85))
+		var hint := UiStyle.key_hint({"dash": "Leertaste", "potion": "1", "auto": "V"}[action]).strip_edges()
 		if hint != "":
 			var hs := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_CENTER, -1, 16)
-			draw_string(font, c + Vector2(-hs.x / 2.0, ts.y / 4.0 + 24), hint,
+			var hy := (br + 18.0) if action == "auto" else (ts.y / 4.0 + 24)
+			draw_string(font, c + Vector2(-hs.x / 2.0, hy), hint,
 					HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(1, 1, 1, 0.5))
+
+
+func _auto_mode() -> String:
+	var pl := get_tree().get_first_node_in_group("player")
+	return "Normal" if pl == null else pl.skill_bar.mode_name()
 
 
 func _notification(what: int) -> void:

@@ -516,6 +516,15 @@ var gate_light_radius := 9.0       # m (dreizehnter Chat: 6 → 9, damit man Bel
 var resident_hp := 40.0            # Leben eines Bewohners (heilt am Feuer; zuerst 25)
 var resident_heal_per_second := 3.0
 var worker_speed := 2.6            # m/s draußen (Holzfäller/Sammler)
+# --- Wege im Dorf (17. Chat, Wunsch Max: „eine Mischung“) ---
+var road_cost := 1                 # Stein je Wegfeld (2 × 2 m), sofort aus dem Lager, beim Entfernen zurück
+var road_speed := 0.15             # gebauter Weg: so viel schneller (Max: +15 %)
+var trample_speed := 0.05          # voll ausgetretener Trampelpfad: so viel schneller (Max: +5 %)
+var trample_gain := 0.02           # Abnutzung je gelaufenem Meter auf einem Feld (≈ 25 Durchgänge bis voll)
+var trample_fade := 0.0011         # so viel verblasst je Sekunde (voll → weg in ≈ 3 Tagen ohne Benutzung)
+var path_search := true            # Bewohner suchen sich Wege (A* auf dem Raster) – aus = Luftlinie wie früher
+var path_budget := 1               # höchstens so viele Wegsuchen je Bild (Handy), sonst im nächsten Bild
+var path_min_dist := 6.0           # m – kürzere Gänge gehen immer geradeaus
 var worker_carry := 3              # so viel bringt ein Bewohner pro Gang mit (zuerst 2)
 var worker_gather_seconds := 6.0   # s pro Einheit an der Fundstelle (Balancing 30.11., vorher 4)
 var resident_damage_factor := 0.7  # Gegner machen Bewohnern nur diesen Anteil ihres Schadens (vorher 0,5)
@@ -909,7 +918,7 @@ func reset() -> void:
 		set(k, _defaults[k])
 
 
-## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise.
+## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise, C Sammeln, V Leiste Normal/Dauer/Aus.
 func _setup_input() -> void:
 	_bind("move_left", [KEY_A, KEY_LEFT])
 	_bind("move_right", [KEY_D, KEY_RIGHT])
@@ -920,6 +929,8 @@ func _setup_input() -> void:
 	_bind("bar_toggle", [KEY_R])      # Leiste umbauen
 	_bind("interact", [KEY_E])        # Bauen / Verbessern / Fackel
 	_bind("interact2", [KEY_F])       # Turm besteigen / Schnellreise
+	_bind("auto_attack", [KEY_V])     # Leiste: Normal → Dauer → Aus (17. Chat)
+	_bind("gather", [KEY_C])          # Sammeln an/aus (17. Chat: nicht mehr automatisch)
 	_bind("gate_upgrade", [KEY_T])    # Tor verstärken (vorher auch F – lag mit der Schnellreise auf einem Platz)
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)
 	_bind("drop_pile", [KEY_G])       # Trage als Haufen abladen (draußen an Lagerplätzen)
