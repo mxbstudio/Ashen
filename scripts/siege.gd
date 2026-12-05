@@ -18,10 +18,21 @@ signal siege_started(final: bool)
 signal siege_ended(held: bool, final: bool)
 
 const ArrowScript := preload("res://scripts/arrow.gd")
+const WorldScript := preload("res://scripts/world.gd")
 const Crawler := preload("res://scripts/enemies/crawler.gd")
 const LightEater := preload("res://scripts/enemies/lighteater.gd")
 const Lost := preload("res://scripts/enemies/lost.gd")
 const BossScript := preload("res://scripts/enemies/boss.gd")
+const Slinger := preload("res://scripts/enemies/slinger.gd")
+const Breaker := preload("res://scripts/enemies/breaker.gd")
+const Shield := preload("res://scripts/enemies/shieldbearer.gd")
+const Crow := preload("res://scripts/enemies/crow.gd")
+const Ladder := preload("res://scripts/enemies/ladder.gd")
+
+## Angriffsformen (18. Chat): jede Belagerung folgt einer davon (erste Hälfte der Angreifer), ohne Ansage.
+const FORMS := ["sturm", "zange", "pluender", "jagd", "ramm", "schwarm"]
+const FORM_NAMES := {"sturm": "Sturm aufs Tor", "zange": "Zange", "pluender": "Plünderzug", "jagd": "Schützenjagd",
+		"ramm": "Rammnacht", "schwarm": "Schwarm"}
 
 @export var fortress: Node3D
 @export var fire: Node3D
@@ -47,6 +58,18 @@ var _rng := RandomNumberGenerator.new()
 var _boss_tier := 0                # Boss dieser Belagerung (0 = keiner) …
 var _boss_t := -1.0                # … erscheint nach so vielen Sekunden (−1 = schon da / keiner)
 var _mini := 0                     # kleiner Boss dieser Belagerung (die wievielte, 0 = keiner)
+var form := "sturm"                # Angriffsform dieser Belagerung (siehe FORMS)
+var _last_form := ""
+var _form_left := 0                # so viele Angreifer (Punkte) folgen noch der Form
+var _zange_side := 1.0
+var _rams := 0                     # Rammnacht: so viele Brecher sind schon da
+var _ladders_left := 0             # Sturmleitern, die noch kommen …
+var _ladder_t := 0.0               # … die nächste nach so vielen Sekunden
+var _crow_flocks := 0              # Krähenschwärme, die noch kommen …
+var _crow_t := 0.0
+var _assign_t := 0.0
+var _climb_announced := false
+var _depot_lost := {}              # Plünderzug: draußen geraubte Waren (wood/food/stone -> Menge)
 
 
 func _ready() -> void:
@@ -119,6 +142,7 @@ func _process(delta: float) -> void:
 			return
 	if active:
 		_spawn_step(delta)
+		_extras_step(delta)
 		_defend(delta)
 		_check_end()
 
@@ -153,6 +177,7 @@ func _start() -> void:
 				maxi(Config.siege_size_max, Config.siege_size))
 	_boss_tier = boss_tier(fortress.day)
 	_mini = mini_boss(count, fortress.day)
+	_setup_form()
 	_boss_t = 9.0 if _boss_tier > 0 or _mini > 0 else -1.0   # der Boss kommt nach den ersten Gruppen
 	_spawn_t = 0.0
 	_enemies.clear()
@@ -178,22 +203,269 @@ func _spawn_step(delta: float) -> void:
 	_spawn_t -= delta
 	if _spawn_t > 0.0:
 		return
-	_spawn_t = Config.siege_batch_interval
+	var swarm := form == "schwarm"
+	_spawn_t = 2.0 if swarm else Config.siege_batch_interval
 	# Platz: nur Angreifer zählen (nicht der Hauptmann, nicht herumstreifende Gegner) – sonst konnte der
 	# letzte Angreifer nie erscheinen und die Anzeige blieb bei „1 Angreifer“ stehen.
 	var room := Config.max_enemies - attackers_alive()
-	var n := mini(mini(Config.siege_batch, _to_spawn), room)
+	var n := mini(mini(6 if swarm else Config.siege_batch, _to_spawn), room)
 	for i in n:
-		var roll := _rng.randf()
-		var script: Script = Crawler if roll < 0.6 else (LightEater if roll < 0.8 else Lost)
-		var e: EnemyBase = script.new()
+		if _to_spawn <= 0:
+			break
+		_spawn_one()
+
+
+# --- Angriffsformen, neue Gegner, Krähen, Sturmleitern (18. Chat) ------------------------------------
+
+## Welche Form kommt heute? Boss-Nächte und die letzte Nacht: immer Sturm. Sonst zufällig unter denen, die schon
+## dran sind (ab Config.form_*_night), aber nie zweimal dieselbe hintereinander. Config.siege_form_test erzwingt eine.
+func pick_form(night: int) -> String:
+	if Config.siege_form_test > 0:
+		return FORMS[clampi(Config.siege_form_test - 1, 0, FORMS.size() - 1)]
+	if boss_tier(night) > 0 or night >= Config.nights_to_win:
+		return "sturm"
+	var c := ["sturm"]
+	if night >= Config.form_zange_night:
+		c.append("zange")
+	if night >= Config.form_plunder_night:
+		c.append("pluender")
+	if night >= Config.form_hunt_night and night >= Config.slinger_night:
+		c.append("jagd")
+	if night >= Config.form_ram_night and night >= Config.breaker_night:
+		c.append("ramm")
+	if night >= Config.form_swarm_night:
+		c.append("schwarm")
+	if c.size() > 1:
+		c.erase(_last_form)
+	return c[_rng.randi() % c.size()]
+
+
+func _setup_form() -> void:
+	var d: int = fortress.day
+	form = pick_form(d)
+	_last_form = form
+	if form == "schwarm":
+		_to_spawn = roundi(_to_spawn * Config.swarm_count_factor)
+	_form_left = _to_spawn / 2
+	_zange_side = 1.0 if _rng.randf() < 0.5 else -1.0
+	_rams = 0
+	_depot_lost.clear()
+	_climb_announced = false
+	fortress.plunder_started()
+	# Krähen: im Plünderzug immer (ab Nacht 20 zwei Schwärme), sonst manchmal
+	_crow_flocks = 0
+	if form == "pluender":
+		_crow_flocks = 2 if d >= 20 else 1
+	elif d >= Config.crow_night and _boss_tier == 0 and _rng.randf() < Config.crow_sturm_chance:
+		_crow_flocks = 1
+	_crow_t = 6.0
+	# Sturmleitern
+	_ladders_left = 0
+	if d >= Config.ladder_night and _boss_tier == 0 and not is_final:
+		if _rng.randf() < Config.ladder_chance:
+			_ladders_left = 1
+		if d >= Config.ladder_two_night and _rng.randf() < Config.ladder_chance:
+			_ladders_left += 1
+	_ladder_t = 12.0
+	_assign_t = 1.0
+	print("Belagerung %d (Nacht %d): %s, %d Angreifer, Krähen %d, Leitern %d" % [count, d, FORM_NAMES[form], _to_spawn, _crow_flocks, _ladders_left])
+
+
+func _make(script: Script) -> EnemyBase:
+	var e: EnemyBase = script.new()
+	e.player = player
+	e.siege_gate = gate
+	e.raider = raiding
+	return e
+
+
+func _place(e: EnemyBase, pos: Vector3) -> void:
+	spawner.add_child(e)
+	e.global_position = pos
+	_enemies.append(e)
+	_to_spawn -= e.weight
+	_form_left -= e.weight
+
+
+func _front_pos(z0 := -34.0, z1 := -28.0) -> Vector3:
+	return Vector3(_rng.randf_range(-8, 8), 0, _rng.randf_range(z0, z1))
+
+
+## Gewohnte Mischung fürs Tor – mit den neuen Gegnern, sobald ihre Nacht gekommen ist.
+func _sturm_script() -> Script:
+	var d: int = fortress.day
+	var table := [[Crawler, 0.6], [LightEater, 0.2], [Lost, 0.2]]
+	if d >= Config.slinger_night:
+		table.append([Slinger, 0.1])
+	if d >= Config.breaker_night and _to_spawn >= Config.breaker_weight:
+		table.append([Breaker, 0.05])
+	if d >= Config.shield_night:
+		table.append([Shield, 0.08])
+	var total := 0.0
+	for t in table:
+		total += t[1]
+	var r := _rng.randf() * total
+	for t in table:
+		r -= t[1]
+		if r < 0.0:
+			return t[0]
+	return Crawler
+
+
+func _spawn_one() -> void:
+	if _form_left <= 0 or form == "sturm":
+		var sc := _sturm_script()
+		_place(_make(sc), _front_pos())
+		return
+	match form:
+		"zange":
+			# von den Rändern an der Mauer entlang zum Tor – vorbei an den kleinen Wachtürmen
+			_zange_side = -_zange_side
+			var e := _make(Crawler if _rng.randf() < 0.7 else Lost)
+			e.siege_waypoint = Vector3(_zange_side * 7.0, 0, -17.0)
+			e.siege_hunt_range = Config.zange_hunt_range
+			_place(e, Vector3(_zange_side * _rng.randf_range(25.0, 28.0), 0, _rng.randf_range(-24.0, -17.0)))
+		"pluender":
+			_spawn_plunderer()
+		"jagd":
+			_place(_make(Slinger if _rng.randf() < 0.5 else Crawler), _front_pos(-38.0, -30.0))
+		"ramm":
+			if _rams < 3 and _to_spawn >= Config.breaker_weight:
+				_rams += 1
+				_place(_make(Breaker), _front_pos(-36.0, -32.0))
+			elif _rng.randf() < 0.5:
+				_place(_make(Shield), _front_pos(-30.0, -27.0))   # vorneweg
+			else:
+				_place(_make(Crawler), _front_pos())
+		"schwarm":
+			var e := _make(Crawler)
+			e.hp_scale = Config.swarm_hp_factor
+			_place(e, _front_pos())
+		_:
+			_place(_make(_sturm_script()), _front_pos())
+
+
+## Plünderzug: Lichtfresser zu den Fackeln draußen, Kriecher zu den Lagerplätzen draußen (wo etwas liegt).
+func _spawn_plunderer() -> void:
+	var torches: Array = []
+	for t in get_tree().get_nodes_in_group("torches") + get_tree().get_nodes_in_group("outpost_torches"):
+		if t.is_burning():
+			torches.append(t)
+	var depots: Array = []
+	for dp in get_tree().get_nodes_in_group("depots"):
+		if dp.total() > 0 and WorldScript.is_outside(dp.global_position):
+			depots.append(dp)
+	if not torches.is_empty() and (depots.is_empty() or _rng.randf() < 0.35):
+		var t: Node3D = torches[_rng.randi() % torches.size()]
+		var e := _make(LightEater)
+		e.siege_gate = null   # erst die Fackel, dann ans Tor (siehe _assign_step)
+		e.set("torch_target", t)
+		_place(e, _dark_near(t.global_position))
+	elif not depots.is_empty():
+		var dp: Node3D = depots[_rng.randi() % depots.size()]
+		var e := _make(Crawler)
+		e.depot_target = dp
+		_place(e, _dark_near(dp.global_position))
+	else:
+		_place(_make(_sturm_script()), _front_pos())
+
+
+## Startpunkt im Dunkeln, 16–24 m von p (draußen, nicht direkt beim Helden).
+func _dark_near(p: Vector3) -> Vector3:
+	for attempt in 16:
+		var a := _rng.randf() * TAU
+		var q := p + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(16.0, 24.0)
+		if not WorldScript.is_outside(q, 2.0) or q.z > -18.0:
+			continue
+		if q.distance_to(player.global_position) < Config.spawn_min_distance:
+			continue
+		if Lights.fixed_source_at(q, 2.0) != null:
+			continue
+		return q
+	return _front_pos()
+
+
+## Läuft neben dem Spawnen: Krähenschwärme, Sturmleitern, und wer seine Aufgabe erledigt hat, geht ans Tor.
+func _extras_step(delta: float) -> void:
+	if _crow_flocks > 0:
+		_crow_t -= delta
+		if _crow_t <= 0.0:
+			_crow_t = 25.0
+			_crow_flocks -= 1
+			_spawn_crows()
+	if _ladders_left > 0:
+		_ladder_t -= delta
+		if _ladder_t <= 0.0 and attackers_alive() < Config.max_enemies:
+			_ladder_t = 20.0
+			_ladders_left -= 1
+			var e = Ladder.new()
+			e.player = player
+			e.siege_gate = gate
+			e.raider = raiding
+			var side := 1.0 if _rng.randf() < 0.5 else -1.0
+			e.spot_x = side * _rng.randf_range(9.0, 25.0)
+			spawner.add_child(e)
+			e.global_position = Vector3(e.spot_x * 0.6, 0, -34.0)
+			_enemies.append(e)
+	_assign_t -= delta
+	if _assign_t <= 0.0:
+		_assign_t = 1.0
+		for e in _enemies:
+			if not is_instance_valid(e) or not e.is_alive() or e.is_converted() or e.raider or e.flying:
+				continue
+			if e.siege_gate == null and e.depot_target == null:
+				var tt = e.get("torch_target")
+				if not (tt is Node3D and is_instance_valid(tt) and tt.is_burning()):
+					e.siege_gate = gate   # Fackel ist aus: jetzt ans Tor
+
+
+func _spawn_crows() -> void:
+	var room := Config.max_enemies + Config.crow_flock - attackers_alive()
+	var n := mini(Config.crow_flock, room)
+	if n <= 0:
+		return
+	var c := Vector3(_rng.randf_range(-20, 20), 0, _rng.randf_range(-45, -38))
+	for i in n:
+		var e: EnemyBase = Crow.new()
 		e.player = player
-		e.siege_gate = gate
-		e.raider = raiding
 		spawner.add_child(e)
-		e.global_position = Vector3(_rng.randf_range(-8, 8), 0, _rng.randf_range(-34, -28))
+		e.global_position = c + Vector3(_rng.randf_range(-2, 2), 0, _rng.randf_range(-2, 2))
 		_enemies.append(e)
-		_to_spawn -= 1
+
+
+## Eine Leiter steht: der nächste Kriecher klettert hinüber ins Dorf (false = gerade kein Platz).
+func ladder_climb(_ladder: Node3D, inside: Vector3, escape: Vector3) -> bool:
+	if not active or attackers_alive() >= Config.max_enemies + 2:
+		return false
+	var e: EnemyBase = Crawler.new()
+	e.player = player
+	e.raider = true
+	e.escape_pos = escape
+	spawner.add_child(e)
+	e.global_position = inside + Vector3(_rng.randf_range(-0.8, 0.8), 0, 0)
+	_enemies.append(e)
+	if not _climb_announced:
+		_climb_announced = true
+		get_tree().call_group("hud", "toast", "Sie klettern über die Mauer!", 4.0)
+		fortress.mood_shock(-3.0)
+	return true
+
+
+## Plünderzug: ein Gegner hat draußen am Lagerplatz Ware geraubt.
+func depot_plundered(kind: String, n: int) -> void:
+	_depot_lost[kind] = _depot_lost.get(kind, 0) + n
+
+
+## „12 Getreide, 5 Holz (draußen: 4 Holz)“ – was diese Belagerung gekostet hat.
+func _loss_text() -> String:
+	var t: String = fortress.plunder_summary()
+	var outside := []
+	for k in [["wood", "Holz"], ["food", "Nahrung"], ["stone", "Stein"]]:
+		if _depot_lost.get(k[0], 0) > 0:
+			outside.append("%d %s" % [_depot_lost[k[0]], k[1]])
+	if not outside.is_empty():
+		t += ("; " if t != "" else "") + "draußen: " + ", ".join(outside)
+	return t
 
 
 func _spawn_boss() -> void:
@@ -304,7 +576,7 @@ func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 
 
 func _check_end() -> void:
-	if _to_spawn > 0 or _boss_t >= 0.0:
+	if _to_spawn > 0 or _boss_t >= 0.0 or _crow_flocks > 0 or _ladders_left > 0:
 		return
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
@@ -319,12 +591,12 @@ func _on_gate_broken() -> void:
 	_escaped = 0
 	raid_left = Config.raid_time
 	_to_spawn = mini(_to_spawn, Config.raid_extra)   # ein paar strömen noch nach
-	fortress.plunder_started()
+	_ladders_left = 0
 	fortress.mood_shock(-8.0)
 	get_tree().call_group("hud", "toast", "Das Tor ist gefallen – sie dringen ins Lager ein!")
 	Sfx.play("bell", 0.0, 0.0)
 	for e in _enemies:
-		if is_instance_valid(e) and e.is_alive():
+		if is_instance_valid(e) and e.is_alive() and not e.flying:
 			e.raider = true
 
 
@@ -356,9 +628,10 @@ func _end(held: bool) -> void:
 	if was_final and held:
 		won = true
 	if held:
-		get_tree().call_group("hud", "toast", "Belagerung überstanden!")
+		var lost := _loss_text()
+		get_tree().call_group("hud", "toast", "Belagerung überstanden!" + (" Geraubt: " + lost if lost != "" else ""))
 	elif was_raid:
-		var loot: String = fortress.plunder_summary()
+		var loot: String = _loss_text()
 		get_tree().call_group("hud", "toast", ("Die Eindringlinge sind fort." if attackers_alive() + _escaped > 0 \
 				else "Alle Eindringlinge sind erschlagen.") + (" Geraubt: " + loot if loot != "" else ""))
 	var pl := get_tree().get_first_node_in_group("player")

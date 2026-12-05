@@ -149,6 +149,8 @@ func _collect() -> Dictionary:
 			e["cell_state"] = b.cell_state.duplicate()
 			e["cell_t"] = b.cell_t.duplicate()
 			e["cell_mist"] = b.cell_mist.duplicate()
+		if b.is_trap(b.kind):
+			d["fort"]["buildings"].back()["trap"] = b.trap_charges
 	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
 	for r in fortress.residents:
 		var c: Dictionary = r.carried()
@@ -450,6 +452,9 @@ func _apply_buildings(saved) -> void:
 		if b.kind == "outpost" and int(e.get("v", 1)) < 2:
 			b.wanted = b.capacity()   # 16. Chat: früher passte nur 1 Turmwache hinauf, jetzt 3 – alte Stände einmal auffüllen
 		b.progress = float(e.get("progress", 0.0))
+		if e.has("trap") and b.built:
+			b.trap_charges = int(e["trap"])   # 18. Chat: Zustand der Falle
+			b._show_trap()
 		for k in e.get("output", {}):
 			b.output[str(k)] = float(e["output"][k])
 		for k in e.get("input", {}):
