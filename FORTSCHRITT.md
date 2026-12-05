@@ -15,6 +15,15 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
+**Stand nach dem 17. Chat (5.12., Build #188).** Geplanter nächster Schritt (18. Chat):
+1. **Zuerst Max' Rückmeldung** zu Wegen/Trampelpfaden/Wegsuche (Fragen unten), Sammeln per Knopf (Taste C),
+   Knopf „Leiste“ Normal/Dauer/Aus (Taste V; Name evtl. verwechselbar mit Menü „Leiste [Q]“ – umbenennen in „Angriff“?),
+   leere/halb leere Häuser. Kleine Korrekturen gleich erledigen.
+2. **Dann die nächste große Etappe mit Max wählen** – Vorschlag: **neue Gegner / abwechslungsreichere Belagerungen**
+   (Max: „unbedingt!“ – Schützen jagen, Lager plündern, Angriffe von mehreren Seiten, Fallen; **kein Untergraben**).
+   Zuerst einen Entwurf zum Absegnen (Gegnerarten, Verhalten, ab welcher Nacht, Gegenmittel). Alternativen:
+   Dunkelheits-Look (eigener Chat), Karte größer, mehr Skills.
+
 **Erledigt (17. Chat, #184): Wege im Dorf** – siehe Abschnitt „Wege im Dorf“ unten. **#185–#188:** leere und halb leere Häuser werden wieder bezogen, Sammeln nur per Knopf, Knopf „Leiste“ Normal/Dauer/Aus (Abschnitte unten). **Zuerst Max fragen:** Malen am Handy
 angenehm (Kamera am Bildrand)? Tempo +15 %/+5 % spürbar? Trampelpfade zu schnell/zu langsam, zu breit, gut sichtbar?
 Nehmen die Bewohner die Wege (Umwege)? Ruckelt es am Handy mit vielen Bewohnern (sonst `path_search` aus bzw. Budget)?
