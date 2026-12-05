@@ -9,6 +9,9 @@ extends Node
 const ArrowScript := preload("res://scripts/arrow.gd")
 const SlashScript := preload("res://scripts/slash_effect.gd")
 const WaveScript := preload("res://scripts/bell_wave.gd")
+const AshStormScript := preload("res://scripts/skills/ash_storm.gd")
+const SeedScript := preload("res://scripts/skills/ember_seed.gd")
+const DawnScript := preload("res://scripts/skills/dawn_light.gd")
 
 @onready var player: Node3D = get_parent()
 
@@ -64,6 +67,11 @@ func skill_range(id: String) -> float:
 		"rift": return Config.rift_length * (2.0 if _br("rift", "a") else 1.0)
 		"scream": return Config.scream_radius + 0.5
 		"purge": return Config.purge_radius + 0.5
+		"hook": return Config.hook_range + player.range_bonus()
+		"bind": return Config.bow_range + player.range_bonus()
+		"ashstorm": return _storm_radius() + 0.5
+		"scythe": return Config.scythe_range + 0.6
+		"seeds": return 6.0
 	return Config.combat_range + player.range_bonus()
 
 
@@ -142,7 +150,19 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0) -> void:
 		dmg_mult *= 1.3 - 0.6 * player.madness.value / 100.0   # Dunkel-Skills: je klarer der Geist, desto stärker
 		if _tal("madstone"):
 			dmg_mult *= 1.5
-		player.madness.add(Config.rift_madness if id == "rift" else Config.scream_madness)
+		match id:
+			"rift": player.madness.add(Config.rift_madness)
+			"scythe": player.madness.add(Config.scythe_madness)
+			_: player.madness.add(Config.scream_madness)
+	# Blutmond (20. Chat): Lebensraub, nährt den Wahnsinn
+	var steal := 0.0
+	for i in mods.count("bloodmoon"):
+		var st := Config.bloodmoon_steal + 0.1 * (_lvl("bloodmoon") - 1)
+		if _br("bloodmoon", "b"):
+			st *= 2.0
+			player.take_damage(5.0, null, true)
+		steal += st
+		player.madness.add(Config.bloodmoon_madness)
 	# Brand aus Zündschnur oder Glutkrone
 	var burn_dps := 0.0
 	var burn_time := Config.ember_burn_time
@@ -167,7 +187,7 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0) -> void:
 		# Labung: der erste Treffer dieses Angriffs heilt (einmal pro Wiederholung)
 		var mend_amount: float = (Config.mend_heal + Config.mend_heal_per_level * (_lvl("mend") - 1)) * (1.0 + player.rune_stat("mend"))
 		var ctx := {"heal": mend_amount * mods.count("mend"), "skill": id,
-				"burn": burn_dps, "burn_time": burn_time}
+				"burn": burn_dps, "burn_time": burn_time, "steal": steal, "splinter": mods.count("splinter")}
 		Sfx.play("swing" if id in ["sickle", "bell", "rift", "purge"] else "shoot")
 		match id:
 			"sickle": _sickle(rep_mult, ctx)
@@ -178,6 +198,11 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0) -> void:
 			"scream": _scream(rep_mult, ctx)
 			"purge": _purge(rep_mult, ctx)
 			"lance": _lance(rep_mult, ctx)
+			"hook": _hook(rep_mult, ctx)
+			"ashstorm": _ashstorm(rep_mult, ctx)
+			"scythe": _scythe(rep_mult, ctx)
+			"seeds": _seeds(rep_mult, ctx)
+			"bind": _bind(rep_mult, ctx)
 
 
 ## Treffer austeilen. ctx["heal"] ist ein gemeinsamer "Heil-Gutschein" (Labung):
@@ -202,6 +227,12 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	if skill == "bow" and target.is_burning():
 		_combo(target, "Flammenpfeil!")
 		_explode(target.global_position, Config.combo_flamearrow_radius, amount * 0.5, target, 3.0)
+	if skill == "scythe" and target.has_method("is_frightened") and target.is_frightened():
+		amount *= Config.scythe_fear_crit
+		_combo(target, "Mondsichel!")
+	if skill == "bow" and target.has_method("is_rooted") and target.is_rooted():
+		target.mark(Config.mark_time)   # Fessellicht: gefesselte Ziele sind für den Bogen immer markiert
+		_combo(target, "Lichtmal!")
 	if skill == "sickle" and _br("sickle", "b"):
 		var limit: float = target.max_hp * (0.1 if boss else 0.25)
 		if target.hp - amount <= limit:
@@ -221,6 +252,21 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 			ctx["heal"] = 0.0
 	if skill == "rift" and _br("rift", "b"):
 		_heal(dealt * 0.2)
+	# Blutmond (20. Chat)
+	var st: float = ctx.get("steal", 0.0)
+	if st > 0.0:
+		_heal(dealt * st)
+		if _br("bloodmoon", "a"):
+			for a in allies(6.0, false):
+				if a.ally_missing() > 0.5:
+					a.ally_heal(dealt * st * 0.5)
+	if skill == "scythe" and _br("scythe", "b"):
+		_heal(2.0)
+	# Splitter (20. Chat): der erste Treffer springt auf weitere Gegner über
+	if int(ctx.get("splinter", 0)) > 0 and not ctx.get("is_splinter", false):
+		var times := int(ctx["splinter"])
+		ctx["splinter"] = 0
+		_splinter(target, amount, times)
 	# --- Zustände ---
 	if target.is_alive():
 		var burn: float = maxf(ctx.get("burn", 0.0), player.rune_stat("burn"))   # Runen „Glut“, „Wachfeuer“ …
@@ -299,6 +345,8 @@ func _explode(pos: Vector3, radius: float, dmg: float, except: Node3D, burn: flo
 ## Ein Gegner ist gestorben (vom Gegner gemeldet).
 func on_enemy_died(e: Node3D, was_burning: bool) -> void:
 	player.skill_bar.on_kill()
+	if player.skill_bar.aura_on("knell") and _flat_dist(e.global_position, player.global_position) <= Config.knell_range:
+		call_deferred("_knell", e.global_position)   # Grabgeläut (20. Chat), verzögert: Ketten ohne Rekursion
 	player.rune_on_kill()
 	RuneDrops.on_enemy_died(e)
 	if player.talent("blut") > 0:
@@ -401,6 +449,15 @@ func _bell(mult: float, ctx: Dictionary) -> void:
 	player.get_parent().add_child(fx)
 	fx.global_position = player.global_position + Vector3(0, 0.1, 0)
 	fx.setup(radius, mult > 1.0)
+	# Glutsaat: der Glockenschlag zündet alle Samen in der Nähe auf einmal
+	var seeds := get_tree().get_nodes_in_group("ember_seeds")
+	var n := 0
+	for sd in seeds:
+		if is_instance_valid(sd) and _flat_dist(sd.global_position, player.global_position) <= 12.0:
+			sd.call_deferred("detonate")
+			n += 1
+	if n >= 2:
+		_combo(player, "Glutkette!")
 
 
 ## Schattenriss: trifft alles in einer Linie vor dem Hüter. Stärker mit Wahnsinn.
@@ -641,6 +698,8 @@ func support(id: String, mods: Array, mult := 1.0) -> void:
 			"rally": _rally(k)
 			"lay": _lay(k)
 			"ward": _ward(k)
+			"torchbearer": _torchbearer(k)
+			"laststand": _laststand(k)
 
 
 func _pay_sacrifice() -> void:
@@ -660,6 +719,7 @@ func _rally(k: float) -> void:
 	for a in allies(radius, true):
 		a.ally_rally(dmg, Config.rally_haste * k, spd, t)
 	_pulse(radius, Color(1.0, 0.8, 0.35))
+	Lights.cold_flash(player.global_position, radius * 0.8, Color(0.6, 0.78, 1.0), 1.8)   # kaltes Segenslicht (nur Bild)
 
 
 func _lay(k: float) -> void:
@@ -675,6 +735,7 @@ func _lay(k: float) -> void:
 			for a in allies(Config.lay_radius + 4.0, false):
 				if _flat_dist(a.global_position, c) <= 4.0:
 					a.ally_heal(amount * 0.35)
+			Lights.cold_flash(c, 4.0, Color(0.55, 0.9, 1.0), 1.2)
 			await get_tree().create_timer(1.0).timeout
 			if not is_instance_valid(player):
 				return
@@ -683,6 +744,7 @@ func _lay(k: float) -> void:
 	var n := 3 if _br("lay", "a") else 1
 	for i in mini(n, list.size()):
 		list[i].ally_heal(amount * (0.5 if n > 1 else 1.0))
+		Lights.cold_flash(list[i].global_position, 2.5, Color(0.55, 0.9, 1.0), 1.5)
 
 
 func _ward(k: float) -> void:
@@ -702,8 +764,10 @@ func _ward(k: float) -> void:
 		for a in list:
 			if _flat_dist(a.global_position, best.global_position) <= 4.0:
 				a.ally_shield(amount * 0.5, Config.ward_time, thorns)
+		Lights.cold_flash(best.global_position, 4.0, Color(0.5, 0.65, 1.0), 2.0)
 	else:
 		best.ally_shield(amount, Config.ward_time, thorns)
+		Lights.cold_flash(best.global_position, 2.5, Color(0.5, 0.65, 1.0), 2.0)
 
 
 ## Kurzer leuchtender Ring um den Held (Weckruf).
@@ -728,3 +792,296 @@ func _pulse(radius: float, col: Color) -> void:
 	tw.tween_property(mi, "scale", Vector3.ONE * radius, 0.4)
 	tw.tween_property(m, "albedo_color:a", 0.0, 0.4)
 	tw.chain().tween_callback(mi.queue_free)
+
+
+
+# --- Neue Skills (20. Chat, Wunsch Max) ------------------------------------------------------
+
+## Kettenhaken: Kette auf den ersten Gegner, zieht ihn heran (oder mit „Enterhaken“ dich zu ihm). Erschüttert.
+func _hook(mult: float, ctx: Dictionary) -> void:
+	var n := 2 if _br("hook", "b") else 1
+	var targets := nearest_enemies(skill_range("hook"), n)
+	for t in targets:
+		var to: Vector3 = t.global_position - player.global_position
+		to.y = 0
+		var d := to.length()
+		var dir := to / maxf(d, 0.01)
+		player.facing = dir
+		_beam(player.global_position, dir, d, Color(0.75, 0.72, 0.68, 0.9), 0.12)
+		hit(t, Config.hook_damage * mult, ctx)
+		if not is_instance_valid(t) or not t.is_alive():
+			continue
+		if t.has_method("stagger"):
+			t.stagger(Config.hook_stagger)
+		var pull := maxf(d - 1.4, 0.0)
+		if _br("hook", "a") and t == targets[0]:
+			var goal: Vector3 = player.global_position + dir * pull
+			var tw := player.create_tween()
+			tw.tween_property(player, "global_position", Vector3(goal.x, player.global_position.y, goal.z), 0.18)
+		elif t.has_method("knockback"):
+			if t.is_in_group("boss"):
+				pull *= 0.3   # schwer: kommt kaum von der Stelle
+			t.knockback(-dir * sqrt(50.0 * pull))   # bremst mit 25 m/s² -> landet ~1,4 m vor dem Helden
+
+
+func _storm_radius() -> float:
+	return Config.ashstorm_radius * (1.5 if _br("ashstorm", "b") else 1.0)
+
+
+## Aschesturm: Wirbel am Helden (bleibt liegen; „Wanderwirbel“ folgt ihm).
+func _ashstorm(mult: float, ctx: Dictionary) -> void:
+	for old in get_tree().get_nodes_in_group("ash_storms"):
+		old.queue_free()   # nur ein Sturm zur Zeit (sonst stapeln sie sich mit Hast/Echo)
+	var st := Node3D.new()
+	st.set_script(AshStormScript)
+	st.combat = self
+	st.radius = _storm_radius()
+	st.time_left = Config.ashstorm_time
+	st.dps = Config.ashstorm_dps * mult
+	st.ctx = ctx.duplicate()
+	st.ctx["heal"] = ctx.get("heal", 0.0)
+	if _br("ashstorm", "a"):
+		st.follow = player
+	player.get_parent().add_child(st)
+	st.global_position = Vector3(player.global_position.x, 0, player.global_position.z)
+	Sfx.play("ignite", -6.0, 0.2)
+
+
+## Sense des Mondes: weiter Bogen vor dem Helden. Nur einer getroffen -> doppelter Schaden.
+func _scythe(mult: float, ctx: Dictionary) -> void:
+	_scythe_swing(mult, ctx, false)
+	if _br("scythe", "a"):
+		await get_tree().create_timer(0.3).timeout
+		if is_instance_valid(player) and player.is_alive():
+			var c := ctx.duplicate()
+			c["heal"] = 0.0
+			_scythe_swing(mult * 0.6, c, true)
+
+
+func _scythe_swing(mult: float, ctx: Dictionary, back: bool) -> void:
+	player.face_nearest_enemy()
+	var fwd: Vector3 = player.facing
+	if back:
+		fwd = -fwd
+	var reach := Config.scythe_range
+	var half := deg_to_rad(200.0) / 2.0
+	var victims := []
+	for e in enemies():
+		var to: Vector3 = e.global_position - player.global_position
+		to.y = 0
+		if to.length() > reach + e.hit_radius or not has_line_of_sight(e):
+			continue
+		if to.length() > 0.3 and fwd.angle_to(to.normalized()) > half:
+			continue
+		victims.append(e)
+	var single := victims.size() == 1
+	for e in victims:
+		if single:
+			_combo(e, "Einzelschnitt")
+		hit(e, Config.scythe_damage * mult * (2.0 if single else 1.0), ctx)
+	var fx := MeshInstance3D.new()
+	fx.set_script(SlashScript)
+	fx.setup(reach, 200.0, true)
+	player.get_parent().add_child(fx)
+	fx.global_position = player.global_position + Vector3(0, 0.7, 0)
+	fx.rotation.y = atan2(fwd.x, fwd.z)
+
+
+## Glutsaat: Samen vor dem Helden in Richtung des nächsten Gegners auslegen.
+func _seeds(mult: float, _ctx: Dictionary) -> void:
+	player.face_nearest_enemy()
+	var fwd: Vector3 = player.facing
+	var count := 3
+	var dmg := Config.seeds_damage * mult
+	var rad := Config.seeds_radius
+	if _br("seeds", "a"):
+		count = 5
+		dmg *= 0.6
+		rad *= 0.75
+	elif _br("seeds", "b"):
+		count = 1
+		dmg *= 2.0
+		rad *= 1.6
+	var side := Vector3(fwd.z, 0, -fwd.x)
+	for i in count:
+		var along := 2.5 if count == 1 else 1.4 + 3.2 * float(i) / float(count - 1)
+		var off := 0.0 if count < 4 else (0.7 if i % 2 == 0 else -0.7)
+		var sd := Node3D.new()
+		sd.set_script(SeedScript)
+		sd.combat = self
+		sd.damage = dmg
+		sd.radius = rad
+		sd.life = Config.seeds_life
+		player.get_parent().add_child(sd)
+		sd.global_position = Vector3(player.global_position.x, 0, player.global_position.z) + fwd * along + side * off
+	# höchstens 9 Samen gleichzeitig – die ältesten verglühen
+	var all := get_tree().get_nodes_in_group("ember_seeds")
+	for i in maxi(all.size() - 9, 0):
+		all[i].queue_free()
+
+
+## Ein Samen explodiert (von ember_seed.gd).
+func seed_burst(pos: Vector3, radius: float, dmg: float) -> void:
+	var ctx := {"skill": "seeds", "heal": 0.0, "burn": Config.ember_burn_dps, "burn_time": Config.ember_burn_time}
+	for e in enemies():
+		if _flat_dist(e.global_position, pos) <= radius + e.hit_radius:
+			hit(e, dmg, ctx)
+	Sfx.play_at("ignite", pos, -6.0, 0.2)
+	var fx := MeshInstance3D.new()
+	fx.set_script(WaveScript)
+	player.get_parent().add_child(fx)
+	fx.global_position = pos + Vector3(0, 0.3, 0)
+	fx.setup(radius, true)
+
+
+## Fessellicht: Lichtband fesselt den nächsten Gegner (mit „Lichtkette“ springt es auf einen zweiten).
+func _bind(mult: float, ctx: Dictionary) -> void:
+	var target := nearest_enemy(skill_range("bind"))
+	if target == null:
+		return
+	var t := Config.bind_time * (2.0 if _br("bind", "b") else 1.0)
+	var chain := [target]
+	if _br("bind", "a"):
+		var best: Node3D = null
+		var bd := 5.0
+		for e in enemies():
+			if e == target:
+				continue
+			var d := _flat_dist(e.global_position, target.global_position)
+			if d < bd:
+				bd = d
+				best = e
+		if best:
+			chain.append(best)
+	var from: Vector3 = player.global_position
+	for e in chain:
+		var to: Vector3 = e.global_position - from
+		to.y = 0
+		_beam(from, to.normalized(), to.length(), Color(1.0, 0.92, 0.55, 0.85), 0.25)
+		from = e.global_position
+		hit(e, Config.bind_damage * mult, ctx)
+		if is_instance_valid(e) and e.is_alive() and e.has_method("root"):
+			e.root(t)
+		Lights.cold_flash(e.global_position, 1.8, Color(1.0, 0.9, 0.55), 1.0)
+	var d0: Vector3 = target.global_position - player.global_position
+	d0.y = 0
+	if d0.length() > 0.1:
+		player.facing = d0.normalized()
+
+
+## Splitter: Schaden springt vom Ziel auf die nächsten Gegner über.
+func _splinter(target: Node3D, amount: float, times: int) -> void:
+	var lvl_k := 1.0 + 0.1 * (_lvl("splinter") - 1)
+	var n := 4 if _br("splinter", "a") else 2
+	var share := (0.25 if _br("splinter", "a") else Config.splinter_share) * lvl_k * times
+	var pos: Vector3 = target.global_position
+	var list := []
+	for e in enemies():
+		if e == target:
+			continue
+		var d := _flat_dist(e.global_position, pos)
+		if d <= Config.splinter_range:
+			list.append([d, e])
+	list.sort_custom(func(a, b): return a[0] < b[0])
+	for i in mini(n, list.size()):
+		var e: Node3D = list[i][1]
+		var to: Vector3 = e.global_position - pos
+		to.y = 0
+		_beam(pos, to.normalized(), to.length(), Color(0.85, 0.85, 1.0, 0.8), 0.1)
+		hit(e, amount * share, {"skill": "splinter", "heal": 0.0, "is_splinter": true})
+		if _br("splinter", "b") and is_instance_valid(e) and e.is_alive():
+			e.stagger(Config.stagger_time)
+
+
+## Grabgeläut: Schockwelle um einen gefallenen Gegner.
+func _knell(pos: Vector3) -> void:
+	if not is_instance_valid(player) or not player.is_alive():
+		return
+	var dmg := Config.knell_damage * (1.0 + 0.3 * (_lvl("knell") - 1))
+	var ctx := {"skill": "knell", "heal": 0.0}
+	for e in enemies():
+		if _flat_dist(e.global_position, pos) <= Config.knell_radius + e.hit_radius:
+			hit(e, dmg, ctx)
+			if _br("knell", "a") and is_instance_valid(e) and e.is_alive():
+				e.stagger(Config.stagger_time)
+	if _br("knell", "b"):
+		player.madness.add(-2.0)
+	Sfx.play_at("slam", pos, -10.0, 0.2)
+	var fx := MeshInstance3D.new()
+	fx.set_script(WaveScript)
+	player.get_parent().add_child(fx)
+	fx.global_position = pos + Vector3(0, 0.1, 0)
+	fx.setup(Config.knell_radius, false)
+
+
+## Fackelträger: Laternenkreis größer, Verbündete darin nehmen weniger Schaden.
+func _torchbearer(k: float) -> void:
+	var t := (Config.torchbearer_time + 2.0 * (_lvl("torchbearer") - 1)) * minf(k, 1.5)
+	player.torch_boost(t, Config.torchbearer_bonus + 0.1 * (_lvl("torchbearer") - 1))
+	Lights.cold_flash(player.global_position, 4.0, Color(1.0, 0.85, 0.5), 1.0)
+	_pulse(player.lantern.get_light_radius(), Color(1.0, 0.85, 0.45))
+	if _br("torchbearer", "a"):
+		var r: float = player.lantern.get_light_radius() * 1.5
+		for tp in get_tree().get_nodes_in_group("torches"):
+			if tp.has_method("is_burning") and tp.has_method("add_wood") and not tp.is_burning() \
+					and _flat_dist(tp.global_position, player.global_position) <= r:
+				tp.add_wood(2)
+	if _br("torchbearer", "b"):
+		var end := Time.get_ticks_msec() / 1000.0 + t
+		while Time.get_ticks_msec() / 1000.0 < end:
+			if not is_instance_valid(player) or not player.is_alive():
+				return
+			var r: float = player.lantern.get_light_radius()
+			for e in enemies():
+				if _flat_dist(e.global_position, player.global_position) <= r:
+					e.ignite(2.0, 2.0)
+			await get_tree().create_timer(1.0).timeout
+
+
+## Letzter Wall: wacht über die Verbündeten in der Nähe.
+func _laststand(k: float) -> void:
+	var t := (Config.laststand_time + 3.0 * (_lvl("laststand") - 1)) * minf(k, 1.5)
+	var full := _br("laststand", "b")
+	for a in allies(Config.laststand_radius, _br("laststand", "a")):
+		if a.has_method("ally_guard"):
+			a.ally_guard(t, full)
+	_pulse(Config.laststand_radius, Color(0.6, 0.8, 1.0))
+	Lights.cold_flash(player.global_position, Config.laststand_radius * 0.7, Color(0.55, 0.7, 1.0), 1.6)
+
+
+# --- Ultimate „Morgengrauen“ (20. Chat) -------------------------------------------------------
+var _ult_ready_at := 0.0
+
+
+func ult_unlocked() -> bool:
+	return player.level >= Config.ult_level
+
+
+## Sekunden, bis die Ultimate wieder bereit ist (0 = bereit).
+func ult_cooldown_left() -> float:
+	return maxf(_ult_ready_at - Time.get_ticks_msec() / 1000.0, 0.0)
+
+
+func ultimate() -> void:
+	if not ult_unlocked() or ult_cooldown_left() > 0.0 or not player.is_alive():
+		return
+	_ult_ready_at = Time.get_ticks_msec() / 1000.0 + Config.ult_cooldown
+	var dawn := Node3D.new()
+	dawn.set_script(DawnScript)
+	dawn.follow = player
+	dawn.radius = Config.ult_radius
+	dawn.duration = Config.ult_time
+	player.get_parent().add_child(dawn)
+	dawn.global_position = player.global_position
+	player.madness.add(-Config.ult_madness)
+	Sfx.play("levelup", -4.0, 0.0)
+	get_tree().call_group("hud", "toast", "Morgengrauen!")
+	_pulse(Config.ult_radius, Color(1.0, 0.95, 0.7))
+	var end := Time.get_ticks_msec() / 1000.0 + Config.ult_time
+	while Time.get_ticks_msec() / 1000.0 < end:
+		if not is_instance_valid(player):
+			return
+		for e in enemies():
+			if _flat_dist(e.global_position, player.global_position) <= Config.ult_radius:
+				e.frighten(1.0)
+		await get_tree().create_timer(0.5).timeout

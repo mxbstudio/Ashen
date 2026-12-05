@@ -61,7 +61,34 @@ const DEFS := {
 			"desc": "Heilt den am schwersten verletzten Verbündeten in der Nähe (nicht dich selbst)"},
 	"ward": {"name": "Schutzwall", "short": "Wall", "type": SUPPORT, "elem": "Licht",
 			"desc": "Schild auf den Bedrängtesten in der Nähe (auch dich): fängt Schaden ab"},
+	# --- 20. Chat (Wunsch Max: „mehr Skills“, Inspiration League of Legends) ---
+	"hook": {"name": "Kettenhaken", "short": "Haken", "type": ATTACK, "elem": "Klinge",
+			"desc": "Kette zieht den ersten Gegner zu dir heran. Herangezogene sind kurz erschüttert (Sichel zerschmettert)"},
+	"ashstorm": {"name": "Aschesturm", "short": "Sturm", "type": ATTACK, "elem": "Feuer",
+			"desc": "Wirbel aus Glut und Asche, 3 s: Schaden über Zeit, verlangsamt. Brand springt im Sturm über"},
+	"scythe": {"name": "Sense des Mondes", "short": "Sense", "type": ATTACK, "elem": "Schatten", "dark": true,
+			"desc": "Weiter Hieb – trifft er nur einen, doppelter Schaden. Gegen Verängstigte kritisch. Nährt den Wahnsinn. Stärker, je klarer dein Geist ist"},
+	"seeds": {"name": "Glutsaat", "short": "Saat", "type": ATTACK, "elem": "Feuer",
+			"desc": "3 Glutsamen vor dir, explodieren bei Berührung und setzen in Brand. Glockenschlag zündet alle auf einmal"},
+	"bind": {"name": "Fessellicht", "short": "Fessel", "type": ATTACK, "elem": "Licht", "light": true,
+			"desc": "Lichtband fesselt den nächsten Gegner 1,5 s. Bogen trifft Gefesselte immer markiert. Senkt den Wahnsinn. Stärker, je wahnsinniger du bist"},
+	"haste": {"name": "Hast", "short": "Hast", "type": MODIFIER, "elem": "Klang",
+			"desc": "Nächster Angriff oder Segen kommt sofort (ohne Ausholen)"},
+	"splinter": {"name": "Splitter", "short": "Splitter", "type": MODIFIER, "elem": "Klinge",
+			"desc": "Nächster Angriff springt auf 2 weitere Gegner über (je 40 %)"},
+	"bloodmoon": {"name": "Blutmond", "short": "Blutmond", "type": MODIFIER, "elem": "Schatten", "dark": true,
+			"desc": "Nächster Angriff stiehlt Leben (30 % des Schadens). Nährt den Wahnsinn"},
+	"knell": {"name": "Grabgeläut", "short": "Geläut", "type": AURA, "elem": "Klang",
+			"desc": "Aura: Stirbt ein Gegner in deiner Nähe, schlägt eine Glocke – Schockwelle um ihn (kann Ketten bilden)"},
+	"torchbearer": {"name": "Fackelträger", "short": "Fackel", "type": SUPPORT, "elem": "Licht",
+			"desc": "Dein Laternenkreis wird 8 s größer (echtes Licht). Verbündete darin nehmen weniger Schaden"},
+	"laststand": {"name": "Letzter Wall", "short": "L. Wall", "type": SUPPORT, "elem": "Licht",
+			"desc": "12 s lang: Fällt ein Verbündeter in der Nähe unter 20 % Leben, ist er 2 s unverwundbar (einmal je Verbündetem)"},
 }
+
+## Ultimate (20. Chat): kein Feld in der Leiste, eigener runder Knopf (Taste U), ab Heldenstufe Config.ult_level.
+const ULTIMATE := {"name": "Morgengrauen",
+		"desc": "5 s lang wird es rund um dich taghell: alle Gegner darin sind sichtbar und fliehen voller Furcht"}
 
 ## Abzweigungen ab Stufe 3: [Name, Regel]
 const BRANCHES := {
@@ -105,6 +132,28 @@ const BRANCHES := {
 			"b": ["Quell", "Heilt alle in 4 m über 4 s"]},
 	"ward": {"a": ["Dornen", "Wer den Schild trifft, verletzt sich selbst"],
 			"b": ["Mauerschluss", "Alle in 4 m, je halber Schild"]},
+	"hook": {"a": ["Enterhaken", "Zieht dich zum Gegner hin statt ihn zu dir"],
+			"b": ["Doppelkette", "Trifft die ersten 2 Gegner"]},
+	"ashstorm": {"a": ["Wanderwirbel", "Der Sturm wandert mit dir mit"],
+			"b": ["Feuersturm", "Bleibt liegen, aber viel größer"]},
+	"scythe": {"a": ["Rückhieb", "Schlägt gleich noch einmal zurück (60 %)"],
+			"b": ["Mondhunger", "Heilt dich um 2 je getroffenem Gegner"]},
+	"seeds": {"a": ["Streusaat", "5 kleinere Samen"],
+			"b": ["Glutkern", "Ein großer Samen mit doppeltem Schaden"]},
+	"bind": {"a": ["Lichtkette", "Springt auf einen 2. Gegner über"],
+			"b": ["Bannstrahl", "Fesselt 3 s, aber nur ein Ziel"]},
+	"haste": {"a": ["Eile", "Die nächsten 2 Angriffe halb so lang statt einer sofort"],
+			"b": ["Flinke Füße", "Dazu läufst du 3 s schneller"]},
+	"splinter": {"a": ["Scherbenregen", "4 Ziele, je 25 %"],
+			"b": ["Spaltsplitter", "Splitter erschüttern"]},
+	"bloodmoon": {"a": ["Blutband", "Heilt auch Verbündete in der Nähe"],
+			"b": ["Roter Mond", "60 % Lebensraub, kostet 5 Leben"]},
+	"knell": {"a": ["Dröhnen", "Die Welle erschüttert"],
+			"b": ["Totenruhe", "Jede Welle senkt den Wahnsinn um 2"]},
+	"torchbearer": {"a": ["Glutbote", "Entzündet erloschene Fackeln in der Nähe neu"],
+			"b": ["Brennender Kreis", "Gegner im Kreis brennen"]},
+	"laststand": {"a": ["Eigener Wall", "Gilt auch für dich"],
+			"b": ["Wiedergeburt", "Dazu volle Heilung, Ausholen doppelt so lang"]},
 }
 
 
@@ -165,6 +214,13 @@ static func cast_time(id: String) -> float:
 		"rally": return Config.cast_rally
 		"lay": return Config.cast_lay
 		"ward": return Config.cast_ward
+		"hook": return Config.cast_hook
+		"ashstorm": return Config.cast_ashstorm
+		"scythe": return Config.cast_scythe
+		"seeds": return Config.cast_seeds
+		"bind": return Config.cast_bind
+		"torchbearer": return Config.cast_torchbearer
+		"laststand": return Config.cast_laststand
 	if is_modifier(id):
 		return Config.cast_modifier
 	return 0.0
@@ -201,7 +257,7 @@ static func upgrade_text(id: String) -> String:
 	var dmg := "+%d %% Schaden" % int(Config.skill_damage_per_level * 100)
 	match id:
 		"sickle": return "%s, +%.1f m Reichweite" % [dmg, Config.sickle_range_per_level]
-		"bow", "rift", "scream", "purge", "lance": return dmg
+		"bow", "rift", "scream", "purge", "lance", "hook", "ashstorm", "scythe", "seeds", "bind": return dmg
 		"vigil": return "senkt den Wahnsinn um 1 mehr"
 		"ember": return "%s, +%.1f Brand/s" % [dmg, Config.ember_burn_per_level]
 		"bell": return "%s, +%.1f m Radius" % [dmg, Config.bell_radius_per_level]
@@ -216,4 +272,10 @@ static func upgrade_text(id: String) -> String:
 		"rally": return "+%d %% Schaden" % int(Config.rally_per_level * 100)
 		"lay": return "+%d Heilung" % int(Config.lay_heal_per_level)
 		"ward": return "+%d Schild" % int(Config.ward_per_level)
+		"haste": return "auch der Angriff danach holt 10 % schneller aus"
+		"splinter": return "Splitter +10 % Schaden"
+		"bloodmoon": return "+10 % Lebensraub"
+		"knell": return "Welle +30 % Schaden"
+		"torchbearer": return "+2 s, Kreis größer"
+		"laststand": return "+3 s Wachzeit"
 	return ""

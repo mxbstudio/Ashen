@@ -160,23 +160,35 @@ func _make_ground() -> void:
 	var camp_min := WALL_Z   # bis zur Mauermitte, damit der Tordurchgang Boden hat
 	_ground(Vector3(0, 0, (camp_min + CAMP_MAX_Z) / 2.0), Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - camp_min),
 			Color(0.21, 0.19, 0.16))
-	# der alte Festungskern rund ums Feuer: etwas heller
-	_ground(Vector3(0, 0.005, 1), Vector2(FORT_HALF * 2 + 4, FORT_HALF * 2), Color(0.25, 0.22, 0.18))
-	# Flecken, damit man Bewegung sieht
-	var spot_mat := StandardMaterial3D.new()
-	spot_mat.albedo_color = Color(0.14, 0.14, 0.15)
+	# der alte Festungskern rund ums Feuer: etwas heller – 20. Chat: mit weichem Rand statt harter Kanten (Max: „Vierecke“)
+	_spot(Vector3(0, 0.005, 1), Vector2(FORT_HALF * 2 + 8, FORT_HALF * 2 + 4), Color(0.25, 0.22, 0.18), 0.4, 0.3, 7.0)
+	# Flecken, damit man Bewegung sieht – 20. Chat: weiche, ausfransende Flecken statt dunkler Rechtecke
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	for i in 40:
 		var p := Vector3(rng.randf_range(-28, 28), 0.01, rng.randf_range(-90, -14))
-		var m := MeshInstance3D.new()
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(rng.randf_range(3, 7), rng.randf_range(3, 7))
-		m.mesh = pm
-		m.material_override = spot_mat
-		m.position = p
+		var m := _spot(p, Vector2(rng.randf_range(3, 7), rng.randf_range(3, 7)), Color(0.14, 0.14, 0.15, 0.85), 1.0, 0.5, float(i) * 3.7)
 		m.rotation.y = rng.randf() * PI
-		add_child(m)
+
+
+## Weicher Bodenfleck (shaders/ground_spot.gdshader), unter der Dunkelheit gezeichnet.
+func _spot(pos: Vector3, size: Vector2, col: Color, roundness: float, edge: float, seed: float) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = size
+	m.mesh = pm
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/ground_spot.gdshader")
+	sm.set_shader_parameter("color", col)
+	sm.set_shader_parameter("roundness", roundness)
+	sm.set_shader_parameter("edge", edge)
+	sm.set_shader_parameter("seed", seed)
+	sm.render_priority = Material.RENDER_PRIORITY_MIN   # vor der Dunkelheit: wird von ihr abgedunkelt
+	m.material_override = sm
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.position = pos
+	add_child(m)
+	return m
 
 
 func _ground(center: Vector3, size: Vector2, col: Color) -> void:

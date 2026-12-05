@@ -363,6 +363,9 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 		return
 	if is_dashing() or protect_timer > 0.0:
 		return   # während des Dashs und kurz nach dem Wiedererscheinen unverwundbar
+	if _now() < _invuln_until:
+		return   # Letzter Wall
+	amount *= 1.0 - torch_cover(global_position)   # Fackelträger
 	if _shield > 0.0 and Time.get_ticks_msec() / 1000.0 < _shield_until:   # Schutzwall (zwölfter Chat)
 		var a := minf(_shield, amount)
 		_shield -= a
@@ -381,6 +384,11 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 	if _from:
 		DebugOverlay.watch("Letzter Treffer", "%s (%d)" % [_from.get_script().resource_path.get_file().get_basename(), int(amount)])
 	health -= amount
+	if _now() < _guard_until and health < max_hp() * 0.2:   # Letzter Wall (20. Chat)
+		health = max_hp() if _guard_full else maxf(health, 1.0)
+		_guard_until = 0.0
+		_invuln_until = _now() + Config.laststand_guard
+		Lights.cold_flash(global_position, 2.5, Color(0.55, 0.75, 1.0), 2.0)
 	hurt_flash = 0.35
 	Sfx.play("hurt")
 	_spawn_number(amount, Color(1, 0.3, 0.25))
@@ -414,6 +422,47 @@ func ally_shield(amount: float, t: float, thorns: float) -> void:
 
 func shield_left() -> float:
 	return _shield if Time.get_ticks_msec() / 1000.0 < _shield_until else 0.0
+
+
+# --- Neue Segen (20. Chat): Fackelträger, Letzter Wall, Hast „Flinke Füße“ ---
+var _torch_until := 0.0
+var _torch_bonus := 0.0
+var _guard_until := 0.0
+var _guard_full := false
+var _invuln_until := 0.0
+var _haste_until := 0.0
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+## Fackelträger: Laternenkreis für t Sekunden um bonus (0,6 = +60 %) größer.
+func torch_boost(t: float, bonus: float) -> void:
+	_torch_until = _now() + t
+	_torch_bonus = bonus
+
+
+## Faktor für den Laternenkreis (lantern.gd).
+func torch_light_mult() -> float:
+	return 1.0 + (_torch_bonus if _now() < _torch_until else 0.0)
+
+
+## Steht pos im vergrößerten Laternenkreis (Fackelträger)? Dann so viel weniger Schaden (0 … 1).
+func torch_cover(pos: Vector3) -> float:
+	if _now() >= _torch_until or not is_alive():
+		return 0.0
+	var d := Vector2(pos.x - global_position.x, pos.z - global_position.z).length()
+	return Config.torchbearer_armor if d <= lantern.get_light_radius() else 0.0
+
+
+func ally_guard(t: float, full: bool) -> void:
+	_guard_until = _now() + t
+	_guard_full = full
+
+
+func haste_run(t: float) -> void:
+	_haste_until = _now() + t
 
 
 func ally_missing() -> float:
@@ -616,7 +665,7 @@ func _physics_process(delta: float) -> void:
 		_dash_time -= delta
 		velocity = _dash_dir * Config.dash_speed
 	else:
-		velocity = move * Config.player_speed * (1.0 + gear_bonus("speed") + rune_stat("speed")
+		velocity = move * Config.player_speed * (1.0 + gear_bonus("speed") + rune_stat("speed") + (0.3 if _now() < _haste_until else 0.0)
 				+ (rune_stat("rush") if _rush_t > 0.0 else 0.0))   # Lederstiefel, Runen
 
 	move_and_slide()

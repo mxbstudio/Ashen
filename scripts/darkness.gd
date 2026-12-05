@@ -6,6 +6,7 @@ extends MeshInstance3D
 const MAX_LIGHTS := 48
 const MAX_OCC := 96          # Schattenwerfer insgesamt im Shader (16. Chat)
 const MAX_OCC_PER_LIGHT := 16
+const MAX_COLD := 8          # kalte Lichtflecken im Shader (20. Chat)
 
 var player: Node3D
 var _mat: ShaderMaterial
@@ -22,6 +23,9 @@ var _boss_shown := 0.0
 var _shown := {}
 var _fort: Node = null
 var _siege: Node = null
+var _cold: Array[Vector4] = []
+var _cold_col: Array[Vector4] = []
+var ash: MeshInstance3D = null       # Asche als 3D-Teilchen (20. Chat) – bekommt Lichter und Blickfeld von hier
 
 
 func _ready() -> void:
@@ -38,12 +42,17 @@ func _ready() -> void:
 	_buf.resize(MAX_LIGHTS)
 	_occ.resize(MAX_OCC)
 	_light_occ.resize(MAX_LIGHTS)
+	_cold.resize(MAX_COLD)
+	_cold_col.resize(MAX_COLD)
+	ash = MeshInstance3D.new()
+	ash.set_script(load("res://scripts/ash_fall.gd"))
+	add_child(ash)   # top_level: liegt fest in der Welt, folgt nicht der Maske
 
 
 func _process(_delta: float) -> void:
 	visible = Config.darkness
 	if not visible:
-		return
+		return   # Asche hängt als Kind mit dran und verschwindet mit
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
@@ -144,14 +153,13 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("look_smoke", 1.0 if Config.look_smoke else 0.0)
 	_mat.set_shader_parameter("look_tendrils", 1.0 if Config.look_tendrils else 0.0)
 	_mat.set_shader_parameter("look_colors", 1.0 if Config.look_colors else 0.0)
-	_mat.set_shader_parameter("look_ash", 1.0 if Config.look_ash else 0.0)
 	var mad := 0.0
 	if is_instance_valid(player) and player.get("madness") != null:
 		mad = clampf(player.madness.value / 100.0, 0.0, 1.0)
 	_mad_shown = move_toward(_mad_shown, mad, _delta * 0.2)
 	_mat.set_shader_parameter("madness", _mad_shown)
 	# Teil 2 (19. Chat): Nebel, Lichtschein, Nacht reagiert, Mond, aschiger Tag
-	var hl := Lights.hero_in_light(player) if is_instance_valid(player) else 0.0
+	var hl := Lights.hero_in_light(player) if is_instance_valid(player) and Config.hero_lit_clears else 0.0
 	_hero_lit = move_toward(_hero_lit, hl, _delta * 1.5)
 	_mat.set_shader_parameter("hero_lit", _hero_lit)
 	_mat.set_shader_parameter("look_halo", 1.0 if Config.look_halo else 0.0)
@@ -172,10 +180,19 @@ func _process(_delta: float) -> void:
 	_boss_shown = move_toward(_boss_shown, bs, _delta * 0.15)
 	_mat.set_shader_parameter("siege", _siege_shown)
 	_mat.set_shader_parameter("boss_night", _boss_shown)
-	_mat.set_shader_parameter("ash_fall", Config.look_ash_fall)
-	_mat.set_shader_parameter("tilt_on", 1.0 if Config.miniature else 0.0)
-	_mat.set_shader_parameter("tilt_inner", Config.miniature_inner)
-	_mat.set_shader_parameter("tilt_soft", Config.miniature_soft)
+	_update_cold(focus)
+	# Asche (20. Chat): dieselben Lichter (die nächsten zum Helden) und dasselbe Blickfeld
+	if ash:
+		var lp := Vector2(lamp.global_position.x, lamp.global_position.z) if lamp else Vector2.ZERO
+		ash.update(_buf, n, focus, lp, lamp_r, {
+			"view_dir": _view_dir,
+			"view_cos": cos(deg_to_rad(minf(Config.hero_view_angle, 360.0) * 0.5)),
+			"view_back": Config.hero_view_back,
+			"view_offset": Config.hero_view_offset,
+			"hero_lit": _hero_lit,
+			"lamp_all": 1.0 if Config.hero_lamp_all else 0.0,
+			"village_sight": 1.0 if Config.village_sight else 0.0,
+		}, _spark_sources(list, n))
 
 
 ## Art der Lichtquelle für die Lichtfarbe im Shader (19. Chat): 0 Feuer, 1 Fackel, 2 Torfeuer, 3 Laterne, 4 Leuchtfeuer.
@@ -209,3 +226,79 @@ func _put_occ(src: Array, used: int, per: int) -> int:
 		_occ[used] = Vector4(c.x, c.y, c.z, 0.0)
 		used += 1
 	return used
+
+
+## Kaltes Licht (20. Chat, nur Bild – die Sicht-Regeln bleiben): Kirche, Runensteine, Runen am Boden, Schreine und
+## Segen leuchten kalt-bläulich bzw. in ihrer Farbe in die Dunkelheit. Die nächsten MAX_COLD zum Helden gehen an den Shader.
+func _update_cold(focus: Vector3) -> void:
+	var on: bool = Config.look_cold
+	var list := []
+	if on:
+		var t := Time.get_ticks_msec() / 1000.0
+		for b in get_tree().get_nodes_in_group("buildings"):
+			if b.get("kind") == "church" and b.built:
+				list.append([b.global_position, 7.0, Color(0.45, 0.6, 1.0), 0.55 + 0.05 * sin(t * 0.7)])
+		for r in get_tree().get_nodes_in_group("rune_stones"):
+			var g = r.get("_glow")
+			if g is OmniLight3D and g.visible:
+				list.append([r.global_position, 4.0, g.light_color, 0.5 + 0.15 * sin(t * 3.8)])
+		for sh in get_tree().get_nodes_in_group("shrines"):
+			var g = sh.get("_glow")
+			if g is OmniLight3D and g.visible:
+				list.append([sh.global_position, 4.0, g.light_color, 0.5 + 0.1 * sin(t * 1.9)])
+		for rp in get_tree().get_nodes_in_group("rune_pickups"):
+			var col: Color = RuneData.TIER_COLORS[RuneData.tier(rp.rune_id)]
+			list.append([rp.global_position, 1.8, col, 0.45 + 0.1 * sin(t * 2.6)])
+		var keep := []
+		for f in Lights.cold_flashes:
+			var left: float = f[3] - t
+			if left <= 0.0:
+				continue
+			keep.append(f)
+			var k: float = left / f[4]
+			list.append([f[0], f[1] * (1.2 - 0.2 * k), f[2], 0.9 * k * k])   # erst hell, dann verblassend
+		Lights.cold_flashes = keep
+	for e in list:
+		e.append(Vector2(e[0].x - focus.x, e[0].z - focus.z).length() - e[1])
+	list.sort_custom(func(a, b): return a[4] < b[4])
+	var n := mini(list.size(), MAX_COLD)
+	for i in MAX_COLD:
+		if i < n:
+			var e = list[i]
+			_cold[i] = Vector4(e[0].x, e[0].z, e[1], e[3])
+			_cold_col[i] = Vector4(e[2].r, e[2].g, e[2].b, 1.0)
+		else:
+			_cold[i] = Vector4.ZERO
+			_cold_col[i] = Vector4.ZERO
+	_mat.set_shader_parameter("cold", _cold)
+	_mat.set_shader_parameter("cold_col", _cold_col)
+	_mat.set_shader_parameter("cold_count", n)
+
+
+## Flammen für die Funken (20. Chat): die nächsten brennenden Feuer, Fackeln, Torfeuer, Leuchtfeuer (keine Laternen,
+## keine erlöschenden). Gibt Vector4 (x, y der Flamme, z, Art) zurück, höchstens 8.
+func _spark_sources(list: Array, n: int) -> Array:
+	var out := []
+	if Config.look_sparks <= 0:
+		return out
+	for i in n:
+		if out.size() >= 8:
+			break
+		var s = list[i][2]
+		var k := int(list[i][1].w)
+		if s == null or not is_instance_valid(s) or k == 3 or k >= 10:
+			continue
+		var f = s.get("_flame")
+		if f == null:
+			f = s.get("_outpost_flame")
+		if f is Node3D:
+			var p: Vector3 = f.global_position
+			out.append(Vector4(p.x, p.y, p.z, k))
+		elif k == 2:   # Torfeuer: zwei Feuerschalen links und rechts vom Tor
+			for side in [-1.0, 1.0]:
+				var p: Vector3 = s.to_global(Vector3(side * 3.6, 1.2, 0))
+				out.append(Vector4(p.x, p.y, p.z, k))
+		else:
+			var p: Vector3 = s.global_position
+			out.append(Vector4(p.x, p.y + (0.45 if k == 0 else 1.5), p.z, k))
+	return out.slice(0, 8)

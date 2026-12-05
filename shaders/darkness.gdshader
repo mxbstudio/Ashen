@@ -28,14 +28,13 @@ uniform float wall_z = -12.0;
 uniform float village_sight = 1.0;   // 16. Chat: 1 = im Dorf gelten Sicht und Dunkelheit wie draußen
 uniform float edge_noise = 1.0;   // wie stark der Rand wabert
 // Dunkelheits-Look (19. Chat, Wunsch Max: rauchig-braun-schwarz, nur Optik): lebende Schwaden, Ranken am Lichtrand,
-// Lichtfarben je Lichtart, Asche in der Luft. Die Sicht-Regeln im Spiel bleiben unverändert (Lights.can_see …).
+// Lichtfarben je Lichtart. Die Asche ist seit dem 20. Chat eigenes 3D (shaders/ash.gdshader). Die Sicht-Regeln im Spiel bleiben unverändert (Lights.can_see …).
 uniform vec3 dark_color = vec3(0.016, 0.010, 0.006);   // Ruß-Schwarz
 uniform vec3 smoke_color = vec3(0.11, 0.078, 0.052);  // brauner Rauch in der Finsternis
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;   // R/G weiches Rauschen, B Kamm-Rauschen (Ranken)
 uniform float look_smoke = 1.0;   // Baustein 1a: lebende Schwaden in der Dunkelheit (0 = aus)
 uniform float look_tendrils = 1.0;// Baustein 1b: Ranken greifen ins Licht
 uniform float look_colors = 1.0;  // Baustein 2: Lichtfarben (Kern gold, Mitte orange, Rand tiefrot)
-uniform float look_ash = 1.0;     // Baustein 3: Asche und Glut in der Luft
 uniform float madness = 0.0;      // 0 … 1: Wahnsinn des Helden – die Ranken werden gieriger
 // Teil 2 (19. Chat): Bausteine 4–7, ebenfalls nur Bild
 uniform float look_halo = 1.0;    // Baustein 4: Lichtschein um Flammen (Bodennebel auf Wunsch Max wieder entfernt)
@@ -45,12 +44,7 @@ uniform float look_day = 1.0;     // Baustein 7: aschiger Tag mit Morgennebel
 uniform float siege = 0.0;        // 0 … 1: Belagerung läuft (gleitet weich)
 uniform float boss_night = 0.0;   // 0 … 1: Boss oder Rottenführer in dieser Belagerung
 uniform int halo_count = 0;       // Lichtschein nur für die nächsten Lichter (Leistung)
-// Asche passt sich der Tilt-Shift-Optik an: außerhalb des scharfen Streifens werden Flocken zu weichen, großen Scheiben
 uniform float hero_lit = 0.0;     // 19. Chat: Held steht selbst im Licht (Feuer, Fackel, Tag) -> Blickfeld gilt nicht
-uniform float tilt_on = 1.0;
-uniform float ash_fall = 0.45;    // m/s – so schnell sinkt die Asche
-uniform float tilt_inner = 0.1;
-uniform float tilt_soft = 0.3;
 // Schatten „Weg 2“ (16. Chat): Schattenwerfer (Bäume, Felsen, Gebäude) als Kreise x, z, Halbmesser – je Licht ein Abschnitt
 // (Anfang, Anzahl) in occ. Hinter einem Werfer ist es so dunkel wie ohne dieses Licht (gleiche Rechnung wie Lights.in_shadow).
 const int MAX_OCC_PER_LIGHT = 16;
@@ -58,11 +52,11 @@ uniform vec4 occ[96];
 uniform vec2 light_occ[48];       // je Licht: Anfang, Anzahl in occ (0 = keine Schatten)
 uniform vec2 lamp_occ = vec2(0.0);// dasselbe für die Laterne des Helden
 uniform vec2 lamp_pos = vec2(0.0);// Stelle der Laterne (x, z)
-uniform float shadow_soft = 0.5;  // wie weich der Schattenrand ist (wird nach hinten weicher)
-
-vec2 hash2(vec2 p) {
-	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
-}
+uniform float shadow_soft = 0.5;
+// Kaltes Licht (20. Chat, nur Bild): Kirche, Runensteine, Runen am Boden, Schreine, Segen. x, z, Radius, Stärke + Farbe
+uniform vec4 cold[8];
+uniform vec4 cold_col[8];
+uniform int cold_count = 0;  // wie weich der Schattenrand ist (wird nach hinten weicher)
 
 // Farben je Lichtart: Mitte (orange) – Kern und Rand werden daraus gemischt
 vec3 light_mid(int k) {
@@ -71,24 +65,6 @@ vec3 light_mid(int k) {
 	if (k == 3) { return vec3(1.0, 0.68, 0.28); }    // Laterne: gelblich
 	if (k == 4) { return vec3(1.0, 0.55, 0.16); }    // Leuchtfeuer
 	return vec3(1.0, 0.5, 0.14);                     // Feuer
-}
-
-// Asche: eine Lage treibender Flocken. g = Zellkoordinaten, fw = Zellbreite eines Bildpunkts, blur = Unschärfe 0 … 1
-// (Tilt-Shift). Flocken sind weiche Scheiben, nie kleiner als gut ein Bildpunkt (kein Flimmern); unscharf werden sie
-// größer und blasser – wie Lichtpunkte außerhalb der Schärfe. Gibt (Flocke, Glut-Anteil) zurück.
-vec2 ash_layer(vec2 g, float fw, float t, float seed, float blur) {
-	vec2 cell = floor(g);
-	vec2 h = hash2(cell + seed);
-	if (h.x > 0.11) {
-		return vec2(0.0);   // nur in manchen Zellen eine Flocke
-	}
-	vec2 c = 0.3 + 0.4 * h.yx + 0.14 * vec2(sin(t * (0.35 + 0.3 * h.y) + h.x * 40.0), cos(t * (0.4 + 0.3 * h.x) + h.y * 31.0));
-	vec2 dv = fract(g) - c;
-	float size = 0.035 + 0.035 * h.y;
-	float s2 = max(size * (1.0 + 2.6 * blur), fw * 1.3);
-	float flake = exp(-dot(dv, dv) / (s2 * s2)) * pow(size / s2, 0.8) * (0.45 + 0.55 * fract(h.y * 7.31));
-	float ember = step(0.095, h.x) * (0.65 + 0.35 * sin(t * (1.2 + h.y * 1.5) + h.x * 50.0));   // wenige glühen, ruhig
-	return vec2(flake, ember);
 }
 
 // Wie viel vom Licht an l kommt bei p an? 1 = frei, 0 = ganz im Schatten.
@@ -113,25 +89,6 @@ float shade(vec2 p, vec2 l, vec2 range) {
 		s = min(s, smoothstep(c.z - w, c.z + w, perp));
 	}
 	return s;
-}
-
-// Wie hell ist es in der Luft an Stelle q in Höhe h? (für die Asche: Flocken leuchten auf, wenn sie durch das Licht
-// einer Fackel treiben – auch wenn der Boden darunter dunkel ist). Nur die 8 nächsten Lichter, ohne Schatten.
-float air_light(vec2 q, float h) {
-	float best = 0.0;
-	for (int i = 0; i < 8; i++) {
-		if (i >= light_count) {
-			break;
-		}
-		vec4 l = lights[i];
-		float d = length(vec3(q.x - l.x, h - 1.4, q.y - l.y));
-		best = max(best, 1.0 - smoothstep(l.z * 0.45, l.z * 1.0, d));
-	}
-	if (lamp_r > 0.0) {
-		float d = length(vec3(q.x - lamp_pos.x, h - 1.2, q.y - lamp_pos.y));
-		best = max(best, 1.0 - smoothstep(lamp_r * 0.45, lamp_r * 1.05, d));
-	}
-	return best;
 }
 
 void vertex() {
@@ -197,7 +154,6 @@ void fragment() {
 		if (lamp_lit > 0.0 && lamp_occ.y > 0.5) {
 			lamp_lit *= shade(p, lamp_pos, lamp_occ);
 		}
-		lamp_lit *= mix(0.25, 1.0, night);   // am Tag hebt sich der Laternenkreis kaum ab (kein Fleck um den Helden)
 		if (lamp_lit > lit) {
 			lit = lamp_lit;
 			best = 48;
@@ -276,6 +232,32 @@ void fragment() {
 	dcol = mix(dcol, dark_color * 0.5, tend);
 	a = clamp(a + edge * wisp * 0.22 + tend * 0.25 * vis, 0.0, 1.0);
 
+	// Kaltes Licht (20. Chat): bläulich-fahler Schein, der die Finsternis nur halb aufhellt und kalt einfärbt –
+	// wie Mondlicht aus einem Stein. Rand wabert mit dem Rauch. Ändert nichts an der Sicht im Spiel.
+	vec3 cold_add = vec3(0.0);
+	if (cold_count > 0) {
+		float cv = 0.0;
+		vec3 cc = vec3(0.0);
+		for (int i = 0; i < 8; i++) {
+			if (i >= cold_count) {
+				break;
+			}
+			vec4 c = cold[i];
+			float d = length(p - c.xy) + (smoke - 0.5) * min(c.z * 0.35, 1.2);
+			float v = (1.0 - smoothstep(c.z * 0.1, c.z, d)) * c.w;
+			v *= v * (3.0 - 2.0 * v);
+			cc += cold_col[i].rgb * v;
+			cv = max(cv, v);
+		}
+		cc /= max(cv, 0.001) * 1.0 + 0.0001;
+		cc = min(cc, vec3(1.0));
+		float k = cv * vis * mix(0.3, 1.0, night);
+		float lift = k * 0.75 * a;                              // nur im Dunkeln spürbar
+		a -= lift;
+		dcol = mix(dcol, cc * 0.07, k * 0.6);
+		cold_add = cc * (lift * 0.4 + k * 0.05);
+	}
+
 	vec3 add = vec3(0.0);
 	vec3 glow = vec3(0.0);   // leuchtet auch über die Dunkelheit hinweg (Lichtschein)
 	// Lichtfarben (19. Chat): Kern goldweiß, Mitte orange, Rand tiefrot – je nach Lichtart. Wirkt wie ein Farbfilter
@@ -295,46 +277,6 @@ void fragment() {
 		add += vec3(0.06, 0.012, 0.004) * rim * look_colors;
 		// Ranken-Saum: die Finger glimmen an den Kanten
 		add += vec3(0.12, 0.03, 0.01) * tend * (1.0 - tend) * 4.0 * vis * look_colors * light;
-	}
-
-	// Asche in der Luft (19. Chat): Flocken treiben im Wind, man sieht sie nur, wo Licht sie trifft; in Feuernähe glüht
-	// manche auf. Am (aschigen) Tag rieseln sie schwach überall.
-	// Ascheregen (19. Chat, Wunsch Max: „wie Schnee – langsam von oben nach unten“): sechs Lagen Flocken sinken gemeinsam
-	// von 5 m Höhe zu Boden und fangen oben neu an (mit neuen Flocken). Jede Lage liegt wirklich in ihrer Höhe:
-	// verdeckt von Wänden, Dächern und Bäumen, wenn sie dahinter liegt, und hell nur, wo das Licht in dieser Höhe
-	// hinreicht – Flocken glühen auf, wenn sie durch den Fackelschein fallen. Leichter Wind und sanftes Pendeln.
-	vec3 ash_glow = vec3(0.0);
-	if (look_ash > 0.0) {
-		float day_seen = (1.0 - night) * 0.16;
-		float tb = tilt_on * smoothstep(tilt_inner, tilt_inner + tilt_soft, abs(SCREEN_UV.y - 0.45));
-		const float TOP = 5.0;
-		float fall = ash_fall / TOP;                           // Anteil der Fallhöhe je Sekunde
-		vec3 ash_sum = vec3(0.0);
-		for (int k = 0; k < 6; k++) {
-			float fk = float(k);
-			float ph = t * fall + fk / 6.0;
-			float cyc = floor(ph);                              // jede Runde neue Flocken
-			float fr = ph - cyc;                                // 0 oben … 1 unten
-			float h = TOP * (1.0 - fr);
-			float fade = smoothstep(0.0, 0.12, fr) * (1.0 - smoothstep(0.92, 1.0, fr));
-			float kk = (h - cam.y) / min(ray.y, -0.001);        // Anteil des Blickstrahls bis zur Lage
-			float hidden = smoothstep(0.985, 1.0, kk);          // Lage liegt hinter der Oberfläche -> verdeckt
-			vec2 q = cam.xz + ray.xz * clamp(kk, 0.0, 400.0);
-			float sc = 1.25;
-			vec2 drift = vec2(0.05, 0.08) * t + 0.25 * vec2(sin(t * 0.3 + fk * 1.7), cos(t * 0.23 + fk * 2.3));
-			vec2 g = (q + drift) * sc + vec2(17.0 * fk + 3.1 * cyc, 9.0 * cyc);
-			vec2 fw = fwidth(g);
-			vec2 fl = ash_layer(g, max(fw.x, fw.y), t * 0.6, fk + 1.0 + cyc * 13.0, tb);
-			if (fl.x > 0.001 && hidden < 1.0) {
-				float al = air_light(q, h) * vis;
-				float s_here = max(al, day_seen) * (1.0 - hidden) * fade;
-				vec3 ash_c = mix(vec3(0.55, 0.5, 0.46), vec3(0.9, 0.72, 0.52), al * night);
-				ash_sum += ash_c * fl.x * s_here * 0.7;
-				float hot = smoothstep(0.5, 0.9, al) * night * (1.0 - hidden) * fade;   // Glut nur nah an der Flamme
-				ash_sum += vec3(1.0, 0.42, 0.08) * fl.x * fl.y * hot * 1.4;
-			}
-		}
-		ash_glow = ash_sum * look_ash;   // liegt über der Dunkelheit (Flocken im Licht über dunklem Boden)
 	}
 
 	if (look_halo > 0.0 && halo_count > 0) {
@@ -363,7 +305,7 @@ void fragment() {
 
 	// zusammensetzen (vormultipliziertes Alpha): Dunkelheit deckt a ab, der Rest wird eingefärbt, dazu Licht-Zugaben
 	float rest = 1.0 - a;
-	vec3 col = dcol * a + rest * tint_k * tint * 0.35 + add * rest + glow + ash_glow;
+	vec3 col = dcol * a + rest * tint_k * tint * 0.35 + add * rest + glow + cold_add;
 	float alpha = clamp(a + rest * tint_k, 0.0, 1.0);
 	ALBEDO = col;
 	ALPHA = alpha;

@@ -32,6 +32,7 @@ var _carry_mods: Array[String] = []    # Bleiche Hand: Modifikatoren wirken noch
 var _attack_count := 0             # Glockenseil: jeder 3. Angriff doppelt
 var _pdir := 1                     # Pendel: aktuelle Laufrichtung (+1 rechts, −1 zurück)
 var _last_index := -1              # zuletzt ausgelöstes Feld (für den Spiegel)
+var _haste_next := []              # Hast (20. Chat): Ausholen-Faktoren für die nächsten Angriffe/Segen
 
 @onready var player: Node3D = get_parent()
 
@@ -81,8 +82,15 @@ func current_cast_time() -> float:
 	if id == "":
 		return 0.4 if _talisman("chalice") else 0.0
 	var t := SkillData.cast_time(id)
+	if id == "laststand" and has_branch("laststand", "b"):
+		t *= 2.0   # Wiedergeburt
 	if (SkillData.is_attack(id) or SkillData.is_support(id)) and pending_mods.has("echo") and not has_branch("echo", "a"):
 		t *= echo_multiplier() + (0.6 if has_branch("echo", "b") else 0.0)
+	if SkillData.is_attack(id) or SkillData.is_support(id):
+		if pending_mods.has("haste"):
+			t = t * Config.haste_slow_share if has_branch("haste", "a") else 0.12   # Hast: sofort (Eile: halb)
+		elif not _haste_next.is_empty():
+			t *= _haste_next[0]
 	if _talisman("haste"):
 		t *= 0.75
 	if _talisman("wick"):
@@ -210,6 +218,7 @@ func _fire_attack(id: String, mult: float) -> void:
 	if _talisman("palehand") and not pending_mods.is_empty():
 		_carry_mods = pending_mods.duplicate()   # wirken beim nächsten Angriff noch einmal
 	pending_mods.clear()
+	_use_haste(mods)
 	_attack_count += 1
 	var extra := 1 if _talisman("bellrope") and _attack_count % 3 == 0 else 0
 	player.combat.perform(id, mods, mult, extra)
@@ -219,11 +228,28 @@ func _fire_attack(id: String, mult: float) -> void:
 func _fire_support(id: String, mult: float) -> void:
 	var used := []
 	for m in pending_mods:
-		if m in ["echo", "sacrifice", "oath"]:
+		if m in ["echo", "sacrifice", "oath", "haste"]:
 			used.append(m)
 	for m in used:
 		pending_mods.erase(m)
+	_use_haste(used)
 	player.combat.support(id, used, mult)
+
+
+## Hast verbraucht (20. Chat): danach ggf. weitere schnellere Angriffe vormerken, „Flinke Füße“ = schneller laufen.
+func _use_haste(mods: Array) -> void:
+	if not _haste_next.is_empty():
+		_haste_next.pop_front()
+	var n := mods.count("haste")
+	if n == 0:
+		return
+	var lvl := level_of("haste")
+	if has_branch("haste", "a"):
+		_haste_next = [Config.haste_slow_share]   # „Eile“: auch der nächste halb so lang
+	if lvl > 1:
+		_haste_next.append(maxf(1.0 - 0.1 * (lvl - 1), 0.5))   # höhere Stufe: auch der danach etwas schneller
+	if has_branch("haste", "b"):
+		player.haste_run(3.0)
 
 
 ## Schwur: im letzten Feld (oder mit „Ewiger Schwur“ überall) -> Bonus für die ganze nächste Runde.
@@ -337,6 +363,7 @@ func _reset_cycle() -> void:
 	progress = 0.0
 	pending_mods.clear()
 	_carry_mods.clear()
+	_haste_next.clear()
 	round_bonus = 0.0
 	_oath_pending = 0.0
 

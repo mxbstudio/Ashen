@@ -840,9 +840,9 @@ func _ready() -> void:
 		_init_cells()
 	_plot.mesh = pm
 	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA   # 20. Chat: beleuchtet wie der Boden (leuchtete sonst als helles Viereck)
 	mat.albedo_color = Color(0.85, 0.65, 0.4, 0.28)
+	mat.render_priority = Material.RENDER_PRIORITY_MIN   # 20. Chat: unter der Dunkelheit (leuchtete sonst durch)
 	_plot.material_override = mat
 	_plot.position.y = 0.02
 	add_child(_plot)

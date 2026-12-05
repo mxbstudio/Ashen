@@ -11,7 +11,7 @@
 - Von selbst Bescheid sagen, **wann sich ein neuer Chat lohnt** – vor allem wegen der Kontext-Grenze/Limits von Claude:
   z. B. nach einer abgeschlossenen Etappe, wenn der Chat sehr lang geworden ist (viele Umbauten, lange Ausgaben),
   oder bevor eine große neue Etappe beginnt. Kurz begründen.
-- **Jedes Mal, wenn ein neuer Chat empfohlen wird, alles dafür vorbereiten:**
+- **Jedes Mal, wenn ein neuer Chat empfohlen wird, alles dafür direkt vorbereiten – nicht erst fragen** (Max, 20. Chat):
   1. alles committen und pushen, Web-Build abwarten, Link schicken,
   2. `FORTSCHRITT.md` aktualisieren (Stand oben, Abschnitt „Nächster Chat“ mit dem geplanten nächsten Schritt),
   3. einen Pull Request nach `main` öffnen, den Max mergt (dann startet der neue Chat vom aktuellen Stand),
