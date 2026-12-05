@@ -866,7 +866,7 @@ func _find_carrier(q: Dictionary) -> Node3D:
 		for w in b.workers:
 			if is_instance_valid(w) and w.can_carry():
 				return w
-	if b != stockpile and b.resting:
+	if b != stockpile and b.get("resting") == true:   # nur Gebäude (Pfeilhaufen haben kein „ruht“)
 		return _resting_carrier(b)
 	# Ware zum Verarbeiten (Kochstelle: Getreide, Werkstatt: Holz): ist kein Träger frei, holt ein Arbeiter sie selbst
 	var dst = q["to"]

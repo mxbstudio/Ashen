@@ -37,6 +37,7 @@ var _site: Node3D                  # Gerüst und Bretterstapel der Baustelle
 var _bar: Node3D                   # Fortschrittsbalken
 const OUTPUT_MAX := 8.0            # mehr passt nicht neben das Gebäude – dann wird nicht weiter hergestellt
 var _timer := 0.0
+var _guard_timers := {}               # kleiner Wachturm: Turmwache -> Zeit bis zum nächsten Schuss (16. Chat)
 var _label: Label3D               # Name (weiß) – darunter _sub mit den Einzelheiten (kleiner, gedämpft)
 var _sub: Label3D
 var _house: Node3D
@@ -697,7 +698,9 @@ func capacity(at_level := -1) -> int:
 		return 1
 	if kind == "guardhouse":
 		return Config.patrol_per_level * l
-	return 1 if kind == "tower" or kind == "outpost" else l
+	if kind == "outpost":
+		return Config.outpost_guards
+	return 1 if kind == "tower" else l
 
 
 # --- Wachturm-Werte je Stufe ----------------------------------------------------
@@ -787,7 +790,7 @@ func description(l := 1) -> String:
 				int(Config.bow_craft_seconds), Config.bow_wood_cost, Config.arrows_per_wood, int(Config.arrow_craft_seconds)]
 		"tower": return "Schaden %d · Reichweite %d m · alle %.1f s (braucht Bewohner)" % [
 				roundi(tower_damage(l)), roundi(tower_range(l)), tower_interval(l)]
-		"outpost": return "1 Turmwache: schießt in der Arbeitszeit von oben (Schaden %d · %d m), Fackel oben hält Gegner fern (Lichtfresser können sie löschen)" % [
+		"outpost": return "%d Turmwachen: jede schießt" % Config.outpost_guards + " in der Arbeitszeit von oben (Schaden %d · %d m), Fackel oben hält Gegner fern (Lichtfresser können sie löschen)" % [
 				roundi(Config.outpost_damage), roundi(Config.outpost_range)]
 	return ""
 
@@ -2361,22 +2364,41 @@ func _outpost_step(delta: float) -> void:
 		_torch_glow = Config.outpost_torch_fuel
 		Lights.register(self)
 		add_to_group("outpost_torches")
-	var w: Node3D = null
+	var guards: Array[Node3D] = []
 	for r in workers:
 		if is_instance_valid(r) and r.is_on_watch():
-			w = r
-	if w == null:
+			guards.append(r)
+	if guards.is_empty():
 		return
 	if _torch_glow <= 0.0:
-		_torch_relight += delta   # die Turmwache zündet sie nach einer Weile wieder an
+		_torch_relight += delta * guards.size()   # die Turmwachen zünden sie nach einer Weile wieder an (zu mehreren schneller)
 		if _torch_relight >= Config.outpost_relight:
 			_torch_relight = 0.0
 			_torch_glow = Config.outpost_torch_fuel
 			_show_outpost_torch()
 			Sfx.play_at("ignite", global_position, -4.0, 0.0)
-	_timer -= delta
-	if _timer > 0.0:
-		return
+	# 16. Chat (Max): bis zu drei Turmwachen, jede mit eigenem Takt
+	for w in guards:
+		var t: float = _guard_timers.get(w, 0.0) - delta
+		_guard_timers[w] = t
+		if t > 0.0:
+			continue
+		var best := _outpost_target()
+		if best == null:
+			_guard_timers[w] = 0.3
+			continue
+		_guard_timers[w] = Config.outpost_interval * w.attack_interval_factor()
+		var dmg: float = Config.outpost_damage * w.combat_factor() * (1.5 if w.has_trait("schuetze") else 1.0)
+		get_parent().shoot(self, w.global_position + Vector3(0, 0.65, 0), best, dmg)
+		w.train("kampf", Config.combat_xp_per_shot)
+		Sfx.play_at("shoot", global_position, -10.0)
+	for k in _guard_timers.keys():
+		if not guards.has(k):
+			_guard_timers.erase(k)
+
+
+## Nächster Gegner in Reichweite, den die Turmwache sieht und der etwas vorhat – oder null.
+func _outpost_target() -> Node3D:
 	var best: Node3D = null
 	var best_d: float = get_parent().shot_range(Config.outpost_range)   # ohne Pfeile: Steine, kürzer
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -2388,14 +2410,14 @@ func _outpost_step(delta: float) -> void:
 		if d < best_d:
 			best_d = d
 			best = e
-	if best == null:
-		_timer = 0.3
-		return
-	_timer = Config.outpost_interval * w.attack_interval_factor()
-	var dmg: float = Config.outpost_damage * w.combat_factor() * (1.5 if w.has_trait("schuetze") else 1.0)
-	get_parent().shoot(self, global_position + Vector3(0, 3.6, 0), best, dmg)
-	w.train("kampf", Config.combat_xp_per_shot)
-	Sfx.play_at("shoot", global_position, -10.0)
+	return best
+
+
+## Stelle oben auf der Plattform für diese Turmwache (bis zu drei nebeneinander).
+func watch_top(r: Node3D) -> Vector3:
+	var spots := [Vector3(0, 2.95, 0.35), Vector3(-0.5, 2.95, -0.3), Vector3(0.5, 2.95, -0.3)]
+	var i := maxi(workers.find(r), 0)
+	return spots[i % spots.size()]
 
 
 ## Wo steigt die Turmwache hinauf? (vor der Leiter)

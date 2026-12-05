@@ -17,6 +17,7 @@
 ## Nächster Chat
 **Erledigt (16. Chat): Schatten „Weg 2“** – siehe Abschnitt „Schatten Weg 2“ unten. Max: „Schatten ist super so.“
 Noch offen: FPS am Handy mit Schatten an/aus? Max: Mauer und Tor brauchen erstmal keinen Schatten (Ruinen: offen).
+**Neu (16. Chat, #180):** 3 Turmwachen je kleinem Wachturm, Laufgeschwindigkeiten gezähmt; Fehler aus #179 behoben (Abschnitt unten).
 **Neu (16. Chat, #179):** ruhende Gebäude – ein Bewohner bringt die liegen gebliebene Ware selbst ins Lager (Abschnitt unten).
 **Fehler behoben (16. Chat, #178):** Gerberei zeigte „Leder fehlt“ und blieb stehen – siehe Abschnitt unten.
 Max (16. Chat): Test-Modus „Nur Blickfeld sichtbar“ **bleibt an**.
@@ -631,6 +632,19 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Kleiner Wachturm: 3 Turmwachen, Laufgeschwindigkeiten gezähmt (Wunsch Max, 5.12., sechzehnter Chat) – #180
+- **Kleiner Wachturm:** `outpost_guards` **3** Plätze (vorher 1). Jede Turmwache oben schießt selbst, mit eigenem Takt
+  (`building._guard_timers`, `_outpost_target()`), Pfeil fliegt von ihrem Platz ab; drei Plätze nebeneinander auf der
+  Plattform (`watch_top()`). Zu mehreren zünden sie die erloschene Fackel schneller wieder an. Alte Spielstände: Wachtürme
+  mit 1 Platz werden beim Laden einmal auf 3 gestellt (Gebäude im Speicherstand jetzt mit `"v": 2`).
+  Geprüft: alle drei steigen hinauf und treffen (ungeübt je ~4 s Takt).
+- **Laufgeschwindigkeit** (Max: „manche sind echt extrem schnell“): Ursache waren Träger mit viel Übung im Tragen
+  (+10 % je Stufe, bis +50 %) und Eigenschaft „Flink“ (×1,3) zusammen – bis ~5 m/s statt 2,6 m/s (der Held läuft 6).
+  Jetzt: Tragen-Übung `carry_skill_speed` **+4 %** je Stufe (höchstens +20 %), „Flink“ `trait_fast` **×1,15**.
+  Schnellster Träger ~3,4 m/s. Beides im Werte-Menü (bei „Bewohner-Stimmung“), Turmwachen bei den Gegner-Werten.
+- **Fehler aus #179 behoben:** Holte ein Bewohner einen Pfeilhaufen ab, gab es einen Skriptfehler (`resting` fehlt am
+  Pfeilhaufen) – jetzt geprüft mit `b.get("resting")`.
 
 ### Ruhende Gebäude: Ware wird selbst ins Lager gebracht (Wunsch Max, 5.12., sechzehnter Chat) – #179
 Max: „Wenn ein Gebäude nichts zu tun hat, aber auf seinen Waren sitzt, bringt einer der Bewohner die Waren selbst ins Lager.“

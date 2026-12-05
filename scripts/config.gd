@@ -334,6 +334,8 @@ var miniature_soft := 0.3          # Übergang: so weit (Bildhöhe) nimmt die Un
 var skill_xp_base := 90.0          # s Übung für Stufe 1; Stufe n braucht base × (1 + 2 + … + n) s (Stufe 5: 1350 s)
 var skill_bonus := 0.1             # je Stufe so viel schneller (+10 %)
 var skill_max := 5
+var carry_skill_speed := 0.04      # 16. Chat: Übung im Tragen macht nur so viel schneller je Stufe (vorher 10 %, Träger waren bis +50 % schneller)
+var trait_fast := 1.15             # 16. Chat: Eigenschaft „Flink“ läuft so viel schneller (vorher 1,3)
 var combat_xp_per_shot := 3.0      # Kampf-Übung je Schuss (wie 3 s Training am Übungsplatz)
 # --- Eigener Garten am Haus (Wunsch Max, ersetzt den Hausgarten als Gebäude) ---
 var home_garden_build_time := 20.0 # s Arbeit, bis der Garten angelegt ist
@@ -423,6 +425,7 @@ var outpost_light := 6.5           # m Lichtkreis der Fackel oben (dreizehnter C
 var outpost_torch_fuel := 40.0     # s – so viel Brenndauer kann ein Lichtfresser oben wegsaugen, dann ist sie aus (bis die Turmwache sie wieder anzündet)
 var outpost_relight := 30.0        # s – so lange braucht die Turmwache, bis sie die erloschene Fackel wieder angezündet hat
 var outpost_gap := 8.0             # m Mindestabstand zwischen zwei kleinen Wachtürmen
+var outpost_guards := 3           # 16. Chat (Max): so viele Turmwachen passen auf einen kleinen Wachturm (vorher 1), jede schießt selbst
 var outpost_cover := 0.5           # die Turmwache oben nimmt nur so viel Schaden
 var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Balancing 30.11. wieder 3)
 var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (vorher 120)
