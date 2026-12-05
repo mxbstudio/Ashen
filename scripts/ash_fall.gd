@@ -9,6 +9,11 @@ const MAX_LIGHTS := 12
 var _mat: ShaderMaterial
 var _count := -1
 var _buf: Array[Vector4] = []
+# Funken über Feuern (20. Chat): eigenes kleines Netz mit shaders/sparks.gdshader, 8 Flammen × bis zu 40 Funken
+const SPARK_MAX := 40
+var _sparks: MeshInstance3D
+var _spark_mat: ShaderMaterial
+var _spark_src: Array[Vector4] = []
 
 
 func _ready() -> void:
@@ -21,6 +26,18 @@ func _ready() -> void:
 	_buf.resize(MAX_LIGHTS)
 	top_level = true
 	global_transform = Transform3D.IDENTITY
+	_spark_mat = ShaderMaterial.new()
+	_spark_mat.shader = load("res://shaders/sparks.gdshader")
+	_spark_mat.render_priority = Material.RENDER_PRIORITY_MIN + 3
+	_sparks = MeshInstance3D.new()
+	_sparks.mesh = _quads(8 * SPARK_MAX)
+	_sparks.material_override = _spark_mat
+	_sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sparks.custom_aabb = custom_aabb
+	_sparks.top_level = true
+	add_child(_sparks)
+	_sparks.global_transform = Transform3D.IDENTITY
+	_spark_src.resize(8)
 
 
 ## Netz neu bauen, wenn sich die Anzahl ändert (Werte-Menü). Jede Flocke = 2 Dreiecke, ihre Nummer steht in UV2.x.
@@ -29,6 +46,12 @@ func _build(n: int) -> void:
 	if n <= 0:
 		mesh = null
 		return
+	mesh = _quads(n)
+	_mat.set_shader_parameter("count", n)
+
+
+## n Vierecke (je 2 Dreiecke) mit der Nummer in UV2.x – für Asche und Funken.
+func _quads(n: int) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var uv2s := PackedVector2Array()
@@ -60,14 +83,17 @@ func _build(n: int) -> void:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	m.custom_aabb = custom_aabb
-	mesh = m
-	_mat.set_shader_parameter("count", n)
+	return m
 
 
 ## Von darkness.gd jedes Bild aufgerufen. lights = Lichter nach Abstand zum Helden sortiert (Vector4 x, z, Radius, Art).
-func update(lights: Array[Vector4], n: int, hero: Vector3, lamp_pos: Vector2, lamp_r: float, view: Dictionary) -> void:
+func update(lights: Array[Vector4], n: int, hero: Vector3, lamp_pos: Vector2, lamp_r: float, view: Dictionary,
+		sparks: Array = []) -> void:
+	_update_sparks(sparks, hero, view)
 	var on: bool = Config.look_ash and Config.look_ash_count > 0
-	visible = on
+	if mesh and not on:
+		mesh = null   # Netz weg, Funken (Kind) bleiben sichtbar
+		_count = -1
 	if not on:
 		return
 	var want := clampi(Config.look_ash_count, 0, 6000)
@@ -112,3 +138,30 @@ func update(lights: Array[Vector4], n: int, hero: Vector3, lamp_pos: Vector2, la
 	_mat.set_shader_parameter("tilt_on", 1.0 if Config.miniature else 0.0)
 	_mat.set_shader_parameter("tilt_inner", Config.miniature_inner)
 	_mat.set_shader_parameter("tilt_soft", Config.miniature_soft)
+
+
+## Funken: Flammen-Stellen (x, y, z, Art) der nächsten Feuer, von darkness.gd.
+func _update_sparks(src: Array, hero: Vector3, view: Dictionary) -> void:
+	var per := clampi(Config.look_sparks, 0, SPARK_MAX)
+	_sparks.visible = per > 0 and not src.is_empty()
+	if not _sparks.visible:
+		return
+	var k := mini(src.size(), 8)
+	for i in 8:
+		_spark_src[i] = src[i] if i < k else Vector4.ZERO
+	_spark_mat.set_shader_parameter("src", _spark_src)
+	_spark_mat.set_shader_parameter("src_count", k)
+	_spark_mat.set_shader_parameter("per_src", per)
+	_spark_mat.set_shader_parameter("hero", hero)
+	for key in view:
+		if key in ["view_dir", "view_cos", "view_back", "view_offset", "hero_lit"]:
+			_spark_mat.set_shader_parameter(key, view[key])
+	_spark_mat.set_shader_parameter("night", Lights.night)
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var vp := get_viewport().get_visible_rect().size
+		var w: float = cam.size if cam.keep_aspect == Camera3D.KEEP_WIDTH else cam.size * vp.x / maxf(vp.y, 1.0)
+		_spark_mat.set_shader_parameter("px_world", w / maxf(vp.x, 1.0))
+	_spark_mat.set_shader_parameter("tilt_on", 1.0 if Config.miniature else 0.0)
+	_spark_mat.set_shader_parameter("tilt_inner", Config.miniature_inner)
+	_spark_mat.set_shader_parameter("tilt_soft", Config.miniature_soft)

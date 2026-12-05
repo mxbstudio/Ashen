@@ -52,7 +52,11 @@ uniform vec4 occ[96];
 uniform vec2 light_occ[48];       // je Licht: Anfang, Anzahl in occ (0 = keine Schatten)
 uniform vec2 lamp_occ = vec2(0.0);// dasselbe für die Laterne des Helden
 uniform vec2 lamp_pos = vec2(0.0);// Stelle der Laterne (x, z)
-uniform float shadow_soft = 0.5;  // wie weich der Schattenrand ist (wird nach hinten weicher)
+uniform float shadow_soft = 0.5;
+// Kaltes Licht (20. Chat, nur Bild): Kirche, Runensteine, Runen am Boden, Schreine, Segen. x, z, Radius, Stärke + Farbe
+uniform vec4 cold[8];
+uniform vec4 cold_col[8];
+uniform int cold_count = 0;  // wie weich der Schattenrand ist (wird nach hinten weicher)
 
 // Farben je Lichtart: Mitte (orange) – Kern und Rand werden daraus gemischt
 vec3 light_mid(int k) {
@@ -229,6 +233,32 @@ void fragment() {
 	dcol = mix(dcol, dark_color * 0.5, tend);
 	a = clamp(a + edge * wisp * 0.22 + tend * 0.25 * vis, 0.0, 1.0);
 
+	// Kaltes Licht (20. Chat): bläulich-fahler Schein, der die Finsternis nur halb aufhellt und kalt einfärbt –
+	// wie Mondlicht aus einem Stein. Rand wabert mit dem Rauch. Ändert nichts an der Sicht im Spiel.
+	vec3 cold_add = vec3(0.0);
+	if (cold_count > 0) {
+		float cv = 0.0;
+		vec3 cc = vec3(0.0);
+		for (int i = 0; i < 8; i++) {
+			if (i >= cold_count) {
+				break;
+			}
+			vec4 c = cold[i];
+			float d = length(p - c.xy) + (smoke - 0.5) * min(c.z * 0.35, 1.2);
+			float v = (1.0 - smoothstep(c.z * 0.1, c.z, d)) * c.w;
+			v *= v * (3.0 - 2.0 * v);
+			cc += cold_col[i].rgb * v;
+			cv = max(cv, v);
+		}
+		cc /= max(cv, 0.001) * 1.0 + 0.0001;
+		cc = min(cc, vec3(1.0));
+		float k = cv * vis * mix(0.3, 1.0, night);
+		float lift = k * 0.75 * a;                              // nur im Dunkeln spürbar
+		a -= lift;
+		dcol = mix(dcol, cc * 0.07, k * 0.6);
+		cold_add = cc * (lift * 0.4 + k * 0.05);
+	}
+
 	vec3 add = vec3(0.0);
 	vec3 glow = vec3(0.0);   // leuchtet auch über die Dunkelheit hinweg (Lichtschein)
 	// Lichtfarben (19. Chat): Kern goldweiß, Mitte orange, Rand tiefrot – je nach Lichtart. Wirkt wie ein Farbfilter
@@ -276,7 +306,7 @@ void fragment() {
 
 	// zusammensetzen (vormultipliziertes Alpha): Dunkelheit deckt a ab, der Rest wird eingefärbt, dazu Licht-Zugaben
 	float rest = 1.0 - a;
-	vec3 col = dcol * a + rest * tint_k * tint * 0.35 + add * rest + glow;
+	vec3 col = dcol * a + rest * tint_k * tint * 0.35 + add * rest + glow + cold_add;
 	float alpha = clamp(a + rest * tint_k, 0.0, 1.0);
 	ALBEDO = col;
 	ALPHA = alpha;

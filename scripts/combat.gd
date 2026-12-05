@@ -660,6 +660,7 @@ func _rally(k: float) -> void:
 	for a in allies(radius, true):
 		a.ally_rally(dmg, Config.rally_haste * k, spd, t)
 	_pulse(radius, Color(1.0, 0.8, 0.35))
+	Lights.cold_flash(player.global_position, radius * 0.8, Color(0.6, 0.78, 1.0), 1.8)   # kaltes Segenslicht (nur Bild)
 
 
 func _lay(k: float) -> void:
@@ -675,6 +676,7 @@ func _lay(k: float) -> void:
 			for a in allies(Config.lay_radius + 4.0, false):
 				if _flat_dist(a.global_position, c) <= 4.0:
 					a.ally_heal(amount * 0.35)
+			Lights.cold_flash(c, 4.0, Color(0.55, 0.9, 1.0), 1.2)
 			await get_tree().create_timer(1.0).timeout
 			if not is_instance_valid(player):
 				return
@@ -683,6 +685,7 @@ func _lay(k: float) -> void:
 	var n := 3 if _br("lay", "a") else 1
 	for i in mini(n, list.size()):
 		list[i].ally_heal(amount * (0.5 if n > 1 else 1.0))
+		Lights.cold_flash(list[i].global_position, 2.5, Color(0.55, 0.9, 1.0), 1.5)
 
 
 func _ward(k: float) -> void:
@@ -702,8 +705,10 @@ func _ward(k: float) -> void:
 		for a in list:
 			if _flat_dist(a.global_position, best.global_position) <= 4.0:
 				a.ally_shield(amount * 0.5, Config.ward_time, thorns)
+		Lights.cold_flash(best.global_position, 4.0, Color(0.5, 0.65, 1.0), 2.0)
 	else:
 		best.ally_shield(amount, Config.ward_time, thorns)
+		Lights.cold_flash(best.global_position, 2.5, Color(0.5, 0.65, 1.0), 2.0)
 
 
 ## Kurzer leuchtender Ring um den Held (Weckruf).

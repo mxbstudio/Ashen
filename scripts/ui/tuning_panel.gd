@@ -331,6 +331,8 @@ const ENTRIES := [
 	["Look: Asche – Helligkeit", "look_ash_bright", 0.1, 3, 0.1, ""],
 	["Look: Asche – Fallhöhe", "look_ash_top", 1, 12, 0.5, "m"],
 	["Look: Asche – liegt am Boden s", "look_ash_lie", 0, 10, 0.5, "verglimmt"],
+	["Look: Funken je Feuer", "look_sparks", 0, 40, 1, "steigen auf; 0 = aus"],
+	["Look: kaltes Licht", "look_cold", 0, 1, 1, "Kirche, Runen, Schreine, Segen"],
 	["Look: Lichtschein um Flammen", "look_halo", 0, 1, 1, ""],
 	["Look: Lichtschein für … Lichter", "look_halos", 0, 12, 1, "weniger = schneller (Handy)"],
 	["Look: Nacht reagiert", "look_react", 0, 1, 1, "Ausbreiten, Verschlucken, Belagerung, Boss"],

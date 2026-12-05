@@ -22,6 +22,18 @@ func by_time(day: float, at_night: float) -> float:
 	return lerpf(day, at_night, night)
 
 
+# Kaltes Licht (20. Chat, nur Bild): kurze bläuliche Lichtflecken beim Wirken von Segen. [Stelle, Radius, Farbe, Ende, Dauer]
+var cold_flashes: Array = []
+
+
+## Kurzer kalter Lichtfleck an `pos` (nur Bild, ändert keine Sicht-Regeln) – z. B. Segen.
+func cold_flash(pos: Vector3, radius: float, col := Color(0.55, 0.75, 1.0), dur := 1.6) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	cold_flashes.append([pos, radius, col, now + dur, dur])
+	if cold_flashes.size() > 12:
+		cold_flashes.pop_front()
+
+
 func register(source: Node3D) -> void:
 	if not _sources.has(source):
 		_sources.append(source)

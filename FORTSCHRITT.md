@@ -782,6 +782,18 @@ Max' Wahl aus dem Entwurf: **nur Optik** (Sicht-Regeln im Spiel unverändert), B
 - Geprüft mit Testbildern (Godot 4.7.2, Xvfb, Compatibility): Nacht am Tor, Lagerfeuer mit Wahnsinn 95, Tag; keine
   Skriptfehler. Testszene `tests/shot.tscn` + `tests/shots.sh` (nicht im Git).
 
+### Dunkelheits-Look abrunden: kaltes Licht + Funken (Wunsch Max, 5.12., 20. Chat, Option D)
+- **Kaltes Licht (nur Bild):** Kirche (gebaut, 7 m, kalt-blau), Runensteine (in ihrer Runenfarbe, pulsierend, 4 m),
+  Schreine (violett, 4 m), Runen am Boden (1,8 m) und **Segen** (Weckruf um den Helden, Handauflegen/Quell an den
+  Geheilten, Schutzwall am Beschützten – kurzer Lichtfleck, verblasst in 1,2–2 s; `Lights.cold_flash()`).
+  Hellt die Finsternis dort nur halb auf und färbt sie kalt; ändert **nichts** an den Sicht-Regeln (Gegner bleiben
+  unsichtbar). `darkness.gd` → `_update_cold()`, Shader `cold[8]`/`cold_col[8]`. Werte-Menü „Look: kaltes Licht“.
+- **Funken über Feuern:** `shaders/sparks.gdshader` (Netz in `ash_fall.gd`), aus den 8 nächsten Flammen (Feuer,
+  Torfeuer-Schalen, Leuchtfeuer, Fackeln – Fackeln weniger; keine Laternen, keine erlöschenden) steigen Funken auf,
+  werden langsamer, taumeln, gelb → orange → dunkelrot, verlöschen nach 1–2,6 s; Tilt-Shift-Unschärfe, Blickfeld.
+  Werte-Menü „Look: Funken je Feuer“ (Standard 16, 0 = aus).
+- Testbilder: Runenstein, Schrein, Lagerfeuer mit Funken. Kirche und Segen nicht im Bild geprüft (gleicher Weg).
+
 ### Asche als echte 3D-Teilchen (Wunsch Max, 5.12., 20. Chat)
 Max: „Asche wirkt nicht wirklich 3D.“ Die gemalte Asche im Dunkelheits-Shader ist **entfernt**; neu:
 `scripts/ash_fall.gd` + `shaders/ash.gdshader` (Kind von `darkness.gd`, bekommt von dort Lichter und Blickfeld).
