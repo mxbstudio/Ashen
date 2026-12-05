@@ -792,7 +792,7 @@ var sight_range := 24.0            # m – weiter weg sieht man nichts (auch kei
 # Dunkelheit (Wunsch Max, dreizehnter Chat): außerhalb des Lichts sieht man (fast) nichts – und schießt auch nicht darauf.
 var darkness := true               # Dunkelheits-Maske an (false = altes Bild; Sicht-Regeln gelten trotzdem)
 var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 = schwarz)
-var darkness_day := 0.8            # so dunkel am Tag hinter der Sichtweite
+var darkness_day := 0.7            # so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
 var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
 var day_sight := 11.0              # m – am Tag sieht man so weit (Held, Türme, Bewohner); nachts nur, was im Licht steht
 var threat_range := 8.0            # m – kommt ein Gegner so nah auf einen Bewohner zu, wehrt der sich (vorher nicht)

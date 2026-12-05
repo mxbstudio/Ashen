@@ -63,7 +63,8 @@ func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 	var lamp := get_tree().get_first_node_in_group("hero_lantern")
 	if lamp and d < lamp.get_light_radius():
 		return true
-	return 1.0 - night >= 0.35   # fünfzehnter Chat: am Tag ist alles hell – sonst nur, was im Licht steht (wie im Bild)
+	# fünfzehnter Chat: sonst nur, was im Licht steht – am Tag reicht das gedämpfte Tageslicht, wenn es hell genug ist (wie im Bild)
+	return (1.0 - night) * (1.0 - Config.darkness_day) >= 0.25
 
 
 ## Liegt die Richtung `dir` (auf dem Boden, Länge 1) im Blickfeld des Helden?

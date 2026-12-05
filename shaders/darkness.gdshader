@@ -97,15 +97,8 @@ void fragment() {
 		lamp_lit = 1.0 - smoothstep(lamp_r * 0.5, lamp_r * 1.1, dl);
 		lit = max(lit, lamp_lit);
 	}
-	// Tag: Tageslicht ist überall (kein Kreis um den Helden mehr)
-	lit = max(lit, 1.0 - night);
-	// Sichtfeld (fünfzehnter Chat, Wunsch Max): macht nur sichtbar, was ohnehin hell ist – es erzeugt kein Licht.
-	// Vorn das Blickfeld, hinten nur der Nahkreis; beides zeigt nur Beleuchtetes.
-	float vis = max(in_view, back);
-	float light = lit;
-	lit = max(light * vis, lamp_lit * lamp_all);   // den eigenen Lichtkreis sieht er rundum (wenn lamp_all)
-	vis = max(vis, lamp_lit * lamp_all);
-
+	float light = lit;   // nur echte Lichtquellen (Feuer, Fackeln, Laternen, eigene Laterne)
+	// Grund-Dunkelheit der Welt: am Tag gedämpft, nachts fast schwarz – überall gleich, nicht um den Helden herum.
 	float strength = mix(day_dark, night_dark, night);
 	// im Dorf hinter der Mauer bleibt es etwas heller (dort wird gebaut und verwaltet)
 	float in_village = smoothstep(wall_z - 1.0, wall_z + 2.0, world.z);
@@ -113,7 +106,13 @@ void fragment() {
 	if (depth >= 0.99999) {
 		strength = max(strength, 0.6);   // Hintergrund
 	}
-	float a = strength * (1.0 - lit);
+	float world_a = strength * (1.0 - light);   // so hell ist es dort wirklich
+	// Sichtfeld (fünfzehnter Chat, Wunsch Max): zeigt nur, wie hell es dort wirklich ist – es hellt nichts auf.
+	// Außerhalb des Blickfelds (außer ganz nah und im eigenen Lichtkreis) sieht man fremdes Licht nicht: dort bleibt
+	// es so dunkel wie die Welt ohne Licht. Unbeleuchtete Stellen sind überall gleich dunkel – das Blickfeld hat dort
+	// keinen sichtbaren Rand und macht nichts heller.
+	float vis = max(max(in_view, back), max(lamp_lit * lamp_all, in_village));
+	float a = mix(strength, world_a, vis);
 	a *= mix(0.8, 1.0, smoke);   // Rauchschwaden: mal etwas dichter, mal etwas lichter
 
 	// Schwaden am Rand des Lichts: kalter, grauer Rauch, der hineinkriecht

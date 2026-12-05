@@ -18,7 +18,7 @@
 **Zuerst Max fragen:** Wie spielt es sich ohne Ausbaustufen (siehe Abschnitt „Ausbaustufen abgeschafft“)? Reihenfolge
 im Baumenü verständlich? Reichen die Wohnplätze (Feuer 6, Haus 2, Unterstand 4, Fachwerkhaus 6), kommen genug Bewohner?
 Belagerungen zu stark/schwach (+2 je Nacht)? Gasthaus ab Getreidefeld, Försterei ab Zimmerei, Pilzzucht ab Kräutergarten okay?
-Sichtfeld: A (Laternenkreis rundum, Standard #172) oder B (Blickfeld beginnt hinter dem Helden)? Laterne 5 m genug? Patrouillen-Ausrüstung (Wachhelm, Schild, Lederwams): Werte, Kosten, Bestellen im Menü verständlich? Halten
+Sichtfeld #173 (nur echtes Licht sichtbar) so richtig? Am Tag zu dunkel (`darkness_day` 0,7)? **Schatten** (Max: „das Licht geht durch die Bäume“) – Vorschlag im Chat, Entscheidung offen. Laterne 5 m genug? Patrouillen-Ausrüstung (Wachhelm, Schild, Lederwams): Werte, Kosten, Bestellen im Menü verständlich? Halten
 Patrouillen jetzt genug aus?
 **Danach:** die Wünsche unten (neue Gegner, Dunkelheits-Look, Karte größer, mehr Skills).
 
@@ -641,6 +641,12 @@ Max: „Das Sichtfeld soll nur das sichtbar machen, was schon hell ist … vom S
   Zwei Lösungen eingebaut (Werte-Menü): **A** `hero_lamp_all` (eigener Laternenkreis rundum sichtbar, Blickfeld nur für
   fremdes Licht) – **Standard ab #172**; **B** `hero_view_offset` (Blickfeld beginnt x m hinter dem Helden). Max'
   Entscheidung A oder B steht noch aus. Vergleichsbild im Chat. Laternen-Reichweite jetzt auch im Werte-Menü.
+- Max (#172, Screenshot bei Tag): „Das Sichtfeld macht die Stellen im Dunkeln hell, obwohl da keine Lichtquellen sind.“
+  Ursache: Tageslicht war als „überall hell“ gerechnet. **#173:** Die Welt hat eine überall gleiche Grund-Dunkelheit
+  (Tag `darkness_day` **0,7**, Nacht 0,96, Dorf höchstens 0,55); hell ist nur, wo eine Lichtquelle leuchtet. Das Blickfeld
+  entscheidet nur noch, ob man **fremdes Licht** sieht (außerhalb bleibt es dort so dunkel wie ohne Licht) – unbeleuchtete
+  Stellen sehen vorn und hinten gleich aus, kein sichtbarer Rand. Eigener Laternenkreis rundum (A). Logik: am Tag gilt
+  ein Gegner als gesehen, wenn das gedämpfte Tageslicht reicht (`(1 − Nacht) × (1 − darkness_day) ≥ 0,25`).
 
 ### Ausrüstung für Patrouillen und Wachen (Wunsch Max, 4.12., fünfzehnter Chat)
 Ersetzt die pauschalen +50 % Leben der Patrouillen (`patrol_hp_factor` entfernt).
