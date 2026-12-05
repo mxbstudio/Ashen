@@ -153,6 +153,33 @@ func can_see(pos: Vector3, viewer: Vector3) -> bool:
 	return d <= Config.sight_near or d <= Config.day_sight * (1.0 - night)
 
 
+## Steht der Held selbst im Licht? 0 … 1 (19. Chat, Max: „den schwarzen Schleier soll man nur sehen, wenn er im Dunkeln
+## ist“). Licht fremder Quellen (Feuer, Fackeln, Laternen … – nicht die eigene Laterne) oder Tageslicht. Dann gilt das
+## Blickfeld nicht: er sieht rundum, was hell ist (Bild und Logik gleich). Einmal pro Bild gerechnet.
+var _hl_frame := -1
+var _hl := 0.0
+func hero_in_light(hero: Node3D) -> float:
+	var f := Engine.get_process_frames()
+	if f == _hl_frame:
+		return _hl
+	_hl_frame = f
+	var best := clampf((1.0 - night) * (1.0 - Config.darkness_day) / 0.25, 0.0, 1.0)
+	if best < 1.0 and is_instance_valid(hero):
+		var pos := hero.global_position
+		for s in _sources:
+			if s.is_in_group("hero_lantern"):
+				continue
+			var r: float = s.get_light_radius()
+			if r <= 0.0:
+				continue
+			var d := Vector2(pos.x - s.global_position.x, pos.z - s.global_position.z).length()
+			var v := clampf((1.0 - d / r) / 0.35, 0.0, 1.0)   # schon im äußeren Drittel des Lichtkreises ganz „im Licht“
+			if v > best and not in_shadow(pos, s):
+				best = v
+	_hl = best
+	return best
+
+
 ## Sieht der Held, was an `pos` steht? (vierzehnter Chat, Wunsch Max: Sichtfeld nur nach vorn, Config.hero_view_angle)
 ## Im Licht fremder Lichtquellen (Feuer, Fackeln …) und im Dorf immer; ganz nah (hero_view_back) auch hinter ihm;
 ## sonst nur in Blickrichtung: dort im Schein der eigenen Laterne oder am Tag (das Sichtfeld macht kein Licht).
@@ -163,8 +190,8 @@ func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 	var d := to.length()
 	if d <= Config.hero_view_back:
 		return true
-	if not in_hero_view(to / maxf(d, 0.001), hero):
-		return false   # außerhalb des Blickfelds: auch im Licht von Feuern/Fackeln nicht
+	if hero_in_light(hero) < 0.5 and not in_hero_view(to / maxf(d, 0.001), hero):
+		return false   # außerhalb des Blickfelds: auch im Licht von Feuern/Fackeln nicht (außer er steht selbst im Licht)
 	for s in _sources:
 		if s.is_in_group("hero_lantern"):
 			continue

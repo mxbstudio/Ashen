@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (18. Chat, Build #191): **neue Gegner und abwechslungsreichere Belagerungen** – Schleuderer, Brecher, Schildträger, Aschkrähen, Sturmleitern, sechs Angriffsformen (Sturm, Zange, Plünderzug, Schützenjagd, Rammnacht, Schwarm), Fallen (Stachelgrube, Fußangel, Pechgraben) und Vogelscheuche. Davor (17. Chat, Build #188): runder Knopf „Leiste“ (Normal / Dauer / Aus, Taste V), Sammeln nur noch per Knopf (Taste C), leere und halb leere Häuser werden wieder bezogen; **Wege im Dorf** – Wege selbst malen (Baumenü → Wege, 1 Stein je Feld, +15 %, darauf wird nicht gebaut), Trampelpfade entstehen von selbst (bis +5 %, verblassen wieder), Bewohner suchen sich Wege (Wegsuche auf dem Raster). Davor (sechzehnter Chat, Build #182): **Schatten „Weg 2“** – Bäume, Felsen und Gebäude werfen Schatten in der Dunkelheit, dahinter ist es so dunkel wie ohne Licht, und das zählt auch im Spiel (Gegner unsichtbar, Türme/Bewohner sehen sie nicht); **Sicht und Schatten auch im Dorf** (so dunkel wie draußen), **Dorf 20 m tiefer**, **kleiner Wachturm mit 3 Turmwachen** und ohne Begrenzung, Laufgeschwindigkeiten gezähmt, ruhende Gebäude bringen ihre Ware selbst ins Lager, Gerberei-Fehler behoben, kein Sammeln während die Leiste kämpft. **Als Nächstes: Wege im Dorf.** Davor (fünfzehnter Chat, Build #174): **Sicht nur durch echtes Licht** (Sichtfeld hellt nichts auf, überall gleiche Grund-Dunkelheit, eigener Laternenkreis 5 m rundum, Test-Modus „nur Blickfeld sichtbar“), **Ausbaustufen abgeschafft** – Gebäude werden baubar, sobald die Gebäude davor stehen (Whiteboard „Stammbaum“), Baumenü in Gruppen mit grauen Einträgen „braucht: …“, Bewohner nach **Wohnplätzen**, Belagerungen wachsen nur noch mit der Nacht; **Ausrüstung für Patrouillen und Wachen** (Wachhelm, Schild, Lederwams – bestellen, bleibt beim Tod zu 60 % liegen) statt +50 % Leben. Davor (vierzehnter Chat, Build #166): **echte Klänge von Splice** (14 Klänge × 3 Kandidaten, Max: „passen erstmal so“ = jeweils Kandidat 1) + **Klang-Menü** (Knopf „Klänge“ oben rechts: auswählen, anhören, Lautstärke), **Sichtfeld 180°** (von der Mitte aus sanft dunkler, bei ±90° schwarz; Feuer/Fackeln nur im Blickfeld sichtbar), Patrouillen nur defensiv und zäher, kleiner Wachturm sieht 10 m und trifft härter, Rufe über den Köpfen kleiner. Davor (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (19. Chat, bis Build #202; als Nächstes: Asche als echte 3D-Teilchen): **Dunkelheits-Look Teil 1 + 2** (Nebel und Ranken auf Wunsch Max wieder raus/aus) – lebende Schwaden (rauchig-braun-schwarz), Ranken am Lichtrand (mit Wahnsinn gieriger), Lichtfarben je Lichtart, Ascheregen wie Schnee (fällt langsam durch alle Höhen), Lichtschein, Nacht reagiert (Licht breitet sich aus/wird verschluckt, Belagerung dichter, Boss-Nacht rötlich), Mondflecken, aschiger Tag; nur Optik (Bodennebel auf Wunsch Max wieder entfernt). **Absturz-Suche** eingebaut (Max: 2× abgestürzt). Davor (18. Chat, Build #191): **neue Gegner und abwechslungsreichere Belagerungen** – Schleuderer, Brecher, Schildträger, Aschkrähen, Sturmleitern, sechs Angriffsformen (Sturm, Zange, Plünderzug, Schützenjagd, Rammnacht, Schwarm), Fallen (Stachelgrube, Fußangel, Pechgraben) und Vogelscheuche. Davor (17. Chat, Build #188): runder Knopf „Leiste“ (Normal / Dauer / Aus, Taste V), Sammeln nur noch per Knopf (Taste C), leere und halb leere Häuser werden wieder bezogen; **Wege im Dorf** – Wege selbst malen (Baumenü → Wege, 1 Stein je Feld, +15 %, darauf wird nicht gebaut), Trampelpfade entstehen von selbst (bis +5 %, verblassen wieder), Bewohner suchen sich Wege (Wegsuche auf dem Raster). Davor (sechzehnter Chat, Build #182): **Schatten „Weg 2“** – Bäume, Felsen und Gebäude werfen Schatten in der Dunkelheit, dahinter ist es so dunkel wie ohne Licht, und das zählt auch im Spiel (Gegner unsichtbar, Türme/Bewohner sehen sie nicht); **Sicht und Schatten auch im Dorf** (so dunkel wie draußen), **Dorf 20 m tiefer**, **kleiner Wachturm mit 3 Turmwachen** und ohne Begrenzung, Laufgeschwindigkeiten gezähmt, ruhende Gebäude bringen ihre Ware selbst ins Lager, Gerberei-Fehler behoben, kein Sammeln während die Leiste kämpft. **Als Nächstes: Wege im Dorf.** Davor (fünfzehnter Chat, Build #174): **Sicht nur durch echtes Licht** (Sichtfeld hellt nichts auf, überall gleiche Grund-Dunkelheit, eigener Laternenkreis 5 m rundum, Test-Modus „nur Blickfeld sichtbar“), **Ausbaustufen abgeschafft** – Gebäude werden baubar, sobald die Gebäude davor stehen (Whiteboard „Stammbaum“), Baumenü in Gruppen mit grauen Einträgen „braucht: …“, Bewohner nach **Wohnplätzen**, Belagerungen wachsen nur noch mit der Nacht; **Ausrüstung für Patrouillen und Wachen** (Wachhelm, Schild, Lederwams – bestellen, bleibt beim Tod zu 60 % liegen) statt +50 % Leben. Davor (vierzehnter Chat, Build #166): **echte Klänge von Splice** (14 Klänge × 3 Kandidaten, Max: „passen erstmal so“ = jeweils Kandidat 1) + **Klang-Menü** (Knopf „Klänge“ oben rechts: auswählen, anhören, Lautstärke), **Sichtfeld 180°** (von der Mitte aus sanft dunkler, bei ±90° schwarz; Feuer/Fackeln nur im Blickfeld sichtbar), Patrouillen nur defensiv und zäher, kleiner Wachturm sieht 10 m und trifft härter, Rufe über den Köpfen kleiner. Davor (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,6 +15,28 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
+**Geplant für den 20. Chat: Asche als echte 3D-Teilchen** (Max: „Asche wirkt nicht wirklich 3D“). Heute (Build #202)
+ist die Asche im Dunkelheits-Shader gemalt (`shaders/darkness.gdshader`, Abschnitt „Ascheregen“: sechs sinkende Ebenen,
+`ash_layer`, `air_light`). Plan: **GPUParticles3D** (geht im Compatibility-Modus) um den Helden herum, 400–800 kleine
+Flocken (Anzahl im Werte-Menü), die **trudeln** (drehen/taumeln, Aufblitzen beim Drehen), langsam fallen
+(`look_ash_fall` 0,45 m/s, leichter Wind), echte Tiefe (Größe nach Entfernung, verdeckt von Dächern/Bäumen),
+**Unschärfe passend zum Tilt-Shift**, nur **im Licht** sichtbar (Licht-Liste wie im Shader, z. B. globale
+Shader-Parameter) und glühen nahe Flammen auf, **landen** am Boden und verglimmen. Keine Schatten (zu teuer). Danach die
+alte Shader-Asche entfernen bzw. abschalten. Vor dem Push Testbilder; Leistung im Blick behalten (Handy).
+**Außerdem Max fragen:** #201 (kein Blickfeld-Schleier, wenn der Held im Licht steht; Tag heller, `darkness_day` 0,45)
+war eine Fehldeutung – Max meinte die Ranken (jetzt aus, #202). Behalten oder zurücknehmen? Abstürze: wieder
+aufgetreten? Was stand unter „Letztes Mal: …“?
+
+**19. Chat (5.12.): Dunkelheits-Look Teil 1 (Build #194) und Teil 2 (Build #196) gebaut, Absturz-Suche eingebaut,
+Nebel realistischer + Asche weicher (#198), dann Nebel weg + Asche in 3D (#199), Ascheregen wie Schnee (#200), kein Schleier im Licht (Build #201)** –
+Abschnitte „Dunkelheits-Look, Teil 1/Teil 2“ und „Abstürze“ unten. **Zuerst Max fragen:** Ist das Spiel wieder
+abgestürzt? Was stand beim nächsten Start gelb unter „Letztes Mal: …“ (Gerät/Browser, wie lange gespielt)?
+Max zu den neuen Gegnern und den offenen Punkten aus dem 17. Chat: „Das passt schon grob – die kleineren Sachen heben wir
+für später auf“ (gemerkt unten). **Zuerst Max fragen:** Gefällt der Look in Bewegung? Rauch zu stark/zu schwach, Ranken
+gut erkennbar, Lichtfarben zu rot, Asche zu viel/zu wenig? Ruckelt es am Handy (sonst einzelne Bausteine im Werte-Menü
+aus, „Look: …“)? **Danach:** Bausteine 4–7 (Bodennebel + Lichtschein, Nacht reagiert, Mondflecken, aschiger Tag) –
+oder Karte größer / mehr Skills.
+
 **18. Chat (5.12.): neue Gegner und Angriffsformen gebaut (Build #191, #192 = nur diese Notiz)** – Abschnitt „Neue Gegner und abwechslungsreichere
 Belagerungen“ unten. **Zuerst Max fragen:** Fühlen sich die Nächte jetzt verschieden an? Erkennt man die Angriffsform
 ohne Ansage? Schleuderer zu lästig/zu harmlos? Brecher zu stark fürs Tor? Krähen + Vogelscheuche verständlich?
@@ -657,6 +679,108 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Ranken aus (Max, 5.12., 19. Chat) – #202
+Max: „Es waren die Ranken (der schwarze Schleier). Ich hab sie ausgemacht, sie können auch ausbleiben.“ →
+`look_tendrils` Standard **aus** (im Werte-Menü wieder einschaltbar). Die Änderung aus #201 (kein Blickfeld-Schleier im
+Licht, Tag heller) war damit nicht der eigentliche Wunsch – **Max fragen, ob sie bleiben soll oder zurück.**
+Asche: Max „wirkt nicht wirklich 3D“ – Erklärung + Vorschlag echte 3D-Partikel im Chat, Antwort offen.
+
+### Kein schwarzer Schleier, wenn der Held im Licht steht (Max, 5.12., 19. Chat) – #201
+Max: „Um den Spieler ist noch der schwarze Schleier zu sehen – den soll man nur sehen, wenn er im Dunkeln ist.“
+Ursache: Das Blickfeld (180°, Test „Nur Blickfeld sichtbar“) machte auch am Feuer und am Tag alles hinter dem Helden
+schwarz; am Tag hob sich außerdem der Laternenkreis vom gedämpften Tageslicht ab.
+- `Lights.hero_in_light(hero)` (0 … 1): Licht fremder Quellen am Helden (ab dem äußeren Drittel des Kreises voll, nicht im
+  Schatten) oder Tageslicht. Steht er im Licht, gilt das Blickfeld nicht – **Bild** (Shader `hero_lit`, gleitet weich)
+  **und Logik** (`hero_can_see`) gleich: er sieht rundum, was hell ist. Im Dunkeln bleibt alles wie bisher.
+- Am Tag hebt sich die eigene Laterne kaum noch ab (nur Bild, 25 %).
+- `darkness_day` **0,7 → 0,45** (am Tag heller; im Werte-Menü „Dunkelheit am Tag“).
+
+### Ascheregen wie Schnee (Wunsch Max, 5.12., 19. Chat) – #200
+Max: „Kann man die Asche so machen, als würde es Asche regnen? Etwas langsamer, von oben nach unten, wie Schnee.“
+- Sechs Lagen Flocken **sinken gemeinsam von 5 m Höhe zu Boden** (`look_ash_fall` 0,45 m/s, Werte-Menü „Look: Asche
+  fällt m/s“) und fangen oben mit neuen Flocken wieder an (oben/unten weich ein- und ausgeblendet). Dazu leichter Wind
+  (~0,1 m/s) und sanftes Pendeln. Weiter wie #199: verdeckt von Dingen, hell nur im Licht in ihrer Höhe, Glut nah an
+  der Flamme, Tilt-Shift-Unschärfe oben/unten.
+
+### Nebel weg, Asche in 3D (Wunsch Max, 5.12., 19. Chat) – #199
+Max: „Der Nebel kann weg. Kann man die Asche noch dreidimensionaler machen – in unterschiedlichen Höhen wahrnehmen?“
+- **Bodennebel und Morgennebel entfernt** (Shader, `Lights.obstacles_near`, Werte `look_fog*`). Der **Lichtschein** um die
+  Flammen bleibt (eigener Schalter `look_halo`, „Look: Lichtschein um Flammen“). „Look: aschiger Tag“ = nur noch der Schleier.
+- **Asche in 3D:** fünf Lagen in 0,3 / 0,7 / 1,5 / 2,7 / 4,3 m Höhe, jede wirklich in ihrer Höhe (Schnitt des
+  Blickstrahls mit der Ebene): Lagen verschieben sich beim Fahren gegeneinander, werden von Wänden, Dächern und Bäumen
+  **verdeckt**, wenn sie dahinter liegen, und leuchten nur, wo das **Licht in dieser Höhe** hinreicht (`air_light`:
+  8 nächste Lichter + Laterne als Kugel um die Flamme, ohne Schatten) – Flocken glühen also auf, wenn sie durch den
+  Fackelschein treiben, auch über dunklem Boden. Hohe Lagen treiben schneller; Flocken spärlicher, verschieden hell.
+- Der Nebel-Umbau aus #198 (Strömung um Hindernisse) ist damit wieder raus; Abschnitt unten nur noch zur Geschichte.
+
+### Nebel realistischer, Asche weicher (Wunsch Max, 5.12., 19. Chat) – #198
+Max (am PC): „Nebelschwaden etwas viel bzw. nicht ganz nice – weniger, aber realistischer? Dass sie sich Wege suchen und
+an Objekten vorbeiziehen? Asche mega – geht das noch smoother, angepasst an den Tilt-Shift?“
+- **Nebel** (`look_fog`, Shader-Abschnitt „Baustein 4“): weniger und dünner; lange Fahnen in Windrichtung (Rauschen
+  quer zum Wind feiner als längs). Er **strömt um Hindernisse**: Potentialströmung um Kreise – die nächsten 24 Bäume
+  (Krone 0,9 m), Felsen und Gebäude rund um den Helden (`Lights.obstacles_near`, alle 0,3 s, `look_fog_obs`); das
+  Rauschen wird entlang der Strömung mitgezogen (zwei versetzte Takte à 9 s, weich überblendet). In Hindernissen kein
+  Nebel, dicht daran dünner. An der **Mauer** strömt er entlang, durch die Wand nur im Tor. Wind ~0,5 m/s, dreht langsam
+  (`look_fog_wind`). Nebel liegt jetzt als eigene Schicht über allem (im Licht warm, am Tag aschgrau, im Dunkeln ein
+  fahler Hauch); Ebene 0,3 m über dem Boden, Dinge ragen heraus. Morgennebel schwächer (0,55 statt 0,9).
+  Werte-Menü: „Look: Nebel-Menge“ (1 = normal), „Nebel umströmt … Hindernisse“, „Nebel-Wind m/s“.
+- **Asche** (`look_ash`): Flocken sind weiche Scheiben (Gauß statt harter Rand), nie kleiner als gut ein Bildpunkt (kein
+  Flimmern); drei Lagen in 0,7 / 1,8 / 3,2 m Höhe (verschieben sich beim Fahren gegeneinander → Tiefe); ruhigeres Taumeln
+  und Glühen. **Tilt-Shift:** außerhalb des scharfen Streifens (gleiche Werte wie `miniature_inner/soft`) werden die
+  Flocken bis 3,6× größer und blasser – wie unscharfe Lichtpunkte.
+
+### Abstürze (Rückmeldung Max, 5.12., 19. Chat) – #196
+Max: „Das Spiel ist jetzt wieder 2× abgestürzt. Nach dem Aktualisieren läuft es wieder. Nervt schon.“ Ursache unbekannt
+(kein Fehlertext; am Handy keine Konsole). Eingebaut, um sie zu finden:
+- **Webseite** (`export_presets.cfg` → `html/head_include`, kleines Skript): merkt sich Browser-Fehler, „Grafik verloren“
+  (WebGL context lost) und Sitzungen, die **nicht sauber endeten** (eingefroren/abgestürzt – das Spiel meldet alle 5 s
+  „lebe noch“; Tab verlassen/neu laden zählt als sauber). Bei Speicher-/Grafikfehlern erscheint ein Kasten
+  „Das Spiel ist abgestürzt … [Neu laden]“ (Spielstand wird ohnehin automatisch gespeichert).
+- **Spiel** (`debug_overlay.gd` → `_web_alive`): schreibt alle 5 s Build, Tag, Speicher (MB), Knoten, Gegner, FPS und den
+  letzten Fehler dazu; beim nächsten Start stehen die letzten (bis 5) Vorfälle 40 s lang gelb als „Letztes Mal: …“ oben
+  links. Max soll den Text abfotografieren/abschreiben.
+- **Speichertest am Rechner** (Zeitraffer ×6, `tests/leak.tscn`, 3 Spieltage): Speicher 112 → 118 MB, Knoten bleiben bei
+  ~3 600, keine verwaisten Knoten – **kein Speicherleck erkennbar**. Vermutung daher eher Grafik (WebGL am Handy) oder
+  Browser; die Absturz-Suche soll das klären. Mögliche Abhilfe je nach Befund: Look-Bausteine aus, `shadow_lights` kleiner.
+
+### Dunkelheits-Look, Teil 2 (Wunsch Max, 5.12., 19. Chat) – #196
+Max: „Mach weiter mit der nächsten Etappe“ → Bausteine 4–7 aus dem Entwurf, alles **nur Optik**, je Schalter im Werte-Menü.
+- **4 Bodennebel + Lichtschein** (`look_fog`): Schwaden dicht am Boden (Dinge ragen heraus), vor der Mauer dichter, im
+  Licht warm angestrahlt, im Dunkeln fahl; am Tag dünner. Lichtschein: weicher Glanz um die Flammen der nächsten
+  Lichter (`look_halos` 10, weniger = schneller), leuchtet auch in die Dunkelheit.
+- **5 Nacht reagiert** (`look_react`): neue Lichter breiten sich in ~1,5 s aus, erlöschende/abgerissene werden in ~1,2 s
+  von den Ranken verschluckt (`darkness.gd` → `_shown`, nur Bild); Belagerung: Finsternis etwas dichter und atmet,
+  Rauch zieht; Boss/Rottenführer in der Belagerung (`siege.has_boss()`): Finsternis rötlich.
+- **6 Mondflecken** (`look_moon`): nachts ziehen kalte, fahle Wolkenlücken langsam übers Land (darin Umrisse von Boden,
+  Bäumen, Mauer). Gegner bleiben unsichtbar (ihre Sichtbarkeit regelt `enemy_sight.gd`, nicht das Bild).
+- **7 aschiger Tag + Morgennebel** (`look_day`): am Tag gelbgrauer Ascheschleier statt Braun-Schwarz; morgens dichter
+  Nebel, der sich bis in den Vormittag hebt.
+- Geprüft mit Testbildern: Nacht am Tor, Morgen, Tag, Lagerfeuer; keine Skriptfehler.
+
+### Dunkelheits-Look, Teil 1 (Wunsch Max, 5.12., 19. Chat) – #194
+Max' Wahl aus dem Entwurf: **nur Optik** (Sicht-Regeln im Spiel unverändert), Bausteine **1 + 2 + 3**, Finsternis
+**rauchig-braun-schwarz**. Alles in `shaders/darkness.gdshader` (eine Ebene über dem Bild, wie bisher).
+- **Rauschbild statt gerechnetem Rauschen:** `shaders/smoke_noise.png` (256², nahtlos; R/G weiches Rauschen, B Kamm-
+  Rauschen für Ranken; erzeugt mit FastNoiseLite). Ersetzt die zwei selbst gerechneten Rauschfelder – kostet etwa gleich
+  viel wie vorher (Testmessung gleiche Bildrate), sieht aber reicher aus.
+- **1a Lebende Schwaden:** ein großes, langsames Feld verbiegt ein feineres – brauner Rauch quillt und dreht sich in der
+  Dunkelheit (Farbe Ruß-Schwarz `dark_color` + `smoke_color`). Die Abdeckung bleibt so dunkel wie vorher, nur die Farbe der
+  Dunkelheit bewegt sich. Rauch und Asche hängen auf einer Ebene 1,2 m über dem Boden (Schnitt mit dem Blickstrahl) –
+  sonst zeichnen Wände und Bäume im Rauch Streifen und wären im Dunkeln zu erkennen. Am Tag nur ein Hauch (40 %).
+- **1b Ranken:** am äußeren Rand des stärksten Lichts kriechen dunkle Finger nach innen (Kamm-Rauschen in Polar-
+  koordinaten um das Licht, wandert nach innen), mit glimmendem Saum. Flackert eine Fackel auf, ziehen sie sich zurück;
+  mit dem **Wahnsinn** (gleitet weich nach) reichen sie weiter hinein und kriechen schneller.
+- **2 Lichtfarben je Lichtart** (`darkness.gd` → `_light_kind`, 4. Wert je Licht): Feuer, Fackel (orange), Torfeuer
+  (kräftig rot-gold), Laterne (gelblich, flackert kaum; auch ausgebaute Fackeln), Leuchtfeuer. Kern goldweiß, Mitte
+  orange, Rand tiefrot; wirkt wie ein Farbfilter. Kalt-blaues Licht (Kirche, Runen, Segen) gibt es noch nicht, weil diese
+  keine Lichtquellen sind.
+- **3 Asche in der Luft:** drei Lagen Flocken treiben im Wind, sichtbar nur im Licht (am Tag schwach überall); in
+  Feuernähe glühen einzelne auf und funkeln.
+- **Werte-Menü (Sicht):** „Look: Schwaden / Ranken / Lichtfarben / Asche“ je an/aus (`Config.look_*`) – bei Ruckeln am Handy.
+- Shader jetzt mit vormultipliziertem Alpha (`blend_premul_alpha`), damit Glut und Farbe dazukommen können.
+- Geprüft mit Testbildern (Godot 4.7.2, Xvfb, Compatibility): Nacht am Tor, Lagerfeuer mit Wahnsinn 95, Tag; keine
+  Skriptfehler. Testszene `tests/shot.tscn` + `tests/shots.sh` (nicht im Git).
 
 ### Neue Gegner und abwechslungsreichere Belagerungen (Wunsch Max, 5.12., 18. Chat) – #191
 Entwurf im Chat abgesegnet (Max: „Passt alles. Setze alles direkt um“ – auch die Sturmleitern). Kein Untergraben.
@@ -1805,7 +1929,15 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
   und zur Schmiede (Stufe 5, Eisen + Holzkohle); Runen z. B. als Beute von Nacht-Bossen oder aus Ruinen/vor der Mauer;
   Ausrüstungsteile brauchen Eisen, Leder, Stoff – das gibt den Werkstätten der Stufen 5–7 einen Zweck für den Held.
 - **Totengräber** (Max, 3.12., elfter Chat): eigene Arbeit am Friedhof (Friedhof selbst ist gebaut, siehe oben). Max (13. Chat): kann warten.
-- **Dunkelheits-Look** (Max, 4.12., 13. Chat): eigener Chat – „richtig geil, wie man es vorher noch nicht gesehen hat, super kreativ, dynamisch, hochqualitativ und schön düster“.
+- **Dunkelheits-Look** (Max, 4.12., 13. Chat): eigener Chat – „richtig geil, wie man es vorher noch nicht gesehen hat, super kreativ, dynamisch, hochqualitativ und schön düster“. Teil 1 (Bausteine 1–3) und Teil 2 (4–7) im 19. Chat gebaut. Noch offen: kalt-blaues Licht (Kirche/Runen/Segen
+  sind keine Lichtquellen). **Entwurf 19. Chat (erledigt):**
+  4 Bodennebel in Senken/vor der Mauer + weicher Lichtschein um Flammen; 5 Nacht reagiert (Feuer entzünden = Licht breitet
+  sich aus, erlöschende Fackel wird verschluckt, Belagerung = Finsternis dichter und pulsiert, Boss-Nacht rötlich);
+  6 Mondflecken (kalt, wandern übers Land; nur Optik); 7 aschiger Tag mit Morgennebel. Alles nur Optik (Max).
+- **Kleinere Punkte aus dem 17./18. Chat** (Max, 19. Chat: „passt schon grob, heben wir für später auf“): Feinschliff der
+  neuen Gegner (Schleuderer, Brecher, Krähen/Vogelscheuche, Sturmleitern, Fallen), Wege (Tempo, Trampelpfade, Malen am
+  Handy; Ideen: Held schneller auf Wegen, Wege vor der Mauer, Kies/Pflaster), Sammeln per Knopf, Knopf „Leiste“ evtl.
+  in „Angriff“ umbenennen, Häuser wieder beziehen. Fragen dazu im Abschnitt „Nächster Chat“ des 18. Chats.
 - **Gebäudestufen abschaffen** (Max, 4.12., 13. Chat): alles schaltet sich frei, sobald das nötige Gebäude steht (Beispiel: Holzfällerhütte → Zimmerei → alles mit Brettern). Übersicht als Stammbaum: https://claude.ai/artifact/QD4QxFpt9CVNhNYhbiPeyQ
 - **Karte etwas größer** (Max, 13. Chat); zufällige Karte noch nicht.
 - **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“).
