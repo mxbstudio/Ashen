@@ -924,7 +924,8 @@ var sight_range := 24.0            # m – weiter weg sieht man nichts (auch kei
 # Dunkelheit (Wunsch Max, dreizehnter Chat): außerhalb des Lichts sieht man (fast) nichts – und schießt auch nicht darauf.
 var darkness := true               # Dunkelheits-Maske an (false = altes Bild; Sicht-Regeln gelten trotzdem)
 var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 = schwarz)
-var darkness_day := 0.45           # 19. Chat: 0,7 -> 0,45 (Max: Schleier nur im Dunkeln); so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
+var darkness_day := 0.7            # 20. Chat: wieder 0,7 (Max: „mach es wieder dunkler“, #201 zurück); so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
+var hero_lit_clears := false       # #201 (19. Chat): steht der Held im Licht, kein Blickfeld-Schleier – 20. Chat: Max will es wieder dunkler -> aus
 var village_sight := true          # 16. Chat (Max): Sicht und Schatten auch im Dorf – dort so dunkel wie draußen, Blickfeld gilt (false = altes dämmriges Dorf)
 var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
 # Dunkelheits-Look (Wunsch Max, 19. Chat: nur Optik, rauchig-braun-schwarz) – je Baustein an/aus (bei Ruckeln am Handy aus)

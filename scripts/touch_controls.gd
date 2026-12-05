@@ -34,8 +34,10 @@ func button_center(action: String) -> Vector2:
 			var shift := r * 1.6 if actions().has("potion") else 0.0
 			return Vector2(right - r - 40 - r * 2.0 - shift, s.y - r * 0.7 - 30)
 		"ult":
-			# Ultimate „Morgengrauen“ (20. Chat): über dem Dash-Knopf
-			return Vector2(right - r - 40, s.y - r - 40 - r - r * 0.7 - 24)
+			# Ultimate „Morgengrauen“ (20. Chat): rechts unter den Zoom-Knöpfen (zoom_buttons.gd) – dort deckt er
+			# weder die Skill-Leiste noch den Joystick zu (Max, Handy-Bild #207)
+			var ur := button_radius("ult")
+			return Vector2(right - 16 - ur, s.y * 0.30 + 84 + 72 + 24 + ur)
 	return Vector2.ZERO
 
 
@@ -61,7 +63,7 @@ func _process(delta: float) -> void:
 	var n := actions().size()
 	if n != _n_actions:
 		if n > _n_actions and _n_actions >= 0 and actions().has("ult"):
-			get_tree().call_group("hud", "toast", "Neu: Morgengrauen – runder Knopf über „Dash“ (Taste U)", 6.0)
+			get_tree().call_group("hud", "toast", "Neu: Morgengrauen – runder Knopf rechts unter dem Zoom (Taste U)", 6.0)
 		_n_actions = n
 		queue_redraw()
 	elif actions().has("ult"):
@@ -69,7 +71,7 @@ func _process(delta: float) -> void:
 
 
 func button_radius(action: String) -> float:
-	return Config.button_radius * (1.0 if action == "dash" else 0.7)
+	return Config.button_radius * (1.0 if action == "dash" else (0.6 if action == "ult" else 0.7))
 
 
 func _input(event: InputEvent) -> void:

@@ -782,6 +782,14 @@ Max' Wahl aus dem Entwurf: **nur Optik** (Sicht-Regeln im Spiel unverändert), B
 - Geprüft mit Testbildern (Godot 4.7.2, Xvfb, Compatibility): Nacht am Tor, Lagerfeuer mit Wahnsinn 95, Tag; keine
   Skriptfehler. Testszene `tests/shot.tscn` + `tests/shots.sh` (nicht im Git).
 
+### Nach Max' Handy-Bild (#207, 20. Chat)
+- **#201 zurückgenommen** (Max: „mach es wieder dunkler“): `darkness_day` wieder 0,7, Blickfeld-Schleier gilt auch, wenn
+  der Held im Licht steht (Bild und Logik), Laternenkreis am Tag wieder normal. Abschaltbar über neuen Schalter
+  `hero_lit_clears` (Werte-Menü „Kein Schleier, wenn Held im Licht“, Standard aus).
+- **Morgengrauen-Knopf** lag am Handy über dem 5. Leistenfeld -> jetzt rechts unter den Zoom-Knöpfen (kleiner).
+- **„Schwarze/helle Vierecke“ am Boden** = Baumschatten der Fackeln (Schatten „Weg 2“, 16. Chat): jeder Stamm wirft
+  einen geraden Keil; viele Stämme ergeben eckige Flächen. Noch nicht geändert – Max fragen (weicher/heller/aus?).
+
 ### Mehr Skills: 11 neue + Ultimate „Morgengrauen“ (Wunsch Max, 5.12., 20. Chat, Option A) – Max: „alle rein, auch die Ultimate“
 Erscheinen wie alle Skills in den Level-Auswahlen (dunkle nur bei Wahnsinn). Neue Zustände: **verlangsamt** (aschgrau)
 und **gefesselt** (golden) – nutzen `slow()`/`root()` der Fallen (Bosse nur ⅓ gefesselt). Werte in `config.gd`

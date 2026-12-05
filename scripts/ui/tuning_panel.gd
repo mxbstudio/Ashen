@@ -354,6 +354,7 @@ const ENTRIES := [
 	["Look: Nacht reagiert", "look_react", 0, 1, 1, "Ausbreiten, Verschlucken, Belagerung, Boss"],
 	["Look: Mondflecken", "look_moon", 0, 1, 1, ""],
 	["Look: aschiger Tag", "look_day", 0, 1, 1, ""],
+	["Kein Schleier, wenn Held im Licht", "hero_lit_clears", 0, 1, 1, "#201, Max: aus"],
 	["Nur Blickfeld sichtbar (Test)", "hero_view_only", 0, 1, 1, "1 = hinten alles schwarz"],
 	["Laternenkreis rundum sichtbar", "hero_lamp_all", 0, 1, 1, "1 = an (A), 0 = nur im Blickfeld"],
 	["Blickfeld beginnt hinter dem Helden", "hero_view_offset", 0, 8, 0.5, "m (B)"],

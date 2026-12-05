@@ -154,7 +154,6 @@ void fragment() {
 		if (lamp_lit > 0.0 && lamp_occ.y > 0.5) {
 			lamp_lit *= shade(p, lamp_pos, lamp_occ);
 		}
-		lamp_lit *= mix(0.25, 1.0, night);   // am Tag hebt sich der Laternenkreis kaum ab (kein Fleck um den Helden)
 		if (lamp_lit > lit) {
 			lit = lamp_lit;
 			best = 48;
