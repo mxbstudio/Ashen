@@ -26,6 +26,7 @@ func _ready() -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.albedo_color = Color(1, 0.85, 0.6, 0.07)
+	mat.render_priority = Material.RENDER_PRIORITY_MIN   # 20. Chat: unter der Dunkelheit (leuchtete sonst durch)
 	_plot.material_override = mat
 	_plot.position.y = 0.02
 	add_child(_plot)

@@ -787,8 +787,11 @@ Max' Wahl aus dem Entwurf: **nur Optik** (Sicht-Regeln im Spiel unverändert), B
   der Held im Licht steht (Bild und Logik), Laternenkreis am Tag wieder normal. Abschaltbar über neuen Schalter
   `hero_lit_clears` (Werte-Menü „Kein Schleier, wenn Held im Licht“, Standard aus).
 - **Morgengrauen-Knopf** lag am Handy über dem 5. Leistenfeld -> jetzt rechts unter den Zoom-Knöpfen (kleiner).
-- **„Schwarze/helle Vierecke“ am Boden** = Baumschatten der Fackeln (Schatten „Weg 2“, 16. Chat): jeder Stamm wirft
-  einen geraden Keil; viele Stämme ergeben eckige Flächen. Noch nicht geändert – Max fragen (weicher/heller/aus?).
+- **„Schwarze/helle Vierecke“ am Boden** (Max: nicht die Baumschatten, sondern Vierecke unter Objekten): (1) die
+  Bauplatz-Flächen unter Gebäuden/Hütten waren durchsichtig + unbeleuchtet und wurden **nach** der Dunkelheit gezeichnet
+  -> leuchteten durch. Jetzt `render_priority` ganz unten (unter der Dunkelheit), Gebäude-Bauplatz beleuchtet wie Boden.
+  (2) 40 dunkle Rechteck-Flecken draußen und der hellere Festungskern ums Feuer hatten harte Kanten -> weiche,
+  ausfransende Flecken (`shaders/ground_spot.gdshader`, `world.gd → _spot`). Der Bretterboden am Lagerplatz bleibt (Objekt).
 
 ### Mehr Skills: 11 neue + Ultimate „Morgengrauen“ (Wunsch Max, 5.12., 20. Chat, Option A) – Max: „alle rein, auch die Ultimate“
 Erscheinen wie alle Skills in den Level-Auswahlen (dunkle nur bei Wahnsinn). Neue Zustände: **verlangsamt** (aschgrau)
