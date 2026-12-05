@@ -101,42 +101,6 @@ func occluders_for(s: Node3D) -> Array:
 	return out
 
 
-## Hindernisse für den Bodennebel (19. Chat, Dunkelheits-Look): Bäume (Krone), Felsen, Gebäude als Kreise x, z, Halbmesser
-## rund um `at`, die nächsten zuerst, höchstens max_n. Nur fürs Bild – der Nebel strömt um sie herum.
-func obstacles_near(at: Vector2, reach: float, max_n: int) -> Array:
-	var found := []
-	if _forest == null or not is_instance_valid(_forest):
-		_forest = get_tree().get_first_node_in_group("forest")
-	if _forest:
-		var trees := []
-		_forest.shadow_circles(at, reach, trees)
-		for c in trees:
-			found.append(Vector3(c.x, c.y, 0.9))   # Krone und Unterholz, nicht nur der Stamm
-	var c0 := _occ_key(Vector3(at.x - reach, 0, at.y - reach))
-	var c1 := _occ_key(Vector3(at.x + reach, 0, at.y + reach))
-	for cx in range(c0.x, c1.x + 1):
-		for cz in range(c0.y, c1.y + 1):
-			var cell = _occ_grid.get(Vector2i(cx, cz))
-			if cell == null:
-				continue
-			for o in cell:
-				if not is_instance_valid(o):
-					continue
-				var orad: float = o.shadow_radius()
-				if orad > 0.0:
-					found.append(Vector3(o.global_position.x, o.global_position.z, orad * 1.15))
-	var keyed := []
-	for c in found:
-		var d: float = Vector2(c.x - at.x, c.y - at.y).length() - c.z
-		if d < reach:
-			keyed.append([d, c])
-	keyed.sort_custom(func(a, b): return a[0] < b[0])
-	var out := []
-	for i in mini(keyed.size(), max_n):
-		out.append(keyed[i][1])
-	return out
-
-
 ## Liegt `pos` im Schatten eines Werfers, gesehen von der Lichtquelle `s`? (gleiche Rechnung wie im Shader, Mitte des
 ## weichen Rands = Halbmesser). Stellen im Werfer selbst (Baumstamm, Dach) liegen nicht im eigenen Schatten.
 func in_shadow(pos: Vector3, s: Node3D) -> bool:

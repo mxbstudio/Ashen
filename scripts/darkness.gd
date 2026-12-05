@@ -20,8 +20,6 @@ var _boss_shown := 0.0
 # Quelle -> [angezeigter Radius, Stelle x/z, Art]. Nur Bild: die Spiel-Logik nimmt weiter den echten Radius.
 var _shown := {}
 var _fort: Node = null
-var _fog_t := 0.0                    # Hindernisse für den Nebel nur alle 0,3 s neu suchen
-var _fog_obs: Array[Vector4] = []
 var _siege: Node = null
 
 
@@ -39,7 +37,6 @@ func _ready() -> void:
 	_buf.resize(MAX_LIGHTS)
 	_occ.resize(MAX_OCC)
 	_light_occ.resize(MAX_LIGHTS)
-	_fog_obs.resize(32)
 
 
 func _process(_delta: float) -> void:
@@ -153,8 +150,8 @@ func _process(_delta: float) -> void:
 	_mad_shown = move_toward(_mad_shown, mad, _delta * 0.2)
 	_mat.set_shader_parameter("madness", _mad_shown)
 	# Teil 2 (19. Chat): Nebel, Lichtschein, Nacht reagiert, Mond, aschiger Tag
-	_mat.set_shader_parameter("look_fog", 1.0 if Config.look_fog else 0.0)
-	_mat.set_shader_parameter("halo_count", mini(Config.look_halos, n) if Config.look_fog else 0)
+	_mat.set_shader_parameter("look_halo", 1.0 if Config.look_halo else 0.0)
+	_mat.set_shader_parameter("halo_count", mini(Config.look_halos, n) if Config.look_halo else 0)
 	_mat.set_shader_parameter("look_react", 1.0 if react else 0.0)
 	_mat.set_shader_parameter("look_moon", 1.0 if Config.look_moon else 0.0)
 	_mat.set_shader_parameter("look_day", 1.0 if Config.look_day else 0.0)
@@ -171,24 +168,6 @@ func _process(_delta: float) -> void:
 	_boss_shown = move_toward(_boss_shown, bs, _delta * 0.15)
 	_mat.set_shader_parameter("siege", _siege_shown)
 	_mat.set_shader_parameter("boss_night", _boss_shown)
-	var morning := 0.0
-	if _fort:
-		var k: float = fposmod(_fort.day_time, Config.day_length) / Config.day_length
-		morning = 1.0 - smoothstep(Config.dawn_share * 0.5, Config.work_share * 0.35, k)   # Nebel bis gut in den Vormittag
-	_mat.set_shader_parameter("morning", morning)
-	# Nebel strömt um Hindernisse (19. Chat): Bäume, Felsen, Gebäude rund um den Helden, Wind dreht langsam
-	_fog_t -= _delta
-	if _fog_t <= 0.0 and (Config.look_fog or morning > 0.0):
-		_fog_t = 0.3
-		var obs := Lights.obstacles_near(Vector2(focus.x, focus.z), 22.0, Config.look_fog_obs)
-		for i in 32:
-			_fog_obs[i] = Vector4(obs[i].x, obs[i].y, obs[i].z, 0.0) if i < obs.size() else Vector4.ZERO
-		_mat.set_shader_parameter("fog_obs", _fog_obs)
-		_mat.set_shader_parameter("fog_obs_count", obs.size())
-	var wt := Time.get_ticks_msec() / 1000.0
-	var wa := 1.05 + 0.5 * sin(wt * 0.013) + 0.2 * sin(wt * 0.037)
-	_mat.set_shader_parameter("fog_amount", Config.look_fog_amount)
-	_mat.set_shader_parameter("fog_wind", Vector2(cos(wa), sin(wa)) * Config.look_fog_wind)
 	_mat.set_shader_parameter("tilt_on", 1.0 if Config.miniature else 0.0)
 	_mat.set_shader_parameter("tilt_inner", Config.miniature_inner)
 	_mat.set_shader_parameter("tilt_soft", Config.miniature_soft)
