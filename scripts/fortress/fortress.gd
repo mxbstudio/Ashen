@@ -18,6 +18,7 @@ const ArrowPileScript := preload("res://scripts/fortress/arrow_pile.gd")
 const GearDropScript := preload("res://scripts/fortress/gear_drop.gd")
 const BuildingScript := preload("res://scripts/fortress/building.gd")
 const WorldScript := preload("res://scripts/world.gd")
+const PathsScript := preload("res://scripts/fortress/paths.gd")
 const STOCKPILE_POS := Vector3(2.8, 0, -5.0)   # Lagerplatz: zwischen Tor und Feuer
 
 ## Bauplätze für eigene Häuser (an der Süd- und Ostmauer, innen)
@@ -169,6 +170,7 @@ var _last_phase := "work"
 var _desert_acc := 0.0
 var _grave_nodes: Array[Node3D] = []
 var _rng := RandomNumberGenerator.new()
+var paths: Node3D                  # Wege im Dorf (17. Chat, paths.gd)
 
 
 func _ready() -> void:
@@ -178,6 +180,10 @@ func _ready() -> void:
 	add_child(stockpile)
 	stockpile.position = STOCKPILE_POS
 	_rng.randomize()
+	paths = PathsScript.new()       # Wege und Trampelpfade (17. Chat)
+	paths.name = "Paths"
+	add_child(paths)
+	paths.setup(self)
 	for p in HUT_SPOTS:
 		var h := Node3D.new()
 		h.set_script(HutScript)
@@ -1328,7 +1334,7 @@ func garden_allowed(h: Node3D) -> bool:
 	for a in blocked_areas():
 		if g[0] < a[2] - 0.01 and g[2] > a[0] + 0.01 and g[1] < a[3] - 0.01 and g[3] > a[1] + 0.01:
 			return false
-	return true
+	return not paths.road_in_rect(g)   # auf Wegen wird nichts angelegt
 
 
 # --- Feste Gebäude (Wunsch Max): Bewohner laufen nicht mehr hindurch ----------------------
@@ -1480,6 +1486,8 @@ func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
 	for a in blocked_areas():
 		if r[0] < a[2] - 0.01 and r[2] > a[0] + 0.01 and r[1] < a[3] - 0.01 and r[3] > a[1] + 0.01:
 			return "hier ist kein Platz"
+	if paths.road_in_rect(r):
+		return "hier liegt ein Weg (erst entfernen: Bauen → Wege)"
 	return ""
 
 

@@ -87,6 +87,8 @@ var _hit_cd := 0.0
 var pocket_arrows := 0             # beiläufig eingesammelte Pfeile (zehnter Chat), kommen im Lager an, sobald er drinnen ist
 var _detour_pile: Node3D = null    # Pfeilhaufen, zu dem er gerade einen kleinen Schlenker macht
 var _detour_t := 0.0
+var _exp_goal := Vector3.INF       # Wegsuche (17. Chat): für diesen Wegpunkt wurden Zwischenpunkte gesucht …
+var _exp_n := 0                    # … und so viele davon stehen noch vor ihm in _path
 var _scared_t := 0.0               # s: nach einem Angriff bleibt er so lange im Dorf (Wunsch Max, achter Chat)
 var _flash := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -1072,11 +1074,37 @@ func _follow_path(delta: float, speed: float) -> bool:
 	if _detour_t <= 0.0:
 		_detour_t = 0.5
 		_arrow_detour()
+	_expand_path()
 	if _step_towards(_path[0], speed, delta):
 		_path.pop_front()
+		if _exp_n > 0:
+			_exp_n -= 1
+		else:
+			_exp_goal = Vector3.INF
 		if _detour_pile != null:
 			_take_pocket_arrows()
 	return _path.is_empty()
+
+
+## Wegsuche (17. Chat): Vor dem nächsten Wegpunkt einmal fragen, ob ein besserer Weg über das Raster führt
+## (gebaute Wege, Trampelpfade, um Häuser herum). Die Zwischenpunkte kommen vorne in _path.
+func _expand_path() -> void:
+	if _exp_n > 0 and _path.size() > _exp_n and _path[_exp_n] == _exp_goal:
+		return                        # folgt gerade den eingeschobenen Punkten
+	if _exp_n == 0 and _path[0] == _exp_goal:
+		return                        # schon gefragt: geradeaus
+	_exp_n = 0
+	var f := _fort()
+	if f == null or f.paths == null:
+		return
+	var goal: Vector3 = _path[0]
+	var pts: PackedVector3Array = f.paths.route(global_position, goal)
+	if f.paths.busy:
+		return                        # zu viele Suchen in diesem Bild: im nächsten Bild noch einmal
+	_exp_goal = goal
+	for k in range(pts.size() - 1, -1, -1):
+		_path.push_front(pts[k])
+	_exp_n = pts.size()
 
 
 ## Beiläufig Pfeile einsammeln (Wunsch Max, zehnter Chat): Liegt ein Pfeilhaufen nur einen kleinen Schlenker vom Weg
@@ -1147,6 +1175,9 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 	to.y = 0
 	if to.length() <= 0.25:
 		return true
+	var f := _fort()
+	if f and f.paths:
+		speed *= f.paths.speed_at(global_position)   # Wege und Trampelpfade (17. Chat)
 	var step := to.normalized() * minf(speed * delta, to.length())
 	# hängt er an einer Hausecke fest (kommt seit 2 s kaum voran), geht er kurz einfach durch
 	_ghost_t -= delta
@@ -1156,9 +1187,10 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 			_ghost_t = 2.5
 		_prog_pos = global_position
 		_prog_t = 0.0
-	var f := _fort()
 	if f and _ghost_t <= 0.0:
 		step = f.avoid(global_position, target, step)
+	if f and f.paths:
+		f.paths.walked(global_position, step.length())
 	global_position += step
 	if step.length_squared() > 0.000001:
 		rotation.y = atan2(step.x, step.z)
