@@ -582,6 +582,10 @@ func add_work(amount: float) -> bool:
 	if built or material_fraction() <= 0.0:
 		return false
 	progress = minf(progress + amount, site_seconds() * material_fraction())
+	var now := Time.get_ticks_msec()
+	if now - _hammer_ms > 1300:   # 21. Chat: auf der Baustelle wird gehämmert
+		_hammer_ms = now
+		Sfx.play_at("hammer", global_position, 0.0, 0.15)
 	_update_label()
 	return progress >= site_seconds() and materials_complete()
 
@@ -601,7 +605,7 @@ func can_improve() -> bool:
 func needs_worker() -> bool:
 	return kind != "storehouse" and kind != "tavern" and kind != "shelter" and kind != "granary" and kind != "timber" \
 			and kind != "church" and kind != "commons" and kind != "festground" and kind != "doghouse" \
-			and kind != "cemetery" and kind != "scarecrow" and not is_trap(kind)
+			and kind != "scarecrow" and not is_trap(kind)   # 21. Chat: Friedhof hat jetzt einen Totengräber
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -722,7 +726,7 @@ func capacity(at_level := -1) -> int:
 		return Config.patrol_per_level * l
 	if kind == "outpost":
 		return Config.outpost_guards
-	return 1 if kind == "tower" else l
+	return 1 if kind == "tower" or kind == "cemetery" else l
 
 
 # --- Wachturm-Werte je Stufe ----------------------------------------------------
@@ -767,7 +771,7 @@ func description(l := 1) -> String:
 		"alchemist": return "%s, je %s alle %d s – der Held füllt am Feuer seine Tränke aus dem Lager auf" % [
 				_places(l), recipe_text(kind), int(Config.alchemist_seconds)]
 		"doghouse": return "Der Hund bellt %d s, bevor eine Belagerung beginnt" % int(Config.dog_warning)
-		"cemetery": return "Platz für %d Gräber – Trauer vergeht schneller, Trauernde besuchen das Grab" % (Config.cemetery_graves * l)
+		"cemetery": return "Platz für %d Gräber – Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber: bestattet die Toten (Trauerfeier) und pflegt die Gräber" % (Config.cemetery_graves * l)
 		"guardhouse": return "%d Plätze für Patrouillen (je 1 Speer + 1 Bogen) – sie laufen draußen vor der Mauer zu den Sammlern" % (
 				Config.patrol_per_level * l)
 		"pottery": return "%s, je %s alle %d s – Töpfe lassen Vorräte langsamer verderben" % [
@@ -934,6 +938,8 @@ func _update_label() -> void:
 			t += "\n(kein Bewohner)"
 		elif capacity() > 1:
 			t += "\n%d/%d Bewohner" % [workers.size(), capacity()]
+		if burial_text() != "":
+			t += "\n" + burial_text()
 	if has_cells():
 		t = "%s (%d×%d)" % [display_name(), cells.x, cells.y] + t.substr(display_name().length())
 		var parts := []
@@ -1362,13 +1368,48 @@ func _add_box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	return m
 
 
+var _hammer_ms := 0
+
+## Totengräber (21. Chat): hebt für jeden Verstorbenen ein Grab aus; danach Trauerfeier (fortress.bury_next).
+var burial_t := 0.0
+
+
+func _burial_work(w: float) -> void:
+	var fort := get_parent()
+	if fort.burials.is_empty():
+		burial_t = 0.0
+		return
+	burial_t += w
+	if burial_t >= Config.burial_seconds:
+		burial_t = 0.0
+		fort.bury_next(self)
+		Sfx.play_at("dig", global_position, -4.0)
+
+
+## Text unter dem Namen: wen der Totengräber gerade bestattet.
+func burial_text() -> String:
+	var fort := get_parent()
+	if kind != "cemetery" or workers.is_empty() or fort.burials.is_empty():
+		return ""
+	return "bestattet %s (%d %%)" % [fort.burials[0], int(100.0 * burial_t / maxf(Config.burial_seconds, 1.0))]
+
+
 ## Wachturm: Standplatz oben auf dem Dach (für den Hüter).
 func top_position() -> Vector3:
+	if kind == "outpost":
+		return global_position + Vector3(-0.2, 3.0, -0.2)   # Plattform des kleinen Wachturms (21. Chat)
 	return global_position + Vector3(0, 4.4, 0)
+
+
+## Kann der Held hinauf? (großer Wachturm seit Etappe 4, kleiner Wachturm draußen seit dem 21. Chat)
+func climbable() -> bool:
+	return built and (kind == "tower" or kind == "outpost")
 
 
 ## Wachturm: so viel weiter reicht der Hüter, wenn er oben steht.
 func climb_range_bonus() -> float:
+	if kind == "outpost":
+		return Config.outpost_climb_range
 	return Config.tower_climb_range + Config.tower_climb_range_per_level * (level - 1)
 
 
@@ -1404,6 +1445,8 @@ func advance(dt: float) -> Dictionary:
 	match kind:
 		"scrapyard":
 			out["made"] = _produce("holz", dt * work, Config.scrapyard_seconds_per_wood)
+		"cemetery":
+			_burial_work(dt * work)
 		"mushroom":
 			out["made"] = _produce("pilze", dt * work, Config.mushroom_seconds_per_food)
 		"garden":

@@ -18,7 +18,18 @@ const ZONES := [
 		"trees": 6, "rocks": 2, "food": [Vector3(-23, 0, -66), Vector3(-16, 0, -65), Vector3(-24, 0, -59)]},
 	{"id": "north", "name": "Nordwald", "torch": Vector3(19, 0, -60), "center": Vector3(19, 0, -60),
 		"trees": 6, "rocks": 2, "food": [Vector3(15, 0, -56), Vector3(23, 0, -64)]},
+	# 21. Chat (Wunsch Max: Karte etwas größer): vier neue Zonen in den neuen Flanken und hinter der Boss-Arena.
+	# Immer HINTEN anhängen (OLD_COUNT): Bäume/Felsen/Pilzstellen werden im Spielstand nach Reihenfolge gespeichert.
+	{"id": "aschfeld", "name": "Aschfeld", "torch": Vector3(-38, 0, -32), "center": Vector3(-38, 0, -32),
+		"trees": 6, "rocks": 2, "food": [Vector3(-35, 0, -27), Vector3(-42, 0, -36)]},
+	{"id": "kraehen", "name": "Krähenhang", "torch": Vector3(38, 0, -36), "center": Vector3(38, 0, -36),
+		"trees": 7, "rocks": 1, "food": [Vector3(34, 0, -31), Vector3(42, 0, -40)]},
+	{"id": "klippen", "name": "Graue Klippen", "torch": Vector3(37, 0, -82), "center": Vector3(37, 0, -82),
+		"trees": 3, "rocks": 5, "food": [Vector3(33, 0, -78)]},
+	{"id": "totenhain", "name": "Totenhain", "torch": Vector3(-14, 0, -104), "center": Vector3(-14, 0, -104),
+		"trees": 6, "rocks": 2, "food": [Vector3(-18, 0, -99), Vector3(-10, 0, -108), Vector3(-19, 0, -108)]},
 ]
+const OLD_COUNT := 5               # so viele Zonen gab es bis Build #210 (Reihenfolge im Spielstand)
 
 ## Der Hain hinter dem Lager (Süden): sicher hinter der Mauer, immer „hell“, kein Fackelpfahl.
 ## Bäume und Pilzstellen legt world.gd an (_back_grove, BACK_FOOD); hier nur die Daten für die Einteilung.
@@ -49,7 +60,7 @@ static func tree_spots(z: Dictionary) -> Array:
 		var a := offset + TAU * i / 12.0
 		var r := 4.5 if i % 2 == 0 else 6.5
 		var p := c + Vector3(cos(a), 0, sin(a)) * r
-		if absf(p.x) > 27.0 or p.z > -15.0 or p.z < -89.0:
+		if absf(p.x) > 45.0 or p.z > -15.0 or p.z < -113.0:
 			continue
 		if absf(p.x - path_x(p.z)) < 2.5:
 			continue
@@ -73,7 +84,7 @@ static func rock_spots(z: Dictionary) -> Array:
 			break
 		var a := offset + TAU * (i * 5 % 12) / 12.0
 		var p := c + Vector3(cos(a), 0, sin(a)) * 5.5
-		if absf(p.x) > 27.0 or p.z > -15.0 or p.z < -89.0 or absf(p.x - path_x(p.z)) < 2.5:
+		if absf(p.x) > 45.0 or p.z > -15.0 or p.z < -113.0 or absf(p.x - path_x(p.z)) < 2.5:
 			continue
 		var free := true
 		for q in taken + out:

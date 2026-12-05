@@ -145,8 +145,8 @@ func _roam(delta: float) -> Vector3:
 	if _roam_t <= 0.0 or _roam_target == Vector3.INF:
 		_roam_t = randf_range(4.0, 7.0)
 		var p := global_position + Vector3(randf_range(-10, 10), 0, randf_range(-12, 4))
-		p.x = clampf(p.x, -27.0, 27.0)
-		p.z = clampf(p.z, -88.0, -20.0)
+		p.x = clampf(p.x, -45.0, 45.0)    # 21. Chat: größere Karte (vorher ±27, bis -88)
+		p.z = clampf(p.z, -113.0, -20.0)
 		_roam_target = _push_out_of_fixed_light(p)
 	return _arrive(_roam_target, speed * 0.5)
 

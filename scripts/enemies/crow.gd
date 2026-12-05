@@ -55,6 +55,7 @@ func _ready() -> void:
 	super._ready()
 	collision_mask = 0
 	_home = global_position
+	Sfx.play_at("crow", global_position, 0.0, 0.15)   # 21. Chat
 
 
 func _bar_height() -> float:
@@ -90,6 +91,7 @@ func _think(delta: float) -> Vector3:
 			var v: Vector3 = fort.stockpile.global_position + _offset - global_position
 			v.y = 0
 			if v.length() < 0.8:
+				Sfx.play_at("crow", global_position, 0.0, 0.15)   # 21. Chat: krächzt beim Landen im Dorf
 				_state = State.STEAL
 				_steal_t = 1.2
 				return Vector3.ZERO

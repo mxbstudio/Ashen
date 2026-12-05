@@ -296,6 +296,8 @@ func in_darkness() -> bool:
 
 ## Schaden am Hüter – im Dunkeln um den Dunkelheits-Bonus erhöht.
 func hurt_player(base_damage: float) -> void:
+	if "on_tower" in player and player.on_tower != null:
+		return   # 21. Chat: oben auf einem Turm reicht kein Nahkampf hinauf (Schleudersteine schon)
 	var amount := base_damage * power * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night)
 	if in_darkness():
 		amount *= 1.0 + Config.dark_damage_bonus
@@ -565,7 +567,7 @@ func _depot_think(delta: float) -> Vector3:
 	if player_available() and flat_to_player().length() < Config.siege_player_engage:
 		return _think(delta)   # der Held steht daneben: wehren
 	if _loot >= Config.raid_loot or (_loot > 0 and depot_target.total() <= 0):
-		var away := Vector3(clampf(global_position.x * 1.5, -28.0, 28.0), 0, -88.0)
+		var away := Vector3(clampf(global_position.x * 1.5, -44.0, 44.0), 0, -88.0)   # 21. Chat: Karte breiter
 		if global_position.z < -80.0:
 			get_tree().call_group("siege", "raider_escaped", self)
 			queue_free()

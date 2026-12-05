@@ -56,6 +56,8 @@ func get_light_radius() -> float:
 		k += p.rune_stat("shine")   # Rune „Morgen“
 	if p and p.has_method("torch_light_mult"):
 		k *= p.torch_light_mult()   # Fackelträger (20. Chat)
+	if p and "on_tower" in p and p.on_tower != null:
+		k *= Config.tower_lantern_mult   # Weitblick oben auf einem Turm (21. Chat)
 	return lerpf(Config.lantern_radius_min, Config.lantern_radius_max, fraction()) * k
 
 

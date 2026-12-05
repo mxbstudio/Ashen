@@ -81,6 +81,7 @@ func take_one() -> bool:
 	if amount <= 0:
 		return false
 	amount -= 1
+	Sfx.play_at("pick", global_position, 0.0, 0.12)   # 21. Chat
 	_label.text = "Fels: %d Stein" % amount if amount > 0 else "abgebaut"
 	_label.visible = true
 	_label_t = LABEL_TIME

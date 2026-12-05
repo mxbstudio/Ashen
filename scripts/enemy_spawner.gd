@@ -66,7 +66,8 @@ func _spawn_group(script: Script, count: int) -> void:
 ## Sucht eine dunkle Stelle mit genug Abstand zum Hüter und zum Feuer.
 func _find_spawn_point() -> Vector3:
 	for attempt in 20:
-		var p := Vector3(_rng.randf_range(-27, 27), 0, _rng.randf_range(-89, -20))
+		var p := Vector3(_rng.randf_range(WorldScript.OUT_MIN.x + 3.0, WorldScript.OUT_MAX.x - 3.0), 0,
+				_rng.randf_range(WorldScript.OUT_MIN.y + 3.0, -20.0))   # 21. Chat: ganze (größere) Karte
 		if absf(p.x) < 8.0 and p.z > -24.0:
 			continue   # nicht direkt vor dem Tor
 		if p.distance_to(player.global_position) < Config.spawn_min_distance:
@@ -75,7 +76,7 @@ func _find_spawn_point() -> Vector3:
 			continue
 		if Lights.fixed_source_at(p, 3.0) != null:
 			continue
-		if p.distance_to(Vector3(0, 0, -80)) < 14.0:
+		if p.distance_to(WorldScript.BOSS_POS) < 14.0:
 			continue   # nicht in der Boss-Arena
 		return p
 	return Vector3.INF

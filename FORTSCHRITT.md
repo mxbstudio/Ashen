@@ -800,6 +800,32 @@ Max' Wahl aus dem Entwurf: **nur Optik** (Sicht-Regeln im Spiel unverändert), B
 - Geprüft mit Testbildern (Godot 4.7.2, Xvfb, Compatibility): Nacht am Tor, Lagerfeuer mit Wahnsinn 95, Tag; keine
   Skriptfehler. Testszene `tests/shot.tscn` + `tests/shots.sh` (nicht im Git).
 
+### Karte größer, Totengräber, kleine Wachtürme besteigen, neue Klänge (Wunsch Max, 5.12., 21. Chat: „A, C, D und F“)
+Max' Rückmeldung zum 20. Chat: „Passt soweit alles.“
+- **Karte größer (A):** Das Gebiet draußen ist jetzt so breit wie die Mauer (**x ±48 statt ±30**) und reicht bis
+  **z −116 statt −92** (`world.OUT_MIN/OUT_MAX`). **Vier neue Zonen** mit Fackelplatz, Bäumen, Felsen, Pilzstellen:
+  **Aschfeld** (West, −38/−32), **Krähenhang** (Ost, 38/−36), **Graue Klippen** (Ost hinten, 37/−82, viel Stein),
+  **Totenhain** (hinter der Boss-Arena, −14/−104). Dazu 3 Pilzstellen im Dunkeln, **1 Schrein** (40/−104) und
+  **3 Runensteine** mehr. Wald: 207 → 412 Bäume, 26 → 63 Felsen (neuer Wald etwas lichter). Gegner streifen über die ganze
+  Karte, „Zange“ kommt aus den breiteren Flanken (x ±28–42), kleine Wachtürme bis z −110 baubar.
+  **Alte Spielstände bleiben gültig:** Alles Neue hängt hinten an (`ZoneDefs.OLD_COUNT` = 5), die Lade-Funktionen
+  übernehmen den alten Teil (Wald, Felsen, Pilzstellen, Schreine, Runensteine). Boss-Arena und Leuchtfeuer bleiben, wo sie waren.
+  **Einschränkung:** Gleich viele Gegner auf doppelter Fläche – draußen trifft man sie etwas seltener. Falls zu ruhig:
+  „Gegner höchstens“ im Werte-Menü erhöhen.
+- **Totengräber (D):** Der Friedhof hat jetzt **1 Arbeitsplatz** (wird wie jede Stelle eingeteilt; alte Friedhöfe: im
+  Menü „Bewohner“ einteilen). Er **bestattet** jeden Toten (25 s Arbeit, Schild „bestattet X (40 %)“) → **Trauerfeier**:
+  alle Trauernden −45 s Trauer, alle +3 Stimmung, Meldung. Solange er da ist, **pflegt er die Gräber**: Trauer vergeht
+  zusätzlich +50 % schneller. Ohne Totengräber funktioniert der Friedhof wie bisher. Neue Werte: `gravedigger_grief`,
+  `burial_seconds`, `burial_grief`, `burial_mood` (Werte-Menü, Abschnitt „Friedhof“).
+- **Turm besteigen (F):** Den großen Wachturm konnte der Held schon seit Etappe 4 besteigen. Neu: **auch die kleinen
+  Wachtürme draußen** (rundum an der Leiter, Knopf „Turm besteigen“ / Taste F): oben 3 m hoch, **Reichweite +4 m**
+  (`outpost_climb_range`), **Nahkampf reicht nicht hinauf** (Schleudersteine schon). Auf **jedem** Turm: **Weitblick** –
+  der Laternenkreis ist ×1,5 so groß (`tower_lantern_mult`), man sieht also weiter ins Dunkel.
+- **Klänge (C), Teil 1:** 7 neue Klänge sind eingebaut – Holzhacken (Bäume), Spitzhacke (Felsen), Hämmern (Baustellen),
+  Schaufel (Totengräber), Schritte (Held), Krähe (Aschkrähen), **Nachtwind** (Schleife im Hintergrund: am Tag und im Dorf
+  leiser, nachts draußen am lautesten). Alle stehen im Klang-Menü. Solange die Splice-Dateien fehlen, laufen erzeugte
+  Ersatzklänge („Alt“).
+
 ### Nach Max' Handy-Bild (#207, 20. Chat)
 - **#201 zurückgenommen** (Max: „mach es wieder dunkler“): `darkness_day` wieder 0,7, Blickfeld-Schleier gilt auch, wenn
   der Held im Licht steht (Bild und Logik), Laternenkreis am Tag wieder normal. Abschaltbar über neuen Schalter

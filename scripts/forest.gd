@@ -95,6 +95,7 @@ func take_one(i: int) -> bool:
 		return false
 	var stump := _wood[i] <= 0
 	_wood[i] -= 1
+	Sfx.play_at("chop", _pos[i], 0.0, 0.12)   # 21. Chat
 	_show_label(i)
 	if _wood[i] <= 0:
 		_set_visual(i)   # bleibt als Stumpf stehen – bzw. der Stumpf wird kleiner / ist ausgerupft
@@ -298,8 +299,9 @@ func save_data() -> Dictionary:
 
 func load_data(d: Dictionary) -> void:
 	var w: Array = d.get("wood", [])
-	if w.size() != _wood.size():
+	if w.size() > _wood.size():
 		return   # anderer Wald (nach einem Update) -> Bäume bleiben voll
+	# 21. Chat: ein kleinerer gespeicherter Wald = Stand vor der größeren Karte – die neuen Bäume hängen hinten an
 	var old_full := int(d.get("full", 25))   # volle Bäume eines älteren Stands bekommen das neue Holz pro Baum
 	for i in w.size():
 		_wood[i] = int(w[i])

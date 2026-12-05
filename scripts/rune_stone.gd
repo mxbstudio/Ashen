@@ -15,6 +15,10 @@ const SPOTS := [
 	[Vector3(6, 0, -65), ""],
 	[Vector3(-17, 0, -64), "leere"],
 	[Vector3(25, 0, -87), "finster"],
+	# 21. Chat: größere Karte – hinten angehängt (Reihenfolge im Spielstand)
+	[Vector3(-41, 0, -50), ""],
+	[Vector3(41, 0, -62), ""],
+	[Vector3(2, 0, -112), ""],
 ]
 
 var hidden_rune := ""
