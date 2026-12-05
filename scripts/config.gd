@@ -471,6 +471,83 @@ var raid_loot := 4                 # so viele Waren schleppt ein Eindringling vo
 var raid_plunder_seconds := 1.5    # s je geraubter Ware
 var raid_hunt_range := 14.0        # m – so weit suchen Eindringlinge im Lager nach Bewohnern
 var raid_damage_factor := 0.75     # Schaden der Eindringlinge an Bewohnern im Lager (× zum Schaden draußen)
+# --- Neue Gegner und Angriffsformen (18. Chat, Wunsch Max: abwechslungsreichere Belagerungen, kein Untergraben) ---
+# Jede Belagerung hat eine Angriffsform (siege.gd FORMS): Sturm, Zange, Plünderzug, Schützenjagd, Rammnacht, Schwarm.
+# Die erste Hälfte der Angreifer folgt der Form, der Rest greift wie bisher das Tor an. Keine Ansage.
+var siege_form_test := 0           # Test: 0 = zufällig, 1 Sturm, 2 Zange, 3 Plünderzug, 4 Schützenjagd, 5 Rammnacht, 6 Schwarm
+var form_zange_night := 5          # ab dieser Nacht gibt es die Zange …
+var form_plunder_night := 7        # … den Plünderzug (mit Krähen)
+var form_hunt_night := 6           # … die Schützenjagd
+var form_ram_night := 10           # … die Rammnacht
+var form_swarm_night := 8          # … den Schwarm
+var swarm_count_factor := 2.0      # Schwarm: so viel mal mehr Kriecher …
+var swarm_hp_factor := 0.5         # … mit so viel Leben
+var zange_hunt_range := 9.0        # m – Zange: Angreifer greifen unterwegs Turmwachen/Bewohner in dieser Nähe an
+# Schleuderer: bleibt auf Abstand und bewirft Schützen auf dem Turm, Wachen am Tor und Turmwachen draußen
+var slinger_night := 4
+var hp_slinger := 18.0
+var slinger_speed := 3.2
+var slinger_range := 17.0          # m Wurfweite
+var slinger_interval := 3.0        # s zwischen zwei Würfen
+var slinger_damage := 7.0          # Schaden am Bewohner (× Stärke × resident_damage_factor)
+var slinger_gate_damage := 3.0     # ohne Ziel wirft er aufs Tor
+var slinger_flee_range := 7.0      # m – kommt der Held näher, läuft er weg
+var xp_slinger := 2
+# Brecher: langsam, viel Leben, Ramme – nur das Tor zählt (zählt als 3 Angreifer)
+var breaker_night := 9
+var hp_breaker := 150.0
+var breaker_speed := 1.3
+var gate_dps_breaker := 15.0
+var breaker_weight := 3
+var xp_breaker := 6
+# Schildträger: Schild nach vorn, Pfeile von vorn machen kaum Schaden
+var shield_night := 12
+var hp_shield := 70.0
+var shield_speed := 1.9
+var shield_damage := 14.0
+var shield_block_ranged := 0.25    # so viel Schaden kommt von vorn durch (Pfeile, Speer)
+var shield_block_hero := 0.5       # … bei Schlägen des Helden von vorn
+var gate_dps_shield := 5.0
+var xp_shield := 4
+# Aschkrähen: fliegen über die Mauer, holen je 1 Ware vom Lagerplatz und fliegen davon
+var crow_night := 7
+var hp_crow := 6.0
+var crow_speed := 6.0
+var crow_flock := 5                # so viele Krähen in einem Schwarm
+var crow_sturm_chance := 0.3       # in anderen Nächten (ab crow_night) kommt mit dieser Wahrscheinlichkeit ein Schwarm mit
+var crow_light_scare := 0.5        # je Sekunde im Licht einer Fackel/Feuerstelle im Dorf: so wahrscheinlich drehen sie ab
+var scarecrow_radius := 9.0        # m – so nah an einer Vogelscheuche drehen Krähen sofort ab
+var xp_crow := 1
+# Sturmleitern: zwei Träger stellen eine Leiter an die Mauer, nach ladder_raise s klettern Kriecher hinüber ins Dorf
+var ladder_night := 15
+var ladder_chance := 0.5           # Wahrscheinlichkeit für eine Leiter je Belagerung (ab ladder_two_night bis zu zwei)
+var ladder_two_night := 25
+var hp_ladder := 45.0
+var ladder_speed := 2.2
+var ladder_raise := 20.0           # s bis die Leiter steht
+var ladder_climbers := 4           # so viele Kriecher klettern hinüber …
+var ladder_climb_interval := 4.0   # … im Abstand von so vielen Sekunden
+var xp_ladder := 4
+# Fallen draußen vor der Mauer (gebaut wie kleine Wachtürme; am Morgen richten die Bewohner sie mit Material aus dem Lager wieder her)
+var trap_gap := 4.5                # m Mindestabstand zwischen zwei Fallen
+var trap_radius := 1.4             # m – so nah muss ein Gegner an die Mitte
+var spike_charges := 8             # Stachelgrube: hält so viele Gegner aus …
+var spike_damage := 12.0           # … Schaden beim Hineintreten (× Stärke des Gegners)
+var spike_slow := 0.45             # … darin laufen sie nur so schnell
+var snare_root := 3.0              # Fußangel: hält so viele Sekunden fest (Bosse ein Drittel)
+var snare_damage := 10.0
+var pitch_burn := 10.0             # Pechgraben: brennt so viele Sekunden …
+var pitch_dps := 8.0               # … Schaden pro Sekunde (× Stärke) und setzt in Brand
+var pitch_ignite_range := 7.0      # m – der Held (oder eine brennende Fackel/ein Wachturm) muss so nah sein, damit er Feuer fängt
+var cost_spikepit := 6             # Holz (+ Bretter)
+var cost_spikepit_boards := 2
+var cost_snare := 2                # Holz (+ Eisen)
+var cost_snare_iron := 2
+var cost_pitch := 3                # Holz (+ Bretter + Holzkohle)
+var cost_pitch_boards := 2
+var cost_pitch_coal := 3
+var cost_scarecrow := 3            # Holz (+ Flachs)
+var cost_scarecrow_flax := 2
 var enemy_power_per_day := 0.06    # Gegner werden jeden Tag stärker: Leben und Schaden +6 % je Tag (Tag 10: ×1,54, Tag 30: ×2,74, Tag 50: ×3,94; vorher 0,08 bei 10 Nächten)
 
 # --- Leuchtfeuer ------------------------------------------------------------

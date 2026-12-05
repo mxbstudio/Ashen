@@ -76,7 +76,19 @@ const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "granary": "Kornspei
 		"commons": "Gemeinschaftslager", "gatework": "Torverstärkung",
 		"orchard": "Obstgarten", "fishpond": "Fischteich", "pottery": "Töpferei", "festground": "Festplatz",
 		"herbgarden": "Kräutergarten", "alchemist": "Alchemist", "doghouse": "Hundehütte",
-		"cemetery": "Friedhof", "guardhouse": "Wachstube", "outpost": "Kleiner Wachturm"}
+		"cemetery": "Friedhof", "guardhouse": "Wachstube", "outpost": "Kleiner Wachturm",
+		"spikepit": "Stachelgrube", "snare": "Fußangel", "pitch": "Pechgraben", "scarecrow": "Vogelscheuche"}
+## Fallen draußen vor der Mauer (18. Chat) – gebaut wie kleine Wachtürme, ohne Arbeiter.
+const TRAPS := ["spikepit", "snare", "pitch"]
+
+
+static func is_trap(k: String) -> bool:
+	return TRAPS.has(k)
+
+
+## Steht draußen vor der Mauer (kleiner Wachturm, Fallen)?
+static func is_outside_kind(k: String) -> bool:
+	return k == "outpost" or TRAPS.has(k)
 var _rest_why := ""
 var _mill_wheel: Node3D            # Wassermühle: das Rad dreht sich                # Werkstätten (Etappe 8): warum sie gerade ruhen
 
@@ -327,6 +339,10 @@ static func base_cost(kind: String) -> int:
 		"mushroom": return Config.cost_mushroom
 		"tower": return Config.cost_tower
 		"outpost": return Config.cost_outpost
+		"spikepit": return Config.cost_spikepit
+		"snare": return Config.cost_snare
+		"pitch": return Config.cost_pitch
+		"scarecrow": return Config.cost_scarecrow
 		"workshop": return Config.cost_workshop
 		"carts": return Config.cost_carts
 		"tavern": return Config.cost_tavern
@@ -385,6 +401,12 @@ static func kind_cost(k: String, c := Vector2i.ZERO) -> Dictionary:
 	match k:
 		"tower": d["stein"] = Config.cost_tower_stone
 		"outpost": d["stein"] = Config.cost_outpost_stone
+		"spikepit": d["bretter"] = Config.cost_spikepit_boards
+		"snare": d["eisen"] = Config.cost_snare_iron
+		"pitch":
+			d["bretter"] = Config.cost_pitch_boards
+			d["holzkohle"] = Config.cost_pitch_coal
+		"scarecrow": d["flachs"] = Config.cost_scarecrow_flax
 		"cattle": d["lehm"] = Config.cost_cattle_clay
 		"pigsty": d["lehm"] = Config.cost_pigsty_clay
 		"bakery": d["stein"] = Config.cost_bakery_stone
@@ -579,7 +601,7 @@ func can_improve() -> bool:
 func needs_worker() -> bool:
 	return kind != "storehouse" and kind != "tavern" and kind != "shelter" and kind != "granary" and kind != "timber" \
 			and kind != "church" and kind != "commons" and kind != "festground" and kind != "doghouse" \
-			and kind != "cemetery"
+			and kind != "cemetery" and kind != "scarecrow" and not is_trap(kind)
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -790,6 +812,13 @@ func description(l := 1) -> String:
 				int(Config.bow_craft_seconds), Config.bow_wood_cost, Config.arrows_per_wood, int(Config.arrow_craft_seconds)]
 		"tower": return "Schaden %d · Reichweite %d m · alle %.1f s (braucht Bewohner)" % [
 				roundi(tower_damage(l)), roundi(tower_range(l)), tower_interval(l)]
+		"spikepit": return "Falle vor der Mauer: Gegner nehmen %d Schaden (wächst mit ihrer Stärke) und laufen darin langsam – hält %d Gegner aus, am Morgen repariert (%s)" % [
+				roundi(Config.spike_damage), Config.spike_charges, trap_repair_text("spikepit")]
+		"snare": return "Falle vor der Mauer: hält einen Gegner %d s fest (auch Brecher, Bosse kürzer) – am Morgen neu gespannt (%s)" % [
+				roundi(Config.snare_root), trap_repair_text("snare")]
+		"pitch": return "Falle vor der Mauer: fängt Feuer, wenn Gegner darin stehen und der Held, eine brennende Fackel oder ein Wachturm bis %d m nah ist – brennt %d s. Am Morgen neu gefüllt (%s)" % [
+				roundi(Config.pitch_ignite_range), roundi(Config.pitch_burn), trap_repair_text("pitch")]
+		"scarecrow": return "Verscheucht Aschkrähen bis %d m – sie rauben dann nichts vom Lagerplatz" % roundi(Config.scarecrow_radius)
 		"outpost": return "%d Turmwachen: jede schießt" % Config.outpost_guards + " in der Arbeitszeit von oben (Schaden %d · %d m), Fackel oben hält Gegner fern (Lichtfresser können sie löschen)" % [
 				roundi(Config.outpost_damage), roundi(Config.outpost_range)]
 	return ""
@@ -944,7 +973,9 @@ func _update_label() -> void:
 		t += "\nda: " + " · ".join(have)
 	if kind == "barn" and built:
 		t += "\nGarben da: %d" % int(input.get("garben", 0.0))
-	_set_label(t, 6.8 if kind == "church" else 4.6 if kind == "outpost" else 4.4 if kind == "tower" or kind == "timber" else (1.4 if has_cells() or kind == "garden" or kind == "claypit" else 3.2))
+	if is_trap(kind) and built:
+		t += "\n" + _trap_label()
+	_set_label(t, 6.8 if kind == "church" else 4.6 if kind == "outpost" else 4.4 if kind == "tower" or kind == "timber" else (1.4 if has_cells() or kind == "garden" or kind == "claypit" or is_trap(kind) else 3.2))
 
 
 ## Beschriftung über dem Gebäude (Wunsch Max, zwölfter Chat): erste Zeile = Name in Weiß, der Rest kleiner darunter.
@@ -1027,6 +1058,8 @@ func _build_house() -> void:
 		lt.light_energy = 1.6
 		lt.position = Vector3(0.8, 4.2, 0.8)
 		_house.add_child(lt)
+	elif is_trap(kind) or kind == "scarecrow":
+		_build_trap(wall, roof)
 	elif kind == "barn":
 		# Scheune: größer, hohes Dach, großes Tor zur Feuerseite, Garbenstapel davor
 		_add_box(Vector3(3.6, 2.4, 3.2), Vector3(0, 1.2, 0), wall)
@@ -1194,6 +1227,8 @@ func _build_house() -> void:
 				s.material_override = glow
 				s.position = Vector3(-0.8 + i * 0.6, 0.15, 1.8)
 				_house.add_child(s)
+	if is_trap(kind) or kind == "scarecrow":
+		return   # Fallen und Vogelscheuche: man (und Gegner) läuft darüber bzw. daran vorbei
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -2264,6 +2299,9 @@ func _process(delta: float) -> void:
 	if kind == "outpost":
 		_outpost_step(delta)
 		return
+	if is_trap(kind):
+		_trap_step(delta)
+		return
 	if kind != "tower" or not built or workers.is_empty():
 		return
 	_timer -= delta
@@ -2346,7 +2384,8 @@ func _exit_tree() -> void:
 
 ## Schatten (16. Chat): fertige, geschlossene Gebäude werfen einen Schatten (als Kreis angenähert, kürzere Seite × k).
 ## Felder, Gärten, Gehege, Teich, Festplatz, Friedhof und der offene kleine Wachturm nicht.
-const NO_SHADOW := ["garden", "claypit", "orchard", "fishpond", "herbgarden", "festground", "cemetery", "outpost", "apiary"]
+const NO_SHADOW := ["garden", "claypit", "orchard", "fishpond", "herbgarden", "festground", "cemetery", "outpost", "apiary",
+		"spikepit", "snare", "pitch", "scarecrow"]
 func shadow_radius() -> float:
 	if not built or has_cells() or is_stall() or NO_SHADOW.has(kind):
 		return 0.0
@@ -2429,3 +2468,207 @@ func watch_spot() -> Vector3:
 func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 	if is_instance_valid(target) and target.is_alive():
 		target.take_damage(amount, self)
+
+
+# --- Fallen und Vogelscheuche (18. Chat) ---------------------------------------------------------------
+# Fallen stehen draußen vor der Mauer und wirken in jeder Nacht (auch ohne Belagerung) auf Gegner, die darüber laufen
+# (nicht auf Krähen). Benutzte Fallen richten die Bewohner am nächsten Morgen wieder her – mit Material aus dem Lager
+# (fehlt es, bleibt die Falle kaputt, bis es da ist). Geprüft wird nur 4-mal pro Sekunde.
+var trap_charges := -1             # Stachelgrube: so viele Gegner hält sie noch aus; Fußangel/Pech: 1 = bereit, 0 = benutzt
+var _trap_tick := 0.0
+var _trap_inside := {}             # Gegner-ID -> true, solange er in der Grube steht (Schaden nur beim Hineintreten)
+var _pitch_t := 0.0                # Pechgraben brennt noch so viele Sekunden
+var _trap_day := -1                # an diesem Tag zuletzt repariert
+var _trap_parts: Array[Node3D] = []   # Spitzen / Bügel / Pechfläche (je nach Zustand sichtbar)
+var _flames: Array[MeshInstance3D] = []
+
+
+static func trap_max(k: String) -> int:
+	return Config.spike_charges if k == "spikepit" else 1
+
+
+## Material für die Reparatur am Morgen.
+static func trap_repair_cost(k: String) -> Dictionary:
+	match k:
+		"spikepit": return {"holz": 2}
+		"snare": return {"eisen": 1}
+		"pitch": return {"holzkohle": 1, "holz": 1}
+	return {}
+
+
+static func trap_repair_text(k: String) -> String:
+	var c := trap_repair_cost(k)
+	var parts := []
+	for g in c:
+		parts.append("%d %s" % [c[g], Goods.name_of(g)])
+	return " + ".join(parts)
+
+
+func trap_ready() -> bool:
+	return trap_charges > 0
+
+
+func _build_trap(wall: Material, roof: Material) -> void:
+	if trap_charges < 0:
+		trap_charges = trap_max(kind)
+	var dirt := StandardMaterial3D.new()
+	dirt.albedo_color = Color(0.17, 0.13, 0.1)
+	match kind:
+		"spikepit":
+			_add_box(Vector3(2.4, 0.03, 2.4), Vector3(0, 0.015, 0), dirt)
+			var spike := StandardMaterial3D.new()
+			spike.albedo_color = Color(0.5, 0.38, 0.22)
+			for i in 9:
+				var sp := _add_box(Vector3(0.1, 0.6, 0.1), Vector3(-0.7 + (i % 3) * 0.7, 0.2, -0.7 + (i / 3) * 0.7), spike)
+				sp.rotation.x = 0.25 * (1 if i % 2 == 0 else -1)
+				_trap_parts.append(sp)
+		"snare":
+			_add_box(Vector3(1.2, 0.02, 1.2), Vector3(0, 0.01, 0), dirt)
+			var iron := StandardMaterial3D.new()
+			iron.albedo_color = Color(0.42, 0.42, 0.46)
+			for sx in [-1, 1]:
+				var jaw := _add_box(Vector3(0.08, 0.18, 0.9), Vector3(sx * 0.3, 0.09, 0), iron)
+				_trap_parts.append(jaw)
+			_add_box(Vector3(0.7, 0.04, 0.12), Vector3(0, 0.03, 0), iron)
+			_add_box(Vector3(0.06, 0.06, 1.0), Vector3(0, 0.03, 0.9), iron)   # Kette zum Pflock
+			_add_box(Vector3(0.12, 0.35, 0.12), Vector3(0, 0.15, 1.4), wall)
+		"pitch":
+			_add_box(Vector3(2.6, 0.03, 1.4), Vector3(0, 0.015, 0), dirt)
+			var tar := StandardMaterial3D.new()
+			tar.albedo_color = Color(0.05, 0.04, 0.04)
+			tar.roughness = 0.2
+			_trap_parts.append(_add_box(Vector3(2.3, 0.04, 1.1), Vector3(0, 0.03, 0), tar))
+			_add_box(Vector3(0.5, 0.6, 0.5), Vector3(1.6, 0.3, 0.5), wall)   # Fass
+			var flame := StandardMaterial3D.new()
+			flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			flame.albedo_color = Color(1.0, 0.55, 0.15)
+			flame.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA   # leuchtet durch die Dunkelheit
+			for i in 5:
+				var f := _add_box(Vector3(0.3, 0.6, 0.3), Vector3(-0.9 + i * 0.45, 0.35, randf_range(-0.3, 0.3)), flame)
+				f.visible = false
+				_flames.append(f)
+		"scarecrow":
+			var cloth := StandardMaterial3D.new()
+			cloth.albedo_color = Color(0.45, 0.4, 0.3)
+			_add_box(Vector3(0.12, 2.4, 0.12), Vector3(0, 1.2, 0), wall)
+			_add_box(Vector3(1.6, 0.1, 0.1), Vector3(0, 1.8, 0), wall)
+			_add_box(Vector3(0.6, 0.9, 0.3), Vector3(0, 1.5, 0), cloth)
+			_add_box(Vector3(0.35, 0.35, 0.35), Vector3(0, 2.3, 0), cloth)
+			_add_box(Vector3(0.6, 0.06, 0.6), Vector3(0, 2.5, 0), roof)
+			_add_box(Vector3(0.3, 0.25, 0.3), Vector3(0, 2.65, 0), roof)
+	_show_trap()
+
+
+func _show_trap() -> void:
+	for p in _trap_parts:
+		if is_instance_valid(p):
+			p.visible = trap_ready() or kind == "pitch" and _pitch_t > 0.0
+	if kind == "snare":
+		for i in _trap_parts.size():
+			_trap_parts[i].rotation.z = (0.0 if trap_ready() else 1.2 * (1 if i == 0 else -1))
+		for p in _trap_parts:
+			p.visible = true
+
+
+func _trap_label() -> String:
+	match kind:
+		"spikepit":
+			return "%d/%d" % [trap_charges, trap_max(kind)] if trap_ready() else "kaputt – Reparatur am Morgen (%s)" % trap_repair_text(kind)
+		"snare":
+			return "gespannt" if trap_ready() else "ausgelöst – am Morgen neu gespannt (%s)" % trap_repair_text(kind)
+		"pitch":
+			if _pitch_t > 0.0:
+				return "brennt!"
+			return "gefüllt" if trap_ready() else "leer – am Morgen neu gefüllt (%s)" % trap_repair_text(kind)
+	return ""
+
+
+func _trap_step(delta: float) -> void:
+	if not built:
+		return
+	if _pitch_t > 0.0:
+		_pitch_t -= delta
+		for f in _flames:
+			f.scale.y = 0.7 + 0.5 * absf(sin(Time.get_ticks_msec() / 120.0 + f.position.x * 3.0))
+		if _pitch_t <= 0.0:
+			for f in _flames:
+				f.visible = false
+			_show_trap()
+			_update_label()
+	_trap_tick -= delta
+	if _trap_tick > 0.0:
+		return
+	_trap_tick = 0.25
+	var fort := get_parent()
+	# Am Morgen: wieder herrichten (mit Material aus dem Lager)
+	if not trap_ready() and _pitch_t <= 0.0 and fort.phase() == "work" and _trap_day != fort.day:
+		var cost := trap_repair_cost(kind)
+		var ok := true
+		for g in cost:
+			if fort.amount(g) < cost[g]:
+				ok = false
+		if ok:
+			for g in cost:
+				fort.add_good(g, -cost[g])
+			trap_charges = trap_max(kind)
+			_trap_day = fort.day
+			_show_trap()
+			_update_label()
+	if not trap_ready() and _pitch_t <= 0.0:
+		return
+	var r := Config.trap_radius + (0.4 if kind == "pitch" else 0.0)
+	var now_in := {}
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_alive() or e.flying:
+			continue
+		var d := Vector2(e.global_position.x - global_position.x, e.global_position.z - global_position.z).length()
+		if d > r + e.hit_radius * 0.5:
+			continue
+		var id: int = e.get_instance_id()
+		now_in[id] = true
+		match kind:
+			"spikepit":
+				e.slow(0.5)
+				if not _trap_inside.has(id) and trap_ready():
+					trap_charges -= 1
+					e.take_damage(Config.spike_damage * e.power, null)
+					if trap_charges <= 0:
+						_trap_day = fort.day if fort.phase() == "work" else -1
+						_show_trap()
+					_update_label()
+			"snare":
+				if trap_ready():
+					trap_charges = 0
+					e.root(Config.snare_root)
+					e.take_damage(Config.snare_damage * e.power, null)
+					Sfx.play_at("hit", global_position, -4.0)
+					_trap_day = fort.day if fort.phase() == "work" else -1
+					_show_trap()
+					_update_label()
+			"pitch":
+				if _pitch_t > 0.0:
+					e.take_damage(Config.pitch_dps * e.power * 0.25, null)
+					if e.is_alive():
+						e.ignite(Config.pitch_dps * 0.5 * e.power, 3.0)
+				elif trap_ready() and _pitch_can_ignite():
+					trap_charges = 0
+					_pitch_t = Config.pitch_burn
+					_trap_day = fort.day if fort.phase() == "work" else -1
+					for f in _flames:
+						f.visible = true
+					Sfx.play_at("slam", global_position, -6.0)
+					_show_trap()
+					_update_label()
+	_trap_inside = now_in
+
+
+## Fängt der Pechgraben Feuer? Der Held, eine brennende Fackel oder ein kleiner Wachturm mit Fackel in der Nähe.
+func _pitch_can_ignite() -> bool:
+	var p := global_position
+	var pl := get_tree().get_first_node_in_group("player")
+	if pl and pl.global_position.distance_to(p) < Config.pitch_ignite_range:
+		return true
+	for t in get_tree().get_nodes_in_group("torches") + get_tree().get_nodes_in_group("outpost_torches"):
+		if t.is_burning() and t.global_position.distance_to(p) < Config.pitch_ignite_range:
+			return true
+	return false

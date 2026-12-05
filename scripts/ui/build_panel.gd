@@ -417,6 +417,10 @@ func _desc(kind: String) -> String:
 		"workshop": return "1 Arbeitsplatz: Bögen (braucht Holz)"
 		"tavern": return "Bewohner essen hier besser"
 		"carts": return "1 Karrenfahrer: fährt große Ladungen (bis %d) – Ernte, Heu, Baumaterial. Mit Ochsen schneller" % Config.cart_capacity
+		"spikepit": return "Falle draußen vor der Mauer: Spitzen verletzen und bremsen (%d Gegner), am Morgen repariert" % Config.spike_charges
+		"snare": return "Falle draußen vor der Mauer: hält einen Gegner %d s fest – gut gegen Brecher" % roundi(Config.snare_root)
+		"pitch": return "Falle draußen vor der Mauer: fängt Feuer, wenn der Held oder eine Fackel nah ist (%d s Flammen)" % roundi(Config.pitch_burn)
+		"scarecrow": return "Im Dorf nah am Lagerplatz: verscheucht Aschkrähen (bis %d m)" % roundi(Config.scarecrow_radius)
 		"outpost": return "Draußen vor der Mauer (mit Abstand zueinander): bis zu %d Turmwachen schießen in der Arbeitszeit von oben, die Fackel hält Kriecher fern. Material wird hinausgetragen" % Config.outpost_guards
 		"tower": return "Zweiter Wachturm (zusätzlich zur Wachhaus-Ruine): mehr Plätze für Schützen, der Held kann hinauf. Am besten nah ans Tor"
 	return ""
@@ -493,6 +497,8 @@ func _start_placing(kind: String) -> void:
 		p = Vector3(-36, 0, 4)              # an die Solequelle
 	elif kind == "outpost" and player.global_position.z > -17.0:
 		p = Vector3(10, 0, -24)             # draußen vor der Mauer
+	elif Building.is_trap(kind) and player.global_position.z > -17.0:
+		p = Vector3(0, 0, -22)              # Falle: draußen auf dem Weg zum Tor
 	if kind == "road":
 		_free_pos = _clamp_area(p)
 		_road_cursor(_free_pos)
@@ -674,7 +680,7 @@ func _make_helpers() -> void:
 		return                         # Feld und Garten: nur die Fläche, kein Haus
 	var house := MeshInstance3D.new()
 	var hb := BoxMesh.new()
-	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(1.8, 3.4, 1.8) if _placing == "outpost" else Vector3(3.4, 2.0, 3.0)
+	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(1.8, 3.4, 1.8) if _placing == "outpost" else Vector3(2.4, 0.4, 2.4) if Building.is_trap(_placing) else Vector3(3.4, 2.0, 3.0)
 	house.mesh = hb
 	house.material_override = _ghost_mat
 	house.position.y = hb.size.y / 2.0

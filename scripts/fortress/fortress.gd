@@ -1278,6 +1278,8 @@ const UNLOCKS := {
 	"brewery": [["field"], ["claypit"]], "meadow": [["field"]], "flax": [["field"]],
 	"charcoal": [["claypit"]], "pottery": [["claypit"]], "pigsty": [["claypit"]],
 	"outpost": [["tower"]],
+	"spikepit": [["tower"], ["sawmill"]], "snare": [["tower"], ["smelter"]], "pitch": [["tower"], ["charcoal"], ["sawmill"]],
+	"scarecrow": [["field", "flax"]],
 	"mine": [["sawmill"]], "weaver": [["sawmill"], ["flax", "sheepfold"]], "apiary": [["sawmill"]],
 	"orchard": [["sawmill"]], "timber": [["sawmill"], ["claypit"]], "commons": [["sawmill"]],
 	"alchemist": [["herbgarden"], ["claypit"]],
@@ -1293,7 +1295,7 @@ const UNLOCKS := {
 ## Reihenfolge im Baumenü: grob wie früher die Stufen (Abschnittstitel, Arten)
 const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "doghouse", "cemetery", "fishpond"]],
 		["Felder und Vieh", ["field", "barn", "granary", "henhouse", "meadow", "flax", "cattle", "pigsty", "sheepfold", "claypit"]],
-		["Verteidigung", ["tower", "outpost", "guardhouse"]],
+		["Verteidigung", ["tower", "outpost", "guardhouse", "spikepit", "snare", "pitch", "scarecrow"]],
 		["Essen und Trinken", ["bakery", "brewery", "herbgarden", "alchemist", "butcher", "smokehouse", "dairy", "saltworks"]],
 		["Werkzeug und Bau", ["sawmill", "charcoal", "pottery", "mine", "smelter", "smithy", "quarry", "mill", "timber"]],
 		["Textil und Gemeinschaft", ["weaver", "tannery", "apiary", "orchard", "church", "commons", "festground"]]]
@@ -1302,7 +1304,8 @@ const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehous
 		"sawmill", "charcoal", "mine", "smelter", "smithy", "timber",
 		"butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks",
 		"quarry", "mill", "tannery", "apiary", "church", "commons",
-		"orchard", "fishpond", "pottery", "festground", "doghouse", "herbgarden", "alchemist", "cemetery", "guardhouse", "outpost"]
+		"orchard", "fishpond", "pottery", "festground", "doghouse", "herbgarden", "alchemist", "cemetery", "guardhouse", "outpost",
+		"spikepit", "snare", "pitch", "scarecrow"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
 
@@ -1346,8 +1349,9 @@ func _update_solid() -> void:
 	_solid.clear()
 	var m := 0.3                     # so viel Abstand halten sie zur Wand
 	for b in buildings:
-		if not b.built or b.has_cells() or b.kind == "garden" or b.kind == "claypit" or b.kind == "festground":
-			continue
+		if not b.built or b.has_cells() or b.kind == "garden" or b.kind == "claypit" or b.kind == "festground" \
+				or BuildingScript.is_trap(b.kind):
+			continue   # Fallen: man läuft darüber
 		var fp: Vector2 = b.footprint() / 2.0
 		if b.kind == "tower" or b.kind == "outpost":
 			fp = Vector2(1.0, 1.0)
@@ -1421,11 +1425,11 @@ const OUTPOST_MAX := Vector2(28, -17)
 
 
 func area_min(kind: String) -> Vector2:
-	return OUTPOST_MIN if kind == "outpost" else BUILD_MIN
+	return OUTPOST_MIN if BuildingScript.is_outside_kind(kind) else BUILD_MIN
 
 
 func area_max(kind: String) -> Vector2:
-	return OUTPOST_MAX if kind == "outpost" else BUILD_MAX
+	return OUTPOST_MAX if BuildingScript.is_outside_kind(kind) else BUILD_MAX
 
 
 ## Kleine Wachtürme (Baustellen mitgezählt).
@@ -1463,10 +1467,39 @@ func _outpost_blocker(p: Vector3) -> String:
 	return ""
 
 
+## Falle (18. Chat): draußen vor der Mauer, gern auf dem Weg zum Tor – nur nicht direkt davor (dort steht man am Tor).
+func _trap_blocker(p: Vector3, kind: String) -> String:
+	if not kind_unlocked(kind):
+		return kind_needs_text(kind)
+	if p.x < OUTPOST_MIN.x or p.x > OUTPOST_MAX.x or p.z < OUTPOST_MIN.y or p.z > OUTPOST_MAX.y:
+		return "nur draußen vor der Mauer (nicht zu weit weg)"
+	if p.z > -16.0:
+		return "zu nah an der Mauer"
+	if Vector2(p.x, p.z).distance_to(Vector2(WorldScript.BEACON_POS.x, WorldScript.BEACON_POS.z)) < 5.0:
+		return "zu nah am Leuchtfeuer"
+	for b in buildings:
+		var d := Vector2(b.position.x - p.x, b.position.z - p.z).length()
+		if BuildingScript.is_trap(b.kind) and d < Config.trap_gap:
+			return "zu nah an der nächsten Falle"
+		if b.kind == "outpost" and d < 3.0:
+			return "zu nah am kleinen Wachturm"
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.2, 2.0, 2.2)
+	q.shape = box
+	q.transform = Transform3D(Basis(), p + Vector3(0, 1.0, 0))
+	q.collision_mask = 1
+	if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+		return "hier steht ein Baum oder Fels"
+	return ""
+
+
 ## Darf hier ein neues Gebäude stehen? "" = ja, sonst der Grund. half = halbe Größe (Feld), sonst 2 × 2 Rasterfelder.
 func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
 	if kind == "outpost":
 		return _outpost_blocker(p)
+	if BuildingScript.is_trap(kind):
+		return _trap_blocker(p, kind)
 	var r := _rect_of(p)
 	if half != Vector2.ZERO:
 		r = [p.x - half.x, p.z - half.y, p.x + half.x, p.z + half.y]
