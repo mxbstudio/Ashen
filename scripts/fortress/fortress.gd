@@ -520,6 +520,7 @@ func advance(dt: float) -> void:
 		_auto_jobs()
 		house_animals()
 		_unlock_step()
+		_fill_empty_huts()
 	_clock_step(dt)
 	_needs_step(dt)
 	_goods_step(dt)
@@ -2739,6 +2740,8 @@ func children_of(r: Node3D) -> int:
 
 ## Bauplatz für diesen Bewohner (sein reservierter, sonst ein freier – der wird reserviert).
 func hut_for(r: Node3D) -> Node3D:
+	if r.house != null:
+		return null                  # wohnt schon (z. B. in ein leeres Haus gezogen, 17. Chat)
 	for h in huts:
 		if h.claimed_by == r and not h.built:
 			return h
@@ -2747,6 +2750,45 @@ func hut_for(r: Node3D) -> Node3D:
 			h.claimed_by = r
 			return h
 	return null
+
+
+## Leere Häuser (Wunsch Max, 17. Chat): Sind alle Erwachsenen eines Hauses gestorben (oder fortgegangen), zieht ein
+## Bewohner ohne Haus ein – Paare zuerst, sein Partner zieht mit. Leben dort nur noch Kinder, kümmert er sich um sie.
+## Holz, das er schon für ein eigenes Haus gehackt hatte, bringt er ins Lager.
+func _fill_empty_huts() -> void:
+	for h in huts:
+		if not h.built or h.adults() > 0:
+			continue
+		var homeless := residents.filter(func(x): return x.house == null and not x.is_child() and x.is_alive())
+		if homeless.is_empty():
+			return
+		var pick: Node3D = homeless[0]
+		for x in homeless:
+			if x.bond_kind == "Paar":
+				var p0: Node3D = find_resident(x.bond_name)
+				if p0 and p0.house == null:
+					pick = x
+					break
+		var kids: int = h.residents.size()
+		_move_into(pick, h)
+		var p: Node3D = find_resident(pick.bond_name) if pick.bond_kind == "Paar" else null
+		if p and p.house == null and not p.is_child():
+			_move_into(p, h)
+			message.emit("%s und %s ziehen in ein leeres Haus%s." % [pick.res_name, p.res_name, " und kümmern sich um die Kinder" if kids > 0 else ""])
+		else:
+			message.emit("%s zieht in ein leeres Haus%s." % [pick.res_name, " und kümmert sich um die Kinder" if kids > 0 else ""])
+		Sfx.play_at("gate", h.global_position, -4.0, 0.0)
+
+
+func _move_into(r: Node3D, h: Node3D) -> void:
+	for o in huts:
+		if o.claimed_by == r and not o.built:
+			o.claimed_by = null        # sein angefangener Bauplatz wird wieder frei
+	if r.house_wood > 0:
+		add_good("holz", r.house_wood)
+		r.house_wood = 0
+	r.house = h
+	h.move_in(r)
 
 
 ## Haus fertig: der Bewohner (und sein Partner, falls der noch keins hat) zieht ein.

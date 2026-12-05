@@ -154,6 +154,15 @@ func move_in(r: Node3D) -> void:
 	update_label()
 
 
+## Erwachsene, die hier wohnen (0 = leeres Haus, auch wenn noch Kinder darin leben).
+func adults() -> int:
+	var n := 0
+	for r in residents:
+		if is_instance_valid(r) and not r.is_queued_for_deletion() and not r.is_child():
+			n += 1
+	return n
+
+
 func move_out(r: Node3D) -> void:
 	residents.erase(r)
 	update_label()
