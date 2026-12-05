@@ -128,12 +128,12 @@ func my_recipe() -> Dictionary:
 	if (kind == "smithy" or kind == "tannery") and fort and fort.has_method("gear_next"):
 		# Ausrüstung für den Held (bestellt im Menü „Talente“) geht vor
 		var gin: Dictionary = fort.gear_next_in(kind)
-		if not gin.is_empty():
+		if not gin.is_empty() and not _lacks_own_output(fort, gin):
 			return {"in": gin, "out": "ruestung", "n": 1,
 					"secs": recipe(kind)["secs"] * Config.gear_craft_factor}
 		# 15. Chat: bestellte Ausrüstung für Patrouillen und Wachen
 		var wg: String = fort.watch_next(kind)
-		if wg != "":
+		if wg != "" and not _lacks_own_output(fort, GearData.WATCH[wg]["in"]):
 			return {"in": GearData.WATCH[wg]["in"], "out": wg, "n": 1, "secs": recipe(kind)["secs"] * Config.gear_craft_factor}
 	if kind == "smithy" and fort and fort.has_method("lanterns_wanted") and fort.lanterns_wanted() > 0:
 		# elfter Chat: bestellte Laternen für die Fackeln
@@ -145,6 +145,13 @@ func my_recipe() -> Dictionary:
 	if kind == "quarry" and fort and fort.has_method("millstones_wanted") and fort.millstones_wanted() > 0.0:
 		return {"in": {}, "out": "muehlstein", "n": 1, "secs": Config.quarry_seconds * Config.millstone_stone}
 	return recipe(kind)
+
+
+## Fehler (16. Chat, Max: „Gerberei: Leder fehlt“): Braucht eine Bestellung genau die Ware, die diese Werkstatt selbst
+## herstellt (Gerberei: Leder für Stiefel/Handschuhe/Lederwams), und ist davon nicht genug da, macht sie zuerst diese Ware.
+func _lacks_own_output(fort: Node, need: Dictionary) -> bool:
+	var own: String = recipe(kind).get("out", "")
+	return own != "" and need.has(own) and fort.amount(own) + input.get(own, 0.0) + incoming.get(own, 0.0) < need[own]
 
 
 func is_crafter() -> bool:

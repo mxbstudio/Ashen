@@ -15,9 +15,9 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Erledigt (16. Chat): Schatten „Weg 2“** – siehe Abschnitt „Schatten Weg 2“ unten. **Zuerst Max fragen:** Wie sehen die
-Schatten aus (Breite, Weichheit), **FPS am Handy mit Schatten an/aus** (Werte-Menü „Schatten an“, „Schatten: Lichter im
-Bild“)? Sollen auch Mauer, Tor und Ruinen Schatten werfen (bisher nicht)?
+**Erledigt (16. Chat): Schatten „Weg 2“** – siehe Abschnitt „Schatten Weg 2“ unten. Max: „Schatten ist super so.“
+Noch offen: FPS am Handy mit Schatten an/aus? Sollen auch Mauer, Tor und Ruinen Schatten werfen (bisher nicht)?
+**Fehler behoben (16. Chat, #178):** Gerberei zeigte „Leder fehlt“ und blieb stehen – siehe Abschnitt unten.
 Max (16. Chat): Test-Modus „Nur Blickfeld sichtbar“ **bleibt an**.
 
 **Noch offen aus dem 15. Chat:**
@@ -630,6 +630,14 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Fehler: Gerberei „Leder fehlt“ (Rückmeldung Max, 5.12., sechzehnter Chat) – #178
+War bei der Gerberei Ausrüstung bestellt (Lederstiefel, Lederhandschuhe, Lederwams), wollte sie zuerst die Ausrüstung
+machen – die braucht aber Leder, das nur die Gerberei selbst herstellt: sie wartete für immer. Jetzt
+(`building._lacks_own_output()` in `my_recipe()`): fehlt einer Bestellung genau die eigene Ware der Werkstatt, macht sie
+zuerst diese (Gerberei gerbt Leder aus Häuten + Salz), danach die Ausrüstung. Gilt genauso für die Schmiede (falls eine
+Bestellung Werkzeug bräuchte) und für bestellte Wach-Ausrüstung. Geprüft mit Testskript (Lager 0 Leder → Leder-Rezept,
+5 Leder → Stiefel).
 
 ### Schatten „Weg 2“ (Wunsch Max, 5.12., sechzehnter Chat) – #177
 Max: „Bäume werfen Schatten in der Dunkelheit selbst – hinter einem Baum ist es so dunkel wie ohne Licht, und das zählt
