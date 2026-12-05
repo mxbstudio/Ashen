@@ -668,6 +668,12 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
 
+### Ranken aus (Max, 5.12., 19. Chat) – #202
+Max: „Es waren die Ranken (der schwarze Schleier). Ich hab sie ausgemacht, sie können auch ausbleiben.“ →
+`look_tendrils` Standard **aus** (im Werte-Menü wieder einschaltbar). Die Änderung aus #201 (kein Blickfeld-Schleier im
+Licht, Tag heller) war damit nicht der eigentliche Wunsch – **Max fragen, ob sie bleiben soll oder zurück.**
+Asche: Max „wirkt nicht wirklich 3D“ – Erklärung + Vorschlag echte 3D-Partikel im Chat, Antwort offen.
+
 ### Kein schwarzer Schleier, wenn der Held im Licht steht (Max, 5.12., 19. Chat) – #201
 Max: „Um den Spieler ist noch der schwarze Schleier zu sehen – den soll man nur sehen, wenn er im Dunkeln ist.“
 Ursache: Das Blickfeld (180°, Test „Nur Blickfeld sichtbar“) machte auch am Feuer und am Tag alles hinter dem Helden

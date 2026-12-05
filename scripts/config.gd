@@ -886,7 +886,7 @@ var village_sight := true          # 16. Chat (Max): Sicht und Schatten auch im 
 var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
 # Dunkelheits-Look (Wunsch Max, 19. Chat: nur Optik, rauchig-braun-schwarz) – je Baustein an/aus (bei Ruckeln am Handy aus)
 var look_smoke := true             # lebende Schwaden in der Dunkelheit
-var look_tendrils := true          # Ranken greifen vom Rand ins Licht (mit Wahnsinn gieriger)
+var look_tendrils := false         # Ranken greifen vom Rand ins Licht (mit Wahnsinn gieriger) – 19. Chat: Max „können ausbleiben“
 var look_colors := true            # Lichtfarben je Lichtart: Kern gold, Mitte orange, Rand tiefrot
 var look_ash_fall := 0.45          # m/s – so schnell rieselt die Asche herab (wie Schnee)
 var look_ash := true               # Asche und Glut in der Luft (nur im Licht sichtbar, am Tag schwach überall)
