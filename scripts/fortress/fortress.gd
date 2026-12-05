@@ -2778,6 +2778,36 @@ func _fill_empty_huts() -> void:
 		else:
 			message.emit("%s zieht in ein leeres Haus%s." % [pick.res_name, " und kümmert sich um die Kinder" if kids > 0 else ""])
 		Sfx.play_at("gate", h.global_position, -4.0, 0.0)
+	# Wohnt dort nur noch ein Erwachsener (Wunsch Max, 17. Chat), zieht einer ohne Haus dazu – sein Partner zuerst,
+	# sonst jemand ohne Partner (Paare ohne Haus warten auf ein ganzes leeres Haus).
+	for h in huts:
+		if not h.built or h.adults() != 1:
+			continue
+		var host: Node3D = null
+		for x in h.residents:
+			if is_instance_valid(x) and not x.is_child():
+				host = x
+		if host == null:
+			continue
+		var pick: Node3D = null
+		if host.bond_kind == "Paar":
+			var p1: Node3D = find_resident(host.bond_name)
+			if p1 and p1.house == null and not p1.is_child():
+				pick = p1
+		if pick == null:
+			for x in residents:
+				if x.house != null or x.is_child() or not x.is_alive():
+					continue
+				var xp: Node3D = find_resident(x.bond_name) if x.bond_kind == "Paar" else null
+				if xp != null:
+					continue             # hat einen Partner – lieber zusammen in ein leeres Haus
+				pick = x
+				break
+		if pick == null:
+			continue
+		_move_into(pick, h)
+		message.emit("%s zieht zu %s ins Haus." % [pick.res_name, host.res_name])
+		Sfx.play_at("gate", h.global_position, -4.0, 0.0)
 
 
 func _move_into(r: Node3D, h: Node3D) -> void:

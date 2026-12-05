@@ -1,4 +1,4 @@
-[gd_scene load_steps=36 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world.gd" id="2"]
@@ -32,6 +32,7 @@
 [ext_resource type="Script" path="res://scripts/ui/zoom_buttons.gd" id="41"]
 [ext_resource type="Script" path="res://scripts/ui/gate_button.gd" id="42"]
 [ext_resource type="Script" path="res://scripts/ui/talent_panel.gd" id="43"]
+[ext_resource type="Script" path="res://scripts/ui/gather_button.gd" id="44"]
 
 [sub_resource type="Environment" id="Env_1"]
 background_mode = 1
@@ -132,6 +133,10 @@ fortress = NodePath("../../Fortress")
 
 [node name="ClimbButton" type="Button" parent="UI" node_paths=PackedStringArray("player")]
 script = ExtResource("22")
+player = NodePath("../../Player")
+
+[node name="GatherButton" type="Button" parent="UI" node_paths=PackedStringArray("player")]
+script = ExtResource("44")
 player = NodePath("../../Player")
 
 [node name="GateButton" type="Button" parent="UI" node_paths=PackedStringArray("player", "fortress", "siege")]
