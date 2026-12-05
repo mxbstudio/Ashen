@@ -11,7 +11,7 @@ var _joy_index := -1
 var _joy_center := Vector2.ZERO
 var _joy_vec := Vector2.ZERO
 var _button_touch := {}     # Touch-Nummer -> Aktion ("dash"/"potion")
-var _pressed := {"dash": false, "potion": false, "auto": false}
+var _pressed := {"dash": false, "potion": false, "auto": false, "ult": false}
 
 
 func _ready() -> void:
@@ -33,13 +33,19 @@ func button_center(action: String) -> Vector2:
 			# links neben dem Trank (ohne Trank-Knopf auf dessen Platz)
 			var shift := r * 1.6 if actions().has("potion") else 0.0
 			return Vector2(right - r - 40 - r * 2.0 - shift, s.y - r * 0.7 - 30)
+		"ult":
+			# Ultimate „Morgengrauen“ (20. Chat): über dem Dash-Knopf
+			return Vector2(right - r - 40, s.y - r - 40 - r - r * 0.7 - 24)
 	return Vector2.ZERO
 
 
 ## Runde Knöpfe rechts unten (Trank nur, wenn es Tränke gibt).
 func actions() -> Array:
 	var pl := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
-	return ["dash", "potion", "auto"] if pl != null and pl.potions_on() else ["dash", "auto"]
+	var out := ["dash", "potion", "auto"] if pl != null and pl.potions_on() else ["dash", "auto"]
+	if pl != null and pl.combat.ult_unlocked():
+		out.append("ult")
+	return out
 
 
 var _n_actions := -1
@@ -51,11 +57,15 @@ func _process(delta: float) -> void:
 	_check_t -= delta
 	if _check_t > 0.0:
 		return
-	_check_t = 1.0
+	_check_t = 0.5
 	var n := actions().size()
 	if n != _n_actions:
+		if n > _n_actions and _n_actions >= 0 and actions().has("ult"):
+			get_tree().call_group("hud", "toast", "Neu: Morgengrauen – runder Knopf über „Dash“ (Taste U)", 6.0)
 		_n_actions = n
 		queue_redraw()
+	elif actions().has("ult"):
+		queue_redraw()   # Abklingzeit anzeigen
 
 
 func button_radius(action: String) -> float:
@@ -96,6 +106,10 @@ func _on_touch_down(index: int, pos: Vector2) -> void:
 		return
 	for action in actions():
 		if pos.distance_to(button_center(action)) <= button_radius(action) * 1.2:
+			if action == "ult":
+				_fire_ult()
+				get_viewport().set_input_as_handled()
+				return
 			if action == "auto":
 				toggle_auto()          # Schalter, keine gedrückte Taste
 				get_viewport().set_input_as_handled()
@@ -126,9 +140,19 @@ func toggle_auto() -> void:
 	queue_redraw()
 
 
+func _fire_ult() -> void:
+	var pl := get_tree().get_first_node_in_group("player")
+	if pl and pl.is_alive():
+		pl.combat.ultimate()
+		queue_redraw()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("auto_attack") and not get_tree().paused:
 		toggle_auto()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ultimate") and not get_tree().paused:
+		_fire_ult()
 		get_viewport().set_input_as_handled()
 
 
@@ -197,6 +221,12 @@ func _draw() -> void:
 		var a := 0.75 if _pressed[action] else IDLE_ALPHA
 		var col := Color(1, 0.75, 0.4, a) if action == "dash" else Color(0.6, 0.9, 0.6, a)
 		var label := "Dash" if action == "dash" else "Trank"
+		if action == "ult":
+			var pl := get_tree().get_first_node_in_group("player")
+			var cd: float = pl.combat.ult_cooldown_left() if pl else 0.0
+			a = 0.35 if cd > 0.0 else 0.7
+			col = Color(0.6, 0.6, 0.6, a) if cd > 0.0 else Color(1.0, 0.95, 0.65, a)
+			label = "Morgen-\ngrauen" if cd <= 0.0 else "%d s" % ceili(cd)
 		if action == "auto":
 			var m := _auto_mode()
 			a = 0.45 if m == "Aus" else 0.6
@@ -206,18 +236,18 @@ func _draw() -> void:
 		draw_arc(c, br, 0, TAU, 48, col, 3.0)
 		var fs := 30 if action == "dash" else 24
 		var ts := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
-		if action == "auto":
-			fs = 20
+		if action == "auto" or (action == "ult" and label.contains("\n")):
+			fs = 20 if action == "auto" else 17
 			ts = font.get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 			draw_multiline_string(font, c + Vector2(-ts.x / 2.0, -ts.y / 2.0 + fs * 0.85), label,
 					HORIZONTAL_ALIGNMENT_CENTER, ts.x, fs, -1, Color(1, 1, 1, 0.85))
 		else:
 			draw_string(font, c + Vector2(-ts.x / 2.0, ts.y / 4.0), label,
 					HORIZONTAL_ALIGNMENT_CENTER, -1, fs, Color(1, 1, 1, 0.85))
-		var hint := UiStyle.key_hint({"dash": "Leertaste", "potion": "1", "auto": "V"}[action]).strip_edges()
+		var hint := UiStyle.key_hint({"dash": "Leertaste", "potion": "1", "auto": "V", "ult": "U"}[action]).strip_edges()
 		if hint != "":
 			var hs := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_CENTER, -1, 16)
-			var hy := (br + 18.0) if action == "auto" else (ts.y / 4.0 + 24)
+			var hy := (br + 18.0) if action == "auto" or action == "ult" else (ts.y / 4.0 + 24)
 			draw_string(font, c + Vector2(-hs.x / 2.0, hy), hint,
 					HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(1, 1, 1, 0.5))
 

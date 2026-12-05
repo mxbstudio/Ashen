@@ -782,6 +782,31 @@ Max' Wahl aus dem Entwurf: **nur Optik** (Sicht-Regeln im Spiel unverändert), B
 - Geprüft mit Testbildern (Godot 4.7.2, Xvfb, Compatibility): Nacht am Tor, Lagerfeuer mit Wahnsinn 95, Tag; keine
   Skriptfehler. Testszene `tests/shot.tscn` + `tests/shots.sh` (nicht im Git).
 
+### Mehr Skills: 11 neue + Ultimate „Morgengrauen“ (Wunsch Max, 5.12., 20. Chat, Option A) – Max: „alle rein, auch die Ultimate“
+Erscheinen wie alle Skills in den Level-Auswahlen (dunkle nur bei Wahnsinn). Neue Zustände: **verlangsamt** (aschgrau)
+und **gefesselt** (golden) – nutzen `slow()`/`root()` der Fallen (Bosse nur ⅓ gefesselt). Werte in `config.gd`
+(Abschnitt „Neue Skills“), wichtigste im Werte-Menü. Neue Dateien: `scripts/skills/ash_storm.gd`, `ember_seed.gd`, `dawn_light.gd`.
+| Skill | Art | Wirkung | Kombo | Abzweigung a / b |
+|---|---|---|---|---|
+| Kettenhaken | Angriff, Klinge | zieht den ersten Gegner heran, 1,5 s erschüttert | → Sichel zerschmettert | Enterhaken (du zu ihm) / Doppelkette (2 Ziele) |
+| Aschesturm | Angriff, Feuer | Wirbel 3 m, 3 s, 6 Schaden/s, verlangsamt; nur einer zur Zeit | Brand springt im Sturm über | Wanderwirbel (folgt dir) / Feuersturm (×1,5 Radius) |
+| Sense des Mondes | Angriff, Schatten (dunkel) | 200°-Hieb, nur 1 getroffen = doppelt, +3 Wahn | gegen Verängstigte ×1,75 („Mondsichel!“) | Rückhieb (60 %) / Mondhunger (+2 Leben je Treffer) |
+| Glutsaat | Angriff, Feuer | 3 Samen vor dir, explodieren bei Berührung (Brand), höchstens 9 | Glockenschlag zündet alle („Glutkette!“) | Streusaat (5 kleine) / Glutkern (1 großer, ×2) |
+| Fessellicht | Angriff, Licht | fesselt 1,5 s, senkt Wahn | Bogen auf Gefesselte = markiert („Lichtmal!“) | Lichtkette (2. Ziel) / Bannstrahl (3 s) |
+| Hast | Modifikator | nächster Angriff/Segen sofort | – | Eile (2× halbe Zeit) / Flinke Füße (+30 % Tempo 3 s) |
+| Splitter | Modifikator | erster Treffer springt auf 2 Gegner (je 40 %) | – | Scherbenregen (4 × 25 %) / Spaltsplitter (erschüttern) |
+| Blutmond | Modifikator, dunkel | 30 % Lebensraub, +3 Wahn | – | Blutband (heilt Verbündete) / Roter Mond (60 %, −5 Leben) |
+| Grabgeläut | Aura | Tod in 7 m → Schockwelle 2,5 m um den Toten (Ketten) | – | Dröhnen (erschüttert) / Totenruhe (−2 Wahn) |
+| Fackelträger | Segen | 8 s Laternenkreis +60 % (echtes Licht), Verbündete darin −30 % Schaden | – | Glutbote (zündet Fackeln neu) / Brennender Kreis |
+| Letzter Wall | Segen | 12 s: fällt ein Verbündeter in 9 m unter 20 %, ist er 2 s unverwundbar | – | Eigener Wall (auch du) / Wiedergeburt (volle Heilung, Ausholen ×2) |
+- Name „Grabgeläut“ statt „Totenglocke“ (so heißt schon ein Talisman).
+- **Ultimate „Morgengrauen“:** ab Heldenstufe 10 runder Knopf über „Dash“ (Taste **U**), zeigt die Abklingzeit (120 s).
+  5 s lang echtes Licht 10 m um den Helden (zählt für Sicht und Logik, mit hellem Szenenlicht), alle Gegner darin
+  fliehen, −10 Wahnsinn. Kein Feld in der Leiste. Abklingzeit wird nicht gespeichert (nach dem Laden sofort bereit).
+- Geprüft: automatischer Test aller Skills × Abzweigungen gegen Kriecher (keine Fehler, Zustände greifen), Testbild
+  „Morgengrauen“ nachts. Gefunden und behoben: Hast + Aschesturm stapelte viele Stürme.
+- **Balance noch ungetestet** (Max spielt es).
+
 ### Dunkelheits-Look abrunden: kaltes Licht + Funken (Wunsch Max, 5.12., 20. Chat, Option D)
 - **Kaltes Licht (nur Bild):** Kirche (gebaut, 7 m, kalt-blau), Runensteine (in ihrer Runenfarbe, pulsierend, 4 m),
   Schreine (violett, 4 m), Runen am Boden (1,8 m) und **Segen** (Weckruf um den Helden, Handauflegen/Quell an den

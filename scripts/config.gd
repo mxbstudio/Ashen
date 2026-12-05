@@ -704,6 +704,49 @@ var xp_lost := 5
 # --- Stufenaufstieg --------------------------------------------------------
 var xp_first_level := 8            # EP für Stufe 2
 var xp_level_step := 6             # jede weitere Stufe braucht so viel mehr
+# Neue Skills (20. Chat, Wunsch Max) – Werte zum Einstellen
+var cast_hook := 0.9
+var hook_damage := 7.0
+var hook_range := 9.0              # m
+var hook_stagger := 1.5            # s erschüttert nach dem Heranziehen
+var cast_ashstorm := 1.2
+var ashstorm_radius := 3.0         # m
+var ashstorm_time := 3.0           # s
+var ashstorm_dps := 6.0            # Schaden je Sekunde im Sturm
+var ashstorm_slow := 0.8           # s verlangsamt (wird im Sturm laufend erneuert)
+var cast_scythe := 1.0
+var scythe_damage := 13.0
+var scythe_range := 2.8            # m
+var scythe_madness := 3.0          # Wahnsinn je Hieb
+var scythe_fear_crit := 1.75       # gegen Verängstigte
+var cast_seeds := 0.9
+var seeds_damage := 10.0
+var seeds_radius := 1.8            # m Explosion
+var seeds_life := 15.0             # s liegen sie
+var cast_bind := 0.8
+var bind_damage := 6.0
+var bind_time := 1.5               # s gefesselt
+var haste_slow_share := 0.5        # Hast „Eile“: Ausholen × 0,5
+var splinter_share := 0.4          # Splitter: Anteil des Schadens
+var splinter_range := 5.0          # m um das Ziel
+var bloodmoon_steal := 0.3
+var bloodmoon_madness := 3.0
+var knell_range := 7.0             # m um den Helden – dort zählt ein Tod
+var knell_radius := 2.5            # m Schockwelle
+var knell_damage := 7.0
+var cast_torchbearer := 1.0
+var torchbearer_time := 8.0        # s
+var torchbearer_bonus := 0.6       # Laternenkreis +60 %
+var torchbearer_armor := 0.3       # Verbündete im Kreis nehmen 30 % weniger Schaden
+var cast_laststand := 1.4
+var laststand_time := 12.0         # s wacht der Segen
+var laststand_radius := 9.0        # m
+var laststand_guard := 2.0         # s unverwundbar
+var ult_level := 10                # Ultimate „Morgengrauen“ ab dieser Heldenstufe
+var ult_cooldown := 120.0          # s
+var ult_time := 5.0                # s taghell
+var ult_radius := 10.0             # m
+var ult_madness := 10.0            # senkt den Wahnsinn
 var max_skill_level := 5           # Skills können bis Stufe 5 verbessert werden
 var extra_slot_levels := [6, 11]    # bei diesen Hüter-Stufen kommt ein weiteres Feld dazu
 
@@ -1026,6 +1069,7 @@ func _setup_input() -> void:
 	_bind("interact", [KEY_E])        # Bauen / Verbessern / Fackel
 	_bind("interact2", [KEY_F])       # Turm besteigen / Schnellreise
 	_bind("auto_attack", [KEY_V])     # Leiste: Normal → Dauer → Aus (17. Chat)
+	_bind("ultimate", [KEY_U])        # Ultimate „Morgengrauen“ (20. Chat)
 	_bind("gather", [KEY_C])          # Sammeln an/aus (17. Chat: nicht mehr automatisch)
 	_bind("gate_upgrade", [KEY_T])    # Tor verstärken (vorher auch F – lag mit der Schnellreise auf einem Platz)
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)

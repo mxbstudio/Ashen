@@ -399,6 +399,10 @@ func _update_visuals(delta: float) -> void:
 			_mats[i].albedo_color = _base_colors[i].lerp(Color(0.9, 0.3, 1.0), 0.45)
 		elif _stagger_t > 0.0:
 			_mats[i].albedo_color = _base_colors[i].lerp(Color(0.6, 0.8, 1.0), 0.45)
+		elif _root_t > 0.0:
+			_mats[i].albedo_color = _base_colors[i].lerp(Color(1.0, 0.92, 0.55), 0.55)   # gefesselt: goldenes Licht
+		elif _slow_t > 0.0:
+			_mats[i].albedo_color = _base_colors[i].lerp(Color(0.45, 0.42, 0.4), 0.45)   # verlangsamt: aschgrau
 		else:
 			_mats[i].albedo_color = _base_colors[i]
 	# Augen: im Dunkeln grell rot (= stärker), im Licht matter
@@ -598,6 +602,19 @@ func root(t: float) -> void:
 	if is_in_group("boss"):
 		t /= 3.0
 	_root_t = maxf(_root_t, t)
+
+
+# --- Zustände der neuen Skills (20. Chat): verlangsamt (Aschesturm), gefesselt (Fessellicht) ---
+func is_slowed() -> bool:
+	return _slow_t > 0.0
+
+
+func is_rooted() -> bool:
+	return _root_t > 0.0
+
+
+func is_frightened() -> bool:
+	return _fear_t > 0.0
 
 
 # --- Einbruch ins Lager ------------------------------------------------------------

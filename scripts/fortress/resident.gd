@@ -460,6 +460,13 @@ func set_zone_job(id: String, kind: String, auto := false) -> void:
 func take_damage(amount: float, _from: Node3D = null) -> void:
 	if not is_alive():
 		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now < _invuln_until:
+		_number("geschützt", Color(0.55, 0.8, 1.0))
+		return   # Letzter Wall (20. Chat)
+	var hero := get_tree().get_first_node_in_group("player")
+	if hero and hero.has_method("torch_cover"):
+		amount *= 1.0 - hero.torch_cover(global_position)   # Fackelträger (20. Chat)
 	if _on_watch:
 		amount *= Config.outpost_cover   # oben auf dem kleinen Wachturm geschützt
 	if wgear.has("schild"):
@@ -474,6 +481,11 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 			_number("geblockt", Color(0.55, 0.8, 1.0))
 			return
 	hp -= amount
+	if now < _guard_until and hp < max_hp() * 0.2:   # Letzter Wall: unverwundbar statt sterben
+		hp = max_hp() if _guard_full else maxf(hp, 1.0)
+		_guard_until = 0.0
+		_invuln_until = now + Config.laststand_guard
+		Lights.cold_flash(global_position, 2.5, Color(0.55, 0.75, 1.0), 2.0)
 	_flash = 0.12
 	Sfx.play_at("hurt", global_position, -8.0)
 	_number(str(roundi(amount)), Color(1, 0.35, 0.3))
@@ -1572,6 +1584,16 @@ func ally_rally(dmg: float, haste: float, spd: float, t: float) -> void:
 	_rally_haste = haste
 	_rally_spd = spd
 	_number("Weckruf!", Color(1, 0.8, 0.35))
+
+
+var _guard_until := 0.0              # Letzter Wall (20. Chat)
+var _guard_full := false
+var _invuln_until := 0.0
+
+
+func ally_guard(t: float, full: bool) -> void:
+	_guard_until = Time.get_ticks_msec() / 1000.0 + t
+	_guard_full = full
 
 
 func ally_missing() -> float:
