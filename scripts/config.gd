@@ -890,6 +890,9 @@ var look_tendrils := true          # Ranken greifen vom Rand ins Licht (mit Wahn
 var look_colors := true            # Lichtfarben je Lichtart: Kern gold, Mitte orange, Rand tiefrot
 var look_ash := true               # Asche und Glut in der Luft (nur im Licht sichtbar, am Tag schwach überall)
 var look_fog := true               # Bodennebel (vor der Mauer dichter) + Lichtschein um Flammen
+var look_fog_obs := 24             # so viele Hindernisse (die nächsten) lenken den Nebel um – weniger = schneller (Handy)
+var look_fog_amount := 1.0         # Nebel-Menge (1 = normal)
+var look_fog_wind := 0.5           # m/s – so schnell zieht der Nebel
 var look_halos := 10               # Lichtschein für so viele Lichter (die nächsten) – weniger = schneller (Handy)
 var look_react := true             # Nacht reagiert: Licht breitet sich aus/wird verschluckt, Belagerung dichter, Boss-Nacht rötlich
 var look_moon := true              # Mondflecken ziehen nachts übers Land

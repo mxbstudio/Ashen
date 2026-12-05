@@ -15,7 +15,8 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**19. Chat (5.12.): Dunkelheits-Look Teil 1 (Build #194) und Teil 2 (Build #196) gebaut, Absturz-Suche eingebaut** –
+**19. Chat (5.12.): Dunkelheits-Look Teil 1 (Build #194) und Teil 2 (Build #196) gebaut, Absturz-Suche eingebaut,
+Nebel realistischer + Asche weicher (Build #198)** –
 Abschnitte „Dunkelheits-Look, Teil 1/Teil 2“ und „Abstürze“ unten. **Zuerst Max fragen:** Ist das Spiel wieder
 abgestürzt? Was stand beim nächsten Start gelb unter „Letztes Mal: …“ (Gerät/Browser, wie lange gespielt)?
 Max zu den neuen Gegnern und den offenen Punkten aus dem 17. Chat: „Das passt schon grob – die kleineren Sachen heben wir
@@ -666,6 +667,22 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Nebel realistischer, Asche weicher (Wunsch Max, 5.12., 19. Chat) – #198
+Max (am PC): „Nebelschwaden etwas viel bzw. nicht ganz nice – weniger, aber realistischer? Dass sie sich Wege suchen und
+an Objekten vorbeiziehen? Asche mega – geht das noch smoother, angepasst an den Tilt-Shift?“
+- **Nebel** (`look_fog`, Shader-Abschnitt „Baustein 4“): weniger und dünner; lange Fahnen in Windrichtung (Rauschen
+  quer zum Wind feiner als längs). Er **strömt um Hindernisse**: Potentialströmung um Kreise – die nächsten 24 Bäume
+  (Krone 0,9 m), Felsen und Gebäude rund um den Helden (`Lights.obstacles_near`, alle 0,3 s, `look_fog_obs`); das
+  Rauschen wird entlang der Strömung mitgezogen (zwei versetzte Takte à 9 s, weich überblendet). In Hindernissen kein
+  Nebel, dicht daran dünner. An der **Mauer** strömt er entlang, durch die Wand nur im Tor. Wind ~0,5 m/s, dreht langsam
+  (`look_fog_wind`). Nebel liegt jetzt als eigene Schicht über allem (im Licht warm, am Tag aschgrau, im Dunkeln ein
+  fahler Hauch); Ebene 0,3 m über dem Boden, Dinge ragen heraus. Morgennebel schwächer (0,55 statt 0,9).
+  Werte-Menü: „Look: Nebel-Menge“ (1 = normal), „Nebel umströmt … Hindernisse“, „Nebel-Wind m/s“.
+- **Asche** (`look_ash`): Flocken sind weiche Scheiben (Gauß statt harter Rand), nie kleiner als gut ein Bildpunkt (kein
+  Flimmern); drei Lagen in 0,7 / 1,8 / 3,2 m Höhe (verschieben sich beim Fahren gegeneinander → Tiefe); ruhigeres Taumeln
+  und Glühen. **Tilt-Shift:** außerhalb des scharfen Streifens (gleiche Werte wie `miniature_inner/soft`) werden die
+  Flocken bis 3,6× größer und blasser – wie unscharfe Lichtpunkte.
 
 ### Abstürze (Rückmeldung Max, 5.12., 19. Chat) – #196
 Max: „Das Spiel ist jetzt wieder 2× abgestürzt. Nach dem Aktualisieren läuft es wieder. Nervt schon.“ Ursache unbekannt

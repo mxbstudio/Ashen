@@ -46,6 +46,16 @@ uniform float siege = 0.0;        // 0 … 1: Belagerung läuft (gleitet weich)
 uniform float boss_night = 0.0;   // 0 … 1: Boss oder Rottenführer in dieser Belagerung
 uniform float morning = 0.0;      // 0 … 1: Morgen (Nebel hebt sich langsam)
 uniform int halo_count = 0;       // Lichtschein nur für die nächsten Lichter (Leistung)
+// Nebel strömt um Hindernisse (19. Chat, Wunsch Max: „weniger, aber realistischer – sucht sich Wege, zieht an Objekten vorbei“)
+uniform vec4 fog_obs[32];         // Bäume, Felsen, Gebäude: x, z, Halbmesser
+uniform int fog_obs_count = 0;
+uniform vec2 fog_wind = vec2(0.25, 0.45);   // m/s, dreht langsam
+uniform float fog_amount = 1.0;   // Nebel-Menge (Werte-Menü)
+uniform float gate_half = 3.0;    // halbe Torbreite – nur hier strömt der Nebel durch die Mauer
+// Asche passt sich der Tilt-Shift-Optik an: außerhalb des scharfen Streifens werden Flocken zu weichen, großen Scheiben
+uniform float tilt_on = 1.0;
+uniform float tilt_inner = 0.1;
+uniform float tilt_soft = 0.3;
 // Schatten „Weg 2“ (16. Chat): Schattenwerfer (Bäume, Felsen, Gebäude) als Kreise x, z, Halbmesser – je Licht ein Abschnitt
 // (Anfang, Anzahl) in occ. Hinter einem Werfer ist es so dunkel wie ohne dieses Licht (gleiche Rechnung wie Lights.in_shadow).
 const int MAX_OCC_PER_LIGHT = 16;
@@ -68,19 +78,21 @@ vec3 light_mid(int k) {
 	return vec3(1.0, 0.5, 0.14);                     // Feuer
 }
 
-// Asche: eine Lage treibender Flocken (Weltkoordinaten am Boden). Gibt (Flocke, Glut-Anteil) zurück.
-vec2 ash_layer(vec2 p, float scale, vec2 vel, float t, float seed) {
-	vec2 g = p * scale + vel * t + seed * 17.0;
+// Asche: eine Lage treibender Flocken. g = Zellkoordinaten, fw = Zellbreite eines Bildpunkts, blur = Unschärfe 0 … 1
+// (Tilt-Shift). Flocken sind weiche Scheiben, nie kleiner als gut ein Bildpunkt (kein Flimmern); unscharf werden sie
+// größer und blasser – wie Lichtpunkte außerhalb der Schärfe. Gibt (Flocke, Glut-Anteil) zurück.
+vec2 ash_layer(vec2 g, float fw, float t, float seed, float blur) {
 	vec2 cell = floor(g);
 	vec2 h = hash2(cell + seed);
 	if (h.x > 0.22) {
 		return vec2(0.0);   // nur in manchen Zellen eine Flocke
 	}
-	vec2 c = 0.25 + 0.5 * h.yx + 0.18 * vec2(sin(t * (0.7 + h.y) + h.x * 40.0), cos(t * (0.9 + h.x) + h.y * 31.0));
-	float dd = length(fract(g) - c);
-	float size = 0.045 + 0.045 * h.y;
-	float flake = 1.0 - smoothstep(size * 0.2, size, dd);
-	float ember = step(0.19, h.x) * (0.55 + 0.45 * sin(t * (5.0 + h.y * 6.0) + h.x * 50.0));   // wenige glühen
+	vec2 c = 0.3 + 0.4 * h.yx + 0.14 * vec2(sin(t * (0.35 + 0.3 * h.y) + h.x * 40.0), cos(t * (0.4 + 0.3 * h.x) + h.y * 31.0));
+	vec2 dv = fract(g) - c;
+	float size = 0.035 + 0.035 * h.y;
+	float s2 = max(size * (1.0 + 2.6 * blur), fw * 1.3);
+	float flake = exp(-dot(dv, dv) / (s2 * s2)) * pow(size / s2, 0.8);
+	float ember = step(0.19, h.x) * (0.65 + 0.35 * sin(t * (1.2 + h.y * 1.5) + h.x * 50.0));   // wenige glühen, ruhig
 	return vec2(flake, ember);
 }
 
@@ -192,8 +204,8 @@ void fragment() {
 		float ang = atan(rel.y, rel.x) * 0.159155;          // −0,5 … 0,5 Umdrehungen
 		float rad = length(rel) / max(src_r, 0.5);          // 0 Mitte … 1 Rand
 		float creep = 0.045 + 0.06 * madness;
-		float rn = texture(noise_tex, vec2(ang * 3.0, rad * 1.1 + t * creep)).b;
-		float rn2 = texture(noise_tex, vec2(ang * 5.0 + 0.37, rad * 1.7 + t * creep * 1.4)).b;
+		float rn = textureLod(noise_tex, vec2(ang * 3.0, rad * 1.1 + t * creep), 0.0).b;
+		float rn2 = textureLod(noise_tex, vec2(ang * 5.0 + 0.37, rad * 1.7 + t * creep * 1.4), 0.0).b;
 		float flare = kind == 3 ? 0.0 : max(0.0, sin(t * 1.3 + float(best) * 2.1) * sin(t * 2.9 + float(best)));
 		float reach = mix((0.7 + 0.28 * madness) * (1.0 - 0.5 * flare), 1.05, dying);   // wie weit die Finger hineinreichen
 		float finger = smoothstep(0.5 - 0.1 * madness - 0.3 * dying, 0.8, max(rn, rn2 * 0.92));
@@ -272,33 +284,86 @@ void fragment() {
 	// manche auf. Am (aschigen) Tag rieseln sie schwach überall.
 	if (look_ash > 0.0) {
 		float seen = max(light * vis, (1.0 - night) * 0.45);
+		vec2 wind = vec2(0.22, 0.5);
+		// drei Lagen in verschiedener Höhe (verschieben sich gegeneinander, wenn die Kamera fährt – Tiefe)
+		vec2 g1 = (cam.xz + ray.xz * clamp((0.7 - cam.y) / min(ray.y, -0.001), 0.0, 400.0)) * 0.9 + wind * 0.8 * t * 0.9 + 17.0;
+		vec2 g2 = (cam.xz + ray.xz * clamp((1.8 - cam.y) / min(ray.y, -0.001), 0.0, 400.0)) * 1.4 + (wind * 1.1 + vec2(0.1, 0.0)) * t * 1.4 + 34.0;
+		vec2 g3 = (cam.xz + ray.xz * clamp((3.2 - cam.y) / min(ray.y, -0.001), 0.0, 400.0)) * 2.0 + (wind * 1.4 - vec2(0.12, 0.05)) * t * 2.0 + 51.0;
+		vec2 f1 = fwidth(g1), f2 = fwidth(g2), f3 = fwidth(g3);   // vor jeder Verzweigung rechnen
+		float tb = tilt_on * smoothstep(tilt_inner, tilt_inner + tilt_soft, abs(SCREEN_UV.y - 0.45));
 		if (seen > 0.01) {
-			vec2 wind = vec2(0.22, 0.5);
-			vec2 a1 = ash_layer(pa, 0.9, wind * 0.8, t, 1.0);
-			vec2 a2 = ash_layer(pa, 1.5, wind * 1.1 + vec2(0.1, 0.0), t, 2.0);
-			vec2 a3 = ash_layer(pa, 2.3, wind * 1.5 - vec2(0.12, 0.05), t, 3.0);
+			vec2 a1 = ash_layer(g1, max(f1.x, f1.y), t, 1.0, tb);
+			vec2 a2 = ash_layer(g2, max(f2.x, f2.y), t, 2.0, tb);
+			vec2 a3 = ash_layer(g3, max(f3.x, f3.y), t, 3.0, tb);
 			float flakes = a1.x + a2.x * 0.8 + a3.x * 0.6;
 			float embers = a1.x * a1.y + a2.x * a2.y * 0.8;
 			vec3 ash_c = mix(vec3(0.55, 0.5, 0.46), vec3(0.85, 0.7, 0.55), light * night);
-			add += ash_c * flakes * seen * 0.55 * look_ash;
+			add += ash_c * flakes * seen * 0.6 * look_ash;
 			float hot = smoothstep(0.45, 0.9, lit) * vis * night;   // Glut nur nah am Feuer
-			add += vec3(1.0, 0.42, 0.08) * embers * hot * 1.3 * look_ash;
+			add += vec3(1.0, 0.42, 0.08) * embers * hot * 1.4 * look_ash;
 		}
 	}
 
-	// Baustein 4: Bodennebel – Schwaden dicht am Boden, vor der Mauer dichter, im Licht warm angestrahlt.
-	// Baustein 7: am Morgen liegt dichter Nebel, der sich langsam hebt.
+	// Baustein 4: Bodennebel (19. Chat, überarbeitet): dünne Schwaden dicht am Boden, die mit dem Wind ziehen und um
+	// Bäume, Felsen und Gebäude herumströmen (Potentialströmung um Kreise) – durch Lücken und das Tor, nicht durch die Mauer.
+	// Das Rauschen wird entlang der Strömung mitgezogen (zwei versetzte Takte, weich überblendet).
+	// Baustein 7: am Morgen liegt dichterer Nebel, der sich langsam hebt.
+	float fog_f = 0.0;          // Deckkraft des Nebels (liegt über allem, auch über der Dunkelheit)
+	vec3 fog_c = vec3(0.0);
 	if (look_fog > 0.0 || morning > 0.0) {
+		vec2 pf = cam.xz + ray.xz * clamp((0.3 - cam.y) / min(ray.y, -0.001), 0.0, 400.0);   // Nebel-Ebene 0,3 m
+		vec2 U = fog_wind;
+		vec2 v = U;
+		float solid = 0.0;
+		for (int i = 0; i < 32; i++) {
+			if (i >= fog_obs_count) {
+				break;
+			}
+			vec4 o = fog_obs[i];
+			vec2 d = pf - o.xy;
+			float r2 = dot(d, d);
+			float R2 = o.z * o.z;
+			if (r2 < R2) {
+				solid = 1.0;   // im Hindernis selbst: kein Nebel
+				continue;
+			}
+			if (r2 > R2 * 36.0) {
+				continue;      // weit weg: kein Einfluss
+			}
+			vec2 dn = d * inversesqrt(r2);
+			v -= (R2 / r2) * (2.0 * dot(U, dn) * dn - U);
+			solid = max(solid, 1.0 - smoothstep(R2, R2 * 1.8, r2));   // dicht am Hindernis dünner
+		}
+		// Mauer: der Nebel strömt an ihr entlang, durch die Wand nur im Tor
+		float dz = pf.y - wall_z;
+		float gate = 1.0 - smoothstep(gate_half - 0.5, gate_half + 0.5, abs(pf.x));
+		float wallk = (1.0 - smoothstep(0.8, 3.5, abs(dz))) * (1.0 - gate);
+		v.y *= 1.0 - wallk;
+		v.x += sign(U.x + 0.001) * length(U) * wallk * 0.8;
+		solid = max(solid, (1.0 - smoothstep(0.6, 1.2, abs(dz))) * (1.0 - gate));
+		float cyc = 9.0;   // s je Takt
+		float ph1 = fract(t / cyc);
+		float ph2 = fract(t / cyc + 0.5);
+		// in Windrichtung gestreckt: lange, dünne Fahnen statt Flecken
+		vec2 wd = normalize(U + vec2(0.0001));
+		vec2 wp = vec2(-wd.y, wd.x);
+		vec2 q1 = pf - v * ph1 * cyc;
+		vec2 q2 = pf - v * ph2 * cyc + vec2(7.3, 3.1);
+		vec2 s1 = vec2(dot(q1, wd) * 0.028, dot(q1, wp) * 0.085);
+		vec2 s2 = vec2(dot(q2, wd) * 0.028, dot(q2, wp) * 0.085);
+		float fa = texture(noise_tex, s1 - vec2(t * 0.006, 0.0)).g;
+		float fb2 = texture(noise_tex, s2 - vec2(t * 0.006, 0.0)).g;
+		float fn = mix(fa, fb2, abs(1.0 - 2.0 * ph1));
+		float big = texture(noise_tex, pf * 0.012 - U * t * 0.004).r;   // wo überhaupt Nebel liegt (große Bänke)
 		float fz = 1.0 - smoothstep(wall_z - 4.0, wall_z + 6.0, world.z);   // draußen 1, im Dorf 0
-		float fn = texture(noise_tex, pa * 0.022 + warp * 0.5 - vec2(t * 0.006, t * 0.0035)).g;
-		float low = 1.0 - smoothstep(0.2, 1.6, world.y);   // nur am Boden (Dinge ragen heraus)
-		float dens = smoothstep(0.35, 0.75, fn) * low * (look_fog * mix(0.35, 1.0, fz) * mix(0.25, 0.5, night) + morning * look_day * 0.9);
-		vec3 fog_lit = mix(vec3(0.55, 0.3, 0.14), vec3(0.75, 0.6, 0.45), 1.0 - night);
-		vec3 fog_dark = mix(vec3(0.05, 0.04, 0.035), vec3(0.42, 0.4, 0.36), (1.0 - night));
-		float fog_l = max(light * vis, 1.0 - night);
-		add += fog_lit * fog_l * dens * 0.35;
-		dcol += fog_dark * (1.0 - fog_l) * dens * 0.9;   // im Dunkeln: fahle Schwaden
-		a = mix(a, a * 0.97, dens);   // Nebel schluckt kaum Dunkelheit – er hellt nur leicht auf
+		float low = 1.0 - smoothstep(0.3, 2.2, world.y);   // nur am Boden (Dinge ragen heraus)
+		float wisps = smoothstep(0.48, 0.8, fn) * smoothstep(0.35, 0.6, big);
+		fog_f = clamp(wisps * low * (1.0 - solid) * (look_fog * mix(0.3, 1.0, fz) * mix(0.16, 0.3, night)
+				+ morning * look_day * 0.55) * fog_amount, 0.0, 0.85);
+		// Farbe: im Licht warm angestrahlt, am Tag aschgrau, im Dunkeln nur ein fahler Hauch
+		float fog_l = max(light * vis, (1.0 - night) * 0.8);
+		vec3 fog_lit = mix(vec3(0.62, 0.36, 0.17), vec3(0.62, 0.58, 0.52), 1.0 - night);
+		fog_c = mix(vec3(0.045, 0.036, 0.03), fog_lit, fog_l);
 	}
 	if (look_fog > 0.0 && halo_count > 0) {
 		// Lichtschein um Flammen: weicher Glanz in Bildschirm-Nähe der Flamme (die nächsten Lichter)
@@ -326,6 +391,9 @@ void fragment() {
 
 	// zusammensetzen (vormultipliziertes Alpha): Dunkelheit deckt a ab, der Rest wird eingefärbt, dazu Licht-Zugaben
 	float rest = 1.0 - a;
-	ALBEDO = dcol * a + rest * tint_k * tint * 0.35 + add * rest + glow;
-	ALPHA = clamp(a + rest * tint_k, 0.0, 1.0);
+	vec3 col = dcol * a + rest * tint_k * tint * 0.35 + add * rest + glow;
+	float alpha = clamp(a + rest * tint_k, 0.0, 1.0);
+	// Nebel darüber legen (vormultipliziert: Nebel deckt fog_f ab)
+	ALBEDO = col * (1.0 - fog_f) + fog_c * fog_f;
+	ALPHA = alpha * (1.0 - fog_f) + fog_f;
 }
