@@ -6,6 +6,16 @@ extends Node
 var _sources: Array[Node3D] = []
 var night := 0.0   # Nacht-Anteil 0 (Tag) … 1 (Nacht), gesetzt von scripts/day_night.gd
 
+# Schatten „Weg 2“ (16. Chat): Schattenwerfer als Kreise am Boden (x, z, Halbmesser).
+# Felsen und Gebäude melden sich an (Raster, stehen still, Methode shadow_radius()), die Bäume fragt der Wald selbst ab
+# (forest.gd: shadow_circles). Je Lichtquelle wird die Liste der Schattenwerfer einmal pro Bild gebaut und von der
+# Logik (light_level, hero_can_see …) und vom Bild (darkness.gd -> Shader) gemeinsam benutzt – beide sehen dieselben Schatten.
+const OCC_CELL := 4.0
+var _occ_grid := {}          # Vector2i -> Array[Node3D]
+var _occ_frame := -1
+var _occ_cache := {}         # Lichtquelle -> Array[Vector3] (x, z, Halbmesser), nächste zum Licht zuerst
+var _forest: Node = null
+
 
 ## Wert zwischen Tag (day) und Nacht (night) – je nach Tageszeit.
 func by_time(day: float, at_night: float) -> float:
@@ -21,7 +31,106 @@ func unregister(source: Node3D) -> void:
 	_sources.erase(source)
 
 
-## Wie hell ist es hier? 0 = völlig dunkel, 1 = mitten im Licht.
+## Schattenwerfer (Felsen, Gebäude) anmelden – Lage wird beim Anmelden gemerkt, sie bewegen sich nicht.
+## Der Knoten braucht shadow_radius() -> float (0 = wirft gerade keinen Schatten, z. B. abgebauter Fels).
+func register_occluder(node: Node3D) -> void:
+	var c := _occ_key(node.global_position)
+	if not _occ_grid.has(c):
+		_occ_grid[c] = []
+	if not _occ_grid[c].has(node):
+		_occ_grid[c].append(node)
+	node.set_meta("occ_cell", c)
+
+
+func unregister_occluder(node: Node3D) -> void:
+	var c = node.get_meta("occ_cell", null)
+	if c != null and _occ_grid.has(c):
+		_occ_grid[c].erase(node)
+
+
+func _occ_key(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / OCC_CELL), floori(p.z / OCC_CELL))
+
+
+## Schattenwerfer im Licht dieser Quelle (x, z, Halbmesser), die nächsten zum Licht zuerst, höchstens shadow_per_light.
+## Ausgenommen sind Werfer, in denen das Licht selbst steckt (Fackel am Gebäude, Turm-Fackel).
+func occluders_for(s: Node3D) -> Array:
+	if not Config.shadows:
+		return []
+	var f := Engine.get_process_frames()
+	if f != _occ_frame:
+		_occ_frame = f
+		_occ_cache.clear()
+	if _occ_cache.has(s):
+		return _occ_cache[s]
+	var out := []
+	var r: float = s.get_light_radius()
+	if r > 0.0:
+		var lp := Vector2(s.global_position.x, s.global_position.z)
+		var found := []
+		var reach := r * 1.06
+		if _forest == null or not is_instance_valid(_forest):
+			_forest = get_tree().get_first_node_in_group("forest")
+		if _forest:
+			_forest.shadow_circles(lp, reach, found)
+		var c0 := _occ_key(Vector3(lp.x - reach, 0, lp.y - reach))
+		var c1 := _occ_key(Vector3(lp.x + reach, 0, lp.y + reach))
+		for cx in range(c0.x, c1.x + 1):
+			for cz in range(c0.y, c1.y + 1):
+				var cell = _occ_grid.get(Vector2i(cx, cz))
+				if cell == null:
+					continue
+				for o in cell:
+					if not is_instance_valid(o):
+						continue
+					var orad: float = o.shadow_radius()
+					if orad <= 0.0:
+						continue
+					var op: Vector3 = o.global_position
+					found.append(Vector3(op.x, op.z, orad))
+		var keyed := []
+		for c in found:
+			var d := Vector2(c.x - lp.x, c.y - lp.y).length()
+			if d < c.z + 0.25 or d > reach + c.z:
+				continue   # Licht steckt im Werfer – oder er liegt außerhalb des Lichts
+			keyed.append([d - c.z, c])
+		keyed.sort_custom(func(a, b): return a[0] < b[0])
+		for i in mini(keyed.size(), Config.shadow_per_light):
+			out.append(keyed[i][1])
+	_occ_cache[s] = out
+	return out
+
+
+## Liegt `pos` im Schatten eines Werfers, gesehen von der Lichtquelle `s`? (gleiche Rechnung wie im Shader, Mitte des
+## weichen Rands = Halbmesser). Stellen im Werfer selbst (Baumstamm, Dach) liegen nicht im eigenen Schatten.
+func in_shadow(pos: Vector3, s: Node3D) -> bool:
+	var occ := occluders_for(s)
+	if occ.is_empty():
+		return false
+	var l := Vector2(s.global_position.x, s.global_position.z)
+	var p := Vector2(pos.x, pos.z)
+	var dv := p - l
+	var dd := maxf(dv.dot(dv), 0.0001)
+	for c in occ:
+		var cc := Vector2(c.x, c.y)
+		if p.distance_to(cc) < c.z:
+			continue
+		var t := clampf((cc - l).dot(dv) / dd, 0.0, 1.0)
+		if (l + dv * t).distance_to(cc) < c.z:
+			return true
+	return false
+
+
+## Leuchtet die Quelle `s` die Stelle `pos` an (im Kreis und nicht im Schatten)? margin vergrößert den Kreis.
+func lights_up(s: Node3D, pos: Vector3, margin := 0.0) -> bool:
+	var r: float = s.get_light_radius()
+	if r <= 0.0:
+		return false
+	var d := Vector2(pos.x - s.global_position.x, pos.z - s.global_position.z).length()
+	return d < r + margin and not in_shadow(pos, s)
+
+
+## Wie hell ist es hier? 0 = völlig dunkel, 1 = mitten im Licht. Schatten (16. Chat) zählen: dahinter 0.
 func light_level(pos: Vector3) -> float:
 	var best := 0.0
 	for s in _sources:
@@ -29,7 +138,9 @@ func light_level(pos: Vector3) -> float:
 		if r <= 0.0:
 			continue
 		var d := Vector2(pos.x - s.global_position.x, pos.z - s.global_position.z).length()
-		best = maxf(best, clampf(1.0 - d / r, 0.0, 1.0))
+		var v := clampf(1.0 - d / r, 0.0, 1.0)
+		if v > best and not in_shadow(pos, s):
+			best = v
 	return best
 
 
@@ -57,11 +168,10 @@ func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 	for s in _sources:
 		if s.is_in_group("hero_lantern"):
 			continue
-		var r: float = s.get_light_radius()
-		if r > 0.0 and Vector2(pos.x - s.global_position.x, pos.z - s.global_position.z).length() < r:
+		if lights_up(s, pos):   # im Licht und nicht im Schatten eines Baums/Felsens/Gebäudes (16. Chat)
 			return true
 	var lamp := get_tree().get_first_node_in_group("hero_lantern")
-	if lamp and d < lamp.get_light_radius():
+	if lamp and lights_up(lamp, pos):
 		return true
 	# fünfzehnter Chat: sonst nur, was im Licht steht – am Tag reicht das gedämpfte Tageslicht, wenn es hell genug ist (wie im Bild)
 	return (1.0 - night) * (1.0 - Config.darkness_day) >= 0.25
@@ -99,6 +209,14 @@ func lantern_refill_at(pos: Vector3) -> Node3D:
 		return src
 	for s in _sources:
 		if s.has_method("refills_lantern_at") and s.refills_lantern_at(pos):
+			return s
+	return null
+
+
+## Feste Lichtquelle, die die Stelle wirklich anleuchtet (im Kreis und nicht im Schatten, 16. Chat) – sonst null.
+func fixed_light_at(pos: Vector3) -> Node3D:
+	for s in _sources:
+		if s.has_method("can_refill_at") and lights_up(s, pos):
 			return s
 	return null
 

@@ -29,6 +29,14 @@ uniform float edge_noise = 1.0;   // wie stark der Rand wabert
 uniform vec3 dark_color = vec3(0.004, 0.005, 0.012);
 uniform vec3 rim_color = vec3(0.3, 0.13, 0.04);
 uniform vec3 smoke_color = vec3(0.07, 0.07, 0.09);
+// Schatten „Weg 2“ (16. Chat): Schattenwerfer (Bäume, Felsen, Gebäude) als Kreise x, z, Halbmesser – je Licht ein Abschnitt
+// (Anfang, Anzahl) in occ. Hinter einem Werfer ist es so dunkel wie ohne dieses Licht (gleiche Rechnung wie Lights.in_shadow).
+const int MAX_OCC_PER_LIGHT = 16;
+uniform vec4 occ[96];
+uniform vec2 light_occ[48];       // je Licht: Anfang, Anzahl in occ (0 = keine Schatten)
+uniform vec2 lamp_occ = vec2(0.0);// dasselbe für die Laterne des Helden
+uniform vec2 lamp_pos = vec2(0.0);// Stelle der Laterne (x, z)
+uniform float shadow_soft = 0.5;  // wie weich der Schattenrand ist (wird nach hinten weicher)
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -51,6 +59,30 @@ float fbm(vec2 p) {
 		a *= 0.5;
 	}
 	return v;
+}
+
+// Wie viel vom Licht an l kommt bei p an? 1 = frei, 0 = ganz im Schatten.
+float shade(vec2 p, vec2 l, vec2 range) {
+	int start = int(range.x + 0.5);
+	int cnt = int(range.y + 0.5);
+	vec2 dv = p - l;
+	float dd = max(dot(dv, dv), 0.0001);
+	float s = 1.0;
+	for (int j = 0; j < MAX_OCC_PER_LIGHT; j++) {
+		if (j >= cnt) {
+			break;
+		}
+		vec4 c = occ[start + j];
+		float dpc = length(p - c.xy);
+		if (dpc < c.z) {
+			continue;   // im Werfer selbst (Stamm, Dach): nicht im eigenen Schatten
+		}
+		float t = clamp(dot(c.xy - l, dv) / dd, 0.0, 1.0);
+		float perp = length(l + dv * t - c.xy);
+		float w = shadow_soft * (0.2 * c.z + 0.07 * dpc) + 0.02;   // Halbschatten, nach hinten breiter
+		s = min(s, smoothstep(c.z - w, c.z + w, perp));
+	}
+	return s;
 }
 
 void vertex() {
@@ -89,13 +121,20 @@ void fragment() {
 		float flick = 1.0 + l.w * (0.02 * sin(t * 2.3 + float(i) * 1.7) + 0.01 * sin(t * 4.1 + float(i) * 3.1));
 		float r = l.z * flick;
 		float d = length(p - l.xy) + (smoke - 0.5) * edge_noise * min(r * 0.3, 1.8);
-		lit = max(lit, 1.0 - smoothstep(r * 0.65, r * 1.06, d));
+		float c = 1.0 - smoothstep(r * 0.65, r * 1.06, d);
+		if (c > lit && light_occ[i].y > 0.5) {
+			c *= shade(p, l.xy, light_occ[i]);   // nur rechnen, wenn dieses Licht hier überhaupt zählt
+		}
+		lit = max(lit, c);
 	}
 	// Die Laterne ist eine ganz normale, runde Lichtquelle am Helden (fünfzehnter Chat, Wunsch Max: kein Scheinwerfer).
 	float lamp_lit = 0.0;
 	if (lamp_r > 0.0) {
 		float dl = dist_h + (smoke - 0.5) * edge_noise * min(lamp_r * 0.3, 1.8);
 		lamp_lit = 1.0 - smoothstep(lamp_r * 0.5, lamp_r * 1.1, dl);
+		if (lamp_lit > 0.0 && lamp_occ.y > 0.5) {
+			lamp_lit *= shade(p, lamp_pos, lamp_occ);
+		}
 		lit = max(lit, lamp_lit);
 	}
 	float light = lit;   // nur echte Lichtquellen (Feuer, Fackeln, Laternen, eigene Laterne)

@@ -791,6 +791,7 @@ func _places(l: int) -> String:
 
 func _ready() -> void:
 	add_to_group("buildings")
+	Lights.register_occluder.call_deferred(self)
 	_plot = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(SIZE, SIZE) if house_size == Vector3.ZERO else Vector2(house_size.x + 0.6, house_size.z + 0.6)
@@ -2329,6 +2330,17 @@ func can_refill_at(_pos: Vector3) -> bool:
 func _exit_tree() -> void:
 	if _lit:
 		Lights.unregister(self)
+	Lights.unregister_occluder(self)
+
+
+## Schatten (16. Chat): fertige, geschlossene Gebäude werfen einen Schatten (als Kreis angenähert, kürzere Seite × k).
+## Felder, Gärten, Gehege, Teich, Festplatz, Friedhof und der offene kleine Wachturm nicht.
+const NO_SHADOW := ["garden", "claypit", "orchard", "fishpond", "herbgarden", "festground", "cemetery", "outpost", "apiary"]
+func shadow_radius() -> float:
+	if not built or has_cells() or is_stall() or NO_SHADOW.has(kind):
+		return 0.0
+	var fp := Vector2(2.2, 2.2) if kind == "tower" else footprint()
+	return minf(fp.x, fp.y) * Config.shadow_building_k
 
 
 ## Steht die Turmwache oben? Dann schießt der Turm auf den nächsten Gegner in Reichweite.

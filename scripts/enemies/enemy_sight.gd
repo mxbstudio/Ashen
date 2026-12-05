@@ -39,8 +39,8 @@ func _evaluate() -> Seen:
 	var pos: Vector3 = enemy.global_position
 	var player := enemy.player as Node3D
 	if player == null or not is_instance_valid(player):
-		return Seen.FULL if Lights.fixed_source_at(pos) != null else Seen.NOTHING
-	if Lights.fixed_source_at(pos) != null and Lights.hero_can_see(pos, player):
+		return Seen.FULL if Lights.fixed_light_at(pos) != null else Seen.NOTHING
+	if Lights.fixed_light_at(pos) != null and Lights.hero_can_see(pos, player):
 		return Seen.FULL   # im Licht eines Feuers/einer Fackel – aber nur im Blickfeld (vierzehnter Chat)
 	var d := Vector2(pos.x - player.global_position.x, pos.z - player.global_position.z).length()
 	if d > Config.sight_range:
