@@ -677,7 +677,9 @@ Max: „Das Spiel ist jetzt wieder 2× abgestürzt. Nach dem Aktualisieren läuf
 - **Spiel** (`debug_overlay.gd` → `_web_alive`): schreibt alle 5 s Build, Tag, Speicher (MB), Knoten, Gegner, FPS und den
   letzten Fehler dazu; beim nächsten Start stehen die letzten (bis 5) Vorfälle 40 s lang gelb als „Letztes Mal: …“ oben
   links. Max soll den Text abfotografieren/abschreiben.
-- **Speichertest am Rechner** (Zeitraffer ×6, `tests/leak.tscn`): siehe Ergebnis unten.
+- **Speichertest am Rechner** (Zeitraffer ×6, `tests/leak.tscn`, 3 Spieltage): Speicher 112 → 118 MB, Knoten bleiben bei
+  ~3 600, keine verwaisten Knoten – **kein Speicherleck erkennbar**. Vermutung daher eher Grafik (WebGL am Handy) oder
+  Browser; die Absturz-Suche soll das klären. Mögliche Abhilfe je nach Befund: Look-Bausteine aus, `shadow_lights` kleiner.
 
 ### Dunkelheits-Look, Teil 2 (Wunsch Max, 5.12., 19. Chat) – #196
 Max: „Mach weiter mit der nächsten Etappe“ → Bausteine 4–7 aus dem Entwurf, alles **nur Optik**, je Schalter im Werte-Menü.
