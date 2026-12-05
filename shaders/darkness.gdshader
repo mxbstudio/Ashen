@@ -17,6 +17,7 @@ uniform vec2 view_dir = vec2(0.0, 1.0);  // Blickrichtung des Helden (x, z)
 uniform float view_cos = 0.0;     // cos(halber Sichtwinkel): 0 = 180°, -1 = rundum
 uniform float view_back = 1.2;    // m – so weit sieht er auch nach hinten
 uniform float lamp_behind = 0.5;  // Laterne hinter dem Helden: so hell (Lichtkreis bleibt sichtbar)
+uniform float view_only = 0.0;    // Test (Max, 15. Chat): außerhalb des Blickfelds alles schwarz, auch Licht
 uniform float lamp_all = 1.0;     // eigener Laternenkreis rundum sichtbar (1) oder nur im Blickfeld (0)
 uniform float view_offset = 0.0;  // m – das Blickfeld beginnt so weit hinter dem Helden (breiter, kein harter Halbkreis)
 uniform float lamp_r = 0.0;       // Lichtkreis der Laterne des Helden (leuchtet nur ins Blickfeld)
@@ -114,6 +115,9 @@ void fragment() {
 	float vis = max(max(in_view, back), max(lamp_lit * lamp_all, in_village));
 	float a = mix(strength, world_a, vis);
 	a *= mix(0.8, 1.0, smoke);   // Rauchschwaden: mal etwas dichter, mal etwas lichter
+	// Test „nur Blickfeld“: was nicht im Blickfeld liegt (außer ganz nah am Helden und im Dorf), ist schwarz
+	float strict = max(max(in_view, back), in_village);
+	a = mix(a, mix(0.985, a, strict), view_only);
 
 	// Schwaden am Rand des Lichts: kalter, grauer Rauch, der hineinkriecht
 	// (am Rand des Lichts selbst, nicht am Rand des Sichtfelds – sonst sähe das Blickfeld wie ein Lichtkegel aus)
