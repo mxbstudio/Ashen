@@ -319,6 +319,7 @@ const ENTRIES := [
 	["Schatten: Lichter im Bild", "shadow_lights", 0, 24, 1, "weniger = schneller (Handy)"],
 	["Laterne: Reichweite voll", "lantern_radius_max", 2, 12, 0.5, "m"],
 	["Dunkelheit am Tag", "darkness_day", 0, 1, 0.02, ""],
+	["Sicht im Dorf wie draußen", "village_sight", 0, 1, 1, "0 = Dorf dämmrig, ohne Blickfeld"],
 	["Dunkelheit im Dorf höchstens", "darkness_village", 0, 1, 0.05, ""],
 	["Sichtweite am Tag m", "day_sight", 0, 30, 1, ""],
 	["Augen im Dunkeln bis m", "eyes_range", 0, 10, 0.5, ""],

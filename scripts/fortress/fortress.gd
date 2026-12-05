@@ -1239,7 +1239,7 @@ func build(b: Node3D) -> void:
 
 const GRID := 2.0                  # Rasterfeld 2 × 2 m
 const BUILD_MIN := Vector2(-46, -10)   # Baugebiet hinter der Mauer (x, z; Wunsch Max 30.11.: breiter, vorher ±28) …
-const BUILD_MAX := Vector2(46, 24)     # … in der Mitte bis zum Hain im Süden, an den Seiten neben dem Hain bis z = 24
+const BUILD_MAX := Vector2(46, 44)     # … bis zum Hain im Süden (16. Chat, Wunsch Max: 20 m tiefer, vorher z = 24)
 ## Fester Kern: hier darf nichts gebaut werden (x0, z0, x1, z1)
 const CORE_AREAS := [
 	[-5.0, -5.0, 5.0, 5.0],        # Feuer und der Platz drumherum
@@ -1248,8 +1248,8 @@ const CORE_AREAS := [
 	[-5.6, -10.0, -2.4, -8.0],     # Übungsplatz
 	[3.4, -10.6, 6.6, -8.2],       # Platz für die Torverstärkung (Etappe 10, GATEWORK_POS)
 	[-11.4, -9.8, -9.2, 3.4],      # Gräber an der Westmauer
-	[-29.5, 16.0, 29.5, 27.0],     # der Hain hinter dem Lager
-	[39.6, -10.5, 42.4, 27.0],     # der Bach an der Ostseite (Etappe 9, world.STREAM_X)
+	[-29.5, 36.0, 29.5, 47.0],     # der Hain hinter dem Lager (16. Chat: 20 m nach hinten)
+	[39.6, -10.5, 42.4, 47.0],     # der Bach an der Ostseite (Etappe 9, world.STREAM_X)
 	[-42.8, 2.2, -39.2, 5.8],      # die Solequelle an der Westseite (world.SOLE_POS)
 ]
 ## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Gasthaus, Karrenschuppen).

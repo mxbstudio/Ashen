@@ -25,6 +25,7 @@ uniform float night_dark = 0.96;  // so dunkel wird es nachts außerhalb des Lic
 uniform float day_dark = 0.8;     // so dunkel wird es am Tag hinter der Sichtweite
 uniform float village_dark = 0.55;// höchstens so dunkel im Dorf hinter der Mauer
 uniform float wall_z = -12.0;
+uniform float village_sight = 1.0;   // 16. Chat: 1 = im Dorf gelten Sicht und Dunkelheit wie draußen
 uniform float edge_noise = 1.0;   // wie stark der Rand wabert
 uniform vec3 dark_color = vec3(0.004, 0.005, 0.012);
 uniform vec3 rim_color = vec3(0.3, 0.13, 0.04);
@@ -141,7 +142,7 @@ void fragment() {
 	// Grund-Dunkelheit der Welt: am Tag gedämpft, nachts fast schwarz – überall gleich, nicht um den Helden herum.
 	float strength = mix(day_dark, night_dark, night);
 	// im Dorf hinter der Mauer bleibt es etwas heller (dort wird gebaut und verwaltet)
-	float in_village = smoothstep(wall_z - 1.0, wall_z + 2.0, world.z);
+	float in_village = smoothstep(wall_z - 1.0, wall_z + 2.0, world.z) * (1.0 - village_sight);
 	strength = mix(strength, min(strength, village_dark), in_village);
 	if (depth >= 0.99999) {
 		strength = max(strength, 0.6);   // Hintergrund

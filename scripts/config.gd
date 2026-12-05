@@ -416,7 +416,7 @@ var cost_tower_stone := 4          # Wachturm braucht zusätzlich Stein
 # Kleiner Wachturm draußen vor der Mauer (Wunsch Max, 4.12.): Baustelle, 1 Turmwache, Fackel oben
 var cost_outpost := 8              # Holz
 var cost_outpost_stone := 4
-var outposts_max := 4
+var outposts_max := 99             # 16. Chat (Max): keine Begrenzung mehr (vorher 4) – nur Mindestabstand outpost_gap
 var outpost_range := 13.0          # m (vierzehnter Chat: 12 → 13)
 var outpost_sight := 10.0          # m – so weit sieht die Turmwache Gegner auch im Dunkeln (vierzehnter Chat)
 var outpost_damage := 8.0         # vierzehnter Chat: 5 → 8 (Max: „nicht besonders stark“)
@@ -796,6 +796,7 @@ var sight_range := 24.0            # m – weiter weg sieht man nichts (auch kei
 var darkness := true               # Dunkelheits-Maske an (false = altes Bild; Sicht-Regeln gelten trotzdem)
 var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 = schwarz)
 var darkness_day := 0.7            # so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
+var village_sight := true          # 16. Chat (Max): Sicht und Schatten auch im Dorf – dort so dunkel wie draußen, Blickfeld gilt (false = altes dämmriges Dorf)
 var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
 var day_sight := 11.0              # m – am Tag sieht man so weit (Held, Türme, Bewohner); nachts nur, was im Licht steht
 var threat_range := 8.0            # m – kommt ein Gegner so nah auf einen Bewohner zu, wehrt der sich (vorher nicht)

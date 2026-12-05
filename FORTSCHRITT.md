@@ -15,8 +15,15 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
+**Als Nächstes: Wege im Dorf** (Wunsch Max, 16. Chat – „eine Mischung“): (1) **Wege selbst bauen** – Eintrag „Weg“ im
+Baumenü, Feld für Feld (2 × 2 m Raster) legen, kostet etwas Stein, Bewohner laufen darauf schneller (z. B. +25 %), darauf
+darf nichts gebaut werden – zur Ordnung des Dorfs; **und** (3) **Trampelpfade entstehen von selbst**, wo Bewohner oft
+laufen (Optik + etwas schneller, verblassen wieder). Vor dem Bauen mit Max klären: Kosten, Tempo-Bonus, Bedienung beim
+Legen (ziehen wie beim Feld?), können Trampelpfade zu echten Wegen ausgebaut werden?
 **Erledigt (16. Chat): Schatten „Weg 2“** – siehe Abschnitt „Schatten Weg 2“ unten. Max: „Schatten ist super so.“
 Noch offen: FPS am Handy mit Schatten an/aus? Max: Mauer und Tor brauchen erstmal keinen Schatten (Ruinen: offen).
+**Neu (16. Chat, #181):** nicht gleichzeitig kämpfen und sammeln, Sicht + Schatten im Dorf wie draußen, Dorf 20 m tiefer,
+keine Begrenzung für kleine Wachtürme (Abschnitt unten).
 **Neu (16. Chat, #180):** 3 Turmwachen je kleinem Wachturm, Laufgeschwindigkeiten gezähmt; Fehler aus #179 behoben (Abschnitt unten).
 **Neu (16. Chat, #179):** ruhende Gebäude – ein Bewohner bringt die liegen gebliebene Ware selbst ins Lager (Abschnitt unten).
 **Fehler behoben (16. Chat, #178):** Gerberei zeigte „Leder fehlt“ und blieb stehen – siehe Abschnitt unten.
@@ -632,6 +639,20 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Kämpfen statt sammeln, Sicht im Dorf, Dorf tiefer, Wachtürme ohne Begrenzung (Wunsch Max, 5.12., 16. Chat) – #181
+- **Nicht gleichzeitig schießen und sammeln:** Solange die Skill-Leiste kämpft (Gegner in Reichweite), ruht das Sammeln
+  (`player._gather`: `skill_bar.running and not skill_bar.waiting`). Der Fortschritt bleibt, es geht weiter, sobald
+  kein Gegner mehr in Reichweite ist. (Kampf hat Vorrang – so steht man nicht wehrlos am Baum.)
+- **Sicht und Schatten im Dorf** (Max: „wie draußen“): `village_sight` (Werte-Menü, Standard an) – im Dorf gelten
+  Blickfeld, Test-Modus „Nur Blickfeld“ und die Grund-Dunkelheit wie draußen (vorher höchstens 0,55 und immer sichtbar).
+  Logik passend: `can_see`/`hero_can_see` ohne Dorf-Ausnahme. Achtung: mit „Nur Blickfeld“ an verschwindet auch das
+  große Feuer, wenn man wegschaut.
+- **Dorf 20 m tiefer:** `CAMP_MAX_Z` 26 → **46**, `BUILD_MAX.y` 24 → **44**; der Hain hinter dem Lager (Bäume, Pilzstellen,
+  `ZoneDefs.GROVE`) rückt mit nach hinten (z 37–46), Bach und Bebauungsgrenze mit. Die frühere Hain-Fläche (z 16–27, Mitte)
+  ist jetzt bebaubar. Baum-Nummern bleiben gleich (Spielstände passen).
+- **Kleine Wachtürme ohne Begrenzung** (`outposts_max` 4 → 99; nur der Mindestabstand 8 m bleibt). Max fand keinen
+  mehr – vermutlich waren 4 gebaut (dann verschwand der Eintrag mit „alle 4 gebaut“).
 
 ### Kleiner Wachturm: 3 Turmwachen, Laufgeschwindigkeiten gezähmt (Wunsch Max, 5.12., sechzehnter Chat) – #180
 - **Kleiner Wachturm:** `outpost_guards` **3** Plätze (vorher 1). Jede Turmwache oben schießt selbst, mit eigenem Takt

@@ -147,7 +147,7 @@ func light_level(pos: Vector3) -> float:
 ## Sieht man von `viewer` aus, was an `pos` steht? (Dunkelheit, dreizehnter Chat)
 ## Im Licht (Laterne, Fackel, Feuer …) immer; ganz nah auch im Dunkeln; am Tag bis zur Sichtweite (nachts gar nicht).
 func can_see(pos: Vector3, viewer: Vector3) -> bool:
-	if not Config.sight_enabled or is_lit(pos) or pos.z > -12.0:
+	if not Config.sight_enabled or is_lit(pos) or (not Config.village_sight and pos.z > -12.0):
 		return true   # im Licht – oder im Dorf hinter der Mauer, dort bleibt es dämmrig statt schwarz
 	var d := Vector2(pos.x - viewer.x, pos.z - viewer.z).length()
 	return d <= Config.sight_near or d <= Config.day_sight * (1.0 - night)
@@ -157,7 +157,7 @@ func can_see(pos: Vector3, viewer: Vector3) -> bool:
 ## Im Licht fremder Lichtquellen (Feuer, Fackeln …) und im Dorf immer; ganz nah (hero_view_back) auch hinter ihm;
 ## sonst nur in Blickrichtung: dort im Schein der eigenen Laterne oder am Tag (das Sichtfeld macht kein Licht).
 func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
-	if not Config.sight_enabled or pos.z > -12.0:
+	if not Config.sight_enabled or (not Config.village_sight and pos.z > -12.0):
 		return true
 	var to := Vector2(pos.x - hero.global_position.x, pos.z - hero.global_position.z)
 	var d := to.length()
