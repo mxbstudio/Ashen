@@ -20,7 +20,7 @@ var progress := 0.0                # Sekunden, die der aktuelle Cast schon läuf
 var pending_mods: Array[String] = []   # vorgemerkte Modifikatoren
 var running := false
 var waiting := false               # kein Angriff der Leiste hat einen Gegner in Reichweite -> nichts lädt
-var active := true                 # eingeschaltet? (Knopf „Leiste: AN/AUS“, Taste R) – standardmäßig an
+var active := true                 # automatisch angreifen? (runder Knopf „Auto“ links neben dem Trank, Taste V; 17. Chat)
 var stash: Array[String] = []          # Vorrat: besessene Skills, die nicht in der Leiste sind
 var levels := {"sickle": 1, "bow": 1}  # jeder Skill nur einmal – dafür mit Stufe
 var branches := {}                     # gewählte Abzweigung je Skill: "a" oder "b" (ab Stufe 3)
@@ -44,7 +44,7 @@ func has_attack() -> bool:
 
 ## Liegt diese Aura in der Leiste und wirkt gerade? (Auren werden nie gecastet, siehe zwölfter Chat)
 func aura_on(id: String) -> bool:
-	return active and slots.has(id) and player.is_alive()
+	return slots.has(id) and player.is_alive()   # Auren wirken auch, wenn das automatische Angreifen aus ist
 
 
 ## Feld, das die Leiste überspringt: leer (ohne Leeren Kelch) oder eine Aura.

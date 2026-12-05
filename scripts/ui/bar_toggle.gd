@@ -79,5 +79,4 @@ func _process(_delta: float) -> void:
 	if visible != show:
 		visible = show
 	UiStyle.place_in_row(self, 0)   # in der Menü-Reihe über der EP-Leiste (dreizehnter Chat)
-	if not player.skill_bar.active:   # die Leiste ist immer an (auch bei alten Spielständen)
-		player.skill_bar.active = true
+	# 17. Chat: „automatisch angreifen“ lässt sich wieder ausschalten (runder Knopf „Auto“, touch_controls.gd)
