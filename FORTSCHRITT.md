@@ -16,7 +16,8 @@
 
 ## Nächster Chat
 **Erledigt (16. Chat): Schatten „Weg 2“** – siehe Abschnitt „Schatten Weg 2“ unten. Max: „Schatten ist super so.“
-Noch offen: FPS am Handy mit Schatten an/aus? Sollen auch Mauer, Tor und Ruinen Schatten werfen (bisher nicht)?
+Noch offen: FPS am Handy mit Schatten an/aus? Max: Mauer und Tor brauchen erstmal keinen Schatten (Ruinen: offen).
+**Neu (16. Chat, #179):** ruhende Gebäude – ein Bewohner bringt die liegen gebliebene Ware selbst ins Lager (Abschnitt unten).
 **Fehler behoben (16. Chat, #178):** Gerberei zeigte „Leder fehlt“ und blieb stehen – siehe Abschnitt unten.
 Max (16. Chat): Test-Modus „Nur Blickfeld sichtbar“ **bleibt an**.
 
@@ -630,6 +631,15 @@ Nach Max' Whiteboard (Spalten „6 Vorrat und Textil“, „7 Mühle und Gemeins
   bleibt. Punkte in „Heilkunde“ aus älteren Spielständen gibt es zurück. Der Code der Tränke bleibt erhalten.
 - Automatisch geprüft (Godot 4.7.2): Försterei-Sperre vor Ausbaustufe 3, Setzling wird gepflanzt, gespeichert und
   wächst zum Baum; Pilzzucht-Faktor 3; Laternen-Radius mit „Heller Schein“; Bildschirmfoto der XP-Leiste; keine Skriptfehler.
+
+### Ruhende Gebäude: Ware wird selbst ins Lager gebracht (Wunsch Max, 5.12., sechzehnter Chat) – #179
+Max: „Wenn ein Gebäude nichts zu tun hat, aber auf seinen Waren sitzt, bringt einer der Bewohner die Waren selbst ins Lager.“
+Bisher: Ein ruhendes Gebäude lässt seine Arbeiter frei; die Ware holte nur ein ganz freier Bewohner ab (die sind meist als
+Helfer draußen) – sie blieb liegen. Jetzt (`fortress._resting_carrier()`, aufgerufen in `_find_carrier()`): ruht das
+Gebäude, bringt die Ware (schon ab 1 Stück) zuerst **wer zuletzt dort gearbeitet hat** (`building.last_workers`), sonst
+ein freier Helfer im Dorf, sonst der nächste Bewohner im Dorf, der gerade tragen kann (auch aus einem anderen Gebäude,
+nur für diesen einen Gang). Nur zur Arbeitszeit, nur drinnen, nicht wenn das Lager für die Ware voll ist.
+Geprüft mit Testskript (ruhende Gerberei mit 2 Leder → nach ~4 s im Lager).
 
 ### Fehler: Gerberei „Leder fehlt“ (Rückmeldung Max, 5.12., sechzehnter Chat) – #178
 War bei der Gerberei Ausrüstung bestellt (Lederstiefel, Lederhandschuhe, Lederwams), wollte sie zuerst die Ausrüstung

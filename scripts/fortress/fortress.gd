@@ -866,6 +866,8 @@ func _find_carrier(q: Dictionary) -> Node3D:
 		for w in b.workers:
 			if is_instance_valid(w) and w.can_carry():
 				return w
+	if b != stockpile and b.resting:
+		return _resting_carrier(b)
 	# Ware zum Verarbeiten (Kochstelle: Getreide, Werkstatt: Holz): ist kein Träger frei, holt ein Arbeiter sie selbst
 	var dst = q["to"]
 	if b == stockpile and dst != stockpile and dst.built:
@@ -873,6 +875,29 @@ func _find_carrier(q: Dictionary) -> Node3D:
 			if is_instance_valid(w) and w.can_carry():
 				return w
 	return null
+
+
+## Wunsch Max (16. Chat): Ein Gebäude hat nichts zu tun, sitzt aber auf seinen Waren – dann bringt einer der Bewohner
+## sie selbst ins Lager: zuerst wer zuletzt dort gearbeitet hat, sonst ein freier Helfer im Dorf, sonst der nächste
+## Bewohner im Dorf, der gerade tragen kann (auch einer, der in einem anderen Gebäude arbeitet – nur für den einen Gang).
+func _resting_carrier(b: Node3D) -> Node3D:
+	for w in b.workers + b.last_workers:
+		if is_instance_valid(w) and residents.has(w) and w.can_carry():
+			return w
+	var src: Vector3 = b.global_position
+	var best: Node3D = null
+	var best_d := INF
+	var best_free := false
+	for r in residents:
+		if not r.can_carry() or (r.has_zone_job() and not r.auto_job):
+			continue
+		var free: bool = r.is_free()
+		var d: float = r.global_position.distance_squared_to(src)
+		if (free and not best_free) or (free == best_free and d < best_d):
+			best = r
+			best_d = d
+			best_free = free
+	return best
 
 
 ## Wie viel liegt gerade nicht im Lager: an Gebäuden zum Abholen und unterwegs in Händen.
@@ -1896,6 +1921,8 @@ func _assign_jobs() -> void:
 			r.set_zone_job("", "")
 	# 1b. Gebäude: Tote und Überzählige raus; ruhende Gebäude lassen ihre Arbeiter frei
 	for b in buildings:
+		if b.resting and not b.workers.is_empty():
+			b.last_workers = b.workers.duplicate()   # sie bringen die liegen gebliebene Ware weg (16. Chat)
 		var list: Array[Node3D] = []
 		for w in b.workers:
 			if residents.has(w) and not b.resting and (not w.has_zone_job() or w.zone_id.begins_with("b:")) \
