@@ -1,6 +1,6 @@
 ## Touch-Steuerung fürs Handy:
 ## - untere Bildschirmhälfte: Joystick erscheint dort, wo der Daumen aufsetzt
-## - rechts unten: großer Dash-Knopf, darüber der Trank-Knopf, links daneben „Auto“ (automatisch angreifen an/aus)
+## - rechts unten: großer Dash-Knopf, darüber der Trank-Knopf, links daneben „Leiste“ (Normal → Dauer → Aus)
 ## Die Eingaben werden als ganz normale "Aktionen" weitergegeben (wie Tasten),
 ## deshalb funktionieren Touch und Tastatur gleich.
 extends Control
@@ -114,13 +114,15 @@ func _on_touch_down(index: int, pos: Vector2) -> void:
 		queue_redraw()
 
 
-## Automatisch angreifen an/aus (Wunsch Max, 17. Chat). Aus: der Held greift nicht von selbst an (Auren wirken weiter).
+## Leiste umschalten (Wunsch Max, 17. Chat): Normal (nur bei Gegnern, wie immer) → Dauer (läuft durchgehend, auch
+## ohne Gegner) → Aus (greift nicht an; Auren wirken weiter) → Normal.
 func toggle_auto() -> void:
 	var pl := get_tree().get_first_node_in_group("player")
 	if pl == null or not pl.is_alive():
 		return
-	pl.skill_bar.toggle()
-	get_tree().call_group("hud", "toast", "Automatisch angreifen: " + ("AN" if pl.skill_bar.active else "AUS"))
+	var m: String = pl.skill_bar.cycle_mode()
+	get_tree().call_group("hud", "toast", {"Normal": "Leiste: normal (nur bei Gegnern)",
+			"Dauer": "Leiste: läuft durchgehend", "Aus": "Leiste: aus"}[m])
 	queue_redraw()
 
 
@@ -196,10 +198,10 @@ func _draw() -> void:
 		var col := Color(1, 0.75, 0.4, a) if action == "dash" else Color(0.6, 0.9, 0.6, a)
 		var label := "Dash" if action == "dash" else "Trank"
 		if action == "auto":
-			var on: bool = _auto_on()
-			a = 0.6 if on else 0.45
-			col = Color(1.0, 0.55, 0.35, a) if on else Color(0.6, 0.6, 0.6, a)
-			label = "Auto\nAN" if on else "Auto\nAUS"
+			var m := _auto_mode()
+			a = 0.45 if m == "Aus" else 0.6
+			col = {"Normal": Color(0.95, 0.8, 0.45, a), "Dauer": Color(1.0, 0.45, 0.3, a), "Aus": Color(0.6, 0.6, 0.6, a)}[m]
+			label = "Leiste\n" + m
 		draw_circle(c, br, Color(col, a * 0.5))
 		draw_arc(c, br, 0, TAU, 48, col, 3.0)
 		var fs := 30 if action == "dash" else 24
@@ -220,9 +222,9 @@ func _draw() -> void:
 					HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(1, 1, 1, 0.5))
 
 
-func _auto_on() -> bool:
+func _auto_mode() -> String:
 	var pl := get_tree().get_first_node_in_group("player")
-	return pl == null or pl.skill_bar.active
+	return "Normal" if pl == null else pl.skill_bar.mode_name()
 
 
 func _notification(what: int) -> void:

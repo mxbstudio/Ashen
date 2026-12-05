@@ -20,7 +20,8 @@ var progress := 0.0                # Sekunden, die der aktuelle Cast schon läuf
 var pending_mods: Array[String] = []   # vorgemerkte Modifikatoren
 var running := false
 var waiting := false               # kein Angriff der Leiste hat einen Gegner in Reichweite -> nichts lädt
-var active := true                 # automatisch angreifen? (runder Knopf „Auto“ links neben dem Trank, Taste V; 17. Chat)
+var active := true                 # Leiste an? (runder Knopf links neben dem Trank, Taste V; 17. Chat) – false = „Aus“
+var always := false                # „Dauer“: läuft durchgehend, auch ohne Gegner (Wunsch Max, 17. Chat)
 var stash: Array[String] = []          # Vorrat: besessene Skills, die nicht in der Leiste sind
 var levels := {"sickle": 1, "bow": 1}  # jeder Skill nur einmal – dafür mit Stufe
 var branches := {}                     # gewählte Abzweigung je Skill: "a" oder "b" (ab Stufe 3)
@@ -103,6 +104,23 @@ func toggle() -> void:
 		_reset_cycle()
 
 
+## Knopf „Leiste“ (17. Chat): Normal → Dauer → Aus → Normal. Gibt den Namen der neuen Stufe zurück.
+func cycle_mode() -> String:
+	if active and not always:
+		always = true
+	elif always:
+		always = false
+		active = false
+		_reset_cycle()
+	else:
+		active = true
+	return mode_name()
+
+
+func mode_name() -> String:
+	return "Aus" if not active else ("Dauer" if always else "Normal")
+
+
 func interrupt() -> void:
 	progress = 0.0
 
@@ -115,7 +133,7 @@ func on_kill() -> void:
 
 func _physics_process(delta: float) -> void:
 	player.combat.aura_step(delta)
-	running = active and has_attack() and player.is_alive() and player.combat.enemy_near()
+	running = active and has_attack() and player.is_alive() and (always or player.combat.enemy_near())
 	if not running:
 		progress = 0.0
 		waiting = false
@@ -127,7 +145,7 @@ func _physics_process(delta: float) -> void:
 		_advance_index()
 		guard += 1
 	# Die Leiste lädt, sobald irgendein Angriff der Leiste einen Gegner in Reichweite hat (+ etwas Puffer).
-	waiting = not player.combat.bar_in_range()
+	waiting = not always and not player.combat.bar_in_range()
 	if waiting:
 		return
 	progress += delta

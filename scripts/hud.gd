@@ -456,7 +456,7 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Vorgemerkt: " + ", ".join(names),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.7, 0.75, 1.0))
 	elif not bar.active:
-		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Automatisch angreifen: AUS – Knopf „Auto“%s" % UiStyle.key_hint("V"),
+		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Leiste aus – runder Knopf „Leiste“%s" % UiStyle.key_hint("V"),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.45))
 	elif not running or bar.waiting:
 		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Leiste ruht – kein Gegner in Reichweite",

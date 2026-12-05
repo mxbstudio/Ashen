@@ -736,7 +736,7 @@ func _gather(delta: float) -> void:
 		gather_on = false
 		get_tree().call_group("hud", "toast", "Trage voll (%d)" % Config.carry_capacity)
 		return
-	if skill_bar.running and not skill_bar.waiting:
+	if skill_bar.running and not skill_bar.waiting and (not skill_bar.always or combat.enemy_near()):
 		# 16. Chat (Max): nicht gleichzeitig schießen und sammeln – solange die Leiste kämpft, ruht das Sammeln
 		# (der Fortschritt bleibt erhalten und läuft weiter, sobald kein Gegner mehr in Reichweite ist)
 		_ring().hide_ring()
