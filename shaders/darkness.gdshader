@@ -47,6 +47,7 @@ uniform float boss_night = 0.0;   // 0 … 1: Boss oder Rottenführer in dieser 
 uniform int halo_count = 0;       // Lichtschein nur für die nächsten Lichter (Leistung)
 // Asche passt sich der Tilt-Shift-Optik an: außerhalb des scharfen Streifens werden Flocken zu weichen, großen Scheiben
 uniform float tilt_on = 1.0;
+uniform float ash_fall = 0.45;    // m/s – so schnell sinkt die Asche
 uniform float tilt_inner = 0.1;
 uniform float tilt_soft = 0.3;
 // Schatten „Weg 2“ (16. Chat): Schattenwerfer (Bäume, Felsen, Gebäude) als Kreise x, z, Halbmesser – je Licht ein Abschnitt
@@ -294,32 +295,38 @@ void fragment() {
 
 	// Asche in der Luft (19. Chat): Flocken treiben im Wind, man sieht sie nur, wo Licht sie trifft; in Feuernähe glüht
 	// manche auf. Am (aschigen) Tag rieseln sie schwach überall.
-	// Asche in 3D (19. Chat, Wunsch Max: „in unterschiedlichen Höhen wahrnehmen“): fünf Lagen zwischen 0,3 und 4,5 m.
-	// Jede Lage liegt wirklich in ihrer Höhe: sie verschiebt sich beim Fahren gegen die anderen, wird von Wänden, Dächern
-	// und Bäumen verdeckt, wenn sie dahinter liegt, und leuchtet nur, wo das Licht in dieser Höhe hinreicht. Hohe Lagen
-	// treiben schneller und taumeln stärker, tiefe kriechen fast am Boden. Am Tag rieseln sie schwach überall.
+	// Ascheregen (19. Chat, Wunsch Max: „wie Schnee – langsam von oben nach unten“): sechs Lagen Flocken sinken gemeinsam
+	// von 5 m Höhe zu Boden und fangen oben neu an (mit neuen Flocken). Jede Lage liegt wirklich in ihrer Höhe:
+	// verdeckt von Wänden, Dächern und Bäumen, wenn sie dahinter liegt, und hell nur, wo das Licht in dieser Höhe
+	// hinreicht – Flocken glühen auf, wenn sie durch den Fackelschein fallen. Leichter Wind und sanftes Pendeln.
 	vec3 ash_glow = vec3(0.0);
 	if (look_ash > 0.0) {
 		float day_seen = (1.0 - night) * 0.16;
 		float tb = tilt_on * smoothstep(tilt_inner, tilt_inner + tilt_soft, abs(SCREEN_UV.y - 0.45));
-		vec2 wind = vec2(0.22, 0.5);
+		const float TOP = 5.0;
+		float fall = ash_fall / TOP;                           // Anteil der Fallhöhe je Sekunde
 		vec3 ash_sum = vec3(0.0);
-		for (int k = 0; k < 5; k++) {
+		for (int k = 0; k < 6; k++) {
 			float fk = float(k);
-			float h = 0.3 + fk * fk * 0.2 + fk * 0.2;           // 0,3 · 0,7 · 1,5 · 2,7 · 4,3 m
+			float ph = t * fall + fk / 6.0;
+			float cyc = floor(ph);                              // jede Runde neue Flocken
+			float fr = ph - cyc;                                // 0 oben … 1 unten
+			float h = TOP * (1.0 - fr);
+			float fade = smoothstep(0.0, 0.12, fr) * (1.0 - smoothstep(0.92, 1.0, fr));
 			float kk = (h - cam.y) / min(ray.y, -0.001);        // Anteil des Blickstrahls bis zur Lage
 			float hidden = smoothstep(0.985, 1.0, kk);          // Lage liegt hinter der Oberfläche -> verdeckt
 			vec2 q = cam.xz + ray.xz * clamp(kk, 0.0, 400.0);
-			float sc = 1.1 + 0.25 * fk;
-			vec2 g = q * sc + (wind * (0.6 + 0.25 * fk) + vec2(0.06 * sin(t * 0.21 + fk), 0.0)) * t * sc + 17.0 * fk;
+			float sc = 1.25;
+			vec2 drift = vec2(0.05, 0.08) * t + 0.25 * vec2(sin(t * 0.3 + fk * 1.7), cos(t * 0.23 + fk * 2.3));
+			vec2 g = (q + drift) * sc + vec2(17.0 * fk + 3.1 * cyc, 9.0 * cyc);
 			vec2 fw = fwidth(g);
-			vec2 fl = ash_layer(g, max(fw.x, fw.y), t * (0.8 + 0.15 * fk), fk + 1.0, tb);
+			vec2 fl = ash_layer(g, max(fw.x, fw.y), t * 0.6, fk + 1.0 + cyc * 13.0, tb);
 			if (fl.x > 0.001 && hidden < 1.0) {
 				float al = air_light(q, h) * vis;
-				float s_here = max(al, day_seen) * (1.0 - hidden);
+				float s_here = max(al, day_seen) * (1.0 - hidden) * fade;
 				vec3 ash_c = mix(vec3(0.55, 0.5, 0.46), vec3(0.9, 0.72, 0.52), al * night);
-				ash_sum += ash_c * fl.x * s_here * (0.75 - 0.08 * fk);
-				float hot = smoothstep(0.5, 0.9, al) * night * (1.0 - hidden);   // Glut nur nah an der Flamme
+				ash_sum += ash_c * fl.x * s_here * 0.7;
+				float hot = smoothstep(0.5, 0.9, al) * night * (1.0 - hidden) * fade;   // Glut nur nah an der Flamme
 				ash_sum += vec3(1.0, 0.42, 0.08) * fl.x * fl.y * hot * 1.4;
 			}
 		}

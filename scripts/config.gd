@@ -888,6 +888,7 @@ var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mau
 var look_smoke := true             # lebende Schwaden in der Dunkelheit
 var look_tendrils := true          # Ranken greifen vom Rand ins Licht (mit Wahnsinn gieriger)
 var look_colors := true            # Lichtfarben je Lichtart: Kern gold, Mitte orange, Rand tiefrot
+var look_ash_fall := 0.45          # m/s – so schnell rieselt die Asche herab (wie Schnee)
 var look_ash := true               # Asche und Glut in der Luft (nur im Licht sichtbar, am Tag schwach überall)
 var look_halo := true              # Lichtschein um Flammen (Bodennebel auf Wunsch Max entfernt, 19. Chat)
 var look_halos := 10               # Lichtschein für so viele Lichter (die nächsten) – weniger = schneller (Handy)

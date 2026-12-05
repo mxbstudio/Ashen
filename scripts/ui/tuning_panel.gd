@@ -325,6 +325,7 @@ const ENTRIES := [
 	["Look: Ranken", "look_tendrils", 0, 1, 1, "greifen vom Rand ins Licht"],
 	["Look: Lichtfarben", "look_colors", 0, 1, 1, "gold – orange – tiefrot"],
 	["Look: Asche", "look_ash", 0, 1, 1, "Flocken und Glut im Licht"],
+	["Look: Asche fällt m/s", "look_ash_fall", 0.1, 2, 0.05, "wie Schnee"],
 	["Look: Lichtschein um Flammen", "look_halo", 0, 1, 1, ""],
 	["Look: Lichtschein für … Lichter", "look_halos", 0, 12, 1, "weniger = schneller (Handy)"],
 	["Look: Nacht reagiert", "look_react", 0, 1, 1, "Ausbreiten, Verschlucken, Belagerung, Boss"],

@@ -168,6 +168,7 @@ func _process(_delta: float) -> void:
 	_boss_shown = move_toward(_boss_shown, bs, _delta * 0.15)
 	_mat.set_shader_parameter("siege", _siege_shown)
 	_mat.set_shader_parameter("boss_night", _boss_shown)
+	_mat.set_shader_parameter("ash_fall", Config.look_ash_fall)
 	_mat.set_shader_parameter("tilt_on", 1.0 if Config.miniature else 0.0)
 	_mat.set_shader_parameter("tilt_inner", Config.miniature_inner)
 	_mat.set_shader_parameter("tilt_soft", Config.miniature_soft)
