@@ -17,6 +17,9 @@ var _error_count := 0
 var _rotate_dismissed := false     # „Trotzdem spielen“ gedrückt
 var _details := false
 var _build := "lokal"
+var _alive_t := 3.0                # Web: alle 5 s „lebe noch“ + Stand in den Browser schreiben (Absturz-Suche, 19. Chat)
+var _last_error := ""
+var _crash_shown := false
 
 
 func _ready() -> void:
@@ -118,6 +121,12 @@ func _add_error_line(text: String, is_error := true) -> void:
 func _process(_delta: float) -> void:
 	for e in _catcher.take():
 		_add_error_line(e)
+		_last_error = e
+	if OS.has_feature("web"):
+		_alive_t -= _delta
+		if _alive_t <= 0.0:
+			_alive_t = 5.0
+			_web_alive()
 
 	var size := get_viewport().get_visible_rect().size
 	_rotate.visible = size.x > size.y and _is_phone() and not _rotate_dismissed
@@ -143,6 +152,30 @@ func _process(_delta: float) -> void:
 	for e in _error_lines:
 		lines.append(e[0])
 	_errors.text = "\n".join(lines)
+
+
+## Absturz-Suche (19. Chat, Max: „Spiel 2× abgestürzt“): Die Webseite (export_presets.cfg → head_include) merkt sich
+## Fehler, verlorene Grafik und Sitzungen, die nicht sauber endeten. Das Spiel schreibt alle 5 s seinen Stand dazu
+## (Build, Tag, Speicher, Knoten, Gegner, letzter Fehler) und zeigt beim nächsten Start, was beim letzten Mal passiert ist.
+func _web_alive() -> void:
+	var fort := get_tree().get_first_node_in_group("fortress")
+	var st := "%s, Tag %s, %d MB, %d Knoten, %d Gegner, %d FPS" % [_build, str(fort.get("day")) if fort else "-",
+			int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0),
+			int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+			get_tree().get_nodes_in_group("enemies").size(), Engine.get_frames_per_second()]
+	if _last_error != "":
+		st += ", letzter Fehler: " + _last_error.left(120)
+	JavaScriptBridge.eval("window.aschenAlive && window.aschenAlive(%s)" % JSON.stringify(st))
+	if not _crash_shown:
+		_crash_shown = true
+		var log = JavaScriptBridge.eval("window.aschenCrash ? window.aschenCrash() : ''", true)
+		if log is String and log != "":
+			var arr = JSON.parse_string(log)
+			if arr is Array:
+				for line in arr:
+					_add_error_line("[color=#ffd75a]Letztes Mal: %s[/color]" % str(line).replace("[", "("), false)
+					_error_lines[-1][1] = 40.0
+					_error_lines[-1][2] = true
 
 
 ## Nur auf echten Handys/Tablets nach dem Drehen fragen. (Früher: "hat Touch-Bildschirm" –

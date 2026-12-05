@@ -37,6 +37,15 @@ uniform float look_tendrils = 1.0;// Baustein 1b: Ranken greifen ins Licht
 uniform float look_colors = 1.0;  // Baustein 2: Lichtfarben (Kern gold, Mitte orange, Rand tiefrot)
 uniform float look_ash = 1.0;     // Baustein 3: Asche und Glut in der Luft
 uniform float madness = 0.0;      // 0 … 1: Wahnsinn des Helden – die Ranken werden gieriger
+// Teil 2 (19. Chat): Bausteine 4–7, ebenfalls nur Bild
+uniform float look_fog = 1.0;     // Baustein 4: Bodennebel (vor der Mauer dichter) + Lichtschein um Flammen
+uniform float look_react = 1.0;   // Baustein 5: Nacht reagiert (Belagerung dichter/pulsierend, Boss-Nacht rötlich)
+uniform float look_moon = 1.0;    // Baustein 6: Mondflecken ziehen übers Land
+uniform float look_day = 1.0;     // Baustein 7: aschiger Tag mit Morgennebel
+uniform float siege = 0.0;        // 0 … 1: Belagerung läuft (gleitet weich)
+uniform float boss_night = 0.0;   // 0 … 1: Boss oder Rottenführer in dieser Belagerung
+uniform float morning = 0.0;      // 0 … 1: Morgen (Nebel hebt sich langsam)
+uniform int halo_count = 0;       // Lichtschein nur für die nächsten Lichter (Leistung)
 // Schatten „Weg 2“ (16. Chat): Schattenwerfer (Bäume, Felsen, Gebäude) als Kreise x, z, Halbmesser – je Licht ein Abschnitt
 // (Anfang, Anzahl) in occ. Hinter einem Werfer ist es so dunkel wie ohne dieses Licht (gleiche Rechnung wie Lights.in_shadow).
 const int MAX_OCC_PER_LIGHT = 16;
@@ -168,12 +177,17 @@ void fragment() {
 	vec2 src = best == 48 ? lamp_pos : (best >= 0 ? lights[max(best, 0)].xy : p);
 	float src_r = best == 48 ? lamp_r : (best >= 0 ? lights[max(best, 0)].z : 1.0);
 	int kind = best == 48 ? 3 : (best >= 0 ? int(lights[max(best, 0)].w + 0.5) : 0);
+	float dying = 0.0;   // Baustein 5: erlöschendes Licht wird von der Dunkelheit verschluckt
+	if (kind >= 10) {
+		kind -= 10;
+		dying = 1.0;
+	}
 
 	// Ranken (19. Chat): am äußeren Rand des stärksten Lichts kriechen dunkle Finger nach innen. Sie ziehen sich zurück,
 	// wenn das Licht aufflackert, und werden mit dem Wahnsinn gieriger. Nur Bild – die Sicht-Regeln ändern sich nicht.
 	float light = lit;
 	float tend = 0.0;
-	if (look_tendrils > 0.0 && best >= 0 && lit > 0.0 && lit < 0.98) {
+	if ((look_tendrils > 0.0 || dying > 0.0) && best >= 0 && lit > 0.0 && lit < 0.98) {
 		vec2 rel = p - src;
 		float ang = atan(rel.y, rel.x) * 0.159155;          // −0,5 … 0,5 Umdrehungen
 		float rad = length(rel) / max(src_r, 0.5);          // 0 Mitte … 1 Rand
@@ -181,14 +195,17 @@ void fragment() {
 		float rn = texture(noise_tex, vec2(ang * 3.0, rad * 1.1 + t * creep)).b;
 		float rn2 = texture(noise_tex, vec2(ang * 5.0 + 0.37, rad * 1.7 + t * creep * 1.4)).b;
 		float flare = kind == 3 ? 0.0 : max(0.0, sin(t * 1.3 + float(best) * 2.1) * sin(t * 2.9 + float(best)));
-		float reach = (0.7 + 0.28 * madness) * (1.0 - 0.5 * flare);   // wie weit die Finger hineinreichen
-		float finger = smoothstep(0.5 - 0.1 * madness, 0.8, max(rn, rn2 * 0.92));
+		float reach = mix((0.7 + 0.28 * madness) * (1.0 - 0.5 * flare), 1.05, dying);   // wie weit die Finger hineinreichen
+		float finger = smoothstep(0.5 - 0.1 * madness - 0.3 * dying, 0.8, max(rn, rn2 * 0.92));
 		float band = 1.0 - smoothstep(0.1, reach, lit);   // nur im äußeren Teil des Lichts
-		tend = finger * band * look_tendrils * (0.5 + 0.5 * night);
+		tend = finger * band * max(look_tendrils, dying) * (0.5 + 0.5 * night);
 		light = lit * (1.0 - tend * 0.95);
 	}
 
 	float strength = mix(day_dark, night_dark, night);
+	// Baustein 5: bei einer Belagerung wird die Finsternis dichter und atmet langsam
+	float pulse = 0.5 + 0.5 * sin(t * 1.1 + smoke * 3.0);
+	strength = min(1.0, strength + siege * look_react * night * (0.012 + 0.018 * pulse));
 	float in_village = smoothstep(wall_z - 1.0, wall_z + 2.0, world.z) * (1.0 - village_sight);
 	strength = mix(strength, min(strength, village_dark), in_village);
 	if (depth >= 0.99999) {
@@ -205,7 +222,23 @@ void fragment() {
 	// nur die Farbe der Dunkelheit selbst bewegt sich, darunter wird nichts sichtbar.
 	float swirl = smoothstep(0.38, 0.8, smoke) * look_smoke * mix(0.4, 1.0, night);   // am Tag nur ein Hauch
 	float puff = smoothstep(0.55, 0.85, n2) * look_smoke * mix(0.4, 1.0, night);   // hellere Rauchballen, die durchziehen
-	vec3 dcol = mix(dark_color, smoke_color, swirl * 0.75 + puff * 0.35);
+	vec3 dark_c = dark_color;
+	vec3 smoke_c = smoke_color;
+	// Baustein 5: Boss-Nacht – die Finsternis färbt sich rötlich; Belagerung – der Rauch zieht schneller
+	float red = boss_night * look_react * night;
+	dark_c = mix(dark_c, vec3(0.03, 0.004, 0.003), red);
+	smoke_c = mix(smoke_c, vec3(0.16, 0.03, 0.02), red * 0.8);
+	vec3 dcol = mix(dark_c, smoke_c, swirl * 0.75 + puff * 0.35);
+	// Baustein 6: Mondflecken – durch Lücken in den Wolken fällt kaltes, fahles Licht und wandert langsam übers Land.
+	// Man erkennt darin Umrisse von Boden, Bäumen, Mauer – Gegner bleiben trotzdem unsichtbar (Sicht-Regeln unverändert).
+	if (look_moon > 0.0 && night > 0.3) {
+		float cl = texture(noise_tex, pa * 0.011 + vec2(t * 0.0045, t * 0.0021)).r;
+		float moon = smoothstep(0.66, 0.78, cl) * smoothstep(0.3, 0.8, night) * look_moon * (1.0 - siege * 0.5);
+		a = mix(a, min(a, 0.84), moon);
+		dcol = mix(dcol, vec3(0.05, 0.055, 0.07), moon * 0.7);
+	}
+	// Baustein 7: aschiger Tag – statt Braun-Schwarz liegt ein gelbgrauer Ascheschleier über dem Land
+	dcol = mix(dcol, vec3(0.13, 0.115, 0.09), (1.0 - night) * 0.55 * look_day);
 	// Schwaden am Rand des Lichts: Rauch, der hineinkriecht
 	float edge = smoothstep(0.0, 0.25, light) * (1.0 - smoothstep(0.25, 0.9, light)) * vis * night;
 	float wisp = smoothstep(0.45, 0.8, n2);
@@ -215,6 +248,7 @@ void fragment() {
 	a = clamp(a + edge * wisp * 0.22 + tend * 0.25 * vis, 0.0, 1.0);
 
 	vec3 add = vec3(0.0);
+	vec3 glow = vec3(0.0);   // leuchtet auch über die Dunkelheit hinweg (Lichtschein)
 	// Lichtfarben (19. Chat): Kern goldweiß, Mitte orange, Rand tiefrot – je nach Lichtart. Wirkt wie ein Farbfilter
 	// über dem beleuchteten Boden (dunkelt etwas ab und gibt Farbe dazu).
 	float tint_k = 0.0;
@@ -252,8 +286,46 @@ void fragment() {
 		}
 	}
 
+	// Baustein 4: Bodennebel – Schwaden dicht am Boden, vor der Mauer dichter, im Licht warm angestrahlt.
+	// Baustein 7: am Morgen liegt dichter Nebel, der sich langsam hebt.
+	if (look_fog > 0.0 || morning > 0.0) {
+		float fz = 1.0 - smoothstep(wall_z - 4.0, wall_z + 6.0, world.z);   // draußen 1, im Dorf 0
+		float fn = texture(noise_tex, pa * 0.022 + warp * 0.5 - vec2(t * 0.006, t * 0.0035)).g;
+		float low = 1.0 - smoothstep(0.2, 1.6, world.y);   // nur am Boden (Dinge ragen heraus)
+		float dens = smoothstep(0.35, 0.75, fn) * low * (look_fog * mix(0.35, 1.0, fz) * mix(0.25, 0.5, night) + morning * look_day * 0.9);
+		vec3 fog_lit = mix(vec3(0.55, 0.3, 0.14), vec3(0.75, 0.6, 0.45), 1.0 - night);
+		vec3 fog_dark = mix(vec3(0.05, 0.04, 0.035), vec3(0.42, 0.4, 0.36), (1.0 - night));
+		float fog_l = max(light * vis, 1.0 - night);
+		add += fog_lit * fog_l * dens * 0.35;
+		dcol += fog_dark * (1.0 - fog_l) * dens * 0.9;   // im Dunkeln: fahle Schwaden
+		a = mix(a, a * 0.97, dens);   // Nebel schluckt kaum Dunkelheit – er hellt nur leicht auf
+	}
+	if (look_fog > 0.0 && halo_count > 0) {
+		// Lichtschein um Flammen: weicher Glanz in Bildschirm-Nähe der Flamme (die nächsten Lichter)
+		float aspect = VIEWPORT_SIZE.x / VIEWPORT_SIZE.y;
+		vec3 halo = vec3(0.0);
+		for (int i = 0; i < 12; i++) {
+			if (i >= halo_count) {
+				break;
+			}
+			vec4 l = lights[i];
+			vec4 c = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(l.x, 1.4, l.y, 1.0));
+			if (c.w <= 0.1) {
+				continue;
+			}
+			vec2 suv = c.xy / c.w * 0.5 + 0.5;
+			float size = 1.6 * PROJECTION_MATRIX[1][1] / c.w * (0.4 + 0.05 * l.z);
+			vec2 dv = (SCREEN_UV - suv) * vec2(aspect, 1.0);
+			float h = exp(-dot(dv, dv) / max(size * size, 0.00001));
+			int k = int(l.w + 0.5);
+			k = k >= 10 ? k - 10 : k;
+			halo += light_mid(k) * h;
+		}
+		glow = halo * 0.16 * mix(0.2, 1.0, night) * look_fog * vis;
+	}
+
 	// zusammensetzen (vormultipliziertes Alpha): Dunkelheit deckt a ab, der Rest wird eingefärbt, dazu Licht-Zugaben
 	float rest = 1.0 - a;
-	ALBEDO = dcol * a + rest * tint_k * tint * 0.35 + add * rest;
+	ALBEDO = dcol * a + rest * tint_k * tint * 0.35 + add * rest + glow;
 	ALPHA = clamp(a + rest * tint_k, 0.0, 1.0);
 }

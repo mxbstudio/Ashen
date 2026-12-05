@@ -95,6 +95,11 @@ func is_final_night() -> bool:
 
 
 ## Welcher Boss kommt in Nacht n? 0 = keiner, 1–4 = Nacht-Bosse, 5 = Avatar der Dunkelheit (letzte Nacht).
+## Kommt in dieser Belagerung ein Boss oder Rottenführer? (für den Dunkelheits-Look: Boss-Nacht rötlich, 19. Chat)
+func has_boss() -> bool:
+	return active and (_boss_tier > 0 or _mini > 0)
+
+
 func boss_tier(n: int) -> int:
 	if n >= Config.nights_to_win:
 		return 5
