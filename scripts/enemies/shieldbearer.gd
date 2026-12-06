@@ -8,7 +8,6 @@ var _shield_mesh: MeshInstance3D
 
 
 func _build() -> void:
-	kk_weapon = "skeleton_blade"
 	super._build()
 	is_lost = false   # lässt keinen Talisman fallen
 	max_hp = Config.hp_shield
@@ -18,9 +17,6 @@ func _build() -> void:
 	xp = Config.xp_shield
 	hunt_damage = Config.shield_damage
 	model.scale = Vector3(0.85, 0.85, 0.85)
-	if _kk:   # 26. Chat: KayKit-Skelett mit großem Schild in der linken Hand
-		kk_attach("skeleton_shield_large_a", "handslot.l", 1.3)
-		return
 	var board := BoxMesh.new()
 	board.size = Vector3(1.7, 2.1, 0.14)
 	_shield_mesh = add_mesh(board, make_mat(Color(0.33, 0.25, 0.16)), Vector3(0, 1.3, 1.0))

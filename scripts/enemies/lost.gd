@@ -3,7 +3,6 @@
 extends EnemyBase
 
 var is_lost := true                 # kann einen Talisman fallen lassen (combat.gd)
-var kk_weapon := "skeleton_axe"     # 26. Chat: Waffe des KayKit-Skeletts (Schildträger: Klinge)
 
 enum State { WALK, WINDUP, RECOVER }
 
@@ -24,24 +23,20 @@ func _build() -> void:
 	hunts_residents = true
 	hunt_damage = Config.lost_damage
 	hunt_interval = 2.5
-	if use_kaykit("skeleton_warrior", 1.05, kk_weapon):
-		_kk_attack = "2H_Melee_Attack_Chop"
-		kk_eyes(0.06)   # 26. Chat: KayKit-Skelett (Augen bleiben fürs Dunkel)
-	else:
-		var body := CapsuleMesh.new()
-		body.radius = 0.75
-		body.height = 2.6
-		body.radial_segments = 10
-		body.rings = 3
-		add_mesh(body, make_mat(Color(0.28, 0.3, 0.26)), Vector3(0, 1.3, 0))
-		var arm := CapsuleMesh.new()
-		arm.radius = 0.22
-		arm.height = 1.8
-		var arm_mat := make_mat(Color(0.24, 0.26, 0.22))
-		for side in [-1, 1]:
-			var a := add_mesh(arm, arm_mat, Vector3(side * 0.85, 1.2, 0.2))
-			a.rotation.x = 0.3
-		add_eyes(2.2, 0.62, 0.2, 0.07)
+	var body := CapsuleMesh.new()
+	body.radius = 0.75
+	body.height = 2.6
+	body.radial_segments = 10
+	body.rings = 3
+	add_mesh(body, make_mat(Color(0.28, 0.3, 0.26)), Vector3(0, 1.3, 0))
+	var arm := CapsuleMesh.new()
+	arm.radius = 0.22
+	arm.height = 1.8
+	var arm_mat := make_mat(Color(0.24, 0.26, 0.22))
+	for side in [-1, 1]:
+		var a := add_mesh(arm, arm_mat, Vector3(side * 0.85, 1.2, 0.2))
+		a.rotation.x = 0.3
+	add_eyes(2.2, 0.62, 0.2, 0.07)
 	add_collision(0.75, 2.6)
 	# Vorwarnung: roter Kreis am Boden, wo der Schlag landet
 	_warn = MeshInstance3D.new()
@@ -84,9 +79,6 @@ func _think(delta: float) -> Vector3:
 				_t = Config.lost_windup
 				_strike_pos = global_position + to_p.normalized() * minf(d, 1.6)
 				_warn.visible = true
-				if _kk and _kk.player:   # 26. Chat: Schlag so abspielen, dass er am Ende der Vorwarnung landet
-					var L := _kk.player.get_animation(_kk_attack).length
-					kk_action(_kk_attack, clampf(L * 0.45 / Config.lost_windup, 0.4, 2.0))
 			return to_p.normalized() * speed
 		State.WINDUP:
 			_t -= delta

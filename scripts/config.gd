@@ -347,7 +347,6 @@ var dog_warning := 5.0             # s: so lange vor einer Belagerung bellt der 
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
-var kaykit := true                 # 26. Chat: Stilprobe Grafik – Held, Skelett-Gegner, Lagerplatz aus den KayKit-Paketen (false = alte Formen)
 var miniature_blur := 9.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
 var miniature_wave := 1.0          # Wabern bei vollem Wahnsinn (beginnt ab Wahnsinn 20, 0 = nie)

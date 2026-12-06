@@ -189,8 +189,6 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0) -> void:
 		var ctx := {"heal": mend_amount * mods.count("mend"), "skill": id,
 				"burn": burn_dps, "burn_time": burn_time, "steal": steal, "splinter": mods.count("splinter")}
 		Sfx.play("swing" if id in ["sickle", "bell", "rift", "purge"] else "shoot")
-		if player.has_method("anim_attack"):
-			player.anim_attack(id)   # 26. Chat: KayKit-Ritter schwingt/zaubert
 		match id:
 			"sickle": _sickle(rep_mult, ctx)
 			"bow": _bow(rep_mult, ctx)

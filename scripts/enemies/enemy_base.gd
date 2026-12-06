@@ -79,10 +79,6 @@ var _root_t := 0.0                 # Fußangel: festgehalten
 var squad = null
 var squad_offset := Vector3.ZERO
 var _march_far := 0.0
-# 26. Chat: Stilprobe Grafik – KayKit-Skelett statt Grundformen (siehe kaykit.gd, use_kaykit())
-var _kk: KayKit = null
-var _kk_attack := "1H_Melee_Attack_Chop"
-var _kk_hit_t := 0.0               # schlägt gerade (Tor, Bewohner) -> Schlag-Animation wiederholen
 
 
 func _ready() -> void:
@@ -397,11 +393,6 @@ func _physics_process(delta: float) -> void:
 		var a := atan2(desired.x, desired.z)
 		model.rotation.y = lerp_angle(model.rotation.y, a, 1.0 - exp(-12.0 * delta))
 	_update_visuals(delta)
-	if _kk:
-		_kk_hit_t -= delta
-		if _kk_hit_t > 0.0 and not _kk.busy():
-			_kk.action(_kk_attack, 1.2)
-		_kk.update(delta, Vector2(velocity.x, velocity.z).length(), "Walking_D_Skeletons", "Running_A", "Idle", 4.0, 5.0)
 
 
 func _update_visuals(delta: float) -> void:
@@ -424,14 +415,6 @@ func _update_visuals(delta: float) -> void:
 			_mats[i].albedo_color = _base_colors[i].lerp(Color(0.45, 0.42, 0.4), 0.45)   # verlangsamt: aschgrau
 		else:
 			_mats[i].albedo_color = _base_colors[i]
-	if _kk:   # 26. Chat: Texturen lassen sich nicht weiß färben – stattdessen aufleuchten
-		var em := Color.BLACK
-		if white:
-			em = Color(0.45, 0.42, 0.4)
-		elif burn:
-			em = Color(0.9, 0.3, 0.05) * (0.5 + 0.2 * sin(_burn_time * 20.0))
-		for m in _kk.mats:
-			m.emission = em
 	# Augen: im Dunkeln grell rot (= stärker), im Licht matter
 	if _convert_t > 0.0:
 		var glow := Color(0.55, 0.95, 0.85)
@@ -447,60 +430,6 @@ func _update_visuals(delta: float) -> void:
 
 
 # --- Hilfen zum Bauen ------------------------------------------------------
-
-## 26. Chat: KayKit-Modell statt Grundformen (nur wenn im Werte-Menü an). Gibt false zurück, wenn aus –
-## dann baut die Gegnerart ihre alten Formen. Materialien kommen in _mats (Treffer-/Brenn-Farben wirken weiter).
-func use_kaykit(file: String, scale: float, weapon := "", shield := "") -> bool:
-	if not Config.kaykit:
-		return false
-	_kk = KayKit.make(model, file, scale, true)
-	for m in _kk.mats:
-		_mats.append(m)
-		_base_colors.append(m.albedo_color)
-	if weapon != "":
-		kk_attach(weapon, "handslot.r")
-	if shield != "":
-		kk_attach(shield, "handslot.l")
-	_kk.loop("Idle")
-	return true
-
-
-## Waffe/Schild an einen Knochen des KayKit-Modells hängen (färbt bei Treffern mit).
-func kk_attach(file: String, bone: String, scale := 1.0) -> void:
-	if _kk == null:
-		return
-	var n := _kk.mats.size()
-	_kk.attach(file, bone, scale)
-	for i in range(n, _kk.mats.size()):
-		_mats.append(_kk.mats[i])
-		_base_colors.append(_kk.mats[i].albedo_color)
-
-
-## Rote Augen des KayKit-Skeletts: an den Kopfknochen gehängt (wackeln mit), genau in die Augenhöhlen.
-## size in Metern; die Augen bleiben im Dunkeln sichtbar (enemy_sight.gd).
-func kk_eyes(size: float) -> void:
-	if _kk == null or _kk.skeleton == null:
-		return
-	var sk := _kk.skeleton
-	var head := sk.find_bone("head")
-	var ba := BoneAttachment3D.new()
-	ba.bone_name = "head"
-	sk.add_child(ba)
-	var inv := sk.get_bone_global_rest(head).affine_inverse()
-	var k := _kk.root.scale.x
-	var before := _eye_nodes.size()
-	add_eyes(0.0, 0.0, 0.0, size / k)
-	for i in range(before, _eye_nodes.size()):
-		var e: Node3D = _eye_nodes[i]
-		e.reparent(ba, false)
-		e.position = inv * Vector3(-0.115 if i == before else 0.115, 1.64, 0.27)
-
-
-## Einmalige Animation des Skeletts (Schlag, Wurf).
-func kk_action(anim: String, speed := 1.2) -> void:
-	if _kk:
-		_kk.action(anim, speed)
-
 
 func make_mat(col: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -604,10 +533,7 @@ func _siege_think(delta: float) -> Vector3:
 	if randf() < delta * 1.5:
 		Sfx.play_at("gate", global_position, -8.0)
 	# kleines Wackeln beim Schlagen
-	if _kk:
-		_kk_hit_t = 0.3   # 26. Chat: Skelett schlägt aufs Tor ein
-	else:
-		model.rotation.x = sin(Time.get_ticks_msec() / 90.0) * 0.15
+	model.rotation.x = sin(Time.get_ticks_msec() / 90.0) * 0.15
 	return Vector3.ZERO
 
 
@@ -648,7 +574,6 @@ func _hunt_think(_delta: float) -> Vector3:
 		_hunt_cd = hunt_interval
 		var amount := hunt_damage * power * Config.resident_damage_factor * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night) * (1.0 + Config.dark_damage_bonus if in_darkness() else 1.0)
 		_prey.take_damage(amount, self)
-		kk_action(_kk_attack)
 	return Vector3.ZERO
 
 
