@@ -15,6 +15,10 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
+**23. Chat (6.12.):** Max: Rückmeldung zum 22. Chat „teste ich später“. **Radius-Kreise** um Feuer, Fackeln und
+Türme nur noch ganz schwach (Build #219): neuer Wert `Config.range_ring_alpha` 0,06 (vorher Feuer 0,35, Fackeln/Türme 0,25;
+0 = ganz aus). Danach: nächste Etappe planen.
+
 **Geplant für den 23. Chat:** Zuerst Max' Rückmeldung zur Etappe des 22. Chats (Build #217), kleine Korrekturen gleich
 erledigen, dann die nächste Etappe wählen. **Zuerst Max fragen:**
 - Klänge: Passen die 12 neuen (Kandidat 1 ist Standard)? Im Klang-Menü auswählen; Musik zu laut/leise (−20 dB)?
