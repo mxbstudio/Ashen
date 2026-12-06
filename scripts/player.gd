@@ -46,6 +46,14 @@ var gear := {}                     # Ausrüstung: Platz ("kopf", "torso" …) ->
 var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“ (+), Ereignisse (−)
 var bonus_wick := 0.0              # Bonus-Karte „Langer Docht“
 var bonus_potions := 0             # Bonus-Karte „Feldflasche“
+# --- Trank-Sorten (22. Chat): Heiltrank = potions (wie bisher), dazu Honig-, Licht- und Kampftrank ---
+const POTION_KINDS := ["traenke", "honigtrank", "lichttrank", "kampftrank"]
+const POTION_NAMES := {"traenke": "Heiltrank", "honigtrank": "Honigtrank", "lichttrank": "Lichttrank", "kampftrank": "Kampftrank"}
+var flasks := {"honigtrank": 0, "lichttrank": 0, "kampftrank": 0}
+var potion_sel := "traenke"        # diese Sorte trinkt Taste 1 / der Trank-Knopf
+var honey_t := 0.0                 # s Honigtrank (heilt langsam)
+var light_t := 0.0                 # s Lichttrank (größere Laterne)
+var fury_t := 0.0                  # s Kampftrank (mehr Schaden)
 # --- Runen (Wunsch Max, zehnter Chat) – siehe rune_data.gd, alles im Spielstand ---
 var runes := {}                    # Runenbeutel: Rune -> Anzahl
 var sockets := {}                  # Platz -> Array von {"id": Rune, "left": Belagerungen übrig (-1 = dauerhaft)}
@@ -95,6 +103,72 @@ func _refill_potions() -> void:
 	fort.add_good("traenke", -float(n))
 	potions += n
 	get_tree().call_group("hud", "toast", "%d Heiltrank aus dem Lager genommen" % n if n == 1 else "%d Heiltränke aus dem Lager genommen" % n)
+
+
+## 22. Chat: Honig-, Licht- und Kampftränke am Feuer aus dem Lager nehmen.
+func _refill_flasks() -> void:
+	var fort := get_tree().get_first_node_in_group("fortress")
+	if fort == null:
+		return
+	var got := []
+	for k in flasks:
+		var n := mini(int(Config.special_potions_max) - int(flasks[k]), int(fort.amount(k)))
+		if n > 0:
+			fort.add_good(k, -float(n))
+			flasks[k] += n
+			got.append("%d %s" % [n, POTION_NAMES[k]])
+	if not got.is_empty():
+		get_tree().call_group("hud", "toast", ", ".join(got) + " aus dem Lager genommen")
+
+
+## Wie viele Tränke dieser Sorte trägt der Held?
+func potion_count(k: String) -> int:
+	return potions if k == "traenke" else int(flasks.get(k, 0))
+
+
+## Trägt er schon andere Sorten (oder liegen welche im Lager)? Dann gibt es „wechseln“.
+func has_special_potions() -> bool:
+	for k in flasks:
+		if flasks[k] > 0:
+			return true
+	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
+	if fort:
+		for k in flasks:
+			if fort.amount(k) >= 1.0:
+				return true
+	return false
+
+
+## Nächste Sorte wählen (Taste 2 / kleiner Knopf): nur Sorten, die er dabeihat – Heiltrank immer.
+func cycle_potion() -> void:
+	var i := POTION_KINDS.find(potion_sel)
+	for step in range(1, POTION_KINDS.size() + 1):
+		var k: String = POTION_KINDS[(i + step) % POTION_KINDS.size()]
+		if k == "traenke" or potion_count(k) > 0:
+			potion_sel = k
+			break
+	get_tree().call_group("hud", "toast", "Trank: %s (%d dabei)" % [POTION_NAMES[potion_sel], potion_count(potion_sel)])
+
+
+## Laufende Trank-Wirkungen (Lichttrank: Laterne größer; Kampftrank: mehr Schaden).
+func light_potion_mult() -> float:
+	return Config.light_potion_mult if light_t > 0.0 else 1.0
+
+
+func fury_bonus() -> float:
+	return Config.fury_potion_dmg if fury_t > 0.0 else 0.0
+
+
+func _potion_effects(delta: float) -> void:
+	if honey_t > 0.0:
+		var dt := minf(delta, honey_t)
+		honey_t -= delta
+		if health < max_hp():
+			heal(Config.honey_potion_heal / maxf(Config.honey_potion_seconds, 1.0) * dt)
+	if light_t > 0.0:
+		light_t -= delta
+	if fury_t > 0.0:
+		fury_t -= delta
 
 
 ## Talent kaufen: kostet 1 Punkt, Reihe muss frei sein. true = geklappt.
@@ -500,6 +574,9 @@ func show_heal(amount: float) -> void:
 
 
 func drink_potion() -> void:
+	if potion_sel != "traenke":
+		_drink_special(potion_sel)
+		return
 	if not is_alive() or potions <= 0 or health >= max_hp():
 		return
 	potions -= 1
@@ -507,6 +584,31 @@ func drink_potion() -> void:
 	heal(h)
 	Sfx.play("pickup", 0.0, 0.0)
 	_spawn_number(h, Color(0.4, 1, 0.5), "+")
+
+
+## 22. Chat: Honig-, Licht- oder Kampftrank trinken.
+func _drink_special(k: String) -> void:
+	if not is_alive():
+		return
+	if int(flasks.get(k, 0)) <= 0:
+		get_tree().call_group("hud", "toast", "Kein %s dabei – am Feuer aus dem Lager nachfüllen (Taste 2: Sorte wechseln)" % POTION_NAMES[k])
+		return
+	match k:
+		"honigtrank":
+			if health >= max_hp() and honey_t <= 0.0:
+				return
+			honey_t = Config.honey_potion_seconds
+			get_tree().call_group("hud", "toast", "Honigtrank: heilt %d s lang" % int(Config.honey_potion_seconds))
+		"lichttrank":
+			light_t = Config.light_potion_seconds
+			get_tree().call_group("hud", "toast", "Lichttrank: die Laterne leuchtet %d s lang weiter" % int(Config.light_potion_seconds))
+		"kampftrank":
+			fury_t = Config.fury_potion_seconds
+			get_tree().call_group("hud", "toast", "Kampftrank: +%d %% Schaden für %d s" % [roundi(Config.fury_potion_dmg * 100), int(Config.fury_potion_seconds)])
+	flasks[k] -= 1
+	Sfx.play("pickup", 0.0, 0.0)
+	if flasks[k] <= 0:
+		potion_sel = "traenke"
 
 
 func _spawn_number(amount: float, col: Color, prefix := "") -> void:
@@ -593,6 +695,9 @@ func range_bonus() -> float:
 
 func _die() -> void:
 	on_tower = null
+	honey_t = 0.0
+	light_t = 0.0
+	fury_t = 0.0
 	health = 0.0
 	dead_timer = Config.respawn_delay
 	Sfx.play("death", 0.0, 0.0)
@@ -637,10 +742,14 @@ func _physics_process(delta: float) -> void:
 		heal(Config.fire_heal_per_second * delta)
 		if Config.potions_refill_at_fire:
 			_refill_potions()
+			_refill_flasks()
 		if not src.is_in_group("beacon"):
 			_unload()   # am Leuchtfeuer nicht – dort kann man nur einen Haufen machen (Knopf „Abladen“)
 	if Config.potions_enabled and Input.is_action_just_pressed("potion"):
 		drink_potion()
+	if Config.potions_enabled and Input.is_action_just_pressed("potion_next"):
+		cycle_potion()
+	_potion_effects(delta)
 	if on_tower:
 		_tower_step(delta)
 		return

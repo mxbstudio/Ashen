@@ -295,6 +295,20 @@ var alchemist_seconds := 45.0      # Alchemist: s je Trank
 var alchemist_herbs := 2           # Heiltrank aus so vielen Heilkräutern …
 var alchemist_mushrooms := 1       # … und Pilzen
 var potion_stock_target := 8       # so viele Tränke hält der Alchemist im Lager vorrätig
+# 22. Chat: weitere Trank-Sorten für den Held (Alchemist) und Heiltränke für Patrouillen/Wachen
+var special_potion_stock := 3      # so viele Honig-/Licht-/Kampftränke je Sorte hält der Alchemist vorrätig
+var special_potions_max := 2       # so viele trägt der Held je Sorte (Heiltränke: wie bisher)
+var honey_potion_honey := 2        # Honigtrank: Honig je Trank (+ Heilkräuter)
+var honey_potion_heal := 80.0      # Honigtrank: heilt so viel insgesamt …
+var honey_potion_seconds := 20.0   # … verteilt über so viele Sekunden
+var light_potion_coal := 2         # Lichttrank: Holzkohle je Trank (+ Heilkräuter)
+var light_potion_mult := 1.5       # Lichttrank: Laterne so viel größer …
+var light_potion_seconds := 60.0   # … für so viele Sekunden
+var fury_potion_beer := 2          # Kampftrank: Bier je Trank (+ Heilkräuter)
+var fury_potion_dmg := 0.3         # Kampftrank: +30 % Schaden …
+var fury_potion_seconds := 30.0    # … für so viele Sekunden
+var resident_potion_heal := 0.6    # Patrouille/Wache trinkt unter patrol_flee_hp einen Heiltrank: heilt diesen Anteil des Lebens
+var resident_potion_cd := 20.0     # s, bis derselbe Bewohner wieder einen Trank nimmt
 var cost_herbgarden := 6           # Kräutergarten: Holz
 var cost_alchemist := 8            # Alchemist: Holz + Stein + Lehm
 var cost_alchemist_stone := 4
@@ -398,6 +412,7 @@ var tower_climb_range_per_level := 2.0  # m zusätzlich je Turmstufe über 1
 var outpost_climb_range := 4.0      # 21. Chat: m mehr Reichweite oben auf einem kleinen Wachturm draußen
 var wallwalk_climb_range := 5.0     # 22. Chat: m mehr Reichweite für den Hüter oben auf dem Wehrgang
 var wallwalk_posts := 12           # 22. Chat: so viele Schützen-Posten hat der Wehrgang (zusätzlich zum Wachturm)
+var wallwalk_cam_x := 4.0          # 22. Chat: Kamera auf dem Wehrgang etwas nach Osten (gleicht den Iso-Blick aus)
 var wallwalk_range_bonus := 3.0    # 22. Chat: m mehr Reichweite für Schützen auf dem Wehrgang (Höhe)
 var tower_lantern_mult := 1.5       # 21. Chat: Weitblick – Laternenkreis des Helden oben auf einem Turm so viel größer
 
@@ -1090,6 +1105,7 @@ func _setup_input() -> void:
 	_bind("move_down", [KEY_S, KEY_DOWN])
 	_bind("dash", [KEY_SPACE])
 	_bind("potion", [KEY_1])          # Trank (vorher Q)
+	_bind("potion_next", [KEY_2])     # Trank-Sorte wechseln (22. Chat)
 	_bind("bar_toggle", [KEY_R])      # Leiste umbauen
 	_bind("interact", [KEY_E])        # Bauen / Verbessern / Fackel
 	_bind("interact2", [KEY_F])       # Turm besteigen / Schnellreise

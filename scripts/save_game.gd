@@ -90,6 +90,7 @@ func _collect() -> Dictionary:
 		"time": play_time,
 		"player": {
 			"pos": [p.x, p.z], "health": player.health, "potions": player.potions,
+			"flasks": player.flasks.duplicate(), "potion_sel": player.potion_sel,
 			"xp": player.xp, "level": player.level, "carry": player.carry,
 			"fuel": player.lantern.fuel,
 			"slots": Array(bar.slots), "stash": Array(bar.stash), "levels": bar.levels,
@@ -481,6 +482,12 @@ func _apply_player(p: Dictionary) -> void:
 	player.global_position = Vector3(float(pos[0]), 0, float(pos[1]))
 	player.health = float(p.get("health", player.health))
 	player.potions = int(p.get("potions", player.potions))
+	var fl: Dictionary = p.get("flasks", {})   # 22. Chat: Trank-Sorten
+	for k in player.flasks:
+		player.flasks[k] = int(fl.get(k, 0))
+	player.potion_sel = str(p.get("potion_sel", "traenke"))
+	if not player.potion_sel in player.POTION_KINDS:
+		player.potion_sel = "traenke"
 	player.xp = int(p.get("xp", 0))
 	player.level = int(p.get("level", 1))
 	# Talentbaum (2.12.): ältere Stände bekommen die Punkte ihrer bisherigen Stufen nachträglich

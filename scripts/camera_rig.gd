@@ -36,6 +36,9 @@ func _process(delta: float) -> void:
 	if target:
 		# auf dem Turm: Blick über die Mauer nach Norden (Turmhöhe ausgleichen)
 		var goal: Vector3 = target.global_position + Vector3(0, -target.global_position.y, -7.0 * _tower_k)
+		# 22. Chat: oben auf dem Wehrgang (12 m) bleibt der Hüter in der Bildmitte – die Kamera steigt mit
+		if on_tower and target.on_tower.get("kind") == "wallstair":
+			goal = target.global_position + Vector3(Config.wallwalk_cam_x, 0, 0)
 		if Config.camera_follow <= 0.0:
 			global_position = goal
 		else:

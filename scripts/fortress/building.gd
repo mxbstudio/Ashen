@@ -140,6 +140,44 @@ static func recipe(k: String) -> Dictionary:
 	return {}
 
 
+## 22. Chat: Tränke des Alchemisten. Heiltrank wie bisher; die anderen brauchen je eine Zutat aus einem späteren Gebäude.
+const POTIONS := ["traenke", "honigtrank", "lichttrank", "kampftrank"]
+static func potion_recipe(o: String) -> Dictionary:
+	match o:
+		"honigtrank": return {"in": {"heilkraeuter": Config.alchemist_herbs, "honig": Config.honey_potion_honey},
+				"out": "honigtrank", "n": 1, "secs": Config.alchemist_seconds}
+		"lichttrank": return {"in": {"heilkraeuter": Config.alchemist_herbs, "holzkohle": Config.light_potion_coal},
+				"out": "lichttrank", "n": 1, "secs": Config.alchemist_seconds}
+		"kampftrank": return {"in": {"heilkraeuter": Config.alchemist_herbs, "bier": Config.fury_potion_beer},
+				"out": "kampftrank", "n": 1, "secs": Config.alchemist_seconds}
+	return recipe("alchemist")
+
+
+static func potion_target(o: String) -> float:
+	return float(Config.potion_stock_target) if o == "traenke" else float(Config.special_potion_stock)
+
+
+## Was braut der Alchemist gerade? Die Sorte, von der (gemessen am Vorrat) am wenigsten da ist – wenn es die Zutaten gibt.
+func _alchemist_recipe(fort: Node) -> Dictionary:
+	var best := "traenke"
+	var best_k := INF
+	for o in POTIONS:
+		var r := potion_recipe(o)
+		var ok := true
+		for g in r["in"]:
+			if fort.amount(g) + input.get(g, 0.0) + incoming.get(g, 0.0) < r["in"][g]:
+				ok = false
+		if not ok and o != "traenke":
+			continue
+		var k: float = fort.amount(o) / maxf(potion_target(o), 1.0)
+		if o != "traenke" and k >= 1.0:
+			continue
+		if k < best_k - 0.001:
+			best_k = k
+			best = o
+	return potion_recipe(best)
+
+
 ## Rezept dieses Gebäudes gerade jetzt: Backhaus mit Wassermühle im Dorf backt aus Mehl (mehr Brot, schneller);
 ## der Steinbruch haut einen Mühlstein statt Stein, solange einer gebraucht wird.
 func my_recipe() -> Dictionary:
@@ -164,6 +202,8 @@ func my_recipe() -> Dictionary:
 	if kind == "smithy" and fort and fort.has_method("spears_wanted") and fort.spears_wanted() > 0:
 		# Etappe 10: Speere für die Wachen, solange genug Werkzeug im Lager liegt
 		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
+	if kind == "alchemist" and fort and fort.has_method("amount"):
+		return _alchemist_recipe(fort)
 	if kind == "quarry" and fort and fort.has_method("millstones_wanted") and fort.millstones_wanted() > 0.0:
 		return {"in": {}, "out": "muehlstein", "n": 1, "secs": Config.quarry_seconds * Config.millstone_stone}
 	return recipe(kind)
@@ -239,6 +279,8 @@ func skill_cat() -> String:
 static func kind_outputs(k: String) -> Array:
 	var r := recipe(k)
 	if not r.is_empty():
+		if k == "alchemist":
+			return POTIONS.duplicate()
 		return ["ruestung", "speere", "laterne", "wachhelm", "schild", r["out"]] if k == "smithy" else (["ruestung", "lederwams", r["out"]] if k == "tannery" else ([r["out"], "muehlstein"] if k == "quarry" else [r["out"]]))
 	return {"woodcutter": ["holz"], "scrapyard": ["holz"], "gatherer": ["pilze"], "mushroom": ["pilze"],
 			"barn": ["getreide", "saatgut"], "kitchen": ["brei"], "claypit": ["lehm"], "claystich": ["lehm"], "fisherhut": ["fisch"], "meadow": ["heu"], "flax": ["flachs"],
@@ -252,6 +294,8 @@ static func kind_inputs(k: String) -> Array:
 	var out: Array = r["in"].keys() if not r.is_empty() else []
 	if k == "bakery":
 		out.append("mehl")         # mit Wassermühle im Dorf backt es aus Mehl
+	if k == "alchemist":
+		out.append_array(["honig", "holzkohle", "bier"])   # 22. Chat: weitere Tränke
 	var g: String = {"workshop": "holz", "kitchen": "getreide", "field": "saatgut", "cattle": "heu", "pigsty": "heu",
 			"sheepfold": "heu"}.get(k, "")
 	if g != "":
@@ -709,8 +753,13 @@ func _craft_rest(fort: Node) -> String:
 		var want: float = fort.pots_target()
 		full = fort.amount(o) >= (want if not resting else want - 2.0)
 		return "genug Töpfe" if full else ""
-	if o == "traenke":   # Alchemist: genug Tränke im Lager
-		full = fort.amount(o) >= (Config.potion_stock_target if not resting else Config.potion_stock_target - 1)
+	if o in POTIONS:   # Alchemist: genug Tränke im Lager (22. Chat: aller Sorten)
+		full = true
+		for po in POTIONS:
+			var t := potion_target(po)
+			if fort.amount(po) < (t if not resting else t - 1.0):
+				if po == "traenke" or potion_recipe(po)["in"].keys().all(func(g): return fort.amount(g) + input.get(g, 0.0) >= potion_recipe(po)["in"][g]):
+					full = false
 		return "genug Tränke" if full else ""
 	if o == "werkzeug":
 		var target: float = Config.tools_target + floorf(fort.residents.size() / 5.0)
@@ -793,7 +842,7 @@ func description(l := 1) -> String:
 		"claystich": return "draußen am Bachufer: %s, je 1 Lehm alle %d s – nur bei Tag, wer draußen ist; Patrouillen in der Nähe = Begleitschutz (+%d %%)" % [
 				_places(l), int(Config.claystich_seconds), roundi(Config.escort_speed * 100)]
 		"herbgarden": return "%s, je %d Heilkräuter alle %d s" % [_places(l), Config.herbgarden_herbs, int(Config.herbgarden_seconds)]
-		"alchemist": return "%s, je %s alle %d s – der Held füllt am Feuer seine Tränke aus dem Lager auf" % [
+		"alchemist": return "%s, je %s alle %d s – mit Honig, Holzkohle oder Bier auch Honig-, Licht- und Kampftränke; der Held füllt am Feuer seine Tränke aus dem Lager auf" % [
 				_places(l), recipe_text(kind), int(Config.alchemist_seconds)]
 		"doghouse": return "Der Hund bellt %d s, bevor eine Belagerung beginnt" % int(Config.dog_warning)
 		"cemetery": return "Platz für %d Gräber – Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber: bestattet die Toten (Trauerfeier) und pflegt die Gräber" % (Config.cemetery_graves * l)
