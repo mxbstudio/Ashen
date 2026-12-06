@@ -15,6 +15,12 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
+**24. Chat (6.12.):** Max fragte, ob Gegner im Licht erscheinen – nachgesehen: nein. Herumstreifende Gegner
+(`enemy_spawner.gd`, `_find_spawn_point()`) erscheinen nur außerhalb jedes festen Lichts (Feuer, Fackeln, kleine
+Wachtürme, Torlampe, Leuchtfeuer, Morgengrauen) plus 3 m Abstand, Lichtfresser für Raubzüge 16–24 m von ihrer Fackel und
+2 m außerhalb jedes Lichts, Trugbilder (Wahnsinn) nie im Licht. Einzige Ausnahme: die Belagerung (vor dem Tor, z −28 bis
+−34) – so gewollt. „Belagerung als Trupp vom Bildschirmrand“ unten gemerkt.
+
 **Geplant für den 24. Chat:** Zuerst Max' Rückmeldung zum 22. und 23. Chat (Build #217 und #222), kleine Korrekturen
 gleich erledigen, dann die nächste Etappe wählen. **Zuerst Max fragen:**
 - Schmiede: Ausbau verständlich (an der Werkstatt „verbessern → Schmiede“, braucht Rennofen, 10 Holz + 6 Stein +
@@ -2173,6 +2179,9 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
 - ~~**Erz nutzen, Feinschliff Wege, Knopf „Angriff“**~~ → im 23. Chat umgesetzt (Erzgrube, Kies/Pflaster, Wege vor der
   Mauer). Noch offen aus den „kleineren Punkten“: **Feinschliff der neuen Gegner** – erst nach Max' Test.
 - **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“).
+- **Belagerung als Trupp** (Max, 24. Chat: „muss noch nicht sein“): Die Angreifer erscheinen nicht mehr direkt vor dem
+  Tor, sondern rücken als geschlossener Trupp vom Bildschirmrand (aus dem Dunkeln) auf das Tor zu. Bis dahin bleibt die
+  Belagerung die einzige Ausnahme von der Regel „im Licht erscheinen keine Gegner“.
 - ~~**Patrouillen**~~ → im elften Chat umgesetzt (Wachstube). (Max, 3.12., zehnter Chat): Patrouillen ausbilden – sie brauchen Ausrüstung und sind besser im Kampf.
   Gedanken: passt zu den Wachen (Speere aus der Schmiede) und zur Hilfe unter Bewohnern; Ausrüstung käme aus Schmiede/Gerberei
   (Gemeinschaftslager ist hier in Ordnung – Verteidigung ist keine Freizeit). Offen: wo patrouillieren sie (Dorf, vor der Mauer,
