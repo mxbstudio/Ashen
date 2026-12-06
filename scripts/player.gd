@@ -15,6 +15,8 @@ signal leveled_up(level: int)
 @onready var skill_bar: Node = $SkillBar
 
 const MadnessScript := preload("res://scripts/madness.gd")
+var _kk: KayKit = null              # 26. Chat: Stilprobe Grafik (KayKit-Ritter), siehe kaykit.gd
+var _kk_on := false
 var _road_fort: Node3D = null       # 23. Chat: für das Tempo auf Wegen
 var madness: Node                  # Wahnsinn (v0.3), siehe madness.gd
 var talismans: Array[String] = []  # gefundene Talismane
@@ -457,6 +459,8 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 	amount *= maxf(1.0 - rune_armor(), 0.25)   # Runen
 	if _from and rune_stat("thorns") > 0.0 and _from.has_method("take_damage") and _from.is_in_group("enemies"):
 		_from.take_damage(rune_stat("thorns"), self)   # Runen „Dorn“, „Aschenleib“
+	if _kk_on and _kk and amount >= 2.0:
+		_kk.action("Hit_A", 1.6)   # 26. Chat: zuckt bei Treffern
 	if _from:
 		DebugOverlay.watch("Letzter Treffer", "%s (%d)" % [_from.get_script().resource_path.get_file().get_basename(), int(amount)])
 	health -= amount
@@ -584,6 +588,7 @@ func drink_potion() -> void:
 	var h: float = Config.potion_heal * (1.0 + Config.talent_potion * talent("trank") + rune_stat("potion"))   # Talent „Heilkunde“, Runen
 	heal(h)
 	Sfx.play("drink", 0.0, 0.08)   # 25. Chat
+	anim_action("Use_Item")
 	_spawn_number(h, Color(0.4, 1, 0.5), "+")
 
 
@@ -801,8 +806,9 @@ func _physics_process(delta: float) -> void:
 	var target_angle := atan2(facing.x, facing.z)
 	model.rotation.y = lerp_angle(model.rotation.y, target_angle, 1.0 - exp(-40.0 * delta))
 	# kleiner Effekt: beim Dash flacher/länger
-	var s := 1.0 if _dash_time <= 0.0 else 0.8
+	var s := 1.0 if _dash_time <= 0.0 or _kk_on else 0.8
 	model.scale = model.scale.lerp(Vector3(1, s, 1), 0.4)
+	_kk_step(delta, spd)
 
 	DebugOverlay.watch("Pos", "%.1f / %.1f" % [global_position.x, global_position.z])
 	DebugOverlay.watch("Stufe", "%d (EP %d/%d)" % [level, xp, xp_for_next_level()])
@@ -815,6 +821,37 @@ func _tower_step(delta: float) -> void:
 	face_nearest_enemy()
 	var target_angle := atan2(facing.x, facing.z)
 	model.rotation.y = lerp_angle(model.rotation.y, target_angle, 1.0 - exp(-40.0 * delta))
+	_kk_step(delta, 0.0)
+
+
+# --- 26. Chat: Stilprobe Grafik (KayKit-Ritter) ------------------------------------------
+## Schaltet zwischen alter Figur (Kapsel + Kopf) und KayKit-Ritter um und wählt die Animation.
+func _kk_step(delta: float, spd: float) -> void:
+	if Config.kaykit != _kk_on:
+		_kk_on = Config.kaykit
+		for n in ["Body", "Head", "Nose"]:
+			model.get_node(n).visible = not _kk_on
+		if _kk_on and _kk == null:
+			_kk = KayKit.make(model, "knight", 0.75)
+		if _kk:
+			_kk.root.visible = _kk_on
+	if not _kk_on or _kk == null:
+		return
+	_kk.update(delta, spd, "Walking_A", "Running_A", "Idle", Config.player_speed * 0.55, Config.player_speed)
+
+
+## Einmalige Animation des Ritters (Schlag, Dash, Trank …).
+func anim_action(anim: String, speed := 1.3) -> void:
+	if _kk_on and _kk:
+		_kk.action(anim, speed)
+
+
+## Von combat.gd bei jedem Angriff: Nahkampf schwingt das Schwert, alles andere wird „geworfen/gezaubert“.
+func anim_attack(id: String) -> void:
+	if id in ["sickle", "bell", "rift", "purge", "scythe"]:
+		anim_action("1H_Melee_Attack_Slice_Diagonal", 1.6)
+	else:
+		anim_action("Spellcast_Shoot", 1.6)
 
 
 func try_dash() -> void:
@@ -826,6 +863,7 @@ func try_dash() -> void:
 	skill_bar.interrupt()   # Dash unterbricht den aktuellen Cast
 	_dash_time = Config.dash_duration
 	_dash_cd = Config.dash_cooldown
+	anim_action("Dodge_Forward", 1.6)
 	dashed.emit()
 
 

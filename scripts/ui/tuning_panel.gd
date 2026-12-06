@@ -14,6 +14,7 @@ const SoundPanel := preload("res://scripts/ui/sound_panel.gd")
 ## Einträge mit nur einem Text sind Überschriften.
 const ENTRIES := [
 	["Ansicht"],
+	["Grafik: KayKit-Stilprobe (1 = an, 0 = alt)", "kaykit", 0, 1, 1, "Gegner: ab dem nächsten"],
 	["Tilt-Shift-Look (1 = an, 0 = aus)", "miniature", 0, 1, 1, ""],
 	["Tilt-Shift: Unschärfe oben/unten", "miniature_blur", 1, 20, 1, ""],
 	["Tilt-Shift: scharfer Streifen", "miniature_inner", 0.02, 0.4, 0.01, "halbe Höhe"],

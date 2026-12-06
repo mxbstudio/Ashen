@@ -12,6 +12,12 @@ const GAP := 0.85
 var _mm: MultiMesh
 var _t := 0.0
 var _label: Label3D
+# 26. Chat: Stilprobe Grafik – KayKit-Boden, -Kisten und ein paar Fässer (umschaltbar, Config.kaykit)
+var _old_floor: MeshInstance3D
+var _old_box: Mesh
+var _kk_box: Mesh
+var _kk_deco: Node3D
+var _kk_on := false
 
 
 func _ready() -> void:
@@ -26,12 +32,14 @@ func _ready() -> void:
 	fl.material_override = floor_mat
 	fl.position.y = 0.04
 	add_child(fl)
+	_old_floor = fl
 	# Kisten
 	var box := BoxMesh.new()
 	box.size = Vector3(0.34, 0.3, 0.34)
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	box.material = mat
+	_old_box = box
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.use_colors = true
@@ -51,6 +59,7 @@ func _ready() -> void:
 	_label.modulate = Color(1, 0.85, 0.55, 0.85)
 	_label.position.y = 1.6
 	add_child(_label)
+	_kk_apply()
 
 
 ## Hier stellen Träger ab bzw. holen ab (etwas versetzt, damit nicht alle auf einem Punkt stehen).
@@ -66,6 +75,8 @@ func _process(delta: float) -> void:
 	if _t > 0.0:
 		return
 	_t = 1.0
+	if Config.kaykit != _kk_on:
+		_kk_apply()
 	var fort := get_parent()
 	if fort == null or not "stock" in fort:
 		return
@@ -81,7 +92,45 @@ func _process(delta: float) -> void:
 		var base := Vector3((gi % COLS - (COLS - 1) / 2.0) * GAP, 0.08, (gi / COLS - (ROWS - 1) / 2.0) * GAP)
 		for k in boxes:
 			var p := base + Vector3((k % 2 - 0.5) * 0.36, 0.15 + (k / 4) * 0.3, ((k / 2) % 2 - 0.5) * 0.36)
-			_mm.set_instance_transform(n, Transform3D(Basis(), p))
+			var b := Basis()
+			if _kk_on:   # KayKit-Kiste ist 1 m groß und steht auf dem Boden
+				b = Basis().scaled(Vector3(0.34, 0.3, 0.34))
+				p.y -= 0.15
+			_mm.set_instance_transform(n, Transform3D(b, p))
 			_mm.set_instance_color(n, col)
 			n += 1
 	_mm.visible_instance_count = n
+
+
+## 26. Chat: zwischen alten Formen und KayKit-Teilen umschalten.
+func _kk_apply() -> void:
+	_kk_on = Config.kaykit
+	if _kk_on and _kk_deco == null:
+		_kk_deco = Node3D.new()
+		add_child(_kk_deco)
+		var w := COLS * GAP + 0.6
+		var d := ROWS * GAP + 0.6
+		var fl := KayKit.make(_kk_deco, "floor_wood_large", 1.0)
+		fl.root.scale = Vector3(w / 4.0, 1.0, d / 4.0)
+		fl.root.position.y = 0.05
+		# ein paar Fässer und Kisten am Rand (nur Schmuck)
+		for it in [["barrel_large", Vector3(-w / 2 - 0.45, 0, -0.6), 0.4, 0.0], ["barrel_small", Vector3(-w / 2 - 0.4, 0, 0.35), 0.5, 0.6],
+				["keg", Vector3(w / 2 + 0.5, 0, -0.5), 0.4, 1.57], ["crates_stacked", Vector3(w / 2 + 0.6, 0, 0.7), 0.45, 0.3]]:
+			var k := KayKit.make(_kk_deco, it[0], it[2])
+			k.root.position = it[1]
+			k.root.rotation.y = it[3]
+		# Kistenform aus dem Paket (Farbe je Gut kommt weiter von der Mehrfach-Zeichnung)
+		var inst: Node = KayKit.scene("box_small").instantiate()
+		var src: MeshInstance3D = inst.find_children("*", "MeshInstance3D", true, false)[0]
+		_kk_box = src.mesh.duplicate()
+		for i in _kk_box.get_surface_count():
+			var m := (_kk_box.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
+			m.vertex_color_use_as_albedo = true
+			m.roughness = 1.0
+			_kk_box.surface_set_material(i, m)
+		inst.free()
+	if _kk_deco:
+		_kk_deco.visible = _kk_on
+	_old_floor.visible = not _kk_on
+	_mm.mesh = _kk_box if _kk_on else _old_box
+	_t = 0.0

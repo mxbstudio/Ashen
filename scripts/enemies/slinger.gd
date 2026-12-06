@@ -26,30 +26,35 @@ func _build() -> void:
 	hunt_interval = 2.0
 	_side = 1.0 if randf() < 0.5 else -1.0
 	_throw_t = randf_range(1.0, Config.slinger_interval)
-	var body := CapsuleMesh.new()
-	body.radius = 0.28
-	body.height = 1.2
-	body.radial_segments = 8
-	body.rings = 2
-	var skin := make_mat(Color(0.2, 0.17, 0.16))
-	var b := add_mesh(body, skin, Vector3(0, 0.75, 0))
-	b.rotation.x = 0.35   # geduckt
-	var hood := SphereMesh.new()
-	hood.radius = 0.24
-	hood.height = 0.42
-	hood.radial_segments = 8
-	hood.rings = 4
-	add_mesh(hood, make_mat(Color(0.12, 0.1, 0.1)), Vector3(0, 1.35, 0.15))
-	var arm := BoxMesh.new()
-	arm.size = Vector3(0.1, 0.7, 0.1)
-	_arm = add_mesh(arm, skin, Vector3(0.3, 1.1, 0))
-	var pouch := SphereMesh.new()
-	pouch.radius = 0.12
-	pouch.height = 0.24
-	pouch.radial_segments = 6
-	pouch.rings = 3
-	add_mesh(pouch, make_mat(Color(0.8, 0.35, 0.1)), Vector3(-0.25, 0.7, 0.1))   # Beutel mit Glut
-	add_eyes(1.4, 0.32, 0.08, 0.045)
+	if use_kaykit("skeleton_rogue", 0.66):   # 26. Chat: KayKit-Skelett mit Kapuze
+		_arm = MeshInstance3D.new()   # unsichtbarer Platzhalter (der alte Wurfarm)
+		model.add_child(_arm)
+		kk_eyes(0.04)
+	else:
+		var body := CapsuleMesh.new()
+		body.radius = 0.28
+		body.height = 1.2
+		body.radial_segments = 8
+		body.rings = 2
+		var skin := make_mat(Color(0.2, 0.17, 0.16))
+		var b := add_mesh(body, skin, Vector3(0, 0.75, 0))
+		b.rotation.x = 0.35   # geduckt
+		var hood := SphereMesh.new()
+		hood.radius = 0.24
+		hood.height = 0.42
+		hood.radial_segments = 8
+		hood.rings = 4
+		add_mesh(hood, make_mat(Color(0.12, 0.1, 0.1)), Vector3(0, 1.35, 0.15))
+		var arm := BoxMesh.new()
+		arm.size = Vector3(0.1, 0.7, 0.1)
+		_arm = add_mesh(arm, skin, Vector3(0.3, 1.1, 0))
+		var pouch := SphereMesh.new()
+		pouch.radius = 0.12
+		pouch.height = 0.24
+		pouch.radial_segments = 6
+		pouch.rings = 3
+		add_mesh(pouch, make_mat(Color(0.8, 0.35, 0.1)), Vector3(-0.25, 0.7, 0.1))   # Beutel mit Glut
+		add_eyes(1.4, 0.32, 0.08, 0.045)
 	add_collision(0.35, 1.3)
 
 
@@ -142,4 +147,5 @@ func _throw(aim: Node3D) -> void:
 	var dmg := Config.slinger_gate_damage if is_gate else Config.slinger_damage * power * Config.resident_damage_factor
 	shot.launch(global_position + Vector3(0, 1.6, 0), aim, dmg, self, is_gate)
 	_arm.rotation.x = -1.6   # Wurfbewegung
+	kk_action("Throw", 1.6)
 	Sfx.play_at("sling", global_position, 0.0, 0.12)   # 25. Chat (vorher Schuss)
