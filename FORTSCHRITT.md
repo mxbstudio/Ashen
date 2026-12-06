@@ -823,8 +823,8 @@ Max' Rückmeldung zum 20. Chat: „Passt soweit alles.“
   der Laternenkreis ist ×1,5 so groß (`tower_lantern_mult`), man sieht also weiter ins Dunkel.
 - **Klänge (C), Teil 1:** 7 neue Klänge sind eingebaut – Holzhacken (Bäume), Spitzhacke (Felsen), Hämmern (Baustellen),
   Schaufel (Totengräber), Schritte (Held), Krähe (Aschkrähen), **Nachtwind** (Schleife im Hintergrund: am Tag und im Dorf
-  leiser, nachts draußen am lautesten). Alle stehen im Klang-Menü. Solange die Splice-Dateien fehlen, laufen erzeugte
-  Ersatzklänge („Alt“).
+  leiser, nachts draußen am lautesten). Alle stehen im Klang-Menü (Kandidat 1 ist Standard, 2 + 3 zum Ausprobieren,
+  „Alt“ = erzeugter Ersatz). **21 Splice-Credits** (Max: „Alle 21“), Quellen in `sounds/QUELLEN.md`.
 
 ### Nach Max' Handy-Bild (#207, 20. Chat)
 - **#201 zurückgenommen** (Max: „mach es wieder dunkler“): `darkness_day` wieder 0,7, Blickfeld-Schleier gilt auch, wenn
