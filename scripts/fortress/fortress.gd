@@ -2812,7 +2812,9 @@ func _clock_step(dt: float) -> void:
 	if p != _last_phase:
 		_last_phase = p
 		match p:
-			"work": message.emit("Tag %d – es wird hell, an die Arbeit" % day)
+			"work":
+				message.emit("Tag %d – es wird hell, an die Arbeit" % day)
+				Sfx.play("rooster", 0.0, 0.05)   # 25. Chat
 			"free": message.emit("Feierabend – es dämmert")
 			"night":
 				message.emit("Nachtruhe – die Dunkelheit wird stärker")

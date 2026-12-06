@@ -51,8 +51,25 @@ const SOUNDS := [
 	["crackle", "Feuerknistern", "Schleife: nahe an Feuern und Fackeln", 1, -12.0],
 	["musicday", "Musik (Tag)", "leise Musik am Tag (Alt = aus)", 1, -20.0],
 	["musicnight", "Musik (Nacht)", "düstere Musik nachts und bei Belagerungen (Alt = aus)", 1, -20.0],
+	# 25. Chat: 16 neue Klänge (Splice; Kandidat 1 = Claudes Favorit nach Beschreibung). „Alt“ = still bzw. erzeugt.
+	["horn", "Kriegshorn", "ein Trupp bricht zur Belagerung auf", 1, -8.0],
+	["drums", "Marschtrommel", "Schleife, solange ein Trupp anrückt (Alt = aus)", 1, -10.0],
+	["dust", "Zu Asche", "Gegner stirbt und zerfällt", 1, -14.0],
+	["sling", "Schleuder", "Schleuderer wirft einen Stein", 1, -10.0],
+	["ladder", "Leiter", "Sturmleiter schlägt an die Mauer", 1, -4.0],
+	["roar", "Boss-Brüllen", "Boss erscheint, Boss ruft Kriecher", 1, -4.0],
+	["trap", "Falle", "Stachelgrube/Fußangel schnappt zu", 1, -6.0],
+	["shimmer", "Segen", "Schutzwall, Handauflegen, Letzter Wall, Fackelträger", 1, -8.0],
+	["chain", "Kette", "Kettenhaken", 1, -6.0],
+	["blast", "Glut-Explosion", "Glutsaat, Aschesturm, Pechgraben fängt Feuer", 1, -8.0],
+	["choir", "Chor", "Morgengrauen (Ultimate)", 1, -6.0],
+	["anvil", "Amboss", "die Schmiede arbeitet", 1, -14.0],
+	["rooster", "Hahn", "der Tag bricht an", 1, -12.0],
+	["howl", "Heulen", "ab und zu nachts, fern im Dunkeln", 1, -16.0],
+	["drink", "Trinken", "Held trinkt einen Trank", 1, -6.0],
+	["whisper", "Flüstern", "Wahnsinn: Flüstern (mit dem Text am Rand)", 1, -12.0],
 ]
-const LOOPS := ["wind", "stream", "crackle", "musicday", "musicnight"]   # laufen als Schleife
+const LOOPS := ["wind", "stream", "crackle", "musicday", "musicnight", "drums"]   # laufen als Schleife
 
 var volume_db := -6.0
 var _streams := {}
@@ -67,6 +84,7 @@ var _ambient_src: AudioStream
 var _loop_players := {}             # 22. Chat: Schlüssel → Player (Musik 2D, Bach/Feuer 3D)
 var _loop_src := {}                 # Schlüssel → zuletzt gesetzte Quelle (damit nur bei Wechsel neu gestartet wird)
 var _loop_scan := 0.0
+var _howl_t := 60.0                 # 25. Chat: nächstes fernes Heulen
 var _fire_pos = null                # nächstes Feuer (Vector3) oder null
 var _fire_db := 0.0
 var _last := {}                     # gegen zu viele gleiche Klänge auf einmal
@@ -129,9 +147,24 @@ func _ready() -> void:
 	_synth["splash"] = _noise_hit(0.15, 0.5)
 	for k in ["stream", "crackle", "musicday", "musicnight"]:
 		_synth[k] = _silence()   # „Alt“ = aus
+	# 25. Chat: „Alt“ für die neuen Klänge – einfache erzeugte Ersatzklänge, sonst still
+	_synth["horn"] = _rumble()
+	_synth["dust"] = _whoosh(0.3)
+	_synth["sling"] = _whoosh(0.12)
+	_synth["ladder"] = _thump(0.12, 80.0, 0.5)
+	_synth["roar"] = _rumble()
+	_synth["trap"] = _noise_hit(0.07, 0.5)
+	_synth["shimmer"] = _chirp(0.09, 600.0, 900.0)
+	_synth["chain"] = _noise_hit(0.1, 0.4)
+	_synth["blast"] = _whoosh(0.5)
+	_synth["choir"] = _arpeggio([523.0, 659.0, 784.0, 1047.0])
+	_synth["anvil"] = _chirp(0.05, 2200.0, 1800.0)
+	for e in SOUNDS:
+		if not _synth.has(e[0]):
+			_synth[e[0]] = _silence()
 	_ambient = AudioStreamPlayer.new()
 	add_child(_ambient)
-	for k in ["musicday", "musicnight"]:
+	for k in ["musicday", "musicnight", "drums"]:
 		var mp := AudioStreamPlayer.new()
 		add_child(mp)
 		_loop_players[k] = mp
@@ -383,6 +416,19 @@ func _loops_step(delta: float, player: Node3D) -> void:
 	var base := volume_db
 	_loop_to("musicday", base + _gain.get("musicday", 0.0) if not dark else -60.0, delta, 6.0)
 	_loop_to("musicnight", base + _gain.get("musicnight", 0.0) if dark else -60.0, delta, 6.0)
+	# 25. Chat: Marschtrommel, solange ein Trupp anrückt – leiser, je weiter er weg ist
+	var march = siege.marching_center(pp) if siege != null and siege.has_method("marching_center") else null
+	if march != null:
+		var dd: float = (march as Vector3).distance_to(pp)
+		_loop_to("drums", base + _gain.get("drums", 0.0) - clampf((dd - 12.0) * 0.35, 0.0, 14.0), delta, 10.0)
+	else:
+		_loop_to("drums", -60.0, delta, 5.0)
+	# 25. Chat: fernes Heulen ab und zu, nachts (im Dorf gedämpft)
+	_howl_t -= delta
+	if _howl_t <= 0.0:
+		_howl_t = randf_range(40.0, 90.0)
+		if Lights.night > 0.6:
+			play("howl", -6.0 if _inside(pp) else 0.0, 0.12)
 	# Bach: Player an den nächsten Punkt des Bachs (drinnen und draußen)
 	var sp: Vector3 = ZoneDefs.stream_nearest(pp)
 	var bach: AudioStreamPlayer3D = _loop_players["stream"]

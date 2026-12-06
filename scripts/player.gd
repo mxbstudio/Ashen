@@ -583,7 +583,7 @@ func drink_potion() -> void:
 	potions -= 1
 	var h: float = Config.potion_heal * (1.0 + Config.talent_potion * talent("trank") + rune_stat("potion"))   # Talent „Heilkunde“, Runen
 	heal(h)
-	Sfx.play("pickup", 0.0, 0.0)
+	Sfx.play("drink", 0.0, 0.08)   # 25. Chat
 	_spawn_number(h, Color(0.4, 1, 0.5), "+")
 
 
@@ -607,7 +607,7 @@ func _drink_special(k: String) -> void:
 			fury_t = Config.fury_potion_seconds
 			get_tree().call_group("hud", "toast", "Kampftrank: +%d %% Schaden für %d s" % [roundi(Config.fury_potion_dmg * 100), int(Config.fury_potion_seconds)])
 	flasks[k] -= 1
-	Sfx.play("pickup", 0.0, 0.0)
+	Sfx.play("drink", 0.0, 0.08)   # 25. Chat
 	if flasks[k] <= 0:
 		potion_sel = "traenke"
 

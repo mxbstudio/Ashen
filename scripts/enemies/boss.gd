@@ -202,7 +202,7 @@ func _process(delta: float) -> void:
 		_summon_t = _summon_every
 		var n := 3 if tier == 5 else 2
 		get_tree().call_group("siege", "summon", global_position, n)
-		Sfx.play_at("omen", global_position, 0.0)
+		Sfx.play_at("roar", global_position, 0.0, 0.1)   # 25. Chat (vorher Grollen)
 
 
 func _think(delta: float) -> Vector3:

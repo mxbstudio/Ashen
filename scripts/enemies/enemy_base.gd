@@ -285,6 +285,7 @@ func _die() -> void:
 	collision_layer = 0
 	collision_mask = 0
 	_hp_bar.visible = false
+	Sfx.play_at("dust", global_position, 0.0, 0.15)   # 25. Chat: zerfällt zu Asche
 	if _convert_t > 0.0:
 		_end_convert()
 		return   # Bekehrte geben keine EP

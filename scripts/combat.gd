@@ -693,7 +693,7 @@ func support(id: String, mods: Array, mult := 1.0) -> void:
 		if not is_instance_valid(player) or not player.is_alive():
 			return
 		var k: float = strength * (0.6 if r > 0 and _br("echo", "a") else 1.0)
-		Sfx.play("pickup", -6.0)
+		Sfx.play("shimmer" if id in ["lay", "ward", "laststand", "torchbearer"] else "pickup", 0.0 if id != "rally" else -6.0)   # 25. Chat
 		match id:
 			"rally": _rally(k)
 			"lay": _lay(k)
@@ -801,6 +801,8 @@ func _pulse(radius: float, col: Color) -> void:
 func _hook(mult: float, ctx: Dictionary) -> void:
 	var n := 2 if _br("hook", "b") else 1
 	var targets := nearest_enemies(skill_range("hook"), n)
+	if not targets.is_empty():
+		Sfx.play("chain", 0.0, 0.1)   # 25. Chat
 	for t in targets:
 		var to: Vector3 = t.global_position - player.global_position
 		to.y = 0
@@ -844,7 +846,7 @@ func _ashstorm(mult: float, ctx: Dictionary) -> void:
 		st.follow = player
 	player.get_parent().add_child(st)
 	st.global_position = Vector3(player.global_position.x, 0, player.global_position.z)
-	Sfx.play("ignite", -6.0, 0.2)
+	Sfx.play("blast", 0.0, 0.2)   # 25. Chat (vorher Entzünden)
 
 
 ## Sense des Mondes: weiter Bogen vor dem Helden. Nur einer getroffen -> doppelter Schaden.
@@ -926,7 +928,7 @@ func seed_burst(pos: Vector3, radius: float, dmg: float) -> void:
 	for e in enemies():
 		if _flat_dist(e.global_position, pos) <= radius + e.hit_radius:
 			hit(e, dmg, ctx)
-	Sfx.play_at("ignite", pos, -6.0, 0.2)
+	Sfx.play_at("blast", pos, 0.0, 0.2)   # 25. Chat (vorher Entzünden)
 	var fx := MeshInstance3D.new()
 	fx.set_script(WaveScript)
 	player.get_parent().add_child(fx)
@@ -1074,7 +1076,7 @@ func ultimate() -> void:
 	player.get_parent().add_child(dawn)
 	dawn.global_position = player.global_position
 	player.madness.add(-Config.ult_madness)
-	Sfx.play("levelup", -4.0, 0.0)
+	Sfx.play("choir", 0.0, 0.0)   # 25. Chat (vorher Aufstieg)
 	get_tree().call_group("hud", "toast", "Morgengrauen!")
 	_pulse(Config.ult_radius, Color(1.0, 0.95, 0.7))
 	var end := Time.get_ticks_msec() / 1000.0 + Config.ult_time

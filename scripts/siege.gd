@@ -72,6 +72,7 @@ var _assign_t := 0.0
 var _climb_announced := false
 var _depot_lost := {}              # Plünderzug: draußen geraubte Waren (wood/food/stone -> Menge)
 var _squads: Array = []            # 24. Chat: Trupps, die gerade anrücken (siehe enemies/squad.gd)
+var _horn_ms := -100000              # 25. Chat: letztes Kriegshorn
 var _open_squad = null             # … dieser nimmt gerade neue Angreifer auf
 
 
@@ -259,6 +260,10 @@ func _spawn_step(delta: float) -> void:
 		if not sq.members.is_empty():
 			sq.arrange()
 			_squads.append(sq)
+			var now := Time.get_ticks_msec()
+			if now - _horn_ms > 15000:   # 25. Chat: Kriegshorn beim Aufbruch (höchstens alle 15 s)
+				_horn_ms = now
+				Sfx.play("horn", 0.0, 0.03)
 		return
 	_spawn_t = 2.0 if swarm else Config.siege_batch_interval
 	var n := mini(mini(6 if swarm else Config.siege_batch, _to_spawn), room)
@@ -306,6 +311,20 @@ func _dark_spot(pick: Callable) -> Vector3:
 			return p
 		p = pick.call()
 	return p
+
+
+## 25. Chat: Mitte des nächsten anrückenden Trupps (für die Marschtrommel) – null, wenn keiner marschiert.
+func marching_center(from: Vector3):
+	var best = null
+	var bd := INF
+	for sq in _squads:
+		if sq.charging:
+			continue
+		var d: float = sq.center.distance_to(from)
+		if d < bd:
+			bd = d
+			best = sq.center
+	return best
 
 
 ## 24. Chat: Trupps bewegen; wer losgestürmt ist, fällt aus der Liste.
@@ -586,6 +605,7 @@ func _spawn_boss() -> void:
 	_enemies.append(b)
 	get_tree().call_group("hud", "bell")
 	Sfx.play("omen", 3.0, 0.0)
+	Sfx.play("roar", 0.0, 0.05)   # 25. Chat
 	get_tree().call_group("hud", "toast", "%s naht aus der Dunkelheit!" % b.boss_name, 5.0)
 
 
