@@ -112,7 +112,7 @@ func _build() -> void:
 	_ring.mesh = torus
 	var ring_mat := StandardMaterial3D.new()
 	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring_mat.albedo_color = Color(1, 0.6, 0.25, 0.35)
+	ring_mat.albedo_color = Color(1, 0.6, 0.25, Config.range_ring_alpha)
 	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_ring.material_override = ring_mat
 	_ring.position.y = 0.03
