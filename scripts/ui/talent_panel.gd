@@ -195,7 +195,7 @@ func _watch_rows() -> void:
 				GearData.watch_cost_text(g), GearData.SHOP_NAMES[shop], int(fortress.amount(g)), fortress.watch_worn(g),
 				(" · bestellt %d" % ordered) if ordered > 0 else ""]
 		if not has_shop:
-			info += " · erst %s bauen" % GearData.SHOP_NAMES[shop]
+			info += " · erst Werkstatt zur Schmiede ausbauen"
 		var l := UiStyle.label(info, 20, Color(1, 0.85, 0.5) if ordered > 0 else (Color(0.75, 0.8, 0.9) if has_shop else Color(0.5, 0.5, 0.55)))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

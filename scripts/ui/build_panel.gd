@@ -380,8 +380,10 @@ func _desc(kind: String) -> String:
 		"sawmill": return "%s – Bretter für Mine, Schmiede und Fachwerkhaus" % Building.recipe_text(kind)
 		"charcoal": return "Kohlenmeiler: %s – für Rennofen und Schmiede" % Building.recipe_text(kind)
 		"mine": return "Nur direkt an der Mauer: 1 Eisenerz alle %d s aus dem Fels darunter" % int(Config.mine_seconds)
-		"smelter": return "%s" % Building.recipe_text(kind)
+		"smelter": return "%s – danach kann die Werkstatt zur Schmiede ausgebaut werden" % Building.recipe_text(kind)
 		"smithy": return "%s – endlich Nachschub an Werkzeug" % Building.recipe_text(kind)
+		"workshop": return "Bögen und Pfeile aus Holz. Ausbau zur Schmiede (ab Rennofen, + %d Stein, %d Bretter): Werkzeug, Speere, Laternen, Ausrüstung" % [
+				Config.cost_smithy_stone, Config.cost_smithy_boards]
 		"butcher": return "Schlachtet Tiere ohne Stallplatz (mind. %d je Art bleiben): Fleisch und Häute" % Config.butcher_keep
 		"smokehouse": return "%s – Räucherfleisch verdirbt nicht" % Building.recipe_text(kind)
 		"dairy": return "%s – Käse verdirbt nicht" % Building.recipe_text(kind)
@@ -392,7 +394,7 @@ func _desc(kind: String) -> String:
 		"saltworks": return "Nur an der Solequelle (Westseite): %s" % Building.recipe_text(kind)
 		"quarry": return "Nur direkt an der Mauer: Stein, und Mühlsteine für die Wassermühle"
 		"mill": return "Nur am Bach (Ostseite): %s – dann backt das Backhaus aus Mehl (mehr Brot)" % Building.recipe_text(kind)
-		"tannery": return "%s – Leder für Schuhe (Stimmung)" % Building.recipe_text(kind)
+		"tannery": return "%s – Leder für Schuhe (Stimmung) und für die Schmiede" % Building.recipe_text(kind)
 		"apiary": return "1 Imker: Honig (noch eine Sorte Essen für die Vielfalt)"
 		"church": return "Stimmung +%d für alle, Trauer vergeht schneller" % int(Config.church_mood)
 		"commons": return "+%d Platz für alles im Lager" % Config.commons_bonus

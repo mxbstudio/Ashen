@@ -1248,7 +1248,20 @@ func deposit(carry: Dictionary) -> Dictionary:
 ## Verbessern möglich? Die Reserve (5 Holz) bleibt immer fürs Feuer.
 ## (Neu gebaut wird über Baustellen, siehe add_site.)
 func can_build(b: Node3D) -> bool:
-	return b.built and b.can_improve() and spendable("wood") >= b.next_cost() and improve_blocker(b) == ""
+	if not (b.built and b.can_improve() and spendable("wood") >= b.next_cost() and improve_blocker(b) == ""):
+		return false
+	var extra := improve_extra(b)
+	for g in extra:
+		if amount(g) < extra[g]:
+			return false
+	return true
+
+
+## 23. Chat: Was kostet der nächste Ausbau außer Holz? Werkstatt → Schmiede: Stein + Bretter (wie früher die Schmiede).
+func improve_extra(b: Node3D) -> Dictionary:
+	if b.kind == "workshop" and b.level == 1:
+		return {"stein": Config.cost_smithy_stone, "bretter": Config.cost_smithy_boards}
+	return {}
 
 
 ## Warum kann dieses Gebäude (noch) nicht verbessert werden? "" = es geht (vom Holz abgesehen).
@@ -1260,6 +1273,13 @@ func improve_blocker(b: Node3D) -> String:
 		return "Försterei braucht: Zimmerei"
 	if b.kind == "gatherer" and b.level == 2 and not _has_built("herbgarden"):
 		return "Pilzzucht braucht: Kräutergarten"
+	if b.kind == "workshop" and b.level == 1:
+		if not _has_built("smelter"):
+			return "Schmiede braucht: Rennofen"
+		var extra := improve_extra(b)
+		for g in extra:
+			if amount(g) < extra[g]:
+				return "Schmiede braucht: %s" % BuildingScript.cost_text(extra)
 	return ""
 
 
@@ -1269,6 +1289,9 @@ func build(b: Node3D) -> void:
 		return
 	var c: int = b.next_cost()
 	wood -= c
+	var extra := improve_extra(b)
+	for g in extra:
+		add_good(g, -float(extra[g]))
 	b.improve()
 	if b.kind == "cemetery":
 		_update_graves()   # die Gräber ziehen auf den Friedhof
@@ -1278,6 +1301,9 @@ func build(b: Node3D) -> void:
 		message.emit("%s gebaut (−%d Holz)" % [b.display_name(), c])
 	elif b.kind == "kitchen" and b.level == 2:
 		message.emit("Die Kochstelle ist jetzt ein Gasthaus – hier wird gegessen (−%d Holz)" % c)
+	elif b.kind == "workshop" and b.level == 2:
+		message.emit("Die Werkstatt ist jetzt eine Schmiede: Werkzeug, Waffen und Rüstung entstehen hier (−%d Holz, %s)" % [
+				c, BuildingScript.cost_text(extra)])
 	else:
 		message.emit("%s auf Stufe %d (−%d Holz)" % [b.display_name(), b.level, c])
 
@@ -1339,11 +1365,11 @@ const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer",
 		["Felder und Vieh", ["field", "barn", "granary", "henhouse", "meadow", "flax", "cattle", "pigsty", "sheepfold", "claypit", "claystich"]],
 		["Verteidigung", ["tower", "outpost", "guardhouse", "spikepit", "snare", "pitch", "scarecrow"]],
 		["Essen und Trinken", ["bakery", "brewery", "herbgarden", "alchemist", "butcher", "smokehouse", "dairy", "saltworks"]],
-		["Werkzeug und Bau", ["sawmill", "charcoal", "pottery", "mine", "smelter", "smithy", "quarry", "mill", "timber"]],
+		["Werkzeug und Bau", ["workshop", "sawmill", "charcoal", "pottery", "mine", "smelter", "quarry", "mill", "timber"]],
 		["Textil und Gemeinschaft", ["weaver", "tannery", "apiary", "orchard", "church", "commons", "festground"]]]
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "field", "barn", "granary",
 		"meadow", "cattle", "pigsty", "henhouse", "claypit", "tower", "bakery", "brewery",
-		"sawmill", "charcoal", "mine", "smelter", "smithy", "timber",
+		"sawmill", "charcoal", "mine", "smelter", "workshop", "timber",
 		"butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks",
 		"quarry", "mill", "tannery", "apiary", "church", "commons",
 		"orchard", "fishpond", "pottery", "festground", "doghouse", "herbgarden", "alchemist", "cemetery", "guardhouse", "outpost",
@@ -2022,7 +2048,7 @@ func word_blocker(wid: String) -> String:
 	if not p.can_make_word(wid):
 		return "Runen fehlen"
 	if not _has_built("smithy"):
-		return "erst Schmiede bauen"
+		return "erst Werkstatt zur Schmiede ausbauen"
 	return ""
 
 
@@ -2066,7 +2092,7 @@ func gear_blocker(slot: String) -> String:
 		return "bestellt"
 	var shop: String = GearData.DEFS[slot]["shop"]
 	if not _has_built(shop):
-		return "erst %s bauen" % GearData.SHOP_NAMES[shop]
+		return "erst Werkstatt zur Schmiede ausbauen"
 	return ""
 
 
@@ -2746,7 +2772,19 @@ func phase_name() -> String:
 	return {"work": "Arbeitszeit", "free": "Freizeit", "night": "Nachtruhe"}[phase()]
 
 
+var _night_hold := 0.0             # 23. Chat: so lange hält die Nacht schon an, weil noch belagert wird
+
+
 func _clock_step(dt: float) -> void:
+	# 23. Chat (Max: „Belagerung geht manchmal bis in den Arbeitstag“): Die Nacht endet erst, wenn die Belagerung
+	# vorbei ist – höchstens Config.siege_night_hold s, dann ziehen sich die Übrigen im Morgengrauen zurück.
+	var sg := get_tree().get_first_node_in_group("siege")
+	if sg and sg.get("active") and day_time + dt >= Config.day_length - 0.5 and phase() == "night":
+		_night_hold += dt
+		if _night_hold < Config.siege_night_hold or sg.get("is_final"):
+			return   # die letzte Nacht endet erst, wenn der letzte Sturm vorbei ist
+		sg.dawn_retreat()
+	_night_hold = 0.0
 	day_time += dt
 	while day_time >= Config.day_length:
 		day_time -= Config.day_length
@@ -3362,6 +3400,8 @@ func _has_built(kind: String) -> bool:
 	for b in buildings:
 		if b.kind == kind and b.built:
 			return true
+		if kind == "smithy" and b.built and b.has_method("has_forge") and b.has_forge():
+			return true   # 23. Chat: die Schmiede ist jetzt die Werkstatt ab Stufe 2
 	return false
 
 

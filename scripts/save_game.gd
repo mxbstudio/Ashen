@@ -447,6 +447,13 @@ func _apply_buildings(saved) -> void:
 		list = saved
 	for e in list:
 		var c: Array = e.get("cells", [0, 0])
+		if str(e.get("kind", "")) == "smithy":
+			# 23. Chat: die Schmiede ist jetzt die Werkstatt ab Stufe 2 – alte Schmiede = Werkstatt Stufe 2 (bzw. 3)
+			e = e.duplicate()
+			e["kind"] = "workshop"
+			if int(e.get("level", 0)) > 0:
+				e["level"] = mini(int(e["level"]) + 1, 3)
+			e["wanted"] = -1
 		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])), str(e.get("ruin", "")),
 				Vector2i(int(c[0]), int(c[1])))
 		var lvl := int(e.get("level", 0))

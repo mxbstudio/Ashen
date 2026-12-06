@@ -57,6 +57,7 @@ var _burn_time := 0.0
 var _burn_dps := 0.0
 var _burn_tick := 0.0
 var _stagger_t := 0.0              # erschüttert (Glockenschlag): langsam, Sichel macht doppelt Schaden
+var siege_marked := false          # 23. Chat: einer der letzten Angreifer – auch im Dunkeln sichtbar
 var _mark_t := 0.0                 # markiert (Bogen „Markieren“): nimmt mehr Schaden von allem
 var _fear_t := 0.0                 # Furcht (Leerenschrei): flieht vor dem Hüter
 # Lichtscheu (Wunsch Max, dreizehnter Chat): Gegner trauen sich nicht in feste Lichtkreise (Fackel, Feuerstelle,

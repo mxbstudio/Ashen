@@ -185,7 +185,7 @@ func my_recipe() -> Dictionary:
 	if kind == "bakery" and fort and fort.has_method("has_built") and fort.has_built("mill"):
 		return {"in": {"mehl": 2, "holz": Config.bakery_wood}, "out": "brot", "n": Config.bakery_flour_bread,
 				"secs": Config.bakery_seconds * Config.bakery_flour_factor}
-	if (kind == "smithy" or kind == "tannery") and fort and fort.has_method("gear_next"):
+	if kind == "smithy" and fort and fort.has_method("gear_next"):   # 23. Chat: die Gerberei macht nur noch Leder
 		# Ausrüstung für den Held (bestellt im Menü „Talente“) geht vor
 		var gin: Dictionary = fort.gear_next_in(kind)
 		if not gin.is_empty() and not _lacks_own_output(fort, gin):
@@ -220,6 +220,53 @@ func is_crafter() -> bool:
 	return not recipe(kind).is_empty()
 
 
+## 23. Chat (Wunsch Max): Die Werkstatt wird ab Stufe 2 zur Schmiede – dort entsteht alles an Waffen, Rüstung
+## und Werkzeug (vorher eigenes Gebäude „Schmiede“; die Gerberei macht nur noch Leder).
+func has_forge() -> bool:
+	return kind == "workshop" and level >= 2
+
+
+## Was schmiedet die Schmiede (Werkstatt ab Stufe 2) gerade? {} = nichts nötig – dann Bögen und Pfeile.
+## Reihenfolge: bestellte Ausrüstung des Helden, Ausrüstung für Wachen, Laternen, Speere, Werkzeug.
+func forge_job(fort: Node) -> Dictionary:
+	if not has_forge() or fort == null or not fort.has_method("gear_next"):
+		return {}
+	var gsecs: float = Config.smithy_seconds * Config.gear_craft_factor
+	var gin: Dictionary = fort.gear_next_in("smithy")
+	if not gin.is_empty():
+		return {"in": gin, "out": "ruestung", "n": 1, "secs": gsecs}
+	var wg: String = fort.watch_next("smithy")
+	if wg != "":
+		return {"in": GearData.WATCH[wg]["in"], "out": wg, "n": 1, "secs": gsecs}
+	if fort.lanterns_wanted() > 0:
+		return {"in": {"eisen": Config.lantern_iron, "bretter": Config.lantern_boards}, "out": "laterne", "n": 1,
+				"secs": Config.smithy_seconds}
+	if fort.spears_wanted() > 0:
+		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
+	var target: float = Config.tools_target + floorf(fort.residents.size() / 5.0)
+	if fort.amount("werkzeug") + output.get("werkzeug", 0.0) < (target if not resting else target - 1.0):
+		return recipe("smithy")
+	return {}
+
+
+## Kann die Schmiede diesen Auftrag überhaupt erfüllen (Zutaten im Lager, am Gebäude oder unterwegs)?
+func _forge_possible(fort: Node, r: Dictionary) -> bool:
+	if r.is_empty():
+		return false
+	for g in r["in"]:
+		if fort.amount(g) + input.get(g, 0.0) + incoming.get(g, 0.0) < r["in"][g]:
+			return false
+	return true
+
+
+## Liegen alle Zutaten schon am Gebäude?
+func _forge_ready(r: Dictionary) -> bool:
+	for g in r["in"]:
+		if input.get(g, 0.0) < r["in"][g]:
+			return false
+	return true
+
+
 ## „2 Getreide + 1 Holz → 3 Brot“
 static func recipe_text(k: String) -> String:
 	var r := recipe(k)
@@ -233,6 +280,8 @@ static func recipe_text(k: String) -> String:
 func display_name() -> String:
 	if is_inn():
 		return "Gasthaus"
+	if has_forge():
+		return "Schmiede"
 	if kind == "woodcutter" and level >= 3:
 		return "Försterei"
 	if kind == "gatherer" and level >= 3:
@@ -281,7 +330,7 @@ static func kind_outputs(k: String) -> Array:
 	if not r.is_empty():
 		if k == "alchemist":
 			return POTIONS.duplicate()
-		return ["ruestung", "speere", "laterne", "wachhelm", "schild", r["out"]] if k == "smithy" else (["ruestung", "lederwams", r["out"]] if k == "tannery" else ([r["out"], "muehlstein"] if k == "quarry" else [r["out"]]))
+		return ["ruestung", "speere", "laterne", "wachhelm", "schild", r["out"]] if k == "smithy" else (([r["out"], "muehlstein"] if k == "quarry" else [r["out"]]))
 	return {"woodcutter": ["holz"], "scrapyard": ["holz"], "gatherer": ["pilze"], "mushroom": ["pilze"],
 			"barn": ["getreide", "saatgut"], "kitchen": ["brei"], "claypit": ["lehm"], "claystich": ["lehm"], "fisherhut": ["fisch"], "meadow": ["heu"], "flax": ["flachs"],
 			"cattle": ["milch", "mist"], "pigsty": ["mist"], "henhouse": ["eier"], "sheepfold": ["wolle", "mist"],
@@ -681,7 +730,8 @@ func update_need(fort: Node) -> bool:
 			resting = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
 		"workshop":
 			var arrow_want: float = Config.arrow_stock_target if not resting else Config.arrow_stock_target - Config.arrows_per_wood * 3
-			resting = fort.bows_total() >= fort.residents.size() and fort.amount("pfeile") >= arrow_want
+			resting = fort.bows_total() >= fort.residents.size() and fort.amount("pfeile") >= arrow_want \
+					and not _forge_possible(fort, forge_job(fort))   # 23. Chat: Schmiede hat noch etwas zu tun
 		"kitchen":
 			var has_grain: bool = fort.amount("getreide") >= 1.0 or input.get("getreide", 0.0) >= 1.0 \
 					or incoming.get("getreide", 0.0) >= 1.0
@@ -721,7 +771,7 @@ func update_need(fort: Node) -> bool:
 ## Warum ruht es? (für Menü und Schild)
 func rest_reason() -> String:
 	match kind:
-		"workshop": return "genug Bögen und Pfeile"
+		"workshop": return "genug Bögen und Pfeile" + (", nichts zu schmieden" if has_forge() else "")
 		"kitchen": return "kein Getreide" if get_parent().amount("getreide") < 1.0 else "Nahrungslager voll"
 		"scrapyard", "woodcutter": return "Holzlager voll"
 		"mushroom", "gatherer", "garden": return "Nahrungslager voll"
@@ -886,8 +936,12 @@ func description(l := 1) -> String:
 				roundi(Config.tavern_satiety_per_level * l * 100), roundi(Config.tavern_mood * l)]
 		"carts": return "%d Karren (je %d Waren) – fahren große Ladungen im Lager, mit Ochsen schneller" % [
 				capacity(l), Config.cart_capacity]
-		"workshop": return "%s, je 1 Bogen alle %d s (%d Holz) oder %d Pfeile alle %d s (1 Holz)" % [_places(l),
+		"workshop":
+			var bows := "%s, je 1 Bogen alle %d s (%d Holz) oder %d Pfeile alle %d s (1 Holz)" % [_places(l),
 				int(Config.bow_craft_seconds), Config.bow_wood_cost, Config.arrows_per_wood, int(Config.arrow_craft_seconds)]
+			if l >= 2:
+				return "Schmiede: " + bows + " – dazu Werkzeug (1 Eisen + %d Holzkohle), Speere, Laternen, Ausrüstung für Held und Wachen, Runenwörter" % Config.smithy_coal
+			return bows
 		"tower": return "Schaden %d · Reichweite %d m · alle %.1f s (braucht Bewohner)" % [
 				roundi(tower_damage(l)), roundi(tower_range(l)), tower_interval(l)]
 		"spikepit": return "Falle vor der Mauer: Gegner nehmen %d Schaden (wächst mit ihrer Stärke) und laufen darin langsam – hält %d Gegner aus, am Morgen repariert (%s)" % [
@@ -1003,7 +1057,8 @@ func _update_label() -> void:
 			_bar.set_fraction(maxf(site_fraction(), 0.002))
 			_bar.visible = progress > 0.0   # Balken erst, wenn gebaut wird
 		return
-	var t := display_name() + (" (St. %d)" % level if level > 1 and not is_inn() else "") \
+	var t := display_name() + (" (St. %d)" % level if level > 1 and not is_inn() and not has_forge() else "") \
+			+ (" (St. %d)" % (level - 1) if has_forge() and level > 2 else "") \
 			+ (" (St. %d)" % inn_level() if inn_level() > 1 else "")
 	if needs_worker() and resting:
 		t += "\n(ruht – %s)" % rest_reason()
@@ -1044,6 +1099,14 @@ func _update_label() -> void:
 			t += "\n%d %s zum Abholen%s" % [int(output[g]), Goods.name_of(g), " (voll)" if output[g] >= output_cap() else ""]
 	if kind == "workshop" and built:
 		t += "\nHolz da: %d" % int(input.get("holz", 0.0))
+		if has_forge():
+			var fj := forge_job(get_parent())
+			if not fj.is_empty():
+				var have := []
+				for g in fj["in"]:
+					if g != "holz":
+						have.append("%s %d" % [Goods.name_of(g), int(input.get(g, 0.0))])
+				t += "\nschmiedet: %s%s" % [Goods.name_of(fj["out"]), (" (" + " · ".join(have) + ")") if not have.is_empty() else ""]
 	if kind == "kitchen" and built:
 		t += "\nGetreide da: %d" % int(input.get("getreide", 0.0))
 	if is_crafter() and built and kind != "mine":
@@ -1083,6 +1146,8 @@ func improve() -> void:
 	Sfx.play_at("gate", global_position, 0.0, 0.0)
 	if kind == "kitchen" and level == 2:
 		_make_inn()
+	if kind == "workshop" and level == 2:
+		_make_forge()   # 23. Chat: aus der Werkstatt wird eine Schmiede
 	if is_stall() and _herd == null:
 		_herd = AnimalsScript.new()
 		add_child(_herd)
@@ -1381,6 +1446,26 @@ func _make_inn() -> void:
 	_add_box(Vector3(0.6, 0.5, 0.06), d.normalized() * 1.9 + side * 1.9 + Vector3(0, 2.3, 0), sign)
 
 
+## 23. Chat: Aus der Werkstatt wird eine Schmiede – Esse mit Glut, Amboss und Schornstein.
+func _make_forge() -> void:
+	if _house == null:
+		return
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.55, 0.52, 0.5)
+	var ember := StandardMaterial3D.new()
+	ember.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ember.albedo_color = Color(1.0, 0.45, 0.12)
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.2, 0.2, 0.22)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.45, 0.3, 0.18)
+	_add_box(Vector3(0.45, 1.4, 0.45), Vector3(1.1, 2.9, -0.8), stone)       # Schornstein
+	_add_box(Vector3(1.0, 0.7, 0.8), Vector3(-0.6, 0.35, 1.9), stone)        # Esse
+	_add_box(Vector3(0.6, 0.08, 0.5), Vector3(-0.6, 0.72, 1.9), ember)
+	_add_box(Vector3(0.25, 0.45, 0.25), Vector3(0.7, 0.22, 1.9), wood)       # Klotz
+	_add_box(Vector3(0.6, 0.15, 0.25), Vector3(0.7, 0.52, 1.9), iron)        # Amboss
+
+
 ## Hausgarten: niedriger Zaun, vier Beete mit Gemüse.
 func _build_garden(wall: Material) -> void:
 	var soil := StandardMaterial3D.new()
@@ -1589,6 +1674,13 @@ func advance(dt: float) -> Dictionary:
 			# Bögen bauen: braucht Holz (vom Träger gebracht); hört auf, wenn jeder Bewohner einen Bogen haben könnte
 			# Pfeile (neunter Chat): 1 Holz -> 10 Pfeile direkt ins Lager. Sind sie knapp, gehen sie vor den Bögen.
 			var fort := get_parent()
+			# 23. Chat: Schmiede (ab Stufe 2) – liegen die Zutaten für einen Auftrag bereit, wird geschmiedet
+			# (außer die Pfeile sind sehr knapp und es ginge nur um Werkzeug).
+			var fj := forge_job(fort)
+			if not fj.is_empty() and _forge_ready(fj) and not (fj["out"] == "werkzeug" \
+					and fort.amount("pfeile") < Config.arrow_stock_target * 0.3 and input.get("holz", 0.0) >= 1.0):
+				out["made"] = _craft(dt * work, fj)
+				return out
 			_timer += dt * work
 			while true:
 				var arrows: float = fort.amount("pfeile") + out.get("arrows", 0)
@@ -1613,8 +1705,8 @@ func advance(dt: float) -> Dictionary:
 
 
 ## Werkstatt (Etappe 8): nach Rezept herstellen – Zutaten aus dem Vorrat am Gebäude, Ware in den Abhol-Puffer.
-func _craft(amount: float) -> int:
-	var r := my_recipe()
+func _craft(amount: float, rr := {}) -> int:
+	var r: Dictionary = rr if not rr.is_empty() else my_recipe()
 	var secs: float = maxf(r["secs"], 1.0)
 	var o: String = r["out"]
 	var made := 0
@@ -1639,7 +1731,7 @@ func _craft(amount: float) -> int:
 		output[o] = output.get(o, 0.0) + r["n"]
 		made += r["n"]
 		if o == "ruestung":
-			get_parent().gear_crafted(kind)   # Ausrüstung: dieses Teil ist fertig
+			get_parent().gear_crafted("smithy" if has_forge() else kind)   # Ausrüstung: dieses Teil ist fertig
 			break
 		if GearData.WATCH.has(o):
 			get_parent().watch_crafted(o)     # Patrouillen-Ausrüstung: Bestellung erledigt
@@ -1691,6 +1783,13 @@ func input_good() -> String:
 
 ## Alle Güter, die Träger herbringen sollen (Werkstätten der Stufen 4–5 brauchen mehrere).
 func input_goods() -> Array:
+	if has_forge():
+		var ks: Array = ["holz"]
+		var fj := forge_job(get_parent())
+		for g in fj.get("in", {}):
+			if not ks.has(g):
+				ks.append(g)
+		return ks
 	if is_crafter():
 		return my_recipe()["in"].keys()
 	var g := input_good()
@@ -1699,6 +1798,15 @@ func input_goods() -> Array:
 
 ## Wie viel von diesem Gut soll noch gebracht werden?
 func input_need(g: String) -> float:
+	if has_forge():
+		if not built or workers.is_empty():
+			return 0.0
+		var fj := forge_job(get_parent())
+		var per: float = fj.get("in", {}).get(g, 0)
+		var need := maxf(per * 2.0 - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)   # Vorrat für 2 Aufträge
+		if g == "holz":
+			need = maxf(need, input_wanted())
+		return need
 	if not is_crafter():
 		return input_wanted() if g == input_good() else 0.0
 	if not built or resting or workers.is_empty():

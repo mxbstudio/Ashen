@@ -301,6 +301,8 @@ const ENTRIES := [
 	["Wachen: s je Stich", "guard_interval", 0.5, 5.0, 0.1, ""],
 	["Bewohner ungeübt: Angriffe langsamer ×", "attack_slow_start", 1.0, 5.0, 0.25, "Kampf-Stufe 5 = normal"],
 	["Anstieg je Belagerung", "siege_growth", 0, 20, 1, ""],
+	["Nacht hält an (Belagerung) s", "siege_night_hold", 0, 300, 10, "danach Rückzug"],
+	["Letzte Angreifer markiert", "siege_mark_left", 0, 10, 1, "auch im Dunkeln sichtbar"],
 	["Letzter Sturm: Angreifer", "final_siege_size", 10, 150, 5, ""],
 	["Torschaden Kriecher /s", "gate_dps_crawler", 0.5, 8, 0.1, "neue Gegner"],
 	["Einbruch: Sekunden bis Abzug", "raid_time", 10, 180, 10, ""],
