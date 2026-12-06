@@ -40,43 +40,20 @@ Welcher Kandidat im Spiel läuft und wie laut, stellt man im Spiel ein: Knopf **
 | `wind_1.ogg` (früher Kandidat 2) | ESM_SNLS_cinematic_fx_ambience_loop_wind_dark_full_dirty_air_muffled_01.wav | Epic Stock Media | `99efc164-25ed-4b4d-904f-3f2d1da1830c` |
 
 **22. Chat (6.12.2026):** 12 neue Klänge × 3 Kandidaten (36 Credits, Max: „Tiere, Bewohner, Musik, Umgebung“).
+**24. Chat:** Kandidaten 2 und 3 gelöscht (Max: „Klänge löschen“) – es bleibt je Klang Kandidat 1.
 Gleiche Aufbereitung; Schleifen (Gemurmel, Musik, Bach, Feuer) mit weicher Überblendung am Nahtpunkt, −20 LUFS.
 
 | Datei | Original bei Splice | Pack | Asset-UUID |
 |---|---|---|---|
 | `cow_1.ogg` | ESM_FG_animal_one_shot_cow_moo_1_moan_call_field.wav | Epic Stock Media | `f56eee79-29e1-4d97-8c61-c1c944ac9d70` |
-| `cow_2.ogg` | CowMoo_S08AN.58.wav | Blastwave FX | `5802c65f-98e1-4550-b25a-1907f0dfbf3b` |
-| `cow_3.ogg` | ESM_FG_animal_one_shot_cow_moo_2_moan_call_field.wav | Epic Stock Media | `d401e125-790b-4d01-bb4c-83a38fe75c4b` |
 | `sheep_1.ogg` | ESM_FG_animal_one_shot_sheep_lamb_baa_bleat_2.wav | Epic Stock Media | `43248f31-84cf-4101-9571-4f3e66228d11` |
-| `sheep_2.ogg` | ESM_FG_animal_one_shot_sheep_call_baaa_1.wav | Epic Stock Media | `2fcf9e70-90cb-45a8-9a79-0ca48fd0061b` |
-| `sheep_3.ogg` | ESM_FG_animal_one_shot_sheep_call_baaa_4.wav | Epic Stock Media | `284dcf7a-daa5-493f-b323-f322cf8ca203` |
 | `hen_1.ogg` | FF_AS_chicken_cluck_basic.wav | Field & Foley | `a993492d-51fb-4be3-8364-9bb9c2e43914` |
-| `hen_2.ogg` | ChickenCluck_SFXB.212.wav | Blastwave FX | `c93623d4-bb5b-4b82-8c15-58660b8f4c48` |
-| `hen_3.ogg` | ChickenClucks_BWU.14.wav | Blastwave FX | `07e2c523-bb10-4b40-a9b5-4173ec9e164b` |
 | `pig_1.ogg` | PigGrunt_S08AN.299.wav | Blastwave FX | `8a70dbf5-f5f4-4bbe-9dba-4e547325bd36` |
-| `pig_2.ogg` | PigMultipleGrunt_S08AN.302.wav | Blastwave FX | `7d647cc8-d886-4319-ac00-426941e03b24` |
-| `pig_3.ogg` | SPLC-0358_FX_Oneshot_Animals_Pig_Grunts.wav | PSE: The Producer's Library | `245e35c8-a083-46a4-b247-4424275e595e` |
 | `murmur_1.ogg` | ESM_PSCWEA_Cinematic_FX_ambience_people_group_talking_indoor_generic_walla_casual_01_crowd.wav | Epic Stock Media | `65a05aa4-4e73-4e97-9e02-f34546c21aa8` |
-| `murmur_2.ogg` | ESM_FX_ambience_loop_medieval_village_kingdom_02.wav | Epic Stock Media | `6de284ff-c578-4a1d-a02d-976dc488b60a` |
-| `murmur_3.ogg` | BRS_Crowd_TJ_Market_Ext_Lite_Conversation_Bg_TV.wav | Big Room Sound | `c6545551-6142-4078-a760-7eba768b3577` |
 | `laugh_1.ogg` | ESM_GCOL_vocals_male_one_shot_laughing_friendly.wav | Epic Stock Media | `2e368795-4e24-449d-8ee7-85a1b031db59` |
-| `laugh_2.ogg` | FF_HN_vocal_male_laugh_shorter.wav | Field & Foley | `fccd9f10-ebba-49fe-b8f6-3a9606af5659` |
-| `laugh_3.ogg` | ESM_GCPO_vocals_male_laugh_fun.wav | Epic Stock Media | `d9b429c2-8acc-455d-b67c-00a7a95b17dc` |
 | `scream_1.ogg` | FF_HN_vocal_male_scream_short_scared.wav | Field & Foley | `16c4b25f-927c-4c84-8ca7-238ac752ab93` |
-| `scream_2.ogg` | ScreamMale_BW.12978.wav | Blastwave FX | `49fb11e1-ba9f-4622-8799-dd7c7f0733cb` |
-| `scream_3.ogg` | ScreamMale_BW.13240.wav | Blastwave FX | `718eb482-3c08-486c-87da-b2d915225060` |
 | `splash_1.ogg` | FF_AS_fish_splash_tone.wav | Field & Foley | `c65312f7-7be5-46da-8bc8-26b4396c01ca` |
-| `splash_2.ogg` | FishSplashWater_S08AN.107.wav | Blastwave FX | `33d62dd0-9c0d-49e7-9765-a3e466a54cb5` |
-| `splash_3.ogg` | FF_AS_fish_splash_low_drop.wav | Field & Foley | `ba180ace-d262-4cfe-b02c-c3aa4efdb608` |
 | `stream_1.ogg` | ESM_FG_nature_loop_ambience_creek_1_water_stream_soft_flow.wav | Epic Stock Media | `64464eeb-f4b2-46c8-b53d-0dfecf86b615` |
-| `stream_2.ogg` | ESM_SNLS_cinematic_fx_ambience_loop_water_quick_flow_ripple_river_liquid_01.wav | Epic Stock Media | `de4ace66-fab2-460f-add6-a253882c0eb5` |
-| `stream_3.ogg` | ESM_PSSLP_Cinematic_FX_water_stream_bright_flow_droplets_fountian_close_01.wav | Epic Stock Media | `842a1ca8-4389-4f9e-9612-48adeb7202ed` |
 | `crackle_1.ogg` | FireFireplace_S08FI.16.wav | Blastwave FX | `39cfa5e1-63d4-4e71-b28c-28a2edec4b68` |
-| `crackle_2.ogg` | ESM_EMS_fx_foley_loop_fire_crackling_wick_burning.wav | Epic Stock Media | `ae22bc7c-33b6-4a99-ac12-d0935eb7c4c6` |
-| `crackle_3.ogg` | FF_HF_foley_fire_blue.wav | Field & Foley | `22127ad3-d1ff-407e-8cf0-2759d923b6b7` |
 | `musicday_1.ogg` | 75_Bpm_Intro_or_Ending_C.wav | Unmüte | `7eeed34d-e6bd-411a-b988-2ff4a7954b43` |
-| `musicday_2.ogg` | JP_ET_cello_loop_wet_60_F#.wav | JINGLE PUNKS | `c6efbe28-5401-4e57-940a-4df4c818d8cb` |
-| `musicday_3.ogg` | MonasteryFullMix_75bpm.wav | Audio Imperia | `328b6609-d404-4b4b-9abe-60177e8a493d` |
 | `musicnight_1.ogg` | ESM_Infiltration_Thriller_Atmosphere_Pitched_Metals_01_Fm_127_Horror_Trailer_Cinematic_Soundscape_Drone.wav | Epic Stock Media | `1c36f739-f590-46c4-ad4e-af559ddb22bb` |
-| `musicnight_2.ogg` | ESM_Infiltration_Thriller_Atmosphere_Heart_Rate_Pace_02_Cm_110_Horror_Trailer_Cinematic_Soundscape_Drone.wav | Epic Stock Media | `147cd255-7674-4626-96c9-f9f767ca9dbe` |
-| `musicnight_3.ogg` | ESM_Infiltration_Thriller_Atmosphere_Subtle_Layer_02_Fm_108_Horror_Trailer_Cinematic_Soundscape_Drone.wav | Epic Stock Media | `0b08af66-7c8e-4ecf-9a21-2e7487c39407` |

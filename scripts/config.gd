@@ -502,7 +502,16 @@ var guard_interval := 2.0          # s zwischen zwei Stichen einer Wache
 var guard_reach := 4.5             # m – so weit reicht der Speer (durchs Tor)
 var smithy_spears_from_tools := 4  # Schmiede: liegen so viele Werkzeuge im Lager, schmiedet sie Speere, solange Wachen keinen haben
 var siege_batch := 4               # so viele erscheinen auf einmal
-var siege_batch_interval := 3.0    # s zwischen zwei Gruppen
+var siege_batch_interval := 3.0    # s zwischen zwei Gruppen (nur noch ohne Trupps, siehe siege_squads)
+# 24. Chat (Wunsch Max): Die Angreifer kommen als Trupp aus dem Dunkeln (etwa vom Bildschirmrand) aufs Tor zu
+var siege_squads := true           # aus = wie vorher: Gruppen erscheinen direkt vor dem Tor
+var siege_squad_size := 6          # so viele Angreifer je Trupp (Schwarm: + die Hälfte)
+var siege_squad_interval := 8.0    # s zwischen zwei Trupps (Schwarm: halb so lang)
+var siege_march_dist := 36.0       # m vom Tor – hier sammelt sich ein Trupp (im Dunkeln)
+var siege_march_spread := 35.0     # Grad – so weit seitlich vom Tor kann ein Trupp herkommen
+var siege_march_speed := 0.85      # Marschtempo × Tempo des langsamsten im Trupp
+var siege_charge_dist := 12.0      # m vor dem Tor lösen sich die Reihen und alle stürmen los (auch sobald einer getroffen wird)
+var siege_march_max := 45.0        # s – spätestens dann stürmt ein Trupp los (falls er irgendwo festhängt)
 var siege_night_hold := 90.0       # 23. Chat: so viele s hält die Nacht höchstens an, solange belagert wird – danach ziehen sich die Übrigen zurück
 var siege_mark_left := 3           # 23. Chat: so wenige Angreifer übrig -> sie sind markiert (auch im Dunkeln sichtbar, roter Pfeil)
 var gate_dps_crawler := 2.4        # Schaden pro Sekunde am Tor (Balancing 30.11.: ×1,5)
@@ -747,6 +756,7 @@ var lost_reach := 2.4              # m
 var max_enemies := 16              # mehr gleichzeitig nicht (Leistung im Browser)
 var spawn_interval := 3.0          # s zwischen zwei Nachschüben
 var spawn_min_distance := 14.0     # m – erscheinen nie näher am Hüter
+var spawn_light_margin := 8.0      # 24. Chat (Max): so viele m Abstand zum Rand jedes festen Lichts (vorher 3 bzw. 2) – Belagerung ausgenommen
 var xp_crawler := 1
 var xp_lighteater := 2
 var xp_lost := 5
@@ -961,6 +971,15 @@ var ward_thorns := 0.5             # „Dornen“: Angreifer nehmen so viel vom 
 var mood_start := 60.0             # Stimmung 0–100
 var mood_rate := 0.1               # so schnell (pro s) nähert sich die Stimmung ihrem Zielwert
 var mood_on_death := 12.0          # stirbt jemand, sinkt die Stimmung aller
+# 24. Chat (Wunsch Max): Stolz – wer besser wird oder etwas geschafft hat, ist ein klein wenig zufriedener.
+# Zählt zur eigenen Stimmung (wie „Haus +6“), wächst je Erfolg und klingt langsam wieder ab.
+var pride_max := 5.0               # höchstens so viel Stimmung durch Stolz
+var pride_decay := 0.012           # so viel Stolz verfliegt pro Sekunde (5 Punkte in ~7 min)
+var pride_skill := 2.0             # neue Stufe in einer Fertigkeit (Bauen, Holz, Kampf …)
+var pride_work := 0.5              # Arbeit geschafft: Ware hergestellt, Ladung abgeliefert …
+var pride_work_cooldown := 30.0    # … höchstens alle so viele s einmal (sonst stiege es bei schnellen Arbeiten zu schnell)
+var pride_built := 1.5             # Baustelle fertig (alle, die mitgebaut haben)
+var pride_free := 2.0              # in der Freizeit etwas geschafft: eigenes Haus, Steindolch, Gemüsegarten
 var grief_time := 240.0            # s Trauer des Verbundenen
 var desert_mood := 15.0            # darunter kann ein Bewohner die Festung verlassen
 var desert_chance := 0.25          # Chance pro Minute

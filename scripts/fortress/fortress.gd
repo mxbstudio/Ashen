@@ -2455,6 +2455,8 @@ func _mood_step(dt: float) -> void:
 		var own := target - (30.0 if r.grief > 0.0 else 0.0) + personal_mood(r)
 		r.mood = move_toward(r.mood, own, Config.mood_rate * dt)
 		r.grief = maxf(r.grief - dt * grief_rate(), 0.0)   # Kirche und Friedhof: Trost
+		r.pride = maxf(r.pride - Config.pride_decay * dt, 0.0)   # 24. Chat: Stolz klingt ab
+		r.pride_cd -= dt
 	# Verzweifelte verlassen vielleicht die Festung (einmal pro Minute würfeln)
 	_desert_acc += dt
 	while _desert_acc >= 60.0:
@@ -3012,6 +3014,7 @@ func church_mood() -> float:
 func personal_mood(r: Node3D) -> float:
 	var m := 0.0
 	m += r.diet_bonus() * Config.diet_mood   # Abwechslung beim Essen (neunter Chat)
+	m += r.pride   # 24. Chat: Stolz (besser geworden, etwas geschafft)
 	if r.satiety < 25.0:
 		m -= 15.0
 	if r.energy < 25.0:
@@ -3129,6 +3132,7 @@ func _move_into(r: Node3D, h: Node3D) -> void:
 ## Haus fertig: der Bewohner (und sein Partner, falls der noch keins hat) zieht ein.
 func give_house(r: Node3D, hut: Node3D) -> void:
 	hut.build_for(r)
+	r.accomplish(Config.pride_free)   # 24. Chat: das eigene Haus steht
 	r.house = hut
 	Sfx.play_at("gate", hut.global_position, 0.0, 0.0)
 	message.emit("%s hat sich ein Haus gebaut." % r.res_name)

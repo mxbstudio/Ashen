@@ -65,7 +65,7 @@ func _spawn_group(script: Script, count: int) -> void:
 
 ## Sucht eine dunkle Stelle mit genug Abstand zum Hüter und zum Feuer.
 func _find_spawn_point() -> Vector3:
-	for attempt in 20:
+	for attempt in 30:   # 24. Chat: mehr Versuche (größerer Abstand zum Licht)
 		var p := Vector3(_rng.randf_range(WorldScript.OUT_MIN.x + 3.0, WorldScript.OUT_MAX.x - 3.0), 0,
 				_rng.randf_range(WorldScript.OUT_MIN.y + 3.0, -20.0))   # 21. Chat: ganze (größere) Karte
 		if absf(p.x) < 8.0 and p.z > -24.0:
@@ -74,7 +74,7 @@ func _find_spawn_point() -> Vector3:
 			continue
 		if _near_resident(p):
 			continue
-		if Lights.fixed_source_at(p, 3.0) != null:
+		if Lights.fixed_source_at(p, Config.spawn_light_margin) != null:
 			continue
 		if p.distance_to(WorldScript.BOSS_POS) < 14.0:
 			continue   # nicht in der Boss-Arena
@@ -106,7 +106,7 @@ func _raid_step(delta: float) -> void:
 			continue
 		if p.distance_to(player.global_position) < Config.spawn_min_distance:
 			continue
-		if Lights.fixed_source_at(p, 2.0) != null:
+		if Lights.fixed_source_at(p, Config.spawn_light_margin) != null:
 			continue
 		var e: EnemyBase = LightEater.new()
 		e.player = player

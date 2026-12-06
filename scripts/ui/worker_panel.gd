@@ -289,6 +289,8 @@ func _people() -> Control:
 		if not r.meals.is_empty():
 			needs.append("Abwechslung %d/%d%s" % [r.diet_sorts(), Config.diet_meals,
 					(" (+%d %%)" % roundi(r.diet_bonus() * Config.diet_speed * 100)) if r.diet_bonus() > 0 else ""])
+		if r.pride >= 0.5:
+			needs.append("stolz (+%d)" % roundi(r.pride))   # 24. Chat: besser geworden / etwas geschafft
 		if r.house:
 			needs.append("Haus (Vorrat %d)" % int(r.pantry))
 		elif not r.is_child():

@@ -28,6 +28,7 @@ const Breaker := preload("res://scripts/enemies/breaker.gd")
 const Shield := preload("res://scripts/enemies/shieldbearer.gd")
 const Crow := preload("res://scripts/enemies/crow.gd")
 const Ladder := preload("res://scripts/enemies/ladder.gd")
+const SquadScript := preload("res://scripts/enemies/squad.gd")
 
 ## Angriffsformen (18. Chat): jede Belagerung folgt einer davon (erste Hälfte der Angreifer), ohne Ansage.
 const FORMS := ["sturm", "zange", "pluender", "jagd", "ramm", "schwarm"]
@@ -70,6 +71,8 @@ var _crow_t := 0.0
 var _assign_t := 0.0
 var _climb_announced := false
 var _depot_lost := {}              # Plünderzug: draußen geraubte Waren (wood/food/stone -> Menge)
+var _squads: Array = []            # 24. Chat: Trupps, die gerade anrücken (siehe enemies/squad.gd)
+var _open_squad = null             # … dieser nimmt gerade neue Angreifer auf
 
 
 func _ready() -> void:
@@ -147,6 +150,7 @@ func _process(delta: float) -> void:
 			return
 	if active:
 		_spawn_step(delta)
+		_squad_step(delta)
 		_extras_step(delta)
 		_defend(delta)
 		_mark_last()
@@ -172,6 +176,7 @@ func dawn_retreat() -> void:
 			e.queue_free()
 	_crow_flocks = 0
 	_ladders_left = 0
+	_squads.clear()
 	get_tree().call_group("hud", "toast", "Morgengrauen – die Übrigen ziehen sich in die Dunkelheit zurück.")
 	_end(not raiding)
 
@@ -233,15 +238,82 @@ func _spawn_step(delta: float) -> void:
 	if _spawn_t > 0.0:
 		return
 	var swarm := form == "schwarm"
-	_spawn_t = 2.0 if swarm else Config.siege_batch_interval
 	# Platz: nur Angreifer zählen (nicht der Hauptmann, nicht herumstreifende Gegner) – sonst konnte der
 	# letzte Angreifer nie erscheinen und die Anzeige blieb bei „1 Angreifer“ stehen.
 	var room := Config.max_enemies - attackers_alive()
+	if Config.siege_squads and not raiding:
+		# 24. Chat: ein ganzer Trupp auf einmal, weit draußen im Dunkeln – er marschiert dann geschlossen heran
+		var size := Config.siege_squad_size + (Config.siege_squad_size / 2 if swarm else 0)
+		var n := mini(mini(size, _to_spawn), room)
+		if n < mini(3, _to_spawn):
+			_spawn_t = 1.0   # warten, bis Platz für einen richtigen Trupp ist (kein Grüppchen aus 1–2)
+			return
+		_spawn_t = Config.siege_squad_interval * (0.5 if swarm else 1.0)
+		_open_squad = _new_squad()
+		for i in n:
+			if _to_spawn <= 0:
+				break
+			_spawn_one()
+		var sq = _open_squad
+		_open_squad = null
+		if not sq.members.is_empty():
+			sq.arrange()
+			_squads.append(sq)
+		return
+	_spawn_t = 2.0 if swarm else Config.siege_batch_interval
 	var n := mini(mini(6 if swarm else Config.siege_batch, _to_spawn), room)
 	for i in n:
 		if _to_spawn <= 0:
 			break
 		_spawn_one()
+
+
+## 24. Chat: neuer Trupp – Sammelplatz weit draußen im Dunkeln, Marschziel das Tor (Zange: die Mauerecke ihrer Seite).
+func _new_squad():
+	var sq = SquadScript.new()
+	var g: Vector3 = gate.global_position
+	g.y = 0.0
+	if form == "zange" and _form_left > 0:
+		_zange_side = -_zange_side
+		sq.center = _dark_spot(_flank_pick)
+		sq.goal = Vector3(_zange_side * 7.0, 0, -17.0)
+		sq.charge_dist = 16.0   # dann einzeln an der Mauer entlang, vorbei an den Wachtürmen (wie bisher)
+	else:
+		sq.center = _dark_spot(_front_pick)
+		sq.goal = g + Vector3(0, 0, -2.0)
+		sq.charge_dist = Config.siege_charge_dist
+	return sq
+
+
+func _front_pick() -> Vector3:
+	var a := deg_to_rad(_rng.randf_range(-Config.siege_march_spread, Config.siege_march_spread))
+	var g: Vector3 = gate.global_position
+	g.y = 0.0
+	return g + Vector3(sin(a), 0, -cos(a)) * (Config.siege_march_dist + _rng.randf_range(-2.0, 4.0))
+
+
+func _flank_pick() -> Vector3:
+	return Vector3(_zange_side * _rng.randf_range(36.0, 44.0), 0, _rng.randf_range(-26.0, -18.0))
+
+
+## Sucht mit pick (liefert einen Vorschlag) eine Stelle draußen, die nicht im Licht und nicht beim Helden liegt.
+## Findet sich keine, nimmt sie den letzten Vorschlag (die Belagerung darf auch im Licht beginnen).
+func _dark_spot(pick: Callable) -> Vector3:
+	var p: Vector3 = pick.call()
+	for attempt in 14:
+		if WorldScript.is_outside(p, 3.0) and Lights.fixed_source_at(p, 3.0) == null \
+				and p.distance_to(player.global_position) >= Config.spawn_min_distance:
+			return p
+		p = pick.call()
+	return p
+
+
+## 24. Chat: Trupps bewegen; wer losgestürmt ist, fällt aus der Liste.
+func _squad_step(delta: float) -> void:
+	for sq in _squads.duplicate():
+		sq.step(delta)
+		if sq.charging:
+			_squads.erase(sq)
 
 
 # --- Angriffsformen, neue Gegner, Krähen, Sturmleitern (18. Chat) ------------------------------------
@@ -311,6 +383,10 @@ func _make(script: Script) -> EnemyBase:
 func _place(e: EnemyBase, pos: Vector3) -> void:
 	spawner.add_child(e)
 	e.global_position = pos
+	# 24. Chat: in den Trupp – außer Plünderer (die schleichen einzeln zu ihrer Fackel bzw. ihrem Lagerplatz)
+	if _open_squad != null and e.depot_target == null and e.get("torch_target") == null:
+		_open_squad.add(e)
+		e.global_position = _open_squad.center
 	_enemies.append(e)
 	_to_spawn -= e.weight
 	_form_left -= e.weight
@@ -349,7 +425,8 @@ func _spawn_one() -> void:
 	match form:
 		"zange":
 			# von den Rändern an der Mauer entlang zum Tor – vorbei an den kleinen Wachtürmen
-			_zange_side = -_zange_side
+			if _open_squad == null:
+				_zange_side = -_zange_side   # mit Trupp: die Seite hat schon _new_squad() gewählt
 			var e := _make(Crawler if _rng.randf() < 0.7 else Lost)
 			e.siege_waypoint = Vector3(_zange_side * 7.0, 0, -17.0)
 			e.siege_hunt_range = Config.zange_hunt_range
@@ -434,7 +511,7 @@ func _extras_step(delta: float) -> void:
 			var side := 1.0 if _rng.randf() < 0.5 else -1.0
 			e.spot_x = side * _rng.randf_range(9.0, 25.0)
 			spawner.add_child(e)
-			e.global_position = Vector3(e.spot_x * 0.6, 0, -34.0)
+			e.global_position = Vector3(e.spot_x * 0.6, 0, -46.0 if Config.siege_squads else -34.0)   # 24. Chat: kommt aus dem Dunkeln
 			_enemies.append(e)
 	_assign_t -= delta
 	if _assign_t <= 0.0:
@@ -504,12 +581,12 @@ func _spawn_boss() -> void:
 	b.siege_gate = gate
 	b.raider = raiding
 	spawner.add_child(b)
-	b.global_position = Vector3(0, 0, -36)
+	b.global_position = Vector3(0, 0, -48 if Config.siege_squads else -36)   # 24. Chat: schreitet aus dem Dunkeln heran
 	b.home = b.global_position
 	_enemies.append(b)
 	get_tree().call_group("hud", "bell")
 	Sfx.play("omen", 3.0, 0.0)
-	get_tree().call_group("hud", "toast", "%s erscheint vor dem Tor!" % b.boss_name, 5.0)
+	get_tree().call_group("hud", "toast", "%s naht aus der Dunkelheit!" % b.boss_name, 5.0)
 
 
 ## Ein Boss ruft Kriecher aus der Dunkelheit (zählen als Angreifer).
@@ -633,6 +710,9 @@ func _on_gate_broken() -> void:
 	raid_left = Config.raid_time
 	_to_spawn = mini(_to_spawn, Config.raid_extra)   # ein paar strömen noch nach
 	_ladders_left = 0
+	for sq in _squads:
+		sq.charge()
+	_squads.clear()
 	fortress.mood_shock(-8.0)
 	get_tree().call_group("hud", "toast", "Das Tor ist gefallen – sie dringen ins Lager ein!")
 	Sfx.play("bell", 0.0, 0.0)
@@ -662,6 +742,7 @@ func _end(held: bool) -> void:
 	_guard_cd.clear()
 	_to_spawn = 0
 	_boss_t = -1.0
+	_squads.clear()
 	spawner.enabled = true
 	gate.repair_full()
 	_omen_announced = false

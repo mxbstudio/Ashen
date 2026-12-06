@@ -75,6 +75,10 @@ var depot_target: Node3D = null    # Plünderzug: diesen Lagerplatz draußen aus
 var escape_pos := Vector3.INF      # über die Leiter Eingedrungene: mit der Beute hier wieder hinaus (statt durchs Tor)
 var _slow_t := 0.0                 # Stachelgrube: verlangsamt
 var _root_t := 0.0                 # Fußangel: festgehalten
+# 24. Chat: Trupp (siehe squad.gd) – marschiert in Reih und Glied heran, bis der Trupp losstürmt (dann null)
+var squad = null
+var squad_offset := Vector3.ZERO
+var _march_far := 0.0
 
 
 func _ready() -> void:
@@ -356,6 +360,8 @@ func _physics_process(delta: float) -> void:
 		desired = _hunt_think(delta)   # einen Bekehrten in der Nähe angreifen
 	elif depot_target != null and not raider:
 		desired = _depot_think(delta)  # Plünderzug: Lagerplatz draußen ausrauben
+	elif squad != null and _in_siege_mode():
+		desired = _march_think(delta)   # 24. Chat: im Trupp anrücken
 	elif _in_siege_mode():
 		if siege_hunt_range > 0.0 and _update_prey(delta) \
 				and global_position.distance_to(_prey.global_position) < siege_hunt_range:
@@ -476,6 +482,23 @@ func _in_siege_mode() -> bool:
 	if player_available() and flat_to_player().length() < Config.siege_player_engage:
 		return false
 	return true
+
+
+## 24. Chat: im Trupp mitmarschieren – mit dem Trupp mitlaufen und den eigenen Platz halten. Wer weit zurückfällt
+## (Baum, Fels im Weg), holt auf; wer lange festhängt, wird auf seinen Platz gesetzt.
+func _march_think(delta: float) -> Vector3:
+	var target: Vector3 = squad.slot(self)
+	var v := target - global_position
+	v.y = 0.0
+	if v.length() > 10.0:
+		_march_far += delta
+		if _march_far > 5.0:
+			_march_far = 0.0
+			global_position = target
+			return squad.vel
+	else:
+		_march_far = 0.0
+	return (squad.vel + v * 1.5).limit_length(speed * 1.4)
 
 
 var _siege_best := INF             # bisher kleinster Abstand zum Tor
