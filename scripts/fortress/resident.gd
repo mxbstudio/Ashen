@@ -567,8 +567,48 @@ func _can_break() -> bool:
 func _start_break() -> void:
 	on_break = true
 	rotation.z = 0.0
-	position.y = -0.35   # sitzt
+	# 25. Chat (Wunsch Max): nicht mehr irgendwo stehen bleiben – erst ans Lagerfeuer, an eine Feuerstelle
+	# oder nach Hause (was am nächsten ist), dort sitzen, danach zurück an die alte Stelle.
+	_brk_from = global_position
+	_brk_path = _path.duplicate()
+	_brk_act = activity
+	var spot := _rest_spot()
 	_number("Pause", Color(0.55, 0.8, 1.0))
+	if global_position.distance_to(spot) < 1.0:
+		_brk_sit()
+	else:
+		_path_to(spot)
+		_brk_phase = 1
+		activity = "geht zur Pause " + _brk_where
+
+
+## Nächster Ruheplatz: Lagerfeuer, brennende Feuerstelle im Lager oder das eigene Haus.
+func _rest_spot() -> Vector3:
+	var best := _around(Vector3.ZERO, 2.5, 3.5)   # Lagerfeuer
+	_brk_where = "ans Lagerfeuer"
+	var bd := global_position.distance_to(best)
+	for pit in get_tree().get_nodes_in_group("fire_pits"):
+		if not is_instance_valid(pit) or pit.global_position.z < -12.0:
+			continue
+		if pit.has_method("get_light_radius") and pit.get_light_radius() <= 0.0:
+			continue
+		var d := global_position.distance_to(pit.global_position)
+		if d < bd:
+			bd = d
+			best = _around(pit.global_position, 1.4, 2.2)
+			_brk_where = "an die Feuerstelle"
+	if house != null and is_instance_valid(house) and house.has_method("bed_pos"):
+		var hp_: Vector3 = house.bed_pos()
+		if global_position.distance_to(hp_) < bd:
+			best = hp_
+			_brk_where = "nach Hause"
+	return best
+
+
+func _brk_sit() -> void:
+	_brk_phase = 2
+	position.y = -0.35   # sitzt
+	activity = "macht Pause " + {"ans Lagerfeuer": "am Lagerfeuer", "an die Feuerstelle": "an der Feuerstelle", "nach Hause": "zu Hause"}.get(_brk_where, "")
 
 
 ## true = Pause läuft weiter (diesen Frame nichts anderes tun).
@@ -576,17 +616,46 @@ func _break_step(delta: float) -> bool:
 	var f := _fort()
 	var stop: bool = state == State.DEFEND or _fleeing or (f != null and f.phase() == "night") \
 			or satiety < Config.hungry_below
-	energy = minf(energy + Config.energy_break_rate * delta, 100.0)
-	if stop or energy >= Config.energy_break_until:
+	if stop:
 		_end_break()
 		return false
+	match _brk_phase:
+		1:   # unterwegs zum Ruheplatz
+			energy = minf(energy + Config.energy_break_rate * 0.3 * delta, 100.0)
+			if _follow_path(delta, _speed() * 0.8):
+				_brk_sit()
+		3:   # zurück an die alte Stelle
+			if _follow_path(delta, _speed()):
+				_end_break()
+				return false
+		_:   # sitzt
+			energy = minf(energy + Config.energy_break_rate * delta, 100.0)
+			if energy >= Config.energy_break_until:
+				if not _lying:
+					position.y = 0.0
+				if _brk_from.distance_to(global_position) > 0.6:
+					_path_to(_brk_from)
+					_brk_phase = 3
+					activity = "geht zurück an die Arbeit"
+				else:
+					_end_break()
+					return false
 	return true
 
 
-func _end_break() -> void:
+## restore = den alten Weg wiederherstellen (false, wenn gleich ein neuer Auftrag kommt: Flucht, Hilfe).
+func _end_break(restore := true) -> void:
 	on_break = false
 	if not _lying:
 		position.y = 0.0
+	if restore and _brk_phase != 0:
+		_path = _brk_path.duplicate()
+		if _path.is_empty() and _brk_from.distance_to(global_position) > 0.6:
+			_path.append(_brk_from)   # z. B. mitten in der Nacht abgebrochen: der alte Platz bleibt Ziel
+		_exp_n = 0
+		_exp_goal = Vector3.INF
+		activity = _brk_act
+	_brk_phase = 0
 
 
 ## Eindringlinge im Lager: weg vom Angreifer, nach hinten ans Ende des Lagers (Verlorene sind langsamer).
@@ -607,7 +676,7 @@ func _flee_from(enemy: Node3D) -> void:
 	var outside := is_exposed()
 	drop_carry()
 	if on_break:
-		_end_break()
+		_end_break(false)
 	_stand_up()
 	var away := global_position - enemy.global_position
 	away.y = 0.0
@@ -1587,6 +1656,11 @@ var _eat_tavern := 0               # Stufe des Gasthauses, in dem er gerade isst
 var _hunger_bar: Node3D
 var _energy_bar: Node3D            # Energie (Wunsch Max): gelb, unter der Hungerleiste
 var on_break := false              # macht gerade Pause (Energie unter Config.energy_break_at)
+var _brk_phase := 0                # 25. Chat: 1 = geht zum Ruheplatz, 2 = sitzt, 3 = geht zurück
+var _brk_from := Vector3.ZERO      # … hier war er vor der Pause
+var _brk_path: Array[Vector3] = [] # … diesen Weg hatte er vor
+var _brk_act := ""
+var _brk_where := ""
 
 
 ## Abwechslung (neunter Chat): verschiedene Sorten in den letzten Mahlzeiten …
@@ -2338,7 +2412,7 @@ func start_help(enemy: Node3D) -> void:
 		_stop_build()
 	drop_carry()
 	if on_break:
-		_end_break()
+		_end_break(false)
 	_stand_up()
 	rotation.z = 0.0
 	_path.clear()
