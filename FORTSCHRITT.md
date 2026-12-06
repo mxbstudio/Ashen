@@ -16,10 +16,12 @@
 
 ## Nächster Chat
 **25. Chat (6.12.):** Max: Schild von „Schutzwall“ (Skill „Wall“) auf die Lebensleiste – wie zusätzliches Leben, nur
-weiß. Gebaut: Held (`hud.gd`, Balken links an der Figur) – weißer Abschnitt oben auf dem roten Leben, Zahl „70+30“;
+weiß. Gebaut (Build #228): Held (`hud.gd`, Balken links an der Figur) – weißer Abschnitt oben auf dem roten Leben, Zahl „70+30“;
 Bewohner (`hp_bar.gd` neuer optionaler Schild-Abschnitt, `resident.gd` `_update_hp_bar()`) – weißer Abschnitt rechts
 an Grün, Balken auch bei vollem Leben sichtbar, solange ein Schild da ist. Übersteigen Leben + Schild das Maximum, wird
 der Balken auf die Summe gestaucht. Testskripte `tests/shield25.gd`, `tests/shot25.gd` (nicht im Git).
+Danach Max: Gebäudestufen sind doch schon abgeschafft → **Merkliste „Für eine spätere Etappe gemerkt“ aufgeräumt**
+(offen oben, erledigt unten). Dann **weitere Klänge**: Max gibt eine Gesamtzahl Splice-Credits frei.
 
 **Geplant für den 25. Chat:** Zuerst Max' Rückmeldung (24. Chat und die offenen vom 22./23. Chat), kleine Korrekturen gleich
 erledigen, dann die nächste Etappe wählen. **Zuerst Max fragen:**
@@ -31,9 +33,9 @@ erledigen, dann die nächste Etappe wählen. **Zuerst Max fragen:**
 - **Stolz:** Merkt man ihn (Menü „Bewohner“: „stolz (+N)“)? Zu viel/zu wenig?
 - Offene Fragen vom 23. Chat (Schmiede, Erzgrube, Wege, Belagerungsende/Pfeil) und 22. Chat (Klänge, Arbeit vor der Mauer,
   Wehrgang, Tränke) – Max' Rückmeldung fehlte im 24. Chat noch.
-**Offene Möglichkeiten danach** (siehe „Für eine spätere Etappe gemerkt“): **Jede Partie anders** (groß, zuerst Entwurf),
-**Mehr Skills** (Entwurf), **Gegner-Feinschliff mit Zahlen** (nach Max' Test), **Balance-Durchlauf über 50 Nächte**,
-eigene Klänge für die neuen Gegner/Kriegshorn beim Trupp-Aufbruch (Splice-Credits – vorher fragen), echte Grafik zum Schluss.
+**Offene Möglichkeiten danach** (siehe „Für eine spätere Etappe gemerkt“, im 25. Chat aufgeräumt): **Jede Partie anders**
+(groß, zuerst Entwurf), **Mehr Skills** (Entwurf), **Gegner-Feinschliff mit Zahlen** (nach Max' Test), **Balance-Durchlauf
+über 50 Nächte**, **weitere Klänge** (25. Chat begonnen), echte Grafik zum Schluss.
 
 **24. Chat (6.12.):** Max fragte, ob Gegner im Licht erscheinen – nachgesehen: nein. Herumstreifende Gegner
 (`enemy_spawner.gd`, `_find_spawn_point()`) erscheinen nur außerhalb jedes festen Lichts (Feuer, Fackeln, kleine
@@ -2197,61 +2199,29 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
 - HUD-Übersicht: oben links Festung (Feuer/Holz mit Restzeit bzw. „Feuer flackert …“ als Vorzeichen, Nahrung, Bewohner); oben rechts Leben, Laterne, Tränke, Stufe/EP, Trage, Vorrat; oben Mitte Belagerung/Boss; Mitte kurze Meldungen; unten Skill-Leiste mit Marker über Joystick/Dash/Trank.
 
 ## Für eine spätere Etappe gemerkt (Max)
-- ~~**Bewohner mit eigenständigem Leben**~~ → in v0.4 umgesetzt.
-- ~~**Mehr Gegner und abwechslungsreichere Belagerungen**~~ → im 18. Chat umgesetzt (#191). (Max: „noch nicht“, später; 13. Chat: „unbedingt!“, aber **kein Untergraben**): Gegner, die gezielt Systeme
-  angreifen (Lagerplätze/Karren plündern, unter der Mauer durchgraben, Turm-Schützen jagen), Angriffe von mehreren
-  Seiten, Fallen, die man vorher baut.
-- **Jede Partie anders**: zufällige Karte, klares Ziel („Überlebe 10 Nächte“), Fortschritt zwischen Partien
-  (Herkünfte, „Asche“ zum Freischalten).
-- **Echte Grafik und Klang** – zum Schluss.
-- ~~**Holz pro Baum**~~ steht seit 30.11. auf 40; im 23. Chat gestrichen (Max).
-- ~~**Patrouillen: mehr Ausrüstung statt fest mehr Leben**~~ → im 15. Chat umgesetzt.
-- ~~**Alchemist**~~ → im achten Chat umgesetzt. (Max, 2.12., siebter Chat): neues Gebäude, das Tränke braut – dann kommen die Tränke zurück
-  (`Config.potions_enabled` = true schaltet Knopf, Anzeige, Bonus-Karte und Talent „Heilkunde“ wieder ein).
-  Idee: Zutaten aus Heilkräutern, Honig, Pilzen; Tränke als Lagerware statt Auffüllen am Feuer.
-- **Runen und Runenwörter** (Max, 2.12., siebter Chat): ähnlich wie das Runensystem in Diablo 2, aber **keine magischen
-  Gegenstände** – nur Runen, die man in Ausrüstung einsetzt, und **Runenwörter** (bestimmte Runen in fester Reihenfolge
-  ergeben einen starken Bonus), die man sich **beim Schmied zusammenschmieden lässt**. Dazu **mehrere Ausrüstungsplätze**:
-  Kopf, Torso, Waffe, Schuhe, Handschuhe, Beine (bisher gibt es nur Rüstungsteile aus der Schmiede, Menü „Talente“).
-  Gedanken dazu: Runen und Runenwörter eigene Namen/Zeichen geben (nicht die aus Diablo übernehmen); passt zum Talentbaum
-  und zur Schmiede (Stufe 5, Eisen + Holzkohle); Runen z. B. als Beute von Nacht-Bossen oder aus Ruinen/vor der Mauer;
-  Ausrüstungsteile brauchen Eisen, Leder, Stoff – das gibt den Werkstätten der Stufen 5–7 einen Zweck für den Held.
-- **Totengräber** (Max, 3.12., elfter Chat): eigene Arbeit am Friedhof (Friedhof selbst ist gebaut, siehe oben). Max (13. Chat): kann warten.
-- **Dunkelheits-Look** (Max, 4.12., 13. Chat): eigener Chat – „richtig geil, wie man es vorher noch nicht gesehen hat, super kreativ, dynamisch, hochqualitativ und schön düster“. Teil 1 (Bausteine 1–3) und Teil 2 (4–7) im 19. Chat gebaut. Noch offen: kalt-blaues Licht (Kirche/Runen/Segen
-  sind keine Lichtquellen). **Entwurf 19. Chat (erledigt):**
-  4 Bodennebel in Senken/vor der Mauer + weicher Lichtschein um Flammen; 5 Nacht reagiert (Feuer entzünden = Licht breitet
-  sich aus, erlöschende Fackel wird verschluckt, Belagerung = Finsternis dichter und pulsiert, Boss-Nacht rötlich);
-  6 Mondflecken (kalt, wandern übers Land; nur Optik); 7 aschiger Tag mit Morgennebel. Alles nur Optik (Max).
-- **Kleinere Punkte aus dem 17./18. Chat** (Max, 19. Chat: „passt schon grob, heben wir für später auf“): Feinschliff der
-  neuen Gegner (Schleuderer, Brecher, Krähen/Vogelscheuche, Sturmleitern, Fallen), Wege (Tempo, Trampelpfade, Malen am
-  Handy; Ideen: Held schneller auf Wegen, Wege vor der Mauer, Kies/Pflaster), Sammeln per Knopf, Knopf „Leiste“ evtl.
-  in „Angriff“ umbenennen, Häuser wieder beziehen. Fragen dazu im Abschnitt „Nächster Chat“ des 18. Chats.
-- **Gebäudestufen abschaffen** (Max, 4.12., 13. Chat): alles schaltet sich frei, sobald das nötige Gebäude steht (Beispiel: Holzfällerhütte → Zimmerei → alles mit Brettern). Übersicht als Stammbaum: https://claude.ai/artifact/QD4QxFpt9CVNhNYhbiPeyQ
-- **Karte etwas größer** (Max, 13. Chat); zufällige Karte noch nicht. → im 21. Chat umgesetzt.
-- ~~**Arbeit vor der Mauer, Wehrgang, Trank-Sorten, weitere Klänge**~~ → im 22. Chat umgesetzt.
-- ~~**Erz nutzen, Feinschliff Wege, Knopf „Angriff“**~~ → im 23. Chat umgesetzt (Erzgrube, Kies/Pflaster, Wege vor der
-  Mauer). Noch offen aus den „kleineren Punkten“: **Feinschliff der neuen Gegner** – erst nach Max' Test.
-- **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“).
-- ~~**Belagerung als Trupp**~~ → im 24. Chat umgesetzt. (Max, 24. Chat: „muss noch nicht sein“): Die Angreifer erscheinen nicht mehr direkt vor dem
-  Tor, sondern rücken als geschlossener Trupp vom Bildschirmrand (aus dem Dunkeln) auf das Tor zu. Bis dahin bleibt die
-  Belagerung die einzige Ausnahme von der Regel „im Licht erscheinen keine Gegner“.
-- ~~**Patrouillen**~~ → im elften Chat umgesetzt (Wachstube). (Max, 3.12., zehnter Chat): Patrouillen ausbilden – sie brauchen Ausrüstung und sind besser im Kampf.
-  Gedanken: passt zu den Wachen (Speere aus der Schmiede) und zur Hilfe unter Bewohnern; Ausrüstung käme aus Schmiede/Gerberei
-  (Gemeinschaftslager ist hier in Ordnung – Verteidigung ist keine Freizeit). Offen: wo patrouillieren sie (Dorf, vor der Mauer,
-  Zonen mit Sammlern?), wie viele, wer wird ausgebildet (Übungsplatz?), arbeiten sie nebenher? → Entwurf zum Absegnen.
-- ~~**Skills: Aura „Bekehren“ + Unterstützung**~~ → im zwölften Chat umgesetzt. (Max, 3.12., zehnter Chat): Aura-Skill – der erste Gegner in Reichweite der Aura
-  wird bekehrt und kämpft für den Spieler, bis er stirbt oder nach x Sekunden; Stufe 1 ein Gegner, Stufe 2 zwei usw.
-  Dazu Skills, die Verbündete stärken: Buff, Unterstützung, Heilung, Schild (wirken auf Bekehrte, Bewohner, Wachen).
-  Dass das eine Kombo ergibt, soll im Spieltext **nicht** erwähnt werden. Allgemein gern bei **League of Legends**
-  inspirieren lassen. → Nächster Schritt: Entwurf zum Absegnen (greift in die Skill-Leiste ein).
-- **Hochwertige Klänge mit Splice** (Max, 2.12., achter Chat): alle Platzhalter-Klänge (bisher im Code erzeugt, `sfx.gd`)
-  durch echte Sounds ersetzen, ggf. fehlende kaufen. **Einschränkung:** Claude kann sich nicht bei Splice anmelden, nichts
-  kaufen und nichts von dort herunterladen. Vorschlag: Claude erstellt eine **Sound-Liste** (jeder Klang im Spiel: wofür,
-  Länge, Charakter, Suchbegriffe für Splice, Dateiname), Max lädt die Dateien herunter und legt sie in einen Ordner
-  `sounds/` im Projekt, Claude baut sie ein (mit dem erzeugten Klang als Ersatz, falls eine Datei fehlt) und gleicht die
-  Lautstärken an. **Vorher Lizenz prüfen:** Splice-Samples sind für eigene Werke gedacht, dürfen aber nicht als einzelne
-  Samples weitergegeben werden – im Web-Spiel liegen die Dateien im Paket; Max sollte in den Splice-Bedingungen nachsehen,
-  ob Soundeffekte in Spielen erlaubt sind. Alternativ/ergänzend: freie Sammlungen (z. B. CC0).
+*Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
+
+**Noch offen:**
+- **Jede Partie anders** (Max): zufällige Karte, klares Ziel, Fortschritt zwischen Partien (Herkünfte, „Asche“ zum
+  Freischalten). Groß – zuerst Entwurf, eigener Chat. (Karte größer ist erledigt, zufällig noch nicht.)
+- **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“). 11 neue + Ultimate kamen im 20. Chat – weitere nach Entwurf.
+- **Feinschliff der Gegner mit Zahlen** (Rest der „kleineren Punkte“ aus dem 17./18. Chat): Schleuderer, Brecher,
+  Krähen/Vogelscheuche, Sturmleitern, Fallen, Trupps – erst nach Max' Test.
+- **Balance-Durchlauf über 50 Nächte** (Claude-Vorschlag): passen Essen, Holz, Belagerungen und Bosse über die ganze Partie?
+- **Weitere Klänge (Splice)**: Max (25. Chat) – ja, Max gibt eine Gesamtzahl an Credits frei, nicht jeden Klang einzeln.
+  Lizenz: Max hat entschieden, die Dateien trotz öffentlichem Repo in `sounds/` abzulegen (kleines Restrisiko).
+- **Echte Grafik** – zum Schluss.
+
+**Erledigt:**
+- ~~Bewohner mit eigenständigem Leben~~ (v0.4) · ~~Alchemist/Tränke~~ (8. Chat) · ~~Runen und Runenwörter~~ (10. Chat)
+  · ~~Patrouillen~~ (11. Chat) · ~~Aura „Bekehren“ + Unterstützungs-Skills~~ (12. Chat) · ~~Klänge von Splice +
+  Klang-Menü~~ (14. Chat; Claude lädt selbst über den Splice-Connector) · ~~Gebäudestufen abschaffen~~ (15. Chat,
+  Freischalten nach Gebäuden) · ~~Patrouillen-Ausrüstung~~ (15. Chat) · ~~Mehr Gegner, abwechslungsreichere
+  Belagerungen~~ (18. Chat, ohne Untergraben) · ~~Dunkelheits-Look~~ (19./20. Chat, inkl. kaltes Licht + Funken)
+  · ~~Mehr Skills, Teil 1~~ (20. Chat) · ~~Karte größer, Totengräber, kleine Wachtürme besteigen~~ (21. Chat) · ~~Arbeit
+  vor der Mauer, Wehrgang, Trank-Sorten, weitere Klänge~~ (22. Chat) · ~~Erz, Kies/Pflaster, Knopf „Angriff“, Sammeln
+  per Knopf~~ (17./23. Chat) · ~~Belagerung als Trupp aus dem Dunkeln~~ (24. Chat) · ~~Holz pro Baum~~ (gestrichen, 23. Chat)
+  · ~~Schutzwall-Schild weiß auf der Lebensleiste~~ (25. Chat)
 
 ## Ideen für später (v0.2) – von Max beim Testen
 - ~~**Wald** außerhalb der Festung~~ → in Etappe 7 umgesetzt.
