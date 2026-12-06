@@ -305,6 +305,11 @@ var cost_cemetery := 6              # Holz
 var cost_cemetery_stone := 4
 var cemetery_graves := 12           # Gräber je Stufe
 var cemetery_grief := 0.5           # Trauer vergeht für alle so viel schneller (+50 %)
+# Totengräber (21. Chat, Wunsch Max): 1 Platz am Friedhof – bestattet Verstorbene und pflegt die Gräber
+var gravedigger_grief := 0.5        # gepflegter Friedhof: Trauer vergeht zusätzlich so viel schneller
+var burial_seconds := 25.0          # s Arbeit je Bestattung (Grab ausheben, zuschaufeln)
+var burial_grief := 45.0            # Trauerfeier: so viele s Trauer weniger für alle Trauernden
+var burial_mood := 3.0              # Trauerfeier: Stimmung für alle
 var grave_visit_grief := 60.0       # Grabbesuch: so viele s Trauer weniger …
 var grave_visit_mood := 4.0         # … und Stimmung +
 # Patrouillen (elfter Chat, Wunsch Max): Wachstube ab Ausbaustufe 3, laufen nur draußen vor der Mauer
@@ -390,6 +395,8 @@ var tower_range_per_level := 3.0   # m mehr Reichweite je Stufe
 var tower_interval_per_level := 0.8 # Schussabstand × 0,8 je Stufe (schneller)
 var tower_climb_range := 5.0       # m mehr Reichweite, wenn der Hüter auf dem Turm steht
 var tower_climb_range_per_level := 2.0  # m zusätzlich je Turmstufe über 1
+var outpost_climb_range := 4.0      # 21. Chat: m mehr Reichweite oben auf einem kleinen Wachturm draußen
+var tower_lantern_mult := 1.5       # 21. Chat: Weitblick – Laternenkreis des Helden oben auf einem Turm so viel größer
 
 # --- Sammeln ----------------------------------------------------------------
 var gather_seconds := 1.2          # s pro Einheit, solange man neben der Fundstelle steht (v0.1: 0,6)

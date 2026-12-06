@@ -29,6 +29,14 @@ const SOUNDS := [
 	["death", "Tod", "Held stirbt, Fackel erlischt", 1, -2.0],
 	["ignite", "Entzünden", "Feuer/Fackel/Leuchtfeuer an, Feuer-Skill", 1, -4.0],
 	["call", "Ruf", "Bogner ruft „Bogen fertig!“", 1, -3.0],
+	# 21. Chat: neue Klänge (Splice; solange die Dateien fehlen, läuft der erzeugte Ersatz „Alt“)
+	["chop", "Holzhacken", "Baum fällen (Held und Bewohner)", 1, -8.0],
+	["pick", "Spitzhacke", "Stein abbauen (Held und Bewohner)", 1, -8.0],
+	["hammer", "Hämmern", "Baustelle: es wird gebaut", 1, -10.0],
+	["dig", "Schaufel", "Totengräber bestattet einen Toten", 1, -6.0],
+	["step", "Schritte", "Schritte des Helden", 1, -18.0],
+	["crow", "Krähe", "Aschkrähen fliegen ins Dorf", 1, -8.0],
+	["wind", "Nachtwind", "leise im Hintergrund, nachts und draußen lauter", 1, -16.0],
 ]
 
 var volume_db := -6.0
@@ -39,6 +47,8 @@ var _pick := {}                     # Schlüssel → gewählter Kandidat (0 = Al
 var _gain := {}                     # Schlüssel → eigene Lautstärke in dB
 var _players: Array[AudioStreamPlayer] = []
 var _preview: AudioStreamPlayer
+var _ambient: AudioStreamPlayer     # 21. Chat: Nachtwind als Schleife im Hintergrund
+var _ambient_src: AudioStream
 var _last := {}                     # gegen zu viele gleiche Klänge auf einmal
 var _next := 0
 const VOICES_3D := 12
@@ -82,6 +92,15 @@ func _ready() -> void:
 	_synth["death"] = _arpeggio([392.0, 330.0, 262.0, 196.0], 0.18)
 	_synth["ignite"] = _whoosh(0.5)
 	_synth["call"] = _arpeggio([587.0, 784.0, 587.0], 0.13)   # Ruf des Bogners
+	_synth["chop"] = _thump(0.09, 150.0, 0.6)
+	_synth["pick"] = _chirp(0.05, 2200.0, 1800.0)
+	_synth["hammer"] = _noise_hit(0.05, 0.35)
+	_synth["dig"] = _whoosh(0.22)
+	_synth["step"] = _thump(0.05, 90.0, 0.25)
+	_synth["crow"] = _chirp(0.25, 760.0, 520.0)
+	_synth["wind"] = _wind_loop()
+	_ambient = AudioStreamPlayer.new()
+	add_child(_ambient)
 	_load_candidates()
 	_load_choices()
 
@@ -202,11 +221,13 @@ func play(name: String, volume := 0.0, pitch_var := 0.08) -> void:
 
 
 ## Ohr am Hüter, ausgerichtet wie die Kamera (links/rechts wie auf dem Bildschirm).
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	var cam := get_viewport().get_camera_3d()
 	if player == null or cam == null:
+		_ambient.stop()
 		return
+	_ambient_step(delta, player)
 	_listener.global_transform = Transform3D(cam.global_transform.basis, player.global_position + Vector3(0, 1.5, 0))
 	if not _listener.is_current():
 		_listener.make_current()
@@ -252,7 +273,44 @@ func play_at(name: String, pos: Vector3, volume := 0.0, pitch_var := 0.08) -> vo
 	p.play()
 
 
+## Nachtwind (21. Chat): läuft als Schleife; am Tag und im Dorf leiser, nachts draußen am lautesten.
+func _ambient_step(delta: float, player: Node3D) -> void:
+	var src: AudioStream = _streams.get("wind")
+	if src == null:
+		return
+	if src != _ambient_src:
+		_ambient_src = src
+		var st: AudioStream = src.duplicate()
+		if st is AudioStreamOggVorbis:
+			st.loop = true
+		elif st is AudioStreamWAV:
+			st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			st.loop_begin = 0
+			st.loop_end = st.data.size() / 2
+		_ambient.stream = st
+		_ambient.volume_db = -60.0
+		_ambient.play()
+	if not _ambient.playing:
+		_ambient.play()
+	var night: float = Lights.night
+	var goal: float = volume_db + _gain.get("wind", 0.0) + lerpf(-10.0, 0.0, night) - (6.0 if _inside(player.global_position) else 0.0)
+	_ambient.volume_db = move_toward(_ambient.volume_db, goal, delta * 8.0)
+
+
 # --- Klang-Erzeugung ---------------------------------------------------------
+
+## Wind: gefiltertes Rauschen, das langsam an- und abschwillt (2 s, nahtlos wiederholbar).
+func _wind_loop() -> AudioStreamWAV:
+	var n := RATE * 4
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / n
+		lp += (randf_range(-1, 1) - lp) * 0.02
+		s[i] = lp * (0.6 + 0.4 * sin(TAU * t * 2.0)) * 1.4
+	return _wav(s)
+
 
 func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:
 	var data := PackedByteArray()

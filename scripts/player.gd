@@ -37,6 +37,7 @@ var protect_timer := 0.0           # > 0: unverwundbar (nach dem Wiedererscheine
 var carry := {"wood": 0, "food": 0, "stone": 0}   # Inhalt der Trage
 var _gather_t := 0.0
 var _full_warned := false
+var _step_t := 0.0                 # 21. Chat: Takt der Schritt-Klänge
 var on_tower: Node3D = null        # Wachturm, auf dem er gerade steht (oder null)
 # --- Talentbaum und Rüstung (Wunsch Max, 2.12.) – alles im Spielstand ---
 var talent_points := 0             # noch nicht verteilte Talentpunkte (1 je Heldenstufe)
@@ -670,6 +671,15 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	global_position.y = 0.0
+	# Schritte (21. Chat)
+	var spd := Vector2(velocity.x, velocity.z).length()
+	if spd > 0.8 and _dash_time <= 0.0:
+		_step_t -= delta * spd / Config.player_speed
+		if _step_t <= 0.0:
+			_step_t = 0.38
+			Sfx.play("step", 0.0, 0.15)
+	else:
+		_step_t = 0.0
 
 	# Figur in Blickrichtung drehen
 	var target_angle := atan2(facing.x, facing.z)
@@ -804,7 +814,8 @@ func _gather(delta: float) -> void:
 		var ok: bool = node.take_one() if node else forest.take_one(tree)
 		if ok:
 			carry[kind] += 1
-			Sfx.play("pickup" if kind == "food" else "hit", -6.0)
+			if kind == "food":
+				Sfx.play("pickup", -6.0)   # Holz und Stein: Holzhacken/Spitzhacke kommen aus forest/rock_node (21. Chat)
 			var num := Label3D.new()
 			num.set_script(preload("res://scripts/damage_number.gd"))
 			num.setup(1, col)

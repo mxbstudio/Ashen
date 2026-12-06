@@ -106,7 +106,7 @@ func _collect() -> Dictionary:
 			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "unlocked": fortress.unlocked.keys(), "seen_goods": fortress.seen_goods.keys(), "herd": fortress.herd, "sheep_came": fortress.sheep_came,
 			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(), "zone_jobs": fortress.zone_jobs,
 			"residents": fortress.residents.map(func(r): return r.identity()),
-			"graves": fortress.graves, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
+			"graves": fortress.graves, "burials": fortress.burials, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
 			"huts": fortress.huts.map(func(h): return h.built),
 			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),
@@ -221,8 +221,8 @@ func _apply_world(d: Dictionary) -> void:
 	get_tree().get_first_node_in_group("forest").load_data(d.get("forest", {}))
 	var rocks: Array = d.get("rocks", [])
 	var rock_nodes := get_tree().get_nodes_in_group("rocks")
-	if rocks.size() == rock_nodes.size():
-		for i in rock_nodes.size():
+	if rocks.size() <= rock_nodes.size():   # 21. Chat: neue Felsen hängen hinten an (größere Karte)
+		for i in rocks.size():
 			rock_nodes[i].amount = int(rocks[i][0])
 			rock_nodes[i]._regrow = float(rocks[i][1])
 			rock_nodes[i]._update()
@@ -249,8 +249,8 @@ func _apply_world(d: Dictionary) -> void:
 		t._update_visuals()
 	var stones: Array = d.get("rune_stones", [])
 	var stone_nodes := get_tree().get_nodes_in_group("rune_stones")
-	if stones.size() == stone_nodes.size():
-		for i in stone_nodes.size():
+	if stones.size() <= stone_nodes.size():
+		for i in stones.size():
 			stone_nodes[i].ready_day = int(stones[i])
 	for rp in get_tree().get_nodes_in_group("rune_pickups"):
 		rp.queue_free()
@@ -259,8 +259,8 @@ func _apply_world(d: Dictionary) -> void:
 			RuneDrops.spawn_pickup(get_tree().current_scene, str(e[0]), Vector3(float(e[1]), 0, float(e[2])))
 	var shrines: Array = d.get("shrines", [])
 	var shrine_nodes := get_tree().get_nodes_in_group("shrines")
-	if shrines.size() == shrine_nodes.size():
-		for i in shrine_nodes.size():
+	if shrines.size() <= shrine_nodes.size():
+		for i in shrines.size():
 			shrine_nodes[i].set_opened(bool(shrines[i]))
 	for e in d.get("depots", []):
 		for dp in get_tree().get_nodes_in_group("depots"):
@@ -270,8 +270,8 @@ func _apply_world(d: Dictionary) -> void:
 				dp.update_visuals()
 	var spots: Array = d.get("food_spots", [])
 	var nodes := get_tree().get_nodes_in_group("resources")
-	if spots.size() == nodes.size():
-		for i in nodes.size():
+	if spots.size() <= nodes.size():
+		for i in spots.size():
 			nodes[i].amount = int(spots[i][0])
 			nodes[i]._regrow = float(spots[i][1])
 			nodes[i]._update()
@@ -389,6 +389,7 @@ func _apply_fortress(f: Dictionary) -> void:
 		for h in fortress.huts:
 			h.update_label()
 	fortress.graves = f.get("graves", [])
+	fortress.burials = f.get("burials", [])
 	fortress.update_graves()
 	fortress.away = f.get("away", [])
 	fortress.ration_t = float(f.get("ration", 0.0))

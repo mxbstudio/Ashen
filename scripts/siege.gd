@@ -329,7 +329,7 @@ func _spawn_one() -> void:
 			var e := _make(Crawler if _rng.randf() < 0.7 else Lost)
 			e.siege_waypoint = Vector3(_zange_side * 7.0, 0, -17.0)
 			e.siege_hunt_range = Config.zange_hunt_range
-			_place(e, Vector3(_zange_side * _rng.randf_range(25.0, 28.0), 0, _rng.randf_range(-24.0, -17.0)))
+			_place(e, Vector3(_zange_side * _rng.randf_range(28.0, 42.0), 0, _rng.randf_range(-24.0, -17.0)))   # 21. Chat: aus den breiteren Flanken
 		"pluender":
 			_spawn_plunderer()
 		"jagd":

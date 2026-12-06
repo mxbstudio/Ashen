@@ -4,7 +4,7 @@
 ## Karte (von oben, x nach rechts, z nach unten):
 ##   z = +26 … -10,5 : das Lager am Fuß der Mauer (60 m breit) mit dem Feuer bei (0, 0)
 ##   z = -10,5 … -13,5: die Mauer (3 m dick, 12 m hoch, läuft über die ganze Breite), Tor bei x = 0
-##   z = -13,5 … -90  : das Gebiet draußen (60 m breit)
+##   z = -13,5 … -116 : das Gebiet draußen (96 m breit; 21. Chat: vorher 60 m breit und bis -92)
 extends Node3D
 
 const FORT_HALF := 12.0            # alter Festungskern (Gebäude, Häuser) – x und z von -12 bis +12
@@ -16,8 +16,9 @@ const WALL_BLOCK_HEIGHT := 3.0     # … aber nur so hoch ist sie für Sichtlini
 const WALL_SEG := 6.0              # Länge eines Mauerstücks (jedes wird einzeln durchsichtig)
 const CAMP_MAX_Z := 46.0           # Südrand des Lagers (16. Chat, Wunsch Max: 20 m tiefer, vorher 26)
 const CAMP_HALF_X := 48.0          # Lager reicht seitlich bis x = ±48 (Wunsch Max 30.11.: mehr Platz zum Bauen; vorher ±30)
-const OUT_MIN := Vector2(-30, -92) # Außengebiet (x, z)
-const OUT_MAX := Vector2(30, -12)
+const OUT_MIN := Vector2(-48, -116) # Außengebiet (x, z) – 21. Chat (Wunsch Max: Karte größer), vorher (-30, -92)
+const OUT_MAX := Vector2(48, -12)
+const OLD_OUT := Vector2(29.5, -91.5)  # bis hierher reichte das alte Gebiet (|x|, z) – dort bleibt der Wald, wie er war
 const BEACON_POS := Vector3(0, 0, -50)
 const BOSS_POS := Vector3(0, 0, -80)
 
@@ -90,13 +91,21 @@ func _make_rune_stones() -> void:
 ## Pilzstellen: die meisten gehören zu einer Zone (siehe zones/zone_defs.gd).
 ## Holz kommt von den Bäumen des Waldes (forest.gd), nicht von einzelnen Fundstellen.
 func _make_resources() -> void:
-	for z in ZoneDefs.ZONES:
+	for zi in ZoneDefs.OLD_COUNT:
+		var z: Dictionary = ZoneDefs.ZONES[zi]
 		for p in z["food"]:
 			_resource(p, "food", z["id"])
 	for p in ZoneDefs.LOOSE_FOOD:
 		_resource(p, "food", "")
 	for p in BACK_FOOD:
 		_resource(p, "food", "hain")   # Sammler können in den Hain hinter dem Lager geschickt werden
+	# 21. Chat: neue Zonen und Pilzstellen der größeren Karte hinten anhängen (Reihenfolge im Spielstand)
+	for zi in range(ZoneDefs.OLD_COUNT, ZoneDefs.ZONES.size()):
+		var z2: Dictionary = ZoneDefs.ZONES[zi]
+		for p in z2["food"]:
+			_resource(p, "food", z2["id"])
+	for p in NEW_LOOSE_FOOD:
+		_resource(p, "food", "")
 
 
 func _resource(p: Vector3, kind: String, zone_id: String) -> void:
@@ -169,6 +178,15 @@ func _make_ground() -> void:
 		var p := Vector3(rng.randf_range(-28, 28), 0.01, rng.randf_range(-90, -14))
 		var m := _spot(p, Vector2(rng.randf_range(3, 7), rng.randf_range(3, 7)), Color(0.14, 0.14, 0.15, 0.85), 1.0, 0.5, float(i) * 3.7)
 		m.rotation.y = rng.randf() * PI
+	# 21. Chat: Flecken auch in den neuen Teilen der Karte
+	var placed := 0
+	while placed < 44:
+		var q := Vector3(rng.randf_range(OUT_MIN.x + 2, OUT_MAX.x - 2), 0.01, rng.randf_range(OUT_MIN.y + 2, -14))
+		if absf(q.x) < OLD_OUT.x and q.z > OLD_OUT.y:
+			continue
+		var m2 := _spot(q, Vector2(rng.randf_range(3, 7), rng.randf_range(3, 7)), Color(0.14, 0.14, 0.15, 0.85), 1.0, 0.5, float(placed) * 5.3 + 200.0)
+		m2.rotation.y = rng.randf() * PI
+		placed += 1
 
 
 ## Weicher Bodenfleck (shaders/ground_spot.gdshader), unter der Dunkelheit gezeichnet.
@@ -209,7 +227,7 @@ func _ground(center: Vector3, size: Vector2, col: Color) -> void:
 func _make_bounds() -> void:
 	var zmin := OUT_MIN.y
 	var zmax := CAMP_MAX_Z
-	# draußen vor der Mauer: x = ±30
+	# draußen vor der Mauer: x = ±48 (21. Chat, vorher ±30)
 	_box_body(Vector3(OUT_MIN.x - 0.5, 2, (zmin + WALL_Z) / 2), Vector3(1, 4, WALL_Z - zmin), null)
 	_box_body(Vector3(OUT_MAX.x + 0.5, 2, (zmin + WALL_Z) / 2), Vector3(1, 4, WALL_Z - zmin), null)
 	_box_body(Vector3(0, 2, zmin - 0.5), Vector3(OUT_MAX.x - OUT_MIN.x + 2, 4, 1), null)
@@ -523,15 +541,19 @@ func _make_obstacles() -> void:
 			trees.append([p, rng.randf_range(2.5, 5.0), rng.randf() * TAU])
 		x += 3.3
 	# zusätzlich gepflanzte Bäume rund um jede Zone (im Fackellicht)
-	for zd in ZoneDefs.ZONES:
-		for p in ZoneDefs.tree_spots(zd):
+	for zi in ZoneDefs.OLD_COUNT:
+		for p in ZoneDefs.tree_spots(ZoneDefs.ZONES[zi]):
 			trees.append([p, rng.randf_range(3.0, 4.5), rng.randf() * TAU])
 	# extra Felsen rund um jede Zone (Stein für Steinbrecher)
-	for zd in ZoneDefs.ZONES:
+	for zi in ZoneDefs.OLD_COUNT:
+		var zd: Dictionary = ZoneDefs.ZONES[zi]
 		for p in ZoneDefs.rock_spots(zd):
 			_mineable_rock(p, 0.9, zd["id"])
 	# kleiner Hain hinter dem Lager (am Ende, damit die Nummern der übrigen Bäume gleich bleiben)
 	trees.append_array(_back_grove(rng))
+	# 21. Chat (Karte größer): der neue Wald in den Flanken und hinter der Boss-Arena – HINTER allen alten Bäumen
+	# und Felsen, damit ältere Spielstände ihre Bäume/Felsen behalten.
+	_new_forest(trees)
 	var forest := Node3D.new()
 	forest.set_script(ForestScript)
 	add_child(forest)
@@ -540,6 +562,51 @@ func _make_obstacles() -> void:
 	for i in 14:
 		var a := TAU * i / 14.0
 		_make_rock(BOSS_POS + Vector3(cos(a), 0, sin(a)) * 12.0, rng.randf_range(0.7, 1.1))
+
+
+## Pilzstellen im Dunkeln der neuen Kartenteile (für den Hüter selbst).
+const NEW_LOOSE_FOOD := [Vector3(-40, 0, -60), Vector3(40, 0, -58), Vector3(10, 0, -110)]
+
+
+## Wald der neuen Kartenteile (21. Chat): eigenes Zufallsraster, etwas lichter als der alte Wald
+## (Leistung am Handy), dazu die Bäume und Felsen der neuen Zonen.
+func _new_forest(trees: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2101
+	var x := OUT_MIN.x + 2.0
+	while x <= OUT_MAX.x - 2.0:
+		var z := -14.0
+		while z >= OUT_MIN.y + 2.0:
+			var p := Vector3(x + rng.randf_range(-1.2, 1.2), 0, z + rng.randf_range(-1.2, 1.2))
+			z -= 3.5
+			if absf(p.x) < OLD_OUT.x + 1.0 and p.z > OLD_OUT.y - 1.0:
+				continue   # alter Wald – bleibt, wie er war
+			if absf(p.x) < 4.0 and p.z > -26.0:
+				continue
+			if _is_clearing(p) or _near_new_spot(p) or rng.randf() < 0.32:
+				continue
+			if rng.randf() < 0.12:
+				_mineable_rock(p, rng.randf_range(0.6, 1.4), "")
+				continue
+			trees.append([p, rng.randf_range(2.5, 5.0), rng.randf() * TAU])
+		x += 3.5
+	for zi in range(ZoneDefs.OLD_COUNT, ZoneDefs.ZONES.size()):
+		var zd: Dictionary = ZoneDefs.ZONES[zi]
+		for p in ZoneDefs.tree_spots(zd):
+			trees.append([p, rng.randf_range(3.0, 4.5), rng.randf() * TAU])
+		for p in ZoneDefs.rock_spots(zd):
+			_mineable_rock(p, 0.9, zd["id"])
+
+
+## Freihalten in den neuen Kartenteilen: Pilzstellen, Schreine, Runensteine, Friedhofs-Platz.
+func _near_new_spot(p: Vector3) -> bool:
+	for s in NEW_LOOSE_FOOD + ShrineScript.SPOTS:
+		if p.distance_to(s) < 3.0:
+			return true
+	for sp in RuneStoneScript.SPOTS:
+		if p.distance_to(sp[0]) < 3.0:
+			return true
+	return false
 
 
 ## Abbaubarer Felsen (Stein), siehe rock_node.gd.

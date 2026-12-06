@@ -63,6 +63,7 @@ var _survivor_acc := 0.0
 var _tick := 0.0
 var _fire_dead := false
 var graves: Array = []             # [Name, Todesursache] – Gräber an der Westmauer
+var burials: Array = []            # 21. Chat: Namen der Toten, die der Totengräber noch bestatten muss
 var away: Array = []               # Bewohner, die gerade unterwegs sind (Ereignis): [Identität, Restzeit, Begleitung?]
 var ration_t := 0.0                # s mit gekürzten Rationen (Ereignis)
 var tools := {"wood": 0, "stone": 0, "food": 0}   # Werkzeug-Stufen: Axt, Spitzhacke, Sammelkorb
@@ -937,6 +938,9 @@ func kill_resident(reason: String, victim: Node3D = null) -> void:
 	else:
 		reason = "%s – %s" % [reason, victim.res_name]
 	graves.append([victim.res_name, reason])
+	burials.append(victim.res_name)   # 21. Chat: der Totengräber bestattet sie (Trauerfeier)
+	if burials.size() > 6:
+		burials.pop_front()
 	_update_graves()
 	remove_resident(victim, reason, true)
 
@@ -1420,8 +1424,8 @@ func free_towers() -> int:
 
 
 ## Baugebiet für diese Gebäudeart: der kleine Wachturm steht draußen vor der Mauer, alles andere im Lager.
-const OUTPOST_MIN := Vector2(-28, -70)
-const OUTPOST_MAX := Vector2(28, -17)
+const OUTPOST_MIN := Vector2(-45, -110)   # 21. Chat: größere Karte (vorher (-28, -70) … (28, -17))
+const OUTPOST_MAX := Vector2(45, -17)
 
 
 func area_min(kind: String) -> Vector2:
@@ -1980,7 +1984,8 @@ func _assign_jobs() -> void:
 	for kind in ["kitchen", "bakery", "barn", "field", "cattle", "henhouse", "pigsty", "garden", "meadow", "woodcutter",
 			"gatherer", "claypit", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"saltworks", "sheepfold", "flax", "mill", "quarry", "butcher", "smokehouse", "dairy", "weaver", "tannery", "apiary",
-			"orchard", "fishpond", "pottery", "herbgarden", "alchemist", "mushroom", "scrapyard", "workshop", "carts", "guardhouse", "outpost", "tower"]:
+			"orchard", "fishpond", "pottery", "herbgarden", "alchemist", "mushroom", "scrapyard", "workshop", "carts", "guardhouse", "outpost", "tower",
+			"cemetery"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue
@@ -2319,9 +2324,23 @@ func grave_of(dead: String) -> Vector3:
 	return Vector3.INF
 
 
-## Trauer vergeht schneller: Kirche (doppelt), Friedhof (+50 %).
+## Trauer vergeht schneller: Kirche (doppelt), Friedhof (+50 %), Totengräber pflegt die Gräber (+50 %, 21. Chat).
 func grief_rate() -> float:
-	return 1.0 + (1.0 if church_mood() > 0.0 else 0.0) + (Config.cemetery_grief if _cemetery() != null else 0.0)
+	var cem := _cemetery()
+	var dig: float = Config.gravedigger_grief if cem != null and not cem.workers.is_empty() else 0.0
+	return 1.0 + (1.0 if church_mood() > 0.0 else 0.0) + (Config.cemetery_grief if cem != null else 0.0) + dig
+
+
+## Trauerfeier (21. Chat): der Totengräber hat einen Verstorbenen bestattet – alle Trauernden fassen sich etwas.
+func bury_next(_cem: Node3D) -> void:
+	if burials.is_empty():
+		return
+	var dead: String = burials.pop_front()
+	for r in residents:
+		if r.grief > 0.0:
+			r.grief = maxf(r.grief - Config.burial_grief, 0.0)
+		r.mood = minf(r.mood + Config.burial_mood, 100.0)
+	message.emit("%s wurde bestattet – die Trauerfeier tröstet alle ein wenig." % dead)
 
 
 func update_graves() -> void:

@@ -3,7 +3,8 @@
 ## Danach ist er leer (bleibt im Speicherstand leer).
 extends Node3D
 
-const SPOTS := [Vector3(26, 0, -44), Vector3(-8, 0, -64), Vector3(-26, 0, -84)]   # nur 3 – Talismane sollen selten sein
+const SPOTS := [Vector3(26, 0, -44), Vector3(-8, 0, -64), Vector3(-26, 0, -84),
+		Vector3(40, 0, -104)]   # nur 4 – Talismane sollen selten sein (21. Chat: einer in der neuen Ecke, hinten angehängt)
 
 var opened := false
 var _t := 0.0
