@@ -15,6 +15,20 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
+**Geplant für den 25. Chat:** Zuerst Max' Rückmeldung (24. Chat und die offenen vom 22./23. Chat), kleine Korrekturen gleich
+erledigen, dann die nächste Etappe wählen. **Zuerst Max fragen:**
+- **Trupps:** Sieht man sie kommen (Augen im Dunkeln, dann im Fackellicht)? Fühlt sich der Anmarsch gut an, zu lang/zu kurz
+  (Werte-Menü „Trupp: …“)? Lösen sie sich zu früh/zu spät? Wird die Belagerung dadurch zu leicht (mehr Zeit zum Schießen)
+  oder reicht die Nacht nicht mehr (90 s „Nacht hält an“)? Am Handy flüssig?
+- **Gegner:** Schildträger vorn spürbar? Schleuderer, Brecher, Krähen, Sturmleitern, Fallen – was nervt, was ist zu schwach?
+- **8 m Licht-Abstand:** Erscheinen jetzt keine Gegner mehr „im Licht“?
+- **Stolz:** Merkt man ihn (Menü „Bewohner“: „stolz (+N)“)? Zu viel/zu wenig?
+- Offene Fragen vom 23. Chat (Schmiede, Erzgrube, Wege, Belagerungsende/Pfeil) und 22. Chat (Klänge, Arbeit vor der Mauer,
+  Wehrgang, Tränke) – Max' Rückmeldung fehlte im 24. Chat noch.
+**Offene Möglichkeiten danach** (siehe „Für eine spätere Etappe gemerkt“): **Jede Partie anders** (groß, zuerst Entwurf),
+**Mehr Skills** (Entwurf), **Gegner-Feinschliff mit Zahlen** (nach Max' Test), **Balance-Durchlauf über 50 Nächte**,
+eigene Klänge für die neuen Gegner/Kriegshorn beim Trupp-Aufbruch (Splice-Credits – vorher fragen), echte Grafik zum Schluss.
+
 **24. Chat (6.12.):** Max fragte, ob Gegner im Licht erscheinen – nachgesehen: nein. Herumstreifende Gegner
 (`enemy_spawner.gd`, `_find_spawn_point()`) erscheinen nur außerhalb jedes festen Lichts (Feuer, Fackeln, kleine
 Wachtürme, Torlampe, Leuchtfeuer, Morgengrauen) plus 3 m Abstand, Lichtfresser für Raubzüge 16–24 m von ihrer Fackel und
