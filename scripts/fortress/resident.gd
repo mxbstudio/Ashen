@@ -1203,7 +1203,7 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 		return true
 	var f := _fort()
 	if f and f.paths:
-		speed *= f.paths.speed_at(global_position)   # Wege und Trampelpfade (17. Chat)
+		speed *= f.road_speed_at(global_position)   # Wege und Trampelpfade (17. Chat; 23. Chat: auch draußen)
 	var step := to.normalized() * minf(speed * delta, to.length())
 	# hängt er an einer Hausecke fest (kommt seit 2 s kaum voran), geht er kurz einfach durch
 	_ghost_t -= delta

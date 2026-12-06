@@ -113,6 +113,7 @@ func _collect() -> Dictionary:
 			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),
 			"buildings": [],
 			"paths": fortress.paths.save_data(),   # Wege + Trampelpfade (17. Chat)
+			"paths_out": fortress.paths_out.save_data(),   # 23. Chat: Wege vor der Mauer
 			# Pfeile (neunter Chat): liegen gebliebene Pfeile; "arrows" = Stand kennt schon Pfeile
 			"arrows": 1,
 			"gear_drops": get_tree().get_nodes_in_group("gear_drops").filter(func(p): return not p.is_queued_for_deletion() and p.good() != "").map(
@@ -347,6 +348,7 @@ func _apply_fortress(f: Dictionary) -> void:
 	_old_armor_orders = int(f.get("armor_orders", 0))   # Stand vor den Ausrüstungsplätzen (achter Chat)
 	_apply_buildings(f.get("buildings", []))
 	fortress.paths.load_data(f.get("paths", {}))
+	fortress.paths_out.load_data(f.get("paths_out", {}))
 	fortress.house_animals()
 	# Bewohner: v2 mit Name/Eigenschaften/Stimmung, v1 nur mit Leben
 	var list: Array = f.get("residents", [])

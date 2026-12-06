@@ -711,6 +711,8 @@ func next_cost() -> int:
 
 
 func can_improve() -> bool:
+	if is_outwork(kind):
+		return false   # 23. Chat: Fischerhütte, Lehmstich, Erzgrube haben feste Plätze – Verbessern brachte nichts
 	return level < MAX_LEVEL and not has_cells()   # ein Feld wird größer, indem man ein zweites daneben anlegt
 
 

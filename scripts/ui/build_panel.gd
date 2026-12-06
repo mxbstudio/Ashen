@@ -41,6 +41,8 @@ var _size_btns := {}
 # --- Wege malen (17. Chat) ---
 var _road_row: HBoxContainer
 var _road_mode_btn: Button
+var _road_type_btn: Button         # 23. Chat: Belag Kies / Pflaster
+var _road_type := 1                # 1 = Kies, 2 = Pflaster
 var _road_erase := false
 var _road_last := Vector3.INF      # letzte bemalte Stelle beim Ziehen (Lücken füllen)
 var _road_finger := Vector2.INF    # Fingerstelle (Kamera am Bildrand)
@@ -144,6 +146,13 @@ func _ready() -> void:
 		_road_erase = not _road_erase
 		_road_info())
 	_road_row.add_child(_road_mode_btn)
+	_road_type_btn = UiStyle.button("", Color(0.75, 0.8, 0.9), 24, Vector2(0, 80))
+	_road_type_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_road_type_btn.add_to_group("touch_blockers")
+	_road_type_btn.pressed.connect(func():
+		_road_type = 2 if _road_type == 1 else 1
+		_road_info())
+	_road_row.add_child(_road_type_btn)
 	_road_row.visible = false
 	_place_ui.add_child(_road_row)
 	# Knopf zum Öffnen (oben links neben „Lager“)
@@ -232,9 +241,10 @@ func _rebuild() -> void:
 			_box.add_child(_note("%s: wird repariert" % name))
 	# Wege (17. Chat)
 	_box.add_child(_section("Wege"))
-	_box.add_child(_entry("Wege legen / entfernen", "%d Stein je Feld (2 × 2 m), sofort – Bewohner laufen darauf %d %% schneller und suchen sie sich, darauf wird nicht gebaut. Trampelpfade entstehen von selbst, wo viel gelaufen wird (bis +%d %%), und verblassen wieder." % [
-			Config.road_cost, int(roundf(Config.road_speed * 100.0)), int(roundf(Config.trample_speed * 100.0))],
-			Color(0.8, 0.78, 0.7), _start_placing.bind("road"), Vector2i(fortress.paths.road_count, 0)))
+	_box.add_child(_entry("Wege legen / entfernen", "Kies: %d Stein je Feld (+%d %%) · Pflaster: %d Stein (+%d %%) – sofort, auch draußen vor der Mauer. Bewohner und Hüter laufen darauf schneller, im Dorf suchen sich die Bewohner die Wege; darauf wird nicht gebaut. Trampelpfade entstehen im Dorf von selbst (bis +%d %%) und verblassen wieder." % [
+			Config.road_cost, int(roundf(Config.road_speed_gravel * 100.0)), Config.road_cost_paved, int(roundf(Config.road_speed * 100.0)),
+			int(roundf(Config.trample_speed * 100.0))],
+			Color(0.8, 0.78, 0.7), _start_placing.bind("road"), Vector2i(fortress.paths.road_count + fortress.paths_out.road_count, 0)))
 	# Fünfzehnter Chat: keine Ausbaustufen mehr – Gruppen, darin erst das Baubare, dann grau „braucht: …“
 	var cols := [Color(0.95, 0.7, 0.35), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45), Color(0.85, 0.85, 0.4),
 			Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9)]
@@ -482,10 +492,12 @@ func _start_placing(kind: String) -> void:
 	_size_row.visible = _sizable(kind)
 	_road_row.visible = kind == "road"
 	fortress.paths.set_highlight(true)
+	fortress.paths_out.set_highlight(true)
 	_cam_follow = kind != "road"
 	_ok_btn.text = ("Fertig" if kind == "road" else "Hier bauen") + UiStyle.key_hint("Enter")
 	if kind == "road":
 		fortress.paths.refresh(0.0)    # Sperrflächen auf den neuesten Stand (das Spiel ist pausiert)
+		fortress.paths_out.refresh(0.0)
 		_road_erase = false
 		_road_done = 0
 		_road_note = ""
@@ -525,6 +537,7 @@ func _end_placing() -> void:
 	_placing = ""
 	_touch_index = -1
 	fortress.paths.set_highlight(false)
+	fortress.paths_out.set_highlight(false)
 	if touch_controls:
 		touch_controls.visible = true
 	if _place_ui:
@@ -572,10 +585,13 @@ func _half() -> Vector2:
 
 func _clamp_area(p: Vector3) -> Vector3:
 	var h := _half() if _sizable() else Vector2.ONE * Building.SIZE / 2.0
-	if _placing == "road":
-		h = Vector2.ONE * fortress.GRID / 2.0
 	var mn: Vector2 = fortress.area_min(_placing)
 	var mx: Vector2 = fortress.area_max(_placing)
+	if _placing == "road":
+		h = Vector2.ONE * fortress.GRID / 2.0
+		if p.z < fortress.BUILD_MIN.y - 1.0:   # 23. Chat: nördlich der Mauer – Wege vor der Mauer
+			mn = fortress.OUTPOST_MIN
+			mx = fortress.OUTPOST_MAX
 	return Vector3(clampf(p.x, mn.x + h.x, mx.x - h.x), 0, clampf(p.z, mn.y + h.y, mx.y - h.y))
 
 
@@ -828,7 +844,7 @@ func _road_input(event: InputEvent) -> void:
 
 ## Rahmen auf das Rasterfeld unter p setzen.
 func _road_cursor(p: Vector3) -> void:
-	var paths: Node3D = fortress.paths
+	var paths: Node3D = fortress.paths_for(p)
 	var i: int = paths.idx_at(p - fortress.global_position)
 	if i < 0:
 		return
@@ -839,70 +855,80 @@ func _road_cursor(p: Vector3) -> void:
 
 ## Von der letzten Stelle bis p alle Felder legen bzw. entfernen (in kleinen Schritten, damit keine Lücken bleiben).
 func _road_paint(p: Vector3) -> void:
-	var paths: Node3D = fortress.paths
 	var from := p if _road_last == Vector3.INF else _road_last
 	var dist := Vector2(p.x - from.x, p.z - from.z).length()
 	var n := maxi(1, int(ceilf(dist / 0.5)))
-	var changed := false
+	var changed := {}
 	var last_i := -2
+	var last_paths: Node3D = null
 	for k in n + 1:
 		var q := from.lerp(p, float(k) / n)
+		var paths: Node3D = fortress.paths_for(q)   # 23. Chat: Dorf oder draußen
 		var i: int = paths.idx_at(q - fortress.global_position)
+		if paths != last_paths:
+			last_i = -2
+			last_paths = paths
 		if i == last_i or i < 0:
 			continue
 		if last_i >= 0 and last_i % paths.w != i % paths.w and last_i / paths.w != i / paths.w:
 			# schräg weiter: ein Feld dazwischen, damit der Weg nicht nur an den Ecken zusammenhängt
 			# (beim Entfernen: das Feld dazwischen, auf dem ein Weg liegt)
 			var mid: int = (last_i / paths.w) * paths.w + i % paths.w
-			if (paths.has_road(mid) == false) if _road_erase else (paths.road_blocker(mid) != ""):
+			if (paths.has_road(mid) == false) if _road_erase else (paths.road_blocker(mid, _road_type) != ""):
 				mid = (i / paths.w) * paths.w + last_i % paths.w
-			if _road_cell(mid):
-				changed = true
+			if _road_cell(paths, mid):
+				changed[paths] = true
 		last_i = i
-		if _road_cell(i):
-			changed = true
+		if _road_cell(paths, i):
+			changed[paths] = true
 		if _road_note != "":
 			break
 	_road_last = p
 	_road_cursor(p)
-	if changed:
-		paths.repaint()
+	for pp in changed:
+		pp.repaint()
+	if not changed.is_empty():
 		Sfx.play("pickup", -14.0)
 	_road_info()
 
 
-## Ein Feld legen bzw. entfernen. true = geändert.
-func _road_cell(i: int) -> bool:
-	var paths: Node3D = fortress.paths
+## Ein Feld legen bzw. entfernen. true = geändert. Kies lässt sich zu Pflaster ausbauen (bezahlt wird der Unterschied).
+func _road_cell(paths: Node3D, i: int) -> bool:
+	var had: int = paths.road_type(i)
 	if _road_erase:
-		if not paths.has_road(i):
+		if had == 0:
 			return false
-		paths.set_road(i, false)
-		fortress.add_good("stein", Config.road_cost)
+		paths.set_road(i, 0)
+		fortress.add_good("stein", paths.road_price(had))
 		_road_done -= 1
 		return true
-	if paths.road_blocker(i) != "":
+	if paths.road_blocker(i, _road_type) != "":
 		return false
-	if fortress.amount("stein") < Config.road_cost:
+	var cost: int = paths.road_price(_road_type) - (paths.road_price(had) if had > 0 else 0)
+	if fortress.amount("stein") < cost:
 		_road_note = "Kein Stein mehr im Lager!"
 		return false
-	fortress.add_good("stein", -Config.road_cost)
-	paths.set_road(i, true)
+	fortress.add_good("stein", -cost)
+	paths.set_road(i, _road_type)
 	_road_done += 1
 	return true
 
 
 func _road_info() -> void:
-	var paths: Node3D = fortress.paths
-	_road_mode_btn.text = "Modus: Entfernen (antippen → Legen)" if _road_erase else "Modus: Legen (antippen → Entfernen)"
+	var paths: Node3D = fortress.paths_for(_pos)
+	_road_mode_btn.text = "Entfernen (→ Legen)" if _road_erase else "Legen (→ Entfernen)"
+	_road_type_btn.text = "Belag: %s (→ %s)" % [paths.road_name(_road_type), paths.road_name(3 - _road_type)]
+	_road_type_btn.visible = not _road_erase
 	var col := Color(1.0, 0.55, 0.3) if _road_erase else Color(0.35, 1.0, 0.45)
 	var i: int = paths.idx_at(_pos - fortress.global_position)
-	if not _road_erase and paths.road_blocker(i) != "" and not paths.has_road(i):
+	if not _road_erase and paths.road_blocker(i, _road_type) != "" and not paths.has_road(i):
 		col = Color(1.0, 0.35, 0.3)
 	_plate_mat.albedo_color = Color(col, 0.35)
 	_ok_btn.disabled = false
-	_info.text = "Wege – %d Stein je Feld · im Lager: %d Stein · %d Wegfelder\n%s%s" % [Config.road_cost,
-			int(fortress.amount("stein")), paths.road_count,
+	_info.text = "Wege – %s: %d Stein je Feld (+%d %%) · im Lager: %d Stein · %d Wegfelder%s\n%s%s" % [paths.road_name(_road_type),
+			paths.road_price(_road_type), int(roundf(paths.road_bonus(_road_type) * 100.0)),
+			int(fortress.amount("stein")), fortress.paths.road_count + fortress.paths_out.road_count,
+			" (vor der Mauer)" if paths == fortress.paths_out else "",
 			"Mit dem Finger über die Wegfelder fahren: der Weg verschwindet, der Stein kommt zurück." if _road_erase
 			else "Mit dem Finger über die Felder fahren: Feld für Feld entsteht ein Weg. Am Bildrand wandert die Kamera mit.",
 			("\n" + _road_note) if _road_note != "" else ""]

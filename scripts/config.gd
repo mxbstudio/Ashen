@@ -641,8 +641,11 @@ var resident_hp := 40.0            # Leben eines Bewohners (heilt am Feuer; zuer
 var resident_heal_per_second := 3.0
 var worker_speed := 2.6            # m/s draußen (Holzfäller/Sammler)
 # --- Wege im Dorf (17. Chat, Wunsch Max: „eine Mischung“) ---
-var road_cost := 1                 # Stein je Wegfeld (2 × 2 m), sofort aus dem Lager, beim Entfernen zurück
-var road_speed := 0.15             # gebauter Weg: so viel schneller (Max: +15 %)
+var road_cost := 1                 # Kies: Stein je Wegfeld (2 × 2 m), sofort aus dem Lager, beim Entfernen zurück
+var road_speed_gravel := 0.10      # 23. Chat: Kies – so viel schneller (vorher ein Weg für alles: +15 %)
+var road_cost_paved := 2           # 23. Chat: Pflaster – Stein je Wegfeld
+var road_speed := 0.20             # Pflaster: so viel schneller (23. Chat: 0,15 → 0,20)
+var road_hero := true              # 23. Chat: der Held läuft auf Wegen auch schneller
 var trample_speed := 0.05          # voll ausgetretener Trampelpfad: so viel schneller (Max: +5 %)
 var trample_gain := 0.02           # Abnutzung je gelaufenem Meter auf einem Feld (≈ 25 Durchgänge bis voll)
 var trample_fade := 0.0011         # so viel verblasst je Sekunde (voll → weg in ≈ 3 Tagen ohne Benutzung)

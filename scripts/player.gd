@@ -15,6 +15,7 @@ signal leveled_up(level: int)
 @onready var skill_bar: Node = $SkillBar
 
 const MadnessScript := preload("res://scripts/madness.gd")
+var _road_fort: Node3D = null       # 23. Chat: für das Tempo auf Wegen
 var madness: Node                  # Wahnsinn (v0.3), siehe madness.gd
 var talismans: Array[String] = []  # gefundene Talismane
 var equipped: Array[String] = []   # angelegte Talismane (höchstens Config.talisman_slots)
@@ -777,6 +778,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity = move * Config.player_speed * (1.0 + gear_bonus("speed") + rune_stat("speed") + (0.3 if _now() < _haste_until else 0.0)
 				+ (rune_stat("rush") if _rush_t > 0.0 else 0.0))   # Lederstiefel, Runen
+		if Config.road_hero:
+			if _road_fort == null:
+				_road_fort = get_tree().get_first_node_in_group("fortress")
+			var rf: Node3D = _road_fort
+			if rf and rf.paths:
+				velocity *= rf.road_speed_at(global_position)   # 23. Chat: der Held läuft auf Wegen schneller
 
 	move_and_slide()
 	global_position.y = 0.0

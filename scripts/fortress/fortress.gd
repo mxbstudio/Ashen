@@ -172,6 +172,7 @@ var _desert_acc := 0.0
 var _grave_nodes: Array[Node3D] = []
 var _rng := RandomNumberGenerator.new()
 var paths: Node3D                  # Wege im Dorf (17. Chat, paths.gd)
+var paths_out: Node3D              # 23. Chat: Wege vor der Mauer (gleiches Skript, ohne Wegsuche)
 
 
 func _ready() -> void:
@@ -185,6 +186,10 @@ func _ready() -> void:
 	paths.name = "Paths"
 	add_child(paths)
 	paths.setup(self)
+	paths_out = PathsScript.new()
+	paths_out.name = "PathsOutside"
+	add_child(paths_out)
+	paths_out.setup(self, true)
 	for p in HUT_SPOTS:
 		var h := Node3D.new()
 		h.set_script(HutScript)
@@ -1599,6 +1604,8 @@ func _trap_blocker(p: Vector3, kind: String) -> String:
 
 ## Darf hier ein neues Gebäude stehen? "" = ja, sonst der Grund. half = halbe Größe (Feld), sonst 2 × 2 Rasterfelder.
 func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
+	if BuildingScript.is_outside_kind(kind) and paths_out and paths_out.road_in_rect(_rect_of(p)):
+		return "hier liegt ein Weg (erst entfernen: Bauen → Wege)"   # 23. Chat: Wege vor der Mauer
 	if kind == "outpost":
 		return _outpost_blocker(p)
 	if BuildingScript.is_outwork(kind):
@@ -3350,6 +3357,16 @@ func residents_cap() -> int:
 ## Ist noch Platz für einen Erwachsenen (Überlebender, Fremder)?
 func has_room() -> bool:
 	return adults() < places() and residents.size() < Config.residents_max
+
+
+## 23. Chat: Tempo-Faktor durch Wege an dieser Stelle (Dorf und draußen).
+func road_speed_at(p: Vector3) -> float:
+	return paths.speed_at(p) * (paths_out.speed_at(p) if paths_out else 1.0)
+
+
+## Das Wege-Raster, zu dem diese Stelle gehört (nördlich der Mauer: draußen).
+func paths_for(p: Vector3) -> Node3D:
+	return paths_out if p.z - global_position.z < BUILD_MIN.y - 1.0 else paths
 
 
 func has_built(kind: String) -> bool:
