@@ -16,6 +16,7 @@ extends Node3D
 const HpBar := preload("res://scripts/hp_bar.gd")
 const DamageNumber := preload("res://scripts/damage_number.gd")
 const ArrowScript := preload("res://scripts/arrow.gd")
+const BuildingDefs := preload("res://scripts/fortress/building.gd")   # 22. Chat: is_outwork/is_outside_kind
 
 enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, CART_OUT, DROP, DEFEND, LIFE, CARRY, BUILD, HELP, PATROL, WATCH }
 
@@ -62,6 +63,7 @@ var house: Node3D = null            # eigenes Haus (oder null)
 var pantry := 0.0                   # Nahrung im eigenen Haus
 var house_wood := 0                 # selbst gehacktes Holz für das eigene Haus
 var courtship := 0.0                # gemeinsame Zeit am Feuer mit einem möglichen Partner
+var pocket_ore := 0                # 22. Chat: Eisenerz aus den Grauen Klippen (wird mit der Ladung abgegeben)
 var activity := ""                  # was er gerade tut (für das Menü)
 var _name_label: Label3D
 var cart_load := {"wood": 0, "food": 0, "stone": 0}   # Karrenfahrer: Ladung auf dem Karren
@@ -208,6 +210,7 @@ func setup_identity(d: Dictionary) -> void:
 	sleep_q = float(d.get("sleep_q", -1.0))
 	mourns = str(d.get("mourns", ""))
 	patrol_spear = bool(d.get("patrol_spear", false))
+	carried_potion = bool(d.get("potion", false))   # 22. Chat
 	wgear.clear()
 	for g in d.get("wgear", []):
 		if GearData.WATCH.has(str(g)):
@@ -238,7 +241,7 @@ func identity() -> Dictionary:
 	return {"name": res_name, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
 			"grief": grief, "hp": hp, "satiety": satiety, "energy": energy, "meals": meals.duplicate(), "combat": combat, "age": age,
 			"pantry": pantry, "house_wood": house_wood, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
-			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "patrol_spear": patrol_spear, "wgear": wgear.keys(),
+			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "patrol_spear": patrol_spear, "potion": carried_potion, "wgear": wgear.keys(),
 			"dagger": [has_dagger, dagger_wood, dagger_stone],
 			"house": fort.huts.find(house) if fort and house else -1}
 
@@ -277,6 +280,8 @@ func efficiency() -> float:
 	e *= 1.0 + diet_bonus() * Config.diet_speed   # Abwechslung beim Essen (neunter Chat)
 	if energy < 25.0:
 		e *= 0.6   # übermüdet
+	if is_exposed() and escorted():
+		e *= 1.0 + Config.escort_speed   # 22. Chat: Begleitschutz
 	return e
 
 
@@ -467,7 +472,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	var hero := get_tree().get_first_node_in_group("player")
 	if hero and hero.has_method("torch_cover"):
 		amount *= 1.0 - hero.torch_cover(global_position)   # Fackelträger (20. Chat)
-	if _on_watch:
+	if _on_watch and not is_outworker():
 		amount *= Config.outpost_cover   # oben auf dem kleinen Wachturm geschützt
 	if wgear.has("schild"):
 		amount *= 1.0 - Config.watch_shield_block   # 15. Chat: Schild
@@ -496,13 +501,16 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		if fort:
 			fort.kill_resident("%s wurde draußen getötet." if is_exposed() else "%s wurde im Lager getötet.", self)
 		return
+	_try_potion()   # 22. Chat: Patrouille/Wache trinkt ihren Heiltrank, statt heimzugehen
 	# Hilfe (zehnter Chat): Bewohner in der Nähe kommen dazu
 	if _from != null and is_instance_valid(_from) and _from.is_in_group("enemies"):
 		_call_help(_from)
 	if state == State.HELP and hp > max_hp() * Config.help_flee_hp:
 		return   # wer hilft, kämpft weiter, bis er selbst schwer verletzt ist
-	if state == State.WATCH and hp > max_hp() * Config.patrol_flee_hp:
+	if state == State.WATCH and not is_outworker() and hp > max_hp() * Config.patrol_flee_hp:
 		return   # die Turmwache bleibt oben, bis sie schwer verletzt ist
+	if is_exposed() and escorted() and hp > max_hp() * Config.escort_flee_hp:
+		return   # 22. Chat: Begleitschutz – die Patrouille kümmert sich, er arbeitet weiter
 	if state == State.PATROL and hp > max_hp() * Config.patrol_flee_hp:
 		if _from != null and is_instance_valid(_from) and _from.is_in_group("enemies"):
 			_patrol_target = _from   # Patrouille wehrt sich
@@ -597,6 +605,8 @@ func _flee_from(enemy: Node3D) -> void:
 		x = clampf(x, -12.0, 12.0)
 	_path.append(Vector3(x, 0, 23.0))
 	activity = "flieht ins Dorf" if outside else "flieht vor den Eindringlingen"
+	if randf() < 0.5:
+		Sfx.play_at("scream", global_position, 0.0, 0.1)   # 22. Chat
 
 
 func _process(delta: float) -> void:
@@ -787,6 +797,9 @@ func _work(delta: float) -> void:
 		_gather_t = 0.0
 		train(cat, Config.worker_gather_seconds)
 		var ok: bool = forest.take_one(_tree) if wk() == "wood" else _node.take_one()
+		if ok and wk() == "stone" and _node.get("ore") == true and _rng.randf() < Config.ore_chance:
+			pocket_ore += 1   # 22. Chat: Erzader in den Grauen Klippen
+			_number("+1 Eisenerz", Color(0.85, 0.55, 0.4))
 		if ok:
 			if fort:
 				fort.wear_tools(1.0)
@@ -863,6 +876,7 @@ func _go_home() -> void:
 ## Am Feuer angekommen: Ladung abgeben.
 func _arrive_home() -> void:
 	_drop_pocket_arrows()
+	_drop_pocket_ore()
 	state = State.HOME
 	_fleeing = false
 	_wait = 2.0
@@ -1210,7 +1224,10 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 
 
 func _pick_home_target() -> void:
-	if job:
+	if job and is_instance_valid(job) and BuildingDefs.is_outside_kind(job.kind):
+		var a0 := _rng.randf() * TAU   # 22. Chat: Arbeit draußen – drinnen bummelt er am Feuer statt an der Mauer
+		_target = Vector3(cos(a0), 0, sin(a0)) * _rng.randf_range(2.5, 4.5)
+	elif job:
 		_target = job.work_spot() + Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6))
 	else:
 		var a := _rng.randf() * TAU
@@ -1290,7 +1307,18 @@ func _unload_or_home() -> void:
 	_path.append(d.global_position + (global_position - d.global_position).normalized() * 1.1)
 
 
+## 22. Chat: Eisenerz aus den Grauen Klippen kommt mit ins Lager.
+func _drop_pocket_ore() -> void:
+	if pocket_ore <= 0:
+		return
+	var f := _fort()
+	if f:
+		f.add_good("eisenerz", float(pocket_ore))
+	pocket_ore = 0
+
+
 func _drop_at_depot() -> void:
+	_drop_pocket_ore()
 	var n: int = _depot.put(cargo_kind, cargo)
 	if n > 0:
 		_number("+%d abgelegt" % n, Color(1, 0.85, 0.55))
@@ -1401,6 +1429,13 @@ func defend(tower: Node3D, post: Vector3) -> void:
 	state = State.DEFEND
 	_path.clear()
 	_path.append(tower.work_spot())
+	if tower.is_in_group("gate"):
+		_grab_potion()   # 22. Chat: Wachen am Tor nehmen einen Heiltrank mit
+
+
+## Steht er oben auf dem Wehrgang (22. Chat)?
+func on_wall() -> bool:
+	return state == State.DEFEND and on_post and is_instance_valid(_post_tower) and _post_tower.get("kind") == "wallstair"
 
 
 ## Steht er als Wache am Tor (statt auf dem Wachturm)?
@@ -1434,7 +1469,7 @@ func _defend_step(delta: float) -> void:
 			on_post = true
 		return
 	global_position = _post
-	rotation.y = PI   # nach Norden, zum Tor hin
+	rotation.y = 0.0 if on_wall() else PI   # nach Norden (Wehrgang: über die Mauer hinaus)
 	if is_guard():
 		_spear_anim(delta)
 
@@ -2575,6 +2610,38 @@ func _build_step(delta: float) -> void:
 ## ---------------------------------------------------------------- Patrouillen (elfter Chat, Wunsch Max)
 ## Arbeitet er in der Wachstube? Dann geht er in der Arbeitszeit mit Speer und Bogen draußen vor der Mauer auf Runde
 ## (zu den Zonen, in denen gesammelt wird), greift Gegner in Config.patrol_sight an und kommt abends heim.
+# --- Heiltrank für Patrouillen und Wachen (22. Chat, Wunsch Max) ---------------------------
+var carried_potion := false        # trägt einen Heiltrank aus dem Vorrat bei sich
+var _potion_cd_until := 0.0
+
+
+## Wer kämpft draußen bzw. am Tor? Der nimmt einen Heiltrank aus dem Vorrat mit (nur im Lager).
+func _grab_potion() -> void:
+	if carried_potion or is_exposed():
+		return
+	var f := _fort()
+	if f and f.amount("traenke") >= 1.0:
+		f.add_good("traenke", -1.0)
+		carried_potion = true
+
+
+func _try_potion() -> void:
+	if not carried_potion or hp >= max_hp() * Config.patrol_flee_hp or hp <= 0.0:
+		return
+	if not (state == State.PATROL or is_guard() or (_on_watch and not is_outworker())):
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now < _potion_cd_until:
+		return
+	carried_potion = false
+	_potion_cd_until = now + Config.resident_potion_cd
+	var h := max_hp() * Config.resident_potion_heal
+	hp = minf(hp + h, max_hp())
+	_hp_bar.set_fraction(hp / max_hp())
+	_number("+%d Heiltrank" % roundi(h), Color(0.4, 1, 0.5))
+	Sfx.play_at("pickup", global_position, -6.0)
+
+
 func is_patrol() -> bool:
 	return job != null and is_instance_valid(job) and job.kind == "guardhouse" and job.built
 
@@ -2733,6 +2800,8 @@ func _patrol_step(delta: float) -> void:
 		activity = ""
 		_go_home()
 		return
+	if combat >= Config.patrol_min_combat:
+		_grab_potion()
 	if combat < Config.patrol_min_combat:
 		# Ausbildung: erst auf dem Übungsplatz üben, dann hinaus
 		activity = "wird ausgebildet (Kampf %.1f / %d)" % [combat, int(Config.patrol_min_combat)]
@@ -2825,7 +2894,25 @@ var _on_watch := false
 
 
 func is_watch() -> bool:
-	return job != null and is_instance_valid(job) and job.kind == "outpost" and job.built
+	return job != null and is_instance_valid(job) and (job.kind == "outpost" or BuildingDefs.is_outwork(job.kind)) and job.built
+
+
+## 22. Chat: Fischer/Lehmstecher draußen (gleicher Ablauf wie die Turmwache, nur unten am Bach statt oben).
+func is_outworker() -> bool:
+	return job != null and is_instance_valid(job) and BuildingDefs.is_outwork(job.kind)
+
+
+## Begleitschutz (22. Chat): Ist eine Patrouille in der Nähe (nur draußen)?
+func escorted() -> bool:
+	if not is_exposed():
+		return false
+	var f := _fort()
+	if f == null:
+		return false
+	for p in f.patrol_points:
+		if Vector2(p.x - global_position.x, p.z - global_position.z).length() < Config.escort_range:
+			return true
+	return false
 
 
 func is_on_watch() -> bool:
@@ -2841,6 +2928,12 @@ func _watch_ready() -> bool:
 func _start_watch() -> void:
 	_stand_up()
 	state = State.WATCH
+	if not is_outworker():
+		_grab_potion()   # 22. Chat: Turmwache nimmt einen Heiltrank mit
+	if is_outworker():
+		_path_to(job.global_position + job.outwork_spot(self))
+		activity = "geht hinaus zum Bach (%s)" % job.display_name()
+		return
 	_path_to(job.watch_spot())
 	activity = "geht zum kleinen Wachturm"
 
@@ -2852,6 +2945,10 @@ func _watch_step(delta: float) -> void:
 		_leave_watch()
 		activity = ""
 		_go_home()
+		return
+	if _on_watch and is_outworker():
+		activity = ("fischt am Bach" if job.kind == "fisherhut" else "sticht Lehm am Bachufer") + (" (Begleitschutz)" if escorted() else "")
+		rotation.z = sin(Time.get_ticks_msec() / 1000.0 * 5.0) * 0.06
 		return
 	if _on_watch:
 		activity = "hält Wache auf dem kleinen Wachturm"
@@ -2869,6 +2966,10 @@ func _watch_step(delta: float) -> void:
 	if not _follow_path(delta, _speed()):
 		return
 	_on_watch = true   # oben – mehrere Turmwachen stehen nebeneinander (16. Chat)
+	if is_outworker():
+		global_position = job.global_position + job.outwork_spot(self)
+		rotation.y = PI / 2.0 if job.kind == "fisherhut" else 0.0   # Fischer schaut aufs Wasser (Osten)
+		return
 	global_position = job.global_position + job.watch_top(self)
 
 

@@ -400,6 +400,30 @@ func _make_water() -> void:
 	_mesh_box(self, Vector3(STREAM_HALF * 2.0 + 0.6, 0.04, length), Vector3(STREAM_X, 0.02, z0 + length / 2.0), bank)
 	_mesh_box(self, Vector3(STREAM_HALF * 2.0, 0.06, length), Vector3(STREAM_X, 0.04, z0 + length / 2.0), water)
 	_mesh_box(self, Vector3(STREAM_HALF * 2.0 + 0.4, 1.0, 0.3), Vector3(STREAM_X, 0.5, z0 + 0.1), _rock_mat)   # Gitter in der Mauer
+	# 22. Chat: draußen kommt der Bach vom Ostrand herunter (ZoneDefs.STREAM_OUT), Gitter auch auf der Außenseite
+	_mesh_box(self, Vector3(STREAM_HALF * 2.0 + 0.4, 1.0, 0.3), Vector3(STREAM_X, 0.5, WALL_Z - WALL_THICK / 2.0 - 0.1), _rock_mat)
+	var pts: Array = ZoneDefs.STREAM_OUT
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var mid := (a + b) / 2.0
+		var seg_len := a.distance_to(b) + 0.6
+		var yaw := atan2(b.x - a.x, b.y - a.y)
+		var w := ZoneDefs.STREAM_OUT_HALF * 2.0
+		var m1 := _mesh_box(self, Vector3(w + 0.6, 0.04, seg_len), Vector3(mid.x, 0.02, mid.y), bank)
+		m1.rotation.y = yaw
+		var m2 := _mesh_box(self, Vector3(w, 0.06, seg_len), Vector3(mid.x, 0.04, mid.y), water)
+		m2.rotation.y = yaw
+	var lbl2 := Label3D.new()
+	lbl2.text = "Bach"
+	lbl2.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl2.fixed_size = true
+	lbl2.pixel_size = 0.0007
+	lbl2.font_size = 24
+	lbl2.outline_size = 6
+	lbl2.modulate = Color(0.75, 0.85, 0.95, 0.7)
+	lbl2.position = Vector3(45.0, 1.2, -26.0)
+	add_child(lbl2)
 	# Solequelle: ein runder Tümpel mit Steinen und einem weißen Salzrand
 	var pool := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -554,6 +578,8 @@ func _make_obstacles() -> void:
 	# 21. Chat (Karte größer): der neue Wald in den Flanken und hinter der Boss-Arena – HINTER allen alten Bäumen
 	# und Felsen, damit ältere Spielstände ihre Bäume/Felsen behalten.
 	_new_forest(trees)
+	for t in trees:
+		t[0] = _off_stream(t[0])   # 22. Chat: Bach draußen – Bäume rücken zur Seite (Nummern bleiben gleich)
 	var forest := Node3D.new()
 	forest.set_script(ForestScript)
 	add_child(forest)
@@ -615,8 +641,18 @@ func _mineable_rock(pos: Vector3, r: float, zone_id: String) -> void:
 	rock.set_script(RockScript)
 	rock.radius = r
 	rock.zone_id = zone_id
-	rock.position = pos
+	rock.ore = zone_id == "klippen"   # 22. Chat: Erzader in den Grauen Klippen
+	rock.position = _off_stream(pos)
 	add_child(rock)
+
+
+## 22. Chat: Liegt p im Bach draußen (oder am Ufer), rückt es nach Westen ans Ufer.
+func _off_stream(p: Vector3) -> Vector3:
+	var d := ZoneDefs.stream_out_dist(p)
+	if d >= 2.2 or p.z > WALL_Z - 1.0:
+		return p
+	var c := ZoneDefs.stream_nearest(p)
+	return Vector3(c.x - 2.4, p.y, p.z)
 
 
 ## Fester Felsen (nur Deko, z. B. der Steinkreis der Boss-Arena).

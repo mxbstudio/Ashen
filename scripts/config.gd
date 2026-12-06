@@ -295,6 +295,20 @@ var alchemist_seconds := 45.0      # Alchemist: s je Trank
 var alchemist_herbs := 2           # Heiltrank aus so vielen Heilkräutern …
 var alchemist_mushrooms := 1       # … und Pilzen
 var potion_stock_target := 8       # so viele Tränke hält der Alchemist im Lager vorrätig
+# 22. Chat: weitere Trank-Sorten für den Held (Alchemist) und Heiltränke für Patrouillen/Wachen
+var special_potion_stock := 3      # so viele Honig-/Licht-/Kampftränke je Sorte hält der Alchemist vorrätig
+var special_potions_max := 2       # so viele trägt der Held je Sorte (Heiltränke: wie bisher)
+var honey_potion_honey := 2        # Honigtrank: Honig je Trank (+ Heilkräuter)
+var honey_potion_heal := 80.0      # Honigtrank: heilt so viel insgesamt …
+var honey_potion_seconds := 20.0   # … verteilt über so viele Sekunden
+var light_potion_coal := 2         # Lichttrank: Holzkohle je Trank (+ Heilkräuter)
+var light_potion_mult := 1.5       # Lichttrank: Laterne so viel größer …
+var light_potion_seconds := 60.0   # … für so viele Sekunden
+var fury_potion_beer := 2          # Kampftrank: Bier je Trank (+ Heilkräuter)
+var fury_potion_dmg := 0.3         # Kampftrank: +30 % Schaden …
+var fury_potion_seconds := 30.0    # … für so viele Sekunden
+var resident_potion_heal := 0.6    # Patrouille/Wache trinkt unter patrol_flee_hp einen Heiltrank: heilt diesen Anteil des Lebens
+var resident_potion_cd := 20.0     # s, bis derselbe Bewohner wieder einen Trank nimmt
 var cost_herbgarden := 6           # Kräutergarten: Holz
 var cost_alchemist := 8            # Alchemist: Holz + Stein + Lehm
 var cost_alchemist_stone := 4
@@ -396,6 +410,10 @@ var tower_interval_per_level := 0.8 # Schussabstand × 0,8 je Stufe (schneller)
 var tower_climb_range := 5.0       # m mehr Reichweite, wenn der Hüter auf dem Turm steht
 var tower_climb_range_per_level := 2.0  # m zusätzlich je Turmstufe über 1
 var outpost_climb_range := 4.0      # 21. Chat: m mehr Reichweite oben auf einem kleinen Wachturm draußen
+var wallwalk_climb_range := 5.0     # 22. Chat: m mehr Reichweite für den Hüter oben auf dem Wehrgang
+var wallwalk_posts := 12           # 22. Chat: so viele Schützen-Posten hat der Wehrgang (zusätzlich zum Wachturm)
+var wallwalk_cam_x := 4.0          # 22. Chat: Kamera auf dem Wehrgang etwas nach Osten (gleicht den Iso-Blick aus)
+var wallwalk_range_bonus := 3.0    # 22. Chat: m mehr Reichweite für Schützen auf dem Wehrgang (Höhe)
 var tower_lantern_mult := 1.5       # 21. Chat: Weitblick – Laternenkreis des Helden oben auf einem Turm so viel größer
 
 # --- Sammeln ----------------------------------------------------------------
@@ -434,6 +452,20 @@ var outpost_relight := 30.0        # s – so lange braucht die Turmwache, bis s
 var outpost_gap := 8.0             # m Mindestabstand zwischen zwei kleinen Wachtürmen
 var outpost_guards := 3           # 16. Chat (Max): so viele Turmwachen passen auf einen kleinen Wachturm (vorher 1), jede schießt selbst
 var outpost_cover := 0.5           # die Turmwache oben nimmt nur so viel Schaden
+# 22. Chat (Wunsch Max, „C“): Arbeit vor der Mauer – Fischerhütte und Lehmstich am Bach draußen, Erz in den Grauen Klippen,
+# Begleitschutz durch Patrouillen
+var cost_fisherhut := 8            # Holz
+var cost_fisherhut_stone := 2
+var fisherhut_places := 2
+var fisherhut_seconds := 15.0      # s je Fisch und Arbeiter (Fischteich im Dorf: 2 Fisch alle 40 s)
+var cost_claystich := 6            # Holz
+var claystich_places := 2
+var claystich_seconds := 15.0      # s je Lehm und Arbeiter (Lehmgrube im Dorf: 30 s)
+var outwork_gap := 6.0             # m Mindestabstand zu anderen Gebäuden draußen
+var ore_chance := 0.35             # Graue Klippen: je abgebautem Stein so wahrscheinlich 1 Eisenerz dazu
+var escort_range := 12.0           # m – so nah muss eine Patrouille sein (Begleitschutz)
+var escort_speed := 0.25           # draußen mit Begleitschutz so viel schneller
+var escort_flee_hp := 0.5          # mit Begleitschutz fliehen Arbeiter draußen erst unter so viel Leben (sonst sofort)
 var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Balancing 30.11. wieder 3)
 var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (vorher 120)
 
@@ -1073,6 +1105,7 @@ func _setup_input() -> void:
 	_bind("move_down", [KEY_S, KEY_DOWN])
 	_bind("dash", [KEY_SPACE])
 	_bind("potion", [KEY_1])          # Trank (vorher Q)
+	_bind("potion_next", [KEY_2])     # Trank-Sorte wechseln (22. Chat)
 	_bind("bar_toggle", [KEY_R])      # Leiste umbauen
 	_bind("interact", [KEY_E])        # Bauen / Verbessern / Fackel
 	_bind("interact2", [KEY_F])       # Turm besteigen / Schnellreise

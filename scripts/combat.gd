@@ -282,7 +282,7 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 
 ## Runen: Schaden-Faktor für diesen Treffer.
 func _rune_mult(skill: String, boss: bool) -> float:
-	var m: float = 1.0 + player.rune_stat("dmg")
+	var m: float = 1.0 + player.rune_stat("dmg") + player.fury_bonus()   # 22. Chat: Kampftrank
 	if boss:
 		m += player.rune_stat("boss")
 	if player.rune_stat("gate_dmg") > 0.0 and _flat_dist(player.global_position, Vector3(0, 0, -12.0)) < Config.rune_gate_range:

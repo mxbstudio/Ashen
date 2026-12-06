@@ -6,75 +6,77 @@ Lautheit angeglichen (−16 LUFS), OGG Vorbis. Lizenz: Splice-Nutzungsbedingunge
 erlaubt; die Samples dürfen nicht einzeln weitergegeben werden). Max hat entschieden, sie trotz öffentlichem Repo
 hier abzulegen (14. Chat).
 
+**22. Chat (6.12.2026):** Max hat je Klang einen Kandidaten gewählt – nur dieser liegt noch hier, umbenannt in `<klang>_1.ogg`; die anderen sind gelöscht (Spielpaket kleiner).
+
 Welcher Kandidat im Spiel läuft und wie laut, stellt man im Spiel ein: Knopf **„Klänge“** oben rechts.
 
 | Datei | Original bei Splice | Pack | Asset-UUID |
 |---|---|---|---|
 | `bell_1.ogg` | ESM_Horror_Game_Award_Bell_Dark_Tone_1.wav | Epic Stock Media | `58cf9885-4d9e-4d75-b8d6-576619faa95a` |
-| `bell_2.ogg` | FF_BW_bell_live_large_paso_robles_church_clean_west.wav | Field & Foley | `d969ae19-d7b5-40af-8a9b-0c985a65e54c` |
-| `bell_3.ogg` | SPLC-0888_FX_Oneshot_Sirens_Alarms_BellRing.wav | PSE: The Producer's Library | `e8ff7dc2-0754-44c0-b0a4-281b106db5cd` |
-| `omen_1.ogg` | transition_thunder_boom_06.wav | Epic Stock Media | `37536b63-a5cd-45ad-9591-b31dd136d69e` |
-| `omen_2.ogg` | FF_ES_fx_thunder_distant.wav | Field & Foley | `e6aa1edb-9bb7-427a-ae9f-64058e9bbd8c` |
-| `omen_3.ogg` | ESM_Horror_Game_Foley_Nature_Thunder_Deep_Rumble_1_Approaching_Distant.wav | Epic Stock Media | `c3d69f45-16a9-4744-95ae-47f0f737ee64` |
-| `bark_1.ogg` | BRS_Dog_German_Shepherd_Bark_Single.wav | Big Room Sound | `5526b0f6-d2d4-4132-8a8e-bb4fc53c93f5` |
-| `bark_2.ogg` | ESM_FG_animal_one_shot_dog_medium_small_bark_3_interior_dry.wav | Epic Stock Media | `69e7a2a7-6e7a-4dbb-831b-811722230797` |
-| `bark_3.ogg` | ESM_Dog_Bark_2_Organic_Element_Sound_Source_Animal_Creature_Medium_Size_Hunting_Small_Game_Pup.wav | Epic Stock Media | `7ed1de8d-e6e2-4ca7-a83d-926b4505a5d5` |
+| `omen_1.ogg` (früher Kandidat 3) | ESM_Horror_Game_Foley_Nature_Thunder_Deep_Rumble_1_Approaching_Distant.wav | Epic Stock Media | `c3d69f45-16a9-4744-95ae-47f0f737ee64` |
+| `bark_1.ogg` (früher Kandidat 3) | ESM_Dog_Bark_2_Organic_Element_Sound_Source_Animal_Creature_Medium_Size_Hunting_Small_Game_Pup.wav | Epic Stock Media | `7ed1de8d-e6e2-4ca7-a83d-926b4505a5d5` |
 | `hit_1.ogg` | ESM_Sword_Kill_4_Sound_FX_Military_Gore_Blood.wav | Epic Stock Media | `9419370a-cc54-4e67-83be-78c6b19a828b` |
-| `hit_2.ogg` | ESM_Sword_Impact_Armour6_Wet_Smash_Liquid_Bash_Knife_Organic_Splat_Gore_Horror.wav | Epic Stock Media | `1f8831a1-938b-48b4-ae66-0f4829f77406` |
-| `hit_3.ogg` | ESM_FG2_FX_combat_one_shot_slash_animee_sword_hit_1.wav | Epic Stock Media | `184dada3-294b-41a4-8828-5bdeaf3a369e` |
 | `swing_1.ogg` | BladeSwingWhoosh_BW.54375.wav | Blastwave FX | `830c61ac-1cf6-4e18-9e2f-c0770648bee0` |
-| `swing_2.ogg` | ESM_FG2_FX_combat_one_shot_sword_whoosh_metal_swing_5.wav | Epic Stock Media | `99f2fa6c-d22f-4a41-83e1-59b8564647a0` |
-| `swing_3.ogg` | ESM_Empire_Game_Warfare_Weapon_Whoosh_Swing_Passby_Sword_Arrow_9.wav | Epic Stock Media | `62f6cf6d-7fe8-47f6-9408-7f57d68e7927` |
 | `shoot_1.ogg` | ESM_TDG_FX_tower_one_shot_attack_arrow_shot_wood_bow_02.wav | Epic Stock Media | `7fcbb3e8-be6e-475e-aed3-40bbed0356b9` |
-| `shoot_2.ogg` | ESM_PG_cinematic_fx_weapons_warefare_archery_bow_fire_air_buzz_string_03.wav | Epic Stock Media | `026ebe4d-f012-473b-a68c-a1cd07630199` |
-| `shoot_3.ogg` | ESM_TDG_FX_tower_one_shot_attack_arrow_shot_wood_bow_04.wav | Epic Stock Media | `d3da544e-2c67-4d8d-a71a-22b067abeea9` |
-| `hurt_1.ogg` | ESM_Knight_Vocal_One_Shot_Pain_Dow_Human_Game_Voice.wav | Epic Stock Media | `9352de0b-7640-42b2-9479-12ee6375f356` |
-| `hurt_2.ogg` | ESM_FG2_Voice_one_shot_male_human_fighter_pain_2.wav | Epic Stock Media | `bc994849-c07c-4ce2-8b0b-fe75d0265ce3` |
-| `hurt_3.ogg` | ESM_Fighting_Game_One_Shot_Designed_Human_Voice_Vocalization_Male_Matt_Hit_Leg_01.wav | Epic Stock Media | `f40dbc0e-90e4-4a20-b026-28542ff50422` |
-| `slam_1.ogg` | ESM_EMWI_FX_impact_earth_gravel_granular_dirt_deep_short_stomp_03.wav | Epic Stock Media | `9671393b-e870-41b2-b8a9-e501a83e667e` |
-| `slam_2.ogg` | ESM_DBT_fx_hit_smashing_crunchy_stomp_02.wav | Epic Stock Media | `0390cd23-af05-4bc0-aa26-45492f276890` |
-| `slam_3.ogg` | ESM_EM2_FX_impact_rock_subtle_stone_stomp_boomy_06.wav | Epic Stock Media | `d4068afa-71de-4af1-8dd1-36e459f03297` |
-| `gate_1.ogg` | ImpactWoodLarge_S011IM.363.wav | Blastwave FX | `a383a1b5-35f2-447e-9763-c52f7592e161` |
-| `gate_2.ogg` | DoorWoodKickHard_SFXB.2323.wav | Blastwave FX | `f2c76c2c-19d7-403f-a20e-3e762bfa95dd` |
-| `gate_3.ogg` | ESM_FG2_FX_combat_one_shot_shield_wood_hit_knock_bump_05.wav | Epic Stock Media | `0992be0b-3e18-4142-b29e-51ad0facc17a` |
-| `pickup_1.ogg` | GamePieceUp_S011SP.257.wav | Blastwave FX | `39fb0fcf-fe13-4649-965a-c7de2e6dbb3a` |
-| `pickup_2.ogg` | ESM_Positive_Wood_Item_Futuristic_Mobile_App_Pick_Up_Sci_fi.wav | Epic Stock Media | `22b425cf-f39f-485a-8b0b-fca6d7075686` |
-| `pickup_3.ogg` | Mobile_Game_One_Shot_Pick_Up_Wooden_Crate_2.wav | Epic Stock Media | `76e1ad13-404f-4960-9042-aaa490884a7e` |
-| `levelup_1.ogg` | ESM_Woodland_Level_Complete_3_Mobile_App_Game_FX_Sound_Magic_Fantasy_Musical_Element_Transition_Chord_.wav | Epic Stock Media | `7215d545-7911-4690-ad10-076f7d55dd3e` |
-| `levelup_2.ogg` | ESM_Empire_Game_Settlement_Select_Government_Kings_Hall_Upgrade_Treasure_Shimmer_Coin_Pour_1.wav | Epic Stock Media | `55ef4ef5-b5cc-43e0-9ad7-eb8e9e784347` |
-| `levelup_3.ogg` | ESM_Mobile_Game_One_Shot_Special_Break_Gem_Power_Up_1.wav | Epic Stock Media | `e22c31d3-34c1-4ad5-8bc0-40b719715496` |
+| `hurt_1.ogg` (früher Kandidat 2) | ESM_FG2_Voice_one_shot_male_human_fighter_pain_2.wav | Epic Stock Media | `bc994849-c07c-4ce2-8b0b-fe75d0265ce3` |
+| `slam_1.ogg` (früher Kandidat 2) | ESM_DBT_fx_hit_smashing_crunchy_stomp_02.wav | Epic Stock Media | `0390cd23-af05-4bc0-aa26-45492f276890` |
+| `gate_1.ogg` (früher Kandidat 2) | DoorWoodKickHard_SFXB.2323.wav | Blastwave FX | `f2c76c2c-19d7-403f-a20e-3e762bfa95dd` |
+| `pickup_1.ogg` (früher Kandidat 3) | Mobile_Game_One_Shot_Pick_Up_Wooden_Crate_2.wav | Epic Stock Media | `76e1ad13-404f-4960-9042-aaa490884a7e` |
+| `levelup_1.ogg` (früher Kandidat 2) | ESM_Empire_Game_Settlement_Select_Government_Kings_Hall_Upgrade_Treasure_Shimmer_Coin_Pour_1.wav | Epic Stock Media | `55ef4ef5-b5cc-43e0-9ad7-eb8e9e784347` |
 | `death_1.ogg` | SPLC-4133_FX_Oneshot_Stingers_Dark_Brooding_Scary.wav | PSE: The Producer's Library | `191b9b96-a6f9-4712-9eea-df08624c96e0` |
-| `death_2.ogg` | ESM_Ambient_Game_Negative_Electro_Death_2_Bad_GameOver_Enemy_Ghost.wav | Epic Stock Media | `34aac1a5-1091-4001-a844-c9f7f6667d3c` |
-| `death_3.ogg` | ESM_DBT_fx_tortured_muffled_string_rumble_03.wav | Epic Stock Media | `82154629-ed01-4e03-a79f-c8cbfddc6579` |
 | `ignite_1.ogg` | ESM_Match_Strike_6_Organic_Element_Sound_Source_Sizzle_Burn_Fire_Ignition.wav | Epic Stock Media | `a9d4c677-049d-4d07-b79f-1586456a7318` |
-| `ignite_2.ogg` | ESM_GFTL_fx_impact_one_shots_fire_ignition_flames_hot_short_Dm.wav | Epic Stock Media | `9c7de7c8-3470-46c5-81f5-09e717553646` |
-| `ignite_3.ogg` | ESM_EMWI_FX_whoosh_fire_short_burst_ignite_fireball_quick_swell_01.wav | Epic Stock Media | `2041b430-3d3a-4945-ac69-70e4fdea213a` |
-| `call_1.ogg` | ESM_Knight_Vocal_One_Shot_Soliders_Human_Game_Voice.wav | Epic Stock Media | `ac8ac40a-e4a9-4528-bfd4-9f83df43293d` |
-| `call_2.ogg` | ESM_Dwarf_Vocal_One_Shot_Fight_Swing_1_Human_Game_Voice.wav | Epic Stock Media | `09de46bf-7b3c-4643-8f37-56e470f0644f` |
-| `call_3.ogg` | EX_RE_vocal_cilaos_forest_yell_hey_low.wav | Splice Soundscapes | `9eedff4a-1072-4c7b-b95b-c853664484a5` |
+| `call_1.ogg` (früher Kandidat 3) | EX_RE_vocal_cilaos_forest_yell_hey_low.wav | Splice Soundscapes | `9eedff4a-1072-4c7b-b95b-c853664484a5` |
 
 **21. Chat (6.12.2026):** 7 neue Klänge × 3 Kandidaten, gleiche Aufbereitung (Nachtwind: ganze Schleife, −20 LUFS).
 
 | Datei | Original bei Splice | Pack | Asset-UUID |
 |---|---|---|---|
 | `chop_1.ogg` | FF_EFX_foley_chopping_wood_single_hit.wav | Field & Foley | `f3314317-481f-4752-80c3-5d66165e6a76` |
-| `chop_2.ogg` | FF_EFX_foley_chopping_wood_quick_single.wav | Field & Foley | `090e01e7-c767-469a-9409-e196ad3d0408` |
-| `chop_3.ogg` | SPLC-7226_FX_Oneshot_Wood_Axe_Chops_Single_Hits.wav | PSE: The Producer's Library | `8ad47349-d9f9-4c09-9733-cc22f32ddade` |
 | `pick_1.ogg` | ESM_PG_fx_foley_item_action_pickaxe_dig_stone_scatter_mining_hit_metal_01.wav | Epic Stock Media | `3c88a687-3155-4a7c-9d52-05e0122a5b49` |
-| `pick_2.ogg` | ESM_PG_fx_foley_item_action_pickaxe_dig_stone_scatter_mining_hit_metal_02.wav | Epic Stock Media | `051774e2-49d0-455d-80c5-19bb04b6b4b4` |
-| `pick_3.ogg` | ESM_PG_fx_foley_item_action_pickaxe_dig_stone_scatter_mining_hit_metal_03.wav | Epic Stock Media | `dc5207c1-1438-40a3-bbde-3b91a904d3e5` |
-| `hammer_1.ogg` | ESM_Hammer_Nail_On_Wood_1_Single_Machine_Tool_Construction_….wav | Epic Stock Media | `caf30fce-14d3-49ec-bdd2-603a3a7b0698` |
-| `hammer_2.ogg` | ESM_Fighting_Game_One_Shot_Source_Foley_Destruction_Sweetener_Wood_Hammer_Impact.wav | Epic Stock Media | `9546cd62-2f92-47dd-a154-f5d391ded264` |
-| `hammer_3.ogg` | ESM_Empire_Game_Foley_Wood_Hammer_Hit_Multiple_Fast_1.wav (gekürzt) | Epic Stock Media | `94952fff-fd31-4fa5-a0e0-67484625e03c` |
-| `dig_1.ogg` | ESM_GT_cinematic_fx_digging_dirt_shovel_01_foley.wav | Epic Stock Media | `fe2fd266-62c0-404c-b824-120674ceba0a` |
-| `dig_2.ogg` | ESM_GT_cinematic_fx_digging_dirt_shovel_02_foley.wav | Epic Stock Media | `fc8417ee-bf3f-4b30-96b4-a795e4ff0881` |
-| `dig_3.ogg` | ShovelDigDirt_ZA02.496.wav | Blastwave FX | `5ec3db2a-442c-4886-adfe-ba1b0d5106e8` |
-| `step_1.ogg` | ESM_SG_fx_footsteps_dirt_boot_gravel_01.wav | Epic Stock Media | `eddd289f-ebc2-45b2-929d-b1f04bd552c3` |
-| `step_2.ogg` | ESM_SG_fx_footsteps_dirt_boot_gravel_03.wav | Epic Stock Media | `adeec7d9-778f-425b-887c-42b5f8715358` |
-| `step_3.ogg` | ESM_Fighting_Game_One_Shot_Source_Foley_Footsteps_Gravel_…_Boots_04.wav | Epic Stock Media | `f5f95837-bac9-4dd5-bd5f-2ba8c69314de` |
-| `crow_1.ogg` | ESM_SNLS_cinematic_fx_animal_oneshot_bird_crow_call_caw_dirty_gritty_saturated_04.wav | Epic Stock Media | `d67cb6b1-d72b-46f6-85cc-35004fd9e416` |
-| `crow_2.ogg` | FF_AS_crow_caw_low.wav | Field & Foley | `71ee15c5-8c41-4db8-b2dc-067467584c79` |
-| `crow_3.ogg` | FF_AS_crow_caw_high.wav | Field & Foley | `ceec78d4-90cd-4fe3-ad7c-86e149fa65af` |
-| `wind_1.ogg` | ESM_SNLS_cinematic_fx_ambience_loop_wind_dark_hollow_passage_air_01.wav | Epic Stock Media | `66d0b6f5-a3f6-4dbf-8d25-289289fcfbba` |
-| `wind_2.ogg` | ESM_SNLS_cinematic_fx_ambience_loop_wind_dark_full_dirty_air_muffled_01.wav | Epic Stock Media | `99efc164-25ed-4b4d-904f-3f2d1da1830c` |
-| `wind_3.ogg` | ESM_SNLS_cinematic_fx_ambience_loop_crows_wind_modulated_howl_caw_01.wav | Epic Stock Media | `8506e8f2-e7d9-44d5-969e-cf9d786754f0` |
+| `hammer_1.ogg` (früher Kandidat 3) | ESM_Empire_Game_Foley_Wood_Hammer_Hit_Multiple_Fast_1.wav (gekürzt) | Epic Stock Media | `94952fff-fd31-4fa5-a0e0-67484625e03c` |
+| `dig_1.ogg` (früher Kandidat 3) | ShovelDigDirt_ZA02.496.wav | Blastwave FX | `5ec3db2a-442c-4886-adfe-ba1b0d5106e8` |
+| `step_1.ogg` (früher Kandidat 3) | ESM_Fighting_Game_One_Shot_Source_Foley_Footsteps_Gravel_…_Boots_04.wav | Epic Stock Media | `f5f95837-bac9-4dd5-bd5f-2ba8c69314de` |
+| `crow_1.ogg` (früher Kandidat 3) | FF_AS_crow_caw_high.wav | Field & Foley | `ceec78d4-90cd-4fe3-ad7c-86e149fa65af` |
+| `wind_1.ogg` (früher Kandidat 2) | ESM_SNLS_cinematic_fx_ambience_loop_wind_dark_full_dirty_air_muffled_01.wav | Epic Stock Media | `99efc164-25ed-4b4d-904f-3f2d1da1830c` |
+
+**22. Chat (6.12.2026):** 12 neue Klänge × 3 Kandidaten (36 Credits, Max: „Tiere, Bewohner, Musik, Umgebung“).
+Gleiche Aufbereitung; Schleifen (Gemurmel, Musik, Bach, Feuer) mit weicher Überblendung am Nahtpunkt, −20 LUFS.
+
+| Datei | Original bei Splice | Pack | Asset-UUID |
+|---|---|---|---|
+| `cow_1.ogg` | ESM_FG_animal_one_shot_cow_moo_1_moan_call_field.wav | Epic Stock Media | `f56eee79-29e1-4d97-8c61-c1c944ac9d70` |
+| `cow_2.ogg` | CowMoo_S08AN.58.wav | Blastwave FX | `5802c65f-98e1-4550-b25a-1907f0dfbf3b` |
+| `cow_3.ogg` | ESM_FG_animal_one_shot_cow_moo_2_moan_call_field.wav | Epic Stock Media | `d401e125-790b-4d01-bb4c-83a38fe75c4b` |
+| `sheep_1.ogg` | ESM_FG_animal_one_shot_sheep_lamb_baa_bleat_2.wav | Epic Stock Media | `43248f31-84cf-4101-9571-4f3e66228d11` |
+| `sheep_2.ogg` | ESM_FG_animal_one_shot_sheep_call_baaa_1.wav | Epic Stock Media | `2fcf9e70-90cb-45a8-9a79-0ca48fd0061b` |
+| `sheep_3.ogg` | ESM_FG_animal_one_shot_sheep_call_baaa_4.wav | Epic Stock Media | `284dcf7a-daa5-493f-b323-f322cf8ca203` |
+| `hen_1.ogg` | FF_AS_chicken_cluck_basic.wav | Field & Foley | `a993492d-51fb-4be3-8364-9bb9c2e43914` |
+| `hen_2.ogg` | ChickenCluck_SFXB.212.wav | Blastwave FX | `c93623d4-bb5b-4b82-8c15-58660b8f4c48` |
+| `hen_3.ogg` | ChickenClucks_BWU.14.wav | Blastwave FX | `07e2c523-bb10-4b40-a9b5-4173ec9e164b` |
+| `pig_1.ogg` | PigGrunt_S08AN.299.wav | Blastwave FX | `8a70dbf5-f5f4-4bbe-9dba-4e547325bd36` |
+| `pig_2.ogg` | PigMultipleGrunt_S08AN.302.wav | Blastwave FX | `7d647cc8-d886-4319-ac00-426941e03b24` |
+| `pig_3.ogg` | SPLC-0358_FX_Oneshot_Animals_Pig_Grunts.wav | PSE: The Producer's Library | `245e35c8-a083-46a4-b247-4424275e595e` |
+| `murmur_1.ogg` | ESM_PSCWEA_Cinematic_FX_ambience_people_group_talking_indoor_generic_walla_casual_01_crowd.wav | Epic Stock Media | `65a05aa4-4e73-4e97-9e02-f34546c21aa8` |
+| `murmur_2.ogg` | ESM_FX_ambience_loop_medieval_village_kingdom_02.wav | Epic Stock Media | `6de284ff-c578-4a1d-a02d-976dc488b60a` |
+| `murmur_3.ogg` | BRS_Crowd_TJ_Market_Ext_Lite_Conversation_Bg_TV.wav | Big Room Sound | `c6545551-6142-4078-a760-7eba768b3577` |
+| `laugh_1.ogg` | ESM_GCOL_vocals_male_one_shot_laughing_friendly.wav | Epic Stock Media | `2e368795-4e24-449d-8ee7-85a1b031db59` |
+| `laugh_2.ogg` | FF_HN_vocal_male_laugh_shorter.wav | Field & Foley | `fccd9f10-ebba-49fe-b8f6-3a9606af5659` |
+| `laugh_3.ogg` | ESM_GCPO_vocals_male_laugh_fun.wav | Epic Stock Media | `d9b429c2-8acc-455d-b67c-00a7a95b17dc` |
+| `scream_1.ogg` | FF_HN_vocal_male_scream_short_scared.wav | Field & Foley | `16c4b25f-927c-4c84-8ca7-238ac752ab93` |
+| `scream_2.ogg` | ScreamMale_BW.12978.wav | Blastwave FX | `49fb11e1-ba9f-4622-8799-dd7c7f0733cb` |
+| `scream_3.ogg` | ScreamMale_BW.13240.wav | Blastwave FX | `718eb482-3c08-486c-87da-b2d915225060` |
+| `splash_1.ogg` | FF_AS_fish_splash_tone.wav | Field & Foley | `c65312f7-7be5-46da-8bc8-26b4396c01ca` |
+| `splash_2.ogg` | FishSplashWater_S08AN.107.wav | Blastwave FX | `33d62dd0-9c0d-49e7-9765-a3e466a54cb5` |
+| `splash_3.ogg` | FF_AS_fish_splash_low_drop.wav | Field & Foley | `ba180ace-d262-4cfe-b02c-c3aa4efdb608` |
+| `stream_1.ogg` | ESM_FG_nature_loop_ambience_creek_1_water_stream_soft_flow.wav | Epic Stock Media | `64464eeb-f4b2-46c8-b53d-0dfecf86b615` |
+| `stream_2.ogg` | ESM_SNLS_cinematic_fx_ambience_loop_water_quick_flow_ripple_river_liquid_01.wav | Epic Stock Media | `de4ace66-fab2-460f-add6-a253882c0eb5` |
+| `stream_3.ogg` | ESM_PSSLP_Cinematic_FX_water_stream_bright_flow_droplets_fountian_close_01.wav | Epic Stock Media | `842a1ca8-4389-4f9e-9612-48adeb7202ed` |
+| `crackle_1.ogg` | FireFireplace_S08FI.16.wav | Blastwave FX | `39cfa5e1-63d4-4e71-b28c-28a2edec4b68` |
+| `crackle_2.ogg` | ESM_EMS_fx_foley_loop_fire_crackling_wick_burning.wav | Epic Stock Media | `ae22bc7c-33b6-4a99-ac12-d0935eb7c4c6` |
+| `crackle_3.ogg` | FF_HF_foley_fire_blue.wav | Field & Foley | `22127ad3-d1ff-407e-8cf0-2759d923b6b7` |
+| `musicday_1.ogg` | 75_Bpm_Intro_or_Ending_C.wav | Unmüte | `7eeed34d-e6bd-411a-b988-2ff4a7954b43` |
+| `musicday_2.ogg` | JP_ET_cello_loop_wet_60_F#.wav | JINGLE PUNKS | `c6efbe28-5401-4e57-940a-4df4c818d8cb` |
+| `musicday_3.ogg` | MonasteryFullMix_75bpm.wav | Audio Imperia | `328b6609-d404-4b4b-9abe-60177e8a493d` |
+| `musicnight_1.ogg` | ESM_Infiltration_Thriller_Atmosphere_Pitched_Metals_01_Fm_127_Horror_Trailer_Cinematic_Soundscape_Drone.wav | Epic Stock Media | `1c36f739-f590-46c4-ad4e-af559ddb22bb` |
+| `musicnight_2.ogg` | ESM_Infiltration_Thriller_Atmosphere_Heart_Rate_Pace_02_Cm_110_Horror_Trailer_Cinematic_Soundscape_Drone.wav | Epic Stock Media | `147cd255-7674-4626-96c9-f9f767ca9dbe` |
+| `musicnight_3.ogg` | ESM_Infiltration_Thriller_Atmosphere_Subtle_Layer_02_Fm_108_Horror_Trailer_Cinematic_Soundscape_Drone.wav | Epic Stock Media | `0b08af66-7c8e-4ecf-9a21-2e7487c39407` |

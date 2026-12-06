@@ -54,6 +54,8 @@ func get_light_radius() -> float:
 	var k: float = 1.0 + (Config.talent_shine * p.talent("schein") if p and p.has_method("talent") else 0.0)   # Talent „Heller Schein“
 	if p and p.has_method("rune_stat"):
 		k += p.rune_stat("shine")   # Rune „Morgen“
+	if p and p.has_method("light_potion_mult"):
+		k *= p.light_potion_mult()   # Lichttrank (22. Chat)
 	if p and p.has_method("torch_light_mult"):
 		k *= p.torch_light_mult()   # Fackelträger (20. Chat)
 	if p and "on_tower" in p and p.on_tower != null:

@@ -422,6 +422,8 @@ func _desc(kind: String) -> String:
 		"pitch": return "Falle draußen vor der Mauer: fängt Feuer, wenn der Held oder eine Fackel nah ist (%d s Flammen)" % roundi(Config.pitch_burn)
 		"scarecrow": return "Im Dorf nah am Lagerplatz: verscheucht Aschkrähen (bis %d m)" % roundi(Config.scarecrow_radius)
 		"outpost": return "Draußen vor der Mauer (mit Abstand zueinander): bis zu %d Turmwachen schießen in der Arbeitszeit von oben, die Fackel hält Kriecher fern. Material wird hinausgetragen" % Config.outpost_guards
+		"fisherhut": return "Draußen am Bach (Ostrand): %d Fischer fangen bei Tag mehr Fisch als der Teich im Dorf – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.fisherhut_places
+		"claystich": return "Draußen am Bachufer: %d Lehmstecher holen bei Tag doppelt so schnell Lehm wie die Lehmgrube – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.claystich_places
 		"tower": return "Zweiter Wachturm (zusätzlich zur Wachhaus-Ruine): mehr Plätze für Schützen, der Held kann hinauf. Am besten nah ans Tor"
 	return ""
 
@@ -495,6 +497,8 @@ func _start_placing(kind: String) -> void:
 		p = Vector3(36, 0, 4)               # an den Bach
 	elif kind == "saltworks":
 		p = Vector3(-36, 0, 4)              # an die Solequelle
+	elif Building.is_outwork(kind):
+		p = Vector3(43, 0, -24) if player.global_position.z > -17.0 or player.global_position.x < 30.0 else ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)
 	elif kind == "outpost" and player.global_position.z > -17.0:
 		p = Vector3(10, 0, -24)             # draußen vor der Mauer
 	elif Building.is_trap(kind) and player.global_position.z > -17.0:

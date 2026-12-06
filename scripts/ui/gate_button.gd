@@ -1,11 +1,14 @@
 ## Knopf „Tor verstärken“ (Etappe 10): erscheint, wenn der Held innen am Tor steht.
 ## Legt eine Baustelle neben dem Tor an – die Träger bringen das Material, die Bauleute verstärken das Tor.
+## 22. Chat: links neben dem Übungsplatz zeigt er „Wehrgang bauen“ (fortress.start_wall_upgrade).
 ## Stufen: Holztor → Bohlentor → beschlagenes Tor → Eisentor (siehe fortress.GATE_COSTS).
 extends Button
 
 @export var player: Node3D
 @export var fortress: Node3D
 @export var siege: Node
+
+var _wall := false                 # zeigt gerade „Wehrgang bauen“ statt „Tor verstärken“
 
 
 func _ready() -> void:
@@ -26,10 +29,11 @@ func _ready() -> void:
 ## Wichtig: Sichtbarkeit nur ändern, wenn nötig – sonst geht ein Fingertipp verloren.
 func _process(_delta: float) -> void:
 	var show := false
-	if player.is_alive() and not get_tree().paused and not siege.active and fortress.gatework_site() == null \
-			and fortress.gate_level() < 4:
+	_wall = false
+	if player.is_alive() and not get_tree().paused and not siege.active:
 		var p: Vector3 = player.global_position
-		if absf(p.x) < 3.5 and p.z > -11.5 and p.z < -7.0:
+		if absf(p.x) < 3.5 and p.z > -11.5 and p.z < -7.0 and fortress.gatework_site() == null \
+				and fortress.gate_level() < 4:
 			show = true
 			var to: int = fortress.gate_level() + 1
 			var why: String = fortress.gate_upgrade_blocker()
@@ -41,6 +45,18 @@ func _process(_delta: float) -> void:
 						+ UiStyle.key_hint("T")
 			if disabled != (why != ""):
 				disabled = why != ""
+		# 22. Chat: Wehrgang – links neben dem Übungsplatz an der Mauer
+		elif not fortress.wallwalk and fortress.wallwork_site() == null \
+				and Vector2(p.x - fortress.WALLWORK_POS.x, p.z - fortress.WALLWORK_POS.z).length() < 2.8:
+			show = true
+			_wall = true
+			var why: String = fortress.wall_upgrade_blocker()
+			if why != "":
+				text = why
+			else:
+				text = "Wehrgang bauen (%s)" % fortress.BuildingScript.cost_text(fortress.WALLWORK_COST) + UiStyle.key_hint("T")
+			if disabled != (why != ""):
+				disabled = why != ""
 	if show:
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size
@@ -50,4 +66,7 @@ func _process(_delta: float) -> void:
 
 
 func _on_pressed() -> void:
-	fortress.start_gate_upgrade()
+	if _wall:
+		fortress.start_wall_upgrade()
+	else:
+		fortress.start_gate_upgrade()

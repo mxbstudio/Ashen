@@ -29,13 +29,13 @@ func _process(_delta: float) -> void:
 			text = "Herabsteigen"
 			show = true
 		else:
-			for b in get_tree().get_nodes_in_group("buildings"):
+			for b in get_tree().get_nodes_in_group("buildings") + get_tree().get_nodes_in_group("climbables"):
 				if b.climbable():
-					var spot: Vector3 = b.work_spot() if b.kind == "tower" else b.global_position
+					var spot: Vector3 = b.work_spot() if b.kind == "tower" or b.kind == "wallstair" else b.global_position
 					var reach := 2.2 if b.kind == "tower" else 2.4   # kleiner Wachturm: rundum an die Leiter
 					if Vector2(spot.x - player.global_position.x, spot.z - player.global_position.z).length() < reach:
 						_tower = b
-						text = "Turm besteigen (+%d m Reichweite)" % int(b.climb_range_bonus())
+						text = ("Auf den Wehrgang (+%d m Reichweite)" if b.kind == "wallstair" else "Turm besteigen (+%d m Reichweite)") % int(b.climb_range_bonus())
 						show = true
 	if show:
 		text += UiStyle.key_hint("F")
@@ -51,7 +51,9 @@ func _on_pressed() -> void:
 		player.descend()
 	elif _tower:
 		player.climb(_tower)
-		if _tower.kind == "outpost":
+		if _tower.kind == "wallstair":
+			get_tree().call_group("hud", "toast", "Auf dem Wehrgang: Schießen über die Mauer, Weitblick – Nahkampf reicht nicht hinaus")
+		elif _tower.kind == "outpost":
 			get_tree().call_group("hud", "toast", "Auf dem kleinen Wachturm: Weitblick – Nahkampf reicht nicht hinauf, Schleudersteine schon")
 		else:
 			get_tree().call_group("hud", "toast", "Auf dem Turm: Schießen über die Mauer, Weitblick – Nahkampf reicht nicht hinaus")

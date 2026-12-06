@@ -61,6 +61,10 @@ const DEFS := {
 	"pfeile": {"name": "Pfeile", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.7, 0.6, 0.45)},
 	"heilkraeuter": {"name": "Heilkräuter", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.4, 0.75, 0.4)},
 	"traenke": {"name": "Heiltränke", "group": "Waffen & Versorgung", "stage": 3, "color": Color(0.85, 0.25, 0.3)},   # Alchemist, für den Held
+	# 22. Chat: weitere Tränke vom Alchemisten für den Held
+	"honigtrank": {"name": "Honigtränke", "group": "Waffen & Versorgung", "stage": 7, "color": Color(0.95, 0.7, 0.2)},
+	"lichttrank": {"name": "Lichttränke", "group": "Waffen & Versorgung", "stage": 5, "color": Color(0.95, 0.95, 0.6)},
+	"kampftrank": {"name": "Kampftränke", "group": "Waffen & Versorgung", "stage": 4, "color": Color(0.75, 0.3, 0.9)},
 }
 
 ## In dieser Reihenfolge wird gegessen: zuerst, was verdirbt oder wenig wert ist, Getreide (Grundnahrung) zuletzt.
