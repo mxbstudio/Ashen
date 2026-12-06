@@ -10,33 +10,33 @@ extends Node
 
 const RATE := 22050
 const VOICES := 10
-const CHOICE_PATH := "user://mauer_klaenge.json"
+const CHOICE_PATH := "user://mauer_klaenge2.json"   # 22. Chat: neue Datei – Max' Auswahl ist jetzt Standard (je Klang nur noch 1 Datei)
 const MAX_CANDIDATES := 3
 
 ## [Schlüssel, Anzeigename, wofür, Standard-Kandidat (0 = Alt), Standard-Lautstärke dB]
 const SOUNDS := [
 	["bell", "Glocke", "Alarm: Belagerung beginnt, Boss erscheint", 1, 0.0],
 	["omen", "Grollen", "Vorzeichen, Wahnsinn, Boss-Ruf, Skill „Riss“", 1, -2.0],
-	["bark", "Hund", "bellt kurz vor einer Belagerung", 1, 0.0],
-	["hit", "Treffer", "Schlag trifft einen Gegner", 1, -6.0],
-	["swing", "Schwung", "Schwert-/Sichel-Hieb des Helden", 1, -6.0],
-	["shoot", "Schuss", "Pfeil von Held, Turm und Bewohnern", 1, -6.0],
+	["bark", "Hund", "bellt kurz vor einer Belagerung", 1, -10.0],
+	["hit", "Treffer", "Schlag trifft einen Gegner", 1, -8.0],
+	["swing", "Schwung", "Schwert-/Sichel-Hieb des Helden", 1, -10.0],
+	["shoot", "Schuss", "Pfeil von Held, Turm und Bewohnern", 1, -12.0],
 	["hurt", "Schmerz", "Held wird getroffen", 1, -3.0],
 	["slam", "Aufprall", "schwerer Schlag (Boss, Verlorene, Skill)", 1, -2.0],
 	["gate", "Holz-Schlag", "Tor, Gegner am Tor, Gebäude fertig, Bau", 1, -4.0],
 	["pickup", "Aufheben", "Aufsammeln, Fackel nachfüllen, Werte ändern", 1, -8.0],
-	["levelup", "Aufstieg", "Stufe/Talent, Haus ausgebaut", 1, -3.0],
-	["death", "Tod", "Held stirbt, Fackel erlischt", 1, -2.0],
-	["ignite", "Entzünden", "Feuer/Fackel/Leuchtfeuer an, Feuer-Skill", 1, -4.0],
+	["levelup", "Aufstieg", "Stufe/Talent, Haus ausgebaut", 1, -9.0],
+	["death", "Tod", "Held stirbt, Fackel erlischt", 1, -10.0],
+	["ignite", "Entzünden", "Feuer/Fackel/Leuchtfeuer an, Feuer-Skill", 1, -6.0],
 	["call", "Ruf", "Bogner ruft „Bogen fertig!“", 1, -3.0],
 	# 21. Chat: neue Klänge (Splice; solange die Dateien fehlen, läuft der erzeugte Ersatz „Alt“)
 	["chop", "Holzhacken", "Baum fällen (Held und Bewohner)", 1, -8.0],
 	["pick", "Spitzhacke", "Stein abbauen (Held und Bewohner)", 1, -8.0],
 	["hammer", "Hämmern", "Baustelle: es wird gebaut", 1, -10.0],
 	["dig", "Schaufel", "Totengräber bestattet einen Toten", 1, -6.0],
-	["step", "Schritte", "Schritte des Helden", 1, -18.0],
-	["crow", "Krähe", "Aschkrähen fliegen ins Dorf", 1, -8.0],
-	["wind", "Nachtwind", "leise im Hintergrund, nachts und draußen lauter", 1, -16.0],
+	["step", "Schritte", "Schritte des Helden", 1, -28.0],
+	["crow", "Krähe", "Aschkrähen fliegen ins Dorf", 1, -12.0],
+	["wind", "Nachtwind", "leise im Hintergrund, nachts und draußen lauter", 1, -24.0],
 ]
 
 var volume_db := -6.0
