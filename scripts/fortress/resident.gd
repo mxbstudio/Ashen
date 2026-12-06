@@ -2932,7 +2932,7 @@ func _start_watch() -> void:
 		_grab_potion()   # 22. Chat: Turmwache nimmt einen Heiltrank mit
 	if is_outworker():
 		_path_to(job.global_position + job.outwork_spot(self))
-		activity = "geht hinaus zum Bach (%s)" % job.display_name()
+		activity = ("geht hinaus zu den Erzadern (%s)" if job.kind == "orepit" else "geht hinaus zum Bach (%s)") % job.display_name()
 		return
 	_path_to(job.watch_spot())
 	activity = "geht zum kleinen Wachturm"
@@ -2947,7 +2947,7 @@ func _watch_step(delta: float) -> void:
 		_go_home()
 		return
 	if _on_watch and is_outworker():
-		activity = ("fischt am Bach" if job.kind == "fisherhut" else "sticht Lehm am Bachufer") + (" (Begleitschutz)" if escorted() else "")
+		activity = ("fischt am Bach" if job.kind == "fisherhut" else ("hackt Erz an der Erzader" if job.kind == "orepit" else "sticht Lehm am Bachufer")) + (" (Begleitschutz)" if escorted() else "")
 		rotation.z = sin(Time.get_ticks_msec() / 1000.0 * 5.0) * 0.06
 		return
 	if _on_watch:

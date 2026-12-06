@@ -76,7 +76,7 @@ const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "granary": "Kornspei
 		"commons": "Gemeinschaftslager", "gatework": "Torverstärkung", "wallwork": "Wehrgang",
 		"orchard": "Obstgarten", "fishpond": "Fischteich", "pottery": "Töpferei", "festground": "Festplatz",
 		"herbgarden": "Kräutergarten", "alchemist": "Alchemist", "doghouse": "Hundehütte",
-		"cemetery": "Friedhof", "guardhouse": "Wachstube", "outpost": "Kleiner Wachturm", "fisherhut": "Fischerhütte", "claystich": "Lehmstich",
+		"cemetery": "Friedhof", "guardhouse": "Wachstube", "outpost": "Kleiner Wachturm", "fisherhut": "Fischerhütte", "claystich": "Lehmstich", "orepit": "Erzgrube",
 		"spikepit": "Stachelgrube", "snare": "Fußangel", "pitch": "Pechgraben", "scarecrow": "Vogelscheuche"}
 ## Fallen draußen vor der Mauer (18. Chat) – gebaut wie kleine Wachtürme, ohne Arbeiter.
 const TRAPS := ["spikepit", "snare", "pitch"]
@@ -87,7 +87,7 @@ static func is_trap(k: String) -> bool:
 
 
 ## 22. Chat: Arbeitsstellen draußen am Bach – die Arbeiter gehen bei Tag hinaus (wie die Turmwachen).
-const OUTWORK := ["fisherhut", "claystich"]
+const OUTWORK := ["fisherhut", "claystich", "orepit"]   # 23. Chat: Erzgrube an den Erzadern
 
 
 static func is_outwork(k: String) -> bool:
@@ -311,7 +311,7 @@ func skill_cat() -> String:
 		"field", "meadow", "garden", "barn": return "feld"
 		"cattle", "pigsty", "henhouse": return "vieh"
 		"kitchen", "workshop", "claypit", "bakery", "brewery", "sawmill", "charcoal", "smelter", "smithy": return "handwerk"
-		"mine", "quarry", "apiary", "fishpond", "fisherhut": return "sammeln"
+		"mine", "quarry", "apiary", "fishpond", "fisherhut", "orepit": return "sammeln"
 		"claystich": return "handwerk"
 		"orchard": return "feld"
 		"pottery", "alchemist": return "handwerk"
@@ -332,7 +332,7 @@ static func kind_outputs(k: String) -> Array:
 			return POTIONS.duplicate()
 		return ["ruestung", "speere", "laterne", "wachhelm", "schild", r["out"]] if k == "smithy" else (([r["out"], "muehlstein"] if k == "quarry" else [r["out"]]))
 	return {"woodcutter": ["holz"], "scrapyard": ["holz"], "gatherer": ["pilze"], "mushroom": ["pilze"],
-			"barn": ["getreide", "saatgut"], "kitchen": ["brei"], "claypit": ["lehm"], "claystich": ["lehm"], "fisherhut": ["fisch"], "meadow": ["heu"], "flax": ["flachs"],
+			"barn": ["getreide", "saatgut"], "kitchen": ["brei"], "claypit": ["lehm"], "claystich": ["lehm"], "fisherhut": ["fisch"], "orepit": ["eisenerz"], "meadow": ["heu"], "flax": ["flachs"],
 			"cattle": ["milch", "mist"], "pigsty": ["mist"], "henhouse": ["eier"], "sheepfold": ["wolle", "mist"],
 			"butcher": ["fleisch", "haeute"], "field": ["garben"]}.get(k, [])
 
@@ -443,6 +443,7 @@ static func base_cost(kind: String) -> int:
 		"outpost": return Config.cost_outpost
 		"fisherhut": return Config.cost_fisherhut
 		"claystich": return Config.cost_claystich
+		"orepit": return Config.cost_orepit
 		"spikepit": return Config.cost_spikepit
 		"snare": return Config.cost_snare
 		"pitch": return Config.cost_pitch
@@ -506,6 +507,7 @@ static func kind_cost(k: String, c := Vector2i.ZERO) -> Dictionary:
 		"tower": d["stein"] = Config.cost_tower_stone
 		"outpost": d["stein"] = Config.cost_outpost_stone
 		"fisherhut": d["stein"] = Config.cost_fisherhut_stone
+		"orepit": d["bretter"] = Config.cost_orepit_boards
 		"spikepit": d["bretter"] = Config.cost_spikepit_boards
 		"snare": d["eisen"] = Config.cost_snare_iron
 		"pitch":
@@ -846,6 +848,8 @@ func capacity(at_level := -1) -> int:
 		return Config.fisherhut_places
 	if kind == "claystich":
 		return Config.claystich_places
+	if kind == "orepit":
+		return Config.orepit_places
 	return 1 if kind == "tower" or kind == "cemetery" else l
 
 
@@ -889,6 +893,8 @@ func description(l := 1) -> String:
 		"fishpond": return "%s, je %d Fisch alle %d s" % [_places(l), Config.fishpond_fish, int(Config.fishpond_seconds)]
 		"fisherhut": return "draußen am Bach: %s, je 1 Fisch alle %d s – nur bei Tag, wer draußen ist; Patrouillen in der Nähe = Begleitschutz (+%d %%)" % [
 				_places(l), int(Config.fisherhut_seconds), roundi(Config.escort_speed * 100)]
+		"orepit": return "draußen an der Erzader (Graue Klippen): %s, je 1 Eisenerz alle %d s – nur bei Tag, wer draußen ist; Patrouillen in der Nähe = Begleitschutz (+%d %%)" % [
+				_places(l), int(Config.orepit_seconds), roundi(Config.escort_speed * 100)]
 		"claystich": return "draußen am Bachufer: %s, je 1 Lehm alle %d s – nur bei Tag, wer draußen ist; Patrouillen in der Nähe = Begleitschutz (+%d %%)" % [
 				_places(l), int(Config.claystich_seconds), roundi(Config.escort_speed * 100)]
 		"herbgarden": return "%s, je %d Heilkräuter alle %d s" % [_places(l), Config.herbgarden_herbs, int(Config.herbgarden_seconds)]
@@ -1209,6 +1215,8 @@ func _build_house() -> void:
 		_build_fisherhut(wall, roof)
 	elif kind == "claystich":
 		_build_claystich(wall)
+	elif kind == "orepit":
+		_build_orepit(wall)
 	elif kind == "barn":
 		# Scheune: größer, hohes Dach, großes Tor zur Feuerseite, Garbenstapel davor
 		_add_box(Vector3(3.6, 2.4, 3.2), Vector3(0, 1.2, 0), wall)
@@ -1624,6 +1632,8 @@ func advance(dt: float) -> Dictionary:
 			out["made"] = _produce("lehm", dt * work, Config.claypit_seconds)
 		"claystich":
 			out["made"] = _produce("lehm", dt * work, Config.claystich_seconds)
+		"orepit":
+			out["made"] = _produce("eisenerz", dt * work, Config.orepit_seconds)
 		"fisherhut":
 			out["made"] = _produce("fisch", dt * work, Config.fisherhut_seconds)
 			if out["made"] > 0:
@@ -2942,6 +2952,25 @@ func _build_claystich(wall: Material) -> void:
 		_add_box(Vector3(0.6 + i * 0.1, 0.35 - i * 0.07, 0.6), Vector3(-0.9 + i * 0.7, 0.18, -1.0), clay)
 	_add_box(Vector3(0.06, 1.0, 0.06), Vector3(0.9, 0.5, 0.8), wall)    # Schaufelstiel
 	_add_box(Vector3(0.25, 0.3, 0.05), Vector3(0.9, 0.15, 0.8), dark)
+
+
+## 23. Chat: Erzgrube – Stollenmund aus Balken am Fels, Erzhaufen (rostrot) und eine Lore.
+func _build_orepit(wall: Material) -> void:
+	var ore := StandardMaterial3D.new()
+	ore.albedo_color = Color(0.5, 0.3, 0.22)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.12, 0.1, 0.09)
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.25, 0.25, 0.27)
+	_add_box(Vector3(2.4, 0.04, 2.2), Vector3(0, 0.02, 0), dark)
+	for sx in [-1, 1]:
+		_add_box(Vector3(0.2, 1.8, 0.2), Vector3(sx * 0.8, 0.9, -0.8), wall)     # Stützbalken
+	_add_box(Vector3(2.0, 0.2, 0.25), Vector3(0, 1.85, -0.8), wall)
+	_add_box(Vector3(1.4, 1.6, 0.1), Vector3(0, 0.8, -0.9), dark)              # dunkler Stollen
+	for i in 3:
+		_add_box(Vector3(0.5 + i * 0.1, 0.32 - i * 0.06, 0.5), Vector3(-0.8 + i * 0.6, 0.16, 0.7), ore)
+	_add_box(Vector3(0.7, 0.4, 0.5), Vector3(0.9, 0.35, 0.4), iron)            # Lore
+	_add_box(Vector3(0.6, 0.12, 0.4), Vector3(0.9, 0.58, 0.4), ore)
 
 
 ## Wo stehen die Arbeiter draußen? Fischer am Steg, Lehmstecher in der Grube (nebeneinander).

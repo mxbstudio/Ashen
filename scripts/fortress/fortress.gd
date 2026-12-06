@@ -1345,7 +1345,7 @@ const UNLOCKS := {
 	"brewery": [["field"], ["claypit"]], "meadow": [["field"]], "flax": [["field"]],
 	"charcoal": [["claypit"]], "pottery": [["claypit"]], "pigsty": [["claypit"]],
 	"outpost": [["tower"]],
-	"fisherhut": [["fishpond"]], "claystich": [["claypit"]],
+	"fisherhut": [["fishpond"]], "claystich": [["claypit"]], "orepit": [["sawmill"]],
 	"spikepit": [["tower"], ["sawmill"]], "snare": [["tower"], ["smelter"]], "pitch": [["tower"], ["charcoal"], ["sawmill"]],
 	"scarecrow": [["field", "flax"]],
 	"mine": [["sawmill"]], "weaver": [["sawmill"], ["flax", "sheepfold"]], "apiary": [["sawmill"]],
@@ -1365,7 +1365,7 @@ const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer",
 		["Felder und Vieh", ["field", "barn", "granary", "henhouse", "meadow", "flax", "cattle", "pigsty", "sheepfold", "claypit", "claystich"]],
 		["Verteidigung", ["tower", "outpost", "guardhouse", "spikepit", "snare", "pitch", "scarecrow"]],
 		["Essen und Trinken", ["bakery", "brewery", "herbgarden", "alchemist", "butcher", "smokehouse", "dairy", "saltworks"]],
-		["Werkzeug und Bau", ["workshop", "sawmill", "charcoal", "pottery", "mine", "smelter", "quarry", "mill", "timber"]],
+		["Werkzeug und Bau", ["workshop", "sawmill", "charcoal", "pottery", "mine", "orepit", "smelter", "quarry", "mill", "timber"]],
 		["Textil und Gemeinschaft", ["weaver", "tannery", "apiary", "orchard", "church", "commons", "festground"]]]
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "field", "barn", "granary",
 		"meadow", "cattle", "pigsty", "henhouse", "claypit", "tower", "bakery", "brewery",
@@ -1373,7 +1373,7 @@ const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehous
 		"butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks",
 		"quarry", "mill", "tannery", "apiary", "church", "commons",
 		"orchard", "fishpond", "pottery", "festground", "doghouse", "herbgarden", "alchemist", "cemetery", "guardhouse", "outpost",
-		"spikepit", "snare", "pitch", "scarecrow", "fisherhut", "claystich"]
+		"spikepit", "snare", "pitch", "scarecrow", "fisherhut", "claystich", "orepit"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
 
@@ -1542,6 +1542,15 @@ func _outwork_blocker(p: Vector3, kind: String) -> String:
 	if p.x < OUTPOST_MIN.x or p.x > OUTPOST_MAX.x or p.z < OUTPOST_MIN.y or p.z > OUTPOST_MAX.y:
 		return "nur draußen vor der Mauer (nicht zu weit weg)"
 	var d := ZoneDefs.stream_out_dist(p)
+	if kind == "orepit":
+		# 23. Chat: Erzgrube nur direkt an einer Erzader (Graue Klippen); der Bach spielt keine Rolle
+		var near := INF
+		for rk in get_tree().get_nodes_in_group("rocks"):
+			if rk.get("ore"):
+				near = minf(near, Vector2(rk.global_position.x - p.x, rk.global_position.z - p.z).length())
+		if near > Config.orepit_range:
+			return "muss direkt an eine Erzader (Graue Klippen, rostrote Felsen)"
+		d = 3.0
 	if d > 3.6:
 		return "muss direkt an den Bach (draußen am Ostrand)"
 	if d < 2.0:
@@ -2210,7 +2219,7 @@ func _assign_jobs() -> void:
 			"gatherer", "claypit", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"saltworks", "sheepfold", "flax", "mill", "quarry", "butcher", "smokehouse", "dairy", "weaver", "tannery", "apiary",
 			"orchard", "fishpond", "pottery", "herbgarden", "alchemist", "mushroom", "scrapyard", "workshop", "carts", "guardhouse", "outpost", "tower",
-			"cemetery", "fisherhut", "claystich"]:
+			"cemetery", "fisherhut", "claystich", "orepit"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue

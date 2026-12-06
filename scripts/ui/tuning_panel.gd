@@ -216,6 +216,7 @@ const ENTRIES := [
 	["Fischteich: s je Fang", "fishpond_seconds", 10, 240, 5, ""],
 	["Fischerhütte (draußen): s je Fisch", "fisherhut_seconds", 5, 120, 1, ""],
 	["Lehmstich (draußen): s je Lehm", "claystich_seconds", 5, 120, 1, ""],
+	["Erzgrube (draußen): s je Erz", "orepit_seconds", 5, 120, 1, ""],
 	["Graue Klippen: Erz je Stein", "ore_chance", 0, 1, 0.05, ""],
 	["Begleitschutz: Reichweite m", "escort_range", 4, 30, 1, ""],
 	["Begleitschutz: Tempo +", "escort_speed", 0, 1, 0.05, ""],
