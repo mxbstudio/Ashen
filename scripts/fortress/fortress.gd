@@ -833,7 +833,7 @@ func near_partners_text(kind: String, r: Array) -> String:
 	var ins := BuildingScript.kind_inputs(kind)
 	var outs := BuildingScript.kind_outputs(kind)
 	for c in buildings:
-		if c.kind == "gatework":
+		if c.kind == "gatework" or c.kind == "wallwork":
 			continue
 		var cr: Array = c.rect()
 		var dx := maxf(0.0, maxf(r[0] - cr[2], cr[0] - r[2]))
@@ -1294,6 +1294,7 @@ const CORE_AREAS := [
 	[0.5, -7.6, 5.4, -2.4],        # Lagerplatz
 	[-5.6, -10.0, -2.4, -8.0],     # Übungsplatz
 	[3.4, -10.6, 6.6, -8.2],       # Platz für die Torverstärkung (Etappe 10, GATEWORK_POS)
+	[-9.0, -10.6, -5.8, -8.2],     # Platz für den Wehrgang-Ausbau (22. Chat, WALLWORK_POS)
 	[-11.4, -9.8, -9.2, 3.4],      # Gräber an der Westmauer
 	[-29.5, 36.0, 29.5, 47.0],     # der Hain hinter dem Lager (16. Chat: 20 m nach hinten)
 	[39.6, -10.5, 42.4, 47.0],     # der Bach an der Ostseite (Etappe 9, world.STREAM_X)
@@ -1721,6 +1722,9 @@ func site_work(b: Node3D, amount: float) -> void:
 	if b.kind == "gatework":
 		_finish_gatework(b)
 		return
+	if b.kind == "wallwork":
+		_finish_wallwork(b)
+		return
 	b.improve()
 	if b.kind == "cemetery":
 		_update_graves()   # die Gräber ziehen auf den Friedhof
@@ -1801,6 +1805,129 @@ func _finish_gatework(b: Node3D) -> void:
 		g.set_level(g.level + 1)
 		Sfx.play_at("gate", g.global_position, 2.0, 0.0)
 		message.emit("Das Tor ist jetzt ein %s (%d Leben)." % [g.level_name(), int(g.max_hp())])
+
+
+# --- Wehrgang (22. Chat, Wunsch Max: „ganze Mauer auf einmal“) ------------------------------
+## Ein Ausbau wie das Tor: danach ist die ganze Mauer begehbar, Schützen verteilen sich selbst auf die Posten.
+
+const WallStairScript := preload("res://scripts/fortress/wall_stair.gd")
+const WALLWORK_POS := Vector3(-7.4, 0, -9.4)   # Baustelle (innen, links neben dem Übungsplatz)
+const WALLWORK_COST := {"bretter": 20, "stein": 16, "holz": 10}
+const WALLWORK_NEEDS := "sawmill"
+## Treppen hinauf: Fuß bei x, steigt in Richtung side an
+const WALL_STAIRS := [[-9.0, -1.0], [9.0, 1.0], [-27.0, -1.0], [27.0, 1.0]]
+## Posten oben (x); die Reihenfolge verteilt die Schützen von der Mitte nach außen, abwechselnd links/rechts
+const WALL_POST_X := [8.0, -8.0, 14.0, -14.0, 20.0, -20.0, 26.0, -26.0, 32.0, -32.0, 38.0, -38.0, 44.0, -44.0]
+
+var wallwalk := false
+var _wall_stairs: Array = []
+var _wall_visual: Node3D
+
+
+func wallwork_site() -> Node3D:
+	for b in buildings:
+		if b.kind == "wallwork":
+			return b
+	return null
+
+
+## Warum kann der Wehrgang gerade nicht gebaut werden? "" = es geht.
+func wall_upgrade_blocker() -> String:
+	if wallwalk:
+		return "Der Wehrgang steht schon"
+	if wallwork_site() != null:
+		return "Der Wehrgang ist schon in Arbeit"
+	if not _has_built(WALLWORK_NEEDS):
+		return "Wehrgang braucht: %s" % BuildingScript.NAMES[WALLWORK_NEEDS]
+	return ""
+
+
+func start_wall_upgrade() -> void:
+	if wall_upgrade_blocker() != "":
+		return
+	add_site("wallwork", WALLWORK_POS)
+	message.emit("Wehrgang: Material %s – danach ist die ganze Mauer begehbar" % BuildingScript.cost_text(WALLWORK_COST))
+
+
+func _finish_wallwork(b: Node3D) -> void:
+	buildings.erase(b)
+	b.queue_free()
+	set_wallwalk(true)
+	Sfx.play_at("gate", WALLWORK_POS, 2.0, 0.0)
+	message.emit("Der Wehrgang ist fertig: Bei Belagerungen verteilen sich die Schützen über die ganze Mauer.")
+
+
+## Wehrgang an/aus (auch beim Laden): Treppen und Bohlen oben auf der Mauer.
+func set_wallwalk(on: bool) -> void:
+	wallwalk = on
+	for st in _wall_stairs:
+		if is_instance_valid(st):
+			st.queue_free()
+	_wall_stairs.clear()
+	if _wall_visual:
+		_wall_visual.queue_free()
+		_wall_visual = null
+	if not on:
+		return
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.42, 0.3, 0.2)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.3, 0.21, 0.14)
+	_wall_visual = Node3D.new()
+	_wall_visual.name = "Wehrgang"
+	get_parent().add_child(_wall_visual)   # Weltkoordinaten (die Festung steht im Ursprung)
+	var top := WallStairScript.WALL_TOP
+	# Bohlen und Geländer zur Lagerseite, links und rechts vom Tor
+	for sx in [-1.0, 1.0]:
+		var x0 := 4.8
+		var x1 := 47.0
+		var cx: float = sx * (x0 + x1) / 2.0
+		_wbox(Vector3(x1 - x0, 0.12, 1.6), Vector3(cx, top + 0.06, WallStairScript.WALK_Z), wood)
+		_wbox(Vector3(x1 - x0, 0.1, 0.1), Vector3(cx, top + 0.95, -10.55), dark)
+		var x := x0 + 1.0
+		while x < x1:
+			_wbox(Vector3(0.12, 0.95, 0.12), Vector3(sx * x, top + 0.48, -10.55), dark)
+			x += 3.0
+	# Treppen: schräge Bohlen an der Innenseite der Mauer
+	for st_def in WALL_STAIRS:
+		var st := Node3D.new()
+		st.set_script(WallStairScript)
+		st.side = st_def[1]
+		get_parent().add_child(st)
+		st.global_position = Vector3(st_def[0], 0, -9.9)
+		_wall_stairs.append(st)
+		var run: float = WallStairScript.RUN
+		var n := 16
+		for i in n:
+			var k := (i + 0.5) / n
+			_wbox(Vector3(run / n + 0.05, 0.25, 1.2),
+					Vector3(st_def[0] + st_def[1] * run * k, top * k, -9.9), wood)
+		_wbox(Vector3(0.25, top, 0.25), Vector3(st_def[0] + st_def[1] * run * 0.5, top * 0.25, -9.4), dark)
+
+
+func _wbox(size: Vector3, pos: Vector3, mat: Material) -> void:
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	m.mesh = bm
+	m.material_override = mat
+	m.position = pos
+	_wall_visual.add_child(m)
+
+
+## Posten oben auf dem Wehrgang: [Treppe, Platz] – nächste Treppe zum Posten.
+func wall_posts() -> Array:
+	var out := []
+	if not wallwalk or _wall_stairs.is_empty():
+		return out
+	for i in mini(int(Config.wallwalk_posts), WALL_POST_X.size()):
+		var x: float = WALL_POST_X[i]
+		var best: Node3D = _wall_stairs[0]
+		for st in _wall_stairs:
+			if absf(st.top_position().x - x) < absf(best.top_position().x - x):
+				best = st
+		out.append([best, Vector3(x, WallStairScript.WALL_TOP, WallStairScript.WALK_Z)])
+	return out
 
 
 # --- Wachen (Etappe 10) ------------------------------------------------------------------
@@ -2526,7 +2653,7 @@ func tower_posts() -> Array:
 					Vector3(0, 0, -0.9), Vector3(0, 0, 0.9), Vector3(-0.9, 0, 0), Vector3(0.9, 0, 0)]
 			for i in mini(2 + 2 * b.level, offs.size()):
 				out.append([b, top + offs[i]])
-	return out
+	return out + wall_posts()   # 22. Chat: danach die Posten auf dem Wehrgang
 
 
 ## Wer gerade in der Festung ist (und nicht schwer verletzt), steigt auf einen freien Platz.

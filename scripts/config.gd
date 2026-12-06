@@ -396,6 +396,9 @@ var tower_interval_per_level := 0.8 # Schussabstand × 0,8 je Stufe (schneller)
 var tower_climb_range := 5.0       # m mehr Reichweite, wenn der Hüter auf dem Turm steht
 var tower_climb_range_per_level := 2.0  # m zusätzlich je Turmstufe über 1
 var outpost_climb_range := 4.0      # 21. Chat: m mehr Reichweite oben auf einem kleinen Wachturm draußen
+var wallwalk_climb_range := 5.0     # 22. Chat: m mehr Reichweite für den Hüter oben auf dem Wehrgang
+var wallwalk_posts := 12           # 22. Chat: so viele Schützen-Posten hat der Wehrgang (zusätzlich zum Wachturm)
+var wallwalk_range_bonus := 3.0    # 22. Chat: m mehr Reichweite für Schützen auf dem Wehrgang (Höhe)
 var tower_lantern_mult := 1.5       # 21. Chat: Weitblick – Laternenkreis des Helden oben auf einem Turm so viel größer
 
 # --- Sammeln ----------------------------------------------------------------

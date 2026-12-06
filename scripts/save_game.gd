@@ -135,7 +135,8 @@ func _collect() -> Dictionary:
 				func(t): return [t.global_position.x, t.global_position.z, t.fuel, t.depot.stock]),
 		"small_torches": get_tree().get_nodes_in_group("small_torches").map(
 				func(t): return [t.global_position.x, t.global_position.z, t.fuel]),
-		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level},
+		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level,
+				"wallwalk": fortress.wallwalk},
 		"boss_defeated": get_parent().boss_defeated,
 	}
 	# Gebäude und Baustellen (Etappe 4: frei gesetzt, deshalb mit Art und Lage)
@@ -196,6 +197,7 @@ func apply(d: Dictionary) -> void:
 	siege.count = int(s.get("count", 0))
 	siege.last_night = int(s.get("last_night", 0))
 	siege.gate.set_level(int(s.get("gate_level", 1)))   # Etappe 10: Tor ausgebaut
+	fortress.set_wallwalk(bool(s.get("wallwalk", false)))   # 22. Chat: Wehrgang
 	var ev := get_tree().get_first_node_in_group("events")
 	if ev and d.has("event_t"):
 		ev.time_left = float(d["event_t"])

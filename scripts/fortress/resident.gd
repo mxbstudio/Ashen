@@ -1429,6 +1429,11 @@ func defend(tower: Node3D, post: Vector3) -> void:
 	_path.append(tower.work_spot())
 
 
+## Steht er oben auf dem Wehrgang (22. Chat)?
+func on_wall() -> bool:
+	return state == State.DEFEND and on_post and is_instance_valid(_post_tower) and _post_tower.get("kind") == "wallstair"
+
+
 ## Steht er als Wache am Tor (statt auf dem Wachturm)?
 func is_guard() -> bool:
 	return state == State.DEFEND and is_instance_valid(_post_tower) and _post_tower.is_in_group("gate")
@@ -1460,7 +1465,7 @@ func _defend_step(delta: float) -> void:
 			on_post = true
 		return
 	global_position = _post
-	rotation.y = PI   # nach Norden, zum Tor hin
+	rotation.y = 0.0 if on_wall() else PI   # nach Norden (Wehrgang: über die Mauer hinaus)
 	if is_guard():
 		_spear_anim(delta)
 

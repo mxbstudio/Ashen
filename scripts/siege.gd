@@ -523,12 +523,24 @@ func _defend(delta: float) -> void:
 	var shooter: Node3D = shooters[_rng.randi() % shooters.size()]
 	var best: Node3D = null
 	var best_d: float = fortress.shot_range(20.0)   # ohne Pfeile: Steinwurf, kürzer
+	var wall: bool = shooter.on_wall()   # 22. Chat: vom Wehrgang aus zählt der Abstand am Boden (+ Höhenbonus)
+	if wall:
+		best_d += Config.wallwalk_range_bonus
+	var ladder_d := best_d
+	var ladder: Node3D = null
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
 			var d: float = e.global_position.distance_to(shooter.global_position)
+			if wall:
+				d = Vector2(e.global_position.x - shooter.global_position.x, e.global_position.z - shooter.global_position.z).length()
+				if e is Ladder and d < ladder_d:   # Sturmleitern zuerst – sie stehen ja direkt an der Mauer
+					ladder_d = d
+					ladder = e
 			if d < best_d:
 				best_d = d
 				best = e
+	if ladder != null:
+		best = ladder
 	if best == null:
 		return
 	var dmg := Config.resident_bow_damage if shooter.has_bow else Config.resident_defense_damage

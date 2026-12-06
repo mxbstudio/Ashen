@@ -73,7 +73,7 @@ const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "granary": "Kornspei
 		"butcher": "Schlachter", "smokehouse": "Räucherkammer", "dairy": "Milchkammer", "sheepfold": "Schafstall",
 		"flax": "Flachsfeld", "weaver": "Weberei", "saltworks": "Salzsiederei",
 		"quarry": "Steinbruch", "mill": "Wassermühle", "tannery": "Gerberei", "apiary": "Imkerei", "church": "Kirche",
-		"commons": "Gemeinschaftslager", "gatework": "Torverstärkung",
+		"commons": "Gemeinschaftslager", "gatework": "Torverstärkung", "wallwork": "Wehrgang",
 		"orchard": "Obstgarten", "fishpond": "Fischteich", "pottery": "Töpferei", "festground": "Festplatz",
 		"herbgarden": "Kräutergarten", "alchemist": "Alchemist", "doghouse": "Hundehütte",
 		"cemetery": "Friedhof", "guardhouse": "Wachstube", "outpost": "Kleiner Wachturm", "fisherhut": "Fischerhütte", "claystich": "Lehmstich",
@@ -521,6 +521,9 @@ func build_cost() -> Dictionary:
 		var fort := get_parent()
 		var l: int = fort.gate_level() + 1 if fort and fort.has_method("gate_level") else 2
 		return fort.GATE_COSTS.get(l, {"holz": 1}).duplicate() if fort else {"holz": 1}
+	if kind == "wallwork":   # 22. Chat: Wehrgang über die ganze Mauer
+		var fw := get_parent()
+		return fw.WALLWORK_COST.duplicate() if fw and "WALLWORK_COST" in fw else {"bretter": 20}
 	if ruin_id != "":
 		return RUIN_COST.get(ruin_id, {"holz": 3}).duplicate()
 	return kind_cost(kind, cells)
@@ -565,6 +568,8 @@ func site_seconds() -> float:
 		return Config.field_plow_seconds * cell_count() * (fort.plow_factor() if fort and fort.has_method("plow_factor") else 1.0)
 	if is_meadow():
 		return Config.field_plow_seconds * (0.4 if kind == "meadow" else 0.8) * cell_count()   # Zaun setzen (Flachs: säen)
+	if kind == "wallwork":
+		return Config.build_seconds * 3.0   # die ganze Mauer: dauert länger
 	return Config.build_seconds
 
 
