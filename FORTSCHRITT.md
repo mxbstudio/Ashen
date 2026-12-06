@@ -39,6 +39,10 @@ A eisenbeschlagen / B verkohlt mit Glut / C verflucht (Ketten, Kerzen, Schädel)
 (Großansicht + Spielabstand), Skripte: `tools/blender/` (siehe dortiges LIESMICH). **Max wählt: Held B, Verlorener C, Kiste B** → eingebaut
 (siehe Abschnitt „Blender-Modelle im Spiel“). Außerdem **Dunkelheit hinter dem Helden stufenlos** (Max: „entweder schwarz
 oder gar nicht“): Werte-Menü „Dunkelheit hinter dem Helden“ 0 … 1 (ersetzt „Nur Blickfeld sichtbar“).
+**Musik:** Max' eigenes Stück „Ashen – The Wall“ (3:48) für Tag und Nacht; nachts dieselbe Musik dumpfer (Tiefpass
+~0,8 kHz, eigene Datei `musicnight_1.ogg`), beim Überblenden läuft sie an derselben Stelle weiter (`sfx._music_sync`).
+Dateien: Tag 2,5 MB (96 kbit/s), Nacht 0,96 MB (64 kbit/s). Lautstärken wie bisher (Tag −28, Nacht −22). Weitere Klänge
+schickt Max als Dateien im Chat (kein Drag & Drop im Spiel – Max: „dann schicke ich dir einfach die Dateien“).
 
 **26. Chat (6.12.):** Max: Rückmeldung zum 22.–25. Chat „passt alles“. Frage „Wie geht man bei der Grafik vor?“ →
 Wege besprochen (Grundformen verfeinern, Blender per Skript, freie Pakete, KI). Max wählt **KayKit** (Kay Lousberg,

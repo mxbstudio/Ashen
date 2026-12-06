@@ -397,14 +397,26 @@ func _loop_to(key: String, goal: float, delta: float, rate := 8.0) -> void:
 		_loop_src[key] = src
 		p.stream = _as_loop(src)
 		p.volume_db = -60.0
-		p.play()
+		p.play(_music_sync(key))
 	if goal <= -59.0 and p.volume_db <= -59.0:
 		if p.playing:
 			p.stop()
 		return
 	if not p.playing:
-		p.play()
+		p.play(_music_sync(key))
 	p.volume_db = move_toward(p.volume_db, goal, delta * rate)
+
+
+## 27. Chat: Tag- und Nachtmusik sind dasselbe Stück (Max' „The Wall“, nachts dumpfer) – die einsetzende Musik
+## beginnt an der Stelle, an der die andere gerade ist. So wird die Musik beim Überblenden nur dumpfer/klarer.
+func _music_sync(key: String) -> float:
+	var other := {"musicday": "musicnight", "musicnight": "musicday"}.get(key, "") as String
+	if other == "" or not _loop_players.has(other):
+		return 0.0
+	var op = _loop_players[other]
+	if op.playing and op.stream and op.stream.get_length() > 0.0 and is_equal_approx(op.stream.get_length(), _loop_players[key].stream.get_length()):
+		return op.get_playback_position()
+	return 0.0
 
 
 ## 22. Chat: Musik (Tag/Nacht überblendet), Bach und Feuerknistern als Schleifen.
