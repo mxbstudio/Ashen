@@ -34,8 +34,8 @@ func _process(delta: float) -> void:
 
 
 func _evaluate() -> Seen:
-	if not Config.sight_enabled:
-		return Seen.FULL
+	if not Config.sight_enabled or enemy.get("siege_marked"):
+		return Seen.FULL   # 23. Chat: die letzten Angreifer einer Belagerung sieht man immer (roter Pfeil führt hin)
 	var pos: Vector3 = enemy.global_position
 	var player := enemy.player as Node3D
 	if player == null or not is_instance_valid(player):

@@ -218,7 +218,7 @@ func _update_visuals() -> void:
 	_plot.visible = not built
 	_flame.visible = is_burning()
 	_light.visible = is_burning()
-	_ring.visible = is_burning()
+	_ring.visible = is_burning() and Config.range_ring_alpha > 0.0
 	_update_label()
 
 
@@ -317,7 +317,7 @@ func _build_visuals() -> void:
 	var ring_mat := StandardMaterial3D.new()
 	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ring_mat.albedo_color = Color(1, 0.6, 0.25, 0.25)
+	ring_mat.albedo_color = Color(1, 0.6, 0.25, Config.range_ring_alpha)
 	_ring.material_override = ring_mat
 	_ring.position.y = 0.03
 	add_child(_ring)

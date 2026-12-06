@@ -149,7 +149,31 @@ func _process(delta: float) -> void:
 		_spawn_step(delta)
 		_extras_step(delta)
 		_defend(delta)
+		_mark_last()
 		_check_end()
+
+
+## 23. Chat: Sind nur noch wenige Angreifer übrig (und keiner kommt mehr nach), sind sie markiert:
+## auch im Dunkeln sichtbar – sonst führte der rote Pfeil zu einem Gegner, den man nicht sah.
+func _mark_last() -> void:
+	if attackers_left() > Config.siege_mark_left:
+		return
+	for e in _enemies:
+		if is_instance_valid(e) and e.is_alive() and not e.get("siege_marked"):
+			e.siege_marked = true
+
+
+## 23. Chat: Die Nacht hielt lange genug an – im Morgengrauen ziehen sich die Übrigen zurück (das Tor hat gehalten).
+func dawn_retreat() -> void:
+	if not active:
+		return
+	for e in _enemies:
+		if is_instance_valid(e) and e.is_alive():
+			e.queue_free()
+	_crow_flocks = 0
+	_ladders_left = 0
+	get_tree().call_group("hud", "toast", "Morgengrauen – die Übrigen ziehen sich in die Dunkelheit zurück.")
+	_end(not raiding)
 
 
 ## Bellt der Hund gerade? (Belagerung kommt gleich, und es gibt eine Hundehütte)

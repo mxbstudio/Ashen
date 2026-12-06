@@ -1,5 +1,5 @@
 // Wege und Trampelpfade im Dorf (17. Chat). Eine Fläche über dem ganzen Baugebiet, eine kleine Textur:
-// rot = gebauter Weg (0/1), grün = Trampelpfad (0 … 1). Die weiche Abtastung + Schwelle rundet die Ecken der
+// rot = gebauter Weg (0/1), grün = Trampelpfad (0 … 1), blau = Pflaster statt Kies (23. Chat). Die weiche Abtastung + Schwelle rundet die Ecken der
 // Rasterfelder ab, sodass verbundene Felder wie ein Weg aussehen. Beleuchtet wie der Boden (Dunkelheit wirkt).
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back, specular_disabled;
@@ -40,6 +40,13 @@ void fragment() {
 	float hs = hash(qi);
 	float edge = smoothstep(0.0, 0.14, min(min(qf.x, qf.y), min(1.0 - qf.x, 1.0 - qf.y)));
 	vec3 stone = mix(vec3(0.30, 0.29, 0.27), vec3(0.42, 0.40, 0.36), hs) * mix(0.45, 1.0, edge);
+	// Kies (23. Chat): feine helle und dunkle Körner auf grauem Grund
+	vec2 gp = floor(wpos.xz * 9.0);
+	float g1 = hash(gp);
+	float g2 = noise(wpos.xz * 3.0);
+	vec3 gravel = mix(vec3(0.33, 0.31, 0.27), vec3(0.50, 0.47, 0.42), g1) * (0.8 + 0.3 * g2);
+	float paved = smoothstep(0.4, 0.6, m.b);
+	stone = mix(gravel, stone, paved);
 	vec3 dirt = vec3(0.36, 0.29, 0.20) * (0.85 + 0.3 * n);
 	ALBEDO = mix(dirt, stone, road);
 	ALPHA = max(road, trample * 0.75);

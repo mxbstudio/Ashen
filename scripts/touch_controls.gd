@@ -149,8 +149,8 @@ func toggle_auto() -> void:
 	if pl == null or not pl.is_alive():
 		return
 	var m: String = pl.skill_bar.cycle_mode()
-	get_tree().call_group("hud", "toast", {"Normal": "Leiste: normal (nur bei Gegnern)",
-			"Dauer": "Leiste: läuft durchgehend", "Aus": "Leiste: aus"}[m])
+	get_tree().call_group("hud", "toast", {"Normal": "Angriff: normal (nur bei Gegnern)",
+			"Dauer": "Angriff: läuft durchgehend", "Aus": "Angriff: aus"}[m])   # 23. Chat: „Leiste“ → „Angriff“
 	queue_redraw()
 
 
@@ -251,7 +251,7 @@ func _draw() -> void:
 			var m := _auto_mode()
 			a = 0.45 if m == "Aus" else 0.6
 			col = {"Normal": Color(0.95, 0.8, 0.45, a), "Dauer": Color(1.0, 0.45, 0.3, a), "Aus": Color(0.6, 0.6, 0.6, a)}[m]
-			label = "Leiste\n" + m
+			label = "Angriff\n" + m
 		draw_circle(c, br, Color(col, a * 0.5))
 		draw_arc(c, br, 0, TAU, 48, col, 3.0)
 		var fs := 30 if action == "dash" else (18 if action == "potsel" else 24)

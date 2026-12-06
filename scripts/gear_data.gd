@@ -14,17 +14,17 @@ const DEFS := {
 	"kopf": {"name": "Helm", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 1}, "effect": "hp"},
 	"torso": {"name": "Kettenhemd", "shop": "smithy", "in": {"eisen": 4, "holzkohle": 1, "stoff": 2}, "effect": "hp"},
 	"waffe": {"name": "Schwert", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 2, "leder": 1}, "effect": "dmg"},
-	"handschuhe": {"name": "Lederhandschuhe", "shop": "tannery", "in": {"leder": 2, "stoff": 1}, "effect": "haste"},
+	"handschuhe": {"name": "Lederhandschuhe", "shop": "smithy", "in": {"leder": 2, "stoff": 1}, "effect": "haste"},
 	"beine": {"name": "Beinschienen", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 1, "leder": 1}, "effect": "hp"},
-	"schuhe": {"name": "Lederstiefel", "shop": "tannery", "in": {"leder": 3}, "effect": "speed"},
+	"schuhe": {"name": "Lederstiefel", "shop": "smithy", "in": {"leder": 3}, "effect": "speed"},
 }
-const SHOP_NAMES := {"smithy": "Schmiede", "tannery": "Gerberei"}
+const SHOP_NAMES := {"smithy": "Schmiede", "tannery": "Gerberei"}   # 23. Chat: alles kommt aus der Schmiede (Werkstatt ab Stufe 2)
 ## Ausrüstung für Patrouillen und Wachen (Wunsch Max, 15. Chat): Ware im Lager, bestellt im Menü „Talente →
 ## Ausrüstung & Runen“. Patrouillen nehmen sich, was da ist; Wachen am Tor, was übrig ist.
 const WATCH := {
 	"wachhelm": {"name": "Wachhelm", "shop": "smithy", "in": {"eisen": 2, "holzkohle": 1}},
 	"schild": {"name": "Schild", "shop": "smithy", "in": {"bretter": 3, "eisen": 1}},
-	"lederwams": {"name": "Lederwams", "shop": "tannery", "in": {"leder": 2}},
+	"lederwams": {"name": "Lederwams", "shop": "smithy", "in": {"leder": 2}},
 }
 
 

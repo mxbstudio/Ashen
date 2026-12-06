@@ -55,7 +55,11 @@ func _process(_delta: float) -> void:
 			var goal := "Stufe %d" % nl
 			if _target.kind == "kitchen":
 				goal = "Gasthaus" if nl == 2 else "Gasthaus Stufe %d" % (nl - 1)
-			text = "%s verbessern → %s (%d Holz)\n%s" % [_target.display_name(), goal, c,
+			if _target.kind == "workshop":
+				goal = "Schmiede" if nl == 2 else "Schmiede Stufe %d" % (nl - 1)
+			var extra: Dictionary = fortress.improve_extra(_target)
+			var ctext: String = "%d Holz" % c + ((", " + fortress.BuildingScript.cost_text(extra)) if not extra.is_empty() else "")
+			text = "%s verbessern → %s (%s)\n%s" % [_target.display_name(), goal, ctext,
 					_target.description(nl) if ok else no_text]
 		text += UiStyle.key_hint("E")
 		var vp := get_viewport_rect().size

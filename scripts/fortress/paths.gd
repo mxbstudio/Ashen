@@ -20,12 +20,13 @@ var origin := Vector2.ZERO         # Ecke des Rasters (x, z) im Lager
 var cell := 2.0
 var w := 0
 var h := 0
-var road := PackedByteArray()      # 1 = gebauter Weg
+var road := PackedByteArray()      # 1 = Kies, 2 = Pflaster (23. Chat; vorher nur 1 = Weg)
 var wear := PackedFloat32Array()   # 0 … 1 Trampelpfad
 var covered := PackedByteArray()   # 1 = Gebäude/Feld/Kern – kein Weg, kein Trampelpfad
 var solid := PackedByteArray()     # 1 = festes Haus – die Wegsuche geht außen herum
 var slow := PackedFloat32Array()   # Kosten je Meter (1 / Tempo-Faktor) für die Wegsuche
 var road_count := 0
+var outside := false               # 23. Chat: zweites Raster vor der Mauer – ohne Wegsuche und ohne Trampelpfade
 
 var _img: Image
 var _tex: ImageTexture
@@ -49,12 +50,15 @@ var searches := 0                  # Zähler für Tests
 var search_usec := 0
 
 
-func setup(f: Node3D) -> void:
+func setup(f: Node3D, out := false) -> void:
 	fort = f
 	cell = f.GRID
-	origin = f.BUILD_MIN
-	w = int(roundf((f.BUILD_MAX.x - f.BUILD_MIN.x) / cell))
-	h = int(roundf((f.BUILD_MAX.y - f.BUILD_MIN.y) / cell))
+	outside = out
+	var mn: Vector2 = f.OUTPOST_MIN if out else f.BUILD_MIN
+	var mx: Vector2 = f.OUTPOST_MAX if out else f.BUILD_MAX
+	origin = mn
+	w = int(roundf((mx.x - mn.x) / cell))
+	h = int(roundf((mx.y - mn.y) / cell))
 	var n := w * h
 	road.resize(n)
 	road.fill(0)
@@ -128,7 +132,7 @@ func speed_at(p: Vector3) -> float:
 ## Ein Bewohner ist dist Meter gelaufen: das Feld nutzt sich ab (Trampelpfad).
 func walked(p: Vector3, dist: float) -> void:
 	var i := idx_at(p - global_position)
-	if i < 0 or road[i] == 1 or covered[i] == 1:
+	if outside or i < 0 or road[i] > 0 or covered[i] == 1:
 		return
 	wear[i] = minf(1.0, wear[i] + dist * Config.trample_gain)
 
@@ -138,29 +142,53 @@ static func trample_level(v: float) -> float:
 
 
 func _slow_of(i: int) -> float:
-	if road[i] == 1:
-		return 1.0 / (1.0 + Config.road_speed)
+	if road[i] > 0:
+		return 1.0 / (1.0 + road_bonus(road[i]))
 	return 1.0 / (1.0 + Config.trample_speed * trample_level(wear[i]))
 
 
 # --- Gebaute Wege ----------------------------------------------------------------------
 
-## "" = hier darf ein Weg hin, sonst der Grund.
-func road_blocker(i: int) -> String:
+## 23. Chat: Beläge – 1 = Kies (billig), 2 = Pflaster (teurer, schneller).
+static func road_bonus(t: int) -> float:
+	return Config.road_speed if t >= 2 else Config.road_speed_gravel
+
+
+static func road_price(t: int) -> int:
+	return Config.road_cost_paved if t >= 2 else Config.road_cost
+
+
+static func road_name(t: int) -> String:
+	return "Pflaster" if t >= 2 else "Kies"
+
+
+## "" = hier darf ein Weg (Belag t) hin, sonst der Grund. Kies lässt sich zu Pflaster ausbauen.
+func road_blocker(i: int, t := 1) -> String:
 	if i < 0:
 		return "außerhalb des Lagers"
-	if road[i] == 1:
+	if road[i] >= t:
 		return "hier liegt schon ein Weg"
 	if covered[i] == 1:
 		return "hier steht etwas"
 	return ""
 
 
-func set_road(i: int, on: bool) -> void:
-	if i < 0 or (road[i] == 1) == on:
+func road_type(i: int) -> int:
+	return road[i] if i >= 0 else 0
+
+
+## Belag setzen: t = 0 entfernt, 1 = Kies, 2 = Pflaster.
+func set_road(i: int, t) -> void:
+	if typeof(t) == TYPE_BOOL:
+		t = 1 if t else 0
+	if i < 0 or road[i] == t:
 		return
-	road[i] = 1 if on else 0
-	road_count += 1 if on else -1
+	if road[i] == 0:
+		road_count += 1
+	elif t == 0:
+		road_count -= 1
+	road[i] = t
+	var on: bool = t > 0
 	if on:
 		wear[i] = 0.0
 	slow[i] = _slow_of(i)
@@ -169,7 +197,7 @@ func set_road(i: int, on: bool) -> void:
 
 
 func has_road(i: int) -> bool:
-	return i >= 0 and road[i] == 1
+	return i >= 0 and road[i] > 0
 
 
 ## Liegt in diesem Rechteck (x0, z0, x1, z1) ein Weg? Dann darf dort nichts gebaut werden.
@@ -182,7 +210,7 @@ func road_in_rect(r: Array) -> bool:
 	var z1 := mini(h - 1, int(ceilf((r[3] - origin.y) / cell - 0.01)) - 1)
 	for z in range(z0, z1 + 1):
 		for x in range(x0, x1 + 1):
-			if road[z * w + x] == 1:
+			if road[z * w + x] > 0:
 				return true
 	return false
 
@@ -208,16 +236,22 @@ func refresh(dt: float) -> void:
 	var cov := PackedByteArray()
 	cov.resize(n)
 	cov.fill(0)
-	var core: Array = fort.CORE_AREAS
-	for a in fort.blocked_areas():
-		if a == core[0] or a == core[1]:
-			continue                 # Feuerplatz und der Weg vom Tor dürfen Wege bekommen
-		_mark(cov, a, 0.3)
 	var sol := PackedByteArray()
 	sol.resize(n)
 	sol.fill(0)
-	for a in fort._solid:
-		_mark_centers(sol, a)
+	if outside:
+		# 23. Chat: draußen – nur die Gebäude vor der Mauer sperren (Fallen darf man überpflastern? nein: auch sie)
+		for b in fort.buildings:
+			if fort.BuildingScript.is_outside_kind(b.kind):
+				_mark(cov, b.rect(), 0.3)
+	else:
+		var core: Array = fort.CORE_AREAS
+		for a in fort.blocked_areas():
+			if a == core[0] or a == core[1]:
+				continue                 # Feuerplatz und der Weg vom Tor dürfen Wege bekommen
+			_mark(cov, a, 0.3)
+		for a in fort._solid:
+			_mark_centers(sol, a)
 	if sol != solid:
 		solid = sol
 		_cache.clear()
@@ -226,7 +260,7 @@ func refresh(dt: float) -> void:
 	for i in n:
 		var v := wear[i]
 		if v > 0.0:
-			v = 0.0 if covered[i] == 1 or road[i] == 1 else maxf(0.0, v - fade)
+			v = 0.0 if covered[i] == 1 or road[i] > 0 else maxf(0.0, v - fade)
 			wear[i] = v
 			changed = true
 		slow[i] = _slow_of(i)
@@ -267,8 +301,9 @@ func _paint() -> void:
 	data.resize(w * h * 4)
 	for i in w * h:
 		var o := i * 4
-		data[o] = 255 if road[i] == 1 else 0
+		data[o] = 255 if road[i] > 0 else 0
 		data[o + 1] = int(wear[i] * 255.0)
+		data[o + 2] = 255 if road[i] >= 2 else 0   # 23. Chat: blau = Pflaster (sonst Kies)
 		data[o + 3] = 255
 	_img.set_data(w, h, false, Image.FORMAT_RGBA8, data)
 	_tex.update(_img)
@@ -280,7 +315,7 @@ func _paint() -> void:
 func route(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var none := PackedVector3Array()
 	busy = false
-	if not Config.path_search or fort == null:
+	if outside or not Config.path_search or fort == null:
 		return none
 	var o := global_position
 	var la := a - o
@@ -486,14 +521,17 @@ func _line_free(p: Vector3, q: Vector3, s: int, t: int) -> bool:
 
 func save_data() -> Dictionary:
 	var r := []
+	var pv := []
 	var tr := []
 	for i in w * h:
 		if road[i] == 1:
 			r.append(i)
+		elif road[i] >= 2:
+			pv.append(i)
 		elif wear[i] > 0.02:
 			tr.append(i)
 			tr.append(int(wear[i] * 100.0))
-	return {"w": w, "road": r, "wear": tr}
+	return {"w": w, "road": r, "paved": pv, "wear": tr}
 
 
 func load_data(d: Dictionary) -> void:
@@ -503,7 +541,9 @@ func load_data(d: Dictionary) -> void:
 	wear.fill(0.0)
 	road_count = 0
 	for i in d.get("road", []):
-		set_road(int(i), true)
+		set_road(int(i), 1)          # alte Stände: Weg = Kies
+	for i in d.get("paved", []):
+		set_road(int(i), 2)
 	var tr: Array = d.get("wear", [])
 	for k in range(0, tr.size() - 1, 2):
 		var i := int(tr[k])
