@@ -347,6 +347,7 @@ var dog_warning := 5.0             # s: so lange vor einer Belagerung bellt der 
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
+var blender_models := true          # 27. Chat: Blender-Modelle (Held „Laternenträger“, Verlorener „Aschekoloss“, Kiste „verkohlt“); false = alte Formen
 var miniature_blur := 9.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
 var miniature_wave := 1.0          # Wabern bei vollem Wahnsinn (beginnt ab Wahnsinn 20, 0 = nie)
@@ -1023,7 +1024,7 @@ var hero_view_angle := 180.0       # Grad – so breit sieht der Held nach vorn 
 var hero_view_turn := 6.0          # wie schnell das Sichtfeld der Laufrichtung folgt (größer = schneller)
 var hero_lamp_behind := 0.0        # so hell leuchtet die Laterne hinter dem Helden (1 = wie vorn, 0 = schwarz); Gegner dort sieht er trotzdem nicht
 var hero_view_min_fade := 0.2       # Logik: Gegner gilt als gesehen, wenn das Blickfeld dort mindestens so hell ist (wie im Bild)
-var hero_view_only := true         # Test (Max, 15. Chat): außerhalb des Blickfelds alles schwarz, auch Licht und eigener Laternenkreis
+var hero_behind_dark := 1.0        # 27. Chat (Max): so dunkel ist es außerhalb des Blickfelds (1 = schwarz wie bisher „Nur Blickfeld“, 0 = wie vorn); Gegner dort bleiben unsichtbar
 var hero_lamp_all := true          # 15. Chat: eigener Laternenkreis rundum sichtbar (sonst nur im Blickfeld = wirkt wie Scheinwerfer)
 var hero_view_offset := 0.0        # m – Blickfeld beginnt so weit hinter dem Helden
 var hero_view_back := 1.2          # m – so nah merkt er auch, was hinter ihm ist

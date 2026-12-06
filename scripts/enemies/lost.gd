@@ -3,6 +3,7 @@
 extends EnemyBase
 
 var is_lost := true                 # kann einen Talisman fallen lassen (combat.gd)
+var blender_file := "verlorener_c"  # 27. Chat: Blender-Modell „Aschekoloss“ (Schildträger: "" = alte Formen)
 
 enum State { WALK, WINDUP, RECOVER }
 
@@ -23,20 +24,23 @@ func _build() -> void:
 	hunts_residents = true
 	hunt_damage = Config.lost_damage
 	hunt_interval = 2.5
-	var body := CapsuleMesh.new()
-	body.radius = 0.75
-	body.height = 2.6
-	body.radial_segments = 10
-	body.rings = 3
-	add_mesh(body, make_mat(Color(0.28, 0.3, 0.26)), Vector3(0, 1.3, 0))
-	var arm := CapsuleMesh.new()
-	arm.radius = 0.22
-	arm.height = 1.8
-	var arm_mat := make_mat(Color(0.24, 0.26, 0.22))
-	for side in [-1, 1]:
-		var a := add_mesh(arm, arm_mat, Vector3(side * 0.85, 1.2, 0.2))
-		a.rotation.x = 0.3
-	add_eyes(2.2, 0.62, 0.2, 0.07)
+	if blender_file != "" and use_blender(blender_file, 1.05):
+		add_eyes(2.31, 0.53, 0.085, 0.04)   # 27. Chat: Aschekoloss – Augen bleiben fürs Dunkel
+	else:
+		var body := CapsuleMesh.new()
+		body.radius = 0.75
+		body.height = 2.6
+		body.radial_segments = 10
+		body.rings = 3
+		add_mesh(body, make_mat(Color(0.28, 0.3, 0.26)), Vector3(0, 1.3, 0))
+		var arm := CapsuleMesh.new()
+		arm.radius = 0.22
+		arm.height = 1.8
+		var arm_mat := make_mat(Color(0.24, 0.26, 0.22))
+		for side in [-1, 1]:
+			var a := add_mesh(arm, arm_mat, Vector3(side * 0.85, 1.2, 0.2))
+			a.rotation.x = 0.3
+		add_eyes(2.2, 0.62, 0.2, 0.07)
 	add_collision(0.75, 2.6)
 	# Vorwarnung: roter Kreis am Boden, wo der Schlag landet
 	_warn = MeshInstance3D.new()
@@ -79,6 +83,8 @@ func _think(delta: float) -> Vector3:
 				_t = Config.lost_windup
 				_strike_pos = global_position + to_p.normalized() * minf(d, 1.6)
 				_warn.visible = true
+				if _bm:
+					_bm.action("windup", Config.lost_windup)   # 27. Chat: hebt beide Arme
 			return to_p.normalized() * speed
 		State.WINDUP:
 			_t -= delta
@@ -90,6 +96,8 @@ func _think(delta: float) -> Vector3:
 			if _t <= 0.0:
 				_warn.visible = false
 				model.rotation.x = 0.35       # schlägt zu
+				if _bm:
+					_bm.windup_end()
 				Sfx.play_at("slam", global_position, -6.0)
 				var pd := Vector2(player.global_position.x - _strike_pos.x,
 						player.global_position.z - _strike_pos.z).length()

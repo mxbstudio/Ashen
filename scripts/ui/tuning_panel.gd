@@ -14,6 +14,7 @@ const SoundPanel := preload("res://scripts/ui/sound_panel.gd")
 ## Einträge mit nur einem Text sind Überschriften.
 const ENTRIES := [
 	["Ansicht"],
+	["Grafik: Blender-Modelle (1 = an, 0 = alt)", "blender_models", 0, 1, 1, "Gegner: ab dem nächsten"],
 	["Tilt-Shift-Look (1 = an, 0 = aus)", "miniature", 0, 1, 1, ""],
 	["Tilt-Shift: Unschärfe oben/unten", "miniature_blur", 1, 20, 1, ""],
 	["Tilt-Shift: scharfer Streifen", "miniature_inner", 0.02, 0.4, 0.01, "halbe Höhe"],
@@ -395,7 +396,7 @@ const ENTRIES := [
 	["Look: Mondflecken", "look_moon", 0, 1, 1, ""],
 	["Look: aschiger Tag", "look_day", 0, 1, 1, ""],
 	["Kein Schleier, wenn Held im Licht", "hero_lit_clears", 0, 1, 1, "#201, Max: aus"],
-	["Nur Blickfeld sichtbar (Test)", "hero_view_only", 0, 1, 1, "1 = hinten alles schwarz"],
+	["Dunkelheit hinter dem Helden", "hero_behind_dark", 0, 1, 0.05, "1 = schwarz, 0 = wie vorn"],
 	["Laternenkreis rundum sichtbar", "hero_lamp_all", 0, 1, 1, "1 = an (A), 0 = nur im Blickfeld"],
 	["Blickfeld beginnt hinter dem Helden", "hero_view_offset", 0, 8, 0.5, "m (B)"],
 	["Schatten an (1) / aus (0)", "shadows", 0, 1, 1, "Bäume, Felsen, Gebäude"],

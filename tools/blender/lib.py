@@ -3,6 +3,8 @@ import bpy, bmesh, math, random
 from mathutils import Vector, Matrix, noise
 
 R = random.Random(7)
+import os
+SUBDIV = not os.environ.get("SPIELMODELL")   # fürs Spiel: keine Unterteilung (weniger Dreiecke)
 
 
 def reset():
@@ -104,7 +106,7 @@ def _finish(ob, m, smooth=False, bevel=0.0, g=None, name=None):
         bpy.ops.object.shade_smooth()
     else:
         bpy.ops.object.shade_flat()
-    if m is not None and "dirt" in m and g is not False and len(ob.data.polygons) < 120 and name != "Boden":
+    if SUBDIV and m is not None and "dirt" in m and g is not False and len(ob.data.polygons) < 120 and name != "Boden":
         md = ob.modifiers.new("ss", 'SUBSURF')
         md.subdivision_type = 'SIMPLE'
         md.levels = 1

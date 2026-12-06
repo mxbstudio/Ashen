@@ -142,7 +142,7 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("lamp_r", lamp_r)
 	_mat.set_shader_parameter("lamp_behind", Config.hero_lamp_behind)
 	_mat.set_shader_parameter("lamp_all", 1.0 if Config.hero_lamp_all else 0.0)
-	_mat.set_shader_parameter("view_only", 1.0 if Config.hero_view_only else 0.0)
+	_mat.set_shader_parameter("view_only", clampf(Config.hero_behind_dark, 0.0, 1.0))
 	_mat.set_shader_parameter("view_offset", Config.hero_view_offset)
 	_mat.set_shader_parameter("day_sight", Config.day_sight)
 	_mat.set_shader_parameter("night_dark", Config.darkness_night)

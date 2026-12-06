@@ -15,6 +15,8 @@ signal leveled_up(level: int)
 @onready var skill_bar: Node = $SkillBar
 
 const MadnessScript := preload("res://scripts/madness.gd")
+var _bm: BlenderModel = null        # 27. Chat: Blender-Modell „Laternenträger“ (Config.blender_models)
+var _bm_on := false
 var _road_fort: Node3D = null       # 23. Chat: für das Tempo auf Wegen
 var madness: Node                  # Wahnsinn (v0.3), siehe madness.gd
 var talismans: Array[String] = []  # gefundene Talismane
@@ -459,6 +461,8 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 		_from.take_damage(rune_stat("thorns"), self)   # Runen „Dorn“, „Aschenleib“
 	if _from:
 		DebugOverlay.watch("Letzter Treffer", "%s (%d)" % [_from.get_script().resource_path.get_file().get_basename(), int(amount)])
+	if _bm_on and _bm and amount >= 2.0:
+		_bm.hit()   # 27. Chat: zuckt bei Treffern
 	health -= amount
 	if _now() < _guard_until and health < max_hp() * 0.2:   # Letzter Wall (20. Chat)
 		health = max_hp() if _guard_full else maxf(health, 1.0)
@@ -803,6 +807,7 @@ func _physics_process(delta: float) -> void:
 	# kleiner Effekt: beim Dash flacher/länger
 	var s := 1.0 if _dash_time <= 0.0 else 0.8
 	model.scale = model.scale.lerp(Vector3(1, s, 1), 0.4)
+	_bm_step(delta, spd)
 
 	DebugOverlay.watch("Pos", "%.1f / %.1f" % [global_position.x, global_position.z])
 	DebugOverlay.watch("Stufe", "%d (EP %d/%d)" % [level, xp, xp_for_next_level()])
@@ -815,6 +820,36 @@ func _tower_step(delta: float) -> void:
 	face_nearest_enemy()
 	var target_angle := atan2(facing.x, facing.z)
 	model.rotation.y = lerp_angle(model.rotation.y, target_angle, 1.0 - exp(-40.0 * delta))
+	_bm_step(delta, 0.0)
+
+
+# --- 27. Chat: Blender-Modell (Laternenträger) ------------------------------------------
+## Schaltet zwischen alter Figur (Kapsel + Kopf) und Blender-Modell um und bewegt die Teile.
+func _bm_step(delta: float, spd: float) -> void:
+	if Config.blender_models != _bm_on:
+		_bm_on = Config.blender_models
+		for n in ["Body", "Head", "Nose"]:
+			model.get_node(n).visible = not _bm_on
+		if _bm_on and _bm == null:
+			_bm = BlenderModel.make(model, "held_b", 1.0, {"Waffe": "ArmR", "Laterne": "ArmL"})
+		if _bm:
+			_bm.root.visible = _bm_on
+		var glow = lantern.get("_glow") if lantern else null
+		if glow:
+			glow.visible = not _bm_on   # die Laterne am Stab leuchtet selbst
+	if not _bm_on or _bm == null:
+		return
+	_bm.update(delta, spd, Config.player_speed)
+
+
+## Von combat.gd bei jedem Angriff: Nahkampf schlägt mit dem Schwert, alles andere hebt die Laterne.
+func anim_attack(id: String) -> void:
+	if not _bm_on or _bm == null:
+		return
+	if id in ["sickle", "bell", "rift", "purge", "scythe"]:
+		_bm.action("attack", 0.35)
+	else:
+		_bm.action("cast", 0.4)
 
 
 func try_dash() -> void:

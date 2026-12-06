@@ -79,6 +79,7 @@ var _root_t := 0.0                 # Fußangel: festgehalten
 var squad = null
 var squad_offset := Vector3.ZERO
 var _march_far := 0.0
+var _bm: BlenderModel = null       # 27. Chat: Blender-Modell statt Grundformen (use_blender())
 
 
 func _ready() -> void:
@@ -133,6 +134,8 @@ func is_alive() -> bool:
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
+	if _bm and amount >= 3.0:
+		_bm.hit()   # 27. Chat: zuckt
 	if not is_alive():
 		return
 	if _convert_t > 0.0:
@@ -393,6 +396,8 @@ func _physics_process(delta: float) -> void:
 		var a := atan2(desired.x, desired.z)
 		model.rotation.y = lerp_angle(model.rotation.y, a, 1.0 - exp(-12.0 * delta))
 	_update_visuals(delta)
+	if _bm:
+		_bm.update(delta, Vector2(velocity.x, velocity.z).length(), maxf(speed, 0.5))
 
 
 func _update_visuals(delta: float) -> void:
@@ -430,6 +435,18 @@ func _update_visuals(delta: float) -> void:
 
 
 # --- Hilfen zum Bauen ------------------------------------------------------
+
+## 27. Chat: Blender-Modell statt Grundformen (nur wenn im Werte-Menü an). Gibt false zurück, wenn aus – dann
+## baut die Gegnerart ihre alten Formen. Materialien kommen in _mats (Treffer-/Brenn-Farben wirken weiter).
+func use_blender(file: String, scale := 1.0) -> bool:
+	if not Config.blender_models:
+		return false
+	_bm = BlenderModel.make(model, file, scale)
+	for m in _bm.mats:
+		_mats.append(m)
+		_base_colors.append(m.albedo_color)
+	return true
+
 
 func make_mat(col: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -574,6 +591,8 @@ func _hunt_think(_delta: float) -> Vector3:
 		_hunt_cd = hunt_interval
 		var amount := hunt_damage * power * Config.resident_damage_factor * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night) * (1.0 + Config.dark_damage_bonus if in_darkness() else 1.0)
 		_prey.take_damage(amount, self)
+		if _bm:
+			_bm.action("smash", 0.5)   # 27. Chat
 	return Vector3.ZERO
 
 
