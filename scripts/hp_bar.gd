@@ -5,6 +5,7 @@ const W := 1.0
 const H := 0.12
 var _fill: MeshInstance3D
 var _bg: MeshInstance3D
+var _shield: MeshInstance3D   # 25. Chat: weißer Schild-Abschnitt (Schutzwall), erst bei Bedarf erzeugt
 var _cam_right := Vector3(0.7071, 0, -0.7071)   # Iso-Kamera: "rechts" auf dem Bildschirm
 
 
@@ -35,9 +36,11 @@ func _quad(col: Color, w: float, h: float) -> MeshInstance3D:
 	return m
 
 
-func set_fraction(f: float) -> void:
-	visible = f < 0.999 and f > 0.0
+## f = Lebensanteil, s = Schild-Anteil (weiß, schließt rechts an das Leben an; beides zusammen höchstens 1).
+func set_fraction(f: float, s := 0.0) -> void:
+	visible = (f < 0.999 or s > 0.0) and f > 0.0
 	f = clampf(f, 0.0, 1.0)
+	s = clampf(s, 0.0, 1.0 - f)
 	_fill.scale = Vector3(maxf(f, 0.001), 1, 1)
 	# links ausrichten: Füllung nach links schieben (in Bildschirm-Richtung).
 	# Die Richtung gilt in der Welt – dreht sich der Träger (z. B. ein Bewohner beim Laufen),
@@ -46,3 +49,10 @@ func set_fraction(f: float) -> void:
 	if is_inside_tree():
 		dir = global_basis.orthonormalized().inverse() * _cam_right
 	_fill.position = dir * (-(1.0 - f) * W / 2.0)
+	if s > 0.0 and _shield == null:
+		_shield = _quad(Color(1, 1, 1), W, H)
+		_shield.sorting_offset = 1.0
+	if _shield:
+		_shield.visible = s > 0.0
+		_shield.scale = Vector3(maxf(s, 0.001), 1, 1)
+		_shield.position = dir * (-W / 2.0 + f * W + s * W / 2.0)

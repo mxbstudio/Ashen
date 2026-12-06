@@ -83,7 +83,7 @@ func _process(delta: float) -> void:
 		if _whisper_t <= 0.0:
 			_whisper_t = _rng.randf_range(18.0, 34.0) / st
 			get_tree().call_group("hud", "whisper", WHISPERS[_rng.randi() % WHISPERS.size()])
-			Sfx.play("omen", -14.0, 0.4)
+			Sfx.play("whisper", 0.0, 0.1)   # 25. Chat (vorher leises Grollen)
 	if st >= 2:
 		_lie_left -= delta
 		_lie_t -= delta

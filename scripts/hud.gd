@@ -301,15 +301,24 @@ func _draw_player_bars(font: Font) -> void:
 	var bh := h * 0.85
 	var gap := maxf(h * 0.42, 34.0)
 	# Leben links
-	var hf: float = player.health / player.max_hp()
+	# 25. Chat: Schutzwall-Schild weiß oben auf dem Leben – wie zusätzliches Leben;
+	# übersteigen Leben + Schild das Maximum, wird der Balken auf die Summe gestaucht.
+	var sh: float = player.shield_left()
+	var total: float = maxf(player.max_hp(), player.health + sh)
+	var hf: float = player.health / total
 	var hcol := Color(0.9, 0.22, 0.2)
-	if hf < 0.25:
+	if player.health / player.max_hp() < 0.25:
 		hcol = hcol.lerp(Color(1, 0.6, 0.5), 0.5 + 0.5 * sin(_t * 9.0))
-	_vbar(Rect2(feet.x - gap - 11, top, 11, bh), hf, hcol)
-	var hs := str(ceili(player.health))
+	var bw: float = Config.hero_bar_width   # 25. Chat: schmaler (vorher 11)
+	var hr := Rect2(feet.x - gap - bw, top, bw, bh)
+	_vbar(hr, hf, hcol)
+	if sh > 0.0:
+		var sf := clampf(sh / total, 0.0, 1.0 - hf)
+		draw_rect(Rect2(hr.position.x, hr.end.y - hr.size.y * (hf + sf), hr.size.x, hr.size.y * sf), Color(1, 1, 1, 0.95))
+	var hs := str(ceili(player.health)) + ("+%d" % ceili(sh) if sh >= 0.5 else "")
 	var hw := font.get_string_size(hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-	draw_string_outline(font, Vector2(feet.x - gap - 5 - hw / 2.0, top - 6), hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.8))
-	draw_string(font, Vector2(feet.x - gap - 5 - hw / 2.0, top - 6), hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.6, 0.55))
+	draw_string_outline(font, Vector2(feet.x - gap - bw / 2.0 - hw / 2.0, top - 6), hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.8))
+	draw_string(font, Vector2(feet.x - gap - bw / 2.0 - hw / 2.0, top - 6), hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.6, 0.55))
 	# Laterne rechts (die Anzeige lügt manchmal im Wahn)
 	var lf: float = player.lantern.fraction()
 	if player.madness.lie_amount() > 0.0:
@@ -319,13 +328,13 @@ func _draw_player_bars(font: Font) -> void:
 		lcol = lcol.lerp(Color(1, 0.2, 0.1), 0.5 + 0.5 * sin(_t * 8.0))
 	if player.lantern.refilling:
 		lcol = lcol.lightened(0.25 + 0.2 * sin(_t * 10.0))
-	_vbar(Rect2(feet.x + gap, top, 11, bh), lf, lcol)
+	_vbar(Rect2(feet.x + gap, top, bw, bh), lf, lcol)
 	# Wahn daneben (schmaler, violett, mit Stufen-Strichen)
 	var mad: Node = player.madness
 	var mcol := Color(0.6, 0.3, 0.95)
 	if mad.value >= 75.0:
 		mcol = mcol.lerp(Color(1, 0.3, 0.8), 0.5 + 0.5 * sin(_t * 6.0))
-	var mr := Rect2(feet.x + gap + 15, top, 7, bh)
+	var mr := Rect2(feet.x + gap + bw + 4, top, maxf(roundf(bw * 0.65), 2.0), bh)
 	_vbar(mr, mad.value / 100.0, mcol)
 	for k in [0.25, 0.5, 0.75]:
 		draw_line(Vector2(mr.position.x, mr.end.y - mr.size.y * k), Vector2(mr.end.x, mr.end.y - mr.size.y * k), Color(1, 1, 1, 0.35), 1.0)

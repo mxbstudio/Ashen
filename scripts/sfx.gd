@@ -11,48 +11,65 @@ extends Node
 const RATE := 22050
 const VOICES := 10
 const FireScript := preload("res://scripts/fire.gd")
-const CHOICE_PATH := "user://mauer_klaenge2.json"   # 22. Chat: neue Datei – Max' Auswahl ist jetzt Standard (je Klang nur noch 1 Datei)
+const CHOICE_PATH := "user://mauer_klaenge3.json"   # 25. Chat: neue Datei – Max' Auswahl (auch der 16 neuen Klänge) ist jetzt Standard
 const MAX_CANDIDATES := 3
 
 ## [Schlüssel, Anzeigename, wofür, Standard-Kandidat (0 = Alt), Standard-Lautstärke dB]
 const SOUNDS := [
-	["bell", "Glocke", "Alarm: Belagerung beginnt, Boss erscheint", 1, 0.0],
-	["omen", "Grollen", "Vorzeichen, Wahnsinn, Boss-Ruf, Skill „Riss“", 1, -2.0],
+	["bell", "Glocke", "Alarm: Belagerung beginnt, Boss erscheint", 1, -2.0],
+	["omen", "Grollen", "Vorzeichen, Wahnsinn, Boss-Ruf, Skill „Riss“", 1, -4.0],
 	["bark", "Hund", "bellt kurz vor einer Belagerung", 1, -10.0],
-	["hit", "Treffer", "Schlag trifft einen Gegner", 1, -8.0],
-	["swing", "Schwung", "Schwert-/Sichel-Hieb des Helden", 1, -10.0],
-	["shoot", "Schuss", "Pfeil von Held, Turm und Bewohnern", 1, -12.0],
-	["hurt", "Schmerz", "Held wird getroffen", 1, -3.0],
-	["slam", "Aufprall", "schwerer Schlag (Boss, Verlorene, Skill)", 1, -2.0],
-	["gate", "Holz-Schlag", "Tor, Gegner am Tor, Gebäude fertig, Bau", 1, -4.0],
-	["pickup", "Aufheben", "Aufsammeln, Fackel nachfüllen, Werte ändern", 1, -8.0],
-	["levelup", "Aufstieg", "Stufe/Talent, Haus ausgebaut", 1, -9.0],
-	["death", "Tod", "Held stirbt, Fackel erlischt", 1, -10.0],
-	["ignite", "Entzünden", "Feuer/Fackel/Leuchtfeuer an, Feuer-Skill", 1, -6.0],
-	["call", "Ruf", "Bogner ruft „Bogen fertig!“", 1, -3.0],
+	["hit", "Treffer", "Schlag trifft einen Gegner", 1, -12.0],
+	["swing", "Schwung", "Schwert-/Sichel-Hieb des Helden", 1, -12.0],
+	["shoot", "Schuss", "Pfeil von Held, Turm und Bewohnern", 1, -14.0],
+	["hurt", "Schmerz", "Held wird getroffen", 1, -7.0],
+	["slam", "Aufprall", "schwerer Schlag (Boss, Verlorene, Skill)", 1, -6.0],
+	["gate", "Holz-Schlag", "Tor, Gegner am Tor, Gebäude fertig, Bau", 1, -10.0],
+	["pickup", "Aufheben", "Aufsammeln, Fackel nachfüllen, Werte ändern", 1, -10.0],
+	["levelup", "Aufstieg", "Stufe/Talent, Haus ausgebaut", 1, -11.0],
+	["death", "Tod", "Held stirbt, Fackel erlischt", 1, -12.0],
+	["ignite", "Entzünden", "Feuer/Fackel/Leuchtfeuer an, Feuer-Skill", 1, -10.0],
+	["call", "Ruf", "Bogner ruft „Bogen fertig!“", 1, -7.0],
 	# 21. Chat: neue Klänge (Splice; solange die Dateien fehlen, läuft der erzeugte Ersatz „Alt“)
-	["chop", "Holzhacken", "Baum fällen (Held und Bewohner)", 1, -8.0],
-	["pick", "Spitzhacke", "Stein abbauen (Held und Bewohner)", 1, -8.0],
+	["chop", "Holzhacken", "Baum fällen (Held und Bewohner)", 1, -10.0],
+	["pick", "Spitzhacke", "Stein abbauen (Held und Bewohner)", 1, -14.0],
 	["hammer", "Hämmern", "Baustelle: es wird gebaut", 1, -10.0],
-	["dig", "Schaufel", "Totengräber bestattet einen Toten", 1, -6.0],
+	["dig", "Schaufel", "Totengräber bestattet einen Toten", 1, -16.0],
 	["step", "Schritte", "Schritte des Helden", 1, -28.0],
 	["crow", "Krähe", "Aschkrähen fliegen ins Dorf", 1, -12.0],
 	["wind", "Nachtwind", "leise im Hintergrund, nachts und draußen lauter", 1, -24.0],
 	# 22. Chat: Tiere, Bewohner, Musik, Umgebung (Splice). Bei Schleifen und Musik heißt „Alt“ = aus.
-	["cow", "Kuh", "Rinder muhen ab und zu (Stall, Hain)", 1, -14.0],
+	["cow", "Kuh", "Rinder muhen ab und zu (Stall, Hain)", 1, -18.0],
 	["sheep", "Schaf", "Schafe blöken ab und zu", 1, -14.0],
 	["hen", "Huhn", "Hühner gackern ab und zu", 1, -16.0],
 	["pig", "Schwein", "Schweine grunzen ab und zu", 1, -14.0],
-	["murmur", "Gemurmel", "Bewohner unterhalten sich in der Freizeit", 1, -14.0],
+	["murmur", "Gemurmel", "Bewohner unterhalten sich in der Freizeit", 1, -20.0],
 	["laugh", "Lachen", "Bewohner lachen (Gasthaus, Fest, Freizeit)", 1, -12.0],
 	["scream", "Schrei", "Bewohner flieht vor Gegnern", 1, -10.0],
 	["splash", "Platschen", "Fischer fängt einen Fisch", 1, -10.0],
 	["stream", "Bach", "Schleife: Plätschern nahe am Bach", 1, -12.0],
 	["crackle", "Feuerknistern", "Schleife: nahe an Feuern und Fackeln", 1, -12.0],
-	["musicday", "Musik (Tag)", "leise Musik am Tag (Alt = aus)", 1, -20.0],
-	["musicnight", "Musik (Nacht)", "düstere Musik nachts und bei Belagerungen (Alt = aus)", 1, -20.0],
+	["musicday", "Musik (Tag)", "leise Musik am Tag (Alt = aus)", 1, -28.0],
+	["musicnight", "Musik (Nacht)", "düstere Musik nachts und bei Belagerungen (Alt = aus)", 1, -22.0],
+	# 25. Chat: 16 neue Klänge (Splice; Kandidat 1 = Claudes Favorit nach Beschreibung). „Alt“ = still bzw. erzeugt.
+	["horn", "Kriegshorn", "ein Trupp bricht zur Belagerung auf", 1, -8.0],
+	["drums", "Marschtrommel", "Schleife, solange ein Trupp anrückt (Alt = aus)", 1, -10.0],
+	["dust", "Zu Asche", "Gegner stirbt und zerfällt", 1, -18.0],
+	["sling", "Schleuder", "Schleuderer wirft einen Stein", 1, -14.0],
+	["ladder", "Leiter", "Sturmleiter schlägt an die Mauer", 1, -10.0],
+	["roar", "Boss-Brüllen", "Boss erscheint, Boss ruft Kriecher", 1, -4.0],
+	["trap", "Falle", "Stachelgrube/Fußangel schnappt zu", 1, -6.0],
+	["shimmer", "Segen", "Schutzwall, Handauflegen, Letzter Wall, Fackelträger", 1, -10.0],
+	["chain", "Kette", "Kettenhaken", 1, -8.0],
+	["blast", "Glut-Explosion", "Glutsaat, Aschesturm, Pechgraben fängt Feuer", 1, -10.0],
+	["choir", "Chor", "Morgengrauen (Ultimate)", 1, -8.0],
+	["anvil", "Amboss", "die Schmiede arbeitet", 1, -14.0],
+	["rooster", "Hahn", "der Tag bricht an", 1, -16.0],
+	["howl", "Heulen", "ab und zu nachts, fern im Dunkeln", 1, -20.0],
+	["drink", "Trinken", "Held trinkt einen Trank", 1, -8.0],
+	["whisper", "Flüstern", "Wahnsinn: Flüstern (mit dem Text am Rand)", 1, -16.0],
 ]
-const LOOPS := ["wind", "stream", "crackle", "musicday", "musicnight"]   # laufen als Schleife
+const LOOPS := ["wind", "stream", "crackle", "musicday", "musicnight", "drums"]   # laufen als Schleife
 
 var volume_db := -6.0
 var _streams := {}
@@ -67,6 +84,7 @@ var _ambient_src: AudioStream
 var _loop_players := {}             # 22. Chat: Schlüssel → Player (Musik 2D, Bach/Feuer 3D)
 var _loop_src := {}                 # Schlüssel → zuletzt gesetzte Quelle (damit nur bei Wechsel neu gestartet wird)
 var _loop_scan := 0.0
+var _howl_t := 60.0                 # 25. Chat: nächstes fernes Heulen
 var _fire_pos = null                # nächstes Feuer (Vector3) oder null
 var _fire_db := 0.0
 var _last := {}                     # gegen zu viele gleiche Klänge auf einmal
@@ -129,9 +147,24 @@ func _ready() -> void:
 	_synth["splash"] = _noise_hit(0.15, 0.5)
 	for k in ["stream", "crackle", "musicday", "musicnight"]:
 		_synth[k] = _silence()   # „Alt“ = aus
+	# 25. Chat: „Alt“ für die neuen Klänge – einfache erzeugte Ersatzklänge, sonst still
+	_synth["horn"] = _rumble()
+	_synth["dust"] = _whoosh(0.3)
+	_synth["sling"] = _whoosh(0.12)
+	_synth["ladder"] = _thump(0.12, 80.0, 0.5)
+	_synth["roar"] = _rumble()
+	_synth["trap"] = _noise_hit(0.07, 0.5)
+	_synth["shimmer"] = _chirp(0.09, 600.0, 900.0)
+	_synth["chain"] = _noise_hit(0.1, 0.4)
+	_synth["blast"] = _whoosh(0.5)
+	_synth["choir"] = _arpeggio([523.0, 659.0, 784.0, 1047.0])
+	_synth["anvil"] = _chirp(0.05, 2200.0, 1800.0)
+	for e in SOUNDS:
+		if not _synth.has(e[0]):
+			_synth[e[0]] = _silence()
 	_ambient = AudioStreamPlayer.new()
 	add_child(_ambient)
-	for k in ["musicday", "musicnight"]:
+	for k in ["musicday", "musicnight", "drums"]:
 		var mp := AudioStreamPlayer.new()
 		add_child(mp)
 		_loop_players[k] = mp
@@ -383,6 +416,19 @@ func _loops_step(delta: float, player: Node3D) -> void:
 	var base := volume_db
 	_loop_to("musicday", base + _gain.get("musicday", 0.0) if not dark else -60.0, delta, 6.0)
 	_loop_to("musicnight", base + _gain.get("musicnight", 0.0) if dark else -60.0, delta, 6.0)
+	# 25. Chat: Marschtrommel, solange ein Trupp anrückt – leiser, je weiter er weg ist
+	var march = siege.marching_center(pp) if siege != null and siege.has_method("marching_center") else null
+	if march != null:
+		var dd: float = (march as Vector3).distance_to(pp)
+		_loop_to("drums", base + _gain.get("drums", 0.0) - clampf((dd - 12.0) * 0.35, 0.0, 14.0), delta, 10.0)
+	else:
+		_loop_to("drums", -60.0, delta, 5.0)
+	# 25. Chat: fernes Heulen ab und zu, nachts (im Dorf gedämpft)
+	_howl_t -= delta
+	if _howl_t <= 0.0:
+		_howl_t = randf_range(40.0, 90.0)
+		if Lights.night > 0.6:
+			play("howl", -6.0 if _inside(pp) else 0.0, 0.12)
 	# Bach: Player an den nächsten Punkt des Bachs (drinnen und draußen)
 	var sp: Vector3 = ZoneDefs.stream_nearest(pp)
 	var bach: AudioStreamPlayer3D = _loop_players["stream"]

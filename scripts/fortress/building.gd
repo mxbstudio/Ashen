@@ -1754,6 +1754,8 @@ func _craft(amount: float, rr := {}) -> int:
 			input[g] -= r["in"][g]
 		output[o] = output.get(o, 0.0) + r["n"]
 		made += r["n"]
+		if has_forge():
+			Sfx.play_at("anvil", global_position, 0.0, 0.1)   # 25. Chat: ein Stück ist fertig geschmiedet
 		if o == "ruestung":
 			get_parent().gear_crafted("smithy" if has_forge() else kind)   # Ausrüstung: dieses Teil ist fertig
 			break
@@ -2895,6 +2897,7 @@ func _trap_step(delta: float) -> void:
 				if not _trap_inside.has(id) and trap_ready():
 					trap_charges -= 1
 					e.take_damage(Config.spike_damage * e.power, null)
+					Sfx.play_at("trap", global_position, 0.0)   # 25. Chat
 					if trap_charges <= 0:
 						_trap_day = fort.day if fort.phase() == "work" else -1
 						_show_trap()
@@ -2904,7 +2907,7 @@ func _trap_step(delta: float) -> void:
 					trap_charges = 0
 					e.root(Config.snare_root)
 					e.take_damage(Config.snare_damage * e.power, null)
-					Sfx.play_at("hit", global_position, -4.0)
+					Sfx.play_at("trap", global_position, 0.0)   # 25. Chat (vorher Treffer)
 					_trap_day = fort.day if fort.phase() == "work" else -1
 					_show_trap()
 					_update_label()
@@ -2919,7 +2922,7 @@ func _trap_step(delta: float) -> void:
 					_trap_day = fort.day if fort.phase() == "work" else -1
 					for f in _flames:
 						f.visible = true
-					Sfx.play_at("slam", global_position, -6.0)
+					Sfx.play_at("blast", global_position, 0.0)   # 25. Chat (vorher Aufprall)
 					_show_trap()
 					_update_label()
 	_trap_inside = now_in

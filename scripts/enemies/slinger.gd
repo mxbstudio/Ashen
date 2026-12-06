@@ -142,4 +142,4 @@ func _throw(aim: Node3D) -> void:
 	var dmg := Config.slinger_gate_damage if is_gate else Config.slinger_damage * power * Config.resident_damage_factor
 	shot.launch(global_position + Vector3(0, 1.6, 0), aim, dmg, self, is_gate)
 	_arm.rotation.x = -1.6   # Wurfbewegung
-	Sfx.play_at("shoot", global_position, -12.0)
+	Sfx.play_at("sling", global_position, 0.0, 0.12)   # 25. Chat (vorher Schuss)

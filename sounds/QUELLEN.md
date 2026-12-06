@@ -57,3 +57,28 @@ Gleiche Aufbereitung; Schleifen (Gemurmel, Musik, Bach, Feuer) mit weicher Über
 | `crackle_1.ogg` | FireFireplace_S08FI.16.wav | Blastwave FX | `39cfa5e1-63d4-4e71-b28c-28a2edec4b68` |
 | `musicday_1.ogg` | 75_Bpm_Intro_or_Ending_C.wav | Unmüte | `7eeed34d-e6bd-411a-b988-2ff4a7954b43` |
 | `musicnight_1.ogg` | ESM_Infiltration_Thriller_Atmosphere_Pitched_Metals_01_Fm_127_Horror_Trailer_Cinematic_Soundscape_Drone.wav | Epic Stock Media | `1c36f739-f590-46c4-ad4e-af559ddb22bb` |
+
+
+**25. Chat (6.12.2026):** 16 neue Klänge, 42 Kandidaten (Max: „Nutze gern die 48 Credits“ – das Splice-Tageslimit ließ
+nur 43 Downloads zu, daher bei Schleuder, Leiter, Falle, Amboss, Hahn und Trinken nur 2 Kandidaten). Gleiche
+Aufbereitung (Marschtrommel: ganze Schleife bis 16 s, −20 LUFS). Max hat danach je Klang einen gewählt – nur dieser liegt
+noch hier (`<klang>_1.ogg`), die anderen sind gelöscht.
+
+| Datei | Original bei Splice | Pack | Asset-UUID |
+|---|---|---|---|
+| `horn_1.ogg` (früher Kandidat 3) | ELIXIR_fx_war_horn_D#.wav | Fabian Mazur presents ELIXIR | `e1bbedb7-429d-4c47-aac2-f10699d59220` |
+| `drums_1.ogg` | MNT_SLA_75_drums_daoli_toms_march_death_suspense.wav | Montage by Splice | `baf5d6f4-e51d-492b-8f62-98e45403801c` |
+| `dust_1.ogg` | ESM_EMWI_FX_whoosh_earth_fine_grainy_dirt_debris_short_bright_04.wav | Epic Stock Media | `c2899072-0b35-4516-906f-8ad8f32c916b` |
+| `sling_1.ogg` (früher Kandidat 2) | ESM_EMWI_FX_whoosh_stone_boulder_throw_spell_cast_release_debris_09.wav | Epic Stock Media | `fdfe7b0b-1191-442f-aec1-b1c3f3e610ec` |
+| `ladder_1.ogg` (früher Kandidat 2) | WoodPaletteDrop_BW.60571.wav | Blastwave FX | `5cc2d67e-c93a-4a9f-bd41-cf90852084bc` |
+| `roar_1.ogg` (früher Kandidat 2) | BRS_Abominog_Roar_Deep_Snarl.wav | Big Room Sound | `ff47f4fa-6e57-442a-8466-13527c1dbd8a` |
+| `trap_1.ogg` (früher Kandidat 2) | ESM_QG_FX_mechanism_snap_hinge_shut_metal_01.wav | Epic Stock Media | `3fe2733d-0568-4400-9cd2-368d777b6a44` |
+| `shimmer_1.ogg` | ESM_Builder_Game_Magic_Buff_Shield_5_Fantasy_Airy_Accent_Hit_Stab_Impact_Spell_Sparkle.wav | Epic Stock Media | `11b79376-b5e1-4170-9bab-1c3bdbc90388` |
+| `chain_1.ogg` | SPLC-3432_FX_Oneshot_Small_Metal_Chain_Rattle.wav | PSE: The Producer's Library | `2ccc6692-9d73-4771-b345-783e0206d1c0` |
+| `blast_1.ogg` (früher Kandidat 3) | ESM_TDG_FX_skill_one_shot_fire_ball_whoosh_explode_hit_cloth_04.wav | Epic Stock Media | `c964e0ee-a3cf-4327-a7f2-91b2ff5a1269` |
+| `choir_1.ogg` (früher Kandidat 3) | VOX_SHV_vocal_oneshot_fx_riser_choir_Cmaj.wav | VOX | `208e89d4-dd8b-4547-9981-bd67911834f9` |
+| `anvil_1.ogg` | MetalStrikeHitRing_SFXB.238.wav | Blastwave FX | `32cce266-0e5b-4739-a2bd-5477d70f3c8b` |
+| `rooster_1.ogg` (früher Kandidat 2) | FF_ES_foley_rooster_morning.wav | Field & Foley | `c6805f0c-c264-4951-a4b6-b9b34fa7bb7c` |
+| `howl_1.ogg` (früher Kandidat 3) | FF_HFFX_sfx_creature_howl_brown.wav | Field & Foley | `d335c158-224d-493a-a674-5df9348a2cd6` |
+| `drink_1.ogg` | ESM_HG_Cinematic_FX_collect_game_item_simple_potion_consume_04.wav | Epic Stock Media | `f63cd295-e1b2-4d2f-b6c8-0a585cb211fa` |
+| `whisper_1.ogg` (früher Kandidat 3) | Soundiron_Sick2_Ambience_Evp_11.wav | Soundiron | `df935e15-8250-4945-9f7a-abd7c1d5cc3d` |

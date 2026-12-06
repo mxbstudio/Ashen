@@ -20,6 +20,7 @@ const ENTRIES := [
 	["Tilt-Shift: Übergang", "miniature_soft", 0.05, 0.6, 0.05, ""],
 	["Miniatur: Dunkelheit am Rand", "miniature_dark", 0, 1, 0.05, "0 = aus"],
 	["Miniatur: Wabern bei Wahnsinn", "miniature_wave", 0, 3, 0.25, "0 = nie"],
+	["Leisten am Helden: Breite (px)", "hero_bar_width", 3, 14, 1, "vorher 11"],
 	["Karren: Waren pro Fahrt", "cart_capacity", 6, 30, 1, ""],
 	["Feuer & Vorräte"],
 	["Holz am Start", "fire_wood_start", 5, 60, 5, "ab Neustart"],

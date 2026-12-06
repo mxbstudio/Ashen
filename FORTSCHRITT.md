@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (24. Chat): **Belagerung als Trupp** (Angreifer sammeln sich ~36 m vor dem Tor im Dunkeln und marschieren in Reih und Glied heran – Schildträger vorn, Brecher in der Mitte, Schleuderer hinten; erst 12 m vor dem Tor oder sobald einer getroffen wird, stürmen sie los), **kein Gegner näher als 8 m am Licht** (außer Belagerung), **Stolz** (Bewohner werden ein klein wenig zufriedener, wenn sie besser werden oder etwas schaffen), ungenutzte Klang-Kandidaten gelöscht. Davor (23. Chat, Build #222): **Werkstatt ab Stufe 2 = Schmiede** (alles an Waffen, Rüstung, Werkzeug; eigenes Gebäude „Schmiede“ entfällt; Werkstatt jetzt im Baumenü), **Gerberei nur noch Leder**, **Erzgrube** an den Erzadern (Graue Klippen, Begleitschutz), **Wege: Kies und Pflaster**, auch **vor der Mauer**, Hüter läuft auf Wegen schneller, Knopf „Leiste“ heißt **„Angriff“**, **Belagerung hält die Nacht an** (höchstens 90 s, dann Rückzug), **letzte 3 Angreifer sichtbar markiert** (Pfeil-Fehler), Radius-Kreise fast unsichtbar. Davor (22. Chat, Build #217): **Klänge: Max' Auswahl ist Standard** + **12 neue Klänge** (Tiere, Gemurmel, Lachen, Schrei, Platschen, Bach, Feuerknistern, Musik Tag/Nacht), **Arbeit vor der Mauer** (Bach draußen, Fischerhütte, Lehmstich, Erzader in den Grauen Klippen, Begleitschutz), **Wehrgang** über die ganze Mauer (ein Ausbau wie das Tor, 12 Schützen-Posten, Hüter kann hinauf), **Trank-Sorten** (Honig-, Licht-, Kampftrank) und **Heiltränke für Patrouillen/Wachen**. Davor (21. Chat, Build #213): **Karte größer** (draußen x ±48, bis z −116, 4 neue Zonen Aschfeld/Krähenhang/Graue Klippen/Totenhain, alte Spielstände bleiben gültig), **Totengräber** (bestattet Tote → Trauerfeier, pflegt Gräber), **kleine Wachtürme besteigbar** + Weitblick auf jedem Turm, **7 neue Klänge** von Splice (Holzhacken, Spitzhacke, Hämmern, Schaufel, Schritte, Krähe, Nachtwind). Davor (20. Chat, bis Build #209): **Asche als echte 3D-Flocken** (trudeln, landen, verglimmen, verdeckt, Tilt-Shift, nur im Licht; Anzahl im Werte-Menü), **kaltes Licht** (Kirche, Runen, Schreine, Segen) und **Funken** über Feuern, **11 neue Skills + Ultimate „Morgengrauen“** (Taste U, ab Stufe 10), **#201 zurück** (wieder dunkler), helle Vierecke unter Objekten und eckige Bodenflecken behoben. Davor (19. Chat, Build #202): **Dunkelheits-Look Teil 1 + 2** (Nebel und Ranken auf Wunsch Max wieder raus/aus) – lebende Schwaden (rauchig-braun-schwarz), Ranken am Lichtrand (mit Wahnsinn gieriger), Lichtfarben je Lichtart, Ascheregen wie Schnee (fällt langsam durch alle Höhen), Lichtschein, Nacht reagiert (Licht breitet sich aus/wird verschluckt, Belagerung dichter, Boss-Nacht rötlich), Mondflecken, aschiger Tag; nur Optik (Bodennebel auf Wunsch Max wieder entfernt). **Absturz-Suche** eingebaut (Max: 2× abgestürzt). Davor (18. Chat, Build #191): **neue Gegner und abwechslungsreichere Belagerungen** – Schleuderer, Brecher, Schildträger, Aschkrähen, Sturmleitern, sechs Angriffsformen (Sturm, Zange, Plünderzug, Schützenjagd, Rammnacht, Schwarm), Fallen (Stachelgrube, Fußangel, Pechgraben) und Vogelscheuche. Davor (17. Chat, Build #188): runder Knopf „Leiste“ (Normal / Dauer / Aus, Taste V), Sammeln nur noch per Knopf (Taste C), leere und halb leere Häuser werden wieder bezogen; **Wege im Dorf** – Wege selbst malen (Baumenü → Wege, 1 Stein je Feld, +15 %, darauf wird nicht gebaut), Trampelpfade entstehen von selbst (bis +5 %, verblassen wieder), Bewohner suchen sich Wege (Wegsuche auf dem Raster). Davor (sechzehnter Chat, Build #182): **Schatten „Weg 2“** – Bäume, Felsen und Gebäude werfen Schatten in der Dunkelheit, dahinter ist es so dunkel wie ohne Licht, und das zählt auch im Spiel (Gegner unsichtbar, Türme/Bewohner sehen sie nicht); **Sicht und Schatten auch im Dorf** (so dunkel wie draußen), **Dorf 20 m tiefer**, **kleiner Wachturm mit 3 Turmwachen** und ohne Begrenzung, Laufgeschwindigkeiten gezähmt, ruhende Gebäude bringen ihre Ware selbst ins Lager, Gerberei-Fehler behoben, kein Sammeln während die Leiste kämpft. **Als Nächstes: Wege im Dorf.** Davor (fünfzehnter Chat, Build #174): **Sicht nur durch echtes Licht** (Sichtfeld hellt nichts auf, überall gleiche Grund-Dunkelheit, eigener Laternenkreis 5 m rundum, Test-Modus „nur Blickfeld sichtbar“), **Ausbaustufen abgeschafft** – Gebäude werden baubar, sobald die Gebäude davor stehen (Whiteboard „Stammbaum“), Baumenü in Gruppen mit grauen Einträgen „braucht: …“, Bewohner nach **Wohnplätzen**, Belagerungen wachsen nur noch mit der Nacht; **Ausrüstung für Patrouillen und Wachen** (Wachhelm, Schild, Lederwams – bestellen, bleibt beim Tod zu 60 % liegen) statt +50 % Leben. Davor (vierzehnter Chat, Build #166): **echte Klänge von Splice** (14 Klänge × 3 Kandidaten, Max: „passen erstmal so“ = jeweils Kandidat 1) + **Klang-Menü** (Knopf „Klänge“ oben rechts: auswählen, anhören, Lautstärke), **Sichtfeld 180°** (von der Mitte aus sanft dunkler, bei ±90° schwarz; Feuer/Fackeln nur im Blickfeld sichtbar), Patrouillen nur defensiv und zäher, kleiner Wachturm sieht 10 m und trifft härter, Rufe über den Köpfen kleiner. Davor (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
+**Stand: Umbau zu „Die Mauer“ (v0.7) läuft – neu (25. Chat): weißer Schutzwall-Schild auf den Lebensleisten, schmalere Leisten am Helden, 16 neue Klänge (Max' Auswahl übernommen), Pausen am Lagerfeuer/zu Hause, Merkliste aufgeräumt. Davor (24. Chat): **Belagerung als Trupp** (Angreifer sammeln sich ~36 m vor dem Tor im Dunkeln und marschieren in Reih und Glied heran – Schildträger vorn, Brecher in der Mitte, Schleuderer hinten; erst 12 m vor dem Tor oder sobald einer getroffen wird, stürmen sie los), **kein Gegner näher als 8 m am Licht** (außer Belagerung), **Stolz** (Bewohner werden ein klein wenig zufriedener, wenn sie besser werden oder etwas schaffen), ungenutzte Klang-Kandidaten gelöscht. Davor (23. Chat, Build #222): **Werkstatt ab Stufe 2 = Schmiede** (alles an Waffen, Rüstung, Werkzeug; eigenes Gebäude „Schmiede“ entfällt; Werkstatt jetzt im Baumenü), **Gerberei nur noch Leder**, **Erzgrube** an den Erzadern (Graue Klippen, Begleitschutz), **Wege: Kies und Pflaster**, auch **vor der Mauer**, Hüter läuft auf Wegen schneller, Knopf „Leiste“ heißt **„Angriff“**, **Belagerung hält die Nacht an** (höchstens 90 s, dann Rückzug), **letzte 3 Angreifer sichtbar markiert** (Pfeil-Fehler), Radius-Kreise fast unsichtbar. Davor (22. Chat, Build #217): **Klänge: Max' Auswahl ist Standard** + **12 neue Klänge** (Tiere, Gemurmel, Lachen, Schrei, Platschen, Bach, Feuerknistern, Musik Tag/Nacht), **Arbeit vor der Mauer** (Bach draußen, Fischerhütte, Lehmstich, Erzader in den Grauen Klippen, Begleitschutz), **Wehrgang** über die ganze Mauer (ein Ausbau wie das Tor, 12 Schützen-Posten, Hüter kann hinauf), **Trank-Sorten** (Honig-, Licht-, Kampftrank) und **Heiltränke für Patrouillen/Wachen**. Davor (21. Chat, Build #213): **Karte größer** (draußen x ±48, bis z −116, 4 neue Zonen Aschfeld/Krähenhang/Graue Klippen/Totenhain, alte Spielstände bleiben gültig), **Totengräber** (bestattet Tote → Trauerfeier, pflegt Gräber), **kleine Wachtürme besteigbar** + Weitblick auf jedem Turm, **7 neue Klänge** von Splice (Holzhacken, Spitzhacke, Hämmern, Schaufel, Schritte, Krähe, Nachtwind). Davor (20. Chat, bis Build #209): **Asche als echte 3D-Flocken** (trudeln, landen, verglimmen, verdeckt, Tilt-Shift, nur im Licht; Anzahl im Werte-Menü), **kaltes Licht** (Kirche, Runen, Schreine, Segen) und **Funken** über Feuern, **11 neue Skills + Ultimate „Morgengrauen“** (Taste U, ab Stufe 10), **#201 zurück** (wieder dunkler), helle Vierecke unter Objekten und eckige Bodenflecken behoben. Davor (19. Chat, Build #202): **Dunkelheits-Look Teil 1 + 2** (Nebel und Ranken auf Wunsch Max wieder raus/aus) – lebende Schwaden (rauchig-braun-schwarz), Ranken am Lichtrand (mit Wahnsinn gieriger), Lichtfarben je Lichtart, Ascheregen wie Schnee (fällt langsam durch alle Höhen), Lichtschein, Nacht reagiert (Licht breitet sich aus/wird verschluckt, Belagerung dichter, Boss-Nacht rötlich), Mondflecken, aschiger Tag; nur Optik (Bodennebel auf Wunsch Max wieder entfernt). **Absturz-Suche** eingebaut (Max: 2× abgestürzt). Davor (18. Chat, Build #191): **neue Gegner und abwechslungsreichere Belagerungen** – Schleuderer, Brecher, Schildträger, Aschkrähen, Sturmleitern, sechs Angriffsformen (Sturm, Zange, Plünderzug, Schützenjagd, Rammnacht, Schwarm), Fallen (Stachelgrube, Fußangel, Pechgraben) und Vogelscheuche. Davor (17. Chat, Build #188): runder Knopf „Leiste“ (Normal / Dauer / Aus, Taste V), Sammeln nur noch per Knopf (Taste C), leere und halb leere Häuser werden wieder bezogen; **Wege im Dorf** – Wege selbst malen (Baumenü → Wege, 1 Stein je Feld, +15 %, darauf wird nicht gebaut), Trampelpfade entstehen von selbst (bis +5 %, verblassen wieder), Bewohner suchen sich Wege (Wegsuche auf dem Raster). Davor (sechzehnter Chat, Build #182): **Schatten „Weg 2“** – Bäume, Felsen und Gebäude werfen Schatten in der Dunkelheit, dahinter ist es so dunkel wie ohne Licht, und das zählt auch im Spiel (Gegner unsichtbar, Türme/Bewohner sehen sie nicht); **Sicht und Schatten auch im Dorf** (so dunkel wie draußen), **Dorf 20 m tiefer**, **kleiner Wachturm mit 3 Turmwachen** und ohne Begrenzung, Laufgeschwindigkeiten gezähmt, ruhende Gebäude bringen ihre Ware selbst ins Lager, Gerberei-Fehler behoben, kein Sammeln während die Leiste kämpft. **Als Nächstes: Wege im Dorf.** Davor (fünfzehnter Chat, Build #174): **Sicht nur durch echtes Licht** (Sichtfeld hellt nichts auf, überall gleiche Grund-Dunkelheit, eigener Laternenkreis 5 m rundum, Test-Modus „nur Blickfeld sichtbar“), **Ausbaustufen abgeschafft** – Gebäude werden baubar, sobald die Gebäude davor stehen (Whiteboard „Stammbaum“), Baumenü in Gruppen mit grauen Einträgen „braucht: …“, Bewohner nach **Wohnplätzen**, Belagerungen wachsen nur noch mit der Nacht; **Ausrüstung für Patrouillen und Wachen** (Wachhelm, Schild, Lederwams – bestellen, bleibt beim Tod zu 60 % liegen) statt +50 % Leben. Davor (vierzehnter Chat, Build #166): **echte Klänge von Splice** (14 Klänge × 3 Kandidaten, Max: „passen erstmal so“ = jeweils Kandidat 1) + **Klang-Menü** (Knopf „Klänge“ oben rechts: auswählen, anhören, Lautstärke), **Sichtfeld 180°** (von der Mitte aus sanft dunkler, bei ±90° schwarz; Feuer/Fackeln nur im Blickfeld sichtbar), Patrouillen nur defensiv und zäher, kleiner Wachturm sieht 10 m und trifft härter, Rufe über den Köpfen kleiner. Davor (dreizehnter Chat, Build #149): Bildschirm aufgeräumt (Status oben, Menü-Knöpfe über der EP-Leiste), Bewohner wehren sich erst bei Gefahr, **echte Dunkelheit** (Maske mit Rauchrand, Gegner im Dunkeln unsichtbar, nur Sichtbares wird beschossen), **Gegner scheuen das Licht** (greifen im Hellen nur an, wenn gereizt), Fackeln kleiner und anfälliger, Turm-Fackel kann ausgehen. Davor (zwölfter Chat, Build #143): **kleine Wachtürme draußen** (Baustelle, Turmwache, Fackel), **Bäume wachsen von selbst nach**, Dorf-Beschriftung (Name weiß), **Aura „Bekehren“ + drei Segen** (Weckruf, Handauflegen, Schutzwall), Baumenü übersichtlicher (Namen hell, Text kleiner/linksbündig, Zähler je Gebäude). Davor (elfter Chat, Build #138): Fackeln werden von selbst versorgt, Laternen (Schmiede, Holzkohle), Pilzzucht ergiebiger, Streit-Ereignis weg; Rohstoff-Leiste oben, Baumstümpfe ausrupfen, Pfeile nebenbei abgeben, Hund → sofort Turm/Tor, Baumenü zeigt Anzahl; **Schlafqualität**, **eigener Antrieb in der Freizeit** (Nickerchen/früh ins Bett, Kirche, Gasthaus, freiwillig üben), **Friedhof** (Gräber ziehen um, Grabbesuch), **Wachstube + Patrouillen** (Speer + Bogen, Ausbildung, nur draußen vor der Mauer). Davor (zehnter Chat, Build #128): Fundstellen werden reserviert (kein Ansturm mehr), Bewohner helfen einander bei Angriffen, Steindolch als Freizeit-Projekt, Pfeile beiläufig einsammeln, **Runen + Runenwörter** (12 normale + 5 verborgene Runen, 13 Runenwörter beim Schmied, Verschmelzen beim Alchemisten, Runensteine vor der Mauer), Morgen-Meldung „Heute Nacht: Belagerung!“ entfernt. Davor (neunter Chat): **Essen wirkt je Sorte anders + Abwechslung**, Hund bellt nur 5 s vorher, **Pfeile** – Turm, Mauer-Schützen und Bewohner verbrauchen Pfeile (ohne Pfeile werfen sie Steine), der Bogner macht Pfeile aus Holz, liegen gebliebene Pfeile sammeln die Bewohner bei Tag ein; Bewohner schießen langsamer. Davor (achter Chat, Build #119): Bewohner fliehen bei Angriffen ins Dorf, kleiner Boss (Rottenführer) jede 5. Belagerung, Fokus-Matrix repariert, Alchemist + Kräutergarten (Tränke kommen zurück, aus dem Lager), Hundehütte (Hund bellt 15 s vor einer Belagerung – ersetzt Flackern und Grollen), 6 Ausrüstungsplätze für den Held. Davor (siebter Chat, #115): Nachbarn beliefern sich direkt, zweiter Wachturm, Fokus-Matrix + Mindestvorrat, Försterei/Pilzzucht, XP-Leiste. Davor: Etappe 10, zweiter Teil „Stufe 8 Vollversorgt“ (Obstgarten, Fischteich, Töpferei, Festplatz + Dorffest) und der Fix „Gebäude erst ab passender Ausbaustufe“ (Build #108), Vorrang-Knöpfe (Baustellen/Holz/Nahrung) und Tor-Knopf verschoben (Build #109), Talentbaum + Rüstung aus der Schmiede, Labung 25 %, Bewohner greifen ungeübt langsamer an (Build #110). Davor: Partie 50 Nächte mit Nacht-Bossen und Avatar, Zoom, kleinere PC-Bedienung (#103), Tor ausbauen + Wachen (#104). Zum Testen: Etappen 8–10. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).** Prototyp v0.1 war fertig mit Build #14.
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,6 +15,32 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
+**Geplant für den 26. Chat:** Zuerst Max' Rückmeldung, kleine Korrekturen gleich erledigen.
+- **Pausen der Bewohner** (neu, Ende 25. Chat): Gehen sie sichtbar ans Lagerfeuer/nach Hause und danach zurück? Dauert
+  der Weg zu lange (bei weiten Wegen geht viel Arbeitszeit verloren – evtl. nur, wenn der Ruheplatz < x m entfernt ist)?
+- **Klänge:** Max' Auswahl ist übernommen (25. Chat). Passt alles im Spiel zusammen?
+- **Schmalere Leisten am Helden** (6 px statt 11, „probehalber“): behalten, breiter, schmaler? (Werte-Menü „Ansicht“)
+- **Weißer Schild** auf der Lebensleiste (Held und Bewohner): verständlich?
+- Offene Rückmeldung zum 22.–24. Chat (Fragen unten beim 25. Chat).
+- Danach nächste Etappe wählen (Merkliste „Für eine spätere Etappe gemerkt“ ist aufgeräumt): Gegner-Feinschliff,
+  Mehr Skills, Balance über 50 Nächte, Jede Partie anders (groß).
+
+**25. Chat (6.12.):** Max: Schild von „Schutzwall“ (Skill „Wall“) auf die Lebensleiste – wie zusätzliches Leben, nur
+weiß. Gebaut (Build #228): Held (`hud.gd`, Balken links an der Figur) – weißer Abschnitt oben auf dem roten Leben, Zahl „70+30“;
+Bewohner (`hp_bar.gd` neuer optionaler Schild-Abschnitt, `resident.gd` `_update_hp_bar()`) – weißer Abschnitt rechts
+an Grün, Balken auch bei vollem Leben sichtbar, solange ein Schild da ist. Übersteigen Leben + Schild das Maximum, wird
+der Balken auf die Summe gestaucht. Testskripte `tests/shield25.gd`, `tests/shot25.gd` (nicht im Git).
+Danach Max: Gebäudestufen sind doch schon abgeschafft → **Merkliste „Für eine spätere Etappe gemerkt“ aufgeräumt**
+(offen oben, erledigt unten). **Leisten am Helden schmaler** (Max: „probehalber“): Leben/Laterne 11 → 6 px, Wahn 7 → 4 px
+(`Config.hero_bar_width`, Werte-Menü „Ansicht → Leisten am Helden: Breite“, 3–14). **16 neue Klänge** (Max: „Nutze gern
+die 48 Credits“) – Abschnitt „Neue Klänge (25. Chat)“ unten. **Max' Klang-Auswahl übernommen** (alle 49 Klänge, je
+eine Datei `<klang>_1.ogg`, Rest gelöscht, Lautstärken als Standard in `Sfx.SOUNDS`, neue Speicherdatei
+`user://mauer_klaenge3.json`). **Pausen der Bewohner** (Wunsch Max: „nicht einfach irgendwo stehen bleiben“): Bei
+Energie unter 15 % gehen sie zum nächsten Ruheplatz – Lagerfeuer, brennende Feuerstelle im Lager oder eigenes Haus –,
+setzen sich, erholen sich bis 60 % und gehen dann an die alte Stelle zurück und machen dort weiter (`resident.gd`:
+`_start_break`, `_rest_spot`, `_break_step`, `_end_break`; auf dem Hinweg 30 % Erholung). Abbruch wie bisher bei
+Nacht, Hunger, Verteidigung, Flucht. Getestet (`tests/break25.gd`): 15 → 60 % in ~18 s, Hin- und Rückweg je ~6 s.
+
 **Geplant für den 25. Chat:** Zuerst Max' Rückmeldung (24. Chat und die offenen vom 22./23. Chat), kleine Korrekturen gleich
 erledigen, dann die nächste Etappe wählen. **Zuerst Max fragen:**
 - **Trupps:** Sieht man sie kommen (Augen im Dunkeln, dann im Fackellicht)? Fühlt sich der Anmarsch gut an, zu lang/zu kurz
@@ -25,9 +51,9 @@ erledigen, dann die nächste Etappe wählen. **Zuerst Max fragen:**
 - **Stolz:** Merkt man ihn (Menü „Bewohner“: „stolz (+N)“)? Zu viel/zu wenig?
 - Offene Fragen vom 23. Chat (Schmiede, Erzgrube, Wege, Belagerungsende/Pfeil) und 22. Chat (Klänge, Arbeit vor der Mauer,
   Wehrgang, Tränke) – Max' Rückmeldung fehlte im 24. Chat noch.
-**Offene Möglichkeiten danach** (siehe „Für eine spätere Etappe gemerkt“): **Jede Partie anders** (groß, zuerst Entwurf),
-**Mehr Skills** (Entwurf), **Gegner-Feinschliff mit Zahlen** (nach Max' Test), **Balance-Durchlauf über 50 Nächte**,
-eigene Klänge für die neuen Gegner/Kriegshorn beim Trupp-Aufbruch (Splice-Credits – vorher fragen), echte Grafik zum Schluss.
+**Offene Möglichkeiten danach** (siehe „Für eine spätere Etappe gemerkt“, im 25. Chat aufgeräumt): **Jede Partie anders**
+(groß, zuerst Entwurf), **Mehr Skills** (Entwurf), **Gegner-Feinschliff mit Zahlen** (nach Max' Test), **Balance-Durchlauf
+über 50 Nächte**, echte Grafik zum Schluss. 
 
 **24. Chat (6.12.):** Max fragte, ob Gegner im Licht erscheinen – nachgesehen: nein. Herumstreifende Gegner
 (`enemy_spawner.gd`, `_find_spawn_point()`) erscheinen nur außerhalb jedes festen Lichts (Feuer, Fackeln, kleine
@@ -268,6 +294,24 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 **Erster Meilenstein = Etappen 1–5:** Ankunft an der Mauer spielbar (3 Trupps, getragene Waren, Stufe 1).
 Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/Stein, Gebäude, Zonen)
 übergangsweise weiter, damit jeder Build spielbar bleibt.
+
+### Neue Klänge (25. Chat, Wunsch Max)
+- **42 Splice-Credits** ausgegeben (Max hatte 48 freigegeben; das **Splice-Tageslimit** – 100 Downloads je 24 h, heute
+  nur noch 43 frei – ließ nicht mehr zu). Je Klang 3 Kandidaten, bei Schleuder, Leiter, Falle, Amboss, Hahn, Trinken 2.
+  **Max hat gewählt** (Kriegshorn K3, Schleuder K2, Leiter K2, Boss-Brüllen K2, Falle K2, Glut-Explosion K3, Chor K3,
+  Hahn K2, Heulen K3, Flüstern K3, sonst K1); die übrigen sind gelöscht. Lautstärken unten = Max' Werte. Quellen: `sounds/QUELLEN.md`. Alle Klang-Dateien zusammen jetzt ca. 2,6 MB.
+- **Wo sie spielen** (Standard-Lautstärke in Klammern):
+  Kriegshorn (−8) – Trupp bricht auf (`siege.gd`, höchstens alle 15 s) · Marschtrommel (−10, Schleife) – solange ein
+  Trupp anrückt, lauter je näher (`siege.marching_center()`, `sfx._loops_step`) · Zu Asche (−18) – jeder Gegner stirbt
+  (`enemy_base._die`) · Schleuder (−14) – statt „Schuss“ · Leiter (−10) – statt „Holz-Schlag“ · Boss-Brüllen (−4) –
+  Boss erscheint + ruft Kriecher (statt Grollen) · Falle (−6) – Stachelgrube/Fußangel · Segen (−10) – Schutzwall,
+  Handauflegen, Letzter Wall, Fackelträger (statt „Aufheben“) · Kette (−8) – Kettenhaken · Glut-Explosion (−10) –
+  Glutsaat, Aschesturm, Pechgraben · Chor (−8) – Morgengrauen (statt „Aufstieg“) · Amboss (−14) – Schmiede stellt ein
+  Stück fertig · Hahn (−16) – Arbeitstag beginnt · Heulen (−20) – nachts alle 40–90 s, im Dorf leiser · Trinken (−8) –
+  Trank (statt „Aufheben“) · Flüstern (−16) – mit dem Wahnsinns-Flüstern (statt leisem Grollen).
+- **Lücken:** „Zu Asche“ kommt in Belagerungen sehr oft – evtl. leiser stellen. Die Marschtrommel-Datei ist kein
+  nahtloser Loop (kleiner Sprung beim Wiederholen möglich). Getestet: alle Kandidaten laden, Trupp → Horn + Trommel
+  (Lautstärke steigt beim Anmarsch), Ultimate ohne Fehler (`tests/sound25.gd`, `tests/siege25.gd`, nicht im Git).
 
 ### Etappe 1 – Schauplatz Mauer (zum Testen)
 - **Die Mauer**: läuft über die ganze Kartenbreite (und sichtbar weit darüber hinaus), 12 m hoch, 3 m dick,
@@ -2191,61 +2235,29 @@ Bei jedem Push baut `.github/workflows/web-export.yml` die Web-Version und legt 
 - HUD-Übersicht: oben links Festung (Feuer/Holz mit Restzeit bzw. „Feuer flackert …“ als Vorzeichen, Nahrung, Bewohner); oben rechts Leben, Laterne, Tränke, Stufe/EP, Trage, Vorrat; oben Mitte Belagerung/Boss; Mitte kurze Meldungen; unten Skill-Leiste mit Marker über Joystick/Dash/Trank.
 
 ## Für eine spätere Etappe gemerkt (Max)
-- ~~**Bewohner mit eigenständigem Leben**~~ → in v0.4 umgesetzt.
-- ~~**Mehr Gegner und abwechslungsreichere Belagerungen**~~ → im 18. Chat umgesetzt (#191). (Max: „noch nicht“, später; 13. Chat: „unbedingt!“, aber **kein Untergraben**): Gegner, die gezielt Systeme
-  angreifen (Lagerplätze/Karren plündern, unter der Mauer durchgraben, Turm-Schützen jagen), Angriffe von mehreren
-  Seiten, Fallen, die man vorher baut.
-- **Jede Partie anders**: zufällige Karte, klares Ziel („Überlebe 10 Nächte“), Fortschritt zwischen Partien
-  (Herkünfte, „Asche“ zum Freischalten).
-- **Echte Grafik und Klang** – zum Schluss.
-- ~~**Holz pro Baum**~~ steht seit 30.11. auf 40; im 23. Chat gestrichen (Max).
-- ~~**Patrouillen: mehr Ausrüstung statt fest mehr Leben**~~ → im 15. Chat umgesetzt.
-- ~~**Alchemist**~~ → im achten Chat umgesetzt. (Max, 2.12., siebter Chat): neues Gebäude, das Tränke braut – dann kommen die Tränke zurück
-  (`Config.potions_enabled` = true schaltet Knopf, Anzeige, Bonus-Karte und Talent „Heilkunde“ wieder ein).
-  Idee: Zutaten aus Heilkräutern, Honig, Pilzen; Tränke als Lagerware statt Auffüllen am Feuer.
-- **Runen und Runenwörter** (Max, 2.12., siebter Chat): ähnlich wie das Runensystem in Diablo 2, aber **keine magischen
-  Gegenstände** – nur Runen, die man in Ausrüstung einsetzt, und **Runenwörter** (bestimmte Runen in fester Reihenfolge
-  ergeben einen starken Bonus), die man sich **beim Schmied zusammenschmieden lässt**. Dazu **mehrere Ausrüstungsplätze**:
-  Kopf, Torso, Waffe, Schuhe, Handschuhe, Beine (bisher gibt es nur Rüstungsteile aus der Schmiede, Menü „Talente“).
-  Gedanken dazu: Runen und Runenwörter eigene Namen/Zeichen geben (nicht die aus Diablo übernehmen); passt zum Talentbaum
-  und zur Schmiede (Stufe 5, Eisen + Holzkohle); Runen z. B. als Beute von Nacht-Bossen oder aus Ruinen/vor der Mauer;
-  Ausrüstungsteile brauchen Eisen, Leder, Stoff – das gibt den Werkstätten der Stufen 5–7 einen Zweck für den Held.
-- **Totengräber** (Max, 3.12., elfter Chat): eigene Arbeit am Friedhof (Friedhof selbst ist gebaut, siehe oben). Max (13. Chat): kann warten.
-- **Dunkelheits-Look** (Max, 4.12., 13. Chat): eigener Chat – „richtig geil, wie man es vorher noch nicht gesehen hat, super kreativ, dynamisch, hochqualitativ und schön düster“. Teil 1 (Bausteine 1–3) und Teil 2 (4–7) im 19. Chat gebaut. Noch offen: kalt-blaues Licht (Kirche/Runen/Segen
-  sind keine Lichtquellen). **Entwurf 19. Chat (erledigt):**
-  4 Bodennebel in Senken/vor der Mauer + weicher Lichtschein um Flammen; 5 Nacht reagiert (Feuer entzünden = Licht breitet
-  sich aus, erlöschende Fackel wird verschluckt, Belagerung = Finsternis dichter und pulsiert, Boss-Nacht rötlich);
-  6 Mondflecken (kalt, wandern übers Land; nur Optik); 7 aschiger Tag mit Morgennebel. Alles nur Optik (Max).
-- **Kleinere Punkte aus dem 17./18. Chat** (Max, 19. Chat: „passt schon grob, heben wir für später auf“): Feinschliff der
-  neuen Gegner (Schleuderer, Brecher, Krähen/Vogelscheuche, Sturmleitern, Fallen), Wege (Tempo, Trampelpfade, Malen am
-  Handy; Ideen: Held schneller auf Wegen, Wege vor der Mauer, Kies/Pflaster), Sammeln per Knopf, Knopf „Leiste“ evtl.
-  in „Angriff“ umbenennen, Häuser wieder beziehen. Fragen dazu im Abschnitt „Nächster Chat“ des 18. Chats.
-- **Gebäudestufen abschaffen** (Max, 4.12., 13. Chat): alles schaltet sich frei, sobald das nötige Gebäude steht (Beispiel: Holzfällerhütte → Zimmerei → alles mit Brettern). Übersicht als Stammbaum: https://claude.ai/artifact/QD4QxFpt9CVNhNYhbiPeyQ
-- **Karte etwas größer** (Max, 13. Chat); zufällige Karte noch nicht. → im 21. Chat umgesetzt.
-- ~~**Arbeit vor der Mauer, Wehrgang, Trank-Sorten, weitere Klänge**~~ → im 22. Chat umgesetzt.
-- ~~**Erz nutzen, Feinschliff Wege, Knopf „Angriff“**~~ → im 23. Chat umgesetzt (Erzgrube, Kies/Pflaster, Wege vor der
-  Mauer). Noch offen aus den „kleineren Punkten“: **Feinschliff der neuen Gegner** – erst nach Max' Test.
-- **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“).
-- ~~**Belagerung als Trupp**~~ → im 24. Chat umgesetzt. (Max, 24. Chat: „muss noch nicht sein“): Die Angreifer erscheinen nicht mehr direkt vor dem
-  Tor, sondern rücken als geschlossener Trupp vom Bildschirmrand (aus dem Dunkeln) auf das Tor zu. Bis dahin bleibt die
-  Belagerung die einzige Ausnahme von der Regel „im Licht erscheinen keine Gegner“.
-- ~~**Patrouillen**~~ → im elften Chat umgesetzt (Wachstube). (Max, 3.12., zehnter Chat): Patrouillen ausbilden – sie brauchen Ausrüstung und sind besser im Kampf.
-  Gedanken: passt zu den Wachen (Speere aus der Schmiede) und zur Hilfe unter Bewohnern; Ausrüstung käme aus Schmiede/Gerberei
-  (Gemeinschaftslager ist hier in Ordnung – Verteidigung ist keine Freizeit). Offen: wo patrouillieren sie (Dorf, vor der Mauer,
-  Zonen mit Sammlern?), wie viele, wer wird ausgebildet (Übungsplatz?), arbeiten sie nebenher? → Entwurf zum Absegnen.
-- ~~**Skills: Aura „Bekehren“ + Unterstützung**~~ → im zwölften Chat umgesetzt. (Max, 3.12., zehnter Chat): Aura-Skill – der erste Gegner in Reichweite der Aura
-  wird bekehrt und kämpft für den Spieler, bis er stirbt oder nach x Sekunden; Stufe 1 ein Gegner, Stufe 2 zwei usw.
-  Dazu Skills, die Verbündete stärken: Buff, Unterstützung, Heilung, Schild (wirken auf Bekehrte, Bewohner, Wachen).
-  Dass das eine Kombo ergibt, soll im Spieltext **nicht** erwähnt werden. Allgemein gern bei **League of Legends**
-  inspirieren lassen. → Nächster Schritt: Entwurf zum Absegnen (greift in die Skill-Leiste ein).
-- **Hochwertige Klänge mit Splice** (Max, 2.12., achter Chat): alle Platzhalter-Klänge (bisher im Code erzeugt, `sfx.gd`)
-  durch echte Sounds ersetzen, ggf. fehlende kaufen. **Einschränkung:** Claude kann sich nicht bei Splice anmelden, nichts
-  kaufen und nichts von dort herunterladen. Vorschlag: Claude erstellt eine **Sound-Liste** (jeder Klang im Spiel: wofür,
-  Länge, Charakter, Suchbegriffe für Splice, Dateiname), Max lädt die Dateien herunter und legt sie in einen Ordner
-  `sounds/` im Projekt, Claude baut sie ein (mit dem erzeugten Klang als Ersatz, falls eine Datei fehlt) und gleicht die
-  Lautstärken an. **Vorher Lizenz prüfen:** Splice-Samples sind für eigene Werke gedacht, dürfen aber nicht als einzelne
-  Samples weitergegeben werden – im Web-Spiel liegen die Dateien im Paket; Max sollte in den Splice-Bedingungen nachsehen,
-  ob Soundeffekte in Spielen erlaubt sind. Alternativ/ergänzend: freie Sammlungen (z. B. CC0).
+*Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
+
+**Noch offen:**
+- **Jede Partie anders** (Max): zufällige Karte, klares Ziel, Fortschritt zwischen Partien (Herkünfte, „Asche“ zum
+  Freischalten). Groß – zuerst Entwurf, eigener Chat. (Karte größer ist erledigt, zufällig noch nicht.)
+- **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“). 11 neue + Ultimate kamen im 20. Chat – weitere nach Entwurf.
+- **Feinschliff der Gegner mit Zahlen** (Rest der „kleineren Punkte“ aus dem 17./18. Chat): Schleuderer, Brecher,
+  Krähen/Vogelscheuche, Sturmleitern, Fallen, Trupps – erst nach Max' Test.
+- **Balance-Durchlauf über 50 Nächte** (Claude-Vorschlag): passen Essen, Holz, Belagerungen und Bosse über die ganze Partie?
+- **Weitere Klänge (Splice)**: Max (25. Chat) – ja, Max gibt eine Gesamtzahl an Credits frei, nicht jeden Klang einzeln.
+  Lizenz: Max hat entschieden, die Dateien trotz öffentlichem Repo in `sounds/` abzulegen (kleines Restrisiko).
+- **Echte Grafik** – zum Schluss.
+
+**Erledigt:**
+- ~~Bewohner mit eigenständigem Leben~~ (v0.4) · ~~Alchemist/Tränke~~ (8. Chat) · ~~Runen und Runenwörter~~ (10. Chat)
+  · ~~Patrouillen~~ (11. Chat) · ~~Aura „Bekehren“ + Unterstützungs-Skills~~ (12. Chat) · ~~Klänge von Splice +
+  Klang-Menü~~ (14. Chat; Claude lädt selbst über den Splice-Connector) · ~~Gebäudestufen abschaffen~~ (15. Chat,
+  Freischalten nach Gebäuden) · ~~Patrouillen-Ausrüstung~~ (15. Chat) · ~~Mehr Gegner, abwechslungsreichere
+  Belagerungen~~ (18. Chat, ohne Untergraben) · ~~Dunkelheits-Look~~ (19./20. Chat, inkl. kaltes Licht + Funken)
+  · ~~Mehr Skills, Teil 1~~ (20. Chat) · ~~Karte größer, Totengräber, kleine Wachtürme besteigen~~ (21. Chat) · ~~Arbeit
+  vor der Mauer, Wehrgang, Trank-Sorten, weitere Klänge~~ (22. Chat) · ~~Erz, Kies/Pflaster, Knopf „Angriff“, Sammeln
+  per Knopf~~ (17./23. Chat) · ~~Belagerung als Trupp aus dem Dunkeln~~ (24. Chat) · ~~Holz pro Baum~~ (gestrichen, 23. Chat)
+  · ~~Schutzwall-Schild weiß auf der Lebensleiste~~ (25. Chat)
 
 ## Ideen für später (v0.2) – von Max beim Testen
 - ~~**Wald** außerhalb der Festung~~ → in Etappe 7 umgesetzt.

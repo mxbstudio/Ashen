@@ -74,7 +74,7 @@ func _siege_think(delta: float) -> Vector3:
 			_t = 0.0
 			model.rotation.y = 0.0   # zur Mauer
 			get_tree().call_group("hud", "toast", "Eine Sturmleiter an der Mauer!", 4.0)
-			Sfx.play_at("gate", global_position, -6.0)
+			Sfx.play_at("ladder", global_position, 0.0)   # 25. Chat (vorher Holz-Schlag)
 		State.RAISE:
 			_t += delta
 			var k := clampf(_t / Config.ladder_raise, 0.0, 1.0)
