@@ -76,7 +76,7 @@ const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "granary": "Kornspei
 		"commons": "Gemeinschaftslager", "gatework": "Torverstärkung",
 		"orchard": "Obstgarten", "fishpond": "Fischteich", "pottery": "Töpferei", "festground": "Festplatz",
 		"herbgarden": "Kräutergarten", "alchemist": "Alchemist", "doghouse": "Hundehütte",
-		"cemetery": "Friedhof", "guardhouse": "Wachstube", "outpost": "Kleiner Wachturm",
+		"cemetery": "Friedhof", "guardhouse": "Wachstube", "outpost": "Kleiner Wachturm", "fisherhut": "Fischerhütte", "claystich": "Lehmstich",
 		"spikepit": "Stachelgrube", "snare": "Fußangel", "pitch": "Pechgraben", "scarecrow": "Vogelscheuche"}
 ## Fallen draußen vor der Mauer (18. Chat) – gebaut wie kleine Wachtürme, ohne Arbeiter.
 const TRAPS := ["spikepit", "snare", "pitch"]
@@ -86,9 +86,17 @@ static func is_trap(k: String) -> bool:
 	return TRAPS.has(k)
 
 
-## Steht draußen vor der Mauer (kleiner Wachturm, Fallen)?
+## 22. Chat: Arbeitsstellen draußen am Bach – die Arbeiter gehen bei Tag hinaus (wie die Turmwachen).
+const OUTWORK := ["fisherhut", "claystich"]
+
+
+static func is_outwork(k: String) -> bool:
+	return OUTWORK.has(k)
+
+
+## Steht draußen vor der Mauer (kleiner Wachturm, Fallen, Fischerhütte, Lehmstich)?
 static func is_outside_kind(k: String) -> bool:
-	return k == "outpost" or TRAPS.has(k)
+	return k == "outpost" or TRAPS.has(k) or OUTWORK.has(k)
 var _rest_why := ""
 var _mill_wheel: Node3D            # Wassermühle: das Rad dreht sich                # Werkstätten (Etappe 8): warum sie gerade ruhen
 
@@ -214,7 +222,8 @@ func skill_cat() -> String:
 		"field", "meadow", "garden", "barn": return "feld"
 		"cattle", "pigsty", "henhouse": return "vieh"
 		"kitchen", "workshop", "claypit", "bakery", "brewery", "sawmill", "charcoal", "smelter", "smithy": return "handwerk"
-		"mine", "quarry", "apiary", "fishpond": return "sammeln"
+		"mine", "quarry", "apiary", "fishpond", "fisherhut": return "sammeln"
+		"claystich": return "handwerk"
 		"orchard": return "feld"
 		"pottery", "alchemist": return "handwerk"
 		"herbgarden": return "feld"
@@ -232,7 +241,7 @@ static func kind_outputs(k: String) -> Array:
 	if not r.is_empty():
 		return ["ruestung", "speere", "laterne", "wachhelm", "schild", r["out"]] if k == "smithy" else (["ruestung", "lederwams", r["out"]] if k == "tannery" else ([r["out"], "muehlstein"] if k == "quarry" else [r["out"]]))
 	return {"woodcutter": ["holz"], "scrapyard": ["holz"], "gatherer": ["pilze"], "mushroom": ["pilze"],
-			"barn": ["getreide", "saatgut"], "kitchen": ["brei"], "claypit": ["lehm"], "meadow": ["heu"], "flax": ["flachs"],
+			"barn": ["getreide", "saatgut"], "kitchen": ["brei"], "claypit": ["lehm"], "claystich": ["lehm"], "fisherhut": ["fisch"], "meadow": ["heu"], "flax": ["flachs"],
 			"cattle": ["milch", "mist"], "pigsty": ["mist"], "henhouse": ["eier"], "sheepfold": ["wolle", "mist"],
 			"butcher": ["fleisch", "haeute"], "field": ["garben"]}.get(k, [])
 
@@ -339,6 +348,8 @@ static func base_cost(kind: String) -> int:
 		"mushroom": return Config.cost_mushroom
 		"tower": return Config.cost_tower
 		"outpost": return Config.cost_outpost
+		"fisherhut": return Config.cost_fisherhut
+		"claystich": return Config.cost_claystich
 		"spikepit": return Config.cost_spikepit
 		"snare": return Config.cost_snare
 		"pitch": return Config.cost_pitch
@@ -401,6 +412,7 @@ static func kind_cost(k: String, c := Vector2i.ZERO) -> Dictionary:
 	match k:
 		"tower": d["stein"] = Config.cost_tower_stone
 		"outpost": d["stein"] = Config.cost_outpost_stone
+		"fisherhut": d["stein"] = Config.cost_fisherhut_stone
 		"spikepit": d["bretter"] = Config.cost_spikepit_boards
 		"snare": d["eisen"] = Config.cost_snare_iron
 		"pitch":
@@ -726,6 +738,10 @@ func capacity(at_level := -1) -> int:
 		return Config.patrol_per_level * l
 	if kind == "outpost":
 		return Config.outpost_guards
+	if kind == "fisherhut":
+		return Config.fisherhut_places
+	if kind == "claystich":
+		return Config.claystich_places
 	return 1 if kind == "tower" or kind == "cemetery" else l
 
 
@@ -767,6 +783,10 @@ func description(l := 1) -> String:
 		"apiary": return "%s, je 1 Honig alle %d s" % [_places(l), int(Config.apiary_seconds)]
 		"orchard": return "%s, je %d Obst alle %d s" % [_places(l), Config.orchard_fruit, int(Config.orchard_seconds)]
 		"fishpond": return "%s, je %d Fisch alle %d s" % [_places(l), Config.fishpond_fish, int(Config.fishpond_seconds)]
+		"fisherhut": return "draußen am Bach: %s, je 1 Fisch alle %d s – nur bei Tag, wer draußen ist; Patrouillen in der Nähe = Begleitschutz (+%d %%)" % [
+				_places(l), int(Config.fisherhut_seconds), roundi(Config.escort_speed * 100)]
+		"claystich": return "draußen am Bachufer: %s, je 1 Lehm alle %d s – nur bei Tag, wer draußen ist; Patrouillen in der Nähe = Begleitschutz (+%d %%)" % [
+				_places(l), int(Config.claystich_seconds), roundi(Config.escort_speed * 100)]
 		"herbgarden": return "%s, je %d Heilkräuter alle %d s" % [_places(l), Config.herbgarden_herbs, int(Config.herbgarden_seconds)]
 		"alchemist": return "%s, je %s alle %d s – der Held füllt am Feuer seine Tränke aus dem Lager auf" % [
 				_places(l), recipe_text(kind), int(Config.alchemist_seconds)]
@@ -981,7 +1001,7 @@ func _update_label() -> void:
 		t += "\nGarben da: %d" % int(input.get("garben", 0.0))
 	if is_trap(kind) and built:
 		t += "\n" + _trap_label()
-	_set_label(t, 6.8 if kind == "church" else 4.6 if kind == "outpost" else 4.4 if kind == "tower" or kind == "timber" else (1.4 if has_cells() or kind == "garden" or kind == "claypit" or is_trap(kind) else 3.2))
+	_set_label(t, 6.8 if kind == "church" else 4.6 if kind == "outpost" else 4.4 if kind == "tower" or kind == "timber" else (1.4 if has_cells() or kind == "garden" or kind == "claypit" or kind == "claystich" or is_trap(kind) else 3.2))
 
 
 ## Beschriftung über dem Gebäude (Wunsch Max, zwölfter Chat): erste Zeile = Name in Weiß, der Rest kleiner darunter.
@@ -1066,6 +1086,10 @@ func _build_house() -> void:
 		_house.add_child(lt)
 	elif is_trap(kind) or kind == "scarecrow":
 		_build_trap(wall, roof)
+	elif kind == "fisherhut":
+		_build_fisherhut(wall, roof)
+	elif kind == "claystich":
+		_build_claystich(wall)
 	elif kind == "barn":
 		# Scheune: größer, hohes Dach, großes Tor zur Feuerseite, Garbenstapel davor
 		_add_box(Vector3(3.6, 2.4, 3.2), Vector3(0, 1.2, 0), wall)
@@ -1439,6 +1463,8 @@ func advance(dt: float) -> Dictionary:
 	var work := 0.0                # Arbeitskraft: jeder Bewohner nach Stimmung, Fleiß und Übung
 	var cat := skill_cat()
 	for w in workers:
+		if is_outwork(kind) and not (is_instance_valid(w) and w.is_on_watch()):
+			continue   # 22. Chat: draußen zählt nur, wer wirklich draußen am Bach steht
 		if is_instance_valid(w) and not w.is_carrying() and not w.on_break:   # wer trägt oder Pause macht, arbeitet nicht
 			work += w.efficiency() * w.skill_factor(cat)
 			w.train(cat, dt * Config.work_share)   # dt läuft in der Arbeitszeit schneller – zurück auf echte Sekunden
@@ -1457,6 +1483,12 @@ func advance(dt: float) -> Dictionary:
 			out["made"] = _meadow_work(dt * work)
 		"claypit":
 			out["made"] = _produce("lehm", dt * work, Config.claypit_seconds)
+		"claystich":
+			out["made"] = _produce("lehm", dt * work, Config.claystich_seconds)
+		"fisherhut":
+			out["made"] = _produce("fisch", dt * work, Config.fisherhut_seconds)
+			if out["made"] > 0:
+				Sfx.play_at("splash", global_position + Vector3(1.5, 0, 0), 0.0, 0.12)
 		"cattle", "pigsty", "henhouse":
 			_stall_work(dt * work)
 		"barn":
@@ -2429,7 +2461,7 @@ func _exit_tree() -> void:
 
 ## Schatten (16. Chat): fertige, geschlossene Gebäude werfen einen Schatten (als Kreis angenähert, kürzere Seite × k).
 ## Felder, Gärten, Gehege, Teich, Festplatz, Friedhof und der offene kleine Wachturm nicht.
-const NO_SHADOW := ["garden", "claypit", "orchard", "fishpond", "herbgarden", "festground", "cemetery", "outpost", "apiary",
+const NO_SHADOW := ["garden", "claypit", "claystich", "orchard", "fishpond", "herbgarden", "festground", "cemetery", "outpost", "apiary",
 		"spikepit", "snare", "pitch", "scarecrow"]
 func shadow_radius() -> float:
 	if not built or has_cells() or is_stall() or NO_SHADOW.has(kind):
@@ -2717,3 +2749,42 @@ func _pitch_can_ignite() -> bool:
 		if t.is_burning() and t.global_position.distance_to(p) < Config.pitch_ignite_range:
 			return true
 	return false
+
+
+# --- Arbeit vor der Mauer (22. Chat) -------------------------------------------------------------------
+
+## Fischerhütte: kleine Hütte mit Steg zum Bach (nach Osten), Netz und Reuse.
+func _build_fisherhut(wall: Material, roof: Material) -> void:
+	_add_box(Vector3(1.8, 1.4, 1.6), Vector3(-0.3, 0.7, 0), wall)
+	_add_box(Vector3(2.2, 0.25, 2.0), Vector3(-0.3, 1.55, 0), roof)
+	_add_box(Vector3(1.4, 0.2, 1.4), Vector3(-0.3, 1.8, 0), roof)
+	var plank := StandardMaterial3D.new()
+	plank.albedo_color = Color(0.45, 0.33, 0.22)
+	_add_box(Vector3(1.8, 0.1, 0.7), Vector3(1.4, 0.15, 0.3), plank)   # Steg
+	for z in [0.0, 0.6]:
+		_add_box(Vector3(0.1, 0.5, 0.1), Vector3(2.2, 0.15, z), plank)
+	var net := StandardMaterial3D.new()
+	net.albedo_color = Color(0.6, 0.58, 0.5)
+	_add_box(Vector3(0.05, 0.9, 1.0), Vector3(0.75, 0.6, -0.7), net)    # Netz zum Trocknen
+	_add_box(Vector3(0.5, 0.35, 0.5), Vector3(0.9, 0.18, 0.95), plank)  # Fischkorb
+
+
+## Lehmstich: eine flache Grube am Ufer mit Lehmhaufen und einer Schaufel.
+func _build_claystich(wall: Material) -> void:
+	var clay := StandardMaterial3D.new()
+	clay.albedo_color = Color(0.55, 0.38, 0.25)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.32, 0.22, 0.15)
+	_add_box(Vector3(2.6, 0.04, 2.0), Vector3(0, 0.02, 0), dark)
+	for i in 3:
+		_add_box(Vector3(0.6 + i * 0.1, 0.35 - i * 0.07, 0.6), Vector3(-0.9 + i * 0.7, 0.18, -1.0), clay)
+	_add_box(Vector3(0.06, 1.0, 0.06), Vector3(0.9, 0.5, 0.8), wall)    # Schaufelstiel
+	_add_box(Vector3(0.25, 0.3, 0.05), Vector3(0.9, 0.15, 0.8), dark)
+
+
+## Wo stehen die Arbeiter draußen? Fischer am Steg, Lehmstecher in der Grube (nebeneinander).
+func outwork_spot(r: Node3D) -> Vector3:
+	var i := maxi(workers.find(r), 0)
+	if kind == "fisherhut":
+		return Vector3(1.6 + 0.4 * i, 0, 0.3 - 0.6 * i)
+	return Vector3(-0.5 + 1.0 * i, 0, 0.1)

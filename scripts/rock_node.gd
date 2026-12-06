@@ -7,6 +7,7 @@ extends Node3D
 const LABEL_TIME := 3.0
 
 var zone_id := ""                  # zu welcher Zone der Felsen gehört ("" = keine)
+var ore := false                   # 22. Chat: Erzader (Graue Klippen) – rostfarben, gibt beim Abbau ab und zu Eisenerz
 var radius := 1.0                  # Größe (für Aussehen und Kollision)
 var amount := 0
 var _regrow := 0.0
@@ -20,7 +21,7 @@ func _ready() -> void:
 	add_to_group("rocks")
 	amount = Config.rock_stone
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.36, 0.34, 0.34)
+	mat.albedo_color = Color(0.45, 0.3, 0.24) if ore else Color(0.36, 0.34, 0.34)
 	_mesh = MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = radius
@@ -82,7 +83,7 @@ func take_one() -> bool:
 		return false
 	amount -= 1
 	Sfx.play_at("pick", global_position, 0.0, 0.12)   # 21. Chat
-	_label.text = "Fels: %d Stein" % amount if amount > 0 else "abgebaut"
+	_label.text = ("%s: %d Stein" % ["Erzader" if ore else "Fels", amount]) if amount > 0 else "abgebaut"
 	_label.visible = true
 	_label_t = LABEL_TIME
 	if amount <= 0:

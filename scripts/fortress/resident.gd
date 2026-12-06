@@ -16,6 +16,7 @@ extends Node3D
 const HpBar := preload("res://scripts/hp_bar.gd")
 const DamageNumber := preload("res://scripts/damage_number.gd")
 const ArrowScript := preload("res://scripts/arrow.gd")
+const BuildingDefs := preload("res://scripts/fortress/building.gd")   # 22. Chat: is_outwork/is_outside_kind
 
 enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, CART_OUT, DROP, DEFEND, LIFE, CARRY, BUILD, HELP, PATROL, WATCH }
 
@@ -62,6 +63,7 @@ var house: Node3D = null            # eigenes Haus (oder null)
 var pantry := 0.0                   # Nahrung im eigenen Haus
 var house_wood := 0                 # selbst gehacktes Holz für das eigene Haus
 var courtship := 0.0                # gemeinsame Zeit am Feuer mit einem möglichen Partner
+var pocket_ore := 0                # 22. Chat: Eisenerz aus den Grauen Klippen (wird mit der Ladung abgegeben)
 var activity := ""                  # was er gerade tut (für das Menü)
 var _name_label: Label3D
 var cart_load := {"wood": 0, "food": 0, "stone": 0}   # Karrenfahrer: Ladung auf dem Karren
@@ -277,6 +279,8 @@ func efficiency() -> float:
 	e *= 1.0 + diet_bonus() * Config.diet_speed   # Abwechslung beim Essen (neunter Chat)
 	if energy < 25.0:
 		e *= 0.6   # übermüdet
+	if is_exposed() and escorted():
+		e *= 1.0 + Config.escort_speed   # 22. Chat: Begleitschutz
 	return e
 
 
@@ -467,7 +471,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	var hero := get_tree().get_first_node_in_group("player")
 	if hero and hero.has_method("torch_cover"):
 		amount *= 1.0 - hero.torch_cover(global_position)   # Fackelträger (20. Chat)
-	if _on_watch:
+	if _on_watch and not is_outworker():
 		amount *= Config.outpost_cover   # oben auf dem kleinen Wachturm geschützt
 	if wgear.has("schild"):
 		amount *= 1.0 - Config.watch_shield_block   # 15. Chat: Schild
@@ -501,8 +505,10 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		_call_help(_from)
 	if state == State.HELP and hp > max_hp() * Config.help_flee_hp:
 		return   # wer hilft, kämpft weiter, bis er selbst schwer verletzt ist
-	if state == State.WATCH and hp > max_hp() * Config.patrol_flee_hp:
+	if state == State.WATCH and not is_outworker() and hp > max_hp() * Config.patrol_flee_hp:
 		return   # die Turmwache bleibt oben, bis sie schwer verletzt ist
+	if is_exposed() and escorted() and hp > max_hp() * Config.escort_flee_hp:
+		return   # 22. Chat: Begleitschutz – die Patrouille kümmert sich, er arbeitet weiter
 	if state == State.PATROL and hp > max_hp() * Config.patrol_flee_hp:
 		if _from != null and is_instance_valid(_from) and _from.is_in_group("enemies"):
 			_patrol_target = _from   # Patrouille wehrt sich
@@ -789,6 +795,9 @@ func _work(delta: float) -> void:
 		_gather_t = 0.0
 		train(cat, Config.worker_gather_seconds)
 		var ok: bool = forest.take_one(_tree) if wk() == "wood" else _node.take_one()
+		if ok and wk() == "stone" and _node.get("ore") == true and _rng.randf() < Config.ore_chance:
+			pocket_ore += 1   # 22. Chat: Erzader in den Grauen Klippen
+			_number("+1 Eisenerz", Color(0.85, 0.55, 0.4))
 		if ok:
 			if fort:
 				fort.wear_tools(1.0)
@@ -865,6 +874,7 @@ func _go_home() -> void:
 ## Am Feuer angekommen: Ladung abgeben.
 func _arrive_home() -> void:
 	_drop_pocket_arrows()
+	_drop_pocket_ore()
 	state = State.HOME
 	_fleeing = false
 	_wait = 2.0
@@ -1212,7 +1222,10 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 
 
 func _pick_home_target() -> void:
-	if job:
+	if job and is_instance_valid(job) and BuildingDefs.is_outside_kind(job.kind):
+		var a0 := _rng.randf() * TAU   # 22. Chat: Arbeit draußen – drinnen bummelt er am Feuer statt an der Mauer
+		_target = Vector3(cos(a0), 0, sin(a0)) * _rng.randf_range(2.5, 4.5)
+	elif job:
 		_target = job.work_spot() + Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6))
 	else:
 		var a := _rng.randf() * TAU
@@ -1292,7 +1305,18 @@ func _unload_or_home() -> void:
 	_path.append(d.global_position + (global_position - d.global_position).normalized() * 1.1)
 
 
+## 22. Chat: Eisenerz aus den Grauen Klippen kommt mit ins Lager.
+func _drop_pocket_ore() -> void:
+	if pocket_ore <= 0:
+		return
+	var f := _fort()
+	if f:
+		f.add_good("eisenerz", float(pocket_ore))
+	pocket_ore = 0
+
+
 func _drop_at_depot() -> void:
+	_drop_pocket_ore()
 	var n: int = _depot.put(cargo_kind, cargo)
 	if n > 0:
 		_number("+%d abgelegt" % n, Color(1, 0.85, 0.55))
@@ -2827,7 +2851,25 @@ var _on_watch := false
 
 
 func is_watch() -> bool:
-	return job != null and is_instance_valid(job) and job.kind == "outpost" and job.built
+	return job != null and is_instance_valid(job) and (job.kind == "outpost" or BuildingDefs.is_outwork(job.kind)) and job.built
+
+
+## 22. Chat: Fischer/Lehmstecher draußen (gleicher Ablauf wie die Turmwache, nur unten am Bach statt oben).
+func is_outworker() -> bool:
+	return job != null and is_instance_valid(job) and BuildingDefs.is_outwork(job.kind)
+
+
+## Begleitschutz (22. Chat): Ist eine Patrouille in der Nähe (nur draußen)?
+func escorted() -> bool:
+	if not is_exposed():
+		return false
+	var f := _fort()
+	if f == null:
+		return false
+	for p in f.patrol_points:
+		if Vector2(p.x - global_position.x, p.z - global_position.z).length() < Config.escort_range:
+			return true
+	return false
 
 
 func is_on_watch() -> bool:
@@ -2843,6 +2885,10 @@ func _watch_ready() -> bool:
 func _start_watch() -> void:
 	_stand_up()
 	state = State.WATCH
+	if is_outworker():
+		_path_to(job.global_position + job.outwork_spot(self))
+		activity = "geht hinaus zum Bach (%s)" % job.display_name()
+		return
 	_path_to(job.watch_spot())
 	activity = "geht zum kleinen Wachturm"
 
@@ -2854,6 +2900,10 @@ func _watch_step(delta: float) -> void:
 		_leave_watch()
 		activity = ""
 		_go_home()
+		return
+	if _on_watch and is_outworker():
+		activity = ("fischt am Bach" if job.kind == "fisherhut" else "sticht Lehm am Bachufer") + (" (Begleitschutz)" if escorted() else "")
+		rotation.z = sin(Time.get_ticks_msec() / 1000.0 * 5.0) * 0.06
 		return
 	if _on_watch:
 		activity = "hält Wache auf dem kleinen Wachturm"
@@ -2871,6 +2921,10 @@ func _watch_step(delta: float) -> void:
 	if not _follow_path(delta, _speed()):
 		return
 	_on_watch = true   # oben – mehrere Turmwachen stehen nebeneinander (16. Chat)
+	if is_outworker():
+		global_position = job.global_position + job.outwork_spot(self)
+		rotation.y = PI / 2.0 if job.kind == "fisherhut" else 0.0   # Fischer schaut aufs Wasser (Osten)
+		return
 	global_position = job.global_position + job.watch_top(self)
 
 

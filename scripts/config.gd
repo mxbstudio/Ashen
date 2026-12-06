@@ -434,6 +434,20 @@ var outpost_relight := 30.0        # s – so lange braucht die Turmwache, bis s
 var outpost_gap := 8.0             # m Mindestabstand zwischen zwei kleinen Wachtürmen
 var outpost_guards := 3           # 16. Chat (Max): so viele Turmwachen passen auf einen kleinen Wachturm (vorher 1), jede schießt selbst
 var outpost_cover := 0.5           # die Turmwache oben nimmt nur so viel Schaden
+# 22. Chat (Wunsch Max, „C“): Arbeit vor der Mauer – Fischerhütte und Lehmstich am Bach draußen, Erz in den Grauen Klippen,
+# Begleitschutz durch Patrouillen
+var cost_fisherhut := 8            # Holz
+var cost_fisherhut_stone := 2
+var fisherhut_places := 2
+var fisherhut_seconds := 15.0      # s je Fisch und Arbeiter (Fischteich im Dorf: 2 Fisch alle 40 s)
+var cost_claystich := 6            # Holz
+var claystich_places := 2
+var claystich_seconds := 15.0      # s je Lehm und Arbeiter (Lehmgrube im Dorf: 30 s)
+var outwork_gap := 6.0             # m Mindestabstand zu anderen Gebäuden draußen
+var ore_chance := 0.35             # Graue Klippen: je abgebautem Stein so wahrscheinlich 1 Eisenerz dazu
+var escort_range := 12.0           # m – so nah muss eine Patrouille sein (Begleitschutz)
+var escort_speed := 0.25           # draußen mit Begleitschutz so viel schneller
+var escort_flee_hp := 0.5          # mit Begleitschutz fliehen Arbeiter draußen erst unter so viel Leben (sonst sofort)
 var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Balancing 30.11. wieder 3)
 var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (vorher 120)
 

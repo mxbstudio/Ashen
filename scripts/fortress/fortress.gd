@@ -460,6 +460,7 @@ func spendable(kind: String) -> int:
 
 
 var _chatter_t := 10.0
+var patrol_points: Array = []      # 22. Chat: wo gerade Patrouillen draußen unterwegs sind (Begleitschutz), 1× je s
 
 
 ## 22. Chat (Klänge): In der Freizeit unterhalten sich Bewohner, die beisammen stehen – Gemurmel, ab und zu Lachen.
@@ -529,6 +530,10 @@ func advance(dt: float) -> void:
 				if Sfx.audible(r.global_position):
 					message.emit("%s holt sich den neuen Bogen." % r.res_name)
 	_chatter_step(dt)
+	patrol_points.clear()
+	for r in residents:
+		if is_instance_valid(r) and r.state == ResidentScript.State.PATROL and r.is_exposed():
+			patrol_points.append(r.global_position)
 	# Feuerstellen: Bewohner bringen Holz, wenn eine bald leer ist
 	_courier_t += dt
 	if _courier_t >= 1.0:
@@ -1313,6 +1318,7 @@ const UNLOCKS := {
 	"brewery": [["field"], ["claypit"]], "meadow": [["field"]], "flax": [["field"]],
 	"charcoal": [["claypit"]], "pottery": [["claypit"]], "pigsty": [["claypit"]],
 	"outpost": [["tower"]],
+	"fisherhut": [["fishpond"]], "claystich": [["claypit"]],
 	"spikepit": [["tower"], ["sawmill"]], "snare": [["tower"], ["smelter"]], "pitch": [["tower"], ["charcoal"], ["sawmill"]],
 	"scarecrow": [["field", "flax"]],
 	"mine": [["sawmill"]], "weaver": [["sawmill"], ["flax", "sheepfold"]], "apiary": [["sawmill"]],
@@ -1328,8 +1334,8 @@ const UNLOCKS := {
 	"smokehouse": [["butcher"], ["saltworks"], ["claypit"]], "tannery": [["butcher"], ["saltworks"], ["claypit"]],
 }
 ## Reihenfolge im Baumenü: grob wie früher die Stufen (Abschnittstitel, Arten)
-const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "doghouse", "cemetery", "fishpond"]],
-		["Felder und Vieh", ["field", "barn", "granary", "henhouse", "meadow", "flax", "cattle", "pigsty", "sheepfold", "claypit"]],
+const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "doghouse", "cemetery", "fishpond", "fisherhut"]],
+		["Felder und Vieh", ["field", "barn", "granary", "henhouse", "meadow", "flax", "cattle", "pigsty", "sheepfold", "claypit", "claystich"]],
 		["Verteidigung", ["tower", "outpost", "guardhouse", "spikepit", "snare", "pitch", "scarecrow"]],
 		["Essen und Trinken", ["bakery", "brewery", "herbgarden", "alchemist", "butcher", "smokehouse", "dairy", "saltworks"]],
 		["Werkzeug und Bau", ["sawmill", "charcoal", "pottery", "mine", "smelter", "smithy", "quarry", "mill", "timber"]],
@@ -1340,7 +1346,7 @@ const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehous
 		"butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks",
 		"quarry", "mill", "tannery", "apiary", "church", "commons",
 		"orchard", "fishpond", "pottery", "festground", "doghouse", "herbgarden", "alchemist", "cemetery", "guardhouse", "outpost",
-		"spikepit", "snare", "pitch", "scarecrow"]
+		"spikepit", "snare", "pitch", "scarecrow", "fisherhut", "claystich"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
 
@@ -1384,7 +1390,7 @@ func _update_solid() -> void:
 	_solid.clear()
 	var m := 0.3                     # so viel Abstand halten sie zur Wand
 	for b in buildings:
-		if not b.built or b.has_cells() or b.kind == "garden" or b.kind == "claypit" or b.kind == "festground" \
+		if not b.built or b.has_cells() or b.kind == "garden" or b.kind == "claypit" or b.kind == "claystich" or b.kind == "festground" \
 				or BuildingScript.is_trap(b.kind):
 			continue   # Fallen: man läuft darüber
 		var fp: Vector2 = b.footprint() / 2.0
@@ -1502,6 +1508,32 @@ func _outpost_blocker(p: Vector3) -> String:
 	return ""
 
 
+## 22. Chat: Fischerhütte und Lehmstich – draußen, direkt am Bach (der Bach kommt vom Ostrand, ZoneDefs.STREAM_OUT).
+func _outwork_blocker(p: Vector3, kind: String) -> String:
+	if not kind_unlocked(kind):
+		return kind_needs_text(kind)
+	if p.x < OUTPOST_MIN.x or p.x > OUTPOST_MAX.x or p.z < OUTPOST_MIN.y or p.z > OUTPOST_MAX.y:
+		return "nur draußen vor der Mauer (nicht zu weit weg)"
+	var d := ZoneDefs.stream_out_dist(p)
+	if d > 3.6:
+		return "muss direkt an den Bach (draußen am Ostrand)"
+	if d < 2.0:
+		return "zu nah am Wasser"
+	for b in buildings:
+		if BuildingScript.is_outside_kind(b.kind) and not BuildingScript.is_trap(b.kind) \
+				and Vector2(b.position.x - p.x, b.position.z - p.z).length() < Config.outwork_gap:
+			return "zu nah an %s" % b.display_name()
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.6, 2.0, 2.4)
+	q.shape = box
+	q.transform = Transform3D(Basis(), p + Vector3(0, 1.0, 0))
+	q.collision_mask = 1
+	if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+		return "hier steht ein Baum oder Fels"
+	return ""
+
+
 ## Falle (18. Chat): draußen vor der Mauer, gern auf dem Weg zum Tor – nur nicht direkt davor (dort steht man am Tor).
 func _trap_blocker(p: Vector3, kind: String) -> String:
 	if not kind_unlocked(kind):
@@ -1533,6 +1565,8 @@ func _trap_blocker(p: Vector3, kind: String) -> String:
 func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
 	if kind == "outpost":
 		return _outpost_blocker(p)
+	if BuildingScript.is_outwork(kind):
+		return _outwork_blocker(p, kind)
 	if BuildingScript.is_trap(kind):
 		return _trap_blocker(p, kind)
 	var r := _rect_of(p)
@@ -1786,6 +1820,13 @@ func guard_count() -> int:
 func patrol_route() -> Array:
 	var out := []
 	var seen := {}
+	# 22. Chat (Begleitschutz): zuerst zu Fischerhütte und Lehmstich, wenn dort gerade jemand arbeitet
+	for b in buildings:
+		if BuildingScript.is_outwork(b.kind) and b.built:
+			for w in b.workers:
+				if is_instance_valid(w) and w.is_on_watch():
+					out.append(b.position + Vector3(-2.5, 0, 0))
+					break
 	for r in residents:
 		if r.has_zone_job() and not r.zone_id.begins_with("b:") and not seen.has(r.zone_id):
 			seen[r.zone_id] = true
@@ -2016,7 +2057,7 @@ func _assign_jobs() -> void:
 			"gatherer", "claypit", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"saltworks", "sheepfold", "flax", "mill", "quarry", "butcher", "smokehouse", "dairy", "weaver", "tannery", "apiary",
 			"orchard", "fishpond", "pottery", "herbgarden", "alchemist", "mushroom", "scrapyard", "workshop", "carts", "guardhouse", "outpost", "tower",
-			"cemetery"]:
+			"cemetery", "fisherhut", "claystich"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue
