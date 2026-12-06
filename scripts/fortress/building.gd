@@ -1148,6 +1148,9 @@ func improve() -> void:
 			_bar = null
 		input.clear()
 		incoming.clear()
+		for w in builders:
+			if is_instance_valid(w) and w.has_method("accomplish"):
+				w.accomplish(Config.pride_built)   # 24. Chat: geschafft – die Baustelle steht
 		builders.clear()
 	level += 1
 	built = true
@@ -1606,6 +1609,15 @@ func set_workers(list: Array[Node3D]) -> void:
 ## Läuft pro Sekunde in der Festung (auch beim "Zeitsprung" nach dem Tod).
 ## Jeder Bewohner hier arbeitet für sich. Gibt zurück, was produziert wurde: {"wood": n, "food": n}
 func advance(dt: float) -> Dictionary:
+	var out := _advance(dt)
+	if out.get("made", 0) > 0 or out.get("bows", 0) > 0:
+		for w in workers:   # 24. Chat: etwas hergestellt – wer mitgearbeitet hat, ist ein klein wenig stolz
+			if is_instance_valid(w) and not w.on_break and not w.is_carrying():
+				w.accomplish(Config.pride_work, true)
+	return out
+
+
+func _advance(dt: float) -> Dictionary:
 	var out := {"made": 0, "bows": 0}
 	if not built or workers.is_empty():
 		return out

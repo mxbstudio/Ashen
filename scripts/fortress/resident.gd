@@ -52,6 +52,8 @@ var mood := 60.0                    # Stimmung 0–100
 var bond_name := ""                 # mit wem verbunden ("" = niemand)
 var bond_kind := ""                 # "Geschwister" oder "Paar"
 var grief := 0.0                    # s Trauer übrig
+var pride := 0.0                    # 24. Chat: Stolz (Stimmung +, klingt ab) – siehe accomplish()
+var pride_cd := 0.0                 # s bis Arbeit wieder Stolz bringt
 # --- eigenes Leben (v0.4) ---
 var satiety := 80.0                 # Sättigung 0–100 (sinkt, Essen füllt auf)
 var energy := 100.0                 # Kraft 0–100 (sinkt im Wachsein, Schlaf füllt auf)
@@ -205,6 +207,7 @@ func setup_identity(d: Dictionary) -> void:
 	bond_name = d.get("bond", "")
 	bond_kind = d.get("bond_kind", "")
 	grief = float(d.get("grief", 0.0))
+	pride = float(d.get("pride", 0.0))
 	satiety = float(d.get("satiety", _rng.randf_range(45.0, 95.0)))   # verschieden satt -> essen nicht alle gleichzeitig
 	energy = float(d.get("energy", 100.0))
 	sleep_q = float(d.get("sleep_q", -1.0))
@@ -239,7 +242,7 @@ func setup_identity(d: Dictionary) -> void:
 func identity() -> Dictionary:
 	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
 	return {"name": res_name, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
-			"grief": grief, "hp": hp, "satiety": satiety, "energy": energy, "meals": meals.duplicate(), "combat": combat, "age": age,
+			"grief": grief, "pride": pride, "hp": hp, "satiety": satiety, "energy": energy, "meals": meals.duplicate(), "combat": combat, "age": age,
 			"pantry": pantry, "house_wood": house_wood, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
 			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "patrol_spear": patrol_spear, "potion": carried_potion, "wgear": wgear.keys(),
 			"dagger": [has_dagger, dagger_wood, dagger_stone],
@@ -324,6 +327,20 @@ func train(cat: String, sec: float) -> void:
 		var f := _fort()
 		if f and Sfx.audible(global_position):
 			f.message.emit("%s ist besser geworden: %s Stufe %d" % [res_name, SKILLS[cat], now])
+		accomplish(Config.pride_skill)   # 24. Chat: besser werden macht ein klein wenig stolz
+
+
+## 24. Chat (Wunsch Max): etwas geschafft (Arbeit oder Freizeit) bzw. besser geworden -> Stolz, die eigene
+## Stimmung steigt ein klein wenig (höchstens Config.pride_max, klingt langsam ab). work = gewöhnliche Arbeit,
+## die oft vorkommt: zählt höchstens alle Config.pride_work_cooldown s.
+func accomplish(amount: float, work := false) -> void:
+	if is_child() or amount <= 0.0:
+		return
+	if work:
+		if pride_cd > 0.0:
+			return
+		pride_cd = Config.pride_work_cooldown
+	pride = minf(pride + amount, Config.pride_max)
 
 
 ## Kurz für Menüs: "Bauen 2, Holz 1" (nur geübte Arten).
@@ -886,6 +903,7 @@ func _arrive_home() -> void:
 			var gave: Dictionary = fort.deposit({cargo_kind: cargo})
 			var n: int = gave[cargo_kind]
 			if n > 0:
+				accomplish(Config.pride_work, true)
 				_number("+%d %s" % [n, {"wood": "Holz", "food": "Nahrung", "stone": "Stein"}[cargo_kind]],
 						{"wood": Color(1, 0.75, 0.45), "food": Color(0.5, 1, 0.85), "stone": Color(0.8, 0.8, 0.9)}[cargo_kind])
 		cargo = 0
@@ -899,6 +917,7 @@ func _arrive_home() -> void:
 					parts.append("+%d %s" % [gave[k[0]], k[1]])
 			if not parts.is_empty():
 				_number(", ".join(parts), Color(1, 0.85, 0.55))
+				accomplish(Config.pride_work, true)
 	_release_depot()
 	_pick_home_target()
 
@@ -2041,6 +2060,7 @@ func _life_step(delta: float) -> void:
 				if f.garden_allowed(house):
 					house.make_garden()
 					f.message.emit("%s hat einen Garten am Haus angelegt." % res_name)
+					accomplish(Config.pride_free)
 				_after_act()
 		"garden":
 			if house == null or not house.garden:
@@ -2263,6 +2283,7 @@ func _dagger_step(delta: float, f: Node3D) -> void:
 		dagger_wood = 0
 		dagger_stone = 0
 		_number("Steindolch!", Color(1, 0.9, 0.5))
+		accomplish(Config.pride_free)
 		f.message.emit("%s hat sich einen Steindolch geschnitzt." % res_name)
 		_after_act()
 
