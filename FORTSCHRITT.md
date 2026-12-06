@@ -21,7 +21,9 @@ Bewohner (`hp_bar.gd` neuer optionaler Schild-Abschnitt, `resident.gd` `_update_
 an Grün, Balken auch bei vollem Leben sichtbar, solange ein Schild da ist. Übersteigen Leben + Schild das Maximum, wird
 der Balken auf die Summe gestaucht. Testskripte `tests/shield25.gd`, `tests/shot25.gd` (nicht im Git).
 Danach Max: Gebäudestufen sind doch schon abgeschafft → **Merkliste „Für eine spätere Etappe gemerkt“ aufgeräumt**
-(offen oben, erledigt unten). Dann **weitere Klänge**: Max gibt eine Gesamtzahl Splice-Credits frei.
+(offen oben, erledigt unten). **Leisten am Helden schmaler** (Max: „probehalber“): Leben/Laterne 11 → 6 px, Wahn 7 → 4 px
+(`Config.hero_bar_width`, Werte-Menü „Ansicht → Leisten am Helden: Breite“, 3–14). **16 neue Klänge** (Max: „Nutze gern
+die 48 Credits“) – Abschnitt „Neue Klänge (25. Chat)“ unten.
 
 **Geplant für den 25. Chat:** Zuerst Max' Rückmeldung (24. Chat und die offenen vom 22./23. Chat), kleine Korrekturen gleich
 erledigen, dann die nächste Etappe wählen. **Zuerst Max fragen:**
@@ -35,7 +37,7 @@ erledigen, dann die nächste Etappe wählen. **Zuerst Max fragen:**
   Wehrgang, Tränke) – Max' Rückmeldung fehlte im 24. Chat noch.
 **Offene Möglichkeiten danach** (siehe „Für eine spätere Etappe gemerkt“, im 25. Chat aufgeräumt): **Jede Partie anders**
 (groß, zuerst Entwurf), **Mehr Skills** (Entwurf), **Gegner-Feinschliff mit Zahlen** (nach Max' Test), **Balance-Durchlauf
-über 50 Nächte**, **weitere Klänge** (25. Chat begonnen), echte Grafik zum Schluss.
+über 50 Nächte**, echte Grafik zum Schluss. **Zuerst:** Max' Auswahl der neuen Klänge (Klang-Menü, „Auswahl kopieren“).
 
 **24. Chat (6.12.):** Max fragte, ob Gegner im Licht erscheinen – nachgesehen: nein. Herumstreifende Gegner
 (`enemy_spawner.gd`, `_find_spawn_point()`) erscheinen nur außerhalb jedes festen Lichts (Feuer, Fackeln, kleine
@@ -276,6 +278,24 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 **Erster Meilenstein = Etappen 1–5:** Ankunft an der Mauer spielbar (3 Trupps, getragene Waren, Stufe 1).
 Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/Stein, Gebäude, Zonen)
 übergangsweise weiter, damit jeder Build spielbar bleibt.
+
+### Neue Klänge (25. Chat, Wunsch Max)
+- **42 Splice-Credits** ausgegeben (Max hatte 48 freigegeben; das **Splice-Tageslimit** – 100 Downloads je 24 h, heute
+  nur noch 43 frei – ließ nicht mehr zu). Je Klang 3 Kandidaten, bei Schleuder, Leiter, Falle, Amboss, Hahn, Trinken 2.
+  Kandidat 1 = Claudes Favorit nach Beschreibung (Claude kann nicht hören!) → **Max wählt im Klang-Menü**, danach werden
+  die übrigen gelöscht (wie im 22. Chat). Quellen: `sounds/QUELLEN.md`. Alle Klang-Dateien zusammen jetzt ca. 2,6 MB.
+- **Wo sie spielen** (Standard-Lautstärke in Klammern):
+  Kriegshorn (−8) – Trupp bricht auf (`siege.gd`, höchstens alle 15 s) · Marschtrommel (−10, Schleife) – solange ein
+  Trupp anrückt, lauter je näher (`siege.marching_center()`, `sfx._loops_step`) · Zu Asche (−14) – jeder Gegner stirbt
+  (`enemy_base._die`) · Schleuder (−10) – statt „Schuss“ · Leiter (−4) – statt „Holz-Schlag“ · Boss-Brüllen (−4) –
+  Boss erscheint + ruft Kriecher (statt Grollen) · Falle (−6) – Stachelgrube/Fußangel · Segen (−8) – Schutzwall,
+  Handauflegen, Letzter Wall, Fackelträger (statt „Aufheben“) · Kette (−6) – Kettenhaken · Glut-Explosion (−8) –
+  Glutsaat, Aschesturm, Pechgraben · Chor (−6) – Morgengrauen (statt „Aufstieg“) · Amboss (−14) – Schmiede stellt ein
+  Stück fertig · Hahn (−12) – Arbeitstag beginnt · Heulen (−16) – nachts alle 40–90 s, im Dorf leiser · Trinken (−6) –
+  Trank (statt „Aufheben“) · Flüstern (−12) – mit dem Wahnsinns-Flüstern (statt leisem Grollen).
+- **Lücken:** „Zu Asche“ kommt in Belagerungen sehr oft – evtl. leiser stellen. Die Marschtrommel-Datei ist kein
+  nahtloser Loop (kleiner Sprung beim Wiederholen möglich). Getestet: alle Kandidaten laden, Trupp → Horn + Trommel
+  (Lautstärke steigt beim Anmarsch), Ultimate ohne Fehler (`tests/sound25.gd`, `tests/siege25.gd`, nicht im Git).
 
 ### Etappe 1 – Schauplatz Mauer (zum Testen)
 - **Die Mauer**: läuft über die ganze Kartenbreite (und sichtbar weit darüber hinaus), 12 m hoch, 3 m dick,
