@@ -2,3 +2,6 @@
 .godot/
 /build/
 *.tmp
+
+# Testskripte von Claude (bewusst nicht im Git)
+/tests/
