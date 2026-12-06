@@ -1560,6 +1560,8 @@ func _craft(amount: float) -> int:
 			break
 	if made > 0:
 		_update_label()
+		if o == "fisch":
+			Sfx.play_at("splash", global_position, 0.0, 0.12)   # 22. Chat: Fischer fängt einen Fisch
 	return made
 
 

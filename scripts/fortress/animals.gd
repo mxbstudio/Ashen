@@ -18,6 +18,8 @@ var _animals: Array = []           # [MeshInstance3D, Ziel (Vector3), Art, Warte
 var _counts := {}
 var _mats := {}
 var _rng := RandomNumberGenerator.new()
+var _call_t := 4.0                 # 22. Chat: bis ein Tier wieder einen Laut gibt
+const CALL := {"ochse": "cow", "kuh": "cow", "schaf": "sheep", "huhn": "hen", "schwein": "pig"}
 
 
 func _ready() -> void:
@@ -61,6 +63,12 @@ func _random_spot() -> Vector3:
 
 
 func _process(delta: float) -> void:
+	if not _animals.is_empty():
+		_call_t -= delta
+		if _call_t <= 0.0:
+			_call_t = _rng.randf_range(7.0, 16.0)
+			var a0: Array = _animals[_rng.randi() % _animals.size()]
+			Sfx.play_at(CALL.get(a0[2], "cow"), (a0[0] as Node3D).global_position, 0.0, 0.1)
 	for a in _animals:
 		var m: MeshInstance3D = a[0]
 		if a[3] > 0.0:

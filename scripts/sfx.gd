@@ -10,6 +10,7 @@ extends Node
 
 const RATE := 22050
 const VOICES := 10
+const FireScript := preload("res://scripts/fire.gd")
 const CHOICE_PATH := "user://mauer_klaenge2.json"   # 22. Chat: neue Datei – Max' Auswahl ist jetzt Standard (je Klang nur noch 1 Datei)
 const MAX_CANDIDATES := 3
 
@@ -37,7 +38,21 @@ const SOUNDS := [
 	["step", "Schritte", "Schritte des Helden", 1, -28.0],
 	["crow", "Krähe", "Aschkrähen fliegen ins Dorf", 1, -12.0],
 	["wind", "Nachtwind", "leise im Hintergrund, nachts und draußen lauter", 1, -24.0],
+	# 22. Chat: Tiere, Bewohner, Musik, Umgebung (Splice). Bei Schleifen und Musik heißt „Alt“ = aus.
+	["cow", "Kuh", "Rinder muhen ab und zu (Stall, Hain)", 1, -14.0],
+	["sheep", "Schaf", "Schafe blöken ab und zu", 1, -14.0],
+	["hen", "Huhn", "Hühner gackern ab und zu", 1, -16.0],
+	["pig", "Schwein", "Schweine grunzen ab und zu", 1, -14.0],
+	["murmur", "Gemurmel", "Bewohner unterhalten sich in der Freizeit", 1, -14.0],
+	["laugh", "Lachen", "Bewohner lachen (Gasthaus, Fest, Freizeit)", 1, -12.0],
+	["scream", "Schrei", "Bewohner flieht vor Gegnern", 1, -10.0],
+	["splash", "Platschen", "Fischer fängt einen Fisch", 1, -10.0],
+	["stream", "Bach", "Schleife: Plätschern nahe am Bach", 1, -12.0],
+	["crackle", "Feuerknistern", "Schleife: nahe an Feuern und Fackeln", 1, -12.0],
+	["musicday", "Musik (Tag)", "leise Musik am Tag (Alt = aus)", 1, -20.0],
+	["musicnight", "Musik (Nacht)", "düstere Musik nachts und bei Belagerungen (Alt = aus)", 1, -20.0],
 ]
+const LOOPS := ["wind", "stream", "crackle", "musicday", "musicnight"]   # laufen als Schleife
 
 var volume_db := -6.0
 var _streams := {}
@@ -49,6 +64,11 @@ var _players: Array[AudioStreamPlayer] = []
 var _preview: AudioStreamPlayer
 var _ambient: AudioStreamPlayer     # 21. Chat: Nachtwind als Schleife im Hintergrund
 var _ambient_src: AudioStream
+var _loop_players := {}             # 22. Chat: Schlüssel → Player (Musik 2D, Bach/Feuer 3D)
+var _loop_src := {}                 # Schlüssel → zuletzt gesetzte Quelle (damit nur bei Wechsel neu gestartet wird)
+var _loop_scan := 0.0
+var _fire_pos = null                # nächstes Feuer (Vector3) oder null
+var _fire_db := 0.0
 var _last := {}                     # gegen zu viele gleiche Klänge auf einmal
 var _next := 0
 const VOICES_3D := 12
@@ -99,8 +119,30 @@ func _ready() -> void:
 	_synth["step"] = _thump(0.05, 90.0, 0.25)
 	_synth["crow"] = _chirp(0.25, 760.0, 520.0)
 	_synth["wind"] = _wind_loop()
+	_synth["cow"] = _thump(0.6, 120.0, 0.5)
+	_synth["sheep"] = _chirp(0.35, 420.0, 380.0)
+	_synth["hen"] = _chirp(0.12, 900.0, 700.0)
+	_synth["pig"] = _thump(0.2, 140.0, 0.6)
+	_synth["murmur"] = _silence()
+	_synth["laugh"] = _arpeggio([330.0, 300.0, 280.0], 0.09)
+	_synth["scream"] = _chirp(0.35, 700.0, 500.0)
+	_synth["splash"] = _noise_hit(0.15, 0.5)
+	for k in ["stream", "crackle", "musicday", "musicnight"]:
+		_synth[k] = _silence()   # „Alt“ = aus
 	_ambient = AudioStreamPlayer.new()
 	add_child(_ambient)
+	for k in ["musicday", "musicnight"]:
+		var mp := AudioStreamPlayer.new()
+		add_child(mp)
+		_loop_players[k] = mp
+	for k in ["stream", "crackle"]:
+		var lp := AudioStreamPlayer3D.new()
+		lp.unit_size = 4.0
+		lp.max_distance = 18.0
+		lp.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		lp.panning_strength = 0.6
+		add_child(lp)
+		_loop_players[k] = lp
 	_load_candidates()
 	_load_choices()
 
@@ -226,8 +268,11 @@ func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if player == null or cam == null:
 		_ambient.stop()
+		for k in _loop_players:
+			_loop_players[k].stop()
 		return
 	_ambient_step(delta, player)
+	_loops_step(delta, player)
 	_listener.global_transform = Transform3D(cam.global_transform.basis, player.global_position + Vector3(0, 1.5, 0))
 	if not _listener.is_current():
 		_listener.make_current()
@@ -297,7 +342,88 @@ func _ambient_step(delta: float, player: Node3D) -> void:
 	_ambient.volume_db = move_toward(_ambient.volume_db, goal, delta * 8.0)
 
 
+## Eine Quelle als Schleife (Kopie, damit der Kandidat im Menü als Einzelklang bleibt).
+func _as_loop(src: AudioStream) -> AudioStream:
+	var st: AudioStream = src.duplicate()
+	if st is AudioStreamOggVorbis:
+		st.loop = true
+	elif st is AudioStreamWAV:
+		st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		st.loop_begin = 0
+		st.loop_end = st.data.size() / 2
+	return st
+
+
+## Schleife key auf Lautstärke goal (dB) bringen; startet/wechselt die Quelle bei Bedarf. goal <= -60: ausblenden.
+func _loop_to(key: String, goal: float, delta: float, rate := 8.0) -> void:
+	var p = _loop_players[key]
+	var src: AudioStream = _streams.get(key)
+	if src == null:
+		return
+	if _loop_src.get(key) != src:
+		_loop_src[key] = src
+		p.stream = _as_loop(src)
+		p.volume_db = -60.0
+		p.play()
+	if goal <= -59.0 and p.volume_db <= -59.0:
+		if p.playing:
+			p.stop()
+		return
+	if not p.playing:
+		p.play()
+	p.volume_db = move_toward(p.volume_db, goal, delta * rate)
+
+
+## 22. Chat: Musik (Tag/Nacht überblendet), Bach und Feuerknistern als Schleifen.
+func _loops_step(delta: float, player: Node3D) -> void:
+	var pp := player.global_position
+	# Musik: nachts oder bei einer Belagerung die düstere, sonst die ruhige
+	var siege := get_tree().get_first_node_in_group("siege")
+	var dark: bool = Lights.night > 0.5 or (siege != null and siege.get("active") == true)
+	var base := volume_db
+	_loop_to("musicday", base + _gain.get("musicday", 0.0) if not dark else -60.0, delta, 6.0)
+	_loop_to("musicnight", base + _gain.get("musicnight", 0.0) if dark else -60.0, delta, 6.0)
+	# Bach: Player an den nächsten Punkt des Bachs (drinnen und draußen)
+	var sp: Vector3 = ZoneDefs.stream_nearest(pp)
+	var bach: AudioStreamPlayer3D = _loop_players["stream"]
+	bach.global_position = sp + Vector3(0, 0.3, 0)
+	var dmp := WALL_DAMP if _inside(sp) != _inside(pp) else 0.0
+	_loop_to("stream", base + _gain.get("stream", 0.0) + 6.0 - dmp if sp.distance_to(pp) < 20.0 else -60.0, delta)
+	# Feuer: alle 0,5 s das nächste brennende Feuer (Lagerfeuer, Feuerstellen, Fackeln) suchen
+	_loop_scan -= delta
+	if _loop_scan <= 0.0:
+		_loop_scan = 0.5
+		_fire_pos = null
+		var best := 12.0
+		for src in Lights._sources:
+			if not is_instance_valid(src) or src.is_in_group("hero_lantern") or not src.has_method("get_light_radius"):
+				continue
+			var small: bool = src.is_in_group("torches") or src.is_in_group("small_torches") or src.is_in_group("outpost_torches")
+			if not (small or src.is_in_group("fire_pits") or src.get_script() == FireScript):
+				continue
+			if src.get_light_radius() <= 0.0:
+				continue
+			var d := src.global_position.distance_to(pp)
+			if d < best:
+				best = d
+				_fire_pos = src.global_position
+				_fire_db = -6.0 if small else 0.0
+	var crack: AudioStreamPlayer3D = _loop_players["crackle"]
+	if _fire_pos != null:
+		crack.global_position = _fire_pos + Vector3(0, 0.5, 0)
+		var dmp2 := WALL_DAMP if _inside(_fire_pos) != _inside(pp) else 0.0
+		_loop_to("crackle", base + _gain.get("crackle", 0.0) + 4.0 + _fire_db - dmp2, delta)
+	else:
+		_loop_to("crackle", -60.0, delta)
+
+
 # --- Klang-Erzeugung ---------------------------------------------------------
+
+func _silence() -> AudioStreamWAV:
+	var s := PackedFloat32Array()
+	s.resize(RATE / 4)
+	return _wav(s)
+
 
 ## Wind: gefiltertes Rauschen, das langsam an- und abschwillt (2 s, nahtlos wiederholbar).
 func _wind_loop() -> AudioStreamWAV:

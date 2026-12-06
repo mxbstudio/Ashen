@@ -597,6 +597,8 @@ func _flee_from(enemy: Node3D) -> void:
 		x = clampf(x, -12.0, 12.0)
 	_path.append(Vector3(x, 0, 23.0))
 	activity = "flieht ins Dorf" if outside else "flieht vor den Eindringlingen"
+	if randf() < 0.5:
+		Sfx.play_at("scream", global_position, 0.0, 0.1)   # 22. Chat
 
 
 func _process(delta: float) -> void:

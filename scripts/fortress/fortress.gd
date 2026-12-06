@@ -459,6 +459,36 @@ func spendable(kind: String) -> int:
 	return 0
 
 
+var _chatter_t := 10.0
+
+
+## 22. Chat (Klänge): In der Freizeit unterhalten sich Bewohner, die beisammen stehen – Gemurmel, ab und zu Lachen.
+func _chatter_step(dt: float) -> void:
+	_chatter_t -= dt
+	if _chatter_t > 0.0:
+		return
+	_chatter_t = randf_range(9.0, 18.0)
+	if phase() == "night":
+		return
+	var cands := residents.filter(func(r): return is_instance_valid(r) and r.state == ResidentScript.State.LIFE \
+			and not String(r.activity).contains("schläft"))
+	if cands.is_empty():
+		return
+	var r: Node3D = cands[randi() % cands.size()]
+	var near := 0
+	for o in cands:
+		if o != r and o.global_position.distance_to(r.global_position) < 5.0:
+			near += 1
+	if near == 0:
+		if randf() < 0.15:
+			Sfx.play_at("laugh", r.global_position, -4.0, 0.15)
+		return
+	if randf() < 0.35:
+		Sfx.play_at("laugh", r.global_position, 0.0, 0.15)
+	else:
+		Sfx.play_at("murmur", r.global_position, minf(near, 4) * 1.0 - 3.0, 0.05)
+
+
 func _process(delta: float) -> void:
 	if _fire_dead:
 		return
@@ -498,6 +528,7 @@ func advance(dt: float) -> void:
 			for r in got:
 				if Sfx.audible(r.global_position):
 					message.emit("%s holt sich den neuen Bogen." % r.res_name)
+	_chatter_step(dt)
 	# Feuerstellen: Bewohner bringen Holz, wenn eine bald leer ist
 	_courier_t += dt
 	if _courier_t >= 1.0:
