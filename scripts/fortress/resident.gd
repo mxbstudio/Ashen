@@ -235,7 +235,7 @@ func setup_identity(d: Dictionary) -> void:
 	pantry = float(d.get("pantry", 0.0))
 	house_wood = int(d.get("house_wood", 0))
 	hp = float(d.get("hp", max_hp()))
-	_hp_bar.set_fraction(hp / max_hp())
+	_update_hp_bar()
 	_update_size()
 
 
@@ -497,6 +497,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		var a := minf(_shield, amount)
 		_shield -= a
 		amount -= a
+		_update_hp_bar()
 		if _shield_thorns > 0.0 and _from != null and is_instance_valid(_from) and _from.is_in_group("enemies"):
 			_from.take_damage(a * _shield_thorns, self)
 		if amount <= 0.0:
@@ -511,7 +512,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	_flash = 0.12
 	Sfx.play_at("hurt", global_position, -8.0)
 	_number(str(roundi(amount)), Color(1, 0.35, 0.3))
-	_hp_bar.set_fraction(hp / max_hp())
+	_update_hp_bar()
 	mood = maxf(mood - (4.0 if has_trait("aengstlich") else 2.0), 0.0)
 	if hp <= 0.0:
 		var fort := get_tree().get_first_node_in_group("fortress")
@@ -717,7 +718,7 @@ func _home(delta: float) -> void:
 	if hp < max_hp():
 		var rate := Config.resident_heal_per_second * (0.5 if has_trait("kraenklich") else 1.0)
 		hp = minf(hp + rate * delta, max_hp())
-		_hp_bar.set_fraction(hp / max_hp())
+		_update_hp_bar()
 	_wait -= delta
 	if _wait <= 0.0 and _wants_arrow_trip() and not is_exposed():
 		_path_to(_fort().stockpile.drop_spot(_rng))
@@ -1661,7 +1662,7 @@ func ally_heal(amount: float) -> void:
 	if h <= 0.0:
 		return
 	hp += h
-	_hp_bar.set_fraction(hp / max_hp())
+	_update_hp_bar()
 	_number("+%d" % roundi(h), Color(0.4, 1, 0.5))
 
 
@@ -1669,14 +1670,25 @@ func ally_shield(amount: float, t: float, thorns: float) -> void:
 	_shield = maxf(_shield, amount)
 	_shield_t = t
 	_shield_thorns = thorns
+	_update_hp_bar()
 	_number("Schild", Color(0.55, 0.8, 1.0))
 
 
 func _ally_step(delta: float) -> void:
 	_rally_t -= delta
 	_shield_t -= delta
-	if _shield_t <= 0.0:
+	if _shield_t <= 0.0 and _shield > 0.0:
 		_shield = 0.0
+		_update_hp_bar()
+
+
+## Lebensbalken mit weißem Schild (25. Chat): Schild zählt wie zusätzliches Leben;
+## übersteigen Leben + Schild das Maximum, wird der Balken auf die Summe gestaucht.
+func _update_hp_bar() -> void:
+	if _hp_bar == null:
+		return
+	var total := maxf(max_hp(), hp + _shield)
+	_hp_bar.set_fraction(hp / total, _shield / total)
 
 
 func _fort() -> Node3D:
@@ -1991,7 +2003,7 @@ func _life_step(delta: float) -> void:
 	if not is_exposed() and hp < max_hp():
 		var rate := Config.resident_heal_per_second * (0.5 if has_trait("kraenklich") else 1.0)
 		hp = minf(hp + rate * delta, max_hp())
-		_hp_bar.set_fraction(hp / max_hp())
+		_update_hp_bar()
 	var f := _fort()
 	match _act:
 		"eat":
@@ -2658,7 +2670,7 @@ func _try_potion() -> void:
 	_potion_cd_until = now + Config.resident_potion_cd
 	var h := max_hp() * Config.resident_potion_heal
 	hp = minf(hp + h, max_hp())
-	_hp_bar.set_fraction(hp / max_hp())
+	_update_hp_bar()
 	_number("+%d Heiltrank" % roundi(h), Color(0.4, 1, 0.5))
 	Sfx.play_at("pickup", global_position, -6.0)
 

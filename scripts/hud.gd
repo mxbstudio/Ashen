@@ -301,12 +301,20 @@ func _draw_player_bars(font: Font) -> void:
 	var bh := h * 0.85
 	var gap := maxf(h * 0.42, 34.0)
 	# Leben links
-	var hf: float = player.health / player.max_hp()
+	# 25. Chat: Schutzwall-Schild weiß oben auf dem Leben – wie zusätzliches Leben;
+	# übersteigen Leben + Schild das Maximum, wird der Balken auf die Summe gestaucht.
+	var sh: float = player.shield_left()
+	var total: float = maxf(player.max_hp(), player.health + sh)
+	var hf: float = player.health / total
 	var hcol := Color(0.9, 0.22, 0.2)
-	if hf < 0.25:
+	if player.health / player.max_hp() < 0.25:
 		hcol = hcol.lerp(Color(1, 0.6, 0.5), 0.5 + 0.5 * sin(_t * 9.0))
-	_vbar(Rect2(feet.x - gap - 11, top, 11, bh), hf, hcol)
-	var hs := str(ceili(player.health))
+	var hr := Rect2(feet.x - gap - 11, top, 11, bh)
+	_vbar(hr, hf, hcol)
+	if sh > 0.0:
+		var sf := clampf(sh / total, 0.0, 1.0 - hf)
+		draw_rect(Rect2(hr.position.x, hr.end.y - hr.size.y * (hf + sf), hr.size.x, hr.size.y * sf), Color(1, 1, 1, 0.95))
+	var hs := str(ceili(player.health)) + ("+%d" % ceili(sh) if sh >= 0.5 else "")
 	var hw := font.get_string_size(hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	draw_string_outline(font, Vector2(feet.x - gap - 5 - hw / 2.0, top - 6), hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.8))
 	draw_string(font, Vector2(feet.x - gap - 5 - hw / 2.0, top - 6), hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.6, 0.55))

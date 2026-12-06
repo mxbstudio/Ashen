@@ -15,6 +15,12 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
+**25. Chat (6.12.):** Max: Schild von „Schutzwall“ (Skill „Wall“) auf die Lebensleiste – wie zusätzliches Leben, nur
+weiß. Gebaut: Held (`hud.gd`, Balken links an der Figur) – weißer Abschnitt oben auf dem roten Leben, Zahl „70+30“;
+Bewohner (`hp_bar.gd` neuer optionaler Schild-Abschnitt, `resident.gd` `_update_hp_bar()`) – weißer Abschnitt rechts
+an Grün, Balken auch bei vollem Leben sichtbar, solange ein Schild da ist. Übersteigen Leben + Schild das Maximum, wird
+der Balken auf die Summe gestaucht. Testskripte `tests/shield25.gd`, `tests/shot25.gd` (nicht im Git).
+
 **Geplant für den 25. Chat:** Zuerst Max' Rückmeldung (24. Chat und die offenen vom 22./23. Chat), kleine Korrekturen gleich
 erledigen, dann die nächste Etappe wählen. **Zuerst Max fragen:**
 - **Trupps:** Sieht man sie kommen (Augen im Dunkeln, dann im Fackellicht)? Fühlt sich der Anmarsch gut an, zu lang/zu kurz
