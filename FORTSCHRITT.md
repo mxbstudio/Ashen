@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand (28. Chat, 7.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 28. Chat: Gegner weichen Hindernissen aus, dann **Verschlanken** nach Max' Liste (siehe „28. Chat“ unten). Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–26) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
+**Stand (28. Chat, 7.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 28. Chat: Gegner weichen Hindernissen aus, dann **Verschlanken** nach Max' Liste – Teil A und das Entfernen aus Teil B sind fertig; die neuen Mechaniken (Farm, Bäckerei-Mühle, Haus-Reihe, größere Kirche) folgen im 29. Chat. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–26) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,21 +15,20 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Geplant für den 28. Chat: Max' Rückmeldung zu Build #245, dann Blender-Modelle weiter** (Stand: Ende 27. Chat).
-- **Zuerst Max fragen, wie #245 wirkt:** Hauptzug lang genug? (Werte-Menü „Zug: Abstand der Reihen“, „Zug: Angreifer
-  je Reihe“, „Zug: höchstens Angreifer gleichzeitig“), Mauer-Durchsicht jetzt ok? Heilerstube/Heiler sinnvoll
-  (Kosten, Heilmenge, wie oft)? Ruckelt es am Handy mit bis zu 40 Angreifern?
-- **Danach (Vorschlag, Max wählt):** 1) weitere Blender-Modelle: Schildträger, Schleuderer, Brecher, Krähe,
-  Rottenführer/Boss; 2) Bewohner (inkl. Heiler mit eigener Tasche/Kräutern) und Waren; 3) Gebäude grob.
-  Pipeline: `tools/blender/` (LIESMICH), Einbau über `scripts/blender_model.gd` (`BlenderModel.make`).
-- **Midjourney → 3D (Max' Frage, offen):** kostenlos per Code nur mit Bild-zu-3D-Modellen wie TripoSR/TRELLIS/Hunyuan3D
-  (Hugging Face). Dafür müsste Max im Container-Netz `huggingface.co` freigeben; ohne Grafikkarte dauert es lange und
-  die Ergebnisse brauchen Nacharbeit (zu viele Dreiecke, verwaschene Farben). Alternative: Max erzeugt das 3D-Modell
-  selbst auf einer Website (z. B. Tripo, Meshy – Gratis-Kontingent) und schickt die glb-Datei, ich baue sie ein.
-- **Angriffsformen** (Zange, Plünderzug, Schützenjagd, Ramm, Schwarm) sind nur abgeschaltet (`Config.siege_forms`) –
-  bei Bedarf wieder an.
-- Testszene für Bilder: `tests/shot27.tscn` + `tests/shot27.gd` (nicht im Git; Orte `tor`, `lager`, `feuer`, `zug`,
-  `heil`, `z-16` …) – siehe 27. Chat unten, bei Bedarf neu anlegen.
+**Geplant für den 29. Chat: Verschlanken Teil B – die NEUEN Mechaniken** (Stand: Ende 28. Chat, alles Gestrichene ist raus).
+- **Zuerst Max fragen, wie der Build wirkt** (fehlt etwas Wichtiges? hakt die Warenkette Häute → Gerberei → Leder?).
+- **Farm** statt Getreidefeld + Scheune: ein Gebäude legt bis zu **4 Felder** um sich herum an, die Bauern säen/ernten
+  dort und die Farm liefert **Getreide** direkt (keine Garben/Scheune mehr). Saatgut prüfen (weiter nötig?).
+- **Bäckerei mit Mühlen-Ausbau:** Stufe 1 backt langsam direkt aus Getreide (so ist es jetzt), Ausbau „Mühle“ →
+  Getreide → Mehl → Brot, schneller/mehr Brot. (Wassermühle als eigenes Gebäude ist weg.)
+- **Haus-Reihe:** Unterstand (4 Plätze) → Hütte (5) → Fachwerkhaus (6) – jedes direkt baubar **oder** aus dem
+  vorherigen ausbaubar (Kosten nur die Differenz).
+- **Kirche größer** (Modell/Fläche).
+- **Boss-Beute** ist schon drin (Rottenführer 25 %, große Bosse 50 %, Verlorene nichts) – nur im Spiel prüfen.
+- Danach: Blender-Modelle weiter (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; Pipeline `tools/blender/`).
+- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/slim28.tscn` (alle Gebäude bauen, Zeit laufen lassen,
+  Belagerung, Boss-Beute), `tests/loadall.tscn` (alle Skripte laden). **Achtung:** fehlende `Config.xxx` meldet der
+  Ladetest nicht – dafür das Python-Prüfskript (alle `Config.`-Namen gegen `config.gd` abgleichen).
 
 **28. Chat (7.12.):** Max: „Die Monster bleiben manchmal an Bäumen, Feuerstellen, Steinen oder sonstigen Dingen hängen.“
 - **Ursache:** Gegner laufen geradeaus aufs Ziel. Trifft einer ein rundes Hindernis genau mittig, rutscht er nicht
@@ -55,6 +54,33 @@
   nutzt weiter die alten Formen, bis er ein eigenes Modell bekommt.
 - **Abgeschaltete Optik-Schalter entfernt**: „Look: Ranken“, „Kein Schleier, wenn Held im Licht“ (#201).
 - **`FORTSCHRITT.md` ausgemistet**: 2.900 → ~220 Zeilen; Altes in `docs/FORTSCHRITT_ARCHIV.md`.
+
+**Verschlanken, Teil B – Entfernen** (28. Chat, Max' Liste; Spielstände egal, Max fängt neu an):
+- **Held:** Tränke, Alchemist und Talente ganz weg (Max überlegt sich Ersatz). Talismane, Runen/Runenwörter,
+  Schmiede-Ausrüstung und Skills bleiben. Kräutergarten bleibt (für die Heiler).
+- **Beute:** Runen und Talismane nur noch von Bossen (`rune_drops.gd`): Rottenführer **25 %**, Nacht-Bosse und Hauptmann
+  **50 %** (`loot_mini_chance`, `loot_boss_chance`); Treffer = halb/halb Talisman (falls noch einer fehlt) oder Rune
+  (Rottenführer mittel, große Bosse selten). Normale Gegner, Verlorene, Ruinen und das Ereignis „Amulett“ geben nichts mehr.
+- **Weg:** Schreine, Runensteine, Leuchtfeuer (+ Schnellreise; die Zone dort heißt jetzt „Mittelfeld“ mit Fackelpfahl),
+  Hundehütte/Hund (die Warnung bleibt: „Die Wache ruft – sie kommen!“ 5 s vorher, `watch_warning`), Fallen,
+  Vogelscheuche, Sturmleitern, Lehmgrube, Lehmstich, Salzsiederei, Räucherkammer, Milchkammer, Wassermühle,
+  Kornspeicher (Getreide-Platz wächst jetzt mit dem Vorratslager), Imkerei, Schlachter, Gemeinschaftslager, Wiese,
+  Flachsfeld, Weberei, Töpferei, Alchemist.
+- **Waren weg:** Lehm, Salz, Flachs, Wolle, Räucherfleisch, Käse, Honig, Mehl, Heu, Mist, Pflug, Töpfe, Mühlsteine, Tränke.
+- **Statt Lehm Stein:** Rinderstall, Schweinestall, Brauerei, Köhlerei, Rennofen (12 Stein), Fachwerkhaus, Gerberei.
+- **Ställe** brauchen kein Futter. Rinderstall: Milch, Fleisch, Häute · Schweinestall: Fleisch, Häute · Hühnerstall:
+  Eier · **Schafstall bleibt** und liefert **Stoff** direkt. Überzählige Tiere schlachtet der Stall selbst
+  (`butcher_seconds`), außer Hühner. **Gerberei:** 2 Häute → 2 Leder.
+- **Bäckerei** backt (langsam) direkt aus Getreide (Mühlen-Ausbau kommt im nächsten Chat).
+- **Essen:** alle Sorten sättigen gleich (Gemüse heilt nicht mehr, Milch lässt Kinder nicht schneller wachsen); Abwechslung
+  (3+ Sorten in den letzten 5 Mahlzeiten) gibt **+3 Energie je Stufe und Mahlzeit** (`diet_energy`) statt Tempo/Stimmung.
+  Vielfalt im Lager zählt nicht mehr. Stimmung (mit Trauer, Stolz), Übung, Energie, Eigenschaften bleiben.
+- **Werte-Menü** auf **44 Werte** gekürzt (Ansicht, Held, Start, Bewohner, Waren, Belagerung, Sicht) – alle anderen
+  Werte stehen weiter in `config.gd` und können bei Bedarf wieder ins Menü.
+- Klänge Hund, Leiter, Falle, Trinken gelöscht (Dateien + `sounds/QUELLEN.md`).
+- **Lücken:** Die verborgenen Runen gab es nur an Runensteinen – sie sind vorerst nicht mehr zu finden (Runen werden
+  ohnehin neu gestaltet). Getreidefeld + Scheune bleiben bis zur Farm im nächsten Chat. Häuser/Wohnplätze unverändert
+  bis zur Haus-Reihe. Alte Spielstände laden, verlieren aber gestrichene Waren/Gebäude.
 
 **27. Chat (6.12.):** Stilprobe Blender gebaut (nur Bilder, Spiel unverändert): **Held** A Aschenritter / B Laternenträger
 in Kapuze / C Wächter mit Schild, **Verlorener** A Der Ausgezehrte / B Der Gefallene / C Der Aschekoloss, **Warenkiste**
@@ -208,8 +234,11 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Jede Partie anders** (Max): zufällige Karte, klares Ziel, Fortschritt zwischen Partien (Herkünfte, „Asche“ zum
   Freischalten). Groß – zuerst Entwurf, eigener Chat. (Karte größer ist erledigt, zufällig noch nicht.)
 - **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“). 11 neue + Ultimate kamen im 20. Chat – weitere nach Entwurf.
-- **Feinschliff der Gegner mit Zahlen** (Rest der „kleineren Punkte“ aus dem 17./18. Chat): Schleuderer, Brecher,
-  Krähen/Vogelscheuche, Sturmleitern, Fallen, Trupps – erst nach Max' Test.
+- **Feinschliff der Gegner mit Zahlen**: Schleuderer, Brecher, Krähen, Trupps – erst nach Max' Test.
+- **Midjourney → 3D** (Max' Frage, 27. Chat): per Code nur mit Bild-zu-3D (TripoSR/TRELLIS/Hunyuan3D, braucht
+  `huggingface.co` im Container-Netz, langsam ohne Grafikkarte) – oder Max erzeugt das Modell auf Tripo/Meshy und schickt die glb.
+- **Ersatz für die Talente** (Max, 28. Chat: „dafür überlege ich mir etwas anderes“).
+- **Runen neu gestalten** (Max, 28. Chat: „möchte ich in Zukunft etwas anders gestalten“).
 - **Balance-Durchlauf über 50 Nächte** (Claude-Vorschlag): passen Essen, Holz, Belagerungen und Bosse über die ganze Partie?
 - **Weitere Klänge (Splice)**: Max (25. Chat) – ja, Max gibt eine Gesamtzahl an Credits frei, nicht jeden Klang einzeln.
   Lizenz: Max hat entschieden, die Dateien trotz öffentlichem Repo in `sounds/` abzulegen (kleines Restrisiko).

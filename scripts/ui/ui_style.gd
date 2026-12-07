@@ -75,7 +75,7 @@ static func is_phone() -> bool:
 
 ## Tasten-Hinweis für den PC, z. B. "  [E]" (am Handy leer).
 ## Menü-Knöpfe in einer Reihe direkt über der Erfahrungsleiste (Wunsch Max, dreizehnter Chat):
-## 0 Leiste umbauen · 1 Bewohner · 2 Lager · 3 Bauen · 4 Talente. Gibt Lage und Größe des Knopfs zurück.
+## 0 Leiste umbauen · 1 Bewohner · 2 Lager · 3 Bauen · 4 Ausrüstung. Gibt Lage und Größe des Knopfs zurück.
 static func menu_row(vp: Vector2, i: int) -> Rect2:
 	var col := column(vp)
 	var gap := 6.0

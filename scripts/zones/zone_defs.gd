@@ -1,18 +1,17 @@
 ## Die Zonen draußen (nur Daten, keine Logik).
 ## Jede Zone hat einen Platz für einen Fackelpfahl und ein paar Fundstellen in seinem Lichtkreis.
-## Die Zone "Leuchtfeuer" nutzt das vorhandene Leuchtfeuer statt eines Fackelpfahls.
 ## Später (Etappe 2) arbeiten Bewohner nur in Zonen, die hell sind.
 class_name ZoneDefs
 extends RefCounted
 
-## name: Anzeigename · torch: Platz des Fackelpfahls (null = Leuchtfeuer-Zone)
+## name: Anzeigename · torch: Platz des Fackelpfahls 
 ## center: Mitte der Zone · trees/rocks: so viele Bäume/Felsen liegen zusätzlich rund um die Mitte · food: Pilzstellen
 const ZONES := [
 	{"id": "west", "name": "Westsenke", "torch": Vector3(-17, 0, -25), "center": Vector3(-17, 0, -25),
 		"trees": 6, "rocks": 2, "food": [Vector3(-15, 0, -20), Vector3(-21, 0, -21)]},
 	{"id": "east", "name": "Osthain", "torch": Vector3(18, 0, -27), "center": Vector3(18, 0, -27),
 		"trees": 6, "rocks": 2, "food": [Vector3(22, 0, -23), Vector3(14, 0, -23)]},
-	{"id": "beacon", "name": "Leuchtfeuer", "torch": null, "center": Vector3(0, 0, -50),
+	{"id": "mitte", "name": "Mittelfeld", "torch": Vector3(0, 0, -50), "center": Vector3(0, 0, -50),
 		"trees": 6, "rocks": 2, "food": [Vector3(-6, 0, -54), Vector3(-5, 0, -46)]},
 	{"id": "moor", "name": "Pilzmoor", "torch": Vector3(-20, 0, -62), "center": Vector3(-20, 0, -62),
 		"trees": 6, "rocks": 2, "food": [Vector3(-23, 0, -66), Vector3(-16, 0, -65), Vector3(-24, 0, -59)]},

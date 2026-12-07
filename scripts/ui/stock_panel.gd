@@ -93,8 +93,8 @@ func _rebuild() -> void:
 			_box.add_child(_row(r[0], r[1]))
 	_animal_rows()
 	# Etappe 9: Vielfalt, Kleidung, Kirche – was die Stimmung hebt
-	var mood := ["Essen: %d Sorten im Lager · Abwechslung im Schnitt %.1f/%d (ab %d Sorten schneller und zufriedener)" % [
-			fortress.food_variety(), fortress.diet_average(), Config.diet_meals, Config.diet_free + 1]]
+	var mood := ["Abwechslung im Schnitt %.1f/%d (ab %d Sorten etwas mehr Energie)" % [
+			fortress.diet_average(), Config.diet_meals, Config.diet_free + 1]]
 	if fortress.clothed["stoff"] or fortress.clothed["leder"]:
 		mood.append("gut gekleidet: %s" % " und ".join((["Stoff"] if fortress.clothed["stoff"] else [])
 				+ (["Leder"] if fortress.clothed["leder"] else [])))
@@ -103,10 +103,6 @@ func _rebuild() -> void:
 	if fortress.feast_t > 0.0:
 		mood.append("Dorffest +%d (noch %.1f Tage)" % [int(Config.feast_mood), fortress.feast_t / Config.day_length])
 	_box.add_child(UiStyle.label(" · ".join(mood), 22, Color(1.0, 0.9, 0.7, 0.85)))
-	if fortress.amount("toepfe") > 0.0 or fortress.has_built("pottery"):
-		_box.add_child(UiStyle.label("Töpfe: %d von %d – Fleisch, Milch, Fisch und Obst verderben %d %% langsamer" % [
-				int(fortress.amount("toepfe")), ceili(fortress.residents.size() * Config.pots_per_resident),
-				roundi(Config.pots_spoil_cut * fortress.pots_share() * 100)], 22, Color(1.0, 0.9, 0.7, 0.85)))
 	_feast_row()
 	var away: Dictionary = fortress.goods_outside_stock()
 	if not away.is_empty():
@@ -123,8 +119,7 @@ func _rebuild() -> void:
 		if r.is_carrying():
 			carriers += 1
 	_box.add_child(UiStyle.label("Träger unterwegs: %d" % carriers, 22, Color(0.8, 0.9, 1.0, 0.8)))
-	_box.add_child(UiStyle.label("Gegessen wird zuerst, was schnell verdirbt – Getreide zuletzt. Fleisch, Milch und Fisch verderben langsam, "
-			+ "Räucherfleisch und Käse halten. "
+	_box.add_child(UiStyle.label("Gegessen wird zuerst, was schnell verdirbt – Getreide zuletzt. Fleisch, Milch, Fisch und Obst verderben langsam. "
 			+ "Ohne Werkzeug geht jede Arbeit nur halb so schnell.", 20, Color(1, 1, 1, 0.55)))
 	UiStyle.pass_touch(_box)
 
@@ -145,7 +140,7 @@ func _feast_row() -> void:
 		_box.add_child(UiStyle.label(why, 20, Color(1, 1, 1, 0.55)))
 
 
-## Tiere (Etappe 7): wie viele, wie viele im Stall – und Schlachten (gibt Fleisch, fehlt aber später bei Zucht und Pflug).
+## Tiere (Etappe 7): wie viele, wie viele im Stall – und Schlachten (gibt Fleisch, fehlt aber später bei der Zucht).
 func _animal_rows() -> void:
 	if fortress.herd_total() <= 0:
 		return
@@ -171,10 +166,7 @@ func _animal_rows() -> void:
 			_rebuild())
 		row.add_child(b)
 		_box.add_child(row)
-	var tip := "Tiere als Reserve: Schlachten hilft jetzt, fehlt später bei Zucht und Pflug."
-	if fortress.amount("pflug") >= 1.0:
-		tip += " Pflug: " + ("Ochsen pflügen – Felder gehen doppelt so schnell." if fortress.plow_factor() < 1.0
-				else "braucht satte Ochsen im Rinderstall.")
+	var tip := "Tiere als Reserve: Schlachten hilft jetzt, fehlt später bei der Zucht. Überzählige Tiere schlachten die Ställe selbst."
 	_box.add_child(UiStyle.label(tip, 20, Color(1, 1, 1, 0.55)))
 
 
@@ -202,7 +194,6 @@ func _amount_text(id: String, n: float) -> String:
 	match id:
 		"holz": return "%d / %d" % [int(n), fortress.wood_cap()]
 		"stein": return "%d / %d" % [int(n), fortress.stone_cap()]
-		"heu": return "%d / %d" % [int(n), Config.hay_cap]
 	return str(int(n))
 
 

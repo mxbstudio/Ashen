@@ -27,7 +27,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact") and not get_tree().paused:
 		_press_first(["TorchButton", "BuildButton"])
 	elif event.is_action_pressed("interact2") and not get_tree().paused:
-		_press_first(["ClimbButton", "TravelButton"])
+		_press_first(["ClimbButton"])
 	elif event.is_action_pressed("gate_upgrade") and not get_tree().paused:
 		_press_first(["GateButton"])
 	elif event.is_action_pressed("menu_bar"):

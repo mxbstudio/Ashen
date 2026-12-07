@@ -9,7 +9,7 @@
 ##   dmg Schaden-Anteil · haste kürzere Angriffszeit · speed Laufen · hp Leben · armor weniger erlittener Schaden
 ##   regen Leben/s · kill_heal Leben je Kill · kill_lantern s Laterne je Kill · kill_calm Wahn weniger je Kill
 ##   boss mehr Schaden gegen Bosse · gate_dmg mehr Schaden nahe am Tor · burn Brand (Schaden/s) · calm Wahn steigt langsamer
-##   wick s Laterne · light/dark/klang mehr Schaden dieser Skills · mend Labung heilt mehr · potion Tränke heilen mehr
+##   wick s Laterne · light/dark/klang mehr Schaden dieser Skills · mend Labung heilt mehr
 ##   shine Lichtradius der Laterne · thorns Schaden an Angreifern · ally Verbündete in der Nähe greifen schneller an
 ##   gate_guard Tor nimmt weniger Schaden, wenn der Held nah ist · mad_dmg/mad_armor nur ab Wahn 25
 ##   dark_lantern_dmg/dark_lantern_armor nur bei leerer Laterne · lantern_slow Laterne brennt langsamer
@@ -45,7 +45,7 @@ const DEFS := {
 			"glyph": [[0.2, 0.0, 0.2, 1.0], [0.8, 0.0, 0.8, 1.0], [0.2, 0.0, 0.8, 0.0], [0.5, 0.35, 0.5, 1.0]]},
 	"hall": {"name": "Hall", "tier": 2, "a": {"klang": 0.15}, "s": {"ally": 0.1},
 			"glyph": [[0.15, 0.0, 0.15, 1.0], [0.15, 0.2, 0.55, 0.0], [0.15, 0.55, 0.55, 0.35], [0.85, 0.0, 0.85, 1.0]]},
-	"quell": {"name": "Quell", "tier": 2, "a": {"mend": 0.3}, "s": {"potion": 0.2},
+	"quell": {"name": "Quell", "tier": 2, "a": {"mend": 0.3}, "s": {"mend": 0.2},
 			"glyph": [[0.5, 0.0, 0.5, 1.0], [0.15, 0.6, 0.5, 1.0], [0.85, 0.6, 0.5, 1.0]]},
 	"morgen": {"name": "Morgen", "tier": 3, "a": {"light": 0.2}, "s": {"shine": 0.15},
 			"glyph": [[0.15, 0.0, 0.85, 1.0], [0.85, 0.0, 0.15, 1.0], [0.15, 0.0, 0.15, 1.0], [0.85, 0.0, 0.85, 1.0]]},
@@ -99,7 +99,7 @@ const WORDS := {
 	"sturmschritt": {"name": "Sturmschritt", "slot": "schuhe", "runes": ["flink", "flink"],
 			"fx": {"speed": 0.15, "rush": 0.3}},
 	"quellgang": {"name": "Quellgang", "slot": "schuhe", "runes": ["quell", "morgen"],
-			"fx": {"potion": 0.3, "regen": 0.4}},
+			"fx": {"mend": 0.3, "regen": 0.4}},
 }
 
 
@@ -190,7 +190,6 @@ static func _one(k: String, v: float) -> String:
 		"dark": return "Dunkle Skills +%d %%" % p
 		"klang": return "Glocke +%d %%" % p
 		"mend": return "Labung heilt +%d %%" % p
-		"potion": return "Tränke heilen +%d %%" % p
 		"shine": return "Lichtradius +%d %%" % p
 		"thorns": return "Angreifer nehmen %d Schaden je Treffer" % int(v)
 		"ally": return "Verbündete in der Nähe greifen %d %% schneller an" % p

@@ -44,8 +44,6 @@ func _ready() -> void:
 func add(amount: float) -> void:
 	if amount > 0.0 and player.has_talisman("madstone"):
 		amount *= 2.0
-	if amount > 0.0 and player.has_method("talent"):
-		amount *= maxf(1.0 - Config.talent_calm * player.talent("klar"), 0.2)   # Talent „Klarer Geist“
 	if amount > 0.0 and player.has_method("rune_stat"):
 		amount *= maxf(1.0 - player.rune_stat("calm"), 0.2)   # Runen „Glut“, „Morgenrot“
 	value = clampf(value + amount, 0.0, 100.0)
@@ -105,8 +103,8 @@ func _update_value(delta: float) -> void:
 	var pos: Vector3 = player.global_position
 	var src := Lights.fixed_source_at(pos)
 	if src != null:
-		# am Feuer der Festung (nicht am Leuchtfeuer) kommt der Geist langsam zur Ruhe
-		if Lights.refill_source_at(pos) != null and not src.is_in_group("beacon"):
+		# am Feuer der Festung kommt der Geist langsam zur Ruhe
+		if Lights.refill_source_at(pos) != null:
 			var preachers := 0
 			var fort := get_tree().get_first_node_in_group("fortress")
 			if fort:

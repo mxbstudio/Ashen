@@ -1,5 +1,5 @@
 ## Talismane (Ausrüstung): biegen die Regeln der Skill-Leiste um.
-## Fundorte: Schreine draußen im Dunkeln, Verlorene (selten), der Hauptmann, manche Ereignisse.
+## Fundorte (28. Chat): nur noch selten von Bossen (rune_drops.gd).
 ## Der Hüter trägt höchstens Config.talisman_slots gleichzeitig; anlegen im Menü „Leiste“ (überall).
 class_name TalismanData
 extends RefCounted
@@ -28,7 +28,7 @@ const DEFS := {
 	"hearthstone": {"name": "Herdstein",
 			"desc": "Am Feuer der Festung sinkt der Wahnsinn dreimal so schnell"},
 	"embercharm": {"name": "Glutamulett",
-			"desc": "Auch an Fackeln, Feuerstellen und am Leuchtfeuer sinkt der Wahnsinn"},
+			"desc": "Auch an Fackeln und Feuerstellen sinkt der Wahnsinn"},
 	"madstone": {"name": "Wahnstein",
 			"desc": "Dunkle Skills +50 % Schaden, aber der Wahn steigt doppelt so schnell"},
 }

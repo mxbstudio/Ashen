@@ -18,7 +18,6 @@ const MAX_CANDIDATES := 3
 const SOUNDS := [
 	["bell", "Glocke", "Alarm: Belagerung beginnt, Boss erscheint", 1, -2.0],
 	["omen", "Grollen", "Vorzeichen, Wahnsinn, Boss-Ruf, Skill „Riss“", 1, -4.0],
-	["bark", "Hund", "bellt kurz vor einer Belagerung", 1, -10.0],
 	["hit", "Treffer", "Schlag trifft einen Gegner", 1, -12.0],
 	["swing", "Schwung", "Schwert-/Sichel-Hieb des Helden", 1, -12.0],
 	["shoot", "Schuss", "Pfeil von Held, Turm und Bewohnern", 1, -14.0],
@@ -26,9 +25,9 @@ const SOUNDS := [
 	["slam", "Aufprall", "schwerer Schlag (Boss, Verlorene, Skill)", 1, -6.0],
 	["gate", "Holz-Schlag", "Tor, Gegner am Tor, Gebäude fertig, Bau", 1, -10.0],
 	["pickup", "Aufheben", "Aufsammeln, Fackel nachfüllen, Werte ändern", 1, -10.0],
-	["levelup", "Aufstieg", "Stufe/Talent, Haus ausgebaut", 1, -11.0],
+	["levelup", "Aufstieg", "Stufe, Haus ausgebaut", 1, -11.0],
 	["death", "Tod", "Held stirbt, Fackel erlischt", 1, -12.0],
-	["ignite", "Entzünden", "Feuer/Fackel/Leuchtfeuer an, Feuer-Skill", 1, -10.0],
+	["ignite", "Entzünden", "Feuer/Fackel an, Feuer-Skill", 1, -10.0],
 	["call", "Ruf", "Bogner ruft „Bogen fertig!“", 1, -7.0],
 	# 21. Chat: neue Klänge (Splice; solange die Dateien fehlen, läuft der erzeugte Ersatz „Alt“)
 	["chop", "Holzhacken", "Baum fällen (Held und Bewohner)", 1, -10.0],
@@ -56,9 +55,7 @@ const SOUNDS := [
 	["drums", "Marschtrommel", "Schleife, solange ein Trupp anrückt (Alt = aus)", 1, -10.0],
 	["dust", "Zu Asche", "Gegner stirbt und zerfällt", 1, -18.0],
 	["sling", "Schleuder", "Schleuderer wirft einen Stein", 1, -14.0],
-	["ladder", "Leiter", "Sturmleiter schlägt an die Mauer", 1, -10.0],
 	["roar", "Boss-Brüllen", "Boss erscheint, Boss ruft Kriecher", 1, -4.0],
-	["trap", "Falle", "Stachelgrube/Fußangel schnappt zu", 1, -6.0],
 	["shimmer", "Segen", "Schutzwall, Handauflegen, Letzter Wall, Fackelträger", 1, -10.0],
 	["chain", "Kette", "Kettenhaken", 1, -8.0],
 	["blast", "Glut-Explosion", "Glutsaat, Aschesturm, Pechgraben fängt Feuer", 1, -10.0],
@@ -66,7 +63,6 @@ const SOUNDS := [
 	["anvil", "Amboss", "die Schmiede arbeitet", 1, -14.0],
 	["rooster", "Hahn", "der Tag bricht an", 1, -16.0],
 	["howl", "Heulen", "ab und zu nachts, fern im Dunkeln", 1, -20.0],
-	["drink", "Trinken", "Held trinkt einen Trank", 1, -8.0],
 	["whisper", "Flüstern", "Wahnsinn: Flüstern (mit dem Text am Rand)", 1, -16.0],
 ]
 const LOOPS := ["wind", "stream", "crackle", "musicday", "musicnight", "drums"]   # laufen als Schleife
@@ -118,7 +114,6 @@ func _ready() -> void:
 	add_child(_preview)
 	_synth["bell"] = _bell()
 	_synth["omen"] = _rumble()
-	_synth["bark"] = _bark()   # Hund (Warnung vor Belagerungen)
 	_synth["hit"] = _noise_hit(0.07, 0.5)
 	_synth["swing"] = _whoosh(0.16)
 	_synth["shoot"] = _twang()
@@ -151,9 +146,7 @@ func _ready() -> void:
 	_synth["horn"] = _rumble()
 	_synth["dust"] = _whoosh(0.3)
 	_synth["sling"] = _whoosh(0.12)
-	_synth["ladder"] = _thump(0.12, 80.0, 0.5)
 	_synth["roar"] = _rumble()
-	_synth["trap"] = _noise_hit(0.07, 0.5)
 	_synth["shimmer"] = _chirp(0.09, 600.0, 900.0)
 	_synth["chain"] = _noise_hit(0.1, 0.4)
 	_synth["blast"] = _whoosh(0.5)
@@ -522,28 +515,6 @@ func _bell() -> AudioStreamWAV:
 			v += sin(TAU * p[0] * t) * p[1] * exp(-t * p[2])
 		s[i] = v * 0.35 * minf(t * 200.0, 1.0)
 	return _wav(s)
-
-
-## Hundebellen: zwei kurze, raue „Wuff“ (Ton fällt ab, mit Rauschen).
-func _bark() -> AudioStreamWAV:
-	var dur := 0.55
-	var n := int(RATE * dur)
-	var s := PackedFloat32Array()
-	s.resize(n)
-	var ph := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		var v := 0.0
-		for t0 in [0.0, 0.28]:
-			var u: float = t - t0
-			if u >= 0.0 and u < 0.2:
-				var f := 520.0 - u * 1300.0
-				ph += TAU * f / RATE
-				var env := minf(u / 0.012, 1.0) * exp(-u * 14.0)
-				v += (sin(ph) + 0.5 * sin(ph * 2.0) + randf_range(-0.6, 0.6)) * env
-		s[i] = clampf(v * 0.45, -1.0, 1.0)
-	return _wav(s)
-
 
 ## Tiefes Grollen (Vorzeichen).
 func _rumble() -> AudioStreamWAV:

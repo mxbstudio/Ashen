@@ -69,8 +69,8 @@ var _provoked_t := 0.0
 var hp_scale := 1.0                # Leben × (Schwarm: schwächere Kriecher) – vor add_child setzen
 var weight := 1                    # zählt als so viele Angreifer (Brecher 3)
 var flying := false                # Krähen: fliegen über Mauer und Fallen hinweg
-var _slow_t := 0.0                 # Stachelgrube: verlangsamt
-var _root_t := 0.0                 # Fußangel: festgehalten
+var _slow_t := 0.0                 # verlangsamt (Skills)
+var _root_t := 0.0                 # gefesselt (Skills)
 # 24. Chat: Trupp (siehe squad.gd) – marschiert in Reih und Glied heran, bis der Trupp losstürmt (dann null)
 var squad = null
 var squad_offset := Vector3.ZERO
@@ -375,7 +375,7 @@ func _physics_process(delta: float) -> void:
 	if _stagger_t > 0.0:
 		desired *= Config.stagger_slow
 	if _slow_t > 0.0:
-		desired *= Config.spike_slow
+		desired *= Config.slow_factor
 	if _root_t > 0.0:
 		desired = Vector3.ZERO
 	desired = _detour(desired, delta)
@@ -643,7 +643,7 @@ func _hunt_think(_delta: float) -> Vector3:
 
 
 
-# --- Fallen (18. Chat) ---------------------------------------------------------------------
+# --- Verlangsamen/Fesseln (Skills) ---------------------------------------------------------------------
 
 func slow(t: float) -> void:
 	_slow_t = maxf(_slow_t, t)

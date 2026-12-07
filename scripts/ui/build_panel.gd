@@ -366,10 +366,10 @@ func _cost_of(kind: String) -> Dictionary:
 	return Building.kind_cost(kind, _cells if _sizable(kind) else Vector2i.ZERO)
 
 
-## Feld und Wiese werden frei aufgezogen (Breite/Länge in Rasterfeldern).
+## Felder werden frei aufgezogen (Breite/Länge in Rasterfeldern).
 func _sizable(kind := "") -> bool:
 	var k := kind if kind != "" else _placing
-	return k == "field" or k == "meadow" or k == "flax"
+	return k == "field"
 
 
 func _desc(kind: String) -> String:
@@ -378,13 +378,10 @@ func _desc(kind: String) -> String:
 		"field": return "Größe frei (%d–%d Rasterfelder je Seite). Bauern säen Saatgut, ernten Garben – 1/3 bleibt Saatgut" % [
 				Config.field_cells_min, Config.field_cells_max]
 		"barn": return "1 Arbeitsplatz: drischt die Garben vom Feld zu Getreide und legt Saatgut zurück"
-		"granary": return "+%d Platz für Getreide und für Saatgut" % Config.granary_bonus
 		"garden": return "1 Arbeitsplatz: Gemüse (ohne Saatgut)"
-		"meadow": return "Größe frei. Mäher machen Heu, das Gras wächst von selbst nach – Heu begrenzt das Vieh"
-		"cattle": return "Für Ochsen und Kühe (%d Plätze), 1 Melker: Milch und Mist. Ochsen + Pflug: Felder schneller" % Config.stall_cattle
-		"pigsty": return "Für Schweine (%d Plätze): vermehren sich, geben Mist – Fleisch als Reserve" % Config.stall_pigs
-		"henhouse": return "Für Hühner (%d Plätze), 1 Hühnermagd: Eier (picken selbst, kein Heu)" % Config.stall_hens
-		"claypit": return "1 Arbeitsplatz: Lehm (für Ställe, Brauerei, Köhlerei, Rennofen, Fachwerkhaus)"
+		"cattle": return "Für Ochsen und Kühe (%d Plätze), 1 Melker: Milch; überzählige Rinder geben Fleisch und Häute" % Config.stall_cattle
+		"pigsty": return "Für Schweine (%d Plätze), 1 Hirte: vermehren sich; überzählige geben Fleisch und Häute" % Config.stall_pigs
+		"henhouse": return "Für Hühner (%d Plätze), 1 Hühnermagd: Eier" % Config.stall_hens
 		"bakery": return "Backhaus mit Handmühle: %s (braucht Brennholz)" % Building.recipe_text(kind)
 		"brewery": return "%s – zum Essen ein Bier hebt die Stimmung (+%d)" % [Building.recipe_text(kind), int(Config.beer_mood)]
 		"sawmill": return "%s – Bretter für Mine, Schmiede und Fachwerkhaus" % Building.recipe_text(kind)
@@ -394,31 +391,18 @@ func _desc(kind: String) -> String:
 		"smithy": return "%s – endlich Nachschub an Werkzeug" % Building.recipe_text(kind)
 		"workshop": return "Bögen und Pfeile aus Holz. Ausbau zur Schmiede (ab Rennofen, + %d Stein, %d Bretter): Werkzeug, Speere, Laternen, Ausrüstung" % [
 				Config.cost_smithy_stone, Config.cost_smithy_boards]
-		"butcher": return "Schlachtet Tiere ohne Stallplatz (mind. %d je Art bleiben): Fleisch und Häute" % Config.butcher_keep
-		"smokehouse": return "%s – Räucherfleisch verdirbt nicht" % Building.recipe_text(kind)
-		"dairy": return "%s – Käse verdirbt nicht" % Building.recipe_text(kind)
-		"sheepfold": return "Für Schafe (%d Plätze), 1 Schäfer: Wolle. Ein Hirte bringt %d Schafe, sobald er steht" % [
+		"sheepfold": return "Für Schafe (%d Plätze), 1 Schäfer: Stoff (aus der Wolle). Ein Hirte bringt %d Schafe, sobald er steht" % [
 				Config.stall_sheep, Config.sheep_arrive]
-		"flax": return "Größe frei. Flachs wächst von selbst nach – für die Weberei"
-		"weaver": return "%s – Stoff für Kleidung (Stimmung) und die Kirche" % Building.recipe_text(kind)
-		"saltworks": return "Nur an der Solequelle (Westseite): %s" % Building.recipe_text(kind)
-		"quarry": return "Nur direkt an der Mauer: Stein, und Mühlsteine für die Wassermühle"
-		"mill": return "Nur am Bach (Ostseite): %s – dann backt das Backhaus aus Mehl (mehr Brot)" % Building.recipe_text(kind)
-		"tannery": return "%s – Leder für Schuhe (Stimmung) und für die Schmiede" % Building.recipe_text(kind)
-		"apiary": return "1 Imker: Honig (noch eine Sorte Essen für die Vielfalt)"
+		"quarry": return "Nur direkt an der Mauer: Stein"
+		"tannery": return "%s – Häute aus den Ställen werden Leder: für Kleidung (Stimmung) und die Schmiede" % Building.recipe_text(kind)
 		"church": return "Stimmung +%d für alle, Trauer vergeht schneller" % int(Config.church_mood)
-		"commons": return "+%d Platz für alles im Lager" % Config.commons_bonus
 		"orchard": return "1 Obstbauer: Obst (noch eine Sorte Essen, verdirbt langsam)"
 		"fishpond": return "1 Fischer: Fisch aus dem eigenen Teich (verdirbt langsam)"
-		"pottery": return "%s – Töpfe: Vorräte verderben langsamer (bis −%d %%)" % [Building.recipe_text(kind),
-				roundi(Config.pots_spoil_cut * 100)]
 		"festground": return "Maibaum und Tische: hier feiert das Dorf das Dorffest (im Lager-Menü ansetzen)"
-		"herbgarden": return "1 Kräuterfrau: Heilkräuter für den Alchemisten"
-		"alchemist": return "%s – der Held füllt am Feuer seine Tränke aus dem Lager auf" % Building.recipe_text(kind)
+		"herbgarden": return "1 Kräuterfrau: Heilkräuter für die Heiler"
 		"cemetery": return "Die Gräber ziehen hierher (%d Plätze). Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber bestattet die Toten (Trauerfeier) und pflegt die Gräber" % Config.cemetery_graves
 		"infirmary": return "Heiler (2 Plätze): lernen hier, laufen mit der Patrouille hinaus und heilen Bewohner, Wachen und Patrouillen"
 		"guardhouse": return "Patrouillen (2 Plätze): mit Speer und Bogen aus dem Lager draußen vor der Mauer unterwegs, schützen die Sammler"
-		"doghouse": return "Ein Hund zieht ein. Er bellt %d s, bevor eine Belagerung beginnt – ohne Hund keine Warnung" % int(Config.dog_warning)
 		"timber": return "%d Betten für Bewohner ohne Haus, sicher und gemütlich (Stimmung +%d)" % [
 				Config.timber_beds, int(Config.timber_mood)]
 		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
@@ -429,15 +413,10 @@ func _desc(kind: String) -> String:
 		"mushroom": return "1 Arbeitsplatz: Pilze"
 		"workshop": return "1 Arbeitsplatz: Bögen (braucht Holz)"
 		"tavern": return "Bewohner essen hier besser"
-		"carts": return "1 Karrenfahrer: fährt große Ladungen (bis %d) – Ernte, Heu, Baumaterial. Mit Ochsen schneller" % Config.cart_capacity
-		"spikepit": return "Falle draußen vor der Mauer: Spitzen verletzen und bremsen (%d Gegner), am Morgen repariert" % Config.spike_charges
-		"snare": return "Falle draußen vor der Mauer: hält einen Gegner %d s fest – gut gegen Brecher" % roundi(Config.snare_root)
-		"pitch": return "Falle draußen vor der Mauer: fängt Feuer, wenn der Held oder eine Fackel nah ist (%d s Flammen)" % roundi(Config.pitch_burn)
-		"scarecrow": return "Im Dorf nah am Lagerplatz: verscheucht Aschkrähen (bis %d m)" % roundi(Config.scarecrow_radius)
+		"carts": return "1 Karrenfahrer: fährt große Ladungen (bis %d) – Ernte, Baumaterial. Mit Ochsen schneller" % Config.cart_capacity
 		"outpost": return "Draußen vor der Mauer (mit Abstand zueinander): bis zu %d Turmwachen schießen in der Arbeitszeit von oben, die Fackel hält Kriecher fern. Material wird hinausgetragen" % Config.outpost_guards
 		"fisherhut": return "Draußen am Bach (Ostrand): %d Fischer fangen bei Tag mehr Fisch als der Teich im Dorf – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.fisherhut_places
 		"orepit": return "Draußen an einer Erzader (Graue Klippen, ganz im Nordosten): %d Bergleute holen bei Tag Eisenerz, doppelt so schnell wie die Mine – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.orepit_places
-		"claystich": return "Draußen am Bachufer: %d Lehmstecher holen bei Tag doppelt so schnell Lehm wie die Lehmgrube – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.claystich_places
 		"tower": return "Zweiter Wachturm (zusätzlich zur Wachhaus-Ruine): mehr Plätze für Schützen, der Held kann hinauf. Am besten nah ans Tor"
 	return ""
 
@@ -509,18 +488,12 @@ func _start_placing(kind: String) -> void:
 	var p: Vector3 = player.global_position + player.facing * 4.0
 	if kind == "mine" or kind == "quarry":
 		p.z = fortress.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
-	elif kind == "mill":
-		p = Vector3(36, 0, 4)               # an den Bach
-	elif kind == "saltworks":
-		p = Vector3(-36, 0, 4)              # an die Solequelle
 	elif kind == "orepit":
 		p = Vector3(32, 0, -80)             # 23. Chat: an die Erzadern in den Grauen Klippen
 	elif Building.is_outwork(kind):
 		p = Vector3(43, 0, -24) if player.global_position.z > -17.0 or player.global_position.x < 30.0 else ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)
 	elif kind == "outpost" and player.global_position.z > -17.0:
 		p = Vector3(10, 0, -24)             # draußen vor der Mauer
-	elif Building.is_trap(kind) and player.global_position.z > -17.0:
-		p = Vector3(0, 0, -22)              # Falle: draußen auf dem Weg zum Tor
 	if kind == "road":
 		_free_pos = _clamp_area(p)
 		_road_cursor(_free_pos)
@@ -701,12 +674,12 @@ func _make_helpers() -> void:
 	plate.position.y = 0.03
 	plate.name = "Plate"
 	_ghost.add_child(plate)
-	if _sizable() or _placing == "garden" or _placing == "claypit" or _placing == "road":
+	if _sizable() or _placing == "garden" or _placing == "road":
 		_update_ghost_size()
 		return                         # Feld und Garten: nur die Fläche, kein Haus
 	var house := MeshInstance3D.new()
 	var hb := BoxMesh.new()
-	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(1.8, 3.4, 1.8) if _placing == "outpost" else Vector3(2.4, 0.4, 2.4) if Building.is_trap(_placing) else Vector3(3.4, 2.0, 3.0)
+	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(1.8, 3.4, 1.8) if _placing == "outpost" else Vector3(3.4, 2.0, 3.0)
 	house.mesh = hb
 	house.material_override = _ghost_mat
 	house.position.y = hb.size.y / 2.0

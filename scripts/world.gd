@@ -19,15 +19,13 @@ const CAMP_HALF_X := 48.0          # Lager reicht seitlich bis x = ±48 (Wunsch 
 const OUT_MIN := Vector2(-48, -116) # Außengebiet (x, z) – 21. Chat (Wunsch Max: Karte größer), vorher (-30, -92)
 const OUT_MAX := Vector2(48, -12)
 const OLD_OUT := Vector2(29.5, -91.5)  # bis hierher reichte das alte Gebiet (|x|, z) – dort bleibt der Wald, wie er war
-const BEACON_POS := Vector3(0, 0, -50)
+const MID_POS := Vector3(0, 0, -50)   # Fackelplatz Mittelfeld (früher Leuchtfeuer)
 const BOSS_POS := Vector3(0, 0, -80)
 
 const ResourceScript := preload("res://scripts/resource_node.gd")
 const TorchScript := preload("res://scripts/zones/torch_post.gd")
 const ForestScript := preload("res://scripts/forest.gd")
 const RockScript := preload("res://scripts/rock_node.gd")
-const ShrineScript := preload("res://scripts/shrine.gd")
-const RuneStoneScript := preload("res://scripts/rune_stone.gd")
 const DepotScript := preload("res://scripts/zones/depot.gd")
 
 var _rock_mat := StandardMaterial3D.new()
@@ -47,13 +45,11 @@ func _ready() -> void:
 	_make_water()
 	_make_resources()
 	_make_torches()
-	_make_shrines()
-	_make_rune_stones()
 	_make_depots()
 	_make_obstacles()
 
 
-## Lagerplatz neben der Fackel jeder Zone (bzw. am Leuchtfeuer) – für Sammler und Karren.
+## Lagerplatz neben der Fackel jeder Zone – für Sammler und Karren.
 func _make_depots() -> void:
 	for z in ZoneDefs.ZONES:
 		var d := Node3D.new()
@@ -64,28 +60,7 @@ func _make_depots() -> void:
 
 
 static func depot_pos(z: Dictionary) -> Vector3:
-	if z["torch"] == null:
-		return z["center"] + Vector3(3.0, 0, 2.5)    # am Leuchtfeuer
 	return z["torch"] + Vector3(1.4, 0, 1.6)
-
-
-## Schreine mit Talismanen im Dunkeln (v0.3).
-func _make_shrines() -> void:
-	for p in ShrineScript.SPOTS:
-		var sh := Node3D.new()
-		sh.set_script(ShrineScript)
-		sh.position = p
-		add_child(sh)
-
-
-## Runensteine vor der Mauer (zehnter Chat), siehe rune_stone.gd.
-func _make_rune_stones() -> void:
-	for sp in RuneStoneScript.SPOTS:
-		var st := Node3D.new()
-		st.set_script(RuneStoneScript)
-		st.hidden_rune = sp[1]
-		st.position = sp[0]
-		add_child(st)
 
 
 ## Pilzstellen: die meisten gehören zu einer Zone (siehe zones/zone_defs.gd).
@@ -117,7 +92,7 @@ func _resource(p: Vector3, kind: String, zone_id: String) -> void:
 	add_child(n)
 
 
-## Ein Fackelpfahl-Platz pro Zone (außer der Leuchtfeuer-Zone).
+## Ein Fackelpfahl-Platz pro Zone .
 func _make_torches() -> void:
 	for z in ZoneDefs.ZONES:
 		if z["torch"] == null:
@@ -148,9 +123,6 @@ func _near_resource(p: Vector3) -> bool:
 				return true
 	for s in ZoneDefs.torch_spots():
 		if p.distance_to(s) < 3.0:
-			return true
-	for s in ShrineScript.SPOTS:
-		if p.distance_to(s) < 2.5:
 			return true
 	return false
 
@@ -551,7 +523,7 @@ func _is_clearing(p: Vector3) -> bool:
 		return true
 	if absf(p.x) < 11.0 and p.z > -37.0:
 		return true
-	if p.distance_to(BEACON_POS) < 7.0 or p.distance_to(BOSS_POS) < 13.0:
+	if p.distance_to(MID_POS) < 7.0 or p.distance_to(BOSS_POS) < 13.0:
 		return true
 	return _near_resource(p)
 
@@ -640,11 +612,8 @@ func _new_forest(trees: Array) -> void:
 
 ## Freihalten in den neuen Kartenteilen: Pilzstellen, Schreine, Runensteine, Friedhofs-Platz.
 func _near_new_spot(p: Vector3) -> bool:
-	for s in NEW_LOOSE_FOOD + ShrineScript.SPOTS:
+	for s in NEW_LOOSE_FOOD:
 		if p.distance_to(s) < 3.0:
-			return true
-	for sp in RuneStoneScript.SPOTS:
-		if p.distance_to(sp[0]) < 3.0:
 			return true
 	return false
 

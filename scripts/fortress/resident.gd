@@ -214,7 +214,6 @@ func setup_identity(d: Dictionary) -> void:
 	sleep_q = float(d.get("sleep_q", -1.0))
 	mourns = str(d.get("mourns", ""))
 	patrol_spear = bool(d.get("patrol_spear", false))
-	carried_potion = bool(d.get("potion", false))   # 22. Chat
 	wgear.clear()
 	for g in d.get("wgear", []):
 		if GearData.WATCH.has(str(g)):
@@ -245,7 +244,7 @@ func identity() -> Dictionary:
 	return {"name": res_name, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
 			"grief": grief, "pride": pride, "hp": hp, "satiety": satiety, "energy": energy, "meals": meals.duplicate(), "combat": combat, "age": age,
 			"pantry": pantry, "house_wood": house_wood, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
-			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "patrol_spear": patrol_spear, "potion": carried_potion, "wgear": wgear.keys(),
+			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "patrol_spear": patrol_spear, "wgear": wgear.keys(),
 			"dagger": [has_dagger, dagger_wood, dagger_stone],
 			"house": fort.huts.find(house) if fort and house else -1}
 
@@ -281,7 +280,6 @@ func efficiency() -> float:
 		e *= 0.6
 	if has_trait("fleissig"):
 		e *= 1.25
-	e *= 1.0 + diet_bonus() * Config.diet_speed   # Abwechslung beim Essen (neunter Chat)
 	if energy < 25.0:
 		e *= 0.6   # übermüdet
 	if is_exposed() and escorted():
@@ -522,7 +520,6 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		if fort:
 			fort.kill_resident("%s wurde draußen getötet." if is_exposed() else "%s wurde im Lager getötet.", self)
 		return
-	_try_potion()   # 22. Chat: Patrouille/Wache trinkt ihren Heiltrank, statt heimzugehen
 	# Hilfe (zehnter Chat): Bewohner in der Nähe kommen dazu
 	if _from != null and is_instance_valid(_from) and _from.is_in_group("enemies"):
 		_call_help(_from)
@@ -1539,8 +1536,6 @@ func defend(tower: Node3D, post: Vector3) -> void:
 	state = State.DEFEND
 	_path.clear()
 	_path.append(tower.work_spot())
-	if tower.is_in_group("gate"):
-		_grab_potion()   # 22. Chat: Wachen am Tor nehmen einen Heiltrank mit
 
 
 ## Steht er oben auf dem Wehrgang (22. Chat)?
@@ -1692,7 +1687,7 @@ func diet_sorts() -> int:
 	return seen.size()
 
 
-## … und wie viele Stufen Bonus das gibt (3 Sorten = 1, 5 Sorten = 3).
+## … und wie viele Stufen Bonus das gibt (3 Sorten = 1, 5 Sorten = 3): je Stufe Config.diet_energy Energie pro Mahlzeit.
 func diet_bonus() -> int:
 	return maxi(diet_sorts() - Config.diet_free, 0)
 
@@ -2291,16 +2286,9 @@ func _eat(f: Node3D) -> void:
 		f.add_good(id, -units * cost)
 		got += units
 		satiety = minf(satiety + units * sat, 100.0)
-		energy = minf(energy + Goods.energy_of(id) * units, 100.0)
-		match id:
-			"gemuese":
-				hp = minf(hp + Config.veg_heal * units, max_hp())
-			"milch":
-				if is_child():
-					age += Config.milk_child_boost * units
-			"honig":
-				mood = minf(mood + Config.honey_mood * units, 100.0)
 		meals.append(id)
+		# 28. Chat (Wunsch Max): alle Speisen gleich – Abwechslung gibt einen kleinen Energie-Bonus
+		energy = minf(energy + (Goods.energy_of(id) + diet_bonus() * Config.diet_energy) * units, 100.0)
 		ate.append(Goods.name_of(id))
 	while meals.size() > Config.diet_meals:
 		meals.pop_front()
@@ -2738,38 +2726,6 @@ func _build_step(delta: float) -> void:
 ## ---------------------------------------------------------------- Patrouillen (elfter Chat, Wunsch Max)
 ## Arbeitet er in der Wachstube? Dann geht er in der Arbeitszeit mit Speer und Bogen draußen vor der Mauer auf Runde
 ## (zu den Zonen, in denen gesammelt wird), greift Gegner in Config.patrol_sight an und kommt abends heim.
-# --- Heiltrank für Patrouillen und Wachen (22. Chat, Wunsch Max) ---------------------------
-var carried_potion := false        # trägt einen Heiltrank aus dem Vorrat bei sich
-var _potion_cd_until := 0.0
-
-
-## Wer kämpft draußen bzw. am Tor? Der nimmt einen Heiltrank aus dem Vorrat mit (nur im Lager).
-func _grab_potion() -> void:
-	if carried_potion or is_exposed():
-		return
-	var f := _fort()
-	if f and f.amount("traenke") >= 1.0:
-		f.add_good("traenke", -1.0)
-		carried_potion = true
-
-
-func _try_potion() -> void:
-	if not carried_potion or hp >= max_hp() * Config.patrol_flee_hp or hp <= 0.0:
-		return
-	if not (state == State.PATROL or is_guard() or (_on_watch and not is_outworker())):
-		return
-	var now := Time.get_ticks_msec() / 1000.0
-	if now < _potion_cd_until:
-		return
-	carried_potion = false
-	_potion_cd_until = now + Config.resident_potion_cd
-	var h := max_hp() * Config.resident_potion_heal
-	hp = minf(hp + h, max_hp())
-	_update_hp_bar()
-	_number("+%d Heiltrank" % roundi(h), Color(0.4, 1, 0.5))
-	Sfx.play_at("pickup", global_position, -6.0)
-
-
 func is_patrol() -> bool:
 	return job != null and is_instance_valid(job) and job.kind == "guardhouse" and job.built
 
@@ -2928,8 +2884,6 @@ func _patrol_step(delta: float) -> void:
 		activity = ""
 		_go_home()
 		return
-	if combat >= Config.patrol_min_combat:
-		_grab_potion()
 	if combat < Config.patrol_min_combat:
 		# Ausbildung: erst auf dem Übungsplatz üben, dann hinaus
 		activity = "wird ausgebildet (Kampf %.1f / %d)" % [combat, int(Config.patrol_min_combat)]
@@ -3025,7 +2979,7 @@ func is_watch() -> bool:
 	return job != null and is_instance_valid(job) and (job.kind == "outpost" or BuildingDefs.is_outwork(job.kind)) and job.built
 
 
-## 22. Chat: Fischer/Lehmstecher draußen (gleicher Ablauf wie die Turmwache, nur unten am Bach statt oben).
+## 22. Chat: Fischer/Erzhauer draußen (gleicher Ablauf wie die Turmwache, nur unten am Bach statt oben).
 func is_outworker() -> bool:
 	return job != null and is_instance_valid(job) and BuildingDefs.is_outwork(job.kind)
 
@@ -3056,8 +3010,6 @@ func _watch_ready() -> bool:
 func _start_watch() -> void:
 	_stand_up()
 	state = State.WATCH
-	if not is_outworker():
-		_grab_potion()   # 22. Chat: Turmwache nimmt einen Heiltrank mit
 	if is_outworker():
 		_path_to(job.global_position + job.outwork_spot(self))
 		activity = ("geht hinaus zu den Erzadern (%s)" if job.kind == "orepit" else "geht hinaus zum Bach (%s)") % job.display_name()
@@ -3075,7 +3027,7 @@ func _watch_step(delta: float) -> void:
 		_go_home()
 		return
 	if _on_watch and is_outworker():
-		activity = ("fischt am Bach" if job.kind == "fisherhut" else ("hackt Erz an der Erzader" if job.kind == "orepit" else "sticht Lehm am Bachufer")) + (" (Begleitschutz)" if escorted() else "")
+		activity = ("fischt am Bach" if job.kind == "fisherhut" else ("hackt Erz an der Erzader" if job.kind == "orepit" else "arbeitet draußen")) + (" (Begleitschutz)" if escorted() else "")
 		rotation.z = sin(Time.get_ticks_msec() / 1000.0 * 5.0) * 0.06
 		return
 	if _on_watch:

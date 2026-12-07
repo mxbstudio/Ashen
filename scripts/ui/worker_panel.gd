@@ -288,7 +288,7 @@ func _people() -> Control:
 			needs.append(r.sleep_text())
 		if not r.meals.is_empty():
 			needs.append("Abwechslung %d/%d%s" % [r.diet_sorts(), Config.diet_meals,
-					(" (+%d %%)" % roundi(r.diet_bonus() * Config.diet_speed * 100)) if r.diet_bonus() > 0 else ""])
+					(" (+%d Energie je Mahlzeit)" % roundi(r.diet_bonus() * Config.diet_energy)) if r.diet_bonus() > 0 else ""])
 		if r.pride >= 0.5:
 			needs.append("stolz (+%d)" % roundi(r.pride))   # 24. Chat: besser geworden / etwas geschafft
 		if r.house:

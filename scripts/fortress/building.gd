@@ -11,7 +11,7 @@ const HpBar := preload("res://scripts/hp_bar.gd")
 const MAX_LEVEL := 3
 
 @export var kind := "storehouse"   # Stufe 1: kitchen, woodcutter, gatherer, shelter, storehouse · Stufe 2: field, barn, granary, garden
-                                   # Stufe 3: meadow, cattle, pigsty, henhouse, claypit
+                                   # Stufe 3: cattle, pigsty, henhouse, sheepfold
                                    # Stufe 4: bakery, brewery · Stufe 5: sawmill, charcoal, mine, smelter, smithy, timber
                                    # alt: scrapyard, mushroom, tower, workshop, carts, tavern
 
@@ -52,58 +52,47 @@ var cell_t: Array = []
 var _crops: Array[MeshInstance3D] = []
 var _crop_mats: Array[StandardMaterial3D] = []
 const BARN_IN_MAX := 16.0          # so viele Garben passen in die Scheune
-var cell_mist: Array = []          # Feld: Rasterfeld gedüngt (1) – gibt bei der Ernte mehr Garben
-# --- Ställe (Etappe 7 der Mauer): Tiere wohnen hier, fressen Heu (Träger bringen es), geben Milch/Eier und Mist.
+# --- Ställe (Etappe 7 der Mauer): Tiere wohnen hier und geben Milch, Eier, Stoff, Fleisch und Häute.
 var animals := {}                  # Art -> Anzahl, die hier wohnen (verteilt die Festung, siehe fortress.house_animals())
-var fed := true                    # hatten die Tiere zuletzt genug Heu?
+var fed := true                    # stehen Tiere im Stall? (28. Chat: kein Heu mehr)
 var _acc := {}                     # angefangene Milch/Eier/Mist
 var _herd: Node3D                  # die sichtbaren Tiere im Pferch
 const AnimalsScript := preload("res://scripts/fortress/animals.gd")
-const DogScript := preload("res://scripts/fortress/dog.gd")
 ## Welche Tiere in welchen Stall gehören
 const STALL_OF := {"ochse": "cattle", "kuh": "cattle", "schwein": "pigsty", "huhn": "henhouse", "schaf": "sheepfold"}
 
-const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "granary": "Kornspeicher", "garden": "Hausgarten",
+const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "garden": "Hausgarten",
 		"kitchen": "Kochstelle", "woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte", "shelter": "Unterstand",
 		"storehouse": "Vorratslager", "scrapyard": "Trümmerhof",
-		"meadow": "Wiese", "cattle": "Rinderstall", "pigsty": "Schweinestall", "henhouse": "Hühnerstall", "claypit": "Lehmgrube",
+		"cattle": "Rinderstall", "pigsty": "Schweinestall", "henhouse": "Hühnerstall", "sheepfold": "Schafstall",
 		"mushroom": "Pilzkeller", "tower": "Wachturm", "workshop": "Werkstatt", "carts": "Karrenschuppen", "tavern": "Gasthaus",
 		"bakery": "Backhaus", "brewery": "Brauerei", "sawmill": "Zimmerei", "charcoal": "Köhlerei", "mine": "Eisenmine",
 		"smelter": "Rennofen", "smithy": "Schmiede", "timber": "Fachwerkhaus",
-		"butcher": "Schlachter", "smokehouse": "Räucherkammer", "dairy": "Milchkammer", "sheepfold": "Schafstall",
-		"flax": "Flachsfeld", "weaver": "Weberei", "saltworks": "Salzsiederei",
-		"quarry": "Steinbruch", "mill": "Wassermühle", "tannery": "Gerberei", "apiary": "Imkerei", "church": "Kirche",
-		"commons": "Gemeinschaftslager", "gatework": "Torverstärkung", "wallwork": "Wehrgang",
-		"orchard": "Obstgarten", "fishpond": "Fischteich", "pottery": "Töpferei", "festground": "Festplatz",
-		"herbgarden": "Kräutergarten", "alchemist": "Alchemist", "doghouse": "Hundehütte",
-		"cemetery": "Friedhof", "guardhouse": "Wachstube", "infirmary": "Heilerstube", "outpost": "Kleiner Wachturm", "fisherhut": "Fischerhütte", "claystich": "Lehmstich", "orepit": "Erzgrube",
-		"spikepit": "Stachelgrube", "snare": "Fußangel", "pitch": "Pechgraben", "scarecrow": "Vogelscheuche"}
-## Fallen draußen vor der Mauer (18. Chat) – gebaut wie kleine Wachtürme, ohne Arbeiter.
-const TRAPS := ["spikepit", "snare", "pitch"]
-
-
-static func is_trap(k: String) -> bool:
-	return TRAPS.has(k)
+		"quarry": "Steinbruch", "tannery": "Gerberei", "church": "Kirche",
+		"gatework": "Torverstärkung", "wallwork": "Wehrgang",
+		"orchard": "Obstgarten", "fishpond": "Fischteich", "festground": "Festplatz",
+		"herbgarden": "Kräutergarten",
+		"cemetery": "Friedhof", "guardhouse": "Wachstube", "infirmary": "Heilerstube", "outpost": "Kleiner Wachturm",
+		"fisherhut": "Fischerhütte", "orepit": "Erzgrube"}
 
 
 ## 22. Chat: Arbeitsstellen draußen am Bach – die Arbeiter gehen bei Tag hinaus (wie die Turmwachen).
-const OUTWORK := ["fisherhut", "claystich", "orepit"]   # 23. Chat: Erzgrube an den Erzadern
+const OUTWORK := ["fisherhut", "orepit"]   # 23. Chat: Erzgrube an den Erzadern
 
 
 static func is_outwork(k: String) -> bool:
 	return OUTWORK.has(k)
 
 
-## Steht draußen vor der Mauer (kleiner Wachturm, Fallen, Fischerhütte, Lehmstich)?
+## Steht draußen vor der Mauer (kleiner Wachturm, Fischerhütte, Erzgrube)?
 static func is_outside_kind(k: String) -> bool:
-	return k == "outpost" or TRAPS.has(k) or OUTWORK.has(k)
-var _rest_why := ""
-var _mill_wheel: Node3D            # Wassermühle: das Rad dreht sich                # Werkstätten (Etappe 8): warum sie gerade ruhen
+	return k == "outpost" or OUTWORK.has(k)
+var _rest_why := ""                # Werkstätten (Etappe 8): warum sie gerade ruhen
 
 
 ## Werkstätten der Stufen 4–5 (Etappe 8 der Mauer): Rezept = Zutaten (Träger bringen sie vom Lagerplatz)
 ## -> Ware (liegt am Gebäude, bis ein Träger sie abholt). Die Mine braucht keine Zutaten.
-## Das Backhaus hat eine Handmühle (Entscheidung Max): es backt direkt aus Getreide, bis später die Wassermühle kommt.
+## Das Backhaus hat eine Handmühle (Entscheidung Max): es backt direkt aus Getreide.
 static func recipe(k: String) -> Dictionary:
 	match k:
 		"bakery": return {"in": {"getreide": Config.bakery_grain, "holz": Config.bakery_wood}, "out": "brot",
@@ -118,73 +107,20 @@ static func recipe(k: String) -> Dictionary:
 				"n": 1, "secs": Config.smelter_seconds}
 		"smithy": return {"in": {"eisen": 1, "holzkohle": Config.smithy_coal}, "out": "werkzeug", "n": 1,
 				"secs": Config.smithy_seconds}
-		# Etappe 9 – Stufe 6: haltbare Vorräte brauchen Salz
-		"smokehouse": return {"in": {"fleisch": 2, "salz": 1, "holz": 1}, "out": "raeucherfleisch", "n": 2,
-				"secs": Config.smokehouse_seconds}
-		"dairy": return {"in": {"milch": 3, "salz": 1}, "out": "kaese", "n": 2, "secs": Config.dairy_seconds}
-		"saltworks": return {"in": {"holz": 2}, "out": "salz", "n": 2, "secs": Config.saltworks_seconds}
-		"weaver": return {"in": {"flachs": 2, "wolle": 2}, "any": true, "out": "stoff", "n": 1, "secs": Config.weaver_seconds}
 		# Stufe 7
 		"quarry": return {"in": {}, "out": "stein", "n": 1, "secs": Config.quarry_seconds}
-		"mill": return {"in": {"getreide": 2}, "out": "mehl", "n": Config.mill_flour, "secs": Config.mill_seconds}
-		"tannery": return {"in": {"haeute": 2, "salz": 1}, "out": "leder", "n": 2, "secs": Config.tannery_seconds}
-		"apiary": return {"in": {}, "out": "honig", "n": 1, "secs": Config.apiary_seconds}
+		"tannery": return {"in": {"haeute": 2}, "out": "leder", "n": 2, "secs": Config.tannery_seconds}
 		# Stufe 8 (Etappe 10): Vollversorgt
 		"orchard": return {"in": {}, "out": "obst", "n": Config.orchard_fruit, "secs": Config.orchard_seconds}
 		"fishpond": return {"in": {}, "out": "fisch", "n": Config.fishpond_fish, "secs": Config.fishpond_seconds}
-		"pottery": return {"in": {"lehm": 2, "holz": 1}, "out": "toepfe", "n": 2, "secs": Config.pottery_seconds}
-		# Alchemist (Wunsch Max, achter Chat): Heilkräuter aus dem Kräutergarten -> Heiltränke für den Held
+		# Kräutergarten: Heilkräuter für die Heilerstube (28. Chat: Alchemist und Tränke entfernt)
 		"herbgarden": return {"in": {}, "out": "heilkraeuter", "n": Config.herbgarden_herbs, "secs": Config.herbgarden_seconds}
-		"alchemist": return {"in": {"heilkraeuter": Config.alchemist_herbs, "pilze": Config.alchemist_mushrooms},
-				"out": "traenke", "n": 1, "secs": Config.alchemist_seconds}
 	return {}
 
 
-## 22. Chat: Tränke des Alchemisten. Heiltrank wie bisher; die anderen brauchen je eine Zutat aus einem späteren Gebäude.
-const POTIONS := ["traenke", "honigtrank", "lichttrank", "kampftrank"]
-static func potion_recipe(o: String) -> Dictionary:
-	match o:
-		"honigtrank": return {"in": {"heilkraeuter": Config.alchemist_herbs, "honig": Config.honey_potion_honey},
-				"out": "honigtrank", "n": 1, "secs": Config.alchemist_seconds}
-		"lichttrank": return {"in": {"heilkraeuter": Config.alchemist_herbs, "holzkohle": Config.light_potion_coal},
-				"out": "lichttrank", "n": 1, "secs": Config.alchemist_seconds}
-		"kampftrank": return {"in": {"heilkraeuter": Config.alchemist_herbs, "bier": Config.fury_potion_beer},
-				"out": "kampftrank", "n": 1, "secs": Config.alchemist_seconds}
-	return recipe("alchemist")
-
-
-static func potion_target(o: String) -> float:
-	return float(Config.potion_stock_target) if o == "traenke" else float(Config.special_potion_stock)
-
-
-## Was braut der Alchemist gerade? Die Sorte, von der (gemessen am Vorrat) am wenigsten da ist – wenn es die Zutaten gibt.
-func _alchemist_recipe(fort: Node) -> Dictionary:
-	var best := "traenke"
-	var best_k := INF
-	for o in POTIONS:
-		var r := potion_recipe(o)
-		var ok := true
-		for g in r["in"]:
-			if fort.amount(g) + input.get(g, 0.0) + incoming.get(g, 0.0) < r["in"][g]:
-				ok = false
-		if not ok and o != "traenke":
-			continue
-		var k: float = fort.amount(o) / maxf(potion_target(o), 1.0)
-		if o != "traenke" and k >= 1.0:
-			continue
-		if k < best_k - 0.001:
-			best_k = k
-			best = o
-	return potion_recipe(best)
-
-
-## Rezept dieses Gebäudes gerade jetzt: Backhaus mit Wassermühle im Dorf backt aus Mehl (mehr Brot, schneller);
-## der Steinbruch haut einen Mühlstein statt Stein, solange einer gebraucht wird.
+## Rezept dieses Gebäudes gerade jetzt (Schmiede: Bestellungen gehen vor).
 func my_recipe() -> Dictionary:
 	var fort := get_parent()
-	if kind == "bakery" and fort and fort.has_method("has_built") and fort.has_built("mill"):
-		return {"in": {"mehl": 2, "holz": Config.bakery_wood}, "out": "brot", "n": Config.bakery_flour_bread,
-				"secs": Config.bakery_seconds * Config.bakery_flour_factor}
 	if kind == "smithy" and fort and fort.has_method("gear_next"):   # 23. Chat: die Gerberei macht nur noch Leder
 		# Ausrüstung für den Held (bestellt im Menü „Talente“) geht vor
 		var gin: Dictionary = fort.gear_next_in(kind)
@@ -202,10 +138,6 @@ func my_recipe() -> Dictionary:
 	if kind == "smithy" and fort and fort.has_method("spears_wanted") and fort.spears_wanted() > 0:
 		# Etappe 10: Speere für die Wachen, solange genug Werkzeug im Lager liegt
 		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
-	if kind == "alchemist" and fort and fort.has_method("amount"):
-		return _alchemist_recipe(fort)
-	if kind == "quarry" and fort and fort.has_method("millstones_wanted") and fort.millstones_wanted() > 0.0:
-		return {"in": {}, "out": "muehlstein", "n": 1, "secs": Config.quarry_seconds * Config.millstone_stone}
 	return recipe(kind)
 
 
@@ -308,17 +240,14 @@ func inn_level() -> int:
 ## Welches Können üben die Arbeiter hier? (siehe resident.gd SKILLS)
 func skill_cat() -> String:
 	match kind:
-		"field", "meadow", "garden", "barn": return "feld"
+		"field", "garden", "barn": return "feld"
 		"cattle", "pigsty", "henhouse": return "vieh"
-		"kitchen", "workshop", "claypit", "bakery", "brewery", "sawmill", "charcoal", "smelter", "smithy": return "handwerk"
-		"mine", "quarry", "apiary", "fishpond", "fisherhut", "orepit": return "sammeln"
-		"claystich": return "handwerk"
+		"kitchen", "workshop", "bakery", "brewery", "sawmill", "charcoal", "smelter", "smithy": return "handwerk"
+		"mine", "quarry", "fishpond", "fisherhut", "orepit": return "sammeln"
 		"orchard": return "feld"
-		"pottery", "alchemist": return "handwerk"
 		"herbgarden": return "feld"
-		"smokehouse", "dairy", "saltworks", "weaver", "mill", "tannery", "butcher": return "handwerk"
+		"tannery": return "handwerk"
 		"sheepfold": return "vieh"
-		"flax": return "feld"
 		"scrapyard": return "holz"
 		"mushroom": return "sammeln"
 	return ""
@@ -328,29 +257,20 @@ func skill_cat() -> String:
 static func kind_outputs(k: String) -> Array:
 	var r := recipe(k)
 	if not r.is_empty():
-		if k == "alchemist":
-			return POTIONS.duplicate()
-		return ["ruestung", "speere", "laterne", "wachhelm", "schild", r["out"]] if k == "smithy" else (([r["out"], "muehlstein"] if k == "quarry" else [r["out"]]))
+		return ["ruestung", "speere", "laterne", "wachhelm", "schild", r["out"]] if k == "smithy" else [r["out"]]
 	return {"woodcutter": ["holz"], "scrapyard": ["holz"], "gatherer": ["pilze"], "mushroom": ["pilze"],
-			"barn": ["getreide", "saatgut"], "kitchen": ["brei"], "claypit": ["lehm"], "claystich": ["lehm"], "fisherhut": ["fisch"], "orepit": ["eisenerz"], "meadow": ["heu"], "flax": ["flachs"],
-			"cattle": ["milch", "mist"], "pigsty": ["mist"], "henhouse": ["eier"], "sheepfold": ["wolle", "mist"],
-			"butcher": ["fleisch", "haeute"], "field": ["garben"]}.get(k, [])
+			"barn": ["getreide", "saatgut"], "kitchen": ["brei"], "fisherhut": ["fisch"], "orepit": ["eisenerz"],
+			"cattle": ["milch", "fleisch", "haeute"], "pigsty": ["fleisch", "haeute"], "henhouse": ["eier"],
+			"sheepfold": ["stoff"], "field": ["garben"]}.get(k, [])
 
 
-## Was diese Gebäudeart verarbeitet (Zutaten, Futter, Saatgut, Mist).
+## Was diese Gebäudeart verarbeitet (Zutaten, Saatgut). 28. Chat: Tiere brauchen kein Futter mehr, kein Mist.
 static func kind_inputs(k: String) -> Array:
 	var r := recipe(k)
 	var out: Array = r["in"].keys() if not r.is_empty() else []
-	if k == "bakery":
-		out.append("mehl")         # mit Wassermühle im Dorf backt es aus Mehl
-	if k == "alchemist":
-		out.append_array(["honig", "holzkohle", "bier"])   # 22. Chat: weitere Tränke
-	var g: String = {"workshop": "holz", "kitchen": "getreide", "field": "saatgut", "cattle": "heu", "pigsty": "heu",
-			"sheepfold": "heu"}.get(k, "")
+	var g: String = {"workshop": "holz", "kitchen": "getreide", "field": "saatgut"}.get(k, "")
 	if g != "":
 		out.append(g)
-	if k == "field":
-		out.append("mist")
 	return out
 
 
@@ -358,23 +278,9 @@ func is_field() -> bool:
 	return kind == "field"
 
 
-## Getreidefeld oder Wiese: frei aufgezogen, in Rasterfelder geteilt.
+## Getreidefeld: frei aufgezogen, in Rasterfelder geteilt.
 func has_cells() -> bool:
-	return kind == "field" or is_meadow()
-
-
-## Wiese oder Flachsfeld (Etappe 9): wächst von selbst nach, wird gemäht bzw. geerntet.
-func is_meadow() -> bool:
-	return kind == "meadow" or kind == "flax"
-
-
-## Was gibt die Wiese bzw. das Flachsfeld?
-func meadow_good() -> String:
-	return "flachs" if kind == "flax" else "heu"
-
-
-func meadow_yield() -> int:
-	return Config.flax_yield if kind == "flax" else Config.meadow_yield
+	return kind == "field"
 
 
 func is_stall() -> bool:
@@ -397,12 +303,6 @@ func animal_count() -> int:
 	for k in animals:
 		n += animals[k]
 	return n
-
-
-## Heu, das die Tiere hier pro Tag fressen.
-func hay_per_day() -> float:
-	return (animals.get("ochse", 0) + animals.get("kuh", 0)) * Config.hay_cattle + animals.get("schwein", 0) * Config.hay_pig \
-			+ animals.get("schaf", 0) * Config.hay_sheep
 
 
 ## Anzahl der Rasterfelder eines Getreidefelds.
@@ -442,12 +342,7 @@ static func base_cost(kind: String) -> int:
 		"tower": return Config.cost_tower
 		"outpost": return Config.cost_outpost
 		"fisherhut": return Config.cost_fisherhut
-		"claystich": return Config.cost_claystich
 		"orepit": return Config.cost_orepit
-		"spikepit": return Config.cost_spikepit
-		"snare": return Config.cost_snare
-		"pitch": return Config.cost_pitch
-		"scarecrow": return Config.cost_scarecrow
 		"workshop": return Config.cost_workshop
 		"carts": return Config.cost_carts
 		"tavern": return Config.cost_tavern
@@ -456,12 +351,10 @@ static func base_cost(kind: String) -> int:
 		"gatherer": return Config.cost_gatherer
 		"shelter": return Config.cost_shelter
 		"barn": return Config.cost_barn
-		"granary": return Config.cost_granary
 		"garden": return Config.cost_garden
 		"cattle": return Config.cost_cattle
 		"pigsty": return Config.cost_pigsty
 		"henhouse": return Config.cost_henhouse
-		"claypit": return Config.cost_claypit
 		"bakery": return Config.cost_bakery
 		"brewery": return Config.cost_brewery
 		"sawmill": return Config.cost_sawmill
@@ -470,24 +363,13 @@ static func base_cost(kind: String) -> int:
 		"smelter": return Config.cost_smelter
 		"smithy": return Config.cost_smithy
 		"timber": return Config.cost_timber
-		"butcher": return Config.cost_butcher
-		"smokehouse": return Config.cost_smokehouse
-		"dairy": return Config.cost_dairy
 		"sheepfold": return Config.cost_sheepfold
-		"weaver": return Config.cost_weaver
-		"saltworks": return Config.cost_saltworks
 		"quarry": return Config.cost_quarry
-		"mill": return Config.cost_mill
 		"tannery": return Config.cost_tannery
-		"apiary": return Config.cost_apiary
 		"church": return Config.cost_church
-		"commons": return Config.cost_commons
 		"orchard": return Config.cost_orchard
 		"fishpond": return Config.cost_fishpond
-		"pottery": return Config.cost_pottery
 		"herbgarden": return Config.cost_herbgarden
-		"alchemist": return Config.cost_alchemist
-		"doghouse": return Config.cost_doghouse
 		"cemetery": return Config.cost_cemetery
 		"guardhouse": return Config.cost_guardhouse
 		"infirmary": return Config.cost_infirmary
@@ -499,63 +381,34 @@ static func base_cost(kind: String) -> int:
 static func kind_cost(k: String, c := Vector2i.ZERO) -> Dictionary:
 	if k == "field":
 		return {"holz": field_cost(c if c != Vector2i.ZERO else Config.field_cells_default)}
-	if k == "meadow" or k == "flax":
-		var cc := c if c != Vector2i.ZERO else Config.field_cells_default
-		var per: float = Config.cost_meadow_per_cells if k == "meadow" else Config.cost_flax_per_cells
-		return {"holz": maxi(ceili(float(cc.x * cc.y) / maxf(per, 1)), 1)}
 	var d := {"holz": base_cost(k)}
 	match k:
 		"tower": d["stein"] = Config.cost_tower_stone
 		"outpost": d["stein"] = Config.cost_outpost_stone
 		"fisherhut": d["stein"] = Config.cost_fisherhut_stone
 		"orepit": d["bretter"] = Config.cost_orepit_boards
-		"spikepit": d["bretter"] = Config.cost_spikepit_boards
-		"snare": d["eisen"] = Config.cost_snare_iron
-		"pitch":
-			d["bretter"] = Config.cost_pitch_boards
-			d["holzkohle"] = Config.cost_pitch_coal
-		"scarecrow": d["flachs"] = Config.cost_scarecrow_flax
-		"cattle": d["lehm"] = Config.cost_cattle_clay
-		"pigsty": d["lehm"] = Config.cost_pigsty_clay
+		"cattle": d["stein"] = Config.cost_cattle_stone
+		"pigsty": d["stein"] = Config.cost_pigsty_stone
 		"bakery": d["stein"] = Config.cost_bakery_stone
-		"brewery": d["lehm"] = Config.cost_brewery_clay
+		"brewery": d["stein"] = Config.cost_brewery_stone
 		"sawmill": d["stein"] = Config.cost_sawmill_stone
-		"charcoal": d["lehm"] = Config.cost_charcoal_clay
+		"charcoal": d["stein"] = Config.cost_charcoal_stone
 		"mine": d["bretter"] = Config.cost_mine_boards
 		"smelter":
 			d["stein"] = Config.cost_smelter_stone
-			d["lehm"] = Config.cost_smelter_clay
 		"smithy":
 			d["stein"] = Config.cost_smithy_stone
 			d["bretter"] = Config.cost_smithy_boards
 		"timber":
-			d["lehm"] = Config.cost_timber_clay
+			d["stein"] = Config.cost_timber_stone
 			d["bretter"] = Config.cost_timber_boards
-		"butcher": d["stein"] = Config.cost_butcher_stone
-		"smokehouse": d["lehm"] = Config.cost_smokehouse_clay
-		"dairy": d["stein"] = Config.cost_dairy_stone
-		"weaver": d["bretter"] = Config.cost_weaver_boards
-		"saltworks": d["stein"] = Config.cost_saltworks_stone
-		"mill":
-			d["bretter"] = Config.cost_mill_boards
-			d["muehlstein"] = Config.cost_mill_stones
-		"tannery": d["lehm"] = Config.cost_tannery_clay
-		"apiary": d["bretter"] = Config.cost_apiary_boards
+		"tannery": d["stein"] = Config.cost_tannery_stone
 		"church":
 			d["stein"] = Config.cost_church_stone
 			d["bretter"] = Config.cost_church_boards
 			d["stoff"] = Config.cost_church_cloth
-		"commons":
-			d["stein"] = Config.cost_commons_stone
-			d["bretter"] = Config.cost_commons_boards
 		"orchard": d["bretter"] = Config.cost_orchard_boards
 		"fishpond": d["stein"] = Config.cost_fishpond_stone
-		"pottery":
-			d["lehm"] = Config.cost_pottery_clay
-			d["stein"] = Config.cost_pottery_stone
-		"alchemist":
-			d["stein"] = Config.cost_alchemist_stone
-			d["lehm"] = Config.cost_alchemist_clay
 		"cemetery": d["stein"] = Config.cost_cemetery_stone
 		"guardhouse": d["stein"] = Config.cost_guardhouse_stone
 		"infirmary": d["stein"] = Config.cost_infirmary_stone
@@ -662,9 +515,7 @@ func site_fraction() -> float:
 func site_seconds() -> float:
 	if is_field():
 		var fort := get_parent()
-		return Config.field_plow_seconds * cell_count() * (fort.plow_factor() if fort and fort.has_method("plow_factor") else 1.0)
-	if is_meadow():
-		return Config.field_plow_seconds * (0.4 if kind == "meadow" else 0.8) * cell_count()   # Zaun setzen (Flachs: säen)
+		return Config.field_plow_seconds * cell_count()
 	if kind == "wallwork":
 		return Config.build_seconds * 3.0   # die ganze Mauer: dauert länger
 	return Config.build_seconds
@@ -719,9 +570,8 @@ func can_improve() -> bool:
 
 
 func needs_worker() -> bool:
-	return kind != "storehouse" and kind != "tavern" and kind != "shelter" and kind != "granary" and kind != "timber" \
-			and kind != "church" and kind != "commons" and kind != "festground" and kind != "doghouse" \
-			and kind != "scarecrow" and not is_trap(kind)   # 21. Chat: Friedhof hat jetzt einen Totengräber
+	return kind != "storehouse" and kind != "tavern" and kind != "shelter" and kind != "timber" \
+			and kind != "church" and kind != "festground"   # 21. Chat: Friedhof hat jetzt einen Totengräber
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -747,18 +597,9 @@ func update_need(fort: Node) -> bool:
 		"field":
 			# nichts zu tun, solange alles wächst (oder Saatgut fehlt) – dann helfen die Bauern woanders
 			resting = not field_has_work(fort)
-		"meadow", "flax":
-			resting = _ripe_cells() == 0 or fort.room_for(meadow_good()) < meadow_yield()
-		"claypit":
-			resting = fort.amount("lehm") >= Config.clay_cap if not resting else fort.amount("lehm") >= Config.clay_cap * 0.85
 		"cattle", "pigsty", "henhouse", "sheepfold":
 			resting = animal_count() == 0
-		"butcher":
-			_rest_why = "" if fort.butcher_pick() != "" else "keine Tiere übrig (alle haben Stallplatz)"
-			if _rest_why == "" and (fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85):
-				_rest_why = "Nahrungslager voll"
-			resting = _rest_why != ""
-		"smokehouse", "dairy", "saltworks", "weaver", "quarry", "mill", "tannery", "apiary", "bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "orchard", "fishpond", "pottery", "herbgarden", "alchemist":
+		"quarry", "tannery", "bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "orchard", "fishpond", "herbgarden":
 			_rest_why = _craft_rest(fort)
 			resting = _rest_why != ""
 		"barn":
@@ -782,11 +623,7 @@ func rest_reason() -> String:
 		"scrapyard", "woodcutter": return "Holzlager voll"
 		"mushroom", "gatherer", "garden": return "Nahrungslager voll"
 		"field": return "Saatgut fehlt" if _bare_cells() > 0 and _ripe_cells() == 0 and _growing_cells() == 0 else "Getreide wächst"
-		"barn": return "keine Garben" if get_parent().room_for("getreide") >= 1.0 else "Kornspeicher voll"
-		"meadow": return "Gras wächst" if _ripe_cells() == 0 else "Heulager voll"
-		"flax": return "Flachs wächst" if _ripe_cells() == 0 else "Lager voll (Flachs)"
-		"butcher": return _rest_why
-		"claypit": return "genug Lehm"
+		"barn": return "keine Garben" if get_parent().room_for("getreide") >= 1.0 else "Getreidelager voll"
 		"cattle", "pigsty", "henhouse", "sheepfold": return "keine Tiere"
 	if is_crafter():
 		return _rest_why
@@ -805,18 +642,6 @@ func _craft_rest(fort: Node) -> String:
 		return "%s fehlt" % " und ".join(missing)
 	var o: String = r["out"]
 	var full: bool
-	if o == "toepfe":   # Stufe 8: genug Töpfe für alle Vorräte (+ ein paar zum Ersetzen)
-		var want: float = fort.pots_target()
-		full = fort.amount(o) >= (want if not resting else want - 2.0)
-		return "genug Töpfe" if full else ""
-	if o in POTIONS:   # Alchemist: genug Tränke im Lager (22. Chat: aller Sorten)
-		full = true
-		for po in POTIONS:
-			var t := potion_target(po)
-			if fort.amount(po) < (t if not resting else t - 1.0):
-				if po == "traenke" or potion_recipe(po)["in"].keys().all(func(g): return fort.amount(g) + input.get(g, 0.0) >= potion_recipe(po)["in"][g]):
-					full = false
-		return "genug Tränke" if full else ""
 	if o == "werkzeug":
 		var target: float = Config.tools_target + floorf(fort.residents.size() / 5.0)
 		full = fort.amount(o) >= (target if not resting else target - 1.0)
@@ -840,8 +665,6 @@ func capacity(at_level := -1) -> int:
 		return l + 1   # Stufe 1: 2 Arbeiter, jede Stufe einer mehr
 	if is_field():
 		return clampi(ceili(float(cell_count()) / maxf(Config.field_cells_per_farmer, 1)), 1, 4)
-	if is_meadow():
-		return clampi(ceili(float(cell_count()) / maxf(Config.meadow_cells_per_mower, 1)), 1, 4)
 	if is_stall():
 		return 1
 	if kind == "guardhouse":
@@ -852,8 +675,6 @@ func capacity(at_level := -1) -> int:
 		return Config.outpost_guards
 	if kind == "fisherhut":
 		return Config.fisherhut_places
-	if kind == "claystich":
-		return Config.claystich_places
 	if kind == "orepit":
 		return Config.orepit_places
 	return 1 if kind == "tower" or kind == "cemetery" else l
@@ -880,50 +701,32 @@ func description(l := 1) -> String:
 				cell_count(), _places(l), Config.field_yield]
 		"barn": return "%s, drischt je 1 Garbe alle %d s zu Getreide (bzw. Saatgut, solange es fehlt)" % [
 				_places(l), int(Config.barn_seconds)]
-		"granary": return "+%d Platz für Getreide und für Saatgut" % (Config.granary_bonus * l)
-		"meadow": return "%d Rasterfelder, %s – mähen Heu (%d je Rasterfeld), das Gras wächst in %d s nach" % [
-				cell_count(), _places(l), Config.meadow_yield, int(Config.meadow_grow_seconds)]
-		"cattle": return "Platz für %d Ochsen/Kühe, 1 Melker – Kuh gibt %d Milch am Tag, Rinder fressen %d Heu, geben Mist" % [
-				stall_room(l), int(Config.milk_per_cow), int(Config.hay_cattle)]
-		"pigsty": return "Platz für %d Schweine – vermehren sich nachts, fressen %d Heu, geben Mist (Fleischreserve)" % [
-				stall_room(l), int(Config.hay_pig)]
+		"cattle": return "Platz für %d Ochsen/Kühe, 1 Melker – Kuh gibt %d Milch am Tag; überzählige Rinder werden geschlachtet (Fleisch, Häute)" % [
+				stall_room(l), int(Config.milk_per_cow)]
+		"pigsty": return "Platz für %d Schweine, 1 Hirte – vermehren sich nachts; überzählige werden geschlachtet (Fleisch, Häute)" % [
+				stall_room(l)]
 		"henhouse": return "Platz für %d Hühner, 1 Hühnermagd – je Huhn %.1f Eier am Tag (picken selbst)" % [
 				stall_room(l), Config.eggs_per_hen]
-		"claypit": return "%s, je 1 Lehm alle %d s (für Ställe, später Fachwerk)" % [_places(l), int(Config.claypit_seconds)]
-		"bakery", "brewery", "sawmill", "charcoal", "smelter", "smithy", "smokehouse", "dairy", "saltworks", "weaver", "mill", "tannery":
+		"bakery", "brewery", "sawmill", "charcoal", "smelter", "smithy", "tannery":
 			return "%s, je %s alle %d s" % [_places(l), recipe_text(kind), int(recipe(kind)["secs"])]
-		"quarry": return "%s, je 1 Stein alle %d s – haut Mühlsteine (%d Stein), solange einer gebraucht wird" % [
-				_places(l), int(Config.quarry_seconds), Config.millstone_stone]
-		"apiary": return "%s, je 1 Honig alle %d s" % [_places(l), int(Config.apiary_seconds)]
+		"quarry": return "%s, je 1 Stein alle %d s" % [_places(l), int(Config.quarry_seconds)]
 		"orchard": return "%s, je %d Obst alle %d s" % [_places(l), Config.orchard_fruit, int(Config.orchard_seconds)]
 		"fishpond": return "%s, je %d Fisch alle %d s" % [_places(l), Config.fishpond_fish, int(Config.fishpond_seconds)]
 		"fisherhut": return "draußen am Bach: %s, je 1 Fisch alle %d s – nur bei Tag, wer draußen ist; Patrouillen in der Nähe = Begleitschutz (+%d %%)" % [
 				_places(l), int(Config.fisherhut_seconds), roundi(Config.escort_speed * 100)]
 		"orepit": return "draußen an der Erzader (Graue Klippen): %s, je 1 Eisenerz alle %d s – nur bei Tag, wer draußen ist; Patrouillen in der Nähe = Begleitschutz (+%d %%)" % [
 				_places(l), int(Config.orepit_seconds), roundi(Config.escort_speed * 100)]
-		"claystich": return "draußen am Bachufer: %s, je 1 Lehm alle %d s – nur bei Tag, wer draußen ist; Patrouillen in der Nähe = Begleitschutz (+%d %%)" % [
-				_places(l), int(Config.claystich_seconds), roundi(Config.escort_speed * 100)]
 		"herbgarden": return "%s, je %d Heilkräuter alle %d s" % [_places(l), Config.herbgarden_herbs, int(Config.herbgarden_seconds)]
-		"alchemist": return "%s, je %s alle %d s – mit Honig, Holzkohle oder Bier auch Honig-, Licht- und Kampftränke; der Held füllt am Feuer seine Tränke aus dem Lager auf" % [
-				_places(l), recipe_text(kind), int(Config.alchemist_seconds)]
-		"doghouse": return "Der Hund bellt %d s, bevor eine Belagerung beginnt" % int(Config.dog_warning)
 		"cemetery": return "Platz für %d Gräber – Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber: bestattet die Toten (Trauerfeier) und pflegt die Gräber" % (Config.cemetery_graves * l)
 		"infirmary": return "%d Heiler: lernen hier das Heilen, laufen dann mit der Patrouille mit und heilen Bewohner, Wachen und Patrouillen (%d Leben alle %d s)" % [
 				Config.healer_places * l, int(Config.healer_amount), int(Config.healer_interval)]
 		"guardhouse": return "%d Plätze für Patrouillen (je 1 Speer + 1 Bogen) – sie laufen draußen vor der Mauer zu den Sammlern" % (
 				Config.patrol_per_level * l)
-		"pottery": return "%s, je %s alle %d s – Töpfe lassen Vorräte langsamer verderben" % [
-				_places(l), recipe_text(kind), int(Config.pottery_seconds)]
 		"festground": return "Hier feiert das Dorf: Dorffest im Lager-Menü ansetzen (Stimmung +%d für %s Tage)" % [
 				int(Config.feast_mood), str(Config.feast_days)]
-		"butcher": return "%s – schlachtet alle %d s ein Tier ohne Stallplatz (mind. %d je Art bleiben): Fleisch und Häute" % [
-				_places(l), int(Config.butcher_seconds), Config.butcher_keep]
-		"sheepfold": return "Platz für %d Schafe, 1 Schäfer – je Schaf %.1f Wolle am Tag, fressen %d Heu" % [
-				stall_room(l), Config.wool_per_sheep, int(Config.hay_sheep)]
-		"flax": return "%d Rasterfelder, %s – Flachs wächst in %d s von selbst nach, %d je Rasterfeld" % [
-				cell_count(), _places(l), int(Config.flax_grow_seconds), Config.flax_yield]
+		"sheepfold": return "Platz für %d Schafe, 1 Schäfer – je Schaf %.1f Stoff am Tag (aus der Wolle); überzählige werden geschlachtet" % [
+				stall_room(l), Config.wool_per_sheep]
 		"church": return "Stimmung +%d für alle, Trauer vergeht doppelt so schnell" % int(Config.church_mood + 2.0 * (l - 1))
-		"commons": return "+%d Platz für alles im Lager" % (Config.commons_bonus * l)
 		"mine": return "%s, je 1 Eisenerz alle %d s (aus dem Fels unter der Mauer)" % [_places(l), int(Config.mine_seconds)]
 		"timber": return "%d Betten für Bewohner ohne eigenes Haus – sicher und gemütlich (Stimmung +%d)" % [
 				Config.timber_beds * l, int(Config.timber_mood)]
@@ -958,13 +761,6 @@ func description(l := 1) -> String:
 			return bows
 		"tower": return "Schaden %d · Reichweite %d m · alle %.1f s (braucht Bewohner)" % [
 				roundi(tower_damage(l)), roundi(tower_range(l)), tower_interval(l)]
-		"spikepit": return "Falle vor der Mauer: Gegner nehmen %d Schaden (wächst mit ihrer Stärke) und laufen darin langsam – hält %d Gegner aus, am Morgen repariert (%s)" % [
-				roundi(Config.spike_damage), Config.spike_charges, trap_repair_text("spikepit")]
-		"snare": return "Falle vor der Mauer: hält einen Gegner %d s fest (auch Brecher, Bosse kürzer) – am Morgen neu gespannt (%s)" % [
-				roundi(Config.snare_root), trap_repair_text("snare")]
-		"pitch": return "Falle vor der Mauer: fängt Feuer, wenn Gegner darin stehen und der Held, eine brennende Fackel oder ein Wachturm bis %d m nah ist – brennt %d s. Am Morgen neu gefüllt (%s)" % [
-				roundi(Config.pitch_ignite_range), roundi(Config.pitch_burn), trap_repair_text("pitch")]
-		"scarecrow": return "Verscheucht Aschkrähen bis %d m – sie rauben dann nichts vom Lagerplatz" % roundi(Config.scarecrow_radius)
 		"outpost": return "%d Turmwachen: jede schießt" % Config.outpost_guards + " in der Arbeitszeit von oben (Schaden %d · %d m), Fackel oben hält Gegner fern (Lichtfresser können sie löschen)" % [
 				roundi(Config.outpost_damage), roundi(Config.outpost_range)]
 	return ""
@@ -1092,22 +888,15 @@ func _update_label() -> void:
 			parts.append("wächst %d" % _growing_cells())
 		if _bare_cells() > 0:
 			parts.append("leer %d" % _bare_cells())
-		var dung := cell_mist.count(1)
-		if dung > 0:
-			parts.append("gedüngt %d" % dung)
 		t += "\n" + " · ".join(parts)
 		if input.get("saatgut", 0.0) >= 1.0:
 			t += "\nSaatgut da: %d" % int(input["saatgut"])
-		if input.get("mist", 0.0) >= 1.0:
-			t += "\nMist da: %d" % int(input["mist"])
 	if is_stall() and built:
 		var a := []
 		for sp in ["ochse", "kuh", "schwein", "huhn", "schaf"]:
 			if animals.get(sp, 0) > 0:
 				a.append("%d %s" % [animals[sp], get_parent().animal_name(sp, animals[sp]) if get_parent().has_method("animal_name") else sp])
 		t += "\n" + (", ".join(a) if not a.is_empty() else "leer") + " (Platz %d)" % stall_room()
-		if hay_per_day() > 0.0:
-			t += "\nHeu da: %d" % int(input.get("heu", 0.0)) + ("  – zu wenig Heu: keine Milch, kein Mist" if not fed and kind == "cattle" else ("  – zu wenig Heu" if not fed else ""))
 	for g in output:
 		if output[g] >= 1.0:
 			t += "\n%d %s zum Abholen%s" % [int(output[g]), Goods.name_of(g), " (voll)" if output[g] >= output_cap() else ""]
@@ -1130,9 +919,7 @@ func _update_label() -> void:
 		t += "\nda: " + " · ".join(have)
 	if kind == "barn" and built:
 		t += "\nGarben da: %d" % int(input.get("garben", 0.0))
-	if is_trap(kind) and built:
-		t += "\n" + _trap_label()
-	_set_label(t, 6.8 if kind == "church" else 4.6 if kind == "outpost" else 4.4 if kind == "tower" or kind == "timber" else (1.4 if has_cells() or kind == "garden" or kind == "claypit" or kind == "claystich" or is_trap(kind) else 3.2))
+	_set_label(t, 6.8 if kind == "church" else 4.6 if kind == "outpost" else 4.4 if kind == "tower" or kind == "timber" else (1.4 if has_cells() or kind == "garden" else 3.2))
 
 
 ## Beschriftung über dem Gebäude (Wunsch Max, zwölfter Chat): erste Zeile = Name in Weiß, der Rest kleiner darunter.
@@ -1188,9 +975,6 @@ func _build_house() -> void:
 	if kind == "garden":
 		_build_garden(wall)
 		return
-	if kind == "claypit":
-		_build_claypit(wall)
-		return
 	if is_stall():
 		_build_stall(wall, roof)
 		return
@@ -1220,12 +1004,8 @@ func _build_house() -> void:
 		lt.light_energy = 1.6
 		lt.position = Vector3(0.8, 4.2, 0.8)
 		_house.add_child(lt)
-	elif is_trap(kind) or kind == "scarecrow":
-		_build_trap(wall, roof)
 	elif kind == "fisherhut":
 		_build_fisherhut(wall, roof)
-	elif kind == "claystich":
-		_build_claystich(wall)
 	elif kind == "orepit":
 		_build_orepit(wall)
 	elif kind == "barn":
@@ -1237,13 +1017,6 @@ func _build_house() -> void:
 		sheaf.albedo_color = Color(0.85, 0.7, 0.3)
 		for i in 3:
 			_add_box(Vector3(0.35, 0.6, 0.35), Vector3(-0.6 + i * 0.6, 0.3, 1.85), sheaf)
-	elif kind == "granary":
-		# Kornspeicher: auf Stelzen (gegen Mäuse und Nässe)
-		for sx in [-1, 1]:
-			for sz in [-1, 1]:
-				_add_box(Vector3(0.22, 0.8, 0.22), Vector3(sx * 1.3, 0.4, sz * 1.1), wall)
-		_add_box(Vector3(3.0, 1.6, 2.6), Vector3(0, 1.6, 0), wall)
-		_add_box(Vector3(3.4, 0.35, 3.0), Vector3(0, 2.55, 0), roof)
 	elif kind == "charcoal":
 		_build_charcoal(wall)
 	elif kind == "mine":
@@ -1254,26 +1027,12 @@ func _build_house() -> void:
 		_build_timber(roof)
 	elif kind == "quarry":
 		_build_quarry(wall)
-	elif kind == "apiary":
-		_build_apiary(wall, roof)
 	elif kind == "orchard":
 		_build_orchard(wall)
 	elif kind == "fishpond":
 		_build_fishpond(wall)
-	elif kind == "pottery":
-		_build_pottery(wall, roof)
 	elif kind == "herbgarden":
 		_build_herbgarden(wall)
-	elif kind == "alchemist":
-		_build_alchemist(wall, roof)
-	elif kind == "doghouse":
-		_build_doghouse(wall, roof)
-		if get_node_or_null("Hund") == null:
-			var dog := Node3D.new()
-			dog.set_script(DogScript)
-			dog.name = "Hund"
-			add_child(dog)
-			dog.position = Vector3(0.8, 0, 1.4)
 	elif kind == "festground":
 		_build_festground(wall)
 	elif kind == "cemetery":
@@ -1284,13 +1043,6 @@ func _build_house() -> void:
 		_build_infirmary(wall, roof)
 	elif kind == "church":
 		_build_church(roof)
-	elif kind == "commons":
-		_add_box(Vector3(3.6, 2.6, 3.4), Vector3(0, 1.3, 0), wall)
-		_add_box(Vector3(4.0, 0.4, 3.8), Vector3(0, 2.8, 0), roof)
-		_add_box(Vector3(3.0, 0.4, 2.8), Vector3(0, 3.2, 0), roof)
-		_add_box(Vector3(1.4, 1.8, 0.06), Vector3(0, 0.9, 1.72), roof)   # großes Tor
-	elif kind == "saltworks":
-		_build_saltworks(wall)
 	elif house_size != Vector3.ZERO:
 		# repariertes Gebäude in der alten Ruine: so groß wie die Ruine
 		var hs := house_size
@@ -1397,8 +1149,6 @@ func _build_house() -> void:
 				s.material_override = glow
 				s.position = Vector3(-0.8 + i * 0.6, 0.15, 1.8)
 				_house.add_child(s)
-	if is_trap(kind) or kind == "scarecrow":
-		return   # Fallen und Vogelscheuche: man (und Gegner) läuft darüber bzw. daran vorbei
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -1423,9 +1173,7 @@ func _build_field() -> void:
 		for sz in [-1, 1]:
 			_add_box(Vector3(0.1, 0.6, 0.1), Vector3(sx * fp.x / 2.0, 0.3, sz * fp.y / 2.0), stake)
 	_crop_mats.clear()
-	var cols := [Color(0.35, 0.6, 0.25), Color(0.85, 0.72, 0.3)] if is_field() else [Color(0.3, 0.55, 0.22), Color(0.6, 0.7, 0.3)]
-	if kind == "flax":
-		cols = [Color(0.35, 0.6, 0.3), Color(0.45, 0.55, 0.9)]   # reif: blau blühender Flachs
+	var cols := [Color(0.35, 0.6, 0.25), Color(0.85, 0.72, 0.3)]
 	for c in cols:   # wächst, reif
 		var m := StandardMaterial3D.new()
 		m.albedo_color = c
@@ -1437,8 +1185,6 @@ func _build_field() -> void:
 		var m := MeshInstance3D.new()
 		m.mesh = bm
 		m.position = _cell_local(i)
-		if kind == "meadow":
-			m.scale = Vector3(1, 0.5, 1)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.visible = false
 		_house.add_child(m)
@@ -1507,31 +1253,23 @@ func _add_flag() -> void:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = Color(0.85, 0.45, 0.2)
-	if has_cells() or kind == "garden" or kind == "claypit":
-		return   # Feld, Wiese, Garten und Grube haben kein Dach
+	if has_cells() or kind == "garden":
+		return   # Feld und Garten haben kein Dach
 	var top := 4.4 if kind == "tower" else (3.25 if kind == "barn" else (2.05 if is_stall() else 2.35))
 	if kind == "timber":
 		top = 4.05
 	elif kind == "charcoal" or kind == "smelter":
 		top = 2.0
-	elif kind == "mine" or kind == "quarry" or kind == "saltworks":
+	elif kind == "mine" or kind == "quarry":
 		top = 1.8
 	elif kind == "church":
 		top = 6.6
-	elif kind == "commons":
-		top = 3.4
-	elif kind == "apiary":
-		top = 1.5
 	elif kind == "orchard" or kind == "festground":
 		top = 3.2
 	elif kind == "fishpond":
 		top = 0.6
-	elif kind == "pottery" or kind == "alchemist":
-		top = 2.6
 	elif kind == "herbgarden":
 		top = 0.8
-	elif kind == "doghouse":
-		top = 1.3
 	elif kind == "cemetery":
 		top = 1.0
 	var x := -0.7 + 0.7 * _flags.size()
@@ -1648,12 +1386,6 @@ func _advance(dt: float) -> Dictionary:
 			out["made"] = _produce("gemuese", dt * work, Config.garden_seconds)
 		"field":
 			out["made"] = _field_work(dt * work)
-		"meadow", "flax":
-			out["made"] = _meadow_work(dt * work)
-		"claypit":
-			out["made"] = _produce("lehm", dt * work, Config.claypit_seconds)
-		"claystich":
-			out["made"] = _produce("lehm", dt * work, Config.claystich_seconds)
 		"orepit":
 			out["made"] = _produce("eisenerz", dt * work, Config.orepit_seconds)
 		"fisherhut":
@@ -1676,20 +1408,8 @@ func _advance(dt: float) -> Dictionary:
 				output[g] = output.get(g, 0.0) + 1.0
 				out["made"] += 1
 				_update_label()
-		"bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "smokehouse", "dairy", "saltworks", "weaver", "quarry", "mill", "tannery", "apiary", "orchard", "fishpond", "pottery", "herbgarden", "alchemist":
+		"bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "quarry", "tannery", "orchard", "fishpond", "herbgarden":
 			out["made"] = _craft(dt * work)
-		"butcher":
-			_timer += dt * work
-			while _timer >= Config.butcher_seconds:
-				var got: Dictionary = get_parent().butcher_one() if output_cap() - output.get("fleisch", 0.0) >= 10.0 else {}
-				if got.is_empty():
-					_timer = Config.butcher_seconds
-					break
-				_timer -= Config.butcher_seconds
-				for g in got:
-					output[g] = output.get(g, 0.0) + got[g]
-				out["made"] += 1
-				_update_label()
 		"kitchen":
 			# Brei kochen: 1 Getreide (vom Träger gebracht) -> 1 Brei in den Abhol-Puffer
 			_timer += dt * work
@@ -1750,7 +1470,7 @@ func _craft(amount: float, rr := {}) -> int:
 			if input.get(g, 0.0) >= r["in"][g]:
 				use.append(g)
 		if r.get("any", false):
-			use = use.slice(0, 1)             # Weberei: Flachs oder Wolle – was gerade da ist
+			use = use.slice(0, 1)             # eine der Zutaten reicht
 			ok = ok and not use.is_empty()
 		elif use.size() < r["in"].size():
 			ok = false
@@ -1796,11 +1516,7 @@ func _produce(good: String, amount: float, secs: float) -> int:
 ## So viel darf am Gebäude liegen, bevor es wartet. Feld: die ganze Ernte.
 func output_cap() -> float:
 	if is_field():
-		return float(cell_count() * (Config.field_yield + Config.field_mist_bonus))
-	if is_meadow():
-		return float(maxi(cell_count() * meadow_yield(), 8))
-	if kind == "butcher":
-		return 20.0                      # ein Rind gibt 10 Fleisch auf einmal
+		return float(cell_count() * Config.field_yield)
 	return OUTPUT_MAX
 
 
@@ -1811,8 +1527,7 @@ func output_free(good: String) -> float:
 
 ## Was verarbeitet das Gebäude (Träger bringen es vom Lagerplatz)? "" = nichts.
 func input_good() -> String:
-	return {"workshop": "holz", "kitchen": "getreide", "field": "saatgut", "barn": "garben",
-			"cattle": "heu", "pigsty": "heu", "sheepfold": "heu"}.get(kind, "")
+	return {"workshop": "holz", "kitchen": "getreide", "field": "saatgut", "barn": "garben"}.get(kind, "")
 
 
 ## Alle Güter, die Träger herbringen sollen (Werkstätten der Stufen 4–5 brauchen mehrere).
@@ -1854,11 +1569,6 @@ func input_wanted() -> float:
 	var g := input_good()
 	if kind == "barn":
 		return garben_room()
-	if kind == "cattle" or kind == "pigsty" or kind == "sheepfold":
-		# Heu für 2 Tage vorrätig halten (gefüttert wird auch ohne Arbeiter)
-		if not built:
-			return 0.0
-		return maxf(ceilf(hay_per_day() * 2.0) - input.get("heu", 0.0) - incoming.get("heu", 0.0), 0.0)
 	if g == "" or not built or resting or workers.is_empty():
 		return 0.0
 	var want := Config.bow_wood_cost * 2.0 if kind == "workshop" else 6.0
@@ -1882,19 +1592,6 @@ func _init_cells() -> void:
 		cell_state.fill(0)
 		cell_t.resize(cell_count())
 		cell_t.fill(0.0)
-		cell_mist.resize(cell_count())
-		cell_mist.fill(0)
-
-
-## Feld: so viel Mist wird noch gebraucht (für jedes ungedüngte Rasterfeld, das als Nächstes gesät wird).
-func mist_wanted() -> float:
-	if not is_field() or not built or workers.is_empty():
-		return 0.0
-	var want := 0
-	for i in cell_count():
-		if cell_state[i] == 0 and cell_mist[i] == 0:
-			want += 1
-	return maxf(want - input.get("mist", 0.0) - incoming.get("mist", 0.0), 0.0)
 
 
 ## Mitte eines Rasterfelds (relativ zum Feld).
@@ -1924,7 +1621,7 @@ func _ripe_cells() -> int:
 func field_has_work(fort: Node) -> bool:
 	if not built:
 		return false
-	if _ripe_cells() > 0 and output_cap() - output.get("garben", 0.0) >= Config.field_yield + Config.field_mist_bonus:
+	if _ripe_cells() > 0 and output_cap() - output.get("garben", 0.0) >= Config.field_yield:
 		return true
 	if _bare_cells() > 0:
 		return input.get("saatgut", 0.0) + incoming.get("saatgut", 0.0) >= 1.0 or fort.amount("saatgut") >= 1.0
@@ -1955,26 +1652,22 @@ func _field_work(amount: float) -> int:
 	while true:
 		var ripe := cell_state.find(2)
 		var bare := cell_state.find(0)
-		if ripe >= 0 and output_cap() - output.get("garben", 0.0) >= Config.field_yield + Config.field_mist_bonus:
+		if ripe >= 0 and output_cap() - output.get("garben", 0.0) >= Config.field_yield:
 			if _timer < Config.field_harvest_seconds:
 				break
 			_timer -= Config.field_harvest_seconds
 			cell_state[ripe] = 0
 			cell_t[ripe] = 0.0
-			output["garben"] = output.get("garben", 0.0) + Config.field_yield + (Config.field_mist_bonus if cell_mist[ripe] == 1 else 0)
-			cell_mist[ripe] = 0
+			output["garben"] = output.get("garben", 0.0) + Config.field_yield
 			made += 1
 		elif bare >= 0 and input.get("saatgut", 0.0) >= 1.0:
-			var sow: float = Config.field_sow_seconds * get_parent().plow_factor()   # Ochsen mit Pflug: schneller
+			var sow: float = Config.field_sow_seconds
 			if _timer < sow:
 				break
 			_timer -= sow
 			input["saatgut"] -= 1.0
 			cell_state[bare] = 1
 			cell_t[bare] = 0.0
-			if input.get("mist", 0.0) >= 1.0 and cell_mist[bare] == 0:
-				input["mist"] -= 1.0       # beim Säen gleich düngen
-				cell_mist[bare] = 1
 			made += 1
 		else:
 			_timer = 0.0               # nichts zu tun: Arbeit verfällt
@@ -1990,11 +1683,8 @@ func grow(dt: float) -> void:
 	if not built:
 		return
 	var ripened := false
-	var secs: float = Config.field_grow_seconds if is_field() else (Config.flax_grow_seconds if kind == "flax" else Config.meadow_grow_seconds)
+	var secs: float = Config.field_grow_seconds
 	for i in cell_state.size():
-		if cell_state[i] == 0 and is_meadow():
-			cell_state[i] = 1             # Gras wächst von selbst
-			cell_t[i] = 0.0
 		if cell_state[i] == 1:
 			cell_t[i] += dt
 			if cell_t[i] >= secs:
@@ -2014,10 +1704,8 @@ func _update_crops() -> void:
 		m.visible = st != 0
 		if st == 0:
 			continue
-		var secs: float = Config.field_grow_seconds if is_field() else (Config.flax_grow_seconds if kind == "flax" else Config.meadow_grow_seconds)
+		var secs: float = Config.field_grow_seconds
 		var h := 0.85 if st == 2 else lerpf(0.08, 0.7, clampf(cell_t[i] / maxf(secs, 1.0), 0.0, 1.0))
-		if kind == "meadow":
-			h *= 0.5
 		m.scale = Vector3(1, h, 1)
 		m.position.y = h / 2.0
 		m.material_override = _crop_mats[1 if st == 2 else 0]
@@ -2035,60 +1723,29 @@ func drop_spot(rng: RandomNumberGenerator) -> Vector3:
 	return global_position + d * (extent + 0.5) + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6))
 
 
-# --- Wiese, Lehmgrube, Ställe (Etappe 7 der Mauer) ----------------------------------------
-
-## Mäher: schnittreife Rasterfelder mähen -> Heu am Rand der Wiese. Das Gras wächst von selbst nach.
-func _meadow_work(amount: float) -> int:
-	var made := 0
-	_timer += amount
-	while true:
-		var ripe := cell_state.find(2)
-		if ripe < 0 or output.get(meadow_good(), 0.0) + meadow_yield() > output_cap():
-			_timer = 0.0
-			break
-		if _timer < Config.meadow_mow_seconds:
-			break
-		_timer -= Config.meadow_mow_seconds
-		cell_state[ripe] = 1
-		cell_t[ripe] = 0.0
-		output[meadow_good()] = output.get(meadow_good(), 0.0) + meadow_yield()
-		made += 1
-	if made > 0:
-		_update_crops()
-		_update_label()
-	return made
+# --- Ställe (Etappe 7 der Mauer) ----------------------------------------
 
 
-## Stall füttern (jede Sekunde, rund um die Uhr, auch ohne Arbeiter): Heu aus dem Vorrat am Stall.
-## Reicht das Heu nicht für alle, hungern die Tiere: keine Milch, keine Eier, kein Mist, kein Nachwuchs –
-## so begrenzt das Heu das Vieh (sterben müssen sie nicht, sie grasen dann notdürftig).
-func stall_tick(dt: float) -> void:
+## Ställe (28. Chat, Max: „Tiere brauchen kein extra Futter – da reicht das Areal im Stall“): kein Heu mehr.
+## Satt sind sie immer, sobald Tiere im Stall stehen.
+func stall_tick(_dt: float) -> void:
 	if not is_stall() or not built:
 		return
-	var need := hay_per_day() * dt / maxf(Config.day_length, 1.0)
 	var was := fed
-	if need <= 0.0:
-		fed = animal_count() > 0
-	elif input.get("heu", 0.0) >= need:
-		input["heu"] -= need
-		fed = true
-	else:
-		input["heu"] = 0.0
-		fed = false
+	fed = animal_count() > 0
 	if was != fed:
 		_update_label()
 
 
-## Melker/Hühnermagd: Milch, Eier und Mist sammeln (nur wenn die Tiere satt sind).
+## Melker/Hühnermagd/Schäfer: Milch, Eier und Stoff sammeln. 28. Chat: Der Stall schlachtet überzählige Tiere
+## selbst (vorher der Schlachter) – alle Config.butcher_seconds Arbeit eins -> Fleisch und Häute am Stall.
 func _stall_work(amount: float) -> void:
-	if not fed or animal_count() == 0:
+	if animal_count() == 0:
 		return
 	var days := amount / maxf(Config.day_length, 1.0)
 	var rates := {"milch": animals.get("kuh", 0) * Config.milk_per_cow,
 			"eier": animals.get("huhn", 0) * Config.eggs_per_hen,
-			"wolle": animals.get("schaf", 0) * Config.wool_per_sheep,
-			"mist": (animals.get("ochse", 0) + animals.get("kuh", 0)) * Config.mist_cattle \
-				+ (animals.get("schwein", 0) + animals.get("schaf", 0)) * Config.mist_pig}
+			"stoff": animals.get("schaf", 0) * Config.wool_per_sheep}
 	var changed := false
 	for g in rates:
 		if rates[g] <= 0.0:
@@ -2099,6 +1756,15 @@ func _stall_work(amount: float) -> void:
 			output[g] = output.get(g, 0.0) + 1.0
 			changed = true
 		_acc[g] = minf(_acc[g], 1.0)
+	var fort := get_parent()
+	if kind != "henhouse" and fort and fort.has_method("butcher_one") and output.get("fleisch", 0.0) < OUTPUT_MAX - 3.0:
+		_acc["schlachten"] = _acc.get("schlachten", 0.0) + amount
+		if _acc["schlachten"] >= Config.butcher_seconds:
+			_acc["schlachten"] = 0.0
+			var got: Dictionary = fort.butcher_one(kind)
+			for g in got:
+				output[g] = output.get(g, 0.0) + got[g]
+				changed = true
 	if changed:
 		_update_label()
 
@@ -2186,7 +1852,7 @@ func _build_mine(wall: Material, roof: Material) -> void:
 	_add_box(Vector3(0.05, 0.03, 2.0), Vector3(1.05, 0.02, 0.6), wall)
 
 
-## Rennofen: hoher Schacht aus Lehm mit Glut unten, daneben Erz und Holzkohle.
+## Rennofen: hoher Steinschacht mit Glut unten, daneben Erz und Holzkohle.
 func _build_smelter(wall: Material) -> void:
 	var clay := StandardMaterial3D.new()
 	clay.albedo_color = Color(0.55, 0.38, 0.25)
@@ -2238,64 +1904,11 @@ func _build_timber(roof: Material) -> void:
 func _stage6_extras(wall: Material, roof: Material) -> void:
 	var m := StandardMaterial3D.new()
 	match kind:
-		"butcher":      # Fleisch am Haken
-			m.albedo_color = Color(0.7, 0.28, 0.28)
-			_add_box(Vector3(1.6, 0.08, 0.08), Vector3(0, 1.5, 1.85), wall)
-			for i in 3:
-				_add_box(Vector3(0.25, 0.5, 0.2), Vector3(-0.5 + i * 0.5, 1.15, 1.85), m)
-		"smokehouse":   # Rauch aus dem Dach
-			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.albedo_color = Color(0.6, 0.6, 0.6, 0.35)
-			for i in 3:
-				_add_box(Vector3(0.4 + i * 0.2, 0.35, 0.4 + i * 0.2), Vector3(0.6, 2.7 + i * 0.5, 0), m)
-		"dairy":        # Käselaibe auf dem Brett
-			m.albedo_color = Color(0.95, 0.8, 0.35)
-			_add_box(Vector3(1.6, 0.08, 0.5), Vector3(0, 0.6, 1.85), wall)
-			for i in 3:
-				var c := MeshInstance3D.new()
-				var cm := CylinderMesh.new()
-				cm.top_radius = 0.2
-				cm.bottom_radius = 0.2
-				cm.height = 0.15
-				c.mesh = cm
-				c.material_override = m
-				c.position = Vector3(-0.5 + i * 0.5, 0.72, 1.85)
-				_house.add_child(c)
-		"weaver":       # Webstuhl mit Stoffbahn
-			m.albedo_color = Color(0.6, 0.5, 0.7)
-			for sx in [-1, 1]:
-				_add_box(Vector3(0.1, 1.2, 0.1), Vector3(sx * 0.6, 0.6, 1.9), wall)
-			_add_box(Vector3(1.3, 0.1, 0.1), Vector3(0, 1.2, 1.9), wall)
-			_add_box(Vector3(1.0, 0.8, 0.03), Vector3(0, 0.75, 1.9), m)
 		"tannery":      # Gerbbottiche und aufgespannte Häute
 			m.albedo_color = Color(0.5, 0.3, 0.18)
 			for i in 2:
 				_add_box(Vector3(0.6, 0.5, 0.6), Vector3(-0.8 + i * 0.8, 0.25, 1.9), roof)
 			_add_box(Vector3(0.7, 0.9, 0.04), Vector3(1.3, 0.8, 1.9), m)
-		"mill":         # Wasserrad zur Bachseite (Osten)
-			m.albedo_color = Color(0.4, 0.3, 0.2)
-			var wheel := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 1.2
-			cm.bottom_radius = 1.2
-			cm.height = 0.35
-			wheel.mesh = cm
-			wheel.material_override = m
-			wheel.rotation.z = PI / 2.0     # Achse nach Osten
-			var pivot := Node3D.new()
-			pivot.position = Vector3(1.95, 1.0, 0)
-			_house.add_child(pivot)
-			pivot.add_child(wheel)
-			for k in 4:                      # Schaufeln
-				var paddle := MeshInstance3D.new()
-				var bm := BoxMesh.new()
-				bm.size = Vector3(0.4, 2.7, 0.12)
-				paddle.mesh = bm
-				paddle.material_override = m
-				paddle.rotation.x = PI / 4.0 * k
-				pivot.add_child(paddle)
-			_mill_wheel = pivot
 
 
 ## Steinbruch: Felswand an der Mauer, gehauene Blöcke, ein Mühlstein.
@@ -2317,24 +1930,6 @@ func _build_quarry(wall: Material) -> void:
 	ms.position = Vector3(1.3, 0.55, 0.6)
 	_house.add_child(ms)
 	_add_box(Vector3(0.15, 1.4, 0.15), Vector3(1.6, 0.7, -0.3), wall)   # Hebebaum
-
-
-## Imkerei: Bienenkörbe auf einer Bank, ein kleiner Schuppen.
-func _build_apiary(wall: Material, roof: Material) -> void:
-	var straw := StandardMaterial3D.new()
-	straw.albedo_color = Color(0.85, 0.68, 0.3)
-	_add_box(Vector3(3.2, 0.12, 0.6), Vector3(0, 0.5, 0.8), wall)
-	for i in 4:
-		var hive := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.32
-		sm.height = 0.6
-		hive.mesh = sm
-		hive.material_override = straw
-		hive.position = Vector3(-1.2 + i * 0.8, 0.85, 0.8)
-		_house.add_child(hive)
-	_add_box(Vector3(1.4, 1.4, 1.0), Vector3(0, 0.7, -1.0), wall)
-	_add_box(Vector3(1.7, 0.15, 1.3), Vector3(0, 1.45, -1.0), roof)
 
 
 ## Obstgarten (Stufe 8): vier Apfelbäume mit roten Früchten, ein niedriger Zaun, ein Korb.
@@ -2384,33 +1979,6 @@ func _build_fishpond(wall: Material) -> void:
 	_add_box(Vector3(0.6, 0.5, 0.05), Vector3(-1.2, 0.45, -1.5), net)         # Netz zum Trocknen
 
 
-## Töpferei (Stufe 8): Werkstatt mit runden Brennofen, Töpfe auf dem Regal.
-func _build_pottery(wall: Material, roof: Material) -> void:
-	var clay := StandardMaterial3D.new()
-	clay.albedo_color = Color(0.72, 0.42, 0.28)
-	_add_box(Vector3(2.2, 1.8, 2.2), Vector3(-0.5, 0.9, -0.3), wall)
-	_add_box(Vector3(2.6, 0.3, 2.6), Vector3(-0.5, 1.95, -0.3), roof)
-	var kiln := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.7
-	sm.height = 1.2
-	kiln.mesh = sm
-	kiln.material_override = clay
-	kiln.position = Vector3(1.1, 0.5, 0.6)
-	_house.add_child(kiln)
-	_add_box(Vector3(1.6, 0.08, 0.4), Vector3(-0.5, 0.6, 1.05), wall)          # Regal
-	for i in 4:
-		var pot := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.1
-		cm.bottom_radius = 0.14
-		cm.height = 0.28
-		pot.mesh = cm
-		pot.material_override = clay
-		pot.position = Vector3(-1.1 + i * 0.4, 0.78, 1.05)
-		_house.add_child(pot)
-
-
 ## Kräutergarten: Beete mit grünen Büscheln, niedriger Flechtzaun.
 func _build_herbgarden(wall: Material) -> void:
 	var soil := StandardMaterial3D.new()
@@ -2428,45 +1996,6 @@ func _build_herbgarden(wall: Material) -> void:
 		_add_box(Vector3(3.6, 0.3, 0.06), Vector3(0, 0.15, sz * 1.75), wall)
 	for sx in [-1, 1]:
 		_add_box(Vector3(0.06, 0.3, 3.5), Vector3(sx * 1.8, 0.15, 0), wall)
-
-
-## Alchemist: kleines Haus mit Schornstein, davor ein dampfender Kessel und Flaschen.
-func _build_alchemist(wall: Material, roof: Material) -> void:
-	_add_box(Vector3(2.6, 1.9, 2.4), Vector3(-0.3, 0.95, -0.4), wall)
-	_add_box(Vector3(3.0, 0.3, 2.8), Vector3(-0.3, 2.05, -0.4), roof)
-	_add_box(Vector3(0.4, 1.0, 0.4), Vector3(0.6, 2.5, -1.0), wall)            # Schornstein
-	var pot := StandardMaterial3D.new()
-	pot.albedo_color = Color(0.2, 0.2, 0.22)
-	var brew := StandardMaterial3D.new()
-	brew.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	brew.albedo_color = Color(0.45, 1.0, 0.55)
-	var kettle := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.38
-	cm.bottom_radius = 0.3
-	cm.height = 0.5
-	kettle.mesh = cm
-	kettle.material_override = pot
-	kettle.position = Vector3(1.0, 0.25, 1.2)
-	_house.add_child(kettle)
-	_add_box(Vector3(0.6, 0.04, 0.6), Vector3(1.0, 0.5, 1.2), brew)
-	for i in 3:
-		var bottle := StandardMaterial3D.new()
-		bottle.albedo_color = [Color(0.85, 0.2, 0.25), Color(0.3, 0.5, 0.95), Color(0.4, 0.9, 0.45)][i]
-		_add_box(Vector3(0.16, 0.3, 0.16), Vector3(-1.2 + i * 0.35, 0.15, 1.1), bottle)
-
-
-## Hundehütte: kleine Hütte mit Spitzdach und rundem Eingang, ein Napf davor.
-func _build_doghouse(wall: Material, roof: Material) -> void:
-	_add_box(Vector3(1.2, 0.9, 1.4), Vector3(0, 0.45, -0.3), wall)
-	_add_box(Vector3(1.5, 0.18, 1.7), Vector3(0, 0.98, -0.3), roof)
-	_add_box(Vector3(1.0, 0.18, 1.7), Vector3(0, 1.14, -0.3), roof)
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.05, 0.04, 0.03)
-	_add_box(Vector3(0.5, 0.55, 0.04), Vector3(0, 0.3, 0.41), dark)
-	var bowl := StandardMaterial3D.new()
-	bowl.albedo_color = Color(0.6, 0.35, 0.2)
-	_add_box(Vector3(0.35, 0.1, 0.35), Vector3(0.7, 0.05, 0.8), bowl)
 
 
 ## Friedhof (elfter Chat): niedriger Zaun mit Tor, Kreuz in der Mitte. Die Grabsteine setzt die Festung (_update_graves).
@@ -2545,53 +2074,10 @@ func _build_church(roof: Material) -> void:
 	_add_box(Vector3(0.8, 1.4, 0.06), Vector3(0, 0.7, 1.82), roof)         # Tür
 
 
-## Salzsiederei: Siedepfannen über Feuer, Holzstapel, Salzhaufen (an der Solequelle).
-func _build_saltworks(wall: Material) -> void:
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.25, 0.25, 0.27)
-	var ember := StandardMaterial3D.new()
-	ember.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ember.albedo_color = Color(1.0, 0.5, 0.15)
-	var salt := StandardMaterial3D.new()
-	salt.albedo_color = Color(0.95, 0.95, 0.95)
-	for i in 2:
-		var x := -0.9 + i * 1.8
-		_add_box(Vector3(1.4, 0.4, 1.4), Vector3(x, 0.2, 0), wall)
-		_add_box(Vector3(0.5, 0.1, 0.1), Vector3(x, 0.15, 0.71), ember)
-		_add_box(Vector3(1.5, 0.15, 1.5), Vector3(x, 0.48, 0), iron)
-	var steam := StandardMaterial3D.new()
-	steam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	steam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	steam.albedo_color = Color(0.9, 0.9, 0.95, 0.3)
-	_add_box(Vector3(1.0, 0.6, 1.0), Vector3(-0.9, 1.0, 0), steam)
-	_add_box(Vector3(0.8, 0.5, 0.8), Vector3(0.9, 1.1, 0), steam)
-	_add_box(Vector3(0.8, 0.4, 0.6), Vector3(-1.2, 0.2, 1.4), salt)
-	_add_box(Vector3(2.8, 0.1, 1.0), Vector3(0, 1.8, -1.2), wall)   # Schutzdach hinten
-	for sx in [-1, 1]:
-		_add_box(Vector3(0.12, 1.8, 0.12), Vector3(sx * 1.3, 0.9, -1.2), wall)
-
-
-## Lehmgrube: eine Grube mit einem Lehmhaufen und einer Schubkarre daneben (begehbar).
-func _build_claypit(wall: Material) -> void:
-	var clay := StandardMaterial3D.new()
-	clay.albedo_color = Color(0.55, 0.38, 0.25)
-	var pit := StandardMaterial3D.new()
-	pit.albedo_color = Color(0.25, 0.17, 0.12)
-	_add_box(Vector3(2.8, 0.03, 2.4), Vector3(-0.2, 0.015, -0.2), pit)
-	_add_box(Vector3(2.2, 0.06, 1.8), Vector3(-0.2, 0.04, -0.2), clay)
-	_add_box(Vector3(0.9, 0.5, 0.9), Vector3(1.3, 0.25, 1.2), clay)
-	_add_box(Vector3(0.5, 0.25, 0.8), Vector3(0.4, 0.3, 1.4), wall)   # Schubkarre
-
-
 ## Wachturm: schießt auf den nächsten Gegner in Reichweite.
 func _process(delta: float) -> void:
-	if _mill_wheel:
-		_mill_wheel.rotation.x += delta * 0.8
 	if kind == "outpost":
 		_outpost_step(delta)
-		return
-	if is_trap(kind):
-		_trap_step(delta)
 		return
 	if kind != "tower" or not built or workers.is_empty():
 		return
@@ -2675,8 +2161,8 @@ func _exit_tree() -> void:
 
 ## Schatten (16. Chat): fertige, geschlossene Gebäude werfen einen Schatten (als Kreis angenähert, kürzere Seite × k).
 ## Felder, Gärten, Gehege, Teich, Festplatz, Friedhof und der offene kleine Wachturm nicht.
-const NO_SHADOW := ["garden", "claypit", "claystich", "orchard", "fishpond", "herbgarden", "festground", "cemetery", "outpost", "apiary",
-		"spikepit", "snare", "pitch", "scarecrow"]
+const NO_SHADOW := ["garden", "orchard", "fishpond", "herbgarden", "festground", "cemetery", "outpost", "apiary",
+		"pitch"]
 func shadow_radius() -> float:
 	if not built or has_cells() or is_stall() or NO_SHADOW.has(kind):
 		return 0.0
@@ -2761,211 +2247,6 @@ func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 		target.take_damage(amount, self)
 
 
-# --- Fallen und Vogelscheuche (18. Chat) ---------------------------------------------------------------
-# Fallen stehen draußen vor der Mauer und wirken in jeder Nacht (auch ohne Belagerung) auf Gegner, die darüber laufen
-# (nicht auf Krähen). Benutzte Fallen richten die Bewohner am nächsten Morgen wieder her – mit Material aus dem Lager
-# (fehlt es, bleibt die Falle kaputt, bis es da ist). Geprüft wird nur 4-mal pro Sekunde.
-var trap_charges := -1             # Stachelgrube: so viele Gegner hält sie noch aus; Fußangel/Pech: 1 = bereit, 0 = benutzt
-var _trap_tick := 0.0
-var _trap_inside := {}             # Gegner-ID -> true, solange er in der Grube steht (Schaden nur beim Hineintreten)
-var _pitch_t := 0.0                # Pechgraben brennt noch so viele Sekunden
-var _trap_day := -1                # an diesem Tag zuletzt repariert
-var _trap_parts: Array[Node3D] = []   # Spitzen / Bügel / Pechfläche (je nach Zustand sichtbar)
-var _flames: Array[MeshInstance3D] = []
-
-
-static func trap_max(k: String) -> int:
-	return Config.spike_charges if k == "spikepit" else 1
-
-
-## Material für die Reparatur am Morgen.
-static func trap_repair_cost(k: String) -> Dictionary:
-	match k:
-		"spikepit": return {"holz": 2}
-		"snare": return {"eisen": 1}
-		"pitch": return {"holzkohle": 1, "holz": 1}
-	return {}
-
-
-static func trap_repair_text(k: String) -> String:
-	var c := trap_repair_cost(k)
-	var parts := []
-	for g in c:
-		parts.append("%d %s" % [c[g], Goods.name_of(g)])
-	return " + ".join(parts)
-
-
-func trap_ready() -> bool:
-	return trap_charges > 0
-
-
-func _build_trap(wall: Material, roof: Material) -> void:
-	if trap_charges < 0:
-		trap_charges = trap_max(kind)
-	var dirt := StandardMaterial3D.new()
-	dirt.albedo_color = Color(0.17, 0.13, 0.1)
-	match kind:
-		"spikepit":
-			_add_box(Vector3(2.4, 0.03, 2.4), Vector3(0, 0.015, 0), dirt)
-			var spike := StandardMaterial3D.new()
-			spike.albedo_color = Color(0.5, 0.38, 0.22)
-			for i in 9:
-				var sp := _add_box(Vector3(0.1, 0.6, 0.1), Vector3(-0.7 + (i % 3) * 0.7, 0.2, -0.7 + (i / 3) * 0.7), spike)
-				sp.rotation.x = 0.25 * (1 if i % 2 == 0 else -1)
-				_trap_parts.append(sp)
-		"snare":
-			_add_box(Vector3(1.2, 0.02, 1.2), Vector3(0, 0.01, 0), dirt)
-			var iron := StandardMaterial3D.new()
-			iron.albedo_color = Color(0.42, 0.42, 0.46)
-			for sx in [-1, 1]:
-				var jaw := _add_box(Vector3(0.08, 0.18, 0.9), Vector3(sx * 0.3, 0.09, 0), iron)
-				_trap_parts.append(jaw)
-			_add_box(Vector3(0.7, 0.04, 0.12), Vector3(0, 0.03, 0), iron)
-			_add_box(Vector3(0.06, 0.06, 1.0), Vector3(0, 0.03, 0.9), iron)   # Kette zum Pflock
-			_add_box(Vector3(0.12, 0.35, 0.12), Vector3(0, 0.15, 1.4), wall)
-		"pitch":
-			_add_box(Vector3(2.6, 0.03, 1.4), Vector3(0, 0.015, 0), dirt)
-			var tar := StandardMaterial3D.new()
-			tar.albedo_color = Color(0.05, 0.04, 0.04)
-			tar.roughness = 0.2
-			_trap_parts.append(_add_box(Vector3(2.3, 0.04, 1.1), Vector3(0, 0.03, 0), tar))
-			_add_box(Vector3(0.5, 0.6, 0.5), Vector3(1.6, 0.3, 0.5), wall)   # Fass
-			var flame := StandardMaterial3D.new()
-			flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			flame.albedo_color = Color(1.0, 0.55, 0.15)
-			flame.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA   # leuchtet durch die Dunkelheit
-			for i in 5:
-				var f := _add_box(Vector3(0.3, 0.6, 0.3), Vector3(-0.9 + i * 0.45, 0.35, randf_range(-0.3, 0.3)), flame)
-				f.visible = false
-				_flames.append(f)
-		"scarecrow":
-			var cloth := StandardMaterial3D.new()
-			cloth.albedo_color = Color(0.45, 0.4, 0.3)
-			_add_box(Vector3(0.12, 2.4, 0.12), Vector3(0, 1.2, 0), wall)
-			_add_box(Vector3(1.6, 0.1, 0.1), Vector3(0, 1.8, 0), wall)
-			_add_box(Vector3(0.6, 0.9, 0.3), Vector3(0, 1.5, 0), cloth)
-			_add_box(Vector3(0.35, 0.35, 0.35), Vector3(0, 2.3, 0), cloth)
-			_add_box(Vector3(0.6, 0.06, 0.6), Vector3(0, 2.5, 0), roof)
-			_add_box(Vector3(0.3, 0.25, 0.3), Vector3(0, 2.65, 0), roof)
-	_show_trap()
-
-
-func _show_trap() -> void:
-	for p in _trap_parts:
-		if is_instance_valid(p):
-			p.visible = trap_ready() or kind == "pitch" and _pitch_t > 0.0
-	if kind == "snare":
-		for i in _trap_parts.size():
-			_trap_parts[i].rotation.z = (0.0 if trap_ready() else 1.2 * (1 if i == 0 else -1))
-		for p in _trap_parts:
-			p.visible = true
-
-
-func _trap_label() -> String:
-	match kind:
-		"spikepit":
-			return "%d/%d" % [trap_charges, trap_max(kind)] if trap_ready() else "kaputt – Reparatur am Morgen (%s)" % trap_repair_text(kind)
-		"snare":
-			return "gespannt" if trap_ready() else "ausgelöst – am Morgen neu gespannt (%s)" % trap_repair_text(kind)
-		"pitch":
-			if _pitch_t > 0.0:
-				return "brennt!"
-			return "gefüllt" if trap_ready() else "leer – am Morgen neu gefüllt (%s)" % trap_repair_text(kind)
-	return ""
-
-
-func _trap_step(delta: float) -> void:
-	if not built:
-		return
-	if _pitch_t > 0.0:
-		_pitch_t -= delta
-		for f in _flames:
-			f.scale.y = 0.7 + 0.5 * absf(sin(Time.get_ticks_msec() / 120.0 + f.position.x * 3.0))
-		if _pitch_t <= 0.0:
-			for f in _flames:
-				f.visible = false
-			_show_trap()
-			_update_label()
-	_trap_tick -= delta
-	if _trap_tick > 0.0:
-		return
-	_trap_tick = 0.25
-	var fort := get_parent()
-	# Am Morgen: wieder herrichten (mit Material aus dem Lager)
-	if not trap_ready() and _pitch_t <= 0.0 and fort.phase() == "work" and _trap_day != fort.day:
-		var cost := trap_repair_cost(kind)
-		var ok := true
-		for g in cost:
-			if fort.amount(g) < cost[g]:
-				ok = false
-		if ok:
-			for g in cost:
-				fort.add_good(g, -cost[g])
-			trap_charges = trap_max(kind)
-			_trap_day = fort.day
-			_show_trap()
-			_update_label()
-	if not trap_ready() and _pitch_t <= 0.0:
-		return
-	var r := Config.trap_radius + (0.4 if kind == "pitch" else 0.0)
-	var now_in := {}
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if not e.is_alive() or e.flying:
-			continue
-		var d := Vector2(e.global_position.x - global_position.x, e.global_position.z - global_position.z).length()
-		if d > r + e.hit_radius * 0.5:
-			continue
-		var id: int = e.get_instance_id()
-		now_in[id] = true
-		match kind:
-			"spikepit":
-				e.slow(0.5)
-				if not _trap_inside.has(id) and trap_ready():
-					trap_charges -= 1
-					e.take_damage(Config.spike_damage * e.power, null)
-					Sfx.play_at("trap", global_position, 0.0)   # 25. Chat
-					if trap_charges <= 0:
-						_trap_day = fort.day if fort.phase() == "work" else -1
-						_show_trap()
-					_update_label()
-			"snare":
-				if trap_ready():
-					trap_charges = 0
-					e.root(Config.snare_root)
-					e.take_damage(Config.snare_damage * e.power, null)
-					Sfx.play_at("trap", global_position, 0.0)   # 25. Chat (vorher Treffer)
-					_trap_day = fort.day if fort.phase() == "work" else -1
-					_show_trap()
-					_update_label()
-			"pitch":
-				if _pitch_t > 0.0:
-					e.take_damage(Config.pitch_dps * e.power * 0.25, null)
-					if e.is_alive():
-						e.ignite(Config.pitch_dps * 0.5 * e.power, 3.0)
-				elif trap_ready() and _pitch_can_ignite():
-					trap_charges = 0
-					_pitch_t = Config.pitch_burn
-					_trap_day = fort.day if fort.phase() == "work" else -1
-					for f in _flames:
-						f.visible = true
-					Sfx.play_at("blast", global_position, 0.0)   # 25. Chat (vorher Aufprall)
-					_show_trap()
-					_update_label()
-	_trap_inside = now_in
-
-
-## Fängt der Pechgraben Feuer? Der Held, eine brennende Fackel oder ein kleiner Wachturm mit Fackel in der Nähe.
-func _pitch_can_ignite() -> bool:
-	var p := global_position
-	var pl := get_tree().get_first_node_in_group("player")
-	if pl and pl.global_position.distance_to(p) < Config.pitch_ignite_range:
-		return true
-	for t in get_tree().get_nodes_in_group("torches") + get_tree().get_nodes_in_group("outpost_torches"):
-		if t.is_burning() and t.global_position.distance_to(p) < Config.pitch_ignite_range:
-			return true
-	return false
-
-
 # --- Arbeit vor der Mauer (22. Chat) -------------------------------------------------------------------
 
 ## Fischerhütte: kleine Hütte mit Steg zum Bach (nach Osten), Netz und Reuse.
@@ -2984,20 +2265,7 @@ func _build_fisherhut(wall: Material, roof: Material) -> void:
 	_add_box(Vector3(0.5, 0.35, 0.5), Vector3(0.9, 0.18, 0.95), plank)  # Fischkorb
 
 
-## Lehmstich: eine flache Grube am Ufer mit Lehmhaufen und einer Schaufel.
-func _build_claystich(wall: Material) -> void:
-	var clay := StandardMaterial3D.new()
-	clay.albedo_color = Color(0.55, 0.38, 0.25)
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.32, 0.22, 0.15)
-	_add_box(Vector3(2.6, 0.04, 2.0), Vector3(0, 0.02, 0), dark)
-	for i in 3:
-		_add_box(Vector3(0.6 + i * 0.1, 0.35 - i * 0.07, 0.6), Vector3(-0.9 + i * 0.7, 0.18, -1.0), clay)
-	_add_box(Vector3(0.06, 1.0, 0.06), Vector3(0.9, 0.5, 0.8), wall)    # Schaufelstiel
-	_add_box(Vector3(0.25, 0.3, 0.05), Vector3(0.9, 0.15, 0.8), dark)
-
-
-## 23. Chat: Erzgrube – Stollenmund aus Balken am Fels, Erzhaufen (rostrot) und eine Lore.
+## Erzgrube: Stollen mit Stützbalken, Erzhaufen und Lore.
 func _build_orepit(wall: Material) -> void:
 	var ore := StandardMaterial3D.new()
 	ore.albedo_color = Color(0.5, 0.3, 0.22)
@@ -3016,7 +2284,7 @@ func _build_orepit(wall: Material) -> void:
 	_add_box(Vector3(0.6, 0.12, 0.4), Vector3(0.9, 0.58, 0.4), ore)
 
 
-## Wo stehen die Arbeiter draußen? Fischer am Steg, Lehmstecher in der Grube (nebeneinander).
+## Wo stehen die Arbeiter draußen? Fischer am Steg, Erzhauer an der Grube (nebeneinander).
 func outwork_spot(r: Node3D) -> Vector3:
 	var i := maxi(workers.find(r), 0)
 	if kind == "fisherhut":

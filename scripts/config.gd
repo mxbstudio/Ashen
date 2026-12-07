@@ -5,16 +5,7 @@ extends Node
 
 # --- Hüter -----------------------------------------------------------------
 var player_max_health := 100.0
-# --- Talentbaum und Rüstung des Helden (Wunsch Max, 2.12.) ---
-var talent_hp := 15.0              # Lebenskraft: maximales Leben je Rang
-var talent_armor := 0.06           # Dicke Haut: weniger Schaden je Rang (Anteil)
-var talent_regen := 0.3            # Zähes Fleisch: Leben pro Sekunde je Rang
-var talent_damage := 0.06          # Wucht: mehr Schaden je Rang
-var talent_haste := 0.05           # Flinke Hände: kürzere Angriffszeit je Rang
-var talent_lifesteal := 2.0        # Blutdurst: Leben je besiegtem Gegner je Rang
-var talent_wick := 20.0            # Langer Docht: s Laterne je Rang
-var talent_potion := 0.25          # Heilkunde: Tränke heilen mehr je Rang
-var talent_calm := 0.1             # Klarer Geist: Wahn-Zuwachs weniger je Rang
+# --- Rüstung des Helden (Wunsch Max, 2.12.; Talente im 28. Chat entfernt) ---
 # Ausrüstung des Helden (Wunsch Max, achter Chat) – Zutaten je Teil in gear_data.gd
 var gear_helm_hp := 25.0           # Helm (Kopf): maximales Leben
 var gear_chest_hp := 35.0          # Kettenhemd (Torso): maximales Leben
@@ -29,26 +20,19 @@ var watch_shield_block := 0.2      # Schild: so viel weniger Schaden (Anteil)
 var watch_vest_hp := 25.0          # Lederwams: + Leben
 var watch_drop_chance := 0.6       # stirbt der Träger, bleibt jedes Teil mit dieser Chance liegen
 # Runen (Wunsch Max, zehnter Chat) – Runen und Wirkungen in rune_data.gd
-var rune_drop_chance := 0.01       # Chance, dass ein besiegter Gegner eine häufige Rune fallen lässt
-var rune_drop_mid_chance := 0.2    # … davon ist sie mittel statt häufig
-var runestone_recharge_days := 5   # nach so vielen Tagen leuchtet ein geleerter Runenstein wieder
-var runestone_time := 1.5          # s neben einem Runenstein stehen
+var loot_mini_chance := 0.25      # 28. Chat: Rottenführer lässt mit dieser Chance eine Rune oder einen Talisman fallen
+var loot_boss_chance := 0.5       # … große Nacht-Bosse und der Hauptmann
 var rune_gate_range := 12.0        # m: „nahe am Tor“ für Mauer/Wacht/Torwacht
 var rune_ally_range := 10.0        # m: Verbündete in der Nähe (Hall, Hallruf)
 var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
 var dash_duration := 0.18          # s
 var dash_cooldown := 0.6           # s bis zum nächsten Dash
-var potions_enabled := true       # Tränke: kommen mit dem Alchemisten (Wunsch Max, achter Chat), vorher keine
-var talent_shine := 0.1            # Talent „Heller Schein“: Laternen-Lichtkreis +10 % je Rang (ersetzt „Heilkunde“, solange es keine Tränke gibt)
-var potions_start := 3
-var potion_heal := 40.0
 var carry_capacity := 6            # Trage: Einheiten (v0.1: 15 – sammeln sollen jetzt die Bewohner)
 var death_time_loss := 60.0        # s, die beim Tod vergehen
 var respawn_delay := 2.5           # s Todesbildschirm, bevor er am Feuer erscheint
 var respawn_protection := 3.0      # s unverwundbar nach dem Wiedererscheinen
 var fire_heal_per_second := 10.0   # am Feuer heilt der Hüter langsam
-var potions_refill_at_fire := true # am Feuer werden die Tränke wieder aufgefüllt
 
 # --- Laterne ---------------------------------------------------------------
 var lantern_burn_time := 180.0     # s volle Brenndauer
@@ -112,37 +96,21 @@ var field_harvest_seconds := 8.0   # s Arbeit je Rasterfeld beim Ernten
 var field_yield := 3               # Garben je Rasterfeld (1 Saatgut -> 3 Garben: 1/3 muss Saatgut bleiben)
 var cost_barn := 10                # Scheune: drischt Garben zu Getreide (bzw. Saatgut)
 var barn_seconds := 5.0            # s pro Garbe und Arbeiter
-var cost_granary := 8              # Kornspeicher: mehr Platz für Getreide und Saatgut
 var grain_cap := 150               # so viel Getreide (und extra so viel Saatgut) passt ohne Kornspeicher ins Lager
 var granary_bonus := 150           # Kornspeicher: + so viel je Stufe
 var cost_garden := 4               # Hausgarten: Gemüse ohne Saatgut
 var garden_seconds := 40.0         # s pro Gemüse und Arbeiter
 # --- Stufe 3: Vieh (Etappe 7 der Mauer) ---
-var cost_meadow_per_cells := 4     # Wiese kostet 1 Holz (Zaun) je so viele Rasterfelder
-var meadow_grow_seconds := 300.0   # s, bis gemähtes Gras wieder schnittreif ist (1 Tag, wächst von selbst nach)
-var meadow_mow_seconds := 4.0      # s Arbeit je Rasterfeld beim Mähen
-var meadow_yield := 1              # Heu je Rasterfeld und Schnitt
-var meadow_cells_per_mower := 8    # je so viele Rasterfelder ein Mäher (1–4)
-var hay_cap := 120                 # so viel Heu passt ins Lager
-var cost_cattle := 10              # Rinderstall: Holz (+ Lehm)
-var cost_cattle_clay := 4
-var cost_pigsty := 6               # Schweinestall: Holz (+ Lehm)
-var cost_pigsty_clay := 2
+var cost_cattle := 10              # Rinderstall: Holz (+ Stein)
+var cost_cattle_stone := 4
+var cost_pigsty := 6               # Schweinestall: Holz (+ Stein)
+var cost_pigsty_stone := 2
 var cost_henhouse := 5             # Hühnerstall: Holz
-var cost_claypit := 4              # Lehmgrube: Holz
-var claypit_seconds := 30.0        # s pro Lehm und Arbeiter
-var clay_cap := 60                 # Lehmgrube ruht, wenn so viel Lehm im Lager liegt
 var stall_cattle := 4              # Plätze im Rinderstall je Stufe (Ochsen und Kühe)
 var stall_pigs := 4                # Plätze im Schweinestall je Stufe
 var stall_hens := 8                # Plätze im Hühnerstall je Stufe
-var hay_cattle := 2.0              # Heu je Rind und Tag
-var hay_pig := 1.0                 # Heu je Schwein und Tag (Hühner picken selbst)
 var milk_per_cow := 2.0            # Milch je Kuh und Tag (mit Melker; vorher 3)
 var eggs_per_hen := 0.5            # Eier je Huhn und Tag (mit Hühnermagd)
-var mist_cattle := 1.0             # Mist je Rind und Tag
-var mist_pig := 0.5                # Mist je Schwein und Tag
-var field_mist_bonus := 2          # gedüngtes Rasterfeld: so viele Garben mehr
-var plow_factor := 0.5             # Ochsen + Pflug: Anlegen und Säen dauern nur so lange (×)
 var breed_cattle_chance := 0.25    # je Nacht: Kalb, wenn Kuh + Ochse satt im Stall stehen und Platz ist
 var breed_pig_chance := 0.5        # je Nacht: Ferkel, wenn 2 Schweine satt im Stall stehen
 var breed_hen_chance := 0.5        # je Nacht: Küken, wenn 2 Hühner im Stall sind
@@ -161,8 +129,8 @@ var brewery_beer := 2
 var beer_mood := 5.0               # ein Bier zum Essen hebt die Stimmung so viel
 var cost_bakery := 10              # Backhaus: Holz (+ Stein für den Ofen)
 var cost_bakery_stone := 4
-var cost_brewery := 12             # Brauerei: Holz (+ Lehm)
-var cost_brewery_clay := 3
+var cost_brewery := 12             # Brauerei: Holz (+ Stein)
+var cost_brewery_stone := 3
 # --- Stufe 5: Werkzeug und Bau (Etappe 8 der Mauer). Eisenerz und Holzkohle sind der Engpass. ---
 var sawmill_seconds := 20.0        # Zimmerei: s je 1 Holz -> 2 Bretter
 var sawmill_boards := 2
@@ -180,18 +148,17 @@ var timber_beds := 6               # Fachwerkhaus: Betten je Stufe
 var timber_mood := 5.0             # Stimmung für die, die im Fachwerkhaus wohnen
 var cost_sawmill := 10             # Zimmerei: Holz (+ Stein)
 var cost_sawmill_stone := 2
-var cost_charcoal := 6             # Köhlerei: Holz (+ Lehm)
-var cost_charcoal_clay := 4
+var cost_charcoal := 6             # Köhlerei: Holz (+ Stein)
+var cost_charcoal_stone := 4
 var cost_mine := 8                 # Mine: Holz (Stützbalken) + Bretter
 var cost_mine_boards := 4
-var cost_smelter_stone := 8        # Rennofen: Stein + Lehm (+ wenig Holz)
-var cost_smelter_clay := 6
+var cost_smelter_stone := 12       # Rennofen: Stein (+ wenig Holz)
 var cost_smelter := 2
 var cost_smithy := 8               # Schmiede: Holz + Stein + Bretter
 var cost_smithy_stone := 6
 var cost_smithy_boards := 6
-var cost_timber := 6               # Fachwerkhaus: Holz + Lehm + Bretter
-var cost_timber_clay := 8
+var cost_timber := 6               # Fachwerkhaus: Holz + Stein + Bretter
+var cost_timber_stone := 8
 var cost_timber_boards := 10
 var mine_max_z := -6.0             # Mine: muss bis an den Fels unter der Mauer reichen (z kleiner als das)
 var good_cap := 60                 # Lagergrenze für Brot, Bier, Bretter, Holzkohle, Eisenerz, Eisen (je Gut)
@@ -199,14 +166,7 @@ var good_cap := 60                 # Lagergrenze für Brot, Bier, Bretter, Holzk
 var spoil_per_day := 0.1           # so viel von Fleisch, Milch und Fisch verdirbt je Tag im Lager (Anteil)
 var butcher_seconds := 60.0        # Schlachter: s je geschlachtetem Tier (nur Tiere über dem Zuchtbestand)
 var butcher_keep := 2              # so viele Tiere je Art behält der Schlachter für die Zucht (Rinder: 2 Kühe + 2 Ochsen)
-var smokehouse_seconds := 30.0     # Räucherkammer: 2 Fleisch + 1 Salz + 1 Holz -> 2 Räucherfleisch
-var dairy_seconds := 30.0          # Milchkammer: 3 Milch + 1 Salz -> 2 Käse
-var saltworks_seconds := 30.0      # Salzsiederei (an der Solequelle): 2 Holz -> 2 Salz
-var weaver_seconds := 40.0         # Weberei: 2 Flachs oder 2 Wolle -> 1 Stoff
-var flax_grow_seconds := 600.0     # Flachsfeld: wächst in 2 Tagen nach (von selbst, wie Gras)
-var flax_yield := 1                # Flachs je Rasterfeld und Ernte
 var wool_per_sheep := 1.0          # Wolle je Schaf und Tag (mit Schäfer)
-var hay_sheep := 1.0               # Heu je Schaf und Tag
 var stall_sheep := 6               # Plätze im Schafstall je Stufe
 var breed_sheep_chance := 0.5      # je Nacht: Lamm, wenn 2 Schafe satt im Stall stehen
 var sheep_arrive := 4              # so viele Schafe bringt ein Hirte, wenn der erste Schafstall steht
@@ -216,65 +176,28 @@ var hides_small := 1               # Schwein, Schaf
 var cloth_per_resident := 0.1      # Stoff je Bewohner und Tag für Kleidung (Stimmung, wenn genug da ist)
 var leather_per_resident := 0.05   # Leder je Bewohner und Tag für Schuhe
 var clothes_mood := 4.0            # gut gekleidet: Stimmung (Stoff und Leder je die Hälfte)
-var cost_butcher := 10
-var cost_butcher_stone := 2
-var cost_smokehouse := 6
-var cost_smokehouse_clay := 4
-var cost_dairy := 8
-var cost_dairy_stone := 2
 var cost_sheepfold := 8
-var cost_flax_per_cells := 4       # Flachsfeld: 1 Holz je so viele Rasterfelder
-var cost_weaver := 8
-var cost_weaver_boards := 4
-var cost_saltworks := 6
-var cost_saltworks_stone := 4
-# --- Stufe 7: Mühle und Gemeinschaft (Etappe 9 der Mauer). Mühlsteine sind der Engpass. ---
+# --- Stufe 7: Steinbruch, Gerberei, Kirche ---
 var quarry_seconds := 30.0         # Steinbruch (an der Mauer): s je Stein und Arbeiter
-var millstone_stone := 6           # Steinbruch: so viel Stein wird zu einem Mühlstein (solange einer gebraucht wird)
-var mill_seconds := 20.0           # Wassermühle (am Bach): 2 Getreide -> 3 Mehl
-var mill_flour := 3
-var bakery_flour_bread := 4        # Backhaus mit Mehl: 2 Mehl + 1 Holz -> 4 Brot (schneller, siehe bakery_flour_factor)
-var bakery_flour_factor := 0.6     # Backhaus mit Mehl: Backgang dauert nur so lange (×)
-var tannery_seconds := 40.0        # Gerberei: 2 Häute + 1 Salz -> 2 Leder
-var apiary_seconds := 60.0         # Imkerei: s je Honig
+var tannery_seconds := 40.0        # Gerberei: 2 Häute -> Leder
 var church_mood := 8.0             # Kirche: Stimmung für alle (+2 je weitere Stufe), Trauer vergeht doppelt so schnell
-var commons_bonus := 150           # Gemeinschaftslager: so viel mehr Platz für alles je Stufe
-var variety_free := 3              # Vielfalt: ab so vielen Sorten Essen im Lager gibt es Stimmung …
-var variety_mood := 1.5            # … je weitere Sorte (höchstens variety_max)
-var variety_max := 9.0
 # Abwechslung (Wunsch Max, neunter Chat) – ersetzt die Vielfalt im Lager: jeder Bewohner merkt sich seine letzten
-# Mahlzeiten; ab diet_free + 1 verschiedenen Sorten darin wird er schneller und zufriedener.
+# Mahlzeiten; ab diet_free + 1 verschiedenen Sorten darin gibt es etwas Energie.
 var diet_meals := 5                # so viele Mahlzeiten merkt er sich
 var diet_free := 2                 # ab der 3. Sorte gibt es …
-var diet_speed := 0.05             # … je Sorte so viel schneller (3 Sorten +5 %, 5 Sorten +15 %)
-var diet_mood := 2.0               # … und so viel Stimmung
-var veg_heal := 5.0                # Gemüse heilt so viel Leben je Portion
-var milk_child_boost := 60.0       # Milch: Kinder wachsen je Portion so viele s schneller
-var honey_mood := 3.0              # Honig: Stimmung je Portion
+var diet_energy := 3.0             # 28. Chat: je Bonus-Stufe so viel Energie pro Mahlzeit
 var cost_quarry := 8
-var cost_mill := 10                # Wassermühle: Holz + Bretter + Mühlsteine
-var cost_mill_boards := 8
-var cost_mill_stones := 2
 var cost_tannery := 8
-var cost_tannery_clay := 4
-var cost_apiary := 4
-var cost_apiary_boards := 2
+var cost_tannery_stone := 4
 var cost_church := 10              # Kirche: Holz + Stein + Bretter + Stoff
 var cost_church_stone := 24
 var cost_church_boards := 10
 var cost_church_cloth := 4
-var cost_commons := 10             # Gemeinschaftslager: Holz + Stein + Bretter
-var cost_commons_stone := 12
-var cost_commons_boards := 10
 # --- Stufe 8: Vollversorgt (Etappe 10, zweiter Teil). Ziel: vielfältiges Essen, Vorräte gegen Missernten. ---
 var orchard_seconds := 50.0        # Obstgarten: s je Ernte und Arbeiter
 var orchard_fruit := 2             # Obst je Ernte
 var fishpond_seconds := 40.0       # Fischteich: s je Fang und Arbeiter
 var fishpond_fish := 2             # Fisch je Fang
-var pottery_seconds := 40.0        # Töpferei: 2 Lehm + 1 Holz -> 2 Töpfe
-var pots_per_resident := 0.5       # Töpfe: so viele je Bewohner schützen die Vorräte voll …
-var pots_spoil_cut := 0.6          # … dann verdirbt so viel weniger (× 0,4)
-var pots_break_per_resident := 0.03   # Töpfe, die je Bewohner und Tag zerbrechen
 var feast_food := 40               # Dorffest: so viel Nahrung wird aufgetischt …
 var feast_beer := 10               # … und so viel Bier
 var feast_mood := 12.0             # Dorffest: Stimmung für alle …
@@ -284,38 +207,14 @@ var cost_orchard := 10             # Obstgarten: Holz + Bretter
 var cost_orchard_boards := 4
 var cost_fishpond := 6             # Fischteich: Holz + Stein
 var cost_fishpond_stone := 6
-var cost_pottery := 8              # Töpferei: Holz + Lehm + Stein
-var cost_pottery_clay := 4
-var cost_pottery_stone := 2
 var cost_festground := 12          # Festplatz: Holz + Bretter + Stoff (Wimpel)
 var cost_festground_boards := 6
 var cost_festground_cloth := 4
 # --- Alchemist und Hund (Wunsch Max, achter Chat) ---
 var herbgarden_seconds := 40.0     # Kräutergarten: s je Ernte und Arbeiter …
 var herbgarden_herbs := 2          # … so viele Heilkräuter
-var alchemist_seconds := 45.0      # Alchemist: s je Trank
-var alchemist_herbs := 2           # Heiltrank aus so vielen Heilkräutern …
-var alchemist_mushrooms := 1       # … und Pilzen
-var potion_stock_target := 8       # so viele Tränke hält der Alchemist im Lager vorrätig
 # 22. Chat: weitere Trank-Sorten für den Held (Alchemist) und Heiltränke für Patrouillen/Wachen
-var special_potion_stock := 3      # so viele Honig-/Licht-/Kampftränke je Sorte hält der Alchemist vorrätig
-var special_potions_max := 2       # so viele trägt der Held je Sorte (Heiltränke: wie bisher)
-var honey_potion_honey := 2        # Honigtrank: Honig je Trank (+ Heilkräuter)
-var honey_potion_heal := 80.0      # Honigtrank: heilt so viel insgesamt …
-var honey_potion_seconds := 20.0   # … verteilt über so viele Sekunden
-var light_potion_coal := 2         # Lichttrank: Holzkohle je Trank (+ Heilkräuter)
-var light_potion_mult := 1.5       # Lichttrank: Laterne so viel größer …
-var light_potion_seconds := 60.0   # … für so viele Sekunden
-var fury_potion_beer := 2          # Kampftrank: Bier je Trank (+ Heilkräuter)
-var fury_potion_dmg := 0.3         # Kampftrank: +30 % Schaden …
-var fury_potion_seconds := 30.0    # … für so viele Sekunden
-var resident_potion_heal := 0.6    # Patrouille/Wache trinkt unter patrol_flee_hp einen Heiltrank: heilt diesen Anteil des Lebens
-var resident_potion_cd := 20.0     # s, bis derselbe Bewohner wieder einen Trank nimmt
 var cost_herbgarden := 6           # Kräutergarten: Holz
-var cost_alchemist := 8            # Alchemist: Holz + Stein + Lehm
-var cost_alchemist_stone := 4
-var cost_alchemist_clay := 3
-var cost_doghouse := 5             # Hundehütte: Holz
 # Friedhof (elfter Chat, Wunsch Max): ab Ausbaustufe 2, Gräber ziehen hierher, Trauernde besuchen das Grab
 var cost_cemetery := 6              # Holz
 var cost_cemetery_stone := 4
@@ -353,7 +252,6 @@ var patrol_min_combat := 2.0        # Ausbildung: erst ab dieser Kampf-Stufe geh
 var patrol_engage_hp := 20.0        # Nahkampf nur gegen Gegner bis so viel Leben je Patrouille in der Nähe (sonst Abstand + Bogen)
 var patrol_keep_away := 7.0         # m Abstand zu starken Gegnern
 var patrol_heal_first := 0.9        # verletzt heimgekommen: erst ab so viel Leben wieder hinaus
-var dog_warning := 5.0             # s: so lange vor einer Belagerung bellt der Hund (neunter Chat: vorher 15)
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
@@ -470,14 +368,11 @@ var cost_fisherhut := 8            # Holz
 var cost_fisherhut_stone := 2
 var fisherhut_places := 2
 var fisherhut_seconds := 15.0      # s je Fisch und Arbeiter (Fischteich im Dorf: 2 Fisch alle 40 s)
-var cost_claystich := 6            # Holz
-var claystich_places := 2
 var cost_orepit := 8               # 23. Chat: Erzgrube an der Erzader (Graue Klippen): Holz …
 var cost_orepit_boards := 4        # … + Bretter
 var orepit_places := 2
 var orepit_seconds := 20.0         # s je Eisenerz und Bergmann (Mine an der Mauer: 40 s)
 var orepit_range := 7.0            # m – so nah an einer Erzader muss die Erzgrube stehen
-var claystich_seconds := 15.0      # s je Lehm und Arbeiter (Lehmgrube im Dorf: 30 s)
 var outwork_gap := 6.0             # m Mindestabstand zu anderen Gebäuden draußen
 var ore_chance := 0.35             # Graue Klippen: je abgebautem Stein so wahrscheinlich 1 Eisenerz dazu
 var escort_range := 12.0           # m – so nah muss eine Patrouille sein (Begleitschutz)
@@ -496,6 +391,8 @@ var siege_first_night := 2         # erste Belagerung in dieser Nacht (keine lan
 var siege_every := 1               # … danach jede Nacht (Balancing 30.11., vorher jede 2.) und immer in der letzten Nacht
 var siege_warning := 30.0          # s Vorzeichen (vor Beginn der Nachtruhe)
 var gate_health := 200.0
+var slow_factor := 0.45            # verlangsamte Gegner (Aschesturm u. a.) laufen nur so schnell
+var watch_warning := 5.0           # s vor der Belagerung ruft die Wache (früher: Hund)
 var siege_size := 16               # Gegner in der ersten Belagerung (vorher 18, dafür jetzt jede Nacht)
 var siege_growth := 2              # jede weitere Belagerung: so viele mehr (15. Chat: 1 → 2, ersetzt die +3 je Ausbaustufe)
 var siege_size_max := 70           # mehr Angreifer bringt eine normale Belagerung nie (ab ca. Nacht 28)
@@ -582,34 +479,11 @@ var crow_speed := 6.0
 var crow_flock := 5                # so viele Krähen in einem Schwarm
 var crow_sturm_chance := 0.3       # in anderen Nächten (ab crow_night) kommt mit dieser Wahrscheinlichkeit ein Schwarm mit
 var crow_light_scare := 0.5        # je Sekunde im Licht einer Fackel/Feuerstelle im Dorf: so wahrscheinlich drehen sie ab
-var scarecrow_radius := 9.0        # m – so nah an einer Vogelscheuche drehen Krähen sofort ab
 var xp_crow := 1
 # Fallen draußen vor der Mauer (gebaut wie kleine Wachtürme; am Morgen richten die Bewohner sie mit Material aus dem Lager wieder her)
-var trap_gap := 4.5                # m Mindestabstand zwischen zwei Fallen
-var trap_radius := 1.4             # m – so nah muss ein Gegner an die Mitte
-var spike_charges := 8             # Stachelgrube: hält so viele Gegner aus …
-var spike_damage := 12.0           # … Schaden beim Hineintreten (× Stärke des Gegners)
-var spike_slow := 0.45             # … darin laufen sie nur so schnell
-var snare_root := 3.0              # Fußangel: hält so viele Sekunden fest (Bosse ein Drittel)
-var snare_damage := 10.0
-var pitch_burn := 10.0             # Pechgraben: brennt so viele Sekunden …
-var pitch_dps := 8.0               # … Schaden pro Sekunde (× Stärke) und setzt in Brand
-var pitch_ignite_range := 7.0      # m – der Held (oder eine brennende Fackel/ein Wachturm) muss so nah sein, damit er Feuer fängt
-var cost_spikepit := 6             # Holz (+ Bretter)
-var cost_spikepit_boards := 2
-var cost_snare := 2                # Holz (+ Eisen)
-var cost_snare_iron := 2
-var cost_pitch := 3                # Holz (+ Bretter + Holzkohle)
-var cost_pitch_boards := 2
-var cost_pitch_coal := 3
-var cost_scarecrow := 3            # Holz (+ Flachs)
-var cost_scarecrow_flax := 2
 var enemy_power_per_day := 0.06    # Gegner werden jeden Tag stärker: Leben und Schaden +6 % je Tag (Tag 10: ×1,54, Tag 30: ×2,74, Tag 50: ×3,94; vorher 0,08 bei 10 Nächten)
 
 # --- Leuchtfeuer ------------------------------------------------------------
-var beacon_light_radius := 7.0
-var beacon_light_time := 1.5       # s daneben stehen zum Entzünden
-var beacon_refill_range := 3.0
 
 # --- Zonen & Fackelpfähle (v0.2) -------------------------------------------
 var torch_build_cost := 4          # Holz zum Errichten (brennt danach mit voller Ladung)
@@ -836,8 +710,6 @@ var oath_bonus := 0.25             # Schwur im letzten Feld: ganze nächste Rund
 var oath_per_level := 0.05
 var oath_next := 0.1               # Schwur anderswo: nur der nächste Angriff +10 %
 var talisman_slots := 2            # so viele Talismane trägt der Hüter gleichzeitig
-var lost_talisman_chance := 0.03   # Verlorene lassen selten einen Talisman fallen (zuerst 0,12)
-var shrine_time := 1.5             # s neben einem Schrein stehen, um ihn zu öffnen
 
 # --- Werkzeuge (v0.3) ------------------------------------------------------------
 var tool_speed_per_level := 0.35   # jede Werkzeug-Stufe: Abbauen +35 % schneller (Hüter und Bewohner)
@@ -1132,8 +1004,6 @@ func _setup_input() -> void:
 	_bind("move_up", [KEY_W, KEY_UP])
 	_bind("move_down", [KEY_S, KEY_DOWN])
 	_bind("dash", [KEY_SPACE])
-	_bind("potion", [KEY_1])          # Trank (vorher Q)
-	_bind("potion_next", [KEY_2])     # Trank-Sorte wechseln (22. Chat)
 	_bind("bar_toggle", [KEY_R])      # Leiste umbauen
 	_bind("interact", [KEY_E])        # Bauen / Verbessern / Fackel
 	_bind("interact2", [KEY_F])       # Turm besteigen / Schnellreise
@@ -1146,7 +1016,7 @@ func _setup_input() -> void:
 	_bind("menu_people", [KEY_B])     # Menü „Bewohner"
 	_bind("menu_stock", [KEY_L])      # Menü „Lager“ (Etappe 2 der Mauer)
 	_bind("menu_build", [KEY_N])      # Menü „Bauen“ (Etappe 4 der Mauer)
-	_bind("menu_talents", [KEY_K])    # Menü „Talente“ (Talentbaum, Rüstung)
+	_bind("menu_talents", [KEY_K])    # Menü „Ausrüstung“ (Rüstung, Wachen, Runen)
 
 
 func _bind(action: String, keys: Array) -> void:

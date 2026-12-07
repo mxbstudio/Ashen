@@ -1,7 +1,7 @@
 ## Belagerungen kommen nachts: ab Nacht 2 jede Nacht (Balancing 30.11., vorher 2, 4, 6, 8) und immer in der letzten Nacht (Config.nights_to_win).
 ## Ablauf:
-##   1. Warnung: Steht eine Hundehütte, bellt der Hund Config.dog_warning (5 s) vor der Nachtruhe (Wunsch Max,
-##      achter Chat – ersetzt das unruhige Flackern und Grollen). Ohne Hund gibt es nur die Meldung am Morgen.
+##   1. Warnung: Die Wache ruft Config.watch_warning (5 s) vor der Nachtruhe (Wunsch Max,
+##      achter Chat – ersetzt das unruhige Flackern und Grollen). 
 ##      Die Bewohner draußen kommen weiterhin Config.siege_warning (30 s) vorher heim.
 ##   2. Mit der Nachtruhe läutet die Glocke: Gegner erscheinen vor dem Tor und schlagen darauf ein.
 ##   3. Bewohner steigen auf den Wachturm und schießen von dort (ohne Turm: niemand). Der Hüter kann draußen mitkämpfen.
@@ -169,21 +169,19 @@ func dawn_retreat() -> void:
 	_end(not raiding)
 
 
-## Bellt der Hund gerade? (Belagerung kommt gleich, und es gibt eine Hundehütte)
-func dog_warning_active() -> bool:
+## Warnung kurz vor der Belagerung (früher der Hund; Wunsch Max, 28. Chat: Hundehütte weg, Warnung bleibt).
+func warning_active() -> bool:
 	return not active and siege_tonight() and fortress.phase() == "free" \
-			and fortress.phase_left() <= Config.dog_warning and fortress.has_built("doghouse")
+			and fortress.phase_left() <= Config.watch_warning
 
 
 func _update_omen() -> void:
-	var bark := dog_warning_active()
-	for d in get_tree().get_nodes_in_group("dogs"):
-		d.barking = bark
-	if bark:
-		fortress.update_defense()   # Wunsch Max (elfter Chat): beim Bellen schon auf den Turm und ans Tor
-	if bark and not _omen_announced:
+	var warn := warning_active()
+	if warn:
+		fortress.update_defense()   # Wunsch Max (elfter Chat): bei der Warnung schon auf den Turm und ans Tor
+	if warn and not _omen_announced:
 		_omen_announced = true
-		get_tree().call_group("hud", "toast", "Der Hund bellt – sie kommen!", 5.0)
+		get_tree().call_group("hud", "toast", "Die Wache ruft – sie kommen!", 5.0)
 
 
 func _start() -> void:

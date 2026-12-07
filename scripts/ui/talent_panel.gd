@@ -1,4 +1,5 @@
-## Talente (Wunsch Max, 2.12.): Talentbaum des Helden und Ausrüstung (6 Plätze) aus den Werkstätten. Knopf „Talente“ oben (Taste K).
+## Ausrüstung (Wunsch Max, 2.12.): Ausrüstung des Helden (6 Plätze) aus der Schmiede, Ausrüstung für Wachen und Runen.
+## Knopf „Ausrüstung“ oben (Taste K). 28. Chat: Talentbaum entfernt.
 ## Jede Heldenstufe gibt 1 Talentpunkt. Pausiert das Spiel, solange es offen ist.
 extends Control
 
@@ -8,7 +9,6 @@ extends Control
 
 var _open_button: Button
 var _box: VBoxContainer
-var _tab := 0                      # 0 Talente, 1 Ausrüstung & Runen
 var _pick_slot := ""               # Platz, für den gerade eine Rune gewählt wird
 var _confirm := ""                 # verborgene Rune: erst nochmal tippen, dann zerfällt sie
 const GlyphScript := preload("res://scripts/ui/rune_glyph.gd")
@@ -46,7 +46,7 @@ func _ready() -> void:
 	done.offset_bottom = -30
 	done.pressed.connect(close)
 	add_child(done)
-	_open_button = UiStyle.button("Talente" + UiStyle.key_hint("K"), Color(0.75, 0.7, 1.0), 18, Vector2(130, 54))
+	_open_button = UiStyle.button("Ausrüstung" + UiStyle.key_hint("K"), Color(0.75, 0.7, 1.0), 18, Vector2(130, 54))
 	_open_button.add_to_group("touch_blockers")
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
@@ -58,8 +58,7 @@ func _process(_delta: float) -> void:
 	var show: bool = player.is_alive() and not visible and not get_tree().paused
 	if _open_button.visible != show:
 		_open_button.visible = show
-	var t := "Talente (%d)" % player.talent_points if player.talent_points > 0 else "Talente"
-	t += UiStyle.key_hint("K")
+	var t := "Ausrüstung" + UiStyle.key_hint("K")
 	if _open_button.text != t:
 		_open_button.text = t
 	UiStyle.place_in_row(_open_button, 4)
@@ -80,56 +79,10 @@ func close() -> void:
 func _rebuild() -> void:
 	for c in _box.get_children():
 		c.queue_free()
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 10)
-	for i in 2:
-		var tb := UiStyle.button(["Talente", "Ausrüstung & Runen"][i], Color(0.8, 0.75, 1.0) if _tab == i else Color(0.5, 0.5, 0.58),
-				26, Vector2(0, 70))
-		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tb.pressed.connect(func():
-			_tab = i
-			_pick_slot = ""
-			_confirm = ""
-			_rebuild())
-		tabs.add_child(tb)
-	_box.add_child(tabs)
-	if _tab == 1:
-		_gear_rows()
-		_watch_rows()
-		_rune_rows()
-		UiStyle.pass_touch(_box)
-		return
-	_box.add_child(UiStyle.label("Heldenstufe %d · Leben %d · Talentpunkte: %d" % [player.level, int(player.max_hp()),
-			player.talent_points], 26, Color(0.7, 1, 0.7) if player.talent_points > 0 else Color(1, 0.9, 0.7)))
-	_box.add_child(UiStyle.label("Jede Heldenstufe gibt 1 Talentpunkt. Die zweite Reihe eines Astes ist ab %d Punkten im Ast frei, "
-			% TalentData.TIER_POINTS[1] + "die dritte ab %d." % TalentData.TIER_POINTS[2], 20, Color(1, 1, 1, 0.55)))
-	for br in TalentData.BRANCHES:
-		var h := UiStyle.label("%s (%d Punkte)" % [br, player.branch_points(br)], 30, Color(1, 0.75, 0.4))
-		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_box.add_child(h)
-		for id in TalentData.in_branch(br):
-			_box.add_child(_talent_button(id))
+	_gear_rows()
+	_watch_rows()
+	_rune_rows()
 	UiStyle.pass_touch(_box)
-
-
-func _talent_button(id: String) -> Control:
-	var d: Dictionary = TalentData.DEFS[id]
-	var rank: int = player.talent(id)
-	var need: int = TalentData.TIER_POINTS[d["tier"]]
-	var locked: bool = player.branch_points(d["branch"]) < need
-	var text := "%s  %d/%d\n%s" % [d["name"], rank, d["max"], TalentData.desc(id)]
-	if locked:
-		text += "\n(frei ab %d Punkten in %s)" % [need, d["branch"]]
-	var full: bool = rank >= d["max"]
-	var col := Color(0.6, 0.9, 0.6) if full else (Color(0.5, 0.5, 0.55) if locked else Color(0.8, 0.75, 1.0))
-	var b := UiStyle.button(text, col, 21, Vector2(0, 96))
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.disabled = not player.can_learn(id)
-	b.pressed.connect(func():
-		if player.learn(id):
-			Sfx.play("pickup", 0.0, 0.0)
-		_rebuild())
-	return b
 
 
 ## Ausrüstung (Wunsch Max, achter Chat): sechs Plätze, je ein Teil bei der passenden Werkstatt bestellen.
@@ -298,9 +251,8 @@ func _rune_rows() -> void:
 	_box.add_child(h)
 	var bag := _bag_order()
 	if bag.is_empty():
-		_box.add_child(UiStyle.label("Noch keine Runen. Sie stecken in Ruinen, fallen von Gegnern und Bossen und leuchten an "
-				+ "Runensteinen draußen vor der Mauer.", 20, Color(1, 1, 1, 0.55)))
-	var alch: bool = fortress.has_built("alchemist")
+		_box.add_child(UiStyle.label("Noch keine Runen. Sie stecken in Ruinen und fallen selten von Bossen.", 20, Color(1, 1, 1, 0.55)))
+	var alch: bool = fortress.has_built("smithy")   # 28. Chat: Verschmelzen in der Schmiede (Alchemist entfernt)
 	for id in bag:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
@@ -318,14 +270,14 @@ func _rune_rows() -> void:
 		if nxt != "" and player.rune_count(id) >= 3:
 			var fb := UiStyle.button("3 → 1 %s" % RuneData.name_of(nxt), Color(0.6, 0.9, 0.7) if alch else Color(0.5, 0.5, 0.55), 18, Vector2(150, 60))
 			fb.disabled = not alch
-			fb.tooltip_text = "verschmelzen beim Alchemisten" if alch else "erst Alchemist bauen"
+			fb.tooltip_text = "verschmelzen in der Schmiede" if alch else "erst eine Schmiede bauen (Werkstatt ausbauen)"
 			fb.pressed.connect(func():
 				if player.fuse_runes(id):
 					Sfx.play("levelup", 0.0, 0.0)
 				_rebuild())
 			row.add_child(fb)
 		_box.add_child(row)
-	_box.add_child(UiStyle.label("Verschmelzen (mit Alchemist): 3 gleiche Runen → 1 der nächsten. Reihe: "
+	_box.add_child(UiStyle.label("Verschmelzen (mit Schmiede): 3 gleiche Runen → 1 der nächsten. Reihe: "
 			+ " → ".join(RuneData.ORDER.map(func(r): return RuneData.name_of(r))) + ". Manche Runen zeigen sich nicht jedem …",
 			18, Color(1, 1, 1, 0.5)))
 	var h2 := UiStyle.label("Runenwörter (beim Schmied)", 30, Color(1, 0.75, 0.4))
