@@ -2,8 +2,8 @@
 ##  - "Kleine Fackel" (1 Holz): steckt eine kurz brennende Fackel vor dem Hüter in den Boden
 ##  - "Feuerstelle" (5 Stein + 1 Holz): baut eine nachfüllbare Feuerstelle vor dem Hüter
 ## Bezahlt wird zuerst aus der Trage, der Rest aus dem Lager (das letzte Holz bleibt fürs Feuer).
-## Dazu (31. Chat, Wunsch Max) überall – drinnen und draußen – „Palisade“ (Taste P): setzt einen Palisaden-Bauplatz auf
-## das Rasterfeld, auf dem der Held steht, bzw. nimmt ihn wieder weg (Bezahlung wie bei allen Baustellen: Träger).
+## Dazu (31. Chat, Wunsch Max) „Palisade“ (Taste P): auf dem Lichtkreis einer Feuerstelle setzt er einen Palisaden-Bauplatz
+## auf das Stück des Rings unter dem Helden bzw. nimmt ihn wieder weg (Bezahlung wie bei allen Baustellen: Träger).
 extends Control
 
 const SmallTorch := preload("res://scripts/zones/small_torch.gd")
@@ -17,7 +17,7 @@ var _pit_btn: Button
 var _drop_btn: Button              # „Abladen“: Trage als Haufen an einem Lagerplatz draußen (Taste G)
 var _pal_btn: Button               # „Palisade“ (31. Chat)
 var _depot: Node3D = null
-var _pal_cell := Vector3.INF       # Rasterfeld für den Palisaden-Knopf
+var _pal_ring: Array = []          # Stück des Palisaden-Rings unter dem Helden (fortress.pal_ring_at)
 var _pal_there: Node3D = null      # dort steht schon eine Palisade (bzw. Baustelle) -> Knopf nimmt sie weg
 var _pal_why := ""                 # warum hier keine Palisade geht ("" = geht)
 var _pal_t := 0.0
@@ -66,13 +66,11 @@ func _process(delta: float) -> void:
 		_drop_btn.visible = _depot != null
 	var vp := get_viewport_rect().size
 	var right := UiStyle.column(vp).end.x
-	var pal_show: bool = player.is_alive() and not get_tree().paused and player.on_tower == null
+	if show:
+		_pal_update(delta)
+	var pal_show := show and not _pal_ring.is_empty()   # nur auf dem Lichtkreis einer Feuerstelle
 	if _pal_btn.visible != pal_show:
 		_pal_btn.visible = pal_show
-	if pal_show:
-		_pal_update(delta)
-		_pal_btn.size = _pal_btn.custom_minimum_size
-		_pal_btn.position = Vector2(right - 130, vp.y - (709 if show else 545))
 	if not show:
 		return
 	var n_t := get_tree().get_nodes_in_group("small_torches").size()
@@ -84,6 +82,8 @@ func _process(delta: float) -> void:
 			or n_p >= Config.firepit_max
 	_torch_btn.size = _torch_btn.custom_minimum_size
 	_pit_btn.size = _pit_btn.custom_minimum_size
+	_pal_btn.size = _pal_btn.custom_minimum_size
+	_pal_btn.position = Vector2(right - 130, vp.y - 709)
 	_torch_btn.position = Vector2(right - 130, vp.y - 545)   # über der Skill-Leiste, rechts
 	_pit_btn.position = Vector2(right - 130, vp.y - 627)
 	if _depot:
@@ -126,23 +126,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-# --- Palisade (31. Chat, Wunsch Max: „dort, wo der Held steht, per Knopf setzen oder wegnehmen“) -----------
+# --- Palisade (31. Chat, Wunsch Max: nur auf dem Lichtkreis einer Feuerstelle, Stück für Stück abgehen) --------
 
-## Rasterfeld unter dem Helden. Steht dort nichts, aber direkt vor ihm (er drückt gegen ein fertiges Stück),
-## gilt das Stück vor ihm – so lassen sich auch fertige Palisaden abreißen.
+## Steht der Held auf dem vollen Lichtkreis einer Feuerstelle draußen, gilt das Stück des Rings unter ihm.
 func _pal_update(delta: float) -> void:
 	_pal_t -= delta
 	if _pal_t > 0.0:
 		return
 	_pal_t = 0.15
-	_pal_cell = fortress.pal_cell(player.global_position)
-	_pal_there = fortress.palisade_at(_pal_cell) if _pal_cell != Vector3.INF else null
-	if _pal_there == null:
-		var ahead: Vector3 = fortress.pal_cell(player.global_position + player.facing * 1.0)
-		if ahead != Vector3.INF and ahead != _pal_cell and fortress.palisade_at(ahead) != null:
-			_pal_cell = ahead
-			_pal_there = fortress.palisade_at(ahead)
-	_pal_why = "" if _pal_there else ("hier geht es nicht" if _pal_cell == Vector3.INF else fortress.palisade_blocker(_pal_cell))
+	_pal_ring = fortress.pal_ring_at(player.global_position)
+	_pal_there = fortress.palisade_on(_pal_ring)
+	_pal_why = "" if _pal_there else ("nur auf dem Lichtkreis einer Feuerstelle" if _pal_ring.is_empty()
+			else fortress.palisade_blocker(_pal_ring[4]))
 	var key := UiStyle.key_hint("P").replace("  ", " ")
 	if _pal_there:
 		_pal_btn.text = ("Palisade\nabreißen" if _pal_there.built else "Bauplatz\nwegnehmen") + key
@@ -165,8 +160,8 @@ func _palisade() -> void:
 		get_tree().call_group("hud", "toast", "Keine Palisade hier: " + _pal_why)
 		return
 	else:
-		var b: Node3D = fortress.add_site("palisade", _pal_cell - fortress.global_position)
-		var ob = fortress.palisade_obstacle(_pal_cell)
+		var b: Node3D = fortress.add_palisade(_pal_ring)
+		var ob = fortress.palisade_obstacle(_pal_ring[4])
 		get_tree().call_group("hud", "toast", "Palisaden-Bauplatz gesetzt – Träger bringen %d Holz%s" % [Config.cost_palisade,
 				"" if ob == null else ", die Bauleute roden zuerst den %s" % ("Fels" if ob is Node else "Baum")])
 		b.update_label()

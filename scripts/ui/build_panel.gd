@@ -403,7 +403,7 @@ func _desc(kind: String) -> String:
 		"outpost": return "Draußen vor der Mauer (mit Abstand zueinander): bis zu %d Turmwachen schießen in der Arbeitszeit von oben, die Fackel hält Kriecher fern. Material wird hinausgetragen" % Config.outpost_guards
 		"fisherhut": return "Draußen am Bach (Ostrand): %d Fischer fangen bei Tag mehr Fisch als der Teich im Dorf – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.fisherhut_places
 		"orepit": return "Draußen an einer Erzader (Graue Klippen, ganz im Nordosten): %d Bergleute holen bei Tag Eisenerz, doppelt so schnell wie die Mine – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.orepit_places
-		"palisade": return "Knopf „Palisade“ rechts (Taste P): setzt einen Bauplatz (2 × 2 m) genau dort, wo der Held steht – oder nimmt ihn wieder weg. Nur wo festes Licht scheint (Feuer, Fackel, Tor, Turm), auch draußen; Bäume und Felsen dort roden die Bauleute zuerst. Hält Gegner und Bewohner auf: Lücken lassen! Gegner schlagen sich nach kurzer Zeit durch (%d Leben je Stück), zerschlagene Stücke bauen Bewohner für %d Holz wieder auf" % [
+		"palisade": return "Nur auf dem Lichtkreis einer Feuerstelle draußen: Kreis abgehen, Knopf „Palisade“ rechts (Taste P) setzt ein gebogenes Stück (~2 m) dort, wo der Held steht – oder nimmt es wieder weg. Bäume und Felsen dort roden die Bauleute zuerst. Hält Gegner und Bewohner auf: Lücken lassen! Gegner schlagen sich nach kurzer Zeit durch (%d Leben je Stück), zerschlagene Stücke bauen Bewohner für %d Holz wieder auf" % [
 				int(Config.palisade_hp), Config.palisade_repair_wood]
 		"tower": return "Zweiter Wachturm (zusätzlich zur Wachhaus-Ruine): mehr Plätze für Schützen, der Held kann hinauf. Am besten nah ans Tor"
 	return ""
@@ -908,7 +908,7 @@ func _road_info() -> void:
 ## Gesetzt wird mit dem Knopf „Palisade“ rechts (place_buttons.gd) – hier nur der Hinweis dazu.
 func _pal_hint() -> void:
 	close()
-	get_tree().call_group("hud", "toast", "Palisade: Knopf „Palisade“ rechts%s setzt einen Bauplatz dort, wo der Held steht – nochmal drücken nimmt ihn weg" % UiStyle.key_hint("P"), 5.0)
+	get_tree().call_group("hud", "toast", "Palisade: auf den Lichtkreis einer Feuerstelle draußen stellen – dann erscheint rechts der Knopf „Palisade“%s" % UiStyle.key_hint("P"), 5.0)
 
 
 ## Baustellen der Palisade: eine Zeile für alle (sonst wird die Liste sehr lang).

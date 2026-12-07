@@ -1,7 +1,7 @@
 # Aschen – Fortschritt
 
-**Stand (31. Chat, 7.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 31. Chat: **Palisade per Knopf am Helden**
-(statt Linie ziehen, mit Roden) und **FPS**: Gebäude/Mauer aus weniger Einzelteilen, „Grafik: Auflösung 3D“ im
+**Stand (31. Chat, 7.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 31. Chat: **Palisaden-Ring um Feuerstellen draußen**
+(per Knopf Stück für Stück, mit Roden) und **FPS**: Gebäude/Mauer aus weniger Einzelteilen, „Grafik: Auflösung 3D“ im
 Werte-Menü, Messwerte in der FPS-Zeile. Davor (30. Chat): Maus-Blick, Tor-Licht, Palisadenwall, Hover-Texte, Tag heller.
 Als Nächstes: Max testet, danach Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–28) stehen
 im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch
@@ -20,13 +20,13 @@ im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Üb
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Geplant für den 32. Chat: Max' Rückmeldung zu Palisaden-Knopf und FPS** (Build #257), dann Blender-Modelle.
-- **Zuerst Max fragen:** Palisade per Knopf angenehm? Roden zu schnell/langsam? FPS besser? Was zeigt die FPS-Zeile (antippen)
+**Geplant für den 32. Chat: Max' Rückmeldung zu Palisaden-Knopf und FPS** (Build #259), dann Blender-Modelle.
+- **Zuerst Max fragen:** Palisaden-Ring an der Feuerstelle angenehm? Knopf gut zu finden? Roden zu schnell/langsam? FPS besser? Was zeigt die FPS-Zeile (antippen)
   am PC – Bildgröße, Skript-ms? Hilft „Grafik: Auflösung 3D“ (z. B. 0,7)? Sonst den Miniatur-Look vereinfachen.
 - Offen aus dem 30. Chat: Palisade-Kosten/Leben passend? Gegner, die sich verlaufen?
 - Danach: Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; `tools/blender/`).
 - **Boss-Beute** (Rottenführer 25 %, große Bosse 50 %) im Spiel prüfen.
-- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/pal31.tscn` (Palisaden-Knopf, Roden), `tests/prof31.tscn`
+- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/ring31.tscn` (Ring abgehen, setzen, roden, bauen, speichern, Bild), `tests/prof31.tscn`
   (Stoppuhr je Skript, Zahl der Meshes), `tests/pal30.tscn` (Palisade: Licht-Regel, bauen, Wegsuche draußen,
   Speichern, Verlorener schlägt durch, Abriss – headless), `tests/show30.tscn` (Bilder: Tor bei Nacht, Tag mit/ohne
   Tageslicht, Morgengrauen zum Vergleich; `xvfb-run` + Lavapipe: `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`).
@@ -37,11 +37,14 @@ im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Üb
 
 **31. Chat (7.12.):** Max zu #255: „Palisadenwall sehr umständlich zu bauen … der Rest ist nice! Aber etwas wenig FPS
 (selbst am PC).“ Gebaut:
-1. **Palisade per Knopf** (`place_buttons.gd`, Taste **P**): rechts über der Skill-Leiste, drinnen und draußen. Setzt einen
-   Palisaden-Bauplatz auf das Rasterfeld (2 × 2 m), auf dem der Held steht; nochmal drücken nimmt ihn weg (Material
-   zurück). Steht er vor einem fertigen Stück, heißt der Knopf „Palisade abreißen“ (+1 Holz). Geht es hier nicht:
-   „(nicht hier)“, beim Drücken steht der Grund (z. B. kein festes Licht). Das Ziehen als Linie im Baumenü ist entfernt;
-   der Eintrag „Palisade“ im Baumenü erklärt nur noch den Knopf.
+1. **Palisade per Knopf** (`place_buttons.gd`, Taste **P**). Nach Max' zweitem Wunsch im selben Chat: **nur auf dem vollen
+   Lichtkreis einer Feuerstelle draußen** (8 m, `Config.firepit_light_radius`; nicht Hauptfeuer, nicht Fackelpfähle).
+   Der Ring hat 25 Stücke à ~2 m Bogen (2 Holz), jedes leicht gebogen (6 Pfähle, 2 Riegel/Kollisionen entlang der
+   Krümmung). Steht der Held auf dem Kreis (±1,4 m), erscheint rechts der Knopf „Palisade“ (sonst nicht): setzt das Stück
+   unter ihm, nochmal drücken nimmt es weg (fertiges Stück: „abreißen“, +1 Holz). „(nicht hier)“ + Grund z. B. an der
+   Mauer, auf Wegen, vor dem Tor. Das Ziehen als Linie und das Raster sind entfernt (`fortress.pal_ring_at`,
+   `palisade_on`, `add_palisade`; Gebäude merkt sich `pal_c/pal_r/pal_k/pal_n`, gespeichert als `pal`). **Alte
+   Spielstände:** Raster-Palisaden verschwinden, ihr Holz kommt ins Lager.
 2. **Roden** (`building._clear_work`, `fortress.palisade_obstacle`): Steht auf dem Bauplatz ein Baum/Stumpf oder Fels, gehen
    Bauleute sofort hin (auch ohne Holz) und roden zuerst: je **2 s** Arbeit 1 Holz/Stein (Werte-Menü „Palisade: s Roden
    je Holz/Stein“; normales Sammeln 6 s). Holz geht zuerst in die eigene Baustelle, der Rest ins Lager. Ein voller Baum
@@ -60,7 +63,10 @@ im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Üb
   FPS am PC weiter niedrig sind: Miniatur-Look vereinfachen oder abschaltbar machen. Die Welt hat noch ~110 einzelne
   Bodenflecken/Hindernisse (nicht zusammengefasst, sonst fällt das Wegschneiden außerhalb des Bilds weg). Ob die
   Auflösung 3D im Browser (Compatibility-Renderer) wirkt, war im Container nicht messbar – bitte am PC ausprobieren.
-  Palisade: Der Held kann im Bauplatz stehen, wenn er fertig wird (wird wie bei Häusern herausgeschoben).
+  Palisade: Der Held kann im Bauplatz stehen, wenn er fertig wird (wird wie bei Häusern herausgeschoben). Ein ganzer
+  Ring sperrt Bewohner aus bzw. ein – Lücke lassen! Wird die Feuerstelle entfernt, bleibt der Ring stehen. Zwei Ringe, die
+  sich überschneiden, werden nicht gegeneinander geprüft. Sperrflächen für Bewohner sind Rechtecke um jedes Stück
+  (an schrägen Stellen etwas breiter als die Palisade).
 
 **30. Chat (7.12.):** Max: Rückmeldung zu #252 „passt soweit“. Gebaut:
 1. **Maus-Blick am PC** (`player.gd` `_mouse_dir`): Sobald sich die Maus bewegt (nie am Handy), schauen Figur und Sichtfeld
