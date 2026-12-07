@@ -255,6 +255,7 @@ func _make_great_wall() -> void:
 		box.size = Vector3(len, WALL_BLOCK_HEIGHT, WALL_THICK)
 		shape.shape = box
 		body.add_child(shape)
+		body.add_to_group("no_detour")   # 28. Chat: an der Mauer nicht „ausweichen“ (siehe enemy_base._detour)
 		add_child(body)
 	# Sichtbare Stücke
 	var stone_dark := Color(0.27, 0.26, 0.25)
@@ -311,6 +312,7 @@ func _make_great_wall() -> void:
 		box.size = Vector3(3.2, WALL_BLOCK_HEIGHT, WALL_THICK + 2.0)
 		shape.shape = box
 		body.add_child(shape)
+		body.add_to_group("no_detour")
 		add_child(body)
 	for e in _wall_segs:
 		var m: StandardMaterial3D = e[0]
@@ -538,6 +540,7 @@ func _box_body(pos: Vector3, size: Vector3, mat: Material) -> void:
 		mi.mesh = bm
 		mi.material_override = mat
 		body.add_child(mi)
+	body.add_to_group("no_detour")   # Kartenrand: nicht ausweichen
 	add_child(body)
 
 

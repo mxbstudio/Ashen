@@ -388,9 +388,11 @@ func _physics_process(delta: float) -> void:
 		desired *= Config.spike_slow
 	if _root_t > 0.0:
 		desired = Vector3.ZERO
+	desired = _detour(desired, delta)
 	velocity = desired + _knock
 	_knock = _knock.move_toward(Vector3.ZERO, 25.0 * delta)
 	move_and_slide()
+	_note_obstacles(desired)
 	global_position.y = 0.0
 	if desired.length() > 0.2:
 		var a := atan2(desired.x, desired.z)
@@ -398,6 +400,69 @@ func _physics_process(delta: float) -> void:
 	_update_visuals(delta)
 	if _bm:
 		_bm.update(delta, Vector2(velocity.x, velocity.z).length(), maxf(speed, 0.5))
+
+
+# --- Ausweichen (28. Chat, Max: „Monster bleiben an Bäumen, Feuerstellen, Steinen hängen“) ----------------
+# Läuft ein Gegner frontal gegen ein Hindernis (Baum, Feuerstelle, Fels, Haus …), rutscht er von selbst nicht
+# seitlich ab. Dann läuft er eine kurze Zeit seitlich daran entlang, bis der Weg wieder frei ist. Die Seite
+# behält er bei, bis er vorbei ist (sonst pendelt er); kommt er 2 s lang kaum vom Fleck, versucht er die andere Seite.
+# Nicht an der Mauer, am Tor, am Kartenrand und an anderen Gegnern (Gruppe "no_detour" bzw. Ebene „Gegner“).
+var _detour_n := Vector3.ZERO      # Richtung vom Hindernis weg (waagerecht)
+var _detour_t := 0.0               # so lange noch ausweichen
+var _detour_side := 0.0            # +1 / −1: links oder rechts herum
+var _detour_total := 0.0           # s ausgewichen (kurze Pausen zählen mit)
+var _detour_idle := 0.0            # s ohne Ausweichen
+var _detour_from := Vector3.ZERO   # hier begann das Ausweichen (kommt er davon nicht weg: andere Seite)
+
+
+func _detour(desired: Vector3, delta: float) -> Vector3:
+	if _detour_t <= 0.0:
+		_detour_idle += delta
+		if _detour_idle > 1.0:
+			_detour_total = 0.0
+		return desired
+	_detour_t -= delta
+	var spd := desired.length()
+	if spd < 0.2 or desired.dot(_detour_n) > -0.15 * spd:
+		return desired   # will gar nicht (mehr) in das Hindernis hinein
+	if _detour_total == 0.0:
+		_detour_from = global_position
+	_detour_idle = 0.0
+	_detour_total += delta
+	if _detour_total > 2.0:
+		var moved := Vector2(global_position.x - _detour_from.x, global_position.z - _detour_from.z).length()
+		if moved < 1.5:
+			_detour_side = -_detour_side   # kommt so nicht vorbei (Ecke, Sackgasse): andere Seite
+		_detour_total = 0.0
+	var tangent := _detour_n.cross(Vector3.UP) * _detour_side
+	return (tangent + _detour_n * 0.25).normalized() * spd
+
+
+func _note_obstacles(desired: Vector3) -> void:
+	var spd := desired.length()
+	if spd < 0.2:
+		return
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var n := c.get_normal()
+		if absf(n.y) > 0.5:
+			continue   # Boden
+		var body := c.get_collider()
+		if body == null or not (body is StaticBody3D) or body.is_in_group("no_detour") or body.is_in_group("gate"):
+			continue
+		n.y = 0.0
+		n = n.normalized()
+		if desired.dot(n) > -0.3 * spd:
+			continue   # streift nur – das Rutschen genügt
+		_detour_n = n
+		_detour_t = 0.4
+		if _detour_total == 0.0 or _detour_side == 0.0:   # neues Hindernis: Seite wählen, dann beibehalten
+			var t := n.cross(Vector3.UP)
+			var s := t.dot(desired)
+			if absf(s) < 0.05 * spd:
+				s = 1.0 if get_instance_id() % 2 == 0 else -1.0   # genau mittig: je nach Gegner
+			_detour_side = signf(s)
+		return
 
 
 func _update_visuals(delta: float) -> void:
