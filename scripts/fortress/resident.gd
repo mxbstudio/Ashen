@@ -1934,7 +1934,8 @@ func sleep_quality() -> float:
 	if house:
 		q = Config.sleep_q_home
 	elif _in_shelter:
-		q = Config.sleep_q_timber if f and f.in_timber_house(self) else Config.sleep_q_shelter
+		var bk: String = f.bed_kind(self) if f else ""
+		q = Config.sleep_q_timber if bk == "timber" else (Config.sleep_q_cottage if bk == "cottage" else Config.sleep_q_shelter)
 	if satiety >= 60.0:
 		q += Config.sleep_fed_bonus
 	elif satiety < 40.0:
@@ -1978,10 +1979,10 @@ func _start_act(a: String) -> void:
 		"sleep":
 			var bed: Vector3 = f.shelter_bed(self) if house == null else Vector3.INF
 			_in_shelter = bed != Vector3.INF
-			var timber: bool = _in_shelter and f.in_timber_house(self)
-			sleep_place = "Haus" if house else ("Fachwerkhaus" if timber else ("Unterstand" if _in_shelter else "am Feuer"))
+			var bk: String = f.bed_kind(self) if _in_shelter else ""
+			sleep_place = "Haus" if house else ({"timber": "Fachwerkhaus", "cottage": "Hütte", "shelter": "Unterstand"}.get(bk, "am Feuer"))
 			activity = ("schläft" if f.phase() == "night" else ("macht ein Nickerchen" if energy >= 25.0 else "geht früh ins Bett")) \
-					+ ("" if house else (" im " + sleep_place if _in_shelter else " am Feuer"))
+					+ ("" if house else ((" in der " if bk == "cottage" else " im ") + sleep_place if _in_shelter else " am Feuer"))
 			_path_to(house.bed_pos() if house else (bed if _in_shelter else _around(fire, 2.5, 3.5)))
 		"chop":
 			activity = "hackt Holz fürs eigene Haus (%d/%d)" % [house_wood, Config.house_wood]
