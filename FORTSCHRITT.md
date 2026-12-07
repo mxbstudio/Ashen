@@ -1,11 +1,11 @@
 # Aschen – Fortschritt
 
-**Stand (30. Chat, 7.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 30. Chat Max' fünf Wünsche: **Maus-Blick am PC**,
-**Tor hell** (Fackeln + Laterne), **Palisadenwall** (als Linie ziehen, nur im Licht), **Hover-Texte am PC**, **Tag im
-Sichtfeld heller**. Davor (29. Chat): Farm, Bäckerei mit Mühle, Haus-Reihe, größere Kirche. Als Nächstes: Max testet,
-danach Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–28) stehen im **Archiv
-`docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`,
-spielbar unter `/v06/`).
+**Stand (31. Chat, 7.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 31. Chat: **Palisade per Knopf am Helden**
+(statt Linie ziehen, mit Roden) und **FPS**: Gebäude/Mauer aus weniger Einzelteilen, „Grafik: Auflösung 3D“ im
+Werte-Menü, Messwerte in der FPS-Zeile. Davor (30. Chat): Maus-Blick, Tor-Licht, Palisadenwall, Hover-Texte, Tag heller.
+Als Nächstes: Max testet, danach Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–28) stehen
+im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch
+`aschen-v0.6`, spielbar unter `/v06/`).
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -20,18 +20,47 @@ spielbar unter `/v06/`).
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Geplant für den 31. Chat: Max' Rückmeldung zu den Wünschen aus dem 30. Chat** (Build #254, gleiches Spiel ab #255), dann Blender-Modelle.
-- **Zuerst Max fragen**, wie Maus-Blick, Tor-Licht, Palisade, Hover-Texte und der hellere Tag wirken – vor allem:
-  Palisade-Kosten/Leben passend? Halten Palisaden zu lange oder zu kurz? Gegner, die sich verlaufen?
+**Geplant für den 32. Chat: Max' Rückmeldung zu Palisaden-Knopf und FPS** (Build #257), dann Blender-Modelle.
+- **Zuerst Max fragen:** Palisade per Knopf angenehm? Roden zu schnell/langsam? FPS besser? Was zeigt die FPS-Zeile (antippen)
+  am PC – Bildgröße, Skript-ms? Hilft „Grafik: Auflösung 3D“ (z. B. 0,7)? Sonst den Miniatur-Look vereinfachen.
+- Offen aus dem 30. Chat: Palisade-Kosten/Leben passend? Gegner, die sich verlaufen?
 - Danach: Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; `tools/blender/`).
 - **Boss-Beute** (Rottenführer 25 %, große Bosse 50 %) im Spiel prüfen.
-- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/pal30.tscn` (Palisade: Licht-Regel, bauen, Wegsuche draußen,
+- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/pal31.tscn` (Palisaden-Knopf, Roden), `tests/prof31.tscn`
+  (Stoppuhr je Skript, Zahl der Meshes), `tests/pal30.tscn` (Palisade: Licht-Regel, bauen, Wegsuche draußen,
   Speichern, Verlorener schlägt durch, Abriss – headless), `tests/show30.tscn` (Bilder: Tor bei Nacht, Tag mit/ohne
   Tageslicht, Morgengrauen zum Vergleich; `xvfb-run` + Lavapipe: `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`).
   Wichtig in Testszenen: `process_mode = ALWAYS` und `get_tree().paused = false` (das Weiterspielen-Fenster pausiert),
   alten Spielstand vorher löschen. Ganze Spielszene mit Software-Grafik ~7 FPS – lange Läufe headless.
-  Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release). **Achtung:** fehlende `Config.xxx` meldet der
+  Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release); nach neuen `class_name`-Skripten erst `--import`. **Achtung:** fehlende `Config.xxx` meldet der
   Ladetest nicht – dafür kurz per Python alle `Config.xxx` gegen `config.gd` prüfen.
+
+**31. Chat (7.12.):** Max zu #255: „Palisadenwall sehr umständlich zu bauen … der Rest ist nice! Aber etwas wenig FPS
+(selbst am PC).“ Gebaut:
+1. **Palisade per Knopf** (`place_buttons.gd`, Taste **P**): rechts über der Skill-Leiste, drinnen und draußen. Setzt einen
+   Palisaden-Bauplatz auf das Rasterfeld (2 × 2 m), auf dem der Held steht; nochmal drücken nimmt ihn weg (Material
+   zurück). Steht er vor einem fertigen Stück, heißt der Knopf „Palisade abreißen“ (+1 Holz). Geht es hier nicht:
+   „(nicht hier)“, beim Drücken steht der Grund (z. B. kein festes Licht). Das Ziehen als Linie im Baumenü ist entfernt;
+   der Eintrag „Palisade“ im Baumenü erklärt nur noch den Knopf.
+2. **Roden** (`building._clear_work`, `fortress.palisade_obstacle`): Steht auf dem Bauplatz ein Baum/Stumpf oder Fels, gehen
+   Bauleute sofort hin (auch ohne Holz) und roden zuerst: je **2 s** Arbeit 1 Holz/Stein (Werte-Menü „Palisade: s Roden
+   je Holz/Stein“; normales Sammeln 6 s). Holz geht zuerst in die eigene Baustelle, der Rest ins Lager. Ein voller Baum
+   (40 + 2 Holz) braucht so ~84 s Arbeit (zwei Bauleute ~42 s). Auf Palisaden wachsen Bäume und Felsen nicht nach.
+3. **FPS** – gemessen (headless): die Skripte kosten nur ~2,5 ms pro Bild (auch mit 49 Bewohnern), die Bremse ist das
+   Zeichnen. Deshalb:
+   - **Weniger Zeichenaufrufe** (`scripts/mesh_merge.gd`): feste Teile von Gebäuden, Palisaden, Mauerstücken, Tortürmen,
+     Ruinen und Torlampe werden zu einem Mesh je Material zusammengefasst (Testdorf: Gebäude 123 → 39 Teile, Welt 658 →
+     384). Palisaden teilen sich jetzt ein Material (vorher je Stück neu).
+   - **Werte-Menü „Grafik: Auflösung 3D“** (`Config.render_scale`, 0,3–1, Standard 1): die 3D-Welt kleiner zeichnen,
+     Bedienung bleibt scharf. Hilft bei großen Bildschirmen (Dunkelheit wird je Bildpunkt gerechnet).
+   - **FPS-Zeile antippen** zeigt jetzt: Bildgröße, 3D-Anteil, Skript-Zeit (ms), Zeichenaufrufe. Viel Zeit, aber wenig
+     Skript-ms → die Grafikkarte bremst.
+- **Lücken:** Der **Miniatur-Look** (Unschärfe oben/unten, `miniature.gdshader`) kopiert jedes Bild und tastet es je
+  Bildpunkt ~17-mal ab – in voller Auflösung, die 3D-Auflösung hilft dort nicht; er ist nicht im Werte-Menü. Falls die
+  FPS am PC weiter niedrig sind: Miniatur-Look vereinfachen oder abschaltbar machen. Die Welt hat noch ~110 einzelne
+  Bodenflecken/Hindernisse (nicht zusammengefasst, sonst fällt das Wegschneiden außerhalb des Bilds weg). Ob die
+  Auflösung 3D im Browser (Compatibility-Renderer) wirkt, war im Container nicht messbar – bitte am PC ausprobieren.
+  Palisade: Der Held kann im Bauplatz stehen, wenn er fertig wird (wird wie bei Häusern herausgeschoben).
 
 **30. Chat (7.12.):** Max: Rückmeldung zu #252 „passt soweit“. Gebaut:
 1. **Maus-Blick am PC** (`player.gd` `_mouse_dir`): Sobald sich die Maus bewegt (nie am Handy), schauen Figur und Sichtfeld
