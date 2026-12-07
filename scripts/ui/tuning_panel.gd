@@ -14,6 +14,9 @@ const SoundPanel := preload("res://scripts/ui/sound_panel.gd")
 ## Einträge mit nur einem Text sind Überschriften.
 const ENTRIES := [
 	["Ansicht"],
+	["Mauer vor dem Helden: Deckkraft", "wall_fade_alpha", 0.05, 1, 0.05, "1 = nie durchsichtig (vorher 0,18)"],
+	["Mauer durchsichtig: Breite", "wall_fade_width", 2, 20, 1, "m"],
+	["Mauer durchsichtig: nur bis … vor der Mauer", "wall_fade_near", 2, 30, 1, "m"],
 	["Grafik: Blender-Modelle (1 = an, 0 = alt)", "blender_models", 0, 1, 1, "Gegner: ab dem nächsten"],
 	["Tilt-Shift-Look (1 = an, 0 = aus)", "miniature", 0, 1, 1, ""],
 	["Tilt-Shift: Unschärfe oben/unten", "miniature_blur", 1, 20, 1, ""],
@@ -310,6 +313,11 @@ const ENTRIES := [
 	["Anstieg je Belagerung", "siege_growth", 0, 20, 1, ""],
 	["Nacht hält an (Belagerung) s", "siege_night_hold", 0, 300, 10, "danach Rückzug"],
 	["Trupps an (1) / aus (0)", "siege_squads", 0, 1, 1, "0 = erscheinen direkt vor dem Tor"],
+	["Belagerungszug (1 = ein langer Zug, 0 = Trupps)", "siege_column", 0, 1, 1, "27. Chat"],
+	["Zug: höchstens Angreifer gleichzeitig", "siege_column_max", 10, 60, 1, "mehr = länger, aber langsamer am Handy"],
+	["Zug: Angreifer je Reihe", "siege_column_width", 2, 6, 1, ""],
+	["Fackelträger: Anteil", "siege_torch_share", 0, 1, 0.05, "0,25 = jeder Vierte"],
+	["Fackel: Lichtkreis", "siege_torch_radius", 1, 8, 0.5, "m"],
 	["Trupp: Angreifer je Trupp", "siege_squad_size", 2, 16, 1, ""],
 	["Trupp: s zwischen zwei Trupps", "siege_squad_interval", 2, 30, 1, ""],
 	["Trupp: sammelt sich m vor dem Tor", "siege_march_dist", 16, 60, 2, ""],

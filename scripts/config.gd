@@ -513,6 +513,13 @@ var siege_march_dist := 36.0       # m vom Tor – hier sammelt sich ein Trupp (
 var siege_march_spread := 35.0     # Grad – so weit seitlich vom Tor kann ein Trupp herkommen
 var siege_march_speed := 0.85      # Marschtempo × Tempo des langsamsten im Trupp
 var siege_charge_dist := 12.0      # m vor dem Tor lösen sich die Reihen und alle stürmen los (auch sobald einer getroffen wird)
+var siege_column := true           # 27. Chat (Max): ein langer Belagerungszug statt vieler kleiner Trupps (aus = Trupps)
+var siege_column_max := 30         # so viele Angreifer gleichzeitig im Zug (sonst max_enemies; Leistung am Handy!)
+var siege_column_width := 3        # Angreifer je Reihe im Zug
+var siege_column_spread := 12.0    # Grad – so weit seitlich vom Tor kann der Zug herkommen
+var siege_torch_share := 0.25      # 27. Chat: so viele Belagerer tragen eine Fackel (0 = keiner)
+var siege_torch_radius := 4.0      # m Lichtkreis einer Fackel
+var siege_torch_burn := 8.0        # s – so lange brennt eine fallen gelassene Fackel noch
 var siege_march_max := 45.0        # s – spätestens dann stürmt ein Trupp los (falls er irgendwo festhängt)
 var siege_night_hold := 90.0       # 23. Chat: so viele s hält die Nacht höchstens an, solange belagert wird – danach ziehen sich die Übrigen zurück
 var siege_mark_left := 3           # 23. Chat: so wenige Angreifer übrig -> sie sind markiert (auch im Dunkeln sichtbar, roter Pfeil)
@@ -755,6 +762,9 @@ var lost_windup := 0.9             # s Vorwarnung vor dem Schlag
 var lost_reach := 2.4              # m
 
 # Gegner im Gelände
+var wall_fade_alpha := 0.45       # 27. Chat (Max: „etwas störend“): so durchsichtig wird die Mauer vor dem Helden (1 = nie, vorher 0,18)
+var wall_fade_width := 8.0         # m – nur Mauerstücke so nah (seitlich) an der verdeckten Stelle (vorher 15)
+var wall_fade_near := 14.0         # m – nur wenn der Held höchstens so weit vor der Mauer steht (vorher 26)
 var max_enemies := 16              # mehr gleichzeitig nicht (Leistung im Browser)
 var spawn_interval := 3.0          # s zwischen zwei Nachschüben
 var spawn_min_distance := 14.0     # m – erscheinen nie näher am Hüter

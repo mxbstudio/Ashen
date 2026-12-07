@@ -343,8 +343,8 @@ func _process(delta: float) -> void:
 	for e in _wall_segs:
 		var m: StandardMaterial3D = e[0]
 		var goal := 1.0
-		if behind and absf(e[1] - hit_x) < 15.0 and p.z > WALL_Z - 26.0:
-			goal = 0.18
+		if behind and absf(e[1] - hit_x) < Config.wall_fade_width and p.z > WALL_Z - Config.wall_fade_near:
+			goal = clampf(Config.wall_fade_alpha, 0.05, 1.0)   # 27. Chat: weniger durchsichtig, schmaler (Max)
 		var a := move_toward(m.albedo_color.a, goal, delta * 3.0)
 		if a == m.albedo_color.a:
 			continue
