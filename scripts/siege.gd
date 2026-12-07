@@ -29,6 +29,7 @@ const Shield := preload("res://scripts/enemies/shieldbearer.gd")
 const Crow := preload("res://scripts/enemies/crow.gd")
 const Ladder := preload("res://scripts/enemies/ladder.gd")
 const SquadScript := preload("res://scripts/enemies/squad.gd")
+const TorchScript := preload("res://scripts/enemies/enemy_torch.gd")
 
 ## Angriffsformen (18. Chat): jede Belagerung folgt einer davon (erste Hälfte der Angreifer), ohne Ansage.
 const FORMS := ["sturm", "zange", "pluender", "jagd", "ramm", "schwarm"]
@@ -73,6 +74,7 @@ var _climb_announced := false
 var _depot_lost := {}              # Plünderzug: draußen geraubte Waren (wood/food/stone -> Menge)
 var _squads: Array = []            # 24. Chat: Trupps, die gerade anrücken (siehe enemies/squad.gd)
 var _horn_ms := -100000              # 25. Chat: letztes Kriegshorn
+var _column_done := false          # 27. Chat: der lange Zug dieser Belagerung ist schon aufgebrochen
 var _open_squad = null             # … dieser nimmt gerade neue Angreifer auf
 
 
@@ -215,6 +217,7 @@ func _start() -> void:
 	_setup_form()
 	_boss_t = 9.0 if _boss_tier > 0 or _mini > 0 else -1.0   # der Boss kommt nach den ersten Gruppen
 	_spawn_t = 0.0
+	_column_done = false
 	_enemies.clear()
 	spawner.enabled = false
 	# herumstreifende Gegner weit weg vom Hüter ziehen sich zurück – die Dunkelheit sammelt sich zum Sturm
@@ -242,6 +245,30 @@ func _spawn_step(delta: float) -> void:
 	# Platz: nur Angreifer zählen (nicht der Hauptmann, nicht herumstreifende Gegner) – sonst konnte der
 	# letzte Angreifer nie erscheinen und die Anzeige blieb bei „1 Angreifer“ stehen.
 	var room := Config.max_enemies - attackers_alive()
+	if Config.siege_squads and Config.siege_column and not raiding and not _column_done and form != "zange":
+		# 27. Chat (Max): ein langer Belagerungszug – alle (so viele wie gleichzeitig dürfen) in einer Kolonne,
+		# schmal und tief, manche mit Fackeln. Wer danach noch kommt, rückt wie bisher in Trupps nach.
+		var cap := maxi(Config.siege_column_max, Config.max_enemies)
+		var n := mini(_to_spawn, cap - attackers_alive())
+		if n < mini(3, _to_spawn):
+			_spawn_t = 1.0
+			return
+		_column_done = true
+		_spawn_t = Config.siege_squad_interval * 2.0
+		_open_squad = _new_squad(true)
+		for i in n:
+			if _to_spawn <= 0:
+				break
+			_spawn_one()
+		var col = _open_squad
+		_open_squad = null
+		if not col.members.is_empty():
+			col.arrange()
+			_squads.append(col)
+			_give_torches(col.members)
+			_horn_ms = Time.get_ticks_msec()
+			Sfx.play("horn", 0.0, 0.03)
+		return
 	if Config.siege_squads and not raiding:
 		# 24. Chat: ein ganzer Trupp auf einmal, weit draußen im Dunkeln – er marschiert dann geschlossen heran
 		var size := Config.siege_squad_size + (Config.siege_squad_size / 2 if swarm else 0)
@@ -260,6 +287,7 @@ func _spawn_step(delta: float) -> void:
 		if not sq.members.is_empty():
 			sq.arrange()
 			_squads.append(sq)
+			_give_torches(sq.members)
 			var now := Time.get_ticks_msec()
 			if now - _horn_ms > 15000:   # 25. Chat: Kriegshorn beim Aufbruch (höchstens alle 15 s)
 				_horn_ms = now
@@ -274,19 +302,30 @@ func _spawn_step(delta: float) -> void:
 
 
 ## 24. Chat: neuer Trupp – Sammelplatz weit draußen im Dunkeln, Marschziel das Tor (Zange: die Mauerecke ihrer Seite).
-func _new_squad():
+func _new_squad(column := false):
 	var sq = SquadScript.new()
 	var g: Vector3 = gate.global_position
 	g.y = 0.0
+	if column:   # 27. Chat: langer Zug – fast gerade von vorn, damit das Ende des Zugs noch auf der Karte liegt
+		sq.column = true
+		sq.per_row_fix = Config.siege_column_width
+		sq.row_gap = Config.siege_column_gap
+		sq.center = _dark_spot(_column_pick)
+		sq.goal = g + Vector3(0, 0, -2.0)
+		sq.charge_dist = Config.siege_charge_dist
+		return sq
 	if form == "zange" and _form_left > 0:
 		_zange_side = -_zange_side
 		sq.center = _dark_spot(_flank_pick)
 		sq.goal = Vector3(_zange_side * 7.0, 0, -17.0)
 		sq.charge_dist = 16.0   # dann einzeln an der Mauer entlang, vorbei an den Wachtürmen (wie bisher)
 	else:
-		sq.center = _dark_spot(_front_pick)
+		sq.center = _dark_spot(_column_pick if Config.siege_column else _front_pick)   # 27. Chat: Nachschub auf demselben Weg
 		sq.goal = g + Vector3(0, 0, -2.0)
 		sq.charge_dist = Config.siege_charge_dist
+		if Config.siege_column:
+			sq.per_row_fix = Config.siege_column_width
+			sq.row_gap = Config.siege_column_gap
 	return sq
 
 
@@ -295,6 +334,28 @@ func _front_pick() -> Vector3:
 	var g: Vector3 = gate.global_position
 	g.y = 0.0
 	return g + Vector3(sin(a), 0, -cos(a)) * (Config.siege_march_dist + _rng.randf_range(-2.0, 4.0))
+
+
+func _column_pick() -> Vector3:
+	var a := deg_to_rad(_rng.randf_range(-Config.siege_column_spread, Config.siege_column_spread))
+	var g: Vector3 = gate.global_position
+	g.y = 0.0
+	return g + Vector3(sin(a), 0, -cos(a)) * (Config.siege_march_dist + _rng.randf_range(0.0, 4.0))
+
+
+## 27. Chat (Max): manche Belagerer tragen Fackeln – im Zug gleichmäßig verteilt (nicht alle vorn).
+func _give_torches(members: Array) -> void:
+	if Config.siege_torch_share <= 0.0:
+		return
+	var every := maxi(1, roundi(1.0 / Config.siege_torch_share))
+	var k := _rng.randi_range(0, every - 1)
+	for e in members:
+		k += 1
+		if k % every != 0 or not is_instance_valid(e):
+			continue
+		var t := TorchScript.new()
+		t.setup(e, e._bar_height() * 0.62, -1.0 if _rng.randf() < 0.5 else 1.0)
+		e.get_parent().add_child(t)
 
 
 func _flank_pick() -> Vector3:
@@ -340,6 +401,8 @@ func _squad_step(delta: float) -> void:
 ## Welche Form kommt heute? Boss-Nächte und die letzte Nacht: immer Sturm. Sonst zufällig unter denen, die schon
 ## dran sind (ab Config.form_*_night), aber nie zweimal dieselbe hintereinander. Config.siege_form_test erzwingt eine.
 func pick_form(night: int) -> String:
+	if not Config.siege_forms:
+		return "sturm"   # 27. Chat (Max): erstmal nur der große Hauptzug
 	if Config.siege_form_test > 0:
 		return FORMS[clampi(Config.siege_form_test - 1, 0, FORMS.size() - 1)]
 	if boss_tier(night) > 0 or night >= Config.nights_to_win:

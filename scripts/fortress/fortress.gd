@@ -1361,14 +1361,14 @@ const UNLOCKS := {
 	"church": [["weaver"]], "festground": [["weaver"]],
 	"butcher": [["cattle", "pigsty", "sheepfold"]], "saltworks": [["cattle", "pigsty", "sheepfold"]],
 	"dairy": [["cattle", "pigsty", "sheepfold"], ["saltworks"]],
-	"smithy": [["smelter"]], "guardhouse": [["smithy"]], "quarry": [["smithy"]],
+	"smithy": [["smelter"]], "guardhouse": [["smithy"]], "infirmary": [["guardhouse"], ["herbgarden"]], "quarry": [["smithy"]],
 	"mill": [["quarry"]],
 	"smokehouse": [["butcher"], ["saltworks"], ["claypit"]], "tannery": [["butcher"], ["saltworks"], ["claypit"]],
 }
 ## Reihenfolge im Baumenü: grob wie früher die Stufen (Abschnittstitel, Arten)
 const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer", "shelter", "storehouse", "carts", "doghouse", "cemetery", "fishpond", "fisherhut"]],
 		["Felder und Vieh", ["field", "barn", "granary", "henhouse", "meadow", "flax", "cattle", "pigsty", "sheepfold", "claypit", "claystich"]],
-		["Verteidigung", ["tower", "outpost", "guardhouse", "spikepit", "snare", "pitch", "scarecrow"]],
+		["Verteidigung", ["tower", "outpost", "guardhouse", "infirmary", "spikepit", "snare", "pitch", "scarecrow"]],
 		["Essen und Trinken", ["bakery", "brewery", "herbgarden", "alchemist", "butcher", "smokehouse", "dairy", "saltworks"]],
 		["Werkzeug und Bau", ["workshop", "sawmill", "charcoal", "pottery", "mine", "orepit", "smelter", "quarry", "mill", "timber"]],
 		["Textil und Gemeinschaft", ["weaver", "tannery", "apiary", "orchard", "church", "commons", "festground"]]]
@@ -1377,7 +1377,7 @@ const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "storehous
 		"sawmill", "charcoal", "mine", "smelter", "workshop", "timber",
 		"butcher", "smokehouse", "dairy", "sheepfold", "flax", "weaver", "saltworks",
 		"quarry", "mill", "tannery", "apiary", "church", "commons",
-		"orchard", "fishpond", "pottery", "festground", "doghouse", "herbgarden", "alchemist", "cemetery", "guardhouse", "outpost",
+		"orchard", "fishpond", "pottery", "festground", "doghouse", "herbgarden", "alchemist", "cemetery", "guardhouse", "infirmary", "outpost",
 		"spikepit", "snare", "pitch", "scarecrow", "fisherhut", "claystich", "orepit"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
@@ -2225,7 +2225,7 @@ func _assign_jobs() -> void:
 	for kind in ["kitchen", "bakery", "barn", "field", "cattle", "henhouse", "pigsty", "garden", "meadow", "woodcutter",
 			"gatherer", "claypit", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"saltworks", "sheepfold", "flax", "mill", "quarry", "butcher", "smokehouse", "dairy", "weaver", "tannery", "apiary",
-			"orchard", "fishpond", "pottery", "herbgarden", "alchemist", "mushroom", "scrapyard", "workshop", "carts", "guardhouse", "outpost", "tower",
+			"orchard", "fishpond", "pottery", "herbgarden", "alchemist", "mushroom", "scrapyard", "workshop", "carts", "guardhouse", "infirmary", "outpost", "tower",
 			"cemetery", "fisherhut", "claystich", "orepit"]:
 		for b in buildings:
 			if b.kind != kind:

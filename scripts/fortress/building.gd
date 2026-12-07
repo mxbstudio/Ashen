@@ -76,7 +76,7 @@ const NAMES := {"field": "Getreidefeld", "barn": "Scheune", "granary": "Kornspei
 		"commons": "Gemeinschaftslager", "gatework": "Torverstärkung", "wallwork": "Wehrgang",
 		"orchard": "Obstgarten", "fishpond": "Fischteich", "pottery": "Töpferei", "festground": "Festplatz",
 		"herbgarden": "Kräutergarten", "alchemist": "Alchemist", "doghouse": "Hundehütte",
-		"cemetery": "Friedhof", "guardhouse": "Wachstube", "outpost": "Kleiner Wachturm", "fisherhut": "Fischerhütte", "claystich": "Lehmstich", "orepit": "Erzgrube",
+		"cemetery": "Friedhof", "guardhouse": "Wachstube", "infirmary": "Heilerstube", "outpost": "Kleiner Wachturm", "fisherhut": "Fischerhütte", "claystich": "Lehmstich", "orepit": "Erzgrube",
 		"spikepit": "Stachelgrube", "snare": "Fußangel", "pitch": "Pechgraben", "scarecrow": "Vogelscheuche"}
 ## Fallen draußen vor der Mauer (18. Chat) – gebaut wie kleine Wachtürme, ohne Arbeiter.
 const TRAPS := ["spikepit", "snare", "pitch"]
@@ -490,6 +490,7 @@ static func base_cost(kind: String) -> int:
 		"doghouse": return Config.cost_doghouse
 		"cemetery": return Config.cost_cemetery
 		"guardhouse": return Config.cost_guardhouse
+		"infirmary": return Config.cost_infirmary
 		"festground": return Config.cost_festground
 	return 0
 
@@ -557,6 +558,7 @@ static func kind_cost(k: String, c := Vector2i.ZERO) -> Dictionary:
 			d["lehm"] = Config.cost_alchemist_clay
 		"cemetery": d["stein"] = Config.cost_cemetery_stone
 		"guardhouse": d["stein"] = Config.cost_guardhouse_stone
+		"infirmary": d["stein"] = Config.cost_infirmary_stone
 		"festground":
 			d["bretter"] = Config.cost_festground_boards
 			d["stoff"] = Config.cost_festground_cloth
@@ -844,6 +846,8 @@ func capacity(at_level := -1) -> int:
 		return 1
 	if kind == "guardhouse":
 		return Config.patrol_per_level * l
+	if kind == "infirmary":
+		return Config.healer_places * l
 	if kind == "outpost":
 		return Config.outpost_guards
 	if kind == "fisherhut":
@@ -904,6 +908,8 @@ func description(l := 1) -> String:
 				_places(l), recipe_text(kind), int(Config.alchemist_seconds)]
 		"doghouse": return "Der Hund bellt %d s, bevor eine Belagerung beginnt" % int(Config.dog_warning)
 		"cemetery": return "Platz für %d Gräber – Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber: bestattet die Toten (Trauerfeier) und pflegt die Gräber" % (Config.cemetery_graves * l)
+		"infirmary": return "%d Heiler: lernen hier das Heilen, laufen dann mit der Patrouille mit und heilen Bewohner, Wachen und Patrouillen (%d Leben alle %d s)" % [
+				Config.healer_places * l, int(Config.healer_amount), int(Config.healer_interval)]
 		"guardhouse": return "%d Plätze für Patrouillen (je 1 Speer + 1 Bogen) – sie laufen draußen vor der Mauer zu den Sammlern" % (
 				Config.patrol_per_level * l)
 		"pottery": return "%s, je %s alle %d s – Töpfe lassen Vorräte langsamer verderben" % [
@@ -1274,6 +1280,8 @@ func _build_house() -> void:
 		_build_cemetery(wall)
 	elif kind == "guardhouse":
 		_build_guardhouse(wall, roof)
+	elif kind == "infirmary":
+		_build_infirmary(wall, roof)
 	elif kind == "church":
 		_build_church(roof)
 	elif kind == "commons":
@@ -2483,6 +2491,24 @@ func _build_guardhouse(wall: Material, roof: Material) -> void:
 	var target := StandardMaterial3D.new()
 	target.albedo_color = Color(0.85, 0.75, 0.55)
 	_add_box(Vector3(0.7, 0.7, 0.08), Vector3(1.4, 0.8, 1.4), target)          # Zielscheibe
+
+
+## Heilerstube (27. Chat): kleines Haus, Kräuterbündel unter dem Dach, Liege und Wasserbottich davor.
+func _build_infirmary(wall: Material, roof: Material) -> void:
+	var plaster := StandardMaterial3D.new()
+	plaster.albedo_color = Color(0.55, 0.52, 0.46)
+	_add_box(Vector3(3.0, 1.8, 2.6), Vector3(0, 0.9, -0.3), plaster)
+	_add_box(Vector3(3.4, 0.3, 3.0), Vector3(0, 1.95, -0.3), roof)
+	_add_box(Vector3(2.2, 0.3, 2.0), Vector3(0, 2.25, -0.3), roof)
+	var herb := StandardMaterial3D.new()
+	herb.albedo_color = Color(0.3, 0.45, 0.22)
+	for i in 4:
+		_add_box(Vector3(0.14, 0.35, 0.14), Vector3(-0.9 + i * 0.6, 1.55, 1.05), herb)   # Kräuterbündel
+	var linen := StandardMaterial3D.new()
+	linen.albedo_color = Color(0.75, 0.72, 0.62)
+	_add_box(Vector3(0.7, 0.35, 1.5), Vector3(-0.9, 0.3, 1.8), wall)                 # Liege
+	_add_box(Vector3(0.6, 0.06, 1.3), Vector3(-0.9, 0.5, 1.8), linen)
+	_add_box(Vector3(0.55, 0.45, 0.55), Vector3(1.0, 0.23, 1.6), wall)               # Bottich
 
 
 ## Festplatz (Stufe 8): Maibaum mit Wimpeln, Tische mit Bänken.

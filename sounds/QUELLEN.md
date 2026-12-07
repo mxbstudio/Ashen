@@ -55,8 +55,8 @@ Gleiche Aufbereitung; Schleifen (Gemurmel, Musik, Bach, Feuer) mit weicher Über
 | `splash_1.ogg` | FF_AS_fish_splash_tone.wav | Field & Foley | `c65312f7-7be5-46da-8bc8-26b4396c01ca` |
 | `stream_1.ogg` | ESM_FG_nature_loop_ambience_creek_1_water_stream_soft_flow.wav | Epic Stock Media | `64464eeb-f4b2-46c8-b53d-0dfecf86b615` |
 | `crackle_1.ogg` | FireFireplace_S08FI.16.wav | Blastwave FX | `39cfa5e1-63d4-4e71-b28c-28a2edec4b68` |
-| `musicday_1.ogg` | 75_Bpm_Intro_or_Ending_C.wav | Unmüte | `7eeed34d-e6bd-411a-b988-2ff4a7954b43` |
-| `musicnight_1.ogg` | ESM_Infiltration_Thriller_Atmosphere_Pitched_Metals_01_Fm_127_Horror_Trailer_Cinematic_Soundscape_Drone.wav | Epic Stock Media | `1c36f739-f590-46c4-ad4e-af559ddb22bb` |
+| `musicday_1.ogg` | „Ashen – The Wall“ (27. Chat) | **Max, selbst erstellt** | – |
+| `musicnight_1.ogg` | „Ashen – The Wall“, dumpfer (Tiefpass ~0,8 kHz) (27. Chat) | **Max, selbst erstellt** | – |
 
 
 **25. Chat (6.12.2026):** 16 neue Klänge, 42 Kandidaten (Max: „Nutze gern die 48 Credits“ – das Splice-Tageslimit ließ

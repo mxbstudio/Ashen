@@ -8,6 +8,7 @@ var _shield_mesh: MeshInstance3D
 
 
 func _build() -> void:
+	blender_file = ""   # 27. Chat: noch kein eigenes Blender-Modell – alte Formen
 	super._build()
 	is_lost = false   # lässt keinen Talisman fallen
 	max_hp = Config.hp_shield

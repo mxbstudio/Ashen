@@ -416,6 +416,7 @@ func _desc(kind: String) -> String:
 		"herbgarden": return "1 Kräuterfrau: Heilkräuter für den Alchemisten"
 		"alchemist": return "%s – der Held füllt am Feuer seine Tränke aus dem Lager auf" % Building.recipe_text(kind)
 		"cemetery": return "Die Gräber ziehen hierher (%d Plätze). Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber bestattet die Toten (Trauerfeier) und pflegt die Gräber" % Config.cemetery_graves
+		"infirmary": return "Heiler (2 Plätze): lernen hier, laufen mit der Patrouille hinaus und heilen Bewohner, Wachen und Patrouillen"
 		"guardhouse": return "Patrouillen (2 Plätze): mit Speer und Bogen aus dem Lager draußen vor der Mauer unterwegs, schützen die Sammler"
 		"doghouse": return "Ein Hund zieht ein. Er bellt %d s, bevor eine Belagerung beginnt – ohne Hund keine Warnung" % int(Config.dog_warning)
 		"timber": return "%d Betten für Bewohner ohne Haus, sicher und gemütlich (Stimmung +%d)" % [

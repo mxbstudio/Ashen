@@ -332,6 +332,16 @@ var grave_visit_mood := 4.0         # … und Stimmung +
 var cost_guardhouse := 10           # Holz
 var cost_guardhouse_stone := 4
 var patrol_per_level := 2           # Plätze je Stufe der Wachstube
+# Heilerstube (27. Chat, Wunsch Max): bildet Bewohner zu Heilern aus; sie laufen mit der Patrouille und heilen
+var cost_infirmary := 10            # Holz
+var cost_infirmary_stone := 4
+var healer_places := 2              # Heiler je Stufe
+var healer_train := 1               # so weit (Stufe „Heilen“) wird erst in der Heilerstube geübt, dann geht er los
+var healer_amount := 6.0            # Leben je Heilung (+15 % je Stufe „Heilen“)
+var healer_interval := 2.0          # s zwischen zwei Heilungen
+var healer_range := 3.0             # m – so nah muss er am Verletzten sein
+var healer_seek := 14.0             # m – so weit sucht er Verletzte (läuft hin)
+var healer_follow := 3.0            # m – so dicht folgt er der Patrouille
 var patrol_sight := 12.0            # m: so weit sehen sie Gegner
 var patrol_spear_damage := 5.0      # Speerstich (× Kampftraining)
 var patrol_stab_interval := 1.6     # s zwischen zwei Stichen (× Angriffstempo)
@@ -347,6 +357,7 @@ var dog_warning := 5.0             # s: so lange vor einer Belagerung bellt der 
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
+var blender_models := true          # 27. Chat: Blender-Modelle (Held „Laternenträger“, Verlorener „Aschekoloss“, Kiste „verkohlt“); false = alte Formen
 var miniature_blur := 9.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
 var miniature_wave := 1.0          # Wabern bei vollem Wahnsinn (beginnt ab Wahnsinn 20, 0 = nie)
@@ -512,6 +523,15 @@ var siege_march_dist := 36.0       # m vom Tor – hier sammelt sich ein Trupp (
 var siege_march_spread := 35.0     # Grad – so weit seitlich vom Tor kann ein Trupp herkommen
 var siege_march_speed := 0.85      # Marschtempo × Tempo des langsamsten im Trupp
 var siege_charge_dist := 12.0      # m vor dem Tor lösen sich die Reihen und alle stürmen los (auch sobald einer getroffen wird)
+var siege_column := true           # 27. Chat (Max): ein langer Belagerungszug statt vieler kleiner Trupps (aus = Trupps)
+var siege_forms := false           # 27. Chat (Max): Angriffsformen (Zange, Plünderzug, Jagd, Ramm, Schwarm) erstmal aus – immer der große Hauptzug
+var siege_column_max := 40         # so viele Angreifer gleichzeitig im Zug (sonst max_enemies; Leistung am Handy!)
+var siege_column_width := 2        # Angreifer je Reihe im Zug
+var siege_column_gap := 2.4         # m Lücke zwischen zwei Reihen im Zug (27. Chat: länger gezogen, vorher 1,2)
+var siege_column_spread := 0.0    # Grad – so weit seitlich vom Tor kann der Zug herkommen
+var siege_torch_share := 0.25      # 27. Chat: so viele Belagerer tragen eine Fackel (0 = keiner)
+var siege_torch_radius := 4.0      # m Lichtkreis einer Fackel
+var siege_torch_burn := 8.0        # s – so lange brennt eine fallen gelassene Fackel noch
 var siege_march_max := 45.0        # s – spätestens dann stürmt ein Trupp los (falls er irgendwo festhängt)
 var siege_night_hold := 90.0       # 23. Chat: so viele s hält die Nacht höchstens an, solange belagert wird – danach ziehen sich die Übrigen zurück
 var siege_mark_left := 3           # 23. Chat: so wenige Angreifer übrig -> sie sind markiert (auch im Dunkeln sichtbar, roter Pfeil)
@@ -754,6 +774,8 @@ var lost_windup := 0.9             # s Vorwarnung vor dem Schlag
 var lost_reach := 2.4              # m
 
 # Gegner im Gelände
+var wall_fade_alpha := 0.45       # 27. Chat (Max: „etwas störend“): so durchsichtig wird die Mauer vor dem Helden (1 = nie, vorher 0,18)
+var wall_fade_width := 6.0         # m – nur Mauerstücke so nah (seitlich) an der verdeckten Stelle (vorher 15)
 var max_enemies := 16              # mehr gleichzeitig nicht (Leistung im Browser)
 var spawn_interval := 3.0          # s zwischen zwei Nachschüben
 var spawn_min_distance := 14.0     # m – erscheinen nie näher am Hüter
@@ -1023,7 +1045,7 @@ var hero_view_angle := 180.0       # Grad – so breit sieht der Held nach vorn 
 var hero_view_turn := 6.0          # wie schnell das Sichtfeld der Laufrichtung folgt (größer = schneller)
 var hero_lamp_behind := 0.0        # so hell leuchtet die Laterne hinter dem Helden (1 = wie vorn, 0 = schwarz); Gegner dort sieht er trotzdem nicht
 var hero_view_min_fade := 0.2       # Logik: Gegner gilt als gesehen, wenn das Blickfeld dort mindestens so hell ist (wie im Bild)
-var hero_view_only := true         # Test (Max, 15. Chat): außerhalb des Blickfelds alles schwarz, auch Licht und eigener Laternenkreis
+var hero_behind_dark := 1.0        # 27. Chat (Max): so dunkel ist es außerhalb des Blickfelds (1 = schwarz wie bisher „Nur Blickfeld“, 0 = wie vorn); Gegner dort bleiben unsichtbar
 var hero_lamp_all := true          # 15. Chat: eigener Laternenkreis rundum sichtbar (sonst nur im Blickfeld = wirkt wie Scheinwerfer)
 var hero_view_offset := 0.0        # m – Blickfeld beginnt so weit hinter dem Helden
 var hero_view_back := 1.2          # m – so nah merkt er auch, was hinter ihm ist

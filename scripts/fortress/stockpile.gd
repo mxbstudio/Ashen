@@ -12,6 +12,9 @@ const GAP := 0.85
 var _mm: MultiMesh
 var _t := 0.0
 var _label: Label3D
+# 27. Chat: Blender-Kiste „verkohlt“ statt Würfel (umschaltbar, Config.blender_models)
+var _old_box: Mesh
+var _bm_on := false
 
 
 func _ready() -> void:
@@ -32,6 +35,7 @@ func _ready() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	box.material = mat
+	_old_box = box
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.use_colors = true
@@ -66,6 +70,9 @@ func _process(delta: float) -> void:
 	if _t > 0.0:
 		return
 	_t = 1.0
+	if Config.blender_models != _bm_on:
+		_bm_on = Config.blender_models
+		_mm.mesh = BlenderModel.crate_mesh() if _bm_on else _old_box
 	var fort := get_parent()
 	if fort == null or not "stock" in fort:
 		return
@@ -81,7 +88,11 @@ func _process(delta: float) -> void:
 		var base := Vector3((gi % COLS - (COLS - 1) / 2.0) * GAP, 0.08, (gi / COLS - (ROWS - 1) / 2.0) * GAP)
 		for k in boxes:
 			var p := base + Vector3((k % 2 - 0.5) * 0.36, 0.15 + (k / 4) * 0.3, ((k / 2) % 2 - 0.5) * 0.36)
-			_mm.set_instance_transform(n, Transform3D(Basis(), p))
+			var b := Basis()
+			if _bm_on:   # Blender-Kiste: 0,74 × 0,55 × 0,52 m, steht auf dem Boden
+				b = Basis().scaled(Vector3(0.34 / 0.74, 0.3 / 0.55, 0.34 / 0.52))
+				p.y -= 0.15
+			_mm.set_instance_transform(n, Transform3D(b, p))
 			_mm.set_instance_color(n, col)
 			n += 1
 	_mm.visible_instance_count = n

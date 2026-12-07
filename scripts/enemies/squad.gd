@@ -13,6 +13,9 @@ var heading := Vector3(0, 0, 1)  # Marschrichtung
 var vel := Vector3.ZERO          # Marschtempo (Vektor) – die Gegner laufen mit
 var charging := false
 var age := 0.0
+var per_row_fix := 0             # 27. Chat: Belagerungszug – feste Breite (0 = wie bisher 3 oder 4)
+var row_gap := 0.8               # Abstand zwischen den Reihen
+var column := false              # 27. Chat: langer Zug (darf länger marschieren)
 
 
 func add(e: Node3D) -> void:
@@ -28,8 +31,8 @@ func arrange() -> void:
 		heading = to.normalized()
 	var order := members.duplicate()
 	order.sort_custom(func(a, b): return _rank(a) < _rank(b))
-	var per_row := 4 if order.size() > 6 else 3
-	var spacing := 1.9
+	var per_row := per_row_fix if per_row_fix > 0 else (4 if order.size() > 6 else 3)
+	var spacing := 1.7 if column else 1.9
 	var back := 0.0
 	var i := 0
 	while i < order.size():
@@ -42,7 +45,7 @@ func arrange() -> void:
 			var e: Node3D = row[j]
 			e.squad_offset = Vector3(-w / 2.0 + j * spacing + randf_range(-0.25, 0.25), 0, back + row_depth)
 			e.global_position = slot(e)
-		back += row_depth * 2.0 + 0.8
+		back += row_depth * 2.0 + row_gap
 		i += per_row
 
 
@@ -77,14 +80,33 @@ func step(delta: float) -> void:
 		charging = true
 		return
 	var spd := INF
-	for e in alive:
+	for e in alive.duplicate():
 		# Getroffen oder gereizt (der Held, ein Turm, eine Falle …): die Reihen lösen sich, alle stürmen los
 		if e.hp < e.max_hp - 0.01 or e.get("_provoked_t") > 0.0:
+			if column:
+				e.squad = null   # 27. Chat: im langen Zug stürmt nur, wer getroffen wurde – der Zug marschiert weiter
+				continue
 			charge()
 			return
 		spd = minf(spd, e.speed)
+	if spd == INF:
+		charging = true
+		return
 	var to := goal - center
 	to.y = 0.0
+	if column:
+		# 27. Chat: langer Zug – jede Reihe löst sich erst, wenn sie selbst nah genug am Tor ist; der Rest marschiert weiter
+		if age > Config.siege_march_max * 3.0:
+			charge()
+			return
+		for e in alive:
+			if e.squad == self and (slot(e) - goal).length() <= charge_dist:
+				e.squad = null
+		if to.length() > charge_dist:
+			heading = heading.lerp(to.normalized(), clampf(delta * 1.5, 0.0, 1.0)).normalized()
+		vel = heading * spd * Config.siege_march_speed
+		center += vel * delta
+		return
 	if to.length() <= charge_dist or age > Config.siege_march_max:
 		charge()
 		return

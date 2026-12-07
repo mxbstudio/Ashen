@@ -18,7 +18,7 @@ const DamageNumber := preload("res://scripts/damage_number.gd")
 const ArrowScript := preload("res://scripts/arrow.gd")
 const BuildingDefs := preload("res://scripts/fortress/building.gd")   # 22. Chat: is_outwork/is_outside_kind
 
-enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, CART_OUT, DROP, DEFEND, LIFE, CARRY, BUILD, HELP, PATROL, WATCH }
+enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, CART_OUT, DROP, DEFEND, LIFE, CARRY, BUILD, HELP, PATROL, WATCH, HEAL }
 
 const GATE_IN := Vector3(0, 0, -9.5)     # innen vor dem Tor
 const GATE_OUT := Vector3(0, 0, -15.0)   # draußen vor dem Tor
@@ -100,6 +100,8 @@ var _mat := StandardMaterial3D.new()
 var _hp_bar: Node3D
 var _load_mesh: MeshInstance3D
 var _load_mat := StandardMaterial3D.new()
+var _load_box: Mesh                 # 27. Chat: alter Würfel (Blender-Kiste umschaltbar, Config.blender_models)
+var _load_bm := false
 var _bow_mesh: MeshInstance3D
 var _shoot_cd := 0.0
 var _delivery: Node3D = null        # Feuerstelle, zu der er Holz bringt
@@ -292,7 +294,7 @@ func efficiency() -> float:
 ## Übungszeit in Sekunden je Art; Stufe n ist erreicht nach Config.skill_xp_base × (1 + 2 + … + n) s.
 ## Jede Stufe macht Config.skill_bonus schneller (Kampf: wie bisher combat, +20 % Schaden je Stufe).
 const SKILLS := {"bauen": "Bauen", "holz": "Holz", "sammeln": "Sammeln", "feld": "Feldarbeit", "vieh": "Vieh",
-		"handwerk": "Handwerk", "tragen": "Tragen", "kampf": "Kampf"}
+		"handwerk": "Handwerk", "tragen": "Tragen", "kampf": "Kampf", "heilen": "Heilen"}
 
 
 func skill_level(cat: String) -> int:
@@ -404,7 +406,7 @@ func is_working() -> bool:
 	if on_break or _lying:
 		return false
 	match state:
-		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.CART_OUT, State.DROP, State.HELP, State.PATROL, State.WATCH:
+		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.CART_OUT, State.DROP, State.HELP, State.PATROL, State.WATCH, State.HEAL:
 			return true
 		State.LIFE:
 			return _act in ["chop", "build", "garden_build", "garden", "forage", "train", "dagger", "practice"]
@@ -451,6 +453,8 @@ func assign(building: Node3D) -> void:
 			fo.add_good("speere", 1.0)
 		if state == State.PATROL:
 			_go_home()
+	if state == State.HEAL and (building == null or building.kind != "infirmary"):
+		_go_home()   # 27. Chat: kein Heiler mehr
 	job = building
 	# Holzfäller-/Sammlerhütte: gearbeitet wird draußen hinter der Mauer, rund um die Hütte (wie in einer Zone)
 	if job and job.hut_kind() != "":
@@ -705,6 +709,8 @@ func _process(delta: float) -> void:
 	_mat.albedo_color = Color(1, 0.75, 0.7) if _flash > 0.0 else Color(0.5, 0.45, 0.38)
 	var driving := is_driver() and state in [State.CART_OUT, State.BACK, State.CARRY]
 	_load_mesh.visible = (cargo > 0 or state == State.DELIVER or (state == State.CARRY and _carry.get("got", 0) > 0)) and not driving
+	if _load_bm != Config.blender_models and _load_mesh.visible:
+		_swap_load_mesh()
 	_bow_mesh.visible = has_bow
 	if _cart.visible != driving:
 		_cart.visible = driving
@@ -775,6 +781,8 @@ func _process(delta: float) -> void:
 			_patrol_step(delta)
 		State.WATCH:
 			_watch_step(delta)
+		State.HEAL:
+			_heal_step(delta)
 		State.DROP:
 			if not can_work() or not is_instance_valid(_depot):
 				_go_home()
@@ -798,6 +806,9 @@ func _home(delta: float) -> void:
 		if _patrol_ready():
 			_start_patrol()
 			return
+	if is_healer() and _wait <= 0.0 and _healer_ready():
+		_start_heal()
+		return
 	if is_watch() and _wait <= 0.0 and _watch_ready():
 		_start_watch()
 		return
@@ -1334,6 +1345,25 @@ func _number(text: String, col: Color) -> void:
 
 
 ## Name über dem Kopf: sichtbar, wenn der Hüter in der Nähe ist (Farbe = Stimmung).
+## 27. Chat: Last auf dem Rücken als Blender-Kiste „verkohlt“ (Bretter in der Farbe des Guts) oder alter Würfel.
+func _swap_load_mesh() -> void:
+	_load_bm = Config.blender_models
+	if _load_box == null:
+		_load_box = _load_mesh.mesh
+	if _load_bm:
+		_load_mesh.material_override = null
+		_load_mesh.mesh = BlenderModel.crate_mesh()
+		_load_mat.vertex_color_use_as_albedo = true
+		_load_mesh.set_surface_override_material(BlenderModel.crate_wood(), _load_mat)
+		_load_mesh.scale = Vector3(0.45 / 0.74, 0.3 / 0.55, 0.3 / 0.52)
+		_load_mesh.position = Vector3(0, 0.85, -0.3)
+	else:
+		_load_mesh.mesh = _load_box
+		_load_mesh.material_override = _load_mat
+		_load_mesh.scale = Vector3.ONE
+		_load_mesh.position = Vector3(0, 1.0, -0.3)
+
+
 func _update_name_label() -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	var near: bool = player != null and global_position.distance_to(player.global_position) < 6.5
@@ -3089,3 +3119,124 @@ func _leave_watch() -> void:
 	else:
 		global_position.y = 0.0
 	position.y = 0.0
+
+
+
+## ---------------------------------------------------------------- Heiler (27. Chat, Wunsch Max)
+## Arbeitet er in der Heilerstube? Dann lernt er dort erst das Heilen (Stufe Config.healer_train), danach läuft er
+## in der Arbeitszeit mit der Patrouille mit (hinterher, mit Abstand) und heilt Verletzte in der Nähe: Bewohner,
+## Wachen und Patrouillen. Ohne Patrouille bleibt er im Dorf und kümmert sich dort um Verletzte.
+var _heal_cd := 0.0
+var _heal_target: Node3D = null
+var _heal_repath := 0.0
+
+
+func is_healer() -> bool:
+	return job != null and is_instance_valid(job) and job.kind == "infirmary" and job.built
+
+
+func _healer_ready() -> bool:
+	var f := _fort()
+	return f != null and f.phase() == "work" and not Zones.recalled(get_tree()) and hp >= max_hp() * 0.6 \
+			and satiety >= Config.hungry_below and not is_child()
+
+
+func _start_heal() -> void:
+	_stand_up()
+	state = State.HEAL
+	_heal_target = null
+	_heal_repath = 0.0
+	_path.clear()
+	activity = "Heiler"
+
+
+func _heal_power() -> float:
+	return Config.healer_amount * (1.0 + 0.15 * skill_level("heilen"))
+
+
+func _heal_step(delta: float) -> void:
+	var f := _fort()
+	if f == null or not is_healer() or f.phase() != "work" or Zones.recalled(get_tree()) \
+			or satiety < Config.hungry_below or hp < max_hp() * Config.patrol_flee_hp:
+		activity = ""
+		_go_home()
+		return
+	# Ausbildung in der Heilerstube
+	if skill_level("heilen") < Config.healer_train:
+		activity = "lernt das Heilen"
+		if _path.is_empty() and global_position.distance_to(job.work_spot()) > 2.0:
+			_path_to(job.work_spot())
+		if not _follow_path(delta, _speed()):
+			return
+		train("heilen", delta)
+		if skill_level("heilen") >= Config.healer_train:
+			_number("ausgebildet!", Color(0.6, 1.0, 0.7))
+		return
+	train("heilen", delta * 0.2)
+	_heal_cd -= delta
+	_heal_repath -= delta
+	# Verletzte in der Nähe: der schlimmste zuerst
+	if _heal_repath <= 0.0:
+		_heal_target = null
+		var worst := 0.97
+		for r in f.residents:
+			if not is_instance_valid(r) or r.hp <= 0.0:
+				continue
+			var k: float = r.hp / maxf(r.max_hp(), 1.0)
+			if k < worst and r.global_position.distance_to(global_position) < Config.healer_seek:
+				worst = k
+				_heal_target = r
+		# niemand in der Nähe: schwer Verletzte im Lager (hinter der Mauer) auch weiter weg aufsuchen
+		if _heal_target == null and not is_exposed():
+			var bd2 := INF
+			for r in f.residents:
+				if not is_instance_valid(r) or r.hp <= 0.0 or r.is_exposed():
+					continue
+				var dd2: float = r.global_position.distance_to(global_position)
+				if r.hp < r.max_hp() * 0.7 and dd2 < bd2:
+					bd2 = dd2
+					_heal_target = r
+	if _heal_target != null and is_instance_valid(_heal_target) and _heal_target.hp < _heal_target.max_hp():
+		var d := global_position.distance_to(_heal_target.global_position)
+		activity = "Heiler: versorgt %s" % _heal_target.res_name
+		if d > Config.healer_range:
+			if _heal_repath <= 0.0:
+				_heal_repath = 1.0
+				_path_to(_heal_target.global_position)
+			_follow_path(delta, _speed() * 1.1)
+			return
+		_path.clear()
+		if _heal_cd <= 0.0:
+			_heal_cd = Config.healer_interval
+			var h := minf(_heal_power(), _heal_target.max_hp() - _heal_target.hp)
+			_heal_target.hp += h
+			_heal_target._update_hp_bar()
+			_heal_target._number("+%d" % roundi(h), Color(0.4, 1, 0.5))
+			Lights.cold_flash(_heal_target.global_position, 1.6, Color(0.55, 1.0, 0.7), 0.8)
+			Sfx.play_at("shimmer", global_position, -14.0, 0.1)
+			train("heilen", 1.0)
+		return
+	# niemand verletzt: der nächsten Patrouille folgen – sonst im Dorf an der Heilerstube warten
+	if _heal_repath <= 0.0:
+		_heal_repath = 1.0
+		var lead: Node3D = null
+		var bd := INF
+		for r in f.residents:
+			if is_instance_valid(r) and r.state == State.PATROL:
+				var dd: float = r.global_position.distance_to(global_position)
+				if dd < bd:
+					bd = dd
+					lead = r
+		if lead != null:
+			activity = "Heiler: geht mit der Patrouille"
+			if bd > Config.healer_follow:
+				var back := global_position - lead.global_position
+				back.y = 0.0
+				_path_to(lead.global_position + back.normalized() * Config.healer_follow * 0.8)
+			else:
+				_path.clear()
+		else:
+			activity = "Heiler: wartet auf Verletzte"
+			if global_position.distance_to(job.work_spot()) > 3.0:
+				_path_to(job.work_spot())
+	_follow_path(delta, _speed())

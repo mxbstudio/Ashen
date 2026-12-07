@@ -17,7 +17,7 @@ uniform vec2 view_dir = vec2(0.0, 1.0);  // Blickrichtung des Helden (x, z)
 uniform float view_cos = 0.0;     // cos(halber Sichtwinkel): 0 = 180°, -1 = rundum
 uniform float view_back = 1.2;    // m – so weit sieht er auch nach hinten
 uniform float lamp_behind = 0.5;  // Laterne hinter dem Helden: so hell (Lichtkreis bleibt sichtbar)
-uniform float view_only = 0.0;    // Test (Max, 15. Chat): außerhalb des Blickfelds alles schwarz, auch Licht
+uniform float view_only = 1.0;    // 27. Chat: so dunkel außerhalb des Blickfelds (1 = schwarz, auch Licht; 0 = wie vorn)
 uniform float lamp_all = 1.0;     // eigener Laternenkreis rundum sichtbar (1) oder nur im Blickfeld (0)
 uniform float view_offset = 0.0;  // m – das Blickfeld beginnt so weit hinter dem Helden (breiter, kein harter Halbkreis)
 uniform float lamp_r = 0.0;       // Lichtkreis der Laterne des Helden (leuchtet nur ins Blickfeld)
@@ -197,11 +197,15 @@ void fragment() {
 		strength = max(strength, 0.6);   // Hintergrund
 	}
 	float world_a = strength * (1.0 - light);
+	// 27. Chat (Max): Dunkelheit hinter dem Helden stufenlos – 0 = dort sieht man alles wie vorn, 1 = schwarz.
+	// Unter 1 bleibt der eigene Laternenkreis (lamp_all) hinten immer sichtbar.
 	float vis = max(max(in_view, back), max(lamp_lit * lamp_all, in_village));
-	float a = mix(strength, world_a, vis);
-	a *= mix(mix(0.8, 1.0, smoke), mix(0.86, 1.0, smoke), look_smoke);
+	float smoke_k = mix(mix(0.8, 1.0, smoke), mix(0.86, 1.0, smoke), look_smoke);
+	float a_open = world_a * smoke_k;                        // hinten wie vorn
+	float a_black = mix(strength, world_a, vis) * smoke_k;   // hinten schwarz (wie bisher „Nur Blickfeld“)
 	float strict = max(max(in_view, back), in_village);
-	a = mix(a, mix(0.985, a, strict), view_only * (1.0 - hero_lit));
+	a_black = mix(a_black, mix(0.985, a_black, strict), 1.0 - hero_lit);
+	float a = mix(a_open, a_black, view_only);
 
 	// Farbe der Finsternis: Ruß-Schwarz mit braunen Schwaden, die quellen (19. Chat). Bleibt so dunkel wie vorher –
 	// nur die Farbe der Dunkelheit selbst bewegt sich, darunter wird nichts sichtbar.
