@@ -146,6 +146,10 @@ func _collect() -> Dictionary:
 			e["plots"] = b.plots.duplicate()
 			e["cell_state"] = b.cell_state.duplicate()
 			e["cell_t"] = b.cell_t.duplicate()
+		if b.kind == "palisade":
+			var e: Dictionary = d["fort"]["buildings"].back()
+			e["hp"] = b.pal_hp
+			e["rep"] = b.repairing
 	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
 	for r in fortress.residents:
 		var c: Dictionary = r.carried()
@@ -438,6 +442,7 @@ func _apply_buildings(saved) -> void:
 		var pl = e.get("plots", null)
 		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])), str(e.get("ruin", "")),
 				pl.map(func(x): return int(x)) if pl is Array else null)
+		b.repairing = bool(e.get("rep", false))   # 30. Chat: Palisade
 		var lvl := int(e.get("level", 0))
 		if b.is_house(b.kind) or b.kind == "church" or b.kind == "farm":
 			lvl = mini(lvl, 1)   # 29. Chat: Häuser haben keine Stufen mehr
@@ -449,6 +454,9 @@ func _apply_buildings(saved) -> void:
 		if b.kind == "outpost" and int(e.get("v", 1)) < 2:
 			b.wanted = b.capacity()   # 16. Chat: früher passte nur 1 Turmwache hinauf, jetzt 3 – alte Stände einmal auffüllen
 		b.progress = float(e.get("progress", 0.0))
+		if b.kind == "palisade" and b.built:
+			b.pal_hp = float(e.get("hp", Config.palisade_hp))
+			b.update_label()
 		for k in e.get("output", {}):
 			b.output[str(k)] = float(e["output"][k])
 		for k in e.get("input", {}):

@@ -217,6 +217,12 @@ var cost_fishpond_stone := 6
 var cost_festground := 12          # Festplatz: Holz + Bretter + Stoff (Wimpel)
 var cost_festground_boards := 6
 var cost_festground_cloth := 4
+# Palisade (30. Chat, Wunsch Max): als Linie gezogen, je Stück (1 Rasterfeld) eine kleine Baustelle – nur wo festes Licht scheint
+var cost_palisade := 2              # Holz je Stück
+var palisade_build_seconds := 4.0   # s Bauarbeit je Stück
+var palisade_hp := 150.0            # Leben je Stück (Gegner schlagen mit ihrem Torschaden zu)
+var palisade_repair_wood := 1       # Holz, um ein zerschlagenes Stück wieder aufzustellen
+var palisade_patience := 2.0        # s – so lange drückt ein Gegner gegen die Palisade, bevor er zuschlägt
 # --- Alchemist und Hund (Wunsch Max, achter Chat) ---
 var herbgarden_seconds := 40.0     # Kräutergarten: s je Ernte und Arbeiter …
 var herbgarden_herbs := 2          # … so viele Heilkräuter
@@ -523,7 +529,7 @@ var tend_cooldown := 15.0          # s Pause, bevor derselbe Bewohner wieder nac
 var firepit_courier_wood := 3      # so viel Holz bringt ein Bewohner auf einmal
 var torch_use_range := 2.6         # m – so nah muss der Hüter ran zum Errichten/Nachlegen
 
-var gate_light_radius := 9.0       # m (dreizehnter Chat: 6 → 9, damit man Belagerer sieht) – Torfeuer: hält Kriecher vom Platz vor dem Tor fern
+var gate_light_radius := 12.0      # m (dreizehnter Chat: 6 → 9; 30. Chat: 12, Mitte jetzt im Tor statt 3,6 m davor – hell auf beiden Seiten) – Torfeuer: hält Kriecher vom Platz vor dem Tor fern
 
 # --- Bewohner draußen (v0.2) ------------------------------------------------
 var resident_hp := 40.0            # Leben eines Bewohners (heilt am Feuer; zuerst 25)
@@ -894,6 +900,7 @@ var look_react := true             # Nacht reagiert: Licht breitet sich aus/wird
 var look_moon := true              # Mondflecken ziehen nachts übers Land
 var look_day := true               # aschiger Tag (gelbgrauer Schleier)
 var day_sight := 11.0              # m – am Tag sieht man so weit (Held, Türme, Bewohner); nachts nur, was im Licht steht
+var day_glow := 1.0                # 30. Chat (Max): am Tag im Sichtfeld (bis day_sight) hell wie „Morgengrauen“ (0 = aus, 1 = so hell)
 var threat_range := 8.0            # m – kommt ein Gegner so nah auf einen Bewohner zu, wehrt der sich (vorher nicht)
 var hero_view_angle := 180.0       # Grad – so breit sieht der Held nach vorn (vierzehnter Chat, Wunsch Max; 360 = rundum)
 var hero_view_turn := 6.0          # wie schnell das Sichtfeld der Laufrichtung folgt (größer = schneller)

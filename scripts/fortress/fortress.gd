@@ -171,7 +171,7 @@ var _desert_acc := 0.0
 var _grave_nodes: Array[Node3D] = []
 var _rng := RandomNumberGenerator.new()
 var paths: Node3D                  # Wege im Dorf (17. Chat, paths.gd)
-var paths_out: Node3D              # 23. Chat: Wege vor der Mauer (gleiches Skript, ohne Wegsuche)
+var paths_out: Node3D              # 23. Chat: Wege vor der Mauer (gleiches Skript; Wegsuche seit dem 30. Chat um Palisaden)
 
 
 func _ready() -> void:
@@ -476,12 +476,50 @@ func _chatter_step(dt: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if not UiStyle.is_phone():
+		_hover_step()
 	if _fire_dead:
 		return
 	_tick += delta
 	if _tick >= 1.0:
 		_tick -= 1.0
 		advance(1.0)
+
+
+## 30. Chat (Max): Am PC zeigen Gebäude ihre Einzelheiten und Häuser der Bewohner ihre Namen erst, wenn die Maus
+## darüber steht. Der Blickstrahl wird in drei Höhen geprüft, damit auch Dach und Wände zählen.
+var _hovered: Node3D = null
+
+
+func _hover_step() -> void:
+	var cam := get_viewport().get_camera_3d()
+	var hit: Node3D = null
+	if cam:
+		var mp := get_viewport().get_mouse_position()
+		var o := to_local(cam.project_ray_origin(mp))
+		var d := global_transform.basis.inverse() * cam.project_ray_normal(mp)
+		if d.y < -0.001:
+			for y in [3.0, 1.5, 0.0]:
+				var p: Vector3 = o + d * ((y - o.y) / d.y)
+				for b in buildings:
+					var r: Array = b.rect()
+					if p.x >= r[0] and p.x <= r[2] and p.z >= r[1] and p.z <= r[3]:
+						hit = b
+						break
+				if hit == null:
+					for h in huts:
+						if h.built and Vector2(p.x - h.position.x, p.z - h.position.z).length() < 1.3:
+							hit = h
+							break
+				if hit:
+					break
+	if hit == _hovered:
+		return
+	if is_instance_valid(_hovered):
+		_hovered.set_hover(false)
+	_hovered = hit
+	if hit:
+		hit.set_hover(true)
 
 
 ## Spielzeit vergehen lassen (normal 1 s pro Aufruf; nach dem Tod 60 s auf einmal).
@@ -1366,7 +1404,7 @@ const UNLOCKS := {
 const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer", "storehouse", "carts", "cemetery", "fishpond", "fisherhut"]],
 		["Wohnen", ["shelter", "cottage", "timber"]],
 		["Felder und Vieh", ["farm", "henhouse", "cattle", "pigsty", "sheepfold"]],
-		["Verteidigung", ["tower", "outpost", "guardhouse", "infirmary"]],
+		["Verteidigung", ["palisade", "tower", "outpost", "guardhouse", "infirmary"]],
 		["Essen und Trinken", ["bakery", "brewery", "herbgarden"]],
 		["Werkzeug und Bau", ["workshop", "sawmill", "charcoal", "mine", "orepit", "smelter", "quarry"]],
 		["Textil und Gemeinschaft", ["tannery", "orchard", "church", "festground"]]]
@@ -1374,7 +1412,7 @@ const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "shelter", "cottage",
 		"cattle", "pigsty", "henhouse", "sheepfold", "tower", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "workshop", "timber",
 		"quarry", "tannery", "church", "orchard", "fishpond", "festground", "herbgarden", "cemetery", "guardhouse",
-		"infirmary", "outpost", "fisherhut", "orepit"]
+		"infirmary", "outpost", "fisherhut", "orepit", "palisade"]
 ## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
 const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
 
@@ -1431,6 +1469,11 @@ func _update_solid() -> void:
 		if h.built:
 			var p: Vector3 = h.position
 			_solid.append([p.x - 0.75 - m, p.z - 0.75 - m, p.x + 0.75 + m, p.z + 0.75 + m])
+	_pal_solid.clear()
+	for b in buildings:
+		if b.kind == "palisade" and b.built:
+			var p: Vector3 = b.position
+			_pal_solid.append([p.x - 1.0 - m, p.z - 1.0 - m, p.x + 1.0 + m, p.z + 1.0 + m])
 
 
 static func _inside(p: Vector3, r: Array) -> bool:
@@ -1440,15 +1483,16 @@ static func _inside(p: Vector3, r: Array) -> bool:
 ## Schritt eines Bewohners anpassen: Läuft er in ein Haus, geht er an der Wand entlang außen herum
 ## (zur Ecke, die näher am Ziel liegt). Liegt das Ziel im Haus (Schlafplatz, Unterstand) oder steht er
 ## schon darin, darf er durch.
-func avoid(from: Vector3, target: Vector3, step: Vector3) -> Vector3:
-	if _solid.is_empty():
+func avoid(from: Vector3, target: Vector3, step: Vector3, only_palisades := false) -> Vector3:
+	var list: Array = _pal_solid if only_palisades else _solid
+	if list.is_empty():
 		return step
 	var o := global_position
 	var pos := from - o
 	var tgt := target - o
 	var np := pos + step
 	var len := step.length()
-	for r in _solid:
+	for r in list:
 		if not _inside(np, r) or _inside(tgt, r) or _inside(pos, r):
 			continue
 		if pos.x <= r[0] or pos.x >= r[2]:
@@ -1638,9 +1682,13 @@ func add_site(kind: String, pos: Vector3, ruin_id := "", plots = null) -> Node3D
 				pos = r["pos"]
 				b.house_size = Vector3(r["size"].x, 2.0, r["size"].z)
 	b.name = "%s_%d" % [kind, Time.get_ticks_usec() % 1000000]
-	add_child(b)
 	b.position = pos
+	if kind == "palisade":
+		_palisades[_pal_key(pos)] = b
+	add_child(b)
 	buildings.append(b)
+	if kind == "palisade":
+		palisade_changed(b)
 	if ruin_id != "":
 		_ruin_sign(ruin_id, false)   # das Schild der Ruine stört neben dem der Baustelle
 	return b
@@ -1652,13 +1700,97 @@ func cancel_site(b: Node3D) -> void:
 		return
 	for g in b.input:
 		add_good(g, b.input[g])
+	_drop_building(b)
+	if b.kind != "palisade":
+		message.emit("Baustelle %s aufgegeben – das Material ist zurück im Lager." % b.display_name())
+
+
+## Gebäude bzw. Baustelle ganz entfernen.
+func _drop_building(b: Node3D) -> void:
 	buildings.erase(b)
 	if b.ruin_id != "":
 		_ruin_sign(b.ruin_id, true)
 	for r in residents:
 		r.leave_site(b)
+	if b.kind == "palisade":
+		_palisades.erase(_pal_key(b.position))
+		palisade_changed(b)
 	b.queue_free()
-	message.emit("Baustelle %s aufgegeben – das Material ist zurück im Lager." % b.display_name())
+
+
+# --- Palisade (30. Chat, Wunsch Max) ------------------------------------------------------------------------
+var _palisades := {}               # Rasterfeld (x, z gerundet) -> Palisaden-Stück (Baustelle oder fertig)
+var _pal_solid: Array = []         # Rechtecke der fertigen Stücke – da gehen Bewohner nie hindurch (auch nicht „festgehangen“)
+
+
+static func _pal_key(p: Vector3) -> Vector2i:
+	return Vector2i(roundi(p.x), roundi(p.z))
+
+
+func palisade_at(p: Vector3) -> Node3D:
+	var b = _palisades.get(_pal_key(p))
+	return b if b != null and is_instance_valid(b) else null
+
+
+## Ein Stück kam dazu, wurde fertig, zerbrach oder verschwand: Nachbarn neu zeichnen, Sperrflächen neu.
+func palisade_changed(b: Node3D) -> void:
+	for d in BuildingScript.PAL_DIRS:
+		var n := palisade_at(b.position + d)
+		if n:
+			n.palisade_refresh()
+	_update_solid()
+	if paths:
+		paths.refresh(0.0)
+	if paths_out:
+		paths_out.refresh(0.0)
+
+
+## Palisade abreißen (Baumenü → Entfernen): Baustelle gibt das Material zurück, ein fertiges Stück 1 Holz.
+func remove_palisade(b: Node3D) -> void:
+	if b.built:
+		add_good("holz", 1)
+		_drop_building(b)
+	else:
+		cancel_site(b)
+
+
+## Darf hier ein Palisaden-Stück (Rasterfeld mit Mitte p) stehen? "" = ja, sonst der Grund.
+## Drinnen wie ein kleines Gebäude, draußen frei (nicht auf Bäumen, Felsen, Wegen, vor dem Tor) – überall nur im Licht
+## einer festen Lichtquelle (nicht die Laterne des Helden oder sein „Morgengrauen“).
+func palisade_blocker(p: Vector3) -> String:
+	if palisade_at(p):
+		return "hier steht schon eine Palisade"
+	var lp := p - global_position
+	var r := [lp.x - 1.0, lp.z - 1.0, lp.x + 1.0, lp.z + 1.0]
+	if lp.z < BUILD_MIN.y - 1.0:
+		if r[0] < OUTPOST_MIN.x or r[2] > OUTPOST_MAX.x or r[1] < OUTPOST_MIN.y or r[3] > OUTPOST_MAX.y + 2.0:
+			return "zu weit draußen"
+		if Vector2(lp.x, lp.z).distance_to(Vector2(0, -15)) < 3.2:
+			return "vor dem Tor muss der Weg frei bleiben"
+		for b in buildings:
+			if BuildingScript.is_outside_kind(b.kind):
+				var a: Array = b.rect()
+				if r[0] < a[2] - 0.01 and r[2] > a[0] + 0.01 and r[1] < a[3] - 0.01 and r[3] > a[1] + 0.01:
+					return "hier ist kein Platz"
+		if paths_out.road_in_rect(r):
+			return "hier liegt ein Weg"
+		var q := PhysicsShapeQueryParameters3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.6, 2.0, 1.6)
+		q.shape = box
+		q.transform = Transform3D(Basis(), p + Vector3(0, 1.0, 0))
+		q.collision_mask = 1
+		for hit in get_world_3d().direct_space_state.intersect_shape(q, 4):
+			if not hit["collider"].is_in_group("palisades"):
+				return "hier steht ein Baum oder Fels"
+	else:
+		var why := place_blocker(p, Vector2.ONE * GRID / 2.0)
+		if why != "":
+			return why
+	for s in Lights._sources:
+		if is_instance_valid(s) and s.has_method("can_refill_at") and s.get("follow") == null and Lights.lights_up(s, p):
+			return ""
+	return "nur wo festes Licht scheint (Feuer, Fackel, Tor, Turm)"
 
 
 ## Die Ruine verschwindet (sie ist repariert).

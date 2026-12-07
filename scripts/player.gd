@@ -577,11 +577,17 @@ func _physics_process(delta: float) -> void:
 		if move.length() > 1.0 or not Config.joystick_analog:
 			move = move.normalized()
 		facing = move.normalized()
-		if input.length() > 0.35:   # nur bewusstes Laufen dreht das Sichtfeld
+		if input.length() > 0.35 and not _mouse_aim:   # nur bewusstes Laufen dreht das Sichtfeld
 			var a := lerp_angle(atan2(view_dir.x, view_dir.z), atan2(facing.x, facing.z), 1.0 - exp(-Config.hero_view_turn * delta))
 			view_dir = Vector3(sin(a), 0.0, cos(a))
-	elif _dash_time <= 0.0:
+	elif _dash_time <= 0.0 and not _mouse_aim:
 		face_nearest_enemy()   # steht er still, schaut er zum nächsten Gegner
+	if _mouse_aim and _dash_time <= 0.0:
+		var md := _mouse_dir()
+		if md != Vector3.ZERO:
+			facing = md   # 30. Chat: Figur und Sichtfeld schauen zum Mauszeiger, gelaufen wird mit WASD
+			var a := lerp_angle(atan2(view_dir.x, view_dir.z), atan2(md.x, md.z), 1.0 - exp(-Config.hero_view_turn * 3.0 * delta))
+			view_dir = Vector3(sin(a), 0.0, cos(a))
 
 	if Input.is_action_just_pressed("dash"):
 		try_dash()
@@ -621,6 +627,33 @@ func _physics_process(delta: float) -> void:
 
 	DebugOverlay.watch("Pos", "%.1f / %.1f" % [global_position.x, global_position.z])
 	DebugOverlay.watch("Stufe", "%d (EP %d/%d)" % [level, xp, xp_for_next_level()])
+
+
+## 30. Chat (Max): Am PC schaut der Held zum Mauszeiger – an, sobald sich die Maus bewegt (am Handy nie).
+var _mouse_aim := false
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and not _mouse_aim and not UiStyle.is_phone():
+		_mouse_aim = true
+
+
+## Richtung vom Helden zur Stelle unter dem Mauszeiger (am Boden), ZERO wenn die Maus auf ihm steht.
+func _mouse_dir() -> Vector3:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return Vector3.ZERO
+	var mp := get_viewport().get_mouse_position()
+	for c in get_tree().get_nodes_in_group("touch_blockers"):
+		if c.is_visible_in_tree() and c.get_global_rect().has_point(mp):
+			return Vector3.ZERO   # über Knöpfen (Skill-Leiste, Menüs): Blick bleibt, wie er ist
+	var o := cam.project_ray_origin(mp)
+	var d := cam.project_ray_normal(mp)
+	if absf(d.y) < 0.001:
+		return Vector3.ZERO
+	var to := o + d * (-o.y / d.y) - global_position
+	to.y = 0.0
+	return to.normalized() if to.length() > 0.4 else Vector3.ZERO
 
 
 ## Auf dem Turm: steht oben fest, dreht sich zum nächsten Gegner.
@@ -666,6 +699,9 @@ func try_dash() -> void:
 	if _dash_cd > 0.0 or _dash_time > 0.0:
 		return
 	_dash_dir = facing
+	var inp := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if _mouse_aim and inp.length() > 0.05 and camera_rig:
+		_dash_dir = camera_rig.screen_to_ground(inp).normalized()   # mit Maus-Blick: Dash in Laufrichtung
 	skill_bar.interrupt()   # Dash unterbricht den aktuellen Cast
 	_dash_time = Config.dash_duration
 	_dash_cd = Config.dash_cooldown
