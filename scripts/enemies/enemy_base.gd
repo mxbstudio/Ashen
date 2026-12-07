@@ -358,6 +358,8 @@ func _physics_process(delta: float) -> void:
 			call("_set_sucking", false)   # Lichtfresser lässt los
 	elif _update_convert_prey(delta):
 		desired = _hunt_think(delta)   # einen Bekehrten in der Nähe angreifen
+	elif _pal_ready(delta):
+		desired = _pal_bash(delta)     # 30. Chat: kommt nicht an der Palisade vorbei – durchschlagen
 	elif squad != null and _in_siege_mode():
 		desired = _march_think(delta)   # 24. Chat: im Trupp anrücken
 	elif _in_siege_mode():
@@ -444,6 +446,9 @@ func _note_obstacles(desired: Vector3) -> void:
 		n = n.normalized()
 		if desired.dot(n) > -0.3 * spd:
 			continue   # streift nur – das Rutschen genügt
+		if body.is_in_group("palisades"):
+			_pal = body.get_meta("palisade")   # 30. Chat: drückt gegen eine Palisade (zählt für _pal_ready)
+			_pal_seen = 1.0
 		_detour_n = n
 		_detour_t = 0.4
 		if _detour_total == 0.0 or _detour_side == 0.0:   # neues Hindernis: Seite wählen, dann beibehalten
@@ -541,6 +546,37 @@ func add_collision(radius: float, height: float) -> void:
 	shape.shape = c
 	shape.position.y = height / 2.0
 	add_child(shape)
+
+
+# --- Palisade (30. Chat, Wunsch Max) ------------------------------------
+# Drückt ein Gegner immer wieder gegen eine Palisade (Ausweichen bringt ihn nicht vorbei), schlägt er nach
+# Config.palisade_patience Sekunden zu – mit seinem Torschaden –, bis das Stück zerbricht. Solange zählt er nicht
+# als „festgehangen“ (sonst würde er in der Belagerung vors Tor versetzt).
+var _pal: Node3D = null
+var _pal_seen := 0.0               # s – so lange zählt die letzte Berührung noch
+var _pal_t := 0.0                  # s an der Palisade
+
+
+func _pal_ready(delta: float) -> bool:
+	_pal_seen -= delta
+	if _pal_seen <= 0.0 or _pal == null or not is_instance_valid(_pal) or not _pal.built:
+		_pal_t = 0.0
+		return false
+	_pal_t += delta
+	return _pal_t >= Config.palisade_patience
+
+
+func _pal_bash(delta: float) -> Vector3:
+	_pal_seen = 1.0
+	_siege_stuck = 0.0
+	_march_far = 0.0
+	var dmg := gate_dps * (1.0 + (power - 1.0) * Config.gate_power_share) * delta
+	model.rotation.x = sin(Time.get_ticks_msec() / 90.0) * 0.15
+	if _pal.palisade_hit(dmg):
+		_pal = null
+		_pal_t = 0.0
+		model.rotation.x = 0.0
+	return Vector3.ZERO
 
 
 # --- Belagerung --------------------------------------------------------------

@@ -39,6 +39,7 @@ func _ready() -> void:
 	_label.modulate = Color(1, 0.85, 0.65, 0.8)
 	_label.position.y = 2.2
 	add_child(_label)
+	_label.visible = UiStyle.is_phone()   # 30. Chat (Max): am PC erst beim Drüberfahren mit der Maus
 	update_label()
 
 
@@ -167,6 +168,12 @@ func adults() -> int:
 func move_out(r: Node3D) -> void:
 	residents.erase(r)
 	update_label()
+
+
+## 30. Chat (Max): Maus über dem Haus (nur PC, fortress._hover_step).
+func set_hover(on: bool) -> void:
+	if _label:
+		_label.visible = on
 
 
 func update_label() -> void:

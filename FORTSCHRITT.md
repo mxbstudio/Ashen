@@ -1,11 +1,11 @@
 # Aschen – Fortschritt
 
-**Stand (29. Chat, 7.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 29. Chat die neuen Mechaniken aus dem Verschlanken
-Teil B: **Farm** mit bis zu 8 Feldern (statt Getreidefeld + Scheune, kein Saatgut mehr), **Bäckerei mit Mühlen-Ausbau**, **Haus-Reihe**
-Unterstand → Hütte → Fachwerkhaus, **größere Kirche**. Als Nächstes: Max' neue Wünsche (Maus-Blick, Tor-Licht,
-Palisaden, Hover-Texte am PC, hellere Sicht am Tag), danach Blender-Modelle. Ältere Chats, Etappen und Versionen
-(v0.1–v0.6, Chats 1–27) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“
-ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
+**Stand (30. Chat, 7.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 30. Chat Max' fünf Wünsche: **Maus-Blick am PC**,
+**Tor hell** (Fackeln + Laterne), **Palisadenwall** (als Linie ziehen, nur im Licht), **Hover-Texte am PC**, **Tag im
+Sichtfeld heller**. Davor (29. Chat): Farm, Bäckerei mit Mühle, Haus-Reihe, größere Kirche. Als Nächstes: Max testet,
+danach Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–28) stehen im **Archiv
+`docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`,
+spielbar unter `/v06/`).
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -20,25 +20,53 @@ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Geplant für den 30. Chat: Max' neue Wünsche vom Ende des 29. Chats** (Stand: Build #252, Farm/Mühle/Haus-Reihe/Kirche drin).
-- **Zuerst Max fragen, wie Farm (8 Felder), Mühle, Haus-Reihe und Kirche wirken** – und die offenen Fragen zur Palisade klären.
-1. **Steuerung am PC:** WASD läuft, der Held schaut zum Mauszeiger (Handy bleibt wie es ist).
-2. **Tor hell:** Fackeln/Laternen am Tor in der Mauer, es soll hell sein (echtes Licht → man sieht Angreifer am Tor).
-3. **Palisadenwall** bauen – nur dort, wo Licht scheint (auch draußen vor der Mauer). **Vorher mit Max klären:**
-   als Linie malen wie Wege oder Stück für Stück? Kosten (Holz je Stück)? Halten Gegner auf / werden sie zerschlagen
-   (Leben, Reparatur)? Was passiert, wenn das Licht später ausgeht (Palisade bleibt – Regel nur beim Bauen)?
-   **Lücke:** Gegner haben kein echtes Wegfinden (nur seitliches Ausweichen) – lange Wälle mit Lücken können sie
-   schlecht umgehen; dann müssen sie sich durchschlagen. Bewohner-Wegsuche im Dorf muss die Palisaden kennen.
-4. **Hover am PC:** Namen der Bewohner-Häuser nicht mehr im Bild, erst beim Drüberfahren mit der Maus. Gebäude: Name
-   bleibt, die kleinen Details (zweite Zeile) erst beim Hovern. Am Handy vorerst alles wie bisher.
-5. **Tag heller im Sichtfeld** (nur was man sieht, nicht allgemein) – etwa so hell wie bei der Ultimate „Morgengrauen“.
+**Geplant für den 31. Chat: Max' Rückmeldung zu den Wünschen aus dem 30. Chat** (Build #254, gleiches Spiel ab #255), dann Blender-Modelle.
+- **Zuerst Max fragen**, wie Maus-Blick, Tor-Licht, Palisade, Hover-Texte und der hellere Tag wirken – vor allem:
+  Palisade-Kosten/Leben passend? Halten Palisaden zu lange oder zu kurz? Gegner, die sich verlaufen?
 - Danach: Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; `tools/blender/`).
 - **Boss-Beute** (Rottenführer 25 %, große Bosse 50 %) im Spiel prüfen.
-- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/farm29.tscn` (Farm, Mühle, Haus-Reihe, Kirche, Speichern),
-  `tests/panel29.tscn` (Baumenü setzen), `tests/show29.tscn` (Gebäude bei Tageslicht als Bild, `xvfb-run` + Lavapipe:
-  `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`). Ganze Spielszene mit Software-Grafik läuft nur mit ~2–6 FPS – lange
-  Läufe dort nicht machen (headless testen). Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release).
-  **Achtung:** fehlende `Config.xxx` meldet der Ladetest nicht – dafür das Python-Prüfskript.
+- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/pal30.tscn` (Palisade: Licht-Regel, bauen, Wegsuche draußen,
+  Speichern, Verlorener schlägt durch, Abriss – headless), `tests/show30.tscn` (Bilder: Tor bei Nacht, Tag mit/ohne
+  Tageslicht, Morgengrauen zum Vergleich; `xvfb-run` + Lavapipe: `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`).
+  Wichtig in Testszenen: `process_mode = ALWAYS` und `get_tree().paused = false` (das Weiterspielen-Fenster pausiert),
+  alten Spielstand vorher löschen. Ganze Spielszene mit Software-Grafik ~7 FPS – lange Läufe headless.
+  Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release). **Achtung:** fehlende `Config.xxx` meldet der
+  Ladetest nicht – dafür kurz per Python alle `Config.xxx` gegen `config.gd` prüfen.
+
+**30. Chat (7.12.):** Max: Rückmeldung zu #252 „passt soweit“. Gebaut:
+1. **Maus-Blick am PC** (`player.gd` `_mouse_dir`): Sobald sich die Maus bewegt (nie am Handy), schauen Figur und Sichtfeld
+   zum Mauszeiger; gelaufen wird mit WASD (wie bisher). Steht die Maus auf einem Knopf (Skill-Leiste, Menüs), bleibt der
+   Blick, wie er ist. Dash geht in Laufrichtung (ohne Laufen: Blickrichtung). Skills zielen weiter selbst auf den
+   nächsten **sichtbaren** Gegner – man „zielt“ also mit dem Blick.
+2. **Tor hell** (`gate_lamp.gd`, gab es schon als zwei Feuerschalen draußen): dazu Wandfackeln an beiden Tortürmen außen
+   und innen und eine Laterne im Torbogen; der Lichtkreis sitzt jetzt mitten im Tor (beide Seiten hell),
+   `gate_light_radius` 9 → **12 m**. Brennt, solange das Hauptfeuer brennt.
+3. **Palisadenwall** (Baumenü → Verteidigung → Palisade; Max' Antworten: Linie ziehen, Baustelle 2 Holz, Gegner schlagen
+   durch, Bewohner kommen auch nicht durch, nur festes Licht): **Anfang und Ende antippen** (PC: klicken oder Pfeiltasten
+   + Enter) → Linie aus Stücken je 1 Rasterfeld (2 × 2 m), über Eck immer Feld an Feld; grün = geht, rot = nicht (mit
+   Grund). „N bauen“ legt je Stück eine Baustelle an (**2 Holz**, 4 s Bauarbeit), Träger/Bauleute wie sonst, auch draußen.
+   Erlaubt **nur im Licht einer festen Lichtquelle** (Feuer, Fackelpfähle, kleine Fackeln, Tor, Türme – nicht Laterne/
+   Morgengrauen), drinnen wie ein kleines Gebäude, draußen nicht auf Bäumen/Felsen/Wegen und nicht direkt vor dem Tor.
+   Geht das Licht später aus, bleibt die Palisade. Knopf „Entfernen“: Baustelle gibt Material zurück, fertiges Stück 1 Holz.
+   **Gegner** drücken dagegen, weichen aus; nach **2 s** an derselben Palisade schlagen sie mit ihrem Torschaden zu
+   (`palisade_patience`); **150 Leben** je Stück (Werte-Menü). Zerschlagen → wieder Baustelle, **Reparatur 1 Holz**.
+   **Bewohner** gehen nie hindurch (auch nicht, wenn sie festhängen) – drinnen und jetzt **auch draußen mit Wegsuche**
+   (Raster vor der Mauer, nur wenn dort Palisaden/Türme stehen). Pfähle verbinden sich mit den Nachbarstücken. Am PC
+   Schild beim Drüberfahren („Palisade, Leben x/150“), am Handy keins (wären zu viele). Im Baumenü eine Zeile für alle
+   Palisaden-Baustellen („Alle aufgeben“).
+4. **Hover am PC** (`fortress._hover_step`): Namen an den Häusern der Bewohner und die zweite Zeile an Gebäuden erst,
+   wenn die Maus darüber steht; der Gebäudename bleibt. Handy unverändert.
+5. **Tag heller im Sichtfeld** (`darkness.gdshader`, `darkness.gd`): am Tag ein heller Kreis (bis `day_sight` 11 m) nur im
+   Blickfeld + echtes Licht am Helden, wie beim „Morgengrauen“ (im Bild verglichen: fast gleich). Mit der Dämmerung
+   schwächer, nachts aus. Werte-Menü „Tag: Sichtfeld hell“ (1 = wie Morgengrauen, 0 = aus wie vorher).
+- Test: headless (`tests/pal30.tscn`): Licht-Regel, 7 Stücke gebaut, Wegsuche draußen führt um die Linie, Speichern
+  (Leben, Reparatur), ein Verlorener im Sturm aufs Tor zerschlägt ein Stück nach ~27 s, Abriss. Bilder (`show30`).
+  Maus-Blick und Hover nur im Code geprüft (keine Maus im Test).
+- **Lücken:** Gegner haben weiter **kein echtes Wegfinden** – an langen Wällen drücken sie gegen die Palisade und
+  schlagen sich durch, statt die Lücke zu suchen (gewollt als „durchschlagen“). Schließt man Bewohner ganz ein (oder ihr
+  Ziel), stehen sie fest. Krähen fliegen nicht darüber (stoßen auch dagegen) – ggf. ändern. Der Spieler kommt
+  auch nicht hindurch. Am Handy gibt es kein Schild an der Palisade (Leben sieht man dort nicht). Maus über dem
+  Bildschirmrand/Menü: Blick bleibt stehen.
 
 **Max' Fragen (29. Chat), beantwortet:**
 - *Modelle nur im Sichtfeld laden?* Godot zeichnet ohnehin nur, was im Kamerabild liegt. Zusätzlich alles im Dunkeln
@@ -75,58 +103,6 @@ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
 - **Lücken:** Die Felder werden nur beim Setzen festgelegt – wird später Platz frei, kommt kein Feld dazu (Farm abreißen
   gibt es nicht). Alte Spielstände verlieren Getreidefelder und Scheunen. Ertrag/Kosten sind geschätzt – Balance im
   langen Spiel noch nicht geprüft.
-
-**28. Chat (7.12.):** Max: „Die Monster bleiben manchmal an Bäumen, Feuerstellen, Steinen oder sonstigen Dingen hängen.“
-- **Ursache:** Gegner laufen geradeaus aufs Ziel. Trifft einer ein rundes Hindernis genau mittig, rutscht er nicht
-  seitlich ab und steht still (nur in der Belagerung wurde er nach 5 s vors Tor versetzt).
-- **Ausweichen** (`enemy_base.gd` `_detour`, `_note_obstacles`): Stößt ein Gegner frontal gegen ein festes Hindernis,
-  läuft er seitlich daran entlang (Seite: die, zu der er ohnehin schon neigt), bis der Weg frei ist. Er behält die
-  Seite bei; kommt er 2 s lang kaum vom Fleck (Ecke zwischen zwei Häusern), versucht er die andere Seite.
-  Gilt für alle Gegner und alle Ziele (Held, Tor, Bewohner, Lagerplatz, Trupp). **Nicht** an der großen Mauer, am Tor,
-  am Kartenrand (Gruppe `no_detour` in `world.gd`) und nicht an anderen Gegnern – dort bleibt alles wie bisher.
-- Getestet (`tests/detour28.tscn`, nicht im Git): Baum, Feuerstelle, Fels, Haus, Baumgruppe → vorher alle hängen
-  geblieben, jetzt alle in 5–6 s am Ziel; Sackgasse zwischen zwei Häusern ~11 s. Spiel startet ohne Skriptfehler.
-- **Lücken:** Kein echtes Wegfinden – in sehr verwinkelten Lagen (enge Gassen im Dorf) kann ein Gegner noch Umwege
-  laufen; die bisherigen Notlösungen (Versetzen nach 5 s in Belagerung/Trupp) bleiben als letzte Sicherung. Die
-  Lichtscheu (Gegner meiden Feuerkreise) ist unverändert – wer am Rand eines Lichtkreises „lauert“, hängt nicht,
-  sondern will nicht hinein.
-
-**Verschlanken, Teil A** (28. Chat, Max: „Ich möchte das Game ein wenig verschlanken“ – A komplett):
-- **Angriffsformen entfernt** (Zange, Plünderzug, Schützenjagd, Rammnacht, Schwarm; waren seit dem 27. Chat aus): jede
-  Belagerung ist der große Hauptzug, danach Trupps. Krähen kommen weiter manchmal mit (`crow_sturm_chance`).
-- **Sturmleitern entfernt** (aus Teil B vorgezogen): `enemies/ladder.gd` gelöscht, Werte `ladder_*` weg.
-- **Übungspuppe** (`dummy.gd`, unbenutzt) gelöscht.
-- **Blender-Modelle fest an**: Umschalter „Grafik: Blender-Modelle“ weg (Held, Verlorener, Kisten). Der Schildträger
-  nutzt weiter die alten Formen, bis er ein eigenes Modell bekommt.
-- **Abgeschaltete Optik-Schalter entfernt**: „Look: Ranken“, „Kein Schleier, wenn Held im Licht“ (#201).
-- **`FORTSCHRITT.md` ausgemistet**: 2.900 → ~220 Zeilen; Altes in `docs/FORTSCHRITT_ARCHIV.md`.
-
-**Verschlanken, Teil B – Entfernen** (28. Chat, Max' Liste; Spielstände egal, Max fängt neu an):
-- **Held:** Tränke, Alchemist und Talente ganz weg (Max überlegt sich Ersatz). Talismane, Runen/Runenwörter,
-  Schmiede-Ausrüstung und Skills bleiben. Kräutergarten bleibt (für die Heiler).
-- **Beute:** Runen und Talismane nur noch von Bossen (`rune_drops.gd`): Rottenführer **25 %**, Nacht-Bosse und Hauptmann
-  **50 %** (`loot_mini_chance`, `loot_boss_chance`); Treffer = halb/halb Talisman (falls noch einer fehlt) oder Rune
-  (Rottenführer mittel, große Bosse selten). Normale Gegner, Verlorene, Ruinen und das Ereignis „Amulett“ geben nichts mehr.
-- **Weg:** Schreine, Runensteine, Leuchtfeuer (+ Schnellreise; die Zone dort heißt jetzt „Mittelfeld“ mit Fackelpfahl),
-  Hundehütte/Hund (die Warnung bleibt: „Die Wache ruft – sie kommen!“ 5 s vorher, `watch_warning`), Fallen,
-  Vogelscheuche, Sturmleitern, Lehmgrube, Lehmstich, Salzsiederei, Räucherkammer, Milchkammer, Wassermühle,
-  Kornspeicher (Getreide-Platz wächst jetzt mit dem Vorratslager), Imkerei, Schlachter, Gemeinschaftslager, Wiese,
-  Flachsfeld, Weberei, Töpferei, Alchemist.
-- **Waren weg:** Lehm, Salz, Flachs, Wolle, Räucherfleisch, Käse, Honig, Mehl, Heu, Mist, Pflug, Töpfe, Mühlsteine, Tränke.
-- **Statt Lehm Stein:** Rinderstall, Schweinestall, Brauerei, Köhlerei, Rennofen (12 Stein), Fachwerkhaus, Gerberei.
-- **Ställe** brauchen kein Futter. Rinderstall: Milch, Fleisch, Häute · Schweinestall: Fleisch, Häute · Hühnerstall:
-  Eier · **Schafstall bleibt** und liefert **Stoff** direkt. Überzählige Tiere schlachtet der Stall selbst
-  (`butcher_seconds`), außer Hühner. **Gerberei:** 2 Häute → 2 Leder.
-- **Bäckerei** backt (langsam) direkt aus Getreide (Mühlen-Ausbau kommt im nächsten Chat).
-- **Essen:** alle Sorten sättigen gleich (Gemüse heilt nicht mehr, Milch lässt Kinder nicht schneller wachsen); Abwechslung
-  (3+ Sorten in den letzten 5 Mahlzeiten) gibt **+3 Energie je Stufe und Mahlzeit** (`diet_energy`) statt Tempo/Stimmung.
-  Vielfalt im Lager zählt nicht mehr. Stimmung (mit Trauer, Stolz), Übung, Energie, Eigenschaften bleiben.
-- **Werte-Menü** auf **44 Werte** gekürzt (Ansicht, Held, Start, Bewohner, Waren, Belagerung, Sicht) – alle anderen
-  Werte stehen weiter in `config.gd` und können bei Bedarf wieder ins Menü.
-- Klänge Hund, Leiter, Falle, Trinken gelöscht (Dateien + `sounds/QUELLEN.md`).
-- **Lücken:** Die verborgenen Runen gab es nur an Runensteinen – sie sind vorerst nicht mehr zu finden (Runen werden
-  ohnehin neu gestaltet). Getreidefeld + Scheune bleiben bis zur Farm im nächsten Chat. Häuser/Wohnplätze unverändert
-  bis zur Haus-Reihe. Alte Spielstände laden, verlieren aber gestrichene Waren/Gebäude.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4

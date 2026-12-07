@@ -79,7 +79,7 @@ const NAMES := {"farm": "Farm", "garden": "Hausgarten", "cottage": "Hütte",
 		"orchard": "Obstgarten", "fishpond": "Fischteich", "festground": "Festplatz",
 		"herbgarden": "Kräutergarten",
 		"cemetery": "Friedhof", "guardhouse": "Wachstube", "infirmary": "Heilerstube", "outpost": "Kleiner Wachturm",
-		"fisherhut": "Fischerhütte", "orepit": "Erzgrube"}
+		"fisherhut": "Fischerhütte", "orepit": "Erzgrube", "palisade": "Palisade"}
 
 
 ## 22. Chat: Arbeitsstellen draußen am Bach – die Arbeiter gehen bei Tag hinaus (wie die Turmwachen).
@@ -234,7 +234,7 @@ func change_kind(k: String) -> void:
 
 ## Feste Größe in Rasterfeldern für große Gebäude (29. Chat: Kirche größer), sonst Vector2i.ZERO = 2 × 2.
 static func kind_cells(k: String) -> Vector2i:
-	return Vector2i(3, 4) if k == "church" else Vector2i.ZERO
+	return Vector2i(3, 4) if k == "church" else Vector2i.ONE if k == "palisade" else Vector2i.ZERO
 
 
 ## 23. Chat (Wunsch Max): Die Werkstatt wird ab Stufe 2 zur Schmiede – dort entsteht alles an Waffen, Rüstung
@@ -408,6 +408,8 @@ func plot_rects() -> Array:
 func footprint() -> Vector2:
 	if kind == "church":
 		return Vector2(4.4, 7.4)
+	if kind == "palisade":
+		return Vector2(2.0, 2.0)
 	if house_size != Vector3.ZERO:
 		return Vector2(house_size.x, house_size.z)
 	return Vector2(3.4, 3.0)
@@ -469,6 +471,7 @@ static func base_cost(kind: String) -> int:
 		"guardhouse": return Config.cost_guardhouse
 		"infirmary": return Config.cost_infirmary
 		"festground": return Config.cost_festground
+		"palisade": return Config.cost_palisade
 	return 0
 
 
@@ -565,6 +568,8 @@ func build_cost() -> Dictionary:
 		return fw.WALLWORK_COST.duplicate() if fw and "WALLWORK_COST" in fw else {"bretter": 20}
 	if ruin_id != "":
 		return RUIN_COST.get(ruin_id, {"holz": 3}).duplicate()
+	if repairing:
+		return {"holz": Config.palisade_repair_wood}   # 30. Chat: zerschlagene Palisade
 	return kind_cost(kind)
 
 
@@ -606,6 +611,8 @@ func site_seconds() -> float:
 		return Config.build_seconds + Config.field_plow_seconds * cell_count()
 	if kind == "wallwork":
 		return Config.build_seconds * 3.0   # die ganze Mauer: dauert länger
+	if kind == "palisade":
+		return Config.palisade_build_seconds
 	return Config.build_seconds
 
 
@@ -652,7 +659,7 @@ func next_cost() -> int:
 
 
 func can_improve() -> bool:
-	if is_outwork(kind) or kind == "farm" or kind == "church":
+	if is_outwork(kind) or kind == "farm" or kind == "church" or kind == "palisade":
 		return false   # 23. Chat: Fischerhütte, Erzgrube haben feste Plätze – Verbessern brachte nichts
 	if is_house(kind):
 		return upgrade_kind() != ""   # 29. Chat: Haus-Reihe – Ausbau zum nächsten Haus statt Stufen
@@ -663,7 +670,7 @@ func can_improve() -> bool:
 
 func needs_worker() -> bool:
 	return kind != "storehouse" and kind != "tavern" and not is_house(kind) \
-			and kind != "church" and kind != "festground"   # 21. Chat: Friedhof hat jetzt einen Totengräber
+			and kind != "church" and kind != "festground" and kind != "palisade"   # 21. Chat: Friedhof hat jetzt einen Totengräber
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -897,6 +904,10 @@ func _ready() -> void:
 	_sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_sub.modulate = Color(1, 0.85, 0.6, 0.75)
 	_label.add_child(_sub)
+	_sub.visible = UiStyle.is_phone()   # 30. Chat (Max): am PC die Einzelheiten erst beim Drüberfahren (set_hover)
+	if kind == "palisade":
+		_label.visible = false   # viele kleine Stücke: Schild nur beim Drüberfahren (PC)
+		pal_hp = Config.palisade_hp
 	if not built:
 		_make_site()
 	_update_label()
@@ -962,6 +973,9 @@ func update_label() -> void:
 
 
 func _update_label() -> void:
+	if kind == "palisade" and built:
+		_set_label("Palisade\nLeben %d/%d" % [ceili(pal_hp), int(Config.palisade_hp)], 2.6)
+		return
 	if not built:
 		var t := "Baustelle: %s" % display_name()
 		var c := build_cost()
@@ -1034,6 +1048,14 @@ func _update_label() -> void:
 			else (1.4 if kind == "garden" else 3.2))
 
 
+## 30. Chat (Max): Maus über dem Gebäude (nur PC, fortress._hover_step) – dann die Einzelheiten zeigen.
+func set_hover(on: bool) -> void:
+	if _sub:
+		_sub.visible = on
+	if kind == "palisade" and _label:
+		_label.visible = on
+
+
 ## Beschriftung über dem Gebäude (Wunsch Max, zwölfter Chat): erste Zeile = Name in Weiß, der Rest kleiner darunter.
 func _set_label(t: String, y: float) -> void:
 	var cut := t.find("\n")
@@ -1054,11 +1076,17 @@ func improve() -> void:
 		input.clear()
 		incoming.clear()
 		for w in builders:
-			if is_instance_valid(w) and w.has_method("accomplish"):
+			if is_instance_valid(w) and w.has_method("accomplish") and kind != "palisade":
 				w.accomplish(Config.pride_built)   # 24. Chat: geschafft – die Baustelle steht
 		builders.clear()
 	level += 1
 	built = true
+	if kind == "palisade":
+		pal_hp = Config.palisade_hp
+		repairing = false
+		_update_label()
+		get_parent().palisade_changed(self)
+		return
 	Sfx.play_at("gate", global_position, 0.0, 0.0)
 	if kind == "kitchen" and level == 2:
 		_make_inn()
@@ -1085,6 +1113,9 @@ func _build_house() -> void:
 	roof.albedo_color = Color(0.2, 0.15, 0.12)
 	if kind == "garden":
 		_build_garden(wall)
+		return
+	if kind == "palisade":
+		_build_palisade()
 		return
 	if is_stall():
 		_build_stall(wall, roof)
@@ -1477,6 +1508,8 @@ func work_spot() -> Vector3:
 
 ## Vor dem Gebäude, Richtung Feuer.
 func work_spot_front() -> Vector3:
+	if kind == "palisade":
+		return global_position   # 30. Chat: gebaut (und repariert) wird mitten im Rasterfeld – dort ist noch frei
 	var to_center := -global_position
 	to_center.y = 0
 	var d := to_center.normalized()
@@ -2393,8 +2426,7 @@ func _exit_tree() -> void:
 
 ## Schatten (16. Chat): fertige, geschlossene Gebäude werfen einen Schatten (als Kreis angenähert, kürzere Seite × k).
 ## Felder, Gärten, Gehege, Teich, Festplatz, Friedhof und der offene kleine Wachturm nicht.
-const NO_SHADOW := ["garden", "orchard", "fishpond", "herbgarden", "festground", "cemetery", "outpost", "apiary",
-		"pitch"]
+const NO_SHADOW := ["garden", "orchard", "fishpond", "herbgarden", "festground", "cemetery", "outpost", "palisade"]
 func shadow_radius() -> float:
 	if not built or is_stall() or NO_SHADOW.has(kind):
 		return 0.0
@@ -2522,3 +2554,105 @@ func outwork_spot(r: Node3D) -> Vector3:
 	if kind == "fisherhut":
 		return Vector3(1.6 + 0.4 * i, 0, 0.3 - 0.6 * i)
 	return Vector3(-0.5 + 1.0 * i, 0, 0.1)
+
+
+# --- Palisade (30. Chat, Wunsch Max) -----------------------------------------------------------------------
+# Ein Stück = 1 Rasterfeld (2 × 2 m), gezogen als Linie im Baumenü, nur wo festes Licht scheint. Baustelle wie andere
+# Gebäude (Config.cost_palisade Holz). Pfähle laufen von der Mitte zu den Nachbarstücken (4 Seiten), so wird aus vielen
+# Stücken ein Wall. Gegner und Bewohner kommen nicht hindurch; Gegner, die nicht vorbeikommen, schlagen sich durch
+# (enemy_base._pal_bash). Zerschlagen wird das Stück wieder zur Baustelle (Reparatur: Config.palisade_repair_wood Holz).
+var pal_hp := 0.0
+var repairing := false
+const PAL_DIRS := [Vector3(2, 0, 0), Vector3(-2, 0, 0), Vector3(0, 0, 2), Vector3(0, 0, -2)]
+
+
+func _build_palisade() -> void:
+	_plot.visible = false
+	var stake := StandardMaterial3D.new()
+	stake.albedo_color = Color(0.36, 0.25, 0.15)
+	var band := StandardMaterial3D.new()
+	band.albedo_color = Color(0.24, 0.17, 0.1)
+	var fort := get_parent()
+	var arms := []
+	for d in PAL_DIRS:
+		if fort and fort.has_method("palisade_at") and fort.palisade_at(position + d) != null:
+			arms.append(d)
+	if arms.is_empty():
+		arms = [Vector3(2, 0, 0), Vector3(-2, 0, 0)]   # einzelnes Stück: kurzer Zaun quer
+	var body := StaticBody3D.new()
+	body.add_to_group("palisades")
+	body.set_meta("palisade", self)
+	_house.add_child(body)
+	_pal_post(Vector3.ZERO, stake)
+	for d in arms:
+		var dir: Vector3 = d.normalized()
+		for i in 3:
+			var p: Vector3 = dir * (0.34 + i * 0.33)
+			_pal_post(p + dir.cross(Vector3.UP) * (0.04 if i % 2 == 0 else -0.04), stake)
+		var along := absf(dir.x) > 0.5
+		_add_box(Vector3(1.0 if along else 0.1, 0.12, 0.1 if along else 1.0), dir * 0.5 + Vector3(0, 1.2, 0), band)
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.0 if along else 0.5, 3.0, 0.5 if along else 1.0)
+		cs.shape = box
+		cs.position = dir * 0.5 + Vector3(0, 1.5, 0)
+		body.add_child(cs)
+	var mid := CollisionShape3D.new()
+	var mb := BoxShape3D.new()
+	mb.size = Vector3(0.5, 3.0, 0.5)
+	mid.shape = mb
+	mid.position.y = 1.5
+	body.add_child(mid)
+
+
+## Ein angespitzter Pfahl (je nach Stelle etwas unterschiedlich hoch).
+func _pal_post(p: Vector3, mat: Material) -> void:
+	var h := 2.0 + fmod(absf(p.x * 3.7 + p.z * 5.3 + position.x + position.z * 1.3), 0.4)
+	var m := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0
+	cm.bottom_radius = 0.15
+	cm.height = 0.35
+	cm.radial_segments = 5
+	m.mesh = cm
+	m.material_override = mat
+	m.position = p + Vector3(0, h + 0.17, 0)
+	_house.add_child(m)
+	_add_box(Vector3(0.26, h, 0.26), p + Vector3(0, h / 2.0, 0), mat)
+
+
+## Nachbarn haben sich geändert: Pfähle neu setzen.
+func palisade_refresh() -> void:
+	if built and _house:
+		_house.queue_free()
+		_house = Node3D.new()
+		add_child(_house)
+		_build_palisade()
+
+
+## Gegner schlagen zu. true = das Stück ist gerade zerbrochen.
+func palisade_hit(amount: float) -> bool:
+	if not built:
+		return false
+	pal_hp -= amount
+	if randf() < 0.15:
+		Sfx.play_at("hammer", global_position, -6.0, 0.2)
+	if pal_hp > 0.0:
+		_update_label()
+		return false
+	# zerbrochen: wieder Baustelle, Reparatur kostet weniger
+	Sfx.play_at("gate", global_position, -2.0, 0.1)
+	built = false
+	level = 0
+	repairing = true
+	progress = 0.0
+	if _house:
+		_house.queue_free()
+		_house = null
+	_plot.visible = true
+	_make_site()
+	_update_label()
+	var fort := get_parent()
+	if fort and fort.has_method("palisade_changed"):
+		fort.palisade_changed(self)
+	return true

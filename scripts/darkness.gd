@@ -25,6 +25,7 @@ var _fort: Node = null
 var _siege: Node = null
 var _cold: Array[Vector4] = []
 var _cold_col: Array[Vector4] = []
+var _day_omni: OmniLight3D = null   # 30. Chat: Tageslicht am Helden (wie „Morgengrauen“), siehe Config.day_glow
 var ash: MeshInstance3D = null       # Asche als 3D-Teilchen (20. Chat) – bekommt Lichter und Blickfeld von hier
 
 
@@ -145,6 +146,8 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("view_only", clampf(Config.hero_behind_dark, 0.0, 1.0))
 	_mat.set_shader_parameter("view_offset", Config.hero_view_offset)
 	_mat.set_shader_parameter("day_sight", Config.day_sight)
+	_mat.set_shader_parameter("day_glow", Config.day_glow)
+	_update_day_omni()
 	_mat.set_shader_parameter("night_dark", Config.darkness_night)
 	_mat.set_shader_parameter("day_dark", Config.darkness_day)
 	_mat.set_shader_parameter("village_dark", Config.darkness_village)
@@ -290,3 +293,23 @@ func _spark_sources(list: Array, n: int) -> Array:
 			var p: Vector3 = s.global_position
 			out.append(Vector4(p.x, p.y + (0.45 if k == 0 else 1.5), p.z, k))
 	return out.slice(0, 8)
+
+
+## 30. Chat (Max): Am Tag hängt am Helden ein echtes, fahl-goldenes Licht wie beim „Morgengrauen“ (dawn_light.gd) –
+## es wird mit der Dämmerung schwächer und ist nachts aus. Hinter dem Helden deckt die Maske es ab.
+func _update_day_omni() -> void:
+	if not is_instance_valid(player):
+		return
+	var k := (1.0 - Lights.night) * Config.day_glow
+	if _day_omni == null:
+		if k <= 0.0:
+			return
+		_day_omni = OmniLight3D.new()
+		_day_omni.light_color = Color(1.0, 0.93, 0.78)
+		_day_omni.omni_attenuation = 0.6
+		_day_omni.shadow_enabled = false
+		_day_omni.position.y = 5.0
+		player.add_child(_day_omni)
+	_day_omni.omni_range = Config.day_sight * 1.3
+	_day_omni.light_energy = 3.5 * k
+	_day_omni.visible = k > 0.01

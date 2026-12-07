@@ -26,7 +26,7 @@ var covered := PackedByteArray()   # 1 = Gebäude/Feld/Kern – kein Weg, kein T
 var solid := PackedByteArray()     # 1 = festes Haus – die Wegsuche geht außen herum
 var slow := PackedFloat32Array()   # Kosten je Meter (1 / Tempo-Faktor) für die Wegsuche
 var road_count := 0
-var outside := false               # 23. Chat: zweites Raster vor der Mauer – ohne Wegsuche und ohne Trampelpfade
+var outside := false               # 23. Chat: zweites Raster vor der Mauer – ohne Trampelpfade; Wegsuche nur um Palisaden/Türme (30. Chat)
 
 var _img: Image
 var _tex: ImageTexture
@@ -240,10 +240,12 @@ func refresh(dt: float) -> void:
 	sol.resize(n)
 	sol.fill(0)
 	if outside:
-		# 23. Chat: draußen – nur die Gebäude vor der Mauer sperren (Fallen darf man überpflastern? nein: auch sie)
+		# 23. Chat: draußen – nur die Gebäude vor der Mauer sperren
 		for b in fort.buildings:
-			if fort.BuildingScript.is_outside_kind(b.kind):
+			if fort.BuildingScript.is_outside_kind(b.kind) or b.kind == "palisade":
 				_mark(cov, b.rect(), 0.3)
+		for a in fort._solid:
+			_mark_centers(sol, a)   # 30. Chat: Palisaden und Türme – die Wegsuche geht außen herum
 	else:
 		var core: Array = fort.CORE_AREAS
 		for a in fort.blocked_areas():
@@ -315,8 +317,8 @@ func _paint() -> void:
 func route(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var none := PackedVector3Array()
 	busy = false
-	if outside or not Config.path_search or fort == null:
-		return none
+	if not Config.path_search or fort == null or (outside and solid.find(1) < 0):
+		return none                  # draußen nur, wenn dort etwas im Weg steht (30. Chat: Palisaden)
 	var o := global_position
 	var la := a - o
 	var lb := b - o

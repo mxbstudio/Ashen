@@ -57,6 +57,7 @@ const ENTRIES := [
 	["Gegner stärker je Tag (+)", "enemy_power_per_day", 0.0, 0.3, 0.01, "0,08 = +8 %"],
 	["Max. Gegner gleichzeitig", "max_enemies", 4, 30, 2, "Leistung!"],
 	["Torleben", "gate_health", 50, 600, 25, "ab der nächsten Reparatur"],
+	["Palisade: Leben je Stück", "palisade_hp", 30, 600, 10, "ab dem nächsten Aufbau"],
 	["Nächte bis zum Sieg", "nights_to_win", 2, 60, 1, ""],
 	["Boss alle … Nächte", "boss_night_every", 0, 25, 1, "0 = keine"],
 	["Nacht-Boss: Leben", "siege_boss_hp", 200, 5000, 100, "erster Boss"],
@@ -66,6 +67,7 @@ const ENTRIES := [
 	["Sicht"],
 	["Dunkelheit nachts", "darkness_night", 0, 1, 0.02, "1 = schwarz"],
 	["Im Dunkeln ganz sichtbar bis m", "sight_near", 0, 10, 0.5, ""],
+	["Tag: Sichtfeld hell", "day_glow", 0, 1.5, 0.1, "1 = wie Morgengrauen, 0 = aus"],
 ]
 
 var _box: VBoxContainer

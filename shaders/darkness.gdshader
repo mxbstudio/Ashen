@@ -13,6 +13,7 @@ uniform int light_count = 0;
 uniform float night = 1.0;        // 0 = Tag, 1 = Nacht
 uniform vec3 hero = vec3(0.0);
 uniform float day_sight = 11.0;   // m – am Tag sieht man so weit um den Helden
+uniform float day_glow = 1.0;     // 30. Chat: am Tag ist es bis day_sight um den Helden hell (nur im Blickfeld sichtbar)
 uniform vec2 view_dir = vec2(0.0, 1.0);  // Blickrichtung des Helden (x, z)
 uniform float view_cos = 0.0;     // cos(halber Sichtwinkel): 0 = 180°, -1 = rundum
 uniform float view_back = 1.2;    // m – so weit sieht er auch nach hinten
@@ -158,6 +159,12 @@ void fragment() {
 			lit = lamp_lit;
 			best = 48;
 		}
+	}
+	// 30. Chat (Max): am Tag ist das Sichtfeld hell wie beim „Morgengrauen“ – ein weicher Kreis um den Helden,
+	// hinter ihm bleibt es dunkel (Blickfeld wie bei der Laterne). Färbt nicht (best bleibt).
+	if (day_glow > 0.0 && night < 0.999) {
+		float dd = dist_h + (smoke - 0.5) * edge_noise * 1.8;
+		lit = max(lit, (1.0 - smoothstep(day_sight * 0.6, day_sight * 1.05, dd)) * (1.0 - night) * day_glow);
 	}
 	vec2 src = best == 48 ? lamp_pos : (best >= 0 ? lights[max(best, 0)].xy : p);
 	float src_r = best == 48 ? lamp_r : (best >= 0 ? lights[max(best, 0)].z : 1.0);
