@@ -15,7 +15,7 @@ signal leveled_up(level: int)
 @onready var skill_bar: Node = $SkillBar
 
 const MadnessScript := preload("res://scripts/madness.gd")
-var _bm: BlenderModel = null        # 27. Chat: Blender-Modell „Laternenträger“ (Config.blender_models)
+var _bm: BlenderModel = null        # 27. Chat: Blender-Modell „Laternenträger“
 var _bm_on := false
 var _road_fort: Node3D = null       # 23. Chat: für das Tempo auf Wegen
 var madness: Node                  # Wahnsinn (v0.3), siehe madness.gd
@@ -824,19 +824,17 @@ func _tower_step(delta: float) -> void:
 
 
 # --- 27. Chat: Blender-Modell (Laternenträger) ------------------------------------------
-## Schaltet zwischen alter Figur (Kapsel + Kopf) und Blender-Modell um und bewegt die Teile.
+## Baut beim ersten Aufruf das Blender-Modell (die alte Figur aus Kapsel + Kopf bleibt versteckt, 28. Chat:
+## Umschalter entfernt) und bewegt die Teile.
 func _bm_step(delta: float, spd: float) -> void:
-	if Config.blender_models != _bm_on:
-		_bm_on = Config.blender_models
+	if not _bm_on:
+		_bm_on = true
 		for n in ["Body", "Head", "Nose"]:
-			model.get_node(n).visible = not _bm_on
-		if _bm_on and _bm == null:
-			_bm = BlenderModel.make(model, "held_b", 1.0, {"Waffe": "ArmR", "Laterne": "ArmL"})
-		if _bm:
-			_bm.root.visible = _bm_on
+			model.get_node(n).visible = false
+		_bm = BlenderModel.make(model, "held_b", 1.0, {"Waffe": "ArmR", "Laterne": "ArmL"})
 		var glow = lantern.get("_glow") if lantern else null
 		if glow:
-			glow.visible = not _bm_on   # die Laterne am Stab leuchtet selbst
+			glow.visible = false   # die Laterne am Stab leuchtet selbst
 	if not _bm_on or _bm == null:
 		return
 	_bm.update(delta, spd, Config.player_speed)

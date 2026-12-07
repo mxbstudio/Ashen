@@ -151,7 +151,7 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("village_sight", 1.0 if Config.village_sight else 0.0)
 	# Dunkelheits-Look (19. Chat)
 	_mat.set_shader_parameter("look_smoke", 1.0 if Config.look_smoke else 0.0)
-	_mat.set_shader_parameter("look_tendrils", 1.0 if Config.look_tendrils else 0.0)
+	_mat.set_shader_parameter("look_tendrils", 0.0)   # Ranken aus (19. Chat), Schalter im 28. Chat entfernt
 	_mat.set_shader_parameter("look_colors", 1.0 if Config.look_colors else 0.0)
 	var mad := 0.0
 	if is_instance_valid(player) and player.get("madness") != null:
@@ -159,9 +159,7 @@ func _process(_delta: float) -> void:
 	_mad_shown = move_toward(_mad_shown, mad, _delta * 0.2)
 	_mat.set_shader_parameter("madness", _mad_shown)
 	# Teil 2 (19. Chat): Nebel, Lichtschein, Nacht reagiert, Mond, aschiger Tag
-	var hl := Lights.hero_in_light(player) if is_instance_valid(player) and Config.hero_lit_clears else 0.0
-	_hero_lit = move_toward(_hero_lit, hl, _delta * 1.5)
-	_mat.set_shader_parameter("hero_lit", _hero_lit)
+	_mat.set_shader_parameter("hero_lit", 0.0)   # #201 zurückgenommen (20. Chat), Schalter im 28. Chat entfernt
 	_mat.set_shader_parameter("look_halo", 1.0 if Config.look_halo else 0.0)
 	_mat.set_shader_parameter("halo_count", mini(Config.look_halos, n) if Config.look_halo else 0)
 	_mat.set_shader_parameter("look_react", 1.0 if react else 0.0)

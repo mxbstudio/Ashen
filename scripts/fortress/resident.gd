@@ -100,7 +100,6 @@ var _mat := StandardMaterial3D.new()
 var _hp_bar: Node3D
 var _load_mesh: MeshInstance3D
 var _load_mat := StandardMaterial3D.new()
-var _load_box: Mesh                 # 27. Chat: alter Würfel (Blender-Kiste umschaltbar, Config.blender_models)
 var _load_bm := false
 var _bow_mesh: MeshInstance3D
 var _shoot_cd := 0.0
@@ -709,7 +708,7 @@ func _process(delta: float) -> void:
 	_mat.albedo_color = Color(1, 0.75, 0.7) if _flash > 0.0 else Color(0.5, 0.45, 0.38)
 	var driving := is_driver() and state in [State.CART_OUT, State.BACK, State.CARRY]
 	_load_mesh.visible = (cargo > 0 or state == State.DELIVER or (state == State.CARRY and _carry.get("got", 0) > 0)) and not driving
-	if _load_bm != Config.blender_models and _load_mesh.visible:
+	if not _load_bm and _load_mesh.visible:
 		_swap_load_mesh()
 	_bow_mesh.visible = has_bow
 	if _cart.visible != driving:
@@ -1345,23 +1344,15 @@ func _number(text: String, col: Color) -> void:
 
 
 ## Name über dem Kopf: sichtbar, wenn der Hüter in der Nähe ist (Farbe = Stimmung).
-## 27. Chat: Last auf dem Rücken als Blender-Kiste „verkohlt“ (Bretter in der Farbe des Guts) oder alter Würfel.
+## 27. Chat: Last auf dem Rücken als Blender-Kiste „verkohlt“ (Bretter in der Farbe des Guts).
 func _swap_load_mesh() -> void:
-	_load_bm = Config.blender_models
-	if _load_box == null:
-		_load_box = _load_mesh.mesh
-	if _load_bm:
-		_load_mesh.material_override = null
-		_load_mesh.mesh = BlenderModel.crate_mesh()
-		_load_mat.vertex_color_use_as_albedo = true
-		_load_mesh.set_surface_override_material(BlenderModel.crate_wood(), _load_mat)
-		_load_mesh.scale = Vector3(0.45 / 0.74, 0.3 / 0.55, 0.3 / 0.52)
-		_load_mesh.position = Vector3(0, 0.85, -0.3)
-	else:
-		_load_mesh.mesh = _load_box
-		_load_mesh.material_override = _load_mat
-		_load_mesh.scale = Vector3.ONE
-		_load_mesh.position = Vector3(0, 1.0, -0.3)
+	_load_bm = true
+	_load_mesh.material_override = null
+	_load_mesh.mesh = BlenderModel.crate_mesh()
+	_load_mat.vertex_color_use_as_albedo = true
+	_load_mesh.set_surface_override_material(BlenderModel.crate_wood(), _load_mat)
+	_load_mesh.scale = Vector3(0.45 / 0.74, 0.3 / 0.55, 0.3 / 0.52)
+	_load_mesh.position = Vector3(0, 0.85, -0.3)
 
 
 func _update_name_label() -> void:

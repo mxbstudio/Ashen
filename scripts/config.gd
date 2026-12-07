@@ -357,7 +357,6 @@ var dog_warning := 5.0             # s: so lange vor einer Belagerung bellt der 
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
-var blender_models := true          # 27. Chat: Blender-Modelle (Held „Laternenträger“, Verlorener „Aschekoloss“, Kiste „verkohlt“); false = alte Formen
 var miniature_blur := 9.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
 var miniature_wave := 1.0          # Wabern bei vollem Wahnsinn (beginnt ab Wahnsinn 20, 0 = nie)
@@ -524,7 +523,6 @@ var siege_march_spread := 35.0     # Grad – so weit seitlich vom Tor kann ein 
 var siege_march_speed := 0.85      # Marschtempo × Tempo des langsamsten im Trupp
 var siege_charge_dist := 12.0      # m vor dem Tor lösen sich die Reihen und alle stürmen los (auch sobald einer getroffen wird)
 var siege_column := true           # 27. Chat (Max): ein langer Belagerungszug statt vieler kleiner Trupps (aus = Trupps)
-var siege_forms := false           # 27. Chat (Max): Angriffsformen (Zange, Plünderzug, Jagd, Ramm, Schwarm) erstmal aus – immer der große Hauptzug
 var siege_column_max := 40         # so viele Angreifer gleichzeitig im Zug (sonst max_enemies; Leistung am Handy!)
 var siege_column_width := 2        # Angreifer je Reihe im Zug
 var siege_column_gap := 2.4         # m Lücke zwischen zwei Reihen im Zug (27. Chat: länger gezogen, vorher 1,2)
@@ -544,22 +542,13 @@ var siege_player_engage := 3.0     # m – so nah muss der Held sein, damit Bela
 # Einbruch (Balancing 30.11.): fällt das Tor, dringen die Angreifer ins Lager ein
 var raid_time := 60.0              # s, dann ziehen die Übrigen mit ihrer Beute ab
 var raid_extra := 6                # so viele noch nicht erschienene Angreifer strömen höchstens noch nach
+var raid_plunder_seconds := 1.5    # s je geraubter Ware (Einbruch ins Lager)
 var raid_loot := 4                 # so viele Waren schleppt ein Eindringling vom Lagerplatz weg, dann flieht er damit
-var raid_plunder_seconds := 1.5    # s je geraubter Ware
 var raid_hunt_range := 14.0        # m – so weit suchen Eindringlinge im Lager nach Bewohnern
 var raid_damage_factor := 0.75     # Schaden der Eindringlinge an Bewohnern im Lager (× zum Schaden draußen)
 # --- Neue Gegner und Angriffsformen (18. Chat, Wunsch Max: abwechslungsreichere Belagerungen, kein Untergraben) ---
 # Jede Belagerung hat eine Angriffsform (siege.gd FORMS): Sturm, Zange, Plünderzug, Schützenjagd, Rammnacht, Schwarm.
 # Die erste Hälfte der Angreifer folgt der Form, der Rest greift wie bisher das Tor an. Keine Ansage.
-var siege_form_test := 0           # Test: 0 = zufällig, 1 Sturm, 2 Zange, 3 Plünderzug, 4 Schützenjagd, 5 Rammnacht, 6 Schwarm
-var form_zange_night := 5          # ab dieser Nacht gibt es die Zange …
-var form_plunder_night := 7        # … den Plünderzug (mit Krähen)
-var form_hunt_night := 6           # … die Schützenjagd
-var form_ram_night := 10           # … die Rammnacht
-var form_swarm_night := 8          # … den Schwarm
-var swarm_count_factor := 2.0      # Schwarm: so viel mal mehr Kriecher …
-var swarm_hp_factor := 0.5         # … mit so viel Leben
-var zange_hunt_range := 9.0        # m – Zange: Angreifer greifen unterwegs Turmwachen/Bewohner in dieser Nähe an
 # Schleuderer: bleibt auf Abstand und bewirft Schützen auf dem Turm, Wachen am Tor und Turmwachen draußen
 var slinger_night := 4
 var hp_slinger := 18.0
@@ -595,16 +584,6 @@ var crow_sturm_chance := 0.3       # in anderen Nächten (ab crow_night) kommt m
 var crow_light_scare := 0.5        # je Sekunde im Licht einer Fackel/Feuerstelle im Dorf: so wahrscheinlich drehen sie ab
 var scarecrow_radius := 9.0        # m – so nah an einer Vogelscheuche drehen Krähen sofort ab
 var xp_crow := 1
-# Sturmleitern: zwei Träger stellen eine Leiter an die Mauer, nach ladder_raise s klettern Kriecher hinüber ins Dorf
-var ladder_night := 15
-var ladder_chance := 0.5           # Wahrscheinlichkeit für eine Leiter je Belagerung (ab ladder_two_night bis zu zwei)
-var ladder_two_night := 25
-var hp_ladder := 45.0
-var ladder_speed := 2.2
-var ladder_raise := 20.0           # s bis die Leiter steht
-var ladder_climbers := 4           # so viele Kriecher klettern hinüber …
-var ladder_climb_interval := 4.0   # … im Abstand von so vielen Sekunden
-var xp_ladder := 4
 # Fallen draußen vor der Mauer (gebaut wie kleine Wachtürme; am Morgen richten die Bewohner sie mit Material aus dem Lager wieder her)
 var trap_gap := 4.5                # m Mindestabstand zwischen zwei Fallen
 var trap_radius := 1.4             # m – so nah muss ein Gegner an die Mitte
@@ -744,8 +723,6 @@ var echo_cast_multiplier := 1.6    # Echo: Angriff dauert so viel länger
 var mend_heal := 8.0               # Labung: Heilung pro Treffer
 var sacrifice_multiplier := 2.5    # Opferlicht: Schaden ×2,5
 var sacrifice_lantern_cost := 4.0  # Opferlicht: kostet so viele Sekunden Laternenlicht
-var dummy_hp := 60.0               # Übungspuppen
-var dummy_respawn := 3.0           # s
 
 # --- Gegner ----------------------------------------------------------------
 var hp_crawler := 10.0
@@ -1017,12 +994,10 @@ var sight_range := 24.0            # m – weiter weg sieht man nichts (auch kei
 var darkness := true               # Dunkelheits-Maske an (false = altes Bild; Sicht-Regeln gelten trotzdem)
 var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 = schwarz)
 var darkness_day := 0.7            # 20. Chat: wieder 0,7 (Max: „mach es wieder dunkler“, #201 zurück); so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
-var hero_lit_clears := false       # #201 (19. Chat): steht der Held im Licht, kein Blickfeld-Schleier – 20. Chat: Max will es wieder dunkler -> aus
 var village_sight := true          # 16. Chat (Max): Sicht und Schatten auch im Dorf – dort so dunkel wie draußen, Blickfeld gilt (false = altes dämmriges Dorf)
 var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
 # Dunkelheits-Look (Wunsch Max, 19. Chat: nur Optik, rauchig-braun-schwarz) – je Baustein an/aus (bei Ruckeln am Handy aus)
 var look_smoke := true             # lebende Schwaden in der Dunkelheit
-var look_tendrils := false         # Ranken greifen vom Rand ins Licht (mit Wahnsinn gieriger) – 19. Chat: Max „können ausbleiben“
 var look_colors := true            # Lichtfarben je Lichtart: Kern gold, Mitte orange, Rand tiefrot
 var look_ash_fall := 0.45          # m/s – so schnell rieselt die Asche herab (wie Schnee)
 var look_ash := true               # Asche und Glut in der Luft (nur im Licht sichtbar, am Tag schwach überall)

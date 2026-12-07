@@ -69,10 +69,6 @@ var _provoked_t := 0.0
 var hp_scale := 1.0                # Leben × (Schwarm: schwächere Kriecher) – vor add_child setzen
 var weight := 1                    # zählt als so viele Angreifer (Brecher 3)
 var flying := false                # Krähen: fliegen über Mauer und Fallen hinweg
-var siege_waypoint := Vector3.INF  # Zange: erst hierhin (an der Mauer entlang), dann ans Tor
-var siege_hunt_range := 0.0        # Zange: unterwegs Bewohner/Turmwachen in dieser Nähe angreifen
-var depot_target: Node3D = null    # Plünderzug: diesen Lagerplatz draußen ausrauben
-var escape_pos := Vector3.INF      # über die Leiter Eingedrungene: mit der Beute hier wieder hinaus (statt durchs Tor)
 var _slow_t := 0.0                 # Stachelgrube: verlangsamt
 var _root_t := 0.0                 # Fußangel: festgehalten
 # 24. Chat: Trupp (siehe squad.gd) – marschiert in Reih und Glied heran, bis der Trupp losstürmt (dann null)
@@ -362,16 +358,10 @@ func _physics_process(delta: float) -> void:
 			call("_set_sucking", false)   # Lichtfresser lässt los
 	elif _update_convert_prey(delta):
 		desired = _hunt_think(delta)   # einen Bekehrten in der Nähe angreifen
-	elif depot_target != null and not raider:
-		desired = _depot_think(delta)  # Plünderzug: Lagerplatz draußen ausrauben
 	elif squad != null and _in_siege_mode():
 		desired = _march_think(delta)   # 24. Chat: im Trupp anrücken
 	elif _in_siege_mode():
-		if siege_hunt_range > 0.0 and _update_prey(delta) \
-				and global_position.distance_to(_prey.global_position) < siege_hunt_range:
-			desired = _hunt_think(delta)   # Zange: Turmwachen und Bewohner unterwegs angreifen
-		else:
-			desired = _siege_think(delta)
+		desired = _siege_think(delta)
 	elif raider:
 		desired = _raid_think(delta)
 	elif _update_prey(delta):
@@ -501,11 +491,8 @@ func _update_visuals(delta: float) -> void:
 
 # --- Hilfen zum Bauen ------------------------------------------------------
 
-## 27. Chat: Blender-Modell statt Grundformen (nur wenn im Werte-Menü an). Gibt false zurück, wenn aus – dann
-## baut die Gegnerart ihre alten Formen. Materialien kommen in _mats (Treffer-/Brenn-Farben wirken weiter).
+## 27. Chat: Blender-Modell statt Grundformen. Materialien kommen in _mats (Treffer-/Brenn-Farben wirken weiter).
 func use_blender(file: String, scale := 1.0) -> bool:
-	if not Config.blender_models:
-		return false
 	_bm = BlenderModel.make(model, file, scale)
 	for m in _bm.mats:
 		_mats.append(m)
@@ -591,12 +578,6 @@ var _siege_stuck := 0.0            # s ohne Fortschritt
 ## Zum Tor laufen und dagegen schlagen. Hängt ein Angreifer fest (Baum, Fels), springt er nach
 ## einigen Sekunden auf den Platz vor dem Tor – sonst bliebe die Belagerung offen, ohne dass man ihn findet.
 func _siege_think(delta: float) -> Vector3:
-	if siege_waypoint != Vector3.INF:
-		var w := siege_waypoint - global_position
-		w.y = 0
-		if w.length() > 2.0:
-			return w.normalized() * speed
-		siege_waypoint = Vector3.INF
 	var target := siege_gate.global_position + Vector3(_gate_slot, 0, -1.2 - hit_radius)
 	var v := target - global_position
 	v.y = 0
@@ -662,47 +643,6 @@ func _hunt_think(_delta: float) -> Vector3:
 
 
 
-# --- Plünderzug (18. Chat): einen Lagerplatz draußen an einer Zonen-Fackel ausrauben -------------------------
-
-var _depot_cd := 0.0
-
-
-## Zum Lagerplatz, dort Ware für Ware wegschleppen; voll (oder leer geräumt) mit der Beute in die Dunkelheit.
-## Ist dort nichts (mehr) zu holen und er hat nichts, schließt er sich dem Angriff aufs Tor an.
-func _depot_think(delta: float) -> Vector3:
-	if not is_instance_valid(depot_target):
-		depot_target = null
-		return Vector3.ZERO
-	if player_available() and flat_to_player().length() < Config.siege_player_engage:
-		return _think(delta)   # der Held steht daneben: wehren
-	if _loot >= Config.raid_loot or (_loot > 0 and depot_target.total() <= 0):
-		var away := Vector3(clampf(global_position.x * 1.5, -44.0, 44.0), 0, -88.0)   # 21. Chat: Karte breiter
-		if global_position.z < -80.0:
-			get_tree().call_group("siege", "raider_escaped", self)
-			queue_free()
-			return Vector3.ZERO
-		return (away - global_position).normalized() * speed
-	if depot_target.total() <= 0:
-		depot_target = null   # nichts zu holen: ans Tor
-		return Vector3.ZERO
-	var v := depot_target.global_position - global_position
-	v.y = 0
-	if v.length() > 1.4 + hit_radius:
-		return v.normalized() * speed
-	_depot_cd -= delta
-	if _depot_cd <= 0.0:
-		_depot_cd = Config.raid_plunder_seconds
-		var got: Dictionary = depot_target.take(1, ["food", "wood", "stone"])
-		for k in got:
-			if got[k] > 0:
-				_loot += got[k]
-				get_tree().call_group("siege", "depot_plundered", k, got[k])
-		depot_target.update_visuals()
-		Sfx.play_at("gate", global_position, -12.0)
-	model.rotation.x = sin(Time.get_ticks_msec() / 90.0) * 0.15
-	return Vector3.ZERO
-
-
 # --- Fallen (18. Chat) ---------------------------------------------------------------------
 
 func slow(t: float) -> void:
@@ -742,13 +682,6 @@ func _raid_think(delta: float) -> Vector3:
 		return Vector3.ZERO
 	var p := global_position
 	var wall_z := -12.0
-	if _loot >= Config.raid_loot and escape_pos != Vector3.INF:
-		# über die Leiter hereingekommen: dort wieder hinaus
-		if Vector2(p.x - escape_pos.x, p.z - escape_pos.z).length() < 1.5:
-			get_tree().call_group("siege", "raider_escaped", self)
-			queue_free()
-			return Vector3.ZERO
-		return _raid_move(escape_pos, delta)
 	if _loot >= Config.raid_loot:
 		# mit der Beute zurück durchs Tor in die Dunkelheit
 		if p.z < wall_z - 8.0:
