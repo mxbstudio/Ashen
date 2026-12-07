@@ -241,7 +241,7 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 			amount = target.hp   # Ernte
 			if not boss:
 				_combo(target, "Ernte")
-	amount *= 1.0 + Config.talent_damage * player.talent("kraft") + player.gear_bonus("dmg")   # Talent „Wucht“, Schwert
+	amount *= 1.0 + player.gear_bonus("dmg")   # Schwert
 	amount *= _rune_mult(skill, boss)
 	var dealt: float = minf(amount, target.hp)
 	target.take_damage(amount, player)
@@ -284,7 +284,7 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 
 ## Runen: Schaden-Faktor für diesen Treffer.
 func _rune_mult(skill: String, boss: bool) -> float:
-	var m: float = 1.0 + player.rune_stat("dmg") + player.fury_bonus()   # 22. Chat: Kampftrank
+	var m: float = 1.0 + player.rune_stat("dmg")
 	if boss:
 		m += player.rune_stat("boss")
 	if player.rune_stat("gate_dmg") > 0.0 and _flat_dist(player.global_position, Vector3(0, 0, -12.0)) < Config.rune_gate_range:
@@ -351,16 +351,10 @@ func on_enemy_died(e: Node3D, was_burning: bool) -> void:
 		call_deferred("_knell", e.global_position)   # Grabgeläut (20. Chat), verzögert: Ketten ohne Rekursion
 	player.rune_on_kill()
 	RuneDrops.on_enemy_died(e)
-	if player.talent("blut") > 0:
-		_heal(Config.talent_lifesteal * player.talent("blut"))   # Talent „Blutdurst“
 	if was_burning and _br("ember", "b"):
 		_combo(e, "Funkentod!")
 		_explode(e.global_position, 3.0, 8.0 * (1.0 + Config.skill_damage_per_level * (_lvl("ember") - 1)),
 				e, Config.ember_burn_dps)
-	if e.is_in_group("boss"):
-		player.find_talisman("dem Hauptmann" if int(e.get("tier")) == 0 else str(e.get("boss_name")).replace("Der ", "dem ").replace("Die ", "der "))
-	elif e.get("is_lost") and randf() < Config.lost_talisman_chance:
-		player.find_talisman("einem Verlorenen")
 
 
 func _sickle(mult: float, ctx: Dictionary) -> void:

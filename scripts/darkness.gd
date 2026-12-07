@@ -151,7 +151,7 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("village_sight", 1.0 if Config.village_sight else 0.0)
 	# Dunkelheits-Look (19. Chat)
 	_mat.set_shader_parameter("look_smoke", 1.0 if Config.look_smoke else 0.0)
-	_mat.set_shader_parameter("look_tendrils", 1.0 if Config.look_tendrils else 0.0)
+	_mat.set_shader_parameter("look_tendrils", 0.0)   # Ranken aus (19. Chat), Schalter im 28. Chat entfernt
 	_mat.set_shader_parameter("look_colors", 1.0 if Config.look_colors else 0.0)
 	var mad := 0.0
 	if is_instance_valid(player) and player.get("madness") != null:
@@ -159,9 +159,7 @@ func _process(_delta: float) -> void:
 	_mad_shown = move_toward(_mad_shown, mad, _delta * 0.2)
 	_mat.set_shader_parameter("madness", _mad_shown)
 	# Teil 2 (19. Chat): Nebel, Lichtschein, Nacht reagiert, Mond, aschiger Tag
-	var hl := Lights.hero_in_light(player) if is_instance_valid(player) and Config.hero_lit_clears else 0.0
-	_hero_lit = move_toward(_hero_lit, hl, _delta * 1.5)
-	_mat.set_shader_parameter("hero_lit", _hero_lit)
+	_mat.set_shader_parameter("hero_lit", 0.0)   # #201 zurückgenommen (20. Chat), Schalter im 28. Chat entfernt
 	_mat.set_shader_parameter("look_halo", 1.0 if Config.look_halo else 0.0)
 	_mat.set_shader_parameter("halo_count", mini(Config.look_halos, n) if Config.look_halo else 0)
 	_mat.set_shader_parameter("look_react", 1.0 if react else 0.0)
@@ -211,8 +209,6 @@ func _light_kind(s: Node3D) -> float:
 		k = 2.0
 	elif path.ends_with("lantern.gd"):
 		k = 3.0
-	elif path.ends_with("beacon.gd"):
-		k = 4.0
 	s.set_meta("light_kind", k)
 	return k
 
@@ -228,7 +224,7 @@ func _put_occ(src: Array, used: int, per: int) -> int:
 	return used
 
 
-## Kaltes Licht (20. Chat, nur Bild – die Sicht-Regeln bleiben): Kirche, Runensteine, Runen am Boden, Schreine und
+## Kaltes Licht (20. Chat, nur Bild – die Sicht-Regeln bleiben): Kirche, Runen am Boden und
 ## Segen leuchten kalt-bläulich bzw. in ihrer Farbe in die Dunkelheit. Die nächsten MAX_COLD zum Helden gehen an den Shader.
 func _update_cold(focus: Vector3) -> void:
 	var on: bool = Config.look_cold
@@ -238,14 +234,6 @@ func _update_cold(focus: Vector3) -> void:
 		for b in get_tree().get_nodes_in_group("buildings"):
 			if b.get("kind") == "church" and b.built:
 				list.append([b.global_position, 7.0, Color(0.45, 0.6, 1.0), 0.55 + 0.05 * sin(t * 0.7)])
-		for r in get_tree().get_nodes_in_group("rune_stones"):
-			var g = r.get("_glow")
-			if g is OmniLight3D and g.visible:
-				list.append([r.global_position, 4.0, g.light_color, 0.5 + 0.15 * sin(t * 3.8)])
-		for sh in get_tree().get_nodes_in_group("shrines"):
-			var g = sh.get("_glow")
-			if g is OmniLight3D and g.visible:
-				list.append([sh.global_position, 4.0, g.light_color, 0.5 + 0.1 * sin(t * 1.9)])
 		for rp in get_tree().get_nodes_in_group("rune_pickups"):
 			var col: Color = RuneData.TIER_COLORS[RuneData.tier(rp.rune_id)]
 			list.append([rp.global_position, 1.8, col, 0.45 + 0.1 * sin(t * 2.6)])

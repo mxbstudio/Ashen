@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3]
+[gd_scene load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world.gd" id="2"]
@@ -14,9 +14,7 @@
 [ext_resource type="Script" path="res://scripts/ui/bar_editor.gd" id="13"]
 [ext_resource type="Script" path="res://scripts/ui/levelup_panel.gd" id="14"]
 [ext_resource type="Script" path="res://scripts/ui/game_over.gd" id="15"]
-[ext_resource type="Script" path="res://scripts/beacon.gd" id="16"]
 [ext_resource type="Script" path="res://scripts/siege.gd" id="17"]
-[ext_resource type="Script" path="res://scripts/ui/travel_button.gd" id="18"]
 [ext_resource type="Script" path="res://scripts/ui/tuning_panel.gd" id="19"]
 [ext_resource type="Script" path="res://scripts/ui/torch_button.gd" id="20"]
 [ext_resource type="Script" path="res://scripts/ui/worker_panel.gd" id="21"]
@@ -57,10 +55,6 @@ script = ExtResource("2")
 
 [node name="Fire" parent="." instance=ExtResource("3")]
 
-[node name="Beacon" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -50)
-script = ExtResource("16")
-
 [node name="Fortress" type="Node3D" parent="."]
 script = ExtResource("4")
 
@@ -89,12 +83,11 @@ gate = NodePath("../Fortress/Gate")
 spawner = NodePath("../Enemies")
 player = NodePath("../Player")
 
-[node name="SaveGame" type="Node" parent="." node_paths=PackedStringArray("player", "fortress", "siege", "beacon")]
+[node name="SaveGame" type="Node" parent="." node_paths=PackedStringArray("player", "fortress", "siege")]
 script = ExtResource("23")
 player = NodePath("../Player")
 fortress = NodePath("../Fortress")
 siege = NodePath("../Siege")
-beacon = NodePath("../Beacon")
 
 [node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("target")]
 script = ExtResource("9")
@@ -158,11 +151,6 @@ fortress = NodePath("../../Fortress")
 [node name="BarToggle" type="Button" parent="UI" node_paths=PackedStringArray("player")]
 script = ExtResource("28")
 player = NodePath("../../Player")
-
-[node name="TravelButton" type="Button" parent="UI" node_paths=PackedStringArray("player", "beacon")]
-script = ExtResource("18")
-player = NodePath("../../Player")
-beacon = NodePath("../../Beacon")
 
 [node name="BarEditor" type="Control" parent="UI" node_paths=PackedStringArray("player", "touch_controls")]
 layout_mode = 3

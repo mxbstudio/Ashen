@@ -12,7 +12,7 @@ const GAP := 0.85
 var _mm: MultiMesh
 var _t := 0.0
 var _label: Label3D
-# 27. Chat: Blender-Kiste „verkohlt“ statt Würfel (umschaltbar, Config.blender_models)
+# 27. Chat: Blender-Kiste „verkohlt“ statt Würfel 
 var _old_box: Mesh
 var _bm_on := false
 
@@ -70,9 +70,9 @@ func _process(delta: float) -> void:
 	if _t > 0.0:
 		return
 	_t = 1.0
-	if Config.blender_models != _bm_on:
-		_bm_on = Config.blender_models
-		_mm.mesh = BlenderModel.crate_mesh() if _bm_on else _old_box
+	if not _bm_on:
+		_bm_on = true
+		_mm.mesh = BlenderModel.crate_mesh()
 	var fort := get_parent()
 	if fort == null or not "stock" in fort:
 		return

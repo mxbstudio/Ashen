@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 ## Ein passendes Ereignis würfeln (nicht zweimal dasselbe hintereinander).
 func _pick() -> Dictionary:
 	var list := []
-	var ids := ["stranger", "kin", "hunger", "relic", "heretic", "prayer"]   # „Streit am Feuer“ entfernt (Wunsch Max, elfter Chat)
+	var ids := ["stranger", "kin", "hunger", "heretic", "prayer"]   # „Streit am Feuer“ entfernt (elfter Chat), Amulett-Fund (28. Chat)
 	if player.madness.value >= Config.madness_event_threshold:
 		ids = MAD_EVENTS   # komplett wahnsinnig: nur noch die Entscheidungen des Wahns
 	for id in ids:
@@ -122,14 +122,6 @@ func _build(id: String) -> Dictionary:
 				"text": "%s wirft %s vor, Holz für sich beiseitegeschafft zu haben. Alle warten auf dein Wort." % [a.res_name, b.res_name],
 				"a": ["%s recht geben" % a.res_name, "%s freut sich, %s ist gekränkt" % [a.res_name, b.res_name], _side.bind(a, b)],
 				"b": ["Beide zurechtweisen", "Beide verärgert, die anderen schätzen die Ordnung", _scold.bind(a, b)]}
-		"relic":
-			if player.talismans.size() >= 3:   # Talismane sollen selten bleiben
-				return {}
-			var r := _any(fortress.residents)
-			return {"id": id, "title": "Ein Fund in den Trümmern",
-				"text": "%s hat ein seltsames Amulett gefunden. Es ist kalt – und es flüstert." % r.res_name,
-				"a": ["Behalten", "Du bekommst einen Talisman. Den Bewohnern ist es unheimlich", _relic_keep],
-				"b": ["Im Feuer opfern", "Die Bewohner atmen auf (Stimmung hoch)", _relic_burn]}
 		"heretic":
 			var cands: Array = fortress.residents.filter(func(x): return not x.has_trait("prediger"))
 			var r := _any(cands)
@@ -239,16 +231,6 @@ func _scold(a: Node3D, b: Node3D) -> void:
 			r.mood = maxf(r.mood - 10.0, 0.0)
 		else:
 			r.mood = minf(r.mood + 3.0, 100.0)
-
-
-func _relic_keep() -> void:
-	player.find_talisman("den Bewohnern")
-	fortress.mood_shock(-5.0)
-
-
-func _relic_burn() -> void:
-	fortress.mood_shock(10.0)
-	_toast("Das Amulett zerspringt im Feuer. Ein Schrei – dann Stille.")
 
 
 func _banish(r: Node3D) -> void:

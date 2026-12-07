@@ -202,7 +202,7 @@ func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 	var d := to.length()
 	if d <= Config.hero_view_back:
 		return true
-	if (not Config.hero_lit_clears or hero_in_light(hero) < 0.5) and not in_hero_view(to / maxf(d, 0.001), hero):
+	if not in_hero_view(to / maxf(d, 0.001), hero):
 		return false   # außerhalb des Blickfelds: auch im Licht von Feuern/Fackeln nicht (außer er steht selbst im Licht)
 	for s in _sources:
 		if s.is_in_group("hero_lantern"):

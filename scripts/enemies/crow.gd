@@ -1,6 +1,5 @@
 ## Aschkrähe (18. Chat, Wunsch Max „Lager plündern“): kommt im Schwarm (Config.crow_flock) und fliegt über die Mauer
 ## zum Lagerplatz, holt sich dort eine Ware und fliegt damit wieder in die Dunkelheit.
-## - Eine Vogelscheuche im Dorf (Config.scarecrow_radius) verscheucht sie sofort.
 ## - Fackeln und Feuerstellen im Dorf (nicht das große Feuer) verscheuchen sie mit etwas Glück (Config.crow_light_scare je s).
 ## - Getroffen fliegt sie davon (ohne Beute). Schützen auf dem Turm und der Held können sie abschießen.
 ## Leistung: kein Kollisionskörper, keine Wegsuche; nachgesehen wird nur alle 0,4 s.
@@ -117,15 +116,11 @@ func _think(delta: float) -> Vector3:
 	return Vector3.ZERO
 
 
-## Vogelscheuche in der Nähe, oder (mit etwas Glück) im Licht einer Fackel/Feuerstelle im Dorf?
-func _scared(fort: Node) -> bool:
+## (Mit etwas Glück) im Licht einer Fackel/Feuerstelle im Dorf?
+func _scared(_fort: Node) -> bool:
 	var p := global_position
 	if p.z < -14.0:
 		return false   # noch draußen vor der Mauer
-	for b in fort.buildings:
-		if b.kind == "scarecrow" and b.built \
-				and Vector2(b.global_position.x - p.x, b.global_position.z - p.z).length() < Config.scarecrow_radius:
-			return true
 	var src := Lights.fixed_source_at(p)
 	if src != null and (src.is_in_group("small_torches") or src.is_in_group("fire_pits") or src.is_in_group("torches")):
 		return randf() < Config.crow_light_scare * 0.4

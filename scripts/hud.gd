@@ -15,7 +15,7 @@ const MARGIN := 16.0
 const TOPBAR_H := 38.0     # Rohstoff-Leiste ganz oben (Wunsch Max, elfter Chat)
 const TOPBAR_Y := 30.0     # beginnt unter der Build-Nummer/FPS-Zeile (dreizehnter Chat)
 const LINE_SHIFT := 4.0
-const TOPBAR_GOODS := ["holz", "bretter", "stein", "lehm", "nahrung", "getreide", "eisen", "werkzeug", "pfeile", "speere", "boegen"]    # die Zeilen oben links rücken dafür je 4 px zusammen
+const TOPBAR_GOODS := ["holz", "bretter", "stein", "nahrung", "getreide", "eisen", "werkzeug", "pfeile", "speere", "boegen"]    # die Zeilen oben links rücken dafür je 4 px zusammen
 
 
 ## Rohstoff-Leiste oben in der Mitte: je Gut ein Farbfeld mit Kürzel und die Menge im Lager.
@@ -231,32 +231,6 @@ func _draw() -> void:
 	var top := _draw_status(font, _draw_resource_bar(font))
 	var y := top - 4.0
 	_draw_player_bars(font)   # Leben, Laterne, Wahn direkt an der Spielfigur
-	if player.potions_on():
-		draw_string(font, Vector2(x, y + 22), "Tränke: %d / %d" % [player.potions, player.potions_max()],
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.6, 1.0, 0.6, 0.9))
-		y += 34.0
-		# 22. Chat: Trank-Sorten – gewählte Sorte, was er dabeihat, laufende Wirkungen
-		if player.has_special_potions() or player.potion_sel != "traenke":
-			var parts := []
-			for k in player.flasks:
-				if player.flasks[k] > 0:
-					parts.append("%s %d" % [player.POTION_NAMES[k].trim_suffix("trank"), player.flasks[k]])
-			var t: String = "Gewählt: %s" % player.POTION_NAMES[player.potion_sel] + UiStyle.key_hint("2")
-			draw_string(font, Vector2(x, y + 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.85, 0.95, 0.7, 0.9))
-			y += 26.0
-			if not parts.is_empty():
-				draw_string(font, Vector2(x, y + 20), " · ".join(parts), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.85, 0.95, 0.7, 0.8))
-				y += 26.0
-		var fx := []
-		if player.honey_t > 0.0:
-			fx.append("Honig %d s" % ceili(player.honey_t))
-		if player.light_t > 0.0:
-			fx.append("Licht %d s" % ceili(player.light_t))
-		if player.fury_t > 0.0:
-			fx.append("Kampf %d s" % ceili(player.fury_t))
-		if not fx.is_empty():
-			draw_string(font, Vector2(x, y + 20), " · ".join(fx), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1.0, 0.85, 0.4, 0.95))
-			y += 26.0
 	# Stufe und Erfahrung stehen jetzt direkt über der Skill-Leiste (Wunsch Max)
 	var load_txt := "Trage %d/%d" % [player.carry_total(), Config.carry_capacity]
 	if player.carry_total() > 0:
@@ -577,7 +551,7 @@ func _draw_bar_at(font: Font, x: float, y: float, w: float, label: String, frac:
 	draw_rect(Rect2(x, by, w, 22), Color(1, 1, 1, 0.35), false, 2.0)
 
 
-## Wegweiser am Bildschirmrand: zum Tor (orange) und zum Leuchtfeuer (blau),
+## Wegweiser am Bildschirmrand: zum Tor (orange),
 ## wenn sie gerade nicht im Bild sind und der Hüter draußen ist.
 func _draw_pointers(font: Font) -> void:
 	if not player.is_alive():
@@ -593,9 +567,6 @@ func _draw_pointers(font: Font) -> void:
 	if player.global_position.z > -11.0:
 		return
 	_pointer(font, cam, Vector3(0, 0, -12), "Tor", Color(1, 0.7, 0.3))
-	var beacon := get_tree().get_first_node_in_group("beacon")
-	if beacon and beacon.lit:
-		_pointer(font, cam, beacon.global_position, "Leuchtfeuer", Color(0.6, 0.8, 1.0))
 	for t in get_tree().get_nodes_in_group("torches"):
 		if t.under_attack():
 			_pointer(font, cam, t.global_position, "Fackel!", Color(1, 0.35, 0.25))

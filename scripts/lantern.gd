@@ -51,11 +51,9 @@ func fraction() -> float:
 ## Aktueller Lichtradius in Metern (für Gegner, HUD usw.)
 func get_light_radius() -> float:
 	var p: Node = owner   # der Held (Laterne hängt am Modell)
-	var k: float = 1.0 + (Config.talent_shine * p.talent("schein") if p and p.has_method("talent") else 0.0)   # Talent „Heller Schein“
+	var k := 1.0
 	if p and p.has_method("rune_stat"):
 		k += p.rune_stat("shine")   # Rune „Morgen“
-	if p and p.has_method("light_potion_mult"):
-		k *= p.light_potion_mult()   # Lichttrank (22. Chat)
 	if p and p.has_method("torch_light_mult"):
 		k *= p.torch_light_mult()   # Fackelträger (20. Chat)
 	if p and "on_tower" in p and p.on_tower != null:
@@ -97,7 +95,7 @@ func _process(delta: float) -> void:
 	DebugOverlay.watch("Laterne", "%d s · Radius %.1f m%s" % [int(fuel), r, " · füllt auf" if refilling else ""])
 
 
-## Brenndauer: Grundwert + Bonus-Karte + Talent „Langer Docht“ (beim Held, siehe player.lantern_max()).
+## Brenndauer: Grundwert + Bonus-Karte + Runen (beim Held, siehe player.lantern_max()).
 func _max() -> float:
 	var p := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
 	return p.lantern_max() if p and p.has_method("lantern_max") else Config.lantern_burn_time

@@ -188,7 +188,7 @@ func _talisman_section() -> Control:
 	col.add_child(UiStyle.label("Talismane (%d / %d angelegt)" % [player.equipped.size(), Config.talisman_slots],
 			30, Color(1, 0.85, 0.55)))
 	if player.talismans.is_empty():
-		col.add_child(UiStyle.label("Noch keine gefunden – Schreine draußen im Dunkeln, Verlorene und der Hauptmann tragen welche.",
+		col.add_child(UiStyle.label("Noch keine gefunden – Bosse lassen manchmal einen fallen.",
 				22, Color(1, 1, 1, 0.45)))
 		return col
 	for id in player.talismans:

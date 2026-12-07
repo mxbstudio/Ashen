@@ -13,7 +13,6 @@ const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mi
 @export var player: Node3D
 @export var fortress: Node3D
 @export var siege: Node
-@export var beacon: Node3D
 
 var play_time := 0.0               # Sekunden gespielte Zeit (nur für die Anzeige)
 var enabled := false               # erst nach der Wahl im Startfenster speichern
@@ -89,15 +88,14 @@ func _collect() -> Dictionary:
 		"version": VERSION,
 		"time": play_time,
 		"player": {
-			"pos": [p.x, p.z], "health": player.health, "potions": player.potions,
-			"flasks": player.flasks.duplicate(), "potion_sel": player.potion_sel,
+			"pos": [p.x, p.z], "health": player.health,
 			"xp": player.xp, "level": player.level, "carry": player.carry,
 			"fuel": player.lantern.fuel,
 			"slots": Array(bar.slots), "stash": Array(bar.stash), "levels": bar.levels,
 			"branches": bar.branches, "madness": player.madness.value, "bar_on": bar.active,
 			"talismans": Array(player.talismans), "equipped": Array(player.equipped),
-			"talent_points": player.talent_points, "talents": player.talents, "gear": player.gear.keys(),
-			"bonus": [player.bonus_hp, player.bonus_wick, player.bonus_potions],
+			"gear": player.gear.keys(),
+			"bonus": [player.bonus_hp, player.bonus_wick],
 			"runes": player.runes.duplicate(), "sockets": player.sockets.duplicate(true), "words": player.words.duplicate(),
 		},
 		"fort": {
@@ -121,15 +119,12 @@ func _collect() -> Dictionary:
 			"arrow_piles": get_tree().get_nodes_in_group("arrow_piles").filter(func(p): return not p.is_queued_for_deletion()).map(
 					func(p): return [p.global_position.x, p.global_position.z, p.output.get("pfeile", 0.0)]),
 		},
-		"shrines": get_tree().get_nodes_in_group("shrines").map(func(sh): return sh.opened),
-		"rune_stones": get_tree().get_nodes_in_group("rune_stones").map(func(st): return st.ready_day),
 		"rune_pickups": get_tree().get_nodes_in_group("rune_pickups").filter(func(rp): return not rp.is_queued_for_deletion()).map(
 				func(rp): return [rp.rune_id, rp.global_position.x, rp.global_position.z]),
 		"depots": get_tree().get_nodes_in_group("depots").filter(func(dp): return dp.zone_id != "").map(
 				func(dp): return [dp.zone_id, dp.stock]),
 		"event_t": get_tree().get_first_node_in_group("events").time_left,
 		"torches": {},
-		"beacon": beacon.lit,
 		"forest": get_tree().get_first_node_in_group("forest").save_data(),
 		"food_spots": get_tree().get_nodes_in_group("resources").map(func(r): return [r.amount, r._regrow]),
 		"rocks": get_tree().get_nodes_in_group("rocks").map(func(r): return [r.amount, r._regrow]),
@@ -151,9 +146,6 @@ func _collect() -> Dictionary:
 			e["cells"] = [b.cells.x, b.cells.y]
 			e["cell_state"] = b.cell_state.duplicate()
 			e["cell_t"] = b.cell_t.duplicate()
-			e["cell_mist"] = b.cell_mist.duplicate()
-		if b.is_trap(b.kind):
-			d["fort"]["buildings"].back()["trap"] = b.trap_charges
 	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
 	for r in fortress.residents:
 		var c: Dictionary = r.carried()
@@ -210,8 +202,6 @@ func apply(d: Dictionary) -> void:
 
 
 func _apply_world(d: Dictionary) -> void:
-	if d.get("beacon", false) and not beacon.lit:
-		beacon._light_up(true)
 	var torches: Dictionary = d.get("torches", {})
 	for t in get_tree().get_nodes_in_group("torches"):
 		if torches.has(t.zone_id):
@@ -251,21 +241,11 @@ func _apply_world(d: Dictionary) -> void:
 		t.built = true
 		t.fuel = float(e[2])
 		t._update_visuals()
-	var stones: Array = d.get("rune_stones", [])
-	var stone_nodes := get_tree().get_nodes_in_group("rune_stones")
-	if stones.size() <= stone_nodes.size():
-		for i in stones.size():
-			stone_nodes[i].ready_day = int(stones[i])
 	for rp in get_tree().get_nodes_in_group("rune_pickups"):
 		rp.queue_free()
 	for e in d.get("rune_pickups", []):
 		if e is Array and e.size() >= 3 and RuneData.DEFS.has(str(e[0])):
 			RuneDrops.spawn_pickup(get_tree().current_scene, str(e[0]), Vector3(float(e[1]), 0, float(e[2])))
-	var shrines: Array = d.get("shrines", [])
-	var shrine_nodes := get_tree().get_nodes_in_group("shrines")
-	if shrines.size() <= shrine_nodes.size():
-		for i in shrines.size():
-			shrine_nodes[i].set_opened(bool(shrines[i]))
 	for e in d.get("depots", []):
 		for dp in get_tree().get_nodes_in_group("depots"):
 			if dp.zone_id != "" and dp.zone_id == str(e[0]):
@@ -317,8 +297,6 @@ func _apply_fortress(f: Dictionary) -> void:
 			var an: Dictionary = fortress.TROOPS[i].get("animals", {})
 			for k in an:
 				fortress.herd[k] = fortress.herd.get(k, 0) + int(an[k])
-		if fortress.troops_arrived >= fortress.TROOPS.size() and fortress.amount("pflug") < 1.0:
-			fortress.add_good("pflug", 1.0)
 	fortress.sheep_came = bool(f.get("sheep_came", false))
 	var fe: Array = f.get("feast", [false, 0.0, 0.0, 0])   # Stufe 8: Dorffest
 	fortress.feast_planned = bool(fe[0])
@@ -465,9 +443,6 @@ func _apply_buildings(saved) -> void:
 		if b.kind == "outpost" and int(e.get("v", 1)) < 2:
 			b.wanted = b.capacity()   # 16. Chat: früher passte nur 1 Turmwache hinauf, jetzt 3 – alte Stände einmal auffüllen
 		b.progress = float(e.get("progress", 0.0))
-		if e.has("trap") and b.built:
-			b.trap_charges = int(e["trap"])   # 18. Chat: Zustand der Falle
-			b._show_trap()
 		for k in e.get("output", {}):
 			b.output[str(k)] = float(e["output"][k])
 		for k in e.get("input", {}):
@@ -477,11 +452,9 @@ func _apply_buildings(saved) -> void:
 		if b.has_cells():
 			var st: Array = e.get("cell_state", [])
 			var tt: Array = e.get("cell_t", [])
-			var mm: Array = e.get("cell_mist", [])
 			for i in mini(st.size(), b.cell_state.size()):
 				b.cell_state[i] = int(st[i])
 				b.cell_t[i] = float(tt[i]) if i < tt.size() else 0.0
-				b.cell_mist[i] = int(mm[i]) if i < mm.size() else 0
 			b.grow(0.0)
 		b.update_label()
 
@@ -490,25 +463,8 @@ func _apply_player(p: Dictionary) -> void:
 	var pos: Array = p.get("pos", [0.0, 2.5])
 	player.global_position = Vector3(float(pos[0]), 0, float(pos[1]))
 	player.health = float(p.get("health", player.health))
-	player.potions = int(p.get("potions", player.potions))
-	var fl: Dictionary = p.get("flasks", {})   # 22. Chat: Trank-Sorten
-	for k in player.flasks:
-		player.flasks[k] = int(fl.get(k, 0))
-	player.potion_sel = str(p.get("potion_sel", "traenke"))
-	if not player.potion_sel in player.POTION_KINDS:
-		player.potion_sel = "traenke"
 	player.xp = int(p.get("xp", 0))
 	player.level = int(p.get("level", 1))
-	# Talentbaum (2.12.): ältere Stände bekommen die Punkte ihrer bisherigen Stufen nachträglich
-	player.talent_points = int(p.get("talent_points", player.level - 1))
-	player.talents = {}
-	var tl: Dictionary = p.get("talents", {})
-	for k in tl:
-		player.talents[str(k)] = int(tl[k])
-	if not Config.potions_enabled and player.talents.has("trank"):
-		# Tränke vorerst aus: Punkte in „Heilkunde“ gibt es zurück
-		player.talent_points += int(player.talents["trank"])
-		player.talents.erase("trank")
 	player.gear = {}
 	if p.has("gear"):
 		for s in p["gear"]:
@@ -548,7 +504,6 @@ func _apply_player(p: Dictionary) -> void:
 	var bo: Array = p.get("bonus", [0.0, 0.0, 0])
 	player.bonus_hp = float(bo[0])
 	player.bonus_wick = float(bo[1])
-	player.bonus_potions = int(bo[2])
 	player.lantern.fuel = float(p.get("fuel", player.lantern.fuel))
 	var carry: Dictionary = p.get("carry", {})
 	player.carry = {"wood": int(carry.get("wood", 0)), "food": int(carry.get("food", 0)),

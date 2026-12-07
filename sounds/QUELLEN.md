@@ -14,7 +14,6 @@ Welcher Kandidat im Spiel läuft und wie laut, stellt man im Spiel ein: Knopf **
 |---|---|---|---|
 | `bell_1.ogg` | ESM_Horror_Game_Award_Bell_Dark_Tone_1.wav | Epic Stock Media | `58cf9885-4d9e-4d75-b8d6-576619faa95a` |
 | `omen_1.ogg` (früher Kandidat 3) | ESM_Horror_Game_Foley_Nature_Thunder_Deep_Rumble_1_Approaching_Distant.wav | Epic Stock Media | `c3d69f45-16a9-4744-95ae-47f0f737ee64` |
-| `bark_1.ogg` (früher Kandidat 3) | ESM_Dog_Bark_2_Organic_Element_Sound_Source_Animal_Creature_Medium_Size_Hunting_Small_Game_Pup.wav | Epic Stock Media | `7ed1de8d-e6e2-4ca7-a83d-926b4505a5d5` |
 | `hit_1.ogg` | ESM_Sword_Kill_4_Sound_FX_Military_Gore_Blood.wav | Epic Stock Media | `9419370a-cc54-4e67-83be-78c6b19a828b` |
 | `swing_1.ogg` | BladeSwingWhoosh_BW.54375.wav | Blastwave FX | `830c61ac-1cf6-4e18-9e2f-c0770648bee0` |
 | `shoot_1.ogg` | ESM_TDG_FX_tower_one_shot_attack_arrow_shot_wood_bow_02.wav | Epic Stock Media | `7fcbb3e8-be6e-475e-aed3-40bbed0356b9` |
@@ -70,9 +69,7 @@ noch hier (`<klang>_1.ogg`), die anderen sind gelöscht.
 | `drums_1.ogg` | MNT_SLA_75_drums_daoli_toms_march_death_suspense.wav | Montage by Splice | `baf5d6f4-e51d-492b-8f62-98e45403801c` |
 | `dust_1.ogg` | ESM_EMWI_FX_whoosh_earth_fine_grainy_dirt_debris_short_bright_04.wav | Epic Stock Media | `c2899072-0b35-4516-906f-8ad8f32c916b` |
 | `sling_1.ogg` (früher Kandidat 2) | ESM_EMWI_FX_whoosh_stone_boulder_throw_spell_cast_release_debris_09.wav | Epic Stock Media | `fdfe7b0b-1191-442f-aec1-b1c3f3e610ec` |
-| `ladder_1.ogg` (früher Kandidat 2) | WoodPaletteDrop_BW.60571.wav | Blastwave FX | `5cc2d67e-c93a-4a9f-bd41-cf90852084bc` |
 | `roar_1.ogg` (früher Kandidat 2) | BRS_Abominog_Roar_Deep_Snarl.wav | Big Room Sound | `ff47f4fa-6e57-442a-8466-13527c1dbd8a` |
-| `trap_1.ogg` (früher Kandidat 2) | ESM_QG_FX_mechanism_snap_hinge_shut_metal_01.wav | Epic Stock Media | `3fe2733d-0568-4400-9cd2-368d777b6a44` |
 | `shimmer_1.ogg` | ESM_Builder_Game_Magic_Buff_Shield_5_Fantasy_Airy_Accent_Hit_Stab_Impact_Spell_Sparkle.wav | Epic Stock Media | `11b79376-b5e1-4170-9bab-1c3bdbc90388` |
 | `chain_1.ogg` | SPLC-3432_FX_Oneshot_Small_Metal_Chain_Rattle.wav | PSE: The Producer's Library | `2ccc6692-9d73-4771-b345-783e0206d1c0` |
 | `blast_1.ogg` (früher Kandidat 3) | ESM_TDG_FX_skill_one_shot_fire_ball_whoosh_explode_hit_cloth_04.wav | Epic Stock Media | `c964e0ee-a3cf-4327-a7f2-91b2ff5a1269` |
@@ -80,5 +77,4 @@ noch hier (`<klang>_1.ogg`), die anderen sind gelöscht.
 | `anvil_1.ogg` | MetalStrikeHitRing_SFXB.238.wav | Blastwave FX | `32cce266-0e5b-4739-a2bd-5477d70f3c8b` |
 | `rooster_1.ogg` (früher Kandidat 2) | FF_ES_foley_rooster_morning.wav | Field & Foley | `c6805f0c-c264-4951-a4b6-b9b34fa7bb7c` |
 | `howl_1.ogg` (früher Kandidat 3) | FF_HFFX_sfx_creature_howl_brown.wav | Field & Foley | `d335c158-224d-493a-a674-5df9348a2cd6` |
-| `drink_1.ogg` | ESM_HG_Cinematic_FX_collect_game_item_simple_potion_consume_04.wav | Epic Stock Media | `f63cd295-e1b2-4d2f-b6c8-0a585cb211fa` |
 | `whisper_1.ogg` (früher Kandidat 3) | Soundiron_Sick2_Ambience_Evp_11.wav | Soundiron | `df935e15-8250-4945-9f7a-abd7c1d5cc3d` |

@@ -10,7 +10,6 @@ extends Control
 const BONI := {
 	"b_health": {"name": "Zähigkeit", "desc": "+15 maximales Leben"},
 	"b_wick": {"name": "Langer Docht", "desc": "+20 s Laternen-Brenndauer"},
-	"b_flask": {"name": "Feldflasche", "desc": "+1 Trank"},
 }
 
 var _queue: Array[int] = []      # noch offene Stufenaufstiege
@@ -85,8 +84,6 @@ func _pick_options() -> Array[String]:
 	var boni := BONI.keys()
 	boni.shuffle()
 	for b in boni:
-		if b == "b_flask" and not player.potions_on():
-			continue   # Tränke erst mit dem Alchemisten
 		if out.size() < 3:
 			out.append(b)
 	return out
@@ -126,9 +123,6 @@ func _choose(id: String) -> void:
 		"b_wick":
 			player.bonus_wick += 20.0
 			player.lantern.fuel += 20.0
-		"b_flask":
-			player.bonus_potions += 1
-			player.potions += 1
 		_:
 			if id.begins_with("up:"):
 				var sid := id.substr(3)

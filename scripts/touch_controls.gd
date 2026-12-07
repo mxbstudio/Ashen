@@ -1,6 +1,6 @@
 ## Touch-Steuerung fürs Handy:
 ## - untere Bildschirmhälfte: Joystick erscheint dort, wo der Daumen aufsetzt
-## - rechts unten: großer Dash-Knopf, darüber der Trank-Knopf, links daneben „Leiste“ (Normal → Dauer → Aus)
+## - rechts unten: großer Dash-Knopf, links daneben „Angriff“ (Normal → Dauer → Aus)
 ## Die Eingaben werden als ganz normale "Aktionen" weitergegeben (wie Tasten),
 ## deshalb funktionieren Touch und Tastatur gleich.
 extends Control
@@ -10,8 +10,8 @@ const IDLE_ALPHA := 0.35
 var _joy_index := -1
 var _joy_center := Vector2.ZERO
 var _joy_vec := Vector2.ZERO
-var _button_touch := {}     # Touch-Nummer -> Aktion ("dash"/"potion")
-var _pressed := {"dash": false, "potion": false, "auto": false, "ult": false, "potsel": false}
+var _button_touch := {}     # Touch-Nummer -> Aktion ("dash"/"auto"/"ult")
+var _pressed := {"dash": false, "auto": false, "ult": false}
 
 
 func _ready() -> void:
@@ -27,15 +27,8 @@ func button_center(action: String) -> Vector2:
 	match action:
 		"dash":
 			return Vector2(right - r - 40, s.y - r - 40)
-		"potion":
-			return Vector2(right - r - 40 - r * 2.0, s.y - r * 0.7 - 30)
-		"potsel":
-			# 22. Chat: kleiner Knopf über dem Trank – Sorte wechseln
-			return Vector2(right - r - 40 - r * 2.0, s.y - r * 0.7 - 30 - r * 1.25)
 		"auto":
-			# links neben dem Trank (ohne Trank-Knopf auf dessen Platz)
-			var shift := r * 1.6 if actions().has("potion") else 0.0
-			return Vector2(right - r - 40 - r * 2.0 - shift, s.y - r * 0.7 - 30)
+			return Vector2(right - r - 40 - r * 2.0, s.y - r * 0.7 - 30)
 		"ult":
 			# Ultimate „Morgengrauen“ (20. Chat): rechts unter den Zoom-Knöpfen (zoom_buttons.gd) – dort deckt er
 			# weder die Skill-Leiste noch den Joystick zu (Max, Handy-Bild #207)
@@ -44,14 +37,12 @@ func button_center(action: String) -> Vector2:
 	return Vector2.ZERO
 
 
-## Runde Knöpfe rechts unten (Trank nur, wenn es Tränke gibt).
+## Runde Knöpfe rechts unten (28. Chat: Trank-Knöpfe entfernt).
 func actions() -> Array:
 	var pl := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
-	var out := ["dash", "potion", "auto"] if pl != null and pl.potions_on() else ["dash", "auto"]
+	var out := ["dash", "auto"]
 	if pl != null and pl.combat.ult_unlocked():
 		out.append("ult")
-	if pl != null and pl.potions_on() and pl.has_special_potions():
-		out.append("potsel")
 	return out
 
 
@@ -71,12 +62,12 @@ func _process(delta: float) -> void:
 			get_tree().call_group("hud", "toast", "Neu: Morgengrauen – runder Knopf rechts unter dem Zoom (Taste U)", 6.0)
 		_n_actions = n
 		queue_redraw()
-	elif actions().has("ult") or actions().has("potion"):
-		queue_redraw()   # Abklingzeit bzw. gewählte Trank-Sorte anzeigen
+	elif actions().has("ult"):
+		queue_redraw()   # Abklingzeit anzeigen
 
 
 func button_radius(action: String) -> float:
-	return Config.button_radius * (1.0 if action == "dash" else (0.6 if action == "ult" else (0.42 if action == "potsel" else 0.7)))
+	return Config.button_radius * (1.0 if action == "dash" else (0.6 if action == "ult" else 0.7))
 
 
 func _input(event: InputEvent) -> void:
@@ -91,12 +82,12 @@ func _input(event: InputEvent) -> void:
 
 ## Alle gedrückten Eingaben loslassen (z. B. bevor ein Menü das Spiel pausiert).
 func reset() -> void:
-	for a in ["dash", "potion", "move_left", "move_right", "move_up", "move_down"]:
+	for a in ["dash", "move_left", "move_right", "move_up", "move_down"]:
 		Input.action_release(a)
 	_joy_index = -1
 	_joy_vec = Vector2.ZERO
 	_button_touch.clear()
-	_pressed = {"dash": false, "potion": false, "auto": false}
+	_pressed = {"dash": false, "auto": false, "ult": false}
 	queue_redraw()
 
 
@@ -115,13 +106,6 @@ func _on_touch_down(index: int, pos: Vector2) -> void:
 		if pos.distance_to(button_center(action)) <= button_radius(action) * 1.2:
 			if action == "ult":
 				_fire_ult()
-				get_viewport().set_input_as_handled()
-				return
-			if action == "potsel":
-				var pl := get_tree().get_first_node_in_group("player")
-				if pl:
-					pl.cycle_potion()
-				queue_redraw()
 				get_viewport().set_input_as_handled()
 				return
 			if action == "auto":
@@ -234,13 +218,7 @@ func _draw() -> void:
 		var br := button_radius(action)
 		var a := 0.75 if _pressed[action] else IDLE_ALPHA
 		var col := Color(1, 0.75, 0.4, a) if action == "dash" else Color(0.6, 0.9, 0.6, a)
-		var label := "Dash" if action == "dash" else "Trank"
-		if action == "potion" or action == "potsel":
-			var pp := get_tree().get_first_node_in_group("player")
-			if pp and action == "potion":
-				label = {"traenke": "Trank", "honigtrank": "Honig", "lichttrank": "Licht", "kampftrank": "Kampf"}[pp.potion_sel]
-			elif action == "potsel":
-				label = "Wahl"
+		var label := "Dash"
 		if action == "ult":
 			var pl := get_tree().get_first_node_in_group("player")
 			var cd: float = pl.combat.ult_cooldown_left() if pl else 0.0
@@ -254,7 +232,7 @@ func _draw() -> void:
 			label = "Angriff\n" + m
 		draw_circle(c, br, Color(col, a * 0.5))
 		draw_arc(c, br, 0, TAU, 48, col, 3.0)
-		var fs := 30 if action == "dash" else (18 if action == "potsel" else 24)
+		var fs := 30 if action == "dash" else 24
 		var ts := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 		if action == "auto" or (action == "ult" and label.contains("\n")):
 			fs = 20 if action == "auto" else 17
@@ -264,7 +242,7 @@ func _draw() -> void:
 		else:
 			draw_string(font, c + Vector2(-ts.x / 2.0, ts.y / 4.0), label,
 					HORIZONTAL_ALIGNMENT_CENTER, -1, fs, Color(1, 1, 1, 0.85))
-		var hint := UiStyle.key_hint({"dash": "Leertaste", "potion": "1", "auto": "V", "ult": "U", "potsel": "2"}[action]).strip_edges()
+		var hint := UiStyle.key_hint({"dash": "Leertaste", "auto": "V", "ult": "U"}[action]).strip_edges()
 		if hint != "":
 			var hs := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_CENTER, -1, 16)
 			var hy := (br + 18.0) if action == "auto" or action == "ult" else (ts.y / 4.0 + 24)
