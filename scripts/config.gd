@@ -332,6 +332,16 @@ var grave_visit_mood := 4.0         # … und Stimmung +
 var cost_guardhouse := 10           # Holz
 var cost_guardhouse_stone := 4
 var patrol_per_level := 2           # Plätze je Stufe der Wachstube
+# Heilerstube (27. Chat, Wunsch Max): bildet Bewohner zu Heilern aus; sie laufen mit der Patrouille und heilen
+var cost_infirmary := 10            # Holz
+var cost_infirmary_stone := 4
+var healer_places := 2              # Heiler je Stufe
+var healer_train := 1               # so weit (Stufe „Heilen“) wird erst in der Heilerstube geübt, dann geht er los
+var healer_amount := 6.0            # Leben je Heilung (+15 % je Stufe „Heilen“)
+var healer_interval := 2.0          # s zwischen zwei Heilungen
+var healer_range := 3.0             # m – so nah muss er am Verletzten sein
+var healer_seek := 14.0             # m – so weit sucht er Verletzte (läuft hin)
+var healer_follow := 3.0            # m – so dicht folgt er der Patrouille
 var patrol_sight := 12.0            # m: so weit sehen sie Gegner
 var patrol_spear_damage := 5.0      # Speerstich (× Kampftraining)
 var patrol_stab_interval := 1.6     # s zwischen zwei Stichen (× Angriffstempo)
@@ -514,9 +524,11 @@ var siege_march_spread := 35.0     # Grad – so weit seitlich vom Tor kann ein 
 var siege_march_speed := 0.85      # Marschtempo × Tempo des langsamsten im Trupp
 var siege_charge_dist := 12.0      # m vor dem Tor lösen sich die Reihen und alle stürmen los (auch sobald einer getroffen wird)
 var siege_column := true           # 27. Chat (Max): ein langer Belagerungszug statt vieler kleiner Trupps (aus = Trupps)
-var siege_column_max := 30         # so viele Angreifer gleichzeitig im Zug (sonst max_enemies; Leistung am Handy!)
-var siege_column_width := 3        # Angreifer je Reihe im Zug
-var siege_column_spread := 12.0    # Grad – so weit seitlich vom Tor kann der Zug herkommen
+var siege_forms := false           # 27. Chat (Max): Angriffsformen (Zange, Plünderzug, Jagd, Ramm, Schwarm) erstmal aus – immer der große Hauptzug
+var siege_column_max := 40         # so viele Angreifer gleichzeitig im Zug (sonst max_enemies; Leistung am Handy!)
+var siege_column_width := 2        # Angreifer je Reihe im Zug
+var siege_column_gap := 2.4         # m Lücke zwischen zwei Reihen im Zug (27. Chat: länger gezogen, vorher 1,2)
+var siege_column_spread := 0.0    # Grad – so weit seitlich vom Tor kann der Zug herkommen
 var siege_torch_share := 0.25      # 27. Chat: so viele Belagerer tragen eine Fackel (0 = keiner)
 var siege_torch_radius := 4.0      # m Lichtkreis einer Fackel
 var siege_torch_burn := 8.0        # s – so lange brennt eine fallen gelassene Fackel noch
@@ -763,8 +775,7 @@ var lost_reach := 2.4              # m
 
 # Gegner im Gelände
 var wall_fade_alpha := 0.45       # 27. Chat (Max: „etwas störend“): so durchsichtig wird die Mauer vor dem Helden (1 = nie, vorher 0,18)
-var wall_fade_width := 8.0         # m – nur Mauerstücke so nah (seitlich) an der verdeckten Stelle (vorher 15)
-var wall_fade_near := 14.0         # m – nur wenn der Held höchstens so weit vor der Mauer steht (vorher 26)
+var wall_fade_width := 6.0         # m – nur Mauerstücke so nah (seitlich) an der verdeckten Stelle (vorher 15)
 var max_enemies := 16              # mehr gleichzeitig nicht (Leistung im Browser)
 var spawn_interval := 3.0          # s zwischen zwei Nachschüben
 var spawn_min_distance := 14.0     # m – erscheinen nie näher am Hüter

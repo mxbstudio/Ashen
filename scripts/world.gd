@@ -336,14 +336,25 @@ func _process(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 		if _player == null:
 			return
+	# 27. Chat (Max): nur durchsichtig, wenn die Mauer den Helden wirklich verdeckt – Blick von seinem Kopf zur Kamera
+	# schneidet die Mauer unterhalb der Zinnen. Dann nur die Stücke um diese Stelle.
 	var p := _player.global_position
-	var on_tower: bool = "on_tower" in _player and _player.on_tower != null
-	var behind := p.z < WALL_Z + WALL_THICK / 2.0 + 0.5 or on_tower
-	var hit_x := p.x + maxf(WALL_Z - p.z, 0.0)
+	var hidden := false
+	var hit_x := 0.0
+	var cam := get_viewport().get_camera_3d()
+	if cam and p.z < WALL_Z - WALL_THICK / 2.0:
+		var head := p + Vector3(0, 1.9, 0)
+		var dir: Vector3 = cam.global_transform.basis.z if cam.projection == Camera3D.PROJECTION_ORTHOGONAL \
+				else cam.global_position - head
+		if dir.z > 0.001:
+			var t := (WALL_Z - WALL_THICK / 2.0 - head.z) / dir.z
+			var y := head.y + dir.y * t
+			hit_x = head.x + dir.x * t
+			hidden = y < WALL_HEIGHT + 0.6 and absf(hit_x) < 400.0
 	for e in _wall_segs:
 		var m: StandardMaterial3D = e[0]
 		var goal := 1.0
-		if behind and absf(e[1] - hit_x) < Config.wall_fade_width and p.z > WALL_Z - Config.wall_fade_near:
+		if hidden and absf(e[1] - hit_x) < Config.wall_fade_width:
 			goal = clampf(Config.wall_fade_alpha, 0.05, 1.0)   # 27. Chat: weniger durchsichtig, schmaler (Max)
 		var a := move_toward(m.albedo_color.a, goal, delta * 3.0)
 		if a == m.albedo_color.a:

@@ -309,7 +309,7 @@ func _new_squad(column := false):
 	if column:   # 27. Chat: langer Zug – fast gerade von vorn, damit das Ende des Zugs noch auf der Karte liegt
 		sq.column = true
 		sq.per_row_fix = Config.siege_column_width
-		sq.row_gap = 1.1
+		sq.row_gap = Config.siege_column_gap
 		sq.center = _dark_spot(_column_pick)
 		sq.goal = g + Vector3(0, 0, -2.0)
 		sq.charge_dist = Config.siege_charge_dist
@@ -320,9 +320,12 @@ func _new_squad(column := false):
 		sq.goal = Vector3(_zange_side * 7.0, 0, -17.0)
 		sq.charge_dist = 16.0   # dann einzeln an der Mauer entlang, vorbei an den Wachtürmen (wie bisher)
 	else:
-		sq.center = _dark_spot(_front_pick)
+		sq.center = _dark_spot(_column_pick if Config.siege_column else _front_pick)   # 27. Chat: Nachschub auf demselben Weg
 		sq.goal = g + Vector3(0, 0, -2.0)
 		sq.charge_dist = Config.siege_charge_dist
+		if Config.siege_column:
+			sq.per_row_fix = Config.siege_column_width
+			sq.row_gap = Config.siege_column_gap
 	return sq
 
 
@@ -398,6 +401,8 @@ func _squad_step(delta: float) -> void:
 ## Welche Form kommt heute? Boss-Nächte und die letzte Nacht: immer Sturm. Sonst zufällig unter denen, die schon
 ## dran sind (ab Config.form_*_night), aber nie zweimal dieselbe hintereinander. Config.siege_form_test erzwingt eine.
 func pick_form(night: int) -> String:
+	if not Config.siege_forms:
+		return "sturm"   # 27. Chat (Max): erstmal nur der große Hauptzug
 	if Config.siege_form_test > 0:
 		return FORMS[clampi(Config.siege_form_test - 1, 0, FORMS.size() - 1)]
 	if boss_tier(night) > 0 or night >= Config.nights_to_win:

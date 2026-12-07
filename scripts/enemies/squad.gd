@@ -80,15 +80,34 @@ func step(delta: float) -> void:
 		charging = true
 		return
 	var spd := INF
-	for e in alive:
+	for e in alive.duplicate():
 		# Getroffen oder gereizt (der Held, ein Turm, eine Falle …): die Reihen lösen sich, alle stürmen los
 		if e.hp < e.max_hp - 0.01 or e.get("_provoked_t") > 0.0:
+			if column:
+				e.squad = null   # 27. Chat: im langen Zug stürmt nur, wer getroffen wurde – der Zug marschiert weiter
+				continue
 			charge()
 			return
 		spd = minf(spd, e.speed)
+	if spd == INF:
+		charging = true
+		return
 	var to := goal - center
 	to.y = 0.0
-	if to.length() <= charge_dist or age > Config.siege_march_max * (2.0 if column else 1.0):
+	if column:
+		# 27. Chat: langer Zug – jede Reihe löst sich erst, wenn sie selbst nah genug am Tor ist; der Rest marschiert weiter
+		if age > Config.siege_march_max * 3.0:
+			charge()
+			return
+		for e in alive:
+			if e.squad == self and (slot(e) - goal).length() <= charge_dist:
+				e.squad = null
+		if to.length() > charge_dist:
+			heading = heading.lerp(to.normalized(), clampf(delta * 1.5, 0.0, 1.0)).normalized()
+		vel = heading * spd * Config.siege_march_speed
+		center += vel * delta
+		return
+	if to.length() <= charge_dist or age > Config.siege_march_max:
 		charge()
 		return
 	heading = heading.lerp(to.normalized(), clampf(delta * 1.5, 0.0, 1.0)).normalized()
