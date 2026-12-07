@@ -20,7 +20,7 @@ spielbar unter `/v06/`).
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Geplant für den 31. Chat: Max' Rückmeldung zu den Wünschen aus dem 30. Chat** (Build siehe unten), dann Blender-Modelle.
+**Geplant für den 31. Chat: Max' Rückmeldung zu den Wünschen aus dem 30. Chat** (Build #254, gleiches Spiel ab #255), dann Blender-Modelle.
 - **Zuerst Max fragen**, wie Maus-Blick, Tor-Licht, Palisade, Hover-Texte und der hellere Tag wirken – vor allem:
   Palisade-Kosten/Leben passend? Halten Palisaden zu lange oder zu kurz? Gegner, die sich verlaufen?
 - Danach: Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; `tools/blender/`).
