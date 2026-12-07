@@ -135,6 +135,12 @@ func _process(_delta: float) -> void:
 	if _error_count > 0:
 		txt += " · %d Fehler" % _error_count
 	if _details:
+		# 31. Chat (FPS-Suche): wie groß wird gezeichnet, wie lange rechnen die Skripte, wie viele Zeichenaufrufe?
+		# Viel Zeit im Bild, aber wenig für Skripte -> die Grafikkarte bremst (Auflösung senken hilft).
+		var vp := get_viewport()
+		txt += "\nBild %d×%d · 3D %d %% · Skripte %.1f ms · Zeichenaufrufe %d" % [vp.size.x, vp.size.y,
+				roundi(vp.scaling_3d_scale * 100.0), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
 		for k in _watched:
 			txt += "\n%s: %s" % [k, str(_watched[k])]
 	elif _watched.has("Leistungstest"):

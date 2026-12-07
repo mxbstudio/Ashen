@@ -228,6 +228,7 @@ func change_kind(k: String) -> void:
 		_house = null
 	_build_house()
 	_add_flag()
+	_merge_parts()
 	Sfx.play_at("gate", global_position, 0.0, 0.0)
 	_update_label()
 
@@ -632,6 +633,8 @@ func material_fraction() -> float:
 func has_site_work() -> bool:
 	if built:
 		return false
+	if kind == "palisade" and _obstacle() != null:
+		return true   # 31. Chat: erst roden – geht schon, bevor das Holz da ist
 	if materials_complete():
 		return progress < site_seconds()
 	return progress < site_seconds() * material_fraction() - 0.05
@@ -639,6 +642,8 @@ func has_site_work() -> bool:
 
 ## Ein Bewohner baut: amount Sekunden Arbeit. true = fertig.
 func add_work(amount: float) -> bool:
+	if kind == "palisade" and not built and _clear_work(amount):
+		return false
 	if built or material_fraction() <= 0.0:
 		return false
 	progress = minf(progress + amount, site_seconds() * material_fraction())
@@ -981,6 +986,9 @@ func _update_label() -> void:
 		var c := build_cost()
 		if progress > 0.0:
 			t += "\nwird gebaut – %d %%" % roundi(site_fraction() * 100.0)
+		var ob = _obstacle() if kind == "palisade" else null
+		if ob != null:
+			t += "\nerst roden: %s" % ("Fels" if ob is Node else "Baum")
 		if has_site_work() and builders.is_empty():
 			t += "\n(wartet auf Bauleute)"
 		if not materials_complete():
@@ -1100,6 +1108,7 @@ func improve() -> void:
 		_herd.area = Rect2(-1.6, -0.1, 3.2, 1.8)   # der Pferch vor dem Stall
 		_herd.set_animals(animals)
 	_add_flag()
+	_merge_parts()
 	_update_label()
 
 
@@ -1440,6 +1449,11 @@ func _add_prism(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	m.position = pos
 	_house.add_child(m)
 	return m
+
+
+## Die festen Teile des Hauses zu einem Mesh zusammenfassen (31. Chat, FPS) – ohne die, die sich später ändern.
+func _merge_parts() -> void:
+	MeshMerge.merge(_house, _flags + _crops + _plot_marks + ([_outpost_flame] if _outpost_flame else []))
 
 
 func _add_box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
@@ -2566,12 +2580,19 @@ var repairing := false
 const PAL_DIRS := [Vector3(2, 0, 0), Vector3(-2, 0, 0), Vector3(0, 0, 2), Vector3(0, 0, -2)]
 
 
+static var _pal_stake: StandardMaterial3D
+static var _pal_band: StandardMaterial3D
+
+
 func _build_palisade() -> void:
 	_plot.visible = false
-	var stake := StandardMaterial3D.new()
-	stake.albedo_color = Color(0.36, 0.25, 0.15)
-	var band := StandardMaterial3D.new()
-	band.albedo_color = Color(0.24, 0.17, 0.1)
+	if _pal_stake == null:
+		_pal_stake = StandardMaterial3D.new()
+		_pal_stake.albedo_color = Color(0.36, 0.25, 0.15)
+		_pal_band = StandardMaterial3D.new()
+		_pal_band.albedo_color = Color(0.24, 0.17, 0.1)
+	var stake := _pal_stake
+	var band := _pal_band
 	var fort := get_parent()
 	var arms := []
 	for d in PAL_DIRS:
@@ -2603,6 +2624,7 @@ func _build_palisade() -> void:
 	mid.shape = mb
 	mid.position.y = 1.5
 	body.add_child(mid)
+	MeshMerge.merge(_house)   # 31. Chat: ~20 Pfähle -> 2 Zeichenaufrufe
 
 
 ## Ein angespitzter Pfahl (je nach Stelle etwas unterschiedlich hoch).
@@ -2619,6 +2641,47 @@ func _pal_post(p: Vector3, mat: Material) -> void:
 	m.position = p + Vector3(0, h + 0.17, 0)
 	_house.add_child(m)
 	_add_box(Vector3(0.26, h, 0.26), p + Vector3(0, h / 2.0, 0), mat)
+
+
+## Steht auf dem Bauplatz noch ein Baum oder Fels (31. Chat)? Wird höchstens alle 0,5 s neu gesucht.
+var _ob_cache = null
+var _ob_ms := -1000
+var _clear_t := 0.0
+
+
+func _obstacle():
+	var now := Time.get_ticks_msec()
+	if now - _ob_ms > 500:
+		_ob_ms = now
+		var fort := get_parent()
+		_ob_cache = fort.palisade_obstacle(global_position) if fort and fort.has_method("palisade_obstacle") else null
+	if _ob_cache is Node and not is_instance_valid(_ob_cache):
+		_ob_cache = null
+	return _ob_cache
+
+
+## Bauleute roden zuerst, was auf dem Bauplatz steht: je Config.palisade_clear_seconds Arbeit 1 Holz bzw. Stein.
+## Das Holz geht zuerst in die eigene Baustelle, der Rest (und der Stein) ins Lager. true = es wurde gerodet.
+func _clear_work(amount: float) -> bool:
+	var ob = _obstacle()
+	if ob == null:
+		return false
+	_clear_t += amount
+	if _clear_t < Config.palisade_clear_seconds:
+		return true
+	_clear_t = 0.0
+	var forest := get_tree().get_first_node_in_group("forest")
+	var g := "stein" if ob is Node else "holz"
+	if not (ob.take_one() if ob is Node else (forest != null and forest.take_one(ob))):
+		_ob_ms = -1000
+		return true
+	if g == "holz" and site_missing("holz") >= 1.0:
+		input["holz"] = input.get("holz", 0.0) + 1.0
+	else:
+		get_parent().add_good(g, 1)
+	_ob_ms = -1000   # gleich neu nachsehen (Baum weg?)
+	_update_label()
+	return true
 
 
 ## Nachbarn haben sich geändert: Pfähle neu setzen.

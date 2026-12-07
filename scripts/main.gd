@@ -39,6 +39,14 @@ func _ready() -> void:
 	get_tree().call_group("hud", "toast", "Baue im Menü „Bauen“ – zuerst eine Kochstelle (Getreide → Brei), dann eine Holzfällerhütte am Hain.", 7.0)
 
 
+## 31. Chat (FPS): die 3D-Welt in geringerer Auflösung zeichnen (Werte-Menü „Grafik: Auflösung 3D“) – Bedienung und
+## Schrift bleiben scharf. Spart vor allem bei großen Bildschirmen (die Dunkelheit wird für jeden Bildpunkt gerechnet).
+func _process(_delta: float) -> void:
+	var s := clampf(Config.render_scale, 0.3, 1.0)
+	if get_viewport().scaling_3d_scale != s:
+		get_viewport().scaling_3d_scale = s
+
+
 func _spawn_boss() -> void:
 	var boss: EnemyBase = BossScript.new()
 	boss.player = player

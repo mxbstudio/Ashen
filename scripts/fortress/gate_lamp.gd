@@ -50,6 +50,7 @@ func _ready() -> void:
 		l.position = Vector3(0, 3.5, z)
 		add_child(l)
 		_lights.append(l)
+	MeshMerge.merge(self, _flames)   # 31. Chat (FPS): Schalen und Halter zu einem Mesh
 	Lights.register(self)
 
 

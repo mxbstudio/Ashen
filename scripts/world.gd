@@ -47,6 +47,10 @@ func _ready() -> void:
 	_make_torches()
 	_make_depots()
 	_make_obstacles()
+	# 31. Chat (FPS): Mauerstücke, Tortürme und Ruinen bestehen aus vielen Kästen – je Stück zu einem Mesh zusammenfassen
+	for c in get_children():
+		if c is Node3D and not c is VisualInstance3D and c.get_script() == null:
+			MeshMerge.merge(c)
 
 
 ## Lagerplatz neben der Fackel jeder Zone – für Sammler und Karren.

@@ -1754,9 +1754,43 @@ func remove_palisade(b: Node3D) -> void:
 		cancel_site(b)
 
 
+## Mitte des Rasterfelds (Dorf oder draußen), in dem p liegt – Vector3.INF, wenn p auf keinem Raster liegt.
+func pal_cell(p: Vector3) -> Vector3:
+	var grid: Node3D = paths_for(p)
+	var i: int = grid.idx_at(p - global_position)
+	return Vector3.INF if i < 0 else grid.center_of(i) + global_position
+
+
+## Steht auf dem Rasterfeld von p (bzw. im Umkreis r) eine Palisade oder ihre Baustelle? Dann wachsen dort weder Bäume
+## noch Felsen nach (31. Chat).
+func palisade_near(p: Vector3, r := 0.0) -> bool:
+	for d in [Vector3.ZERO, Vector3(r, 0, 0), Vector3(-r, 0, 0), Vector3(0, 0, r), Vector3(0, 0, -r)]:
+		var c := pal_cell(p + d)
+		if c != Vector3.INF and palisade_at(c) != null:
+			return true
+		if r <= 0.0:
+			break
+	return false
+
+
+## Was muss auf dem Rasterfeld (Mitte p) erst weg, bevor die Palisade steht (31. Chat, Wunsch Max)? Ein Baum bzw.
+## Stumpf (Index im Wald) oder ein Fels – null = nichts.
+func palisade_obstacle(p: Vector3):
+	var forest := get_tree().get_first_node_in_group("forest")
+	if forest:
+		var t: int = forest.wood_in_square(p, GRID / 2.0 + 0.35)
+		if t >= 0:
+			return t
+	for r in get_tree().get_nodes_in_group("rocks"):
+		var reach: float = GRID / 2.0 + r.radius * 0.9
+		if r.is_available() and absf(r.global_position.x - p.x) < reach and absf(r.global_position.z - p.z) < reach:
+			return r
+	return null
+
+
 ## Darf hier ein Palisaden-Stück (Rasterfeld mit Mitte p) stehen? "" = ja, sonst der Grund.
-## Drinnen wie ein kleines Gebäude, draußen frei (nicht auf Bäumen, Felsen, Wegen, vor dem Tor) – überall nur im Licht
-## einer festen Lichtquelle (nicht die Laterne des Helden oder sein „Morgengrauen“).
+## Drinnen wie ein kleines Gebäude, draußen frei (nicht auf Wegen, vor dem Tor; Bäume und Felsen roden die Bauleute
+## zuerst) – überall nur im Licht einer festen Lichtquelle (nicht die Laterne des Helden oder sein „Morgengrauen“).
 func palisade_blocker(p: Vector3) -> String:
 	if palisade_at(p):
 		return "hier steht schon eine Palisade"
@@ -1780,9 +1814,11 @@ func palisade_blocker(p: Vector3) -> String:
 		q.shape = box
 		q.transform = Transform3D(Basis(), p + Vector3(0, 1.0, 0))
 		q.collision_mask = 1
-		for hit in get_world_3d().direct_space_state.intersect_shape(q, 4):
-			if not hit["collider"].is_in_group("palisades"):
-				return "hier steht ein Baum oder Fels"
+		for hit in get_world_3d().direct_space_state.intersect_shape(q, 8):
+			var c: Node = hit["collider"]
+			if not c.is_in_group("palisades") and not c.get_parent().is_in_group("forest") \
+					and not c.get_parent().is_in_group("rocks"):
+				return "hier ist kein Platz"
 	else:
 		var why := place_blocker(p, Vector2.ONE * GRID / 2.0)
 		if why != "":
