@@ -43,12 +43,13 @@ var _sub: Label3D
 var _house: Node3D
 var _plot: MeshInstance3D
 var _flags: Array[MeshInstance3D] = []
-# --- Farm (29. Chat, ersetzt Getreidefeld + Scheune): Hof in der Mitte, bis zu 4 Felder ringsum (plots = Seiten
-# 0 Nord, 1 Ost, 2 Süd, 3 West; welche frei waren, wird beim Setzen festgelegt). Je Feld 2 × 2 Rasterfelder.
+# --- Farm (29. Chat, ersetzt Getreidefeld + Scheune): Hof in der Mitte, bis zu 8 Felder ringsum (plots = Seiten
+# 0 Nord, 1 Ost, 2 Süd, 3 West, 4–7 die Ecken; Max, 29. Chat: „einmal ringsrum“; welche frei waren, wird beim Setzen festgelegt). Je Feld 2 × 2 Rasterfelder.
 # Jedes Rasterfeld: 0 = leer (wird gesät), 1 = wächst (cell_t Sekunden), 2 = reif (wartet auf Ernte).
 # Kein Saatgut mehr: die Farm behält selbst, was sie zum Säen braucht, und liefert Getreide direkt.
 var plots: Array = []
-const PLOT_DIRS := [Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(-1, 0, 0)]
+const PLOT_DIRS := [Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(-1, 0, 0),
+		Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(-1, 0, -1)]
 const PLOT_CELLS := 4              # Rasterfelder je Feld (2 × 2)
 const PLOT_OFFSET := 4.0           # Mitte eines Felds liegt so weit von der Hofmitte (Hof 4 m + Feld 4 m)
 var cell_state: Array = []
@@ -753,7 +754,7 @@ func capacity(at_level := -1) -> int:
 	if kind == "woodcutter" or kind == "gatherer":
 		return l + 1   # Stufe 1: 2 Arbeiter, jede Stufe einer mehr
 	if is_field():
-		return clampi(ceili(float(cell_count()) / maxf(Config.field_cells_per_farmer, 1)), 1, 3)
+		return clampi(ceili(float(cell_count()) / maxf(Config.field_cells_per_farmer, 1)), 1, 4)
 	if is_stall():
 		return 1
 	if kind == "guardhouse":

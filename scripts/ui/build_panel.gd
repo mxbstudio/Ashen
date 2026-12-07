@@ -359,7 +359,7 @@ func _sizable(kind := "") -> bool:
 func _desc(kind: String) -> String:
 	match kind:
 		"kitchen": return "1 Arbeitsplatz: kocht Getreide zu Brei (Getreide ist roh nicht essbar). Mit Farm vor Ort zum Gasthaus verbessern"
-		"farm": return "Hof mit bis zu 4 Feldern ringsum (je 4 × 4 m, nur wo Platz ist). Bauern säen und ernten – %d Getreide je Rasterfeld, direkt vom Hof ins Lager" % Config.field_yield
+		"farm": return "Hof mit bis zu 8 Feldern ringsum (je 4 × 4 m, nur wo Platz ist). Bauern säen und ernten – %d Getreide je Rasterfeld, direkt vom Hof ins Lager" % Config.field_yield
 		"garden": return "1 Arbeitsplatz: Gemüse (ohne Saatgut)"
 		"cattle": return "Für Ochsen und Kühe (%d Plätze), 1 Melker: Milch; überzählige Rinder geben Fleisch und Häute" % Config.stall_cattle
 		"pigsty": return "Für Schweine (%d Plätze), 1 Hirte: vermehren sich; überzählige geben Fleisch und Häute" % Config.stall_pigs
@@ -536,7 +536,7 @@ func _find_free_near(p: Vector3) -> Vector3:
 				if _placing != "farm":
 					return q
 				var n: int = fortress.farm_free_plots(q).size()
-				if n == 4:
+				if n == Building.PLOT_DIRS.size():
 					return q
 				if n > best_n:
 					best_n = n
@@ -584,11 +584,11 @@ func _set_pos(p: Vector3) -> void:
 	if _placing == "farm":
 		# Farm: Felder dort zeigen, wo Platz ist (die anderen Seiten bleiben leer)
 		var free: Array = fortress.farm_free_plots(_pos)
-		for s in 4:
+		for s in _plot_ghosts.size():
 			_plot_ghosts[s].visible = ok and s in free
 		_plot_mat.albedo_color = Color(0.95, 0.8, 0.35, 0.35)
 		if ok:
-			farm_note = "\n%d von 4 Feldern passen hierher (gelb)." % free.size()
+			farm_note = "\n%d von 8 Feldern passen hierher (gelb)." % free.size()
 	_info.text = "%s – %s\n%s" % [title, Building.cost_text(_cost_of(_placing)),
 			("Hier ist Platz. Ziehen oder tippen zum Verschieben." + farm_note) if ok else "Nicht hier: %s" % why]
 	# Nachbarn (Wunsch Max): wer würde hier direkt beliefern bzw. beliefert werden?
@@ -653,7 +653,7 @@ func _make_helpers() -> void:
 	_ghost.add_child(plate)
 	_plot_ghosts.clear()
 	if _placing == "farm":
-		for s in 4:
+		for s in Building.PLOT_DIRS.size():
 			var g := MeshInstance3D.new()
 			var gp := PlaneMesh.new()
 			gp.size = Vector2(3.8, 3.8)

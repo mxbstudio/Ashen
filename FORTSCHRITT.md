@@ -1,8 +1,9 @@
 # Aschen – Fortschritt
 
 **Stand (29. Chat, 7.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 29. Chat die neuen Mechaniken aus dem Verschlanken
-Teil B: **Farm** (statt Getreidefeld + Scheune, kein Saatgut mehr), **Bäckerei mit Mühlen-Ausbau**, **Haus-Reihe**
-Unterstand → Hütte → Fachwerkhaus, **größere Kirche**. Als Nächstes: Blender-Modelle. Ältere Chats, Etappen und Versionen
+Teil B: **Farm** mit bis zu 8 Feldern (statt Getreidefeld + Scheune, kein Saatgut mehr), **Bäckerei mit Mühlen-Ausbau**, **Haus-Reihe**
+Unterstand → Hütte → Fachwerkhaus, **größere Kirche**. Als Nächstes: Max' neue Wünsche (Maus-Blick, Tor-Licht,
+Palisaden, Hover-Texte am PC, hellere Sicht am Tag), danach Blender-Modelle. Ältere Chats, Etappen und Versionen
 (v0.1–v0.6, Chats 1–27) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“
 ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
 
@@ -19,23 +20,43 @@ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Geplant für den 30. Chat: Blender-Modelle weiter** (Stand: Ende 29. Chat, Farm/Mühle/Haus-Reihe/Kirche sind drin).
-- **Zuerst Max fragen, wie Farm, Mühle, Haus-Reihe und Kirche wirken** (Feldgröße, Ertrag, Kosten, Aussehen).
-- Dann Blender: Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss (Pipeline `tools/blender/`, siehe LIESMICH);
-  evtl. später auch Gebäude (Farm, Kirche, Mühle) als Blender-Modelle.
+**Geplant für den 30. Chat: Max' neue Wünsche vom Ende des 29. Chats** (Stand: Build #252, Farm/Mühle/Haus-Reihe/Kirche drin).
+- **Zuerst Max fragen, wie Farm (8 Felder), Mühle, Haus-Reihe und Kirche wirken** – und die offenen Fragen zur Palisade klären.
+1. **Steuerung am PC:** WASD läuft, der Held schaut zum Mauszeiger (Handy bleibt wie es ist).
+2. **Tor hell:** Fackeln/Laternen am Tor in der Mauer, es soll hell sein (echtes Licht → man sieht Angreifer am Tor).
+3. **Palisadenwall** bauen – nur dort, wo Licht scheint (auch draußen vor der Mauer). **Vorher mit Max klären:**
+   als Linie malen wie Wege oder Stück für Stück? Kosten (Holz je Stück)? Halten Gegner auf / werden sie zerschlagen
+   (Leben, Reparatur)? Was passiert, wenn das Licht später ausgeht (Palisade bleibt – Regel nur beim Bauen)?
+   **Lücke:** Gegner haben kein echtes Wegfinden (nur seitliches Ausweichen) – lange Wälle mit Lücken können sie
+   schlecht umgehen; dann müssen sie sich durchschlagen. Bewohner-Wegsuche im Dorf muss die Palisaden kennen.
+4. **Hover am PC:** Namen der Bewohner-Häuser nicht mehr im Bild, erst beim Drüberfahren mit der Maus. Gebäude: Name
+   bleibt, die kleinen Details (zweite Zeile) erst beim Hovern. Am Handy vorerst alles wie bisher.
+5. **Tag heller im Sichtfeld** (nur was man sieht, nicht allgemein) – etwa so hell wie bei der Ultimate „Morgengrauen“.
+- Danach: Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; `tools/blender/`).
 - **Boss-Beute** (Rottenführer 25 %, große Bosse 50 %) im Spiel prüfen.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/farm29.tscn` (Farm, Mühle, Haus-Reihe, Kirche, Speichern),
-  `tests/vis29.tscn` (Bilder + Lauf mit echten Bewohnern, mit `xvfb-run` und Lavapipe). **Achtung:** fehlende
-  `Config.xxx` meldet der Ladetest nicht – dafür das Python-Prüfskript (alle `Config.`-Namen gegen `config.gd` abgleichen).
+  `tests/panel29.tscn` (Baumenü setzen), `tests/show29.tscn` (Gebäude bei Tageslicht als Bild, `xvfb-run` + Lavapipe:
+  `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`). Ganze Spielszene mit Software-Grafik läuft nur mit ~2–6 FPS – lange
+  Läufe dort nicht machen (headless testen). Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release).
+  **Achtung:** fehlende `Config.xxx` meldet der Ladetest nicht – dafür das Python-Prüfskript.
+
+**Max' Fragen (29. Chat), beantwortet:**
+- *Modelle nur im Sichtfeld laden?* Godot zeichnet ohnehin nur, was im Kamerabild liegt. Zusätzlich alles im Dunkeln
+  auszublenden (Gegner sind es schon) spart Zeichenarbeit, aber vermutlich wenig: am Handy kosten eher die Dunkelheit
+  (Shader), Schatten und die Logik der Bewohner als die Modelle. Erst messen (FPS-Anzeige am Handy, z. B. 40 Bewohner),
+  dann entscheiden. Als „Punkt“ weiterleben tun sie ohnehin – die Logik läuft unabhängig vom Bild.
+- *Code schlank halten?* Ja, hilft als Richtschnur (steht jetzt in `CLAUDE.md`): Gestrichenes ganz entfernen, keine
+  Schalter für Abgelehntes, lieber vorhandene Bausteine erweitern als Neues danebenbauen.
 
 **29. Chat (7.12.):** Max: Rückmeldung zu #249 „passt alles“. Gebaut – die neuen Mechaniken aus Teil B:
 - **Farm** (Baumenü → Felder und Vieh; 12 Holz; ersetzt Getreidefeld + Scheune): ein Hof (2 × 2 Rasterfelder) legt beim
-  Setzen auf jeder freien Seite (Nord/Ost/Süd/West) ein **Feld von 4 × 4 m** (2 × 2 Rasterfelder) an – bis zu 4. Die
-  Vorschau zeigt die passenden Felder gelb („3 von 4 Feldern passen hierher“); ist ringsum gar kein Platz, geht es nicht.
+  Setzen auf jedem freien Platz ringsum (4 Seiten + 4 Ecken, Max: „einmal ringsrum“) ein **Feld von 4 × 4 m**
+  (2 × 2 Rasterfelder) an – bis zu **8** (12 × 12 m). Die Vorschau sucht eine Stelle mit möglichst vielen Feldern und
+  zeigt sie gelb („6 von 8 Feldern passen hierher“); ist ringsum gar kein Platz, geht es nicht.
   Die Felder sind gesperrt (nichts darf darauf gebaut werden), man kann darüber laufen. Bauern säen (6 s je Rasterfeld),
-  das Getreide wächst 600 s (auch nachts), Ernte **3 Getreide je Rasterfeld direkt am Hof** (volle Farm: 48 Getreide je
+  das Getreide wächst 600 s (auch nachts), Ernte **3 Getreide je Rasterfeld direkt am Hof** (volle Farm: 96 Getreide je
   2 Tage), Träger bringen es ins Lager oder direkt an Kochstelle/Bäckerei daneben. **Kein Saatgut, keine Garben** mehr
-  (Waren entfernt; der Hauptzug bringt kein Saatgut mehr mit). Bauern: 1 je 8 Rasterfelder (volle Farm 2, höchstens 3).
+  (Waren entfernt; der Hauptzug bringt kein Saatgut mehr mit). Bauern: 1 je 8 Rasterfelder (volle Farm 4).
   Bauzeit: Hof + 5 s je Rasterfeld. Ställe, Bäckerei, Brauerei, Gasthaus brauchen jetzt die Farm statt des Felds.
 - **Bäckerei** (vorher „Backhaus“): Stufe 1 wie bisher (Handmühle, 2 Getreide + 1 Holz → 3 Brot / 30 s). **Ausbau
   „Mühle“** (vor der Bäckerei stehen, Knopf; 10 Holz + 6 Stein + 4 Bretter, braucht Zimmerei) → „Bäckerei mit Mühle“:
@@ -49,6 +70,8 @@ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
 - **Kirche größer:** 6 × 8 m (vorher 4 × 4): Schiff mit Satteldach, Strebepfeiler, warm leuchtende Fenster, Portal,
   7 m hoher Turm mit Spitzhelm und Kreuz (~10,5 m). Kosten unverändert.
 - Werte-Menü: „Farm: Getreide je Rasterfeld“, „Farm: Wachsen bis reif“, „Bäckerei mit Mühle: s je Backgang“.
+- Test: alle Werte und Abläufe headless geprüft (`tests/farm29.tscn`, 0 Fehler); ein langer Lauf mit Grafik brach
+  ab (Software-Grafik zu langsam) – im echten Spiel also noch nicht über Tage beobachtet.
 - **Lücken:** Die Felder werden nur beim Setzen festgelegt – wird später Platz frei, kommt kein Feld dazu (Farm abreißen
   gibt es nicht). Alte Spielstände verlieren Getreidefelder und Scheunen. Ertrag/Kosten sind geschätzt – Balance im
   langen Spiel noch nicht geprüft.

@@ -89,8 +89,8 @@ var fire_places := 6               # Wohnplätze am Lagerfeuer (15. Chat: Bewohn
 var hut_places := 2                # Wohnplätze je eigenem Haus (ein Paar; Kinder kommen dazu)
 var residents_max := 120           # Sicherheitsgrenze für die Leistung am Handy (getestet: 120 Träger, Ø 67 FPS)
 # --- Stufe 2: Farm (29. Chat, ersetzt Getreidefeld + Scheune; kein Saatgut mehr) ---
-var cost_farm := 12                # Farm: Holz (Hof, Zäune, Pflöcke) – legt bis zu 4 Felder (je 2 × 2 Rasterfelder) an
-var field_cells_per_farmer := 8    # je so viele Rasterfelder ein Bauer (4 Felder = 16 Rasterfelder = 2 Bauern; höchstens 3)
+var cost_farm := 12                # Farm: Holz (Hof, Zäune, Pflöcke) – legt bis zu 8 Felder (je 2 × 2 Rasterfelder) an
+var field_cells_per_farmer := 8    # je so viele Rasterfelder ein Bauer (8 Felder = 32 Rasterfelder = 4 Bauern)
 var field_plow_seconds := 5.0      # s Arbeit je Rasterfeld beim Anlegen (umgraben, ohne Pflug), dazu der Hof
 var field_sow_seconds := 6.0       # s Arbeit je Rasterfeld beim Säen
 var field_grow_seconds := 600.0    # s, bis gesätes Getreide reif ist (2 Tage, wächst auch nachts)

@@ -1605,11 +1605,11 @@ func place_blocker(p: Vector3, half := Vector2.ZERO, kind := "") -> String:
 	return ""
 
 
-## 29. Chat: Farm – auf welchen Seiten (0 Nord, 1 Ost, 2 Süd, 3 West) ist Platz für ein Feld (4 × 4 m)?
+## 29. Chat: Farm – auf welchen der 8 Plätze ringsum (Seiten und Ecken) ist Platz für ein Feld (4 × 4 m)?
 func farm_free_plots(p: Vector3) -> Array:
 	var out := []
 	var areas := blocked_areas()
-	for s in 4:
+	for s in BuildingScript.PLOT_DIRS.size():
 		var g: Array = BuildingScript.plot_rect(p, s)
 		if g[0] < BUILD_MIN.x - 0.01 or g[2] > BUILD_MAX.x + 0.01 or g[3] > BUILD_MAX.y + 0.01 or g[1] < BUILD_MIN.y - 0.01:
 			continue
