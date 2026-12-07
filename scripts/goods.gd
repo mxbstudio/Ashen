@@ -7,7 +7,7 @@ class_name Goods
 extends RefCounted
 
 ## Reihenfolge = Reihenfolge in der Lager-Anzeige.
-const GROUPS := ["Bau", "Nahrung", "Landwirtschaft", "Handwerk", "Waffen & Versorgung"]
+const GROUPS := ["Bau", "Nahrung", "Handwerk", "Waffen & Versorgung"]
 
 const DEFS := {
 	# Bau
@@ -26,9 +26,6 @@ const DEFS := {
 	"bier": {"name": "Bier", "group": "Nahrung", "stage": 4, "color": Color(0.8, 0.6, 0.2), "food": true},
 	"fleisch": {"name": "Fleisch", "group": "Nahrung", "stage": 3, "color": Color(0.75, 0.3, 0.3), "food": true},
 	"obst": {"name": "Obst", "group": "Nahrung", "stage": 8, "color": Color(0.85, 0.3, 0.25), "food": true},   # Obstgarten
-	# Landwirtschaft
-	"saatgut": {"name": "Saatgut", "group": "Landwirtschaft", "stage": 2, "color": Color(0.7, 0.6, 0.3)},
-	"garben": {"name": "Garben", "group": "Landwirtschaft", "stage": 2, "color": Color(0.88, 0.72, 0.3)},   # Ernte vom Feld, die Scheune drischt sie
 	# Handwerk
 	"werkzeug": {"name": "Werkzeug", "group": "Handwerk", "stage": 1, "color": Color(0.55, 0.55, 0.6)},
 	"holzkohle": {"name": "Holzkohle", "group": "Handwerk", "stage": 5, "color": Color(0.15, 0.15, 0.15)},

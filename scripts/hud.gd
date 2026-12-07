@@ -142,7 +142,7 @@ func _draw_status(font: Font, y: float) -> float:
 		if td > 0:
 			hint = "Trupp %d (%s): Tag %d" % [fortress.troops_arrived + 1, fortress.next_troop_name(), td]
 		elif not fortress.has_room() and fortress.residents.size() < Config.residents_max:
-			hint = "Kein Platz für Neue – Unterstand oder Fachwerkhaus bauen"   # fünfzehnter Chat: Wohnplätze
+			hint = "Kein Platz für Neue – Unterstand, Hütte oder Fachwerkhaus bauen"   # fünfzehnter Chat: Wohnplätze
 	if hint != "":
 		var hs := 16
 		var hw := minf(font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x, size.x - 40.0)

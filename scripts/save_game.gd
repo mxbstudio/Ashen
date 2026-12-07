@@ -141,9 +141,9 @@ func _collect() -> Dictionary:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
 				"progress": b.progress, "ruin": b.ruin_id, "v": 2})
-		if b.has_cells():
+		if b.is_field():
 			var e: Dictionary = d["fort"]["buildings"].back()
-			e["cells"] = [b.cells.x, b.cells.y]
+			e["plots"] = b.plots.duplicate()
 			e["cell_state"] = b.cell_state.duplicate()
 			e["cell_t"] = b.cell_t.duplicate()
 	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
@@ -426,7 +426,8 @@ func _apply_buildings(saved) -> void:
 	elif typeof(saved) == TYPE_ARRAY:
 		list = saved
 	for e in list:
-		var c: Array = e.get("cells", [0, 0])
+		if str(e.get("kind", "")) in ["field", "barn"]:
+			continue   # 29. Chat: Getreidefeld und Scheune gibt es nicht mehr (Farm)
 		if str(e.get("kind", "")) == "smithy":
 			# 23. Chat: die Schmiede ist jetzt die Werkstatt ab Stufe 2 – alte Schmiede = Werkstatt Stufe 2 (bzw. 3)
 			e = e.duplicate()
@@ -434,9 +435,14 @@ func _apply_buildings(saved) -> void:
 			if int(e.get("level", 0)) > 0:
 				e["level"] = mini(int(e["level"]) + 1, 3)
 			e["wanted"] = -1
+		var pl = e.get("plots", null)
 		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])), str(e.get("ruin", "")),
-				Vector2i(int(c[0]), int(c[1])))
+				pl.map(func(x): return int(x)) if pl is Array else null)
 		var lvl := int(e.get("level", 0))
+		if b.is_house(b.kind) or b.kind == "church" or b.kind == "farm":
+			lvl = mini(lvl, 1)   # 29. Chat: Häuser haben keine Stufen mehr
+		elif b.kind == "bakery":
+			lvl = mini(lvl, 2)
 		for i in lvl:
 			b.improve()
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()
@@ -449,7 +455,7 @@ func _apply_buildings(saved) -> void:
 			b.input[str(k)] = float(e["input"][k])
 		if b.built and b.ruin_id != "":
 			fortress.remove_ruin(b.ruin_id)
-		if b.has_cells():
+		if b.is_field():
 			var st: Array = e.get("cell_state", [])
 			var tt: Array = e.get("cell_t", [])
 			for i in mini(st.size(), b.cell_state.size()):

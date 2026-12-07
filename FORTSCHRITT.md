@@ -1,6 +1,11 @@
 # Aschen – Fortschritt
 
-**Stand (28. Chat, 7.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 28. Chat: Gegner weichen Hindernissen aus, dann **Verschlanken** nach Max' Liste – Teil A und das Entfernen aus Teil B sind fertig; die neuen Mechaniken (Farm, Bäckerei-Mühle, Haus-Reihe, größere Kirche) folgen im 29. Chat. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–26) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
+**Stand (29. Chat, 7.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 29. Chat die neuen Mechaniken aus dem Verschlanken
+Teil B: **Farm** mit bis zu 8 Feldern (statt Getreidefeld + Scheune, kein Saatgut mehr), **Bäckerei mit Mühlen-Ausbau**, **Haus-Reihe**
+Unterstand → Hütte → Fachwerkhaus, **größere Kirche**. Als Nächstes: Max' neue Wünsche (Maus-Blick, Tor-Licht,
+Palisaden, Hover-Texte am PC, hellere Sicht am Tag), danach Blender-Modelle. Ältere Chats, Etappen und Versionen
+(v0.1–v0.6, Chats 1–27) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“
+ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -15,20 +20,61 @@
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Geplant für den 29. Chat: Verschlanken Teil B – die NEUEN Mechaniken** (Stand: Ende 28. Chat, alles Gestrichene ist raus).
-- **Zuerst Max fragen, wie der Build wirkt** (fehlt etwas Wichtiges? hakt die Warenkette Häute → Gerberei → Leder?).
-- **Farm** statt Getreidefeld + Scheune: ein Gebäude legt bis zu **4 Felder** um sich herum an, die Bauern säen/ernten
-  dort und die Farm liefert **Getreide** direkt (keine Garben/Scheune mehr). Saatgut prüfen (weiter nötig?).
-- **Bäckerei mit Mühlen-Ausbau:** Stufe 1 backt langsam direkt aus Getreide (so ist es jetzt), Ausbau „Mühle“ →
-  Getreide → Mehl → Brot, schneller/mehr Brot. (Wassermühle als eigenes Gebäude ist weg.)
-- **Haus-Reihe:** Unterstand (4 Plätze) → Hütte (5) → Fachwerkhaus (6) – jedes direkt baubar **oder** aus dem
-  vorherigen ausbaubar (Kosten nur die Differenz).
-- **Kirche größer** (Modell/Fläche).
-- **Boss-Beute** ist schon drin (Rottenführer 25 %, große Bosse 50 %, Verlorene nichts) – nur im Spiel prüfen.
-- Danach: Blender-Modelle weiter (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; Pipeline `tools/blender/`).
-- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/slim28.tscn` (alle Gebäude bauen, Zeit laufen lassen,
-  Belagerung, Boss-Beute), `tests/loadall.tscn` (alle Skripte laden). **Achtung:** fehlende `Config.xxx` meldet der
-  Ladetest nicht – dafür das Python-Prüfskript (alle `Config.`-Namen gegen `config.gd` abgleichen).
+**Geplant für den 30. Chat: Max' neue Wünsche vom Ende des 29. Chats** (Stand: Build #252, Farm/Mühle/Haus-Reihe/Kirche drin).
+- **Zuerst Max fragen, wie Farm (8 Felder), Mühle, Haus-Reihe und Kirche wirken** – und die offenen Fragen zur Palisade klären.
+1. **Steuerung am PC:** WASD läuft, der Held schaut zum Mauszeiger (Handy bleibt wie es ist).
+2. **Tor hell:** Fackeln/Laternen am Tor in der Mauer, es soll hell sein (echtes Licht → man sieht Angreifer am Tor).
+3. **Palisadenwall** bauen – nur dort, wo Licht scheint (auch draußen vor der Mauer). **Vorher mit Max klären:**
+   als Linie malen wie Wege oder Stück für Stück? Kosten (Holz je Stück)? Halten Gegner auf / werden sie zerschlagen
+   (Leben, Reparatur)? Was passiert, wenn das Licht später ausgeht (Palisade bleibt – Regel nur beim Bauen)?
+   **Lücke:** Gegner haben kein echtes Wegfinden (nur seitliches Ausweichen) – lange Wälle mit Lücken können sie
+   schlecht umgehen; dann müssen sie sich durchschlagen. Bewohner-Wegsuche im Dorf muss die Palisaden kennen.
+4. **Hover am PC:** Namen der Bewohner-Häuser nicht mehr im Bild, erst beim Drüberfahren mit der Maus. Gebäude: Name
+   bleibt, die kleinen Details (zweite Zeile) erst beim Hovern. Am Handy vorerst alles wie bisher.
+5. **Tag heller im Sichtfeld** (nur was man sieht, nicht allgemein) – etwa so hell wie bei der Ultimate „Morgengrauen“.
+- Danach: Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; `tools/blender/`).
+- **Boss-Beute** (Rottenführer 25 %, große Bosse 50 %) im Spiel prüfen.
+- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/farm29.tscn` (Farm, Mühle, Haus-Reihe, Kirche, Speichern),
+  `tests/panel29.tscn` (Baumenü setzen), `tests/show29.tscn` (Gebäude bei Tageslicht als Bild, `xvfb-run` + Lavapipe:
+  `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`). Ganze Spielszene mit Software-Grafik läuft nur mit ~2–6 FPS – lange
+  Läufe dort nicht machen (headless testen). Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release).
+  **Achtung:** fehlende `Config.xxx` meldet der Ladetest nicht – dafür das Python-Prüfskript.
+
+**Max' Fragen (29. Chat), beantwortet:**
+- *Modelle nur im Sichtfeld laden?* Godot zeichnet ohnehin nur, was im Kamerabild liegt. Zusätzlich alles im Dunkeln
+  auszublenden (Gegner sind es schon) spart Zeichenarbeit, aber vermutlich wenig: am Handy kosten eher die Dunkelheit
+  (Shader), Schatten und die Logik der Bewohner als die Modelle. Erst messen (FPS-Anzeige am Handy, z. B. 40 Bewohner),
+  dann entscheiden. Als „Punkt“ weiterleben tun sie ohnehin – die Logik läuft unabhängig vom Bild.
+- *Code schlank halten?* Ja, hilft als Richtschnur (steht jetzt in `CLAUDE.md`): Gestrichenes ganz entfernen, keine
+  Schalter für Abgelehntes, lieber vorhandene Bausteine erweitern als Neues danebenbauen.
+
+**29. Chat (7.12.):** Max: Rückmeldung zu #249 „passt alles“. Gebaut – die neuen Mechaniken aus Teil B:
+- **Farm** (Baumenü → Felder und Vieh; 12 Holz; ersetzt Getreidefeld + Scheune): ein Hof (2 × 2 Rasterfelder) legt beim
+  Setzen auf jedem freien Platz ringsum (4 Seiten + 4 Ecken, Max: „einmal ringsrum“) ein **Feld von 4 × 4 m**
+  (2 × 2 Rasterfelder) an – bis zu **8** (12 × 12 m). Die Vorschau sucht eine Stelle mit möglichst vielen Feldern und
+  zeigt sie gelb („6 von 8 Feldern passen hierher“); ist ringsum gar kein Platz, geht es nicht.
+  Die Felder sind gesperrt (nichts darf darauf gebaut werden), man kann darüber laufen. Bauern säen (6 s je Rasterfeld),
+  das Getreide wächst 600 s (auch nachts), Ernte **3 Getreide je Rasterfeld direkt am Hof** (volle Farm: 96 Getreide je
+  2 Tage), Träger bringen es ins Lager oder direkt an Kochstelle/Bäckerei daneben. **Kein Saatgut, keine Garben** mehr
+  (Waren entfernt; der Hauptzug bringt kein Saatgut mehr mit). Bauern: 1 je 8 Rasterfelder (volle Farm 4).
+  Bauzeit: Hof + 5 s je Rasterfeld. Ställe, Bäckerei, Brauerei, Gasthaus brauchen jetzt die Farm statt des Felds.
+- **Bäckerei** (vorher „Backhaus“): Stufe 1 wie bisher (Handmühle, 2 Getreide + 1 Holz → 3 Brot / 30 s). **Ausbau
+  „Mühle“** (vor der Bäckerei stehen, Knopf; 10 Holz + 6 Stein + 4 Bretter, braucht Zimmerei) → „Bäckerei mit Mühle“:
+  runder Mühlturm mit drehenden Flügeln; die Mühle mahlt am Gebäude 1 Getreide → 1 Mehl je 8 s, gebacken wird
+  **2 Mehl + 1 Holz → 4 Brot / 20 s**, 2 Arbeitsplätze. Mehl ist keine Lagerware (bleibt in der Bäckerei).
+- **Haus-Reihe** (Baumenü → neue Gruppe „Wohnen“): **Unterstand** 4 Plätze (8 Holz) · **Hütte** 5 Plätze (12 Holz + 4 Stein,
+  braucht Holzfällerhütte; schläft besser 0,8, Stimmung +2) · **Fachwerkhaus** 6 Plätze (12 Holz + 8 Stein + 10 Bretter,
+  braucht Zimmerei; Stimmung +5). Jedes direkt baubar **oder** ausbaubar (vor dem Haus stehen, Knopf „… ausbauen → …“):
+  Kosten = Differenz (Unterstand → Hütte 4 Holz + 4 Stein, Hütte → Fachwerkhaus 4 Stein + 10 Bretter). Keine Stufen mehr
+  (vorher Unterstand/Fachwerkhaus mit 3 Stufen à 4/6 Plätze). Belegt wird Fachwerkhaus → Hütte → Unterstand.
+- **Kirche größer:** 6 × 8 m (vorher 4 × 4): Schiff mit Satteldach, Strebepfeiler, warm leuchtende Fenster, Portal,
+  7 m hoher Turm mit Spitzhelm und Kreuz (~10,5 m). Kosten unverändert.
+- Werte-Menü: „Farm: Getreide je Rasterfeld“, „Farm: Wachsen bis reif“, „Bäckerei mit Mühle: s je Backgang“.
+- Test: alle Werte und Abläufe headless geprüft (`tests/farm29.tscn`, 0 Fehler); ein langer Lauf mit Grafik brach
+  ab (Software-Grafik zu langsam) – im echten Spiel also noch nicht über Tage beobachtet.
+- **Lücken:** Die Felder werden nur beim Setzen festgelegt – wird später Platz frei, kommt kein Feld dazu (Farm abreißen
+  gibt es nicht). Alte Spielstände verlieren Getreidefelder und Scheunen. Ertrag/Kosten sind geschätzt – Balance im
+  langen Spiel noch nicht geprüft.
 
 **28. Chat (7.12.):** Max: „Die Monster bleiben manchmal an Bäumen, Feuerstellen, Steinen oder sonstigen Dingen hängen.“
 - **Ursache:** Gegner laufen geradeaus aufs Ziel. Trifft einer ein rundes Hindernis genau mittig, rutscht er nicht
@@ -81,55 +127,6 @@
 - **Lücken:** Die verborgenen Runen gab es nur an Runensteinen – sie sind vorerst nicht mehr zu finden (Runen werden
   ohnehin neu gestaltet). Getreidefeld + Scheune bleiben bis zur Farm im nächsten Chat. Häuser/Wohnplätze unverändert
   bis zur Haus-Reihe. Alte Spielstände laden, verlieren aber gestrichene Waren/Gebäude.
-
-**27. Chat (6.12.):** Stilprobe Blender gebaut (nur Bilder, Spiel unverändert): **Held** A Aschenritter / B Laternenträger
-in Kapuze / C Wächter mit Schild, **Verlorener** A Der Ausgezehrte / B Der Gefallene / C Der Aschekoloss, **Warenkiste**
-A eisenbeschlagen / B verkohlt mit Glut / C verflucht (Ketten, Kerzen, Schädel). Bilder: `docs/stilprobe_blender/`
-(Großansicht + Spielabstand), Skripte: `tools/blender/` (siehe dortiges LIESMICH). **Max wählt: Held B, Verlorener C, Kiste B** → eingebaut
-(siehe Abschnitt „Blender-Modelle im Spiel“). Außerdem **Dunkelheit hinter dem Helden stufenlos** (Max: „entweder schwarz
-oder gar nicht“): Werte-Menü „Dunkelheit hinter dem Helden“ 0 … 1 (ersetzt „Nur Blickfeld sichtbar“).
-**Musik:** Max' eigenes Stück „Ashen – The Wall“ (3:48) für Tag und Nacht; nachts dieselbe Musik dumpfer (Tiefpass
-~0,8 kHz, eigene Datei `musicnight_1.ogg`), beim Überblenden läuft sie an derselben Stelle weiter (`sfx._music_sync`).
-Dateien: Tag 2,5 MB (96 kbit/s), Nacht 0,96 MB (64 kbit/s). Lautstärken wie bisher (Tag −28, Nacht −22). Weitere Klänge
-schickt Max als Dateien im Chat (kein Drag & Drop im Spiel – Max: „dann schicke ich dir einfach die Dateien“).
-
-**Belagerungszug, Fackeln, Mauer** (Max: „ein langer Belagerungszug, nicht viele kleine Trupps“, „Monster brauchen
-teilweise Fackeln“, „transparente Mauer etwas störend“):
-- **Ein langer Zug** (`siege.gd` `_column_done`, `_new_squad(true)`, `_column_pick`; `squad.gd` `column`, `per_row_fix`):
-  zu Beginn jeder Belagerung (außer Zange und Plünderzug) brechen alle auf einmal auf – 3 je Reihe, ~1 m Reihenabstand,
-  fast gerade von vorn (±12°), Kriegshorn. Bis zu **30 gleichzeitig** (`siege_column_max`, sonst gilt `max_enemies` 16);
-  wer danach noch kommt, rückt wie bisher in Trupps nach. Getroffen oder 12 m vor dem Tor: alle stürmen los.
-- **Fackelträger** (`scripts/enemies/enemy_torch.gd`): jeder Vierte im Zug und in Trupps trägt eine Fackel (Licht 4 m,
-  zählt als echtes Licht: darin sieht man die Angreifer). Stirbt der Träger, liegt die Fackel noch 8 s brennend am Boden.
-- **Mauer vor dem Helden** nur noch halb durchsichtig (Deckkraft 0,45 statt 0,18), schmaler (±8 m statt ±15 m) und nur,
-  wenn der Held höchstens 14 m vor der Mauer steht (vorher 26 m).
-- Werte-Menü: „Belagerungszug“, „Zug: höchstens Angreifer gleichzeitig“, „Zug: Angreifer je Reihe“, „Fackelträger:
-  Anteil“, „Fackel: Lichtkreis“; unter „Ansicht“: „Mauer vor dem Helden: Deckkraft“, „… Breite“, „… nur bis … vor der Mauer“.
-- **Lücken:** 30 Gegner gleichzeitig statt 16 – am Handy prüfen (sonst „Zug: höchstens …“ senken). In den ersten Nächten
-  ist der Zug kurz (16 Angreifer = ~6 Reihen); lang wird er erst, wenn die Belagerungen wachsen.
-
-**Hauptzug, Mauer-Durchsicht, Heilerstube** (Build #245; Max: „Mauer nur transparent, wenn der Held wirklich nicht mehr
-zu sehen wäre“, „immer noch nicht ein langer Belagerungszug … nur einen großen Hauptzug, der mittig auf das Tor zuläuft“,
-„neues Gebäude, das Bewohner zu Heilern ausbildet, die bei der Patrouille mitlaufen und Bewohner und Soldaten heilen“):
-- **Ein Hauptzug:** Angriffsformen aus (`siege_forms` false → immer „Sturm“), der Zug kommt genau von vorn
-  (`siege_column_spread` 0°), **2 je Reihe**, Reihenabstand **2,4 m** (`siege_column_gap`, vorher ~1 m), bis zu **40**
-  gleichzeitig (`siege_column_max`). Der Zug marschiert weiter, auch wenn vorn einer getroffen wird: nur der Getroffene
-  löst sich, und die Reihen lösen sich einzeln, sobald sie 12 m vor dem Tor ankommen (`squad.gd`); spätestens nach
-  3 × `siege_march_max` stürmen alle. Test: Zug mittig (x ≈ 0), von z −26 bis −48 (11 Angreifer nach 1 s).
-  Sturmleitern, Krähen und Bosse laufen wie bisher weiter.
-- **Mauer-Durchsicht:** `world.gd` prüft jetzt mit einem Strahl vom Kopf des Helden zur Kamera, ob die Mauer ihn
-  wirklich verdeckt (Treffpunkt unter Mauerhöhe + 0,6 m); nur dann wird das Stück um den Treffpunkt durchsichtig
-  (Deckkraft 0,45, ±6 m). Geprüft: ohne Durchsicht ist der Held bei 3–9 m vor der Mauer ganz verdeckt, bei 12 m sichtbar
-  (dann bleibt die Mauer fest). Werte-Menü „… nur bis … vor der Mauer“ entfällt.
-- **Heilerstube** (Baumenü → Verteidigung; braucht Wachstube und Kräutergarten; 10 Holz + 4 Stein; 2 Plätze je Stufe):
-  Bewohner lernen dort das Heilen (Fähigkeit „Heilen“), danach ziehen sie tagsüber los: Verletzte in 14 m Umkreis zuerst
-  (der schlimmste zuerst), sonst schwer Verletzte (unter 70 %) irgendwo im Lager, sonst **folgen sie der nächsten
-  Patrouille** (3 m dahinter) oder warten an der Heilerstube. Heilen: **+6 Leben alle 2 s** (+15 % je Fähigkeitsstufe),
-  grüner Lichtblitz, Zahl „+6“. Abends/bei Rückruf/hungrig/verletzt gehen sie heim. Test: zwei Heiler brachten zwei
-  Verletzte von 5 auf 40 Leben (Selbstheilung aus). Werte-Menü „Heiler: Leben je Heilung“, „Heiler: s zwischen Heilungen“.
-- **Lücken:** Heiler heilen nur Bewohner (Patrouillen, Wachen, Arbeiter) – nicht den Helden (wäre leicht nachrüstbar).
-  Nachts heilen sie nicht (dann ist niemand auf Patrouille). Im langen Spiel noch nicht erprobt. 40 Angreifer + Fackeln
-  am Handy prüfen. In den ersten Nächten hat der Zug nur 16 Angreifer (~8 Reihen, ~30 m), danach +2 je Nacht.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4

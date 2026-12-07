@@ -8,6 +8,9 @@
 - Ideen, die Max „für später“ nennt, unter „Für eine spätere Etappe gemerkt“ in `FORTSCHRITT.md` eintragen und bei der
   Planung neuer Etappen ansprechen.
 
+- **Code so schlank wie möglich halten** (Max, 29. Chat), aber ohne Abstriche an der Qualität: Gestrichenes ganz
+  entfernen (keine toten Schalter/Werte), vorhandene Bausteine erweitern statt Neues danebenzubauen.
+
 ## Neuer Chat (Wunsch Max)
 - Von selbst Bescheid sagen, **wann sich ein neuer Chat lohnt** – vor allem wegen der Kontext-Grenze/Limits von Claude:
   z. B. nach einer abgeschlossenen Etappe, wenn der Chat sehr lang geworden ist (viele Umbauten, lange Ausgaben),

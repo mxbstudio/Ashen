@@ -80,23 +80,23 @@ var mushroom_farm_factor := 4.0    # Pilzzucht: Pilzstellen um die Hütte wachse
 var mushroom_farm_yield := 5       # Pilzzucht: so viel Nahrung je Stelle (sonst food_per_node = 3)
 var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)
 var shelter_beds := 4              # Schlafplätze je Unterstand
+# Haus-Reihe (29. Chat): Unterstand (4) → Hütte (5) → Fachwerkhaus (6), Ausbau kostet die Differenz
+var cost_cottage := 12             # Hütte: Holz + Stein
+var cost_cottage_stone := 4
+var cottage_beds := 5              # Schlafplätze in der Hütte
+var cottage_mood := 2.0            # Stimmung für die, die in der Hütte wohnen
 var fire_places := 6               # Wohnplätze am Lagerfeuer (15. Chat: Bewohner nach Wohnplätzen statt Ausbaustufe)
 var hut_places := 2                # Wohnplätze je eigenem Haus (ein Paar; Kinder kommen dazu)
 var residents_max := 120           # Sicherheitsgrenze für die Leistung am Handy (getestet: 120 Träger, Ø 67 FPS)
-# --- Stufe 2: Felder (Etappe 6 der Mauer) ---
-var field_cells_default := Vector2i(4, 3)   # neues Feld: so viele Rasterfelder (je 2 × 2 m) breit × lang
-var field_cells_min := 2           # Feld: mindestens so viele Rasterfelder je Seite (2 × 2 nur als kleinstes)
-var field_cells_max := 6           # … höchstens so viele
-var field_cells_per_farmer := 6    # je so viele Rasterfelder ein Bauer (mindestens 1, höchstens 4)
-var field_wood_per_cells := 4      # Feld kostet 1 Holz (Zaun, Pflöcke) je so viele Rasterfelder
-var field_plow_seconds := 5.0      # s Arbeit je Rasterfeld beim Anlegen (umgraben, ohne Pflug)
-var field_sow_seconds := 6.0       # s Arbeit je Rasterfeld beim Säen (braucht 1 Saatgut)
+# --- Stufe 2: Farm (29. Chat, ersetzt Getreidefeld + Scheune; kein Saatgut mehr) ---
+var cost_farm := 12                # Farm: Holz (Hof, Zäune, Pflöcke) – legt bis zu 8 Felder (je 2 × 2 Rasterfelder) an
+var field_cells_per_farmer := 8    # je so viele Rasterfelder ein Bauer (8 Felder = 32 Rasterfelder = 4 Bauern)
+var field_plow_seconds := 5.0      # s Arbeit je Rasterfeld beim Anlegen (umgraben, ohne Pflug), dazu der Hof
+var field_sow_seconds := 6.0       # s Arbeit je Rasterfeld beim Säen
 var field_grow_seconds := 600.0    # s, bis gesätes Getreide reif ist (2 Tage, wächst auch nachts)
 var field_harvest_seconds := 8.0   # s Arbeit je Rasterfeld beim Ernten
-var field_yield := 3               # Garben je Rasterfeld (1 Saatgut -> 3 Garben: 1/3 muss Saatgut bleiben)
-var cost_barn := 10                # Scheune: drischt Garben zu Getreide (bzw. Saatgut)
-var barn_seconds := 5.0            # s pro Garbe und Arbeiter
-var grain_cap := 150               # so viel Getreide (und extra so viel Saatgut) passt ohne Kornspeicher ins Lager
+var field_yield := 3               # Getreide je Rasterfeld und Ernte (direkt, ohne Scheune; volle Farm: 48 je 2 Tage)
+var grain_cap := 150               # so viel Getreide passt ohne Vorratslager ins Lager
 var granary_bonus := 150           # Kornspeicher: + so viel je Stufe
 var cost_garden := 4               # Hausgarten: Gemüse ohne Saatgut
 var garden_seconds := 40.0         # s pro Gemüse und Arbeiter
@@ -118,10 +118,17 @@ var meat_cattle := 10              # Fleisch beim Schlachten
 var meat_pig := 8
 var meat_hen := 1
 # --- Stufe 4: Brot und Bier (Etappe 8 der Mauer). Brennholz ist der Engpass. ---
-var bakery_seconds := 30.0         # Backhaus: s je Backgang (mit Handmühle: 2 Getreide + 1 Holz -> 3 Brot)
+var bakery_seconds := 30.0         # Bäckerei: s je Backgang (mit Handmühle: 2 Getreide + 1 Holz -> 3 Brot)
 var bakery_grain := 2
 var bakery_wood := 1
 var bakery_bread := 3
+# Bäckerei mit Mühle (29. Chat): Getreide → Mehl (Mühle, am Gebäude) → Brot – schneller und mehr
+var mill_seconds := 8.0            # Mühle: s je 1 Getreide -> 1 Mehl (läuft von selbst, solange Getreide da ist)
+var mill_bake_flour := 2           # Mehl je Backgang
+var mill_bread := 4                # Brot je Backgang (2 Mehl + 1 Holz -> 4 Brot, statt 2 Getreide -> 3 Brot)
+var mill_bake_seconds := 20.0      # s je Backgang (statt 30)
+var mill_cost_stone := 6           # Ausbau zur Mühle: 10 Holz (upgrade_cost_2) + Stein + Bretter
+var mill_cost_boards := 4
 var brewery_seconds := 40.0        # Brauerei: s je Sud (2 Getreide + 1 Holz -> 2 Bier)
 var brewery_grain := 2
 var brewery_wood := 1
@@ -144,7 +151,7 @@ var smelter_coal := 2
 var smithy_seconds := 45.0         # Schmiede: s je 1 Eisen + 1 Holzkohle -> 1 Werkzeug
 var smithy_coal := 1
 var tools_target := 10             # Schmiede ruht, wenn so viel Werkzeug im Lager liegt (+1 je 5 Bewohner)
-var timber_beds := 6               # Fachwerkhaus: Betten je Stufe
+var timber_beds := 6               # Fachwerkhaus: Betten (29. Chat: keine Stufen mehr)
 var timber_mood := 5.0             # Stimmung für die, die im Fachwerkhaus wohnen
 var cost_sawmill := 10             # Zimmerei: Holz (+ Stein)
 var cost_sawmill_stone := 2
@@ -157,7 +164,7 @@ var cost_smelter := 2
 var cost_smithy := 8               # Schmiede: Holz + Stein + Bretter
 var cost_smithy_stone := 6
 var cost_smithy_boards := 6
-var cost_timber := 6               # Fachwerkhaus: Holz + Stein + Bretter
+var cost_timber := 12              # Fachwerkhaus: Holz + Stein + Bretter (29. Chat: 6 → 12 Holz, Ausbau aus der Hütte = Differenz)
 var cost_timber_stone := 8
 var cost_timber_boards := 10
 var mine_max_z := -6.0             # Mine: muss bis an den Fels unter der Mauer reichen (z kleiner als das)
@@ -337,7 +344,6 @@ var stone_start := 8               # Etappe 4: die Vorhut bringt etwas Stein mit
 # --- Waren (Etappe 2 der Mauer) ---
 var tools_start := 5               # Werkzeug der Vorhut (Äxte, Säge, Hammer)
 var herbs_start := 5               # Heilkräuter, Verbände
-var seed_start := 20               # Saatgut der Vorhut – für ein erstes kleines Feld (Max: ohne geht es nicht los)
 var tool_units_per_tool := 120     # so viele Einheiten (gesammelt, gefällt, hergestellt) hält ein Werkzeug
 var no_tool_speed := 0.5           # ohne Werkzeug: Arbeit nur halb so schnell
 var carrier_load := 4              # Träger: so viel trägt einer auf einmal (Etappe 3)
@@ -752,6 +758,7 @@ var starve_damage := 0.5           # Leben pro s ohne jede Sättigung
 # Schlafqualität (elfter Chat, Werte von Max): so schnell füllt der Schlaf die Energie (1 = in einer Nacht ganz voll)
 var sleep_q_home := 1.0            # eigenes Haus
 var sleep_q_timber := 0.9          # Fachwerkhaus
+var sleep_q_cottage := 0.8         # Hütte (29. Chat)
 var sleep_q_shelter := 0.7         # Unterstand
 var sleep_q_fire := 0.5            # am Feuer
 var sleep_fed_bonus := 0.1         # satt ins Bett (Sättigung ≥ 60)

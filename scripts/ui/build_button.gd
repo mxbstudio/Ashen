@@ -45,11 +45,16 @@ func _process(_delta: float) -> void:
 	if _target:
 		var ok: bool = fortress.can_build(_target)
 		disabled = not ok
-		var c: int = _target.next_cost()
+		var c: int = fortress.improve_wood(_target)
 		var why: String = fortress.improve_blocker(_target)
 		var no_text: String = why if why != "" else "Nicht genug Holz – %d bleiben fürs Feuer" % Config.vital_reserve
 		if not _target.built:
 			text = "%s bauen (%d Holz)\n%s" % [_target.display_name(), c, _target.description(1) if ok else no_text]
+		elif _target.upgrade_kind() != "":
+			# 29. Chat: Haus-Reihe – Unterstand → Hütte → Fachwerkhaus (kostet die Differenz)
+			var nk: String = _target.upgrade_kind()
+			text = "%s ausbauen → %s (%s)\n%s" % [_target.display_name(), _target.NAMES[nk],
+					fortress.improve_cost_text(_target), _target.house_text(nk) if ok else no_text]
 		else:
 			var nl: int = _target.level + 1
 			var goal := "Stufe %d" % nl
@@ -57,8 +62,9 @@ func _process(_delta: float) -> void:
 				goal = "Gasthaus" if nl == 2 else "Gasthaus Stufe %d" % (nl - 1)
 			if _target.kind == "workshop":
 				goal = "Schmiede" if nl == 2 else "Schmiede Stufe %d" % (nl - 1)
-			var extra: Dictionary = fortress.improve_extra(_target)
-			var ctext: String = "%d Holz" % c + ((", " + fortress.BuildingScript.cost_text(extra)) if not extra.is_empty() else "")
+			if _target.kind == "bakery":
+				goal = "Mühle"
+			var ctext: String = fortress.improve_cost_text(_target)
 			text = "%s verbessern → %s (%s)\n%s" % [_target.display_name(), goal, ctext,
 					_target.description(nl) if ok else no_text]
 		text += UiStyle.key_hint("E")

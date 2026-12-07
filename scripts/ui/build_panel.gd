@@ -35,9 +35,9 @@ var _touch_index := -1
 var _touch_start := Vector2.ZERO
 var _touch_last := Vector2.INF     # letzte Fingerstelle beim Ziehen
 var _moved := false
-var _cells := Vector2i.ZERO        # Feld: Größe in Rasterfeldern (nur beim Setzen eines Felds)
-var _size_row: HBoxContainer       # Feld: Knöpfe für Breite und Länge
-var _size_btns := {}
+var _cells := Vector2i.ZERO        # große Gebäude (Kirche): Größe in Rasterfeldern, sonst 2 × 2
+var _plot_ghosts: Array[MeshInstance3D] = []   # Farm: Vorschau der Felder ringsum
+var _plot_mat := StandardMaterial3D.new()
 # --- Wege malen (17. Chat) ---
 var _road_row: HBoxContainer
 var _road_mode_btn: Button
@@ -116,23 +116,7 @@ func _ready() -> void:
 		b.add_to_group("touch_blockers")
 		row.add_child(b)
 	_place_ui.add_child(row)
-	# Feld: Größe ändern (über den beiden Knöpfen)
-	_size_row = HBoxContainer.new()
-	_size_row.add_theme_constant_override("separation", 10)
-	_size_row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	UiStyle.keep_in_column(_size_row, 24)
-	_size_row.offset_top = -250
-	_size_row.offset_bottom = -165
-	_size_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for k in [["w-", "Breite −"], ["w+", "Breite +"], ["h-", "Länge −"], ["h+", "Länge +"]]:
-		var b := UiStyle.button(k[1], Color(0.85, 0.8, 0.5), 22, Vector2(0, 80))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_to_group("touch_blockers")
-		b.pressed.connect(_resize.bind(k[0]))
-		_size_row.add_child(b)
-		_size_btns[k[0]] = b
-	_place_ui.add_child(_size_row)
-	# Wege: Legen / Entfernen umschalten (an derselben Stelle wie die Feld-Knöpfe)
+	# Wege: Legen / Entfernen umschalten (über den beiden Knöpfen)
 	_road_row = HBoxContainer.new()
 	_road_row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	UiStyle.keep_in_column(_road_row, 24)
@@ -161,7 +145,7 @@ func _ready() -> void:
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
 	add_sibling.call_deferred(_open_button)
-	for m in [_ghost_mat, _plate_mat]:
+	for m in [_ghost_mat, _plate_mat, _plot_mat]:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.no_depth_test = m == _plate_mat
@@ -363,26 +347,24 @@ func _site_for_ruin(id: String) -> Node3D:
 
 
 func _cost_of(kind: String) -> Dictionary:
-	return Building.kind_cost(kind, _cells if _sizable(kind) else Vector2i.ZERO)
+	return Building.kind_cost(kind)
 
 
-## Felder werden frei aufgezogen (Breite/Länge in Rasterfeldern).
+## Große Gebäude (Kirche) haben eine feste Größe in Rasterfeldern.
 func _sizable(kind := "") -> bool:
 	var k := kind if kind != "" else _placing
-	return k == "field"
+	return Building.kind_cells(k) != Vector2i.ZERO
 
 
 func _desc(kind: String) -> String:
 	match kind:
-		"kitchen": return "1 Arbeitsplatz: kocht Getreide zu Brei (Getreide ist roh nicht essbar). Mit Getreidefeld vor Ort zum Gasthaus verbessern"
-		"field": return "Größe frei (%d–%d Rasterfelder je Seite). Bauern säen Saatgut, ernten Garben – 1/3 bleibt Saatgut" % [
-				Config.field_cells_min, Config.field_cells_max]
-		"barn": return "1 Arbeitsplatz: drischt die Garben vom Feld zu Getreide und legt Saatgut zurück"
+		"kitchen": return "1 Arbeitsplatz: kocht Getreide zu Brei (Getreide ist roh nicht essbar). Mit Farm vor Ort zum Gasthaus verbessern"
+		"farm": return "Hof mit bis zu 8 Feldern ringsum (je 4 × 4 m, nur wo Platz ist). Bauern säen und ernten – %d Getreide je Rasterfeld, direkt vom Hof ins Lager" % Config.field_yield
 		"garden": return "1 Arbeitsplatz: Gemüse (ohne Saatgut)"
 		"cattle": return "Für Ochsen und Kühe (%d Plätze), 1 Melker: Milch; überzählige Rinder geben Fleisch und Häute" % Config.stall_cattle
 		"pigsty": return "Für Schweine (%d Plätze), 1 Hirte: vermehren sich; überzählige geben Fleisch und Häute" % Config.stall_pigs
 		"henhouse": return "Für Hühner (%d Plätze), 1 Hühnermagd: Eier" % Config.stall_hens
-		"bakery": return "Backhaus mit Handmühle: %s (braucht Brennholz)" % Building.recipe_text(kind)
+		"bakery": return "Mit Handmühle: %s (braucht Brennholz). Ausbau mit Mühle (ab Zimmerei): Getreide → Mehl → mehr Brot, schneller" % Building.recipe_text(kind)
 		"brewery": return "%s – zum Essen ein Bier hebt die Stimmung (+%d)" % [Building.recipe_text(kind), int(Config.beer_mood)]
 		"sawmill": return "%s – Bretter für Mine, Schmiede und Fachwerkhaus" % Building.recipe_text(kind)
 		"charcoal": return "Kohlenmeiler: %s – für Rennofen und Schmiede" % Building.recipe_text(kind)
@@ -395,7 +377,7 @@ func _desc(kind: String) -> String:
 				Config.stall_sheep, Config.sheep_arrive]
 		"quarry": return "Nur direkt an der Mauer: Stein"
 		"tannery": return "%s – Häute aus den Ställen werden Leder: für Kleidung (Stimmung) und die Schmiede" % Building.recipe_text(kind)
-		"church": return "Stimmung +%d für alle, Trauer vergeht schneller" % int(Config.church_mood)
+		"church": return "Große Kirche (6 × 8 m): Stimmung +%d für alle, Trauer vergeht schneller" % int(Config.church_mood)
 		"orchard": return "1 Obstbauer: Obst (noch eine Sorte Essen, verdirbt langsam)"
 		"fishpond": return "1 Fischer: Fisch aus dem eigenen Teich (verdirbt langsam)"
 		"festground": return "Maibaum und Tische: hier feiert das Dorf das Dorffest (im Lager-Menü ansetzen)"
@@ -403,11 +385,11 @@ func _desc(kind: String) -> String:
 		"cemetery": return "Die Gräber ziehen hierher (%d Plätze). Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber bestattet die Toten (Trauerfeier) und pflegt die Gräber" % Config.cemetery_graves
 		"infirmary": return "Heiler (2 Plätze): lernen hier, laufen mit der Patrouille hinaus und heilen Bewohner, Wachen und Patrouillen"
 		"guardhouse": return "Patrouillen (2 Plätze): mit Speer und Bogen aus dem Lager draußen vor der Mauer unterwegs, schützen die Sammler"
-		"timber": return "%d Betten für Bewohner ohne Haus, sicher und gemütlich (Stimmung +%d)" % [
-				Config.timber_beds, int(Config.timber_mood)]
+		"timber": return Building.house_text(kind) + " – auch als Ausbau aus der Hütte"
+		"cottage": return Building.house_text(kind) + " – auch als Ausbau aus dem Unterstand"
 		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"gatherer": return "2 Sammler: sammeln Pilze bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
-		"shelter": return "%d Schlafplätze für Bewohner ohne Haus" % Config.shelter_beds
+		"shelter": return Building.house_text(kind) + " – später zur Hütte ausbaubar"
 		"storehouse": return "+%d Platz für Holz, Nahrung und Stein" % Config.storehouse_bonus
 		"scrapyard": return "1 Arbeitsplatz: Holz aus Trümmern"
 		"mushroom": return "1 Arbeitsplatz: Pilze"
@@ -468,8 +450,7 @@ func _repair(id: String) -> void:
 
 func _start_placing(kind: String) -> void:
 	_placing = kind
-	_cells = Config.field_cells_default if _sizable(kind) else Vector2i.ZERO
-	_size_row.visible = _sizable(kind)
+	_cells = Building.kind_cells(kind)
 	_road_row.visible = kind == "road"
 	fortress.paths.set_highlight(true)
 	fortress.paths_out.set_highlight(true)
@@ -531,7 +512,7 @@ func _confirm() -> void:
 		return
 	if _placing == "" or fortress.place_blocker(_pos, _half(), _placing) != "":
 		return
-	var b: Node3D = fortress.add_site(_placing, _pos, "", _cells)
+	var b: Node3D = fortress.add_site(_placing, _pos)
 	Sfx.play("pickup", -4.0)
 	get_tree().call_group("hud", "toast", "Baustelle %s angelegt – Träger bringen %s" % [b.display_name(),
 			Building.cost_text(b.build_cost())])
@@ -539,17 +520,28 @@ func _confirm() -> void:
 
 
 ## Nächste freie Stelle um p (spiralförmig nach außen), sonst die Mitte des Baugebiets.
+## Farm (29. Chat): am liebsten eine Stelle, an der alle 4 Felder passen (sonst die mit den meisten).
 func _find_free_near(p: Vector3) -> Vector3:
 	var c := _clamp_area(_snap(p))
+	var best := c
+	var best_n := -1
 	for ring in 12:
 		for dx in range(-ring, ring + 1):
 			for dz in range(-ring, ring + 1):
 				if maxi(absi(dx), absi(dz)) != ring:
 					continue
 				var q := _snap(_clamp_area(c + Vector3(dx, 0, dz) * fortress.GRID))
-				if fortress.place_blocker(q, _half(), _placing) == "":
+				if fortress.place_blocker(q, _half(), _placing) != "":
+					continue
+				if _placing != "farm":
 					return q
-	return c
+				var n: int = fortress.farm_free_plots(q).size()
+				if n == Building.PLOT_DIRS.size():
+					return q
+				if n > best_n:
+					best_n = n
+					best = q
+	return best
 
 
 ## Halbe Größe der Vorschau in m (Feld: nach Rasterfeldern), Vector2.ZERO = normales Gebäude.
@@ -573,24 +565,6 @@ func _snap(p: Vector3) -> Vector3:
 	return fortress.snap_cells(p, _cells) if _sizable() else fortress.snap(p)
 
 
-## Feld größer/kleiner machen (Knöpfe bzw. Umschalt + Pfeile).
-func _resize(what: String) -> void:
-	if not _sizable():
-		return
-	var c := _cells
-	match what:
-		"w-": c.x -= 1
-		"w+": c.x += 1
-		"h-": c.y -= 1
-		"h+": c.y += 1
-	c = c.clamp(Vector2i.ONE * Config.field_cells_min, Vector2i.ONE * Config.field_cells_max)
-	if c == _cells:
-		return
-	_cells = c
-	_update_ghost_size()
-	_set_pos(_free_pos)
-
-
 func _set_pos(p: Vector3) -> void:
 	_free_pos = _clamp_area(p)
 	_pos = _snap(_free_pos)
@@ -606,14 +580,17 @@ func _set_pos(p: Vector3) -> void:
 	_plate_mat.albedo_color = Color(col, 0.35)
 	_ok_btn.disabled = not ok
 	var title: String = Building.NAMES[_placing]
-	if _sizable():
-		title += " %d × %d Rasterfelder (%d × %d m)" % [_cells.x, _cells.y, _cells.x * 2, _cells.y * 2]
-		for k in _size_btns:
-			var v: int = _cells.x if k.begins_with("w") else _cells.y
-			_size_btns[k].disabled = v <= Config.field_cells_min if k.ends_with("-") else v >= Config.field_cells_max
+	var farm_note := ""
+	if _placing == "farm":
+		# Farm: Felder dort zeigen, wo Platz ist (die anderen Seiten bleiben leer)
+		var free: Array = fortress.farm_free_plots(_pos)
+		for s in _plot_ghosts.size():
+			_plot_ghosts[s].visible = ok and s in free
+		_plot_mat.albedo_color = Color(0.95, 0.8, 0.35, 0.35)
+		if ok:
+			farm_note = "\n%d von 8 Feldern passen hierher (gelb)." % free.size()
 	_info.text = "%s – %s\n%s" % [title, Building.cost_text(_cost_of(_placing)),
-			("Hier ist Platz. Ziehen oder tippen zum Verschieben." + ("\nGröße: Knöpfe unten (am PC Umschalt + Pfeile)." if _sizable() else ""))
-			if ok else "Nicht hier: %s" % why]
+			("Hier ist Platz. Ziehen oder tippen zum Verschieben." + farm_note) if ok else "Nicht hier: %s" % why]
 	# Nachbarn (Wunsch Max): wer würde hier direkt beliefern bzw. beliefert werden?
 	var h := _half() if _sizable() else Vector2.ONE * Building.SIZE / 2.0
 	var near: String = fortress.near_partners_text(_placing, [_pos.x - h.x, _pos.z - h.y, _pos.x + h.x, _pos.z + h.y])
@@ -674,20 +651,34 @@ func _make_helpers() -> void:
 	plate.position.y = 0.03
 	plate.name = "Plate"
 	_ghost.add_child(plate)
-	if _sizable() or _placing == "garden" or _placing == "road":
+	_plot_ghosts.clear()
+	if _placing == "farm":
+		for s in Building.PLOT_DIRS.size():
+			var g := MeshInstance3D.new()
+			var gp := PlaneMesh.new()
+			gp.size = Vector2(3.8, 3.8)
+			g.mesh = gp
+			g.material_override = _plot_mat
+			g.position = Building.PLOT_DIRS[s] * Building.PLOT_OFFSET + Vector3(0, 0.035, 0)
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_ghost.add_child(g)
+			_plot_ghosts.append(g)
+	if _placing == "garden" or _placing == "road":
 		_update_ghost_size()
 		return                         # Feld und Garten: nur die Fläche, kein Haus
 	var house := MeshInstance3D.new()
 	var hb := BoxMesh.new()
-	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(1.8, 3.4, 1.8) if _placing == "outpost" else Vector3(3.4, 2.0, 3.0)
+	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(1.8, 3.4, 1.8) if _placing == "outpost" \
+			else Vector3(4.0, 5.0, 7.4) if _placing == "church" else Vector3(3.4, 2.0, 3.0)
 	house.mesh = hb
 	house.material_override = _ghost_mat
 	house.position.y = hb.size.y / 2.0
 	house.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ghost.add_child(house)
+	_update_ghost_size()
 
 
-## Feld: Vorschaufläche an die Größe anpassen.
+## Große Gebäude: Vorschaufläche an die Größe anpassen.
 func _update_ghost_size() -> void:
 	if _ghost == null or not _ghost.has_node("Plate"):
 		return
@@ -762,12 +753,8 @@ func _input(event: InputEvent) -> void:
 		elif event.is_action_pressed("move_down"):
 			dir = Vector2.DOWN
 		if dir != Vector2.ZERO:
-			if _sizable() and Input.is_key_pressed(KEY_SHIFT):
-				# Umschalt + Pfeile: Feld breiter/schmaler bzw. länger/kürzer
-				_resize({Vector2.LEFT: "w-", Vector2.RIGHT: "w+", Vector2.UP: "h-", Vector2.DOWN: "h+"}[dir])
-			else:
-				# die Kamera schaut schräg (45°) aufs Raster: rechts/links = x, hoch/runter = z
-				_set_pos(_pos + Vector3(dir.x, 0, dir.y) * fortress.GRID)
+			# die Kamera schaut schräg (45°) aufs Raster: rechts/links = x, hoch/runter = z
+			_set_pos(_pos + Vector3(dir.x, 0, dir.y) * fortress.GRID)
 			get_viewport().set_input_as_handled()
 
 
