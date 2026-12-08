@@ -84,7 +84,9 @@ func _find_spawn_point() -> Vector3:
 
 ## Raubzug: ein Lichtfresser fliegt zu einer zufälligen brennenden Fackel.
 func _raid_step(delta: float) -> void:
-	_raid_timer -= delta * Lights.by_time(Config.raid_speed_day, Config.raid_speed_night)
+	if Lights.night < 0.5:
+		return   # 33. Chat: am Tag keine Raubzüge
+	_raid_timer -= delta * Config.raid_speed_night
 	if _raid_timer > 0.0:
 		return
 	_raid_timer = Config.torch_raid_interval

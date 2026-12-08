@@ -151,6 +151,7 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("night_dark", Config.darkness_night)
 	_mat.set_shader_parameter("day_dark", Config.darkness_day)
 	_mat.set_shader_parameter("village_dark", Config.darkness_village)
+	_mat.set_shader_parameter("brightness", clampf(Config.brightness, 0.0, 1.0))
 	_mat.set_shader_parameter("village_sight", 1.0 if Config.village_sight else 0.0)
 	# Dunkelheits-Look (19. Chat)
 	_mat.set_shader_parameter("look_smoke", 1.0 if Config.look_smoke else 0.0)

@@ -251,7 +251,7 @@ func _avoid_light(desired: Vector3) -> Vector3:
 ## Ja bei: Belagerung/Einbruch, er jagt gerade einen Bewohner, er ist im Kampf (gereizt) und nah,
 ## er kommt in der Nähe auf `pos` zu, oder ein Lichtfresser frisst an einem Licht in der Nähe.
 func threatens(pos: Vector3) -> bool:
-	if siege_gate != null or raider:
+	if siege_gate != null or raider or bashing():
 		return true
 	if _prey != null and is_instance_valid(_prey) and _prey.is_in_group("residents"):
 		return true
@@ -356,6 +356,8 @@ func _physics_process(delta: float) -> void:
 		desired = -flat_to_player().normalized() * speed * 1.2
 		if has_method("_set_sucking"):
 			call("_set_sucking", false)   # Lichtfresser lässt los
+	elif day_calm():
+		desired = _calm_think(delta)   # 33. Chat: am Tag zurückweichen statt angreifen
 	elif _update_convert_prey(delta):
 		desired = _hunt_think(delta)   # einen Bekehrten in der Nähe angreifen
 	elif _pal_ready(delta):
@@ -557,9 +559,12 @@ var _pal_seen := 0.0               # s – so lange zählt die letzte Berührung
 var _pal_t := 0.0                  # s an der Palisade
 
 
+## 33. Chat (Max: „Palisaden werden dauernd angegriffen“): zuschlagen nur Belagerer und nur nachts – alle anderen
+## weichen aus (_detour) und drehen ab.
 func _pal_ready(delta: float) -> bool:
 	_pal_seen -= delta
-	if _pal_seen <= 0.0 or _pal == null or not is_instance_valid(_pal) or not _pal.built:
+	if _pal_seen <= 0.0 or _pal == null or not is_instance_valid(_pal) or not _pal.built \
+			or siege_gate == null or Lights.night < 0.5:
 		_pal_t = 0.0
 		return false
 	_pal_t += delta
@@ -577,6 +582,51 @@ func _pal_bash(delta: float) -> Vector3:
 		_pal_t = 0.0
 		model.rotation.x = 0.0
 	return Vector3.ZERO
+
+
+## Drückt gerade gegen eine Palisade, um sie einzuschlagen? (33. Chat: Türme zielen dann auf ihn, siehe threatens)
+func bashing() -> bool:
+	return _pal_t > 0.0
+
+
+# --- Tagsüber defensiv (33. Chat, Wunsch Max) ------------------------------------------------------------------
+# Am Tag greifen Gegner nicht an: Sie weichen vor Held und Bewohnern ins Dunkle zurück und lauern dort. Nur wer
+# angegriffen wurde (gereizt, steckt Nachbarn an), wehrt sich. Belagerer, Eindringlinge und Bosse sind ausgenommen.
+var _calm_from := Vector3.INF      # vor wem er gerade zurückweicht
+var _calm_check := 0.0
+
+
+func day_calm() -> bool:
+	return Lights.night < 0.5 and _provoked_t <= 0.0 and siege_gate == null and not raider \
+			and not is_in_group("boss")
+
+
+func _calm_think(delta: float) -> Vector3:
+	_pal_t = 0.0
+	_prey = null
+	_calm_check -= delta
+	if _calm_check <= 0.0:
+		_calm_check = 0.5
+		_calm_from = Vector3.INF
+		var best := Config.day_calm_distance
+		if player_available() and flat_to_player().length() < best:
+			best = flat_to_player().length()
+			_calm_from = player.global_position
+		for r in get_tree().get_nodes_in_group("residents"):
+			if r.is_alive() and r.is_exposed():
+				var d := global_position.distance_to(r.global_position)
+				if d < best:
+					best = d
+					_calm_from = r.global_position
+	if _calm_from == Vector3.INF:
+		return _avoid_light(Vector3.ZERO)   # weit genug weg: lauern
+	var away := global_position - _calm_from
+	away.y = 0.0
+	if away.length() < 0.05:
+		away = Vector3(0, 0, -1)
+	away = away.normalized()
+	away.z -= 0.5   # lieber nach Norden, weg von der Mauer
+	return _avoid_light(away.normalized() * speed * 0.8)
 
 
 # --- Belagerung --------------------------------------------------------------

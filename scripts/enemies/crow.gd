@@ -71,6 +71,12 @@ func _flee() -> void:
 	_state = State.OUT
 
 
+## 33. Chat: am Tag fliegen Krähen davon.
+func _calm_think(delta: float) -> Vector3:
+	_flee()
+	return _think(delta)
+
+
 func _think(delta: float) -> Vector3:
 	_t += delta
 	for i in _wings.size():
