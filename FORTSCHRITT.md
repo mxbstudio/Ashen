@@ -2,7 +2,8 @@
 
 **Stand (34. Chat, 8.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 34. Chat: **Waben auch im Dorf** – ein Gebäude je
 Wabe, alle Waben 6 m (drinnen und draußen, bis an die Mauer), jedes Gebäude hat Stufen und füllt damit seine Wabe,
-**Wohnwaben** (2–6 Häuser im Kreis), Kieswege von selbst auf den Wabenkanten. **Alte Spielstände starten neu.**
+**Wohnwaben** (2–6 Häuser im Kreis), **Lagerfeuer mit Festring** (6 freie Waben), **Wege wachsen durch Benutzung**
+(Trampelpfad → Kies). **Alte Spielstände starten neu.**
 Davor (33. Chat): 3 min Tag + 2 min Nacht, Gegner tags defensiv, Palisaden nur nachts angegriffen, „Helligkeit“.
 Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–33) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei
 Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
@@ -39,13 +40,18 @@ Felder/Ställe füllen die ganze Wabe; 3 Stufen für alle, 5 für die Wohnwabe; 
 Neustart; „die Waben müssen bis an die Kante der großen Mauer reichen – außen und innen“).
 1. **Raster** (`hex.gd`, neu, `class_name Hex`): Sechsecke mit **6 m** Ecken-Halbmesser (`Config.hex_radius`), eine Seite
    parallel zur Mauer, Spalten 9 m auseinander, die Spalte x = 0 geht durchs Tor. Drinnen und draußen reicht das Raster
-   bis an die Mauer: Spalten x = 0, ±18, ±36 haben dort **halbe Randwaben** (Mitte auf der Mauerseite), die anderen
-   liegen mit einer ganzen Seite an. Draußen (Feuerstellen, Palisaden) dasselbe Raster gespiegelt.
+   bis an die Mauer: drinnen haben die Spalten x = ±9, ±27, ±45 dort **halbe Randwaben** (Mitte auf der Mauerseite),
+   die anderen (auch die Tor-Spalte) liegen mit einer ganzen Seite an. Draußen (Feuerstellen, Palisaden) halbe Randwaben
+   bei x = 0, ±18, ±36.
 2. **Ein Gebäude je Wabe** (`fortress.place_blocker/place_pos`): rastet in die Wabe ein (Randwabe: in die Hälfte).
-   **Kern:** Feuer + Platz (Mitte), Lagerplatz (eigene Wabe rechts), Übungsplatz/Wehrgang/Gräber (links), Tor-Wabe
-   bleibt Weg. **Ruinen** liegen in den Randwaben x = ±18 (reparieren wie bisher). **Wachtürme stehen auf Ecken**
-   (3 m Abstand, nicht im Tor-Weg). Wohnhäuser, Farm und Kirche brauchen eine ganze Wabe; Mine und Steinbruch nur in
-   Waben an der Mauer. Frei: 33 ganze Waben + Randwaben.
+   **Kern (Nachtrag Max: „Start-Lagerfeuer in ein Hexagon und einen kompletten Kreis an leeren Hexagons drumherum,
+   dort soll später das Fest stattfinden“):** Das **Lagerfeuer steht 5 m weiter südlich** (`world.FIRE_POS` z = 5,09,
+   vorher 0 – sonst passt der Ring nicht vor die Mauer) in einer eigenen Wabe, die **6 Waben drumherum bleiben frei**
+   (`fortress.is_ring_hex`; die nördliche ist zugleich der Torplatz). Lagerplatz (+Torverstärkung) in der Randwabe
+   rechts neben dem Tor, Übungsplatz, Wehrgang-Baustelle und Gräber in der links. **Ruinen** liegen in den Randwaben
+   x = ±27, das Wachhaus auf der Ecke (12, −5,3). **Wachtürme stehen auf Ecken** (3 m Abstand, nicht im Tor-Weg).
+   Wohnhäuser, Farm und Kirche brauchen eine ganze Wabe; Mine und Steinbruch nur in Waben an der Mauer.
+   Frei: 30 ganze Waben + Randwaben.
 3. **Wohnwabe** (`"house"`, ersetzt Unterstand/Hütte/Fachwerkhaus und die festen Hüttenplätze): Brunnen in der Mitte,
    Stufe 1–5 = **2 / 3 / 4 / 5 / 6 Häuser** im Kreis, Tür zum Brunnen, Garten dahinter; **4 Erwachsene je Haus**
    (`hut_places` 2 → 4), Kinder dazu. Ab Stufe 4 alle Häuser **Fachwerk** (+Stimmung, braucht Zimmerei).
@@ -55,22 +61,29 @@ Neustart; „die Waben müssen bis an die Kante der großen Mauer reichen – au
    Baupreis, Stufe 3 das 1,5-Fache + **3 Stein** (`upgrade3_stone`). Sichtbar je Stufe (`building._build_deco`):
    Stufe 2 zwei passende Anbauten (Holzstapel, Fässer, Säcke, Karren …), Stufe 3 vier + Zaun und Laterne.
    **Farm:** Felder als Keile um den Hof, **2 / 4 / 6 Keile** (8/16/24 Beete). **Ställe:** Pferch wächst (1,8/2,6/3,3 m).
-5. **Wege auf den Kanten** (`paths.gd`, `paths.gdshader`): an jeder belegten Wabe (Gebäude, Baustelle, Kern, Ruine)
-   liegt von selbst **Kies auf den Kanten** (1,2 m breit, `hex_road_width`, +10 % Tempo). Quer durch eine belegte Wabe
-   kostet die Wegsuche das **1,8-Fache** (`hex_cross_cost`) – Bewohner laufen auf den Kanten und biegen erst zum Ziel
-   ein. **Wege malen und Trampelpfade im Dorf entfallen**; draußen malt man weiter Kies/Pflaster.
+5. **Wege wachsen durch Benutzung** (`paths.gd`; Nachtrag Max: Kies von Anfang an „gar nicht gut“): wo Bewohner
+   laufen, nutzt sich der Boden ab (`trample_gain` 0,02 je m): nach ≈ 25 Durchgängen eines 2-m-Feldes ein
+   **Trampelpfad** (+5 %), ab Abnutzung **2,0** (≈ 50 Durchgänge, `gravel_wear`) **Kies** (+10 %). Ungenutzt verblasst
+   es (`trample_fade` 0,0011/s): Trampelpfad in ≈ 2 Tagen, Kies (höchstens 3,0, `trample_max`) wird nach ≈ 4 Tagen
+   wieder Erde (unter 70 % von `gravel_wear`). Quer durch eine Wabe mit Gebäude kostet die Wegsuche das **1,8-Fache**
+   (`hex_cross_cost`, ab 1,6 m von der Kante) – Bewohner laufen lieber auf den Kanten, dort entstehen die Wege. Feuer und
+   Festring sind frei begehbar. **Wege malen gibt es im Dorf nicht mehr**; draußen malt man weiter Kies/Pflaster.
 6. **Baumenü:** zeigt beim Setzen alle Waben (frei = Linie, belegt = rot), Pfeiltasten springen eine Wabe weiter.
-7. **Alte Spielstände** (`save_game.LAYOUT` 34): werden nicht geladen, gelöscht, Hinweis „Das Dorf steht jetzt in
-   Waben …“. Damit sind alle Umrechnungen alter Stände in `_apply_buildings` entfallen.
+7. **Alte Spielstände** (`save_game.LAYOUT` 35): werden nicht geladen, gelöscht, Hinweis „Das Dorf steht jetzt in
+   Waben …“. Damit sind die Umrechnungen alter Stände in `save_game.gd` entfallen (alte Gebäude-Namen, Häuser,
+   Vorrat, Tiere, Rüstung, Pfeile, Bewohner ohne Namen; `arrows_old_save` gestrichen).
 - **Geänderte Werte:** `hex_radius` 6 (draußen vorher 8), Palisade je Seite **3 Stücke = 6 Holz** (vorher 4 = 8),
   `hut_places` 4, neu `house_levels` 5, `house_fine_level` 4, `cost_house` 10, `cost_house_level` 6,
-  `house_fine_boards` 6, `upgrade3_stone` 3, `hex_road_width` 1,2, `hex_cross_cost` 1,8. Gestrichen: Unterstand,
-  Hütte, Fachwerkhaus (+ ihre Kosten/Betten/Schlafwerte), `house_wood`, `trample_*`, `mine_max_z`, `upgrade_cost_2/3`.
+  `house_fine_boards` 6, `upgrade3_stone` 3, `hex_road_width` 1,2 (Rand, den Felder frei lassen),
+  `hex_cross_cost` 1,8, `gravel_wear` 2,0, `trample_max` 3,0. Gestrichen: Unterstand, Hütte, Fachwerkhaus (+ ihre
+  Kosten/Betten/Schlafwerte), `house_wood`, `mine_max_z`, `upgrade_cost_2/3`, `arrows_old_save`.
 - Test: `tests/t.tscn` 0 Fehler (2 Spieltage, 9 von 10 Bewohnern im Haus, 2 Gärten, Speichern/Laden 6/6 Häuser);
   Bilder angesehen.
 - **Lücken:** Das Licht der Feuerstellen draußen bleibt rund mit 8 m – größer als die 6-m-Wabe (Nachbarwaben bekommen
   Licht ab). Für 80 Bewohner braucht es ~4 volle Wohnwaben (+6 am Feuer). Bewohner *bevorzugen* die Kanten (Kosten),
-  sie werden nicht gezwungen – kurze Gänge (< 6 m) gehen weiter geradeaus. Kieswege erscheinen nur an belegten Waben.
+  sie werden nicht gezwungen – kurze Gänge (< 6 m) gehen weiter geradeaus. Mit wenigen Bewohnern entstehen Wege
+  langsam (nach 4 Spieltagen mit ~10 Bewohnern nur die Hauptwege). Draußen gibt es keine Trampelpfade (nur gemalte Wege).
+  Der Festring ist nur frei – noch kein Fest darin. Gräber ohne Friedhof stehen eng in der Randwabe links vom Tor.
   Die Deko-Teile je Stufe sind einfache Klötzchen (später Blender). Skript-Zeit und Handy-Leistung nicht neu gemessen.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
@@ -173,6 +186,8 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
 
 **Noch offen:**
+- **Fest im Festring** (Max, 34. Chat: „dort soll später das Fest stattfinden“): das Dorffest in den sechs freien
+  Waben rund ums Lagerfeuer feiern (Festplatz-Gebäude dann streichen oder als Ausbau des Rings?).
 - **Jede Partie anders** (Max): zufällige Karte, klares Ziel, Fortschritt zwischen Partien (Herkünfte, „Asche“ zum
   Freischalten). Groß – zuerst Entwurf, eigener Chat. (Karte größer ist erledigt, zufällig noch nicht.)
 - **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“). 11 neue + Ultimate kamen im 20. Chat – weitere nach Entwurf.

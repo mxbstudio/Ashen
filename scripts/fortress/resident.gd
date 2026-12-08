@@ -581,7 +581,7 @@ func _start_break() -> void:
 
 ## Nächster Ruheplatz: Lagerfeuer, brennende Feuerstelle im Lager oder das eigene Haus.
 func _rest_spot() -> Vector3:
-	var best := _around(Vector3.ZERO, 2.5, 3.5)   # Lagerfeuer
+	var best := _around(_fort().FIRE_POS, 2.5, 3.5)   # Lagerfeuer
 	_brk_where = "ans Lagerfeuer"
 	var bd := global_position.distance_to(best)
 	for pit in get_tree().get_nodes_in_group("fire_pits"):
@@ -961,7 +961,7 @@ func _go_home() -> void:
 		_path.append(fort.stockpile.drop_spot(_rng))   # mit Ladung zuerst zum Lagerplatz
 		return
 	var a := _rng.randf_range(-PI * 0.8, -PI * 0.2)   # Seite des Feuers zum Tor hin
-	_path.append(Vector3(cos(a), 0, sin(a)) * 3.0)
+	_path.append(fort.FIRE_POS + Vector3(cos(a), 0, sin(a)) * 3.0 if fort else Vector3.ZERO)
 
 
 ## Am Feuer angekommen: Ladung abgeben.
@@ -1313,6 +1313,8 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 		step = f.avoid(global_position, target, step)
 	elif f:
 		step = f.avoid(global_position, target, step, true)   # 30. Chat: durch Palisaden nie, auch nicht festgehangen
+	if f and f.paths:
+		f.paths.walked(global_position, step.length())   # 34. Chat: so entstehen im Dorf die Wege
 	global_position += step
 	if step.length_squared() > 0.000001:
 		rotation.y = atan2(step.x, step.z)
@@ -1321,13 +1323,11 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 
 func _pick_home_target() -> void:
 	if job and is_instance_valid(job) and BuildingDefs.is_outside_kind(job.kind):
-		var a0 := _rng.randf() * TAU   # 22. Chat: Arbeit draußen – drinnen bummelt er am Feuer statt an der Mauer
-		_target = Vector3(cos(a0), 0, sin(a0)) * _rng.randf_range(2.5, 4.5)
+		_target = _around(_fort().FIRE_POS, 2.5, 4.5)   # 22. Chat: Arbeit draußen – drinnen bummelt er am Feuer, nicht an der Mauer
 	elif job:
 		_target = job.work_spot() + Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6))
 	else:
-		var a := _rng.randf() * TAU
-		_target = Vector3(cos(a), 0, sin(a)) * _rng.randf_range(2.5, 4.5)
+		_target = _around(_fort().FIRE_POS, 2.5, 4.5)
 	_wait = maxf(_wait, _rng.randf_range(2.0, 5.0))
 
 
@@ -1957,7 +1957,7 @@ func _start_act(a: String) -> void:
 	_act_t = 0.0
 	_own_target = null
 	var f := _fort()
-	var fire := Vector3.ZERO
+	var fire: Vector3 = f.FIRE_POS
 	match a:
 		"eat":
 			var place: Dictionary = f.eat_place()

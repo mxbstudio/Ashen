@@ -87,8 +87,8 @@ var cost_house_level := 6         # Holz je weitere Stufe (ab Stufe 3 + 3 Stein,
 var home_ring := 3.0              # m von der Wabenmitte zu den Häusern (der Platz mit Brunnen liegt innen)
 var deco_ring := 3.9              # m von der Wabenmitte zur Ausstattung der Stufen 2–3
 var farm_yard := 2.3              # m Hof der Farm (innen), die Felder-Keile reichen bis zum Weg
-var hex_road_width := 1.2         # m Breite der Wege auf den Wabenkanten im Dorf
-var hex_cross_cost := 1.8         # Wegsuche: quer durch eine belegte Wabe kostet so viel mehr (Bewohner bleiben auf den Kanten)
+var hex_road_width := 1.2         # m Rand der Wabe, den Felder und Zäune frei lassen (dort laufen die Wege)
+var hex_cross_cost := 1.8         # Wegsuche: quer durch eine Wabe mit Gebäude kostet so viel mehr (Bewohner laufen auf den Kanten)
 var residents_max := 120           # Sicherheitsgrenze für die Leistung am Handy (getestet: 120 Träger, Ø 67 FPS)
 # --- Stufe 2: Farm (29. Chat, ersetzt Getreidefeld + Scheune; kein Saatgut mehr) ---
 var cost_farm := 12                # Farm: Holz (Hof, Zäune, Pflöcke) – legt bis zu 8 Felder (je 2 × 2 Rasterfelder) an
@@ -316,7 +316,6 @@ var dagger_rock_range := 25.0      # m: ohne Steinzone sucht er einen Felsen so 
 var arrow_detour := 4.0            # m Umweg, den ein Bewohner unterwegs für einen Pfeilhaufen macht (beiläufig einsammeln)
 var arrow_return_at := 10          # eingesammelte Pfeile: ab so vielen bringt er sie extra zum Lagerplatz (sonst nebenbei, elfter Chat)
 var arrows_start := 60             # Pfeile der Vorhut (damit der Turm vor dem Hauptzug nicht leer ist)
-var arrows_old_save := 150         # ältere Spielstände mit Wachturm bekommen einmalig so viele
 var stone_throw_damage := 0.5      # ohne Pfeile: Steinwurf macht so viel vom Schaden …
 var stone_throw_range := 0.6       # … und reicht so weit wie ein Schuss (Anteil)
 var tower_range := 14.0            # m – Wachturm schießt auf Gegner in dieser Nähe
@@ -535,12 +534,17 @@ var gate_light_radius := 12.0      # m (dreizehnter Chat: 6 → 9; 30. Chat: 12,
 var resident_hp := 40.0            # Leben eines Bewohners (heilt am Feuer; zuerst 25)
 var resident_heal_per_second := 3.0
 var worker_speed := 2.6            # m/s draußen (Holzfäller/Sammler)
-# --- Wege (17. Chat; 34. Chat: im Dorf von selbst auf den Wabenkanten, Kies) ---
+# --- Wege (17. Chat; 34. Chat: im Dorf entstehen sie von selbst durch Benutzung) ---
 var road_cost := 1                 # Kies: Stein je Wegfeld (2 × 2 m), sofort aus dem Lager, beim Entfernen zurück
 var road_speed_gravel := 0.10      # 23. Chat: Kies – so viel schneller (vorher ein Weg für alles: +15 %)
 var road_cost_paved := 2           # 23. Chat: Pflaster – Stein je Wegfeld
 var road_speed := 0.20             # Pflaster: so viel schneller (23. Chat: 0,15 → 0,20)
 var road_hero := true              # 23. Chat: der Held läuft auf Wegen auch schneller
+var trample_speed := 0.05          # Dorf: voll ausgetretener Trampelpfad – so viel schneller (+5 %)
+var trample_gain := 0.02           # Abnutzung je gelaufenem Meter auf einem Feld (2-m-Feld: ≈ 25 Durchgänge bis Trampelpfad)
+var trample_fade := 0.0011         # so viel verblasst je Sekunde (Trampelpfad → weg in ≈ 2 Tagen ohne Benutzung)
+var gravel_wear := 2.0             # ab dieser Abnutzung wird der Trampelpfad zu Kies (≈ 50 Durchgänge); unter 70 % davon wieder Erde
+var trample_max := 3.0             # höchste Abnutzung (Kies hält ohne Benutzung ≈ 4 Tage)
 var path_search := true            # Bewohner suchen sich Wege (A* auf dem Raster) – aus = Luftlinie wie früher
 var path_budget := 1               # höchstens so viele Wegsuchen je Bild (Handy), sonst im nächsten Bild
 var path_min_dist := 6.0           # m – kürzere Gänge gehen immer geradeaus

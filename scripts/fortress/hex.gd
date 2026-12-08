@@ -1,8 +1,9 @@
 ## Wabenraster (34. Chat, Wunsch Max): Sechsecke mit Config.hex_radius (6 m) Ecken-Halbmesser – draußen vor der
 ## Mauer (Feuerstellen, Palisaden) und drinnen im Dorf (ein Gebäude je Wabe, die Kanten sind die Wege).
 ## Eine Seite liegt parallel zur Mauer, die Spalten liegen 1,5 × R auseinander, die Spalte x = 0 geht durchs Tor.
-## Beide Raster reichen bis an die Mauer: Spalten mit geradem Index (x = 0, ±18, ±36) haben ihre Mitte genau auf
-## der Mauerseite (Randwabe, halbiert), die anderen liegen mit einer ganzen Seite an der Mauer.
+## Beide Raster reichen bis an die Mauer: in einem Teil der Spalten liegt die Mitte genau auf der Mauerseite (Randwabe,
+## halbiert), die anderen liegen mit einer ganzen Seite an der Mauer. Drinnen (34. Chat, Max: Ring ums Feuer) sind das
+## die Spalten x = ±9, ±27, ±45 – die Spalte durchs Tor hat eine ganze Wabe am Tor; draußen x = 0, ±18, ±36.
 ## Alle Lagen sind Weltpositionen (das Lager liegt im Ursprung).
 class_name Hex
 
@@ -13,6 +14,14 @@ const HALF_SHIFT := 2.31           # Randwabe: Schwerpunkt der halben Wabe liegt
 
 static func radius() -> float:
 	return Config.hex_radius
+
+
+## Nachbarn der Wabe c (Mitten).
+static func ring(c: Vector3) -> Array:
+	var out := []
+	for k in 6:
+		out.append(spot(c, 30.0 + 60.0 * k, height()))
+	return out
 
 
 ## Höhe einer Wabe (Seite zu Seite) = Abstand zweier Nachbarn.
@@ -28,7 +37,7 @@ static func is_inside(p: Vector3) -> bool:
 ## Mitte der Wabe, in der p liegt.
 static func center(p: Vector3) -> Vector3:
 	var R := radius()
-	var z0 := WALL_IN if is_inside(p) else WALL_OUT
+	var z0 := WALL_IN + height() / 2.0 if is_inside(p) else WALL_OUT
 	var q := (2.0 / 3.0 * p.x) / R
 	var r := (-p.x / 3.0 + sqrt(3.0) / 3.0 * (p.z - z0)) / R
 	var s := -q - r
@@ -112,7 +121,7 @@ static func centers_in(x0: float, z0: float, x1: float, z1: float) -> Array:
 	var q1 := floori(x1 / (1.5 * R) + 0.01)
 	for q in range(q0, q1 + 1):
 		var x := 1.5 * R * q
-		var z := WALL_IN + (H / 2.0 if q % 2 != 0 else 0.0)
+		var z := WALL_IN + (H / 2.0 if q % 2 == 0 else 0.0)
 		while z <= z1 + 0.01:
 			if z >= z0 - 0.01:
 				out.append(Vector3(x, 0, z))

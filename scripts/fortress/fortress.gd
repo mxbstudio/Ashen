@@ -19,8 +19,9 @@ const GearDropScript := preload("res://scripts/fortress/gear_drop.gd")
 const BuildingScript := preload("res://scripts/fortress/building.gd")
 const WorldScript := preload("res://scripts/world.gd")
 const PathsScript := preload("res://scripts/fortress/paths.gd")
-const STOCKPILE_POS := Vector3(9.0, 0, -5.3)   # Lagerplatz: eigene Wabe rechts hinter dem Tor (34. Chat)
-const TRAINING_POS := Vector3(-4.2, 0, -8.8)   # Übungsplatz: Torplatz (halbe Wabe hinter dem Tor), links
+const FIRE_POS := WorldScript.FIRE_POS        # Lagerfeuer (34. Chat: 5 m vom Tor weg, damit ein ganzer Ring Waben passt)
+const STOCKPILE_POS := Vector3(9.0, 0, -8.2)   # Lagerplatz: Randwabe rechts neben dem Tor (34. Chat)
+const TRAINING_POS := Vector3(-9.5, 0, -7.9)   # Übungsplatz: Randwabe links neben dem Tor
 
 ## Das Lager (Etappe 2 der Mauer): Gut -> Menge, siehe goods.gd.
 ## Die alten Werte wood/food/stone/bows sind nur noch Fenster auf das Lager, damit der übrige Code weiterläuft:
@@ -190,7 +191,7 @@ func _ready() -> void:
 	_loose_herd.area = Rect2(-3.5, -2.0, 7.0, 4.0)
 	for i in Config.residents_start:
 		var a := TAU * i / Config.residents_start
-		_add_resident(Vector3(cos(a), 0, sin(a)) * 3.5)
+		_add_resident(FIRE_POS + Vector3(cos(a), 0, sin(a)) * 3.5)
 	# zwei Paare/Geschwister am Start
 	for k in mini(2, residents.size() / 2):
 		bond(residents[k * 2], residents[k * 2 + 1], "Geschwister" if k == 0 else "Paar")
@@ -1357,9 +1358,10 @@ const NATURE_AREAS := [
 	[39.6, -10.5, 42.4, 47.0],     # der Bach an der Ostseite (Etappe 9, world.STREAM_X)
 	[-42.8, 2.2, -39.2, 5.8],      # die Solequelle an der Westseite (world.SOLE_POS)
 ]
-## 34. Chat: Kern des Dorfs – diese Waben gehören keinem Gebäude (je ein Punkt darin): Torplatz (halbe Wabe hinter dem
-## Tor, Übungsplatz und Torverstärkung), Feuerplatz, links Wehrgang-Baustelle und Gräber, rechts der Lagerplatz.
-const CORE_SPOTS := [Vector3(0, 0, -9.0), Vector3(0, 0, 0), Vector3(-9.0, 0, -5.0), Vector3(9.0, 0, -5.0)]
+## 34. Chat: Kern des Dorfs – diese Waben gehören keinem Gebäude (je ein Punkt darin): das Lagerfeuer, rechts neben
+## dem Tor der Lagerplatz (und die Torverstärkung), links Übungsplatz, Wehrgang-Baustelle und Gräber (Randwaben).
+## Dazu der Festring (Max): die sechs Waben rund ums Feuer bleiben frei – die am Tor ist zugleich der Torplatz.
+const CORE_SPOTS := [FIRE_POS, Vector3(9.0, 0, -9.0), Vector3(-9.0, 0, -9.0)]
 ## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Gasthaus, Karrenschuppen).
 ## Werkstatt und Wachturm entstehen aus den Ruinen; ältere Spielstände behalten ihre alten Gebäude.
 ## Etappe 6: Stufe 2 – Felder, Scheune (drischt), Kornspeicher, Hausgarten.
@@ -1445,6 +1447,14 @@ func is_free_ground(p: Vector3, m := 0.0) -> bool:
 static func is_core_hex(c: Vector3) -> bool:
 	for s in CORE_SPOTS:
 		if Hex.key(Hex.center(s)) == Hex.key(c):
+			return true
+	return false
+
+
+## Gehört die Wabe c zum Festring ums Lagerfeuer?
+static func is_ring_hex(c: Vector3) -> bool:
+	for s in Hex.ring(Hex.center(FIRE_POS)):
+		if Hex.key(s) == Hex.key(c):
 			return true
 	return false
 
@@ -1656,7 +1666,9 @@ func place_blocker(p: Vector3, kind := "") -> String:
 	# 34. Chat: ein Gebäude je Wabe
 	var c := Hex.center(p)
 	if is_core_hex(c):
-		return "hier ist der Kern des Dorfs (Tor, Feuer, Lagerplatz, Übungsplatz)"
+		return "hier ist der Kern des Dorfs (Feuer, Lagerplatz, Übungsplatz)"
+	if is_ring_hex(c):
+		return "der Ring rund ums Lagerfeuer bleibt frei (Festplatz, Weg zum Tor)"
 	var o := building_in_hex(c)
 	if o != null:
 		return "hier steht schon: %s" % o.display_name()
@@ -1687,7 +1699,7 @@ func _tower_blocker(p: Vector3) -> String:
 	for a in NATURE_AREAS:
 		if r[0] < a[2] and r[2] > a[0] and r[1] < a[3] and r[3] > a[1]:
 			return "hier ist kein Platz"
-	if absf(p.x) < 4.0 and p.z < 6.0:
+	if absf(p.x) < 4.0 and p.z < FIRE_POS.z:
 		return "zwischen Tor und Feuer muss der Weg frei bleiben"
 	for b in buildings:
 		if (b.kind == "tower" or b.kind == "gatework" or b.kind == "wallwork") and b.position.distance_to(p) < 3.0:
@@ -1695,7 +1707,7 @@ func _tower_blocker(p: Vector3) -> String:
 	for rr in WorldScript.RUINS:
 		if rr["id"] == "wachhaus" and Vector3(rr["pos"]).distance_to(p) < 3.0:
 			return "hier steht die Ruine des Wachhauses"
-	if Vector2(p.x - STOCKPILE_POS.x, p.z - STOCKPILE_POS.z).length() < 3.0 or p.distance_to(Vector3.ZERO) < 4.0:
+	if Vector2(p.x - STOCKPILE_POS.x, p.z - STOCKPILE_POS.z).length() < 3.0 or p.distance_to(FIRE_POS) < 4.0:
 		return "hier ist kein Platz"
 	return ""
 
@@ -1726,7 +1738,7 @@ func add_site(kind: String, pos: Vector3, ruin_id := "", pal = null) -> Node3D:
 	if kind == "palisade":
 		palisade_changed(b)
 	elif paths:
-		paths.hex_dirty = true       # 34. Chat: neue Wabe belegt – Kanten-Wege neu
+		paths.hex_dirty = true       # 34. Chat: neue Wabe belegt – Wegsuche bleibt auf ihren Kanten
 	if ruin_id != "":
 		_ruin_sign(ruin_id, false)   # das Schild der Ruine stört neben dem der Baustelle
 	return b
@@ -2054,7 +2066,7 @@ func site_work(b: Node3D, amount: float) -> void:
 
 # --- Tor ausbauen (Etappe 10) ------------------------------------------------------------
 
-const GATEWORK_POS := Vector3(4.2, 0, -8.9)   # Baustelle der Torverstärkung (innen, rechts neben dem Tor)
+const GATEWORK_POS := Vector3(4.6, 0, -9.0)   # Baustelle der Torverstärkung (innen, rechts neben dem Tor)
 ## Material je neuer Torstufe
 const GATE_COSTS := {2: {"holz": 8, "stein": 6}, 3: {"bretter": 10, "eisen": 4}, 4: {"eisen": 8, "stein": 10, "bretter": 6}}
 
@@ -2115,7 +2127,7 @@ func _finish_gatework(b: Node3D) -> void:
 ## Ein Ausbau wie das Tor: danach ist die ganze Mauer begehbar, Schützen verteilen sich selbst auf die Posten.
 
 const WallStairScript := preload("res://scripts/fortress/wall_stair.gd")
-const WALLWORK_POS := Vector3(-7.6, 0, -8.6)   # Baustelle (innen, links neben dem Übungsplatz)
+const WALLWORK_POS := Vector3(-5.0, 0, -9.3)   # Baustelle (innen, zwischen Tor und Übungsplatz)
 const WALLWORK_COST := {"bretter": 20, "stein": 16, "holz": 10}
 const WALLWORK_NEEDS := "sawmill"
 ## Treppen hinauf: Fuß bei x, steigt in Richtung side an
@@ -2775,7 +2787,7 @@ func _update_graves() -> void:
 		var i := _grave_nodes.size()
 		var g := Node3D.new()
 		add_child(g)
-		g.position = Vector3(-10.6 + (i % 2) * 0.9, 0, -9.0 + (i / 2) * 1.3)
+		g.position = Vector3(-13.6 + (i % 3) * 0.8, 0, -9.8 + (i / 3) * 0.9)   # 34. Chat: Randwabe links vom Tor
 		var m := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.5, 0.7, 0.18)
@@ -3469,7 +3481,7 @@ func eat_place() -> Dictionary:
 		if b.kind == "storehouse" and b.built:
 			return {"pos": b.work_spot() + Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6)), "tavern": 0}
 	var a := _rng.randf() * TAU
-	return {"pos": Vector3(cos(a), 0, sin(a)) * 2.6, "tavern": 0}
+	return {"pos": FIRE_POS + Vector3(cos(a), 0, sin(a)) * 2.6, "tavern": 0}
 
 
 # --- Trupps und Ausbaustufe (Etappe 5 der Mauer) ----------------------------------------

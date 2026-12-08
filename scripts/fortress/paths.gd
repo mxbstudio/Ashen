@@ -1,15 +1,15 @@
 ## Wege (17. Chat, Wunsch Max) – zwei Raster aus 2 × 2-m-Feldern, eins im Dorf, eins vor der Mauer (23. Chat).
-## - Im Dorf (34. Chat, Max): die Wabenkanten sind die Wege. An jeder Wabe mit Gebäude (und um den Kern) liegt von
-##   selbst Kies auf den Kanten (+Tempo). Quer durch fremde Waben kostet die Wegsuche mehr (Config.hex_cross_cost) –
-##   so laufen die Bewohner auf den Kanten und biegen erst zu ihrem Ziel in die Wabe ab. Gezeichnet werden die Wege
-##   im Shader (genaue Kanten), welche Waben belegt sind, steht in einer winzigen Textur (1 Pixel = 1 Wabe).
+## - Im Dorf (34. Chat, Max: „sollen sich langsam entwickeln, wenn sie genutzt werden“): wo Bewohner oft laufen, nutzt
+##   sich der Boden ab – erst ein Trampelpfad (bis +5 %), bei viel Betrieb Kies (+10 %). Ungenutzt verblasst beides
+##   wieder. Quer durch eine Wabe mit Gebäude kostet die Wegsuche mehr (Config.hex_cross_cost) – so laufen die
+##   Bewohner lieber auf den Wabenkanten, und dort entstehen die Wege.
 ## - Vor der Mauer: Feld für Feld im Baumenü malen, Kies oder Pflaster (Stein, sofort), darauf wird nicht gebaut.
 ## - Wegsuche: Bewohner suchen sich beim Losgehen einen Weg über das Raster (A*): Wege nehmen sie, wenn es sich
 ##   lohnt, um Häuser gehen sie herum. Ergebnisse werden gemerkt (gleiche Gänge kosten nichts mehr) und je Bild
 ##   höchstens Config.path_budget Suchen – fürs Handy.
 extends Node3D
 
-const REFRESH := 2.0               # s – Sperrflächen und Bild so oft nachziehen
+const REFRESH := 2.0               # s – Abnutzung, Sperrflächen und Bild so oft nachziehen
 const CACHE_MAX := 700
 const DX := [1, -1, 0, 0, 1, 1, -1, -1]
 const DZ := [0, 0, 1, -1, 1, -1, 1, -1]
@@ -20,9 +20,10 @@ var cell := 2.0
 var w := 0
 var h := 0
 var road := PackedByteArray()      # 1 = Kies, 2 = Pflaster (23. Chat; vorher nur 1 = Weg)
-var cost := PackedFloat32Array()   # Kosten je Meter für die Wegsuche (= slow, im Dorf quer durch Waben teurer)
-var hex_dirty := true              # Dorf: belegte Waben haben sich geändert (Kanten-Wege neu)
-var _hexmap: ImageTexture          # Dorf: 1 Pixel je Wabe (belegt = weiß)
+var wear := PackedFloat32Array()   # Dorf: Abnutzung 0 … Config.trample_max (Trampelpfad, ab Config.gravel_wear Kies)
+var cost := PackedFloat32Array()   # Kosten je Meter für die Wegsuche (= slow × pen)
+var pen := PackedFloat32Array()    # Dorf: Aufschlag im Inneren von Waben mit Gebäude (Wege auf den Kanten)
+var hex_dirty := true              # Dorf: belegte Waben haben sich geändert (pen neu)
 var covered := PackedByteArray()   # 1 = Gebäude/Feld – kein gemalter Weg
 var solid := PackedByteArray()     # 1 = festes Haus – die Wegsuche geht außen herum
 var slow := PackedFloat32Array()   # 1 / Tempo-Faktor (Wege)
@@ -65,6 +66,10 @@ func setup(f: Node3D, out := false) -> void:
 	road.fill(0)
 	cost.resize(n)
 	cost.fill(1.0)
+	pen.resize(n)
+	pen.fill(1.0)
+	wear.resize(n)
+	wear.fill(0.0)
 	covered.resize(n)
 	covered.fill(0)
 	solid.resize(n)
@@ -97,10 +102,6 @@ func _make_mesh() -> void:
 	mat.set_shader_parameter("map", _tex)
 	mat.set_shader_parameter("origin", origin)
 	mat.set_shader_parameter("extent", Vector2(w, h) * cell)
-	if not outside:
-		mat.set_shader_parameter("hex_r", Config.hex_radius)
-		mat.set_shader_parameter("road_w", Config.hex_road_width)
-		mat.set_shader_parameter("hex_z0", Hex.WALL_IN)
 	_mesh.material_override = mat
 	add_child(_mesh)
 
@@ -135,7 +136,22 @@ func speed_at(p: Vector3) -> float:
 
 
 func _slow_of(i: int) -> float:
-	return 1.0 / (1.0 + road_bonus(road[i])) if road[i] > 0 else 1.0
+	if road[i] > 0:
+		return 1.0 / (1.0 + road_bonus(road[i]))
+	return 1.0 / (1.0 + Config.trample_speed * trample_level(wear[i]))
+
+
+## Ein Bewohner ist dist Meter gelaufen: im Dorf nutzt sich das Feld ab.
+func walked(p: Vector3, dist: float) -> void:
+	var i := idx_at(p - global_position)
+	if outside or i < 0 or covered[i] == 1:
+		return
+	wear[i] = minf(Config.trample_max, wear[i] + dist * Config.trample_gain)
+
+
+## Wie deutlich der Trampelpfad ist (0 … 1).
+static func trample_level(v: float) -> float:
+	return clampf((v - 0.2) / 0.6, 0.0, 1.0)
 
 
 # --- Gebaute Wege ----------------------------------------------------------------------
@@ -158,7 +174,7 @@ func road_blocker(i: int, t := 1) -> String:
 	if i < 0:
 		return "außerhalb des Lagers"
 	if not outside:
-		return "im Dorf sind die Wabenkanten die Wege"
+		return "im Dorf entstehen Wege von selbst, wo viel gelaufen wird"
 	if road[i] >= t:
 		return "hier liegt schon ein Weg"
 	if covered[i] == 1:
@@ -182,7 +198,7 @@ func set_road(i: int, t) -> void:
 		road_count -= 1
 	road[i] = t
 	slow[i] = _slow_of(i)
-	cost[i] = slow[i]
+	cost[i] = slow[i] * pen[i]
 	_cache.clear()
 	_dirty = true
 
@@ -218,8 +234,8 @@ func _process(delta: float) -> void:
 		_paint()
 
 
-## Sperrflächen und feste Häuser neu, im Dorf die Kanten-Wege.
-func refresh(_dt: float) -> void:
+## Sperrflächen und feste Häuser neu; im Dorf verblassen Wege, ausgetretene werden zu Kies (und zurück).
+func refresh(dt: float) -> void:
 	if fort == null:
 		return
 	var n := w * h
@@ -242,58 +258,55 @@ func refresh(_dt: float) -> void:
 		for a in fort._solid:
 			_mark_centers(sol, a)
 		if hex_dirty:
-			_hex_roads()
+			_hex_pen()
 	if sol != solid:
 		solid = sol
 		_cache.clear()
 	covered = cov
+	if outside:
+		return
+	var fade := Config.trample_fade * dt
+	var flip := false
+	for i in n:
+		var v := wear[i]
+		if v <= 0.0 and road[i] == 0:
+			continue
+		v = 0.0 if covered[i] == 1 else maxf(0.0, v - fade)
+		wear[i] = v
+		var g := 1 if v >= Config.gravel_wear or (road[i] > 0 and v >= Config.gravel_wear * 0.7) else 0
+		if g != road[i]:
+			road[i] = g
+			flip = true
+		slow[i] = _slow_of(i)
+		cost[i] = slow[i] * pen[i]
+	road_count = road.count(1)
+	if flip:
+		_cache.clear()           # Kies kam dazu oder verschwand: Wege neu suchen
+	_dirty = true
 
 
-## Dorf (34. Chat): Welche Waben sind belegt (Gebäude, Baustelle, Kern)? Kies auf allen Kanten dieser Waben, quer durch
-## belegte Waben wird die Wegsuche teurer. Dazu die kleine Textur für den Shader.
-func _hex_roads() -> void:
+## Dorf (34. Chat): im Inneren einer Wabe mit Gebäude (auch Ruine, Lagerplatz, Übungsplatz) wird die Wegsuche teurer –
+## Feuer und Festring bleiben frei begehbar. So laufen die Bewohner auf den Kanten.
+func _hex_pen() -> void:
 	hex_dirty = false
-	var R := Config.hex_radius
-	var H := R * sqrt(3.0)
-	var q0 := ceili(origin.x / (1.5 * R))
-	var q1 := floori((origin.x + w * cell) / (1.5 * R))
-	var rows := ceili((origin.y + h * cell - Hex.WALL_IN) / H) + 1
-	var img := Image.create(q1 - q0 + 1, rows, false, Image.FORMAT_L8)
-	var occ := {}
-	for c in Hex.centers_in(origin.x, Hex.WALL_IN, origin.x + w * cell, origin.y + h * cell):
-		if fort.is_core_hex(c) or fort.building_in_hex(c) != null or fort.ruin_hex(c):
-			occ[Hex.key(c)] = true
-			var q := roundi(c.x / (1.5 * R))
-			var k := roundi((c.z - Hex.WALL_IN - (H / 2.0 if q % 2 != 0 else 0.0)) / H)
-			if k >= 0 and k < rows:
-				img.set_pixel(q - q0, k, Color.WHITE)
-	if _hexmap == null:
-		_hexmap = ImageTexture.create_from_image(img)
-		_mat.set_shader_parameter("hexmap", _hexmap)
-		_mat.set_shader_parameter("hex_q0", float(q0))
-		_mat.set_shader_parameter("hex_grid", Vector2(img.get_width(), img.get_height()))
-	else:
-		_hexmap.update(img)
-	var half := Config.hex_road_width / 2.0 + 0.5    # Feldmitte so nah an der Kante: Weg
+	var H := Hex.height()
+	var busy_hex := {}
 	for i in w * h:
 		var p := center_of(i)
 		var c := Hex.center(p)
-		var d := Vector2(p.x - c.x, p.z - c.z)
-		var m := 0.0
-		var nb := Vector2.ZERO
-		for a in [30.0, 90.0, 150.0]:
-			var nn := Vector2(cos(deg_to_rad(a)), sin(deg_to_rad(a)))
-			var pr := d.dot(nn)
-			if absf(pr) > m:
-				m = absf(pr)
-				nb = nn * signf(pr)
-		var edge := H / 2.0 - m
-		var own: bool = occ.has(Hex.key(c))
-		var other: bool = occ.has(Hex.key(c + Vector3(nb.x, 0, nb.y) * H))
-		road[i] = 1 if edge < half and (own or other) and p.z > Hex.WALL_IN else 0
-		slow[i] = _slow_of(i)
-		cost[i] = slow[i] * (Config.hex_cross_cost if own and edge >= half + 0.5 else 1.0)
-	road_count = road.count(1)
+		var k := Hex.key(c)
+		if not busy_hex.has(k):
+			busy_hex[k] = fort.building_in_hex(c) != null or fort.ruin_hex(c) \
+					or (fort.is_core_hex(c) and k != Hex.key(Hex.center(fort.FIRE_POS)))
+		var inner := false
+		if busy_hex[k]:
+			var d := Vector2(p.x - c.x, p.z - c.z)
+			var m := 0.0
+			for a in [30.0, 90.0, 150.0]:
+				m = maxf(m, absf(d.dot(Vector2(cos(deg_to_rad(a)), sin(deg_to_rad(a))))))
+			inner = H / 2.0 - m > 1.6     # Feldmitte weiter als 1,6 m von der Kante
+		pen[i] = Config.hex_cross_cost if inner else 1.0
+		cost[i] = slow[i] * pen[i]
 	_cache.clear()
 
 
@@ -325,14 +338,12 @@ func repaint() -> void:
 
 
 func _paint() -> void:
-	if not outside:
-		return                         # Dorf: der Shader zeichnet die Kanten selbst
 	var data := PackedByteArray()
 	data.resize(w * h * 4)
 	for i in w * h:
 		var o := i * 4
 		data[o] = 255 if road[i] > 0 else 0
-		data[o + 1] = 0
+		data[o + 1] = 0 if road[i] > 0 else int(trample_level(wear[i]) * 255.0)
 		data[o + 2] = 255 if road[i] >= 2 else 0   # 23. Chat: blau = Pflaster (sonst Kies)
 		data[o + 3] = 255
 	_img.set_data(w, h, false, Image.FORMAT_RGBA8, data)
@@ -547,9 +558,16 @@ func _line_free(p: Vector3, q: Vector3, s: int, t: int) -> bool:
 	return _line_cost(p, q, s, t) >= 0.0
 
 
-# --- Speichern (nur vor der Mauer; im Dorf ergeben sich die Wege aus den Waben) --------------------------------------
+# --- Speichern ----------------------------------------------------------------------------
 
 func save_data() -> Dictionary:
+	if not outside:
+		var tr := []                 # Dorf: nur die Abnutzung (Kies ergibt sich daraus)
+		for i in w * h:
+			if wear[i] > 0.02:
+				tr.append(i)
+				tr.append(int(wear[i] * 100.0))
+		return {"w": w, "wear": tr}
 	var r := []
 	var pv := []
 	for i in w * h:
@@ -569,5 +587,10 @@ func load_data(d: Dictionary) -> void:
 		set_road(int(i), 1)
 	for i in d.get("paved", []):
 		set_road(int(i), 2)
+	var tr: Array = d.get("wear", [])
+	for k in range(0, tr.size() - 1, 2):
+		var i := int(tr[k])
+		if i >= 0 and i < w * h:
+			wear[i] = clampf(float(tr[k + 1]) / 100.0, 0.0, Config.trample_max)
 	refresh(0.0)
 	_dirty = true
