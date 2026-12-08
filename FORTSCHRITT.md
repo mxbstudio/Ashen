@@ -3,7 +3,7 @@
 **Stand (32. Chat, 8.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 32. Chat: **Feuerstellen draußen in einem
 Wabenraster** (schwache Sechseck-Linien statt Kreis, Licht bleibt rund) und **Palisaden nur als ganze Sechseck-Seite**.
 Davor (31. Chat): Palisaden-Ring (jetzt ersetzt), weniger Zeichenaufrufe, „Grafik: Auflösung 3D“, Spalt an der Mauer.
-Als Nächstes: Max testet die Waben, danach Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–30)
+Als Nächstes (33. Chat): Ruckeln, Helligkeit, Palisaden/Gegner, Tag = Nacht (siehe „Nächster Chat“), danach Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–30)
 stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch
 `aschen-v0.6`, spielbar unter `/v06/`).
 
@@ -20,9 +20,30 @@ stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Offen nach dem 32. Chat:** Max' Rückmeldung zu den Waben/Palisaden (Build siehe unten). Danach Blender-Modelle.
-- Noch offen: Rückmeldung zur FPS (FPS-Zeile antippen am PC, „Grafik: Auflösung 3D“), ggf. Miniatur-Look vereinfachen.
-  Gegner, die sich verlaufen? Boss-Beute (Rottenführer 25 %, große Bosse 50 %) im Spiel prüfen.
+**Geplant für den 33. Chat: Max' Rückmeldung zu #265 (8.12.), sechs Punkte** – wörtlich: „es ruckelt schon sehr. es ist
+mir irgendwie doch zu dunkel. die palisaden werden dauernd von gegnern angegriffen und die bewohner müssen sie ständig
+reparieren. die wachtürme schießen nicht hinter die palisade. die nacht muss genauso lang sein wie der tag. tagsüber sind
+die gegner dafür sehr defensiv.“ Vorher mit Max klären (Fragen kurz, mit Empfehlung):
+1. **Ruckeln:** erst messen (FPS-Zeile antippen: Bildgröße, 3D-Anteil, Skript-ms, Zeichenaufrufe – Max soll die Werte
+   schicken: PC oder Handy? wie viele Bewohner?). Verdacht: Miniatur-Look (`miniature.gdshader`, volle Auflösung, ~17
+   Abtastungen je Bildpunkt), Dunkelheits-Shader (48 Lichter je Bildpunkt), neue Palisaden-Stücke (je Stück eigener
+   StaticBody + Sperrflächen-Neuberechnung `palisade_changed` → `paths.refresh`), viele Feuerstellen (bis 12 Lichter).
+2. **Zu dunkel:** wo genau – draußen, im Dorf, nachts, tags? Stellschrauben: `day_sight`/„Tag: Sichtfeld hell“,
+   `hero_behind_dark`, Grund-Dunkelheit im `darkness.gdshader`, Lichtradien. Ggf. neuer Wert „Helligkeit“ im Werte-Menü.
+3. **Palisaden dauernd angegriffen:** Heute schlagen Gegner nach `palisade_patience` 2 s Drücken zu (`enemy_base._pal_bash`),
+   auch einzelne Streuner am Tag. Vorschlag: nur Belagerungstrupps (bzw. nur nachts) schlagen zu, sonst drehen sie ab;
+   oder deutlich mehr Geduld. Reparatur evtl. erst bei Tag/nach der Nacht.
+4. **Wachtürme schießen nicht hinter die Palisade:** Sichtlinie prüfen (Palisaden-Kollision Ebene 1, 3 m hoch –
+   blockiert Strahlen von Türmen/Schützen?). Vorschlag: Palisaden blockieren keine Schüsse (eigene Kollisionsebene, die
+   nur Laufen sperrt) – Licht/Schatten getrennt prüfen.
+5. **Nacht so lang wie Tag:** jetzt `day_length` 300 s, `work_share` 0,7 (Arbeit), `free_share` 0,2 (Dämmerung/Freizeit),
+   Rest Nacht (~10 % + Morgengrauen `dawn_share` 0,07). Ziel 50/50 – Frage: gleiche Tageslänge (150 s Tag +
+   150 s Nacht = 300 s, Arbeitszeit kürzer) oder Tag gleich lassen und Nacht dazu (→ ~500 s)? Folgen: Arbeitszeit, Essen, Schlaf,
+   Brennholz der Feuer, Belagerungsdauer (`siege_night_hold`), Partie-Länge 50 Nächte.
+6. **Gegner tags sehr defensiv:** heute scheuen sie Licht (greifen im Hellen nur gereizt an). Frage: tagsüber gar nicht
+   angreifen / sich zurückziehen in die Dunkelheit, oder nur weniger? Gilt auch für das Zuschlagen an Palisaden (Punkt 3).
+- Danach noch offen: Waben/Palisaden aus #264 (Vorschau-Wabe störend?), Boss-Beute prüfen, Blender-Modelle.
+- Gegner, die sich verlaufen? Boss-Beute (Rottenführer 25 %, große Bosse 50 %) im Spiel prüfen.
 - Später: Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; `tools/blender/`).
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/hex32.tscn` (Waben: Einrasten, gemeinsame Seite, Weg bleibt
   frei, gemeinsame Leben, Speichern/Laden – headless), `tests/show32.tscn` (Bild; Umgebungsvariablen `RA` = Deckkraft
