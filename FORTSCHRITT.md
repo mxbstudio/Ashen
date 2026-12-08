@@ -1,11 +1,11 @@
 # Aschen – Fortschritt
 
-**Stand (30. Chat, 7.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 30. Chat Max' fünf Wünsche: **Maus-Blick am PC**,
-**Tor hell** (Fackeln + Laterne), **Palisadenwall** (als Linie ziehen, nur im Licht), **Hover-Texte am PC**, **Tag im
-Sichtfeld heller**. Davor (29. Chat): Farm, Bäckerei mit Mühle, Haus-Reihe, größere Kirche. Als Nächstes: Max testet,
-danach Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–28) stehen im **Archiv
-`docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`,
-spielbar unter `/v06/`).
+**Stand (31. Chat, 7.–8.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 31. Chat: **Palisaden-Ring um Feuerstellen draußen**
+(per Knopf Stück für Stück, mit Roden) und **FPS**: Gebäude/Mauer aus weniger Einzelteilen, „Grafik: Auflösung 3D“ im
+Werte-Menü, Messwerte in der FPS-Zeile. Davor (30. Chat): Maus-Blick, Tor-Licht, Palisadenwall, Hover-Texte, Tag heller.
+Als Nächstes: Feuerstellen als Sechsecke (siehe „Nächster Chat“), danach Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–28) stehen
+im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch
+`aschen-v0.6`, spielbar unter `/v06/`).
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -20,18 +20,75 @@ spielbar unter `/v06/`).
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Geplant für den 31. Chat: Max' Rückmeldung zu den Wünschen aus dem 30. Chat** (Build #254, gleiches Spiel ab #255), dann Blender-Modelle.
-- **Zuerst Max fragen**, wie Maus-Blick, Tor-Licht, Palisade, Hover-Texte und der hellere Tag wirken – vor allem:
-  Palisade-Kosten/Leben passend? Halten Palisaden zu lange oder zu kurz? Gegner, die sich verlaufen?
-- Danach: Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; `tools/blender/`).
+**Geplant für den 32. Chat: Feuerstellen als Sechsecke, Palisaden je ganze Sechseck-Seite** (Wunsch Max, 8.12.; Stand
+Build #262, Spiel wie #261). Danach Blender-Modelle.
+- **Max' Wunsch (wörtlich sinngemäß):** Feuerstellen leuchten weiter rund, haben aber **sechseckige Grenzen innerhalb des
+  Radius** – ganz schwach sichtbare Sechseck-Linien statt des Kreises. Feuerstellen kann man **nicht ineinander bauen**,
+  nur **Sechseck an Sechseck**. Palisaden baut man **daran, aber nur komplett: eine ganze Seite des Sechsecks**.
+- **Zuerst mit Max klären (vor dem Bauen):**
+  1. Größe: Ecken des Sechsecks auf dem Lichtkreis (8 m → Seite 8 m, Mittelpunkte benachbarter Feuerstellen ~13,9 m
+     auseinander)? Oder kleiner/größer?
+  2. „Sechseck an Sechseck“: festes Wabenraster über der ganzen Karte (Feuerstelle rastet ein) oder frei, aber die
+     nächste muss genau an eine Seite einer vorhandenen anschließen? Die erste Feuerstelle frei?
+  3. Gemeinsame Seite zweier Sechsecke = eine Palisade (nicht doppelt). Kosten je Seite (8 m ≈ 4 Stücke à 2 Holz →
+     8 Holz?), Leben je Seite, Bauzeit? Bau per Knopf wie jetzt (Held steht auf der Seite)?
+  4. Gilt das Licht dann nur im Sechseck (Sicht/Dunkelheit, `darkness.gdshader`, `Lights.lights_up`) oder bleibt der
+     Lichtkreis rund und nur die Grenzlinie ist sechseckig?
+  5. Was passiert mit bestehenden Feuerstellen/Ring-Palisaden in alten Spielständen (Holz zurück?).
+- Technisch: Ring-Code ersetzen (`fortress.pal_ring_at`, `palisade_on`, `add_palisade`, `building.pal_point/pal_rect/
+  _build_palisade` – gerade Seiten statt Bogen), `place_buttons._place_pit` (Einrasten/Prüfen), Linien am Boden
+  (schwach, z. B. ein dünnes Mesh je Seite oder im Boden-Shader).
+- Danach noch offen: Rückmeldung zur FPS (FPS-Zeile antippen am PC, „Grafik: Auflösung 3D“), ggf. Miniatur-Look
+  vereinfachen.
+- Offen aus dem 30. Chat: Palisade-Kosten/Leben passend? Gegner, die sich verlaufen?
+- Später: Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; `tools/blender/`).
 - **Boss-Beute** (Rottenführer 25 %, große Bosse 50 %) im Spiel prüfen.
-- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/pal30.tscn` (Palisade: Licht-Regel, bauen, Wegsuche draußen,
+- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/ring31.tscn` (Ring abgehen, setzen, roden, bauen, speichern, Bild), `tests/prof31.tscn`
+  (Stoppuhr je Skript, Zahl der Meshes), `tests/pal30.tscn` (Palisade: Licht-Regel, bauen, Wegsuche draußen,
   Speichern, Verlorener schlägt durch, Abriss – headless), `tests/show30.tscn` (Bilder: Tor bei Nacht, Tag mit/ohne
   Tageslicht, Morgengrauen zum Vergleich; `xvfb-run` + Lavapipe: `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`).
   Wichtig in Testszenen: `process_mode = ALWAYS` und `get_tree().paused = false` (das Weiterspielen-Fenster pausiert),
   alten Spielstand vorher löschen. Ganze Spielszene mit Software-Grafik ~7 FPS – lange Läufe headless.
-  Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release). **Achtung:** fehlende `Config.xxx` meldet der
+  Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release); nach neuen `class_name`-Skripten erst `--import`. **Achtung:** fehlende `Config.xxx` meldet der
   Ladetest nicht – dafür kurz per Python alle `Config.xxx` gegen `config.gd` prüfen.
+
+**31. Chat (7.12.):** Max zu #255: „Palisadenwall sehr umständlich zu bauen … der Rest ist nice! Aber etwas wenig FPS
+(selbst am PC).“ Gebaut:
+1. **Palisade per Knopf** (`place_buttons.gd`, Taste **P**). Nach Max' zweitem Wunsch im selben Chat: **nur auf dem vollen
+   Lichtkreis einer Feuerstelle draußen** (8 m, `Config.firepit_light_radius`; nicht Hauptfeuer, nicht Fackelpfähle).
+   Der Ring hat 25 Stücke à ~2 m Bogen (2 Holz), jedes leicht gebogen (6 Pfähle, 2 Riegel/Kollisionen entlang der
+   Krümmung). Steht der Held auf dem Kreis (±1,4 m), erscheint rechts der Knopf „Palisade“ (sonst nicht): setzt das Stück
+   unter ihm, nochmal drücken nimmt es weg (fertiges Stück: „abreißen“, +1 Holz). „(nicht hier)“ + Grund z. B. an der
+   Mauer, auf Wegen, vor dem Tor. Das Ziehen als Linie und das Raster sind entfernt (`fortress.pal_ring_at`,
+   `palisade_on`, `add_palisade`; Gebäude merkt sich `pal_c/pal_r/pal_k/pal_n`, gespeichert als `pal`). **Alte
+   Spielstände:** Raster-Palisaden verschwinden, ihr Holz kommt ins Lager.
+2. **Roden** (`building._clear_work`, `fortress.palisade_obstacle`): Steht auf dem Bauplatz ein Baum/Stumpf oder Fels, gehen
+   Bauleute sofort hin (auch ohne Holz) und roden zuerst: je **2 s** Arbeit 1 Holz/Stein (Werte-Menü „Palisade: s Roden
+   je Holz/Stein“; normales Sammeln 6 s). Holz geht zuerst in die eigene Baustelle, der Rest ins Lager. Ein voller Baum
+   (40 + 2 Holz) braucht so ~84 s Arbeit (zwei Bauleute ~42 s). Auf Palisaden wachsen Bäume und Felsen nicht nach.
+3. **FPS** – gemessen (headless): die Skripte kosten nur ~2,5 ms pro Bild (auch mit 49 Bewohnern), die Bremse ist das
+   Zeichnen. Deshalb:
+   - **Weniger Zeichenaufrufe** (`scripts/mesh_merge.gd`): feste Teile von Gebäuden, Palisaden, Mauerstücken, Tortürmen,
+     Ruinen und Torlampe werden zu einem Mesh je Material zusammengefasst (Testdorf: Gebäude 123 → 39 Teile, Welt 658 →
+     384). Palisaden teilen sich jetzt ein Material (vorher je Stück neu).
+   - **Werte-Menü „Grafik: Auflösung 3D“** (`Config.render_scale`, 0,3–1, Standard 1): die 3D-Welt kleiner zeichnen,
+     Bedienung bleibt scharf. Hilft bei großen Bildschirmen (Dunkelheit wird je Bildpunkt gerechnet).
+   - **FPS-Zeile antippen** zeigt jetzt: Bildgröße, 3D-Anteil, Skript-Zeit (ms), Zeichenaufrufe. Viel Zeit, aber wenig
+     Skript-ms → die Grafikkarte bremst.
+- **Lücken:** Der **Miniatur-Look** (Unschärfe oben/unten, `miniature.gdshader`) kopiert jedes Bild und tastet es je
+  Bildpunkt ~17-mal ab – in voller Auflösung, die 3D-Auflösung hilft dort nicht; er ist nicht im Werte-Menü. Falls die
+  FPS am PC weiter niedrig sind: Miniatur-Look vereinfachen oder abschaltbar machen. Die Welt hat noch ~110 einzelne
+  Bodenflecken/Hindernisse (nicht zusammengefasst, sonst fällt das Wegschneiden außerhalb des Bilds weg). Ob die
+  Auflösung 3D im Browser (Compatibility-Renderer) wirkt, war im Container nicht messbar – bitte am PC ausprobieren.
+  Palisade: Der Held kann im Bauplatz stehen, wenn er fertig wird (wird wie bei Häusern herausgeschoben). Ein ganzer
+  Ring sperrt Bewohner aus bzw. ein – Lücke lassen! Wird die Feuerstelle entfernt, bleibt der Ring stehen. Zwei Ringe, die
+  sich überschneiden, werden nicht gegeneinander geprüft. Sperrflächen für Bewohner sind Rechtecke um jedes Stück
+  (an schrägen Stellen etwas breiter als die Palisade).
+
+**Nachtrag 31. Chat (8.12.), Max: „hänge zwischen Mauer und Werkstattruine fest“:** Zwischen Mauerinnenseite (z = −10,5)
+und den drei Ruinen (Lager, Schmiede, Wachhaus) bzw. den reparierten Gebäuden blieb ein Spalt von 0,75–0,8 m – der Held
+(0,8 m breit) quetschte sich hinein. Jetzt reicht die Kollision von Ruine und repariertem Gebäude bis an die Mauer
+(`World.wall_gap`); steht der Held beim Laden in so einem Spalt, wird er vor die Ruine gesetzt. Test `tests/gap32.tscn`.
 
 **30. Chat (7.12.):** Max: Rückmeldung zu #252 „passt soweit“. Gebaut:
 1. **Maus-Blick am PC** (`player.gd` `_mouse_dir`): Sobald sich die Maus bewegt (nie am Handy), schauen Figur und Sichtfeld

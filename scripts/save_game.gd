@@ -150,6 +150,7 @@ func _collect() -> Dictionary:
 			var e: Dictionary = d["fort"]["buildings"].back()
 			e["hp"] = b.pal_hp
 			e["rep"] = b.repairing
+			e["pal"] = [b.pal_c.x, b.pal_c.y, b.pal_r, b.pal_k, b.pal_n]   # 31. Chat: Stück auf dem Ring
 	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
 	for r in fortress.residents:
 		var c: Dictionary = r.carried()
@@ -440,8 +441,14 @@ func _apply_buildings(saved) -> void:
 				e["level"] = mini(int(e["level"]) + 1, 3)
 			e["wanted"] = -1
 		var pl = e.get("plots", null)
+		var pal = e.get("pal", null)
+		if str(e["kind"]) == "palisade" and not pal is Array:
+			# 31. Chat: Palisaden auf dem Raster gibt es nicht mehr – das Holz kommt ins Lager zurück
+			fortress.add_good("holz", Config.cost_palisade if int(e.get("level", 0)) > 0 else float(e.get("input", {}).get("holz", 0.0)))
+			continue
 		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])), str(e.get("ruin", "")),
-				pl.map(func(x): return int(x)) if pl is Array else null)
+				pl.map(func(x): return int(x)) if pl is Array else null,
+				[Vector2(float(pal[0]), float(pal[1])), float(pal[2]), int(pal[3]), int(pal[4])] if pal is Array else null)
 		b.repairing = bool(e.get("rep", false))   # 30. Chat: Palisade
 		var lvl := int(e.get("level", 0))
 		if b.is_house(b.kind) or b.kind == "church" or b.kind == "farm":
@@ -476,6 +483,13 @@ func _apply_buildings(saved) -> void:
 func _apply_player(p: Dictionary) -> void:
 	var pos: Array = p.get("pos", [0.0, 2.5])
 	player.global_position = Vector3(float(pos[0]), 0, float(pos[1]))
+	# 32. Chat: steckte der Held im Spalt zwischen Mauer und Ruine fest, steht er wieder davor
+	for r in fortress.WorldScript.RUINS:
+		var sz: Vector3 = r["size"]
+		var pp := player.global_position - fortress.global_position
+		if absf(pp.x - r["pos"].x) < sz.x / 2.0 + 0.5 and pp.z < r["pos"].z - sz.z / 2.0 + 0.3 \
+				and pp.z > fortress.WorldScript.WALL_Z:
+			player.global_position = fortress.global_position + r["pos"] + Vector3(0, 0, sz.z / 2.0 + 1.2)
 	player.health = float(p.get("health", player.health))
 	player.xp = int(p.get("xp", 0))
 	player.level = int(p.get("level", 1))

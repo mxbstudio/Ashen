@@ -106,6 +106,9 @@ func _process(delta: float) -> void:
 			_label.visible = false
 	if amount <= 0:
 		_regrow -= delta
-		if _regrow <= 0.0:
+		var f := get_tree().get_first_node_in_group("fortress") if _regrow <= 0.0 else null
+		if f and f.palisade_near(global_position, radius * 0.9):
+			_regrow = 30.0   # 31. Chat: auf einer Palisade wächst kein Fels nach
+		elif _regrow <= 0.0:
 			amount = Config.rock_stone
 			_update()

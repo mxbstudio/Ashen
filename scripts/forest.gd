@@ -69,6 +69,23 @@ func nearest(at: Vector3, radius: float, min_z := -INF) -> int:
 	return t if t >= 0 else _nearest(at, radius, min_z, true)
 
 
+## Erster Baum bzw. Stumpf mit Holz im Quadrat um at (halbe Kantenlänge half) – oder -1. (31. Chat: Palisade roden)
+func wood_in_square(at: Vector3, half: float) -> int:
+	var c := _cell(at)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for i in _grid.get(Vector2i(c.x + dx, c.y + dz), []):
+				if has_wood(i) and absf(_pos[i].x - at.x) < half and absf(_pos[i].z - at.z) < half:
+					return i
+	return -1
+
+
+## Auf einer Palisade (oder ihrer Baustelle) wächst nichts nach (31. Chat).
+func _blocked(i: int) -> bool:
+	var f := get_tree().get_first_node_in_group("fortress")
+	return f != null and f.palisade_near(_pos[i], 0.35)
+
+
 func _nearest(at: Vector3, radius: float, min_z: float, stumps: bool) -> int:
 	var best := -1
 	var best_d := radius
@@ -116,7 +133,7 @@ func plant_near(at: Vector3, radius: float) -> bool:
 			if not _grid.has(key):
 				continue
 			for i in _grid[key]:
-				if _wood[i] > 0 or _grow.has(i):
+				if _wood[i] > 0 or _grow.has(i) or _blocked(i):
 					continue
 				var d := Vector2(_pos[i].x - at.x, _pos[i].z - at.z).length()
 				if d < best_d:
@@ -157,7 +174,7 @@ func _process(delta: float) -> void:
 		_wild_t = 10.0
 		var p := 10.0 / maxf(Config.tree_wild_seed, 10.0)
 		for i in _wood.size():
-			if _wood[i] <= 0 and not _grow.has(i) and randf() < p:
+			if _wood[i] <= 0 and not _grow.has(i) and randf() < p and not _blocked(i):
 				_grow[i] = Config.tree_regrow * Config.tree_wild_slow
 				_set_visual(i)
 	# Setzlinge wachsen (alle paar Sekunden neu zeichnen)

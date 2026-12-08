@@ -49,13 +49,6 @@ var _road_finger := Vector2.INF    # Fingerstelle (Kamera am Bildrand)
 var _road_done := 0                # in diesem Durchgang gelegt (+) bzw. entfernt
 var _road_note := ""
 var _cam_follow := true            # Kamera folgt der Vorschau (beim Wege-Malen nur nach Pfeiltasten)
-# Palisade (30. Chat): Anfang und Ende antippen, dazwischen entsteht eine Linie aus Stücken (je 1 Rasterfeld)
-var _pal_a := Vector3.INF
-var _pal_b := Vector3.INF
-var _pal_cells: Array = []         # [Mitte, geht (bzw. beim Entfernen: steht dort eine)]
-var _pal_marks: Node3D = null
-var _pal_ok_mat := StandardMaterial3D.new()
-var _pal_no_mat := StandardMaterial3D.new()
 
 
 func _ready() -> void:
@@ -135,10 +128,7 @@ func _ready() -> void:
 	_road_mode_btn.add_to_group("touch_blockers")
 	_road_mode_btn.pressed.connect(func():
 		_road_erase = not _road_erase
-		if _placing == "palisade":
-			_pal_show()
-		else:
-			_road_info())
+		_road_info())
 	_road_row.add_child(_road_mode_btn)
 	_road_type_btn = UiStyle.button("", Color(0.75, 0.8, 0.9), 24, Vector2(0, 80))
 	_road_type_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -155,9 +145,7 @@ func _ready() -> void:
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
 	add_sibling.call_deferred(_open_button)
-	_pal_ok_mat.albedo_color = Color(0.35, 1.0, 0.45, 0.45)
-	_pal_no_mat.albedo_color = Color(1.0, 0.35, 0.3, 0.4)
-	for m in [_ghost_mat, _plate_mat, _plot_mat, _pal_ok_mat, _pal_no_mat]:
+	for m in [_ghost_mat, _plate_mat, _plot_mat]:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.no_depth_test = m == _plate_mat
@@ -260,7 +248,7 @@ func _rebuild() -> void:
 				continue
 			var c := _cost_of(kind)
 			_box.add_child(_entry(Building.NAMES[kind], "%s – %s" % [Building.cost_text(c), _desc(kind)],
-					cols[gi % cols.size()], _start_placing.bind(kind), _counts(kind)))
+					cols[gi % cols.size()], _pal_hint if kind == "palisade" else _start_placing.bind(kind), _counts(kind)))
 		for kind in locked:
 			_box.add_child(_entry(Building.NAMES[kind], "%s · %s" % [fortress.kind_needs_text(kind), _desc(kind)],
 					Color(0.42, 0.42, 0.42), func(): pass, Vector2i(-1, 0), true))
@@ -415,7 +403,7 @@ func _desc(kind: String) -> String:
 		"outpost": return "Draußen vor der Mauer (mit Abstand zueinander): bis zu %d Turmwachen schießen in der Arbeitszeit von oben, die Fackel hält Kriecher fern. Material wird hinausgetragen" % Config.outpost_guards
 		"fisherhut": return "Draußen am Bach (Ostrand): %d Fischer fangen bei Tag mehr Fisch als der Teich im Dorf – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.fisherhut_places
 		"orepit": return "Draußen an einer Erzader (Graue Klippen, ganz im Nordosten): %d Bergleute holen bei Tag Eisenerz, doppelt so schnell wie die Mine – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.orepit_places
-		"palisade": return "Als Linie ziehen (Anfang und Ende antippen), je Stück 2 × 2 m – nur wo festes Licht scheint (Feuer, Fackel, Tor, Turm), auch draußen. Hält Gegner und Bewohner auf: Lücken lassen! Gegner schlagen sich nach kurzer Zeit durch (%d Leben je Stück), zerschlagene Stücke bauen Bewohner für %d Holz wieder auf" % [
+		"palisade": return "Nur auf dem Lichtkreis einer Feuerstelle draußen: Kreis abgehen, Knopf „Palisade“ rechts (Taste P) setzt ein gebogenes Stück (~2 m) dort, wo der Held steht – oder nimmt es wieder weg. Bäume und Felsen dort roden die Bauleute zuerst. Hält Gegner und Bewohner auf: Lücken lassen! Gegner schlagen sich nach kurzer Zeit durch (%d Leben je Stück), zerschlagene Stücke bauen Bewohner für %d Holz wieder auf" % [
 				int(Config.palisade_hp), Config.palisade_repair_wood]
 		"tower": return "Zweiter Wachturm (zusätzlich zur Wachhaus-Ruine): mehr Plätze für Schützen, der Held kann hinauf. Am besten nah ans Tor"
 	return ""
@@ -469,16 +457,13 @@ func _repair(id: String) -> void:
 func _start_placing(kind: String) -> void:
 	_placing = kind
 	_cells = Building.kind_cells(kind)
-	_road_row.visible = kind == "road" or kind == "palisade"
+	_road_row.visible = kind == "road"
 	_road_type_btn.visible = kind == "road"
 	fortress.paths.set_highlight(true)
 	fortress.paths_out.set_highlight(true)
 	_cam_follow = kind != "road"
 	_ok_btn.text = ("Fertig" if kind == "road" else "Hier bauen") + UiStyle.key_hint("Enter")
 	_road_erase = false
-	_pal_a = Vector3.INF
-	_pal_b = Vector3.INF
-	_pal_cells.clear()
 	if kind == "road":
 		fortress.paths.refresh(0.0)    # Sperrflächen auf den neuesten Stand (das Spiel ist pausiert)
 		fortress.paths_out.refresh(0.0)
@@ -498,13 +483,10 @@ func _start_placing(kind: String) -> void:
 		p = Vector3(43, 0, -24) if player.global_position.z > -17.0 or player.global_position.x < 30.0 else ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)
 	elif kind == "outpost" and player.global_position.z > -17.0:
 		p = Vector3(10, 0, -24)             # draußen vor der Mauer
-	if kind == "road" or kind == "palisade":
+	if kind == "road":
 		_free_pos = _clamp_area(p)
 		_road_cursor(_free_pos)
-		if kind == "road":
-			_road_info()
-		else:
-			_pal_info()
+		_road_info()
 	else:
 		_free_pos = _find_free_near(p)
 		_set_pos(_free_pos)
@@ -535,9 +517,6 @@ func _back_to_list() -> void:
 func _confirm() -> void:
 	if _placing == "road":
 		close()
-		return
-	if _placing == "palisade":
-		_pal_confirm()
 		return
 	if _placing == "" or fortress.place_blocker(_pos, _half(), _placing) != "":
 		return
@@ -582,7 +561,7 @@ func _clamp_area(p: Vector3) -> Vector3:
 	var h := _half() if _sizable() else Vector2.ONE * Building.SIZE / 2.0
 	var mn: Vector2 = fortress.area_min(_placing)
 	var mx: Vector2 = fortress.area_max(_placing)
-	if _placing == "road" or _placing == "palisade":
+	if _placing == "road":
 		h = Vector2.ONE * fortress.GRID / 2.0
 		if p.z < fortress.BUILD_MIN.y - 1.0:   # 23. Chat: nördlich der Mauer – Wege vor der Mauer
 			mn = fortress.OUTPOST_MIN
@@ -692,9 +671,7 @@ func _make_helpers() -> void:
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_ghost.add_child(g)
 			_plot_ghosts.append(g)
-	if _pal_marks:
-		_pal_marks = null
-	if _placing == "garden" or _placing == "road" or _placing == "palisade":
+	if _placing == "garden" or _placing == "road":
 		_update_ghost_size()
 		return                         # Feld und Garten: nur die Fläche, kein Haus
 	var house := MeshInstance3D.new()
@@ -744,9 +721,6 @@ func _input(event: InputEvent) -> void:
 		return
 	if _placing == "road":
 		_road_input(event)
-		return
-	if _placing == "palisade":
-		_pal_input(event)
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed and _touch_index == -1 and not _over_button(event.position):
@@ -929,186 +903,12 @@ func _road_info() -> void:
 			("\n" + _road_note) if _road_note != "" else ""]
 
 
-# --- Palisade ziehen (30. Chat, Wunsch Max) ---------------------------------------------------------------
+# --- Palisade (31. Chat, Wunsch Max: „einfach dort, wo der Held steht“) -------------------------------------
 
-func _pal_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
-		if event.pressed and _touch_index == -1 and not _over_button(event.position):
-			_touch_index = event.index
-			_touch_start = event.position
-			_touch_last = event.position
-			_moved = false
-			get_viewport().set_input_as_handled()
-		elif not event.pressed and event.index == _touch_index:
-			_touch_index = -1
-			if not _moved:
-				_pal_point(_ground(event.position))   # angetippt: Anfang bzw. Ende
-			get_viewport().set_input_as_handled()
-	elif event is InputEventScreenDrag and event.index == _touch_index:
-		if event.position.distance_to(_touch_start) > 14.0:
-			_moved = true
-		if _moved and camera_rig:
-			# Ziehen verschiebt die Ansicht
-			var d := _ground(_touch_last) - _ground(event.position)
-			camera_rig.global_position += Vector3(d.x, 0, d.z)
-			_cam_follow = false
-		_touch_last = event.position
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_accept"):
-		if _pal_b != Vector3.INF:
-			_pal_confirm()
-		else:
-			_pal_point(_pos)          # am PC: Enter setzt Anfang/Ende am Rahmen
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_cancel"):
-		_back_to_list()
-		get_viewport().set_input_as_handled()
-	else:
-		var dir := Vector2.ZERO
-		if event.is_action_pressed("move_left"):
-			dir = Vector2.LEFT
-		elif event.is_action_pressed("move_right"):
-			dir = Vector2.RIGHT
-		elif event.is_action_pressed("move_up"):
-			dir = Vector2.UP
-		elif event.is_action_pressed("move_down"):
-			dir = Vector2.DOWN
-		if dir != Vector2.ZERO:
-			_cam_follow = true
-			_road_cursor(_clamp_area(_pos + Vector3(dir.x, 0, dir.y) * fortress.GRID))
-			_pal_info()
-			get_viewport().set_input_as_handled()
-
-
-## Anfang setzen, dann Ende – danach beginnt ein Tippen eine neue Linie.
-func _pal_point(p: Vector3) -> void:
-	_road_cursor(_clamp_area(p))
-	if _pal_a == Vector3.INF or _pal_b != Vector3.INF:
-		_pal_a = _pos
-		_pal_b = Vector3.INF
-	else:
-		_pal_b = _pos
-	_pal_show()
-
-
-## Rasterfelder von a nach b, Feld an Feld (über Eck immer mit einem Feld dazwischen – dicht für Gegner).
-## Bleibt im Raster von a (Dorf oder draußen); höchstens 60 Stücke.
-func _pal_line(a: Vector3, b: Vector3) -> Array:
-	var grid: Node3D = fortress.paths_for(a)
-	var o: Vector3 = fortress.global_position
-	if fortress.paths_for(b) != grid:
-		b.z = a.z   # Mauer dazwischen: nur bis zur Mauer, entlang der eigenen Seite
-	var ia: int = grid.idx_at(a - o)
-	var ib: int = grid.idx_at(b - o)
-	if ia < 0 or ib < 0:
-		return []
-	var x: int = ia % grid.w
-	var z: int = ia / grid.w
-	var x1: int = ib % grid.w
-	var z1: int = ib / grid.w
-	var out := [grid.center_of(ia) + o]
-	while (x != x1 or z != z1) and out.size() < 60:
-		var sx := signi(x1 - x)
-		var sz := signi(z1 - z)
-		if sx != 0 and sz != 0:
-			# den Schritt nehmen, der näher an der geraden Linie bleibt
-			var ex := absf(float((x + sx - ia % grid.w) * (z1 - ia / grid.w) - (z - ia / grid.w) * (x1 - ia % grid.w)))
-			var ez := absf(float((x - ia % grid.w) * (z1 - ia / grid.w) - (z + sz - ia / grid.w) * (x1 - ia % grid.w)))
-			if ex <= ez:
-				x += sx
-			else:
-				z += sz
-		elif sx != 0:
-			x += sx
-		else:
-			z += sz
-		out.append(grid.center_of(z * grid.w + x) + o)
-	return out
-
-
-## Vorschau: grün = wird gebaut, rot = geht hier nicht (beim Entfernen: grün = wird abgerissen).
-func _pal_show() -> void:
-	_pal_cells.clear()
-	if _pal_marks and is_instance_valid(_pal_marks):
-		_pal_marks.queue_free()
-	_pal_marks = Node3D.new()
-	if _helpers:
-		_helpers.add_child(_pal_marks)
-	var line := []
-	if _pal_a != Vector3.INF:
-		line = _pal_line(_pal_a, _pal_b if _pal_b != Vector3.INF else _pal_a)
-	var why := ""
-	for c in line:
-		var ok: bool
-		if _road_erase:
-			ok = fortress.palisade_at(c) != null
-		else:
-			var w: String = fortress.palisade_blocker(c)
-			ok = w == ""
-			if not ok and why == "":
-				why = w
-		_pal_cells.append([c, ok])
-		var m := MeshInstance3D.new()
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(1.8, 1.8)
-		m.mesh = pm
-		m.material_override = _pal_ok_mat if ok else _pal_no_mat
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_pal_marks.add_child(m)
-		m.global_position = c + Vector3(0, 0.05, 0)
-	_pal_info(why)
-
-
-func _pal_count() -> int:
-	return _pal_cells.filter(func(e): return e[1]).size()
-
-
-func _pal_info(why := "") -> void:
-	_road_mode_btn.text = "Entfernen (→ Bauen)" if _road_erase else "Bauen (→ Entfernen)"
-	var n := _pal_count()
-	var step := "Anfang antippen" if _pal_a == Vector3.INF or _pal_b != Vector3.INF and n == 0 else \
-			("Ende antippen" if _pal_b == Vector3.INF else "")
-	if UiStyle.key_hint("x") != "":
-		step = step.replace("antippen", "anklicken (oder Pfeiltasten + Enter)")
-	_ok_btn.text = ("%d %s" % [n, "abreißen" if _road_erase else "bauen"] if n > 0 and _pal_b != Vector3.INF else "Fertig") \
-			+ UiStyle.key_hint("Enter")
-	_ok_btn.disabled = false
-	var t := "Palisade – %d Holz je Stück (Träger bringen es) · %d Holz im Lager" % [Config.cost_palisade, int(fortress.amount("holz"))]
-	if _road_erase:
-		t = "Palisade entfernen – Baustellen geben ihr Material zurück, fertige Stücke 1 Holz"
-	if _pal_b != Vector3.INF:
-		t += "\n%d von %d Stücken %s%s" % [n, _pal_cells.size(), "werden abgerissen" if _road_erase else "passen (grün)",
-				("" if _road_erase else " = %d Holz" % (n * Config.cost_palisade))]
-		if why != "":
-			t += "\nRot: " + why
-		t += "\nNeu antippen: nächste Linie."
-	else:
-		t += "\n" + step + (" – nur wo festes Licht scheint." if not _road_erase else "")
-	_info.text = t
-
-
-func _pal_confirm() -> void:
-	if _pal_b == Vector3.INF or _pal_count() == 0:
-		close()
-		return
-	var n := 0
-	for e in _pal_cells:
-		if not e[1]:
-			continue
-		if _road_erase:
-			var b: Node3D = fortress.palisade_at(e[0])
-			if b:
-				fortress.remove_palisade(b)
-				n += 1
-		elif fortress.palisade_blocker(e[0]) == "":
-			fortress.add_site("palisade", e[0] - fortress.global_position)
-			n += 1
-	Sfx.play("pickup", -4.0)
-	get_tree().call_group("hud", "toast", ("%d Palisaden-Stücke abgerissen" % n) if _road_erase else
-			("%d Palisaden-Stücke angelegt – Träger bringen %d Holz" % [n, n * Config.cost_palisade]))
-	_pal_a = Vector3.INF
-	_pal_b = Vector3.INF
-	_pal_show()
+## Gesetzt wird mit dem Knopf „Palisade“ rechts (place_buttons.gd) – hier nur der Hinweis dazu.
+func _pal_hint() -> void:
+	close()
+	get_tree().call_group("hud", "toast", "Palisade: auf den Lichtkreis einer Feuerstelle draußen stellen – dann erscheint rechts der Knopf „Palisade“%s" % UiStyle.key_hint("P"), 5.0)
 
 
 ## Baustellen der Palisade: eine Zeile für alle (sonst wird die Liste sehr lang).

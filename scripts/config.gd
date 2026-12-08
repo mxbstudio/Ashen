@@ -222,6 +222,7 @@ var cost_palisade := 2              # Holz je Stück
 var palisade_build_seconds := 4.0   # s Bauarbeit je Stück
 var palisade_hp := 150.0            # Leben je Stück (Gegner schlagen mit ihrem Torschaden zu)
 var palisade_repair_wood := 1       # Holz, um ein zerschlagenes Stück wieder aufzustellen
+var palisade_clear_seconds := 2.0  # s Arbeit je Holz/Stein, wenn Bauleute einen Bauplatz roden (31. Chat; Sammeln sonst 6 s)
 var palisade_patience := 2.0        # s – so lange drückt ein Gegner gegen die Palisade, bevor er zuschlägt
 # --- Alchemist und Hund (Wunsch Max, achter Chat) ---
 var herbgarden_seconds := 40.0     # Kräutergarten: s je Ernte und Arbeiter …
@@ -268,6 +269,7 @@ var patrol_heal_first := 0.9        # verletzt heimgekommen: erst ab so viel Leb
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
+var render_scale := 1.0          # 31. Chat (FPS): Anteil der Auflösung, in der die 3D-Welt gezeichnet wird (Bedienung bleibt scharf)
 var miniature_blur := 9.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
 var miniature_wave := 1.0          # Wabern bei vollem Wahnsinn (beginnt ab Wahnsinn 20, 0 = nie)
@@ -1011,7 +1013,7 @@ func reset() -> void:
 		set(k, _defaults[k])
 
 
-## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise, C Sammeln, V Leiste Normal/Dauer/Aus.
+## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise, C Sammeln, V Leiste Normal/Dauer/Aus, P Palisade.
 func _setup_input() -> void:
 	_bind("move_left", [KEY_A, KEY_LEFT])
 	_bind("move_right", [KEY_D, KEY_RIGHT])
@@ -1027,6 +1029,7 @@ func _setup_input() -> void:
 	_bind("gate_upgrade", [KEY_T])    # Tor verstärken (vorher auch F – lag mit der Schnellreise auf einem Platz)
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)
 	_bind("drop_pile", [KEY_G])       # Trage als Haufen abladen (draußen an Lagerplätzen)
+	_bind("palisade", [KEY_P])        # Palisade dort setzen/wegnehmen, wo der Held steht (31. Chat)
 	_bind("menu_people", [KEY_B])     # Menü „Bewohner"
 	_bind("menu_stock", [KEY_L])      # Menü „Lager“ (Etappe 2 der Mauer)
 	_bind("menu_build", [KEY_N])      # Menü „Bauen“ (Etappe 4 der Mauer)

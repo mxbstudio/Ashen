@@ -2,6 +2,8 @@
 ##  - "Kleine Fackel" (1 Holz): steckt eine kurz brennende Fackel vor dem Hüter in den Boden
 ##  - "Feuerstelle" (5 Stein + 1 Holz): baut eine nachfüllbare Feuerstelle vor dem Hüter
 ## Bezahlt wird zuerst aus der Trage, der Rest aus dem Lager (das letzte Holz bleibt fürs Feuer).
+## Dazu (31. Chat, Wunsch Max) „Palisade“ (Taste P): auf dem Lichtkreis einer Feuerstelle setzt er einen Palisaden-Bauplatz
+## auf das Stück des Rings unter dem Helden bzw. nimmt ihn wieder weg (Bezahlung wie bei allen Baustellen: Träger).
 extends Control
 
 const SmallTorch := preload("res://scripts/zones/small_torch.gd")
@@ -13,7 +15,12 @@ const FirePit := preload("res://scripts/zones/fire_pit.gd")
 var _torch_btn: Button
 var _pit_btn: Button
 var _drop_btn: Button              # „Abladen“: Trage als Haufen an einem Lagerplatz draußen (Taste G)
+var _pal_btn: Button               # „Palisade“ (31. Chat)
 var _depot: Node3D = null
+var _pal_ring: Array = []          # Stück des Palisaden-Rings unter dem Helden (fortress.pal_ring_at)
+var _pal_there: Node3D = null      # dort steht schon eine Palisade (bzw. Baustelle) -> Knopf nimmt sie weg
+var _pal_why := ""                 # warum hier keine Palisade geht ("" = geht)
+var _pal_t := 0.0
 
 
 func _ready() -> void:
@@ -25,7 +32,9 @@ func _ready() -> void:
 	_pit_btn.pressed.connect(_place_pit)
 	_drop_btn = UiStyle.button("", Color(0.85, 0.75, 0.5), 18, Vector2(125, 72))
 	_drop_btn.pressed.connect(_drop)
-	for b in [_torch_btn, _pit_btn, _drop_btn]:
+	_pal_btn = UiStyle.button("", Color(0.75, 0.6, 0.4), 18, Vector2(125, 72))
+	_pal_btn.pressed.connect(_palisade)
+	for b in [_torch_btn, _pit_btn, _drop_btn, _pal_btn]:
 		b.add_to_group("touch_blockers")
 		b.visible = false
 		add_child(b)
@@ -46,7 +55,7 @@ func _pay(kind: String, n: int) -> void:
 
 
 ## Wichtig: Sichtbarkeit nur ändern, wenn nötig – sonst geht ein Fingertipp verloren.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var show: bool = player.is_alive() and not get_tree().paused and player.on_tower == null \
 			and player.global_position.z < -12.5
 	if _torch_btn.visible != show:
@@ -55,6 +64,13 @@ func _process(_delta: float) -> void:
 	_depot = _near_depot() if show and player.carry_total() > 0 else null
 	if _drop_btn.visible != (_depot != null):
 		_drop_btn.visible = _depot != null
+	var vp := get_viewport_rect().size
+	var right := UiStyle.column(vp).end.x
+	if show:
+		_pal_update(delta)
+	var pal_show := show and not _pal_ring.is_empty()   # nur auf dem Lichtkreis einer Feuerstelle
+	if _pal_btn.visible != pal_show:
+		_pal_btn.visible = pal_show
 	if not show:
 		return
 	var n_t := get_tree().get_nodes_in_group("small_torches").size()
@@ -64,16 +80,16 @@ func _process(_delta: float) -> void:
 	_pit_btn.text = "Feuerstelle\n%d Stein  (%d/%d)" % [Config.firepit_stone_cost, n_p, Config.firepit_max]
 	_pit_btn.disabled = _available("stone") < Config.firepit_stone_cost or _available("wood") < 1 \
 			or n_p >= Config.firepit_max
-	var vp := get_viewport_rect().size
 	_torch_btn.size = _torch_btn.custom_minimum_size
 	_pit_btn.size = _pit_btn.custom_minimum_size
-	var right := UiStyle.column(vp).end.x
+	_pal_btn.size = _pal_btn.custom_minimum_size
+	_pal_btn.position = Vector2(right - 130, vp.y - 709)
 	_torch_btn.position = Vector2(right - 130, vp.y - 545)   # über der Skill-Leiste, rechts
 	_pit_btn.position = Vector2(right - 130, vp.y - 627)
 	if _depot:
 		_drop_btn.text = "Abladen\n(Haufen)" + UiStyle.key_hint("G").replace("  ", " ")
 		_drop_btn.size = _drop_btn.custom_minimum_size
-		_drop_btn.position = Vector2(right - 130, vp.y - 709)
+		_drop_btn.position = Vector2(right - 130, vp.y - 791)
 
 
 ## Lagerplatz draußen in Reichweite (an Fackel, Leuchtfeuer oder Feuerstelle)?
@@ -105,6 +121,53 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("drop_pile") and _drop_btn.visible and not get_tree().paused:
 		_drop()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("palisade") and _pal_btn.visible:
+		_palisade()
+		get_viewport().set_input_as_handled()
+
+
+# --- Palisade (31. Chat, Wunsch Max: nur auf dem Lichtkreis einer Feuerstelle, Stück für Stück abgehen) --------
+
+## Steht der Held auf dem vollen Lichtkreis einer Feuerstelle draußen, gilt das Stück des Rings unter ihm.
+func _pal_update(delta: float) -> void:
+	_pal_t -= delta
+	if _pal_t > 0.0:
+		return
+	_pal_t = 0.15
+	_pal_ring = fortress.pal_ring_at(player.global_position)
+	_pal_there = fortress.palisade_on(_pal_ring)
+	_pal_why = "" if _pal_there else ("nur auf dem Lichtkreis einer Feuerstelle" if _pal_ring.is_empty()
+			else fortress.palisade_blocker(_pal_ring[4]))
+	var key := UiStyle.key_hint("P").replace("  ", " ")
+	if _pal_there:
+		_pal_btn.text = ("Palisade\nabreißen" if _pal_there.built else "Bauplatz\nwegnehmen") + key
+	elif _pal_why == "":
+		_pal_btn.text = "Palisade\n%d Holz%s" % [Config.cost_palisade, key]
+	else:
+		_pal_btn.text = "Palisade\n(nicht hier)" + key
+	_pal_btn.modulate.a = 1.0 if _pal_there or _pal_why == "" else 0.55
+
+
+func _palisade() -> void:
+	_pal_t = 0.0
+	_pal_update(0.0)
+	if _pal_there:
+		var site: bool = not _pal_there.built
+		fortress.remove_palisade(_pal_there)
+		get_tree().call_group("hud", "toast", "Bauplatz weggenommen – das Material kommt zurück" if site
+				else "Palisade abgerissen (+1 Holz)")
+	elif _pal_why != "":
+		get_tree().call_group("hud", "toast", "Keine Palisade hier: " + _pal_why)
+		return
+	else:
+		var b: Node3D = fortress.add_palisade(_pal_ring)
+		var ob = fortress.palisade_obstacle(_pal_ring[4])
+		get_tree().call_group("hud", "toast", "Palisaden-Bauplatz gesetzt – Träger bringen %d Holz%s" % [Config.cost_palisade,
+				"" if ob == null else ", die Bauleute roden zuerst den %s" % ("Fels" if ob is Node else "Baum")])
+		b.update_label()
+	Sfx.play("pickup", -4.0)
+	_pal_t = 0.0
+	_pal_update(0.0)
 
 
 ## Stelle vor dem Hüter.

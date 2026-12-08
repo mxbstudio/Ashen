@@ -8,6 +8,7 @@ extends Node3D
 
 const ArrowScript := preload("res://scripts/arrow.gd")
 const HpBar := preload("res://scripts/hp_bar.gd")
+const WorldScript := preload("res://scripts/world.gd")
 const MAX_LEVEL := 3
 
 @export var kind := "storehouse"   # Stufe 1: kitchen, woodcutter, gatherer, shelter, storehouse · Stufe 2: farm, garden
@@ -228,13 +229,14 @@ func change_kind(k: String) -> void:
 		_house = null
 	_build_house()
 	_add_flag()
+	_merge_parts()
 	Sfx.play_at("gate", global_position, 0.0, 0.0)
 	_update_label()
 
 
 ## Feste Größe in Rasterfeldern für große Gebäude (29. Chat: Kirche größer), sonst Vector2i.ZERO = 2 × 2.
 static func kind_cells(k: String) -> Vector2i:
-	return Vector2i(3, 4) if k == "church" else Vector2i.ONE if k == "palisade" else Vector2i.ZERO
+	return Vector2i(3, 4) if k == "church" else Vector2i.ZERO
 
 
 ## 23. Chat (Wunsch Max): Die Werkstatt wird ab Stufe 2 zur Schmiede – dort entsteht alles an Waffen, Rüstung
@@ -417,6 +419,8 @@ func footprint() -> Vector2:
 
 ## Gesperrte Fläche (x0, z0, x1, z1) – Lage relativ zur Festung.
 func rect() -> Array:
+	if kind == "palisade":
+		return pal_rect()
 	var h := Vector2(SIZE, SIZE) / 2.0
 	if kind_cells(kind) != Vector2i.ZERO:
 		h = Vector2(kind_cells(kind))   # Rasterfelder × 2 m / 2
@@ -632,6 +636,8 @@ func material_fraction() -> float:
 func has_site_work() -> bool:
 	if built:
 		return false
+	if kind == "palisade" and _obstacle() != null:
+		return true   # 31. Chat: erst roden – geht schon, bevor das Holz da ist
 	if materials_complete():
 		return progress < site_seconds()
 	return progress < site_seconds() * material_fraction() - 0.05
@@ -639,6 +645,8 @@ func has_site_work() -> bool:
 
 ## Ein Bewohner baut: amount Sekunden Arbeit. true = fertig.
 func add_work(amount: float) -> bool:
+	if kind == "palisade" and not built and _clear_work(amount):
+		return false
 	if built or material_fraction() <= 0.0:
 		return false
 	progress = minf(progress + amount, site_seconds() * material_fraction())
@@ -884,6 +892,13 @@ func _ready() -> void:
 	_plot.mesh = pm
 	_plot.material_override = mat_plot()
 	_plot.position.y = 0.02
+	if kind == "palisade":
+		# 31. Chat: Streifen entlang des Bogens statt Quadrat
+		var a := pal_point(0.0)
+		var b := pal_point(1.0)
+		pm.size = Vector2(0.7, a.distance_to(b))
+		_plot.position = (a + b) / 2.0 + Vector3(0, 0.02, 0)
+		_plot.rotation.y = atan2(b.x - a.x, b.z - a.z)
 	add_child(_plot)
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -941,6 +956,9 @@ func _make_site() -> void:
 	add_child(_site)
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.5, 0.36, 0.22)
+	if kind == "palisade":
+		_make_pal_site(wood)
+		return
 	var half := footprint() / 2.0
 	var post_h := 2.2
 	for sx in [-1, 1]:
@@ -981,6 +999,9 @@ func _update_label() -> void:
 		var c := build_cost()
 		if progress > 0.0:
 			t += "\nwird gebaut – %d %%" % roundi(site_fraction() * 100.0)
+		var ob = _obstacle() if kind == "palisade" else null
+		if ob != null:
+			t += "\nerst roden: %s" % ("Fels" if ob is Node else "Baum")
 		if has_site_work() and builders.is_empty():
 			t += "\n(wartet auf Bauleute)"
 		if not materials_complete():
@@ -1100,6 +1121,7 @@ func improve() -> void:
 		_herd.area = Rect2(-1.6, -0.1, 3.2, 1.8)   # der Pferch vor dem Stall
 		_herd.set_animals(animals)
 	_add_flag()
+	_merge_parts()
 	_update_label()
 
 
@@ -1293,6 +1315,10 @@ func _build_house() -> void:
 			if house_size != Vector3.ZERO else Vector3(3.4, 3, 3.0))
 	shape.shape = box
 	shape.position.y = 1.5
+	# 32. Chat: kein schmaler Spalt zur Mauer, in dem der Held festhängt (reparierte Ruinen stehen dicht davor)
+	var gap: float = WorldScript.wall_gap(global_position.z - box.size.z / 2.0)
+	box.size.z += gap
+	shape.position.z -= gap / 2.0
 	body.add_child(shape)
 	_house.add_child(body)
 
@@ -1440,6 +1466,11 @@ func _add_prism(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	m.position = pos
 	_house.add_child(m)
 	return m
+
+
+## Die festen Teile des Hauses zu einem Mesh zusammenfassen (31. Chat, FPS) – ohne die, die sich später ändern.
+func _merge_parts() -> void:
+	MeshMerge.merge(_house, _flags + _crops + _plot_marks + ([_outpost_flame] if _outpost_flame else []))
 
 
 func _add_box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
@@ -2556,53 +2587,98 @@ func outwork_spot(r: Node3D) -> Vector3:
 	return Vector3(-0.5 + 1.0 * i, 0, 0.1)
 
 
-# --- Palisade (30. Chat, Wunsch Max) -----------------------------------------------------------------------
-# Ein Stück = 1 Rasterfeld (2 × 2 m), gezogen als Linie im Baumenü, nur wo festes Licht scheint. Baustelle wie andere
-# Gebäude (Config.cost_palisade Holz). Pfähle laufen von der Mitte zu den Nachbarstücken (4 Seiten), so wird aus vielen
-# Stücken ein Wall. Gegner und Bewohner kommen nicht hindurch; Gegner, die nicht vorbeikommen, schlagen sich durch
-# (enemy_base._pal_bash). Zerschlagen wird das Stück wieder zur Baustelle (Reparatur: Config.palisade_repair_wood Holz).
+# --- Palisade (30./31. Chat, Wunsch Max) -------------------------------------------------------------------
+# 31. Chat: Palisaden stehen nur auf dem vollen Lichtkreis einer Feuerstelle draußen – ein Ring aus pal_n Stücken
+# (je ~2 m Bogen), jedes Stück leicht gebogen. Baustelle wie andere Gebäude (Config.cost_palisade Holz). Gegner und
+# Bewohner kommen nicht hindurch; Gegner, die nicht vorbeikommen, schlagen sich durch (enemy_base._pal_bash).
+# Zerschlagen wird das Stück wieder zur Baustelle (Reparatur: Config.palisade_repair_wood Holz).
 var pal_hp := 0.0
 var repairing := false
-const PAL_DIRS := [Vector3(2, 0, 0), Vector3(-2, 0, 0), Vector3(0, 0, 2), Vector3(0, 0, -2)]
+var pal_c := Vector2.ZERO          # Mitte des Rings (Feuerstelle, x/z wie position)
+var pal_r := 0.0                   # Halbmesser des Rings
+var pal_k := 0                     # Nummer des Stücks im Ring
+var pal_n := 1                     # Stücke im ganzen Ring
+
+
+## Stelle auf dem Bogen dieses Stücks (t = 0 Anfang … 1 Ende), relativ zu position.
+func pal_point(t: float) -> Vector3:
+	var a := (pal_k + t) * TAU / pal_n
+	return Vector3(pal_c.x + cos(a) * pal_r, 0, pal_c.y + sin(a) * pal_r) - position
+
+
+## Rechteck um den Bogen (für Sperrflächen und Wegsuche), etwas Dicke dazu.
+func pal_rect() -> Array:
+	var r := [INF, INF, -INF, -INF]
+	for i in 5:
+		var p := pal_point(i / 4.0) + position
+		r = [minf(r[0], p.x), minf(r[1], p.z), maxf(r[2], p.x), maxf(r[3], p.z)]
+	return [r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.3]
+
+
+static var _pal_stake: StandardMaterial3D
+static var _pal_band: StandardMaterial3D
 
 
 func _build_palisade() -> void:
 	_plot.visible = false
-	var stake := StandardMaterial3D.new()
-	stake.albedo_color = Color(0.36, 0.25, 0.15)
-	var band := StandardMaterial3D.new()
-	band.albedo_color = Color(0.24, 0.17, 0.1)
-	var fort := get_parent()
-	var arms := []
-	for d in PAL_DIRS:
-		if fort and fort.has_method("palisade_at") and fort.palisade_at(position + d) != null:
-			arms.append(d)
-	if arms.is_empty():
-		arms = [Vector3(2, 0, 0), Vector3(-2, 0, 0)]   # einzelnes Stück: kurzer Zaun quer
+	if _pal_stake == null:
+		_pal_stake = StandardMaterial3D.new()
+		_pal_stake.albedo_color = Color(0.36, 0.25, 0.15)
+		_pal_band = StandardMaterial3D.new()
+		_pal_band.albedo_color = Color(0.24, 0.17, 0.1)
 	var body := StaticBody3D.new()
 	body.add_to_group("palisades")
 	body.set_meta("palisade", self)
 	_house.add_child(body)
-	_pal_post(Vector3.ZERO, stake)
-	for d in arms:
-		var dir: Vector3 = d.normalized()
-		for i in 3:
-			var p: Vector3 = dir * (0.34 + i * 0.33)
-			_pal_post(p + dir.cross(Vector3.UP) * (0.04 if i % 2 == 0 else -0.04), stake)
-		var along := absf(dir.x) > 0.5
-		_add_box(Vector3(1.0 if along else 0.1, 0.12, 0.1 if along else 1.0), dir * 0.5 + Vector3(0, 1.2, 0), band)
+	# Pfähle dicht an dicht entlang des Bogens (der letzte gehört zum Nachbarstück)
+	var posts := 6
+	for i in posts:
+		_pal_post(pal_point((i + 0.5) / posts) + (pal_point((i + 0.5) / posts) + position - Vector3(pal_c.x, 0, pal_c.y)).normalized() * (0.04 if i % 2 == 0 else -0.04), _pal_stake)
+	# Querriegel und Kollision je halbes Stück (folgen der Krümmung)
+	for h in 2:
+		var a := pal_point(h * 0.5)
+		var b := pal_point(h * 0.5 + 0.5)
+		var mid := (a + b) / 2.0
+		var yaw := atan2(b.x - a.x, b.z - a.z)
+		var len := a.distance_to(b)
+		var bar := _add_box(Vector3(0.1, 0.12, len + 0.05), mid + Vector3(0, 1.2, 0), _pal_band)
+		bar.rotation.y = yaw
 		var cs := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(1.0 if along else 0.5, 3.0, 0.5 if along else 1.0)
+		box.size = Vector3(0.5, 3.0, len + 0.1)
 		cs.shape = box
-		cs.position = dir * 0.5 + Vector3(0, 1.5, 0)
+		cs.position = mid + Vector3(0, 1.5, 0)
+		cs.rotation.y = yaw
 		body.add_child(cs)
-	var mid := CollisionShape3D.new()
-	var mb := BoxShape3D.new()
-	mb.size = Vector3(0.5, 3.0, 0.5)
-	mid.shape = mb
-	mid.position.y = 1.5
-	body.add_child(mid)
+	MeshMerge.merge(_house)   # 31. Chat: Pfähle -> 2 Zeichenaufrufe
+
+
+## Baustelle der Palisade: zwei Pflöcke an den Enden des Bogens, eine Schnur dazwischen, darüber der Balken.
+func _make_pal_site(wood: Material) -> void:
+	var a := pal_point(0.0)
+	var b := pal_point(1.0)
+	for p in [a, b]:
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.12, 1.0, 0.12)
+		m.mesh = bm
+		m.material_override = wood
+		m.position = p + Vector3(0, 0.5, 0)
+		_site.add_child(m)
+	var cord := MeshInstance3D.new()
+	var cb := BoxMesh.new()
+	cb.size = Vector3(0.04, 0.04, a.distance_to(b))
+	cord.mesh = cb
+	cord.material_override = wood
+	cord.position = (a + b) / 2.0 + Vector3(0, 0.8, 0)
+	cord.rotation.y = atan2(b.x - a.x, b.z - a.z)
+	_site.add_child(cord)
+	_bar = Node3D.new()
+	_bar.set_script(HpBar)
+	add_child(_bar)
+	_bar.setup(1.6)
+	_bar.position.y = 2.6
+	_bar._fill.material_override.albedo_color = Color(0.95, 0.75, 0.35)
 
 
 ## Ein angespitzter Pfahl (je nach Stelle etwas unterschiedlich hoch).
@@ -2621,13 +2697,45 @@ func _pal_post(p: Vector3, mat: Material) -> void:
 	_add_box(Vector3(0.26, h, 0.26), p + Vector3(0, h / 2.0, 0), mat)
 
 
-## Nachbarn haben sich geändert: Pfähle neu setzen.
-func palisade_refresh() -> void:
-	if built and _house:
-		_house.queue_free()
-		_house = Node3D.new()
-		add_child(_house)
-		_build_palisade()
+## Steht auf dem Bauplatz noch ein Baum oder Fels (31. Chat)? Wird höchstens alle 0,5 s neu gesucht.
+var _ob_cache = null
+var _ob_ms := -1000
+var _clear_t := 0.0
+
+
+func _obstacle():
+	var now := Time.get_ticks_msec()
+	if now - _ob_ms > 500:
+		_ob_ms = now
+		var fort := get_parent()
+		_ob_cache = fort.palisade_obstacle(global_position) if fort and fort.has_method("palisade_obstacle") else null
+	if _ob_cache is Node and not is_instance_valid(_ob_cache):
+		_ob_cache = null
+	return _ob_cache
+
+
+## Bauleute roden zuerst, was auf dem Bauplatz steht: je Config.palisade_clear_seconds Arbeit 1 Holz bzw. Stein.
+## Das Holz geht zuerst in die eigene Baustelle, der Rest (und der Stein) ins Lager. true = es wurde gerodet.
+func _clear_work(amount: float) -> bool:
+	var ob = _obstacle()
+	if ob == null:
+		return false
+	_clear_t += amount
+	if _clear_t < Config.palisade_clear_seconds:
+		return true
+	_clear_t = 0.0
+	var forest := get_tree().get_first_node_in_group("forest")
+	var g := "stein" if ob is Node else "holz"
+	if not (ob.take_one() if ob is Node else (forest != null and forest.take_one(ob))):
+		_ob_ms = -1000
+		return true
+	if g == "holz" and site_missing("holz") >= 1.0:
+		input["holz"] = input.get("holz", 0.0) + 1.0
+	else:
+		get_parent().add_good(g, 1)
+	_ob_ms = -1000   # gleich neu nachsehen (Baum weg?)
+	_update_label()
+	return true
 
 
 ## Gegner schlagen zu. true = das Stück ist gerade zerbrochen.

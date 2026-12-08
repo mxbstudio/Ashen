@@ -1460,6 +1460,10 @@ func _update_solid() -> void:
 	for b in buildings:
 		if not b.built or b.kind == "garden" or b.kind == "festground":
 			continue   # darüber kann man laufen
+		if b.kind == "palisade":
+			var pr: Array = b.pal_rect()   # 31. Chat: gebogenes Stück auf dem Ring
+			_solid.append([pr[0] - m, pr[1] - m, pr[2] + m, pr[3] + m])
+			continue
 		var fp: Vector2 = b.footprint() / 2.0
 		if b.kind == "tower" or b.kind == "outpost":
 			fp = Vector2(1.0, 1.0)
@@ -1472,8 +1476,8 @@ func _update_solid() -> void:
 	_pal_solid.clear()
 	for b in buildings:
 		if b.kind == "palisade" and b.built:
-			var p: Vector3 = b.position
-			_pal_solid.append([p.x - 1.0 - m, p.z - 1.0 - m, p.x + 1.0 + m, p.z + 1.0 + m])
+			var a: Array = b.pal_rect()
+			_pal_solid.append([a[0] - m, a[1] - m, a[2] + m, a[3] + m])
 
 
 static func _inside(p: Vector3, r: Array) -> bool:
@@ -1669,10 +1673,16 @@ func farm_free_plots(p: Vector3) -> Array:
 
 ## Baustelle anlegen (Material bringen die Träger). ruin_id = Ruine reparieren statt neu bauen.
 ## plots: nur Farm, beim Laden (sonst sucht die Farm selbst die freien Seiten).
-func add_site(kind: String, pos: Vector3, ruin_id := "", plots = null) -> Node3D:
+## pal: nur Palisade – [Ringmitte (Vector2), Halbmesser, Stück, Stücke im Ring] (31. Chat).
+func add_site(kind: String, pos: Vector3, ruin_id := "", plots = null, pal = null) -> Node3D:
 	var b := Node3D.new()
 	b.set_script(BuildingScript)
 	b.kind = kind
+	if pal is Array:
+		b.pal_c = pal[0]
+		b.pal_r = pal[1]
+		b.pal_k = pal[2]
+		b.pal_n = pal[3]
 	if kind == "farm":
 		b.plots = plots.duplicate() if plots is Array else farm_free_plots(pos)
 	b.ruin_id = ruin_id
@@ -1684,7 +1694,7 @@ func add_site(kind: String, pos: Vector3, ruin_id := "", plots = null) -> Node3D
 	b.name = "%s_%d" % [kind, Time.get_ticks_usec() % 1000000]
 	b.position = pos
 	if kind == "palisade":
-		_palisades[_pal_key(pos)] = b
+		_palisades[_pal_key(b)] = b
 	add_child(b)
 	buildings.append(b)
 	if kind == "palisade":
@@ -1713,31 +1723,59 @@ func _drop_building(b: Node3D) -> void:
 	for r in residents:
 		r.leave_site(b)
 	if b.kind == "palisade":
-		_palisades.erase(_pal_key(b.position))
+		_palisades.erase(_pal_key(b))
 		palisade_changed(b)
 	b.queue_free()
 
 
-# --- Palisade (30. Chat, Wunsch Max) ------------------------------------------------------------------------
-var _palisades := {}               # Rasterfeld (x, z gerundet) -> Palisaden-Stück (Baustelle oder fertig)
+# --- Palisade (30./31. Chat, Wunsch Max) -------------------------------------------------------------------
+# 31. Chat: nur noch auf dem vollen Lichtkreis einer Feuerstelle draußen – je Ring ~2-m-Stücke, gesetzt per Knopf dort,
+# wo der Held auf dem Kreis steht (place_buttons.gd).
+var _palisades := {}               # [Ringmitte gerundet, Stück] -> Palisaden-Stück (Baustelle oder fertig)
 var _pal_solid: Array = []         # Rechtecke der fertigen Stücke – da gehen Bewohner nie hindurch (auch nicht „festgehangen“)
 
 
-static func _pal_key(p: Vector3) -> Vector2i:
-	return Vector2i(roundi(p.x), roundi(p.z))
+static func _ring_key(c: Vector2, k: int) -> Vector3i:
+	return Vector3i(roundi(c.x * 10.0), roundi(c.y * 10.0), k)
 
 
-func palisade_at(p: Vector3) -> Node3D:
-	var b = _palisades.get(_pal_key(p))
+static func _pal_key(b: Node3D) -> Vector3i:
+	return _ring_key(b.pal_c, b.pal_k)
+
+
+## Auf welchem Palisaden-Ring steht p (Weltposition)? [Ringmitte (lokal), Halbmesser, Stück, Stücke im Ring, Mitte des
+## Stücks (Welt)] – oder [], wenn p nicht nah am vollen Lichtkreis einer Feuerstelle liegt.
+func pal_ring_at(p: Vector3) -> Array:
+	var r := Config.firepit_light_radius
+	var n := maxi(8, roundi(TAU * r / 2.0))
+	var best := []
+	var best_d := 1.4                # so weit neben dem Kreis darf der Held stehen
+	for pit in get_tree().get_nodes_in_group("fire_pits"):
+		var c3: Vector3 = pit.global_position - global_position
+		var c := Vector2(c3.x, c3.z)
+		var d := Vector2(p.x - global_position.x, p.z - global_position.z) - c
+		if absf(d.length() - r) < best_d:
+			best_d = absf(d.length() - r)
+			var k := posmod(floori(fposmod(d.angle(), TAU) / (TAU / n)), n)
+			var a := (k + 0.5) * TAU / n
+			best = [c, r, k, n, global_position + Vector3(c.x + cos(a) * r, 0, c.y + sin(a) * r)]
+	return best
+
+
+func palisade_on(ring: Array) -> Node3D:
+	if ring.is_empty():
+		return null
+	var b = _palisades.get(_ring_key(ring[0], ring[2]))
 	return b if b != null and is_instance_valid(b) else null
 
 
-## Ein Stück kam dazu, wurde fertig, zerbrach oder verschwand: Nachbarn neu zeichnen, Sperrflächen neu.
-func palisade_changed(b: Node3D) -> void:
-	for d in BuildingScript.PAL_DIRS:
-		var n := palisade_at(b.position + d)
-		if n:
-			n.palisade_refresh()
+## Palisaden-Bauplatz auf einem Ring anlegen (ring wie pal_ring_at).
+func add_palisade(ring: Array) -> Node3D:
+	return add_site("palisade", ring[4] - global_position, "", null, ring.slice(0, 4))
+
+
+## Ein Stück kam dazu, wurde fertig, zerbrach oder verschwand: Sperrflächen und Wegsuche neu.
+func palisade_changed(_b: Node3D) -> void:
 	_update_solid()
 	if paths:
 		paths.refresh(0.0)
@@ -1745,7 +1783,7 @@ func palisade_changed(b: Node3D) -> void:
 		paths_out.refresh(0.0)
 
 
-## Palisade abreißen (Baumenü → Entfernen): Baustelle gibt das Material zurück, ein fertiges Stück 1 Holz.
+## Palisade abreißen: Baustelle gibt das Material zurück, ein fertiges Stück 1 Holz.
 func remove_palisade(b: Node3D) -> void:
 	if b.built:
 		add_good("holz", 1)
@@ -1754,43 +1792,62 @@ func remove_palisade(b: Node3D) -> void:
 		cancel_site(b)
 
 
-## Darf hier ein Palisaden-Stück (Rasterfeld mit Mitte p) stehen? "" = ja, sonst der Grund.
-## Drinnen wie ein kleines Gebäude, draußen frei (nicht auf Bäumen, Felsen, Wegen, vor dem Tor) – überall nur im Licht
-## einer festen Lichtquelle (nicht die Laterne des Helden oder sein „Morgengrauen“).
+## Steht bei p (im Umkreis r) eine Palisade oder ihre Baustelle? Dann wachsen dort weder Bäume noch Felsen nach.
+func palisade_near(p: Vector3, r := 0.0) -> bool:
+	var lp := p - global_position
+	for b in _palisades.values():
+		if is_instance_valid(b):
+			var a: Array = b.pal_rect()
+			if lp.x > a[0] - r and lp.x < a[2] + r and lp.z > a[1] - r and lp.z < a[3] + r:
+				return true
+	return false
+
+
+## Was muss auf dem Bauplatz (Mitte p) erst weg, bevor die Palisade steht (31. Chat, Wunsch Max)? Ein Baum bzw.
+## Stumpf (Index im Wald) oder ein Fels – null = nichts.
+func palisade_obstacle(p: Vector3):
+	var forest := get_tree().get_first_node_in_group("forest")
+	if forest:
+		var t: int = forest.wood_in_square(p, GRID / 2.0 + 0.35)
+		if t >= 0:
+			return t
+	for r in get_tree().get_nodes_in_group("rocks"):
+		var reach: float = GRID / 2.0 + r.radius * 0.9
+		if r.is_available() and absf(r.global_position.x - p.x) < reach and absf(r.global_position.z - p.z) < reach:
+			return r
+	return null
+
+
+## Darf hier ein Palisaden-Stück (Mitte p, Weltposition) stehen? "" = ja, sonst der Grund.
+## Nur draußen (nicht an der Mauer, nicht auf Wegen, vor dem Tor, in Gebäuden); Bäume und Felsen roden die Bauleute.
 func palisade_blocker(p: Vector3) -> String:
-	if palisade_at(p):
-		return "hier steht schon eine Palisade"
 	var lp := p - global_position
 	var r := [lp.x - 1.0, lp.z - 1.0, lp.x + 1.0, lp.z + 1.0]
-	if lp.z < BUILD_MIN.y - 1.0:
-		if r[0] < OUTPOST_MIN.x or r[2] > OUTPOST_MAX.x or r[1] < OUTPOST_MIN.y or r[3] > OUTPOST_MAX.y + 2.0:
-			return "zu weit draußen"
-		if Vector2(lp.x, lp.z).distance_to(Vector2(0, -15)) < 3.2:
-			return "vor dem Tor muss der Weg frei bleiben"
-		for b in buildings:
-			if BuildingScript.is_outside_kind(b.kind):
-				var a: Array = b.rect()
-				if r[0] < a[2] - 0.01 and r[2] > a[0] + 0.01 and r[1] < a[3] - 0.01 and r[3] > a[1] + 0.01:
-					return "hier ist kein Platz"
-		if paths_out.road_in_rect(r):
-			return "hier liegt ein Weg"
-		var q := PhysicsShapeQueryParameters3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(1.6, 2.0, 1.6)
-		q.shape = box
-		q.transform = Transform3D(Basis(), p + Vector3(0, 1.0, 0))
-		q.collision_mask = 1
-		for hit in get_world_3d().direct_space_state.intersect_shape(q, 4):
-			if not hit["collider"].is_in_group("palisades"):
-				return "hier steht ein Baum oder Fels"
-	else:
-		var why := place_blocker(p, Vector2.ONE * GRID / 2.0)
-		if why != "":
-			return why
-	for s in Lights._sources:
-		if is_instance_valid(s) and s.has_method("can_refill_at") and s.get("follow") == null and Lights.lights_up(s, p):
-			return ""
-	return "nur wo festes Licht scheint (Feuer, Fackel, Tor, Turm)"
+	if lp.z > BUILD_MIN.y - 3.0:
+		return "zu nah an der Mauer"
+	if r[0] < OUTPOST_MIN.x or r[2] > OUTPOST_MAX.x or r[1] < OUTPOST_MIN.y:
+		return "zu weit draußen"
+	if Vector2(lp.x, lp.z).distance_to(Vector2(0, -15)) < 3.2:
+		return "vor dem Tor muss der Weg frei bleiben"
+	for b in buildings:
+		if BuildingScript.is_outside_kind(b.kind):
+			var a: Array = b.rect()
+			if r[0] < a[2] - 0.01 and r[2] > a[0] + 0.01 and r[1] < a[3] - 0.01 and r[3] > a[1] + 0.01:
+				return "hier ist kein Platz"
+	if paths_out.road_in_rect(r):
+		return "hier liegt ein Weg"
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.6, 2.0, 1.6)
+	q.shape = box
+	q.transform = Transform3D(Basis(), p + Vector3(0, 1.0, 0))
+	q.collision_mask = 1
+	for hit in get_world_3d().direct_space_state.intersect_shape(q, 8):
+		var c: Node = hit["collider"]
+		if not c.is_in_group("palisades") and not c.get_parent().is_in_group("forest") \
+				and not c.get_parent().is_in_group("rocks"):
+			return "hier ist kein Platz"
+	return ""
 
 
 ## Die Ruine verschwindet (sie ist repariert).
