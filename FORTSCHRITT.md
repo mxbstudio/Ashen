@@ -1,9 +1,9 @@
 # Aschen – Fortschritt
 
-**Stand (31. Chat, 7.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 31. Chat: **Palisaden-Ring um Feuerstellen draußen**
+**Stand (31. Chat, 7.–8.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 31. Chat: **Palisaden-Ring um Feuerstellen draußen**
 (per Knopf Stück für Stück, mit Roden) und **FPS**: Gebäude/Mauer aus weniger Einzelteilen, „Grafik: Auflösung 3D“ im
 Werte-Menü, Messwerte in der FPS-Zeile. Davor (30. Chat): Maus-Blick, Tor-Licht, Palisadenwall, Hover-Texte, Tag heller.
-Als Nächstes: Max testet, danach Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–28) stehen
+Als Nächstes: Feuerstellen als Sechsecke (siehe „Nächster Chat“), danach Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–28) stehen
 im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch
 `aschen-v0.6`, spielbar unter `/v06/`).
 
@@ -20,11 +20,28 @@ im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Üb
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Geplant für den 32. Chat: Max' Rückmeldung zu Palisaden-Knopf und FPS** (Build #259), dann Blender-Modelle.
-- **Zuerst Max fragen:** Palisaden-Ring an der Feuerstelle angenehm? Knopf gut zu finden? Roden zu schnell/langsam? FPS besser? Was zeigt die FPS-Zeile (antippen)
-  am PC – Bildgröße, Skript-ms? Hilft „Grafik: Auflösung 3D“ (z. B. 0,7)? Sonst den Miniatur-Look vereinfachen.
+**Geplant für den 32. Chat: Feuerstellen als Sechsecke, Palisaden je ganze Sechseck-Seite** (Wunsch Max, 8.12.; Stand
+Build #262, Spiel wie #261). Danach Blender-Modelle.
+- **Max' Wunsch (wörtlich sinngemäß):** Feuerstellen leuchten weiter rund, haben aber **sechseckige Grenzen innerhalb des
+  Radius** – ganz schwach sichtbare Sechseck-Linien statt des Kreises. Feuerstellen kann man **nicht ineinander bauen**,
+  nur **Sechseck an Sechseck**. Palisaden baut man **daran, aber nur komplett: eine ganze Seite des Sechsecks**.
+- **Zuerst mit Max klären (vor dem Bauen):**
+  1. Größe: Ecken des Sechsecks auf dem Lichtkreis (8 m → Seite 8 m, Mittelpunkte benachbarter Feuerstellen ~13,9 m
+     auseinander)? Oder kleiner/größer?
+  2. „Sechseck an Sechseck“: festes Wabenraster über der ganzen Karte (Feuerstelle rastet ein) oder frei, aber die
+     nächste muss genau an eine Seite einer vorhandenen anschließen? Die erste Feuerstelle frei?
+  3. Gemeinsame Seite zweier Sechsecke = eine Palisade (nicht doppelt). Kosten je Seite (8 m ≈ 4 Stücke à 2 Holz →
+     8 Holz?), Leben je Seite, Bauzeit? Bau per Knopf wie jetzt (Held steht auf der Seite)?
+  4. Gilt das Licht dann nur im Sechseck (Sicht/Dunkelheit, `darkness.gdshader`, `Lights.lights_up`) oder bleibt der
+     Lichtkreis rund und nur die Grenzlinie ist sechseckig?
+  5. Was passiert mit bestehenden Feuerstellen/Ring-Palisaden in alten Spielständen (Holz zurück?).
+- Technisch: Ring-Code ersetzen (`fortress.pal_ring_at`, `palisade_on`, `add_palisade`, `building.pal_point/pal_rect/
+  _build_palisade` – gerade Seiten statt Bogen), `place_buttons._place_pit` (Einrasten/Prüfen), Linien am Boden
+  (schwach, z. B. ein dünnes Mesh je Seite oder im Boden-Shader).
+- Danach noch offen: Rückmeldung zur FPS (FPS-Zeile antippen am PC, „Grafik: Auflösung 3D“), ggf. Miniatur-Look
+  vereinfachen.
 - Offen aus dem 30. Chat: Palisade-Kosten/Leben passend? Gegner, die sich verlaufen?
-- Danach: Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; `tools/blender/`).
+- Später: Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; `tools/blender/`).
 - **Boss-Beute** (Rottenführer 25 %, große Bosse 50 %) im Spiel prüfen.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/ring31.tscn` (Ring abgehen, setzen, roden, bauen, speichern, Bild), `tests/prof31.tscn`
   (Stoppuhr je Skript, Zahl der Meshes), `tests/pal30.tscn` (Palisade: Licht-Regel, bauen, Wegsuche draußen,
