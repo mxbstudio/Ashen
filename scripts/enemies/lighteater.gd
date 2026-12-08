@@ -59,12 +59,23 @@ func _bar_height() -> float:
 	return 2.0
 
 
-func _think(delta: float) -> Vector3:
+## Flügelschlag
+func _flap(delta: float) -> void:
 	_t += delta
-	# Flügelschlag
 	for i in _wings.size():
 		_wings[i].rotation.z = sin(_t * 14.0) * 0.5 * (1 if i == 0 else -1)
 	model.position.y = sin(_t * 3.0) * 0.12
+
+
+## 33. Chat: am Tag lässt er los und weicht zurück (enemy_base._calm_think).
+func _calm_think(delta: float) -> Vector3:
+	_flap(delta)
+	_set_sucking(false)
+	return super._calm_think(delta)
+
+
+func _think(delta: float) -> Vector3:
+	_flap(delta)
 	if torch_target and is_instance_valid(torch_target) and torch_target.is_burning():
 		return _think_torch(delta)
 	torch_target = null

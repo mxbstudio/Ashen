@@ -1,9 +1,9 @@
 # Aschen – Fortschritt
 
-**Stand (32. Chat, 8.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 32. Chat: **Feuerstellen draußen in einem
-Wabenraster** (schwache Sechseck-Linien statt Kreis, Licht bleibt rund) und **Palisaden nur als ganze Sechseck-Seite**.
-Davor (31. Chat): Palisaden-Ring (jetzt ersetzt), weniger Zeichenaufrufe, „Grafik: Auflösung 3D“, Spalt an der Mauer.
-Als Nächstes (33. Chat): Ruckeln, Helligkeit, Palisaden/Gegner, Tag = Nacht (siehe „Nächster Chat“), danach Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–30)
+**Stand (33. Chat, 8.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 33. Chat: **3 min Tag + 2 min Nacht**, **Gegner
+tags defensiv**, Palisaden nur nachts von Belagerern angegriffen (Reparatur bei Tag), Türme treffen Gegner hinter der
+Palisade, **„Helligkeit“** im Werte-Menü. Davor (32. Chat): Feuerstellen im Wabenraster, Palisaden als Sechseck-Seite.
+Als Nächstes: Max testet, dann Skript-Zeit (15,9 ms bei 73 Bewohnern) und Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–31)
 stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch
 `aschen-v0.6`, spielbar unter `/v06/`).
 
@@ -20,31 +20,12 @@ stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Geplant für den 33. Chat: Max' Rückmeldung zu #265 (8.12.), sechs Punkte** – wörtlich: „es ruckelt schon sehr. es ist
-mir irgendwie doch zu dunkel. die palisaden werden dauernd von gegnern angegriffen und die bewohner müssen sie ständig
-reparieren. die wachtürme schießen nicht hinter die palisade. die nacht muss genauso lang sein wie der tag. tagsüber sind
-die gegner dafür sehr defensiv.“ Vorher mit Max klären (Fragen kurz, mit Empfehlung):
-1. **Ruckeln:** erst messen (FPS-Zeile antippen: Bildgröße, 3D-Anteil, Skript-ms, Zeichenaufrufe – Max soll die Werte
-   schicken: PC oder Handy? wie viele Bewohner?). Verdacht: Miniatur-Look (`miniature.gdshader`, volle Auflösung, ~17
-   Abtastungen je Bildpunkt), Dunkelheits-Shader (48 Lichter je Bildpunkt), neue Palisaden-Stücke (je Stück eigener
-   StaticBody + Sperrflächen-Neuberechnung `palisade_changed` → `paths.refresh`), viele Feuerstellen (bis 12 Lichter).
-2. **Zu dunkel:** wo genau – draußen, im Dorf, nachts, tags? Stellschrauben: `day_sight`/„Tag: Sichtfeld hell“,
-   `hero_behind_dark`, Grund-Dunkelheit im `darkness.gdshader`, Lichtradien. Ggf. neuer Wert „Helligkeit“ im Werte-Menü.
-3. **Palisaden dauernd angegriffen:** Heute schlagen Gegner nach `palisade_patience` 2 s Drücken zu (`enemy_base._pal_bash`),
-   auch einzelne Streuner am Tag. Vorschlag: nur Belagerungstrupps (bzw. nur nachts) schlagen zu, sonst drehen sie ab;
-   oder deutlich mehr Geduld. Reparatur evtl. erst bei Tag/nach der Nacht.
-4. **Wachtürme schießen nicht hinter die Palisade:** Sichtlinie prüfen (Palisaden-Kollision Ebene 1, 3 m hoch –
-   blockiert Strahlen von Türmen/Schützen?). Vorschlag: Palisaden blockieren keine Schüsse (eigene Kollisionsebene, die
-   nur Laufen sperrt) – Licht/Schatten getrennt prüfen.
-5. **Nacht so lang wie Tag:** jetzt `day_length` 300 s, `work_share` 0,7 (Arbeit), `free_share` 0,2 (Dämmerung/Freizeit),
-   Rest Nacht (~10 % + Morgengrauen `dawn_share` 0,07). Ziel 50/50 – Frage: gleiche Tageslänge (150 s Tag +
-   150 s Nacht = 300 s, Arbeitszeit kürzer) oder Tag gleich lassen und Nacht dazu (→ ~500 s)? Folgen: Arbeitszeit, Essen, Schlaf,
-   Brennholz der Feuer, Belagerungsdauer (`siege_night_hold`), Partie-Länge 50 Nächte.
-6. **Gegner tags sehr defensiv:** heute scheuen sie Licht (greifen im Hellen nur gereizt an). Frage: tagsüber gar nicht
-   angreifen / sich zurückziehen in die Dunkelheit, oder nur weniger? Gilt auch für das Zuschlagen an Palisaden (Punkt 3).
-- Danach noch offen: Waben/Palisaden aus #264 (Vorschau-Wabe störend?), Boss-Beute prüfen, Blender-Modelle.
-- Gegner, die sich verlaufen? Boss-Beute (Rottenführer 25 %, große Bosse 50 %) im Spiel prüfen.
-- Später: Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; `tools/blender/`).
+**Offen für den 34. Chat:** Max testet #267+ (Tag 3 min / Nacht 2 min, Gegner tags defensiv, Palisaden, Türme,
+„Helligkeit“). Danach: **Skript-Zeit** prüfen (Max am PC: 40+ FPS, 1718×1270, **15,9 ms Skript**, 1142
+Zeichenaufrufe, 73 Bewohner – im 31. Chat waren es ~2,5 ms bei 49 Bewohnern; mit `tests/prof31.tscn` messen, was so
+viel kostet). Außerdem offen: Waben/Palisaden aus #264 (Vorschau-Wabe störend?), Boss-Beute (Rottenführer 25 %, große
+Bosse 50 %) im Spiel prüfen, Gegner, die sich verlaufen? Später: Blender-Modelle (Schildträger, Schleuderer, Brecher,
+Krähe, Rottenführer/Boss; `tools/blender/`).
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/hex32.tscn` (Waben: Einrasten, gemeinsame Seite, Weg bleibt
   frei, gemeinsame Leben, Speichern/Laden – headless), `tests/show32.tscn` (Bild; Umgebungsvariablen `RA` = Deckkraft
   der Linien, `CW` = Kamerabreite), `tests/prof31.tscn` (Stoppuhr je Skript, Zahl der Meshes).
@@ -53,6 +34,36 @@ die gegner dafür sehr defensiv.“ Vorher mit Max klären (Fragen kurz, mit Emp
   alten Spielstand vorher löschen. Ganze Spielszene mit Software-Grafik ~7 FPS – lange Läufe headless.
   Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release); nach neuen `class_name`-Skripten erst `--import`. **Achtung:** fehlende `Config.xxx` meldet der
   Ladetest nicht – dafür kurz per Python alle `Config.xxx` gegen `config.gd` prüfen.
+
+
+**33. Chat (8.12.): Max' sechs Punkte zu #265** („ruckelt, zu dunkel, Palisaden dauernd angegriffen/repariert,
+Türme schießen nicht hinter die Palisade, Nacht so lang wie Tag, tags Gegner sehr defensiv“). Max' Antworten: FPS
+passen gerade (siehe oben), dunkel „überall“, Palisaden nur Belagerer nachts + Reparatur nur tags, Türme ja,
+**3 min Tag + 2 min Nacht**, Gegner tags gar nicht angreifen.
+1. **Tag/Nacht** (`config.gd`): Tag bleibt 300 s, `work_share` 0,7 → **0,55** (165 s), `free_share` 0,2 → **0,15**
+   (45 s), `dawn_share` 0,07 → **0,05** (15 s), Nachtruhe 30 → **75 s**. Hell (Nacht-Anteil < 0,5) = **180 s**, dunkel =
+   **120 s**. Gebäude-Erträge je Tag bleiben gleich (laufen in der Arbeitszeit schneller); Sammeln, Bauen und Tragen
+   haben ~21 % weniger Arbeitszeit. Essen je Tag unverändert, Schlaf länger. Belagerung beginnt mit der Nachtruhe.
+2. **Gegner tags defensiv** (`enemy_base.day_calm/_calm_think`): solange es hell ist, greifen Gegner nicht an, jagen
+   keine Bewohner, schlagen nicht zu. Sie weichen vor Held und Bewohnern draußen bis **16 m** (`day_calm_distance`)
+   zurück, lieber nach Norden, und meiden Licht. Wer getroffen wird, ist gereizt (wie bisher, steckt Nachbarn an) und
+   wehrt sich. Ausgenommen: Belagerer, Eindringlinge, Bosse. Krähen fliegen am Tag davon, Lichtfresser lassen los.
+   **Keine Raubzüge auf Fackeln am Tag** (`raid_speed_day` gestrichen).
+3. **Palisaden** (`enemy_base._pal_ready`): zuschlagen nur **Belagerer und nur nachts**; alle anderen weichen aus.
+   **Reparatur erst bei hellem Tag** (`building.has_site_work`, Anzeige „Reparatur erst bei Tag“).
+4. **Türme** (`building._spots`, `enemy_base.bashing/threatens`): Ursache war Sicht, nicht die Palisade (Pfeile fliegen
+   frei): Gegner direkt hinter der Palisade stehen knapp außerhalb des Lichts. Jetzt gilt, wer an einer Palisade
+   zuschlägt, als Bedrohung und als gesehen, wenn er bis 1,5 m außerhalb eines festen Lichtkreises steht (Wachturm im
+   Dorf und Turmwachen draußen).
+5. **Helligkeit** (`Config.brightness` **0,25**, Werte-Menü „Helligkeit“ ganz oben, 0 = wie bis #266): hellt die
+   Dunkelheits-Maske überall gleichmäßig auf. Nur Bild – Sicht-Regeln (wer wen sieht) bleiben gleich.
+6. **Ruckeln:** nichts geändert (Max: FPS passen gerade).
+- Test `tests/day33.tscn` (headless): 180 s hell, Gegner weicht am Tag zurück und verletzt nicht, nach Treffer gereizt,
+  Palisade: nachts nur Belagerer, tags niemand – 0 Fehler.
+- **Lücken:** Gegner, die tags zurückweichen, können sich am Kartenrand sammeln und kommen nachts gesammelt. Am Tag
+  verletzt nichts mehr – auch nicht beim Holzfällen draußen; das macht den Tag deutlich sicherer (evtl. Wahnsinn/Sicht
+  als Gefahr am Tag übrig). Belagerer, die vor dem Morgen noch da sind, greifen bis zum Rückzug weiter an. Die Helligkeit
+  hebt auch die Dunkelheit hinter dem Helden etwas an (Gegner dort bleiben trotzdem unsichtbar).
 
 **32. Chat (8.12.): Feuerstellen als Sechsecke** (Max' Wunsch und Antworten: Ecken auf dem Lichtkreis, festes Raster,
 auch einzeln, Werte wie vorgeschlagen, Licht unverändert, nur draußen, Wege bleiben frei, Fackelpfähle bleiben rund).
@@ -83,44 +94,6 @@ auch einzeln, Werte wie vorgeschlagen, Licht unverändert, nur draußen, Wege bl
 Weberei gestrichen, Schafe geben Stoff direkt) fehlte der Schafstall in der Arbeits-Schleife der Ställe
 (`building._advance`) – Schäfer arbeiteten, aber es entstand kein Stoff. Behoben; Test `tests/wool32.tscn`: 4 Schafe
 → 8 Stoff in 2 Tagen, Träger bringen ihn ins Lager (dann auch zur Kirche/zum Festplatz).
-
-**31. Chat (7.12.):** Max zu #255: „Palisadenwall sehr umständlich zu bauen … der Rest ist nice! Aber etwas wenig FPS
-(selbst am PC).“ Gebaut:
-1. **Palisade per Knopf** (`place_buttons.gd`, Taste **P**; der Ring ist im 32. Chat durch Sechseck-Seiten ersetzt). Nach Max' zweitem Wunsch im selben Chat: **nur auf dem vollen
-   Lichtkreis einer Feuerstelle draußen** (8 m, `Config.firepit_light_radius`; nicht Hauptfeuer, nicht Fackelpfähle).
-   Der Ring hat 25 Stücke à ~2 m Bogen (2 Holz), jedes leicht gebogen (6 Pfähle, 2 Riegel/Kollisionen entlang der
-   Krümmung). Steht der Held auf dem Kreis (±1,4 m), erscheint rechts der Knopf „Palisade“ (sonst nicht): setzt das Stück
-   unter ihm, nochmal drücken nimmt es weg (fertiges Stück: „abreißen“, +1 Holz). „(nicht hier)“ + Grund z. B. an der
-   Mauer, auf Wegen, vor dem Tor. Das Ziehen als Linie und das Raster sind entfernt (`fortress.pal_ring_at`,
-   `palisade_on`, `add_palisade`; Gebäude merkt sich `pal_c/pal_r/pal_k/pal_n`, gespeichert als `pal`). **Alte
-   Spielstände:** Raster-Palisaden verschwinden, ihr Holz kommt ins Lager.
-2. **Roden** (`building._clear_work`, `fortress.palisade_obstacle`): Steht auf dem Bauplatz ein Baum/Stumpf oder Fels, gehen
-   Bauleute sofort hin (auch ohne Holz) und roden zuerst: je **2 s** Arbeit 1 Holz/Stein (Werte-Menü „Palisade: s Roden
-   je Holz/Stein“; normales Sammeln 6 s). Holz geht zuerst in die eigene Baustelle, der Rest ins Lager. Ein voller Baum
-   (40 + 2 Holz) braucht so ~84 s Arbeit (zwei Bauleute ~42 s). Auf Palisaden wachsen Bäume und Felsen nicht nach.
-3. **FPS** – gemessen (headless): die Skripte kosten nur ~2,5 ms pro Bild (auch mit 49 Bewohnern), die Bremse ist das
-   Zeichnen. Deshalb:
-   - **Weniger Zeichenaufrufe** (`scripts/mesh_merge.gd`): feste Teile von Gebäuden, Palisaden, Mauerstücken, Tortürmen,
-     Ruinen und Torlampe werden zu einem Mesh je Material zusammengefasst (Testdorf: Gebäude 123 → 39 Teile, Welt 658 →
-     384). Palisaden teilen sich jetzt ein Material (vorher je Stück neu).
-   - **Werte-Menü „Grafik: Auflösung 3D“** (`Config.render_scale`, 0,3–1, Standard 1): die 3D-Welt kleiner zeichnen,
-     Bedienung bleibt scharf. Hilft bei großen Bildschirmen (Dunkelheit wird je Bildpunkt gerechnet).
-   - **FPS-Zeile antippen** zeigt jetzt: Bildgröße, 3D-Anteil, Skript-Zeit (ms), Zeichenaufrufe. Viel Zeit, aber wenig
-     Skript-ms → die Grafikkarte bremst.
-- **Lücken:** Der **Miniatur-Look** (Unschärfe oben/unten, `miniature.gdshader`) kopiert jedes Bild und tastet es je
-  Bildpunkt ~17-mal ab – in voller Auflösung, die 3D-Auflösung hilft dort nicht; er ist nicht im Werte-Menü. Falls die
-  FPS am PC weiter niedrig sind: Miniatur-Look vereinfachen oder abschaltbar machen. Die Welt hat noch ~110 einzelne
-  Bodenflecken/Hindernisse (nicht zusammengefasst, sonst fällt das Wegschneiden außerhalb des Bilds weg). Ob die
-  Auflösung 3D im Browser (Compatibility-Renderer) wirkt, war im Container nicht messbar – bitte am PC ausprobieren.
-  Palisade: Der Held kann im Bauplatz stehen, wenn er fertig wird (wird wie bei Häusern herausgeschoben). Ein ganzer
-  Ring sperrt Bewohner aus bzw. ein – Lücke lassen! Wird die Feuerstelle entfernt, bleibt der Ring stehen. Zwei Ringe, die
-  sich überschneiden, werden nicht gegeneinander geprüft. Sperrflächen für Bewohner sind Rechtecke um jedes Stück
-  (an schrägen Stellen etwas breiter als die Palisade).
-
-**Nachtrag 31. Chat (8.12.), Max: „hänge zwischen Mauer und Werkstattruine fest“:** Zwischen Mauerinnenseite (z = −10,5)
-und den drei Ruinen (Lager, Schmiede, Wachhaus) bzw. den reparierten Gebäuden blieb ein Spalt von 0,75–0,8 m – der Held
-(0,8 m breit) quetschte sich hinein. Jetzt reicht die Kollision von Ruine und repariertem Gebäude bis an die Mauer
-(`World.wall_gap`); steht der Held beim Laden in so einem Spalt, wird er vor die Ruine gesetzt. Test `tests/gap32.tscn`.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4

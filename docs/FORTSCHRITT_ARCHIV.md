@@ -2875,3 +2875,44 @@ Ziel: Der Hüter macht draußen Gebiete hell; in erhellten Gebieten arbeiten Bew
   in der es das gibt. Sie verteilen sich (jeder Helfer senkt den Bedarf). Ist alles fast voll, bleiben sie am Feuer.
   Sie zählen weiter als **frei** – Max kann sie jederzeit einteilen. Menü: „davon helfen selbstständig: 2 Holz, 1 Stein“.
 - Neue Werte: `smart_interval` (5 s), `smart_min_need` (0,15), `smart_need_per_helper` (0,25).
+
+## Aus FORTSCHRITT.md verschoben (33. Chat)
+
+**31. Chat (7.12.):** Max zu #255: „Palisadenwall sehr umständlich zu bauen … der Rest ist nice! Aber etwas wenig FPS
+(selbst am PC).“ Gebaut:
+1. **Palisade per Knopf** (`place_buttons.gd`, Taste **P**; der Ring ist im 32. Chat durch Sechseck-Seiten ersetzt). Nach Max' zweitem Wunsch im selben Chat: **nur auf dem vollen
+   Lichtkreis einer Feuerstelle draußen** (8 m, `Config.firepit_light_radius`; nicht Hauptfeuer, nicht Fackelpfähle).
+   Der Ring hat 25 Stücke à ~2 m Bogen (2 Holz), jedes leicht gebogen (6 Pfähle, 2 Riegel/Kollisionen entlang der
+   Krümmung). Steht der Held auf dem Kreis (±1,4 m), erscheint rechts der Knopf „Palisade“ (sonst nicht): setzt das Stück
+   unter ihm, nochmal drücken nimmt es weg (fertiges Stück: „abreißen“, +1 Holz). „(nicht hier)“ + Grund z. B. an der
+   Mauer, auf Wegen, vor dem Tor. Das Ziehen als Linie und das Raster sind entfernt (`fortress.pal_ring_at`,
+   `palisade_on`, `add_palisade`; Gebäude merkt sich `pal_c/pal_r/pal_k/pal_n`, gespeichert als `pal`). **Alte
+   Spielstände:** Raster-Palisaden verschwinden, ihr Holz kommt ins Lager.
+2. **Roden** (`building._clear_work`, `fortress.palisade_obstacle`): Steht auf dem Bauplatz ein Baum/Stumpf oder Fels, gehen
+   Bauleute sofort hin (auch ohne Holz) und roden zuerst: je **2 s** Arbeit 1 Holz/Stein (Werte-Menü „Palisade: s Roden
+   je Holz/Stein“; normales Sammeln 6 s). Holz geht zuerst in die eigene Baustelle, der Rest ins Lager. Ein voller Baum
+   (40 + 2 Holz) braucht so ~84 s Arbeit (zwei Bauleute ~42 s). Auf Palisaden wachsen Bäume und Felsen nicht nach.
+3. **FPS** – gemessen (headless): die Skripte kosten nur ~2,5 ms pro Bild (auch mit 49 Bewohnern), die Bremse ist das
+   Zeichnen. Deshalb:
+   - **Weniger Zeichenaufrufe** (`scripts/mesh_merge.gd`): feste Teile von Gebäuden, Palisaden, Mauerstücken, Tortürmen,
+     Ruinen und Torlampe werden zu einem Mesh je Material zusammengefasst (Testdorf: Gebäude 123 → 39 Teile, Welt 658 →
+     384). Palisaden teilen sich jetzt ein Material (vorher je Stück neu).
+   - **Werte-Menü „Grafik: Auflösung 3D“** (`Config.render_scale`, 0,3–1, Standard 1): die 3D-Welt kleiner zeichnen,
+     Bedienung bleibt scharf. Hilft bei großen Bildschirmen (Dunkelheit wird je Bildpunkt gerechnet).
+   - **FPS-Zeile antippen** zeigt jetzt: Bildgröße, 3D-Anteil, Skript-Zeit (ms), Zeichenaufrufe. Viel Zeit, aber wenig
+     Skript-ms → die Grafikkarte bremst.
+- **Lücken:** Der **Miniatur-Look** (Unschärfe oben/unten, `miniature.gdshader`) kopiert jedes Bild und tastet es je
+  Bildpunkt ~17-mal ab – in voller Auflösung, die 3D-Auflösung hilft dort nicht; er ist nicht im Werte-Menü. Falls die
+  FPS am PC weiter niedrig sind: Miniatur-Look vereinfachen oder abschaltbar machen. Die Welt hat noch ~110 einzelne
+  Bodenflecken/Hindernisse (nicht zusammengefasst, sonst fällt das Wegschneiden außerhalb des Bilds weg). Ob die
+  Auflösung 3D im Browser (Compatibility-Renderer) wirkt, war im Container nicht messbar – bitte am PC ausprobieren.
+  Palisade: Der Held kann im Bauplatz stehen, wenn er fertig wird (wird wie bei Häusern herausgeschoben). Ein ganzer
+  Ring sperrt Bewohner aus bzw. ein – Lücke lassen! Wird die Feuerstelle entfernt, bleibt der Ring stehen. Zwei Ringe, die
+  sich überschneiden, werden nicht gegeneinander geprüft. Sperrflächen für Bewohner sind Rechtecke um jedes Stück
+  (an schrägen Stellen etwas breiter als die Palisade).
+
+**Nachtrag 31. Chat (8.12.), Max: „hänge zwischen Mauer und Werkstattruine fest“:** Zwischen Mauerinnenseite (z = −10,5)
+und den drei Ruinen (Lager, Schmiede, Wachhaus) bzw. den reparierten Gebäuden blieb ein Spalt von 0,75–0,8 m – der Held
+(0,8 m breit) quetschte sich hinein. Jetzt reicht die Kollision von Ruine und repariertem Gebäude bis an die Mauer
+(`World.wall_gap`); steht der Held beim Laden in so einem Spalt, wird er vor die Ruine gesetzt. Test `tests/gap32.tscn`.
+

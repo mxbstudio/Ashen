@@ -223,7 +223,7 @@ var palisade_build_seconds := 4.0   # s Bauarbeit je Stück (Seite: 16 s)
 var palisade_hp := 600.0            # Leben je Sechseck-Seite (32. Chat; alle Stücke der Seite brechen zusammen)
 var palisade_repair_wood := 1       # Holz, um ein zerschlagenes Stück wieder aufzustellen
 var palisade_clear_seconds := 2.0  # s Arbeit je Holz/Stein, wenn Bauleute einen Bauplatz roden (31. Chat; Sammeln sonst 6 s)
-var palisade_patience := 2.0        # s – so lange drückt ein Gegner gegen die Palisade, bevor er zuschlägt
+var palisade_patience := 2.0        # s – so lange drückt ein Belagerer (nur nachts, 33. Chat) gegen die Palisade, bevor er zuschlägt
 # --- Alchemist und Hund (Wunsch Max, achter Chat) ---
 var herbgarden_seconds := 40.0     # Kräutergarten: s je Ernte und Arbeiter …
 var herbgarden_herbs := 2          # … so viele Heilkräuter
@@ -733,7 +733,7 @@ var tool_cost_stone := [4, 8, 14]  # Stein für Stufe 1 / 2 / 3
 # --- Tag und Nacht (v0.5) ---------------------------------------------------------------
 # Nacht-Anteil 0 (Tag) … 1 (Nacht): Arbeitszeit = Tag, Freizeit = Abenddämmerung, Nachtruhe = Nacht,
 # zu Beginn der Arbeitszeit Morgendämmerung. Alle Tag/Nacht-Werte werden dazwischen weich überblendet.
-var dawn_share := 0.07             # Anteil des Tages für die Morgendämmerung (≈ 21 s)
+var dawn_share := 0.05             # Anteil des Tages für die Morgendämmerung (15 s; 33. Chat: vorher 0,07)
 var spawn_interval_day := 4.5      # s zwischen zwei Nachschüben am Tag (Nacht: spawn_interval_night)
 var spawn_interval_night := 2.0
 var max_enemies_day := 12          # höchstens so viele Gegner am Tag (Nacht: max_enemies; vorher 10)
@@ -741,15 +741,15 @@ var enemy_damage_day := 1.0        # Gegnerschaden am Tag ×1 (vorher 0,85) …
 var enemy_damage_night := 1.25     # … und nachts ×1,25 (zusätzlich zum Dunkelheits-Bonus)
 var lost_share_day := 0.2          # Anteil Verlorene am Nachschub am Tag …
 var lost_share_night := 0.35       # … und nachts
-var raid_speed_day := 0.67         # Raubzüge auf Fackeln: am Tag seltener (×0,67 so oft) …
-var raid_speed_night := 2.0        # … nachts doppelt so oft
+var raid_speed_night := 2.0        # Raubzüge auf Fackeln nachts doppelt so oft (33. Chat: am Tag gar keine)
 var madness_day_factor := 0.75     # Wahnsinn draußen im Dunkeln steigt am Tag langsamer …
 var madness_night_factor := 1.5    # … und nachts schneller
 
 # --- Eigenes Leben der Bewohner (v0.4) ----------------------------------------------
 var day_length := 300.0            # s – ein Tag: Arbeitszeit, Freizeit, Nachtruhe
-var work_share := 0.7              # Anteil Arbeitszeit am Tag
-var free_share := 0.2              # Anteil Freizeit (der Rest ist Nachtruhe)
+# 33. Chat (Max): 3 min hell, 2 min Nacht – hell bis zur Mitte der Abenddämmerung, dunkel bis zur Mitte der Morgendämmerung
+var work_share := 0.55             # Anteil Arbeitszeit am Tag (165 s; vorher 0,7)
+var free_share := 0.15             # Anteil Freizeit/Abenddämmerung (45 s; vorher 0,2 – der Rest, 75 s, ist Nachtruhe)
 # Energie (Wunsch Max 30.11.): sinkt im Wachsein, bei 15 % macht der Bewohner Pause, Schlaf füllt sie ganz auf
 var energy_awake_seconds := 180.0  # s Arbeit, bis die Energie von 100 auf 0 sinkt (sinkt nur beim Arbeiten, Kämpfen, Tragen …)
 var energy_break_at := 15.0        # darunter macht er eine Pause …
@@ -883,6 +883,7 @@ var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 =
 var darkness_day := 0.7            # 20. Chat: wieder 0,7 (Max: „mach es wieder dunkler“, #201 zurück); so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
 var village_sight := true          # 16. Chat (Max): Sicht und Schatten auch im Dorf – dort so dunkel wie draußen, Blickfeld gilt (false = altes dämmriges Dorf)
 var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
+var brightness := 0.25             # 33. Chat (Max: „zu dunkel“): hellt die Dunkelheit überall auf (0 = wie vorher, 1 = ganz weg) – nur Bild
 # Dunkelheits-Look (Wunsch Max, 19. Chat: nur Optik, rauchig-braun-schwarz) – je Baustein an/aus (bei Ruckeln am Handy aus)
 var look_smoke := true             # lebende Schwaden in der Dunkelheit
 var look_colors := true            # Lichtfarben je Lichtart: Kern gold, Mitte orange, Rand tiefrot
@@ -903,6 +904,7 @@ var look_moon := true              # Mondflecken ziehen nachts übers Land
 var look_day := true               # aschiger Tag (gelbgrauer Schleier)
 var day_sight := 11.0              # m – am Tag sieht man so weit (Held, Türme, Bewohner); nachts nur, was im Licht steht
 var day_glow := 1.0                # 30. Chat (Max): am Tag im Sichtfeld (bis day_sight) hell wie „Morgengrauen“ (0 = aus, 1 = so hell)
+var day_calm_distance := 16.0      # m – 33. Chat: am Tag weichen Gegner so weit vor Held und Bewohnern zurück (greifen nur an, wenn angegriffen)
 var threat_range := 8.0            # m – kommt ein Gegner so nah auf einen Bewohner zu, wehrt der sich (vorher nicht)
 var hero_view_angle := 180.0       # Grad – so breit sieht der Held nach vorn (vierzehnter Chat, Wunsch Max; 360 = rundum)
 var hero_view_turn := 6.0          # wie schnell das Sichtfeld der Laufrichtung folgt (größer = schneller)

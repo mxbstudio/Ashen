@@ -25,6 +25,7 @@ uniform float lamp_r = 0.0;       // Lichtkreis der Laterne des Helden (leuchtet
 uniform float night_dark = 0.96;  // so dunkel wird es nachts außerhalb des Lichts
 uniform float day_dark = 0.8;     // so dunkel wird es am Tag hinter der Sichtweite
 uniform float village_dark = 0.55;// höchstens so dunkel im Dorf hinter der Mauer
+uniform float brightness = 0.0;   // 33. Chat: hellt die Dunkelheit überall auf (0 = wie vorher, 1 = ganz weg)
 uniform float wall_z = -12.0;
 uniform float village_sight = 1.0;   // 16. Chat: 1 = im Dorf gelten Sicht und Dunkelheit wie draußen
 uniform float edge_noise = 1.0;   // wie stark der Rand wabert
@@ -315,6 +316,7 @@ void fragment() {
 	}
 
 	// zusammensetzen (vormultipliziertes Alpha): Dunkelheit deckt a ab, der Rest wird eingefärbt, dazu Licht-Zugaben
+	a *= 1.0 - brightness;
 	float rest = 1.0 - a;
 	vec3 col = dcol * a + rest * tint_k * tint * 0.35 + add * rest + glow + cold_add;
 	float alpha = clamp(a + rest * tint_k, 0.0, 1.0);

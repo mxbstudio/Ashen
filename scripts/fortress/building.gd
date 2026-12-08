@@ -633,8 +633,8 @@ func material_fraction() -> float:
 ## Gibt es gerade etwas zu bauen? Gebaut werden darf schon, sobald das erste Material da ist –
 ## so weit, wie das Material reicht (Wunsch Max: Bauen ging zu langsam los).
 func has_site_work() -> bool:
-	if built:
-		return false
+	if built or (repairing and Lights.night > 0.0):
+		return false   # 33. Chat: zerschlagene Palisaden erst bei hellem Tag reparieren
 	if kind == "palisade" and _obstacle() != null:
 		return true   # 31. Chat: erst roden – geht schon, bevor das Holz da ist
 	if materials_complete():
@@ -1001,7 +1001,9 @@ func _update_label() -> void:
 		var ob = _obstacle() if kind == "palisade" else null
 		if ob != null:
 			t += "\nerst roden: %s" % ("Fels" if ob is Node else "Baum")
-		if has_site_work() and builders.is_empty():
+		if repairing and Lights.night > 0.0:
+			t += "\n(Reparatur erst bei Tag)"
+		elif has_site_work() and builders.is_empty():
 			t += "\n(wartet auf Bauleute)"
 		if not materials_complete():
 			var parts := []
@@ -2382,7 +2384,7 @@ func _process(delta: float) -> void:
 	var best: Node3D = null
 	var best_d: float = get_parent().shot_range(tower_range())   # ohne Pfeile: Steine, kürzer
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if not e.is_alive() or not Lights.can_see(e.global_position, global_position) or not e.threatens(global_position):
+		if not e.is_alive() or not _spots(e, false) or not e.threatens(global_position):
 			continue   # nur, was man sieht (Dunkelheit) und was etwas vorhat (kein Lauern am Lichtrand)
 		var d := global_position.distance_to(e.global_position)
 		if d < best_d:
@@ -2507,14 +2509,23 @@ func _outpost_step(delta: float) -> void:
 			_guard_timers.erase(k)
 
 
+## Sieht der Turm den Gegner? Im Licht oder am Tag nah genug; die Turmwache draußen sieht auch im Dunkeln weiter.
+## 33. Chat (Max: „Wachtürme schießen nicht hinter die Palisade“): wer an einer Palisade zuschlägt, zählt schon,
+## wenn er knapp außerhalb eines festen Lichtkreises steht (die Palisaden stehen am Rand des Lichts der Feuerstellen).
+func _spots(e: Node3D, outpost: bool) -> bool:
+	if Lights.can_see(e.global_position, global_position):
+		return true
+	if outpost and global_position.distance_to(e.global_position) <= Config.outpost_sight:
+		return true
+	return e.bashing() and Lights.fixed_source_at(e.global_position, 1.5) != null
+
+
 ## Nächster Gegner in Reichweite, den die Turmwache sieht und der etwas vorhat – oder null.
 func _outpost_target() -> Node3D:
 	var best: Node3D = null
 	var best_d: float = get_parent().shot_range(Config.outpost_range)   # ohne Pfeile: Steine, kürzer
 	for e in get_tree().get_nodes_in_group("enemies"):
-		var seen: bool = Lights.can_see(e.global_position, global_position) \
-				or global_position.distance_to(e.global_position) <= Config.outpost_sight   # Turmwache sieht weiter
-		if not e.is_alive() or not seen or not e.threatens(global_position):
+		if not e.is_alive() or not _spots(e, true) or not e.threatens(global_position):
 			continue   # nur, was man sieht (Dunkelheit) und was etwas vorhat (kein Lauern am Lichtrand)
 		var d := global_position.distance_to(e.global_position)
 		if d < best_d:
