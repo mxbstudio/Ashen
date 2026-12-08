@@ -484,9 +484,10 @@ func _make_ruins() -> void:
 		var body := StaticBody3D.new()
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(sz.x, 2.0, sz.z)
+		var gap := wall_gap(r["pos"].z - sz.z / 2.0)   # 32. Chat: kein Spalt zur Mauer, in dem der Held festhängt
+		box.size = Vector3(sz.x, 2.0, sz.z + gap)
 		shape.shape = box
-		shape.position.y = 1.0
+		shape.position = Vector3(0, 1.0, -gap / 2.0)
 		body.add_child(shape)
 		root.add_child(body)
 		var label := Label3D.new()
@@ -499,6 +500,13 @@ func _make_ruins() -> void:
 		label.modulate = Color(0.8, 0.75, 0.65, 0.8)
 		label.position.y = sz.y + 0.6
 		root.add_child(label)
+
+
+## Abstand von der Rückseite eines Hauses (z) zur Innenseite der Mauer, wenn er so schmal ist, dass man darin
+## festhängt (unter 1,5 m) – sonst 0. Ruinen und reparierte Gebäude reichen um so viel bis an die Mauer.
+static func wall_gap(back_z: float) -> float:
+	var gap := back_z - (WALL_Z + WALL_THICK / 2.0)
+	return gap if gap > 0.0 and gap < 1.5 else 0.0
 
 
 func _box_body(pos: Vector3, size: Vector3, mat: Material) -> void:

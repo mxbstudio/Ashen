@@ -483,6 +483,13 @@ func _apply_buildings(saved) -> void:
 func _apply_player(p: Dictionary) -> void:
 	var pos: Array = p.get("pos", [0.0, 2.5])
 	player.global_position = Vector3(float(pos[0]), 0, float(pos[1]))
+	# 32. Chat: steckte der Held im Spalt zwischen Mauer und Ruine fest, steht er wieder davor
+	for r in fortress.WorldScript.RUINS:
+		var sz: Vector3 = r["size"]
+		var pp := player.global_position - fortress.global_position
+		if absf(pp.x - r["pos"].x) < sz.x / 2.0 + 0.5 and pp.z < r["pos"].z - sz.z / 2.0 + 0.3 \
+				and pp.z > fortress.WorldScript.WALL_Z:
+			player.global_position = fortress.global_position + r["pos"] + Vector3(0, 0, sz.z / 2.0 + 1.2)
 	player.health = float(p.get("health", player.health))
 	player.xp = int(p.get("xp", 0))
 	player.level = int(p.get("level", 1))

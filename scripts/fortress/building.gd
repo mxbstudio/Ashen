@@ -8,6 +8,7 @@ extends Node3D
 
 const ArrowScript := preload("res://scripts/arrow.gd")
 const HpBar := preload("res://scripts/hp_bar.gd")
+const WorldScript := preload("res://scripts/world.gd")
 const MAX_LEVEL := 3
 
 @export var kind := "storehouse"   # Stufe 1: kitchen, woodcutter, gatherer, shelter, storehouse · Stufe 2: farm, garden
@@ -1314,6 +1315,10 @@ func _build_house() -> void:
 			if house_size != Vector3.ZERO else Vector3(3.4, 3, 3.0))
 	shape.shape = box
 	shape.position.y = 1.5
+	# 32. Chat: kein schmaler Spalt zur Mauer, in dem der Held festhängt (reparierte Ruinen stehen dicht davor)
+	var gap: float = WorldScript.wall_gap(global_position.z - box.size.z / 2.0)
+	box.size.z += gap
+	shape.position.z -= gap / 2.0
 	body.add_child(shape)
 	_house.add_child(body)
 
