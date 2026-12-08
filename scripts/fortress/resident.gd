@@ -24,7 +24,6 @@ const GATE_IN := Vector3(0, 0, -9.5)     # innen vor dem Tor
 const GATE_OUT := Vector3(0, 0, -15.0)   # draußen vor dem Tor
 
 var job: Node3D = null             # Gebäude, in dem er arbeitet (oder null)
-var _in_shelter := false           # schläft heute Nacht im Unterstand
 var sleep_q := -1.0                # Schlafqualität der letzten Nacht (0–1,15; −1 = noch nicht geschlafen), elfter Chat
 var mourns := ""                   # um wen er trauert (Grabbesuch auf dem Friedhof)
 var patrol_spear := false          # Patrouille: eigener Speer aus dem Lager (elfter Chat)
@@ -35,7 +34,7 @@ var _patrol_scan := 0.0
 var _patrol_wait := 0.0
 var _patrol_i := 0
 var _patrol_hit_ms := -100000      # wann die Patrouille zuletzt angegriffen wurde (dann wehrt sie sich weiter)
-var sleep_place := ""              # wo er zuletzt geschlafen hat ("Haus", "Fachwerkhaus", "Unterstand", "am Feuer")
+var sleep_place := ""              # wo er zuletzt geschlafen hat ("Haus", "am Feuer")
 var zone_id := ""                  # Zonen-Arbeit: in welcher Zone ("" = keine)
 var zone_kind := ""                # "wood" (Holzfäller), "food" (Sammler) oder "stone" (Steinbrecher)
 var _alt_zone := ""                # Ausweich-Arbeit: in der eigenen Zone ist nichts mehr zu holen -> hilft hier
@@ -63,7 +62,6 @@ var skills := {}                    # Können (Wunsch Max): Art -> Übungszeit i
 var age := 99999.0                  # s seit der Geburt (Kinder: < Config.child_grow)
 var house: Node3D = null            # eigenes Haus (oder null)
 var pantry := 0.0                   # Nahrung im eigenen Haus
-var house_wood := 0                 # selbst gehacktes Holz für das eigene Haus
 var courtship := 0.0                # gemeinsame Zeit am Feuer mit einem möglichen Partner
 var pocket_ore := 0                # 22. Chat: Eisenerz aus den Grauen Klippen (wird mit der Ladung abgegeben)
 var activity := ""                  # was er gerade tut (für das Menü)
@@ -233,7 +231,6 @@ func setup_identity(d: Dictionary) -> void:
 		skills[str(k)] = float(sk[k])
 	age = float(d.get("age", 99999.0))
 	pantry = float(d.get("pantry", 0.0))
-	house_wood = int(d.get("house_wood", 0))
 	hp = float(d.get("hp", max_hp()))
 	_update_hp_bar()
 	_update_size()
@@ -243,7 +240,7 @@ func identity() -> Dictionary:
 	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
 	return {"name": res_name, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
 			"grief": grief, "pride": pride, "hp": hp, "satiety": satiety, "energy": energy, "meals": meals.duplicate(), "combat": combat, "age": age,
-			"pantry": pantry, "house_wood": house_wood, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
+			"pantry": pantry, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
 			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "patrol_spear": patrol_spear, "wgear": wgear.keys(),
 			"dagger": [has_dagger, dagger_wood, dagger_stone],
 			"house": fort.huts.find(house) if fort and house else -1}
@@ -406,7 +403,7 @@ func is_working() -> bool:
 		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.CART_OUT, State.DROP, State.HELP, State.PATROL, State.WATCH, State.HEAL:
 			return true
 		State.LIFE:
-			return _act in ["chop", "build", "garden_build", "garden", "forage", "train", "dagger", "practice"]
+			return _act in ["garden_build", "garden", "forage", "train", "dagger", "practice"]
 		State.HOME:
 			var f := _fort()
 			return job != null and is_instance_valid(job) and job.built and not job.resting \
@@ -419,9 +416,9 @@ func is_exposed() -> bool:
 	return global_position.z < -12.3
 
 
-## Schläft er sicher hinter Türen (Haus oder Unterstand)? Dann kommen Eindringlinge nicht an ihn heran.
+## Schläft er sicher hinter Türen (im Haus)? Dann kommen Eindringlinge nicht an ihn heran.
 func is_sheltered() -> bool:
-	return _act == "sleep" and _lying and (house != null or _in_shelter)
+	return _act == "sleep" and _lying and house != null
 
 
 func is_alive() -> bool:
@@ -1209,7 +1206,7 @@ func _follow_path(delta: float, speed: float) -> bool:
 
 
 ## Wegsuche (17. Chat): Vor dem nächsten Wegpunkt einmal fragen, ob ein besserer Weg über das Raster führt
-## (gebaute Wege, Trampelpfade, um Häuser herum). Die Zwischenpunkte kommen vorne in _path.
+## (Wege, im Dorf auf den Wabenkanten, um Häuser herum). Die Zwischenpunkte kommen vorne in _path.
 func _expand_path() -> void:
 	if _exp_n > 0 and _path.size() > _exp_n and _path[_exp_n] == _exp_goal:
 		return                        # folgt gerade den eingeschobenen Punkten
@@ -1302,7 +1299,7 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 		return true
 	var f := _fort()
 	if f and f.paths:
-		speed *= f.road_speed_at(global_position)   # Wege und Trampelpfade (17. Chat; 23. Chat: auch draußen)
+		speed *= f.road_speed_at(global_position)   # Wege (17. Chat; 23. Chat: auch draußen)
 	var step := to.normalized() * minf(speed * delta, to.length())
 	# hängt er an einer Hausecke fest (kommt seit 2 s kaum voran), geht er kurz einfach durch
 	_ghost_t -= delta
@@ -1316,8 +1313,6 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 		step = f.avoid(global_position, target, step)
 	elif f:
 		step = f.avoid(global_position, target, step, true)   # 30. Chat: durch Palisaden nie, auch nicht festgehangen
-	if f and f.paths:
-		f.paths.walked(global_position, step.length())
 	global_position += step
 	if step.length_squared() > 0.000001:
 		rotation.y = atan2(step.x, step.z)
@@ -1669,7 +1664,6 @@ var _act_t := 0.0
 var _life_tick := 0.0
 var _own := 0                       # für sich selbst getragene Einheiten (Holz fürs Haus / Nahrung für den Vorrat)
 var _own_target: Variant = null      # Baum-Index (int) bzw. Pilzstelle (Node3D)
-var _no_chop := 0.0                 # s, in denen „Holz fürs Haus“ nicht geht (keine helle Zone mit Bäumen)
 var _no_forage := 0.0
 var _lying := false
 var _was_child := false
@@ -1880,11 +1874,6 @@ func _choose_act() -> String:
 		return _cheer_act(f)   # Stimmung heben: Gesellschaft, Kirche, Gasthaus
 	if bond_kind != "Paar" and _rng.randf() < (0.15 if has_trait("fleissig") else 0.3):
 		return "social"   # wer allein ist, sucht öfter Gesellschaft
-	if house == null and _no_chop <= 0.0:
-		if house_wood >= Config.house_wood and f.hut_for(self) != null:
-			return "build"
-		if house_wood < Config.house_wood and f.hut_for(self) != null and f.nearest_zone_with("wood", global_position) != "":
-			return "chop"
 	# eigener Garten am Haus (Wunsch Max): irgendwann anlegen, dann ab und zu Gemüse für den eigenen Vorrat ernten
 	if house != null and not house.garden and f.garden_allowed(house) and _rng.randf() < 0.4:
 		return "garden_build"
@@ -1938,9 +1927,6 @@ func sleep_quality() -> float:
 	var q := Config.sleep_q_fire
 	if house:
 		q = Config.sleep_q_home
-	elif _in_shelter:
-		var bk: String = f.bed_kind(self) if f else ""
-		q = Config.sleep_q_timber if bk == "timber" else (Config.sleep_q_cottage if bk == "cottage" else Config.sleep_q_shelter)
 	if satiety >= 60.0:
 		q += Config.sleep_fed_bonus
 	elif satiety < 40.0:
@@ -1982,28 +1968,10 @@ func _start_act(a: String) -> void:
 			activity = "isst zu Hause aus dem eigenen Vorrat"
 			_path_to(house.bed_pos())
 		"sleep":
-			var bed: Vector3 = f.shelter_bed(self) if house == null else Vector3.INF
-			_in_shelter = bed != Vector3.INF
-			var bk: String = f.bed_kind(self) if _in_shelter else ""
-			sleep_place = "Haus" if house else ({"timber": "Fachwerkhaus", "cottage": "Hütte", "shelter": "Unterstand"}.get(bk, "am Feuer"))
+			sleep_place = "Haus" if house else "am Feuer"
 			activity = ("schläft" if f.phase() == "night" else ("macht ein Nickerchen" if energy >= 25.0 else "geht früh ins Bett")) \
-					+ ("" if house else ((" in der " if bk == "cottage" else " im ") + sleep_place if _in_shelter else " am Feuer"))
-			_path_to(house.bed_pos() if house else (bed if _in_shelter else _around(fire, 2.5, 3.5)))
-		"chop":
-			activity = "hackt Holz fürs eigene Haus (%d/%d)" % [house_wood, Config.house_wood]
-			var z: String = f.nearest_zone_with("wood", global_position)
-			var forest := get_tree().get_first_node_in_group("forest")
-			var t: int = Zones.nearest_tree(get_tree(), z) if forest else -1
-			if t < 0:
-				_no_chop = 30.0
-				_start_act(_choose_act())
-				return
-			_own_target = t
-			_path_to(forest.tree_pos(t))
-		"build":
-			var hut: Node3D = f.hut_for(self)
-			activity = "baut sein Haus"
-			_path_to(hut.global_position + (hut.bed_pos() - hut.global_position) * 1.3)
+					+ ("" if house else " am Feuer")
+			_path_to(house.bed_pos() if house else _around(fire, 2.5, 3.5))
 		"forage":
 			activity = "sammelt Nahrung für zu Hause"
 			var z2: String = f.nearest_zone_with("food", global_position)
@@ -2093,7 +2061,6 @@ func _start_act(a: String) -> void:
 
 
 func _life_step(delta: float) -> void:
-	_no_chop -= delta
 	_no_forage -= delta
 	_no_dagger -= delta
 	if not is_exposed() and hp < max_hp():
@@ -2129,29 +2096,12 @@ func _life_step(delta: float) -> void:
 			# Schlafqualität (elfter Chat): bestimmt, wie schnell die Energie zurückkommt (1 = in einer Nacht ganz voll)
 			sleep_q = sleep_quality()
 			if f.phase() == "night" and not activity.begins_with("schläft"):
-				activity = "schläft" + ("" if house else (" im " + sleep_place if _in_shelter else " am Feuer"))
+				activity = "schläft" + ("" if house else " am Feuer")
 			var k := minf(sleep_q, 1.0)
 			energy = minf(energy + delta * 100.0 / (Config.day_length * (1.0 - Config.work_share - Config.free_share)) * k, 100.0)
 			var ph: String = f.phase()
 			if ph == "work" or (ph == "free" and energy >= 95.0):
 				_after_act()   # Morgen – oder nach dem Nickerchen ausgeschlafen
-		"chop":
-			_chop_step(delta, f)
-		"dagger":
-			_dagger_step(delta, f)
-		"build":
-			if not _follow_path(delta, _speed()):
-				return
-			_act_t += delta * skill_factor("bauen")
-			train("bauen", delta)
-			rotation.z = sin(_act_t * 9.0) * 0.08
-			if _act_t >= Config.house_build_time:
-				rotation.z = 0.0
-				var hut: Node3D = f.hut_for(self)
-				if hut:
-					house_wood -= Config.house_wood
-					f.give_house(self, hut)
-				_after_act()
 		"forage":
 			_forage_step(delta, f)
 		"garden_build":
@@ -2311,39 +2261,6 @@ func _eat(f: Node3D) -> void:
 		mood = minf(mood + Config.tavern_mood * _eat_tavern, 100.0)
 	else:
 		mood = maxf(mood - 3.0, 0.0)   # am Lager schnell etwas hinunterschlingen – nicht befriedigend
-
-
-func _chop_step(delta: float, f: Node3D) -> void:
-	var forest := get_tree().get_first_node_in_group("forest")
-	if _own_target == null or forest == null:
-		_after_act()
-		return
-	var t: int = _own_target
-	if _own >= Config.own_carry or house_wood + _own >= Config.house_wood or not forest.has_wood(t):
-		# zum Bauplatz bringen
-		var hut: Node3D = f.hut_for(self)
-		if hut == null:
-			_own = 0
-			_after_act()
-			return
-		if _path.is_empty() and global_position.distance_to(hut.global_position) > 2.5:
-			_path_to(hut.global_position + (hut.bed_pos() - hut.global_position) * 1.3)
-		if _follow_path(delta, _speed()):
-			house_wood += _own
-			if _own > 0:
-				_number("+%d Holz fürs Haus" % _own, Color(1, 0.75, 0.45))
-			_own = 0
-			_after_act()
-		return
-	if not _follow_path(delta, _speed()):
-		return
-	_act_t += delta
-	rotation.z = sin(_act_t * 9.0) * 0.08
-	if _act_t >= Config.worker_gather_seconds / (efficiency() * skill_factor("holz")) * f.tool_factor("wood"):
-		_act_t = 0.0
-		train("holz", Config.worker_gather_seconds)
-		if forest.take_one(t):
-			_own += 1
 
 
 ## Freizeit-Projekt Dolch (Wunsch Max, zehnter Chat): Holz und Stein besorgt er sich selbst (nicht aus dem Lager),

@@ -4,7 +4,7 @@
 ## Bezahlt wird zuerst aus der Trage, der Rest aus dem Lager (das letzte Holz bleibt fürs Feuer).
 ## Dazu (31./32. Chat, Wunsch Max) „Palisade“ (Taste P): auf einer Sechseck-Seite einer Feuerstelle setzt er Palisaden-
 ## Bauplätze auf die ganze Seite unter dem Helden bzw. nimmt sie wieder weg (Bezahlung wie bei allen Baustellen: Träger).
-## Feuerstellen rasten in ein festes Wabenraster ein (fortress.hex_center); die Wabe davor zeigt eine schwache Vorschau.
+## Feuerstellen rasten in ein festes Wabenraster ein (Hex.center); die Wabe davor zeigt eine schwache Vorschau.
 extends Control
 
 const SmallTorch := preload("res://scripts/zones/small_torch.gd")
@@ -152,7 +152,7 @@ func _pal_update(delta: float) -> void:
 	if _pal_t > 0.0:
 		return
 	_pal_t = 0.15
-	var c: Vector3 = fortress.hex_center(_spot())
+	var c: Vector3 = Hex.center(_spot())
 	_pit_why = fortress.pit_blocker(c)
 	_pit_ghost.global_position = c + Vector3(0, 0.03, 0)
 	_pal_side = fortress.pal_side_at(player.global_position)
@@ -223,7 +223,7 @@ func _place_torch() -> void:
 
 
 func _place_pit() -> void:
-	var at: Vector3 = fortress.hex_center(_spot())   # 32. Chat: rastet in die Wabe ein
+	var at: Vector3 = Hex.center(_spot())   # 32. Chat: rastet in die Wabe ein
 	var why: String = fortress.pit_blocker(at)
 	if why != "":
 		get_tree().call_group("hud", "toast", "Keine Feuerstelle hier: " + why)

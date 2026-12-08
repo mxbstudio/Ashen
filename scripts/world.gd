@@ -445,9 +445,10 @@ func _make_water() -> void:
 
 
 const RUINS := [
-	{"id": "lager", "name": "Ruine: altes Lager", "pos": Vector3(-20, 0, -8.0), "size": Vector3(6, 2.2, 3.5)},
-	{"id": "schmiede", "name": "Ruine: Schmiede", "pos": Vector3(21, 0, -8.0), "size": Vector3(4.5, 1.8, 3.5)},
-	{"id": "wachhaus", "name": "Ruine: Wachhaus", "pos": Vector3(13, 0, -8.2), "size": Vector3(3.5, 2.6, 3.0)},
+	# 34. Chat: in den Randwaben an der Mauer (Schwerpunkt der halben Wabe), das Wachhaus auf einer Wabenecke
+	{"id": "lager", "name": "Ruine: altes Lager", "pos": Vector3(-18, 0, -8.2), "size": Vector3(6, 2.2, 3.5)},
+	{"id": "schmiede", "name": "Ruine: Schmiede", "pos": Vector3(18, 0, -8.2), "size": Vector3(4.5, 1.8, 3.5)},
+	{"id": "wachhaus", "name": "Ruine: Wachhaus", "pos": Vector3(12, 0, -8.9), "size": Vector3(3.0, 2.6, 3.0)},
 ]
 
 

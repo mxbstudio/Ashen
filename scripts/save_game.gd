@@ -9,6 +9,8 @@ const PATH := "user://mauer_spielstand.json"
 const SmallTorch := preload("res://scripts/zones/small_torch.gd")
 const FirePit := preload("res://scripts/zones/fire_pit.gd")
 const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mit Namen); 1 wird noch gelesen
+const LAYOUT := 34                  # 34. Chat: Dorf in Waben – ältere Stände passen nicht mehr (Neustart)
+var old_layout := false             # read() hat einen Stand vor den Waben gefunden
 
 @export var player: Node3D
 @export var fortress: Node3D
@@ -86,6 +88,7 @@ func _collect() -> Dictionary:
 		p = player.on_tower.work_spot()
 	var d := {
 		"version": VERSION,
+		"layout": LAYOUT,
 		"time": play_time,
 		"player": {
 			"pos": [p.x, p.z], "health": player.health,
@@ -107,10 +110,8 @@ func _collect() -> Dictionary:
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "burials": fortress.burials, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
-			"huts": fortress.huts.map(func(h): return h.built),
-			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),
+			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # Häuser entstehen mit den Wohnwaben
 			"buildings": [],
-			"paths": fortress.paths.save_data(),   # Wege + Trampelpfade (17. Chat)
 			"paths_out": fortress.paths_out.save_data(),   # 23. Chat: Wege vor der Mauer
 			# Pfeile (neunter Chat): liegen gebliebene Pfeile; "arrows" = Stand kennt schon Pfeile
 			"arrows": 1,
@@ -140,10 +141,9 @@ func _collect() -> Dictionary:
 	for b in fortress.buildings:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
-				"progress": b.progress, "ruin": b.ruin_id, "v": 2})
+				"progress": b.progress, "ruin": b.ruin_id})
 		if b.is_field():
 			var e: Dictionary = d["fort"]["buildings"].back()
-			e["plots"] = b.plots.duplicate()
 			e["cell_state"] = b.cell_state.duplicate()
 			e["cell_t"] = b.cell_t.duplicate()
 		if b.kind == "palisade":
@@ -173,6 +173,9 @@ func read() -> Dictionary:
 	var d = JSON.parse_string(f.get_as_text())
 	f.close()
 	if typeof(d) != TYPE_DICTIONARY or not int(d.get("version", 0)) in [1, VERSION]:
+		return {}
+	if int(d.get("layout", 0)) < LAYOUT:
+		old_layout = true
 		return {}
 	return d
 
@@ -229,7 +232,7 @@ func _apply_world(d: Dictionary) -> void:
 	for e in d.get("fire_pits", []):
 		# 32. Chat: Feuerstellen stehen in Waben – alte rasten in ihre Wabe ein; geht das nicht (besetzt), kommen Stein und
 		# Holz zurück ins Lager
-		var at: Vector3 = fortress.hex_center(Vector3(float(e[0]), 0, float(e[1])))
+		var at: Vector3 = Hex.center(Vector3(float(e[0]), 0, float(e[1])))
 		if fortress.pit_blocker(at) != "":
 			fortress.add_good("stein", Config.firepit_stone_cost)
 			fortress.add_good("holz", 1)
@@ -337,7 +340,6 @@ func _apply_fortress(f: Dictionary) -> void:
 			fortress.gear_orders.append(go)
 	_old_armor_orders = int(f.get("armor_orders", 0))   # Stand vor den Ausrüstungsplätzen (achter Chat)
 	_apply_buildings(f.get("buildings", []))
-	fortress.paths.load_data(f.get("paths", {}))
 	fortress.paths_out.load_data(f.get("paths_out", {}))
 	fortress.house_animals()
 	# Bewohner: v2 mit Name/Eigenschaften/Stimmung, v1 nur mit Leben
@@ -363,14 +365,9 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.day = int(f.get("day", 1))
 	fortress.day_time = float(f.get("day_time", 0.0))
 	fortress._last_phase = fortress.phase()
-	var hb: Array = f.get("huts", [])
-	for i in mini(hb.size(), fortress.huts.size()):
-		if bool(hb[i]):
-			fortress.huts[i].built = true
-			fortress.huts[i]._build_visual()
 	var hg: Array = f.get("hut_gardens", [])
 	for i in mini(hg.size(), fortress.huts.size()):
-		if bool(hg[i][0]) and fortress.huts[i].built:
+		if bool(hg[i][0]):
 			fortress.huts[i].veg = float(hg[i][1])
 			fortress.huts[i].make_garden()
 	if with_identity:
@@ -438,37 +435,14 @@ func _apply_buildings(saved) -> void:
 	elif typeof(saved) == TYPE_ARRAY:
 		list = saved
 	for e in list:
-		if str(e.get("kind", "")) in ["field", "barn"]:
-			continue   # 29. Chat: Getreidefeld und Scheune gibt es nicht mehr (Farm)
-		if str(e.get("kind", "")) == "smithy":
-			# 23. Chat: die Schmiede ist jetzt die Werkstatt ab Stufe 2 – alte Schmiede = Werkstatt Stufe 2 (bzw. 3)
-			e = e.duplicate()
-			e["kind"] = "workshop"
-			if int(e.get("level", 0)) > 0:
-				e["level"] = mini(int(e["level"]) + 1, 3)
-			e["wanted"] = -1
-		var pl = e.get("plots", null)
 		var pal = e.get("pal", null)
-		if str(e["kind"]) == "palisade" and (not pal is Array or pal.size() != 6):
-			# Palisaden auf dem Raster (bis 30. Chat) bzw. auf dem Lichtkreis (31. Chat) gibt es nicht mehr – das Holz
-			# kommt ins Lager zurück
-			fortress.add_good("holz", Config.cost_palisade if int(e.get("level", 0)) > 0 else float(e.get("input", {}).get("holz", 0.0)))
-			continue
 		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])), str(e.get("ruin", "")),
-				pl.map(func(x): return int(x)) if pl is Array else null,
 				[Vector2(float(pal[0]), float(pal[1])), Vector2(float(pal[2]), float(pal[3])), int(pal[4]), int(pal[5])]
 				if pal is Array else null)
 		b.repairing = bool(e.get("rep", false))   # 30. Chat: Palisade
-		var lvl := int(e.get("level", 0))
-		if b.is_house(b.kind) or b.kind == "church" or b.kind == "farm":
-			lvl = mini(lvl, 1)   # 29. Chat: Häuser haben keine Stufen mehr
-		elif b.kind == "bakery":
-			lvl = mini(lvl, 2)
-		for i in lvl:
+		for i in mini(int(e.get("level", 0)), b.max_level()):
 			b.improve()
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()
-		if b.kind == "outpost" and int(e.get("v", 1)) < 2:
-			b.wanted = b.capacity()   # 16. Chat: früher passte nur 1 Turmwache hinauf, jetzt 3 – alte Stände einmal auffüllen
 		b.progress = float(e.get("progress", 0.0))
 		if b.kind == "palisade" and b.built:
 			b.pal_hp = float(e.get("hp", Config.palisade_hp))

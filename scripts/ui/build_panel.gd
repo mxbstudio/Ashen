@@ -35,8 +35,6 @@ var _touch_index := -1
 var _touch_start := Vector2.ZERO
 var _touch_last := Vector2.INF     # letzte Fingerstelle beim Ziehen
 var _moved := false
-var _cells := Vector2i.ZERO        # große Gebäude (Kirche): Größe in Rasterfeldern, sonst 2 × 2
-var _plot_ghosts: Array[MeshInstance3D] = []   # Farm: Vorschau der Felder ringsum
 var _plot_mat := StandardMaterial3D.new()
 # --- Wege malen (17. Chat) ---
 var _road_row: HBoxContainer
@@ -225,10 +223,9 @@ func _rebuild() -> void:
 			_box.add_child(_note("%s: wird repariert" % name))
 	# Wege (17. Chat)
 	_box.add_child(_section("Wege"))
-	_box.add_child(_entry("Wege legen / entfernen", "Kies: %d Stein je Feld (+%d %%) · Pflaster: %d Stein (+%d %%) – sofort, auch draußen vor der Mauer. Bewohner und Hüter laufen darauf schneller, im Dorf suchen sich die Bewohner die Wege; darauf wird nicht gebaut. Trampelpfade entstehen im Dorf von selbst (bis +%d %%) und verblassen wieder." % [
-			Config.road_cost, int(roundf(Config.road_speed_gravel * 100.0)), Config.road_cost_paved, int(roundf(Config.road_speed * 100.0)),
-			int(roundf(Config.trample_speed * 100.0))],
-			Color(0.8, 0.78, 0.7), _start_placing.bind("road"), Vector2i(fortress.paths.road_count + fortress.paths_out.road_count, 0)))
+	_box.add_child(_entry("Wege vor der Mauer legen / entfernen", "Kies: %d Stein je Feld (+%d %%) · Pflaster: %d Stein (+%d %%) – sofort. Bewohner und Held laufen darauf schneller, darauf wird nicht gebaut. Im Dorf sind die Wabenkanten die Wege: Kies entsteht dort von selbst an jeder Wabe mit Gebäude." % [
+			Config.road_cost, int(roundf(Config.road_speed_gravel * 100.0)), Config.road_cost_paved, int(roundf(Config.road_speed * 100.0))],
+			Color(0.8, 0.78, 0.7), _start_placing.bind("road"), Vector2i(fortress.paths_out.road_count, 0)))
 	# Fünfzehnter Chat: keine Ausbaustufen mehr – Gruppen, darin erst das Baubare, dann grau „braucht: …“
 	var cols := [Color(0.95, 0.7, 0.35), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45), Color(0.85, 0.85, 0.4),
 			Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9)]
@@ -354,16 +351,12 @@ func _cost_of(kind: String) -> Dictionary:
 	return Building.kind_cost(kind)
 
 
-## Große Gebäude (Kirche) haben eine feste Größe in Rasterfeldern.
-func _sizable(kind := "") -> bool:
-	var k := kind if kind != "" else _placing
-	return Building.kind_cells(k) != Vector2i.ZERO
-
-
 func _desc(kind: String) -> String:
 	match kind:
 		"kitchen": return "1 Arbeitsplatz: kocht Getreide zu Brei (Getreide ist roh nicht essbar). Mit Farm vor Ort zum Gasthaus verbessern"
-		"farm": return "Hof mit bis zu 8 Feldern ringsum (je 4 × 4 m, nur wo Platz ist). Bauern säen und ernten – %d Getreide je Rasterfeld, direkt vom Hof ins Lager" % Config.field_yield
+		"farm": return "Hof in einer ganzen Wabe, ringsum Felder als Keile: Stufe 1 = 2, jede Stufe 2 mehr (bis 6). Bauern säen und ernten – %d Getreide je Beet, direkt vom Hof ins Lager" % Config.field_yield
+		"house": return "Wohnwabe: Brunnen und 2 Häuser für je %d Bewohner – jede Stufe ein Haus mehr (bis 6), ab Stufe %d Fachwerk (Stimmung +%d). Braucht eine ganze Wabe" % [
+				Config.hut_places, Config.house_fine_level, int(Config.timber_mood)]
 		"garden": return "1 Arbeitsplatz: Gemüse (ohne Saatgut)"
 		"cattle": return "Für Ochsen und Kühe (%d Plätze), 1 Melker: Milch; überzählige Rinder geben Fleisch und Häute" % Config.stall_cattle
 		"pigsty": return "Für Schweine (%d Plätze), 1 Hirte: vermehren sich; überzählige geben Fleisch und Häute" % Config.stall_pigs
@@ -381,7 +374,7 @@ func _desc(kind: String) -> String:
 				Config.stall_sheep, Config.sheep_arrive]
 		"quarry": return "Nur direkt an der Mauer: Stein"
 		"tannery": return "%s – Häute aus den Ställen werden Leder: für Kleidung (Stimmung) und die Schmiede" % Building.recipe_text(kind)
-		"church": return "Große Kirche (6 × 8 m): Stimmung +%d für alle, Trauer vergeht schneller" % int(Config.church_mood)
+		"church": return "Große Kirche (braucht eine ganze Wabe): Stimmung +%d für alle, Trauer vergeht schneller" % int(Config.church_mood)
 		"orchard": return "1 Obstbauer: Obst (noch eine Sorte Essen, verdirbt langsam)"
 		"fishpond": return "1 Fischer: Fisch aus dem eigenen Teich (verdirbt langsam)"
 		"festground": return "Maibaum und Tische: hier feiert das Dorf das Dorffest (im Lager-Menü ansetzen)"
@@ -389,11 +382,8 @@ func _desc(kind: String) -> String:
 		"cemetery": return "Die Gräber ziehen hierher (%d Plätze). Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber bestattet die Toten (Trauerfeier) und pflegt die Gräber" % Config.cemetery_graves
 		"infirmary": return "Heiler (2 Plätze): lernen hier, laufen mit der Patrouille hinaus und heilen Bewohner, Wachen und Patrouillen"
 		"guardhouse": return "Patrouillen (2 Plätze): mit Speer und Bogen aus dem Lager draußen vor der Mauer unterwegs, schützen die Sammler"
-		"timber": return Building.house_text(kind) + " – auch als Ausbau aus der Hütte"
-		"cottage": return Building.house_text(kind) + " – auch als Ausbau aus dem Unterstand"
 		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"gatherer": return "2 Sammler: sammeln Pilze bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
-		"shelter": return Building.house_text(kind) + " – später zur Hütte ausbaubar"
 		"storehouse": return "+%d Platz für Holz, Nahrung und Stein" % Config.storehouse_bonus
 		"scrapyard": return "1 Arbeitsplatz: Holz aus Trümmern"
 		"mushroom": return "1 Arbeitsplatz: Pilze"
@@ -404,8 +394,8 @@ func _desc(kind: String) -> String:
 		"fisherhut": return "Draußen am Bach (Ostrand): %d Fischer fangen bei Tag mehr Fisch als der Teich im Dorf – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.fisherhut_places
 		"orepit": return "Draußen an einer Erzader (Graue Klippen, ganz im Nordosten): %d Bergleute holen bei Tag Eisenerz, doppelt so schnell wie die Mine – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.orepit_places
 		"palisade": return "Nur auf den Sechseck-Seiten der Feuerstellen draußen: auf eine Seite stellen, Knopf „Palisade“ rechts (Taste P) setzt die ganze Seite (%d Holz) – oder nimmt sie wieder weg. Wege bleiben frei, Bäume und Felsen roden die Bauleute zuerst. Hält Gegner und Bewohner auf: eine Seite offen lassen! Gegner schlagen sich nach kurzer Zeit durch (%d Leben je Seite), zerschlagene Stücke bauen Bewohner für %d Holz je Stück wieder auf" % [
-				Config.cost_palisade * 4, int(Config.palisade_hp), Config.palisade_repair_wood]
-		"tower": return "Zweiter Wachturm (zusätzlich zur Wachhaus-Ruine): mehr Plätze für Schützen, der Held kann hinauf. Am besten nah ans Tor"
+				Config.cost_palisade * roundi(Config.hex_radius / 2.0), int(Config.palisade_hp), Config.palisade_repair_wood]
+		"tower": return "Zweiter Wachturm (zusätzlich zur Wachhaus-Ruine) auf einer Wabenecke: mehr Plätze für Schützen, der Held kann hinauf. Am besten nah ans Tor"
 	return ""
 
 
@@ -456,7 +446,6 @@ func _repair(id: String) -> void:
 
 func _start_placing(kind: String) -> void:
 	_placing = kind
-	_cells = Building.kind_cells(kind)
 	_road_row.visible = kind == "road"
 	_road_type_btn.visible = kind == "road"
 	fortress.paths.set_highlight(true)
@@ -484,6 +473,8 @@ func _start_placing(kind: String) -> void:
 	elif kind == "outpost" and player.global_position.z > -17.0:
 		p = Vector3(10, 0, -24)             # draußen vor der Mauer
 	if kind == "road":
+		if p.z > fortress.BUILD_MIN.y - 1.0:
+			p = Vector3(clampf(p.x, -20.0, 20.0), 0, -20.0)   # 34. Chat: Wege nur noch vor der Mauer
 		_free_pos = _clamp_area(p)
 		_road_cursor(_free_pos)
 		_road_info()
@@ -518,7 +509,7 @@ func _confirm() -> void:
 	if _placing == "road":
 		close()
 		return
-	if _placing == "" or fortress.place_blocker(_pos, _half(), _placing) != "":
+	if _placing == "" or fortress.place_blocker(_pos, _placing) != "":
 		return
 	var b: Node3D = fortress.add_site(_placing, _pos)
 	Sfx.play("pickup", -4.0)
@@ -527,171 +518,186 @@ func _confirm() -> void:
 	close()
 
 
-## Nächste freie Stelle um p (spiralförmig nach außen), sonst die Mitte des Baugebiets.
-## Farm (29. Chat): am liebsten eine Stelle, an der alle 4 Felder passen (sonst die mit den meisten).
+## Nächste freie Stelle um p: im Dorf die nächste freie Wabe (Wachturm: Ecke), draußen spiralförmig auf dem Raster.
 func _find_free_near(p: Vector3) -> Vector3:
-	var c := _clamp_area(_snap(p))
-	var best := c
-	var best_n := -1
+	if _in_village():
+		var list: Array = Hex.centers_in(fortress.BUILD_MIN.x, Hex.WALL_IN, fortress.BUILD_MAX.x, fortress.BUILD_MAX.y)
+		if _placing == "tower":
+			var vs := []
+			for c in list:
+				for v in Hex.corners(c):
+					vs.append(Vector3(v.x, 0, v.y))
+			list = vs
+		list.sort_custom(func(a, b): return a.distance_to(p) < b.distance_to(p))
+		for c in list:
+			var q: Vector3 = fortress.place_pos(_placing, c)
+			if fortress.place_blocker(q, _placing) == "":
+				return q
+		return fortress.place_pos(_placing, p)
+	var c0 := _snap(_clamp_area(p))
 	for ring in 12:
 		for dx in range(-ring, ring + 1):
 			for dz in range(-ring, ring + 1):
 				if maxi(absi(dx), absi(dz)) != ring:
 					continue
-				var q := _snap(_clamp_area(c + Vector3(dx, 0, dz) * fortress.GRID))
-				if fortress.place_blocker(q, _half(), _placing) != "":
-					continue
-				if _placing != "farm":
+				var q := _snap(_clamp_area(c0 + Vector3(dx, 0, dz) * fortress.GRID))
+				if fortress.place_blocker(q, _placing) == "":
 					return q
-				var n: int = fortress.farm_free_plots(q).size()
-				if n == Building.PLOT_DIRS.size():
-					return q
-				if n > best_n:
-					best_n = n
-					best = q
-	return best
+	return c0
 
 
-## Halbe Größe der Vorschau in m (Feld: nach Rasterfeldern), Vector2.ZERO = normales Gebäude.
-func _half() -> Vector2:
-	return Vector2(_cells) * fortress.GRID / 2.0 if _sizable() else Vector2.ZERO
+## 34. Chat: alles außer den Gebäuden draußen steht im Dorf in Waben (der Wachturm auf einer Ecke).
+func _in_village() -> bool:
+	return _placing != "road" and not Building.is_outside_kind(_placing)
 
 
 func _clamp_area(p: Vector3) -> Vector3:
-	var h := _half() if _sizable() else Vector2.ONE * Building.SIZE / 2.0
+	var h := Vector2.ONE * Building.SIZE / 2.0
 	var mn: Vector2 = fortress.area_min(_placing)
 	var mx: Vector2 = fortress.area_max(_placing)
 	if _placing == "road":
 		h = Vector2.ONE * fortress.GRID / 2.0
-		if p.z < fortress.BUILD_MIN.y - 1.0:   # 23. Chat: nördlich der Mauer – Wege vor der Mauer
-			mn = fortress.OUTPOST_MIN
-			mx = fortress.OUTPOST_MAX
+		mn = fortress.OUTPOST_MIN     # 34. Chat: Wege legt man nur noch vor der Mauer
+		mx = fortress.OUTPOST_MAX
+	if _in_village():
+		h = Vector2.ZERO
+		mn.y = Hex.WALL_IN + 0.2
 	return Vector3(clampf(p.x, mn.x + h.x, mx.x - h.x), 0, clampf(p.z, mn.y + h.y, mx.y - h.y))
 
 
 func _snap(p: Vector3) -> Vector3:
-	return fortress.snap_cells(p, _cells) if _sizable() else fortress.snap(p)
+	return fortress.place_pos(_placing, p)
 
 
 func _set_pos(p: Vector3) -> void:
 	_free_pos = _clamp_area(p)
 	_pos = _snap(_free_pos)
-	_pos = _clamp_area(_pos)
-	if _sizable():
-		_pos = _snap(_pos)            # nach dem Begrenzen wieder aufs Raster
 	if _ghost:
 		_ghost.position = _pos + Vector3(0, 0.02, 0)
-	var why: String = fortress.place_blocker(_pos, _half(), _placing)
+	var why: String = fortress.place_blocker(_pos, _placing)
 	var ok := why == ""
 	var col := Color(0.35, 1.0, 0.45) if ok else Color(1.0, 0.35, 0.3)
 	_ghost_mat.albedo_color = Color(col, 0.45)
-	_plate_mat.albedo_color = Color(col, 0.35)
+	_plate_mat.albedo_color = Color(col, 0.3)
 	_ok_btn.disabled = not ok
 	var title: String = Building.NAMES[_placing]
-	var farm_note := ""
-	if _placing == "farm":
-		# Farm: Felder dort zeigen, wo Platz ist (die anderen Seiten bleiben leer)
-		var free: Array = fortress.farm_free_plots(_pos)
-		for s in _plot_ghosts.size():
-			_plot_ghosts[s].visible = ok and s in free
-		_plot_mat.albedo_color = Color(0.95, 0.8, 0.35, 0.35)
-		if ok:
-			farm_note = "\n%d von 8 Feldern passen hierher (gelb)." % free.size()
 	_info.text = "%s – %s\n%s" % [title, Building.cost_text(_cost_of(_placing)),
-			("Hier ist Platz. Ziehen oder tippen zum Verschieben." + farm_note) if ok else "Nicht hier: %s" % why]
+			("Hier ist Platz. Ziehen oder auf eine Wabe tippen zum Verschieben." if _in_village()
+			else "Hier ist Platz. Ziehen oder tippen zum Verschieben.") if ok else "Nicht hier: %s" % why]
 	# Nachbarn (Wunsch Max): wer würde hier direkt beliefern bzw. beliefert werden?
-	var h := _half() if _sizable() else Vector2.ONE * Building.SIZE / 2.0
-	var near: String = fortress.near_partners_text(_placing, [_pos.x - h.x, _pos.z - h.y, _pos.x + h.x, _pos.z + h.y])
+	var near: String = fortress.near_partners_text(_placing, [_pos.x - 2.0, _pos.z - 2.0, _pos.x + 2.0, _pos.z + 2.0])
 	if near != "":
 		_info.text += "\nDirekt beliefert (ohne Lagerplatz): " + near
 
 
-## Raster (2-m-Felder), gesperrte Flächen (rot) und die Vorschau.
+## Im Dorf: alle Waben (frei = hell, besetzt/Kern = rot), draußen das 2-m-Raster mit den gesperrten Flächen; dazu die
+## Vorschau (im Dorf: die ganze Wabe, darin das Haus bzw. die Felder der Farm).
 func _make_helpers() -> void:
 	_helpers = Node3D.new()
 	fortress.add_child(_helpers)
-	var mn: Vector2 = fortress.area_min(_placing)
-	var mx: Vector2 = fortress.area_max(_placing)
-	var im := ImmediateMesh.new()
-	im.surface_begin(Mesh.PRIMITIVE_LINES)
-	var x := mn.x
-	while x <= mx.x + 0.01:
-		im.surface_add_vertex(Vector3(x, 0.04, mn.y))
-		im.surface_add_vertex(Vector3(x, 0.04, mx.y))
-		x += fortress.GRID
-	var z := mn.y
-	while z <= mx.y + 0.01:
-		im.surface_add_vertex(Vector3(mn.x, 0.04, z))
-		im.surface_add_vertex(Vector3(mx.x, 0.04, z))
-		z += fortress.GRID
-	im.surface_end()
-	var grid := MeshInstance3D.new()
-	grid.mesh = im
 	var gm := StandardMaterial3D.new()
 	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	gm.albedo_color = Color(1, 0.95, 0.8, 0.22)
-	grid.material_override = gm
-	grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_helpers.add_child(grid)
 	var bm := StandardMaterial3D.new()
 	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	bm.albedo_color = Color(1, 0.3, 0.25, 0.16)
-	for a in fortress.blocked_areas():
-		if _placing == "road" and (a == fortress.CORE_AREAS[0] or a == fortress.CORE_AREAS[1]):
-			continue                   # Feuerplatz und Torweg dürfen Wege bekommen
-		var q := MeshInstance3D.new()
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(a[2] - a[0], a[3] - a[1])
-		q.mesh = pm
-		q.material_override = bm
-		q.position = Vector3((a[0] + a[2]) / 2.0, 0.03, (a[1] + a[3]) / 2.0)
-		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_helpers.add_child(q)
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_LINES)
+	if _in_village():
+		for c in Hex.centers_in(fortress.BUILD_MIN.x, Hex.WALL_IN, fortress.BUILD_MAX.x, fortress.BUILD_MAX.y):
+			var cs: Array = Hex.corners(c)
+			for i in 6:
+				var a: Vector2 = cs[i]
+				var b: Vector2 = cs[(i + 1) % 6]
+				if a.y < Hex.WALL_IN + 0.01 and b.y < Hex.WALL_IN + 0.01:
+					continue
+				a.y = maxf(a.y, Hex.WALL_IN)
+				b.y = maxf(b.y, Hex.WALL_IN)
+				im.surface_add_vertex(Vector3(a.x, 0.05, a.y))
+				im.surface_add_vertex(Vector3(b.x, 0.05, b.y))
+			if _placing != "tower" and fortress.place_blocker(Hex.anchor(c), _placing) != "":
+				var q := MeshInstance3D.new()
+				q.mesh = _hex_plate()
+				q.rotation.y = PI / 6.0    # Ecken in x-Richtung wie die Waben
+				q.material_override = bm
+				q.position = c + Vector3(0, 0.03, 0)
+				q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_helpers.add_child(q)
+	else:
+		var mn: Vector2 = fortress.area_min(_placing) if _placing != "road" else fortress.OUTPOST_MIN
+		var mx: Vector2 = fortress.area_max(_placing) if _placing != "road" else fortress.OUTPOST_MAX
+		var x := mn.x
+		while x <= mx.x + 0.01:
+			im.surface_add_vertex(Vector3(x, 0.04, mn.y))
+			im.surface_add_vertex(Vector3(x, 0.04, mx.y))
+			x += fortress.GRID
+		var z := mn.y
+		while z <= mx.y + 0.01:
+			im.surface_add_vertex(Vector3(mn.x, 0.04, z))
+			im.surface_add_vertex(Vector3(mx.x, 0.04, z))
+			z += fortress.GRID
+		for a in fortress.blocked_areas():
+			var q := MeshInstance3D.new()
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(a[2] - a[0], a[3] - a[1])
+			q.mesh = pm
+			q.material_override = bm
+			q.position = Vector3((a[0] + a[2]) / 2.0, 0.03, (a[1] + a[3]) / 2.0)
+			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_helpers.add_child(q)
+	im.surface_end()
+	var grid := MeshInstance3D.new()
+	grid.mesh = im
+	grid.material_override = gm
+	grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_helpers.add_child(grid)
 	_ghost = Node3D.new()
 	_helpers.add_child(_ghost)
 	var plate := MeshInstance3D.new()
-	var pl := PlaneMesh.new()
-	pl.size = Vector2(Building.SIZE, Building.SIZE)
-	plate.mesh = pl
+	if _in_village() and _placing != "tower":
+		plate.mesh = _hex_plate()
+		plate.rotation.y = PI / 6.0
+	else:
+		var pl := PlaneMesh.new()
+		pl.size = Vector2(fortress.GRID, fortress.GRID) if _placing == "road" else Vector2(Building.SIZE, Building.SIZE)
+		plate.mesh = pl
 	plate.material_override = _plate_mat
 	plate.position.y = 0.03
-	plate.name = "Plate"
 	_ghost.add_child(plate)
-	_plot_ghosts.clear()
 	if _placing == "farm":
-		for s in Building.PLOT_DIRS.size():
+		_plot_mat.albedo_color = Color(0.95, 0.8, 0.35, 0.35)
+		for s in Building.PLOT_ORDER.slice(0, 2):
 			var g := MeshInstance3D.new()
-			var gp := PlaneMesh.new()
-			gp.size = Vector2(3.8, 3.8)
-			g.mesh = gp
+			g.mesh = Building.wedge_mesh(s)
 			g.material_override = _plot_mat
-			g.position = Building.PLOT_DIRS[s] * Building.PLOT_OFFSET + Vector3(0, 0.035, 0)
+			g.position.y = 0.035
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_ghost.add_child(g)
-			_plot_ghosts.append(g)
-	if _placing == "garden" or _placing == "road":
-		_update_ghost_size()
-		return                         # Feld und Garten: nur die Fläche, kein Haus
+	if _placing == "road":
+		return                         # Wege: nur das Feld
 	var house := MeshInstance3D.new()
 	var hb := BoxMesh.new()
 	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(1.8, 3.4, 1.8) if _placing == "outpost" \
-			else Vector3(4.0, 5.0, 7.4) if _placing == "church" else Vector3(3.4, 2.0, 3.0)
+			else Vector3(4.4, 5.0, 7.4) if _placing == "church" else Vector3(1.4, 1.6, 1.4) if _placing == "house" \
+			else Vector3(3.4, 2.0, 3.0)
 	house.mesh = hb
 	house.material_override = _ghost_mat
 	house.position.y = hb.size.y / 2.0
 	house.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ghost.add_child(house)
-	_update_ghost_size()
 
 
-## Große Gebäude: Vorschaufläche an die Größe anpassen.
-func _update_ghost_size() -> void:
-	if _ghost == null or not _ghost.has_node("Plate"):
-		return
-	var pl: PlaneMesh = _ghost.get_node("Plate").mesh
-	pl.size = Vector2(_cells) * fortress.GRID if _sizable() else Vector2(Building.SIZE, Building.SIZE)
+## Flaches Sechseck in Wabengröße (Mitte im Ursprung, Ecken in x-Richtung).
+static func _hex_plate() -> CylinderMesh:
+	var cm := CylinderMesh.new()
+	cm.top_radius = Hex.radius() - 0.1
+	cm.bottom_radius = cm.top_radius
+	cm.height = 0.02
+	cm.radial_segments = 6
+	cm.rings = 1
+	return cm
 
 
 ## Stelle auf dem Boden unter einem Bildschirmpunkt.
@@ -761,8 +767,10 @@ func _input(event: InputEvent) -> void:
 		elif event.is_action_pressed("move_down"):
 			dir = Vector2.DOWN
 		if dir != Vector2.ZERO:
-			# die Kamera schaut schräg (45°) aufs Raster: rechts/links = x, hoch/runter = z
-			_set_pos(_pos + Vector3(dir.x, 0, dir.y) * fortress.GRID)
+			# die Kamera schaut schräg (45°) aufs Raster: rechts/links = x, hoch/runter = z (im Dorf: eine Wabe weiter)
+			var step: Vector3 = Vector3(dir.x * 1.5 * Hex.radius(), 0, dir.y * Hex.height()) if _in_village() \
+					else Vector3(dir.x, 0, dir.y) * fortress.GRID
+			_set_pos(_pos + step)
 			get_viewport().set_input_as_handled()
 
 
@@ -863,6 +871,9 @@ func _road_paint(p: Vector3) -> void:
 
 ## Ein Feld legen bzw. entfernen. true = geändert. Kies lässt sich zu Pflaster ausbauen (bezahlt wird der Unterschied).
 func _road_cell(paths: Node3D, i: int) -> bool:
+	if paths == fortress.paths:
+		_road_note = "Im Dorf sind die Wabenkanten die Wege – hier wird nichts gelegt."
+		return false
 	var had: int = paths.road_type(i)
 	if _road_erase:
 		if had == 0:
