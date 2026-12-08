@@ -58,7 +58,7 @@ const ENTRIES := [
 	["Gegner stärker je Tag (+)", "enemy_power_per_day", 0.0, 0.3, 0.01, "0,08 = +8 %"],
 	["Max. Gegner gleichzeitig", "max_enemies", 4, 30, 2, "Leistung!"],
 	["Torleben", "gate_health", 50, 600, 25, "ab der nächsten Reparatur"],
-	["Palisade: Leben je Stück", "palisade_hp", 30, 600, 10, "ab dem nächsten Aufbau"],
+	["Palisade: Leben je Seite", "palisade_hp", 100, 2000, 50, "ab dem nächsten Aufbau"],
 	["Palisade: s Roden je Holz/Stein", "palisade_clear_seconds", 0.5, 6.0, 0.5, "Bäume/Felsen auf dem Bauplatz"],
 	["Nächte bis zum Sieg", "nights_to_win", 2, 60, 1, ""],
 	["Boss alle … Nächte", "boss_night_every", 0, 25, 1, "0 = keine"],

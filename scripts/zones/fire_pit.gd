@@ -3,6 +3,8 @@
 ## - größerer Lichtkreis, fasst mehr Holz
 ## - die Laterne füllt sich hier auf
 ## - Bewohner bringen von selbst Holz, wenn sie bald ausgeht (siehe fortress.gd / resident.gd)
+## - 32. Chat: steht in einer Wabe (fortress.hex_center); statt des Kreises zeigt ein schwaches Sechseck die Grenze
+##   (Ecken auf dem vollen Lichtkreis). Das Licht selbst bleibt rund.
 extends "res://scripts/zones/torch_post.gd"
 
 var depot: Node3D                  # Lagerplatz daneben: hier kann der Hüter einen Haufen machen, Karren holen ihn ab
@@ -53,6 +55,8 @@ func refills_lantern_at(pos: Vector3) -> bool:
 ## Aussehen: Steinkreis mit Holzscheiten statt Pfahl.
 func _build_visuals() -> void:
 	super._build_visuals()
+	_ring.mesh = hex_mesh()
+	_ring.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for c in _pole.get_children():
 		c.queue_free()
 	var stone := StandardMaterial3D.new()
@@ -93,3 +97,33 @@ func _build_visuals() -> void:
 	_flame.position.y = 0.75
 	_light.position.y = 2.4
 	_label.position.y = 2.2
+
+
+## Die Wabengrenze bleibt gleich groß, auch wenn das Feuer kleiner wird.
+func _ring_scale(_r: float) -> Vector3:
+	return Vector3.ONE
+
+
+func _update_visuals() -> void:
+	super._update_visuals()
+	_ring.visible = built and Config.range_ring_alpha > 0.0   # die Grenze bleibt, auch wenn das Feuer aus ist
+
+
+static var _hex_mesh: ArrayMesh
+
+
+## Schmale Linie innen am Rand des Sechsecks (Ecken auf dem vollen Lichtkreis) – Nachbarwaben zeichnen ihre daneben.
+static func hex_mesh() -> ArrayMesh:
+	if _hex_mesh == null:
+		var R := Config.firepit_light_radius
+		var v := PackedVector3Array()
+		for i in 6:
+			var c0 := Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0))
+			var c1 := Vector3(cos(TAU * (i + 1) / 6.0), 0, sin(TAU * (i + 1) / 6.0))
+			v.append_array([c0 * R, c1 * R, c1 * (R - 0.14), c0 * R, c1 * (R - 0.14), c0 * (R - 0.14)])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		_hex_mesh = ArrayMesh.new()
+		_hex_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return _hex_mesh

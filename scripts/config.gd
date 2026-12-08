@@ -218,9 +218,9 @@ var cost_festground := 12          # Festplatz: Holz + Bretter + Stoff (Wimpel)
 var cost_festground_boards := 6
 var cost_festground_cloth := 4
 # Palisade (30. Chat, Wunsch Max): als Linie gezogen, je Stück (1 Rasterfeld) eine kleine Baustelle – nur wo festes Licht scheint
-var cost_palisade := 2              # Holz je Stück
-var palisade_build_seconds := 4.0   # s Bauarbeit je Stück
-var palisade_hp := 150.0            # Leben je Stück (Gegner schlagen mit ihrem Torschaden zu)
+var cost_palisade := 2              # Holz je Stück (~2 m; eine Sechseck-Seite hat 4 Stücke = 8 Holz)
+var palisade_build_seconds := 4.0   # s Bauarbeit je Stück (Seite: 16 s)
+var palisade_hp := 600.0            # Leben je Sechseck-Seite (32. Chat; alle Stücke der Seite brechen zusammen)
 var palisade_repair_wood := 1       # Holz, um ein zerschlagenes Stück wieder aufzustellen
 var palisade_clear_seconds := 2.0  # s Arbeit je Holz/Stein, wenn Bauleute einen Bauplatz roden (31. Chat; Sammeln sonst 6 s)
 var palisade_patience := 2.0        # s – so lange drückt ein Gegner gegen die Palisade, bevor er zuschlägt
@@ -514,7 +514,7 @@ var firepit_stone_cost := 5        # Stein für eine Feuerstelle (dazu 1 Holz al
 var firepit_max_wood := 6          # so viele Scheite passen hinein
 var firepit_seconds_per_wood := 90.0
 var firepit_light_radius := 8.0    # m (dreizehnter Chat: 9 → 8)
-var firepit_max := 4               # höchstens so viele (Leistung im Browser)
+var firepit_max := 12              # höchstens so viele (32. Chat, Max: mehr als 4; Leistung im Browser: je ein Licht)
 var firepit_refill_below := 0.35   # Bewohner bringen Holz, wenn weniger als 35 % drin sind
 var smart_interval := 5.0          # s – so oft schauen freie Bewohner, was das Lager braucht
 var smart_min_need := 0.15         # darunter (Lager fast voll) hilft niemand selbstständig

@@ -2,8 +2,9 @@
 ##  - "Kleine Fackel" (1 Holz): steckt eine kurz brennende Fackel vor dem Hüter in den Boden
 ##  - "Feuerstelle" (5 Stein + 1 Holz): baut eine nachfüllbare Feuerstelle vor dem Hüter
 ## Bezahlt wird zuerst aus der Trage, der Rest aus dem Lager (das letzte Holz bleibt fürs Feuer).
-## Dazu (31. Chat, Wunsch Max) „Palisade“ (Taste P): auf dem Lichtkreis einer Feuerstelle setzt er einen Palisaden-Bauplatz
-## auf das Stück des Rings unter dem Helden bzw. nimmt ihn wieder weg (Bezahlung wie bei allen Baustellen: Träger).
+## Dazu (31./32. Chat, Wunsch Max) „Palisade“ (Taste P): auf einer Sechseck-Seite einer Feuerstelle setzt er Palisaden-
+## Bauplätze auf die ganze Seite unter dem Helden bzw. nimmt sie wieder weg (Bezahlung wie bei allen Baustellen: Träger).
+## Feuerstellen rasten in ein festes Wabenraster ein (fortress.hex_center); die Wabe davor zeigt eine schwache Vorschau.
 extends Control
 
 const SmallTorch := preload("res://scripts/zones/small_torch.gd")
@@ -17,10 +18,13 @@ var _pit_btn: Button
 var _drop_btn: Button              # „Abladen“: Trage als Haufen an einem Lagerplatz draußen (Taste G)
 var _pal_btn: Button               # „Palisade“ (31. Chat)
 var _depot: Node3D = null
-var _pal_ring: Array = []          # Stück des Palisaden-Rings unter dem Helden (fortress.pal_ring_at)
-var _pal_there: Node3D = null      # dort steht schon eine Palisade (bzw. Baustelle) -> Knopf nimmt sie weg
+var _pal_side: Array = []          # Sechseck-Seite unter dem Helden (fortress.pal_side_at)
+var _pal_ks: Array = []            # diese Stücke der Seite würden gebaut (Wege bleiben frei)
+var _pal_there: Array = []         # Stücke, die dort schon stehen (bzw. Baustellen) -> Knopf nimmt sie weg
 var _pal_why := ""                 # warum hier keine Palisade geht ("" = geht)
 var _pal_t := 0.0
+var _pit_ghost: MeshInstance3D    # Vorschau: in diese Wabe käme die Feuerstelle
+var _pit_why := ""                 # warum dort keine Feuerstelle geht
 
 
 func _ready() -> void:
@@ -38,6 +42,17 @@ func _ready() -> void:
 		b.add_to_group("touch_blockers")
 		b.visible = false
 		add_child(b)
+	_pit_ghost = MeshInstance3D.new()
+	_pit_ghost.mesh = FirePit.hex_mesh()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(0.85, 0.9, 1.0, 0.12)
+	_pit_ghost.material_override = m
+	_pit_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pit_ghost.visible = false
+	fortress.add_child.call_deferred(_pit_ghost)
 
 
 ## Wie viel hat man von einer Sache (Trage + Lager; beim Holz bleibt die Reserve fürs Feuer)?
@@ -68,10 +83,11 @@ func _process(delta: float) -> void:
 	var right := UiStyle.column(vp).end.x
 	if show:
 		_pal_update(delta)
-	var pal_show := show and not _pal_ring.is_empty()   # nur auf dem Lichtkreis einer Feuerstelle
+	var pal_show := show and not _pal_side.is_empty()   # nur auf einer Sechseck-Seite einer Feuerstelle
 	if _pal_btn.visible != pal_show:
 		_pal_btn.visible = pal_show
 	if not show:
+		_pit_ghost.visible = false
 		return
 	var n_t := get_tree().get_nodes_in_group("small_torches").size()
 	_torch_btn.text = "Kl. Fackel\n%d Holz  (%d/%d)" % [Config.small_torch_cost, n_t, Config.small_torch_max]
@@ -80,6 +96,7 @@ func _process(delta: float) -> void:
 	_pit_btn.text = "Feuerstelle\n%d Stein  (%d/%d)" % [Config.firepit_stone_cost, n_p, Config.firepit_max]
 	_pit_btn.disabled = _available("stone") < Config.firepit_stone_cost or _available("wood") < 1 \
 			or n_p >= Config.firepit_max
+	_pit_ghost.visible = not _pit_btn.disabled and _pit_why == ""
 	_torch_btn.size = _torch_btn.custom_minimum_size
 	_pit_btn.size = _pit_btn.custom_minimum_size
 	_pal_btn.size = _pal_btn.custom_minimum_size
@@ -126,45 +143,59 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-# --- Palisade (31. Chat, Wunsch Max: nur auf dem Lichtkreis einer Feuerstelle, Stück für Stück abgehen) --------
+# --- Palisade (31./32. Chat, Wunsch Max: nur ganze Sechseck-Seiten der Feuerstellen-Waben) --------------------
 
-## Steht der Held auf dem vollen Lichtkreis einer Feuerstelle draußen, gilt das Stück des Rings unter ihm.
+## Steht der Held auf einer Sechseck-Seite einer Feuerstelle draußen, gilt die ganze Seite. Dazu die Wabe vor ihm
+## für die nächste Feuerstelle (Vorschau).
 func _pal_update(delta: float) -> void:
 	_pal_t -= delta
 	if _pal_t > 0.0:
 		return
 	_pal_t = 0.15
-	_pal_ring = fortress.pal_ring_at(player.global_position)
-	_pal_there = fortress.palisade_on(_pal_ring)
-	_pal_why = "" if _pal_there else ("nur auf dem Lichtkreis einer Feuerstelle" if _pal_ring.is_empty()
-			else fortress.palisade_blocker(_pal_ring[4]))
+	var c: Vector3 = fortress.hex_center(_spot())
+	_pit_why = fortress.pit_blocker(c)
+	_pit_ghost.global_position = c + Vector3(0, 0.03, 0)
+	_pal_side = fortress.pal_side_at(player.global_position)
+	_pal_there = fortress.palisade_side(_pal_side)
+	_pal_why = ""
+	_pal_ks = []
+	if _pal_side.is_empty():
+		_pal_why = "nur auf den Seiten der Feuerstellen-Waben"
+	elif _pal_there.is_empty():
+		var plan: Array = fortress.palisade_plan(_pal_side)
+		_pal_ks = plan[0]
+		_pal_why = plan[1]
 	var key := UiStyle.key_hint("P").replace("  ", " ")
-	if _pal_there:
-		_pal_btn.text = ("Palisade\nabreißen" if _pal_there.built else "Bauplatz\nwegnehmen") + key
+	if not _pal_there.is_empty():
+		_pal_btn.text = ("Palisade\nabreißen" if _pal_there.all(func(b): return b.built) else "Bauplatz\nwegnehmen") + key
 	elif _pal_why == "":
-		_pal_btn.text = "Palisade\n%d Holz%s" % [Config.cost_palisade, key]
+		_pal_btn.text = "Palisade\n%d Holz%s" % [Config.cost_palisade * _pal_ks.size(), key]
 	else:
 		_pal_btn.text = "Palisade\n(nicht hier)" + key
-	_pal_btn.modulate.a = 1.0 if _pal_there or _pal_why == "" else 0.55
+	_pal_btn.modulate.a = 1.0 if not _pal_there.is_empty() or _pal_why == "" else 0.55
 
 
 func _palisade() -> void:
 	_pal_t = 0.0
 	_pal_update(0.0)
-	if _pal_there:
-		var site: bool = not _pal_there.built
-		fortress.remove_palisade(_pal_there)
-		get_tree().call_group("hud", "toast", "Bauplatz weggenommen – das Material kommt zurück" if site
-				else "Palisade abgerissen (+1 Holz)")
+	if not _pal_there.is_empty():
+		var wood := 0
+		for b in _pal_there:
+			wood += 1 if b.built else 0
+			fortress.remove_palisade(b)
+		get_tree().call_group("hud", "toast", "Palisade abgerissen (+%d Holz)" % wood if wood > 0
+				else "Bauplatz weggenommen – das Material kommt zurück")
 	elif _pal_why != "":
 		get_tree().call_group("hud", "toast", "Keine Palisade hier: " + _pal_why)
 		return
 	else:
-		var b: Node3D = fortress.add_palisade(_pal_ring)
-		var ob = fortress.palisade_obstacle(_pal_ring[4])
-		get_tree().call_group("hud", "toast", "Palisaden-Bauplatz gesetzt – Träger bringen %d Holz%s" % [Config.cost_palisade,
-				"" if ob == null else ", die Bauleute roden zuerst den %s" % ("Fels" if ob is Node else "Baum")])
-		b.update_label()
+		var clear := false
+		for b in fortress.add_palisade(_pal_side, _pal_ks):
+			b.update_label()
+			clear = clear or fortress.palisade_obstacle(b.global_position) != null
+		get_tree().call_group("hud", "toast", "Palisaden-Bauplatz gesetzt – Träger bringen %d Holz%s%s" % [
+				Config.cost_palisade * _pal_ks.size(), ", die Bauleute roden zuerst" if clear else "",
+				" (der Weg bleibt frei)" if _pal_ks.size() < _pal_side[2] else ""])
 	Sfx.play("pickup", -4.0)
 	_pal_t = 0.0
 	_pal_update(0.0)
@@ -192,11 +223,11 @@ func _place_torch() -> void:
 
 
 func _place_pit() -> void:
-	var at := _spot()
-	for other in get_tree().get_nodes_in_group("fire_pits") + get_tree().get_nodes_in_group("torches"):
-		if Vector2(other.global_position.x - at.x, other.global_position.z - at.z).length() < 4.0:
-			get_tree().call_group("hud", "toast", "Zu nah an einem anderen Feuer")
-			return
+	var at: Vector3 = fortress.hex_center(_spot())   # 32. Chat: rastet in die Wabe ein
+	var why: String = fortress.pit_blocker(at)
+	if why != "":
+		get_tree().call_group("hud", "toast", "Keine Feuerstelle hier: " + why)
+		return
 	if _available("stone") < Config.firepit_stone_cost or _available("wood") < 1:
 		return
 	_pay("stone", Config.firepit_stone_cost)
@@ -204,7 +235,7 @@ func _place_pit() -> void:
 	var pit := Node3D.new()
 	pit.set_script(FirePit)
 	_world().add_child(pit)
-	pit.global_position = _spot()
+	pit.global_position = at
 	pit.build()
 	pit.fuel = pit.seconds_per_wood()   # erste Füllung: 1 Holz
 	pit._update_visuals()

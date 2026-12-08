@@ -1,10 +1,10 @@
 # Aschen – Fortschritt
 
-**Stand (31. Chat, 7.–8.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 31. Chat: **Palisaden-Ring um Feuerstellen draußen**
-(per Knopf Stück für Stück, mit Roden) und **FPS**: Gebäude/Mauer aus weniger Einzelteilen, „Grafik: Auflösung 3D“ im
-Werte-Menü, Messwerte in der FPS-Zeile. Davor (30. Chat): Maus-Blick, Tor-Licht, Palisadenwall, Hover-Texte, Tag heller.
-Als Nächstes: Feuerstellen als Sechsecke (siehe „Nächster Chat“), danach Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–28) stehen
-im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch
+**Stand (32. Chat, 8.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 32. Chat: **Feuerstellen draußen in einem
+Wabenraster** (schwache Sechseck-Linien statt Kreis, Licht bleibt rund) und **Palisaden nur als ganze Sechseck-Seite**.
+Davor (31. Chat): Palisaden-Ring (jetzt ersetzt), weniger Zeichenaufrufe, „Grafik: Auflösung 3D“, Spalt an der Mauer.
+Als Nächstes: Max testet die Waben, danach Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–30)
+stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch
 `aschen-v0.6`, spielbar unter `/v06/`).
 
 ## Sicherung von v0.6 (vor dem Umbau)
@@ -20,41 +20,47 @@ im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Üb
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Geplant für den 32. Chat: Feuerstellen als Sechsecke, Palisaden je ganze Sechseck-Seite** (Wunsch Max, 8.12.; Stand
-Build #262, Spiel wie #261). Danach Blender-Modelle.
-- **Max' Wunsch (wörtlich sinngemäß):** Feuerstellen leuchten weiter rund, haben aber **sechseckige Grenzen innerhalb des
-  Radius** – ganz schwach sichtbare Sechseck-Linien statt des Kreises. Feuerstellen kann man **nicht ineinander bauen**,
-  nur **Sechseck an Sechseck**. Palisaden baut man **daran, aber nur komplett: eine ganze Seite des Sechsecks**.
-- **Zuerst mit Max klären (vor dem Bauen):**
-  1. Größe: Ecken des Sechsecks auf dem Lichtkreis (8 m → Seite 8 m, Mittelpunkte benachbarter Feuerstellen ~13,9 m
-     auseinander)? Oder kleiner/größer?
-  2. „Sechseck an Sechseck“: festes Wabenraster über der ganzen Karte (Feuerstelle rastet ein) oder frei, aber die
-     nächste muss genau an eine Seite einer vorhandenen anschließen? Die erste Feuerstelle frei?
-  3. Gemeinsame Seite zweier Sechsecke = eine Palisade (nicht doppelt). Kosten je Seite (8 m ≈ 4 Stücke à 2 Holz →
-     8 Holz?), Leben je Seite, Bauzeit? Bau per Knopf wie jetzt (Held steht auf der Seite)?
-  4. Gilt das Licht dann nur im Sechseck (Sicht/Dunkelheit, `darkness.gdshader`, `Lights.lights_up`) oder bleibt der
-     Lichtkreis rund und nur die Grenzlinie ist sechseckig?
-  5. Was passiert mit bestehenden Feuerstellen/Ring-Palisaden in alten Spielständen (Holz zurück?).
-- Technisch: Ring-Code ersetzen (`fortress.pal_ring_at`, `palisade_on`, `add_palisade`, `building.pal_point/pal_rect/
-  _build_palisade` – gerade Seiten statt Bogen), `place_buttons._place_pit` (Einrasten/Prüfen), Linien am Boden
-  (schwach, z. B. ein dünnes Mesh je Seite oder im Boden-Shader).
-- Danach noch offen: Rückmeldung zur FPS (FPS-Zeile antippen am PC, „Grafik: Auflösung 3D“), ggf. Miniatur-Look
-  vereinfachen.
-- Offen aus dem 30. Chat: Palisade-Kosten/Leben passend? Gegner, die sich verlaufen?
+**Offen nach dem 32. Chat:** Max' Rückmeldung zu den Waben/Palisaden (Build siehe unten). Danach Blender-Modelle.
+- Noch offen: Rückmeldung zur FPS (FPS-Zeile antippen am PC, „Grafik: Auflösung 3D“), ggf. Miniatur-Look vereinfachen.
+  Gegner, die sich verlaufen? Boss-Beute (Rottenführer 25 %, große Bosse 50 %) im Spiel prüfen.
 - Später: Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss; `tools/blender/`).
-- **Boss-Beute** (Rottenführer 25 %, große Bosse 50 %) im Spiel prüfen.
-- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/ring31.tscn` (Ring abgehen, setzen, roden, bauen, speichern, Bild), `tests/prof31.tscn`
-  (Stoppuhr je Skript, Zahl der Meshes), `tests/pal30.tscn` (Palisade: Licht-Regel, bauen, Wegsuche draußen,
-  Speichern, Verlorener schlägt durch, Abriss – headless), `tests/show30.tscn` (Bilder: Tor bei Nacht, Tag mit/ohne
-  Tageslicht, Morgengrauen zum Vergleich; `xvfb-run` + Lavapipe: `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`).
+- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/hex32.tscn` (Waben: Einrasten, gemeinsame Seite, Weg bleibt
+  frei, gemeinsame Leben, Speichern/Laden – headless), `tests/show32.tscn` (Bild; Umgebungsvariablen `RA` = Deckkraft
+  der Linien, `CW` = Kamerabreite), `tests/prof31.tscn` (Stoppuhr je Skript, Zahl der Meshes).
+  Bilder: `xvfb-run` + Lavapipe (`VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`).
   Wichtig in Testszenen: `process_mode = ALWAYS` und `get_tree().paused = false` (das Weiterspielen-Fenster pausiert),
   alten Spielstand vorher löschen. Ganze Spielszene mit Software-Grafik ~7 FPS – lange Läufe headless.
   Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release); nach neuen `class_name`-Skripten erst `--import`. **Achtung:** fehlende `Config.xxx` meldet der
   Ladetest nicht – dafür kurz per Python alle `Config.xxx` gegen `config.gd` prüfen.
 
+**32. Chat (8.12.): Feuerstellen als Sechsecke** (Max' Wunsch und Antworten: Ecken auf dem Lichtkreis, festes Raster,
+auch einzeln, Werte wie vorgeschlagen, Licht unverändert, nur draußen, Wege bleiben frei, Fackelpfähle bleiben rund).
+1. **Wabenraster draußen** (`fortress.hex_center/hex_corners/pit_blocker`): Sechsecke mit 8 m Ecken-Halbmesser
+   (= `firepit_light_radius`), Seite 8 m, Mitten 13,9 m auseinander, eine Seite parallel zur Mauer; die Wabe vor dem Tor
+   hat ihre Mitte bei x = 0, ihre obere Seite bei z = −16 (`HEX_TOP`). Die Feuerstelle rastet in die Wabe vor dem Helden
+   ein; eine **schwache helle Vorschau** zeigt die Wabe, solange dort gebaut werden kann. Nicht: in besetzte Waben, Mitte
+   zu nah an der Mauer (z > −12,5), außerhalb der Karte, < 4 m an einem Fackelpfahl. Höchstzahl **4 → 12**.
+2. **Linien statt Kreis** (`fire_pit.hex_mesh`): schmale Linie (0,14 m) innen am Sechseck-Rand, Deckkraft wie vorher
+   der Kreis (`range_ring_alpha` 0,06), bleibt gleich groß und auch sichtbar, wenn das Feuer aus ist. Licht, Sicht,
+   Dunkelheit unverändert rund.
+3. **Palisade = ganze Seite** (`fortress.pal_side_at/palisade_side/palisade_plan/add_palisade`, `building.pal_a/pal_b`):
+   Held auf eine Seite stellen (±1,4 m) → Knopf „Palisade, 8 Holz“ setzt **4 gerade Stücke à 2 m** (je 2 Holz, 4 s Bau),
+   nochmal drücken nimmt die ganze Seite weg (fertige Stücke +1 Holz je Stück). Gemeinsame Seite zweier Waben = eine
+   Palisade. **Wege bleiben frei**: Stücke auf einem Weg (draußen) lässt die Seite aus (Lücke 2–4 m). Andere Gründe
+   (Mauer, vor dem Tor, Gebäude) sperren die ganze Seite. **Leben 600 je Seite**: jeder Schlag trifft alle fertigen
+   Stücke der Seite, sie brechen zusammen; Reparatur 1 Holz je Stück. Werte-Menü „Palisade: Leben je Seite“.
+4. **Alte Spielstände:** Feuerstellen rasten in ihre Wabe ein; ist sie besetzt/an der Mauer, kommen 5 Stein + 1 Holz
+   zurück. Ring-Palisaden (31. Chat) verschwinden, ihr Holz kommt ins Lager.
+- Test: `tests/hex32.tscn` 0 Fehler; Bild mit kräftigen und normalen Linien angesehen.
+- **Lücken:** Die Wabe vor dem Tor kann ihre obere Seite nicht bekommen („vor dem Tor muss der Weg frei bleiben“),
+  Waben an der Mauer verlieren die mauernahen Seiten. Ecken der Waben liegen genau am Rand des Lichts (dort etwas
+  dunkler). Ein voll umbauter Ring sperrt Bewohner aus – kein Hinweis eingebaut. Die Vorschau-Wabe ist draußen fast immer
+  zu sehen, sobald man 5 Stein hat – falls störend: nur beim Drücken zeigen. Wird eine Feuerstelle entfernt, bleiben ihre
+  Palisaden stehen. Wege, die später auf eine fertige Palisade gelegt werden, prüft niemand.
+
 **31. Chat (7.12.):** Max zu #255: „Palisadenwall sehr umständlich zu bauen … der Rest ist nice! Aber etwas wenig FPS
 (selbst am PC).“ Gebaut:
-1. **Palisade per Knopf** (`place_buttons.gd`, Taste **P**). Nach Max' zweitem Wunsch im selben Chat: **nur auf dem vollen
+1. **Palisade per Knopf** (`place_buttons.gd`, Taste **P**; der Ring ist im 32. Chat durch Sechseck-Seiten ersetzt). Nach Max' zweitem Wunsch im selben Chat: **nur auf dem vollen
    Lichtkreis einer Feuerstelle draußen** (8 m, `Config.firepit_light_radius`; nicht Hauptfeuer, nicht Fackelpfähle).
    Der Ring hat 25 Stücke à ~2 m Bogen (2 Holz), jedes leicht gebogen (6 Pfähle, 2 Riegel/Kollisionen entlang der
    Krümmung). Steht der Held auf dem Kreis (±1,4 m), erscheint rechts der Knopf „Palisade“ (sonst nicht): setzt das Stück
@@ -89,77 +95,6 @@ Build #262, Spiel wie #261). Danach Blender-Modelle.
 und den drei Ruinen (Lager, Schmiede, Wachhaus) bzw. den reparierten Gebäuden blieb ein Spalt von 0,75–0,8 m – der Held
 (0,8 m breit) quetschte sich hinein. Jetzt reicht die Kollision von Ruine und repariertem Gebäude bis an die Mauer
 (`World.wall_gap`); steht der Held beim Laden in so einem Spalt, wird er vor die Ruine gesetzt. Test `tests/gap32.tscn`.
-
-**30. Chat (7.12.):** Max: Rückmeldung zu #252 „passt soweit“. Gebaut:
-1. **Maus-Blick am PC** (`player.gd` `_mouse_dir`): Sobald sich die Maus bewegt (nie am Handy), schauen Figur und Sichtfeld
-   zum Mauszeiger; gelaufen wird mit WASD (wie bisher). Steht die Maus auf einem Knopf (Skill-Leiste, Menüs), bleibt der
-   Blick, wie er ist. Dash geht in Laufrichtung (ohne Laufen: Blickrichtung). Skills zielen weiter selbst auf den
-   nächsten **sichtbaren** Gegner – man „zielt“ also mit dem Blick.
-2. **Tor hell** (`gate_lamp.gd`, gab es schon als zwei Feuerschalen draußen): dazu Wandfackeln an beiden Tortürmen außen
-   und innen und eine Laterne im Torbogen; der Lichtkreis sitzt jetzt mitten im Tor (beide Seiten hell),
-   `gate_light_radius` 9 → **12 m**. Brennt, solange das Hauptfeuer brennt.
-3. **Palisadenwall** (Baumenü → Verteidigung → Palisade; Max' Antworten: Linie ziehen, Baustelle 2 Holz, Gegner schlagen
-   durch, Bewohner kommen auch nicht durch, nur festes Licht): **Anfang und Ende antippen** (PC: klicken oder Pfeiltasten
-   + Enter) → Linie aus Stücken je 1 Rasterfeld (2 × 2 m), über Eck immer Feld an Feld; grün = geht, rot = nicht (mit
-   Grund). „N bauen“ legt je Stück eine Baustelle an (**2 Holz**, 4 s Bauarbeit), Träger/Bauleute wie sonst, auch draußen.
-   Erlaubt **nur im Licht einer festen Lichtquelle** (Feuer, Fackelpfähle, kleine Fackeln, Tor, Türme – nicht Laterne/
-   Morgengrauen), drinnen wie ein kleines Gebäude, draußen nicht auf Bäumen/Felsen/Wegen und nicht direkt vor dem Tor.
-   Geht das Licht später aus, bleibt die Palisade. Knopf „Entfernen“: Baustelle gibt Material zurück, fertiges Stück 1 Holz.
-   **Gegner** drücken dagegen, weichen aus; nach **2 s** an derselben Palisade schlagen sie mit ihrem Torschaden zu
-   (`palisade_patience`); **150 Leben** je Stück (Werte-Menü). Zerschlagen → wieder Baustelle, **Reparatur 1 Holz**.
-   **Bewohner** gehen nie hindurch (auch nicht, wenn sie festhängen) – drinnen und jetzt **auch draußen mit Wegsuche**
-   (Raster vor der Mauer, nur wenn dort Palisaden/Türme stehen). Pfähle verbinden sich mit den Nachbarstücken. Am PC
-   Schild beim Drüberfahren („Palisade, Leben x/150“), am Handy keins (wären zu viele). Im Baumenü eine Zeile für alle
-   Palisaden-Baustellen („Alle aufgeben“).
-4. **Hover am PC** (`fortress._hover_step`): Namen an den Häusern der Bewohner und die zweite Zeile an Gebäuden erst,
-   wenn die Maus darüber steht; der Gebäudename bleibt. Handy unverändert.
-5. **Tag heller im Sichtfeld** (`darkness.gdshader`, `darkness.gd`): am Tag ein heller Kreis (bis `day_sight` 11 m) nur im
-   Blickfeld + echtes Licht am Helden, wie beim „Morgengrauen“ (im Bild verglichen: fast gleich). Mit der Dämmerung
-   schwächer, nachts aus. Werte-Menü „Tag: Sichtfeld hell“ (1 = wie Morgengrauen, 0 = aus wie vorher).
-- Test: headless (`tests/pal30.tscn`): Licht-Regel, 7 Stücke gebaut, Wegsuche draußen führt um die Linie, Speichern
-  (Leben, Reparatur), ein Verlorener im Sturm aufs Tor zerschlägt ein Stück nach ~27 s, Abriss. Bilder (`show30`).
-  Maus-Blick und Hover nur im Code geprüft (keine Maus im Test).
-- **Lücken:** Gegner haben weiter **kein echtes Wegfinden** – an langen Wällen drücken sie gegen die Palisade und
-  schlagen sich durch, statt die Lücke zu suchen (gewollt als „durchschlagen“). Schließt man Bewohner ganz ein (oder ihr
-  Ziel), stehen sie fest. Krähen fliegen nicht darüber (stoßen auch dagegen) – ggf. ändern. Der Spieler kommt
-  auch nicht hindurch. Am Handy gibt es kein Schild an der Palisade (Leben sieht man dort nicht). Maus über dem
-  Bildschirmrand/Menü: Blick bleibt stehen.
-
-**Max' Fragen (29. Chat), beantwortet:**
-- *Modelle nur im Sichtfeld laden?* Godot zeichnet ohnehin nur, was im Kamerabild liegt. Zusätzlich alles im Dunkeln
-  auszublenden (Gegner sind es schon) spart Zeichenarbeit, aber vermutlich wenig: am Handy kosten eher die Dunkelheit
-  (Shader), Schatten und die Logik der Bewohner als die Modelle. Erst messen (FPS-Anzeige am Handy, z. B. 40 Bewohner),
-  dann entscheiden. Als „Punkt“ weiterleben tun sie ohnehin – die Logik läuft unabhängig vom Bild.
-- *Code schlank halten?* Ja, hilft als Richtschnur (steht jetzt in `CLAUDE.md`): Gestrichenes ganz entfernen, keine
-  Schalter für Abgelehntes, lieber vorhandene Bausteine erweitern als Neues danebenbauen.
-
-**29. Chat (7.12.):** Max: Rückmeldung zu #249 „passt alles“. Gebaut – die neuen Mechaniken aus Teil B:
-- **Farm** (Baumenü → Felder und Vieh; 12 Holz; ersetzt Getreidefeld + Scheune): ein Hof (2 × 2 Rasterfelder) legt beim
-  Setzen auf jedem freien Platz ringsum (4 Seiten + 4 Ecken, Max: „einmal ringsrum“) ein **Feld von 4 × 4 m**
-  (2 × 2 Rasterfelder) an – bis zu **8** (12 × 12 m). Die Vorschau sucht eine Stelle mit möglichst vielen Feldern und
-  zeigt sie gelb („6 von 8 Feldern passen hierher“); ist ringsum gar kein Platz, geht es nicht.
-  Die Felder sind gesperrt (nichts darf darauf gebaut werden), man kann darüber laufen. Bauern säen (6 s je Rasterfeld),
-  das Getreide wächst 600 s (auch nachts), Ernte **3 Getreide je Rasterfeld direkt am Hof** (volle Farm: 96 Getreide je
-  2 Tage), Träger bringen es ins Lager oder direkt an Kochstelle/Bäckerei daneben. **Kein Saatgut, keine Garben** mehr
-  (Waren entfernt; der Hauptzug bringt kein Saatgut mehr mit). Bauern: 1 je 8 Rasterfelder (volle Farm 4).
-  Bauzeit: Hof + 5 s je Rasterfeld. Ställe, Bäckerei, Brauerei, Gasthaus brauchen jetzt die Farm statt des Felds.
-- **Bäckerei** (vorher „Backhaus“): Stufe 1 wie bisher (Handmühle, 2 Getreide + 1 Holz → 3 Brot / 30 s). **Ausbau
-  „Mühle“** (vor der Bäckerei stehen, Knopf; 10 Holz + 6 Stein + 4 Bretter, braucht Zimmerei) → „Bäckerei mit Mühle“:
-  runder Mühlturm mit drehenden Flügeln; die Mühle mahlt am Gebäude 1 Getreide → 1 Mehl je 8 s, gebacken wird
-  **2 Mehl + 1 Holz → 4 Brot / 20 s**, 2 Arbeitsplätze. Mehl ist keine Lagerware (bleibt in der Bäckerei).
-- **Haus-Reihe** (Baumenü → neue Gruppe „Wohnen“): **Unterstand** 4 Plätze (8 Holz) · **Hütte** 5 Plätze (12 Holz + 4 Stein,
-  braucht Holzfällerhütte; schläft besser 0,8, Stimmung +2) · **Fachwerkhaus** 6 Plätze (12 Holz + 8 Stein + 10 Bretter,
-  braucht Zimmerei; Stimmung +5). Jedes direkt baubar **oder** ausbaubar (vor dem Haus stehen, Knopf „… ausbauen → …“):
-  Kosten = Differenz (Unterstand → Hütte 4 Holz + 4 Stein, Hütte → Fachwerkhaus 4 Stein + 10 Bretter). Keine Stufen mehr
-  (vorher Unterstand/Fachwerkhaus mit 3 Stufen à 4/6 Plätze). Belegt wird Fachwerkhaus → Hütte → Unterstand.
-- **Kirche größer:** 6 × 8 m (vorher 4 × 4): Schiff mit Satteldach, Strebepfeiler, warm leuchtende Fenster, Portal,
-  7 m hoher Turm mit Spitzhelm und Kreuz (~10,5 m). Kosten unverändert.
-- Werte-Menü: „Farm: Getreide je Rasterfeld“, „Farm: Wachsen bis reif“, „Bäckerei mit Mühle: s je Backgang“.
-- Test: alle Werte und Abläufe headless geprüft (`tests/farm29.tscn`, 0 Fehler); ein langer Lauf mit Grafik brach
-  ab (Software-Grafik zu langsam) – im echten Spiel also noch nicht über Tage beobachtet.
-- **Lücken:** Die Felder werden nur beim Setzen festgelegt – wird später Platz frei, kommt kein Feld dazu (Farm abreißen
-  gibt es nicht). Alte Spielstände verlieren Getreidefelder und Scheunen. Ertrag/Kosten sind geschätzt – Balance im
-  langen Spiel noch nicht geprüft.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4

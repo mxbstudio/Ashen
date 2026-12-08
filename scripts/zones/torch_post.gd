@@ -205,12 +205,17 @@ func _process(delta: float) -> void:
 		_light.omni_range = r * 1.25 * (1.0 + f * 0.3)
 		_light.light_energy = 1.7 * (1.0 + f)
 		_flame.scale = Vector3(1, 1.0 + f * 2.0, 1) * (r / light_radius_full()) * flame_size()
-		_ring.scale = Vector3(r, 1, r)
+		_ring.scale = _ring_scale(r)
 	# Beschriftung nur 2× pro Sekunde erneuern (spart Leistung)
 	_label_t -= delta
 	if _label_t <= 0.0:
 		_label_t = 0.5
 		_update_label()
+
+
+## Größe des Rings am Boden (Mesh mit 1 m Halbmesser) – folgt dem Lichtkreis.
+func _ring_scale(r: float) -> Vector3:
+	return Vector3(r, 1, r)
 
 
 func _update_visuals() -> void:
