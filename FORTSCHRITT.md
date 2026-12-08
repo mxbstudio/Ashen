@@ -3,7 +3,7 @@
 **Stand (33. Chat, 8.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 33. Chat: **3 min Tag + 2 min Nacht**, **Gegner
 tags defensiv**, Palisaden nur nachts von Belagerern angegriffen (Reparatur bei Tag), Türme treffen Gegner hinter der
 Palisade, **„Helligkeit“** im Werte-Menü. Davor (32. Chat): Feuerstellen im Wabenraster, Palisaden als Sechseck-Seite.
-Als Nächstes: Max testet, dann Skript-Zeit (15,9 ms bei 73 Bewohnern) und Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–31)
+Max zu #268: „passt soweit“. Als Nächstes (34. Chat): **Waben auch im Dorf** (siehe „Nächster Chat“), danach Skript-Zeit und Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–31)
 stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch
 `aschen-v0.6`, spielbar unter `/v06/`).
 
@@ -20,12 +20,28 @@ stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Offen für den 34. Chat:** Max testet #267+ (Tag 3 min / Nacht 2 min, Gegner tags defensiv, Palisaden, Türme,
-„Helligkeit“). Danach: **Skript-Zeit** prüfen (Max am PC: 40+ FPS, 1718×1270, **15,9 ms Skript**, 1142
-Zeichenaufrufe, 73 Bewohner – im 31. Chat waren es ~2,5 ms bei 49 Bewohnern; mit `tests/prof31.tscn` messen, was so
-viel kostet). Außerdem offen: Waben/Palisaden aus #264 (Vorschau-Wabe störend?), Boss-Beute (Rottenführer 25 %, große
-Bosse 50 %) im Spiel prüfen, Gegner, die sich verlaufen? Später: Blender-Modelle (Schildträger, Schleuderer, Brecher,
-Krähe, Rottenführer/Boss; `tools/blender/`).
+**Geplant für den 34. Chat: Waben auch im Dorf** (Max, 8.12., nach #268 „passt soweit“) – wörtlich: „im neuen chat
+möchte ich auch im dorf die hexagons. pro hexagon ein gebäude. man soll jedes gebäude upgraden können, damit das
+hexagon nicht zu leer wird gegen ende. die kanten dienen als wege. auch die häuser sollen in den hexagons schön
+angeordnet werden. die ställe und anderen gebäude sollen das hexagon mit ihren stufen immer weiter ausfüllen und schön
+machen.“ Große Etappe – **vor dem Bauen Entwurf + Fragen an Max** (kurz, mit Empfehlung):
+1. **Wabengröße im Dorf:** gleiches Raster wie draußen (8 m Ecken-Halbmesser, ~166 m²)? Das Dorf (x ±48, z −10,5 … 46)
+   fasst dann nur ~25–30 Waben, minus Kern (Lagerplatz, Ruinen an der Mauer, Weg vom Tor). Reicht das für alle
+   Gebäudearten + Häuser für bis zu 80 Bewohner? Sonst kleinere Waben im Dorf (z. B. 6 m) – passt dann nicht ans Außenraster.
+2. **Häuser:** mehrere Häuser je Wabe (z. B. Stufe 1 = 2 Häuser, bis 6 im Kreis um einen Platz)? Wie viele Bewohner je Stufe?
+3. **Felder, Gärten, Weiden:** eine ganze Wabe je Feld (statt frei aufgezogen)? Was geschieht mit Feldgrößen/Erträgen?
+4. **Stufen:** heute `MAX_LEVEL` 3 (nur manche Gebäude haben Stufen). Wie viele Stufen für alle, was kostet eine Stufe,
+   was bringt sie (mehr Arbeitsplätze/Ertrag/Tiere) – und was kommt sichtbar dazu (Anbauten, Zäune, Tiere, Gärten …)?
+5. **Kanten als Wege:** Bewohner/Träger laufen nur auf den Kanten (Wegnetz = Wabenkanten) oder dürfen auch quer?
+   Die bisherigen Wege (`paths.gd`, Kies/Pflaster) dann entfernen oder auf Kanten beschränken?
+6. **Kern und Sonderfälle:** Lagerplatz, Ruinen, Tor-Weg, Kirche (groß), Wachturm, Festplatz, Friedhof – eigene Waben?
+7. **Alte Spielstände:** Gebäude auf die nächste freie Wabe setzen und überzählige erstatten – oder Neustart nötig?
+- Lücken vorab nennen: Wegsuche/Sperrflächen (`paths.refresh`) müssen neu, Bau-Knöpfe/Vorschau am Handy, Leistung
+  (mehr Deko-Teile je Wabe → `MeshMerge` nutzen), Balance der Ausbaustufen. Vorschlag: in Schritten bauen (1. Raster +
+  ein Gebäude je Wabe, 2. Häuser-Anordnung, 3. Stufen-Ausbau sichtbar, 4. Wege auf Kanten).
+- Danach weiter offen: **Skript-Zeit** (Max am PC: 40+ FPS, 1718×1270, **15,9 ms Skript**, 1142 Zeichenaufrufe,
+  73 Bewohner – im 31. Chat ~2,5 ms bei 49 Bewohnern; mit `tests/prof31.tscn` messen). Max' Test von #268 („passt
+  soweit“). Boss-Beute prüfen, Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss).
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/hex32.tscn` (Waben: Einrasten, gemeinsame Seite, Weg bleibt
   frei, gemeinsame Leben, Speichern/Laden – headless), `tests/show32.tscn` (Bild; Umgebungsvariablen `RA` = Deckkraft
   der Linien, `CW` = Kamerabreite), `tests/prof31.tscn` (Stoppuhr je Skript, Zahl der Meshes).
