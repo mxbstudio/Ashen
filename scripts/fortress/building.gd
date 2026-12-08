@@ -330,13 +330,12 @@ func inn_level() -> int:
 func skill_cat() -> String:
 	match kind:
 		"farm", "garden": return "feld"
-		"cattle", "pigsty", "henhouse": return "vieh"
+		"cattle", "pigsty", "henhouse", "sheepfold": return "vieh"
 		"kitchen", "workshop", "bakery", "brewery", "sawmill", "charcoal", "smelter", "smithy": return "handwerk"
 		"mine", "quarry", "fishpond", "fisherhut", "orepit": return "sammeln"
 		"orchard": return "feld"
 		"herbgarden": return "feld"
 		"tannery": return "handwerk"
-		"sheepfold": return "vieh"
 		"scrapyard": return "holz"
 		"mushroom": return "sammeln"
 	return ""
@@ -893,7 +892,7 @@ func _ready() -> void:
 	_plot.material_override = mat_plot()
 	_plot.position.y = 0.02
 	if kind == "palisade":
-		# 31. Chat: Streifen entlang des Bogens statt Quadrat
+		# Streifen entlang des Stücks statt Quadrat
 		var a := pal_point(0.0)
 		var b := pal_point(1.0)
 		pm.size = Vector2(0.7, a.distance_to(b))
@@ -1594,7 +1593,7 @@ func _advance(dt: float) -> Dictionary:
 			out["made"] = _produce("fisch", dt * work, Config.fisherhut_seconds)
 			if out["made"] > 0:
 				Sfx.play_at("splash", global_position + Vector3(1.5, 0, 0), 0.0, 0.12)
-		"cattle", "pigsty", "henhouse":
+		"cattle", "pigsty", "henhouse", "sheepfold":   # 32. Chat: Schafstall fehlte hier seit dem 28. Chat (kein Stoff)
 			_stall_work(dt * work)
 		"bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "quarry", "tannery", "orchard", "fishpond", "herbgarden":
 			if has_mill():
@@ -2588,29 +2587,30 @@ func outwork_spot(r: Node3D) -> Vector3:
 
 
 # --- Palisade (30./31. Chat, Wunsch Max) -------------------------------------------------------------------
-# 31. Chat: Palisaden stehen nur auf dem vollen Lichtkreis einer Feuerstelle draußen – ein Ring aus pal_n Stücken
-# (je ~2 m Bogen), jedes Stück leicht gebogen. Baustelle wie andere Gebäude (Config.cost_palisade Holz). Gegner und
-# Bewohner kommen nicht hindurch; Gegner, die nicht vorbeikommen, schlagen sich durch (enemy_base._pal_bash).
-# Zerschlagen wird das Stück wieder zur Baustelle (Reparatur: Config.palisade_repair_wood Holz).
+# 32. Chat: Palisaden stehen nur auf den Sechseck-Seiten der Feuerstellen draußen – je Seite pal_n gerade Stücke
+# (~2 m), die zusammen gebaut und beschädigt werden (gemeinsame Leben, siehe palisade_hit). Baustelle wie andere Gebäude
+# (Config.cost_palisade Holz je Stück). Gegner und Bewohner kommen nicht hindurch; Gegner, die nicht vorbeikommen,
+# schlagen sich durch (enemy_base._pal_bash). Zerschlagen wird das Stück wieder zur Baustelle (Reparatur:
+# Config.palisade_repair_wood Holz).
 var pal_hp := 0.0
 var repairing := false
-var pal_c := Vector2.ZERO          # Mitte des Rings (Feuerstelle, x/z wie position)
-var pal_r := 0.0                   # Halbmesser des Rings
-var pal_k := 0                     # Nummer des Stücks im Ring
-var pal_n := 1                     # Stücke im ganzen Ring
+var pal_a := Vector2.ZERO          # Anfang der Sechseck-Seite (x/z wie position)
+var pal_b := Vector2.ZERO          # Ende der Seite
+var pal_k := 0                     # Nummer des Stücks auf der Seite
+var pal_n := 1                     # Stücke der ganzen Seite
 
 
-## Stelle auf dem Bogen dieses Stücks (t = 0 Anfang … 1 Ende), relativ zu position.
+## Stelle auf diesem Stück (t = 0 Anfang … 1 Ende), relativ zu position.
 func pal_point(t: float) -> Vector3:
-	var a := (pal_k + t) * TAU / pal_n
-	return Vector3(pal_c.x + cos(a) * pal_r, 0, pal_c.y + sin(a) * pal_r) - position
+	var p := pal_a.lerp(pal_b, (pal_k + t) / pal_n)
+	return Vector3(p.x, 0, p.y) - position
 
 
-## Rechteck um den Bogen (für Sperrflächen und Wegsuche), etwas Dicke dazu.
+## Rechteck um das Stück (für Sperrflächen und Wegsuche), etwas Dicke dazu.
 func pal_rect() -> Array:
 	var r := [INF, INF, -INF, -INF]
-	for i in 5:
-		var p := pal_point(i / 4.0) + position
+	for i in 2:
+		var p := pal_point(i) + position
 		r = [minf(r[0], p.x), minf(r[1], p.z), maxf(r[2], p.x), maxf(r[3], p.z)]
 	return [r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.3]
 
@@ -2630,30 +2630,29 @@ func _build_palisade() -> void:
 	body.add_to_group("palisades")
 	body.set_meta("palisade", self)
 	_house.add_child(body)
-	# Pfähle dicht an dicht entlang des Bogens (der letzte gehört zum Nachbarstück)
+	# Pfähle dicht an dicht entlang der Seite (leicht versetzt), darüber ein Querriegel
+	var a := pal_point(0.0)
+	var b := pal_point(1.0)
+	var side := Vector3(b.z - a.z, 0, a.x - b.x).normalized() * 0.04
 	var posts := 6
 	for i in posts:
-		_pal_post(pal_point((i + 0.5) / posts) + (pal_point((i + 0.5) / posts) + position - Vector3(pal_c.x, 0, pal_c.y)).normalized() * (0.04 if i % 2 == 0 else -0.04), _pal_stake)
-	# Querriegel und Kollision je halbes Stück (folgen der Krümmung)
-	for h in 2:
-		var a := pal_point(h * 0.5)
-		var b := pal_point(h * 0.5 + 0.5)
-		var mid := (a + b) / 2.0
-		var yaw := atan2(b.x - a.x, b.z - a.z)
-		var len := a.distance_to(b)
-		var bar := _add_box(Vector3(0.1, 0.12, len + 0.05), mid + Vector3(0, 1.2, 0), _pal_band)
-		bar.rotation.y = yaw
-		var cs := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(0.5, 3.0, len + 0.1)
-		cs.shape = box
-		cs.position = mid + Vector3(0, 1.5, 0)
-		cs.rotation.y = yaw
-		body.add_child(cs)
+		_pal_post(pal_point((i + 0.5) / posts) + side * (1 if i % 2 == 0 else -1), _pal_stake)
+	var mid := (a + b) / 2.0
+	var yaw := atan2(b.x - a.x, b.z - a.z)
+	var len := a.distance_to(b)
+	var bar := _add_box(Vector3(0.1, 0.12, len + 0.05), mid + Vector3(0, 1.2, 0), _pal_band)
+	bar.rotation.y = yaw
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.5, 3.0, len + 0.1)
+	cs.shape = box
+	cs.position = mid + Vector3(0, 1.5, 0)
+	cs.rotation.y = yaw
+	body.add_child(cs)
 	MeshMerge.merge(_house)   # 31. Chat: Pfähle -> 2 Zeichenaufrufe
 
 
-## Baustelle der Palisade: zwei Pflöcke an den Enden des Bogens, eine Schnur dazwischen, darüber der Balken.
+## Baustelle der Palisade: zwei Pflöcke an den Enden des Stücks, eine Schnur dazwischen, darüber der Balken.
 func _make_pal_site(wood: Material) -> void:
 	var a := pal_point(0.0)
 	var b := pal_point(1.0)
@@ -2738,10 +2737,18 @@ func _clear_work(amount: float) -> bool:
 	return true
 
 
-## Gegner schlagen zu. true = das Stück ist gerade zerbrochen.
+## Gegner schlagen zu. true = das Stück ist gerade zerbrochen. 32. Chat: Die Seite hält zusammen – jeder Schlag trifft
+## alle fertigen Stücke der Seite, sie brechen also zusammen (Leben je Seite = Config.palisade_hp).
 func palisade_hit(amount: float) -> bool:
 	if not built:
 		return false
+	for b in get_parent().palisade_siblings(self):
+		if b != self and b.built:
+			b._pal_damage(amount)
+	return _pal_damage(amount)
+
+
+func _pal_damage(amount: float) -> bool:
 	pal_hp -= amount
 	if randf() < 0.15:
 		Sfx.play_at("hammer", global_position, -6.0, 0.2)

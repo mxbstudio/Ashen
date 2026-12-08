@@ -150,7 +150,7 @@ func _collect() -> Dictionary:
 			var e: Dictionary = d["fort"]["buildings"].back()
 			e["hp"] = b.pal_hp
 			e["rep"] = b.repairing
-			e["pal"] = [b.pal_c.x, b.pal_c.y, b.pal_r, b.pal_k, b.pal_n]   # 31. Chat: Stück auf dem Ring
+			e["pal"] = [b.pal_a.x, b.pal_a.y, b.pal_b.x, b.pal_b.y, b.pal_k, b.pal_n]   # 32. Chat: Stück einer Sechseck-Seite
 	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
 	for r in fortress.residents:
 		var c: Dictionary = r.carried()
@@ -227,10 +227,17 @@ func _apply_world(d: Dictionary) -> void:
 			rock_nodes[i]._update()
 	var world := get_tree().get_first_node_in_group("world")
 	for e in d.get("fire_pits", []):
+		# 32. Chat: Feuerstellen stehen in Waben – alte rasten in ihre Wabe ein; geht das nicht (besetzt), kommen Stein und
+		# Holz zurück ins Lager
+		var at: Vector3 = fortress.hex_center(Vector3(float(e[0]), 0, float(e[1])))
+		if fortress.pit_blocker(at) != "":
+			fortress.add_good("stein", Config.firepit_stone_cost)
+			fortress.add_good("holz", 1)
+			continue
 		var pit := Node3D.new()
 		pit.set_script(FirePit)
 		world.add_child(pit)
-		pit.global_position = Vector3(float(e[0]), 0, float(e[1]))
+		pit.global_position = at
 		pit.built = true
 		pit.fuel = float(e[2])
 		pit._update_visuals()
@@ -442,13 +449,15 @@ func _apply_buildings(saved) -> void:
 			e["wanted"] = -1
 		var pl = e.get("plots", null)
 		var pal = e.get("pal", null)
-		if str(e["kind"]) == "palisade" and not pal is Array:
-			# 31. Chat: Palisaden auf dem Raster gibt es nicht mehr – das Holz kommt ins Lager zurück
+		if str(e["kind"]) == "palisade" and (not pal is Array or pal.size() != 6):
+			# Palisaden auf dem Raster (bis 30. Chat) bzw. auf dem Lichtkreis (31. Chat) gibt es nicht mehr – das Holz
+			# kommt ins Lager zurück
 			fortress.add_good("holz", Config.cost_palisade if int(e.get("level", 0)) > 0 else float(e.get("input", {}).get("holz", 0.0)))
 			continue
 		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])), str(e.get("ruin", "")),
 				pl.map(func(x): return int(x)) if pl is Array else null,
-				[Vector2(float(pal[0]), float(pal[1])), float(pal[2]), int(pal[3]), int(pal[4])] if pal is Array else null)
+				[Vector2(float(pal[0]), float(pal[1])), Vector2(float(pal[2]), float(pal[3])), int(pal[4]), int(pal[5])]
+				if pal is Array else null)
 		b.repairing = bool(e.get("rep", false))   # 30. Chat: Palisade
 		var lvl := int(e.get("level", 0))
 		if b.is_house(b.kind) or b.kind == "church" or b.kind == "farm":

@@ -1461,7 +1461,7 @@ func _update_solid() -> void:
 		if not b.built or b.kind == "garden" or b.kind == "festground":
 			continue   # darüber kann man laufen
 		if b.kind == "palisade":
-			var pr: Array = b.pal_rect()   # 31. Chat: gebogenes Stück auf dem Ring
+			var pr: Array = b.pal_rect()   # schräges Stück auf einer Sechseck-Seite
 			_solid.append([pr[0] - m, pr[1] - m, pr[2] + m, pr[3] + m])
 			continue
 		var fp: Vector2 = b.footprint() / 2.0
@@ -1673,14 +1673,14 @@ func farm_free_plots(p: Vector3) -> Array:
 
 ## Baustelle anlegen (Material bringen die Träger). ruin_id = Ruine reparieren statt neu bauen.
 ## plots: nur Farm, beim Laden (sonst sucht die Farm selbst die freien Seiten).
-## pal: nur Palisade – [Ringmitte (Vector2), Halbmesser, Stück, Stücke im Ring] (31. Chat).
+## pal: nur Palisade – [Anfang, Ende der Sechseck-Seite (Vector2), Stück, Stücke der Seite] (32. Chat).
 func add_site(kind: String, pos: Vector3, ruin_id := "", plots = null, pal = null) -> Node3D:
 	var b := Node3D.new()
 	b.set_script(BuildingScript)
 	b.kind = kind
 	if pal is Array:
-		b.pal_c = pal[0]
-		b.pal_r = pal[1]
+		b.pal_a = pal[0]
+		b.pal_b = pal[1]
 		b.pal_k = pal[2]
 		b.pal_n = pal[3]
 	if kind == "farm":
@@ -1728,50 +1728,130 @@ func _drop_building(b: Node3D) -> void:
 	b.queue_free()
 
 
-# --- Palisade (30./31. Chat, Wunsch Max) -------------------------------------------------------------------
-# 31. Chat: nur noch auf dem vollen Lichtkreis einer Feuerstelle draußen – je Ring ~2-m-Stücke, gesetzt per Knopf dort,
-# wo der Held auf dem Kreis steht (place_buttons.gd).
-var _palisades := {}               # [Ringmitte gerundet, Stück] -> Palisaden-Stück (Baustelle oder fertig)
+# --- Palisade (30./31./32. Chat, Wunsch Max) -------------------------------------------------------------
+# 32. Chat: Feuerstellen draußen stehen in einem festen Wabenraster (Sechsecke, Ecken auf dem Lichtkreis, eine Seite
+# parallel zur Mauer). Palisaden gibt es nur als ganze Seite eines Sechsecks: je Seite pal_n gerade Stücke (~2 m), die
+# zusammen gebaut, abgerissen und beschädigt werden. Stücke auf Wegen lässt die Seite aus – der Weg bleibt frei.
+var _palisades := {}               # [Seitenmitte gerundet, Stück] -> Palisaden-Stück (Baustelle oder fertig)
 var _pal_solid: Array = []         # Rechtecke der fertigen Stücke – da gehen Bewohner nie hindurch (auch nicht „festgehangen“)
+const HEX_TOP := -16.0             # z der oberen Seite der Wabe vor dem Tor (die Waben liegen in Reihen dahinter)
 
 
-static func _ring_key(c: Vector2, k: int) -> Vector3i:
-	return Vector3i(roundi(c.x * 10.0), roundi(c.y * 10.0), k)
+## Mitte der Wabe, in der p liegt (Weltposition, y = 0).
+static func hex_center(p: Vector3) -> Vector3:
+	var R := Config.firepit_light_radius
+	var z0 := HEX_TOP - R * sqrt(3.0) / 2.0
+	var q := (2.0 / 3.0 * p.x) / R
+	var r := (-p.x / 3.0 + sqrt(3.0) / 3.0 * (p.z - z0)) / R
+	var s := -q - r
+	var rq := roundf(q)
+	var rr := roundf(r)
+	var rs := roundf(s)
+	if absf(rq - q) > absf(rr - r) and absf(rq - q) > absf(rs - s):
+		rq = -rr - rs
+	elif absf(rr - r) > absf(rs - s):
+		rr = -rq - rs
+	return Vector3(R * 1.5 * rq, 0, z0 + R * sqrt(3.0) * (rr + rq / 2.0))
+
+
+## Die sechs Ecken der Wabe um c (x/z).
+static func hex_corners(c: Vector3) -> Array:
+	var out := []
+	for i in 6:
+		var a := TAU * i / 6.0
+		out.append(Vector2(c.x, c.z) + Vector2(cos(a), sin(a)) * Config.firepit_light_radius)
+	return out
+
+
+## Darf in die Wabe mit der Mitte c eine Feuerstelle? "" = ja, sonst der Grund. Nur draußen vor der Mauer.
+func pit_blocker(c: Vector3) -> String:
+	if c.z > -12.5:
+		return "zu nah an der Mauer"
+	if c.x < OUTPOST_MIN.x or c.x > OUTPOST_MAX.x or c.z < OUTPOST_MIN.y:
+		return "zu weit draußen"
+	for pit in get_tree().get_nodes_in_group("fire_pits"):
+		if Vector2(pit.global_position.x - c.x, pit.global_position.z - c.z).length() < 1.0:
+			return "hier steht schon eine Feuerstelle"
+	for t in get_tree().get_nodes_in_group("torches"):
+		if Vector2(t.global_position.x - c.x, t.global_position.z - c.z).length() < 4.0:
+			return "zu nah an einem Fackelpfahl"
+	return ""
+
+
+static func _side_key(side: Array, k: int) -> Vector3i:
+	var m: Vector2 = (side[0] + side[1]) / 2.0
+	return Vector3i(roundi(m.x * 10.0), roundi(m.y * 10.0), k)
 
 
 static func _pal_key(b: Node3D) -> Vector3i:
-	return _ring_key(b.pal_c, b.pal_k)
+	return _side_key([b.pal_a, b.pal_b], b.pal_k)
 
 
-## Auf welchem Palisaden-Ring steht p (Weltposition)? [Ringmitte (lokal), Halbmesser, Stück, Stücke im Ring, Mitte des
-## Stücks (Welt)] – oder [], wenn p nicht nah am vollen Lichtkreis einer Feuerstelle liegt.
-func pal_ring_at(p: Vector3) -> Array:
-	var r := Config.firepit_light_radius
-	var n := maxi(8, roundi(TAU * r / 2.0))
+## Auf welcher Sechseck-Seite einer Feuerstelle steht p (Weltposition)? [Anfang, Ende (x/z), Stücke, Mitte des Stücks
+## je Stück (Welt)] – oder [], wenn p nicht nah an einer Seite liegt.
+func pal_side_at(p: Vector3) -> Array:
 	var best := []
-	var best_d := 1.4                # so weit neben dem Kreis darf der Held stehen
+	var best_d := 1.4                # so weit neben der Linie darf der Held stehen
+	var q := Vector2(p.x, p.z)
 	for pit in get_tree().get_nodes_in_group("fire_pits"):
-		var c3: Vector3 = pit.global_position - global_position
-		var c := Vector2(c3.x, c3.z)
-		var d := Vector2(p.x - global_position.x, p.z - global_position.z) - c
-		if absf(d.length() - r) < best_d:
-			best_d = absf(d.length() - r)
-			var k := posmod(floori(fposmod(d.angle(), TAU) / (TAU / n)), n)
-			var a := (k + 0.5) * TAU / n
-			best = [c, r, k, n, global_position + Vector3(c.x + cos(a) * r, 0, c.y + sin(a) * r)]
+		var cs: Array = hex_corners(pit.global_position)
+		for i in 6:
+			var a: Vector2 = cs[i]
+			var b: Vector2 = cs[(i + 1) % 6]
+			var d := q.distance_to(Geometry2D.get_closest_point_to_segment(q, a, b))
+			if d < best_d:
+				best_d = d
+				if a.x > b.x + 0.01 or (absf(a.x - b.x) <= 0.01 and a.y > b.y):
+					var t := a
+					a = b
+					b = t
+				var n := maxi(1, roundi(a.distance_to(b) / 2.0))
+				var mids := []
+				for k in n:
+					var m := a.lerp(b, (k + 0.5) / n)
+					mids.append(Vector3(m.x, 0, m.y))
+				best = [a, b, n, mids]
 	return best
 
 
-func palisade_on(ring: Array) -> Node3D:
-	if ring.is_empty():
-		return null
-	var b = _palisades.get(_ring_key(ring[0], ring[2]))
-	return b if b != null and is_instance_valid(b) else null
+## Alle Stücke (Baustellen und fertige), die auf dieser Seite stehen.
+func palisade_side(side: Array) -> Array:
+	var out := []
+	if side.is_empty():
+		return out
+	for k in side[2]:
+		var b = _palisades.get(_side_key(side, k))
+		if b != null and is_instance_valid(b):
+			out.append(b)
+	return out
 
 
-## Palisaden-Bauplatz auf einem Ring anlegen (ring wie pal_ring_at).
-func add_palisade(ring: Array) -> Node3D:
-	return add_site("palisade", ring[4] - global_position, "", null, ring.slice(0, 4))
+## Die anderen Stücke derselben Seite (für gemeinsame Leben).
+func palisade_siblings(b: Node3D) -> Array:
+	return palisade_side([b.pal_a, b.pal_b, b.pal_n])
+
+
+## Welche Stücke einer Seite würden gebaut? [Stücke (k), Grund] – Grund "" = geht. Stücke auf Wegen bleiben frei.
+func palisade_plan(side: Array) -> Array:
+	var ks := []
+	var road := false
+	for k in side[2]:
+		var why := palisade_blocker(side[3][k])
+		if why == "hier liegt ein Weg":
+			road = true
+		elif why != "":
+			return [[], why]
+		else:
+			ks.append(k)
+	return [ks, "hier liegt ein Weg" if ks.is_empty() and road else ""]
+
+
+## Palisaden-Bauplätze auf einer ganzen Seite anlegen (ks aus palisade_plan).
+func add_palisade(side: Array, ks: Array) -> Array:
+	var out := []
+	for k in ks:
+		out.append(add_site("palisade", side[3][k], "", null, [side[0], side[1], k, side[2]]))
+	return out
 
 
 ## Ein Stück kam dazu, wurde fertig, zerbrach oder verschwand: Sperrflächen und Wegsuche neu.
@@ -1834,7 +1914,7 @@ func palisade_blocker(p: Vector3) -> String:
 			var a: Array = b.rect()
 			if r[0] < a[2] - 0.01 and r[2] > a[0] + 0.01 and r[1] < a[3] - 0.01 and r[3] > a[1] + 0.01:
 				return "hier ist kein Platz"
-	if paths_out.road_in_rect(r):
+	if paths_out.road_in_rect([lp.x - 0.7, lp.z - 0.7, lp.x + 0.7, lp.z + 0.7]):   # 32. Chat: Lücke ≈ Wegbreite
 		return "hier liegt ein Weg"
 	var q := PhysicsShapeQueryParameters3D.new()
 	var box := BoxShape3D.new()
