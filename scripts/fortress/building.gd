@@ -330,13 +330,12 @@ func inn_level() -> int:
 func skill_cat() -> String:
 	match kind:
 		"farm", "garden": return "feld"
-		"cattle", "pigsty", "henhouse": return "vieh"
+		"cattle", "pigsty", "henhouse", "sheepfold": return "vieh"
 		"kitchen", "workshop", "bakery", "brewery", "sawmill", "charcoal", "smelter", "smithy": return "handwerk"
 		"mine", "quarry", "fishpond", "fisherhut", "orepit": return "sammeln"
 		"orchard": return "feld"
 		"herbgarden": return "feld"
 		"tannery": return "handwerk"
-		"sheepfold": return "vieh"
 		"scrapyard": return "holz"
 		"mushroom": return "sammeln"
 	return ""
@@ -1594,7 +1593,7 @@ func _advance(dt: float) -> Dictionary:
 			out["made"] = _produce("fisch", dt * work, Config.fisherhut_seconds)
 			if out["made"] > 0:
 				Sfx.play_at("splash", global_position + Vector3(1.5, 0, 0), 0.0, 0.12)
-		"cattle", "pigsty", "henhouse":
+		"cattle", "pigsty", "henhouse", "sheepfold":   # 32. Chat: Schafstall fehlte hier seit dem 28. Chat (kein Stoff)
 			_stall_work(dt * work)
 		"bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "quarry", "tannery", "orchard", "fishpond", "herbgarden":
 			if has_mill():

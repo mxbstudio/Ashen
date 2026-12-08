@@ -58,6 +58,11 @@ auch einzeln, Werte wie vorgeschlagen, Licht unverändert, nur draußen, Wege bl
   zu sehen, sobald man 5 Stein hat – falls störend: nur beim Drücken zeigen. Wird eine Feuerstelle entfernt, bleiben ihre
   Palisaden stehen. Wege, die später auf eine fertige Palisade gelegt werden, prüft niemand.
 
+**Nachtrag 32. Chat, Max: „Stoffproduktion geht nicht, Kirche wird nicht fertig“:** Seit dem Verschlanken (28. Chat,
+Weberei gestrichen, Schafe geben Stoff direkt) fehlte der Schafstall in der Arbeits-Schleife der Ställe
+(`building._advance`) – Schäfer arbeiteten, aber es entstand kein Stoff. Behoben; Test `tests/wool32.tscn`: 4 Schafe
+→ 8 Stoff in 2 Tagen, Träger bringen ihn ins Lager (dann auch zur Kirche/zum Festplatz).
+
 **31. Chat (7.12.):** Max zu #255: „Palisadenwall sehr umständlich zu bauen … der Rest ist nice! Aber etwas wenig FPS
 (selbst am PC).“ Gebaut:
 1. **Palisade per Knopf** (`place_buttons.gd`, Taste **P**; der Ring ist im 32. Chat durch Sechseck-Seiten ersetzt). Nach Max' zweitem Wunsch im selben Chat: **nur auf dem vollen
