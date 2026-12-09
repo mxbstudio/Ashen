@@ -33,7 +33,12 @@ Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss
   Bild (30 Suchen/min à ~1 ms, Cache + Budget 1/Bild) bei 6–10 ms Median Process-Zeit (95 %: 20–30 ms). Ohne Wege und
   Hindernisse sucht `route()` gar nicht (Geradeaus-Abkürzung). `AStarGrid2D` bringt daher fast nichts; Gewichte müssten
   alle 2 s nachgezogen werden. Der echte Hotspot ist noch unbekannt (Kandidat: Bewohner-Skripte, z. B. Gruppenabfragen je
-  Wegpunkt) – nächster Schritt: Abschnitte der Bewohner-Logik mit Zeitstempeln messen.
+  Wegpunkt).
+  **Nachmessung (headless, 73 Bewohner):** Bewohner-`_process` gesamt nur ≈ 1,5 ms/Bild (größte Posten: Zustand HOME 0,4,
+  Balken 0,3, Namensschild 0,2). Einzelne Skripte abgeschaltet (an/aus im Wechsel): keins über ±1 ms (Rauschen). Auch bei
+  stillgelegtem ganzem Spielbaum bleiben 7–9 ms – `TIME_PROCESS` (auch im Debug-Overlay „Skripte“) ist offenbar die ganze
+  Bildzeit und enthält mehr als Skripte (Zeichnen/Server-Arbeit?). Headless lässt sich das nicht trennen. **Nächster Schritt:**
+  im echten Browser messen (Overlay um Render-CPU-Zeit ergänzen) – bis dahin keinen Skript-Umbau.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
   2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).
