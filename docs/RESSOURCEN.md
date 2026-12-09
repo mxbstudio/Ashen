@@ -23,7 +23,7 @@
 |---|---|---|
 | [Fantasy Ambient SFX Pack](https://kmontesdev.itch.io/fantasy-ambient-sound-effects-pack-cc0) | CC0 | 2 GB: Hits, Ambience, Foley, Monster, Waffen, Zauber. Ohne Lizenzrisiko, auch im öffentlichen Repo. |
 | [OpenGameArt CC0-Bewegung](https://opengameart.org/content/railgun-cc0-sfx-movement) | CC0 | Schritte auf Holz/Stein/Laub/Kies/Schlamm, Leder/Stoff/Rüstung – für „Metall ist lauter“. |
-| Splice (schon im Spiel) | Splice-Bedingungen | Im Spiel erlaubt (Splice nennt Videospiele ausdrücklich). **Vor Steam:** Samples dürfen nicht einzeln weitergegeben werden – Repo privat stellen oder `sounds/` herausnehmen. |
+| Splice (schon im Spiel, über dein Abo) | Splice-Bedingungen | Im Spiel erlaubt (Splice nennt Videospiele ausdrücklich). **Vor Steam:** Samples dürfen nicht einzeln weitergegeben werden – Repo privat stellen oder `sounds/` herausnehmen. |
 
 ## Grafik / Assets (nur Platzhalter oder Texturen – der Look kommt aus Midjourney/Blender)
 
@@ -54,7 +54,6 @@ Aussortiert für den **jetzigen** Stand von Aschen. Falls sich Richtung, Technik
 | [Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) (ganzes Framework) | MIT | Kollidiert mit dem Ablauf in `CLAUDE.md`. | … mehr Struktur gebraucht wird – einzelne Skills: `adopt` (Bestandsaufnahme), `create-architecture`, `estimate`. |
 | [Top-down Action RPG Template](https://github.com/noidexe/top-down-action-rpg-template) | MIT | Zu einfach. | … ein Quest-System kommt (nur zum Nachschauen). |
 | [Hexagon TileMapLayer](https://github.com/Zehir/godot-hexagon-tile-map-layer) | MIT | Für 2D-TileMaps. | … eine 2D-Übersichtskarte aus Waben entsteht. |
-| ItemVault (Patreon) | kommerziell, kostenpflichtig | Nicht kostenlos. | … Budget da ist und Inventar/Speichern viel Arbeit macht. |
 
 ## Für Steam (später)
 
