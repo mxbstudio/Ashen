@@ -107,6 +107,7 @@ func _on_info_input(event: InputEvent) -> void:
 	# auszuwerten schaltete die Details zweimal um, also gar nicht.
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		_details = not _details
+		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), _details)   # nur mit Details messen
 
 
 func _add_error_line(text: String, is_error := true) -> void:
@@ -135,12 +136,20 @@ func _process(_delta: float) -> void:
 	if _error_count > 0:
 		txt += " · %d Fehler" % _error_count
 	if _details:
-		# 31. Chat (FPS-Suche): wie groß wird gezeichnet, wie lange rechnen die Skripte, wie viele Zeichenaufrufe?
-		# Viel Zeit im Bild, aber wenig für Skripte -> die Grafikkarte bremst (Auflösung senken hilft).
+		# 31. Chat (FPS-Suche): wie groß wird gezeichnet, wie viele Zeichenaufrufe?
+		# 35. Chat: „Bild“ (TIME_PROCESS) ist die ganze Bildzeit der CPU, nicht nur Skripte – darum getrennt:
+		# Physik, Zeichnen (CPU: Bild-Vorbereitung + 3D-Viewport) und GPU. Der Rest von „Bild“ ≈ Skripte und Engine-Arbeit.
+		# GPU zeigt im Browser oft 0 (keine Zeitabfrage), dann hilft nur der Vergleich mit der Auflösung.
 		var vp := get_viewport()
-		txt += "\nBild %d×%d · 3D %d %% · Skripte %.1f ms · Zeichenaufrufe %d" % [vp.size.x, vp.size.y,
-				roundi(vp.scaling_3d_scale * 100.0), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
-				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
+		var rid := vp.get_viewport_rid()
+		var frame := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		var phys := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		var rcpu := RenderingServer.viewport_get_measured_render_time_cpu(rid) + RenderingServer.get_frame_setup_time_cpu()
+		var rgpu := RenderingServer.viewport_get_measured_render_time_gpu(rid)
+		txt += "\nBild %d×%d · 3D %d %% · Zeichenaufrufe %d" % [vp.size.x, vp.size.y,
+				roundi(vp.scaling_3d_scale * 100.0), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
+		txt += "\nBildzeit %.1f ms = Zeichnen CPU %.1f + Rest (Skripte/Engine) %.1f · Physik %.1f · GPU %.1f" % [
+				frame, rcpu, maxf(frame - rcpu, 0.0), phys, rgpu]
 		for k in _watched:
 			txt += "\n%s: %s" % [k, str(_watched[k])]
 	elif _watched.has("Leistungstest"):

@@ -38,7 +38,9 @@ Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss
   Balken 0,3, Namensschild 0,2). Einzelne Skripte abgeschaltet (an/aus im Wechsel): keins über ±1 ms (Rauschen). Auch bei
   stillgelegtem ganzem Spielbaum bleiben 7–9 ms – `TIME_PROCESS` (auch im Debug-Overlay „Skripte“) ist offenbar die ganze
   Bildzeit und enthält mehr als Skripte (Zeichnen/Server-Arbeit?). Headless lässt sich das nicht trennen. **Nächster Schritt:**
-  im echten Browser messen (Overlay um Render-CPU-Zeit ergänzen) – bis dahin keinen Skript-Umbau.
+  im echten Browser messen – **Overlay (Tipp auf die Build-Zeile → Details) zeigt jetzt „Bildzeit = Zeichnen CPU + Rest
+  (Skripte/Engine) · Physik · GPU“** (`debug_overlay.gd`, Messung nur bei offenen Details). Max liest die Werte am PC/Handy
+  ab; bis dahin keinen Skript-Umbau. GPU kann im Browser 0 zeigen.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
   2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).
