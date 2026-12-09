@@ -54,6 +54,7 @@ light_energy = 0.15
 script = ExtResource("2")
 
 [node name="Fire" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.088)
 
 [node name="Fortress" type="Node3D" parent="."]
 script = ExtResource("4")
@@ -67,7 +68,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -12)
 script = ExtResource("25")
 
 [node name="Player" parent="." node_paths=PackedStringArray("camera_rig", "respawn_point") instance=ExtResource("7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7.6)
 camera_rig = NodePath("../CameraRig")
 respawn_point = NodePath("../Fire")
 

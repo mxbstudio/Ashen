@@ -69,7 +69,6 @@ var cost_carts := 10               # Karrenschuppen: je Stufe ein Karren (v0.3)
 # --- Gebäude der Stufe 1 (Etappe 5 der Mauer) ---
 var cost_woodcutter := 6           # Holzfällerhütte: Arbeiter fällen Bäume in der Nähe
 var cost_gatherer := 6             # Sammlerhütte: Arbeiter sammeln Pilze in der Nähe
-var cost_shelter := 8              # Unterstand: Schlafplätze für Bewohner ohne eigenes Haus
 var cost_kitchen := 5              # Kochstelle: kocht Getreide zu Brei
 var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Brei = Essen für 1 Bewohner und Tag)
 var tree_wild_seed := 900.0        # s – im Schnitt so lange, bis ein gefällter Baum von selbst wieder austreibt (3 Tage)
@@ -79,14 +78,17 @@ var tree_regrow := 300.0           # s, bis ein Setzling wieder ein fällbarer B
 var mushroom_farm_factor := 4.0    # Pilzzucht: Pilzstellen um die Hütte wachsen so viel schneller nach (elfter Chat: 3 → 4)
 var mushroom_farm_yield := 5       # Pilzzucht: so viel Nahrung je Stelle (sonst food_per_node = 3)
 var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)
-var shelter_beds := 4              # Schlafplätze je Unterstand
-# Haus-Reihe (29. Chat): Unterstand (4) → Hütte (5) → Fachwerkhaus (6), Ausbau kostet die Differenz
-var cost_cottage := 12             # Hütte: Holz + Stein
-var cost_cottage_stone := 4
-var cottage_beds := 5              # Schlafplätze in der Hütte
-var cottage_mood := 2.0            # Stimmung für die, die in der Hütte wohnen
 var fire_places := 6               # Wohnplätze am Lagerfeuer (15. Chat: Bewohner nach Wohnplätzen statt Ausbaustufe)
-var hut_places := 2                # Wohnplätze je eigenem Haus (ein Paar; Kinder kommen dazu)
+var hut_places := 4                # Wohnplätze je Haus der Wohnwabe (34. Chat, vorher 2 je eigenem Haus; Kinder kommen dazu)
+var house_levels := 5             # Wohnwabe: Stufen (Stufe 1 = 2 Häuser, je Stufe eins mehr)
+var house_fine_level := 4         # ab dieser Stufe Fachwerkhäuser (braucht Bretter, Stimmung + timber_mood)
+var cost_house := 10              # Wohnwabe: Holz für Stufe 1 (Brunnen + 2 Häuser)
+var cost_house_level := 6         # Holz je weitere Stufe (ab Stufe 3 + 3 Stein, ab Fachwerk + 6 Bretter)
+var home_ring := 3.0              # m von der Wabenmitte zu den Häusern (der Platz mit Brunnen liegt innen)
+var deco_ring := 3.9              # m von der Wabenmitte zur Ausstattung der Stufen 2–3
+var farm_yard := 2.3              # m Hof der Farm (innen), die Felder-Keile reichen bis zum Weg
+var hex_road_width := 1.2         # m Rand der Wabe, den Felder und Zäune frei lassen (dort laufen die Wege)
+var hex_cross_cost := 1.8         # Wegsuche: quer durch eine Wabe mit Gebäude kostet so viel mehr (Bewohner laufen auf den Kanten)
 var residents_max := 120           # Sicherheitsgrenze für die Leistung am Handy (getestet: 120 Träger, Ø 67 FPS)
 # --- Stufe 2: Farm (29. Chat, ersetzt Getreidefeld + Scheune; kein Saatgut mehr) ---
 var cost_farm := 12                # Farm: Holz (Hof, Zäune, Pflöcke) – legt bis zu 8 Felder (je 2 × 2 Rasterfelder) an
@@ -151,8 +153,7 @@ var smelter_coal := 2
 var smithy_seconds := 45.0         # Schmiede: s je 1 Eisen + 1 Holzkohle -> 1 Werkzeug
 var smithy_coal := 1
 var tools_target := 10             # Schmiede ruht, wenn so viel Werkzeug im Lager liegt (+1 je 5 Bewohner)
-var timber_beds := 6               # Fachwerkhaus: Betten (29. Chat: keine Stufen mehr)
-var timber_mood := 5.0             # Stimmung für die, die im Fachwerkhaus wohnen
+var timber_mood := 5.0             # Stimmung für die, die in einem Fachwerkhaus wohnen (Wohnwabe ab house_fine_level)
 var cost_sawmill := 10             # Zimmerei: Holz (+ Stein)
 var cost_sawmill_stone := 2
 var cost_charcoal := 6             # Köhlerei: Holz (+ Stein)
@@ -164,10 +165,6 @@ var cost_smelter := 2
 var cost_smithy := 8               # Schmiede: Holz + Stein + Bretter
 var cost_smithy_stone := 6
 var cost_smithy_boards := 6
-var cost_timber := 12              # Fachwerkhaus: Holz + Stein + Bretter (29. Chat: 6 → 12 Holz, Ausbau aus der Hütte = Differenz)
-var cost_timber_stone := 8
-var cost_timber_boards := 10
-var mine_max_z := -6.0             # Mine: muss bis an den Fels unter der Mauer reichen (z kleiner als das)
 var good_cap := 60                 # Lagergrenze für Brot, Bier, Bretter, Holzkohle, Eisenerz, Eisen (je Gut)
 # --- Stufe 6: Vorrat und Textil (Etappe 9 der Mauer). Salz ist der Engpass (haltbare Vorräte). ---
 var spoil_per_day := 0.1           # so viel von Fleisch, Milch und Fisch verdirbt je Tag im Lager (Anteil)
@@ -218,7 +215,7 @@ var cost_festground := 12          # Festplatz: Holz + Bretter + Stoff (Wimpel)
 var cost_festground_boards := 6
 var cost_festground_cloth := 4
 # Palisade (30. Chat, Wunsch Max): als Linie gezogen, je Stück (1 Rasterfeld) eine kleine Baustelle – nur wo festes Licht scheint
-var cost_palisade := 2              # Holz je Stück (~2 m; eine Sechseck-Seite hat 4 Stücke = 8 Holz)
+var cost_palisade := 2              # Holz je Stück (~2 m; eine Sechseck-Seite hat 3 Stücke = 6 Holz)
 var palisade_build_seconds := 4.0   # s Bauarbeit je Stück (Seite: 16 s)
 var palisade_hp := 600.0            # Leben je Sechseck-Seite (32. Chat; alle Stücke der Seite brechen zusammen)
 var palisade_repair_wood := 1       # Holz, um ein zerschlagenes Stück wieder aufzustellen
@@ -319,7 +316,6 @@ var dagger_rock_range := 25.0      # m: ohne Steinzone sucht er einen Felsen so 
 var arrow_detour := 4.0            # m Umweg, den ein Bewohner unterwegs für einen Pfeilhaufen macht (beiläufig einsammeln)
 var arrow_return_at := 10          # eingesammelte Pfeile: ab so vielen bringt er sie extra zum Lagerplatz (sonst nebenbei, elfter Chat)
 var arrows_start := 60             # Pfeile der Vorhut (damit der Turm vor dem Hauptzug nicht leer ist)
-var arrows_old_save := 150         # ältere Spielstände mit Wachturm bekommen einmalig so viele
 var stone_throw_damage := 0.5      # ohne Pfeile: Steinwurf macht so viel vom Schaden …
 var stone_throw_range := 0.6       # … und reicht so weit wie ein Schuss (Anteil)
 var tower_range := 14.0            # m – Wachturm schießt auf Gegner in dieser Nähe
@@ -327,8 +323,8 @@ var tower_damage := 6.0
 var tower_interval := 1.5          # s zwischen zwei Schüssen
 
 # Gebäude-Stufen (v0.2): Stufe 2 und 3 kosten so viel Holz
-var upgrade_cost_2 := 10
-var upgrade_cost_3 := 16
+var upgrade3_stone := 3            # 34. Chat: Stufe 3 (und Wohnwabe ab Stufe 3) kostet zusätzlich so viel Stein
+var house_fine_boards := 6         # Wohnwabe: Bretter für jede Fachwerk-Stufe
 var tower_damage_per_level := 0.5  # Wachturm: +50 % Schaden je Stufe
 var tower_range_per_level := 3.0   # m mehr Reichweite je Stufe
 var tower_interval_per_level := 0.8 # Schussabstand × 0,8 je Stufe (schneller)
@@ -514,6 +510,7 @@ var firepit_stone_cost := 5        # Stein für eine Feuerstelle (dazu 1 Holz al
 var firepit_max_wood := 6          # so viele Scheite passen hinein
 var firepit_seconds_per_wood := 90.0
 var firepit_light_radius := 8.0    # m (dreizehnter Chat: 9 → 8)
+var hex_radius := 6.0             # m Ecken-Halbmesser der Waben drinnen und draußen (34. Chat, vorher 8 = Lichtkreis)
 var firepit_max := 12              # höchstens so viele (32. Chat, Max: mehr als 4; Leistung im Browser: je ein Licht)
 var firepit_refill_below := 0.35   # Bewohner bringen Holz, wenn weniger als 35 % drin sind
 var smart_interval := 5.0          # s – so oft schauen freie Bewohner, was das Lager braucht
@@ -537,15 +534,17 @@ var gate_light_radius := 12.0      # m (dreizehnter Chat: 6 → 9; 30. Chat: 12,
 var resident_hp := 40.0            # Leben eines Bewohners (heilt am Feuer; zuerst 25)
 var resident_heal_per_second := 3.0
 var worker_speed := 2.6            # m/s draußen (Holzfäller/Sammler)
-# --- Wege im Dorf (17. Chat, Wunsch Max: „eine Mischung“) ---
+# --- Wege (17. Chat; 34. Chat: im Dorf entstehen sie von selbst durch Benutzung) ---
 var road_cost := 1                 # Kies: Stein je Wegfeld (2 × 2 m), sofort aus dem Lager, beim Entfernen zurück
 var road_speed_gravel := 0.10      # 23. Chat: Kies – so viel schneller (vorher ein Weg für alles: +15 %)
 var road_cost_paved := 2           # 23. Chat: Pflaster – Stein je Wegfeld
 var road_speed := 0.20             # Pflaster: so viel schneller (23. Chat: 0,15 → 0,20)
 var road_hero := true              # 23. Chat: der Held läuft auf Wegen auch schneller
-var trample_speed := 0.05          # voll ausgetretener Trampelpfad: so viel schneller (Max: +5 %)
-var trample_gain := 0.02           # Abnutzung je gelaufenem Meter auf einem Feld (≈ 25 Durchgänge bis voll)
-var trample_fade := 0.0011         # so viel verblasst je Sekunde (voll → weg in ≈ 3 Tagen ohne Benutzung)
+var trample_speed := 0.05          # Dorf: voll ausgetretener Trampelpfad – so viel schneller (+5 %)
+var trample_gain := 0.02           # Abnutzung je gelaufenem Meter auf einem Feld (2-m-Feld: ≈ 25 Durchgänge bis Trampelpfad)
+var trample_fade := 0.0011         # so viel verblasst je Sekunde (Trampelpfad → weg in ≈ 2 Tagen ohne Benutzung)
+var gravel_wear := 2.0             # ab dieser Abnutzung wird der Trampelpfad zu Kies (≈ 50 Durchgänge); unter 70 % davon wieder Erde
+var trample_max := 3.0             # höchste Abnutzung (Kies hält ohne Benutzung ≈ 4 Tage)
 var path_search := true            # Bewohner suchen sich Wege (A* auf dem Raster) – aus = Luftlinie wie früher
 var path_budget := 1               # höchstens so viele Wegsuchen je Bild (Handy), sonst im nächsten Bild
 var path_min_dist := 6.0           # m – kürzere Gänge gehen immer geradeaus
@@ -765,9 +764,6 @@ var tavern_mood := 4.0             # Gasthaus: Stimmung + (je Stufe), am Lager d
 var starve_damage := 0.5           # Leben pro s ohne jede Sättigung
 # Schlafqualität (elfter Chat, Werte von Max): so schnell füllt der Schlaf die Energie (1 = in einer Nacht ganz voll)
 var sleep_q_home := 1.0            # eigenes Haus
-var sleep_q_timber := 0.9          # Fachwerkhaus
-var sleep_q_cottage := 0.8         # Hütte (29. Chat)
-var sleep_q_shelter := 0.7         # Unterstand
 var sleep_q_fire := 0.5            # am Feuer
 var sleep_fed_bonus := 0.1         # satt ins Bett (Sättigung ≥ 60)
 var sleep_hungry_malus := 0.2      # hungrig ins Bett (Sättigung < 40)
@@ -782,8 +778,6 @@ var drive_social_mood := 3.0       # Stimmung + nach einer Runde am Feuer
 var drive_church_mood := 6.0       # Stimmung + nach einem Kirchgang (Trauer lässt schneller nach)
 var drive_practice := 0.6          # Chance, in der Freizeit zu üben (Fleißige +0,25, Ängstliche −0,2)
 var drive_practice_time := 20.0    # s Üben an der Arbeitsstelle (nur lernen, nichts herstellen)
-var house_wood := 8                # Holz, das ein Bewohner für sein Haus selbst hackt
-var house_build_time := 15.0       # s Bauzeit
 var pantry_max := 2                # so viel Nahrung passt in den eigenen Vorrat (Max: nicht zu viel bunkern; zuerst 6)
 var own_carry := 5                 # so viel trägt man in der Freizeit für sich auf einmal
 var train_seconds_per_level := 120.0 # s Training für eine Kampf-Stufe

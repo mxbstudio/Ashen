@@ -18,6 +18,9 @@ func _ready() -> void:
 	if _data.is_empty():
 		save_game.delete_save()   # kaputter oder alter Stand -> weg damit
 		save_game.enabled = true
+		if save_game.old_layout:   # 34. Chat: Stand von vor den Waben
+			get_tree().create_timer(1.5).timeout.connect(func(): get_tree().call_group("hud", "toast",
+					"Das Dorf steht jetzt in Waben – der alte Spielstand passt nicht mehr, das Spiel beginnt neu."))
 		return
 	var bg := ColorRect.new()
 	bg.color = Color(0, 0, 0, 0.9)
