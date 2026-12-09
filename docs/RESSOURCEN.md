@@ -52,8 +52,29 @@
 | art-bible | siehe oben. |
 | godot-gdscript-patterns (wshobson/agents) | Szenen-Architektur, Signale, State Machines. Lizenz ungeprüft. |
 | art-style-creator / Dark Fantasy Concept Art Style | Stil-Leitfäden für Dark Fantasy. Lizenz ungeprüft. |
-| Godogen (htdt, MIT) | Baut Godot-Projekte von null – für Aschen nicht nötig, nur Referenz. |
-| ~~Fantasy Design System~~ | Ungeeignet: bunt, „premium“ – Gegenteil von Aschen. |
+
+## Passt gerade nicht – im Hinterkopf behalten
+
+Aussortiert für den **jetzigen** Stand von Aschen. Falls sich Richtung, Technik oder Ziel ändert, wieder ansehen.
+
+| Was | Lizenz | Warum gerade nicht | Wieder interessant, wenn … |
+|---|---|---|---|
+| [Lit – 2D Lighting](https://store.godotengine.org/asset/fading-lantern-games/lit-2d-lighting-engine/) | MIT | Nur 2D; Aschen hat eine eigene 3D-Dunkelheits-Maske. | … Aschen auf reines 2D umsteigt oder die Maske an Grenzen stößt (Lichtzahl, weiche Schatten). |
+| Fog-of-War-Shader (godotforums, isometrische Karten) | ungeprüft | Eigene Sichtfeld-Lösung vorhanden. | … ein „erkundet/unerkundet“-Nebel für die Karte kommt („Jede Partie anders“). |
+| [Cat's Souls-like Template](https://github.com/fruitiestpunch/cats-godot4-modular-souls-like-template) | Unlicense / CC0 | Aschen hat eine automatische Skill-Leiste, keinen direkten Souls-Kampf. | … der Kampf direkter/langsamer werden soll (Ausweichen, Block, Ausdauer). |
+| Rogue Gauntlet (arabold) | **ungeprüft** | Lizenz nicht bestätigt; C# statt GDScript. | … Block/Parry oder Item-Identifikation dazukommen – vorher Lizenz prüfen. |
+| 2D-Isometrie-Tilesets (Dark Ruins, Kenney, M-S, monogon) | CC0 | Aschen ist 3D mit eigenen Blender-Modellen. | … Platzhalter, Texturen für Proxy-Meshes oder Karten-Bildschirme gebraucht werden. |
+| [Fantasy Design System](https://github.com/bergside/awesome-design-skills) (Skill) | MIT | Bunt, „premium“ – Gegenteil von Aschen. | … nur die Struktur (UI-Tokens, Zustände) übernommen wird, mit eigener düsterer Palette. |
+| [Godogen](https://github.com/htdt/godogen) (Skill) | MIT | Baut Projekte von null; Aschen gibt es schon. | … ein kleiner Prototyp nebenher (z. B. Look-Test, Spielidee) schnell entstehen soll. |
+| [Claude-Code-Game-Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) (ganzes Framework) | MIT | Kollidiert mit dem Ablauf in `CLAUDE.md`. | … mehr Struktur gebraucht wird – einzelne Skills: `adopt` (Bestandsaufnahme), `create-architecture`, `estimate`. |
+| [Top-down Action RPG Template](https://github.com/noidexe/top-down-action-rpg-template) | MIT | Zu einfach. | … ein Quest-System kommt (nur zum Nachschauen). |
+| [Hexagon TileMapLayer](https://github.com/Zehir/godot-hexagon-tile-map-layer) | MIT | Für 2D-TileMaps. | … eine 2D-Übersichtskarte aus Waben entsteht. |
+| [Skelerealms](https://github.com/SlashScreen/skelerealms) | ungeprüft | Open-World-Framework (Skyrim-artig). | … NPC-Tagesabläufe/Weltzustand groß werden. |
+| [Expresso Inventory System](https://docsearch.algolia.com/mcp/docs/repo/expressobits/inventory-system) | ungeprüft | Eher Survival/Crafting, Multiplayer. | … Crafting dazukommt. |
+| ItemVault (Patreon) | kommerziell, kostenpflichtig | Nicht kostenlos. | … Budget da ist und Inventar/Speichern viel Arbeit macht. |
+| [Diablo/RE4-Rasterinventar](https://martin-senges.itch.io/diablo-resident-evil-4-style-inventory-system-godot-4) | kostenpflichtig (ab 10 $) | Nicht kostenlos. | … ein Diablo-Rasterinventar (Gegenstände mit Größe) gewünscht ist. |
+| Endless (MIfeanyi), Takinho-Template | **GPL** | Nicht für einen Steam-Verkauf (GPL verlangt offenen Quellcode). | … nur zum Lernen ansehen, nichts kopieren. |
+| Source of Mana (Grafik), „Isometric medieval“ (cloth62) | **CC-BY-SA** | Rechtlich unklar für kommerzielle Spiele. | … nur als Stil-Referenz. |
 
 ## Für Steam (später)
 
