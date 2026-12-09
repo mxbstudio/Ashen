@@ -13,6 +13,13 @@ var boss_defeated := false         # für den Speicherstand
 
 
 func _ready() -> void:
+	# 35. Chat: Look-Testraum statt Spiel – Web: Adresse mit `?raum`, sonst Startoption `-- --raum`
+	var raum := OS.get_cmdline_user_args().has("--raum")
+	if OS.has_feature("web"):
+		raum = JavaScriptBridge.eval("new URLSearchParams(location.search).has('raum')", true) == true
+	if raum:
+		get_tree().change_scene_to_file.call_deferred("res://scenes/look_testraum.tscn")
+		return
 	player.died.connect(_on_player_died)
 	fortress.fire_out.connect(_on_fire_out)
 	siege.siege_ended.connect(_on_siege_ended)

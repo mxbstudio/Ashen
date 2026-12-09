@@ -2,7 +2,9 @@
 ## Kante, Fackellicht, Schatten – mit der echten Spielkamera (CameraRig). Gebaut wird alles hier im Code, die
 ## Texturen sind Platzhalter (Rauschen); später kommen die Illustrationen aus assets/tiles/ an dieselben Stellen
 ## (`_mat` → albedo_texture). Starten: `godot --path . scenes/look_testraum.tscn` oder im Editor F6.
-## Steuerung: Pfeiltasten/WASD bewegen den Helden, Q/E schalten Kante und Schatten.
+## Steuerung: Pfeiltasten oder Maus/Finger gedrückt halten (Richtung = vom Bildschirmmittelpunkt weg). Drei Knöpfe
+## unten schalten Kante, Schatten und Fackellicht aus (Leistung vergleichen: FPS steht oben links).
+## Im Web-Build erreichbar über `…/Ashen/?raum` (main.gd).
 extends Node3D
 
 const WALL_H := 3.0                # m, siehe docs/ASSET_PIPELINE.md
@@ -13,6 +15,7 @@ var rig: Node3D
 var bm: BlenderModel
 var _outline: ShaderMaterial
 var _sun: DirectionalLight3D
+var _torch_light: OmniLight3D
 var _mats := {}
 
 
@@ -37,6 +40,19 @@ func _ready() -> void:
 	rig = load("res://scripts/camera_rig.gd").new()
 	rig.target = hero
 	add_child(rig)
+	var ui := CanvasLayer.new()
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 12)
+	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	for b in [["Kante", _toggle_outline], ["Schatten", _toggle_shadow], ["Fackel", _toggle_torch]]:
+		var btn := Button.new()
+		btn.text = b[0]
+		btn.custom_minimum_size = Vector2(150, 90)
+		btn.pressed.connect(b[1])
+		row.add_child(btn)
+	ui.add_child(row)
+	add_child(ui)
 
 
 func _build_room() -> void:
@@ -150,6 +166,7 @@ func _torch(p: Vector3) -> void:
 	l.shadow_enabled = true
 	l.position = p + Vector3(0, 1.9, 0)
 	add_child(l)
+	_torch_light = l
 
 
 func _make_hero() -> void:
@@ -167,6 +184,10 @@ func _make_hero() -> void:
 
 func _process(delta: float) -> void:
 	var v := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	var vp := get_viewport()
+	var m := vp.get_mouse_position()
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and m.y < vp.get_visible_rect().size.y - 130.0:
+		v = ((m - vp.get_visible_rect().size / 2.0) / 120.0).limit_length(1.0)
 	var d: Vector3 = rig.screen_to_ground(v)
 	hero.position += d * 4.0 * delta
 	if d.length() > 0.1:
@@ -174,14 +195,17 @@ func _process(delta: float) -> void:
 	bm.update(delta, d.length() * 4.0, 4.0)
 
 
-func _unhandled_key_input(e: InputEvent) -> void:
-	var k := e as InputEventKey
-	if k == null or not k.pressed or k.echo:
-		return
-	if k.keycode == KEY_Q:
-		_outline.set_shader_parameter("width", 0.0 if _outline.get_shader_parameter("width") != 0.0 else 0.035)
-	elif k.keycode == KEY_E:
-		_sun.shadow_enabled = not _sun.shadow_enabled
+func _toggle_outline() -> void:
+	_outline.set_shader_parameter("width", 0.0 if _outline.get_shader_parameter("width") != 0.0 else 0.035)
+
+
+func _toggle_shadow() -> void:
+	_sun.shadow_enabled = not _sun.shadow_enabled
+	_torch_light.shadow_enabled = _sun.shadow_enabled
+
+
+func _toggle_torch() -> void:
+	_torch_light.visible = not _torch_light.visible
 
 
 func _box(size: Vector3, tint: Color, seed_i: int) -> MeshInstance3D:

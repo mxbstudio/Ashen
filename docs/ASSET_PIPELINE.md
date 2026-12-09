@@ -24,11 +24,20 @@ Ziel: gemalter Look in echter 3D-Welt (Skill `iso-2d-in-3d-game-pipeline`). Dies
 4. Per „Project from View“ aus **derselben Kamera** zurück aufs Proxy projizieren, `.glb` nach `assets/…`.
 5. In Godot: Alpha-Scissor-Material, Kollision aus dem Proxy.
 
+## Erste Bildvorlagen (`docs/vorlagen/`, erzeugt mit `vorlage.py -- out module`)
+Je Modul ein transparentes 1024-px-Bild aus der Spielkamera (der Ausschnitt steht im Dateinamen, Boden 13 m, Wand 8 m):
+`vorlage_boden_13m.png`, `vorlage_wand_150_8m.png`, `…_210_8m.png`, `…_270_8m.png`. **Wand = drei Bilder**, weil die drei
+Rückwand-Richtungen (Kanten-Normale 150°/210°/270°) aus der Kamera verschieden aussehen – 150° steht fast kantig zur
+Kamera, 210° fast frontal, 270° schräg. Eine Illustration lässt sich nicht einfach spiegeln/drehen; die Bilder sollten
+**dieselbe Stein-Art** zeigen (feste `--sref`) und werden je Richtung neu gemalt oder aus einem Wandbild verzerrt.
+Midjourney-Prompt-Vorschlag: Vorlage als Bildreferenz (`--iw`), „dark fantasy ruined stone wall, hand painted,
+desaturated, no perspective change, isolated on plain background“, Winkel bleibt durch die Vorlage.
+
 ## Testraum
 `scenes/look_testraum.tscn` (`scripts/look_testraum.gd`): 7 Waben, Wände auf der Rückseite, Säulen, Fackel (Licht mit
-Schatten), Fässer, Kiste, Knochen, Held mit **Kante** (`shaders/outline.gdshader`). Pfeiltasten bewegen, **Q** Kante
-an/aus, **E** Schatten an/aus. Texturen sind **Rauschen als Platzhalter**. Starten im Editor mit F6 oder
-`godot --path . scenes/look_testraum.tscn`.
+Schatten), Fässer, Kiste, Knochen, Held mit **Kante** (`shaders/outline.gdshader`). Texturen sind **Rauschen als Platzhalter**. Starten im Editor mit F6 oder
+`godot --path . scenes/look_testraum.tscn`. **Im Web-Build:** Adresse `…/Ashen/?raum` (main.gd). Bedienung per Finger:
+halten = laufen; unten Knöpfe **Kante / Schatten / Fackel** zum Vergleichen der Leistung (FPS oben links).
 
 ## Grenzen (offen)
 - Projektion stimmt nur aus **diesem** Blickwinkel; Kamera drehen geht nicht (Rückseiten verzerrt).
