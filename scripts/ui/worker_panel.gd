@@ -294,7 +294,7 @@ func _people() -> Control:
 		if r.house:
 			needs.append("Haus (Vorrat %d)" % int(r.pantry))
 		elif not r.is_child():
-			needs.append("kein Haus (%d/%d Holz)" % [r.house_wood, Config.house_wood])
+			needs.append("kein Haus (Wohnwabe bauen oder ausbauen)")
 		if r.is_patrol():
 			var miss: String = r.patrol_missing()
 			needs.append("Patrouille: " + ("Speer und Bogen" if miss == "" else "es fehlt " + miss))

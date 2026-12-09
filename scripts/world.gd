@@ -7,6 +7,7 @@
 ##   z = -13,5 … -116 : das Gebiet draußen (96 m breit; 21. Chat: vorher 60 m breit und bis -92)
 extends Node3D
 
+const FIRE_POS := Vector3(0, 0, 5.088)   # 34. Chat (Max): Lagerfeuer in einer Wabe mit vollem Ring leerer Waben (Festring) – auch in main.tscn (Fire, Held)
 const FORT_HALF := 12.0            # alter Festungskern (Gebäude, Häuser) – x und z von -12 bis +12
 const GATE_WIDTH := 6.0            # großer Durchgang
 const WALL_Z := -12.0              # Mitte der Mauer
@@ -146,7 +147,7 @@ func _make_ground() -> void:
 	_ground(Vector3(0, 0, (camp_min + CAMP_MAX_Z) / 2.0), Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - camp_min),
 			Color(0.21, 0.19, 0.16))
 	# der alte Festungskern rund ums Feuer: etwas heller – 20. Chat: mit weichem Rand statt harter Kanten (Max: „Vierecke“)
-	_spot(Vector3(0, 0.005, 1), Vector2(FORT_HALF * 2 + 8, FORT_HALF * 2 + 4), Color(0.25, 0.22, 0.18), 0.4, 0.3, 7.0)
+	_spot(FIRE_POS + Vector3(0, 0.005, 1), Vector2(FORT_HALF * 2 + 8, FORT_HALF * 2 + 4), Color(0.25, 0.22, 0.18), 0.4, 0.3, 7.0)
 	# Flecken, damit man Bewegung sieht – 20. Chat: weiche, ausfransende Flecken statt dunkler Rechtecke
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
@@ -445,9 +446,10 @@ func _make_water() -> void:
 
 
 const RUINS := [
-	{"id": "lager", "name": "Ruine: altes Lager", "pos": Vector3(-20, 0, -8.0), "size": Vector3(6, 2.2, 3.5)},
-	{"id": "schmiede", "name": "Ruine: Schmiede", "pos": Vector3(21, 0, -8.0), "size": Vector3(4.5, 1.8, 3.5)},
-	{"id": "wachhaus", "name": "Ruine: Wachhaus", "pos": Vector3(13, 0, -8.2), "size": Vector3(3.5, 2.6, 3.0)},
+	# 34. Chat: in den Randwaben an der Mauer (Schwerpunkt der halben Wabe), das Wachhaus auf einer Wabenecke
+	{"id": "lager", "name": "Ruine: altes Lager", "pos": Vector3(-27, 0, -8.2), "size": Vector3(6, 2.2, 3.5)},
+	{"id": "schmiede", "name": "Ruine: Schmiede", "pos": Vector3(27, 0, -8.2), "size": Vector3(4.5, 1.8, 3.5)},
+	{"id": "wachhaus", "name": "Ruine: Wachhaus", "pos": Vector3(12, 0, -5.3), "size": Vector3(3.0, 2.6, 3.0)},
 ]
 
 

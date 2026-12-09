@@ -6,12 +6,25 @@
 > Lizenz nochmal ansehen; fremde Skills (`SKILL.md`) vor dem Installieren lesen.
 > Grundsatz aus `CLAUDE.md`: Code schlank halten – lieber Ideen übernehmen als ganze Systeme danebenbauen.
 
+## Claudes Bewertung (9.12., Stand: Wabendorf fertig)
+
+| Rang | Was | Wofür | Aufwand / Limit |
+|---|---|---|---|
+| 1 | **art-bible-Skill** | Vor den nächsten Blender-Modellen (Schildträger, Schleuderer, Brecher, Krähe, Boss) Palette, Licht und Silhouetten einmal festlegen – zusammen mit `iso-2d-in-3d-game-pipeline`. Verhindert, dass jedes Modell anders aussieht. | gering (Skill lesen + einmal ausfüllen) |
+| 2 | **Flow-Field-Idee** (aus Hex Strategy Map) | Für die **Skript-Zeit** (15,9 ms bei 73 Bewohnern): Alle Gegner laufen zum Tor bzw. ins Dorf – ein gemeinsames Feld statt einer Wegsuche je Gegner. Nur die Idee, kein Code übernehmen. **Vorher messen**: Die Bewohner nutzen eine eigene A*-Suche in GDScript (`paths._astar`); Godots eingebautes `AStarGrid2D` (C++) ist dafür vermutlich schneller und braucht gar kein fremdes Repo. | mittel, erst nach Messung |
+| 3 | **Lootie / Inventory Forge** | Vorlage für **„Runen neu gestalten“** und Boss-Beute (Gewichte, Seltenheit). Erst sinnvoll, wenn Max entschieden hat, wie die Runen künftig sein sollen. | gering (nur nachlesen) |
+| 4 | **CC0-Schritte** (OpenGameArt) | Schritte auf Kies/Erde/Holz passen gut zu den **Trampelpfaden und Kieswegen** im Wabendorf. Max lädt die Dateien selbst herunter (kein Zugriff aus dem Container nötig). | gering |
+| – | GodotSteam, Querformat | Erst kurz vor Steam. Das Querformat ist aber eine große Etappe und sollte früh eingeplant werden. | später |
+
+**Nicht mehr nötig:** HexGrid und Hex Strategy Map als Bibliothek – das Raster gibt es schon (`scripts/fortress/hex.gd`).
+Universal Inventory System ist für Aschen zu groß (Lootie reicht).
+
 ## Passt jetzt (offene Etappen)
 
 | Was | Lizenz | Wofür in Aschen |
 |---|---|---|
-| [Hex Strategy Map Free](https://store.godotengine.org/asset/javier-islas/hex-strategy-map/) | MIT | **Waben im Dorf** (34. Chat): Hex-Koordinaten, Wegsuche, Flow Fields (viele Bewohner/Gegner), Speichern; später „Jede Partie anders“ (prozedurale Karte). Nur die Logik nehmen – die Darstellung ist 2D und davon getrennt. |
-| [HexGrid (David-Bambi)](https://godotengine.org/asset-library/asset/5586) | MIT | Schlanke Alternative: axiale/Würfel-Koordinaten, Nachbarn, Ringe, Linien. Passt zu „Code schlank“. |
+| [Hex Strategy Map Free](https://store.godotengine.org/asset/javier-islas/hex-strategy-map/) | MIT | Waben im Dorf sind fertig (`hex.gd`). Noch interessant: Flow Fields (viele Bewohner/Gegner), später „Jede Partie anders“ (prozedurale Karte). |
+| [HexGrid (David-Bambi)](https://godotengine.org/asset-library/asset/5586) | MIT | Nicht mehr nötig – eigenes Raster in `hex.gd`. |
 | [Universal Inventory System](https://store.godotengine.org/asset/includespark/universal-inventory-system/) | MIT | Vorlage für **„Runen neu gestalten“**: Affix-Pool, Item-Tooltips, Itemisierung (Diablo-Beute). |
 | [Inventory Forge](https://github.com/Menkos/inventory-forge) | MIT | Loot-Tables mit Gewichtung, Seltenheitsstufen, Untertabellen (Boss-Beute, Drops). |
 | [Lootie](https://github.com/ninetailsrabbit/Lootie) | MIT | Nur Loot-Table-Logik – falls die beiden oben zu viel sind. |

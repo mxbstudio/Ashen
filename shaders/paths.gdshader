@@ -1,5 +1,5 @@
-// Wege und Trampelpfade im Dorf (17. Chat). Eine Fläche über dem ganzen Baugebiet, eine kleine Textur:
-// rot = gebauter Weg (0/1), grün = Trampelpfad (0 … 1), blau = Pflaster statt Kies (23. Chat). Die weiche Abtastung + Schwelle rundet die Ecken der
+// Wege (17. Chat). Eine Fläche über dem ganzen Baugebiet, eine kleine Textur: rot = Weg (0/1), grün = Trampelpfad
+// (0 … 1, nur im Dorf), blau = Pflaster statt Kies (23. Chat). Die weiche Abtastung + Schwelle rundet die Ecken der
 // Rasterfelder ab, sodass verbundene Felder wie ein Weg aussehen. Beleuchtet wie der Boden (Dunkelheit wirkt).
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back, specular_disabled;

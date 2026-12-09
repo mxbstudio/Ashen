@@ -8,7 +8,9 @@ extends Node
 const PATH := "user://mauer_spielstand.json"
 const SmallTorch := preload("res://scripts/zones/small_torch.gd")
 const FirePit := preload("res://scripts/zones/fire_pit.gd")
-const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mit Namen); 1 wird noch gelesen
+const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mit Namen)
+const LAYOUT := 35                  # 34. Chat: Dorf in Waben (35 = Feuer mit Festring) – ältere Stände passen nicht mehr (Neustart)
+var old_layout := false             # read() hat einen Stand vor den Waben gefunden
 
 @export var player: Node3D
 @export var fortress: Node3D
@@ -20,7 +22,6 @@ var finished := false              # Spiel zu Ende (Sieg/Niederlage) -> nichts m
 var _timer := 0.0
 
 
-var _old_armor_orders := 0       # Rüstungs-Bestellungen aus älteren Spielständen (werden zu Ausrüstung)
 
 func _ready() -> void:
 	add_to_group("save")
@@ -86,6 +87,7 @@ func _collect() -> Dictionary:
 		p = player.on_tower.work_spot()
 	var d := {
 		"version": VERSION,
+		"layout": LAYOUT,
 		"time": play_time,
 		"player": {
 			"pos": [p.x, p.z], "health": player.health,
@@ -107,13 +109,11 @@ func _collect() -> Dictionary:
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "burials": fortress.burials, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
-			"huts": fortress.huts.map(func(h): return h.built),
-			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),
+			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # Häuser entstehen mit den Wohnwaben
 			"buildings": [],
-			"paths": fortress.paths.save_data(),   # Wege + Trampelpfade (17. Chat)
+			"paths": fortress.paths.save_data(),   # 34. Chat: Abnutzung im Dorf (Trampelpfade, Kies)
 			"paths_out": fortress.paths_out.save_data(),   # 23. Chat: Wege vor der Mauer
-			# Pfeile (neunter Chat): liegen gebliebene Pfeile; "arrows" = Stand kennt schon Pfeile
-			"arrows": 1,
+			# Pfeile (neunter Chat): liegen gebliebene Pfeile
 			"gear_drops": get_tree().get_nodes_in_group("gear_drops").filter(func(p): return not p.is_queued_for_deletion() and p.good() != "").map(
 					func(p): return [p.global_position.x, p.global_position.z, p.good()]),
 			"arrow_piles": get_tree().get_nodes_in_group("arrow_piles").filter(func(p): return not p.is_queued_for_deletion()).map(
@@ -140,10 +140,9 @@ func _collect() -> Dictionary:
 	for b in fortress.buildings:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
-				"progress": b.progress, "ruin": b.ruin_id, "v": 2})
+				"progress": b.progress, "ruin": b.ruin_id})
 		if b.is_field():
 			var e: Dictionary = d["fort"]["buildings"].back()
-			e["plots"] = b.plots.duplicate()
 			e["cell_state"] = b.cell_state.duplicate()
 			e["cell_t"] = b.cell_t.duplicate()
 		if b.kind == "palisade":
@@ -172,7 +171,10 @@ func read() -> Dictionary:
 		return {}
 	var d = JSON.parse_string(f.get_as_text())
 	f.close()
-	if typeof(d) != TYPE_DICTIONARY or not int(d.get("version", 0)) in [1, VERSION]:
+	if typeof(d) != TYPE_DICTIONARY or int(d.get("version", 0)) != VERSION:
+		return {}
+	if int(d.get("layout", 0)) < LAYOUT:
+		old_layout = true
 		return {}
 	return d
 
@@ -183,7 +185,7 @@ func summary(d: Dictionary) -> String:
 	var pl: Dictionary = d.get("player", {})
 	var fo: Dictionary = d.get("fort", {})
 	return "Spielzeit %d:%02d · Helden-Stufe %d · %d Bewohner · %d Holz" % [t / 60, t % 60,
-			int(pl.get("level", 1)), fo.get("residents", []).size(), int(fo.get("stock", {}).get("holz", fo.get("wood", 0)))]
+			int(pl.get("level", 1)), fo.get("residents", []).size(), int(fo.get("stock", {}).get("holz", 0))]
 
 
 ## Den gespeicherten Stand ins laufende Spiel übernehmen.
@@ -229,7 +231,7 @@ func _apply_world(d: Dictionary) -> void:
 	for e in d.get("fire_pits", []):
 		# 32. Chat: Feuerstellen stehen in Waben – alte rasten in ihre Wabe ein; geht das nicht (besetzt), kommen Stein und
 		# Holz zurück ins Lager
-		var at: Vector3 = fortress.hex_center(Vector3(float(e[0]), 0, float(e[1])))
+		var at: Vector3 = Hex.center(Vector3(float(e[0]), 0, float(e[1])))
 		if fortress.pit_blocker(at) != "":
 			fortress.add_good("stein", Config.firepit_stone_cost)
 			fortress.add_good("holz", 1)
@@ -274,24 +276,18 @@ func _apply_world(d: Dictionary) -> void:
 
 
 func _apply_fortress(f: Dictionary) -> void:
-	if f.has("stock"):
-		var st := {}
-		var saved: Dictionary = f["stock"]
-		for k in saved:
-			st[str(k)] = float(saved[k])
-		fortress.stock = st
-	else:   # alter Stand (vor Etappe 2): nur Holz, Nahrung, Stein
-		fortress.stock = {}
-		fortress.wood = float(f.get("wood", 0.0))
-		fortress.food = float(f.get("food", 0.0))
-		fortress.stone = float(f.get("stone", 0.0))
+	var st := {}
+	var saved: Dictionary = f.get("stock", {})
+	for k in saved:
+		st[str(k)] = float(saved[k])
+	fortress.stock = st
 	fortress.tool_wear = float(f.get("tool_wear", 0.0))
 	fortress.bows = int(f.get("bows", 0))
 	fortress._burn_acc = float(f.get("burn", 0.0))
 	fortress._eat_acc = float(f.get("eat", 0.0))
 	fortress._starve_acc = float(f.get("starve", 0.0))
 	fortress._survivor_acc = float(f.get("survivor", 0.0))
-	fortress.troops_arrived = int(f.get("troops", fortress.TROOPS.size()))   # ältere Stände: alle Trupps sind schon da
+	fortress.troops_arrived = int(f.get("troops", fortress.TROOPS.size()))
 	fortress.unlocked.clear()
 	for k in f.get("unlocked", []):
 		fortress.unlocked[str(k)] = true
@@ -299,31 +295,21 @@ func _apply_fortress(f: Dictionary) -> void:
 	for k in f.get("seen_goods", []):
 		fortress.seen_goods[str(k)] = true
 	fortress._unlock_init = false   # beim nächsten Prüfen still nachtragen (alte Spielstände: alles, was schon steht)
-	# Tiere (Etappe 7): ältere Stände bekommen die Tiere der Trupps, die schon angekommen sind
 	fortress.herd = {}
-	if f.has("herd"):
-		for k in f["herd"]:
-			fortress.herd[str(k)] = int(f["herd"][k])
-	else:
-		for i in range(1, mini(fortress.troops_arrived, fortress.TROOPS.size())):
-			var an: Dictionary = fortress.TROOPS[i].get("animals", {})
-			for k in an:
-				fortress.herd[k] = fortress.herd.get(k, 0) + int(an[k])
+	for k in f.get("herd", {}):
+		fortress.herd[str(k)] = int(f["herd"][k])
 	fortress.sheep_came = bool(f.get("sheep_came", false))
 	var fe: Array = f.get("feast", [false, 0.0, 0.0, 0])   # Stufe 8: Dorffest
 	fortress.feast_planned = bool(fe[0])
 	fortress.feast_t = float(fe[1])
 	fortress.feast_cool = float(fe[2])
 	fortress.feasts_held = int(fe[3])
-	# Fokus-Matrix und Mindestwerte; ältere Stände hatten einen Vorrang-Knopf -> diese Achse ganz nach außen
+	# Fokus-Matrix und Mindestwerte
 	var fo: Dictionary = f.get("focus", {})
 	fortress.reset_focus()
 	for k in fo:
 		if fortress.focus.has(k):
 			fortress.focus[k] = clampf(float(fo[k]), 0.0, 1.0)
-	var old_p := str(f.get("priority", ""))
-	if fo.is_empty() and fortress.focus.has(old_p):
-		fortress.focus[old_p] = 1.0
 	var mi: Dictionary = f.get("minimum", {})
 	for k in mi:
 		if fortress.minimum.has(k):
@@ -335,54 +321,36 @@ func _apply_fortress(f: Dictionary) -> void:
 			if o.has("word") and RuneData.WORDS.has(str(o["word"])):
 				go["word"] = str(o["word"])
 			fortress.gear_orders.append(go)
-	_old_armor_orders = int(f.get("armor_orders", 0))   # Stand vor den Ausrüstungsplätzen (achter Chat)
 	_apply_buildings(f.get("buildings", []))
 	fortress.paths.load_data(f.get("paths", {}))
 	fortress.paths_out.load_data(f.get("paths_out", {}))
 	fortress.house_animals()
-	# Bewohner: v2 mit Name/Eigenschaften/Stimmung, v1 nur mit Leben
+	# Bewohner mit Name, Eigenschaften, Stimmung
 	var list: Array = f.get("residents", [])
-	var with_identity := not list.is_empty() and typeof(list[0]) == TYPE_DICTIONARY
-	if with_identity:
-		for r in fortress.residents:
-			r.queue_free()
-		fortress.residents.clear()
-		for e in list:
-			var a := randf() * TAU
-			fortress._add_resident(Vector3(cos(a), 0, sin(a)) * 3.5, e)
-	else:
-		while fortress.residents.size() > list.size():
-			var r: Node3D = fortress.residents.pop_back()
-			r.queue_free()
-		while fortress.residents.size() < list.size():
-			var a := randf() * TAU
-			fortress._add_resident(Vector3(cos(a), 0, sin(a)) * 3.5)
-		for i in list.size():
-			fortress.residents[i].hp = float(list[i])
+	for r in fortress.residents:
+		r.queue_free()
+	fortress.residents.clear()
+	for e in list:
+		var a := randf() * TAU
+		fortress._add_resident(fortress.FIRE_POS + Vector3(cos(a), 0, sin(a)) * 3.5, e)
 	# Häuser (v0.4) und wer darin wohnt
 	fortress.day = int(f.get("day", 1))
 	fortress.day_time = float(f.get("day_time", 0.0))
 	fortress._last_phase = fortress.phase()
-	var hb: Array = f.get("huts", [])
-	for i in mini(hb.size(), fortress.huts.size()):
-		if bool(hb[i]):
-			fortress.huts[i].built = true
-			fortress.huts[i]._build_visual()
 	var hg: Array = f.get("hut_gardens", [])
 	for i in mini(hg.size(), fortress.huts.size()):
-		if bool(hg[i][0]) and fortress.huts[i].built:
+		if bool(hg[i][0]):
 			fortress.huts[i].veg = float(hg[i][1])
 			fortress.huts[i].make_garden()
-	if with_identity:
-		for h in fortress.huts:
-			h.residents.clear()
-		for i in mini(list.size(), fortress.residents.size()):
-			var hi := int(list[i].get("house", -1))
-			if hi >= 0 and hi < fortress.huts.size():
-				fortress.residents[i].house = fortress.huts[hi]
-				fortress.huts[hi].move_in(fortress.residents[i])
-		for h in fortress.huts:
-			h.update_label()
+	for h in fortress.huts:
+		h.residents.clear()
+	for i in mini(list.size(), fortress.residents.size()):
+		var hi := int(list[i].get("house", -1))
+		if hi >= 0 and hi < fortress.huts.size():
+			fortress.residents[i].house = fortress.huts[hi]
+			fortress.huts[hi].move_in(fortress.residents[i])
+	for h in fortress.huts:
+		h.update_label()
 	fortress.graves = f.get("graves", [])
 	fortress.burials = f.get("burials", [])
 	fortress.update_graves()
@@ -395,7 +363,7 @@ func _apply_fortress(f: Dictionary) -> void:
 	var jobs: Dictionary = f.get("zone_jobs", {})
 	for k in jobs:
 		fortress.zone_jobs[k] = int(jobs[k])
-	# Pfeile (neunter Chat): liegen gebliebene wieder hinlegen; ältere Stände mit Wachturm bekommen einmalig welche
+	# Pfeile (neunter Chat): liegen gebliebene wieder hinlegen
 	for p in get_tree().get_nodes_in_group("arrow_piles"):
 		p.queue_free()
 	for p in get_tree().get_nodes_in_group("gear_drops"):
@@ -410,65 +378,19 @@ func _apply_fortress(f: Dictionary) -> void:
 	for e in f.get("arrow_piles", []):
 		if float(e[2]) >= 1.0:
 			fortress.add_arrow_pile(Vector3(float(e[0]), 0, float(e[1])), float(e[2]))
-	if not f.has("arrows") and fortress.has_built("tower") and fortress.amount("pfeile") < Config.arrows_old_save:
-		fortress.add_good("pfeile", Config.arrows_old_save - fortress.amount("pfeile"))
 	fortress._assign_jobs()
 
 
-## Alte Stände (bis Etappe 3): feste Gebäude, gespeichert nach Namen. Gebaute kommen an ihren alten Platz.
-const OLD_BUILDINGS := {"Storehouse": ["storehouse", Vector3(-7, 0, 6)], "Scrapyard": ["scrapyard", Vector3(7, 0, 6)],
-		"Mushroom": ["mushroom", Vector3(-7, 0, -5)], "Workshop": ["workshop", Vector3(0, 0, 8.5)],
-		"Carts": ["carts", Vector3(7.5, 0, -0.5)], "Tavern": ["tavern", Vector3(-7.5, 0, 0.5)],
-		"Tower": ["tower", Vector3(6, 0, -8)]}
-
-
-func _apply_buildings(saved) -> void:
-	var list := []
-	if typeof(saved) == TYPE_DICTIONARY:
-		for n in saved:
-			var e = saved[n]
-			var lvl := int(e[0]) if typeof(e) == TYPE_ARRAY else int(e)
-			if lvl <= 0 or not OLD_BUILDINGS.has(n):
-				continue
-			var o: Array = OLD_BUILDINGS[n]
-			list.append({"kind": o[0], "x": o[1].x, "z": o[1].z, "level": lvl,
-					"wanted": e[1] if typeof(e) == TYPE_ARRAY else -1,
-					"output": e[2] if typeof(e) == TYPE_ARRAY and e.size() >= 4 else {},
-					"input": e[3] if typeof(e) == TYPE_ARRAY and e.size() >= 4 else {}})
-	elif typeof(saved) == TYPE_ARRAY:
-		list = saved
+func _apply_buildings(list: Array) -> void:
 	for e in list:
-		if str(e.get("kind", "")) in ["field", "barn"]:
-			continue   # 29. Chat: Getreidefeld und Scheune gibt es nicht mehr (Farm)
-		if str(e.get("kind", "")) == "smithy":
-			# 23. Chat: die Schmiede ist jetzt die Werkstatt ab Stufe 2 – alte Schmiede = Werkstatt Stufe 2 (bzw. 3)
-			e = e.duplicate()
-			e["kind"] = "workshop"
-			if int(e.get("level", 0)) > 0:
-				e["level"] = mini(int(e["level"]) + 1, 3)
-			e["wanted"] = -1
-		var pl = e.get("plots", null)
 		var pal = e.get("pal", null)
-		if str(e["kind"]) == "palisade" and (not pal is Array or pal.size() != 6):
-			# Palisaden auf dem Raster (bis 30. Chat) bzw. auf dem Lichtkreis (31. Chat) gibt es nicht mehr – das Holz
-			# kommt ins Lager zurück
-			fortress.add_good("holz", Config.cost_palisade if int(e.get("level", 0)) > 0 else float(e.get("input", {}).get("holz", 0.0)))
-			continue
 		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])), str(e.get("ruin", "")),
-				pl.map(func(x): return int(x)) if pl is Array else null,
 				[Vector2(float(pal[0]), float(pal[1])), Vector2(float(pal[2]), float(pal[3])), int(pal[4]), int(pal[5])]
 				if pal is Array else null)
 		b.repairing = bool(e.get("rep", false))   # 30. Chat: Palisade
-		var lvl := int(e.get("level", 0))
-		if b.is_house(b.kind) or b.kind == "church" or b.kind == "farm":
-			lvl = mini(lvl, 1)   # 29. Chat: Häuser haben keine Stufen mehr
-		elif b.kind == "bakery":
-			lvl = mini(lvl, 2)
-		for i in lvl:
+		for i in mini(int(e.get("level", 0)), b.max_level()):
 			b.improve()
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()
-		if b.kind == "outpost" and int(e.get("v", 1)) < 2:
-			b.wanted = b.capacity()   # 16. Chat: früher passte nur 1 Turmwache hinauf, jetzt 3 – alte Stände einmal auffüllen
 		b.progress = float(e.get("progress", 0.0))
 		if b.kind == "palisade" and b.built:
 			b.pal_hp = float(e.get("hp", Config.palisade_hp))
@@ -490,7 +412,7 @@ func _apply_buildings(saved) -> void:
 
 
 func _apply_player(p: Dictionary) -> void:
-	var pos: Array = p.get("pos", [0.0, 2.5])
+	var pos: Array = p.get("pos", [0.0, 7.6])
 	player.global_position = Vector3(float(pos[0]), 0, float(pos[1]))
 	# 32. Chat: steckte der Held im Spalt zwischen Mauer und Ruine fest, steht er wieder davor
 	for r in fortress.WorldScript.RUINS:
@@ -503,18 +425,9 @@ func _apply_player(p: Dictionary) -> void:
 	player.xp = int(p.get("xp", 0))
 	player.level = int(p.get("level", 1))
 	player.gear = {}
-	if p.has("gear"):
-		for s in p["gear"]:
-			if GearData.DEFS.has(str(s)):
-				player.gear[str(s)] = true
-	else:
-		# ältere Stände: Helm, Kettenhemd, Schild -> Helm, Kettenhemd, Beinschienen (Plätze Kopf, Torso, Beine)
-		var old := ["kopf", "torso", "beine"]
-		var n := int(p.get("armor", 0))
-		for i in mini(n, 3):
-			player.gear[old[i]] = true
-		for i in range(n, mini(n + _old_armor_orders, 3)):
-			fortress.gear_orders.append({"slot": old[i], "made": i - n < int(fortress.amount("ruestung"))})
+	for s in p.get("gear", []):
+		if GearData.DEFS.has(str(s)):
+			player.gear[str(s)] = true
 	# Runen (zehnter Chat)
 	player.runes = {}
 	var ru: Dictionary = p.get("runes", {})

@@ -1,11 +1,15 @@
 # Aschen – Fortschritt
 
-**Stand (33. Chat, 8.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 33. Chat: **3 min Tag + 2 min Nacht**, **Gegner
-tags defensiv**, Palisaden nur nachts von Belagerern angegriffen (Reparatur bei Tag), Türme treffen Gegner hinter der
-Palisade, **„Helligkeit“** im Werte-Menü. Davor (32. Chat): Feuerstellen im Wabenraster, Palisaden als Sechseck-Seite.
-Max zu #268: „passt soweit“. Als Nächstes (34. Chat): **Waben auch im Dorf** (siehe „Nächster Chat“), danach Skript-Zeit und Blender-Modelle. Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–31)
-stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch
-`aschen-v0.6`, spielbar unter `/v06/`).
+**Stand (34. Chat, 8.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 34. Chat: **Waben auch im Dorf** – ein Gebäude je
+Wabe, alle Waben 6 m (drinnen und draußen, bis an die Mauer), jedes Gebäude hat Stufen und füllt damit seine Wabe,
+**Wohnwaben** (2–6 Häuser im Kreis), **Lagerfeuer mit Festring** (6 freie Waben), **Wege wachsen durch Benutzung**
+(Trampelpfad → Kies). **Alte Spielstände starten neu.**
+**Hinweis (9.12.):** PR #42 mit dem Wabendorf war nicht gemergt; danach liefen #43/#44 (Skill, Ressourcen) nach `main`,
+und der Web-Build zeigte wieder das alte Dorf. Im Branch `ccr-eaf7e24e-qf59fw` ist beides zusammengeführt – **diesen
+PR mergen** (enthält #42, der dann geschlossen werden kann).
+Davor (33. Chat): 3 min Tag + 2 min Nacht, Gegner tags defensiv, Palisaden nur nachts angegriffen, „Helligkeit“.
+Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–33) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei
+Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
 
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
@@ -20,96 +24,70 @@ stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei Bedarf lesen. v0.6
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
 ## Nächster Chat
-**Geplant für den 34. Chat: Waben auch im Dorf** (Max, 8.12., nach #268 „passt soweit“) – wörtlich: „im neuen chat
-möchte ich auch im dorf die hexagons. pro hexagon ein gebäude. man soll jedes gebäude upgraden können, damit das
-hexagon nicht zu leer wird gegen ende. die kanten dienen als wege. auch die häuser sollen in den hexagons schön
-angeordnet werden. die ställe und anderen gebäude sollen das hexagon mit ihren stufen immer weiter ausfüllen und schön
-machen.“ Große Etappe – **vor dem Bauen Entwurf + Fragen an Max** (kurz, mit Empfehlung):
-1. **Wabengröße im Dorf:** gleiches Raster wie draußen (8 m Ecken-Halbmesser, ~166 m²)? Das Dorf (x ±48, z −10,5 … 46)
-   fasst dann nur ~25–30 Waben, minus Kern (Lagerplatz, Ruinen an der Mauer, Weg vom Tor). Reicht das für alle
-   Gebäudearten + Häuser für bis zu 80 Bewohner? Sonst kleinere Waben im Dorf (z. B. 6 m) – passt dann nicht ans Außenraster.
-2. **Häuser:** mehrere Häuser je Wabe (z. B. Stufe 1 = 2 Häuser, bis 6 im Kreis um einen Platz)? Wie viele Bewohner je Stufe?
-3. **Felder, Gärten, Weiden:** eine ganze Wabe je Feld (statt frei aufgezogen)? Was geschieht mit Feldgrößen/Erträgen?
-4. **Stufen:** heute `MAX_LEVEL` 3 (nur manche Gebäude haben Stufen). Wie viele Stufen für alle, was kostet eine Stufe,
-   was bringt sie (mehr Arbeitsplätze/Ertrag/Tiere) – und was kommt sichtbar dazu (Anbauten, Zäune, Tiere, Gärten …)?
-5. **Kanten als Wege:** Bewohner/Träger laufen nur auf den Kanten (Wegnetz = Wabenkanten) oder dürfen auch quer?
-   Die bisherigen Wege (`paths.gd`, Kies/Pflaster) dann entfernen oder auf Kanten beschränken?
-6. **Kern und Sonderfälle:** Lagerplatz, Ruinen, Tor-Weg, Kirche (groß), Wachturm, Festplatz, Friedhof – eigene Waben?
-7. **Alte Spielstände:** Gebäude auf die nächste freie Wabe setzen und überzählige erstatten – oder Neustart nötig?
-- Lücken vorab nennen: Wegsuche/Sperrflächen (`paths.refresh`) müssen neu, Bau-Knöpfe/Vorschau am Handy, Leistung
-  (mehr Deko-Teile je Wabe → `MeshMerge` nutzen), Balance der Ausbaustufen. Vorschlag: in Schritten bauen (1. Raster +
-  ein Gebäude je Wabe, 2. Häuser-Anordnung, 3. Stufen-Ausbau sichtbar, 4. Wege auf Kanten).
-- Danach weiter offen: **Skript-Zeit** (Max am PC: 40+ FPS, 1718×1270, **15,9 ms Skript**, 1142 Zeichenaufrufe,
-  73 Bewohner – im 31. Chat ~2,5 ms bei 49 Bewohnern; mit `tests/prof31.tscn` messen). Max' Test von #268 („passt
-  soweit“). Boss-Beute prüfen, Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss).
-- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/hex32.tscn` (Waben: Einrasten, gemeinsame Seite, Weg bleibt
-  frei, gemeinsame Leben, Speichern/Laden – headless), `tests/show32.tscn` (Bild; Umgebungsvariablen `RA` = Deckkraft
-  der Linien, `CW` = Kamerabreite), `tests/prof31.tscn` (Stoppuhr je Skript, Zahl der Meshes).
-  Bilder: `xvfb-run` + Lavapipe (`VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`).
+**Geplant für den 35. Chat:** Max' Test der Dorf-Waben (Build aus dem 34. Chat) – was passt, was fehlt (Wabengröße,
+Stufen-Kosten, Deko, Wege). Danach weiter offen: **Skript-Zeit** (Max am PC: 15,9 ms Skript bei 73 Bewohnern –
+mit `tests/prof31.tscn` messen; die Kanten-Wege machen die Wegsuche etwas teurer), Boss-Beute prüfen,
+Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss).
+- Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
+  Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
+  2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).
+  Bilder: `xvfb-run` + Lavapipe (`VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json`), für helle Bilder `Config.brightness = 0.9`.
   Wichtig in Testszenen: `process_mode = ALWAYS` und `get_tree().paused = false` (das Weiterspielen-Fenster pausiert),
   alten Spielstand vorher löschen. Ganze Spielszene mit Software-Grafik ~7 FPS – lange Läufe headless.
-  Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release); nach neuen `class_name`-Skripten erst `--import`. **Achtung:** fehlende `Config.xxx` meldet der
-  Ladetest nicht – dafür kurz per Python alle `Config.xxx` gegen `config.gd` prüfen.
+  Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release); nach neuen `class_name`-Skripten erst `--import`.
+  **Achtung:** fehlende `Config.xxx` meldet der Ladetest nicht – dafür kurz per Python alle `Config.xxx` gegen
+  `config.gd` prüfen.
 
-
-**33. Chat (8.12.): Max' sechs Punkte zu #265** („ruckelt, zu dunkel, Palisaden dauernd angegriffen/repariert,
-Türme schießen nicht hinter die Palisade, Nacht so lang wie Tag, tags Gegner sehr defensiv“). Max' Antworten: FPS
-passen gerade (siehe oben), dunkel „überall“, Palisaden nur Belagerer nachts + Reparatur nur tags, Türme ja,
-**3 min Tag + 2 min Nacht**, Gegner tags gar nicht angreifen.
-1. **Tag/Nacht** (`config.gd`): Tag bleibt 300 s, `work_share` 0,7 → **0,55** (165 s), `free_share` 0,2 → **0,15**
-   (45 s), `dawn_share` 0,07 → **0,05** (15 s), Nachtruhe 30 → **75 s**. Hell (Nacht-Anteil < 0,5) = **180 s**, dunkel =
-   **120 s**. Gebäude-Erträge je Tag bleiben gleich (laufen in der Arbeitszeit schneller); Sammeln, Bauen und Tragen
-   haben ~21 % weniger Arbeitszeit. Essen je Tag unverändert, Schlaf länger. Belagerung beginnt mit der Nachtruhe.
-2. **Gegner tags defensiv** (`enemy_base.day_calm/_calm_think`): solange es hell ist, greifen Gegner nicht an, jagen
-   keine Bewohner, schlagen nicht zu. Sie weichen vor Held und Bewohnern draußen bis **16 m** (`day_calm_distance`)
-   zurück, lieber nach Norden, und meiden Licht. Wer getroffen wird, ist gereizt (wie bisher, steckt Nachbarn an) und
-   wehrt sich. Ausgenommen: Belagerer, Eindringlinge, Bosse. Krähen fliegen am Tag davon, Lichtfresser lassen los.
-   **Keine Raubzüge auf Fackeln am Tag** (`raid_speed_day` gestrichen).
-3. **Palisaden** (`enemy_base._pal_ready`): zuschlagen nur **Belagerer und nur nachts**; alle anderen weichen aus.
-   **Reparatur erst bei hellem Tag** (`building.has_site_work`, Anzeige „Reparatur erst bei Tag“).
-4. **Türme** (`building._spots`, `enemy_base.bashing/threatens`): Ursache war Sicht, nicht die Palisade (Pfeile fliegen
-   frei): Gegner direkt hinter der Palisade stehen knapp außerhalb des Lichts. Jetzt gilt, wer an einer Palisade
-   zuschlägt, als Bedrohung und als gesehen, wenn er bis 1,5 m außerhalb eines festen Lichtkreises steht (Wachturm im
-   Dorf und Turmwachen draußen).
-5. **Helligkeit** (`Config.brightness` **0,25**, Werte-Menü „Helligkeit“ ganz oben, 0 = wie bis #266): hellt die
-   Dunkelheits-Maske überall gleichmäßig auf. Nur Bild – Sicht-Regeln (wer wen sieht) bleiben gleich.
-6. **Ruckeln:** nichts geändert (Max: FPS passen gerade).
-- Test `tests/day33.tscn` (headless): 180 s hell, Gegner weicht am Tag zurück und verletzt nicht, nach Treffer gereizt,
-  Palisade: nachts nur Belagerer, tags niemand – 0 Fehler.
-- **Lücken:** Gegner, die tags zurückweichen, können sich am Kartenrand sammeln und kommen nachts gesammelt. Am Tag
-  verletzt nichts mehr – auch nicht beim Holzfällen draußen; das macht den Tag deutlich sicherer (evtl. Wahnsinn/Sicht
-  als Gefahr am Tag übrig). Belagerer, die vor dem Morgen noch da sind, greifen bis zum Rückzug weiter an. Die Helligkeit
-  hebt auch die Dunkelheit hinter dem Helden etwas an (Gegner dort bleiben trotzdem unsichtbar).
-
-**32. Chat (8.12.): Feuerstellen als Sechsecke** (Max' Wunsch und Antworten: Ecken auf dem Lichtkreis, festes Raster,
-auch einzeln, Werte wie vorgeschlagen, Licht unverändert, nur draußen, Wege bleiben frei, Fackelpfähle bleiben rund).
-1. **Wabenraster draußen** (`fortress.hex_center/hex_corners/pit_blocker`): Sechsecke mit 8 m Ecken-Halbmesser
-   (= `firepit_light_radius`), Seite 8 m, Mitten 13,9 m auseinander, eine Seite parallel zur Mauer; die Wabe vor dem Tor
-   hat ihre Mitte bei x = 0, ihre obere Seite bei z = −16 (`HEX_TOP`). Die Feuerstelle rastet in die Wabe vor dem Helden
-   ein; eine **schwache helle Vorschau** zeigt die Wabe, solange dort gebaut werden kann. Nicht: in besetzte Waben, Mitte
-   zu nah an der Mauer (z > −12,5), außerhalb der Karte, < 4 m an einem Fackelpfahl. Höchstzahl **4 → 12**.
-2. **Linien statt Kreis** (`fire_pit.hex_mesh`): schmale Linie (0,14 m) innen am Sechseck-Rand, Deckkraft wie vorher
-   der Kreis (`range_ring_alpha` 0,06), bleibt gleich groß und auch sichtbar, wenn das Feuer aus ist. Licht, Sicht,
-   Dunkelheit unverändert rund.
-3. **Palisade = ganze Seite** (`fortress.pal_side_at/palisade_side/palisade_plan/add_palisade`, `building.pal_a/pal_b`):
-   Held auf eine Seite stellen (±1,4 m) → Knopf „Palisade, 8 Holz“ setzt **4 gerade Stücke à 2 m** (je 2 Holz, 4 s Bau),
-   nochmal drücken nimmt die ganze Seite weg (fertige Stücke +1 Holz je Stück). Gemeinsame Seite zweier Waben = eine
-   Palisade. **Wege bleiben frei**: Stücke auf einem Weg (draußen) lässt die Seite aus (Lücke 2–4 m). Andere Gründe
-   (Mauer, vor dem Tor, Gebäude) sperren die ganze Seite. **Leben 600 je Seite**: jeder Schlag trifft alle fertigen
-   Stücke der Seite, sie brechen zusammen; Reparatur 1 Holz je Stück. Werte-Menü „Palisade: Leben je Seite“.
-4. **Alte Spielstände:** Feuerstellen rasten in ihre Wabe ein; ist sie besetzt/an der Mauer, kommen 5 Stein + 1 Holz
-   zurück. Ring-Palisaden (31. Chat) verschwinden, ihr Holz kommt ins Lager.
-- Test: `tests/hex32.tscn` 0 Fehler; Bild mit kräftigen und normalen Linien angesehen.
-- **Lücken:** Die Wabe vor dem Tor kann ihre obere Seite nicht bekommen („vor dem Tor muss der Weg frei bleiben“),
-  Waben an der Mauer verlieren die mauernahen Seiten. Ecken der Waben liegen genau am Rand des Lichts (dort etwas
-  dunkler). Ein voll umbauter Ring sperrt Bewohner aus – kein Hinweis eingebaut. Die Vorschau-Wabe ist draußen fast immer
-  zu sehen, sobald man 5 Stein hat – falls störend: nur beim Drücken zeigen. Wird eine Feuerstelle entfernt, bleiben ihre
-  Palisaden stehen. Wege, die später auf eine fertige Palisade gelegt werden, prüft niemand.
-
-**Nachtrag 32. Chat, Max: „Stoffproduktion geht nicht, Kirche wird nicht fertig“:** Seit dem Verschlanken (28. Chat,
-Weberei gestrichen, Schafe geben Stoff direkt) fehlte der Schafstall in der Arbeits-Schleife der Ställe
-(`building._advance`) – Schäfer arbeiteten, aber es entstand kein Stoff. Behoben; Test `tests/wool32.tscn`: 4 Schafe
-→ 8 Stoff in 2 Tagen, Träger bringen ihn ins Lager (dann auch zur Kirche/zum Festplatz).
+**34. Chat (8.12.): Waben im Dorf** (Max' Antworten: alle Waben 6 m, auch draußen; Wohnwabe wie vorgeschlagen;
+Felder/Ställe füllen die ganze Wabe; 3 Stufen für alle, 5 für die Wohnwabe; Kanten = Kieswege; Kern wie vorgeschlagen;
+Neustart; „die Waben müssen bis an die Kante der großen Mauer reichen – außen und innen“).
+1. **Raster** (`hex.gd`, neu, `class_name Hex`): Sechsecke mit **6 m** Ecken-Halbmesser (`Config.hex_radius`), eine Seite
+   parallel zur Mauer, Spalten 9 m auseinander, die Spalte x = 0 geht durchs Tor. Drinnen und draußen reicht das Raster
+   bis an die Mauer: drinnen haben die Spalten x = ±9, ±27, ±45 dort **halbe Randwaben** (Mitte auf der Mauerseite),
+   die anderen (auch die Tor-Spalte) liegen mit einer ganzen Seite an. Draußen (Feuerstellen, Palisaden) halbe Randwaben
+   bei x = 0, ±18, ±36.
+2. **Ein Gebäude je Wabe** (`fortress.place_blocker/place_pos`): rastet in die Wabe ein (Randwabe: in die Hälfte).
+   **Kern (Nachtrag Max: „Start-Lagerfeuer in ein Hexagon und einen kompletten Kreis an leeren Hexagons drumherum,
+   dort soll später das Fest stattfinden“):** Das **Lagerfeuer steht 5 m weiter südlich** (`world.FIRE_POS` z = 5,09,
+   vorher 0 – sonst passt der Ring nicht vor die Mauer) in einer eigenen Wabe, die **6 Waben drumherum bleiben frei**
+   (`fortress.is_ring_hex`; die nördliche ist zugleich der Torplatz). Lagerplatz (+Torverstärkung) in der Randwabe
+   rechts neben dem Tor, Übungsplatz, Wehrgang-Baustelle und Gräber in der links. **Ruinen** liegen in den Randwaben
+   x = ±27, das Wachhaus auf der Ecke (12, −5,3). **Wachtürme stehen auf Ecken** (3 m Abstand, nicht im Tor-Weg).
+   Wohnhäuser, Farm und Kirche brauchen eine ganze Wabe; Mine und Steinbruch nur in Waben an der Mauer.
+   Frei: 30 ganze Waben + Randwaben.
+3. **Wohnwabe** (`"house"`, ersetzt Unterstand/Hütte/Fachwerkhaus und die festen Hüttenplätze): Brunnen in der Mitte,
+   Stufe 1–5 = **2 / 3 / 4 / 5 / 6 Häuser** im Kreis, Tür zum Brunnen, Garten dahinter; **4 Erwachsene je Haus**
+   (`hut_places` 2 → 4), Kinder dazu. Ab Stufe 4 alle Häuser **Fachwerk** (+Stimmung, braucht Zimmerei).
+   Kosten: Bau **10 Holz**, je Stufe **6 Holz**, ab Stufe 3 +3 Stein, ab 4 +6 Bretter. Bewohner bauen sich kein eigenes
+   Haus mehr; Neue ziehen in freie Plätze, Paare zusammen.
+4. **Stufen für alle** (`building.can_improve/improve_cost`): 3 Stufen für jedes Dorf-Gebäude. Stufe 2 kostet den
+   Baupreis, Stufe 3 das 1,5-Fache + **3 Stein** (`upgrade3_stone`). Sichtbar je Stufe (`building._build_deco`):
+   Stufe 2 zwei passende Anbauten (Holzstapel, Fässer, Säcke, Karren …), Stufe 3 vier + Zaun und Laterne.
+   **Farm:** Felder als Keile um den Hof, **2 / 4 / 6 Keile** (8/16/24 Beete). **Ställe:** Pferch wächst (1,8/2,6/3,3 m).
+5. **Wege wachsen durch Benutzung** (`paths.gd`; Nachtrag Max: Kies von Anfang an „gar nicht gut“): wo Bewohner
+   laufen, nutzt sich der Boden ab (`trample_gain` 0,02 je m): nach ≈ 25 Durchgängen eines 2-m-Feldes ein
+   **Trampelpfad** (+5 %), ab Abnutzung **2,0** (≈ 50 Durchgänge, `gravel_wear`) **Kies** (+10 %). Ungenutzt verblasst
+   es (`trample_fade` 0,0011/s): Trampelpfad in ≈ 2 Tagen, Kies (höchstens 3,0, `trample_max`) wird nach ≈ 4 Tagen
+   wieder Erde (unter 70 % von `gravel_wear`). Quer durch eine Wabe mit Gebäude kostet die Wegsuche das **1,8-Fache**
+   (`hex_cross_cost`, ab 1,6 m von der Kante) – Bewohner laufen lieber auf den Kanten, dort entstehen die Wege. Feuer und
+   Festring sind frei begehbar. **Wege malen gibt es im Dorf nicht mehr**; draußen malt man weiter Kies/Pflaster.
+6. **Baumenü:** zeigt beim Setzen alle Waben (frei = Linie, belegt = rot), Pfeiltasten springen eine Wabe weiter.
+7. **Alte Spielstände** (`save_game.LAYOUT` 35): werden nicht geladen, gelöscht, Hinweis „Das Dorf steht jetzt in
+   Waben …“. Damit sind die Umrechnungen alter Stände in `save_game.gd` entfallen (alte Gebäude-Namen, Häuser,
+   Vorrat, Tiere, Rüstung, Pfeile, Bewohner ohne Namen; `arrows_old_save` gestrichen).
+- **Geänderte Werte:** `hex_radius` 6 (draußen vorher 8), Palisade je Seite **3 Stücke = 6 Holz** (vorher 4 = 8),
+  `hut_places` 4, neu `house_levels` 5, `house_fine_level` 4, `cost_house` 10, `cost_house_level` 6,
+  `house_fine_boards` 6, `upgrade3_stone` 3, `hex_road_width` 1,2 (Rand, den Felder frei lassen),
+  `hex_cross_cost` 1,8, `gravel_wear` 2,0, `trample_max` 3,0. Gestrichen: Unterstand, Hütte, Fachwerkhaus (+ ihre
+  Kosten/Betten/Schlafwerte), `house_wood`, `mine_max_z`, `upgrade_cost_2/3`, `arrows_old_save`.
+- Test: `tests/t.tscn` 0 Fehler (2 Spieltage, 9 von 10 Bewohnern im Haus, 2 Gärten, Speichern/Laden 6/6 Häuser);
+  Bilder angesehen.
+- **Lücken:** Das Licht der Feuerstellen draußen bleibt rund mit 8 m – größer als die 6-m-Wabe (Nachbarwaben bekommen
+  Licht ab). Für 80 Bewohner braucht es ~4 volle Wohnwaben (+6 am Feuer). Bewohner *bevorzugen* die Kanten (Kosten),
+  sie werden nicht gezwungen – kurze Gänge (< 6 m) gehen weiter geradeaus. Mit wenigen Bewohnern entstehen Wege
+  langsam (nach 4 Spieltagen mit ~10 Bewohnern nur die Hauptwege). Draußen gibt es keine Trampelpfade (nur gemalte Wege).
+  Der Festring ist nur frei – noch kein Fest darin. Gräber ohne Friedhof stehen eng in der Randwabe links vom Tor.
+  Die Deko-Teile je Stufe sind einfache Klötzchen (später Blender). Skript-Zeit und Handy-Leistung nicht neu gemessen.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4
@@ -212,10 +190,12 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 
 **Noch offen:**
 - **Ressourcen-Vorrat** (Max, 9.12.): `docs/RESSOURCEN.md` – kostenlose Repos, Skills, Klänge, Assets (MIT/CC0) und
-  Steam-Hinweise. Nur Vorrat, nichts eingebaut; bei passenden Etappen ansprechen (z. B. Hex-Bibliotheken für „Waben im Dorf“).
+  Steam-Hinweise. Nur Vorrat, nichts eingebaut. Claudes Bewertung steht oben in der Datei (was zu welcher Etappe passt).
 - **Beakman-Methode als Skill** (Max, 9.12.): `.claude/skills/iso-2d-in-3d-game-pipeline/SKILL.md` (gemalte Assets auf
   Proxy-Meshes, Outline, Dissolve-Tod, Input Queue, modulare Abilities, Ground-Effekte). Noch nicht umgesetzt – bei Bedarf
   als eigene Etappe mit Look-Prototyp zuerst.
+- **Fest im Festring** (Max, 34. Chat: „dort soll später das Fest stattfinden“): das Dorffest in den sechs freien
+  Waben rund ums Lagerfeuer feiern (Festplatz-Gebäude dann streichen oder als Ausbau des Rings?).
 - **Jede Partie anders** (Max): zufällige Karte, klares Ziel, Fortschritt zwischen Partien (Herkünfte, „Asche“ zum
   Freischalten). Groß – zuerst Entwurf, eigener Chat. (Karte größer ist erledigt, zufällig noch nicht.)
 - **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“). 11 neue + Ultimate kamen im 20. Chat – weitere nach Entwurf.

@@ -11,9 +11,9 @@ const HpBar := preload("res://scripts/hp_bar.gd")
 const WorldScript := preload("res://scripts/world.gd")
 const MAX_LEVEL := 3
 
-@export var kind := "storehouse"   # Stufe 1: kitchen, woodcutter, gatherer, shelter, storehouse · Stufe 2: farm, garden
+@export var kind := "storehouse"   # Stufe 1: kitchen, woodcutter, gatherer, house, storehouse · Stufe 2: farm, garden
                                    # Stufe 3: cattle, pigsty, henhouse, sheepfold
-                                   # Stufe 4: bakery, brewery · Stufe 5: sawmill, charcoal, mine, smelter, smithy, timber
+                                   # Stufe 4: bakery, brewery · Stufe 5: sawmill, charcoal, mine, smelter, smithy
                                    # alt: scrapyard, mushroom, tower, workshop, carts, tavern
 
 var level := 0                     # 0 = noch nicht gebaut
@@ -43,16 +43,13 @@ var _label: Label3D               # Name (weiß) – darunter _sub mit den Einze
 var _sub: Label3D
 var _house: Node3D
 var _plot: MeshInstance3D
-var _flags: Array[MeshInstance3D] = []
-# --- Farm (29. Chat, ersetzt Getreidefeld + Scheune): Hof in der Mitte, bis zu 8 Felder ringsum (plots = Seiten
-# 0 Nord, 1 Ost, 2 Süd, 3 West, 4–7 die Ecken; Max, 29. Chat: „einmal ringsrum“; welche frei waren, wird beim Setzen festgelegt). Je Feld 2 × 2 Rasterfelder.
-# Jedes Rasterfeld: 0 = leer (wird gesät), 1 = wächst (cell_t Sekunden), 2 = reif (wartet auf Ernte).
-# Kein Saatgut mehr: die Farm behält selbst, was sie zum Säen braucht, und liefert Getreide direkt.
+# --- Farm (34. Chat: Felder als Keile der Wabe): Hof in der Mitte, ringsum je Stufe 2 Keile mehr (bis 6).
+# plots = Seiten 0–5 (Richtung 30° + 60° × s, 1 = Süden); je Keil PLOT_CELLS Beete.
+# Jedes Beet: 0 = leer (wird gesät), 1 = wächst (cell_t Sekunden), 2 = reif (wartet auf Ernte).
+# Kein Saatgut: die Farm behält selbst, was sie zum Säen braucht, und liefert Getreide direkt.
 var plots: Array = []
-const PLOT_DIRS := [Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(-1, 0, 0),
-		Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(-1, 0, -1)]
-const PLOT_CELLS := 4              # Rasterfelder je Feld (2 × 2)
-const PLOT_OFFSET := 4.0           # Mitte eines Felds liegt so weit von der Hofmitte (Hof 4 m + Feld 4 m)
+const PLOT_ORDER := [1, 4, 0, 3, 2, 5]
+const PLOT_CELLS := 4              # Beete je Keil
 var cell_state: Array = []
 var cell_t: Array = []
 var _crops: Array[MeshInstance3D] = []
@@ -68,13 +65,13 @@ const AnimalsScript := preload("res://scripts/fortress/animals.gd")
 ## Welche Tiere in welchen Stall gehören
 const STALL_OF := {"ochse": "cattle", "kuh": "cattle", "schwein": "pigsty", "huhn": "henhouse", "schaf": "sheepfold"}
 
-const NAMES := {"farm": "Farm", "garden": "Hausgarten", "cottage": "Hütte",
-		"kitchen": "Kochstelle", "woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte", "shelter": "Unterstand",
+const NAMES := {"farm": "Farm", "garden": "Hausgarten", "house": "Wohnhäuser",
+		"kitchen": "Kochstelle", "woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte",
 		"storehouse": "Vorratslager", "scrapyard": "Trümmerhof",
 		"cattle": "Rinderstall", "pigsty": "Schweinestall", "henhouse": "Hühnerstall", "sheepfold": "Schafstall",
 		"mushroom": "Pilzkeller", "tower": "Wachturm", "workshop": "Werkstatt", "carts": "Karrenschuppen", "tavern": "Gasthaus",
 		"bakery": "Bäckerei", "brewery": "Brauerei", "sawmill": "Zimmerei", "charcoal": "Köhlerei", "mine": "Eisenmine",
-		"smelter": "Rennofen", "smithy": "Schmiede", "timber": "Fachwerkhaus",
+		"smelter": "Rennofen", "smithy": "Schmiede",
 		"quarry": "Steinbruch", "tannery": "Gerberei", "church": "Kirche",
 		"gatework": "Torverstärkung", "wallwork": "Wehrgang",
 		"orchard": "Obstgarten", "fishpond": "Fischteich", "festground": "Festplatz",
@@ -168,75 +165,30 @@ func has_mill() -> bool:
 	return kind == "bakery" and level >= 2
 
 
-## Haus-Reihe (29. Chat): Unterstand → Hütte → Fachwerkhaus. Jedes direkt baubar oder aus dem vorigen ausbaubar.
-const HOUSE_ROW := ["shelter", "cottage", "timber"]
-
-
+## Wohnwabe (34. Chat, Max): Häuser im Kreis um einen Platz mit Brunnen. Stufe 1 = 2 Häuser, jede weitere Stufe
+## eins mehr (bis 6), je Config.hut_places Bewohner. Ab Stufe 4 werden die Häuser Fachwerkhäuser (Stimmung +).
+## Die Häuser selbst sind hut.gd-Knoten der Festung (fortress.huts), angelegt von fortress.add_homes().
 static func is_house(k: String) -> bool:
-	return HOUSE_ROW.has(k)
+	return k == "house"
 
 
-## Wohnplätze je Haus der Reihe.
-static func house_beds(k: String) -> int:
-	match k:
-		"shelter": return Config.shelter_beds
-		"cottage": return Config.cottage_beds
-		"timber": return Config.timber_beds
-	return 0
+## Zahl der Häuser einer Wohnwabe auf Stufe l.
+func house_count(l := -1) -> int:
+	var v := level if l < 0 else l
+	return v + 1 if kind == "house" and v > 0 else 0
 
 
-## Wozu lässt sich dieses Haus ausbauen? "" = gar nicht (oder schon ein Fachwerkhaus).
-func upgrade_kind() -> String:
-	var i := HOUSE_ROW.find(kind)
-	return HOUSE_ROW[i + 1] if i >= 0 and i + 1 < HOUSE_ROW.size() else ""
+## Höchste Stufe: Wohnwabe Config.house_levels, sonst MAX_LEVEL.
+func max_level() -> int:
+	return Config.house_levels if kind == "house" else MAX_LEVEL
 
 
-## Was der Ausbau zum nächsten Haus kostet: nur die Differenz zum Neubau.
-func upgrade_cost() -> Dictionary:
-	var nk := upgrade_kind()
-	if nk == "":
-		return {}
-	var have := kind_cost(kind)
-	var want := kind_cost(nk)
-	var d := {}
-	for g in want:
-		var n: int = want[g] - have.get(g, 0)
-		if n > 0:
-			d[g] = n
-	return d
+## Wohnwabe: Lage (Welt) und Blickrichtung des i-ten Hauses – im Kreis um den Brunnen, abwechselnd gegenüber.
+const HOME_ANGLES := [90.0, 270.0, 30.0, 210.0, 150.0, 330.0]
 
 
-## Text zu einem Haus der Reihe (Bau- und Ausbau-Knopf).
-static func house_text(k: String) -> String:
-	match k:
-		"shelter": return "%d Schlafplätze unter einem Dach für Bewohner ohne eigenes Haus" % Config.shelter_beds
-		"cottage": return "%d Schlafplätze in einer festen Hütte – schlafen besser (Stimmung +%d)" % [
-				Config.cottage_beds, int(Config.cottage_mood)]
-		"timber": return "%d Betten für Bewohner ohne eigenes Haus – sicher und gemütlich (Stimmung +%d)" % [
-				Config.timber_beds, int(Config.timber_mood)]
-	return ""
-
-
-## Aus diesem Haus wird das nächste der Reihe (bezahlt hat die Festung schon).
-func change_kind(k: String) -> void:
-	kind = k
-	for f in _flags:
-		if is_instance_valid(f):
-			f.queue_free()
-	_flags.clear()
-	if _house:
-		_house.queue_free()
-		_house = null
-	_build_house()
-	_add_flag()
-	_merge_parts()
-	Sfx.play_at("gate", global_position, 0.0, 0.0)
-	_update_label()
-
-
-## Feste Größe in Rasterfeldern für große Gebäude (29. Chat: Kirche größer), sonst Vector2i.ZERO = 2 × 2.
-static func kind_cells(k: String) -> Vector2i:
-	return Vector2i(3, 4) if k == "church" else Vector2i.ZERO
+func home_spot(i: int) -> Vector3:
+	return Hex.spot(global_position, HOME_ANGLES[i % HOME_ANGLES.size()], Config.home_ring)
 
 
 ## 23. Chat (Wunsch Max): Die Werkstatt wird ab Stufe 2 zur Schmiede – dort entsteht alles an Waffen, Rüstung
@@ -389,28 +341,25 @@ func animal_count() -> int:
 	return n
 
 
-## Anzahl der Rasterfelder aller Felder der Farm.
+## Anzahl der Beete aller Felder der Farm.
 func cell_count() -> int:
 	return plots.size() * PLOT_CELLS
 
 
-## Fläche eines Felds der Farm (x0, z0, x1, z1) – Lage relativ zur Festung. center = Hofmitte.
-static func plot_rect(center: Vector3, side: int) -> Array:
-	var c: Vector3 = center + PLOT_DIRS[side] * PLOT_OFFSET
-	return [c.x - 2.0, c.z - 2.0, c.x + 2.0, c.z + 2.0]
-
-
-## Die Felder der Farm als gesperrte Flächen (über sie kann man laufen, bauen darf man dort nicht).
-func plot_rects() -> Array:
-	return plots.map(func(s): return plot_rect(position, s))
+## Farm: die Keile dieser Stufe (Baustelle: die der Stufe 1).
+func _set_plots() -> void:
+	plots = PLOT_ORDER.slice(0, 2 * maxi(level, 1))
+	_init_cells()
 
 
 ## Grundfläche in m (x, z): repariertes Gebäude = Ruine, große Gebäude (Kirche), sonst das Standardhaus.
 func footprint() -> Vector2:
 	if kind == "church":
 		return Vector2(4.4, 7.4)
-	if kind == "palisade":
+	if kind == "palisade" or kind == "tower":
 		return Vector2(2.0, 2.0)
+	if kind == "house":
+		return Vector2(1.4, 1.4)       # der Brunnen in der Mitte (die Häuser sind eigene Knoten)
 	if house_size != Vector3.ZERO:
 		return Vector2(house_size.x, house_size.z)
 	return Vector2(3.4, 3.0)
@@ -420,11 +369,7 @@ func footprint() -> Vector2:
 func rect() -> Array:
 	if kind == "palisade":
 		return pal_rect()
-	var h := Vector2(SIZE, SIZE) / 2.0
-	if kind_cells(kind) != Vector2i.ZERO:
-		h = Vector2(kind_cells(kind))   # Rasterfelder × 2 m / 2
-	elif house_size != Vector3.ZERO:
-		h = Vector2(house_size.x / 2.0 + 0.3, house_size.z / 2.0 + 0.3)
+	var h := footprint() / 2.0 + Vector2(0.3, 0.3)
 	return [position.x - h.x, position.z - h.y, position.x + h.x, position.z + h.y]
 
 
@@ -448,8 +393,7 @@ static func base_cost(kind: String) -> int:
 		"kitchen": return Config.cost_kitchen
 		"woodcutter": return Config.cost_woodcutter
 		"gatherer": return Config.cost_gatherer
-		"shelter": return Config.cost_shelter
-		"cottage": return Config.cost_cottage
+		"house": return Config.cost_house
 		"farm": return Config.cost_farm
 		"garden": return Config.cost_garden
 		"cattle": return Config.cost_cattle
@@ -462,7 +406,6 @@ static func base_cost(kind: String) -> int:
 		"mine": return Config.cost_mine
 		"smelter": return Config.cost_smelter
 		"smithy": return Config.cost_smithy
-		"timber": return Config.cost_timber
 		"sheepfold": return Config.cost_sheepfold
 		"quarry": return Config.cost_quarry
 		"tannery": return Config.cost_tannery
@@ -489,7 +432,6 @@ static func kind_cost(k: String) -> Dictionary:
 		"cattle": d["stein"] = Config.cost_cattle_stone
 		"pigsty": d["stein"] = Config.cost_pigsty_stone
 		"bakery": d["stein"] = Config.cost_bakery_stone
-		"cottage": d["stein"] = Config.cost_cottage_stone
 		"brewery": d["stein"] = Config.cost_brewery_stone
 		"sawmill": d["stein"] = Config.cost_sawmill_stone
 		"charcoal": d["stein"] = Config.cost_charcoal_stone
@@ -499,9 +441,6 @@ static func kind_cost(k: String) -> Dictionary:
 		"smithy":
 			d["stein"] = Config.cost_smithy_stone
 			d["bretter"] = Config.cost_smithy_boards
-		"timber":
-			d["stein"] = Config.cost_timber_stone
-			d["bretter"] = Config.cost_timber_boards
 		"tannery": d["stein"] = Config.cost_tannery_stone
 		"church":
 			d["stein"] = Config.cost_church_stone
@@ -657,22 +596,10 @@ func add_work(amount: float) -> bool:
 	return progress >= site_seconds() and materials_complete()
 
 
-## Kosten für den nächsten Schritt (Bauen oder Verbessern).
-func next_cost() -> int:
-	match level:
-		0: return cost()
-		1: return Config.upgrade_cost_2
-	return Config.upgrade_cost_3
-
-
 func can_improve() -> bool:
-	if is_outwork(kind) or kind == "farm" or kind == "church" or kind == "palisade":
+	if is_outside_kind(kind) or kind == "palisade" or kind == "gatework" or kind == "wallwork":
 		return false   # 23. Chat: Fischerhütte, Erzgrube haben feste Plätze – Verbessern brachte nichts
-	if is_house(kind):
-		return upgrade_kind() != ""   # 29. Chat: Haus-Reihe – Ausbau zum nächsten Haus statt Stufen
-	if kind == "bakery":
-		return level < 2              # 29. Chat: Stufe 2 = Mühle
-	return level < MAX_LEVEL
+	return level < max_level()   # 34. Chat (Max): jedes Gebäude im Dorf hat Stufen und füllt damit seine Wabe
 
 
 func needs_worker() -> bool:
@@ -836,7 +763,8 @@ func description(l := 1) -> String:
 				stall_room(l), Config.wool_per_sheep]
 		"church": return "Stimmung +%d für alle, Trauer vergeht doppelt so schnell" % int(Config.church_mood + 2.0 * (l - 1))
 		"mine": return "%s, je 1 Eisenerz alle %d s (aus dem Fels unter der Mauer)" % [_places(l), int(Config.mine_seconds)]
-		"shelter", "cottage", "timber": return house_text(kind)
+		"house": return "%d Häuser im Kreis um einen Brunnen, je %d Bewohner%s" % [house_count(l), Config.hut_places,
+				" – Fachwerk: schöner wohnen (Stimmung +%d)" % int(Config.timber_mood) if l >= Config.house_fine_level else ""]
 		"garden": return "%s, je 1 Gemüse alle %d s (ohne Saatgut)" % [_places(l), int(Config.garden_seconds)]
 		"kitchen":
 			if l >= 2:
@@ -882,12 +810,11 @@ func _ready() -> void:
 	Lights.register_occluder.call_deferred(self)
 	_plot = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(SIZE, SIZE) if house_size == Vector3.ZERO else Vector2(house_size.x + 0.6, house_size.z + 0.6)
-	if kind_cells(kind) != Vector2i.ZERO:
-		pm.size = Vector2(kind_cells(kind)) * 2.0
+	pm.size = footprint() + Vector2(0.6, 0.6)
 	if is_field():
-		_init_cells()
-		_make_plot_marks(mat_plot())
+		_set_plots()
+		if not built:
+			_make_plot_marks(mat_plot())
 	_plot.mesh = pm
 	_plot.material_override = mat_plot()
 	_plot.position.y = 0.02
@@ -940,13 +867,32 @@ static func mat_plot() -> StandardMaterial3D:
 func _make_plot_marks(mat: Material) -> void:
 	for s in plots:
 		var m := MeshInstance3D.new()
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(3.8, 3.8)
-		m.mesh = pm
+		m.mesh = wedge_mesh(s)
 		m.material_override = mat
-		m.position = PLOT_DIRS[s] * PLOT_OFFSET + Vector3(0, 0.02, 0)
+		m.position.y = 0.02
 		add_child(m)
 		_plot_marks.append(m)
+
+
+## Fläche eines Keils der Farm (Seite s) zwischen Hof und Wegrand – flach, relativ zur Hofmitte.
+static func wedge_mesh(s: int) -> ArrayMesh:
+	var a := deg_to_rad(30.0 + 60.0 * s)
+	var d := Vector3(cos(a), 0, sin(a))
+	var t := Vector3(-d.z, 0, d.x) * tan(PI / 6.0)
+	var t0 := Config.farm_yard
+	var t1 := Config.hex_radius * sqrt(3.0) / 2.0 - Config.hex_road_width / 2.0 - 0.15
+	var v := PackedVector3Array([d * t0 - t * t0, d * t1 - t * t1, d * t1 + t * t1,
+			d * t0 - t * t0, d * t1 + t * t1, d * t0 + t * t0])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	var nrm := PackedVector3Array()
+	nrm.resize(6)
+	nrm.fill(Vector3.UP)
+	arr[Mesh.ARRAY_NORMAL] = nrm
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
 
 
 ## Baustelle: vier Gerüstpfosten, ein Querbalken und ein Fortschrittsbalken.
@@ -1066,7 +1012,7 @@ func _update_label() -> void:
 		for g in my_recipe()["in"]:
 			have.append("%s %d" % ["Mehl" if g == "mehl" else Goods.name_of(g), int(input.get(g, 0.0))])
 		t += "\nda: " + " · ".join(have)
-	_set_label(t, 9.4 if kind == "church" else 4.6 if kind == "outpost" else 4.4 if kind == "tower" or kind == "timber" \
+	_set_label(t, 9.4 if kind == "church" else 4.6 if kind == "outpost" else 4.4 if kind == "tower" \
 			else (1.4 if kind == "garden" else 3.2))
 
 
@@ -1089,7 +1035,6 @@ func _set_label(t: String, y: float) -> void:
 ## Bauen bzw. eine Stufe verbessern (Kosten zieht die Festung ab).
 func improve() -> void:
 	if level == 0:
-		_build_house()
 		if _site:
 			_site.queue_free()
 			_bar.queue_free()
@@ -1104,32 +1049,51 @@ func improve() -> void:
 	level += 1
 	built = true
 	if kind == "palisade":
+		_build_house()
 		pal_hp = Config.palisade_hp
 		repairing = false
 		_update_label()
 		get_parent().palisade_changed(self)
 		return
 	Sfx.play_at("gate", global_position, 0.0, 0.0)
-	if kind == "kitchen" and level == 2:
-		_make_inn()
-	if kind == "workshop" and level == 2:
-		_make_forge()   # 23. Chat: aus der Werkstatt wird eine Schmiede
-	if kind == "bakery" and level == 2:
-		_make_mill()    # 29. Chat: Mühle an der Bäckerei
-	if is_stall() and _herd == null:
-		_herd = AnimalsScript.new()
-		add_child(_herd)
-		_herd.area = Rect2(-1.6, -0.1, 3.2, 1.8)   # der Pferch vor dem Stall
+	if is_field():
+		_set_plots()
+	_build_house()   # 34. Chat: jede Stufe baut die Wabe neu auf – mit allem, was dazukommt
+	if is_stall():
+		if _herd == null:
+			_herd = AnimalsScript.new()
+			add_child(_herd)
+		var pw := pen_size()
+		_herd.area = Rect2(-pw.x + 0.3, -0.1, pw.x * 2.0 - 0.6, pw.y)   # der Pferch vor dem Stall
 		_herd.set_animals(animals)
-	_add_flag()
-	_merge_parts()
+	if kind == "house" and get_parent().has_method("add_homes"):
+		get_parent().add_homes(self)
 	_update_label()
 
 
+## Das Gebäude (neu) aufbauen: Haupthaus, was die Stufe mitbringt (Gasthaus, Schmiede, Mühle) und die Ausstattung der
+## Wabe (34. Chat, Max: „die Gebäude sollen die Wabe mit ihren Stufen immer weiter ausfüllen und schön machen“).
 func _build_house() -> void:
 	_plot.visible = false
+	if _house:
+		_house.queue_free()
+	_crops.clear()
+	_sails = null
+	_outpost_flame = null
 	_house = Node3D.new()
 	add_child(_house)
+	_build_main()
+	if kind == "kitchen" and level >= 2:
+		_make_inn()
+	if kind == "workshop" and level >= 2:
+		_make_forge()   # 23. Chat: aus der Werkstatt wird eine Schmiede
+	if kind == "bakery" and level >= 2:
+		_make_mill()    # 29. Chat: Mühle an der Bäckerei
+	_build_deco()
+	MeshMerge.merge(_house, _crops + ([_outpost_flame] if _outpost_flame else []))
+
+
+func _build_main() -> void:
 	var wall := StandardMaterial3D.new()
 	wall.albedo_color = Color(0.32, 0.27, 0.22)
 	var roof := StandardMaterial3D.new()
@@ -1175,16 +1139,12 @@ func _build_house() -> void:
 		_build_orepit(wall)
 	elif kind == "farm":
 		_build_farm(wall, roof)
-	elif kind == "cottage":
-		_build_cottage(wall, roof)
 	elif kind == "charcoal":
 		_build_charcoal(wall)
 	elif kind == "mine":
 		_build_mine(wall, roof)
 	elif kind == "smelter":
 		_build_smelter(wall)
-	elif kind == "timber":
-		_build_timber(roof)
 	elif kind == "quarry":
 		_build_quarry(wall)
 	elif kind == "orchard":
@@ -1208,16 +1168,9 @@ func _build_house() -> void:
 		var hs := house_size
 		_add_box(Vector3(hs.x, 2.0, hs.z), Vector3(0, 1.0, 0), wall)
 		_add_box(Vector3(hs.x + 0.4, 0.3, hs.z + 0.4), Vector3(0, 2.2, 0), roof)
-	elif kind == "shelter":
-		# Unterstand: offenes Dach auf vier Pfosten, darunter Schlafplätze
-		for sx in [-1, 1]:
-			for sz in [-1, 1]:
-				_add_box(Vector3(0.18, 2.0, 0.18), Vector3(sx * 1.6, 1.0, sz * 1.4), wall)
-		_add_box(Vector3(3.8, 0.25, 3.4), Vector3(0, 2.1, 0), roof)
-		var straw := StandardMaterial3D.new()
-		straw.albedo_color = Color(0.6, 0.52, 0.3)
-		for i in 4:
-			_add_box(Vector3(0.7, 0.12, 1.8), Vector3(-1.2 + i * 0.8, 0.06, 0), straw)
+	elif kind == "house":
+		_build_well(wall, roof)
+		return
 	else:
 		_add_box(Vector3(3.4, 2.0, 3.0), Vector3(0, 1.0, 0), wall)
 		_add_box(Vector3(3.8, 0.3, 3.4), Vector3(0, 2.2, 0), roof)
@@ -1345,11 +1298,17 @@ func _build_farm(wall: Material, roof: Material) -> void:
 	var stake := StandardMaterial3D.new()
 	stake.albedo_color = Color(0.45, 0.33, 0.2)
 	for s in plots:
-		var c: Vector3 = PLOT_DIRS[s] * PLOT_OFFSET
-		_add_box(Vector3(3.8, 0.06, 3.8), c + Vector3(0, 0.03, 0), soil)
-		for sx in [-1, 1]:
-			for sz in [-1, 1]:
-				_add_box(Vector3(0.1, 0.6, 0.1), c + Vector3(sx * 1.9, 0.3, sz * 1.9), stake)
+		var w := MeshInstance3D.new()   # Acker als Keil der Wabe, Pflöcke an den äußeren Ecken
+		w.mesh = wedge_mesh(s)
+		w.material_override = soil
+		w.position.y = 0.03
+		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_house.add_child(w)
+		var a := deg_to_rad(30.0 + 60.0 * s)
+		var d := Vector3(cos(a), 0, sin(a))
+		var t1 := Config.hex_radius * sqrt(3.0) / 2.0 - Config.hex_road_width / 2.0 - 0.15
+		for k in [-1, 1]:
+			_add_box(Vector3(0.1, 0.6, 0.1), d * t1 + Vector3(-d.z, 0, d.x) * t1 * tan(PI / 6.0) * k + Vector3(0, 0.3, 0), stake)
 	_crop_mats.clear()
 	var cols := [Color(0.35, 0.6, 0.25), Color(0.85, 0.72, 0.3)]
 	for c in cols:   # wächst, reif
@@ -1357,7 +1316,7 @@ func _build_farm(wall: Material, roof: Material) -> void:
 		m.albedo_color = c
 		_crop_mats.append(m)
 	var bm := BoxMesh.new()
-	bm.size = Vector3(1.5, 1.0, 1.5)
+	bm.size = Vector3(0.9, 1.0, 0.9)
 	_crops.clear()
 	for i in cell_count():
 		var m := MeshInstance3D.new()
@@ -1426,37 +1385,6 @@ func _build_garden(wall: Material) -> void:
 		_add_box(Vector3(0.9, 0.3, 0.9), p + Vector3(0, 0.3, 0), leaf)
 
 
-## Pro Stufe ein Fähnchen auf dem Dach (man sieht die Stufe von Weitem).
-func _add_flag() -> void:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.85, 0.45, 0.2)
-	if kind == "garden":
-		return   # der Garten hat kein Dach
-	var top := 4.4 if kind == "tower" else (3.0 if kind == "farm" or kind == "cottage" else (2.05 if is_stall() else 2.35))
-	if kind == "timber":
-		top = 4.05
-	elif kind == "charcoal" or kind == "smelter":
-		top = 2.0
-	elif kind == "mine" or kind == "quarry":
-		top = 1.8
-	elif kind == "church":
-		top = 9.2
-	elif kind == "orchard" or kind == "festground":
-		top = 3.2
-	elif kind == "fishpond":
-		top = 0.6
-	elif kind == "herbgarden":
-		top = 0.8
-	elif kind == "cemetery":
-		top = 1.0
-	var x := -0.7 + 0.7 * _flags.size()
-	var pole := _add_box(Vector3(0.06, 0.9, 0.06), Vector3(x, top + 0.45, 0), m)
-	var flag := _add_box(Vector3(0.4, 0.25, 0.04), Vector3(x + 0.2, top + 0.75, 0), m)
-	_flags.append(pole)
-	_flags.append(flag)
-
-
 ## Satteldach: dreieckiges Prisma, First entlang z.
 func _add_prism(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
@@ -1469,9 +1397,272 @@ func _add_prism(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	return m
 
 
-## Die festen Teile des Hauses zu einem Mesh zusammenfassen (31. Chat, FPS) – ohne die, die sich später ändern.
-func _merge_parts() -> void:
-	MeshMerge.merge(_house, _flags + _crops + _plot_marks + ([_outpost_flame] if _outpost_flame else []))
+## Stall: halbe Breite und Tiefe des Pferchs vor dem Stall (wächst mit der Stufe).
+func pen_size() -> Vector2:
+	var l := clampi(level, 1, MAX_LEVEL)
+	return [Vector2(1.8, 1.8), Vector2(2.6, 2.6), Vector2(3.3, 3.3)][l - 1]
+
+
+## Wohnwabe: Platz mit Brunnen in der Mitte (die Häuser ringsum sind eigene Knoten, fortress.add_homes).
+func _build_well(wall: Material, roof: Material) -> void:
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.5, 0.49, 0.47)
+	var water := StandardMaterial3D.new()
+	water.albedo_color = Color(0.12, 0.2, 0.26)
+	var ring := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.6
+	cm.bottom_radius = 0.65
+	cm.height = 0.7
+	cm.radial_segments = 10
+	ring.mesh = cm
+	ring.material_override = stone
+	ring.position.y = 0.35
+	_house.add_child(ring)
+	_add_box(Vector3(0.8, 0.05, 0.8), Vector3(0, 0.68, 0), water)
+	for sx in [-1, 1]:
+		_add_box(Vector3(0.12, 1.6, 0.12), Vector3(sx * 0.6, 0.8, 0), wall)
+	_add_prism(Vector3(1.6, 0.5, 1.0), Vector3(0, 1.85, 0), roof)
+	var gravel := StandardMaterial3D.new()
+	gravel.albedo_color = Color(0.36, 0.33, 0.29)
+	gravel.render_priority = Material.RENDER_PRIORITY_MIN
+	var plaza := MeshInstance3D.new()
+	var pc := CylinderMesh.new()
+	pc.top_radius = Config.home_ring - 1.2
+	pc.bottom_radius = pc.top_radius
+	pc.height = 0.02
+	pc.radial_segments = 12
+	plaza.mesh = pc
+	plaza.material_override = gravel
+	plaza.position.y = 0.012
+	plaza.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_house.add_child(plaza)
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var cs := CylinderShape3D.new()
+	cs.radius = 0.65
+	cs.height = 1.4
+	shape.shape = cs
+	shape.position.y = 0.7
+	body.add_child(shape)
+	_house.add_child(body)
+
+
+# --- Ausstattung der Wabe je Stufe (34. Chat) -------------------------------------------------------------
+## Was rund um das Haupthaus dazukommt: je Stufe 2 Stücke mehr (Stufe 2: 2, Stufe 3: 4), dazu ab Stufe 3 ein
+## niedriger Zaun am Wabenrand (offen zur Vorderseite) und eine Laterne. Die Stücke stehen auf festen Plätzen
+## Richtung der Wabenecken; Plätze vor dem Haus, in der Mauer, außerhalb des Lagers oder im Haupthaus bleiben frei.
+const DECO := {
+	"woodcutter": ["logs", "stump", "logs", "shed"], "gatherer": ["baskets", "mushbed", "mushbed", "shed"],
+	"storehouse": ["crates", "barrels", "sacks", "crates"], "kitchen": ["barrels", "woodpile", "sacks", "bench"],
+	"carts": ["cart", "barrels", "cart", "crates"], "sawmill": ["boards", "logs", "boards", "shed"],
+	"charcoal": ["woodpile", "coal", "logs", "shed"], "mine": ["ore", "cart", "ore", "boards"],
+	"quarry": ["stones", "stones", "cart", "boards"], "smelter": ["ore", "coal", "stones", "shed"],
+	"workshop": ["boards", "crates", "barrels", "rack"], "bakery": ["sacks", "woodpile", "sacks", "bench"],
+	"brewery": ["barrels", "sacks", "barrels", "bench"], "tannery": ["rack", "barrels", "rack", "hides"],
+	"cattle": ["hay", "trough", "hay", "shed"], "pigsty": ["trough", "mud", "hay", "shed"],
+	"henhouse": ["hay", "coop", "trough", "coop"], "sheepfold": ["hay", "trough", "hay", "shed"],
+	"orchard": ["tree", "tree", "baskets", "tree"], "fishpond": ["reeds", "boat", "reeds", "rack"],
+	"herbgarden": ["bed", "bed", "bed", "baskets"], "cemetery": ["tree", "bench", "tree", "bed"],
+	"church": ["tree", "bench", "bed", "tree"], "festground": ["bench", "barrels", "bench", "tree"],
+	"guardhouse": ["target", "rack", "crates", "target"], "infirmary": ["bed", "bench", "rack", "barrels"],
+	"tower": [], "farm": [], "house": [],
+}
+const DECO_ANGLES := [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
+
+
+## Freie Plätze für die Ausstattung (Winkel in Grad), vom Hauseingang aus gesehen erst die Seiten, dann hinten.
+func _deco_slots() -> Array:
+	var c := Hex.center(global_position)
+	var fr := work_spot_front() - global_position
+	var front := rad_to_deg(atan2(fr.z, fr.x))
+	var hs := footprint() / 2.0 + Vector2(0.9, 0.9)
+	var out := []
+	for a in DECO_ANGLES:
+		var p := Hex.spot(c, a, Config.deco_ring)
+		var o := p - global_position
+		if absf(angle_difference(deg_to_rad(a), deg_to_rad(front))) < deg_to_rad(40.0):
+			continue                   # vor dem Haus bleibt frei (Arbeitsplatz, Eingang)
+		if absf(o.x) < hs.x and absf(o.z) < hs.y:
+			continue                   # im Haupthaus (Kirche)
+		if not Hex.on_side(c, p, 1.0) or not get_parent().is_free_ground(p, 0.8):
+			continue
+		out.append(a)
+	out.sort_custom(func(x, y): return absf(angle_difference(deg_to_rad(x), deg_to_rad(front))) > absf(angle_difference(deg_to_rad(y), deg_to_rad(front))))
+	return out
+
+
+func _build_deco() -> void:
+	if level < 2 or not DECO.has(kind) or not get_parent().has_method("is_free_ground"):
+		return
+	var list: Array = DECO[kind]
+	var n := mini(2 * (level - 1), list.size())
+	var slots := _deco_slots()
+	var c := Hex.center(global_position)
+	for i in mini(n, slots.size()):
+		var p: Vector3 = Hex.spot(c, slots[i], Config.deco_ring) - global_position
+		_prop(list[i], p, deg_to_rad(slots[i]))
+	if level >= 3 and kind != "farm" and kind != "house" and kind != "tower":
+		_fence(c)
+		var post := StandardMaterial3D.new()
+		post.albedo_color = Color(0.3, 0.22, 0.15)
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.albedo_color = Color(1.0, 0.72, 0.35)
+		var lp := (work_spot_front() - global_position).normalized() * 2.2
+		lp += Vector3(-lp.z, 0, lp.x).normalized() * 1.6
+		_add_box(Vector3(0.1, 1.8, 0.1), lp + Vector3(0, 0.9, 0), post)
+		_add_box(Vector3(0.24, 0.3, 0.24), lp + Vector3(0, 1.85, 0), glow)
+
+
+## Niedriger Zaun innen am Wabenrand (Stufe 3) – nicht zur Vorderseite, nicht an der Mauer.
+func _fence(c: Vector3) -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.42, 0.31, 0.2)
+	var fr := work_spot_front() - global_position
+	var front := atan2(fr.z, fr.x)
+	var inset := Config.hex_radius * sqrt(3.0) / 2.0 - Config.hex_road_width / 2.0 - 0.25
+	for i in 6:
+		var a := deg_to_rad(30.0 + 60.0 * i)
+		if absf(angle_difference(a, front)) < deg_to_rad(35.0):
+			continue
+		var d := Vector3(cos(a), 0, sin(a))
+		var t := Vector3(-d.z, 0, d.x)
+		var half := inset * tan(PI / 6.0) * 0.8
+		var mid := c + d * inset
+		var p0 := mid - t * half
+		var p1 := mid + t * half
+		if not Hex.on_side(c, p0, 0.5) or not Hex.on_side(c, p1, 0.5):
+			continue
+		if not get_parent().is_free_ground(mid, 0.5):
+			continue
+		var m := mid - global_position
+		var rail := _add_box(Vector3(half * 2.0, 0.08, 0.06), m + Vector3(0, 0.45, 0), wood)
+		rail.rotation.y = -a + PI / 2.0
+		var rail2 := _add_box(Vector3(half * 2.0, 0.08, 0.06), m + Vector3(0, 0.22, 0), wood)
+		rail2.rotation.y = rail.rotation.y
+		for k in 4:
+			_add_box(Vector3(0.09, 0.6, 0.09), (p0 - global_position).lerp(p1 - global_position, k / 3.0) + Vector3(0, 0.3, 0), wood)
+
+
+## Ein Stück Ausstattung an der Stelle p (relativ), zur Wabenmitte gedreht (a = Richtung von der Mitte, Bogenmaß).
+func _prop(kind_p: String, p: Vector3, a: float) -> void:
+	var rot := -a + PI / 2.0
+	var mats := _prop_mats()
+	var parts := []                  # [Größe, Lage (gedreht), Material]
+	match kind_p:
+		"logs", "woodpile":
+			for i in 3:
+				parts.append([Vector3(1.4, 0.24, 0.24), Vector3(0, 0.12 + i * 0.22, (i % 2) * 0.1), mats["log"]])
+			if kind_p == "woodpile":
+				parts.append([Vector3(1.4, 0.24, 0.24), Vector3(0, 0.12, 0.3), mats["log"]])
+		"stump":
+			parts.append([Vector3(0.5, 0.45, 0.5), Vector3(0, 0.22, 0), mats["log"]])
+			parts.append([Vector3(0.08, 0.6, 0.08), Vector3(0.1, 0.6, 0), mats["dark"]])
+			parts.append([Vector3(0.35, 0.18, 0.06), Vector3(0.1, 0.85, 0), mats["iron"]])
+		"boards":
+			for i in 5:
+				parts.append([Vector3(1.5, 0.06, 0.45), Vector3(0, 0.04 + i * 0.07, 0), mats["plank"]])
+		"stones", "ore":
+			var m: Material = mats["stone"] if kind_p == "stones" else mats["ore"]
+			parts.append([Vector3(0.6, 0.45, 0.55), Vector3(-0.35, 0.22, 0), m])
+			parts.append([Vector3(0.55, 0.4, 0.5), Vector3(0.35, 0.2, 0.05), m])
+			parts.append([Vector3(0.5, 0.35, 0.45), Vector3(0, 0.62, 0), m])
+		"coal":
+			parts.append([Vector3(1.0, 0.35, 0.8), Vector3(0, 0.17, 0), mats["coal"]])
+			parts.append([Vector3(0.6, 0.25, 0.5), Vector3(0, 0.45, 0), mats["coal"]])
+		"crates":
+			parts.append([Vector3(0.7, 0.6, 0.7), Vector3(-0.4, 0.3, 0), mats["plank"]])
+			parts.append([Vector3(0.6, 0.5, 0.6), Vector3(0.4, 0.25, 0.1), mats["plank"]])
+			parts.append([Vector3(0.55, 0.45, 0.55), Vector3(-0.35, 0.83, 0), mats["plank"]])
+		"barrels":
+			for i in 3:
+				parts.append([Vector3(0.5, 0.7, 0.5), Vector3(-0.6 + i * 0.6, 0.35, (i % 2) * 0.25), mats["barrel"]])
+		"sacks", "baskets":
+			var m2: Material = mats["sack"] if kind_p == "sacks" else mats["basket"]
+			for i in 3:
+				parts.append([Vector3(0.45, 0.5, 0.4), Vector3(-0.5 + i * 0.5, 0.25, (i % 2) * 0.2), m2])
+		"shed":
+			for sx in [-1, 1]:
+				for sz in [-1, 1]:
+					parts.append([Vector3(0.1, 1.5, 0.1), Vector3(sx * 0.7, 0.75, sz * 0.55), mats["log"]])
+			parts.append([Vector3(1.7, 0.12, 1.4), Vector3(0, 1.55, 0), mats["roof"]])
+			parts.append([Vector3(1.2, 0.5, 0.8), Vector3(0, 0.25, 0), mats["log"]])
+		"tree":
+			parts.append([Vector3(0.2, 1.4, 0.2), Vector3(0, 0.7, 0), mats["log"]])
+			parts.append([Vector3(1.1, 0.9, 1.1), Vector3(0, 1.7, 0), mats["leaf"]])
+			parts.append([Vector3(0.7, 0.6, 0.7), Vector3(0, 2.3, 0), mats["leaf"]])
+		"bed", "mushbed":
+			parts.append([Vector3(1.5, 0.12, 0.9), Vector3(0, 0.06, 0), mats["soil"]])
+			for i in 3:
+				parts.append([Vector3(0.3, 0.3, 0.3), Vector3(-0.5 + i * 0.5, 0.25, 0), mats["glow" if kind_p == "mushbed" else "herb"]])
+		"bench":
+			parts.append([Vector3(1.4, 0.08, 0.6), Vector3(0, 0.7, 0), mats["plank"]])
+			parts.append([Vector3(0.1, 0.7, 0.1), Vector3(0, 0.35, 0), mats["log"]])
+			for s in [-1, 1]:
+				parts.append([Vector3(1.4, 0.07, 0.25), Vector3(0, 0.4, s * 0.55), mats["plank"]])
+		"cart":
+			parts.append([Vector3(1.4, 0.4, 0.8), Vector3(0, 0.55, 0), mats["plank"]])
+			for s in [-1, 1]:
+				parts.append([Vector3(0.5, 0.5, 0.08), Vector3(0, 0.3, s * 0.45), mats["dark"]])
+			parts.append([Vector3(0.8, 0.06, 0.06), Vector3(1.0, 0.5, 0), mats["log"]])
+		"hay":
+			parts.append([Vector3(0.9, 0.5, 0.6), Vector3(-0.3, 0.25, 0), mats["hay"]])
+			parts.append([Vector3(0.9, 0.5, 0.6), Vector3(0.4, 0.25, 0.1), mats["hay"]])
+			parts.append([Vector3(0.9, 0.5, 0.6), Vector3(0, 0.75, 0.05), mats["hay"]])
+		"trough":
+			parts.append([Vector3(1.4, 0.35, 0.5), Vector3(0, 0.18, 0), mats["log"]])
+			parts.append([Vector3(1.2, 0.03, 0.35), Vector3(0, 0.34, 0), mats["water"]])
+		"mud":
+			parts.append([Vector3(1.6, 0.03, 1.1), Vector3(0, 0.015, 0), mats["mud"]])
+		"coop":
+			parts.append([Vector3(0.8, 0.6, 0.6), Vector3(0, 0.45, 0), mats["log"]])
+			parts.append([Vector3(1.0, 0.1, 0.8), Vector3(0, 0.8, 0), mats["roof"]])
+			parts.append([Vector3(0.08, 0.3, 0.08), Vector3(0, 0.15, 0), mats["dark"]])
+		"rack", "hides":
+			for s in [-1, 1]:
+				parts.append([Vector3(0.08, 1.3, 0.08), Vector3(s * 0.65, 0.65, 0), mats["log"]])
+			parts.append([Vector3(1.4, 0.07, 0.07), Vector3(0, 1.25, 0), mats["log"]])
+			parts.append([Vector3(0.5, 0.7, 0.04), Vector3(-0.3, 0.85, 0), mats["hide"]])
+			parts.append([Vector3(0.45, 0.6, 0.04), Vector3(0.32, 0.9, 0), mats["hide" if kind_p == "hides" else "plank"]])
+		"target":
+			parts.append([Vector3(0.75, 0.75, 0.1), Vector3(0, 0.85, 0), mats["sack"]])
+			parts.append([Vector3(0.35, 0.35, 0.12), Vector3(0, 0.85, 0), mats["red"]])
+			parts.append([Vector3(0.08, 0.6, 0.08), Vector3(0, 0.3, 0.1), mats["log"]])
+		"reeds":
+			for i in 5:
+				parts.append([Vector3(0.06, 0.9 + (i % 3) * 0.2, 0.06), Vector3(-0.4 + i * 0.2, 0.5, (i % 2) * 0.2), mats["herb"]])
+		"boat":
+			parts.append([Vector3(1.4, 0.25, 0.55), Vector3(0, 0.13, 0), mats["plank"]])
+			parts.append([Vector3(1.0, 0.05, 0.4), Vector3(0, 0.27, 0), mats["dark"]])
+	var basis := Basis(Vector3.UP, rot)
+	for pt in parts:
+		var m3 := _add_box(pt[0], p + basis * pt[1], pt[2])
+		m3.rotation.y = rot
+
+
+static var _pmats := {}
+
+
+## Gemeinsame Materialien der Ausstattung (einmal für alle Gebäude).
+static func _prop_mats() -> Dictionary:
+	if not _pmats.is_empty():
+		return _pmats
+	var out := _pmats
+	var cols := {"log": Color(0.45, 0.3, 0.18), "dark": Color(0.22, 0.17, 0.12), "iron": Color(0.3, 0.3, 0.32),
+			"plank": Color(0.66, 0.5, 0.3), "stone": Color(0.52, 0.5, 0.47), "ore": Color(0.5, 0.32, 0.24),
+			"coal": Color(0.1, 0.1, 0.1), "barrel": Color(0.5, 0.32, 0.17), "sack": Color(0.75, 0.7, 0.56),
+			"basket": Color(0.6, 0.46, 0.25), "roof": Color(0.2, 0.15, 0.12), "leaf": Color(0.22, 0.4, 0.2),
+			"soil": Color(0.3, 0.22, 0.14), "herb": Color(0.35, 0.6, 0.3), "glow": Color(0.5, 0.9, 0.8),
+			"hay": Color(0.78, 0.66, 0.32), "water": Color(0.15, 0.3, 0.4), "mud": Color(0.28, 0.2, 0.13),
+			"hide": Color(0.6, 0.42, 0.28), "red": Color(0.7, 0.2, 0.15)}
+	for k in cols:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = cols[k]
+		if k == "glow":
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		out[k] = m
+	return out
 
 
 func _add_box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
@@ -1789,18 +1980,24 @@ func input_wanted() -> float:
 # --- Farm (29. Chat; vorher Getreidefeld, Etappe 6 der Mauer) ------------------------------
 
 func _init_cells() -> void:
-	if cell_state.size() != cell_count():
-		cell_state.resize(cell_count())
-		cell_state.fill(0)
-		cell_t.resize(cell_count())
-		cell_t.fill(0.0)
+	var n0 := cell_state.size()
+	if n0 == cell_count():
+		return
+	cell_state.resize(cell_count())   # neue Beete (nächste Stufe) sind leer, die alten bleiben
+	cell_t.resize(cell_count())
+	for i in range(n0, cell_count()):
+		cell_state[i] = 0
+		cell_t[i] = 0.0
 
 
-## Mitte eines Rasterfelds (relativ zur Hofmitte): je Feld 2 × 2 Rasterfelder.
+## Mitte eines Beets (relativ zur Hofmitte): je Keil zwei Reihen mit je zwei Beeten.
 func _cell_local(i: int) -> Vector3:
 	var s: int = plots[clampi(i / PLOT_CELLS, 0, plots.size() - 1)]
 	var j := i % PLOT_CELLS
-	return PLOT_DIRS[s] * PLOT_OFFSET + Vector3(-1.0 + (j % 2) * 2.0, 0, -1.0 + (j / 2) * 2.0)
+	var a := deg_to_rad(30.0 + 60.0 * s)
+	var d := Vector3(cos(a), 0, sin(a))
+	var t: float = [Config.farm_yard + 0.75, Config.farm_yard + 1.75][j / 2]
+	return d * t + Vector3(-d.z, 0, d.x) * t * 0.3 * (-1.0 if j % 2 == 0 else 1.0)
 
 
 func _count_cells(st: int) -> int:
@@ -1982,12 +2179,16 @@ func _build_stall(wall: Material, roof: Material) -> void:
 		_add_box(Vector3(0.6, 0.5, 0.06), Vector3(0.8, 0.25, -0.48), perch)   # Hühnerleiter
 	var fence := StandardMaterial3D.new()
 	fence.albedo_color = Color(0.48, 0.36, 0.22)
+	var pw := pen_size()             # 34. Chat: jede Stufe ein größerer Pferch
 	for sx in [-1, 1]:
-		_add_box(Vector3(0.08, 0.6, 2.1), Vector3(sx * 1.8, 0.3, 0.55), fence)
-	_add_box(Vector3(3.6, 0.6, 0.08), Vector3(0, 0.3, 1.8), fence)
+		_add_box(Vector3(0.08, 0.6, pw.y + 0.3), Vector3(sx * pw.x, 0.3, (pw.y - 0.3) / 2.0), fence)
+	_add_box(Vector3(pw.x * 2.0, 0.6, 0.08), Vector3(0, 0.3, pw.y), fence)
+	if pw.x > 1.9:
+		for sx in [-1, 1]:
+			_add_box(Vector3(pw.x - 1.7, 0.6, 0.08), Vector3(sx * (pw.x + 1.7) / 2.0, 0.3, -0.45), fence)
 	var straw := StandardMaterial3D.new()
 	straw.albedo_color = Color(0.45, 0.4, 0.25) if kind != "pigsty" else Color(0.35, 0.27, 0.18)
-	_add_box(Vector3(3.5, 0.04, 2.1), Vector3(0, 0.02, 0.75), straw)
+	_add_box(Vector3(pw.x * 2.0 - 0.1, 0.04, pw.y + 0.3), Vector3(0, 0.02, (pw.y - 0.3) / 2.0), straw)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -2070,26 +2271,6 @@ func _build_smelter(wall: Material) -> void:
 	_add_box(Vector3(2.8, 0.1, 1.2), Vector3(0, 1.9, -1.0), wall)             # Schutzdach
 	for sx in [-1, 1]:
 		_add_box(Vector3(0.12, 1.9, 0.12), Vector3(sx * 1.3, 0.95, -1.0), wall)
-
-
-## Fachwerkhaus: weiße Lehmwände mit dunklen Balken, zwei Geschosse, steiles Dach.
-func _build_timber(roof: Material) -> void:
-	var plaster := StandardMaterial3D.new()
-	plaster.albedo_color = Color(0.85, 0.8, 0.7)
-	var beam := StandardMaterial3D.new()
-	beam.albedo_color = Color(0.25, 0.17, 0.1)
-	_add_box(Vector3(3.4, 3.0, 3.0), Vector3(0, 1.5, 0), plaster)
-	for y in [0.05, 1.5, 2.95]:
-		_add_box(Vector3(3.46, 0.14, 3.06), Vector3(0, y, 0), beam)
-	for sx in [-1.7, -0.6, 0.6, 1.7]:
-		for sz in [-1, 1]:
-			_add_box(Vector3(0.14, 3.0, 0.06), Vector3(sx, 1.5, sz * 1.52), beam)
-	for sz in [-1, 1]:
-		_add_box(Vector3(0.06, 1.6, 0.14), Vector3(-1.0, 0.75, sz * 1.52), beam).rotation.z = 0.7   # Streben
-		_add_box(Vector3(0.06, 1.6, 0.14), Vector3(1.0, 0.75, sz * 1.52), beam).rotation.z = -0.7
-	_add_box(Vector3(3.8, 0.35, 3.4), Vector3(0, 3.15, 0), roof)
-	_add_box(Vector3(3.0, 0.4, 2.4), Vector3(0, 3.5, 0), roof)
-	_add_box(Vector3(1.8, 0.4, 1.4), Vector3(0, 3.85, 0), roof)
 
 
 ## Kleine Zeichen vor den Werkstätten der Stufen 6–7, damit man sie auseinanderhält.
@@ -2297,26 +2478,6 @@ func _build_church(roof: Material) -> void:
 	_house.add_child(spire)
 	_add_box(Vector3(0.08, 0.7, 0.08), Vector3(0, 10.35, -2.6), gold)      # Kreuz
 	_add_box(Vector3(0.4, 0.08, 0.08), Vector3(0, 10.45, -2.6), gold)
-
-
-## Hütte (29. Chat): feste Holzhütte mit Strohdach und Tür, größer als der Unterstand, kleiner als das Fachwerkhaus.
-func _build_cottage(wall: Material, roof: Material) -> void:
-	var log_mat := StandardMaterial3D.new()
-	log_mat.albedo_color = Color(0.42, 0.3, 0.2)
-	_add_box(Vector3(3.2, 2.0, 2.8), Vector3(0, 1.0, 0), log_mat)
-	for y in [0.35, 0.85, 1.35, 1.85]:   # Balkenlagen
-		_add_box(Vector3(3.3, 0.1, 2.9), Vector3(0, y, 0), wall)
-	var straw := StandardMaterial3D.new()
-	straw.albedo_color = Color(0.55, 0.46, 0.26)
-	_add_prism(Vector3(3.7, 1.2, 3.3), Vector3(0, 2.6, 0), straw)          # Strohdach
-	var front := (work_spot_front() - global_position)
-	front.y = 0
-	var d := front.normalized()
-	var door := _add_box(Vector3(0.7, 1.3, 0.08), d * 1.42 + Vector3(0, 0.65, 0), roof)
-	door.rotation.y = atan2(d.x, d.z)
-	var chimney := StandardMaterial3D.new()
-	chimney.albedo_color = Color(0.5, 0.48, 0.46)
-	_add_box(Vector3(0.4, 1.0, 0.4), Vector3(1.1, 2.9, 0.6), chimney)
 
 
 ## Bäckerei mit Mühle (29. Chat): runder Mühlturm neben dem Haus, oben vier Flügel, die sich drehen.

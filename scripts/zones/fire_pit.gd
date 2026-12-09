@@ -3,7 +3,7 @@
 ## - größerer Lichtkreis, fasst mehr Holz
 ## - die Laterne füllt sich hier auf
 ## - Bewohner bringen von selbst Holz, wenn sie bald ausgeht (siehe fortress.gd / resident.gd)
-## - 32. Chat: steht in einer Wabe (fortress.hex_center); statt des Kreises zeigt ein schwaches Sechseck die Grenze
+## - 32. Chat: steht in einer Wabe (Hex.center); statt des Kreises zeigt ein schwaches Sechseck die Grenze
 ##   (Ecken auf dem vollen Lichtkreis). Das Licht selbst bleibt rund.
 extends "res://scripts/zones/torch_post.gd"
 
@@ -115,7 +115,7 @@ static var _hex_mesh: ArrayMesh
 ## Schmale Linie innen am Rand des Sechsecks (Ecken auf dem vollen Lichtkreis) – Nachbarwaben zeichnen ihre daneben.
 static func hex_mesh() -> ArrayMesh:
 	if _hex_mesh == null:
-		var R := Config.firepit_light_radius
+		var R := Config.hex_radius
 		var v := PackedVector3Array()
 		for i in 6:
 			var c0 := Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0))

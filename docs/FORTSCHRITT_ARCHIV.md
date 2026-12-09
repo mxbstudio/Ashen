@@ -2916,3 +2916,63 @@ und den drei Ruinen (Lager, Schmiede, Wachhaus) bzw. den reparierten Gebäuden b
 (0,8 m breit) quetschte sich hinein. Jetzt reicht die Kollision von Ruine und repariertem Gebäude bis an die Mauer
 (`World.wall_gap`); steht der Held beim Laden in so einem Spalt, wird er vor die Ruine gesetzt. Test `tests/gap32.tscn`.
 
+## Aus FORTSCHRITT.md verschoben (34. Chat)
+
+**33. Chat (8.12.): Max' sechs Punkte zu #265** („ruckelt, zu dunkel, Palisaden dauernd angegriffen/repariert,
+Türme schießen nicht hinter die Palisade, Nacht so lang wie Tag, tags Gegner sehr defensiv“). Max' Antworten: FPS
+passen gerade (siehe oben), dunkel „überall“, Palisaden nur Belagerer nachts + Reparatur nur tags, Türme ja,
+**3 min Tag + 2 min Nacht**, Gegner tags gar nicht angreifen.
+1. **Tag/Nacht** (`config.gd`): Tag bleibt 300 s, `work_share` 0,7 → **0,55** (165 s), `free_share` 0,2 → **0,15**
+   (45 s), `dawn_share` 0,07 → **0,05** (15 s), Nachtruhe 30 → **75 s**. Hell (Nacht-Anteil < 0,5) = **180 s**, dunkel =
+   **120 s**. Gebäude-Erträge je Tag bleiben gleich (laufen in der Arbeitszeit schneller); Sammeln, Bauen und Tragen
+   haben ~21 % weniger Arbeitszeit. Essen je Tag unverändert, Schlaf länger. Belagerung beginnt mit der Nachtruhe.
+2. **Gegner tags defensiv** (`enemy_base.day_calm/_calm_think`): solange es hell ist, greifen Gegner nicht an, jagen
+   keine Bewohner, schlagen nicht zu. Sie weichen vor Held und Bewohnern draußen bis **16 m** (`day_calm_distance`)
+   zurück, lieber nach Norden, und meiden Licht. Wer getroffen wird, ist gereizt (wie bisher, steckt Nachbarn an) und
+   wehrt sich. Ausgenommen: Belagerer, Eindringlinge, Bosse. Krähen fliegen am Tag davon, Lichtfresser lassen los.
+   **Keine Raubzüge auf Fackeln am Tag** (`raid_speed_day` gestrichen).
+3. **Palisaden** (`enemy_base._pal_ready`): zuschlagen nur **Belagerer und nur nachts**; alle anderen weichen aus.
+   **Reparatur erst bei hellem Tag** (`building.has_site_work`, Anzeige „Reparatur erst bei Tag“).
+4. **Türme** (`building._spots`, `enemy_base.bashing/threatens`): Ursache war Sicht, nicht die Palisade (Pfeile fliegen
+   frei): Gegner direkt hinter der Palisade stehen knapp außerhalb des Lichts. Jetzt gilt, wer an einer Palisade
+   zuschlägt, als Bedrohung und als gesehen, wenn er bis 1,5 m außerhalb eines festen Lichtkreises steht (Wachturm im
+   Dorf und Turmwachen draußen).
+5. **Helligkeit** (`Config.brightness` **0,25**, Werte-Menü „Helligkeit“ ganz oben, 0 = wie bis #266): hellt die
+   Dunkelheits-Maske überall gleichmäßig auf. Nur Bild – Sicht-Regeln (wer wen sieht) bleiben gleich.
+6. **Ruckeln:** nichts geändert (Max: FPS passen gerade).
+- Test `tests/day33.tscn` (headless): 180 s hell, Gegner weicht am Tag zurück und verletzt nicht, nach Treffer gereizt,
+  Palisade: nachts nur Belagerer, tags niemand – 0 Fehler.
+- **Lücken:** Gegner, die tags zurückweichen, können sich am Kartenrand sammeln und kommen nachts gesammelt. Am Tag
+  verletzt nichts mehr – auch nicht beim Holzfällen draußen; das macht den Tag deutlich sicherer (evtl. Wahnsinn/Sicht
+  als Gefahr am Tag übrig). Belagerer, die vor dem Morgen noch da sind, greifen bis zum Rückzug weiter an. Die Helligkeit
+  hebt auch die Dunkelheit hinter dem Helden etwas an (Gegner dort bleiben trotzdem unsichtbar).
+
+**32. Chat (8.12.): Feuerstellen als Sechsecke** (Max' Wunsch und Antworten: Ecken auf dem Lichtkreis, festes Raster,
+auch einzeln, Werte wie vorgeschlagen, Licht unverändert, nur draußen, Wege bleiben frei, Fackelpfähle bleiben rund).
+1. **Wabenraster draußen** (`fortress.hex_center/hex_corners/pit_blocker`): Sechsecke mit 8 m Ecken-Halbmesser
+   (= `firepit_light_radius`), Seite 8 m, Mitten 13,9 m auseinander, eine Seite parallel zur Mauer; die Wabe vor dem Tor
+   hat ihre Mitte bei x = 0, ihre obere Seite bei z = −16 (`HEX_TOP`). Die Feuerstelle rastet in die Wabe vor dem Helden
+   ein; eine **schwache helle Vorschau** zeigt die Wabe, solange dort gebaut werden kann. Nicht: in besetzte Waben, Mitte
+   zu nah an der Mauer (z > −12,5), außerhalb der Karte, < 4 m an einem Fackelpfahl. Höchstzahl **4 → 12**.
+2. **Linien statt Kreis** (`fire_pit.hex_mesh`): schmale Linie (0,14 m) innen am Sechseck-Rand, Deckkraft wie vorher
+   der Kreis (`range_ring_alpha` 0,06), bleibt gleich groß und auch sichtbar, wenn das Feuer aus ist. Licht, Sicht,
+   Dunkelheit unverändert rund.
+3. **Palisade = ganze Seite** (`fortress.pal_side_at/palisade_side/palisade_plan/add_palisade`, `building.pal_a/pal_b`):
+   Held auf eine Seite stellen (±1,4 m) → Knopf „Palisade, 8 Holz“ setzt **4 gerade Stücke à 2 m** (je 2 Holz, 4 s Bau),
+   nochmal drücken nimmt die ganze Seite weg (fertige Stücke +1 Holz je Stück). Gemeinsame Seite zweier Waben = eine
+   Palisade. **Wege bleiben frei**: Stücke auf einem Weg (draußen) lässt die Seite aus (Lücke 2–4 m). Andere Gründe
+   (Mauer, vor dem Tor, Gebäude) sperren die ganze Seite. **Leben 600 je Seite**: jeder Schlag trifft alle fertigen
+   Stücke der Seite, sie brechen zusammen; Reparatur 1 Holz je Stück. Werte-Menü „Palisade: Leben je Seite“.
+4. **Alte Spielstände:** Feuerstellen rasten in ihre Wabe ein; ist sie besetzt/an der Mauer, kommen 5 Stein + 1 Holz
+   zurück. Ring-Palisaden (31. Chat) verschwinden, ihr Holz kommt ins Lager.
+- Test: `tests/hex32.tscn` 0 Fehler; Bild mit kräftigen und normalen Linien angesehen.
+- **Lücken:** Die Wabe vor dem Tor kann ihre obere Seite nicht bekommen („vor dem Tor muss der Weg frei bleiben“),
+  Waben an der Mauer verlieren die mauernahen Seiten. Ecken der Waben liegen genau am Rand des Lichts (dort etwas
+  dunkler). Ein voll umbauter Ring sperrt Bewohner aus – kein Hinweis eingebaut. Die Vorschau-Wabe ist draußen fast immer
+  zu sehen, sobald man 5 Stein hat – falls störend: nur beim Drücken zeigen. Wird eine Feuerstelle entfernt, bleiben ihre
+  Palisaden stehen. Wege, die später auf eine fertige Palisade gelegt werden, prüft niemand.
+
+**Nachtrag 32. Chat, Max: „Stoffproduktion geht nicht, Kirche wird nicht fertig“:** Seit dem Verschlanken (28. Chat,
+Weberei gestrichen, Schafe geben Stoff direkt) fehlte der Schafstall in der Arbeits-Schleife der Ställe
+(`building._advance`) – Schäfer arbeiteten, aber es entstand kein Stoff. Behoben; Test `tests/wool32.tscn`: 4 Schafe
+→ 8 Stoff in 2 Tagen, Träger bringen ihn ins Lager (dann auch zur Kirche/zum Festplatz).
