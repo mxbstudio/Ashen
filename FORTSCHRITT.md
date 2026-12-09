@@ -28,6 +28,12 @@ Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6
 Stufen-Kosten, Deko, Wege). Danach weiter offen: **Skript-Zeit** (Max am PC: 15,9 ms Skript bei 73 Bewohnern –
 mit `tests/prof31.tscn` messen; die Kanten-Wege machen die Wegsuche etwas teurer), Boss-Beute prüfen,
 Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss).
+- **Messung Skript-Zeit (9.12., 35. Chat, noch nichts umgebaut):** `tests/prof31.tscn` neu angelegt (headless, 73 Bewohner,
+  fester Seed, Modi `base`/`roads`/`scan`). Ergebnis: **eigene A*-Suche in `paths.gd` ist nicht der Engpass** – ≈ 0,01 ms je
+  Bild (30 Suchen/min à ~1 ms, Cache + Budget 1/Bild) bei 6–10 ms Median Process-Zeit (95 %: 20–30 ms). Ohne Wege und
+  Hindernisse sucht `route()` gar nicht (Geradeaus-Abkürzung). `AStarGrid2D` bringt daher fast nichts; Gewichte müssten
+  alle 2 s nachgezogen werden. Der echte Hotspot ist noch unbekannt (Kandidat: Bewohner-Skripte, z. B. Gruppenabfragen je
+  Wegpunkt) – nächster Schritt: Abschnitte der Bewohner-Logik mit Zeitstempeln messen.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
   2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).
