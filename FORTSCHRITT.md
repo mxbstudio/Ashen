@@ -211,6 +211,8 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
 
 **Noch offen:**
+- **Ressourcen-Vorrat** (Max, 9.12.): `docs/RESSOURCEN.md` – kostenlose Repos, Skills, Klänge, Assets (MIT/CC0) und
+  Steam-Hinweise. Nur Vorrat, nichts eingebaut; bei passenden Etappen ansprechen (z. B. Hex-Bibliotheken für „Waben im Dorf“).
 - **Beakman-Methode als Skill** (Max, 9.12.): `.claude/skills/iso-2d-in-3d-game-pipeline/SKILL.md` (gemalte Assets auf
   Proxy-Meshes, Outline, Dissolve-Tod, Input Queue, modulare Abilities, Ground-Effekte). Noch nicht umgesetzt – bei Bedarf
   als eigene Etappe mit Look-Prototyp zuerst.
