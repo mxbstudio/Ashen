@@ -41,6 +41,13 @@ Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss
   im echten Browser messen – **Overlay (Tipp auf die Build-Zeile → Details) zeigt jetzt „Bildzeit = Zeichnen CPU + Rest
   (Skripte/Engine) · Physik · GPU“** (`debug_overlay.gd`, Messung nur bei offenen Details). Max liest die Werte am PC/Handy
   ab; bis dahin keinen Skript-Umbau. GPU kann im Browser 0 zeigen.
+  **Max' Messung (9.12., Build #285, Chrome, 3440×1271):** zeitweise 7–13 FPS bei Bildzeit nur 12–16 ms (Zeichnen CPU ≈ 3, Rest ≈ 8–13),
+  GPU nur ≈ 25 % ausgelastet, Spiel-Tab 103 % CPU (ein Kern voll), 3D-Auflösung 0,3 brachte kaum etwas, Schatten aus/Helligkeit 1 nichts.
+  Inkognito und Firefox liefen gut (Firefox bei 120 Bewohnern ≈ 80 FPS, schlechtester Wert 40), v0.6 100 FPS (v0.6 hat noch keine
+  Dunkelheits-Maske). Später ohne Eingriff wieder 70–100 FPS; **wurde wieder langsam, als es Nacht wurde.** Verdacht (nicht bewiesen):
+  Hauptthread-Arbeit außerhalb der Bildzeit, z. B. **Audio-Mischen** (Web-Export ohne Threads, `thread_support=false`; nachts mehr
+  Schleifen: Wind, Trommel, Feuer). Headless lässt sich Tag/Nacht nicht als 10-facher Unterschied nachstellen. Nächster Schritt
+  (wartet auf Max' Ja): Schalter „Klänge ganz aus“ im Werte-Menü, nachts in Chrome gegentesten.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
   2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).
