@@ -11,6 +11,11 @@ Davor (33. Chat): 3 min Tag + 2 min Nacht, Gegner tags defensiv, Palisaden nur n
 Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–33) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei
 Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
 
+**35. Chat (Etappe 1 Umgebungs-Pipeline):** festes Maß in `docs/ASSET_PIPELINE.md` (Kamera, Wabenraster 6 m statt 2 × 2 m,
+Wand 3 m), Blender-Vorlage `tools/blender/vorlage.py`, Look-Testraum `scenes/look_testraum.tscn` mit Figuren-Kante
+(`shaders/outline.gdshader`). Das Spiel selbst ist unverändert (kein neuer Web-Build nötig). Offen: Testraum im
+Web-Export/Handy prüfen, Wände vor dem Helden (Cutaway), erste echte Illustration.
+
 ## Sicherung von v0.6 (vor dem Umbau)
 - **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
   `claude/inspiring-hopper-ct8n3b`). Wird nicht mehr verändert, dient zum Wiederherstellen.
