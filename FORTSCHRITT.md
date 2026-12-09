@@ -52,6 +52,18 @@ machen.“ Große Etappe – **vor dem Bauen Entwurf + Fragen an Max** (kurz, mi
   Ladetest nicht – dafür kurz per Python alle `Config.xxx` gegen `config.gd` prüfen.
 
 
+**34. Chat (9.12.): Probe „Beakman-Methode“ (Skill `iso-2d-in-3d-game-pipeline`)** – Max' Zeichnung (schwarzer Kopf)
+als **Statue neben dem Lagerfeuer** (−3,7 / −3,7, hinter dem Feuer aus Kamerasicht, im Platz `CORE_AREAS`).
+- Neu `scripts/painted_prop.gd` (`PaintedProp`, Knoten mit `texture`, `height` 2,4 m, `depth` 0,6, `base_size`
+  Steinsockel 1,1 × 0,6 × 1,1): baut den Proxy **im Spiel aus dem Umriss der Zeichnung** (28 Höhenschnitte × 14 Ecken,
+  je Schnitt ein Oval so breit wie die Zeichnung) und legt die Textur **aus Sicht der festen Kamera** darauf (statt
+  Blender „Project from View“ – kein Blender nötig). Alpha-Scissor 0,5, echte Schatten, Kollision, Schattenwerfer
+  in der Dunkelheits-Maske. Weitere Zeichnungen: PNG nach `assets/painted/`, Knoten in `main.tscn` anlegen.
+- Bild `assets/painted/kopf.png`: freigestellt (Papier per Helligkeit weg, dünne Haare entfernt), Tonwerte angehoben
+  (sonst im dunklen Dorf unsichtbar), Import ohne VRAM-Kompression (Umriss wird zur Laufzeit gelesen).
+- Grenzen: gilt nur für den festen Kamerawinkel; Rückseite zeigt die Zeichnung gespiegelt (sieht man nie); hohe
+  Statue liegt oft im unscharfen Tilt-Shift-Rand (`miniature`).
+
 **33. Chat (8.12.): Max' sechs Punkte zu #265** („ruckelt, zu dunkel, Palisaden dauernd angegriffen/repariert,
 Türme schießen nicht hinter die Palisade, Nacht so lang wie Tag, tags Gegner sehr defensiv“). Max' Antworten: FPS
 passen gerade (siehe oben), dunkel „überall“, Palisaden nur Belagerer nachts + Reparatur nur tags, Türme ja,
