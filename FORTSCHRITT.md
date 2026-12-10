@@ -1,6 +1,6 @@
 # Aschen – Fortschritt
 
-**Stand (38. Chat, 10.12.): Boden im neuen Look** (blaugrünes Gras, Erde ums Feuer, Schotter am Klippenfuß) – Details
+**Stand (38. Chat, 10.12.): Boden im neuen Look** (graugrünes Gras, Erde ums Feuer, Schotter am Klippenfuß) – Details
 unter „Boden im neuen Look (38. Chat)“.
 37. Chat: **Die große Mauer ist eine Basalt-Klippe** (100 m, unregelmäßige Säulen, Wehrgang
 gestrichen, Schützensteg über dem Tor) – Details unten unter „Basalt-Klippe (37. Chat)“. Von Max getestet (#301/#302:
@@ -106,7 +106,7 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
 
 ### Boden im neuen Look (38. Chat)
 - **Ein Boden für alles** (`world._make_ground`, `shaders/look_ground.gdshader`, auch von der Probe-Szene genutzt): eine
-  Fläche über Außengebiet und Lager. Gras entsättigt und blaugrün (zwei gedrehte Lagen + großes Rauschen, kahle Stellen),
+  Fläche über Außengebiet und Lager. Gras entsättigt und grünlich-gelb (Max nach #305: blaugrün war zu nah am Basalt; `grass_sat` 0,13, `grass_tint` 0,8/0,84/0,66; zwei gedrehte Lagen + großes Rauschen, kahle Stellen),
   **abgetretene Erde ums Feuer** (`worn_r` 13 m, Erde = `weg.png` kleiner in zwei Lagen, gedämpft), **dunkler Schotter am
   Klippenfuß** auf beiden Seiten und im Tordurchgang (`wall_half`), draußen dunkler (`out_dim` 0,75).
 - Gestrichen: die 84 weichen Bodenflecken (`_spot`, `shaders/ground_spot.gdshader`), der helle Fleck um den Festungskern

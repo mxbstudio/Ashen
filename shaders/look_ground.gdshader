@@ -8,8 +8,8 @@ uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D dirt_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float tile_m = 7.0;
-uniform float grass_sat = 0.2;
-uniform vec3 grass_tint : source_color = vec3(0.62, 0.8, 0.82);
+uniform float grass_sat = 0.13;   // 38. Chat (Max): weniger satt …
+uniform vec3 grass_tint : source_color = vec3(0.8, 0.84, 0.66);   // … und grünlich-gelb statt blaugrün (sonst zu nah am Basalt)
 uniform vec3 wall_dirt : source_color = vec3(0.16, 0.14, 0.13);
 uniform float wall_z = -7.0;      // Mitte der Klippe
 uniform float wall_half = 0.0;    // halbe Dicke der Klippe (Schotter beginnt an beiden Seiten)
