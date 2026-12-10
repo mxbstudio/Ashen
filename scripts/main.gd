@@ -13,6 +13,10 @@ var boss_defeated := false         # für den Speicherstand
 
 
 func _ready() -> void:
+	# Look-Prototyp „2,5D“ (36. Chat): im Web mit „?look“ hinter der Adresse statt des Spiels die Probe-Szene
+	if OS.has_feature("web") and str(JavaScriptBridge.eval("location.search")).contains("look"):
+		get_tree().change_scene_to_file.call_deferred("res://scenes/look_probe.tscn")
+		return
 	player.died.connect(_on_player_died)
 	fortress.fire_out.connect(_on_fire_out)
 	siege.siege_ended.connect(_on_siege_ended)
