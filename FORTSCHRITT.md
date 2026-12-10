@@ -67,17 +67,24 @@ die Mauer als **Basalt-Klippe** (senkrechte Säulen, abgebrochene Köpfe, Geröl
 
 ## Nächster Chat
 **Geplant für den 37. Chat: die große Mauer im Spiel wird zur Basalt-Klippe** (Max' Wahl nach der Probe, 36. Chat).
-Danach Boden, dann Einzelstücke. Vorschlag, mit Max vor dem Bauen abstimmen:
+Danach Boden, dann Einzelstücke.
+**Max' Antworten (36. Chat):** „die mauer soll 100m hoch sein, also man soll das ende nicht sehen. wehrgang fällt
+damit raus. säulen unterschiedlicher machen – also mal breit und mal schmal“.
+Vorschlag, mit Max vor dem Bauen abstimmen:
 1. `world._make_great_wall` baut statt der Kästen Basaltsäulen (Bausteine aus `scripts/look/probe.gd` `_column` +
-   `shaders/basalt.gdshader` in ein gemeinsames Skript ziehen, nicht doppelt): 3 m dicke Mauer = 2–3 Säulenreihen,
-   oben 12 m (`WALL_HEIGHT`) mit ebenen Köpfen als **Wehrgang** (Treppe, Posten, Zinnen bleiben begehbar), unten davor
-   abgebrochene Stümpfe und Geröll. Am Tor brechen die Säulen zu den Tortürmen hin ab.
-2. **Durchsichtig vor dem Helden** (`_wall_segs`, `wall_fade_alpha`): je 6-m-Stück ein eigenes Mesh mit eigenem
-   Material, im Basalt-Shader ein `fade`-Wert (Alpha oder Raster-Ausblenden).
-3. Kollision und Sichtlinien bleiben die bisherigen Kästen (`WALL_BLOCK_HEIGHT`).
-4. Licht: Tag/Nacht (`day_night.gd`) und Dunkelheits-Maske müssen auf den neuen Shader passen – im Web prüfen.
-- **Fragen an Max:** Mauer 12 m hoch lassen? Wehrgang oben weiter sichtbar flach? Säulen etwas breiter als in der Probe (≈ 1,2 m)?
-- Leistung: ≈ 400 Säulen, ≈ 7 000 Dreiecke – unkritisch; Schatten der Mauer am Handy prüfen.
+   `shaders/basalt.gdshader` in ein gemeinsames Skript ziehen, nicht doppelt). **100 m hoch**, oberes Ende nie im Bild.
+2. **Säulen unterschiedlich breit:** statt Sechseck-Raster unregelmäßige Säulen (5–7 Ecken, Voronoi aus zufälligen
+   Punkten mit wechselnder Dichte, ≈ 0,6–2 m breit) – so sieht echter Basalt aus. Vorn abgebrochene Stümpfe und Geröll,
+   am Tor brechen die Säulen zu den Tortürmen hin ab.
+3. **Wehrgang fällt weg** – betrifft `wall_stair.gd`, Kletter-Knopf (`climb_button.gd`), Wehrgang-Baustelle und Posten
+   (`fortress.gd`, `resident.gd`), Schützen-Bonus/-Posten und Kamera (`Config.wallwalk_*`, `camera_rig.gd`),
+   `siege.gd`, Speicherstand (`save_game.gd`). Ganz entfernen (CLAUDE.md: keine toten Schalter). Klären: Bleibt der
+   Wachturm (sieht er über eine 100-m-Mauer?), und gibt es Ersatz für die Schützen oben (z. B. Tortürme)?
+4. **Durchsichtig vor dem Helden** (`_wall_segs`, `wall_fade_alpha`) wird wichtiger, wenn der Held draußen vor der
+   Mauer ist: je 6-m-Stück ein eigenes Mesh mit eigenem Material, im Basalt-Shader ein `fade`-Wert.
+5. Kollision und Sichtlinien bleiben die bisherigen Kästen (`WALL_BLOCK_HEIGHT`). Licht: Tag/Nacht und Dunkelheits-Maske
+   auf den neuen Shader abstimmen; eine 100-m-Mauer wirft riesige Schatten – Mondrichtung prüfen. Im Web prüfen.
+- Leistung: einige hundert Säulen, wenige tausend Dreiecke – unkritisch; Schatten am Handy prüfen.
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
