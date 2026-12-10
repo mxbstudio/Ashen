@@ -1,10 +1,9 @@
 # Aschen – Fortschritt
 
-**Stand (35. Chat, 10.12.): Look-Prototyp „2,5D“ vorbereitet** – Zielbild, Plan, Midjourney-Prompts und die 8 KI-Bilder
-liegen bereit (Abschnitt unten), am Spiel nichts geändert. Im 34. Chat: **Waben auch im Dorf** – ein Gebäude je
-Wabe, alle Waben 6 m (drinnen und draußen, bis an die Mauer), jedes Gebäude hat Stufen und füllt damit seine Wabe,
-**Wohnwaben** (2–6 Häuser im Kreis), **Lagerfeuer mit Festring** (6 freie Waben), **Wege wachsen durch Benutzung**
-(Trampelpfad → Kies). **Alte Spielstände starten neu.**
+**Stand (36. Chat, 10.12.): Probe-Szene des Look-Prototyps „2,5D“ gebaut** – im Web unter
+`https://mxbstudio.github.io/Ashen/?look` (das Spiel selbst ist unverändert). Basaltmauer aus Sechseck-Säulen,
+freigestellte KI-Bilder auf Proxys, Nachtlicht + Lagerfeuer, Held mit Umrisslinie. Wartet auf Max' Urteil (Abschnitt unten).
+35. Chat: Zielbild, Plan, Midjourney-Prompts und die 8 KI-Bilder bereitgelegt. 34. Chat: **Waben auch im Dorf** (Details unten).
 Davor (33. Chat): 3 min Tag + 2 min Nacht, Gegner tags defensiv, Palisaden nur nachts angegriffen, „Helligkeit“.
 Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–33) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei
 Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
@@ -42,11 +41,50 @@ die Mauer als **Basalt-Klippe** (senkrechte Säulen, abgebrochene Köpfe, Geröl
   (orange Kanten, leuchtende Hüttenfenster) und Schlagschatten auf weißem Grund (Feuerstelle, Felsen) → beim
   Freistellen entfernen. Gras recht grün/satt → im Shader entsättigen. Hütte und Felsen in passender Schrägsicht.
 
+### Probe-Szene (36. Chat)
+- **Aufruf:** Web-Build mit `?look` hinter der Adresse (`main.gd` wechselt dann zu `scenes/look_probe.tscn`).
+  Tippen/Klicken oder Pfeiltasten: Held läuft, Kamera folgt.
+- **Bilder:** `tools/look/freistellen.py` → `assets/look/` (Hintergrund = helle Fläche am Rand, die Tusche-Kontur
+  stoppt das Füllen; Schlagschatten fallen mit weg; sattes Orange abgedunkelt; weiße Fenster dunkel; Sammelbilder in
+  Einzelstücke zerlegt; Texturen auf 512 px).
+- **Mauer** (`scripts/look/probe.gd` `_wall`, `shaders/basalt.gdshader`): 5 Reihen Sechseck-Säulen (Halbmesser 0,85 m,
+  hinten 9–20 m hoch, vorn 45 % abgebrochen 1,2–5,5 m, einzelne Stümpfe davor), Köpfe schräg abgebrochen, alles ein
+  Mesh. Seiten = Textur 1, Köpfe = Textur 2, **Tusche-Kanten im Shader** an jeder Säulenkante (0,07 m).
+- **Einzelstücke** (`shaders/look_prop.gdshader`): „Project from View“ in Echtzeit – das Bild wird entlang der festen
+  Kamerarichtung auf eine Kiste (Iso-Achsen) gelegt, die die Zeichnung genau abdeckt; Proxy-Größe und Anker rechnet
+  `_prop` aus der Bildbreite (m). **Kein Blender nötig.** Licht teils flach (`flatten` 0,6), damit Kistenkanten nicht auffallen.
+- **Boden** (`look_ground.gdshader`): Gras entsättigt (20 %), blaugrün, zwei gedrehte Lagen gegen das Kachelmuster;
+  Weg grau entlang eines Linienzugs; dunkler Schotter am Mauerfuß.
+- **Licht:** Mond blaugrün mit Schatten, Lagerfeuer orange (18 m, Schatten an), Nebel, Filmic, Kontrast 1,12.
+  Flamme = Billboard mit Rauschen in harten Farbstufen + Funken. Held = `held_b.glb` + Umrisslinie (`shaders/outline.gdshader`, Inverted Hull).
+- **Kamera wie im Spiel** (orthografisch 35,3°/45°) – die KI-Bilder sind in diesem Winkel gemalt, steiler würde sie verzerren.
+- Vergleich mit dem Zielbild: ähnliche Farben und Stimmung, Säulen lesen sich als Basalt. **Lücken:** Säulen
+  regelmäßiger und schmaler als im Zielbild (dort breite, verwitterte Blöcke, Felsnasen); weniger warmes Orange an der
+  Mauer; Flamme noch einfach; Proxys sind Kisten (Held kann hinter flachem Geröll falsch verdeckt werden); keine
+  Bäume fehlen (später).
+- **Nach Max' Test (Build #296, „schon ganz nice“):** Held läuft nicht mehr in Mauer, Felsen und Hütte (Kreise je
+  Säule/Stück in `blockers`); Einzelstücke werfen keine Schatten mehr (Kisten-Schatten wirkten zufällig), nur Mauer und Held. Software-Grafik im Container 5–7 FPS – Handy-Leistung erst im Web-Build prüfen.
+
 ## Nächster Chat
-**Geplant für den 36. Chat: Look-Prototyp „2,5D“ bauen** (Abschnitt oben, Skill `iso-2d-in-3d-game-pipeline`):
-Kamerawinkel prüfen (Zielbild ist etwas steiler als 35,3°) und festlegen, Mauerstück aus Basaltsäulen mit den Texturen
-1+2 und Tusche-Kanten, Boden aus 3+4, Hütte/Feuerstelle/Felsen freigestellt auf Proxys (Blender `.glb`), Held mit
-Umrisslinie, Nachtlicht + Lagerfeuer, Web-Build prüfen. Erst eine kleine Probe-Szene, dann Max' Urteil.
+**Geplant für den 37. Chat: die große Mauer im Spiel wird zur Basalt-Klippe** (Max' Wahl nach der Probe, 36. Chat).
+Danach Boden, dann Einzelstücke.
+**Max' Antworten (36. Chat):** „die mauer soll 100m hoch sein, also man soll das ende nicht sehen. wehrgang fällt
+damit raus. säulen unterschiedlicher machen – also mal breit und mal schmal“.
+Vorschlag, mit Max vor dem Bauen abstimmen:
+1. `world._make_great_wall` baut statt der Kästen Basaltsäulen (Bausteine aus `scripts/look/probe.gd` `_column` +
+   `shaders/basalt.gdshader` in ein gemeinsames Skript ziehen, nicht doppelt). **100 m hoch**, oberes Ende nie im Bild.
+2. **Säulen unterschiedlich breit:** statt Sechseck-Raster unregelmäßige Säulen (5–7 Ecken, Voronoi aus zufälligen
+   Punkten mit wechselnder Dichte, ≈ 0,6–2 m breit) – so sieht echter Basalt aus. Vorn abgebrochene Stümpfe und Geröll,
+   am Tor brechen die Säulen zu den Tortürmen hin ab.
+3. **Wehrgang fällt weg** – betrifft `wall_stair.gd`, Kletter-Knopf (`climb_button.gd`), Wehrgang-Baustelle und Posten
+   (`fortress.gd`, `resident.gd`), Schützen-Bonus/-Posten und Kamera (`Config.wallwalk_*`, `camera_rig.gd`),
+   `siege.gd`, Speicherstand (`save_game.gd`). Ganz entfernen (CLAUDE.md: keine toten Schalter). Klären: Bleibt der
+   Wachturm (sieht er über eine 100-m-Mauer?), und gibt es Ersatz für die Schützen oben (z. B. Tortürme)?
+4. **Durchsichtig vor dem Helden** (`_wall_segs`, `wall_fade_alpha`) wird wichtiger, wenn der Held draußen vor der
+   Mauer ist: je 6-m-Stück ein eigenes Mesh mit eigenem Material, im Basalt-Shader ein `fade`-Wert.
+5. Kollision und Sichtlinien bleiben die bisherigen Kästen (`WALL_BLOCK_HEIGHT`). Licht: Tag/Nacht und Dunkelheits-Maske
+   auf den neuen Shader abstimmen; eine 100-m-Mauer wirft riesige Schatten – Mondrichtung prüfen. Im Web prüfen.
+- Leistung: einige hundert Säulen, wenige tausend Dreiecke – unkritisch; Schatten am Handy prüfen.
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
