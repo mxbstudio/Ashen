@@ -66,8 +66,18 @@ die Mauer als **Basalt-Klippe** (senkrechte Säulen, abgebrochene Köpfe, Geröl
   Säule/Stück in `blockers`); Einzelstücke werfen keine Schatten mehr (Kisten-Schatten wirkten zufällig), nur Mauer und Held. Software-Grafik im Container 5–7 FPS – Handy-Leistung erst im Web-Build prüfen.
 
 ## Nächster Chat
-**Nach Max' Urteil zur Probe-Szene (`?look`):** nachschärfen oder in das Spiel übernehmen (Mauer zuerst, dann
-Boden, dann Einzelstücke). Offen: breitere/unregelmäßigere Säulen, Bäume, Proxys genauer, Leistung am Handy.
+**Geplant für den 37. Chat: die große Mauer im Spiel wird zur Basalt-Klippe** (Max' Wahl nach der Probe, 36. Chat).
+Danach Boden, dann Einzelstücke. Vorschlag, mit Max vor dem Bauen abstimmen:
+1. `world._make_great_wall` baut statt der Kästen Basaltsäulen (Bausteine aus `scripts/look/probe.gd` `_column` +
+   `shaders/basalt.gdshader` in ein gemeinsames Skript ziehen, nicht doppelt): 3 m dicke Mauer = 2–3 Säulenreihen,
+   oben 12 m (`WALL_HEIGHT`) mit ebenen Köpfen als **Wehrgang** (Treppe, Posten, Zinnen bleiben begehbar), unten davor
+   abgebrochene Stümpfe und Geröll. Am Tor brechen die Säulen zu den Tortürmen hin ab.
+2. **Durchsichtig vor dem Helden** (`_wall_segs`, `wall_fade_alpha`): je 6-m-Stück ein eigenes Mesh mit eigenem
+   Material, im Basalt-Shader ein `fade`-Wert (Alpha oder Raster-Ausblenden).
+3. Kollision und Sichtlinien bleiben die bisherigen Kästen (`WALL_BLOCK_HEIGHT`).
+4. Licht: Tag/Nacht (`day_night.gd`) und Dunkelheits-Maske müssen auf den neuen Shader passen – im Web prüfen.
+- **Fragen an Max:** Mauer 12 m hoch lassen? Wehrgang oben weiter sichtbar flach? Säulen etwas breiter als in der Probe (≈ 1,2 m)?
+- Leistung: ≈ 400 Säulen, ≈ 7 000 Dreiecke – unkritisch; Schatten der Mauer am Handy prüfen.
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
