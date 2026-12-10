@@ -1,16 +1,21 @@
-// Look-Prototyp: Boden aus Gras (entsättigt, blaugrün) und Weg; der Weg folgt einem Linienzug.
+// Boden im neuen Look (36. Chat Probe-Szene, 38. Chat im Spiel): Gras entsättigt und blaugrün, zwei gedrehte Lagen
+// gegen das Kachelmuster; abgetretene Erde um eine Stelle (Lagerfeuer); dunkler Schotter am Fuß der Klippe (beide
+// Seiten, auch im Tordurchgang); draußen (nördlich der Klippe) dunkler und karger. Wege malt paths.gdshader darüber.
 shader_type spatial;
+render_mode specular_disabled;
 
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D path_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D dirt_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float tile_m = 7.0;
-uniform vec2 path_pts[6];
-uniform float path_w = 2.2;
 uniform float grass_sat = 0.2;
 uniform vec3 grass_tint : source_color = vec3(0.62, 0.8, 0.82);
 uniform vec3 wall_dirt : source_color = vec3(0.16, 0.14, 0.13);
-uniform float wall_z = -7.0;    // Mauerfuß: dort dunkler Schotter
+uniform float wall_z = -7.0;      // Mitte der Klippe
+uniform float wall_half = 0.0;    // halbe Dicke der Klippe (Schotter beginnt an beiden Seiten)
+uniform vec2 worn_pos;            // abgetretene Erde um diese Stelle …
+uniform float worn_r = 0.0;       // … in diesem Halbmesser (0 = keine)
+uniform float out_dim = 1.0;      // draußen: so hell wie drinnen (1) oder dunkler
 
 varying vec3 wpos;
 
@@ -18,26 +23,24 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
-float seg(vec2 p, vec2 a, vec2 b) {
-	vec2 ab = b - a;
-	float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
-	return length(p - a - ab * t);
-}
-
 void fragment() {
 	vec2 p = wpos.xz;
 	float n = texture(noise_tex, p / 9.0).r;
-	float d = 1e3;
-	for (int i = 0; i < 5; i++) d = min(d, seg(p, path_pts[i], path_pts[i + 1]));
-	float path = 1.0 - smoothstep(path_w * 0.6, path_w * 1.1, d + (n - 0.5) * 2.2);
+	float n2 = texture(noise_tex, p / 23.0 + 0.5).r;
 	vec3 g = mix(texture(grass_tex, p / tile_m).rgb,           // zwei gedrehte Lagen: Kachel-Muster fällt weniger auf
 			texture(grass_tex, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / (tile_m * 1.37)).rgb, smoothstep(0.35, 0.65, n));
-	g = mix(vec3(dot(g, vec3(0.3, 0.5, 0.2))), g, grass_sat) * grass_tint;
-	vec3 w = texture(path_tex, p / tile_m + 0.37).rgb;
-	w = mix(vec3(dot(w, vec3(0.33))), w, 0.35) * vec3(1.05, 1.05, 1.1);   // Weg grau statt rotbraun
-	vec3 c = mix(g, w, path);
-	float base = 1.0 - smoothstep(0.0, 3.5, (p.y - wall_z) + (n - 0.5) * 2.5);
-	c = mix(c, wall_dirt * (0.7 + n * 0.6), base * 0.75);
+	g = mix(vec3(dot(g, vec3(0.3, 0.5, 0.2))), g, grass_sat) * grass_tint * (0.8 + 0.4 * n2);
+	vec3 e = mix(texture(dirt_tex, p / (tile_m * 0.6) + 0.37).rgb,   // Erde: kleiner und zwei Lagen, damit die
+			texture(dirt_tex, mat2(vec2(0.6, -0.8), vec2(0.8, 0.6)) * p / (tile_m * 0.8)).rgb, 0.5);   // Steine nicht als Muster auffallen
+	e = mix(vec3(dot(e, vec3(0.33))), e, 0.45) * 0.8;           // gedämpftes Braungrau
+	float worn = worn_r > 0.0 ? 1.0 - smoothstep(worn_r * 0.45, worn_r, length(p - worn_pos) + (n - 0.5) * worn_r * 0.5) : 0.0;
+	worn = max(worn, smoothstep(0.62, 0.8, n2) * 0.6);          // dazu kahle Stellen im Gras
+	vec3 c = mix(g, e, worn);
+	float out_k = smoothstep(wall_z + wall_half, wall_z - wall_half, p.y);
+	c *= mix(1.0, out_dim, out_k);
+	float d = abs(p.y - wall_z) - wall_half;
+	float base = 1.0 - smoothstep(0.0, 3.5, d + (n - 0.5) * 2.5);
+	c = mix(c, wall_dirt * (0.7 + n * 0.6), base * 0.8);
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 }

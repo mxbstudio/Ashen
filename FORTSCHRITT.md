@@ -1,6 +1,8 @@
 # Aschen – Fortschritt
 
-**Stand (37. Chat, 10.12.): Die große Mauer ist eine Basalt-Klippe** (100 m, unregelmäßige Säulen, Wehrgang
+**Stand (38. Chat, 10.12.): Boden im neuen Look** (blaugrünes Gras, Erde ums Feuer, Schotter am Klippenfuß) – Details
+unter „Boden im neuen Look (38. Chat)“.
+37. Chat: **Die große Mauer ist eine Basalt-Klippe** (100 m, unregelmäßige Säulen, Wehrgang
 gestrichen, Schützensteg über dem Tor) – Details unten unter „Basalt-Klippe (37. Chat)“. Von Max getestet (#301/#302:
 „begeistert“), dazu Angreifer kurz sichtbar und Holz-Reserve 10.
 36. Chat: Probe-Szene des Look-Prototyps (`?look`). 35. Chat: Zielbild, Plan, KI-Bilder. 34. Chat: **Waben auch im Dorf**.
@@ -102,12 +104,20 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
     bleibt bei 5). Träger nehmen beim Abholen höchstens, was über der Reserve liegt (vorher konnten sie unter die Grenze
     greifen, wenn das Feuer inzwischen verbrannt hatte). Werte-Menü „Holz-Reserve fürs Feuer“.
 
+### Boden im neuen Look (38. Chat)
+- **Ein Boden für alles** (`world._make_ground`, `shaders/look_ground.gdshader`, auch von der Probe-Szene genutzt): eine
+  Fläche über Außengebiet und Lager. Gras entsättigt und blaugrün (zwei gedrehte Lagen + großes Rauschen, kahle Stellen),
+  **abgetretene Erde ums Feuer** (`worn_r` 13 m, Erde = `weg.png` kleiner in zwei Lagen, gedämpft), **dunkler Schotter am
+  Klippenfuß** auf beiden Seiten und im Tordurchgang (`wall_half`), draußen dunkler (`out_dim` 0,75).
+- Gestrichen: die 84 weichen Bodenflecken (`_spot`, `shaders/ground_spot.gdshader`), der helle Fleck um den Festungskern
+  und der Weg-Linienzug der Probe-Szene (dort jetzt Erde ums Feuer).
+- Wege (`paths.gdshader`): Kies kühler grau, Trampelpfad dunkle Erde statt Rotbraun. Waben-Linien im Baumenü bleiben gut
+  lesbar (Testbilder), unverändert.
+- **Lücken:** Leistung am Handy erst im Web-Build prüfen. Hütten, Feuerstelle, Felsen noch im alten Look.
+
 ## Nächster Chat
-**Geplant für den 38. Chat: der Boden im neuen Look** (Etappe Look-Prototyp → Spiel, nach der Mauer). Vorschlag, mit Max
-vor dem Bauen abstimmen: Bausteine aus der Probe-Szene (`shaders/look_ground.gdshader`: Gras entsättigt und blaugrün,
-zwei gedrehte Lagen gegen das Kachelmuster, dunkler Schotter am Mauerfuß) auf den Spielboden (`world._make_ground`)
-übertragen; Wege (Trampelpfad/Kies aus `paths.gd`) und Waben-Linien müssen darauf lesbar bleiben; Leistung am Handy
-prüfen. Danach **Einzelstücke** (Hütte, Feuerstelle, Felsen als KI-Bilder auf Proxys). Nebenbei offen: Balance der
+**Geplant für den 39. Chat: Einzelstücke im neuen Look** (Hütte, Feuerstelle, Felsen als KI-Bilder auf Proxys, wie in
+der Probe-Szene mit `shaders/look_prop.gdshader`). Vorher Max' Test des Bodens (38. Chat) abwarten. Nebenbei offen: Balance der
 Anstürme (Steg 2–8 Plätze statt Wehrgang, Turm schießt nicht mehr hinaus) – nach weiteren Tests.
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.

@@ -67,11 +67,10 @@ func _ground() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/look_ground.gdshader")
 	m.set_shader_parameter("grass_tex", load("res://assets/look/gras.png"))
-	m.set_shader_parameter("path_tex", load("res://assets/look/weg.png"))
+	m.set_shader_parameter("dirt_tex", load("res://assets/look/weg.png"))
 	m.set_shader_parameter("noise_tex", noise)
 	m.set_shader_parameter("wall_z", WALL_Z)
-	m.set_shader_parameter("path_pts", PackedVector2Array([Vector2(-30, 14), Vector2(-14, 9), Vector2(-5, 5),
-			Vector2(0, 1.5), Vector2(8, -2), Vector2(26, -4)]))
+	m.set_shader_parameter("worn_r", 7.0)   # abgetretene Erde ums Feuer (0, 0)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(80, 80)
 	var mi := MeshInstance3D.new()

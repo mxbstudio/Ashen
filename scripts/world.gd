@@ -145,65 +145,27 @@ static func is_outside(p: Vector3, margin := 0.0) -> bool:
 			and p.z > OUT_MIN.y + margin and p.z < OUT_MAX.y - margin
 
 
+## 38. Chat: Boden im neuen Look – eine Fläche über Außengebiet und Lager (gleich breit), ein Shader
+## (shaders/look_ground.gdshader): blaugrünes Gras, abgetretene Erde ums Feuer, Schotter am Klippenfuß, draußen dunkler.
 func _make_ground() -> void:
-	# Außen: dunkler, kalter Boden
-	_ground(Vector3(0, 0, (OUT_MIN.y + OUT_MAX.y) / 2.0), Vector2(OUT_MAX.x - OUT_MIN.x, OUT_MAX.y - OUT_MIN.y),
-			Color(0.17, 0.17, 0.18))
-	# Lager: gestampfte Erde, etwas wärmer (die ganze Breite hinter der Mauer)
-	var camp_min := WALL_Z   # bis zur Mauermitte, damit der Tordurchgang Boden hat
-	_ground(Vector3(0, 0, (camp_min + CAMP_MAX_Z) / 2.0), Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - camp_min),
-			Color(0.21, 0.19, 0.16))
-	# der alte Festungskern rund ums Feuer: etwas heller – 20. Chat: mit weichem Rand statt harter Kanten (Max: „Vierecke“)
-	_spot(FIRE_POS + Vector3(0, 0.005, 1), Vector2(FORT_HALF * 2 + 8, FORT_HALF * 2 + 4), Color(0.25, 0.22, 0.18), 0.4, 0.3, 7.0)
-	# Flecken, damit man Bewegung sieht – 20. Chat: weiche, ausfransende Flecken statt dunkler Rechtecke
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
-	for i in 40:
-		var p := Vector3(rng.randf_range(-28, 28), 0.01, rng.randf_range(-90, -14))
-		var m := _spot(p, Vector2(rng.randf_range(3, 7), rng.randf_range(3, 7)), Color(0.14, 0.14, 0.15, 0.85), 1.0, 0.5, float(i) * 3.7)
-		m.rotation.y = rng.randf() * PI
-	# 21. Chat: Flecken auch in den neuen Teilen der Karte
-	var placed := 0
-	while placed < 44:
-		var q := Vector3(rng.randf_range(OUT_MIN.x + 2, OUT_MAX.x - 2), 0.01, rng.randf_range(OUT_MIN.y + 2, -14))
-		if absf(q.x) < OLD_OUT.x and q.z > OLD_OUT.y:
-			continue
-		var m2 := _spot(q, Vector2(rng.randf_range(3, 7), rng.randf_range(3, 7)), Color(0.14, 0.14, 0.15, 0.85), 1.0, 0.5, float(placed) * 5.3 + 200.0)
-		m2.rotation.y = rng.randf() * PI
-		placed += 1
-
-
-## Weicher Bodenfleck (shaders/ground_spot.gdshader), unter der Dunkelheit gezeichnet.
-func _spot(pos: Vector3, size: Vector2, col: Color, roundness: float, edge: float, seed: float) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = size
-	m.mesh = pm
-	var sm := ShaderMaterial.new()
-	sm.shader = preload("res://shaders/ground_spot.gdshader")
-	sm.set_shader_parameter("color", col)
-	sm.set_shader_parameter("roundness", roundness)
-	sm.set_shader_parameter("edge", edge)
-	sm.set_shader_parameter("seed", seed)
-	sm.render_priority = Material.RENDER_PRIORITY_MIN   # vor der Dunkelheit: wird von ihr abgedunkelt
-	m.material_override = sm
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.position = pos
-	add_child(m)
-	return m
-
-
-func _ground(center: Vector3, size: Vector2, col: Color) -> void:
-	var g := MeshInstance3D.new()
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/look_ground.gdshader")
+	m.set_shader_parameter("grass_tex", preload("res://assets/look/gras.png"))
+	m.set_shader_parameter("dirt_tex", preload("res://assets/look/weg.png"))
+	m.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
+	m.set_shader_parameter("wall_z", WALL_Z)
+	m.set_shader_parameter("wall_half", WALL_THICK / 2.0)
+	m.set_shader_parameter("worn_pos", Vector2(FIRE_POS.x, FIRE_POS.z))
+	m.set_shader_parameter("worn_r", 13.0)
+	m.set_shader_parameter("out_dim", 0.75)
 	var plane := PlaneMesh.new()
-	plane.size = size
-	plane.subdivide_width = int(size.x / 5.0)
-	plane.subdivide_depth = int(size.y / 5.0)
+	plane.size = Vector2(OUT_MAX.x - OUT_MIN.x, CAMP_MAX_Z - OUT_MIN.y)
+	plane.subdivide_width = int(plane.size.x / 5.0)
+	plane.subdivide_depth = int(plane.size.y / 5.0)
+	var g := MeshInstance3D.new()
 	g.mesh = plane
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	g.material_override = mat
-	g.position = center
+	g.material_override = m
+	g.position = Vector3(0, 0, (OUT_MIN.y + CAMP_MAX_Z) / 2.0)
 	add_child(g)
 
 
