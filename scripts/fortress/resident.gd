@@ -2538,6 +2538,8 @@ func _carry_step(delta: float) -> void:
 			src.update_label()
 		elif fort:
 			got = int(minf(_carry["n"], fort.amount(g)))
+			if g == "holz":
+				got = mini(got, fort.spendable("wood"))   # 37. Chat (Max): die Reserve fürs Feuer bleibt liegen
 			fort.add_good(g, -got)
 		if got <= 0:
 			drop_carry()

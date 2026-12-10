@@ -303,6 +303,8 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 		hurt_flash = maxf(hurt_flash, 0.15)
 		_spawn_number(amount, Color(0.8, 0.3, 0.9))
 		return
+	if _from and "revealed_until" in _from:
+		_from.revealed_until = _now() + Config.attacker_reveal   # 37. Chat (Max): Angreifer kurz sichtbar
 	if is_dashing() or protect_timer > 0.0:
 		return   # während des Dashs und kurz nach dem Wiedererscheinen unverwundbar
 	if _now() < _invuln_until:

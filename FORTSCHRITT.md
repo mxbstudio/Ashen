@@ -93,6 +93,14 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
   Krähen fliegen weiter „über“ die 100-m-Mauer. Der Steg kann draußen den Helden kurz verdecken (nicht im Loch).
   Leistung am Handy erst im Web-Build prüfen.
 
+- **Nach Max' Test (Build #301, „begeistert“), zwei Wünsche:**
+  - **Angreifer kurz sichtbar:** Wer den Helden trifft (`player.take_damage` setzt `enemy.revealed_until`), ist
+    `Config.attacker_reveal` **2,5 s** sichtbar, auch hinter dem Helden und im Dunkeln – als **rote Silhouette** über der
+    Dunkelheits-Maske (`enemy_sight.gd`, `material_overlay`, Priorität MIN + 3 wie die Asche). Werte-Menü „Angreifer sichtbar s“.
+  - **Holz-Reserve 10:** neu `Config.fire_wood_reserve` 10 (vorher galt `vital_reserve` 5 für Holz und Nahrung; Nahrung
+    bleibt bei 5). Träger nehmen beim Abholen höchstens, was über der Reserve liegt (vorher konnten sie unter die Grenze
+    greifen, wenn das Feuer inzwischen verbrannt hatte). Werte-Menü „Holz-Reserve fürs Feuer“.
+
 ## Nächster Chat
 **Nach Max' Test der Basalt-Klippe:** Balance der Anstürme (Steg-Plätze), dann **Boden** im neuen Look, dann **Einzelstücke**.
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei

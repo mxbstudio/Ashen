@@ -45,7 +45,7 @@ func _process(_delta: float) -> void:
 		if not _target.built:
 			_cost = Config.torch_build_cost
 			text = "Fackelpfahl errichten (%d Holz)\n%s" % [_cost,
-					"macht %s hell" % _target.zone_name if have >= _cost else "Nicht genug Holz (%d bleiben fürs Feuer)" % Config.vital_reserve]
+					"macht %s hell" % _target.zone_name if have >= _cost else "Nicht genug Holz (%d bleiben fürs Feuer)" % Config.fire_wood_reserve]
 		else:
 			_cost = 1
 			var s := int(_target.fuel)

@@ -56,7 +56,8 @@ var survivor_min_food := 3         # nur wenn mindestens so viel Nahrung da ist
 var scrapyard_seconds_per_wood := 45.0   # Trümmerhof
 var mushroom_seconds_per_food := 30.0  # Pilzkeller (v0.1: 40)
 var starve_seconds := 30.0         # ohne Nahrung stirbt alle 30 s ein Bewohner
-var vital_reserve := 5            # Holz und Nahrung: darunter darf nichts verbraucht werden (nur Feuer und Essen)
+var vital_reserve := 5            # Nahrung: darunter darf nichts verbraucht werden (nur Essen)
+var fire_wood_reserve := 10       # 37. Chat (Max): Holz darunter bleibt fürs Feuer – niemand nimmt mehr welches (vorher 5)
 var wood_cap := 60                 # so viel Holz passt ohne Vorratslager ins Lager (Etappe 5, vorher 30)
 var food_cap := 400                 # Nahrung (Etappe 5: die Trupps bringen ~390 Getreide, vorher 25)
 var storehouse_bonus := 30         # Vorratslager: +30 auf Holz, Stein und Nahrung je Stufe
@@ -913,6 +914,7 @@ var shadow_building_k := 0.45      # Gebäude: Schatten-Halbmesser = kürzere Se
 var shadow_soft := 0.5             # wie weich der Rand ist (größer = weicher; wird nach hinten weicher)
 var shadow_lights := 12            # nur so viele Lichter (die nächsten zum Helden) zeigen im Bild Schatten (Leistung)
 var shadow_per_light := 14         # höchstens so viele Schattenwerfer je Licht (die nächsten zum Licht)
+var attacker_reveal := 2.5        # 37. Chat (Max): s – wer den Helden trifft, ist so lange sichtbar (auch hinten/im Dunkeln)
 var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die glühenden Augen
 
 # --- Kamera ----------------------------------------------------------------

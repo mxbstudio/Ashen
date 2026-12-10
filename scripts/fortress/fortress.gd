@@ -424,11 +424,12 @@ func fire_burn_factor() -> float:
 	return 0.9 if trait_count("feuerhueter") > 0 else 1.0
 
 
-## Wie viel darf von Holz/Nahrung verbraucht werden? Unter Config.vital_reserve bleibt alles für Feuer und Essen.
+## Wie viel darf von Holz/Nahrung verbraucht werden? Unter Config.fire_wood_reserve bzw. vital_reserve bleibt alles
+## für Feuer und Essen.
 ## Stein ist nicht überlebenswichtig.
 func spendable(kind: String) -> int:
 	match kind:
-		"wood": return maxi(int(wood) - Config.vital_reserve, 0)
+		"wood": return maxi(int(wood) - Config.fire_wood_reserve, 0)
 		"food": return maxi(int(food) - Config.vital_reserve, 0)
 		"stone": return int(stone)
 	return 0
@@ -2778,7 +2779,7 @@ func tool_blocker(kind: String) -> String:
 	if _workshop_level() <= lvl:
 		return "braucht Werkstatt Stufe %d" % (lvl + 1)
 	if spendable("wood") < Config.tool_cost_wood[lvl] or stone < Config.tool_cost_stone[lvl]:
-		return "zu wenig Holz/Stein – %d Holz bleiben fürs Feuer" % Config.vital_reserve
+		return "zu wenig Holz/Stein – %d Holz bleiben fürs Feuer" % Config.fire_wood_reserve
 	return ""
 
 

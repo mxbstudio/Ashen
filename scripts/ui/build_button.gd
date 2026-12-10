@@ -47,7 +47,7 @@ func _process(_delta: float) -> void:
 		disabled = not ok
 		var c: int = fortress.improve_wood(_target)
 		var why: String = fortress.improve_blocker(_target)
-		var no_text: String = why if why != "" else "Nicht genug Holz – %d bleiben fürs Feuer" % Config.vital_reserve
+		var no_text: String = why if why != "" else "Nicht genug Holz – %d bleiben fürs Feuer" % Config.fire_wood_reserve
 		if not _target.built:
 			text = "%s bauen (%d Holz)\n%s" % [_target.display_name(), c, _target.description(1) if ok else no_text]
 		else:

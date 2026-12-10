@@ -35,6 +35,7 @@ var _raid_side := 0.0
 var _loot := 0                     # so viel hat er schon geraubt – ist er voll, flieht er damit
 # Stärke (Balancing 30.11.): Gegner werden mit jedem Tag stärker (Leben und Schaden)
 var power := 1.0
+var revealed_until := 0.0          # 37. Chat: hat den Helden getroffen – bis dahin sichtbar (enemy_sight)
 
 # Bewohner draußen jagen (v0.2): Kriecher und Verlorene greifen Bewohner vor der Mauer an
 var hunts_residents := false
