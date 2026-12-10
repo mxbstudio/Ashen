@@ -35,8 +35,8 @@ die Mauer als **Basalt-Klippe** (senkrechte Säulen, abgebrochene Köpfe, Geröl
 - **Licht kommt aus Godot**, nicht aus den Bildern: KI-Bilder mit gleichmäßigem Licht, ohne Schlagschatten.
 - Held mit Umrisslinie, Nebel und Farbkorrektur, alles im Web-Build prüfen (Handy und PC).
 - Konzeptbild der Blockmauer: `docs/konzept/spielflaeche_mauer.svg` (`tools/svg/mauer_svg.py [seed]`).
-- **Offen:** KI-Bildquelle. SpriteCook ist verbunden, aber in dieser Umgebung gesperrt (Host `mcp.spritecook.ai` nicht
-  freigegeben), sonst liefert Max Bilder aus Midjourney/ChatGPT nach Claudes Prompts.
+- **Bilder:** Max erzeugt sie in Midjourney nach Claudes Prompts (`docs/konzept/prompts_look_prototyp.md`); sein
+  Basalt-Bild vom 10.12. ist selbst erstellt und dient als Stil-Referenz (`--sref`) und darf nachgebaut werden.
 
 ## Nächster Chat
 **Geplant für den 35. Chat:** Max' Test der Dorf-Waben (Build aus dem 34. Chat) – was passt, was fehlt (Wabengröße,
