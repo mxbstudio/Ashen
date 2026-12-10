@@ -1,7 +1,8 @@
 # Aschen – Fortschritt
 
 **Stand (37. Chat, 10.12.): Die große Mauer ist eine Basalt-Klippe** (100 m, unregelmäßige Säulen, Wehrgang
-gestrichen, Schützensteg über dem Tor) – Details unten unter „Basalt-Klippe (37. Chat)“. Wartet auf Max' Test.
+gestrichen, Schützensteg über dem Tor) – Details unten unter „Basalt-Klippe (37. Chat)“. Von Max getestet (#301/#302:
+„begeistert“), dazu Angreifer kurz sichtbar und Holz-Reserve 10.
 36. Chat: Probe-Szene des Look-Prototyps (`?look`). 35. Chat: Zielbild, Plan, KI-Bilder. 34. Chat: **Waben auch im Dorf**.
 Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–33) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei
 Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
@@ -102,7 +103,12 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
     greifen, wenn das Feuer inzwischen verbrannt hatte). Werte-Menü „Holz-Reserve fürs Feuer“.
 
 ## Nächster Chat
-**Nach Max' Test der Basalt-Klippe:** Balance der Anstürme (Steg-Plätze), dann **Boden** im neuen Look, dann **Einzelstücke**.
+**Geplant für den 38. Chat: der Boden im neuen Look** (Etappe Look-Prototyp → Spiel, nach der Mauer). Vorschlag, mit Max
+vor dem Bauen abstimmen: Bausteine aus der Probe-Szene (`shaders/look_ground.gdshader`: Gras entsättigt und blaugrün,
+zwei gedrehte Lagen gegen das Kachelmuster, dunkler Schotter am Mauerfuß) auf den Spielboden (`world._make_ground`)
+übertragen; Wege (Trampelpfad/Kies aus `paths.gd`) und Waben-Linien müssen darauf lesbar bleiben; Leistung am Handy
+prüfen. Danach **Einzelstücke** (Hütte, Feuerstelle, Felsen als KI-Bilder auf Proxys). Nebenbei offen: Balance der
+Anstürme (Steg 2–8 Plätze statt Wehrgang, Turm schießt nicht mehr hinaus) – nach weiteren Tests.
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
