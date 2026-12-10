@@ -97,10 +97,7 @@ func _wall() -> void:
 		if rng.randf() < 0.3:                  # einzelne Stümpfe vor der Mauer
 			_column(st, Vector2(i * dx, WALL_Z + dz * 0.5 + rng.randf_range(0, 0.6)), rng.randf_range(0.5, 2.5))
 	st.generate_tangents()
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/basalt.gdshader")
-	m.set_shader_parameter("side_tex", load("res://assets/look/basalt_seite.png"))
-	m.set_shader_parameter("top_tex", load("res://assets/look/basalt_kopf.png"))
+	var m := Basalt.material()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = m
@@ -109,37 +106,10 @@ func _wall() -> void:
 
 func _column(st: SurfaceTool, c: Vector2, h: float) -> void:
 	blockers.append(Vector3(c.x, COL_R, c.y))
-	var tilt := Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6))   # schräg abgebrochener Kopf
-	var bright := rng.randf_range(0.8, 1.1)
-	var off := rng.randf_range(0.0, 20.0)
-	var rim: Array[Vector3] = []
+	var rim := PackedVector2Array()
 	for k in 6:
-		var a := TAU * k / 6.0
-		var p := Vector2(cos(a), sin(a)) * COL_R
-		rim.append(Vector3(c.x + p.x, h + p.dot(tilt), c.y + p.y))
-	var apothem := COL_R * sqrt(3.0) * 0.5
-	for k in 6:
-		var a := rim[k]
-		var b := rim[(k + 1) % 6]
-		var a0 := Vector3(a.x, -0.3, a.z)
-		var b0 := Vector3(b.x, -0.3, b.z)
-		var n := Vector3((a.x + b.x) * 0.5 - c.x, 0, (a.z + b.z) * 0.5 - c.y).normalized()
-		var u := off + k * COL_R
-		# Seite: zwei Dreiecke (Godot: im Uhrzeigersinn = Vorderseite)
-		for v in [[a0, 0.0, a.y], [b, COL_R, b.y], [a, 0.0, a.y], [a0, 0.0, a.y], [b0, COL_R, b.y], [b, COL_R, b.y]]:
-			st.set_normal(n)
-			st.set_color(Color(v[2] / 32.0, bright, 0))
-			st.set_uv(Vector2(u + v[1], COL_R))
-			st.set_uv2(Vector2(v[1], 0))
-			st.add_vertex(v[0])
-		# Kopf: Fächer zur Mitte
-		var top_n := Vector3(-tilt.x, 1, -tilt.y).normalized()
-		for v in [[Vector3(c.x, h, c.y), apothem], [a, 0.0], [b, 0.0]]:
-			st.set_normal(top_n)
-			st.set_color(Color(h / 32.0, bright, 0))
-			st.set_uv(Vector2.ZERO)
-			st.set_uv2(Vector2(v[1], 1))
-			st.add_vertex(v[0])
+		rim.append(c + Vector2.from_angle(TAU * k / 6.0) * COL_R)
+	Basalt.column(st, rim, h, rng)
 
 
 ## Freigestellte KI-Bilder auf Proxys. w = Bildbreite in Metern. Der Proxy ist eine Kiste entlang der Iso-Achsen

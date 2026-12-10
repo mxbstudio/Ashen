@@ -6,7 +6,7 @@ extends Node3D
 
 const PITCH_DEG := -35.264   # klassischer Iso-Winkel
 const YAW_DEG := 45.0
-const DISTANCE := 40.0
+const DISTANCE := 160.0    # 37. Chat: weit zurück, sonst schneidet die nahe Bildebene die 100-m-Klippe ab
 
 var camera: Camera3D
 
@@ -16,7 +16,7 @@ func _ready() -> void:
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_update_size()
 	camera.near = 1.0
-	camera.far = 100.0
+	camera.far = 330.0
 	camera.rotation_degrees = Vector3(PITCH_DEG, YAW_DEG, 0)
 	# Kamera entlang ihrer Blickrichtung nach hinten versetzen
 	camera.position = camera.transform.basis.z * DISTANCE
@@ -36,9 +36,6 @@ func _process(delta: float) -> void:
 	if target:
 		# auf dem Turm: Blick über die Mauer nach Norden (Turmhöhe ausgleichen)
 		var goal: Vector3 = target.global_position + Vector3(0, -target.global_position.y, -7.0 * _tower_k)
-		# 22. Chat: oben auf dem Wehrgang (12 m) bleibt der Hüter in der Bildmitte – die Kamera steigt mit
-		if on_tower and target.on_tower.get("kind") == "wallstair":
-			goal = target.global_position + Vector3(Config.wallwalk_cam_x, 0, 0)
 		if Config.camera_follow <= 0.0:
 			global_position = goal
 		else:

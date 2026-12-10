@@ -73,7 +73,7 @@ const NAMES := {"farm": "Farm", "garden": "Hausgarten", "house": "Wohnhäuser",
 		"bakery": "Bäckerei", "brewery": "Brauerei", "sawmill": "Zimmerei", "charcoal": "Köhlerei", "mine": "Eisenmine",
 		"smelter": "Rennofen", "smithy": "Schmiede",
 		"quarry": "Steinbruch", "tannery": "Gerberei", "church": "Kirche",
-		"gatework": "Torverstärkung", "wallwork": "Wehrgang",
+		"gatework": "Torverstärkung",
 		"orchard": "Obstgarten", "fishpond": "Fischteich", "festground": "Festplatz",
 		"herbgarden": "Kräutergarten",
 		"cemetery": "Friedhof", "guardhouse": "Wachstube", "infirmary": "Heilerstube", "outpost": "Kleiner Wachturm",
@@ -505,9 +505,6 @@ func build_cost() -> Dictionary:
 		var fort := get_parent()
 		var l: int = fort.gate_level() + 1 if fort and fort.has_method("gate_level") else 2
 		return fort.GATE_COSTS.get(l, {"holz": 1}).duplicate() if fort else {"holz": 1}
-	if kind == "wallwork":   # 22. Chat: Wehrgang über die ganze Mauer
-		var fw := get_parent()
-		return fw.WALLWORK_COST.duplicate() if fw and "WALLWORK_COST" in fw else {"bretter": 20}
 	if ruin_id != "":
 		return RUIN_COST.get(ruin_id, {"holz": 3}).duplicate()
 	if repairing:
@@ -551,8 +548,6 @@ func site_fraction() -> float:
 func site_seconds() -> float:
 	if is_field():
 		return Config.build_seconds + Config.field_plow_seconds * cell_count()
-	if kind == "wallwork":
-		return Config.build_seconds * 3.0   # die ganze Mauer: dauert länger
 	if kind == "palisade":
 		return Config.palisade_build_seconds
 	return Config.build_seconds
@@ -597,7 +592,7 @@ func add_work(amount: float) -> bool:
 
 
 func can_improve() -> bool:
-	if is_outside_kind(kind) or kind == "palisade" or kind == "gatework" or kind == "wallwork":
+	if is_outside_kind(kind) or kind == "palisade" or kind == "gatework":
 		return false   # 23. Chat: Fischerhütte, Erzgrube haben feste Plätze – Verbessern brachte nichts
 	return level < max_level()   # 34. Chat (Max): jedes Gebäude im Dorf hat Stufen und füllt damit seine Wabe
 
@@ -2545,8 +2540,9 @@ func _process(delta: float) -> void:
 	var best: Node3D = null
 	var best_d: float = get_parent().shot_range(tower_range())   # ohne Pfeile: Steine, kürzer
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if not e.is_alive() or not _spots(e, false) or not e.threatens(global_position):
-			continue   # nur, was man sieht (Dunkelheit) und was etwas vorhat (kein Lauern am Lichtrand)
+		if not e.is_alive() or not _spots(e, false) or not e.threatens(global_position) \
+				or not WorldScript.is_inside(e.global_position):
+			continue   # nur, was man sieht (Dunkelheit), was etwas vorhat und was nicht hinter der Klippe steht (37. Chat)
 		var d := global_position.distance_to(e.global_position)
 		if d < best_d:
 			best_d = d

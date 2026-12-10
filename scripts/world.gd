@@ -3,7 +3,7 @@
 ##
 ## Karte (von oben, x nach rechts, z nach unten):
 ##   z = +26 … -10,5 : das Lager am Fuß der Mauer (60 m breit) mit dem Feuer bei (0, 0)
-##   z = -10,5 … -13,5: die Mauer (3 m dick, 12 m hoch, läuft über die ganze Breite), Tor bei x = 0
+##   z = -10,5 … -13,5: die Mauer (Basalt-Klippe, 3 m dick, 100 m hoch, läuft über die ganze Breite), Tor bei x = 0
 ##   z = -13,5 … -116 : das Gebiet draußen (96 m breit; 21. Chat: vorher 60 m breit und bis -92)
 extends Node3D
 
@@ -12,9 +12,12 @@ const FORT_HALF := 12.0            # alter Festungskern (Gebäude, Häuser) – 
 const GATE_WIDTH := 6.0            # großer Durchgang
 const WALL_Z := -12.0              # Mitte der Mauer
 const WALL_THICK := 3.0
-const WALL_HEIGHT := 12.0          # so hoch sieht sie aus …
-const WALL_BLOCK_HEIGHT := 3.0     # … aber nur so hoch ist sie für Sichtlinien (der Wachturm sieht darüber)
-const WALL_SEG := 6.0              # Länge eines Mauerstücks (jedes wird einzeln durchsichtig)
+const WALL_HEIGHT := 100.0         # 37. Chat (Max): Basalt-Klippe, ihr oberes Ende sieht man nie …
+const WALL_BLOCK_HEIGHT := 3.0     # … Kollision und Sichtlinien nur so hoch
+const WALL_CUT := 7.5              # so hoch bleibt die Klippe stehen, solange der Held draußen ist (sonst verdeckt sie alles)
+const WALL_REACH := 84.0           # so weit läuft die Mauer sichtbar nach links und rechts
+const WALL_COL_MIN := 0.6          # Säulen so breit (m) …
+const WALL_COL_MAX := 2.0          # … bis so breit
 const CAMP_MAX_Z := 46.0           # Südrand des Lagers (16. Chat, Wunsch Max: 20 m tiefer, vorher 26)
 const CAMP_HALF_X := 48.0          # Lager reicht seitlich bis x = ±48 (Wunsch Max 30.11.: mehr Platz zum Bauen; vorher ±30)
 const OUT_MIN := Vector2(-48, -116) # Außengebiet (x, z) – 21. Chat (Wunsch Max: Karte größer), vorher (-30, -92)
@@ -30,15 +33,14 @@ const RockScript := preload("res://scripts/rock_node.gd")
 const DepotScript := preload("res://scripts/zones/depot.gd")
 
 var _rock_mat := StandardMaterial3D.new()
-var _wall_mat := StandardMaterial3D.new()
-var _wall_segs: Array = []         # [Material, Mitte x] – Mauerstücke, die vor dem Helden durchsichtig werden
+var _wall_mat: ShaderMaterial
+var _wall_cut := WALL_HEIGHT       # gerade sichtbare Höhe der Klippe
 var _player: Node3D
 
 
 func _ready() -> void:
 	add_to_group("world")
 	_rock_mat.albedo_color = Color(0.32, 0.3, 0.3)
-	_wall_mat.albedo_color = Color(0.36, 0.33, 0.3)
 	_make_ground()
 	_make_bounds()
 	_make_great_wall()
@@ -133,6 +135,11 @@ func _near_resource(p: Vector3) -> bool:
 
 
 ## Liegt der Punkt im Außengebiet? (für Gegner, Fundstellen)
+## 37. Chat: diesseits der Klippe (Lager und Tordurchgang) – nur dorthin schießt der Wachturm.
+static func is_inside(p: Vector3) -> bool:
+	return p.z > WALL_Z - WALL_THICK / 2.0
+
+
 static func is_outside(p: Vector3, margin := 0.0) -> bool:
 	return p.x > OUT_MIN.x + margin and p.x < OUT_MAX.x - margin \
 			and p.z > OUT_MIN.y + margin and p.z < OUT_MAX.y - margin
@@ -215,12 +222,9 @@ func _make_bounds() -> void:
 
 
 ## Die Mauer: läuft über die ganze Karte (und sichtbar noch weit darüber hinaus), mit dem großen Tor in der Mitte.
-## Sie besteht aus Stücken von 6 m; jedes Stück wird durchsichtig, wenn es dem Helden die Sicht nimmt.
-## Kollision nur 3 m hoch: reicht zum Aufhalten, und vom Wachturm aus sieht man darüber.
+## 37. Chat: Basalt-Klippe aus einem Mesh (scripts/look/basalt.gd); Kollision nur 3 m hoch, reicht zum Aufhalten.
 func _make_great_wall() -> void:
-	_wall_mat.albedo_color = Color(0.34, 0.32, 0.31)
 	var half_gate := GATE_WIDTH / 2.0
-	var reach := 84.0               # so weit läuft die Mauer sichtbar nach links und rechts
 	# Kollision: links und rechts vom Tor je ein Block bis zum Kartenrand
 	var inner := CAMP_HALF_X + 1.0
 	for side in [-1, 1]:
@@ -234,66 +238,52 @@ func _make_great_wall() -> void:
 		body.add_child(shape)
 		body.add_to_group("no_detour")   # 28. Chat: an der Mauer nicht „ausweichen“ (siehe enemy_base._detour)
 		add_child(body)
-	# Sichtbare Stücke
-	var stone_dark := Color(0.27, 0.26, 0.25)
-	for side in [-1, 1]:
-		var x0 := half_gate
-		var i := 0
-		while x0 < reach:
-			var len := minf(WALL_SEG, reach - x0)
-			var cx: float = side * (x0 + len / 2.0)
-			var mat := StandardMaterial3D.new()
-			# leicht wechselnde Farbe: man sieht die Steinlagen
-			mat.albedo_color = _wall_mat.albedo_color.lerp(stone_dark, 0.35 if i % 2 == 1 else 0.0)
-			var seg := Node3D.new()
-			seg.position = Vector3(cx, 0, WALL_Z)
-			add_child(seg)
-			_mesh_box(seg, Vector3(len, WALL_HEIGHT, WALL_THICK), Vector3(0, WALL_HEIGHT / 2.0, 0), mat)
-			# Zinnen oben
-			var n := int(len / 1.5)
-			for k in n:
-				var zx := -len / 2.0 + 0.75 + k * 1.5
-				for zz in [-WALL_THICK / 2.0 + 0.25, WALL_THICK / 2.0 - 0.25]:
-					_mesh_box(seg, Vector3(0.8, 0.9, 0.5), Vector3(zx, WALL_HEIGHT + 0.45, zz), mat)
-			# Strebepfeiler innen (Lagerseite) – zeigen die Größe
-			if i % 2 == 0:
-				_mesh_box(seg, Vector3(1.4, WALL_HEIGHT * 0.8, 1.2),
-						Vector3(len / 2.0 - 0.7, WALL_HEIGHT * 0.4, WALL_THICK / 2.0 + 0.6), mat)
-			_wall_segs.append([mat, cx])
-			x0 += len
-			i += 1
-	# Torbogen über dem Durchgang und zwei Tortürme
-	var arch := StandardMaterial3D.new()
-	arch.albedo_color = Color(0.3, 0.28, 0.27)
-	var top := Node3D.new()
-	top.position = Vector3(0, 0, WALL_Z)
-	add_child(top)
-	_mesh_box(top, Vector3(GATE_WIDTH, WALL_HEIGHT - 6.5, WALL_THICK), Vector3(0, 6.5 + (WALL_HEIGHT - 6.5) / 2.0, 0), arch)
-	_wall_segs.append([arch, 0.0])
-	for side in [-1, 1]:
-		var tmat := StandardMaterial3D.new()
-		tmat.albedo_color = Color(0.31, 0.29, 0.28)
-		var tw := Node3D.new()
-		tw.position = Vector3(side * (half_gate + 1.6), 0, WALL_Z)
-		add_child(tw)
-		_mesh_box(tw, Vector3(3.2, WALL_HEIGHT + 3.0, WALL_THICK + 2.0), Vector3(0, (WALL_HEIGHT + 3.0) / 2.0, 0), tmat)
-		for k in 4:
-			var a := TAU * k / 4.0 + PI / 4.0
-			_mesh_box(tw, Vector3(0.8, 1.0, 0.8), Vector3(cos(a) * 1.25, WALL_HEIGHT + 3.5, sin(a) * 2.0), tmat)
-		_wall_segs.append([tmat, side * (half_gate + 1.6)])
-		# Torturm-Kollision (damit niemand durch die Ecke läuft)
-		var body := StaticBody3D.new()
-		body.position = Vector3(side * (half_gate + 1.6), WALL_BLOCK_HEIGHT / 2.0, WALL_Z)
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(3.2, WALL_BLOCK_HEIGHT, WALL_THICK + 2.0)
-		shape.shape = box
-		body.add_child(shape)
-		body.add_to_group("no_detour")
-		add_child(body)
-	for e in _wall_segs:
-		var m: StandardMaterial3D = e[0]
-		m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	# 37. Chat (Max): Basalt-Klippe, 100 m hoch, Säulen unregelmäßig (5- bis 7-Ecke, 0,6–2 m), Schlucht am Tor
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 37
+	var ph := Vector2(rng.randf() * TAU, rng.randf() * TAU)
+	var spacing := func(p: Vector2) -> float:   # breite und schmale Säulen wechseln sich in Gruppen ab
+		var k := 0.5 + 0.35 * sin(p.x * 0.11 + ph.x) + 0.25 * sin(p.x * 0.37 + p.y * 0.5 + ph.y)
+		return lerpf(WALL_COL_MIN, WALL_COL_MAX, clampf(k, 0.0, 1.0))
+	var inside := WALL_Z + WALL_THICK / 2.0
+	var outside := WALL_Z - WALL_THICK / 2.0
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1.0, 1.0]:
+		var x0 := half_gate if side > 0 else -WALL_REACH
+		var rect := Rect2(x0, outside - 1.5, WALL_REACH - half_gate, WALL_THICK + 2.5)
+		var pts := Basalt.scatter(rect, spacing, rng)
+		var hs := PackedFloat32Array()
+		for p in pts:
+			var h := -1.0
+			if p.y < outside:
+				h = rng.randf_range(0.4, 2.5) if rng.randf() < 0.6 else -1.0         # Stümpfe draußen
+			elif p.y > inside:
+				h = rng.randf_range(0.3, 1.8) if rng.randf() < 0.45 else -1.0        # Stümpfe im Lager
+			elif p.y > inside - 1.0:
+				var r := rng.randf()
+				h = rng.randf_range(1.5, 8.0) if r < 0.35 else (rng.randf_range(12.0, 40.0) if r < 0.55 \
+						else rng.randf_range(70.0, WALL_HEIGHT))                       # vorn: abgebrochen, Absätze
+			else:
+				h = rng.randf_range(80.0, WALL_HEIGHT)
+			hs.append(h)
+		var all := Basalt.cells(pts, rect)
+		for i in pts.size():
+			if hs[i] < 0.0:
+				continue
+			var rim: PackedVector2Array = all[i][0]
+			var covered := []
+			for j in all[i][1]:
+				covered.append(j >= 0 and hs[j] >= hs[i] + 1.5)
+			Basalt.column(st, rim, hs[i], rng, covered)
+	_wall_mat = Basalt.material()
+	_wall_mat.set_shader_parameter("dark_from", 25.0)   # nach oben verschwindet die Klippe im Dunkel
+	_wall_mat.set_shader_parameter("dark_to", 90.0)
+	var mi := MeshInstance3D.new()
+	mi.name = "Basaltmauer"
+	mi.mesh = st.commit()
+	mi.material_override = _wall_mat
+	add_child(mi)
 
 
 func _mesh_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
@@ -307,40 +297,20 @@ func _mesh_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> Me
 	return mi
 
 
-## Mauerstücke zwischen Kamera und Held durchsichtig machen. Die Kamera schaut schräg von rechts vorne (45°):
-## Steht der Held draußen vor der Mauer (oder auf dem Wachturm), verdeckt ihn das Stück, das um seinen Abstand
-## zur Mauer nach rechts versetzt liegt.
+## 37. Chat: Ist der Held draußen, verdeckte die 100-m-Klippe fast das ganze Bild (die Kamera schaut von Süden) –
+## dann wird sie auf WALL_CUT abgeschnitten. Wo sie ihn noch verdeckt, bekommt sie ein Loch (Config.wall_fade_*).
 func _process(delta: float) -> void:
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 		if _player == null:
 			return
-	# 27. Chat (Max): nur durchsichtig, wenn die Mauer den Helden wirklich verdeckt – Blick von seinem Kopf zur Kamera
-	# schneidet die Mauer unterhalb der Zinnen. Dann nur die Stücke um diese Stelle.
 	var p := _player.global_position
-	var hidden := false
-	var hit_x := 0.0
-	var cam := get_viewport().get_camera_3d()
-	if cam and p.z < WALL_Z - WALL_THICK / 2.0:
-		var head := p + Vector3(0, 1.9, 0)
-		var dir: Vector3 = cam.global_transform.basis.z if cam.projection == Camera3D.PROJECTION_ORTHOGONAL \
-				else cam.global_position - head
-		if dir.z > 0.001:
-			var t := (WALL_Z - WALL_THICK / 2.0 - head.z) / dir.z
-			var y := head.y + dir.y * t
-			hit_x = head.x + dir.x * t
-			hidden = y < WALL_HEIGHT + 0.6 and absf(hit_x) < 400.0
-	for e in _wall_segs:
-		var m: StandardMaterial3D = e[0]
-		var goal := 1.0
-		if hidden and absf(e[1] - hit_x) < Config.wall_fade_width:
-			goal = clampf(Config.wall_fade_alpha, 0.05, 1.0)   # 27. Chat: weniger durchsichtig, schmaler (Max)
-		var a := move_toward(m.albedo_color.a, goal, delta * 3.0)
-		if a == m.albedo_color.a:
-			continue
-		m.albedo_color.a = a
-		m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED if a >= 0.999 \
-				else BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	var out := p.z < WALL_Z
+	_wall_cut = move_toward(_wall_cut, WALL_CUT if out else WALL_HEIGHT + 1.0, delta * 150.0)
+	_wall_mat.set_shader_parameter("cut_y", _wall_cut)
+	_wall_mat.set_shader_parameter("hero_pos", p)
+	_wall_mat.set_shader_parameter("hole_r", Config.wall_fade_width if out else 0.0)
+	_wall_mat.set_shader_parameter("hole_alpha", Config.wall_fade_alpha)
 
 
 ## Hinter dem Lager (Süden): ein kleiner Hain mit Pilzstellen – sicher, aber weit vom Feuer.
