@@ -8,6 +8,8 @@
 - Ideen, die Max „für später“ nennt, unter „Für eine spätere Etappe gemerkt“ in `FORTSCHRITT.md` eintragen und bei der
   Planung neuer Etappen ansprechen.
 
+- **Nichts nutzen, was Geld kostet** (Dienste, Abos, Guthaben), außer Max sagt es ausdrücklich (z. B. Splice).
+  **SpriteCook nicht verwenden.**
 - **Code so schlank wie möglich halten** (Max, 29. Chat), aber ohne Abstriche an der Qualität: Gestrichenes ganz
   entfernen (keine toten Schalter/Werte), vorhandene Bausteine erweitern statt Neues danebenzubauen.
 

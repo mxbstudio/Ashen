@@ -1,12 +1,10 @@
 # Aschen – Fortschritt
 
-**Stand (34. Chat, 8.12.): Umbau zu „Die Mauer“ (v0.7) läuft.** Im 34. Chat: **Waben auch im Dorf** – ein Gebäude je
+**Stand (35. Chat, 10.12.): Look-Prototyp „2,5D“ vorbereitet** – Zielbild, Plan, Midjourney-Prompts und die 8 KI-Bilder
+liegen bereit (Abschnitt unten), am Spiel nichts geändert. Im 34. Chat: **Waben auch im Dorf** – ein Gebäude je
 Wabe, alle Waben 6 m (drinnen und draußen, bis an die Mauer), jedes Gebäude hat Stufen und füllt damit seine Wabe,
 **Wohnwaben** (2–6 Häuser im Kreis), **Lagerfeuer mit Festring** (6 freie Waben), **Wege wachsen durch Benutzung**
 (Trampelpfad → Kies). **Alte Spielstände starten neu.**
-**Hinweis (9.12.):** PR #42 mit dem Wabendorf war nicht gemergt; danach liefen #43/#44 (Skill, Ressourcen) nach `main`,
-und der Web-Build zeigte wieder das alte Dorf. Im Branch `ccr-eaf7e24e-qf59fw` ist beides zusammengeführt – **diesen
-PR mergen** (enthält #42, der dann geschlossen werden kann).
 Davor (33. Chat): 3 min Tag + 2 min Nacht, Gegner tags defensiv, Palisaden nur nachts angegriffen, „Helligkeit“.
 Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–33) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei
 Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
@@ -23,11 +21,34 @@ Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6
   (`user://spielstand.json`). Die neue Version muss deshalb **einen eigenen Dateinamen** bekommen
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
+## Look-Prototyp „2,5D“ (geplant, Max 35. Chat)
+Ziel-Look (Max' Bild vom 10.12., `docs/konzept/zielbild_basalt.jpg`; Ordner hat `.gdignore`): düstere Nacht in Blaugrün, warmes Lagerfeuerlicht, gemalt mit Tusche-Kanten,
+die Mauer als **Basalt-Klippe** (senkrechte Säulen, abgebrochene Köpfe, Geröll am Fuß). Methode: Skill
+`iso-2d-in-3d-game-pipeline`. Bäume und Kleinkram erst später. **Zeichnungen per KI.**
+- **Mauer:** echte Blöcke, am besten **sechseckige Basaltsäulen** (passt zu den Waben) in verschiedenen Höhen; darauf
+  eine **kachelbare Basalt-Textur** (Seiten: Säulenrillen und Risse, oben: raue Köpfe) per Shader mit dunklen Kanten.
+  Kein Projizieren eines Gesamtbilds: so bleibt jede Mauerform möglich und der Zoom scharf.
+- **Einzelstücke** (Hütte, Feuerstelle, Felsbrocken): KI-Bild im Kamerawinkel (35,3°/45°, orthografisch) auf grobe
+  Proxys projiziert (Blender, `.glb`).
+- **Licht kommt aus Godot**, nicht aus den Bildern: KI-Bilder mit gleichmäßigem Licht, ohne Schlagschatten.
+- Held mit Umrisslinie, Nebel und Farbkorrektur, alles im Web-Build prüfen (Handy und PC).
+- Konzeptbild der Blockmauer: `docs/konzept/spielflaeche_mauer.svg` (`tools/svg/mauer_svg.py [seed]`).
+- **Bilder:** Max erzeugt sie in Midjourney nach Claudes Prompts (`docs/konzept/prompts_look_prototyp.md`); sein
+  Basalt-Bild vom 10.12. ist selbst erstellt (Stil-Referenz, darf nachgebaut werden).
+- **Die 8 Bilder liegen in `docs/konzept/ki/`** (`1_basalt_seite` 1024×2048, `2_basalt_kopf`, `3_weg`, `4_gras` je 1024²,
+  `5_huette`, `6_feuerstelle` 1024², `7_felsbrocken`, `8_geroell` 1344×896). Stil passt gut zum Zielbild.
+  Befund: Texturen kacheln nahtlos, aber große Einzelstücke wiederholen sich sichtbar (Felsblock im Weg, abgebrochene
+  Säulen in der Basalt-Seite) → mischen/drehen oder später neu erzeugen. Bilder haben teils eingemaltes Licht
+  (orange Kanten, leuchtende Hüttenfenster) und Schlagschatten auf weißem Grund (Feuerstelle, Felsen) → beim
+  Freistellen entfernen. Gras recht grün/satt → im Shader entsättigen. Hütte und Felsen in passender Schrägsicht.
+
 ## Nächster Chat
-**Geplant für den 35. Chat:** Max' Test der Dorf-Waben (Build aus dem 34. Chat) – was passt, was fehlt (Wabengröße,
-Stufen-Kosten, Deko, Wege). Danach weiter offen: **Skript-Zeit** (Max am PC: 15,9 ms Skript bei 73 Bewohnern –
-mit `tests/prof31.tscn` messen; die Kanten-Wege machen die Wegsuche etwas teurer), Boss-Beute prüfen,
-Blender-Modelle (Schildträger, Schleuderer, Brecher, Krähe, Rottenführer/Boss).
+**Geplant für den 36. Chat: Look-Prototyp „2,5D“ bauen** (Abschnitt oben, Skill `iso-2d-in-3d-game-pipeline`):
+Kamerawinkel prüfen (Zielbild ist etwas steiler als 35,3°) und festlegen, Mauerstück aus Basaltsäulen mit den Texturen
+1+2 und Tusche-Kanten, Boden aus 3+4, Hütte/Feuerstelle/Felsen freigestellt auf Proxys (Blender `.glb`), Held mit
+Umrisslinie, Nachtlicht + Lagerfeuer, Web-Build prüfen. Erst eine kleine Probe-Szene, dann Max' Urteil.
+Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
+73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
   2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).
