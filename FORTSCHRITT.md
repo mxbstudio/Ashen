@@ -23,6 +23,21 @@ Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6
   (`user://spielstand.json`). Die neue Version muss deshalb **einen eigenen Dateinamen** bekommen
   (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
 
+## Look-Prototyp „2,5D“ (geplant, Max 35. Chat)
+Ziel-Look (Max' Bild vom 10.12.): düstere Nacht in Blaugrün, warmes Lagerfeuerlicht, gemalt mit Tusche-Kanten,
+die Mauer als **Basalt-Klippe** (senkrechte Säulen, abgebrochene Köpfe, Geröll am Fuß). Methode: Skill
+`iso-2d-in-3d-game-pipeline`. Bäume und Kleinkram erst später. **Zeichnungen per KI.**
+- **Mauer:** echte Blöcke, am besten **sechseckige Basaltsäulen** (passt zu den Waben) in verschiedenen Höhen; darauf
+  eine **kachelbare Basalt-Textur** (Seiten: Säulenrillen und Risse, oben: raue Köpfe) per Shader mit dunklen Kanten.
+  Kein Projizieren eines Gesamtbilds: so bleibt jede Mauerform möglich und der Zoom scharf.
+- **Einzelstücke** (Hütte, Feuerstelle, Felsbrocken): KI-Bild im Kamerawinkel (35,3°/45°, orthografisch) auf grobe
+  Proxys projiziert (Blender, `.glb`).
+- **Licht kommt aus Godot**, nicht aus den Bildern: KI-Bilder mit gleichmäßigem Licht, ohne Schlagschatten.
+- Held mit Umrisslinie, Nebel und Farbkorrektur, alles im Web-Build prüfen (Handy und PC).
+- Konzeptbild der Blockmauer: `docs/konzept/spielflaeche_mauer.svg` (`tools/svg/mauer_svg.py [seed]`).
+- **Offen:** KI-Bildquelle. SpriteCook ist verbunden, aber in dieser Umgebung gesperrt (Host `mcp.spritecook.ai` nicht
+  freigegeben), sonst liefert Max Bilder aus Midjourney/ChatGPT nach Claudes Prompts.
+
 ## Nächster Chat
 **Geplant für den 35. Chat:** Max' Test der Dorf-Waben (Build aus dem 34. Chat) – was passt, was fehlt (Wabengröße,
 Stufen-Kosten, Deko, Wege). Danach weiter offen: **Skript-Zeit** (Max am PC: 15,9 ms Skript bei 73 Bewohnern –
@@ -186,8 +201,6 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
   (Lautstärke steigt beim Anmarsch), Ultimate ohne Fehler (`tests/sound25.gd`, `tests/siege25.gd`, nicht im Git).
 
 ## Für eine spätere Etappe gemerkt (Max)
-- **Konzeptbild Spielfläche (35. Chat):** isometrische Blockmauer rechts, hellgrau mit dunklen Kanten und Rasterlinien –
-  als SVG `docs/konzept/spielflaeche_mauer.svg`, erzeugt mit `tools/svg/mauer_svg.py [seed]` (Lage/Größe oben im Skript).
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
 
 **Noch offen:**
