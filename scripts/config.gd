@@ -56,7 +56,8 @@ var survivor_min_food := 3         # nur wenn mindestens so viel Nahrung da ist
 var scrapyard_seconds_per_wood := 45.0   # Trümmerhof
 var mushroom_seconds_per_food := 30.0  # Pilzkeller (v0.1: 40)
 var starve_seconds := 30.0         # ohne Nahrung stirbt alle 30 s ein Bewohner
-var vital_reserve := 5            # Holz und Nahrung: darunter darf nichts verbraucht werden (nur Feuer und Essen)
+var vital_reserve := 5            # Nahrung: darunter darf nichts verbraucht werden (nur Essen)
+var fire_wood_reserve := 10       # 37. Chat (Max): Holz darunter bleibt fürs Feuer – niemand nimmt mehr welches (vorher 5)
 var wood_cap := 60                 # so viel Holz passt ohne Vorratslager ins Lager (Etappe 5, vorher 30)
 var food_cap := 400                 # Nahrung (Etappe 5: die Trupps bringen ~390 Getreide, vorher 25)
 var storehouse_bonus := 30         # Vorratslager: +30 auf Holz, Stein und Nahrung je Stufe
@@ -331,10 +332,6 @@ var tower_interval_per_level := 0.8 # Schussabstand × 0,8 je Stufe (schneller)
 var tower_climb_range := 5.0       # m mehr Reichweite, wenn der Hüter auf dem Turm steht
 var tower_climb_range_per_level := 2.0  # m zusätzlich je Turmstufe über 1
 var outpost_climb_range := 4.0      # 21. Chat: m mehr Reichweite oben auf einem kleinen Wachturm draußen
-var wallwalk_climb_range := 5.0     # 22. Chat: m mehr Reichweite für den Hüter oben auf dem Wehrgang
-var wallwalk_posts := 12           # 22. Chat: so viele Schützen-Posten hat der Wehrgang (zusätzlich zum Wachturm)
-var wallwalk_cam_x := 4.0          # 22. Chat: Kamera auf dem Wehrgang etwas nach Osten (gleicht den Iso-Blick aus)
-var wallwalk_range_bonus := 3.0    # 22. Chat: m mehr Reichweite für Schützen auf dem Wehrgang (Höhe)
 var tower_lantern_mult := 1.5       # 21. Chat: Weitblick – Laternenkreis des Helden oben auf einem Turm so viel größer
 
 # --- Sammeln ----------------------------------------------------------------
@@ -638,8 +635,8 @@ var lost_windup := 0.9             # s Vorwarnung vor dem Schlag
 var lost_reach := 2.4              # m
 
 # Gegner im Gelände
-var wall_fade_alpha := 0.45       # 27. Chat (Max: „etwas störend“): so durchsichtig wird die Mauer vor dem Helden (1 = nie, vorher 0,18)
-var wall_fade_width := 6.0         # m – nur Mauerstücke so nah (seitlich) an der verdeckten Stelle (vorher 15)
+var wall_fade_alpha := 0.45       # 27. Chat (Max: „etwas störend“): so viel Mauer bleibt vor dem Helden stehen (1 = nie durchsichtig, vorher 0,18)
+var wall_fade_width := 6.0         # m – Halbmesser des Lochs in der Klippe vor dem Helden (37. Chat; vorher Breite je Seite)
 var max_enemies := 16              # mehr gleichzeitig nicht (Leistung im Browser)
 var spawn_interval := 3.0          # s zwischen zwei Nachschüben
 var spawn_min_distance := 14.0     # m – erscheinen nie näher am Hüter
@@ -917,6 +914,7 @@ var shadow_building_k := 0.45      # Gebäude: Schatten-Halbmesser = kürzere Se
 var shadow_soft := 0.5             # wie weich der Rand ist (größer = weicher; wird nach hinten weicher)
 var shadow_lights := 12            # nur so viele Lichter (die nächsten zum Helden) zeigen im Bild Schatten (Leistung)
 var shadow_per_light := 14         # höchstens so viele Schattenwerfer je Licht (die nächsten zum Licht)
+var attacker_reveal := 2.5        # 37. Chat (Max): s – wer den Helden trifft, ist so lange sichtbar (auch hinten/im Dunkeln)
 var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die glühenden Augen
 
 # --- Kamera ----------------------------------------------------------------

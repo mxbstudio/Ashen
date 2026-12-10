@@ -1538,9 +1538,9 @@ func defend(tower: Node3D, post: Vector3) -> void:
 	_path.append(tower.work_spot())
 
 
-## Steht er oben auf dem Wehrgang (22. Chat)?
-func on_wall() -> bool:
-	return state == State.DEFEND and on_post and is_instance_valid(_post_tower) and _post_tower.get("kind") == "wallstair"
+## Steht er auf dem Schützensteg über dem Tor (37. Chat)?
+func on_nest() -> bool:
+	return state == State.DEFEND and on_post and is_instance_valid(_post_tower) and _post_tower.get("kind") == "gatenest"
 
 
 ## Steht er als Wache am Tor (statt auf dem Wachturm)?
@@ -1574,7 +1574,7 @@ func _defend_step(delta: float) -> void:
 			on_post = true
 		return
 	global_position = _post
-	rotation.y = 0.0 if on_wall() else PI   # nach Norden (Wehrgang: über die Mauer hinaus)
+	rotation.y = 0.0 if on_nest() else PI   # nach Norden (Steg: aus der Schlucht hinaus)
 	if is_guard():
 		_spear_anim(delta)
 
@@ -2538,6 +2538,8 @@ func _carry_step(delta: float) -> void:
 			src.update_label()
 		elif fort:
 			got = int(minf(_carry["n"], fort.amount(g)))
+			if g == "holz":
+				got = mini(got, fort.spendable("wood"))   # 37. Chat (Max): die Reserve fürs Feuer bleibt liegen
 			fort.add_good(g, -got)
 		if got <= 0:
 			drop_carry()

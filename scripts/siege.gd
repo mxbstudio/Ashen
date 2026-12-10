@@ -507,13 +507,13 @@ func _defend(delta: float) -> void:
 	var shooter: Node3D = shooters[_rng.randi() % shooters.size()]
 	var best: Node3D = null
 	var best_d: float = fortress.shot_range(20.0)   # ohne Pfeile: Steinwurf, kürzer
-	var wall: bool = shooter.on_wall()   # 22. Chat: vom Wehrgang aus zählt der Abstand am Boden (+ Höhenbonus)
-	if wall:
-		best_d += Config.wallwalk_range_bonus
+	var nest: bool = shooter.on_nest()   # 37. Chat: vom Steg über dem Tor zählt der Abstand am Boden
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
+			if not nest and not WorldScript.is_inside(e.global_position):
+				continue   # vom Wachturm aus nicht über die Klippe
 			var d: float = e.global_position.distance_to(shooter.global_position)
-			if wall:
+			if nest:
 				d = Vector2(e.global_position.x - shooter.global_position.x, e.global_position.z - shooter.global_position.z).length()
 			if d < best_d:
 				best_d = d

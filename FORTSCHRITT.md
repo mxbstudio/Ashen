@@ -1,10 +1,9 @@
 # Aschen – Fortschritt
 
-**Stand (36. Chat, 10.12.): Probe-Szene des Look-Prototyps „2,5D“ gebaut** – im Web unter
-`https://mxbstudio.github.io/Ashen/?look` (das Spiel selbst ist unverändert). Basaltmauer aus Sechseck-Säulen,
-freigestellte KI-Bilder auf Proxys, Nachtlicht + Lagerfeuer, Held mit Umrisslinie. Wartet auf Max' Urteil (Abschnitt unten).
-35. Chat: Zielbild, Plan, Midjourney-Prompts und die 8 KI-Bilder bereitgelegt. 34. Chat: **Waben auch im Dorf** (Details unten).
-Davor (33. Chat): 3 min Tag + 2 min Nacht, Gegner tags defensiv, Palisaden nur nachts angegriffen, „Helligkeit“.
+**Stand (37. Chat, 10.12.): Die große Mauer ist eine Basalt-Klippe** (100 m, unregelmäßige Säulen, Wehrgang
+gestrichen, Schützensteg über dem Tor) – Details unten unter „Basalt-Klippe (37. Chat)“. Von Max getestet (#301/#302:
+„begeistert“), dazu Angreifer kurz sichtbar und Holz-Reserve 10.
+36. Chat: Probe-Szene des Look-Prototyps (`?look`). 35. Chat: Zielbild, Plan, KI-Bilder. 34. Chat: **Waben auch im Dorf**.
 Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–33) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei
 Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
 
@@ -65,26 +64,51 @@ die Mauer als **Basalt-Klippe** (senkrechte Säulen, abgebrochene Köpfe, Geröl
 - **Nach Max' Test (Build #296, „schon ganz nice“):** Held läuft nicht mehr in Mauer, Felsen und Hütte (Kreise je
   Säule/Stück in `blockers`); Einzelstücke werfen keine Schatten mehr (Kisten-Schatten wirkten zufällig), nur Mauer und Held. Software-Grafik im Container 5–7 FPS – Handy-Leistung erst im Web-Build prüfen.
 
+### Basalt-Klippe (37. Chat)
+Max' Vorgaben: 100 m hoch (Ende nie sichtbar), Wehrgang fällt weg, Säulen mal breit, mal schmal. Max' Antworten:
+Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wird die Klippe abgeschnitten.
+- **Bausteine** (`scripts/look/basalt.gd`, `class_name Basalt`): `column` (Säule mit beliebigem Umriss, schräger Kopf,
+  verdeckte Seiten fallen weg), `scatter` (Poisson-Punkte mit wechselndem Abstand), `cells` (Voronoi → 5- bis 7-Ecke),
+  `material`. Die Probe-Szene nutzt dieselben Bausteine. Shader `shaders/basalt.gdshader`: Kopfhöhe jetzt in `UV2.y`
+  (vorher `COLOR.r`, reichte nur bis 32 m), dazu `cut_y`, Loch vor dem Helden (`hole_r`, gerastert, bleibt undurchsichtig
+  gezeichnet), nach oben dunkler (`dark_from` 25 → `dark_to` 90 m, bis 20 %), Schnittfläche dunkel (Rückseiten).
+- **Mauer** (`world._make_great_wall`): ein Mesh, Säulen 0,6–2 m (`WALL_COL_MIN/MAX`, Gruppen breit/schmal), ±84 m,
+  ~5 000 Dreiecke, Bau ~80 ms. Hinten 80–100 m; vorderster Meter: 35 % abgebrochen (1,5–8 m), 20 % Absätze (12–40 m);
+  Stümpfe innen (bis 1 m vor der Mauer) und draußen (bis 1,5 m). Am Tor eine glatte Schlucht (6 m). Kollision unverändert
+  (Kästen 3 m hoch), die Kollisions-Kästen der alten Tortürme sind weg.
+- **Draußen** (Held nördlich der Mauermitte): Die Kamera schaut von Süden, eine 100-m-Wand würde fast alles verdecken →
+  Klippe auf **7,5 m** abgeschnitten (`WALL_CUT`, gleitet in < 1 s), dazu ein Loch um den Helden (`wall_fade_width` 6 m =
+  Halbmesser, `wall_fade_alpha` 0,45). Die einzelnen 6-m-Mauerstücke (`_wall_segs`) sind gestrichen.
+- **Kamera:** `DISTANCE` 40 → 160 m, `far` 100 → 330 (sonst schneidet die Bildebene die hohe Klippe ab; orthografisch,
+  das Bild bleibt gleich).
+- **Wehrgang gestrichen:** Treppen, Posten, Baustelle (Knopf am Übungsplatz), Kamera oben, `Config.wallwalk_*`,
+  Spielstand-Eintrag. Alte Spielstände laden weiter (eine Wehrgang-Baustelle darin wird übersprungen).
+- **Schützensteg** (`scripts/fortress/gate_nest.gd`, ersetzt `wall_stair.gd`): Holzsteg 6,8 m hoch in der Schlucht über
+  dem Tor, Leiter an der Westwand. **2 Plätze je Torstufe** (2/4/6/8), werden vor den Turm-Plätzen besetzt; Reichweite
+  am Boden gemessen, kein Höhenbonus mehr.
+- **Wachturm bleibt**, schießt (Turm und Bewohner darauf) nur noch diesseits der Klippe (`world.is_inside`, z > −13,5:
+  Lager und Tordurchgang). Held auf dem Turm: Hinweis „Weitblick übers Dorf“.
+- Test: lädt ohne Fehler; Sturm → 2 Bewohner auf dem Steg (Höhe 6,8, `on_nest`); Bilder innen/draußen/Schlucht angesehen.
+- **Lücken:** Anstürme werden schwerer (höchstens 8 Plätze statt 12 Wehrgang-Plätze + Turm schießt nicht mehr hinaus) –
+  nach Max' Test anpassen. Der Held selbst kann von drinnen weiter durch die Klippe zielen (Skills prüfen keine Mauer).
+  Krähen fliegen weiter „über“ die 100-m-Mauer. Der Steg kann draußen den Helden kurz verdecken (nicht im Loch).
+  Leistung am Handy erst im Web-Build prüfen.
+
+- **Nach Max' Test (Build #301, „begeistert“), zwei Wünsche:**
+  - **Angreifer kurz sichtbar:** Wer den Helden trifft (`player.take_damage` setzt `enemy.revealed_until`), ist
+    `Config.attacker_reveal` **2,5 s** sichtbar, auch hinter dem Helden und im Dunkeln – als **rote Silhouette** über der
+    Dunkelheits-Maske (`enemy_sight.gd`, `material_overlay`, Priorität MIN + 3 wie die Asche). Werte-Menü „Angreifer sichtbar s“.
+  - **Holz-Reserve 10:** neu `Config.fire_wood_reserve` 10 (vorher galt `vital_reserve` 5 für Holz und Nahrung; Nahrung
+    bleibt bei 5). Träger nehmen beim Abholen höchstens, was über der Reserve liegt (vorher konnten sie unter die Grenze
+    greifen, wenn das Feuer inzwischen verbrannt hatte). Werte-Menü „Holz-Reserve fürs Feuer“.
+
 ## Nächster Chat
-**Geplant für den 37. Chat: die große Mauer im Spiel wird zur Basalt-Klippe** (Max' Wahl nach der Probe, 36. Chat).
-Danach Boden, dann Einzelstücke.
-**Max' Antworten (36. Chat):** „die mauer soll 100m hoch sein, also man soll das ende nicht sehen. wehrgang fällt
-damit raus. säulen unterschiedlicher machen – also mal breit und mal schmal“.
-Vorschlag, mit Max vor dem Bauen abstimmen:
-1. `world._make_great_wall` baut statt der Kästen Basaltsäulen (Bausteine aus `scripts/look/probe.gd` `_column` +
-   `shaders/basalt.gdshader` in ein gemeinsames Skript ziehen, nicht doppelt). **100 m hoch**, oberes Ende nie im Bild.
-2. **Säulen unterschiedlich breit:** statt Sechseck-Raster unregelmäßige Säulen (5–7 Ecken, Voronoi aus zufälligen
-   Punkten mit wechselnder Dichte, ≈ 0,6–2 m breit) – so sieht echter Basalt aus. Vorn abgebrochene Stümpfe und Geröll,
-   am Tor brechen die Säulen zu den Tortürmen hin ab.
-3. **Wehrgang fällt weg** – betrifft `wall_stair.gd`, Kletter-Knopf (`climb_button.gd`), Wehrgang-Baustelle und Posten
-   (`fortress.gd`, `resident.gd`), Schützen-Bonus/-Posten und Kamera (`Config.wallwalk_*`, `camera_rig.gd`),
-   `siege.gd`, Speicherstand (`save_game.gd`). Ganz entfernen (CLAUDE.md: keine toten Schalter). Klären: Bleibt der
-   Wachturm (sieht er über eine 100-m-Mauer?), und gibt es Ersatz für die Schützen oben (z. B. Tortürme)?
-4. **Durchsichtig vor dem Helden** (`_wall_segs`, `wall_fade_alpha`) wird wichtiger, wenn der Held draußen vor der
-   Mauer ist: je 6-m-Stück ein eigenes Mesh mit eigenem Material, im Basalt-Shader ein `fade`-Wert.
-5. Kollision und Sichtlinien bleiben die bisherigen Kästen (`WALL_BLOCK_HEIGHT`). Licht: Tag/Nacht und Dunkelheits-Maske
-   auf den neuen Shader abstimmen; eine 100-m-Mauer wirft riesige Schatten – Mondrichtung prüfen. Im Web prüfen.
-- Leistung: einige hundert Säulen, wenige tausend Dreiecke – unkritisch; Schatten am Handy prüfen.
+**Geplant für den 38. Chat: der Boden im neuen Look** (Etappe Look-Prototyp → Spiel, nach der Mauer). Vorschlag, mit Max
+vor dem Bauen abstimmen: Bausteine aus der Probe-Szene (`shaders/look_ground.gdshader`: Gras entsättigt und blaugrün,
+zwei gedrehte Lagen gegen das Kachelmuster, dunkler Schotter am Mauerfuß) auf den Spielboden (`world._make_ground`)
+übertragen; Wege (Trampelpfad/Kies aus `paths.gd`) und Waben-Linien müssen darauf lesbar bleiben; Leistung am Handy
+prüfen. Danach **Einzelstücke** (Hütte, Feuerstelle, Felsen als KI-Bilder auf Proxys). Nebenbei offen: Balance der
+Anstürme (Steg 2–8 Plätze statt Wehrgang, Turm schießt nicht mehr hinaus) – nach weiteren Tests.
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,

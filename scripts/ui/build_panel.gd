@@ -206,7 +206,7 @@ func _rebuild() -> void:
 			+ "Träger bringen das Material vom Lagerplatz, dann bauen freie Bewohner (nur in der Arbeitszeit).",
 			20, Color(1, 1, 1, 0.6)))
 	_box.add_child(UiStyle.label("Im Lager: %d Holz (davon %d fürs Feuer) · %d Stein" % [int(fortress.wood),
-			mini(int(fortress.wood), Config.vital_reserve), int(fortress.stone)], 22, Color(1, 0.9, 0.6)))
+			mini(int(fortress.wood), Config.fire_wood_reserve), int(fortress.stone)], 22, Color(1, 0.9, 0.6)))
 	_box.add_child(_section("Ruinen reparieren (günstiger)"))
 	for r in fortress.WorldScript.RUINS:
 		var kind: String = fortress.RUIN_REPAIR[r["id"]]
