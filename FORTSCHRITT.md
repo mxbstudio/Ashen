@@ -186,6 +186,8 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
   (Lautstärke steigt beim Anmarsch), Ultimate ohne Fehler (`tests/sound25.gd`, `tests/siege25.gd`, nicht im Git).
 
 ## Für eine spätere Etappe gemerkt (Max)
+- **Konzeptbild Spielfläche (35. Chat):** isometrische Blockmauer rechts, hellgrau mit dunklen Kanten und Rasterlinien –
+  als SVG `docs/konzept/spielflaeche_mauer.svg`, erzeugt mit `tools/svg/mauer_svg.py [seed]` (Lage/Größe oben im Skript).
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
 
 **Noch offen:**
