@@ -61,7 +61,9 @@ die Mauer als **Basalt-Klippe** (senkrechte Säulen, abgebrochene Köpfe, Geröl
 - Vergleich mit dem Zielbild: ähnliche Farben und Stimmung, Säulen lesen sich als Basalt. **Lücken:** Säulen
   regelmäßiger und schmaler als im Zielbild (dort breite, verwitterte Blöcke, Felsnasen); weniger warmes Orange an der
   Mauer; Flamme noch einfach; Proxys sind Kisten (Held kann hinter flachem Geröll falsch verdeckt werden); keine
-  Kollision; Bäume fehlen (später). Software-Grafik im Container 5–7 FPS – Handy-Leistung erst im Web-Build prüfen.
+  Bäume fehlen (später).
+- **Nach Max' Test (Build #296, „schon ganz nice“):** Held läuft nicht mehr in Mauer, Felsen und Hütte (Kreise je
+  Säule/Stück in `blockers`); Einzelstücke werfen keine Schatten mehr (Kisten-Schatten wirkten zufällig), nur Mauer und Held. Software-Grafik im Container 5–7 FPS – Handy-Leistung erst im Web-Build prüfen.
 
 ## Nächster Chat
 **Nach Max' Urteil zur Probe-Szene (`?look`):** nachschärfen oder in das Spiel übernehmen (Mauer zuerst, dann

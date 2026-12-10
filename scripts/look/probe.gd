@@ -13,6 +13,7 @@ var cam: Camera3D
 var hero: Node3D
 var hero_bm: BlenderModel
 var goal := Vector3.ZERO
+var blockers: Array[Vector3] = []   # x, z = Mitte, y = Halbmesser: dort kommt der Held nicht hinein
 var fire_light: OmniLight3D
 var noise: Texture2D = preload("res://shaders/smoke_noise.png")
 var rng := RandomNumberGenerator.new()
@@ -107,6 +108,7 @@ func _wall() -> void:
 
 
 func _column(st: SurfaceTool, c: Vector2, h: float) -> void:
+	blockers.append(Vector3(c.x, COL_R, c.y))
 	var tilt := Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6))   # schräg abgebrochener Kopf
 	var bright := rng.randf_range(0.8, 1.1)
 	var off := rng.randf_range(0.0, 20.0)
@@ -144,7 +146,7 @@ func _column(st: SurfaceTool, c: Vector2, h: float) -> void:
 ## (wie im Bild), so groß, dass sie die Zeichnung aus Kamerasicht ganz abdeckt; der Bild-Anker liegt am Fuß.
 func _props() -> void:
 	_prop("huette", Vector3(-7.0, 0, 1.0), 7.0)
-	_prop("feuerstelle", Vector3.ZERO, 3.2).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # Licht sitzt darin
+	_prop("feuerstelle", Vector3.ZERO, 3.2)
 	_prop("7_felsbrocken_6", Vector3(6.5, 0, -5.4), 4.6)
 	_prop("7_felsbrocken_4", Vector3(-1.5, 0, -6.0), 3.6)
 	_prop("7_felsbrocken_1", Vector3(4.5, 0, 3.5), 2.2)
@@ -177,6 +179,9 @@ func _prop(file: String, pos: Vector3, w: float) -> MeshInstance3D:
 	mi.mesh = box
 	mi.material_override = m
 	mi.position = pos + Vector3(0, h * 0.5, 0)
+	# Die Zeichnung hat ihre Schatten schon; Kisten-Schatten sähen zufällig aus. Schatten werfen nur Mauer und Held.
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	blockers.append(Vector3(pos.x, s * 0.4, pos.z))
 	add_child(mi)
 	return mi
 
@@ -256,6 +261,12 @@ func _process(delta: float) -> void:
 	if to.length() > 0.1:
 		speed = 4.0
 		hero.position += to.normalized() * minf(speed * delta, to.length())
+		for b in blockers:   # aus Säulen und Einzelstücken hinausschieben
+			var d := Vector2(hero.position.x - b.x, hero.position.z - b.z)
+			if d.length() < b.y + 0.35:
+				d = d.normalized() * (b.y + 0.35)
+				hero.position = Vector3(b.x + d.x, 0, b.z + d.y)
+				goal = hero.position if key == Vector2.ZERO else goal   # angestoßen: stehen bleiben statt zappeln
 		hero.rotation.y = atan2(to.x, to.z)
 	hero_bm.update(delta, speed, 4.0)
 	# Kamera folgt dem Helden, etwas zur Mauer versetzt. Hochformat: 16 m breit, Querformat: 15 m hoch
