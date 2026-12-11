@@ -45,6 +45,8 @@ Universal Inventory System ist für Aschen zu groß (Lootie reicht).
 | [Dark Ruins Tilesets (Cethiel)](https://opengameart.org/content/dark-ruins-tilesets-isometric) | CC0 |
 | Kenney Isometric Dungeon Tiles | CC0 |
 | [50+ Hand Drawn Isometric Dungeon Assets](https://itch.io/games-like/1983219/isometricdarksouls-monogon) | CC0 (graustufig) |
+| **Im Spiel (40. Chat):** Boden [Forest Ground 04](https://polyhaven.com/a/forest_ground_04) → `assets/look/boden_erde*.jpg`, [Rocky Trail](https://polyhaven.com/a/rocky_trail) → `boden_steine*.jpg` (Poly Haven, 1k) | CC0 |
+| [Poly Haven](https://polyhaven.com) / [ambientCG](https://ambientcg.com) – weitere Böden, Modelle | CC0 |
 
 ## Skills (Claude Code) – optional
 

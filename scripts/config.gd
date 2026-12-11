@@ -263,7 +263,7 @@ var patrol_heal_first := 0.9        # verletzt heimgekommen: erst ab so viel Leb
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
 var readable := true               # 39. Chat (Max: „man erkennt alles nur schwer“): lesbarer – kaum Unschärfe, mehr Grundlicht,
-                                   # ruhigerer Boden, Randlicht an den Figuren. Aus = Bild wie bis #315
+                                   # Randlicht an den Figuren. Aus = Bild wie bis #315
 var readable_rim := 0.3            # Stärke des Randlichts (lesbar an; Max nach #316: „zu hell“, 0,55 → 0,3)
 var render_scale := 1.0          # 31. Chat (FPS): Anteil der Auflösung, in der die 3D-Welt gezeichnet wird (Bedienung bleibt scharf)
 var miniature_blur := 9.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)

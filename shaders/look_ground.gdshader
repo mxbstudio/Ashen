@@ -1,4 +1,4 @@
-// Boden im neuen Look (36. Chat Probe-Szene, 38. Chat im Spiel): Gras entsättigt und blaugrün, zwei gedrehte Lagen
+// Boden im neuen Look (36. Chat Probe-Szene, 38. Chat im Spiel; 40. Chat im Spiel Foto-Erde mit Relief): Gras entsättigt, zwei gedrehte Lagen
 // gegen das Kachelmuster; abgetretene Erde um eine Stelle (Lagerfeuer); dunkler Schotter am Fuß der Klippe (beide
 // Seiten, auch im Tordurchgang); draußen (nördlich der Klippe) dunkler und karger. Wege malt paths.gdshader darüber.
 shader_type spatial;
@@ -22,7 +22,6 @@ uniform float wall_half = 0.0;    // halbe Dicke der Klippe (Schotter beginnt an
 uniform vec2 worn_pos;            // abgetretene Erde um diese Stelle …
 uniform float worn_r = 0.0;       // … in diesem Halbmesser (0 = keine)
 uniform float out_dim = 1.0;      // draußen: so hell wie drinnen (1) oder dunkler
-uniform float calm = 0.0;         // 39. Chat (lesbar): Boden ruhiger – Hell/Dunkel-Flecken angleichen (0 = aus, 1 = stark)
 
 varying vec3 wpos;
 
@@ -52,9 +51,6 @@ void fragment() {
 	float worn = worn_r > 0.0 ? 1.0 - smoothstep(worn_r * 0.45, worn_r, length(p - worn_pos) + (n - 0.5) * worn_r * 0.5) : 0.0;
 	worn = max(worn, smoothstep(0.62, 0.8, n2) * 0.6);          // dazu kahle Stellen im Gras
 	vec3 c = mix(g, e, worn);
-	// 39. Chat (lesbar): Helligkeitsunterschiede im Boden zusammenschieben (Steine, Flecken), Farbton bleibt
-	float l = dot(c, vec3(0.3, 0.5, 0.2));
-	c *= mix(l, 0.16, calm * 0.6) / max(l, 0.001);
 	float out_k = smoothstep(wall_z + wall_half, wall_z - wall_half, p.y);
 	c *= mix(1.0, out_dim, out_k);
 	float d = abs(p.y - wall_z) - wall_half;

@@ -1,6 +1,8 @@
 # Aschen – Fortschritt
 
-**Stand (39. Chat, 11.12.): Aufgeräumt + Arbeiter tragen selbst** (Max' Liste: Erzgrube, Fischteich, Ruinen, Wachturm im
+**Stand (40. Chat, 11.12.): Diablo-Look, Schritt 1 – Foto-Boden** (Max: „Erst nur den Boden“): Erde und Steine von
+Poly Haven (CC0) mit Relief statt gemaltem Gras – Details unter „Diablo-Look (40. Chat)“.
+39. Chat: **Aufgeräumt + Arbeiter tragen selbst** (Max' Liste: Erzgrube, Fischteich, Ruinen, Wachturm im
 Dorf und Wege malen gestrichen; Steinbruch von Anfang an; Baumenü scrollt weich; Angreifer nach Treffer normal sichtbar
 und angreifbar) – Details unter „Aufräumen und Transport (39. Chat)“. Davor im selben Chat: **Einzelstücke im neuen Look**
 (Hütten, Feuerstelle, Felsen als gemalte KI-Bilder, PR 50) – Details unter „Einzelstücke (39. Chat)“. 38. Chat: **Boden im neuen Look** (Gras im Grün der KI-Textur, Erde ums Feuer, Schotter am Klippenfuß).
@@ -175,12 +177,22 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
 - **Lücken:** Weit entfernte Gebäude produzieren weniger (der Arbeiter ist unterwegs). Verteidigung schwächer ohne
   Wachturm – nach Max' Test anpassen.
 
+### Diablo-Look (40. Chat)
+Max: „soll aussehen, als könnte es von Diablo 3 oder 4 sein“, Mauer bleibt. Poly Haven und ambientCG sind jetzt in der
+Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
+- **Boden** (`look_ground.gdshader`, `world._make_ground`): Gras-Lage = Poly Haven „forest_ground_04“
+  (`assets/look/boden_erde*.jpg`), Erde ums Feuer/kahle Stellen = „rocky_trail“ (`boden_steine*.jpg`), je Farbe +
+  Normalmap (1k, zusammen ~1,9 MB). Shader neu: `grass_nrm`, `dirt_nrm`, `nrm_depth` (2), `dirt_sat` (0,8), `dirt_dim` (0,8);
+  im Spiel `tile_m` 6 (kleiner wirkt Foto-Boden wie Matsch), `grass_sat` 0,8, `grass_tint` 0,85. Die Probe-Szene
+  behält das gemalte Gras. **Gestrichen:** `calm` (ruhigerer Boden unter „Lesbar“ – machte den Foto-Boden zu Brei).
+- Verglichen (Bilder im Projektordner `look/diablo/`): Waldboden (ambientCG Ground037), Erde + Steine, Moos + Steine
+  (Poly Haven aerial_grass_rock). Max nahm „Erst nur den Boden“, Variante von Claude gewählt (2), Max testet.
+- **Befund:** Neben echter Erde wirken gemalte Feuerstelle/Hütten und die Platzhalter-Figuren fremder.
+
 ## Nächster Chat
-**Geplant für den 40. Chat:** Diablo-Look testen (Max: „soll aussehen, als könnte es von Diablo 3 oder 4 sein“; die
-Mauer bleibt so). Freie Pakete in diesem Stil gibt es kaum; Diablo-Look = echtes 3D, realistische Oberflächen, viel
-Kleinkram, dramatisches Licht. Erster Schritt: Boden mit CC0-Texturen von Poly Haven / ambientCG (passt zu beiden
-Richtungen), Max entscheidet danach: **A)** gemalter Look bleibt (Gebäude/Figuren als KI-Bilder im Mauer-Stil) oder
-**B)** echtes 3D (Poly Haven, Fab-Gratispakete ohne „UE-only“, Mixamo; Mauer müsste neu). Nur CC0/kostenlos.
+**Weiter mit dem Diablo-Look:** Max' Test des Foto-Bodens, dann Richtung wählen: **A)** gemalt bleibt (Gebäude/Figuren als
+KI-Bilder im Mauer-Stil) oder **B)** echtes 3D (Claudes Empfehlung: Poly Haven, Fab-Gratispakete ohne „UE-only“, Mixamo).
+Nur CC0/kostenlos, Lizenz je Paket prüfen.
 Nebenbei offen: Balance ohne Wachturm, Nachtdunkelheit unter „Lesbar“ (Max testet).
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
