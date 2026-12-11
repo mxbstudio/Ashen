@@ -176,9 +176,12 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
   Wachturm – nach Max' Test anpassen.
 
 ## Nächster Chat
-**Geplant für den 40. Chat:** nach Max' Test der Einzelstücke weitere Gebäude im neuen Look (welche zuerst, mit Max
-abstimmen; braucht neue KI-Bilder). Nebenbei offen: Balance der
-Anstürme (Steg 2–8 Plätze statt Wehrgang, Turm schießt nicht mehr hinaus) – nach weiteren Tests.
+**Geplant für den 40. Chat:** Diablo-Look testen (Max: „soll aussehen, als könnte es von Diablo 3 oder 4 sein“; die
+Mauer bleibt so). Freie Pakete in diesem Stil gibt es kaum; Diablo-Look = echtes 3D, realistische Oberflächen, viel
+Kleinkram, dramatisches Licht. Erster Schritt: Boden mit CC0-Texturen von Poly Haven / ambientCG (passt zu beiden
+Richtungen), Max entscheidet danach: **A)** gemalter Look bleibt (Gebäude/Figuren als KI-Bilder im Mauer-Stil) oder
+**B)** echtes 3D (Poly Haven, Fab-Gratispakete ohne „UE-only“, Mixamo; Mauer müsste neu). Nur CC0/kostenlos.
+Nebenbei offen: Balance ohne Wachturm, Nachtdunkelheit unter „Lesbar“ (Max testet).
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
