@@ -314,7 +314,7 @@ static func kind_inputs(k: String) -> Array:
 ## 41. Chat: Gebäude mit Max' übermaltem Bild je Stufe (tools/look/modelle_3d.gd → assets/look/3d/<name>[_<stufe>]).
 ## Bild und Modell bringen Anbau und Ausstattung der Stufe selbst mit (keine Deko-Stücke ringsum). Wie bei den
 ## Wohnhäusern lässt sich das Bild nicht drehen: Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt.
-const LOOK_3D := {"kitchen": "kochstelle"}
+const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller"}
 
 
 func _look_model() -> void:
@@ -327,10 +327,12 @@ func _look_model() -> void:
 	if l > 1:   # Anbau links (bzw. hinten, wenn gespiegelt) ist auch fest
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(2.2, 3.0, 2.2)
+		box.size = Vector3(2.0, 3.0, 2.4)
 		shape.shape = box
-		var p := Vector3(-2.9, 1.5, -0.7)
+		var p := Vector3(-2.7, 1.5, -0.5)
 		shape.position = Vector3(p.z, p.y, p.x) if flip else p
+		if flip:
+			box.size = Vector3(box.size.z, box.size.y, box.size.x)
 		var body := StaticBody3D.new()
 		body.add_child(shape)
 		_house.add_child(body)
@@ -994,7 +996,7 @@ func _update_label() -> void:
 		for g in my_recipe()["in"]:
 			have.append("%s %d" % ["Mehl" if g == "mehl" else Goods.name_of(g), int(input.get(g, 0.0))])
 		t += "\nda: " + " · ".join(have)
-	_set_label(t, 9.4 if kind == "church" else 4.6 if kind == "outpost" \
+	_set_label(t, 9.4 if kind == "church" else 4.6 if kind == "outpost" or LOOK_3D.has(kind) \
 			else (1.4 if kind == "garden" else 3.2))
 
 
@@ -1204,12 +1206,6 @@ func _build_main() -> void:
 			for i in 4:
 				_add_box(Vector3(1.2, 0.06, 0.4), Vector3(1.1, 0.04 + i * 0.07, 2.0), planks)
 		_stage6_extras(wall, roof)
-		if kind == "woodcutter":
-			# Holzstapel neben der Hütte
-			var logs := StandardMaterial3D.new()
-			logs.albedo_color = Color(0.5, 0.32, 0.18)
-			for i in 3:
-				_add_box(Vector3(1.4, 0.22, 0.22), Vector3(0, 0.12 + i * 0.22, 1.75), logs)
 		if kind == "mushroom" or kind == "gatherer":
 			# leuchtende Pilze vor dem Keller
 			var glow := StandardMaterial3D.new()

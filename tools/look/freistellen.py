@@ -1,12 +1,13 @@
 """Stellt die KI-Bilder aus docs/konzept/ki/ frei und legt sie für Godot in assets/look/ ab.
 
-Aufruf (im Repo):  python3 tools/look/freistellen.py
+Aufruf (im Repo):  python3 tools/look/freistellen.py [name …]   (mit Namen: Bilder der 3D-Modelle, siehe model_image)
 - Hintergrund = helle, ungesättigte Fläche, die mit dem Bildrand verbunden ist (inkl. Schlagschatten auf Weiß).
 - Eingemaltes Licht (sattes Orange) wird abgedunkelt: das Licht kommt aus Godot.
 - Sammelbilder (Felsen, Geröll) werden in Einzelstücke zerlegt: <name>_<n>.png
 - Texturen (Basalt, Weg, Gras) werden nur nachgefärbt und verkleinert.
 """
 import os
+import sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage
@@ -80,7 +81,25 @@ def sheet(name, min_px=4000):
         save(a[y0:y1, x0:x1], part, f"{name}_{k}", (round((x1 - x0) * f), round((y1 - y0) * f)))
 
 
+def model_image(name):
+    """41. Chat: Max' Midjourney-Bild eines 3D-Modells (docs/konzept/ki/3d/<name>.png) → assets/look/3d/<name>.png.
+    Strenger Schwellwert nimmt den eingemalten Schlagschatten mit, heller Staub am Rand läuft weich aus."""
+    a = np.asarray(Image.open(os.path.join(SRC, "3d", name + ".png")).convert("RGB").resize((1024, 1024), Image.LANCZOS)) / 255.0
+    alpha = cutout(a.copy(), 0.55, 0.08)
+    h, s, v = hsv(a)
+    pale = (v > 0.62) & (s < 0.22)
+    lab, _ = ndimage.label(pale | (alpha < 0.5))
+    edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    fade = ndimage.gaussian_filter(np.clip((v - 0.62) / 0.2, 0, 1) * (np.isin(lab, edge[edge > 0]) & pale), 1.5)
+    Image.fromarray((np.dstack([a, alpha * (1 - fade)]) * 255).astype(np.uint8)).save(
+            os.path.join(DST, "3d", name + ".png"), optimize=True)
+
+
 def main():
+    if len(sys.argv) > 1:   # python3 tools/look/freistellen.py kochstelle kochstelle_2 …
+        for name in sys.argv[1:]:
+            model_image(name)
+        return
     os.makedirs(DST, exist_ok=True)
     # Texturen: Licht raus, 512 px reichen im Spielabstand (Web-Download klein halten)
     save(dim_glow(load("1_basalt_seite"), 0.6), None, "basalt_seite", (512, 1024))
