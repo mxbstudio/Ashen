@@ -314,7 +314,7 @@ static func kind_inputs(k: String) -> Array:
 ## 41. Chat: Gebäude mit Max' übermaltem Bild je Stufe (tools/look/modelle_3d.gd → assets/look/3d/<name>[_<stufe>]).
 ## Bild und Modell bringen Anbau und Ausstattung der Stufe selbst mit (keine Deko-Stücke ringsum). Wie bei den
 ## Wohnhäusern lässt sich das Bild nicht drehen: Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt.
-const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller"}
+const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gatherer": "sammler"}
 
 
 func _look_model() -> void:
@@ -1206,20 +1206,6 @@ func _build_main() -> void:
 			for i in 4:
 				_add_box(Vector3(1.2, 0.06, 0.4), Vector3(1.1, 0.04 + i * 0.07, 2.0), planks)
 		_stage6_extras(wall, roof)
-		if kind == "mushroom" or kind == "gatherer":
-			# leuchtende Pilze vor dem Keller
-			var glow := StandardMaterial3D.new()
-			glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			glow.albedo_color = Color(0.5, 0.9, 0.8)
-			for i in 3:
-				var s := MeshInstance3D.new()
-				var sm := SphereMesh.new()
-				sm.radius = 0.18
-				sm.height = 0.2
-				s.mesh = sm
-				s.material_override = glow
-				s.position = Vector3(-0.8 + i * 0.6, 0.15, 1.8)
-				_house.add_child(s)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
