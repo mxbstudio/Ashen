@@ -27,6 +27,13 @@ var skeleton: Skeleton3D
 var tree: AnimationTree
 var _act: AnimationNodeAnimation
 var _sickle_b := false             # Sichel wechselt zwischen Hieb A und B
+var sword: Node3D
+var bow: Node3D
+var _att := {}                     # Knochen → BoneAttachment3D
+const BOW_SKILLS := ["bow", "lance", "bind"]   # mit dem Bogen; alles andere mit dem Schwert
+const BACK_SWORD := Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(35.0)), Vector3(0.05, 1.2, -0.17))
+const BACK_BOW := Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(-35.0)) * Basis(Vector3(0, 1, 0), PI), Vector3(0.0, 1.25, -0.12))
+const HAND_BOW := Basis.IDENTITY   # Lage des Bogens in der Hand (Ruhepose, Modell-Achsen), Griff = Handknochen
 
 
 static func make(parent: Node3D) -> Figur:
@@ -60,17 +67,50 @@ func _look() -> void:
 			mat.albedo_color = Color(0.25, 0.23, 0.21) if i == 0 else mat.albedo_color.darkened(0.5)
 			mat.next_pass = ol
 			mi.set_surface_override_material(i, mat)
-	var blade := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.05, 0.9, 0.012)
-	blade.mesh = bm
 	var steel := StandardMaterial3D.new()
 	steel.albedo_color = Color(0.55, 0.58, 0.6)
 	steel.metallic = 0.8
 	steel.roughness = 0.35
-	blade.material_override = steel
-	blade.position = Vector3(0.0, 0.55, 0.03)   # in Knochen-Koordinaten von hand_r
-	attach("hand_r", blade)
+	sword = Node3D.new()
+	_box(sword, Vector3(0.05, 0.9, 0.012), Vector3(0, 0.55, 0.03), 0.0, steel)   # Klinge entlang der Finger
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.3, 0.2, 0.13)
+	bow = Node3D.new()
+	for i in 9:   # Bogen: Bogenstück aus 9 Teilen (1,3 m), Sehne gerade
+		var ang := deg_to_rad(-48.0 + 12.0 * i)
+		_box(bow, Vector3(0.035, 0.17, 0.035), Vector3(0, sin(ang) * 0.8, (cos(ang) - 1.0) * 0.8 + 0.18), -ang, wood)
+	_box(bow, Vector3(0.006, 1.19, 0.006), Vector3(0, 0, 0.18 - 0.8 * (1.0 - cos(deg_to_rad(48.0)))), 0.0, wood)
+	_hold("melee")
+
+
+## Waffe wechseln (42. Chat, Max): Fernkampf = Bogen in die linke Hand, Schwert auf den Rücken – sonst umgekehrt.
+func _hold(kind: String) -> void:
+	var ranged := kind == "bow"
+	_put(sword, "spine_03" if ranged else "hand_r", BACK_SWORD if ranged else Transform3D())
+	_put(bow, "hand_l" if ranged else "spine_03", Transform3D(HAND_BOW, _rest("hand_l").origin) if ranged else BACK_BOW)
+
+
+## Hängt n an den Knochen. t = Lage im Modell (Ruhepose, Blick +z) für den Rücken; leer = in Knochen-Koordinaten.
+func _put(n: Node3D, bone: String, t: Transform3D) -> void:
+	if n.get_parent():
+		n.get_parent().remove_child(n)
+	attach(bone, n)
+	n.transform = _rest(bone).affine_inverse() * t if t != Transform3D() else Transform3D()
+
+
+func _rest(bone: String) -> Transform3D:
+	return skeleton.get_bone_global_rest(skeleton.find_bone(bone))
+
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, rot_x: float, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation.x = rot_x
+	parent.add_child(mi)
 
 
 func _build_tree() -> void:
@@ -118,6 +158,7 @@ func windup(id: String, time: float) -> void:
 		_sickle_b = not _sickle_b
 		if _sickle_b:
 			id = "sickle2"
+	_hold("bow" if id in BOW_SKILLS else "melee")
 	var s: Array = SKILLS.get(id, SKILLS["support"])
 	_act.animation = s[0]
 	tree.set("parameters/act_speed/scale", clampf(s[1] / maxf(time, 0.05), 0.4, 3.0))
@@ -126,7 +167,9 @@ func windup(id: String, time: float) -> void:
 
 ## Etwas an einen Knochen hängen (Klinge, Laternenglas).
 func attach(bone: String, node: Node3D) -> void:
-	var att := BoneAttachment3D.new()
-	att.bone_name = bone
-	skeleton.add_child(att)
-	att.add_child(node)
+	if not _att.has(bone):
+		var att := BoneAttachment3D.new()
+		att.bone_name = bone
+		skeleton.add_child(att)
+		_att[bone] = att
+	_att[bone].add_child(node)
