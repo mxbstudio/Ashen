@@ -311,6 +311,31 @@ static func kind_inputs(k: String) -> Array:
 	return out
 
 
+## 41. Chat: Gebäude mit Max' übermaltem Bild je Stufe (tools/look/modelle_3d.gd → assets/look/3d/<name>[_<stufe>]).
+## Bild und Modell bringen Anbau und Ausstattung der Stufe selbst mit (keine Deko-Stücke ringsum). Wie bei den
+## Wohnhäusern lässt sich das Bild nicht drehen: Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt.
+const LOOK_3D := {"kitchen": "kochstelle"}
+
+
+func _look_model() -> void:
+	var l := clampi(level, 1, MAX_LEVEL)
+	var file: String = LOOK_3D[kind] + ("_%d" % l if l > 1 else "")
+	var d := -global_position
+	var flip := d.x > d.z
+	_house.add_child(LookProp.model("3d/" + file, load("res://assets/look/3d/%s.res" % file), 8.0 if l == 1 else 10.0,
+			Vector2(0.5, 0.714 if l == 1 else 0.671), flip))
+	if l > 1:   # Anbau links (bzw. hinten, wenn gespiegelt) ist auch fest
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(2.2, 3.0, 2.2)
+		shape.shape = box
+		var p := Vector3(-2.9, 1.5, -0.7)
+		shape.position = Vector3(p.z, p.y, p.x) if flip else p
+		var body := StaticBody3D.new()
+		body.add_child(shape)
+		_house.add_child(body)
+
+
 ## Farm (29. Chat): Hof mit Feldern ringsum.
 func is_field() -> bool:
 	return kind == "farm"
@@ -1040,8 +1065,6 @@ func _build_house() -> void:
 	_house = Node3D.new()
 	add_child(_house)
 	_build_main()
-	if kind == "kitchen" and level >= 2:
-		_make_inn()
 	if kind == "workshop" and level >= 2:
 		_make_forge()   # 23. Chat: aus der Werkstatt wird eine Schmiede
 	if kind == "bakery" and level >= 2:
@@ -1117,17 +1140,11 @@ func _build_main() -> void:
 		_build_well(wall, roof)
 		return
 	else:
-		_add_box(Vector3(3.4, 2.0, 3.0), Vector3(0, 1.0, 0), wall)
-		_add_box(Vector3(3.8, 0.3, 3.4), Vector3(0, 2.2, 0), roof)
-		if kind == "kitchen":
-			# Kochfeuer mit Kessel vor dem Haus
-			var ember := StandardMaterial3D.new()
-			ember.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			ember.albedo_color = Color(1.0, 0.5, 0.15)
-			_add_box(Vector3(0.6, 0.15, 0.6), Vector3(0, 0.08, 1.9), ember)
-			var pot := StandardMaterial3D.new()
-			pot.albedo_color = Color(0.15, 0.15, 0.17)
-			_add_box(Vector3(0.5, 0.4, 0.5), Vector3(0, 0.4, 1.9), pot)
+		if LOOK_3D.has(kind):
+			_look_model()
+		else:
+			_add_box(Vector3(3.4, 2.0, 3.0), Vector3(0, 1.0, 0), wall)
+			_add_box(Vector3(3.8, 0.3, 3.4), Vector3(0, 2.2, 0), roof)
 		if kind == "bakery" or kind == "smithy":
 			# Backofen (Kuppel aus Stein) bzw. Esse mit Glut und Amboss, dazu ein Schornstein
 			var stone := StandardMaterial3D.new()
@@ -1273,27 +1290,6 @@ func _build_farm(wall: Material, roof: Material) -> void:
 	_update_crops()
 
 
-## Aus der Kochstelle wird ein Gasthaus: Tische und Bänke vor dem Haus, ein Schild mit Krug.
-func _make_inn() -> void:
-	if _house == null:
-		return
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.45, 0.3, 0.18)
-	var d := work_spot() - global_position
-	d.y = 0
-	var side := d.normalized().cross(Vector3.UP)
-	for k in [-1, 1]:
-		var p: Vector3 = d.normalized() * 2.6 + side * 1.4 * k
-		_add_box(Vector3(1.0, 0.08, 0.7), p + Vector3(0, 0.7, 0), wood)          # Tisch
-		_add_box(Vector3(0.12, 0.7, 0.12), p + Vector3(0, 0.35, 0), wood)
-		for s in [-1, 1]:
-			_add_box(Vector3(1.0, 0.08, 0.25), p + d.normalized() * 0.6 * s + Vector3(0, 0.4, 0), wood)   # Bänke
-	var sign := StandardMaterial3D.new()
-	sign.albedo_color = Color(0.85, 0.6, 0.25)
-	_add_box(Vector3(0.08, 1.2, 0.08), d.normalized() * 1.9 + side * 1.9 + Vector3(0, 1.8, 0), wood)
-	_add_box(Vector3(0.6, 0.5, 0.06), d.normalized() * 1.9 + side * 1.9 + Vector3(0, 2.3, 0), sign)
-
-
 ## 23. Chat: Aus der Werkstatt wird eine Schmiede – Esse mit Glut, Amboss und Schornstein.
 func _make_forge() -> void:
 	if _house == null:
@@ -1437,7 +1433,7 @@ func _deco_slots() -> Array:
 
 
 func _build_deco() -> void:
-	if level < 2 or not DECO.has(kind) or not get_parent().has_method("is_free_ground"):
+	if level < 2 or not DECO.has(kind) or LOOK_3D.has(kind) or not get_parent().has_method("is_free_ground"):
 		return
 	var list: Array = DECO[kind]
 	var n := mini(2 * (level - 1), list.size())
