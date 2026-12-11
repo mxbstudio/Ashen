@@ -4,6 +4,8 @@
 ## ist es ein Fachwerkhaus (Stimmung +). Angelegt von fortress.add_homes().
 extends Node3D
 
+const W := 3.8                     # Breite des gemalten Hauses im Bild (m); Grundfläche ≈ 0,72 · W
+
 var built := true
 var residents: Array = []          # wer hier wohnt (Erwachsene, Kinder)
 var face := Vector3.FORWARD        # Blick zum Platz (Weltrichtung)
@@ -36,12 +38,12 @@ func _ready() -> void:
 
 ## Hier schläft man (vor der Tür, am Platz).
 func bed_pos() -> Vector3:
-	return global_position + face * 1.1
+	return global_position + face * W * 0.42
 
 
 ## Mitte des Gartens: hinter dem Haus.
 func garden_pos() -> Vector3:
-	return global_position - face * 1.55
+	return global_position - face * W * 0.48
 
 
 ## Fachwerk an/aus (Ausbau der Wabe).
@@ -84,7 +86,7 @@ func _build_garden_visual() -> void:
 		return
 	_garden_node = Node3D.new()
 	add_child(_garden_node)
-	_garden_node.position = -face * 1.55
+	_garden_node.position = -face * W * 0.48
 	_garden_node.rotation.y = atan2(face.x, face.z)
 	var soil := StandardMaterial3D.new()
 	soil.albedo_color = Color(0.32, 0.24, 0.15)
@@ -160,49 +162,11 @@ func update_label() -> void:
 		_label.text += " · Garten"
 
 
-## Kleines Haus mit Satteldach (First quer zum Platz), Tür und warmem Fenster zum Platz.
-## Fachwerk: höher, helle Wände mit dunklen Balken.
+## 39. Chat (Look-Prototyp): gemaltes Haus. Das Bild lässt sich nicht drehen: Die Tür zeigt (gespiegelt) nach
+## rechts vorn (+x) oder links vorn (+z), je nachdem, was näher am Blick zum Platz liegt. Fachwerk = etwas heller.
 func _build_visual() -> void:
 	if _house:
 		_house.queue_free()
-	_house = Node3D.new()
+	_house = LookProp.make("huette", W, face.z > face.x,
+			Color(1.0, 0.95, 0.85) if fine else Color(0.85, 0.85, 0.85))
 	add_child(_house)
-	_house.rotation.y = atan2(face.x, face.z)   # lokal +z = zum Platz
-	var wall := StandardMaterial3D.new()
-	wall.albedo_color = Color(0.82, 0.77, 0.66) if fine else Color(0.36, 0.29, 0.22)
-	var roof := StandardMaterial3D.new()
-	roof.albedo_color = Color(0.3, 0.14, 0.1) if fine else Color(0.22, 0.16, 0.12)
-	var beam := StandardMaterial3D.new()
-	beam.albedo_color = Color(0.25, 0.17, 0.1)
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(1, 0.7, 0.35)
-	var h := 1.9 if fine else 1.2
-	_box(Vector3(1.6, h, 1.5), Vector3(0, h / 2.0, 0), wall)
-	var top := MeshInstance3D.new()
-	var pm := PrismMesh.new()
-	pm.size = Vector3(1.9, 0.8, 1.8)
-	top.mesh = pm
-	top.material_override = roof
-	top.position.y = h + 0.4
-	_house.add_child(top)
-	_box(Vector3(0.45, 0.85, 0.05), Vector3(-0.35, 0.43, 0.76), beam)   # Tür
-	_box(Vector3(0.3, 0.3, 0.05), Vector3(0.38, 0.75, 0.76), glow)      # Fenster
-	if fine:
-		for y in [0.05, h / 2.0, h - 0.05]:
-			_box(Vector3(1.64, 0.1, 1.54), Vector3(0, y, 0), beam)
-		for x in [-0.8, 0.8]:
-			for z in [-0.76, 0.76]:
-				_box(Vector3(0.1, h, 0.06), Vector3(x, h / 2.0, z), beam)
-		_box(Vector3(0.3, 0.3, 0.05), Vector3(0.38, h - 0.45, 0.76), glow)   # Fenster oben
-	MeshMerge.merge(_house)
-
-
-func _box(size: Vector3, pos: Vector3, mat: Material) -> void:
-	var m := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	m.mesh = bm
-	m.material_override = mat
-	m.position = pos
-	_house.add_child(m)

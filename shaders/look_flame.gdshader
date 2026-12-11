@@ -6,7 +6,9 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float seed = 0.0;
 
 void vertex() {
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	// Billboard, behält aber die Skalierung der Node (fire.gd lässt die Flamme damit tanzen)
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * length(MODEL_MATRIX[0].xyz),
+			INV_VIEW_MATRIX[1] * length(MODEL_MATRIX[1].xyz), INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 }
 
 void fragment() {

@@ -1509,7 +1509,8 @@ func _update_solid() -> void:
 	for h in huts:
 		if h.built:
 			var p: Vector3 = h.position
-			_solid.append([p.x - 0.75 - m, p.z - 0.75 - m, p.x + 0.75 + m, p.z + 0.75 + m])
+			var e := HutScript.W * 0.3
+			_solid.append([p.x - e - m, p.z - e - m, p.x + e + m, p.z + e + m])
 	_pal_solid.clear()
 	for b in buildings:
 		if b.kind == "palisade" and b.built:

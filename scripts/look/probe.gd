@@ -125,34 +125,11 @@ func _props() -> void:
 	_prop("8_geroell_2", Vector3(-3.5, 0, 4.5), 2.6)
 
 
-func _prop(file: String, pos: Vector3, w: float) -> MeshInstance3D:
-	var tex: Texture2D = load("res://assets/look/%s.png" % file)
-	var aspect := float(tex.get_height()) / tex.get_width()
-	var up := cam.global_basis.y
-	var s := w * 0.72                                 # Grundfläche: Breite im Bild = s · √2
-	var below := -up.dot(Vector3(s, 0, s) * 0.5)      # so weit reicht die vordere Ecke im Bild nach unten
-	var anchor := Vector2(0.5, 1.0 - below / (w * aspect))
-	var h := maxf(0.2, (anchor.y * w * aspect - up.dot(Vector3(-s, 0, -s) * 0.5)) / up.y)
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/look_prop.gdshader")
-	m.set_shader_parameter("tex", tex)
-	m.set_shader_parameter("width_m", w)
-	m.set_shader_parameter("aspect", aspect)
-	m.set_shader_parameter("anchor", anchor)
-	m.set_shader_parameter("cam_right", cam.global_basis.x)
-	m.set_shader_parameter("cam_up", up)
-	m.set_shader_parameter("lift", h * 0.5)
-	var box := BoxMesh.new()
-	box.size = Vector3(s, h, s)
-	var mi := MeshInstance3D.new()
-	mi.mesh = box
-	mi.material_override = m
-	mi.position = pos + Vector3(0, h * 0.5, 0)
-	# Die Zeichnung hat ihre Schatten schon; Kisten-Schatten sähen zufällig aus. Schatten werfen nur Mauer und Held.
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	blockers.append(Vector3(pos.x, s * 0.4, pos.z))
-	add_child(mi)
-	return mi
+func _prop(file: String, pos: Vector3, w: float) -> void:
+	var p := LookProp.make(file, w)
+	p.position = pos
+	blockers.append(Vector3(pos.x, w * 0.29, pos.z))
+	add_child(p)
 
 
 func _fire(pos: Vector3) -> void:

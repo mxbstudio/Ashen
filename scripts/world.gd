@@ -588,16 +588,7 @@ func _off_stream(p: Vector3) -> Vector3:
 func _make_rock(pos: Vector3, r: float) -> void:
 	var body := StaticBody3D.new()
 	body.position = pos
-	var mesh := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = r
-	sphere.height = r * 1.4
-	sphere.radial_segments = 8
-	sphere.rings = 4
-	mesh.mesh = sphere
-	mesh.material_override = _rock_mat
-	mesh.position.y = r * 0.3
-	body.add_child(mesh)
+	body.add_child(LookProp.rock(pos, r))
 	var shape := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
 	cyl.radius = r * 0.9

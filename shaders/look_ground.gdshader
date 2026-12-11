@@ -7,7 +7,7 @@ render_mode specular_disabled;
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D dirt_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
-uniform float tile_m = 7.0;
+uniform float tile_m = 4.0;   // 39. Chat (Max): feiner, passend zu den gemalten Häusern (vorher 7)
 uniform float grass_sat = 0.65;   // 38. Chat (Max nach mehreren Versuchen): das Grün der Gras-Textur, etwas entkräftet …
 uniform vec3 grass_tint : source_color = vec3(1.25, 1.15, 0.92);   // … etwas heller und wärmer (blaugrün war zu nah am Basalt)
 uniform vec3 wall_dirt : source_color = vec3(0.16, 0.14, 0.13);

@@ -85,7 +85,7 @@ var house_levels := 5             # Wohnwabe: Stufen (Stufe 1 = 2 Häuser, je St
 var house_fine_level := 4         # ab dieser Stufe Fachwerkhäuser (braucht Bretter, Stimmung + timber_mood)
 var cost_house := 10              # Wohnwabe: Holz für Stufe 1 (Brunnen + 2 Häuser)
 var cost_house_level := 6         # Holz je weitere Stufe (ab Stufe 3 + 3 Stein, ab Fachwerk + 6 Bretter)
-var home_ring := 3.0              # m von der Wabenmitte zu den Häusern (der Platz mit Brunnen liegt innen)
+var home_ring := 3.9              # m von der Wabenmitte zu den Häusern (der Platz mit Brunnen liegt innen)
 var deco_ring := 3.9              # m von der Wabenmitte zur Ausstattung der Stufen 2–3
 var farm_yard := 2.3              # m Hof der Farm (innen), die Felder-Keile reichen bis zum Weg
 var hex_road_width := 1.2         # m Rand der Wabe, den Felder und Zäune frei lassen (dort laufen die Wege)
