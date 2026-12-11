@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpw54ndwbbqo3"
-path="res://.godot/imported/haus_3d_6.png-e8a6a9bfaaebb4ee087a6caf0a3956ef.ctex"
+uid="uid://cqhg4vre8k6qf"
+path="res://.godot/imported/haus_6.png-0e2508a2f200f2c7e35292fa27da9560.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/look/haus_3d_6.png"
-dest_files=["res://.godot/imported/haus_3d_6.png-e8a6a9bfaaebb4ee087a6caf0a3956ef.ctex"]
+source_file="res://assets/look/3d/haus_6.png"
+dest_files=["res://.godot/imported/haus_6.png-0e2508a2f200f2c7e35292fa27da9560.ctex"]
 
 [params]
 

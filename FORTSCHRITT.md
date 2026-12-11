@@ -187,6 +187,14 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   behält das gemalte Gras. **Gestrichen:** `calm` (ruhigerer Boden unter „Lesbar“ – machte den Foto-Boden zu Brei).
 - Verglichen (Bilder im Projektordner `look/diablo/`): Waldboden (ambientCG Ground037), Erde + Steine, Moos + Steine
   (Poly Haven aerial_grass_rock). Max nahm „Erst nur den Boden“, Variante von Claude gewählt (2), Max testet.
+- **Alle Gebäude (Max: „Bereite mir alle vor“):** `tools/look/modelle_3d.gd` (vorher haus_3d.gd) baut jetzt auch 34
+  Gebäude-Formen (`assets/look/3d/<name>.res`, Liste `MODELS` mit Bildbreite und Bildmitte). Übersichten für Max im
+  Projektordner `look/diablo/blatt_1…6.jpg` (je 3 × 2, 400 px je Feld), Reihenfolge: 1 kochstelle holzfaeller sammler
+  vorratslager truemmerhof pilzkeller · 2 werkstatt karrenschuppen gasthaus baeckerei brauerei zimmerei · 3 koehlerei
+  eisenmine rennofen schmiede steinbruch gerberei · 4 kirche friedhof wachstube heilerstube fischerhuette wachturm ·
+  5 obstgarten kraeutergarten festplatz hof rinderstall schweinestall · 6 huehnerstall schafstall brunnen feuerstelle.
+  Noch nicht im Spiel: Einbau in `building.gd` kommt, sobald Max' Bilder da sind (Stufen-Anbauten wie Gasthaus an der
+  Kochstelle, Mühle, Pferche und Felder bleiben vorerst wie sie sind).
 - **Befund:** Neben echter Erde wirken gemalte Feuerstelle/Hütten und die Platzhalter-Figuren fremder.
 - **3D-Modell übermalen (Max' Idee):** Freie Häuser waren nicht erreichbar (Poly Haven hat keine, andere Seiten gesperrt),
   darum baut `tools/look/haus_3d.gd` ein Haus aus einfachen Formen (CSG → `assets/look/haus_3d.res`) und rendert eine
@@ -196,7 +204,7 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   Gespiegelt = Modell x↔z getauscht. **Wohnhäuser (`hut.gd`) nutzen das jetzt** (Maßstab 0,65, fester Körper gegen
   Durchlaufen); die Probe-Szene behält `huette.png`. Nach Max' Test (#321: Dach saß nicht, Durchlaufen): Dach ist ein
   volles Prisma, **6 ähnliche Varianten** (`haus_3d_1…6.res`, Länge/Dachhöhe/Kamin/Anbau/Vordach/Bank/Kisten/Holz),
-  Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz. Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
+  Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz (`assets/look/3d/haus_<n>`). Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
 **Weiter mit dem Diablo-Look:** Max' Test von Foto-Boden und 3D-Haus; wenn gut, weitere Gebäude/Feuerstelle nach

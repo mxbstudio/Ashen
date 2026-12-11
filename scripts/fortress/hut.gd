@@ -163,7 +163,7 @@ func update_label() -> void:
 		_label.text += " · Garten"
 
 
-## 40. Chat (Max): 3D-Haus (6 Varianten, tools/look/haus_3d.gd) mit Max' übermaltem Bild (LookProp.model). Das Bild lässt sich nicht drehen: Die Tür
+## 40. Chat (Max): 3D-Haus (6 Varianten, tools/look/modelle_3d.gd) mit Max' übermaltem Bild (LookProp.model). Das Bild lässt sich nicht drehen: Die Tür
 ## zeigt (gespiegelt) nach links vorn (+z) oder rechts vorn (+x), je nachdem, was näher am Blick zum Platz liegt.
 ## Fachwerk = etwas heller.
 func _build_visual() -> void:
@@ -173,7 +173,7 @@ func _build_visual() -> void:
 	add_child(_house)
 	var flip := face.x > face.z
 	var n := posmod(int(floorf(position.x * 7.0 + position.z * 13.0)), 6) + 1   # 6 Varianten, fest je Platz
-	var m := LookProp.model("haus_3d_%d" % n, load("res://assets/look/haus_3d_%d.res" % n), 8.0, Vector2(0.5, 0.714),
+	var m := LookProp.model("3d/haus_%d" % n, load("res://assets/look/3d/haus_%d.res" % n), 8.0, Vector2(0.5, 0.714),
 			flip, Color(1.0, 0.95, 0.85) if fine else Color(0.85, 0.85, 0.85))
 	m.basis = m.basis.scaled(Vector3.ONE * SCALE)
 	_house.add_child(m)
