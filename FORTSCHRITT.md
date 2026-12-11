@@ -207,13 +207,16 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz (`assets/look/3d/haus_<n>`). Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
-**Geplant für den 41. Chat (Max, 11.12.): Gebäude einzeln vorbereiten.** Jedes Gebäude **und jede Ausbaustufe** (Stufe
-1–3, `MAX_LEVEL`; Anbauten wie Gasthaus an der Kochstelle ab 2, Schmiede aus der Werkstatt ab 2, Mühle an der Bäckerei
-ab 2, Deko ab Stufe 3 in `_build_deco`, größere Pferche je Stufe) als **eigene Ton-Vorlage** (1024², einzeln, nicht als
-Übersicht) mit **eigenem Midjourney-Prompt** je Bild (Retexture, Stil wie Max' Hausbild `assets/look/3d/haus_1.png` als
-`--sref`, weißer Hintergrund, gleichmäßiges Licht, keine Schlagschatten). Grundlage: `tools/look/modelle_3d.gd`
-(34 Formen, Stufe 1) – um Stufen erweitern. Max ist durch mit Übersichten; die 6 Blätter aus dem 40. Chat sind damit
-überholt. Danach: Max' Bilder einbauen (`building.gd` → `LookProp.model`, Kollision wie bei `hut.gd`).
+**41. Chat (11.12.): Gebäude einzeln + Stufen für Midjourney – fertig vorbereitet, Max malt.** `tools/look/modelle_3d.gd`
+kann jetzt Stufen (`<name>_2`, `<name>_3`, Tabelle `STAGES`): Stufe 2 = Anbau (Pultdach-Schuppen links; Kochstelle →
+Schankstube + Tische + Schild, Werkstatt → Esse mit Schornstein + Amboss, Bäckerei → Mühlturm mit Flügeln, Kirche →
+Sakristei rechts) + 2 Stück Ausstattung (Arten wie `building.DECO`), Stufe 3 = 2 weitere + Zaun rechts + Laterne.
+Ställe: Pferch wächst wie `pen_size` (1,8/2,6/3,3). Bildbreite Stufe 2–3 = Stufe 1 + 2 m (STD 10 m, Anker (0.5, 0.671);
+Kirche 14 m). 28 baubare Gebäude × 3 + Brunnen + Feuerstelle = **86 Vorlagen**, Seite mit Bild + Prompt je Vorlage:
+https://claude.ai/artifact/Qw1YZcGEgVRhfAc8zhTFZC (Bilder auch im Projektordner `look/vorlagen_stufen/` + ZIP).
+Mesh-`.res` schreibt das Werkzeug nur noch, wenn Max' Bild `assets/look/3d/<name>.png` da ist.
+**Nächster Schritt:** Max' Bilder einbauen (`building.gd` → `LookProp.model` je Stufe, Deko-Stücke um die Wabe dann
+weglassen, Kollision wie `hut.gd`). Trümmerhof, Pilzkeller, Gasthaus, Schmiede sind nicht baubar (keine Stufen).
 Nebenbei offen: Balance ohne Wachturm, Nachtdunkelheit unter „Lesbar“ (Max testet).
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.

@@ -1,8 +1,10 @@
 ## 40. Chat (Max' Idee): 3D-Modelle aus einfachen Formen für Häuser und Gebäude. Max übermalt die Ton-Vorlagen im
 ## Spielwinkel in Midjourney („Retexture“, gern 6 auf einer Übersicht), das Bild wird per look_prop-Shader von vorn
 ## zurück aufs Modell gelegt (LookProp.model). Tür/Vorderseite auf +z, rechte Seite +x (die Seiten, die die Kamera sieht).
+## 41. Chat: jede Ausbaustufe einzeln (<name>_2, <name>_3, siehe STAGES), je Bild ein eigener Prompt.
 ## Aufruf: godot --path . --rendering-driver opengl3 --resolution 1024x1024 -s tools/look/modelle_3d.gd [-- name …]
-## → assets/look/3d/<name>.res (Mesh) und /tmp/vorlage_<name>.png (Ton-Bild, W m breit, Bildmitte C, siehe MODELS).
+## → /tmp/vorlage_<name>.png (Ton-Bild, W m breit, Bildmitte C, siehe MODELS; Stufen 2 m breiter) und, sobald Max'
+## Bild assets/look/3d/<name>.png da ist, das Mesh assets/look/3d/<name>.res dazu.
 extends SceneTree
 
 # Name, Bildbreite W (m), Bildmitte C. Häuser: Länge (x), Tiefe (z), Dachhöhe, Kamin (y < 0 = keiner), Türversatz, Extra
@@ -26,8 +28,44 @@ const MODELS := {
 	"kraeutergarten": STD, "festplatz": STD, "hof": STD, "rinderstall": STD, "schweinestall": STD,
 	"huehnerstall": STD, "schafstall": STD,
 }
+# Ausbaustufen 2–3 (wie im Spiel: Stufe 2 bringt den Anbau und 2 Stück Ausstattung, Stufe 3 zwei weitere, Zaun und
+# Laterne). Name → [Anbau, Ausstattung]. Anbau: schuppen (Pultdach links), gasthaus/schmiede/muehle (wie building.gd),
+# sakristei (Kirche: kleines Steinhaus rechts),
+# "" (keiner – Ställe wachsen mit dem Pferch).
+const STAGES := {
+	"kochstelle": ["gasthaus", ["barrels", "woodpile", "sacks", "bench"]],
+	"holzfaeller": ["schuppen", ["logs", "stump", "woodpile", "logs"]],
+	"sammler": ["schuppen", ["baskets", "mushbed", "mushbed", "sacks"]],
+	"vorratslager": ["schuppen", ["crates", "barrels", "sacks", "crates"]],
+	"karrenschuppen": ["schuppen", ["cart", "barrels", "crates", "boards"]],
+	"friedhof": ["schuppen", ["tree", "bench", "tree", "bed"]],
+	"fischerhuette": ["schuppen", ["barrels", "rack", "crates", "rack"]],
+	"steinbruch": ["schuppen", ["stones", "stones", "cart", "boards"]],
+	"hof": ["schuppen", ["hay", "cart", "sacks", "hay"]],
+	"huehnerstall": ["", ["hay", "coop", "trough", "coop"]],
+	"rinderstall": ["", ["hay", "trough", "hay", "barrels"]],
+	"schweinestall": ["", ["trough", "mud", "hay", "barrels"]],
+	"schafstall": ["", ["hay", "trough", "hay", "sacks"]],
+	"wachturm": ["schuppen", ["crates", "barrels", "rack", "target"]],
+	"wachstube": ["schuppen", ["target", "rack", "crates", "target"]],
+	"heilerstube": ["schuppen", ["bed", "bench", "rack", "barrels"]],
+	"baeckerei": ["muehle", ["sacks", "woodpile", "sacks", "bench"]],
+	"brauerei": ["schuppen", ["barrels", "sacks", "barrels", "bench"]],
+	"kraeutergarten": ["schuppen", ["bed", "bed", "baskets", "bed"]],
+	"werkstatt": ["schmiede", ["boards", "crates", "barrels", "rack"]],
+	"zimmerei": ["schuppen", ["boards", "logs", "boards", "logs"]],
+	"koehlerei": ["schuppen", ["woodpile", "coal", "logs", "coal"]],
+	"eisenmine": ["schuppen", ["ore", "cart", "ore", "boards"]],
+	"rennofen": ["schuppen", ["ore", "coal", "stones", "coal"]],
+	"gerberei": ["schuppen", ["rack", "barrels", "rack", "hides"]],
+	"obstgarten": ["schuppen", ["tree", "tree", "baskets", "tree"]],
+	"kirche": ["sakristei", ["tree", "bench", "bed", "tree"]],
+	"festplatz": ["schuppen", ["bench", "barrels", "bench", "tree"]],
+}
+const SLOTS := [Vector3(-2.6, 0, 1.9), Vector3(2.7, 0, -0.9), Vector3(2.8, 0, 1.3), Vector3(-1.0, 0, 3.0)]
 
 var _r: CSGCombiner3D   # das Modell, an dem gerade gebaut wird
+var _lvl := 1           # Ausbaustufe des Modells
 
 
 func _initialize() -> void:
@@ -59,22 +97,34 @@ func _initialize() -> void:
 	main.add_child(cam)
 	for c in root.find_children("*", "CanvasLayer", true, false):
 		c.visible = false
-	var names: Array = OS.get_cmdline_user_args() if not OS.get_cmdline_user_args().is_empty() else MODELS.keys()
+	var names: Array = OS.get_cmdline_user_args()
+	if names.is_empty():
+		names = MODELS.keys()
+		for n in STAGES:
+			names += [n + "_2", n + "_3"]
 	for name in names:
-		var w: float = MODELS[name][0]
-		var c: Vector3 = MODELS[name][1]
+		var base: String = name
+		_lvl = 1
+		if name.right(2) in ["_2", "_3"] and STAGES.has(name.left(-2)):
+			base = name.left(-2)
+			_lvl = int(name.right(1))
+		var w: float = MODELS[base][0] + (2.0 if _lvl > 1 else 0.0)
+		var c: Vector3 = MODELS[base][1]
 		cam.size = w
 		cam.position = c + cam.transform.basis.z * 80.0
 		_r = CSGCombiner3D.new()
 		_r.material_override = clay
 		main.add_child(_r)
-		if name.begins_with("haus_"):
-			_house(HOUSES[int(name.right(1)) - 1])
+		if base.begins_with("haus_"):
+			_house(HOUSES[int(base.right(1)) - 1])
 		else:
-			call("_m_" + name)
+			call("_m_" + base)
+		if _lvl > 1:
+			_stage(STAGES[base])
 		for i in 10:
 			await process_frame
-		ResourceSaver.save(_r.bake_static_mesh(), "res://assets/look/3d/%s.res" % name)
+		if FileAccess.file_exists("res://assets/look/3d/%s.png" % name):
+			ResourceSaver.save(_r.bake_static_mesh(), "res://assets/look/3d/%s.res" % name)
 		root.get_viewport().get_texture().get_image().save_png("/tmp/vorlage_%s.png" % name)
 		print(name, " W ", w, " anchor ", Vector2(0.5 - c.dot(cam.transform.basis.x) / w, 0.5 + c.dot(cam.transform.basis.y) / w))
 		_r.free()
@@ -601,10 +651,18 @@ func _m_hof() -> void:
 	_box(Vector3(-0.8, 0.5, 1.9), Vector3(0.06, 1.2, 0.06)).rotation.z = -0.4   # Heugabel
 
 
-func _stall(h: float, deep := 1.4) -> void:   # Stall hinten (z ≈ -1,2), vorn bleibt der Pferch frei
+func _stall(h: float, deep := 1.4) -> void:   # Stall hinten (z ≈ -1,2), davor der Pferch (wächst je Stufe)
 	_box(Vector3(0, h / 2, -1.2), Vector3(3.4, h, deep))
 	_box(Vector3(0, h * 0.45, -1.2 + deep / 2), Vector3(1.0, h * 0.9, 0.3), true)
 	_box(Vector3(0, h + 0.12, -1.2), Vector3(3.8, 0.1, deep + 0.4)).rotation.x = -0.2
+	var pw: float = [1.8, 2.6, 3.3][_lvl - 1]   # wie building.pen_size
+	var z0 := -1.2 + deep / 2
+	_fence(Vector3(-pw, 0, z0), Vector3(-pw, 0, pw), 0.6)
+	_fence(Vector3(-pw, 0, pw), Vector3(pw, 0, pw), 0.6)
+	_fence(Vector3(pw, 0, pw), Vector3(pw, 0, z0), 0.6)
+	if pw > 1.9:
+		for sx in [-1, 1]:
+			_fence(Vector3(sx * 1.7, 0, z0), Vector3(sx * pw, 0, z0), 0.6)
 
 
 func _m_rinderstall() -> void:
@@ -630,3 +688,136 @@ func _m_schafstall() -> void:
 	_box(Vector3(-0.8, 0.7, 0.0), Vector3(1.2, 0.8, 0.5))   # Heuraufe
 	_box(Vector3(-0.8, 0.7, 0.0), Vector3(1.0, 0.6, 0.6), true)
 	_ball(Vector3(1.1, 0.0, 0.4), 0.5, 0.7)
+
+
+# --- Ausbaustufen (41. Chat) --------------------------------------------------------------------------------------
+
+func _stage(st: Array) -> void:
+	var props: Array = st[1]
+	match st[0]:
+		"schuppen":   # offener Anbau mit Pultdach an der linken Seite, darin ein Stück der Ausstattung
+			_box(Vector3(-2.55, 0.95, -1.15), Vector3(1.6, 1.9, 0.15))
+			_box(Vector3(-3.35, 0.95, -0.3), Vector3(0.15, 1.9, 1.8))
+			for z in [-1.15, 0.55]:
+				_box(Vector3(-1.8, 1.05, z), Vector3(0.16, 2.1, 0.16))
+			_box(Vector3(-2.55, 2.0, -0.3), Vector3(2.0, 0.1, 2.2)).rotation.z = 0.25
+			_prop(props[0], Vector3(-2.55, 0, -0.4))
+		"gasthaus":   # Schankstube links, Tische mit Bänken und Schild davor
+			_body(Vector3(-2.9, 0, -0.7), 2.0, 2.0, 1.9, 1.4, 0.0)
+			for p in [Vector3(-1.0, 0, 2.9), Vector3(1.4, 0, 2.9)]:
+				_box(p + Vector3(0, 0.72, 0), Vector3(1.2, 0.08, 0.7))
+				_box(p + Vector3(0, 0.36, 0), Vector3(0.12, 0.72, 0.12))
+				for s in [-1, 1]:
+					_box(p + Vector3(0, 0.42, s * 0.6), Vector3(1.2, 0.08, 0.25))
+			_box(Vector3(2.4, 1.3, 1.9), Vector3(0.12, 2.6, 0.12))
+			_box(Vector3(2.4, 2.45, 1.6), Vector3(0.06, 0.06, 0.7))
+			_box(Vector3(2.4, 2.05, 1.45), Vector3(0.05, 0.6, 0.6))
+		"schmiede":   # Esse aus Stein mit Schornstein unter einem Pultdach, Amboss davor
+			_box(Vector3(-2.5, 0.45, -0.3), Vector3(1.1, 0.9, 1.3))
+			_chimney(Vector3(-2.6, 0.9, -0.8), 4.2)
+			for z in [-1.15, 0.55]:
+				_box(Vector3(-1.8, 1.05, z), Vector3(0.16, 2.1, 0.16))
+			_box(Vector3(-2.55, 2.0, -0.3), Vector3(2.0, 0.1, 2.2)).rotation.z = 0.25
+			_cyl(Vector3(-2.4, 0.25, 1.4), 0.22, 0.5)
+			_box(Vector3(-2.4, 0.58, 1.4), Vector3(0.6, 0.16, 0.25))
+		"sakristei":
+			_body(Vector3(2.9, 0, -1.6), 2.0, 2.0, 2.2, 1.4, 0.0, false, true)
+		"muehle":   # Mühlturm aus Stein links neben dem Haus, vier Flügel nach vorn
+			var m := Vector3(-2.7, 0, 0.0)
+			_cyl(m + Vector3(0, 1.3, 0), 0.9, 2.6)
+			_cyl(m + Vector3(0, 3.2, 0), 0.7, 1.2)
+			_cyl(m + Vector3(0, 4.2, 0), 0.85, 0.8, "y", false, true)
+			_box(m + Vector3(0, 0.9, 0.85), Vector3(0.7, 1.4, 0.3), true)
+			for i in 4:
+				var a := i * PI / 2.0 + 0.4
+				var d := Vector3(sin(a), cos(a), 0)
+				var hub := m + Vector3(0, 3.4, 0.85)
+				_box(hub + d * 1.0, Vector3(0.1, 2.0, 0.08)).rotation.z = -a
+				_box(hub + d * 1.15 + Vector3(cos(a), -sin(a), 0) * 0.3 + Vector3(0, 0, 0.02),
+						Vector3(0.5, 1.5, 0.03)).rotation.z = -a
+	for i in 2 * (_lvl - 1):
+		_prop(props[i], SLOTS[i])
+	if _lvl >= 3:
+		if not st[0] in ["", "sakristei"]:
+			_fence(Vector3(3.7, 0, -2.0), Vector3(3.7, 0, 2.4), 0.6)
+		_box(Vector3(1.9, 0.9, 3.4), Vector3(0.1, 1.8, 0.1))   # Laterne am Pfosten
+		_box(Vector3(1.9, 1.9, 3.4), Vector3(0.26, 0.32, 0.26))
+
+
+## Ein Stück Ausstattung (Arten wie building.DECO) bei p
+func _prop(k: String, p: Vector3) -> void:
+	match k:
+		"logs":
+			_woodpile(p, 2, "x")
+		"woodpile":
+			_woodpile(p, 3, "x")
+		"stump":   # Hackklotz mit Axt
+			_cyl(p + Vector3(0, 0.22, 0), 0.28, 0.45)
+			_box(p + Vector3(0.1, 0.65, 0), Vector3(0.06, 0.6, 0.06)).rotation.z = 0.5
+		"boards":
+			for i in 5:
+				_box(p + Vector3(0, 0.04 + i * 0.07, 0), Vector3(1.4, 0.06, 0.45))
+		"stones", "ore":
+			var s := 1.0 if k == "stones" else 0.8
+			_box(p + Vector3(-0.35, 0.22, 0) * s, Vector3(0.6, 0.45, 0.55) * s).rotation.y = 0.3
+			_box(p + Vector3(0.35, 0.2, 0.05) * s, Vector3(0.55, 0.4, 0.5) * s).rotation.y = -0.4
+			_box(p + Vector3(0, 0.62, 0) * s, Vector3(0.5, 0.35, 0.45) * s).rotation.y = 0.8
+		"coal":
+			_ball(p, 0.6, 0.55)
+		"crates":
+			_crate(p + Vector3(-0.35, 0, 0), 0.65)
+			_crate(p + Vector3(0.35, 0, 0.1), 0.55, 0.4)
+			_crate(p + Vector3(-0.3, 0.65, 0), 0.45, 0.7)
+		"barrels":
+			_barrel(p + Vector3(-0.35, 0, 0))
+			_barrel(p + Vector3(0.35, 0, 0.1), 0.85)
+		"sacks":
+			for o in [Vector3(-0.3, 0.2, 0), Vector3(0.3, 0.2, 0.1), Vector3(0, 0.5, 0.05)]:
+				_ball(p + o, 0.3, 0.8)
+		"baskets":
+			for i in 3:
+				_cyl(p + Vector3(-0.5 + i * 0.5, 0.2, 0), 0.22, 0.4)
+		"mushbed":
+			_box(p + Vector3(0, 0.1, 0), Vector3(1.1, 0.2, 0.6))
+			for i in 4:
+				var q := p + Vector3(-0.4 + i * 0.27, 0.2, (i % 2) * 0.2 - 0.1)
+				_cyl(q + Vector3(0, 0.08, 0), 0.04, 0.16)
+				_ball(q + Vector3(0, 0.18, 0), 0.12, 0.5)
+		"bench":
+			_box(p + Vector3(0, 0.45, 0), Vector3(1.4, 0.1, 0.4))
+			for sx in [-1, 1]:
+				_box(p + Vector3(sx * 0.55, 0.22, 0), Vector3(0.1, 0.44, 0.35))
+		"cart":
+			_box(p + Vector3(0, 0.6, 0), Vector3(1.2, 0.35, 0.8))
+			for sz in [-1, 1]:
+				_cyl(p + Vector3(0, 0.35, sz * 0.45), 0.35, 0.08, "z")
+			_box(p + Vector3(0.9, 0.5, 0), Vector3(0.8, 0.06, 0.06))
+		"rack":   # Gestell mit Querstange und Hängendem
+			for sx in [-1, 1]:
+				_box(p + Vector3(sx * 0.55, 0.75, 0), Vector3(0.08, 1.5, 0.08))
+			_cyl(p + Vector3(0, 1.4, 0), 0.03, 1.2, "x")
+			for i in 3:
+				_box(p + Vector3(-0.3 + i * 0.3, 1.1, 0), Vector3(0.2, 0.55, 0.04))
+		"hides":
+			for sx in [-1, 1]:
+				_box(p + Vector3(sx * 0.45, 0.7, 0), Vector3(0.08, 1.4, 0.08))
+			_box(p + Vector3(0, 0.85, 0), Vector3(0.8, 0.9, 0.04))
+		"hay":
+			_ball(p, 0.6, 0.8)
+		"trough":
+			_box(p + Vector3(0, 0.18, 0), Vector3(1.2, 0.36, 0.45))
+			_box(p + Vector3(0, 0.25, 0), Vector3(1.05, 0.3, 0.3), true)
+		"mud":
+			_ball(p, 0.75, 0.15)
+		"coop":
+			_box(p + Vector3(0, 0.35, 0), Vector3(0.8, 0.5, 0.6))
+			_prism(PackedVector2Array([Vector2(-0.4, 0), Vector2(0, 0.35), Vector2(0.4, 0)]), p.x + 0.45, 0.6, 0.9, p.z)
+		"tree":
+			_tree(p, 1.8, 0.7)
+		"bed":   # Beet mit Pflanzen
+			_box(p + Vector3(0, 0.15, 0), Vector3(1.1, 0.3, 0.6))
+			for i in 3:
+				_ball(p + Vector3(-0.35 + i * 0.35, 0.35, 0), 0.17, 0.7)
+		"target":   # Zielscheibe auf Ständer
+			_box(p + Vector3(0, 0.5, -0.1), Vector3(0.08, 1.0, 0.08)).rotation.x = 0.3
+			_cyl(p + Vector3(0, 0.9, 0.05), 0.45, 0.12, "z")
