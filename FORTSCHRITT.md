@@ -106,7 +106,7 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
 
 ### Boden im neuen Look (38. Chat)
 - **Ein Boden für alles** (`world._make_ground`, `shaders/look_ground.gdshader`, auch von der Probe-Szene genutzt): eine
-  Fläche über Außengebiet und Lager. Gras in der Farbe der Textur (Max nach #305: blaugrün war zu nah am Basalt; Max probierte graugrün und ocker, entschied dann: genau das Grün der Gras-Textur, `grass_sat` 1, `grass_tint` 1,25/1,15/0,92; zwei gedrehte Lagen + großes Rauschen, kahle Stellen),
+  Fläche über Außengebiet und Lager. Gras in der Farbe der Textur (Max nach #305: blaugrün war zu nah am Basalt; Max probierte graugrün und ocker, entschied dann: das Grün der Gras-Textur, etwas entkräftet, `grass_sat` 0,65, `grass_tint` 1,25/1,15/0,92; zwei gedrehte Lagen + großes Rauschen, kahle Stellen),
   **abgetretene Erde ums Feuer** (`worn_r` 13 m, Erde = `weg.png` kleiner in zwei Lagen, gedämpft), **dunkler Schotter am
   Klippenfuß** auf beiden Seiten und im Tordurchgang (`wall_half`), draußen dunkler (`out_dim` 0,75).
 - Gestrichen: die 84 weichen Bodenflecken (`_spot`, `shaders/ground_spot.gdshader`), der helle Fleck um den Festungskern
