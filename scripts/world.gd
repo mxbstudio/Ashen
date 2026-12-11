@@ -1,5 +1,5 @@
 ## Die Spielwelt: Boden, die riesige Mauer mit dem großen Tor, das Lager dahinter, das dunkle Gebiet davor,
-## Ruinen, Felsen und tote Bäume. Alles aus einfachen Formen, im Code erzeugt.
+## Felsen und tote Bäume. Alles aus einfachen Formen, im Code erzeugt.
 ##
 ## Karte (von oben, x nach rechts, z nach unten):
 ##   z = +26 … -10,5 : das Lager am Fuß der Mauer (60 m breit) mit dem Feuer bei (0, 0)
@@ -34,6 +34,7 @@ const DepotScript := preload("res://scripts/zones/depot.gd")
 
 var _rock_mat := StandardMaterial3D.new()
 var _wall_mat: ShaderMaterial
+var _ground_mat: ShaderMaterial
 var _wall_cut := WALL_HEIGHT       # gerade sichtbare Höhe der Klippe
 var _player: Node3D
 
@@ -44,13 +45,12 @@ func _ready() -> void:
 	_make_ground()
 	_make_bounds()
 	_make_great_wall()
-	_make_ruins()
 	_make_water()
 	_make_resources()
 	_make_torches()
 	_make_depots()
 	_make_obstacles()
-	# 31. Chat (FPS): Mauerstücke, Tortürme und Ruinen bestehen aus vielen Kästen – je Stück zu einem Mesh zusammenfassen
+	# 31. Chat (FPS): Mauerstücke und Tortürme bestehen aus vielen Kästen – je Stück zu einem Mesh zusammenfassen
 	for c in get_children():
 		if c is Node3D and not c is VisualInstance3D and c.get_script() == null:
 			MeshMerge.merge(c)
@@ -149,6 +149,7 @@ static func is_outside(p: Vector3, margin := 0.0) -> bool:
 ## (shaders/look_ground.gdshader): blaugrünes Gras, abgetretene Erde ums Feuer, Schotter am Klippenfuß, draußen dunkler.
 func _make_ground() -> void:
 	var m := ShaderMaterial.new()
+	_ground_mat = m
 	m.shader = preload("res://shaders/look_ground.gdshader")
 	m.set_shader_parameter("grass_tex", preload("res://assets/look/gras.png"))
 	m.set_shader_parameter("dirt_tex", preload("res://assets/look/weg.png"))
@@ -262,6 +263,7 @@ func _mesh_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> Me
 ## 37. Chat: Ist der Held draußen, verdeckte die 100-m-Klippe fast das ganze Bild (die Kamera schaut von Süden) –
 ## dann wird sie auf WALL_CUT abgeschnitten. Wo sie ihn noch verdeckt, bekommt sie ein Loch (Config.wall_fade_*).
 func _process(delta: float) -> void:
+	_ground_mat.set_shader_parameter("calm", 0.85 if Config.readable else 0.0)   # 39. Chat: ruhigerer Boden
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 		if _player == null:
@@ -300,8 +302,6 @@ func _back_grove(rng: RandomNumberGenerator) -> Array:
 	return out
 
 
-## Ruinen am Fuß der Mauer (innen): Hier stand früher eine Wache. Im Baumenü lassen sie sich reparieren
-## (günstiger als neu bauen, siehe fortress.RUIN_REPAIR und building.RUIN_COST).
 ## Etappe 9: Ein Bach kommt unter der Mauer hervor und fließt an der Ostseite durchs Lager (für die Wassermühle),
 ## an der Westseite sprudelt eine Solequelle (für die Salzsiederei). Beide sind fester Kern (nicht bebaubar).
 const STREAM_X := 41.0
@@ -377,67 +377,8 @@ func _make_water() -> void:
 	add_child(lbl)
 
 
-const RUINS := [
-	# 34. Chat: in den Randwaben an der Mauer (Schwerpunkt der halben Wabe), das Wachhaus auf einer Wabenecke
-	{"id": "lager", "name": "Ruine: altes Lager", "pos": Vector3(-27, 0, -8.2), "size": Vector3(6, 2.2, 3.5)},
-	{"id": "schmiede", "name": "Ruine: Schmiede", "pos": Vector3(27, 0, -8.2), "size": Vector3(4.5, 1.8, 3.5)},
-	{"id": "wachhaus", "name": "Ruine: Wachhaus", "pos": Vector3(12, 0, -5.3), "size": Vector3(3.0, 2.6, 3.0)},
-]
-
-
-func _make_ruins() -> void:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.3, 0.28, 0.26)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.2, 0.15, 0.1)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 21
-	for r in RUINS:
-		var root := Node3D.new()
-		root.position = r["pos"]
-		root.add_to_group("ruins")
-		root.set_meta("ruin_id", r["id"])
-		add_child(root)
-		var sz: Vector3 = r["size"]
-		# Mauerreste: Rückwand fast ganz, Seiten halb, Vorderseite nur Stümpfe
-		_mesh_box(root, Vector3(sz.x, sz.y, 0.4), Vector3(0, sz.y / 2.0, -sz.z / 2.0), mat)
-		for side in [-1, 1]:
-			var h := sz.y * rng.randf_range(0.4, 0.8)
-			_mesh_box(root, Vector3(0.4, h, sz.z), Vector3(side * sz.x / 2.0, h / 2.0, 0), mat)
-			var h2 := sz.y * rng.randf_range(0.15, 0.35)
-			_mesh_box(root, Vector3(sz.x * 0.3, h2, 0.4), Vector3(side * sz.x * 0.35, h2 / 2.0, sz.z / 2.0), mat)
-		# eingestürzte Dachbalken und Steine
-		for k in 3:
-			var b := _mesh_box(root, Vector3(sz.x * 0.8, 0.15, 0.2),
-					Vector3(rng.randf_range(-0.5, 0.5), 0.2 + k * 0.1, rng.randf_range(-1.0, 1.0)), wood)
-			b.rotation = Vector3(0, rng.randf_range(-0.6, 0.6), rng.randf_range(-0.25, 0.25))
-		for k in 5:
-			var st := _mesh_box(root, Vector3.ONE * rng.randf_range(0.3, 0.6),
-					Vector3(rng.randf_range(-sz.x / 2, sz.x / 2), 0.15, rng.randf_range(0.3, sz.z / 2 + 1.0)), mat)
-			st.rotation.y = rng.randf() * TAU
-		var body := StaticBody3D.new()
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		var gap := wall_gap(r["pos"].z - sz.z / 2.0)   # 32. Chat: kein Spalt zur Mauer, in dem der Held festhängt
-		box.size = Vector3(sz.x, 2.0, sz.z + gap)
-		shape.shape = box
-		shape.position = Vector3(0, 1.0, -gap / 2.0)
-		body.add_child(shape)
-		root.add_child(body)
-		var label := Label3D.new()
-		label.text = r["name"] + "\n(im Baumenü reparieren)"
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.fixed_size = true
-		label.pixel_size = 0.0008
-		label.font_size = 24
-		label.outline_size = 8
-		label.modulate = Color(0.8, 0.75, 0.65, 0.8)
-		label.position.y = sz.y + 0.6
-		root.add_child(label)
-
-
 ## Abstand von der Rückseite eines Hauses (z) zur Innenseite der Mauer, wenn er so schmal ist, dass man darin
-## festhängt (unter 1,5 m) – sonst 0. Ruinen und reparierte Gebäude reichen um so viel bis an die Mauer.
+## festhängt (unter 1,5 m) – sonst 0. Häuser an der Mauer reichen um so viel bis an sie heran.
 static func wall_gap(back_z: float) -> float:
 	var gap := back_z - (WALL_Z + WALL_THICK / 2.0)
 	return gap if gap > 0.0 and gap < 1.5 else 0.0

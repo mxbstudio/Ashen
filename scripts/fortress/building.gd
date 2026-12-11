@@ -32,8 +32,6 @@ var incoming := {}                 # Gut -> Menge, die gerade hergebracht wird
 const SIZE := 4.0                  # Grundfläche 4 × 4 m = 2 × 2 Rasterfelder
 var progress := 0.0                # Bauarbeit in Sekunden (fertig bei Config.build_seconds)
 var builders: Array = []           # Bewohner, die gerade hier bauen
-var ruin_id := ""                  # repariert diese Ruine ("" = Neubau)
-var house_size := Vector3.ZERO     # Größe des Hauses (Ruine: so groß wie die Ruine), sonst Standard
 var _site: Node3D                  # Gerüst und Bretterstapel der Baustelle
 var _bar: Node3D                   # Fortschrittsbalken
 const OUTPUT_MAX := 8.0            # mehr passt nicht neben das Gebäude – dann wird nicht weiter hergestellt
@@ -69,19 +67,19 @@ const NAMES := {"farm": "Farm", "garden": "Hausgarten", "house": "Wohnhäuser",
 		"kitchen": "Kochstelle", "woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte",
 		"storehouse": "Vorratslager", "scrapyard": "Trümmerhof",
 		"cattle": "Rinderstall", "pigsty": "Schweinestall", "henhouse": "Hühnerstall", "sheepfold": "Schafstall",
-		"mushroom": "Pilzkeller", "tower": "Wachturm", "workshop": "Werkstatt", "carts": "Karrenschuppen", "tavern": "Gasthaus",
+		"mushroom": "Pilzkeller", "workshop": "Werkstatt", "carts": "Karrenschuppen", "tavern": "Gasthaus",
 		"bakery": "Bäckerei", "brewery": "Brauerei", "sawmill": "Zimmerei", "charcoal": "Köhlerei", "mine": "Eisenmine",
 		"smelter": "Rennofen", "smithy": "Schmiede",
 		"quarry": "Steinbruch", "tannery": "Gerberei", "church": "Kirche",
 		"gatework": "Torverstärkung",
-		"orchard": "Obstgarten", "fishpond": "Fischteich", "festground": "Festplatz",
+		"orchard": "Obstgarten", "festground": "Festplatz",
 		"herbgarden": "Kräutergarten",
 		"cemetery": "Friedhof", "guardhouse": "Wachstube", "infirmary": "Heilerstube", "outpost": "Kleiner Wachturm",
-		"fisherhut": "Fischerhütte", "orepit": "Erzgrube", "palisade": "Palisade"}
+		"fisherhut": "Fischerhütte", "palisade": "Palisade"}
 
 
 ## 22. Chat: Arbeitsstellen draußen am Bach – die Arbeiter gehen bei Tag hinaus (wie die Turmwachen).
-const OUTWORK := ["fisherhut", "orepit"]   # 23. Chat: Erzgrube an den Erzadern
+const OUTWORK := ["fisherhut"]   # draußen am Bach
 
 
 static func is_outwork(k: String) -> bool:
@@ -116,7 +114,6 @@ static func recipe(k: String) -> Dictionary:
 		"tannery": return {"in": {"haeute": 2}, "out": "leder", "n": 2, "secs": Config.tannery_seconds}
 		# Stufe 8 (Etappe 10): Vollversorgt
 		"orchard": return {"in": {}, "out": "obst", "n": Config.orchard_fruit, "secs": Config.orchard_seconds}
-		"fishpond": return {"in": {}, "out": "fisch", "n": Config.fishpond_fish, "secs": Config.fishpond_seconds}
 		# Kräutergarten: Heilkräuter für die Heilerstube (28. Chat: Alchemist und Tränke entfernt)
 		"herbgarden": return {"in": {}, "out": "heilkraeuter", "n": Config.herbgarden_herbs, "secs": Config.herbgarden_seconds}
 	return {}
@@ -284,7 +281,7 @@ func skill_cat() -> String:
 		"farm", "garden": return "feld"
 		"cattle", "pigsty", "henhouse", "sheepfold": return "vieh"
 		"kitchen", "workshop", "bakery", "brewery", "sawmill", "charcoal", "smelter", "smithy": return "handwerk"
-		"mine", "quarry", "fishpond", "fisherhut", "orepit": return "sammeln"
+		"mine", "quarry", "fisherhut": return "sammeln"
 		"orchard": return "feld"
 		"herbgarden": return "feld"
 		"tannery": return "handwerk"
@@ -299,7 +296,7 @@ static func kind_outputs(k: String) -> Array:
 	if not r.is_empty():
 		return ["ruestung", "speere", "laterne", "wachhelm", "schild", r["out"]] if k == "smithy" else [r["out"]]
 	return {"woodcutter": ["holz"], "scrapyard": ["holz"], "gatherer": ["pilze"], "mushroom": ["pilze"],
-			"farm": ["getreide"], "kitchen": ["brei"], "fisherhut": ["fisch"], "orepit": ["eisenerz"],
+			"farm": ["getreide"], "kitchen": ["brei"], "fisherhut": ["fisch"],
 			"cattle": ["milch", "fleisch", "haeute"], "pigsty": ["fleisch", "haeute"], "henhouse": ["eier"],
 			"sheepfold": ["stoff"]}.get(k, [])
 
@@ -352,16 +349,14 @@ func _set_plots() -> void:
 	_init_cells()
 
 
-## Grundfläche in m (x, z): repariertes Gebäude = Ruine, große Gebäude (Kirche), sonst das Standardhaus.
+## Grundfläche in m (x, z): große Gebäude (Kirche), sonst das Standardhaus.
 func footprint() -> Vector2:
 	if kind == "church":
 		return Vector2(4.4, 7.4)
-	if kind == "palisade" or kind == "tower":
+	if kind == "palisade":
 		return Vector2(2.0, 2.0)
 	if kind == "house":
 		return Vector2(1.4, 1.4)       # der Brunnen in der Mitte (die Häuser sind eigene Knoten)
-	if house_size != Vector3.ZERO:
-		return Vector2(house_size.x, house_size.z)
 	return Vector2(3.4, 3.0)
 
 
@@ -383,10 +378,8 @@ static func base_cost(kind: String) -> int:
 		"storehouse": return Config.cost_storehouse
 		"scrapyard": return Config.cost_scrapyard
 		"mushroom": return Config.cost_mushroom
-		"tower": return Config.cost_tower
 		"outpost": return Config.cost_outpost
 		"fisherhut": return Config.cost_fisherhut
-		"orepit": return Config.cost_orepit
 		"workshop": return Config.cost_workshop
 		"carts": return Config.cost_carts
 		"tavern": return Config.cost_tavern
@@ -411,7 +404,6 @@ static func base_cost(kind: String) -> int:
 		"tannery": return Config.cost_tannery
 		"church": return Config.cost_church
 		"orchard": return Config.cost_orchard
-		"fishpond": return Config.cost_fishpond
 		"herbgarden": return Config.cost_herbgarden
 		"cemetery": return Config.cost_cemetery
 		"guardhouse": return Config.cost_guardhouse
@@ -425,10 +417,8 @@ static func base_cost(kind: String) -> int:
 static func kind_cost(k: String) -> Dictionary:
 	var d := {"holz": base_cost(k)}
 	match k:
-		"tower": d["stein"] = Config.cost_tower_stone
 		"outpost": d["stein"] = Config.cost_outpost_stone
 		"fisherhut": d["stein"] = Config.cost_fisherhut_stone
-		"orepit": d["bretter"] = Config.cost_orepit_boards
 		"cattle": d["stein"] = Config.cost_cattle_stone
 		"pigsty": d["stein"] = Config.cost_pigsty_stone
 		"bakery": d["stein"] = Config.cost_bakery_stone
@@ -447,7 +437,6 @@ static func kind_cost(k: String) -> Dictionary:
 			d["bretter"] = Config.cost_church_boards
 			d["stoff"] = Config.cost_church_cloth
 		"orchard": d["bretter"] = Config.cost_orchard_boards
-		"fishpond": d["stein"] = Config.cost_fishpond_stone
 		"cemetery": d["stein"] = Config.cost_cemetery_stone
 		"guardhouse": d["stein"] = Config.cost_guardhouse_stone
 		"infirmary": d["stein"] = Config.cost_infirmary_stone
@@ -499,22 +488,15 @@ func _replant(wood_in: int) -> void:
 			break
 
 
-## Material für die Baustelle: Gut -> Menge. Ruinen zu reparieren ist günstiger.
+## Material für die Baustelle: Gut -> Menge.
 func build_cost() -> Dictionary:
 	if kind == "gatework":   # Etappe 10: Material für die nächste Torstufe
 		var fort := get_parent()
 		var l: int = fort.gate_level() + 1 if fort and fort.has_method("gate_level") else 2
 		return fort.GATE_COSTS.get(l, {"holz": 1}).duplicate() if fort else {"holz": 1}
-	if ruin_id != "":
-		return RUIN_COST.get(ruin_id, {"holz": 3}).duplicate()
 	if repairing:
 		return {"holz": Config.palisade_repair_wood}   # 30. Chat: zerschlagene Palisade
 	return kind_cost(kind)
-
-
-## Was eine Ruine zur Reparatur braucht (Holz + Stein).
-const RUIN_COST := {"lager": {"holz": 2, "stein": 2}, "wachhaus": {"holz": 4, "stein": 3},
-		"schmiede": {"holz": 4, "stein": 2}}
 
 
 static func cost_text(c: Dictionary) -> String:
@@ -627,7 +609,7 @@ func update_need(fort: Node) -> bool:
 			resting = not field_has_work(fort)
 		"cattle", "pigsty", "henhouse", "sheepfold":
 			resting = animal_count() == 0
-		"quarry", "tannery", "bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "orchard", "fishpond", "herbgarden":
+		"quarry", "tannery", "bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "orchard", "herbgarden":
 			_rest_why = _craft_rest(fort)
 			resting = _rest_why != ""
 		_:
@@ -701,22 +683,7 @@ func capacity(at_level := -1) -> int:
 		return Config.outpost_guards
 	if kind == "fisherhut":
 		return Config.fisherhut_places
-	if kind == "orepit":
-		return Config.orepit_places
-	return 1 if kind == "tower" or kind == "cemetery" else l
-
-
-# --- Wachturm-Werte je Stufe ----------------------------------------------------
-func tower_damage(l := -1) -> float:
-	return Config.tower_damage * (1.0 + Config.tower_damage_per_level * ((level if l < 0 else l) - 1))
-
-
-func tower_range(l := -1) -> float:
-	return Config.tower_range + Config.tower_range_per_level * ((level if l < 0 else l) - 1)
-
-
-func tower_interval(l := -1) -> float:
-	return Config.tower_interval * pow(Config.tower_interval_per_level, (level if l < 0 else l) - 1)
+	return 1 if kind == "cemetery" else l
 
 
 ## Beschreibung der Stufe l (für den Bau-/Verbessern-Knopf).
@@ -741,11 +708,8 @@ func description(l := 1) -> String:
 			return "%s, je %s alle %d s" % [_places(l), recipe_text(kind), int(recipe(kind)["secs"])]
 		"quarry": return "%s, je 1 Stein alle %d s" % [_places(l), int(Config.quarry_seconds)]
 		"orchard": return "%s, je %d Obst alle %d s" % [_places(l), Config.orchard_fruit, int(Config.orchard_seconds)]
-		"fishpond": return "%s, je %d Fisch alle %d s" % [_places(l), Config.fishpond_fish, int(Config.fishpond_seconds)]
 		"fisherhut": return "draußen am Bach: %s, je 1 Fisch alle %d s – nur bei Tag, wer draußen ist; Patrouillen in der Nähe = Begleitschutz (+%d %%)" % [
 				_places(l), int(Config.fisherhut_seconds), roundi(Config.escort_speed * 100)]
-		"orepit": return "draußen an der Erzader (Graue Klippen): %s, je 1 Eisenerz alle %d s – nur bei Tag, wer draußen ist; Patrouillen in der Nähe = Begleitschutz (+%d %%)" % [
-				_places(l), int(Config.orepit_seconds), roundi(Config.escort_speed * 100)]
 		"herbgarden": return "%s, je %d Heilkräuter alle %d s" % [_places(l), Config.herbgarden_herbs, int(Config.herbgarden_seconds)]
 		"cemetery": return "Platz für %d Gräber – Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber: bestattet die Toten (Trauerfeier) und pflegt die Gräber" % (Config.cemetery_graves * l)
 		"infirmary": return "%d Heiler: lernen hier das Heilen, laufen dann mit der Patrouille mit und heilen Bewohner, Wachen und Patrouillen (%d Leben alle %d s)" % [
@@ -788,8 +752,6 @@ func description(l := 1) -> String:
 			if l >= 2:
 				return "Schmiede: " + bows + " – dazu Werkzeug (1 Eisen + %d Holzkohle), Speere, Laternen, Ausrüstung für Held und Wachen, Runenwörter" % Config.smithy_coal
 			return bows
-		"tower": return "Schaden %d · Reichweite %d m · alle %.1f s (braucht Bewohner)" % [
-				roundi(tower_damage(l)), roundi(tower_range(l)), tower_interval(l)]
 		"outpost": return "%d Turmwachen: jede schießt" % Config.outpost_guards + " in der Arbeitszeit von oben (Schaden %d · %d m), Fackel oben hält Gegner fern (Lichtfresser können sie löschen)" % [
 				roundi(Config.outpost_damage), roundi(Config.outpost_range)]
 	return ""
@@ -1007,7 +969,7 @@ func _update_label() -> void:
 		for g in my_recipe()["in"]:
 			have.append("%s %d" % ["Mehl" if g == "mehl" else Goods.name_of(g), int(input.get(g, 0.0))])
 		t += "\nda: " + " · ".join(have)
-	_set_label(t, 9.4 if kind == "church" else 4.6 if kind == "outpost" else 4.4 if kind == "tower" \
+	_set_label(t, 9.4 if kind == "church" else 4.6 if kind == "outpost" \
 			else (1.4 if kind == "garden" else 3.2))
 
 
@@ -1102,10 +1064,7 @@ func _build_main() -> void:
 	if is_stall():
 		_build_stall(wall, roof)
 		return
-	if kind == "tower":
-		_add_box(Vector3(2, 4, 2), Vector3(0, 2, 0), wall)
-		_add_box(Vector3(2.6, 0.4, 2.6), Vector3(0, 4.2, 0), roof)
-	elif kind == "outpost":
+	if kind == "outpost":
 		# Kleiner Wachturm: vier Pfosten, Plattform mit Brüstung, Fackel oben
 		for sx in [-1, 1]:
 			for sz in [-1, 1]:
@@ -1130,8 +1089,6 @@ func _build_main() -> void:
 		_house.add_child(lt)
 	elif kind == "fisherhut":
 		_build_fisherhut(wall, roof)
-	elif kind == "orepit":
-		_build_orepit(wall)
 	elif kind == "farm":
 		_build_farm(wall, roof)
 	elif kind == "charcoal":
@@ -1144,8 +1101,6 @@ func _build_main() -> void:
 		_build_quarry(wall)
 	elif kind == "orchard":
 		_build_orchard(wall)
-	elif kind == "fishpond":
-		_build_fishpond(wall)
 	elif kind == "herbgarden":
 		_build_herbgarden(wall)
 	elif kind == "festground":
@@ -1158,11 +1113,6 @@ func _build_main() -> void:
 		_build_infirmary(wall, roof)
 	elif kind == "church":
 		_build_church(roof)
-	elif house_size != Vector3.ZERO:
-		# repariertes Gebäude in der alten Ruine: so groß wie die Ruine
-		var hs := house_size
-		_add_box(Vector3(hs.x, 2.0, hs.z), Vector3(0, 1.0, 0), wall)
-		_add_box(Vector3(hs.x + 0.4, 0.3, hs.z + 0.4), Vector3(0, 2.2, 0), roof)
 	elif kind == "house":
 		_build_well(wall, roof)
 		return
@@ -1260,11 +1210,10 @@ func _build_main() -> void:
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(2.2, 3, 2.2) if kind == "tower" else (Vector3(house_size.x, 3, house_size.z) \
-			if house_size != Vector3.ZERO else Vector3(3.4, 3, 3.0))
+	box.size = Vector3(3.4, 3, 3.0)
 	shape.shape = box
 	shape.position.y = 1.5
-	# 32. Chat: kein schmaler Spalt zur Mauer, in dem der Held festhängt (reparierte Ruinen stehen dicht davor)
+	# 32. Chat: kein schmaler Spalt zur Mauer, in dem der Held festhängt
 	var gap: float = WorldScript.wall_gap(global_position.z - box.size.z / 2.0)
 	box.size.z += gap
 	shape.position.z -= gap / 2.0
@@ -1457,11 +1406,11 @@ const DECO := {
 	"brewery": ["barrels", "sacks", "barrels", "bench"], "tannery": ["rack", "barrels", "rack", "hides"],
 	"cattle": ["hay", "trough", "hay", "shed"], "pigsty": ["trough", "mud", "hay", "shed"],
 	"henhouse": ["hay", "coop", "trough", "coop"], "sheepfold": ["hay", "trough", "hay", "shed"],
-	"orchard": ["tree", "tree", "baskets", "tree"], "fishpond": ["reeds", "boat", "reeds", "rack"],
+	"orchard": ["tree", "tree", "baskets", "tree"],
 	"herbgarden": ["bed", "bed", "bed", "baskets"], "cemetery": ["tree", "bench", "tree", "bed"],
 	"church": ["tree", "bench", "bed", "tree"], "festground": ["bench", "barrels", "bench", "tree"],
 	"guardhouse": ["target", "rack", "crates", "target"], "infirmary": ["bed", "bench", "rack", "barrels"],
-	"tower": [], "farm": [], "house": [],
+	"farm": [], "house": [],
 }
 const DECO_ANGLES := [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
 
@@ -1497,7 +1446,7 @@ func _build_deco() -> void:
 	for i in mini(n, slots.size()):
 		var p: Vector3 = Hex.spot(c, slots[i], Config.deco_ring) - global_position
 		_prop(list[i], p, deg_to_rad(slots[i]))
-	if level >= 3 and kind != "farm" and kind != "house" and kind != "tower":
+	if level >= 3 and kind != "farm" and kind != "house":
 		_fence(c)
 		var post := StandardMaterial3D.new()
 		post.albedo_color = Color(0.3, 0.22, 0.15)
@@ -1697,23 +1646,19 @@ func burial_text() -> String:
 	return "bestattet %s (%d %%)" % [fort.burials[0], int(100.0 * burial_t / maxf(Config.burial_seconds, 1.0))]
 
 
-## Wachturm: Standplatz oben auf dem Dach (für den Hüter).
+## Kleiner Wachturm: Standplatz auf der Plattform (für den Helden, 21. Chat).
 func top_position() -> Vector3:
-	if kind == "outpost":
-		return global_position + Vector3(-0.2, 3.0, -0.2)   # Plattform des kleinen Wachturms (21. Chat)
-	return global_position + Vector3(0, 4.4, 0)
+	return global_position + Vector3(-0.2, 3.0, -0.2)
 
 
-## Kann der Held hinauf? (großer Wachturm seit Etappe 4, kleiner Wachturm draußen seit dem 21. Chat)
+## Kann der Held hinauf? (kleiner Wachturm draußen seit dem 21. Chat)
 func climbable() -> bool:
-	return built and (kind == "tower" or kind == "outpost")
+	return built and kind == "outpost"
 
 
-## Wachturm: so viel weiter reicht der Hüter, wenn er oben steht.
+## Kleiner Wachturm: so viel weiter reicht der Held, wenn er oben steht.
 func climb_range_bonus() -> float:
-	if kind == "outpost":
-		return Config.outpost_climb_range
-	return Config.tower_climb_range + Config.tower_climb_range_per_level * (level - 1)
+	return Config.outpost_climb_range
 
 
 ## Stelle, an der Bewohner arbeiten und der Hüter verbessern kann (vor dem Gebäude, Richtung Feuer).
@@ -1775,15 +1720,13 @@ func _advance(dt: float) -> Dictionary:
 			out["made"] = _produce("gemuese", dt * work, Config.garden_seconds)
 		"farm":
 			out["made"] = _field_work(dt * work)
-		"orepit":
-			out["made"] = _produce("eisenerz", dt * work, Config.orepit_seconds)
 		"fisherhut":
 			out["made"] = _produce("fisch", dt * work, Config.fisherhut_seconds)
 			if out["made"] > 0:
 				Sfx.play_at("splash", global_position + Vector3(1.5, 0, 0), 0.0, 0.12)
 		"cattle", "pigsty", "henhouse", "sheepfold":   # 32. Chat: Schafstall fehlte hier seit dem 28. Chat (kein Stoff)
 			_stall_work(dt * work)
-		"bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "quarry", "tannery", "orchard", "fishpond", "herbgarden":
+		"bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "quarry", "tannery", "orchard", "herbgarden":
 			if has_mill():
 				_mill_step(dt)
 			out["made"] = _craft(dt * work)
@@ -2327,26 +2270,6 @@ func _build_orchard(wall: Material) -> void:
 	_add_box(Vector3(0.36, 0.1, 0.36), Vector3(1.4, 0.38, 0), fruit)
 
 
-## Fischteich (Stufe 8): Wasserfläche mit Steinrand, ein kleiner Steg mit Netz.
-func _build_fishpond(wall: Material) -> void:
-	var water := StandardMaterial3D.new()
-	water.albedo_color = Color(0.2, 0.4, 0.55)
-	water.roughness = 0.15
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = Color(0.55, 0.55, 0.52)
-	_add_box(Vector3(3.2, 0.05, 2.8), Vector3(0, 0.05, 0), water)
-	for sz in [-1, 1]:
-		_add_box(Vector3(3.6, 0.2, 0.25), Vector3(0, 0.1, sz * 1.5), stone)
-	for sx in [-1, 1]:
-		_add_box(Vector3(0.25, 0.2, 3.0), Vector3(sx * 1.7, 0.1, 0), stone)
-	_add_box(Vector3(0.6, 0.08, 1.4), Vector3(0.9, 0.3, 0.7), wall)           # Steg
-	for sx in [0.65, 1.15]:
-		_add_box(Vector3(0.08, 0.4, 0.08), Vector3(sx, 0.15, 0.1), wall)
-	var net := StandardMaterial3D.new()
-	net.albedo_color = Color(0.75, 0.7, 0.55)
-	_add_box(Vector3(0.6, 0.5, 0.05), Vector3(-1.2, 0.45, -1.5), net)         # Netz zum Trocknen
-
-
 ## Kräutergarten: Beete mit grünen Büscheln, niedriger Flechtzaun.
 func _build_herbgarden(wall: Material) -> void:
 	var soil := StandardMaterial3D.new()
@@ -2524,41 +2447,12 @@ func _make_mill() -> void:
 		_add_box(Vector3(0.4, 0.5, 0.35), Vector3(1.4 - i * 0.5, 0.25, 1.9), sack)   # Mehlsäcke
 
 
-## Wachturm: schießt auf den nächsten Gegner in Reichweite.
 func _process(delta: float) -> void:
 	if _sails:
 		_sails.rotation.z -= delta * (0.9 if not workers.is_empty() and not resting else 0.25)   # Mühle: dreht sich
 		return
 	if kind == "outpost":
 		_outpost_step(delta)
-		return
-	if kind != "tower" or not built or workers.is_empty():
-		return
-	_timer -= delta
-	if _timer > 0.0:
-		return
-	var best: Node3D = null
-	var best_d: float = get_parent().shot_range(tower_range())   # ohne Pfeile: Steine, kürzer
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if not e.is_alive() or not _spots(e, false) or not e.threatens(global_position) \
-				or not WorldScript.is_inside(e.global_position):
-			continue   # nur, was man sieht (Dunkelheit), was etwas vorhat und was nicht hinter der Klippe steht (37. Chat)
-		var d := global_position.distance_to(e.global_position)
-		if d < best_d:
-			best_d = d
-			best = e
-	if best == null:
-		return
-	var slow := INF   # ungeübte Schützen schießen langsamer (der beste auf dem Turm zählt)
-	for w in workers:
-		if is_instance_valid(w):
-			slow = minf(slow, w.attack_interval_factor())
-	_timer = tower_interval() * (slow if slow < INF else 1.0)
-	var sharp: bool = workers.any(func(w): return is_instance_valid(w) and w.has_trait("schuetze"))
-	get_parent().shoot(self, global_position + Vector3(0, 4.5, 0), best, tower_damage() * (1.5 if sharp else 1.0))
-	for w in workers:
-		if is_instance_valid(w):
-			w.train("kampf", Config.combat_xp_per_shot)   # wer vom Turm schießt, wird besser
 
 
 # --- Kleiner Wachturm draußen (Wunsch Max, 4.12.) ---
@@ -2615,11 +2509,11 @@ func _exit_tree() -> void:
 
 ## Schatten (16. Chat): fertige, geschlossene Gebäude werfen einen Schatten (als Kreis angenähert, kürzere Seite × k).
 ## Felder, Gärten, Gehege, Teich, Festplatz, Friedhof und der offene kleine Wachturm nicht.
-const NO_SHADOW := ["garden", "orchard", "fishpond", "herbgarden", "festground", "cemetery", "outpost", "palisade"]
+const NO_SHADOW := ["garden", "orchard", "herbgarden", "festground", "cemetery", "outpost", "palisade"]
 func shadow_radius() -> float:
 	if not built or is_stall() or NO_SHADOW.has(kind):
 		return 0.0
-	var fp := Vector2(2.2, 2.2) if kind == "tower" else footprint()
+	var fp := footprint()
 	return minf(fp.x, fp.y) * Config.shadow_building_k
 
 
@@ -2727,31 +2621,10 @@ func _build_fisherhut(wall: Material, roof: Material) -> void:
 	_add_box(Vector3(0.5, 0.35, 0.5), Vector3(0.9, 0.18, 0.95), plank)  # Fischkorb
 
 
-## Erzgrube: Stollen mit Stützbalken, Erzhaufen und Lore.
-func _build_orepit(wall: Material) -> void:
-	var ore := StandardMaterial3D.new()
-	ore.albedo_color = Color(0.5, 0.3, 0.22)
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.12, 0.1, 0.09)
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.25, 0.25, 0.27)
-	_add_box(Vector3(2.4, 0.04, 2.2), Vector3(0, 0.02, 0), dark)
-	for sx in [-1, 1]:
-		_add_box(Vector3(0.2, 1.8, 0.2), Vector3(sx * 0.8, 0.9, -0.8), wall)     # Stützbalken
-	_add_box(Vector3(2.0, 0.2, 0.25), Vector3(0, 1.85, -0.8), wall)
-	_add_box(Vector3(1.4, 1.6, 0.1), Vector3(0, 0.8, -0.9), dark)              # dunkler Stollen
-	for i in 3:
-		_add_box(Vector3(0.5 + i * 0.1, 0.32 - i * 0.06, 0.5), Vector3(-0.8 + i * 0.6, 0.16, 0.7), ore)
-	_add_box(Vector3(0.7, 0.4, 0.5), Vector3(0.9, 0.35, 0.4), iron)            # Lore
-	_add_box(Vector3(0.6, 0.12, 0.4), Vector3(0.9, 0.58, 0.4), ore)
-
-
-## Wo stehen die Arbeiter draußen? Fischer am Steg, Erzhauer an der Grube (nebeneinander).
+## Wo stehen die Fischer draußen? Nebeneinander am Steg.
 func outwork_spot(r: Node3D) -> Vector3:
 	var i := maxi(workers.find(r), 0)
-	if kind == "fisherhut":
-		return Vector3(1.6 + 0.4 * i, 0, 0.3 - 0.6 * i)
-	return Vector3(-0.5 + 1.0 * i, 0, 0.1)
+	return Vector3(1.6 + 0.4 * i, 0, 0.3 - 0.6 * i)
 
 
 # --- Palisade (30./31. Chat, Wunsch Max) -------------------------------------------------------------------

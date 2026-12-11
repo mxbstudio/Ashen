@@ -148,9 +148,10 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("day_sight", Config.day_sight)
 	_mat.set_shader_parameter("day_glow", Config.day_glow)
 	_update_day_omni()
-	_mat.set_shader_parameter("night_dark", Config.darkness_night)
-	_mat.set_shader_parameter("day_dark", Config.darkness_day)
-	_mat.set_shader_parameter("village_dark", Config.darkness_village)
+	var rd := 0.8 if Config.readable else 1.0   # 39. Chat: lesbar = Dunkelheit ein Fünftel schwächer
+	_mat.set_shader_parameter("night_dark", Config.darkness_night * rd)
+	_mat.set_shader_parameter("day_dark", Config.darkness_day * rd)
+	_mat.set_shader_parameter("village_dark", Config.darkness_village * rd)
 	_mat.set_shader_parameter("brightness", clampf(Config.brightness, 0.0, 1.0))
 	_mat.set_shader_parameter("village_sight", 1.0 if Config.village_sight else 0.0)
 	# Dunkelheits-Look (19. Chat)

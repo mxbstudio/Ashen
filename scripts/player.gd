@@ -677,6 +677,8 @@ func _bm_step(delta: float, spd: float) -> void:
 		for n in ["Body", "Head", "Nose"]:
 			model.get_node(n).visible = false
 		_bm = BlenderModel.make(model, "held_b", 1.0, {"Waffe": "ArmR", "Laterne": "ArmL"})
+		for m in model.find_children("*", "MeshInstance3D", true, false):
+			m.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
 		var glow = lantern.get("_glow") if lantern else null
 		if glow:
 			glow.visible = false   # die Laterne am Stab leuchtet selbst

@@ -9,6 +9,8 @@ const PATH := "user://mauer_spielstand.json"
 const SmallTorch := preload("res://scripts/zones/small_torch.gd")
 const FirePit := preload("res://scripts/zones/fire_pit.gd")
 const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mit Namen)
+## Gestrichene Gebäudearten: 37. Chat Wehrgang, 39. Chat Wachturm im Dorf, Fischteich, Erzgrube (Max)
+const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit"]
 const LAYOUT := 35                  # 34. Chat: Dorf in Waben (35 = Feuer mit Festring) – ältere Stände passen nicht mehr (Neustart)
 var old_layout := false             # read() hat einen Stand vor den Waben gefunden
 
@@ -139,7 +141,7 @@ func _collect() -> Dictionary:
 	for b in fortress.buildings:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
-				"progress": b.progress, "ruin": b.ruin_id})
+				"progress": b.progress})
 		if b.is_field():
 			var e: Dictionary = d["fort"]["buildings"].back()
 			e["cell_state"] = b.cell_state.duplicate()
@@ -381,10 +383,10 @@ func _apply_fortress(f: Dictionary) -> void:
 
 func _apply_buildings(list: Array) -> void:
 	for e in list:
-		if str(e["kind"]) == "wallwork":
-			continue   # 37. Chat: Wehrgang gestrichen (Baustelle aus älteren Spielständen)
+		if str(e["kind"]) in GONE_KINDS:
+			continue   # gestrichen (Baustelle oder Gebäude aus älteren Spielständen)
 		var pal = e.get("pal", null)
-		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])), str(e.get("ruin", "")),
+		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])),
 				[Vector2(float(pal[0]), float(pal[1])), Vector2(float(pal[2]), float(pal[3])), int(pal[4]), int(pal[5])]
 				if pal is Array else null)
 		b.repairing = bool(e.get("rep", false))   # 30. Chat: Palisade
@@ -399,8 +401,6 @@ func _apply_buildings(list: Array) -> void:
 			b.output[str(k)] = float(e["output"][k])
 		for k in e.get("input", {}):
 			b.input[str(k)] = float(e["input"][k])
-		if b.built and b.ruin_id != "":
-			fortress.remove_ruin(b.ruin_id)
 		if b.is_field():
 			var st: Array = e.get("cell_state", [])
 			var tt: Array = e.get("cell_t", [])
@@ -414,13 +414,6 @@ func _apply_buildings(list: Array) -> void:
 func _apply_player(p: Dictionary) -> void:
 	var pos: Array = p.get("pos", [0.0, 7.6])
 	player.global_position = Vector3(float(pos[0]), 0, float(pos[1]))
-	# 32. Chat: steckte der Held im Spalt zwischen Mauer und Ruine fest, steht er wieder davor
-	for r in fortress.WorldScript.RUINS:
-		var sz: Vector3 = r["size"]
-		var pp := player.global_position - fortress.global_position
-		if absf(pp.x - r["pos"].x) < sz.x / 2.0 + 0.5 and pp.z < r["pos"].z - sz.z / 2.0 + 0.3 \
-				and pp.z > fortress.WorldScript.WALL_Z:
-			player.global_position = fortress.global_position + r["pos"] + Vector3(0, 0, sz.z / 2.0 + 1.2)
 	player.health = float(p.get("health", player.health))
 	player.xp = int(p.get("xp", 0))
 	player.level = int(p.get("level", 1))

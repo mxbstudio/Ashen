@@ -1,11 +1,13 @@
 # Aschen – Fortschritt
 
-**Stand (39. Chat, 11.12.): Einzelstücke im neuen Look** (Hütten, Feuerstelle, Felsen als gemalte KI-Bilder) – Details
-unter „Einzelstücke (39. Chat)“. 38. Chat: **Boden im neuen Look** (Gras im Grün der KI-Textur, Erde ums Feuer, Schotter am Klippenfuß).
+**Stand (39. Chat, 11.12.): Aufgeräumt + Arbeiter tragen selbst** (Max' Liste: Erzgrube, Fischteich, Ruinen, Wachturm im
+Dorf und Wege malen gestrichen; Steinbruch von Anfang an; Baumenü scrollt weich; Angreifer nach Treffer normal sichtbar
+und angreifbar) – Details unter „Aufräumen und Transport (39. Chat)“. Davor im selben Chat: **Einzelstücke im neuen Look**
+(Hütten, Feuerstelle, Felsen als gemalte KI-Bilder, PR 50) – Details unter „Einzelstücke (39. Chat)“. 38. Chat: **Boden im neuen Look** (Gras im Grün der KI-Textur, Erde ums Feuer, Schotter am Klippenfuß).
 37. Chat: **Die große Mauer ist eine Basalt-Klippe** (100 m, unregelmäßige Säulen, Wehrgang
 gestrichen, Schützensteg über dem Tor) – Details unten unter „Basalt-Klippe (37. Chat)“. Von Max getestet (#301/#302:
 „begeistert“), dazu Angreifer kurz sichtbar und Holz-Reserve 10.
-36. Chat: Probe-Szene des Look-Prototyps (`?look`). 35. Chat: Zielbild, Plan, KI-Bilder. 34. Chat: **Waben auch im Dorf**.
+36. Chat: Probe-Szene des Look-Prototyps (`?look`). 35. Chat: Zielbild, Plan, KI-Bilder. 34. Chat: **Waben auch im Dorf** (Archiv).
 Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–33) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei
 Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
 
@@ -88,7 +90,7 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
 - **Schützensteg** (`scripts/fortress/gate_nest.gd`, ersetzt `wall_stair.gd`): Holzsteg 6,8 m hoch in der Schlucht über
   dem Tor, Leiter an der Westwand. **2 Plätze je Torstufe** (2/4/6/8), werden vor den Turm-Plätzen besetzt; Reichweite
   am Boden gemessen, kein Höhenbonus mehr.
-- **Wachturm bleibt**, schießt (Turm und Bewohner darauf) nur noch diesseits der Klippe (`world.is_inside`, z > −13,5:
+- ~~Wachturm bleibt~~ (39. Chat gestrichen), schoss (Turm und Bewohner darauf) nur noch diesseits der Klippe (`world.is_inside`, z > −13,5:
   Lager und Tordurchgang). Held auf dem Turm: Hinweis „Weitblick übers Dorf“.
 - Test: lädt ohne Fehler; Sturm → 2 Bewohner auf dem Steg (Höhe 6,8, `on_nest`); Bilder innen/draußen/Schlucht angesehen.
 - **Lücken:** Anstürme werden schwerer (höchstens 8 Plätze statt 12 Wehrgang-Plätze + Turm schießt nicht mehr hinaus) –
@@ -135,10 +137,51 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
 - **Lücken:** Hütten südlich vom Brunnen zeigen die Tür zur Kamera statt zum Platz (Rückseiten-Bild per Midjourney
   später); kein eigenes Fachwerk-Bild; alle anderen Gebäude noch Klötze; Leistung am Handy im Web-Build prüfen.
 
+### Aufräumen und Transport (39. Chat, Max' Liste vom 11.12.)
+- **Steinbruch** und **Fischerhütte** (draußen am Bach) **von Anfang an** baubar, der **kleine Wachturm** draußen auch
+  (hing am Wachturm). Gruppen im Baumenü: Steinbruch unter „Grundversorgung“.
+- **Gestrichen** (Code, Werte, Baumenü-Texte): **Erzgrube** (Erz nur noch aus der Mine; Erzadern draußen bleiben, Bewohner
+  finden dort weiter nebenbei Erz), **Fischteich**, **die drei Ruinen** (Lager, Schmiede, Wachhaus; `world.RUINS`,
+  `RUIN_COST`, `ruin_id`), **Wachturm im Dorf** (Schützen nur noch auf dem Steg am Tor, 2–8 Plätze; Held kann nur noch
+  den kleinen Wachturm besteigen), **Wege malen** im Baumenü (Kies/Pflaster, `road_cost*`, `road_speed`; Pflaster ganz weg).
+  Alte Spielstände laden weiter: diese Arten werden übersprungen (`save_game.GONE_KINDS`), reparierte Ruinen stehen als
+  normales Gebäude; gemalte Wege draußen verfallen.
+- **Trampelpfade auch draußen** (`paths.gd`): dasselbe wie im Dorf (Abnutzung → Trampelpfad → Kies, verblasst wieder).
+- **Baumenü am PC:** Mausrad gleitet weich (110 px je Raste, `build_panel._scroll_wheel`), Wischen am Handy unverändert.
+- **Angreifer sichtbar (Nachtrag Max):** Wer den Helden trifft, ist 2,5 s **normal** zu sehen (keine rote Silhouette;
+  `enemy_sight._front` zeichnet Kopien seiner Materialien nach der Dunkelheits-Maske) und **wird von den Angriffen
+  erfasst** (`combat.nearest_enemies`).
+- **Transport (Max wählte „Arbeiter bringen selbst“):** Gebäude-Waren bringt einer der eigenen Arbeiter zum Lagerplatz,
+  sobald eine volle Ladung bereitliegt (oder das Gebäude stillsteht/voll ist); Zutaten holt der Arbeiter selbst, der
+  dem Lager am nächsten ist (meist gleich nach dem Abliefern). Freie Bewohner tragen nur noch **Baumaterial**, Pfeile und
+  Ausrüstung von Gefallenen. **`carrier_load` 4 → 6.** Ruht ein Gebäude ohne Arbeiter, springt wie bisher ein anderer
+  ein (`_resting_carrier`). **Holzfäller und Sammler** (nach Max' Test von #313: Hütten blieben voll – ihre Arbeiter sind
+  draußen und nie zum Abholen da) legen nicht mehr an der Hütte ab, sondern tragen ihre Ladung gleich zum Lagerplatz;
+  Reste im Hütten-Puffer holt ein Helfer. Getestet headless: Steinbruch und Holzfäller tragen selbst, Speichern/Laden ohne Fehler.
+- **Karrenschuppen bleibt** (Max: „erstmal lassen“) – er hängt auch an den Lagerplätzen an den Fackeln draußen
+  (Sammler legen dort ab) und am „Abladen“ des Helden.
+- **Heller (Max nach #314: „man erkennt alles nur sehr schwer“):** `brightness` 0,25 → 0,45, `darkness_day` 0,7 → 0,6,
+  `darkness_village` 0,55 → 0,45. Im Werte-Menü verstellte Werte bleiben vorrangig.
+- **„Lesbar“ (Probe, Max: „auch bei Helligkeit 1 zu unübersichtlich“):** Schalter `Config.readable` (Werte-Menü, Standard an).
+  Tilt-Shift-Unschärfe ×0,25, Rand-Abdunklung ×0,3, scharfer Streifen ≥ 0,25; Grundlicht ×1,8, Mond nachts ×3, Sonne/Mond
+  ×1,25 (`day_night.gd`); Dunkelheits-Maske ×0,8 (`darkness.gd`); Boden ruhiger (`look_ground` `calm` 0,85: Hell/Dunkel-
+  Flecken angeglichen); **Randlicht** an Held, Bewohnern, Gegnern (`shaders/rim.gdshader`, ein Material
+  `Lights.rim_material`, Stärke `readable_rim` 0,55, nachts +40 %). Vergleichsbilder (links aus, rechts an) im Projektordner
+  `look/lesbar_tag.jpg`, `look/lesbar_nacht.jpg`. Randlicht zeigt Bewohner auch im Dunkeln (Gegner nicht, die sind dann
+  ganz ausgeblendet).
+- **Wege mit Max' Bildern** (nach #316): Trampelpfad = `assets/look/pfad.png` (Erde mit Steinen), Kies = `steinweg.png`
+  (ausgetretener Steinweg), je 3,5 m, zwei gedrehte Lagen (`paths.gdshader`); Vorlagen `docs/konzept/ki/9_pfad.png`,
+  `10_steinweg.png`. Randlicht `readable_rim` 0,55 → 0,3 (Max: „Schein um die Bewohner zu hell“). Helligkeit bleibt so.
+- **Lücken:** Weit entfernte Gebäude produzieren weniger (der Arbeiter ist unterwegs). Verteidigung schwächer ohne
+  Wachturm – nach Max' Test anpassen.
+
 ## Nächster Chat
-**Geplant für den 40. Chat:** nach Max' Test der Einzelstücke weitere Gebäude im neuen Look (welche zuerst, mit Max
-abstimmen; braucht neue KI-Bilder). Nebenbei offen: Balance der
-Anstürme (Steg 2–8 Plätze statt Wehrgang, Turm schießt nicht mehr hinaus) – nach weiteren Tests.
+**Geplant für den 40. Chat:** Diablo-Look testen (Max: „soll aussehen, als könnte es von Diablo 3 oder 4 sein“; die
+Mauer bleibt so). Freie Pakete in diesem Stil gibt es kaum; Diablo-Look = echtes 3D, realistische Oberflächen, viel
+Kleinkram, dramatisches Licht. Erster Schritt: Boden mit CC0-Texturen von Poly Haven / ambientCG (passt zu beiden
+Richtungen), Max entscheidet danach: **A)** gemalter Look bleibt (Gebäude/Figuren als KI-Bilder im Mauer-Stil) oder
+**B)** echtes 3D (Poly Haven, Fab-Gratispakete ohne „UE-only“, Mixamo; Mauer müsste neu). Nur CC0/kostenlos.
+Nebenbei offen: Balance ohne Wachturm, Nachtdunkelheit unter „Lesbar“ (Max testet).
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
@@ -150,57 +193,6 @@ Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript
   Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release); nach neuen `class_name`-Skripten erst `--import`.
   **Achtung:** fehlende `Config.xxx` meldet der Ladetest nicht – dafür kurz per Python alle `Config.xxx` gegen
   `config.gd` prüfen.
-
-**34. Chat (8.12.): Waben im Dorf** (Max' Antworten: alle Waben 6 m, auch draußen; Wohnwabe wie vorgeschlagen;
-Felder/Ställe füllen die ganze Wabe; 3 Stufen für alle, 5 für die Wohnwabe; Kanten = Kieswege; Kern wie vorgeschlagen;
-Neustart; „die Waben müssen bis an die Kante der großen Mauer reichen – außen und innen“).
-1. **Raster** (`hex.gd`, neu, `class_name Hex`): Sechsecke mit **6 m** Ecken-Halbmesser (`Config.hex_radius`), eine Seite
-   parallel zur Mauer, Spalten 9 m auseinander, die Spalte x = 0 geht durchs Tor. Drinnen und draußen reicht das Raster
-   bis an die Mauer: drinnen haben die Spalten x = ±9, ±27, ±45 dort **halbe Randwaben** (Mitte auf der Mauerseite),
-   die anderen (auch die Tor-Spalte) liegen mit einer ganzen Seite an. Draußen (Feuerstellen, Palisaden) halbe Randwaben
-   bei x = 0, ±18, ±36.
-2. **Ein Gebäude je Wabe** (`fortress.place_blocker/place_pos`): rastet in die Wabe ein (Randwabe: in die Hälfte).
-   **Kern (Nachtrag Max: „Start-Lagerfeuer in ein Hexagon und einen kompletten Kreis an leeren Hexagons drumherum,
-   dort soll später das Fest stattfinden“):** Das **Lagerfeuer steht 5 m weiter südlich** (`world.FIRE_POS` z = 5,09,
-   vorher 0 – sonst passt der Ring nicht vor die Mauer) in einer eigenen Wabe, die **6 Waben drumherum bleiben frei**
-   (`fortress.is_ring_hex`; die nördliche ist zugleich der Torplatz). Lagerplatz (+Torverstärkung) in der Randwabe
-   rechts neben dem Tor, Übungsplatz, Wehrgang-Baustelle und Gräber in der links. **Ruinen** liegen in den Randwaben
-   x = ±27, das Wachhaus auf der Ecke (12, −5,3). **Wachtürme stehen auf Ecken** (3 m Abstand, nicht im Tor-Weg).
-   Wohnhäuser, Farm und Kirche brauchen eine ganze Wabe; Mine und Steinbruch nur in Waben an der Mauer.
-   Frei: 30 ganze Waben + Randwaben.
-3. **Wohnwabe** (`"house"`, ersetzt Unterstand/Hütte/Fachwerkhaus und die festen Hüttenplätze): Brunnen in der Mitte,
-   Stufe 1–5 = **2 / 3 / 4 / 5 / 6 Häuser** im Kreis, Tür zum Brunnen, Garten dahinter; **4 Erwachsene je Haus**
-   (`hut_places` 2 → 4), Kinder dazu. Ab Stufe 4 alle Häuser **Fachwerk** (+Stimmung, braucht Zimmerei).
-   Kosten: Bau **10 Holz**, je Stufe **6 Holz**, ab Stufe 3 +3 Stein, ab 4 +6 Bretter. Bewohner bauen sich kein eigenes
-   Haus mehr; Neue ziehen in freie Plätze, Paare zusammen.
-4. **Stufen für alle** (`building.can_improve/improve_cost`): 3 Stufen für jedes Dorf-Gebäude. Stufe 2 kostet den
-   Baupreis, Stufe 3 das 1,5-Fache + **3 Stein** (`upgrade3_stone`). Sichtbar je Stufe (`building._build_deco`):
-   Stufe 2 zwei passende Anbauten (Holzstapel, Fässer, Säcke, Karren …), Stufe 3 vier + Zaun und Laterne.
-   **Farm:** Felder als Keile um den Hof, **2 / 4 / 6 Keile** (8/16/24 Beete). **Ställe:** Pferch wächst (1,8/2,6/3,3 m).
-5. **Wege wachsen durch Benutzung** (`paths.gd`; Nachtrag Max: Kies von Anfang an „gar nicht gut“): wo Bewohner
-   laufen, nutzt sich der Boden ab (`trample_gain` 0,02 je m): nach ≈ 25 Durchgängen eines 2-m-Feldes ein
-   **Trampelpfad** (+5 %), ab Abnutzung **2,0** (≈ 50 Durchgänge, `gravel_wear`) **Kies** (+10 %). Ungenutzt verblasst
-   es (`trample_fade` 0,0011/s): Trampelpfad in ≈ 2 Tagen, Kies (höchstens 3,0, `trample_max`) wird nach ≈ 4 Tagen
-   wieder Erde (unter 70 % von `gravel_wear`). Quer durch eine Wabe mit Gebäude kostet die Wegsuche das **1,8-Fache**
-   (`hex_cross_cost`, ab 1,6 m von der Kante) – Bewohner laufen lieber auf den Kanten, dort entstehen die Wege. Feuer und
-   Festring sind frei begehbar. **Wege malen gibt es im Dorf nicht mehr**; draußen malt man weiter Kies/Pflaster.
-6. **Baumenü:** zeigt beim Setzen alle Waben (frei = Linie, belegt = rot), Pfeiltasten springen eine Wabe weiter.
-7. **Alte Spielstände** (`save_game.LAYOUT` 35): werden nicht geladen, gelöscht, Hinweis „Das Dorf steht jetzt in
-   Waben …“. Damit sind die Umrechnungen alter Stände in `save_game.gd` entfallen (alte Gebäude-Namen, Häuser,
-   Vorrat, Tiere, Rüstung, Pfeile, Bewohner ohne Namen; `arrows_old_save` gestrichen).
-- **Geänderte Werte:** `hex_radius` 6 (draußen vorher 8), Palisade je Seite **3 Stücke = 6 Holz** (vorher 4 = 8),
-  `hut_places` 4, neu `house_levels` 5, `house_fine_level` 4, `cost_house` 10, `cost_house_level` 6,
-  `house_fine_boards` 6, `upgrade3_stone` 3, `hex_road_width` 1,2 (Rand, den Felder frei lassen),
-  `hex_cross_cost` 1,8, `gravel_wear` 2,0, `trample_max` 3,0. Gestrichen: Unterstand, Hütte, Fachwerkhaus (+ ihre
-  Kosten/Betten/Schlafwerte), `house_wood`, `mine_max_z`, `upgrade_cost_2/3`, `arrows_old_save`.
-- Test: `tests/t.tscn` 0 Fehler (2 Spieltage, 9 von 10 Bewohnern im Haus, 2 Gärten, Speichern/Laden 6/6 Häuser);
-  Bilder angesehen.
-- **Lücken:** Das Licht der Feuerstellen draußen bleibt rund mit 8 m – größer als die 6-m-Wabe (Nachbarwaben bekommen
-  Licht ab). Für 80 Bewohner braucht es ~4 volle Wohnwaben (+6 am Feuer). Bewohner *bevorzugen* die Kanten (Kosten),
-  sie werden nicht gezwungen – kurze Gänge (< 6 m) gehen weiter geradeaus. Mit wenigen Bewohnern entstehen Wege
-  langsam (nach 4 Spieltagen mit ~10 Bewohnern nur die Hauptwege). Draußen gibt es keine Trampelpfade (nur gemalte Wege).
-  Der Festring ist nur frei – noch kein Fest darin. Gräber ohne Friedhof stehen eng in der Randwabe links vom Tor.
-  Die Deko-Teile je Stufe sind einfache Klötzchen (später Blender). Skript-Zeit und Handy-Leistung nicht neu gemessen.
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4
@@ -302,6 +294,12 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
 
 **Noch offen:**
+- **Leuchtpfeile vom Tor** (Max, 39. Chat): die Bogenschützen am Tor schießen ab und zu Leuchtpfeile, damit man die
+  Gegner besser sieht.
+- **Skill-Kombos** (Max, 39. Chat): Angriffe gehen fließend ineinander über (am Ende der Animation kurz halten, dann nahtlos
+  in den nächsten Skill), viele Kombis möglich. Claudes Einschätzung: Skills wirken bisher sofort, ohne Animationsphase;
+  Grundgerüst (Eingabe merken, Haltephase, Übergang) ≈ 1 Chat, Kombos mit eigener Wirkung ein zweiter Schritt; wirkt
+  erst richtig mit besseren Animationen.
 - **Ressourcen-Vorrat** (Max, 9.12.): `docs/RESSOURCEN.md` – kostenlose Repos, Skills, Klänge, Assets (MIT/CC0) und
   Steam-Hinweise. Nur Vorrat, nichts eingebaut. Claudes Bewertung steht oben in der Datei (was zu welcher Etappe passt).
 - **Beakman-Methode als Skill** (Max, 9.12.): `.claude/skills/iso-2d-in-3d-game-pipeline/SKILL.md` (gemalte Assets auf

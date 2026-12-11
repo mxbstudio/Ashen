@@ -3,18 +3,19 @@
 ##         – oder er steht im Licht eines Feuers/einer Fackel/Feuerstelle (dort wachen die Bewohner)
 ## - AUGEN: freie Sicht, im Dunkeln, aber ganz nah (Config.eyes_range) -> kurz aufblitzende Augen (dreizehnter Chat)
 ## - NICHTS: etwas ist im Weg (Baum, Fels, Mauer) oder er ist zu weit weg
-## - 37. Chat (Max): Wer den Helden trifft, bleibt Config.attacker_reveal s sichtbar – auch hinter ihm und im Dunkeln,
-##   dann als rote Silhouette über der Dunkelheits-Maske.
+## - 37. Chat (Max): Wer den Helden trifft, bleibt Config.attacker_reveal s sichtbar – auch hinter ihm und im Dunkeln.
+##   39. Chat (Max): ganz normal (keine rote Silhouette mehr) und als Ziel für die Angriffe (combat.nearest_enemies) –
+##   gezeichnet mit einer Kopie seiner Materialien, die nach der Dunkelheits-Maske kommt.
 ## Geprüft wird nur ein paar Mal pro Sekunde (spart Leistung im Browser).
 extends Node
 
 enum Seen { NOTHING, EYES, FULL }
 
 const CHECK_INTERVAL := 0.15
-static var _ghost_mat: StandardMaterial3D
+static var _front_mats := {}       # Material -> Kopie, die nach der Dunkelheits-Maske gezeichnet wird
 
 var seen := Seen.FULL
-var _ghost := false                # nur wegen eines Treffers sichtbar (Silhouette über der Dunkelheit)
+var _ghost := false                # nur wegen eines Treffers sichtbar (über der Dunkelheit gezeichnet)
 var _t := 0.0
 var _phase := randf() * 3.0
 @onready var enemy: Node3D = get_parent()
@@ -75,7 +76,8 @@ func _apply() -> void:
 		if c is Node3D:
 			c.visible = seen == Seen.FULL or (seen == Seen.EYES and enemy._eye_nodes.has(c))
 	for m in enemy.model.find_children("*", "MeshInstance3D", true, false):
-		m.material_overlay = _ghost_material() if _ghost else null
+		_front(m, _ghost)
+		m.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
 	for e in enemy._eye_nodes:
 		e.scale = Vector3.ONE * (2.2 if seen == Seen.EYES else 1.0)   # im Dunkeln größer, damit man sie am Handy erkennt
 	if seen != Seen.FULL:
@@ -84,12 +86,39 @@ func _apply() -> void:
 		enemy._hp_bar.set_fraction(enemy.hp / enemy.max_hp)
 
 
-## Rote Silhouette, nach der Dunkelheits-Maske (MIN + 1) gezeichnet – wie die Augen.
-static func _ghost_material() -> StandardMaterial3D:
-	if _ghost_mat == null:
-		_ghost_mat = StandardMaterial3D.new()
-		_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_ghost_mat.albedo_color = Color(0.9, 0.2, 0.12, 0.55)
-		_ghost_mat.render_priority = Material.RENDER_PRIORITY_MIN + 3
-	return _ghost_mat
+## Materialien gegen Kopien tauschen, die nach der Dunkelheits-Maske (MIN + 1) gezeichnet werden – wie die Augen.
+## Die eigenen Materialien merkt sich das Mesh (Meta "rv") und bekommt sie danach zurück.
+static func _front(m: MeshInstance3D, on: bool) -> void:
+	if on == m.has_meta("rv"):
+		return
+	var n := m.get_surface_override_material_count()
+	if not on:
+		var orig: Array = m.get_meta("rv")
+		m.material_override = orig[0]
+		for i in n:
+			m.set_surface_override_material(i, orig[i + 1])
+		m.remove_meta("rv")
+		return
+	var orig := [m.material_override]
+	for i in n:
+		orig.append(m.get_surface_override_material(i))
+	m.set_meta("rv", orig)
+	if m.material_override:
+		m.material_override = _front_mat(m.material_override)
+		return
+	for i in n:
+		var base: Material = orig[i + 1] if orig[i + 1] else m.mesh.surface_get_material(i)
+		if base:
+			m.set_surface_override_material(i, _front_mat(base))
+
+
+static func _front_mat(base: Material) -> Material:
+	if not base is BaseMaterial3D:
+		return base
+	if not _front_mats.has(base):
+		var d := (base as BaseMaterial3D).duplicate() as BaseMaterial3D
+		if d.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+			d.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		d.render_priority = Material.RENDER_PRIORITY_MIN + 3
+		_front_mats[base] = d
+	return _front_mats[base]

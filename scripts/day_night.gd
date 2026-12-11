@@ -23,6 +23,8 @@ const NIGHT_MOON := Color(0.5, 0.56, 0.82)
 const NIGHT_MOON_ENERGY := 0.1
 const NIGHT_BG := Color(0.005, 0.005, 0.01)
 
+const READABLE_LIGHT := 1.8   # 39. Chat: Grundlicht mal so viel, wenn „lesbar“ an ist
+
 var _shown := -1.0   # angezeigter Nacht-Anteil (gleitet weich nach, z. B. nach dem Zeitsprung beim Tod)
 
 
@@ -40,11 +42,14 @@ func _process(delta: float) -> void:
 
 func _apply(n: float) -> void:
 	var dusk := 1.0 - absf(n - 0.5) * 2.0   # 0 am Tag und in der Nacht, 1 mitten in der Dämmerung
+	# 39. Chat (Max: „lesbarer“): mehr Grundlicht, nachts kühl-blau statt fast schwarz; Randlicht an den Figuren
+	var r: bool = Config.readable
+	Lights.rim_material().set_shader_parameter("strength", Config.readable_rim * (1.0 + 0.4 * n) if r else 0.0)
 	if environment:
 		var amb := DAY_AMBIENT.lerp(NIGHT_AMBIENT, n)
 		environment.ambient_light_color = amb.lerp(amb * DUSK_TINT * 1.4, dusk * 0.5)
-		environment.ambient_light_energy = lerpf(DAY_AMBIENT_ENERGY, NIGHT_AMBIENT_ENERGY, n)
+		environment.ambient_light_energy = lerpf(DAY_AMBIENT_ENERGY, NIGHT_AMBIENT_ENERGY, n) * (READABLE_LIGHT if r else 1.0)
 		environment.background_color = DAY_BG.lerp(NIGHT_BG, n).lerp(Color(0.09, 0.04, 0.03), dusk * 0.6)
 	if sky_light:
 		sky_light.light_color = DAY_SUN.lerp(NIGHT_MOON, n).lerp(Color(1.0, 0.55, 0.35), dusk * 0.6)
-		sky_light.light_energy = lerpf(DAY_SUN_ENERGY, NIGHT_MOON_ENERGY, n)
+		sky_light.light_energy = lerpf(DAY_SUN_ENERGY, NIGHT_MOON_ENERGY * (3.0 if r else 1.0), n) * (1.25 if r else 1.0)

@@ -22,10 +22,11 @@ func _process(_delta: float) -> void:
 	if _rect.visible != on:
 		_rect.visible = on
 	if on:
-		_mat.set_shader_parameter("blur", Config.miniature_blur)
-		_mat.set_shader_parameter("inner", Config.miniature_inner)
+		var r: bool = Config.readable   # 39. Chat: lesbar = Unschärfe und dunkler Rand nur noch ganz außen
+		_mat.set_shader_parameter("blur", Config.miniature_blur * (0.25 if r else 1.0))
+		_mat.set_shader_parameter("inner", maxf(Config.miniature_inner, 0.25) if r else Config.miniature_inner)
 		_mat.set_shader_parameter("soft", Config.miniature_soft)
-		_mat.set_shader_parameter("darkness", Config.miniature_dark)
+		_mat.set_shader_parameter("darkness", Config.miniature_dark * (0.3 if r else 1.0))
 		# Wabern nur mit Wahnsinn (Wunsch Max): ab 20 langsam stärker, bei 100 voll
 		var p := get_tree().get_first_node_in_group("player")
 		var m: float = p.madness.value if p and p.get("madness") else 0.0

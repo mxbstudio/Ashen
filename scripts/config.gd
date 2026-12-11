@@ -64,7 +64,6 @@ var storehouse_bonus := 30         # Vorratslager: +30 auf Holz, Stein und Nahru
 var cost_storehouse := 5           # Baukosten in Holz
 var cost_scrapyard := 8
 var cost_mushroom := 8
-var cost_tower := 10
 var cost_workshop := 8             # Werkstatt (baut Bögen)
 var cost_carts := 10               # Karrenschuppen: je Stufe ein Karren (v0.3)
 # --- Gebäude der Stufe 1 (Etappe 5 der Mauer) ---
@@ -201,8 +200,6 @@ var cost_church_cloth := 4
 # --- Stufe 8: Vollversorgt (Etappe 10, zweiter Teil). Ziel: vielfältiges Essen, Vorräte gegen Missernten. ---
 var orchard_seconds := 50.0        # Obstgarten: s je Ernte und Arbeiter
 var orchard_fruit := 2             # Obst je Ernte
-var fishpond_seconds := 40.0       # Fischteich: s je Fang und Arbeiter
-var fishpond_fish := 2             # Fisch je Fang
 var feast_food := 40               # Dorffest: so viel Nahrung wird aufgetischt …
 var feast_beer := 10               # … und so viel Bier
 var feast_mood := 12.0             # Dorffest: Stimmung für alle …
@@ -210,8 +207,6 @@ var feast_days := 1.5              # … so viele Tage lang
 var feast_cooldown_days := 3.0     # frühestens nach so vielen Tagen wieder ein Fest
 var cost_orchard := 10             # Obstgarten: Holz + Bretter
 var cost_orchard_boards := 4
-var cost_fishpond := 6             # Fischteich: Holz + Stein
-var cost_fishpond_stone := 6
 var cost_festground := 12          # Festplatz: Holz + Bretter + Stoff (Wimpel)
 var cost_festground_boards := 6
 var cost_festground_cloth := 4
@@ -267,6 +262,9 @@ var patrol_heal_first := 0.9        # verletzt heimgekommen: erst ab so viel Leb
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
+var readable := true               # 39. Chat (Max: „man erkennt alles nur schwer“): lesbarer – kaum Unschärfe, mehr Grundlicht,
+                                   # ruhigerer Boden, Randlicht an den Figuren. Aus = Bild wie bis #315
+var readable_rim := 0.3            # Stärke des Randlichts (lesbar an; Max nach #316: „zu hell“, 0,55 → 0,3)
 var render_scale := 1.0          # 31. Chat (FPS): Anteil der Auflösung, in der die 3D-Welt gezeichnet wird (Bedienung bleibt scharf)
 var miniature_blur := 9.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
@@ -319,20 +317,12 @@ var arrow_return_at := 10          # eingesammelte Pfeile: ab so vielen bringt e
 var arrows_start := 60             # Pfeile der Vorhut (damit der Turm vor dem Hauptzug nicht leer ist)
 var stone_throw_damage := 0.5      # ohne Pfeile: Steinwurf macht so viel vom Schaden …
 var stone_throw_range := 0.6       # … und reicht so weit wie ein Schuss (Anteil)
-var tower_range := 14.0            # m – Wachturm schießt auf Gegner in dieser Nähe
-var tower_damage := 6.0
-var tower_interval := 1.5          # s zwischen zwei Schüssen
 
 # Gebäude-Stufen (v0.2): Stufe 2 und 3 kosten so viel Holz
 var upgrade3_stone := 3            # 34. Chat: Stufe 3 (und Wohnwabe ab Stufe 3) kostet zusätzlich so viel Stein
 var house_fine_boards := 6         # Wohnwabe: Bretter für jede Fachwerk-Stufe
-var tower_damage_per_level := 0.5  # Wachturm: +50 % Schaden je Stufe
-var tower_range_per_level := 3.0   # m mehr Reichweite je Stufe
-var tower_interval_per_level := 0.8 # Schussabstand × 0,8 je Stufe (schneller)
-var tower_climb_range := 5.0       # m mehr Reichweite, wenn der Hüter auf dem Turm steht
-var tower_climb_range_per_level := 2.0  # m zusätzlich je Turmstufe über 1
 var outpost_climb_range := 4.0      # 21. Chat: m mehr Reichweite oben auf einem kleinen Wachturm draußen
-var tower_lantern_mult := 1.5       # 21. Chat: Weitblick – Laternenkreis des Helden oben auf einem Turm so viel größer
+var tower_lantern_mult := 1.5       # 21. Chat: Weitblick – Laternenkreis des Helden oben auf einem kleinen Wachturm so viel größer
 
 # --- Sammeln ----------------------------------------------------------------
 var gather_seconds := 1.2          # s pro Einheit, solange man neben der Fundstelle steht (v0.1: 0,6)
@@ -341,20 +331,18 @@ var tree_wood := 40                # Holz pro Baum (Balancing 30.11., vorher 100
 var rock_stone := 6                # Stein pro Felsen (vorher 10)
 var rock_regrow := 600.0           # s, bis ein abgebauter Felsen wieder da ist
 var stone_cap := 40                # so viel Stein passt ins Lager (Vorratslager: +storehouse_bonus je Stufe)
-var stone_start := 8               # Etappe 4: die Vorhut bringt etwas Stein mit (für Wachturm und Ruinen; vorher 0)
+var stone_start := 8               # Etappe 4: die Vorhut bringt etwas Stein mit (vorher 0)
 # --- Waren (Etappe 2 der Mauer) ---
 var tools_start := 5               # Werkzeug der Vorhut (Äxte, Säge, Hammer)
 var herbs_start := 5               # Heilkräuter, Verbände
 var tool_units_per_tool := 120     # so viele Einheiten (gesammelt, gefällt, hergestellt) hält ein Werkzeug
 var no_tool_speed := 0.5           # ohne Werkzeug: Arbeit nur halb so schnell
-var carrier_load := 4              # Träger: so viel trägt einer auf einmal (Etappe 3)
+var carrier_load := 6              # so viel trägt einer auf einmal (Etappe 3; 39. Chat: 4 → 6, die Arbeiter tragen selbst)
 var carrier_speed := 2.6           # Träger: Tempo m/s
 var neighbor_radius := 6.0         # m Abstand (Wand zu Wand): so nah beliefern sich Gebäude direkt, ohne Lagerplatz (Wunsch Max)
-var towers_free_max := 1           # so viele Wachtürme darf man zusätzlich zur reparierten Ruine frei bauen
 # --- Bauen (Etappe 4 der Mauer) ---
 var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
 var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
-var cost_tower_stone := 4          # Wachturm braucht zusätzlich Stein
 # Kleiner Wachturm draußen vor der Mauer (Wunsch Max, 4.12.): Baustelle, 1 Turmwache, Fackel oben
 var cost_outpost := 8              # Holz
 var cost_outpost_stone := 4
@@ -375,11 +363,6 @@ var cost_fisherhut := 8            # Holz
 var cost_fisherhut_stone := 2
 var fisherhut_places := 2
 var fisherhut_seconds := 15.0      # s je Fisch und Arbeiter (Fischteich im Dorf: 2 Fisch alle 40 s)
-var cost_orepit := 8               # 23. Chat: Erzgrube an der Erzader (Graue Klippen): Holz …
-var cost_orepit_boards := 4        # … + Bretter
-var orepit_places := 2
-var orepit_seconds := 20.0         # s je Eisenerz und Bergmann (Mine an der Mauer: 40 s)
-var orepit_range := 7.0            # m – so nah an einer Erzader muss die Erzgrube stehen
 var outwork_gap := 6.0             # m Mindestabstand zu anderen Gebäuden draußen
 var ore_chance := 0.35             # Graue Klippen: je abgebautem Stein so wahrscheinlich 1 Eisenerz dazu
 var escort_range := 12.0           # m – so nah muss eine Patrouille sein (Begleitschutz)
@@ -532,10 +515,7 @@ var resident_hp := 40.0            # Leben eines Bewohners (heilt am Feuer; zuer
 var resident_heal_per_second := 3.0
 var worker_speed := 2.6            # m/s draußen (Holzfäller/Sammler)
 # --- Wege (17. Chat; 34. Chat: im Dorf entstehen sie von selbst durch Benutzung) ---
-var road_cost := 1                 # Kies: Stein je Wegfeld (2 × 2 m), sofort aus dem Lager, beim Entfernen zurück
 var road_speed_gravel := 0.10      # 23. Chat: Kies – so viel schneller (vorher ein Weg für alles: +15 %)
-var road_cost_paved := 2           # 23. Chat: Pflaster – Stein je Wegfeld
-var road_speed := 0.20             # Pflaster: so viel schneller (23. Chat: 0,15 → 0,20)
 var road_hero := true              # 23. Chat: der Held läuft auf Wegen auch schneller
 var trample_speed := 0.05          # Dorf: voll ausgetretener Trampelpfad – so viel schneller (+5 %)
 var trample_gain := 0.02           # Abnutzung je gelaufenem Meter auf einem Feld (2-m-Feld: ≈ 25 Durchgänge bis Trampelpfad)
@@ -871,10 +851,10 @@ var sight_range := 24.0            # m – weiter weg sieht man nichts (auch kei
 # Dunkelheit (Wunsch Max, dreizehnter Chat): außerhalb des Lichts sieht man (fast) nichts – und schießt auch nicht darauf.
 var darkness := true               # Dunkelheits-Maske an (false = altes Bild; Sicht-Regeln gelten trotzdem)
 var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 = schwarz)
-var darkness_day := 0.7            # 20. Chat: wieder 0,7 (Max: „mach es wieder dunkler“, #201 zurück); so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
+var darkness_day := 0.6            # 39. Chat (Max: „heller“): 0,7 → 0,6. 20. Chat: wieder 0,7 (Max: „mach es wieder dunkler“, #201 zurück); so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
 var village_sight := true          # 16. Chat (Max): Sicht und Schatten auch im Dorf – dort so dunkel wie draußen, Blickfeld gilt (false = altes dämmriges Dorf)
-var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
-var brightness := 0.25             # 33. Chat (Max: „zu dunkel“): hellt die Dunkelheit überall auf (0 = wie vorher, 1 = ganz weg) – nur Bild
+var darkness_village := 0.45       # höchstens so dunkel im Dorf hinter der Mauer (39. Chat: 0,55 → 0,45)
+var brightness := 0.45             # 39. Chat (Max: „heller“): 0,25 → 0,45. 33. Chat (Max: „zu dunkel“): hellt die Dunkelheit überall auf (0 = wie vorher, 1 = ganz weg) – nur Bild
 # Dunkelheits-Look (Wunsch Max, 19. Chat: nur Optik, rauchig-braun-schwarz) – je Baustein an/aus (bei Ruckeln am Handy aus)
 var look_smoke := true             # lebende Schwaden in der Dunkelheit
 var look_colors := true            # Lichtfarben je Lichtart: Kern gold, Mitte orange, Rand tiefrot
