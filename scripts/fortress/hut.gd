@@ -4,7 +4,8 @@
 ## ist es ein Fachwerkhaus (Stimmung +). Angelegt von fortress.add_homes().
 extends Node3D
 
-const W := 3.8                     # Breite des gemalten Hauses im Bild (m); Grundfläche ≈ 0,72 · W
+const W := 3.8                     # Maß des Hauses (m) für Tür, Bett und Garten
+const SCALE := 0.65                # 40. Chat: 3D-Haus (Sockel 4,3 × 3,3 m) auf diese Größe
 
 var built := true
 var residents: Array = []          # wer hier wohnt (Erwachsene, Kinder)
@@ -162,11 +163,26 @@ func update_label() -> void:
 		_label.text += " · Garten"
 
 
-## 39. Chat (Look-Prototyp): gemaltes Haus. Das Bild lässt sich nicht drehen: Die Tür zeigt (gespiegelt) nach
-## rechts vorn (+x) oder links vorn (+z), je nachdem, was näher am Blick zum Platz liegt. Fachwerk = etwas heller.
+## 40. Chat (Max): 3D-Haus (6 Varianten, tools/look/modelle_3d.gd) mit Max' übermaltem Bild (LookProp.model). Das Bild lässt sich nicht drehen: Die Tür
+## zeigt (gespiegelt) nach links vorn (+z) oder rechts vorn (+x), je nachdem, was näher am Blick zum Platz liegt.
+## Fachwerk = etwas heller.
 func _build_visual() -> void:
 	if _house:
 		_house.queue_free()
-	_house = LookProp.make("huette", W, face.z > face.x,
-			Color(1.0, 0.95, 0.85) if fine else Color(0.85, 0.85, 0.85))
+	_house = Node3D.new()
 	add_child(_house)
+	var flip := face.x > face.z
+	var n := posmod(int(floorf(position.x * 7.0 + position.z * 13.0)), 6) + 1   # 6 Varianten, fest je Platz
+	var m := LookProp.model("3d/haus_%d" % n, load("res://assets/look/3d/haus_%d.res" % n), 8.0, Vector2(0.5, 0.714),
+			flip, Color(1.0, 0.95, 0.85) if fine else Color(0.85, 0.85, 0.85))
+	m.basis = m.basis.scaled(Vector3.ONE * SCALE)
+	_house.add_child(m)
+	# Max: „man kann durchlaufen“ – fester Körper für den Helden, so groß wie der Sockel
+	var box := BoxShape3D.new()
+	box.size = (Vector3(3.4, 3.0, 4.5) if flip else Vector3(4.5, 3.0, 3.4)) * SCALE
+	var shape := CollisionShape3D.new()
+	shape.shape = box
+	shape.position.y = box.size.y / 2.0
+	var body := StaticBody3D.new()
+	body.add_child(shape)
+	_house.add_child(body)

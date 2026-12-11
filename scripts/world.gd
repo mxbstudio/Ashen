@@ -146,13 +146,22 @@ static func is_outside(p: Vector3, margin := 0.0) -> bool:
 
 
 ## 38. Chat: Boden im neuen Look – eine Fläche über Außengebiet und Lager (gleich breit), ein Shader
-## (shaders/look_ground.gdshader): blaugrünes Gras, abgetretene Erde ums Feuer, Schotter am Klippenfuß, draußen dunkler.
+## (shaders/look_ground.gdshader): Foto-Erde (40. Chat), abgetretene Erde ums Feuer, Schotter am Klippenfuß, draußen dunkler.
 func _make_ground() -> void:
 	var m := ShaderMaterial.new()
 	_ground_mat = m
 	m.shader = preload("res://shaders/look_ground.gdshader")
-	m.set_shader_parameter("grass_tex", preload("res://assets/look/gras.png"))
-	m.set_shader_parameter("dirt_tex", preload("res://assets/look/weg.png"))
+	# 40. Chat (Max: Diablo-Look, „Erde + Steine“): Foto-Texturen von Poly Haven (CC0) mit Relief statt gemaltem Gras
+	m.set_shader_parameter("grass_tex", preload("res://assets/look/boden_erde.jpg"))
+	m.set_shader_parameter("grass_nrm", preload("res://assets/look/boden_erde_nrm.jpg"))
+	m.set_shader_parameter("dirt_tex", preload("res://assets/look/boden_steine.jpg"))
+	m.set_shader_parameter("dirt_nrm", preload("res://assets/look/boden_steine_nrm.jpg"))
+	m.set_shader_parameter("tile_m", 6.0)
+	m.set_shader_parameter("nrm_depth", 2.0)
+	m.set_shader_parameter("grass_sat", 0.8)
+	m.set_shader_parameter("grass_tint", Color(0.85, 0.85, 0.85))
+	m.set_shader_parameter("dirt_sat", 0.8)
+	m.set_shader_parameter("dirt_dim", 0.8)
 	m.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
 	m.set_shader_parameter("wall_z", WALL_Z)
 	m.set_shader_parameter("wall_half", WALL_THICK / 2.0)
@@ -263,7 +272,6 @@ func _mesh_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> Me
 ## 37. Chat: Ist der Held draußen, verdeckte die 100-m-Klippe fast das ganze Bild (die Kamera schaut von Süden) –
 ## dann wird sie auf WALL_CUT abgeschnitten. Wo sie ihn noch verdeckt, bekommt sie ein Loch (Config.wall_fade_*).
 func _process(delta: float) -> void:
-	_ground_mat.set_shader_parameter("calm", 0.85 if Config.readable else 0.0)   # 39. Chat: ruhigerer Boden
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 		if _player == null:

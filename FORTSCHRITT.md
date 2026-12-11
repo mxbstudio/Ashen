@@ -1,6 +1,8 @@
 # Aschen – Fortschritt
 
-**Stand (39. Chat, 11.12.): Aufgeräumt + Arbeiter tragen selbst** (Max' Liste: Erzgrube, Fischteich, Ruinen, Wachturm im
+**Stand (40. Chat, 11.12.): Diablo-Look – Foto-Boden und 3D-Haus** (Erde und Steine von Poly Haven mit Relief; die
+Wohnhäuser sind jetzt echte 3D-Modelle mit Max' übermaltem Midjourney-Bild) – Details unter „Diablo-Look (40. Chat)“.
+39. Chat: **Aufgeräumt + Arbeiter tragen selbst** (Max' Liste: Erzgrube, Fischteich, Ruinen, Wachturm im
 Dorf und Wege malen gestrichen; Steinbruch von Anfang an; Baumenü scrollt weich; Angreifer nach Treffer normal sichtbar
 und angreifbar) – Details unter „Aufräumen und Transport (39. Chat)“. Davor im selben Chat: **Einzelstücke im neuen Look**
 (Hütten, Feuerstelle, Felsen als gemalte KI-Bilder, PR 50) – Details unter „Einzelstücke (39. Chat)“. 38. Chat: **Boden im neuen Look** (Gras im Grün der KI-Textur, Erde ums Feuer, Schotter am Klippenfuß).
@@ -175,12 +177,43 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
 - **Lücken:** Weit entfernte Gebäude produzieren weniger (der Arbeiter ist unterwegs). Verteidigung schwächer ohne
   Wachturm – nach Max' Test anpassen.
 
+### Diablo-Look (40. Chat)
+Max: „soll aussehen, als könnte es von Diablo 3 oder 4 sein“, Mauer bleibt. Poly Haven und ambientCG sind jetzt in der
+Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
+- **Boden** (`look_ground.gdshader`, `world._make_ground`): Gras-Lage = Poly Haven „forest_ground_04“
+  (`assets/look/boden_erde*.jpg`), Erde ums Feuer/kahle Stellen = „rocky_trail“ (`boden_steine*.jpg`), je Farbe +
+  Normalmap (1k, zusammen ~1,9 MB). Shader neu: `grass_nrm`, `dirt_nrm`, `nrm_depth` (2), `dirt_sat` (0,8), `dirt_dim` (0,8);
+  im Spiel `tile_m` 6 (kleiner wirkt Foto-Boden wie Matsch), `grass_sat` 0,8, `grass_tint` 0,85. Die Probe-Szene
+  behält das gemalte Gras. **Gestrichen:** `calm` (ruhigerer Boden unter „Lesbar“ – machte den Foto-Boden zu Brei).
+- Verglichen (Bilder im Projektordner `look/diablo/`): Waldboden (ambientCG Ground037), Erde + Steine, Moos + Steine
+  (Poly Haven aerial_grass_rock). Max nahm „Erst nur den Boden“, Variante von Claude gewählt (2), Max testet.
+- **Alle Gebäude (Max: „Bereite mir alle vor“):** `tools/look/modelle_3d.gd` (vorher haus_3d.gd) baut jetzt auch 34
+  Gebäude-Formen (`assets/look/3d/<name>.res`, Liste `MODELS` mit Bildbreite und Bildmitte). Übersichten für Max im
+  Projektordner `look/diablo/blatt_1…6.jpg` (je 3 × 2, 400 px je Feld), Reihenfolge: 1 kochstelle holzfaeller sammler
+  vorratslager truemmerhof pilzkeller · 2 werkstatt karrenschuppen gasthaus baeckerei brauerei zimmerei · 3 koehlerei
+  eisenmine rennofen schmiede steinbruch gerberei · 4 kirche friedhof wachstube heilerstube fischerhuette wachturm ·
+  5 obstgarten kraeutergarten festplatz hof rinderstall schweinestall · 6 huehnerstall schafstall brunnen feuerstelle.
+  Noch nicht im Spiel: Einbau in `building.gd` kommt, sobald Max' Bilder da sind (Stufen-Anbauten wie Gasthaus an der
+  Kochstelle, Mühle, Pferche und Felder bleiben vorerst wie sie sind).
+- **Befund:** Neben echter Erde wirken gemalte Feuerstelle/Hütten und die Platzhalter-Figuren fremder.
+- **3D-Modell übermalen (Max' Idee):** Freie Häuser waren nicht erreichbar (Poly Haven hat keine, andere Seiten gesperrt),
+  darum baut `tools/look/haus_3d.gd` ein Haus aus einfachen Formen (CSG → `assets/look/haus_3d.res`) und rendert eine
+  Ton-Vorlage im Spielwinkel (8 m breit). Max übermalt sie in Midjourney („Retexture“, Prompt im Thread),
+ `LookProp.model` legt das Bild von
+  vorn aufs Modell (look_prop-Shader, `flatten` 0,25), echte Schatten, flacher Fleck darunter zeigt den gemalten Boden.
+  Gespiegelt = Modell x↔z getauscht. **Wohnhäuser (`hut.gd`) nutzen das jetzt** (Maßstab 0,65, fester Körper gegen
+  Durchlaufen); die Probe-Szene behält `huette.png`. Nach Max' Test (#321: Dach saß nicht, Durchlaufen): Dach ist ein
+  volles Prisma, **6 ähnliche Varianten** (`haus_3d_1…6.res`, Länge/Dachhöhe/Kamin/Anbau/Vordach/Bank/Kisten/Holz),
+  Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz (`assets/look/3d/haus_<n>`). Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
+
 ## Nächster Chat
-**Geplant für den 40. Chat:** Diablo-Look testen (Max: „soll aussehen, als könnte es von Diablo 3 oder 4 sein“; die
-Mauer bleibt so). Freie Pakete in diesem Stil gibt es kaum; Diablo-Look = echtes 3D, realistische Oberflächen, viel
-Kleinkram, dramatisches Licht. Erster Schritt: Boden mit CC0-Texturen von Poly Haven / ambientCG (passt zu beiden
-Richtungen), Max entscheidet danach: **A)** gemalter Look bleibt (Gebäude/Figuren als KI-Bilder im Mauer-Stil) oder
-**B)** echtes 3D (Poly Haven, Fab-Gratispakete ohne „UE-only“, Mixamo; Mauer müsste neu). Nur CC0/kostenlos.
+**Geplant für den 41. Chat (Max, 11.12.): Gebäude einzeln vorbereiten.** Jedes Gebäude **und jede Ausbaustufe** (Stufe
+1–3, `MAX_LEVEL`; Anbauten wie Gasthaus an der Kochstelle ab 2, Schmiede aus der Werkstatt ab 2, Mühle an der Bäckerei
+ab 2, Deko ab Stufe 3 in `_build_deco`, größere Pferche je Stufe) als **eigene Ton-Vorlage** (1024², einzeln, nicht als
+Übersicht) mit **eigenem Midjourney-Prompt** je Bild (Retexture, Stil wie Max' Hausbild `assets/look/3d/haus_1.png` als
+`--sref`, weißer Hintergrund, gleichmäßiges Licht, keine Schlagschatten). Grundlage: `tools/look/modelle_3d.gd`
+(34 Formen, Stufe 1) – um Stufen erweitern. Max ist durch mit Übersichten; die 6 Blätter aus dem 40. Chat sind damit
+überholt. Danach: Max' Bilder einbauen (`building.gd` → `LookProp.model`, Kollision wie bei `hut.gd`).
 Nebenbei offen: Balance ohne Wachturm, Nachtdunkelheit unter „Lesbar“ (Max testet).
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
