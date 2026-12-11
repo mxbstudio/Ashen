@@ -873,8 +873,8 @@ func _find_carrier(q: Dictionary) -> Node3D:
 	if b != stockpile and b.get("resting") != null:
 		# Ware eines Gebäudes: einer seiner Arbeiter; steht es still (oder ist niemand da), ein anderer (_resting_carrier)
 		var w := _nearest_carrier(b.workers, src)
-		if w == null and (b.resting or b.workers.is_empty()):
-			w = _resting_carrier(b)
+		if w == null and (b.resting or b.workers.is_empty() or b.hut_kind() != ""):
+			w = _resting_carrier(b)   # Hütten: Reste im Puffer (die Arbeiter sind draußen und tragen selbst heim)
 		return w
 	if b == stockpile and dst != stockpile and not q.get("site", false):
 		return _nearest_carrier(dst.workers, src) if dst.built else null   # Zutaten: der Arbeiter holt sie selbst

@@ -1402,9 +1402,8 @@ func _cart_total() -> int:
 ## Volle Ladung: gibt es Karren, an der Fackel ablegen und weiterarbeiten – sonst wie früher heim.
 func _unload_or_home() -> void:
 	var fort := get_tree().get_first_node_in_group("fortress")
-	var d: Node3D = fort.depot_of(wz()) if fort and fort.has_carts() else null
-	if wz().begins_with("b:"):
-		d = Zones.hut_of(get_tree(), wz())   # Hütten-Arbeiter legen an ihrer Hütte ab, Träger holen es
+	var d: Node3D = fort.depot_of(wz()) if fort and fort.has_carts() and not wz().begins_with("b:") else null
+	# 39. Chat (Max: Arbeiter bringen selbst): Hütten-Arbeiter tragen ihre Ladung gleich zum Lagerplatz
 	if d == null or d.space(cargo_kind) <= 0:
 		_go_home()
 		return

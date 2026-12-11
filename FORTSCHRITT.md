@@ -155,7 +155,9 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
   sobald eine volle Ladung bereitliegt (oder das Gebäude stillsteht/voll ist); Zutaten holt der Arbeiter selbst, der
   dem Lager am nächsten ist (meist gleich nach dem Abliefern). Freie Bewohner tragen nur noch **Baumaterial**, Pfeile und
   Ausrüstung von Gefallenen. **`carrier_load` 4 → 6.** Ruht ein Gebäude ohne Arbeiter, springt wie bisher ein anderer
-  ein (`_resting_carrier`). Getestet headless: Steinbruch und Holzfäller tragen selbst, Speichern/Laden ohne Fehler.
+  ein (`_resting_carrier`). **Holzfäller und Sammler** (nach Max' Test von #313: Hütten blieben voll – ihre Arbeiter sind
+  draußen und nie zum Abholen da) legen nicht mehr an der Hütte ab, sondern tragen ihre Ladung gleich zum Lagerplatz;
+  Reste im Hütten-Puffer holt ein Helfer. Getestet headless: Steinbruch und Holzfäller tragen selbst, Speichern/Laden ohne Fehler.
 - **Karrenschuppen bleibt** (Max: „erstmal lassen“) – er hängt auch an den Lagerplätzen an den Fackeln draußen
   (Sammler legen dort ab) und am „Abladen“ des Helden.
 - **Lücken:** Weit entfernte Gebäude produzieren weniger (der Arbeiter ist unterwegs). Verteidigung schwächer ohne
