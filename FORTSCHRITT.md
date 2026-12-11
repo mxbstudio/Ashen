@@ -129,6 +129,9 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
   flaches Viereck, Bodenpunkt schaut entlang der Sonne auf einen „Pappaufsteller“ durchs Stück; Sonne von links ≈30°,
   Stärke 0,7, dazu dunkler Fleck am Fuß 0,55; kein Schatten-Pass, Feuerstelle ohne). Im Bild: Fuß abgedunkelt
   (`foot_dark` 0,45 bis 0,6 m), Unterkante ausgefranst wie Gras davor (`tufts` 0,16 m), Farbe weniger satt (`sat` 0,8).
+- **Maßstab (Max wählte „groß“ aus 3 Stufen, nach #309):** Haus 3,8 m statt 2,6 (`hut.W`; Bett, Garten, Kollision
+  rechnen daraus), Häuserring 3,9 m statt 3 (`Config.home_ring`), Bodentextur `tile_m` 4 statt 7 m (Gras feiner).
+  Gärten liegen dadurch knapp über dem Wabenrand.
 - **Lücken:** Hütten südlich vom Brunnen zeigen die Tür zur Kamera statt zum Platz (Rückseiten-Bild per Midjourney
   später); kein eigenes Fachwerk-Bild; alle anderen Gebäude noch Klötze; Leistung am Handy im Web-Build prüfen.
 

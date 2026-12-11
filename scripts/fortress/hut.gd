@@ -4,6 +4,8 @@
 ## ist es ein Fachwerkhaus (Stimmung +). Angelegt von fortress.add_homes().
 extends Node3D
 
+const W := 3.8                     # Breite des gemalten Hauses im Bild (m); Grundfläche ≈ 0,72 · W
+
 var built := true
 var residents: Array = []          # wer hier wohnt (Erwachsene, Kinder)
 var face := Vector3.FORWARD        # Blick zum Platz (Weltrichtung)
@@ -36,12 +38,12 @@ func _ready() -> void:
 
 ## Hier schläft man (vor der Tür, am Platz).
 func bed_pos() -> Vector3:
-	return global_position + face * 1.1
+	return global_position + face * W * 0.42
 
 
 ## Mitte des Gartens: hinter dem Haus.
 func garden_pos() -> Vector3:
-	return global_position - face * 1.55
+	return global_position - face * W * 0.48
 
 
 ## Fachwerk an/aus (Ausbau der Wabe).
@@ -84,7 +86,7 @@ func _build_garden_visual() -> void:
 		return
 	_garden_node = Node3D.new()
 	add_child(_garden_node)
-	_garden_node.position = -face * 1.55
+	_garden_node.position = -face * W * 0.48
 	_garden_node.rotation.y = atan2(face.x, face.z)
 	var soil := StandardMaterial3D.new()
 	soil.albedo_color = Color(0.32, 0.24, 0.15)
@@ -165,6 +167,6 @@ func update_label() -> void:
 func _build_visual() -> void:
 	if _house:
 		_house.queue_free()
-	_house = LookProp.make("huette", 2.6, face.z > face.x,
+	_house = LookProp.make("huette", W, face.z > face.x,
 			Color(1.0, 0.95, 0.85) if fine else Color(0.85, 0.85, 0.85))
 	add_child(_house)
