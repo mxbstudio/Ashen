@@ -207,10 +207,13 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz (`assets/look/3d/haus_<n>`). Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
-**Weiter mit dem Diablo-Look:** Max' Test von Foto-Boden und 3D-Haus; wenn gut, weitere Gebäude/Feuerstelle nach
-demselben Weg (Form → Ton-Vorlage → Midjourney → LookProp.model). Sonst Richtung wählen: **A)** gemalt bleibt (Gebäude/Figuren als
-KI-Bilder im Mauer-Stil) oder **B)** echtes 3D (Claudes Empfehlung: Poly Haven, Fab-Gratispakete ohne „UE-only“, Mixamo).
-Nur CC0/kostenlos, Lizenz je Paket prüfen.
+**Geplant für den 41. Chat (Max, 11.12.): Gebäude einzeln vorbereiten.** Jedes Gebäude **und jede Ausbaustufe** (Stufe
+1–3, `MAX_LEVEL`; Anbauten wie Gasthaus an der Kochstelle ab 2, Schmiede aus der Werkstatt ab 2, Mühle an der Bäckerei
+ab 2, Deko ab Stufe 3 in `_build_deco`, größere Pferche je Stufe) als **eigene Ton-Vorlage** (1024², einzeln, nicht als
+Übersicht) mit **eigenem Midjourney-Prompt** je Bild (Retexture, Stil wie Max' Hausbild `assets/look/3d/haus_1.png` als
+`--sref`, weißer Hintergrund, gleichmäßiges Licht, keine Schlagschatten). Grundlage: `tools/look/modelle_3d.gd`
+(34 Formen, Stufe 1) – um Stufen erweitern. Max ist durch mit Übersichten; die 6 Blätter aus dem 40. Chat sind damit
+überholt. Danach: Max' Bilder einbauen (`building.gd` → `LookProp.model`, Kollision wie bei `hut.gd`).
 Nebenbei offen: Balance ohne Wachturm, Nachtdunkelheit unter „Lesbar“ (Max testet).
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
