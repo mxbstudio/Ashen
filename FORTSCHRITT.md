@@ -169,6 +169,9 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
   `Lights.rim_material`, Stärke `readable_rim` 0,55, nachts +40 %). Vergleichsbilder (links aus, rechts an) im Projektordner
   `look/lesbar_tag.jpg`, `look/lesbar_nacht.jpg`. Randlicht zeigt Bewohner auch im Dunkeln (Gegner nicht, die sind dann
   ganz ausgeblendet).
+- **Wege mit Max' Bildern** (nach #316): Trampelpfad = `assets/look/pfad.png` (Erde mit Steinen), Kies = `steinweg.png`
+  (ausgetretener Steinweg), je 3,5 m, zwei gedrehte Lagen (`paths.gdshader`); Vorlagen `docs/konzept/ki/9_pfad.png`,
+  `10_steinweg.png`. Randlicht `readable_rim` 0,55 → 0,3 (Max: „Schein um die Bewohner zu hell“). Helligkeit bleibt so.
 - **Lücken:** Weit entfernte Gebäude produzieren weniger (der Arbeiter ist unterwegs). Verteidigung schwächer ohne
   Wachturm – nach Max' Test anpassen.
 
