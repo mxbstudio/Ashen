@@ -80,7 +80,7 @@ static func model(file: String, mesh: Mesh, w: float, anchor: Vector2, flip := f
 		m.set_shader_parameter("cam_up", CAM.y)
 		m.set_shader_parameter("flip", -1.0 if flip else 1.0)
 		m.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
-		m.set_shader_parameter("flatten", 0.25)   # Licht folgt den echten Flächen
+		m.set_shader_parameter("flatten", 0.0)   # Licht folgt den echten Flächen (sonst leuchtet das Haus von hinten mit)
 		m.set_shader_parameter("tufts", 0.0)
 		m.set_shader_parameter("foot_dark", 0.2)
 		_mats[key] = m
