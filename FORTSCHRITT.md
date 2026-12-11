@@ -1,7 +1,7 @@
 # Aschen – Fortschritt
 
 **42. Chat (11.12.): Schwung-Kette für die Skill-Leiste** (Max: Bewegungsabläufe wie Riven, Leiste bleibt automatisch) –
-Details unter „Schwung (42. Chat)“. Neue Figur mit Skelett folgt (Quaternius CC0, Max lädt die ZIPs hoch).
+Details unter „Schwung (42. Chat)“. Dazu in `?look` ein Held mit Skelett (Quaternius-Puppe, CC0): Schwerthiebe A-B-C als Kette.
 **Stand (40. Chat, 11.12.): Diablo-Look – Foto-Boden und 3D-Haus** (Erde und Steine von Poly Haven mit Relief; die
 Wohnhäuser sind jetzt echte 3D-Modelle mit Max' übermaltem Midjourney-Bild) – Details unter „Diablo-Look (40. Chat)“.
 39. Chat: **Aufgeräumt + Arbeiter tragen selbst** (Max' Liste: Erzgrube, Fischteich, Ruinen, Wachturm im
@@ -332,9 +332,16 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
   Hüpfer, erschüttert 1 s und stößt leicht zurück („Schwung!“). Der Schlag trifft erst nach der Bewegung. Dash oder
   Pause (kein Gegner in Reichweite) bricht die Kette ab. Anzeige „Schwung ●●○“ über der Leiste. Werte `momentum_*` in `config.gd`.
 - Nebeneffekt: 3. Schlag erschüttert → folgende Sichel zerschmettert (doppelt).
-- **Nächster Schritt:** Held mit Skelett und echten Animationen. Empfehlung: Quaternius Universal Animation Library 2 +
-  Universal Base Characters (CC0, kostenloser Teil ≈ 70 %). quaternius.com/itch.io sind aus der Claude-Umgebung gesperrt →
-  Max lädt die ZIPs hoch. Mixamo verworfen (Lizenz, öffentliches Repo), KayKit hatte Max abgelehnt.
+- **Figur mit Skelett (Probe `?look`):** Quaternius Universal Animation Library 1+2, Standard (CC0, von Max hochgeladen;
+  quaternius.com/itch.io sind aus der Claude-Umgebung gesperrt). `assets/look/figur/puppe.glb` (Gliederpuppe 1,83 m,
+  13,7 k Dreiecke, nur 6 Animationen, 1,3 MB) + `bewegung.glb` (Gehen, Laufen, Rolle, ohne Mesh, 0,4 MB; Spuren werden
+  beim Laden aufs Skelett umgehängt). Gekürzt mit `tools/look/figur_kuerzen.py` + `npx @gltf-transform/cli prune`.
+  `scripts/look/figur.gd` (`Figur`): Leertaste/Knopf „Angriff“ → Hieb A → B → C, Eingabe im Hieb wird gemerkt,
+  ohne Folge kommt der Ausklang; Laufen bricht ihn ab. Jeder Hieb setzt 1,5 m nach (C 2,2 m). Schwert = einfache Klinge an `hand_r`.
+  Weitere freie Animationen in UAL1/2 (z. B. Schwert-Vorstoß, Schwere Kombo, Schild-Ansturm, Zauber, Tod, Treffer).
+  Universal Base Characters war Max zu groß – für den Test reicht die Puppe. Mixamo verworfen (Lizenz, öffentliches Repo).
+- **Offen:** Look der Puppe (Rüstung/Umhang/Laterne), Figur ins echte Spiel (ersetzt `held_b` + BlenderModel), je Skill
+  eigene Animation.
 
 ## Für eine spätere Etappe gemerkt (Max)
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
