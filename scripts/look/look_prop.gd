@@ -8,10 +8,11 @@ static var CAM := Basis.from_euler(Vector3(deg_to_rad(-35.264), deg_to_rad(45.0)
 static var _mats := {}
 
 
-## w = Bildbreite in Metern. flip spiegelt das Bild, tint tönt es (Erzader, Fachwerk).
-static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85, 0.85)) -> Node3D:
+## w = Bildbreite in Metern. flip spiegelt das Bild, tint tönt es (Erzader, Fachwerk). shadow = Schatten am Boden.
+static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85, 0.85), shadow := true) -> Node3D:
 	var key := "%s|%s|%s|%s" % [file, w, flip, tint]
 	var m: ShaderMaterial = _mats.get(key)
+	var sm: ShaderMaterial = _mats.get(key + "|s")
 	var tex: Texture2D = load("res://assets/look/%s.png" % file)
 	var aspect := float(tex.get_height()) / tex.get_width()
 	var up := CAM.y
@@ -32,6 +33,13 @@ static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85
 		m.set_shader_parameter("flip", -1.0 if flip else 1.0)
 		m.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
 		_mats[key] = m
+		sm = ShaderMaterial.new()
+		sm.shader = preload("res://shaders/look_shadow.gdshader")
+		for u in ["tex", "width_m", "aspect", "anchor", "cam_right", "cam_up", "flip"]:
+			sm.set_shader_parameter(u, m.get_shader_parameter(u))
+		sm.set_shader_parameter("plane_n", Vector3(CAM.z.x, 0, CAM.z.z).normalized())
+		sm.set_shader_parameter("foot_r", s * 0.75)
+		_mats[key + "|s"] = sm
 	var box := BoxMesh.new()
 	box.size = Vector3(s, h, s)
 	var mi := MeshInstance3D.new()
@@ -42,6 +50,17 @@ static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var root := Node3D.new()
 	root.add_child(mi)
+	if not shadow:
+		return root
+	# Schatten in Form der Zeichnung + dunkler Fleck am Fuß (look_shadow), damit das Stück auf dem Boden steht
+	var q := PlaneMesh.new()
+	q.size = Vector2.ONE * (s + w * aspect * 2.4)
+	var sh := MeshInstance3D.new()
+	sh.mesh = q
+	sh.material_override = sm
+	sh.position.y = 0.04
+	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(sh)
 	return root
 
 

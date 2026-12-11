@@ -53,7 +53,7 @@ func _build() -> void:
 	add_child(body)
 
 	# Feuerstelle als gemaltes Bild (39. Chat, Look-Prototyp), Flamme gemalt mit Rauschen in harten Farbstufen
-	add_child(LookProp.make("feuerstelle", 3.0))
+	add_child(LookProp.make("feuerstelle", 3.0, false, Color(0.85, 0.85, 0.85), false))   # das Feuer ist selbst das Licht
 	var flame_mat := ShaderMaterial.new()
 	flame_mat.shader = preload("res://shaders/look_flame.gdshader")
 	flame_mat.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))

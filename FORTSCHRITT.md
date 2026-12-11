@@ -125,6 +125,10 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
   Ort (gleich nach Laden), Breite 2,3 × Halbmesser, jedes zweite gespiegelt; **Erzader rostrot** getönt; schrumpft beim Abbau.
 - **Hütten der Wohnwabe** (`hut.gd`): Bild 2,6 m, **Tür nach rechts oder links vorn** (gespiegelt, je nach Blick zum
   Platz); **Fachwerk = dasselbe Bild etwas heller**. Garten bleibt im alten Look.
+- **Gegen „aufgeklebt“ (Max nach den ersten Bildern):** Schatten am Boden in Form der Zeichnung (`look_shadow.gdshader`:
+  flaches Viereck, Bodenpunkt schaut entlang der Sonne auf einen „Pappaufsteller“ durchs Stück; Sonne von links ≈30°,
+  Stärke 0,7, dazu dunkler Fleck am Fuß 0,55; kein Schatten-Pass, Feuerstelle ohne). Im Bild: Fuß abgedunkelt
+  (`foot_dark` 0,45 bis 0,6 m), Unterkante ausgefranst wie Gras davor (`tufts` 0,16 m), Farbe weniger satt (`sat` 0,8).
 - **Lücken:** Hütten südlich vom Brunnen zeigen die Tür zur Kamera statt zum Platz (Rückseiten-Bild per Midjourney
   später); kein eigenes Fachwerk-Bild; alle anderen Gebäude noch Klötze; Leistung am Handy im Web-Build prüfen.
 
