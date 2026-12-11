@@ -1,7 +1,8 @@
 # Aschen – Fortschritt
 
-**42. Chat (11.12.): Schwung-Kette für die Skill-Leiste** (Max: Bewegungsabläufe wie Riven, Leiste bleibt automatisch) –
-Details unter „Schwung (42. Chat)“. Dazu in `?look` ein Held mit Skelett (Quaternius-Puppe, CC0): Schwerthiebe A-B-C als Kette.
+**42. Chat (11.12.): Skills gehen fließend ineinander über** (Max: wie Riven, Leiste bleibt automatisch): neuer Held
+mit Skelett (Quaternius-Puppe, CC0), jeder Skill holt mit eigener Animation aus, 16 Übergänge zwischen den Skill-Arten,
+Schwung – Details unter „Kette und Schwung (42. Chat)“.
 **Stand (40. Chat, 11.12.): Diablo-Look – Foto-Boden und 3D-Haus** (Erde und Steine von Poly Haven mit Relief; die
 Wohnhäuser sind jetzt echte 3D-Modelle mit Max' übermaltem Midjourney-Bild) – Details unter „Diablo-Look (40. Chat)“.
 39. Chat: **Aufgeräumt + Arbeiter tragen selbst** (Max' Liste: Erzgrube, Fischteich, Ruinen, Wachturm im
@@ -325,23 +326,29 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
   nahtloser Loop (kleiner Sprung beim Wiederholen möglich). Getestet: alle Kandidaten laden, Trupp → Horn + Trommel
   (Lautstärke steigt beim Anmarsch), Ultimate ohne Fehler (`tests/sound25.gd`, `tests/siege25.gd`, nicht im Git).
 
-### Schwung (42. Chat)
-- Max wollte Skills als fließende Bewegungsketten (Vorbild Riven, nur die Mechanik) und hat entschieden: **Leiste bleibt
-  automatisch**, dazu Schwung. Angriffe ohne Pause zählen 1 → 2 → 3 → 1 (`skill_bar.momentum`). Je Stufe +15 % Schaden,
-  −10 % Ausholzeit; Nahkampf (Sichel, Glocke, Riss, Läuterung, Sense) setzt 1,5 m nach, der 3. Schlag springt 2,2 m mit
-  Hüpfer, erschüttert 1 s und stößt leicht zurück („Schwung!“). Der Schlag trifft erst nach der Bewegung. Dash oder
-  Pause (kein Gegner in Reichweite) bricht die Kette ab. Anzeige „Schwung ●●○“ über der Leiste. Werte `momentum_*` in `config.gd`.
-- Nebeneffekt: 3. Schlag erschüttert → folgende Sichel zerschmettert (doppelt).
-- **Figur mit Skelett (Probe `?look`):** Quaternius Universal Animation Library 1+2, Standard (CC0, von Max hochgeladen;
-  quaternius.com/itch.io sind aus der Claude-Umgebung gesperrt). `assets/look/figur/puppe.glb` (Gliederpuppe 1,83 m,
-  13,7 k Dreiecke, nur 6 Animationen, 1,3 MB) + `bewegung.glb` (Gehen, Laufen, Rolle, ohne Mesh, 0,4 MB; Spuren werden
-  beim Laden aufs Skelett umgehängt). Gekürzt mit `tools/look/figur_kuerzen.py` + `npx @gltf-transform/cli prune`.
-  `scripts/look/figur.gd` (`Figur`): Leertaste/Knopf „Angriff“ → Hieb A → B → C, Eingabe im Hieb wird gemerkt,
-  ohne Folge kommt der Ausklang; Laufen bricht ihn ab. Jeder Hieb setzt 1,5 m nach (C 2,2 m). Schwert = einfache Klinge an `hand_r`.
-  Weitere freie Animationen in UAL1/2 (z. B. Schwert-Vorstoß, Schwere Kombo, Schild-Ansturm, Zauber, Tod, Treffer).
-  Universal Base Characters war Max zu groß – für den Test reicht die Puppe. Mixamo verworfen (Lizenz, öffentliches Repo).
-- **Offen:** Look der Puppe (Rüstung/Umhang/Laterne), Figur ins echte Spiel (ersetzt `held_b` + BlenderModel), je Skill
-  eigene Animation.
+### Kette und Schwung (42. Chat)
+- Max: nicht neue Angriffe, sondern die **vorhandenen Skills** sollen immer aneinander anschließen; Leiste bleibt automatisch.
+- **Held = Puppe mit Skelett** (`scripts/look/figur.gd`, `class_name Figur`), ersetzt `held_b` (gelöscht, samt
+  `tools/blender/held.py`). Quaternius Universal Animation Library 1+2 Standard (CC0, von Max hochgeladen; quaternius.com/itch.io
+  aus der Claude-Umgebung gesperrt). `assets/look/figur/puppe.glb` (Puppe 1,83 m, 13,7 k Dreiecke, 9 Animationen, 1,7 MB) +
+  `bewegung.glb` (Gehen, Laufen, Rolle, Zauber, Treffer, Schwerthieb – ohne Mesh, 0,8 MB, Spuren werden beim Laden aufs
+  Skelett umgehängt). Gekürzt mit `tools/look/figur_kuerzen.py` + `npx @gltf-transform/cli prune`. Dunkle Puppe mit
+  Umrisslinie, Randlicht, einfache Klinge an `hand_r`, Laternenglas an `hand_l`.
+- **Animation:** AnimationTree – unten Stehen/Gehen/Laufen nach Tempo, Skills als OneShot darüber (beim Laufen nur
+  Oberkörper). Beginnt ein Feld zu laden, holt die Skill-Animation aus (`Figur.SKILLS`: Skill → Animation + Treffmoment);
+  sie läuft so schnell, dass der Treffmoment aufs Ende der Ausholzeit fällt. Der nächste Skill blendet aus der laufenden
+  Bewegung ein. Sichel wechselt Hieb A/B. Zauber-Animationen (Läuterung, Schrei, Segen) wirken noch schwach.
+- **Übergänge** (`SkillData.KIND`, `TRANSITIONS`, Wirkung in `combat._chain`, Werte `chain_*` in `config.gd`): Arten
+  N Nahkampf (Sichel, Sense, Riss), F Fernkampf (Bogen, Glut, Lanze, Haken, Fessel, Saat), R Rundum (Glocke, Läuterung,
+  Schrei, Sturm), S Segen. NN Nachsetzen +20 % · NF Absprung 2 m, Ausholen ×0,5 · NR Radius +30 % · NS Segen ×0,5 Ausholen ·
+  FN Vorstoß bis 6 m zum zuletzt getroffenen · FF 2. Geschoss 60 % · FR Welle beim getroffenen Gegner · FS Segen-Reichweite
+  ×1,5 · RN Sog (Gegner bis 6 m heran) + Hieb rundum · RF Fächer +2 Geschosse (ohne Geschoss +25 %) · RR 2. Welle 50 % ·
+  RS Segen ×2 Radius · SN Heilung 3 je Treffer · SF +25 % · SR Schild 5 (4 s) · SS +25 %. Name erscheint kurz über dem Helden.
+  Modifikatoren unterbrechen nicht; Nahkampf setzt immer 1,5 m nach.
+- **Schwung:** Angriffe ohne Pause 1 → 2 → 3; je Stufe +15 % Schaden, −10 % Ausholzeit; 3. Angriff erschüttert 1 s und
+  stößt leicht zurück. Dash oder Pause (kein Gegner) bricht Kette und Schwung ab. Anzeige „Schwung ●●○“.
+- `?look`: Knopf „Skill“/Leertaste zeigt der Reihe nach alle Skill-Animationen.
+- **Offen:** Anzeige der Übergänge im Leisten-Menü; Look der Puppe (Rüstung, Umhang, Laterne); bessere Zauber-Animationen.
 
 ## Für eine spätere Etappe gemerkt (Max)
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
@@ -349,8 +356,7 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 **Noch offen:**
 - **Leuchtpfeile vom Tor** (Max, 39. Chat): die Bogenschützen am Tor schießen ab und zu Leuchtpfeile, damit man die
   Gegner besser sieht.
-- **Skill-Kombos** (Max, 39. Chat): Schwung-Kette ist da (42. Chat); offen: echte Animationen mit neuer Figur, je Skill
-  eigene Bewegung.
+- **Skill-Kombos** (Max, 39. Chat): Kette + Übergänge sind da (42. Chat); offen: Übergänge im Leisten-Menü zeigen.
 - **Ressourcen-Vorrat** (Max, 9.12.): `docs/RESSOURCEN.md` – kostenlose Repos, Skills, Klänge, Assets (MIT/CC0) und
   Steam-Hinweise. Nur Vorrat, nichts eingebaut. Claudes Bewertung steht oben in der Datei (was zu welcher Etappe passt).
 - **Beakman-Methode als Skill** (Max, 9.12.): `.claude/skills/iso-2d-in-3d-game-pipeline/SKILL.md` (gemalte Assets auf

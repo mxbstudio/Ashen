@@ -15,8 +15,7 @@ signal leveled_up(level: int)
 @onready var skill_bar: Node = $SkillBar
 
 const MadnessScript := preload("res://scripts/madness.gd")
-var _bm: BlenderModel = null        # 27. Chat: Blender-Modell „Laternenträger“
-var _bm_on := false
+var fig: Figur = null              # 42. Chat: Held mit Skelett (Quaternius-Puppe), siehe figur.gd
 var _road_fort: Node3D = null       # 23. Chat: für das Tempo auf Wegen
 var madness: Node                  # Wahnsinn (v0.3), siehe madness.gd
 var talismans: Array[String] = []  # gefundene Talismane
@@ -326,8 +325,6 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 		_from.take_damage(rune_stat("thorns"), self)   # Runen „Dorn“, „Aschenleib“
 	if _from:
 		DebugOverlay.watch("Letzter Treffer", "%s (%d)" % [_from.get_script().resource_path.get_file().get_basename(), int(amount)])
-	if _bm_on and _bm and amount >= 2.0:
-		_bm.hit()   # 27. Chat: zuckt bei Treffern
 	health -= amount
 	if _now() < _guard_until and health < max_hp() * 0.2:   # Letzter Wall (20. Chat)
 		health = max_hp() if _guard_full else maxf(health, 1.0)
@@ -625,10 +622,7 @@ func _physics_process(delta: float) -> void:
 	# kleiner Effekt: beim Dash flacher/länger
 	var s := 1.0 if _dash_time <= 0.0 else 0.8
 	model.scale = model.scale.lerp(Vector3(1, s, 1), 0.4)
-	if _hop_t > 0.0:   # Schwung: kleiner Bogen in die Luft beim 3. Schlag
-		_hop_t = maxf(_hop_t - delta, 0.0)
-		model.position.y = sin(_hop_t / HOP * PI) * 0.5
-	_bm_step(delta, spd)
+	_fig_step(spd)
 
 	DebugOverlay.watch("Pos", "%.1f / %.1f" % [global_position.x, global_position.z])
 	DebugOverlay.watch("Stufe", "%d (EP %d/%d)" % [level, xp, xp_for_next_level()])
@@ -668,62 +662,48 @@ func _tower_step(delta: float) -> void:
 	face_nearest_enemy()
 	var target_angle := atan2(facing.x, facing.z)
 	model.rotation.y = lerp_angle(model.rotation.y, target_angle, 1.0 - exp(-40.0 * delta))
-	_bm_step(delta, 0.0)
+	_fig_step(0.0)
 
 
-# --- 27. Chat: Blender-Modell (Laternenträger) ------------------------------------------
-## Baut beim ersten Aufruf das Blender-Modell (die alte Figur aus Kapsel + Kopf bleibt versteckt, 28. Chat:
-## Umschalter entfernt) und bewegt die Teile.
-func _bm_step(delta: float, spd: float) -> void:
-	if not _bm_on:
-		_bm_on = true
+# --- 42. Chat: Held mit Skelett -------------------------------------------------------------
+## Baut beim ersten Aufruf die Figur (die alte Kapsel-Figur aus player.tscn bleibt versteckt): dunkle Puppe mit
+## Umrisslinie und Randlicht, Klinge in der rechten Hand (figur.gd), Laternenglas in der linken.
+func _fig_step(spd: float) -> void:
+	if fig == null:
 		for n in ["Body", "Head", "Nose"]:
 			model.get_node(n).visible = false
-		_bm = BlenderModel.make(model, "held_b", 1.0, {"Waffe": "ArmR", "Laterne": "ArmL"})
-		for m in model.find_children("*", "MeshInstance3D", true, false):
-			m.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
-		var glow = lantern.get("_glow") if lantern else null
+		fig = Figur.make(model)
+		for mi: MeshInstance3D in fig.root.find_children("*", "MeshInstance3D", true, false):
+			mi.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
+		var glow: MeshInstance3D = lantern.get("_glow")
 		if glow:
-			glow.visible = false   # die Laterne am Stab leuchtet selbst
-	if not _bm_on or _bm == null:
-		return
-	_bm.update(delta, spd, Config.player_speed)
+			glow.get_parent().remove_child(glow)
+			glow.position = Vector3(0.0, -0.25, 0.0)
+			glow.scale = Vector3.ONE * 0.8
+			fig.attach("hand_l", glow)
+	fig.update(spd)
 
 
-const MELEE := ["sickle", "bell", "rift", "purge", "scythe"]
-const HOP := 0.25                  # s – Schwung: Hüpfer beim 3. Schlag
-var _hop_t := 0.0
+## Von skill_bar.gd, sobald ein Feld zu laden beginnt: die Skill-Animation holt aus, ihr Treffmoment fällt aufs Ende.
+func anim_windup(id: String, time: float) -> void:
+	if fig:
+		fig.windup(id if not SkillData.is_support(id) else "support", time)
 
 
-## Schwung (42. Chat): Nahkampf-Angriffe setzen zum nächsten Gegner nach, der 3. Schlag springt weiter.
-## Gibt zurück, wie lange die Bewegung dauert (so lange wartet der Treffer).
-func lunge(id: String, stage: int) -> float:
-	if on_tower or not id in MELEE or _dash_time > 0.0:
-		return 0.0
-	var e: Node3D = combat.nearest_enemy(Config.combat_range)
-	if e == null:
+## Kette (42. Chat): zum Gegner nachsetzen (höchstens max_dist, bleibt Config.momentum_stop vor ihm stehen) oder mit
+## back = true von ihm wegspringen. Nutzt die Dash-Bewegung. Gibt zurück, wie lange sie dauert (so lange wartet der Treffer).
+func lunge(e: Node3D, max_dist: float, back := false) -> float:
+	if on_tower or e == null or not is_instance_valid(e) or _dash_time > 0.0:
 		return 0.0
 	var to := e.global_position - global_position
 	to.y = 0.0
-	var dist := minf(Config.momentum_leap if stage == 3 else Config.momentum_step, to.length() - Config.momentum_stop - e.hit_radius)
-	if stage == 3:
-		_hop_t = HOP
-	if dist <= 0.05:
+	var dist := max_dist if back else minf(max_dist, to.length() - Config.momentum_stop - e.hit_radius)
+	if dist <= 0.05 or to.length() < 0.1:
 		return 0.0
 	facing = to.normalized()
-	_dash_dir = facing
+	_dash_dir = -facing if back else facing
 	_dash_time = dist / Config.dash_speed
 	return _dash_time
-
-
-## Von combat.gd bei jedem Angriff: Nahkampf schlägt mit dem Schwert, alles andere hebt die Laterne.
-func anim_attack(id: String) -> void:
-	if not _bm_on or _bm == null:
-		return
-	if id in MELEE:
-		_bm.action("attack", 0.35)
-	else:
-		_bm.action("cast", 0.4)
 
 
 func try_dash() -> void:

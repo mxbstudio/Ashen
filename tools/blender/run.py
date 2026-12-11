@@ -2,13 +2,10 @@ import sys, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import importlib, lib
 from lib import *
-import held, lost, kiste
+import lost, kiste
 OUT = sys.argv[sys.argv.index("--")+1] if "--" in sys.argv else "out"
 which = sys.argv[-1].split(",")
 jobs = {
- "held_a": (held.held_a, dict(target=(0,0,1.0), dist=4.6)),
- "held_b": (held.held_b, dict(target=(0,0,1.05), dist=4.8)),
- "held_c": (held.held_c, dict(target=(0,0,1.0), dist=4.6)),
  "lost_a": (lost.lost_a, dict(target=(0,0,1.25), dist=6.2)),
  "lost_b": (lost.lost_b, dict(target=(0,0,1.25), dist=6.2)),
  "lost_c": (lost.lost_c, dict(target=(0,0,1.3), dist=6.4)),

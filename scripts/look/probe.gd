@@ -2,7 +2,7 @@
 ## Mauerstück aus Basaltsäulen, Boden aus Gras und Weg, freigestellte KI-Bilder auf Proxys (Hütte, Feuerstelle,
 ## Felsen, Geröll), Held mit Umrisslinie, Nachtlicht und Lagerfeuer. Im Web-Build über `?look` erreichbar.
 ## Bilder: tools/look/freistellen.py → assets/look/. Steuerung: tippen/klicken oder Pfeiltasten = Held läuft.
-## 42. Chat: Held = Gliederpuppe mit Skelett (Figur), Leertaste oder Knopf „Angriff“ = Schwerthiebe als Kette.
+## 42. Chat: Held = Gliederpuppe mit Skelett (Figur). Leertaste oder Knopf „Skill“ zeigt der Reihe nach die Skill-Animationen.
 extends Node3D
 
 const PITCH := -35.264
@@ -13,8 +13,7 @@ const COL_R := 0.85         # Säulen-Halbmesser (Mitte → Ecke)
 var cam: Camera3D
 var hero: Node3D
 var fig: Figur
-var _lunge := Vector3.ZERO           # Schwung: Nachsetzen (m/s), läuft kurz
-var _lunge_t := 0.0
+var _demo := 0                     # nächste Skill-Animation (Knopf)
 var goal := Vector3.ZERO
 var blockers: Array[Vector3] = []   # x, z = Mitte, y = Halbmesser: dort kommt der Held nicht hinein
 var fire_light: OmniLight3D
@@ -181,19 +180,9 @@ func _hero(pos: Vector3) -> void:
 	hero.position = pos
 	add_child(hero)
 	fig = Figur.make(hero)
-	var ol := ShaderMaterial.new()
-	ol.shader = preload("res://shaders/outline.gdshader")
-	for mi: MeshInstance3D in fig.root.find_children("*", "MeshInstance3D", true, false):
-		for i in mi.mesh.get_surface_count():
-			var mat := mi.mesh.surface_get_material(i).duplicate() as StandardMaterial3D
-			mat.albedo_color = Color(0.25, 0.23, 0.21) if i == 0 else mat.albedo_color.darkened(0.5)   # dunkle Puppe
-			mat.next_pass = ol
-			mi.set_surface_override_material(i, mat)
-	_sword()
-	fig.struck.connect(_on_struck)
 	goal = pos
 	var btn := Button.new()   # Knopf für Handy
-	btn.text = "Angriff"
+	btn.text = "Skill"
 	btn.add_theme_font_size_override("font_size", 40)
 	btn.anchor_left = 1.0
 	btn.anchor_top = 1.0
@@ -204,47 +193,22 @@ func _hero(pos: Vector3) -> void:
 	btn.offset_right = -40
 	btn.offset_bottom = -40
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.pressed.connect(fig.strike)
+	btn.pressed.connect(_skill)
 	var layer := CanvasLayer.new()
 	layer.add_child(btn)
 	add_child(layer)
 
 
-## Einfaches Schwert an der rechten Hand (Klinge entlang der Finger).
-func _sword() -> void:
-	var sk: Skeleton3D = fig.root.find_children("*", "Skeleton3D", true, false)[0]
-	var att := BoneAttachment3D.new()
-	att.bone_name = "hand_r"
-	sk.add_child(att)
-	var blade := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.05, 0.9, 0.012)
-	blade.mesh = bm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.55, 0.58, 0.6)
-	mat.metallic = 0.8
-	mat.roughness = 0.35
-	blade.material_override = mat
-	blade.position = SWORD_POS
-	blade.rotation_degrees = SWORD_ROT
-	att.add_child(blade)
-
-
-const SWORD_POS := Vector3(0.0, 0.55, 0.03)   # in Knochen-Koordinaten von hand_r
-const SWORD_ROT := Vector3.ZERO
-
-
-## Schwung: jeder Hieb setzt nach vorn nach, der dritte weiter.
-func _on_struck(stage: int) -> void:
-	goal = hero.position
-	var fwd := Vector3(sin(hero.rotation.y), 0, cos(hero.rotation.y))
-	_lunge_t = 0.15
-	_lunge = fwd * (2.2 if stage == 3 else 1.5) / _lunge_t
+## Nächste Skill-Animation zeigen (Ausholzeit 0,6 s).
+func _skill() -> void:
+	var ids := Figur.SKILLS.keys()
+	fig.windup(ids[_demo % ids.size()], 0.6)
+	_demo += 1
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
-		fig.strike()
+		_skill()
 	elif event is InputEventMouseButton and event.pressed:
 		var from := cam.project_ray_origin(event.position)
 		var dir := cam.project_ray_normal(event.position)
@@ -261,16 +225,12 @@ func _process(delta: float) -> void:
 	var to := goal - hero.position
 	to.y = 0
 	var speed := 0.0
-	if _lunge_t > 0.0:
-		_lunge_t -= delta
-		hero.position += _lunge * delta
-		_push_out(key)
-	elif to.length() > 0.1 and not fig.attacking():
+	if to.length() > 0.1:
 		speed = 4.0
 		hero.position += to.normalized() * minf(speed * delta, to.length())
 		_push_out(key)
 		hero.rotation.y = atan2(to.x, to.z)
-	fig.update(delta, speed)
+	fig.update(speed)
 	# Kamera folgt dem Helden, etwas zur Mauer versetzt. Hochformat: 16 m breit, Querformat: 15 m hoch
 	var vp := get_viewport().get_visible_rect().size
 	cam.keep_aspect = Camera3D.KEEP_WIDTH if vp.y >= vp.x else Camera3D.KEEP_HEIGHT

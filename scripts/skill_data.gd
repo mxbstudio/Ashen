@@ -157,6 +157,20 @@ const BRANCHES := {
 }
 
 
+## 42. Chat (Max): Kette – der vorige Skill verändert den nächsten. Art: N Nahkampf, F Fernkampf, R Rundum, S Segen.
+const KIND := {"sickle": "N", "scythe": "N", "rift": "N", "bow": "F", "ember": "F", "lance": "F", "hook": "F",
+		"bind": "F", "seeds": "F", "bell": "R", "purge": "R", "scream": "R", "ashstorm": "R"}
+## Übergang (vorige Art + nächste Art) → Name. Wirkung in combat.gd (perform/support) und skill_bar.current_cast_time.
+const TRANSITIONS := {"NN": "Nachsetzen", "NF": "Absprung", "NR": "Weiter Schwung", "NS": "Atemzug",
+		"FN": "Vorstoß", "FF": "Doppelschuss", "FR": "Fernwelle", "FS": "Weitruf",
+		"RN": "Sog", "RF": "Fächer", "RR": "Nachhall", "RS": "Segenskreis",
+		"SN": "Lichtklinge", "SF": "Gesegneter Schuss", "SR": "Schildwelle", "SS": "Doppelsegen"}
+
+
+static func kind(id: String) -> String:
+	return "S" if is_support(id) else KIND.get(id, "")
+
+
 static func is_attack(id: String) -> bool:
 	return DEFS.has(id) and DEFS[id]["type"] == ATTACK
 
