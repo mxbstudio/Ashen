@@ -160,6 +160,8 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
   Reste im Hütten-Puffer holt ein Helfer. Getestet headless: Steinbruch und Holzfäller tragen selbst, Speichern/Laden ohne Fehler.
 - **Karrenschuppen bleibt** (Max: „erstmal lassen“) – er hängt auch an den Lagerplätzen an den Fackeln draußen
   (Sammler legen dort ab) und am „Abladen“ des Helden.
+- **Heller (Max nach #314: „man erkennt alles nur sehr schwer“):** `brightness` 0,25 → 0,45, `darkness_day` 0,7 → 0,6,
+  `darkness_village` 0,55 → 0,45. Im Werte-Menü verstellte Werte bleiben vorrangig.
 - **Lücken:** Weit entfernte Gebäude produzieren weniger (der Arbeiter ist unterwegs). Verteidigung schwächer ohne
   Wachturm – nach Max' Test anpassen.
 

@@ -848,10 +848,10 @@ var sight_range := 24.0            # m – weiter weg sieht man nichts (auch kei
 # Dunkelheit (Wunsch Max, dreizehnter Chat): außerhalb des Lichts sieht man (fast) nichts – und schießt auch nicht darauf.
 var darkness := true               # Dunkelheits-Maske an (false = altes Bild; Sicht-Regeln gelten trotzdem)
 var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 = schwarz)
-var darkness_day := 0.7            # 20. Chat: wieder 0,7 (Max: „mach es wieder dunkler“, #201 zurück); so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
+var darkness_day := 0.6            # 39. Chat (Max: „heller“): 0,7 → 0,6. 20. Chat: wieder 0,7 (Max: „mach es wieder dunkler“, #201 zurück); so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
 var village_sight := true          # 16. Chat (Max): Sicht und Schatten auch im Dorf – dort so dunkel wie draußen, Blickfeld gilt (false = altes dämmriges Dorf)
-var darkness_village := 0.55       # höchstens so dunkel im Dorf hinter der Mauer
-var brightness := 0.25             # 33. Chat (Max: „zu dunkel“): hellt die Dunkelheit überall auf (0 = wie vorher, 1 = ganz weg) – nur Bild
+var darkness_village := 0.45       # höchstens so dunkel im Dorf hinter der Mauer (39. Chat: 0,55 → 0,45)
+var brightness := 0.45             # 39. Chat (Max: „heller“): 0,25 → 0,45. 33. Chat (Max: „zu dunkel“): hellt die Dunkelheit überall auf (0 = wie vorher, 1 = ganz weg) – nur Bild
 # Dunkelheits-Look (Wunsch Max, 19. Chat: nur Optik, rauchig-braun-schwarz) – je Baustein an/aus (bei Ruckeln am Handy aus)
 var look_smoke := true             # lebende Schwaden in der Dunkelheit
 var look_colors := true            # Lichtfarben je Lichtart: Kern gold, Mitte orange, Rand tiefrot
