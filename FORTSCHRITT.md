@@ -1,7 +1,7 @@
 # Aschen – Fortschritt
 
-**Stand (40. Chat, 11.12.): Diablo-Look, Schritt 1 – Foto-Boden** (Max: „Erst nur den Boden“): Erde und Steine von
-Poly Haven (CC0) mit Relief statt gemaltem Gras – Details unter „Diablo-Look (40. Chat)“.
+**Stand (40. Chat, 11.12.): Diablo-Look – Foto-Boden und 3D-Haus** (Erde und Steine von Poly Haven mit Relief; die
+Wohnhäuser sind jetzt echte 3D-Modelle mit Max' übermaltem Midjourney-Bild) – Details unter „Diablo-Look (40. Chat)“.
 39. Chat: **Aufgeräumt + Arbeiter tragen selbst** (Max' Liste: Erzgrube, Fischteich, Ruinen, Wachturm im
 Dorf und Wege malen gestrichen; Steinbruch von Anfang an; Baumenü scrollt weich; Angreifer nach Treffer normal sichtbar
 und angreifbar) – Details unter „Aufräumen und Transport (39. Chat)“. Davor im selben Chat: **Einzelstücke im neuen Look**
@@ -188,9 +188,17 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
 - Verglichen (Bilder im Projektordner `look/diablo/`): Waldboden (ambientCG Ground037), Erde + Steine, Moos + Steine
   (Poly Haven aerial_grass_rock). Max nahm „Erst nur den Boden“, Variante von Claude gewählt (2), Max testet.
 - **Befund:** Neben echter Erde wirken gemalte Feuerstelle/Hütten und die Platzhalter-Figuren fremder.
+- **3D-Modell übermalen (Max' Idee):** Freie Häuser waren nicht erreichbar (Poly Haven hat keine, andere Seiten gesperrt),
+  darum baut `tools/look/haus_3d.gd` ein Haus aus einfachen Formen (CSG → `assets/look/haus_3d.res`) und rendert eine
+  Ton-Vorlage im Spielwinkel (8 m breit). Max übermalt sie in Midjourney („Retexture“, Prompt im Thread),
+  Bild `docs/konzept/ki/9_haus_3d.png` → freigestellt `assets/look/haus_3d.png`. `LookProp.model` legt das Bild von
+  vorn aufs Modell (look_prop-Shader, `flatten` 0,25), echte Schatten, flacher Fleck darunter zeigt den gemalten Boden.
+  Gespiegelt = Modell x↔z getauscht. **Wohnhäuser (`hut.gd`) nutzen das jetzt** (Maßstab 0,65); die Probe-Szene
+  behält `huette.png`. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
-**Weiter mit dem Diablo-Look:** Max' Test des Foto-Bodens, dann Richtung wählen: **A)** gemalt bleibt (Gebäude/Figuren als
+**Weiter mit dem Diablo-Look:** Max' Test von Foto-Boden und 3D-Haus; wenn gut, weitere Gebäude/Feuerstelle nach
+demselben Weg (Form → Ton-Vorlage → Midjourney → LookProp.model). Sonst Richtung wählen: **A)** gemalt bleibt (Gebäude/Figuren als
 KI-Bilder im Mauer-Stil) oder **B)** echtes 3D (Claudes Empfehlung: Poly Haven, Fab-Gratispakete ohne „UE-only“, Mixamo).
 Nur CC0/kostenlos, Lizenz je Paket prüfen.
 Nebenbei offen: Balance ohne Wachturm, Nachtdunkelheit unter „Lesbar“ (Max testet).

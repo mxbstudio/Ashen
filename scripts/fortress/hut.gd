@@ -4,7 +4,8 @@
 ## ist es ein Fachwerkhaus (Stimmung +). Angelegt von fortress.add_homes().
 extends Node3D
 
-const W := 3.8                     # Breite des gemalten Hauses im Bild (m); Grundfläche ≈ 0,72 · W
+const W := 3.8                     # Maß des Hauses (m) für Tür, Bett und Garten
+const SCALE := 0.65                # 40. Chat: 3D-Haus (Sockel 4,3 × 3,3 m) auf diese Größe
 
 var built := true
 var residents: Array = []          # wer hier wohnt (Erwachsene, Kinder)
@@ -162,11 +163,13 @@ func update_label() -> void:
 		_label.text += " · Garten"
 
 
-## 39. Chat (Look-Prototyp): gemaltes Haus. Das Bild lässt sich nicht drehen: Die Tür zeigt (gespiegelt) nach
-## rechts vorn (+x) oder links vorn (+z), je nachdem, was näher am Blick zum Platz liegt. Fachwerk = etwas heller.
+## 40. Chat (Max): 3D-Haus mit Max' übermaltem Bild (LookProp.model). Das Bild lässt sich nicht drehen: Die Tür
+## zeigt (gespiegelt) nach links vorn (+z) oder rechts vorn (+x), je nachdem, was näher am Blick zum Platz liegt.
+## Fachwerk = etwas heller.
 func _build_visual() -> void:
 	if _house:
 		_house.queue_free()
-	_house = LookProp.make("huette", W, face.z > face.x,
-			Color(1.0, 0.95, 0.85) if fine else Color(0.85, 0.85, 0.85))
+	_house = LookProp.model("haus_3d", preload("res://assets/look/haus_3d.res"), 8.0, Vector2(0.5, 0.714),
+			face.x > face.z, Color(1.0, 0.95, 0.85) if fine else Color(0.85, 0.85, 0.85))
+	_house.basis = _house.basis.scaled(Vector3.ONE * SCALE)
 	add_child(_house)
