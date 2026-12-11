@@ -215,7 +215,7 @@ Ställe: Pferch wächst wie `pen_size` (1,8/2,6/3,3). Bildbreite Stufe 2–3 = S
 Kirche 14 m). 28 baubare Gebäude × 3 + Brunnen + Feuerstelle = **86 Vorlagen**, Seite mit Bild + Prompt je Vorlage:
 https://claude.ai/artifact/Qw1YZcGEgVRhfAc8zhTFZC (Bilder auch im Projektordner `look/vorlagen_stufen/` + ZIP).
 Mesh-`.res` schreibt das Werkzeug nur noch, wenn Max' Bild `assets/look/3d/<name>.png` da ist.
-**Eingebaut (Build #331): alle Gebäude außer Karrenschuppen, Friedhof, Fischerhütte** (fehlen noch von Max), dazu
+**Eingebaut (Build #332): alle Gebäude außer Karrenschuppen, Friedhof, Fischerhütte** (fehlen noch von Max), dazu
 Brunnen der Wohnwabe und die Feuerstelle (`fire.gd`, Modell 4 m). Max malt jetzt je Gebäude ein Dreierbild (Vorlagen
 nebeneinander, `--ar 3:1`, Seite https://claude.ai/artifact/Qw1YZcGEgVRhfAc8zhTFZC). Originale `docs/konzept/ki/3d/`
 (`<name>_stufen.png`; bei der Gerberei ein eingemalter „DIABLO“-Schriftzug weiß übermalt), freistellen:
