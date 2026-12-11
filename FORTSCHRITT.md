@@ -215,11 +215,11 @@ Ställe: Pferch wächst wie `pen_size` (1,8/2,6/3,3). Bildbreite Stufe 2–3 = S
 Kirche 14 m). 28 baubare Gebäude × 3 + Brunnen + Feuerstelle = **86 Vorlagen**, Seite mit Bild + Prompt je Vorlage:
 https://claude.ai/artifact/Qw1YZcGEgVRhfAc8zhTFZC (Bilder auch im Projektordner `look/vorlagen_stufen/` + ZIP).
 Mesh-`.res` schreibt das Werkzeug nur noch, wenn Max' Bild `assets/look/3d/<name>.png` da ist.
-**Eingebaut: Kochstelle (#327), Holzfällerhütte (#328), Sammlerhütte.** Max' Bilder: Originale `docs/konzept/ki/3d/`, freistellen mit
+**Eingebaut: Kochstelle (#327), Holzfällerhütte (#328), Sammlerhütte (#329), Vorratslager.** Max' Bilder: Originale `docs/konzept/ki/3d/`, freistellen mit
 `python3 tools/look/freistellen.py <name> <name>_2 <name>_3` (entfernt den eingemalten Schlagschatten, heller Staub am
 Rand läuft aus): `building.LOOK_3D` (Art → Modellname) + `_look_model()`, Stufe 2–3
 bringen Gasthaus-Anbau und Ausstattung im Bild mit (keine Deko-Stücke ringsum, `_make_inn` gestrichen), Anbau hat
-eigene Kollision, Schild höher (4,6 m). Weitere Gebäude: Bild nach `assets/look/3d/<name>[_2|_3].png`, Werkzeug für die `.res` laufen
+eigene Kollision, Schild höher (5,6 m). Weitere Gebäude: Bild nach `assets/look/3d/<name>[_2|_3].png`, Werkzeug für die `.res` laufen
 lassen, Art in `LOOK_3D` eintragen. **Nächster Schritt:** Max' übrige Bilder einbauen (`building.gd` → `LookProp.model` je Stufe, Deko-Stücke um die Wabe dann
 weglassen, Kollision wie `hut.gd`). Trümmerhof, Pilzkeller, Gasthaus, Schmiede sind nicht baubar (keine Stufen).
 Nebenbei offen: Balance ohne Wachturm, Nachtdunkelheit unter „Lesbar“ (Max testet).

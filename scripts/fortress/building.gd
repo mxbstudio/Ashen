@@ -314,7 +314,8 @@ static func kind_inputs(k: String) -> Array:
 ## 41. Chat: Gebäude mit Max' übermaltem Bild je Stufe (tools/look/modelle_3d.gd → assets/look/3d/<name>[_<stufe>]).
 ## Bild und Modell bringen Anbau und Ausstattung der Stufe selbst mit (keine Deko-Stücke ringsum). Wie bei den
 ## Wohnhäusern lässt sich das Bild nicht drehen: Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt.
-const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gatherer": "sammler"}
+const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gatherer": "sammler",
+		"storehouse": "vorratslager"}
 
 
 func _look_model() -> void:
@@ -996,7 +997,7 @@ func _update_label() -> void:
 		for g in my_recipe()["in"]:
 			have.append("%s %d" % ["Mehl" if g == "mehl" else Goods.name_of(g), int(input.get(g, 0.0))])
 		t += "\nda: " + " · ".join(have)
-	_set_label(t, 9.4 if kind == "church" else 4.6 if kind == "outpost" or LOOK_3D.has(kind) \
+	_set_label(t, 9.4 if kind == "church" else 5.6 if LOOK_3D.has(kind) else 4.6 if kind == "outpost" \
 			else (1.4 if kind == "garden" else 3.2))
 
 
