@@ -52,8 +52,10 @@ func _build() -> void:
 	body.add_child(shape)
 	add_child(body)
 
-	# Feuerstelle als gemaltes Bild (39. Chat, Look-Prototyp), Flamme gemalt mit Rauschen in harten Farbstufen
-	add_child(LookProp.make("feuerstelle", 3.0, false, Color(0.85, 0.85, 0.85), false))   # das Feuer ist selbst das Licht
+	# Feuerstelle: 3D-Modell mit Max' gemaltem Bild (41. Chat, Bild 4 m breit, Mitte 0,6 m hoch), Flamme gemalt mit
+	# Rauschen in harten Farbstufen
+	add_child(LookProp.model("3d/feuerstelle", load("res://assets/look/3d/feuerstelle.res"), 4.0,
+			Vector2(0.5, 0.5 + 0.6 * LookProp.CAM.y.y / 4.0)))
 	var flame_mat := ShaderMaterial.new()
 	flame_mat.shader = preload("res://shaders/look_flame.gdshader")
 	flame_mat.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))

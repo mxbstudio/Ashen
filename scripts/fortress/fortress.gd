@@ -3423,7 +3423,7 @@ func _troop_arrives(i: int) -> void:
 # --- Vieh (Etappe 7 der Mauer) -------------------------------------------------------------
 ## Alle Tiere stehen in herd. Ställe nehmen so viele auf, wie Platz ist (house_animals), der Rest grast im Hain:
 ## ohne Stall geben sie nichts und vermehren sich nicht. Im Stall (28. Chat): kein Futter nötig; überzählige Tiere
-## schlachtet der Stall selbst (Fleisch, Häute). Schlachten im Lager-Menü geht weiterhin.
+## (auch Junge eines vollen Stalls) schlachtet der Stall selbst (Fleisch, Häute). Schlachten im Lager-Menü geht weiterhin.
 
 const ANIMAL_NAMES := {"ochse": ["Ochse", "Ochsen"], "kuh": ["Kuh", "Kühe"], "schwein": ["Schwein", "Schweine"],
 		"huhn": ["Huhn", "Hühner"], "schaf": ["Schaf", "Schafe"]}
@@ -3546,14 +3546,15 @@ func slaughter(sp: String) -> bool:
 	return true
 
 
-## Nachts: satte Tiere im Stall bekommen manchmal Nachwuchs (wenn Platz ist).
+## Nachts: satte Tiere im Stall bekommen manchmal Nachwuchs (Hühner nur, wenn Platz ist).
 func _night_breeding() -> void:
 	var born := []
 	for b in buildings:
 		if not b.is_stall() or not b.built or not b.fed:
 			continue
-		var free: int = b.stall_room() - b.animal_count()
-		if free <= 0:
+		# 41. Chat (Max): auch volle Ställe bekommen Junge – der Stall schlachtet sie (Fleisch, Häute). Hühner nicht
+		# (werden nie geschlachtet), und nur, solange kein überzähliges Tier mehr auf den Schlachter wartet.
+		if b.stall_room() <= b.animal_count() and (b.kind == "henhouse" or butcher_pick(b.kind) != ""):
 			continue
 		var a: Dictionary = b.animals
 		match b.kind:
