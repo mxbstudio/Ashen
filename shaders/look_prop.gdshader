@@ -12,16 +12,20 @@ uniform vec3 cam_right = vec3(0.7071, 0.0, -0.7071);
 uniform vec3 cam_up = vec3(-0.4082, 0.8165, -0.4082);
 uniform float flatten = 0.6;            // 0 = Licht folgt den Proxy-Flächen, 1 = wie ein flaches Bild
 uniform float lift = 0.0;              // Abstand Proxy-Mitte → Fuß
-uniform float tint = 0.85;              // gemalte Helligkeit dämpfen, das Licht kommt aus Godot
+uniform vec3 tint = vec3(0.85);         // gemalte Farbe dämpfen/tönen, das Licht kommt aus Godot
+uniform float flip = 1.0;               // -1 = Bild gespiegelt (39. Chat: Hütten-Tür nach links oder rechts)
 
 varying vec3 rel;
+varying float k;
 
 void vertex() {
-	rel = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - NODE_POSITION_WORLD + vec3(0.0, lift, 0.0);
+	k = length(MODEL_MATRIX[0].xyz);    // skalierte Node (Felsen schrumpft beim Abbau) → Bild schrumpft mit
+	rel = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - NODE_POSITION_WORLD + vec3(0.0, lift * k, 0.0);
 }
 
 void fragment() {
-	vec2 uv = vec2(dot(rel, cam_right) / width_m, -dot(rel, cam_up) / (width_m * aspect)) + anchor;
+	float w = width_m * k;
+	vec2 uv = vec2(flip * dot(rel, cam_right) / w, -dot(rel, cam_up) / (w * aspect)) + anchor;
 	vec4 c = texture(tex, uv);
 	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) c.a = 0.0;
 	if (c.a < 0.5) discard;

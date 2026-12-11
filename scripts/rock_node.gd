@@ -11,7 +11,7 @@ var ore := false                   # 22. Chat: Erzader (Graue Klippen) – rostf
 var radius := 1.0                  # Größe (für Aussehen und Kollision)
 var amount := 0
 var _regrow := 0.0
-var _mesh: MeshInstance3D
+var _mesh: Node3D
 var _shape: CollisionShape3D
 var _label: Label3D
 var _label_t := 0.0
@@ -20,17 +20,7 @@ var _label_t := 0.0
 func _ready() -> void:
 	add_to_group("rocks")
 	amount = Config.rock_stone
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.45, 0.3, 0.24) if ore else Color(0.36, 0.34, 0.34)
-	_mesh = MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = radius
-	sphere.height = radius * 1.4
-	sphere.radial_segments = 8
-	sphere.rings = 4
-	_mesh.mesh = sphere
-	_mesh.material_override = mat
-	_mesh.position.y = radius * 0.3
+	_mesh = LookProp.rock(position, radius, ore)   # 39. Chat: gemaltes Bild statt grauer Kugel
 	add_child(_mesh)
 	var body := StaticBody3D.new()
 	_shape = CollisionShape3D.new()

@@ -1,7 +1,7 @@
 # Aschen – Fortschritt
 
-**Stand (38. Chat, 10.12.): Boden im neuen Look** (Gras im Grün der KI-Textur, Erde ums Feuer, Schotter am Klippenfuß) – Details
-unter „Boden im neuen Look (38. Chat)“.
+**Stand (39. Chat, 11.12.): Einzelstücke im neuen Look** (Hütten, Feuerstelle, Felsen als gemalte KI-Bilder) – Details
+unter „Einzelstücke (39. Chat)“. 38. Chat: **Boden im neuen Look** (Gras im Grün der KI-Textur, Erde ums Feuer, Schotter am Klippenfuß).
 37. Chat: **Die große Mauer ist eine Basalt-Klippe** (100 m, unregelmäßige Säulen, Wehrgang
 gestrichen, Schützensteg über dem Tor) – Details unten unter „Basalt-Klippe (37. Chat)“. Von Max getestet (#301/#302:
 „begeistert“), dazu Angreifer kurz sichtbar und Holz-Reserve 10.
@@ -113,11 +113,24 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
   und der Weg-Linienzug der Probe-Szene (dort jetzt Erde ums Feuer).
 - Wege (`paths.gdshader`): Kies kühler grau, Trampelpfad dunkle Erde statt Rotbraun und voll deckend (sonst im Ocker unsichtbar). Waben-Linien im Baumenü bleiben gut
   lesbar (Testbilder), unverändert.
-- **Lücken:** Leistung am Handy erst im Web-Build prüfen. Hütten, Feuerstelle, Felsen noch im alten Look.
+- **Lücken:** Leistung am Handy erst im Web-Build prüfen.
+
+### Einzelstücke (39. Chat)
+- **Baustein `LookProp`** (`scripts/look/look_prop.gd`, aus `probe._prop` herausgezogen, Probe-Szene nutzt ihn mit):
+  `make(bild, breite_m, flip, tint)` gibt einen Knoten am Fuß mit der Bild-Kiste zurück; Materialien werden je Bild
+  geteilt. Shader `look_prop`: Skalierung der Node verkleinert das Bild mit, `flip` spiegelt, `tint` ist jetzt eine Farbe.
+- **Feuerstelle** (`fire.gd`): Bild 3 m statt Steinkreis und Scheiten; Flamme = 2 gemalte Billboards (`look_flame`,
+  behält jetzt die Skalierung) statt Kegeln. Licht, Flackern, Omen, Ring unverändert.
+- **Felsen** (`rock_node.gd`, Deko-Felsen `world._make_rock`): `LookProp.rock` wählt eins der 6 Felsbrocken-Bilder fest nach
+  Ort (gleich nach Laden), Breite 2,3 × Halbmesser, jedes zweite gespiegelt; **Erzader rostrot** getönt; schrumpft beim Abbau.
+- **Hütten der Wohnwabe** (`hut.gd`): Bild 2,6 m, **Tür nach rechts oder links vorn** (gespiegelt, je nach Blick zum
+  Platz); **Fachwerk = dasselbe Bild etwas heller**. Garten bleibt im alten Look.
+- **Lücken:** Hütten südlich vom Brunnen zeigen die Tür zur Kamera statt zum Platz (Rückseiten-Bild per Midjourney
+  später); kein eigenes Fachwerk-Bild; alle anderen Gebäude noch Klötze; Leistung am Handy im Web-Build prüfen.
 
 ## Nächster Chat
-**Geplant für den 39. Chat: Einzelstücke im neuen Look** (Hütte, Feuerstelle, Felsen als KI-Bilder auf Proxys, wie in
-der Probe-Szene mit `shaders/look_prop.gdshader`). Vorher Max' Test des Bodens (38. Chat) abwarten. Nebenbei offen: Balance der
+**Geplant für den 40. Chat:** nach Max' Test der Einzelstücke weitere Gebäude im neuen Look (welche zuerst, mit Max
+abstimmen; braucht neue KI-Bilder). Nebenbei offen: Balance der
 Anstürme (Steg 2–8 Plätze statt Wehrgang, Turm schießt nicht mehr hinaus) – nach weiteren Tests.
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.

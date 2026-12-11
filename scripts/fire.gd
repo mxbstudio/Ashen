@@ -52,53 +52,20 @@ func _build() -> void:
 	body.add_child(shape)
 	add_child(body)
 
-	# Steinkreis
-	var stone_mat := StandardMaterial3D.new()
-	stone_mat.albedo_color = Color(0.3, 0.28, 0.27)
-	for i in 8:
-		var stone := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.45, 0.3, 0.35)
-		stone.mesh = bm
-		stone.material_override = stone_mat
-		var a := TAU * i / 8.0
-		stone.position = Vector3(cos(a) * 1.0, 0.15, sin(a) * 1.0)
-		stone.rotation.y = -a
-		add_child(stone)
-
-	# Holzscheite
-	var wood_mat := StandardMaterial3D.new()
-	wood_mat.albedo_color = Color(0.25, 0.15, 0.1)
-	for i in 3:
-		var wood_log := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.12
-		cm.bottom_radius = 0.12
-		cm.height = 1.3
-		cm.radial_segments = 6
-		wood_log.mesh = cm
-		wood_log.material_override = wood_mat
-		wood_log.rotation = Vector3(PI / 2.0, i * PI / 3.0, 0)
-		wood_log.position.y = 0.2
-		add_child(wood_log)
-
-	# Flammen: leuchtende Kegel, die tanzen
-	var flame_mat := StandardMaterial3D.new()
-	flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	flame_mat.albedo_color = Color(1.0, 0.55, 0.15)
-	var core_mat := StandardMaterial3D.new()
-	core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	core_mat.albedo_color = Color(1.0, 0.85, 0.4)
-	for i in 3:
+	# Feuerstelle als gemaltes Bild (39. Chat, Look-Prototyp), Flamme gemalt mit Rauschen in harten Farbstufen
+	add_child(LookProp.make("feuerstelle", 3.0))
+	var flame_mat := ShaderMaterial.new()
+	flame_mat.shader = preload("res://shaders/look_flame.gdshader")
+	flame_mat.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
+	for i in 2:
+		var q := QuadMesh.new()
+		q.size = Vector2(1.3, 1.7) * (1.0 - i * 0.3)
+		q.center_offset.y = q.size.y * 0.5          # Fuß unten, damit die Flamme nach oben wächst
 		var flame := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.35 if i == 0 else 0.22
-		cone.height = 1.3 if i == 0 else 0.8
-		cone.radial_segments = 6
-		flame.mesh = cone
-		flame.material_override = flame_mat if i == 0 else core_mat
-		flame.position = Vector3((i - 1) * 0.18, 0.2 + cone.height / 2.0, 0)
+		flame.mesh = q
+		flame.material_override = flame_mat
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		flame.position = Vector3((i - 0.5) * 0.25, 0.25, 0) + LookProp.CAM.z * 1.1   # vor das Bild
 		add_child(flame)
 		_flames.append(flame)
 
@@ -149,5 +116,4 @@ func _process(delta: float) -> void:
 	_light.omni_range = r * 1.2 * (1.0 + flicker * 0.3)
 	for i in _flames.size():
 		var f := _flames[i]
-		f.scale = Vector3(size_k, size_k * (1.0 + sin(_t * (9.0 + i * 3.0) + i) * 0.18 + flicker), size_k)
-		f.rotation.y += delta * (1.5 + i)
+		f.scale = Vector3(size_k, size_k * (1.0 + sin(_t * (9.0 + i * 3.0) + i) * 0.12 + flicker * 0.5), size_k)

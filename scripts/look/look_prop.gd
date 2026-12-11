@@ -1,0 +1,51 @@
+## Gemaltes Einzelstück (Look-Prototyp, 36./39. Chat): KI-Bild aus assets/look auf einer Kiste, "Project from View"
+## in Echtzeit (shaders/look_prop.gdshader). Die Kiste deckt die Zeichnung aus Kamerasicht genau ab und liefert
+## Verdeckung und Licht. Gibt einen Knoten am Fuß zurück; skaliert man ihn, schrumpft das Bild mit.
+class_name LookProp
+
+## Kamerawinkel wie camera_rig (PITCH_DEG, YAW_DEG) – die Bilder sind in genau diesem Winkel gemalt.
+static var CAM := Basis.from_euler(Vector3(deg_to_rad(-35.264), deg_to_rad(45.0), 0.0))
+static var _mats := {}
+
+
+## w = Bildbreite in Metern. flip spiegelt das Bild, tint tönt es (Erzader, Fachwerk).
+static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85, 0.85)) -> Node3D:
+	var key := "%s|%s|%s|%s" % [file, w, flip, tint]
+	var m: ShaderMaterial = _mats.get(key)
+	var tex: Texture2D = load("res://assets/look/%s.png" % file)
+	var aspect := float(tex.get_height()) / tex.get_width()
+	var up := CAM.y
+	var s := w * 0.72                                 # Grundfläche: Breite im Bild = s · √2
+	var below := -up.dot(Vector3(s, 0, s) * 0.5)      # so weit reicht die vordere Ecke im Bild nach unten
+	var anchor := Vector2(0.5, 1.0 - below / (w * aspect))
+	var h := maxf(0.2, (anchor.y * w * aspect - up.dot(Vector3(-s, 0, -s) * 0.5)) / up.y)
+	if m == null:
+		m = ShaderMaterial.new()
+		m.shader = preload("res://shaders/look_prop.gdshader")
+		m.set_shader_parameter("tex", tex)
+		m.set_shader_parameter("width_m", w)
+		m.set_shader_parameter("aspect", aspect)
+		m.set_shader_parameter("anchor", anchor)
+		m.set_shader_parameter("cam_right", CAM.x)
+		m.set_shader_parameter("cam_up", up)
+		m.set_shader_parameter("lift", h * 0.5)
+		m.set_shader_parameter("flip", -1.0 if flip else 1.0)
+		m.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+		_mats[key] = m
+	var box := BoxMesh.new()
+	box.size = Vector3(s, h, s)
+	var mi := MeshInstance3D.new()
+	mi.mesh = box
+	mi.material_override = m
+	mi.position.y = h * 0.5
+	# Die Zeichnung hat ihre Schatten schon; Kisten-Schatten sähen zufällig aus.
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var root := Node3D.new()
+	root.add_child(mi)
+	return root
+
+
+## Felsbrocken (39. Chat): eins der 6 Bilder, an der Stelle fest ausgewürfelt (gleich nach Laden). r = Halbmesser.
+static func rock(pos: Vector3, r: float, ore := false) -> Node3D:
+	var n := posmod(int(floorf(pos.x * 7.0 + pos.z * 13.0)), 6) + 1
+	return make("7_felsbrocken_%d" % n, r * 2.3, n % 2 == 0, Color(1.0, 0.66, 0.5) if ore else Color(0.85, 0.85, 0.85))
