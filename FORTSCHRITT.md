@@ -156,8 +156,8 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
   dem Lager am nächsten ist (meist gleich nach dem Abliefern). Freie Bewohner tragen nur noch **Baumaterial**, Pfeile und
   Ausrüstung von Gefallenen. **`carrier_load` 4 → 6.** Ruht ein Gebäude ohne Arbeiter, springt wie bisher ein anderer
   ein (`_resting_carrier`). Getestet headless: Steinbruch und Holzfäller tragen selbst, Speichern/Laden ohne Fehler.
-- **Offen: Karrenschuppen.** Auf der Karte „fällt weg“ – er hängt aber auch an den Lagerplätzen an den Fackeln draußen
-  (Sammler legen dort ab) und am „Abladen“ des Helden. Vorerst behalten, Max fragen.
+- **Karrenschuppen bleibt** (Max: „erstmal lassen“) – er hängt auch an den Lagerplätzen an den Fackeln draußen
+  (Sammler legen dort ab) und am „Abladen“ des Helden.
 - **Lücken:** Weit entfernte Gebäude produzieren weniger (der Arbeiter ist unterwegs). Verteidigung schwächer ohne
   Wachturm – nach Max' Test anpassen.
 
