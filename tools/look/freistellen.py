@@ -81,10 +81,11 @@ def sheet(name, min_px=4000):
         save(a[y0:y1, x0:x1], part, f"{name}_{k}", (round((x1 - x0) * f), round((y1 - y0) * f)))
 
 
-def model_image(name):
+def model_image(name, img=None):
     """41. Chat: Max' Midjourney-Bild eines 3D-Modells (docs/konzept/ki/3d/<name>.png) → assets/look/3d/<name>.png.
     Strenger Schwellwert nimmt den eingemalten Schlagschatten mit, heller Staub am Rand läuft weich aus."""
-    a = np.asarray(Image.open(os.path.join(SRC, "3d", name + ".png")).convert("RGB").resize((1024, 1024), Image.LANCZOS)) / 255.0
+    img = img or Image.open(os.path.join(SRC, "3d", name + ".png"))
+    a = np.asarray(img.convert("RGB").resize((1024, 1024), Image.LANCZOS)) / 255.0
     alpha = cutout(a.copy(), 0.55, 0.08)
     h, s, v = hsv(a)
     pale = (v > 0.62) & (s < 0.22)
@@ -95,10 +96,21 @@ def model_image(name):
             os.path.join(DST, "3d", name + ".png"), optimize=True)
 
 
+def model_sheet(sheet, names):
+    """Max malt alle Stufen auf ein Bild (Vorlagen nebeneinander) → in gleich breite Teile schneiden."""
+    img = Image.open(os.path.join(SRC, "3d", sheet + ".png"))
+    w = img.width / len(names)
+    for i, n in enumerate(names):
+        model_image(n, img.crop((round(i * w), 0, round((i + 1) * w), img.height)))
+
+
 def main():
-    if len(sys.argv) > 1:   # python3 tools/look/freistellen.py kochstelle kochstelle_2 …
-        for name in sys.argv[1:]:
-            model_image(name)
+    if len(sys.argv) > 1:   # … kochstelle kochstelle_2 …  oder Blatt: kirche_stufen=kirche,kirche_2,kirche_3
+        for arg in sys.argv[1:]:
+            if "=" in arg:
+                model_sheet(arg.split("=")[0], arg.split("=")[1].split(","))
+            else:
+                model_image(arg)
         return
     os.makedirs(DST, exist_ok=True)
     # Texturen: Licht raus, 512 px reichen im Spielabstand (Web-Download klein halten)

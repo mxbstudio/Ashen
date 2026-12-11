@@ -312,25 +312,45 @@ static func kind_inputs(k: String) -> Array:
 
 
 ## 41. Chat: Gebäude mit Max' übermaltem Bild je Stufe (tools/look/modelle_3d.gd → assets/look/3d/<name>[_<stufe>]).
-## Bild und Modell bringen Anbau und Ausstattung der Stufe selbst mit (keine Deko-Stücke ringsum). Wie bei den
-## Wohnhäusern lässt sich das Bild nicht drehen: Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt.
+## Das Bild bringt Anbau und Ausstattung der Stufe selbst mit: die Klötze (Haus, Anbauten, Deko ringsum) werden gebaut
+## wie bisher (Kollision, Licht, Felder bleiben) und dann gegen das Modell getauscht. Wie bei den Wohnhäusern lässt sich
+## das Bild nicht drehen: Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt (Ställe und Kirche
+## nicht, ihr Grundriss ist nicht quadratisch).
 const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gatherer": "sammler",
-		"storehouse": "vorratslager"}
+		"storehouse": "vorratslager", "church": "kirche", "guardhouse": "wachstube", "brewery": "brauerei",
+		"bakery": "baeckerei", "infirmary": "heilerstube", "herbgarden": "kraeutergarten", "workshop": "werkstatt",
+		"sawmill": "zimmerei", "smelter": "rennofen", "mine": "eisenmine", "charcoal": "koehlerei",
+		"tannery": "gerberei", "orchard": "obstgarten", "festground": "festplatz", "outpost": "wachturm",
+		"sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
+		"farm": "hof", "quarry": "steinbruch", "house": "brunnen"}
+## Bildbreite (m) und -mitte wie MODELS in modelle_3d.gd (sonst 8 m, Mitte (0,3; 2,4; 0,3)); Stufen 2–3 sind 2 m breiter.
+const LOOK_SIZE := {"church": [12.0, Vector3(0, 4.0, 0)], "outpost": [8.0, Vector3(0.2, 3.0, 0.2)],
+		"house": [5.0, Vector3(0, 1.2, 0)]}
 
 
 func _look_model() -> void:
-	var l := clampi(level, 1, MAX_LEVEL)
+	for c in _house.get_children():   # Klötze weg, Kollision, Licht und Felder ("keep") bleiben
+		if not (c.has_meta("keep") or c is CollisionObject3D or c is Light3D) \
+				and c.find_children("*", "CollisionObject3D", true, false).is_empty() \
+				and c.find_children("*", "Light3D", true, false).is_empty():
+			c.free()
+	_sails = null
+	_outpost_flame = null
+	var l := 1 if kind == "house" else clampi(level, 1, MAX_LEVEL)   # Wohnwabe: Stufen = mehr Häuser, Brunnen bleibt
 	var file: String = LOOK_3D[kind] + ("_%d" % l if l > 1 else "")
+	var sz: Array = LOOK_SIZE.get(kind, [8.0, Vector3(0.3, 2.4, 0.3)])
+	var w: float = sz[0] + (2.0 if l > 1 else 0.0)
+	var c: Vector3 = sz[1]
 	var d := -global_position
-	var flip := d.x > d.z
-	_house.add_child(LookProp.model("3d/" + file, load("res://assets/look/3d/%s.res" % file), 8.0 if l == 1 else 10.0,
-			Vector2(0.5, 0.714 if l == 1 else 0.671), flip))
-	if l > 1:   # Anbau links (bzw. hinten, wenn gespiegelt) ist auch fest
+	var flip := d.x > d.z and not is_stall() and kind != "church"
+	_house.add_child(LookProp.model("3d/" + file, load("res://assets/look/3d/%s.res" % file), w,
+			Vector2(0.5 - c.dot(LookProp.CAM.x) / w, 0.5 + c.dot(LookProp.CAM.y) / w), flip))
+	if l > 1 and not is_stall():   # Anbau links (bzw. hinten, wenn gespiegelt; Kirche: Querschiff rechts) ist fest
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(2.0, 3.0, 2.4)
+		box.size = Vector3(3.0, 3.0, 2.8) if kind == "church" else Vector3(2.0, 3.0, 2.4)
 		shape.shape = box
-		var p := Vector3(-2.7, 1.5, -0.5)
+		var p := Vector3(3.3, 1.5, -0.9) if kind == "church" else Vector3(-2.7, 1.5, -0.5)
 		shape.position = Vector3(p.z, p.y, p.x) if flip else p
 		if flip:
 			box.size = Vector3(box.size.z, box.size.y, box.size.x)
@@ -997,7 +1017,7 @@ func _update_label() -> void:
 		for g in my_recipe()["in"]:
 			have.append("%s %d" % ["Mehl" if g == "mehl" else Goods.name_of(g), int(input.get(g, 0.0))])
 		t += "\nda: " + " · ".join(have)
-	_set_label(t, 9.4 if kind == "church" else 5.6 if LOOK_3D.has(kind) else 4.6 if kind == "outpost" \
+	_set_label(t, 9.4 if kind == "church" else 5.6 if LOOK_3D.has(kind) and kind != "house" else 4.6 if kind == "outpost" \
 			else (1.4 if kind == "garden" else 3.2))
 
 
@@ -1073,6 +1093,8 @@ func _build_house() -> void:
 	if kind == "bakery" and level >= 2:
 		_make_mill()    # 29. Chat: Mühle an der Bäckerei
 	_build_deco()
+	if LOOK_3D.has(kind):
+		_look_model()
 	MeshMerge.merge(_house, _crops + ([_outpost_flame] if _outpost_flame else []))
 
 
@@ -1143,11 +1165,8 @@ func _build_main() -> void:
 		_build_well(wall, roof)
 		return
 	else:
-		if LOOK_3D.has(kind):
-			_look_model()
-		else:
-			_add_box(Vector3(3.4, 2.0, 3.0), Vector3(0, 1.0, 0), wall)
-			_add_box(Vector3(3.8, 0.3, 3.4), Vector3(0, 2.2, 0), roof)
+		_add_box(Vector3(3.4, 2.0, 3.0), Vector3(0, 1.0, 0), wall)
+		_add_box(Vector3(3.8, 0.3, 3.4), Vector3(0, 2.2, 0), roof)
 		if kind == "bakery" or kind == "smithy":
 			# Backofen (Kuppel aus Stein) bzw. Esse mit Glut und Amboss, dazu ein Schornstein
 			var stone := StandardMaterial3D.new()
@@ -1247,12 +1266,14 @@ func _build_farm(wall: Material, roof: Material) -> void:
 		w.material_override = soil
 		w.position.y = 0.03
 		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		w.set_meta("keep", true)   # Felder bleiben neben dem gemalten Hof (_look_model)
 		_house.add_child(w)
 		var a := deg_to_rad(30.0 + 60.0 * s)
 		var d := Vector3(cos(a), 0, sin(a))
 		var t1 := Config.hex_radius * sqrt(3.0) / 2.0 - Config.hex_road_width / 2.0 - 0.15
 		for k in [-1, 1]:
-			_add_box(Vector3(0.1, 0.6, 0.1), d * t1 + Vector3(-d.z, 0, d.x) * t1 * tan(PI / 6.0) * k + Vector3(0, 0.3, 0), stake)
+			_add_box(Vector3(0.1, 0.6, 0.1), d * t1 + Vector3(-d.z, 0, d.x) * t1 * tan(PI / 6.0) * k + Vector3(0, 0.3, 0),
+					stake).set_meta("keep", true)
 	_crop_mats.clear()
 	var cols := [Color(0.35, 0.6, 0.25), Color(0.85, 0.72, 0.3)]
 	for c in cols:   # wächst, reif
@@ -1268,6 +1289,7 @@ func _build_farm(wall: Material, roof: Material) -> void:
 		m.position = _cell_local(i)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.visible = false
+		m.set_meta("keep", true)
 		_house.add_child(m)
 		_crops.append(m)
 	_update_crops()
