@@ -47,8 +47,8 @@ void fragment() {
 	vec3 gravel = mix(vec3(0.27, 0.28, 0.27), vec3(0.44, 0.44, 0.42), g1) * (0.8 + 0.3 * g2);   // 38. Chat: kühler zum blaugrünen Gras
 	float paved = smoothstep(0.4, 0.6, m.b);
 	stone = mix(gravel, stone, paved);
-	vec3 dirt = vec3(0.27, 0.23, 0.18) * (0.85 + 0.3 * n);   // 38. Chat: dunkle Erde statt Rotbraun
+	vec3 dirt = vec3(0.17, 0.15, 0.13) * (0.85 + 0.3 * n);   // 38. Chat: dunkle Erde, hebt sich vom Ocker-Gras ab
 	ALBEDO = mix(dirt, stone, road);
-	ALPHA = max(road, trample * 0.75);
+	ALPHA = max(road, trample);   // 38. Chat: voll deckend, sonst geht der Pfad im Ocker-Gras unter
 	EMISSION = ALBEDO * road * highlight * 0.9;
 }

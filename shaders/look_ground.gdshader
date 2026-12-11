@@ -8,8 +8,8 @@ uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D dirt_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float tile_m = 7.0;
-uniform float grass_sat = 0.06;   // 38. Chat (Max, zweimal): weniger satt …
-uniform vec3 grass_tint : source_color = vec3(0.78, 0.76, 0.64);   // … matter und gelblich statt blaugrün (sonst zu nah am Basalt)
+uniform float grass_sat = 0.05;   // 38. Chat (Max, dreimal): kaum eigene Farbe …
+uniform vec3 grass_tint : source_color = vec3(1.5, 1.2, 0.72);   // … hell und ocker statt blaugrün (sonst zu nah am Basalt)
 uniform vec3 wall_dirt : source_color = vec3(0.16, 0.14, 0.13);
 uniform float wall_z = -7.0;      // Mitte der Klippe
 uniform float wall_half = 0.0;    // halbe Dicke der Klippe (Schotter beginnt an beiden Seiten)
@@ -29,10 +29,11 @@ void fragment() {
 	float n2 = texture(noise_tex, p / 23.0 + 0.5).r;
 	vec3 g = mix(texture(grass_tex, p / tile_m).rgb,           // zwei gedrehte Lagen: Kachel-Muster fällt weniger auf
 			texture(grass_tex, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / (tile_m * 1.37)).rgb, smoothstep(0.35, 0.65, n));
-	g = mix(vec3(dot(g, vec3(0.3, 0.5, 0.2))), g, grass_sat) * grass_tint * (0.85 + 0.3 * n2);
+	g = mix(vec3(dot(g, vec3(0.3, 0.5, 0.2))), g, grass_sat);
+	g = mix(vec3(0.22), g, 0.65) * grass_tint * (0.85 + 0.3 * n2);   // weniger Kontrast: matt, ohne helle Glanzpunkte
 	vec3 e = mix(texture(dirt_tex, p / (tile_m * 0.6) + 0.37).rgb,   // Erde: kleiner und zwei Lagen, damit die
 			texture(dirt_tex, mat2(vec2(0.6, -0.8), vec2(0.8, 0.6)) * p / (tile_m * 0.8)).rgb, 0.5);   // Steine nicht als Muster auffallen
-	e = mix(vec3(dot(e, vec3(0.33))), e, 0.45) * 0.8;           // gedämpftes Braungrau
+	e = mix(vec3(dot(e, vec3(0.33))), e, 0.45) * 0.65;          // dunkles Braungrau (hebt sich vom Ocker-Gras ab)
 	float worn = worn_r > 0.0 ? 1.0 - smoothstep(worn_r * 0.45, worn_r, length(p - worn_pos) + (n - 0.5) * worn_r * 0.5) : 0.0;
 	worn = max(worn, smoothstep(0.62, 0.8, n2) * 0.6);          // dazu kahle Stellen im Gras
 	vec3 c = mix(g, e, worn);
