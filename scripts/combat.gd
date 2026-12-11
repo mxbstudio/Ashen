@@ -34,9 +34,11 @@ func nearest_enemy(max_range: float) -> Node3D:
 ## Die n nächsten Gegner in Reichweite mit freier Sicht.
 func nearest_enemies(max_range: float, n: int) -> Array:
 	var candidates := []
+	var now := Time.get_ticks_msec() / 1000.0
 	for e in enemies():
 		var d := _flat_dist(e.global_position, player.global_position)
-		if d <= max_range and Lights.hero_can_see(e.global_position, player):   # nur, was man sieht (nur nach vorn)
+		# nur, was man sieht (nur nach vorn) – 39. Chat (Max): wer den Helden getroffen hat, zählt auch (enemy_sight)
+		if d <= max_range and (Lights.hero_can_see(e.global_position, player) or e.revealed_until > now):
 			candidates.append([d, e])
 	candidates.sort_custom(func(a, b): return a[0] < b[0])
 	var out := []

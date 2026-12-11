@@ -1,4 +1,4 @@
-## Knopf "Turm besteigen" (vor dem gebauten Wachturm) bzw. "Herabsteigen" (oben auf dem Turm).
+## Knopf "Turm besteigen" (am kleinen Wachturm draußen) bzw. "Herabsteigen" (oben auf dem Turm).
 ## Oben schießt der Hüter erhöht über die Mauer und reicht weiter – laufen kann er dort nicht.
 extends Button
 
@@ -31,9 +31,8 @@ func _process(_delta: float) -> void:
 		else:
 			for b in get_tree().get_nodes_in_group("buildings"):
 				if b.climbable():
-					var spot: Vector3 = b.work_spot() if b.kind == "tower" else b.global_position
-					var reach := 2.2 if b.kind == "tower" else 2.4   # kleiner Wachturm: rundum an die Leiter
-					if Vector2(spot.x - player.global_position.x, spot.z - player.global_position.z).length() < reach:
+					var spot: Vector3 = b.global_position
+					if Vector2(spot.x - player.global_position.x, spot.z - player.global_position.z).length() < 2.4:   # rundum an die Leiter
 						_tower = b
 						text = "Turm besteigen (+%d m Reichweite)" % int(b.climb_range_bonus())
 						show = true
@@ -51,7 +50,4 @@ func _on_pressed() -> void:
 		player.descend()
 	elif _tower:
 		player.climb(_tower)
-		if _tower.kind == "outpost":
-			get_tree().call_group("hud", "toast", "Auf dem kleinen Wachturm: Weitblick – Nahkampf reicht nicht hinauf, Schleudersteine schon")
-		else:
-			get_tree().call_group("hud", "toast", "Auf dem Turm: Weitblick übers Dorf – Nahkampf reicht nicht hinauf")
+		get_tree().call_group("hud", "toast", "Auf dem kleinen Wachturm: Weitblick – Nahkampf reicht nicht hinauf, Schleudersteine schon")

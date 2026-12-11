@@ -1,12 +1,10 @@
 ## Baumenü (Etappe 4 der Mauer). Knopf „Bauen“ oben links (Taste N).
-## 1. Liste: Gebäude neu bauen, Ruinen reparieren, laufende Baustellen (aufgeben).
+## 1. Liste: Gebäude neu bauen, laufende Baustellen (aufgeben). Am PC scrollt das Mausrad weich (39. Chat).
 ## 2. Setzen: Das Raster im Lager wird sichtbar, die Vorschau (grün = passt, rot = kein Platz) lässt sich
 ##    mit dem Finger verschieben (ziehen oder auf eine Stelle tippen), dann „Hier bauen“.
 ##    Am PC: Pfeile/WASD verschieben um ein Feld, Enter baut, Esc geht zurück.
-## 3. Wege (17. Chat): eigener Mal-Modus – mit dem Finger über die Felder fahren legt Feld für Feld einen Weg
-##    (1 Stein je Feld, sofort), Knopf „Entfernen“ schaltet um (Stein kommt zurück). Am Bildrand wandert die Kamera mit.
 ## Das Spiel ist pausiert, solange das Menü offen ist. Bezahlt wird nicht sofort:
-## Träger bringen das Material vom Lagerplatz zur Baustelle, dann bauen freie Bewohner.
+## Freie Bewohner holen das Material vom Lagerplatz und bauen.
 extends Control
 
 const Building := preload("res://scripts/fortress/building.gd")
@@ -19,6 +17,8 @@ const Building := preload("res://scripts/fortress/building.gd")
 var _open_button: Button
 var _menu: Control
 var _box: VBoxContainer
+var _scroll: ScrollContainer
+var _scroll_goal := -1.0           # Mausrad: Ziel, zu dem die Liste weich gleitet (-1 = keins)
 # --- Setzen ---
 var _placing := ""                 # Gebäudeart, die gerade gesetzt wird ("" = Liste)
 var _place_ui: Control
@@ -36,19 +36,6 @@ var _touch_start := Vector2.ZERO
 var _touch_last := Vector2.INF     # letzte Fingerstelle beim Ziehen
 var _moved := false
 var _plot_mat := StandardMaterial3D.new()
-# --- Wege malen (17. Chat) ---
-var _road_row: HBoxContainer
-var _road_mode_btn: Button
-var _road_type_btn: Button         # 23. Chat: Belag Kies / Pflaster
-var _road_type := 1                # 1 = Kies, 2 = Pflaster
-var _road_erase := false
-var _road_last := Vector3.INF      # letzte bemalte Stelle beim Ziehen (Lücken füllen)
-var _road_finger := Vector2.INF    # Fingerstelle (Kamera am Bildrand)
-var _road_done := 0                # in diesem Durchgang gelegt (+) bzw. entfernt
-var _road_note := ""
-var _cam_follow := true            # Kamera folgt der Vorschau (beim Wege-Malen nur nach Pfeiltasten)
-
-
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -65,11 +52,13 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_menu.add_child(bg)
 	var scroll := ScrollContainer.new()
+	_scroll = scroll
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	UiStyle.keep_in_column(scroll, 24)
 	scroll.offset_top = 60
 	scroll.offset_bottom = -150
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.gui_input.connect(_scroll_wheel)
 	_menu.add_child(scroll)
 	_box = VBoxContainer.new()
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -114,29 +103,6 @@ func _ready() -> void:
 		b.add_to_group("touch_blockers")
 		row.add_child(b)
 	_place_ui.add_child(row)
-	# Wege: Legen / Entfernen umschalten (über den beiden Knöpfen)
-	_road_row = HBoxContainer.new()
-	_road_row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	UiStyle.keep_in_column(_road_row, 24)
-	_road_row.offset_top = -250
-	_road_row.offset_bottom = -165
-	_road_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_road_mode_btn = UiStyle.button("", Color(0.85, 0.8, 0.5), 24, Vector2(0, 80))
-	_road_mode_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_road_mode_btn.add_to_group("touch_blockers")
-	_road_mode_btn.pressed.connect(func():
-		_road_erase = not _road_erase
-		_road_info())
-	_road_row.add_child(_road_mode_btn)
-	_road_type_btn = UiStyle.button("", Color(0.75, 0.8, 0.9), 24, Vector2(0, 80))
-	_road_type_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_road_type_btn.add_to_group("touch_blockers")
-	_road_type_btn.pressed.connect(func():
-		_road_type = 2 if _road_type == 1 else 1
-		_road_info())
-	_road_row.add_child(_road_type_btn)
-	_road_row.visible = false
-	_place_ui.add_child(_road_row)
 	# Knopf zum Öffnen (oben links neben „Lager“)
 	_open_button = UiStyle.button("Bauen" + UiStyle.key_hint("N"), Color(0.95, 0.7, 0.35), 18, Vector2(130, 54))
 	_open_button.add_to_group("touch_blockers")
@@ -155,26 +121,33 @@ func _process(delta: float) -> void:
 	if _open_button.visible != show:
 		_open_button.visible = show
 	UiStyle.place_in_row(_open_button, 3)
-	if _placing == "road" and camera_rig and _touch_index != -1 and _road_finger != Vector2.INF:
-		# Wege malen: Finger am Bildrand → Kamera wandert mit (und malt dabei weiter)
-		var vs := get_viewport().get_visible_rect().size
-		var edge := minf(vs.x, vs.y) * 0.12
-		var d := Vector2.ZERO
-		if _road_finger.x < edge: d.x = -1.0
-		elif _road_finger.x > vs.x - edge: d.x = 1.0
-		if _road_finger.y < edge: d.y = -1.0
-		elif _road_finger.y > vs.y - edge: d.y = 1.0
-		if d != Vector2.ZERO:
-			var g0 := _ground(vs / 2.0)
-			var g1 := _ground(vs / 2.0 + d * 100.0)
-			var dir := (g1 - g0)
-			dir.y = 0
-			camera_rig.global_position += dir.normalized() * 9.0 * delta
-			_road_paint(_ground(_road_finger))
-	elif _placing != "" and camera_rig and _cam_follow:
+	if _scroll_goal >= 0.0:
+		var v := lerpf(float(_scroll.scroll_vertical), _scroll_goal, 1.0 - exp(-14.0 * delta))
+		if absf(v - _scroll_goal) < 1.0:
+			v = _scroll_goal
+			_scroll_goal = -1.0
+		_scroll.scroll_vertical = roundi(v)
+	if _placing != "" and camera_rig:
 		# Kamera folgt der Vorschau (das Spiel ist pausiert, die Kamera bewegt sich sonst nicht)
 		var w := 1.0 - exp(-8.0 * delta)
 		camera_rig.global_position = camera_rig.global_position.lerp(_pos, w)
+
+
+## 39. Chat (Max: am PC scrollt das Menü in groben Stufen): das Mausrad schiebt ein Ziel, die Liste gleitet hin.
+func _scroll_wheel(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed):
+		return
+	var dir := 0.0
+	if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		dir = -1.0
+	elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		dir = 1.0
+	if dir == 0.0:
+		return
+	var bar := _scroll.get_v_scroll_bar()
+	var base := _scroll_goal if _scroll_goal >= 0.0 else float(_scroll.scroll_vertical)
+	_scroll_goal = clampf(base + dir * 110.0 * maxf(event.factor, 0.2), 0.0, maxf(bar.max_value - bar.page, 0.0))
+	_scroll.accept_event()
 
 
 func open() -> void:
@@ -203,29 +176,10 @@ func _rebuild() -> void:
 		c.queue_free()
 	_box.add_child(UiStyle.label("Bauen", 40, Color(1, 0.85, 0.5)))
 	_box.add_child(UiStyle.label("Wähle ein Gebäude und setze es auf das Raster im Lager. Bezahlt wird nicht sofort: "
-			+ "Träger bringen das Material vom Lagerplatz, dann bauen freie Bewohner (nur in der Arbeitszeit).",
+			+ "Freie Bewohner holen das Material vom Lagerplatz und bauen (nur in der Arbeitszeit).",
 			20, Color(1, 1, 1, 0.6)))
 	_box.add_child(UiStyle.label("Im Lager: %d Holz (davon %d fürs Feuer) · %d Stein" % [int(fortress.wood),
 			mini(int(fortress.wood), Config.fire_wood_reserve), int(fortress.stone)], 22, Color(1, 0.9, 0.6)))
-	_box.add_child(_section("Ruinen reparieren (günstiger)"))
-	for r in fortress.WorldScript.RUINS:
-		var kind: String = fortress.RUIN_REPAIR[r["id"]]
-		var b := _site_for_ruin(r["id"])
-		var name: String = r["name"].replace("Ruine: ", "")
-		name = name[0].to_upper() + name.substr(1)
-		if b == null:
-			var cost: Dictionary = Building.RUIN_COST[r["id"]]
-			_box.add_child(_entry("%s reparieren → %s" % [name, Building.NAMES[kind]], Building.cost_text(cost),
-					Color(0.8, 0.75, 0.6), _repair.bind(r["id"])))
-		elif b.built:
-			_box.add_child(_note("%s: repariert (%s)" % [name, b.display_name()]))
-		else:
-			_box.add_child(_note("%s: wird repariert" % name))
-	# Wege (17. Chat)
-	_box.add_child(_section("Wege"))
-	_box.add_child(_entry("Wege vor der Mauer legen / entfernen", "Kies: %d Stein je Feld (+%d %%) · Pflaster: %d Stein (+%d %%) – sofort. Bewohner und Held laufen darauf schneller, darauf wird nicht gebaut. Im Dorf sind die Wabenkanten die Wege: Kies entsteht dort von selbst an jeder Wabe mit Gebäude." % [
-			Config.road_cost, int(roundf(Config.road_speed_gravel * 100.0)), Config.road_cost_paved, int(roundf(Config.road_speed * 100.0))],
-			Color(0.8, 0.78, 0.7), _start_placing.bind("road"), Vector2i(fortress.paths_out.road_count, 0)))
 	# Fünfzehnter Chat: keine Ausbaustufen mehr – Gruppen, darin erst das Baubare, dann grau „braucht: …“
 	var cols := [Color(0.95, 0.7, 0.35), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45), Color(0.85, 0.85, 0.4),
 			Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9)]
@@ -239,9 +193,6 @@ func _rebuild() -> void:
 				continue
 			if kind == "outpost" and fortress.outposts() >= Config.outposts_max:
 				_box.add_child(_note("Kleine Wachtürme: alle %d gebaut bzw. in Bau" % Config.outposts_max))
-				continue
-			if kind == "tower" and fortress.free_towers() >= Config.towers_free_max:
-				_box.add_child(_note("Zweiter Wachturm: schon gebaut bzw. in Bau"))
 				continue
 			var c := _cost_of(kind)
 			_box.add_child(_entry(Building.NAMES[kind], "%s – %s" % [Building.cost_text(c), _desc(kind)],
@@ -328,23 +279,16 @@ func _entry(title: String, text: String, col: Color, on_press: Callable, counts 
 	return wrap
 
 
-## Wie oft gibt es das schon? (Wunsch Max, elfter Chat) – [gebaut, im Bau], Ruinen zählen nicht mit.
+## Wie oft gibt es das schon? (Wunsch Max, elfter Chat) – [gebaut, im Bau].
 func _counts(kind: String) -> Vector2i:
 	var c := Vector2i.ZERO
 	for b in fortress.buildings:
-		if b.kind == kind and b.ruin_id == "":
+		if b.kind == kind:
 			if b.built:
 				c.x += 1
 			else:
 				c.y += 1
 	return c
-
-
-func _site_for_ruin(id: String) -> Node3D:
-	for b in fortress.buildings:
-		if b.ruin_id == id:
-			return b
-	return null
 
 
 func _cost_of(kind: String) -> Dictionary:
@@ -376,7 +320,6 @@ func _desc(kind: String) -> String:
 		"tannery": return "%s – Häute aus den Ställen werden Leder: für Kleidung (Stimmung) und die Schmiede" % Building.recipe_text(kind)
 		"church": return "Große Kirche (braucht eine ganze Wabe): Stimmung +%d für alle, Trauer vergeht schneller" % int(Config.church_mood)
 		"orchard": return "1 Obstbauer: Obst (noch eine Sorte Essen, verdirbt langsam)"
-		"fishpond": return "1 Fischer: Fisch aus dem eigenen Teich (verdirbt langsam)"
 		"festground": return "Maibaum und Tische: hier feiert das Dorf das Dorffest (im Lager-Menü ansetzen)"
 		"herbgarden": return "1 Kräuterfrau: Heilkräuter für die Heiler"
 		"cemetery": return "Die Gräber ziehen hierher (%d Plätze). Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber bestattet die Toten (Trauerfeier) und pflegt die Gräber" % Config.cemetery_graves
@@ -391,11 +334,9 @@ func _desc(kind: String) -> String:
 		"tavern": return "Bewohner essen hier besser"
 		"carts": return "1 Karrenfahrer: fährt große Ladungen (bis %d) – Ernte, Baumaterial. Mit Ochsen schneller" % Config.cart_capacity
 		"outpost": return "Draußen vor der Mauer (mit Abstand zueinander): bis zu %d Turmwachen schießen in der Arbeitszeit von oben, die Fackel hält Kriecher fern. Material wird hinausgetragen" % Config.outpost_guards
-		"fisherhut": return "Draußen am Bach (Ostrand): %d Fischer fangen bei Tag mehr Fisch als der Teich im Dorf – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.fisherhut_places
-		"orepit": return "Draußen an einer Erzader (Graue Klippen, ganz im Nordosten): %d Bergleute holen bei Tag Eisenerz, doppelt so schnell wie die Mine – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.orepit_places
+		"fisherhut": return "Draußen am Bach (Ostrand): %d Fischer fangen bei Tag Fisch – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.fisherhut_places
 		"palisade": return "Nur auf den Sechseck-Seiten der Feuerstellen draußen: auf eine Seite stellen, Knopf „Palisade“ rechts (Taste P) setzt die ganze Seite (%d Holz) – oder nimmt sie wieder weg. Wege bleiben frei, Bäume und Felsen roden die Bauleute zuerst. Hält Gegner und Bewohner auf: eine Seite offen lassen! Gegner schlagen sich nach kurzer Zeit durch (%d Leben je Seite), zerschlagene Stücke bauen Bewohner für %d Holz je Stück wieder auf" % [
 				Config.cost_palisade * roundi(Config.hex_radius / 2.0), int(Config.palisade_hp), Config.palisade_repair_wood]
-		"tower": return "Zweiter Wachturm (zusätzlich zur Wachhaus-Ruine) auf einer Wabenecke: mehr Plätze für Schützen, der Held kann hinauf. Am besten nah ans Tor"
 	return ""
 
 
@@ -403,7 +344,7 @@ func _site_row(s: Node3D) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	var c: Dictionary = s.build_cost()
-	var t: String = s.display_name() + (" (Ruine)" if s.ruin_id != "" else "")
+	var t: String = s.display_name()
 	if s.materials_complete():
 		t += "\nwird gebaut – %d %%" % roundi(s.site_fraction() * 100.0)
 	else:
@@ -435,30 +376,12 @@ func _note(t: String) -> Label:
 	return l
 
 
-func _repair(id: String) -> void:
-	var b: Node3D = fortress.add_site(fortress.RUIN_REPAIR[id], Vector3.ZERO, id)
-	get_tree().call_group("hud", "toast", "Baustelle an der Ruine: %s – Träger bringen %s" % [b.display_name(),
-			Building.cost_text(b.build_cost())])
-	_rebuild()
-
-
 # --- Setzen -----------------------------------------------------------------------
 
 func _start_placing(kind: String) -> void:
 	_placing = kind
-	_road_row.visible = kind == "road"
-	_road_type_btn.visible = kind == "road"
 	fortress.paths.set_highlight(true)
 	fortress.paths_out.set_highlight(true)
-	_cam_follow = kind != "road"
-	_ok_btn.text = ("Fertig" if kind == "road" else "Hier bauen") + UiStyle.key_hint("Enter")
-	_road_erase = false
-	if kind == "road":
-		fortress.paths.refresh(0.0)    # Sperrflächen auf den neuesten Stand (das Spiel ist pausiert)
-		fortress.paths_out.refresh(0.0)
-		_road_erase = false
-		_road_done = 0
-		_road_note = ""
 	_menu.visible = false
 	_place_ui.visible = true
 	_make_helpers()
@@ -466,28 +389,17 @@ func _start_placing(kind: String) -> void:
 	var p: Vector3 = player.global_position + player.facing * 4.0
 	if kind == "mine" or kind == "quarry":
 		p.z = fortress.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
-	elif kind == "orepit":
-		p = Vector3(32, 0, -80)             # 23. Chat: an die Erzadern in den Grauen Klippen
 	elif Building.is_outwork(kind):
 		p = Vector3(43, 0, -24) if player.global_position.z > -17.0 or player.global_position.x < 30.0 else ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)
 	elif kind == "outpost" and player.global_position.z > -17.0:
 		p = Vector3(10, 0, -24)             # draußen vor der Mauer
-	if kind == "road":
-		if p.z > fortress.BUILD_MIN.y - 1.0:
-			p = Vector3(clampf(p.x, -20.0, 20.0), 0, -20.0)   # 34. Chat: Wege nur noch vor der Mauer
-		_free_pos = _clamp_area(p)
-		_road_cursor(_free_pos)
-		_road_info()
-	else:
-		_free_pos = _find_free_near(p)
-		_set_pos(_free_pos)
+	_free_pos = _find_free_near(p)
+	_set_pos(_free_pos)
 	if camera_rig:
 		camera_rig.global_position = player.global_position
 
 
 func _end_placing() -> void:
-	if _placing == "road" and _road_done != 0:
-		get_tree().call_group("hud", "toast", ("%d Wegfelder gelegt" % _road_done) if _road_done > 0 else ("%d Wegfelder entfernt" % -_road_done))
 	_placing = ""
 	_touch_index = -1
 	fortress.paths.set_highlight(false)
@@ -506,28 +418,19 @@ func _back_to_list() -> void:
 
 
 func _confirm() -> void:
-	if _placing == "road":
-		close()
-		return
 	if _placing == "" or fortress.place_blocker(_pos, _placing) != "":
 		return
 	var b: Node3D = fortress.add_site(_placing, _pos)
 	Sfx.play("pickup", -4.0)
-	get_tree().call_group("hud", "toast", "Baustelle %s angelegt – Träger bringen %s" % [b.display_name(),
+	get_tree().call_group("hud", "toast", "Baustelle %s angelegt – Bauleute holen %s" % [b.display_name(),
 			Building.cost_text(b.build_cost())])
 	close()
 
 
-## Nächste freie Stelle um p: im Dorf die nächste freie Wabe (Wachturm: Ecke), draußen spiralförmig auf dem Raster.
+## Nächste freie Stelle um p: im Dorf die nächste freie Wabe, draußen spiralförmig auf dem Raster.
 func _find_free_near(p: Vector3) -> Vector3:
 	if _in_village():
 		var list: Array = Hex.centers_in(fortress.BUILD_MIN.x, Hex.WALL_IN, fortress.BUILD_MAX.x, fortress.BUILD_MAX.y)
-		if _placing == "tower":
-			var vs := []
-			for c in list:
-				for v in Hex.corners(c):
-					vs.append(Vector3(v.x, 0, v.y))
-			list = vs
 		list.sort_custom(func(a, b): return a.distance_to(p) < b.distance_to(p))
 		for c in list:
 			var q: Vector3 = fortress.place_pos(_placing, c)
@@ -546,19 +449,15 @@ func _find_free_near(p: Vector3) -> Vector3:
 	return c0
 
 
-## 34. Chat: alles außer den Gebäuden draußen steht im Dorf in Waben (der Wachturm auf einer Ecke).
+## 34. Chat: alles außer den Gebäuden draußen steht im Dorf in Waben.
 func _in_village() -> bool:
-	return _placing != "road" and not Building.is_outside_kind(_placing)
+	return not Building.is_outside_kind(_placing)
 
 
 func _clamp_area(p: Vector3) -> Vector3:
 	var h := Vector2.ONE * Building.SIZE / 2.0
 	var mn: Vector2 = fortress.area_min(_placing)
 	var mx: Vector2 = fortress.area_max(_placing)
-	if _placing == "road":
-		h = Vector2.ONE * fortress.GRID / 2.0
-		mn = fortress.OUTPOST_MIN     # 34. Chat: Wege legt man nur noch vor der Mauer
-		mx = fortress.OUTPOST_MAX
 	if _in_village():
 		h = Vector2.ZERO
 		mn.y = Hex.WALL_IN + 0.2
@@ -617,7 +516,7 @@ func _make_helpers() -> void:
 				b.y = maxf(b.y, Hex.WALL_IN)
 				im.surface_add_vertex(Vector3(a.x, 0.05, a.y))
 				im.surface_add_vertex(Vector3(b.x, 0.05, b.y))
-			if _placing != "tower" and fortress.place_blocker(Hex.anchor(c), _placing) != "":
+			if fortress.place_blocker(Hex.anchor(c), _placing) != "":
 				var q := MeshInstance3D.new()
 				q.mesh = _hex_plate()
 				q.rotation.y = PI / 6.0    # Ecken in x-Richtung wie die Waben
@@ -626,8 +525,8 @@ func _make_helpers() -> void:
 				q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				_helpers.add_child(q)
 	else:
-		var mn: Vector2 = fortress.area_min(_placing) if _placing != "road" else fortress.OUTPOST_MIN
-		var mx: Vector2 = fortress.area_max(_placing) if _placing != "road" else fortress.OUTPOST_MAX
+		var mn: Vector2 = fortress.area_min(_placing)
+		var mx: Vector2 = fortress.area_max(_placing)
 		var x := mn.x
 		while x <= mx.x + 0.01:
 			im.surface_add_vertex(Vector3(x, 0.04, mn.y))
@@ -656,12 +555,12 @@ func _make_helpers() -> void:
 	_ghost = Node3D.new()
 	_helpers.add_child(_ghost)
 	var plate := MeshInstance3D.new()
-	if _in_village() and _placing != "tower":
+	if _in_village():
 		plate.mesh = _hex_plate()
 		plate.rotation.y = PI / 6.0
 	else:
 		var pl := PlaneMesh.new()
-		pl.size = Vector2(fortress.GRID, fortress.GRID) if _placing == "road" else Vector2(Building.SIZE, Building.SIZE)
+		pl.size = Vector2(Building.SIZE, Building.SIZE)
 		plate.mesh = pl
 	plate.material_override = _plate_mat
 	plate.position.y = 0.03
@@ -675,11 +574,9 @@ func _make_helpers() -> void:
 			g.position.y = 0.035
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_ghost.add_child(g)
-	if _placing == "road":
-		return                         # Wege: nur das Feld
 	var house := MeshInstance3D.new()
 	var hb := BoxMesh.new()
-	hb.size = Vector3(2, 4, 2) if _placing == "tower" else Vector3(1.8, 3.4, 1.8) if _placing == "outpost" \
+	hb.size = Vector3(1.8, 3.4, 1.8) if _placing == "outpost" \
 			else Vector3(4.4, 5.0, 7.4) if _placing == "church" else Vector3(1.4, 1.6, 1.4) if _placing == "house" \
 			else Vector3(3.4, 2.0, 3.0)
 	house.mesh = hb
@@ -725,9 +622,6 @@ func _input(event: InputEvent) -> void:
 			close()
 			get_viewport().set_input_as_handled()
 		return
-	if _placing == "road":
-		_road_input(event)
-		return
 	if event is InputEventScreenTouch:
 		if event.pressed and _touch_index == -1 and not _over_button(event.position):
 			_touch_index = event.index
@@ -772,146 +666,6 @@ func _input(event: InputEvent) -> void:
 					else Vector3(dir.x, 0, dir.y) * fortress.GRID
 			_set_pos(_pos + step)
 			get_viewport().set_input_as_handled()
-
-
-# --- Wege malen (17. Chat) ------------------------------------------------------------
-
-func _road_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
-		if event.pressed and _touch_index == -1 and not _over_button(event.position):
-			_touch_index = event.index
-			_road_finger = event.position
-			_road_last = Vector3.INF
-			_road_note = ""
-			_road_paint(_ground(event.position))
-			get_viewport().set_input_as_handled()
-		elif not event.pressed and event.index == _touch_index:
-			_touch_index = -1
-			_road_finger = Vector2.INF
-			_road_last = Vector3.INF
-			get_viewport().set_input_as_handled()
-	elif event is InputEventScreenDrag and event.index == _touch_index:
-		_road_finger = event.position
-		_road_paint(_ground(event.position))
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_accept"):
-		_road_last = Vector3.INF
-		_road_paint(_pos)            # am PC: Enter legt/entfernt am Rahmen
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_cancel"):
-		_back_to_list()
-		get_viewport().set_input_as_handled()
-	else:
-		var dir := Vector2.ZERO
-		if event.is_action_pressed("move_left"):
-			dir = Vector2.LEFT
-		elif event.is_action_pressed("move_right"):
-			dir = Vector2.RIGHT
-		elif event.is_action_pressed("move_up"):
-			dir = Vector2.UP
-		elif event.is_action_pressed("move_down"):
-			dir = Vector2.DOWN
-		if dir != Vector2.ZERO:
-			_cam_follow = true
-			var p := _clamp_area(_pos + Vector3(dir.x, 0, dir.y) * fortress.GRID)
-			_road_cursor(p)
-			_road_info()
-			get_viewport().set_input_as_handled()
-
-
-## Rahmen auf das Rasterfeld unter p setzen.
-func _road_cursor(p: Vector3) -> void:
-	var paths: Node3D = fortress.paths_for(p)
-	var i: int = paths.idx_at(p - fortress.global_position)
-	if i < 0:
-		return
-	_pos = paths.center_of(i) + fortress.global_position
-	if _ghost:
-		_ghost.position = _pos + Vector3(0, 0.02, 0)
-
-
-## Von der letzten Stelle bis p alle Felder legen bzw. entfernen (in kleinen Schritten, damit keine Lücken bleiben).
-func _road_paint(p: Vector3) -> void:
-	var from := p if _road_last == Vector3.INF else _road_last
-	var dist := Vector2(p.x - from.x, p.z - from.z).length()
-	var n := maxi(1, int(ceilf(dist / 0.5)))
-	var changed := {}
-	var last_i := -2
-	var last_paths: Node3D = null
-	for k in n + 1:
-		var q := from.lerp(p, float(k) / n)
-		var paths: Node3D = fortress.paths_for(q)   # 23. Chat: Dorf oder draußen
-		var i: int = paths.idx_at(q - fortress.global_position)
-		if paths != last_paths:
-			last_i = -2
-			last_paths = paths
-		if i == last_i or i < 0:
-			continue
-		if last_i >= 0 and last_i % paths.w != i % paths.w and last_i / paths.w != i / paths.w:
-			# schräg weiter: ein Feld dazwischen, damit der Weg nicht nur an den Ecken zusammenhängt
-			# (beim Entfernen: das Feld dazwischen, auf dem ein Weg liegt)
-			var mid: int = (last_i / paths.w) * paths.w + i % paths.w
-			if (paths.has_road(mid) == false) if _road_erase else (paths.road_blocker(mid, _road_type) != ""):
-				mid = (i / paths.w) * paths.w + last_i % paths.w
-			if _road_cell(paths, mid):
-				changed[paths] = true
-		last_i = i
-		if _road_cell(paths, i):
-			changed[paths] = true
-		if _road_note != "":
-			break
-	_road_last = p
-	_road_cursor(p)
-	for pp in changed:
-		pp.repaint()
-	if not changed.is_empty():
-		Sfx.play("pickup", -14.0)
-	_road_info()
-
-
-## Ein Feld legen bzw. entfernen. true = geändert. Kies lässt sich zu Pflaster ausbauen (bezahlt wird der Unterschied).
-func _road_cell(paths: Node3D, i: int) -> bool:
-	if paths == fortress.paths:
-		_road_note = "Im Dorf sind die Wabenkanten die Wege – hier wird nichts gelegt."
-		return false
-	var had: int = paths.road_type(i)
-	if _road_erase:
-		if had == 0:
-			return false
-		paths.set_road(i, 0)
-		fortress.add_good("stein", paths.road_price(had))
-		_road_done -= 1
-		return true
-	if paths.road_blocker(i, _road_type) != "":
-		return false
-	var cost: int = paths.road_price(_road_type) - (paths.road_price(had) if had > 0 else 0)
-	if fortress.amount("stein") < cost:
-		_road_note = "Kein Stein mehr im Lager!"
-		return false
-	fortress.add_good("stein", -cost)
-	paths.set_road(i, _road_type)
-	_road_done += 1
-	return true
-
-
-func _road_info() -> void:
-	var paths: Node3D = fortress.paths_for(_pos)
-	_road_mode_btn.text = "Entfernen (→ Legen)" if _road_erase else "Legen (→ Entfernen)"
-	_road_type_btn.text = "Belag: %s (→ %s)" % [paths.road_name(_road_type), paths.road_name(3 - _road_type)]
-	_road_type_btn.visible = not _road_erase
-	var col := Color(1.0, 0.55, 0.3) if _road_erase else Color(0.35, 1.0, 0.45)
-	var i: int = paths.idx_at(_pos - fortress.global_position)
-	if not _road_erase and paths.road_blocker(i, _road_type) != "" and not paths.has_road(i):
-		col = Color(1.0, 0.35, 0.3)
-	_plate_mat.albedo_color = Color(col, 0.35)
-	_ok_btn.disabled = false
-	_info.text = "Wege – %s: %d Stein je Feld (+%d %%) · im Lager: %d Stein · %d Wegfelder%s\n%s%s" % [paths.road_name(_road_type),
-			paths.road_price(_road_type), int(roundf(paths.road_bonus(_road_type) * 100.0)),
-			int(fortress.amount("stein")), fortress.paths.road_count + fortress.paths_out.road_count,
-			" (vor der Mauer)" if paths == fortress.paths_out else "",
-			"Mit dem Finger über die Wegfelder fahren: der Weg verschwindet, der Stein kommt zurück." if _road_erase
-			else "Mit dem Finger über die Felder fahren: Feld für Feld entsteht ein Weg. Am Bildrand wandert die Kamera mit.",
-			("\n" + _road_note) if _road_note != "" else ""]
 
 
 # --- Palisade (31. Chat, Wunsch Max: „einfach dort, wo der Held steht“) -------------------------------------

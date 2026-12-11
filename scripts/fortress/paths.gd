@@ -1,9 +1,9 @@
 ## Wege (17. Chat, Wunsch Max) – zwei Raster aus 2 × 2-m-Feldern, eins im Dorf, eins vor der Mauer (23. Chat).
-## - Im Dorf (34. Chat, Max: „sollen sich langsam entwickeln, wenn sie genutzt werden“): wo Bewohner oft laufen, nutzt
+## - 34. Chat (Max: „sollen sich langsam entwickeln, wenn sie genutzt werden“): wo Bewohner oft laufen, nutzt
 ##   sich der Boden ab – erst ein Trampelpfad (bis +5 %), bei viel Betrieb Kies (+10 %). Ungenutzt verblasst beides
-##   wieder. Quer durch eine Wabe mit Gebäude kostet die Wegsuche mehr (Config.hex_cross_cost) – so laufen die
+##   wieder. 39. Chat (Max): auch vor der Mauer, Wege malen im Baumenü ist gestrichen.
+## - Dorf: Quer durch eine Wabe mit Gebäude kostet die Wegsuche mehr (Config.hex_cross_cost) – so laufen die
 ##   Bewohner lieber auf den Wabenkanten, und dort entstehen die Wege.
-## - Vor der Mauer: Feld für Feld im Baumenü malen, Kies oder Pflaster (Stein, sofort), darauf wird nicht gebaut.
 ## - Wegsuche: Bewohner suchen sich beim Losgehen einen Weg über das Raster (A*): Wege nehmen sie, wenn es sich
 ##   lohnt, um Häuser gehen sie herum. Ergebnisse werden gemerkt (gleiche Gänge kosten nichts mehr) und je Bild
 ##   höchstens Config.path_budget Suchen – fürs Handy.
@@ -19,16 +19,16 @@ var origin := Vector2.ZERO         # Ecke des Rasters (x, z) im Lager
 var cell := 2.0
 var w := 0
 var h := 0
-var road := PackedByteArray()      # 1 = Kies, 2 = Pflaster (23. Chat; vorher nur 1 = Weg)
-var wear := PackedFloat32Array()   # Dorf: Abnutzung 0 … Config.trample_max (Trampelpfad, ab Config.gravel_wear Kies)
+var road := PackedByteArray()      # 1 = Kies (ergibt sich aus der Abnutzung)
+var wear := PackedFloat32Array()   # Abnutzung 0 … Config.trample_max (Trampelpfad, ab Config.gravel_wear Kies)
 var cost := PackedFloat32Array()   # Kosten je Meter für die Wegsuche (= slow × pen)
 var pen := PackedFloat32Array()    # Dorf: Aufschlag im Inneren von Waben mit Gebäude (Wege auf den Kanten)
 var hex_dirty := true              # Dorf: belegte Waben haben sich geändert (pen neu)
-var covered := PackedByteArray()   # 1 = Gebäude/Feld – kein gemalter Weg
+var covered := PackedByteArray()   # 1 = Gebäude/Feld – hier entsteht kein Weg
 var solid := PackedByteArray()     # 1 = festes Haus – die Wegsuche geht außen herum
 var slow := PackedFloat32Array()   # 1 / Tempo-Faktor (Wege)
 var road_count := 0
-var outside := false               # 23. Chat: zweites Raster vor der Mauer – Wegsuche nur um Palisaden/Türme (30. Chat)
+var outside := false               # 23. Chat: zweites Raster vor der Mauer – Wegsuche nur um Palisaden (30. Chat)
 
 var _img: Image
 var _tex: ImageTexture
@@ -137,14 +137,14 @@ func speed_at(p: Vector3) -> float:
 
 func _slow_of(i: int) -> float:
 	if road[i] > 0:
-		return 1.0 / (1.0 + road_bonus(road[i]))
+		return 1.0 / (1.0 + Config.road_speed_gravel)
 	return 1.0 / (1.0 + Config.trample_speed * trample_level(wear[i]))
 
 
-## Ein Bewohner ist dist Meter gelaufen: im Dorf nutzt sich das Feld ab.
+## Ein Bewohner ist dist Meter gelaufen: das Feld nutzt sich ab.
 func walked(p: Vector3, dist: float) -> void:
 	var i := idx_at(p - global_position)
-	if outside or i < 0 or covered[i] == 1:
+	if i < 0 or covered[i] == 1:
 		return
 	wear[i] = minf(Config.trample_max, wear[i] + dist * Config.trample_gain)
 
@@ -152,74 +152,6 @@ func walked(p: Vector3, dist: float) -> void:
 ## Wie deutlich der Trampelpfad ist (0 … 1).
 static func trample_level(v: float) -> float:
 	return clampf((v - 0.2) / 0.6, 0.0, 1.0)
-
-
-# --- Gebaute Wege ----------------------------------------------------------------------
-
-## 23. Chat: Beläge – 1 = Kies (billig), 2 = Pflaster (teurer, schneller).
-static func road_bonus(t: int) -> float:
-	return Config.road_speed if t >= 2 else Config.road_speed_gravel
-
-
-static func road_price(t: int) -> int:
-	return Config.road_cost_paved if t >= 2 else Config.road_cost
-
-
-static func road_name(t: int) -> String:
-	return "Pflaster" if t >= 2 else "Kies"
-
-
-## "" = hier darf ein Weg (Belag t) hin, sonst der Grund. Kies lässt sich zu Pflaster ausbauen.
-func road_blocker(i: int, t := 1) -> String:
-	if i < 0:
-		return "außerhalb des Lagers"
-	if not outside:
-		return "im Dorf entstehen Wege von selbst, wo viel gelaufen wird"
-	if road[i] >= t:
-		return "hier liegt schon ein Weg"
-	if covered[i] == 1:
-		return "hier steht etwas"
-	return ""
-
-
-func road_type(i: int) -> int:
-	return road[i] if i >= 0 else 0
-
-
-## Belag setzen: t = 0 entfernt, 1 = Kies, 2 = Pflaster.
-func set_road(i: int, t) -> void:
-	if typeof(t) == TYPE_BOOL:
-		t = 1 if t else 0
-	if i < 0 or road[i] == t:
-		return
-	if road[i] == 0:
-		road_count += 1
-	elif t == 0:
-		road_count -= 1
-	road[i] = t
-	slow[i] = _slow_of(i)
-	cost[i] = slow[i] * pen[i]
-	_cache.clear()
-	_dirty = true
-
-
-func has_road(i: int) -> bool:
-	return i >= 0 and road[i] > 0
-
-
-## Liegt in diesem Rechteck (x0, z0, x1, z1) ein Weg? Dann darf dort nichts gebaut werden.
-func road_in_rect(r: Array) -> bool:
-	if road_count == 0:
-		return false
-	var x0 := maxi(0, int(floorf((r[0] - origin.x) / cell + 0.01)))
-	var x1 := mini(w - 1, int(ceilf((r[2] - origin.x) / cell - 0.01)) - 1)
-	var z0 := maxi(0, int(floorf((r[1] - origin.y) / cell + 0.01)))
-	var z1 := mini(h - 1, int(ceilf((r[3] - origin.y) / cell - 0.01)) - 1)
-	for z in range(z0, z1 + 1):
-		for x in range(x0, x1 + 1):
-			if road[z * w + x] > 0:
-				return true
-	return false
 
 
 # --- Nachziehen ------------------------------------------------------------------------
@@ -234,7 +166,7 @@ func _process(delta: float) -> void:
 		_paint()
 
 
-## Sperrflächen und feste Häuser neu; im Dorf verblassen Wege, ausgetretene werden zu Kies (und zurück).
+## Sperrflächen und feste Häuser neu; Wege verblassen, ausgetretene werden zu Kies (und zurück).
 func refresh(dt: float) -> void:
 	if fort == null:
 		return
@@ -263,8 +195,6 @@ func refresh(dt: float) -> void:
 		solid = sol
 		_cache.clear()
 	covered = cov
-	if outside:
-		return
 	var fade := Config.trample_fade * dt
 	var flip := false
 	for i in n:
@@ -285,7 +215,7 @@ func refresh(dt: float) -> void:
 	_dirty = true
 
 
-## Dorf (34. Chat): im Inneren einer Wabe mit Gebäude (auch Ruine, Lagerplatz, Übungsplatz) wird die Wegsuche teurer –
+## Dorf (34. Chat): im Inneren einer Wabe mit Gebäude (auch Lagerplatz, Übungsplatz) wird die Wegsuche teurer –
 ## Feuer und Festring bleiben frei begehbar. So laufen die Bewohner auf den Kanten.
 func _hex_pen() -> void:
 	hex_dirty = false
@@ -296,7 +226,7 @@ func _hex_pen() -> void:
 		var c := Hex.center(p)
 		var k := Hex.key(c)
 		if not busy_hex.has(k):
-			busy_hex[k] = fort.building_in_hex(c) != null or fort.ruin_hex(c) \
+			busy_hex[k] = fort.building_in_hex(c) != null \
 					or (fort.is_core_hex(c) and k != Hex.key(Hex.center(fort.FIRE_POS)))
 		var inner := false
 		if busy_hex[k]:
@@ -331,12 +261,6 @@ func _mark_centers(arr: PackedByteArray, r: Array) -> void:
 			arr[z * w + x] = 1
 
 
-## Sofort neu zeichnen (beim Wege-Malen ist das Spiel pausiert, _process läuft dann nicht).
-func repaint() -> void:
-	_dirty = false
-	_paint()
-
-
 func _paint() -> void:
 	var data := PackedByteArray()
 	data.resize(w * h * 4)
@@ -344,7 +268,7 @@ func _paint() -> void:
 		var o := i * 4
 		data[o] = 255 if road[i] > 0 else 0
 		data[o + 1] = 0 if road[i] > 0 else int(trample_level(wear[i]) * 255.0)
-		data[o + 2] = 255 if road[i] >= 2 else 0   # 23. Chat: blau = Pflaster (sonst Kies)
+		data[o + 2] = 0
 		data[o + 3] = 255
 	_img.set_data(w, h, false, Image.FORMAT_RGBA8, data)
 	_tex.update(_img)
@@ -452,7 +376,7 @@ func _astar(s: int, t: int) -> PackedInt32Array:
 	_heap_i.resize(0)
 	var tx := t % w
 	var tz := t / w
-	var hk := 1.0 / (1.0 + Config.road_speed)   # günstigste Kosten je Meter (Schätzung bleibt zulässig)
+	var hk := 1.0 / (1.0 + Config.road_speed_gravel)   # günstigste Kosten je Meter (Schätzung bleibt zulässig)
 	_stamp[s] = run
 	_g[s] = 0.0
 	_parent[s] = -1
@@ -561,32 +485,17 @@ func _line_free(p: Vector3, q: Vector3, s: int, t: int) -> bool:
 # --- Speichern ----------------------------------------------------------------------------
 
 func save_data() -> Dictionary:
-	if not outside:
-		var tr := []                 # Dorf: nur die Abnutzung (Kies ergibt sich daraus)
-		for i in w * h:
-			if wear[i] > 0.02:
-				tr.append(i)
-				tr.append(int(wear[i] * 100.0))
-		return {"w": w, "wear": tr}
-	var r := []
-	var pv := []
+	var tr := []                     # nur die Abnutzung (Kies ergibt sich daraus)
 	for i in w * h:
-		if road[i] == 1:
-			r.append(i)
-		elif road[i] >= 2:
-			pv.append(i)
-	return {"w": w, "road": r, "paved": pv}
+		if wear[i] > 0.02:
+			tr.append(i)
+			tr.append(int(wear[i] * 100.0))
+	return {"w": w, "wear": tr}
 
 
 func load_data(d: Dictionary) -> void:
 	if int(d.get("w", 0)) != w:
 		return                       # anderes Raster (älterer Stand): Wege verfallen
-	road.fill(0)
-	road_count = 0
-	for i in d.get("road", []):
-		set_road(int(i), 1)
-	for i in d.get("paved", []):
-		set_road(int(i), 2)
 	var tr: Array = d.get("wear", [])
 	for k in range(0, tr.size() - 1, 2):
 		var i := int(tr[k])

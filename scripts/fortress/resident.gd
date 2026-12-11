@@ -407,7 +407,7 @@ func is_working() -> bool:
 		State.HOME:
 			var f := _fort()
 			return job != null and is_instance_valid(job) and job.built and not job.resting \
-					and job.workers.has(self) and f != null and f.phase() == "work" and job.kind != "tower"
+					and job.workers.has(self) and f != null and f.phase() == "work"
 	return false
 
 
@@ -1314,7 +1314,7 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 	elif f:
 		step = f.avoid(global_position, target, step, true)   # 30. Chat: durch Palisaden nie, auch nicht festgehangen
 	if f and f.paths:
-		f.paths.walked(global_position, step.length())   # 34. Chat: so entstehen im Dorf die Wege
+		f.paths_for(global_position).walked(global_position, step.length())   # 34./39. Chat: so entstehen die Wege
 	global_position += step
 	if step.length_squared() > 0.000001:
 		rotation.y = atan2(step.x, step.z)
@@ -1897,7 +1897,7 @@ func _choose_act() -> String:
 
 ## Was kann er an seiner Arbeitsstelle üben? "" = nichts (keine Arbeitsstelle im Dorf oder schon ausgelernt).
 func practice_cat() -> String:
-	if job == null or not is_instance_valid(job) or not job.built or job.kind == "tower":
+	if job == null or not is_instance_valid(job) or not job.built:
 		return ""
 	var cat: String = job.skill_cat()
 	if cat == "" or cat == "kampf" or skill_level(cat) >= Config.skill_max:
@@ -2937,7 +2937,7 @@ func _start_watch() -> void:
 	state = State.WATCH
 	if is_outworker():
 		_path_to(job.global_position + job.outwork_spot(self))
-		activity = ("geht hinaus zu den Erzadern (%s)" if job.kind == "orepit" else "geht hinaus zum Bach (%s)") % job.display_name()
+		activity = "geht hinaus zum Bach (%s)" % job.display_name()
 		return
 	_path_to(job.watch_spot())
 	activity = "geht zum kleinen Wachturm"
@@ -2952,7 +2952,7 @@ func _watch_step(delta: float) -> void:
 		_go_home()
 		return
 	if _on_watch and is_outworker():
-		activity = ("fischt am Bach" if job.kind == "fisherhut" else ("hackt Erz an der Erzader" if job.kind == "orepit" else "arbeitet draußen")) + (" (Begleitschutz)" if escorted() else "")
+		activity = "fischt am Bach" + (" (Begleitschutz)" if escorted() else "")
 		rotation.z = sin(Time.get_ticks_msec() / 1000.0 * 5.0) * 0.06
 		return
 	if _on_watch:

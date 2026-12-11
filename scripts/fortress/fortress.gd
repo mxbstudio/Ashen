@@ -148,13 +148,13 @@ func builders_per_site() -> int:
 
 
 ## Darf dieser Bewohner gerade bauen bzw. Baumaterial tragen? Frei – oder mit Vorrang „Baustellen“ auch,
-## wer in einem Gebäude arbeitet (er kehrt danach an seinen Platz zurück). Nicht: Turm-Schützen, Zonen-Arbeiter draußen.
+## wer in einem Gebäude arbeitet (er kehrt danach an seinen Platz zurück). Nicht: Zonen-Arbeiter draußen.
 func _site_hand(r: Node3D) -> bool:
 	if not r.can_carry() or r.is_child():
 		return false
 	if r.is_free() and not r.has_zone_job():
 		return true
-	return focus_eff("bau") >= 0.5 and r.job != null and is_instance_valid(r.job) and r.job.kind != "tower" \
+	return focus_eff("bau") >= 0.5 and r.job != null and is_instance_valid(r.job) \
 			and not r.has_zone_job() and r.state in [0, 2] and not r.is_exposed()
 var _loose_herd: Node3D            # sichtbare Tiere ohne Stall (im Hain)
 const AnimalsScript := preload("res://scripts/fortress/animals.gd")
@@ -526,13 +526,11 @@ func advance(dt: float) -> void:
 			b.grow(dt)                   # Getreide wächst auch nachts
 		if b.is_stall():
 			b.stall_tick(dt)             # Tiere geben rund um die Uhr
-		if phase() != "work" and b.kind != "tower":
+		if phase() != "work":
 			continue
 		# Gebäude arbeiten nur in der Arbeitszeit, dafür entsprechend schneller – pro Tag liefern sie so viel wie früher
-		var bdt: float = dt / Config.work_share if b.kind != "tower" else dt
-		if b.kind != "tower":
-			bdt *= tool_speed()         # ohne Werkzeug arbeitet es sich langsamer
-		var out: Dictionary = b.advance(bdt)   # Hergestelltes liegt am Gebäude, Träger bringen es zum Lagerplatz
+		var bdt: float = dt / Config.work_share * tool_speed()   # ohne Werkzeug arbeitet es sich langsamer
+		var out: Dictionary = b.advance(bdt)   # Hergestelltes liegt am Gebäude, ein Arbeiter bringt es zum Lagerplatz
 		wear_tools(out["made"])
 		if out.get("arrows", 0) > 0:
 			add_good("pfeile", out["arrows"])   # der Bogner legt die Pfeile gleich ins Lager
@@ -553,7 +551,7 @@ func advance(dt: float) -> void:
 	if _courier_t >= 1.0:
 		_courier_t = 0.0
 		_send_couriers()
-	# Träger: Waren zwischen Gebäuden und Lagerplatz bewegen
+	# Tragen: Waren zwischen Gebäuden und Lagerplatz bewegen
 	_transport_t += dt
 	if _transport_t >= 1.0:
 		_transport_t = 0.0
@@ -617,8 +615,7 @@ func room_for(id: String) -> float:
 	return 9999.0
 
 
-## Einmal pro Sekunde: Was muss getragen werden? Die wichtigsten Aufträge zuerst an freie Bewohner,
-## sonst trägt ein Arbeiter des Gebäudes seine Ware selbst weg (wenn sich genug angesammelt hat).
+## Einmal pro Sekunde: Was muss getragen werden? Die wichtigsten Aufträge zuerst (wer trägt: _find_carrier).
 func _transport_step() -> void:
 	for r in residents:
 		if r.has_carry_job() and not r.is_carrying():
@@ -859,15 +856,29 @@ func _pending_pickup(g: String) -> float:
 	return n
 
 
-## Wer trägt? Zuerst ein freier Bewohner, der gerade am Feuer bummelt (der nächste zur Abholstelle).
-## Sonst – nur beim Abholen an einem Gebäude, wenn genug zusammengekommen ist – einer der Arbeiter dort.
+## Wer trägt? 39. Chat (Max): keine freien Träger mehr für die Gebäude – ihre Arbeiter bringen die Ware selbst zum
+## Lagerplatz (sobald eine volle Ladung bereitliegt) und holen ihre Zutaten selbst (meist gleich auf dem Rückweg:
+## gewählt wird der Arbeiter, der der Abholstelle am nächsten ist). Freie Bewohner tragen nur noch Baumaterial
+## (sie sind die Bauleute), Pfeile und Ausrüstung von Gefallenen.
 func _find_carrier(q: Dictionary) -> Node3D:
 	if q.get("near", false):
 		# Nachbarn (Wunsch Max): der Arbeiter des Abnehmers holt es sich selbst, sonst bringt es einer des Lieferanten
 		for w in q["to"].workers + q["from"].workers:
 			if is_instance_valid(w) and w.can_carry():
 				return w
-	var src: Vector3 = q["from"].global_position
+		return null
+	var b = q["from"]
+	var dst = q["to"]
+	var src: Vector3 = b.global_position
+	if b != stockpile and b.get("resting") != null:
+		# Ware eines Gebäudes: einer seiner Arbeiter; steht es still (oder ist niemand da), ein anderer (_resting_carrier)
+		var w := _nearest_carrier(b.workers, src)
+		if w == null and (b.resting or b.workers.is_empty()):
+			w = _resting_carrier(b)
+		return w
+	if b == stockpile and dst != stockpile and not q.get("site", false):
+		return _nearest_carrier(dst.workers, src) if dst.built else null   # Zutaten: der Arbeiter holt sie selbst
+	# Baumaterial, Pfeile, Ausrüstung: freie Bewohner
 	var best: Node3D = null
 	var best_d := INF
 	for r in residents:
@@ -877,9 +888,7 @@ func _find_carrier(q: Dictionary) -> Node3D:
 		if d < best_d:
 			best_d = d
 			best = r
-	if best:
-		return best
-	if q.get("site", false) and focus_eff("bau") >= 0.5:
+	if best == null and q.get("site", false) and focus_eff("bau") >= 0.5:
 		# Vorrang Baustellen: auch Gebäude-Arbeiter tragen das Material hin
 		for r in residents:
 			if not _site_hand(r) or r.is_free() or r.building_site() != null or r.is_carrying():
@@ -888,22 +897,20 @@ func _find_carrier(q: Dictionary) -> Node3D:
 			if d2 < best_d:
 				best_d = d2
 				best = r
-		if best:
-			return best
-	var b = q["from"]
-	if b != stockpile and q["n"] >= mini(Config.carrier_load, int(b.output_cap()) - 2):
-		for w in b.workers:
-			if is_instance_valid(w) and w.can_carry():
-				return w
-	if b != stockpile and b.get("resting") == true:   # nur Gebäude (Pfeilhaufen haben kein „ruht“)
-		return _resting_carrier(b)
-	# Ware zum Verarbeiten (Kochstelle: Getreide, Werkstatt: Holz): ist kein Träger frei, holt ein Arbeiter sie selbst
-	var dst = q["to"]
-	if b == stockpile and dst != stockpile and dst.built:
-		for w in dst.workers:
-			if is_instance_valid(w) and w.can_carry():
-				return w
-	return null
+	return best
+
+
+## Der Arbeiter aus list, der gerade tragen kann und src am nächsten ist (oder null).
+func _nearest_carrier(list: Array, src: Vector3) -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	for w in list:
+		if is_instance_valid(w) and residents.has(w) and w.can_carry():
+			var d: float = w.global_position.distance_squared_to(src)
+			if d < best_d:
+				best_d = d
+				best = w
+	return best
 
 
 ## Wunsch Max (16. Chat): Ein Gebäude hat nichts zu tun, sitzt aber auf seinen Waren – dann bringt einer der Bewohner
@@ -1349,7 +1356,7 @@ static func improve_cost_text_paid(w: int, extra: Dictionary) -> String:
 	return ", ".join(parts)
 
 
-# --- Bauen (Etappe 4 der Mauer): Raster, Baustellen, Ruinen ---------------------------
+# --- Bauen (Etappe 4 der Mauer): Raster, Baustellen ---------------------------
 
 const GRID := 2.0                  # Rasterfeld 2 × 2 m
 const BUILD_MIN := Vector2(-46, -10)   # Baugebiet hinter der Mauer (x, z; Wunsch Max 30.11.: breiter, vorher ±28) …
@@ -1365,7 +1372,6 @@ const NATURE_AREAS := [
 ## Dazu der Festring (Max): die sechs Waben rund ums Feuer bleiben frei – die am Tor ist zugleich der Torplatz.
 const CORE_SPOTS := [FIRE_POS, Vector3(9.0, 0, -9.0), Vector3(-9.0, 0, -9.0)]
 ## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Gasthaus, Karrenschuppen).
-## Werkstatt und Wachturm entstehen aus den Ruinen; ältere Spielstände behalten ihre alten Gebäude.
 ## Etappe 6: Stufe 2 – Felder, Scheune (drischt), Kornspeicher, Hausgarten.
 ## Etappe 7: Stufe 3 – Ställe.
 ## Der Hausgarten ist kein eigenes Gebäude mehr (Wunsch Max): jeder Bewohner mit Haus legt sich selbst einen an (hut.gd).
@@ -1377,68 +1383,52 @@ const CORE_SPOTS := [FIRE_POS, Vector3(9.0, 0, -9.0), Vector3(-9.0, 0, -9.0)]
 ## Zutaten (Holzkohle, Häute) sind als ihr Gebäude mit eingetragen. Einmal frei, bleibt es frei.
 const UNLOCKS := {
 	"kitchen": [], "woodcutter": [], "gatherer": [], "house": [], "storehouse": [],
-	"farm": [], "tower": [], "cemetery": [], "fishpond": [],
+	"farm": [], "cemetery": [], "outpost": [], "fisherhut": [], "quarry": [],   # 39. Chat (Max): Steinbruch von Anfang an
 	"sawmill": [["woodcutter"]], "herbgarden": [["gatherer"]], "carts": [["storehouse"]],
 	"henhouse": [["farm"]], "bakery": [["farm"]], "brewery": [["farm"]],
 	"cattle": [["farm"]], "pigsty": [["farm"]], "sheepfold": [["farm"]],   # 29. Chat: Farm statt Getreidefeld + Scheune
 	"charcoal": [["woodcutter"]],
-	"outpost": [["tower"]],
-	"fisherhut": [["fishpond"]], "orepit": [["sawmill"]],
 	"mine": [["sawmill"]], "orchard": [["sawmill"]],
 	"smelter": [["mine"], ["charcoal"]],
 	"church": [["sheepfold"]], "festground": [["sheepfold"]],   # brauchen Stoff (Schafstall)
 	"tannery": [["cattle", "pigsty"]],                         # Häute aus den Ställen
-	"smithy": [["smelter"]], "guardhouse": [["smithy"]], "infirmary": [["guardhouse"], ["herbgarden"]], "quarry": [["smithy"]],
+	"smithy": [["smelter"]], "guardhouse": [["smithy"]], "infirmary": [["guardhouse"], ["herbgarden"]],
 }
 ## Reihenfolge im Baumenü: grob wie früher die Stufen (Abschnittstitel, Arten)
-const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer", "storehouse", "carts", "cemetery", "fishpond", "fisherhut"]],
+const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer", "storehouse", "carts", "cemetery", "fisherhut", "quarry"]],
 		["Wohnen", ["house"]],
 		["Felder und Vieh", ["farm", "henhouse", "cattle", "pigsty", "sheepfold"]],
-		["Verteidigung", ["palisade", "tower", "outpost", "guardhouse", "infirmary"]],
+		["Verteidigung", ["palisade", "outpost", "guardhouse", "infirmary"]],
 		["Essen und Trinken", ["bakery", "brewery", "herbgarden"]],
-		["Werkzeug und Bau", ["workshop", "sawmill", "charcoal", "mine", "orepit", "smelter", "quarry"]],
+		["Werkzeug und Bau", ["workshop", "sawmill", "charcoal", "mine", "smelter"]],
 		["Textil und Gemeinschaft", ["tannery", "orchard", "church", "festground"]]]
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse", "carts", "farm",
-		"cattle", "pigsty", "henhouse", "sheepfold", "tower", "bakery", "brewery",
+		"cattle", "pigsty", "henhouse", "sheepfold", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "workshop",
-		"quarry", "tannery", "church", "orchard", "fishpond", "festground", "herbgarden", "cemetery", "guardhouse",
-		"infirmary", "outpost", "fisherhut", "orepit", "palisade"]
-## Ruinen (Lage und Größe in world.gd): was daraus wird, wenn man sie repariert
-const RUIN_REPAIR := {"lager": "storehouse", "wachhaus": "tower", "schmiede": "workshop"}
+		"quarry", "tannery", "church", "orchard", "festground", "herbgarden", "cemetery", "guardhouse",
+		"infirmary", "outpost", "fisherhut", "palisade"]
 
 
-## Alle gesperrten Flächen: Natur, Häuser der Wohnwaben, Ruinen, Gebäude und Baustellen (Haupthaus).
+## Alle gesperrten Flächen: Natur, Häuser der Wohnwaben, Gebäude und Baustellen (Haupthaus).
 func blocked_areas() -> Array:
 	var out: Array = NATURE_AREAS.duplicate()
 	for h in huts:
 		var p: Vector3 = h.position
 		out.append([p.x - 1.0, p.z - 1.0, p.x + 1.0, p.z + 1.0])
-	for r in WorldScript.RUINS:
-		if not ruin_taken(r["id"]):
-			out.append(_ruin_rect(r))
 	for b in buildings:
 		out.append(b.rect())
 	return out
 
 
-static func _ruin_rect(r: Dictionary) -> Array:
-	var p: Vector3 = r["pos"]
-	var sz: Vector3 = r["size"]
-	return [p.x - sz.x / 2.0 - 0.3, p.z - sz.z / 2.0 - 0.3, p.x + sz.x / 2.0 + 0.3, p.z + sz.z / 2.0 + 0.3]
-
-
-## 34. Chat: Ist der Boden hier frei für Ausstattung (im Lager, keine Natur, kein Turm, keine Ruine)? m = Abstand.
+## 34. Chat: Ist der Boden hier frei für Ausstattung (im Lager, keine Natur, keine Torverstärkung)? m = Abstand.
 func is_free_ground(p: Vector3, m := 0.0) -> bool:
 	var lp := p - global_position
 	if lp.x < BUILD_MIN.x + m or lp.x > BUILD_MAX.x - m or lp.z > BUILD_MAX.y - m or lp.z < Hex.WALL_IN + m:
 		return false
 	var list: Array = NATURE_AREAS.duplicate()
 	for b in buildings:
-		if b.kind == "tower" or b.kind == "gatework":
+		if b.kind == "gatework":
 			list.append(b.rect())
-	for r in WorldScript.RUINS:
-		if r["id"] == "wachhaus":
-			list.append(_ruin_rect(r))
 	for a in list:
 		if lp.x > a[0] - m and lp.x < a[2] + m and lp.z > a[1] - m and lp.z < a[3] + m:
 			return false
@@ -1461,24 +1451,20 @@ static func is_ring_hex(c: Vector3) -> bool:
 	return false
 
 
-## Welches Gebäude (oder welche Baustelle) steht in der Wabe mit der Mitte c? null = keins. Türme stehen auf Ecken.
+## Welches Gebäude (oder welche Baustelle) steht in der Wabe mit der Mitte c? null = keins.
 func building_in_hex(c: Vector3) -> Node3D:
 	for b in buildings:
-		if b.kind != "tower" and b.kind != "palisade" and b.kind != "gatework" \
+		if b.kind != "palisade" and b.kind != "gatework" \
 				and not BuildingScript.is_outside_kind(b.kind) and Hex.key(Hex.center(b.position)) == Hex.key(c):
 			return b
 	return null
 
 
-## 34. Chat: Wo ein Gebäude dieser Art bei p steht: im Dorf in der Wabe (Randwabe: im Schwerpunkt), der Wachturm
-## auf der nächsten Wabenecke (an der Mauer etwas davor), draußen frei auf dem 2-m-Raster.
+## 34. Chat: Wo ein Gebäude dieser Art bei p steht: im Dorf in der Wabe (Randwabe: im Schwerpunkt),
+## draußen frei auf dem 2-m-Raster.
 func place_pos(kind: String, p: Vector3) -> Vector3:
 	if BuildingScript.is_outside_kind(kind):
 		return snap(p)
-	if kind == "tower":
-		var v := Hex.vertex_near(p)
-		v.z = maxf(v.z, Hex.WALL_IN + 1.3)
-		return v
 	return Hex.anchor(Hex.center(p))
 
 
@@ -1502,7 +1488,7 @@ func _update_solid() -> void:
 			_solid.append([pr[0] - m, pr[1] - m, pr[2] + m, pr[3] + m])
 			continue
 		var fp: Vector2 = b.footprint() / 2.0
-		if b.kind == "tower" or b.kind == "outpost":
+		if b.kind == "outpost":
 			fp = Vector2(1.0, 1.0)
 		var p: Vector3 = b.position
 		_solid.append([p.x - fp.x - m, p.z - fp.y - m, p.x + fp.x + m, p.z + fp.y + m])
@@ -1548,25 +1534,9 @@ func avoid(from: Vector3, target: Vector3, step: Vector3, only_palisades := fals
 	return step
 
 
-func _rect_of(p: Vector3, hs := Vector3.ZERO) -> Array:
-	var h := Vector2(BuildingScript.SIZE, BuildingScript.SIZE) / 2.0
-	if hs != Vector3.ZERO:
-		h = Vector2(hs.x / 2.0 + 0.3, hs.z / 2.0 + 0.3)
-	return [p.x - h.x, p.z - h.y, p.x + h.x, p.z + h.y]
-
-
 ## Mitte eines 2 × 2-Gebäudes auf das Raster setzen (Ecken auf den Rasterlinien).
 static func snap(p: Vector3) -> Vector3:
 	return Vector3(roundf(p.x / GRID) * GRID, 0, roundf(p.z / GRID) * GRID)
-
-
-## Frei gebaute Wachtürme (Wunsch Max: ein zweiter Turm neben dem aus der Wachhaus-Ruine), Baustellen mitgezählt.
-func free_towers() -> int:
-	var n := 0
-	for b in buildings:
-		if b.kind == "tower" and b.ruin_id == "":
-			n += 1
-	return n
 
 
 ## Baugebiet für diese Gebäudeart: der kleine Wachturm steht draußen vor der Mauer, alles andere im Lager.
@@ -1617,22 +1587,13 @@ func _outpost_blocker(p: Vector3) -> String:
 	return ""
 
 
-## 22. Chat: Fischerhütte und Lehmstich – draußen, direkt am Bach (der Bach kommt vom Ostrand, ZoneDefs.STREAM_OUT).
+## 22. Chat: Fischerhütte – draußen, direkt am Bach (der Bach kommt vom Ostrand, ZoneDefs.STREAM_OUT).
 func _outwork_blocker(p: Vector3, kind: String) -> String:
 	if not kind_unlocked(kind):
 		return kind_needs_text(kind)
 	if p.x < OUTPOST_MIN.x or p.x > OUTPOST_MAX.x or p.z < OUTPOST_MIN.y or p.z > OUTPOST_MAX.y:
 		return "nur draußen vor der Mauer (nicht zu weit weg)"
 	var d := ZoneDefs.stream_out_dist(p)
-	if kind == "orepit":
-		# 23. Chat: Erzgrube nur direkt an einer Erzader (Graue Klippen); der Bach spielt keine Rolle
-		var near := INF
-		for rk in get_tree().get_nodes_in_group("rocks"):
-			if rk.get("ore"):
-				near = minf(near, Vector2(rk.global_position.x - p.x, rk.global_position.z - p.z).length())
-		if near > Config.orepit_range:
-			return "muss direkt an eine Erzader (Graue Klippen, rostrote Felsen)"
-		d = 3.0
 	if d > 3.6:
 		return "muss direkt an den Bach (draußen am Ostrand)"
 	if d < 2.0:
@@ -1654,8 +1615,6 @@ func _outwork_blocker(p: Vector3, kind: String) -> String:
 
 ## Darf hier ein neues Gebäude stehen? "" = ja, sonst der Grund. half = halbe Größe (Feld), sonst 2 × 2 Rasterfelder.
 func place_blocker(p: Vector3, kind := "") -> String:
-	if BuildingScript.is_outside_kind(kind) and paths_out and paths_out.road_in_rect(_rect_of(p)):
-		return "hier liegt ein Weg (erst entfernen: Bauen → Wege)"   # 23. Chat: Wege vor der Mauer
 	if kind == "outpost":
 		return _outpost_blocker(p)
 	if BuildingScript.is_outwork(kind):
@@ -1664,8 +1623,6 @@ func place_blocker(p: Vector3, kind := "") -> String:
 		return kind_needs_text(kind)
 	if not Hex.is_inside(p) or p.z < Hex.WALL_IN:
 		return "nur im Dorf hinter der Mauer"
-	if kind == "tower":
-		return _tower_blocker(p)
 	# 34. Chat: ein Gebäude je Wabe
 	var c := Hex.center(p)
 	if is_core_hex(c):
@@ -1675,8 +1632,6 @@ func place_blocker(p: Vector3, kind := "") -> String:
 	var o := building_in_hex(c)
 	if o != null:
 		return "hier steht schon: %s" % o.display_name()
-	if ruin_hex(c):
-		return "hier liegt eine Ruine (im Baumenü reparieren)"
 	var a := Hex.anchor(c)
 	var probe := [a]
 	for k in 6:
@@ -1692,32 +1647,9 @@ func place_blocker(p: Vector3, kind := "") -> String:
 	return ""
 
 
-## Wachturm (34. Chat): auf einer Wabenecke im Dorf, nicht im Kern, mit Abstand zu anderen Türmen.
-func _tower_blocker(p: Vector3) -> String:
-	if free_towers() >= Config.towers_free_max:
-		return "es gibt schon einen zweiten Wachturm"
-	var r := [p.x - 1.2, p.z - 1.2, p.x + 1.2, p.z + 1.2]
-	if r[0] < BUILD_MIN.x or r[2] > BUILD_MAX.x or r[3] > BUILD_MAX.y:
-		return "außerhalb des Lagers"
-	for a in NATURE_AREAS:
-		if r[0] < a[2] and r[2] > a[0] and r[1] < a[3] and r[3] > a[1]:
-			return "hier ist kein Platz"
-	if absf(p.x) < 4.0 and p.z < FIRE_POS.z:
-		return "zwischen Tor und Feuer muss der Weg frei bleiben"
-	for b in buildings:
-		if (b.kind == "tower" or b.kind == "gatework") and b.position.distance_to(p) < 3.0:
-			return "hier steht schon etwas"
-	for rr in WorldScript.RUINS:
-		if rr["id"] == "wachhaus" and Vector3(rr["pos"]).distance_to(p) < 3.0:
-			return "hier steht die Ruine des Wachhauses"
-	if Vector2(p.x - STOCKPILE_POS.x, p.z - STOCKPILE_POS.z).length() < 3.0 or p.distance_to(FIRE_POS) < 4.0:
-		return "hier ist kein Platz"
-	return ""
-
-
-## Baustelle anlegen (Material bringen die Träger). ruin_id = Ruine reparieren statt neu bauen.
+## Baustelle anlegen (Material bringen die Träger).
 ## pal: nur Palisade – [Anfang, Ende der Sechseck-Seite (Vector2), Stück, Stücke der Seite] (32. Chat).
-func add_site(kind: String, pos: Vector3, ruin_id := "", pal = null) -> Node3D:
+func add_site(kind: String, pos: Vector3, pal = null) -> Node3D:
 	var b := Node3D.new()
 	b.set_script(BuildingScript)
 	b.kind = kind
@@ -1726,12 +1658,6 @@ func add_site(kind: String, pos: Vector3, ruin_id := "", pal = null) -> Node3D:
 		b.pal_b = pal[1]
 		b.pal_k = pal[2]
 		b.pal_n = pal[3]
-	b.ruin_id = ruin_id
-	if ruin_id != "":
-		for r in WorldScript.RUINS:
-			if r["id"] == ruin_id:
-				pos = r["pos"]
-				b.house_size = Vector3(r["size"].x, 2.0, r["size"].z)
 	b.name = "%s_%d" % [kind, Time.get_ticks_usec() % 1000000]
 	b.position = pos
 	if kind == "palisade":
@@ -1742,8 +1668,6 @@ func add_site(kind: String, pos: Vector3, ruin_id := "", pal = null) -> Node3D:
 		palisade_changed(b)
 	elif paths:
 		paths.hex_dirty = true       # 34. Chat: neue Wabe belegt – Wegsuche bleibt auf ihren Kanten
-	if ruin_id != "":
-		_ruin_sign(ruin_id, false)   # das Schild der Ruine stört neben dem der Baustelle
 	return b
 
 
@@ -1761,8 +1685,6 @@ func cancel_site(b: Node3D) -> void:
 ## Gebäude bzw. Baustelle ganz entfernen.
 func _drop_building(b: Node3D) -> void:
 	buildings.erase(b)
-	if b.ruin_id != "":
-		_ruin_sign(b.ruin_id, true)
 	for r in residents:
 		r.leave_site(b)
 	if b.kind == "palisade":
@@ -1866,7 +1788,7 @@ func palisade_plan(side: Array) -> Array:
 func add_palisade(side: Array, ks: Array) -> Array:
 	var out := []
 	for k in ks:
-		out.append(add_site("palisade", side[3][k], "", [side[0], side[1], k, side[2]]))
+		out.append(add_site("palisade", side[3][k], [side[0], side[1], k, side[2]]))
 	return out
 
 
@@ -1930,8 +1852,6 @@ func palisade_blocker(p: Vector3) -> String:
 			var a: Array = b.rect()
 			if r[0] < a[2] - 0.01 and r[2] > a[0] + 0.01 and r[1] < a[3] - 0.01 and r[3] > a[1] + 0.01:
 				return "hier ist kein Platz"
-	if paths_out.road_in_rect([lp.x - 0.7, lp.z - 0.7, lp.x + 0.7, lp.z + 0.7]):   # 32. Chat: Lücke ≈ Wegbreite
-		return "hier liegt ein Weg"
 	var q := PhysicsShapeQueryParameters3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(1.6, 2.0, 1.6)
@@ -1944,37 +1864,6 @@ func palisade_blocker(p: Vector3) -> String:
 				and not c.get_parent().is_in_group("rocks"):
 			return "hier ist kein Platz"
 	return ""
-
-
-## Die Ruine verschwindet (sie ist repariert).
-func remove_ruin(ruin_id: String) -> void:
-	for n in get_tree().get_nodes_in_group("ruins"):
-		if n.get_meta("ruin_id", "") == ruin_id:
-			n.queue_free()
-
-
-func _ruin_sign(ruin_id: String, on: bool) -> void:
-	for n in get_tree().get_nodes_in_group("ruins"):
-		if n.get_meta("ruin_id", "") == ruin_id:
-			for c in n.get_children():
-				if c is Label3D:
-					c.visible = on
-
-
-## Wird gerade an dieser Ruine gebaut (oder ist sie schon repariert)?
-## Liegt in der Wabe c eine noch nicht reparierte Ruine (der Wachhaus-Turm steht auf einer Ecke)?
-func ruin_hex(c: Vector3) -> bool:
-	for r in WorldScript.RUINS:
-		if r["id"] != "wachhaus" and not ruin_taken(r["id"]) and Hex.key(Hex.center(r["pos"])) == Hex.key(c):
-			return true
-	return false
-
-
-func ruin_taken(ruin_id: String) -> bool:
-	for b in buildings:
-		if b.ruin_id == ruin_id:
-			return true
-	return false
 
 
 func sites() -> Array:
@@ -2048,8 +1937,6 @@ func site_work(b: Node3D, amount: float) -> void:
 	if b.kind == "cemetery":
 		_update_graves()   # die Gräber ziehen auf den Friedhof
 	b.wanted = b.capacity()
-	if b.ruin_id != "":
-		remove_ruin(b.ruin_id)
 	# den Helden nicht im neuen Haus einsperren
 	var player := get_tree().get_first_node_in_group("player")
 	if player and b.kind != "garden":   # über den Garten kann man laufen
@@ -2061,7 +1948,7 @@ func site_work(b: Node3D, amount: float) -> void:
 		house_animals()
 	_assign_jobs()
 	Sfx.play_at("gate", b.global_position, 0.0, 0.0)
-	message.emit(("%s repariert" if b.ruin_id != "" else "%s fertig gebaut") % b.display_name())
+	message.emit("%s fertig gebaut" % b.display_name())
 
 
 # --- Tor ausbauen (Etappe 10) ------------------------------------------------------------
@@ -2391,8 +2278,8 @@ func _assign_jobs() -> void:
 	for kind in ["kitchen", "bakery", "farm", "cattle", "henhouse", "pigsty", "garden", "woodcutter",
 			"gatherer", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"sheepfold", "quarry", "tannery",
-			"orchard", "fishpond", "herbgarden", "mushroom", "scrapyard", "workshop", "carts", "guardhouse", "infirmary", "outpost", "tower",
-			"cemetery", "fisherhut", "orepit"]:
+			"orchard", "herbgarden", "mushroom", "scrapyard", "workshop", "carts", "guardhouse", "infirmary", "outpost",
+			"cemetery", "fisherhut"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue
@@ -2851,20 +2738,7 @@ func cart_order() -> Array:
 
 
 
-# --- Belagerung: Bewohner auf den Wachturm ---------------------------------------------
-
-## Plätze oben auf dem Wachturm: Stufe 1: 4, Stufe 2: 6, Stufe 3: 8. Davor der Schützensteg am Tor.
-func tower_posts() -> Array:
-	var out := []
-	for b in buildings:
-		if b.kind == "tower" and b.built:
-			var top: Vector3 = b.top_position()
-			var offs := [Vector3(-0.8, 0, -0.8), Vector3(0.8, 0, -0.8), Vector3(-0.8, 0, 0.8), Vector3(0.8, 0, 0.8),
-					Vector3(0, 0, -0.9), Vector3(0, 0, 0.9), Vector3(-0.9, 0, 0), Vector3(0.9, 0, 0)]
-			for i in mini(2 + 2 * b.level, offs.size()):
-				out.append([b, top + offs[i]])
-	return nest_posts() + out   # 37. Chat: erst der Steg über dem Tor (schießt nach draußen), dann die Türme
-
+# --- Belagerung: Bewohner auf den Schützensteg über dem Tor (37. Chat; 39. Chat: Wachturm im Dorf gestrichen) ---
 
 ## Wer gerade in der Festung ist (und nicht schwer verletzt), steigt auf einen freien Platz.
 func update_defense() -> void:
@@ -2890,7 +2764,7 @@ func update_defense() -> void:
 			r.defend(gate_node(), gposts[gtaken])
 			r.wgear_take()   # 15. Chat: Wachen nehmen, was an Ausrüstung übrig ist
 			gtaken += 1
-	var posts := tower_posts()
+	var posts := nest_posts()
 	var taken := 0
 	for r in residents:
 		if r.state == 8 and not r.is_guard():
