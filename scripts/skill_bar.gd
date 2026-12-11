@@ -10,6 +10,9 @@
 ## - Die Leiste läuft, sobald ein Angriff der Leiste einen Gegner in Reichweite hat (+2 m). Mit dem Knopf
 ##   „Leiste: AN/AUS“ (Taste R) lässt sie sich ganz abschalten.
 ## - Ein Dash unterbricht den aktuellen Cast (Fortschritt geht verloren).
+## - Schwung (42. Chat, Max: Bewegungsketten): Angriffe ohne Pause zählen 1 → 2 → 3 → 1 … Jede Stufe holt schneller
+##   aus und trifft härter, der Held setzt dabei nach; der 3. Schlag wirft zurück und erschüttert. Dash oder Pause
+##   (kein Gegner) bricht die Kette ab.
 extends Node
 
 signal skill_fired(id: String, slot: int)
@@ -33,6 +36,7 @@ var _attack_count := 0             # Glockenseil: jeder 3. Angriff doppelt
 var _pdir := 1                     # Pendel: aktuelle Laufrichtung (+1 rechts, −1 zurück)
 var _last_index := -1              # zuletzt ausgelöstes Feld (für den Spiegel)
 var _haste_next := []              # Hast (20. Chat): Ausholen-Faktoren für die nächsten Angriffe/Segen
+var momentum := 0                  # Schwung: Stufe des letzten Angriffs (0 = keine Kette)
 
 @onready var player: Node3D = get_parent()
 
@@ -91,6 +95,7 @@ func current_cast_time() -> float:
 			t = t * Config.haste_slow_share if has_branch("haste", "a") else 0.12   # Hast: sofort (Eile: halb)
 		elif not _haste_next.is_empty():
 			t *= _haste_next[0]
+		t *= 1.0 - Config.momentum_haste * (next_momentum() - 1)   # Schwung: schneller ausholen
 	if _talisman("haste"):
 		t *= 0.75
 	if _talisman("wick"):
@@ -131,6 +136,12 @@ func mode_name() -> String:
 
 func interrupt() -> void:
 	progress = 0.0
+	momentum = 0
+
+
+## Stufe, die der nächste Angriff in der Schwung-Kette hat (1–3).
+func next_momentum() -> int:
+	return momentum % 3 + 1
 
 
 ## Totenglocke: ein getöteter Gegner lädt den laufenden Cast auf.
@@ -145,6 +156,7 @@ func _physics_process(delta: float) -> void:
 	if not running:
 		progress = 0.0
 		waiting = false
+		momentum = 0
 		return
 	index = clampi(index, 0, slots.size() - 1)
 	# leere Slots (mit dem Leeren Kelch nicht) und Auren überspringen
@@ -155,6 +167,7 @@ func _physics_process(delta: float) -> void:
 	# Die Leiste lädt, sobald irgendein Angriff der Leiste einen Gegner in Reichweite hat (+ etwas Puffer).
 	waiting = not always and not player.combat.bar_in_range()
 	if waiting:
+		momentum = 0
 		return
 	progress += delta
 	if progress >= current_cast_time():
@@ -221,7 +234,9 @@ func _fire_attack(id: String, mult: float) -> void:
 	_use_haste(mods)
 	_attack_count += 1
 	var extra := 1 if _talisman("bellrope") and _attack_count % 3 == 0 else 0
-	player.combat.perform(id, mods, mult, extra)
+	momentum = next_momentum()
+	var delay: float = player.lunge(id, momentum)
+	player.combat.perform(id, mods, mult * (1.0 + Config.momentum_damage * (momentum - 1)), extra, momentum == 3, delay)
 
 
 ## Segen: Echo, Opferlicht und Schwur wirken mit (werden verbraucht), andere Modifikatoren warten auf den nächsten Angriff.
@@ -366,6 +381,7 @@ func _reset_cycle() -> void:
 	_haste_next.clear()
 	round_bonus = 0.0
 	_oath_pending = 0.0
+	momentum = 0
 
 
 func reset_cycle() -> void:

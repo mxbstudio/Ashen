@@ -566,6 +566,14 @@ var cast_bow := 0.6
 var cast_ember := 0.5
 var cast_bell := 1.6
 var cast_modifier := 0.2
+# Schwung (42. Chat): Angriffe ohne Pause zählen 1 → 2 → 3, siehe skill_bar.gd
+var momentum_damage := 0.15        # +15 % Schaden je Stufe über 1
+var momentum_haste := 0.1          # −10 % Ausholzeit je Stufe über 1
+var momentum_step := 1.5           # m – Held setzt bei Stufe 1/2 so weit nach (nur Nahkampf)
+var momentum_leap := 2.2           # m – Sprung beim 3. Schlag (mit kleinem Hüpfer)
+var momentum_stop := 1.4           # m – so nah geht er höchstens an den Gegner heran
+var momentum_knockback := 5.0      # 3. Schlag: Rückstoß (stärker wirft Gegner aus der Reichweite)
+var momentum_stagger := 1.0        # s – 3. Schlag: erschüttert
 
 # --- Skills (Wirkung) -----------------------------------------------------
 var combat_range := 14.0           # m – nur wenn ein Gegner so nah ist, läuft die Leiste

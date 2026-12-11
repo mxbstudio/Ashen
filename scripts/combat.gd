@@ -108,7 +108,9 @@ func _tal(id: String) -> bool:
 
 ## Einen Angriff ausführen. mods = vorgemerkte Modifikatoren, mult = zusätzlicher Faktor (Spiegel),
 ## extra = zusätzliche Wiederholungen (Glockenseil).
-func perform(id: String, mods: Array, mult := 1.0, extra := 0) -> void:
+## finisher: 3. Schlag der Schwung-Kette – Getroffene werden zurückgeworfen und erschüttert.
+## delay: der Held setzt erst nach (Schwung), dann trifft der Schlag.
+func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false, delay := 0.0) -> void:
 	var echoes := mods.count("echo") * (2 if _br("echo", "b") else 1)
 	var repeats := 1 + echoes + extra
 	# Schaden wächst mit der Stufe des Angriffs
@@ -179,8 +181,8 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0) -> void:
 	if id == "purge" and _br("purge", "a"):
 		burn_dps = maxf(burn_dps, 3.0)   # Heilige Flamme
 	for r in repeats:
-		if r > 0:
-			await get_tree().create_timer(0.18).timeout
+		if r > 0 or delay > 0.0:
+			await get_tree().create_timer(0.18 if r > 0 else delay).timeout
 		if not is_instance_valid(player) or not player.is_alive():
 			return
 		var rep_mult := dmg_mult
@@ -189,7 +191,8 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0) -> void:
 		# Labung: der erste Treffer dieses Angriffs heilt (einmal pro Wiederholung)
 		var mend_amount: float = (Config.mend_heal + Config.mend_heal_per_level * (_lvl("mend") - 1)) * (1.0 + player.rune_stat("mend"))
 		var ctx := {"heal": mend_amount * mods.count("mend"), "skill": id,
-				"burn": burn_dps, "burn_time": burn_time, "steal": steal, "splinter": mods.count("splinter")}
+				"burn": burn_dps, "burn_time": burn_time, "steal": steal, "splinter": mods.count("splinter"),
+				"finisher": finisher and r == 0}
 		Sfx.play("swing" if id in ["sickle", "bell", "rift", "purge"] else "shoot")
 		if player.has_method("anim_attack"):
 			player.anim_attack(id)   # 27. Chat: Blender-Held schlägt/hebt die Laterne
@@ -278,6 +281,14 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 			target.ignite(burn, ctx.get("burn_time", Config.ember_burn_time))
 		if skill == "bow" and _br("bow", "b"):
 			target.mark(Config.mark_time)
+		if ctx.get("finisher", false):   # Schwung, 3. Schlag
+			target.stagger(Config.momentum_stagger)
+			var away: Vector3 = target.global_position - player.global_position
+			away.y = 0.0
+			target.knockback((away.normalized() if away.length() > 0.1 else player.facing) * Config.momentum_knockback)
+			if not ctx.get("finisher_shown", false):
+				ctx["finisher_shown"] = true
+				_combo(target, "Schwung!")
 	if skill == "bell" and _br("bell", "b"):
 		_lantern(1.0)
 	if skill == "scream" and _br("scream", "b"):

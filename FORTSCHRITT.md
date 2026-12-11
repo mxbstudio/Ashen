@@ -1,5 +1,7 @@
 # Aschen – Fortschritt
 
+**42. Chat (11.12.): Schwung-Kette für die Skill-Leiste** (Max: Bewegungsabläufe wie Riven, Leiste bleibt automatisch) –
+Details unter „Schwung (42. Chat)“. Neue Figur mit Skelett folgt (Quaternius CC0, Max lädt die ZIPs hoch).
 **Stand (40. Chat, 11.12.): Diablo-Look – Foto-Boden und 3D-Haus** (Erde und Steine von Poly Haven mit Relief; die
 Wohnhäuser sind jetzt echte 3D-Modelle mit Max' übermaltem Midjourney-Bild) – Details unter „Diablo-Look (40. Chat)“.
 39. Chat: **Aufgeräumt + Arbeiter tragen selbst** (Max' Liste: Erzgrube, Fischteich, Ruinen, Wachturm im
@@ -323,16 +325,25 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
   nahtloser Loop (kleiner Sprung beim Wiederholen möglich). Getestet: alle Kandidaten laden, Trupp → Horn + Trommel
   (Lautstärke steigt beim Anmarsch), Ultimate ohne Fehler (`tests/sound25.gd`, `tests/siege25.gd`, nicht im Git).
 
+### Schwung (42. Chat)
+- Max wollte Skills als fließende Bewegungsketten (Vorbild Riven, nur die Mechanik) und hat entschieden: **Leiste bleibt
+  automatisch**, dazu Schwung. Angriffe ohne Pause zählen 1 → 2 → 3 → 1 (`skill_bar.momentum`). Je Stufe +15 % Schaden,
+  −10 % Ausholzeit; Nahkampf (Sichel, Glocke, Riss, Läuterung, Sense) setzt 1,5 m nach, der 3. Schlag springt 2,2 m mit
+  Hüpfer, erschüttert 1 s und stößt leicht zurück („Schwung!“). Der Schlag trifft erst nach der Bewegung. Dash oder
+  Pause (kein Gegner in Reichweite) bricht die Kette ab. Anzeige „Schwung ●●○“ über der Leiste. Werte `momentum_*` in `config.gd`.
+- Nebeneffekt: 3. Schlag erschüttert → folgende Sichel zerschmettert (doppelt).
+- **Nächster Schritt:** Held mit Skelett und echten Animationen. Empfehlung: Quaternius Universal Animation Library 2 +
+  Universal Base Characters (CC0, kostenloser Teil ≈ 70 %). quaternius.com/itch.io sind aus der Claude-Umgebung gesperrt →
+  Max lädt die ZIPs hoch. Mixamo verworfen (Lizenz, öffentliches Repo), KayKit hatte Max abgelehnt.
+
 ## Für eine spätere Etappe gemerkt (Max)
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
 
 **Noch offen:**
 - **Leuchtpfeile vom Tor** (Max, 39. Chat): die Bogenschützen am Tor schießen ab und zu Leuchtpfeile, damit man die
   Gegner besser sieht.
-- **Skill-Kombos** (Max, 39. Chat): Angriffe gehen fließend ineinander über (am Ende der Animation kurz halten, dann nahtlos
-  in den nächsten Skill), viele Kombis möglich. Claudes Einschätzung: Skills wirken bisher sofort, ohne Animationsphase;
-  Grundgerüst (Eingabe merken, Haltephase, Übergang) ≈ 1 Chat, Kombos mit eigener Wirkung ein zweiter Schritt; wirkt
-  erst richtig mit besseren Animationen.
+- **Skill-Kombos** (Max, 39. Chat): Schwung-Kette ist da (42. Chat); offen: echte Animationen mit neuer Figur, je Skill
+  eigene Bewegung.
 - **Ressourcen-Vorrat** (Max, 9.12.): `docs/RESSOURCEN.md` – kostenlose Repos, Skills, Klänge, Assets (MIT/CC0) und
   Steam-Hinweise. Nur Vorrat, nichts eingebaut. Claudes Bewertung steht oben in der Datei (was zu welcher Etappe passt).
 - **Beakman-Methode als Skill** (Max, 9.12.): `.claude/skills/iso-2d-in-3d-game-pipeline/SKILL.md` (gemalte Assets auf

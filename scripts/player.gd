@@ -625,6 +625,9 @@ func _physics_process(delta: float) -> void:
 	# kleiner Effekt: beim Dash flacher/länger
 	var s := 1.0 if _dash_time <= 0.0 else 0.8
 	model.scale = model.scale.lerp(Vector3(1, s, 1), 0.4)
+	if _hop_t > 0.0:   # Schwung: kleiner Bogen in die Luft beim 3. Schlag
+		_hop_t = maxf(_hop_t - delta, 0.0)
+		model.position.y = sin(_hop_t / HOP * PI) * 0.5
 	_bm_step(delta, spd)
 
 	DebugOverlay.watch("Pos", "%.1f / %.1f" % [global_position.x, global_position.z])
@@ -687,11 +690,37 @@ func _bm_step(delta: float, spd: float) -> void:
 	_bm.update(delta, spd, Config.player_speed)
 
 
+const MELEE := ["sickle", "bell", "rift", "purge", "scythe"]
+const HOP := 0.25                  # s – Schwung: Hüpfer beim 3. Schlag
+var _hop_t := 0.0
+
+
+## Schwung (42. Chat): Nahkampf-Angriffe setzen zum nächsten Gegner nach, der 3. Schlag springt weiter.
+## Gibt zurück, wie lange die Bewegung dauert (so lange wartet der Treffer).
+func lunge(id: String, stage: int) -> float:
+	if on_tower or not id in MELEE or _dash_time > 0.0:
+		return 0.0
+	var e: Node3D = combat.nearest_enemy(Config.combat_range)
+	if e == null:
+		return 0.0
+	var to := e.global_position - global_position
+	to.y = 0.0
+	var dist := minf(Config.momentum_leap if stage == 3 else Config.momentum_step, to.length() - Config.momentum_stop - e.hit_radius)
+	if stage == 3:
+		_hop_t = HOP
+	if dist <= 0.05:
+		return 0.0
+	facing = to.normalized()
+	_dash_dir = facing
+	_dash_time = dist / Config.dash_speed
+	return _dash_time
+
+
 ## Von combat.gd bei jedem Angriff: Nahkampf schlägt mit dem Schwert, alles andere hebt die Laterne.
 func anim_attack(id: String) -> void:
 	if not _bm_on or _bm == null:
 		return
-	if id in ["sickle", "bell", "rift", "purge", "scythe"]:
+	if id in MELEE:
 		_bm.action("attack", 0.35)
 	else:
 		_bm.action("cast", 0.4)
