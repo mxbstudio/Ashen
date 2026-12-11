@@ -4,9 +4,15 @@
 shader_type spatial;
 render_mode specular_disabled;
 
-uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D dirt_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D dirt_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+// 40. Chat (Diablo-Look): Relief der Foto-Texturen (CC0, Poly Haven/ambientCG); ohne Bild flach wie bisher
+uniform sampler2D grass_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D dirt_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float nrm_depth = 1.0;
+uniform float dirt_sat = 0.45;
+uniform float dirt_dim = 0.65;
 uniform float tile_m = 4.0;   // 39. Chat (Max): feiner, passend zu den gemalten Häusern (vorher 7)
 uniform float grass_sat = 0.65;   // 38. Chat (Max nach mehreren Versuchen): das Grün der Gras-Textur, etwas entkräftet …
 uniform vec3 grass_tint : source_color = vec3(1.25, 1.15, 0.92);   // … etwas heller und wärmer (blaugrün war zu nah am Basalt)
@@ -28,14 +34,21 @@ void fragment() {
 	vec2 p = wpos.xz;
 	float n = texture(noise_tex, p / 9.0).r;
 	float n2 = texture(noise_tex, p / 23.0 + 0.5).r;
+	mat2 rg = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	mat2 re = mat2(vec2(0.6, -0.8), vec2(0.8, 0.6));
 	vec2 ga = p / tile_m;
-	vec2 gb = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / (tile_m * 1.37);
-	vec3 g = mix(texture(grass_tex, ga).rgb, texture(grass_tex, gb).rgb, smoothstep(0.35, 0.65, n));   // zwei gedrehte Lagen gegen das Kachel-Muster
+	vec2 gb = rg * p / (tile_m * 1.37);
+	float gk = smoothstep(0.35, 0.65, n);
+	vec3 g = mix(texture(grass_tex, ga).rgb, texture(grass_tex, gb).rgb, gk);   // zwei gedrehte Lagen gegen das Kachel-Muster
+	// Relief: gedrehte Lagen zurückdrehen, damit das Licht von derselben Seite kommt
+	vec2 ng = mix(texture(grass_nrm, ga).xy * 2.0 - 1.0, transpose(rg) * (texture(grass_nrm, gb).xy * 2.0 - 1.0), gk);
 
 	g = mix(vec3(dot(g, vec3(0.3, 0.5, 0.2))), g, grass_sat) * grass_tint * (0.85 + 0.3 * n2);
-	vec3 e = mix(texture(dirt_tex, p / (tile_m * 0.6) + 0.37).rgb,   // Erde: kleiner und zwei Lagen, damit die
-			texture(dirt_tex, mat2(vec2(0.6, -0.8), vec2(0.8, 0.6)) * p / (tile_m * 0.8)).rgb, 0.5);   // Steine nicht als Muster auffallen
-	e = mix(vec3(dot(e, vec3(0.33))), e, 0.45) * 0.65;          // dunkles Braungrau (hebt sich vom Ocker-Gras ab)
+	vec2 ea = p / (tile_m * 0.6) + 0.37;
+	vec2 eb = re * p / (tile_m * 0.8);
+	vec3 e = mix(texture(dirt_tex, ea).rgb, texture(dirt_tex, eb).rgb, 0.5);   // Erde: kleiner und zwei Lagen, damit die Steine nicht als Muster auffallen
+	vec2 ne = 0.5 * (texture(dirt_nrm, ea).xy * 2.0 - 1.0 + transpose(re) * (texture(dirt_nrm, eb).xy * 2.0 - 1.0));
+	e = mix(vec3(dot(e, vec3(0.33))), e, dirt_sat) * dirt_dim;          // dunkles Braungrau (hebt sich vom Ocker-Gras ab)
 	float worn = worn_r > 0.0 ? 1.0 - smoothstep(worn_r * 0.45, worn_r, length(p - worn_pos) + (n - 0.5) * worn_r * 0.5) : 0.0;
 	worn = max(worn, smoothstep(0.62, 0.8, n2) * 0.6);          // dazu kahle Stellen im Gras
 	vec3 c = mix(g, e, worn);
@@ -47,6 +60,8 @@ void fragment() {
 	float d = abs(p.y - wall_z) - wall_half;
 	float base = 1.0 - smoothstep(0.0, 3.5, d + (n - 0.5) * 2.5);
 	c = mix(c, wall_dirt * (0.7 + n * 0.6), base * 0.8);
+	vec2 nn = mix(ng, ne, worn) * nrm_depth * (1.0 - base * 0.8);
+	NORMAL_MAP = vec3(nn * 0.5 + 0.5, 1.0);
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 }
