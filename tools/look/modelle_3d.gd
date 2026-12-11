@@ -30,7 +30,8 @@ const MODELS := {
 }
 # Ausbaustufen 2–3 (wie im Spiel: Stufe 2 bringt den Anbau und 2 Stück Ausstattung, Stufe 3 zwei weitere, Zaun und
 # Laterne). Name → [Anbau, Ausstattung]. Anbau: schuppen (Pultdach links), gasthaus/schmiede/muehle (wie building.gd),
-# sakristei (Kirche: kleines Steinhaus rechts),
+# kirche (Stufe 2: Sakristei, höherer Turm mit Glockenstube, Strebepfeiler; Stufe 3: Querschiff mit Rundfenster,
+# zweiter Turm, Steinmauer mit Tor),
 # "" (keiner – Ställe wachsen mit dem Pferch).
 const STAGES := {
 	"kochstelle": ["gasthaus", ["barrels", "woodpile", "sacks", "bench"]],
@@ -59,7 +60,7 @@ const STAGES := {
 	"rennofen": ["schuppen", ["ore", "coal", "stones", "coal"]],
 	"gerberei": ["schuppen", ["rack", "barrels", "rack", "hides"]],
 	"obstgarten": ["schuppen", ["tree", "tree", "baskets", "tree"]],
-	"kirche": ["sakristei", ["tree", "bench", "bed", "tree"]],
+	"kirche": ["kirche", ["tree", "bench", "bed", "tree"]],
 	"festplatz": ["schuppen", ["bench", "barrels", "bench", "tree"]],
 }
 const SLOTS := [Vector3(-2.6, 0, 1.9), Vector3(2.7, 0, -0.9), Vector3(2.8, 0, 1.3), Vector3(-1.0, 0, 3.0)]
@@ -544,7 +545,8 @@ func _m_kirche() -> void:
 	for z in [-2.4, -0.5, 1.4]:
 		_box(Vector3(1.8, 2.4, z), Vector3(0.3, 1.6, 0.6), true)   # hohe Fenster rechts
 	_box(Vector3(-1.3, 3.0, 3.0), Vector3(1.6, 6.0, 1.6))   # Turm vorn links
-	_cyl(Vector3(-1.3, 7.2, 3.0), 1.15, 2.4, "y", false, true).sides = 4
+	if _lvl == 1:   # ab Stufe 2 sitzt die Glockenstube darauf
+		_cyl(Vector3(-1.3, 7.2, 3.0), 1.15, 2.4, "y", false, true).sides = 4
 	_box(Vector3(-1.3, 4.8, 3.81), Vector3(0.5, 0.8, 0.3), true)
 	_box(Vector3(0.6, 1.4, 2.5), Vector3(1.2, 1.9, 0.6), true)   # Portal
 	_box(Vector3(0.6, 1.4, 2.3), Vector3(1.2, 1.9, 0.06))
@@ -720,8 +722,25 @@ func _stage(st: Array) -> void:
 			_box(Vector3(-2.55, 2.0, -0.3), Vector3(2.0, 0.1, 2.2)).rotation.z = 0.25
 			_cyl(Vector3(-2.4, 0.25, 1.4), 0.22, 0.5)
 			_box(Vector3(-2.4, 0.58, 1.4), Vector3(0.6, 0.16, 0.25))
-		"sakristei":
-			_body(Vector3(2.9, 0, -1.6), 2.0, 2.0, 2.2, 1.4, 0.0, false, true)
+		"kirche":
+			_box(Vector3(-1.3, 7.0, 3.0), Vector3(1.6, 2.0, 1.6))   # Glockenstube auf dem Turm
+			_box(Vector3(-1.3, 7.1, 3.8), Vector3(0.6, 1.1, 0.4), true)
+			_box(Vector3(-0.5, 7.1, 3.0), Vector3(0.4, 1.1, 0.6), true)
+			_cyl(Vector3(-1.3, 9.6, 3.0), 1.2, 3.2, "y", false, true).sides = 4
+			for z in [-2.9, -1.45, 0.0, 1.45]:   # Strebepfeiler rechts
+				_box(Vector3(2.0, 1.4, z), Vector3(0.5, 2.8, 0.4))
+			if _lvl == 2:
+				_body(Vector3(2.9, 0, -1.6), 2.0, 2.0, 2.2, 1.4, 0.0, false, true)   # Sakristei
+			else:
+				_body(Vector3(3.3, 0, -0.9), 3.0, 2.8, 3.4, 2.4, 0.0, false, true)   # Querschiff
+				_cyl(Vector3(4.8, 3.0, -0.9), 0.6, 0.4, "x", true)   # Rundfenster im Giebel
+				_box(Vector3(1.7, 2.6, 3.0), Vector3(1.0, 5.2, 1.0))   # zweiter, kleinerer Turm vorn rechts
+				_cyl(Vector3(1.7, 6.2, 3.0), 0.75, 2.0, "y", false, true).sides = 4
+				for x in [-1.6, 2.5]:   # niedrige Steinmauer vorn, Tor vor dem Portal
+					_box(Vector3(x, 0.3, 5.2), Vector3(2.8 if x < 0 else 2.2, 0.6, 0.35))
+				for x in [0.1, 1.2]:
+					_box(Vector3(x, 0.6, 5.2), Vector3(0.45, 1.2, 0.45))
+					_box(Vector3(x, 1.4, 5.2), Vector3(0.24, 0.32, 0.24))   # Laternen am Tor
 		"muehle":   # Mühlturm aus Stein links neben dem Haus, vier Flügel nach vorn
 			var m := Vector3(-2.7, 0, 0.0)
 			_cyl(m + Vector3(0, 1.3, 0), 0.9, 2.6)
@@ -738,10 +757,11 @@ func _stage(st: Array) -> void:
 	for i in 2 * (_lvl - 1):
 		_prop(props[i], SLOTS[i])
 	if _lvl >= 3:
-		if not st[0] in ["", "sakristei"]:
+		if not st[0] in ["", "kirche"]:
 			_fence(Vector3(3.7, 0, -2.0), Vector3(3.7, 0, 2.4), 0.6)
-		_box(Vector3(1.9, 0.9, 3.4), Vector3(0.1, 1.8, 0.1))   # Laterne am Pfosten
-		_box(Vector3(1.9, 1.9, 3.4), Vector3(0.26, 0.32, 0.26))
+		if st[0] != "kirche":
+			_box(Vector3(1.9, 0.9, 3.4), Vector3(0.1, 1.8, 0.1))   # Laterne am Pfosten
+			_box(Vector3(1.9, 1.9, 3.4), Vector3(0.26, 0.32, 0.26))
 
 
 ## Ein Stück Ausstattung (Arten wie building.DECO) bei p
