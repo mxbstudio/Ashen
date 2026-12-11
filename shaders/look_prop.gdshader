@@ -14,6 +14,7 @@ uniform float flatten = 0.6;            // 0 = Licht folgt den Proxy-Flächen, 1
 uniform float lift = 0.0;              // Abstand Proxy-Mitte → Fuß
 uniform vec3 tint = vec3(0.85);         // gemalte Farbe dämpfen/tönen, das Licht kommt aus Godot
 uniform float flip = 1.0;
+uniform bool mirrored = false;         // 40. Chat: gespiegeltes 3D-Modell – Flächen gelten als Rückseiten, Normale zurückdrehen
 uniform float sat = 0.8;                // weniger satt als die KI-Bilder, passend zum Boden
 uniform float foot_dark = 0.45;         // Fuß abdunkeln (Kontakt zum Boden) …
 uniform float foot_h = 0.6;             // … bis zu dieser Höhe (m)
@@ -39,6 +40,7 @@ void fragment() {
 	vec3 col = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, sat);
 	ALBEDO = col * tint * mix(1.0 - foot_dark, 1.0, smoothstep(0.0, foot_h * k, rel.y));
 	vec3 soft = normalize(cross(cam_right, cam_up) + vec3(0.0, 0.8, 0.0));   // zur Kamera und nach oben
-	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(soft, 0.0)).xyz, flatten));
+	vec3 n = mirrored ? -NORMAL : NORMAL;
+	NORMAL = normalize(mix(n, (VIEW_MATRIX * vec4(soft, 0.0)).xyz, flatten));
 	ROUGHNESS = 1.0;
 }

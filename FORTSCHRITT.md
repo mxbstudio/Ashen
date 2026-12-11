@@ -196,7 +196,7 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   Gespiegelt = Modell x↔z getauscht. **Wohnhäuser (`hut.gd`) nutzen das jetzt** (Maßstab 0,65, fester Körper gegen
   Durchlaufen); die Probe-Szene behält `huette.png`. Nach Max' Test (#321: Dach saß nicht, Durchlaufen): Dach ist ein
   volles Prisma, **6 ähnliche Varianten** (`haus_3d_1…6.res`, Länge/Dachhöhe/Kamin/Anbau/Vordach/Bank/Kisten/Holz),
-  Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
+  Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz. Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
 **Weiter mit dem Diablo-Look:** Max' Test von Foto-Boden und 3D-Haus; wenn gut, weitere Gebäude/Feuerstelle nach
