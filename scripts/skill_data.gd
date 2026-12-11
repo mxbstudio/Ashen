@@ -3,7 +3,7 @@
 ##
 ## v0.3 – mehr Tiefe:
 ## - Zustände & Kombos: Glut setzt in Brand, Glocke erschüttert, Bogen kann markieren.
-##   Sichel × erschüttert = Zerschmettern, Glocke × brennend = Entfachen, Bogen × brennend = Flammenpfeil.
+##   Sichel × erschüttert = Zerschmettern, Glocke × brennend = Entfachen, Lichtpfeil × brennend = Flammenpfeil.
 ## - Lage zählt: Spiegel kopiert das Feld links davon, Schwur wirkt im letzten Feld auf die ganze Runde.
 ## - Abzweigungen: beim Aufstieg auf Stufe 3 wählt man für jeden Skill eine von zwei Regeln.
 ## - Dunkle Skills (nur bei Wahnsinn): nähren den Wahnsinn. Licht-Skills senken ihn.
@@ -20,8 +20,8 @@ const SUPPORT := "support"   # Segen: Cast wie ein Angriff, wirkt auf Verbündet
 const DEFS := {
 	"sickle": {"name": "Sichelhieb", "short": "Sichel", "type": ATTACK, "elem": "Klinge",
 			"desc": "Nahkampf-Bogen vor dem Helden. Gegen erschütterte Gegner doppelt (Zerschmettern)"},
-	"bow": {"name": "Bogenschuss", "short": "Bogen", "type": ATTACK, "elem": "Klinge",
-			"desc": "Pfeil auf den nächsten Gegner. Trifft er Brennende: Flammenpfeil (Explosion)"},
+	"bow": {"name": "Lichtpfeil", "short": "Pfeil", "type": ATTACK, "elem": "Klinge",
+			"desc": "Lichtpfeil aus der Hand auf den nächsten Gegner. Trifft er Brennende: Flammenpfeil (Explosion)"},
 	"ember": {"name": "Glutwurf", "short": "Glut", "type": ATTACK, "elem": "Feuer",
 			"desc": "Brennendes Geschoss, setzt in Brand"},
 	"bell": {"name": "Glockenschlag", "short": "Glocke", "type": ATTACK, "elem": "Klang",
@@ -71,7 +71,7 @@ const DEFS := {
 	"seeds": {"name": "Glutsaat", "short": "Saat", "type": ATTACK, "elem": "Feuer",
 			"desc": "3 Glutsamen vor dir, explodieren bei Berührung und setzen in Brand. Glockenschlag zündet alle auf einmal"},
 	"bind": {"name": "Fessellicht", "short": "Fessel", "type": ATTACK, "elem": "Licht", "light": true,
-			"desc": "Lichtband fesselt den nächsten Gegner 1,5 s. Bogen trifft Gefesselte immer markiert. Senkt den Wahnsinn. Stärker, je wahnsinniger du bist"},
+			"desc": "Lichtband fesselt den nächsten Gegner 1,5 s. Lichtpfeil trifft Gefesselte immer markiert. Senkt den Wahnsinn. Stärker, je wahnsinniger du bist"},
 	"haste": {"name": "Hast", "short": "Hast", "type": MODIFIER, "elem": "Klang",
 			"desc": "Nächster Angriff oder Segen kommt sofort (ohne Ausholen)"},
 	"splinter": {"name": "Splitter", "short": "Splitter", "type": MODIFIER, "elem": "Klinge",

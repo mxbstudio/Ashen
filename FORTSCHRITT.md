@@ -364,8 +364,9 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Schwung:** Angriffe ohne Pause 1 → 2 → 3; je Stufe +15 % Schaden, −10 % Ausholzeit; 3. Angriff erschüttert 1 s und
   stößt leicht zurück. Dash oder Pause (kein Gegner) bricht Kette und Schwung ab. Anzeige „Schwung ●●○“.
 - `?look`: Knopf „Skill“/Leertaste zeigt der Reihe nach alle Skill-Animationen.
-- **Bogen auf dem Rücken** (Max): Bogen, Lanze und Fessel holen mit dem Bogen in der linken Hand aus, das Schwert wandert
-  auf den Rücken; alle anderen Skills umgekehrt (`Figur._hold`, Lagen `BACK_SWORD`/`BACK_BOW`/`HAND_BOW`). Bogen aus 9 Teilen.
+- Bogen auf dem Rücken (Build #340) wieder entfernt: Die freien Bibliotheken haben keine Bogen-Animation, wirkte zufällig.
+  Max wählte: Bogenschuss heißt jetzt **Lichtpfeil** (aus der Hand, Zauber-Animation). Mixamo (echte Bogen-Animationen)
+  wäre möglich, aber Lizenz-Graubereich beim öffentlichen Repo.
 - **Offen:** Anzeige der Übergänge im Leisten-Menü; Look der Puppe (Rüstung, Umhang, Laterne); bessere Zauber-Animationen.
 
 ## Für eine spätere Etappe gemerkt (Max)

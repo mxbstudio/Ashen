@@ -29,7 +29,7 @@ const ENTRIES := [
 	["Held"],
 	["Laufgeschwindigkeit", "player_speed", 3.0, 10.0, 0.5, ""],
 	["Sichelhieb-Schaden", "sickle_damage", 4, 40, 1, ""],
-	["Bogenschuss-Schaden", "bow_damage", 3, 30, 1, ""],
+	["Lichtpfeil-Schaden", "bow_damage", 3, 30, 1, ""],
 	["Laterne: Brenndauer s", "lantern_burn_time", 60, 480, 20, ""],
 	["Start & Vorräte"],
 	["Bewohner am Start", "residents_start", 1, 12, 1, "ab Neustart"],
