@@ -224,7 +224,8 @@ eingemalten Schlagschatten, heller Staub am Rand läuft aus); danach `modelle_3d
 Im Spiel: `building.LOOK_3D` (Art → Modell), `LOOK_SIZE` (Bildbreite/-mitte wie `MODELS`), `_look_model()` baut erst die
 alten Klötze (Kollision, Licht, Felder mit Meta „keep“ bleiben) und tauscht sie dann gegen das Modell; Stufe 2–3 je
 2 m breiter; Anbau links fest (Kirche: Querschiff rechts); Ställe und Kirche nie gespiegelt; Schild 5,6 m.
-Ladezeit: Bilder in `assets/look/3d/` als verlustbehaftetes WebP importieren (`compress/mode=1`, Qualität 0,8),
+Ställe (Max): auch volle Ställe bekommen Junge (nicht Hühner), der Stall schlachtet sie → Fleisch, Häute, Leder
+kommen von selbst (vorher nie, weil Zucht bei vollem Stall stoppte). Ladezeit: Bilder in `assets/look/3d/` als verlustbehaftetes WebP importieren (`compress/mode=1`, Qualität 0,8),
 sonst wächst der Web-Download auf ~77 MB.
 Kirche (Max: „krasser“): Stufe 2 Glockenstube, Strebepfeiler, Sakristei; Stufe 3 Querschiff, zweiter Turm, Mauer.
 **Nächster Schritt:** Karrenschuppen, Friedhof, Fischerhütte einbauen, sobald Max sie schickt; dann alte Klotz-Optik prüfen (`building.gd` → `LookProp.model` je Stufe, Deko-Stücke um die Wabe dann
