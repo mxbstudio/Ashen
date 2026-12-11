@@ -5,6 +5,15 @@ extends Node
 
 var _sources: Array[Node3D] = []
 var night := 0.0   # Nacht-Anteil 0 (Tag) … 1 (Nacht), gesetzt von scripts/day_night.gd
+var _rim: ShaderMaterial
+
+
+## 39. Chat: Randlicht für Figuren (shaders/rim.gdshader) – ein Material für alle, day_night.gd stellt die Stärke.
+func rim_material() -> ShaderMaterial:
+	if _rim == null:
+		_rim = ShaderMaterial.new()
+		_rim.shader = preload("res://shaders/rim.gdshader")
+	return _rim
 
 # Schatten „Weg 2“ (16. Chat): Schattenwerfer als Kreise am Boden (x, z, Halbmesser).
 # Felsen und Gebäude melden sich an (Raster, stehen still, Methode shadow_radius()), die Bäume fragt der Wald selbst ab

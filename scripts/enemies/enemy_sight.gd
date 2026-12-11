@@ -77,6 +77,7 @@ func _apply() -> void:
 			c.visible = seen == Seen.FULL or (seen == Seen.EYES and enemy._eye_nodes.has(c))
 	for m in enemy.model.find_children("*", "MeshInstance3D", true, false):
 		_front(m, _ghost)
+		m.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
 	for e in enemy._eye_nodes:
 		e.scale = Vector3.ONE * (2.2 if seen == Seen.EYES else 1.0)   # im Dunkeln größer, damit man sie am Handy erkennt
 	if seen != Seen.FULL:

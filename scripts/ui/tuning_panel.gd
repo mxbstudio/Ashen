@@ -17,6 +17,8 @@ const ENTRIES := [
 	["Ansicht & Technik"],
 	["Kamera-Breite m (Zoom)", "camera_width", 8, 32, 1, "auch: zwei Finger, +/− oder Mausrad"],
 	["Mauer vor dem Helden: Deckkraft", "wall_fade_alpha", 0.05, 1, 0.05, "1 = nie durchsichtig (vorher 0,18)"],
+	["Lesbar an (1) / aus (0)", "readable", 0, 1, 1, "39. Chat: kaum Unschärfe, mehr Grundlicht, ruhiger Boden, Randlicht"],
+	["Randlicht an Figuren", "readable_rim", 0, 1.5, 0.05, "nur mit „Lesbar“"],
 	["Helligkeit", "brightness", 0, 1, 0.05, "0 = so dunkel wie bis #266, 1 = keine Dunkelheit"],
 	["Dunkelheit hinter dem Helden", "hero_behind_dark", 0, 1, 0.05, "1 = schwarz, 0 = wie vorn"],
 	["Angreifer sichtbar s", "attacker_reveal", 0, 6, 0.5, "nach einem Treffer am Helden, auch hinten/im Dunkeln"],

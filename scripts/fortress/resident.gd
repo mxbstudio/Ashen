@@ -141,6 +141,8 @@ func _ready() -> void:
 	head.material_override = _mat
 	head.position.y = 1.35
 	add_child(head)
+	body.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
+	head.material_overlay = Lights.rim_material()
 	# Ladung auf dem Rücken (nur sichtbar, wenn er etwas trägt)
 	_load_mesh = MeshInstance3D.new()
 	var bm := BoxMesh.new()

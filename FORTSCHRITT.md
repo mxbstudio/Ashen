@@ -162,6 +162,13 @@ Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wir
   (Sammler legen dort ab) und am „Abladen“ des Helden.
 - **Heller (Max nach #314: „man erkennt alles nur sehr schwer“):** `brightness` 0,25 → 0,45, `darkness_day` 0,7 → 0,6,
   `darkness_village` 0,55 → 0,45. Im Werte-Menü verstellte Werte bleiben vorrangig.
+- **„Lesbar“ (Probe, Max: „auch bei Helligkeit 1 zu unübersichtlich“):** Schalter `Config.readable` (Werte-Menü, Standard an).
+  Tilt-Shift-Unschärfe ×0,25, Rand-Abdunklung ×0,3, scharfer Streifen ≥ 0,25; Grundlicht ×1,8, Mond nachts ×3, Sonne/Mond
+  ×1,25 (`day_night.gd`); Dunkelheits-Maske ×0,8 (`darkness.gd`); Boden ruhiger (`look_ground` `calm` 0,85: Hell/Dunkel-
+  Flecken angeglichen); **Randlicht** an Held, Bewohnern, Gegnern (`shaders/rim.gdshader`, ein Material
+  `Lights.rim_material`, Stärke `readable_rim` 0,55, nachts +40 %). Vergleichsbilder (links aus, rechts an) im Projektordner
+  `look/lesbar_tag.jpg`, `look/lesbar_nacht.jpg`. Randlicht zeigt Bewohner auch im Dunkeln (Gegner nicht, die sind dann
+  ganz ausgeblendet).
 - **Lücken:** Weit entfernte Gebäude produzieren weniger (der Arbeiter ist unterwegs). Verteidigung schwächer ohne
   Wachturm – nach Max' Test anpassen.
 

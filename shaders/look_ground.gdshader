@@ -16,6 +16,7 @@ uniform float wall_half = 0.0;    // halbe Dicke der Klippe (Schotter beginnt an
 uniform vec2 worn_pos;            // abgetretene Erde um diese Stelle …
 uniform float worn_r = 0.0;       // … in diesem Halbmesser (0 = keine)
 uniform float out_dim = 1.0;      // draußen: so hell wie drinnen (1) oder dunkler
+uniform float calm = 0.0;         // 39. Chat (lesbar): Boden ruhiger – Hell/Dunkel-Flecken angleichen (0 = aus, 1 = stark)
 
 varying vec3 wpos;
 
@@ -27,8 +28,10 @@ void fragment() {
 	vec2 p = wpos.xz;
 	float n = texture(noise_tex, p / 9.0).r;
 	float n2 = texture(noise_tex, p / 23.0 + 0.5).r;
-	vec3 g = mix(texture(grass_tex, p / tile_m).rgb,           // zwei gedrehte Lagen: Kachel-Muster fällt weniger auf
-			texture(grass_tex, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / (tile_m * 1.37)).rgb, smoothstep(0.35, 0.65, n));
+	vec2 ga = p / tile_m;
+	vec2 gb = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / (tile_m * 1.37);
+	vec3 g = mix(texture(grass_tex, ga).rgb, texture(grass_tex, gb).rgb, smoothstep(0.35, 0.65, n));   // zwei gedrehte Lagen gegen das Kachel-Muster
+
 	g = mix(vec3(dot(g, vec3(0.3, 0.5, 0.2))), g, grass_sat) * grass_tint * (0.85 + 0.3 * n2);
 	vec3 e = mix(texture(dirt_tex, p / (tile_m * 0.6) + 0.37).rgb,   // Erde: kleiner und zwei Lagen, damit die
 			texture(dirt_tex, mat2(vec2(0.6, -0.8), vec2(0.8, 0.6)) * p / (tile_m * 0.8)).rgb, 0.5);   // Steine nicht als Muster auffallen
@@ -36,6 +39,9 @@ void fragment() {
 	float worn = worn_r > 0.0 ? 1.0 - smoothstep(worn_r * 0.45, worn_r, length(p - worn_pos) + (n - 0.5) * worn_r * 0.5) : 0.0;
 	worn = max(worn, smoothstep(0.62, 0.8, n2) * 0.6);          // dazu kahle Stellen im Gras
 	vec3 c = mix(g, e, worn);
+	// 39. Chat (lesbar): Helligkeitsunterschiede im Boden zusammenschieben (Steine, Flecken), Farbton bleibt
+	float l = dot(c, vec3(0.3, 0.5, 0.2));
+	c *= mix(l, 0.16, calm * 0.6) / max(l, 0.001);
 	float out_k = smoothstep(wall_z + wall_half, wall_z - wall_half, p.y);
 	c *= mix(1.0, out_dim, out_k);
 	float d = abs(p.y - wall_z) - wall_half;

@@ -34,6 +34,7 @@ const DepotScript := preload("res://scripts/zones/depot.gd")
 
 var _rock_mat := StandardMaterial3D.new()
 var _wall_mat: ShaderMaterial
+var _ground_mat: ShaderMaterial
 var _wall_cut := WALL_HEIGHT       # gerade sichtbare Höhe der Klippe
 var _player: Node3D
 
@@ -148,6 +149,7 @@ static func is_outside(p: Vector3, margin := 0.0) -> bool:
 ## (shaders/look_ground.gdshader): blaugrünes Gras, abgetretene Erde ums Feuer, Schotter am Klippenfuß, draußen dunkler.
 func _make_ground() -> void:
 	var m := ShaderMaterial.new()
+	_ground_mat = m
 	m.shader = preload("res://shaders/look_ground.gdshader")
 	m.set_shader_parameter("grass_tex", preload("res://assets/look/gras.png"))
 	m.set_shader_parameter("dirt_tex", preload("res://assets/look/weg.png"))
@@ -261,6 +263,7 @@ func _mesh_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> Me
 ## 37. Chat: Ist der Held draußen, verdeckte die 100-m-Klippe fast das ganze Bild (die Kamera schaut von Süden) –
 ## dann wird sie auf WALL_CUT abgeschnitten. Wo sie ihn noch verdeckt, bekommt sie ein Loch (Config.wall_fade_*).
 func _process(delta: float) -> void:
+	_ground_mat.set_shader_parameter("calm", 0.85 if Config.readable else 0.0)   # 39. Chat: ruhigerer Boden
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 		if _player == null:
