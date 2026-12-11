@@ -169,7 +169,19 @@ func update_label() -> void:
 func _build_visual() -> void:
 	if _house:
 		_house.queue_free()
-	_house = LookProp.model("haus_3d", preload("res://assets/look/haus_3d.res"), 8.0, Vector2(0.5, 0.714),
-			face.x > face.z, Color(1.0, 0.95, 0.85) if fine else Color(0.85, 0.85, 0.85))
-	_house.basis = _house.basis.scaled(Vector3.ONE * SCALE)
+	_house = Node3D.new()
 	add_child(_house)
+	var flip := face.x > face.z
+	var m := LookProp.model("haus_3d_1", preload("res://assets/look/haus_3d_1.res"), 8.0, Vector2(0.5, 0.714),
+			flip, Color(1.0, 0.95, 0.85) if fine else Color(0.85, 0.85, 0.85))
+	m.basis = m.basis.scaled(Vector3.ONE * SCALE)
+	_house.add_child(m)
+	# Max: „man kann durchlaufen“ – fester Körper für den Helden, so groß wie der Sockel
+	var box := BoxShape3D.new()
+	box.size = (Vector3(3.4, 3.0, 4.5) if flip else Vector3(4.5, 3.0, 3.4)) * SCALE
+	var shape := CollisionShape3D.new()
+	shape.shape = box
+	shape.position.y = box.size.y / 2.0
+	var body := StaticBody3D.new()
+	body.add_child(shape)
+	_house.add_child(body)

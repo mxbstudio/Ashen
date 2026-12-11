@@ -193,8 +193,10 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   Ton-Vorlage im Spielwinkel (8 m breit). Max übermalt sie in Midjourney („Retexture“, Prompt im Thread),
   Bild `docs/konzept/ki/9_haus_3d.png` → freigestellt `assets/look/haus_3d.png`. `LookProp.model` legt das Bild von
   vorn aufs Modell (look_prop-Shader, `flatten` 0,25), echte Schatten, flacher Fleck darunter zeigt den gemalten Boden.
-  Gespiegelt = Modell x↔z getauscht. **Wohnhäuser (`hut.gd`) nutzen das jetzt** (Maßstab 0,65); die Probe-Szene
-  behält `huette.png`. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
+  Gespiegelt = Modell x↔z getauscht. **Wohnhäuser (`hut.gd`) nutzen das jetzt** (Maßstab 0,65, fester Körper gegen
+  Durchlaufen); die Probe-Szene behält `huette.png`. Nach Max' Test (#321: Dach saß nicht, Durchlaufen): Dach ist ein
+  volles Prisma, **6 ähnliche Varianten** (`haus_3d_1…6.res`, Länge/Dachhöhe/Kamin/Anbau/Vordach/Bank/Kisten/Holz),
+  Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Bis Max' Bilder da sind, nutzen alle Häuser Variante 1. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
 **Weiter mit dem Diablo-Look:** Max' Test von Foto-Boden und 3D-Haus; wenn gut, weitere Gebäude/Feuerstelle nach
