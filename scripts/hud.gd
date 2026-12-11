@@ -450,6 +450,9 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 		draw_string(font, Vector2((size.x - ps.x) / 2.0, y0 - 70 - k * 50), txt,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(p[1].lightened(0.3), 1.0 - k))
 
+	if bar.momentum > 0:   # Schwung-Kette (42. Chat)
+		draw_string(font, Vector2(x0, y0 - 22), "Schwung " + "●".repeat(bar.momentum) + "○".repeat(3 - bar.momentum),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.75, 0.35))
 	# vorgemerkte Modifikatoren anzeigen
 	if bar.round_bonus > 0.0:
 		draw_string(font, Vector2(x0 + total - 170, y0 - 22), "Schwur +%d %%" % roundi(bar.round_bonus * 100),

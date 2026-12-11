@@ -1,5 +1,8 @@
 # Aschen – Fortschritt
 
+**42. Chat (11.12.): Skills gehen fließend ineinander über** (Max: wie Riven, Leiste bleibt automatisch): neuer Held
+mit Skelett (Quaternius-Puppe, CC0), jeder Skill holt mit eigener Animation aus, 16 Übergänge zwischen den Skill-Arten,
+Schwung – Details unter „Kette und Schwung (42. Chat)“.
 **Stand (40. Chat, 11.12.): Diablo-Look – Foto-Boden und 3D-Haus** (Erde und Steine von Poly Haven mit Relief; die
 Wohnhäuser sind jetzt echte 3D-Modelle mit Max' übermaltem Midjourney-Bild) – Details unter „Diablo-Look (40. Chat)“.
 39. Chat: **Aufgeräumt + Arbeiter tragen selbst** (Max' Liste: Erzgrube, Fischteich, Ruinen, Wachturm im
@@ -207,13 +210,29 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz (`assets/look/3d/haus_<n>`). Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
-**Geplant für den 41. Chat (Max, 11.12.): Gebäude einzeln vorbereiten.** Jedes Gebäude **und jede Ausbaustufe** (Stufe
-1–3, `MAX_LEVEL`; Anbauten wie Gasthaus an der Kochstelle ab 2, Schmiede aus der Werkstatt ab 2, Mühle an der Bäckerei
-ab 2, Deko ab Stufe 3 in `_build_deco`, größere Pferche je Stufe) als **eigene Ton-Vorlage** (1024², einzeln, nicht als
-Übersicht) mit **eigenem Midjourney-Prompt** je Bild (Retexture, Stil wie Max' Hausbild `assets/look/3d/haus_1.png` als
-`--sref`, weißer Hintergrund, gleichmäßiges Licht, keine Schlagschatten). Grundlage: `tools/look/modelle_3d.gd`
-(34 Formen, Stufe 1) – um Stufen erweitern. Max ist durch mit Übersichten; die 6 Blätter aus dem 40. Chat sind damit
-überholt. Danach: Max' Bilder einbauen (`building.gd` → `LookProp.model`, Kollision wie bei `hut.gd`).
+**41. Chat (11.12.): Gebäude einzeln + Stufen für Midjourney – fertig vorbereitet, Max malt.** `tools/look/modelle_3d.gd`
+kann jetzt Stufen (`<name>_2`, `<name>_3`, Tabelle `STAGES`): Stufe 2 = Anbau (Pultdach-Schuppen links; Kochstelle →
+Schankstube + Tische + Schild, Werkstatt → Esse mit Schornstein + Amboss, Bäckerei → Mühlturm mit Flügeln, Kirche →
+Sakristei rechts) + 2 Stück Ausstattung (Arten wie `building.DECO`), Stufe 3 = 2 weitere + Zaun rechts + Laterne.
+Ställe: Pferch wächst wie `pen_size` (1,8/2,6/3,3). Bildbreite Stufe 2–3 = Stufe 1 + 2 m (STD 10 m, Anker (0.5, 0.671);
+Kirche 14 m). 28 baubare Gebäude × 3 + Brunnen + Feuerstelle = **86 Vorlagen**, Seite mit Bild + Prompt je Vorlage:
+https://claude.ai/artifact/Qw1YZcGEgVRhfAc8zhTFZC (Bilder auch im Projektordner `look/vorlagen_stufen/` + ZIP).
+Mesh-`.res` schreibt das Werkzeug nur noch, wenn Max' Bild `assets/look/3d/<name>.png` da ist.
+**Eingebaut (Build #332): alle Gebäude außer Karrenschuppen, Friedhof, Fischerhütte** (fehlen noch von Max), dazu
+Brunnen der Wohnwabe und die Feuerstelle (`fire.gd`, Modell 4 m). Max malt jetzt je Gebäude ein Dreierbild (Vorlagen
+nebeneinander, `--ar 3:1`, Seite https://claude.ai/artifact/Qw1YZcGEgVRhfAc8zhTFZC). Originale `docs/konzept/ki/3d/`
+(`<name>_stufen.png`; bei der Gerberei ein eingemalter „DIABLO“-Schriftzug weiß übermalt), freistellen:
+`python3 tools/look/freistellen.py kirche_stufen=kirche,kirche_2,kirche_3` bzw. `<name>` für Einzelbilder (entfernt den
+eingemalten Schlagschatten, heller Staub am Rand läuft aus); danach `modelle_3d.gd` mit den Namen laufen lassen (.res).
+Im Spiel: `building.LOOK_3D` (Art → Modell), `LOOK_SIZE` (Bildbreite/-mitte wie `MODELS`), `_look_model()` baut erst die
+alten Klötze (Kollision, Licht, Felder mit Meta „keep“ bleiben) und tauscht sie dann gegen das Modell; Stufe 2–3 je
+2 m breiter; Anbau links fest (Kirche: Querschiff rechts); Ställe und Kirche nie gespiegelt; Schild 5,6 m.
+Ställe (Max): auch volle Ställe bekommen Junge (nicht Hühner), der Stall schlachtet sie → Fleisch, Häute, Leder
+kommen von selbst (vorher nie, weil Zucht bei vollem Stall stoppte). Ladezeit: Bilder in `assets/look/3d/` als verlustbehaftetes WebP importieren (`compress/mode=1`, Qualität 0,8),
+sonst wächst der Web-Download auf ~77 MB.
+Kirche (Max: „krasser“): Stufe 2 Glockenstube, Strebepfeiler, Sakristei; Stufe 3 Querschiff, zweiter Turm, Mauer.
+**Nächster Schritt:** Karrenschuppen, Friedhof, Fischerhütte einbauen, sobald Max sie schickt; dann alte Klotz-Optik prüfen (`building.gd` → `LookProp.model` je Stufe, Deko-Stücke um die Wabe dann
+weglassen, Kollision wie `hut.gd`). Trümmerhof, Pilzkeller, Gasthaus, Schmiede sind nicht baubar (keine Stufen).
 Nebenbei offen: Balance ohne Wachturm, Nachtdunkelheit unter „Lesbar“ (Max testet).
 Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
 73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
@@ -323,16 +342,37 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
   nahtloser Loop (kleiner Sprung beim Wiederholen möglich). Getestet: alle Kandidaten laden, Trupp → Horn + Trommel
   (Lautstärke steigt beim Anmarsch), Ultimate ohne Fehler (`tests/sound25.gd`, `tests/siege25.gd`, nicht im Git).
 
+### Kette und Schwung (42. Chat)
+- Max: nicht neue Angriffe, sondern die **vorhandenen Skills** sollen immer aneinander anschließen; Leiste bleibt automatisch.
+- **Held = Puppe mit Skelett** (`scripts/look/figur.gd`, `class_name Figur`), ersetzt `held_b` (gelöscht, samt
+  `tools/blender/held.py`). Quaternius Universal Animation Library 1+2 Standard (CC0, von Max hochgeladen; quaternius.com/itch.io
+  aus der Claude-Umgebung gesperrt). `assets/look/figur/puppe.glb` (Puppe 1,83 m, 13,7 k Dreiecke, 9 Animationen, 1,7 MB) +
+  `bewegung.glb` (Gehen, Laufen, Rolle, Zauber, Treffer, Schwerthieb – ohne Mesh, 0,8 MB, Spuren werden beim Laden aufs
+  Skelett umgehängt). Gekürzt mit `tools/look/figur_kuerzen.py` + `npx @gltf-transform/cli prune`. Dunkle Puppe mit
+  Umrisslinie, Randlicht, einfache Klinge an `hand_r`, Laternenglas an `hand_l`.
+- **Animation:** AnimationTree – unten Stehen/Gehen/Laufen nach Tempo, Skills als OneShot darüber (beim Laufen nur
+  Oberkörper). Beginnt ein Feld zu laden, holt die Skill-Animation aus (`Figur.SKILLS`: Skill → Animation + Treffmoment);
+  sie läuft so schnell, dass der Treffmoment aufs Ende der Ausholzeit fällt. Der nächste Skill blendet aus der laufenden
+  Bewegung ein. Sichel wechselt Hieb A/B. Zauber-Animationen (Läuterung, Schrei, Segen) wirken noch schwach.
+- **Übergänge** (`SkillData.KIND`, `TRANSITIONS`, Wirkung in `combat._chain`, Werte `chain_*` in `config.gd`): Arten
+  N Nahkampf (Sichel, Sense, Riss), F Fernkampf (Bogen, Glut, Lanze, Haken, Fessel, Saat), R Rundum (Glocke, Läuterung,
+  Schrei, Sturm), S Segen. NN Nachsetzen +20 % · NF Absprung 2 m, Ausholen ×0,5 · NR Radius +30 % · NS Segen ×0,5 Ausholen ·
+  FN Vorstoß bis 6 m zum zuletzt getroffenen · FF 2. Geschoss 60 % · FR Welle beim getroffenen Gegner · FS Segen-Reichweite
+  ×1,5 · RN Sog (Gegner bis 6 m heran) + Hieb rundum · RF Fächer +2 Geschosse (ohne Geschoss +25 %) · RR 2. Welle 50 % ·
+  RS Segen ×2 Radius · SN Heilung 3 je Treffer · SF +25 % · SR Schild 5 (4 s) · SS +25 %. Name erscheint kurz über dem Helden.
+  Modifikatoren unterbrechen nicht; Nahkampf setzt immer 1,5 m nach.
+- **Schwung:** Angriffe ohne Pause 1 → 2 → 3; je Stufe +15 % Schaden, −10 % Ausholzeit; 3. Angriff erschüttert 1 s und
+  stößt leicht zurück. Dash oder Pause (kein Gegner) bricht Kette und Schwung ab. Anzeige „Schwung ●●○“.
+- `?look`: Knopf „Skill“/Leertaste zeigt der Reihe nach alle Skill-Animationen.
+- **Offen:** Anzeige der Übergänge im Leisten-Menü; Look der Puppe (Rüstung, Umhang, Laterne); bessere Zauber-Animationen.
+
 ## Für eine spätere Etappe gemerkt (Max)
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
 
 **Noch offen:**
 - **Leuchtpfeile vom Tor** (Max, 39. Chat): die Bogenschützen am Tor schießen ab und zu Leuchtpfeile, damit man die
   Gegner besser sieht.
-- **Skill-Kombos** (Max, 39. Chat): Angriffe gehen fließend ineinander über (am Ende der Animation kurz halten, dann nahtlos
-  in den nächsten Skill), viele Kombis möglich. Claudes Einschätzung: Skills wirken bisher sofort, ohne Animationsphase;
-  Grundgerüst (Eingabe merken, Haltephase, Übergang) ≈ 1 Chat, Kombos mit eigener Wirkung ein zweiter Schritt; wirkt
-  erst richtig mit besseren Animationen.
+- **Skill-Kombos** (Max, 39. Chat): Kette + Übergänge sind da (42. Chat); offen: Übergänge im Leisten-Menü zeigen.
 - **Ressourcen-Vorrat** (Max, 9.12.): `docs/RESSOURCEN.md` – kostenlose Repos, Skills, Klänge, Assets (MIT/CC0) und
   Steam-Hinweise. Nur Vorrat, nichts eingebaut. Claudes Bewertung steht oben in der Datei (was zu welcher Etappe passt).
 - **Beakman-Methode als Skill** (Max, 9.12.): `.claude/skills/iso-2d-in-3d-game-pipeline/SKILL.md` (gemalte Assets auf

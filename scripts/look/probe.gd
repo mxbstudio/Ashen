@@ -2,6 +2,7 @@
 ## Mauerstück aus Basaltsäulen, Boden aus Gras und Weg, freigestellte KI-Bilder auf Proxys (Hütte, Feuerstelle,
 ## Felsen, Geröll), Held mit Umrisslinie, Nachtlicht und Lagerfeuer. Im Web-Build über `?look` erreichbar.
 ## Bilder: tools/look/freistellen.py → assets/look/. Steuerung: tippen/klicken oder Pfeiltasten = Held läuft.
+## 42. Chat: Held = Gliederpuppe mit Skelett (Figur). Leertaste oder Knopf „Skill“ zeigt der Reihe nach die Skill-Animationen.
 extends Node3D
 
 const PITCH := -35.264
@@ -11,7 +12,8 @@ const COL_R := 0.85         # Säulen-Halbmesser (Mitte → Ecke)
 
 var cam: Camera3D
 var hero: Node3D
-var hero_bm: BlenderModel
+var fig: Figur
+var _demo := 0                     # nächste Skill-Animation (Knopf)
 var goal := Vector3.ZERO
 var blockers: Array[Vector3] = []   # x, z = Mitte, y = Halbmesser: dort kommt der Held nicht hinein
 var fire_light: OmniLight3D
@@ -177,18 +179,37 @@ func _hero(pos: Vector3) -> void:
 	hero = Node3D.new()
 	hero.position = pos
 	add_child(hero)
-	hero_bm = BlenderModel.make(hero, "held_b", 1.0, {"Waffe": "ArmR", "Laterne": "ArmL"})
-	var ol := ShaderMaterial.new()
-	ol.shader = preload("res://shaders/outline.gdshader")
-	for mat in hero_bm.mats:
-		mat.next_pass = ol
-	for mi in hero_bm.parts.values():
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	fig = Figur.make(hero)
 	goal = pos
+	var btn := Button.new()   # Knopf für Handy
+	btn.text = "Skill"
+	btn.add_theme_font_size_override("font_size", 40)
+	btn.anchor_left = 1.0
+	btn.anchor_top = 1.0
+	btn.anchor_right = 1.0
+	btn.anchor_bottom = 1.0
+	btn.offset_left = -260
+	btn.offset_top = -160
+	btn.offset_right = -40
+	btn.offset_bottom = -40
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.pressed.connect(_skill)
+	var layer := CanvasLayer.new()
+	layer.add_child(btn)
+	add_child(layer)
+
+
+## Nächste Skill-Animation zeigen (Ausholzeit 0,6 s).
+func _skill() -> void:
+	var ids := Figur.SKILLS.keys()
+	fig.windup(ids[_demo % ids.size()], 0.6)
+	_demo += 1
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
+		_skill()
+	elif event is InputEventMouseButton and event.pressed:
 		var from := cam.project_ray_origin(event.position)
 		var dir := cam.project_ray_normal(event.position)
 		if absf(dir.y) > 0.01:
@@ -207,14 +228,9 @@ func _process(delta: float) -> void:
 	if to.length() > 0.1:
 		speed = 4.0
 		hero.position += to.normalized() * minf(speed * delta, to.length())
-		for b in blockers:   # aus Säulen und Einzelstücken hinausschieben
-			var d := Vector2(hero.position.x - b.x, hero.position.z - b.z)
-			if d.length() < b.y + 0.35:
-				d = d.normalized() * (b.y + 0.35)
-				hero.position = Vector3(b.x + d.x, 0, b.z + d.y)
-				goal = hero.position if key == Vector2.ZERO else goal   # angestoßen: stehen bleiben statt zappeln
+		_push_out(key)
 		hero.rotation.y = atan2(to.x, to.z)
-	hero_bm.update(delta, speed, 4.0)
+	fig.update(speed)
 	# Kamera folgt dem Helden, etwas zur Mauer versetzt. Hochformat: 16 m breit, Querformat: 15 m hoch
 	var vp := get_viewport().get_visible_rect().size
 	cam.keep_aspect = Camera3D.KEEP_WIDTH if vp.y >= vp.x else Camera3D.KEEP_HEIGHT
@@ -222,3 +238,13 @@ func _process(delta: float) -> void:
 	var look := hero.position + Vector3(-1.0, 0, -2.5)
 	cam.position = cam.position.lerp(look + cam.basis.z * 35.0, minf(1.0, delta * 3.0)) if t > 0.1 \
 			else look + cam.basis.z * 35.0
+
+
+## Aus Säulen und Einzelstücken hinausschieben.
+func _push_out(key: Vector2) -> void:
+	for b in blockers:
+		var d := Vector2(hero.position.x - b.x, hero.position.z - b.z)
+		if d.length() < b.y + 0.35:
+			d = d.normalized() * (b.y + 0.35)
+			hero.position = Vector3(b.x + d.x, 0, b.z + d.y)
+			goal = hero.position if key == Vector2.ZERO else goal   # angestoßen: stehen bleiben statt zappeln

@@ -311,6 +311,54 @@ static func kind_inputs(k: String) -> Array:
 	return out
 
 
+## 41. Chat: Gebäude mit Max' übermaltem Bild je Stufe (tools/look/modelle_3d.gd → assets/look/3d/<name>[_<stufe>]).
+## Das Bild bringt Anbau und Ausstattung der Stufe selbst mit: die Klötze (Haus, Anbauten, Deko ringsum) werden gebaut
+## wie bisher (Kollision, Licht, Felder bleiben) und dann gegen das Modell getauscht. Wie bei den Wohnhäusern lässt sich
+## das Bild nicht drehen: Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt (Ställe und Kirche
+## nicht, ihr Grundriss ist nicht quadratisch).
+const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gatherer": "sammler",
+		"storehouse": "vorratslager", "church": "kirche", "guardhouse": "wachstube", "brewery": "brauerei",
+		"bakery": "baeckerei", "infirmary": "heilerstube", "herbgarden": "kraeutergarten", "workshop": "werkstatt",
+		"sawmill": "zimmerei", "smelter": "rennofen", "mine": "eisenmine", "charcoal": "koehlerei",
+		"tannery": "gerberei", "orchard": "obstgarten", "festground": "festplatz", "outpost": "wachturm",
+		"sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
+		"farm": "hof", "quarry": "steinbruch", "house": "brunnen"}
+## Bildbreite (m) und -mitte wie MODELS in modelle_3d.gd (sonst 8 m, Mitte (0,3; 2,4; 0,3)); Stufen 2–3 sind 2 m breiter.
+const LOOK_SIZE := {"church": [12.0, Vector3(0, 4.0, 0)], "outpost": [8.0, Vector3(0.2, 3.0, 0.2)],
+		"house": [5.0, Vector3(0, 1.2, 0)]}
+
+
+func _look_model() -> void:
+	for c in _house.get_children():   # Klötze weg, Kollision, Licht und Felder ("keep") bleiben
+		if not (c.has_meta("keep") or c is CollisionObject3D or c is Light3D) \
+				and c.find_children("*", "CollisionObject3D", true, false).is_empty() \
+				and c.find_children("*", "Light3D", true, false).is_empty():
+			c.free()
+	_sails = null
+	_outpost_flame = null
+	var l := 1 if kind == "house" else clampi(level, 1, MAX_LEVEL)   # Wohnwabe: Stufen = mehr Häuser, Brunnen bleibt
+	var file: String = LOOK_3D[kind] + ("_%d" % l if l > 1 else "")
+	var sz: Array = LOOK_SIZE.get(kind, [8.0, Vector3(0.3, 2.4, 0.3)])
+	var w: float = sz[0] + (2.0 if l > 1 else 0.0)
+	var c: Vector3 = sz[1]
+	var d := -global_position
+	var flip := d.x > d.z and not is_stall() and kind != "church"
+	_house.add_child(LookProp.model("3d/" + file, load("res://assets/look/3d/%s.res" % file), w,
+			Vector2(0.5 - c.dot(LookProp.CAM.x) / w, 0.5 + c.dot(LookProp.CAM.y) / w), flip))
+	if l > 1 and not is_stall():   # Anbau links (bzw. hinten, wenn gespiegelt; Kirche: Querschiff rechts) ist fest
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(3.0, 3.0, 2.8) if kind == "church" else Vector3(2.0, 3.0, 2.4)
+		shape.shape = box
+		var p := Vector3(3.3, 1.5, -0.9) if kind == "church" else Vector3(-2.7, 1.5, -0.5)
+		shape.position = Vector3(p.z, p.y, p.x) if flip else p
+		if flip:
+			box.size = Vector3(box.size.z, box.size.y, box.size.x)
+		var body := StaticBody3D.new()
+		body.add_child(shape)
+		_house.add_child(body)
+
+
 ## Farm (29. Chat): Hof mit Feldern ringsum.
 func is_field() -> bool:
 	return kind == "farm"
@@ -969,7 +1017,7 @@ func _update_label() -> void:
 		for g in my_recipe()["in"]:
 			have.append("%s %d" % ["Mehl" if g == "mehl" else Goods.name_of(g), int(input.get(g, 0.0))])
 		t += "\nda: " + " · ".join(have)
-	_set_label(t, 9.4 if kind == "church" else 4.6 if kind == "outpost" \
+	_set_label(t, 9.4 if kind == "church" else 5.6 if LOOK_3D.has(kind) and kind != "house" else 4.6 if kind == "outpost" \
 			else (1.4 if kind == "garden" else 3.2))
 
 
@@ -1040,13 +1088,13 @@ func _build_house() -> void:
 	_house = Node3D.new()
 	add_child(_house)
 	_build_main()
-	if kind == "kitchen" and level >= 2:
-		_make_inn()
 	if kind == "workshop" and level >= 2:
 		_make_forge()   # 23. Chat: aus der Werkstatt wird eine Schmiede
 	if kind == "bakery" and level >= 2:
 		_make_mill()    # 29. Chat: Mühle an der Bäckerei
 	_build_deco()
+	if LOOK_3D.has(kind):
+		_look_model()
 	MeshMerge.merge(_house, _crops + ([_outpost_flame] if _outpost_flame else []))
 
 
@@ -1119,15 +1167,6 @@ func _build_main() -> void:
 	else:
 		_add_box(Vector3(3.4, 2.0, 3.0), Vector3(0, 1.0, 0), wall)
 		_add_box(Vector3(3.8, 0.3, 3.4), Vector3(0, 2.2, 0), roof)
-		if kind == "kitchen":
-			# Kochfeuer mit Kessel vor dem Haus
-			var ember := StandardMaterial3D.new()
-			ember.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			ember.albedo_color = Color(1.0, 0.5, 0.15)
-			_add_box(Vector3(0.6, 0.15, 0.6), Vector3(0, 0.08, 1.9), ember)
-			var pot := StandardMaterial3D.new()
-			pot.albedo_color = Color(0.15, 0.15, 0.17)
-			_add_box(Vector3(0.5, 0.4, 0.5), Vector3(0, 0.4, 1.9), pot)
 		if kind == "bakery" or kind == "smithy":
 			# Backofen (Kuppel aus Stein) bzw. Esse mit Glut und Amboss, dazu ein Schornstein
 			var stone := StandardMaterial3D.new()
@@ -1187,26 +1226,6 @@ func _build_main() -> void:
 			for i in 4:
 				_add_box(Vector3(1.2, 0.06, 0.4), Vector3(1.1, 0.04 + i * 0.07, 2.0), planks)
 		_stage6_extras(wall, roof)
-		if kind == "woodcutter":
-			# Holzstapel neben der Hütte
-			var logs := StandardMaterial3D.new()
-			logs.albedo_color = Color(0.5, 0.32, 0.18)
-			for i in 3:
-				_add_box(Vector3(1.4, 0.22, 0.22), Vector3(0, 0.12 + i * 0.22, 1.75), logs)
-		if kind == "mushroom" or kind == "gatherer":
-			# leuchtende Pilze vor dem Keller
-			var glow := StandardMaterial3D.new()
-			glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			glow.albedo_color = Color(0.5, 0.9, 0.8)
-			for i in 3:
-				var s := MeshInstance3D.new()
-				var sm := SphereMesh.new()
-				sm.radius = 0.18
-				sm.height = 0.2
-				s.mesh = sm
-				s.material_override = glow
-				s.position = Vector3(-0.8 + i * 0.6, 0.15, 1.8)
-				_house.add_child(s)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -1247,12 +1266,14 @@ func _build_farm(wall: Material, roof: Material) -> void:
 		w.material_override = soil
 		w.position.y = 0.03
 		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		w.set_meta("keep", true)   # Felder bleiben neben dem gemalten Hof (_look_model)
 		_house.add_child(w)
 		var a := deg_to_rad(30.0 + 60.0 * s)
 		var d := Vector3(cos(a), 0, sin(a))
 		var t1 := Config.hex_radius * sqrt(3.0) / 2.0 - Config.hex_road_width / 2.0 - 0.15
 		for k in [-1, 1]:
-			_add_box(Vector3(0.1, 0.6, 0.1), d * t1 + Vector3(-d.z, 0, d.x) * t1 * tan(PI / 6.0) * k + Vector3(0, 0.3, 0), stake)
+			_add_box(Vector3(0.1, 0.6, 0.1), d * t1 + Vector3(-d.z, 0, d.x) * t1 * tan(PI / 6.0) * k + Vector3(0, 0.3, 0),
+					stake).set_meta("keep", true)
 	_crop_mats.clear()
 	var cols := [Color(0.35, 0.6, 0.25), Color(0.85, 0.72, 0.3)]
 	for c in cols:   # wächst, reif
@@ -1268,30 +1289,10 @@ func _build_farm(wall: Material, roof: Material) -> void:
 		m.position = _cell_local(i)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.visible = false
+		m.set_meta("keep", true)
 		_house.add_child(m)
 		_crops.append(m)
 	_update_crops()
-
-
-## Aus der Kochstelle wird ein Gasthaus: Tische und Bänke vor dem Haus, ein Schild mit Krug.
-func _make_inn() -> void:
-	if _house == null:
-		return
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.45, 0.3, 0.18)
-	var d := work_spot() - global_position
-	d.y = 0
-	var side := d.normalized().cross(Vector3.UP)
-	for k in [-1, 1]:
-		var p: Vector3 = d.normalized() * 2.6 + side * 1.4 * k
-		_add_box(Vector3(1.0, 0.08, 0.7), p + Vector3(0, 0.7, 0), wood)          # Tisch
-		_add_box(Vector3(0.12, 0.7, 0.12), p + Vector3(0, 0.35, 0), wood)
-		for s in [-1, 1]:
-			_add_box(Vector3(1.0, 0.08, 0.25), p + d.normalized() * 0.6 * s + Vector3(0, 0.4, 0), wood)   # Bänke
-	var sign := StandardMaterial3D.new()
-	sign.albedo_color = Color(0.85, 0.6, 0.25)
-	_add_box(Vector3(0.08, 1.2, 0.08), d.normalized() * 1.9 + side * 1.9 + Vector3(0, 1.8, 0), wood)
-	_add_box(Vector3(0.6, 0.5, 0.06), d.normalized() * 1.9 + side * 1.9 + Vector3(0, 2.3, 0), sign)
 
 
 ## 23. Chat: Aus der Werkstatt wird eine Schmiede – Esse mit Glut, Amboss und Schornstein.
@@ -1437,7 +1438,7 @@ func _deco_slots() -> Array:
 
 
 func _build_deco() -> void:
-	if level < 2 or not DECO.has(kind) or not get_parent().has_method("is_free_ground"):
+	if level < 2 or not DECO.has(kind) or LOOK_3D.has(kind) or not get_parent().has_method("is_free_ground"):
 		return
 	var list: Array = DECO[kind]
 	var n := mini(2 * (level - 1), list.size())
