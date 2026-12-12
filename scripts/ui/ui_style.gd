@@ -3,14 +3,57 @@ class_name UiStyle
 extends RefCounted
 
 
-static func box(col: Color, border := Color(1, 1, 1, 0.25), width := 2) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.border_color = border
-	sb.set_border_width_all(width)
-	sb.set_corner_radius_all(10)
+## Stil der Bedienung (Probe 47. Chat: eisen / glut / basalt; im Web zum Vergleichen „?stil=glut“ an die Adresse).
+static var stil := _stil_waehlen()
+
+
+static func _stil_waehlen() -> String:
+	var q := OS.get_environment("UI_STIL")
+	if OS.has_feature("web"):
+		q = str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('stil') || ''"))
+	return q if q in ["eisen", "glut", "basalt"] else "eisen"
+static var _tex := {}
+static var _box_cache := {}
+
+
+static func _bild(name: String) -> Texture2D:
+	if not _tex.has(name):
+		_tex[name] = load("res://assets/ui/%s/%s.png" % [stil, name])
+	return _tex[name]
+
+
+## Runder Knopf (Dash, Angriff …) im gewählten Stil, zum Zeichnen in _draw().
+static func draw_knob(ci: CanvasItem, center: Vector2, radius: float, tint: Color) -> void:
+	var m := Color.WHITE.lerp(Color(tint, 1.0), 0.35)
+	m.a = clampf(tint.a * 1.4, 0.35, 1.0)
+	ci.draw_texture_rect(_bild("knopf"), Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false, m)
+
+
+## Rahmen im gewählten Stil. col (Füllung) und border (Rahmen) tönen ihn nur leicht; weißer Rahmen ab 3 px = aktiv.
+static func box(col: Color, border := Color(1, 1, 1, 0.25), width := 2) -> StyleBox:
+	var key := [col, border, width]
+	if _box_cache.has(key):
+		return _box_cache[key]
+	var sb := StyleBoxTexture.new()
+	sb.texture = _bild("rahmen_aktiv" if width >= 3 and border.s < 0.1 and border.v > 0.95 else "rahmen")
+	sb.set_texture_margin_all(24)
 	sb.set_content_margin_all(12)
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	var tint := Color(border, 1.0).lerp(Color(col, 1.0), 0.5)
+	var m := Color.WHITE.lerp(tint, 0.3)
+	if tint.s < 0.15 and tint.v < 0.6:   # ausgegraut
+		m = Color(0.55, 0.55, 0.55)
+	m.a = clampf(0.55 + col.a * 1.2, 0.6, 1.0)
+	sb.modulate_color = m
+	if _box_cache.size() > 500:   # die HUD zeichnet laufend; Cache nicht endlos wachsen lassen
+		_box_cache.clear()
+	_box_cache[key] = sb
 	return sb
+
+
+static func title_font() -> Font:
+	return load("res://assets/ui/fonts/%s" % ("Almendra-Bold.ttf" if stil == "glut" else "Cinzel.ttf"))
 
 
 static func button(text: String, col: Color, font_size := 28, min_size := Vector2(0, 90)) -> Button:
@@ -111,6 +154,8 @@ static func label(text: String, font_size := 26, col := Color(1, 1, 1, 0.9)) -> 
 	l.text = text
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", col)
+	if font_size >= 30:
+		l.add_theme_font_override("font", title_font())
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE

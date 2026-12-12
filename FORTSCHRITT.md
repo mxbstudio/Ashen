@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**47. Chat (12.12.): Neues Design für Knöpfe und Menüs** (Max: Diablo-Look): alle Rahmen kommen jetzt aus
+`UiStyle.box()` als Bild-Rahmen (9-Slice, `assets/ui/<stil>/rahmen.png`, `rahmen_aktiv.png`, runder `knopf.png`,
+erzeugt mit `python3 tools/ui/rahmen.py <stil>`), auch Skill-Leiste, Rohstoff-Leiste und die runden Knöpfe.
+Überschriften ab Größe 30 in Cinzel (bzw. Almendra bei Glut, beide OFL). Drei Stile zur Wahl: **eisen** (Standard),
+**glut**, **basalt**; im Web vergleichen mit `?stil=glut` / `?stil=basalt`. Nach Max' Wahl die anderen entfernen.
 **46. Chat (12.12.): Held steckt nicht mehr fest** (Max steckte im Kräutergarten): Gebäude ab Stufe 2 bekommen einen
 festen Anbau neben dem Grundriss; wurde der fertig, während der Held dort stand, war er eingesperrt (die alte Prüfung
 kannte nur den Grundriss). Jetzt prüft der Held alle 0,5 s, ob er in einem Hindernis steckt, und tritt auf den nächsten

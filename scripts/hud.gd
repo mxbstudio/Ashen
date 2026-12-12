@@ -56,7 +56,7 @@ func _draw_resource_bar(font: Font) -> float:
 	var y := TOPBAR_Y
 	for r in rows.size():
 		var x: float = (size.x - row_w[r]) / 2.0
-		draw_rect(Rect2(x - 6.0, y - 2.0, row_w[r] + 4.0, box + 4.0), Color(0, 0, 0, 0.45))
+		draw_style_box(UiStyle.box(Color(0, 0, 0, 0.45)), Rect2(x - 12.0, y - 7.0, row_w[r] + 16.0, box + 14.0))
 		for i in rows[r]:
 			var it: Array = items[i]
 			var c: Color = it[1]
@@ -381,7 +381,7 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 	var running: bool = bar.running
 
 	# Hintergrund
-	draw_rect(Rect2(x0 - 10, y0 - 10, total + 20, slot_h + 20), Color(0, 0, 0, 0.45))
+	draw_style_box(UiStyle.box(Color(0, 0, 0, 0.45)), Rect2(x0 - 14, y0 - 14, total + 28, slot_h + 28))
 
 	# Erfahrung (Wunsch Max): schmale Leiste direkt über der Skill-Leiste, links die Heldenstufe
 	var xy := y0 - 46.0
@@ -406,15 +406,15 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 			r = r.grow(10.0 * flash)   # Feld springt beim Auslösen kurz größer
 		var col := SkillData.color(id)
 		var is_current: bool = i == bar.index
-		draw_rect(r, Color(col, 0.18 if id != "" else 0.06))
-		if is_current and running and id != "":
+		var lit: bool = is_current and running
+		draw_style_box(UiStyle.box(Color(col, 0.18 if id != "" else 0.06), Color.WHITE if lit else Color(col, 0.6), 3 if lit else 2), r)
+		var inner := r.grow(-7.0)
+		if lit and id != "":
 			# Fortschritt des Casts als Füllung
 			var fr: float = bar.fraction()
-			draw_rect(Rect2(r.position, Vector2(r.size.x * fr, r.size.y)), Color(col, 0.45))
+			draw_rect(Rect2(inner.position, Vector2(inner.size.x * fr, inner.size.y)), Color(col, 0.35))
 		if flash > 0.0:
-			draw_rect(r, Color(1, 1, 1, 0.75 * flash))
-		var border := Color(1, 0.85, 0.5, 0.9) if is_current and running else Color(1, 1, 1, 0.25)
-		draw_rect(r, border, false, 3.0 if is_current and running else 2.0)
+			draw_rect(inner, Color(1, 1, 1, 0.6 * flash))
 		var label := SkillData.short_with_level(id, bar.level_of(id)) if id != "" else "leer"
 		var fs := 26 if slot_w >= 125.0 else 22
 		var ts := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
