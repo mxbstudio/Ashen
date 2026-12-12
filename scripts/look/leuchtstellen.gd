@@ -1,4 +1,4 @@
-## Leuchtstellen in den Gebäudebildern (assets/look/3d/<name>.png, 1024 px), 44. Chat (Max: Laternen und Fenster
+## Leuchtstellen in den Gebäudebildern (assets/look/3d/<name>.png, 1024 px), 45. Chat (Max: Laternen und Fenster
 ## nachts an, wenn jemand drin ist). Je Stelle: Art, Rechteck x0, y0, x1, y1 im Bild – "f" Fenster (das dunkle Glas
 ## leuchtet), "l" Laterne mit Fußpunkt fx, fy (wo ihr Pfahl auf dem Boden steht), "o" Feuer (Ofen, Esse, Kessel).
 ## Neue Bilder: Stellen von Hand ablesen und hier eintragen (LookProp.model liest sie).

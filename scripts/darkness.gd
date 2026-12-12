@@ -109,7 +109,7 @@ func _process(_delta: float) -> void:
 					Vector4(e[1].x, e[1].z, e[0], e[2] + 10.0), null])
 	else:
 		_shown.clear()
-	for g in Lights.glows:   # 44. Chat: Fenster und Laternen der Gebäude (nur Bild, keine Schatten)
+	for g in Lights.glows:   # 45. Chat: Fenster und Laternen der Gebäude (nur Bild, keine Schatten)
 		if is_instance_valid(g):
 			var p := g.global_position
 			var r: float = g.get_meta("glow_r")

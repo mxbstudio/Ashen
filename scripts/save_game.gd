@@ -1,5 +1,5 @@
 ## Speicherstand im Browser (Godot legt "user://" im Web im Speicher des Browsers ab).
-## - Speichert automatisch alle Config.autosave_interval Sekunden und wenn der Browser-Tab verlassen wird.
+## - Speichert automatisch alle Config.autosave_interval Sekunden, jeden Morgen und wenn der Browser-Tab verlassen wird.
 ## - Nicht während einer Belagerung, nicht während der Hüter tot ist und nicht nach Spielende.
 ## - Gespeichert wird, was man sich für "später weiterspielen" merken muss. Gegner nicht (die erscheinen neu).
 ## - Laden geschieht über das Startfenster (ui/continue_panel.gd): apply().
@@ -38,6 +38,15 @@ func _process(delta: float) -> void:
 	if _timer >= Config.autosave_interval:
 		_timer = 0.0
 		save()
+
+
+## Jeden Morgen (Beginn der Arbeitszeit, die Belagerung ist dann vorbei) sicher speichern – Wunsch Max, 44. Chat.
+func morning_save() -> void:
+	if not can_save():
+		return
+	_timer = 0.0
+	save()
+	get_tree().call_group("hud", "toast", "Spielstand gespeichert")
 
 
 ## Browser-Tab wird verlassen / App in den Hintergrund -> schnell noch speichern.

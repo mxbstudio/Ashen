@@ -25,7 +25,7 @@ const NIGHT_BG := Color(0.005, 0.005, 0.01)
 
 const READABLE_LIGHT := 1.8   # 39. Chat: Grundlicht mal so viel, wenn „lesbar“ an ist
 
-var _lit_t := 0.0   # 44. Chat: Fenster/Laternen alle 0,5 s prüfen
+var _lit_t := 0.0   # 45. Chat: Fenster/Laternen alle 0,5 s prüfen
 var _shown := -1.0   # angezeigter Nacht-Anteil (gleitet weich nach, z. B. nach dem Zeitsprung beim Tod)
 
 
@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
 		_update_lit()
 
 
-## 44. Chat (Max): Fenster, Laternen und Feuer der Gebäude leuchten, wenn es dunkel ist und jemand drin ist – also ein
+## 45. Chat (Max): Fenster, Laternen und Feuer der Gebäude leuchten, wenn es dunkel ist und jemand drin ist – also ein
 ## Bewohner am Gebäude stillsteht (arbeitet, betet, isst, schläft vor seinem Haus). Vorbeigehende zählen nicht.
 func _update_lit() -> void:
 	Lights.glows.assign(Lights.glows.filter(is_instance_valid))   # abgerissene/umgebaute Gebäude

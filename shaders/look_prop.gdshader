@@ -18,7 +18,7 @@ uniform bool mirrored = false;         // 40. Chat: gespiegeltes 3D-Modell – F
 uniform float sat = 0.8;                // weniger satt als die KI-Bilder, passend zum Boden
 uniform float foot_dark = 0.45;         // Fuß abdunkeln (Kontakt zum Boden) …
 uniform float foot_h = 0.6;             // … bis zu dieser Höhe (m)
-// 44. Chat: Fenster, Laternen und Feuer im Bild leuchten (nachts, wenn jemand drin ist; scripts/look/leuchtstellen.gd)
+// 45. Chat: Fenster, Laternen und Feuer im Bild leuchten (nachts, wenn jemand drin ist; scripts/look/leuchtstellen.gd)
 uniform vec4 spots[8];                  // Rechtecke im Bild (x0, y0, x1, y1, 0…1)
 uniform float spot_lamp[8];             // 0 = Fenster (nur das dunkle Glas), 1 = Laterne/Feuer (die ganze Stelle)
 uniform int spot_count = 0;

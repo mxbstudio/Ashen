@@ -2855,6 +2855,7 @@ func _clock_step(dt: float) -> void:
 			"work":
 				message.emit("Tag %d – es wird hell, an die Arbeit" % day)
 				Sfx.play("rooster", 0.0, 0.05)   # 25. Chat
+				get_tree().call_group("save", "morning_save")   # 44. Chat (Max): jeden Morgen nach der Belagerung speichern
 			"free": message.emit("Feierabend – es dämmert")
 			"night":
 				message.emit("Nachtruhe – die Dunkelheit wird stärker")

@@ -124,7 +124,7 @@ static func rock(pos: Vector3, r: float, ore := false) -> Node3D:
 	return make("7_felsbrocken_%d" % n, r * 2.3, n % 2 == 0, Color(1.0, 0.66, 0.5) if ore else Color(0.85, 0.85, 0.85))
 
 
-## 44. Chat (Max: Laternen und Fenster nachts an, wenn jemand drin ist): zweites Material mit leuchtenden Stellen
+## 45. Chat (Max: Laternen und Fenster nachts an, wenn jemand drin ist): zweites Material mit leuchtenden Stellen
 ## (shaders/look_prop.gdshader, glow) und je Stelle ein Lichtkreis für die Dunkelheit (Lights.glows, nur Bild).
 ## Gerechnet ohne Spiegelung (das erledigt die Drehung von root): Bildpunkt → Strahl entlang der Kamera.
 static func _add_spots(root: Node3D, m: ShaderMaterial, key: String, mesh: Mesh, w: float, anchor: Vector2, spots: Array) -> void:
