@@ -5,7 +5,12 @@ Klippe mit Schützensteg (`tor`, `tor_2` … `tor_4` = Holztor, Bohlentor, Besch
 Geländer → Brustwehr → Schilde, Geländer hinten, Pfeilfass → Zinnen, Schutzdach, Kohlebecken). Links die Westwand der
 Schlucht als Basalt, nur als Hilfe beim Übermalen. Alle 4 Stufen auf einem Blatt 2×2 (`look/tor/tor_stufen.png`,
 1600×1600, je Feld 800 px, Reihenfolge links oben 1, rechts oben 2, links unten 3, rechts unten 4), Einzelbilder daneben.
-Projektion: Bildbreite 13 m, Anker (0.533, 0.808). Im Spiel ändert sich erst etwas, wenn Max' Bild da ist.
+Projektion: Bildbreite 13 m, Anker (0.533, 0.808). **Max' Bild ist eingebaut:** `gate.gd` zeigt je Stufe das Modell
+`3d/tor[_N]` (Tor + Steg + Leiter), zerbrochen `tor[_N]_offen` (ohne Flügel, die alten dunklen Flügel liegen am Boden);
+Treffer lassen es kurz hell aufblitzen. `gate_nest.gd` hat keine eigenen Klötze mehr. Den Fels links braucht das Spiel
+nicht (Max' Frage): er ist aus Modell und Bild entfernt (Bild-Alpha mit dem Modell-Umriss maskiert), die Klippe bleibt
+der Basalt-Shader. `freistellen.py` schneidet Blätter jetzt auch in Zeilen (`tor_stufen=tor,tor_2/tor_3,tor_4`).
+Lücke: Die rechte Klippe verdeckt im Spiel einen Teil des Tors (wie vorher).
 **47. Chat (12.12.): Knöpfe und Menüs im Diablo-Look** (Max' Midjourney-Bilder, Originale `docs/konzept/ki/ui/`):
 `python3 tools/ui/zuschneiden.py` schneidet `knoepfe.png` (4 Zustände untereinander: normal, gedrückt, gesperrt, hover)
 zu 9-Slice-Bildern (`assets/ui/knopf_<zustand>.png`, 56 px hoch, Ecken 30 px, Mitte nahtlos) und `skillarten.png` (2×2)

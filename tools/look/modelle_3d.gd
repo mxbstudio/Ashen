@@ -68,6 +68,7 @@ const SLOTS := [Vector3(-2.6, 0, 1.9), Vector3(2.7, 0, -0.9), Vector3(2.8, 0, 1.
 
 var _r: CSGCombiner3D   # das Modell, an dem gerade gebaut wird
 var _lvl := 1           # Ausbaustufe des Modells
+var _open := false      # Tor ohne Flügel (…_offen, gleiches Bild wie das ganze Tor)
 
 
 func _initialize() -> void:
@@ -104,8 +105,10 @@ func _initialize() -> void:
 		names = MODELS.keys()
 		for n in STAGES:
 			names += [n + "_2", n + "_3"]
-		names += ["tor_2", "tor_3", "tor_4"]
-	for name in names:
+		names += ["tor_offen", "tor_2", "tor_2_offen", "tor_3", "tor_3_offen", "tor_4", "tor_4_offen"]
+	for full in names:
+		_open = full.ends_with("_offen")
+		var name: String = full.trim_suffix("_offen")
 		var base: String = name
 		_lvl = 1
 		if name.right(2) in ["_2", "_3", "_4"] and (STAGES.has(name.left(-2)) or name.begins_with("tor_")):
@@ -127,8 +130,8 @@ func _initialize() -> void:
 		for i in 10:
 			await process_frame
 		if FileAccess.file_exists("res://assets/look/3d/%s.png" % name):
-			ResourceSaver.save(_r.bake_static_mesh(), "res://assets/look/3d/%s.res" % name)
-		root.get_viewport().get_texture().get_image().save_png("/tmp/vorlage_%s.png" % name)
+			ResourceSaver.save(_r.bake_static_mesh(), "res://assets/look/3d/%s.res" % full)
+		root.get_viewport().get_texture().get_image().save_png("/tmp/vorlage_%s.png" % full)
 		print(name, " W ", w, " anchor ", Vector2(0.5 - c.dot(cam.transform.basis.x) / w, 0.5 + c.dot(cam.transform.basis.y) / w))
 		_r.free()
 	quit()
@@ -618,21 +621,18 @@ func _m_wachturm() -> void:
 
 
 ## Das Tor in der Klippe (gate.gd, Stufe 1 Holztor … 4 Eisentor) mit dem Schützensteg darüber (gate_nest.gd, 2 Plätze
-## je Stufe). Ursprung = Tormitte am Boden (im Spiel z = -12), +z = Lagerseite (die sieht die Kamera). Links die Westwand
-## der Schlucht als Basalt (nur zur Orientierung beim Übermalen, die Klippe selbst bleibt im Spiel der Basalt-Shader).
+## je Stufe). Ursprung = Tormitte am Boden (im Spiel z = -12), +z = Lagerseite (die sieht die Kamera). Die Vorlage hatte
+## links noch ein Stück Basaltwand (nur als Hilfe für Midjourney). tor[_N]_offen = ohne Flügel (Tor zerbrochen).
 func _m_tor() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for i in 12:   # Westwand der Schlucht: sechseckige Säulen, vorn abgebrochen
-		var c := _cyl(Vector3(-3.7 - (i % 3) * 1.1 - (i / 3) * 0.3, 0, -1.3 + (i / 3) * 0.9), 0.62, 1.0)
-		c.sides = 6
-		c.smooth_faces = false
-		c.height = rng.randf_range(11.0, 14.0) if i / 3 < 3 else rng.randf_range(1.5, 7.0)
-		c.position.y = c.height / 2.0
-		c.rotation.y = rng.randf() * PI
 	var plank := 0.29 if _lvl == 1 else 0.36
 	for side in [-1, 1]:   # zwei Flügel, je 2,9 m breit, 6,3 m hoch
 		var x0: float = side * 1.5
+		if _lvl >= 2:   # Torpfosten
+			_box(Vector3(side * 3.1, 3.4, 0.1), Vector3(0.4, 6.8, 0.5))
+		if _open:
+			continue
 		var n := int(2.9 / plank)
 		for i in n:   # senkrechte Bohlen, Stufe 1 grob und ungleich lang
 			var hgt := 6.3 - (rng.randf_range(0.0, 0.35) if _lvl == 1 else 0.0)
@@ -646,8 +646,6 @@ func _m_tor() -> void:
 			var b: float = bars[k + 1] - 0.2
 			var st := _box(Vector3(x0, (a + b) / 2.0, face), Vector3(0.22, sqrt(pow(b - a, 2) + 6.0), 0.1))
 			st.rotation.z = -side * atan2(2.45, b - a)
-		if _lvl >= 2:   # Torpfosten mit Kopfband
-			_box(Vector3(side * 3.1, 3.4, 0.1), Vector3(0.4, 6.8, 0.5))
 		if _lvl >= 3:   # Eisenbänder, Nägel, große Angeln
 			for y in [1.2, 3.1, 5.0]:
 				_box(Vector3(x0, y, face + 0.08), Vector3(2.8, 0.28 if _lvl == 3 else 0.45, 0.04))
@@ -662,11 +660,11 @@ func _m_tor() -> void:
 					_ball(Vector3(x0 - 1.1 + j * 0.55, y - 0.5, face + 0.1), 0.06)
 			for y in [0.3, 6.0]:
 				_box(Vector3(x0 + side * 1.2, y, face + 0.1), Vector3(0.5, 0.5, 0.05))
-	if _lvl >= 2:   # Sperrbalken in Haken über beide Flügel
+	if _lvl >= 2 and not _open:   # Sperrbalken in Haken über beide Flügel
 		_box(Vector3(0, 2.6, 0.55), Vector3(5.2, 0.32, 0.3))
 		for x in [-2.2, -0.6, 0.6, 2.2]:
 			_box(Vector3(x, 2.45, 0.45), Vector3(0.14, 0.5, 0.5))
-	if _lvl >= 4:   # zweiter Balken
+	if _lvl >= 4 and not _open:   # zweiter Balken
 		_box(Vector3(0, 4.4, 0.55), Vector3(5.2, 0.32, 0.3))
 	# Schützensteg (im Spiel z = -12,5 → hier -0,5)
 	var top := 6.8

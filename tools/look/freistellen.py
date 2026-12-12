@@ -96,19 +96,24 @@ def model_image(name, img=None):
             os.path.join(DST, "3d", name + ".png"), optimize=True)
 
 
-def model_sheet(sheet, names):
-    """Max malt alle Stufen auf ein Bild (Vorlagen nebeneinander) → in gleich breite Teile schneiden."""
+def model_sheet(sheet, rows):
+    """Max malt alle Stufen auf ein Bild (Vorlagen nebeneinander, Zeilen mit / getrennt) → in gleich große Felder
+    schneiden. Blätter mit mehreren Zeilen haben je Feld einen Rand von 30/800 (Tor-Blatt, 48. Chat)."""
     img = Image.open(os.path.join(SRC, "3d", sheet + ".png"))
-    w = img.width / len(names)
-    for i, n in enumerate(names):
-        model_image(n, img.crop((round(i * w), 0, round((i + 1) * w), img.height)))
+    pad = 30 / 800 if len(rows) > 1 else 0.0
+    h = img.height / len(rows)
+    for r, names in enumerate(rows):
+        w = img.width / len(names)
+        for i, n in enumerate(names):
+            x, y = i * w + pad * w, r * h + pad * h
+            model_image(n, img.crop((round(x), round(y), round(x + w * (1 - 2 * pad)), round(y + h * (1 - 2 * pad)))))
 
 
 def main():
-    if len(sys.argv) > 1:   # … kochstelle kochstelle_2 …  oder Blatt: kirche_stufen=kirche,kirche_2,kirche_3
+    if len(sys.argv) > 1:   # … kochstelle kochstelle_2 …  oder Blatt: kirche_stufen=kirche,kirche_2,kirche_3 (Zeilen: a,b/c,d)
         for arg in sys.argv[1:]:
             if "=" in arg:
-                model_sheet(arg.split("=")[0], arg.split("=")[1].split(","))
+                model_sheet(arg.split("=")[0], [r.split(",") for r in arg.split("=")[1].split("/")])
             else:
                 model_image(arg)
         return

@@ -9,7 +9,7 @@ var _flash := 0.0
 var _doors: Array[MeshInstance3D] = []
 var shape: CollisionShape3D        # zerbrochen: Gegner laufen durch (Einbruch ins Lager)
 var level := 1                     # 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor, 4 Eisentor (Etappe 10)
-var _bands: Array[MeshInstance3D] = []   # Eisenbänder ab Stufe 3
+var _look: Node3D                  # 48. Chat: 3D-Modell mit Max' Midjourney-Bild (Tor + Schützensteg, je Stufe)
 
 const LEVEL_NAMES := ["", "Holztor", "Bohlentor", "Beschlagenes Tor", "Eisentor"]
 
@@ -25,30 +25,17 @@ func _ready() -> void:
 	shape.shape = box
 	shape.position.y = 1.5
 	add_child(shape)
-	_mat.albedo_color = Color(0.3, 0.2, 0.12)
-	for side in [-1, 1]:
+	_mat.albedo_color = Color(0.15, 0.1, 0.07)
+	for side in [-1, 1]:   # Flügel am Boden, nur wenn das Tor zerbrochen ist
 		var d := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(2.9, 6.3, 0.3)
 		d.mesh = bm
 		d.material_override = _mat
-		d.position = Vector3(side * 1.5, 3.15, 0)
+		d.position = Vector3(side * 1.5, 0.3, 0)
+		d.rotation.x = 1.3
 		add_child(d)
 		_doors.append(d)
-		# Eisenbänder (sichtbar ab Stufe 3)
-		var iron := StandardMaterial3D.new()
-		iron.albedo_color = Color(0.32, 0.33, 0.36)
-		iron.metallic = 0.6
-		for y in [1.2, 3.1, 5.0]:
-			for face in [-0.19, 0.19]:   # außen und innen
-				var band := MeshInstance3D.new()
-				var bb := BoxMesh.new()
-				bb.size = Vector3(2.8, 0.28, 0.06)
-				band.mesh = bb
-				band.material_override = iron
-				band.position = Vector3(0, y - 3.15, face)
-				d.add_child(band)
-				_bands.append(band)
 	set_level(level)
 
 
@@ -69,9 +56,19 @@ func level_name(l := -1) -> String:
 func set_level(l: int) -> void:
 	level = clampi(l, 1, 4)
 	hp = max_hp()
-	for b in _bands:
-		b.visible = level >= 3
-		b.scale = Vector3(1, 1.6 if level >= 4 else 1.0, 1)
+	_update_look()
+
+
+## Modell der Stufe (tools/look/modelle_3d.gd: tor, tor_2 … tor_4; zerbrochen ohne Flügel: …_offen).
+func _update_look() -> void:
+	if _look:
+		_look.free()
+	var file := "tor" + ("_%d" % level if level > 1 else "")
+	_look = LookProp.model("3d/" + file, load("res://assets/look/3d/%s%s.res" % [file, "_offen" if hp <= 0.0 else ""]),
+			13.0, Vector2(0.533, 0.808))
+	add_child(_look)
+	for d in _doors:
+		d.visible = hp <= 0.0
 
 
 ## Innen vor dem Tor (dort sammeln sich die Wachen).
@@ -94,21 +91,17 @@ func take_damage(amount: float) -> void:
 	_flash = 0.1
 	if hp <= 0.0:
 		shape.set_deferred("disabled", true)
+		_update_look()
 		broken.emit()
 
 
 func repair_full() -> void:
 	hp = max_hp()
 	shape.set_deferred("disabled", false)
+	_update_look()
 
 
 func _process(delta: float) -> void:
-	_flash -= delta
-	var broken_look := hp <= 0.0
-	var base := Color(0.3, 0.2, 0.12) if level == 1 else (Color(0.4, 0.27, 0.15) if level == 2 else
-			(Color(0.34, 0.24, 0.15) if level == 3 else Color(0.28, 0.28, 0.3)))
-	_mat.albedo_color = Color(1, 0.8, 0.7) if _flash > 0.0 else \
-			(Color(0.15, 0.1, 0.07) if broken_look else base)
-	for d in _doors:
-		d.rotation.x = 1.3 if broken_look else 0.0   # zerbrochen: Türflügel liegen am Boden
-		d.position.y = 0.3 if broken_look else 3.15
+	_flash -= delta   # Treffer: Tor blitzt kurz hell auf
+	var m: ShaderMaterial = _look.get_child(0).material_override
+	m.set_shader_parameter("tint", Vector3(1.6, 1.3, 1.1) if _flash > 0.0 else Vector3(0.85, 0.85, 0.85))
