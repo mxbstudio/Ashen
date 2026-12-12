@@ -51,6 +51,7 @@ var words := {}                    # Platz -> Runenwort (dann keine einzelnen Ru
 var _rune_cache := {}
 var _rune_dirty := true
 var _rush_t := 0.0                 # Sturmschritt: nach einem Kill kurz schneller
+var _stuck_t := 0.0                # Takt der Prüfung, ob er in einem Gebäude steckt
 
 
 ## Maximales Leben: Grundwert + Bonus-Karten/Ereignisse + Rüstung + Runen.
@@ -496,6 +497,26 @@ func toggle_talisman(id: String) -> bool:
 	return true
 
 
+## 45. Chat: steckt er in einem Hindernis (Anbau fertig gebaut, alter Spielstand), auf den nächsten freien Fleck.
+func unstick() -> void:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.3
+	cyl.height = 1.0
+	q.shape = cyl
+	q.collision_mask = collision_mask
+	var space := get_world_3d().direct_space_state
+	var p := global_position
+	for r in 17:   # Ringe zu 0,5 m, je 16 Richtungen
+		for i in (16 if r > 0 else 1):
+			var a := TAU * i / 16.0
+			q.transform = Transform3D(Basis(), p + Vector3(sin(a), 0, cos(a)) * r * 0.5 + Vector3(0, 0.9, 0))
+			if space.intersect_shape(q, 1).is_empty():
+				if r > 0:
+					global_position = q.transform.origin - Vector3(0, 0.9, 0)
+				return
+
+
 ## Turm besteigen: oben stehen, nicht laufen, mit mehr Reichweite schießen.
 func climb(tower: Node3D) -> void:
 	on_tower = tower
@@ -606,6 +627,10 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	global_position.y = 0.0
+	_stuck_t -= delta
+	if _stuck_t <= 0.0:
+		_stuck_t = 0.5
+		unstick()
 	# Schritte (21. Chat)
 	var spd := Vector2(velocity.x, velocity.z).length()
 	if spd > 0.8 and _dash_time <= 0.0:

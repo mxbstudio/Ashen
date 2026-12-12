@@ -1937,13 +1937,6 @@ func site_work(b: Node3D, amount: float) -> void:
 	if b.kind == "cemetery":
 		_update_graves()   # die Gräber ziehen auf den Friedhof
 	b.wanted = b.capacity()
-	# den Helden nicht im neuen Haus einsperren
-	var player := get_tree().get_first_node_in_group("player")
-	if player and b.kind != "garden":   # über den Garten kann man laufen
-		var r: Array = b.rect()
-		var pp: Vector3 = player.global_position
-		if pp.x > r[0] and pp.x < r[2] and pp.z > r[1] and pp.z < r[3]:
-			player.global_position = b.work_spot()
 	if b.is_stall():
 		house_animals()
 	_assign_jobs()

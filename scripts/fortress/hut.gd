@@ -19,6 +19,7 @@ var _garden_node: Node3D
 var _veg_meshes: Array[MeshInstance3D] = []
 var _label: Label3D
 var _house: Node3D
+var look: Node3D                   # das Modell (Leuchtstellen an/aus: day_night.gd)
 
 
 func _ready() -> void:
@@ -177,6 +178,7 @@ func _build_visual() -> void:
 			flip, Color(1.0, 0.95, 0.85) if fine else Color(0.85, 0.85, 0.85))
 	m.basis = m.basis.scaled(Vector3.ONE * SCALE)
 	_house.add_child(m)
+	look = m
 	# Max: „man kann durchlaufen“ – fester Körper für den Helden, so groß wie der Sockel
 	var box := BoxShape3D.new()
 	box.size = (Vector3(3.4, 3.0, 4.5) if flip else Vector3(4.5, 3.0, 3.4)) * SCALE

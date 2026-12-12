@@ -6,6 +6,8 @@ class_name LookProp
 ## Kamerawinkel wie camera_rig (PITCH_DEG, YAW_DEG) – die Bilder sind in genau diesem Winkel gemalt.
 static var CAM := Basis.from_euler(Vector3(deg_to_rad(-35.264), deg_to_rad(45.0), 0.0))
 static var _mats := {}
+static var _tri := {}                 # Mesh -> TriangleMesh (Leuchtstellen aufs Modell legen)
+const SPOTS := preload("res://scripts/look/leuchtstellen.gd").SPOTS
 
 
 ## w = Bildbreite in Metern. flip spiegelt das Bild, tint tönt es (Erzader, Fachwerk). shadow = Schatten am Boden.
@@ -93,6 +95,7 @@ static func model(file: String, mesh: Mesh, w: float, anchor: Vector2, flip := f
 	mi.mesh = mesh
 	mi.material_override = m
 	root.add_child(mi)
+	_add_spots(root, m, key, mesh, w, anchor, SPOTS.get(file.get_file(), []))
 	var pm: ShaderMaterial = _mats.get(key + "|p")
 	if pm == null:   # Boden ums Modell: weich auslaufend + Kontaktschatten (look_plate)
 		pm = ShaderMaterial.new()
@@ -119,3 +122,86 @@ static func model(file: String, mesh: Mesh, w: float, anchor: Vector2, flip := f
 static func rock(pos: Vector3, r: float, ore := false) -> Node3D:
 	var n := posmod(int(floorf(pos.x * 7.0 + pos.z * 13.0)), 6) + 1
 	return make("7_felsbrocken_%d" % n, r * 2.3, n % 2 == 0, Color(1.0, 0.66, 0.5) if ore else Color(0.85, 0.85, 0.85))
+
+
+## 45. Chat (Max: Laternen und Fenster nachts an, wenn jemand drin ist): zweites Material mit leuchtenden Stellen
+## (shaders/look_prop.gdshader, glow) und je Stelle ein Lichtkreis für die Dunkelheit (Lights.glows, nur Bild).
+## Gerechnet ohne Spiegelung (das erledigt die Drehung von root): Bildpunkt → Strahl entlang der Kamera.
+static func _add_spots(root: Node3D, m: ShaderMaterial, key: String, mesh: Mesh, w: float, anchor: Vector2, spots: Array) -> void:
+	if spots.is_empty():
+		return
+	var lit: ShaderMaterial = _mats.get(key + "|lit")
+	if lit == null:
+		lit = m.duplicate()
+		var rects: Array[Vector4] = []
+		var lamps: Array[float] = []
+		for sp in spots.slice(0, 8):
+			rects.append(Vector4(sp[1], sp[2], sp[3], sp[4]) / 1024.0)
+			lamps.append(0.0 if sp[0] == "f" else 1.0)
+		lit.set_shader_parameter("spots", rects)
+		lit.set_shader_parameter("spot_lamp", lamps)
+		lit.set_shader_parameter("spot_count", rects.size())
+		lit.set_shader_parameter("glow", 1.6)
+		_mats[key + "|lit"] = lit
+	var tri: TriangleMesh = _tri.get(mesh)
+	if tri == null:
+		tri = mesh.generate_triangle_mesh()
+		_tri[mesh] = tri
+	var glows: Array[Node3D] = []
+	for sp in spots:
+		var px := Vector2(sp[5], sp[6]) if sp[0] == "l" else Vector2(sp[1] + sp[3], sp[2] + sp[4]) * 0.5
+		var on_plane := CAM.x * (px.x / 1024.0 - anchor.x) * w - CAM.y * (px.y / 1024.0 - anchor.y) * w
+		var p: Vector3
+		if sp[0] == "l":   # Laterne: Fußpunkt auf dem Boden
+			p = on_plane - CAM.z * (on_plane.y / CAM.z.y)
+		else:              # Fenster/Feuer: wo der Blick das Modell trifft, etwas davor
+			var hit := tri.intersect_ray(on_plane + CAM.z * 50.0, -CAM.z)
+			if hit.is_empty():
+				continue
+			p = hit["position"] + hit["normal"] * 0.6
+		var g := Node3D.new()
+		g.position = Vector3(p.x, 0.0, p.z)
+		g.set_meta("glow_r", 3.2 if sp[0] == "l" else 1.8)
+		g.visible = false
+		root.add_child(g)
+		if sp[0] == "l":   # das Glas leuchtet (die gemalte Laterne steht meist neben dem Modell auf dem Boden-Viereck)
+			var glass := MeshInstance3D.new()
+			glass.mesh = _glass_mesh()
+			var d := Vector2(sp[1] + sp[3], sp[2] + sp[4]) * 0.5 - px
+			glass.position = CAM.x * d.x / 1024.0 * w + Vector3.UP * (-d.y / 1024.0 * w / CAM.y.y)
+			glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			g.add_child(glass)
+		glows.append(g)
+	var bb := mesh.get_aabb()
+	root.set_meta("lit_mats", [m, lit])
+	root.set_meta("glows", glows)
+	root.set_meta("lit_r", maxf(bb.size.x, bb.size.z) * 0.5 + 1.5)
+
+
+## Leuchtstellen an/aus (day_night.gd: dunkel und jemand drin).
+static func set_lit(root: Node3D, on: bool) -> void:
+	if not root.has_meta("lit_mats") or root.get_meta("lit", false) == on:
+		return
+	root.set_meta("lit", on)
+	(root.get_child(0) as MeshInstance3D).material_override = root.get_meta("lit_mats")[1 if on else 0]
+	for g in root.get_meta("glows"):
+		g.visible = on
+		if on:
+			Lights.glows.append(g)
+		else:
+			Lights.glows.erase(g)
+
+
+static var _glass: SphereMesh
+static func _glass_mesh() -> SphereMesh:
+	if _glass == null:
+		_glass = SphereMesh.new()
+		_glass.radius = 0.12
+		_glass.height = 0.24
+		_glass.radial_segments = 8
+		_glass.rings = 4
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(1.0, 0.8, 0.45)
+		_glass.material = mat
+	return _glass
