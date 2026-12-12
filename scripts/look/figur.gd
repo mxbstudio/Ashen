@@ -51,16 +51,32 @@ static func make(parent: Node3D) -> Figur:
 	return f
 
 
-## Dunkle Puppe mit Umrisslinie, einfache Klinge in der rechten Hand.
+## Puppe im Waldläufer-Gewand (Quaternius „Modular Character Outfits – Fantasy“, Male_Ranger, CC0, gleiches Skelett;
+## dunkle Grundfarbe) mit Umrisslinie, einfache Klinge in der rechten Hand.
 func _look() -> void:
 	var ol := ShaderMaterial.new()
 	ol.shader = preload("res://shaders/outline.gdshader")
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		for i in mi.mesh.get_surface_count():
-			var mat := mi.mesh.surface_get_material(i).duplicate() as StandardMaterial3D
-			mat.albedo_color = Color(0.25, 0.23, 0.21) if i == 0 else mat.albedo_color.darkened(0.5)
-			mat.next_pass = ol
-			mi.set_surface_override_material(i, mat)
+		mi.visible = false   # Puppe ist breiter als das Gewand und würde durchstechen
+	var outfit := (load("res://assets/look/figur/ranger.glb") as PackedScene).instantiate()
+	var cloth: StandardMaterial3D
+	for mi: MeshInstance3D in outfit.find_children("*", "MeshInstance3D", true, false):
+		if cloth == null:
+			cloth = mi.mesh.surface_get_material(0).duplicate()
+			cloth.next_pass = ol
+		mi.owner = null
+		mi.reparent(skeleton, false)
+		mi.skeleton = NodePath("..")
+		mi.material_override = cloth
+	outfit.free()
+	var shade := StandardMaterial3D.new()   # Gesicht im Kapuzenschatten
+	shade.albedo_color = Color(0.05, 0.04, 0.04)
+	var face := MeshInstance3D.new()
+	face.mesh = SphereMesh.new()
+	face.scale = Vector3(0.2, 0.24, 0.2)
+	face.position = Vector3(0, 0.1, 0.02)
+	face.material_override = shade
+	attach("Head", face)
 	var steel := StandardMaterial3D.new()
 	steel.albedo_color = Color(0.55, 0.58, 0.6)
 	steel.metallic = 0.8

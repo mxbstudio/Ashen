@@ -2,7 +2,7 @@
 
 **42. Chat (11.12.): Skills gehen fließend ineinander über** (Max: wie Riven, Leiste bleibt automatisch): neuer Held
 mit Skelett (Quaternius-Puppe, CC0), jeder Skill holt mit eigener Animation aus, 16 Übergänge zwischen den Skill-Arten,
-Schwung – Details unter „Kette und Schwung (42. Chat)“.
+Schwung; danach Held im Waldläufer-Gewand (Quaternius Outfits, CC0) – Details unter „Kette und Schwung (42. Chat)“.
 **Stand (40. Chat, 11.12.): Diablo-Look – Foto-Boden und 3D-Haus** (Erde und Steine von Poly Haven mit Relief; die
 Wohnhäuser sind jetzt echte 3D-Modelle mit Max' übermaltem Midjourney-Bild) – Details unter „Diablo-Look (40. Chat)“.
 39. Chat: **Aufgeräumt + Arbeiter tragen selbst** (Max' Liste: Erzgrube, Fischteich, Ruinen, Wachturm im
@@ -350,6 +350,10 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
   `bewegung.glb` (Gehen, Laufen, Rolle, Zauber, Treffer, Schwerthieb – ohne Mesh, 0,8 MB, Spuren werden beim Laden aufs
   Skelett umgehängt). Gekürzt mit `tools/look/figur_kuerzen.py` + `npx @gltf-transform/cli prune`. Dunkle Puppe mit
   Umrisslinie, Randlicht, einfache Klinge an `hand_r`, Laternenglas an `hand_l`.
+- **Gewand:** Quaternius „Modular Character Outfits – Fantasy“ (CC0, gleiches Skelett), `Male_Ranger` mit dunkler
+  Grundfarbe (Texturen auf 1024 verkleinert) → `assets/look/figur/ranger.glb` (4,6 MB). Die Puppe selbst ist versteckt
+  (breiter als das Gewand), im Kapuzenloch sitzt eine dunkle Kugel als Gesicht. Grüne Grundfarbe und die Bauern-Outfits
+  (Male/Female_Peasant samt Texturen, für Dorfbewohner später) liegen in den Projektdateien unter `look/figur/outfits/`.
 - **Animation:** AnimationTree – unten Stehen/Gehen/Laufen nach Tempo, Skills als OneShot darüber (beim Laufen nur
   Oberkörper). Beginnt ein Feld zu laden, holt die Skill-Animation aus (`Figur.SKILLS`: Skill → Animation + Treffmoment);
   sie läuft so schnell, dass der Treffmoment aufs Ende der Ausholzeit fällt. Der nächste Skill blendet aus der laufenden
