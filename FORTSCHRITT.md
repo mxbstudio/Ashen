@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**48. Chat (12.12.): Tor-Vorlage für Midjourney** (Max): `tools/look/modelle_3d.gd` baut jetzt auch das Tor in der
+Klippe mit Schützensteg (`tor`, `tor_2` … `tor_4` = Holztor, Bohlentor, Beschlagenes Tor, Eisentor; der Steg wächst mit:
+Geländer → Brustwehr → Schilde, Geländer hinten, Pfeilfass → Zinnen, Schutzdach, Kohlebecken). Links die Westwand der
+Schlucht als Basalt, nur als Hilfe beim Übermalen. Alle 4 Stufen auf einem Blatt 2×2 (`look/tor/tor_stufen.png`,
+1600×1600, je Feld 800 px, Reihenfolge links oben 1, rechts oben 2, links unten 3, rechts unten 4), Einzelbilder daneben.
+Projektion: Bildbreite 13 m, Anker (0.533, 0.808). Im Spiel ändert sich erst etwas, wenn Max' Bild da ist.
 **47. Chat (12.12.): Knöpfe und Menüs im Diablo-Look** (Max' Midjourney-Bilder, Originale `docs/konzept/ki/ui/`):
 `python3 tools/ui/zuschneiden.py` schneidet `knoepfe.png` (4 Zustände untereinander: normal, gedrückt, gesperrt, hover)
 zu 9-Slice-Bildern (`assets/ui/knopf_<zustand>.png`, 56 px hoch, Ecken 30 px, Mitte nahtlos) und `skillarten.png` (2×2)

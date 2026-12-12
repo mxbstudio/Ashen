@@ -27,6 +27,7 @@ const MODELS := {
 	"heilerstube": STD, "fischerhuette": STD, "wachturm": [8.0, Vector3(0.2, 3.0, 0.2)], "obstgarten": STD,
 	"kraeutergarten": STD, "festplatz": STD, "hof": STD, "rinderstall": STD, "schweinestall": STD,
 	"huehnerstall": STD, "schafstall": STD,
+	"tor": [13.0, Vector3(-0.6, 4.6, 0)],   # Tor in der Klippe mit Schützensteg, Stufen tor_2 … tor_4 (Mitte = Torachse)
 }
 # Ausbaustufen 2–3 (wie im Spiel: Stufe 2 bringt den Anbau und 2 Stück Ausstattung, Stufe 3 zwei weitere, Zaun und
 # Laterne). Name → [Anbau, Ausstattung]. Anbau: schuppen (Pultdach links), gasthaus/schmiede/muehle (wie building.gd),
@@ -103,13 +104,14 @@ func _initialize() -> void:
 		names = MODELS.keys()
 		for n in STAGES:
 			names += [n + "_2", n + "_3"]
+		names += ["tor_2", "tor_3", "tor_4"]
 	for name in names:
 		var base: String = name
 		_lvl = 1
-		if name.right(2) in ["_2", "_3"] and STAGES.has(name.left(-2)):
+		if name.right(2) in ["_2", "_3", "_4"] and (STAGES.has(name.left(-2)) or name.begins_with("tor_")):
 			base = name.left(-2)
 			_lvl = int(name.right(1))
-		var w: float = MODELS[base][0] + (2.0 if _lvl > 1 else 0.0)
+		var w: float = MODELS[base][0] + (2.0 if _lvl > 1 and STAGES.has(base) else 0.0)
 		var c: Vector3 = MODELS[base][1]
 		cam.size = w
 		cam.position = c + cam.transform.basis.z * 80.0
@@ -120,7 +122,7 @@ func _initialize() -> void:
 			_house(HOUSES[int(base.right(1)) - 1])
 		else:
 			call("_m_" + base)
-		if _lvl > 1:
+		if _lvl > 1 and STAGES.has(base):
 			_stage(STAGES[base])
 		for i in 10:
 			await process_frame
@@ -613,6 +615,96 @@ func _m_wachturm() -> void:
 			_box(Vector3(sx * 0.85, 4.7, sz * 0.85), Vector3(0.12, 1.4, 0.12))
 	_roof(Vector3(0, 0, 0), 1.7, 1.7, 1.0, 5.4, 0.25)
 	_box(Vector3(0.3, 1.95, 0.85), Vector3(0.5, 3.9, 0.06))   # Leiter
+
+
+## Das Tor in der Klippe (gate.gd, Stufe 1 Holztor … 4 Eisentor) mit dem Schützensteg darüber (gate_nest.gd, 2 Plätze
+## je Stufe). Ursprung = Tormitte am Boden (im Spiel z = -12), +z = Lagerseite (die sieht die Kamera). Links die Westwand
+## der Schlucht als Basalt (nur zur Orientierung beim Übermalen, die Klippe selbst bleibt im Spiel der Basalt-Shader).
+func _m_tor() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 12:   # Westwand der Schlucht: sechseckige Säulen, vorn abgebrochen
+		var c := _cyl(Vector3(-3.7 - (i % 3) * 1.1 - (i / 3) * 0.3, 0, -1.3 + (i / 3) * 0.9), 0.62, 1.0)
+		c.sides = 6
+		c.smooth_faces = false
+		c.height = rng.randf_range(11.0, 14.0) if i / 3 < 3 else rng.randf_range(1.5, 7.0)
+		c.position.y = c.height / 2.0
+		c.rotation.y = rng.randf() * PI
+	var plank := 0.29 if _lvl == 1 else 0.36
+	for side in [-1, 1]:   # zwei Flügel, je 2,9 m breit, 6,3 m hoch
+		var x0: float = side * 1.5
+		var n := int(2.9 / plank)
+		for i in n:   # senkrechte Bohlen, Stufe 1 grob und ungleich lang
+			var hgt := 6.3 - (rng.randf_range(0.0, 0.35) if _lvl == 1 else 0.0)
+			_box(Vector3(x0 - 1.45 + plank * (i + 0.5), hgt / 2.0, 0), Vector3(plank - 0.03, hgt, 0.22 + 0.06 * mini(_lvl, 2)))
+		var face := 0.16 + 0.03 * mini(_lvl, 2)
+		var bars := [0.9, 5.2] if _lvl == 1 else [0.7, 3.1, 5.5]
+		for y in bars:   # Querriegel innen
+			_box(Vector3(x0, y, face), Vector3(2.8, 0.3 if _lvl > 1 else 0.24, 0.12))
+		for k in range(bars.size() - 1):   # Strebe (Z-Form)
+			var a: float = bars[k] + 0.2
+			var b: float = bars[k + 1] - 0.2
+			var st := _box(Vector3(x0, (a + b) / 2.0, face), Vector3(0.22, sqrt(pow(b - a, 2) + 6.0), 0.1))
+			st.rotation.z = -side * atan2(2.45, b - a)
+		if _lvl >= 2:   # Torpfosten mit Kopfband
+			_box(Vector3(side * 3.1, 3.4, 0.1), Vector3(0.4, 6.8, 0.5))
+		if _lvl >= 3:   # Eisenbänder, Nägel, große Angeln
+			for y in [1.2, 3.1, 5.0]:
+				_box(Vector3(x0, y, face + 0.08), Vector3(2.8, 0.28 if _lvl == 3 else 0.45, 0.04))
+				for j in 7:
+					_ball(Vector3(x0 - 1.2 + j * 0.4, y, face + 0.11), 0.05)
+				_box(Vector3(side * 2.75, y, face + 0.1), Vector3(0.5, 0.4, 0.06))
+		if _lvl >= 4:   # Eisenplatten mit Nietreihen, Eckbeschläge
+			for y in [2.15, 4.05]:
+				_box(Vector3(x0, y, face + 0.07), Vector3(2.7, 1.3, 0.03))
+				for j in 5:
+					_ball(Vector3(x0 - 1.1 + j * 0.55, y + 0.5, face + 0.1), 0.06)
+					_ball(Vector3(x0 - 1.1 + j * 0.55, y - 0.5, face + 0.1), 0.06)
+			for y in [0.3, 6.0]:
+				_box(Vector3(x0 + side * 1.2, y, face + 0.1), Vector3(0.5, 0.5, 0.05))
+	if _lvl >= 2:   # Sperrbalken in Haken über beide Flügel
+		_box(Vector3(0, 2.6, 0.55), Vector3(5.2, 0.32, 0.3))
+		for x in [-2.2, -0.6, 0.6, 2.2]:
+			_box(Vector3(x, 2.45, 0.45), Vector3(0.14, 0.5, 0.5))
+	if _lvl >= 4:   # zweiter Balken
+		_box(Vector3(0, 4.4, 0.55), Vector3(5.2, 0.32, 0.3))
+	# Schützensteg (im Spiel z = -12,5 → hier -0,5)
+	var top := 6.8
+	var deep := 1.2 if _lvl == 1 else (1.8 if _lvl < 3 else 2.6)
+	var zc := -1.4 + deep / 2.0
+	_box(Vector3(0, top - 0.09, zc), Vector3(6.4, 0.18, deep))   # Bohlen
+	for z in [-1.3, -1.4 + deep - 0.1]:
+		_box(Vector3(0, top - 0.35, z), Vector3(6.4, 0.3, 0.3))   # Tragbalken
+	for x in [-2.6, 2.6]:   # Streben in den Fels
+		_box(Vector3(x, top - 1.6, zc), Vector3(0.2, 3.2, 0.2)).rotation.z = signf(x) * 0.5
+	if _lvl == 1:   # Brüstung: Pfosten und eine Stange
+		_box(Vector3(0, top + 1.0, -1.35), Vector3(6.4, 0.12, 0.12))
+		for x in [-2.8, -1.5, 0.0, 1.5, 2.8]:
+			_box(Vector3(x, top + 0.5, -1.35), Vector3(0.14, 1.0, 0.14))
+	else:   # Brustwehr aus Bohlen, Stufe 3 mit Schilden, Stufe 4 mit Zinnen
+		_box(Vector3(0, top + 0.6, -1.35), Vector3(6.4, 1.2, 0.14))
+		if _lvl >= 4:
+			for x in [-2.6, -1.3, 0.0, 1.3, 2.6]:
+				_box(Vector3(x, top + 1.45, -1.35), Vector3(0.7, 0.5, 0.16))
+		if _lvl >= 3:
+			for x in [-2.0, 0.65, 2.3]:
+				_cyl(Vector3(x, top + 0.65, -1.22), 0.36, 0.08, "z")
+			_box(Vector3(0, top + 0.5, 1.15), Vector3(6.4, 0.1, 0.1))   # Geländer hinten
+			for x in [-2.8, 0.0, 2.8]:
+				_box(Vector3(x, top + 0.25, 1.15), Vector3(0.1, 0.5, 0.1))
+			_barrel(Vector3(2.4, top, 0.5), 0.7)   # Pfeilfass
+			for k in 4:
+				_box(Vector3(2.4 + k * 0.05 - 0.08, top + 0.8, 0.5), Vector3(0.03, 0.5, 0.03))
+	if _lvl >= 4:   # Schutzdach auf Pfosten und Kohlebecken
+		for x in [-2.9, 2.9]:
+			_box(Vector3(x, top + 1.4, 1.0), Vector3(0.16, 2.8, 0.16))
+		_box(Vector3(0, top + 2.65, -0.1), Vector3(6.8, 0.12, 2.9)).rotation.x = -0.25
+		_cyl(Vector3(-1.4, top + 0.5, 0.4), 0.08, 1.0)
+		_cyl(Vector3(-1.4, top + 1.1, 0.4), 0.35, 0.3, "y", false, true).rotation.x = PI
+	for y in range(1, int(top)):   # Leiter an der Westwand
+		_box(Vector3(-2.85, y, 0.8), Vector3(0.08, 0.06, 0.6))
+	for z in [0.5, 1.1]:
+		_box(Vector3(-2.85, top / 2.0, z), Vector3(0.1, top, 0.1))
 
 
 func _m_obstgarten() -> void:
