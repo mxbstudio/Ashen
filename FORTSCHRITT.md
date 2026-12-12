@@ -1,9 +1,17 @@
 # Aschen – Fortschritt
 
-**45. Chat (12.12.): Held steckt nicht mehr fest** (Max steckte im Kräutergarten): Gebäude ab Stufe 2 bekommen einen
+**46. Chat (12.12.): Held steckt nicht mehr fest** (Max steckte im Kräutergarten): Gebäude ab Stufe 2 bekommen einen
 festen Anbau neben dem Grundriss; wurde der fertig, während der Held dort stand, war er eingesperrt (die alte Prüfung
 kannte nur den Grundriss). Jetzt prüft der Held alle 0,5 s, ob er in einem Hindernis steckt, und tritt auf den nächsten
 freien Fleck (`player.unstick`, Ringe zu 0,5 m bis 8 m). Heilt auch festgefahrene Spielstände beim Laden.
+**45. Chat (12.12.): Fenster, Laternen und Feuer leuchten nachts, wenn jemand drin ist** (Max). In 58 Gebäudebildern
+sind die Stellen von Hand markiert (`scripts/look/leuchtstellen.gd`: Fenster, Laternen mit Fußpunkt, Ofen/Esse/Kessel).
+`LookProp.model` legt dazu ein zweites Material an (`look_prop.gdshader`: dunkles Fensterglas bzw. die ganze Laterne
+leuchten warm, `glow` 1,6, schwacher Schein ringsum), ein leuchtendes Laternenglas und je Stelle einen Lichtkreis in der
+Dunkelheit (`Lights.glows`, Art Laterne, nur Bild – Gegner und Sicht merken nichts). `day_night.gd` schaltet alle 0,5 s:
+an, wenn Nacht-Anteil > 0,35 und ein Bewohner im Umkreis (Modellgröße + 1,5 m) stillsteht (arbeitet, betet, schläft
+vor seinem Haus); Vorbeigehende zählen nicht. Da Werkstätten nach Feierabend leer sind, leuchten nachts vor allem Wohnhäuser,
+Kirche, Gasthaus, Wachstube. Neue Bilder brauchen neue Einträge in `leuchtstellen.gd`.
 **44. Chat (12.12.): Speichern jeden Morgen** (Max): zu Beginn der Arbeitszeit (die Belagerung ist dann vorbei)
 speichert das Spiel und meldet „Spielstand gespeichert“ (`save_game.morning_save`, aufgerufen aus `fortress._clock_step`).
 Das Speichern alle 20 s und beim Verlassen des Tabs bleibt. Stand liegt im Browser (user:// = IndexedDB), geht also

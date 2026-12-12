@@ -324,6 +324,7 @@ const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gathere
 		"sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
 		"farm": "hof", "quarry": "steinbruch", "house": "brunnen"}
 ## Bildbreite (m) und -mitte wie MODELS in modelle_3d.gd (sonst 8 m, Mitte (0,3; 2,4; 0,3)); Stufen 2–3 sind 2 m breiter.
+var look: Node3D   # das Modell (Leuchtstellen an/aus: day_night.gd)
 const LOOK_SIZE := {"church": [12.0, Vector3(0, 4.0, 0)], "outpost": [8.0, Vector3(0.2, 3.0, 0.2)],
 		"house": [5.0, Vector3(0, 1.2, 0)]}
 
@@ -343,8 +344,9 @@ func _look_model() -> void:
 	var c: Vector3 = sz[1]
 	var d := -global_position
 	var flip := d.x > d.z and not is_stall() and kind != "church"
-	_house.add_child(LookProp.model("3d/" + file, load("res://assets/look/3d/%s.res" % file), w,
-			Vector2(0.5 - c.dot(LookProp.CAM.x) / w, 0.5 + c.dot(LookProp.CAM.y) / w), flip))
+	look = LookProp.model("3d/" + file, load("res://assets/look/3d/%s.res" % file), w,
+			Vector2(0.5 - c.dot(LookProp.CAM.x) / w, 0.5 + c.dot(LookProp.CAM.y) / w), flip)
+	_house.add_child(look)
 	if l > 1 and not is_stall():   # Anbau links (bzw. hinten, wenn gespiegelt; Kirche: Querschiff rechts) ist fest
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()

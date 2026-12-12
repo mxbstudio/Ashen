@@ -33,6 +33,8 @@ func by_time(day: float, at_night: float) -> float:
 
 # Kaltes Licht (20. Chat, nur Bild): kurze bläuliche Lichtflecken beim Wirken von Segen. [Stelle, Radius, Farbe, Ende, Dauer]
 var cold_flashes: Array = []
+# 45. Chat: leuchtende Fenster, Laternen und Feuer der Gebäude (LookProp.set_lit) – nur Bild, kein Licht für Gegner und Sicht
+var glows: Array[Node3D] = []
 
 
 ## Kurzer kalter Lichtfleck an `pos` (nur Bild, ändert keine Sicht-Regeln) – z. B. Segen.
