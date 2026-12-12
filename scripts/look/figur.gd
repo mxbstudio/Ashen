@@ -18,6 +18,7 @@ const SKILLS := {
 	"ember": ["OverhandThrow", 0.38], "seeds": ["OverhandThrow", 0.38], "hook": ["Melee_Hook", 0.25],
 	"support": ["Spell_Simple_Enter", 0.33],
 }
+const SKIN := Color(0.62, 0.48, 0.38)
 const UPPER := ["spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l",
 		"hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
 
@@ -27,9 +28,13 @@ var skeleton: Skeleton3D
 var tree: AnimationTree
 var _act: AnimationNodeAnimation
 var _sickle_b := false             # Sichel wechselt zwischen Hieb A und B
+var _att := {}                     # Knochen → BoneAttachment3D
+var skin_mat: StandardMaterial3D   # Haut der Bauern (Kopf, Unterarme), blinkt bei Treffern
+static var _bare: ArrayMesh        # nur Kopf und Unterarme der Puppe (einmal gebaut, für alle Bauern)
 
 
-static func make(parent: Node3D) -> Figur:
+## outfit: "ranger" (Held) oder "Male_Peasant" / "Female_Peasant" (Bewohner).
+static func make(parent: Node3D, outfit := "ranger") -> Figur:
 	var f := Figur.new()
 	f.root = (load("res://assets/look/figur/puppe.glb") as PackedScene).instantiate()
 	parent.add_child(f.root)
@@ -45,38 +50,118 @@ static func make(parent: Node3D) -> Figur:
 			a.track_set_path(i, NodePath("Armature/Skeleton3D:" + path.get_slice("/", path.get_slice_count("/") - 1)))
 		lib.add_animation(n, a)
 	more.free()
-	f._build_tree()
-	f._look()
+	f._build_tree("Idle_Lantern" if outfit == "ranger" else "Idle")   # Held hält die Laterne
+	if outfit == "ranger":
+		f._look()
+	else:
+		f._peasant(outfit)
 	return f
 
 
-## Dunkle Puppe mit Umrisslinie, einfache Klinge in der rechten Hand.
+## Puppe im Waldläufer-Gewand (Quaternius „Modular Character Outfits – Fantasy“, Male_Ranger, CC0, gleiches Skelett;
+## dunkle Grundfarbe) mit Umrisslinie, einfache Klinge in der rechten Hand.
 func _look() -> void:
 	var ol := ShaderMaterial.new()
 	ol.shader = preload("res://shaders/outline.gdshader")
-	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		for i in mi.mesh.get_surface_count():
-			var mat := mi.mesh.surface_get_material(i).duplicate() as StandardMaterial3D
-			mat.albedo_color = Color(0.25, 0.23, 0.21) if i == 0 else mat.albedo_color.darkened(0.5)
-			mat.next_pass = ol
-			mi.set_surface_override_material(i, mat)
-	var blade := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.05, 0.9, 0.012)
-	blade.mesh = bm
+	_puppet().visible = false   # Puppe ist breiter als das Gewand und würde durchstechen
+	var cloth := _dress("ranger.glb", "")
+	cloth.next_pass = ol
+	var shade := StandardMaterial3D.new()   # Gesicht im Kapuzenschatten
+	shade.albedo_color = Color(0.05, 0.04, 0.04)
+	var face := MeshInstance3D.new()
+	face.mesh = SphereMesh.new()
+	face.scale = Vector3(0.2, 0.24, 0.2)
+	face.position = Vector3(0, 0.1, 0.02)
+	face.material_override = shade
+	attach("Head", face)
 	var steel := StandardMaterial3D.new()
 	steel.albedo_color = Color(0.55, 0.58, 0.6)
 	steel.metallic = 0.8
 	steel.roughness = 0.35
-	blade.material_override = steel
-	blade.position = Vector3(0.0, 0.55, 0.03)   # in Knochen-Koordinaten von hand_r
-	attach("hand_r", blade)
+	var sword := Node3D.new()
+	_box(sword, Vector3(0.05, 0.9, 0.012), Vector3(0, 0.55, 0.03), 0.0, steel)   # Klinge entlang der Finger
+	attach("hand_r", sword)
 
 
-func _build_tree() -> void:
+## Bewohner: Bauernkleidung, dazu Kopf und Unterarme der Puppe in Hautfarbe (dem Gewand fehlen sie).
+func _peasant(outfit: String) -> void:
+	var p := _puppet()
+	if _bare == null:
+		_bare = _bare_mesh(p)
+	p.mesh = _bare
+	skin_mat = StandardMaterial3D.new()
+	skin_mat.albedo_color = SKIN
+	p.material_override = skin_mat
+	_dress("bauern.glb", outfit)
+
+
+func _puppet() -> MeshInstance3D:
+	return root.find_children("*", "MeshInstance3D", true, false)[0]
+
+
+## Kleidung aus `file` (nur Teile, deren Name mit `prefix` beginnt) aufs Skelett der Puppe hängen. Gibt ihr Material.
+func _dress(file: String, prefix: String) -> StandardMaterial3D:
+	var src := (load("res://assets/look/figur/" + file) as PackedScene).instantiate()
+	var cloth: StandardMaterial3D
+	for mi: MeshInstance3D in src.find_children(prefix + "*", "MeshInstance3D", true, false):
+		if cloth == null:
+			cloth = mi.mesh.surface_get_material(0).duplicate()
+		mi.owner = null
+		mi.reparent(skeleton, false)
+		mi.skeleton = NodePath("..")
+		mi.material_override = cloth
+	src.free()
+	return cloth
+
+
+## Aus der Puppe nur die Dreiecke behalten, die vor allem an Hals, Kopf, Unterarm, Hand oder Fingern hängen.
+static func _bare_mesh(p: MeshInstance3D) -> ArrayMesh:
+	var a := p.mesh.surface_get_arrays(0)
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var keep := {}
+	for i in p.skin.get_bind_count():
+		var n := str(p.skin.get_bind_name(i))
+		if n in ["neck_01", "Head"] or n.begins_with("lowerarm") or n.begins_with("hand") \
+				or n.contains("_0") and not n.begins_with("spine"):
+			keep[i] = true
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var out := PackedInt32Array()
+	for t in range(0, idx.size(), 3):
+		var ok := true
+		for k in 3:
+			var v := idx[t + k]
+			var best := 0
+			for j in per:
+				if w[v * per + j] > w[v * per + best]:
+					best = j
+			if not keep.has(bones[v * per + best]):
+				ok = false
+				break
+		if ok:
+			out.append_array([idx[t], idx[t + 1], idx[t + 2]])
+	a[Mesh.ARRAY_INDEX] = out
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, rot_x: float, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation.x = rot_x
+	parent.add_child(mi)
+
+
+func _build_tree(idle: String) -> void:
 	var bt := AnimationNodeBlendTree.new()
 	var loco := AnimationNodeBlendSpace1D.new()
-	for p in [["Idle_Lantern", 0.0], ["Walk", 1.6], ["Jog_Fwd", 4.0]]:
+	for p in [[idle, 0.0], ["Walk", 1.6], ["Jog_Fwd", 4.0]]:
 		var n := AnimationNodeAnimation.new()
 		n.animation = p[0]
 		loco.add_blend_point(n, p[1], -1, p[0])
@@ -126,7 +211,9 @@ func windup(id: String, time: float) -> void:
 
 ## Etwas an einen Knochen hängen (Klinge, Laternenglas).
 func attach(bone: String, node: Node3D) -> void:
-	var att := BoneAttachment3D.new()
-	att.bone_name = bone
-	skeleton.add_child(att)
-	att.add_child(node)
+	if not _att.has(bone):
+		var att := BoneAttachment3D.new()
+		att.bone_name = bone
+		skeleton.add_child(att)
+		_att[bone] = att
+	_att[bone].add_child(node)

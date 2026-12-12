@@ -22,7 +22,7 @@ const DEFS := {
 	"haste": {"name": "Hast-Amulett",
 			"desc": "Casts 25 % schneller, aber du nimmst 20 % mehr Schaden"},
 	"lens": {"name": "Splitterlinse",
-			"desc": "Bogen, Glut und Riss treffen einen Gegner mehr"},
+			"desc": "Lichtpfeil, Glut und Riss treffen einen Gegner mehr"},
 	"deathbell": {"name": "Totenglocke",
 			"desc": "Jeder getötete Gegner lädt den laufenden Cast um 30 % auf"},
 	"hearthstone": {"name": "Herdstein",

@@ -1,8 +1,18 @@
 # Aschen – Fortschritt
 
+**44. Chat (12.12.): Speichern jeden Morgen** (Max): zu Beginn der Arbeitszeit (die Belagerung ist dann vorbei)
+speichert das Spiel und meldet „Spielstand gespeichert“ (`save_game.morning_save`, aufgerufen aus `fortress._clock_step`).
+Das Speichern alle 20 s und beim Verlassen des Tabs bleibt. Stand liegt im Browser (user:// = IndexedDB), geht also
+beim Löschen der Browserdaten oder in anderem Browser/Gerät nicht mit.
+**43. Chat (12.12.): Gebäude verschwimmen mit dem Boden** (Max: „nicht smooth genug“, nach #344 „ganz smooth
+verschwimmen“): der gemalte Boden unter den 3D-Gebäuden blendet ab dem Modell-Umriss über 2 m in die Foto-Erde und
+nimmt dabei deren Farbe an; dazu weicher Kontaktschatten (`shaders/look_plate.gdshader` aus `LookProp.model`; Werte:
+`blur_m` 1 m, `fade_r` 2 m, `fray` 0,5, `blend_dim` 0,9, `ao` 0,45, `ao_r` 1 m, `ground_col` = Mittelfarbe der Erde).
+Die Bilder haben keine Mipmaps, deshalb verwischt der Shader die Bildmaske mit 16 Proben. Vergleiche im Projektordner
+`look/einbetten/`. Für später denkbar: Steine/Grasbüschel am Fuß, Boden leicht angehoben.
 **42. Chat (11.12.): Skills gehen fließend ineinander über** (Max: wie Riven, Leiste bleibt automatisch): neuer Held
 mit Skelett (Quaternius-Puppe, CC0), jeder Skill holt mit eigener Animation aus, 16 Übergänge zwischen den Skill-Arten,
-Schwung – Details unter „Kette und Schwung (42. Chat)“.
+Schwung; danach Held im Waldläufer-Gewand und Bewohner als Bauern (Quaternius Outfits, CC0) – Details unter „Kette und Schwung (42. Chat)“.
 **Stand (40. Chat, 11.12.): Diablo-Look – Foto-Boden und 3D-Haus** (Erde und Steine von Poly Haven mit Relief; die
 Wohnhäuser sind jetzt echte 3D-Modelle mit Max' übermaltem Midjourney-Bild) – Details unter „Diablo-Look (40. Chat)“.
 39. Chat: **Aufgeräumt + Arbeiter tragen selbst** (Max' Liste: Erzgrube, Fischteich, Ruinen, Wachturm im
@@ -347,9 +357,18 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Held = Puppe mit Skelett** (`scripts/look/figur.gd`, `class_name Figur`), ersetzt `held_b` (gelöscht, samt
   `tools/blender/held.py`). Quaternius Universal Animation Library 1+2 Standard (CC0, von Max hochgeladen; quaternius.com/itch.io
   aus der Claude-Umgebung gesperrt). `assets/look/figur/puppe.glb` (Puppe 1,83 m, 13,7 k Dreiecke, 9 Animationen, 1,7 MB) +
-  `bewegung.glb` (Gehen, Laufen, Rolle, Zauber, Treffer, Schwerthieb – ohne Mesh, 0,8 MB, Spuren werden beim Laden aufs
+  `bewegung.glb` (Stehen, Gehen, Laufen, Rolle, Zauber, Treffer, Schwerthieb – ohne Mesh, 0,8 MB, Spuren werden beim Laden aufs
   Skelett umgehängt). Gekürzt mit `tools/look/figur_kuerzen.py` + `npx @gltf-transform/cli prune`. Dunkle Puppe mit
   Umrisslinie, Randlicht, einfache Klinge an `hand_r`, Laternenglas an `hand_l`.
+- **Gewand:** Quaternius „Modular Character Outfits – Fantasy“ (CC0, gleiches Skelett), `Male_Ranger` mit dunkler
+  Grundfarbe (Texturen auf 1024 verkleinert) → `assets/look/figur/ranger.glb` (4,6 MB). Die Puppe selbst ist versteckt
+  (breiter als das Gewand), im Kapuzenloch sitzt eine dunkle Kugel als Gesicht. Grüne Grundfarbe und die Bauern-Outfits
+  (Originale) liegen in den Projektdateien unter `look/figur/outfits/`.
+- **Bewohner** (`resident.gd` `_fig_step`): `Figur.make(self, "Male_Peasant"/"Female_Peasant")` statt Kapsel, Frau oder
+  Mann nach Namen (`ResidentData.WOMEN`). `assets/look/figur/bauern.glb` (beide Bauern, 3,7 MB). Dem Bauerngewand fehlen
+  Kopf und Unterarme: dafür bleiben von der Puppe nur diese Dreiecke stehen (`Figur._bare_mesh`, Hautfarbe, blinkt rot
+  bei Treffern). Stehen = `Idle` (neu in bewegung.glb), Gehen/Laufen nach Tempo. Wachhelm, Schild, Lederwams hängen an
+  Kopf/Unterarm/Brust. Noch offen: Haare/Gesicht, Arbeits-Animationen (hacken, tragen, sitzen).
 - **Animation:** AnimationTree – unten Stehen/Gehen/Laufen nach Tempo, Skills als OneShot darüber (beim Laufen nur
   Oberkörper). Beginnt ein Feld zu laden, holt die Skill-Animation aus (`Figur.SKILLS`: Skill → Animation + Treffmoment);
   sie läuft so schnell, dass der Treffmoment aufs Ende der Ausholzeit fällt. Der nächste Skill blendet aus der laufenden
@@ -364,6 +383,9 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Schwung:** Angriffe ohne Pause 1 → 2 → 3; je Stufe +15 % Schaden, −10 % Ausholzeit; 3. Angriff erschüttert 1 s und
   stößt leicht zurück. Dash oder Pause (kein Gegner) bricht Kette und Schwung ab. Anzeige „Schwung ●●○“.
 - `?look`: Knopf „Skill“/Leertaste zeigt der Reihe nach alle Skill-Animationen.
+- Bogen auf dem Rücken (Build #340) wieder entfernt: Die freien Bibliotheken haben keine Bogen-Animation, wirkte zufällig.
+  Max wählte: Bogenschuss heißt jetzt **Lichtpfeil** (aus der Hand, Zauber-Animation). Mixamo (echte Bogen-Animationen)
+  wäre möglich, aber Lizenz-Graubereich beim öffentlichen Repo.
 - **Offen:** Anzeige der Übergänge im Leisten-Menü; Look der Puppe (Rüstung, Umhang, Laterne); bessere Zauber-Animationen.
 
 ## Für eine spätere Etappe gemerkt (Max)
