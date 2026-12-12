@@ -3,14 +3,68 @@ class_name UiStyle
 extends RefCounted
 
 
-static func box(col: Color, border := Color(1, 1, 1, 0.25), width := 2) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.border_color = border
-	sb.set_border_width_all(width)
-	sb.set_corner_radius_all(10)
+## Bedienung im Diablo-Look (47. Chat): Max' Midjourney-Knöpfe (docs/konzept/ki/ui/, zugeschnitten mit
+## tools/ui/zuschneiden.py) als 9-Slice-Rahmen für alle Knöpfe und Menüs, runde Rahmen je Skillart.
+static var _tex := {}
+static var _box_cache := {}
+const STATES := ["normal", "hover", "gedrueckt", "gesperrt"]
+const KNOPF_ECKE := 30   # Eckbreite der Knopf-Bilder in px (= ECKE in zuschneiden.py)
+
+
+static func _bild(name: String) -> Texture2D:
+	if not _tex.has(name):
+		_tex[name] = load("res://assets/ui/%s.png" % name)
+	return _tex[name]
+
+
+## Runder Knopf (Dash, Angriff …), zum Zeichnen in _draw().
+static func draw_knob(ci: CanvasItem, center: Vector2, radius: float, tint: Color) -> void:
+	var m := Color.WHITE.lerp(Color(tint, 1.0), 0.35)
+	m.a = clampf(tint.a * 1.4, 0.35, 1.0)
+	ci.draw_texture_rect(_bild("knopf_rund"), Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false, m)
+
+
+## Runder Rahmen der Skillart (Angriff spitz, Modifikator mit Rauten, Aura Steinring, Segen Kapellenbogen).
+static func skill_frame(id: String) -> Texture2D:
+	match SkillData.DEFS[id]["type"] if SkillData.DEFS.has(id) else "":
+		SkillData.ATTACK: return _bild("skill_angriff")
+		SkillData.MODIFIER: return _bild("skill_modifikator")
+		SkillData.AURA: return _bild("skill_aura")
+		SkillData.SUPPORT: return _bild("skill_segen")
+	return null
+
+
+## Rahmen (Knopf oder Menü). col (Füllung) und border (Rahmen) tönen ihn nur leicht. Zustand: von selbst
+## „gedrueckt“ bei weißem Rahmen ab 3 px, „gesperrt“ bei grauem; „hover“ nur ausdrücklich.
+static func box(col: Color, border := Color(1, 1, 1, 0.25), width := 2, state := "") -> StyleBox:
+	var tint := Color(border, 1.0).lerp(Color(col, 1.0), 0.5)
+	if state == "":
+		state = "gedrueckt" if width >= 3 and border.s < 0.1 and border.v > 0.95 else \
+				("gesperrt" if tint.s < 0.15 and tint.v < 0.6 else "normal")
+	var key := [col, border, width, state]
+	if _box_cache.has(key):
+		return _box_cache[key]
+	var sb := StyleBoxTexture.new()
+	sb.texture = _bild("knopf_" + state)
+	sb.texture_margin_left = KNOPF_ECKE
+	sb.texture_margin_right = KNOPF_ECKE
+	sb.texture_margin_top = 16
+	sb.texture_margin_bottom = 16
 	sb.set_content_margin_all(12)
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	var m := Color(0.6, 0.6, 0.6) if state == "gesperrt" else Color.WHITE.lerp(tint, 0.25)
+	m.a = clampf(0.55 + col.a * 1.2, 0.6, 1.0)
+	sb.modulate_color = m
+	if _box_cache.size() > 500:   # die HUD zeichnet laufend; Cache nicht endlos wachsen lassen
+		_box_cache.clear()
+	_box_cache[key] = sb
 	return sb
+
+
+static func title_font() -> Font:
+	if not _tex.has("font"):
+		_tex["font"] = load("res://assets/ui/fonts/Cinzel.ttf")
+	return _tex["font"]
 
 
 static func button(text: String, col: Color, font_size := 28, min_size := Vector2(0, 90)) -> Button:
@@ -19,7 +73,7 @@ static func button(text: String, col: Color, font_size := 28, min_size := Vector
 	b.custom_minimum_size = min_size
 	b.add_theme_font_size_override("font_size", font_size)
 	b.add_theme_stylebox_override("normal", box(Color(col, 0.35), Color(col, 0.8)))
-	b.add_theme_stylebox_override("hover", box(Color(col, 0.45), Color(col, 1.0)))
+	b.add_theme_stylebox_override("hover", box(Color(col, 0.45), Color(col, 1.0), 2, "hover"))
 	b.add_theme_stylebox_override("pressed", box(Color(col, 0.7), Color.WHITE, 3))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.add_theme_stylebox_override("disabled", box(Color(0.25, 0.25, 0.25, 0.35), Color(0.5, 0.5, 0.5, 0.4)))
@@ -111,6 +165,8 @@ static func label(text: String, font_size := 26, col := Color(1, 1, 1, 0.9)) -> 
 	l.text = text
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", col)
+	if font_size >= 30:
+		l.add_theme_font_override("font", title_font())
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE

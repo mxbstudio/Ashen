@@ -68,7 +68,7 @@ func _update() -> void:
 	text = "Leiste" + UiStyle.key_hint("Q")   # Skill-Leiste umbauen
 	var col := Color(1, 0.7, 0.3)
 	add_theme_stylebox_override("normal", UiStyle.box(Color(col, 0.35), Color(col, 0.9), 3))
-	add_theme_stylebox_override("hover", UiStyle.box(Color(col, 0.45), Color(col, 1.0), 3))
+	add_theme_stylebox_override("hover", UiStyle.box(Color(col, 0.45), Color(col, 1.0), 3, "hover"))
 	add_theme_stylebox_override("pressed", UiStyle.box(Color(col, 0.7), Color.WHITE, 3))
 
 
