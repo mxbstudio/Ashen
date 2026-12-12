@@ -1,10 +1,11 @@
 # Aschen – Fortschritt
 
-**43. Chat (12.12.): Gebäude weicher auf dem Boden** (Max: „noch nicht smooth genug“): der gemalte Boden unter den
-3D-Gebäuden endet nicht mehr hart, sondern läuft weich und ausgefranst in die Foto-Erde aus, dazu ein weicher
-Kontaktschatten ums Modell (`shaders/look_plate.gdshader`, aus `LookProp.model`; Werte: `edge` 0,2, `soft` 2,5,
-`fray` 0,5, `blend_dim` 0,9, `ao` 0,45, `ao_r` 1 m; Schattenfläche = Umriss des Modells). Vergleich A–D im
-Projektordner `look/einbetten/`. Für später denkbar: Steine/Grasbüschel am Fuß, Boden leicht angehoben.
+**43. Chat (12.12.): Gebäude verschwimmen mit dem Boden** (Max: „nicht smooth genug“, nach #344 „ganz smooth
+verschwimmen“): der gemalte Boden unter den 3D-Gebäuden blendet ab dem Modell-Umriss über 2 m in die Foto-Erde und
+nimmt dabei deren Farbe an; dazu weicher Kontaktschatten (`shaders/look_plate.gdshader` aus `LookProp.model`; Werte:
+`blur_m` 1 m, `fade_r` 2 m, `fray` 0,5, `blend_dim` 0,9, `ao` 0,45, `ao_r` 1 m, `ground_col` = Mittelfarbe der Erde).
+Die Bilder haben keine Mipmaps, deshalb verwischt der Shader die Bildmaske mit 16 Proben. Vergleiche im Projektordner
+`look/einbetten/`. Für später denkbar: Steine/Grasbüschel am Fuß, Boden leicht angehoben.
 **42. Chat (11.12.): Skills gehen fließend ineinander über** (Max: wie Riven, Leiste bleibt automatisch): neuer Held
 mit Skelett (Quaternius-Puppe, CC0), jeder Skill holt mit eigener Animation aus, 16 Übergänge zwischen den Skill-Arten,
 Schwung; danach Held im Waldläufer-Gewand und Bewohner als Bauern (Quaternius Outfits, CC0) – Details unter „Kette und Schwung (42. Chat)“.

@@ -13,9 +13,10 @@ uniform vec3 cam_up;
 uniform float flip = 1.0;
 uniform vec3 tint = vec3(0.85);
 uniform float sat = 0.8;
-uniform float soft = 2.5;           // Rand weich (Mip-Stufe der Bildmaske)
+uniform float blur_m = 1.0;         // Rand weich: Bildmaske so weit verwischt (m; die Bilder haben keine Mipmaps)
 uniform float fray = 0.5;           // Rand ausgefranst (Rauschen)
-uniform float edge = 0.2;           // ab diesem Wert der weichen Maske beginnt der gemalte Boden
+uniform float fade_r = 2.0;         // so breit verschwimmt der gemalte Boden ab dem Modell-Umriss (m) …
+uniform vec3 ground_col = vec3(0.12, 0.088, 0.052);   // … und nimmt dabei die mittlere Farbe der Foto-Erde an (linear)
 uniform float blend_dim = 0.9;      // gemalter Boden dunkler/gedeckter, passend zur Foto-Erde
 uniform vec2 foot_c;                // Grundfläche des Modells (Mitte, halbe Größe, lokal) …
 uniform vec2 foot_h = vec2(2.0);
@@ -35,14 +36,25 @@ void fragment() {
 	float n = texture(noise_tex, wp.xz / 3.0).r;
 	vec2 uv = vec2(flip * dot(rel, cam_right) / width_m, -dot(rel, cam_up) / width_m) + anchor;
 	vec4 c = texture(tex, uv);
-	float m = textureLod(tex, uv, soft).a;                    // weiche Bildmaske
+	float m = 0.0;                                            // weiche Bildmaske: 16 Proben auf einer Spirale
+	for (int i = 0; i < 16; i++) {
+		float t = float(i) + 0.5;
+		vec2 o = vec2(cos(t * 2.39996), sin(t * 2.39996)) * sqrt(t / 16.0) * blur_m / width_m;
+		m += texture(tex, uv + o).a;
+	}
+	m /= 16.0;
 	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { c.a = 0.0; m = 0.0; }
-	float a = smoothstep(edge, edge + 0.4, m + (n - 0.5) * fray) * step(0.5, c.a);
 	vec3 col = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, sat) * tint * blend_dim;
-	// Kontaktschatten: Abstand zum Rechteck der Grundfläche
+	// Abstand zum Rechteck der Grundfläche (außen > 0)
 	vec2 q = abs(loc.xz - foot_c) - foot_h;
-	float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
-	float sh = (1.0 - smoothstep(-0.3, ao_r, d + (n - 0.5) * 0.5)) * ao * (1.0 - a * 0.6);   // auf dem gemalten Boden schwächer (der hat eigene Schatten)
+	float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) + (n - 0.5) * fray;
+	float fade = 1.0 - smoothstep(-0.3, fade_r, d);
+	float a = smoothstep(0.25, 0.9, m) * step(0.5, c.a) * fade;
+	// zum Rand hin Farbe der Foto-Erde, Helligkeit (Struktur) der Zeichnung
+	float lg = dot(ground_col, vec3(0.3, 0.59, 0.11));
+	float r = clamp(dot(col, vec3(0.3, 0.59, 0.11)) / lg, 0.4, 1.6);
+	col = mix(ground_col * mix(1.0, r, fade), col, fade * fade);
+	float sh = (1.0 - smoothstep(-0.3, ao_r, d)) * ao * (1.0 - a * 0.6);   // Kontaktschatten, auf dem gemalten Boden schwächer
 	// Ergebnis = (Boden · (1 − a) + Bild · a) · (1 − Schatten)
 	float A = a + sh - a * sh;
 	ALBEDO = col * a * (1.0 - sh) / max(A, 0.001);
