@@ -94,7 +94,8 @@ var _exp_n := 0                    # … und so viele davon stehen noch vor ihm 
 var _scared_t := 0.0               # s: nach einem Angriff bleibt er so lange im Dorf (Wunsch Max, achter Chat)
 var _flash := 0.0
 var _rng := RandomNumberGenerator.new()
-var _mat := StandardMaterial3D.new()
+var fig: Figur                       # 42. Chat: Bauer mit Skelett (Quaternius-Kleidung), beim ersten Bild gebaut
+var _last_pos := Vector3.ZERO
 var _hp_bar: Node3D
 var _load_mesh: MeshInstance3D
 var _load_mat := StandardMaterial3D.new()
@@ -120,36 +121,13 @@ func _ready() -> void:
 	add_to_group("residents")
 	_rng.randomize()
 	hp = Config.resident_hp
-	_mat.albedo_color = Color(0.5, 0.45, 0.38)
-	var body := MeshInstance3D.new()
-	var cm := CapsuleMesh.new()
-	cm.radius = 0.28
-	cm.height = 1.2
-	cm.radial_segments = 8
-	cm.rings = 2
-	body.mesh = cm
-	body.material_override = _mat
-	body.position.y = 0.6
-	add_child(body)
-	var head := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.18
-	sm.height = 0.36
-	sm.radial_segments = 8
-	sm.rings = 4
-	head.mesh = sm
-	head.material_override = _mat
-	head.position.y = 1.35
-	add_child(head)
-	body.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
-	head.material_overlay = Lights.rim_material()
 	# Ladung auf dem Rücken (nur sichtbar, wenn er etwas trägt)
 	_load_mesh = MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.45, 0.3, 0.3)
 	_load_mesh.mesh = bm
 	_load_mesh.material_override = _load_mat
-	_load_mesh.position = Vector3(0, 1.0, -0.3)
+	_load_mesh.position = Vector3(0, 1.15, -0.3)
 	_load_mesh.visible = false
 	add_child(_load_mesh)
 	# Bogen auf dem Rücken (nur sichtbar, wenn er einen trägt)
@@ -160,7 +138,7 @@ func _ready() -> void:
 	var bow_mat := StandardMaterial3D.new()
 	bow_mat.albedo_color = Color(0.55, 0.35, 0.18)
 	_bow_mesh.material_override = bow_mat
-	_bow_mesh.position = Vector3(0.22, 1.0, -0.22)
+	_bow_mesh.position = Vector3(0.22, 1.15, -0.22)
 	_bow_mesh.rotation.z = 0.35
 	_bow_mesh.visible = false
 	add_child(_bow_mesh)
@@ -169,7 +147,7 @@ func _ready() -> void:
 	_hp_bar.set_script(HpBar)
 	add_child(_hp_bar)
 	_hp_bar.setup(0.8)
-	_hp_bar.position.y = 1.9
+	_hp_bar.position.y = 2.2
 	_hp_bar._fill.material_override.albedo_color = Color(0.4, 0.85, 0.4)
 	# Hungerleiste: dünn, weiß, unter der Lebensleiste
 	_hunger_bar = Node3D.new()
@@ -177,7 +155,7 @@ func _ready() -> void:
 	add_child(_hunger_bar)
 	_hunger_bar.setup(0.8)
 	_hunger_bar.scale = Vector3(0.8, 0.45, 0.8)
-	_hunger_bar.position.y = 1.8
+	_hunger_bar.position.y = 2.1
 	_hunger_bar._fill.material_override.albedo_color = Color(0.95, 0.95, 0.95)
 	# Energieleiste: dünn, gelb, unter der Hungerleiste
 	_energy_bar = Node3D.new()
@@ -185,7 +163,7 @@ func _ready() -> void:
 	add_child(_energy_bar)
 	_energy_bar.setup(0.8)
 	_energy_bar.scale = Vector3(0.8, 0.45, 0.8)
-	_energy_bar.position.y = 1.7
+	_energy_bar.position.y = 2.0
 	_energy_bar._fill.material_override.albedo_color = Color(1.0, 0.82, 0.25)
 	_name_label = Label3D.new()
 	_name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -193,7 +171,7 @@ func _ready() -> void:
 	_name_label.pixel_size = 0.0008
 	_name_label.font_size = 26
 	_name_label.outline_size = 8
-	_name_label.position.y = 2.2
+	_name_label.position.y = 2.5
 	_name_label.visible = false
 	add_child(_name_label)
 	_build_cart()
@@ -701,7 +679,7 @@ func _process(delta: float) -> void:
 		_leave_watch()   # anderswohin gerufen (Hilfe, Verteidigung …): erst herunter
 	_flash -= delta
 	_scared_t -= delta
-	_mat.albedo_color = Color(1, 0.75, 0.7) if _flash > 0.0 else Color(0.5, 0.45, 0.38)
+	_fig_step(delta)
 	var driving := is_driver() and state in [State.CART_OUT, State.BACK, State.CARRY]
 	_load_mesh.visible = (cargo > 0 or state == State.DELIVER or (state == State.CARRY and _carry.get("got", 0) > 0)) and not driving
 	if not _load_bm and _load_mesh.visible:
@@ -2730,6 +2708,24 @@ func wgear_text() -> String:
 		if wgear.has(g):
 			n.append(GearData.WATCH[g]["name"])
 	return ", ".join(n)
+
+
+## Figur beim ersten Bild bauen (erst dann steht der Name fest: Frau oder Mann), dann Tempo an die Animation geben.
+func _fig_step(delta: float) -> void:
+	if fig == null:
+		fig = Figur.make(self, "Female_Peasant" if ResidentData.is_woman(res_name) else "Male_Peasant")
+		for mi: MeshInstance3D in fig.root.find_children("*", "MeshInstance3D", true, false):
+			mi.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
+		for g in [["wachhelm", "Head", Vector3(0, 0.12, 0)], ["schild", "lowerarm_l", Vector3(0, 0.12, 0)],
+				["lederwams", "spine_02", Vector3(0, 0.05, 0)]]:
+			var m: Node3D = _wgear_meshes[g[0]]
+			remove_child(m)
+			m.transform = Transform3D(Basis(), g[2])
+			fig.attach(g[1], m)
+		_last_pos = global_position
+	fig.skin_mat.albedo_color = Color(1, 0.6, 0.55) if _flash > 0.0 else Figur.SKIN
+	fig.update(global_position.distance_to(_last_pos) / maxf(delta, 0.001))
+	_last_pos = global_position
 
 
 func _build_wgear_meshes() -> void:

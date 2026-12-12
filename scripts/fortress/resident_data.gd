@@ -6,6 +6,13 @@ const NAMES := ["Hanna", "Jorin", "Mara", "Tilo", "Greta", "Anselm", "Wiebke", "
 		"Liesel", "Ruprecht", "Agnes", "Veit", "Frieda", "Gunther", "Elsa", "Oswin", "Marthe", "Utz",
 		"Brigitte", "Lorenz", "Hilde", "Matthis", "Odila", "Kaspar", "Rike", "Albrecht", "Wendel", "Imke",
 		"Ottilie", "Ruben", "Gesa", "Florin", "Thea", "Ewald"]
+const WOMEN := ["Hanna", "Mara", "Greta", "Wiebke", "Ilse", "Liesel", "Agnes", "Frieda", "Elsa", "Marthe", "Brigitte",
+		"Hilde", "Odila", "Rike", "Imke", "Ottilie", "Gesa", "Thea"]
+
+## 42. Chat: Frau oder Mann (für die Kleidung), „Hanna II“ zählt wie „Hanna“.
+static func is_woman(n: String) -> bool:
+	return n.get_slice(" ", 0) in WOMEN
+
 
 ## Eigenschaften: [Name, Wirkung]
 const TRAITS := {
