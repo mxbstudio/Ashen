@@ -1,5 +1,9 @@
 # Aschen – Fortschritt
 
+**45. Chat (12.12.): Held steckt nicht mehr fest** (Max steckte im Kräutergarten): Gebäude ab Stufe 2 bekommen einen
+festen Anbau neben dem Grundriss; wurde der fertig, während der Held dort stand, war er eingesperrt (die alte Prüfung
+kannte nur den Grundriss). Jetzt prüft der Held alle 0,5 s, ob er in einem Hindernis steckt, und tritt auf den nächsten
+freien Fleck (`player.unstick`, Ringe zu 0,5 m bis 8 m). Heilt auch festgefahrene Spielstände beim Laden.
 **44. Chat (12.12.): Speichern jeden Morgen** (Max): zu Beginn der Arbeitszeit (die Belagerung ist dann vorbei)
 speichert das Spiel und meldet „Spielstand gespeichert“ (`save_game.morning_save`, aufgerufen aus `fortress._clock_step`).
 Das Speichern alle 20 s und beim Verlassen des Tabs bleibt. Stand liegt im Browser (user:// = IndexedDB), geht also
