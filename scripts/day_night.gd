@@ -25,6 +25,7 @@ const NIGHT_BG := Color(0.005, 0.005, 0.01)
 
 const READABLE_LIGHT := 1.8   # 39. Chat: Grundlicht mal so viel, wenn „lesbar“ an ist
 
+var _lit_t := 0.0   # 44. Chat: Fenster/Laternen alle 0,5 s prüfen
 var _shown := -1.0   # angezeigter Nacht-Anteil (gleitet weich nach, z. B. nach dem Zeitsprung beim Tod)
 
 
@@ -38,6 +39,28 @@ func _process(delta: float) -> void:
 		_shown = move_toward(_shown, target, delta * 0.5)   # höchstens ganz Tag → Nacht in 2 s
 	Lights.night = target
 	_apply(_shown)
+	_lit_t -= delta
+	if _lit_t <= 0.0:
+		_lit_t = 0.5
+		_update_lit()
+
+
+## 44. Chat (Max): Fenster, Laternen und Feuer der Gebäude leuchten, wenn es dunkel ist und jemand drin ist – also ein
+## Bewohner am Gebäude stillsteht (arbeitet, betet, isst, schläft vor seinem Haus). Vorbeigehende zählen nicht.
+func _update_lit() -> void:
+	Lights.glows.assign(Lights.glows.filter(is_instance_valid))   # abgerissene/umgebaute Gebäude
+	var here: Array[Vector3] = []
+	if Lights.night > 0.35:
+		for r in get_tree().get_nodes_in_group("residents"):
+			if r._path.is_empty():
+				here.append(r.global_position)
+	for b in get_tree().get_nodes_in_group("buildings") + get_tree().get_nodes_in_group("huts"):
+		var look = b.get("look")
+		if not is_instance_valid(look) or not look.has_meta("lit_r"):
+			continue
+		var c: Vector3 = look.global_position
+		var rr: float = look.get_meta("lit_r") * look.global_basis.x.length()
+		LookProp.set_lit(look, here.any(func(p): return Vector2(p.x - c.x, p.z - c.z).length() < rr))
 
 
 func _apply(n: float) -> void:

@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**44. Chat (12.12.): Fenster, Laternen und Feuer leuchten nachts, wenn jemand drin ist** (Max). In 58 Gebäudebildern
+sind die Stellen von Hand markiert (`scripts/look/leuchtstellen.gd`: Fenster, Laternen mit Fußpunkt, Ofen/Esse/Kessel).
+`LookProp.model` legt dazu ein zweites Material an (`look_prop.gdshader`: dunkles Fensterglas bzw. die ganze Laterne
+leuchten warm, `glow` 1,6, schwacher Schein ringsum), ein leuchtendes Laternenglas und je Stelle einen Lichtkreis in der
+Dunkelheit (`Lights.glows`, Art Laterne, nur Bild – Gegner und Sicht merken nichts). `day_night.gd` schaltet alle 0,5 s:
+an, wenn Nacht-Anteil > 0,35 und ein Bewohner im Umkreis (Modellgröße + 1,5 m) stillsteht (arbeitet, betet, schläft
+vor seinem Haus); Vorbeigehende zählen nicht. Da Werkstätten nach Feierabend leer sind, leuchten nachts vor allem Wohnhäuser,
+Kirche, Gasthaus, Wachstube. Neue Bilder brauchen neue Einträge in `leuchtstellen.gd`.
 **43. Chat (12.12.): Gebäude verschwimmen mit dem Boden** (Max: „nicht smooth genug“, nach #344 „ganz smooth
 verschwimmen“): der gemalte Boden unter den 3D-Gebäuden blendet ab dem Modell-Umriss über 2 m in die Foto-Erde und
 nimmt dabei deren Farbe an; dazu weicher Kontaktschatten (`shaders/look_plate.gdshader` aus `LookProp.model`; Werte:

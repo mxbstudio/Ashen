@@ -18,6 +18,12 @@ uniform bool mirrored = false;         // 40. Chat: gespiegeltes 3D-Modell – F
 uniform float sat = 0.8;                // weniger satt als die KI-Bilder, passend zum Boden
 uniform float foot_dark = 0.45;         // Fuß abdunkeln (Kontakt zum Boden) …
 uniform float foot_h = 0.6;             // … bis zu dieser Höhe (m)
+// 44. Chat: Fenster, Laternen und Feuer im Bild leuchten (nachts, wenn jemand drin ist; scripts/look/leuchtstellen.gd)
+uniform vec4 spots[8];                  // Rechtecke im Bild (x0, y0, x1, y1, 0…1)
+uniform float spot_lamp[8];             // 0 = Fenster (nur das dunkle Glas), 1 = Laterne/Feuer (die ganze Stelle)
+uniform int spot_count = 0;
+uniform float glow = 0.0;               // 0 = aus, sonst Stärke
+uniform vec3 glow_col = vec3(1.0, 0.62, 0.28);
 uniform float tufts = 0.16;             // Grasbüschel vor der Unterkante: unten ausgefranst bis zu dieser Höhe (m)               // -1 = Bild gespiegelt (39. Chat: Hütten-Tür nach links oder rechts)
 
 varying vec3 rel;
@@ -43,4 +49,18 @@ void fragment() {
 	vec3 n = mirrored ? -NORMAL : NORMAL;
 	NORMAL = normalize(mix(n, (VIEW_MATRIX * vec4(soft, 0.0)).xyz, flatten));
 	ROUGHNESS = 1.0;
+	if (glow > 0.0) {
+		float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
+		float g = 0.0;
+		for (int i = 0; i < 8; i++) {
+			if (i >= spot_count) break;
+			vec4 s = spots[i];
+			vec2 q = abs(uv - (s.xy + s.zw) * 0.5) / ((s.zw - s.xy) * 0.5);
+			bool lamp = spot_lamp[i] > 0.5;
+			float d = lamp ? length(q) : max(q.x, q.y);
+			float w = clamp((1.0 - d) * 4.0, 0.0, 1.0) * (lamp ? 0.6 + 0.4 * clamp(lum * 2.0, 0.0, 1.0) : clamp((0.42 - lum) / 0.3, 0.0, 1.0));
+			g = max(g, max(w, clamp(1.0 - d / 2.5, 0.0, 1.0) * 0.2));   // dazu ein schwacher Schein ringsum
+		}
+		EMISSION = glow_col * g * glow;
+	}
 }

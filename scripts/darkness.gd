@@ -109,6 +109,11 @@ func _process(_delta: float) -> void:
 					Vector4(e[1].x, e[1].z, e[0], e[2] + 10.0), null])
 	else:
 		_shown.clear()
+	for g in Lights.glows:   # 44. Chat: Fenster und Laternen der Gebäude (nur Bild, keine Schatten)
+		if is_instance_valid(g):
+			var p := g.global_position
+			var r: float = g.get_meta("glow_r")
+			list.append([Vector2(p.x - focus.x, p.z - focus.z).length() - r, Vector4(p.x, p.z, r, 3.0), null])
 	list.sort_custom(func(a, b): return a[0] < b[0])   # die nächsten zuerst – nur sie zeigen Schatten
 	var n := mini(list.size(), MAX_LIGHTS)
 	# Schatten (16. Chat): die Laterne des Helden zuerst, dann die nächsten Lichter – dieselben Listen wie in der Logik
