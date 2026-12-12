@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cc6guwdie5dm6"
-path="res://.godot/imported/knopf.png-8a061dc35769dc4a870d2b0755d2a1d7.ctex"
+uid="uid://b86o0s6533r6r"
+path="res://.godot/imported/skill_aura.png-87b319c61564211f0cd764c4bf85f48a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/eisen/knopf.png"
-dest_files=["res://.godot/imported/knopf.png-8a061dc35769dc4a870d2b0755d2a1d7.ctex"]
+source_file="res://assets/ui/skill_aura.png"
+dest_files=["res://.godot/imported/skill_aura.png-87b319c61564211f0cd764c4bf85f48a.ctex"]
 
 [params]
 

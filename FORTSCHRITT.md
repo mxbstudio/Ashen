@@ -1,22 +1,13 @@
 # Aschen – Fortschritt
 
-**47. Chat (12.12.): Neues Design für Knöpfe und Menüs** (Max: Diablo-Look): alle Rahmen kommen jetzt aus
-`UiStyle.box()` als Bild-Rahmen (9-Slice, `assets/ui/<stil>/rahmen.png`, `rahmen_aktiv.png`, runder `knopf.png`,
-erzeugt mit `python3 tools/ui/rahmen.py <stil>`), auch Skill-Leiste, Rohstoff-Leiste und die runden Knöpfe.
-Überschriften ab Größe 30 in Cinzel (bzw. Almendra bei Glut, beide OFL). Drei Stile zur Wahl: **eisen** (Standard),
-**glut**, **basalt**; im Web vergleichen mit `?stil=glut` / `?stil=basalt`. Nach Max' Wahl die anderen entfernen.
-**46. Chat (12.12.): Held steckt nicht mehr fest** (Max steckte im Kräutergarten): Gebäude ab Stufe 2 bekommen einen
-festen Anbau neben dem Grundriss; wurde der fertig, während der Held dort stand, war er eingesperrt (die alte Prüfung
-kannte nur den Grundriss). Jetzt prüft der Held alle 0,5 s, ob er in einem Hindernis steckt, und tritt auf den nächsten
-freien Fleck (`player.unstick`, Ringe zu 0,5 m bis 8 m). Heilt auch festgefahrene Spielstände beim Laden.
-**45. Chat (12.12.): Fenster, Laternen und Feuer leuchten nachts, wenn jemand drin ist** (Max). In 58 Gebäudebildern
-sind die Stellen von Hand markiert (`scripts/look/leuchtstellen.gd`: Fenster, Laternen mit Fußpunkt, Ofen/Esse/Kessel).
-`LookProp.model` legt dazu ein zweites Material an (`look_prop.gdshader`: dunkles Fensterglas bzw. die ganze Laterne
-leuchten warm, `glow` 1,6, schwacher Schein ringsum), ein leuchtendes Laternenglas und je Stelle einen Lichtkreis in der
-Dunkelheit (`Lights.glows`, Art Laterne, nur Bild – Gegner und Sicht merken nichts). `day_night.gd` schaltet alle 0,5 s:
-an, wenn Nacht-Anteil > 0,35 und ein Bewohner im Umkreis (Modellgröße + 1,5 m) stillsteht (arbeitet, betet, schläft
-vor seinem Haus); Vorbeigehende zählen nicht. Da Werkstätten nach Feierabend leer sind, leuchten nachts vor allem Wohnhäuser,
-Kirche, Gasthaus, Wachstube. Neue Bilder brauchen neue Einträge in `leuchtstellen.gd`.
+**47. Chat (12.12.): Knöpfe und Menüs im Diablo-Look** (Max' Midjourney-Bilder, Originale `docs/konzept/ki/ui/`):
+`python3 tools/ui/zuschneiden.py` schneidet `knoepfe.png` (4 Zustände untereinander: normal, gedrückt, gesperrt, hover)
+zu 9-Slice-Bildern (`assets/ui/knopf_<zustand>.png`, 56 px hoch, Ecken 30 px, Mitte nahtlos) und `skillarten.png` (2×2)
+zu runden Rahmen `skill_<art>.png` (Angriff, Modifikator, Aura, Segen). Alles läuft über `UiStyle.box()` (Zustand
+von selbst: weißer Rahmen ab 3 px = gedrückt, grau = gesperrt; „hover“ ausdrücklich). Skill-Leiste: runde Rahmen je
+Art, Cast-Fortschritt als Bogen. Runder Knopf (Dash, Angriff): `tools/ui/rahmen.py` → `knopf_rund.png`. Überschriften
+ab Größe 30 in Cinzel (OFL). Vorlagen + Prompts für Midjourney im Projektordner `look/menues/midjourney/`.
+Noch offen: Skillart-Rahmen auch in Leisten-Menü/Karten, Titelband hinter Überschriften (Vorlage 4), Max' Test.
 **44. Chat (12.12.): Speichern jeden Morgen** (Max): zu Beginn der Arbeitszeit (die Belagerung ist dann vorbei)
 speichert das Spiel und meldet „Spielstand gespeichert“ (`save_game.morning_save`, aufgerufen aus `fortress._clock_step`).
 Das Speichern alle 20 s und beim Verlassen des Tabs bleibt. Stand liegt im Browser (user:// = IndexedDB), geht also

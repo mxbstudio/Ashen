@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cf0rtj0xbaf4t"
-path="res://.godot/imported/rahmen_aktiv.png-222033e991de4501a664d50b6e4b2bfa.ctex"
+uid="uid://b2mx4lkt1g4tr"
+path="res://.godot/imported/skill_angriff.png-abfd7bed57fe32d22e19c9a545b56c69.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/glut/rahmen_aktiv.png"
-dest_files=["res://.godot/imported/rahmen_aktiv.png-222033e991de4501a664d50b6e4b2bfa.ctex"]
+source_file="res://assets/ui/skill_angriff.png"
+dest_files=["res://.godot/imported/skill_angriff.png-abfd7bed57fe32d22e19c9a545b56c69.ctex"]
 
 [params]
 

@@ -381,7 +381,7 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 	var running: bool = bar.running
 
 	# Hintergrund
-	draw_style_box(UiStyle.box(Color(0, 0, 0, 0.45)), Rect2(x0 - 14, y0 - 14, total + 28, slot_h + 28))
+	draw_rect(Rect2(x0 - 10, y0 - 10, total + 20, slot_h + 20), Color(0, 0, 0, 0.35))
 
 	# Erfahrung (Wunsch Max): schmale Leiste direkt über der Skill-Leiste, links die Heldenstufe
 	var xy := y0 - 46.0
@@ -407,18 +407,25 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 		var col := SkillData.color(id)
 		var is_current: bool = i == bar.index
 		var lit: bool = is_current and running
-		draw_style_box(UiStyle.box(Color(col, 0.18 if id != "" else 0.06), Color.WHITE if lit else Color(col, 0.6), 3 if lit else 2), r)
-		var inner := r.grow(-7.0)
-		if lit and id != "":
-			# Fortschritt des Casts als Füllung
-			var fr: float = bar.fraction()
-			draw_rect(Rect2(inner.position, Vector2(inner.size.x * fr, inner.size.y)), Color(col, 0.35))
+		var frame := UiStyle.skill_frame(id)
+		var c := r.get_center()
+		var rad := r.size.y * 0.66   # runder Rahmen der Skillart, etwas größer als das Feld
+		if frame:
+			if lit:
+				draw_circle(c, rad * 0.82, Color(col, 0.35))   # Glühen hinter dem aktiven Feld
+			draw_texture_rect(frame, Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2.0), false,
+					Color.WHITE if lit or not running else Color(0.8, 0.8, 0.8))
+			if lit and id != "":
+				# Fortschritt des Casts als Bogen
+				draw_arc(c, rad * 0.7, -PI / 2.0, -PI / 2.0 + TAU * bar.fraction(), 40, Color(col.lightened(0.3), 0.9), 5.0)
+		else:
+			draw_style_box(UiStyle.box(Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.25)), r)
 		if flash > 0.0:
-			draw_rect(inner, Color(1, 1, 1, 0.6 * flash))
+			draw_circle(c, rad * 0.7, Color(1, 1, 1, 0.6 * flash))
 		var label := SkillData.short_with_level(id, bar.level_of(id)) if id != "" else "leer"
 		var fs := 26 if slot_w >= 125.0 else 22
 		var ts := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
-		while ts.x > slot_w - 8.0 and fs > 14:   # lange Namen (z. B. „Bekehren II“) kleiner schreiben
+		while ts.x > rad * 1.3 and fs > 14:   # lange Namen (z. B. „Bekehren II“) kleiner schreiben
 			fs -= 2
 			ts = font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 		draw_string(font, r.position + Vector2((slot_w - ts.x) / 2.0, slot_h / 2.0 + 4),

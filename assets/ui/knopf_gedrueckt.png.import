@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dy21yf2md5ch5"
-path="res://.godot/imported/rahmen.png-48a9c085d99ad0e47d456961807f6c00.ctex"
+uid="uid://ceomfw38liwpq"
+path="res://.godot/imported/knopf_gedrueckt.png-5a783ccc0dc51b7c585ae71c6f34aea6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/basalt/rahmen.png"
-dest_files=["res://.godot/imported/rahmen.png-48a9c085d99ad0e47d456961807f6c00.ctex"]
+source_file="res://assets/ui/knopf_gedrueckt.png"
+dest_files=["res://.godot/imported/knopf_gedrueckt.png-5a783ccc0dc51b7c585ae71c6f34aea6.ctex"]
 
 [params]
 

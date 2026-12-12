@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8eaube6q6x07"
-path="res://.godot/imported/knopf.png-b563f3fa41f3438ee013cbdf1a47c6da.ctex"
+uid="uid://otey7qv7jppc"
+path="res://.godot/imported/skill_segen.png-d6a9e5625636ffbffa85487004965153.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/glut/knopf.png"
-dest_files=["res://.godot/imported/knopf.png-b563f3fa41f3438ee013cbdf1a47c6da.ctex"]
+source_file="res://assets/ui/skill_segen.png"
+dest_files=["res://.godot/imported/skill_segen.png-d6a9e5625636ffbffa85487004965153.ctex"]
 
 [params]
 

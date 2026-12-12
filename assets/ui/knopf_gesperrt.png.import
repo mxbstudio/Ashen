@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8lrqv3mk2vjt"
-path="res://.godot/imported/rahmen.png-554b0c97dfd4e6eb96ca73362824f6d8.ctex"
+uid="uid://bnrw1bopcuiip"
+path="res://.godot/imported/knopf_gesperrt.png-dff2c51e2da5ed26a6c12aa52aa31144.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/glut/rahmen.png"
-dest_files=["res://.godot/imported/rahmen.png-554b0c97dfd4e6eb96ca73362824f6d8.ctex"]
+source_file="res://assets/ui/knopf_gesperrt.png"
+dest_files=["res://.godot/imported/knopf_gesperrt.png-dff2c51e2da5ed26a6c12aa52aa31144.ctex"]
 
 [params]
 

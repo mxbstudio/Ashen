@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://biipflyexckei"
-path="res://.godot/imported/knopf.png-eac1a21622c3cbb4b9bb51bef9e6cad2.ctex"
+uid="uid://0dna428hpg5q"
+path="res://.godot/imported/skill_modifikator.png-d1a6a88edad9e5449d3e7cbefb4b1a5e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/basalt/knopf.png"
-dest_files=["res://.godot/imported/knopf.png-eac1a21622c3cbb4b9bb51bef9e6cad2.ctex"]
+source_file="res://assets/ui/skill_modifikator.png"
+dest_files=["res://.godot/imported/skill_modifikator.png-d1a6a88edad9e5449d3e7cbefb4b1a5e.ctex"]
 
 [params]
 
