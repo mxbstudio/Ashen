@@ -65,7 +65,8 @@ static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85
 
 
 ## 40. Chat (Max' Idee): echtes 3D-Modell, das Bild (übermalte Ton-Vorlage, tools/look/haus_3d.gd) wird von vorn
-## darauf gelegt. Das Modell wirft echte Schatten; ein flacher Fleck darunter zeigt den gemalten Boden ums Modell.
+## darauf gelegt. Ein flaches Viereck darunter zeigt den gemalten Boden ums Modell, weich auslaufend, mit Kontaktschatten
+## (43. Chat, Max: „noch nicht smooth genug auf dem Boden“, shaders/look_plate.gdshader).
 ## w/anchor wie beim Rendern der Vorlage. flip spiegelt Modell und Bild (x ↔ z: Tür nach +x statt +z).
 static func model(file: String, mesh: Mesh, w: float, anchor: Vector2, flip := false, tint := Color(0.85, 0.85, 0.85)) -> Node3D:
 	var key := "m|%s|%s|%s" % [file, flip, tint]
@@ -92,11 +93,22 @@ static func model(file: String, mesh: Mesh, w: float, anchor: Vector2, flip := f
 	mi.mesh = mesh
 	mi.material_override = m
 	root.add_child(mi)
+	var pm: ShaderMaterial = _mats.get(key + "|p")
+	if pm == null:   # Boden ums Modell: weich auslaufend + Kontaktschatten (look_plate)
+		pm = ShaderMaterial.new()
+		pm.shader = preload("res://shaders/look_plate.gdshader")
+		for u in ["tex", "width_m", "anchor", "cam_right", "cam_up", "flip", "tint"]:
+			pm.set_shader_parameter(u, m.get_shader_parameter(u))
+		pm.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
+		var bb := mesh.get_aabb()
+		pm.set_shader_parameter("foot_c", Vector2(bb.get_center().x, bb.get_center().z))
+		pm.set_shader_parameter("foot_h", Vector2(bb.size.x, bb.size.z) * 0.5)
+		_mats[key + "|p"] = pm
 	var q := PlaneMesh.new()
-	q.size = Vector2.ONE * w * 0.85
+	q.size = Vector2.ONE * w * 1.1
 	var g := MeshInstance3D.new()
 	g.mesh = q
-	g.material_override = m
+	g.material_override = pm
 	g.position.y = 0.03
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(g)
