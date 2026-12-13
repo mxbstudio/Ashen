@@ -8,7 +8,7 @@ selbst gebauter Engine. Ein Zwischenspeicher im Browser (Service Worker, Build #
 Ladebalken hängen → wieder entfernt; `tools/web/sw.js` räumt ihn auf Handys ab (löscht Speicher, meldet sich ab).
 **Android-App** (Max' Wahl): Workflow-Job `android` baut bei jedem Push eine APK (arm64, Preset „Android“, Paket
 de.mxbstudio.aschen, versionCode = Build-Nummer) → https://github.com/mxbstudio/Ashen/releases/download/android/Aschen.apk.
-Signiert mit Secret `ANDROID_KEYSTORE` (base64; Kopie im Projektordner android/, Passwort im Preset), ohne Secret kein APK.
+Signiert mit Secret `ANDROID_KEYSTORE` (EC-Schlüssel, base64, 1352 Zeichen – längere kamen beim Kopieren am Handy abgeschnitten an; Kopie im Projektordner android/, Passwort im Preset), ohne Secret kein APK.
 Startfenster zeigt im Browser die Ladezeit (Download/Engine/Spiel), „Spielstand geladen (x s)“. Grund fürs Neuladen nach dem Minimieren: der
 Handy-Browser verwirft den Tab im Hintergrund (Speicher) – verhindern lässt sich das nicht, nur schneller neu starten.
 **52. Chat (13.12.): Tagesrhythmus und Schichten** (Max): Tag 3 min, Nacht 2 min: Arbeit 165 s, Freizeit 45 s (15 s
