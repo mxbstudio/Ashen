@@ -148,7 +148,8 @@ jobs:
             printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' \
               "$ANDROID_HOME" "$JAVA_HOME_17_X64" > ~/.config/godot/$f
           done
-          mkdir -p tools/android && echo "$KEYSTORE" | base64 -d > tools/android/aschen.keystore
+          mkdir -p tools/android && printf '%s' "$KEYSTORE" | tr -d ' \r\n\t' | base64 -d -i > tools/android/aschen.keystore
+          echo "Schlüssel-Prüfsumme: $(sha256sum tools/android/aschen.keystore | cut -c1-16)"
           N=${{ github.run_number }}
           echo "#$N ($(git rev-parse --short HEAD))" > build_info.txt
           sed -i -e "s/^version\/code=1$/version\/code=$N/" -e "s/^version\/name=\"1.0\"$/version\/name=\"#$N\"/" export_presets.cfg
