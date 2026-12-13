@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**53. Chat (13.12.): Kürzere Ladezeiten** (Max): Spieldaten (pck) 49 → 21 MB: alle Bilder unter `assets/look` und
+`look/figur` verlustbehaftet (WebP 0,8 statt verlustfrei; neue Bilder automatisch über `[importer_defaults]` in
+project.godot), die 91 Gebäude-Meshes `assets/look/3d/*.res` komprimiert gespeichert (13,3 → 3,1 MB;
+`modelle_3d.gd` speichert mit `FLAG_COMPRESS`). Engine (index.wasm, 39,5 MB, gepackt ~10 MB) bleibt – kleiner nur mit
+selbst gebauter Engine. **Zwischenspeicher im Browser** (`tools/web/sw.js`, Service Worker, Web-Export kopiert ihn und
+trägt die Build-Nummer ein): nach dem ersten Laden kommen Engine und Spieldaten aus dem Browser-Speicher, index.html
+immer frisch; pro Build ein neuer Speicher (Engine einmal je Build neu). Grund fürs Neuladen nach dem Minimieren: der
+Handy-Browser verwirft den Tab im Hintergrund (Speicher) – verhindern lässt sich das nicht, nur schneller neu starten.
 **52. Chat (13.12.): Tagesrhythmus und Schichten** (Max): Tag 3 min, Nacht 2 min: Arbeit 165 s, Freizeit 45 s (15 s
 in der Dämmerung, 30 s im Dunkeln), Nachtruhe 90 s; es dunkelt ab Feierabend über 30 s (`Config.dusk_share`). **Jeder
 hat seinen Tagesablauf** (`resident.shift()`, an `fortress.phase(shift)`): fängt bis zu 15 s früher/später an und hört
