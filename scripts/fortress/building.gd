@@ -782,8 +782,8 @@ func description(l := 1) -> String:
 			return "%s, je 1 Brei alle %d s aus 1 Getreide (Getreide ist roh nicht essbar)" % [_places(l), int(Config.kitchen_seconds)]
 		"woodcutter":
 			if l >= 3:
-				return "Försterei: %s – fällen Bäume und pflanzen nach (1 Setzling je %d Holz, wächst in %d Tagen nach)" % [
-						_places(l), Config.replant_wood, roundi(Config.tree_regrow / Config.day_length)]
+				return "Försterei: %s – fällen Bäume und pflanzen nach (1 Setzling je %d Holz, wächst in %d s nach)" % [
+						_places(l), Config.replant_wood, roundi(Config.tree_regrow)]
 			return "%s – fällen Bäume bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
 		"gatherer":
 			if l >= 3:
