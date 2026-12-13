@@ -69,3 +69,32 @@ const SEATS := {
 	"kochstelle_2": [[163, 772, 228, 728], [210, 795, 268, 748], [335, 868, 398, 832], [383, 892, 440, 852]],
 	"kochstelle_3": [[163, 772, 228, 728], [210, 795, 268, 748], [335, 868, 398, 832], [383, 892, 440, 852]],
 }
+
+
+## 52. Chat (Max: Arbeitende besser ins Gebäude einbinden): Arbeitsplatz im Bild, an dem der Erste arbeitet – je
+## [Bodenpunkt, wo er steht x, y, Bodenpunkt, wohin er schaut x, y] (Ofenbrett, Kessel, Amboss, Hackklotz …).
+const WORK := {
+	"baeckerei": [410, 830, 450, 780], "baeckerei_2": [420, 770, 450, 715], "baeckerei_3": [420, 770, 450, 715],
+	"brauerei": [310, 830, 420, 800], "brauerei_2": [350, 800, 440, 760], "brauerei_3": [360, 800, 450, 760],
+	"eisenmine": [380, 880, 460, 830], "eisenmine_2": [400, 860, 470, 800], "eisenmine_3": [400, 860, 470, 800],
+	"gerberei": [400, 820, 440, 760], "gerberei_2": [430, 790, 450, 720], "gerberei_3": [440, 790, 460, 720],
+	"heilerstube": [380, 800, 400, 740], "heilerstube_2": [400, 790, 410, 720], "heilerstube_3": [400, 800, 420, 730],
+	"holzfaeller": [330, 790, 270, 720], "holzfaeller_2": [430, 760, 380, 690], "holzfaeller_3": [420, 760, 370, 690],
+	"kirche": [370, 880, 370, 820], "kirche_2": [380, 860, 380, 800], "kirche_3": [330, 860, 340, 810],
+	"kochstelle": [380, 830, 310, 790], "kochstelle_2": [440, 760, 365, 750], "kochstelle_3": [430, 760, 365, 730],
+	"koehlerei": [580, 880, 480, 840], "koehlerei_2": [540, 830, 470, 770], "koehlerei_3": [560, 830, 480, 770],
+	"kraeutergarten": [560, 780, 480, 740], "kraeutergarten_2": [520, 790, 450, 740],
+	"kraeutergarten_3": [520, 800, 450, 750],
+	"obstgarten": [420, 830, 460, 760], "obstgarten_2": [440, 800, 470, 740], "obstgarten_3": [450, 790, 470, 720],
+	"rennofen": [390, 860, 460, 800], "rennofen_2": [380, 820, 440, 770], "rennofen_3": [430, 780, 440, 700],
+	"rinderstall": [420, 770, 400, 650], "rinderstall_2": [420, 720, 400, 600], "rinderstall_3": [420, 720, 400, 600],
+	"sammler": [330, 800, 300, 740], "sammler_2": [330, 780, 280, 710], "sammler_3": [360, 760, 320, 700],
+	"schafstall": [400, 720, 470, 660], "schafstall_2": [420, 700, 480, 640], "schafstall_3": [420, 700, 480, 640],
+	"schweinestall": [440, 760, 500, 690], "schweinestall_2": [430, 740, 480, 670],
+	"schweinestall_3": [430, 720, 480, 650],
+	"huehnerstall": [380, 720, 440, 680], "huehnerstall_2": [420, 720, 480, 690], "huehnerstall_3": [420, 720, 480, 690],
+	"steinbruch": [300, 760, 350, 690], "steinbruch_2": [340, 760, 400, 690], "steinbruch_3": [380, 720, 470, 640],
+	"vorratslager": [330, 760, 260, 700], "vorratslager_2": [420, 780, 360, 730], "vorratslager_3": [360, 790, 300, 740],
+	"werkstatt": [420, 720, 500, 660], "werkstatt_2": [410, 750, 470, 700], "werkstatt_3": [380, 770, 440, 700],
+	"zimmerei": [360, 790, 340, 700], "zimmerei_2": [400, 760, 380, 670], "zimmerei_3": [400, 760, 380, 670],
+}

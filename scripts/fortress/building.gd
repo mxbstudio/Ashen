@@ -1721,10 +1721,17 @@ const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChoppin
 
 
 ## Arbeitsplatz Nr. i draußen vor der Seite, die zur Kamera zeigt (Modell-Vorderseite +z, gespiegelt +x), damit
-## man den Arbeiter sieht statt ihn hinter dem Gebäude zu verlieren. [Stelle, Blickwinkel]; Farm: am Beet.
+## man den Arbeiter sieht statt ihn hinter dem Gebäude zu verlieren. [Stelle, Blickwinkel, weg vom Haus]; Farm: am Beet.
+## Der Erste steht am Arbeitsplatz, der im Bild markiert ist (leuchtstellen.gd WORK), falls es einen gibt.
 func work_place(i: int) -> Array:
 	if is_field() and built and cell_count() > 0:
 		return [work_spot(), 0.0]
+	if i == 0 and is_instance_valid(look) and look.has_meta("work"):   # 52. Chat: der gemalte Arbeitsplatz
+		var pr: Array = look.get_meta("work")
+		var p: Vector3 = pr[0].global_position
+		var d: Vector3 = pr[1].global_position - p
+		var out := Vector3(p.x - global_position.x, 0, p.z - global_position.z).normalized()
+		return [Vector3(p.x, 0, p.z), atan2(d.x, d.z), out]
 	var c := global_position
 	var lo := Vector2(c.x - footprint().x / 2.0, c.z - footprint().y / 2.0)
 	var hi := Vector2(c.x + footprint().x / 2.0, c.z + footprint().y / 2.0)

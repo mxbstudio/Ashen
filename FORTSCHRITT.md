@@ -13,8 +13,10 @@ Sitz/Tisch in kochstelle_2/_3, `LookProp` legt sie an, `building.take_seat`), si
 mit dem Oberkörper (`Consume`); volle Tische = im Stehen. **Nur einer arbeitet draußen**, die anderen gehen hinein
 (`building.inside_work`, unsichtbar, Fenster leuchtet nachts); Felder/Gärten/Ställe alle draußen. Werkzeuge runder/geformt,
 Fackel leuchtet. Animationen neu: `bewegung.glb` + Sitting_Idle, Idle_Torch; `arbeit.glb` + Consume (`figur_kuerzen.py … ohne_mesh`).
-Verworfen: 3D-Requisiten (Amboss, Werkbank) vor den gemalten Häusern – wirkten wie Klötze neben dem Bild.
-Nächster Schritt (Vorschlag): Arbeitsplätze im Bild markieren wie die Sitzplätze (Arbeiter steht am gemalten Amboss usw.).
+Verworfen: 3D-Requisiten (Amboss, Werkbank) vor den gemalten Häusern – wirkten wie Klötze neben dem Bild. Stattdessen
+(Max: ja) **steht der Erste am gemalten Arbeitsplatz**: `leuchtstellen.gd` WORK je Bild [Stelle x, y, Blickziel x, y]
+(63 Bilder: Ofenbrett, Kessel, Erzhaufen, Hackklotz, Kirchentür, Meiler, Beete, Trog, Stamm …), `LookProp` legt die
+Punkte an, `building.work_place(0)` nimmt sie. Kontrollblatt: Testszene `tests/work_shot.tscn` (nicht im Git, `NUR=kind,…`).
 **51. Chat (13.12.): Bewohner-Übersicht schlanker** (Max): Bewohner zu Zonen draußen schicken ist gestrichen (Menü-
 Abschnitt „Hain und Zonen draußen“, `fortress.zone_jobs`/`change_zone_job`, `resident.zone_key`; alte Spielstände laden,
 der Eintrag wird ignoriert). In Zonen gehen nur noch selbstständige Helfer und die Hütten-Arbeiter. Die Liste aller
