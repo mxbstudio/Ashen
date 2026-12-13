@@ -925,9 +925,6 @@ var button_radius := 80.0
 
 
 # --- Speicherstand ------------------------------------------------------------
-var autosave_interval := 20.0      # s zwischen zwei automatischen Speicherungen
-
-
 const SETTINGS_PATH := "user://einstellungen.json"
 ## Wird diese Zahl erhöht, werden die im Browser gemerkten Werte einmal verworfen (Lautstärke bleibt).
 ## 2: Max hatte aus Versehen Werte verstellt (30.11.). 3: Balancing 30.11. (die neuen Standardwerte sollen greifen).
