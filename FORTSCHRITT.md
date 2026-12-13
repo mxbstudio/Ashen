@@ -1,5 +1,17 @@
 # Aschen – Fortschritt
 
+**50. Chat (13.12.): Arbeiter sieht man am Gebäude arbeiten** (Max): Wer in einem Gebäude arbeitet, steht jetzt an
+einem festen Platz draußen vor der Seite, die zur Kamera zeigt (`building.work_place(i)`: vor der Tür +z bzw. gespiegelt
++x, 0,6 m vor dem Modell-Umriss, nebeneinander versetzt; ist dort ein anderes Gebäude, die andere Kameraseite), schaut
+halb zum Haus und spielt eine Arbeits-Animation mit Werkzeug (`building.WORK_ANIM`): Holzfäller/Mine/Steinbruch hacken
+(Axt/Spitzhacke), Schmiede hämmert, Werkstatt/Zimmerei/Karren knien und hämmern, Gerberei kniet, Rennofen schiebt
+(Blasebalg), Küche/Bäckerei/Köhlerei arbeiten am Tisch, Lager/Brauerei an der Kiste, Kirche/Heilerstube „Interact“,
+Sammler/Obst/Farm ernten, Kräuter-/Hausgarten und Ställe gießen, Hühner füttern (säen). Draußen in den Zonen hacken
+Holzfäller und Steinbrecher, Sammler ernten; Bauleute knien mit Hammer an der Baustelle (jetzt auf der Kameraseite).
+Das alte Wackeln (`rotation.z`) beim Sammeln/Bauen ist ersetzt. Animationen aus Max' Quaternius UAL 1+2 (CC0):
+`arbeit.glb` (neu) und `bewegung.glb` (um 4 ergänzt, beide mit `gltf-transform resample` verkleinert), in `Figur.work()`
+als Blend über Stehen/Gehen; Werkzeug aus Kisten an `hand_r`, nur sichtbar beim Arbeiten. Fenster-Licht nachts bleibt:
+der Arbeitsplatz liegt im Umkreis, der als „drin“ zählt. Noch offen: Tragen-Animation (`Walk_Carry`), Sitzen beim Essen.
 **49. Chat (13.12.): Dorf größer** (Max: keine Bauplätze mehr): das Lager hinter der Klippe reicht jetzt bis x = ±66
 (vorher ±48) und 30 m weiter nach Süden (Südrand z = 76, vorher 46); Baugebiet `fortress.BUILD_MIN/MAX` (-64, -10) …
 (64, 74), etwa doppelt so viele Waben. Der Hain mit Pilzstellen ist mit an den neuen Südrand gerückt (gleiche Bäume,
