@@ -149,8 +149,8 @@ jobs:
               "$ANDROID_HOME" "$JAVA_HOME_17_X64" > ~/.config/godot/$f
           done
           K=$(printf '%s' "$KEYSTORE" | tr -d ' \r\n\t')
-          echo "Secret: ${#K} Zeichen (erwartet 3404), Ende mit '=': $([ "${K: -1}" = "=" ] && echo ja || echo nein), fremde Zeichen: $(printf '%s' "$K" | tr -d 'A-Za-z0-9+/=' | wc -c)"
-          mkdir -p tools/android && printf '%s' "$KEYSTORE" | tr -d ' \r\n\t' | base64 -d -i > tools/android/aschen.keystore
+          echo "Secret: ${#K} Zeichen (erwartet 1352)"
+          mkdir -p tools/android && printf '%s' "$K" | base64 -d > tools/android/aschen.keystore
           echo "Schlüssel-Prüfsumme: $(sha256sum tools/android/aschen.keystore | cut -c1-16)"
           N=${{ github.run_number }}
           echo "#$N ($(git rev-parse --short HEAD))" > build_info.txt
