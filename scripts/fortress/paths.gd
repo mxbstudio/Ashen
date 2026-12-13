@@ -492,16 +492,22 @@ func save_data() -> Dictionary:
 		if wear[i] > 0.02:
 			tr.append(i)
 			tr.append(int(wear[i] * 100.0))
-	return {"w": w, "wear": tr}
+	return {"w": w, "x0": origin.x, "z0": origin.y, "wear": tr}
 
 
+## 49. Chat: das Raster kann größer geworden sein (Dorf vergrößert) – Felder über ihre Lage umrechnen.
+## Ältere Stände ohne x0/z0 hatten die Ecke (-46, -10) bzw. draußen die heutige.
 func load_data(d: Dictionary) -> void:
-	if int(d.get("w", 0)) != w:
-		return                       # anderes Raster (älterer Stand): Wege verfallen
+	var ow := int(d.get("w", 0))
+	if ow <= 0:
+		return
+	var dx := int(roundf((float(d.get("x0", -46.0 if not outside else origin.x)) - origin.x) / cell))
+	var dz := int(roundf((float(d.get("z0", origin.y)) - origin.y) / cell))
 	var tr: Array = d.get("wear", [])
 	for k in range(0, tr.size() - 1, 2):
-		var i := int(tr[k])
-		if i >= 0 and i < w * h:
-			wear[i] = clampf(float(tr[k + 1]) / 100.0, 0.0, Config.trample_max)
+		var x := int(tr[k]) % ow + dx
+		var z := int(tr[k]) / ow + dz
+		if x >= 0 and x < w and z >= 0 and z < h:
+			wear[z * w + x] = clampf(float(tr[k + 1]) / 100.0, 0.0, Config.trample_max)
 	refresh(0.0)
 	_dirty = true

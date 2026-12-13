@@ -32,9 +32,9 @@ const OLD_COUNT := 5               # so viele Zonen gab es bis Build #210 (Reihe
 
 ## Der Hain hinter dem Lager (Süden): sicher hinter der Mauer, immer „hell“, kein Fackelpfahl.
 ## Bäume und Pilzstellen legt world.gd an (_back_grove, BACK_FOOD); hier nur die Daten für die Einteilung.
-const GROVE := {"id": "hain", "name": "Hain hinter dem Lager", "torch": null, "center": Vector3(0, 0, 41),
+const GROVE := {"id": "hain", "name": "Hain hinter dem Lager", "torch": null, "center": Vector3(0, 0, 71),
 		"trees": 1, "rocks": 0, "food": [Vector3.ZERO]}
-const GROVE_MIN_Z := 36.0          # nur Bäume südlich davon gehören zum Hain
+const GROVE_MIN_Z := 66.0          # nur Bäume südlich davon gehören zum Hain
 
 
 ## Alle Arbeitsorte für Holzfäller und Sammler: zuerst der sichere Hain, dann die Zonen draußen.
@@ -112,7 +112,7 @@ static func torch_spots() -> Array:
 ## Im Lager fließt der Bach gerade bei x = 41 (world.STREAM_X) von der Mauer bis zum Südrand.
 ## Draußen kommt er vom Ostrand herunter: Punkte (x, z) von der Mauer nach Norden.
 const STREAM_IN_X := 41.0
-const STREAM_IN_Z := Vector2(-10.5, 46.0)
+const STREAM_IN_Z := Vector2(-10.5, 76.0)
 const STREAM_OUT := [Vector2(41, -13.5), Vector2(42.5, -22), Vector2(45.6, -31), Vector2(45.8, -45),
 		Vector2(44.6, -57), Vector2(46.0, -70), Vector2(46.2, -92), Vector2(44.5, -117)]
 const STREAM_OUT_HALF := 1.0       # halbe Breite draußen (etwas schmaler als im Lager)

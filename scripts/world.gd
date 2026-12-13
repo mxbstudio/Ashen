@@ -18,8 +18,8 @@ const WALL_CUT := 7.5              # so hoch bleibt die Klippe stehen, solange d
 const WALL_REACH := 84.0           # so weit läuft die Mauer sichtbar nach links und rechts
 const WALL_COL_MIN := 0.6          # Säulen so breit (m) …
 const WALL_COL_MAX := 2.0          # … bis so breit
-const CAMP_MAX_Z := 46.0           # Südrand des Lagers (16. Chat, Wunsch Max: 20 m tiefer, vorher 26)
-const CAMP_HALF_X := 48.0          # Lager reicht seitlich bis x = ±48 (Wunsch Max 30.11.: mehr Platz zum Bauen; vorher ±30)
+const CAMP_MAX_Z := 76.0           # Südrand des Lagers (49. Chat, Max: mehr Bauplätze – 30 m tiefer, vorher 46)
+const CAMP_HALF_X := 66.0          # Lager reicht seitlich bis x = ±66 (49. Chat, Max: mehr Bauplätze; vorher ±48)
 const OUT_MIN := Vector2(-48, -116) # Außengebiet (x, z) – 21. Chat (Wunsch Max: Karte größer), vorher (-30, -92)
 const OUT_MAX := Vector2(48, -12)
 const OLD_OUT := Vector2(29.5, -91.5)  # bis hierher reichte das alte Gebiet (|x|, z) – dort bleibt der Wald, wie er war
@@ -169,7 +169,7 @@ func _make_ground() -> void:
 	m.set_shader_parameter("worn_r", 13.0)
 	m.set_shader_parameter("out_dim", 0.75)
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(OUT_MAX.x - OUT_MIN.x, CAMP_MAX_Z - OUT_MIN.y)
+	plane.size = Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - OUT_MIN.y)   # 49. Chat: so breit wie das Lager (breiter als draußen)
 	plane.subdivide_width = int(plane.size.x / 5.0)
 	plane.subdivide_depth = int(plane.size.y / 5.0)
 	var g := MeshInstance3D.new()
@@ -286,8 +286,8 @@ func _process(delta: float) -> void:
 
 
 ## Hinter dem Lager (Süden): ein kleiner Hain mit Pilzstellen – sicher, aber weit vom Feuer.
-const BACK_GROVE_MIN_Z := 37.0     # 16. Chat: Hain mit dem Lager 20 m nach hinten gerückt (vorher 17)
-const BACK_FOOD := [Vector3(-21, 0, 41), Vector3(-9, 0, 43.5), Vector3(12, 0, 42), Vector3(23, 0, 39.5)]
+const BACK_GROVE_MIN_Z := 67.0     # 49. Chat: Hain mit dem Lager 30 m nach hinten gerückt (vorher 37; gleich viele Bäume)
+const BACK_FOOD := [Vector3(-21, 0, 71), Vector3(-9, 0, 73.5), Vector3(12, 0, 72), Vector3(23, 0, 69.5)]
 
 
 func _back_grove(rng: RandomNumberGenerator) -> Array:

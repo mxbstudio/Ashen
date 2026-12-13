@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**49. Chat (13.12.): Dorf größer** (Max: keine Bauplätze mehr): das Lager hinter der Klippe reicht jetzt bis x = ±66
+(vorher ±48) und 30 m weiter nach Süden (Südrand z = 76, vorher 46); Baugebiet `fortress.BUILD_MIN/MAX` (-64, -10) …
+(64, 74), etwa doppelt so viele Waben. Der Hain mit Pilzstellen ist mit an den neuen Südrand gerückt (gleiche Bäume,
+nur 30 m versetzt), der Bach fließt bis zum neuen Rand, der Boden ist so breit wie das Lager. Die Klippe bleibt.
+Alte Spielstände laden weiter: Gebäude bleiben, wo sie sind; Trampelpfade werden auf das größere Raster umgerechnet
+(`paths.load_data`, speichert jetzt auch die Ecke x0/z0).
 **48. Chat (12.12.): Tor-Vorlage für Midjourney** (Max): `tools/look/modelle_3d.gd` baut jetzt auch das Tor in der
 Klippe mit Schützensteg (`tor`, `tor_2` … `tor_4` = Holztor, Bohlentor, Beschlagenes Tor, Eisentor; der Steg wächst mit:
 Geländer → Brustwehr → Schilde, Geländer hinten, Pfeilfass → Zinnen, Schutzdach, Kohlebecken). Links die Westwand der

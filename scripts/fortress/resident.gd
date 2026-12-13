@@ -657,7 +657,7 @@ func _flee_from(enemy: Node3D) -> void:
 	_stand_up()
 	var away := global_position - enemy.global_position
 	away.y = 0.0
-	var x := clampf(global_position.x + signf(away.x) * 6.0, -44.0, 44.0)
+	var x := clampf(global_position.x + signf(away.x) * 6.0, -62.0, 62.0)   # Lagerrand (fortress.BUILD_MIN/MAX − 2 m)
 	state = State.BACK
 	_fleeing = true
 	_scared_t = Config.resident_flee_time

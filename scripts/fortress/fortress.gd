@@ -1359,12 +1359,12 @@ static func improve_cost_text_paid(w: int, extra: Dictionary) -> String:
 # --- Bauen (Etappe 4 der Mauer): Raster, Baustellen ---------------------------
 
 const GRID := 2.0                  # Rasterfeld 2 × 2 m
-const BUILD_MIN := Vector2(-46, -10)   # Baugebiet hinter der Mauer (x, z; Wunsch Max 30.11.: breiter, vorher ±28) …
-const BUILD_MAX := Vector2(46, 44)     # … bis zum Hain im Süden (16. Chat, Wunsch Max: 20 m tiefer, vorher z = 24)
+const BUILD_MIN := Vector2(-64, -10)   # Baugebiet hinter der Mauer (x, z; 49. Chat, Max: mehr Bauplätze, vorher ±46) …
+const BUILD_MAX := Vector2(64, 74)     # … bis zum Südrand (49. Chat: 30 m tiefer, vorher z = 44)
 ## Natur im Lager: hier wird nichts gebaut (x0, z0, x1, z1)
 const NATURE_AREAS := [
-	[-29.5, 36.0, 29.5, 47.0],     # der Hain hinter dem Lager (16. Chat: 20 m nach hinten)
-	[39.6, -10.5, 42.4, 47.0],     # der Bach an der Ostseite (Etappe 9, world.STREAM_X)
+	[-29.5, 66.0, 29.5, 77.0],     # der Hain hinter dem Lager (49. Chat: 30 m nach hinten)
+	[39.6, -10.5, 42.4, 77.0],     # der Bach an der Ostseite (Etappe 9, world.STREAM_X)
 	[-42.8, 2.2, -39.2, 5.8],      # die Solequelle an der Westseite (world.SOLE_POS)
 ]
 ## 34. Chat: Kern des Dorfs – diese Waben gehören keinem Gebäude (je ein Punkt darin): das Lagerfeuer, rechts neben
