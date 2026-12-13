@@ -72,9 +72,9 @@ var cost_gatherer := 6             # Sammlerhütte: Arbeiter sammeln Pilze in de
 var cost_kitchen := 5              # Kochstelle: kocht Getreide zu Brei
 var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Brei = Essen für 1 Bewohner und Tag)
 var tree_wild_seed := 900.0        # s – im Schnitt so lange, bis ein gefällter Baum von selbst wieder austreibt (3 Tage)
-var tree_wild_slow := 2.0          # … und er wächst dann so viel langsamer als ein gepflanzter Setzling (2 Tage)
+var tree_wild_slow := 8.0          # … und er wächst dann so viel langsamer als ein gepflanzter Setzling (bleibt 2 Tage)
 var replant_wood := 5              # Försterei: je so viel gefälltes Holz wird ein Baumstumpf neu bepflanzt
-var tree_regrow := 300.0           # s, bis ein Setzling wieder ein fällbarer Baum ist (1 Spieltag; Wunsch Max 4.12., vorher 2)
+var tree_regrow := 75.0            # s, bis ein Setzling der Försterei wieder ein fällbarer Baum ist (¼ Tag; Max 13.12.: 4× schneller, vorher 300)
 var mushroom_farm_factor := 4.0    # Pilzzucht: Pilzstellen um die Hütte wachsen so viel schneller nach (elfter Chat: 3 → 4)
 var mushroom_farm_yield := 5       # Pilzzucht: so viel Nahrung je Stelle (sonst food_per_node = 3)
 var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)
@@ -925,9 +925,6 @@ var button_radius := 80.0
 
 
 # --- Speicherstand ------------------------------------------------------------
-var autosave_interval := 20.0      # s zwischen zwei automatischen Speicherungen
-
-
 const SETTINGS_PATH := "user://einstellungen.json"
 ## Wird diese Zahl erhöht, werden die im Browser gemerkten Werte einmal verworfen (Lautstärke bleibt).
 ## 2: Max hatte aus Versehen Werte verstellt (30.11.). 3: Balancing 30.11. (die neuen Standardwerte sollen greifen).

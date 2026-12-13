@@ -18,6 +18,7 @@ var _grow := {}                    # Försterei: Setzling -> Sekunden, bis er wi
 var _grow_vis := 0.0
 var _wild_t := 0.0                 # Takt für das Nachwachsen von selbst
 var _grid := {}                    # Vector2i -> Array[int]
+var _base := 0                     # so viele Bäume kommen aus der Karte; dahinter die Plätze der Förstereien
 var _labels := {}                  # Baum -> [Label3D, Restzeit]
 var _trunks: MultiMesh
 var _branches: MultiMesh
@@ -42,6 +43,7 @@ func setup(trees: Array) -> void:
 			_grid[c] = []
 		_grid[c].append(i)
 		_collision(t[0])
+	_base = _pos.size()
 	_build_multimesh()
 
 
@@ -144,6 +146,44 @@ func plant_near(at: Vector3, radius: float) -> bool:
 	_grow[best] = Config.tree_regrow
 	_set_visual(best)
 	return true
+
+
+## Försterei (Wunsch Max, 13.12.): eigene Baumplätze rund ums Gebäude. Neue Plätze bekommen gleich einen Setzling;
+## Plätze, die es schon gibt (Spielstand), bleiben, wie sie sind.
+func add_spots(points: Array) -> void:
+	var added := []
+	for p in points:
+		if _spot_at(p) >= 0:
+			continue
+		added.append(_add_tree(p, randf_range(3.0, 4.5), randf() * TAU))
+	if added.is_empty():
+		return
+	_resize_multimesh()
+	for i in added:
+		_grow[i] = Config.tree_regrow
+		_set_visual(i)
+
+
+func _spot_at(p: Vector3) -> int:
+	for i in range(_base, _pos.size()):
+		if Vector2(_pos[i].x - p.x, _pos[i].z - p.z).length() < 0.5:
+			return i
+	return -1
+
+
+## Leerer Platz (nichts zu sehen), bis die Försterei pflanzt.
+func _add_tree(p: Vector3, h: float, yaw: float) -> int:
+	var i := _pos.size()
+	_pos.append(p)
+	_height.append(h)
+	_yaw.append(yaw)
+	_wood.append(-STUMP_WOOD)
+	var c := _cell(p)
+	if not _grid.has(c):
+		_grid[c] = []
+	_grid[c].append(i)
+	_collision(p)
+	return i
 
 
 ## Schatten „Weg 2“ (16. Chat): stehende Bäume im Umkreis als Kreise (x, z, Halbmesser) an `out` anhängen.
@@ -276,6 +316,12 @@ func _build_multimesh() -> void:
 	branch.material = _mat
 	_trunks = _multimesh(trunk)
 	_branches = _multimesh(branch)
+	_resize_multimesh()
+
+
+func _resize_multimesh() -> void:
+	_trunks.instance_count = _pos.size()
+	_branches.instance_count = _pos.size()
 	for i in _pos.size():
 		_set_visual(i)
 
@@ -284,7 +330,6 @@ func _multimesh(mesh: Mesh) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
-	mm.instance_count = _pos.size()
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -311,11 +356,21 @@ func save_data() -> Dictionary:
 	var g := {}
 	for i in _grow:
 		g[str(i)] = _grow[i]
-	return {"wood": Array(_wood), "full": Config.tree_wood, "grow": g}
+	var extra := []
+	for i in range(_base, _pos.size()):
+		extra.append([_pos[i].x, _pos[i].z, _height[i], _yaw[i]])
+	return {"wood": Array(_wood), "full": Config.tree_wood, "grow": g, "extra": extra}
 
 
 func load_data(d: Dictionary) -> void:
 	var w: Array = d.get("wood", [])
+	var extra: Array = d.get("extra", [])
+	if not extra.is_empty() and w.size() == _base + extra.size():
+		for e in extra:   # Baumplätze der Förstereien
+			_add_tree(Vector3(float(e[0]), 0, float(e[1])), float(e[2]), float(e[3]))
+		_resize_multimesh()
+	elif not extra.is_empty():
+		w = w.slice(0, mini(w.size(), _base))
 	if w.size() > _wood.size():
 		return   # anderer Wald (nach einem Update) -> Bäume bleiben voll
 	# 21. Chat: ein kleinerer gespeicherter Wald = Stand vor der größeren Karte – die neuen Bäume hängen hinten an

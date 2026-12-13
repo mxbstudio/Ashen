@@ -1,5 +1,5 @@
 ## Speicherstand im Browser (Godot legt "user://" im Web im Speicher des Browsers ab).
-## - Speichert automatisch alle Config.autosave_interval Sekunden, jeden Morgen und wenn der Browser-Tab verlassen wird.
+## - Speichert nur jeden Morgen, wenn die Belagerung vorbei ist (Wunsch Max, 44. Chat).
 ## - Nicht während einer Belagerung, nicht während der Hüter tot ist und nicht nach Spielende.
 ## - Gespeichert wird, was man sich für "später weiterspielen" merken muss. Gegner nicht (die erscheinen neu).
 ## - Laden geschieht über das Startfenster (ui/continue_panel.gd): apply().
@@ -21,7 +21,7 @@ var old_layout := false             # read() hat einen Stand vor den Waben gefun
 var play_time := 0.0               # Sekunden gespielte Zeit (nur für die Anzeige)
 var enabled := false               # erst nach der Wahl im Startfenster speichern
 var finished := false              # Spiel zu Ende (Sieg/Niederlage) -> nichts mehr speichern
-var _timer := 0.0
+var _morning := false              # Morgen-Speichern steht noch aus (z. B. Held gerade tot)
 
 
 
@@ -34,27 +34,15 @@ func _process(delta: float) -> void:
 	if not enabled or get_tree().paused:
 		return
 	play_time += delta
-	_timer += delta
-	if _timer >= Config.autosave_interval:
-		_timer = 0.0
+	if _morning and can_save():
+		_morning = false
 		save()
+		get_tree().call_group("hud", "toast", "Spielstand gespeichert")
 
 
-## Jeden Morgen (Beginn der Arbeitszeit, die Belagerung ist dann vorbei) sicher speichern – Wunsch Max, 44. Chat.
+## Jeden Morgen (Beginn der Arbeitszeit, die Belagerung ist dann vorbei) speichern – sobald es geht – Wunsch Max, 44. Chat.
 func morning_save() -> void:
-	if not can_save():
-		return
-	_timer = 0.0
-	save()
-	get_tree().call_group("hud", "toast", "Spielstand gespeichert")
-
-
-## Browser-Tab wird verlassen / App in den Hintergrund -> schnell noch speichern.
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_CLOSE_REQUEST \
-			or what == NOTIFICATION_APPLICATION_PAUSED:
-		if enabled and not get_tree().paused:
-			save()
+	_morning = true
 
 
 func can_save() -> bool:
@@ -88,7 +76,6 @@ func save() -> void:
 		return
 	f.store_string(JSON.stringify(_collect()))
 	f.close()
-	get_tree().call_group("hud", "saved_flash")
 
 
 func _collect() -> Dictionary:
@@ -116,7 +103,7 @@ func _collect() -> Dictionary:
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
 			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "unlocked": fortress.unlocked.keys(), "seen_goods": fortress.seen_goods.keys(), "herd": fortress.herd, "sheep_came": fortress.sheep_came,
-			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(), "zone_jobs": fortress.zone_jobs,
+			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(),
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "burials": fortress.burials, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
@@ -368,10 +355,6 @@ func _apply_fortress(f: Dictionary) -> void:
 	var tl: Dictionary = f.get("tools", {})
 	for k in fortress.tools:
 		fortress.tools[k] = int(tl.get(k, 0))
-	fortress.zone_jobs.clear()
-	var jobs: Dictionary = f.get("zone_jobs", {})
-	for k in jobs:
-		fortress.zone_jobs[k] = int(jobs[k])
 	# Pfeile (neunter Chat): liegen gebliebene wieder hinlegen
 	for p in get_tree().get_nodes_in_group("arrow_piles"):
 		p.queue_free()

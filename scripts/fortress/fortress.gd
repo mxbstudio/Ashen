@@ -49,7 +49,6 @@ var _courier_t := 0.0
 var _smart_t := 0.0
 var residents: Array[Node3D] = []
 var buildings: Array[Node3D] = []
-var zone_jobs := {}                # Zonen-Arbeit: "west:wood" -> Anzahl Bewohner (am Feuer eingeteilt)
 
 var _burn_acc := 0.0
 var _eat_acc := 0.0
@@ -998,10 +997,6 @@ func remove_resident(victim: Node3D, reason: String, death := false, keep_bond :
 		for r in residents:
 			if r.bond_name == victim.res_name:
 				r.bond_name = ""
-	# seine Zonen-Arbeit fällt weg (sonst würde einer aus einem Gebäude nachrücken)
-	var key: String = victim.zone_key()
-	if key != "" and zone_jobs.get(key, 0) > 0:
-		zone_jobs[key] -= 1
 	for b in buildings:
 		if b.workers.has(victim):
 			b.wanted = maxi(b.wanted - 1, 0)
@@ -1186,25 +1181,6 @@ func lanterns_wanted() -> int:
 		if t.lantern_wanted and not t.lantern and not (t.courier and is_instance_valid(t.courier) and t.courier._delivery_good == "laterne"):
 			n += 1
 	return maxi(n - int(amount("laterne")), 0)
-
-
-## Wie viele Bewohner sind insgesamt für Zonen eingeteilt?
-func zone_workers_total() -> int:
-	var n := 0
-	for k in zone_jobs:
-		n += zone_jobs[k]
-	return n
-
-
-## Zonen-Arbeit ändern (aus dem Einteilen-Menü). Gibt zurück, ob es geklappt hat.
-func change_zone_job(zone_id: String, kind: String, delta: int) -> bool:
-	var key := "%s:%s" % [zone_id, kind]
-	var n: int = zone_jobs.get(key, 0) + delta
-	if n < 0 or (delta > 0 and free_count() <= 0):
-		return false   # einteilen nur, wenn ein Bewohner frei ist
-	zone_jobs[key] = n
-	_assign_jobs()
-	return true
 
 
 ## Wie viele Bewohner sind gerade draußen vor der Mauer?
@@ -2238,21 +2214,12 @@ func guards() -> Array:
 
 
 ## Bewohner verteilen. Grundsatz: Max teilt über das Menü ein – niemand wird automatisch
-## aus einem Gebäude oder einer Zone abgezogen. Es passiert nur zweierlei:
+## aus einem Gebäude abgezogen. Es passiert nur zweierlei:
 ##  1. Wer über die gewünschte Zahl hinaus eingeteilt ist (Max hat "−" gedrückt), wird frei.
-##  2. Freie Bewohner füllen offene Plätze (gewünschte Zahl > besetzt): zuerst Gebäude
-##     (Pilzkeller, Trümmerhof, Werkstatt, Wachturm), dann Zonen.
+##  2. Freie Bewohner füllen offene Gebäudeplätze (gewünschte Zahl > besetzt).
+## In Zonen draußen gehen nur noch selbstständige Helfer (Einteilen dorthin gestrichen, 51. Chat).
 func _assign_jobs() -> void:
-	# 1a. Zonen: überzählige werden frei
-	var seen := {}
-	for r in residents:
-		var k: String = r.zone_key()
-		if k == "":
-			continue
-		seen[k] = seen.get(k, 0) + 1
-		if seen[k] > zone_jobs.get(k, 0):
-			r.set_zone_job("", "")
-	# 1b. Gebäude: Tote und Überzählige raus; ruhende Gebäude lassen ihre Arbeiter frei
+	# 1. Gebäude: Tote und Überzählige raus; ruhende Gebäude lassen ihre Arbeiter frei
 	for b in buildings:
 		if b.resting and not b.workers.is_empty():
 			b.last_workers = b.workers.duplicate()   # sie bringen die liegen gebliebene Ware weg (16. Chat)
@@ -2284,18 +2251,6 @@ func _assign_jobs() -> void:
 				w.set_zone_job("", "")   # selbstständiger Helfer kommt zurück
 				list.append(w)
 			b.set_workers(list)
-	var keys := zone_jobs.keys()
-	keys.sort()
-	for k in keys:
-		var have := 0
-		for r in residents:
-			if r.zone_key() == k:
-				have += 1
-		while have < zone_jobs[k] and not free.is_empty():
-			var r: Node3D = free.pop_front()
-			var parts: PackedStringArray = k.split(":")
-			r.set_zone_job(parts[0], parts[1])
-			have += 1
 	for r in residents:
 		var j: Node3D = null
 		for b in buildings:

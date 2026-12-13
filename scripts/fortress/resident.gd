@@ -362,14 +362,7 @@ func has_zone_job() -> bool:
 	return zone_id != ""
 
 
-## Schlüssel der von Max eingeteilten Zonen-Arbeit ("" = keine oder nur selbst gewählt).
-func zone_key() -> String:
-	if zone_id.begins_with("b:"):
-		return ""   # Arbeit einer Holzfäller-/Sammlerhütte zählt als Gebäude-Arbeit
-	return "%s:%s" % [zone_id, zone_kind] if has_zone_job() and not auto_job else ""
-
-
-## Frei = von Max weder in ein Gebäude noch in eine Zone eingeteilt (selbstständige Helfer zählen als frei).
+## Frei = von Max in kein Gebäude eingeteilt (selbstständige Helfer zählen als frei).
 func is_free() -> bool:
 	return job == null and (not has_zone_job() or auto_job) and not is_child()
 

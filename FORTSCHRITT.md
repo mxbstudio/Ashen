@@ -1,5 +1,18 @@
 # Aschen – Fortschritt
 
+**51. Chat (13.12.): Bewohner-Übersicht schlanker** (Max): Bewohner zu Zonen draußen schicken ist gestrichen (Menü-
+Abschnitt „Hain und Zonen draußen“, `fortress.zone_jobs`/`change_zone_job`, `resident.zone_key`; alte Spielstände laden,
+der Eintrag wird ignoriert). In Zonen gehen nur noch selbstständige Helfer und die Hütten-Arbeiter. Die Liste aller
+Bewohner ist ein Knopf zum Aufklappen (beim Öffnen zu); aufgeklappt eine Zeile je Bewohner: Name · Arbeit · Zustand
+(satt/hungrig, Energie bzw. Schlaf/Trauer/Angst) · Stimmung; Antippen zeigt Eigenschaften, Haus, Partner, Ausrüstung,
+Können. Fokus- und Bögen-Text gekürzt.
+**51. Chat (13.12.): Bäume an der Försterei wachsen 4× schneller** (Max): `Config.tree_regrow` 300 → 75 s
+(ein Setzling der Försterei ist nach ¼ Tag wieder fällbar statt nach 1 Tag). Wildwuchs bleibt wie bisher 600 s
+(`tree_wild_slow` 2 → 8). Die Beschreibung der Försterei nennt jetzt Sekunden statt Tage. Danach (Max): **Die Försterei pflanzt rund um ihr eigenes
+Gebäude** (`building._plant_grove`): beim Ausbau auf Stufe 3 legt sie in ihrer Wabe Baumplätze an (hinter und neben
+dem Haus, nicht davor und nicht auf dem Wegrand; je nach Modellgröße ~5) und setzt dort gleich Setzlinge. Die Plätze
+hängen hinten an den Wald an (`forest.add_spots`, gespeichert als `extra`); sie liegen der Hütte am nächsten, also
+fällen und bepflanzen die Holzfäller sie zuerst.
 **50. Chat (13.12.): Arbeiter sieht man am Gebäude arbeiten** (Max): Wer in einem Gebäude arbeitet, steht jetzt an
 einem festen Platz draußen vor der Seite, die zur Kamera zeigt (`building.work_place(i)`: vor der Tür +z bzw. gespiegelt
 +x, 0,6 m vor dem Modell-Umriss, nebeneinander versetzt; ist dort ein anderes Gebäude, die andere Kameraseite), schaut
@@ -37,10 +50,11 @@ von selbst: weißer Rahmen ab 3 px = gedrückt, grau = gesperrt; „hover“ aus
 Art, Cast-Fortschritt als Bogen. Runder Knopf (Dash, Angriff): `tools/ui/rahmen.py` → `knopf_rund.png`. Überschriften
 ab Größe 30 in Cinzel (OFL). Vorlagen + Prompts für Midjourney im Projektordner `look/menues/midjourney/`.
 Noch offen: Skillart-Rahmen auch in Leisten-Menü/Karten, Titelband hinter Überschriften (Vorlage 4), Max' Test.
-**44. Chat (12.12.): Speichern jeden Morgen** (Max): zu Beginn der Arbeitszeit (die Belagerung ist dann vorbei)
-speichert das Spiel und meldet „Spielstand gespeichert“ (`save_game.morning_save`, aufgerufen aus `fortress._clock_step`).
-Das Speichern alle 20 s und beim Verlassen des Tabs bleibt. Stand liegt im Browser (user:// = IndexedDB), geht also
-beim Löschen der Browserdaten oder in anderem Browser/Gerät nicht mit.
+**44. Chat (12./13.12.): Speichern nur noch jeden Morgen** (Max): zu Beginn der Arbeitszeit (die Belagerung ist dann
+vorbei) speichert das Spiel, sobald es geht (Held lebt, Feuer brennt), und meldet „Spielstand gespeichert“
+(`save_game.morning_save`, aus `fortress._clock_step`). Gestrichen: Speichern alle 20 s (`autosave_interval`), beim
+Verlassen des Tabs und die kleine „gespeichert“-Einblendung. Wer mitten am Tag aufhört, macht beim Laden am letzten
+Morgen weiter. Stand liegt im Browser (user:// = IndexedDB).
 **43. Chat (12.12.): Gebäude verschwimmen mit dem Boden** (Max: „nicht smooth genug“, nach #344 „ganz smooth
 verschwimmen“): der gemalte Boden unter den 3D-Gebäuden blendet ab dem Modell-Umriss über 2 m in die Foto-Erde und
 nimmt dabei deren Farbe an; dazu weicher Kontaktschatten (`shaders/look_plate.gdshader` aus `LookProp.model`; Werte:
