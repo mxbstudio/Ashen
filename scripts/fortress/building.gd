@@ -1672,6 +1672,55 @@ func work_spot() -> Vector3:
 	return work_spot_front()
 
 
+## 50. Chat (Max: man soll die Arbeiter am Gebäude arbeiten sehen): Arbeits-Animation (figur.gd WORK) und Werkzeug je Art.
+const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChopping", "hacke"],
+		"quarry": ["TreeChopping", "hacke"], "smithy": ["TreeChopping", "hammer"],
+		"workshop": ["Fixing_Kneeling", "hammer"], "sawmill": ["Fixing_Kneeling", "hammer"],
+		"carts": ["Fixing_Kneeling", "hammer"], "tannery": ["Fixing_Kneeling", ""], "smelter": ["Push", ""],
+		"kitchen": ["PickUp_Table", ""], "bakery": ["PickUp_Table", ""], "charcoal": ["PickUp_Table", ""],
+		"brewery": ["Chest_Open", ""], "storehouse": ["Chest_Open", ""], "infirmary": ["Interact", ""],
+		"church": ["Interact", ""], "gatherer": ["Farm_Harvest", ""], "orchard": ["Farm_Harvest", ""],
+		"farm": ["Farm_Harvest", ""], "herbgarden": ["Farm_Watering", ""], "garden": ["Farm_Watering", ""],
+		"henhouse": ["Farm_PlantSeed", ""], "cattle": ["Farm_Watering", ""], "pigsty": ["Farm_Watering", ""],
+		"sheepfold": ["Farm_Watering", ""]}
+
+
+## Arbeitsplatz Nr. i draußen vor der Seite, die zur Kamera zeigt (Modell-Vorderseite +z, gespiegelt +x), damit
+## man den Arbeiter sieht statt ihn hinter dem Gebäude zu verlieren. [Stelle, Blickwinkel]; Farm: am Beet.
+func work_place(i: int) -> Array:
+	if is_field() and built and cell_count() > 0:
+		return [work_spot(), 0.0]
+	var c := global_position
+	var lo := Vector2(c.x - footprint().x / 2.0, c.z - footprint().y / 2.0)
+	var hi := Vector2(c.x + footprint().x / 2.0, c.z + footprint().y / 2.0)
+	var flip := false
+	if is_instance_valid(look):
+		var bb: AABB = look.global_transform * (look.get_child(0) as MeshInstance3D).get_aabb()
+		lo = Vector2(bb.position.x, bb.position.z)
+		hi = Vector2(bb.end.x, bb.end.z)
+		flip = absf(look.global_basis.x.z) > 0.5
+	var side: float = [0.0, -1.5, 1.5, -3.0, 3.0][i % 5]
+	var f := get_parent()
+	for front_x in ([flip, not flip]):   # erst vor der Tür, sonst an der anderen Kameraseite
+		var p := Vector3(c.x + side, 0, hi.y + 0.6) if not front_x else Vector3(hi.x + 0.6, 0, c.z + side)
+		p.x = clampf(p.x, lo.x + 0.5, hi.x + 0.6)
+		p.z = clampf(p.z, lo.y + 0.5, hi.y + 0.6)
+		if f == null or not f.has_method("is_free_ground") or _free_for_work(f, p):
+			return [p, deg_to_rad(135.0) if not front_x else deg_to_rad(-45.0)]   # seitlich zur Kamera, halb zum Haus
+	return [work_spot_front(), 0.0]
+
+
+func _free_for_work(f: Node3D, p: Vector3) -> bool:
+	if not f.is_free_ground(p, 0.5):
+		return false
+	var lp := p - f.global_position
+	var mine := rect()
+	for a in f.blocked_areas():
+		if a != mine and lp.x > a[0] - 0.4 and lp.x < a[2] + 0.4 and lp.z > a[1] - 0.4 and lp.z < a[3] + 0.4:
+			return false
+	return true
+
+
 ## Vor dem Gebäude, Richtung Feuer.
 func work_spot_front() -> Vector3:
 	if kind == "palisade":

@@ -35,7 +35,7 @@ func _make_button(label: String, factor: float) -> Button:
 	b.add_theme_font_size_override("font_size", 40)
 	var col := Color(0.85, 0.85, 0.85)
 	b.add_theme_stylebox_override("normal", UiStyle.box(Color(0, 0, 0, 0.35), Color(col, 0.6), 3))
-	b.add_theme_stylebox_override("hover", UiStyle.box(Color(0, 0, 0, 0.45), Color(col, 0.9), 3))
+	b.add_theme_stylebox_override("hover", UiStyle.box(Color(0, 0, 0, 0.45), Color(col, 0.9), 3, "hover"))
 	b.add_theme_stylebox_override("pressed", UiStyle.box(Color(col, 0.4), Color.WHITE, 3))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.add_to_group("touch_blockers")

@@ -16,7 +16,7 @@ func _ready() -> void:
 	var col := Color(0.75, 0.55, 0.35)
 	add_theme_stylebox_override("normal", UiStyle.box(Color(col, 0.4), Color(col, 0.9)))
 	add_theme_stylebox_override("pressed", UiStyle.box(Color(col, 0.8), Color.WHITE, 3))
-	add_theme_stylebox_override("hover", UiStyle.box(Color(col, 0.5), Color(col, 1.0)))
+	add_theme_stylebox_override("hover", UiStyle.box(Color(col, 0.5), Color(col, 1.0), 2, "hover"))
 	add_theme_stylebox_override("disabled", UiStyle.box(Color(0.25, 0.25, 0.25, 0.4), Color(0.5, 0.5, 0.5, 0.5)))
 	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	pressed.connect(_on_pressed)

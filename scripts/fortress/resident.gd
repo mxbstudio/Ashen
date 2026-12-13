@@ -94,6 +94,7 @@ var _exp_n := 0                    # … und so viele davon stehen noch vor ihm 
 var _scared_t := 0.0               # s: nach einem Angriff bleibt er so lange im Dorf (Wunsch Max, achter Chat)
 var _flash := 0.0
 var _rng := RandomNumberGenerator.new()
+var _work_face := 0.0               # 50. Chat: Blickrichtung am Arbeitsplatz (building.work_place)
 var fig: Figur                       # 42. Chat: Bauer mit Skelett (Quaternius-Kleidung), beim ersten Bild gebaut
 var _last_pos := Vector3.ZERO
 var _hp_bar: Node3D
@@ -657,7 +658,7 @@ func _flee_from(enemy: Node3D) -> void:
 	_stand_up()
 	var away := global_position - enemy.global_position
 	away.y = 0.0
-	var x := clampf(global_position.x + signf(away.x) * 6.0, -44.0, 44.0)
+	var x := clampf(global_position.x + signf(away.x) * 6.0, -62.0, 62.0)   # Lagerrand (fortress.BUILD_MIN/MAX − 2 m)
 	state = State.BACK
 	_fleeing = true
 	_scared_t = Config.resident_flee_time
@@ -808,8 +809,11 @@ func _home(delta: float) -> void:
 	to.y = 0
 	if to.length() > 0.2:
 		_step_towards(_target, 1.6, delta)
-	elif _wait <= 0.0:
-		_pick_home_target()
+	else:
+		if _at_work_place():
+			rotation.y = lerp_angle(rotation.y, _work_face, minf(delta * 6.0, 1.0))
+		if _wait <= 0.0:
+			_pick_home_target()
 
 
 ## In der Zone: Baum bzw. Pilzstelle suchen, hinlaufen, hacken/sammeln, mit voller Ladung heim.
@@ -860,7 +864,6 @@ func _work(delta: float) -> void:
 		_step_towards(spot, _speed(), delta)
 		return
 	_gather_t += delta
-	rotation.z = sin(_gather_t * 9.0) * 0.08   # kleine Arbeitsbewegung
 	var fort := get_tree().get_first_node_in_group("fortress")
 	var cat := "holz" if wk() == "wood" else "sammeln"
 	if _gather_t >= Config.worker_gather_seconds / (efficiency() * skill_factor(cat)) \
@@ -1304,8 +1307,10 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 func _pick_home_target() -> void:
 	if job and is_instance_valid(job) and BuildingDefs.is_outside_kind(job.kind):
 		_target = _around(_fort().FIRE_POS, 2.5, 4.5)   # 22. Chat: Arbeit draußen – drinnen bummelt er am Feuer, nicht an der Mauer
-	elif job:
-		_target = job.work_spot() + Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6))
+	elif job:   # 50. Chat: fester Platz vor dem Gebäude, wo man ihn arbeiten sieht (Farm: am Beet)
+		var wp: Array = job.work_place(maxi(job.workers.find(self), 0))
+		_target = wp[0] + (Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6)) if job.is_field() else Vector3.ZERO)
+		_work_face = wp[1]
 	else:
 		_target = _around(_fort().FIRE_POS, 2.5, 4.5)
 	_wait = maxf(_wait, _rng.randf_range(2.0, 5.0))
@@ -2579,10 +2584,8 @@ func start_build(site: Node3D) -> void:
 	activity = "baut: %s" % site.display_name()
 	_path.clear()
 	var h: Vector2 = site.footprint()
-	# eine Stelle am Rand der Baustelle, zur Seite des Feuers hin
-	var to_c := -site.global_position
-	to_c.y = 0
-	var side := to_c.normalized().rotated(Vector3.UP, _rng.randf_range(-0.9, 0.9))
+	# eine Stelle am Rand der Baustelle, zur Kamera hin (50. Chat: man sieht ihn hämmern)
+	var side := Vector3(1, 0, 1).normalized().rotated(Vector3.UP, _rng.randf_range(-0.9, 0.9))
 	var r := absf(side.x) * h.x / 2.0 + absf(side.z) * h.y / 2.0 + 0.45
 	_path.append(site.global_position + side * r)
 
@@ -2622,7 +2625,6 @@ func _build_step(delta: float) -> void:
 	var to := _site.global_position - global_position
 	rotation.y = atan2(to.x, to.z)
 	_gather_t += delta
-	rotation.z = sin(_gather_t * 11.0) * 0.1   # hämmern
 	f.site_work(_site, delta * efficiency() * skill_factor("bauen") * f.tool_speed())
 	train("bauen", delta)
 
@@ -2724,8 +2726,33 @@ func _fig_step(delta: float) -> void:
 			fig.attach(g[1], m)
 		_last_pos = global_position
 	fig.skin_mat.albedo_color = Color(1, 0.6, 0.55) if _flash > 0.0 else Figur.SKIN
+	var w := _work_anim()
+	fig.work(w[0], w[1])
 	fig.update(global_position.distance_to(_last_pos) / maxf(delta, 0.001))
 	_last_pos = global_position
+
+
+## 50. Chat (Max: Arbeiter sieht man am Gebäude arbeiten): welche Arbeits-Animation gerade läuft [Animation, Werkzeug].
+func _work_anim() -> Array:
+	if on_break or _fleeing:
+		return ["", ""]
+	match state:
+		State.HOME:
+			if _at_work_place() and _work_time() and job.built and not job.resting:
+				return BuildingDefs.WORK_ANIM[job.kind]
+		State.WORK:
+			if _gather_t > 0.0:
+				return {"wood": ["TreeChopping", "axt"], "stone": ["TreeChopping", "hacke"]}.get(wk(), ["Farm_Harvest", ""])
+		State.BUILD:
+			if _gather_t > 0.0 and _path.is_empty():
+				return ["Fixing_Kneeling", "hammer"]
+	return ["", ""]
+
+
+## Steht er an seinem Arbeitsplatz am Gebäude?
+func _at_work_place() -> bool:
+	return job != null and is_instance_valid(job) and BuildingDefs.WORK_ANIM.has(job.kind) \
+			and not BuildingDefs.is_outside_kind(job.kind) and Vector2(_target.x - global_position.x, _target.z - global_position.z).length() < 0.3
 
 
 func _build_wgear_meshes() -> void:

@@ -1,17 +1,42 @@
 # Aschen – Fortschritt
 
-**46. Chat (12.12.): Held steckt nicht mehr fest** (Max steckte im Kräutergarten): Gebäude ab Stufe 2 bekommen einen
-festen Anbau neben dem Grundriss; wurde der fertig, während der Held dort stand, war er eingesperrt (die alte Prüfung
-kannte nur den Grundriss). Jetzt prüft der Held alle 0,5 s, ob er in einem Hindernis steckt, und tritt auf den nächsten
-freien Fleck (`player.unstick`, Ringe zu 0,5 m bis 8 m). Heilt auch festgefahrene Spielstände beim Laden.
-**45. Chat (12.12.): Fenster, Laternen und Feuer leuchten nachts, wenn jemand drin ist** (Max). In 58 Gebäudebildern
-sind die Stellen von Hand markiert (`scripts/look/leuchtstellen.gd`: Fenster, Laternen mit Fußpunkt, Ofen/Esse/Kessel).
-`LookProp.model` legt dazu ein zweites Material an (`look_prop.gdshader`: dunkles Fensterglas bzw. die ganze Laterne
-leuchten warm, `glow` 1,6, schwacher Schein ringsum), ein leuchtendes Laternenglas und je Stelle einen Lichtkreis in der
-Dunkelheit (`Lights.glows`, Art Laterne, nur Bild – Gegner und Sicht merken nichts). `day_night.gd` schaltet alle 0,5 s:
-an, wenn Nacht-Anteil > 0,35 und ein Bewohner im Umkreis (Modellgröße + 1,5 m) stillsteht (arbeitet, betet, schläft
-vor seinem Haus); Vorbeigehende zählen nicht. Da Werkstätten nach Feierabend leer sind, leuchten nachts vor allem Wohnhäuser,
-Kirche, Gasthaus, Wachstube. Neue Bilder brauchen neue Einträge in `leuchtstellen.gd`.
+**50. Chat (13.12.): Arbeiter sieht man am Gebäude arbeiten** (Max): Wer in einem Gebäude arbeitet, steht jetzt an
+einem festen Platz draußen vor der Seite, die zur Kamera zeigt (`building.work_place(i)`: vor der Tür +z bzw. gespiegelt
++x, 0,6 m vor dem Modell-Umriss, nebeneinander versetzt; ist dort ein anderes Gebäude, die andere Kameraseite), schaut
+halb zum Haus und spielt eine Arbeits-Animation mit Werkzeug (`building.WORK_ANIM`): Holzfäller/Mine/Steinbruch hacken
+(Axt/Spitzhacke), Schmiede hämmert, Werkstatt/Zimmerei/Karren knien und hämmern, Gerberei kniet, Rennofen schiebt
+(Blasebalg), Küche/Bäckerei/Köhlerei arbeiten am Tisch, Lager/Brauerei an der Kiste, Kirche/Heilerstube „Interact“,
+Sammler/Obst/Farm ernten, Kräuter-/Hausgarten und Ställe gießen, Hühner füttern (säen). Draußen in den Zonen hacken
+Holzfäller und Steinbrecher, Sammler ernten; Bauleute knien mit Hammer an der Baustelle (jetzt auf der Kameraseite).
+Das alte Wackeln (`rotation.z`) beim Sammeln/Bauen ist ersetzt. Animationen aus Max' Quaternius UAL 1+2 (CC0):
+`arbeit.glb` (neu) und `bewegung.glb` (um 4 ergänzt, beide mit `gltf-transform resample` verkleinert), in `Figur.work()`
+als Blend über Stehen/Gehen; Werkzeug aus Kisten an `hand_r`, nur sichtbar beim Arbeiten. Fenster-Licht nachts bleibt:
+der Arbeitsplatz liegt im Umkreis, der als „drin“ zählt. Noch offen: Tragen-Animation (`Walk_Carry`), Sitzen beim Essen.
+**49. Chat (13.12.): Dorf größer** (Max: keine Bauplätze mehr): das Lager hinter der Klippe reicht jetzt bis x = ±66
+(vorher ±48) und 30 m weiter nach Süden (Südrand z = 76, vorher 46); Baugebiet `fortress.BUILD_MIN/MAX` (-64, -10) …
+(64, 74), etwa doppelt so viele Waben. Der Hain mit Pilzstellen ist mit an den neuen Südrand gerückt (gleiche Bäume,
+nur 30 m versetzt), der Bach fließt bis zum neuen Rand, der Boden ist so breit wie das Lager. Die Klippe bleibt.
+Alte Spielstände laden weiter: Gebäude bleiben, wo sie sind; Trampelpfade werden auf das größere Raster umgerechnet
+(`paths.load_data`, speichert jetzt auch die Ecke x0/z0).
+**48. Chat (12.12.): Tor-Vorlage für Midjourney** (Max): `tools/look/modelle_3d.gd` baut jetzt auch das Tor in der
+Klippe mit Schützensteg (`tor`, `tor_2` … `tor_4` = Holztor, Bohlentor, Beschlagenes Tor, Eisentor; der Steg wächst mit:
+Geländer → Brustwehr → Schilde, Geländer hinten, Pfeilfass → Zinnen, Schutzdach, Kohlebecken). Links die Westwand der
+Schlucht als Basalt, nur als Hilfe beim Übermalen. Alle 4 Stufen auf einem Blatt 2×2 (`look/tor/tor_stufen.png`,
+1600×1600, je Feld 800 px, Reihenfolge links oben 1, rechts oben 2, links unten 3, rechts unten 4), Einzelbilder daneben.
+Projektion: Bildbreite 13 m, Anker (0.533, 0.808). **Max' Bild ist eingebaut:** `gate.gd` zeigt je Stufe das Modell
+`3d/tor[_N]` (Tor + Steg + Leiter), zerbrochen `tor[_N]_offen` (ohne Flügel, die alten dunklen Flügel liegen am Boden);
+Treffer lassen es kurz hell aufblitzen. `gate_nest.gd` hat keine eigenen Klötze mehr. Den Fels links braucht das Spiel
+nicht (Max' Frage): er ist aus Modell und Bild entfernt (Bild-Alpha mit dem Modell-Umriss maskiert), die Klippe bleibt
+der Basalt-Shader. `freistellen.py` schneidet Blätter jetzt auch in Zeilen (`tor_stufen=tor,tor_2/tor_3,tor_4`).
+Lücke: Die rechte Klippe verdeckt im Spiel einen Teil des Tors (wie vorher).
+**47. Chat (12.12.): Knöpfe und Menüs im Diablo-Look** (Max' Midjourney-Bilder, Originale `docs/konzept/ki/ui/`):
+`python3 tools/ui/zuschneiden.py` schneidet `knoepfe.png` (4 Zustände untereinander: normal, gedrückt, gesperrt, hover)
+zu 9-Slice-Bildern (`assets/ui/knopf_<zustand>.png`, 56 px hoch, Ecken 30 px, Mitte nahtlos) und `skillarten.png` (2×2)
+zu runden Rahmen `skill_<art>.png` (Angriff, Modifikator, Aura, Segen). Alles läuft über `UiStyle.box()` (Zustand
+von selbst: weißer Rahmen ab 3 px = gedrückt, grau = gesperrt; „hover“ ausdrücklich). Skill-Leiste: runde Rahmen je
+Art, Cast-Fortschritt als Bogen. Runder Knopf (Dash, Angriff): `tools/ui/rahmen.py` → `knopf_rund.png`. Überschriften
+ab Größe 30 in Cinzel (OFL). Vorlagen + Prompts für Midjourney im Projektordner `look/menues/midjourney/`.
+Noch offen: Skillart-Rahmen auch in Leisten-Menü/Karten, Titelband hinter Überschriften (Vorlage 4), Max' Test.
 **44. Chat (12.12.): Speichern jeden Morgen** (Max): zu Beginn der Arbeitszeit (die Belagerung ist dann vorbei)
 speichert das Spiel und meldet „Spielstand gespeichert“ (`save_game.morning_save`, aufgerufen aus `fortress._clock_step`).
 Das Speichern alle 20 s und beim Verlassen des Tabs bleibt. Stand liegt im Browser (user:// = IndexedDB), geht also

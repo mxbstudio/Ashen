@@ -129,7 +129,7 @@ func _refresh(key: String) -> void:
 		var col := ON if i == Sfx.picked(key) else OFF
 		var b: Button = buttons[i]
 		b.add_theme_stylebox_override("normal", UiStyle.box(Color(col, 0.55 if col == ON else 0.25), Color(col, 0.9), 3 if col == ON else 2))
-		b.add_theme_stylebox_override("hover", UiStyle.box(Color(col, 0.6), Color(col, 1.0), 3 if col == ON else 2))
+		b.add_theme_stylebox_override("hover", UiStyle.box(Color(col, 0.6), Color(col, 1.0), 3 if col == ON else 2, "hover"))
 	if _gain_labels.has(key):
 		_gain_labels[key].text = "%+d dB" % roundi(Sfx.gain(key))
 

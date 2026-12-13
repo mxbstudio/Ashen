@@ -18,6 +18,9 @@ const SKILLS := {
 	"ember": ["OverhandThrow", 0.38], "seeds": ["OverhandThrow", 0.38], "hook": ["Melee_Hook", 0.25],
 	"support": ["Spell_Simple_Enter", 0.33],
 }
+## 50. Chat (Max: Arbeiter sieht man am Gebäude arbeiten): Arbeits-Animationen (UAL 1+2, arbeit.glb und bewegung.glb).
+const WORK := ["TreeChopping", "Farm_Harvest", "Farm_PlantSeed", "Farm_Watering", "Chest_Open", "Fixing_Kneeling",
+		"Interact", "PickUp_Table", "Push"]
 const SKIN := Color(0.62, 0.48, 0.38)
 const UPPER := ["spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l",
 		"hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
@@ -30,6 +33,9 @@ var _act: AnimationNodeAnimation
 var _sickle_b := false             # Sichel wechselt zwischen Hieb A und B
 var _att := {}                     # Knochen → BoneAttachment3D
 var skin_mat: StandardMaterial3D   # Haut der Bauern (Kopf, Unterarme), blinkt bei Treffern
+var _work := ""                    # laufende Arbeits-Animation ("" = keine)
+var _tools := {}                   # Werkzeug in der rechten Hand: Name → Knoten (beim ersten Mal gebaut)
+var _tool := ""
 static var _bare: ArrayMesh        # nur Kopf und Unterarme der Puppe (einmal gebaut, für alle Bauern)
 
 
@@ -41,15 +47,18 @@ static func make(parent: Node3D, outfit := "ranger") -> Figur:
 	f.anim = f.root.find_children("*", "AnimationPlayer", true, false)[0]
 	f.skeleton = f.root.find_children("*", "Skeleton3D", true, false)[0]
 	var lib := f.anim.get_animation_library("")
-	var more := (load("res://assets/look/figur/bewegung.glb") as PackedScene).instantiate()
-	var ap: AnimationPlayer = more.find_children("*", "AnimationPlayer", true, false)[0]
-	for n in ap.get_animation_list():
-		var a := ap.get_animation(n).duplicate() as Animation
-		for i in a.get_track_count():   # „Armature/root/pelvis/…/hand_r“ → „Armature/Skeleton3D:hand_r“
-			var path := str(a.track_get_path(i))
-			a.track_set_path(i, NodePath("Armature/Skeleton3D:" + path.get_slice("/", path.get_slice_count("/") - 1)))
-		lib.add_animation(n, a)
-	more.free()
+	for file in ["bewegung", "arbeit"]:
+		var more := (load("res://assets/look/figur/%s.glb" % file) as PackedScene).instantiate()
+		var ap: AnimationPlayer = more.find_children("*", "AnimationPlayer", true, false)[0]
+		for n in ap.get_animation_list():
+			var a := ap.get_animation(n).duplicate() as Animation
+			for i in a.get_track_count():   # „Armature/root/pelvis/…/hand_r“ → „Armature/Skeleton3D:hand_r“
+				var path := str(a.track_get_path(i))
+				a.track_set_path(i, NodePath("Armature/Skeleton3D:" + path.get_slice("/", path.get_slice_count("/") - 1)))
+			if WORK.has(n):
+				a.loop_mode = Animation.LOOP_LINEAR   # Arbeit wiederholt sich
+			lib.add_animation(n, a)
+		more.free()
 	f._build_tree("Idle_Lantern" if outfit == "ranger" else "Idle")   # Held hält die Laterne
 	if outfit == "ranger":
 		f._look()
@@ -168,6 +177,10 @@ func _build_tree(idle: String) -> void:
 	loco.max_space = 4.0
 	bt.add_node("loco", loco)
 	bt.add_node("loco_speed", AnimationNodeTimeScale.new())
+	var work := AnimationNodeAnimation.new()
+	work.animation = "TreeChopping"
+	bt.add_node("work", work)
+	bt.add_node("busy", AnimationNodeBlend2.new())   # 0 = Stehen/Gehen, 1 = Arbeit
 	_act = AnimationNodeAnimation.new()
 	_act.animation = "Sword_Regular_A"
 	bt.add_node("act", _act)
@@ -180,7 +193,9 @@ func _build_tree(idle: String) -> void:
 	bt.add_node("shot", shot)
 	bt.connect_node("loco_speed", 0, "loco")
 	bt.connect_node("act_speed", 0, "act")
-	bt.connect_node("shot", 0, "loco_speed")
+	bt.connect_node("busy", 0, "loco_speed")
+	bt.connect_node("busy", 1, "work")
+	bt.connect_node("shot", 0, "busy")
 	bt.connect_node("shot", 1, "act_speed")
 	bt.connect_node("output", 0, "shot")
 	tree = AnimationTree.new()
@@ -195,6 +210,44 @@ func update(speed: float) -> void:
 	tree.set("parameters/loco/blend_position", minf(speed, 4.0))
 	tree.set("parameters/loco_speed/scale", maxf(speed / 4.0, 1.0))
 	tree.set("parameters/shot/filter_enabled", speed > 0.5)   # beim Laufen schlägt nur der Oberkörper
+	var b: float = move_toward(tree.get("parameters/busy/blend_amount"), 1.0 if _work != "" and speed < 0.3 else 0.0, 0.08)
+	tree.set("parameters/busy/blend_amount", b)
+	for t in _tools:   # Werkzeug nur beim Arbeiten in der Hand
+		_tools[t].visible = t == _tool and b > 0.5
+
+
+## Arbeiten: Animation aus WORK (läuft im Stand in Schleife), dazu Werkzeug in der Hand ("axt", "hammer", "hacke").
+## work("") = aufhören.
+func work(name: String, tool := "") -> void:
+	if name != _work:
+		_work = name
+		if name != "":
+			(tree.tree_root as AnimationNodeBlendTree).get_node("work").animation = name
+	_tool = tool
+	if tool != "" and not _tools.has(tool):
+		_tools[tool] = _make_tool(tool)
+
+
+## Einfaches Werkzeug aus Kisten: Stiel durch die Faust, Kopf oben.
+func _make_tool(tool: String) -> Node3D:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.36, 0.25, 0.16)
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.32, 0.33, 0.35)
+	iron.metallic = 0.6
+	iron.roughness = 0.5
+	var t := Node3D.new()
+	var l := 0.45 if tool == "hammer" else 0.7
+	_box(t, Vector3(0.035, 0.035, l), Vector3(0, 0.06, l / 2.0 - 0.15), 0.0, wood)   # Stiel
+	match tool:
+		"axt":
+			_box(t, Vector3(0.02, 0.16, 0.12), Vector3(0, 0.12, l - 0.2), 0.0, iron)
+		"hammer":
+			_box(t, Vector3(0.07, 0.07, 0.14), Vector3(0, 0.06, l - 0.2), 0.0, iron)
+		"hacke":
+			_box(t, Vector3(0.025, 0.42, 0.04), Vector3(0, 0.06, l - 0.2), 0.0, iron)
+	attach("hand_r", t)
+	return t
 
 
 ## Skill ausholen: die Animation läuft so schnell, dass ihr Treffmoment nach `time` Sekunden kommt.

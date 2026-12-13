@@ -230,8 +230,7 @@ func _draw() -> void:
 			a = 0.45 if m == "Aus" else 0.6
 			col = {"Normal": Color(0.95, 0.8, 0.45, a), "Dauer": Color(1.0, 0.45, 0.3, a), "Aus": Color(0.6, 0.6, 0.6, a)}[m]
 			label = "Angriff\n" + m
-		draw_circle(c, br, Color(col, a * 0.5))
-		draw_arc(c, br, 0, TAU, 48, col, 3.0)
+		UiStyle.draw_knob(self, c, br, col)
 		var fs := 30 if action == "dash" else 24
 		var ts := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 		if action == "auto" or (action == "ult" and label.contains("\n")):
