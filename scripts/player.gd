@@ -38,7 +38,6 @@ var protect_timer := 0.0           # > 0: unverwundbar (nach dem Wiedererscheine
 var carry := {"wood": 0, "food": 0, "stone": 0}   # Inhalt der Trage
 var _gather_t := 0.0
 var _full_warned := false
-var _step_t := 0.0                 # 21. Chat: Takt der Schritt-Klänge
 var on_tower: Node3D = null        # Wachturm, auf dem er gerade steht (oder null)
 # --- Rüstung (Wunsch Max, 2.12.) – im Spielstand. 28. Chat: Talentbaum entfernt ---
 var gear := {}                     # Ausrüstung: Platz ("kopf", "torso" …) -> true, wenn das Teil angelegt ist (gear_data.gd)
@@ -633,13 +632,8 @@ func _physics_process(delta: float) -> void:
 		unstick()
 	# Schritte (21. Chat)
 	var spd := Vector2(velocity.x, velocity.z).length()
-	if spd > 0.8 and _dash_time <= 0.0:
-		_step_t -= delta * spd / Config.player_speed
-		if _step_t <= 0.0:
-			_step_t = 0.38
-			Sfx.play("step", 0.0, 0.15)
-	else:
-		_step_t = 0.0
+	if spd > 0.8 and _dash_time <= 0.0 and fig and fig.foot_down():   # 54. Chat: Klang beim Aufsetzen des Fußes
+		Sfx.play("step", 0.0, 0.15)
 
 	# Figur in Blickrichtung drehen
 	var target_angle := atan2(facing.x, facing.z)

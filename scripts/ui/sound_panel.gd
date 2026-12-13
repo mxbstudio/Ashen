@@ -75,7 +75,8 @@ func _process(_delta: float) -> void:
 		var vp := get_viewport_rect().size
 		_menu_button.size = _menu_button.custom_minimum_size
 		# links neben „Werte“ (oben rechts)
-		_menu_button.position = Vector2(UiStyle.column(vp).end.x - _menu_button.size.x * 2.0 - 12.0, 1.0)
+		_menu_button.position = Vector2(UiStyle.column(vp).end.x - _menu_button.size.x * 2.0 - 12.0,
+				1.0 + UiStyle.safe_top(get_viewport()))
 		var show := not get_tree().paused
 		if _menu_button.visible != show:
 			_menu_button.visible = show

@@ -37,6 +37,7 @@ var skin_mat: StandardMaterial3D   # Haut der Bauern (Kopf, Unterarme), blinkt b
 var _work := ""                    # laufende Arbeits-Animation ("" = keine)
 var _tools := {}                   # Werkzeug in der rechten Hand: Name → Knoten (beim ersten Mal gebaut)
 var _tool := ""
+var _lifted := {}                  # Fuß-Knochen → gerade angehoben (für foot_down)
 var _sip_at := 0                   # sitzt am Tisch: ab und zu ein Bissen/Schluck (Consume, nur Oberkörper)
 static var _bare: ArrayMesh        # nur Kopf und Unterarme der Puppe (einmal gebaut, für alle Bauern)
 
@@ -224,6 +225,20 @@ func update(speed: float) -> void:
 	tree.set("parameters/busy/blend_amount", b)
 	for t in _tools:   # Werkzeug nur beim Arbeiten in der Hand
 		_tools[t].visible = t == _tool and b > 0.5
+
+
+## 54. Chat (Max: Schritt-Klang passte nicht zu den Schritten): true im Bild, in dem ein Fuß aufsetzt –
+## sein Knöchel sinkt unter 0,17 m, nachdem er über 0,25 m war (Walk und Jog gemessen: Boden ~0,1, Schwung 0,35–0,5).
+func foot_down() -> bool:
+	var down := false
+	for b in ["foot_l", "foot_r"]:
+		var y := skeleton.get_bone_global_pose(skeleton.find_bone(b)).origin.y
+		if y > 0.25:
+			_lifted[b] = true
+		elif y < 0.17 and _lifted.get(b, false):
+			_lifted[b] = false
+			down = true
+	return down
 
 
 ## Arbeiten: Animation aus WORK (läuft im Stand in Schleife), dazu Werkzeug in der Hand ("axt", "hammer", "hacke").

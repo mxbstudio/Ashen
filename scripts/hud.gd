@@ -22,7 +22,7 @@ const TOPBAR_GOODS := ["holz", "bretter", "stein", "nahrung", "getreide", "eisen
 ## Nur die wichtigsten Rohstoffe (TOPBAR_GOODS, ab ihrer Ausbaustufe), Essbares zusammen als „Nahrung“. Alles andere: Lager-Menü.
 func _draw_resource_bar(font: Font) -> float:
 	if fortress == null:
-		return TOPBAR_Y
+		return TOPBAR_Y + UiStyle.safe_top(get_viewport())
 	var items := []
 	# Bewohner (dreizehnter Chat): Anzahl / Platz, das Feld in der Farbe der Stimmung
 	var shown_res: int = fortress.residents.size()
@@ -53,7 +53,7 @@ func _draw_resource_bar(font: Font) -> float:
 			row_w.append(0.0)
 		rows[-1].append(i)
 		row_w[-1] += widths[i]
-	var y := TOPBAR_Y
+	var y := TOPBAR_Y + UiStyle.safe_top(get_viewport())
 	for r in rows.size():
 		var x: float = (size.x - row_w[r]) / 2.0
 		draw_style_box(UiStyle.box(Color(0, 0, 0, 0.45)), Rect2(x - 12.0, y - 7.0, row_w[r] + 16.0, box + 14.0))

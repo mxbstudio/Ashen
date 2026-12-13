@@ -92,11 +92,29 @@ static func column(vp: Vector2) -> Rect2:
 	return Rect2((vp.x - w) / 2.0, 0.0, w, vp.y)
 
 
+## 54. Chat (Max, Handy-App: Kamera-Loch oben und runde Ecken schneiden Text ab): so weit rückt alles nach unten,
+## was am oberen Rand steht (in Spiel-Einheiten). Android: Höhe des Kamera-Ausschnitts laut Gerät (sichere Fläche),
+## mindestens 24 für die runden Ecken. Browser/PC: 0 – der Browser hält die Seite selbst aus diesen Bereichen heraus.
+static func safe_top(vp: Viewport) -> float:
+	if not OS.has_feature("android"):
+		return 0.0
+	var win := DisplayServer.window_get_size()
+	if win.y <= 0:
+		return 0.0
+	var px := DisplayServer.get_display_safe_area().position.y - DisplayServer.window_get_position().y
+	return maxf(px * vp.get_visible_rect().size.y / win.y, 24.0)
+
+
 ## Vollbild-Menü auf die Spalte begrenzen: linker/rechter Abstand = Rand der Spalte + margin.
+## Oben verankerte Teile rücken zusätzlich unter das Kamera-Loch (safe_top).
 static func fit_column(ctrl: Control, margin: float) -> void:
 	var col := column(ctrl.get_viewport_rect().size)
 	ctrl.offset_left = col.position.x + margin
 	ctrl.offset_right = -(col.position.x + margin)
+	if ctrl.anchor_top == 0.0:
+		if not ctrl.has_meta("top0"):
+			ctrl.set_meta("top0", ctrl.offset_top)
+		ctrl.offset_top = ctrl.get_meta("top0") + safe_top(ctrl.get_viewport())
 
 
 ## Menü-Inhalt dauerhaft auf die Spalte begrenzen (wird laufend angepasst, auch bei Größenänderung).

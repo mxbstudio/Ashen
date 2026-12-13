@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**54. Chat (13.12.): Handy-Rand und Schritte** (Max, App): Kamera-Loch und runde Ecken schnitten oben Text ab →
+`UiStyle.safe_top()` (nur Android: Höhe des Kamera-Ausschnitts aus `get_display_safe_area`, mind. 24) rückt
+Build-Zeile, Rohstoff-Leiste, „Klänge“/„Werte“ und oben verankerte Menü-Inhalte (`fit_column`) nach unten; Browser
+unverändert. **Schritt-Klang beim Aufsetzen des Fußes** statt festem Takt: `Figur.foot_down()` (Knöchel sinkt unter
+0,17 m, nachdem er über 0,25 m war; gemessen an Walk/Jog).
 **53. Chat (13.12.): Kürzere Ladezeiten** (Max): Spieldaten (pck) 49 → 21 MB: alle Bilder unter `assets/look` und
 `look/figur` verlustbehaftet (WebP 0,8 statt verlustfrei; neue Bilder automatisch über `[importer_defaults]` in
 project.godot), die 91 Gebäude-Meshes `assets/look/3d/*.res` komprimiert gespeichert (13,3 → 3,1 MB;
