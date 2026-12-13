@@ -6,3 +6,4 @@
 # Testskripte von Claude (bewusst nicht im Git)
 /tests/
 __pycache__/
+tools/android/*.keystore
