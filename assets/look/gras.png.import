@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/gras.png-b0cce09d4586f7804ab86e7a01adaaeb.cte
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

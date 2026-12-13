@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/bauern_T_Peasant_Normal.png-5788a8dc5e0299370
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

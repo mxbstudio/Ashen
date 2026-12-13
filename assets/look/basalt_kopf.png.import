@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/basalt_kopf.png-9852891ae9bbeea3a4c819eb2a723
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

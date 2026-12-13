@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/boden_erde_nrm.jpg-b1181deffa39a2a2dd4e2fa684
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

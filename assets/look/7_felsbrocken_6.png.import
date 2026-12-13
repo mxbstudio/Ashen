@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/7_felsbrocken_6.png-2d14420ad5c6a01d9859f1954
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -130,7 +130,7 @@ func _initialize() -> void:
 		for i in 10:
 			await process_frame
 		if FileAccess.file_exists("res://assets/look/3d/%s.png" % name):
-			ResourceSaver.save(_r.bake_static_mesh(), "res://assets/look/3d/%s.res" % full)
+			ResourceSaver.save(_r.bake_static_mesh(), "res://assets/look/3d/%s.res" % full, ResourceSaver.FLAG_COMPRESS)
 		root.get_viewport().get_texture().get_image().save_png("/tmp/vorlage_%s.png" % full)
 		print(name, " W ", w, " anchor ", Vector2(0.5 - c.dot(cam.transform.basis.x) / w, 0.5 + c.dot(cam.transform.basis.y) / w))
 		_r.free()
