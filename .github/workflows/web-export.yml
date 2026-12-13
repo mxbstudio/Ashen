@@ -64,8 +64,8 @@ jobs:
           N=${{ github.run_number }}
           mv build/web/index.pck build/web/index-$N.pck
           sed -i -e "s/GODOT_CONFIG = {/GODOT_CONFIG = {\"mainPack\":\"index-$N.pck\",/" \
-            -e "s/\"index.pck\":/\"index-$N.pck\":/" -e "s/__BUILD__/$N/" build/web/index.html
-          # Zwischenspeicher fürs Handy (tools/web/sw.js): Neuladen nach dem Minimieren ohne neuen Download
+            -e "s/\"index.pck\":/\"index-$N.pck\":/" build/web/index.html
+          # tools/web/sw.js räumt den Zwischenspeicher aus Build #368 weg (hing am Handy)
           cp tools/web/sw.js build/web/sw.js
           touch build/web/.nojekyll
 
