@@ -1,5 +1,20 @@
 # Aschen – Fortschritt
 
+**52. Chat (13.12.): Tagesrhythmus und Schichten** (Max): Tag 3 min, Nacht 2 min: Arbeit 165 s, Freizeit 45 s (15 s
+in der Dämmerung, 30 s im Dunkeln), Nachtruhe 90 s; es dunkelt ab Feierabend über 30 s (`Config.dusk_share`). **Jeder
+hat seinen Tagesablauf** (`resident.shift()`, an `fortress.phase(shift)`): fängt bis zu 15 s früher/später an und hört
+entsprechend auf (`shift_spread`, gespeichert als `shift`), Bäcker 20 s früher (`baker_early`). Gebäude arbeiten nur mit
+denen, die gerade Arbeitszeit haben (`resident.on_shift()`). **Nachtschicht** (`building.needs_night_shift`): Wirtshaus,
+Wachstube, Köhlerei – ab 2 Arbeitern arbeitet der zuletzt eingeteilte um `night_shift_offset` = 135 s verschoben (2:15–5:00,
+Freizeit morgens, Schlaf mittags); die Nachtwache der Wachstube patrouilliert nicht, sondern steht mit Fackel innen am
+Tor (`fortress.NIGHTWATCH_POS`, Animation `Idle_Torch`). Menü: „Frühaufsteher/Langschläfer/Nachtschicht“.
+**Gasthaus heißt jetzt Wirtshaus.** Gäste **setzen sich an die gemalten Tische** (`leuchtstellen.gd` SEATS: Bodenpunkte
+Sitz/Tisch in kochstelle_2/_3, `LookProp` legt sie an, `building.take_seat`), sitzen (`Sitting_Idle`) und essen/trinken
+mit dem Oberkörper (`Consume`); volle Tische = im Stehen. **Nur einer arbeitet draußen**, die anderen gehen hinein
+(`building.inside_work`, unsichtbar, Fenster leuchtet nachts); Felder/Gärten/Ställe alle draußen. Werkzeuge runder/geformt,
+Fackel leuchtet. Animationen neu: `bewegung.glb` + Sitting_Idle, Idle_Torch; `arbeit.glb` + Consume (`figur_kuerzen.py … ohne_mesh`).
+Verworfen: 3D-Requisiten (Amboss, Werkbank) vor den gemalten Häusern – wirkten wie Klötze neben dem Bild.
+Nächster Schritt (Vorschlag): Arbeitsplätze im Bild markieren wie die Sitzplätze (Arbeiter steht am gemalten Amboss usw.).
 **51. Chat (13.12.): Bewohner-Übersicht schlanker** (Max): Bewohner zu Zonen draußen schicken ist gestrichen (Menü-
 Abschnitt „Hain und Zonen draußen“, `fortress.zone_jobs`/`change_zone_job`, `resident.zone_key`; alte Spielstände laden,
 der Eintrag wird ignoriert). In Zonen gehen nur noch selbstständige Helfer und die Hütten-Arbeiter. Die Liste aller

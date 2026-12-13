@@ -54,7 +54,7 @@ func _process(_delta: float) -> void:
 			var nl: int = _target.level + 1
 			var goal := "Stufe %d" % nl
 			if _target.kind == "kitchen":
-				goal = "Gasthaus" if nl == 2 else "Gasthaus Stufe %d" % (nl - 1)
+				goal = "Wirtshaus" if nl == 2 else "Wirtshaus Stufe %d" % (nl - 1)
 			if _target.kind == "workshop":
 				goal = "Schmiede" if nl == 2 else "Schmiede Stufe %d" % (nl - 1)
 			if _target.kind == "bakery" and nl == 2:

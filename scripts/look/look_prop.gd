@@ -8,6 +8,7 @@ static var CAM := Basis.from_euler(Vector3(deg_to_rad(-35.264), deg_to_rad(45.0)
 static var _mats := {}
 static var _tri := {}                 # Mesh -> TriangleMesh (Leuchtstellen aufs Modell legen)
 const SPOTS := preload("res://scripts/look/leuchtstellen.gd").SPOTS
+const SEATS := preload("res://scripts/look/leuchtstellen.gd").SEATS
 
 
 ## w = Bildbreite in Metern. flip spiegelt das Bild, tint tönt es (Erzader, Fachwerk). shadow = Schatten am Boden.
@@ -96,6 +97,16 @@ static func model(file: String, mesh: Mesh, w: float, anchor: Vector2, flip := f
 	mi.material_override = m
 	root.add_child(mi)
 	_add_spots(root, m, key, mesh, w, anchor, SPOTS.get(file.get_file(), []))
+	var seats := []   # 52. Chat: Sitzplätze [Punkt am Sitz, Punkt am Tisch] (gedreht mit root)
+	for st in SEATS.get(file.get_file(), []):
+		var pair := []
+		for k in [0, 2]:
+			var n := Node3D.new()
+			n.position = _ground(Vector2(st[k], st[k + 1]), w, anchor)
+			root.add_child(n)
+			pair.append(n)
+		seats.append(pair)
+	root.set_meta("seats", seats)
 	var pm: ShaderMaterial = _mats.get(key + "|p")
 	if pm == null:   # Boden ums Modell: weich auslaufend + Kontaktschatten (look_plate)
 		pm = ShaderMaterial.new()
@@ -153,7 +164,7 @@ static func _add_spots(root: Node3D, m: ShaderMaterial, key: String, mesh: Mesh,
 		var on_plane := CAM.x * (px.x / 1024.0 - anchor.x) * w - CAM.y * (px.y / 1024.0 - anchor.y) * w
 		var p: Vector3
 		if sp[0] == "l":   # Laterne: Fußpunkt auf dem Boden
-			p = on_plane - CAM.z * (on_plane.y / CAM.z.y)
+			p = _ground(px, w, anchor)
 		else:              # Fenster/Feuer: wo der Blick das Modell trifft, etwas davor
 			var hit := tri.intersect_ray(on_plane + CAM.z * 50.0, -CAM.z)
 			if hit.is_empty():
@@ -176,6 +187,12 @@ static func _add_spots(root: Node3D, m: ShaderMaterial, key: String, mesh: Mesh,
 	root.set_meta("lit_mats", [m, lit])
 	root.set_meta("glows", glows)
 	root.set_meta("lit_r", maxf(bb.size.x, bb.size.z) * 0.5 + 1.5)
+
+
+## Bildpunkt (1024 px) → Punkt auf dem Boden (ungespiegelt).
+static func _ground(px: Vector2, w: float, anchor: Vector2) -> Vector3:
+	var on_plane := CAM.x * (px.x / 1024.0 - anchor.x) * w - CAM.y * (px.y / 1024.0 - anchor.y) * w
+	return on_plane - CAM.z * (on_plane.y / CAM.z.y)
 
 
 ## Leuchtstellen an/aus (day_night.gd: dunkel und jemand drin).

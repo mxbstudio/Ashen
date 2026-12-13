@@ -67,7 +67,7 @@ const NAMES := {"farm": "Farm", "garden": "Hausgarten", "house": "Wohnhäuser",
 		"kitchen": "Kochstelle", "woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte",
 		"storehouse": "Vorratslager", "scrapyard": "Trümmerhof",
 		"cattle": "Rinderstall", "pigsty": "Schweinestall", "henhouse": "Hühnerstall", "sheepfold": "Schafstall",
-		"mushroom": "Pilzkeller", "workshop": "Werkstatt", "carts": "Karrenschuppen", "tavern": "Gasthaus",
+		"mushroom": "Pilzkeller", "workshop": "Werkstatt", "carts": "Karrenschuppen", "tavern": "Wirtshaus",
 		"bakery": "Bäckerei", "brewery": "Brauerei", "sawmill": "Zimmerei", "charcoal": "Köhlerei", "mine": "Eisenmine",
 		"smelter": "Rennofen", "smithy": "Schmiede",
 		"quarry": "Steinbruch", "tannery": "Gerberei", "church": "Kirche",
@@ -247,7 +247,7 @@ static func recipe_text(k: String) -> String:
 
 func display_name() -> String:
 	if is_inn():
-		return "Gasthaus"
+		return "Wirtshaus"
 	if has_forge():
 		return "Schmiede"
 	if has_mill():
@@ -264,13 +264,19 @@ func replants() -> bool:
 	return built and level >= 3 and (kind == "woodcutter" or kind == "gatherer")
 
 
-## Gasthaus = verbesserte Kochstelle (ab Stufe 2 der Kochstelle, Wunsch Max). Es wird weiter Brei gekocht,
-## und die Bewohner essen hier (sättigt mehr, hebt die Stimmung – wie das alte Gasthaus).
+## Wirtshaus = verbesserte Kochstelle (ab Stufe 2 der Kochstelle, Wunsch Max). Es wird weiter Brei gekocht,
+## und die Bewohner essen hier (sättigt mehr, hebt die Stimmung – wie das alte Wirtshaus).
 func is_inn() -> bool:
 	return kind == "kitchen" and level >= 2
 
 
-## Stufe des Gasthauses (Kochstelle Stufe 2 = Gasthaus Stufe 1).
+## 52. Chat (Max): Hier muss nachts jemand da sein (Wirtshaus, Wachstube am Tor, Meiler der Köhlerei) – ab 2 Arbeitern
+## übernimmt einer die Nachtschicht (resident.night_shift).
+func needs_night_shift() -> bool:
+	return is_inn() or kind == "guardhouse" or kind == "charcoal"
+
+
+## Stufe des Wirtshauses (Kochstelle Stufe 2 = Wirtshaus Stufe 1).
 func inn_level() -> int:
 	return level - 1 if is_inn() else 0
 
@@ -803,7 +809,7 @@ func description(l := 1) -> String:
 		"garden": return "%s, je 1 Gemüse alle %d s (ohne Saatgut)" % [_places(l), int(Config.garden_seconds)]
 		"kitchen":
 			if l >= 2:
-				return "Gasthaus: %s kochen Brei, Bewohner essen hier – 1 Nahrung sättigt +%d %%, Stimmung +%d" % [
+				return "Wirtshaus: %s kochen Brei, Bewohner essen hier – 1 Nahrung sättigt +%d %%, Stimmung +%d" % [
 						_places(l), roundi(Config.tavern_satiety_per_level * (l - 1) * 100), roundi(Config.tavern_mood * (l - 1))]
 			return "%s, je 1 Brei alle %d s aus 1 Getreide (Getreide ist roh nicht essbar)" % [_places(l), int(Config.kitchen_seconds)]
 		"woodcutter":
@@ -1106,7 +1112,7 @@ func improve() -> void:
 	_update_label()
 
 
-## Das Gebäude (neu) aufbauen: Haupthaus, was die Stufe mitbringt (Gasthaus, Schmiede, Mühle) und die Ausstattung der
+## Das Gebäude (neu) aufbauen: Haupthaus, was die Stufe mitbringt (Wirtshaus, Schmiede, Mühle) und die Ausstattung der
 ## Wabe (34. Chat, Max: „die Gebäude sollen die Wabe mit ihren Stufen immer weiter ausfüllen und schön machen“).
 func _build_house() -> void:
 	_plot.visible = false
@@ -1125,6 +1131,7 @@ func _build_house() -> void:
 	_build_deco()
 	if LOOK_3D.has(kind):
 		_look_model()
+	_build_seats()
 	MeshMerge.merge(_house, _crops + ([_outpost_flame] if _outpost_flame else []))
 
 
@@ -1710,7 +1717,7 @@ const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChoppin
 		"church": ["Interact", ""], "gatherer": ["Farm_Harvest", ""], "orchard": ["Farm_Harvest", ""],
 		"farm": ["Farm_Harvest", ""], "herbgarden": ["Farm_Watering", ""], "garden": ["Farm_Watering", ""],
 		"henhouse": ["Farm_PlantSeed", ""], "cattle": ["Farm_Watering", ""], "pigsty": ["Farm_Watering", ""],
-		"sheepfold": ["Farm_Watering", ""]}
+		"sheepfold": ["Farm_Watering", ""], "guardhouse": ["Idle_Torch", "fackel"]}
 
 
 ## Arbeitsplatz Nr. i draußen vor der Seite, die zur Kamera zeigt (Modell-Vorderseite +z, gespiegelt +x), damit
@@ -1734,8 +1741,47 @@ func work_place(i: int) -> Array:
 		p.x = clampf(p.x, lo.x + 0.5, hi.x + 0.6)
 		p.z = clampf(p.z, lo.y + 0.5, hi.y + 0.6)
 		if f == null or not f.has_method("is_free_ground") or _free_for_work(f, p):
-			return [p, deg_to_rad(135.0) if not front_x else deg_to_rad(-45.0)]   # seitlich zur Kamera, halb zum Haus
-	return [work_spot_front(), 0.0]
+			return [p, deg_to_rad(135.0) if not front_x else deg_to_rad(-45.0),   # seitlich zur Kamera, halb zum Haus
+					Vector3.RIGHT if front_x else Vector3.BACK]                      # [2] = Richtung vom Haus weg
+	return [work_spot_front(), 0.0, Vector3.BACK]
+
+
+var seats: Array = []              # 52. Chat: Wirtshaus – Sitzplätze an den gemalten Tischen [Stelle, Blickwinkel]
+var _seated := {}                  # Platz-Nr. → Bewohner
+
+
+## Wirtshaus: Plätze auf den gemalten Bänken (leuchtstellen.gd SEATS) – Gäste setzen sich zum Essen und Trinken.
+func _build_seats() -> void:
+	seats.clear()
+	_seated.clear()
+	if not is_inn() or not is_instance_valid(look):
+		return
+	for pr in look.get_meta("seats", []):
+		var d: Vector3 = pr[1].global_position - pr[0].global_position
+		seats.append([Vector3(pr[0].global_position.x, 0, pr[0].global_position.z), atan2(d.x, d.z)])
+
+
+## Freien Platz am Tisch nehmen (Nr., −1 = alles voll).
+func take_seat(r: Node3D) -> int:
+	for i in seats.size():
+		var o: Variant = _seated.get(i)
+		if o == null or not is_instance_valid(o) or o == r or o.get("_seat_b") != self:
+			_seated[i] = r
+			return i
+	return -1
+
+
+func free_seat(r: Node3D) -> void:
+	for i in _seated.keys():
+		if _seated[i] == r:
+			_seated.erase(i)
+
+
+## 52. Chat (Max: Arbeitende besser ins Gebäude einbinden): Arbeitet er drinnen (unsichtbar)? Nur der Erste arbeitet
+## draußen vor dem Haus, die anderen gehen durch die Tür hinein; Felder, Gärten und Ställe alle draußen.
+func inside_work(r: Node3D) -> bool:
+	return WORK_ANIM.has(kind) and kind != "guardhouse" and not String(WORK_ANIM[kind][0]).begins_with("Farm_") \
+			and workers.find(r) >= 1
 
 
 func _free_for_work(f: Node3D, p: Vector3) -> bool:
@@ -1772,7 +1818,7 @@ func advance(dt: float) -> Dictionary:
 	var out := _advance(dt)
 	if out.get("made", 0) > 0 or out.get("bows", 0) > 0:
 		for w in workers:   # 24. Chat: etwas hergestellt – wer mitgearbeitet hat, ist ein klein wenig stolz
-			if is_instance_valid(w) and not w.on_break and not w.is_carrying():
+			if is_instance_valid(w) and not w.on_break and not w.is_carrying() and w.on_shift():
 				w.accomplish(Config.pride_work, true)
 	return out
 
@@ -1786,7 +1832,7 @@ func _advance(dt: float) -> Dictionary:
 	for w in workers:
 		if is_outwork(kind) and not (is_instance_valid(w) and w.is_on_watch()):
 			continue   # 22. Chat: draußen zählt nur, wer wirklich draußen am Bach steht
-		if is_instance_valid(w) and not w.is_carrying() and not w.on_break:   # wer trägt oder Pause macht, arbeitet nicht
+		if is_instance_valid(w) and not w.is_carrying() and not w.on_break and w.on_shift():   # wer trägt, Pause oder frei hat, arbeitet nicht
 			work += w.efficiency() * w.skill_factor(cat)
 			w.train(cat, dt * Config.work_share)   # dt läuft in der Arbeitszeit schneller – zurück auf echte Sekunden
 	match kind:

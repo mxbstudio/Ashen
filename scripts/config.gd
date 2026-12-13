@@ -282,7 +282,7 @@ var home_garden_build_time := 20.0 # s Arbeit, bis der Garten angelegt ist
 var home_garden_seconds := 300.0   # s, bis ein Gemüse reif ist (1 am Tag; Balancing 30.11., vorher 150)
 var home_garden_max := 2           # so viel reifes Gemüse hält ein Garten (vorher 3)
 # --- Zuzug (Wunsch Max: mehr Bewohner) ---
-var survivor_inn_bonus := 0.5      # Gasthaus: Überlebende kommen je Stufe um so viel öfter (+50 %)
+var survivor_inn_bonus := 0.5      # Wirtshaus: Überlebende kommen je Stufe um so viel öfter (+50 %)
 var cart_capacity := 15            # so viel passt auf einen Karren
 var cart_speed := 2.2              # m/s mit Karren (etwas langsamer als zu Fuß)
 var cart_job_min := 6             # Karren im Lager (Wunsch Max): ab so viel Ware fährt ein Karren statt eines Trägers
@@ -740,19 +740,24 @@ var madness_night_factor := 1.5    # … und nachts schneller
 var day_length := 300.0            # s – ein Tag: Arbeitszeit, Freizeit, Nachtruhe
 # 33. Chat (Max): 3 min hell, 2 min Nacht – hell bis zur Mitte der Abenddämmerung, dunkel bis zur Mitte der Morgendämmerung
 var work_share := 0.55             # Anteil Arbeitszeit am Tag (165 s; vorher 0,7)
-var free_share := 0.15             # Anteil Freizeit/Abenddämmerung (45 s; vorher 0,2 – der Rest, 75 s, ist Nachtruhe)
+var free_share := 0.15             # Anteil Freizeit (45 s; vorher 0,2 – der Rest, 90 s, ist Nachtruhe)
+# 52. Chat (Max): Tag 3 min, Nacht 2 min – Freizeit 15 s in der Abenddämmerung, 30 s im Dunkeln
+var shift_spread := 15.0           # jeder fängt bis zu so viele s früher oder später an (und hört so viel früher/später auf)
+var baker_early := 20.0            # Bäcker fangen immer so viele s früher an
+var night_shift_offset := 135.0    # Nachtschicht: Arbeit 2:15–5:00 (Dämmerung bis Morgen), Freizeit morgens, Schlaf mittags
+var dusk_share := 0.1              # Abenddämmerung ab Feierabend (30 s, halb dunkel bei 3:00, ganz ab 3:15)
 # Energie (Wunsch Max 30.11.): sinkt im Wachsein, bei 15 % macht der Bewohner Pause, Schlaf füllt sie ganz auf
 var energy_awake_seconds := 180.0  # s Arbeit, bis die Energie von 100 auf 0 sinkt (sinkt nur beim Arbeiten, Kämpfen, Tragen …)
 var energy_break_at := 15.0        # darunter macht er eine Pause …
 var energy_break_until := 60.0     # … bis die Energie wieder so hoch ist
 var energy_break_rate := 2.5       # so viel Energie pro s bringt die Pause (15 → 60 in 18 s)
 var meal_satiety := 34.0           # so viel Sättigung (0–100) bringt 1 Nahrung; verbraucht wird wie früher 1 Nahrung / food_seconds_per_person
-var hungry_below := 25.0           # darunter MUSS gegessen werden – sofort, auch mitten in der Arbeit (Gasthaus, sonst Lager)
+var hungry_below := 25.0           # darunter MUSS gegessen werden – sofort, auch mitten in der Arbeit (Wirtshaus, sonst Lager)
 var starving_below := 25.0         # (gleich wie hungry_below)
 var snack_below := 60.0            # in der Freizeit: Imbiss aus dem eigenen Vorrat, wer darunter ist
-var cost_tavern := 10              # Gasthaus (v0.4)
-var tavern_satiety_per_level := 0.15 # Gasthaus: jede Stufe macht 1 Nahrung 15 % sättigender
-var tavern_mood := 4.0             # Gasthaus: Stimmung + (je Stufe), am Lager dagegen −3
+var cost_tavern := 10              # Wirtshaus (v0.4)
+var tavern_satiety_per_level := 0.15 # Wirtshaus: jede Stufe macht 1 Nahrung 15 % sättigender
+var tavern_mood := 4.0             # Wirtshaus: Stimmung + (je Stufe), am Lager dagegen −3
 var starve_damage := 0.5           # Leben pro s ohne jede Sättigung
 # Schlafqualität (elfter Chat, Werte von Max): so schnell füllt der Schlaf die Energie (1 = in einer Nacht ganz voll)
 var sleep_q_home := 1.0            # eigenes Haus
@@ -765,7 +770,7 @@ var sleep_siege_malus := 0.2       # Belagerung in der Nacht
 var sleep_mood := 20.0             # Stimmung: (Schlafqualität − 0,8) × das (gut geschlafen +4, am Feuer −6)
 # Eigener Antrieb in der Freizeit (elfter Chat): was am meisten fehlt
 var drive_tired := 45.0            # Energie darunter: in der Freizeit früh ins Bett / Nickerchen
-var drive_mood_low := 45.0         # Stimmung darunter: Gesellschaft, Kirche, Gasthaus suchen
+var drive_mood_low := 45.0         # Stimmung darunter: Gesellschaft, Kirche, Wirtshaus suchen
 var drive_social_mood := 3.0       # Stimmung + nach einer Runde am Feuer
 var drive_church_mood := 6.0       # Stimmung + nach einem Kirchgang (Trauer lässt schneller nach)
 var drive_practice := 0.6          # Chance, in der Freizeit zu üben (Fleißige +0,25, Ängstliche −0,2)

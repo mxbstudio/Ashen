@@ -61,3 +61,11 @@ const SPOTS := {
 	"werkstatt_3": [["o", 256, 493, 311, 549], ["l", 349, 750, 376, 799, 385, 896]],
 	"zimmerei_3": [["l", 340, 731, 372, 792, 390, 889]],
 }
+
+
+## 52. Chat (Max: Gäste setzen sich an die Tische): Sitzplätze auf den gemalten Bänken, je [Bodenpunkt unter dem Sitz
+## x, y, Bodenpunkt unter der Tischmitte x, y] im Bild. LookProp.model legt sie als Punkte an, das Wirtshaus liest sie.
+const SEATS := {
+	"kochstelle_2": [[163, 772, 228, 728], [210, 795, 268, 748], [335, 868, 398, 832], [383, 892, 440, 852]],
+	"kochstelle_3": [[163, 772, 228, 728], [210, 795, 268, 748], [335, 868, 398, 832], [383, 892, 440, 852]],
+}

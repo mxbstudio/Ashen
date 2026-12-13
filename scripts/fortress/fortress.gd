@@ -516,7 +516,7 @@ func _hover_step() -> void:
 func advance(dt: float) -> void:
 	if _fire_dead:
 		return
-	# Gebäude produzieren – nur in der Arbeitszeit
+	# Gebäude produzieren – nur wer gerade Arbeitszeit hat
 	_update_solid()
 	for h in huts:
 		h.grow_garden(dt)                # Gemüse in den eigenen Gärten wächst
@@ -525,9 +525,10 @@ func advance(dt: float) -> void:
 			b.grow(dt)                   # Getreide wächst auch nachts
 		if b.is_stall():
 			b.stall_tick(dt)             # Tiere geben rund um die Uhr
-		if phase() != "work":
+		if not b.workers.any(func(w): return is_instance_valid(w) and w.on_shift()):
 			continue
-		# Gebäude arbeiten nur in der Arbeitszeit, dafür entsprechend schneller – pro Tag liefern sie so viel wie früher
+		# Gebäude arbeiten nur, solange jemand Arbeitszeit hat (52. Chat: jeder nach seinem Tagesablauf, Nachtschicht),
+		# dafür entsprechend schneller – pro Tag liefern sie so viel wie früher
 		var bdt: float = dt / Config.work_share * tool_speed()   # ohne Werkzeug arbeitet es sich langsamer
 		var out: Dictionary = b.advance(bdt)   # Hergestelltes liegt am Gebäude, ein Arbeiter bringt es zum Lagerplatz
 		wear_tools(out["made"])
@@ -587,7 +588,7 @@ func advance(dt: float) -> void:
 	if ration_t > 0.0:
 		ration_t -= dt
 	# Überlebende finden das Licht
-	_survivor_acc += dt * (1.0 + Config.survivor_inn_bonus * tavern_level())   # ein Gasthaus spricht sich herum
+	_survivor_acc += dt * (1.0 + Config.survivor_inn_bonus * tavern_level())   # ein Wirtshaus spricht sich herum
 	while _survivor_acc >= Config.survivor_interval:
 		_survivor_acc -= Config.survivor_interval
 		if has_room() and food >= Config.survivor_min_food:   # jetzt auch schon vor den Trupps
@@ -1271,10 +1272,10 @@ func improve_cost_text(b: Node3D) -> String:
 
 
 ## Warum kann dieses Gebäude (noch) nicht verbessert werden? "" = es geht (vom Holz abgesehen).
-## Kochstelle → Gasthaus erst ab Ausbaustufe 2 (Wunsch Max).
+## Kochstelle → Wirtshaus erst ab Ausbaustufe 2 (Wunsch Max).
 func improve_blocker(b: Node3D) -> String:
 	if b.kind == "kitchen" and b.level == 1 and not _has_built("farm"):
-		return "Gasthaus braucht: Farm"
+		return "Wirtshaus braucht: Farm"
 	if b.kind == "bakery" and b.level == 1 and not _has_built("sawmill"):
 		return "Mühle braucht: Zimmerei"
 	if b.kind == "house" and b.level + 1 >= Config.house_fine_level and not _has_built("sawmill"):
@@ -1309,7 +1310,7 @@ func build(b: Node3D) -> void:
 	if b.level == 1:
 		message.emit("%s gebaut (−%d Holz)" % [b.display_name(), c])
 	elif b.kind == "kitchen" and b.level == 2:
-		message.emit("Die Kochstelle ist jetzt ein Gasthaus – hier wird gegessen (−%d Holz)" % c)
+		message.emit("Die Kochstelle ist jetzt ein Wirtshaus – hier wird gegessen (−%d Holz)" % c)
 	elif b.kind == "workshop" and b.level == 2:
 		message.emit("Die Werkstatt ist jetzt eine Schmiede: Werkzeug, Waffen und Rüstung entstehen hier (−%d Holz, %s)" % [
 				c, BuildingScript.cost_text(extra)])
@@ -1347,7 +1348,7 @@ const NATURE_AREAS := [
 ## dem Tor der Lagerplatz (und die Torverstärkung), links Übungsplatz und Gräber (Randwaben).
 ## Dazu der Festring (Max): die sechs Waben rund ums Feuer bleiben frei – die am Tor ist zugleich der Torplatz.
 const CORE_SPOTS := [FIRE_POS, Vector3(9.0, 0, -9.0), Vector3(-9.0, 0, -9.0)]
-## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Gasthaus, Karrenschuppen).
+## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Wirtshaus, Karrenschuppen).
 ## Etappe 6: Stufe 2 – Felder, Scheune (drischt), Kornspeicher, Hausgarten.
 ## Etappe 7: Stufe 3 – Ställe.
 ## Der Hausgarten ist kein eigenes Gebäude mehr (Wunsch Max): jeder Bewohner mit Haus legt sich selbst einen an (hut.gd).
@@ -1922,6 +1923,7 @@ func site_work(b: Node3D, amount: float) -> void:
 
 # --- Tor ausbauen (Etappe 10) ------------------------------------------------------------
 
+const NIGHTWATCH_POS := Vector3(-3.0, 0, -9.5)  # 52. Chat: hier steht die Nachtwache der Wachstube (innen, links neben dem Tor)
 const GATEWORK_POS := Vector3(4.6, 0, -9.0)   # Baustelle der Torverstärkung (innen, rechts neben dem Tor)
 ## Material je neuer Torstufe
 const GATE_COSTS := {2: {"holz": 8, "stein": 6}, 3: {"bretter": 10, "eisen": 4}, 4: {"eisen": 8, "stein": 10, "bretter": 6}}
@@ -2740,9 +2742,10 @@ func defenders() -> Array:
 
 # --- Eigenes Leben (v0.4): Tagesablauf, Bedürfnisse, Häuser, Paare, Kinder -------------
 
-## "work" (Arbeitszeit), "free" (Freizeit) oder "night" (Nachtruhe)
-func phase() -> String:
-	var k := day_time / Config.day_length
+## "work" (Arbeitszeit), "free" (Freizeit) oder "night" (Nachtruhe). shift: eigener Tagesablauf eines Bewohners
+## (resident.shift(), 52. Chat: etwas früher/später, Nachtschicht), sonst der des Dorfs.
+func phase(shift := 0.0) -> String:
+	var k := fposmod(day_time - shift, Config.day_length) / Config.day_length
 	if k < Config.work_share:
 		return "work"
 	if k < Config.work_share + Config.free_share:
@@ -2762,16 +2765,14 @@ func phase_left() -> float:
 
 
 ## Nacht-Anteil (v0.5): 0 = heller Tag, 1 = tiefe Nacht. Weich übergeblendet –
-## Morgendämmerung zu Beginn der Arbeitszeit, Abenddämmerung über die ganze Freizeit, Nachtruhe = volle Nacht.
+## Morgendämmerung zu Beginn der Arbeitszeit, Abenddämmerung über die ersten 30 s der Freizeit (Config.dusk_share).
 func night() -> float:
 	var k := fposmod(day_time + _tick, Config.day_length) / Config.day_length
 	if k < Config.dawn_share:
 		return 1.0 - smoothstep(0.0, Config.dawn_share, k)
 	if k < Config.work_share:
 		return 0.0
-	if k < Config.work_share + Config.free_share:
-		return smoothstep(Config.work_share, Config.work_share + Config.free_share, k)
-	return 1.0
+	return smoothstep(Config.work_share, Config.work_share + Config.dusk_share, k)
 
 
 func phase_name() -> String:
@@ -3177,7 +3178,7 @@ func _make_training_post() -> void:
 
 
 
-# --- Essen: Gasthaus oder Lager (v0.4) ---------------------------------------------------
+# --- Essen: Wirtshaus oder Lager (v0.4) ---------------------------------------------------
 
 func tavern_level() -> int:
 	for b in buildings:
@@ -3186,9 +3187,14 @@ func tavern_level() -> int:
 	return _level_of("tavern")
 
 
-## Wo isst man? Im Gasthaus, sonst am Lager (Vorratslager, ohne das am Feuer). {"pos", "tavern": Stufe}
-func eat_place() -> Dictionary:
+## Wo isst man? Im Wirtshaus, sonst am Lager (Vorratslager, ohne das am Feuer). {"pos", "tavern": Stufe}
+## r: wer essen geht – im Wirtshaus bekommt er einen Platz am Tisch („seat“, „face“), solange einer frei ist.
+func eat_place(r: Node3D = null) -> Dictionary:
 	for b in buildings:
+		if b.is_inn() and r:
+			var i: int = b.take_seat(r)
+			if i >= 0:
+				return {"pos": b.seats[i][0], "tavern": b.inn_level(), "seat": b, "face": b.seats[i][1]}
 		if (b.kind == "tavern" and b.built) or b.is_inn():
 			return {"pos": b.work_spot() + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8)),
 					"tavern": b.inn_level() if b.is_inn() else b.level}
