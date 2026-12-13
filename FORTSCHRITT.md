@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**51. Chat (13.12.): Bewohner-Übersicht schlanker** (Max): Bewohner zu Zonen draußen schicken ist gestrichen (Menü-
+Abschnitt „Hain und Zonen draußen“, `fortress.zone_jobs`/`change_zone_job`, `resident.zone_key`; alte Spielstände laden,
+der Eintrag wird ignoriert). In Zonen gehen nur noch selbstständige Helfer und die Hütten-Arbeiter. Die Liste aller
+Bewohner ist ein Knopf zum Aufklappen (beim Öffnen zu); aufgeklappt eine Zeile je Bewohner: Name · Arbeit · Zustand
+(satt/hungrig, Energie bzw. Schlaf/Trauer/Angst) · Stimmung; Antippen zeigt Eigenschaften, Haus, Partner, Ausrüstung,
+Können. Fokus- und Bögen-Text gekürzt.
 **51. Chat (13.12.): Bäume an der Försterei wachsen 4× schneller** (Max): `Config.tree_regrow` 300 → 75 s
 (ein Setzling der Försterei ist nach ¼ Tag wieder fällbar statt nach 1 Tag). Wildwuchs bleibt wie bisher 600 s
 (`tree_wild_slow` 2 → 8). Die Beschreibung der Försterei nennt jetzt Sekunden statt Tage. Danach (Max): **Die Försterei pflanzt rund um ihr eigenes

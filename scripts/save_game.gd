@@ -103,7 +103,7 @@ func _collect() -> Dictionary:
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
 			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "unlocked": fortress.unlocked.keys(), "seen_goods": fortress.seen_goods.keys(), "herd": fortress.herd, "sheep_came": fortress.sheep_came,
-			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(), "zone_jobs": fortress.zone_jobs,
+			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(),
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "burials": fortress.burials, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time,
@@ -355,10 +355,6 @@ func _apply_fortress(f: Dictionary) -> void:
 	var tl: Dictionary = f.get("tools", {})
 	for k in fortress.tools:
 		fortress.tools[k] = int(tl.get(k, 0))
-	fortress.zone_jobs.clear()
-	var jobs: Dictionary = f.get("zone_jobs", {})
-	for k in jobs:
-		fortress.zone_jobs[k] = int(jobs[k])
 	# Pfeile (neunter Chat): liegen gebliebene wieder hinlegen
 	for p in get_tree().get_nodes_in_group("arrow_piles"):
 		p.queue_free()
