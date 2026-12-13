@@ -2,7 +2,11 @@
 
 **51. Chat (13.12.): Bäume an der Försterei wachsen 4× schneller** (Max): `Config.tree_regrow` 300 → 75 s
 (ein Setzling der Försterei ist nach ¼ Tag wieder fällbar statt nach 1 Tag). Wildwuchs bleibt wie bisher 600 s
-(`tree_wild_slow` 2 → 8). Die Beschreibung der Försterei nennt jetzt Sekunden statt Tage.
+(`tree_wild_slow` 2 → 8). Die Beschreibung der Försterei nennt jetzt Sekunden statt Tage. Danach (Max): **Die Försterei pflanzt rund um ihr eigenes
+Gebäude** (`building._plant_grove`): beim Ausbau auf Stufe 3 legt sie in ihrer Wabe Baumplätze an (hinter und neben
+dem Haus, nicht davor und nicht auf dem Wegrand; je nach Modellgröße ~5) und setzt dort gleich Setzlinge. Die Plätze
+hängen hinten an den Wald an (`forest.add_spots`, gespeichert als `extra`); sie liegen der Hütte am nächsten, also
+fällen und bepflanzen die Holzfäller sie zuerst.
 **50. Chat (13.12.): Arbeiter sieht man am Gebäude arbeiten** (Max): Wer in einem Gebäude arbeitet, steht jetzt an
 einem festen Platz draußen vor der Seite, die zur Kamera zeigt (`building.work_place(i)`: vor der Tür +z bzw. gespiegelt
 +x, 0,6 m vor dem Modell-Umriss, nebeneinander versetzt; ist dort ein anderes Gebäude, die andere Kameraseite), schaut

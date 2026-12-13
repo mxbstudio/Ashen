@@ -525,7 +525,7 @@ func put(k: String, n: int) -> int:
 var _plant_acc := 0.0              # Försterei: gefälltes Holz seit dem letzten Setzling
 
 
-## Försterei: je Config.replant_wood Holz bepflanzen die Holzfäller den nächsten Baumstumpf um die Hütte.
+## Försterei: je Config.replant_wood Holz bepflanzen die Holzfäller den nächsten freien Platz um die Hütte.
 func _replant(wood_in: int) -> void:
 	_plant_acc += wood_in
 	var forest := get_tree().get_first_node_in_group("forest")
@@ -536,6 +536,32 @@ func _replant(wood_in: int) -> void:
 		if not forest.plant_near(global_position, Config.hut_radius):
 			_plant_acc = 0.0           # kein Stumpf mehr in der Nähe
 			break
+
+
+## Försterei (Wunsch Max, 13.12.): Baumplätze rund ums eigene Gebäude in der Wabe – hinter und neben dem Haus,
+## nicht davor (Arbeitsplatz, und zur Kamera hin würden sie es verdecken) und nicht auf dem Weg am Wabenrand.
+## Die Holzfäller bepflanzen sie zuerst (sie liegen am nächsten).
+func _plant_grove() -> void:
+	var forest := get_tree().get_first_node_in_group("forest")
+	var f := get_parent()
+	if forest == null or not f.has_method("is_free_ground"):
+		return
+	var c := Hex.center(global_position)
+	var lo := Vector2(global_position.x, global_position.z) - footprint() / 2.0
+	var hi := Vector2(global_position.x, global_position.z) + footprint() / 2.0
+	if is_instance_valid(look):   # das Modell ist größer als die Grundfläche
+		var bb: AABB = look.global_transform * (look.get_child(0) as MeshInstance3D).get_aabb()
+		lo = Vector2(bb.position.x, bb.position.z)
+		hi = Vector2(bb.end.x, bb.end.z)
+	var pts := []
+	for k in 18:
+		var p := Hex.spot(c, 20.0 * k + (10.0 if k % 2 else 0.0), 4.3 if k % 2 else 3.5)
+		if p.x > lo.x - 0.3 and p.x < hi.x + 0.3 and p.z > lo.y + 0.8:
+			continue                   # im Haus oder davor
+		if Hex.contains(c, p, Config.hex_road_width / 2.0 + 0.4) and Hex.on_side(c, p, 1.0) and f.is_free_ground(p, 0.6) \
+				and pts.all(func(q): return q.distance_to(p) > 1.4):
+			pts.append(p)
+	forest.add_spots(pts)
 
 
 ## Material für die Baustelle: Gut -> Menge.
@@ -1075,6 +1101,8 @@ func improve() -> void:
 		_herd.set_animals(animals)
 	if kind == "house" and get_parent().has_method("add_homes"):
 		get_parent().add_homes(self)
+	if kind == "woodcutter" and replants():
+		_plant_grove()
 	_update_label()
 
 
