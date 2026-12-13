@@ -5,7 +5,11 @@
 project.godot), die 91 Gebäude-Meshes `assets/look/3d/*.res` komprimiert gespeichert (13,3 → 3,1 MB;
 `modelle_3d.gd` speichert mit `FLAG_COMPRESS`). Engine (index.wasm, 39,5 MB, gepackt ~10 MB) bleibt – kleiner nur mit
 selbst gebauter Engine. Ein Zwischenspeicher im Browser (Service Worker, Build #368) ließ das Spiel am Handy nach dem
-Ladebalken hängen → wieder entfernt; `tools/web/sw.js` räumt ihn auf Handys ab (löscht Speicher, meldet sich ab). Grund fürs Neuladen nach dem Minimieren: der
+Ladebalken hängen → wieder entfernt; `tools/web/sw.js` räumt ihn auf Handys ab (löscht Speicher, meldet sich ab).
+**Android-App** (Max' Wahl): Workflow-Job `android` baut bei jedem Push eine APK (arm64, Preset „Android“, Paket
+de.mxbstudio.aschen, versionCode = Build-Nummer) → https://github.com/mxbstudio/Ashen/releases/download/android/Aschen.apk.
+Signiert mit Secret `ANDROID_KEYSTORE` (base64; Kopie im Projektordner android/, Passwort im Preset), ohne Secret kein APK.
+Startfenster zeigt im Browser die Ladezeit (Download/Engine/Spiel), „Spielstand geladen (x s)“. Grund fürs Neuladen nach dem Minimieren: der
 Handy-Browser verwirft den Tab im Hintergrund (Speicher) – verhindern lässt sich das nicht, nur schneller neu starten.
 **52. Chat (13.12.): Tagesrhythmus und Schichten** (Max): Tag 3 min, Nacht 2 min: Arbeit 165 s, Freizeit 45 s (15 s
 in der Dämmerung, 30 s im Dunkeln), Nachtruhe 90 s; es dunkelt ab Feierabend über 30 s (`Config.dusk_share`). **Jeder
