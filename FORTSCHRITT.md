@@ -332,32 +332,15 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz (`assets/look/3d/haus_<n>`). Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
-**41. Chat (11.12.): Gebäude einzeln + Stufen für Midjourney – fertig vorbereitet, Max malt.** `tools/look/modelle_3d.gd`
-kann jetzt Stufen (`<name>_2`, `<name>_3`, Tabelle `STAGES`): Stufe 2 = Anbau (Pultdach-Schuppen links; Kochstelle →
-Schankstube + Tische + Schild, Werkstatt → Esse mit Schornstein + Amboss, Bäckerei → Mühlturm mit Flügeln, Kirche →
-Sakristei rechts) + 2 Stück Ausstattung (Arten wie `building.DECO`), Stufe 3 = 2 weitere + Zaun rechts + Laterne.
-Ställe: Pferch wächst wie `pen_size` (1,8/2,6/3,3). Bildbreite Stufe 2–3 = Stufe 1 + 2 m (STD 10 m, Anker (0.5, 0.671);
-Kirche 14 m). 28 baubare Gebäude × 3 + Brunnen + Feuerstelle = **86 Vorlagen**, Seite mit Bild + Prompt je Vorlage:
-https://claude.ai/artifact/Qw1YZcGEgVRhfAc8zhTFZC (Bilder auch im Projektordner `look/vorlagen_stufen/` + ZIP).
-Mesh-`.res` schreibt das Werkzeug nur noch, wenn Max' Bild `assets/look/3d/<name>.png` da ist.
-**Eingebaut (Build #332): alle Gebäude außer Karrenschuppen, Friedhof, Fischerhütte** (fehlen noch von Max), dazu
-Brunnen der Wohnwabe und die Feuerstelle (`fire.gd`, Modell 4 m). Max malt jetzt je Gebäude ein Dreierbild (Vorlagen
-nebeneinander, `--ar 3:1`, Seite https://claude.ai/artifact/Qw1YZcGEgVRhfAc8zhTFZC). Originale `docs/konzept/ki/3d/`
-(`<name>_stufen.png`; bei der Gerberei ein eingemalter „DIABLO“-Schriftzug weiß übermalt), freistellen:
-`python3 tools/look/freistellen.py kirche_stufen=kirche,kirche_2,kirche_3` bzw. `<name>` für Einzelbilder (entfernt den
-eingemalten Schlagschatten, heller Staub am Rand läuft aus); danach `modelle_3d.gd` mit den Namen laufen lassen (.res).
-Im Spiel: `building.LOOK_3D` (Art → Modell), `LOOK_SIZE` (Bildbreite/-mitte wie `MODELS`), `_look_model()` baut erst die
-alten Klötze (Kollision, Licht, Felder mit Meta „keep“ bleiben) und tauscht sie dann gegen das Modell; Stufe 2–3 je
-2 m breiter; Anbau links fest (Kirche: Querschiff rechts); Ställe und Kirche nie gespiegelt; Schild 5,6 m.
-Ställe (Max): auch volle Ställe bekommen Junge (nicht Hühner), der Stall schlachtet sie → Fleisch, Häute, Leder
-kommen von selbst (vorher nie, weil Zucht bei vollem Stall stoppte). Ladezeit: Bilder in `assets/look/3d/` als verlustbehaftetes WebP importieren (`compress/mode=1`, Qualität 0,8),
-sonst wächst der Web-Download auf ~77 MB.
-Kirche (Max: „krasser“): Stufe 2 Glockenstube, Strebepfeiler, Sakristei; Stufe 3 Querschiff, zweiter Turm, Mauer.
-**Nächster Schritt:** Karrenschuppen, Friedhof, Fischerhütte einbauen, sobald Max sie schickt; dann alte Klotz-Optik prüfen (`building.gd` → `LookProp.model` je Stufe, Deko-Stücke um die Wabe dann
-weglassen, Kollision wie `hut.gd`). Trümmerhof, Pilzkeller, Gasthaus, Schmiede sind nicht baubar (keine Stufen).
-Nebenbei offen: Balance ohne Wachturm, Nachtdunkelheit unter „Lesbar“ (Max testet).
-Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
-73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
+**56. Chat: Reichweiten-Formen für Skills (erst Entwurf, dann bauen).** Max' Idee (14.12.): an jeden Skill eine
+Reichweiten-Form heften, die den Angriff verändert, angezeigt in den 2-m-Waben am Boden. Beispiele Pfeil: Linie nach
+vorn = normaler Schuss; kleiner Kreis um den Helden = hochspringen und rundum alles beschießen; Kreis in der Ferne =
+Salve in die Luft, die dort landet. Claudes Vorschlag (noch nicht entschieden): Form = *wo* der Skill trifft, Skill =
+*was* passiert (gilt für alle Skills, keine Einzelkombinationen); fester Form-Platz je Skill im Leisten-Menü statt
+eigenem Leistenfeld; ferner Kreis zielt auf die dichteste Gegnergruppe in Reichweite (Leiste läuft automatisch);
+erlaubte Formen je Skill festlegen; weitere Formen z. B. Kegel/Fächer, Ring. Bewegungen (Sprung, Schuss nach oben)
+aus den Quaternius-Paketen, falls vorhanden. **Erst Entwurf mit allen Formen × Skills, Max nickt ab, dann umbauen.**
+Danach: Balance-Durchlauf über 50 Nächte (engeres Dorf, Mitbauen, nähere Nahrung).
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
   2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).
