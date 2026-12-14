@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**55. Chat, Teil 3 (14.12.)** (Max): Wer im Wirtshaus/an der Kochstelle am Tisch sitzt, macht keine Pause mehr (isst zu
+Ende) und erholt sich beim Sitzen so schnell wie in einer Pause (`resident._can_break`, `Config.energy_break_rate`).
+Der Held legt Holz und Stein aus der Trage auf eine Baustelle: Knopf „Material abladen“ (Taste C) an der Baustelle,
+danach baut er gleich mit (`player._unload_at_site`). Plätze der Gebäude dürfen aneinanderstoßen (kein Pflichtabstand,
+feste Teile bleiben ≥ 1,2 m auseinander).
 **55. Chat, Teil 2 (14.12.): Palisaden gestrichen, Waben auch draußen, Held baut mit** (Max): Palisaden ganz entfernt
 (Bauen, Knopf P, Gegner schlagen nicht mehr durch, Roden; alte Spielstände: `save_game.GONE_KINDS`). Draußen dasselbe
 2-m-Wabenraster wie drinnen (drinnen und draußen liegen auf einem Raster): Feuerstellen, Wachtürme und Fischerhütten

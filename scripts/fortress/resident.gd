@@ -526,6 +526,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 ## --- Pause (Wunsch Max): Energie unter 15 % -> er setzt sich hin, bis sie wieder bei 60 % ist. ---
 ## Was er gerade tat (Auftrag, Ladung, Arbeit), bleibt erhalten – nach der Pause macht er dort weiter.
 func _can_break() -> bool:
+	if _seat_b != null:
+		return false   # 55. Chat (Max): wer am Tisch sitzt, isst zu Ende (und erholt sich dabei)
 	if _lying or _fleeing or is_exposed() or state == State.DEFEND or satiety < Config.hungry_below:
 		return false
 	if state == State.LIFE and _act in ["sleep", "eat"]:
@@ -696,6 +698,8 @@ func _process(delta: float) -> void:
 		_energy_bar._fill.material_override.albedo_color = Color(1, 0.5, 0.2) if fmod(Time.get_ticks_msec() / 400.0, 2.0) < 1.0 else Color(1.0, 0.82, 0.25)
 	else:
 		_energy_bar._fill.material_override.albedo_color = Color(1.0, 0.82, 0.25)
+	if _seat_b and _path.is_empty() and state == State.LIFE:
+		energy = minf(energy + Config.energy_break_rate * delta, 100.0)   # 55. Chat (Max): Sitzen erholt wie eine Pause
 	if on_break:
 		if _break_step(delta):
 			return

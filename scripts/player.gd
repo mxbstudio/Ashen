@@ -762,10 +762,12 @@ var _gather_key := ""
 var gather_on := false
 
 
-## Was liegt in Reichweite? "" = nichts, sonst "build" (Baustelle), "wood", "food" oder "stone".
+## Was liegt in Reichweite? "" = nichts, sonst "drop"/"build" (Baustelle: Material abladen bzw. mitbauen), "wood",
+## "food" oder "stone".
 func gather_kind() -> String:
-	if _build_target() != null:
-		return "build"
+	var site := _build_target()
+	if site != null:
+		return "drop" if _site_gift(site) > 0 else "build"
 	var t := _gather_target()
 	if t[0] != null:
 		return "stone" if t[0].is_in_group("rocks") else t[0].kind
@@ -777,12 +779,18 @@ func toggle_gather() -> void:
 	if gather_on:
 		gather_on = false
 		_ring().hide_ring()
+		return
+	var site := _build_target()
+	if site != null:
+		_unload_at_site(site)
+		gather_on = site.has_site_work()
 	elif gather_kind() != "" and not on_tower:
 		gather_on = true
 		_full_warned = false
 
 
-## 55. Chat (Max): Der Held packt an Baustellen mit an – die Baustelle mit Arbeit, an der er steht (oder null).
+## 55. Chat (Max): Der Held packt an Baustellen mit an – die Baustelle, an der er steht und bauen oder Material aus
+## der Trage abladen kann (oder null).
 func _build_target() -> Node3D:
 	var fort := get_tree().get_first_node_in_group("fortress")
 	if fort == null:
@@ -790,9 +798,36 @@ func _build_target() -> Node3D:
 	var p: Vector3 = global_position - fort.global_position
 	for b in fort.sites():
 		var a: Array = b.rect()
-		if b.has_site_work() and p.x > a[0] - 1.5 and p.x < a[2] + 1.5 and p.z > a[1] - 1.5 and p.z < a[3] + 1.5:
+		if (b.has_site_work() or _site_gift(b) > 0) and p.x > a[0] - 1.5 and p.x < a[2] + 1.5 \
+				and p.z > a[1] - 1.5 and p.z < a[3] + 1.5:
 			return b
 	return null
+
+
+const SITE_GOODS := {"wood": "holz", "stone": "stein"}   # Trage → Baumaterial
+
+
+## So viel Material aus der Trage braucht die Baustelle noch.
+func _site_gift(b: Node3D) -> int:
+	var n := 0
+	for k in SITE_GOODS:
+		n += mini(carry[k], floori(b.site_missing(SITE_GOODS[k])))
+	return n
+
+
+## Material aus der Trage auf die Baustelle legen (Knopf „Mitbauen“): sie wird schneller fertig.
+func _unload_at_site(b: Node3D) -> void:
+	var parts := []
+	for k in SITE_GOODS:
+		var n := mini(carry[k], floori(b.site_missing(SITE_GOODS[k])))
+		if n > 0:
+			carry[k] -= n
+			b.input[SITE_GOODS[k]] = b.input.get(SITE_GOODS[k], 0.0) + n
+			parts.append("%d %s" % [n, {"wood": "Holz", "stone": "Stein"}[k]])
+	if not parts.is_empty():
+		b.update_label()
+		Sfx.play("pickup", -4.0)
+		get_tree().call_group("hud", "toast", "Auf die Baustelle gelegt: " + ", ".join(parts))
 
 
 func _gather_target() -> Array:
