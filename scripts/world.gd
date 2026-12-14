@@ -285,9 +285,10 @@ func _process(delta: float) -> void:
 	_wall_mat.set_shader_parameter("hole_alpha", Config.wall_fade_alpha)
 
 
-## Hinter dem Lager (Süden): ein kleiner Hain mit Pilzstellen – sicher, aber weit vom Feuer.
-const BACK_GROVE_MIN_Z := 67.0     # 49. Chat: Hain mit dem Lager 30 m nach hinten gerückt (vorher 37; gleich viele Bäume)
-const BACK_FOOD := [Vector3(-21, 0, 71), Vector3(-9, 0, 73.5), Vector3(12, 0, 72), Vector3(23, 0, 69.5)]
+## Im Lager (Süden): ein kleiner Hain mit Pilzstellen – sicher hinter der Mauer.
+## 55. Chat (Max: fängt viel zu weit weg an): 35 m näher ans Feuer (vorher 67; gleich viele Bäume, gleiche Nummern).
+const BACK_GROVE_MIN_Z := 32.0
+const BACK_FOOD := [Vector3(-21, 0, 36), Vector3(-9, 0, 38.5), Vector3(12, 0, 37), Vector3(23, 0, 34.5)]
 
 
 func _back_grove(rng: RandomNumberGenerator) -> Array:
@@ -295,7 +296,7 @@ func _back_grove(rng: RandomNumberGenerator) -> Array:
 	var x := -28.0
 	while x <= 28.0:
 		var z := BACK_GROVE_MIN_Z
-		while z <= CAMP_MAX_Z - 1.0:
+		while z <= BACK_GROVE_MIN_Z + 8.0:   # 3 Reihen (die Nummern der Bäume im Spielstand bleiben gleich)
 			var p := Vector3(x + rng.randf_range(-1.0, 1.0), 0, z + rng.randf_range(-1.0, 1.0))
 			z += 3.0
 			if absf(p.x) < 4.0 or rng.randf() < 0.35:     # Gasse in der Mitte, Lücken

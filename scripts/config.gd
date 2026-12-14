@@ -84,11 +84,12 @@ var house_levels := 5             # Wohnwabe: Stufen (Stufe 1 = 2 Häuser, je St
 var house_fine_level := 4         # ab dieser Stufe Fachwerkhäuser (braucht Bretter, Stimmung + timber_mood)
 var cost_house := 10              # Wohnwabe: Holz für Stufe 1 (Brunnen + 2 Häuser)
 var cost_house_level := 6         # Holz je weitere Stufe (ab Stufe 3 + 3 Stein, ab Fachwerk + 6 Bretter)
-var home_ring := 3.9              # m von der Wabenmitte zu den Häusern (der Platz mit Brunnen liegt innen)
-var deco_ring := 3.9              # m von der Wabenmitte zur Ausstattung der Stufen 2–3
-var farm_yard := 2.3              # m Hof der Farm (innen), die Felder-Keile reichen bis zum Weg
-var hex_road_width := 1.2         # m Rand der Wabe, den Felder und Zäune frei lassen (dort laufen die Wege)
-var hex_cross_cost := 1.8         # Wegsuche: quer durch eine Wabe mit Gebäude kostet so viel mehr (Bewohner laufen auf den Kanten)
+var home_ring := 3.9              # m von der Mitte der Wohnhäuser zu den Häusern (der Platz mit Brunnen liegt innen)
+var deco_ring := 3.9              # m von der Gebäudemitte zur Ausstattung der Stufen 2–3
+var farm_yard := 2.3              # m Hof der Farm (innen), die Felder-Keile reichen bis yard_reach
+var yard_reach := 4.45            # m so weit reichen Farm-Felder, Zaun und Baumplätze der Försterei (wie die alte große Wabe)
+var hex_cross_cost := 1.8         # Wegsuche: quer über Waben mit Gebäude kostet so viel mehr (Bewohner nehmen die Wege dazwischen)
+var fire_clear := 4.0             # m um die Mitte des Lagerfeuers bleiben frei (Feuerstelle 1,4 m + gut 2,5 m, 55. Chat)
 var residents_max := 120           # Sicherheitsgrenze für die Leistung am Handy (getestet: 120 Träger, Ø 67 FPS)
 # --- Stufe 2: Farm (29. Chat, ersetzt Getreidefeld + Scheune; kein Saatgut mehr) ---
 var cost_farm := 12                # Farm: Holz (Hof, Zäune, Pflöcke) – legt bis zu 8 Felder (je 2 × 2 Rasterfelder) an
@@ -490,7 +491,8 @@ var firepit_stone_cost := 5        # Stein für eine Feuerstelle (dazu 1 Holz al
 var firepit_max_wood := 6          # so viele Scheite passen hinein
 var firepit_seconds_per_wood := 90.0
 var firepit_light_radius := 8.0    # m (dreizehnter Chat: 9 → 8)
-var hex_radius := 6.0             # m Ecken-Halbmesser der Waben drinnen und draußen (34. Chat, vorher 8 = Lichtkreis)
+var hex_radius := 1.1547          # m Ecken-Halbmesser der kleinen Waben im Dorf: 2 m von Mitte zu Mitte (55. Chat, vorher 6)
+var pit_hex_radius := 6.0         # m Ecken-Halbmesser der großen Waben draußen (Feuerstellen, Palisaden-Seiten)
 var firepit_max := 12              # höchstens so viele (32. Chat, Max: mehr als 4; Leistung im Browser: je ein Licht)
 var firepit_refill_below := 0.35   # Bewohner bringen Holz, wenn weniger als 35 % drin sind
 var smart_interval := 5.0          # s – so oft schauen freie Bewohner, was das Lager braucht

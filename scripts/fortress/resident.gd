@@ -556,7 +556,7 @@ func _start_break() -> void:
 
 ## Nächster Ruheplatz: Lagerfeuer, brennende Feuerstelle im Lager oder das eigene Haus.
 func _rest_spot() -> Vector3:
-	var best := _around(_fort().FIRE_POS, 2.5, 3.5)   # Lagerfeuer
+	var best := _around(_fort().FIRE_POS, 2.2, 3.2)   # Lagerfeuer
 	_brk_where = "ans Lagerfeuer"
 	var bd := global_position.distance_to(best)
 	for pit in get_tree().get_nodes_in_group("fire_pits"):
@@ -1300,7 +1300,7 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 
 func _pick_home_target() -> void:
 	if job and is_instance_valid(job) and BuildingDefs.is_outside_kind(job.kind):
-		_target = _around(_fort().FIRE_POS, 2.5, 4.5)   # 22. Chat: Arbeit draußen – drinnen bummelt er am Feuer, nicht an der Mauer
+		_target = _around(_fort().FIRE_POS, 2.2, 3.2)   # 22. Chat: Arbeit draußen – drinnen bummelt er am Feuer, nicht an der Mauer
 	elif job and job.kind == "guardhouse" and night_shift():   # 52. Chat: Nachtwache mit Fackel innen am Tor
 		_target = _fort().NIGHTWATCH_POS
 		_work_face = PI * 0.8
@@ -1313,7 +1313,7 @@ func _pick_home_target() -> void:
 		_target = wp[0] + (Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6)) if job.is_field() else Vector3.ZERO)
 		_work_face = wp[1]
 	else:
-		_target = _around(_fort().FIRE_POS, 2.5, 4.5)
+		_target = _around(_fort().FIRE_POS, 2.2, 3.2)
 	_wait = maxf(_wait, _rng.randf_range(2.0, 5.0))
 
 

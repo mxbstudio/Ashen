@@ -227,7 +227,7 @@ func _apply_world(d: Dictionary) -> void:
 	for e in d.get("fire_pits", []):
 		# 32. Chat: Feuerstellen stehen in Waben – alte rasten in ihre Wabe ein; geht das nicht (besetzt), kommen Stein und
 		# Holz zurück ins Lager
-		var at: Vector3 = Hex.center(Vector3(float(e[0]), 0, float(e[1])))
+		var at: Vector3 = Hex.pit_center(Vector3(float(e[0]), 0, float(e[1])))
 		if fortress.pit_blocker(at) != "":
 			fortress.add_good("stein", Config.firepit_stone_cost)
 			fortress.add_good("holz", 1)
@@ -318,6 +318,7 @@ func _apply_fortress(f: Dictionary) -> void:
 				go["word"] = str(o["word"])
 			fortress.gear_orders.append(go)
 	_apply_buildings(f.get("buildings", []))
+	get_tree().get_first_node_in_group("forest").clear_buildings()
 	fortress.paths.load_data(f.get("paths", {}))
 	fortress.paths_out.load_data(f.get("paths_out", {}))
 	fortress.house_animals()

@@ -1,5 +1,18 @@
 # Aschen – Fortschritt
 
+**55. Chat (14.12.): Kleine Waben, Dorf enger** (Max: Waben als spätere Reichweitenanzeige, „ein Ring um den Helden
+≈ 2 m“): Waben im Dorf 2 m von Mitte zu Mitte (`Config.hex_radius` 6 → 1,1547). Ein Gebäude belegt so viele Waben, wie
+sein gemaltes Modell auf **Stufe 3** braucht (`building.plot_hexes`/`plot_rect`, Rechteck aus `<bild>_3.res`, meist ~15
+Waben; der Ausbau passt also immer). Höfe als Kreis (`YARD_KINDS`): Farm-Felder, Försterei-Bäume, Karren mit Zaun
+(`Config.yard_reach` 4,45 m wie die alte Wabe), Wohnhäuser mit Garten (home_ring + 2,2 m). Rund um jedes Gebäude bleibt
+eine Wabenreihe frei (Weg); die Wegsuche nimmt lieber diese freien Reihen (`paths._hex_pen` über `fortress.hex_owner`).
+Kern (`fortress.core_reason`): 4 m um die Feuermitte (`Config.fire_clear`, Feuerstelle 1,4 m + gut 2,5 m), Weg Feuer–Tor
+(±2,5 m), Lagerplatz, Torplatz, Übungsplatz; der Festring ist gestrichen. Bewohner bummeln jetzt 2,2–3,2 m ums Feuer.
+Baumenü: nur die Waben im Umkreis von 14 m werden gezeigt (besetzt rot, der neue Platz grün/rot). Draußen bleiben
+Feuerstellen und Palisaden auf den großen Waben (`Config.pit_hex_radius` 6, `Hex.pit_center`). Hain + Pilzstellen 35 m
+näher (`world.BACK_GROVE_MIN_Z` 67 → 32, `NATURE_AREAS`, `ZoneDefs.GROVE`); alte Spielstände: Gebäude bleiben, wo sie
+stehen, Bäume auf ihrem Platz sind weg (`forest.clear_buildings`). **Steinbruch wird nie gespiegelt**
+(`building.faces_x`): Felswand immer hinten an der Klippe (Max: „90° im Uhrzeigersinn“ = das Originalbild).
 **54. Chat (13.12.): Handy-Rand und Schritte** (Max, App): Kamera-Loch und runde Ecken schnitten oben Text ab →
 `UiStyle.safe_top()` (nur Android: Höhe des Kamera-Ausschnitts aus `get_display_safe_area`, mind. 24) rückt
 Build-Zeile, Rohstoff-Leiste, „Klänge“/„Werte“ und oben verankerte Menü-Inhalte (`fit_column`) nach unten; Browser
@@ -484,8 +497,8 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Beakman-Methode als Skill** (Max, 9.12.): `.claude/skills/iso-2d-in-3d-game-pipeline/SKILL.md` (gemalte Assets auf
   Proxy-Meshes, Outline, Dissolve-Tod, Input Queue, modulare Abilities, Ground-Effekte). Noch nicht umgesetzt – bei Bedarf
   als eigene Etappe mit Look-Prototyp zuerst.
-- **Fest im Festring** (Max, 34. Chat: „dort soll später das Fest stattfinden“): das Dorffest in den sechs freien
-  Waben rund ums Lagerfeuer feiern (Festplatz-Gebäude dann streichen oder als Ausbau des Rings?).
+- **Reichweitenanzeige mit Waben** (Max, 55. Chat): Skills umbauen, kleine Waben (2 m je Ring) um den Helden als
+  Reichweite zeigen – dann auch draußen kleine Waben.
 - **Jede Partie anders** (Max): zufällige Karte, klares Ziel, Fortschritt zwischen Partien (Herkünfte, „Asche“ zum
   Freischalten). Groß – zuerst Entwurf, eigener Chat. (Karte größer ist erledigt, zufällig noch nicht.)
 - **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“). 11 neue + Ultimate kamen im 20. Chat – weitere nach Entwurf.

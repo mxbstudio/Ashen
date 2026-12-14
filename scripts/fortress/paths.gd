@@ -2,8 +2,8 @@
 ## - 34. Chat (Max: „sollen sich langsam entwickeln, wenn sie genutzt werden“): wo Bewohner oft laufen, nutzt
 ##   sich der Boden ab – erst ein Trampelpfad (bis +5 %), bei viel Betrieb Kies (+10 %). Ungenutzt verblasst beides
 ##   wieder. 39. Chat (Max): auch vor der Mauer, Wege malen im Baumenü ist gestrichen.
-## - Dorf: Quer durch eine Wabe mit Gebäude kostet die Wegsuche mehr (Config.hex_cross_cost) – so laufen die
-##   Bewohner lieber auf den Wabenkanten, und dort entstehen die Wege.
+## - Dorf: Über Waben mit Gebäude kostet die Wegsuche mehr (Config.hex_cross_cost) – so laufen die Bewohner
+##   lieber auf den freien Wabenreihen dazwischen, und dort entstehen die Wege.
 ## - Wegsuche: Bewohner suchen sich beim Losgehen einen Weg über das Raster (A*): Wege nehmen sie, wenn es sich
 ##   lohnt, um Häuser gehen sie herum. Ergebnisse werden gemerkt (gleiche Gänge kosten nichts mehr) und je Bild
 ##   höchstens Config.path_budget Suchen – fürs Handy.
@@ -217,27 +217,12 @@ func refresh(dt: float) -> void:
 	_dirty = true
 
 
-## Dorf (34. Chat): im Inneren einer Wabe mit Gebäude (auch Lagerplatz, Übungsplatz) wird die Wegsuche teurer –
-## Feuer und Festring bleiben frei begehbar. So laufen die Bewohner auf den Kanten.
+## Dorf (55. Chat): über Waben, die ein Gebäude belegt, wird die Wegsuche teurer – so nehmen die Bewohner die
+## freien Wabenreihen dazwischen, und dort entstehen die Wege.
 func _hex_pen() -> void:
 	hex_dirty = false
-	var H := Hex.height()
-	var busy_hex := {}
 	for i in w * h:
-		var p := center_of(i)
-		var c := Hex.center(p)
-		var k := Hex.key(c)
-		if not busy_hex.has(k):
-			busy_hex[k] = fort.building_in_hex(c) != null \
-					or (fort.is_core_hex(c) and k != Hex.key(Hex.center(fort.FIRE_POS)))
-		var inner := false
-		if busy_hex[k]:
-			var d := Vector2(p.x - c.x, p.z - c.z)
-			var m := 0.0
-			for a in [30.0, 90.0, 150.0]:
-				m = maxf(m, absf(d.dot(Vector2(cos(deg_to_rad(a)), sin(deg_to_rad(a))))))
-			inner = H / 2.0 - m > 1.6     # Feldmitte weiter als 1,6 m von der Kante
-		pen[i] = Config.hex_cross_cost if inner else 1.0
+		pen[i] = Config.hex_cross_cost if fort.hex_owner(Hex.center(center_of(i))) != null else 1.0
 		cost[i] = slow[i] * pen[i]
 	_cache.clear()
 

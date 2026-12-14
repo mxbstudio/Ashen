@@ -1340,14 +1340,16 @@ const BUILD_MIN := Vector2(-64, -10)   # Baugebiet hinter der Mauer (x, z; 49. C
 const BUILD_MAX := Vector2(64, 74)     # … bis zum Südrand (49. Chat: 30 m tiefer, vorher z = 44)
 ## Natur im Lager: hier wird nichts gebaut (x0, z0, x1, z1)
 const NATURE_AREAS := [
-	[-29.5, 66.0, 29.5, 77.0],     # der Hain hinter dem Lager (49. Chat: 30 m nach hinten)
+	[-29.5, 31.0, 29.5, 42.0],     # der Hain im Lager (55. Chat: 35 m näher ans Feuer)
 	[39.6, -10.5, 42.4, 77.0],     # der Bach an der Ostseite (Etappe 9, world.STREAM_X)
 	[-42.8, 2.2, -39.2, 5.8],      # die Solequelle an der Westseite (world.SOLE_POS)
 ]
-## 34. Chat: Kern des Dorfs – diese Waben gehören keinem Gebäude (je ein Punkt darin): das Lagerfeuer, rechts neben
-## dem Tor der Lagerplatz (und die Torverstärkung), links Übungsplatz und Gräber (Randwaben).
-## Dazu der Festring (Max): die sechs Waben rund ums Feuer bleiben frei – die am Tor ist zugleich der Torplatz.
-const CORE_SPOTS := [FIRE_POS, Vector3(9.0, 0, -9.0), Vector3(-9.0, 0, -9.0)]
+## Kern des Dorfs – hier baut niemand (55. Chat, Max: Gebäude bis 2–3 m ans Feuer): rund ums Lagerfeuer
+## (Config.fire_clear), der Weg vom Feuer zum Tor, rechts neben dem Tor Lagerplatz und Torverstärkung, links der
+## Übungsplatz. [Mitte, Halbmesser, Grund]
+const CORE_AREAS := [[STOCKPILE_POS, 3.5, "hier ist der Lagerplatz"], [GATEWORK_POS, 2.8, "hier ist der Torplatz"],
+		[TRAINING_POS, 3.5, "hier ist der Übungsplatz"]]
+const GATE_LANE := 2.5             # m halbe Breite des freien Wegs vom Feuer zum Tor
 ## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Wirtshaus, Karrenschuppen).
 ## Etappe 6: Stufe 2 – Felder, Scheune (drischt), Kornspeicher, Hausgarten.
 ## Etappe 7: Stufe 3 – Ställe.
@@ -1412,37 +1414,50 @@ func is_free_ground(p: Vector3, m := 0.0) -> bool:
 	return true
 
 
-## 34. Chat: Gehört die Wabe (Mitte c) zum festen Kern?
-static func is_core_hex(c: Vector3) -> bool:
-	for s in CORE_SPOTS:
-		if Hex.key(Hex.center(s)) == Hex.key(c):
-			return true
-	return false
+## Warum die kleine Wabe c zum Kern gehört ("" = nicht).
+static func core_reason(c: Vector3) -> String:
+	if Vector2(c.x - FIRE_POS.x, c.z - FIRE_POS.z).length() < Config.fire_clear:
+		return "zu nah am Lagerfeuer"
+	if absf(c.x) < GATE_LANE and c.z < FIRE_POS.z:
+		return "der Weg vom Feuer zum Tor bleibt frei"
+	for a in CORE_AREAS:
+		if Vector2(c.x - a[0].x, c.z - a[0].z).length() < a[1]:
+			return a[2]
+	return ""
 
 
-## Gehört die Wabe c zum Festring ums Lagerfeuer?
-static func is_ring_hex(c: Vector3) -> bool:
-	for s in Hex.ring(Hex.center(FIRE_POS)):
-		if Hex.key(s) == Hex.key(c):
-			return true
-	return false
+## 55. Chat: welche kleine Wabe welches Gebäude (oder welche Baustelle) belegt – Schlüssel Hex.key.
+var _used := {}
+var _used_dirty := true
 
 
-## Welches Gebäude (oder welche Baustelle) steht in der Wabe mit der Mitte c? null = keins.
-func building_in_hex(c: Vector3) -> Node3D:
-	for b in buildings:
-		if b.kind != "palisade" and b.kind != "gatework" \
-				and not BuildingScript.is_outside_kind(b.kind) and Hex.key(Hex.center(b.position)) == Hex.key(c):
-			return b
-	return null
+## Welches Gebäude belegt die Wabe mit der Mitte c? null = keins.
+func hex_owner(c: Vector3) -> Node3D:
+	if _used_dirty:
+		_used_dirty = false
+		_used.clear()
+		for b in buildings:
+			if b.kind != "palisade" and b.kind != "gatework" and not BuildingScript.is_outside_kind(b.kind):
+				for h in BuildingScript.plot_hexes(b.kind, b.position):
+					_used[Hex.key(h)] = b
+	return _used.get(Hex.key(c))
 
 
-## 34. Chat: Wo ein Gebäude dieser Art bei p steht: im Dorf in der Wabe (Randwabe: im Schwerpunkt),
-## draußen frei auf dem 2-m-Raster.
+## Steht p auf dem Platz eines Gebäudes im Dorf? Bei der Försterei nur im Haus – ihre Bäume stehen auf ihrem Platz.
+func on_building(p: Vector3) -> bool:
+	var o := hex_owner(Hex.center(p))
+	if o == null or not Hex.is_inside(p):
+		return false
+	var a: Array = o.rect()
+	return o.kind != "woodcutter" or (p.x > a[0] and p.x < a[2] and p.z > a[1] and p.z < a[3])
+
+
+## 34. Chat: Wo ein Gebäude dieser Art bei p steht: im Dorf mitten auf einer (kleinen) Wabe, draußen frei auf dem
+## 2-m-Raster.
 func place_pos(kind: String, p: Vector3) -> Vector3:
 	if BuildingScript.is_outside_kind(kind):
 		return snap(p)
-	return Hex.anchor(Hex.center(p))
+	return Hex.center(p)
 
 
 ## Darf an diesem Haus ein Garten angelegt werden? (gebaut, noch keiner, und die Fläche daneben ist frei)
@@ -1600,26 +1615,21 @@ func place_blocker(p: Vector3, kind := "") -> String:
 		return kind_needs_text(kind)
 	if not Hex.is_inside(p) or p.z < Hex.WALL_IN:
 		return "nur im Dorf hinter der Mauer"
-	# 34. Chat: ein Gebäude je Wabe
-	var c := Hex.center(p)
-	if is_core_hex(c):
-		return "hier ist der Kern des Dorfs (Feuer, Lagerplatz, Übungsplatz)"
-	if is_ring_hex(c):
-		return "der Ring rund ums Lagerfeuer bleibt frei (Festplatz, Weg zum Tor)"
-	var o := building_in_hex(c)
-	if o != null:
-		return "hier steht schon: %s" % o.display_name()
-	var a := Hex.anchor(c)
-	var probe := [a]
-	for k in 6:
-		probe.append(Hex.spot(c, 60.0 * k, Config.hex_radius * 0.55))
-	for q in probe:
-		if Hex.on_side(c, q, 0.0) and not is_free_ground(q, 0.0):
-			return "hier ist kein Platz (Rand des Lagers, Hain oder Bach)"
-	var full := ["house", "farm", "church"]
-	if Hex.is_half(c) and kind in full:
-		return "%s braucht eine ganze Wabe (die hier ist von der Mauer halbiert)" % BuildingScript.NAMES[kind]
-	if (kind == "mine" or kind == "quarry") and c.z > Hex.WALL_IN + Hex.height() / 2.0 + 0.1:
+	# 55. Chat: das Gebäude belegt mehrere kleine Waben; rundum bleibt eine Wabenreihe als Weg frei
+	for c in BuildingScript.plot_hexes(kind, p):
+		var why := core_reason(c)
+		if why != "":
+			return why
+		if c.z < Hex.WALL_IN + 0.5 or not is_free_ground(c, 0.0):
+			return "hier ist kein Platz (Mauer, Rand des Lagers, Hain oder Bach)"
+		var o := hex_owner(c)
+		if o != null:
+			return "hier steht schon: %s" % o.display_name()
+		for n in Hex.ring(c):
+			o = hex_owner(n)
+			if o != null:
+				return "zu nah an %s – dazwischen muss ein Weg frei bleiben" % o.display_name()
+	if (kind == "mine" or kind == "quarry") and BuildingScript.plot_rect(kind, p)[1] > Hex.WALL_IN + 1.0:
 		return "%s muss direkt an die Mauer (in den Fels darunter)" % ("die Mine" if kind == "mine" else "der Steinbruch")
 	return ""
 
@@ -1644,7 +1654,8 @@ func add_site(kind: String, pos: Vector3, pal = null) -> Node3D:
 	if kind == "palisade":
 		palisade_changed(b)
 	elif paths:
-		paths.hex_dirty = true       # 34. Chat: neue Wabe belegt – Wegsuche bleibt auf ihren Kanten
+		paths.hex_dirty = true       # 34. Chat: Waben belegt – Wegsuche nimmt die Wege dazwischen
+	_used_dirty = true
 	return b
 
 
@@ -1669,6 +1680,7 @@ func _drop_building(b: Node3D) -> void:
 		palisade_changed(b)
 	elif paths:
 		paths.hex_dirty = true
+	_used_dirty = true
 	b.queue_free()
 
 
@@ -1709,7 +1721,7 @@ func pal_side_at(p: Vector3) -> Array:
 	var best_d := 1.4                # so weit neben der Linie darf der Held stehen
 	var q := Vector2(p.x, p.z)
 	for pit in get_tree().get_nodes_in_group("fire_pits"):
-		var cs: Array = Hex.corners(pit.global_position)
+		var cs: Array = Hex.corners(pit.global_position, Config.pit_hex_radius)
 		for i in 6:
 			var a: Vector2 = cs[i]
 			var b: Vector2 = cs[(i + 1) % 6]

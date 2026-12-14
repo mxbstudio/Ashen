@@ -82,10 +82,21 @@ func wood_in_square(at: Vector3, half: float) -> int:
 	return -1
 
 
-## Auf einer Palisade (oder ihrer Baustelle) wächst nichts nach (31. Chat).
+## Auf einer Palisade (oder ihrer Baustelle) wächst nichts nach (31. Chat), auf dem Platz eines Gebäudes auch nicht.
 func _blocked(i: int) -> bool:
 	var f := get_tree().get_first_node_in_group("fortress")
-	return f != null and f.palisade_near(_pos[i], 0.35)
+	return f != null and (f.palisade_near(_pos[i], 0.35) or f.on_building(_pos[i]))
+
+
+## 55. Chat: Der Hain ist näher ans Feuer gerückt – Bäume, die in einem älteren Spielstand jetzt auf dem Platz eines
+## Gebäudes stünden, sind weg.
+func clear_buildings() -> void:
+	var f := get_tree().get_first_node_in_group("fortress")
+	for i in _base:
+		if _wood[i] > -STUMP_WOOD and f.on_building(_pos[i]):
+			_wood[i] = -STUMP_WOOD
+			_grow.erase(i)
+			_set_visual(i)
 
 
 func _nearest(at: Vector3, radius: float, min_z: float, stumps: bool) -> int:

@@ -115,7 +115,7 @@ static var _hex_mesh: ArrayMesh
 ## Schmale Linie innen am Rand des Sechsecks (Ecken auf dem vollen Lichtkreis) – Nachbarwaben zeichnen ihre daneben.
 static func hex_mesh() -> ArrayMesh:
 	if _hex_mesh == null:
-		var R := Config.hex_radius
+		var R := Config.pit_hex_radius
 		var v := PackedVector3Array()
 		for i in 6:
 			var c0 := Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0))

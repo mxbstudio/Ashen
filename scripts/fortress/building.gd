@@ -348,8 +348,7 @@ func _look_model() -> void:
 	var sz: Array = LOOK_SIZE.get(kind, [8.0, Vector3(0.3, 2.4, 0.3)])
 	var w: float = sz[0] + (2.0 if l > 1 else 0.0)
 	var c: Vector3 = sz[1]
-	var d := -global_position
-	var flip := d.x > d.z and not is_stall() and kind != "church"
+	var flip := faces_x(kind, global_position)
 	look = LookProp.model("3d/" + file, load("res://assets/look/3d/%s.res" % file), w,
 			Vector2(0.5 - c.dot(LookProp.CAM.x) / w, 0.5 + c.dot(LookProp.CAM.y) / w), flip)
 	_house.add_child(look)
@@ -365,6 +364,37 @@ func _look_model() -> void:
 		var body := StaticBody3D.new()
 		body.add_child(shape)
 		_house.add_child(body)
+
+
+## Zeigt das Bild gespiegelt nach +x (statt +z)? Je nachdem, was näher zum Feuer zeigt. Ställe und Kirche nie (ihr
+## Grundriss ist nicht quadratisch), der Steinbruch auch nicht (55. Chat, Max: die Felswand gehört hinten an die Klippe).
+static func faces_x(k: String, p: Vector3) -> bool:
+	return -p.x > -p.z and not k in STALL_OF.values() and k != "church" and k != "quarry"
+
+
+# --- Platz im Dorf (55. Chat, Max: kleine Waben, ein Gebäude belegt mehrere) ---------------------------------
+## Höfe als Kreis (yard_reach): Farm-Felder, Wohnhäuser um den Brunnen, Försterei-Bäume, Karren mit Zaun.
+const YARD_KINDS := ["farm", "house", "woodcutter", "carts"]
+
+
+## Fläche [x0, z0, x1, z1], die das Gebäude bei p auf Stufe 3 braucht (das gemalte Modell; so passt der Ausbau immer).
+static func plot_rect(k: String, p: Vector3) -> Array:
+	var bb := AABB(Vector3(-1.7, 0, -1.5), Vector3(3.4, 1, 3.0))   # ohne Bild: das Standardhaus
+	if LOOK_3D.has(k) and not k in YARD_KINDS:
+		bb = (load("res://assets/look/3d/%s_3.res" % LOOK_3D[k]) as Mesh).get_aabb()
+	if faces_x(k, p):
+		bb = AABB(Vector3(bb.position.z, 0, bb.position.x), Vector3(bb.size.z, 1, bb.size.x))
+	return [p.x + bb.position.x, p.z + bb.position.z, p.x + bb.end.x, p.z + bb.end.z]
+
+
+## Die kleinen Waben, die ein Gebäude dieser Art bei p belegt.
+static func plot_hexes(k: String, p: Vector3) -> Array:
+	if k in YARD_KINDS:
+		var r := Config.home_ring + 2.2 if k == "house" else Config.yard_reach + 0.3   # Wohnhäuser: mit Garten dahinter
+		return Hex.centers_in(p.x - r, p.z - r, p.x + r, p.z + r).filter(
+				func(c): return Vector2(c.x - p.x, c.z - p.z).length() <= r)
+	var a := plot_rect(k, p)
+	return Hex.centers_in(a[0] - 0.4, a[1] - 0.4, a[2] + 0.4, a[3] + 0.4)
 
 
 ## Farm (29. Chat): Hof mit Feldern ringsum.
@@ -544,15 +574,15 @@ func _replant(wood_in: int) -> void:
 			break
 
 
-## Försterei (Wunsch Max, 13.12.): Baumplätze rund ums eigene Gebäude in der Wabe – hinter und neben dem Haus,
-## nicht davor (Arbeitsplatz, und zur Kamera hin würden sie es verdecken) und nicht auf dem Weg am Wabenrand.
+## Försterei (Wunsch Max, 13.12.): Baumplätze rund ums eigene Gebäude im Hof (yard_reach) – hinter und neben dem Haus,
+## nicht davor (Arbeitsplatz, und zur Kamera hin würden sie es verdecken).
 ## Die Holzfäller bepflanzen sie zuerst (sie liegen am nächsten).
 func _plant_grove() -> void:
 	var forest := get_tree().get_first_node_in_group("forest")
 	var f := get_parent()
 	if forest == null or not f.has_method("is_free_ground"):
 		return
-	var c := Hex.center(global_position)
+	var c := global_position
 	var lo := Vector2(global_position.x, global_position.z) - footprint() / 2.0
 	var hi := Vector2(global_position.x, global_position.z) + footprint() / 2.0
 	if is_instance_valid(look):   # das Modell ist größer als die Grundfläche
@@ -564,7 +594,7 @@ func _plant_grove() -> void:
 		var p := Hex.spot(c, 20.0 * k + (10.0 if k % 2 else 0.0), 4.3 if k % 2 else 3.5)
 		if p.x > lo.x - 0.3 and p.x < hi.x + 0.3 and p.z > lo.y + 0.8:
 			continue                   # im Haus oder davor
-		if Hex.contains(c, p, Config.hex_road_width / 2.0 + 0.4) and Hex.on_side(c, p, 1.0) and f.is_free_ground(p, 0.6) \
+		if Hex.on_side(c, p, 1.0) and f.is_free_ground(p, 0.6) \
 				and pts.all(func(q): return q.distance_to(p) > 1.4):
 			pts.append(p)
 	forest.add_spots(pts)
@@ -919,7 +949,7 @@ static func wedge_mesh(s: int) -> ArrayMesh:
 	var d := Vector3(cos(a), 0, sin(a))
 	var t := Vector3(-d.z, 0, d.x) * tan(PI / 6.0)
 	var t0 := Config.farm_yard
-	var t1 := Config.hex_radius * sqrt(3.0) / 2.0 - Config.hex_road_width / 2.0 - 0.15
+	var t1 := Config.yard_reach
 	var v := PackedVector3Array([d * t0 - t * t0, d * t1 - t * t1, d * t1 + t * t1,
 			d * t0 - t * t0, d * t1 + t * t1, d * t0 + t * t0])
 	var arr := []
@@ -1307,7 +1337,7 @@ func _build_farm(wall: Material, roof: Material) -> void:
 		_house.add_child(w)
 		var a := deg_to_rad(30.0 + 60.0 * s)
 		var d := Vector3(cos(a), 0, sin(a))
-		var t1 := Config.hex_radius * sqrt(3.0) / 2.0 - Config.hex_road_width / 2.0 - 0.15
+		var t1 := Config.yard_reach
 		for k in [-1, 1]:
 			_add_box(Vector3(0.1, 0.6, 0.1), d * t1 + Vector3(-d.z, 0, d.x) * t1 * tan(PI / 6.0) * k + Vector3(0, 0.3, 0),
 					stake).set_meta("keep", true)
@@ -1455,7 +1485,7 @@ const DECO_ANGLES := [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
 
 ## Freie Plätze für die Ausstattung (Winkel in Grad), vom Hauseingang aus gesehen erst die Seiten, dann hinten.
 func _deco_slots() -> Array:
-	var c := Hex.center(global_position)
+	var c := global_position
 	var fr := work_spot_front() - global_position
 	var front := rad_to_deg(atan2(fr.z, fr.x))
 	var hs := footprint() / 2.0 + Vector2(0.9, 0.9)
@@ -1480,7 +1510,7 @@ func _build_deco() -> void:
 	var list: Array = DECO[kind]
 	var n := mini(2 * (level - 1), list.size())
 	var slots := _deco_slots()
-	var c := Hex.center(global_position)
+	var c := global_position
 	for i in mini(n, slots.size()):
 		var p: Vector3 = Hex.spot(c, slots[i], Config.deco_ring) - global_position
 		_prop(list[i], p, deg_to_rad(slots[i]))
@@ -1503,7 +1533,7 @@ func _fence(c: Vector3) -> void:
 	wood.albedo_color = Color(0.42, 0.31, 0.2)
 	var fr := work_spot_front() - global_position
 	var front := atan2(fr.z, fr.x)
-	var inset := Config.hex_radius * sqrt(3.0) / 2.0 - Config.hex_road_width / 2.0 - 0.25
+	var inset := Config.yard_reach - 0.1
 	for i in 6:
 		var a := deg_to_rad(30.0 + 60.0 * i)
 		if absf(angle_difference(a, front)) < deg_to_rad(35.0):
