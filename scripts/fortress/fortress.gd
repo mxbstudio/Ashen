@@ -2307,6 +2307,11 @@ func _away_step(dt: float) -> void:
 		a[1] -= dt
 		if a[1] > 0.0:
 			continue
+		if a.size() > 2:   # Tiersuche: nachts wartet er draußen und kommt morgens
+			if phase() != "night":
+				away.erase(a)
+				_search_back(a[0], a[2])
+			continue
 		away.erase(a)
 		var id: Dictionary = a[0]
 		var roll := _rng.randf()
@@ -3313,7 +3318,7 @@ func butcher_one(stall := "") -> Dictionary:
 
 ## Ein Tier schlachten (Lager-Menü): Fleisch ins Lager. Zuerst eins ohne Stall.
 func slaughter(sp: String) -> bool:
-	if herd.get(sp, 0) <= 0:
+	if not can_slaughter(sp):
 		return false
 	herd[sp] -= 1
 	var meat := meat_of(sp)
@@ -3322,6 +3327,76 @@ func slaughter(sp: String) -> bool:
 	house_animals()
 	message.emit("%s geschlachtet: +%d Fleisch (noch %d %s)" % [animal_name(sp), meat, herd[sp], animal_name(sp, herd[sp])])
 	return true
+
+
+## Tiere suchen (Max, 57. Chat): ein Arbeiter des Stalls (sonst ein freier Bewohner) zieht los und bringt Tiere
+## für diesen Stall mit. Je Stallart nur eine Suche zugleich. Eintrag in away: [Identität, Restzeit, Stallart].
+const SEARCH_FINDS := {"henhouse": ["huhn", 2, 3], "pigsty": ["schwein", 1, 2], "sheepfold": ["schaf", 2, 2],
+		"cattle": ["rind", 1, 1]}
+const SEARCH_NAMES := {"henhouse": "Hühner", "pigsty": "Schweine", "sheepfold": "Schafe", "cattle": "Rinder"}
+
+
+func searching(stall: String) -> String:
+	for a in away:
+		if a.size() > 2 and a[2] == stall:
+			return a[0].get("name", "?")
+	return ""
+
+
+func _searcher(stall: String) -> Node3D:
+	for b in buildings:
+		if b.kind == stall and b.built:
+			for w in b.workers:
+				if is_instance_valid(w) and residents.has(w):
+					return w
+	for r in residents:
+		if r.job == null and not r.is_child():
+			return r
+	return null
+
+
+## Warum gerade keiner suchen kann ("" = es geht).
+func search_blocked(stall: String) -> String:
+	if not _has_built(stall):
+		return "kein Stall"
+	if searching(stall) != "":
+		return "%s sucht schon" % searching(stall)
+	if phase() != "work":
+		return "nur zur Arbeitszeit"
+	if _searcher(stall) == null:
+		return "niemand frei"
+	return ""
+
+
+func send_search(stall: String) -> void:
+	if search_blocked(stall) != "":
+		return
+	var r := _searcher(stall)
+	away.append([r.identity(), Config.animal_search_seconds, stall])
+	remove_resident(r, "%s zieht los, um %s zu suchen." % [r.res_name, SEARCH_NAMES[stall]], false, true)
+	_assign_jobs()
+
+
+func _search_back(id: Dictionary, stall: String) -> void:
+	var r := _add_resident(Vector3(0, 0, -9.5), id)
+	_assign_jobs()
+	var f: Array = SEARCH_FINDS[stall]
+	if _rng.randf() < Config.animal_search_fail:
+		message.emit("%s ist zurück, hat aber keine %s gefunden." % [r.res_name, SEARCH_NAMES[stall]])
+		return
+	var sp: String = f[0]
+	if sp == "rind":
+		sp = "kuh" if herd.get("kuh", 0) == 0 or _rng.randf() < 0.5 else "ochse"
+	var n := _rng.randi_range(f[1], f[2])
+	herd[sp] = herd.get(sp, 0) + n
+	house_animals()
+	Sfx.play_at("gate", Vector3(0, 0, -9.5), 0.0, 0.0)
+	message.emit("%s ist zurück und bringt %d %s mit!" % [r.res_name, n, animal_name(sp, n)])
+
+
+## Lager-Menü: das letzte Zuchtpaar bleibt (Rinder: 1 Kuh + 1 Ochse, sonst 2 Tiere).
+func can_slaughter(sp: String) -> bool:
+	return herd.get(sp, 0) > (1 if sp == "kuh" or sp == "ochse" else 2)
 
 
 ## Nachts: satte Tiere im Stall bekommen manchmal Nachwuchs (Hühner nur, wenn Platz ist).

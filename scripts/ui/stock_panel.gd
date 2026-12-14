@@ -142,7 +142,8 @@ func _feast_row() -> void:
 
 ## Tiere (Etappe 7): wie viele, wie viele im Stall – und Schlachten (gibt Fleisch, fehlt aber später bei der Zucht).
 func _animal_rows() -> void:
-	if fortress.herd_total() <= 0:
+	var stalls: Array = fortress.SEARCH_NAMES.keys().filter(func(k): return fortress.search_blocked(k) != "kein Stall")
+	if fortress.herd_total() <= 0 and stalls.is_empty():
 		return
 	var h := UiStyle.label("Tiere", 30, Color(1, 0.75, 0.4))
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -160,9 +161,27 @@ func _animal_rows() -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
-		var b := UiStyle.button("Schlachten\n+%d Fleisch" % fortress.meat_of(sp), Color(1, 0.55, 0.45), 19, Vector2(170, 70))
+		var b := UiStyle.button("Schlachten\n+%d Fleisch" % fortress.meat_of(sp) if fortress.can_slaughter(sp)
+				else "Zuchtpaar\nbleibt", Color(1, 0.55, 0.45), 19, Vector2(170, 70))
+		b.disabled = not fortress.can_slaughter(sp)
 		b.pressed.connect(func():
 			fortress.slaughter(sp)
+			_rebuild())
+		row.add_child(b)
+		_box.add_child(row)
+	for k in stalls:   # 57. Chat (Max): ein Arbeiter zieht los und bringt Tiere mit
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var why: String = fortress.search_blocked(k)
+		var l := UiStyle.label("%s suchen (ca. %d Min., draußen)%s" % [fortress.SEARCH_NAMES[k],
+				roundi(Config.animal_search_seconds / 60.0), "" if why == "" else "\n" + why], 22)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		var b := UiStyle.button("Suchen", Color(0.6, 0.9, 0.6), 19, Vector2(170, 70))
+		b.disabled = why != ""
+		b.pressed.connect(func():
+			fortress.send_search(k)
 			_rebuild())
 		row.add_child(b)
 		_box.add_child(row)

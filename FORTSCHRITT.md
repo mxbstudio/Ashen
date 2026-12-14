@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**57. Chat (14.12.): Tiere suchen lassen** (Max: „Tiere bekommt man kaum“). Bisher kamen Tiere nur mit den Trupps
+(Tag 4: 2 Ochsen, 6 Hühner; Tag 8: 1 Kuh, 2 Schweine) und vom Hirten (4 Schafe), sonst nur Zucht. Neu im Lager-Menü
+unter „Tiere“: je gebautem Stall Knopf **„Suchen“** (nur zur Arbeitszeit, je Stallart eine Suche). Ein Arbeiter des
+Stalls (sonst ein Bewohner ohne Arbeit) geht durchs Tor, ist `Config.animal_search_seconds` 150 s weg (fällt die Rückkehr
+in die Nacht, kommt er morgens) und bringt mit: Hühner 2–3, Schweine 1–2, Schafe 2, Rinder 1 (Kuh, wenn keine da ist).
+`animal_search_fail` 20 %: leere Hände. Code: `fortress.send_search/_search_back`, Eintrag in `away` mit Stallart.
+Schlachten im Lager-Menü lässt das letzte Zuchtpaar stehen (Kuh + Ochse, sonst 2 Tiere; `can_slaughter`).
 **56. Chat, Teil 3 (14.12.): Rollen am Gebäude** (Max: „Alle Rollen direkt machen“, Plan-Doc
 https://claude.ai/artifact/LLb4D6E1gLyhirFpgTdJWX). Platz 1–2 machen die Hauptarbeit (Ställe: nur Platz 1), ab Platz 3
 Helfer mit eigener Wirkung, Bewegung und Stelle draußen (`building.ROLES`, `helper()`, `_role`, `work_anim`). Fehlt einer

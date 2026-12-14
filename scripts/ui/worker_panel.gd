@@ -236,7 +236,8 @@ func _people() -> Control:
 		if _detail == r.res_name:
 			col.add_child(_person_detail(r))
 	for a in fortress.away:
-		col.add_child(_small("%s – unterwegs in der Dunkelheit …" % a[0].get("name", "?"), Color(0.7, 0.7, 0.85)))
+		var what: String = "sucht " + fortress.SEARCH_NAMES[a[2]] if a.size() > 2 else "unterwegs in der Dunkelheit"
+		col.add_child(_small("%s – %s …" % [a[0].get("name", "?"), what], Color(0.7, 0.7, 0.85)))
 	if not fortress.graves.is_empty():
 		var names: Array = fortress.graves.map(func(g): return str(g[0]))
 		col.add_child(_small("Gräber (%d): %s" % [names.size(), ", ".join(names)], Color(0.7, 0.7, 0.75)))
