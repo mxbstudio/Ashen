@@ -869,7 +869,7 @@ var sight_range := 24.0            # m – weiter weg sieht man nichts (auch kei
 var darkness := true               # Dunkelheits-Maske an (false = altes Bild; Sicht-Regeln gelten trotzdem)
 var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 = schwarz)
 var darkness_day := 0.6            # 39. Chat (Max: „heller“): 0,7 → 0,6. 20. Chat: wieder 0,7 (Max: „mach es wieder dunkler“, #201 zurück); so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
-var village_sight := true          # 16. Chat (Max): Sicht und Schatten auch im Dorf – dort so dunkel wie draußen, Blickfeld gilt (false = altes dämmriges Dorf)
+var village_sight := true          # 16. Chat (Max): Sicht und Schatten auch im Dorf – dort so dunkel wie draußen (false = altes dämmriges Dorf)
 var darkness_village := 0.45       # höchstens so dunkel im Dorf hinter der Mauer (39. Chat: 0,55 → 0,45)
 var brightness := 0.45             # 39. Chat (Max: „heller“): 0,25 → 0,45. 33. Chat (Max: „zu dunkel“): hellt die Dunkelheit überall auf (0 = wie vorher, 1 = ganz weg) – nur Bild
 # Dunkelheits-Look (Wunsch Max, 19. Chat: nur Optik, rauchig-braun-schwarz) – je Baustein an/aus (bei Ruckeln am Handy aus)
@@ -894,14 +894,6 @@ var day_sight := 11.0              # m – am Tag sieht man so weit (Held, Türm
 var day_glow := 1.0                # 30. Chat (Max): am Tag im Sichtfeld (bis day_sight) hell wie „Morgengrauen“ (0 = aus, 1 = so hell)
 var day_calm_distance := 16.0      # m – 33. Chat: am Tag weichen Gegner so weit vor Held und Bewohnern zurück (greifen nur an, wenn angegriffen)
 var threat_range := 8.0            # m – kommt ein Gegner so nah auf einen Bewohner zu, wehrt der sich (vorher nicht)
-var hero_view_angle := 180.0       # Grad – so breit sieht der Held nach vorn (vierzehnter Chat, Wunsch Max; 360 = rundum)
-var hero_view_turn := 6.0          # wie schnell das Sichtfeld der Laufrichtung folgt (größer = schneller)
-var hero_lamp_behind := 0.0        # so hell leuchtet die Laterne hinter dem Helden (1 = wie vorn, 0 = schwarz); Gegner dort sieht er trotzdem nicht
-var hero_view_min_fade := 0.2       # Logik: Gegner gilt als gesehen, wenn das Blickfeld dort mindestens so hell ist (wie im Bild)
-var hero_behind_dark := 1.0        # 27. Chat (Max): so dunkel ist es außerhalb des Blickfelds (1 = schwarz wie bisher „Nur Blickfeld“, 0 = wie vorn); Gegner dort bleiben unsichtbar
-var hero_lamp_all := true          # 15. Chat: eigener Laternenkreis rundum sichtbar (sonst nur im Blickfeld = wirkt wie Scheinwerfer)
-var hero_view_offset := 0.0        # m – Blickfeld beginnt so weit hinter dem Helden
-var hero_view_back := 1.2          # m – so nah merkt er auch, was hinter ihm ist
 # Schatten „Weg 2“ (Wunsch Max, 16. Chat): Bäume, Felsen und Gebäude werfen Schatten in der Dunkelheit – dahinter ist
 # es so dunkel wie ohne Licht, und das zählt auch im Spiel (Gegner dort unsichtbar, Türme/Bewohner sehen sie nicht).
 var shadows := true                # Schatten an (false = Licht geht durch alles hindurch)

@@ -14,13 +14,6 @@ uniform float night = 1.0;        // 0 = Tag, 1 = Nacht
 uniform vec3 hero = vec3(0.0);
 uniform float day_sight = 11.0;   // m – am Tag sieht man so weit um den Helden
 uniform float day_glow = 1.0;     // 30. Chat: am Tag ist es bis day_sight um den Helden hell (nur im Blickfeld sichtbar)
-uniform vec2 view_dir = vec2(0.0, 1.0);  // Blickrichtung des Helden (x, z)
-uniform float view_cos = 0.0;     // cos(halber Sichtwinkel): 0 = 180°, -1 = rundum
-uniform float view_back = 1.2;    // m – so weit sieht er auch nach hinten
-uniform float lamp_behind = 0.5;  // Laterne hinter dem Helden: so hell (Lichtkreis bleibt sichtbar)
-uniform float view_only = 1.0;    // 27. Chat: so dunkel außerhalb des Blickfelds (1 = schwarz, auch Licht; 0 = wie vorn)
-uniform float lamp_all = 1.0;     // eigener Laternenkreis rundum sichtbar (1) oder nur im Blickfeld (0)
-uniform float view_offset = 0.0;  // m – das Blickfeld beginnt so weit hinter dem Helden (breiter, kein harter Halbkreis)
 uniform float lamp_r = 0.0;       // Lichtkreis der Laterne des Helden (leuchtet nur ins Blickfeld)
 uniform float night_dark = 0.96;  // so dunkel wird es nachts außerhalb des Lichts
 uniform float day_dark = 0.8;     // so dunkel wird es am Tag hinter der Sichtweite
@@ -46,7 +39,6 @@ uniform float look_day = 1.0;     // Baustein 7: aschiger Tag mit Morgennebel
 uniform float siege = 0.0;        // 0 … 1: Belagerung läuft (gleitet weich)
 uniform float boss_night = 0.0;   // 0 … 1: Boss oder Rottenführer in dieser Belagerung
 uniform int halo_count = 0;       // Lichtschein nur für die nächsten Lichter (Leistung)
-uniform float hero_lit = 0.0;     // 19. Chat: Held steht selbst im Licht (Feuer, Fackel, Tag) -> Blickfeld gilt nicht
 // Schatten „Weg 2“ (16. Chat): Schattenwerfer (Bäume, Felsen, Gebäude) als Kreise x, z, Halbmesser – je Licht ein Abschnitt
 // (Anfang, Anzahl) in occ. Hinter einem Werfer ist es so dunkel wie ohne dieses Licht (gleiche Rechnung wie Lights.in_shadow).
 const int MAX_OCC_PER_LIGHT = 16;
@@ -119,15 +111,8 @@ void fragment() {
 	float n2 = texture(noise_tex, q * 1.7 - vec2(t * 0.013, -t * 0.007)).g;
 	float smoke = n1 * 0.62 + n2 * 0.38;
 
-	// Blickfeld des Helden (vierzehnter Chat): von der Mitte aus immer sanfter, bei ±90° (= 180° Sichtfeld) schwarz.
-	vec2 to_p = p - hero.xz;
-	float dist_h = length(to_p);
-	vec2 to_v = to_p + normalize(view_dir) * view_offset;
-	float facing_dot = dot(to_v / max(length(to_v), 0.001), normalize(view_dir));
-	float in_view = smoothstep(view_cos, 1.0, facing_dot + (smoke - 0.5) * 0.1);
-	float back = 1.0 - smoothstep(view_back * 0.3, view_back * 2.0, dist_h);
-	in_view = mix(in_view, 1.0, hero_lit);   // im Licht: kein schwarzer Schleier hinter dem Helden
-	back = max(back, hero_lit);
+	// 56. Chat (Max: „wie bei Diablo“): kein Blickfeld mehr – rundum sieht man gleich weit.
+	float dist_h = length(p - hero.xz);
 
 	float lit = 0.0;
 	int best = -1;   // das Licht, das hier am stärksten scheint (für Ranken und Farbe)
@@ -204,16 +189,7 @@ void fragment() {
 	if (depth >= 0.99999) {
 		strength = max(strength, 0.6);   // Hintergrund
 	}
-	float world_a = strength * (1.0 - light);
-	// 27. Chat (Max): Dunkelheit hinter dem Helden stufenlos – 0 = dort sieht man alles wie vorn, 1 = schwarz.
-	// Unter 1 bleibt der eigene Laternenkreis (lamp_all) hinten immer sichtbar.
-	float vis = max(max(in_view, back), max(lamp_lit * lamp_all, in_village));
-	float smoke_k = mix(mix(0.8, 1.0, smoke), mix(0.86, 1.0, smoke), look_smoke);
-	float a_open = world_a * smoke_k;                        // hinten wie vorn
-	float a_black = mix(strength, world_a, vis) * smoke_k;   // hinten schwarz (wie bisher „Nur Blickfeld“)
-	float strict = max(max(in_view, back), in_village);
-	a_black = mix(a_black, mix(0.985, a_black, strict), 1.0 - hero_lit);
-	float a = mix(a_open, a_black, view_only);
+	float a = strength * (1.0 - light) * mix(mix(0.8, 1.0, smoke), mix(0.86, 1.0, smoke), look_smoke);
 
 	// Farbe der Finsternis: Ruß-Schwarz mit braunen Schwaden, die quellen (19. Chat). Bleibt so dunkel wie vorher –
 	// nur die Farbe der Dunkelheit selbst bewegt sich, darunter wird nichts sichtbar.
@@ -237,12 +213,12 @@ void fragment() {
 	// Baustein 7: aschiger Tag – statt Braun-Schwarz liegt ein gelbgrauer Ascheschleier über dem Land
 	dcol = mix(dcol, vec3(0.13, 0.115, 0.09), (1.0 - night) * 0.55 * look_day);
 	// Schwaden am Rand des Lichts: Rauch, der hineinkriecht
-	float edge = smoothstep(0.0, 0.25, light) * (1.0 - smoothstep(0.25, 0.9, light)) * vis * night;
+	float edge = smoothstep(0.0, 0.25, light) * (1.0 - smoothstep(0.25, 0.9, light)) * night;
 	float wisp = smoothstep(0.45, 0.8, n2);
 	dcol = mix(dcol, smoke_color * 1.3, edge * wisp * 0.6);
 	// Ranken sind tiefschwarz mit einem glimmenden Saum
 	dcol = mix(dcol, dark_color * 0.5, tend);
-	a = clamp(a + edge * wisp * 0.22 + tend * 0.25 * vis, 0.0, 1.0);
+	a = clamp(a + edge * wisp * 0.22 + tend * 0.25, 0.0, 1.0);
 
 	// Kaltes Licht (20. Chat): bläulich-fahler Schein, der die Finsternis nur halb aufhellt und kalt einfärbt –
 	// wie Mondlicht aus einem Stein. Rand wabert mit dem Rauch. Ändert nichts an der Sicht im Spiel.
@@ -263,7 +239,7 @@ void fragment() {
 		}
 		cc /= max(cv, 0.001) * 1.0 + 0.0001;
 		cc = min(cc, vec3(1.0));
-		float k = cv * vis * mix(0.3, 1.0, night);
+		float k = cv * mix(0.3, 1.0, night);
 		float lift = k * 0.75 * a;                              // nur im Dunkeln spürbar
 		a -= lift;
 		dcol = mix(dcol, cc * 0.07, k * 0.6);
@@ -283,12 +259,12 @@ void fragment() {
 		tint = mix(edge_c, mid, smoothstep(0.12, 0.55, light));
 		tint = mix(tint, core_c, smoothstep(0.6, 0.97, light));
 		float amount = smoothstep(0.0, 0.2, light) * (0.3 - 0.15 * smoothstep(0.55, 1.0, light));
-		tint_k = amount * vis * mix(0.25, 1.0, night) * look_colors;
+		tint_k = amount * mix(0.25, 1.0, night) * look_colors;
 		// Saum: ganz außen glimmt es tiefrot
-		float rim = smoothstep(0.02, 0.18, light) * (1.0 - smoothstep(0.18, 0.4, light)) * vis * night;
+		float rim = smoothstep(0.02, 0.18, light) * (1.0 - smoothstep(0.18, 0.4, light)) * night;
 		add += vec3(0.06, 0.012, 0.004) * rim * look_colors;
 		// Ranken-Saum: die Finger glimmen an den Kanten
-		add += vec3(0.12, 0.03, 0.01) * tend * (1.0 - tend) * 4.0 * vis * look_colors * light;
+		add += vec3(0.12, 0.03, 0.01) * tend * (1.0 - tend) * 4.0 * look_colors * light;
 	}
 
 	if (look_halo > 0.0 && halo_count > 0) {
@@ -312,7 +288,7 @@ void fragment() {
 			k = k >= 10 ? k - 10 : k;
 			halo += light_mid(k) * h;
 		}
-		glow = halo * 0.16 * mix(0.2, 1.0, night) * look_halo * vis;
+		glow = halo * 0.16 * mix(0.2, 1.0, night) * look_halo;
 	}
 
 	// zusammensetzen (vormultipliziertes Alpha): Dunkelheit deckt a ab, der Rest wird eingefärbt, dazu Licht-Zugaben

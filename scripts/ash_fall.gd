@@ -1,6 +1,6 @@
 ## Asche als echte 3D-Teilchen (20. Chat, Wunsch Max): ein Netz aus Config.look_ash_count kleinen Vierecken, die der
 ## Shader shaders/ash.gdshader allein aus Zeit und Nummer bewegt (trudeln, landen, verglimmen). Das Skript baut nur das
-## Netz und gibt dem Shader jedes Bild Lichter, Held, Blickfeld und Kamera. Lichter und Blickfeld bekommt es von
+## Netz und gibt dem Shader jedes Bild Lichter, Held und Kamera. Die Lichter bekommt es von
 ## darkness.gd (dieselben Werte wie die Dunkelheit, damit Asche genau dort leuchtet, wo es hell ist).
 extends MeshInstance3D
 
@@ -87,9 +87,8 @@ func _quads(n: int) -> ArrayMesh:
 
 
 ## Von darkness.gd jedes Bild aufgerufen. lights = Lichter nach Abstand zum Helden sortiert (Vector4 x, z, Radius, Art).
-func update(lights: Array[Vector4], n: int, hero: Vector3, lamp_pos: Vector2, lamp_r: float, view: Dictionary,
-		sparks: Array = []) -> void:
-	_update_sparks(sparks, hero, view)
+func update(lights: Array[Vector4], n: int, hero: Vector3, lamp_pos: Vector2, lamp_r: float, sparks: Array = []) -> void:
+	_update_sparks(sparks)
 	var on: bool = Config.look_ash and Config.look_ash_count > 0
 	if mesh and not on:
 		mesh = null   # Netz weg, Funken (Kind) bleiben sichtbar
@@ -110,8 +109,6 @@ func update(lights: Array[Vector4], n: int, hero: Vector3, lamp_pos: Vector2, la
 	_mat.set_shader_parameter("lamp_pos", lamp_pos)
 	_mat.set_shader_parameter("lamp_r", lamp_r)
 	_mat.set_shader_parameter("hero", hero)
-	for key in view:
-		_mat.set_shader_parameter(key, view[key])
 	# Kasten an der Kamera ausrichten: rechts und oben im Bild, auf den Boden gelegt
 	var bx := cam.global_transform.basis
 	var r := Vector2(bx.x.x, bx.x.z).normalized()
@@ -141,7 +138,7 @@ func update(lights: Array[Vector4], n: int, hero: Vector3, lamp_pos: Vector2, la
 
 
 ## Funken: Flammen-Stellen (x, y, z, Art) der nächsten Feuer, von darkness.gd.
-func _update_sparks(src: Array, hero: Vector3, view: Dictionary) -> void:
+func _update_sparks(src: Array) -> void:
 	var per := clampi(Config.look_sparks, 0, SPARK_MAX)
 	_sparks.visible = per > 0 and not src.is_empty()
 	if not _sparks.visible:
@@ -152,10 +149,6 @@ func _update_sparks(src: Array, hero: Vector3, view: Dictionary) -> void:
 	_spark_mat.set_shader_parameter("src", _spark_src)
 	_spark_mat.set_shader_parameter("src_count", k)
 	_spark_mat.set_shader_parameter("per_src", per)
-	_spark_mat.set_shader_parameter("hero", hero)
-	for key in view:
-		if key in ["view_dir", "view_cos", "view_back", "view_offset", "hero_lit"]:
-			_spark_mat.set_shader_parameter(key, view[key])
 	_spark_mat.set_shader_parameter("night", Lights.night)
 	var cam := get_viewport().get_camera_3d()
 	if cam:

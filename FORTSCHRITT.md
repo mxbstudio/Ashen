@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**56. Chat, Teil 2 (14.12.)** (Max): **Sichtkegel gestrichen** – rundum sieht man gleich weit, wie bei Diablo
+(Blickfeld-Werte `hero_view_*`, `hero_lamp_*`, `hero_behind_dark`, `player.view_dir`, `Lights.in_hero_view` und die
+Blickfeld-Teile in den Shadern Dunkelheit/Asche/Funken ganz entfernt). **Nachts eine Laterne an jedem Gebäude** drinnen
+(Pfahl mit Glas an der vorderen rechten Modell-Ecke, leuchtet die ganze Nacht, `day_night._night_lamp`).
+**Verbessern-Knopf** erscheint auch, wenn man in einer Wabe des Baufelds steht und zum Gebäude schaut (egal von welcher
+Seite, `build_button._near`); vorn zählt jetzt die feste Stelle `work_spot_front` – bei der Farm wanderte `work_spot`
+mit dem bearbeiteten Feld, daher das Flackern. Rohstoff-Leiste beginnt tiefer und lässt rechts Platz für
+Klänge/Werte/Speichern (am Handy lagen die Knöpfe darüber).
 **56. Chat (14.12.): Reichweiten-Formen für Angriffe** (Max: „Jo passt“ zum Entwurf). Die Form sagt, *wo* ein Angriff
 trifft, der Skill, *was* passiert. 4 Formen (`SkillData.FORMS`): Linie (100 %), Fächer (2 Ringe, 120°, 80 %), Kreis um
 dich (Held + 6 Nachbarwaben, 70 %), ferner Kreis (7 Waben um den Gegner mit den meisten Nachbarn in
