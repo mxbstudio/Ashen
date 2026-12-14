@@ -17,14 +17,6 @@ uniform vec2 lamp_pos = vec2(0.0);// Laterne des Helden
 uniform float lamp_r = 0.0;
 uniform float night = 1.0;
 uniform vec3 hero = vec3(0.0);
-uniform vec2 view_dir = vec2(0.0, 1.0);
-uniform float view_cos = 0.0;
-uniform float view_back = 1.2;
-uniform float view_offset = 0.0;
-uniform float hero_lit = 0.0;
-uniform float lamp_all = 1.0;
-uniform float village_sight = 1.0;
-uniform float wall_z = -12.0;
 // Kasten um den Helden, in dem die Flocken liegen (an der Kamera ausgerichtet, damit er genau das Bild abdeckt)
 uniform vec2 axis_r = vec2(0.7071, -0.7071);   // Bildschirm-rechts am Boden
 uniform vec2 axis_f = vec2(-0.7071, -0.7071);  // Bildschirm-oben am Boden
@@ -124,18 +116,7 @@ void vertex() {
 				kind = 3;
 			}
 		}
-		// Blickfeld des Helden (wie im Dunkelheits-Shader): hinter ihm sieht man die Flocken nicht
-		vec2 to_p = q - hero.xz;
-		float dist_h = length(to_p);
-		vec2 to_v = to_p + normalize(view_dir) * view_offset;
-		float in_view = smoothstep(view_cos, 1.0, dot(to_v / max(length(to_v), 0.001), normalize(view_dir)));
-		float back = 1.0 - smoothstep(view_back * 0.3, view_back * 2.0, dist_h);
-		float vis = max(max(in_view, back), hero_lit);
-		vis = max(vis, smoothstep(wall_z - 1.0, wall_z + 2.0, q.y) * (1.0 - village_sight));
-		if (dist_h < lamp_r * 1.05) {
-			vis = max(vis, lamp_all);
-		}
-		float seen = max(al, (1.0 - night) * 0.22) * vis;
+		float seen = max(al, (1.0 - night) * 0.22);
 
 		// Trudeln: die Flocke dreht sich – von der Kante gesehen schmal, flach zum Licht blitzt sie kurz auf
 		float spin = tf * (1.2 + 2.2 * e) + id * 2.0;
@@ -151,7 +132,7 @@ void vertex() {
 		vec3 ash_c = mix(vec3(0.62, 0.6, 0.57), mix(vec3(0.95, 0.85, 0.72), light_mid(kind), 0.25), smoothstep(0.0, 1.0, al) * night * 0.8);
 		vec3 col = ash_c * seen * (0.7 + 0.3 * face + 1.2 * glint) * on_ground;
 		// Glut: glimmt im Licht nahe der Flamme auf, am Boden verglimmt sie langsam (pulsierend)
-		float glow = is_ember * max(hot, near_flame * night) * vis;
+		float glow = is_ember * max(hot, near_flame * night);
 		float smoulder = mix(0.75 + 0.25 * sin(t * (3.0 + 4.0 * a) + id), (1.0 - lie_t) * (1.0 - lie_t) * (0.6 + 0.4 * sin(t * 5.0 + id)), landed);
 		col += vec3(1.0, 0.38, 0.07) * glow * smoulder * 1.6;
 		// Glut nahe am Feuer, die nicht im Hauptlicht steht (Funken), bleibt trotzdem sichtbar

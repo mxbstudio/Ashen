@@ -1,4 +1,4 @@
-## Knopf "… verbessern": vor dem Gebäude stehen (Seite zum Feuer).
+## Knopf "… verbessern": vor dem Gebäude stehen (Seite zum Feuer) oder im Baufeld zum Gebäude schauen (56. Chat).
 ## (Neu gebaut wird seit Etappe 4 der Mauer über das Baumenü und Baustellen, siehe build_panel.gd.)
 ## Nach dem Drücken verschwindet der Knopf, bis der Hüter einmal weggeht –
 ## so wird nicht aus Versehen doppelt getippt.
@@ -25,22 +25,35 @@ func _ready() -> void:
 	visible = false
 
 
-## Steht der Hüter am Bauplatz bzw. vor dem Gebäude?
-func _near(b: Node3D) -> bool:
-	var spot: Vector3 = b.work_spot() if b.built else b.global_position
-	return Vector2(spot.x - player.global_position.x, spot.z - player.global_position.z).length() < 2.2
+## Steht der Hüter vor dem Gebäude – oder (56. Chat, Max) in einer Wabe seines Baufelds und schaut zum Gebäude hin,
+## egal von welcher Seite? Vor dem Gebäude zählt die feste Stelle work_spot_front (bei der Farm wanderte work_spot mit
+## dem Feld, an dem gerade gearbeitet wird – daher flackerte der Knopf). Wer schon den Knopf sieht, darf etwas mehr
+## zur Seite schauen (kein Flackern beim Drehen).
+func _near(b: Node3D, shown := false) -> bool:
+	var p: Vector3 = player.global_position
+	if b.built and fortress.hex_owner(Hex.center(p)) == b:
+		var to: Vector3 = b.global_position - p
+		to.y = 0.0
+		if to.length() < 1.5 or player.facing.angle_to(to.normalized()) < deg_to_rad(85.0 if shown else 65.0):
+			return true
+	var spot: Vector3 = b.work_spot_front() if b.built else b.global_position
+	return Vector2(spot.x - p.x, spot.z - p.z).length() < (2.6 if shown else 2.2)
 
 
 ## Wichtig: Sichtbarkeit nur ändern, wenn nötig – sonst geht ein Fingertipp verloren.
 func _process(_delta: float) -> void:
+	var prev := _target
 	_target = null
-	if _locked and not _near(_locked):
+	if _locked and not _near(_locked, true):
 		_locked = null
 	if player.is_alive() and not get_tree().paused:
-		for b in get_tree().get_nodes_in_group("buildings"):
-			if b.built and b.can_improve() and b != _locked and _near(b):
-				_target = b
-				break
+		if prev and is_instance_valid(prev) and prev.built and prev.can_improve() and prev != _locked and _near(prev, true):
+			_target = prev   # bleibt, solange man dort steht
+		else:
+			for b in get_tree().get_nodes_in_group("buildings"):
+				if b.built and b.can_improve() and b != _locked and _near(b):
+					_target = b
+					break
 	var show := _target != null
 	if _target:
 		var ok: bool = fortress.can_build(_target)
@@ -63,7 +76,7 @@ func _process(_delta: float) -> void:
 				goal = "%d Häuser%s" % [_target.house_count(nl), " in Fachwerk" if nl >= Config.house_fine_level else ""]
 			var ctext: String = fortress.improve_cost_text(_target)
 			text = "%s verbessern → %s (%s)\n%s" % [_target.display_name(), goal, ctext,
-					_target.description(nl) if ok else no_text]
+					_target.description(nl) + _target.role_unlock_text(nl) if ok else no_text]
 		text += UiStyle.key_hint("E")
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size

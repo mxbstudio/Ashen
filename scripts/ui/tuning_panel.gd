@@ -20,7 +20,6 @@ const ENTRIES := [
 	["Lesbar an (1) / aus (0)", "readable", 0, 1, 1, "39. Chat: kaum Unschärfe, mehr Grundlicht, ruhiger Boden, Randlicht"],
 	["Randlicht an Figuren", "readable_rim", 0, 1.5, 0.05, "nur mit „Lesbar“"],
 	["Helligkeit", "brightness", 0, 1, 0.05, "0 = so dunkel wie bis #266, 1 = keine Dunkelheit"],
-	["Dunkelheit hinter dem Helden", "hero_behind_dark", 0, 1, 0.05, "1 = schwarz, 0 = wie vorn"],
 	["Angreifer sichtbar s", "attacker_reveal", 0, 6, 0.5, "nach einem Treffer am Helden, auch hinten/im Dunkeln"],
 	["Schatten an (1) / aus (0)", "shadows", 0, 1, 1, "Bäume, Felsen, Gebäude"],
 	["Grafik: Auflösung 3D", "render_scale", 0.3, 1.0, 0.05, "weniger = mehr FPS, Bedienung bleibt scharf"],

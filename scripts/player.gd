@@ -22,9 +22,6 @@ var talismans: Array[String] = []  # gefundene Talismane
 var equipped: Array[String] = []   # angelegte Talismane (höchstens Config.talisman_slots)
 
 var facing := Vector3(0, 0, 1)     # Blickrichtung auf dem Boden
-## Sichtfeld (vierzehnter Chat): folgt nur der Laufrichtung, weich gedreht – nicht dem automatischen Drehen zu
-## Gegnern/Skills und nicht dem Loslassen des Joysticks. Bild (darkness.gd) und Logik (Lights) nutzen genau diese.
-var view_dir := Vector3(0, 0, 1)
 var _dash_time := 0.0
 var _dash_cd := 0.0
 var _dash_dir := Vector3.ZERO
@@ -596,17 +593,12 @@ func _physics_process(delta: float) -> void:
 		if move.length() > 1.0 or not Config.joystick_analog:
 			move = move.normalized()
 		facing = move.normalized()
-		if input.length() > 0.35 and not _mouse_aim:   # nur bewusstes Laufen dreht das Sichtfeld
-			var a := lerp_angle(atan2(view_dir.x, view_dir.z), atan2(facing.x, facing.z), 1.0 - exp(-Config.hero_view_turn * delta))
-			view_dir = Vector3(sin(a), 0.0, cos(a))
 	elif _dash_time <= 0.0 and not _mouse_aim:
 		face_nearest_enemy()   # steht er still, schaut er zum nächsten Gegner
 	if _mouse_aim and _dash_time <= 0.0:
 		var md := _mouse_dir()
 		if md != Vector3.ZERO:
-			facing = md   # 30. Chat: Figur und Sichtfeld schauen zum Mauszeiger, gelaufen wird mit WASD
-			var a := lerp_angle(atan2(view_dir.x, view_dir.z), atan2(md.x, md.z), 1.0 - exp(-Config.hero_view_turn * 3.0 * delta))
-			view_dir = Vector3(sin(a), 0.0, cos(a))
+			facing = md   # 30. Chat: Figur schaut zum Mauszeiger, gelaufen wird mit WASD
 
 	if Input.is_action_just_pressed("dash"):
 		try_dash()
@@ -707,6 +699,13 @@ func _fig_step(spd: float) -> void:
 func anim_windup(id: String, time: float) -> void:
 	if fig:
 		fig.windup(id if not SkillData.is_support(id) else "support", time)
+
+
+## Reichweiten-Form „Kreis um dich“ bei Fernkampf (56. Chat): die Figur springt hoch und landet wieder.
+func hop() -> void:
+	var tw := model.create_tween()
+	tw.tween_property(model, "position:y", 1.1, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(model, "position:y", 0.0, 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 
 ## Kette (42. Chat): zum Gegner nachsetzen (höchstens max_dist, bleibt Config.momentum_stop vor ihm stehen) oder mit

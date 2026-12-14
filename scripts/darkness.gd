@@ -13,10 +13,8 @@ var _mat: ShaderMaterial
 var _buf: Array[Vector4] = []
 var _occ: Array[Vector4] = []
 var _light_occ: Array[Vector2] = []
-var _view_dir := Vector2(0, 1)       # geglättete Blickrichtung des Helden (dreht weich mit)
 var _mad_shown := 0.0                # Wahnsinn fürs Bild (gleitet weich nach)
 var _siege_shown := 0.0
-var _hero_lit := 0.0                 # Held steht im Licht -> kein Blickfeld-Schleier (gleitet weich)
 var _boss_shown := 0.0
 # Baustein 5 (19. Chat): angezeigter Lichtkreis je Quelle – neue Lichter breiten sich aus, erlöschende werden verschluckt.
 # Quelle -> [angezeigter Radius, Stelle x/z, Art]. Nur Bild: die Spiel-Logik nimmt weiter den echten Radius.
@@ -26,7 +24,7 @@ var _siege: Node = null
 var _cold: Array[Vector4] = []
 var _cold_col: Array[Vector4] = []
 var _day_omni: OmniLight3D = null   # 30. Chat: Tageslicht am Helden (wie „Morgengrauen“), siehe Config.day_glow
-var ash: MeshInstance3D = null       # Asche als 3D-Teilchen (20. Chat) – bekommt Lichter und Blickfeld von hier
+var ash: MeshInstance3D = null       # Asche als 3D-Teilchen (20. Chat) – bekommt die Lichter von hier
 
 
 func _ready() -> void:
@@ -139,17 +137,7 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("shadow_soft", Config.shadow_soft)
 	_mat.set_shader_parameter("night", Lights.night)
 	_mat.set_shader_parameter("hero", focus)
-	if is_instance_valid(player) and player.get("view_dir") is Vector3:
-		var f: Vector3 = player.view_dir   # dieselbe Richtung wie in der Logik (Lights.in_hero_view)
-		_view_dir = Vector2(f.x, f.z).normalized()
-	_mat.set_shader_parameter("view_dir", _view_dir)
-	_mat.set_shader_parameter("view_cos", cos(deg_to_rad(minf(Config.hero_view_angle, 360.0) * 0.5)))
-	_mat.set_shader_parameter("view_back", Config.hero_view_back)
 	_mat.set_shader_parameter("lamp_r", lamp_r)
-	_mat.set_shader_parameter("lamp_behind", Config.hero_lamp_behind)
-	_mat.set_shader_parameter("lamp_all", 1.0 if Config.hero_lamp_all else 0.0)
-	_mat.set_shader_parameter("view_only", clampf(Config.hero_behind_dark, 0.0, 1.0))
-	_mat.set_shader_parameter("view_offset", Config.hero_view_offset)
 	_mat.set_shader_parameter("day_sight", Config.day_sight)
 	_mat.set_shader_parameter("day_glow", Config.day_glow)
 	_update_day_omni()
@@ -169,7 +157,6 @@ func _process(_delta: float) -> void:
 	_mad_shown = move_toward(_mad_shown, mad, _delta * 0.2)
 	_mat.set_shader_parameter("madness", _mad_shown)
 	# Teil 2 (19. Chat): Nebel, Lichtschein, Nacht reagiert, Mond, aschiger Tag
-	_mat.set_shader_parameter("hero_lit", 0.0)   # #201 zurückgenommen (20. Chat), Schalter im 28. Chat entfernt
 	_mat.set_shader_parameter("look_halo", 1.0 if Config.look_halo else 0.0)
 	_mat.set_shader_parameter("halo_count", mini(Config.look_halos, n) if Config.look_halo else 0)
 	_mat.set_shader_parameter("look_react", 1.0 if react else 0.0)
@@ -189,18 +176,10 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("siege", _siege_shown)
 	_mat.set_shader_parameter("boss_night", _boss_shown)
 	_update_cold(focus)
-	# Asche (20. Chat): dieselben Lichter (die nächsten zum Helden) und dasselbe Blickfeld
+	# Asche (20. Chat): dieselben Lichter (die nächsten zum Helden)
 	if ash:
 		var lp := Vector2(lamp.global_position.x, lamp.global_position.z) if lamp else Vector2.ZERO
-		ash.update(_buf, n, focus, lp, lamp_r, {
-			"view_dir": _view_dir,
-			"view_cos": cos(deg_to_rad(minf(Config.hero_view_angle, 360.0) * 0.5)),
-			"view_back": Config.hero_view_back,
-			"view_offset": Config.hero_view_offset,
-			"hero_lit": _hero_lit,
-			"lamp_all": 1.0 if Config.hero_lamp_all else 0.0,
-			"village_sight": 1.0 if Config.village_sight else 0.0,
-		}, _spark_sources(list, n))
+		ash.update(_buf, n, focus, lp, lamp_r, _spark_sources(list, n))
 
 
 ## Art der Lichtquelle für die Lichtfarbe im Shader (19. Chat): 0 Feuer, 1 Fackel, 2 Torfeuer, 3 Laterne, 4 Leuchtfeuer.

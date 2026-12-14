@@ -29,6 +29,7 @@ var always := false                # „Dauer“: läuft durchgehend, auch ohne 
 var stash: Array[String] = []          # Vorrat: besessene Skills, die nicht in der Leiste sind
 var levels := {"sickle": 1, "bow": 1}  # jeder Skill nur einmal – dafür mit Stufe
 var branches := {}                     # gewählte Abzweigung je Skill: "a" oder "b" (ab Stufe 3)
+var forms := {}                        # 56. Chat: gewählte Reichweiten-Form je Angriff (fehlt = Grundform)
 
 var round_bonus := 0.0             # Schwur: Schadensbonus für die laufende Runde
 var _oath_pending := 0.0           # Schwur: Bonus für die nächste Runde
@@ -150,7 +151,7 @@ func _break_chain() -> void:
 
 ## Übergang vom vorigen Skill zu diesem, z. B. "FN" (Fernkampf → Nahkampf), oder "" am Anfang der Kette.
 func transition(id: String) -> String:
-	var k := SkillData.kind(id)
+	var k := SkillData.kind(id, form_of(id))
 	return _prev_kind + k if _prev_kind != "" and k != "" else ""
 
 
@@ -252,7 +253,7 @@ func _fire_attack(id: String, mult: float) -> void:
 	_attack_count += 1
 	var extra := 1 if _talisman("bellrope") and _attack_count % 3 == 0 else 0
 	var tr := transition(id)
-	_prev_kind = SkillData.kind(id)
+	_prev_kind = SkillData.kind(id, form_of(id))
 	momentum = next_momentum()
 	player.combat.perform(id, mods, mult * (1.0 + Config.momentum_damage * (momentum - 1)), extra, momentum == 3, tr)
 
@@ -336,6 +337,20 @@ func level_of(id: String) -> int:
 ## Echo: Cast-Verlängerung (sinkt mit der Echo-Stufe).
 func echo_multiplier() -> float:
 	return maxf(1.05, Config.echo_cast_multiplier - Config.echo_cast_per_level * (level_of("echo") - 1))
+
+
+## Reichweiten-Form eines Angriffs (56. Chat). Die anderen Formen gibt es erst ab Skill-Stufe 2.
+func form_of(id: String) -> String:
+	return forms.get(id, SkillData.base_form(id)) if level_of(id) >= 2 else SkillData.base_form(id)
+
+
+## Nächste erlaubte Form (Knopf im Leisten-Menü).
+func cycle_form(id: String) -> void:
+	var list: Array = SkillData.SKILL_FORMS.get(id, [])
+	if list.size() < 2 or level_of(id) < 2:
+		return
+	forms[id] = list[(list.find(form_of(id)) + 1) % list.size()]
+	_reset_cycle()
 
 
 func upgrade(id: String) -> void:

@@ -62,11 +62,25 @@ func has_line_of_sight(e: Node3D) -> bool:
 	return space.intersect_ray(q).is_empty()
 
 
-## Reichweite eines Angriffs (m) – erst wenn ein Gegner so nah ist, lädt das Feld.
+## Reichweite eines Angriffs (m) – erst wenn ein Gegner so nah ist, lädt das Feld. Hängt von der Form ab (56. Chat).
 func skill_range(id: String) -> float:
+	var f := form(id)
+	if f == SkillData.base_form(id):
+		return _base_range(id)
+	var H := Hex.height()
+	match f:
+		"line": return maxf(_base_range(id), 2.0 * H) + 0.5
+		"cone": return (2 + _bonus_cells(id)) * H + 0.5
+		"ring": return H * 1.5 + 0.5
+	return Config.form_far_range + _bonus_cells(id) * H + player.range_bonus()   # ferner Kreis
+
+
+## Reichweite in der Grundform (wie vor den Formen).
+func _base_range(id: String) -> float:
 	match id:
-		"sickle": return Config.sickle_range + Config.sickle_range_per_level * (_lvl("sickle") - 1) + 0.6
-		"bow", "ember", "lance": return Config.bow_range + player.range_bonus()
+		"sickle": return _sickle_reach() + 0.6
+		"bow": return Config.bow_range + player.range_bonus() + _bonus_cells("bow") * Hex.height()
+		"ember", "lance": return Config.bow_range + player.range_bonus()
 		"bell": return Config.bell_radius + Config.bell_radius_per_level * (_lvl("bell") - 1) + 0.5
 		"rift": return Config.rift_length * (2.0 if _br("rift", "a") else 1.0)
 		"scream": return Config.scream_radius + 0.5
@@ -206,6 +220,10 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 				"finisher": finisher and r == 0}
 		ctx.merge(tctx)
 		Sfx.play("swing" if id in ["sickle", "bell", "rift", "purge"] else "shoot")
+		var f := form(id)
+		if f != SkillData.base_form(id):
+			_form_strike(id, f, rep_mult * SkillData.FORMS[f][1], ctx)
+			continue
 		match id:
 			"sickle": _sickle(rep_mult, ctx)
 			"bow": _bow(rep_mult, ctx)
@@ -417,13 +435,12 @@ func _sickle(mult: float, ctx: Dictionary) -> void:
 	# Ohne Bewegung dreht sich der Hüter zum nächsten Gegner
 	player.face_nearest_enemy()
 	var fwd: Vector3 = player.facing
-	var whirl := _br("sickle", "a")
-	if whirl:
-		mult *= 0.8
-	whirl = whirl or ctx.get("circle", false)   # Sog
+	if _br("sickle", "a"):
+		mult *= 0.85   # Langer Schnitt
+	var whirl: bool = ctx.get("circle", false)   # Sog
 	var angle := 360.0 if whirl else Config.sickle_angle
 	var half := deg_to_rad(angle) / 2.0
-	var reach := Config.sickle_range + Config.sickle_range_per_level * (_lvl("sickle") - 1)
+	var reach := _sickle_reach()
 	for e in enemies():
 		var to: Vector3 = e.global_position - player.global_position
 		to.y = 0
@@ -440,11 +457,12 @@ func _sickle(mult: float, ctx: Dictionary) -> void:
 	fx.rotation.y = atan2(fwd.x, fwd.z)
 
 
+func _sickle_reach() -> float:
+	return Config.sickle_range + Config.sickle_range_per_level * (_lvl("sickle") - 1) + _bonus_cells("sickle") * Hex.height()
+
+
 func _bow(mult: float, ctx: Dictionary) -> void:
-	if _br("bow", "a"):
-		_shoot(Config.bow_damage * mult * 0.5, ctx, false, 3)   # Salve
-	else:
-		_shoot(Config.bow_damage * mult, ctx, false, 1)
+	_shoot(Config.bow_damage * mult, ctx, false, 1)
 
 
 func _ember(mult: float, ctx: Dictionary) -> void:
@@ -456,7 +474,7 @@ func _shoot(damage: float, ctx: Dictionary, burning: bool, count: int) -> void:
 	if _tal("lens"):
 		count += 1
 	count += ctx.get("shots", 0)   # Fächer
-	var targets := nearest_enemies(Config.bow_range + player.range_bonus(), count)
+	var targets := nearest_enemies(_base_range(ctx.get("skill", "bow")), count)
 	for target in targets:
 		var arrow := Node3D.new()
 		arrow.set_script(ArrowScript)
@@ -636,6 +654,229 @@ func _scream(mult: float, ctx: Dictionary) -> void:
 	player.get_parent().add_child(fx)
 	fx.global_position = c + Vector3(0, 0.1, 0)
 	fx.setup(Config.scream_radius * rm, true)
+
+
+# --- Reichweiten-Formen (56. Chat, Wunsch Max) ------------------------------------------------
+## Jeder Angriff hat eine Form (SkillData.SKILL_FORMS): sie bestimmt, welche 2-m-Waben er trifft. Die Grundform läuft
+## über die alte Skill-Funktion (wie bisher), jede andere Form über _form_strike: alle Gegner in den Waben, mit der
+## Wirkung des Skills (_form_effect) und dem Schaden der Form (SkillData.FORMS).
+
+func form(id: String) -> String:
+	return player.skill_bar.form_of(id)
+
+
+## Abzweigungen „Langer Schnitt“ (Sichel) und „Weitschuss“ (Pfeil): so viele Waben mehr Reichweite.
+func _bonus_cells(id: String) -> int:
+	if id == "sickle" and _br("sickle", "a"):
+		return 1
+	if id == "bow" and _br("bow", "a"):
+		return 2
+	return 0
+
+
+## Getroffene Waben des Angriffs id in seiner jetzigen Form (auch für die Anzeige beim Ausholen):
+## {"cells": Wabenmitten, "center": Mitte der Wirkung, "dir": Richtung (auf eine Wabenseite gerastet), "rings": Ringe}.
+func form_area(id: String) -> Dictionary:
+	var f := form(id)
+	var base := f == SkillData.base_form(id)
+	var H := Hex.height()
+	var h0 := Hex.center(player.global_position)
+	var bonus := _bonus_cells(id)
+	var target := nearest_enemy(skill_range(id))
+	var to: Vector3 = (target.global_position - h0) if target else player.facing
+	to.y = 0.0
+	var a := rad_to_deg(atan2(to.z, to.x))
+	a = deg_to_rad(roundf((a - 30.0) / 60.0) * 60.0 + 30.0)   # auf eine der sechs Wabenseiten
+	var dir := Vector3(cos(a), 0, sin(a))
+	var center := h0
+	var rings := 1
+	match f:
+		"line":
+			# Grundform mit einem Ziel (Pfeil, Glut, Lanze …): Linie bis zum Ziel, sonst ganze Länge
+			var reach := _base_range(id)
+			if base and target and not id in ["rift", "seeds"]:
+				reach = to.length()
+			elif id == "seeds":
+				reach = 4.6
+			rings = maxi(2 if not base else 1, roundi(reach / H))
+		"cone":
+			rings = (maxi(1, roundi(_base_range(id) / H)) if base else 2) + (0 if base else bonus)
+		"ring":
+			rings = maxi(1, roundi(_base_range(id) / H)) if base else 1 + mini(bonus, 1)
+		"far":
+			var c = _far_center(id)
+			if c == null:
+				return {"cells": [], "center": h0, "dir": dir, "rings": 0}
+			center = c
+	var lim := rings * H + 0.1
+	if base and f in ["cone", "ring"]:
+		lim = _base_range(id) - 0.2   # Grundform: so weit, wie der Skill wirklich reicht
+	var cells := []
+	var ext := lim + 0.5
+	for c in Hex.centers_in(center.x - ext, center.z - ext, center.x + ext, center.z + ext):
+		var off: Vector3 = c - center
+		var d := off.length()
+		match f:
+			"line":
+				var along := off.dot(dir)
+				if along > 0.1 and along <= lim and (off - dir * along).length() < 0.3:
+					cells.append(c)
+			"cone":
+				if d > 0.1 and d <= lim and dir.angle_to(off) <= deg_to_rad(60.5):
+					cells.append(c)
+			_:
+				if d <= lim:
+					cells.append(c)
+	return {"cells": cells, "center": center, "dir": dir, "rings": rings}
+
+
+## Ferner Kreis: Mitte auf dem Gegner in Reichweite, um den die meisten anderen stehen (bei Gleichstand der nächste).
+func _far_center(id: String) -> Variant:
+	var list := nearest_enemies(skill_range(id), 99)
+	var best: Node3D = null
+	var best_n := -1
+	for e in list:   # schon nach Abstand sortiert
+		var n := 0
+		for o in list:
+			if _flat_dist(o.global_position, e.global_position) <= Hex.height() * 1.2:
+				n += 1
+		if n > best_n:
+			best_n = n
+			best = e
+	return Hex.center(best.global_position) if best else null
+
+
+## Gegner, die in einer der Waben stehen (große ragen hinein).
+func _in_cells(cells: Array, need_sight: bool) -> Array:
+	var out := []
+	for e in enemies():
+		for c in cells:
+			if _flat_dist(e.global_position, c) <= Hex.height() * 0.5 + e.hit_radius * 0.5:
+				if not need_sight or has_line_of_sight(e):
+					out.append(e)
+				break
+	return out
+
+
+func _form_damage(id: String) -> float:
+	match id:
+		"sickle": return Config.sickle_damage
+		"scythe": return Config.scythe_damage
+		"rift": return Config.rift_damage
+		"bow": return Config.bow_damage
+		"ember": return Config.ember_damage
+		"lance": return Config.lance_damage
+		"hook": return Config.hook_damage
+		"bind": return Config.bind_damage
+		"bell": return Config.bell_damage
+		"purge": return Config.purge_damage
+		"scream": return Config.scream_damage
+	return 0.0
+
+
+## Angriff in einer anderen Form als der Grundform.
+func _form_strike(id: String, f: String, mult: float, ctx: Dictionary) -> void:
+	var area := form_area(id)
+	var cells: Array = area["cells"]
+	if cells.is_empty():
+		return
+	var center: Vector3 = area["center"]
+	var H := Hex.height()
+	var col := SkillData.color(id)
+	if f != "far" and f != "ring":
+		player.facing = area["dir"]
+	if f == "ring" and SkillData.KIND.get(id, "") == "F":
+		player.hop()   # Fernkampf rundum: hochspringen und von oben schießen
+	match id:
+		"ashstorm":   # der Sturm entsteht dort
+			ctx["at"] = center
+			ctx["rad"] = H * 1.5 / _storm_radius()
+			_ashstorm(mult, ctx)
+			return
+		"seeds":   # Samen auf die Waben (nicht unter den Helden)
+			var spots := cells.filter(func(c): return _flat_dist(c, player.global_position) > 1.0)
+			spots.shuffle()
+			_plant(spots.slice(0, 6 if f == "ring" else 4), Config.seeds_damage * mult, Config.seeds_radius)
+			return
+	var origin: Vector3 = center if f == "far" else player.global_position
+	if f == "far":
+		_rain(cells, col)   # Salve: fällt vom Himmel, trifft beim Aufschlag
+		await get_tree().create_timer(0.35).timeout
+		if not is_instance_valid(player) or not player.is_alive():
+			return
+	_form_fx(f, area, col)
+	for e in _in_cells(cells, f != "far"):
+		hit(e, _form_damage(id) * mult, ctx)
+		if is_instance_valid(e) and e.is_alive():
+			_form_effect(id, e, origin)
+
+
+## Was der Skill mit jedem Getroffenen macht (außer Schaden).
+func _form_effect(id: String, e: Node3D, origin: Vector3) -> void:
+	var away: Vector3 = e.global_position - origin
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.1 else player.facing
+	match id:
+		"ember": e.ignite(Config.ember_burn_dps + Config.ember_burn_per_level * (_lvl("ember") - 1), Config.ember_burn_time)
+		"bell":
+			e.stagger(Config.stagger_time)
+			e.knockback(away * Config.bell_knockback * (-0.6 if _br("bell", "a") else 0.7))
+		"scream": e.frighten(Config.scream_fear * (2.0 if _br("scream", "a") else 1.0))
+		"bind":
+			if e.has_method("root"):
+				e.root(Config.bind_time * (2.0 if _br("bind", "b") else 1.0) * 0.7)
+		"hook":
+			e.stagger(Config.hook_stagger)
+			var to: Vector3 = player.global_position - e.global_position
+			to.y = 0.0
+			e.knockback(to.normalized() * sqrt(50.0 * maxf(to.length() - 1.4, 0.0)) * (0.3 if e.is_in_group("boss") else 1.0))
+		"lance":
+			if _br("lance", "b"):
+				e.stagger(2.0)
+
+
+## Bild der Form: Strahl (Linie), Hieb (Fächer), Welle (Kreis um dich / ferner Kreis).
+func _form_fx(f: String, area: Dictionary, col: Color) -> void:
+	var H := Hex.height()
+	var rings: int = area["rings"]
+	var dir: Vector3 = area["dir"]
+	match f:
+		"line":
+			_beam(Hex.center(player.global_position), dir, rings * H + 0.6, Color(col.lightened(0.3), 0.8), 0.7)
+		"cone":
+			var fx := MeshInstance3D.new()
+			fx.set_script(SlashScript)
+			fx.setup(rings * H + 0.6, 120.0, true)
+			player.get_parent().add_child(fx)
+			fx.global_position = player.global_position + Vector3(0, 0.7, 0)
+			fx.rotation.y = atan2(dir.x, dir.z)
+		_:
+			var fx := MeshInstance3D.new()
+			fx.set_script(WaveScript)
+			player.get_parent().add_child(fx)
+			fx.global_position = area["center"] + Vector3(0, 0.3, 0)
+			fx.setup(rings * H + 0.8, true)
+
+
+## Salve: helle Striche fallen in die Waben.
+func _rain(cells: Array, col: Color) -> void:
+	for i in 9:
+		var p: Vector3 = cells[i % cells.size()] + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6))
+		var fx := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.07, 1.2, 0.07)
+		fx.mesh = bm
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = col.lightened(0.5)
+		fx.material_override = mat
+		player.get_parent().add_child(fx)
+		fx.global_position = p + Vector3(-1.5, 9.0, 0)
+		fx.rotation.z = -0.16
+		var tw := fx.create_tween()
+		tw.tween_interval(randf() * 0.12)
+		tw.tween_property(fx, "global_position", p + Vector3(0, 0.5, 0), 0.22)
+		tw.tween_callback(fx.queue_free)
 
 
 func _flat_dist(a: Vector3, b: Vector3) -> float:
@@ -973,9 +1214,17 @@ func _seeds(mult: float, _ctx: Dictionary) -> void:
 		dmg *= 2.0
 		rad *= 1.6
 	var side := Vector3(fwd.z, 0, -fwd.x)
+	var spots := []
 	for i in count:
 		var along := 2.5 if count == 1 else 1.4 + 3.2 * float(i) / float(count - 1)
 		var off := 0.0 if count < 4 else (0.7 if i % 2 == 0 else -0.7)
+		spots.append(Vector3(player.global_position.x, 0, player.global_position.z) + fwd * along + side * off)
+	_plant(spots, dmg, rad)
+
+
+## Glutsamen an diese Stellen legen. Höchstens 9 Samen gleichzeitig – die ältesten verglühen.
+func _plant(spots: Array, dmg: float, rad: float) -> void:
+	for p in spots:
 		var sd := Node3D.new()
 		sd.set_script(SeedScript)
 		sd.combat = self
@@ -983,8 +1232,7 @@ func _seeds(mult: float, _ctx: Dictionary) -> void:
 		sd.radius = rad
 		sd.life = Config.seeds_life
 		player.get_parent().add_child(sd)
-		sd.global_position = Vector3(player.global_position.x, 0, player.global_position.z) + fwd * along + side * off
-	# höchstens 9 Samen gleichzeitig – die ältesten verglühen
+		sd.global_position = Vector3(p.x, 0, p.z)
 	var all := get_tree().get_nodes_in_group("ember_seeds")
 	for i in maxi(all.size() - 9, 0):
 		all[i].queue_free()

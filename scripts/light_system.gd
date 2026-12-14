@@ -203,18 +203,11 @@ func hero_in_light(hero: Node3D) -> float:
 	return best
 
 
-## Sieht der Held, was an `pos` steht? (vierzehnter Chat, Wunsch Max: Sichtfeld nur nach vorn, Config.hero_view_angle)
-## Im Licht fremder Lichtquellen (Feuer, Fackeln …) und im Dorf immer; ganz nah (hero_view_back) auch hinter ihm;
-## sonst nur in Blickrichtung: dort im Schein der eigenen Laterne oder am Tag (das Sichtfeld macht kein Licht).
-func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
+## Sieht der Held, was an `pos` steht? Im Licht fremder Lichtquellen (Feuer, Fackeln …), im Schein der eigenen Laterne
+## oder am Tag – rundum (56. Chat, Max: „wie bei Diablo“, das Blickfeld nach vorn ist gestrichen).
+func hero_can_see(pos: Vector3, _hero: Node3D) -> bool:
 	if not Config.sight_enabled or (not Config.village_sight and pos.z > -12.0):
 		return true
-	var to := Vector2(pos.x - hero.global_position.x, pos.z - hero.global_position.z)
-	var d := to.length()
-	if d <= Config.hero_view_back:
-		return true
-	if not in_hero_view(to / maxf(d, 0.001), hero):
-		return false   # außerhalb des Blickfelds: auch im Licht von Feuern/Fackeln nicht (außer er steht selbst im Licht)
 	for s in _sources:
 		if s.is_in_group("hero_lantern"):
 			continue
@@ -225,18 +218,6 @@ func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 		return true
 	# fünfzehnter Chat: sonst nur, was im Licht steht – am Tag reicht das gedämpfte Tageslicht, wenn es hell genug ist (wie im Bild)
 	return (1.0 - night) * (1.0 - Config.darkness_day) >= 0.25
-
-
-## Liegt die Richtung `dir` (auf dem Boden, Länge 1) im Blickfeld des Helden?
-func in_hero_view(dir: Vector2, hero: Node3D) -> bool:
-	if Config.hero_view_angle >= 359.0:
-		return true
-	var f = hero.get("view_dir")
-	if not (f is Vector3):
-		return true
-	var fv := Vector2(f.x, f.z).normalized()
-	var c := cos(deg_to_rad(Config.hero_view_angle * 0.5))
-	return smoothstep(c, 1.0, fv.dot(dir)) >= Config.hero_view_min_fade   # wie im Bild: zur Seite hin immer dunkler
 
 
 ## Liegt die Stelle innerhalb irgendeines Lichtkreises?

@@ -13,7 +13,7 @@ const BAR_W := 230.0
 const BAR_H := 26.0
 const MARGIN := 16.0
 const TOPBAR_H := 38.0     # Rohstoff-Leiste ganz oben (Wunsch Max, elfter Chat)
-const TOPBAR_Y := 30.0     # beginnt unter der Build-Nummer/FPS-Zeile (dreizehnter Chat)
+const TOPBAR_Y := 37.0     # beginnt unter der Build-Nummer/FPS-Zeile und den Knöpfen Klänge/Werte (dreizehnter/56. Chat)
 const LINE_SHIFT := 4.0
 const TOPBAR_GOODS := ["holz", "bretter", "stein", "nahrung", "getreide", "eisen", "werkzeug", "pfeile", "speere", "boegen"]    # die Zeilen oben links rücken dafür je 4 px zusammen
 
@@ -44,7 +44,7 @@ func _draw_resource_bar(font: Font) -> float:
 	for it in items:
 		widths.append(box + 4.0 + font.get_string_size(str(it[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 12.0)
 	var col := UiStyle.column(size)
-	var max_w := col.size.x - 16.0   # die Build-Nummer steht jetzt darüber
+	var max_w := col.size.x - 196.0   # 56. Chat (Max, Handy): rechts bleibt Platz für „Speichern“ unter „Werte“
 	var rows := [[]]
 	var row_w := [0.0]
 	for i in items.size():

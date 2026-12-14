@@ -547,8 +547,8 @@ func put(k: String, n: int) -> int:
 	var g: String = Goods.LEGACY.get(k, k)
 	var m := mini(n, space(k))
 	if m > 0:
-		output[g] = output.get(g, 0.0) + m
-		if kind == "woodcutter" and replants() and g == "holz":
+		output[g] = output.get(g, 0.0) + m + (_bonus(m) if hut_kind() != "" else 0)   # 56. Chat: Spalter, Sortierer
+		if kind == "woodcutter" and (replants() or helper("regrow") > 0.0) and g == "holz":
 			_replant(m)
 		_update_label()
 	return m
@@ -565,7 +565,7 @@ func _replant(wood_in: int) -> void:
 		return
 	while _plant_acc >= Config.replant_wood:
 		_plant_acc -= Config.replant_wood
-		if not forest.plant_near(global_position, Config.hut_radius):
+		if not forest.plant_near(global_position, Config.hut_radius, maxf(helper("regrow"), 1.0)):
 			_plant_acc = 0.0           # kein Stumpf mehr in der Nähe
 			break
 
@@ -774,7 +774,7 @@ func capacity(at_level := -1) -> int:
 	if is_field():
 		return clampi(ceili(float(cell_count()) / maxf(Config.field_cells_per_farmer, 1)), 1, 4)
 	if is_stall():
-		return 1
+		return mini(l, ROLES[kind].size() + 1)   # 56. Chat: Stufe 2 Melker o. ä., Stufe 3 Schlachter
 	if kind == "guardhouse":
 		return Config.patrol_per_level * l
 	if kind == "infirmary":
@@ -792,11 +792,11 @@ func description(l := 1) -> String:
 		"storehouse": return "+%d Lagerplatz für Holz und Nahrung" % (Config.storehouse_bonus * l)
 		"farm": return "%d Felder (%d Rasterfelder), %s – säen, wachsen lassen, ernten: %d Getreide je Rasterfeld" % [
 				plots.size(), cell_count(), _places(l), Config.field_yield]
-		"cattle": return "Platz für %d Ochsen/Kühe, 1 Melker – Kuh gibt %d Milch am Tag; überzählige Rinder werden geschlachtet (Fleisch, Häute)" % [
+		"cattle": return "Platz für %d Ochsen/Kühe – Kuh gibt %d Milch am Tag; überzählige Rinder werden geschlachtet (Fleisch, Häute)" % [
 				stall_room(l), int(Config.milk_per_cow)]
-		"pigsty": return "Platz für %d Schweine, 1 Hirte – vermehren sich nachts; überzählige werden geschlachtet (Fleisch, Häute)" % [
+		"pigsty": return "Platz für %d Schweine – vermehren sich nachts; überzählige werden geschlachtet (Fleisch, Häute)" % [
 				stall_room(l)]
-		"henhouse": return "Platz für %d Hühner, 1 Hühnermagd – je Huhn %.1f Eier am Tag (picken selbst)" % [
+		"henhouse": return "Platz für %d Hühner – je Huhn %.1f Eier am Tag (picken selbst)" % [
 				stall_room(l), Config.eggs_per_hen]
 		"bakery":
 			if l >= 2:
@@ -818,7 +818,7 @@ func description(l := 1) -> String:
 				Config.patrol_per_level * l)
 		"festground": return "Hier feiert das Dorf: Dorffest im Lager-Menü ansetzen (Stimmung +%d für %s Tage)" % [
 				int(Config.feast_mood), str(Config.feast_days)]
-		"sheepfold": return "Platz für %d Schafe, 1 Schäfer – je Schaf %.1f Stoff am Tag (aus der Wolle); überzählige werden geschlachtet" % [
+		"sheepfold": return "Platz für %d Schafe – je Schaf %.1f Stoff am Tag (aus der Wolle); überzählige werden geschlachtet" % [
 				stall_room(l), Config.wool_per_sheep]
 		"church": return "Stimmung +%d für alle, Trauer vergeht doppelt so schnell" % int(Config.church_mood + 2.0 * (l - 1))
 		"mine": return "%s, je 1 Eisenerz alle %d s (aus dem Fels unter der Mauer)" % [_places(l), int(Config.mine_seconds)]
@@ -1692,6 +1692,122 @@ func work_spot() -> Vector3:
 	return work_spot_front()
 
 
+## 56. Chat (Max: „Rollen statt mehr vom Gleichen“): Platz 1–2 machen die Hauptarbeit, ab Platz 3 Helfer mit eigener
+## Wirkung (die Reihenfolge der Einteilung zählt). [Hauptarbeit, Helfer Platz 3, Helfer Platz 4];
+## Helfer = [Name, Wirkung, Wert, Animation, Werkzeug, Text]. Wirkungen (helper()):
+## speed = Arbeit +Wert · yield = +Wert Ware je hergestellter · save = Holz-Zutat −Wert · regrow = Bäume/Pilze wachsen
+## Wert× schneller (pflanzt auch schon vor der Försterei) · grow = Felder wachsen +Wert schneller · mill = Mühle Wert×
+## schneller · mood = Stimmung beim Essen +Wert · learn = arbeitet halb mit, lernt Wert× schneller ·
+## slaughter = +1 Fleisch und Haut je geschlachtetem Tier.
+const ROLES := {
+	"woodcutter": ["Holzfäller", ["Pflanzer", "regrow", 2.0, "Farm_PlantSeed", "", "pflanzt nach, Bäume wachsen doppelt so schnell"],
+			["Spalter", "yield", 0.25, "TreeChopping", "axt", "+25 % Holz"]],
+	"gatherer": ["Sammler", ["Pilzpfleger", "regrow", 2.0, "Farm_Watering", "", "Pilze wachsen doppelt so schnell nach"],
+			["Sortierer", "yield", 0.25, "PickUp_Table", "", "+25 % Pilze"]],
+	"farm": ["Bauer", ["Knecht", "grow", 0.25, "Push", "", "pflügt, Getreide wächst 25 % schneller"],
+			["Drescher", "yield", 0.34, "PickUp_Table", "", "+1 Getreide je Rasterfeld"]],
+	"kitchen": ["Koch", ["Küchenhilfe", "speed", 0.3, "Chest_Open", "", "kocht 30 % schneller"],
+			["Schankwirt", "mood", 3.0, "Interact", "", "+3 Stimmung beim Essen"]],
+	"bakery": ["Bäcker", ["Müller", "mill", 2.0, "Push", "", "Mühle mahlt doppelt so schnell"],
+			["Heizer", "save", 0.34, "Fixing_Kneeling", "", "ein Drittel weniger Holz"]],
+	"brewery": ["Brauer", ["Mälzer", "yield", 0.5, "PickUp_Table", "", "+1 Bier je Sud"]],
+	"sawmill": ["Säger", ["Zuschneider", "yield", 0.17, "Fixing_Kneeling", "hammer", "+1 Brett je 3 Holz"]],
+	"charcoal": ["Köhler", ["Meilerwächter", "save", 0.25, "Interact", "", "ein Viertel weniger Holz"]],
+	"mine": ["Hauer", ["Schlepper", "speed", 0.3, "Push", "", "+30 % Erz"]],
+	"smelter": ["Schmelzer", ["Blasebalg", "speed", 0.4, "Push", "", "schmilzt 40 % schneller"]],
+	"workshop": ["Schmied", ["Zuschläger", "speed", 0.5, "TreeChopping", "hammer", "50 % schneller"],
+			["Lehrling", "learn", 2.0, "Fixing_Kneeling", "hammer", "hilft halb mit, lernt doppelt so schnell"]],
+	"smithy": ["Schmied", ["Zuschläger", "speed", 0.5, "TreeChopping", "hammer", "50 % schneller"],
+			["Lehrling", "learn", 2.0, "Fixing_Kneeling", "hammer", "hilft halb mit, lernt doppelt so schnell"]],
+	"quarry": ["Steinhauer", ["Steinmetz", "yield", 0.25, "Fixing_Kneeling", "hammer", "jeder 4. Stein doppelt"]],
+	"tannery": ["Gerber", ["Gehilfe", "yield", 0.125, "Chest_Open", "", "+1 Leder je 4 Häute"]],
+	"orchard": ["Pflücker", ["Baumpfleger", "yield", 0.5, "Farm_Watering", "", "+1 Obst je Ernte"]],
+	"herbgarden": ["Gärtner", ["Trockner", "yield", 0.5, "PickUp_Table", "", "+1 Kraut je Ernte"]],
+	"fisherhut": ["Fischer", ["Netzflicker", "speed", 0.25, "Fixing_Kneeling", "", "+25 % Fisch"]],
+	"cattle": ["Hirte", ["Melker", "speed", 0.3, "Farm_Harvest", "", "+30 % Milch"],
+			["Schlachter", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 Fleisch und Haut je Tier"]],
+	"pigsty": ["Hirte", ["Futterknecht", "speed", 0.3, "Farm_Harvest", "", "30 % schneller schlachtreif"],
+			["Schlachter", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 Fleisch und Haut je Tier"]],
+	"henhouse": ["Hühnermagd", ["Eiersammler", "speed", 0.3, "Farm_Harvest", "", "+30 % Eier"]],
+	"sheepfold": ["Schäfer", ["Scherer", "speed", 0.3, "Farm_Harvest", "", "+30 % Stoff"],
+			["Schlachter", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 Fleisch und Haut je Tier"]],
+}
+var _roles_on: Array = []          # Wirkungen der Helfer, die gerade arbeiten (aus _advance, jede Sekunde)
+var _extra := 0.0                  # angefangene Zusatz-Ware (yield)
+
+
+## Platz-Nr. eines Bewohners (0, 1 = Hauptarbeit, ab 2 Helfer; Ställe ab 1).
+func role_index(w: Node3D) -> int:
+	return workers.find(w)
+
+
+## Plätze mit Hauptarbeit (Ställe: nur der Hirte).
+func _mains() -> int:
+	return 1 if is_stall() else 2
+
+
+## Helfer-Rolle zu Platz i ([] = Hauptarbeit).
+func _role(i: int) -> Array:
+	var r: Array = ROLES.get(kind, [])
+	var k := i - _mains() + 1
+	return r[k] if k >= 1 and k < r.size() else []
+
+
+func role_name(w: Node3D) -> String:
+	if not ROLES.has(kind):
+		return ""
+	var r := _role(role_index(w))
+	return r[0] if not r.is_empty() else ROLES[kind][0]
+
+
+## Wert der Helfer-Wirkung, wenn der Helfer gerade arbeitet, sonst 0.
+func helper(effect: String) -> float:
+	for r in _roles_on:
+		if r[1] == effect:
+			return r[2]
+	return 0.0
+
+
+## Die Plätze als Text, z. B. „Holzfäller ×2 · Pflanzer · Spalter“ (Bewohner-Menü).
+func roles_text(l := -1) -> String:
+	if not ROLES.has(kind):
+		return ""
+	var n := capacity(l)
+	var parts := ["%s ×%d" % [ROLES[kind][0], mini(n, _mains())] if mini(n, _mains()) > 1 else ROLES[kind][0]]
+	for i in range(_mains(), n):
+		var r := _role(i)
+		if not r.is_empty():
+			parts.append(r[0])
+	return " · ".join(parts)
+
+
+## Neue Helfer-Rolle durch Stufe l (Verbessern-Knopf), sonst "".
+func role_unlock_text(l: int) -> String:
+	var out := []
+	for i in range(capacity(l - 1), capacity(l)):
+		var r := _role(i)
+		if not r.is_empty():
+			out.append("%s: %s" % [r[0], r[5]])
+	return ("\nNeu: " + ", ".join(out)) if not out.is_empty() else ""
+
+
+## Arbeits-Animation am Gebäude [Animation, Werkzeug] – Helfer haben ihre eigene.
+func work_anim(w: Node3D) -> Array:
+	var r := _role(role_index(w))
+	return [r[3], r[4]] if not r.is_empty() else WORK_ANIM[kind]
+
+
+## Zusatz-Ware der Helfer („yield“): von n hergestellten Stück so viele mehr.
+func _bonus(n: float) -> int:
+	var y := helper("yield")
+	if y <= 0.0 or n <= 0.0:
+		return 0
+	_extra += n * y
+	var k := floori(_extra)
+	_extra -= k
+	return k
+
+
 ## 50. Chat (Max: man soll die Arbeiter am Gebäude arbeiten sehen): Arbeits-Animation (figur.gd WORK) und Werkzeug je Art.
 const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChopping", "hacke"],
 		"quarry": ["TreeChopping", "hacke"], "smithy": ["TreeChopping", "hammer"],
@@ -1773,7 +1889,7 @@ func free_seat(r: Node3D) -> void:
 ## draußen vor dem Haus, die anderen gehen durch die Tür hinein; Felder, Gärten und Ställe alle draußen.
 func inside_work(r: Node3D) -> bool:
 	return WORK_ANIM.has(kind) and kind != "guardhouse" and not String(WORK_ANIM[kind][0]).begins_with("Farm_") \
-			and workers.find(r) >= 1
+			and workers.find(r) >= 1 and _role(workers.find(r)).is_empty()   # 56. Chat: Helfer arbeiten sichtbar draußen
 
 
 func _free_for_work(f: Node3D, p: Vector3) -> bool:
@@ -1816,15 +1932,29 @@ func advance(dt: float) -> Dictionary:
 func _advance(dt: float) -> Dictionary:
 	var out := {"made": 0, "bows": 0}
 	if not built or workers.is_empty():
+		_roles_on = []
 		return out
 	var work := 0.0                # Arbeitskraft: jeder Bewohner nach Stimmung, Fleiß und Übung
 	var cat := skill_cat()
-	for w in workers:
+	_roles_on = []
+	var mains := 0
+	for i in workers.size():
+		var w: Node3D = workers[i]
 		if is_outwork(kind) and not (is_instance_valid(w) and w.is_on_watch()):
 			continue   # 22. Chat: draußen zählt nur, wer wirklich draußen am Bach steht
 		if is_instance_valid(w) and not w.is_carrying() and not w.on_break and w.on_shift():   # wer trägt, Pause oder frei hat, arbeitet nicht
-			work += w.efficiency() * w.skill_factor(cat)
-			w.train(cat, dt * Config.work_share)   # dt läuft in der Arbeitszeit schneller – zurück auf echte Sekunden
+			# 56. Chat: die ersten (Platz 1–2) machen die Hauptarbeit, die übrigen ihre Helfer-Rolle (wirkt über helper()).
+			# Fehlt einer der Ersten (Pause, Nachtschicht …), rückt der Nächste in die Hauptarbeit nach.
+			var r := _role(i) if mains >= _mains() else []
+			if r.is_empty():
+				mains += 1
+				work += w.efficiency() * w.skill_factor(cat)
+			else:
+				_roles_on.append(r)
+				if r[1] == "learn":
+					work += 0.5 * w.efficiency() * w.skill_factor(cat)
+			w.train(cat, dt * Config.work_share * (helper("learn") if r.size() > 0 and r[1] == "learn" else 1.0))
+	work *= 1.0 + helper("speed")
 	match kind:
 		"scrapyard":
 			out["made"] = _produce("holz", dt * work, Config.scrapyard_seconds_per_wood)
@@ -1915,8 +2045,8 @@ func _craft(amount: float, rr := {}) -> int:
 			break
 		_timer -= secs
 		for g in use:
-			input[g] -= r["in"][g]
-		output[o] = output.get(o, 0.0) + r["n"]
+			input[g] -= r["in"][g] * (1.0 - helper("save") if g == "holz" else 1.0)   # 56. Chat: Heizer, Meilerwächter
+		output[o] = output.get(o, 0.0) + r["n"] + _bonus(r["n"])
 		made += r["n"]
 		if has_forge():
 			Sfx.play_at("anvil", global_position, 0.0, 0.1)   # 25. Chat: ein Stück ist fertig geschmiedet
@@ -1942,7 +2072,7 @@ func _mill_step(dt: float) -> void:
 	if input.get("getreide", 0.0) < 1.0 or input.get("mehl", 0.0) >= Config.mill_bake_flour * 3.0:
 		_mill_t = 0.0
 		return
-	_mill_t += dt
+	_mill_t += dt * maxf(helper("mill"), 1.0)   # 56. Chat: Müller
 	while _mill_t >= Config.mill_seconds and input.get("getreide", 0.0) >= 1.0:
 		_mill_t -= Config.mill_seconds
 		input["getreide"] -= 1.0
@@ -2109,7 +2239,7 @@ func _field_work(amount: float) -> int:
 			_timer -= Config.field_harvest_seconds
 			cell_state[ripe] = 0
 			cell_t[ripe] = 0.0
-			output["getreide"] = output.get("getreide", 0.0) + Config.field_yield
+			output["getreide"] = output.get("getreide", 0.0) + Config.field_yield + _bonus(Config.field_yield)
 			made += 1
 		elif bare >= 0:
 			var sow: float = Config.field_sow_seconds
@@ -2136,7 +2266,7 @@ func grow(dt: float) -> void:
 	var secs: float = Config.field_grow_seconds
 	for i in cell_state.size():
 		if cell_state[i] == 1:
-			cell_t[i] += dt
+			cell_t[i] += dt * (1.0 + helper("grow"))   # 56. Chat: Knecht
 			if cell_t[i] >= secs:
 				cell_state[i] = 2
 				ripened = true
@@ -2206,7 +2336,7 @@ func _stall_work(amount: float) -> void:
 			_acc["schlachten"] = 0.0
 			var got: Dictionary = fort.butcher_one(kind)
 			for g in got:
-				output[g] = output.get(g, 0.0) + got[g]
+				output[g] = output.get(g, 0.0) + got[g] + helper("slaughter")   # 56. Chat: Schlachter
 				changed = true
 	if changed:
 		_update_label()

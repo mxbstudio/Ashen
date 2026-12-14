@@ -179,6 +179,8 @@ func _building_row(b: Node3D, free: int) -> Control:
 	row.add_theme_constant_override("separation", 8)
 	var places := "1 Platz" if b.capacity() == 1 else "%d Plätze" % b.capacity()
 	var title := "   %s (%s)" % [b.display_name(), places]
+	if b.roles_text() != "":
+		title += "\n   %s" % b.roles_text()
 	if b.resting:
 		title += "\n   ruht – %s" % b.rest_reason()
 	var name := UiStyle.label(title, 24)
@@ -351,7 +353,8 @@ func _small(text: String, c: Color, size := 19) -> Label:
 
 func _job_text(r: Node3D) -> String:
 	if r.job:
-		return r.job.display_name()
+		var role: String = r.job.role_name(r)   # 56. Chat: Rolle am Gebäude
+		return r.job.display_name() + (" · " + role if role != "" else "")
 	if r.auto_job:
 		return "hilft: " + {"wood": "Holz", "food": "Nahrung", "stone": "Stein"}.get(r.zone_kind, "")
 	return "frei"

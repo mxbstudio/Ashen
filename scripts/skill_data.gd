@@ -92,9 +92,9 @@ const ULTIMATE := {"name": "Morgengrauen",
 
 ## Abzweigungen ab Stufe 3: [Name, Regel]
 const BRANCHES := {
-	"sickle": {"a": ["Wirbel", "Trifft rundum, aber −20 % Schaden"],
+	"sickle": {"a": ["Langer Schnitt", "Eine Wabe mehr Reichweite (jede Form), −15 % Schaden"],
 			"b": ["Ernte", "Gegner unter 25 % Leben sterben sofort"]},
-	"bow": {"a": ["Salve", "3 Pfeile auf 3 Gegner, je 50 % Schaden"],
+	"bow": {"a": ["Weitschuss", "Zwei Waben mehr Reichweite (jede Form)"],
 			"b": ["Markieren", "Getroffene sind 4 s markiert: +35 % Schaden von allem"]},
 	"ember": {"a": ["Flächenbrand", "Aufprall setzt alle in 2,5 m in Brand"],
 			"b": ["Funkentod", "Brennende Gegner explodieren beim Tod"]},
@@ -167,8 +167,31 @@ const TRANSITIONS := {"NN": "Nachsetzen", "NF": "Absprung", "NR": "Weiter Schwun
 		"SN": "Lichtklinge", "SF": "Gesegneter Schuss", "SR": "Schildwelle", "SS": "Doppelsegen"}
 
 
-static func kind(id: String) -> String:
-	return "S" if is_support(id) else KIND.get(id, "")
+## Art für die Ketten-Übergänge. Eine andere Form als die Grundform bringt ihre eigene Art mit (56. Chat).
+static func kind(id: String, form := "") -> String:
+	if is_support(id):
+		return "S"
+	return FORMS[form][2] if form != "" and form != base_form(id) else KIND.get(id, "")
+
+
+## Reichweiten-Formen (56. Chat, Wunsch Max): die Form sagt, WO ein Angriff trifft, der Skill, WAS passiert.
+## Angezeigt in den 2-m-Waben am Boden. [Name, Schaden (nur wenn nicht Grundform), Art für die Kette]
+const FORMS := {"line": ["Linie", 1.0, "F"], "cone": ["Fächer", 0.8, "N"], "ring": ["Kreis um dich", 0.7, "R"],
+		"far": ["Ferner Kreis", 0.6, "F"]}
+## Formen je Angriff, die erste ist die Grundform (wirkt wie bisher). Die anderen ab Skill-Stufe 2.
+const SKILL_FORMS := {"sickle": ["cone", "ring", "line"], "scythe": ["cone", "ring"], "rift": ["line", "far", "ring"],
+		"bow": ["line", "cone", "ring", "far"], "ember": ["line", "cone", "far"], "lance": ["line", "ring", "far"],
+		"hook": ["line", "cone", "ring"], "bind": ["line", "far"], "seeds": ["line", "ring", "far"],
+		"bell": ["ring", "cone", "far"], "purge": ["ring", "line", "far"], "scream": ["ring", "cone"],
+		"ashstorm": ["ring", "far"]}
+
+
+static func base_form(id: String) -> String:
+	return SKILL_FORMS[id][0] if SKILL_FORMS.has(id) else ""
+
+
+static func form_name(form: String) -> String:
+	return FORMS[form][0] if FORMS.has(form) else ""
 
 
 static func is_attack(id: String) -> bool:
