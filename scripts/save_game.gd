@@ -10,7 +10,7 @@ const SmallTorch := preload("res://scripts/zones/small_torch.gd")
 const FirePit := preload("res://scripts/zones/fire_pit.gd")
 const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mit Namen)
 ## Gestrichene Gebäudearten: 37. Chat Wehrgang, 39. Chat Wachturm im Dorf, Fischteich, Erzgrube (Max)
-const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit"]
+const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit", "palisade"]   # 55. Chat: Palisaden gestrichen
 const LAYOUT := 35                  # 34. Chat: Dorf in Waben (35 = Feuer mit Festring) – ältere Stände passen nicht mehr (Neustart)
 var old_layout := false             # read() hat einen Stand vor den Waben gefunden
 
@@ -142,11 +142,6 @@ func _collect() -> Dictionary:
 			var e: Dictionary = d["fort"]["buildings"].back()
 			e["cell_state"] = b.cell_state.duplicate()
 			e["cell_t"] = b.cell_t.duplicate()
-		if b.kind == "palisade":
-			var e: Dictionary = d["fort"]["buildings"].back()
-			e["hp"] = b.pal_hp
-			e["rep"] = b.repairing
-			e["pal"] = [b.pal_a.x, b.pal_a.y, b.pal_b.x, b.pal_b.y, b.pal_k, b.pal_n]   # 32. Chat: Stück einer Sechseck-Seite
 	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
 	for r in fortress.residents:
 		var c: Dictionary = r.carried()
@@ -225,9 +220,9 @@ func _apply_world(d: Dictionary) -> void:
 			rock_nodes[i]._update()
 	var world := get_tree().get_first_node_in_group("world")
 	for e in d.get("fire_pits", []):
-		# 32. Chat: Feuerstellen stehen in Waben – alte rasten in ihre Wabe ein; geht das nicht (besetzt), kommen Stein und
+		# Feuerstellen stehen in Waben – alte rasten in ihre Wabe ein; geht das nicht (zu nah), kommen Stein und
 		# Holz zurück ins Lager
-		var at: Vector3 = Hex.pit_center(Vector3(float(e[0]), 0, float(e[1])))
+		var at: Vector3 = Hex.center(Vector3(float(e[0]), 0, float(e[1])))
 		if fortress.pit_blocker(at) != "":
 			fortress.add_good("stein", Config.firepit_stone_cost)
 			fortress.add_good("holz", 1)
@@ -378,18 +373,11 @@ func _apply_buildings(list: Array) -> void:
 	for e in list:
 		if str(e["kind"]) in GONE_KINDS:
 			continue   # gestrichen (Baustelle oder Gebäude aus älteren Spielständen)
-		var pal = e.get("pal", null)
-		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])),
-				[Vector2(float(pal[0]), float(pal[1])), Vector2(float(pal[2]), float(pal[3])), int(pal[4]), int(pal[5])]
-				if pal is Array else null)
-		b.repairing = bool(e.get("rep", false))   # 30. Chat: Palisade
+		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])))
 		for i in mini(int(e.get("level", 0)), b.max_level()):
 			b.improve()
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()
 		b.progress = float(e.get("progress", 0.0))
-		if b.kind == "palisade" and b.built:
-			b.pal_hp = float(e.get("hp", Config.palisade_hp))
-			b.update_label()
 		for k in e.get("output", {}):
 			b.output[str(k)] = float(e["output"][k])
 		for k in e.get("input", {}):

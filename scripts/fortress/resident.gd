@@ -1194,7 +1194,7 @@ func _expand_path() -> void:
 	if f == null or f.paths == null:
 		return
 	var goal: Vector3 = _path[0]
-	var grid: Node3D = f.paths_for(goal)   # 30. Chat: auch draußen (Palisaden), dort mit dem Raster vor der Mauer
+	var grid: Node3D = f.paths_for(goal)   # 30. Chat: auch draußen (um Türme), dort mit dem Raster vor der Mauer
 	if grid != f.paths_for(global_position):
 		return                        # Mauer dazwischen: der Weg führt ohnehin durchs Tor
 	var pts: PackedVector3Array = grid.route(global_position, goal)
@@ -1288,8 +1288,6 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 		_prog_t = 0.0
 	if f and _ghost_t <= 0.0:
 		step = f.avoid(global_position, target, step)
-	elif f:
-		step = f.avoid(global_position, target, step, true)   # 30. Chat: durch Palisaden nie, auch nicht festgehangen
 	if f and f.paths:
 		f.paths_for(global_position).walked(global_position, step.length())   # 34./39. Chat: so entstehen die Wege
 	global_position += step

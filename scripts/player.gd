@@ -762,8 +762,10 @@ var _gather_key := ""
 var gather_on := false
 
 
-## Was liegt in Reichweite? "" = nichts, sonst "wood", "food" oder "stone".
+## Was liegt in Reichweite? "" = nichts, sonst "build" (Baustelle), "wood", "food" oder "stone".
 func gather_kind() -> String:
+	if _build_target() != null:
+		return "build"
 	var t := _gather_target()
 	if t[0] != null:
 		return "stone" if t[0].is_in_group("rocks") else t[0].kind
@@ -778,6 +780,19 @@ func toggle_gather() -> void:
 	elif gather_kind() != "" and not on_tower:
 		gather_on = true
 		_full_warned = false
+
+
+## 55. Chat (Max): Der Held packt an Baustellen mit an – die Baustelle mit Arbeit, an der er steht (oder null).
+func _build_target() -> Node3D:
+	var fort := get_tree().get_first_node_in_group("fortress")
+	if fort == null:
+		return null
+	var p: Vector3 = global_position - fort.global_position
+	for b in fort.sites():
+		var a: Array = b.rect()
+		if b.has_site_work() and p.x > a[0] - 1.5 and p.x < a[2] + 1.5 and p.z > a[1] - 1.5 and p.z < a[3] + 1.5:
+			return b
+	return null
 
 
 func _gather_target() -> Array:
@@ -804,6 +819,19 @@ func _gather(delta: float) -> void:
 	if not gather_on:
 		_gather_key = ""
 		_ring().hide_ring()
+		return
+	var site := _build_target()
+	if site != null:
+		_gather_key = ""
+		if skill_bar.running and not skill_bar.waiting and (not skill_bar.always or combat.enemy_near()):
+			_ring().hide_ring()          # wie beim Sammeln: solange die Leiste kämpft, ruht das Bauen
+			return
+		var fort := get_tree().get_first_node_in_group("fortress")
+		fort.site_work(site, delta * Config.hero_build_rate)
+		_ring().show_at(site.global_position, site.site_fraction(), Color(1, 0.8, 0.45), 2.5)
+		if site.built:
+			gather_on = false
+			_ring().hide_ring()
 		return
 	var t := _gather_target()
 	var node: Node3D = t[0]

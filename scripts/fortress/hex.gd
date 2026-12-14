@@ -1,9 +1,7 @@
-## Wabenraster: Sechsecke, eine Seite parallel zur Mauer. Zwei Größen (55. Chat, Wunsch Max):
-## - klein (Config.hex_radius, 2 m von Mitte zu Mitte): drinnen im Dorf – Gebäude belegen mehrere Waben, eine freie
-##   Wabenreihe dazwischen ist der Weg; später auch die Reichweitenanzeige um den Helden (ein Ring = 2 m).
-## - groß (Config.pit_hex_radius, 6 m = Lichtkreis): draußen vor der Mauer für Feuerstellen; die Palisaden sind die
-##   Seiten dieser Sechsecke. Die Spalte x = 0 geht durchs Tor, in einem Teil der Spalten liegt die Mitte genau auf der
-##   Mauerseite (Randwabe, halbiert).
+## Wabenraster (55. Chat, Wunsch Max): kleine Sechsecke, 2 m von Mitte zu Mitte (Config.hex_radius), eine Seite
+## parallel zur Mauer, drinnen und draußen. Gebäude belegen mehrere Waben, eine freie Wabenreihe dazwischen ist der
+## Weg; Feuerstellen, Wachtürme und Fischerhütten rasten draußen ein. Später auch die Reichweitenanzeige um den Helden
+## (ein Ring = 2 m). Die Spalte x = 0 geht durchs Tor; an der Mauer liegen halbe Randwaben.
 ## Alle Lagen sind Weltpositionen (das Lager liegt im Ursprung).
 class_name Hex
 
@@ -16,15 +14,15 @@ static func radius() -> float:
 
 
 ## Höhe einer Wabe (Seite zu Seite) = Abstand zweier Nachbarn.
-static func height(R := Config.hex_radius) -> float:
-	return R * sqrt(3.0)
+static func height() -> float:
+	return Config.hex_radius * sqrt(3.0)
 
 
 ## Nachbarn der Wabe c (Mitten).
-static func ring(c: Vector3, R := Config.hex_radius) -> Array:
+static func ring(c: Vector3) -> Array:
 	var out := []
 	for k in 6:
-		out.append(spot(c, 30.0 + 60.0 * k, height(R)))
+		out.append(spot(c, 30.0 + 60.0 * k, height()))
 	return out
 
 
@@ -34,8 +32,9 @@ static func is_inside(p: Vector3) -> bool:
 
 
 ## Mitte der Wabe, in der p liegt.
-static func center(p: Vector3, R := Config.hex_radius) -> Vector3:
-	var z0 := WALL_IN + height(R) / 2.0 if is_inside(p) else WALL_OUT
+static func center(p: Vector3) -> Vector3:
+	var R := radius()
+	var z0 := WALL_IN + height() / 2.0 if is_inside(p) else WALL_OUT
 	var q := (2.0 / 3.0 * p.x) / R
 	var r := (-p.x / 3.0 + sqrt(3.0) / 3.0 * (p.z - z0)) / R
 	var s := -q - r
@@ -49,18 +48,8 @@ static func center(p: Vector3, R := Config.hex_radius) -> Vector3:
 	var c := Vector3(R * 1.5 * rq, 0, z0 + R * sqrt(3.0) * (rr + rq / 2.0))
 	# Randwabe: die andere Hälfte liegt in der Mauer – p gehört dann zur Wabe auf seiner Seite
 	if is_inside(p) != is_inside(c):
-		c.z += height(R) * (1.0 if is_inside(p) else -1.0)
+		c.z += height() * (1.0 if is_inside(p) else -1.0)
 	return c
-
-
-## Große Wabe der Feuerstellen draußen.
-static func pit_center(p: Vector3) -> Vector3:
-	return center(p, Config.pit_hex_radius)
-
-
-## Wird die Wabe von der Mauer halbiert?
-static func is_half(c: Vector3) -> bool:
-	return absf(c.z - WALL_IN) < 0.1 or absf(c.z - WALL_OUT) < 0.1
 
 
 ## Gleicher Schlüssel für dieselbe Wabe (Mitte auf 0,1 m gerundet).
@@ -88,7 +77,7 @@ static func spot(c: Vector3, deg: float, d: float) -> Vector3:
 	return c + Vector3(cos(a), 0, sin(a)) * d
 
 
-## Alle (kleinen) Wabenmitten drinnen im Rechteck (x0, z0, x1, z1), Randwaben mitgezählt.
+## Alle Wabenmitten im Rechteck (x0, z0, x1, z1) – drinnen und draußen liegen auf demselben Raster.
 static func centers_in(x0: float, z0: float, x1: float, z1: float) -> Array:
 	var out := []
 	var R := radius()
@@ -98,7 +87,7 @@ static func centers_in(x0: float, z0: float, x1: float, z1: float) -> Array:
 	for q in range(q0, q1 + 1):
 		var x := 1.5 * R * q
 		var z := WALL_IN + (H / 2.0 if q % 2 == 0 else 0.0)
-		z += maxf(0.0, ceilf((z0 - z) / H - 0.01)) * H
+		z += ceilf((z0 - z) / H - 0.01) * H
 		while z <= z1 + 0.01:
 			out.append(Vector3(x, 0, z))
 			z += H

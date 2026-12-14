@@ -71,7 +71,7 @@ func nearest(at: Vector3, radius: float, min_z := -INF) -> int:
 	return t if t >= 0 else _nearest(at, radius, min_z, true)
 
 
-## Erster Baum bzw. Stumpf mit Holz im Quadrat um at (halbe Kantenlänge half) – oder -1. (31. Chat: Palisade roden)
+## Erster Baum bzw. Stumpf mit Holz im Quadrat um at (halbe Kantenlänge half) – oder -1.
 func wood_in_square(at: Vector3, half: float) -> int:
 	var c := _cell(at)
 	for dx in range(-1, 2):
@@ -82,10 +82,10 @@ func wood_in_square(at: Vector3, half: float) -> int:
 	return -1
 
 
-## Auf einer Palisade (oder ihrer Baustelle) wächst nichts nach (31. Chat), auf dem Platz eines Gebäudes auch nicht.
+## Auf dem Platz eines Gebäudes wächst nichts nach.
 func _blocked(i: int) -> bool:
 	var f := get_tree().get_first_node_in_group("fortress")
-	return f != null and (f.palisade_near(_pos[i], 0.35) or f.on_building(_pos[i]))
+	return f != null and f.on_building(_pos[i])
 
 
 ## 55. Chat: Der Hain ist näher ans Feuer gerückt – Bäume, die in einem älteren Spielstand jetzt auf dem Platz eines

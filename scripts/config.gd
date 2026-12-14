@@ -211,13 +211,6 @@ var cost_orchard_boards := 4
 var cost_festground := 12          # Festplatz: Holz + Bretter + Stoff (Wimpel)
 var cost_festground_boards := 6
 var cost_festground_cloth := 4
-# Palisade (30. Chat, Wunsch Max): als Linie gezogen, je Stück (1 Rasterfeld) eine kleine Baustelle – nur wo festes Licht scheint
-var cost_palisade := 2              # Holz je Stück (~2 m; eine Sechseck-Seite hat 3 Stücke = 6 Holz)
-var palisade_build_seconds := 4.0   # s Bauarbeit je Stück (Seite: 16 s)
-var palisade_hp := 600.0            # Leben je Sechseck-Seite (32. Chat; alle Stücke der Seite brechen zusammen)
-var palisade_repair_wood := 1       # Holz, um ein zerschlagenes Stück wieder aufzustellen
-var palisade_clear_seconds := 2.0  # s Arbeit je Holz/Stein, wenn Bauleute einen Bauplatz roden (31. Chat; Sammeln sonst 6 s)
-var palisade_patience := 2.0        # s – so lange drückt ein Belagerer (nur nachts, 33. Chat) gegen die Palisade, bevor er zuschlägt
 # --- Alchemist und Hund (Wunsch Max, achter Chat) ---
 var herbgarden_seconds := 40.0     # Kräutergarten: s je Ernte und Arbeiter …
 var herbgarden_herbs := 2          # … so viele Heilkräuter
@@ -327,6 +320,7 @@ var tower_lantern_mult := 1.5       # 21. Chat: Weitblick – Laternenkreis des 
 
 # --- Sammeln ----------------------------------------------------------------
 var gather_seconds := 1.2          # s pro Einheit, solange man neben der Fundstelle steht (v0.1: 0,6)
+var hero_build_rate := 2.0        # Held an der Baustelle (Knopf „Mitbauen“, 55. Chat): baut so schnell wie 2 Bewohner
 var gather_range := 2.0            # m
 var tree_wood := 40                # Holz pro Baum (Balancing 30.11., vorher 100) – jeder Baum ist fällbar, wächst aber nicht nach
 var rock_stone := 6                # Stein pro Felsen (vorher 10)
@@ -491,8 +485,8 @@ var firepit_stone_cost := 5        # Stein für eine Feuerstelle (dazu 1 Holz al
 var firepit_max_wood := 6          # so viele Scheite passen hinein
 var firepit_seconds_per_wood := 90.0
 var firepit_light_radius := 8.0    # m (dreizehnter Chat: 9 → 8)
-var hex_radius := 1.1547          # m Ecken-Halbmesser der kleinen Waben im Dorf: 2 m von Mitte zu Mitte (55. Chat, vorher 6)
-var pit_hex_radius := 6.0         # m Ecken-Halbmesser der großen Waben draußen (Feuerstellen, Palisaden-Seiten)
+var hex_radius := 1.1547          # m Ecken-Halbmesser der Waben drinnen und draußen: 2 m von Mitte zu Mitte (55. Chat, vorher 6)
+var firepit_spacing := 8.0         # m Mindestabstand zweier Feuerstellen draußen (ein Lichtkreis; 55. Chat statt großer Waben)
 var firepit_max := 12              # höchstens so viele (32. Chat, Max: mehr als 4; Leistung im Browser: je ein Licht)
 var firepit_refill_below := 0.35   # Bewohner bringen Holz, wenn weniger als 35 % drin sind
 var smart_interval := 5.0          # s – so oft schauen freie Bewohner, was das Lager braucht
@@ -1006,7 +1000,7 @@ func reset() -> void:
 		set(k, _defaults[k])
 
 
-## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise, C Sammeln, V Leiste Normal/Dauer/Aus, P Palisade.
+## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise, C Sammeln, V Leiste Normal/Dauer/Aus.
 func _setup_input() -> void:
 	_bind("move_left", [KEY_A, KEY_LEFT])
 	_bind("move_right", [KEY_D, KEY_RIGHT])
@@ -1022,7 +1016,6 @@ func _setup_input() -> void:
 	_bind("gate_upgrade", [KEY_T])    # Tor verstärken (vorher auch F – lag mit der Schnellreise auf einem Platz)
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)
 	_bind("drop_pile", [KEY_G])       # Trage als Haufen abladen (draußen an Lagerplätzen)
-	_bind("palisade", [KEY_P])        # Palisade dort setzen/wegnehmen, wo der Held steht (31. Chat)
 	_bind("menu_people", [KEY_B])     # Menü „Bewohner"
 	_bind("menu_stock", [KEY_L])      # Menü „Lager“ (Etappe 2 der Mauer)
 	_bind("menu_build", [KEY_N])      # Menü „Bauen“ (Etappe 4 der Mauer)

@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**55. Chat, Teil 2 (14.12.): Palisaden gestrichen, Waben auch draußen, Held baut mit** (Max): Palisaden ganz entfernt
+(Bauen, Knopf P, Gegner schlagen nicht mehr durch, Roden; alte Spielstände: `save_game.GONE_KINDS`). Draußen dasselbe
+2-m-Wabenraster wie drinnen (drinnen und draußen liegen auf einem Raster): Feuerstellen, Wachtürme und Fischerhütten
+rasten ein, das Baumenü zeigt draußen die Waben statt des 2-m-Quadratrasters. Feuerstellen mindestens
+`Config.firepit_spacing` 8 m auseinander, ihr Ring am Boden ist wieder der Lichtkreis. **Held packt an Baustellen mit an**:
+steht er an einer Baustelle mit Arbeit, heißt der Sammeln-Knopf „Mitbauen“ (Taste C); er baut wie 2 Bewohner
+(`Config.hero_build_rate`), bis er losläuft oder die Baustelle fertig ist (ruht, solange die Leiste kämpft).
 **55. Chat (14.12.): Kleine Waben, Dorf enger** (Max: Waben als spätere Reichweitenanzeige, „ein Ring um den Helden
 ≈ 2 m“): Waben im Dorf 2 m von Mitte zu Mitte (`Config.hex_radius` 6 → 1,1547). Ein Gebäude belegt so viele Waben, wie
 sein gemaltes Modell auf **Stufe 3** braucht (`building.plot_hexes`/`plot_rect`, Rechteck aus `<bild>_3.res`, meist ~15
@@ -8,8 +15,7 @@ Waben; der Ausbau passt also immer). Höfe als Kreis (`YARD_KINDS`): Farm-Felder
 eine Wabenreihe frei (Weg); die Wegsuche nimmt lieber diese freien Reihen (`paths._hex_pen` über `fortress.hex_owner`).
 Kern (`fortress.core_reason`): 4 m um die Feuermitte (`Config.fire_clear`, Feuerstelle 1,4 m + gut 2,5 m), Weg Feuer–Tor
 (±2,5 m), Lagerplatz, Torplatz, Übungsplatz; der Festring ist gestrichen. Bewohner bummeln jetzt 2,2–3,2 m ums Feuer.
-Baumenü: nur die Waben im Umkreis von 14 m werden gezeigt (besetzt rot, der neue Platz grün/rot). Draußen bleiben
-Feuerstellen und Palisaden auf den großen Waben (`Config.pit_hex_radius` 6, `Hex.pit_center`). Hain + Pilzstellen 35 m
+Baumenü: nur die Waben im Umkreis von 14 m werden gezeigt (besetzt rot, der neue Platz grün/rot). Hain + Pilzstellen 35 m
 näher (`world.BACK_GROVE_MIN_Z` 67 → 32, `NATURE_AREAS`, `ZoneDefs.GROVE`); alte Spielstände: Gebäude bleiben, wo sie
 stehen, Bäume auf ihrem Platz sind weg (`forest.clear_buildings`). **Steinbruch wird nie gespiegelt**
 (`building.faces_x`): Felswand immer hinten an der Klippe (Max: „90° im Uhrzeigersinn“ = das Originalbild).
@@ -498,7 +504,7 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
   Proxy-Meshes, Outline, Dissolve-Tod, Input Queue, modulare Abilities, Ground-Effekte). Noch nicht umgesetzt – bei Bedarf
   als eigene Etappe mit Look-Prototyp zuerst.
 - **Reichweitenanzeige mit Waben** (Max, 55. Chat): Skills umbauen, kleine Waben (2 m je Ring) um den Helden als
-  Reichweite zeigen – dann auch draußen kleine Waben.
+  Reichweite zeigen (das Raster gibt es drinnen und draußen schon).
 - **Jede Partie anders** (Max): zufällige Karte, klares Ziel, Fortschritt zwischen Partien (Herkünfte, „Asche“ zum
   Freischalten). Groß – zuerst Entwurf, eigener Chat. (Karte größer ist erledigt, zufällig noch nicht.)
 - **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“). 11 neue + Ultimate kamen im 20. Chat – weitere nach Entwurf.
