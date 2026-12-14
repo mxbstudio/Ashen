@@ -84,11 +84,12 @@ var house_levels := 5             # Wohnwabe: Stufen (Stufe 1 = 2 Häuser, je St
 var house_fine_level := 4         # ab dieser Stufe Fachwerkhäuser (braucht Bretter, Stimmung + timber_mood)
 var cost_house := 10              # Wohnwabe: Holz für Stufe 1 (Brunnen + 2 Häuser)
 var cost_house_level := 6         # Holz je weitere Stufe (ab Stufe 3 + 3 Stein, ab Fachwerk + 6 Bretter)
-var home_ring := 3.9              # m von der Wabenmitte zu den Häusern (der Platz mit Brunnen liegt innen)
-var deco_ring := 3.9              # m von der Wabenmitte zur Ausstattung der Stufen 2–3
-var farm_yard := 2.3              # m Hof der Farm (innen), die Felder-Keile reichen bis zum Weg
-var hex_road_width := 1.2         # m Rand der Wabe, den Felder und Zäune frei lassen (dort laufen die Wege)
-var hex_cross_cost := 1.8         # Wegsuche: quer durch eine Wabe mit Gebäude kostet so viel mehr (Bewohner laufen auf den Kanten)
+var home_ring := 3.9              # m von der Mitte der Wohnhäuser zu den Häusern (der Platz mit Brunnen liegt innen)
+var deco_ring := 3.9              # m von der Gebäudemitte zur Ausstattung der Stufen 2–3
+var farm_yard := 2.3              # m Hof der Farm (innen), die Felder-Keile reichen bis yard_reach
+var yard_reach := 4.45            # m so weit reichen Farm-Felder, Zaun und Baumplätze der Försterei (wie die alte große Wabe)
+var hex_cross_cost := 1.8         # Wegsuche: quer über Waben mit Gebäude kostet so viel mehr (Bewohner nehmen die Wege dazwischen)
+var fire_clear := 4.0             # m um die Mitte des Lagerfeuers bleiben frei (Feuerstelle 1,4 m + gut 2,5 m, 55. Chat)
 var residents_max := 120           # Sicherheitsgrenze für die Leistung am Handy (getestet: 120 Träger, Ø 67 FPS)
 # --- Stufe 2: Farm (29. Chat, ersetzt Getreidefeld + Scheune; kein Saatgut mehr) ---
 var cost_farm := 12                # Farm: Holz (Hof, Zäune, Pflöcke) – legt bis zu 8 Felder (je 2 × 2 Rasterfelder) an
@@ -210,13 +211,6 @@ var cost_orchard_boards := 4
 var cost_festground := 12          # Festplatz: Holz + Bretter + Stoff (Wimpel)
 var cost_festground_boards := 6
 var cost_festground_cloth := 4
-# Palisade (30. Chat, Wunsch Max): als Linie gezogen, je Stück (1 Rasterfeld) eine kleine Baustelle – nur wo festes Licht scheint
-var cost_palisade := 2              # Holz je Stück (~2 m; eine Sechseck-Seite hat 3 Stücke = 6 Holz)
-var palisade_build_seconds := 4.0   # s Bauarbeit je Stück (Seite: 16 s)
-var palisade_hp := 600.0            # Leben je Sechseck-Seite (32. Chat; alle Stücke der Seite brechen zusammen)
-var palisade_repair_wood := 1       # Holz, um ein zerschlagenes Stück wieder aufzustellen
-var palisade_clear_seconds := 2.0  # s Arbeit je Holz/Stein, wenn Bauleute einen Bauplatz roden (31. Chat; Sammeln sonst 6 s)
-var palisade_patience := 2.0        # s – so lange drückt ein Belagerer (nur nachts, 33. Chat) gegen die Palisade, bevor er zuschlägt
 # --- Alchemist und Hund (Wunsch Max, achter Chat) ---
 var herbgarden_seconds := 40.0     # Kräutergarten: s je Ernte und Arbeiter …
 var herbgarden_herbs := 2          # … so viele Heilkräuter
@@ -282,7 +276,7 @@ var home_garden_build_time := 20.0 # s Arbeit, bis der Garten angelegt ist
 var home_garden_seconds := 300.0   # s, bis ein Gemüse reif ist (1 am Tag; Balancing 30.11., vorher 150)
 var home_garden_max := 2           # so viel reifes Gemüse hält ein Garten (vorher 3)
 # --- Zuzug (Wunsch Max: mehr Bewohner) ---
-var survivor_inn_bonus := 0.5      # Gasthaus: Überlebende kommen je Stufe um so viel öfter (+50 %)
+var survivor_inn_bonus := 0.5      # Wirtshaus: Überlebende kommen je Stufe um so viel öfter (+50 %)
 var cart_capacity := 15            # so viel passt auf einen Karren
 var cart_speed := 2.2              # m/s mit Karren (etwas langsamer als zu Fuß)
 var cart_job_min := 6             # Karren im Lager (Wunsch Max): ab so viel Ware fährt ein Karren statt eines Trägers
@@ -326,6 +320,7 @@ var tower_lantern_mult := 1.5       # 21. Chat: Weitblick – Laternenkreis des 
 
 # --- Sammeln ----------------------------------------------------------------
 var gather_seconds := 1.2          # s pro Einheit, solange man neben der Fundstelle steht (v0.1: 0,6)
+var hero_build_rate := 2.0        # Held an der Baustelle (Knopf „Mitbauen“, 55. Chat): baut so schnell wie 2 Bewohner
 var gather_range := 2.0            # m
 var tree_wood := 40                # Holz pro Baum (Balancing 30.11., vorher 100) – jeder Baum ist fällbar, wächst aber nicht nach
 var rock_stone := 6                # Stein pro Felsen (vorher 10)
@@ -490,7 +485,8 @@ var firepit_stone_cost := 5        # Stein für eine Feuerstelle (dazu 1 Holz al
 var firepit_max_wood := 6          # so viele Scheite passen hinein
 var firepit_seconds_per_wood := 90.0
 var firepit_light_radius := 8.0    # m (dreizehnter Chat: 9 → 8)
-var hex_radius := 6.0             # m Ecken-Halbmesser der Waben drinnen und draußen (34. Chat, vorher 8 = Lichtkreis)
+var hex_radius := 1.1547          # m Ecken-Halbmesser der Waben drinnen und draußen: 2 m von Mitte zu Mitte (55. Chat, vorher 6)
+var firepit_spacing := 8.0         # m Mindestabstand zweier Feuerstellen draußen (ein Lichtkreis; 55. Chat statt großer Waben)
 var firepit_max := 12              # höchstens so viele (32. Chat, Max: mehr als 4; Leistung im Browser: je ein Licht)
 var firepit_refill_below := 0.35   # Bewohner bringen Holz, wenn weniger als 35 % drin sind
 var smart_interval := 5.0          # s – so oft schauen freie Bewohner, was das Lager braucht
@@ -740,19 +736,24 @@ var madness_night_factor := 1.5    # … und nachts schneller
 var day_length := 300.0            # s – ein Tag: Arbeitszeit, Freizeit, Nachtruhe
 # 33. Chat (Max): 3 min hell, 2 min Nacht – hell bis zur Mitte der Abenddämmerung, dunkel bis zur Mitte der Morgendämmerung
 var work_share := 0.55             # Anteil Arbeitszeit am Tag (165 s; vorher 0,7)
-var free_share := 0.15             # Anteil Freizeit/Abenddämmerung (45 s; vorher 0,2 – der Rest, 75 s, ist Nachtruhe)
+var free_share := 0.15             # Anteil Freizeit (45 s; vorher 0,2 – der Rest, 90 s, ist Nachtruhe)
+# 52. Chat (Max): Tag 3 min, Nacht 2 min – Freizeit 15 s in der Abenddämmerung, 30 s im Dunkeln
+var shift_spread := 15.0           # jeder fängt bis zu so viele s früher oder später an (und hört so viel früher/später auf)
+var baker_early := 20.0            # Bäcker fangen immer so viele s früher an
+var night_shift_offset := 135.0    # Nachtschicht: Arbeit 2:15–5:00 (Dämmerung bis Morgen), Freizeit morgens, Schlaf mittags
+var dusk_share := 0.1              # Abenddämmerung ab Feierabend (30 s, halb dunkel bei 3:00, ganz ab 3:15)
 # Energie (Wunsch Max 30.11.): sinkt im Wachsein, bei 15 % macht der Bewohner Pause, Schlaf füllt sie ganz auf
 var energy_awake_seconds := 180.0  # s Arbeit, bis die Energie von 100 auf 0 sinkt (sinkt nur beim Arbeiten, Kämpfen, Tragen …)
 var energy_break_at := 15.0        # darunter macht er eine Pause …
 var energy_break_until := 60.0     # … bis die Energie wieder so hoch ist
 var energy_break_rate := 2.5       # so viel Energie pro s bringt die Pause (15 → 60 in 18 s)
 var meal_satiety := 34.0           # so viel Sättigung (0–100) bringt 1 Nahrung; verbraucht wird wie früher 1 Nahrung / food_seconds_per_person
-var hungry_below := 25.0           # darunter MUSS gegessen werden – sofort, auch mitten in der Arbeit (Gasthaus, sonst Lager)
+var hungry_below := 25.0           # darunter MUSS gegessen werden – sofort, auch mitten in der Arbeit (Wirtshaus, sonst Lager)
 var starving_below := 25.0         # (gleich wie hungry_below)
 var snack_below := 60.0            # in der Freizeit: Imbiss aus dem eigenen Vorrat, wer darunter ist
-var cost_tavern := 10              # Gasthaus (v0.4)
-var tavern_satiety_per_level := 0.15 # Gasthaus: jede Stufe macht 1 Nahrung 15 % sättigender
-var tavern_mood := 4.0             # Gasthaus: Stimmung + (je Stufe), am Lager dagegen −3
+var cost_tavern := 10              # Wirtshaus (v0.4)
+var tavern_satiety_per_level := 0.15 # Wirtshaus: jede Stufe macht 1 Nahrung 15 % sättigender
+var tavern_mood := 4.0             # Wirtshaus: Stimmung + (je Stufe), am Lager dagegen −3
 var starve_damage := 0.5           # Leben pro s ohne jede Sättigung
 # Schlafqualität (elfter Chat, Werte von Max): so schnell füllt der Schlaf die Energie (1 = in einer Nacht ganz voll)
 var sleep_q_home := 1.0            # eigenes Haus
@@ -765,7 +766,7 @@ var sleep_siege_malus := 0.2       # Belagerung in der Nacht
 var sleep_mood := 20.0             # Stimmung: (Schlafqualität − 0,8) × das (gut geschlafen +4, am Feuer −6)
 # Eigener Antrieb in der Freizeit (elfter Chat): was am meisten fehlt
 var drive_tired := 45.0            # Energie darunter: in der Freizeit früh ins Bett / Nickerchen
-var drive_mood_low := 45.0         # Stimmung darunter: Gesellschaft, Kirche, Gasthaus suchen
+var drive_mood_low := 45.0         # Stimmung darunter: Gesellschaft, Kirche, Wirtshaus suchen
 var drive_social_mood := 3.0       # Stimmung + nach einer Runde am Feuer
 var drive_church_mood := 6.0       # Stimmung + nach einem Kirchgang (Trauer lässt schneller nach)
 var drive_practice := 0.6          # Chance, in der Freizeit zu üben (Fleißige +0,25, Ängstliche −0,2)
@@ -999,7 +1000,7 @@ func reset() -> void:
 		set(k, _defaults[k])
 
 
-## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise, C Sammeln, V Leiste Normal/Dauer/Aus, P Palisade.
+## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise, C Sammeln, V Leiste Normal/Dauer/Aus.
 func _setup_input() -> void:
 	_bind("move_left", [KEY_A, KEY_LEFT])
 	_bind("move_right", [KEY_D, KEY_RIGHT])
@@ -1015,7 +1016,6 @@ func _setup_input() -> void:
 	_bind("gate_upgrade", [KEY_T])    # Tor verstärken (vorher auch F – lag mit der Schnellreise auf einem Platz)
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)
 	_bind("drop_pile", [KEY_G])       # Trage als Haufen abladen (draußen an Lagerplätzen)
-	_bind("palisade", [KEY_P])        # Palisade dort setzen/wegnehmen, wo der Held steht (31. Chat)
 	_bind("menu_people", [KEY_B])     # Menü „Bewohner"
 	_bind("menu_stock", [KEY_L])      # Menü „Lager“ (Etappe 2 der Mauer)
 	_bind("menu_build", [KEY_N])      # Menü „Bauen“ (Etappe 4 der Mauer)

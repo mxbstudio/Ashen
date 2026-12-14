@@ -131,6 +131,7 @@ func _process(_delta: float) -> void:
 	var size := get_viewport().get_visible_rect().size
 	_rotate.visible = size.x > size.y and _is_phone() and not _rotate_dismissed
 
+	_info.position.y = 4.0 + UiStyle.safe_top(get_viewport())   # 54. Chat: unter dem Kamera-Loch
 	var txt := "Aschen %s · %d FPS" % [_build, Engine.get_frames_per_second()]
 	if _error_count > 0:
 		txt += " · %d Fehler" % _error_count

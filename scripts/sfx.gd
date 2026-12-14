@@ -43,7 +43,7 @@ const SOUNDS := [
 	["hen", "Huhn", "Hühner gackern ab und zu", 1, -16.0],
 	["pig", "Schwein", "Schweine grunzen ab und zu", 1, -14.0],
 	["murmur", "Gemurmel", "Bewohner unterhalten sich in der Freizeit", 1, -20.0],
-	["laugh", "Lachen", "Bewohner lachen (Gasthaus, Fest, Freizeit)", 1, -12.0],
+	["laugh", "Lachen", "Bewohner lachen (Wirtshaus, Fest, Freizeit)", 1, -12.0],
 	["scream", "Schrei", "Bewohner flieht vor Gegnern", 1, -10.0],
 	["splash", "Platschen", "Fischer fängt einen Fisch", 1, -10.0],
 	["stream", "Bach", "Schleife: Plätschern nahe am Bach", 1, -12.0],

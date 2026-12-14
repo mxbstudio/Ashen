@@ -36,6 +36,9 @@ var _touch_start := Vector2.ZERO
 var _touch_last := Vector2.INF     # letzte Fingerstelle beim Ziehen
 var _moved := false
 var _plot_mat := StandardMaterial3D.new()
+var _grid_mat := StandardMaterial3D.new()   # Umriss der Waben bzw. Rasterlinien
+var _busy_mat := StandardMaterial3D.new()   # besetzt / gesperrt
+var _hex_view: MeshInstance3D               # 55. Chat: die kleinen Waben rund um den Bauplatz
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -109,10 +112,13 @@ func _ready() -> void:
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
 	add_sibling.call_deferred(_open_button)
-	for m in [_ghost_mat, _plate_mat, _plot_mat]:
+	for m in [_ghost_mat, _plate_mat, _plot_mat, _grid_mat, _busy_mat]:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.no_depth_test = m == _plate_mat
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_grid_mat.albedo_color = Color(1, 0.95, 0.8, 0.22)
+	_busy_mat.albedo_color = Color(1, 0.3, 0.25, 0.16)
 
 
 ## Wichtig: Sichtbarkeit nur ändern, wenn nötig – sonst geht ein Fingertipp verloren.
@@ -196,7 +202,7 @@ func _rebuild() -> void:
 				continue
 			var c := _cost_of(kind)
 			_box.add_child(_entry(Building.NAMES[kind], "%s – %s" % [Building.cost_text(c), _desc(kind)],
-					cols[gi % cols.size()], _pal_hint if kind == "palisade" else _start_placing.bind(kind), _counts(kind)))
+					cols[gi % cols.size()], _start_placing.bind(kind), _counts(kind)))
 		for kind in locked:
 			_box.add_child(_entry(Building.NAMES[kind], "%s · %s" % [fortress.kind_needs_text(kind), _desc(kind)],
 					Color(0.42, 0.42, 0.42), func(): pass, Vector2i(-1, 0), true))
@@ -204,12 +210,8 @@ func _rebuild() -> void:
 	var list: Array = fortress.sites()
 	if not list.is_empty():
 		_box.add_child(_section("Baustellen"))
-		var pal := list.filter(func(b): return b.kind == "palisade")
 		for s in list:
-			if s.kind != "palisade":
-				_box.add_child(_site_row(s))
-		if not pal.is_empty():
-			_box.add_child(_pal_sites_row(pal))
+			_box.add_child(_site_row(s))
 	UiStyle.pass_touch(_box)
 
 
@@ -297,7 +299,7 @@ func _cost_of(kind: String) -> Dictionary:
 
 func _desc(kind: String) -> String:
 	match kind:
-		"kitchen": return "1 Arbeitsplatz: kocht Getreide zu Brei (Getreide ist roh nicht essbar). Mit Farm vor Ort zum Gasthaus verbessern"
+		"kitchen": return "1 Arbeitsplatz: kocht Getreide zu Brei (Getreide ist roh nicht essbar). Mit Farm vor Ort zum Wirtshaus verbessern"
 		"farm": return "Hof in einer ganzen Wabe, ringsum Felder als Keile: Stufe 1 = 2, jede Stufe 2 mehr (bis 6). Bauern säen und ernten – %d Getreide je Beet, direkt vom Hof ins Lager" % Config.field_yield
 		"house": return "Wohnwabe: Brunnen und 2 Häuser für je %d Bewohner – jede Stufe ein Haus mehr (bis 6), ab Stufe %d Fachwerk (Stimmung +%d). Braucht eine ganze Wabe" % [
 				Config.hut_places, Config.house_fine_level, int(Config.timber_mood)]
@@ -335,8 +337,6 @@ func _desc(kind: String) -> String:
 		"carts": return "1 Karrenfahrer: fährt große Ladungen (bis %d) – Ernte, Baumaterial. Mit Ochsen schneller" % Config.cart_capacity
 		"outpost": return "Draußen vor der Mauer (mit Abstand zueinander): bis zu %d Turmwachen schießen in der Arbeitszeit von oben, die Fackel hält Kriecher fern. Material wird hinausgetragen" % Config.outpost_guards
 		"fisherhut": return "Draußen am Bach (Ostrand): %d Fischer fangen bei Tag Fisch – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.fisherhut_places
-		"palisade": return "Nur auf den Sechseck-Seiten der Feuerstellen draußen: auf eine Seite stellen, Knopf „Palisade“ rechts (Taste P) setzt die ganze Seite (%d Holz) – oder nimmt sie wieder weg. Wege bleiben frei, Bäume und Felsen roden die Bauleute zuerst. Hält Gegner und Bewohner auf: eine Seite offen lassen! Gegner schlagen sich nach kurzer Zeit durch (%d Leben je Seite), zerschlagene Stücke bauen Bewohner für %d Holz je Stück wieder auf" % [
-				Config.cost_palisade * roundi(Config.hex_radius / 2.0), int(Config.palisade_hp), Config.palisade_repair_wood]
 	return ""
 
 
@@ -411,6 +411,7 @@ func _end_placing() -> void:
 	if _helpers and is_instance_valid(_helpers):
 		_helpers.queue_free()
 	_helpers = null
+	_hex_view = null
 
 
 func _back_to_list() -> void:
@@ -427,29 +428,20 @@ func _confirm() -> void:
 	close()
 
 
-## Nächste freie Stelle um p: im Dorf die nächste freie Wabe, draußen spiralförmig auf dem Raster.
+## Nächste freie Stelle um p (höchstens 40 m weit): im Dorf die nächste passende Wabe, draußen spiralförmig auf
+## dem Raster.
 func _find_free_near(p: Vector3) -> Vector3:
-	if _in_village():
-		var list: Array = Hex.centers_in(fortress.BUILD_MIN.x, Hex.WALL_IN, fortress.BUILD_MAX.x, fortress.BUILD_MAX.y)
-		list.sort_custom(func(a, b): return a.distance_to(p) < b.distance_to(p))
-		for c in list:
-			var q: Vector3 = fortress.place_pos(_placing, c)
-			if fortress.place_blocker(q, _placing) == "":
-				return q
-		return fortress.place_pos(_placing, p)
-	var c0 := _snap(_clamp_area(p))
-	for ring in 12:
-		for dx in range(-ring, ring + 1):
-			for dz in range(-ring, ring + 1):
-				if maxi(absi(dx), absi(dz)) != ring:
-					continue
-				var q := _snap(_clamp_area(c0 + Vector3(dx, 0, dz) * fortress.GRID))
-				if fortress.place_blocker(q, _placing) == "":
-					return q
-	return c0
+	var r := 40.0 if _in_village() else 24.0   # draußen prüft jede Wabe auch Bäume und Felsen (teurer)
+	var mn: Vector2 = fortress.area_min(_placing)
+	var list: Array = Hex.centers_in(p.x - r, maxf(p.z - r, Hex.WALL_IN if _in_village() else mn.y), p.x + r, p.z + r)
+	list.sort_custom(func(a, b): return a.distance_to(p) < b.distance_to(p))
+	for c in list:
+		if fortress.place_blocker(c, _placing) == "":
+			return c
+	return _snap(_clamp_area(p))
 
 
-## 34. Chat: alles außer den Gebäuden draußen steht im Dorf in Waben.
+## Wird im Dorf gebaut (sonst draußen vor der Mauer)?
 func _in_village() -> bool:
 	return not Building.is_outside_kind(_placing)
 
@@ -479,6 +471,8 @@ func _set_pos(p: Vector3) -> void:
 	_ghost_mat.albedo_color = Color(col, 0.45)
 	_plate_mat.albedo_color = Color(col, 0.3)
 	_ok_btn.disabled = not ok
+	if _hex_view:
+		_draw_hexes()
 	var title: String = Building.NAMES[_placing]
 	_info.text = "%s – %s\n%s" % [title, Building.cost_text(_cost_of(_placing)),
 			("Hier ist Platz. Ziehen oder auf eine Wabe tippen zum Verschieben." if _in_village()
@@ -489,82 +483,15 @@ func _set_pos(p: Vector3) -> void:
 		_info.text += "\nDirekt beliefert (ohne Lagerplatz): " + near
 
 
-## Im Dorf: alle Waben (frei = hell, besetzt/Kern = rot), draußen das 2-m-Raster mit den gesperrten Flächen; dazu die
-## Vorschau (im Dorf: die ganze Wabe, darin das Haus bzw. die Felder der Farm).
+## Die Waben rund um den Bauplatz (_draw_hexes) und die Vorschau (das Haus bzw. die Felder der Farm).
 func _make_helpers() -> void:
 	_helpers = Node3D.new()
 	fortress.add_child(_helpers)
-	var gm := StandardMaterial3D.new()
-	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gm.albedo_color = Color(1, 0.95, 0.8, 0.22)
-	var bm := StandardMaterial3D.new()
-	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bm.albedo_color = Color(1, 0.3, 0.25, 0.16)
-	var im := ImmediateMesh.new()
-	im.surface_begin(Mesh.PRIMITIVE_LINES)
-	if _in_village():
-		for c in Hex.centers_in(fortress.BUILD_MIN.x, Hex.WALL_IN, fortress.BUILD_MAX.x, fortress.BUILD_MAX.y):
-			var cs: Array = Hex.corners(c)
-			for i in 6:
-				var a: Vector2 = cs[i]
-				var b: Vector2 = cs[(i + 1) % 6]
-				if a.y < Hex.WALL_IN + 0.01 and b.y < Hex.WALL_IN + 0.01:
-					continue
-				a.y = maxf(a.y, Hex.WALL_IN)
-				b.y = maxf(b.y, Hex.WALL_IN)
-				im.surface_add_vertex(Vector3(a.x, 0.05, a.y))
-				im.surface_add_vertex(Vector3(b.x, 0.05, b.y))
-			if fortress.place_blocker(Hex.anchor(c), _placing) != "":
-				var q := MeshInstance3D.new()
-				q.mesh = _hex_plate()
-				q.rotation.y = PI / 6.0    # Ecken in x-Richtung wie die Waben
-				q.material_override = bm
-				q.position = c + Vector3(0, 0.03, 0)
-				q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				_helpers.add_child(q)
-	else:
-		var mn: Vector2 = fortress.area_min(_placing)
-		var mx: Vector2 = fortress.area_max(_placing)
-		var x := mn.x
-		while x <= mx.x + 0.01:
-			im.surface_add_vertex(Vector3(x, 0.04, mn.y))
-			im.surface_add_vertex(Vector3(x, 0.04, mx.y))
-			x += fortress.GRID
-		var z := mn.y
-		while z <= mx.y + 0.01:
-			im.surface_add_vertex(Vector3(mn.x, 0.04, z))
-			im.surface_add_vertex(Vector3(mx.x, 0.04, z))
-			z += fortress.GRID
-		for a in fortress.blocked_areas():
-			var q := MeshInstance3D.new()
-			var pm := PlaneMesh.new()
-			pm.size = Vector2(a[2] - a[0], a[3] - a[1])
-			q.mesh = pm
-			q.material_override = bm
-			q.position = Vector3((a[0] + a[2]) / 2.0, 0.03, (a[1] + a[3]) / 2.0)
-			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_helpers.add_child(q)
-	im.surface_end()
-	var grid := MeshInstance3D.new()
-	grid.mesh = im
-	grid.material_override = gm
-	grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_helpers.add_child(grid)
+	_hex_view = MeshInstance3D.new()
+	_hex_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_helpers.add_child(_hex_view)
 	_ghost = Node3D.new()
 	_helpers.add_child(_ghost)
-	var plate := MeshInstance3D.new()
-	if _in_village():
-		plate.mesh = _hex_plate()
-		plate.rotation.y = PI / 6.0
-	else:
-		var pl := PlaneMesh.new()
-		pl.size = Vector2(Building.SIZE, Building.SIZE)
-		plate.mesh = pl
-	plate.material_override = _plate_mat
-	plate.position.y = 0.03
-	_ghost.add_child(plate)
 	if _placing == "farm":
 		_plot_mat.albedo_color = Color(0.95, 0.8, 0.35, 0.35)
 		for s in Building.PLOT_ORDER.slice(0, 2):
@@ -586,15 +513,59 @@ func _make_helpers() -> void:
 	_ghost.add_child(house)
 
 
-## Flaches Sechseck in Wabengröße (Mitte im Ursprung, Ecken in x-Richtung).
-static func _hex_plate() -> CylinderMesh:
-	var cm := CylinderMesh.new()
-	cm.top_radius = Hex.radius() - 0.1
-	cm.bottom_radius = cm.top_radius
-	cm.height = 0.02
-	cm.radial_segments = 6
-	cm.rings = 1
-	return cm
+## 55. Chat: die kleinen Waben im Umkreis von 14 m um den Bauplatz – Umriss hell, besetzt oder gesperrt rot, der Platz
+## des neuen Gebäudes grün (bzw. rot, wenn es dort nicht geht). Draußen gilt als besetzt, was andere Gebäude belegen.
+func _draw_hexes() -> void:
+	var z0 := Hex.WALL_IN if _in_village() else _pos.z - 14.0
+	var near: Array = Hex.centers_in(_pos.x - 14.0, maxf(z0, _pos.z - 14.0), _pos.x + 14.0,
+			_pos.z + 14.0 if _in_village() else minf(_pos.z + 14.0, Hex.WALL_OUT)).filter(
+			func(c): return c.distance_to(_pos) < 14.0)
+	var mine := {}
+	for c in Building.plot_hexes(_placing, _pos):
+		mine[Hex.key(c)] = c
+	var lines := PackedVector3Array()
+	var busy := PackedVector3Array()
+	var plot := PackedVector3Array()
+	for c in near:
+		var cs: Array = Hex.corners(c)
+		for i in 6:
+			var a: Vector2 = cs[i]
+			var b: Vector2 = cs[(i + 1) % 6]
+			if (a.y >= Hex.WALL_IN and b.y >= Hex.WALL_IN) or (a.y <= Hex.WALL_OUT and b.y <= Hex.WALL_OUT):
+				lines.append_array([Vector3(a.x, 0.05, a.y), Vector3(b.x, 0.05, b.y)])
+		if mine.has(Hex.key(c)):
+			_hex_fill(plot, c)
+		elif _hex_busy(c):
+			_hex_fill(busy, c)
+	var im := ImmediateMesh.new()
+	for part in [[lines, _grid_mat, Mesh.PRIMITIVE_LINES], [busy, _busy_mat, Mesh.PRIMITIVE_TRIANGLES],
+			[plot, _plate_mat, Mesh.PRIMITIVE_TRIANGLES]]:
+		if part[0].is_empty():
+			continue
+		im.surface_begin(part[2], part[1])
+		for v in part[0]:
+			im.surface_add_vertex(v)
+		im.surface_end()
+	_hex_view.mesh = im
+
+
+func _hex_busy(c: Vector3) -> bool:
+	if _in_village():
+		return fortress.hex_owner(c) != null or fortress.core_reason(c) != "" or not fortress.is_free_ground(c, 0.0)
+	for b in fortress.buildings:
+		if Building.is_outside_kind(b.kind):
+			var a: Array = b.rect()
+			if c.x > a[0] and c.x < a[2] and c.z > a[1] and c.z < a[3]:
+				return true
+	return false
+
+
+static func _hex_fill(out: PackedVector3Array, c: Vector3) -> void:
+	var cs: Array = Hex.corners(c, Hex.radius() - 0.08)
+	for i in 6:
+		var a: Vector2 = cs[i]
+		var b: Vector2 = cs[(i + 1) % 6]
+		out.append_array([Vector3(c.x, 0.03, c.z), Vector3(b.x, 0.03, b.y), Vector3(a.x, 0.03, a.y)])
 
 
 ## Stelle auf dem Boden unter einem Bildschirmpunkt.
@@ -662,33 +633,6 @@ func _input(event: InputEvent) -> void:
 			dir = Vector2.DOWN
 		if dir != Vector2.ZERO:
 			# die Kamera schaut schräg (45°) aufs Raster: rechts/links = x, hoch/runter = z (im Dorf: eine Wabe weiter)
-			var step: Vector3 = Vector3(dir.x * 1.5 * Hex.radius(), 0, dir.y * Hex.height()) if _in_village() \
-					else Vector3(dir.x, 0, dir.y) * fortress.GRID
+			var step := Vector3(dir.x * 1.5 * Hex.radius(), 0, dir.y * Hex.height())
 			_set_pos(_pos + step)
 			get_viewport().set_input_as_handled()
-
-
-# --- Palisade (31. Chat, Wunsch Max: „einfach dort, wo der Held steht“) -------------------------------------
-
-## Gesetzt wird mit dem Knopf „Palisade“ rechts (place_buttons.gd) – hier nur der Hinweis dazu.
-func _pal_hint() -> void:
-	close()
-	get_tree().call_group("hud", "toast", "Palisade: auf eine Sechseck-Seite einer Feuerstelle draußen stellen – dann erscheint rechts der Knopf „Palisade“ (ganze Seite)%s" % UiStyle.key_hint("P"), 5.0)
-
-
-## Baustellen der Palisade: eine Zeile für alle (sonst wird die Liste sehr lang).
-func _pal_sites_row(list: Array) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	var l := UiStyle.label("Palisade: %d Stücke im Bau" % list.size(), 22)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
-	var x := UiStyle.button("Alle aufgeben", Color(1, 0.5, 0.4), 20, Vector2(170, 70))
-	x.pressed.connect(func():
-		for b in list:
-			if is_instance_valid(b):
-				fortress.cancel_site(b)
-		_rebuild())
-	row.add_child(x)
-	return row

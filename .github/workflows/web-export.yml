@@ -28,7 +28,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/godot-cache
-          key: godot-${{ env.GODOT_VERSION }}-web-v1
+          key: godot-${{ env.GODOT_VERSION }}-web-android-v1
 
       - name: Godot herunterladen (nur beim ersten Mal)
         if: steps.cache.outputs.cache-hit != 'true'
@@ -40,7 +40,7 @@ jobs:
           unzip -q godot.zip && rm godot.zip
           mv Godot_v${V}_linux.x86_64 godot
           curl -fsSL -o tpl.tpz "https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_export_templates.tpz"
-          unzip -q tpl.tpz 'templates/web_nothreads_*' && rm tpl.tpz
+          unzip -q tpl.tpz 'templates/web_nothreads_*' 'templates/android_release.apk' && rm tpl.tpz
 
       - name: Godot einrichten
         run: |
@@ -63,7 +63,10 @@ jobs:
           # damit der Handy-Browser nie eine alte Version aus dem Zwischenspeicher lädt.
           N=${{ github.run_number }}
           mv build/web/index.pck build/web/index-$N.pck
-          sed -i "s/GODOT_CONFIG = {/GODOT_CONFIG = {\"mainPack\":\"index-$N.pck\",/" build/web/index.html
+          sed -i -e "s/GODOT_CONFIG = {/GODOT_CONFIG = {\"mainPack\":\"index-$N.pck\",/" \
+            -e "s/\"index.pck\":/\"index-$N.pck\":/" build/web/index.html
+          # tools/web/sw.js räumt den Zwischenspeicher aus Build #368 weg (hing am Handy)
+          cp tools/web/sw.js build/web/sw.js
           touch build/web/.nojekyll
 
       # Sicherung: Aschen v0.6 (Branch "aschen-v0.6") bleibt unter /v06/ spielbar.
@@ -97,3 +100,78 @@ jobs:
           publish_branch: gh-pages
           force_orphan: true
           commit_message: "Web-Build #${{ github.run_number }}"
+
+  # Android-App (53. Chat): gleiche Spieldaten als APK, liegt immer unter
+  # https://github.com/mxbstudio/Ashen/releases/download/android/Aschen.apk
+  # Signiert mit dem Schlüssel aus dem Repo-Secret ANDROID_KEYSTORE (base64, immer derselbe Schlüssel, sonst lässt
+  # sich die App nicht updaten; Kopie im Projektordner android/). Ohne Secret wird die APK übersprungen.
+  android:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.KEYSTORE != ''
+
+      - name: Schlüssel fehlt – APK übersprungen
+        if: env.KEYSTORE == ''
+        run: echo "Secret ANDROID_KEYSTORE fehlt, keine APK gebaut."
+
+      - name: Godot aus dem Zwischenspeicher holen
+        if: env.KEYSTORE != ''
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-cache
+          key: godot-${{ env.GODOT_VERSION }}-web-android-v1
+
+      - name: Godot herunterladen (nur beim ersten Mal)
+        if: env.KEYSTORE != '' && steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          V=${GODOT_VERSION}-stable
+          mkdir -p ~/godot-cache && cd ~/godot-cache
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_linux.x86_64.zip"
+          unzip -q godot.zip && rm godot.zip
+          mv Godot_v${V}_linux.x86_64 godot
+          curl -fsSL -o tpl.tpz "https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_export_templates.tpz"
+          unzip -q tpl.tpz 'templates/web_nothreads_*' 'templates/android_release.apk' && rm tpl.tpz
+
+      - name: Godot und Android-SDK einrichten
+        if: env.KEYSTORE != ''
+        run: |
+          T=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$T" ~/.config/godot
+          cp ~/godot-cache/templates/* "$T/"
+          chmod +x ~/godot-cache/godot
+          for f in editor_settings-4.tres editor_settings-4.7.tres; do
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' \
+              "$ANDROID_HOME" "$JAVA_HOME_17_X64" > ~/.config/godot/$f
+          done
+          K=$(printf '%s' "$KEYSTORE" | tr -d ' \r\n\t')
+          echo "Secret: ${#K} Zeichen (erwartet 1352)"
+          mkdir -p tools/android && printf '%s' "$K" | base64 -d > tools/android/aschen.keystore
+          echo "Schlüssel-Prüfsumme: $(sha256sum tools/android/aschen.keystore | cut -c1-16)"
+          N=${{ github.run_number }}
+          echo "#$N ($(git rev-parse --short HEAD))" > build_info.txt
+          sed -i -e "s/^version\/code=1$/version\/code=$N/" -e "s/^version\/name=\"1.0\"$/version\/name=\"#$N\"/" export_presets.cfg
+
+      - name: Android-Export
+        if: env.KEYSTORE != ''
+        run: |
+          set -e
+          mkdir -p build/android
+          ~/godot-cache/godot --headless --path . --import || true
+          ~/godot-cache/godot --headless --path . --export-release "Android" build/android/Aschen.apk
+          test -f build/android/Aschen.apk
+          ls -la build/android
+
+      - name: APK veröffentlichen
+        if: env.KEYSTORE != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view android >/dev/null 2>&1 || gh release create android --title "Aschen für Android" \
+            --notes "Immer der neueste Build. APK herunterladen und installieren (Installieren aus unbekannten Quellen erlauben)." --prerelease
+          gh release upload android build/android/Aschen.apk --clobber
+          gh release edit android --notes "Build #${{ github.run_number }} – APK herunterladen und installieren (Installieren aus unbekannten Quellen erlauben)."

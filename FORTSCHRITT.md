@@ -1,5 +1,66 @@
 # Aschen – Fortschritt
 
+**55. Chat, Teil 4 (14.12.)** (Max): Knopf „Speichern“ oben rechts unter „Werte“ (`save_game.manual_save`); das
+Morgen-Speichern bleibt. Geht nicht während einer Belagerung, bei totem Held oder aus gegangenem Lagerfeuer – dann
+sagt ein Hinweis, warum.
+**55. Chat, Teil 3 (14.12.)** (Max): Wer im Wirtshaus/an der Kochstelle am Tisch sitzt, macht keine Pause mehr (isst zu
+Ende) und erholt sich beim Sitzen so schnell wie in einer Pause (`resident._can_break`, `Config.energy_break_rate`).
+Der Held legt Holz und Stein aus der Trage auf eine Baustelle: Knopf „Material abladen“ (Taste C) an der Baustelle,
+danach baut er gleich mit (`player._unload_at_site`). Plätze der Gebäude dürfen aneinanderstoßen (kein Pflichtabstand,
+feste Teile bleiben ≥ 1,2 m auseinander).
+**55. Chat, Teil 2 (14.12.): Palisaden gestrichen, Waben auch draußen, Held baut mit** (Max): Palisaden ganz entfernt
+(Bauen, Knopf P, Gegner schlagen nicht mehr durch, Roden; alte Spielstände: `save_game.GONE_KINDS`). Draußen dasselbe
+2-m-Wabenraster wie drinnen (drinnen und draußen liegen auf einem Raster): Feuerstellen, Wachtürme und Fischerhütten
+rasten ein, das Baumenü zeigt draußen die Waben statt des 2-m-Quadratrasters. Feuerstellen mindestens
+`Config.firepit_spacing` 8 m auseinander, ihr Ring am Boden ist wieder der Lichtkreis. **Held packt an Baustellen mit an**:
+steht er an einer Baustelle mit Arbeit, heißt der Sammeln-Knopf „Mitbauen“ (Taste C); er baut wie 2 Bewohner
+(`Config.hero_build_rate`), bis er losläuft oder die Baustelle fertig ist (ruht, solange die Leiste kämpft).
+**55. Chat (14.12.): Kleine Waben, Dorf enger** (Max: Waben als spätere Reichweitenanzeige, „ein Ring um den Helden
+≈ 2 m“): Waben im Dorf 2 m von Mitte zu Mitte (`Config.hex_radius` 6 → 1,1547). Ein Gebäude belegt so viele Waben, wie
+sein gemaltes Modell auf **Stufe 3** braucht (`building.plot_hexes`/`plot_rect`, Rechteck aus `<bild>_3.res`, meist ~15
+Waben; der Ausbau passt also immer). Höfe als Kreis (`YARD_KINDS`): Farm-Felder, Försterei-Bäume, Karren mit Zaun
+(`Config.yard_reach` 4,45 m wie die alte Wabe), Wohnhäuser mit Garten (home_ring + 2,2 m). Plätze dürfen aneinanderstoßen
+(Max: über das Gelände kann man laufen, fest sind nur die Häuser); die Wegsuche nimmt lieber freie Waben
+(`paths._hex_pen` über `fortress.hex_owner`).
+Kern (`fortress.core_reason`): 4 m um die Feuermitte (`Config.fire_clear`, Feuerstelle 1,4 m + gut 2,5 m), Weg Feuer–Tor
+(±2,5 m), Lagerplatz, Torplatz, Übungsplatz; der Festring ist gestrichen. Bewohner bummeln jetzt 2,2–3,2 m ums Feuer.
+Baumenü: nur die Waben im Umkreis von 14 m werden gezeigt (besetzt rot, der neue Platz grün/rot). Hain + Pilzstellen 35 m
+näher (`world.BACK_GROVE_MIN_Z` 67 → 32, `NATURE_AREAS`, `ZoneDefs.GROVE`); alte Spielstände: Gebäude bleiben, wo sie
+stehen, Bäume auf ihrem Platz sind weg (`forest.clear_buildings`). **Steinbruch wird nie gespiegelt**
+(`building.faces_x`): Felswand immer hinten an der Klippe (Max: „90° im Uhrzeigersinn“ = das Originalbild).
+**54. Chat (13.12.): Handy-Rand und Schritte** (Max, App): Kamera-Loch und runde Ecken schnitten oben Text ab →
+`UiStyle.safe_top()` (nur Android: Höhe des Kamera-Ausschnitts aus `get_display_safe_area`, mind. 24) rückt
+Build-Zeile, Rohstoff-Leiste, „Klänge“/„Werte“ und oben verankerte Menü-Inhalte (`fit_column`) nach unten; Browser
+unverändert. **Schritt-Klang beim Aufsetzen des Fußes** statt festem Takt: `Figur.foot_down()` (Knöchel sinkt unter
+0,17 m, nachdem er über 0,25 m war; gemessen an Walk/Jog).
+**53. Chat (13.12.): Kürzere Ladezeiten** (Max): Spieldaten (pck) 49 → 21 MB: alle Bilder unter `assets/look` und
+`look/figur` verlustbehaftet (WebP 0,8 statt verlustfrei; neue Bilder automatisch über `[importer_defaults]` in
+project.godot), die 91 Gebäude-Meshes `assets/look/3d/*.res` komprimiert gespeichert (13,3 → 3,1 MB;
+`modelle_3d.gd` speichert mit `FLAG_COMPRESS`). Engine (index.wasm, 39,5 MB, gepackt ~10 MB) bleibt – kleiner nur mit
+selbst gebauter Engine. Ein Zwischenspeicher im Browser (Service Worker, Build #368) ließ das Spiel am Handy nach dem
+Ladebalken hängen → wieder entfernt; `tools/web/sw.js` räumt ihn auf Handys ab (löscht Speicher, meldet sich ab).
+**Android-App** (Max' Wahl): Workflow-Job `android` baut bei jedem Push eine APK (arm64, Preset „Android“, Paket
+de.mxbstudio.aschen, versionCode = Build-Nummer) → https://github.com/mxbstudio/Ashen/releases/download/android/Aschen.apk.
+Signiert mit Secret `ANDROID_KEYSTORE` (EC-Schlüssel, base64, 1352 Zeichen – längere kamen beim Kopieren am Handy abgeschnitten an; Kopie im Projektordner android/, Passwort im Preset), ohne Secret kein APK.
+Startfenster zeigt im Browser die Ladezeit (Download/Engine/Spiel), „Spielstand geladen (x s)“. Grund fürs Neuladen nach dem Minimieren: der
+Handy-Browser verwirft den Tab im Hintergrund (Speicher) – verhindern lässt sich das nicht, nur schneller neu starten.
+**52. Chat (13.12.): Tagesrhythmus und Schichten** (Max): Tag 3 min, Nacht 2 min: Arbeit 165 s, Freizeit 45 s (15 s
+in der Dämmerung, 30 s im Dunkeln), Nachtruhe 90 s; es dunkelt ab Feierabend über 30 s (`Config.dusk_share`). **Jeder
+hat seinen Tagesablauf** (`resident.shift()`, an `fortress.phase(shift)`): fängt bis zu 15 s früher/später an und hört
+entsprechend auf (`shift_spread`, gespeichert als `shift`), Bäcker 20 s früher (`baker_early`). Gebäude arbeiten nur mit
+denen, die gerade Arbeitszeit haben (`resident.on_shift()`). **Nachtschicht** (`building.needs_night_shift`): Wirtshaus,
+Wachstube, Köhlerei – ab 2 Arbeitern arbeitet der zuletzt eingeteilte um `night_shift_offset` = 135 s verschoben (2:15–5:00,
+Freizeit morgens, Schlaf mittags); die Nachtwache der Wachstube patrouilliert nicht, sondern steht mit Fackel innen am
+Tor (`fortress.NIGHTWATCH_POS`, Animation `Idle_Torch`). Menü: „Frühaufsteher/Langschläfer/Nachtschicht“.
+**Gasthaus heißt jetzt Wirtshaus.** Gäste **setzen sich an die gemalten Tische** (`leuchtstellen.gd` SEATS: Bodenpunkte
+Sitz/Tisch in kochstelle_2/_3, `LookProp` legt sie an, `building.take_seat`), sitzen (`Sitting_Idle`) und essen/trinken
+mit dem Oberkörper (`Consume`); volle Tische = im Stehen. **Nur einer arbeitet draußen**, die anderen gehen hinein
+(`building.inside_work`, unsichtbar, Fenster leuchtet nachts); Felder/Gärten/Ställe alle draußen. Werkzeuge runder/geformt,
+Fackel leuchtet. Animationen neu: `bewegung.glb` + Sitting_Idle, Idle_Torch; `arbeit.glb` + Consume (`figur_kuerzen.py … ohne_mesh`).
+Verworfen: 3D-Requisiten (Amboss, Werkbank) vor den gemalten Häusern – wirkten wie Klötze neben dem Bild. Stattdessen
+(Max: ja) **steht der Erste am gemalten Arbeitsplatz**: `leuchtstellen.gd` WORK je Bild [Stelle x, y, Blickziel x, y]
+(63 Bilder: Ofenbrett, Kessel, Erzhaufen, Hackklotz, Kirchentür, Meiler, Beete, Trog, Stamm …), `LookProp` legt die
+Punkte an, `building.work_place(0)` nimmt sie. Kontrollblatt: Testszene `tests/work_shot.tscn` (nicht im Git, `NUR=kind,…`).
 **51. Chat (13.12.): Bewohner-Übersicht schlanker** (Max): Bewohner zu Zonen draußen schicken ist gestrichen (Menü-
 Abschnitt „Hain und Zonen draußen“, `fortress.zone_jobs`/`change_zone_job`, `resident.zone_key`; alte Spielstände laden,
 der Eintrag wird ignoriert). In Zonen gehen nur noch selbstständige Helfer und die Hütten-Arbeiter. Die Liste aller
@@ -271,32 +332,15 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz (`assets/look/3d/haus_<n>`). Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
-**41. Chat (11.12.): Gebäude einzeln + Stufen für Midjourney – fertig vorbereitet, Max malt.** `tools/look/modelle_3d.gd`
-kann jetzt Stufen (`<name>_2`, `<name>_3`, Tabelle `STAGES`): Stufe 2 = Anbau (Pultdach-Schuppen links; Kochstelle →
-Schankstube + Tische + Schild, Werkstatt → Esse mit Schornstein + Amboss, Bäckerei → Mühlturm mit Flügeln, Kirche →
-Sakristei rechts) + 2 Stück Ausstattung (Arten wie `building.DECO`), Stufe 3 = 2 weitere + Zaun rechts + Laterne.
-Ställe: Pferch wächst wie `pen_size` (1,8/2,6/3,3). Bildbreite Stufe 2–3 = Stufe 1 + 2 m (STD 10 m, Anker (0.5, 0.671);
-Kirche 14 m). 28 baubare Gebäude × 3 + Brunnen + Feuerstelle = **86 Vorlagen**, Seite mit Bild + Prompt je Vorlage:
-https://claude.ai/artifact/Qw1YZcGEgVRhfAc8zhTFZC (Bilder auch im Projektordner `look/vorlagen_stufen/` + ZIP).
-Mesh-`.res` schreibt das Werkzeug nur noch, wenn Max' Bild `assets/look/3d/<name>.png` da ist.
-**Eingebaut (Build #332): alle Gebäude außer Karrenschuppen, Friedhof, Fischerhütte** (fehlen noch von Max), dazu
-Brunnen der Wohnwabe und die Feuerstelle (`fire.gd`, Modell 4 m). Max malt jetzt je Gebäude ein Dreierbild (Vorlagen
-nebeneinander, `--ar 3:1`, Seite https://claude.ai/artifact/Qw1YZcGEgVRhfAc8zhTFZC). Originale `docs/konzept/ki/3d/`
-(`<name>_stufen.png`; bei der Gerberei ein eingemalter „DIABLO“-Schriftzug weiß übermalt), freistellen:
-`python3 tools/look/freistellen.py kirche_stufen=kirche,kirche_2,kirche_3` bzw. `<name>` für Einzelbilder (entfernt den
-eingemalten Schlagschatten, heller Staub am Rand läuft aus); danach `modelle_3d.gd` mit den Namen laufen lassen (.res).
-Im Spiel: `building.LOOK_3D` (Art → Modell), `LOOK_SIZE` (Bildbreite/-mitte wie `MODELS`), `_look_model()` baut erst die
-alten Klötze (Kollision, Licht, Felder mit Meta „keep“ bleiben) und tauscht sie dann gegen das Modell; Stufe 2–3 je
-2 m breiter; Anbau links fest (Kirche: Querschiff rechts); Ställe und Kirche nie gespiegelt; Schild 5,6 m.
-Ställe (Max): auch volle Ställe bekommen Junge (nicht Hühner), der Stall schlachtet sie → Fleisch, Häute, Leder
-kommen von selbst (vorher nie, weil Zucht bei vollem Stall stoppte). Ladezeit: Bilder in `assets/look/3d/` als verlustbehaftetes WebP importieren (`compress/mode=1`, Qualität 0,8),
-sonst wächst der Web-Download auf ~77 MB.
-Kirche (Max: „krasser“): Stufe 2 Glockenstube, Strebepfeiler, Sakristei; Stufe 3 Querschiff, zweiter Turm, Mauer.
-**Nächster Schritt:** Karrenschuppen, Friedhof, Fischerhütte einbauen, sobald Max sie schickt; dann alte Klotz-Optik prüfen (`building.gd` → `LookProp.model` je Stufe, Deko-Stücke um die Wabe dann
-weglassen, Kollision wie `hut.gd`). Trümmerhof, Pilzkeller, Gasthaus, Schmiede sind nicht baubar (keine Stufen).
-Nebenbei offen: Balance ohne Wachturm, Nachtdunkelheit unter „Lesbar“ (Max testet).
-Danach weiter offen: Max' Test der Dorf-Waben (Build aus dem 34. Chat), **Skript-Zeit** (Max am PC: 15,9 ms Skript bei
-73 Bewohnern – mit `tests/prof31.tscn` messen), Boss-Beute prüfen, Blender-Modelle der Gegner.
+**56. Chat: Reichweiten-Formen für Skills (erst Entwurf, dann bauen).** Max' Idee (14.12.): an jeden Skill eine
+Reichweiten-Form heften, die den Angriff verändert, angezeigt in den 2-m-Waben am Boden. Beispiele Pfeil: Linie nach
+vorn = normaler Schuss; kleiner Kreis um den Helden = hochspringen und rundum alles beschießen; Kreis in der Ferne =
+Salve in die Luft, die dort landet. Claudes Vorschlag (noch nicht entschieden): Form = *wo* der Skill trifft, Skill =
+*was* passiert (gilt für alle Skills, keine Einzelkombinationen); fester Form-Platz je Skill im Leisten-Menü statt
+eigenem Leistenfeld; ferner Kreis zielt auf die dichteste Gegnergruppe in Reichweite (Leiste läuft automatisch);
+erlaubte Formen je Skill festlegen; weitere Formen z. B. Kegel/Fächer, Ring. Bewegungen (Sprung, Schuss nach oben)
+aus den Quaternius-Paketen, falls vorhanden. **Erst Entwurf mit allen Formen × Skills, Max nickt ab, dann umbauen.**
+Danach: Balance-Durchlauf über 50 Nächte (engeres Dorf, Mitbauen, nähere Nahrung).
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
   2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).
@@ -451,8 +495,8 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Beakman-Methode als Skill** (Max, 9.12.): `.claude/skills/iso-2d-in-3d-game-pipeline/SKILL.md` (gemalte Assets auf
   Proxy-Meshes, Outline, Dissolve-Tod, Input Queue, modulare Abilities, Ground-Effekte). Noch nicht umgesetzt – bei Bedarf
   als eigene Etappe mit Look-Prototyp zuerst.
-- **Fest im Festring** (Max, 34. Chat: „dort soll später das Fest stattfinden“): das Dorffest in den sechs freien
-  Waben rund ums Lagerfeuer feiern (Festplatz-Gebäude dann streichen oder als Ausbau des Rings?).
+- **Reichweitenanzeige mit Waben** (Max, 55. Chat): Skills umbauen, kleine Waben (2 m je Ring) um den Helden als
+  Reichweite zeigen (das Raster gibt es drinnen und draußen schon).
 - **Jede Partie anders** (Max): zufällige Karte, klares Ziel, Fortschritt zwischen Partien (Herkünfte, „Asche“ zum
   Freischalten). Groß – zuerst Entwurf, eigener Chat. (Karte größer ist erledigt, zufällig noch nicht.)
 - **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“). 11 neue + Ultimate kamen im 20. Chat – weitere nach Entwurf.

@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/ranger_T_Ranger_ORM.png-cbf9df5b09775c9583ab5
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -19,8 +19,9 @@ const SKILLS := {
 	"support": ["Spell_Simple_Enter", 0.33],
 }
 ## 50. Chat (Max: Arbeiter sieht man am Gebäude arbeiten): Arbeits-Animationen (UAL 1+2, arbeit.glb und bewegung.glb).
+## 52. Chat: Nachtwache mit Fackel (Idle_Torch), Gäste sitzen am Tisch (Sitting_Idle) und essen/trinken (Consume).
 const WORK := ["TreeChopping", "Farm_Harvest", "Farm_PlantSeed", "Farm_Watering", "Chest_Open", "Fixing_Kneeling",
-		"Interact", "PickUp_Table", "Push"]
+		"Interact", "PickUp_Table", "Push", "Idle_Torch", "Sitting_Idle"]
 const SKIN := Color(0.62, 0.48, 0.38)
 const UPPER := ["spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l",
 		"hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
@@ -36,6 +37,8 @@ var skin_mat: StandardMaterial3D   # Haut der Bauern (Kopf, Unterarme), blinkt b
 var _work := ""                    # laufende Arbeits-Animation ("" = keine)
 var _tools := {}                   # Werkzeug in der rechten Hand: Name → Knoten (beim ersten Mal gebaut)
 var _tool := ""
+var _lifted := {}                  # Fuß-Knochen → gerade angehoben (für foot_down)
+var _sip_at := 0                   # sitzt am Tisch: ab und zu ein Bissen/Schluck (Consume, nur Oberkörper)
 static var _bare: ArrayMesh        # nur Kopf und Unterarme der Puppe (einmal gebaut, für alle Bauern)
 
 
@@ -210,10 +213,32 @@ func update(speed: float) -> void:
 	tree.set("parameters/loco/blend_position", minf(speed, 4.0))
 	tree.set("parameters/loco_speed/scale", maxf(speed / 4.0, 1.0))
 	tree.set("parameters/shot/filter_enabled", speed > 0.5)   # beim Laufen schlägt nur der Oberkörper
+	# am Tisch isst/trinkt nur der Oberkörper, die Beine bleiben sitzen
+	(tree.tree_root as AnimationNodeBlendTree).get_node("shot").filter_enabled = _work == "Sitting_Idle"
+	if _work == "Sitting_Idle" and speed < 0.3:
+		if Time.get_ticks_msec() >= _sip_at:
+			_sip_at = Time.get_ticks_msec() + randi_range(3000, 6000)
+			_act.animation = "Consume"
+			tree.set("parameters/act_speed/scale", 1.0)
+			tree.set("parameters/shot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	var b: float = move_toward(tree.get("parameters/busy/blend_amount"), 1.0 if _work != "" and speed < 0.3 else 0.0, 0.08)
 	tree.set("parameters/busy/blend_amount", b)
 	for t in _tools:   # Werkzeug nur beim Arbeiten in der Hand
 		_tools[t].visible = t == _tool and b > 0.5
+
+
+## 54. Chat (Max: Schritt-Klang passte nicht zu den Schritten): true im Bild, in dem ein Fuß aufsetzt –
+## sein Knöchel sinkt unter 0,17 m, nachdem er über 0,25 m war (Walk und Jog gemessen: Boden ~0,1, Schwung 0,35–0,5).
+func foot_down() -> bool:
+	var down := false
+	for b in ["foot_l", "foot_r"]:
+		var y := skeleton.get_bone_global_pose(skeleton.find_bone(b)).origin.y
+		if y > 0.25:
+			_lifted[b] = true
+		elif y < 0.17 and _lifted.get(b, false):
+			_lifted[b] = false
+			down = true
+	return down
 
 
 ## Arbeiten: Animation aus WORK (läuft im Stand in Schleife), dazu Werkzeug in der Hand ("axt", "hammer", "hacke").
@@ -228,26 +253,67 @@ func work(name: String, tool := "") -> void:
 		_tools[tool] = _make_tool(tool)
 
 
-## Einfaches Werkzeug aus Kisten: Stiel durch die Faust, Kopf oben.
+## Werkzeug (52. Chat: runde Stiele, geformte Köpfe statt Kisten): Stiel durch die Faust, Kopf oben.
+## "fackel" (Nachtwache) leuchtet.
 func _make_tool(tool: String) -> Node3D:
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.36, 0.25, 0.16)
 	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.32, 0.33, 0.35)
-	iron.metallic = 0.6
-	iron.roughness = 0.5
+	iron.albedo_color = Color(0.34, 0.35, 0.37)
+	iron.metallic = 0.7
+	iron.roughness = 0.4
 	var t := Node3D.new()
-	var l := 0.45 if tool == "hammer" else 0.7
-	_box(t, Vector3(0.035, 0.035, l), Vector3(0, 0.06, l / 2.0 - 0.15), 0.0, wood)   # Stiel
+	var l := 0.45 if tool == "hammer" else (0.55 if tool == "fackel" else 0.7)
+	var top := l - 0.17
+	_part(t, _cyl(0.018, 0.022, l), Vector3(0, 0.06, l / 2.0 - 0.15), Vector3(PI / 2.0, 0, 0), wood)   # Stiel
 	match tool:
-		"axt":
-			_box(t, Vector3(0.02, 0.16, 0.12), Vector3(0, 0.12, l - 0.2), 0.0, iron)
+		"axt":   # Keil, Schneide nach vorn, schmaler Rücken
+			var w := PrismMesh.new()
+			w.size = Vector3(0.03, 0.24, 0.2)
+			_part(t, w, Vector3(0, 0.13, top), Vector3(0, 0, PI), iron)
 		"hammer":
-			_box(t, Vector3(0.07, 0.07, 0.14), Vector3(0, 0.06, l - 0.2), 0.0, iron)
-		"hacke":
-			_box(t, Vector3(0.025, 0.42, 0.04), Vector3(0, 0.06, l - 0.2), 0.0, iron)
-	attach("hand_r", t)
+			_part(t, _cyl(0.04, 0.04, 0.15), Vector3(0, 0.06, top + 0.02), Vector3(0, 0, PI / 2.0), iron)
+		"hacke":   # gebogene Spitzhacke: zwei Spitzen
+			for sd in [-1.0, 1.0]:
+				var pm := PrismMesh.new()
+				pm.size = Vector3(0.06, 0.3, 0.06)
+				_part(t, pm, Vector3(0, 0.06 + sd * 0.15, top - 0.03), Vector3(0.0 if sd > 0 else PI, 0, 0), iron)
+		"fackel":
+			var flame := StandardMaterial3D.new()
+			flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			flame.albedo_color = Color(1.0, 0.62, 0.22)
+			_part(t, _cyl(0.035, 0.03, 0.1), Vector3(0, 0.06, top + 0.1), Vector3(PI / 2.0, 0, 0), wood)
+			var f := SphereMesh.new()
+			f.radius = 0.06
+			f.height = 0.16
+			_part(t, f, Vector3(0, 0.06, top + 0.2), Vector3(PI / 2.0, 0, 0), flame)
+			var lt := OmniLight3D.new()
+			lt.light_color = Color(1.0, 0.65, 0.35)
+			lt.omni_range = 5.0
+			lt.light_energy = 1.4
+			lt.position = Vector3(0, 0.06, top + 0.3)
+			t.add_child(lt)
+	attach("hand_l" if tool == "fackel" else "hand_r", t)   # die Fackel hält er links hoch (Idle_Torch)
 	return t
+
+
+static func _cyl(top: float, bottom: float, h: float) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = top
+	c.bottom_radius = bottom
+	c.height = h
+	c.radial_segments = 8
+	c.rings = 1
+	return c
+
+
+func _part(parent: Node3D, mesh: Mesh, pos: Vector3, rot: Vector3, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation = rot
+	parent.add_child(mi)
 
 
 ## Skill ausholen: die Animation läuft so schnell, dass ihr Treffmoment nach `time` Sekunden kommt.

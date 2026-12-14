@@ -63,8 +63,6 @@ const ENTRIES := [
 	["Gegner stärker je Tag (+)", "enemy_power_per_day", 0.0, 0.3, 0.01, "0,08 = +8 %"],
 	["Max. Gegner gleichzeitig", "max_enemies", 4, 30, 2, "Leistung!"],
 	["Torleben", "gate_health", 50, 600, 25, "ab der nächsten Reparatur"],
-	["Palisade: Leben je Seite", "palisade_hp", 100, 2000, 50, "ab dem nächsten Aufbau"],
-	["Palisade: s Roden je Holz/Stein", "palisade_clear_seconds", 0.5, 6.0, 0.5, "Bäume/Felsen auf dem Bauplatz"],
 	["Nächte bis zum Sieg", "nights_to_win", 2, 60, 1, ""],
 	["Boss alle … Nächte", "boss_night_every", 0, 25, 1, "0 = keine"],
 	["Nacht-Boss: Leben", "siege_boss_hp", 200, 5000, 100, "erster Boss"],
@@ -81,6 +79,7 @@ var _box: VBoxContainer
 var _value_labels := {}
 var _changes_label: Label
 var _menu_button: Button
+var _save_button: Button             # „Speichern“ unter „Werte“ (55. Chat, Wunsch Max)
 
 
 func _ready() -> void:
@@ -158,16 +157,26 @@ func _ready() -> void:
 	sounds.name = "Sounds"
 	sounds.touch_controls = touch_controls
 	add_sibling.call_deferred(sounds)
+	_save_button = UiStyle.button("Speichern", Color(0.6, 0.85, 1.0), 15, Vector2(76, 28))
+	_save_button.add_to_group("touch_blockers")
+	_save_button.pressed.connect(func(): get_tree().call_group("save", "manual_save"))
+	add_sibling.call_deferred(_save_button)
 
 
 func _process(_delta: float) -> void:
 	if _menu_button.is_inside_tree():
 		var vp := get_viewport_rect().size
 		_menu_button.size = _menu_button.custom_minimum_size
-		_menu_button.position = Vector2(UiStyle.column(vp).end.x - _menu_button.size.x - 6.0, 1.0)   # oben rechts
+		_menu_button.position = Vector2(UiStyle.column(vp).end.x - _menu_button.size.x - 6.0,
+				1.0 + UiStyle.safe_top(get_viewport()))   # oben rechts
 		var show := not get_tree().paused
 		if _menu_button.visible != show:
 			_menu_button.visible = show
+		if _save_button.is_inside_tree():
+			_save_button.size = _save_button.get_combined_minimum_size()
+			_save_button.position = _menu_button.position + Vector2(_menu_button.size.x - _save_button.size.x,
+					_menu_button.size.y + 4.0)   # unter „Werte“, rechtsbündig
+			_save_button.visible = show
 
 
 func _row(e: Array) -> Control:

@@ -238,7 +238,8 @@ func _people() -> Control:
 	if not fortress.graves.is_empty():
 		var names: Array = fortress.graves.map(func(g): return str(g[0]))
 		col.add_child(_small("Gräber (%d): %s" % [names.size(), ", ".join(names)], Color(0.7, 0.7, 0.75)))
-	col.add_child(_small("Tagesablauf: Arbeit – Freizeit – Nachtruhe. In der Freizeit essen sie, sorgen fürs eigene "
+	col.add_child(_small("Tagesablauf: Arbeit – Freizeit – Nachtruhe, jeder etwas früher oder später; in Wirtshaus, Wachstube und "
+			+ "Köhlerei übernimmt ab 2 Arbeitern einer die Nachtschicht. In der Freizeit essen sie, sorgen fürs eigene "
 			+ "Haus, trainieren und sitzen am Feuer – daraus werden Paare, Paare mit Haus bekommen Kinder. Stimmung "
 			+ "heben: satt, ausgeruht, Haus, Partner, Kinder, sicheres Feuer, Prediger; drücken: Hunger, Müdigkeit, "
 			+ "Tote, der Wahn des Helden.", Color(1, 1, 1, 0.5), 18))
@@ -306,6 +307,8 @@ func _person_detail(r: Node3D) -> Control:
 	if not traits.is_empty():
 		lines.append(", ".join(traits))
 	var more := ["Energie %d %%" % roundi(r.energy)]
+	if r.shift_text() != "":
+		more.append(r.shift_text())   # 52. Chat: Frühaufsteher, Langschläfer, Nachtschicht
 	if r.house:
 		more.append("Haus (Vorrat %d)" % int(r.pantry))
 	elif not r.is_child():

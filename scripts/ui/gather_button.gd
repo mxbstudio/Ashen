@@ -1,4 +1,4 @@
-## Knopf „Holz hacken“ / „Nahrung sammeln“ / „Stein abbauen“ (Wunsch Max, 17. Chat): Sammeln nur noch auf Knopfdruck,
+## Knopf „Holz hacken“ / „Nahrung sammeln“ / „Stein abbauen“ / „Mitbauen“ an Baustellen (55. Chat) (Wunsch Max, 17. Chat): Sammeln nur noch auf Knopfdruck,
 ## nicht mehr automatisch beim Stehenbleiben (das unterbrach ständig den Angriff). Während er sammelt: „Aufhören“.
 ## Taste C. Der Knopf sucht sich einen freien Platz über den anderen Kontext-Knöpfen (Turm, Reise, Tor, Bauen).
 extends Button
@@ -6,7 +6,7 @@ extends Button
 @export var player: Node3D
 
 const ROWS := [580.0, 680.0, 780.0, 880.0]   # Abstand vom unteren Rand, wie die anderen Kontext-Knöpfe
-const NAMES := {"wood": "Holz hacken", "food": "Nahrung sammeln", "stone": "Stein abbauen"}
+const NAMES := {"drop": "Material abladen", "build": "Mitbauen", "wood": "Holz hacken", "food": "Nahrung sammeln", "stone": "Stein abbauen"}
 
 var _check_t := 0.0
 var _kind := ""

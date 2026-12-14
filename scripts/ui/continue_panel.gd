@@ -39,6 +39,9 @@ func _ready() -> void:
 	var go := UiStyle.button("Weiterspielen", Color(0.5, 0.9, 0.5), 34, Vector2(0, 110))
 	go.pressed.connect(_continue)
 	box.add_child(go)
+	var timing := UiStyle.label("", 18, Color(1, 1, 1, 0.5))
+	box.add_child(timing)
+	_show_load_time(timing)
 	var fresh := UiStyle.button("Neues Spiel\n(gespeicherter Stand wird gelöscht)", Color(1, 0.6, 0.4), 24, Vector2(0, 110))
 	fresh.pressed.connect(_new_game)
 	box.add_child(fresh)
@@ -47,8 +50,9 @@ func _ready() -> void:
 
 
 func _continue() -> void:
+	var t := Time.get_ticks_msec()
 	save_game.apply(_data)
-	get_tree().call_group("hud", "toast", "Spielstand geladen")
+	get_tree().call_group("hud", "toast", "Spielstand geladen (%.1f s)" % ((Time.get_ticks_msec() - t) / 1000.0))
 	_close()
 
 
@@ -62,3 +66,22 @@ func _close() -> void:
 	visible = false
 	get_tree().paused = false
 	save_game.enabled = true
+
+
+## 53. Chat (Ladezeit messen): wie lange der Start auf Max' Handy dauert, aufgeteilt in Download (Engine + Spieldaten,
+## „Speicher“ = kam aus dem Browser-Zwischenspeicher), Engine starten und Spiel aufbauen (bis zum ersten Bild).
+func _show_load_time(label: Label) -> void:
+	if not OS.has_feature("web"):
+		return
+	for i in 2:
+		await get_tree().process_frame
+	var r := str(JavaScriptBridge.eval("""(function(){var d=0,kb=0;performance.getEntriesByType('resource').forEach(
+			function(e){if(/\\.(wasm|pck)$/.test(e.name)){d=Math.max(d,e.responseEnd);kb+=e.transferSize/1024;}});
+			return d+','+performance.now()+','+kb;})()""")).split(",")
+	if r.size() < 3:
+		return
+	var dl := float(r[0]) / 1000.0
+	var total := float(r[1]) / 1000.0
+	var game := Time.get_ticks_msec() / 1000.0
+	label.text = "Start %.1f s: Download %.1f s (%s) · Engine %.1f s · Spiel %.1f s" % [total, dl,
+			"Speicher" if float(r[2]) < 100 else "%d MB" % int(float(r[2]) / 1024), maxf(total - dl - game, 0), game]
