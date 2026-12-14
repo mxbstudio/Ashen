@@ -709,6 +709,13 @@ func anim_windup(id: String, time: float) -> void:
 		fig.windup(id if not SkillData.is_support(id) else "support", time)
 
 
+## Reichweiten-Form „Kreis um dich“ bei Fernkampf (56. Chat): die Figur springt hoch und landet wieder.
+func hop() -> void:
+	var tw := model.create_tween()
+	tw.tween_property(model, "position:y", 1.1, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(model, "position:y", 0.0, 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+
+
 ## Kette (42. Chat): zum Gegner nachsetzen (höchstens max_dist, bleibt Config.momentum_stop vor ihm stehen) oder mit
 ## back = true von ihm wegspringen. Nutzt die Dash-Bewegung. Gibt zurück, wie lange sie dauert (so lange wartet der Treffer).
 func lunge(e: Node3D, max_dist: float, back := false) -> float:

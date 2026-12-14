@@ -586,6 +586,7 @@ var sickle_range := 2.8            # m Reichweite des Bogens vor dem Hüter
 var sickle_angle := 150.0          # Grad Öffnungswinkel
 var bow_damage := 9.0
 var bow_range := 14.0              # m
+var form_far_range := 10.0         # m so weit zielt der „Ferne Kreis“ (56. Chat, Reichweiten-Formen)
 var arrow_speed := 24.0            # m/s
 var ember_damage := 6.0            # Glutwurf: Aufprall
 var ember_burn_dps := 4.0          # Glutwurf: Brandschaden pro Sekunde

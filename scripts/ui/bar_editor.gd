@@ -93,7 +93,17 @@ func _rebuild() -> void:
 		b.pressed.connect(_on_slot.bind(i))
 		b.set_meta("draggable", true)
 		b.set_drag_forwarding(_drag.bind("slot", i), _can_drop.bind("slot", i), _drop.bind("slot", i))
-		row.add_child(b)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_child(b)
+		if SkillData.SKILL_FORMS.has(id):   # 56. Chat: Reichweiten-Form, Antippen wechselt
+			var more: bool = bar.level_of(id) >= 2
+			var f := UiStyle.button(SkillData.form_name(bar.form_of(id)) + ("" if more else "\n(mehr ab II)"),
+					Color(0.75, 0.8, 0.9), 18, Vector2(0, 64))
+			f.disabled = not more
+			f.pressed.connect(_on_form.bind(id))
+			col.add_child(f)
+		row.add_child(col)
 	_box.add_child(row)
 
 	_info = UiStyle.label(_info_text(), 24, Color(1, 0.9, 0.7))
@@ -151,7 +161,15 @@ func _info_text() -> String:
 		var b: String = player.skill_bar.branches.get(id, "")
 		if b != "":
 			head += "Abzweigung %s: %s\n" % [SkillData.BRANCHES[id][b][0], SkillData.BRANCHES[id][b][1]]
+		if SkillData.SKILL_FORMS.has(id):
+			head += "Form: %s · möglich: %s\n" % [SkillData.form_name(player.skill_bar.form_of(id)),
+					", ".join(SkillData.SKILL_FORMS[id].map(func(f): return SkillData.form_name(f)))]
 	return head + "Jetzt: anderes Feld (tauschen) oder Skill aus dem Vorrat antippen."
+
+
+func _on_form(id: String) -> void:
+	player.skill_bar.cycle_form(id)
+	_rebuild()
 
 
 func _on_slot(i: int) -> void:

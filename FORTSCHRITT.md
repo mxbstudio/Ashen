@@ -1,5 +1,18 @@
 # Aschen – Fortschritt
 
+**56. Chat (14.12.): Reichweiten-Formen für Angriffe** (Max: „Jo passt“ zum Entwurf). Die Form sagt, *wo* ein Angriff
+trifft, der Skill, *was* passiert. 4 Formen (`SkillData.FORMS`): Linie (100 %), Fächer (2 Ringe, 120°, 80 %), Kreis um
+dich (Held + 6 Nachbarwaben, 70 %), ferner Kreis (7 Waben um den Gegner mit den meisten Nachbarn in
+`Config.form_far_range` 10 m, 60 %, Salve fällt 0,35 s vom Himmel). Erlaubte Formen je Angriff in
+`SkillData.SKILL_FORMS`, die erste ist die Grundform und läuft wie bisher über die alte Skill-Funktion; andere Formen über
+`combat._form_strike` (alle Gegner in den Waben, Wirkung je Skill in `_form_effect`: Brand, Stoß+Erschüttern, Furcht,
+Fessel, Heranziehen; Aschesturm entsteht dort, Glutsaat legt Samen auf die Waben). Fernkampf im „Kreis um dich“: Held
+springt hoch (`player.hop`). Andere Formen erst ab Skill-Stufe 2. Ketten-Art folgt der Form (Linie/fern = F, Fächer = N,
+Kreis = R). Beim Ausholen leuchten die getroffenen Waben (`cast_indicator`, `combat.form_area`), beim Auslösen blitzen sie.
+Wählen im Leisten-Menü: Knopf unter dem Feld, Antippen wechselt (`skill_bar.forms`, gespeichert). Abzweigungen ersetzt:
+Sichel „Wirbel“ → „Langer Schnitt“ (+1 Wabe Reichweite, −15 %), Pfeil „Salve“ → „Weitschuss“ (+2 Waben).
+Lücken: Segen/Modifikatoren/Auren ohne Form; ferner Kreis zielt nur automatisch; Prozentwerte noch nicht durchgespielt.
+
 **55. Chat, Teil 4 (14.12.)** (Max): Knopf „Speichern“ oben rechts unter „Werte“ (`save_game.manual_save`); das
 Morgen-Speichern bleibt. Geht nicht während einer Belagerung, bei totem Held oder aus gegangenem Lagerfeuer – dann
 sagt ein Hinweis, warum.
@@ -332,15 +345,9 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz (`assets/look/3d/haus_<n>`). Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
-**56. Chat: Reichweiten-Formen für Skills (erst Entwurf, dann bauen).** Max' Idee (14.12.): an jeden Skill eine
-Reichweiten-Form heften, die den Angriff verändert, angezeigt in den 2-m-Waben am Boden. Beispiele Pfeil: Linie nach
-vorn = normaler Schuss; kleiner Kreis um den Helden = hochspringen und rundum alles beschießen; Kreis in der Ferne =
-Salve in die Luft, die dort landet. Claudes Vorschlag (noch nicht entschieden): Form = *wo* der Skill trifft, Skill =
-*was* passiert (gilt für alle Skills, keine Einzelkombinationen); fester Form-Platz je Skill im Leisten-Menü statt
-eigenem Leistenfeld; ferner Kreis zielt auf die dichteste Gegnergruppe in Reichweite (Leiste läuft automatisch);
-erlaubte Formen je Skill festlegen; weitere Formen z. B. Kegel/Fächer, Ring. Bewegungen (Sprung, Schuss nach oben)
-aus den Quaternius-Paketen, falls vorhanden. **Erst Entwurf mit allen Formen × Skills, Max nickt ab, dann umbauen.**
-Danach: Balance-Durchlauf über 50 Nächte (engeres Dorf, Mitbauen, nähere Nahrung).
+**57. Chat: Balance-Durchlauf über 50 Nächte** (engeres Dorf, Mitbauen, nähere Nahrung) – dabei auch die
+Reichweiten-Formen (80/70/60 %) im echten Kampf prüfen. Testszene für Formen: `tests/forms.tscn` (alle Skill×Form-Paare,
+headless) und `tests/forms_bild.tscn` (Bilder der Waben-Anzeige).
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
   2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).
