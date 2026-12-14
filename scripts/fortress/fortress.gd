@@ -1597,7 +1597,8 @@ func place_blocker(p: Vector3, kind := "") -> String:
 		return kind_needs_text(kind)
 	if not Hex.is_inside(p) or p.z < Hex.WALL_IN:
 		return "nur im Dorf hinter der Mauer"
-	# 55. Chat: das Gebäude belegt mehrere kleine Waben; rundum bleibt eine Wabenreihe als Weg frei
+	# 55. Chat: das Gebäude belegt mehrere kleine Waben (Max: Plätze dürfen aneinanderstoßen, man läuft über das
+	# Gelände – fest sind nur die Häuser selbst)
 	for c in BuildingScript.plot_hexes(kind, p):
 		var why := core_reason(c)
 		if why != "":
@@ -1607,10 +1608,6 @@ func place_blocker(p: Vector3, kind := "") -> String:
 		var o := hex_owner(c)
 		if o != null:
 			return "hier steht schon: %s" % o.display_name()
-		for n in Hex.ring(c):
-			o = hex_owner(n)
-			if o != null:
-				return "zu nah an %s – dazwischen muss ein Weg frei bleiben" % o.display_name()
 	if (kind == "mine" or kind == "quarry") and BuildingScript.plot_rect(kind, p)[1] > Hex.WALL_IN + 1.0:
 		return "%s muss direkt an die Mauer (in den Fels darunter)" % ("die Mine" if kind == "mine" else "der Steinbruch")
 	return ""

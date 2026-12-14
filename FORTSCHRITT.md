@@ -11,8 +11,9 @@ steht er an einer Baustelle mit Arbeit, heißt der Sammeln-Knopf „Mitbauen“ 
 ≈ 2 m“): Waben im Dorf 2 m von Mitte zu Mitte (`Config.hex_radius` 6 → 1,1547). Ein Gebäude belegt so viele Waben, wie
 sein gemaltes Modell auf **Stufe 3** braucht (`building.plot_hexes`/`plot_rect`, Rechteck aus `<bild>_3.res`, meist ~15
 Waben; der Ausbau passt also immer). Höfe als Kreis (`YARD_KINDS`): Farm-Felder, Försterei-Bäume, Karren mit Zaun
-(`Config.yard_reach` 4,45 m wie die alte Wabe), Wohnhäuser mit Garten (home_ring + 2,2 m). Rund um jedes Gebäude bleibt
-eine Wabenreihe frei (Weg); die Wegsuche nimmt lieber diese freien Reihen (`paths._hex_pen` über `fortress.hex_owner`).
+(`Config.yard_reach` 4,45 m wie die alte Wabe), Wohnhäuser mit Garten (home_ring + 2,2 m). Plätze dürfen aneinanderstoßen
+(Max: über das Gelände kann man laufen, fest sind nur die Häuser); die Wegsuche nimmt lieber freie Waben
+(`paths._hex_pen` über `fortress.hex_owner`).
 Kern (`fortress.core_reason`): 4 m um die Feuermitte (`Config.fire_clear`, Feuerstelle 1,4 m + gut 2,5 m), Weg Feuer–Tor
 (±2,5 m), Lagerplatz, Torplatz, Übungsplatz; der Festring ist gestrichen. Bewohner bummeln jetzt 2,2–3,2 m ums Feuer.
 Baumenü: nur die Waben im Umkreis von 14 m werden gezeigt (besetzt rot, der neue Platz grün/rot). Hain + Pilzstellen 35 m

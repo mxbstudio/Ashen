@@ -3,7 +3,7 @@
 ##   sich der Boden ab – erst ein Trampelpfad (bis +5 %), bei viel Betrieb Kies (+10 %). Ungenutzt verblasst beides
 ##   wieder. 39. Chat (Max): auch vor der Mauer, Wege malen im Baumenü ist gestrichen.
 ## - Dorf: Über Waben mit Gebäude kostet die Wegsuche mehr (Config.hex_cross_cost) – so laufen die Bewohner
-##   lieber auf den freien Wabenreihen dazwischen, und dort entstehen die Wege.
+##   lieber über freie Waben, und dort entstehen die Wege.
 ## - Wegsuche: Bewohner suchen sich beim Losgehen einen Weg über das Raster (A*): Wege nehmen sie, wenn es sich
 ##   lohnt, um Häuser gehen sie herum. Ergebnisse werden gemerkt (gleiche Gänge kosten nichts mehr) und je Bild
 ##   höchstens Config.path_budget Suchen – fürs Handy.
@@ -218,7 +218,7 @@ func refresh(dt: float) -> void:
 
 
 ## Dorf (55. Chat): über Waben, die ein Gebäude belegt, wird die Wegsuche teurer – so nehmen die Bewohner die
-## freien Wabenreihen dazwischen, und dort entstehen die Wege.
+## freien Waben, und dort entstehen die Wege.
 func _hex_pen() -> void:
 	hex_dirty = false
 	for i in w * h:

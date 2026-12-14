@@ -1,6 +1,6 @@
 ## Wabenraster (55. Chat, Wunsch Max): kleine Sechsecke, 2 m von Mitte zu Mitte (Config.hex_radius), eine Seite
-## parallel zur Mauer, drinnen und draußen. Gebäude belegen mehrere Waben, eine freie Wabenreihe dazwischen ist der
-## Weg; Feuerstellen, Wachtürme und Fischerhütten rasten draußen ein. Später auch die Reichweitenanzeige um den Helden
+## parallel zur Mauer, drinnen und draußen. Gebäude belegen mehrere Waben (ihre Plätze dürfen aneinanderstoßen);
+## Feuerstellen, Wachtürme und Fischerhütten rasten draußen ein. Später auch die Reichweitenanzeige um den Helden
 ## (ein Ring = 2 m). Die Spalte x = 0 geht durchs Tor; an der Mauer liegen halbe Randwaben.
 ## Alle Lagen sind Weltpositionen (das Lager liegt im Ursprung).
 class_name Hex
@@ -16,14 +16,6 @@ static func radius() -> float:
 ## Höhe einer Wabe (Seite zu Seite) = Abstand zweier Nachbarn.
 static func height() -> float:
 	return Config.hex_radius * sqrt(3.0)
-
-
-## Nachbarn der Wabe c (Mitten).
-static func ring(c: Vector3) -> Array:
-	var out := []
-	for k in 6:
-		out.append(spot(c, 30.0 + 60.0 * k, height()))
-	return out
 
 
 ## Liegt p drinnen (südlich der Mauermitte)?
