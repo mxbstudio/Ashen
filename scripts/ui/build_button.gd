@@ -76,7 +76,7 @@ func _process(_delta: float) -> void:
 				goal = "%d Häuser%s" % [_target.house_count(nl), " in Fachwerk" if nl >= Config.house_fine_level else ""]
 			var ctext: String = fortress.improve_cost_text(_target)
 			text = "%s verbessern → %s (%s)\n%s" % [_target.display_name(), goal, ctext,
-					_target.description(nl) if ok else no_text]
+					_target.description(nl) + _target.role_unlock_text(nl) if ok else no_text]
 		text += UiStyle.key_hint("E")
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size

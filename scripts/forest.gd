@@ -135,7 +135,7 @@ func take_one(i: int) -> bool:
 
 
 ## Försterei: den nächsten Baumstumpf (ohne Setzling) im Umkreis bepflanzen. false = keiner da.
-func plant_near(at: Vector3, radius: float) -> bool:
+func plant_near(at: Vector3, radius: float, speed := 1.0) -> bool:
 	var best := -1
 	var best_d := radius
 	var c := _cell(at)
@@ -154,7 +154,7 @@ func plant_near(at: Vector3, radius: float) -> bool:
 					best = i
 	if best < 0:
 		return false
-	_grow[best] = Config.tree_regrow
+	_grow[best] = Config.tree_regrow / speed   # 56. Chat: mit Pflanzer schneller
 	_set_visual(best)
 	return true
 

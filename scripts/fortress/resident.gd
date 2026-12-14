@@ -406,7 +406,8 @@ func can_work() -> bool:
 		_alt_zone = ""   # Ausweich-Zone ist dunkel geworden: wieder die eigene Arbeit
 		_alt_kind = ""
 	return has_zone_job() and Zones.is_lit(get_tree(), wz()) and not Zones.recalled(get_tree()) and not refuses() \
-			and on_shift() and not is_child() and _scared_t <= 0.0
+			and on_shift() and not is_child() and _scared_t <= 0.0 \
+			and not (job and is_instance_valid(job) and job.hut_kind() != "" and job.role_index(self) >= 2)   # 56. Chat: Helfer bleiben an der Hütte
 
 
 ## Gebäude-Arbeit zuteilen (von der Festung).
@@ -1655,6 +1656,7 @@ var _no_forage := 0.0
 var _lying := false
 var _was_child := false
 var _eat_tavern := 0               # Stufe des Wirtshauses, in dem er gerade isst (0 = am Lager)
+var _eat_mood := 0.0               # 56. Chat: Schankwirt – so viel Stimmung zusätzlich beim Essen
 var _hunger_bar: Node3D
 var _energy_bar: Node3D            # Energie (Wunsch Max): gelb, unter der Hungerleiste
 var on_break := false              # macht gerade Pause (Energie unter Config.energy_break_at)
@@ -1976,6 +1978,7 @@ func _start_act(a: String) -> void:
 		"eat":
 			var place: Dictionary = f.eat_place(self)
 			_eat_tavern = place["tavern"]
+			_eat_mood = place.get("mood", 0.0)
 			_take_seat(place)
 			activity = "isst im Wirtshaus" if _eat_tavern > 0 else "holt sich etwas am Lager"
 			_path_to(place["pos"])
@@ -2290,7 +2293,7 @@ func _eat(f: Node3D) -> void:
 	if got <= 0.0:
 		_number("nichts zu essen …", Color(1, 0.5, 0.4))
 	elif _eat_tavern > 0:
-		mood = minf(mood + Config.tavern_mood * _eat_tavern, 100.0)
+		mood = minf(mood + Config.tavern_mood * _eat_tavern + _eat_mood, 100.0)
 	else:
 		mood = maxf(mood - 3.0, 0.0)   # am Lager schnell etwas hinunterschlingen – nicht befriedigend
 
@@ -2796,7 +2799,7 @@ func _work_anim() -> Array:
 		State.HOME:
 			if _at_work_place() and on_shift() and job.built and not job.resting \
 					and (job.kind != "guardhouse" or night_shift()):
-				return BuildingDefs.WORK_ANIM[job.kind]
+				return job.work_anim(self)   # 56. Chat: Helfer mit eigener Bewegung
 		State.WORK:
 			if _gather_t > 0.0:
 				return {"wood": ["TreeChopping", "axt"], "stone": ["TreeChopping", "hacke"]}.get(wk(), ["Farm_Harvest", ""])

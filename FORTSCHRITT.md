@@ -1,5 +1,15 @@
 # Aschen – Fortschritt
 
+**56. Chat, Teil 3 (14.12.): Rollen am Gebäude** (Max: „Alle Rollen direkt machen“, Plan-Doc
+https://claude.ai/artifact/LLb4D6E1gLyhirFpgTdJWX). Platz 1–2 machen die Hauptarbeit (Ställe: nur Platz 1), ab Platz 3
+Helfer mit eigener Wirkung, Bewegung und Stelle draußen (`building.ROLES`, `helper()`, `_role`, `work_anim`). Fehlt einer
+der Ersten (Pause, Nachtschicht), rückt der Nächste in die Hauptarbeit nach. Wirkungen: speed (Küchenhilfe, Schlepper,
+Blasebalg, Zuschläger, Netzflicker, Melker/Eiersammler/Scherer/Futterknecht), yield (Spalter, Sortierer, Drescher,
+Mälzer, Zuschneider, Steinmetz, Gehilfe, Baumpfleger, Trockner), save Holz (Heizer, Meilerwächter), regrow (Pflanzer:
+pflanzt schon ab Stufe 2, Setzlinge 2× schneller; Pilzpfleger), grow (Knecht), mill (Müller), mood (Schankwirt +3),
+learn (Lehrling), slaughter (Schlachter +1 Fleisch/Haut). Ställe haben jetzt so viele Plätze wie ihre Stufe.
+Holzfäller-/Sammler-Helfer gehen nicht hinaus. Rollen im Bewohner-Menü (Gebäudezeile und „Försterei · Pflanzer“),
+neue Rolle steht im Verbessern-Knopf („Neu: …“). Werte noch nicht im Spiel durchgespielt.
 **56. Chat, Teil 2 (14.12.)** (Max): **Sichtkegel gestrichen** – rundum sieht man gleich weit, wie bei Diablo
 (Blickfeld-Werte `hero_view_*`, `hero_lamp_*`, `hero_behind_dark`, `player.view_dir`, `Lights.in_hero_view` und die
 Blickfeld-Teile in den Shadern Dunkelheit/Asche/Funken ganz entfernt). **Nachts eine Laterne an jedem Gebäude** drinnen
