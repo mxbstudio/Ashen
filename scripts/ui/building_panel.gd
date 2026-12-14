@@ -1,0 +1,388 @@
+## Gebäude-Menü vor Ort (57. Chat, Wunsch Max): steht der Held vor einem Gebäude, öffnet der Knopf „… öffnen“ (Taste E)
+## dieses Menü. Es schiebt sich von unten hoch, die Kamera rückt das Gebäude in die freie obere Hälfte. Inhalt je Art:
+## Arbeiter (Plätze mit Rolle und Name, − / +), Grenze („Fällen bis 80 Holz“), Werkstatt: Aufträge, Vorrat halten,
+## Werkzeug-Stufen · Ställe: Tiere, Junge, Halten bis, Schlachten, Tiere suchen · Festplatz: Dorffest · Wohnhäuser:
+## wer hier wohnt · Friedhof: Gräber. Ganz unten: Verbessern und Schließen. Das Spiel pausiert solange.
+extends Control
+
+var player: Node3D
+var fortress: Node3D
+var camera_rig: Node3D
+var touch_controls: Control
+
+var b: Node3D = null                # das offene Gebäude
+var _sheet: Panel
+var _box: VBoxContainer
+var _foot: VBoxContainer
+const TOP := 0.36                   # so viel vom Bildschirm bleibt oben frei (dort steht das Gebäude)
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_to_group("touch_blockers")
+	visible = false
+	gui_input.connect(func(e):   # Tippen oben ins Bild schließt
+		if e is InputEventMouseButton and e.pressed and e.position.y < _sheet.position.y:
+			close())
+	_sheet = Panel.new()
+	_sheet.add_theme_stylebox_override("panel", UiStyle.box(Color(0.12, 0.15, 0.2, 0.95), Color(0.55, 0.65, 0.75)))
+	add_child(_sheet)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_left = 30
+	scroll.offset_right = -30
+	scroll.offset_top = 26
+	scroll.offset_bottom = -200
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_sheet.add_child(scroll)
+	_box = VBoxContainer.new()
+	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_box.add_theme_constant_override("separation", 8)
+	scroll.add_child(_box)
+	_foot = VBoxContainer.new()
+	_foot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_foot.offset_left = 30
+	_foot.offset_right = -30
+	_foot.offset_top = -192
+	_foot.offset_bottom = -22
+	_foot.add_theme_constant_override("separation", 8)
+	_sheet.add_child(_foot)
+
+
+func open(building: Node3D) -> void:
+	b = building
+	touch_controls.reset()
+	get_tree().paused = true
+	visible = true
+	_rebuild()
+
+
+func close() -> void:
+	visible = false
+	b = null
+	get_tree().paused = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact")):
+		close()
+		get_viewport().set_input_as_handled()
+
+
+## Platz des Blatts (Spalte, untere Bildschirmhälfte) und Kamera: das Gebäude in die Mitte des freien Streifens oben.
+func _process(delta: float) -> void:
+	if not visible or b == null or not is_instance_valid(b):
+		return
+	var vp := get_viewport_rect().size
+	var col := UiStyle.column(vp)
+	_sheet.position = Vector2(col.position.x + 8.0, vp.y * TOP)
+	_sheet.size = Vector2(col.size.x - 16.0, vp.y * (1.0 - TOP) - 8.0)
+	var cam: Camera3D = camera_rig.camera
+	var want := Vector2(vp.x / 2.0, vp.y * TOP * 0.55)
+	var d := cam.unproject_position(b.global_position) - want
+	var mpp: float = cam.size / (vp.x if cam.keep_aspect == Camera3D.KEEP_WIDTH else vp.y)   # Meter je Bildpunkt
+	var move: Vector3 = camera_rig.screen_to_ground(Vector2(d.x, d.y / sin(deg_to_rad(35.264))).normalized()) \
+			* Vector2(d.x * mpp, d.y * mpp / sin(deg_to_rad(35.264))).length()
+	camera_rig.global_position += move * (1.0 - exp(-10.0 * delta))
+
+
+func _rebuild() -> void:
+	for c in _box.get_children() + _foot.get_children():
+		c.queue_free()
+	var head := HBoxContainer.new()
+	var t := UiStyle.label(b.display_name(), 36, Color(1, 0.83, 0.48))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	var lv := UiStyle.label("Stufe %d von %d" % [b.level, b.max_level()], 22, Color(0.8, 0.85, 0.92))
+	lv.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.add_child(lv)
+	_box.add_child(head)
+	var state := _state()
+	_box.add_child(_text(state[0], 21, state[1]))
+	if b.description(b.level) != "":
+		_box.add_child(_text(b.description(b.level), 18, Color(1, 1, 1, 0.55)))
+	match b.kind:
+		"workshop": _workshop()
+		"festground": _feast()
+		"house": _dwellers()
+		"cemetery": _graves()
+	if b.is_stall():
+		_animals()
+	_workers()
+	_limit()
+	_footer()
+	UiStyle.pass_touch(_box)
+
+
+## Zustand: arbeitet / ruht – Grund / baut gerade aus.
+func _state() -> Array:
+	if b.has_site_work():
+		return ["wird gerade ausgebaut", Color(1, 0.85, 0.5)]
+	if b.resting:
+		return ["ruht – %s" % b.rest_reason(), Color(1, 0.75, 0.5)]
+	if b.needs_worker() and b.workers.is_empty():
+		return ["niemand arbeitet hier", Color(1, 0.6, 0.5)]
+	return ["arbeitet" if b.needs_worker() else "", Color(0.62, 0.9, 0.62)]
+
+
+# --- Arbeiter ---------------------------------------------------------------------------------------------------
+
+## Alle Plätze bis zur höchsten Stufe: Rolle – Name; noch nicht freigeschaltete gedämpft („ab Stufe 3“).
+func _workers() -> void:
+	var cap_max: int = b.capacity(b.max_level())
+	if not b.needs_worker() or cap_max <= 0:
+		return
+	_box.add_child(_section("Arbeiter %d von %d" % [b.workers.size(), b.capacity()]))
+	for i in cap_max:
+		var role: String = b.ROLES[b.kind][0] if b.ROLES.has(b.kind) else "Arbeiter"
+		var r: Array = b._role(i) if b.ROLES.has(b.kind) and i >= b._mains() else []
+		if not r.is_empty():
+			role = "%s (%s)" % [r[0], r[5]]
+		if i >= b.capacity():
+			var from: int = b.level + 1
+			while from < b.max_level() and b.capacity(from) <= i:
+				from += 1
+			_box.add_child(_text("%d · %s – ab Stufe %d" % [i + 1, role, from], 19, Color(1, 1, 1, 0.4)))
+			continue
+		var who: String = b.workers[i].res_name if i < b.workers.size() and is_instance_valid(b.workers[i]) else "frei"
+		_box.add_child(_text("%d · %s – %s" % [i + 1, role, who], 20, Color(1, 1, 1, 0.9) if who != "frei" else Color(1, 1, 1, 0.5)))
+	var count: int = b.wanted_workers() if b.resting else b.workers.size()
+	var free: int = fortress.free_count()
+	_stepper("Arbeiter hier (frei im Dorf: %d)" % free, str(count), count > 0, free > 0 and count < b.capacity(),
+			func(s): fortress.change_building_workers(b, s))
+
+
+# --- Grenze -----------------------------------------------------------------------------------------------------
+
+func _limit() -> void:
+	var g: String = b.limit_good()
+	if g == "":
+		return
+	_box.add_child(_section("Grenze"))
+	var lim: int = b.limits.get(g, 0)
+	var step := 10 if g in ["holz", "stein", "getreide", "pilze"] else 5
+	var have := int(fortress.amount(g))
+	_stepper("%s bis (im Lager: %d)" % [Goods.name_of(g), have], str(lim) if lim > 0 else "aus", lim > 0, true,
+			func(s):
+				var n: int = lim + s * step if lim > 0 else (ceili((have + 1.0) / step) * step if s > 0 else 0)
+				if n <= 0:
+					b.limits.erase(g)
+				else:
+					b.limits[g] = n
+				b.update_need(fortress)
+				fortress._assign_jobs())
+	_box.add_child(_text("Ist so viel im Lager, ruht das Gebäude und die Leute helfen woanders. „aus“ = bis das Lager voll ist.",
+			17, Color(1, 1, 1, 0.5)))
+
+
+# --- Werkstatt / Schmiede ---------------------------------------------------------------------------------------
+
+func _workshop() -> void:
+	if b.has_forge():
+		_box.add_child(_section("Aufträge"))
+		var hero := []
+		for o in fortress.gear_orders:
+			if not o["made"]:
+				hero.append(GearData.DEFS[o["slot"]]["name"] if not o.has("word") else "Runenteil")
+		if not hero.is_empty():
+			_box.add_child(_text("Für den Helden (geht vor): " + ", ".join(hero), 20, Color(1, 0.85, 0.5)))
+		for g in GearData.WATCH:
+			var d: Dictionary = GearData.WATCH[g]
+			var n := int(fortress.watch_orders.get(g, 0))
+			_stepper("%s für Wachen: %s\nim Lager %d · getragen %d · %s" % [d["name"], GearData.watch_effect_text(g),
+					int(fortress.amount(g)), fortress.watch_worn(g), GearData.watch_cost_text(g)], str(n), n > 0, n < 20,
+					func(s): fortress.order_watch(g, s))
+		var auto := []
+		if fortress.lanterns_wanted() > 0:
+			auto.append("%d Laternen für Fackeln" % fortress.lanterns_wanted())
+		if fortress.spears_wanted() > 0:
+			auto.append("%d Speere für die Wachen" % fortress.spears_wanted())
+		if not auto.is_empty():
+			_box.add_child(_text("Von selbst: " + ", ".join(auto), 19, Color(0.8, 0.85, 0.95)))
+		_box.add_child(_text("Ausrüstung für den Helden bestellst du im Menü „Ausrüstung“.", 17, Color(1, 1, 1, 0.5)))
+	_box.add_child(_section("Vorrat halten (wenn keine Aufträge)"))
+	var goods := ["pfeile", "werkzeug"] if b.has_forge() else ["pfeile"]
+	for g in goods:
+		var v := int(b.target_of(g, fortress))
+		var step := 10 if g == "pfeile" else 1
+		_stepper("%s bis (da: %d)" % [Goods.name_of(g), int(fortress.amount(g))], str(v), v > 0, true,
+				func(s): b.limits[g] = maxi(v + s * step, 0))
+	_box.add_child(_text("Bögen: %d gebaut, %d von %d Bewohnern tragen einen – die Werkstatt baut, bis jeder einen hat."
+			% [fortress.bows_total(), fortress.armed_count(), fortress.residents.size()], 18, Color(0.85, 0.8, 1)))
+	_tools()
+
+
+## Werkzeuge (vorher im Bewohner-Menü): schneller abbauen – höchstens bis zur Stufe der Werkstatt.
+func _tools() -> void:
+	_box.add_child(_section("Werkzeug verbessern"))
+	for kind in ["wood", "stone", "food"]:
+		var lvl: int = fortress.tools[kind]
+		var name: String = fortress.TOOL_NAMES[kind]
+		var verb: String = fortress.TOOL_VERBS[kind]
+		var text: String
+		var block: String = fortress.tool_blocker(kind)
+		if lvl >= 3:
+			text = "%s Stufe 3 – %s %d %% schneller" % [name, verb, roundi((1.0 / fortress.tool_factor(kind) - 1.0) * 100)]
+		else:
+			text = "%s %d → %d: %s %d %% schneller · %d Holz, %d Stein%s" % [name, lvl, lvl + 1, verb,
+					roundi(Config.tool_speed_per_level * (lvl + 1) * 100), Config.tool_cost_wood[lvl],
+					Config.tool_cost_stone[lvl], "" if block == "" else " (" + block + ")"]
+		var btn := UiStyle.button(text, Color(0.85, 0.75, 0.5), 19, Vector2(0, 64))
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.disabled = block != ""
+		btn.pressed.connect(func(): fortress.upgrade_tool(kind); _rebuild())
+		_box.add_child(btn)
+
+
+# --- Ställe -----------------------------------------------------------------------------------------------------
+
+func _animals() -> void:
+	var parts := []
+	for sp in b.animals:
+		parts.append("%d %s" % [b.animals[sp], fortress.animal_name(sp, b.animals[sp])])
+	_box.add_child(_section("Tiere %d von %d Plätzen" % [b.animal_count(), b.stall_room()]))
+	_box.add_child(_text(", ".join(parts) if not parts.is_empty() else "keine Tiere im Stall", 20,
+			Color(1, 1, 1, 0.9) if not parts.is_empty() else Color(1, 0.7, 0.5)))
+	_toggle("Junge bekommen", b.breed, func(): b.breed = not b.breed)
+	if b.kind != "henhouse":
+		var k: int = b.keep
+		_stepper("Halten bis (darüber schlachtet der Stall selbst)", str(k) if k > 0 else "alle", k > 0, true,
+				func(s):
+					var n: int = (k if k > 0 else b.stall_room()) + s
+					b.keep = 0 if n >= b.stall_room() or n <= 0 else n)
+		for sp in b.animals:
+			var can: bool = fortress.can_slaughter(sp)
+			var btn := UiStyle.button("%s schlachten: +%d Fleisch" % [fortress.animal_name(sp), fortress.meat_of(sp)] if can
+					else "%s: Zuchtpaar bleibt" % fortress.animal_name(sp, 2), Color(1, 0.55, 0.45), 19, Vector2(0, 60))
+			btn.disabled = not can
+			btn.pressed.connect(func(): fortress.slaughter(sp); fortress.house_animals(); _rebuild())
+			_box.add_child(btn)
+	if fortress.SEARCH_NAMES.has(b.kind):   # 57. Chat: ein Arbeiter zieht los und bringt Tiere mit
+		var why: String = fortress.search_blocked(b.kind)
+		var btn := UiStyle.button("%s suchen (ca. %d Min., draußen)%s" % [fortress.SEARCH_NAMES[b.kind],
+				roundi(Config.animal_search_seconds / 60.0), "" if why == "" else "\n" + why], Color(0.6, 0.9, 0.6), 19, Vector2(0, 64))
+		btn.disabled = why != ""
+		btn.pressed.connect(func(): fortress.send_search(b.kind); _rebuild())
+		_box.add_child(btn)
+
+
+# --- Festplatz, Wohnhäuser, Friedhof ----------------------------------------------------------------------------
+
+func _feast() -> void:
+	var why: String = fortress.feast_blocker()
+	var btn := UiStyle.button("Dorffest ansetzen\n%d Nahrung + %d Bier → Stimmung +%d für %s Tage" % [Config.feast_food,
+			Config.feast_beer, int(Config.feast_mood), str(Config.feast_days)], Color(0.95, 0.8, 0.55), 20, Vector2(0, 80))
+	btn.disabled = why != ""
+	btn.pressed.connect(func(): fortress.plan_feast(); _rebuild())
+	_box.add_child(btn)
+	if why != "":
+		_box.add_child(_text(why, 18, Color(1, 1, 1, 0.55)))
+
+
+func _dwellers() -> void:
+	var names := []
+	for h in fortress.huts:
+		if h.get_meta("wabe", null) == b:
+			for r in h.residents:
+				if is_instance_valid(r):
+					names.append(r.res_name + (" (Kind)" if r.is_child() else ""))
+	_box.add_child(_section("Hier wohnen %d" % names.size()))
+	_box.add_child(_text(", ".join(names) if not names.is_empty() else "noch niemand", 20))
+
+
+func _graves() -> void:
+	if b.burial_text() != "":
+		_box.add_child(_text(b.burial_text(), 20, Color(0.8, 0.85, 0.95)))
+	var names: Array = fortress.graves.map(func(g): return str(g[0]))
+	_box.add_child(_section("Gräber (%d)" % names.size()))
+	_box.add_child(_text(", ".join(names) if not names.is_empty() else "noch keine", 20, Color(0.75, 0.75, 0.8)))
+
+
+# --- Verbessern und Schließen -----------------------------------------------------------------------------------
+
+func _footer() -> void:
+	var up: Button
+	if b.can_improve():
+		var ok: bool = fortress.can_build(b)
+		var why: String = fortress.improve_blocker(b)
+		var nl: int = b.level + 1
+		var text := "%s verbessern → %s (%s)\n%s" % [b.display_name(), _goal(nl), fortress.improve_cost_text(b),
+				_gain(nl) if ok else
+				(why if why != "" else "Nicht genug Holz – %d bleiben fürs Feuer" % Config.fire_wood_reserve)]
+		up = UiStyle.button(text, Color(0.9, 0.6, 0.25), 19, Vector2(0, 96))
+		up.disabled = not ok
+		up.pressed.connect(func(): fortress.build(b); _rebuild())
+	else:
+		up = UiStyle.button("Höchste Stufe erreicht", Color(0.5, 0.5, 0.5), 20, Vector2(0, 96))
+		up.disabled = true
+	up.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	up.clip_text = true
+	_foot.add_child(up)
+	var done := UiStyle.button("Schließen" + UiStyle.key_hint("E"), Color(0.6, 0.7, 0.8), 22, Vector2(0, 54))
+	done.pressed.connect(close)
+	_foot.add_child(done)
+
+
+## Was der Ausbau bringt: neue Rolle, sonst mehr Plätze, sonst die Beschreibung der Stufe.
+func _gain(nl: int) -> String:
+	if b.role_unlock_text(nl) != "":
+		return b.role_unlock_text(nl).strip_edges()
+	if b.capacity(nl) > b.capacity():
+		return "%d → %d Arbeitsplätze" % [b.capacity(), b.capacity(nl)]
+	return b.description(nl)
+
+
+func _goal(nl: int) -> String:
+	match b.kind:
+		"kitchen": return "Wirtshaus" if nl == 2 else "Wirtshaus Stufe %d" % (nl - 1)
+		"workshop": return "Schmiede" if nl == 2 else "Schmiede Stufe %d" % (nl - 1)
+		"bakery": if nl == 2: return "Mühle"
+		"house": return "%d Häuser%s" % [b.house_count(nl), " in Fachwerk" if nl >= Config.house_fine_level else ""]
+	return "Stufe %d" % nl
+
+
+# --- Bausteine --------------------------------------------------------------------------------------------------
+
+func _section(text: String) -> Label:
+	var l := UiStyle.label(text, 30, Color(1, 0.66, 0.38))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return l
+
+
+func _text(text: String, size := 20, c := Color(1, 1, 1, 0.9)) -> Label:
+	var l := UiStyle.label(text, size, c)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return l
+
+
+## Zeile „Text … [−] Wert [+]“; f bekommt −1 oder +1, danach wird neu aufgebaut.
+func _stepper(text: String, value: String, can_minus: bool, can_plus: bool, f: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var l := _text(text, 20)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	for s in [-1, 1]:
+		var btn := UiStyle.button("−" if s < 0 else "+", Color(1, 0.6, 0.4) if s < 0 else Color(0.5, 0.9, 0.5), 30, Vector2(72, 62))
+		btn.disabled = not (can_minus if s < 0 else can_plus)
+		btn.pressed.connect(func(): f.call(s); _rebuild())
+		row.add_child(btn)
+		if s < 0:
+			var v := UiStyle.label(value, 26, Color(1, 0.9, 0.6))
+			v.custom_minimum_size = Vector2(76, 0)
+			row.add_child(v)
+	_box.add_child(row)
+
+
+func _toggle(text: String, on: bool, f: Callable) -> void:
+	var row := HBoxContainer.new()
+	var l := _text(text, 20)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var btn := UiStyle.button("an" if on else "aus", Color(0.6, 1, 0.6) if on else Color(0.6, 0.6, 0.65), 22, Vector2(110, 58))
+	btn.pressed.connect(func(): f.call(); _rebuild())
+	row.add_child(btn)
+	_box.add_child(row)

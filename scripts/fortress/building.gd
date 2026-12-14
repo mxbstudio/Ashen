@@ -22,6 +22,10 @@ var workers: Array[Node3D] = []    # zugeteilte Bewohner
 var last_workers: Array[Node3D] = []   # 16. Chat: wer zuletzt hier gearbeitet hat (bringt beim Ruhen die Ware weg)
 var wanted := 0                    # so viele sollen hier arbeiten (Einteilen-Menü; beim Bauen = alle Plätze)
 var resting := false               # wird gerade nicht gebraucht (Lager voll / genug Bögen) -> Arbeiter helfen woanders
+var limits := {}                   # 57. Chat, Gebäude-Menü: Gut -> Grenze („Fällen bis 80“), fehlt = aus (Lager voll)
+var breed := true                  # Stall: Junge bekommen (Gebäude-Menü)
+var keep := 0                      # Stall: Tiere halten bis (0 = so viele, wie Platz ist); darüber schlachtet der Stall
+var _limit_hit := false            # ruht, weil die Grenze erreicht ist
 # --- Waren (Etappe 3 der Mauer): Was hergestellt wird, liegt erst am Gebäude, bis ein Träger es zum Lagerplatz bringt.
 # Was ein Gebäude verbraucht (Werkstatt: Holz), muss ein Träger vom Lagerplatz herbringen.
 var output := {}                   # Gut -> Menge, wartet aufs Abholen
@@ -211,7 +215,7 @@ func forge_job(fort: Node) -> Dictionary:
 				"secs": Config.smithy_seconds}
 	if fort.spears_wanted() > 0:
 		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
-	var target: float = Config.tools_target + floorf(fort.residents.size() / 5.0)
+	var target: float = target_of("werkzeug", fort)
 	if fort.amount("werkzeug") + output.get("werkzeug", 0.0) < (target if not resting else target - 1.0):
 		return recipe("smithy")
 	return {}
@@ -416,6 +420,11 @@ func stall_room(at_level := -1) -> int:
 		"henhouse": return Config.stall_hens * l
 		"sheepfold": return Config.stall_sheep * l
 	return 0
+
+
+## 57. Chat: so viele Tiere behält der Stall („Halten bis“ im Gebäude-Menü), der Rest wird geschlachtet.
+func keep_room() -> int:
+	return mini(stall_room(), keep) if keep > 0 else stall_room()
 
 
 func animal_count() -> int:
@@ -695,7 +704,7 @@ func update_need(fort: Node) -> bool:
 		"mushroom", "gatherer":
 			resting = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
 		"workshop":
-			var arrow_want: float = Config.arrow_stock_target if not resting else Config.arrow_stock_target - Config.arrows_per_wood * 3
+			var arrow_want: float = target_of("pfeile", fort) - (Config.arrows_per_wood * 3 if resting else 0)
 			resting = fort.bows_total() >= fort.residents.size() and fort.amount("pfeile") >= arrow_want \
 					and not _forge_possible(fort, forge_job(fort))   # 23. Chat: Schmiede hat noch etwas zu tun
 		"kitchen":
@@ -714,13 +723,38 @@ func update_need(fort: Node) -> bool:
 			resting = _rest_why != ""
 		_:
 			resting = false
+	# 57. Chat: Grenze aus dem Gebäude-Menü – ist so viel im Lager, ruht es (wieder los erst ein Stück darunter)
+	var g := limit_good()
+	var lim: float = limits.get(g, 0)
+	var hit: bool = lim > 0 and fort.amount(g) >= (lim * 0.9 if _limit_hit else lim)
+	_limit_hit = hit and not resting   # nur, wenn nichts anderes es ruhen lässt
+	resting = resting or hit
 	if resting != was:
 		_update_label()
 	return resting != was
 
 
+## 57. Chat (Gebäude-Menü): das Gut, für das man eine Grenze setzen kann („" = keine). Werkstatt: eigene Ziele.
+func limit_good() -> String:
+	if kind == "workshop" or kind == "smithy" or kind == "pigsty":
+		return ""
+	var o := kind_outputs(kind)
+	return o[0] if not o.is_empty() else ""
+
+
+## Vorrat, den die Werkstatt hält, wenn keine Aufträge da sind (Gebäude-Menü, sonst Grundwert).
+func target_of(g: String, fort: Node) -> float:
+	if limits.has(g):
+		return limits[g]
+	if g == "werkzeug":
+		return Config.tools_target + floorf(fort.residents.size() / 5.0)
+	return Config.arrow_stock_target
+
+
 ## Warum ruht es? (für Menü und Schild)
 func rest_reason() -> String:
+	if _limit_hit:
+		return "Grenze erreicht (%d %s)" % [limits[limit_good()], Goods.name_of(limit_good())]
 	match kind:
 		"workshop": return "genug Bögen und Pfeile" + (", nichts zu schmieden" if has_forge() else "")
 		"kitchen": return "kein Getreide" if get_parent().amount("getreide") < 1.0 else "Nahrungslager voll"
@@ -751,7 +785,7 @@ func _craft_rest(fort: Node) -> String:
 	var o: String = r["out"]
 	var full: bool
 	if o == "werkzeug":
-		var target: float = Config.tools_target + floorf(fort.residents.size() / 5.0)
+		var target: float = target_of("werkzeug", fort)
 		full = fort.amount(o) >= (target if not resting else target - 1.0)
 		return "genug Werkzeug" if full else ""
 	if Goods.is_food(o):
@@ -1996,15 +2030,15 @@ func _advance(dt: float) -> Dictionary:
 			# (außer die Pfeile sind sehr knapp und es ginge nur um Werkzeug).
 			var fj := forge_job(fort)
 			if not fj.is_empty() and _forge_ready(fj) and not (fj["out"] == "werkzeug" \
-					and fort.amount("pfeile") < Config.arrow_stock_target * 0.3 and input.get("holz", 0.0) >= 1.0):
+					and fort.amount("pfeile") < target_of("pfeile", fort) * 0.3 and input.get("holz", 0.0) >= 1.0):
 				out["made"] = _craft(dt * work, fj)
 				return out
 			_timer += dt * work
 			while true:
 				var arrows: float = fort.amount("pfeile") + out.get("arrows", 0)
 				var bow_need: bool = fort.bows_total() + out["bows"] < fort.residents.size()
-				var arrow_need: bool = arrows < Config.arrow_stock_target
-				var bow: bool = bow_need and not (arrow_need and arrows < Config.arrow_stock_target * 0.3)
+				var arrow_need: bool = arrows < target_of("pfeile", fort)
+				var bow: bool = bow_need and not (arrow_need and arrows < target_of("pfeile", fort) * 0.3)
 				var secs: float = Config.bow_craft_seconds if bow else Config.arrow_craft_seconds
 				var cost: int = Config.bow_wood_cost if bow else 1
 				if (not bow and not arrow_need) or input.get("holz", 0.0) < cost:

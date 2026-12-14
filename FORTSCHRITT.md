@@ -1,5 +1,19 @@
 # Aschen – Fortschritt
 
+**57. Chat, Teil 2 (14.12.): Gebäude-Menü vor Ort** (Max: „Jo passt“ zum Entwurf, Bild im Projektordner
+look/gebaeude_menue/entwurf.jpg). Vor einem Gebäude heißt der Knopf jetzt „… öffnen“ (Taste E, `build_button.gd`) statt
+„verbessern“ – auch an Gebäuden auf höchster Stufe. Das Menü (`scripts/ui/building_panel.gd`) schiebt sich von unten
+hoch, die Kamera rückt das Gebäude in den freien Streifen oben, das Spiel pausiert. Inhalt: Zustand, Beschreibung,
+Arbeiter (alle Plätze mit Rolle und Name, gesperrte „ab Stufe N“, − / +), **Grenze** (neu: `building.limits`,
+`limit_good()`; „Holz bis 80“ – ist so viel im Lager, ruht das Gebäude, wieder los unter 90 %), unten Verbessern
+(Kosten, neue Rolle oder mehr Plätze) und Schließen. Je Art: Werkstatt/Schmiede: Aufträge für Wachen (aus „Ausrüstung“
+umgezogen), „Pfeile bis / Werkzeug bis“ (`target_of`, Grundwert wie bisher), Werkzeug-Stufen (aus „Bewohner“ umgezogen);
+Ställe: Tiere, **Junge an/aus** (`breed`), **Halten bis** (`keep`, `keep_room()`; darüber schlachtet der Stall),
+Schlachten und Tiere suchen (aus „Lager“ umgezogen, dort nur noch die Übersicht); Festplatz: Dorffest (aus „Lager“);
+Wohnhäuser: wer dort wohnt; Friedhof: Gräber. Max entschied: umziehen statt doppelt. Held-Ausrüstung bleibt im
+Menü „Ausrüstung“, das Tor behält seinen eigenen Knopf. Grenzen, Junge, Halten bis stehen im Spielstand.
+Lücke: Tiere ohne Stall kann man nicht mehr schlachten (nur im Stall-Menü).
+
 **57. Chat (14.12.): Tiere suchen lassen** (Max: „Tiere bekommt man kaum“). Bisher kamen Tiere nur mit den Trupps
 (Tag 4: 2 Ochsen, 6 Hühner; Tag 8: 1 Kuh, 2 Schweine) und vom Hirten (4 Schafe), sonst nur Zucht. Neu im Lager-Menü
 unter „Tiere“: je gebautem Stall Knopf **„Suchen“** (nur zur Arbeitszeit, je Stallart eine Suche). Ein Arbeiter des

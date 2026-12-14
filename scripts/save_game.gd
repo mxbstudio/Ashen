@@ -154,7 +154,7 @@ func _collect() -> Dictionary:
 	for b in fortress.buildings:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
-				"progress": b.progress})
+				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep})
 		if b.is_field():
 			var e: Dictionary = d["fort"]["buildings"].back()
 			e["cell_state"] = b.cell_state.duplicate()
@@ -395,6 +395,10 @@ func _apply_buildings(list: Array) -> void:
 			b.improve()
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()
 		b.progress = float(e.get("progress", 0.0))
+		for k in e.get("limits", {}):
+			b.limits[str(k)] = int(e["limits"][k])
+		b.breed = bool(e.get("breed", true))
+		b.keep = int(e.get("keep", 0))
 		for k in e.get("output", {}):
 			b.output[str(k)] = float(e["output"][k])
 		for k in e.get("input", {}):

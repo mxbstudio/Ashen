@@ -3284,7 +3284,7 @@ func butcher_pick(stall := "") -> String:
 	var room := {"cattle": 0, "pigsty": 0, "sheepfold": 0}
 	for b in buildings:
 		if b.built and room.has(b.kind):
-			room[b.kind] += b.stall_room()
+			room[b.kind] += b.keep_room()   # 57. Chat: „Halten bis“ im Stall-Menü
 	var best := ""
 	var most := 0
 	for sp in ["schwein", "schaf", "ochse", "kuh"]:
@@ -3403,11 +3403,11 @@ func can_slaughter(sp: String) -> bool:
 func _night_breeding() -> void:
 	var born := []
 	for b in buildings:
-		if not b.is_stall() or not b.built or not b.fed:
+		if not b.is_stall() or not b.built or not b.fed or not b.breed:
 			continue
 		# 41. Chat (Max): auch volle Ställe bekommen Junge – der Stall schlachtet sie (Fleisch, Häute). Hühner nicht
 		# (werden nie geschlachtet), und nur, solange kein überzähliges Tier mehr auf den Schlachter wartet.
-		if b.stall_room() <= b.animal_count() and (b.kind == "henhouse" or butcher_pick(b.kind) != ""):
+		if b.keep_room() <= b.animal_count() and (b.kind == "henhouse" or butcher_pick(b.kind) != ""):
 			continue
 		var a: Dictionary = b.animals
 		match b.kind:
