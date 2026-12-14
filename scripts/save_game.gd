@@ -1,5 +1,5 @@
 ## Speicherstand im Browser (Godot legt "user://" im Web im Speicher des Browsers ab).
-## - Speichert nur jeden Morgen, wenn die Belagerung vorbei ist (Wunsch Max, 44. Chat).
+## - Speichert jeden Morgen, wenn die Belagerung vorbei ist (Wunsch Max, 44. Chat), und über den Knopf „Speichern“ (55. Chat).
 ## - Nicht während einer Belagerung, nicht während der Hüter tot ist und nicht nach Spielende.
 ## - Gespeichert wird, was man sich für "später weiterspielen" merken muss. Gegner nicht (die erscheinen neu).
 ## - Laden geschieht über das Startfenster (ui/continue_panel.gd): apply().
@@ -43,6 +43,23 @@ func _process(delta: float) -> void:
 ## Jeden Morgen (Beginn der Arbeitszeit, die Belagerung ist dann vorbei) speichern – sobald es geht – Wunsch Max, 44. Chat.
 func morning_save() -> void:
 	_morning = true
+
+
+## Knopf „Speichern“ oben rechts (55. Chat, Wunsch Max) – sagt, warum es gerade nicht geht.
+func manual_save() -> void:
+	var why := ""
+	if not enabled or finished:
+		why = "Jetzt kann nicht gespeichert werden"
+	elif siege.active:
+		why = "Während der Belagerung wird nicht gespeichert"
+	elif not player.is_alive():
+		why = "Erst wenn der Held wieder lebt"
+	elif not fortress.is_fire_burning():
+		why = "Erst wenn das Lagerfeuer brennt"
+	if why == "":
+		save()
+		why = "Spielstand gespeichert"
+	get_tree().call_group("hud", "toast", why)
 
 
 func can_save() -> bool:

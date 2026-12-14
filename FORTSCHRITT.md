@@ -1,5 +1,8 @@
 # Aschen – Fortschritt
 
+**55. Chat, Teil 4 (14.12.)** (Max): Knopf „Speichern“ oben rechts unter „Werte“ (`save_game.manual_save`); das
+Morgen-Speichern bleibt. Geht nicht während einer Belagerung, bei totem Held oder aus gegangenem Lagerfeuer – dann
+sagt ein Hinweis, warum.
 **55. Chat, Teil 3 (14.12.)** (Max): Wer im Wirtshaus/an der Kochstelle am Tisch sitzt, macht keine Pause mehr (isst zu
 Ende) und erholt sich beim Sitzen so schnell wie in einer Pause (`resident._can_break`, `Config.energy_break_rate`).
 Der Held legt Holz und Stein aus der Trage auf eine Baustelle: Knopf „Material abladen“ (Taste C) an der Baustelle,
