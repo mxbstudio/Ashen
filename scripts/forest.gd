@@ -21,14 +21,14 @@ var _grid := {}                    # Vector2i -> Array[int]
 var _base := 0                     # so viele Bäume kommen aus der Karte; dahinter die Plätze der Förstereien
 var _labels := {}                  # Baum -> [Label3D, Restzeit]
 var _shapes: Array[CollisionShape3D] = []   # je Baum; nur stehende Bäume halten auf
-var _trunks: MultiMesh
-var _branches: MultiMesh
+const VARIANTS := 4
+var _trees: Array[MultiMesh] = []  # je Variante (TreeMesh)
+var _stumps: MultiMesh
 var _mat := StandardMaterial3D.new()
 
 
 func _ready() -> void:
 	add_to_group("forest")
-	_mat.albedo_color = Color(0.22, 0.17, 0.13)
 
 
 ## Bäume anlegen (von world.gd aufgerufen). trees: [Position, Höhe, Drehung]
@@ -273,68 +273,56 @@ func _cell(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / CELL), floori(p.z / CELL))
 
 
-func _trunk_transform(i: int) -> Transform3D:
-	var p := _pos[i]
+const HIDDEN := Transform3D(Vector3(0.001, 0, 0), Vector3(0, 0.001, 0), Vector3(0, 0, 0.001), Vector3.ZERO)
+
+
+## Baum (Mesh 4 m hoch, Fuß im Ursprung): voll, als Setzling wachsend – oder weg, wenn nur der Stumpf steht.
+func _tree_transform(i: int) -> Transform3D:
+	var s := _height[i] / TreeMesh.HEIGHT * 1.2
 	if _wood[i] <= 0 and _grow.has(i):
-		# Setzling: wächst vom Stumpf zum vollen Baum
 		var k := clampf(1.0 - _grow[i] / maxf(Config.tree_regrow, 1.0), 0.0, 1.0)
-		var s := lerpf(0.12, 0.9, k)
-		var sb := Basis(Vector3.UP, _yaw[i]).scaled(Vector3(0.4 + 0.6 * k, _height[i] / 3.0 * s, 0.4 + 0.6 * k))
-		return Transform3D(sb, p).translated_local(Vector3(0, 1.5, 0))
-	if _wood[i] <= -STUMP_WOOD:
-		return Transform3D(Basis().scaled(Vector3.ONE * 0.001), p)   # ausgerupft: nichts mehr zu sehen
-	if _wood[i] <= 0:
-		# Stumpf: kurz und etwas breiter (halb ausgerupft: kleiner und schief)
-		var half := _wood[i] < 0
-		var sb := Basis(Vector3.UP, _yaw[i]).scaled(Vector3(1.0, 0.09, 1.0) if half else Vector3(1.2, 0.14, 1.2))
-		if half:
-			sb = Basis(Vector3(1, 0, 0), 0.35) * sb
-		return Transform3D(sb, p + Vector3(0, 0.15 if half else 0.2, 0))
-	var b := Basis(Vector3.UP, _yaw[i]).scaled(Vector3(1, _height[i] / 3.0, 1))
-	return Transform3D(b, p).translated_local(Vector3(0, 1.5, 0))
+		s *= lerpf(0.15, 0.9, k)
+	elif _wood[i] <= 0:
+		return HIDDEN
+	return Transform3D(Basis(Vector3.UP, _yaw[i]).scaled(Vector3.ONE * s), _pos[i])
 
 
-func _branch_transform(i: int) -> Transform3D:
-	if _wood[i] <= 0 and _grow.has(i) and _grow[i] < Config.tree_regrow * 0.5:
-		var k := clampf(1.0 - _grow[i] / maxf(Config.tree_regrow, 1.0), 0.0, 1.0)
-		var bb := Basis(Vector3.UP, _yaw[i]).scaled(Vector3(k, _height[i] / 3.0 * k, k))
-		return Transform3D(bb, _pos[i]).translated_local(Vector3(0.3, 2.0 * k, 0)).rotated_local(Vector3(0, 0, 1), -0.9)
-	if _wood[i] <= 0:
-		return Transform3D(Basis().scaled(Vector3.ONE * 0.001), _pos[i])   # unsichtbar
-	var b := Basis(Vector3.UP, _yaw[i]).scaled(Vector3(1, _height[i] / 3.0, 1))
-	return Transform3D(b, _pos[i]).translated_local(Vector3(0.3, 2.0, 0)).rotated_local(Vector3(0, 0, 1), -0.9)
+## Stumpf (halb ausgerupft: kleiner und schief); ausgerupft oder mit Setzling: weg.
+func _stump_transform(i: int) -> Transform3D:
+	if _wood[i] > 0 or _grow.has(i) or _wood[i] <= -STUMP_WOOD:
+		return HIDDEN
+	var half := _wood[i] < 0
+	var sb := Basis(Vector3.UP, _yaw[i]).scaled(Vector3(0.8, 0.5, 0.8) if half else Vector3(1.0, 0.8, 1.0))
+	if half:
+		sb = Basis(Vector3(1, 0, 0), 0.4) * sb
+	return Transform3D(sb, _pos[i])
 
 
 func _set_visual(i: int) -> void:
 	_shapes[i].disabled = _wood[i] <= 0   # Stumpf, Setzling oder ausgerupft: man kommt durch (Max, 15.12.)
-	_trunks.set_instance_transform(i, _trunk_transform(i))
-	_branches.set_instance_transform(i, _branch_transform(i))
+	_trees[i % VARIANTS].set_instance_transform(i / VARIANTS, _tree_transform(i))
+	_stumps.set_instance_transform(i, _stump_transform(i))
 
 
-## Alle Stämme und Äste zusammen zeichnen (spart viel Leistung im Browser).
+## Alle Bäume einer Variante und alle Stümpfe je in einem Rutsch zeichnen (spart viel Leistung im Browser).
+## Baum i gehört zur Variante i % VARIANTS und hat dort den Platz i / VARIANTS.
 func _build_multimesh() -> void:
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.06
-	trunk.bottom_radius = 0.3
-	trunk.height = 3.0
-	trunk.radial_segments = 5
-	trunk.rings = 1
-	trunk.material = _mat
-	var branch := CylinderMesh.new()
-	branch.top_radius = 0.03
-	branch.bottom_radius = 0.1
-	branch.height = 1.4
-	branch.radial_segments = 4
-	branch.rings = 1
-	branch.material = _mat
-	_trunks = _multimesh(trunk)
-	_branches = _multimesh(branch)
+	_mat.vertex_color_use_as_albedo = true
+	_mat.roughness = 1.0
+	for v in VARIANTS:
+		var m := TreeMesh.build(v * 31 + 5)
+		m.surface_set_material(0, _mat)
+		_trees.append(_multimesh(m))
+	var sm := TreeMesh.stump()
+	sm.surface_set_material(0, _mat)
+	_stumps = _multimesh(sm)
 	_resize_multimesh()
 
 
 func _resize_multimesh() -> void:
-	_trunks.instance_count = _pos.size()
-	_branches.instance_count = _pos.size()
+	for v in VARIANTS:
+		_trees[v].instance_count = (_pos.size() - v + VARIANTS - 1) / VARIANTS
+	_stumps.instance_count = _pos.size()
 	for i in _pos.size():
 		_set_visual(i)
 

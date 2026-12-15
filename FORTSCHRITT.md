@@ -1,5 +1,16 @@
 # Aschen – Fortschritt
 
+**Platzhalter: Bäume und Bach (15.12., Schritt 3)** (Max wählte „Bäume später übermalen“: beides rein, dazu Baum-Vorlagen
+für Midjourney). **Bäume** (`scripts/tree_mesh.gd`, `forest.gd`): knorrige tote Bäume statt Spießen – Stamm mit
+Wurzelanlauf, gebogene Äste in zwei Stufen, Farbe über Eckpunkte (unten verkohlt, oben aschgrau), 4 Varianten
+(Baum i → Variante i % 4) je ein MultiMesh + eins für Stümpfe; ~600 Dreiecke je Baum, Höhe = Kartenwert × 1,2.
+Fällen/Stumpf/Setzling wie bisher. **Bach** (`shaders/water.gdshader`, `world._make_water`/`_stream_band`): Band in
+16-m-Stücken (Licht im Browser-Renderer je Stück), dunkles fließendes Wasser, Saum, nasser Schlammrand ausgefranst;
+drinnen im Bild leicht geschlängelt (Spielregeln bleiben gerade bei x 41). Achtung: Band-Reihenfolge muss nach oben
+zeigen (sonst Rückseite → Normale nach unten → kein Licht). **Noch Kisten ohne Bild:** Friedhof (grüner Klotzbaum),
+Karrenschuppen, Fischerhütte – Vorlagen liegen in look/vorlagen_stufen/, Max kann übermalen (oder Ausmisten, Schritt 4).
+Kontaktschatten: schon da (look_plate seit 43. Chat), nichts Neues gebaut. Bilder: Projektordner look/platzhalter/.
+
 **Aschewelt + Kupferstich (15.12.)** (Max wählte beides aus der Stil-Probe, Bilder im Projektordner look/stil_probe/).
 **Aschewelt** (`miniature.gdshader` `ash_world`, `Config.look_ashworld` 1): matte Farben (Erde, Holz, Stein) werden
 aschgrau, nur kräftige Farben bleiben (Glut, Feuerschein, Blut, Magie). **Kupferstich** (`darkness.gdshader` `engrave`,

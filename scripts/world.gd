@@ -314,31 +314,23 @@ const SOLE_RADIUS := 1.4
 
 
 func _make_water() -> void:
-	var water := StandardMaterial3D.new()
-	water.albedo_color = Color(0.2, 0.38, 0.5)
-	water.metallic = 0.3
-	water.roughness = 0.15
-	var bank := StandardMaterial3D.new()
-	bank.albedo_color = Color(0.3, 0.27, 0.22)
 	var z0 := WALL_Z + WALL_THICK / 2.0
-	var length := CAMP_MAX_Z - z0
-	_mesh_box(self, Vector3(STREAM_HALF * 2.0 + 0.6, 0.04, length), Vector3(STREAM_X, 0.02, z0 + length / 2.0), bank)
-	_mesh_box(self, Vector3(STREAM_HALF * 2.0, 0.06, length), Vector3(STREAM_X, 0.04, z0 + length / 2.0), water)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/water.gdshader")
+	mat.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
+	mat.render_priority = Material.RENDER_PRIORITY_MIN   # vor der Dunkelheits-Maske zeichnen (wie die Wege)
+	var inside := []   # drinnen gerade (Spielregeln), im Bild leicht geschlängelt
+	var z := z0
+	while z <= CAMP_MAX_Z + 0.5:
+		inside.append(Vector2(STREAM_X + sin(z * 0.11) * 0.35 + sin(z * 0.31) * 0.12, z))
+		z += 1.0
+	var outside: Array = ZoneDefs.STREAM_OUT.duplicate()
+	outside.reverse()   # in Fließrichtung: von Norden zur Mauer
+	_stream_band(_smooth(outside, 4), ZoneDefs.STREAM_OUT_HALF * 2.0 + 0.4, mat)
+	_stream_band(inside, STREAM_HALF * 2.0 + 0.4, mat)
 	_mesh_box(self, Vector3(STREAM_HALF * 2.0 + 0.4, 1.0, 0.3), Vector3(STREAM_X, 0.5, z0 + 0.1), _rock_mat)   # Gitter in der Mauer
 	# 22. Chat: draußen kommt der Bach vom Ostrand herunter (ZoneDefs.STREAM_OUT), Gitter auch auf der Außenseite
 	_mesh_box(self, Vector3(STREAM_HALF * 2.0 + 0.4, 1.0, 0.3), Vector3(STREAM_X, 0.5, WALL_Z - WALL_THICK / 2.0 - 0.1), _rock_mat)
-	var pts: Array = ZoneDefs.STREAM_OUT
-	for i in pts.size() - 1:
-		var a: Vector2 = pts[i]
-		var b: Vector2 = pts[i + 1]
-		var mid := (a + b) / 2.0
-		var seg_len := a.distance_to(b) + 0.6
-		var yaw := atan2(b.x - a.x, b.y - a.y)
-		var w := ZoneDefs.STREAM_OUT_HALF * 2.0
-		var m1 := _mesh_box(self, Vector3(w + 0.6, 0.04, seg_len), Vector3(mid.x, 0.02, mid.y), bank)
-		m1.rotation.y = yaw
-		var m2 := _mesh_box(self, Vector3(w, 0.06, seg_len), Vector3(mid.x, 0.04, mid.y), water)
-		m2.rotation.y = yaw
 	var lbl2 := Label3D.new()
 	lbl2.text = "Bach"
 	lbl2.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -385,6 +377,52 @@ func _make_water() -> void:
 static func wall_gap(back_z: float) -> float:
 	var gap := back_z - (WALL_Z + WALL_THICK / 2.0)
 	return gap if gap > 0.0 and gap < 1.5 else 0.0
+
+
+## Polylinie mit n Zwischenpunkten je Strecke weich gerundet (Catmull-Rom).
+static func _smooth(pts: Array, n: int) -> Array:
+	var out := []
+	for i in pts.size() - 1:
+		var p0: Vector2 = pts[maxi(i - 1, 0)]
+		var p3: Vector2 = pts[mini(i + 2, pts.size() - 1)]
+		for k in n:
+			out.append((pts[i] as Vector2).cubic_interpolate(pts[i + 1], p0, p3, float(k) / n))
+	out.append(pts[-1])
+	return out
+
+
+## Band entlang pts: Wasser in der Mitte, Ufer zu beiden Seiten (water.gdshader). water_w = Wasserbreite.
+## In Stücken von ~16 m (FPS und Licht wie MeshMerge.tiled_plane: im Browser-Renderer zählen nur die Lichter am Stück).
+func _stream_band(pts: Array, water_w: float, mat: Material) -> void:
+	var along := 0.0
+	var st: SurfaceTool = null
+	var start := 0.0
+	for i in pts.size():
+		var p: Vector2 = pts[i]
+		var d: Vector2 = (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		if i > 0:
+			along += p.distance_to(pts[i - 1])
+		var side := Vector2(-d.y, d.x) * water_w   # Wasser = halbe Bandbreite (water_k 0,5)
+		for k in 2:   # am Stückwechsel die Kante doppelt (Ende des alten, Anfang des neuen Stücks)
+			if st == null:
+				st = SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+				start = along
+			for s in [1.0, -1.0]:   # Reihenfolge: Vorderseite nach oben
+				st.set_uv(Vector2(0.5 + s * 0.5, along))
+				st.set_normal(Vector3.UP)
+				st.set_tangent(Plane(Vector3(side.x, 0, side.y).normalized(), 1.0))   # für die Wellen (NORMAL_MAP)
+				st.add_vertex(Vector3(p.x + side.x * s, 0.05, p.y + side.y * s))
+			if k == 1 or along - start < 16.0 and i < pts.size() - 1:
+				break
+			var mi := MeshInstance3D.new()
+			mi.mesh = st.commit()
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+			st = null
+			if i == pts.size() - 1:
+				break
 
 
 func _box_body(pos: Vector3, size: Vector3, mat: Material) -> void:
