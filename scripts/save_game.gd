@@ -120,7 +120,7 @@ func _collect() -> Dictionary:
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
 			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "unlocked": fortress.unlocked.keys(), "seen_goods": fortress.seen_goods.keys(), "herd": fortress.herd, "sheep_came": fortress.sheep_came,
-			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(),
+			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(),
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "burials": fortress.burials, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.techs.keys(), "relics": fortress.relics.save_data(),
@@ -306,6 +306,11 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.feast_cool = float(fe[2])
 	fortress.feasts_held = int(fe[3])
 	# Fokus-Matrix und Mindestwerte
+	var fo: Dictionary = f.get("focus", {})
+	fortress.reset_focus()
+	for k in fo:
+		if fortress.focus.has(k):
+			fortress.focus[k] = clampf(float(fo[k]), 0.0, 1.0)
 	var mi: Dictionary = f.get("minimum", {})
 	for k in mi:
 		if fortress.minimum.has(k):

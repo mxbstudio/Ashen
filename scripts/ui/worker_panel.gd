@@ -3,6 +3,7 @@
 ## (kompakte Zeilen, Antippen zeigt Einzelheiten). Zonen draußen gehen nur selbstständige Helfer (51. Chat).
 extends Control
 
+const FocusMatrixScript := preload("res://scripts/ui/focus_matrix.gd")
 
 @export var player: Node3D
 @export var fortress: Node3D
@@ -107,9 +108,33 @@ func _rebuild() -> void:
 	UiStyle.pass_touch(_box)
 
 
-## Mindestwerte: fällt ein Vorrat darunter, holen freie Helfer zuerst das (Fokus-Matrix beim Ausmisten gestrichen).
+## Fokus-Matrix (Wunsch Max, ersetzt die Vorrang-Knöpfe): Punkte im Netz ziehen – außen = wichtiger.
+## Darunter die Mindestwerte: fällt ein Vorrat darunter, holen freie Helfer zuerst das.
 func _priority_row() -> Control:
 	var v := VBoxContainer.new()
+	var t := UiStyle.label("Fokus – worauf achten die Bewohner?", 26, Color(1, 0.85, 0.5))
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	v.add_child(t)
+	var m := Control.new()
+	m.set_script(FocusMatrixScript)
+	m.fortress = fortress
+	v.add_child(m)
+	var share := UiStyle.label("", 21, Color(0.75, 1, 0.8))
+	v.add_child(share)
+	var upd := func():
+		var sh: Dictionary = fortress.focus_shares()
+		if sh.is_empty():
+			share.text = "Ausgewogen – die Bewohner verteilen sich nach Bedarf."
+		else:
+			var parts := []
+			for k in fortress.FOCUS_KEYS:
+				if sh[k] >= 0.01:
+					parts.append("%s %d %%" % [fortress.FOCUS_NAMES[k], roundi(sh[k] * 100.0)])
+			share.text = " · ".join(parts)
+	upd.call()
+	m.changed.connect(upd)
+	v.add_child(UiStyle.label("Punkt nach außen ziehen = wichtiger, Mitte = egal, Doppeltipp = ausgewogen. "
+			+ "Es zählt nur das Verhältnis.", 19, Color(1, 1, 1, 0.55)))
 	var mt := UiStyle.label("Mindestvorrat – darunter holen freie Helfer zuerst das", 24, Color(1, 0.85, 0.5))
 	mt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	v.add_child(mt)

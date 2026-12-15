@@ -1919,8 +1919,8 @@ func _choose_act() -> String:
 	var p := Config.drive_practice + (0.25 if has_trait("fleissig") else 0.0) - (0.2 if has_trait("aengstlich") else 0.0)
 	if _rng.randf() < p:
 		var cat := practice_cat()
-		if combat < combat_cap() and (cat == "" or _rng.randf() < 0.4):
-			return "train"
+		if combat < combat_cap() and (cat == "" or _rng.randf() < 0.4 + 0.5 * f.focus_eff("wehr")):
+			return "train"   # Fokus „Verteidigung“: öfter auf den Übungsplatz
 		if cat != "":
 			return "practice"
 	return "social"
