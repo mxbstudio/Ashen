@@ -562,9 +562,9 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
   wäre möglich, aber Lizenz-Graubereich beim öffentlichen Repo.
 - **Offen:** Anzeige der Übergänge im Leisten-Menü; Look der Puppe (Rüstung, Umhang, Laterne); bessere Zauber-Animationen.
 
-## Für eine spätere Etappe gemerkt
+## Für eine spätere Etappe gemerkt (Max)
 - **Universität, Zeitalter, Wunder als Siegziel** (Claude-Vorschlag aus AoE2, 59. Chat; Max hat noch nicht entschieden).
-  Turm-Techniken für den kleinen Wachturm wollte Max nicht. (Max)
+  Turm-Techniken für den kleinen Wachturm wollte Max nicht.
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
 
 **Noch offen:**
