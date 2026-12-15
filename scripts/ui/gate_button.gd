@@ -7,6 +7,8 @@ extends Button
 @export var fortress: Node3D
 @export var siege: Node
 
+var _bell: Button                  # Sturmglocke (59. Chat): oben in der Mitte, solange belagert wird
+
 
 func _ready() -> void:
 	add_to_group("touch_blockers")
@@ -21,10 +23,21 @@ func _ready() -> void:
 	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	pressed.connect(_on_pressed)
 	visible = false
+	_bell = UiStyle.button("", Color(1, 0.55, 0.35), 22, Vector2(330, 70))
+	_bell.add_to_group("touch_blockers")
+	_bell.visible = false
+	_bell.pressed.connect(func(): fortress.ring_bell(not fortress.bell_on))
+	add_sibling.call_deferred(_bell)
 
 
 ## Wichtig: Sichtbarkeit nur ändern, wenn nötig – sonst geht ein Fingertipp verloren.
 func _process(_delta: float) -> void:
+	var ring: bool = player.is_alive() and not get_tree().paused and (siege.active or fortress.bell_on)
+	if ring:
+		_bell.text = "Entwarnung" if fortress.bell_on else "Sturmglocke läuten"
+		_bell.position = Vector2((get_viewport_rect().size.x - _bell.size.x) / 2.0, 190.0 + UiStyle.safe_top(get_viewport()))
+	if _bell.visible != ring:
+		_bell.visible = ring
 	var show := false
 	if player.is_alive() and not get_tree().paused and not siege.active:
 		var p: Vector3 = player.global_position

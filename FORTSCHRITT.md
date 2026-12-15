@@ -1,5 +1,17 @@
 # Aschen – Fortschritt
 
+**59. Chat, Teil 2 (15.12.): Ideen aus Age of Empires 2** (Max: „setz alles um, außer das mit dem Turm“).
+**Techniken** (`fortress.TECHS`, einmal kaufen, im Gebäude-Menü unter „Techniken“, gespeichert `techs`): Doppelaxt
+(Holzfäller, fällen 25 % schneller), Schwerer Pflug (Farm St. 2, +1 Getreide je Rasterfeld), Steinmetzkunst (Steinbruch
+St. 2, 30 % schneller), Schubkarre/Handkarren (Werkstatt St. 1/2: tragen ×1,5/×2, gehen +10/20 %, `carry_load`,
+`walk_factor`), Befiederte Pfeile (Schmiede, +25 % Schussweite in `shot_range`), Mauerwerk (Wachstube, Tor +30 % Leben),
+Brandpfeile (Wachstube St. 2: Schützen auf dem Steg über dem Tor setzen in Brand, `resident.hit` mit ctx „burn“),
+Markt (Vorratslager: Händler alle 2 Tage, 4 Angebote, Kurs 1,25). **Sturmglocke**: Knopf oben in der Mitte während
+einer Belagerung; alle gehen heim wie zur Nachtruhe (`resident._ph`), jedes Haus schießt so oft, wie Bewohner darin
+sind (`fortress._bell_step`); Entwarnung per Knopf oder morgens. **Kirche heißt jetzt Kloster**, dazu **Reliquien**
+(`fortress/relics.gd`): 5 leuchtende Stellen draußen, der Held hebt sie auf, im Dorf kommen sie ins Kloster; je Reliquie
+jeden Morgen Wahnsinn −3 und Stimmung +1 für alle. Lücke: Werte nicht durchgespielt, Haus-Schüsse nur im Code geprüft.
+
 **59. Chat (15.12.): Händler und Kampfschule** (Max: „mach beides“; **kein Gold** – Max wählte Ware gegen Ware).
 **Händler** (`fortress/trader.gd`): kommt ab Tag `Config.trader_first_day` 3 alle `trader_every` 3 Tage morgens mit Karren
 neben den Lagerplatz, geht zum Feierabend, nicht bei laufender Belagerung. 3 Angebote: nimmt, wovon (nach Wert `VALUE`)
@@ -550,7 +562,9 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
   wäre möglich, aber Lizenz-Graubereich beim öffentlichen Repo.
 - **Offen:** Anzeige der Übergänge im Leisten-Menü; Look der Puppe (Rüstung, Umhang, Laterne); bessere Zauber-Animationen.
 
-## Für eine spätere Etappe gemerkt (Max)
+## Für eine spätere Etappe gemerkt
+- **Universität, Zeitalter, Wunder als Siegziel** (Claude-Vorschlag aus AoE2, 59. Chat; Max hat noch nicht entschieden).
+  Turm-Techniken für den kleinen Wachturm wollte Max nicht. (Max)
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
 
 **Noch offen:**

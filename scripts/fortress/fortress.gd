@@ -14,6 +14,7 @@ const ResidentScript := preload("res://scripts/fortress/resident.gd")
 const HutScript := preload("res://scripts/fortress/hut.gd")
 const StockpileScript := preload("res://scripts/fortress/stockpile.gd")
 const TraderScript := preload("res://scripts/fortress/trader.gd")
+const RelicsScript := preload("res://scripts/fortress/relics.gd")
 const ArrowScript := preload("res://scripts/arrow.gd")
 const ArrowPileScript := preload("res://scripts/fortress/arrow_pile.gd")
 const GearDropScript := preload("res://scripts/fortress/gear_drop.gd")
@@ -32,6 +33,7 @@ var stock := {}
 var tool_wear := 0.0               # angesammelte Abnutzung; bei 1,0 zerbricht ein Werkzeug
 var stockpile: Node3D              # der Lagerplatz (Etappe 3)
 var trader: Node3D                 # der Händler (59. Chat), steht neben dem Lagerplatz, wenn er da ist
+var relics: Node3D                 # Reliquien draußen / im Kloster (59. Chat)
 var _transport_t := 0.0
 
 var wood: float:                   # Holz im Feuer/Lager
@@ -180,6 +182,9 @@ func _ready() -> void:
 	trader.fortress = self
 	add_child(trader)
 	trader.position = STOCKPILE_POS + Vector3(2.0, 0, 2.2)
+	relics = RelicsScript.new()
+	relics.fortress = self
+	add_child(relics)
 	_rng.randomize()
 	paths = PathsScript.new()       # Wege im Dorf (34. Chat: auf den Wabenkanten)
 	paths.name = "Paths"
@@ -604,6 +609,7 @@ func advance(dt: float) -> void:
 			message.emit("%s hat das Licht gefunden (+1 Bewohner)" % nr.title())
 	# Unterwegs (Ereignis): zurückkehren
 	_away_step(dt)
+	_bell_step(dt)
 
 
 # --- Träger (Etappe 3 der Mauer) -----------------------------------------------------
@@ -683,7 +689,7 @@ func transport_requests() -> Array:
 				if not budget.has(g):
 					budget[g] = floorf(amount(g)) - _pending_pickup(g)
 				var all := int(minf(minf(ceilf(miss), budget[g]), Config.cart_capacity))
-				var n := mini(all, Config.carrier_load)
+				var n := mini(all, carry_load())
 				if n >= 1:
 					budget[g] -= all
 					reqs.append({"from": stockpile, "to": b, "good": g, "n": n, "avail": all,
@@ -714,9 +720,9 @@ func transport_requests() -> Array:
 			elif Goods.is_food(g) and food_low:
 				prio += 2.0
 			# normalerweise erst eine volle Ladung abwarten (oder bis das Gebäude stillsteht)
-			if not urgent and n < Config.carrier_load and (not b.resting and b.output.get(g, 0.0) < b.output_cap()):
+			if not urgent and n < carry_load() and (not b.resting and b.output.get(g, 0.0) < b.output_cap()):
 				continue
-			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, Config.carrier_load)), "avail": int(n), "prio": prio})
+			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, carry_load())), "avail": int(n), "prio": prio})
 		for ig in b.input_goods():
 			var need: float = b.input_need(ig) - (near_in[b].get(ig, 0.0) if near_in.has(b) else 0.0)
 			if need < 1.0:
@@ -725,13 +731,13 @@ func transport_requests() -> Array:
 				# Holz (Werkstatt, Backhaus, Brauerei, Zimmerei, Köhlerei): das Feuer geht vor
 				var wood_ok := float(spendable("wood")) - _pending_pickup("holz")
 				if wood_ok >= 1.0 and not fire_low:
-					var n := int(minf(minf(need, wood_ok), Config.carrier_load))
+					var n := int(minf(minf(need, wood_ok), carry_load()))
 					reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "avail": int(minf(need, wood_ok)),
 							"prio": 1.5 + (1.5 * focus_eff("handwerk") if b.is_crafter() else 0.0)})
 			else:
 				# Kochstelle/Backhaus: Getreide (wichtiger, wenn das Essen knapp wird) · Erz, Kohle, Eisen
 				var have := floorf(amount(ig)) - _pending_pickup(ig)
-				var n2 := int(minf(minf(need, have), Config.carrier_load))
+				var n2 := int(minf(minf(need, have), carry_load()))
 				var pr := 1.6
 				if b.kind == "kitchen" or b.kind == "bakery":
 					pr = 2.5 if food_low else 1.6
@@ -795,7 +801,7 @@ func _near_requests(fire_low: bool) -> Array:
 					best_need = need
 			if best == null:
 				continue
-			var n := int(minf(minf(have, best_need), Config.carrier_load))
+			var n := int(minf(minf(have, best_need), carry_load()))
 			if not out_used.has(b):
 				out_used[b] = {}
 			out_used[b][g] = true
@@ -1024,7 +1030,7 @@ func has_arrows() -> bool:
 
 ## Reichweite eines Schützen: ohne Pfeile kürzer (Steinwurf).
 func shot_range(r: float) -> float:
-	return r if has_arrows() else r * Config.stone_throw_range
+	return (r if has_arrows() else r * Config.stone_throw_range) * (1.25 if has_tech("fletching") else 1.0)
 
 
 ## Ein Bewohner (oder der Turm) schießt: verbraucht 1 Pfeil – ohne Pfeile fliegt ein Stein.
@@ -1040,7 +1046,9 @@ func shoot(by: Node, from: Vector3, target: Node3D, dmg: float) -> void:
 		dmg *= Config.stone_throw_damage
 	add_child(arrow)
 	arrow.global_position = from
-	arrow.launch(target, dmg, {}, by)
+	# Brandpfeile (Technik): wer oben auf dem Schützensteg über dem Tor steht, setzt in Brand (resident.hit)
+	var fire: bool = has_tech("fire_arrows") and not arrow.stone and from.y > 5.0
+	arrow.launch(target, dmg, {"burn": Config.fire_arrow_dps} if fire else {}, by)
 
 
 ## Ein verschossener Pfeil landet: ein Teil bleibt brauchbar liegen (Haufen in der Nähe, sonst ein neuer).
@@ -2461,7 +2469,102 @@ const TOOL_VERBS := {"wood": "Holz hacken", "stone": "Stein klopfen", "food": "N
 
 ## Faktor auf die Abbau-Zeit (1 = ohne Werkzeug, kleiner = schneller).
 func tool_factor(kind: String) -> float:
-	return 1.0 / (1.0 + Config.tool_speed_per_level * tools.get(kind, 0))
+	return 1.0 / (1.0 + Config.tool_speed_per_level * tools.get(kind, 0)) / (1.25 if kind == "wood" and has_tech("double_axe") else 1.0)
+
+
+# --- Sturmglocke (59. Chat, Vorbild Stadtglocke aus Age of Empires 2) ----------------------------------------
+## Läutet man sie, gehen alle Bewohner heim wie zur Nachtruhe (resident._ph) und schießen aus den Häusern: jedes Haus
+## schießt so oft, wie Bewohner darin sind. Entwarnung per Knopf oder von selbst am Morgen.
+var bell_on := false
+var _bell_cd := {}
+
+
+func ring_bell(on: bool) -> void:
+	bell_on = on
+	_bell_cd.clear()
+	Sfx.play("gate")
+	message.emit("Sturmglocke! Alle in die Häuser – sie schießen aus den Fenstern" if on else "Entwarnung – zurück an die Arbeit")
+
+
+func _bell_step(dt: float) -> void:
+	if not bell_on:
+		return
+	for h in huts:
+		var inside: Array = h.residents.filter(func(r): return is_instance_valid(r) and not r.is_child() \
+				and r.global_position.distance_to(h.global_position) < Config.bell_house_reach)
+		if inside.is_empty():
+			continue
+		_bell_cd[h] = _bell_cd.get(h, 0.0) - dt
+		if _bell_cd[h] > 0.0:
+			continue
+		var from: Vector3 = h.global_position + Vector3(0, 2.5, 0)
+		var best: Node3D = null
+		var best_d := shot_range(Config.resident_bow_range)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			var d: float = from.distance_to(e.global_position)
+			if e.is_alive() and d < best_d and Lights.can_see(e.global_position, from):
+				best_d = d
+				best = e
+		if best == null:
+			continue
+		_bell_cd[h] = Config.resident_bow_interval / inside.size()
+		shoot(inside[0], from, best, Config.resident_bow_damage)
+		Sfx.play_at("shoot", from, -10.0)
+
+
+# --- Techniken (59. Chat, Wunsch Max, Vorbild Age of Empires 2) -------------------------------------------
+## Einmal kaufen, gilt dann fürs ganze Dorf. Gekauft im Gebäude-Menü des Gebäudes (ab der Stufe).
+## [Name, Gebäude, ab Stufe, Kosten, Wirkung]
+const TECHS := {
+	"double_axe": ["Doppelaxt", "woodcutter", 1, {"holz": 12, "werkzeug": 1}, "Bäume fällen 25 % schneller"],
+	"heavy_plough": ["Schwerer Pflug", "farm", 2, {"holz": 15, "eisen": 2}, "+1 Getreide je Rasterfeld und Ernte"],
+	"stonecraft": ["Steinmetzkunst", "quarry", 2, {"holz": 10, "werkzeug": 2}, "Steinbruch arbeitet 30 % schneller"],
+	"wheelbarrow": ["Schubkarre", "workshop", 1, {"holz": 20, "bretter": 4}, "Bewohner tragen 50 % mehr und gehen 10 % schneller"],
+	"handcart": ["Handkarren", "workshop", 2, {"bretter": 10, "eisen": 3}, "tragen doppelt so viel und gehen 20 % schneller (statt Schubkarre)"],
+	"fletching": ["Befiederte Pfeile", "workshop", 2, {"holz": 10, "eisen": 2}, "Bewohner, Wachen und Patrouillen schießen 25 % weiter"],
+	"masonry": ["Mauerwerk", "guardhouse", 1, {"stein": 20}, "Tor +30 % Leben"],
+	"fire_arrows": ["Brandpfeile", "guardhouse", 2, {"holzkohle": 6, "eisen": 2}, "Schützen auf dem Steg über dem Tor setzen Gegner in Brand"],
+	"market": ["Markt", "storehouse", 1, {"bretter": 10, "stoff": 4}, "Händler kommt alle 2 Tage, bringt 4 Angebote und gibt bessere Kurse"],
+}
+var techs := {}                    # gekaufte Techniken (Kennung -> true)
+
+
+func has_tech(id: String) -> bool:
+	return techs.has(id)
+
+
+## Warum diese Technik gerade nicht geht ("" = kaufen geht).
+func tech_blocker(id: String, b: Node3D) -> String:
+	var t: Array = TECHS[id]
+	if b.level < t[2]:
+		return "ab Stufe %d" % t[2]
+	if id == "handcart" and not has_tech("wheelbarrow"):
+		return "erst Schubkarre"
+	for g in t[3]:
+		if amount(g) < t[3][g]:
+			return "zu wenig %s" % Goods.name_of(g)
+	return ""
+
+
+func buy_tech(id: String, b: Node3D) -> void:
+	if techs.has(id) or tech_blocker(id, b) != "":
+		return
+	for g in TECHS[id][3]:
+		add_good(g, -TECHS[id][3][g])
+	techs[id] = true
+	if id == "masonry":
+		var g: Node3D = gate_node()
+		g.hp = g.max_hp()
+	message.emit("%s erforscht: %s" % [TECHS[id][0], TECHS[id][4]])
+
+
+## Schubkarre / Handkarren: so viel trägt ein Bewohner auf einmal, so viel schneller geht er.
+func carry_load() -> int:
+	return roundi(Config.carrier_load * (2.0 if has_tech("handcart") else 1.5 if has_tech("wheelbarrow") else 1.0))
+
+
+func walk_factor() -> float:
+	return 1.2 if has_tech("handcart") else 1.1 if has_tech("wheelbarrow") else 1.0
 
 
 func _workshop_level() -> int:
@@ -2661,9 +2764,11 @@ func _clock_step(dt: float) -> void:
 		_last_phase = p
 		match p:
 			"work":
+				bell_on = false
 				message.emit("Tag %d – es wird hell, an die Arbeit" % day)
 				Sfx.play("rooster", 0.0, 0.05)   # 25. Chat
 				trader.morning(day)
+				relics.morning()
 				get_tree().call_group("save", "morning_save")   # 44. Chat (Max): jeden Morgen nach der Belagerung speichern
 			"free":
 				message.emit("Feierabend – es dämmert")
@@ -2824,13 +2929,13 @@ func diet_average() -> float:
 	return float(sum) / n if n > 0 else 0.0
 
 
-## Stimmung durch die Kirche (höchste Stufe zählt).
+## Stimmung durch das Kloster (höchste Stufe zählt; 59. Chat: + Reliquien).
 func church_mood() -> float:
 	var l := 0
 	for b in buildings:
 		if b.kind == "church" and b.built:
 			l = maxi(l, b.level)
-	return 0.0 if l == 0 else Config.church_mood + 2.0 * (l - 1)
+	return 0.0 if l == 0 else Config.church_mood + 2.0 * (l - 1) + Config.relic_mood * relics.kept
 
 
 ## Persönliche Stimmung: Haus, Partner, Kinder heben sie – Hunger und Müdigkeit drücken sie.

@@ -320,7 +320,7 @@ func _desc(kind: String) -> String:
 				Config.stall_sheep, Config.sheep_arrive]
 		"quarry": return "Nur direkt an der Mauer: Stein"
 		"tannery": return "%s – Häute aus den Ställen werden Leder: für Kleidung (Stimmung) und die Schmiede" % Building.recipe_text(kind)
-		"church": return "Große Kirche (braucht eine ganze Wabe): Stimmung +%d für alle, Trauer vergeht schneller" % int(Config.church_mood)
+		"church": return "Großes Kloster: Stimmung +%d für alle, Trauer vergeht schneller. Bewahrt Reliquien auf, die der Held draußen findet" % int(Config.church_mood)
 		"orchard": return "1 Obstbauer: Obst (noch eine Sorte Essen, verdirbt langsam)"
 		"festground": return "Maibaum und Tische: hier feiert das Dorf das Dorffest (im Lager-Menü ansetzen)"
 		"herbgarden": return "1 Kräuterfrau: Heilkräuter für die Heiler"

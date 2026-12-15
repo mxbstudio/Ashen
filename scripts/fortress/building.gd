@@ -74,7 +74,7 @@ const NAMES := {"farm": "Farm", "garden": "Hausgarten", "house": "Wohnhäuser",
 		"mushroom": "Pilzkeller", "workshop": "Werkstatt", "carts": "Karrenschuppen", "tavern": "Wirtshaus",
 		"bakery": "Bäckerei", "brewery": "Brauerei", "sawmill": "Zimmerei", "charcoal": "Köhlerei", "mine": "Eisenmine",
 		"smelter": "Rennofen", "smithy": "Schmiede",
-		"quarry": "Steinbruch", "tannery": "Gerberei", "church": "Kirche",
+		"quarry": "Steinbruch", "tannery": "Gerberei", "church": "Kloster",
 		"gatework": "Torverstärkung",
 		"orchard": "Obstgarten", "festground": "Festplatz",
 		"herbgarden": "Kräutergarten",
@@ -859,7 +859,8 @@ func description(l := 1) -> String:
 				int(Config.feast_mood), str(Config.feast_days)]
 		"sheepfold": return "Platz für %d Schafe – je Schaf %.1f Stoff am Tag (aus der Wolle); überzählige werden geschlachtet" % [
 				stall_room(l), Config.wool_per_sheep]
-		"church": return "Stimmung +%d für alle, Trauer vergeht doppelt so schnell" % int(Config.church_mood + 2.0 * (l - 1))
+		"church": return "Stimmung +%d für alle, Trauer vergeht doppelt so schnell; bewahrt Reliquien auf (je Reliquie: Wahnsinn −%d jeden Morgen, Stimmung +%d)" % [
+				int(Config.church_mood + 2.0 * (l - 1)), int(Config.relic_madness), int(Config.relic_mood)]
 		"school": return "Neue Reichweiten-Formen für deine Angriffe kaufen (%d Formen) und Formen verstärken" % \
 				SkillData.FORMS.values().filter(func(v): return v.size() > 3 and v[3] <= l).size()
 		"mine": return "%s, je 1 Eisenerz alle %d s (aus dem Fels unter der Mauer)" % [_places(l), int(Config.mine_seconds)]
@@ -2066,7 +2067,7 @@ func _advance(dt: float) -> Dictionary:
 ## Werkstatt (Etappe 8): nach Rezept herstellen – Zutaten aus dem Vorrat am Gebäude, Ware in den Abhol-Puffer.
 func _craft(amount: float, rr := {}) -> int:
 	var r: Dictionary = rr if not rr.is_empty() else my_recipe()
-	var secs: float = maxf(r["secs"], 1.0)
+	var secs: float = maxf(r["secs"] / (1.3 if kind == "quarry" and get_parent().has_tech("stonecraft") else 1.0), 1.0)
 	var o: String = r["out"]
 	var made := 0
 	_timer += amount
@@ -2280,7 +2281,8 @@ func _field_work(amount: float) -> int:
 			_timer -= Config.field_harvest_seconds
 			cell_state[ripe] = 0
 			cell_t[ripe] = 0.0
-			output["getreide"] = output.get("getreide", 0.0) + Config.field_yield + _bonus(Config.field_yield)
+			var y: int = Config.field_yield + (1 if get_parent().has_tech("heavy_plough") else 0)   # Technik schwerer Pflug
+			output["getreide"] = output.get("getreide", 0.0) + y + _bonus(y)
 			made += 1
 		elif bare >= 0:
 			var sow: float = Config.field_sow_seconds

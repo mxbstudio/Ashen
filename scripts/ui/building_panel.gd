@@ -113,6 +113,7 @@ func _rebuild() -> void:
 		"school": _school()
 	if b.is_stall():
 		_animals()
+	_techs()
 	_workers()
 	_limit()
 	_footer()
@@ -301,6 +302,28 @@ func _animals() -> void:
 				fortress.SEARCH_NAMES[b.kind], roundi(fortress.search_chance() * 100), "" if why == "" else "\n" + why], Color(0.6, 0.9, 0.6), 19, Vector2(0, 84))
 		btn.disabled = why != ""
 		btn.pressed.connect(func(): fortress.send_search(b.kind); _rebuild())
+		_box.add_child(btn)
+
+
+# --- Techniken (59. Chat, Vorbild Age of Empires 2) -------------------------------------------------------------
+
+func _techs() -> void:
+	var ids: Array = fortress.TECHS.keys().filter(func(id): return fortress.TECHS[id][1] == b.kind)
+	if ids.is_empty():
+		return
+	_box.add_child(_section("Techniken"))
+	for id in ids:
+		var t: Array = fortress.TECHS[id]
+		if fortress.has_tech(id):
+			_box.add_child(_text("✓ %s – %s" % [t[0], t[4]], 20, Color(0.62, 0.9, 0.62)))
+			continue
+		var why: String = fortress.tech_blocker(id, b)
+		var cost: Array = t[3].keys().map(func(g): return "%d %s" % [t[3][g], Goods.name_of(g)])
+		var btn := UiStyle.button("%s: %s\n%s%s" % [t[0], t[4], ", ".join(cost), "" if why == "" else " (" + why + ")"],
+				Color(0.85, 0.75, 0.5), 19, Vector2(0, 70))
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.disabled = why != ""
+		btn.pressed.connect(func(): fortress.buy_tech(id, b); Sfx.play("pickup"); _rebuild())
 		_box.add_child(btn)
 
 

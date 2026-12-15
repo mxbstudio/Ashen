@@ -65,7 +65,7 @@ func morning(day: int) -> void:
 	var sg := get_tree().get_first_node_in_group("siege")
 	if day < next_day or (sg and sg.get("active")):
 		return
-	next_day = day + Config.trader_every
+	next_day = day + _every()
 	_make_offers()
 	if offers.is_empty():
 		return
@@ -77,7 +77,16 @@ func morning(day: int) -> void:
 func evening() -> void:
 	if here:
 		_show(false)
-		fortress.message.emit("Der Händler zieht weiter – in %d Tagen kommt er wieder" % Config.trader_every)
+		fortress.message.emit("Der Händler zieht weiter – in %d Tagen kommt er wieder" % _every())
+
+
+## Markt (Technik im Vorratslager): kommt öfter, mehr Angebote, besserer Kurs.
+func _every() -> int:
+	return Config.trader_every - (1 if fortress.has_tech("market") else 0)
+
+
+func _markup() -> float:
+	return Config.trader_markup - (0.25 if fortress.has_tech("market") else 0.0)
 
 
 func _show(on: bool) -> void:
@@ -105,7 +114,7 @@ func _make_offers() -> void:
 	want.sort_custom(func(a, b): return fortress.amount(a) * VALUE[a] < fortress.amount(b) * VALUE[b])
 	want = want.slice(0, 7)
 	want.shuffle()
-	for i in Config.trader_offers:
+	for i in Config.trader_offers + (1 if fortress.has_tech("market") else 0):
 		var g: String = give[i % mini(give.size(), 2)]
 		var t := ""
 		for w in want:
@@ -115,7 +124,7 @@ func _make_offers() -> void:
 		if t == "":
 			break
 		var tn := maxi(1, roundi(Config.trader_deal / VALUE[t]))
-		offers.append({"give": g, "gn": ceili(tn * VALUE[t] * Config.trader_markup / VALUE[g]), "get": t, "tn": tn,
+		offers.append({"give": g, "gn": ceili(tn * VALUE[t] * _markup() / VALUE[g]), "get": t, "tn": tn,
 				"left": Config.trader_repeats})
 	if _rng.randf() < Config.trader_animal_chance:
 		var stalls := []
@@ -124,7 +133,7 @@ func _make_offers() -> void:
 				stalls.append(b.kind)
 		if not stalls.is_empty():
 			var sp: String = ANIMAL[stalls[_rng.randi_range(0, stalls.size() - 1)]]
-			offers.append({"give": give[0], "gn": ceili(Config.trader_animal_worth * Config.trader_markup / VALUE[give[0]]),
+			offers.append({"give": give[0], "gn": ceili(Config.trader_animal_worth * _markup() / VALUE[give[0]]),
 					"get": "tier:" + sp, "tn": 1, "left": 1})
 
 

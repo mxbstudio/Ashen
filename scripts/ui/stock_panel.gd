@@ -100,7 +100,7 @@ func _rebuild() -> void:
 		mood.append("gut gekleidet: %s" % " und ".join((["Stoff"] if fortress.clothed["stoff"] else [])
 				+ (["Leder"] if fortress.clothed["leder"] else [])))
 	if fortress.church_mood() > 0.0:
-		mood.append("Kirche +%d" % roundi(fortress.church_mood()))
+		mood.append("Kloster +%d" % roundi(fortress.church_mood()))
 	if fortress.feast_t > 0.0:
 		mood.append("Dorffest +%d (noch %.1f Tage)" % [int(Config.feast_mood), fortress.feast_t / Config.day_length])
 	_box.add_child(UiStyle.label(" · ".join(mood), 22, Color(1.0, 0.9, 0.7, 0.85)))
