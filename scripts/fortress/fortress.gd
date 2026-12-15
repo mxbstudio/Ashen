@@ -1193,6 +1193,25 @@ func residents_outside() -> int:
 	return n
 
 
+## 57. Chat (Gebäude-Menü, Wunsch Max): Knopf „Abholen“ – was am Gebäude wartet, kommt sofort ins Lager, soweit dort
+## Platz ist (ein Träger, der schon unterwegs ist, findet dann nichts mehr und sucht sich etwas anderes). Gut -> Menge.
+func collect_from(b: Node3D) -> Dictionary:
+	var got := {}
+	for g in b.output:
+		var n := int(minf(b.output[g], room_for(g)))
+		if n > 0:
+			b.output[g] -= n
+			add_good(g, n)
+			got[g] = n
+	if not got.is_empty():
+		b.update_label()
+		var parts := []
+		for g in got:
+			parts.append("%d %s" % [got[g], Goods.name_of(g)])
+		message.emit("Abgeholt: %s" % ", ".join(parts))
+	return got
+
+
 ## Ladung (Trage des Hüters oder eines Bewohners) abgeben. Was über die Lagergrenze geht, bleibt in der Trage.
 func deposit(carry: Dictionary) -> Dictionary:
 	var gave := {"wood": 0, "food": 0, "stone": 0}
