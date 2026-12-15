@@ -10,7 +10,7 @@ const SmallTorch := preload("res://scripts/zones/small_torch.gd")
 const FirePit := preload("res://scripts/zones/fire_pit.gd")
 const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mit Namen)
 ## Gestrichene Gebäudearten: 37. Chat Wehrgang, 39. Chat Wachturm im Dorf, Fischteich, Erzgrube (Max)
-const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit", "palisade"]   # 55. Chat: Palisaden gestrichen
+const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit", "palisade", "tavern", "scrapyard", "mushroom", "garden"]   # 55. Chat: Palisaden gestrichen
 const LAYOUT := 35                  # 34. Chat: Dorf in Waben (35 = Feuer mit Festring) – ältere Stände passen nicht mehr (Neustart)
 var old_layout := false             # read() hat einen Stand vor den Waben gefunden
 
@@ -134,8 +134,6 @@ func _collect() -> Dictionary:
 			"arrow_piles": get_tree().get_nodes_in_group("arrow_piles").filter(func(p): return not p.is_queued_for_deletion()).map(
 					func(p): return [p.global_position.x, p.global_position.z, p.output.get("pfeile", 0.0)]),
 		},
-		"rune_pickups": get_tree().get_nodes_in_group("rune_pickups").filter(func(rp): return not rp.is_queued_for_deletion()).map(
-				func(rp): return [rp.rune_id, rp.global_position.x, rp.global_position.z]),
 		"depots": get_tree().get_nodes_in_group("depots").filter(func(dp): return dp.zone_id != "").map(
 				func(dp): return [dp.zone_id, dp.stock]),
 		"event_t": get_tree().get_first_node_in_group("events").time_left,
@@ -263,11 +261,6 @@ func _apply_world(d: Dictionary) -> void:
 		t.built = true
 		t.fuel = float(e[2])
 		t._update_visuals()
-	for rp in get_tree().get_nodes_in_group("rune_pickups"):
-		rp.queue_free()
-	for e in d.get("rune_pickups", []):
-		if e is Array and e.size() >= 3 and RuneData.DEFS.has(str(e[0])):
-			RuneDrops.spawn_pickup(get_tree().current_scene, str(e[0]), Vector3(float(e[1]), 0, float(e[2])))
 	for e in d.get("depots", []):
 		for dp in get_tree().get_nodes_in_group("depots"):
 			if dp.zone_id != "" and dp.zone_id == str(e[0]):

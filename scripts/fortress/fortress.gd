@@ -1412,7 +1412,7 @@ const STREETS := [[Vector2(0, -10.5), Vector2(0, 26)], [Vector2(-64, 26), Vector
 		[Vector2(-32, 26), Vector2(-32, 74)], [Vector2(32, 26), Vector2(32, 74)]]
 ## Viertel (60. Chat, nur als Anzeige beim Setzen): Name, Fläche [x0, z0, x1, z1], Lage in Worten, Gebäudearten.
 const DISTRICTS := [
-	["Wohnen", [-64, -10.5, 0, 26], "westlich der Hauptstraße", ["house", "kitchen", "tavern", "infirmary", "festground"]],
+	["Wohnen", [-64, -10.5, 0, 26], "westlich der Hauptstraße", ["house", "kitchen", "infirmary", "festground"]],
 	["Handwerk", [0, -10.5, 40, 26], "östlich der Hauptstraße", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
 			"sawmill", "charcoal", "smelter", "smithy", "tannery", "guardhouse", "school", "storehouse", "carts"]],
 	["Höfe", [-32, 26, 40, 74], "südlich der Querstraße", ["farm", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
@@ -1556,7 +1556,7 @@ func _update_solid() -> void:
 	_solid.clear()
 	var m := 0.3                     # so viel Abstand halten sie zur Wand
 	for b in buildings:
-		if not b.built or b.kind == "garden" or b.kind == "festground":
+		if not b.built or b.kind == "festground":
 			continue   # darüber kann man laufen
 		var fp: Vector2 = b.footprint() / 2.0
 		if b.kind == "outpost":
@@ -2145,10 +2145,10 @@ func _assign_jobs() -> void:
 		if r.is_free() and not _in_building(r):
 			free.append(r)
 	free.sort_custom(func(a, b): return (a.state == 0 and not a.auto_job) and not (b.state == 0 and not b.auto_job))
-	for kind in ["kitchen", "bakery", "farm", "cattle", "henhouse", "pigsty", "garden", "woodcutter",
+	for kind in ["kitchen", "bakery", "farm", "cattle", "henhouse", "pigsty", "woodcutter",
 			"gatherer", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"sheepfold", "quarry", "tannery",
-			"orchard", "herbgarden", "mushroom", "scrapyard", "workshop", "carts", "guardhouse", "infirmary", "outpost",
+			"orchard", "herbgarden", "workshop", "carts", "guardhouse", "infirmary", "outpost",
 			"cemetery", "fisherhut"]:
 		for b in buildings:
 			if b.kind != kind:
@@ -3198,7 +3198,7 @@ func tavern_level() -> int:
 	for b in buildings:
 		if b.is_inn():
 			return b.inn_level()
-	return _level_of("tavern")
+	return 0
 
 
 ## Wo isst man? Im Wirtshaus, sonst am Lager (Vorratslager, ohne das am Feuer). {"pos", "tavern": Stufe}
@@ -3210,9 +3210,9 @@ func eat_place(r: Node3D = null) -> Dictionary:
 			if i >= 0:
 				return {"pos": b.seats[i][0], "tavern": b.inn_level(), "seat": b, "face": b.seats[i][1],
 						"mood": b.helper("mood")}
-		if (b.kind == "tavern" and b.built) or b.is_inn():
+		if b.is_inn():
 			return {"pos": b.work_spot() + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8)),
-					"tavern": b.inn_level() if b.is_inn() else b.level, "mood": b.helper("mood")}
+					"tavern": b.inn_level(), "mood": b.helper("mood")}
 	for b in buildings:
 		if b.kind == "storehouse" and b.built:
 			return {"pos": b.work_spot() + Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6)), "tavern": 0}

@@ -2,12 +2,8 @@
 ## - Rottenführer (kleiner Boss): Config.loot_mini_chance (25 %) · Nacht-Bosse und Hauptmann: Config.loot_boss_chance (50 %)
 ## - Treffer: entweder ein noch nicht gefundener Talisman oder eine Rune (Rottenführer mittel, große Bosse selten)
 ## - normale Gegner und Verlorene lassen nichts fallen
-## Runen am Boden (rune_pickup.gd) gibt es weiter für alte Spielstände; spawn_pickup bleibt dafür.
 class_name RuneDrops
 extends RefCounted
-
-const PickupScript := preload("res://scripts/rune_pickup.gd")
-
 
 static func on_enemy_died(e: Node3D) -> void:
 	if not e.is_in_group("boss"):
@@ -25,12 +21,3 @@ static func on_enemy_died(e: Node3D) -> void:
 		pl.find_talisman(from)
 	else:
 		pl.add_rune(RuneData.random_of_tier(2 if mini > 0 else 3), from)
-
-
-static func spawn_pickup(parent: Node, id: String, pos: Vector3) -> Node3D:
-	var p := Node3D.new()
-	p.set_script(PickupScript)
-	p.rune_id = id
-	parent.add_child(p)
-	p.global_position = Vector3(pos.x, 0.0, pos.z)
-	return p

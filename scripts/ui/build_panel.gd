@@ -303,7 +303,6 @@ func _desc(kind: String) -> String:
 		"farm": return "Hof in einer ganzen Wabe, ringsum Felder als Keile: Stufe 1 = 2, jede Stufe 2 mehr (bis 6). Bauern säen und ernten – %d Getreide je Beet, direkt vom Hof ins Lager" % Config.field_yield
 		"house": return "Wohnwabe: Brunnen und 2 Häuser für je %d Bewohner – jede Stufe ein Haus mehr (bis 6), ab Stufe %d Fachwerk (Stimmung +%d). Braucht eine ganze Wabe" % [
 				Config.hut_places, Config.house_fine_level, int(Config.timber_mood)]
-		"garden": return "1 Arbeitsplatz: Gemüse (ohne Saatgut)"
 		"cattle": return "Für Ochsen und Kühe (%d Plätze), 1 Melker: Milch; überzählige Rinder geben Fleisch und Häute" % Config.stall_cattle
 		"pigsty": return "Für Schweine (%d Plätze), 1 Hirte: vermehren sich; überzählige geben Fleisch und Häute" % Config.stall_pigs
 		"henhouse": return "Für Hühner (%d Plätze), 1 Hühnermagd: Eier" % Config.stall_hens
@@ -331,10 +330,7 @@ func _desc(kind: String) -> String:
 		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"gatherer": return "2 Sammler: sammeln Pilze bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"storehouse": return "+%d Platz für Holz, Nahrung und Stein" % Config.storehouse_bonus
-		"scrapyard": return "1 Arbeitsplatz: Holz aus Trümmern"
-		"mushroom": return "1 Arbeitsplatz: Pilze"
 		"workshop": return "1 Arbeitsplatz: Bögen (braucht Holz)"
-		"tavern": return "Bewohner essen hier besser"
 		"carts": return "1 Karrenfahrer: fährt große Ladungen (bis %d) – Ernte, Baumaterial. Mit Ochsen schneller" % Config.cart_capacity
 		"outpost": return "Draußen vor der Mauer (mit Abstand zueinander): bis zu %d Turmwachen schießen in der Arbeitszeit von oben, die Fackel hält Kriecher fern. Material wird hinausgetragen" % Config.outpost_guards
 		"fisherhut": return "Draußen am Bach (Ostrand): %d Fischer fangen bei Tag Fisch – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.fisherhut_places

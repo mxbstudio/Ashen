@@ -271,9 +271,6 @@ func _update_cold(focus: Vector3) -> void:
 		for b in get_tree().get_nodes_in_group("buildings"):
 			if b.get("kind") == "church" and b.built:
 				list.append([b.global_position, 7.0, Color(0.45, 0.6, 1.0), 0.55 + 0.05 * sin(t * 0.7)])
-		for rp in get_tree().get_nodes_in_group("rune_pickups"):
-			var col: Color = RuneData.TIER_COLORS[RuneData.tier(rp.rune_id)]
-			list.append([rp.global_position, 1.8, col, 0.45 + 0.1 * sin(t * 2.6)])
 		var keep := []
 		for f in Lights.cold_flashes:
 			var left: float = f[3] - t

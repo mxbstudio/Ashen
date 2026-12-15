@@ -7,7 +7,6 @@ extends Control
 
 @export var touch_controls: Control
 
-const PerfTest := preload("res://scripts/perf_test.gd")
 const SoundPanel := preload("res://scripts/ui/sound_panel.gd")
 
 ## [Anzeigename, Wert in Config (oder "sfx"), Minimum, Maximum, Schritt, Hinweis]
@@ -125,19 +124,6 @@ func _ready() -> void:
 	_box.add_child(show)
 	_changes_label = UiStyle.label("", 22, Color(0.8, 0.9, 1.0))
 	_box.add_child(_changes_label)
-	_box.add_child(UiStyle.label("Leistungstest (Die Mauer)", 30, Color(1, 0.75, 0.4)))
-	_box.add_child(UiStyle.label("So viele Träger laufen im Lager hin und her. Nach 13 s steht das Ergebnis oben links – bitte an Claude schicken.", 20, Color(1, 1, 1, 0.6)))
-	var perf_row := HBoxContainer.new()
-	perf_row.add_theme_constant_override("separation", 8)
-	for n in [40, 80, 120]:
-		var b := UiStyle.button("%d Träger" % n, Color(0.9, 0.8, 0.5), 24, Vector2(0, 80))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(_start_perf.bind(n))
-		perf_row.add_child(b)
-	_box.add_child(perf_row)
-	var perf_stop := UiStyle.button("Leistungstest beenden", Color(0.7, 0.7, 0.7), 24, Vector2(0, 70))
-	perf_stop.pressed.connect(_stop_perf)
-	_box.add_child(perf_stop)
 	var reset := UiStyle.button("Alles auf Standard", Color(0.7, 0.7, 0.7), 24, Vector2(0, 80))
 	reset.pressed.connect(_reset_all)
 	_box.add_child(reset)
@@ -263,21 +249,6 @@ func _show_changes() -> void:
 	DisplayServer.clipboard_set("Aschen Werte:\n" + text)
 	if not lines.is_empty():
 		_changes_label.text += "\n(in die Zwischenablage kopiert)"
-
-
-func _start_perf(n: int) -> void:
-	PerfTest.stop_all(get_tree())
-	var t := Node3D.new()
-	t.set_script(PerfTest)
-	t.count = n
-	get_tree().current_scene.add_child(t)
-	close()
-
-
-func _stop_perf() -> void:
-	PerfTest.stop_all(get_tree())
-	DebugOverlay._watched.erase("Leistungstest")
-	close()
 
 
 func _reset_all() -> void:
