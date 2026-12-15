@@ -1,6 +1,6 @@
 ## Reliquien (59. Chat, Wunsch Max, Vorbild Age of Empires 2): liegen verstreut draußen vor der Mauer und leuchten
-## schwach golden. Der Held hebt sie im Vorbeigehen auf und bringt sie ins Kloster (die frühere Kirche): sobald er damit
-## im Dorf ist und ein Kloster steht, kommen sie dorthin. Jede Reliquie im Kloster senkt jeden Morgen den Wahnsinn
+## schwach golden. Der Held hebt sie im Vorbeigehen auf (sie schwebt dann leuchtend über ihm) und bringt sie ins Kloster
+## (die frühere Kirche): geht er damit ans Kloster, kommt sie hinein. Stand im Gebäude-Menü des Klosters. Jede Reliquie im Kloster senkt jeden Morgen den Wahnsinn
 ## (Config.relic_madness) und hebt die Stimmung aller (Config.relic_mood, in fortress.church_mood).
 extends Node3D
 
@@ -12,6 +12,7 @@ var lying := []                    # Indizes in SPOTS, die noch draußen liegen
 var carried := 0                   # trägt der Held gerade
 var kept := 0                      # im Kloster
 var _items := {}                   # Index -> Knoten
+var _held: Node3D                  # leuchtet über dem Helden, solange er eine trägt
 
 
 func _ready() -> void:
@@ -25,25 +26,7 @@ func _rebuild() -> void:
 		_items[k].queue_free()
 	_items.clear()
 	for i in lying:
-		var n := Node3D.new()
-		var m := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.35, 0.5, 0.25)
-		m.mesh = bm
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.95, 0.78, 0.35)
-		mat.emission_enabled = true
-		mat.emission = Color(1.0, 0.8, 0.4)
-		mat.emission_energy_multiplier = 1.5
-		m.material_override = mat
-		m.position.y = 0.3
-		n.add_child(m)
-		var l := OmniLight3D.new()
-		l.light_color = Color(1.0, 0.82, 0.45)
-		l.omni_range = 4.0
-		l.light_energy = 1.2
-		l.position.y = 1.0
-		n.add_child(l)
+		var n := _relic()
 		var t := Label3D.new()
 		t.text = "Reliquie"
 		t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -54,6 +37,30 @@ func _rebuild() -> void:
 		add_child(n)
 		n.global_position = SPOTS[i]
 		_items[i] = n
+
+
+## Kästchen mit goldenem Schein.
+func _relic() -> Node3D:
+	var n := Node3D.new()
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.35, 0.5, 0.25)
+	m.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.95, 0.78, 0.35)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.8, 0.4)
+	mat.emission_energy_multiplier = 1.5
+	m.material_override = mat
+	m.position.y = 0.3
+	n.add_child(m)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.82, 0.45)
+	l.omni_range = 4.0
+	l.light_energy = 1.2
+	l.position.y = 1.0
+	n.add_child(l)
+	return n
 
 
 func _process(_delta: float) -> void:
@@ -69,11 +76,27 @@ func _process(_delta: float) -> void:
 			Sfx.play("pickup")
 			fortress.message.emit("Eine Reliquie! Bring sie ins Kloster" if fortress._has_built("church")
 					else "Eine Reliquie! Baue ein Kloster, um sie aufzubewahren")
-	if carried > 0 and p.global_position.z > -9.0 and fortress._has_built("church"):
+	if _held == null:
+		_held = _relic()
+		_held.scale = Vector3.ONE * 0.6
+		_held.position = Vector3(0, 2.3, 0)
+		p.add_child(_held)
+	_held.visible = carried > 0
+	if carried > 0 and monastery_near(p.global_position):
 		kept += carried
 		carried = 0
+		Sfx.play("pickup")
 		fortress.message.emit("Reliquie im Kloster (%d von %d): jeden Morgen Wahnsinn −%d, Stimmung +%d für alle" % [
 				kept, SPOTS.size(), int(Config.relic_madness * kept), int(Config.relic_mood * kept)])
+
+
+## Steht ein fertiges Kloster nah genug (Config.relic_deliver)?
+func monastery_near(pos: Vector3) -> bool:
+	for b in fortress.buildings:
+		if b.kind == "church" and b.built and Vector2(b.global_position.x - pos.x, b.global_position.z - pos.z).length() \
+				< Config.relic_deliver:
+			return true
+	return false
 
 
 ## Morgens (fortress._clock_step).

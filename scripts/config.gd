@@ -615,6 +615,7 @@ var trader_animal_chance := 0.35   # so oft hat er ein Tier für einen Stall mit
 var trader_animal_worth := 15.0
 var bell_house_reach := 4.0       # Sturmglocke: so nah am Haus zählt ein Bewohner als drinnen
 var relic_pickup := 2.5            # Reliquie: so nah muss der Held kommen
+var relic_deliver := 8.0           # … und so nah ans Kloster, um sie abzugeben
 var relic_madness := 3.0           # je Reliquie im Kloster: jeden Morgen so viel weniger Wahnsinn
 var relic_mood := 1.0              # … und so viel Stimmung für alle
 var fire_arrow_dps := 3.0          # Technik Brandpfeile: Brand je s (so lange wie der Glutwurf)

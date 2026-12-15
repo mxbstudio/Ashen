@@ -111,6 +111,7 @@ func _rebuild() -> void:
 		"house": _dwellers()
 		"cemetery": _graves()
 		"school": _school()
+		"church": _relics()
 	if b.is_stall():
 		_animals()
 	_techs()
@@ -303,6 +304,16 @@ func _animals() -> void:
 		btn.disabled = why != ""
 		btn.pressed.connect(func(): fortress.send_search(b.kind); _rebuild())
 		_box.add_child(btn)
+
+
+## Kloster: Reliquien (59. Chat).
+func _relics() -> void:
+	var r: Node3D = fortress.relics
+	_box.add_child(_section("Reliquien %d von %d" % [r.kept, r.SPOTS.size()]))
+	_box.add_child(_text("Jeden Morgen Wahnsinn −%d, Stimmung +%d für alle" % [int(Config.relic_madness * r.kept),
+			int(Config.relic_mood * r.kept)] if r.kept > 0 else "noch keine", 20, Color(1, 0.85, 0.5)))
+	_box.add_child(_text("Draußen liegen noch %d (leuchten golden). Aufheben im Vorbeigehen, dann hierher bringen.%s" % [
+			r.lying.size(), " Du trägst gerade %d." % r.carried if r.carried > 0 else ""], 18, Color(1, 1, 1, 0.6)))
 
 
 # --- Techniken (59. Chat, Vorbild Age of Empires 2) -------------------------------------------------------------
