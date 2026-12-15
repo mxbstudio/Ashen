@@ -235,6 +235,9 @@ var cost_guardhouse := 10           # Holz
 var cost_guardhouse_stone := 4
 var patrol_per_level := 2           # Plätze je Stufe der Wachstube
 # Heilerstube (27. Chat, Wunsch Max): bildet Bewohner zu Heilern aus; sie laufen mit der Patrouille und heilen
+var cost_school := 14               # Kampfschule: Holz + Stein + Eisen
+var cost_school_stone := 8
+var cost_school_iron := 3
 var cost_infirmary := 10            # Holz
 var cost_infirmary_stone := 4
 var healer_places := 2              # Heiler je Stufe
@@ -589,6 +592,24 @@ var sickle_angle := 150.0          # Grad Öffnungswinkel
 var bow_damage := 9.0
 var bow_range := 14.0              # m
 var form_far_range := 10.0         # m so weit zielt der „Ferne Kreis“ (56. Chat, Reichweiten-Formen)
+# Kampfschule (59. Chat, Wunsch Max): weitere Formen kaufen und Formen verstärken – nur Ware, kein Gold
+var form_boost := 0.2              # verstärkte Form: so viel mehr Schaden
+var school_form_cost := {"eisen": 3, "bretter": 6}    # neue Form kaufen
+var school_boost_cost := {"eisen": 4, "stein": 6}     # Form verstärken (einmal je Form)
+var trail_time := 3.0              # Spur: Waben der letzten so vielen s
+var chain_jumps := 3               # Sprungkette: so viele Treffer
+var chain_reach := 4.5             # m so weit springt sie zum nächsten Gegner
+var chain_falloff := 0.8           # je Sprung so viel vom Schaden
+var wall_knockback := 10.0         # Querriegel stößt zurück
+# Händler (59. Chat, Wunsch Max): Ware gegen Ware, kommt morgens an den Lagerplatz, geht zum Feierabend
+var trader_first_day := 3          # erster Besuch an diesem Tag
+var trader_every := 3              # dann alle so viele Tage
+var trader_offers := 3             # so viele Tauschangebote
+var trader_deal := 12.0            # Wert, den ein Angebot bringt (Holz = 1)
+var trader_markup := 1.5           # so viel mehr gibt man, als man bekommt
+var trader_repeats := 3            # jedes Angebot so oft
+var trader_animal_chance := 0.35   # so oft hat er ein Tier für einen Stall mit freiem Platz
+var trader_animal_worth := 15.0
 var arrow_speed := 24.0            # m/s
 var ember_damage := 6.0            # Glutwurf: Aufprall
 var ember_burn_dps := 4.0          # Glutwurf: Brandschaden pro Sekunde

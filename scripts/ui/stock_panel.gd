@@ -75,6 +75,7 @@ func _rebuild() -> void:
 	for c in _box.get_children():
 		c.queue_free()
 	_box.add_child(UiStyle.label("Lager", 40, Color(1, 0.85, 0.5)))
+	_trader()
 	for g in Goods.GROUPS:
 		var rows := []
 		for id in Goods.in_group(g):
@@ -121,6 +122,24 @@ func _rebuild() -> void:
 	_box.add_child(UiStyle.label("Gegessen wird zuerst, was schnell verdirbt – Getreide zuletzt. Fleisch, Milch, Fisch und Obst verderben langsam. "
 			+ "Ohne Werkzeug geht jede Arbeit nur halb so schnell.", 20, Color(1, 1, 1, 0.55)))
 	UiStyle.pass_touch(_box)
+
+
+## Händler (59. Chat): solange er am Lagerplatz steht, oben im Lager seine Angebote.
+func _trader() -> void:
+	var t: Node3D = fortress.trader
+	if not t.here:
+		return
+	var h := UiStyle.label("Händler am Lagerplatz (bis Feierabend)", 30, Color(0.95, 0.8, 0.45))
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_box.add_child(h)
+	for i in t.offers.size():
+		var o: Dictionary = t.offers[i]
+		var why: String = t.blocker(o)
+		var btn := UiStyle.button("%s%s" % [t.offer_text(o), ("   (noch %d×)" % o["left"]) if why == "" else "\n" + why],
+				Color(0.95, 0.8, 0.45), 22, Vector2(0, 66))
+		btn.disabled = why != ""
+		btn.pressed.connect(func(): t.trade(i); _rebuild())
+		_box.add_child(btn)
 
 
 ## Tiere (Etappe 7): wie viele, wie viele im Stall. Schlachten und Tiere suchen: im Gebäude-Menü des Stalls (57. Chat).

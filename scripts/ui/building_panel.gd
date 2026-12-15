@@ -109,6 +109,7 @@ func _rebuild() -> void:
 		"festground": _feast()
 		"house": _dwellers()
 		"cemetery": _graves()
+		"school": _school()
 	if b.is_stall():
 		_animals()
 	_workers()
@@ -267,6 +268,53 @@ func _animals() -> void:
 		btn.disabled = why != ""
 		btn.pressed.connect(func(): fortress.send_search(b.kind); _rebuild())
 		_box.add_child(btn)
+
+
+# --- Kampfschule (59. Chat) --------------------------------------------------------------------------------------
+
+## Neue Reichweiten-Formen kaufen (je Stufe zwei mehr) und Formen verstärken – bezahlt mit Ware aus dem Lager.
+func _school() -> void:
+	var bar: Node = player.skill_bar
+	_box.add_child(_section("Formen lernen"))
+	_box.add_child(_text("Eine gelernte Form kann jeder Angriff ab Skill-Stufe 2 nutzen (Leisten-Menü, Knopf unter dem Feld).",
+			17, Color(1, 1, 1, 0.5)))
+	for f in SkillData.FORMS:
+		var v: Array = SkillData.FORMS[f]
+		if v.size() < 4:
+			continue
+		var head := "%s (%d %%): %s" % [v[0], roundi(v[1] * 100), SkillData.FORM_DESC[f]]
+		if bar.bought_forms.has(f):
+			_box.add_child(_text("✓ " + head, 20, Color(0.62, 0.9, 0.62)))
+		elif v[3] > b.level:
+			_box.add_child(_text("%s – ab Stufe %d" % [head, v[3]], 19, Color(1, 1, 1, 0.4)))
+		else:
+			_buy(head, Config.school_form_cost, func(): bar.bought_forms.append(f))
+	_box.add_child(_section("Formen verstärken (+%d %% Schaden)" % roundi(Config.form_boost * 100)))
+	for f in ["line", "cone", "ring", "far"] + bar.bought_forms:
+		if bar.boosted_forms.has(f):
+			_box.add_child(_text("✓ %s verstärkt" % SkillData.form_name(f), 20, Color(0.62, 0.9, 0.62)))
+		else:
+			_buy("%s verstärken" % SkillData.form_name(f), Config.school_boost_cost, func(): bar.boosted_forms.append(f))
+
+
+## Knopf „Text · Kosten“; zieht die Ware ab und baut neu auf.
+func _buy(text: String, cost: Dictionary, f: Callable) -> void:
+	var parts := []
+	var ok := true
+	for g in cost:
+		parts.append("%d %s" % [cost[g], Goods.name_of(g)])
+		ok = ok and fortress.amount(g) >= cost[g]
+	var btn := UiStyle.button("%s\n%s%s" % [text, ", ".join(parts), "" if ok else " (zu wenig im Lager)"],
+			Color(0.85, 0.75, 0.5), 19, Vector2(0, 70))
+	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	btn.disabled = not ok
+	btn.pressed.connect(func():
+		for g in cost:
+			fortress.add_good(g, -cost[g])
+		f.call()
+		Sfx.play("pickup")
+		_rebuild())
+	_box.add_child(btn)
 
 
 # --- Festplatz, Wohnhäuser, Friedhof ----------------------------------------------------------------------------

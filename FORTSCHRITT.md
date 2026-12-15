@@ -1,5 +1,18 @@
 # Aschen – Fortschritt
 
+**59. Chat (15.12.): Händler und Kampfschule** (Max: „mach beides“; **kein Gold** – Max wählte Ware gegen Ware).
+**Händler** (`fortress/trader.gd`): kommt ab Tag `Config.trader_first_day` 3 alle `trader_every` 3 Tage morgens mit Karren
+neben den Lagerplatz, geht zum Feierabend, nicht bei laufender Belagerung. 3 Angebote: nimmt, wovon (nach Wert `VALUE`)
+am meisten im Lager liegt, bringt Knappes; Kurs `trader_markup` 1,5, je Angebot 3×; mit 35 % ein Tier für einen Stall mit
+freiem Platz. Tauschen oben im Lager-Menü, Ware sofort im Lager; im Spielstand (`trader`).
+**Kampfschule** (`school`, nach der Wachstube, kein Arbeiter, Bild vorerst = Wachstube): kauft neue Reichweiten-Formen
+(`SkillData.FORMS` mit 4. Zahl = nötige Stufe): Stufe 1 Stern (6 Strahlen à 2 Waben, 75 %), Außenring (nur 2. Ring, 85 %),
+Stufe 2 Querriegel (5 Waben quer, stößt zurück, 70 %), Spur (Waben der letzten 3 s Weg, 60 %), Stufe 3 Sprungkette
+(3 Treffer, je Sprung ×0,8, 65 %), Wandernder Kreis (rollt 3 Waben vor, 55 %). Gekauft = für alle Angriffe wählbar
+(`SkillData.forms_for`, `skill_bar.bought_forms`). Formen verstärken: +20 % Schaden auch in der Grundform
+(`skill_bar.boosted_forms`). Kosten `Config.school_form_cost` 3 Eisen + 6 Bretter, `school_boost_cost` 4 Eisen + 6 Stein.
+Lücken: Werte nicht durchgespielt; Kampfschule braucht noch ein eigenes Midjourney-Bild.
+
 **58. Chat (15.12.): Baumstümpfe blockieren nicht mehr.** Jeder Baum hatte einen festen Kollisions-Zylinder, der nie
 verschwand – auch nach dem Fällen und Ausrupfen lief man gegen Unsichtbares. Jetzt halten nur stehende Bäume auf
 (`forest._shapes`, in `_set_visual`); Stümpfe, Setzlinge und leere Plätze sind begehbar. Tiersuche im Test geprüft:

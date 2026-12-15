@@ -30,6 +30,8 @@ var stash: Array[String] = []          # Vorrat: besessene Skills, die nicht in 
 var levels := {"sickle": 1, "bow": 1}  # jeder Skill nur einmal – dafür mit Stufe
 var branches := {}                     # gewählte Abzweigung je Skill: "a" oder "b" (ab Stufe 3)
 var forms := {}                        # 56. Chat: gewählte Reichweiten-Form je Angriff (fehlt = Grundform)
+var bought_forms := []                 # in der Kampfschule gekaufte Formen (gelten für alle Angriffe)
+var boosted_forms := []                # in der Kampfschule verstärkte Formen (+Config.form_boost Schaden)
 
 var round_bonus := 0.0             # Schwur: Schadensbonus für die laufende Runde
 var _oath_pending := 0.0           # Schwur: Bonus für die nächste Runde
@@ -346,7 +348,7 @@ func form_of(id: String) -> String:
 
 ## Nächste erlaubte Form (Knopf im Leisten-Menü).
 func cycle_form(id: String) -> void:
-	var list: Array = SkillData.SKILL_FORMS.get(id, [])
+	var list: Array = SkillData.forms_for(id, bought_forms)
 	if list.size() < 2 or level_of(id) < 2:
 		return
 	forms[id] = list[(list.find(form_of(id)) + 1) % list.size()]

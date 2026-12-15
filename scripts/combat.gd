@@ -14,6 +14,7 @@ const SeedScript := preload("res://scripts/skills/ember_seed.gd")
 const DawnScript := preload("res://scripts/skills/dawn_light.gd")
 
 @onready var player: Node3D = get_parent()
+var _trail := []                   # Form „Spur“: [Zeit, Wabenmitte] der zuletzt betretenen Waben
 var last_target: Node3D = null     # zuletzt getroffener Gegner (Kette: Vorstoß, Fernwelle)
 var _ally_mult := 1.0              # Kette: Reichweite der Segen (Weitruf, Segenskreis)
 
@@ -72,6 +73,10 @@ func skill_range(id: String) -> float:
 		"line": return maxf(_base_range(id), 2.0 * H) + 0.5
 		"cone": return (2 + _bonus_cells(id)) * H + 0.5
 		"ring": return H * 1.5 + 0.5
+		"star", "outer", "trail": return H * 2.5 + 0.5
+		"wall": return H * 1.6 + 0.5
+		"chain": return maxf(_base_range(id), Config.bow_range + player.range_bonus())
+		"roll": return H * 4.0 + 0.5
 	return Config.form_far_range + _bonus_cells(id) * H + player.range_bonus()   # ferner Kreis
 
 
@@ -221,6 +226,8 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 		ctx.merge(tctx)
 		Sfx.play("swing" if id in ["sickle", "bell", "rift", "purge"] else "shoot")
 		var f := form(id)
+		if player.skill_bar.boosted_forms.has(f):
+			rep_mult *= 1.0 + Config.form_boost   # in der Kampfschule verstärkt
 		if f != SkillData.base_form(id):
 			_form_strike(id, f, rep_mult * SkillData.FORMS[f][1], ctx)
 			continue
@@ -674,6 +681,34 @@ func _bonus_cells(id: String) -> int:
 	return 0
 
 
+## Form „Spur“: merkt sich die Waben, über die der Held läuft (nur die letzten Config.trail_time s).
+func _physics_process(_dt: float) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var c := Hex.center(player.global_position)
+	if _trail.is_empty() or _flat_dist(_trail[-1][1], c) > 0.1:
+		_trail.append([now, c])
+	while _trail.size() > 1 and now - _trail[0][0] > Config.trail_time:
+		_trail.pop_front()
+
+
+## Form „Sprungkette“: erster Gegner in Reichweite, dann je der nächste noch nicht getroffene in Sprungweite.
+func _chain_targets(id: String) -> Array:
+	var first := nearest_enemy(skill_range(id))
+	if first == null:
+		return []
+	var out := [first]
+	for i in Config.chain_jumps - 1:
+		var best: Node3D = null
+		for e in enemies():
+			var d := _flat_dist(e.global_position, out[-1].global_position)
+			if not out.has(e) and d <= Config.chain_reach and (best == null or d < _flat_dist(best.global_position, out[-1].global_position)):
+				best = e
+		if best == null:
+			break
+		out.append(best)
+	return out
+
+
 ## Getroffene Waben des Angriffs id in seiner jetzigen Form (auch für die Anzeige beim Ausholen):
 ## {"cells": Wabenmitten, "center": Mitte der Wirkung, "dir": Richtung (auf eine Wabenseite gerastet), "rings": Ringe}.
 func form_area(id: String) -> Dictionary:
@@ -708,6 +743,26 @@ func form_area(id: String) -> Dictionary:
 			if c == null:
 				return {"cells": [], "center": h0, "dir": dir, "rings": 0}
 			center = c
+		"star", "outer", "wall":
+			rings = 2
+		"trail":
+			var cs := []
+			for t in _trail:
+				if not cs.any(func(x): return _flat_dist(x, t[1]) < 0.1):
+					cs.append(t[1])
+			return {"cells": cs, "center": h0, "dir": dir, "rings": 1}
+		"chain":
+			var ts := _chain_targets(id)
+			return {"cells": ts.map(func(e): return Hex.center(e.global_position)), "center": h0 if ts.is_empty()
+					else Hex.center(ts[0].global_position), "dir": dir, "rings": 0, "targets": ts}
+		"roll":
+			var cs := []
+			for k in range(1, 4):
+				var m: Vector3 = h0 + dir * H * k
+				for c in Hex.centers_in(m.x - H, m.z - H, m.x + H, m.z + H):
+					if _flat_dist(c, m) <= H + 0.1 and not cs.any(func(x): return _flat_dist(x, c) < 0.1):
+						cs.append(c)
+			return {"cells": cs, "center": h0 + dir * H * 3, "dir": dir, "rings": 1}
 	var lim := rings * H + 0.1
 	if base and f in ["cone", "ring"]:
 		lim = _base_range(id) - 0.2   # Grundform: so weit, wie der Skill wirklich reicht
@@ -723,6 +778,20 @@ func form_area(id: String) -> Dictionary:
 					cells.append(c)
 			"cone":
 				if d > 0.1 and d <= lim and dir.angle_to(off) <= deg_to_rad(60.5):
+					cells.append(c)
+			"star":   # auf einem der 6 Strahlen
+				for k in 6:
+					var a6 := dir.rotated(Vector3.UP, deg_to_rad(60.0 * k))
+					var al := off.dot(a6)
+					if d <= lim and al > 0.1 and (off - a6 * al).length() < 0.3:
+						cells.append(c)
+						break
+			"outer":
+				if d > H * 1.2 and d <= lim:
+					cells.append(c)
+			"wall":   # die Reihe quer vor dem Helden
+				var along := off.dot(dir)
+				if along > H * 0.4 and along < H * 1.1 and (off - dir * along).length() < H * 1.8:
 					cells.append(c)
 			_:
 				if d <= lim:
@@ -799,16 +868,56 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary) -> void:
 			_plant(spots.slice(0, 6 if f == "ring" else 4), Config.seeds_damage * mult, Config.seeds_radius)
 			return
 	var origin: Vector3 = center if f == "far" else player.global_position
+	if f == "chain":   # von Gegner zu Gegner, jeder Sprung schwächer
+		var from: Vector3 = player.global_position
+		var m := mult
+		for e in area["targets"]:
+			if not is_instance_valid(e) or not e.is_alive():
+				continue
+			var to: Vector3 = e.global_position - from
+			to.y = 0.0
+			_beam(from, to.normalized(), to.length(), Color(col.lightened(0.4), 0.85), 0.25)
+			hit(e, _form_damage(id) * m, ctx)
+			if is_instance_valid(e) and e.is_alive():
+				_form_effect(id, e, from)
+			from = e.global_position
+			m *= Config.chain_falloff
+			await get_tree().create_timer(0.12).timeout
+		return
+	if f == "roll":   # der Kreis rollt Wabe für Wabe nach vorn, jeder Gegner wird einmal getroffen
+		var done := []
+		for k in range(1, 4):
+			var m: Vector3 = Hex.center(player.global_position) + area["dir"] * H * k
+			var fx := MeshInstance3D.new()
+			fx.set_script(WaveScript)
+			player.get_parent().add_child(fx)
+			fx.global_position = m + Vector3(0, 0.3, 0)
+			fx.setup(H * 1.4, true)
+			var disc := cells.filter(func(c): return _flat_dist(c, m) <= H + 0.1)
+			for e in _in_cells(disc, false):
+				if not done.has(e):
+					done.append(e)
+					hit(e, _form_damage(id) * mult, ctx)
+					if is_instance_valid(e) and e.is_alive():
+						_form_effect(id, e, m - area["dir"] * H)
+			await get_tree().create_timer(0.25).timeout
+			if not is_instance_valid(player) or not player.is_alive():
+				return
+		return
 	if f == "far":
 		_rain(cells, col)   # Salve: fällt vom Himmel, trifft beim Aufschlag
 		await get_tree().create_timer(0.35).timeout
 		if not is_instance_valid(player) or not player.is_alive():
 			return
 	_form_fx(f, area, col)
-	for e in _in_cells(cells, f != "far"):
+	for e in _in_cells(cells, f in ["line", "cone", "ring", "star", "wall"]):
 		hit(e, _form_damage(id) * mult, ctx)
 		if is_instance_valid(e) and e.is_alive():
 			_form_effect(id, e, origin)
+			if f == "wall":
+				var away: Vector3 = e.global_position - origin
+				away.y = 0.0
+				e.knockback(away.normalized() * Config.wall_knockback * (0.3 if e.is_in_group("boss") else 1.0))
 
 
 ## Was der Skill mit jedem Getroffenen macht (außer Schaden).
@@ -843,10 +952,21 @@ func _form_fx(f: String, area: Dictionary, col: Color) -> void:
 	match f:
 		"line":
 			_beam(Hex.center(player.global_position), dir, rings * H + 0.6, Color(col.lightened(0.3), 0.8), 0.7)
-		"cone":
+		"star":
+			for k in 6:
+				_beam(Hex.center(player.global_position), dir.rotated(Vector3.UP, deg_to_rad(60.0 * k)), rings * H + 0.6,
+						Color(col.lightened(0.3), 0.8), 0.5)
+		"trail":
+			for c in area["cells"]:
+				var fx := MeshInstance3D.new()
+				fx.set_script(WaveScript)
+				player.get_parent().add_child(fx)
+				fx.global_position = c + Vector3(0, 0.3, 0)
+				fx.setup(H * 0.6, true)
+		"cone", "wall":
 			var fx := MeshInstance3D.new()
 			fx.set_script(SlashScript)
-			fx.setup(rings * H + 0.6, 120.0, true)
+			fx.setup(rings * H + 0.6 if f == "cone" else H * 1.6, 120.0 if f == "cone" else 170.0, true)
 			player.get_parent().add_child(fx)
 			fx.global_position = player.global_position + Vector3(0, 0.7, 0)
 			fx.rotation.y = atan2(dir.x, dir.z)

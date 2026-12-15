@@ -13,6 +13,7 @@ signal message(text: String)
 const ResidentScript := preload("res://scripts/fortress/resident.gd")
 const HutScript := preload("res://scripts/fortress/hut.gd")
 const StockpileScript := preload("res://scripts/fortress/stockpile.gd")
+const TraderScript := preload("res://scripts/fortress/trader.gd")
 const ArrowScript := preload("res://scripts/arrow.gd")
 const ArrowPileScript := preload("res://scripts/fortress/arrow_pile.gd")
 const GearDropScript := preload("res://scripts/fortress/gear_drop.gd")
@@ -30,6 +31,7 @@ const TRAINING_POS := Vector3(-9.5, 0, -7.9)   # Übungsplatz: Randwabe links ne
 var stock := {}
 var tool_wear := 0.0               # angesammelte Abnutzung; bei 1,0 zerbricht ein Werkzeug
 var stockpile: Node3D              # der Lagerplatz (Etappe 3)
+var trader: Node3D                 # der Händler (59. Chat), steht neben dem Lagerplatz, wenn er da ist
 var _transport_t := 0.0
 
 var wood: float:                   # Holz im Feuer/Lager
@@ -174,6 +176,10 @@ func _ready() -> void:
 	stockpile = StockpileScript.new()
 	add_child(stockpile)
 	stockpile.position = STOCKPILE_POS
+	trader = TraderScript.new()
+	trader.fortress = self
+	add_child(trader)
+	trader.position = STOCKPILE_POS + Vector3(2.0, 0, 2.2)
 	_rng.randomize()
 	paths = PathsScript.new()       # Wege im Dorf (34. Chat: auf den Wabenkanten)
 	paths.name = "Paths"
@@ -1371,13 +1377,13 @@ const UNLOCKS := {
 	"smelter": [["mine"], ["charcoal"]],
 	"church": [["sheepfold"]], "festground": [["sheepfold"]],   # brauchen Stoff (Schafstall)
 	"tannery": [["cattle", "pigsty"]],                         # Häute aus den Ställen
-	"smithy": [["smelter"]], "guardhouse": [["smithy"]], "infirmary": [["guardhouse"], ["herbgarden"]],
+	"smithy": [["smelter"]], "guardhouse": [["smithy"]], "school": [["guardhouse"]], "infirmary": [["guardhouse"], ["herbgarden"]],
 }
 ## Reihenfolge im Baumenü: grob wie früher die Stufen (Abschnittstitel, Arten)
 const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer", "storehouse", "carts", "cemetery", "fisherhut", "quarry"]],
 		["Wohnen", ["house"]],
 		["Felder und Vieh", ["farm", "henhouse", "cattle", "pigsty", "sheepfold"]],
-		["Verteidigung", ["outpost", "guardhouse", "infirmary"]],
+		["Verteidigung", ["outpost", "guardhouse", "school", "infirmary"]],
 		["Essen und Trinken", ["bakery", "brewery", "herbgarden"]],
 		["Werkzeug und Bau", ["workshop", "sawmill", "charcoal", "mine", "smelter"]],
 		["Textil und Gemeinschaft", ["tannery", "orchard", "church", "festground"]]]
@@ -1385,7 +1391,7 @@ const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse"
 		"cattle", "pigsty", "henhouse", "sheepfold", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "workshop",
 		"quarry", "tannery", "church", "orchard", "festground", "herbgarden", "cemetery", "guardhouse",
-		"infirmary", "outpost", "fisherhut"]
+		"school", "infirmary", "outpost", "fisherhut"]
 
 
 ## Alle gesperrten Flächen: Natur, Häuser der Wohnwaben, Gebäude und Baustellen (Haupthaus).
@@ -2631,8 +2637,11 @@ func _clock_step(dt: float) -> void:
 			"work":
 				message.emit("Tag %d – es wird hell, an die Arbeit" % day)
 				Sfx.play("rooster", 0.0, 0.05)   # 25. Chat
+				trader.morning(day)
 				get_tree().call_group("save", "morning_save")   # 44. Chat (Max): jeden Morgen nach der Belagerung speichern
-			"free": message.emit("Feierabend – es dämmert")
+			"free":
+				message.emit("Feierabend – es dämmert")
+				trader.evening()
 			"night":
 				message.emit("Nachtruhe – die Dunkelheit wird stärker")
 				_night_births()

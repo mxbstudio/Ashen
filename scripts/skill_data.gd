@@ -176,14 +176,34 @@ static func kind(id: String, form := "") -> String:
 
 ## Reichweiten-Formen (56. Chat, Wunsch Max): die Form sagt, WO ein Angriff trifft, der Skill, WAS passiert.
 ## Angezeigt in den 2-m-Waben am Boden. [Name, Schaden (nur wenn nicht Grundform), Art für die Kette]
+## Ab „star“ (Kampfschule, Wunsch Max): kauft man in der Kampfschule, die 4. Zahl ist deren nötige Stufe. Gekauft steht
+## eine Form jedem Angriff zur Wahl (forms_for).
 const FORMS := {"line": ["Linie", 1.0, "F"], "cone": ["Fächer", 0.8, "N"], "ring": ["Kreis um dich", 0.7, "R"],
-		"far": ["Ferner Kreis", 0.6, "F"]}
+		"far": ["Ferner Kreis", 0.6, "F"],
+		"star": ["Stern", 0.75, "R", 1], "outer": ["Außenring", 0.85, "R", 1], "wall": ["Querriegel", 0.7, "N", 2],
+		"trail": ["Spur", 0.6, "N", 2], "chain": ["Sprungkette", 0.65, "F", 3], "roll": ["Wandernder Kreis", 0.55, "F", 3]}
+const FORM_DESC := {"line": "gerade nach vorn", "cone": "Bogen vor dir, 2 Ringe", "ring": "alle Waben um dich",
+		"far": "Salve auf die dichteste Gruppe",
+		"star": "6 Strahlen à 2 Waben um dich", "outer": "nur der zweite Ring – trifft auf Abstand",
+		"wall": "5 Waben quer vor dir, stößt zurück", "trail": "die Waben, über die du in 3 s gelaufen bist",
+		"chain": "springt von Gegner zu Gegner, 3 Treffer", "roll": "ein Kreis rollt 3 Waben weit nach vorn"}
 ## Formen je Angriff, die erste ist die Grundform (wirkt wie bisher). Die anderen ab Skill-Stufe 2.
 const SKILL_FORMS := {"sickle": ["cone", "ring", "line"], "scythe": ["cone", "ring"], "rift": ["line", "far", "ring"],
 		"bow": ["line", "cone", "ring", "far"], "ember": ["line", "cone", "far"], "lance": ["line", "ring", "far"],
 		"hook": ["line", "cone", "ring"], "bind": ["line", "far"], "seeds": ["line", "ring", "far"],
 		"bell": ["ring", "cone", "far"], "purge": ["ring", "line", "far"], "scream": ["ring", "cone"],
 		"ashstorm": ["ring", "far"]}
+
+
+## Erlaubte Formen eines Angriffs: seine eigenen und die in der Kampfschule gekauften.
+static func forms_for(id: String, bought: Array) -> Array:
+	if not SKILL_FORMS.has(id):
+		return []
+	var out: Array = SKILL_FORMS[id].duplicate()
+	for f in bought:
+		if not out.has(f):
+			out.append(f)
+	return out
 
 
 static func base_form(id: String) -> String:
