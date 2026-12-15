@@ -1094,10 +1094,27 @@ func _update_label() -> void:
 			else (1.4 if kind == "garden" else 3.2))
 
 
-## 30. Chat (Max): Maus über dem Gebäude (nur PC, fortress._hover_step) – dann die Einzelheiten zeigen.
+## 30. Chat (Max): Maus über dem Gebäude (nur PC, fortress._hover_step) – dann Name und Einzelheiten zeigen.
 func set_hover(on: bool) -> void:
-	if _sub:
-		_sub.visible = on
+	_hover_on = on
+	_sync_label()
+
+
+## 60. Chat: Name zeigen (nah am Helden, beim Bauen, Baustelle) – fortress._label_step.
+func show_name(on: bool) -> void:
+	if on != _named:
+		_named = on
+		_sync_label()
+
+
+var _named := true
+var _hover_on := false
+
+
+func _sync_label() -> void:
+	if _label:
+		_label.visible = _named or _hover_on
+		_sub.visible = _hover_on or UiStyle.is_phone()
 
 
 ## Beschriftung über dem Gebäude (Wunsch Max, zwölfter Chat): erste Zeile = Name in Weiß, der Rest kleiner darunter.

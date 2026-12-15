@@ -479,12 +479,29 @@ func _chatter_step(dt: float) -> void:
 func _process(delta: float) -> void:
 	if not UiStyle.is_phone():
 		_hover_step()
+	_label_t -= delta
+	if _label_t <= 0.0:
+		_label_t = 0.25
+		_label_step()
 	if _fire_dead:
 		return
 	_tick += delta
 	if _tick >= 1.0:
 		_tick -= 1.0
 		advance(1.0)
+
+
+## 60. Chat (Max: weniger Schrift): Namen über den Gebäuden nur nah am Helden, beim Bauen, über Baustellen und
+## unter der Maus.
+var _label_t := 0.0
+
+
+func _label_step() -> void:
+	var pl := get_tree().get_first_node_in_group("player") as Node3D
+	for b in buildings:
+		var near: bool = pl != null and Vector2(b.global_position.x - pl.global_position.x,
+				b.global_position.z - pl.global_position.z).length() < Config.label_near
+		b.show_name(not b.built or placing != "" or near)
 
 
 ## 30. Chat (Max): Am PC zeigen Gebäude ihre Einzelheiten und Häuser der Bewohner ihre Namen erst, wenn die Maus
@@ -1388,7 +1405,37 @@ const NATURE_AREAS := [
 ## Übungsplatz. [Mitte, Halbmesser, Grund]
 const CORE_AREAS := [[STOCKPILE_POS, 3.5, "hier ist der Lagerplatz"], [GATEWORK_POS, 2.8, "hier ist der Torplatz"],
 		[TRAINING_POS, 3.5, "hier ist der Übungsplatz"]]
-const GATE_LANE := 2.5             # m halbe Breite des freien Wegs vom Feuer zum Tor
+## 60. Chat (Max): feste Dorfstraßen – vom Tor übers Feuer bis vor den Hain, davor die Querstraße, und an beiden
+## Seiten des Hains entlang nach Süden. Darauf baut niemand (Config.street_clear), sie verblassen nicht und man
+## geht dort so schnell wie auf Kies (paths.gd). Linien auf geraden Metern, damit sie genau 2 Wegfelder breit sind.
+const STREETS := [[Vector2(0, -10.5), Vector2(0, 26)], [Vector2(-64, 26), Vector2(38, 26)],
+		[Vector2(-32, 26), Vector2(-32, 74)], [Vector2(32, 26), Vector2(32, 74)]]
+## Viertel (60. Chat, nur als Anzeige beim Setzen): Name, Fläche [x0, z0, x1, z1], Lage in Worten, Gebäudearten.
+const DISTRICTS := [
+	["Wohnen", [-64, -10.5, 0, 26], "westlich der Hauptstraße", ["house", "kitchen", "tavern", "infirmary", "festground"]],
+	["Handwerk", [0, -10.5, 40, 26], "östlich der Hauptstraße", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
+			"sawmill", "charcoal", "smelter", "smithy", "tannery", "guardhouse", "school", "storehouse", "carts"]],
+	["Höfe", [-32, 26, 40, 74], "südlich der Querstraße", ["farm", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
+			"brewery", "herbgarden", "orchard"]],
+	["Kloster", [-64, 26, -32, 74], "im Südwesten", ["church", "cemetery"]],
+]
+var placing := ""                  # 60. Chat: Gebäudeart, die gerade im Baumenü gesetzt wird ("" = keine)
+
+
+## Abstand der Stelle (x, z) zur nächsten Dorfstraße.
+static func street_dist(x: float, z: float) -> float:
+	var best := INF
+	for s in STREETS:
+		best = minf(best, Geometry2D.get_closest_point_to_segment(Vector2(x, z), s[0], s[1]).distance_to(Vector2(x, z)))
+	return best
+
+
+## Viertel einer Gebäudeart ([] = passt überall).
+static func district_of(kind: String) -> Array:
+	for d in DISTRICTS:
+		if d[3].has(kind):
+			return d
+	return []
 ## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Wirtshaus, Karrenschuppen).
 ## Etappe 6: Stufe 2 – Felder, Scheune (drischt), Kornspeicher, Hausgarten.
 ## Etappe 7: Stufe 3 – Ställe.
@@ -1457,8 +1504,8 @@ func is_free_ground(p: Vector3, m := 0.0) -> bool:
 static func core_reason(c: Vector3) -> String:
 	if Vector2(c.x - FIRE_POS.x, c.z - FIRE_POS.z).length() < Config.fire_clear:
 		return "zu nah am Lagerfeuer"
-	if absf(c.x) < GATE_LANE and c.z < FIRE_POS.z:
-		return "der Weg vom Feuer zum Tor bleibt frei"
+	if street_dist(c.x, c.z) < Config.street_clear:
+		return "hier verläuft eine Dorfstraße"
 	for a in CORE_AREAS:
 		if Vector2(c.x - a[0].x, c.z - a[0].z).length() < a[1]:
 			return a[2]
