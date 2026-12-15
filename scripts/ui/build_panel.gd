@@ -381,7 +381,8 @@ func _note(t: String) -> Label:
 
 func _start_placing(kind: String) -> void:
 	_placing = kind
-	fortress.paths.set_highlight(true)
+	fortress.placing = kind
+	fortress.paths.set_highlight(true, fortress.district_of(kind))
 	fortress.paths_out.set_highlight(true)
 	_menu.visible = false
 	_place_ui.visible = true
@@ -402,6 +403,7 @@ func _start_placing(kind: String) -> void:
 
 func _end_placing() -> void:
 	_placing = ""
+	fortress.placing = ""
 	_touch_index = -1
 	fortress.paths.set_highlight(false)
 	fortress.paths_out.set_highlight(false)
@@ -482,6 +484,10 @@ func _set_pos(p: Vector3) -> void:
 	var near: String = fortress.near_partners_text(_placing, [_pos.x - 2.0, _pos.z - 2.0, _pos.x + 2.0, _pos.z + 2.0])
 	if near != "":
 		_info.text += "\nDirekt beliefert (ohne Lagerplatz): " + near
+	# 60. Chat (Max): Viertel nur als Hinweis – bauen darf man überall
+	var d: Array = fortress.district_of(_placing)
+	if ok and not d.is_empty() and _in_village() and not (_pos.x >= d[1][0] and _pos.x <= d[1][2] and _pos.z >= d[1][1] and _pos.z <= d[1][3]):
+		_info.text += "\nTipp: passt besser ins Viertel %s (%s, hell markiert)." % [d[0], d[2]]
 
 
 ## Die Waben rund um den Bauplatz (_draw_hexes) und die Vorschau (das Haus bzw. die Felder der Farm).

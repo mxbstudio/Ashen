@@ -1,5 +1,16 @@
 # Aschen – Fortschritt
 
+**60. Chat (15.12.): Dorf übersichtlicher** (Max wählte „A + C + D, B nur als Anzeige“; Testbilder im Projektordner
+look/dorf_ordnung/). **Feste Dorfstraßen** (`fortress.STREETS`): Tor–Feuer–Querstraße (z 26, vor dem Hain), dazu an
+beiden Seiten des Hains (x ±32) nach Süden. 4 m breit, immer Kies (`paths.street`, verblassen nicht, +10 % Tempo), darauf
+wird nicht gebaut (`Config.street_clear` 3 m, ersetzt die alte Torgasse). Alte Spielstände: Gebäude auf der Straße
+bleiben, die Straße ist dort unterbrochen. **Wege erdig** (`paths.gdshader`): weicher Rand, dunklere Kante, grüne/blaue
+Flecken der Bilder zum Erdton gezogen. **Weniger Schrift**: Gebäudenamen nur nah am Helden (`Config.label_near` 9 m),
+beim Bauen, über Baustellen und unter der Maus (`fortress._label_step`, `building.show_name`). **Viertel** (nur Anzeige,
+`fortress.DISTRICTS`): beim Setzen leuchtet das passende Viertel (Wohnen West, Handwerk Ost, Höfe Süd, Kloster Südwest),
+außerhalb steht ein Tipp. Lücken: Wirtshaus und Schmiede haben noch kein gemaltes Bild (braune Kisten); Wohnhäuser
+bräuchten für Abgrenzung eigene Dächer (Midjourney, später).
+
 **60. Chat (15.12.): Schlachten repariert.** Im Stall-Menü stand „Halten bis“ auf „alle“, und von dort war der
 Minus-Knopf gesperrt (Plus tat nichts) – man konnte also nie einstellen, dass der Stall schlachtet. Jetzt: Minus zählt
 von der Stallgröße herunter, unterste Stufe = Zuchtbestand (`Config.butcher_keep`, Rinder ×2), Plus bis zurück auf „alle“.

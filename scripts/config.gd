@@ -89,6 +89,8 @@ var deco_ring := 3.9              # m von der Gebäudemitte zur Ausstattung der 
 var farm_yard := 2.3              # m Hof der Farm (innen), die Felder-Keile reichen bis yard_reach
 var yard_reach := 4.45            # m so weit reichen Farm-Felder, Zaun und Baumplätze der Försterei (wie die alte große Wabe)
 var hex_cross_cost := 1.8         # Wegsuche: quer über Waben mit Gebäude kostet so viel mehr (Bewohner nehmen die Wege dazwischen)
+var street_clear := 3.0           # m um die Mitte der Dorfstraßen wird nicht gebaut (60. Chat; Straße 4 m breit)
+var label_near := 9.0             # m – so nah am Helden zeigen Gebäude ihren Namen (60. Chat)
 var fire_clear := 4.0             # m um die Mitte des Lagerfeuers bleiben frei (Feuerstelle 1,4 m + gut 2,5 m, 55. Chat)
 var residents_max := 120           # Sicherheitsgrenze für die Leistung am Handy (getestet: 120 Träger, Ø 67 FPS)
 # --- Stufe 2: Farm (29. Chat, ersetzt Getreidefeld + Scheune; kein Saatgut mehr) ---
