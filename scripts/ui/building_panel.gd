@@ -284,11 +284,11 @@ func _animals() -> void:
 			Color(1, 1, 1, 0.9) if not parts.is_empty() else Color(1, 0.7, 0.5)))
 	_toggle("Junge bekommen", b.breed, func(): b.breed = not b.breed)
 	if b.kind != "henhouse":
-		var k: int = b.keep
-		_stepper("Halten bis (darüber schlachtet der Stall selbst)", str(k) if k > 0 else "alle", k > 0, true,
-				func(s):
-					var n: int = (k if k > 0 else b.stall_room()) + s
-					b.keep = 0 if n >= b.stall_room() or n <= 0 else n)
+		# 60. Chat: von „alle“ ließ sich nicht herunterschalten (Minus-Knopf gesperrt). Unterste Stufe = Zuchtbestand.
+		var k: int = b.keep_room()
+		var low: int = Config.butcher_keep * (2 if b.kind == "cattle" else 1)
+		_stepper("Halten bis (darüber schlachtet der Stall selbst)", str(k) if b.keep > 0 else "alle", k > low, b.keep > 0,
+				func(s): b.keep = 0 if k + s >= b.stall_room() else maxi(k + s, low))
 		for sp in b.animals:
 			var can: bool = fortress.can_slaughter(sp)
 			var btn := UiStyle.button("%s schlachten: +%d Fleisch" % [fortress.animal_name(sp), fortress.meat_of(sp)] if can

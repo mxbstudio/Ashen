@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**60. Chat (15.12.): Schlachten repariert.** Im Stall-Menü stand „Halten bis“ auf „alle“, und von dort war der
+Minus-Knopf gesperrt (Plus tat nichts) – man konnte also nie einstellen, dass der Stall schlachtet. Jetzt: Minus zählt
+von der Stallgröße herunter, unterste Stufe = Zuchtbestand (`Config.butcher_keep`, Rinder ×2), Plus bis zurück auf „alle“.
+Der Stall schlachtet weiter selbst (alle `butcher_seconds` Arbeit eins, nur mit Arbeiter am Stall); der Knopf „… schlachten“
+geht sofort.
+
 **59. Chat, Teil 2 (15.12.): Ideen aus Age of Empires 2** (Max: „setz alles um, außer das mit dem Turm“).
 **Techniken** (`fortress.TECHS`, einmal kaufen, im Gebäude-Menü unter „Techniken“, gespeichert `techs`): Doppelaxt
 (Holzfäller, fällen 25 % schneller), Schwerer Pflug (Farm St. 2, +1 Getreide je Rasterfeld), Steinmetzkunst (Steinbruch
