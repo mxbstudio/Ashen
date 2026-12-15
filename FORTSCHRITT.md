@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Aschewelt + Kupferstich (15.12.)** (Max wählte beides aus der Stil-Probe, Bilder im Projektordner look/stil_probe/).
+**Aschewelt** (`miniature.gdshader` `ash_world`, `Config.look_ashworld` 1): matte Farben (Erde, Holz, Stein) werden
+aschgrau, nur kräftige Farben bleiben (Glut, Feuerschein, Blut, Magie). **Kupferstich** (`darkness.gdshader` `engrave`,
+`Config.look_engrave` 1): im Übergang zwischen Licht und Finsternis Striche im Bild (gleich dicht bei jeder Auflösung,
+vom Rauch verbogen, Strichdruck schwankt), ab Halbdunkel gekreuzt; ganz dunkel bleibt schwarz. Beide mit Regler im
+Werte-Menü. Lücke: Striche gehen auf dem Foto-Boden teils unter, am Handy noch nicht angesehen.
+
 **61. Chat (15.12.): Gebäudenamen liegen auf dem Dach** (Max: Namen und Infos ans Gebäude, kleiner, „als läge die
 Schrift auf dem Dach“). Bei gemalten Modellen liegt der Name flach auf der vorderen Dachfläche (`building._roof_spot`:
 größte zur Kamera geneigte Fläche im oberen Teil des Modells, einmal je Modell gerechnet), läuft auf dem Bildschirm

@@ -21,6 +21,7 @@ uniform float contrast = 1.1;
 // Schwarz (S-Kurve), Ecken dunkler, feine Körnung. 0 = Bild wie vorher.
 uniform float grade = 1.0;
 uniform float grain = 1.0;
+uniform float ash_world = 1.0;   // 15.12. (Max) Aschewelt: matte Farben werden grau, nur Glut, Blut und Magie bleiben farbig
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -65,6 +66,11 @@ void fragment() {
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	float lit = smoothstep(0.04, 0.42, l);                     // 0 = Schatten, 1 = im Licht
 	col = mix(vec3(l), col, mix(saturation, mix(0.35, 1.2, lit), grade));
+	if (ash_world > 0.0) {
+		float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
+		float keep = smoothstep(0.18, 0.42, sat) * smoothstep(0.12, 0.35, max(col.r, max(col.g, col.b)));
+		col = mix(col, mix(vec3(l) * vec3(0.97, 0.98, 1.02), col, keep), ash_world);
+	}
 	col = (col - 0.5) * contrast + 0.5;
 	col *= mix(vec3(1.0), mix(vec3(0.78, 0.86, 1.04), vec3(1.07, 0.98, 0.86), lit), grade);   // kalt … warm
 	col = clamp(col, 0.0, 1.0);
