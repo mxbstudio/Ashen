@@ -106,7 +106,7 @@ func _collect() -> Dictionary:
 		"time": play_time,
 		"player": {
 			"pos": [p.x, p.z], "health": player.health,
-			"xp": player.xp, "level": player.level, "carry": player.carry,
+			"xp": player.xp, "level": player.level, "carry": player.carry, "goods": player.goods,
 			"fuel": player.lantern.fuel,
 			"slots": Array(bar.slots), "stash": Array(bar.stash), "levels": bar.levels,
 			"branches": bar.branches, "forms": bar.forms, "madness": player.madness.value, "bar_on": bar.active,
@@ -453,6 +453,9 @@ func _apply_player(p: Dictionary) -> void:
 	var carry: Dictionary = p.get("carry", {})
 	player.carry = {"wood": int(carry.get("wood", 0)), "food": int(carry.get("food", 0)),
 			"stone": int(carry.get("stone", 0))}
+	player.goods.clear()
+	for g in p.get("goods", {}):
+		player.goods[str(g)] = int(p["goods"][g])
 	var bar: Node = player.skill_bar
 	bar.slots.assign(p.get("slots", bar.slots))
 	bar.stash.assign(p.get("stash", []))

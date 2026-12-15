@@ -1,5 +1,5 @@
 ## Gebäude-Menü vor Ort (57. Chat, Wunsch Max): steht der Held vor einem Gebäude, öffnet der Knopf „… öffnen“ (Taste E)
-## dieses Menü (mit Knopf „Abholen“ für wartende Ware). Es schiebt sich von unten hoch, die Kamera rückt das Gebäude in die freie obere Hälfte. Inhalt je Art:
+## dieses Menü (mit Knopf „Abholen“: wartende Ware in die Trage des Helden). Es schiebt sich von unten hoch, die Kamera rückt das Gebäude in die freie obere Hälfte. Inhalt je Art:
 ## Arbeiter (Plätze mit Rolle und Name, − / +), Grenze („Fällen bis 80 Holz“), Werkstatt: Aufträge, Vorrat halten,
 ## Werkzeug-Stufen · Ställe: Tiere, Junge, Halten bis, Schlachten, Tiere suchen · Festplatz: Dorffest · Wohnhäuser:
 ## wer hier wohnt · Friedhof: Gräber. Ganz unten: Verbessern und Schließen. Das Spiel pausiert solange.
@@ -131,28 +131,35 @@ func _state() -> Array:
 
 # --- Abholen ---------------------------------------------------------------------------------------------------
 
-## Was am Gebäude aufs Abholen wartet – Knopf „Abholen“ bringt es sofort ins Lager (Wunsch Max).
+## Was am Gebäude aufs Abholen wartet – Knopf „Abholen“ packt es in die Trage des Helden; am Feuer lädt er es ins
+## Lager ab (Wunsch Max).
 func _waiting() -> void:
 	var parts := []
-	var free := 0
 	for g in b.output:
 		if b.output[g] >= 1.0:
 			parts.append("%d %s" % [int(b.output[g]), Goods.name_of(g)])
-			free += int(minf(b.output[g], fortress.room_for(g)))
 	if parts.is_empty():
 		return
+	var room: int = Config.carry_capacity - player.carry_total()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	var l := _text("Wartet aufs Abholen: " + ", ".join(parts), 20, Color(1, 0.9, 0.6))
+	var l := _text("Wartet aufs Abholen: %s\nTrage %d/%d" % [", ".join(parts), player.carry_total(), Config.carry_capacity],
+			20, Color(1, 0.9, 0.6))
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
-	var btn := UiStyle.button("Abholen", Color(0.6, 0.9, 0.6), 22, Vector2(150, 62))
-	btn.disabled = free <= 0
-	btn.pressed.connect(func(): fortress.collect_from(b); _rebuild())
+	var btn := UiStyle.button("Abholen" if room > 0 else "Trage voll", Color(0.6, 0.9, 0.6), 22, Vector2(160, 62))
+	btn.disabled = room <= 0
+	btn.pressed.connect(func():
+		var got: Dictionary = fortress.pick_up_from(b, player)
+		var out := []
+		for g in got:
+			out.append("%d %s" % [got[g], Goods.name_of(g)])
+		if not out.is_empty():
+			get_tree().call_group("hud", "toast", "In der Trage: %s – am Feuer abladen" % ", ".join(out))
+		_rebuild())
 	row.add_child(btn)
 	_box.add_child(row)
-	if free <= 0:
-		_box.add_child(_text("Im Lager ist dafür kein Platz mehr.", 17, Color(1, 1, 1, 0.5)))
+	_box.add_child(_text("Der Held trägt es in der Trage zum Feuer und lädt es dort ins Lager ab.", 17, Color(1, 1, 1, 0.5)))
 
 
 # --- Arbeiter ---------------------------------------------------------------------------------------------------
