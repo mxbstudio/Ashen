@@ -653,14 +653,6 @@ func _transport_step() -> void:
 		return
 	var reqs := transport_requests()
 	for q in reqs:
-		# Karren (Wunsch Max): große Ladungen fährt ein Karrenfahrer, wenn einer frei ist
-		if int(q.get("avail", q["n"])) >= Config.cart_job_min and not q.get("nocart", false):
-			var drv := _free_driver(q)
-			if drv:
-				var qc: Dictionary = q.duplicate()
-				qc["n"] = mini(int(q["avail"]), Config.cart_capacity)
-				drv.start_carry(qc)
-				continue
 		var carrier := _find_carrier(q)
 		if carrier == null:
 			continue
@@ -668,24 +660,8 @@ func _transport_step() -> void:
 	_builder_step()
 
 
-## Ein freier Karrenfahrer (Karrenschuppen) nahe der Abholstelle – oder null.
-func _free_driver(q: Dictionary) -> Node3D:
-	var src: Vector3 = q["from"].global_position
-	var best: Node3D = null
-	var best_d := INF
-	for r in residents:
-		if not r.is_driver() or r.state != 0 or not r._carry.is_empty() or r._cart_total() > 0 \
-				or r.hp < r.max_hp() * 0.6 or r.satiety < Config.hungry_below + 8.0 or r.is_exposed():
-			continue
-		var d: float = r.global_position.distance_squared_to(src)
-		if d < best_d:
-			best_d = d
-			best = r
-	return best
-
-
 ## Alle offenen Transportaufträge, wichtigste zuerst.
-## n = was ein Träger mitnimmt, avail = was insgesamt bereitliegt (so viel nimmt ein Karren).
+## n = was ein Träger mitnimmt.
 ## Auftrag: {from: Gebäude oder Lagerplatz, to: …, good, n, prio}
 func transport_requests() -> Array:
 	var reqs := []
@@ -705,11 +681,11 @@ func transport_requests() -> Array:
 				var miss: float = b.site_missing(g)
 				if not budget.has(g):
 					budget[g] = floorf(amount(g)) - _pending_pickup(g)
-				var all := int(minf(minf(ceilf(miss), budget[g]), Config.cart_capacity))
+				var all := int(minf(ceilf(miss), budget[g]))
 				var n := mini(all, carry_load())
 				if n >= 1:
 					budget[g] -= all
-					reqs.append({"from": stockpile, "to": b, "good": g, "n": n, "avail": all,
+					reqs.append({"from": stockpile, "to": b, "good": g, "n": n,
 							"prio": Config.site_carry_prio + 4.0 * focus_eff("bau"), "site": true})
 			continue
 		for g in b.output:
@@ -739,7 +715,7 @@ func transport_requests() -> Array:
 			# normalerweise erst eine volle Ladung abwarten (oder bis das Gebäude stillsteht)
 			if not urgent and n < carry_load() and (not b.resting and b.output.get(g, 0.0) < b.output_cap()):
 				continue
-			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, carry_load())), "avail": int(n), "prio": prio})
+			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, carry_load())), "prio": prio})
 		for ig in b.input_goods():
 			var need: float = b.input_need(ig) - (near_in[b].get(ig, 0.0) if near_in.has(b) else 0.0)
 			if need < 1.0:
@@ -749,7 +725,7 @@ func transport_requests() -> Array:
 				var wood_ok := float(spendable("wood")) - _pending_pickup("holz")
 				if wood_ok >= 1.0 and not fire_low:
 					var n := int(minf(minf(need, wood_ok), carry_load()))
-					reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "avail": int(minf(need, wood_ok)),
+					reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n,
 							"prio": 1.5 + (1.5 * focus_eff("handwerk") if b.is_crafter() else 0.0)})
 			else:
 				# Kochstelle/Backhaus: Getreide (wichtiger, wenn das Essen knapp wird) · Erz, Kohle, Eisen
@@ -763,7 +739,7 @@ func transport_requests() -> Array:
 				if b.is_crafter():
 					pr += 1.5 * focus_eff("handwerk")
 				if n2 >= 1:
-					reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "avail": int(minf(need, have)), "prio": pr})
+					reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "prio": pr})
 	# Pfeile einsammeln (Wunsch Max): nur, wenn keine Belagerung läuft und niemand zurückgerufen ist
 	var sg := get_tree().get_first_node_in_group("siege")
 	if not (sg and sg.get("active")) and not Zones.recalled(get_tree()):
@@ -772,13 +748,12 @@ func transport_requests() -> Array:
 				continue
 			var na := int(minf(floorf(p.output_free("pfeile")), Config.arrow_carry))
 			if na >= 1:
-				reqs.append({"from": p, "to": stockpile, "good": "pfeile", "n": na, "avail": na, "prio": 1.7,
-						"nocart": true})
+				reqs.append({"from": p, "to": stockpile, "good": "pfeile", "n": na, "prio": 1.7})
 		# Ausrüstung von Gefallenen (15. Chat)
 		for p in get_tree().get_nodes_in_group("gear_drops"):
 			if p.is_queued_for_deletion() or p.good() == "" or p.output_free(p.good()) < 1.0:
 				continue
-			reqs.append({"from": p, "to": stockpile, "good": p.good(), "n": 1, "avail": 1, "prio": 1.8, "nocart": true})
+			reqs.append({"from": p, "to": stockpile, "good": p.good(), "n": 1, "prio": 1.8})
 	reqs.sort_custom(func(a, b): return a["prio"] > b["prio"])
 	return reqs
 
@@ -825,7 +800,7 @@ func _near_requests(fire_low: bool) -> Array:
 			if not in_given.has(best):
 				in_given[best] = {}
 			in_given[best][g] = in_given[best].get(g, 0.0) + n
-			reqs.append({"from": b, "to": best, "good": g, "n": n, "avail": n, "prio": 2.0, "near": true})
+			reqs.append({"from": b, "to": best, "good": g, "n": n, "prio": 2.0, "near": true})
 	return [reqs, out_used, in_given]
 
 
@@ -1414,7 +1389,7 @@ const STREETS := [[Vector2(0, -10.5), Vector2(0, 26)], [Vector2(-64, 26), Vector
 const DISTRICTS := [
 	["Wohnen", [-64, -10.5, 0, 26], "westlich der Hauptstraße", ["house", "kitchen", "infirmary", "festground"]],
 	["Handwerk", [0, -10.5, 40, 26], "östlich der Hauptstraße", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
-			"sawmill", "charcoal", "smelter", "smithy", "tannery", "guardhouse", "school", "storehouse", "carts"]],
+			"sawmill", "charcoal", "smelter", "smithy", "tannery", "guardhouse", "school", "storehouse"]],
 	["Höfe", [-32, 26, 40, 74], "südlich der Querstraße", ["farm", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
 			"brewery", "herbgarden", "orchard"]],
 	["Kloster", [-64, 26, -32, 74], "im Südwesten", ["church", "cemetery"]],
@@ -1436,7 +1411,7 @@ static func district_of(kind: String) -> Array:
 		if d[3].has(kind):
 			return d
 	return []
-## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Wirtshaus, Karrenschuppen).
+## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Wirtshaus).
 ## Etappe 6: Stufe 2 – Felder, Scheune (drischt), Kornspeicher, Hausgarten.
 ## Etappe 7: Stufe 3 – Ställe.
 ## Der Hausgarten ist kein eigenes Gebäude mehr (Wunsch Max): jeder Bewohner mit Haus legt sich selbst einen an (hut.gd).
@@ -1449,7 +1424,7 @@ static func district_of(kind: String) -> Array:
 const UNLOCKS := {
 	"kitchen": [], "woodcutter": [], "gatherer": [], "house": [], "storehouse": [],
 	"farm": [], "cemetery": [], "outpost": [], "fisherhut": [], "quarry": [],   # 39. Chat (Max): Steinbruch von Anfang an
-	"sawmill": [["woodcutter"]], "herbgarden": [["gatherer"]], "carts": [["storehouse"]],
+	"sawmill": [["woodcutter"]], "herbgarden": [["gatherer"]],
 	"henhouse": [["farm"]], "bakery": [["farm"]], "brewery": [["farm"]],
 	"cattle": [["farm"]], "pigsty": [["farm"]], "sheepfold": [["farm"]],   # 29. Chat: Farm statt Getreidefeld + Scheune
 	"charcoal": [["woodcutter"]],
@@ -1460,14 +1435,14 @@ const UNLOCKS := {
 	"smithy": [["smelter"]], "guardhouse": [["smithy"]], "school": [["guardhouse"]], "infirmary": [["guardhouse"], ["herbgarden"]],
 }
 ## Reihenfolge im Baumenü: grob wie früher die Stufen (Abschnittstitel, Arten)
-const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer", "storehouse", "carts", "cemetery", "fisherhut", "quarry"]],
+const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer", "storehouse", "cemetery", "fisherhut", "quarry"]],
 		["Wohnen", ["house"]],
 		["Felder und Vieh", ["farm", "henhouse", "cattle", "pigsty", "sheepfold"]],
 		["Verteidigung", ["outpost", "guardhouse", "school", "infirmary"]],
 		["Essen und Trinken", ["bakery", "brewery", "herbgarden"]],
 		["Werkzeug und Bau", ["workshop", "sawmill", "charcoal", "mine", "smelter"]],
 		["Textil und Gemeinschaft", ["tannery", "orchard", "church", "festground"]]]
-const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse", "carts", "farm",
+const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse", "farm",
 		"cattle", "pigsty", "henhouse", "sheepfold", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "workshop",
 		"quarry", "tannery", "church", "orchard", "festground", "herbgarden", "cemetery", "guardhouse",
@@ -2148,7 +2123,7 @@ func _assign_jobs() -> void:
 	for kind in ["kitchen", "bakery", "farm", "cattle", "henhouse", "pigsty", "woodcutter",
 			"gatherer", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"sheepfold", "quarry", "tannery",
-			"orchard", "herbgarden", "workshop", "carts", "guardhouse", "infirmary", "outpost",
+			"orchard", "herbgarden", "workshop", "guardhouse", "infirmary", "outpost",
 			"cemetery", "fisherhut"]:
 		for b in buildings:
 			if b.kind != kind:
@@ -2640,60 +2615,6 @@ func upgrade_tool(kind: String) -> bool:
 	Sfx.play("gate", 0.0, 0.0)
 	message.emit("%s Stufe %d: %s geht schneller" % [TOOL_NAMES[kind], lvl + 1, TOOL_VERBS[kind]])
 	return true
-
-
-
-# --- Karren & Lagerplätze (v0.3) ---------------------------------------------------
-
-## Fährt mindestens ein Karren? Dann legen die Sammler ihre Ladung an der Fackel ab.
-func has_carts() -> bool:
-	for b in buildings:
-		if b.kind == "carts" and b.built and not b.workers.is_empty():
-			return true
-	return false
-
-
-func depot_of(zone_id: String) -> Node3D:
-	for d in get_tree().get_nodes_in_group("depots"):
-		if d.zone_id == zone_id:
-			return d
-	return null
-
-
-## Lagerplatz für einen Karrenfahrer: hell, genug Vorrat, nicht schon von einem anderen angefahren – der vollste.
-func pick_depot(driver: Node3D) -> Node3D:
-	var best: Node3D = null
-	for d in get_tree().get_nodes_in_group("depots"):
-		if _useful(d) < Config.cart_min_load or not d.is_safe():
-			continue
-		if d.claimed_by != null and is_instance_valid(d.claimed_by) and d.claimed_by != driver:
-			continue
-		if best == null or _useful(d) > _useful(best):
-			best = d
-	return best
-
-
-## Platz im Lager der Festung je Art.
-func room() -> Dictionary:
-	return {"wood": maxi(wood_cap() - int(wood), 0), "food": maxi(food_cap() - int(food), 0),
-			"stone": maxi(stone_cap() - int(stone), 0)}
-
-
-## Wie viel vom Lagerplatz passt gerade in die Festung? (Volles Holzlager -> Holz lohnt die Fahrt nicht.)
-func _useful(d: Node3D) -> int:
-	var r := room()
-	var n := 0
-	for k in r:
-		n += mini(d.stock[k], r[k])
-	return n
-
-
-## Was soll der Karren zuerst aufladen? Das, was das Lager am dringendsten braucht.
-func cart_order() -> Array:
-	var n := needs()
-	var order := ["wood", "food", "stone"]
-	order.sort_custom(func(a, b): return n[a] > n[b])
-	return order
 
 
 

@@ -6,11 +6,10 @@
 extends Node
 
 const PATH := "user://mauer_spielstand.json"
-const SmallTorch := preload("res://scripts/zones/small_torch.gd")
 const FirePit := preload("res://scripts/zones/fire_pit.gd")
 const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mit Namen)
 ## Gestrichene Gebäudearten: 37. Chat Wehrgang, 39. Chat Wachturm im Dorf, Fischteich, Erzgrube (Max)
-const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit", "palisade", "tavern", "scrapyard", "mushroom", "garden"]   # 55. Chat: Palisaden gestrichen
+const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit", "palisade", "tavern", "scrapyard", "mushroom", "garden", "carts"]   # 55. Chat: Palisaden gestrichen
 const LAYOUT := 35                  # 34. Chat: Dorf in Waben (35 = Feuer mit Festring) – ältere Stände passen nicht mehr (Neustart)
 var old_layout := false             # read() hat einen Stand vor den Waben gefunden
 
@@ -134,16 +133,12 @@ func _collect() -> Dictionary:
 			"arrow_piles": get_tree().get_nodes_in_group("arrow_piles").filter(func(p): return not p.is_queued_for_deletion()).map(
 					func(p): return [p.global_position.x, p.global_position.z, p.output.get("pfeile", 0.0)]),
 		},
-		"depots": get_tree().get_nodes_in_group("depots").filter(func(dp): return dp.zone_id != "").map(
-				func(dp): return [dp.zone_id, dp.stock]),
 		"event_t": get_tree().get_first_node_in_group("events").time_left,
 		"torches": {},
 		"forest": get_tree().get_first_node_in_group("forest").save_data(),
 		"food_spots": get_tree().get_nodes_in_group("resources").map(func(r): return [r.amount, r._regrow]),
 		"rocks": get_tree().get_nodes_in_group("rocks").map(func(r): return [r.amount, r._regrow]),
 		"fire_pits": get_tree().get_nodes_in_group("fire_pits").map(
-				func(t): return [t.global_position.x, t.global_position.z, t.fuel, t.depot.stock]),
-		"small_torches": get_tree().get_nodes_in_group("small_torches").map(
 				func(t): return [t.global_position.x, t.global_position.z, t.fuel]),
 		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level},
 		"boss_defeated": get_parent().boss_defeated,
@@ -249,24 +244,6 @@ func _apply_world(d: Dictionary) -> void:
 		pit.built = true
 		pit.fuel = float(e[2])
 		pit._update_visuals()
-		if e.size() > 3:
-			for k in pit.depot.stock:
-				pit.depot.stock[k] = int(e[3].get(k, 0))
-			pit.depot.update_visuals()
-	for e in d.get("small_torches", []):
-		var t := Node3D.new()
-		t.set_script(SmallTorch)
-		world.add_child(t)
-		t.global_position = Vector3(float(e[0]), 0, float(e[1]))
-		t.built = true
-		t.fuel = float(e[2])
-		t._update_visuals()
-	for e in d.get("depots", []):
-		for dp in get_tree().get_nodes_in_group("depots"):
-			if dp.zone_id != "" and dp.zone_id == str(e[0]):
-				for k in dp.stock:
-					dp.stock[k] = int(e[1].get(k, 0))
-				dp.update_visuals()
 	var spots: Array = d.get("food_spots", [])
 	var nodes := get_tree().get_nodes_in_group("resources")
 	if spots.size() <= nodes.size():

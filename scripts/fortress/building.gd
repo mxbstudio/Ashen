@@ -68,7 +68,7 @@ const NAMES := {"farm": "Farm", "house": "Wohnhäuser",
 		"kitchen": "Kochstelle", "woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte",
 		"storehouse": "Vorratslager",
 		"cattle": "Rinderstall", "pigsty": "Schweinestall", "henhouse": "Hühnerstall", "sheepfold": "Schafstall",
-		"workshop": "Werkstatt", "carts": "Karrenschuppen",
+		"workshop": "Werkstatt",
 		"bakery": "Bäckerei", "brewery": "Brauerei", "sawmill": "Zimmerei", "charcoal": "Köhlerei", "mine": "Eisenmine",
 		"smelter": "Rennofen", "smithy": "Schmiede",
 		"quarry": "Steinbruch", "tannery": "Gerberei", "church": "Kloster",
@@ -373,8 +373,8 @@ static func faces_x(k: String, p: Vector3) -> bool:
 
 
 # --- Platz im Dorf (55. Chat, Max: kleine Waben, ein Gebäude belegt mehrere) ---------------------------------
-## Höfe als Kreis (yard_reach): Farm-Felder, Wohnhäuser um den Brunnen, Försterei-Bäume, Karren mit Zaun.
-const YARD_KINDS := ["farm", "house", "woodcutter", "carts"]
+## Höfe als Kreis (yard_reach): Farm-Felder, Wohnhäuser um den Brunnen, Försterei-Bäume.
+const YARD_KINDS := ["farm", "house", "woodcutter"]
 
 
 ## Fläche [x0, z0, x1, z1], die das Gebäude bei p auf Stufe 3 braucht (das gemalte Modell; so passt der Ausbau immer).
@@ -467,7 +467,6 @@ static func base_cost(kind: String) -> int:
 		"outpost": return Config.cost_outpost
 		"fisherhut": return Config.cost_fisherhut
 		"workshop": return Config.cost_workshop
-		"carts": return Config.cost_carts
 		"kitchen": return Config.cost_kitchen
 		"woodcutter": return Config.cost_woodcutter
 		"gatherer": return Config.cost_gatherer
@@ -870,8 +869,6 @@ func description(l := 1) -> String:
 				return "Pilzzucht: %s – Pilzstellen bis %d m um die Hütte wachsen %d× so schnell nach" % [
 						_places(l), int(Config.hut_radius), roundi(Config.mushroom_farm_factor)]
 			return "%s – sammeln Pilze bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
-		"carts": return "%d Karren (je %d Waren) – fahren große Ladungen im Lager, mit Ochsen schneller" % [
-				capacity(l), Config.cart_capacity]
 		"workshop":
 			var bows := "%s, je 1 Bogen alle %d s (%d Holz) oder %d Pfeile alle %d s (1 Holz)" % [_places(l),
 				int(Config.bow_craft_seconds), Config.bow_wood_cost, Config.arrows_per_wood, int(Config.arrow_craft_seconds)]
@@ -1525,7 +1522,7 @@ func _build_well(wall: Material, roof: Material) -> void:
 const DECO := {
 	"woodcutter": ["logs", "stump", "logs", "shed"], "gatherer": ["baskets", "mushbed", "mushbed", "shed"],
 	"storehouse": ["crates", "barrels", "sacks", "crates"], "kitchen": ["barrels", "woodpile", "sacks", "bench"],
-	"carts": ["cart", "barrels", "cart", "crates"], "sawmill": ["boards", "logs", "boards", "shed"],
+	"sawmill": ["boards", "logs", "boards", "shed"],
 	"charcoal": ["woodpile", "coal", "logs", "shed"], "mine": ["ore", "cart", "ore", "boards"],
 	"quarry": ["stones", "stones", "cart", "boards"], "smelter": ["ore", "coal", "stones", "shed"],
 	"workshop": ["boards", "crates", "barrels", "rack"], "bakery": ["sacks", "woodpile", "sacks", "bench"],
@@ -1915,7 +1912,7 @@ func _bonus(n: float) -> int:
 const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChopping", "hacke"],
 		"quarry": ["TreeChopping", "hacke"], "smithy": ["TreeChopping", "hammer"],
 		"workshop": ["Fixing_Kneeling", "hammer"], "sawmill": ["Fixing_Kneeling", "hammer"],
-		"carts": ["Fixing_Kneeling", "hammer"], "tannery": ["Fixing_Kneeling", ""], "smelter": ["Push", ""],
+		"tannery": ["Fixing_Kneeling", ""], "smelter": ["Push", ""],
 		"kitchen": ["PickUp_Table", ""], "bakery": ["PickUp_Table", ""], "charcoal": ["PickUp_Table", ""],
 		"brewery": ["Chest_Open", ""], "storehouse": ["Chest_Open", ""], "infirmary": ["Interact", ""],
 		"church": ["Interact", ""], "gatherer": ["Farm_Harvest", ""], "orchard": ["Farm_Harvest", ""],

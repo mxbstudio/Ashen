@@ -449,7 +449,7 @@ func _loops_step(delta: float, player: Node3D) -> void:
 		for src in Lights._sources:
 			if not is_instance_valid(src) or src.is_in_group("hero_lantern") or not src.has_method("get_light_radius"):
 				continue
-			var small: bool = src.is_in_group("torches") or src.is_in_group("small_torches") or src.is_in_group("outpost_torches")
+			var small: bool = src.is_in_group("torches") or src.is_in_group("outpost_torches")
 			if not (small or src.is_in_group("fire_pits") or src.get_script() == FireScript):
 				continue
 			if src.get_light_radius() <= 0.0:

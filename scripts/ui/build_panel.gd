@@ -331,7 +331,6 @@ func _desc(kind: String) -> String:
 		"gatherer": return "2 Sammler: sammeln Pilze bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"storehouse": return "+%d Platz für Holz, Nahrung und Stein" % Config.storehouse_bonus
 		"workshop": return "1 Arbeitsplatz: Bögen (braucht Holz)"
-		"carts": return "1 Karrenfahrer: fährt große Ladungen (bis %d) – Ernte, Baumaterial. Mit Ochsen schneller" % Config.cart_capacity
 		"outpost": return "Draußen vor der Mauer (mit Abstand zueinander): bis zu %d Turmwachen schießen in der Arbeitszeit von oben, die Fackel hält Kriecher fern. Material wird hinausgetragen" % Config.outpost_guards
 		"fisherhut": return "Draußen am Bach (Ostrand): %d Fischer fangen bei Tag Fisch – aber ungeschützt. Patrouillen in der Nähe geben Begleitschutz" % Config.fisherhut_places
 	return ""

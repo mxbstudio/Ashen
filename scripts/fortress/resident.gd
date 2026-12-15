@@ -18,7 +18,7 @@ const DamageNumber := preload("res://scripts/damage_number.gd")
 const ArrowScript := preload("res://scripts/arrow.gd")
 const BuildingDefs := preload("res://scripts/fortress/building.gd")   # 22. Chat: is_outwork/is_outside_kind
 
-enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, CART_OUT, DROP, DEFEND, LIFE, CARRY, BUILD, HELP, PATROL, WATCH, HEAL }
+enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, _GONE1, _GONE2, DEFEND, LIFE, CARRY, BUILD, HELP, PATROL, WATCH, HEAL }
 
 const GATE_IN := Vector3(0, 0, -9.5)     # innen vor dem Tor
 const GATE_OUT := Vector3(0, 0, -15.0)   # draußen vor dem Tor
@@ -66,10 +66,6 @@ var courtship := 0.0                # gemeinsame Zeit am Feuer mit einem möglic
 var pocket_ore := 0                # 22. Chat: Eisenerz aus den Grauen Klippen (wird mit der Ladung abgegeben)
 var activity := ""                  # was er gerade tut (für das Menü)
 var _name_label: Label3D
-var cart_load := {"wood": 0, "food": 0, "stone": 0}   # Karrenfahrer: Ladung auf dem Karren
-var _depot: Node3D = null           # Lagerplatz, zu dem er gerade fährt (Karren) bzw. geht (Ablegen)
-var _cart: Node3D                   # Karren (nur sichtbar, wenn er Karrenfahrer ist)
-var _cart_load_mesh: MeshInstance3D
 var state := State.HOME
 
 var _path: Array[Vector3] = []
@@ -175,7 +171,6 @@ func _ready() -> void:
 	_name_label.position.y = 2.5
 	_name_label.visible = false
 	add_child(_name_label)
-	_build_cart()
 	_pick_home_target()
 
 
@@ -383,12 +378,12 @@ func is_free() -> bool:
 
 ## Tut er gerade etwas Anstrengendes? (Wunsch Max, 1.12.: Energie sinkt nur dann.)
 ## Holz fällen, Stein brechen, sammeln, tragen, bauen, kämpfen/verteidigen, üben, im Gebäude arbeiten,
-## Fackeln versorgen, Karren fahren, am eigenen Haus/Garten arbeiten. Herumstehen, Reden, Essen, Spielen nicht.
+## Fackeln versorgen, am eigenen Haus/Garten arbeiten. Herumstehen, Reden, Essen, Spielen nicht.
 func is_working() -> bool:
 	if on_break or _lying:
 		return false
 	match state:
-		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.CART_OUT, State.DROP, State.HELP, State.PATROL, State.WATCH, State.HEAL:
+		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.HELP, State.PATROL, State.WATCH, State.HEAL:
 			return true
 		State.LIFE:
 			return _act in ["garden_build", "garden", "forage", "train", "dagger", "practice"]
@@ -691,14 +686,10 @@ func _process(delta: float) -> void:
 	_flash -= delta
 	_scared_t -= delta
 	_fig_step(delta)
-	var driving := is_driver() and state in [State.CART_OUT, State.BACK, State.CARRY]
-	_load_mesh.visible = (cargo > 0 or state == State.DELIVER or (state == State.CARRY and _carry.get("got", 0) > 0)) and not driving
+	_load_mesh.visible = cargo > 0 or state == State.DELIVER or (state == State.CARRY and _carry.get("got", 0) > 0)
 	if not _load_bm and _load_mesh.visible:
 		_swap_load_mesh()
 	_bow_mesh.visible = has_bow
-	if _cart.visible != driving:
-		_cart.visible = driving
-	_cart_load_mesh.visible = _cart_total() > 0 or (driving and _carry.get("got", 0) > 0)
 	_update_name_label()
 	_hunger_bar.set_fraction(maxf(satiety / 100.0, 0.002))
 	if satiety < Config.hungry_below:
@@ -751,8 +742,6 @@ func _process(delta: float) -> void:
 				_abort_delivery()
 			elif _follow_path(delta, _speed()):
 				_finish_delivery()
-		State.CART_OUT:
-			_cart_out(delta)
 		State.DEFEND:
 			_defend_step(delta)
 		State.LIFE:
@@ -769,11 +758,6 @@ func _process(delta: float) -> void:
 			_watch_step(delta)
 		State.HEAL:
 			_heal_step(delta)
-		State.DROP:
-			if not can_work() or not is_instance_valid(_depot):
-				_go_home()
-			elif _follow_path(delta, _speed()):
-				_drop_at_depot()
 
 
 ## Drinnen: heilen, ums Feuer bummeln bzw. am Gebäude arbeiten; mit Zonen-Arbeit wieder losgehen.
@@ -810,13 +794,6 @@ func _home(delta: float) -> void:
 			return
 		_go_out()
 		return
-	if is_driver() and _wait <= 0.0 and hp >= max_hp() * 0.6 and not Zones.recalled(get_tree()) and not refuses() \
-			and on_shift():
-		var fort := get_tree().get_first_node_in_group("fortress")
-		var d: Node3D = fort.pick_depot(self) if fort and _cart_total() < Config.cart_capacity else null
-		if d:
-			_start_cart(d)
-			return
 	var to := _target - global_position
 	to.y = 0
 	if to.length() > 0.2:
@@ -851,7 +828,7 @@ func _work(delta: float) -> void:
 	if spot == Vector3.INF:
 		# nichts mehr zu holen: mit dem, was er hat, abladen – dann überlegen, was sonst gebraucht wird
 		if cargo > 0:
-			_unload_or_home()
+			_go_home()
 		else:
 			_find_other_work()
 		return
@@ -902,7 +879,7 @@ func _work(delta: float) -> void:
 				_work_after_delivery = true
 				_head_to_pit(pit)
 			else:
-				_unload_or_home()
+				_go_home()
 
 
 ## Nächste volle Pilzstelle bzw. Fels (Steinbrecher) in seiner Zone.
@@ -952,7 +929,7 @@ func _go_home() -> void:
 		_path.append(GATE_OUT)
 		_path.append(GATE_IN)
 	var fort := _fort()
-	if (cargo > 0 or _cart_total() > 0) and fort and fort.stockpile:
+	if cargo > 0 and fort and fort.stockpile:
 		_path.append(fort.stockpile.drop_spot(_rng))   # mit Ladung zuerst zum Lagerplatz
 		return
 	var a := _rng.randf_range(-PI * 0.8, -PI * 0.2)   # Seite des Feuers zum Tor hin
@@ -976,18 +953,6 @@ func _arrive_home() -> void:
 				_number("+%d %s" % [n, {"wood": "Holz", "food": "Nahrung", "stone": "Stein"}[cargo_kind]],
 						{"wood": Color(1, 0.75, 0.45), "food": Color(0.5, 1, 0.85), "stone": Color(0.8, 0.8, 0.9)}[cargo_kind])
 		cargo = 0
-	if _cart_total() > 0:
-		var fort := get_tree().get_first_node_in_group("fortress")
-		if fort:
-			var gave: Dictionary = fort.deposit(cart_load)
-			var parts := []
-			for k in [["wood", "Holz"], ["food", "Nahrung"], ["stone", "Stein"]]:
-				if gave[k[0]] > 0:
-					parts.append("+%d %s" % [gave[k[0]], k[1]])
-			if not parts.is_empty():
-				_number(", ".join(parts), Color(1, 0.85, 0.55))
-				accomplish(Config.pride_work, true)
-	_release_depot()
 	_pick_home_target()
 
 
@@ -1392,31 +1357,6 @@ func shout(text: String) -> void:
 
 
 
-# --- Karren & Lagerplätze (v0.3) ---------------------------------------------------
-
-## Arbeitet er im Karrenschuppen?
-func is_driver() -> bool:
-	return job != null and is_instance_valid(job) and job.kind == "carts"
-
-
-func _cart_total() -> int:
-	return cart_load["wood"] + cart_load["food"] + cart_load["stone"]
-
-
-## Volle Ladung: gibt es Karren, an der Fackel ablegen und weiterarbeiten – sonst wie früher heim.
-func _unload_or_home() -> void:
-	var fort := get_tree().get_first_node_in_group("fortress")
-	var d: Node3D = fort.depot_of(wz()) if fort and fort.has_carts() and not wz().begins_with("b:") else null
-	# 39. Chat (Max: Arbeiter bringen selbst): Hütten-Arbeiter tragen ihre Ladung gleich zum Lagerplatz
-	if d == null or d.space(cargo_kind) <= 0:
-		_go_home()
-		return
-	_depot = d
-	state = State.DROP
-	_path.clear()
-	_path.append(d.global_position + (global_position - d.global_position).normalized() * 1.1)
-
-
 ## 22. Chat: Eisenerz aus den Grauen Klippen kommt mit ins Lager.
 func _drop_pocket_ore() -> void:
 	if pocket_ore <= 0:
@@ -1425,103 +1365,6 @@ func _drop_pocket_ore() -> void:
 	if f:
 		f.add_good("eisenerz", float(pocket_ore))
 	pocket_ore = 0
-
-
-func _drop_at_depot() -> void:
-	_drop_pocket_ore()
-	var n: int = _depot.put(cargo_kind, cargo)
-	if n > 0:
-		_number("+%d abgelegt" % n, Color(1, 0.85, 0.55))
-	cargo -= n
-	_depot = null
-	if cargo > 0:
-		_go_home()   # Lagerplatz voll: den Rest selbst heimtragen
-	else:
-		state = State.WORK
-		_node = null
-		_tree = -1
-
-
-## Karrenfahrer: hinaus zum Lagerplatz.
-func _start_cart(d: Node3D) -> void:
-	_depot = d
-	d.claimed_by = self
-	state = State.CART_OUT
-	_fleeing = false
-	_path.clear()
-	if not is_exposed():
-		_path.append(GATE_IN)
-		_path.append(GATE_OUT)
-	_path.append(d.global_position + Vector3(0, 0, 1.6))
-	_wait = 0.0
-
-
-func _cart_out(delta: float) -> void:
-	if Zones.recalled(get_tree()) or not is_instance_valid(_depot) or not _depot.is_safe():
-		_go_home()
-		return
-	var spd := Config.cart_speed * (Config.trait_fast if has_trait("flink") else 1.0)
-	if not _follow_path(delta, spd):
-		return
-	_wait += delta
-	rotation.z = sin(_wait * 9.0) * 0.06
-	if _wait < 2.0:
-		return   # aufladen
-	var fort := get_tree().get_first_node_in_group("fortress")
-	var limits: Dictionary = fort.room() if fort else {}
-	for k in limits:
-		limits[k] = maxi(limits[k] - cart_load[k], 0)
-	var got: Dictionary = _depot.take(Config.cart_capacity - _cart_total(),
-			fort.cart_order() if fort else ["wood", "food", "stone"], limits)
-	for k in got:
-		cart_load[k] += got[k]
-	_number("Karren beladen (%d)" % _cart_total(), Color(1, 0.85, 0.55))
-	_go_home()
-
-
-func _release_depot() -> void:
-	if is_instance_valid(_depot) and _depot.claimed_by == self:
-		_depot.claimed_by = null
-	_depot = null
-
-
-## Einfacher Handkarren vor dem Bewohner (Kasten, zwei Räder, Ladung).
-func _build_cart() -> void:
-	_cart = Node3D.new()
-	_cart.position = Vector3(0, 0, 1.0)
-	add_child(_cart)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.4, 0.28, 0.16)
-	var box := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.9, 0.35, 1.1)
-	box.mesh = bm
-	box.material_override = wood
-	box.position.y = 0.45
-	_cart.add_child(box)
-	for side in [-1, 1]:
-		var w := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.28
-		cm.bottom_radius = 0.28
-		cm.height = 0.08
-		cm.radial_segments = 10
-		w.mesh = cm
-		w.material_override = wood
-		w.rotation.z = PI / 2.0
-		w.position = Vector3(side * 0.5, 0.28, 0)
-		_cart.add_child(w)
-	_cart_load_mesh = MeshInstance3D.new()
-	var lm := BoxMesh.new()
-	lm.size = Vector3(0.75, 0.3, 0.95)
-	_cart_load_mesh.mesh = lm
-	var lmat := StandardMaterial3D.new()
-	lmat.albedo_color = Color(0.55, 0.45, 0.3)
-	_cart_load_mesh.material_override = lmat
-	_cart_load_mesh.position.y = 0.75
-	_cart.add_child(_cart_load_mesh)
-	_cart.visible = false
-
 
 
 # --- Belagerung: vom Wachturm aus verteidigen (v0.3) --------------------------------
@@ -2518,7 +2361,7 @@ func has_carry_job() -> bool:
 func can_carry() -> bool:
 	return state == State.HOME and _carry.is_empty() and not is_child() and not _fleeing \
 			and satiety >= Config.hungry_below + 8.0 \
-			and hp >= max_hp() * 0.6 and not is_exposed() and on_shift() and cargo == 0 and not is_driver()
+			and hp >= max_hp() * 0.6 and not is_exposed() and on_shift() and cargo == 0
 
 
 ## Was er gerade in Händen trägt ({} = nichts) – für Lager-Anzeige und Speicherstand.
@@ -2575,9 +2418,6 @@ func _carry_step(delta: float) -> void:
 		return
 	train("tragen", delta)
 	var spd := Config.carrier_speed * _walk() * (Config.trait_fast if has_trait("flink") else 1.0)
-	if is_driver():
-		var fo := _fort()
-		spd = Config.cart_speed * (Config.cart_ox_factor if fo and fo.herd.get("ochse", 0) > 0 else 1.0)   # Ochsenkarren
 	if not _follow_path(delta, spd * (1.0 + Config.carry_skill_speed * skill_level("tragen"))):
 		return
 	var g: String = _carry["good"]

@@ -41,7 +41,7 @@ func is_burning() -> bool:
 	return built and fuel > 0.0
 
 
-# --- Werte je Art (Feuerstelle und kleine Fackel überschreiben sie) ---------------
+# --- Werte je Art (die Feuerstelle überschreibt sie) ---------------
 func seconds_per_wood() -> float:
 	return Config.torch_seconds_per_wood * (Config.lantern_burn_factor if lantern else 1.0)
 
@@ -104,7 +104,7 @@ func light_radius_full() -> float:
 	return Config.torch_light_radius * (Config.lantern_radius_factor if lantern else 1.0)
 
 
-## Größe der Flamme (Feuerstelle größer, kleine Fackel kleiner).
+## Größe der Flamme (Feuerstelle größer).
 func flame_size() -> float:
 	return 1.0
 

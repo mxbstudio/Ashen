@@ -60,7 +60,6 @@ var food_cap := 400                 # Nahrung (Etappe 5: die Trupps bringen ~390
 var storehouse_bonus := 30         # Vorratslager: +30 auf Holz, Stein und Nahrung je Stufe
 var cost_storehouse := 5           # Baukosten in Holz
 var cost_workshop := 8             # Werkstatt (baut Bögen)
-var cost_carts := 10               # Karrenschuppen: je Stufe ein Karren (v0.3)
 # --- Gebäude der Stufe 1 (Etappe 5 der Mauer) ---
 var cost_woodcutter := 6           # Holzfällerhütte: Arbeiter fällen Bäume in der Nähe
 var cost_gatherer := 6             # Sammlerhütte: Arbeiter sammeln Pilze in der Nähe
@@ -282,13 +281,7 @@ var home_garden_seconds := 300.0   # s, bis ein Gemüse reif ist (1 am Tag; Bala
 var home_garden_max := 2           # so viel reifes Gemüse hält ein Garten (vorher 3)
 # --- Zuzug (Wunsch Max: mehr Bewohner) ---
 var survivor_inn_bonus := 0.5      # Wirtshaus: Überlebende kommen je Stufe um so viel öfter (+50 %)
-var cart_capacity := 15            # so viel passt auf einen Karren
-var cart_speed := 2.2              # m/s mit Karren (etwas langsamer als zu Fuß)
-var cart_job_min := 6             # Karren im Lager (Wunsch Max): ab so viel Ware fährt ein Karren statt eines Trägers
-var cart_ox_factor := 1.3          # mit Ochsen im Dorf fährt der Karren so viel schneller (Ochsenkarren)
 var site_carry_prio := 1.8         # Vorrang für Baumaterial (vorher 1,2 – Baustellen warteten zu lange)
-var cart_min_load := 4             # erst ab so viel Vorrat fährt ein Karren zu einem Lagerplatz
-var depot_cap := 20                # so viel passt je Rohstoff auf einen Lagerplatz an der Fackel
 var bow_craft_seconds := 60.0      # s pro Bogen und Bewohner in der Werkstatt
 var bow_wood_cost := 4             # Holz pro Bogen
 var resident_bow_damage := 5.0     # Bewohner mit Bogen: Schaden pro Pfeil
@@ -482,10 +475,6 @@ var torch_seconds_per_wood := 90.0 # s Brenndauer pro Holz (voll = 4 × 90 s = 6
 var torch_light_radius := 7.0      # m (dreizehnter Chat: 8 → 7) – Lichtkreis der Zone, Kriecher meiden ihn
 var torch_drain_lighteater := 6.0  # (dreizehnter Chat: 5 → 6) s Fackel-Brenndauer, die ein Lichtfresser pro Sekunde frisst (zuerst 8)
 var torch_raid_interval := 60.0    # (dreizehnter Chat: 90 → 60) s – so oft schickt die Dunkelheit einen Lichtfresser zu einer Fackel (zuerst 45)
-var small_torch_cost := 1          # Holz für eine kleine Fackel
-var small_torch_seconds := 120.0   # s Brenndauer einer kleinen Fackel
-var small_torch_radius := 4.5      # m Lichtkreis
-var small_torch_max := 6           # höchstens so viele gleichzeitig (Leistung im Browser)
 var firepit_stone_cost := 5        # Stein für eine Feuerstelle (dazu 1 Holz als erste Füllung)
 var firepit_max_wood := 6          # so viele Scheite passen hinein
 var firepit_seconds_per_wood := 90.0
@@ -1034,7 +1023,6 @@ func _setup_input() -> void:
 	_bind("gather", [KEY_C])          # Sammeln an/aus (17. Chat: nicht mehr automatisch)
 	_bind("gate_upgrade", [KEY_T])    # Tor verstärken (vorher auch F – lag mit der Schnellreise auf einem Platz)
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)
-	_bind("drop_pile", [KEY_G])       # Trage als Haufen abladen (draußen an Lagerplätzen)
 	_bind("menu_people", [KEY_B])     # Menü „Bewohner"
 	_bind("menu_stock", [KEY_L])      # Menü „Lager“ (Etappe 2 der Mauer)
 	_bind("menu_build", [KEY_N])      # Menü „Bauen“ (Etappe 4 der Mauer)

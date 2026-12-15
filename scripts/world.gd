@@ -30,7 +30,6 @@ const ResourceScript := preload("res://scripts/resource_node.gd")
 const TorchScript := preload("res://scripts/zones/torch_post.gd")
 const ForestScript := preload("res://scripts/forest.gd")
 const RockScript := preload("res://scripts/rock_node.gd")
-const DepotScript := preload("res://scripts/zones/depot.gd")
 
 var _rock_mat := StandardMaterial3D.new()
 var _wall_mat: ShaderMaterial
@@ -48,26 +47,11 @@ func _ready() -> void:
 	_make_water()
 	_make_resources()
 	_make_torches()
-	_make_depots()
 	_make_obstacles()
 	# 31. Chat (FPS): Mauerstücke und Tortürme bestehen aus vielen Kästen – je Stück zu einem Mesh zusammenfassen
 	for c in get_children():
 		if c is Node3D and not c is VisualInstance3D and c.get_script() == null:
 			MeshMerge.merge(c)
-
-
-## Lagerplatz neben der Fackel jeder Zone – für Sammler und Karren.
-func _make_depots() -> void:
-	for z in ZoneDefs.ZONES:
-		var d := Node3D.new()
-		d.set_script(DepotScript)
-		d.zone_id = z["id"]
-		d.position = depot_pos(z)
-		add_child(d)
-
-
-static func depot_pos(z: Dictionary) -> Vector3:
-	return z["torch"] + Vector3(1.4, 0, 1.6)
 
 
 ## Pilzstellen: die meisten gehören zu einer Zone (siehe zones/zone_defs.gd).
