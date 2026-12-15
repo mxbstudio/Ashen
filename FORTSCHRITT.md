@@ -17,6 +17,14 @@ von der Stallgröße herunter, unterste Stufe = Zuchtbestand (`Config.butcher_ke
 Der Stall schlachtet weiter selbst (alle `butcher_seconds` Arbeit eins, nur mit Arbeiter am Stall); der Knopf „… schlachten“
 geht sofort.
 
+**60. Chat, Teil 2 (15.12.): Düster-Look** (Max: „Ja, bitte“ zu Stufe 2). Farbabstufung im Bildschirm-Effekt
+(`shaders/miniature.gdshader`, läuft jetzt auch ohne Miniatur): **Farbe nur im Licht** – dunkle Stellen entsättigt und
+kalt (blaugrau), helle warm und kräftig, S-Kurve für tieferes Schwarz, Vignette in den Ecken, feine Filmkörnung.
+Werte-Menü: „Düstere Farben“ (`Config.look_grade` 1, 0 = wie vorher, bis 1,5) und „Filmkörnung“ (`look_grain`).
+Unscharfe Ascheflocken halb so groß (`ash.gdshader` grow 2,6 → 1,3). Start- und Hinweistexte höher (17 % statt 30 %
+Bildhöhe) und kleiner, der Held bleibt frei. Vergleichsbild: Projektordner look/duester/vorher_nachher.jpg.
+Bewusst nicht: Bodennebel (hatte Max im 20. Chat wieder entfernt). Lücke: nur in Software-Grafik geprüft.
+
 **60. Chat (15.12.): Wucht** (Max wählte Stufe 1 aus dem Plan „Aschen auf das nächste Level“,
 https://claude.ai/artifact/UCLTZsGeoN9QS7b1tp22ha; danach folgt Stufe 2 Düster-Look). **Kamerastoß** und **Trefferstopp**
 (`camera_rig.impact(trauma, stop)`, Gruppe „camera“, Spiel läuft kurz mit `Engine.time_scale` 0,05, mind. 90 ms Abstand):

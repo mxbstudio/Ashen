@@ -18,15 +18,20 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var on: bool = Config.miniature
+	var on: bool = Config.miniature or Config.look_grade > 0.0   # 60. Chat: Farbabstufung läuft auch ohne Miniatur
 	if _rect.visible != on:
 		_rect.visible = on
 	if on:
 		var r: bool = Config.readable   # 39. Chat: lesbar = Unschärfe und dunkler Rand nur noch ganz außen
-		_mat.set_shader_parameter("blur", Config.miniature_blur * (0.25 if r else 1.0))
+		var mini := 1.0 if Config.miniature else 0.0
+		_mat.set_shader_parameter("grade", Config.look_grade)
+		_mat.set_shader_parameter("grain", Config.look_grain)
+		_mat.set_shader_parameter("saturation", lerpf(1.0, 1.3, mini))
+		_mat.set_shader_parameter("contrast", lerpf(1.0, 1.1, mini))
+		_mat.set_shader_parameter("blur", Config.miniature_blur * (0.25 if r else 1.0) * mini)
 		_mat.set_shader_parameter("inner", maxf(Config.miniature_inner, 0.25) if r else Config.miniature_inner)
 		_mat.set_shader_parameter("soft", Config.miniature_soft)
-		_mat.set_shader_parameter("darkness", Config.miniature_dark * (0.3 if r else 1.0))
+		_mat.set_shader_parameter("darkness", Config.miniature_dark * (0.3 if r else 1.0) * mini)
 		# Wabern nur mit Wahnsinn (Wunsch Max): ab 20 langsam stärker, bei 100 voll
 		var p := get_tree().get_first_node_in_group("player")
 		var m: float = p.madness.value if p and p.get("madness") else 0.0

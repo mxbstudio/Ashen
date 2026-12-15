@@ -12,6 +12,10 @@ uniform float darkness = 0.75;   // so dunkel wird der Rand (0 = gar nicht, 1 = 
 uniform float wave = 1.0;        // wie stark die Grenze wabert (0 = ruhig)
 uniform float saturation = 1.3;
 uniform float contrast = 1.1;
+// 60. Chat, Stufe 2 „Düster“: Farbe nur im Licht – Schatten kalt und entsättigt, Licht warm und farbig, tieferes
+// Schwarz (S-Kurve), Ecken dunkler, feine Körnung. 0 = Bild wie vorher.
+uniform float grade = 1.0;
+uniform float grain = 1.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -55,8 +59,15 @@ void fragment() {
 		col = sum / w;
 	}
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
-	col = mix(vec3(l), col, saturation);
+	float lit = smoothstep(0.04, 0.42, l);                     // 0 = Schatten, 1 = im Licht
+	col = mix(vec3(l), col, mix(saturation, mix(0.35, 1.2, lit), grade));
 	col = (col - 0.5) * contrast + 0.5;
+	col *= mix(vec3(1.0), mix(vec3(0.78, 0.86, 1.04), vec3(1.07, 0.98, 0.86), lit), grade);   // kalt … warm
+	col = clamp(col, 0.0, 1.0);
+	col = mix(col, col * col * (3.0 - 2.0 * col), 0.3 * grade);   // S-Kurve: Schwarz tiefer, Licht kräftiger
+	float vig = smoothstep(0.45, 0.95, length(d * vec2(1.0, 1.25)));
+	col *= 1.0 - vig * 0.4 * grade;
+	col += (hash(FRAGCOORD.xy + fract(TIME * 7.3) * 113.0) - 0.5) * 0.045 * grain * grade;
 	// Dunkelheit folgt der Unschärfe, mit rauchigen Schlieren im Übergang
 	float side = smoothstep(0.3, 0.75, abs(d.x)) * 0.45;   // an den Seiten nur leicht dunkler
 	float dk = clamp(max(smoothstep(inner + 0.08, inner + soft + 0.15, rw), side) + (n - 0.5) * 0.35 * band * wave, 0.0, 1.0);

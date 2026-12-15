@@ -493,19 +493,19 @@ func _draw_bar(font: Font, x: float, y: float, label: String, frac: float, col: 
 
 ## Festung oben links: Holz im Feuer (mit Restzeit), Nahrung, Bewohner.
 func _draw_toasts(font: Font) -> void:
-	var y := size.y * 0.3
+	var y := size.y * 0.17 + UiStyle.safe_top(get_viewport())   # 60. Chat: höher und kleiner, der Held bleibt frei
 	for t in _toasts:
 		var a := clampf(t[1], 0.0, 1.0)
 		var txt: String = t[0]
-		var fs := 28
+		var fs := 21
 		var ts := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 		while ts.x > size.x - 48.0 and fs > 16:   # lange Meldungen kleiner schreiben
 			fs -= 2
 			ts = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 		var px := (size.x - ts.x) / 2.0
-		draw_rect(Rect2(px - 14, y - 30, ts.x + 28, 42), Color(0, 0, 0, 0.55 * a))
-		draw_string(font, Vector2(px, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.9, 0.7, a))
-		y += 50.0
+		draw_rect(Rect2(px - 12, y - 23, ts.x + 24, 32), Color(0, 0, 0, 0.4 * a))
+		draw_string(font, Vector2(px, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.95, 0.85, 0.68, a))
+		y += 36.0
 
 
 ## Während der Belagerung: Torleben und verbleibende Angreifer (oben Mitte).
