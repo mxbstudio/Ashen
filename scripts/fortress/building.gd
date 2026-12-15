@@ -922,9 +922,8 @@ func _ready() -> void:
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.fixed_size = true
 	_label.pixel_size = 0.0009
-	_label.font_size = 24   # 61. Chat (Max): kleiner und am Gebäude, auf dem Dach (_set_label)
+	_label.font_size = 24   # 61. Chat (Max): auf dem Dach liegend (_set_label), sonst klein darüber
 	_label.outline_size = 7
-	_label.no_depth_test = true
 	_label.position.y = 1.2
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_label.modulate = Color(1, 1, 1, 0.9)
@@ -935,7 +934,6 @@ func _ready() -> void:
 	_sub.pixel_size = 0.0009
 	_sub.font_size = 17
 	_sub.outline_size = 5
-	_sub.no_depth_test = true
 	_sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_sub.modulate = Color(1, 0.85, 0.6, 0.75)
 	_label.add_child(_sub)
@@ -1119,30 +1117,91 @@ func _sync_label() -> void:
 
 
 ## Beschriftung über dem Gebäude (Wunsch Max, zwölfter Chat): erste Zeile = Name in Weiß, der Rest kleiner darunter.
+## 61. Chat (Max): bei gemalten Modellen liegt die Schrift flach auf der vorderen Dachfläche (_roof_spot).
 func _set_label(t: String, y: float) -> void:
 	var cut := t.find("\n")
 	_label.text = t if cut < 0 else t.substr(0, cut)
 	_sub.text = "" if cut < 0 else t.substr(cut + 1)
-	_label.position = Vector3(0, y, 0)
-	if built and is_instance_valid(look):   # 61. Chat (Max): Name klein mitten aufs Dach, nicht darüber schweben
-		var top := _roof_top()
-		_label.position = top - Vector3(0, 0.5, 0)
+	var spot: Array = _roof_spot() if built and is_instance_valid(look) else []
+	var flat := not spot.is_empty()
+	for l: Label3D in [_label, _sub]:
+		l.billboard = BaseMaterial3D.BILLBOARD_DISABLED if flat else BaseMaterial3D.BILLBOARD_ENABLED
+		l.fixed_size = not flat
+		l.no_depth_test = true   # das gemalte Dach weicht vom Modell ab, sonst schneidet es die Schrift
+	if not flat:
+		_label.transform = Transform3D(Basis(), Vector3(0, y, 0))
+		_label.pixel_size = 0.0009
+		_sub.pixel_size = 0.0009
+		_sub.position = Vector3.ZERO
+		return
+	_label.transform = spot[0]
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# so groß, dass der Name gut zwei Drittel der Dachbreite füllt, aber nie riesig
+	var px := minf(0.011, 0.7 * spot[1] / maxf(1.0, _label.text.length() * 0.55 * _label.font_size))
+	_label.pixel_size = px
+	_sub.pixel_size = px
+	_sub.position = Vector3(0, -_label.font_size * px * 0.6, 0)
 
 
-## Höchster Punkt des Modells (Dachfirst) in Gebäude-Koordinaten.
-func _roof_top() -> Vector3:
-	var box := AABB()
-	var first := true
-	for mi: MeshInstance3D in look.find_children("*", "MeshInstance3D", true, false):
+## Vordere Dachfläche (zur Kamera hin) des Modells: [Lage der Schrift in Gebäude-Koordinaten, Breite in m] oder [].
+## Einmal je Modell gerechnet (Meta am Modell).
+func _roof_spot() -> Array:
+	if look.has_meta("roof"):
+		return look.get_meta("roof")
+	var res := []
+	var mi := look.get_child(0) as MeshInstance3D
+	if mi and mi.mesh is ArrayMesh:
 		var tr := Transform3D()
 		var n: Node = mi
 		while n != self and n is Node3D:
 			tr = (n as Node3D).transform * tr
 			n = n.get_parent()
-		var bb: AABB = tr * mi.mesh.get_aabb()
-		box = bb if first else box.merge(bb)
-		first = false
-	return Vector3(box.get_center().x, box.end.y, box.get_center().z)
+		var cam := LookProp.CAM.z
+		var top := (tr * mi.mesh.get_aabb()).end.y
+		var groups := {}   # gerundete Normale → [Fläche, Schwerpunkt·Fläche, Punkte]
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			var cnt := idx.size() if not idx.is_empty() else v.size()
+			for i in range(0, cnt - 2, 3):
+				var p0 := tr * v[idx[i] if not idx.is_empty() else i]
+				var p1 := tr * v[idx[i + 1] if not idx.is_empty() else i + 1]
+				var p2 := tr * v[idx[i + 2] if not idx.is_empty() else i + 2]
+				var c := (p1 - p0).cross(p2 - p0)
+				var area := c.length() * 0.5
+				if area < 0.01:
+					continue
+				var nn := c.normalized()
+				if nn.y < 0.0:
+					nn = -nn
+				var mid := (p0 + p1 + p2) / 3.0
+				if nn.y < 0.3 or nn.y > 0.995 or nn.dot(cam) < 0.2 or mid.y < top * 0.5:
+					continue
+				var key := (nn * 10.0).round()
+				var g: Array = groups.get(key, [0.0, Vector3.ZERO, []])
+				g[0] += area
+				g[1] += mid * area
+				g[2].append_array([p0, p1, p2])
+				groups[key] = g
+		var best := -1.0
+		for key in groups:
+			var g: Array = groups[key]
+			var sc: float = g[0] * (key as Vector3).normalized().dot(cam)
+			if sc > best:
+				best = sc
+				var nn := (key as Vector3).normalized()
+				var x := Vector3.UP.cross(nn).normalized()
+				if x.dot(LookProp.CAM.x) < 0.0:   # Schrift läuft auf dem Bildschirm immer nach rechts
+					x = -x
+				var lo := INF
+				var hi := -INF
+				for p: Vector3 in g[2]:
+					lo = minf(lo, p.dot(x))
+					hi = maxf(hi, p.dot(x))
+				res = [Transform3D(Basis(x, nn.cross(x), nn), g[1] / g[0] + nn * 0.12), hi - lo]
+	look.set_meta("roof", res)
+	return res
 
 
 ## Bauen bzw. eine Stufe verbessern (Kosten zieht die Festung ab).

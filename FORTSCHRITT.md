@@ -1,9 +1,11 @@
 # Aschen – Fortschritt
 
-**61. Chat (15.12.): Gebäudenamen aufs Dach** (Max: Namen und Infos mehr ans Gebäude und kleiner). Der Name sitzt
-jetzt mitten auf dem Dachfirst (höchster Punkt des Modells, `building._roof_top`, 0,5 m darunter), wird nicht mehr vom
-Dach verdeckt (`no_depth_test`) und ist kleiner (Name 32 → 24, Einzelheiten 21 → 17). Gebäude ohne gemaltes Modell
-(Wirtshaus, Schmiede, Felder, Baustellen) behalten die alte Höhe. Bilder: Projektordner look/namen_dach/.
+**61. Chat (15.12.): Gebäudenamen liegen auf dem Dach** (Max: Namen und Infos ans Gebäude, kleiner, „als läge die
+Schrift auf dem Dach“). Bei gemalten Modellen liegt der Name flach auf der vorderen Dachfläche (`building._roof_spot`:
+größte zur Kamera geneigte Fläche im oberen Teil des Modells, einmal je Modell gerechnet), läuft auf dem Bildschirm
+immer nach rechts und füllt höchstens ~70 % der Dachbreite (`pixel_size` ≤ 0,011). Infos darunter, kleiner, ebenfalls
+auf dem Dach. Gebäude ohne gemaltes Modell (Wirtshaus, Schmiede, Felder) und Baustellen: wie bisher schwebend, aber
+kleiner (24/17 statt 32/21). Bilder: Projektordner look/namen_dach/.
 
 **Fenster nachts (15.12.)** (Max: Leuchten nicht in der Perspektive der gemalten Fenster, an allen Gebäuden, leicht
 flackern): Fenster in `leuchtstellen.gd` jetzt als Parallelogramm schräg wie die Wand (Ecken oben links, oben rechts,
