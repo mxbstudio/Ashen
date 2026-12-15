@@ -23,8 +23,12 @@ uniform float grade = 1.0;
 uniform float grain = 1.0;
 uniform float ash_world = 1.0;   // 15.12. (Max) Aschewelt: matte Farben werden grau, nur Glut, Blut und Magie bleiben farbig
 
+// 15.12. (Max: diagonaler Flacker-Streifen am Handy): Zufall ohne sin() – sin() großer Zahlen (Bildpunkt × 311) rechnen
+// Handy-Grafikchips ungenau, dann wird die Körnung entlang schräger Linien gleich und flackert als Streifen.
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
 }
 
 float vnoise(vec2 p) {
