@@ -4,6 +4,8 @@ extends CanvasLayer
 
 var _rect: ColorRect
 var _mat: ShaderMaterial
+var _soft: Shader                 # mit Unschärfe (Miniatur an)
+var _sharp: Shader                # 15.12. (FPS): nur Farbabstufung, ohne Mipmaps vom Bild
 
 
 func _ready() -> void:
@@ -12,7 +14,10 @@ func _ready() -> void:
 	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mat = ShaderMaterial.new()
-	_mat.shader = load("res://shaders/miniature.gdshader")
+	_soft = load("res://shaders/miniature.gdshader")
+	_sharp = Shader.new()
+	_sharp.code = "#define SHARP\n" + _soft.code
+	_mat.shader = _soft
 	_rect.material = _mat
 	add_child(_rect)
 
@@ -24,8 +29,12 @@ func _process(_delta: float) -> void:
 	if on:
 		var r: bool = Config.readable   # 39. Chat: lesbar = Unschärfe und dunkler Rand nur noch ganz außen
 		var mini := 1.0 if Config.miniature else 0.0
+		var sh := _soft if Config.miniature and Config.miniature_blur > 0.0 else _sharp
+		if _mat.shader != sh:
+			_mat.shader = sh
 		_mat.set_shader_parameter("grade", Config.look_grade)
 		_mat.set_shader_parameter("grain", Config.look_grain)
+		_mat.set_shader_parameter("ash_world", Config.look_ashworld)
 		_mat.set_shader_parameter("saturation", lerpf(1.0, 1.3, mini))
 		_mat.set_shader_parameter("contrast", lerpf(1.0, 1.1, mini))
 		_mat.set_shader_parameter("blur", Config.miniature_blur * (0.25 if r else 1.0) * mini)

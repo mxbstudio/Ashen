@@ -33,7 +33,6 @@ var outside := false               # 23. Chat: zweites Raster vor der Mauer – 
 
 var _img: Image
 var _tex: ImageTexture
-var _mesh: MeshInstance3D
 var _mat: ShaderMaterial
 var _dirty := true
 var _refresh_t := 0.0
@@ -97,12 +96,6 @@ func setup(f: Node3D, out := false) -> void:
 
 
 func _make_mesh() -> void:
-	_mesh = MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(w, h) * cell
-	_mesh.mesh = pm
-	_mesh.position = Vector3(origin.x + w * cell / 2.0, 0.018, origin.y + h * cell / 2.0)
-	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := ShaderMaterial.new()
 	_mat = mat
 	mat.shader = preload("res://shaders/paths.gdshader")
@@ -112,8 +105,7 @@ func _make_mesh() -> void:
 	mat.set_shader_parameter("stone_tex", preload("res://assets/look/steinweg.png"))
 	mat.set_shader_parameter("origin", origin)
 	mat.set_shader_parameter("extent", Vector2(w, h) * cell)
-	_mesh.material_override = mat
-	add_child(_mesh)
+	MeshMerge.tiled_plane(self, Vector2(w, h) * cell, Vector3(origin.x + w * cell / 2.0, 0.018, origin.y + h * cell / 2.0), mat)
 
 
 ## Beim Bauen (Baumenü: Setzen) Wege hervorheben – über der Dunkelheit, damit man sie sieht. 60. Chat: dazu das

@@ -4,7 +4,12 @@
 // Der Rand wird dunkler (oben/unten mit der Unschärfe, an den Seiten nur leicht), und mit Wahnsinn wabert die Grenze.
 shader_type canvas_item;
 
+// 15.12. (FPS): ohne Miniatur wird eine Fassung mit „#define SHARP“ genutzt – dann baut Godot keine Mipmaps vom Bild
+#ifdef SHARP
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+#else
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+#endif
 uniform float inner = 0.1;       // halbe Höhe des scharfen Streifens (Anteil der Bildhöhe)
 uniform float soft = 0.3;        // so weit (Bildhöhe) nimmt die Unschärfe oberhalb/unterhalb des Streifens zu
 uniform float blur = 7.0;        // Unschärfe in Bildpunkten am Rand
@@ -16,6 +21,7 @@ uniform float contrast = 1.1;
 // Schwarz (S-Kurve), Ecken dunkler, feine Körnung. 0 = Bild wie vorher.
 uniform float grade = 1.0;
 uniform float grain = 1.0;
+uniform float ash_world = 1.0;   // 15.12. (Max) Aschewelt: matte Farben werden grau, nur Glut, Blut und Magie bleiben farbig
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -44,23 +50,27 @@ void fragment() {
 	float band = b * (1.0 - b) * 4.0;
 	uv += vec2(sin(TIME * 1.7 + d.y * 38.0), cos(TIME * 1.3 + d.x * 38.0)) * px * 2.5 * band * wave;
 	vec3 col = texture(screen_tex, uv).rgb;
-	if (b > 0.01) {
-		float rad = b * blur;
-		float lod = b * 2.0;
-		vec3 sum = textureLod(screen_tex, uv, lod).rgb * 2.0;
-		float w = 2.0;
+#ifndef SHARP
+	if (b > 0.01 && blur > 0.0) {
+		// 15.12. (FPS): 9 statt 17 Proben, dafür eine Stufe gröbere Mipmap – sieht gleich weich aus
+		float rad = b * blur * 0.75;
+		float lod = b * 2.6;
+		vec3 sum = textureLod(screen_tex, uv, lod).rgb;
 		for (int i = 0; i < 8; i++) {
 			float a = float(i) * 0.785398 + 0.39;
-			vec2 o = vec2(cos(a), sin(a)) * px * rad;
-			sum += textureLod(screen_tex, uv + o, lod).rgb;
-			sum += textureLod(screen_tex, uv + o * 0.5, lod).rgb;
-			w += 2.0;
+			sum += textureLod(screen_tex, uv + vec2(cos(a), sin(a)) * px * rad, lod).rgb;
 		}
-		col = sum / w;
+		col = sum / 9.0;
 	}
+#endif
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	float lit = smoothstep(0.04, 0.42, l);                     // 0 = Schatten, 1 = im Licht
 	col = mix(vec3(l), col, mix(saturation, mix(0.35, 1.2, lit), grade));
+	if (ash_world > 0.0) {
+		float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
+		float keep = smoothstep(0.18, 0.42, sat) * smoothstep(0.12, 0.35, max(col.r, max(col.g, col.b)));
+		col = mix(col, mix(vec3(l) * vec3(0.97, 0.98, 1.02), col, keep), ash_world);
+	}
 	col = (col - 0.5) * contrast + 0.5;
 	col *= mix(vec3(1.0), mix(vec3(0.78, 0.86, 1.04), vec3(1.07, 0.98, 0.86), lit), grade);   // kalt … warm
 	col = clamp(col, 0.0, 1.0);
