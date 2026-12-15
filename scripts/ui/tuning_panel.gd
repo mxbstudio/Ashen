@@ -85,9 +85,6 @@ var _value_labels := {}
 var _changes_label: Label
 var _menu_button: Button
 var _save_button: Button             # „Speichern“ oben rechts (55. Chat, Wunsch Max)
-## Ausmisten (15.12.): das Werte-Menü gibt es nur zum Testen – im Web mit „?debug“ hinter der Adresse, im Editor immer.
-var _debug := OS.has_feature("editor") or (OS.has_feature("web")
-		and str(JavaScriptBridge.eval("location.search")).contains("debug"))
 
 
 func _ready() -> void:
@@ -165,12 +162,12 @@ func _process(_delta: float) -> void:
 		_menu_button.position = Vector2(UiStyle.column(vp).end.x - _menu_button.size.x - 6.0,
 				1.0 + UiStyle.safe_top(get_viewport()))   # oben rechts
 		var show := not get_tree().paused
-		if _menu_button.visible != (show and _debug):
-			_menu_button.visible = show and _debug
+		if _menu_button.visible != show:
+			_menu_button.visible = show
 		if _save_button.is_inside_tree():
 			_save_button.size = _save_button.get_combined_minimum_size()
 			_save_button.position = _menu_button.position + Vector2(_menu_button.size.x - _save_button.size.x,
-					_menu_button.size.y + 4.0 if _debug else 0.0)   # unter „Werte“ bzw. an dessen Stelle
+					_menu_button.size.y + 4.0)   # unter „Werte“
 			_save_button.visible = show
 
 

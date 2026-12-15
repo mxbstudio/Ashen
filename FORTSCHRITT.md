@@ -3,7 +3,7 @@
 **Diagonales Flackern (15.12.)** (Max: „Bild flackert leicht, diagonal“, Schalter-Test: „Düstere Farben“). Ursache: die
 Filmkörnung in `miniature.gdshader` nahm Zufall aus `sin()` großer Zahlen – Handy-Chips rechnen das ungenau, die Körnung
 wurde entlang schräger Linien (~22°) gleich und flackerte als Streifen. Jetzt Zufall ohne `sin()`. Nebenbei: Kacheln von
-Boden/Wegen liegen auf gemeinsamem Raster (`MeshMerge.tiled_plane`, keine Haarrisse).
+Boden/Wegen liegen auf gemeinsamem Raster (`MeshMerge.tiled_plane`, keine Haarrisse). **Werte-Menü wieder immer da** (Max, 15.12.: „dann braucht man das Debug-Ding nicht“), auch in der App.
 
 **Waren selbst ins Lager + Karren je Gebäude (15.12.)** (Max: „jedes Gebäude soll die Waren selbst ins Lager bringen
 … und kann sich einen Karren anschaffen“). Ware eines Gebäudes tragen nur noch seine eigenen Arbeiter (bzw. wer zuletzt
@@ -17,8 +17,7 @@ gehabt, bleibt seine Ware liegen (oder der Held holt sie per „Abholen“).
 Gebäudearten** Wirtshaus (macht die Kochstelle ab Stufe 2), Trümmerhof, Pilzkeller, Hausgarten-Gebäude; **Probe-Szene
 `?look`** mit 10 Bildern; **Leistungstest** im Werte-Menü; **Runen am Boden** (nur alte Spielstände); unbenutzte Werte;
 **Karrenschuppen** samt Karrenfahrern und **Lagerplätzen draußen** (Knopf „Abladen“, Taste G, auch an Feuerstellen);
-**kleine Fackel** (draußen bleiben Laterne, Fackelpfähle, Feuerstellen). **Werte-Menü nur mit `?debug`** hinter der
-Adresse (im Editor immer); „Speichern“ steht dann allein oben rechts. In der App gibt es das Werte-Menü nicht mehr.
+**kleine Fackel** (draußen bleiben Laterne, Fackelpfähle, Feuerstellen). Werte-Menü kurz nur mit `?debug` (am selben Abend wieder freigeschaltet, siehe oben).
 Alte Spielstände: gestrichene Gebäude fallen beim Laden weg (`save_game.GONE_KINDS`). Zustände 6/7 der Bewohner heißen
 `_GONE1/_GONE2` (Nummern bleiben, weil Stellen mit Zahlen vergleichen). **Bleiben** (Max): Fokus-Netz im Bewohner-Menü,
 Runen und Talismane – will Max später überarbeiten. Ebenfalls behalten: 4 Ställe, Friedhof, Fischerhütte.
