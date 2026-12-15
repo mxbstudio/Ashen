@@ -11,7 +11,8 @@ Stufe 2 Querriegel (5 Waben quer, stößt zurück, 70 %), Spur (Waben der letzte
 (3 Treffer, je Sprung ×0,8, 65 %), Wandernder Kreis (rollt 3 Waben vor, 55 %). Gekauft = für alle Angriffe wählbar
 (`SkillData.forms_for`, `skill_bar.bought_forms`). Formen verstärken: +20 % Schaden auch in der Grundform
 (`skill_bar.boosted_forms`). Kosten `Config.school_form_cost` 3 Eisen + 6 Bretter, `school_boost_cost` 4 Eisen + 6 Stein.
-Lücken: Werte nicht durchgespielt; Kampfschule braucht noch ein eigenes Midjourney-Bild.
+Lücken: Werte nicht durchgespielt; Kampfschule braucht noch ein eigenes Midjourney-Bild. Enthält das Abholen per Trage
+(duxe1y, Build #392). **Tiersuche ohne feste Zeit**: zurück zur Abenddämmerung, je früher losgeschickt, desto eher Tiere.
 
 **58. Chat (15.12.): Baumstümpfe blockieren nicht mehr.** Jeder Baum hatte einen festen Kollisions-Zylinder, der nie
 verschwand – auch nach dem Fällen und Ausrupfen lief man gegen Unsichtbares. Jetzt halten nur stehende Bäume auf
@@ -38,9 +39,8 @@ Trage (so viel passt, `Config.carry_capacity` 6, Pfeile im Bündel zu 10) und l�
 **57. Chat (14.12.): Tiere suchen lassen** (Max: „Tiere bekommt man kaum“). Bisher kamen Tiere nur mit den Trupps
 (Tag 4: 2 Ochsen, 6 Hühner; Tag 8: 1 Kuh, 2 Schweine) und vom Hirten (4 Schafe), sonst nur Zucht. Neu im Lager-Menü
 unter „Tiere“: je gebautem Stall Knopf **„Suchen“** (nur zur Arbeitszeit, je Stallart eine Suche). Ein Arbeiter des
-Stalls (sonst ein Bewohner ohne Arbeit) geht durchs Tor, ist `Config.animal_search_seconds` 150 s weg (fällt die Rückkehr
-in die Nacht, kommt er morgens) und bringt mit: Hühner 2–3, Schweine 1–2, Schafe 2, Rinder 1 (Kuh, wenn keine da ist).
-`animal_search_fail` 20 %: leere Hände. Code: `fortress.send_search/_search_back`, Eintrag in `away` mit Stallart.
+Stalls (sonst ein Bewohner ohne Arbeit) geht durchs Tor, kommt zur Abenddämmerung zurück (59. Chat, Max) und bringt mit: Hühner 2–3, Schweine 1–2, Schafe 2, Rinder 1 (Kuh, wenn keine da ist).
+Erfolgschance = übrige Arbeitszeit beim Losschicken (`fortress.search_chance`, mind. `animal_search_min` 10 %). Code: `fortress.send_search/_search_back`, Eintrag in `away` mit Stallart.
 Schlachten im Lager-Menü lässt das letzte Zuchtpaar stehen (Kuh + Ochse, sonst 2 Tiere; `can_slaughter`).
 **56. Chat, Teil 3 (14.12.): Rollen am Gebäude** (Max: „Alle Rollen direkt machen“, Plan-Doc
 https://claude.ai/artifact/LLb4D6E1gLyhirFpgTdJWX). Platz 1–2 machen die Hauptarbeit (Ställe: nur Platz 1), ab Platz 3

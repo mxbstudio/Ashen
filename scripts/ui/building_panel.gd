@@ -297,8 +297,8 @@ func _animals() -> void:
 			_box.add_child(btn)
 	if fortress.SEARCH_NAMES.has(b.kind):   # 57. Chat: ein Arbeiter zieht los und bringt Tiere mit
 		var why: String = fortress.search_blocked(b.kind)
-		var btn := UiStyle.button("%s suchen (ca. %d Min., draußen)%s" % [fortress.SEARCH_NAMES[b.kind],
-				roundi(Config.animal_search_seconds / 60.0), "" if why == "" else "\n" + why], Color(0.6, 0.9, 0.6), 19, Vector2(0, 64))
+		var btn := UiStyle.button("%s suchen – zurück zur Abenddämmerung\nChance jetzt %d %% (je früher, desto besser)%s" % [
+				fortress.SEARCH_NAMES[b.kind], roundi(fortress.search_chance() * 100), "" if why == "" else "\n" + why], Color(0.6, 0.9, 0.6), 19, Vector2(0, 84))
 		btn.disabled = why != ""
 		btn.pressed.connect(func(): fortress.send_search(b.kind); _rebuild())
 		_box.add_child(btn)

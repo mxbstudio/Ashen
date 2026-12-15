@@ -2335,13 +2335,14 @@ func send_away(r: Node3D, seconds: float) -> void:
 
 func _away_step(dt: float) -> void:
 	for a in away.duplicate():
-		a[1] -= dt
-		if a[1] > 0.0:
-			continue
-		if a.size() > 2:   # Tiersuche: nachts wartet er draußen und kommt morgens
-			if phase() != "night":
+		if a.size() <= 2:
+			a[1] -= dt
+			if a[1] > 0.0:
+				continue
+		if a.size() > 2:   # Tiersuche (59. Chat, Max): zur Abenddämmerung kommt er zurück, a[1] = Erfolgschance
+			if phase() != "work":
 				away.erase(a)
-				_search_back(a[0], a[2])
+				_search_back(a[0], a[2], a[1])
 			continue
 		away.erase(a)
 		var id: Dictionary = a[0]
@@ -3406,16 +3407,22 @@ func send_search(stall: String) -> void:
 	if search_blocked(stall) != "":
 		return
 	var r := _searcher(stall)
-	away.append([r.identity(), Config.animal_search_seconds, stall])
+	away.append([r.identity(), search_chance(), stall])
 	remove_resident(r, "%s zieht los, um %s zu suchen." % [r.res_name, SEARCH_NAMES[stall]], false, true)
 	_assign_jobs()
 
 
-func _search_back(id: Dictionary, stall: String) -> void:
+## Je früher am Tag er loszieht, desto eher findet er Tiere: Anteil der übrigen Arbeitszeit (59. Chat, Max).
+func search_chance() -> float:
+	var k := fposmod(day_time, Config.day_length) / Config.day_length
+	return clampf(1.0 - k / Config.work_share, Config.animal_search_min, 1.0)
+
+
+func _search_back(id: Dictionary, stall: String, chance: float) -> void:
 	var r := _add_resident(Vector3(0, 0, -9.5), id)
 	_assign_jobs()
 	var f: Array = SEARCH_FINDS[stall]
-	if _rng.randf() < Config.animal_search_fail:
+	if _rng.randf() >= chance:
 		message.emit("%s ist zurück, hat aber keine %s gefunden." % [r.res_name, SEARCH_NAMES[stall]])
 		return
 	var sp: String = f[0]
