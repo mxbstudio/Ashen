@@ -922,18 +922,20 @@ func _ready() -> void:
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.fixed_size = true
 	_label.pixel_size = 0.0009
-	_label.font_size = 32
-	_label.outline_size = 10
+	_label.font_size = 24   # 61. Chat (Max): kleiner und am Gebäude, auf dem Dach (_set_label)
+	_label.outline_size = 7
+	_label.no_depth_test = true
 	_label.position.y = 1.2
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_label.modulate = Color(1, 1, 1, 0.95)
+	_label.modulate = Color(1, 1, 1, 0.9)
 	add_child(_label)
 	_sub = Label3D.new()
 	_sub.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_sub.fixed_size = true
 	_sub.pixel_size = 0.0009
-	_sub.font_size = 21
-	_sub.outline_size = 7
+	_sub.font_size = 17
+	_sub.outline_size = 5
+	_sub.no_depth_test = true
 	_sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_sub.modulate = Color(1, 0.85, 0.6, 0.75)
 	_label.add_child(_sub)
@@ -1090,8 +1092,7 @@ func _update_label() -> void:
 		for g in my_recipe()["in"]:
 			have.append("%s %d" % ["Mehl" if g == "mehl" else Goods.name_of(g), int(input.get(g, 0.0))])
 		t += "\nda: " + " · ".join(have)
-	_set_label(t, 9.4 if kind == "church" else 5.6 if LOOK_3D.has(kind) and kind != "house" else 4.6 if kind == "outpost" \
-			else (1.4 if kind == "garden" else 3.2))
+	_set_label(t, 4.6 if kind == "outpost" else (1.4 if kind == "garden" else 3.2))
 
 
 ## 30. Chat (Max): Maus über dem Gebäude (nur PC, fortress._hover_step) – dann Name und Einzelheiten zeigen.
@@ -1122,7 +1123,26 @@ func _set_label(t: String, y: float) -> void:
 	var cut := t.find("\n")
 	_label.text = t if cut < 0 else t.substr(0, cut)
 	_sub.text = "" if cut < 0 else t.substr(cut + 1)
-	_label.position.y = y
+	_label.position = Vector3(0, y, 0)
+	if built and is_instance_valid(look):   # 61. Chat (Max): Name klein mitten aufs Dach, nicht darüber schweben
+		var top := _roof_top()
+		_label.position = top - Vector3(0, 0.5, 0)
+
+
+## Höchster Punkt des Modells (Dachfirst) in Gebäude-Koordinaten.
+func _roof_top() -> Vector3:
+	var box := AABB()
+	var first := true
+	for mi: MeshInstance3D in look.find_children("*", "MeshInstance3D", true, false):
+		var tr := Transform3D()
+		var n: Node = mi
+		while n != self and n is Node3D:
+			tr = (n as Node3D).transform * tr
+			n = n.get_parent()
+		var bb: AABB = tr * mi.mesh.get_aabb()
+		box = bb if first else box.merge(bb)
+		first = false
+	return Vector3(box.get_center().x, box.end.y, box.get_center().z)
 
 
 ## Bauen bzw. eine Stufe verbessern (Kosten zieht die Festung ab).
