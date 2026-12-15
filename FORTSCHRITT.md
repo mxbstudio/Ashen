@@ -1,5 +1,16 @@
 # Aschen – Fortschritt
 
+**FPS-Umbau (15.12.)** (Max: „Beides nacheinander“ – erst FPS, dann Stil-Probe). Aussehen bleibt gleich (Vergleichsbilder
+Tag/Nacht/Tor im Container geprüft, Helligkeit auf 0,1 gleich). **Lichtkarte**: Lichtkreise, Schatten der Bäume/Häuser
+und Ranken rechnet `shaders/light_map.gdshader` nicht mehr je Bildpunkt (bis 48 Lichter × 16 Schattenwerfer), sondern
+einmal je Punkt einer kleinen Bodenkarte rund ums Bild (`darkness.gd` `_place_map`, SubViewport, `Config.light_map_m`
+0,15 m je Punkt, nach hinten 12 m Rand für hohe Wände); `darkness.gdshader` liest nur noch einen Wert. **Bildschirm-Effekt**
+(`miniature.gdshader`): Unschärfe mit 9 statt 17 Proben; ohne Miniatur eine Fassung ohne Mipmaps (`#define SHARP`).
+**Boden und Wege in 16-m-Kacheln** (`MeshMerge.tiled_plane`): jedes echte Licht zeichnet im Browser-Renderer alles, was
+es berührt, noch einmal – vorher den ganzen Kartenboden je Licht, jetzt nur die Kacheln drumherum. **Auflösung automatisch**
+(`Config.render_auto`, `main._process`): unter 40 FPS (2 s) eine Stufe gröber bis 60 %, über 55 FPS (4 s) zurück.
+Werte-Menü: „Auflösung automatisch“, „Lichtkarte m je Punkt“. Lücke: echte FPS am Handy nicht gemessen (Container nur Software-Grafik).
+
 **61. Chat (15.12.): Gebäudenamen aufs Dach** (Max: Namen und Infos mehr ans Gebäude und kleiner). Der Name sitzt
 jetzt mitten auf dem Dachfirst (höchster Punkt des Modells, `building._roof_top`, 0,5 m darunter), wird nicht mehr vom
 Dach verdeckt (`no_depth_test`) und ist kleiner (Name 32 → 24, Einzelheiten 21 → 17). Gebäude ohne gemaltes Modell

@@ -168,15 +168,9 @@ func _make_ground() -> void:
 	m.set_shader_parameter("worn_pos", Vector2(FIRE_POS.x, FIRE_POS.z))
 	m.set_shader_parameter("worn_r", 13.0)
 	m.set_shader_parameter("out_dim", 0.75)
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - OUT_MIN.y)   # 49. Chat: so breit wie das Lager (breiter als draußen)
-	plane.subdivide_width = int(plane.size.x / 5.0)
-	plane.subdivide_depth = int(plane.size.y / 5.0)
-	var g := MeshInstance3D.new()
-	g.mesh = plane
-	g.material_override = m
-	g.position = Vector3(0, 0, (OUT_MIN.y + CAMP_MAX_Z) / 2.0)
-	add_child(g)
+	# 49. Chat: so breit wie das Lager (breiter als draußen); 15.12.: in Kacheln (FPS, siehe MeshMerge.tiled_plane)
+	MeshMerge.tiled_plane(self, Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - OUT_MIN.y),
+			Vector3(0, 0, (OUT_MIN.y + CAMP_MAX_Z) / 2.0), m)
 
 
 ## Unsichtbare Grenzen um die ganze Karte (Außengebiet + Lager).

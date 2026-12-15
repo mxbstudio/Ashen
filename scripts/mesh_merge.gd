@@ -40,3 +40,26 @@ static func merge(root: Node3D, skip: Array = []) -> void:
 		mi.mesh = by_shadow[shadow]
 		mi.cast_shadow = shadow
 		root.add_child(mi)
+
+
+## 15.12. (FPS): große Bodenflächen in Kacheln teilen. Im Browser-Renderer zeichnet jedes echte Licht alles, was es
+## berührt, noch einmal – bei einer einzigen Fläche über die ganze Karte also den ganzen Boden je Licht. In Kacheln
+## nur die Stücke um das Licht. Die Shader rechnen mit Weltkoordinaten, das Bild bleibt gleich.
+static func tiled_plane(parent: Node3D, size: Vector2, center: Vector3, mat: Material, tile := 16.0) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	var n := Vector2i((size / tile).ceil())
+	var step := size / Vector2(n)
+	var pm := PlaneMesh.new()
+	pm.size = step
+	pm.subdivide_width = maxi(int(step.x / 5.0), 0)
+	pm.subdivide_depth = maxi(int(step.y / 5.0), 0)
+	for ix in n.x:
+		for iz in n.y:
+			var g := MeshInstance3D.new()
+			g.mesh = pm
+			g.material_override = mat
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			g.position = center + Vector3((ix + 0.5) * step.x - size.x / 2.0, 0, (iz + 0.5) * step.y - size.y / 2.0)
+			parent.add_child(g)
+			out.append(g)
+	return out

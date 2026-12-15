@@ -45,9 +45,28 @@ func _ready() -> void:
 
 ## 31. Chat (FPS): die 3D-Welt in geringerer Auflösung zeichnen (Werte-Menü „Grafik: Auflösung 3D“) – Bedienung und
 ## Schrift bleiben scharf. Spart vor allem bei großen Bildschirmen (die Dunkelheit wird für jeden Bildpunkt gerechnet).
-func _process(_delta: float) -> void:
-	var s := clampf(Config.render_scale, 0.3, 1.0)
-	if get_viewport().scaling_3d_scale != s:
+## 15.12.: „Auflösung automatisch“ – unter 40 FPS (2 s lang) eine Stufe gröber, bis 60 % der eingestellten Auflösung;
+## über 55 FPS (4 s lang) wieder eine Stufe feiner.
+var _auto_k := 1.0
+var _slow_t := 0.0
+var _fast_t := 0.0
+
+
+func _process(delta: float) -> void:
+	if Config.render_auto:
+		var fps := Engine.get_frames_per_second()
+		_slow_t = _slow_t + delta if fps < 40 else 0.0
+		_fast_t = _fast_t + delta if fps > 55 else 0.0
+		if _slow_t > 2.0 and _auto_k > 0.6:
+			_auto_k -= 0.1
+			_slow_t = 0.0
+		elif _fast_t > 4.0 and _auto_k < 1.0:
+			_auto_k += 0.1
+			_fast_t = 0.0
+	else:
+		_auto_k = 1.0
+	var s := clampf(Config.render_scale * _auto_k, 0.3, 1.0)
+	if not is_equal_approx(get_viewport().scaling_3d_scale, s):
 		get_viewport().scaling_3d_scale = s
 
 

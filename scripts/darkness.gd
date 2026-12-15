@@ -10,6 +10,8 @@ const MAX_COLD := 8          # kalte Lichtflecken im Shader (20. Chat)
 
 var player: Node3D
 var _mat: ShaderMaterial
+var _map: SubViewport               # Lichtkarte (15.12., FPS): Lichtkreise und Schatten in kleiner Auflösung
+var _map_mat: ShaderMaterial
 var _buf: Array[Vector4] = []
 var _occ: Array[Vector4] = []
 var _light_occ: Array[Vector2] = []
@@ -36,6 +38,19 @@ func _ready() -> void:
 	_mat.set_shader_parameter("noise_tex", load("res://shaders/smoke_noise.png"))   # Rauch und Ranken (19. Chat)
 	_mat.render_priority = Material.RENDER_PRIORITY_MIN + 1   # vor Schrift, Flammen und Augen zeichnen (nur die Wege am Boden davor, 17. Chat)
 	material_override = _mat
+	_map = SubViewport.new()
+	_map.disable_3d = true
+	_map.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_map_mat = ShaderMaterial.new()
+	_map_mat.shader = load("res://shaders/light_map.gdshader")
+	_map_mat.set_shader_parameter("noise_tex", _mat.get_shader_parameter("noise_tex"))
+	_map_mat.set_shader_parameter("look_tendrils", 0.0)   # Ranken aus (19. Chat), nur erlöschende Lichter greifen noch zu
+	var rect := ColorRect.new()
+	rect.material = _map_mat
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_map.add_child(rect)
+	add_child(_map)
+	_mat.set_shader_parameter("light_map", _map.get_texture())
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 16384.0   # nie wegschneiden (die Ecken setzt der Shader)
 	_buf.resize(MAX_LIGHTS)
@@ -56,6 +71,7 @@ func _process(_delta: float) -> void:
 	if cam == null:
 		return
 	global_position = cam.global_position + (-cam.global_transform.basis.z) * 2.0   # immer vor der Kamera
+	_place_map(cam)
 	var focus: Vector3 = player.global_position if is_instance_valid(player) else cam.global_position
 	var list := []
 	var lamp_r := 0.0
@@ -123,7 +139,7 @@ func _process(_delta: float) -> void:
 	if lamp and lamp_r > 0.0:
 		used = _put_occ(Lights.occluders_for(lamp), used, per)
 		lamp_occ = Vector2(0, used)
-		_mat.set_shader_parameter("lamp_pos", Vector2(lamp.global_position.x, lamp.global_position.z))
+		_map_mat.set_shader_parameter("lamp_pos", Vector2(lamp.global_position.x, lamp.global_position.z))
 	for i in MAX_LIGHTS:
 		_buf[i] = list[i][1] if i < n else Vector4.ZERO
 		_light_occ[i] = Vector2.ZERO
@@ -131,17 +147,19 @@ func _process(_delta: float) -> void:
 			var start := used
 			used = _put_occ(Lights.occluders_for(list[i][2]), used, per)
 			_light_occ[i] = Vector2(start, used - start)
-	_mat.set_shader_parameter("lights", _buf)
-	_mat.set_shader_parameter("light_count", n)
-	_mat.set_shader_parameter("occ", _occ)
-	_mat.set_shader_parameter("light_occ", _light_occ)
-	_mat.set_shader_parameter("lamp_occ", lamp_occ)
-	_mat.set_shader_parameter("shadow_soft", Config.shadow_soft)
+	_mat.set_shader_parameter("lights", _buf)   # nur noch für den Lichtschein um Flammen
+	_map_mat.set_shader_parameter("lights", _buf)
+	_map_mat.set_shader_parameter("light_count", n)
+	_map_mat.set_shader_parameter("occ", _occ)
+	_map_mat.set_shader_parameter("light_occ", _light_occ)
+	_map_mat.set_shader_parameter("lamp_occ", lamp_occ)
+	_map_mat.set_shader_parameter("shadow_soft", Config.shadow_soft)
 	_mat.set_shader_parameter("night", Lights.night)
-	_mat.set_shader_parameter("hero", focus)
-	_mat.set_shader_parameter("lamp_r", lamp_r)
-	_mat.set_shader_parameter("day_sight", Config.day_sight)
-	_mat.set_shader_parameter("day_glow", Config.day_glow)
+	_map_mat.set_shader_parameter("night", Lights.night)
+	_map_mat.set_shader_parameter("hero", focus)
+	_map_mat.set_shader_parameter("lamp_r", lamp_r)
+	_map_mat.set_shader_parameter("day_sight", Config.day_sight)
+	_map_mat.set_shader_parameter("day_glow", Config.day_glow)
 	_update_day_omni()
 	var rd := 0.8 if Config.readable else 1.0   # 39. Chat: lesbar = Dunkelheit ein Fünftel schwächer
 	_mat.set_shader_parameter("night_dark", Config.darkness_night * rd)
@@ -151,13 +169,12 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("village_sight", 1.0 if Config.village_sight else 0.0)
 	# Dunkelheits-Look (19. Chat)
 	_mat.set_shader_parameter("look_smoke", 1.0 if Config.look_smoke else 0.0)
-	_mat.set_shader_parameter("look_tendrils", 0.0)   # Ranken aus (19. Chat), Schalter im 28. Chat entfernt
 	_mat.set_shader_parameter("look_colors", 1.0 if Config.look_colors else 0.0)
 	var mad := 0.0
 	if is_instance_valid(player) and player.get("madness") != null:
 		mad = clampf(player.madness.value / 100.0, 0.0, 1.0)
 	_mad_shown = move_toward(_mad_shown, mad, _delta * 0.2)
-	_mat.set_shader_parameter("madness", _mad_shown)
+	_map_mat.set_shader_parameter("madness", _mad_shown)
 	# Teil 2 (19. Chat): Nebel, Lichtschein, Nacht reagiert, Mond, aschiger Tag
 	_mat.set_shader_parameter("look_halo", 1.0 if Config.look_halo else 0.0)
 	_mat.set_shader_parameter("halo_count", mini(Config.look_halos, n) if Config.look_halo else 0)
@@ -182,6 +199,34 @@ func _process(_delta: float) -> void:
 	if ash:
 		var lp := Vector2(lamp.global_position.x, lamp.global_position.z) if lamp else Vector2.ZERO
 		ash.update(_buf, n, focus, lp, lamp_r, _spark_sources(list, n))
+
+
+## Lichtkarte über den sichtbaren Boden legen: Achsen wie das Bild (rechts, von der Kamera weg), Config.light_map_m
+## Meter je Punkt. Nach hinten etwas mehr Rand, weil hohe Wände oben im Bild am Boden weiter hinten stehen.
+func _place_map(cam: Camera3D) -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var h := cam.size if cam.keep_aspect == Camera3D.KEEP_HEIGHT else cam.size * vp.y / vp.x
+	var w := h * vp.x / vp.y
+	var b := cam.global_transform.basis
+	var right := Vector2(b.x.x, b.x.z).normalized()
+	var fwd := Vector2(-b.z.x, -b.z.z).normalized()
+	var depth := h / sin(deg_to_rad(-cam.rotation_degrees.x))   # sichtbare Bodentiefe
+	var back := 3.0
+	var ahead := 12.0
+	var size := Vector2(w + 6.0, depth + back + ahead)
+	var res := Vector2i((size / maxf(Config.light_map_m, 0.05) / 16.0).ceil()) * 16   # in 16er-Schritten (Zoom)
+	if _map.size != res:
+		_map.size = res
+	size = Vector2(res) * maxf(Config.light_map_m, 0.05)
+	var cp := cam.global_position
+	var dir := -b.z
+	var g := cp + dir * (-cp.y / minf(dir.y, -0.001))   # Bildmitte am Boden
+	var c := Vector2(g.x, g.z) + fwd * (ahead - back) * 0.5
+	for m in [_mat, _map_mat]:
+		m.set_shader_parameter("map_center", c)
+		m.set_shader_parameter("map_right", right)
+		m.set_shader_parameter("map_fwd", fwd)
+		m.set_shader_parameter("map_size", size)
 
 
 ## Art der Lichtquelle für die Lichtfarbe im Shader (19. Chat): 0 Feuer, 1 Fackel, 2 Torfeuer, 3 Laterne, 4 Leuchtfeuer.
