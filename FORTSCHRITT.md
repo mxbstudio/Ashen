@@ -484,9 +484,11 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz (`assets/look/3d/haus_<n>`). Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
-**57. Chat: Balance-Durchlauf über 50 Nächte** (engeres Dorf, Mitbauen, nähere Nahrung) – dabei auch die
-Reichweiten-Formen (80/70/60 %) im echten Kampf prüfen. Testszene für Formen: `tests/forms.tscn` (alle Skill×Form-Paare,
-headless) und `tests/forms_bild.tscn` (Bilder der Waben-Anzeige).
+**Schritt 3: Platzhalter ersetzen und Häuser im Boden verankern** (Plan aus dem Thread „Nächste Schritte und
+FPS-sparenden Stil finden“, 15.12.): Bäume als dünne Spieße, Wirtshaus und Schmiede als braune Kisten (brauchen
+Midjourney-Bilder von Max), grüner Klotzbaum, flacher blauer Fluss; Kontaktschatten/Dreck/Gras am Fuß der Gebäude;
+türkise Klippe entsättigen. **Danach Schritt 4** aus dem Plan „Aschen auf das nächste Level“: Ausmisten (Liste, Max
+entscheidet), dann neue Gegner. Testbild der Nacht am Feuer: `tests/shot.tscn` (CONF="schalter=wert;…", TAGZEIT, POS, OUT).
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
   2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).
