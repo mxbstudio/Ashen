@@ -334,17 +334,23 @@ func _draw_madness(font: Font) -> void:
 		draw_string(font, p, w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.8, 0.55, 1.0, a))
 
 
-## Roter Rand, wenn der Hüter getroffen wird.
+## Roter Rand, wenn der Hüter getroffen wird. 60. Chat: weich auslaufend, und unter 30 % Leben pocht er wie ein
+## Herzschlag (stärker, je weniger Leben).
 func _draw_hurt(v: float) -> void:
-	if v <= 0.0:
-		return
 	var a := clampf(v / 0.35, 0.0, 1.0) * 0.45
-	var t := 40.0
-	var c := Color(0.8, 0.05, 0.02, a)
-	draw_rect(Rect2(0, 0, size.x, t), c)
-	draw_rect(Rect2(0, size.y - t, size.x, t), c)
-	draw_rect(Rect2(0, 0, t, size.y), c)
-	draw_rect(Rect2(size.x - t, 0, t, size.y), c)
+	var low: float = 1.0 - player.health / maxf(player.max_hp(), 1.0)
+	if player.is_alive() and low > 0.7:
+		var beat := pow(maxf(sin(Time.get_ticks_msec() / 1000.0 * TAU * 1.1), 0.0), 6.0)
+		a = maxf(a, (low - 0.7) / 0.3 * (0.25 + 0.2 * beat))
+	if a <= 0.01:
+		return
+	for i in 6:   # sechs Bänder: außen kräftig, innen fast durchsichtig
+		var t := 14.0 * i
+		var c := Color(0.55, 0.02, 0.01, a * (1.0 - i / 6.0) * 0.5)
+		draw_rect(Rect2(t, t, size.x - 2.0 * t, 14.0), c)
+		draw_rect(Rect2(t, size.y - t - 14.0, size.x - 2.0 * t, 14.0), c)
+		draw_rect(Rect2(t, t + 14.0, 14.0, size.y - 2.0 * t - 28.0), c)
+		draw_rect(Rect2(size.x - t - 14.0, t + 14.0, 14.0, size.y - 2.0 * t - 28.0), c)
 
 
 func _draw_death(font: Font) -> void:

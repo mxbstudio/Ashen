@@ -936,6 +936,7 @@ var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die 
 # --- Kamera ----------------------------------------------------------------
 var camera_width := 14.0           # wie viele Meter waagerecht ins Bild passen (Hochformat)
 var ui_scale_pc := 0.7            # Bedienung am PC (nicht am Handy) so groß (Wunsch Max 2.12.: Knöpfe und Leiste waren zu groß)
+var impact := 1.0                 # 60. Chat: Wucht – Kamerastoß, Trefferstopp, Funken (0 = aus, 2 = doppelt)
 var camera_follow := 0.0           # 0 = Kamera klebt direkt am Hüter; >0 = weiches Folgen
 
 # --- Touch-Steuerung -------------------------------------------------------

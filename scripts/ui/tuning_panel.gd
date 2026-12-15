@@ -15,6 +15,7 @@ const SoundPanel := preload("res://scripts/ui/sound_panel.gd")
 const ENTRIES := [
 	# 28. Chat (Wunsch Max): auf die wichtigsten ~40 Werte gekürzt – alle übrigen stehen weiter in config.gd.
 	["Ansicht & Technik"],
+	["Wucht (Kamerastoß, Trefferstopp)", "impact", 0, 2, 0.1, "0 = aus, 1 = normal"],
 	["Kamera-Breite m (Zoom)", "camera_width", 8, 32, 1, "auch: zwei Finger, +/− oder Mausrad"],
 	["Mauer vor dem Helden: Deckkraft", "wall_fade_alpha", 0.05, 1, 0.05, "1 = nie durchsichtig (vorher 0,18)"],
 	["Lesbar an (1) / aus (0)", "readable", 0, 1, 1, "39. Chat: kaum Unschärfe, mehr Grundlicht, ruhiger Boden, Randlicht"],

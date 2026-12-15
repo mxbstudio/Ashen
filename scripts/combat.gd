@@ -404,9 +404,12 @@ func _combo(target: Node3D, text: String) -> void:
 	num.set_script(preload("res://scripts/damage_number.gd"))
 	num.setup(0, Color(1, 0.95, 0.4))
 	num.text = text
-	num.font_size = 40
+	num.font_size = 32   # 60. Chat: leiser – die Wucht sagt es schon
 	player.get_parent().add_child(num)
 	num.global_position = target.global_position + Vector3(0, 2.6, 0)
+	if target != player:   # 60. Chat (Wucht): Kombo trifft hart
+		get_tree().call_group("camera", "impact", 0.35, 0.07)
+		Sfx.play_at("slam", target.global_position, -10.0, 0.1)
 
 
 ## Explosion: Schaden (und Brand) an allen Gegnern im Umkreis außer except.

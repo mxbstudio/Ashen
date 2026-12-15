@@ -6,6 +6,16 @@ von der Stallgröße herunter, unterste Stufe = Zuchtbestand (`Config.butcher_ke
 Der Stall schlachtet weiter selbst (alle `butcher_seconds` Arbeit eins, nur mit Arbeiter am Stall); der Knopf „… schlachten“
 geht sofort.
 
+**60. Chat (15.12.): Wucht** (Max wählte Stufe 1 aus dem Plan „Aschen auf das nächste Level“,
+https://claude.ai/artifact/UCLTZsGeoN9QS7b1tp22ha; danach folgt Stufe 2 Düster-Look). **Kamerastoß** und **Trefferstopp**
+(`camera_rig.impact(trauma, stop)`, Gruppe „camera“, Spiel läuft kurz mit `Engine.time_scale` 0,05, mind. 90 ms Abstand):
+schwere Treffer (≥ 25 % Leben) 45 ms, Tod 50 ms (Boss 120 ms), Kombo-Rufe 70 ms; Held getroffen nur Stoß. Treffer des
+Helden: **Glutfunken** (`scripts/impact_fx.gd`), kleiner Rückstoß (nicht beim Boss), schwer = Aufprall-Klang. **Tod**:
+Gegner glüht auf, wird aschgrau und blendet in 0,7 s aus (`DISSOLVE_TIME`), sinkt ein, Ascheflocken steigen auf, dumpfer
+Schlag unter dem Asche-Klang (statt Schrumpfen). Schadenszahlen: normal kleiner (34), schwere groß und orange mit
+Aufsprung; Kombo-Texte kleiner. **Roter Rand** weich in Bändern, unter 30 % Leben pocht er wie ein Herzschlag. Schalter
+„Wucht“ im Werte-Menü (`Config.impact`, 0 = aus, 2 = doppelt). Lücke: Stärke nur in Software-Grafik geprüft – am Handy testen.
+
 **59. Chat, Teil 2 (15.12.): Ideen aus Age of Empires 2** (Max: „setz alles um, außer das mit dem Turm“).
 **Techniken** (`fortress.TECHS`, einmal kaufen, im Gebäude-Menü unter „Techniken“, gespeichert `techs`): Doppelaxt
 (Holzfäller, fällen 25 % schneller), Schwerer Pflug (Farm St. 2, +1 Getreide je Rasterfeld), Steinmetzkunst (Steinbruch
