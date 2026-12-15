@@ -49,6 +49,7 @@ var _hunt_cd := 0.0
 var _knock := Vector3.ZERO
 var _flash := 0.0
 var _dying := -1.0
+const DISSOLVE_TIME := 0.7         # 60. Chat: Zerfall zu Asche
 var _mats: Array[StandardMaterial3D] = []
 var _base_colors: Array[Color] = []
 var _eye_mats: Array[StandardMaterial3D] = []
@@ -152,14 +153,30 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	hp -= amount
 	_flash = 0.1
 	Sfx.play_at("hit", global_position, -6.0)
+	var heavy := amount >= max_hp * 0.25   # 60. Chat (Wucht): schwere Treffer größer, mit Stoß
+	if _from and _from.is_in_group("player"):
+		_feel_hit(_from, heavy)
 	var num := Label3D.new()
 	num.set_script(DamageNumber)
-	num.setup(amount, Color(1, 0.9, 0.6))
+	num.setup(amount, Color(1, 0.9, 0.6), false, heavy)
 	get_parent().add_child(num)
 	num.global_position = global_position + Vector3(randf_range(-0.3, 0.3), _bar_height() + 0.4, 0)
 	_hp_bar.set_fraction(hp / max_hp)
 	if hp <= 0.0:
 		_die()
+
+
+## 60. Chat (Wucht): Treffer des Helden – Glutfunken, kleiner Rückstoß, bei schweren Treffern Kamerastoß.
+func _feel_hit(from: Node3D, heavy: bool) -> void:
+	var away := global_position - from.global_position
+	away.y = 0.0
+	if not is_in_group("boss") and away.length() > 0.05:
+		knockback(away.normalized() * Config.impact * (2.5 if heavy else 1.2))
+	ImpactFx.sparks(get_parent(), global_position + Vector3(0, _bar_height() * 0.6, 0) - away.normalized() * hit_radius,
+			10 if heavy else 5)
+	if heavy:
+		get_tree().call_group("camera", "impact", 0.22, 0.045)
+		Sfx.play_at("slam", global_position, -14.0, 0.15)
 
 
 ## In Brand setzen (Glutwurf): Schaden über Zeit.
@@ -280,12 +297,23 @@ func frighten(t: float) -> void:
 
 
 func _die() -> void:
-	_dying = 0.35
+	_dying = DISSOLVE_TIME
 	remove_from_group("enemies")
 	collision_layer = 0
 	collision_mask = 0
 	_hp_bar.visible = false
-	Sfx.play_at("dust", global_position, 0.0, 0.15)   # 25. Chat: zerfällt zu Asche
+	Sfx.play_at("dust", global_position, 4.0, 0.15)   # 25. Chat: zerfällt zu Asche
+	Sfx.play_at("hit", global_position, -4.0, 0.0)   # 60. Chat: dumpfer Schlag darunter
+	# 60. Chat (Wucht): zerfällt zu Asche statt zu schrumpfen – eigene Farben (nicht die Sicht-Kopien), blendet
+	# den Körper von glühend über grau bis weg; Ascheflocken steigen auf; kurzer Stopp und Kamerastoß.
+	for m in model.find_children("*", "MeshInstance3D", true, false):
+		SightScript._front(m, false)
+	for m in _mats:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		m.vertex_color_use_as_albedo = false   # sonst bleibt der dunkle Blender-Schmutz und die Glut ist nicht zu sehen
+	ImpactFx.ash(get_parent(), global_position + Vector3(0, _bar_height() * 0.5, 0), clampf(hit_radius * 2.0, 0.8, 3.0))
+	var boss := is_in_group("boss")
+	get_tree().call_group("camera", "impact", 0.6 if boss else 0.3, 0.12 if boss else 0.05)
 	if _convert_t > 0.0:
 		_end_convert()
 		return   # Bekehrte geben keine EP
@@ -323,7 +351,15 @@ func player_available() -> bool:
 func _physics_process(delta: float) -> void:
 	if _dying >= 0.0:
 		_dying -= delta
-		model.scale = Vector3.ONE * maxf(_dying / 0.35, 0.01)
+		var k := 1.0 - maxf(_dying, 0.0) / DISSOLVE_TIME   # 0 → 1
+		for i in _mats.size():
+			var glow := Color(1.0, 0.45, 0.1).lerp(Color(0.42, 0.4, 0.38), minf(k * 3.0, 1.0))   # glüht kurz auf, dann grau
+			var c: Color = _base_colors[i].lerp(glow, minf(k * 4.0, 1.0))
+			c.a = 1.0 - k
+			_mats[i].albedo_color = c
+		for m in _eye_mats:
+			m.albedo_color.a = 1.0 - minf(k * 2.0, 1.0)
+		model.position.y -= delta * 0.4
 		if _dying <= 0.0:
 			queue_free()
 		return

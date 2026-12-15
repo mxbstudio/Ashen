@@ -27,6 +27,7 @@ var hex_dirty := true              # Dorf: belegte Waben haben sich geändert (p
 var covered := PackedByteArray()   # 1 = Gebäude/Feld – hier entsteht kein Weg
 var solid := PackedByteArray()     # 1 = festes Haus – die Wegsuche geht außen herum
 var slow := PackedFloat32Array()   # 1 / Tempo-Faktor (Wege)
+var street := PackedByteArray()    # 60. Chat: 1 = feste Dorfstraße (fortress.STREETS) – immer Kies, solange nichts darauf steht
 var road_count := 0
 var outside := false               # 23. Chat: zweites Raster vor der Mauer – Wegsuche nur um Türme (30. Chat)
 
@@ -82,6 +83,13 @@ func setup(f: Node3D, out := false) -> void:
 	_stamp.fill(0)
 	_closed.resize(n)
 	_closed.fill(0)
+	street.resize(n)
+	street.fill(0)
+	if not out:
+		for i in n:
+			var c := center_of(i)
+			if f.street_dist(c.x, c.z) < 1.5:
+				street[i] = 1
 	_img = Image.create(w, h, false, Image.FORMAT_RGBA8)
 	_img.fill(Color(0, 0, 0, 0))
 	_tex = ImageTexture.create_from_image(_img)
@@ -108,10 +116,13 @@ func _make_mesh() -> void:
 	add_child(_mesh)
 
 
-## Beim Bauen (Baumenü: Setzen/Wege malen) Wege hervorheben – über der Dunkelheit, damit man sie sieht.
-func set_highlight(on: bool) -> void:
+## Beim Bauen (Baumenü: Setzen) Wege hervorheben – über der Dunkelheit, damit man sie sieht. 60. Chat: dazu das
+## Viertel der Gebäudeart hell markieren (fortress.DISTRICTS, [] = keins).
+func set_highlight(on: bool, district := []) -> void:
 	_mat.render_priority = 1 if on else Material.RENDER_PRIORITY_MIN
 	_mat.set_shader_parameter("highlight", 1.0 if on else 0.0)
+	var r: Array = district[1] if on and not district.is_empty() else [0, 0, 0, 0]
+	_mat.set_shader_parameter("zone", Vector4(r[0], r[1], r[2], r[3]))
 
 
 # --- Raster ------------------------------------------------------------------------
@@ -201,9 +212,9 @@ func refresh(dt: float) -> void:
 	var flip := false
 	for i in n:
 		var v := wear[i]
-		if v <= 0.0 and road[i] == 0:
+		if v <= 0.0 and road[i] == 0 and street[i] == 0:
 			continue
-		v = 0.0 if covered[i] == 1 else maxf(0.0, v - fade)
+		v = 0.0 if covered[i] == 1 else Config.trample_max if street[i] == 1 else maxf(0.0, v - fade)
 		wear[i] = v
 		var g := 1 if v >= Config.gravel_wear or (road[i] > 0 and v >= Config.gravel_wear * 0.7) else 0
 		if g != road[i]:

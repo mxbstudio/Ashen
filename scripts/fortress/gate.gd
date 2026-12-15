@@ -41,11 +41,13 @@ func _ready() -> void:
 
 ## Leben des Tors auf seiner Stufe.
 func max_hp() -> float:
+	var f := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
+	var m := 1.3 if f and f.has_tech("masonry") else 1.0   # Technik Mauerwerk
 	match level:
-		2: return Config.gate_health_2
-		3: return Config.gate_health_3
-		4: return Config.gate_health_4
-	return Config.gate_health
+		2: return Config.gate_health_2 * m
+		3: return Config.gate_health_3 * m
+		4: return Config.gate_health_4 * m
+	return Config.gate_health * m
 
 
 func level_name(l := -1) -> String:

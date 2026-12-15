@@ -22,6 +22,10 @@ var workers: Array[Node3D] = []    # zugeteilte Bewohner
 var last_workers: Array[Node3D] = []   # 16. Chat: wer zuletzt hier gearbeitet hat (bringt beim Ruhen die Ware weg)
 var wanted := 0                    # so viele sollen hier arbeiten (Einteilen-Menü; beim Bauen = alle Plätze)
 var resting := false               # wird gerade nicht gebraucht (Lager voll / genug Bögen) -> Arbeiter helfen woanders
+var limits := {}                   # 57. Chat, Gebäude-Menü: Gut -> Grenze („Fällen bis 80“), fehlt = aus (Lager voll)
+var breed := true                  # Stall: Junge bekommen (Gebäude-Menü)
+var keep := 0                      # Stall: Tiere halten bis (0 = so viele, wie Platz ist); darüber schlachtet der Stall
+var _limit_hit := false            # ruht, weil die Grenze erreicht ist
 # --- Waren (Etappe 3 der Mauer): Was hergestellt wird, liegt erst am Gebäude, bis ein Träger es zum Lagerplatz bringt.
 # Was ein Gebäude verbraucht (Werkstatt: Holz), muss ein Träger vom Lagerplatz herbringen.
 var output := {}                   # Gut -> Menge, wartet aufs Abholen
@@ -70,11 +74,11 @@ const NAMES := {"farm": "Farm", "garden": "Hausgarten", "house": "Wohnhäuser",
 		"mushroom": "Pilzkeller", "workshop": "Werkstatt", "carts": "Karrenschuppen", "tavern": "Wirtshaus",
 		"bakery": "Bäckerei", "brewery": "Brauerei", "sawmill": "Zimmerei", "charcoal": "Köhlerei", "mine": "Eisenmine",
 		"smelter": "Rennofen", "smithy": "Schmiede",
-		"quarry": "Steinbruch", "tannery": "Gerberei", "church": "Kirche",
+		"quarry": "Steinbruch", "tannery": "Gerberei", "church": "Kloster",
 		"gatework": "Torverstärkung",
 		"orchard": "Obstgarten", "festground": "Festplatz",
 		"herbgarden": "Kräutergarten",
-		"cemetery": "Friedhof", "guardhouse": "Wachstube", "infirmary": "Heilerstube", "outpost": "Kleiner Wachturm",
+		"cemetery": "Friedhof", "guardhouse": "Wachstube", "school": "Kampfschule", "infirmary": "Heilerstube", "outpost": "Kleiner Wachturm",
 		"fisherhut": "Fischerhütte"}
 
 
@@ -211,7 +215,7 @@ func forge_job(fort: Node) -> Dictionary:
 				"secs": Config.smithy_seconds}
 	if fort.spears_wanted() > 0:
 		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
-	var target: float = Config.tools_target + floorf(fort.residents.size() / 5.0)
+	var target: float = target_of("werkzeug", fort)
 	if fort.amount("werkzeug") + output.get("werkzeug", 0.0) < (target if not resting else target - 1.0):
 		return recipe("smithy")
 	return {}
@@ -324,6 +328,7 @@ static func kind_inputs(k: String) -> Array:
 ## nicht, ihr Grundriss ist nicht quadratisch).
 const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gatherer": "sammler",
 		"storehouse": "vorratslager", "church": "kirche", "guardhouse": "wachstube", "brewery": "brauerei",
+		"school": "wachstube",   # bis Max ein eigenes Bild malt
 		"bakery": "baeckerei", "infirmary": "heilerstube", "herbgarden": "kraeutergarten", "workshop": "werkstatt",
 		"sawmill": "zimmerei", "smelter": "rennofen", "mine": "eisenmine", "charcoal": "koehlerei",
 		"tannery": "gerberei", "orchard": "obstgarten", "festground": "festplatz", "outpost": "wachturm",
@@ -418,6 +423,11 @@ func stall_room(at_level := -1) -> int:
 	return 0
 
 
+## 57. Chat: so viele Tiere behält der Stall („Halten bis“ im Gebäude-Menü), der Rest wird geschlachtet.
+func keep_room() -> int:
+	return mini(stall_room(), keep) if keep > 0 else stall_room()
+
+
 func animal_count() -> int:
 	var n := 0
 	for k in animals:
@@ -490,6 +500,7 @@ static func base_cost(kind: String) -> int:
 		"herbgarden": return Config.cost_herbgarden
 		"cemetery": return Config.cost_cemetery
 		"guardhouse": return Config.cost_guardhouse
+		"school": return Config.cost_school
 		"infirmary": return Config.cost_infirmary
 		"festground": return Config.cost_festground
 	return 0
@@ -521,6 +532,9 @@ static func kind_cost(k: String) -> Dictionary:
 		"orchard": d["bretter"] = Config.cost_orchard_boards
 		"cemetery": d["stein"] = Config.cost_cemetery_stone
 		"guardhouse": d["stein"] = Config.cost_guardhouse_stone
+		"school":
+			d["stein"] = Config.cost_school_stone
+			d["eisen"] = Config.cost_school_iron
 		"infirmary": d["stein"] = Config.cost_infirmary_stone
 		"festground":
 			d["bretter"] = Config.cost_festground_boards
@@ -681,7 +695,7 @@ func can_improve() -> bool:
 
 func needs_worker() -> bool:
 	return kind != "storehouse" and kind != "tavern" and not is_house(kind) \
-			and kind != "church" and kind != "festground"   # 21. Chat: Friedhof hat jetzt einen Totengräber
+			and kind != "church" and kind != "festground" and kind != "school"   # 21. Chat: Friedhof hat jetzt einen Totengräber
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -695,7 +709,7 @@ func update_need(fort: Node) -> bool:
 		"mushroom", "gatherer":
 			resting = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
 		"workshop":
-			var arrow_want: float = Config.arrow_stock_target if not resting else Config.arrow_stock_target - Config.arrows_per_wood * 3
+			var arrow_want: float = target_of("pfeile", fort) - (Config.arrows_per_wood * 3 if resting else 0)
 			resting = fort.bows_total() >= fort.residents.size() and fort.amount("pfeile") >= arrow_want \
 					and not _forge_possible(fort, forge_job(fort))   # 23. Chat: Schmiede hat noch etwas zu tun
 		"kitchen":
@@ -714,13 +728,38 @@ func update_need(fort: Node) -> bool:
 			resting = _rest_why != ""
 		_:
 			resting = false
+	# 57. Chat: Grenze aus dem Gebäude-Menü – ist so viel im Lager, ruht es (wieder los erst ein Stück darunter)
+	var g := limit_good()
+	var lim: float = limits.get(g, 0)
+	var hit: bool = lim > 0 and fort.amount(g) >= (lim * 0.9 if _limit_hit else lim)
+	_limit_hit = hit and not resting   # nur, wenn nichts anderes es ruhen lässt
+	resting = resting or hit
 	if resting != was:
 		_update_label()
 	return resting != was
 
 
+## 57. Chat (Gebäude-Menü): das Gut, für das man eine Grenze setzen kann („" = keine). Werkstatt: eigene Ziele.
+func limit_good() -> String:
+	if kind == "workshop" or kind == "smithy" or kind == "pigsty":
+		return ""
+	var o := kind_outputs(kind)
+	return o[0] if not o.is_empty() else ""
+
+
+## Vorrat, den die Werkstatt hält, wenn keine Aufträge da sind (Gebäude-Menü, sonst Grundwert).
+func target_of(g: String, fort: Node) -> float:
+	if limits.has(g):
+		return limits[g]
+	if g == "werkzeug":
+		return Config.tools_target + floorf(fort.residents.size() / 5.0)
+	return Config.arrow_stock_target
+
+
 ## Warum ruht es? (für Menü und Schild)
 func rest_reason() -> String:
+	if _limit_hit:
+		return "Grenze erreicht (%d %s)" % [limits[limit_good()], Goods.name_of(limit_good())]
 	match kind:
 		"workshop": return "genug Bögen und Pfeile" + (", nichts zu schmieden" if has_forge() else "")
 		"kitchen": return "kein Getreide" if get_parent().amount("getreide") < 1.0 else "Nahrungslager voll"
@@ -751,7 +790,7 @@ func _craft_rest(fort: Node) -> String:
 	var o: String = r["out"]
 	var full: bool
 	if o == "werkzeug":
-		var target: float = Config.tools_target + floorf(fort.residents.size() / 5.0)
+		var target: float = target_of("werkzeug", fort)
 		full = fort.amount(o) >= (target if not resting else target - 1.0)
 		return "genug Werkzeug" if full else ""
 	if Goods.is_food(o):
@@ -820,7 +859,10 @@ func description(l := 1) -> String:
 				int(Config.feast_mood), str(Config.feast_days)]
 		"sheepfold": return "Platz für %d Schafe – je Schaf %.1f Stoff am Tag (aus der Wolle); überzählige werden geschlachtet" % [
 				stall_room(l), Config.wool_per_sheep]
-		"church": return "Stimmung +%d für alle, Trauer vergeht doppelt so schnell" % int(Config.church_mood + 2.0 * (l - 1))
+		"church": return "Stimmung +%d für alle, Trauer vergeht doppelt so schnell; bewahrt Reliquien auf (je Reliquie: Wahnsinn −%d jeden Morgen, Stimmung +%d)" % [
+				int(Config.church_mood + 2.0 * (l - 1)), int(Config.relic_madness), int(Config.relic_mood)]
+		"school": return "Neue Reichweiten-Formen für deine Angriffe kaufen (%d Formen) und Formen verstärken" % \
+				SkillData.FORMS.values().filter(func(v): return v.size() > 3 and v[3] <= l).size()
 		"mine": return "%s, je 1 Eisenerz alle %d s (aus dem Fels unter der Mauer)" % [_places(l), int(Config.mine_seconds)]
 		"house": return "%d Häuser im Kreis um einen Brunnen, je %d Bewohner%s" % [house_count(l), Config.hut_places,
 				" – Fachwerk: schöner wohnen (Stimmung +%d)" % int(Config.timber_mood) if l >= Config.house_fine_level else ""]
@@ -1052,10 +1094,27 @@ func _update_label() -> void:
 			else (1.4 if kind == "garden" else 3.2))
 
 
-## 30. Chat (Max): Maus über dem Gebäude (nur PC, fortress._hover_step) – dann die Einzelheiten zeigen.
+## 30. Chat (Max): Maus über dem Gebäude (nur PC, fortress._hover_step) – dann Name und Einzelheiten zeigen.
 func set_hover(on: bool) -> void:
-	if _sub:
-		_sub.visible = on
+	_hover_on = on
+	_sync_label()
+
+
+## 60. Chat: Name zeigen (nah am Helden, beim Bauen, Baustelle) – fortress._label_step.
+func show_name(on: bool) -> void:
+	if on != _named:
+		_named = on
+		_sync_label()
+
+
+var _named := true
+var _hover_on := false
+
+
+func _sync_label() -> void:
+	if _label:
+		_label.visible = _named or _hover_on
+		_sub.visible = _hover_on or UiStyle.is_phone()
 
 
 ## Beschriftung über dem Gebäude (Wunsch Max, zwölfter Chat): erste Zeile = Name in Weiß, der Rest kleiner darunter.
@@ -1432,7 +1491,7 @@ const DECO := {
 	"orchard": ["tree", "tree", "baskets", "tree"],
 	"herbgarden": ["bed", "bed", "bed", "baskets"], "cemetery": ["tree", "bench", "tree", "bed"],
 	"church": ["tree", "bench", "bed", "tree"], "festground": ["bench", "barrels", "bench", "tree"],
-	"guardhouse": ["target", "rack", "crates", "target"], "infirmary": ["bed", "bench", "rack", "barrels"],
+	"guardhouse": ["target", "rack", "crates", "target"], "school": ["target", "rack", "target", "crates"], "infirmary": ["bed", "bench", "rack", "barrels"],
 	"farm": [], "house": [],
 }
 const DECO_ANGLES := [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
@@ -1996,15 +2055,15 @@ func _advance(dt: float) -> Dictionary:
 			# (außer die Pfeile sind sehr knapp und es ginge nur um Werkzeug).
 			var fj := forge_job(fort)
 			if not fj.is_empty() and _forge_ready(fj) and not (fj["out"] == "werkzeug" \
-					and fort.amount("pfeile") < Config.arrow_stock_target * 0.3 and input.get("holz", 0.0) >= 1.0):
+					and fort.amount("pfeile") < target_of("pfeile", fort) * 0.3 and input.get("holz", 0.0) >= 1.0):
 				out["made"] = _craft(dt * work, fj)
 				return out
 			_timer += dt * work
 			while true:
 				var arrows: float = fort.amount("pfeile") + out.get("arrows", 0)
 				var bow_need: bool = fort.bows_total() + out["bows"] < fort.residents.size()
-				var arrow_need: bool = arrows < Config.arrow_stock_target
-				var bow: bool = bow_need and not (arrow_need and arrows < Config.arrow_stock_target * 0.3)
+				var arrow_need: bool = arrows < target_of("pfeile", fort)
+				var bow: bool = bow_need and not (arrow_need and arrows < target_of("pfeile", fort) * 0.3)
 				var secs: float = Config.bow_craft_seconds if bow else Config.arrow_craft_seconds
 				var cost: int = Config.bow_wood_cost if bow else 1
 				if (not bow and not arrow_need) or input.get("holz", 0.0) < cost:
@@ -2025,7 +2084,7 @@ func _advance(dt: float) -> Dictionary:
 ## Werkstatt (Etappe 8): nach Rezept herstellen – Zutaten aus dem Vorrat am Gebäude, Ware in den Abhol-Puffer.
 func _craft(amount: float, rr := {}) -> int:
 	var r: Dictionary = rr if not rr.is_empty() else my_recipe()
-	var secs: float = maxf(r["secs"], 1.0)
+	var secs: float = maxf(r["secs"] / (1.3 if kind == "quarry" and get_parent().has_tech("stonecraft") else 1.0), 1.0)
 	var o: String = r["out"]
 	var made := 0
 	_timer += amount
@@ -2239,7 +2298,8 @@ func _field_work(amount: float) -> int:
 			_timer -= Config.field_harvest_seconds
 			cell_state[ripe] = 0
 			cell_t[ripe] = 0.0
-			output["getreide"] = output.get("getreide", 0.0) + Config.field_yield + _bonus(Config.field_yield)
+			var y: int = Config.field_yield + (1 if get_parent().has_tech("heavy_plough") else 0)   # Technik schwerer Pflug
+			output["getreide"] = output.get("getreide", 0.0) + y + _bonus(y)
 			made += 1
 		elif bare >= 0:
 			var sow: float = Config.field_sow_seconds

@@ -19,8 +19,9 @@ uniform float sat = 0.8;                // weniger satt als die KI-Bilder, passe
 uniform float foot_dark = 0.45;         // Fuß abdunkeln (Kontakt zum Boden) …
 uniform float foot_h = 0.6;             // … bis zu dieser Höhe (m)
 // 45. Chat: Fenster, Laternen und Feuer im Bild leuchten (nachts, wenn jemand drin ist; scripts/look/leuchtstellen.gd)
-uniform vec4 spots[8];                  // Rechtecke im Bild (x0, y0, x1, y1, 0…1)
-uniform float spot_lamp[8];             // 0 = Fenster (nur das dunkle Glas), 1 = Laterne/Feuer (die ganze Stelle)
+uniform vec2 spot_c[8];                 // Mitte der Stelle im Bild (0…1)
+uniform vec4 spots[8];                  // Bild → Stelle (-1…1): Zeilen der umgekehrten Kantenmatrix (Fenster schräg wie die Wand)
+uniform float spot_lamp[8];             // 0 = Fenster (nur das dunkle Glas), 1 = Laterne/Feuer (die ganze Stelle), 2 = rundes Fenster
 uniform int spot_count = 0;
 uniform float glow = 0.0;               // 0 = aus, sonst Stärke
 uniform vec3 glow_col = vec3(1.0, 0.62, 0.28);
@@ -54,12 +55,14 @@ void fragment() {
 		float g = 0.0;
 		for (int i = 0; i < 8; i++) {
 			if (i >= spot_count) break;
-			vec4 s = spots[i];
-			vec2 q = abs(uv - (s.xy + s.zw) * 0.5) / ((s.zw - s.xy) * 0.5);
-			bool lamp = spot_lamp[i] > 0.5;
-			float d = lamp ? length(q) : max(q.x, q.y);
+			vec2 r = uv - spot_c[i];
+			vec2 q = abs(vec2(dot(spots[i].xy, r), dot(spots[i].zw, r)));
+			bool lamp = abs(spot_lamp[i] - 1.0) < 0.5;
+			float d = spot_lamp[i] > 0.5 ? length(q) : max(q.x, q.y);
 			float w = clamp((1.0 - d) * 4.0, 0.0, 1.0) * (lamp ? 0.6 + 0.4 * clamp(lum * 2.0, 0.0, 1.0) : clamp((0.42 - lum) / 0.3, 0.0, 1.0));
-			g = max(g, max(w, clamp(1.0 - d / 2.5, 0.0, 1.0) * 0.2));   // dazu ein schwacher Schein ringsum
+			// ganz leichtes Flackern, jede Stelle für sich (Max, 15.12.)
+			float fl = 0.9 + 0.06 * sin(TIME * 5.3 + float(i) * 2.7) + 0.04 * sin(TIME * 12.1 + float(i) * 4.1);
+			g = max(g, max(w, clamp(1.0 - d / 2.5, 0.0, 1.0) * 0.2) * fl);   // dazu ein schwacher Schein ringsum
 		}
 		EMISSION = glow_col * g * glow;
 	}

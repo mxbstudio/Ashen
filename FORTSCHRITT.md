@@ -1,5 +1,101 @@
 # Aschen – Fortschritt
 
+**Fenster nachts (15.12.)** (Max: Leuchten nicht in der Perspektive der gemalten Fenster, an allen Gebäuden, leicht
+flackern): Fenster in `leuchtstellen.gd` jetzt als Parallelogramm schräg wie die Wand (Ecken oben links, oben rechts,
+unten links), rundes Kirchenfenster als "r". Alle Gebäudebilder neu vermessen, neu dazu: Köhlerei 2/3, Rinderstall 1/2,
+Sammler 2 (Seitenfenster), Wohnhaus 5 (beide neu gesetzt), Kirche-Rosette. Shader `look_prop` (spot_c + umgekehrte
+Kantenmatrix) und Lichtkreis (`darkness.gd`) flackern ganz leicht, jede Stelle für sich. Stallluken, Hühnerställe,
+Mine, Steinbruch, Zimmerei, Werkstatt haben keine Fenster.
+
+**60. Chat (15.12.): Dorf übersichtlicher** (Max wählte „A + C + D, B nur als Anzeige“; Testbilder im Projektordner
+look/dorf_ordnung/). **Feste Dorfstraßen** (`fortress.STREETS`): Tor–Feuer–Querstraße (z 26, vor dem Hain), dazu an
+beiden Seiten des Hains (x ±32) nach Süden. 4 m breit, immer Kies (`paths.street`, verblassen nicht, +10 % Tempo), darauf
+wird nicht gebaut (`Config.street_clear` 3 m, ersetzt die alte Torgasse). Alte Spielstände: Gebäude auf der Straße
+bleiben, die Straße ist dort unterbrochen. **Wege erdig** (`paths.gdshader`): weicher Rand, dunklere Kante, grüne/blaue
+Flecken der Bilder zum Erdton gezogen. **Weniger Schrift**: Gebäudenamen nur nah am Helden (`Config.label_near` 9 m),
+beim Bauen, über Baustellen und unter der Maus (`fortress._label_step`, `building.show_name`). **Viertel** (nur Anzeige,
+`fortress.DISTRICTS`): beim Setzen leuchtet das passende Viertel (Wohnen West, Handwerk Ost, Höfe Süd, Kloster Südwest),
+außerhalb steht ein Tipp. Lücken: Wirtshaus und Schmiede haben noch kein gemaltes Bild (braune Kisten); Wohnhäuser
+bräuchten für Abgrenzung eigene Dächer (Midjourney, später).
+
+**60. Chat (15.12.): Schlachten repariert.** Im Stall-Menü stand „Halten bis“ auf „alle“, und von dort war der
+Minus-Knopf gesperrt (Plus tat nichts) – man konnte also nie einstellen, dass der Stall schlachtet. Jetzt: Minus zählt
+von der Stallgröße herunter, unterste Stufe = Zuchtbestand (`Config.butcher_keep`, Rinder ×2), Plus bis zurück auf „alle“.
+Der Stall schlachtet weiter selbst (alle `butcher_seconds` Arbeit eins, nur mit Arbeiter am Stall); der Knopf „… schlachten“
+geht sofort.
+
+**60. Chat, Teil 2 (15.12.): Düster-Look** (Max: „Ja, bitte“ zu Stufe 2). Farbabstufung im Bildschirm-Effekt
+(`shaders/miniature.gdshader`, läuft jetzt auch ohne Miniatur): **Farbe nur im Licht** – dunkle Stellen entsättigt und
+kalt (blaugrau), helle warm und kräftig, S-Kurve für tieferes Schwarz, Vignette in den Ecken, feine Filmkörnung.
+Werte-Menü: „Düstere Farben“ (`Config.look_grade` 1, 0 = wie vorher, bis 1,5) und „Filmkörnung“ (`look_grain`).
+Unscharfe Ascheflocken halb so groß (`ash.gdshader` grow 2,6 → 1,3). Start- und Hinweistexte höher (17 % statt 30 %
+Bildhöhe) und kleiner, der Held bleibt frei. Vergleichsbild: Projektordner look/duester/vorher_nachher.jpg.
+Bewusst nicht: Bodennebel (hatte Max im 20. Chat wieder entfernt). Lücke: nur in Software-Grafik geprüft.
+
+**60. Chat (15.12.): Wucht** (Max wählte Stufe 1 aus dem Plan „Aschen auf das nächste Level“,
+https://claude.ai/artifact/UCLTZsGeoN9QS7b1tp22ha; danach folgt Stufe 2 Düster-Look). **Kamerastoß** und **Trefferstopp**
+(`camera_rig.impact(trauma, stop)`, Gruppe „camera“, Spiel läuft kurz mit `Engine.time_scale` 0,05, mind. 90 ms Abstand):
+schwere Treffer (≥ 25 % Leben) 45 ms, Tod 50 ms (Boss 120 ms), Kombo-Rufe 70 ms; Held getroffen nur Stoß. Treffer des
+Helden: **Glutfunken** (`scripts/impact_fx.gd`), kleiner Rückstoß (nicht beim Boss), schwer = Aufprall-Klang. **Tod**:
+Gegner glüht auf, wird aschgrau und blendet in 0,7 s aus (`DISSOLVE_TIME`), sinkt ein, Ascheflocken steigen auf, dumpfer
+Schlag unter dem Asche-Klang (statt Schrumpfen). Schadenszahlen: normal kleiner (34), schwere groß und orange mit
+Aufsprung; Kombo-Texte kleiner. **Roter Rand** weich in Bändern, unter 30 % Leben pocht er wie ein Herzschlag. Schalter
+„Wucht“ im Werte-Menü (`Config.impact`, 0 = aus, 2 = doppelt). Lücke: Stärke nur in Software-Grafik geprüft – am Handy testen.
+
+**59. Chat, Teil 2 (15.12.): Ideen aus Age of Empires 2** (Max: „setz alles um, außer das mit dem Turm“).
+**Techniken** (`fortress.TECHS`, einmal kaufen, im Gebäude-Menü unter „Techniken“, gespeichert `techs`): Doppelaxt
+(Holzfäller, fällen 25 % schneller), Schwerer Pflug (Farm St. 2, +1 Getreide je Rasterfeld), Steinmetzkunst (Steinbruch
+St. 2, 30 % schneller), Schubkarre/Handkarren (Werkstatt St. 1/2: tragen ×1,5/×2, gehen +10/20 %, `carry_load`,
+`walk_factor`), Befiederte Pfeile (Schmiede, +25 % Schussweite in `shot_range`), Mauerwerk (Wachstube, Tor +30 % Leben),
+Brandpfeile (Wachstube St. 2: Schützen auf dem Steg über dem Tor setzen in Brand, `resident.hit` mit ctx „burn“),
+Markt (Vorratslager: Händler alle 2 Tage, 4 Angebote, Kurs 1,25). **Sturmglocke**: Knopf oben in der Mitte während
+einer Belagerung; alle gehen heim wie zur Nachtruhe (`resident._ph`), jedes Haus schießt so oft, wie Bewohner darin
+sind (`fortress._bell_step`); Entwarnung per Knopf oder morgens. **Kirche heißt jetzt Kloster**, dazu **Reliquien**
+(`fortress/relics.gd`): 5 leuchtende Stellen draußen, der Held hebt sie auf, im Dorf kommen sie ins Kloster; je Reliquie
+jeden Morgen Wahnsinn −3 und Stimmung +1 für alle. Lücke: Werte nicht durchgespielt, Haus-Schüsse nur im Code geprüft.
+
+**59. Chat (15.12.): Händler und Kampfschule** (Max: „mach beides“; **kein Gold** – Max wählte Ware gegen Ware).
+**Händler** (`fortress/trader.gd`): kommt ab Tag `Config.trader_first_day` 3 alle `trader_every` 3 Tage morgens mit Karren
+neben den Lagerplatz, geht zum Feierabend, nicht bei laufender Belagerung. 3 Angebote: nimmt, wovon (nach Wert `VALUE`)
+am meisten im Lager liegt, bringt Knappes; Kurs `trader_markup` 1,5, je Angebot 3×; mit 35 % ein Tier für einen Stall mit
+freiem Platz. Tauschen oben im Lager-Menü, Ware sofort im Lager; im Spielstand (`trader`).
+**Kampfschule** (`school`, nach der Wachstube, kein Arbeiter, Bild vorerst = Wachstube): kauft neue Reichweiten-Formen
+(`SkillData.FORMS` mit 4. Zahl = nötige Stufe): Stufe 1 Stern (6 Strahlen à 2 Waben, 75 %), Außenring (nur 2. Ring, 85 %),
+Stufe 2 Querriegel (5 Waben quer, stößt zurück, 70 %), Spur (Waben der letzten 3 s Weg, 60 %), Stufe 3 Sprungkette
+(3 Treffer, je Sprung ×0,8, 65 %), Wandernder Kreis (rollt 3 Waben vor, 55 %). Gekauft = für alle Angriffe wählbar
+(`SkillData.forms_for`, `skill_bar.bought_forms`). Formen verstärken: +20 % Schaden auch in der Grundform
+(`skill_bar.boosted_forms`). Kosten `Config.school_form_cost` 3 Eisen + 6 Bretter, `school_boost_cost` 4 Eisen + 6 Stein.
+Lücken: Werte nicht durchgespielt; Kampfschule braucht noch ein eigenes Midjourney-Bild. Enthält das Abholen per Trage
+(duxe1y, Build #392). **Tiersuche ohne feste Zeit**: zurück zur Abenddämmerung, je früher losgeschickt, desto eher Tiere.
+
+**58. Chat (15.12.): Baumstümpfe blockieren nicht mehr.** Jeder Baum hatte einen festen Kollisions-Zylinder, der nie
+verschwand – auch nach dem Fällen und Ausrupfen lief man gegen Unsichtbares. Jetzt halten nur stehende Bäume auf
+(`forest._shapes`, in `_set_visual`); Stümpfe, Setzlinge und leere Plätze sind begehbar. Tiersuche im Test geprüft:
+geht los, kommt zurück, bringt Tiere (Knopf im Stall-Menü „öffnen“).
+
+**57. Chat, Teil 2 (14.12.): Gebäude-Menü vor Ort** (Max: „Jo passt“ zum Entwurf, Bild im Projektordner
+look/gebaeude_menue/entwurf.jpg). Vor einem Gebäude heißt der Knopf jetzt „… öffnen“ (Taste E, `build_button.gd`) statt
+„verbessern“ – auch an Gebäuden auf höchster Stufe. Das Menü (`scripts/ui/building_panel.gd`) schiebt sich von unten
+hoch, die Kamera rückt das Gebäude in den freien Streifen oben, das Spiel pausiert. Inhalt: Zustand, Beschreibung,
+Arbeiter (alle Plätze mit Rolle und Name, gesperrte „ab Stufe N“, − / +), **Grenze** (neu: `building.limits`,
+`limit_good()`; „Holz bis 80“ – ist so viel im Lager, ruht das Gebäude, wieder los unter 90 %), unten Verbessern
+(Kosten, neue Rolle oder mehr Plätze) und Schließen. Je Art: Werkstatt/Schmiede: Aufträge für Wachen (aus „Ausrüstung“
+umgezogen), „Pfeile bis / Werkzeug bis“ (`target_of`, Grundwert wie bisher), Werkzeug-Stufen (aus „Bewohner“ umgezogen);
+Ställe: Tiere, **Junge an/aus** (`breed`), **Halten bis** (`keep`, `keep_room()`; darüber schlachtet der Stall),
+Schlachten und Tiere suchen (aus „Lager“ umgezogen, dort nur noch die Übersicht); Festplatz: Dorffest (aus „Lager“);
+Wohnhäuser: wer dort wohnt; Friedhof: Gräber. Max entschied: umziehen statt doppelt. Held-Ausrüstung bleibt im
+Menü „Ausrüstung“, das Tor behält seinen eigenen Knopf. Grenzen, Junge, Halten bis stehen im Spielstand.
+Lücke: Tiere ohne Stall kann man nicht mehr schlachten (nur im Stall-Menü).
+Teil 3 (15.12., Max): Zeile „Wartet aufs Abholen: …“ mit Knopf **„Abholen“** – der Held packt die Ware in seine
+Trage (so viel passt, `Config.carry_capacity` 6, Pfeile im Bündel zu 10) und lädt sie am Feuer ins Lager ab
+(`fortress.pick_up_from`, `player.goods` für alles außer Holz/Stein, im Spielstand; Trage-Anzeige zeigt die Waren).
+
+**57. Chat (14.12.): Tiere suchen lassen** (Max: „Tiere bekommt man kaum“). Bisher kamen Tiere nur mit den Trupps
+(Tag 4: 2 Ochsen, 6 Hühner; Tag 8: 1 Kuh, 2 Schweine) und vom Hirten (4 Schafe), sonst nur Zucht. Neu im Lager-Menü
+unter „Tiere“: je gebautem Stall Knopf **„Suchen“** (nur zur Arbeitszeit, je Stallart eine Suche). Ein Arbeiter des
+Stalls (sonst ein Bewohner ohne Arbeit) geht durchs Tor, kommt zur Abenddämmerung zurück (59. Chat, Max) und bringt mit: Hühner 2–3, Schweine 1–2, Schafe 2, Rinder 1 (Kuh, wenn keine da ist).
+Erfolgschance = übrige Arbeitszeit beim Losschicken (`fortress.search_chance`, mind. `animal_search_min` 10 %). Code: `fortress.send_search/_search_back`, Eintrag in `away` mit Stallart.
+Schlachten im Lager-Menü lässt das letzte Zuchtpaar stehen (Kuh + Ochse, sonst 2 Tiere; `can_slaughter`).
 **56. Chat, Teil 3 (14.12.): Rollen am Gebäude** (Max: „Alle Rollen direkt machen“, Plan-Doc
 https://claude.ai/artifact/LLb4D6E1gLyhirFpgTdJWX). Platz 1–2 machen die Hauptarbeit (Ställe: nur Platz 1), ab Platz 3
 Helfer mit eigener Wirkung, Bewegung und Stelle draußen (`building.ROLES`, `helper()`, `_role`, `work_anim`). Fehlt einer
@@ -509,6 +605,8 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Offen:** Anzeige der Übergänge im Leisten-Menü; Look der Puppe (Rüstung, Umhang, Laterne); bessere Zauber-Animationen.
 
 ## Für eine spätere Etappe gemerkt (Max)
+- **Universität, Zeitalter, Wunder als Siegziel** (Claude-Vorschlag aus AoE2, 59. Chat; Max hat noch nicht entschieden).
+  Turm-Techniken für den kleinen Wachturm wollte Max nicht.
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
 
 **Noch offen:**

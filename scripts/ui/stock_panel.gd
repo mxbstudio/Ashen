@@ -75,6 +75,7 @@ func _rebuild() -> void:
 	for c in _box.get_children():
 		c.queue_free()
 	_box.add_child(UiStyle.label("Lager", 40, Color(1, 0.85, 0.5)))
+	_trader()
 	for g in Goods.GROUPS:
 		var rows := []
 		for id in Goods.in_group(g):
@@ -99,11 +100,10 @@ func _rebuild() -> void:
 		mood.append("gut gekleidet: %s" % " und ".join((["Stoff"] if fortress.clothed["stoff"] else [])
 				+ (["Leder"] if fortress.clothed["leder"] else [])))
 	if fortress.church_mood() > 0.0:
-		mood.append("Kirche +%d" % roundi(fortress.church_mood()))
+		mood.append("Kloster +%d" % roundi(fortress.church_mood()))
 	if fortress.feast_t > 0.0:
 		mood.append("Dorffest +%d (noch %.1f Tage)" % [int(Config.feast_mood), fortress.feast_t / Config.day_length])
 	_box.add_child(UiStyle.label(" · ".join(mood), 22, Color(1.0, 0.9, 0.7, 0.85)))
-	_feast_row()
 	var away: Dictionary = fortress.goods_outside_stock()
 	if not away.is_empty():
 		var parts := []
@@ -124,23 +124,25 @@ func _rebuild() -> void:
 	UiStyle.pass_touch(_box)
 
 
-## Dorffest (Stufe 8): mit Festplatz kann Max ein Fest ansetzen – gefeiert wird in der nächsten Freizeit.
-func _feast_row() -> void:
-	if not fortress.has_built("festground"):
+## Händler (59. Chat): solange er am Lagerplatz steht, oben im Lager seine Angebote.
+func _trader() -> void:
+	var t: Node3D = fortress.trader
+	if not t.here:
 		return
-	var why: String = fortress.feast_blocker()
-	var b := UiStyle.button("Dorffest ansetzen\n%d Nahrung + %d Bier → Stimmung +%d für %s Tage" % [Config.feast_food,
-			Config.feast_beer, int(Config.feast_mood), str(Config.feast_days)], Color(0.95, 0.8, 0.55), 21, Vector2(0, 84))
-	b.disabled = why != ""
-	b.pressed.connect(func():
-		fortress.plan_feast()
-		_rebuild())
-	_box.add_child(b)
-	if why != "":
-		_box.add_child(UiStyle.label(why, 20, Color(1, 1, 1, 0.55)))
+	var h := UiStyle.label("Händler am Lagerplatz (bis Feierabend)", 30, Color(0.95, 0.8, 0.45))
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_box.add_child(h)
+	for i in t.offers.size():
+		var o: Dictionary = t.offers[i]
+		var why: String = t.blocker(o)
+		var btn := UiStyle.button("%s%s" % [t.offer_text(o), ("   (noch %d×)" % o["left"]) if why == "" else "\n" + why],
+				Color(0.95, 0.8, 0.45), 22, Vector2(0, 66))
+		btn.disabled = why != ""
+		btn.pressed.connect(func(): t.trade(i); _rebuild())
+		_box.add_child(btn)
 
 
-## Tiere (Etappe 7): wie viele, wie viele im Stall – und Schlachten (gibt Fleisch, fehlt aber später bei der Zucht).
+## Tiere (Etappe 7): wie viele, wie viele im Stall. Schlachten und Tiere suchen: im Gebäude-Menü des Stalls (57. Chat).
 func _animal_rows() -> void:
 	if fortress.herd_total() <= 0:
 		return
@@ -152,22 +154,12 @@ func _animal_rows() -> void:
 		var n: int = fortress.herd.get(sp, 0)
 		if n <= 0:
 			continue
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
 		var st: int = inside.get(sp, 0)
 		var where := "alle im Stall" if st >= n else ("%d im Stall, %d grasen im Hain" % [st, n - st] if st > 0 else "grasen im Hain (kein Stall)")
-		var l := UiStyle.label("%d %s\n(%s)" % [n, fortress.animal_name(sp, n), where], 22)
+		var l := UiStyle.label("%d %s (%s)" % [n, fortress.animal_name(sp, n), where], 22)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l)
-		var b := UiStyle.button("Schlachten\n+%d Fleisch" % fortress.meat_of(sp), Color(1, 0.55, 0.45), 19, Vector2(170, 70))
-		b.pressed.connect(func():
-			fortress.slaughter(sp)
-			_rebuild())
-		row.add_child(b)
-		_box.add_child(row)
-	var tip := "Tiere als Reserve: Schlachten hilft jetzt, fehlt später bei der Zucht. Überzählige Tiere schlachten die Ställe selbst."
-	_box.add_child(UiStyle.label(tip, 20, Color(1, 1, 1, 0.55)))
+		_box.add_child(l)
+	_box.add_child(UiStyle.label("Schlachten, Junge und Tiere suchen: vor dem Stall „öffnen“.", 20, Color(1, 1, 1, 0.55)))
 
 
 func _row(id: String, n: float) -> Control:

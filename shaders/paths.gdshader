@@ -12,6 +12,7 @@ uniform sampler2D dirt_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D stone_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float tile_m = 3.5;      // so viele Meter deckt ein Bild ab
 uniform float highlight = 0.0;   // beim Bauen: Wege leuchten (über der Dunkelheit gezeichnet)
+uniform vec4 zone = vec4(0.0);   // 60. Chat: Viertel der Gebäudeart beim Setzen (x0, z0, x1, z1), hell markiert
 
 varying vec3 wpos;
 
@@ -34,7 +35,8 @@ void fragment() {
 	vec2 uv = (wpos.xz - origin) / extent;
 	vec4 m = texture(map, uv);
 	float n = noise(wpos.xz * 1.7);
-	float road = smoothstep(0.40, 0.55, m.r + (n - 0.5) * 0.14);
+	// 60. Chat (Max: Wege schöner): weicher Rand, Kies erdig statt blaugrau, dunklere Kante
+	float road = smoothstep(0.25, 0.6, m.r + (n - 0.5) * 0.25);
 	float trample = smoothstep(0.15, 0.85, m.g) * (0.5 + 0.5 * noise(wpos.xz * 0.8 + 7.0));
 	// zwei gegeneinander gedrehte Lagen, damit sich das Bild nicht als Muster wiederholt
 	vec2 a = wpos.xz / tile_m;
@@ -42,7 +44,16 @@ void fragment() {
 	float k = smoothstep(0.3, 0.7, noise(wpos.xz * 0.35));
 	vec3 gravel = mix(texture(stone_tex, a).rgb, texture(stone_tex, b).rgb, k);
 	vec3 dirt = mix(texture(dirt_tex, a + 0.27).rgb, texture(dirt_tex, b).rgb, k);
-	ALBEDO = mix(dirt, gravel, road);
+	gravel = mix(dirt, gravel, 0.2) * vec3(1.25, 1.1, 0.9);
+	ALBEDO = mix(dirt, gravel, road) * mix(0.7, 1.0, smoothstep(0.3, 0.9, m.r + (n - 0.5) * 0.2));
+	float lum = dot(ALBEDO, vec3(0.3, 0.59, 0.11));
+	ALBEDO = mix(vec3(lum) * vec3(1.3, 1.08, 0.82), ALBEDO, 0.35);   // grüne/blaue Flecken der Bilder → Erdton
 	ALPHA = max(road, trample);   // 38. Chat: voll deckend, sonst geht der Pfad im Ocker-Gras unter
 	EMISSION = ALBEDO * road * highlight * 0.9;
+	vec2 zi = min(wpos.xz - zone.xy, zone.zw - wpos.xz);
+	float zk = (zone.z > zone.x) ? smoothstep(0.0, 1.5, min(zi.x, zi.y)) * highlight : 0.0;
+	vec3 zc = vec3(1.0, 0.85, 0.5);
+	ALBEDO = mix(ALBEDO, zc, zk * (1.0 - ALPHA) );
+	EMISSION += zc * zk * 0.12;
+	ALPHA = max(ALPHA, zk * 0.22);
 }

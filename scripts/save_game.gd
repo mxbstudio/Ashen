@@ -106,10 +106,10 @@ func _collect() -> Dictionary:
 		"time": play_time,
 		"player": {
 			"pos": [p.x, p.z], "health": player.health,
-			"xp": player.xp, "level": player.level, "carry": player.carry,
+			"xp": player.xp, "level": player.level, "carry": player.carry, "goods": player.goods,
 			"fuel": player.lantern.fuel,
 			"slots": Array(bar.slots), "stash": Array(bar.stash), "levels": bar.levels,
-			"branches": bar.branches, "forms": bar.forms, "madness": player.madness.value, "bar_on": bar.active,
+			"branches": bar.branches, "forms": bar.forms, "bought_forms": bar.bought_forms, "boosted_forms": bar.boosted_forms, "madness": player.madness.value, "bar_on": bar.active,
 			"talismans": Array(player.talismans), "equipped": Array(player.equipped),
 			"gear": player.gear.keys(),
 			"bonus": [player.bonus_hp, player.bonus_wick],
@@ -123,7 +123,7 @@ func _collect() -> Dictionary:
 			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(),
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "burials": fortress.burials, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
-			"day": fortress.day, "day_time": fortress.day_time,
+			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.techs.keys(), "relics": fortress.relics.save_data(),
 			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # Häuser entstehen mit den Wohnwaben
 			"buildings": [],
 			"paths": fortress.paths.save_data(),   # 34. Chat: Abnutzung im Dorf (Trampelpfade, Kies)
@@ -154,7 +154,7 @@ func _collect() -> Dictionary:
 	for b in fortress.buildings:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
-				"progress": b.progress})
+				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep})
 		if b.is_field():
 			var e: Dictionary = d["fort"]["buildings"].back()
 			e["cell_state"] = b.cell_state.duplicate()
@@ -344,6 +344,12 @@ func _apply_fortress(f: Dictionary) -> void:
 		fortress._add_resident(fortress.FIRE_POS + Vector3(cos(a), 0, sin(a)) * 3.5, e)
 	# Häuser (v0.4) und wer darin wohnt
 	fortress.day = int(f.get("day", 1))
+	fortress.trader.load_data(f.get("trader", []))
+	fortress.relics.load_data(f.get("relics", []))
+	fortress.techs.clear()
+	for t in f.get("techs", []):
+		if fortress.TECHS.has(str(t)):
+			fortress.techs[str(t)] = true
 	fortress.day_time = float(f.get("day_time", 0.0))
 	fortress._last_phase = fortress.phase()
 	var hg: Array = f.get("hut_gardens", [])
@@ -395,6 +401,10 @@ func _apply_buildings(list: Array) -> void:
 			b.improve()
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()
 		b.progress = float(e.get("progress", 0.0))
+		for k in e.get("limits", {}):
+			b.limits[str(k)] = int(e["limits"][k])
+		b.breed = bool(e.get("breed", true))
+		b.keep = int(e.get("keep", 0))
 		for k in e.get("output", {}):
 			b.output[str(k)] = float(e["output"][k])
 		for k in e.get("input", {}):
@@ -449,6 +459,9 @@ func _apply_player(p: Dictionary) -> void:
 	var carry: Dictionary = p.get("carry", {})
 	player.carry = {"wood": int(carry.get("wood", 0)), "food": int(carry.get("food", 0)),
 			"stone": int(carry.get("stone", 0))}
+	player.goods.clear()
+	for g in p.get("goods", {}):
+		player.goods[str(g)] = int(p["goods"][g])
 	var bar: Node = player.skill_bar
 	bar.slots.assign(p.get("slots", bar.slots))
 	bar.stash.assign(p.get("stash", []))
@@ -458,6 +471,8 @@ func _apply_player(p: Dictionary) -> void:
 		bar.levels[k] = int(lv[k])
 	bar.branches = p.get("branches", {})
 	bar.forms = p.get("forms", {})
+	bar.bought_forms = p.get("bought_forms", [])
+	bar.boosted_forms = p.get("boosted_forms", [])
 	bar.active = true   # die Leiste ist immer an (Knopf „Leiste an/aus“ entfernt)
 	player.madness.value = float(p.get("madness", 0.0))
 	# die „Umgekehrte Sanduhr“ ist jetzt das „Pendel“

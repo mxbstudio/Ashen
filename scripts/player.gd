@@ -33,6 +33,7 @@ var hurt_flash := 0.0              # für die rote Anzeige am Bildschirmrand
 var dead_timer := 0.0              # > 0 solange er tot ist
 var protect_timer := 0.0           # > 0: unverwundbar (nach dem Wiedererscheinen)
 var carry := {"wood": 0, "food": 0, "stone": 0}   # Inhalt der Trage
+var goods := {}                    # 57. Chat: übrige Waren in der Trage (am Gebäude abgeholt), Gut -> Menge
 var _gather_t := 0.0
 var _full_warned := false
 var on_tower: Node3D = null        # Wachturm, auf dem er gerade steht (oder null)
@@ -330,6 +331,7 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 		Lights.cold_flash(global_position, 2.5, Color(0.55, 0.75, 1.0), 2.0)
 	hurt_flash = 0.35
 	Sfx.play("hurt")
+	get_tree().call_group("camera", "impact", clampf(amount / max_hp() * 3.0, 0.15, 0.6))   # 60. Chat: Wucht
 	_spawn_number(amount, Color(1, 0.3, 0.25))
 	if health <= 0.0:
 		_die()
@@ -750,7 +752,15 @@ func face_nearest_enemy() -> void:
 
 
 func carry_total() -> int:
-	return carry["wood"] + carry["food"] + carry["stone"]
+	var n: int = carry["wood"] + carry["food"] + carry["stone"]
+	for g in goods:
+		n += goods_units(g, goods[g])
+	return n
+
+
+## Platz, den Waren in der Trage brauchen: Pfeile zählen im Bündel zu 10, alles andere je Stück.
+static func goods_units(g: String, n: int) -> int:
+	return ceili(n / 10.0) if g == "pfeile" else n
 
 
 ## Sammeln nur auf Knopfdruck (Wunsch Max, 17. Chat – vorher automatisch beim Stehenbleiben, das störte den Kampf):
@@ -938,6 +948,14 @@ func _unload() -> void:
 		parts.append("+%d Nahrung" % gave["food"])
 	if gave["stone"] > 0:
 		parts.append("+%d Stein" % gave["stone"])
+	for g in goods.keys():   # 57. Chat: am Gebäude abgeholte Waren
+		var n := mini(goods[g], int(fort.room_for(g)))
+		if n > 0:
+			fort.add_good(g, n)
+			goods[g] -= n
+			parts.append("+%d %s" % [n, Goods.name_of(g)])
+		if goods[g] <= 0:
+			goods.erase(g)
 	if not parts.is_empty():
 		get_tree().call_group("hud", "toast", "Abgeladen: " + ", ".join(parts))
 	elif carry_total() > 0 and not _full_warned:

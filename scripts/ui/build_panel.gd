@@ -320,12 +320,13 @@ func _desc(kind: String) -> String:
 				Config.stall_sheep, Config.sheep_arrive]
 		"quarry": return "Nur direkt an der Mauer: Stein"
 		"tannery": return "%s – Häute aus den Ställen werden Leder: für Kleidung (Stimmung) und die Schmiede" % Building.recipe_text(kind)
-		"church": return "Große Kirche (braucht eine ganze Wabe): Stimmung +%d für alle, Trauer vergeht schneller" % int(Config.church_mood)
+		"church": return "Großes Kloster: Stimmung +%d für alle, Trauer vergeht schneller. Bewahrt Reliquien auf, die der Held draußen findet" % int(Config.church_mood)
 		"orchard": return "1 Obstbauer: Obst (noch eine Sorte Essen, verdirbt langsam)"
 		"festground": return "Maibaum und Tische: hier feiert das Dorf das Dorffest (im Lager-Menü ansetzen)"
 		"herbgarden": return "1 Kräuterfrau: Heilkräuter für die Heiler"
 		"cemetery": return "Die Gräber ziehen hierher (%d Plätze). Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber bestattet die Toten (Trauerfeier) und pflegt die Gräber" % Config.cemetery_graves
 		"infirmary": return "Heiler (2 Plätze): lernen hier, laufen mit der Patrouille hinaus und heilen Bewohner, Wachen und Patrouillen"
+		"school": return "Hier kaufst du neue Reichweiten-Formen für deine Angriffe (Stern, Außenring …) und verstärkst Formen – mit Eisen, Bretter, Stein"
 		"guardhouse": return "Patrouillen (2 Plätze): mit Speer und Bogen aus dem Lager draußen vor der Mauer unterwegs, schützen die Sammler"
 		"woodcutter": return "2 Holzfäller: fällen Bäume bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
 		"gatherer": return "2 Sammler: sammeln Pilze bis %d m um die Hütte – am besten am Hain" % int(Config.hut_radius)
@@ -380,7 +381,8 @@ func _note(t: String) -> Label:
 
 func _start_placing(kind: String) -> void:
 	_placing = kind
-	fortress.paths.set_highlight(true)
+	fortress.placing = kind
+	fortress.paths.set_highlight(true, fortress.district_of(kind))
 	fortress.paths_out.set_highlight(true)
 	_menu.visible = false
 	_place_ui.visible = true
@@ -401,6 +403,7 @@ func _start_placing(kind: String) -> void:
 
 func _end_placing() -> void:
 	_placing = ""
+	fortress.placing = ""
 	_touch_index = -1
 	fortress.paths.set_highlight(false)
 	fortress.paths_out.set_highlight(false)
@@ -481,6 +484,10 @@ func _set_pos(p: Vector3) -> void:
 	var near: String = fortress.near_partners_text(_placing, [_pos.x - 2.0, _pos.z - 2.0, _pos.x + 2.0, _pos.z + 2.0])
 	if near != "":
 		_info.text += "\nDirekt beliefert (ohne Lagerplatz): " + near
+	# 60. Chat (Max): Viertel nur als Hinweis – bauen darf man überall
+	var d: Array = fortress.district_of(_placing)
+	if ok and not d.is_empty() and _in_village() and not (_pos.x >= d[1][0] and _pos.x <= d[1][2] and _pos.z >= d[1][1] and _pos.z <= d[1][3]):
+		_info.text += "\nTipp: passt besser ins Viertel %s (%s, hell markiert)." % [d[0], d[2]]
 
 
 ## Die Waben rund um den Bauplatz (_draw_hexes) und die Vorschau (das Haus bzw. die Felder der Farm).

@@ -1,5 +1,5 @@
 ## Bewohner einteilen – überall über den Knopf „Bewohner“ oben links (Spiel pausiert solange).
-## Gebäude mit − / + besetzen, Fokus, Werkzeuge, Bögen; darunter die Liste aller Bewohner zum Aufklappen
+## Gebäude mit − / + besetzen, Fokus, Bögen (Werkzeuge: Gebäude-Menü der Werkstatt); darunter die Liste aller Bewohner zum Aufklappen
 ## (kompakte Zeilen, Antippen zeigt Einzelheiten). Zonen draußen gehen nur selbstständige Helfer (51. Chat).
 extends Control
 
@@ -96,7 +96,6 @@ func _rebuild() -> void:
 			Color(1, 1, 1, 0.6)))
 	_box.add_child(_priority_row())
 	_box.add_child(_bow_row())
-	_box.add_child(_tools())
 	_box.add_child(_section("Gebäude"))
 	var any := false
 	for b in fortress.buildings:
@@ -236,7 +235,8 @@ func _people() -> Control:
 		if _detail == r.res_name:
 			col.add_child(_person_detail(r))
 	for a in fortress.away:
-		col.add_child(_small("%s – unterwegs in der Dunkelheit …" % a[0].get("name", "?"), Color(0.7, 0.7, 0.85)))
+		var what: String = "sucht " + fortress.SEARCH_NAMES[a[2]] if a.size() > 2 else "unterwegs in der Dunkelheit"
+		col.add_child(_small("%s – %s …" % [a[0].get("name", "?"), what], Color(0.7, 0.7, 0.85)))
 	if not fortress.graves.is_empty():
 		var names: Array = fortress.graves.map(func(g): return str(g[0]))
 		col.add_child(_small("Gräber (%d): %s" % [names.size(), ", ".join(names)], Color(0.7, 0.7, 0.75)))
@@ -358,29 +358,3 @@ func _job_text(r: Node3D) -> String:
 	if r.auto_job:
 		return "hilft: " + {"wood": "Holz", "food": "Nahrung", "stone": "Stein"}.get(r.zone_kind, "")
 	return "frei"
-
-
-## Werkzeuge: schneller abbauen (Hüter und Bewohner). Stellt die Werkstatt her – höchstens bis zu ihrer Stufe.
-func _tools() -> Control:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	col.add_child(_section("Werkzeuge (aus der Werkstatt)"))
-	for kind in ["wood", "stone", "food"]:
-		var lvl: int = fortress.tools[kind]
-		var name: String = fortress.TOOL_NAMES[kind]
-		var verb: String = fortress.TOOL_VERBS[kind]
-		var now := "%s Stufe %d" % [name, lvl] if lvl > 0 else "%s: keine" % name
-		var text: String
-		var block: String = fortress.tool_blocker(kind)
-		if lvl >= 3:
-			text = "%s – %s %d %% schneller (höchste Stufe)" % [now, verb, roundi((1.0 / fortress.tool_factor(kind) - 1.0) * 100)]
-		else:
-			var faster := roundi(Config.tool_speed_per_level * (lvl + 1) * 100)
-			text = "%s → Stufe %d: %s %d %% schneller\n%d Holz, %d Stein%s" % [now, lvl + 1, verb, faster,
-					Config.tool_cost_wood[lvl], Config.tool_cost_stone[lvl], "" if block == "" else "  (" + block + ")"]
-		var b := UiStyle.button(text, Color(0.85, 0.75, 0.5), 20, Vector2(0, 84))
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = block != ""
-		b.pressed.connect(func(): fortress.upgrade_tool(kind); _rebuild())
-		col.add_child(b)
-	return col

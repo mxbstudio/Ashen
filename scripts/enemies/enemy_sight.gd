@@ -26,6 +26,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not enemy.is_alive():
+		return   # 60. Chat: zerfällt gerade zu Asche – Materialien nicht mehr tauschen
 	_t -= delta
 	if _t > 0.0:
 		return

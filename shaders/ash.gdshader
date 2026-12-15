@@ -150,7 +150,7 @@ void vertex() {
 		float blur = max(tb, db);
 		float size = flake * (0.6 + 0.8 * b) * persp;
 		size = mix(size, size * 0.6, landed);
-		float grow = 1.0 + 2.6 * blur;                        // unscharf: große, weiche Scheibe …
+		float grow = 1.0 + 1.3 * blur;                        // unscharf: weiche Scheibe (60. Chat: halb so groß, ruhiger) …
 		float sz = max(size * grow, px_world * 2.2);
 		col *= pow(size / max(sz, 0.0001), 1.2) * mix(1.0, grow * 0.9, blur);   // … und blasser (gleiche Lichtmenge)
 		v_col = col;

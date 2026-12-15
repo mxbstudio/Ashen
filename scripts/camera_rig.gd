@@ -22,6 +22,7 @@ func _ready() -> void:
 	camera.position = camera.transform.basis.z * DISTANCE
 	add_child(camera)
 	camera.current = true
+	add_to_group("camera")
 	if target:
 		global_position = target.global_position
 
@@ -41,6 +42,49 @@ func _process(delta: float) -> void:
 		else:
 			var w := 1.0 - exp(-Config.camera_follow * delta)
 			global_position = global_position.lerp(goal, w)
+	_shake_step()
+
+
+# --- Wucht (60. Chat): Kamerastoß und Trefferstopp ---------------------------------------------------------------
+var _trauma := 0.0                 # 0 … 1, klingt ab; Ausschlag wächst mit trauma²
+var _last_ms := 0
+var _stop_until := 0               # ms: bis dahin läuft das Spiel fast still (Trefferstopp)
+
+
+## Treffer spürbar machen: trauma = Kamerastoß (0 … 1), stop = Trefferstopp in s. Stärke über Config.impact.
+func impact(trauma: float, stop := 0.0) -> void:
+	if Config.impact <= 0.0:
+		return
+	_trauma = minf(_trauma + trauma * Config.impact, 1.0)
+	if stop <= 0.0 or get_tree().paused:
+		return
+	var now := Time.get_ticks_msec()
+	if now < _stop_until + 90:
+		return   # Abstand zwischen zwei Stopps, sonst ruckelt die automatische Leiste
+	_stop_until = now + int(stop * 1000.0 * minf(Config.impact, 1.5))
+	Engine.time_scale = 0.05
+	get_tree().create_timer(stop * minf(Config.impact, 1.5), true, false, true).timeout.connect(_resume)
+
+
+func _resume() -> void:
+	if Time.get_ticks_msec() >= _stop_until - 5:
+		Engine.time_scale = 1.0
+
+
+## Läuft in echter Zeit (auch während des Trefferstopps): Bild ruckt kurz und klingt ab.
+func _shake_step() -> void:
+	var now := Time.get_ticks_msec()
+	var dt := minf((now - _last_ms) / 1000.0, 0.1)
+	_last_ms = now
+	if Engine.time_scale < 1.0 and now > _stop_until + 200:
+		Engine.time_scale = 1.0   # Sicherung, falls der Timer in einer Pause hängen blieb
+	if _trauma <= 0.0:
+		return
+	_trauma = maxf(_trauma - dt * 2.2, 0.0)
+	var a := _trauma * _trauma * 0.45   # m
+	var t := now / 1000.0
+	camera.h_offset = a * sin(t * 47.0) * cos(t * 13.0)
+	camera.v_offset = a * sin(t * 59.0 + 1.3)
 
 
 ## Hochformat: feste Breite in Metern. Querformat (z. B. PC): gleiche Zahl als Höhe.

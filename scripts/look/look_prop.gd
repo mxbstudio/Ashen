@@ -139,14 +139,19 @@ static func _add_spots(root: Node3D, m: ShaderMaterial, key: String, mesh: Mesh,
 	var lit: ShaderMaterial = _mats.get(key + "|lit")
 	if lit == null:
 		lit = m.duplicate()
-		var rects: Array[Vector4] = []
+		var mids: Array[Vector2] = []
+		var inv: Array[Vector4] = []
 		var lamps: Array[float] = []
 		for sp in spots.slice(0, 8):
-			rects.append(Vector4(sp[1], sp[2], sp[3], sp[4]) / 1024.0)
-			lamps.append(0.0 if sp[0] == "f" else 1.0)
-		lit.set_shader_parameter("spots", rects)
+			var e := _edges(sp)
+			mids.append(e[0] / 1024.0)
+			var t := Transform2D(e[1] / 2048.0, e[2] / 2048.0, Vector2.ZERO).affine_inverse()   # Kanten → -1…1
+			inv.append(Vector4(t.x.x, t.y.x, t.x.y, t.y.y))
+			lamps.append({"f": 0.0, "r": 2.0}.get(sp[0], 1.0))
+		lit.set_shader_parameter("spot_c", mids)
+		lit.set_shader_parameter("spots", inv)
 		lit.set_shader_parameter("spot_lamp", lamps)
-		lit.set_shader_parameter("spot_count", rects.size())
+		lit.set_shader_parameter("spot_count", mids.size())
 		lit.set_shader_parameter("glow", 1.6)
 		_mats[key + "|lit"] = lit
 	var tri: TriangleMesh = _tri.get(mesh)
@@ -155,7 +160,7 @@ static func _add_spots(root: Node3D, m: ShaderMaterial, key: String, mesh: Mesh,
 		_tri[mesh] = tri
 	var glows: Array[Node3D] = []
 	for sp in spots:
-		var px := Vector2(sp[5], sp[6]) if sp[0] == "l" else Vector2(sp[1] + sp[3], sp[2] + sp[4]) * 0.5
+		var px := Vector2(sp[5], sp[6]) if sp[0] == "l" else _edges(sp)[0]
 		var on_plane := CAM.x * (px.x / 1024.0 - anchor.x) * w - CAM.y * (px.y / 1024.0 - anchor.y) * w
 		var p: Vector3
 		if sp[0] == "l":   # Laterne: Fußpunkt auf dem Boden
@@ -182,6 +187,17 @@ static func _add_spots(root: Node3D, m: ShaderMaterial, key: String, mesh: Mesh,
 	root.set_meta("lit_mats", [m, lit])
 	root.set_meta("glows", glows)
 	root.set_meta("lit_r", maxf(bb.size.x, bb.size.z) * 0.5 + 1.5)
+
+
+## Stelle im Bild → [Mitte, Kante quer, Kante hoch] in Bildpunkten. Fenster "f"/"r": Parallelogramm aus den Ecken
+## oben links, oben rechts, unten links; Laterne/Feuer: Rechteck x0, y0, x1, y1.
+static func _edges(sp: Array) -> Array[Vector2]:
+	if sp[0] in ["f", "r"]:
+		var a := Vector2(sp[1], sp[2])
+		var e1 := Vector2(sp[3], sp[4]) - a
+		var e2 := Vector2(sp[5], sp[6]) - a
+		return [a + (e1 + e2) * 0.5, e1, e2]
+	return [Vector2(sp[1] + sp[3], sp[2] + sp[4]) * 0.5, Vector2(sp[3] - sp[1], 0), Vector2(0, sp[4] - sp[2])]
 
 
 ## Zwei Bodenpunkte [x0, y0, x1, y1] im Bild als Knoten unter root (folgen der Spiegelung).

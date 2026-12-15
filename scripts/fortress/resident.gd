@@ -341,11 +341,24 @@ func appetite() -> float:
 
 
 func _speed() -> float:
-	return Config.worker_speed * (Config.trait_fast if has_trait("flink") else 1.0) * (1.0 + _rally_spd if _rally_t > 0.0 else 1.0)
+	return Config.worker_speed * _walk() * (Config.trait_fast if has_trait("flink") else 1.0) * (1.0 + _rally_spd if _rally_t > 0.0 else 1.0)
+
+
+## Tagesabschnitt dieses Bewohners; bei Sturmglocke (fortress.bell_on) Nachtruhe – alle gehen heim.
+func _ph() -> String:
+	var f := _fort()
+	return "night" if f.bell_on else f.phase(shift())
+
+
+## Schubkarre / Handkarren (Techniken): schneller unterwegs.
+func _walk() -> float:
+	var f := _fort()
+	return f.walk_factor() if f else 1.0
 
 
 func carry_cap() -> int:
-	return Config.worker_carry + (2 if has_trait("kraeftig") else 0)
+	var f := _fort()
+	return roundi(Config.worker_carry * (f.carry_load() / float(Config.carrier_load) if f else 1.0)) + (2 if has_trait("kraeftig") else 0)
 
 
 ## Weigert er sich gerade hinauszugehen? (Ängstlich bei schlechter Stimmung)
@@ -382,7 +395,7 @@ func is_working() -> bool:
 		State.HOME:
 			var f := _fort()
 			return job != null and is_instance_valid(job) and job.built and not job.resting \
-					and job.workers.has(self) and f != null and f.phase(shift()) == "work"
+					and job.workers.has(self) and f != null and _ph() == "work"
 	return false
 
 
@@ -534,7 +547,7 @@ func _can_break() -> bool:
 	if state == State.LIFE and _act in ["sleep", "eat"]:
 		return false
 	var f := _fort()
-	if f and f.phase(shift()) == "night":
+	if f and _ph() == "night":
 		return false
 	return true
 
@@ -589,7 +602,7 @@ func _brk_sit() -> void:
 ## true = Pause läuft weiter (diesen Frame nichts anderes tun).
 func _break_step(delta: float) -> bool:
 	var f := _fort()
-	var stop: bool = state == State.DEFEND or _fleeing or (f != null and f.phase(shift()) == "night") \
+	var stop: bool = state == State.DEFEND or _fleeing or (f != null and _ph() == "night") \
 			or satiety < Config.hungry_below
 	if stop:
 		_end_break()
@@ -1162,9 +1175,11 @@ func _defend(delta: float) -> void:
 
 
 ## Wird vom Pfeil aufgerufen.
-func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
+func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	if is_instance_valid(target) and target.is_alive():
 		target.take_damage(amount, self)
+		if ctx.has("burn") and target.is_alive():   # Brandpfeile vom Schützensteg
+			target.ignite(ctx["burn"], Config.ember_burn_time)
 
 
 ## Läuft die Wegpunkte ab. Gibt true zurück, wenn das Ende erreicht ist.
@@ -1802,7 +1817,7 @@ func shift_text() -> String:
 ## Hat er gerade Arbeitszeit (nach seinem eigenen Tagesablauf)?
 func on_shift() -> bool:
 	var f := _fort()
-	return f == null or f.phase(shift()) == "work"
+	return f == null or _ph() == "work"
 
 
 ## Kinder sind kleiner; werden sie erwachsen, wachsen sie.
@@ -1825,7 +1840,7 @@ func _life_decide() -> void:
 	if is_child() != _was_child:
 		_update_size()
 	var recalled: bool = Zones.recalled(get_tree())
-	var phase: String = f.phase(shift())
+	var phase: String = _ph()
 	if state == State.LIFE:
 		if recalled and is_exposed():
 			_end_life()
@@ -1869,7 +1884,7 @@ func _end_life() -> void:
 ## Was tut er jetzt in seiner freien Zeit?
 func _choose_act() -> String:
 	var f := _fort()
-	if f.phase(shift()) == "night" and satiety >= 30.0:
+	if _ph() == "night" and satiety >= 30.0:
 		return "sleep"
 	if satiety < Config.hungry_below:
 		return "eat"
@@ -1987,7 +2002,7 @@ func _start_act(a: String) -> void:
 			_path_to(house.bed_pos())
 		"sleep":
 			sleep_place = "Haus" if house else "am Feuer"
-			activity = ("schläft" if f.phase(shift()) == "night" else ("macht ein Nickerchen" if energy >= 25.0 else "geht früh ins Bett")) \
+			activity = ("schläft" if _ph() == "night" else ("macht ein Nickerchen" if energy >= 25.0 else "geht früh ins Bett")) \
 					+ ("" if house else " am Feuer")
 			_path_to(house.bed_pos() if house else _around(fire, 2.5, 3.5))
 		"forage":
@@ -2059,7 +2074,7 @@ func _start_act(a: String) -> void:
 			var gp: Vector3 = f.grave_of(mourns)
 			_path_to(gp if gp != Vector3.INF else f.kind_spot("cemetery"))
 		"church":
-			activity = "betet in der Kirche" if grief <= 0.0 else "sucht Trost in der Kirche"
+			activity = "betet im Kloster" if grief <= 0.0 else "sucht Trost im Kloster"
 			_path_to(f.kind_spot("church") + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.6, 0.6)))
 		"tavern":
 			activity = "sitzt im Wirtshaus"
@@ -2116,11 +2131,11 @@ func _life_step(delta: float) -> void:
 				_lie_down()
 			# Schlafqualität (elfter Chat): bestimmt, wie schnell die Energie zurückkommt (1 = in einer Nacht ganz voll)
 			sleep_q = sleep_quality()
-			if f.phase(shift()) == "night" and not activity.begins_with("schläft"):
+			if _ph() == "night" and not activity.begins_with("schläft"):
 				activity = "schläft" + ("" if house else " am Feuer")
 			var k := minf(sleep_q, 1.0)
 			energy = minf(energy + delta * 100.0 / (Config.day_length * (1.0 - Config.work_share - Config.free_share)) * k, 100.0)
-			var ph: String = f.phase(shift())
+			var ph: String = _ph()
 			if ph == "work" or (ph == "free" and energy >= 95.0):
 				_after_act()   # Morgen – oder nach dem Nickerchen ausgeschlafen
 		"forage":
@@ -2236,7 +2251,7 @@ func _life_step(delta: float) -> void:
 
 func _after_act() -> void:
 	var f := _fort()
-	if f.phase(shift()) == "work" and not is_child() and satiety >= Config.starving_below:
+	if _ph() == "work" and not is_child() and satiety >= Config.starving_below:
 		_end_life()
 	else:
 		_start_act(_choose_act())
@@ -2559,7 +2574,7 @@ func _carry_step(delta: float) -> void:
 		_after_carry()
 		return
 	train("tragen", delta)
-	var spd := Config.carrier_speed * (Config.trait_fast if has_trait("flink") else 1.0)
+	var spd := Config.carrier_speed * _walk() * (Config.trait_fast if has_trait("flink") else 1.0)
 	if is_driver():
 		var fo := _fort()
 		spd = Config.cart_speed * (Config.cart_ox_factor if fo and fo.herd.get("ochse", 0) > 0 else 1.0)   # Ochsenkarren
@@ -2698,11 +2713,11 @@ func combat_cap() -> float:
 
 ## Ausgerüstet und bereit? Holt sich den Speer aus dem Lager (den Bogen verteilt die Festung, Patrouillen zuerst).
 func _patrol_ready() -> bool:
-	if combat < Config.patrol_min_combat and _fort() and _fort().phase(shift()) == "work" and hp >= max_hp() * 0.6 \
+	if combat < Config.patrol_min_combat and _fort() and _ph() == "work" and hp >= max_hp() * 0.6 \
 			and satiety >= Config.hungry_below:
 		return true   # Ausbildung auf dem Übungsplatz geht auch ohne Ausrüstung
 	var f := _fort()
-	if f == null or f.phase(shift()) != "work" or Zones.recalled(get_tree()) or hp < max_hp() * Config.patrol_heal_first \
+	if f == null or _ph() != "work" or Zones.recalled(get_tree()) or hp < max_hp() * Config.patrol_heal_first \
 			or satiety < Config.hungry_below or is_child():
 		return false
 	if not patrol_spear and f.amount("speere") >= 1.0:
@@ -2885,7 +2900,7 @@ func _start_patrol() -> void:
 
 func _patrol_step(delta: float) -> void:
 	var f := _fort()
-	if f == null or f.phase(shift()) != "work" or Zones.recalled(get_tree()) or satiety < Config.hungry_below \
+	if f == null or _ph() != "work" or Zones.recalled(get_tree()) or satiety < Config.hungry_below \
 			or hp < max_hp() * Config.patrol_flee_hp:
 		_patrol_target = null
 		if _spear:
@@ -3012,7 +3027,7 @@ func is_on_watch() -> bool:
 
 func _watch_ready() -> bool:
 	var f := _fort()
-	return f != null and f.phase(shift()) == "work" and not Zones.recalled(get_tree()) and hp >= max_hp() * 0.6 \
+	return f != null and _ph() == "work" and not Zones.recalled(get_tree()) and hp >= max_hp() * 0.6 \
 			and satiety >= Config.hungry_below and not is_child()
 
 
@@ -3029,7 +3044,7 @@ func _start_watch() -> void:
 
 func _watch_step(delta: float) -> void:
 	var f := _fort()
-	if not is_watch() or f == null or f.phase(shift()) != "work" or Zones.recalled(get_tree()) \
+	if not is_watch() or f == null or _ph() != "work" or Zones.recalled(get_tree()) \
 			or satiety < Config.hungry_below or hp < max_hp() * Config.patrol_flee_hp:
 		_leave_watch()
 		activity = ""
@@ -3089,7 +3104,7 @@ func is_healer() -> bool:
 
 func _healer_ready() -> bool:
 	var f := _fort()
-	return f != null and f.phase(shift()) == "work" and not Zones.recalled(get_tree()) and hp >= max_hp() * 0.6 \
+	return f != null and _ph() == "work" and not Zones.recalled(get_tree()) and hp >= max_hp() * 0.6 \
 			and satiety >= Config.hungry_below and not is_child()
 
 
@@ -3108,7 +3123,7 @@ func _heal_power() -> float:
 
 func _heal_step(delta: float) -> void:
 	var f := _fort()
-	if f == null or not is_healer() or f.phase(shift()) != "work" or Zones.recalled(get_tree()) \
+	if f == null or not is_healer() or _ph() != "work" or Zones.recalled(get_tree()) \
 			or satiety < Config.hungry_below or hp < max_hp() * Config.patrol_flee_hp:
 		activity = ""
 		_go_home()

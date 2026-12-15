@@ -163,7 +163,7 @@ func _info_text() -> String:
 			head += "Abzweigung %s: %s\n" % [SkillData.BRANCHES[id][b][0], SkillData.BRANCHES[id][b][1]]
 		if SkillData.SKILL_FORMS.has(id):
 			head += "Form: %s · möglich: %s\n" % [SkillData.form_name(player.skill_bar.form_of(id)),
-					", ".join(SkillData.SKILL_FORMS[id].map(func(f): return SkillData.form_name(f)))]
+					", ".join(SkillData.forms_for(id, player.skill_bar.bought_forms).map(func(f): return SkillData.form_name(f)))]
 	return head + "Jetzt: anderes Feld (tauschen) oder Skill aus dem Vorrat antippen."
 
 

@@ -231,6 +231,8 @@ func _draw() -> void:
 		for k in [["wood", "Holz"], ["food", "Nahr."], ["stone", "Stein"]]:
 			if player.carry[k[0]] > 0:
 				parts.append("%d %s" % [player.carry[k[0]], k[1]])
+		for g in player.goods:
+			parts.append("%d %s" % [player.goods[g], Goods.name_of(g)])
 		load_txt += ": " + ", ".join(parts)
 	draw_string(font, Vector2(x - 40, y + 22), load_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20,
 			Color(1, 0.85, 0.6, 0.9) if player.carry_total() < Config.carry_capacity else Color(1, 0.5, 0.3))
@@ -332,17 +334,23 @@ func _draw_madness(font: Font) -> void:
 		draw_string(font, p, w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.8, 0.55, 1.0, a))
 
 
-## Roter Rand, wenn der Hüter getroffen wird.
+## Roter Rand, wenn der Hüter getroffen wird. 60. Chat: weich auslaufend, und unter 30 % Leben pocht er wie ein
+## Herzschlag (stärker, je weniger Leben).
 func _draw_hurt(v: float) -> void:
-	if v <= 0.0:
-		return
 	var a := clampf(v / 0.35, 0.0, 1.0) * 0.45
-	var t := 40.0
-	var c := Color(0.8, 0.05, 0.02, a)
-	draw_rect(Rect2(0, 0, size.x, t), c)
-	draw_rect(Rect2(0, size.y - t, size.x, t), c)
-	draw_rect(Rect2(0, 0, t, size.y), c)
-	draw_rect(Rect2(size.x - t, 0, t, size.y), c)
+	var low: float = 1.0 - player.health / maxf(player.max_hp(), 1.0)
+	if player.is_alive() and low > 0.7:
+		var beat := pow(maxf(sin(Time.get_ticks_msec() / 1000.0 * TAU * 1.1), 0.0), 6.0)
+		a = maxf(a, (low - 0.7) / 0.3 * (0.25 + 0.2 * beat))
+	if a <= 0.01:
+		return
+	for i in 6:   # sechs Bänder: außen kräftig, innen fast durchsichtig
+		var t := 14.0 * i
+		var c := Color(0.55, 0.02, 0.01, a * (1.0 - i / 6.0) * 0.5)
+		draw_rect(Rect2(t, t, size.x - 2.0 * t, 14.0), c)
+		draw_rect(Rect2(t, size.y - t - 14.0, size.x - 2.0 * t, 14.0), c)
+		draw_rect(Rect2(t, t + 14.0, 14.0, size.y - 2.0 * t - 28.0), c)
+		draw_rect(Rect2(size.x - t - 14.0, t + 14.0, 14.0, size.y - 2.0 * t - 28.0), c)
 
 
 func _draw_death(font: Font) -> void:
@@ -485,19 +493,19 @@ func _draw_bar(font: Font, x: float, y: float, label: String, frac: float, col: 
 
 ## Festung oben links: Holz im Feuer (mit Restzeit), Nahrung, Bewohner.
 func _draw_toasts(font: Font) -> void:
-	var y := size.y * 0.3
+	var y := size.y * 0.17 + UiStyle.safe_top(get_viewport())   # 60. Chat: höher und kleiner, der Held bleibt frei
 	for t in _toasts:
 		var a := clampf(t[1], 0.0, 1.0)
 		var txt: String = t[0]
-		var fs := 28
+		var fs := 21
 		var ts := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 		while ts.x > size.x - 48.0 and fs > 16:   # lange Meldungen kleiner schreiben
 			fs -= 2
 			ts = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 		var px := (size.x - ts.x) / 2.0
-		draw_rect(Rect2(px - 14, y - 30, ts.x + 28, 42), Color(0, 0, 0, 0.55 * a))
-		draw_string(font, Vector2(px, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.9, 0.7, a))
-		y += 50.0
+		draw_rect(Rect2(px - 12, y - 23, ts.x + 24, 32), Color(0, 0, 0, 0.4 * a))
+		draw_string(font, Vector2(px, y), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.95, 0.85, 0.68, a))
+		y += 36.0
 
 
 ## Während der Belagerung: Torleben und verbleibende Angreifer (oben Mitte).

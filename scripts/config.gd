@@ -89,6 +89,8 @@ var deco_ring := 3.9              # m von der Gebäudemitte zur Ausstattung der 
 var farm_yard := 2.3              # m Hof der Farm (innen), die Felder-Keile reichen bis yard_reach
 var yard_reach := 4.45            # m so weit reichen Farm-Felder, Zaun und Baumplätze der Försterei (wie die alte große Wabe)
 var hex_cross_cost := 1.8         # Wegsuche: quer über Waben mit Gebäude kostet so viel mehr (Bewohner nehmen die Wege dazwischen)
+var street_clear := 3.0           # m um die Mitte der Dorfstraßen wird nicht gebaut (60. Chat; Straße 4 m breit)
+var label_near := 9.0             # m – so nah am Helden zeigen Gebäude ihren Namen (60. Chat)
 var fire_clear := 4.0             # m um die Mitte des Lagerfeuers bleiben frei (Feuerstelle 1,4 m + gut 2,5 m, 55. Chat)
 var residents_max := 120           # Sicherheitsgrenze für die Leistung am Handy (getestet: 120 Träger, Ø 67 FPS)
 # --- Stufe 2: Farm (29. Chat, ersetzt Getreidefeld + Scheune; kein Saatgut mehr) ---
@@ -174,6 +176,7 @@ var butcher_keep := 2              # so viele Tiere je Art behält der Schlachte
 var wool_per_sheep := 1.0          # Wolle je Schaf und Tag (mit Schäfer)
 var stall_sheep := 6               # Plätze im Schafstall je Stufe
 var breed_sheep_chance := 0.5      # je Nacht: Lamm, wenn 2 Schafe satt im Stall stehen
+var animal_search_min := 0.1      # Tiere suchen (Max, 59. Chat): zurück zur Abenddämmerung; Erfolg = übrige Arbeitszeit, mindestens das
 var sheep_arrive := 4              # so viele Schafe bringt ein Hirte, wenn der erste Schafstall steht
 var meat_sheep := 6
 var hides_cattle := 2              # Häute beim Schlachten (Schlachter)
@@ -233,6 +236,9 @@ var cost_guardhouse := 10           # Holz
 var cost_guardhouse_stone := 4
 var patrol_per_level := 2           # Plätze je Stufe der Wachstube
 # Heilerstube (27. Chat, Wunsch Max): bildet Bewohner zu Heilern aus; sie laufen mit der Patrouille und heilen
+var cost_school := 14               # Kampfschule: Holz + Stein + Eisen
+var cost_school_stone := 8
+var cost_school_iron := 3
 var cost_infirmary := 10            # Holz
 var cost_infirmary_stone := 4
 var healer_places := 2              # Heiler je Stufe
@@ -260,6 +266,8 @@ var readable := true               # 39. Chat (Max: „man erkennt alles nur sch
                                    # Randlicht an den Figuren. Aus = Bild wie bis #315
 var readable_rim := 0.3            # Stärke des Randlichts (lesbar an; Max nach #316: „zu hell“, 0,55 → 0,3)
 var render_scale := 1.0          # 31. Chat (FPS): Anteil der Auflösung, in der die 3D-Welt gezeichnet wird (Bedienung bleibt scharf)
+var look_grade := 1.0              # 60. Chat: düstere Farbabstufung (Farbe nur im Licht, kalte Schatten, Vignette; 0 = aus)
+var look_grain := 1.0              # 60. Chat: feine Filmkörnung (nur mit look_grade)
 var miniature_blur := 9.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
 var miniature_wave := 1.0          # Wabern bei vollem Wahnsinn (beginnt ab Wahnsinn 20, 0 = nie)
@@ -587,6 +595,30 @@ var sickle_angle := 150.0          # Grad Öffnungswinkel
 var bow_damage := 9.0
 var bow_range := 14.0              # m
 var form_far_range := 10.0         # m so weit zielt der „Ferne Kreis“ (56. Chat, Reichweiten-Formen)
+# Kampfschule (59. Chat, Wunsch Max): weitere Formen kaufen und Formen verstärken – nur Ware, kein Gold
+var form_boost := 0.2              # verstärkte Form: so viel mehr Schaden
+var school_form_cost := {"eisen": 3, "bretter": 6}    # neue Form kaufen
+var school_boost_cost := {"eisen": 4, "stein": 6}     # Form verstärken (einmal je Form)
+var trail_time := 3.0              # Spur: Waben der letzten so vielen s
+var chain_jumps := 3               # Sprungkette: so viele Treffer
+var chain_reach := 4.5             # m so weit springt sie zum nächsten Gegner
+var chain_falloff := 0.8           # je Sprung so viel vom Schaden
+var wall_knockback := 10.0         # Querriegel stößt zurück
+# Händler (59. Chat, Wunsch Max): Ware gegen Ware, kommt morgens an den Lagerplatz, geht zum Feierabend
+var trader_first_day := 3          # erster Besuch an diesem Tag
+var trader_every := 3              # dann alle so viele Tage
+var trader_offers := 3             # so viele Tauschangebote
+var trader_deal := 12.0            # Wert, den ein Angebot bringt (Holz = 1)
+var trader_markup := 1.5           # so viel mehr gibt man, als man bekommt
+var trader_repeats := 3            # jedes Angebot so oft
+var trader_animal_chance := 0.35   # so oft hat er ein Tier für einen Stall mit freiem Platz
+var trader_animal_worth := 15.0
+var bell_house_reach := 4.0       # Sturmglocke: so nah am Haus zählt ein Bewohner als drinnen
+var relic_pickup := 2.5            # Reliquie: so nah muss der Held kommen
+var relic_deliver := 8.0           # … und so nah ans Kloster, um sie abzugeben
+var relic_madness := 3.0           # je Reliquie im Kloster: jeden Morgen so viel weniger Wahnsinn
+var relic_mood := 1.0              # … und so viel Stimmung für alle
+var fire_arrow_dps := 3.0          # Technik Brandpfeile: Brand je s (so lange wie der Glutwurf)
 var arrow_speed := 24.0            # m/s
 var ember_damage := 6.0            # Glutwurf: Aufprall
 var ember_burn_dps := 4.0          # Glutwurf: Brandschaden pro Sekunde
@@ -909,6 +941,7 @@ var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die 
 # --- Kamera ----------------------------------------------------------------
 var camera_width := 14.0           # wie viele Meter waagerecht ins Bild passen (Hochformat)
 var ui_scale_pc := 0.7            # Bedienung am PC (nicht am Handy) so groß (Wunsch Max 2.12.: Knöpfe und Leiste waren zu groß)
+var impact := 1.0                 # 60. Chat: Wucht – Kamerastoß, Trefferstopp, Funken (0 = aus, 2 = doppelt)
 var camera_follow := 0.0           # 0 = Kamera klebt direkt am Hüter; >0 = weiches Folgen
 
 # --- Touch-Steuerung -------------------------------------------------------
