@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Waren selbst ins Lager + Karren je Gebäude (15.12.)** (Max: „jedes Gebäude soll die Waren selbst ins Lager bringen
+… und kann sich einen Karren anschaffen“). Ware eines Gebäudes tragen nur noch seine eigenen Arbeiter (bzw. wer zuletzt
+dort gearbeitet hat, wenn es ruht) – keine fremden Helfer mehr (`fortress._resting_carrier`). Im Gebäude-Menü jedes
+Gebäudes mit Arbeitern: **„Karren anschaffen“** (`Config.cart_wood` 20 Holz) → seine Arbeiter tragen `cart_factor` 2×
+so viel (`carry_load(b)`, auch Zutaten holen und Hütten-Arbeiter draußen), man sieht sie mit Handkarren (`resident._build_cart`).
+Im Spielstand (`cart`). Wirkt zusätzlich zu Schubkarre/Handkarren der Werkstatt. Lücke: hat ein Gebäude nie Arbeiter
+gehabt, bleibt seine Ware liegen (oder der Held holt sie per „Abholen“).
+
 **Ausmisten (15.12., Schritt 4)** (Max: „Lass 5. und 6. noch drin … der Rest kann weg“). Gestrichen: **alte
 Gebäudearten** Wirtshaus (macht die Kochstelle ab Stufe 2), Trümmerhof, Pilzkeller, Hausgarten-Gebäude; **Probe-Szene
 `?look`** mit 10 Bildern; **Leistungstest** im Werte-Menü; **Runen am Boden** (nur alte Spielstände); unbenutzte Werte;

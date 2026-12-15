@@ -114,6 +114,7 @@ func _rebuild() -> void:
 		"church": _relics()
 	if b.is_stall():
 		_animals()
+	_cart()
 	_techs()
 	_workers()
 	_limit()
@@ -314,6 +315,24 @@ func _relics() -> void:
 			int(Config.relic_mood * r.kept)] if r.kept > 0 else "noch keine", 20, Color(1, 0.85, 0.5)))
 	_box.add_child(_text("Draußen liegen noch %d (leuchten golden). Aufheben im Vorbeigehen, dann hierher bringen.%s" % [
 			r.lying.size(), " Du trägst gerade %d." % r.carried if r.carried > 0 else ""], 18, Color(1, 1, 1, 0.6)))
+
+
+# --- Karren (15.12., Wunsch Max) ----------------------------------------------------------------------------------
+
+## Jedes Gebäude mit Arbeitern bringt seine Waren selbst ins Lager – mit eigenem Karren tragen sie mehr.
+func _cart() -> void:
+	if not b.needs_worker():
+		return
+	if b.cart:
+		_box.add_child(_text("✓ Karren – die Arbeiter tragen %d× so viel" % roundi(Config.cart_factor), 20, Color(0.62, 0.9, 0.62)))
+		return
+	var ok: bool = fortress.spendable("wood") >= Config.cart_wood
+	var btn := UiStyle.button("Karren anschaffen: Arbeiter tragen %d× so viel\n%d Holz%s" % [roundi(Config.cart_factor),
+			Config.cart_wood, "" if ok else " (zu wenig Holz)"], Color(0.85, 0.75, 0.5), 19, Vector2(0, 70))
+	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	btn.disabled = not ok
+	btn.pressed.connect(func(): fortress.buy_cart(b); Sfx.play("pickup"); _rebuild())
+	_box.add_child(btn)
 
 
 # --- Techniken (59. Chat, Vorbild Age of Empires 2) -------------------------------------------------------------

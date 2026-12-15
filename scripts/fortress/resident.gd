@@ -66,6 +66,8 @@ var courtship := 0.0                # gemeinsame Zeit am Feuer mit einem möglic
 var pocket_ore := 0                # 22. Chat: Eisenerz aus den Grauen Klippen (wird mit der Ladung abgegeben)
 var activity := ""                  # was er gerade tut (für das Menü)
 var _name_label: Label3D
+var _cart: Node3D                   # Karren seines Gebäudes (nur beim Tragen sichtbar, 15.12.)
+var _cart_load_mesh: MeshInstance3D
 var state := State.HOME
 
 var _path: Array[Vector3] = []
@@ -171,6 +173,7 @@ func _ready() -> void:
 	_name_label.position.y = 2.5
 	_name_label.visible = false
 	add_child(_name_label)
+	_build_cart()
 	_pick_home_target()
 
 
@@ -353,7 +356,51 @@ func _walk() -> float:
 
 func carry_cap() -> int:
 	var f := _fort()
-	return roundi(Config.worker_carry * (f.carry_load() / float(Config.carrier_load) if f else 1.0)) + (2 if has_trait("kraeftig") else 0)
+	return roundi(Config.worker_carry * (f.carry_load(job if _has_cart() else null) / float(Config.carrier_load) if f else 1.0)) \
+			+ (2 if has_trait("kraeftig") else 0)
+
+
+## Hat sein Gebäude einen Karren? (Wunsch Max, 15.12.)
+func _has_cart() -> bool:
+	return job != null and is_instance_valid(job) and job.get("cart") == true
+
+
+## Einfacher Handkarren vor dem Bewohner (Kasten, zwei Räder, Ladung).
+func _build_cart() -> void:
+	_cart = Node3D.new()
+	_cart.position = Vector3(0, 0, 1.0)
+	add_child(_cart)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.4, 0.28, 0.16)
+	var box := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.9, 0.35, 1.1)
+	box.mesh = bm
+	box.material_override = wood
+	box.position.y = 0.45
+	_cart.add_child(box)
+	for side in [-1, 1]:
+		var w := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.28
+		cm.bottom_radius = 0.28
+		cm.height = 0.08
+		cm.radial_segments = 10
+		w.mesh = cm
+		w.material_override = wood
+		w.rotation.z = PI / 2.0
+		w.position = Vector3(side * 0.5, 0.28, 0)
+		_cart.add_child(w)
+	_cart_load_mesh = MeshInstance3D.new()
+	var lm := BoxMesh.new()
+	lm.size = Vector3(0.75, 0.3, 0.95)
+	_cart_load_mesh.mesh = lm
+	var lmat := StandardMaterial3D.new()
+	lmat.albedo_color = Color(0.55, 0.45, 0.3)
+	_cart_load_mesh.material_override = lmat
+	_cart_load_mesh.position.y = 0.75
+	_cart.add_child(_cart_load_mesh)
+	_cart.visible = false
 
 
 ## Weigert er sich gerade hinauszugehen? (Ängstlich bei schlechter Stimmung)
@@ -686,7 +733,12 @@ func _process(delta: float) -> void:
 	_flash -= delta
 	_scared_t -= delta
 	_fig_step(delta)
-	_load_mesh.visible = cargo > 0 or state == State.DELIVER or (state == State.CARRY and _carry.get("got", 0) > 0)
+	var loaded: bool = cargo > 0 or state == State.DELIVER or (state == State.CARRY and _carry.get("got", 0) > 0)
+	var driving := _has_cart() and (state == State.CARRY or (state == State.BACK and cargo > 0))
+	_load_mesh.visible = loaded and not driving
+	if _cart.visible != driving:
+		_cart.visible = driving
+	_cart_load_mesh.visible = driving and loaded
 	if not _load_bm and _load_mesh.visible:
 		_swap_load_mesh()
 	_bow_mesh.visible = has_bow

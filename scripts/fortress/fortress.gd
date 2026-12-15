@@ -713,9 +713,9 @@ func transport_requests() -> Array:
 			elif Goods.is_food(g) and food_low:
 				prio += 2.0
 			# normalerweise erst eine volle Ladung abwarten (oder bis das Gebäude stillsteht)
-			if not urgent and n < carry_load() and (not b.resting and b.output.get(g, 0.0) < b.output_cap()):
+			if not urgent and n < carry_load(b) and (not b.resting and b.output.get(g, 0.0) < b.output_cap()):
 				continue
-			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, carry_load())), "prio": prio})
+			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, carry_load(b))), "prio": prio})
 		for ig in b.input_goods():
 			var need: float = b.input_need(ig) - (near_in[b].get(ig, 0.0) if near_in.has(b) else 0.0)
 			if need < 1.0:
@@ -724,13 +724,13 @@ func transport_requests() -> Array:
 				# Holz (Werkstatt, Backhaus, Brauerei, Zimmerei, Köhlerei): das Feuer geht vor
 				var wood_ok := float(spendable("wood")) - _pending_pickup("holz")
 				if wood_ok >= 1.0 and not fire_low:
-					var n := int(minf(minf(need, wood_ok), carry_load()))
+					var n := int(minf(minf(need, wood_ok), carry_load(b)))
 					reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n,
 							"prio": 1.5 + (1.5 * focus_eff("handwerk") if b.is_crafter() else 0.0)})
 			else:
 				# Kochstelle/Backhaus: Getreide (wichtiger, wenn das Essen knapp wird) · Erz, Kohle, Eisen
 				var have := floorf(amount(ig)) - _pending_pickup(ig)
-				var n2 := int(minf(minf(need, have), carry_load()))
+				var n2 := int(minf(minf(need, have), carry_load(b)))
 				var pr := 1.6
 				if b.kind == "kitchen" or b.kind == "bakery":
 					pr = 2.5 if food_low else 1.6
@@ -917,27 +917,13 @@ func _nearest_carrier(list: Array, src: Vector3) -> Node3D:
 	return best
 
 
-## Wunsch Max (16. Chat): Ein Gebäude hat nichts zu tun, sitzt aber auf seinen Waren – dann bringt einer der Bewohner
-## sie selbst ins Lager: zuerst wer zuletzt dort gearbeitet hat, sonst ein freier Helfer im Dorf, sonst der nächste
-## Bewohner im Dorf, der gerade tragen kann (auch einer, der in einem anderen Gebäude arbeitet – nur für den einen Gang).
+## Ein Gebäude hat nichts zu tun, sitzt aber auf seinen Waren – dann bringt sie einer, der zuletzt dort gearbeitet
+## hat (15.12., Max: jedes Gebäude bringt seine Waren selbst ins Lager, keine fremden Helfer mehr).
 func _resting_carrier(b: Node3D) -> Node3D:
 	for w in b.workers + b.last_workers:
 		if is_instance_valid(w) and residents.has(w) and w.can_carry():
 			return w
-	var src: Vector3 = b.global_position
-	var best: Node3D = null
-	var best_d := INF
-	var best_free := false
-	for r in residents:
-		if not r.can_carry() or (r.has_zone_job() and not r.auto_job):
-			continue
-		var free: bool = r.is_free()
-		var d: float = r.global_position.distance_squared_to(src)
-		if (free and not best_free) or (free == best_free and d < best_d):
-			best = r
-			best_d = d
-			best_free = free
-	return best
+	return null
 
 
 ## Wie viel liegt gerade nicht im Lager: an Gebäuden zum Abholen und unterwegs in Händen.
@@ -2581,8 +2567,19 @@ func buy_tech(id: String, b: Node3D) -> void:
 
 
 ## Schubkarre / Handkarren: so viel trägt ein Bewohner auf einmal, so viel schneller geht er.
-func carry_load() -> int:
-	return roundi(Config.carrier_load * (2.0 if has_tech("handcart") else 1.5 if has_tech("wheelbarrow") else 1.0))
+## Mit Gebäude b: hat es einen eigenen Karren (Gebäude-Menü), tragen seine Arbeiter Config.cart_factor-mal so viel.
+func carry_load(b: Node3D = null) -> int:
+	return roundi(Config.carrier_load * (2.0 if has_tech("handcart") else 1.5 if has_tech("wheelbarrow") else 1.0)
+			* (Config.cart_factor if b != null and b.cart else 1.0))
+
+
+## Karren fürs Gebäude anschaffen (Holz aus dem Lager).
+func buy_cart(b: Node3D) -> void:
+	if b.cart or spendable("wood") < Config.cart_wood:
+		return
+	wood -= Config.cart_wood
+	b.cart = true
+	message.emit("%s hat jetzt einen Karren – die Arbeiter tragen %d× so viel" % [b.display_name(), roundi(Config.cart_factor)])
 
 
 func walk_factor() -> float:
