@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Diagonales Flackern (15.12.)** (Max: „Bild flackert leicht, diagonal“). Vermutete Ursache: seit dem FPS-Umbau liegen
+Boden und Wege in 16-m-Kacheln mit je eigener Verschiebung – an den Kanten entstanden haarfeine Risse (in der Iso-Sicht
+schräg), durch die der Hintergrund blitzte. Jetzt liegen alle Kachel-Ecken auf einem gemeinsamen Raster mit gleichen
+Zahlen (`MeshMerge.tiled_plane`). Lücke: im Container nicht nachstellbar, Max prüft.
+
 **Waren selbst ins Lager + Karren je Gebäude (15.12.)** (Max: „jedes Gebäude soll die Waren selbst ins Lager bringen
 … und kann sich einen Karren anschaffen“). Ware eines Gebäudes tragen nur noch seine eigenen Arbeiter (bzw. wer zuletzt
 dort gearbeitet hat, wenn es ruht) – keine fremden Helfer mehr (`fortress._resting_carrier`). Im Gebäude-Menü jedes
