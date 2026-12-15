@@ -1,5 +1,16 @@
 # Aschen – Fortschritt
 
+**Ausmisten (15.12., Schritt 4)** (Max: „Lass 5. und 6. noch drin … der Rest kann weg“). Gestrichen: **alte
+Gebäudearten** Wirtshaus (macht die Kochstelle ab Stufe 2), Trümmerhof, Pilzkeller, Hausgarten-Gebäude; **Probe-Szene
+`?look`** mit 10 Bildern; **Leistungstest** im Werte-Menü; **Runen am Boden** (nur alte Spielstände); unbenutzte Werte;
+**Karrenschuppen** samt Karrenfahrern und **Lagerplätzen draußen** (Knopf „Abladen“, Taste G, auch an Feuerstellen);
+**kleine Fackel** (draußen bleiben Laterne, Fackelpfähle, Feuerstellen). **Werte-Menü nur mit `?debug`** hinter der
+Adresse (im Editor immer); „Speichern“ steht dann allein oben rechts. In der App gibt es das Werte-Menü nicht mehr.
+Alte Spielstände: gestrichene Gebäude fallen beim Laden weg (`save_game.GONE_KINDS`). Zustände 6/7 der Bewohner heißen
+`_GONE1/_GONE2` (Nummern bleiben, weil Stellen mit Zahlen vergleichen). **Bleiben** (Max): Fokus-Netz im Bewohner-Menü,
+Runen und Talismane – will Max später überarbeiten. Ebenfalls behalten: 4 Ställe, Friedhof, Fischerhütte.
+Lücke: nur Ladetest + Spielstart headless geprüft, nicht mit einem großen Dorf durchgespielt.
+
 **Platzhalter: Bäume und Bach (15.12., Schritt 3)** (Max wählte „Bäume später übermalen“: beides rein, dazu Baum-Vorlagen
 für Midjourney). **Bäume** (`scripts/tree_mesh.gd`, `forest.gd`): knorrige tote Bäume statt Spießen – Stamm mit
 Wurzelanlauf, gebogene Äste in zwei Stufen, Farbe über Eckpunkte (unten verkohlt, oben aschgrau), 4 Varianten
@@ -495,11 +506,10 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz (`assets/look/3d/haus_<n>`). Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
-**Schritt 3: Platzhalter ersetzen und Häuser im Boden verankern** (Plan aus dem Thread „Nächste Schritte und
-FPS-sparenden Stil finden“, 15.12.): Bäume als dünne Spieße, Wirtshaus und Schmiede als braune Kisten (brauchen
-Midjourney-Bilder von Max), grüner Klotzbaum, flacher blauer Fluss; Kontaktschatten/Dreck/Gras am Fuß der Gebäude;
-türkise Klippe entsättigen. **Danach Schritt 4** aus dem Plan „Aschen auf das nächste Level“: Ausmisten (Liste, Max
-entscheidet), dann neue Gegner. Testbild der Nacht am Feuer: `tests/shot.tscn` (CONF="schalter=wert;…", TAGZEIT, POS, OUT).
+**Schritt 5 aus dem Plan „Aschen auf das nächste Level“: neue Gegner** – echte Skelett-Figuren statt Platzhalter; Idee:
+tote Bewohner kehren als „Verlorene“ zurück (Achtung: einen Gegner „Verlorener“ gibt es schon, `enemies/lost.gd`).
+Danach Wiederspielwert (Lauf über 20 Nächte, Zufallslage, Herkünfte, Flüche, Asche über mehrere Läufe).
+Testbild der Nacht am Feuer: `tests/shot.tscn` (CONF="schalter=wert;…", TAGZEIT, POS, OUT).
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
   2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).
@@ -665,7 +675,8 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Midjourney → 3D** (Max' Frage, 27. Chat): per Code nur mit Bild-zu-3D (TripoSR/TRELLIS/Hunyuan3D, braucht
   `huggingface.co` im Container-Netz, langsam ohne Grafikkarte) – oder Max erzeugt das Modell auf Tripo/Meshy und schickt die glb.
 - **Ersatz für die Talente** (Max, 28. Chat: „dafür überlege ich mir etwas anderes“).
-- **Runen neu gestalten** (Max, 28. Chat: „möchte ich in Zukunft etwas anders gestalten“).
+- **Fokus-Netz im Bewohner-Menü überarbeiten** (Max, Ausmisten 15.12.: bleibt vorerst, später verbessern).
+- **Runen und Talismane neu gestalten** (Max, 28. Chat; beim Ausmisten 15.12. bewusst behalten, später verbessern).
 - **Balance-Durchlauf über 50 Nächte** (Claude-Vorschlag): passen Essen, Holz, Belagerungen und Bosse über die ganze Partie?
 - **Weitere Klänge (Splice)**: Max (25. Chat) – ja, Max gibt eine Gesamtzahl an Credits frei, nicht jeden Klang einzeln.
   Lizenz: Max hat entschieden, die Dateien trotz öffentlichem Repo in `sounds/` abzulegen (kleines Restrisiko).
