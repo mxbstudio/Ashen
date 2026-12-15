@@ -348,7 +348,7 @@ func _ph() -> String:
 	return "night" if f.bell_on else f.phase(shift())
 
 
-## Schubkarre / Handkarren (Techniken): schneller unterwegs.
+## Schubkarre (Technik): schneller unterwegs.
 func _walk() -> float:
 	var f := _fort()
 	return f.walk_factor() if f else 1.0

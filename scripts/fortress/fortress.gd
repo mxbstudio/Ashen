@@ -2528,7 +2528,6 @@ const TECHS := {
 	"heavy_plough": ["Schwerer Pflug", "farm", 2, {"holz": 15, "eisen": 2}, "+1 Getreide je Rasterfeld und Ernte"],
 	"stonecraft": ["Steinmetzkunst", "quarry", 2, {"holz": 10, "werkzeug": 2}, "Steinbruch arbeitet 30 % schneller"],
 	"wheelbarrow": ["Schubkarre", "workshop", 1, {"holz": 20, "bretter": 4}, "Bewohner tragen 50 % mehr und gehen 10 % schneller"],
-	"handcart": ["Handkarren", "workshop", 2, {"bretter": 10, "eisen": 3}, "tragen doppelt so viel und gehen 20 % schneller (statt Schubkarre)"],
 	"fletching": ["Befiederte Pfeile", "workshop", 2, {"holz": 10, "eisen": 2}, "Bewohner, Wachen und Patrouillen schießen 25 % weiter"],
 	"masonry": ["Mauerwerk", "guardhouse", 1, {"stein": 20}, "Tor +30 % Leben"],
 	"fire_arrows": ["Brandpfeile", "guardhouse", 2, {"holzkohle": 6, "eisen": 2}, "Schützen auf dem Steg über dem Tor setzen Gegner in Brand"],
@@ -2546,8 +2545,6 @@ func tech_blocker(id: String, b: Node3D) -> String:
 	var t: Array = TECHS[id]
 	if b.level < t[2]:
 		return "ab Stufe %d" % t[2]
-	if id == "handcart" and not has_tech("wheelbarrow"):
-		return "erst Schubkarre"
 	for g in t[3]:
 		if amount(g) < t[3][g]:
 			return "zu wenig %s" % Goods.name_of(g)
@@ -2566,24 +2563,25 @@ func buy_tech(id: String, b: Node3D) -> void:
 	message.emit("%s erforscht: %s" % [TECHS[id][0], TECHS[id][4]])
 
 
-## Schubkarre / Handkarren: so viel trägt ein Bewohner auf einmal, so viel schneller geht er.
+## Schubkarre: so viel trägt ein Bewohner auf einmal, so viel schneller geht er.
 ## Mit Gebäude b: hat es einen eigenen Karren (Gebäude-Menü), tragen seine Arbeiter Config.cart_factor-mal so viel.
 func carry_load(b: Node3D = null) -> int:
-	return roundi(Config.carrier_load * (2.0 if has_tech("handcart") else 1.5 if has_tech("wheelbarrow") else 1.0)
+	return roundi(Config.carrier_load * (1.5 if has_tech("wheelbarrow") else 1.0)
 			* (Config.cart_factor if b != null and b.cart else 1.0))
 
 
 ## Karren fürs Gebäude anschaffen (Holz aus dem Lager).
 func buy_cart(b: Node3D) -> void:
-	if b.cart or spendable("wood") < Config.cart_wood:
+	if b.cart or spendable("wood") < Config.cart_wood or amount("eisen") < Config.cart_iron:
 		return
 	wood -= Config.cart_wood
+	add_good("eisen", -Config.cart_iron)
 	b.cart = true
 	message.emit("%s hat jetzt einen Karren – die Arbeiter tragen %d× so viel" % [b.display_name(), roundi(Config.cart_factor)])
 
 
 func walk_factor() -> float:
-	return 1.2 if has_tech("handcart") else 1.1 if has_tech("wheelbarrow") else 1.0
+	return 1.1 if has_tech("wheelbarrow") else 1.0
 
 
 func _workshop_level() -> int:

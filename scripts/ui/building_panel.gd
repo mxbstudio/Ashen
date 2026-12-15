@@ -326,9 +326,11 @@ func _cart() -> void:
 	if b.cart:
 		_box.add_child(_text("✓ Karren – die Arbeiter tragen %d× so viel" % roundi(Config.cart_factor), 20, Color(0.62, 0.9, 0.62)))
 		return
-	var ok: bool = fortress.spendable("wood") >= Config.cart_wood
-	var btn := UiStyle.button("Karren anschaffen: Arbeiter tragen %d× so viel\n%d Holz%s" % [roundi(Config.cart_factor),
-			Config.cart_wood, "" if ok else " (zu wenig Holz)"], Color(0.85, 0.75, 0.5), 19, Vector2(0, 70))
+	var why := "zu wenig Holz" if fortress.spendable("wood") < Config.cart_wood else (
+			"zu wenig Eisen" if fortress.amount("eisen") < Config.cart_iron else "")
+	var ok := why == ""
+	var btn := UiStyle.button("Karren anschaffen: Arbeiter tragen %d× so viel\n%d Holz, %d Eisen%s" % [roundi(Config.cart_factor),
+			Config.cart_wood, Config.cart_iron, "" if ok else " (" + why + ")"], Color(0.85, 0.75, 0.5), 19, Vector2(0, 70))
 	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	btn.disabled = not ok
 	btn.pressed.connect(func(): fortress.buy_cart(b); Sfx.play("pickup"); _rebuild())
