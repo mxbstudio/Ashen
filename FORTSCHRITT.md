@@ -7,6 +7,17 @@ immer nach rechts und füllt höchstens ~70 % der Dachbreite (`pixel_size` ≤ 0
 auf dem Dach. Gebäude ohne gemaltes Modell (Wirtshaus, Schmiede, Felder) und Baustellen: wie bisher schwebend, aber
 kleiner (24/17 statt 32/21). Bilder: Projektordner look/namen_dach/.
 
+**FPS-Umbau (15.12.)** (Max: „Beides nacheinander“ – erst FPS, dann Stil-Probe). Aussehen bleibt gleich (Vergleichsbilder
+Tag/Nacht/Tor im Container geprüft, Helligkeit auf 0,1 gleich). **Lichtkarte**: Lichtkreise, Schatten der Bäume/Häuser
+und Ranken rechnet `shaders/light_map.gdshader` nicht mehr je Bildpunkt (bis 48 Lichter × 16 Schattenwerfer), sondern
+einmal je Punkt einer kleinen Bodenkarte rund ums Bild (`darkness.gd` `_place_map`, SubViewport, `Config.light_map_m`
+0,15 m je Punkt, nach hinten 12 m Rand für hohe Wände); `darkness.gdshader` liest nur noch einen Wert. **Bildschirm-Effekt**
+(`miniature.gdshader`): Unschärfe mit 9 statt 17 Proben; ohne Miniatur eine Fassung ohne Mipmaps (`#define SHARP`).
+**Boden und Wege in 16-m-Kacheln** (`MeshMerge.tiled_plane`): jedes echte Licht zeichnet im Browser-Renderer alles, was
+es berührt, noch einmal – vorher den ganzen Kartenboden je Licht, jetzt nur die Kacheln drumherum. **Auflösung automatisch**
+(`Config.render_auto`, `main._process`): unter 40 FPS (2 s) eine Stufe gröber bis 60 %, über 55 FPS (4 s) zurück.
+Werte-Menü: „Auflösung automatisch“, „Lichtkarte m je Punkt“. Lücke: echte FPS am Handy nicht gemessen (Container nur Software-Grafik).
+
 **Fenster nachts (15.12.)** (Max: Leuchten nicht in der Perspektive der gemalten Fenster, an allen Gebäuden, leicht
 flackern): Fenster in `leuchtstellen.gd` jetzt als Parallelogramm schräg wie die Wand (Ecken oben links, oben rechts,
 unten links), rundes Kirchenfenster als "r". Alle Gebäudebilder neu vermessen, neu dazu: Köhlerei 2/3, Rinderstall 1/2,
