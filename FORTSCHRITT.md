@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Fenster nachts (15.12.)** (Max: Leuchten nicht in der Perspektive der gemalten Fenster, an allen Gebäuden, leicht
+flackern): Fenster in `leuchtstellen.gd` jetzt als Parallelogramm schräg wie die Wand (Ecken oben links, oben rechts,
+unten links), rundes Kirchenfenster als "r". Alle Gebäudebilder neu vermessen, neu dazu: Köhlerei 2/3, Rinderstall 1/2,
+Sammler 2 (Seitenfenster), Wohnhaus 5 (beide neu gesetzt), Kirche-Rosette. Shader `look_prop` (spot_c + umgekehrte
+Kantenmatrix) und Lichtkreis (`darkness.gd`) flackern ganz leicht, jede Stelle für sich. Stallluken, Hühnerställe,
+Mine, Steinbruch, Zimmerei, Werkstatt haben keine Fenster.
+
 **60. Chat (15.12.): Dorf übersichtlicher** (Max wählte „A + C + D, B nur als Anzeige“; Testbilder im Projektordner
 look/dorf_ordnung/). **Feste Dorfstraßen** (`fortress.STREETS`): Tor–Feuer–Querstraße (z 26, vor dem Hain), dazu an
 beiden Seiten des Hains (x ±32) nach Süden. 4 m breit, immer Kies (`paths.street`, verblassen nicht, +10 % Tempo), darauf

@@ -107,10 +107,12 @@ func _process(_delta: float) -> void:
 					Vector4(e[1].x, e[1].z, e[0], e[2] + 10.0), null])
 	else:
 		_shown.clear()
+	var t := Time.get_ticks_msec() * 0.001
 	for g in Lights.glows:   # 45. Chat: Fenster und Laternen der Gebäude (nur Bild, keine Schatten)
 		if is_instance_valid(g):
 			var p := g.global_position
-			var r: float = g.get_meta("glow_r")
+			var ph := float(g.get_instance_id() % 97)   # leichtes Flackern, jedes Licht für sich (15.12.)
+			var r: float = g.get_meta("glow_r") * (1.0 + 0.04 * sin(t * 5.3 + ph) + 0.025 * sin(t * 12.1 + ph * 1.7))
 			list.append([Vector2(p.x - focus.x, p.z - focus.z).length() - r, Vector4(p.x, p.z, r, 3.0), null])
 	list.sort_custom(func(a, b): return a[0] < b[0])   # die nächsten zuerst – nur sie zeigen Schatten
 	var n := mini(list.size(), MAX_LIGHTS)
