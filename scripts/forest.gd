@@ -20,6 +20,7 @@ var _wild_t := 0.0                 # Takt für das Nachwachsen von selbst
 var _grid := {}                    # Vector2i -> Array[int]
 var _base := 0                     # so viele Bäume kommen aus der Karte; dahinter die Plätze der Förstereien
 var _labels := {}                  # Baum -> [Label3D, Restzeit]
+var _shapes: Array[CollisionShape3D] = []   # je Baum; nur stehende Bäume halten auf
 var _trunks: MultiMesh
 var _branches: MultiMesh
 var _mat := StandardMaterial3D.new()
@@ -305,6 +306,7 @@ func _branch_transform(i: int) -> Transform3D:
 
 
 func _set_visual(i: int) -> void:
+	_shapes[i].disabled = _wood[i] <= 0   # Stumpf, Setzling oder ausgerupft: man kommt durch (Max, 15.12.)
 	_trunks.set_instance_transform(i, _trunk_transform(i))
 	_branches.set_instance_transform(i, _branch_transform(i))
 
@@ -359,6 +361,7 @@ func _collision(p: Vector3) -> void:
 	shape.position.y = 1.0
 	body.add_child(shape)
 	add_child(body)
+	_shapes.append(shape)
 
 
 # --- Speicherstand -----------------------------------------------------------------

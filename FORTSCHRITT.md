@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**58. Chat (15.12.): Baumstümpfe blockieren nicht mehr.** Jeder Baum hatte einen festen Kollisions-Zylinder, der nie
+verschwand – auch nach dem Fällen und Ausrupfen lief man gegen Unsichtbares. Jetzt halten nur stehende Bäume auf
+(`forest._shapes`, in `_set_visual`); Stümpfe, Setzlinge und leere Plätze sind begehbar. Tiersuche im Test geprüft:
+geht los, kommt zurück, bringt Tiere (Knopf im Stall-Menü „öffnen“).
+
 **57. Chat, Teil 2 (14.12.): Gebäude-Menü vor Ort** (Max: „Jo passt“ zum Entwurf, Bild im Projektordner
 look/gebaeude_menue/entwurf.jpg). Vor einem Gebäude heißt der Knopf jetzt „… öffnen“ (Taste E, `build_button.gd`) statt
 „verbessern“ – auch an Gebäuden auf höchster Stufe. Das Menü (`scripts/ui/building_panel.gd`) schiebt sich von unten
