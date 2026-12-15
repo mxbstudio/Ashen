@@ -231,6 +231,8 @@ func _draw() -> void:
 		for k in [["wood", "Holz"], ["food", "Nahr."], ["stone", "Stein"]]:
 			if player.carry[k[0]] > 0:
 				parts.append("%d %s" % [player.carry[k[0]], k[1]])
+		for g in player.goods:
+			parts.append("%d %s" % [player.goods[g], Goods.name_of(g)])
 		load_txt += ": " + ", ".join(parts)
 	draw_string(font, Vector2(x - 40, y + 22), load_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20,
 			Color(1, 0.85, 0.6, 0.9) if player.carry_total() < Config.carry_capacity else Color(1, 0.5, 0.3))

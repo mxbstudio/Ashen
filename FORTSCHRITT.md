@@ -31,6 +31,9 @@ Schlachten und Tiere suchen (aus „Lager“ umgezogen, dort nur noch die Übers
 Wohnhäuser: wer dort wohnt; Friedhof: Gräber. Max entschied: umziehen statt doppelt. Held-Ausrüstung bleibt im
 Menü „Ausrüstung“, das Tor behält seinen eigenen Knopf. Grenzen, Junge, Halten bis stehen im Spielstand.
 Lücke: Tiere ohne Stall kann man nicht mehr schlachten (nur im Stall-Menü).
+Teil 3 (15.12., Max): Zeile „Wartet aufs Abholen: …“ mit Knopf **„Abholen“** – der Held packt die Ware in seine
+Trage (so viel passt, `Config.carry_capacity` 6, Pfeile im Bündel zu 10) und lädt sie am Feuer ins Lager ab
+(`fortress.pick_up_from`, `player.goods` für alles außer Holz/Stein, im Spielstand; Trage-Anzeige zeigt die Waren).
 
 **57. Chat (14.12.): Tiere suchen lassen** (Max: „Tiere bekommt man kaum“). Bisher kamen Tiere nur mit den Trupps
 (Tag 4: 2 Ochsen, 6 Hühner; Tag 8: 1 Kuh, 2 Schweine) und vom Hirten (4 Schafe), sonst nur Zucht. Neu im Lager-Menü

@@ -1199,6 +1199,31 @@ func residents_outside() -> int:
 	return n
 
 
+## 57. Chat (Gebäude-Menü, Wunsch Max): Knopf „Abholen“ – der Held packt, was am Gebäude wartet, in seine Trage
+## (so viel hineinpasst) und lädt es am Feuer ins Lager ab. Holz und Stein liegen dann wie gesammelt in der Trage (auch
+## für Baustellen). Ein Träger, der schon unterwegs ist, findet nichts mehr und sucht sich etwas anderes. Gut -> Menge.
+func pick_up_from(b: Node3D, p: Node3D) -> Dictionary:
+	var got := {}
+	for g in b.output:
+		var room: int = Config.carry_capacity - p.carry_total()
+		var fits: int = room
+		if g == "pfeile":   # Pfeile im Bündel zu 10; ein angefangenes Bündel wird aufgefüllt
+			fits = room * 10 + (10 - int(p.goods.get(g, 0)) % 10) % 10
+		var n := mini(int(b.output[g]), fits)
+		if n <= 0:
+			continue
+		b.output[g] -= n
+		got[g] = n
+		var k: String = {"holz": "wood", "stein": "stone"}.get(g, "")
+		if k != "":
+			p.carry[k] += n
+		else:
+			p.goods[g] = p.goods.get(g, 0) + n
+	if not got.is_empty():
+		b.update_label()
+	return got
+
+
 ## Ladung (Trage des Hüters oder eines Bewohners) abgeben. Was über die Lagergrenze geht, bleibt in der Trage.
 func deposit(carry: Dictionary) -> Dictionary:
 	var gave := {"wood": 0, "food": 0, "stone": 0}
