@@ -73,7 +73,7 @@ const DEFS := {
 	"bind": {"name": "Fessellicht", "short": "Fessel", "type": ATTACK, "elem": "Licht", "light": true,
 			"desc": "Lichtband fesselt den nächsten Gegner 1,5 s. Lichtpfeil trifft Gefesselte immer markiert. Senkt den Wahnsinn. Stärker, je wahnsinniger du bist"},
 	"haste": {"name": "Hast", "short": "Hast", "type": MODIFIER, "elem": "Klang",
-			"desc": "Nächster Angriff oder Segen kommt sofort (ohne Ausholen)"},
+			"desc": "Nächster Angriff oder Segen kommt sofort (ohne Ausholen) – der Angriff macht nur halben Schaden"},
 	"splinter": {"name": "Splitter", "short": "Splitter", "type": MODIFIER, "elem": "Klinge",
 			"desc": "Nächster Angriff springt auf 2 weitere Gegner über (je 40 %)"},
 	"bloodmoon": {"name": "Blutmond", "short": "Blutmond", "type": MODIFIER, "elem": "Schatten", "dark": true,

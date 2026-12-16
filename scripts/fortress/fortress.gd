@@ -3230,7 +3230,7 @@ func kind_spot(kind: String) -> Vector3:
 ## Was fehlt noch, damit diese Art baubar wird? Liste von Texten wie „Zimmerei“ oder „Rinderstall oder Schweinestall“.
 func kind_needs(kind: String) -> Array:
 	var out := []
-	for group in UNLOCKS.get(kind, []):
+	for group in UNLOCKS.get(kind, []) + _cost_needs(kind):
 		var ok := false
 		for k in group:
 			if _has_built(k):
@@ -3238,6 +3238,19 @@ func kind_needs(kind: String) -> Array:
 				break
 		if not ok:
 			out.append(" oder ".join(group.map(func(k): return BuildingScript.NAMES.get(k, k))))
+	return out
+
+
+## 16.12. (Max): Für jede Ware der Baukosten muss das Gebäude stehen, das sie herstellt (Bretter → Zimmerei,
+## Stein → Steinbruch, Stoff → Schafstall …). Holz nicht: das braucht jedes Gebäude, es kommt mit der Vorhut.
+static func _cost_needs(kind: String) -> Array:
+	var out := []
+	for g in BuildingScript.kind_cost(kind):
+		if g == "holz":
+			continue
+		var makers: Array = (BUILD_KINDS + ["smithy"]).filter(func(k): return k != kind and BuildingScript.kind_outputs(k).has(g))
+		if not makers.is_empty():
+			out.append(makers)
 	return out
 
 

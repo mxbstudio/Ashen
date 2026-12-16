@@ -1,5 +1,20 @@
 # Aschen – Fortschritt
 
+**Weiche Lichtränder (16.12.)** (Max: „Kupferstreifen brauchen einen ganz langen Fade-out, genau wie jedes Licht und der
+Sichtkreis“; Vorschlag look/licht_weich/vorschlag.jpg, Max: „Ja, so bauen“). Jedes Licht (Feuer, Fackel, Laterne, Fenster,
+Heldenlaterne) und der Sichtkreis am Tag werden ab ¼ des Radius weich dunkler bis 1,25 × Radius (vorher 0,65 … 1,06,
+`falloff` in `light_map.gdshader`). Kupferstich-Striche nur noch am Lichtrand, laufen nach außen dünn aus. Regler
+`Config.light_fade` „Lichtränder weich“ (0 = wie bis #423). Kostet keine FPS. Lücken: Sicht-Regeln unverändert (Gegner
+tauchen am echten Radius auf, dort ist es schon fast dunkel); Lichtkreise wirken etwas kleiner; am Tag Striche im Sichtkreis.
+
+**Bauen erst mit dem Rohstoff-Gebäude (16.12.)** (Max: „alle Gebäude, die Bretter brauchen, erst mit Zimmerei … das
+gleiche für jeden Rohstoff“). `fortress._cost_needs`: für jede Ware der Baukosten muss ihr Hersteller stehen (Bretter →
+Zimmerei, Stein → Steinbruch, Stoff → Schafstall, Eisen → Rennofen), automatisch aus `kind_cost`/`kind_outputs`. Ausnahme
+Holz. Neu dadurch: Steinbruch vor allen Stein-Gebäuden, Zimmerei vor Kloster/Festplatz. Ausbau-Kosten nicht betroffen.
+
+**Hast abgeschwächt (16.12.)** (Max: „viel zu stark … dmg-reduktion von 50%“): ein Angriff mit Hast macht nur noch halben
+Schaden (`Config.haste_damage` 0,5, `combat.gd`), sofortiges Auslösen bleibt. Segen mit Hast unverändert.
+
 **Wiederspielwert Teil 3 (16.12.): Lagen.** Im Startfenster unter „Wo schlagt ihr das Lager auf?“ (`Run.LAGEN`):
 **Am Bach** (offen, Fische 30 % schneller), **Steinhang** (50 Asche: viele Felsen, +15 Stein, Steinbruch/Mine schneller,
 wenig Wald), **Toter Wald** (50 Asche: dichter Wald, +25 Holz, Setzlinge schneller, kaum Felsen). Dazu jeder Lauf ein
