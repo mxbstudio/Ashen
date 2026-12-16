@@ -161,6 +161,8 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 		if not _br("pact", "b"):
 			player.madness.add(Config.pact_madness * (2.0 if _br("pact", "a") else 1.0))
 	dmg_mult *= 1.0 + Config.oath_next * mods.count("oath")
+	if mods.has("haste"):
+		dmg_mult *= Config.haste_damage   # 16.12. (Max: „viel zu stark“): Angriff mit Hast macht weniger Schaden
 	dmg_mult *= 1.0 + player.skill_bar.round_bonus
 	dmg_mult *= 1.0 + player.rally_bonus()   # Weckruf
 	dmg_mult *= 1.0 + player.madness.damage_bonus()
