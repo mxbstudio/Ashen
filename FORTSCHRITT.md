@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Bauen erst mit dem Rohstoff-Gebäude (16.12.)** (Max: „alle Gebäude, die Bretter brauchen, erst mit Zimmerei … das
+gleiche für jeden Rohstoff“). `fortress._cost_needs`: für jede Ware der Baukosten muss ihr Hersteller stehen (Bretter →
+Zimmerei, Stein → Steinbruch, Stoff → Schafstall, Eisen → Rennofen), automatisch aus `kind_cost`/`kind_outputs`. Ausnahme
+Holz. Neu dadurch: Steinbruch vor allen Stein-Gebäuden, Zimmerei vor Kloster/Festplatz. Ausbau-Kosten nicht betroffen.
+
 **Hast abgeschwächt (16.12.)** (Max: „viel zu stark … dmg-reduktion von 50%“): ein Angriff mit Hast macht nur noch halben
 Schaden (`Config.haste_damage` 0,5, `combat.gd`), sofortiges Auslösen bleibt. Segen mit Hast unverändert.
 
