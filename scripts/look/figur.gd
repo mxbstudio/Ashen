@@ -336,3 +336,143 @@ func attach(bone: String, node: Node3D) -> void:
 		skeleton.add_child(att)
 		_att[bone] = att
 	_att[bone].add_child(node)
+
+
+# --- Gegner (16.12., Max: echte Figuren statt Grundformen) -------------------------------------------------------
+## Gegner nutzen dieselbe Puppe wie Held und Bewohner, aber schlanker: ein gemeinsamer Animations-Satz für alle
+## (einmal gebaut), kein AnimationTree, Animation läuft nur, solange man den Gegner sieht. Jede Art bekommt ein
+## Gewand ("" = nackte Puppe, "ranger", "Male_Peasant", "Female_Peasant"), eine Körperform (Knochen → Skalierung,
+## siehe Shape) und Glutrisse (shaders/glut.gdshader als zweiter Durchgang, Stärke glow): je stärker, desto mehr Glut.
+## roles: "idle", "walk", "run", "attack", "windup", "throw", "die", "rise" → Animationsname (Rest: ENEMY_ROLES).
+const ENEMY_ROLES := {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "run": "Jog_Fwd", "attack": "Zombie_Scratch",
+		"windup": "Zombie_Scratch", "throw": "OverhandThrow", "die": "Death01", "rise": "LayToIdle"}
+const ASH_TINT := Color(0.62, 0.6, 0.58)   # Gewänder verblichen, aschig
+const DEAD_SKIN := Color(0.3, 0.3, 0.31)
+static var _enemy_lib: AnimationLibrary
+
+var roles := {}
+var mats: Array[StandardMaterial3D] = []   # für Treffer-/Brenn-Farben und den Zerfall (EnemyBase._mats)
+var glow_mat: ShaderMaterial               # Glutrisse (energy: Stärke, der Zerfall blendet sie aus)
+var glow := 0.0
+var _loco := ""
+var _act_left := 0.0                       # s, die die einmalige Bewegung noch läuft
+
+
+## Verformt die Puppe nach der Animation: Knochenname → Skalierung (x/z = Dicke, y = Länge des Knochens).
+class Shape extends SkeletonModifier3D:
+	var scales := {}                       # Knochen-Index → Vector3
+
+	func _process_modification() -> void:
+		var sk := get_skeleton()
+		for i in scales:
+			sk.set_bone_pose_scale(i, scales[i])
+
+
+static func enemy(parent: Node3D, outfit: String, glow: float, shape := {}, size := 1.0, role_over := {}) -> Figur:
+	var f := Figur.new()
+	f.root = (load("res://assets/look/figur/puppe.glb") as PackedScene).instantiate()
+	f.root.scale = Vector3.ONE * size
+	parent.add_child(f.root)
+	f.anim = f.root.find_children("*", "AnimationPlayer", true, false)[0]
+	f.skeleton = f.root.find_children("*", "Skeleton3D", true, false)[0]
+	f.anim.add_animation_library("g", _enemy_animations())
+	f.anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	f.roles = ENEMY_ROLES.duplicate()
+	f.roles.merge(role_over, true)
+	f.glow = glow
+	f.glow_mat = ShaderMaterial.new()
+	f.glow_mat.shader = preload("res://shaders/glut.gdshader")
+	f.glow_mat.set_shader_parameter("energy", glow)
+	var p := f._puppet()
+	if outfit == "ranger":
+		p.visible = false
+		f.mats.append(f._ash(f._dress("ranger.glb", "")))
+	elif outfit != "":
+		f._peasant(outfit)
+		f.skin_mat.albedo_color = DEAD_SKIN
+		f.mats.append(f._ash(f.skin_mat))
+		f.mats.append(f._ash(f._dress("bauern.glb", outfit)))
+	else:
+		var skin := StandardMaterial3D.new()
+		skin.albedo_color = DEAD_SKIN * 0.6
+		p.material_override = skin
+		f.mats.append(f._ash(skin))
+	for mi: MeshInstance3D in f.skeleton.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.lod_bias = 0.05   # ausgedünnte Fassung (Godot erzeugt sie beim Import): ~6.000 statt ~25.000 Dreiecke, kaum zu sehen
+	if not shape.is_empty():
+		var m := Shape.new()
+		for b in shape:
+			m.scales[f.skeleton.find_bone(b)] = shape[b]
+		f.skeleton.add_child(m)
+	f._loco = f.roles["idle"]
+	f.anim.play("g/" + f._loco)
+	f.anim.seek(randf() * f.anim.current_animation_length, true)
+	return f
+
+
+## Ein Material aschig machen: verblichen, matt, Glutrisse darüber. Ändert das Material selbst (jede Figur hat eigene).
+func _ash(m: StandardMaterial3D) -> StandardMaterial3D:
+	if m.albedo_texture:
+		m.albedo_color *= ASH_TINT
+	m.roughness = 1.0
+	m.next_pass = glow_mat
+	return m
+
+
+## Alle Gegner-Animationen einmal laden (Pfade auf das Skelett der Puppe umhängen) – alle Gegner teilen sie.
+static func _enemy_animations() -> AnimationLibrary:
+	if _enemy_lib:
+		return _enemy_lib
+	_enemy_lib = AnimationLibrary.new()
+	var keep := {"Idle": 1, "Walk": 1, "Jog_Fwd": 1, "Sword_Regular_C": 1, "OverhandThrow": 1, "Melee_Hook": 1}
+	for file in ["puppe", "bewegung", "gegner1", "gegner2"]:
+		var src := (load("res://assets/look/figur/%s.glb" % file) as PackedScene).instantiate()
+		var ap: AnimationPlayer = src.find_children("*", "AnimationPlayer", true, false)[0]
+		for n in ap.get_animation_list():
+			if not file.begins_with("gegner") and not keep.has(n):
+				continue
+			var a := ap.get_animation(n).duplicate() as Animation
+			for i in a.get_track_count():
+				var path := str(a.track_get_path(i))
+				var bone := path.get_slice(":", 1) if path.contains(":") else path.get_slice("/", path.get_slice_count("/") - 1)
+				a.track_set_path(i, NodePath("Armature/Skeleton3D:" + bone))
+			_enemy_lib.add_animation(n, a)
+		src.free()
+	return _enemy_lib
+
+
+## Jedes Bild (vom Gegner): speed = Tempo, full = sein normales Tempo, seen = sieht man ihn gerade?
+func enemy_update(delta: float, speed: float, full: float, seen: bool) -> void:
+	if _act_left > 0.0:
+		_act_left -= delta
+		if _act_left <= 0.0:
+			_loco = ""   # zurück zum Stehen/Gehen
+	if _act_left <= 0.0:
+		var want: String = roles["idle"] if speed < 0.25 else (roles["walk"] if speed < full * 1.15 + 0.5 else roles["run"])
+		if want != _loco:
+			_loco = want
+			anim.play("g/" + want, 0.25)
+		anim.speed_scale = clampf(speed / maxf(full, 0.5), 0.6, 1.8) if speed >= 0.25 else 1.0
+	if seen:
+		anim.advance(delta)
+
+
+## Einmalige Bewegung (Rolle aus roles), so schnell, dass sie in `time` s fertig ist (0 = normales Tempo).
+func enemy_act(role: String, time := 0.0) -> void:
+	var n: String = roles.get(role, "")
+	if n == "":
+		return
+	var len := anim.get_animation("g/" + n).length
+	anim.play("g/" + n, 0.08)
+	anim.speed_scale = clampf(len / time, 0.5, 3.0) if time > 0.0 else 1.0
+	_act_left = len / anim.speed_scale
+
+
+func acting() -> bool:
+	return _act_left > 0.0
+
+
+## Wo sitzt der Kopf gerade (für die Augen, die im Dunkeln sichtbar bleiben)?
+func head_transform() -> Transform3D:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("Head"))

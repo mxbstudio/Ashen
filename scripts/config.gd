@@ -625,6 +625,7 @@ var sacrifice_lantern_cost := 4.0  # Opferlicht: kostet so viele Sekunden Latern
 var hp_crawler := 10.0
 var hp_lighteater := 20.0
 var hp_lost := 80.0
+var hp_restless := 50.0           # 16.12.: Wiedergänger (unbestatteter Bewohner, kämpft wie ein Verlorener)
 var hp_boss := 800.0
 
 # Kriecher: schnell, schwach, Schwarm; lauern am Rand des Lichts und springen hinein

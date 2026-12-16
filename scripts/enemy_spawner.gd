@@ -6,6 +6,7 @@ extends Node3D
 const Crawler := preload("res://scripts/enemies/crawler.gd")
 const LightEater := preload("res://scripts/enemies/lighteater.gd")
 const Lost := preload("res://scripts/enemies/lost.gd")
+const Restless := preload("res://scripts/enemies/wiedergaenger.gd")
 const WorldScript := preload("res://scripts/world.gd")
 
 @export var player: Node3D
@@ -17,6 +18,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	add_to_group("spawner")
 	_rng.randomize()
 	_raid_timer = Config.torch_raid_interval
 
@@ -61,6 +63,20 @@ func _spawn_group(script: Script, count: int) -> void:
 		e.player = player
 		add_child(e)
 		e.global_position = center + Vector3(_rng.randf_range(-1.5, 1.5), 0, _rng.randf_range(-1.5, 1.5))
+
+
+## 16.12.: ein unbestatteter Toter steht draußen im Dunkeln wieder auf (fortress._restless_rise).
+func spawn_restless(dead: String) -> void:
+	var p := Vector3(_rng.randf_range(-20, 20), 0, _rng.randf_range(-34, -24))   # im Dunkeln vor der Mauer
+	for attempt in 10:
+		if Lights.fixed_source_at(p, Config.spawn_light_margin) == null:
+			break
+		p = Vector3(_rng.randf_range(-24, 24), 0, _rng.randf_range(-40, -24))
+	var e: EnemyBase = Restless.new()
+	e.res_name = dead
+	e.player = player
+	add_child(e)
+	e.global_position = p
 
 
 ## Sucht eine dunkle Stelle mit genug Abstand zum Hüter und zum Feuer.

@@ -121,7 +121,7 @@ func _collect() -> Dictionary:
 			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "unlocked": fortress.unlocked.keys(), "seen_goods": fortress.seen_goods.keys(), "herd": fortress.herd, "sheep_came": fortress.sheep_came,
 			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(),
 			"residents": fortress.residents.map(func(r): return r.identity()),
-			"graves": fortress.graves, "burials": fortress.burials, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
+			"graves": fortress.graves, "burials": fortress.burials, "restless": fortress.restless, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.techs.keys(), "relics": fortress.relics.save_data(),
 			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # Häuser entstehen mit den Wohnwaben
 			"buildings": [],
@@ -338,6 +338,7 @@ func _apply_fortress(f: Dictionary) -> void:
 		h.update_label()
 	fortress.graves = f.get("graves", [])
 	fortress.burials = f.get("burials", [])
+	fortress.restless = f.get("restless", {})
 	fortress.update_graves()
 	fortress.away = f.get("away", [])
 	fortress.ration_t = float(f.get("ration", 0.0))

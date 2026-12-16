@@ -4,11 +4,7 @@
 ## Er geht vorn in seiner Gruppe und fängt so die Pfeile vom Turm ab.
 extends "res://scripts/enemies/lost.gd"
 
-var _shield_mesh: MeshInstance3D
-
-
 func _build() -> void:
-	blender_file = ""   # 27. Chat: noch kein eigenes Blender-Modell – alte Formen
 	super._build()
 	is_lost = false   # lässt keinen Talisman fallen
 	max_hp = Config.hp_shield
@@ -17,15 +13,33 @@ func _build() -> void:
 	gate_dps = Config.gate_dps_shield
 	xp = Config.xp_shield
 	hunt_damage = Config.shield_damage
-	model.scale = Vector3(0.85, 0.85, 0.85)
+
+
+## 16.12.: gefallener Wächter (Waldläufer-Gewand) mit einer Tür als Schild in der linken Hand.
+func _body() -> void:
+	use_figure("ranger", 0.7, {"spine_03": Vector3(1.15, 1.0, 1.1)}, 1.05,
+			{"idle": "Idle_Shield", "walk": "Walk", "run": "Walk", "attack": "Shield_OneShot", "windup": "Shield_OneShot"})
 	var board := BoxMesh.new()
-	board.size = Vector3(1.7, 2.1, 0.14)
-	_shield_mesh = add_mesh(board, make_mat(Color(0.33, 0.25, 0.16)), Vector3(0, 1.3, 1.0))
-	var rim := BoxMesh.new()
-	rim.size = Vector3(1.8, 0.16, 0.18)
-	var iron := make_mat(Color(0.32, 0.32, 0.36))
-	for y in [0.35, 1.3, 2.3]:
-		add_mesh(rim, iron, Vector3(0, y, 1.04))
+	board.size = Vector3(1.0, 0.7, 0.07)
+	var b := MeshInstance3D.new()
+	b.mesh = board
+	b.material_override = make_mat(Color(0.3, 0.23, 0.16))
+	b.position = Vector3(-0.1, 0.05, 0.0)
+	b.rotation.y = PI / 2.0
+	var band := BoxMesh.new()   # zwei Eisenbänder quer
+	band.size = Vector3(0.07, 0.74, 0.09)
+	var iron := make_mat(Color(0.3, 0.3, 0.33))
+	for x in [-0.3, 0.3]:
+		var r := MeshInstance3D.new()
+		r.mesh = band
+		r.material_override = iron
+		r.position.x = x
+		b.add_child(r)
+	_fig.attach("hand_l", b)
+
+
+func _bar_height() -> float:
+	return 2.4
 
 
 ## Kommt der Treffer von vorn? Ohne bekannten Schützen: von der Mauer her (Turm, Tor).

@@ -92,43 +92,33 @@ func _build() -> void:
 	if tier == 0:
 		xp = Config.xp_boss
 	add_to_group("boss")
-	var armor := make_mat(armor_col)
-	var flesh := make_mat(flesh_col)
-	var body := CapsuleMesh.new()
-	body.radius = 1.2
-	body.height = 3.6
-	body.radial_segments = 10
-	body.rings = 3
-	add_mesh(body, armor, Vector3(0, 1.8, 0))
-	# Schulterplatten
-	var plate := BoxMesh.new()
-	plate.size = Vector3(1.0, 0.4, 1.2)
-	for side in [-1, 1]:
-		add_mesh(plate, armor, Vector3(side * 1.35, 3.1, 0))
-	# Arme, einer davon zu einer Klinge verwachsen
-	var arm := CapsuleMesh.new()
-	arm.radius = 0.35
-	arm.height = 2.6
-	add_mesh(arm, flesh, Vector3(-1.5, 1.8, 0.3))
-	var blade := BoxMesh.new()
-	blade.size = Vector3(0.15, 3.0, 0.5)
-	var b := add_mesh(blade, make_mat(Color(0.4, 0.38, 0.36)), Vector3(1.6, 1.6, 0.8))
-	b.rotation.x = 0.5
-	# Helm mit Federbusch-Stumpf
-	var helm := SphereMesh.new()
-	helm.radius = 0.55
-	helm.height = 1.0
-	add_mesh(helm, armor, Vector3(0, 3.9, 0.1))
+	# 16.12.: der verwandelte Hauptmann – riesiger Wächter mit breiten Schultern, glüht am stärksten; Farbe je Boss
+	use_figure("ranger", 2.6, {"clavicle_l": Vector3(1.0, 1.5, 1.0), "clavicle_r": Vector3(1.0, 1.5, 1.0),
+			"spine_03": Vector3(1.3, 1.0, 1.25), "Head": Vector3(0.8, 0.8, 0.8)}, 2.1,
+			{"idle": "Sword_Idle", "walk": "Walk", "run": "Jog_Fwd", "attack": "Sword_Regular_C", "windup": "Sword_Heavy_Combo"})
+	for i in _mats.size():
+		_mats[i].albedo_color *= armor_col.lightened(0.45)
+		_base_colors[i] = _mats[i].albedo_color
+	var steel := make_mat(flesh_col.lightened(0.25))
+	var blade := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.05, 0.8, 0.012)
+	blade.mesh = bm
+	blade.material_override = steel
+	blade.position = Vector3(0, 0.45, 0.03)   # entlang der Finger, wie die Klinge des Helden
+	_fig.attach("hand_r", blade)
 	if tier >= 4:
-		# Hörner
-		var horn := CylinderMesh.new()
+		var horn := CylinderMesh.new()   # Hörner
 		horn.top_radius = 0.0
-		horn.bottom_radius = 0.16
-		horn.height = 1.0
+		horn.bottom_radius = 0.035
+		horn.height = 0.22
 		for side in [-1, 1]:
-			var h := add_mesh(horn, armor, Vector3(side * 0.4, 4.45, 0.0))
+			var h := MeshInstance3D.new()
+			h.mesh = horn
+			h.material_override = steel
+			h.position = Vector3(side * 0.08, 0.22, 0.02)
 			h.rotation.z = -side * 0.5
-	add_eyes(3.95, 0.5, 0.2, 0.09)
+			_fig.attach("Head", h)
 	model.scale = Vector3.ONE * _k
 	add_collision(1.2 * _k, 3.6 * _k)
 	if tier == 5:
@@ -158,7 +148,7 @@ func _build() -> void:
 
 
 func _bar_height() -> float:
-	return 4.8 * _k
+	return 4.4 * _k
 
 
 func is_engaged() -> bool:
@@ -272,6 +262,7 @@ func _begin_strike(pos: Vector3, radius: float, damage: float, windup: float) ->
 	_windup = windup
 	_t = windup
 	_warn.visible = true
+	pose("windup", windup + 0.3)
 
 
 func _strike() -> void:

@@ -62,6 +62,7 @@ var _tick := 0.0
 var _fire_dead := false
 var graves: Array = []             # [Name, Todesursache] – Gräber an der Westmauer
 var burials: Array = []            # 21. Chat: Namen der Toten, die der Totengräber noch bestatten muss
+var restless := {}                 # 16.12.: noch nicht bestattete Tote: Name → Todestag (stehen nachts als Wiedergänger auf)
 var away: Array = []               # Bewohner, die gerade unterwegs sind (Ereignis): [Identität, Restzeit, Begleitung?]
 var ration_t := 0.0                # s mit gekürzten Rationen (Ereignis)
 var tools := {"wood": 0, "stone": 0, "food": 0}   # Werkzeug-Stufen: Axt, Spitzhacke, Sammelkorb
@@ -957,6 +958,7 @@ func kill_resident(reason: String, victim: Node3D = null) -> void:
 		reason = "%s – %s" % [reason, victim.res_name]
 	graves.append([victim.res_name, reason])
 	burials.append(victim.res_name)   # 21. Chat: der Totengräber bestattet sie (Trauerfeier)
+	restless[victim.res_name] = day
 	if burials.size() > 6:
 		burials.pop_front()
 	_update_graves()
@@ -2457,11 +2459,33 @@ func bury_next(_cem: Node3D) -> void:
 	if burials.is_empty():
 		return
 	var dead: String = burials.pop_front()
+	restless.erase(dead)
+	_comfort("%s wurde bestattet – die Trauerfeier tröstet alle ein wenig." % dead)
+
+
+## Trauernde fassen sich etwas, alle schöpfen Mut (Trauerfeier, erlöster Wiedergänger).
+func _comfort(text: String) -> void:
 	for r in residents:
 		if r.grief > 0.0:
 			r.grief = maxf(r.grief - Config.burial_grief, 0.0)
 		r.mood = minf(r.mood + Config.burial_mood, 100.0)
-	message.emit("%s wurde bestattet – die Trauerfeier tröstet alle ein wenig." % dead)
+	message.emit(text)
+
+
+## 16.12. (Max): Wer seit dem Vortag tot und noch nicht bestattet ist, steht heute Nacht draußen als Wiedergänger auf.
+func _restless_rise() -> void:
+	var sp := get_tree().get_first_node_in_group("spawner")
+	for dead in restless.keys():
+		if restless[dead] < day and sp:
+			restless.erase(dead)
+			burials.erase(dead)
+			sp.spawn_restless(dead)
+			message.emit("%s fand keine Ruhe und geht draußen um." % dead)
+
+
+## Ein Wiedergänger wurde erschlagen: er findet Ruhe, das Dorf fasst sich wie bei einer Trauerfeier.
+func restless_rest(dead: String) -> void:
+	_comfort("%s hat Ruhe gefunden." % dead)
 
 
 func update_graves() -> void:
@@ -2738,6 +2762,7 @@ func _clock_step(dt: float) -> void:
 				trader.evening()
 			"night":
 				message.emit("Nachtruhe – die Dunkelheit wird stärker")
+				_restless_rise()
 				_night_births()
 				_night_breeding()
 

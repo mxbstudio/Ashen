@@ -17,19 +17,15 @@ func _build() -> void:
 	weight = Config.breaker_weight
 	hunts_residents = false
 	hunt_damage = 8.0   # wehrt sich nur gegen Bekehrte
-	var body := CapsuleMesh.new()
-	body.radius = 0.85
-	body.height = 2.2
-	body.radial_segments = 10
-	body.rings = 3
-	var hide := make_mat(Color(0.26, 0.2, 0.18))
-	var b := add_mesh(body, hide, Vector3(0, 1.15, 0))
-	b.rotation.x = 0.4   # nach vorn gebeugt
-	b.scale = Vector3(1.15, 1.0, 1.0)
+	# 16.12.: massiger Riese mit kleinem Kopf, trägt die Ramme mit beiden Armen vor sich
+	use_figure("", 2.0, {"spine_02": Vector3(1.35, 1.0, 1.4), "clavicle_l": Vector3(1.0, 1.4, 1.0),
+			"clavicle_r": Vector3(1.0, 1.4, 1.0), "upperarm_l": Vector3(1.5, 1.1, 1.5), "upperarm_r": Vector3(1.5, 1.1, 1.5),
+			"Head": Vector3(0.55, 0.55, 0.55), "thigh_l": Vector3(1.3, 0.9, 1.3), "thigh_r": Vector3(1.3, 0.9, 1.3)}, 1.45,
+			{"idle": "Walk_Carry", "walk": "Walk_Carry", "run": "Walk_Carry", "attack": ""})
 	# Ramme: Baumstamm mit eisernem Kopf, vor dem Körper getragen
 	_ram = Node3D.new()
 	model.add_child(_ram)
-	_ram.position = Vector3(0, 1.0, 0.6)
+	_ram.position = Vector3(0, 1.4, 0.6)
 	var log_mesh := CylinderMesh.new()
 	log_mesh.top_radius = 0.22
 	log_mesh.bottom_radius = 0.26
@@ -44,7 +40,6 @@ func _build() -> void:
 	head.radial_segments = 8
 	var hd := add_mesh(head, make_mat(Color(0.3, 0.3, 0.34)), Vector3(0, 0, 2.1), _ram)
 	hd.rotation.x = PI / 2.0
-	add_eyes(1.95, 0.75, 0.22, 0.07)
 	add_collision(0.9, 2.2)
 
 

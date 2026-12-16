@@ -1,5 +1,18 @@
 # Aschen – Fortschritt
 
+**Neue Gegner: echte Figuren (16.12., Schritt 5)** (Max: „Ja, versuch es mal“; Steinkoloss „hat nicht schlecht“ → bleibt).
+Kriecher, Schildträger, Schleuderer, Brecher und Bosse sind jetzt Figuren mit Skelett (dieselbe Quaternius-Puppe wie
+Held/Bewohner, `Figur.enemy`): Gewand (nackte Puppe, Waldläufer, Bauer/Bäuerin), **Körperform je Art** (`Figur.Shape`,
+Knochen → Skalierung nach der Animation: Kriecher lange dünne Arme, Brecher massig mit kleinem Kopf, Hauptmann breite
+Schultern), **Glutrisse** (`shaders/glut.gdshader`, zweiter Durchgang, Rauschen im Modellraum; Stärke = Gefahr: Wiedergänger
+0,3 … Boss 2,6), Augen folgen dem Kopf. Animationen aus UAL 1/2 (`gegner1.glb`, `gegner2.glb`: Zombie-Gang/-Kratzen,
+geduckt, Schild, Tragen, Sterben, Aufstehen), ein gemeinsamer Satz für alle, laufen nur, solange man den Gegner sieht;
+Angriffe per `EnemyBase.pose()`. **Leistung:** `lod_bias` 0,05 → Godots ausgedünnte Fassung (~6.000 statt ~25.000 Dreiecke je
+Figur). **Wiedergänger** (`wiedergaenger.gd`, kämpft wie ein Verlorener, `hp_restless` 50): Tote, die bis zur nächsten Nacht
+nicht bestattet sind (`fortress.restless`, Totengräber/`bury_next` verhindert es), stehen nachts vor der Mauer mit Namen
+und Kleidung auf; erschlagen „findet Ruhe“ (tröstet wie eine Trauerfeier). Unverändert: Steinkoloss, Lichtfresser, Krähen.
+Lücken: Köpfe kahl (wie Bewohner), Schild/Ramme/Klinge einfache Formen, nur in Testbildern geprüft (nicht am Handy).
+
 **Diagonales Flackern (15.12.)** (Max: „Bild flackert leicht, diagonal“, Schalter-Test: „Düstere Farben“). Ursache: die
 Filmkörnung in `miniature.gdshader` nahm Zufall aus `sin()` großer Zahlen – Handy-Chips rechnen das ungenau, die Körnung
 wurde entlang schräger Linien (~22°) gleich und flackerte als Streifen. Jetzt Zufall ohne `sin()`. Nebenbei: Kacheln von
@@ -518,9 +531,8 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz (`assets/look/3d/haus_<n>`). Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
-**Schritt 5 aus dem Plan „Aschen auf das nächste Level“: neue Gegner** – echte Skelett-Figuren statt Platzhalter; Idee:
-tote Bewohner kehren als „Verlorene“ zurück (Achtung: einen Gegner „Verlorener“ gibt es schon, `enemies/lost.gd`).
-Danach Wiederspielwert (Lauf über 20 Nächte, Zufallslage, Herkünfte, Flüche, Asche über mehrere Läufe).
+**Rückmeldung zu den neuen Gegnern** (Größen, Glut, Formen), dann Schritt 6 aus dem Plan:
+Wiederspielwert (Lauf über 20 Nächte, Zufallslage, Herkünfte, Flüche, Asche über mehrere Läufe).
 Testbild der Nacht am Feuer: `tests/shot.tscn` (CONF="schalter=wert;…", TAGZEIT, POS, OUT).
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,

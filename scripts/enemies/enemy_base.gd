@@ -78,6 +78,8 @@ var squad = null
 var squad_offset := Vector3.ZERO
 var _march_far := 0.0
 var _bm: BlenderModel = null       # 27. Chat: Blender-Modell statt Grundformen (use_blender())
+var _fig: Figur = null             # 16.12.: Figur mit Skelett (use_figure())
+var _sight: Node                   # enemy_sight.gd (sieht der Hüter ihn gerade?)
 
 
 func _ready() -> void:
@@ -98,9 +100,9 @@ func _ready() -> void:
 	add_child(_hp_bar)
 	_hp_bar.setup(clampf(hit_radius * 1.6, 0.7, 2.0))
 	_hp_bar.position.y = _bar_height()
-	var sight := Node.new()
-	sight.set_script(SightScript)
-	add_child(sight)
+	_sight = Node.new()
+	_sight.set_script(SightScript)
+	add_child(_sight)
 
 
 ## Stärke der Gegner an Tag `day`: Leben und Schaden × (1 + enemy_power_per_day × (Tag − 1)).
@@ -308,6 +310,8 @@ func _die() -> void:
 	# den Körper von glühend über grau bis weg; Ascheflocken steigen auf; kurzer Stopp und Kamerastoß.
 	for m in model.find_children("*", "MeshInstance3D", true, false):
 		SightScript._front(m, false)
+	if _fig:
+		_fig.enemy_act("die", DISSOLVE_TIME * 1.6)   # sackt zusammen, während er zu Asche zerfällt
 	for m in _mats:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 		m.vertex_color_use_as_albedo = false   # sonst bleibt der dunkle Blender-Schmutz und die Glut ist nicht zu sehen
@@ -335,6 +339,8 @@ func hurt_player(base_damage: float) -> void:
 	var amount := base_damage * power * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night)
 	if in_darkness():
 		amount *= 1.0 + Config.dark_damage_bonus
+	if _fig and not _fig.acting():
+		pose("attack", 0.45)
 	player.take_damage(amount, self)
 
 
@@ -359,7 +365,11 @@ func _physics_process(delta: float) -> void:
 			_mats[i].albedo_color = c
 		for m in _eye_mats:
 			m.albedo_color.a = 1.0 - minf(k * 2.0, 1.0)
-		model.position.y -= delta * 0.4
+		if _fig:
+			_fig.glow_mat.set_shader_parameter("energy", _fig.glow * (1.0 - k))
+		model.position.y -= delta * (0.15 if _fig else 0.4)
+		if _fig:
+			_fig.anim.advance(delta)
 		if _dying <= 0.0:
 			queue_free()
 		return
@@ -429,6 +439,8 @@ func _physics_process(delta: float) -> void:
 	_update_visuals(delta)
 	if _bm:
 		_bm.update(delta, Vector2(velocity.x, velocity.z).length(), maxf(speed, 0.5))
+	if _fig:
+		_fig_step(delta)
 
 
 # --- Ausweichen (28. Chat, Max: „Monster bleiben an Bäumen, Feuerstellen, Steinen hängen“) ----------------
@@ -537,6 +549,32 @@ func use_blender(file: String, scale := 1.0) -> bool:
 		_mats.append(m)
 		_base_colors.append(m.albedo_color)
 	return true
+
+
+## 16.12. (Max: echte Figuren): Puppe mit Skelett statt Grundformen (siehe Figur.enemy). Augen sitzen am Kopf.
+func use_figure(outfit: String, glow: float, shape := {}, size := 1.0, roles := {}) -> void:
+	_fig = Figur.enemy(model, outfit, glow, shape, size, roles)
+	for m in _fig.mats:
+		_mats.append(m)
+		_base_colors.append(m.albedo_color)
+	add_eyes(0.0, 0.0, 0.0, 0.032 * size)
+
+
+## Einmalige Bewegung: "attack", "smash", "windup", "throw" (Figur bzw. Blender-Modell), fertig nach `time` s.
+func pose(kind: String, time := 0.0) -> void:
+	if _bm:
+		_bm.action("attack" if kind == "throw" else kind, time if time > 0.0 else 0.45)
+	elif _fig:
+		_fig.enemy_act("attack" if kind == "smash" else kind, time)
+
+
+func _fig_step(delta: float) -> void:
+	var seen: bool = _sight == null or _sight.seen != 0
+	_fig.enemy_update(delta, Vector2(velocity.x, velocity.z).length(), maxf(speed, 0.5), seen)
+	if seen:   # Augen folgen dem Kopf (sie hängen direkt am Modell, damit sie im Dunkeln allein sichtbar bleiben)
+		var h := _fig.head_transform()
+		for i in _eye_nodes.size():
+			_eye_nodes[i].global_position = h * Vector3(0.045 * (-1.0 if i == 0 else 1.0), 0.1, 0.11)
 
 
 func make_mat(col: Color) -> StandardMaterial3D:
@@ -673,8 +711,12 @@ func _siege_think(delta: float) -> Vector3:
 	siege_gate.take_damage(gate_dps * (1.0 + (power - 1.0) * Config.gate_power_share) * delta)   # Torschaden wächst nur gedämpft mit
 	if randf() < delta * 1.5:
 		Sfx.play_at("gate", global_position, -8.0)
-	# kleines Wackeln beim Schlagen
-	model.rotation.x = sin(Time.get_ticks_msec() / 90.0) * 0.15
+	# kleines Wackeln beim Schlagen (Figuren: schlagen immer wieder zu)
+	if _fig:
+		if not _fig.acting():
+			pose("attack")
+	else:
+		model.rotation.x = sin(Time.get_ticks_msec() / 90.0) * 0.15
 	return Vector3.ZERO
 
 
@@ -715,8 +757,7 @@ func _hunt_think(_delta: float) -> Vector3:
 		_hunt_cd = hunt_interval
 		var amount := hunt_damage * power * Config.resident_damage_factor * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night) * (1.0 + Config.dark_damage_bonus if in_darkness() else 1.0)
 		_prey.take_damage(amount, self)
-		if _bm:
-			_bm.action("smash", 0.5)   # 27. Chat
+		pose("smash", 0.5)
 	return Vector3.ZERO
 
 
