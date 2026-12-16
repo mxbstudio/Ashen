@@ -27,13 +27,13 @@ uniform vec2 light_occ[48];
 uniform vec2 lamp_occ = vec2(0.0);
 uniform vec2 lamp_pos = vec2(0.0);
 uniform float shadow_soft = 0.5;
-// 16.12. (Max): langer, weicher Auslauf. 0 = kurzer Rand wie bis #423, 1 = Licht nimmt fast vom Kern an ab. Der Außenrand
+// 16.12. (Max): langer, weicher Auslauf. 0 = kurzer Rand wie bis #423, 1 = Licht nimmt ab dem Kern ab (bis 1,45 × Radius), über 1 noch länger. Der Außenrand
 // bleibt nah am echten Radius, weil Gegner dort erst sichtbar werden (Sicht-Regeln unverändert).
 uniform float fade = 1.0;
 
 // Helligkeit bei Abstand d von einem Licht mit Radius r: innen (Anteil von r) voll, außen 0, dazwischen weich.
 float falloff(float d, float r, float inner, float outer) {
-	return 1.0 - smoothstep(r * mix(inner, 0.25, fade), r * mix(outer, 1.25, fade), d);
+	return 1.0 - smoothstep(r * mix(inner, 0.0, fade), r * mix(outer, 1.45, fade), d);
 }
 
 // Wie viel vom Licht an l kommt bei p an? 1 = frei, 0 = ganz im Schatten.

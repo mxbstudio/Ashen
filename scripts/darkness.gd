@@ -171,7 +171,7 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("look_smoke", 1.0 if Config.look_smoke else 0.0)
 	_mat.set_shader_parameter("look_colors", 1.0 if Config.look_colors else 0.0)
 	_mat.set_shader_parameter("engrave", Config.look_engrave)
-	_mat.set_shader_parameter("fade", Config.light_fade)
+	_mat.set_shader_parameter("fade", minf(Config.light_fade, 1.0))
 	_map_mat.set_shader_parameter("fade", Config.light_fade)
 	var mad := 0.0
 	if is_instance_valid(player) and player.get("madness") != null:

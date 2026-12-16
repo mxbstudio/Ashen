@@ -27,7 +27,7 @@ const ENTRIES := [
 	["Grafik: Auflösung 3D", "render_scale", 0.3, 1.0, 0.05, "weniger = mehr FPS, Bedienung bleibt scharf"],
 	["Aschewelt (matte Farben grau)", "look_ashworld", 0, 1, 0.1, "0 = aus, Glut und Feuerschein bleiben farbig"],
 	["Kupferstich am Lichtrand", "look_engrave", 0, 1, 0.1, "0 = aus"],
-	["Lichtränder weich", "light_fade", 0, 1, 0.1, "Licht, Sichtkreis, Kupferstich laufen lang aus; 0 = kurz wie bis #423"],
+	["Lichtränder weich", "light_fade", 0, 1.5, 0.1, "Licht, Sichtkreis, Kupferstich laufen lang aus; 0 = kurz wie bis #423"],
 	["Grafik: Auflösung automatisch", "render_auto", 0, 1, 1, "1 = bei wenig FPS kurz gröber zeichnen"],
 	["Grafik: Lichtkarte m je Punkt", "light_map_m", 0.05, 0.5, 0.05, "mehr = mehr FPS, weichere Schatten"],
 	["Bedienung am PC: Größe", "ui_scale_pc", 0.4, 1.2, 0.1, "Handy: immer 1"],
