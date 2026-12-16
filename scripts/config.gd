@@ -278,6 +278,7 @@ var light_map_m := 0.15          # 15.12. (FPS): Meter je Punkt der Lichtkarte (
 var look_grade := 1.0              # 60. Chat: düstere Farbabstufung (Farbe nur im Licht, kalte Schatten, Vignette; 0 = aus)
 var look_grain := 1.0              # 60. Chat: feine Filmkörnung (nur mit look_grade)
 var look_engrave := 1.0            # 15.12. (Max): Kupferstich-Striche am Rand des Lichts (0 = aus)
+var light_fade := 1.0              # 16.12. (Max): Lichtränder, Sichtkreis und Kupferstich laufen lang und weich aus (0 = kurz wie bis #423)
 var look_ashworld := 1.0          # 15.12. (Max): Aschewelt – matte Farben aschgrau, Glut/Feuerschein bleiben farbig (0 = aus)
 var miniature_blur := 9.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
