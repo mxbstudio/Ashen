@@ -698,6 +698,7 @@ var cast_bind := 0.8
 var bind_damage := 6.0
 var bind_time := 1.5               # s gefesselt
 var haste_slow_share := 0.5        # Hast „Eile“: Ausholen × 0,5
+var haste_damage := 0.5            # 16.12. (Max): Angriff mit Hast macht nur so viel Schaden
 var splinter_share := 0.4          # Splitter: Anteil des Schadens
 var splinter_range := 5.0          # m um das Ziel
 var bloodmoon_steal := 0.3

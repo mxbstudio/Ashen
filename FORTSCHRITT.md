@@ -1,5 +1,8 @@
 # Aschen – Fortschritt
 
+**Hast abgeschwächt (16.12.)** (Max: „viel zu stark … dmg-reduktion von 50%“): ein Angriff mit Hast macht nur noch halben
+Schaden (`Config.haste_damage` 0,5, `combat.gd`), sofortiges Auslösen bleibt. Segen mit Hast unverändert.
+
 **Wiederspielwert Teil 3 (16.12.): Lagen.** Im Startfenster unter „Wo schlagt ihr das Lager auf?“ (`Run.LAGEN`):
 **Am Bach** (offen, Fische 30 % schneller), **Steinhang** (50 Asche: viele Felsen, +15 Stein, Steinbruch/Mine schneller,
 wenig Wald), **Toter Wald** (50 Asche: dichter Wald, +25 Holz, Setzlinge schneller, kaum Felsen). Dazu jeder Lauf ein
