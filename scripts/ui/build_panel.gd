@@ -303,9 +303,8 @@ func _desc(kind: String) -> String:
 		"farm": return "Hof in einer ganzen Wabe, ringsum Felder als Keile: Stufe 1 = 2, jede Stufe 2 mehr (bis 6). Bauern säen und ernten – %d Getreide je Beet, direkt vom Hof ins Lager" % Config.field_yield
 		"house": return "Wohnwabe: Brunnen und 2 Häuser für je %d Bewohner – jede Stufe ein Haus mehr (bis 6), ab Stufe %d Fachwerk (Stimmung +%d). Braucht eine ganze Wabe" % [
 				Config.hut_places, Config.house_fine_level, int(Config.timber_mood)]
-		"cattle": return "Für Ochsen und Kühe (%d Plätze), 1 Melker: Milch; überzählige Rinder geben Fleisch und Häute" % Config.stall_cattle
-		"pigsty": return "Für Schweine (%d Plätze), 1 Hirte: vermehren sich; überzählige geben Fleisch und Häute" % Config.stall_pigs
-		"henhouse": return "Für Hühner (%d Plätze), 1 Hühnermagd: Eier" % Config.stall_hens
+		"stall": return "Fertig gebaut wählst du die Tiere: Hühner (%d Plätze, Eier), Schweine (%d, Fleisch, Häute), Schafe (%d, Stoff) oder Rinder (%d, Milch, Fleisch, Häute)" % [
+				Config.stall_hens, Config.stall_pigs, Config.stall_sheep, Config.stall_cattle]
 		"bakery": return "Mit Handmühle: %s (braucht Brennholz). Ausbau mit Mühle (ab Zimmerei): Getreide → Mehl → mehr Brot, schneller" % Building.recipe_text(kind)
 		"brewery": return "%s – zum Essen ein Bier hebt die Stimmung (+%d)" % [Building.recipe_text(kind), int(Config.beer_mood)]
 		"sawmill": return "%s – Bretter für Mine, Schmiede und Fachwerkhaus" % Building.recipe_text(kind)
@@ -315,8 +314,6 @@ func _desc(kind: String) -> String:
 		"smithy": return "%s – endlich Nachschub an Werkzeug" % Building.recipe_text(kind)
 		"workshop": return "Bögen und Pfeile aus Holz. Ausbau zur Schmiede (ab Rennofen, + %d Stein, %d Bretter): Werkzeug, Speere, Laternen, Ausrüstung" % [
 				Config.cost_smithy_stone, Config.cost_smithy_boards]
-		"sheepfold": return "Für Schafe (%d Plätze), 1 Schäfer: Stoff (aus der Wolle). Ein Hirte bringt %d Schafe, sobald er steht" % [
-				Config.stall_sheep, Config.sheep_arrive]
 		"quarry": return "Nur direkt an der Mauer: Stein"
 		"tannery": return "%s – Häute aus den Ställen werden Leder: für Kleidung (Stimmung) und die Schmiede" % Building.recipe_text(kind)
 		"church": return "Großes Kloster: Stimmung +%d für alle, Trauer vergeht schneller. Bewahrt Reliquien auf, die der Held draußen findet" % int(Config.church_mood)

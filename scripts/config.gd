@@ -98,11 +98,8 @@ var field_yield := 3               # Getreide je Rasterfeld und Ernte (direkt, o
 var grain_cap := 150               # so viel Getreide passt ohne Vorratslager ins Lager
 var granary_bonus := 150           # Kornspeicher: + so viel je Stufe
 # --- Stufe 3: Vieh (Etappe 7 der Mauer) ---
-var cost_cattle := 10              # Rinderstall: Holz (+ Stein)
-var cost_cattle_stone := 4
-var cost_pigsty := 6               # Schweinestall: Holz (+ Stein)
-var cost_pigsty_stone := 2
-var cost_henhouse := 5             # Hühnerstall: Holz
+var cost_stall := 7                # Stall (16.12.: einer für alle Tiere, auch jede Stufe): Holz + Stein
+var cost_stall_stone := 2
 var stall_cattle := 4              # Plätze im Rinderstall je Stufe (Ochsen und Kühe)
 var stall_pigs := 4                # Plätze im Schweinestall je Stufe
 var stall_hens := 8                # Plätze im Hühnerstall je Stufe
@@ -176,7 +173,6 @@ var hides_small := 1               # Schwein, Schaf
 var cloth_per_resident := 0.1      # Stoff je Bewohner und Tag für Kleidung (Stimmung, wenn genug da ist)
 var leather_per_resident := 0.05   # Leder je Bewohner und Tag für Schuhe
 var clothes_mood := 4.0            # gut gekleidet: Stimmung (Stoff und Leder je die Hälfte)
-var cost_sheepfold := 8
 # --- Stufe 7: Steinbruch, Gerberei, Kirche ---
 var quarry_seconds := 30.0         # Steinbruch (an der Mauer): s je Stein und Arbeiter
 var tannery_seconds := 40.0        # Gerberei: 2 Häute -> Leder
