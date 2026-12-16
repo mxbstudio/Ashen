@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Spielfeld plastischer (16.12.)** (Max: Boden, Weg und Fluss „sehr zweidimensional“; Wahl „Bach + Weg, dann 3D-Streu“).
+**Bachbett** 0,8 m tief (`World.BED_DEPTH`): Höhenkarte `World._make_height` (0,5 m je Bildpunkt, bisher nur der Bach),
+`look_ground.gdshader` senkt den Boden ab und rechnet das Licht aus der Neigung, Böschung aus nasser Erde; Bodenkacheln
+dafür im 0,5-m-Raster (`MeshMerge.tiled_plane` sub); Ufersteine (MultiMesh je 16 m). Figuren (Held, Bewohner, Gegner)
+**waten** im Bach (`Figur._wade`, `World.height_at`). **Wege ausgetreten**: Kante neigt sich zur Mitte, dunkler Saum innen,
+kleiner Wall außen (`paths.gdshader` sink); Rauschen dort aus der Rausch-Textur statt sin() (Flacker-Gefahr am Handy).
+Verworfen: Boden-Buckel nur aus Licht (wirkt fleckig). Lücken: Pfeile/Beute im Bachbett schweben etwas; Handy-FPS ungetestet.
+Nächster Teil: 3D-Streu (Steine, Wurzeln, Büschel, Knochen) auf Flächen ohne Bau – erst Bilder.
+
 **Weiche Lichtränder (16.12.)** (Max: „Kupferstreifen brauchen einen ganz langen Fade-out, genau wie jedes Licht und der
 Sichtkreis“; Vorschlag look/licht_weich/vorschlag.jpg, Max: „Ja, so bauen“). Jedes Licht (Feuer, Fackel, Laterne, Fenster,
 Heldenlaterne) und der Sichtkreis am Tag werden ab ¼ des Radius weich dunkler bis 1,25 × Radius (vorher 0,65 … 1,06,
