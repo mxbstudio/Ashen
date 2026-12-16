@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Zweiter Stall-Arbeiter sucht morgens Tiere (16.12.)** (Max: „der zweite Stall-Arbeiter immer automatisch jeden Morgen
+nach Tieren“). Bei Arbeitsbeginn zieht in jedem Stall mit 2 Arbeitern der zweite von selbst los (`fortress._morning_searches`,
+Chance dann ~99 %), zurück zur Abenddämmerung wie bisher. Nicht, wenn der Stall voll ist oder dieselbe Tierart schon gesucht
+wird. Der Stall arbeitet tagsüber mit einem Arbeiter. Knopf „Suchen“ bleibt für Ställe mit nur einem Arbeiter.
+
 **Wahnsinn nur bei Treffer (16.12.)** (Max: „Skills, die etwas senken oder erhöhen, nur noch, wenn sie ein Ziel treffen …
 Licht und Schatten nicht mehr so viel“; „lila Balken rechts/links weg“). `combat.perform` sammelt die Wahnsinns-Änderung
 (Licht- und Dunkel-Angriffe, Andacht, Schattenpakt, Blutmond) in `ctx["mad"]`; erst der erste Treffer in `hit` löst sie

@@ -2846,6 +2846,7 @@ func _clock_step(dt: float) -> void:
 				Sfx.play("rooster", 0.0, 0.05)   # 25. Chat
 				trader.morning(day)
 				relics.morning()
+				_morning_searches()
 				get_tree().call_group("save", "morning_save")   # 44. Chat (Max): jeden Morgen nach der Belagerung speichern
 			"free":
 				message.emit("Feierabend – es dämmert")
@@ -3605,13 +3606,23 @@ func search_blocked(stall: String) -> String:
 	return ""
 
 
-func send_search(stall: String) -> void:
+func send_search(stall: String, r: Node3D = null) -> void:
 	if search_blocked(stall) != "":
 		return
-	var r := _searcher(stall)
+	if r == null:
+		r = _searcher(stall)
 	away.append([r.identity(), search_chance(), stall])
 	remove_resident(r, "%s zieht los, um %s zu suchen." % [r.res_name, SEARCH_NAMES[stall]], false, true)
 	_assign_jobs()
+
+
+## Max (16.12.): Hat ein Stall zwei Arbeiter, zieht der zweite jeden Morgen von selbst los – außer der Stall ist voll.
+func _morning_searches() -> void:
+	for b in buildings:
+		if SEARCH_NAMES.has(b.kind) and b.built and b.workers.size() > 1 and b.animal_count() < b.stall_room():
+			var w: Node3D = b.workers[1]
+			if is_instance_valid(w) and residents.has(w):
+				send_search(b.kind, w)
 
 
 ## Je früher am Tag er loszieht, desto eher findet er Tiere: Anteil der übrigen Arbeitszeit (59. Chat, Max).
