@@ -95,17 +95,23 @@ static func erbe() -> Dictionary:
 func credit_run(won: bool) -> String:
 	var nights: int = Config.nights_to_win if won else maxi(fortress.day - 1, 0)
 	var ash := int(fortress.amount("asche"))
-	var gain: int = nights * Config.erbe_per_night + (Config.erbe_win if won else 0) + ash
+	var base: int = nights * Config.erbe_per_night + (Config.erbe_win if won else 0) + ash
+	var gain := roundi(base * Run.erbe_factor())
 	var e := erbe()
 	e["asche"] = int(e.get("asche", 0)) + gain
 	e["runs"] = int(e.get("runs", 0)) + 1
 	e["best"] = maxi(int(e.get("best", 0)), nights)
+	erbe_write(e)
+	return "Erbe: +%d Asche (%d Nächte × %d%s, %d aus dem Lager%s) – jetzt %d" % [gain, nights, Config.erbe_per_night,
+			" + %d Sieg" % Config.erbe_win if won else "", ash,
+			", Glut %d: +%d %%" % [Run.glut, roundi(Config.glut_bonus * Run.glut * 100)] if Run.glut > 0 else "", e["asche"]]
+
+
+static func erbe_write(e: Dictionary) -> void:
 	var f := FileAccess.open(ERBE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(e))
 		f.close()
-	return "Erbe: +%d Asche (%d Nächte × %d%s, %d aus dem Lager) – jetzt %d" % [gain, nights, Config.erbe_per_night,
-			" + %d Sieg" % Config.erbe_win if won else "", ash, e["asche"]]
 
 
 # --- Speichern -------------------------------------------------------------------
@@ -160,6 +166,7 @@ func _collect() -> Dictionary:
 			"arrow_piles": get_tree().get_nodes_in_group("arrow_piles").filter(func(p): return not p.is_queued_for_deletion()).map(
 					func(p): return [p.global_position.x, p.global_position.z, p.output.get("pfeile", 0.0)]),
 		},
+		"run": Run.save_data(),   # 16.12.: Herkunft, Glut-Grad, Flüche
 		"event_t": get_tree().get_first_node_in_group("events").time_left,
 		"torches": {},
 		"forest": get_tree().get_first_node_in_group("forest").save_data(),
@@ -214,13 +221,16 @@ func summary(d: Dictionary) -> String:
 	var t := int(d.get("time", 0.0))
 	var pl: Dictionary = d.get("player", {})
 	var fo: Dictionary = d.get("fort", {})
-	return "Spielzeit %d:%02d · Helden-Stufe %d · %d Bewohner · %d Holz" % [t / 60, t % 60,
+	var o: Dictionary = Run.ORIGINS.get(str(d.get("run", {}).get("origin", "")), {})
+	return "%sTag %d · Spielzeit %d:%02d · Helden-Stufe %d · %d Bewohner · %d Holz" % [
+			o["name"] + " · " if o.has("name") else "", int(fo.get("day", 1)), t / 60, t % 60,
 			int(pl.get("level", 1)), fo.get("residents", []).size(), int(fo.get("stock", {}).get("holz", 0))]
 
 
 ## Den gespeicherten Stand ins laufende Spiel übernehmen.
 func apply(d: Dictionary) -> void:
 	play_time = float(d.get("time", 0.0))
+	Run.load_data(d.get("run", {}))
 	_apply_world(d)
 	_apply_fortress(d.get("fort", {}))
 	_apply_player(d.get("player", {}))

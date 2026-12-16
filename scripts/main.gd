@@ -36,10 +36,6 @@ func _ready() -> void:
 	get_tree().call_group("hud", "toast", "Überlebe die Anstürme (%d Nächte)." % Config.nights_to_win, 6.0)
 	get_tree().call_group("hud", "toast", "Die Vorhut ist da – der Hauptzug folgt an Tag %d, die Nachzügler an Tag %d." % [
 			Config.troop2_day, Config.troop3_day], 7.0)
-	var erbe: Dictionary = preload("res://scripts/save_game.gd").erbe()
-	if int(erbe["asche"]) > 0:
-		get_tree().call_group("hud", "toast", "Dein Erbe: %d Asche aus %d Läufen (beste: %d Nächte)." % [
-				int(erbe["asche"]), int(erbe["runs"]), int(erbe["best"])], 6.0)
 	get_tree().call_group("hud", "toast", "Baue im Menü „Bauen“ – zuerst eine Kochstelle (Getreide → Brei), dann eine Holzfällerhütte am Hain.", 7.0)
 
 

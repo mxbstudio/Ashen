@@ -225,6 +225,7 @@ var rain_flakes := 2.5             # so viel mehr Ascheflocken im Bild
 # Asche-Erbe (16.12.): bleibt über die Läufe (user://aschen_erbe.json)
 var erbe_per_night := 5            # je überstandene Nacht
 var erbe_win := 50                 # Sieg
+var glut_bonus := 0.2              # je Glut-Grad (= Fluch) so viel mehr Erbe
 # Friedhof (elfter Chat, Wunsch Max): ab Ausbaustufe 2, Gräber ziehen hierher, Trauernde besuchen das Grab
 var cost_cemetery := 6              # Holz
 var cost_cemetery_stone := 4

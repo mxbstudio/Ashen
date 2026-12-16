@@ -3311,7 +3311,7 @@ func _troop_arrives(i: int) -> void:
 	var t: Dictionary = TROOPS[i]
 	troops_arrived = i + 1
 	var names := []
-	for k in int(t["people"]):
+	for k in Run.troop_people(i, int(t["people"])):   # 16.12.: Herkunft
 		var id := new_identity()
 		if k < int(t["children"]):
 			id["age"] = 0.0   # ein Kind
@@ -3319,13 +3319,19 @@ func _troop_arrives(i: int) -> void:
 		names.append(r.res_name)
 	var parts := []
 	for g in t["goods"]:
-		add_good(g, float(t["goods"][g]))
-		parts.append("%d %s" % [t["goods"][g], Goods.name_of(g)])
+		var n := Run.troop_good(g, float(t["goods"][g]))
+		if n >= 1.0:
+			add_good(g, n)
+			parts.append("%d %s" % [n, Goods.name_of(g)])
 	_assign_jobs()
 	Sfx.play_at("gate", Vector3(0, 0, -9.5), 0.0, 0.0)
 	message.emit("Trupp %d (%s) ist angekommen: %s" % [i + 1, t["name"], ", ".join(names)])
-	message.emit("Mitgebracht: " + ", ".join(parts))
-	var an: Dictionary = t.get("animals", {})
+	if not parts.is_empty():
+		message.emit("Mitgebracht: " + ", ".join(parts))
+	var an: Dictionary = t.get("animals", {}).duplicate()
+	var extra := Run.troop_animals(i)
+	for sp in extra:
+		an[sp] = an.get(sp, 0) + extra[sp]
 	if not an.is_empty():
 		var ap := []
 		for sp in an:

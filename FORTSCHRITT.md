@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Wiederspielwert Teil 2 (16.12.): Herkunft, Glut-Grad, Startfenster „Neuer Lauf“.** Jeder neue Lauf beginnt im
+Startfenster (`ui/continue_panel.gd`, auch nach Sieg/Niederlage): Erbe-Stand, **Herkunft** (3 zufällige der offenen,
+`scripts/run.gd` `Run.ORIGINS`): offen Bauern, Köhlersippe, Stadtflüchtlinge; mit Erbe-Asche freischalten Bergleute 60,
+Mönche 80, Söldner 100 (gespeichert in `aschen_erbe.json` "open"). Herkunft ändert Vorhut-Waren, Faktor auf Waren,
+Leute/Tiere im Hauptzug, sofort baubare Gebäude, Stimmung, Held-Leben, Config-Werte. **Glut-Grad 0–5**: so viele Flüche
+aus 6 (`Run.CURSES`: Kalter Winter, Blutmond, Krähenplage, Mageres Land, Hungrige Mäuler, Wahnsinnige Nächte, im
+Fenster schon zu sehen), je Grad +20 % Erbe (`Config.glut_bonus`). Flüche = Faktoren auf Config, im Spielstand ("run")
+und nach dem Laden neu angewandt. Lücke: Stärke von Herkünften/Flüchen geschätzt, nicht durchgespielt.
+
 **App-Update beim Start (16.12.)** (Max: „Ja“ zu Weg 1). Die Android-App fragt einmal beim Start bei GitHub (Release
 „android“, Text „Build #N“), ob es eine neuere APK gibt (`debug_overlay._check_update`, nur Android, keine weiteren Abfragen).
 Wenn ja: Knopf „Update #N laden“ oben → öffnet den Download im Browser, dann „Öffnen“ und „Installieren“ tippen. Gleicher
