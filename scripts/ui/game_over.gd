@@ -34,10 +34,13 @@ func _ready() -> void:
 	box.add_child(b)
 
 
-func show_end(title: String, text: String) -> void:
+func show_end(title: String, text: String, won := false) -> void:
 	if visible:
 		return
 	touch_controls.reset()
+	var sv := get_tree().get_first_node_in_group("save")
+	if sv and not sv.finished:
+		text += "\n\n" + sv.credit_run(won)   # 16.12.: Asche-Erbe
 	get_tree().call_group("save", "game_finished")   # Spielstand löschen
 	_title.text = title
 	_text.text = text

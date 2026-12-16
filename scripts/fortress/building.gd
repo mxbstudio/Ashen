@@ -21,6 +21,7 @@ var wanted := 0                    # so viele sollen hier arbeiten (Einteilen-Me
 var resting := false               # wird gerade nicht gebraucht (Lager voll / genug Bögen) -> Arbeiter helfen woanders
 var limits := {}                   # 57. Chat, Gebäude-Menü: Gut -> Grenze („Fällen bis 80“), fehlt = aus (Lager voll)
 var breed := true                  # Stall: Junge bekommen (Gebäude-Menü)
+var fertilize := false             # 16.12.: Farm düngt jede Ernte mit 1 Asche aus dem Lager (+Config.ash_fertilize Getreide)
 var cart := false                  # 15.12. (Max): eigener Karren – die Arbeiter tragen Config.cart_factor-mal so viel
 var keep := 0                      # Stall: Tiere halten bis (0 = so viele, wie Platz ist); darüber schlachtet der Stall
 var _limit_hit := false            # ruht, weil die Grenze erreicht ist
@@ -75,7 +76,7 @@ const NAMES := {"farm": "Farm", "house": "Wohnhäuser",
 		"quarry": "Steinbruch", "tannery": "Gerberei", "church": "Kloster",
 		"gatework": "Torverstärkung",
 		"orchard": "Obstgarten", "festground": "Festplatz",
-		"herbgarden": "Kräutergarten",
+		"herbgarden": "Kräutergarten", "ashcatcher": "Aschefänger",
 		"cemetery": "Friedhof", "guardhouse": "Wachstube", "school": "Kampfschule", "infirmary": "Heilerstube", "outpost": "Kleiner Wachturm",
 		"fisherhut": "Fischerhütte"}
 
@@ -118,6 +119,8 @@ static func recipe(k: String) -> Dictionary:
 		"orchard": return {"in": {}, "out": "obst", "n": Config.orchard_fruit, "secs": Config.orchard_seconds}
 		# Kräutergarten: Heilkräuter für die Heilerstube (28. Chat: Alchemist und Tränke entfernt)
 		"herbgarden": return {"in": {}, "out": "heilkraeuter", "n": Config.herbgarden_herbs, "secs": Config.herbgarden_seconds}
+		# 16.12. (Idee Max): Aschefänger – im Ascheregen mehr (my_recipe)
+		"ashcatcher": return {"in": {}, "out": "asche", "n": Config.ashcatch_ash, "secs": Config.ashcatch_seconds}
 	return {}
 
 
@@ -145,6 +148,8 @@ func my_recipe() -> Dictionary:
 	if kind == "smithy" and fort and fort.has_method("spears_wanted") and fort.spears_wanted() > 0:
 		# Etappe 10: Speere für die Wachen, solange genug Werkzeug im Lager liegt
 		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
+	if kind == "ashcatcher" and fort and fort.ash_rain():
+		return {"in": {}, "out": "asche", "n": roundi(Config.ashcatch_ash * Config.rain_catch), "secs": Config.ashcatch_seconds}
 	return recipe(kind)
 
 
@@ -292,6 +297,7 @@ func skill_cat() -> String:
 		"mine", "quarry", "fisherhut": return "sammeln"
 		"orchard": return "feld"
 		"herbgarden": return "feld"
+		"ashcatcher": return "sammeln"
 		"tannery": return "handwerk"
 	return ""
 
@@ -489,6 +495,7 @@ static func base_cost(kind: String) -> int:
 		"church": return Config.cost_church
 		"orchard": return Config.cost_orchard
 		"herbgarden": return Config.cost_herbgarden
+		"ashcatcher": return Config.cost_ashcatcher
 		"cemetery": return Config.cost_cemetery
 		"guardhouse": return Config.cost_guardhouse
 		"school": return Config.cost_school
@@ -712,7 +719,7 @@ func update_need(fort: Node) -> bool:
 			resting = not field_has_work(fort)
 		"cattle", "pigsty", "henhouse", "sheepfold":
 			resting = animal_count() == 0
-		"quarry", "tannery", "bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "orchard", "herbgarden":
+		"quarry", "tannery", "bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "orchard", "herbgarden", "ashcatcher":
 			_rest_why = _craft_rest(fort)
 			resting = _rest_why != ""
 		_:
@@ -839,6 +846,8 @@ func description(l := 1) -> String:
 		"fisherhut": return "draußen am Bach: %s, je 1 Fisch alle %d s – nur bei Tag, wer draußen ist; Patrouillen in der Nähe = Begleitschutz (+%d %%)" % [
 				_places(l), int(Config.fisherhut_seconds), roundi(Config.escort_speed * 100)]
 		"herbgarden": return "%s, je %d Heilkräuter alle %d s" % [_places(l), Config.herbgarden_herbs, int(Config.herbgarden_seconds)]
+		"ashcatcher": return "%s, je %d Asche alle %d s – im Ascheregen %d×. Asche düngt Felder oder bleibt am Ende des Laufs als Erbe" % [
+				_places(l), Config.ashcatch_ash, int(Config.ashcatch_seconds), roundi(Config.rain_catch)]
 		"cemetery": return "Platz für %d Gräber – Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber: bestattet die Toten (Trauerfeier) und pflegt die Gräber" % (Config.cemetery_graves * l)
 		"infirmary": return "%d Heiler: lernen hier das Heilen, laufen dann mit der Patrouille mit und heilen Bewohner, Wachen und Patrouillen (%d Leben alle %d s)" % [
 				Config.healer_places * l, int(Config.healer_amount), int(Config.healer_interval)]
@@ -1290,6 +1299,8 @@ func _build_main() -> void:
 		_build_orchard(wall)
 	elif kind == "herbgarden":
 		_build_herbgarden(wall)
+	elif kind == "ashcatcher":
+		_build_ashcatcher(wall)
 	elif kind == "festground":
 		_build_festground(wall)
 	elif kind == "cemetery":
@@ -1531,7 +1542,7 @@ const DECO := {
 	"cattle": ["hay", "trough", "hay", "shed"], "pigsty": ["trough", "mud", "hay", "shed"],
 	"henhouse": ["hay", "coop", "trough", "coop"], "sheepfold": ["hay", "trough", "hay", "shed"],
 	"orchard": ["tree", "tree", "baskets", "tree"],
-	"herbgarden": ["bed", "bed", "bed", "baskets"], "cemetery": ["tree", "bench", "tree", "bed"],
+	"herbgarden": ["bed", "bed", "bed", "baskets"], "ashcatcher": ["barrels", "rack", "barrels", "shed"], "cemetery": ["tree", "bench", "tree", "bed"],
 	"church": ["tree", "bench", "bed", "tree"], "festground": ["bench", "barrels", "bench", "tree"],
 	"guardhouse": ["target", "rack", "crates", "target"], "school": ["target", "rack", "target", "crates"], "infirmary": ["bed", "bench", "rack", "barrels"],
 	"farm": [], "house": [],
@@ -1824,6 +1835,7 @@ const ROLES := {
 	"tannery": ["Gerber", ["Gehilfe", "yield", 0.125, "Chest_Open", "", "+1 Leder je 4 Häute"]],
 	"orchard": ["Pflücker", ["Baumpfleger", "yield", 0.5, "Farm_Watering", "", "+1 Obst je Ernte"]],
 	"herbgarden": ["Gärtner", ["Trockner", "yield", 0.5, "PickUp_Table", "", "+1 Kraut je Ernte"]],
+	"ashcatcher": ["Aschesammler", ["Sieber", "yield", 0.5, "PickUp_Table", "", "+1 Asche je zweiter Leerung"]],
 	"fisherhut": ["Fischer", ["Netzflicker", "speed", 0.25, "Fixing_Kneeling", "", "+25 % Fisch"]],
 	"cattle": ["Hirte", ["Melker", "speed", 0.3, "Farm_Harvest", "", "+30 % Milch"],
 			["Schlachter", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 Fleisch und Haut je Tier"]],
@@ -1917,7 +1929,7 @@ const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChoppin
 		"kitchen": ["PickUp_Table", ""], "bakery": ["PickUp_Table", ""], "charcoal": ["PickUp_Table", ""],
 		"brewery": ["Chest_Open", ""], "storehouse": ["Chest_Open", ""], "infirmary": ["Interact", ""],
 		"church": ["Interact", ""], "gatherer": ["Farm_Harvest", ""], "orchard": ["Farm_Harvest", ""],
-		"farm": ["Farm_Harvest", ""], "herbgarden": ["Farm_Watering", ""],
+		"farm": ["Farm_Harvest", ""], "herbgarden": ["Farm_Watering", ""], "ashcatcher": ["Chest_Open", ""],
 		"henhouse": ["Farm_PlantSeed", ""], "cattle": ["Farm_Watering", ""], "pigsty": ["Farm_Watering", ""],
 		"sheepfold": ["Farm_Watering", ""], "guardhouse": ["Idle_Torch", "fackel"]}
 
@@ -2067,7 +2079,7 @@ func _advance(dt: float) -> Dictionary:
 				Sfx.play_at("splash", global_position + Vector3(1.5, 0, 0), 0.0, 0.12)
 		"cattle", "pigsty", "henhouse", "sheepfold":   # 32. Chat: Schafstall fehlte hier seit dem 28. Chat (kein Stoff)
 			_stall_work(dt * work)
-		"bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "quarry", "tannery", "orchard", "herbgarden":
+		"bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "quarry", "tannery", "orchard", "herbgarden", "ashcatcher":
 			if has_mill():
 				_mill_step(dt)
 			out["made"] = _craft(dt * work)
@@ -2335,6 +2347,9 @@ func _field_work(amount: float) -> int:
 			cell_state[ripe] = 0
 			cell_t[ripe] = 0.0
 			var y: int = Config.field_yield + (1 if get_parent().has_tech("heavy_plough") else 0)   # Technik schwerer Pflug
+			if fertilize and get_parent().amount("asche") >= 1.0:   # 16.12.: mit Asche gedüngt
+				get_parent().add_good("asche", -1.0)
+				y += Config.ash_fertilize
 			output["getreide"] = output.get("getreide", 0.0) + y + _bonus(y)
 			made += 1
 		elif bare >= 0:
@@ -2629,6 +2644,33 @@ func _build_herbgarden(wall: Material) -> void:
 		_add_box(Vector3(3.6, 0.3, 0.06), Vector3(0, 0.15, sz * 1.75), wall)
 	for sx in [-1, 1]:
 		_add_box(Vector3(0.06, 0.3, 3.5), Vector3(sx * 1.8, 0.15, 0), wall)
+
+
+## Aschefänger (16.12., Idee Max): vier Pfosten, zwei schräg gespannte Lederbahnen, die zur Urne in der Mitte laufen.
+func _build_ashcatcher(wall: Material) -> void:
+	var hide := StandardMaterial3D.new()
+	hide.albedo_color = Color(0.38, 0.3, 0.24)
+	var ash := StandardMaterial3D.new()
+	ash.albedo_color = Color(0.45, 0.43, 0.41)
+	var urn := StandardMaterial3D.new()
+	urn.albedo_color = Color(0.3, 0.22, 0.18)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			_add_box(Vector3(0.14, 2.4, 0.14), Vector3(sx * 1.6, 1.2, sz * 1.4), wall)
+		var sheet := _add_box(Vector3(1.6, 0.05, 2.8), Vector3(sx * 0.85, 1.55, 0), hide)   # fällt zur Mitte hin ab
+		sheet.rotation.z = sx * 0.45
+		var dust := _add_box(Vector3(1.2, 0.03, 2.4), Vector3(sx * 0.85, 1.6, 0), ash)
+		dust.rotation.z = sx * 0.45
+	var pot := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.45
+	cm.bottom_radius = 0.35
+	cm.height = 0.9
+	pot.mesh = cm
+	pot.material_override = urn
+	pot.position = Vector3(0, 0.45, 0)
+	_house.add_child(pot)
+	_add_box(Vector3(0.7, 0.05, 0.7), Vector3(0, 0.91, 0), ash)
 
 
 ## Friedhof (elfter Chat): niedriger Zaun mit Tor, Kreuz in der Mitte. Die Grabsteine setzt die Festung (_update_graves).

@@ -1,5 +1,19 @@
 # Aschen – Fortschritt
 
+**Wiederspielwert Teil 1 (16.12., Schritt 6)** (Max: „Jap“ zum Entwurf https://claude.ai/artifact/DXWGu6VuocNuGsrXDRFrS6 –
+20 Nächte, Herkunft aus 3 wählen, Glut-Grad beim Start, Erbe = mehr Auswahl statt Stärke, Asche als Dünger).
+**Ein Lauf = 20 Nächte** (`nights_to_win` 50 → 20, ~100 min): Bosse Nacht 7 und 14 (`boss_night_every` 7), Avatar Nacht 20,
+`siege_growth` 2 → 3, Trupps Tag 3/6 (vorher 4/8). Alte Spielstände spielen ihre 50 Nächte zu Ende (`siege.goal` im Stand).
+**Aschefänger** (Idee Max, `ashcatcher`, Gruppe „Asche“ im Baumenü, frei ab Holzfäller, 15 Holz, einfache Form: Pfosten,
+schräge Lederbahnen, Urne): 1 Asche je 45 s Arbeit. Neue Ware **Asche**. **Farm „Mit Asche düngen“** (Knopf im Farm-Menü,
+`b.fertilize`): je Ernte 1 Asche aus dem Lager → +1 Getreide je Rasterfeld. **Ascheregen** (heißt nicht Aschesturm, den
+Namen hat schon ein Skill): an Belagerungs-Tagen ab Tag 3 mit 25 % (nicht Boss-Nächte/letzte Nacht) morgens angesagt,
+den ganzen Tag 2,5× so viele Flocken, Fänger 3×, nachts +30 % Angreifer (`siege.rain_day`, gespeichert). **Asche-Erbe**
+(`user://aschen_erbe.json`, wird nie gelöscht): am Laufende (auch Niederlage) 5 je überstandene Nacht + 50 Sieg + Asche im
+Lager; steht auf dem Ende-Bildschirm und beim Start. Werte im Werte-Menü (Belagerung). Ausgeben geht noch nicht (Teil 2).
+Lücken: Erbe nur im Browser (App getrennt, Website-Daten löschen = weg); Balance nicht durchgespielt; Fänger ohne Midjourney-Bild.
+**Nächste Teile:** 2 Herkünfte (3 aus 6) + Glut-Grad/Flüche + Startbildschirm „Erbe“ (Freischaltungen), 3 Lagen (Zufall auf der Karte).
+
 **Neue Gegner: echte Figuren (16.12., Schritt 5)** (Max: „Ja, versuch es mal“; Steinkoloss „hat nicht schlecht“ → bleibt).
 Kriecher, Schildträger, Schleuderer, Brecher und Bosse sind jetzt Figuren mit Skelett (dieselbe Quaternius-Puppe wie
 Held/Bewohner, `Figur.enemy`): Gewand (nackte Puppe, Waldläufer, Bauer/Bäuerin), **Körperform je Art** (`Figur.Shape`,

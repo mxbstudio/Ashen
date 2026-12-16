@@ -52,6 +52,7 @@ var _escaped := 0                  # so viele sind mit Beute entkommen
 var _omen_announced := false
 var _announced_day := 1            # für die Morgen-Meldung „Heute Nacht: Belagerung!“
 var _rng := RandomNumberGenerator.new()
+var rain_day := 0                  # 16.12.: an diesem Tag fällt Ascheregen (Aschefänger × rain_catch, nachts mehr Angreifer)
 var _boss_tier := 0                # Boss dieser Belagerung (0 = keiner) …
 var _boss_t := -1.0                # … erscheint nach so vielen Sekunden (−1 = schon da / keiner)
 var _mini := 0                     # kleiner Boss dieser Belagerung (die wievielte, 0 = keiner)
@@ -130,6 +131,10 @@ func _process(delta: float) -> void:
 		# „wer es verpennt, ist selbst schuld“ – gewarnt wird nur noch vom Hund kurz vorher. Nur die letzte Nacht wird angesagt.
 		if siege_tonight() and is_final_night():
 			get_tree().call_group("hud", "toast", "Die letzte Nacht – der Avatar der Dunkelheit kommt!", 6.0)
+		elif siege_tonight() and fortress.day >= Config.rain_first and boss_tier(fortress.day) == 0 \
+				and _rng.randf() < Config.rain_chance:
+			rain_day = fortress.day
+			get_tree().call_group("hud", "toast", "Ascheregen! Heute fängt der Aschefänger %d× so viel – aber nachts kommen mehr." % roundi(Config.rain_catch), 7.0)
 	if not active and siege_tonight() and fortress.phase() == "night":
 		_start()
 	if active and raiding:
@@ -195,6 +200,8 @@ func _start() -> void:
 	else:
 		_to_spawn = mini(Config.siege_size + Config.siege_growth * (count - 1),
 				maxi(Config.siege_size_max, Config.siege_size))
+		if rain_day == fortress.day:
+			_to_spawn = roundi(_to_spawn * (1.0 + Config.rain_more))
 	_boss_tier = boss_tier(fortress.day)
 	_mini = mini_boss(count, fortress.day)
 	_setup_extras()

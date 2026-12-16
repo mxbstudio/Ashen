@@ -112,6 +112,7 @@ func _rebuild() -> void:
 		"cemetery": _graves()
 		"school": _school()
 		"church": _relics()
+		"farm": _fertilize()
 	if b.is_stall():
 		_animals()
 	_cart()
@@ -315,6 +316,18 @@ func _relics() -> void:
 			int(Config.relic_mood * r.kept)] if r.kept > 0 else "noch keine", 20, Color(1, 0.85, 0.5)))
 	_box.add_child(_text("Draußen liegen noch %d (leuchten golden). Aufheben im Vorbeigehen, dann hierher bringen.%s" % [
 			r.lying.size(), " Du trägst gerade %d." % r.carried if r.carried > 0 else ""], 18, Color(1, 1, 1, 0.6)))
+
+
+# --- Düngen mit Asche (16.12.) -----------------------------------------------------------------------------------
+
+## Asche aus dem Aschefänger: jetzt düngen oder am Ende des Laufs als Erbe behalten – das entscheidet man hier.
+func _fertilize() -> void:
+	var btn := UiStyle.button(("✓ Düngt mit Asche" if b.fertilize else "Mit Asche düngen") +
+			"\n1 Asche je Ernte → +%d Getreide je Rasterfeld (im Lager: %d Asche)" % [Config.ash_fertilize,
+			int(fortress.amount("asche"))], Color(0.75, 0.75, 0.72), 19, Vector2(0, 70))
+	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	btn.pressed.connect(func(): b.fertilize = not b.fertilize; Sfx.play("pickup"); _rebuild())
+	_box.add_child(btn)
 
 
 # --- Karren (15.12., Wunsch Max) ----------------------------------------------------------------------------------

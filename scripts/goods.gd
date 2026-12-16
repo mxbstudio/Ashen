@@ -34,6 +34,7 @@ const DEFS := {
 	"stoff": {"name": "Stoff", "group": "Handwerk", "stage": 6, "color": Color(0.6, 0.5, 0.7)},
 	"haeute": {"name": "Häute", "group": "Handwerk", "stage": 6, "color": Color(0.6, 0.45, 0.35)},
 	"leder": {"name": "Leder", "group": "Handwerk", "stage": 6, "color": Color(0.5, 0.3, 0.18)},
+	"asche": {"name": "Asche", "group": "Handwerk", "stage": 1, "color": Color(0.42, 0.4, 0.38)},   # 16.12. Aschefänger: Dünger oder Erbe
 	# Waffen & Versorgung
 	"boegen": {"name": "Bögen", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.55, 0.35, 0.18)},
 	"ruestung": {"name": "Ausrüstung", "group": "Waffen & Versorgung", "stage": 5, "color": Color(0.5, 0.52, 0.58)},   # für den Held

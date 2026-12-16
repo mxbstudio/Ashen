@@ -36,6 +36,10 @@ func _ready() -> void:
 	get_tree().call_group("hud", "toast", "Überlebe die Anstürme (%d Nächte)." % Config.nights_to_win, 6.0)
 	get_tree().call_group("hud", "toast", "Die Vorhut ist da – der Hauptzug folgt an Tag %d, die Nachzügler an Tag %d." % [
 			Config.troop2_day, Config.troop3_day], 7.0)
+	var erbe: Dictionary = preload("res://scripts/save_game.gd").erbe()
+	if int(erbe["asche"]) > 0:
+		get_tree().call_group("hud", "toast", "Dein Erbe: %d Asche aus %d Läufen (beste: %d Nächte)." % [
+				int(erbe["asche"]), int(erbe["runs"]), int(erbe["best"])], 6.0)
 	get_tree().call_group("hud", "toast", "Baue im Menü „Bauen“ – zuerst eine Kochstelle (Getreide → Brei), dann eine Holzfällerhütte am Hain.", 7.0)
 
 
@@ -112,7 +116,7 @@ func _on_siege_ended(held: bool, final: bool) -> void:
 		fortress.mood_shock(10.0)   # gehalten: die Bewohner schöpfen Mut
 	if final and held:
 		game_over.show_end("Das Feuer brennt weiter",
-				"%d Nächte überstanden – das Tor hat gehalten.\nSieg!" % Config.nights_to_win)
+				"%d Nächte überstanden – das Tor hat gehalten.\nSieg!" % Config.nights_to_win, true)
 	elif final:
 		get_tree().call_group("hud", "toast", "Das Tor ist gefallen – sie kommen nächste Nacht wieder!")
 

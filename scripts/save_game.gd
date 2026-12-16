@@ -11,6 +11,7 @@ const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mi
 ## Gestrichene Gebäudearten: 37. Chat Wehrgang, 39. Chat Wachturm im Dorf, Fischteich, Erzgrube (Max)
 const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit", "palisade", "tavern", "scrapyard", "mushroom", "garden", "carts"]   # 55. Chat: Palisaden gestrichen
 const LAYOUT := 35                  # 34. Chat: Dorf in Waben (35 = Feuer mit Festring) – ältere Stände passen nicht mehr (Neustart)
+const ERBE_PATH := "user://aschen_erbe.json"   # 16.12.: Asche-Erbe, bleibt über die Läufe (wird nie gelöscht)
 var old_layout := false             # read() hat einen Stand vor den Waben gefunden
 
 @export var player: Node3D
@@ -81,6 +82,32 @@ func game_finished() -> void:
 	delete_save()
 
 
+## 16.12. Asche-Erbe: {"asche": Summe, "runs": Läufe, "best": meiste Nächte}.
+static func erbe() -> Dictionary:
+	if not FileAccess.file_exists(ERBE_PATH):
+		return {"asche": 0, "runs": 0, "best": 0}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(ERBE_PATH))
+	return d if d is Dictionary else {"asche": 0, "runs": 0, "best": 0}
+
+
+## Laufende (auch Niederlage): Nächte, Sieg und die Asche im Lager werden gutgeschrieben. Gibt die Zeile für den
+## Ende-Bildschirm zurück.
+func credit_run(won: bool) -> String:
+	var nights: int = Config.nights_to_win if won else maxi(fortress.day - 1, 0)
+	var ash := int(fortress.amount("asche"))
+	var gain: int = nights * Config.erbe_per_night + (Config.erbe_win if won else 0) + ash
+	var e := erbe()
+	e["asche"] = int(e.get("asche", 0)) + gain
+	e["runs"] = int(e.get("runs", 0)) + 1
+	e["best"] = maxi(int(e.get("best", 0)), nights)
+	var f := FileAccess.open(ERBE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(e))
+		f.close()
+	return "Erbe: +%d Asche (%d Nächte × %d%s, %d aus dem Lager) – jetzt %d" % [gain, nights, Config.erbe_per_night,
+			" + %d Sieg" % Config.erbe_win if won else "", ash, e["asche"]]
+
+
 # --- Speichern -------------------------------------------------------------------
 
 func save() -> void:
@@ -140,14 +167,15 @@ func _collect() -> Dictionary:
 		"rocks": get_tree().get_nodes_in_group("rocks").map(func(r): return [r.amount, r._regrow]),
 		"fire_pits": get_tree().get_nodes_in_group("fire_pits").map(
 				func(t): return [t.global_position.x, t.global_position.z, t.fuel]),
-		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level},
+		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level,
+				"rain": siege.rain_day, "goal": Config.nights_to_win},
 		"boss_defeated": get_parent().boss_defeated,
 	}
 	# Gebäude und Baustellen (Etappe 4: frei gesetzt, deshalb mit Art und Lage)
 	for b in fortress.buildings:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
-				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart})
+				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "fertilize": b.fertilize})
 		if b.is_field():
 			var e: Dictionary = d["fort"]["buildings"].back()
 			e["cell_state"] = b.cell_state.duplicate()
@@ -199,6 +227,8 @@ func apply(d: Dictionary) -> void:
 	var s: Dictionary = d.get("siege", {})
 	siege.count = int(s.get("count", 0))
 	siege.last_night = int(s.get("last_night", 0))
+	siege.rain_day = int(s.get("rain", 0))
+	Config.nights_to_win = int(s.get("goal", 50))   # 16.12.: Stände von vor dem 20-Nächte-Lauf spielen ihre 50 Nächte zu Ende
 	siege.gate.set_level(int(s.get("gate_level", 1)))   # Etappe 10: Tor ausgebaut
 	var ev := get_tree().get_first_node_in_group("events")
 	if ev and d.has("event_t"):
@@ -377,6 +407,7 @@ func _apply_buildings(list: Array) -> void:
 		b.breed = bool(e.get("breed", true))
 		b.keep = int(e.get("keep", 0))
 		b.cart = bool(e.get("cart", false))
+		b.fertilize = bool(e.get("fertilize", false))
 		for k in e.get("output", {}):
 			b.output[str(k)] = float(e["output"][k])
 		for k in e.get("input", {}):

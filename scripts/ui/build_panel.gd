@@ -323,6 +323,7 @@ func _desc(kind: String) -> String:
 		"orchard": return "1 Obstbauer: Obst (noch eine Sorte Essen, verdirbt langsam)"
 		"festground": return "Maibaum und Tische: hier feiert das Dorf das Dorffest (im Lager-Menü ansetzen)"
 		"herbgarden": return "1 Kräuterfrau: Heilkräuter für die Heiler"
+		"ashcatcher": return "1 Aschesammler: fängt fallende Asche – düngt Felder oder bleibt als Erbe für den nächsten Lauf"
 		"cemetery": return "Die Gräber ziehen hierher (%d Plätze). Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber bestattet die Toten (Trauerfeier) und pflegt die Gräber" % Config.cemetery_graves
 		"infirmary": return "Heiler (2 Plätze): lernen hier, laufen mit der Patrouille hinaus und heilen Bewohner, Wachen und Patrouillen"
 		"school": return "Hier kaufst du neue Reichweiten-Formen für deine Angriffe (Stern, Außenring …) und verstärkst Formen – mit Eisen, Bretter, Stein"

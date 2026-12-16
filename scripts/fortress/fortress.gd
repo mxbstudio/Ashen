@@ -280,6 +280,12 @@ static func start_stock() -> Dictionary:
 			"pfeile": float(Config.arrows_start)}
 
 
+## 16.12.: Fällt heute Ascheregen? (siege.gd entscheidet morgens)
+func ash_rain() -> bool:
+	var sg := get_tree().get_first_node_in_group("siege")
+	return sg != null and sg.rain_day == day
+
+
 ## Menge eines Guts im Lager.
 func amount(id: String) -> float:
 	return stock.get(id, 0.0)
@@ -1379,7 +1385,7 @@ const DISTRICTS := [
 	["Handwerk", [0, -10.5, 40, 26], "östlich der Hauptstraße", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
 			"sawmill", "charcoal", "smelter", "smithy", "tannery", "guardhouse", "school", "storehouse"]],
 	["Höfe", [-32, 26, 40, 74], "südlich der Querstraße", ["farm", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
-			"brewery", "herbgarden", "orchard"]],
+			"brewery", "herbgarden", "orchard", "ashcatcher"]],
 	["Kloster", [-64, 26, -32, 74], "im Südwesten", ["church", "cemetery"]],
 ]
 var placing := ""                  # 60. Chat: Gebäudeart, die gerade im Baumenü gesetzt wird ("" = keine)
@@ -1412,7 +1418,7 @@ static func district_of(kind: String) -> Array:
 const UNLOCKS := {
 	"kitchen": [], "woodcutter": [], "gatherer": [], "house": [], "storehouse": [],
 	"farm": [], "cemetery": [], "outpost": [], "fisherhut": [], "quarry": [],   # 39. Chat (Max): Steinbruch von Anfang an
-	"sawmill": [["woodcutter"]], "herbgarden": [["gatherer"]],
+	"sawmill": [["woodcutter"]], "herbgarden": [["gatherer"]], "ashcatcher": [["woodcutter"]],
 	"henhouse": [["farm"]], "bakery": [["farm"]], "brewery": [["farm"]],
 	"cattle": [["farm"]], "pigsty": [["farm"]], "sheepfold": [["farm"]],   # 29. Chat: Farm statt Getreidefeld + Scheune
 	"charcoal": [["woodcutter"]],
@@ -1428,13 +1434,14 @@ const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer",
 		["Felder und Vieh", ["farm", "henhouse", "cattle", "pigsty", "sheepfold"]],
 		["Verteidigung", ["outpost", "guardhouse", "school", "infirmary"]],
 		["Essen und Trinken", ["bakery", "brewery", "herbgarden"]],
+		["Asche", ["ashcatcher"]],
 		["Werkzeug und Bau", ["workshop", "sawmill", "charcoal", "mine", "smelter"]],
 		["Textil und Gemeinschaft", ["tannery", "orchard", "church", "festground"]]]
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse", "farm",
 		"cattle", "pigsty", "henhouse", "sheepfold", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "workshop",
 		"quarry", "tannery", "church", "orchard", "festground", "herbgarden", "cemetery", "guardhouse",
-		"school", "infirmary", "outpost", "fisherhut"]
+		"school", "infirmary", "outpost", "fisherhut", "ashcatcher"]
 
 
 ## Alle gesperrten Flächen: Natur, Häuser der Wohnwaben, Gebäude und Baustellen (Haupthaus).
@@ -2112,7 +2119,7 @@ func _assign_jobs() -> void:
 			"gatherer", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"sheepfold", "quarry", "tannery",
 			"orchard", "herbgarden", "workshop", "guardhouse", "infirmary", "outpost",
-			"cemetery", "fisherhut"]:
+			"cemetery", "fisherhut", "ashcatcher"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue

@@ -211,6 +211,20 @@ var herbgarden_seconds := 40.0     # Kräutergarten: s je Ernte und Arbeiter …
 var herbgarden_herbs := 2          # … so viele Heilkräuter
 # 22. Chat: weitere Trank-Sorten für den Held (Alchemist) und Heiltränke für Patrouillen/Wachen
 var cost_herbgarden := 6           # Kräutergarten: Holz
+# Aschefänger (16.12., Idee Max): gespannte Bahnen fangen die fallende Asche, ein Sammler leert sie
+var cost_ashcatcher := 15          # Holz
+var ashcatch_seconds := 45.0       # s Arbeit je Leerung …
+var ashcatch_ash := 1              # … so viel Asche (im Ascheregen × rain_catch)
+var ash_fertilize := 1             # Farm „mit Asche düngen“: 1 Asche je Ernte → so viel Getreide mehr je Rasterfeld
+# Ascheregen (16.12.): an manchen Belagerungs-Tagen fällt dichte Asche – mehr Beute für den Fänger, mehr Angreifer
+var rain_first := 3                # frühestens an diesem Tag
+var rain_chance := 0.25            # Chance je Belagerungs-Tag (nicht Boss-Nächte, nicht die letzte)
+var rain_catch := 3.0              # Aschefänger fängt so viel mehr
+var rain_more := 0.3               # so viel mehr Angreifer in der Nacht
+var rain_flakes := 2.5             # so viel mehr Ascheflocken im Bild
+# Asche-Erbe (16.12.): bleibt über die Läufe (user://aschen_erbe.json)
+var erbe_per_night := 5            # je überstandene Nacht
+var erbe_win := 50                 # Sieg
 # Friedhof (elfter Chat, Wunsch Max): ab Ausbaustufe 2, Gräber ziehen hierher, Trauernde besuchen das Grab
 var cost_cemetery := 6              # Holz
 var cost_cemetery_stone := 4
@@ -368,11 +382,11 @@ var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Bal
 var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (vorher 120)
 
 # --- Trupps (Etappe 5 der Mauer): die Karawane kommt in drei Trupps ---
-var troop2_day := 4                # Trupp 2 „Hauptzug“ (Ochsenkarren) kommt am Morgen dieses Tages
-var troop3_day := 8                # Trupp 3 „Nachzügler“ (langsam wegen Vieh)
+var troop2_day := 3                # (16.12.: 20-Nächte-Lauf, vorher 4) Trupp 2 „Hauptzug“ (Ochsenkarren) kommt am Morgen dieses Tages
+var troop3_day := 6                # (16.12., vorher 8) Trupp 3 „Nachzügler“ (langsam wegen Vieh)
 
 # --- Belagerung ------------------------------------------------------------
-var nights_to_win := 50           # Ziel: so viele Nächte überleben (Wunsch Max 2.12., vorher 10) – in der letzten kommt der Avatar der Dunkelheit
+var nights_to_win := 20           # Ziel: so viele Nächte überleben (16.12. Wiederspielwert: ein Lauf = 20, vorher 50) – in der letzten kommt der Avatar der Dunkelheit
 var siege_first_night := 2         # erste Belagerung in dieser Nacht (keine lange Schonfrist – Max) …
 var siege_every := 1               # … danach jede Nacht (Balancing 30.11., vorher jede 2.) und immer in der letzten Nacht
 var siege_warning := 30.0          # s Vorzeichen (vor Beginn der Nachtruhe)
@@ -380,7 +394,7 @@ var gate_health := 200.0
 var slow_factor := 0.45            # verlangsamte Gegner (Aschesturm u. a.) laufen nur so schnell
 var watch_warning := 5.0           # s vor der Belagerung ruft die Wache (früher: Hund)
 var siege_size := 16               # Gegner in der ersten Belagerung (vorher 18, dafür jetzt jede Nacht)
-var siege_growth := 2              # jede weitere Belagerung: so viele mehr (15. Chat: 1 → 2, ersetzt die +3 je Ausbaustufe)
+var siege_growth := 3              # (16.12.: 20 Nächte, vorher 2) jede weitere Belagerung: so viele mehr (15. Chat: 1 → 2, ersetzt die +3 je Ausbaustufe)
 var siege_size_max := 70           # mehr Angreifer bringt eine normale Belagerung nie (ab ca. Nacht 28)
 var final_siege_size := 90         # letzter Sturm in der letzten Nacht … (vorher 60)
 var final_siege_size_boss := 70    # … so groß, wenn der Hauptmann vorher besiegt wurde (vorher 42)
@@ -538,7 +552,7 @@ var xp_boss := 40
 var resident_flee_time := 25.0     # s: angegriffene Bewohner bleiben so lange im Dorf, bevor sie wieder hinausgehen
 # Nacht-Bosse (Wunsch Max 2.12.): alle boss_night_every Nächte kommt mit der Belagerung ein Boss ans Tor,
 # in der letzten Nacht der Avatar der Dunkelheit. Leben: siege_boss_hp + siege_boss_hp_step × (Nummer − 1).
-var boss_night_every := 10
+var boss_night_every := 7         # 16.12.: Nacht 7 und 14 (vorher 10)
 # Kleiner Boss (Wunsch Max, achter Chat): jede miniboss_every-te Belagerung (ohne großen Boss) kommt der Rottenführer.
 var miniboss_every := 5
 var miniboss_hp := 400.0           # Leben des ersten …
