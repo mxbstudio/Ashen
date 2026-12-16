@@ -46,3 +46,5 @@ func _process(_delta: float) -> void:
 		var m: float = p.madness.value if p and p.get("madness") else 0.0
 		_mat.set_shader_parameter("wave", Config.miniature_wave * clampf((m - 20.0) / 80.0, 0.0, 1.0))
 		_mat.set_shader_parameter("madness", m / 100.0)
+		var hud := get_tree().get_first_node_in_group("hud")
+		_mat.set_shader_parameter("pull", hud.invert_pull() if hud else 2.0)   # Stufenaufstieg
