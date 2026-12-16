@@ -22,6 +22,17 @@ const ORIGINS := {
 	"soeldner": {"name": "Söldner", "text": "Speere, Bögen, Pfeile, Held +40 Leben – Stimmung −10",
 		"goods": {"speere": 6, "boegen": 4, "pfeile": 100}, "hp": 40.0, "mood": -10.0, "price": 100},
 }
+## Lagen (16.12., Teil 3): wie es draußen vor der Mauer aussieht. "skip"/"rock" = Anteil leerer Plätze bzw. Felsen im
+## Wald draußen (world._make_obstacles, dazu ein eigener Zufall je Lauf). Erbe-Preis wie bei den Herkünften.
+const LAGEN := {
+	"bach": {"name": "Am Bach", "text": "Wald wie gewohnt, Fische fangen sich leichter",
+		"config": {"fisherhut_seconds": 0.7}, "skip": 0.25, "rock": 0.12, "price": 0},
+	"steinhang": {"name": "Steinhang", "text": "viele Felsen, Stein und Erz schneller, aber wenig Wald",
+		"goods": {"stein": 15}, "config": {"quarry_seconds": 0.7, "mine_seconds": 0.75}, "skip": 0.5, "rock": 0.4, "price": 50},
+	"wald": {"name": "Toter Wald", "text": "dichter Wald, Holz im Überfluss, kaum Felsen",
+		"goods": {"holz": 25}, "config": {"tree_regrow": 0.6}, "skip": 0.08, "rock": 0.03, "price": 50},
+}
+
 ## Waffen (für "weapons": Faktor auf diese Waren der Trupps)
 const WEAPONS := ["speere", "boegen", "pfeile"]
 
@@ -38,23 +49,33 @@ const CURSES := {
 const GLUT_MAX := 5
 
 static var origin := ""            # "" = alter Spielstand ohne Herkunft
+static var lage := "bach"
+static var world_seed := 0         # 0 = fester Wald wie früher (alte Spielstände)
+static var pending := ""           # nach dem Neuladen der Szene: "start" (neuer Lauf) oder "load" (Spielstand)
 static var glut := 0
 static var curses: Array = []
 
 
 ## Neuer Lauf: Werte merken und Config anpassen (Config wurde beim Neustart zurückgesetzt).
-static func begin(o: String, g: int, c: Array) -> void:
+static func begin(o: String, l: String, g: int, c: Array) -> void:
 	origin = o
+	lage = l
+	world_seed = randi() % 100000 + 1
 	glut = g
 	curses = c.duplicate()
 	apply_config()
 
 
-static func apply_config() -> void:
-	var mods: Array = [ORIGINS.get(origin, {})]
+## Herkunft, Lage und Flüche (alles, was Werte ändert)
+static func _mods() -> Array:
+	var mods: Array = [ORIGINS.get(origin, {}), LAGEN.get(lage, {}) if origin != "" else {}]
 	for id in curses:
 		mods.append(CURSES.get(id, {}))
-	for m in mods:
+	return mods
+
+
+static func apply_config() -> void:
+	for m in _mods():
 		for k in m.get("config", {}):
 			Config.set(k, Config.get(k) * m["config"][k])
 		for k in m.get("set", {}):
@@ -67,8 +88,9 @@ static func apply_start(fortress: Node, player: Node) -> void:
 	var f: float = o.get("factor", 1.0)
 	for g in fortress.stock.keys():
 		fortress.stock[g] *= f
-	for g in o.get("goods", {}):
-		fortress.add_good(g, float(o["goods"][g]))
+	for m in _mods():
+		for g in m.get("goods", {}):
+			fortress.add_good(g, float(m["goods"][g]))
 	for k in o.get("unlock", []):
 		fortress.unlocked[k] = true
 	for r in fortress.residents:
@@ -97,11 +119,13 @@ static func erbe_factor() -> float:
 
 
 static func save_data() -> Dictionary:
-	return {"origin": origin, "glut": glut, "curses": curses}
+	return {"origin": origin, "lage": lage, "seed": world_seed, "glut": glut, "curses": curses}
 
 
 static func load_data(d: Dictionary) -> void:
 	origin = str(d.get("origin", ""))
+	lage = str(d.get("lage", "bach"))
+	world_seed = int(d.get("seed", 0))
 	glut = int(d.get("glut", 0))
 	curses = Array(d.get("curses", []))
 	apply_config()
@@ -110,7 +134,7 @@ static func load_data(d: Dictionary) -> void:
 static func summary() -> String:
 	if origin == "":
 		return ""
-	var t: String = ORIGINS[origin]["name"]
+	var t: String = "%s · %s" % [ORIGINS[origin]["name"], LAGEN[lage]["name"]]
 	if glut > 0:
 		t += " · Glut %d: %s" % [glut, ", ".join(curses.map(func(id): return CURSES[id]["name"]))]
 	return t

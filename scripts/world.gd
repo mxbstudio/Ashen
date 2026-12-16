@@ -447,7 +447,8 @@ func _path_x(z: float) -> float:
 
 func _make_obstacles() -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
+	rng.seed = 11 if Run.world_seed == 0 else Run.world_seed   # 16.12.: jeder Lauf ein anderer Wald (alte Stände: 11)
+	var lg: Dictionary = Run.LAGEN.get(Run.lage, Run.LAGEN["bach"])
 	var trees := []   # [Position, Höhe, Drehung]
 	var x := -28.0
 	while x <= 28.0:
@@ -455,9 +456,9 @@ func _make_obstacles() -> void:
 		while z >= -90.0:
 			var p := Vector3(x + rng.randf_range(-1.2, 1.2), 0, z + rng.randf_range(-1.2, 1.2))
 			z -= 3.3
-			if _is_clearing(p) or rng.randf() < 0.25:
+			if _is_clearing(p) or rng.randf() < lg["skip"]:
 				continue
-			if rng.randf() < 0.12:
+			if rng.randf() < lg["rock"]:
 				_mineable_rock(p, rng.randf_range(0.6, 1.4), "")
 				continue
 			trees.append([p, rng.randf_range(2.5, 5.0), rng.randf() * TAU])
@@ -496,7 +497,8 @@ const NEW_LOOSE_FOOD := [Vector3(-40, 0, -60), Vector3(40, 0, -58), Vector3(10, 
 ## (Leistung am Handy), dazu die Bäume und Felsen der neuen Zonen.
 func _new_forest(trees: Array) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 2101
+	rng.seed = 2101 + Run.world_seed
+	var lg: Dictionary = Run.LAGEN.get(Run.lage, Run.LAGEN["bach"])
 	var x := OUT_MIN.x + 2.0
 	while x <= OUT_MAX.x - 2.0:
 		var z := -14.0
@@ -507,9 +509,9 @@ func _new_forest(trees: Array) -> void:
 				continue   # alter Wald – bleibt, wie er war
 			if absf(p.x) < 4.0 and p.z > -26.0:
 				continue
-			if _is_clearing(p) or _near_new_spot(p) or rng.randf() < 0.32:
+			if _is_clearing(p) or _near_new_spot(p) or rng.randf() < lg["skip"] + 0.07:
 				continue
-			if rng.randf() < 0.12:
+			if rng.randf() < lg["rock"]:
 				_mineable_rock(p, rng.randf_range(0.6, 1.4), "")
 				continue
 			trees.append([p, rng.randf_range(2.5, 5.0), rng.randf() * TAU])

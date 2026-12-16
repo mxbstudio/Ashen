@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Wiederspielwert Teil 3 (16.12.): Lagen.** Im Startfenster unter „Wo schlagt ihr das Lager auf?“ (`Run.LAGEN`):
+**Am Bach** (offen, Fische 30 % schneller), **Steinhang** (50 Asche: viele Felsen, +15 Stein, Steinbruch/Mine schneller,
+wenig Wald), **Toter Wald** (50 Asche: dichter Wald, +25 Holz, Setzlinge schneller, kaum Felsen). Dazu jeder Lauf ein
+eigener Zufall für Wald und Felsen draußen (`Run.world_seed`, `world._make_obstacles`/`_new_forest`; 0 = alter fester
+Wald, alte Stände). Weil die Welt beim Szenenstart entsteht, lädt „Durch das Tor“ bzw. „Weiterspielen“ (andere Lage)
+die Szene einmal neu (`Run.pending` "start"/"load"). Mauer, Tor, Dorf, Bach und Zonen bleiben gleich.
+**Wiederspielwert fertig** (Teile 1–3). Lücken: Balance (20 Nächte, Herkünfte, Flüche, Lagen) nicht durchgespielt.
+
 **Wiederspielwert Teil 2 (16.12.): Herkunft, Glut-Grad, Startfenster „Neuer Lauf“.** Jeder neue Lauf beginnt im
 Startfenster (`ui/continue_panel.gd`, auch nach Sieg/Niederlage): Erbe-Stand, **Herkunft** (3 zufällige der offenen,
 `scripts/run.gd` `Run.ORIGINS`): offen Bauern, Köhlersippe, Stadtflüchtlinge; mit Erbe-Asche freischalten Bergleute 60,

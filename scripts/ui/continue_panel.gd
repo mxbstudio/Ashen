@@ -33,7 +33,18 @@ func _ready() -> void:
 	scroll.add_child(_box)
 	visible = true
 	get_tree().paused = true
+	# 16.12.: Ein Lauf mit eigener Lage baut die Welt neu – dafür wird die Szene neu geladen, danach geht es hier weiter
+	if Run.pending == "start":
+		Run.pending = ""
+		Run.apply_start(save_game.fortress, save_game.player)
+		get_tree().create_timer(0.5).timeout.connect(func(): get_tree().call_group("hud", "toast", Run.summary(), 6.0))
+		_close()
+		return
 	_data = save_game.read()
+	if Run.pending == "load" and not _data.is_empty():
+		Run.pending = ""
+		_continue()
+		return
 	if _data.is_empty():
 		save_game.delete_save()   # kaputter oder alter Stand -> weg damit
 		if save_game.old_layout:   # 34. Chat: Stand von vor den Waben
@@ -56,6 +67,13 @@ func _ready() -> void:
 
 
 func _continue() -> void:
+	var r: Dictionary = _data.get("run", {})
+	if str(r.get("lage", "bach")) != Run.lage or int(r.get("seed", 0)) != Run.world_seed:
+		Run.lage = str(r.get("lage", "bach"))   # Welt dieses Laufs bauen, dann laden
+		Run.world_seed = int(r.get("seed", 0))
+		Run.pending = "load"
+		get_tree().reload_current_scene()
+		return
 	var t := Time.get_ticks_msec()
 	save_game.apply(_data)
 	get_tree().call_group("hud", "toast", "Spielstand geladen (%.1f s)" % ((Time.get_ticks_msec() - t) / 1000.0))
@@ -71,18 +89,20 @@ func _close() -> void:
 
 # --- Neuer Lauf (16.12., Wiederspielwert): Herkunft, Glut-Grad, Erbe ---------------------------------------------
 
-const OPEN := ["bauern", "koehler", "fluechtlinge"]   # von Anfang an offen, die anderen kauft man mit Erbe-Asche
+const OPEN := ["bauern", "koehler", "fluechtlinge", "bach"]   # von Anfang an offen (Herkünfte, Lage), der Rest kostet Erbe-Asche
 var _offer: Array = []             # diese Herkünfte stehen zur Wahl (3 zufällige der offenen)
 var _pick := ""
 var _glut := 0
+var _lage := "bach"
 var _curse_order: Array = []       # Flüche in zufälliger Reihenfolge: Glut-Grad n = die ersten n
 
 
 func _new_run() -> void:
 	var e: Dictionary = save_game.erbe()
-	var open: Array = OPEN + Array(e.get("open", []))
+	var open: Array = (OPEN + Array(e.get("open", []))).filter(func(id): return Run.ORIGINS.has(id))
 	open.shuffle()
 	_offer = open.slice(0, 3)
+	_offer = _offer.filter(func(id): return Run.ORIGINS.has(id))
 	_pick = _offer[0]
 	_curse_order = Run.CURSES.keys()
 	_curse_order.shuffle()
@@ -106,16 +126,18 @@ func _run_screen() -> void:
 		b.pressed.connect(func(): _pick = id; _run_screen())
 		_box.add_child(b)
 	var open: Array = OPEN + Array(e.get("open", []))
-	for id in Run.ORIGINS:
-		if open.has(id):
+	_locked(Run.ORIGINS, open, ash)
+	_box.add_child(UiStyle.label("Wo schlagt ihr das Lager auf?", 28, Color(1, 0.85, 0.6)))
+	for id in Run.LAGEN:
+		if not open.has(id):
 			continue
-		var o: Dictionary = Run.ORIGINS[id]
-		var b := UiStyle.button("Freischalten: %s (%d Asche)\n%s" % [o["name"], o["price"], o["text"]],
-				Color(0.75, 0.7, 0.6), 19, Vector2(0, 74))
+		var l: Dictionary = Run.LAGEN[id]
+		var b := UiStyle.button(("▶ " if id == _lage else "") + l["name"] + "\n" + l["text"],
+				Color(0.55, 0.95, 0.55) if id == _lage else Color(0.8, 0.8, 0.8), 21, Vector2(0, 80))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = ash < int(o["price"])
-		b.pressed.connect(func(): _unlock(id))
+		b.pressed.connect(func(): _lage = id; _run_screen())
 		_box.add_child(b)
+	_locked(Run.LAGEN, open, ash)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
@@ -143,25 +165,41 @@ func _run_screen() -> void:
 	UiStyle.pass_touch(_box)
 
 
-func _unlock(id: String) -> void:
+## Knöpfe „Freischalten“ für Herkünfte bzw. Lagen, die noch nicht offen sind.
+func _locked(defs: Dictionary, open: Array, ash: int) -> void:
+	for id in defs:
+		if open.has(id):
+			continue
+		var o: Dictionary = defs[id]
+		var b := UiStyle.button("Freischalten: %s (%d Asche)\n%s" % [o["name"], o["price"], o["text"]],
+				Color(0.75, 0.7, 0.6), 19, Vector2(0, 74))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.disabled = ash < int(o["price"])
+		b.pressed.connect(func(): _unlock(id, defs))
+		_box.add_child(b)
+
+
+func _unlock(id: String, defs: Dictionary) -> void:
 	var e: Dictionary = save_game.erbe()
-	var price := int(Run.ORIGINS[id]["price"])
+	var price := int(defs[id]["price"])
 	if int(e.get("asche", 0)) < price:
 		return
 	e["asche"] = int(e["asche"]) - price
 	e["open"] = Array(e.get("open", [])) + [id]
 	save_game.erbe_write(e)
-	_offer.append(id)
-	_pick = id
+	if defs == Run.ORIGINS:
+		_offer.append(id)
+		_pick = id
+	else:
+		_lage = id
 	Sfx.play("pickup")
 	_run_screen()
 
 
 func _start_run() -> void:
-	Run.begin(_pick, _glut, _curse_order.slice(0, _glut))
-	Run.apply_start(save_game.fortress, save_game.player)
-	get_tree().call_group("hud", "toast", Run.summary(), 6.0)
-	_close()
+	Run.begin(_pick, _lage, _glut, _curse_order.slice(0, _glut))
+	Run.pending = "start"   # Welt mit der neuen Lage bauen, danach geht es in _ready weiter
+	get_tree().reload_current_scene()
 
 
 ## 53. Chat (Ladezeit messen): wie lange der Start auf Max' Handy dauert, aufgeteilt in Download (Engine + Spieldaten,
