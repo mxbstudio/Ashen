@@ -178,6 +178,7 @@ func _process(_delta: float) -> void:
 		mad = clampf(player.madness.value / 100.0, 0.0, 1.0)
 	_mad_shown = move_toward(_mad_shown, mad, _delta * 0.2)
 	_map_mat.set_shader_parameter("madness", _mad_shown)
+	_mat.set_shader_parameter("madness", _mad_shown)
 	# Teil 2 (19. Chat): Nebel, Lichtschein, Nacht reagiert, Mond, aschiger Tag
 	_mat.set_shader_parameter("look_halo", 1.0 if Config.look_halo else 0.0)
 	_mat.set_shader_parameter("halo_count", mini(Config.look_halos, n) if Config.look_halo else 0)

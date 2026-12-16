@@ -41,7 +41,10 @@ uniform float engrave = 1.0;      // 15.12. (Max): Kupferstich-Striche am Rand d
 uniform float fade = 1.0;         // 16.12. (Max): Striche laufen lang aus und werden dabei dünner (0 = kurz wie bis #423)
 uniform vec4 cold[8];
 uniform vec4 cold_col[8];
-uniform int cold_count = 0;  // wie weich der Schattenrand ist (wird nach hinten weicher)
+uniform int cold_count = 0;
+// Wahnsinns-Sicht (16.12., Max): je wahnsinniger, desto klarer sieht man im Dunkeln lila Umrisse aller Dinge
+uniform float madness = 0.0;      // 0 … 1 (gleitet weich)
+uniform vec3 mad_color : source_color = vec3(0.62, 0.28, 1.0);  // wie weich der Schattenrand ist (wird nach hinten weicher)
 
 // Farben je Lichtart: Mitte (orange) – Kern und Rand werden daraus gemischt
 vec3 light_mid(int k) {
@@ -218,6 +221,27 @@ void fragment() {
 		float gap = zone * (1.0 - ink);
 		a = mix(a, clamp(a + ink * 0.45 - gap * a * 0.55, 0.0, 1.0), engrave);
 		dcol = mix(dcol, vec3(0.012, 0.008, 0.005), ink * engrave);
+	}
+	// Wahnsinns-Sicht: Tiefensprünge zu den Nachbarpunkten = Umriss (Figur, Gebäude, Baum vor dem Boden).
+	// Nur im Dunkeln (im Licht sieht man ja), erst ab Wahnsinn ~20, bei 100 kräftig und breiter.
+	float mk = smoothstep(0.15, 0.75, madness);
+	if (mk > 0.0 && depth < 0.99999 && a > 0.15 && world.y > 0.2) {   // nur, was über dem Boden steht
+		vec2 px = (2.0 + 1.5 * mk) * VIEWPORT_SIZE.y / 1080.0 / VIEWPORT_SIZE;
+		float zc = view.z;
+		float dz = 0.0;
+		for (int i = 0; i < 4; i++) {
+			vec2 o = vec2(i == 0 ? 1.0 : (i == 1 ? -1.0 : 0.0), i == 2 ? 1.0 : (i == 3 ? -1.0 : 0.0)) * px;
+			vec2 uv = SCREEN_UV + o;
+			float d = textureLod(depth_tex, uv, 0.0).r;
+			vec4 v = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+			dz = max(dz, zc - v.z / v.w);   // nur die äußere Seite (Nachbar weiter weg) -> Linie liegt auf dem Ding
+		}
+		float vis = mk * smoothstep(0.15, 0.6, a);
+		float line = smoothstep(0.12, 0.4, dz) * vis;
+		line *= 0.85 + 0.15 * sin(t * 2.3 + smoke * 6.0);   // leises Pulsieren
+		float fill = 0.06 * vis * smoothstep(0.2, 0.6, world.y);   // ein Hauch Lila im Innern: Formen lesbar
+		dcol = mix(dcol, mad_color * 1.3, max(line, fill));
+		a = max(a, line);
 	}
 	a *= 1.0 - brightness;
 	float rest = 1.0 - a;
