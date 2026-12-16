@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Waben im Boden, Hieb deckt sie auf (16.12.)** (Max: Waben „mehr ins Gelände einfügen … feiner … der Schlag deckt die
+Hexagons kurz auf“; Probe look/hieb_waben/, Max: „Jo nice“). Beim Ausholen nur feine glühende Umrisse (heller mit dem
+Laden). Beim Auslösen glüht jede Wabe auf, wenn der Hieb über sie fährt, und kühlt in 0,45 s ab: Fächer/Halbmond/Querriegel
+von einer Seite zur anderen, sonst von der Mitte nach außen, in `cast_indicator.SWEEP` (0,16 s). Waben additiv mit Rauschen
+(`shaders/hex_glow.gdshader`), Figuren verdecken sie, sie folgen der Bodenhöhe (Bachbett). `slash_effect.gd` fährt als
+Bogen im selben Takt mit verblassender Spur (auch Sichel/Sense-Grundform).
+
 **Reichweiten mit Schadensfarben (16.12.)** (Max: Muster im Kartendesign, „Nova II ein Wabenring mehr“, „Gelb, Orange,
 Rot und Lila … um es zu balancen“; Vorschlag look/reichweiten/, Max: „direkt ins Spiel bauen“). Jede gewählte Form trifft
 Waben in 4 Farben: Gelb 25 %, Orange 50 %, Rot 75 %, Lila 100 % vom Skill-Schaden (`SkillData.TIER_DAMAGE`). Je Form 3
