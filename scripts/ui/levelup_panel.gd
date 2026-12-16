@@ -35,10 +35,11 @@ func _ready() -> void:
 	_box.offset_bottom = -60
 	_box.add_theme_constant_override("separation", 22)
 	add_child(_box)
-	player.leveled_up.connect(_on_leveled_up)
+	add_to_group("levelup")
 
 
-func _on_leveled_up(level: int) -> void:
+## Vom HUD, nachdem der Aufstieg gefeiert wurde (Glut angekommen, Knall).
+func open_level(level: int) -> void:
 	_queue.append(level)
 	if not visible:
 		_open_next()
@@ -63,6 +64,19 @@ func _open_next() -> void:
 	var row := _row()
 	for id in _pick_options():
 		row.add_child(_card(id))
+	_pop_in(row)
+
+
+## Karten klappen nacheinander auf (16.12., Reel „Level-ups juicy“): klein und blass → mit Überschwung groß.
+func _pop_in(row: Control) -> void:
+	for i in row.get_child_count():
+		var b: Control = row.get_child(i)
+		b.modulate.a = 0.0
+		b.scale = Vector2(0.55, 0.55)
+		b.resized.connect(func(): b.pivot_offset = b.size / 2.0)
+		var tw := create_tween().set_parallel()
+		tw.tween_property(b, "scale", Vector2.ONE, 0.4).set_delay(0.13 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(b, "modulate:a", 1.0, 0.2).set_delay(0.13 * i)
 
 
 ## 3 verschiedene Angebote: "new:<id>" (neuer Skill) oder "up:<id>" (Verbesserung); sonst Boni.
@@ -188,6 +202,7 @@ func _show_branches(sid: String) -> void:
 		var btn := _card_button(card, br[1], SkillData.color(sid).lerp(Color(1, 1, 0.6), 0.2))
 		btn.pressed.connect(_choose_branch.bind(sid, b))
 		row.add_child(btn)
+	_pop_in(row)
 
 
 func _choose_branch(sid: String, b: String) -> void:

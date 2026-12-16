@@ -19,6 +19,7 @@ var bar: Node
 var _area := {}            # Waben des Angriffs, der gerade ausholt (combat.form_area)
 var _cells_t := 0.0        # nur alle 0,1 s neu berechnen
 var _flash := {}           # zuletzt ausgelöster Angriff: Waben, Farben, Verzögerung je Wabe, Zeit seit dem Hieb
+var _wave := {}            # Stufenaufstieg: Wabenwelle um den Helden (wie _flash)
 const SWEEP := 0.16        # s – so lange läuft der Hieb über die Waben (wie slash_effect.SWEEP)
 const FADE := 0.45         # s – so lange glühen sie nach
 
@@ -60,7 +61,7 @@ func _on_fired(id: String, _slot: int) -> void:
 	var lo: float = keys.min()
 	var hi: float = keys.max()
 	_flash = {"cells": cells, "tiers": _area.get("tiers", []), "col": _burst_color, "t": 0.0,
-			"delay": keys.map(func(k): return SWEEP * (k - lo) / maxf(hi - lo, 0.01))}
+			"delay": keys.map(func(k): return SWEEP * (k - lo) / maxf(hi - lo, 0.01)), "end": SWEEP + FADE + 0.05}
 
 
 func _process(delta: float) -> void:
@@ -93,19 +94,37 @@ func _process(delta: float) -> void:
 		if _flash.is_empty():
 			_arc(RADIUS + k * 0.9, WIDTH * (1.0 - k) + 0.03, 1.0, Color(_burst_color.lightened(0.4), 1.0 - k))
 		drew = true
-	if not _flash.is_empty():   # Hieb: jede Wabe glüht kurz auf, wenn er über sie fährt, und kühlt dann ab
-		_flash["t"] += delta
-		for i in _flash["cells"].size():
-			var t: float = _flash["t"] - _flash["delay"][i]
-			if t < 0.0:
-				continue
-			var e := minf(t / 0.04, 1.0) * clampf(1.0 - (t - 0.04) / FADE, 0.0, 1.0)
-			var col := _color(i, _flash["tiers"], _flash["col"]).lightened(0.25)
-			_hex(_flash["cells"][i], Color(col, 0.6 * e), Color(col.lightened(0.3), e), 0.06)
-		if _flash["t"] > SWEEP + FADE + 0.05:
-			_flash = {}
-		drew = true
+	for f in [_flash, _wave]:
+		if not f.is_empty():
+			_sweep(f, delta)
+			drew = true
+	if not _flash.is_empty() and _flash["t"] > _flash["end"]:
+		_flash = {}
+	if not _wave.is_empty() and _wave["t"] > _wave["end"]:
+		_wave = {}
 	visible = drew
+
+
+## Stufenaufstieg (16.12.): Welle aus glühenden Waben vom Helden bis radius nach außen (eigene Welle, damit
+## die Hiebe der Leiste sie nicht abschneiden).
+func wave(radius: float, col: Color, sweep: float) -> void:
+	var c0 := Hex.center(global_position)
+	var cells := Hex.centers_in(c0.x - radius, c0.z - radius, c0.x + radius, c0.z + radius).filter(func(c):
+		return Vector2(c.x - c0.x, c.z - c0.z).length() <= radius and Hex.is_inside(c) == Hex.is_inside(c0))
+	var delay := cells.map(func(c): return sweep * Vector2(c.x - c0.x, c.z - c0.z).length() / radius)
+	_wave = {"cells": cells, "tiers": [], "col": col, "t": 0.0, "delay": delay, "end": sweep + FADE + 0.05}
+
+
+## Hieb oder Welle: jede Wabe glüht kurz auf, wenn sie dran ist, und kühlt dann ab.
+func _sweep(f: Dictionary, delta: float) -> void:
+	f["t"] += delta
+	for i in f["cells"].size():
+		var t: float = f["t"] - f["delay"][i]
+		if t < 0.0:
+			continue
+		var e := minf(t / 0.04, 1.0) * clampf(1.0 - (t - 0.04) / FADE, 0.0, 1.0)
+		var col := _color(i, f["tiers"], f["col"]).lightened(0.25)
+		_hex(f["cells"][i], Color(col, 0.6 * e), Color(col.lightened(0.3), e), 0.06)
 
 
 func _color(i: int, tiers: Array, fallback: Color) -> Color:

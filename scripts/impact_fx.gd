@@ -15,10 +15,22 @@ static func ash(parent: Node, pos: Vector3, size: float) -> void:
 	_burst(parent, pos, int(24 * size), 1.3, 2.2, 0.22, Color(0.55, 0.52, 0.5), Color(1.0, 0.45, 0.1), -1.2)
 
 
+## Druckwelle aus Asche (Stufenaufstieg, 16.12.): flacher Ring, der sich am Boden ausbreitet und liegen bleibt.
+static func shockwave(parent: Node, pos: Vector3) -> void:
+	var p := _burst(parent, pos, 90, 0.9, 14.0, 0.45, Color(0.45, 0.42, 0.4), Color(1.0, 0.7, 0.3), 0.0)
+	if p:
+		p.direction = Vector3.RIGHT
+		p.spread = 180.0
+		p.flatness = 1.0
+		p.initial_velocity_min = 12.0
+		p.damping_min = 14.0
+		p.damping_max = 18.0
+
+
 static func _burst(parent: Node, pos: Vector3, n: int, life: float, speed: float, sz: float, c1: Color, c2: Color,
-		grav: float) -> void:
+		grav: float) -> CPUParticles3D:
 	if Config.impact <= 0.0 or n <= 0 or parent == null:
-		return
+		return null
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.explosiveness = 0.95
@@ -46,6 +58,7 @@ static func _burst(parent: Node, pos: Vector3, n: int, life: float, speed: float
 	p.global_position = pos
 	p.emitting = true
 	p.finished.connect(p.queue_free)
+	return p
 
 
 ## Leuchtet ohne Licht und kommt nach der Dunkelheits-Maske (wie die Augen der Gegner).

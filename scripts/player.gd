@@ -425,13 +425,12 @@ func gain_xp(amount: int) -> void:
 	while xp >= xp_for_next_level():
 		xp -= xp_for_next_level()
 		level += 1
-		Sfx.play("levelup", 0.0, 0.0)
-		leveled_up.emit(level)
+		leveled_up.emit(level)   # gefeiert wird erst, wenn die Glut in der Leiste ankommt (hud)
 
 
-## EP, die für die nächste Stufe nötig sind.
-func xp_for_next_level() -> int:
-	return Config.xp_first_level + Config.xp_level_step * (level - 1)
+## EP, die für die nächste Stufe nötig sind (lv: von dieser Stufe aus, 0 = jetzige).
+func xp_for_next_level(lv := 0) -> int:
+	return Config.xp_first_level + Config.xp_level_step * ((lv if lv > 0 else level) - 1)
 
 
 func show_heal(amount: float) -> void:

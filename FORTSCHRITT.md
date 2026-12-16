@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Stufenaufstieg saftig (16.12.)** (Reel „Make level ups juicy“, Max: „Jo, könnte nice sein“). 1 Beim Tod fliegen
+3–8 Glutkörner vom Gegner in die XP-Leiste (`hud.xp_embers`), die Leiste füllt sich erst, wenn sie ankommen (blitzt
+gold, leises Ticken). 2 Volle Leiste lädt 0,45 s pulsierend auf. 3 Knall: Wabenwelle 7 m um den Helden
+(`cast_indicator.wave`, Glut-Shader), Asche-Druckwelle am Boden (`ImpactFx.shockwave`), Funken, Trefferstopp + Kamerastoß,
+Gegner im Umkreis 6 m werden zurückgeworfen. 4 Warmer Lichtblitz, „Level N“ springt groß auf. 5 Nach 0,85 s öffnet das
+Menü, die Karten klappen nacheinander mit Überschwung auf (`levelup_panel._pop_in`). Läuft in echter Zeit
+(`hud._level_step`), Stufen ohne Glut (Talisman-XP) feiern sofort. Dabei die großen Skillkarten (#445) wieder mit
+dem englischen Stand (#446) zusammengeführt. Lücke: Speichern in den 1,3 s zwischen Aufstieg und Kartenwahl verliert die Wahl.
+
 **Spiel auf Englisch (16.12.)** (Max: „Deutsch klingt nicht so nice … ändere es einfach direkt so, wie du denkst“).
 Alle rund 1.800 Texte im Spiel stehen jetzt fest auf Englisch im Code (keine Sprachwahl, kein `tr()`), Spielname „Ashen“
 (auch App-Name; APK-Datei heißt weiter `Aschen.apk`). Bewohnernamen englisch-mittelalterlich (Hanna → Edith …, Geschlecht

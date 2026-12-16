@@ -168,6 +168,135 @@ func _ready() -> void:
 		fortress.message.connect(toast)
 	if player:
 		player.skill_bar.skill_fired.connect(_on_skill_fired)
+		player.leveled_up.connect(func(l: int): _levels.append(l))
+
+
+# --- Stufenaufstieg (16.12., nach dem Reel „Make level ups juicy“) ------------------------------------------------
+## 1 Glut fliegt vom besiegten Gegner in die EP-Leiste, 2 die volle Leiste lädt kurz auf, 3 Knall: Wabenwelle und
+## Asche-Druckwelle um den Helden, Trefferstopp, Rückstoß, 4 „Stufe N“ springt groß auf, 5 die Skillkarten klappen auf
+## (levelup_panel). Läuft in echter Zeit (der Trefferstopp bremst Engine.time_scale).
+const EMBER_TIME := 0.7     # s Flug je Glutkorn
+const CHARGE_TIME := 0.45   # s volle Leiste lädt auf
+const SHOW_TIME := 0.85     # s nach dem Knall bis zu den Karten
+var _embers: Array = []     # [start, knick, t, dauer, ep]
+var _inflight := 0          # EP, die noch als Glut fliegen (die Leiste zeigt sie erst bei Ankunft)
+var _levels: Array[int] = []   # erreichte Stufen, die noch gefeiert werden
+var _lv_t := -1.0           # >= 0: Aufstieg läuft, Sekunden seit Beginn der Aufladung
+var _xp_rect := Rect2()
+var _xp_glow := 0.0         # Leiste blitzt, wenn Glut ankommt
+var _tick_ms := 0
+var _real_ms := 0
+
+
+## Vom Gegner beim Tod: Glutkörner fliegen von pos (Welt) in die EP-Leiste.
+func xp_embers(pos: Vector3, amount: int) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or amount <= 0 or cam.is_position_behind(pos) or _xp_rect.size == Vector2.ZERO:
+		return
+	var p := cam.unproject_position(pos)
+	var n := clampi(int(amount / 3.0) + 2, 3, 8)
+	for i in n:
+		var a := p + Vector2(randf_range(-22.0, 22.0), randf_range(-22.0, 22.0))
+		var k := a + Vector2(randf_range(-170.0, 170.0), randf_range(-230.0, -70.0))   # erst hoch/zur Seite, dann zur Leiste
+		var ep := int(amount / float(n)) + (1 if i < amount % n else 0)
+		_embers.append([a, k, -0.035 * i, EMBER_TIME * randf_range(0.8, 1.25), ep])
+	_inflight += amount
+
+
+## Angezeigte Stufe und Füllung der Leiste: ohne die EP, die noch fliegen; hält bei voller Leiste, bis gefeiert ist.
+func _xp_shown() -> Vector2:
+	var lv: int = player.level
+	var xp := float(player.xp - _inflight)
+	while xp < 0.0 and lv > 1:
+		lv -= 1
+		xp += player.xp_for_next_level(lv)
+	if not _levels.is_empty() and lv >= _levels[0]:
+		if _lv_t < CHARGE_TIME:
+			return Vector2(_levels[0] - 1, 1.0)
+		if lv > _levels[0]:
+			return Vector2(_levels[0], 1.0)   # nächste Stufe wartet schon
+	return Vector2(lv, clampf(maxf(xp, 0.0) / player.xp_for_next_level(lv), 0.0, 1.0))
+
+
+func _level_step() -> void:
+	var now := Time.get_ticks_msec()
+	var dt := minf((now - _real_ms) / 1000.0, 0.1)
+	_real_ms = now
+	_xp_glow = maxf(_xp_glow - dt * 3.0, 0.0)
+	var target := _xp_rect.position + Vector2(_xp_rect.size.x * _xp_shown().y, _xp_rect.size.y * 0.5)
+	for e in _embers:
+		e[2] += dt
+		if e[2] >= e[3]:
+			_inflight -= e[4]
+			_xp_glow = 1.0
+			if now - _tick_ms > 70:
+				_tick_ms = now
+				Sfx.play("pickup", -16.0, 0.25)
+	_embers = _embers.filter(func(e): return e[2] < e[3])
+	if _embers.is_empty():
+		_inflight = 0
+	if _lv_t < 0.0:
+		_levels = _levels.filter(func(l): return l <= player.level)   # nach Laden/Neustart
+		if not _levels.is_empty() and _xp_shown() == Vector2(_levels[0] - 1, 1.0):
+			_lv_t = 0.0
+		return
+	var was := _lv_t
+	_lv_t += dt
+	if was < CHARGE_TIME and _lv_t >= CHARGE_TIME:
+		_level_burst()
+	if _lv_t >= CHARGE_TIME + SHOW_TIME:
+		_lv_t = -1.0
+		get_tree().call_group("levelup", "open_level", _levels.pop_front())
+
+
+func _level_burst() -> void:
+	var p: Vector3 = player.global_position
+	Sfx.play("levelup", 0.0, 0.0)
+	Sfx.play("slam", -4.0, 0.05)
+	get_tree().call_group("camera", "impact", 0.85, 0.16)
+	player.get_node("CastRing").wave(7.0, Color(1.0, 0.62, 0.2), 0.4)
+	ImpactFx.shockwave(player.get_parent(), p + Vector3(0, 0.25, 0))
+	ImpactFx.ash(player.get_parent(), p + Vector3(0, 0.6, 0), 2.5)
+	ImpactFx.sparks(player.get_parent(), p + Vector3(0, 1.2, 0), 40)
+	for e in get_tree().get_nodes_in_group("enemies"):   # die Druckwelle wirft Gegner in der Nähe zurück
+		var away: Vector3 = e.global_position - p
+		away.y = 0.0
+		if away.length() < 6.0:
+			e.knockback(away.normalized() * Config.momentum_knockback * 1.6)
+
+
+## Glut im Flug, Aufladen der Leiste, Lichtblitz und „Stufe N“ groß in der Mitte.
+func _draw_level(font: Font) -> void:
+	for e in _embers:
+		var k: float = clampf(e[2] / e[3], 0.0, 1.0)
+		if e[2] < 0.0:
+			continue
+		var target := _xp_rect.position + Vector2(_xp_rect.size.x * _xp_shown().y, _xp_rect.size.y * 0.5)
+		var q := k * k   # langsam los, schnell in die Leiste
+		var a: Vector2 = e[0]
+		var b: Vector2 = e[1]
+		var pos := a.lerp(b, q).lerp(b.lerp(target, q), q)
+		draw_circle(pos, 15.0, Color(1.0, 0.45, 0.1, 0.22))
+		draw_circle(pos, 6.0, Color(1.0, 0.8, 0.4, 0.95))
+	if _lv_t < 0.0:
+		return
+	if _lv_t < CHARGE_TIME:   # Aufladen: Leiste glüht heller und pulsiert schneller
+		var c := _lv_t / CHARGE_TIME
+		var pulse := 0.5 + 0.5 * sin(_lv_t * (14.0 + 30.0 * c))
+		draw_rect(_xp_rect.grow(3.0 + 5.0 * c * pulse), Color(1.0, 0.75, 0.35, 0.25 + 0.5 * c * pulse))
+		return
+	var t := _lv_t - CHARGE_TIME
+	var flash := clampf(1.0 - t / 0.35, 0.0, 1.0)
+	if flash > 0.0:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.8, 0.5, 0.35 * flash))
+	var punch := 1.0 + 1.2 * clampf(1.0 - t / 0.14, 0.0, 1.0)   # springt groß auf und setzt sich
+	var alpha := clampf((CHARGE_TIME + SHOW_TIME - _lv_t) / 0.2, 0.0, 1.0)
+	var txt := "Level %d" % _levels[0]
+	var fs := int(88 * punch)
+	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var at := Vector2((size.x - w) / 2.0, size.y * 0.36)
+	draw_string_outline(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, Color(0.1, 0.03, 0.0, 0.85 * alpha))
+	draw_string(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.8, 0.45, alpha))
 
 
 ## Wird aufgerufen, sobald ein Skill ausgelöst wird (Feld war voll).
@@ -190,6 +319,7 @@ func _on_skill_fired(id: String, slot: int) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_level_step()
 	_bell_flash = maxf(_bell_flash - delta * 1.5, 0.0)
 	for k in _slot_flash.keys():
 		_slot_flash[k] -= delta
@@ -234,6 +364,7 @@ func _draw() -> void:
 	_draw_boss(font)
 	_draw_toasts(font)
 	_draw_skill_bar(font, player.skill_bar)
+	_draw_level(font)
 	_draw_hurt(player.hurt_flash)
 	if not player.is_alive():
 		_draw_death(font)
@@ -351,15 +482,18 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 
 	# Erfahrung (Wunsch Max): schmale Leiste direkt über der Skill-Leiste, links die Heldenstufe
 	var xy := y0 - 46.0
-	var lvl_txt := "Level %d" % player.level
+	var shown := _xp_shown()
+	var lvl_txt := "Level %d" % int(shown.x)
 	var lw := font.get_string_size(lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	var xr := Rect2(x0 - 10 + lw + 12, xy, total + 20 - lw - 12, 12)
 	draw_string_outline(font, Vector2(x0 - 10, xy + 12), lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.8))
 	draw_string(font, Vector2(x0 - 10, xy + 12), lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.85, 0.8, 1.0, 0.95))
+	_xp_rect = xr
 	draw_rect(xr.grow(2), Color(0, 0, 0, 0.6))
-	var xf := clampf(float(player.xp) / maxf(player.xp_for_next_level(), 1), 0.0, 1.0)
-	draw_rect(Rect2(xr.position, Vector2(xr.size.x * xf, xr.size.y)), Color(0.65, 0.6, 1.0, 0.95))
-	var xt := "%d / %d XP" % [player.xp, player.xp_for_next_level()]
+	var xf := shown.y
+	var need: int = player.xp_for_next_level(int(shown.x))
+	draw_rect(Rect2(xr.position, Vector2(xr.size.x * xf, xr.size.y)), Color(0.65, 0.6, 1.0, 0.95).lerp(Color(1.0, 0.8, 0.45), _xp_glow))
+	var xt := "%d / %d XP" % [roundi(xf * need), need]
 	var xw := font.get_string_size(xt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	draw_string_outline(font, Vector2(xr.get_center().x - xw / 2.0, xy + 11), xt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.9))
 	draw_string(font, Vector2(xr.get_center().x - xw / 2.0, xy + 11), xt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.9))
