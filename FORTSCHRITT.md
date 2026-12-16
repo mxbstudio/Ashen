@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**App-Update beim Start (16.12.)** (Max: „Ja“ zu Weg 1). Die Android-App fragt einmal beim Start bei GitHub (Release
+„android“, Text „Build #N“), ob es eine neuere APK gibt (`debug_overlay._check_update`, nur Android, keine weiteren Abfragen).
+Wenn ja: Knopf „Update #N laden“ oben → öffnet den Download im Browser, dann „Öffnen“ und „Installieren“ tippen. Gleicher
+Schlüssel → Spielstand bleibt. APK hat jetzt die Internet-Berechtigung (`export_presets.cfg`). Lücke: direkt in der App
+installieren ginge nur mit Android-Plugin/Gradle-Build – bewusst nicht.
+
 **Wiederspielwert Teil 1 (16.12., Schritt 6)** (Max: „Jap“ zum Entwurf https://claude.ai/artifact/DXWGu6VuocNuGsrXDRFrS6 –
 20 Nächte, Herkunft aus 3 wählen, Glut-Grad beim Start, Erbe = mehr Auswahl statt Stärke, Asche als Dünger).
 **Ein Lauf = 20 Nächte** (`nights_to_win` 50 → 20, ~100 min): Bosse Nacht 7 und 14 (`boss_night_every` 7), Avatar Nacht 20,

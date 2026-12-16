@@ -28,6 +28,7 @@ func _ready() -> void:
 	OS.add_logger(_catcher)
 	_build = _read_build_info()
 	_build_ui()
+	_check_update()
 
 
 ## Merkt sich einen Wert, der in der Anzeige erscheinen soll.
@@ -40,6 +41,43 @@ func note(text: String) -> void:
 	_add_error_line("[color=#ffd75a]Info: %s[/color]" % text, false)
 	_error_lines[-1][1] = 6.0   # Hinweise verschwinden nach 6 s
 	_error_lines[-1][2] = true
+
+
+## 16.12. (Max): Die App fragt einmal beim Start bei GitHub, ob es eine neuere APK gibt (Release „android“, Text
+## „Build #N“). Wenn ja, erscheint oben „Update laden“: öffnet den Download im Browser, danach „Installieren“ tippen.
+## Gleicher Schlüssel → der Spielstand bleibt. Keine weiteren Abfragen im Hintergrund.
+const RELEASE_API := "https://api.github.com/repos/mxbstudio/Ashen/releases/tags/android"
+const APK_URL := "https://github.com/mxbstudio/Ashen/releases/download/android/Aschen.apk"
+
+
+func _check_update() -> void:
+	if not OS.has_feature("android"):
+		return
+	var mine := _build.trim_prefix("#").get_slice(" ", 0).to_int()
+	if mine <= 0:
+		return
+	var http := HTTPRequest.new()
+	http.timeout = 10.0
+	add_child(http)
+	http.request_completed.connect(func(result: int, code: int, _h, body: PackedByteArray):
+		http.queue_free()
+		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+			return
+		var d = JSON.parse_string(body.get_string_from_utf8())
+		if not d is Dictionary:
+			return
+		var m := RegEx.create_from_string("Build #(\\d+)").search(str(d.get("body", "")))
+		if m and m.get_string(1).to_int() > mine:
+			_offer_update(m.get_string(1).to_int()))
+	http.request(RELEASE_API, ["User-Agent: Aschen-App", "Accept: application/vnd.github+json"])
+
+
+func _offer_update(n: int) -> void:
+	var b := UiStyle.button("Update #%d laden" % n, Color(0.5, 0.9, 0.5), 26, Vector2(320, 80))
+	b.add_to_group("touch_blockers")
+	b.position = Vector2(get_viewport().get_visible_rect().size.x / 2.0 - 160.0, 70.0)
+	b.pressed.connect(func(): OS.shell_open(APK_URL); b.queue_free())
+	add_child(b)
 
 
 func _read_build_info() -> String:
