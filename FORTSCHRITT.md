@@ -11,9 +11,9 @@ Verworfen: Boden-Buckel nur aus Licht (wirkt fleckig). Lücken: Pfeile/Beute im 
 
 **Weiche Lichtränder (16.12.)** (Max: „Kupferstreifen brauchen einen ganz langen Fade-out, genau wie jedes Licht und der
 Sichtkreis“; Vorschlag look/licht_weich/vorschlag.jpg, Max: „Ja, so bauen“). Jedes Licht (Feuer, Fackel, Laterne, Fenster,
-Heldenlaterne) und der Sichtkreis am Tag werden ab ¼ des Radius weich dunkler bis 1,25 × Radius (vorher 0,65 … 1,06,
+Heldenlaterne) und der Sichtkreis am Tag werden ab dem Kern weich dunkler bis 1,45 × Radius (vorher 0,65 … 1,06; #426: ¼ … 1,25, Max: „noch mehr“,
 `falloff` in `light_map.gdshader`). Kupferstich-Striche nur noch am Lichtrand, laufen nach außen dünn aus. Regler
-`Config.light_fade` „Lichtränder weich“ (0 = wie bis #423). Kostet keine FPS. Lücken: Sicht-Regeln unverändert (Gegner
+`Config.light_fade` „Lichtränder weich“ (0 = wie bis #423, bis 1,5 noch länger). Kostet keine FPS. Lücken: Sicht-Regeln unverändert (Gegner
 tauchen am echten Radius auf, dort ist es schon fast dunkel); Lichtkreise wirken etwas kleiner; am Tag Striche im Sichtkreis.
 
 **Bauen erst mit dem Rohstoff-Gebäude (16.12.)** (Max: „alle Gebäude, die Bretter brauchen, erst mit Zimmerei … das
