@@ -7,7 +7,6 @@
 extends Node
 
 const ArrowScript := preload("res://scripts/arrow.gd")
-const SlashScript := preload("res://scripts/slash_effect.gd")
 const WaveScript := preload("res://scripts/bell_wave.gd")
 const AshStormScript := preload("res://scripts/skills/ash_storm.gd")
 const SeedScript := preload("res://scripts/skills/ember_seed.gd")
@@ -464,12 +463,6 @@ func _sickle(mult: float, ctx: Dictionary) -> void:
 		if not whirl and to.length() > 0.3 and fwd.angle_to(to.normalized()) > half:
 			continue
 		hit(e, Config.sickle_damage * mult, ctx)
-	var fx := MeshInstance3D.new()
-	fx.set_script(SlashScript)
-	fx.setup(reach, minf(angle, 359.0), mult > 1.0)
-	player.get_parent().add_child(fx)
-	fx.global_position = player.global_position + Vector3(0, 0.7, 0)
-	fx.rotation.y = atan2(fwd.x, fwd.z)
 
 
 func _sickle_reach() -> float:
@@ -889,7 +882,7 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary) -> void:
 	var tiers: Array = area["tiers"]
 	var dmg := _form_damage(id) * mult
 	var origin: Vector3 = center if f == "far" else player.global_position
-	if f == "chain":   # von Gegner zu Gegner, jeder Sprung in seiner Farbe
+	if f == "chain":   # von Gegner zu Gegner
 		var from: Vector3 = player.global_position
 		for i in area["targets"].size():
 			var e: Node3D = area["targets"][i]
@@ -897,7 +890,6 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary) -> void:
 				continue
 			var to: Vector3 = e.global_position - from
 			to.y = 0.0
-			_beam(from, to.normalized(), to.length(), Color(col.lightened(0.4), 0.85), 0.25)
 			hit(e, dmg * SkillData.TIER_DAMAGE[tiers[i]], ctx)
 			if is_instance_valid(e) and e.is_alive():
 				_form_effect(id, e, from)
@@ -909,11 +901,6 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary) -> void:
 		var h0 := Hex.center(player.global_position)
 		for k in range(1, area["rings"]):
 			var m: Vector3 = h0 + area["dir"] * H * k
-			var fx := MeshInstance3D.new()
-			fx.set_script(WaveScript)
-			player.get_parent().add_child(fx)
-			fx.global_position = m + Vector3(0, 0.3, 0)
-			fx.setup(H * 1.4, true)
 			var near := range(cells.size()).filter(func(i): return _flat_dist(cells[i], m) <= H + 0.1)
 			var hits := _in_cells(near.map(func(i): return cells[i]), near.map(func(i): return tiers[i]), false)
 			for e in hits:
@@ -937,7 +924,6 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary) -> void:
 		await get_tree().create_timer(0.35).timeout
 		if not is_instance_valid(player) or not player.is_alive():
 			return
-	_form_fx(f, area, col)
 	var hits := _in_cells(cells, tiers, f in ["line", "cone", "ring", "star", "wall", "trident", "crescent", "ripple"])
 	for e in hits:
 		hit(e, dmg * SkillData.TIER_DAMAGE[hits[e]], ctx)
@@ -971,40 +957,6 @@ func _form_effect(id: String, e: Node3D, origin: Vector3) -> void:
 		"lance":
 			if _br("lance", "b"):
 				e.stagger(2.0)
-
-
-## Bild der Form: Strahl (Linie, Stern, Dreizack), Hieb (Fächer, Querriegel, Halbmond), sonst eine Welle.
-func _form_fx(f: String, area: Dictionary, col: Color) -> void:
-	var H := Hex.height()
-	var rings: int = area["rings"]
-	var dir: Vector3 = area["dir"]
-	match f:
-		"line":
-			_beam(Hex.center(player.global_position), dir, rings * H + 0.6, Color(col.lightened(0.3), 0.8), 0.7)
-		"star", "trident":
-			for k in ([0, 1, 2, 3, 4, 5] if f == "star" else [0, 1, -1]):
-				_beam(Hex.center(player.global_position), dir.rotated(Vector3.UP, deg_to_rad(60.0 * k)), rings * H + 0.6,
-						Color(col.lightened(0.3), 0.8), 0.5)
-		"trail":
-			for c in area["cells"]:
-				var fx := MeshInstance3D.new()
-				fx.set_script(WaveScript)
-				player.get_parent().add_child(fx)
-				fx.global_position = c + Vector3(0, 0.3, 0)
-				fx.setup(H * 0.6, true)
-		"cone", "wall", "crescent":
-			var fx := MeshInstance3D.new()
-			fx.set_script(SlashScript)
-			fx.setup(H * 1.6 if f == "wall" else rings * H + 0.6, 170.0 if f == "wall" else 120.0, true)
-			player.get_parent().add_child(fx)
-			fx.global_position = player.global_position + Vector3(0, 0.7, 0)
-			fx.rotation.y = atan2(dir.x, dir.z)
-		_:
-			var fx := MeshInstance3D.new()
-			fx.set_script(WaveScript)
-			player.get_parent().add_child(fx)
-			fx.global_position = area["center"] + Vector3(0, 0.3, 0)
-			fx.setup(rings * H + 0.8, true)
 
 
 ## Salve: helle Striche fallen in die Waben.
@@ -1339,12 +1291,6 @@ func _scythe_swing(mult: float, ctx: Dictionary, back: bool) -> void:
 		if single:
 			_combo(e, "Single Cut")
 		hit(e, Config.scythe_damage * mult * (2.0 if single else 1.0), ctx)
-	var fx := MeshInstance3D.new()
-	fx.set_script(SlashScript)
-	fx.setup(reach, 200.0, true)
-	player.get_parent().add_child(fx)
-	fx.global_position = player.global_position + Vector3(0, 0.7, 0)
-	fx.rotation.y = atan2(fwd.x, fwd.z)
 
 
 ## Glutsaat: Samen vor dem Helden in Richtung des nächsten Gegners auslegen.

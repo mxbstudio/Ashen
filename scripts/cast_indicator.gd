@@ -20,7 +20,7 @@ var _area := {}            # Waben des Angriffs, der gerade ausholt (combat.form
 var _cells_t := 0.0        # nur alle 0,1 s neu berechnen
 var _flash := {}           # zuletzt ausgelöster Angriff: Waben, Farben, Verzögerung je Wabe, Zeit seit dem Hieb
 var _wave := {}            # Stufenaufstieg: Wabenwelle um den Helden (wie _flash)
-const SWEEP := 0.16        # s – so lange läuft der Hieb über die Waben (wie slash_effect.SWEEP)
+const SWEEP := 0.16        # s – so lange läuft der Hieb über die Waben
 const FADE := 0.45         # s – so lange glühen sie nach
 
 

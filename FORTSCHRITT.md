@@ -27,6 +27,10 @@ Zu sehen in der Leiste (Zeichen statt Name, Stufe bei der Cast-Zeit), als Skillk
 Form-Karten) in Leisten-Menü, Vorrat und beim Ziehen, und beim Stufenaufstieg. Fehlt noch:
 Ultimate Morgengrauen. Glut kam in 4 Farben – orange genommen.
 
+**Angriffs-Effekte weg (16.12., Max):** Die bunten Bilder der Angriffe sind gestrichen (Hiebbogen `slash_effect.gd`
+gelöscht, Strahlen/Wellen der Formen, Sprung-Strahlen der Kette). Was bleibt: die aufglühenden Waben, die Bewegung des
+Helden und die fallende Salve (Ferner Kreis/Streuregen). Glocke, Saat usw. behalten ihre eigenen Wellen.
+
 **Waben im Boden, Hieb deckt sie auf (16.12.)** (Max: Waben „mehr ins Gelände einfügen … feiner … der Schlag deckt die
 Hexagons kurz auf“; Probe look/hieb_waben/, Max: „Jo nice“). Beim Ausholen nur feine glühende Umrisse (heller mit dem
 Laden). Beim Auslösen glüht jede Wabe auf, wenn der Hieb über sie fährt, und kühlt in 0,45 s ab: Fächer/Halbmond/Querriegel
