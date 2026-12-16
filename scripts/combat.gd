@@ -70,14 +70,13 @@ func skill_range(id: String) -> float:
 		return _base_range(id)
 	var H := Hex.height()
 	match f:
-		"line": return maxf(_base_range(id), 2.0 * H) + 0.5
-		"cone": return (2 + _bonus_cells(id)) * H + 0.5
-		"ring": return H * 1.5 + 0.5
-		"star", "outer", "trail": return H * 2.5 + 0.5
-		"wall": return H * 1.6 + 0.5
+		"trail": return H * 2.5 + 0.5
 		"chain": return maxf(_base_range(id), Config.bow_range + player.range_bonus())
-		"roll": return H * 4.0 + 0.5
-	return Config.form_far_range + _bonus_cells(id) * H + player.range_bonus()   # ferner Kreis
+		"far": return Config.form_far_range + _bonus_cells(id) * H + player.range_bonus()
+	var reach := 0
+	for c in FormPatterns.CELLS[f][player.skill_bar.form_level(f) - 1]:
+		reach = maxi(reach, _hex_steps(c[0], c[1]))
+	return reach * H + 0.5
 
 
 ## Reichweite in der Grundform (wie vor den Formen).
@@ -230,10 +229,8 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 		ctx.merge(tctx)
 		Sfx.play("swing" if id in ["sickle", "bell", "rift", "purge"] else "shoot")
 		var f := form(id)
-		if player.skill_bar.boosted_forms.has(f):
-			rep_mult *= 1.0 + Config.form_boost   # in der Kampfschule verstärkt
 		if f != SkillData.base_form(id):
-			_form_strike(id, f, rep_mult * SkillData.FORMS[f][1], ctx)
+			_form_strike(id, f, rep_mult, ctx)
 			continue
 		match id:
 			"sickle": _sickle(rep_mult, ctx)
@@ -677,7 +674,7 @@ func _scream(mult: float, ctx: Dictionary) -> void:
 # --- Reichweiten-Formen (56. Chat, Wunsch Max) ------------------------------------------------
 ## Jeder Angriff hat eine Form (SkillData.SKILL_FORMS): sie bestimmt, welche 2-m-Waben er trifft. Die Grundform läuft
 ## über die alte Skill-Funktion (wie bisher), jede andere Form über _form_strike: alle Gegner in den Waben, mit der
-## Wirkung des Skills (_form_effect) und dem Schaden der Form (SkillData.FORMS).
+## Wirkung des Skills (_form_effect). 16.12.: jede Wabe trägt ihre Schadensfarbe (FormPatterns, SkillData.TIER_DAMAGE).
 
 func form(id: String) -> String:
 	return player.skill_bar.form_of(id)
@@ -703,12 +700,12 @@ func _physics_process(_dt: float) -> void:
 
 
 ## Form „Sprungkette“: erster Gegner in Reichweite, dann je der nächste noch nicht getroffene in Sprungweite.
-func _chain_targets(id: String) -> Array:
+func _chain_targets(id: String, n: int) -> Array:
 	var first := nearest_enemy(skill_range(id))
 	if first == null:
 		return []
 	var out := [first]
-	for i in Config.chain_jumps - 1:
+	for i in n - 1:
 		var best: Node3D = null
 		for e in enemies():
 			var d := _flat_dist(e.global_position, out[-1].global_position)
@@ -734,48 +731,30 @@ func form_area(id: String) -> Dictionary:
 	var a := rad_to_deg(atan2(to.z, to.x))
 	a = deg_to_rad(roundf((a - 30.0) / 60.0) * 60.0 + 30.0)   # auf eine der sechs Wabenseiten
 	var dir := Vector3(cos(a), 0, sin(a))
+	if not base:
+		return _pattern_area(id, f, h0, dir)
 	var center := h0
 	var rings := 1
 	match f:
 		"line":
 			# Grundform mit einem Ziel (Pfeil, Glut, Lanze …): Linie bis zum Ziel, sonst ganze Länge
 			var reach := _base_range(id)
-			if base and target and not id in ["rift", "seeds"]:
+			if target and not id in ["rift", "seeds"]:
 				reach = to.length()
 			elif id == "seeds":
 				reach = 4.6
-			rings = maxi(2 if not base else 1, roundi(reach / H))
+			rings = maxi(1, roundi(reach / H))
 		"cone":
-			rings = (maxi(1, roundi(_base_range(id) / H)) if base else 2) + (0 if base else bonus)
+			rings = maxi(1, roundi(_base_range(id) / H))
 		"ring":
-			rings = maxi(1, roundi(_base_range(id) / H)) if base else 1 + mini(bonus, 1)
+			rings = maxi(1, roundi(_base_range(id) / H))
 		"far":
 			var c = _far_center(id)
 			if c == null:
 				return {"cells": [], "center": h0, "dir": dir, "rings": 0}
 			center = c
-		"star", "outer", "wall":
-			rings = 2
-		"trail":
-			var cs := []
-			for t in _trail:
-				if not cs.any(func(x): return _flat_dist(x, t[1]) < 0.1):
-					cs.append(t[1])
-			return {"cells": cs, "center": h0, "dir": dir, "rings": 1}
-		"chain":
-			var ts := _chain_targets(id)
-			return {"cells": ts.map(func(e): return Hex.center(e.global_position)), "center": h0 if ts.is_empty()
-					else Hex.center(ts[0].global_position), "dir": dir, "rings": 0, "targets": ts}
-		"roll":
-			var cs := []
-			for k in range(1, 4):
-				var m: Vector3 = h0 + dir * H * k
-				for c in Hex.centers_in(m.x - H, m.z - H, m.x + H, m.z + H):
-					if _flat_dist(c, m) <= H + 0.1 and not cs.any(func(x): return _flat_dist(x, c) < 0.1):
-						cs.append(c)
-			return {"cells": cs, "center": h0 + dir * H * 3, "dir": dir, "rings": 1}
 	var lim := rings * H + 0.1
-	if base and f in ["cone", "ring"]:
+	if f in ["cone", "ring"]:
 		lim = _base_range(id) - 0.2   # Grundform: so weit, wie der Skill wirklich reicht
 	var cells := []
 	var ext := lim + 0.5
@@ -790,24 +769,52 @@ func form_area(id: String) -> Dictionary:
 			"cone":
 				if d > 0.1 and d <= lim and dir.angle_to(off) <= deg_to_rad(60.5):
 					cells.append(c)
-			"star":   # auf einem der 6 Strahlen
-				for k in 6:
-					var a6 := dir.rotated(Vector3.UP, deg_to_rad(60.0 * k))
-					var al := off.dot(a6)
-					if d <= lim and al > 0.1 and (off - a6 * al).length() < 0.3:
-						cells.append(c)
-						break
-			"outer":
-				if d > H * 1.2 and d <= lim:
-					cells.append(c)
-			"wall":   # die Reihe quer vor dem Helden
-				var along := off.dot(dir)
-				if along > H * 0.4 and along < H * 1.1 and (off - dir * along).length() < H * 1.8:
-					cells.append(c)
 			_:
 				if d <= lim:
 					cells.append(c)
 	return {"cells": cells, "center": center, "dir": dir, "rings": rings}
+
+
+## Waben einer gewählten Form (nicht der Grundform) auf ihrer Stufe, mit Schadensfarbe je Wabe ("tiers", 1–4).
+## Muster aus FormPatterns: (q, r) mit (0, -1) = vorn, (1, -1) = vorn rechts.
+func _pattern_area(id: String, f: String, h0: Vector3, dir: Vector3) -> Dictionary:
+	var st: int = player.skill_bar.form_level(f)
+	var pat: Array = FormPatterns.CELLS[f][st - 1]
+	var tiers := pat.map(func(p): return p[2])
+	var H := Hex.height()
+	var origin := h0
+	var mid := Vector2i.ZERO
+	match f:
+		"trail":   # die zuletzt betretenen Waben, die neueste zuerst
+			var cs := []
+			for i in range(_trail.size() - 1, -1, -1):
+				if cs.size() < pat.size() and not cs.any(func(x): return _flat_dist(x, _trail[i][1]) < 0.1):
+					cs.append(_trail[i][1])
+			return {"cells": cs, "tiers": tiers.slice(0, cs.size()), "center": h0, "dir": dir, "rings": 1}
+		"chain":
+			var ts := _chain_targets(id, pat.size())
+			return {"cells": ts.map(func(e): return Hex.center(e.global_position)), "tiers": tiers.slice(0, ts.size()),
+					"center": h0 if ts.is_empty() else Hex.center(ts[0].global_position), "dir": dir, "rings": 0, "targets": ts}
+		"far":
+			var c = _far_center(id)
+			if c == null:
+				return {"cells": [], "tiers": [], "center": h0, "dir": dir, "rings": 0}
+			origin = c
+			mid = Vector2i(FormPatterns.FAR_MID[st - 1][0], FormPatterns.FAR_MID[st - 1][1])
+	var side := dir.rotated(Vector3.UP, deg_to_rad(-60.0))
+	var cells := []
+	var rings := 0
+	for p in pat:
+		var q: int = p[0] - mid.x
+		var r: int = p[1] - mid.y
+		cells.append(Hex.center(origin + (dir * (-r - q) + side * q) * H))
+		rings = maxi(rings, _hex_steps(q, r))
+	return {"cells": cells, "tiers": tiers, "center": origin, "dir": dir, "rings": rings}
+
+
+## Schritte von Wabe (0, 0) bis (q, r).
+static func _hex_steps(q: int, r: int) -> int:
+	return (absi(q) + absi(r) + absi(q + r)) / 2
 
 
 ## Ferner Kreis: Mitte auf dem Gegner in Reichweite, um den die meisten anderen stehen (bei Gleichstand der nächste).
@@ -826,15 +833,16 @@ func _far_center(id: String) -> Variant:
 	return Hex.center(best.global_position) if best else null
 
 
-## Gegner, die in einer der Waben stehen (große ragen hinein).
-func _in_cells(cells: Array, need_sight: bool) -> Array:
-	var out := []
+## Gegner, die in einer der Waben stehen (große ragen hinein): {Gegner: stärkste Schadensfarbe seiner Waben}.
+func _in_cells(cells: Array, tiers: Array, need_sight: bool) -> Dictionary:
+	var out := {}
 	for e in enemies():
-		for c in cells:
-			if _flat_dist(e.global_position, c) <= Hex.height() * 0.5 + e.hit_radius * 0.5:
-				if not need_sight or has_line_of_sight(e):
-					out.append(e)
-				break
+		var t := 0
+		for i in cells.size():
+			if _flat_dist(e.global_position, cells[i]) <= Hex.height() * 0.5 + e.hit_radius * 0.5:
+				t = maxi(t, tiers[i])
+		if t > 0 and (not need_sight or has_line_of_sight(e)):
+			out[e] = t
 	return out
 
 
@@ -878,51 +886,61 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary) -> void:
 			spots.shuffle()
 			_plant(spots.slice(0, 6 if f == "ring" else 4), Config.seeds_damage * mult, Config.seeds_radius)
 			return
+	var tiers: Array = area["tiers"]
+	var dmg := _form_damage(id) * mult
 	var origin: Vector3 = center if f == "far" else player.global_position
-	if f == "chain":   # von Gegner zu Gegner, jeder Sprung schwächer
+	if f == "chain":   # von Gegner zu Gegner, jeder Sprung in seiner Farbe
 		var from: Vector3 = player.global_position
-		var m := mult
-		for e in area["targets"]:
+		for i in area["targets"].size():
+			var e: Node3D = area["targets"][i]
 			if not is_instance_valid(e) or not e.is_alive():
 				continue
 			var to: Vector3 = e.global_position - from
 			to.y = 0.0
 			_beam(from, to.normalized(), to.length(), Color(col.lightened(0.4), 0.85), 0.25)
-			hit(e, _form_damage(id) * m, ctx)
+			hit(e, dmg * SkillData.TIER_DAMAGE[tiers[i]], ctx)
 			if is_instance_valid(e) and e.is_alive():
 				_form_effect(id, e, from)
 			from = e.global_position
-			m *= Config.chain_falloff
 			await get_tree().create_timer(0.12).timeout
 		return
 	if f == "roll":   # der Kreis rollt Wabe für Wabe nach vorn, jeder Gegner wird einmal getroffen
 		var done := []
-		for k in range(1, 4):
-			var m: Vector3 = Hex.center(player.global_position) + area["dir"] * H * k
+		var h0 := Hex.center(player.global_position)
+		for k in range(1, area["rings"]):
+			var m: Vector3 = h0 + area["dir"] * H * k
 			var fx := MeshInstance3D.new()
 			fx.set_script(WaveScript)
 			player.get_parent().add_child(fx)
 			fx.global_position = m + Vector3(0, 0.3, 0)
 			fx.setup(H * 1.4, true)
-			var disc := cells.filter(func(c): return _flat_dist(c, m) <= H + 0.1)
-			for e in _in_cells(disc, false):
+			var near := range(cells.size()).filter(func(i): return _flat_dist(cells[i], m) <= H + 0.1)
+			var hits := _in_cells(near.map(func(i): return cells[i]), near.map(func(i): return tiers[i]), false)
+			for e in hits:
 				if not done.has(e):
 					done.append(e)
-					hit(e, _form_damage(id) * mult, ctx)
+					hit(e, dmg * SkillData.TIER_DAMAGE[hits[e]], ctx)
 					if is_instance_valid(e) and e.is_alive():
 						_form_effect(id, e, m - area["dir"] * H)
-			await get_tree().create_timer(0.25).timeout
+			await get_tree().create_timer(0.2).timeout
 			if not is_instance_valid(player) or not player.is_alive():
 				return
 		return
-	if f == "far":
+	if f == "charge":   # erst vorstürmen, dann der Aufprall
+		await get_tree().create_timer(player.charge(area["dir"], (area["rings"] - 2) * H) + 0.02).timeout
+		if not is_instance_valid(player) or not player.is_alive():
+			return
+		area["center"] = player.global_position
+		origin = player.global_position
+	if f in ["far", "rain"]:
 		_rain(cells, col)   # Salve: fällt vom Himmel, trifft beim Aufschlag
 		await get_tree().create_timer(0.35).timeout
 		if not is_instance_valid(player) or not player.is_alive():
 			return
 	_form_fx(f, area, col)
-	for e in _in_cells(cells, f in ["line", "cone", "ring", "star", "wall"]):
-		hit(e, _form_damage(id) * mult, ctx)
+	var hits := _in_cells(cells, tiers, f in ["line", "cone", "ring", "star", "wall", "trident", "crescent", "ripple"])
+	for e in hits:
+		hit(e, dmg * SkillData.TIER_DAMAGE[hits[e]], ctx)
 		if is_instance_valid(e) and e.is_alive():
 			_form_effect(id, e, origin)
 			if f == "wall":
@@ -955,7 +973,7 @@ func _form_effect(id: String, e: Node3D, origin: Vector3) -> void:
 				e.stagger(2.0)
 
 
-## Bild der Form: Strahl (Linie), Hieb (Fächer), Welle (Kreis um dich / ferner Kreis).
+## Bild der Form: Strahl (Linie, Stern, Dreizack), Hieb (Fächer, Querriegel, Halbmond), sonst eine Welle.
 func _form_fx(f: String, area: Dictionary, col: Color) -> void:
 	var H := Hex.height()
 	var rings: int = area["rings"]
@@ -963,8 +981,8 @@ func _form_fx(f: String, area: Dictionary, col: Color) -> void:
 	match f:
 		"line":
 			_beam(Hex.center(player.global_position), dir, rings * H + 0.6, Color(col.lightened(0.3), 0.8), 0.7)
-		"star":
-			for k in 6:
+		"star", "trident":
+			for k in ([0, 1, 2, 3, 4, 5] if f == "star" else [0, 1, -1]):
 				_beam(Hex.center(player.global_position), dir.rotated(Vector3.UP, deg_to_rad(60.0 * k)), rings * H + 0.6,
 						Color(col.lightened(0.3), 0.8), 0.5)
 		"trail":
@@ -974,10 +992,10 @@ func _form_fx(f: String, area: Dictionary, col: Color) -> void:
 				player.get_parent().add_child(fx)
 				fx.global_position = c + Vector3(0, 0.3, 0)
 				fx.setup(H * 0.6, true)
-		"cone", "wall":
+		"cone", "wall", "crescent":
 			var fx := MeshInstance3D.new()
 			fx.set_script(SlashScript)
-			fx.setup(rings * H + 0.6 if f == "cone" else H * 1.6, 120.0 if f == "cone" else 170.0, true)
+			fx.setup(H * 1.6 if f == "wall" else rings * H + 0.6, 170.0 if f == "wall" else 120.0, true)
 			player.get_parent().add_child(fx)
 			fx.global_position = player.global_position + Vector3(0, 0.7, 0)
 			fx.rotation.y = atan2(dir.x, dir.z)

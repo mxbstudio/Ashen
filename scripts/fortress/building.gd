@@ -873,8 +873,8 @@ func description(l := 1) -> String:
 				stall_room(l), Config.wool_per_sheep]
 		"church": return "Stimmung +%d für alle, Trauer vergeht doppelt so schnell; bewahrt Reliquien auf (je Reliquie: Wahnsinn −%d jeden Morgen, Stimmung +%d)" % [
 				int(Config.church_mood + 2.0 * (l - 1)), int(Config.relic_madness), int(Config.relic_mood)]
-		"school": return "Neue Reichweiten-Formen für deine Angriffe kaufen (%d Formen) und Formen verstärken" % \
-				SkillData.FORMS.values().filter(func(v): return v.size() > 3 and v[3] <= l).size()
+		"school": return "Neue Reichweiten-Formen für deine Angriffe kaufen (%d Formen) und Formen auf Stufe II/III heben" % \
+				SkillData.FORMS.values().filter(func(v): return v[2] > 0 and v[2] <= l).size()
 		"mine": return "%s, je 1 Eisenerz alle %d s (aus dem Fels unter der Mauer)" % [_places(l), int(Config.mine_seconds)]
 		"house": return "%d Häuser im Kreis um einen Brunnen, je %d Bewohner%s" % [house_count(l), Config.hut_places,
 				" – Fachwerk: schöner wohnen (Stimmung +%d)" % int(Config.timber_mood) if l >= Config.house_fine_level else ""]

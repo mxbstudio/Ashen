@@ -726,6 +726,16 @@ func lunge(e: Node3D, max_dist: float, back := false) -> float:
 	return _dash_time
 
 
+## Form „Ansturm“ (16.12.): dist m nach vorn stürmen, mit der Dash-Bewegung. Gibt zurück, wie lange es dauert.
+func charge(dir: Vector3, dist: float) -> float:
+	if on_tower or _dash_time > 0.0 or dist <= 0.05:
+		return 0.0
+	facing = dir
+	_dash_dir = dir
+	_dash_time = dist / Config.dash_speed
+	return _dash_time
+
+
 func try_dash() -> void:
 	if on_tower:
 		return   # auf dem Turm kein Dash

@@ -171,22 +171,26 @@ const TRANSITIONS := {"NN": "Nachsetzen", "NF": "Absprung", "NR": "Weiter Schwun
 static func kind(id: String, form := "") -> String:
 	if is_support(id):
 		return "S"
-	return FORMS[form][2] if form != "" and form != base_form(id) else KIND.get(id, "")
+	return FORMS[form][1] if form != "" and form != base_form(id) else KIND.get(id, "")
 
 
 ## Reichweiten-Formen (56. Chat, Wunsch Max): die Form sagt, WO ein Angriff trifft, der Skill, WAS passiert.
-## Angezeigt in den 2-m-Waben am Boden. [Name, Schaden (nur wenn nicht Grundform), Art für die Kette]
-## Ab „star“ (Kampfschule, Wunsch Max): kauft man in der Kampfschule, die 4. Zahl ist deren nötige Stufe. Gekauft steht
-## eine Form jedem Angriff zur Wahl (forms_for).
-const FORMS := {"line": ["Linie", 1.0, "F"], "cone": ["Fächer", 0.8, "N"], "ring": ["Kreis um dich", 0.7, "R"],
-		"far": ["Ferner Kreis", 0.6, "F"],
-		"star": ["Stern", 0.75, "R", 1], "outer": ["Außenring", 0.85, "R", 1], "wall": ["Querriegel", 0.7, "N", 2],
-		"trail": ["Spur", 0.6, "N", 2], "chain": ["Sprungkette", 0.65, "F", 3], "roll": ["Wandernder Kreis", 0.55, "F", 3]}
-const FORM_DESC := {"line": "gerade nach vorn", "cone": "Bogen vor dir, 2 Ringe", "ring": "alle Waben um dich",
-		"far": "Salve auf die dichteste Gruppe",
-		"star": "6 Strahlen à 2 Waben um dich", "outer": "nur der zweite Ring – trifft auf Abstand",
-		"wall": "5 Waben quer vor dir, stößt zurück", "trail": "die Waben, über die du in 3 s gelaufen bist",
-		"chain": "springt von Gegner zu Gegner, 3 Treffer", "roll": "ein Kreis rollt 3 Waben weit nach vorn"}
+## Angezeigt in den 2-m-Waben am Boden. [Name, Art für die Kette, nötige Stufe der Kampfschule (0 = Grundformen)]
+## 16.12. (Max): jede Wabe hat eine Schadensfarbe, jede Form drei Stufen (Waben in FormPatterns, Kampfschule hebt sie).
+const FORMS := {"line": ["Linie", "F", 0], "cone": ["Fächer", "N", 0], "ring": ["Nova", "R", 0], "far": ["Ferner Kreis", "F", 0],
+		"star": ["Stern", "R", 1], "outer": ["Außenring", "R", 1], "trident": ["Dreizack", "F", 1],
+		"wall": ["Querriegel", "N", 2], "trail": ["Spur", "N", 2], "crescent": ["Halbmond", "N", 2], "ripple": ["Wellen", "R", 2],
+		"chain": ["Sprungkette", "F", 3], "roll": ["Wandernder Kreis", "F", 3], "rain": ["Streuregen", "F", 3],
+		"charge": ["Ansturm", "N", 3]}
+const FORM_DESC := {"line": "gerade nach vorn", "cone": "Bogen vor dir", "ring": "alle Waben um dich",
+		"far": "Einschlag auf die dichteste Gruppe", "star": "6 Strahlen um dich", "outer": "nur auf Abstand",
+		"trident": "drei Linien nach vorn", "wall": "Wand quer vor dir, stößt zurück",
+		"trail": "die Waben, über die du gelaufen bist", "crescent": "Sichelbogen, der Platz vor dir bleibt frei",
+		"ripple": "Nova, die nachhallt", "chain": "springt von Gegner zu Gegner", "roll": "ein Kreis rollt nach vorn",
+		"rain": "Einschläge verstreut vor dir", "charge": "vorstürmen, am Ende Aufprall"}
+## Schadensfarben der Waben (Max: Gelb, Orange, Rot, Lila) und ihr Anteil am Schaden des Skills.
+const TIER_COLORS := [Color(0, 0, 0, 0), Color(0.91, 0.71, 0.09), Color(0.88, 0.34, 0.04), Color(0.7, 0.12, 0.09), Color(0.54, 0.23, 0.77)]
+const TIER_DAMAGE := [0.0, 0.25, 0.5, 0.75, 1.0]
 ## Formen je Angriff, die erste ist die Grundform (wirkt wie bisher). Die anderen ab Skill-Stufe 2.
 const SKILL_FORMS := {"sickle": ["cone", "ring", "line"], "scythe": ["cone", "ring"], "rift": ["line", "far", "ring"],
 		"bow": ["line", "cone", "ring", "far"], "ember": ["line", "cone", "far"], "lance": ["line", "ring", "far"],

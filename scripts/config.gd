@@ -598,13 +598,10 @@ var bow_damage := 9.0
 var bow_range := 14.0              # m
 var form_far_range := 10.0         # m so weit zielt der „Ferne Kreis“ (56. Chat, Reichweiten-Formen)
 # Kampfschule (59. Chat, Wunsch Max): weitere Formen kaufen und Formen verstärken – nur Ware, kein Gold
-var form_boost := 0.2              # verstärkte Form: so viel mehr Schaden
 var school_form_cost := {"eisen": 3, "bretter": 6}    # neue Form kaufen
-var school_boost_cost := {"eisen": 4, "stein": 6}     # Form verstärken (einmal je Form)
+var school_boost_cost := {"eisen": 4, "stein": 6}     # Form auf Stufe II heben (Stufe III: doppelt)
 var trail_time := 3.0              # Spur: Waben der letzten so vielen s
-var chain_jumps := 3               # Sprungkette: so viele Treffer
 var chain_reach := 4.5             # m so weit springt sie zum nächsten Gegner
-var chain_falloff := 0.8           # je Sprung so viel vom Schaden
 var wall_knockback := 10.0         # Querriegel stößt zurück
 # Händler (59. Chat, Wunsch Max): Ware gegen Ware, kommt morgens an den Lagerplatz, geht zum Feierabend
 var trader_first_day := 3          # erster Besuch an diesem Tag

@@ -442,33 +442,61 @@ func _techs() -> void:
 
 # --- Kampfschule (59. Chat) --------------------------------------------------------------------------------------
 
-## Neue Reichweiten-Formen kaufen (je Stufe zwei mehr) und Formen verstärken – bezahlt mit Ware aus dem Lager.
+## Neue Reichweiten-Formen kaufen und Formen auf Stufe II/III heben (16.12.) – bezahlt mit Ware aus dem Lager.
+## Jede Form steht als Karte daneben (Waben in Schadensfarben).
 func _school() -> void:
 	var bar: Node = player.skill_bar
 	_box.add_child(_section("Formen lernen"))
-	_box.add_child(_text("Eine gelernte Form kann jeder Angriff ab Skill-Stufe 2 nutzen (Leisten-Menü, Knopf unter dem Feld).",
-			17, Color(1, 1, 1, 0.5)))
+	_box.add_child(_text("Eine gelernte Form kann jeder Angriff ab Skill-Stufe 2 nutzen (Leisten-Menü, Karte unter dem Feld). " +
+			"Waben: Gelb 25 %, Orange 50 %, Rot 75 %, Lila 100 % Schaden.", 17, Color(1, 1, 1, 0.5)))
 	for f in SkillData.FORMS:
 		var v: Array = SkillData.FORMS[f]
-		if v.size() < 4:
+		if v[2] == 0:
 			continue
-		var head := "%s (%d %%): %s" % [v[0], roundi(v[1] * 100), SkillData.FORM_DESC[f]]
+		var head := "%s: %s" % [v[0], SkillData.FORM_DESC[f]]
+		var row := _card_row(f, 1)
 		if bar.bought_forms.has(f):
-			_box.add_child(_text("✓ " + head, 20, Color(0.62, 0.9, 0.62)))
-		elif v[3] > b.level:
-			_box.add_child(_text("%s – ab Stufe %d" % [head, v[3]], 19, Color(1, 1, 1, 0.4)))
+			_in_row(row, _text("✓ " + head, 20, Color(0.62, 0.9, 0.62)))
+		elif v[2] > b.level:
+			_in_row(row, _text("%s – ab Stufe %d" % [head, v[2]], 19, Color(1, 1, 1, 0.4)))
 		else:
-			_buy(head, Config.school_form_cost, func(): bar.bought_forms.append(f))
-	_box.add_child(_section("Formen verstärken (+%d %% Schaden)" % roundi(Config.form_boost * 100)))
+			_buy(head, Config.school_form_cost, func(): bar.bought_forms.append(f), row)
+	_box.add_child(_section("Formen heben (Stufe II und III)"))
 	for f in ["line", "cone", "ring", "far"] + bar.bought_forms:
-		if bar.boosted_forms.has(f):
-			_box.add_child(_text("✓ %s verstärkt" % SkillData.form_name(f), 20, Color(0.62, 0.9, 0.62)))
+		var lv: int = bar.form_level(f)
+		var row := _card_row(f, mini(lv + 1, 3))
+		if lv >= 3:
+			_in_row(row, _text("✓ %s III" % SkillData.form_name(f), 20, Color(0.62, 0.9, 0.62)))
+		elif lv == 2 and b.level < 2:
+			_in_row(row, _text("%s III – ab Stufe 2 der Kampfschule" % SkillData.form_name(f), 19, Color(1, 1, 1, 0.4)))
 		else:
-			_buy("%s verstärken" % SkillData.form_name(f), Config.school_boost_cost, func(): bar.boosted_forms.append(f))
+			var cost := {}
+			for g in Config.school_boost_cost:
+				cost[g] = Config.school_boost_cost[g] * lv
+			_buy("%s auf Stufe %s heben" % [SkillData.form_name(f), SkillData.ROMAN[lv + 1]], cost,
+					func(): bar.form_levels[f] = lv + 1, row)
+
+
+## Zeile mit der Karte einer Form vorn; Text oder Knopf kommen dahinter.
+func _card_row(f: String, lvl: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.add_child(FormCard.make(f, lvl, Vector2(100, 140)))
+	_box.add_child(row)
+	return row
+
+
+## Text oder Knopf rechts neben der Karte: füllt den Rest der Zeile, mittig zur Karte.
+func _in_row(row: HBoxContainer, c: Control) -> void:
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if c is Label:
+		c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(c)
 
 
 ## Knopf „Text · Kosten“; zieht die Ware ab und baut neu auf.
-func _buy(text: String, cost: Dictionary, f: Callable) -> void:
+func _buy(text: String, cost: Dictionary, f: Callable, parent: HBoxContainer = null) -> void:
 	var parts := []
 	var ok := true
 	for g in cost:
@@ -484,7 +512,10 @@ func _buy(text: String, cost: Dictionary, f: Callable) -> void:
 		f.call()
 		Sfx.play("pickup")
 		_rebuild())
-	_box.add_child(btn)
+	if parent:
+		_in_row(parent, btn)
+	else:
+		_box.add_child(btn)
 
 
 # --- Festplatz, Wohnhäuser, Friedhof ----------------------------------------------------------------------------

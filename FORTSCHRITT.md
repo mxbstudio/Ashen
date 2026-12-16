@@ -1,5 +1,18 @@
 # Aschen – Fortschritt
 
+**Reichweiten mit Schadensfarben (16.12.)** (Max: Muster im Kartendesign, „Nova II ein Wabenring mehr“, „Gelb, Orange,
+Rot und Lila … um es zu balancen“; Vorschlag look/reichweiten/, Max: „direkt ins Spiel bauen“). Jede gewählte Form trifft
+Waben in 4 Farben: Gelb 25 %, Orange 50 %, Rot 75 %, Lila 100 % vom Skill-Schaden (`SkillData.TIER_DAMAGE`). Je Form 3
+Stufen, Budget je Stufe 14/26/42 Punkte (Gelb 1 … Lila 4), selbst zielende Formen −20 %, Spur/Ansturm +10–15 %.
+Muster in `scripts/form_patterns.gd`, erzeugt von `tools/formen/muster.py` (dort ändern). 15 Formen: die 10 alten
+(„Kreis um dich“ heißt jetzt Nova) + neu in der Kampfschule Dreizack (St. 1), Halbmond, Wellen (St. 2), Streuregen,
+Ansturm (St. 3; Held stürmt vor, `player.charge`). Kampfschule: „verstärken +20 %“ ersetzt durch **Form auf Stufe II/III
+heben** (II: 4 Eisen + 6 Stein, III: doppelt, ab Kampfschule Stufe 2); alte Spielstände: verstärkt = Stufe II.
+Karten (`FormCard`, aus Waben gezeichnet, kein Bild) unter jedem Feld im Leisten-Menü und in der Kampfschule. Bodenanzeige
+beim Ausholen in den Schadensfarben. Gestrichen: Schaden je Form (`FORMS`), `form_boost`, `chain_jumps`, `chain_falloff`.
+Lücken: die **Grundform** jedes Skills wirkt wie bisher (eigene Geschosse/Zweige, Skill-Farbe, Karte einfarbig orange);
+Glutsaat/Aschesturm nutzen die Farben nicht (setzen Samen bzw. den Sturm in die Waben). Lila ist auch die Wahnsinnsfarbe.
+
 **Zweiter Stall-Arbeiter sucht morgens Tiere (16.12.)** (Max: „der zweite Stall-Arbeiter immer automatisch jeden Morgen
 nach Tieren“). Bei Arbeitsbeginn zieht in jedem Stall mit 2 Arbeitern der zweite von selbst los (`fortress._morning_searches`,
 Chance dann ~99 %), zurück zur Abenddämmerung wie bisher. Nicht, wenn der Stall voll ist oder dieselbe Tierart schon gesucht
@@ -807,8 +820,8 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Beakman-Methode als Skill** (Max, 9.12.): `.claude/skills/iso-2d-in-3d-game-pipeline/SKILL.md` (gemalte Assets auf
   Proxy-Meshes, Outline, Dissolve-Tod, Input Queue, modulare Abilities, Ground-Effekte). Noch nicht umgesetzt – bei Bedarf
   als eigene Etappe mit Look-Prototyp zuerst.
-- **Reichweitenanzeige mit Waben** (Max, 55. Chat): Skills umbauen, kleine Waben (2 m je Ring) um den Helden als
-  Reichweite zeigen (das Raster gibt es drinnen und draußen schon).
+- **Kartendesign für Skills und Dorf-Ereignisse** (Max, 16.12.): Skills selbst als Karten wie die Formen; zufällige
+  Dorf-Ereignisse jeden (oder jeden 2.) Morgen als Karte. Max hat noch eine Idee zur Übersicht – erst abwarten.
 - **Jede Partie anders** (Max): zufällige Karte, klares Ziel, Fortschritt zwischen Partien (Herkünfte, „Asche“ zum
   Freischalten). Groß – zuerst Entwurf, eigener Chat. (Karte größer ist erledigt, zufällig noch nicht.)
 - **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“). 11 neue + Ultimate kamen im 20. Chat – weitere nach Entwurf.

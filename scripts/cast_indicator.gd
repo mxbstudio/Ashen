@@ -2,6 +2,7 @@
 ## Ist er voll, wird der Skill ausgelöst – der Ring "platzt" dann sichtbar auf.
 ## 56. Chat (Reichweiten-Formen): Bei Angriffen leuchten statt des Rings die 2-m-Waben auf, die der Angriff trifft
 ## (combat.form_area), und füllen sich beim Ausholen; beim Auslösen blitzen sie hell auf.
+## 16.12.: gewählte Formen zeigen je Wabe ihre Schadensfarbe (Gelb, Orange, Rot, Lila), die Grundform die Skill-Farbe.
 extends MeshInstance3D
 
 const RADIUS := 0.95
@@ -15,7 +16,9 @@ var _burst_color := Color.WHITE
 var bar: Node
 var _cells: Array = []     # Waben des Angriffs, der gerade ausholt
 var _cells_t := 0.0        # nur alle 0,1 s neu berechnen
+var _tiers: Array = []     # Schadensfarbe je Wabe (leer = Grundform)
 var _flash: Array = []     # Waben des zuletzt ausgelösten Angriffs (blitzen auf)
+var _flash_tiers: Array = []
 
 
 func _ready() -> void:
@@ -34,6 +37,7 @@ func _on_fired(id: String, _slot: int) -> void:
 	_burst = 0.25
 	_burst_color = SkillData.color(id)
 	_flash = _cells if SkillData.is_attack(id) else []
+	_flash_tiers = _tiers
 	_cells_t = 0.0
 
 
@@ -45,13 +49,16 @@ func _process(delta: float) -> void:
 		_cells_t -= delta
 		if _cells_t <= 0.0:
 			_cells_t = 0.1
-			_cells = bar.player.combat.form_area(id)["cells"]
-		var col := SkillData.color(id)
-		for c in _cells:
-			_hex(c, Color(col, 0.08 + 0.3 * bar.fraction()), Color(col, 0.75))
+			var area: Dictionary = bar.player.combat.form_area(id)
+			_cells = area["cells"]
+			_tiers = area.get("tiers", [])
+		for i in _cells.size():
+			var col := _color(i, _tiers, SkillData.color(id))
+			_hex(_cells[i], Color(col, 0.08 + 0.3 * bar.fraction()), Color(col, 0.75))
 		drew = not _cells.is_empty()
 	elif id != "":
 		_cells = []
+		_tiers = []
 		var col := SkillData.color(id)
 		# schwacher Vollkreis als Hintergrund
 		_arc(RADIUS, WIDTH * 0.5, 1.0, Color(col, 0.15))
@@ -63,10 +70,15 @@ func _process(delta: float) -> void:
 		var k := 1.0 - _burst / 0.25
 		if _flash.is_empty():
 			_arc(RADIUS + k * 0.9, WIDTH * (1.0 - k) + 0.03, 1.0, Color(_burst_color.lightened(0.4), 1.0 - k))
-		for c in _flash:
-			_hex(c, Color(_burst_color.lightened(0.5), 0.6 * (1.0 - k)), Color(_burst_color.lightened(0.5), 1.0 - k))
+		for i in _flash.size():
+			var col := _color(i, _flash_tiers, _burst_color).lightened(0.4)
+			_hex(_flash[i], Color(col, 0.6 * (1.0 - k)), Color(col, 1.0 - k))
 		drew = true
 	visible = drew
+
+
+func _color(i: int, tiers: Array, fallback: Color) -> Color:
+	return SkillData.TIER_COLORS[tiers[i]] if i < tiers.size() else fallback
 
 
 ## Zeichnet einen Ringbogen (Anteil 0..1 eines Vollkreises), beginnend oben.

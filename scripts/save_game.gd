@@ -141,7 +141,7 @@ func _collect() -> Dictionary:
 			"xp": player.xp, "level": player.level, "carry": player.carry, "goods": player.goods,
 			"fuel": player.lantern.fuel,
 			"slots": Array(bar.slots), "stash": Array(bar.stash), "levels": bar.levels,
-			"branches": bar.branches, "forms": bar.forms, "bought_forms": bar.bought_forms, "boosted_forms": bar.boosted_forms, "madness": player.madness.value, "bar_on": bar.active,
+			"branches": bar.branches, "forms": bar.forms, "bought_forms": bar.bought_forms, "form_levels": bar.form_levels, "madness": player.madness.value, "bar_on": bar.active,
 			"talismans": Array(player.talismans), "equipped": Array(player.equipped),
 			"gear": player.gear.keys(),
 			"bonus": [player.bonus_hp, player.bonus_wick],
@@ -485,7 +485,9 @@ func _apply_player(p: Dictionary) -> void:
 	bar.branches = p.get("branches", {})
 	bar.forms = p.get("forms", {})
 	bar.bought_forms = p.get("bought_forms", [])
-	bar.boosted_forms = p.get("boosted_forms", [])
+	bar.form_levels = p.get("form_levels", {})
+	for f in p.get("boosted_forms", []):   # bis 16.12.: verstärkt = jetzt Stufe II
+		bar.form_levels[f] = maxi(bar.form_levels.get(f, 1), 2)
 	bar.active = true   # die Leiste ist immer an (Knopf „Leiste an/aus“ entfernt)
 	player.madness.value = float(p.get("madness", 0.0))
 	# die „Umgekehrte Sanduhr“ ist jetzt das „Pendel“

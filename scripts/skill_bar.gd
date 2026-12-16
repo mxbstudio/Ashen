@@ -31,7 +31,7 @@ var levels := {"sickle": 1, "bow": 1}  # jeder Skill nur einmal – dafür mit S
 var branches := {}                     # gewählte Abzweigung je Skill: "a" oder "b" (ab Stufe 3)
 var forms := {}                        # 56. Chat: gewählte Reichweiten-Form je Angriff (fehlt = Grundform)
 var bought_forms := []                 # in der Kampfschule gekaufte Formen (gelten für alle Angriffe)
-var boosted_forms := []                # in der Kampfschule verstärkte Formen (+Config.form_boost Schaden)
+var form_levels := {}                  # 16.12.: Stufe je Form (fehlt = I), in der Kampfschule gehoben
 
 var round_bonus := 0.0             # Schwur: Schadensbonus für die laufende Runde
 var _oath_pending := 0.0           # Schwur: Bonus für die nächste Runde
@@ -344,6 +344,11 @@ func echo_multiplier() -> float:
 ## Reichweiten-Form eines Angriffs (56. Chat). Die anderen Formen gibt es erst ab Skill-Stufe 2.
 func form_of(id: String) -> String:
 	return forms.get(id, SkillData.base_form(id)) if level_of(id) >= 2 else SkillData.base_form(id)
+
+
+## Stufe einer Form (I–III, Kampfschule).
+func form_level(f: String) -> int:
+	return int(form_levels.get(f, 1))
 
 
 ## Nächste erlaubte Form (Knopf im Leisten-Menü).
