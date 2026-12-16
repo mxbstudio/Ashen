@@ -29,6 +29,7 @@ der vorderen Dachfläche (`building._roof_spot`). **Waren-Symbole** je Ware (`as
 CC BY 3.0 – Hinweis in `LIZENZ.txt`, eingefärbt nach `Goods`-Farbe): vor jedem Gebäude zeigen Symbol + Anzahl, was
 zum Abholen bereitliegt (`building._show_wares`, höchstens 3, Zahl orange = voll; die Textzeile „zum Abholen“ ist weg).
 **Vorratslager-Menü:** „Trage abladen“ und „Holen“ (Knopf je Ware mit Symbol, `fortress.take_out`; Holz ohne Feuerreserve).
+An Baustellen legt „Material abladen“ jetzt jede Ware aus der Trage ab, die der Bau braucht (z. B. Bretter, `player._site_loads`).
 
 **Gebäude unverwechselbar (16.12.)** (Max: „Gebäude sehen alle zu gleich aus“, Skizzen look/gebaeude_unique/).
 **Erkennungszeichen** je Gebäudebild (`leuchtstellen.gd` MARKS, gebaut in `LookProp._add_marks`), laufen immer (nur das

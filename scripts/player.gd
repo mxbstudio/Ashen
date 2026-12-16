@@ -813,30 +813,42 @@ func _build_target() -> Node3D:
 	return null
 
 
-const SITE_GOODS := {"wood": "holz", "stone": "stein"}   # Trage → Baumaterial
+const SITE_GOODS := {"holz": "wood", "stein": "stone"}   # Baumaterial, das in der Trage wie gesammelt liegt
 
 
-## So viel Material aus der Trage braucht die Baustelle noch.
+## Was aus der Trage auf diese Baustelle passt: Gut -> Menge (16.12., Max: alle Waren, z. B. auch Bretter).
+func _site_loads(b: Node3D) -> Dictionary:
+	var out := {}
+	for g in b.build_cost():
+		var have: int = carry[SITE_GOODS[g]] if SITE_GOODS.has(g) else goods.get(g, 0)
+		var n := mini(have, floori(b.site_missing(g)))
+		if n > 0:
+			out[g] = n
+	return out
+
+
 func _site_gift(b: Node3D) -> int:
-	var n := 0
-	for k in SITE_GOODS:
-		n += mini(carry[k], floori(b.site_missing(SITE_GOODS[k])))
-	return n
+	return _site_loads(b).values().reduce(func(a, n): return a + n, 0)
 
 
 ## Material aus der Trage auf die Baustelle legen (Knopf „Mitbauen“): sie wird schneller fertig.
 func _unload_at_site(b: Node3D) -> void:
+	var loads := _site_loads(b)
+	if loads.is_empty():
+		return
 	var parts := []
-	for k in SITE_GOODS:
-		var n := mini(carry[k], floori(b.site_missing(SITE_GOODS[k])))
-		if n > 0:
-			carry[k] -= n
-			b.input[SITE_GOODS[k]] = b.input.get(SITE_GOODS[k], 0.0) + n
-			parts.append("%d %s" % [n, {"wood": "Holz", "stone": "Stein"}[k]])
-	if not parts.is_empty():
-		b.update_label()
-		Sfx.play("pickup", -4.0)
-		get_tree().call_group("hud", "toast", "Auf die Baustelle gelegt: " + ", ".join(parts))
+	for g in loads:
+		if SITE_GOODS.has(g):
+			carry[SITE_GOODS[g]] -= loads[g]
+		else:
+			goods[g] -= loads[g]
+			if goods[g] <= 0:
+				goods.erase(g)
+		b.input[g] = b.input.get(g, 0.0) + loads[g]
+		parts.append("%d %s" % [loads[g], Goods.name_of(g)])
+	b.update_label()
+	Sfx.play("pickup", -4.0)
+	get_tree().call_group("hud", "toast", "Auf die Baustelle gelegt: " + ", ".join(parts))
 
 
 func _gather_target() -> Array:
