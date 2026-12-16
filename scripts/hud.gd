@@ -409,19 +409,27 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 			draw_style_box(UiStyle.box(Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.25)), r)
 		if flash > 0.0:
 			draw_circle(c, rad * 0.7, Color(1, 1, 1, 0.6 * flash))
-		var label := SkillData.short_with_level(id, bar.level_of(id)) if id != "" else "leer"
-		var fs := 26 if slot_w >= 125.0 else 22
-		var ts := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
-		while ts.x > rad * 1.3 and fs > 14:   # lange Namen (z. B. „Bekehren II“) kleiner schreiben
-			fs -= 2
-			ts = font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
-		draw_string(font, r.position + Vector2((slot_w - ts.x) / 2.0, slot_h / 2.0 + 4),
-				label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
-				Color(1, 1, 1, 0.9 if id != "" else 0.35))
+		var tex := SkillData.icon(id, bar.branches.get(id, "")) if id != "" else null
+		if tex:   # 16.12.: Max' Zeichen statt Name, Stufe unten bei der Cast-Zeit
+			var s := rad * 1.05
+			draw_texture_rect(tex, Rect2(c - Vector2(s, s) * 0.5 - Vector2(0, rad * 0.12), Vector2(s, s)), false,
+					SkillData.icon_tint(id) if lit or not running else SkillData.icon_tint(id).darkened(0.3))
+		if not tex:
+			var label := SkillData.short_with_level(id, bar.level_of(id)) if id != "" else "leer"
+			var fs := 26 if slot_w >= 125.0 else 22
+			var ts := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
+			while ts.x > rad * 1.3 and fs > 14:   # lange Namen (z. B. „Bekehren II“) kleiner schreiben
+				fs -= 2
+				ts = font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
+			draw_string(font, r.position + Vector2((slot_w - ts.x) / 2.0, slot_h / 2.0 + 4),
+					label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+					Color(1, 1, 1, 0.9 if id != "" else 0.35))
 		if id != "":
 			var ct := "%.1fs" % SkillData.cast_time(id)
 			if SkillData.is_aura(id):
 				ct = "Aura"
+			if tex and bar.level_of(id) > 1:   # Stufe steht mit dem Zeichen unten statt im Namen
+				ct = SkillData.ROMAN[bar.level_of(id)] + " · " + ct
 			var cs := font.get_string_size(ct, HORIZONTAL_ALIGNMENT_CENTER, -1, 18)
 			draw_string(font, r.position + Vector2((slot_w - cs.x) / 2.0, slot_h - 14), ct,
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.5))

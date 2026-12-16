@@ -82,11 +82,7 @@ func _rebuild() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	for i in bar.slots.size():
 		var id: String = bar.slots[i]
-		var text := SkillData.short_with_level(id, bar.level_of(id)) if id != "" else "leer"
-		var br := SkillData.branch_name(id, bar.branches.get(id, ""))
-		if br != "":
-			text += "\n" + br
-		var b := UiStyle.button("%d\n%s" % [i + 1, text], SkillData.color(id), 22, Vector2(0, 150))
+		var b := _card_button(id, Vector2(0, 200), str(i + 1))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if i == _selected:
 			b.add_theme_stylebox_override("normal", UiStyle.box(Color(1, 0.8, 0.4, 0.5), Color.WHITE, 5))
@@ -123,7 +119,7 @@ func _rebuild() -> void:
 	stash_box.mouse_filter = Control.MOUSE_FILTER_PASS
 	stash_panel.add_child(stash_box)
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	grid.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -131,7 +127,7 @@ func _rebuild() -> void:
 		stash_box.add_child(UiStyle.label("(leer – neue Skills gibt es beim Stufenaufstieg)", 22, Color(1, 1, 1, 0.4)))
 	for j in bar.stash.size():
 		var sid: String = bar.stash[j]
-		var sb := UiStyle.button(SkillData.short_with_level(sid, bar.level_of(sid)), SkillData.color(sid), 26, Vector2(200, 90))
+		var sb := _card_button(sid, Vector2(130, 180))
 		sb.pressed.connect(_on_stash.bind(j))
 		sb.set_meta("draggable", true)
 		sb.set_drag_forwarding(_drag.bind("stash", j), _can_drop.bind("stash", j), _drop.bind("stash", j))
@@ -234,17 +230,27 @@ func _on_talisman(id: String) -> void:
 
 # --- Ziehen und Ablegen -------------------------------------------------------------
 
+## Knopf mit Skillkarte (16.12.) für Feld und Vorrat.
+func _card_button(id: String, min_size: Vector2, top := "") -> Button:
+	var bar: Node = player.skill_bar
+	var b := UiStyle.button("", SkillData.color(id), 18, min_size)
+	var card := SkillCard.make(id, bar.level_of(id), bar.branches.get(id, ""), Vector2.ZERO, top)
+	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	b.add_child(card)
+	return b
+
+
 ## Ziehen beginnt: Feld („slot“) oder Vorrat („stash“). Leere Felder lassen sich nicht ziehen.
 func _drag(_at: Vector2, from: String, i: int) -> Variant:
 	var bar: Node = player.skill_bar
 	var id: String = bar.slots[i] if from == "slot" else bar.stash[i]
 	if id == "":
 		return null
-	var preview := UiStyle.button(SkillData.short_with_level(id, bar.level_of(id)), SkillData.color(id), 26, Vector2(180, 90))
+	var preview := SkillCard.make(id, bar.level_of(id), bar.branches.get(id, ""), Vector2(130, 182))
 	preview.modulate.a = 0.85
 	var holder := Control.new()
 	holder.add_child(preview)
-	preview.position = -Vector2(90, 45)   # Vorschau unter dem Finger
+	preview.position = -Vector2(65, 91)   # Vorschau unter dem Finger
 	set_drag_preview(holder)
 	return {"from": from, "i": i}
 

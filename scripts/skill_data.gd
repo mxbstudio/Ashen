@@ -340,3 +340,22 @@ static func upgrade_text(id: String) -> String:
 		"torchbearer": return "+2 s, Kreis größer"
 		"laststand": return "+3 s Wachzeit"
 	return ""
+
+
+## Zeichen je Skill (16.12., Max' Midjourney-Bilder, ausgeschnitten mit tools/ui/skill_zeichen.py): weiße Maske,
+## getönt nach Skillart wie in Max' Bildern. Mit Abzweigung („a“/„b“) deren Zeichen. null, wenn es keins gibt.
+const ICON_TINT := {ATTACK: Color(1.0, 0.55, 0.15), MODIFIER: Color(0.35, 0.85, 1.0), AURA: Color(1.0, 0.85, 0.25),
+		SUPPORT: Color(0.45, 0.95, 0.4)}
+static var _icons := {}
+
+
+static func icon(id: String, branch := "") -> Texture2D:
+	var key := id + ("_" + branch if branch != "" else "")
+	if not _icons.has(key):
+		var path := "res://assets/ui/skills/%s.png" % key
+		_icons[key] = load(path) if ResourceLoader.exists(path) else (icon(id) if branch != "" else null)
+	return _icons[key]
+
+
+static func icon_tint(id: String) -> Color:
+	return ICON_TINT.get(DEFS[id]["type"], Color.WHITE) if DEFS.has(id) else Color.WHITE

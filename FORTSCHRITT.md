@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Skill-Zeichen (16.12.)** Max' 33 Midjourney-Bilder (je Skill links Grund, Mitte Abzweigung A, rechts B), zugeordnet
+und ausgeschnitten mit `tools/ui/skill_zeichen.py` (farbig = Zeichen, Staub weg, weiße Maske 160 px) nach
+`assets/ui/skills/<id>[_a|_b].png`; Quellbilder im Projektordner look/skillkarten/bilder/. Getönt nach Skillart wie in
+Max' Bildern (`SkillData.ICON_TINT`: Angriff orange, Modifikator cyan, Aura gelb, Segen grün), nach gewählter Abzweigung.
+Zu sehen in der Leiste (Zeichen statt Name, Stufe bei der Cast-Zeit), als Skillkarte (`ui/skill_card.gd`, Stil der
+Form-Karten) in Leisten-Menü, Vorrat und beim Ziehen, und beim Stufenaufstieg. Fehlen noch: Sichelhieb (zeigt den Namen),
+Ultimate Morgengrauen. Glut kam in 4 Farben – orange genommen.
+
 **Waben im Boden, Hieb deckt sie auf (16.12.)** (Max: Waben „mehr ins Gelände einfügen … feiner … der Schlag deckt die
 Hexagons kurz auf“; Probe look/hieb_waben/, Max: „Jo nice“). Beim Ausholen nur feine glühende Umrisse (heller mit dem
 Laden). Beim Auslösen glüht jede Wabe auf, wenn der Hieb über sie fährt, und kühlt in 0,45 s ab: Fächer/Halbmond/Querriegel

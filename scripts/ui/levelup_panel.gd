@@ -111,8 +111,19 @@ func _card(id: String) -> Button:
 		col = SkillData.color(sid).lerp(Color(1, 1, 0.6), 0.3)
 	var b := UiStyle.button(text, col, 28, Vector2(0, 200))
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not BONI.has(id):
+		var sid := id.substr(id.find(":") + 1)
+		_icon(b, sid, player.skill_bar.branches.get(sid, ""))
 	b.pressed.connect(_choose.bind(id))
 	return b
+
+
+## Zeichen des Skills links auf der Karte (16.12.), getönt nach Skillart.
+func _icon(b: Button, sid: String, branch: String) -> void:
+	b.icon = SkillData.icon(sid, branch)
+	b.add_theme_constant_override("icon_max_width", 110)
+	for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		b.add_theme_color_override("icon_%s_color" % st, SkillData.icon_tint(sid))
 
 
 func _choose(id: String) -> void:
@@ -151,6 +162,7 @@ func _show_branches(sid: String) -> void:
 		var btn := UiStyle.button("%s\n%s" % [br[0], br[1]], SkillData.color(sid).lerp(Color(1, 1, 0.6), 0.2),
 				28, Vector2(0, 220))
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_icon(btn, sid, b)
 		btn.pressed.connect(_choose_branch.bind(sid, b))
 		_box.add_child(btn)
 
