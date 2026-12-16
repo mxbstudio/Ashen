@@ -449,12 +449,13 @@ func _school() -> void:
 	_box.add_child(_section("Formen lernen"))
 	_box.add_child(_text("Eine gelernte Form kann jeder Angriff ab Skill-Stufe 2 nutzen (Leisten-Menü, Karte unter dem Feld). " +
 			"Waben: Gelb 25 %, Orange 50 %, Rot 75 %, Lila 100 % Schaden.", 17, Color(1, 1, 1, 0.5)))
+	var grid := _card_grid()
 	for f in SkillData.FORMS:
 		var v: Array = SkillData.FORMS[f]
 		if v[2] == 0:
 			continue
 		var head := "%s: %s" % [v[0], SkillData.FORM_DESC[f]]
-		var row := _card_row(f, 1)
+		var row := _card_row(grid, f, 1)
 		if bar.bought_forms.has(f):
 			_in_row(row, _text("✓ " + head, 20, Color(0.62, 0.9, 0.62)))
 		elif v[2] > b.level:
@@ -462,9 +463,10 @@ func _school() -> void:
 		else:
 			_buy(head, Config.school_form_cost, func(): bar.bought_forms.append(f), row)
 	_box.add_child(_section("Formen heben (Stufe II und III)"))
+	grid = _card_grid()
 	for f in ["line", "cone", "ring", "far"] + bar.bought_forms:
 		var lv: int = bar.form_level(f)
-		var row := _card_row(f, mini(lv + 1, 3))
+		var row := _card_row(grid, f, mini(lv + 1, 3))
 		if lv >= 3:
 			_in_row(row, _text("✓ %s III" % SkillData.form_name(f), 20, Color(0.62, 0.9, 0.62)))
 		elif lv == 2 and b.level < 2:
@@ -477,26 +479,38 @@ func _school() -> void:
 					func(): bar.form_levels[f] = lv + 1, row)
 
 
-## Zeile mit der Karte einer Form vorn; Text oder Knopf kommen dahinter.
-func _card_row(f: String, lvl: int) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	row.add_child(FormCard.make(f, lvl, Vector2(100, 140)))
-	_box.add_child(row)
-	return row
+## Zwei große Form-Karten je Reihe, mittig (Max, 16.12.); darunter jeweils Text oder Knopf.
+func _card_grid() -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 18)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_box.add_child(grid)
+	return grid
 
 
-## Text oder Knopf rechts neben der Karte: füllt den Rest der Zeile, mittig zur Karte.
-func _in_row(row: HBoxContainer, c: Control) -> void:
-	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+func _card_row(grid: GridContainer, f: String, lvl: int) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.custom_minimum_size.x = 310
+	col.add_theme_constant_override("separation", 8)
+	var card := FormCard.make(f, lvl, Vector2(240, 336))
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(card)
+	grid.add_child(col)
+	return col
+
+
+## Text oder Knopf unter der Karte, volle Breite.
+func _in_row(row: VBoxContainer, c: Control) -> void:
 	if c is Label:
 		c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	row.add_child(c)
 
 
 ## Knopf „Text · Kosten“; zieht die Ware ab und baut neu auf.
-func _buy(text: String, cost: Dictionary, f: Callable, parent: HBoxContainer = null) -> void:
+func _buy(text: String, cost: Dictionary, f: Callable, parent: VBoxContainer = null) -> void:
 	var parts := []
 	var ok := true
 	for g in cost:
