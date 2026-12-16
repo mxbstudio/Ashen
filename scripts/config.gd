@@ -822,6 +822,7 @@ var madness_death_relief := 25.0   # der Tod klärt den Geist etwas
 var madness_damage_per_stage := 0.1 # +10 % Schaden je Wahn-Stufe (25 / 50 / 75)
 var madness_dark_offer := 25.0     # ab so viel Wahnsinn bietet der Stufenaufstieg dunkle Skills an
 var madness_full_drain := 2.0      # Leben pro s bei 100 Wahnsinn
+var madness_sight := 50.0         # 16.12. (Max): ab so viel Wahnsinn sieht der Held im Dunkeln alles und kann es angreifen
 var madness_event_threshold := 75.0 # ab so viel Wahnsinn („komplett wahnsinnig“) gibt es nur noch die Entscheidungen des Wahns
 var cast_rift := 0.7               # Schattenriss
 var rift_damage := 14.0

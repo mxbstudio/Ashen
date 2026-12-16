@@ -5,7 +5,9 @@
 (4 Nachbarn) an allem, was über dem Boden steht (auch Bäume, Basalt), nur im Dunkeln, ab Wahnsinn ~20 zart, ab 75 kräftig.
 **Negativ** (auch am Tag): `miniature.gdshader` – Schlieren vom Helden weg + Doppelbild, das Negativ kriecht vom Rand zur
 Mitte, bei 100 ganz; lila Linien bleiben lila. Probebilder im Projektordner look/wahnsinn/. Lücken: Handy-FPS ungetestet
-(6 Bildabfragen ab Wahnsinn 20); nachts bei 100 ist die Dunkelheit weg (weiß); Trugbilder/Angreifen im Dunkeln offen.
+(6 Bildabfragen ab Wahnsinn 20); nachts bei 100 ist die Dunkelheit weg (weiß); Trugbilder offen.
+**Sicht** (Max: „Er sieht alles und kann alles angreifen, was in Reichweite ist“): ab `Config.madness_sight` (50) gilt
+`Lights.hero_can_see` überall als gesehen – Ziele, Lebensbalken, Angriffe wie im Licht.
 
 **Spielfeld plastischer (16.12.)** (Max: Boden, Weg und Fluss „sehr zweidimensional“; Wahl „Bach + Weg, dann 3D-Streu“).
 **Bachbett** 0,8 m tief (`World.BED_DEPTH`): Höhenkarte `World._make_height` (0,5 m je Bildpunkt, bisher nur der Bach),
