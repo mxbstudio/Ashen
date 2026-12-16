@@ -422,8 +422,9 @@ func is_stall() -> bool:
 	return STALLS.has(kind)
 
 
-## Fertiger Stall bekommt seine Tiere (Gebäude-Menü): wird zum Hühner-, Schweine-, Schaf- oder Rinderstall.
-func choose_stall(k: String) -> void:
+## Wird zu einer anderen Art: fertiger Stall bekommt seine Tiere (Hühner-, Schweine-, Schaf- oder Rinderstall),
+## Kräutergarten wird Obstgarten (16.12.).
+func change_kind(k: String) -> void:
 	kind = k
 	_build_house()
 	_make_herd()

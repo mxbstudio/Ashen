@@ -317,9 +317,7 @@ func _desc(kind: String) -> String:
 		"quarry": return "Nur direkt an der Mauer: Stein"
 		"tannery": return "%s – Häute aus den Ställen werden Leder: für Kleidung (Stimmung) und die Schmiede" % Building.recipe_text(kind)
 		"church": return "Großes Kloster: Stimmung +%d für alle, Trauer vergeht schneller. Bewahrt Reliquien auf, die der Held draußen findet" % int(Config.church_mood)
-		"orchard": return "1 Obstbauer: Obst (noch eine Sorte Essen, verdirbt langsam)"
-		"festground": return "Maibaum und Tische: hier feiert das Dorf das Dorffest (im Lager-Menü ansetzen)"
-		"herbgarden": return "1 Kräuterfrau: Heilkräuter für die Heiler"
+		"herbgarden": return "1 Kräuterfrau: Heilkräuter für die Heiler. Lässt sich später zum Obstgarten umbauen"
 		"ashcatcher": return "1 Aschesammler: fängt fallende Asche – düngt Felder oder bleibt als Erbe für den nächsten Lauf"
 		"cemetery": return "Die Gräber ziehen hierher (%d Plätze). Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber bestattet die Toten (Trauerfeier) und pflegt die Gräber" % Config.cemetery_graves
 		"infirmary": return "Heiler (2 Plätze): lernen hier, laufen mit der Patrouille hinaus und heilen Bewohner, Wachen und Patrouillen"

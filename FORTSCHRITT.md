@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Umbauen statt neu bauen (16.12.)** (Max: „Kräutergarten zum Obstgarten upgradebar und das Startlagerfeuer zum
+Festplatz“). Obstgarten und Festplatz sind nicht mehr im Baumenü. **Kräutergarten → Obstgarten**: im Gebäude-Menü „Zum
+Obstgarten umbauen“, Stufe und Arbeiter bleiben, kostet die Obstgarten-Baukosten × Stufe (`fortress.herb_to_orchard`,
+`building.change_kind`, auch für die Stallwahl). Obst statt Heilkräuter – für Kräuter einen neuen Kräutergarten bauen.
+**Lagerfeuer → Festplatz**: sobald freigeschaltet (Zimmerei + Schafstall), zeigt der Knopf am Feuer „Lagerfeuer zum
+Festplatz ausbauen [E]“ (Festplatz-Baukosten, sofort). Der Festplatz steht dann fest links neben dem Feuer
+(`fortress.FEST_POS`), Stufe 2/3 und Dorffest wie bisher in seinem Menü. Alte Spielstände: ein gebauter Festplatz bleibt, wo er ist.
+Probebild: Festplatz Stufe 1/3 am Feuer passt ohne Überdeckung.
+
 **Wahnsinns-Sicht (16.12.)** (Max: „je höher der Wahnsinn, desto klarer sieht man im Dunkeln … lila Linien“; dann
 „Negativbild … wie in Herr der Ringe mit dem Ring“). **Lila Umrisse** (#434): `darkness.gdshader` sucht Tiefensprünge
 (4 Nachbarn) an allem, was über dem Boden steht (auch Bäume, Basalt), nur im Dunkeln, ab Wahnsinn ~20 zart, ab 75 kräftig.

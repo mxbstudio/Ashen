@@ -1,7 +1,8 @@
 ## Gebäude-Menü vor Ort (57. Chat, Wunsch Max): steht der Held vor einem Gebäude, öffnet der Knopf „… öffnen“ (Taste E)
 ## dieses Menü (mit Knopf „Abholen“: wartende Ware in die Trage des Helden). Es schiebt sich von unten hoch, die Kamera rückt das Gebäude in die freie obere Hälfte. Inhalt je Art:
 ## Arbeiter (Plätze mit Rolle und Name, − / +), Grenze („Fällen bis 80 Holz“), Werkstatt: Aufträge, Vorrat halten,
-## Werkzeug-Stufen · Ställe: Tiere, Junge, Halten bis, Schlachten, Tiere suchen · Festplatz: Dorffest · Wohnhäuser:
+## Werkzeug-Stufen · Ställe: Tiere, Junge, Halten bis, Schlachten, Tiere suchen · Kräutergarten: zum Obstgarten umbauen ·
+## Festplatz: Dorffest · Wohnhäuser:
 ## wer hier wohnt · Friedhof: Gräber. Ganz unten: Verbessern und Schließen. Das Spiel pausiert solange.
 extends Control
 
@@ -118,6 +119,8 @@ func _rebuild() -> void:
 		"storehouse": _store()
 	if b.kind == "stall" and b.built:
 		_choose_stall()
+	if b.kind == "herbgarden":
+		_to_orchard()
 	if b.is_stall():
 		_animals()
 	_cart()
@@ -327,6 +330,19 @@ func _choose_stall() -> void:
 		btn.pressed.connect(func(): fortress.choose_stall(b, k); _rebuild())
 		_box.add_child(btn)
 	_box.add_child(_text("Die Wahl gilt für immer (umstellen = abreißen und neu bauen).", 18, Color(1, 1, 1, 0.55)))
+
+
+## 16.12. (Max): Der Kräutergarten lässt sich zum Obstgarten umbauen (Stufe und Arbeiter bleiben).
+func _to_orchard() -> void:
+	_box.add_child(_section("Umbauen"))
+	var why: String = fortress.convert_blocker("orchard", b.level)
+	var btn := UiStyle.button("Zum Obstgarten umbauen (%s)\n%s" % [Building.cost_text(fortress.convert_cost("orchard", b.level)),
+			why if why != "" else "Obst statt Heilkräuter, Stufe %d bleibt" % b.level], Color(0.85, 0.75, 0.5), 19, Vector2(0, 80))
+	btn.disabled = why != ""
+	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	btn.pressed.connect(func(): fortress.herb_to_orchard(b); _rebuild())
+	_box.add_child(btn)
+	_box.add_child(_text("Gilt für immer. Für Heilkräuter dann einen neuen Kräutergarten bauen.", 18, Color(1, 1, 1, 0.55)))
 
 
 func _animals() -> void:

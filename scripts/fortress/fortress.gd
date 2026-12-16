@@ -1400,11 +1400,11 @@ const STREETS := [[Vector2(0, -10.5), Vector2(0, 26)], [Vector2(-64, 26), Vector
 		[Vector2(-32, 26), Vector2(-32, 74)], [Vector2(32, 26), Vector2(32, 74)]]
 ## Viertel (60. Chat, nur als Anzeige beim Setzen): Name, Fläche [x0, z0, x1, z1], Lage in Worten, Gebäudearten.
 const DISTRICTS := [
-	["Wohnen", [-64, -10.5, 0, 26], "westlich der Hauptstraße", ["house", "kitchen", "infirmary", "festground"]],
+	["Wohnen", [-64, -10.5, 0, 26], "westlich der Hauptstraße", ["house", "kitchen", "infirmary"]],
 	["Handwerk", [0, -10.5, 40, 26], "östlich der Hauptstraße", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
 			"sawmill", "charcoal", "smelter", "smithy", "tannery", "guardhouse", "school", "storehouse"]],
 	["Höfe", [-32, 26, 40, 74], "südlich der Querstraße", ["farm", "stall", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
-			"brewery", "herbgarden", "orchard", "ashcatcher"]],
+			"brewery", "herbgarden", "ashcatcher"]],
 	["Kloster", [-64, 26, -32, 74], "im Südwesten", ["church", "cemetery"]],
 ]
 var placing := ""                  # 60. Chat: Gebäudeart, die gerade im Baumenü gesetzt wird ("" = keine)
@@ -1454,7 +1454,7 @@ const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer",
 		["Essen und Trinken", ["bakery", "brewery", "herbgarden"]],
 		["Asche", ["ashcatcher"]],
 		["Werkzeug und Bau", ["workshop", "sawmill", "charcoal", "mine", "smelter"]],
-		["Textil und Gemeinschaft", ["tannery", "orchard", "church", "festground"]]]
+		["Textil und Gemeinschaft", ["tannery", "church"]]]   # 16.12.: Obstgarten/Festplatz entstehen durch Umbau
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse", "farm",
 		"stall", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "workshop",
@@ -1819,11 +1819,67 @@ func site_work(b: Node3D, amount: float) -> void:
 
 ## 16.12. (Max): Der fertige Stall bekommt seine Tierart (Gebäude-Menü).
 func choose_stall(b: Node3D, k: String) -> void:
-	b.choose_stall(k)
+	b.change_kind(k)
 	b.wanted = b.capacity()
 	house_animals()
 	_assign_jobs()
 	message.emit("Der Stall wird ein %s" % b.display_name())
+
+
+# --- Umbauen statt neu bauen (16.12., Max): Kräutergarten → Obstgarten, Lagerfeuer → Festplatz ---------------
+const FEST_POS := FIRE_POS + Vector3(-4.0, 0, 4.0)   # der Festplatz liegt links neben dem Feuer (in Spielsicht)
+const CONVERT_HINT := {"orchard": " (Kräutergarten umbauen)", "festground": " (am Lagerfeuer ausbauen)"}
+
+
+## Was der Umbau kostet: die Baukosten der neuen Art, je Stufe einmal (der Obstgarten behält die Stufe).
+func convert_cost(to: String, lvl := 1) -> Dictionary:
+	var d := BuildingScript.kind_cost(to)
+	for g in d:
+		d[g] *= lvl
+	return d
+
+
+## Warum geht der Umbau (noch) nicht? "" = es geht.
+func convert_blocker(to: String, lvl := 1) -> String:
+	if not kind_unlocked(to):
+		return "%s %s" % [BuildingScript.NAMES[to], kind_needs_text(to)]
+	if to == "festground":
+		for h in BuildingScript.plot_hexes(to, FEST_POS):
+			if hex_owner(h) != null:
+				return "Neben dem Feuer steht schon: %s" % hex_owner(h).display_name()
+	var c := convert_cost(to, lvl)
+	for g in c:
+		if (spendable("wood") if g == "holz" else int(amount(g))) < c[g]:
+			return "Es fehlt: %s" % BuildingScript.cost_text(c)
+	return ""
+
+
+func _pay(c: Dictionary) -> void:
+	for g in c:
+		if g == "holz":
+			wood -= c[g]
+		else:
+			add_good(g, -float(c[g]))
+
+
+## Das Lagerfeuer wird zum Festplatz ausgebaut (sofort, bezahlt aus dem Lager) – er steht dann neben dem Feuer.
+func fire_to_fest() -> void:
+	if _has_built("festground") or convert_blocker("festground") != "":
+		return
+	_pay(convert_cost("festground"))
+	add_site("festground", FEST_POS).improve()
+	message.emit("Das Lagerfeuer ist jetzt ein Festplatz – im Menü des Festplatzes das Dorffest ansetzen")
+
+
+## Der Kräutergarten wird zum Obstgarten (gleiche Stufe, gleiche Arbeiter): Obst statt Heilkräuter.
+func herb_to_orchard(b: Node3D) -> void:
+	if b.kind != "herbgarden" or not b.built or convert_blocker("orchard", b.level) != "":
+		return
+	_pay(convert_cost("orchard", b.level))
+	b.change_kind("orchard")
+	b.wanted = b.capacity()
+	_assign_jobs()
+	message.emit("Der Kräutergarten ist jetzt ein Obstgarten (Stufe %d)" % b.level)
 
 
 # --- Tor ausbauen (Etappe 10) ------------------------------------------------------------
@@ -2858,7 +2914,7 @@ func _goods_step(dt: float) -> void:
 ## Warum kann gerade kein Fest angesetzt werden? "" = es geht.
 func feast_blocker() -> String:
 	if not _has_built("festground"):
-		return "Erst einen Festplatz bauen (Stufe 8)."
+		return "Erst das Lagerfeuer zum Festplatz ausbauen."
 	if feast_planned:
 		return "Das Fest ist angesetzt – gefeiert wird in der nächsten Freizeit."
 	if feast_cool > 0.0:
@@ -3316,7 +3372,7 @@ func _unlock_step() -> void:
 		if has_one or kind_needs(kind).is_empty():
 			unlocked[kind] = true
 			if not UNLOCKS.get(kind, []).is_empty():
-				fresh.append(BuildingScript.NAMES.get(kind, kind))
+				fresh.append(BuildingScript.NAMES.get(kind, kind) + CONVERT_HINT.get(kind, ""))
 	for id in Goods.DEFS:
 		if not seen_goods.has(id) and amount(id) >= 1.0:
 			seen_goods[id] = true
