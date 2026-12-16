@@ -44,7 +44,7 @@ const DEFS := {
 	"lance": {"name": "Lichtlanze", "short": "Lanze", "type": ATTACK, "elem": "Licht", "light": true,
 			"desc": "Lichtstrahl auf den nächsten Gegner. Senkt den Wahnsinn. Stärker, je wahnsinniger du bist"},
 	"vigil": {"name": "Andacht", "short": "Andacht", "type": MODIFIER, "elem": "Licht", "light": true,
-			"desc": "Nächster Angriff senkt den Wahnsinn um 3"},
+			"desc": "Trifft der nächste Angriff, sinkt der Wahnsinn um 1"},
 	# --- dunkle Skills (nur bei Wahnsinn ab 25 im Angebot) ---
 	"rift": {"name": "Schattenriss", "short": "Riss", "type": ATTACK, "elem": "Schatten", "dark": true,
 			"desc": "Schattenklinge trifft alles in einer Linie. Nährt den Wahnsinn. Stärker, je klarer dein Geist ist"},
@@ -315,7 +315,7 @@ static func upgrade_text(id: String) -> String:
 	match id:
 		"sickle": return "%s, +%.1f m Reichweite" % [dmg, Config.sickle_range_per_level]
 		"bow", "rift", "scream", "purge", "lance", "hook", "ashstorm", "scythe", "seeds", "bind": return dmg
-		"vigil": return "senkt den Wahnsinn um 1 mehr"
+		"vigil": return "senkt den Wahnsinn um 0,3 mehr"
 		"ember": return "%s, +%.1f Brand/s" % [dmg, Config.ember_burn_per_level]
 		"bell": return "%s, +%.1f m Radius" % [dmg, Config.bell_radius_per_level]
 		"mend": return "+%d Heilung" % int(Config.mend_heal_per_level)

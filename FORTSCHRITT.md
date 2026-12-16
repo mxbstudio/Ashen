@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Wahnsinn nur bei Treffer (16.12.)** (Max: „Skills, die etwas senken oder erhöhen, nur noch, wenn sie ein Ziel treffen …
+Licht und Schatten nicht mehr so viel“; „lila Balken rechts/links weg“). `combat.perform` sammelt die Wahnsinns-Änderung
+(Licht- und Dunkel-Angriffe, Andacht, Schattenpakt, Blutmond) in `ctx["mad"]`; erst der erste Treffer in `hit` löst sie
+ein (einmal je Angriff, auch bei Echo). Grabgeläut-Zweig „b“ genauso. Werte kleiner: Läuterung 1,5 → 0,6, Lichtlanze/Fessellicht
+0,8 → 0,3, Andacht 3 → 1 (+0,3 je Stufe), Schattenriss 0,6 → 0,25, Leerenschrei 1 → 0,4, Sense 3 → 1, Pakt 1,5 → 0,6,
+Blutmond 3 → 1. Bleibt immer: Preis von Opferlicht (Laterne/Leben/Wahn) und Morgengrauen (Ulti, −10). Lücke: Glutsaat
+mit Pakt/Andacht ändert den Wahnsinn nicht (Samen zünden später ohne den Angriffs-Kontext).
+Der violette Bildschirmrand bei Wahnsinn (`hud._draw_madness`) ist gestrichen, Flüstern bleibt.
+
 **Umbauen statt neu bauen (16.12.)** (Max: „Kräutergarten zum Obstgarten upgradebar und das Startlagerfeuer zum
 Festplatz“). Obstgarten und Festplatz sind nicht mehr im Baumenü. **Kräutergarten → Obstgarten**: im Gebäude-Menü „Zum
 Obstgarten umbauen“, Stufe und Arbeiter bleiben, kostet die Obstgarten-Baukosten × Stufe (`fortress.herb_to_orchard`,

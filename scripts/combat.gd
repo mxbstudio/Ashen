@@ -143,6 +143,7 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 		mult *= 1.0 + Config.chain_bonus + (0.05 if tr != "NN" else 0.0)
 	# Schaden wächst mit der Stufe des Angriffs
 	var dmg_mult := mult * (1.0 + Config.skill_damage_per_level * (_lvl(id) - 1))
+	var mad := 0.0   # 16.12. (Max): Wahnsinn ändert sich erst, wenn der Angriff etwas trifft (siehe hit)
 	for i in mods.count("sacrifice"):
 		dmg_mult *= Config.sacrifice_multiplier + Config.sacrifice_per_level * (_lvl("sacrifice") - 1)
 		if _br("sacrifice", "a"):
@@ -159,7 +160,7 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 			strength *= 0.5
 		dmg_mult *= 1.0 + (100.0 - player.madness.value) / 50.0 * strength   # klarer Geist: stärker
 		if not _br("pact", "b"):
-			player.madness.add(Config.pact_madness * (2.0 if _br("pact", "a") else 1.0))
+			mad += Config.pact_madness * (2.0 if _br("pact", "a") else 1.0)
 	dmg_mult *= 1.0 + Config.oath_next * mods.count("oath")
 	if mods.has("haste"):
 		dmg_mult *= Config.haste_damage   # 16.12. (Max: „viel zu stark“): Angriff mit Hast macht weniger Schaden
@@ -174,10 +175,10 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 		if id == "purge" and _br("purge", "b"):
 			calm *= 2.0
 			dmg_mult *= 0.5
-		player.madness.add(-calm)
+		mad -= calm
 	for i in mods.count("vigil"):
-		var v := Config.vigil_madness + (_lvl("vigil") - 1)
-		player.madness.add(-v * (2.0 if _br("vigil", "a") else 1.0))
+		var v := Config.vigil_madness + 0.3 * (_lvl("vigil") - 1)
+		mad -= v * (2.0 if _br("vigil", "a") else 1.0)
 		if _br("vigil", "b"):
 			dmg_mult *= 1.2
 	if SkillData.is_dark(id):
@@ -185,9 +186,9 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 		if _tal("madstone"):
 			dmg_mult *= 1.5
 		match id:
-			"rift": player.madness.add(Config.rift_madness)
-			"scythe": player.madness.add(Config.scythe_madness)
-			_: player.madness.add(Config.scream_madness)
+			"rift": mad += Config.rift_madness
+			"scythe": mad += Config.scythe_madness
+			_: mad += Config.scream_madness
 	# Blutmond (20. Chat): Lebensraub, nährt den Wahnsinn
 	var steal := 0.0
 	for i in mods.count("bloodmoon"):
@@ -196,7 +197,7 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 			st *= 2.0
 			player.take_damage(5.0, null, true)
 		steal += st
-		player.madness.add(Config.bloodmoon_madness)
+		mad += Config.bloodmoon_madness
 	# Brand aus Zündschnur oder Glutkrone
 	var burn_dps := 0.0
 	var burn_time := Config.ember_burn_time
@@ -210,6 +211,7 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 		burn_dps = maxf(burn_dps, 2.0)
 	if id == "purge" and _br("purge", "a"):
 		burn_dps = maxf(burn_dps, 3.0)   # Heilige Flamme
+	var mad_box := {"v": mad}   # gemeinsam für alle Wiederholungen: der erste Treffer löst ihn ein
 	for r in repeats:
 		if r > 0 or delay > 0.0:
 			await get_tree().create_timer(0.18 if r > 0 else delay).timeout
@@ -224,7 +226,7 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 		var mend_amount: float = (Config.mend_heal + Config.mend_heal_per_level * (_lvl("mend") - 1)) * (1.0 + player.rune_stat("mend"))
 		var ctx := {"heal": mend_amount * mods.count("mend"), "skill": id,
 				"burn": burn_dps, "burn_time": burn_time, "steal": steal, "splinter": mods.count("splinter"),
-				"finisher": finisher and r == 0}
+				"finisher": finisher and r == 0, "mad": mad_box}
 		ctx.merge(tctx)
 		Sfx.play("swing" if id in ["sickle", "bell", "rift", "purge"] else "shoot")
 		var f := form(id)
@@ -318,6 +320,10 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	amount *= _rune_mult(skill, boss)
 	var dealt: float = minf(amount, target.hp)
 	target.take_damage(amount, player)
+	var mad: Dictionary = ctx.get("mad", {})
+	if mad.get("v", 0.0) != 0.0:
+		player.madness.add(mad["v"])
+		mad["v"] = 0.0
 	# --- Heilung ---
 	var h: float = ctx.get("heal", 0.0)
 	if h > 0.0:
@@ -1441,14 +1447,12 @@ func _knell(pos: Vector3) -> void:
 	if not is_instance_valid(player) or not player.is_alive():
 		return
 	var dmg := Config.knell_damage * (1.0 + 0.3 * (_lvl("knell") - 1))
-	var ctx := {"skill": "knell", "heal": 0.0}
+	var ctx := {"skill": "knell", "heal": 0.0, "mad": {"v": -2.0 if _br("knell", "b") else 0.0}}
 	for e in enemies():
 		if _flat_dist(e.global_position, pos) <= Config.knell_radius + e.hit_radius:
 			hit(e, dmg, ctx)
 			if _br("knell", "a") and is_instance_valid(e) and e.is_alive():
 				e.stagger(Config.stagger_time)
-	if _br("knell", "b"):
-		player.madness.add(-2.0)
 	Sfx.play_at("slam", pos, -10.0, 0.2)
 	var fx := MeshInstance3D.new()
 	fx.set_script(WaveScript)

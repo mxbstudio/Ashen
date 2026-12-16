@@ -316,17 +316,8 @@ func _vbar(r: Rect2, frac: float, col: Color) -> void:
 	draw_rect(r.grow(2), Color(1, 1, 1, 0.3), false, 1.5)
 
 
-## Wahnsinn: violetter Rand (stärker mit dem Wahn), Flüstern.
+## Wahnsinn: Flüstern (der violette Rand ist weg, 16.12. Max – das Bild selbst kippt ja schon ins Negativ).
 func _draw_madness(font: Font) -> void:
-	var v: float = player.madness.value / 100.0
-	if v > 0.2:
-		var a := (v - 0.2) * 0.45 * (0.85 + 0.15 * sin(_t * 1.7))
-		var t := 30.0 + 60.0 * v
-		var c := Color(0.35, 0.05, 0.5, a)
-		draw_rect(Rect2(0, 0, size.x, t), c)
-		draw_rect(Rect2(0, size.y - t, size.x, t), c)
-		draw_rect(Rect2(0, 0, t, size.y), c)
-		draw_rect(Rect2(size.x - t, 0, t, size.y), c)
 	for w in _whispers:
 		var a: float = clampf(w[2] / 1.5, 0.0, 1.0) * clampf((4.0 - w[2]) * 2.0, 0.0, 1.0)
 		var p: Vector2 = w[1] + Vector2(sin(_t * 2.0 + w[1].x) * 6.0, 0)

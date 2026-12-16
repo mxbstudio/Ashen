@@ -686,7 +686,7 @@ var ashstorm_slow := 0.8           # s verlangsamt (wird im Sturm laufend erneue
 var cast_scythe := 1.0
 var scythe_damage := 13.0
 var scythe_range := 2.8            # m
-var scythe_madness := 3.0          # Wahnsinn je Hieb
+var scythe_madness := 1.0          # Wahnsinn je Hieb
 var scythe_fear_crit := 1.75       # gegen Verängstigte
 var cast_seeds := 0.9
 var seeds_damage := 10.0
@@ -700,7 +700,7 @@ var haste_damage := 0.5            # 16.12. (Max): Angriff mit Hast macht nur so
 var splinter_share := 0.4          # Splitter: Anteil des Schadens
 var splinter_range := 5.0          # m um das Ziel
 var bloodmoon_steal := 0.3
-var bloodmoon_madness := 3.0
+var bloodmoon_madness := 1.0
 var knell_range := 7.0             # m um den Helden – dort zählt ein Tod
 var knell_radius := 2.5            # m Schockwelle
 var knell_damage := 7.0
@@ -827,22 +827,22 @@ var madness_event_threshold := 75.0 # ab so viel Wahnsinn („komplett wahnsinni
 var cast_rift := 0.7               # Schattenriss
 var rift_damage := 14.0
 var rift_length := 7.0             # m Linie vor dem Hüter
-var rift_madness := 0.6            # Wahnsinn pro Einsatz
+var rift_madness := 0.25           # Wahnsinn pro Einsatz
 var cast_scream := 1.2             # Leerenschrei
 var scream_damage := 8.0
 var scream_radius := 5.0
 var scream_fear := 2.5             # s fliehen die Gegner
-var scream_madness := 1.0
-var pact_madness := 1.5            # Schattenpakt
+var scream_madness := 0.4
+var pact_madness := 0.6            # Schattenpakt
 # Licht-Skills (v0.3): senken den Wahnsinn – und sind stärker, je wahnsinniger man ist
 var cast_purge := 1.0              # Läuterung
 var purge_damage := 8.0
 var purge_radius := 4.0
-var purge_madness := 1.5           # so viel Wahnsinn senkt ein Einsatz
+var purge_madness := 0.6           # so viel Wahnsinn senkt ein Einsatz
 var cast_lance := 0.9              # Lichtlanze
 var lance_damage := 12.0
-var lance_madness := 0.8
-var vigil_madness := 3.0           # Andacht (Modifikator)
+var lance_madness := 0.3
+var vigil_madness := 1.0           # Andacht (Modifikator)
 
 # --- Aura „Bekehren“ und Segen (Wunsch Max, zwölfter Chat) ---------------------------
 # Aura: belegt ein Feld der Leiste, wird nie gecastet, wirkt solange sie in der Leiste liegt und die Leiste an ist.
