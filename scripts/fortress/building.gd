@@ -926,8 +926,9 @@ func _ready() -> void:
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.fixed_size = true
 	_label.pixel_size = 0.0009
-	_label.font_size = 24   # 61. Chat (Max): auf dem Dach liegend (_set_label), sonst klein darüber
+	_label.font_size = 24   # 16.12. (Max): gerade, aber auf dem Dach (_set_label), sonst klein darüber
 	_label.outline_size = 7
+	_label.no_depth_test = true   # das gemalte Dach weicht vom Modell ab, sonst schneidet es die Schrift
 	_label.position.y = 1.2
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_label.modulate = Color(1, 1, 1, 0.9)
@@ -938,6 +939,7 @@ func _ready() -> void:
 	_sub.pixel_size = 0.0009
 	_sub.font_size = 17
 	_sub.outline_size = 5
+	_sub.no_depth_test = true
 	_sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_sub.modulate = Color(1, 0.85, 0.6, 0.75)
 	_label.add_child(_sub)
@@ -1072,9 +1074,6 @@ func _update_label() -> void:
 			if animals.get(sp, 0) > 0:
 				a.append("%d %s" % [animals[sp], get_parent().animal_name(sp, animals[sp]) if get_parent().has_method("animal_name") else sp])
 		t += "\n" + (", ".join(a) if not a.is_empty() else "leer") + " (Platz %d)" % stall_room()
-	for g in output:
-		if output[g] >= 1.0:
-			t += "\n%d %s zum Abholen%s" % [int(output[g]), Goods.name_of(g), " (voll)" if output[g] >= output_cap() else ""]
 	if kind == "workshop" and built:
 		t += "\nHolz da: %d" % int(input.get("holz", 0.0))
 		if has_forge():
@@ -1121,33 +1120,57 @@ func _sync_label() -> void:
 
 
 ## Beschriftung über dem Gebäude (Wunsch Max, zwölfter Chat): erste Zeile = Name in Weiß, der Rest kleiner darunter.
-## 61. Chat (Max): bei gemalten Modellen liegt die Schrift flach auf der vorderen Dachfläche (_roof_spot).
+## Bei gemalten Modellen steht der Name gerade (zur Kamera) mitten auf der vorderen Dachfläche (_roof_spot); 61. Chat lag
+## er flach auf dem Dach, 16.12. wollte Max ihn wieder gerade.
 func _set_label(t: String, y: float) -> void:
 	var cut := t.find("\n")
 	_label.text = t if cut < 0 else t.substr(0, cut)
 	_sub.text = "" if cut < 0 else t.substr(cut + 1)
 	var spot: Array = _roof_spot() if built and is_instance_valid(look) else []
-	var flat := not spot.is_empty()
-	for l: Label3D in [_label, _sub]:
-		l.billboard = BaseMaterial3D.BILLBOARD_DISABLED if flat else BaseMaterial3D.BILLBOARD_ENABLED
-		l.fixed_size = not flat
-		l.no_depth_test = true   # das gemalte Dach weicht vom Modell ab, sonst schneidet es die Schrift
-	if not flat:
-		_label.transform = Transform3D(Basis(), Vector3(0, y, 0))
-		_label.pixel_size = 0.0009
-		_sub.pixel_size = 0.0009
-		_sub.position = Vector3.ZERO
-		return
-	_label.transform = spot[0]
-	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	# so groß, dass der Name gut zwei Drittel der Dachbreite füllt, aber nie riesig
-	var px := minf(0.011, 0.7 * spot[1] / maxf(1.0, _label.text.length() * 0.55 * _label.font_size))
-	_label.pixel_size = px
-	_sub.pixel_size = px
-	_sub.position = Vector3(0, -_label.font_size * px * 0.6, 0)
+	_label.position = spot[0] if not spot.is_empty() else Vector3(0, y, 0)
+	_show_wares()
 
 
-## Vordere Dachfläche (zur Kamera hin) des Modells: [Lage der Schrift in Gebäude-Koordinaten, Breite in m] oder [].
+## 16.12. (Max): Was am Gebäude zum Abholen bereitliegt – Symbol je Ware (assets/ui/waren, game-icons.net) mit Anzahl,
+## vor dem Gebäude zur Kamera hin. Höchstens 3 Waren; Zahl orange, wenn nichts mehr hinpasst.
+var _wares: Node3D
+func _show_wares() -> void:
+	var gs := output.keys().filter(func(g): return output[g] >= 1.0 and ResourceLoader.exists(WARE_ICON % g))
+	if _wares == null:
+		if gs.is_empty():
+			return
+		_wares = Node3D.new()
+		add_child(_wares)
+	for c in _wares.get_children():
+		c.free()
+	var n := mini(gs.size(), 3)
+	_wares.position = LookProp.CAM.z * 2.6 + Vector3(0, 0.4, 0)
+	for i in n:
+		var at := LookProp.CAM.x * (i - (n - 1) / 2.0) * 2.2
+		var icon := Sprite3D.new()
+		icon.texture = load(WARE_ICON % gs[i])
+		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		icon.fixed_size = true
+		icon.pixel_size = 0.0011
+		icon.no_depth_test = true
+		icon.position = at - LookProp.CAM.x * 0.35
+		_wares.add_child(icon)
+		var num := Label3D.new()
+		num.text = str(int(output[gs[i]]))
+		num.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		num.fixed_size = true
+		num.pixel_size = 0.0009
+		num.font_size = 34
+		num.outline_size = 9
+		num.no_depth_test = true
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		num.modulate = Color(1, 0.65, 0.3) if output[gs[i]] >= output_cap() else Color(1, 1, 1, 0.95)
+		num.position = at + LookProp.CAM.x * 0.2
+		_wares.add_child(num)
+const WARE_ICON := "res://assets/ui/waren/%s.svg"
+
+
+## Vordere Dachfläche (zur Kamera hin) des Modells: [Mitte in Gebäude-Koordinaten] oder [].
 ## Einmal je Modell gerechnet (Meta am Modell).
 func _roof_spot() -> Array:
 	if look.has_meta("roof"):
@@ -1162,7 +1185,7 @@ func _roof_spot() -> Array:
 			n = n.get_parent()
 		var cam := LookProp.CAM.z
 		var top := (tr * mi.mesh.get_aabb()).end.y
-		var groups := {}   # gerundete Normale → [Fläche, Schwerpunkt·Fläche, Punkte]
+		var groups := {}   # gerundete Normale → [Fläche, Schwerpunkt·Fläche]
 		for si in mi.mesh.get_surface_count():
 			var arr := mi.mesh.surface_get_arrays(si)
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -1183,10 +1206,9 @@ func _roof_spot() -> Array:
 				if nn.y < 0.3 or nn.y > 0.995 or nn.dot(cam) < 0.2 or mid.y < top * 0.5:
 					continue
 				var key := (nn * 10.0).round()
-				var g: Array = groups.get(key, [0.0, Vector3.ZERO, []])
+				var g: Array = groups.get(key, [0.0, Vector3.ZERO])
 				g[0] += area
 				g[1] += mid * area
-				g[2].append_array([p0, p1, p2])
 				groups[key] = g
 		var best := -1.0
 		for key in groups:
@@ -1195,15 +1217,7 @@ func _roof_spot() -> Array:
 			if sc > best:
 				best = sc
 				var nn := (key as Vector3).normalized()
-				var x := Vector3.UP.cross(nn).normalized()
-				if x.dot(LookProp.CAM.x) < 0.0:   # Schrift läuft auf dem Bildschirm immer nach rechts
-					x = -x
-				var lo := INF
-				var hi := -INF
-				for p: Vector3 in g[2]:
-					lo = minf(lo, p.dot(x))
-					hi = maxf(hi, p.dot(x))
-				res = [Transform3D(Basis(x, nn.cross(x), nn), g[1] / g[0] + nn * 0.12), hi - lo]
+				res = [g[1] / g[0] + nn * 0.12]
 	look.set_meta("roof", res)
 	return res
 

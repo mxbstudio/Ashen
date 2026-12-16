@@ -1218,6 +1218,23 @@ func pick_up_from(b: Node3D, p: Node3D) -> Dictionary:
 	return got
 
 
+## 16.12. (Max): Im Vorratslager holt der Held Waren aus dem Lager in die Trage (Holz und Stein für Baustellen wie
+## gesammelt; die Reserve fürs Feuer bleibt). Gibt zurück, wie viel er genommen hat.
+func take_out(g: String, p: Node3D) -> int:
+	var room: int = Config.carry_capacity - p.carry_total()
+	var have: int = spendable("wood") if g == "holz" else int(amount(g))
+	var n := mini(have, room * 10 if g == "pfeile" else room)   # Pfeile im Bündel zu 10
+	if n <= 0:
+		return 0
+	add_good(g, -n)
+	var k: String = {"holz": "wood", "stein": "stone"}.get(g, "")
+	if k != "":
+		p.carry[k] += n
+	else:
+		p.goods[g] = p.goods.get(g, 0) + n
+	return n
+
+
 ## Ladung (Trage des Hüters oder eines Bewohners) abgeben. Was über die Lagergrenze geht, bleibt in der Trage.
 func deposit(carry: Dictionary) -> Dictionary:
 	var gave := {"wood": 0, "food": 0, "stone": 0}

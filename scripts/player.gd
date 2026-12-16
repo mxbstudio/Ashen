@@ -582,7 +582,7 @@ func _physics_process(delta: float) -> void:
 	var src := Lights.refill_source_at(global_position)
 	if src != null:
 		heal(Config.fire_heal_per_second * delta)
-		_unload()
+		unload()
 	if on_tower:
 		_tower_step(delta)
 		return
@@ -933,8 +933,8 @@ func _ring() -> Node3D:
 	return _gather_ring
 
 
-## Am Feuer: Trage in die Festung abladen.
-func _unload() -> void:
+## Am Feuer (und per Knopf im Vorratslager): Trage in die Festung abladen.
+func unload() -> void:
 	if carry_total() == 0:
 		return
 	var fort := get_tree().get_first_node_in_group("fortress")

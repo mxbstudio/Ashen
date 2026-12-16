@@ -115,6 +115,7 @@ func _rebuild() -> void:
 		"school": _school()
 		"church": _relics()
 		"farm": _fertilize()
+		"storehouse": _store()
 	if b.kind == "stall" and b.built:
 		_choose_stall()
 	if b.is_stall():
@@ -164,11 +165,43 @@ func _waiting() -> void:
 		for g in got:
 			out.append("%d %s" % [got[g], Goods.name_of(g)])
 		if not out.is_empty():
-			get_tree().call_group("hud", "toast", "In der Trage: %s – am Feuer abladen" % ", ".join(out))
+			get_tree().call_group("hud", "toast", "In der Trage: %s – am Feuer oder im Vorratslager abladen" % ", ".join(out))
 		_rebuild())
 	row.add_child(btn)
 	_box.add_child(row)
-	_box.add_child(_text("Der Held trägt es in der Trage zum Feuer und lädt es dort ins Lager ab.", 17, Color(1, 1, 1, 0.5)))
+	_box.add_child(_text("Der Held trägt es in der Trage zum Feuer oder Vorratslager und lädt es dort ab.", 17, Color(1, 1, 1, 0.5)))
+
+
+## 16.12. (Max): Vorratslager – Trage abladen und Waren aus dem Lager holen.
+func _store() -> void:
+	_box.add_child(_section("Trage %d/%d" % [player.carry_total(), Config.carry_capacity]))
+	if player.carry_total() > 0:
+		var drop := UiStyle.button("Trage abladen", Color(0.6, 0.9, 0.6), 22, Vector2(0, 62))
+		drop.pressed.connect(func(): player.unload(); _rebuild())
+		_box.add_child(drop)
+	if player.carry_total() >= Config.carry_capacity:
+		return
+	_box.add_child(_text("Holen (in die Trage):", 19, Color(1, 0.9, 0.6)))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	for g in Goods.DEFS:
+		var have: int = fortress.spendable("wood") if g == "holz" else int(fortress.amount(g))
+		if have < 1:
+			continue
+		var btn := UiStyle.button("%s %d" % [Goods.name_of(g), have], Color(0.85, 0.75, 0.5), 18, Vector2(0, 56))
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if ResourceLoader.exists(Building.WARE_ICON % g):
+			btn.icon = load(Building.WARE_ICON % g)
+			btn.expand_icon = false
+		btn.pressed.connect(func():
+			var n: int = fortress.take_out(g, player)
+			if n > 0:
+				get_tree().call_group("hud", "toast", "In der Trage: %d %s" % [n, Goods.name_of(g)])
+			_rebuild())
+		grid.add_child(btn)
+	_box.add_child(grid)
 
 
 # --- Arbeiter ---------------------------------------------------------------------------------------------------

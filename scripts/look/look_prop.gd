@@ -336,6 +336,7 @@ static func _mark(k: String, s: float) -> Node3D:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA   # durchsichtig gezeichnet, damit es über der Dunkelheit liegt
 		mat.render_priority = OVER_DARK
+		mat.no_depth_test = true
 		mat.albedo_color = MUSHROOM
 		for i in 5:
 			var cap := MeshInstance3D.new()
@@ -362,6 +363,7 @@ static func _mark(k: String, s: float) -> Node3D:
 	hm.albedo_texture = _soft
 	hm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	hm.render_priority = OVER_DARK
+	hm.no_depth_test = true   # das gemalte Bild weicht vom Modell ab (z. B. Ofen ohne eigene Form), sonst verdeckt
 	hm.albedo_color = Color(c, 0.6)
 	hq.material = hm
 	halo.mesh = hq
