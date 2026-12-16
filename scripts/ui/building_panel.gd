@@ -5,6 +5,8 @@
 ## wer hier wohnt · Friedhof: Gräber. Ganz unten: Verbessern und Schließen. Das Spiel pausiert solange.
 extends Control
 
+const Building := preload("res://scripts/fortress/building.gd")
+
 var player: Node3D
 var fortress: Node3D
 var camera_rig: Node3D
@@ -113,6 +115,8 @@ func _rebuild() -> void:
 		"school": _school()
 		"church": _relics()
 		"farm": _fertilize()
+	if b.kind == "stall" and b.built:
+		_choose_stall()
 	if b.is_stall():
 		_animals()
 	_cart()
@@ -277,6 +281,19 @@ func _tools() -> void:
 
 
 # --- Ställe -----------------------------------------------------------------------------------------------------
+
+## 16.12. (Max): leerer Stall – welche Tiere sollen hier wohnen? (gilt für immer)
+func _choose_stall() -> void:
+	_box.add_child(_section("Welche Tiere?"))
+	for k in Building.STALLS:
+		var room: int = {"henhouse": Config.stall_hens, "pigsty": Config.stall_pigs, "sheepfold": Config.stall_sheep,
+				"cattle": Config.stall_cattle}[k]
+		var gives := ", ".join(Building.kind_outputs(k).map(func(g): return Goods.name_of(g)))
+		var btn := UiStyle.button("%s – %d Plätze: %s" % [Building.NAMES[k], room, gives], Color(0.85, 0.75, 0.5), 21, Vector2(0, 64))
+		btn.pressed.connect(func(): fortress.choose_stall(b, k); _rebuild())
+		_box.add_child(btn)
+	_box.add_child(_text("Die Wahl gilt für immer (umstellen = abreißen und neu bauen).", 18, Color(1, 1, 1, 0.55)))
+
 
 func _animals() -> void:
 	var parts := []
@@ -466,7 +483,8 @@ func _footer() -> void:
 		up.disabled = not ok
 		up.pressed.connect(func(): fortress.build(b); _rebuild())
 	else:
-		up = UiStyle.button("Höchste Stufe erreicht", Color(0.5, 0.5, 0.5), 20, Vector2(0, 96))
+		up = UiStyle.button("Erst die Tiere wählen" if b.kind == "stall" else "Höchste Stufe erreicht", Color(0.5, 0.5, 0.5), 20,
+				Vector2(0, 96))
 		up.disabled = true
 	up.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	up.clip_text = true

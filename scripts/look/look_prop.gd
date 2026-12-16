@@ -10,6 +10,7 @@ static var _tri := {}                 # Mesh -> TriangleMesh (Leuchtstellen aufs
 const SPOTS := preload("res://scripts/look/leuchtstellen.gd").SPOTS
 const SEATS := preload("res://scripts/look/leuchtstellen.gd").SEATS
 const WORK := preload("res://scripts/look/leuchtstellen.gd").WORK
+const MARKS := preload("res://scripts/look/leuchtstellen.gd").MARKS
 
 
 ## w = Bildbreite in Metern. flip spiegelt das Bild, tint tönt es (Erzader, Fachwerk). shadow = Schatten am Boden.
@@ -98,6 +99,7 @@ static func model(file: String, mesh: Mesh, w: float, anchor: Vector2, flip := f
 	mi.material_override = m
 	root.add_child(mi)
 	_add_spots(root, m, key, mesh, w, anchor, SPOTS.get(file.get_file(), []))
+	_add_marks(root, mesh, w, anchor, MARKS.get(file.get_file(), []))
 	# 52. Chat: Sitzplätze [Punkt am Sitz, Punkt am Tisch] und Arbeitsplatz [Stelle, Blickziel] (gedreht mit root)
 	root.set_meta("seats", SEATS.get(file.get_file(), []).map(func(st): return _pair(root, st, w, anchor)))
 	if WORK.has(file.get_file()):
@@ -154,10 +156,7 @@ static func _add_spots(root: Node3D, m: ShaderMaterial, key: String, mesh: Mesh,
 		lit.set_shader_parameter("spot_count", mids.size())
 		lit.set_shader_parameter("glow", 1.6)
 		_mats[key + "|lit"] = lit
-	var tri: TriangleMesh = _tri.get(mesh)
-	if tri == null:
-		tri = mesh.generate_triangle_mesh()
-		_tri[mesh] = tri
+	var tri := _tri_of(mesh)
 	var glows: Array[Node3D] = []
 	for sp in spots:
 		var px := Vector2(sp[5], sp[6]) if sp[0] == "l" else _edges(sp)[0]
@@ -244,3 +243,132 @@ static func _glass_mesh() -> SphereMesh:
 		mat.albedo_color = Color(1.0, 0.8, 0.45)
 		_glass.material = mat
 	return _glass
+
+
+static func _tri_of(mesh: Mesh) -> TriangleMesh:
+	var tri: TriangleMesh = _tri.get(mesh)
+	if tri == null:
+		tri = mesh.generate_triangle_mesh()
+		_tri[mesh] = tri
+	return tri
+
+
+## 16.12. (Max: Gebäude sofort erkennen): Erkennungszeichen, laufen immer (leuchtstellen.gd MARKS). Jedes sitzt auf
+## dem Strahl durch seinen Bildpunkt – dort, wo er das Modell trifft (etwas davor), sonst am Boden.
+## [Teilchen: Farbe, Größe, Lebenszeit, Steigen, Menge, leuchtet?]
+const SMOKE := {"rauch": [Color(0.62, 0.6, 0.56, 0.5), 1.0, 4.0, 0.7, 8, false],
+		"qualm": [Color(0.4, 0.38, 0.36, 0.85), 1.6, 5.0, 0.8, 12, false],
+		"dampf": [Color(0.85, 0.85, 0.85, 0.5), 0.8, 2.5, 0.9, 8, false],
+		"dunst": [Color(0.55, 0.6, 0.18, 0.4), 1.8, 5.0, 0.12, 8, false],
+		"funken": [Color(1.0, 0.62, 0.22, 1.0), 0.1, 1.3, 2.2, 14, true],
+		"pollen": [Color(0.5, 1.0, 0.55, 1.0), 0.2, 4.0, 0.25, 20, true]}
+## Rauch vor der Dunkelheit zeichnen (wird nachts mit abgedunkelt), Leuchtendes danach (liegt im Dunkeln obenauf)
+const UNDER_DARK := Material.RENDER_PRIORITY_MIN
+const OVER_DARK := Material.RENDER_PRIORITY_MIN + 3
+## Leuchten: [Farbe, Größe] (Glut, Kräuterschein); Pilze wie die Nahrungsstellen draußen (resource_node.gd)
+const GLOWS := {"glut": [Color(1.0, 0.45, 0.12), 1.3], "kraut": [Color(0.3, 1.0, 0.45), 1.1]}
+const MUSHROOM := Color(0.45, 0.85, 0.75)
+static var _soft: GradientTexture2D
+
+
+static func _add_marks(root: Node3D, mesh: Mesh, w: float, anchor: Vector2, marks: Array) -> void:
+	if marks.is_empty():
+		return
+	var tri := _tri_of(mesh)
+	for mk in marks:
+		var px := Vector2(mk[1], mk[2])
+		var on_plane := CAM.x * (px.x / 1024.0 - anchor.x) * w - CAM.y * (px.y / 1024.0 - anchor.y) * w
+		var hit := tri.intersect_ray(on_plane + CAM.z * 50.0, -CAM.z)
+		var n := _mark(mk[0], mk[3] if mk.size() > 3 else 1.0)
+		n.position = hit["position"] + CAM.z * 0.25 if not hit.is_empty() else _ground(px, w, anchor)
+		root.add_child(n)
+
+
+static func _mark(k: String, s: float) -> Node3D:
+	if _soft == null:
+		_soft = GradientTexture2D.new()
+		_soft.fill = GradientTexture2D.FILL_RADIAL
+		_soft.fill_from = Vector2(0.5, 0.5)
+		_soft.fill_to = Vector2(1.0, 0.5)
+		_soft.gradient = Gradient.new()
+		_soft.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	if SMOKE.has(k):
+		var d: Array = SMOKE[k]
+		var p := CPUParticles3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE * d[1] * s
+		var mat := StandardMaterial3D.new()
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # unter gespiegelten Gebäuden zeigt die Rückseite zur Kamera
+		mat.albedo_texture = _soft
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.render_priority = OVER_DARK if d[5] else UNDER_DARK
+		if d[5]:
+			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		q.material = mat
+		p.mesh = q
+		p.amount = d[4]
+		p.lifetime = d[2]
+		p.preprocess = d[2]
+		p.direction = Vector3.UP
+		p.spread = 15.0 if k != "dunst" else 80.0
+		p.initial_velocity_min = d[3] * 0.7
+		p.initial_velocity_max = d[3] * 1.3
+		p.gravity = Vector3(0.12, 0.0, 0.08)   # leichter Wind
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = 0.15 * s if k != "dunst" else 0.6 * s
+		p.scale_amount_min = 0.6
+		p.scale_amount_max = 1.0
+		var grow := Curve.new()   # Rauch wird größer, Funken kleiner
+		grow.add_point(Vector2(0, 0.5 if not d[5] else 1.0))
+		grow.add_point(Vector2(1, 1.8 if not d[5] else 0.2))
+		p.scale_amount_curve = grow
+		var fade := Gradient.new()
+		fade.colors = PackedColorArray([Color(d[0], 0.0), d[0], Color(d[0], 0.0)])
+		fade.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
+		p.color_ramp = fade
+		return p
+	var root := Node3D.new()
+	if k == "pilze":   # ein Büschel leuchtender Pilze
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA   # durchsichtig gezeichnet, damit es über der Dunkelheit liegt
+		mat.render_priority = OVER_DARK
+		mat.albedo_color = MUSHROOM
+		for i in 5:
+			var cap := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = (0.07 + 0.025 * (i % 3)) * s
+			sm.height = sm.radius
+			sm.radial_segments = 8
+			sm.rings = 3
+			sm.material = mat
+			cap.mesh = sm
+			var a := TAU * i / 5.0 + 0.7 * i
+			cap.position = Vector3(cos(a), 0.0, sin(a)) * 0.16 * s * (i % 2 + 0.4)
+			cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(cap)
+	var c: Color = MUSHROOM if k == "pilze" else GLOWS[k][0]
+	var halo := MeshInstance3D.new()   # weicher Schein (auch am Tag)
+	var hq := QuadMesh.new()
+	hq.size = Vector2.ONE * (0.9 if k == "pilze" else GLOWS[k][1]) * s
+	var hm := StandardMaterial3D.new()
+	hm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	hm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	hm.albedo_texture = _soft
+	hm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	hm.render_priority = OVER_DARK
+	hm.albedo_color = Color(c, 0.6)
+	hq.material = hm
+	halo.mesh = hq
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(halo)
+	if k == "glut":   # Lichtkreis in der Dunkelheit (darkness.gd, warm)
+		root.set_meta("glow_r", 1.4 * s)
+		root.tree_entered.connect(func(): Lights.glows.append(root))
+		root.tree_exiting.connect(func(): Lights.glows.erase(root))
+	return root

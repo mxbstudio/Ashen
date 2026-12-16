@@ -8,6 +8,18 @@ Holz. Neu dadurch: Steinbruch vor allen Stein-Gebäuden, Zimmerei vor Kloster/Fe
 **Hast abgeschwächt (16.12.)** (Max: „viel zu stark … dmg-reduktion von 50%“): ein Angriff mit Hast macht nur noch halben
 Schaden (`Config.haste_damage` 0,5, `combat.gd`), sofortiges Auslösen bleibt. Segen mit Hast unverändert.
 
+**Gebäude unverwechselbar (16.12.)** (Max: „Gebäude sehen alle zu gleich aus“, Skizzen look/gebaeude_unique/).
+**Erkennungszeichen** je Gebäudebild (`leuchtstellen.gd` MARKS, gebaut in `LookProp._add_marks`), laufen immer (nur das
+Fensterlicht hängt an Arbeitern): Sammlerhütte türkis leuchtende Pilze in Körben/Beeten (wie die Nahrungsstellen),
+Bäckerei glühender Ofen + Rauch, Brauerei dampfender Kessel, Köhlerei Qualm + Glut, Rennofen Glut + Funken, Gerberei
+gelbgrüner Dunst, Heilerstube grüner Kräuterschein, Kräutergarten grüne Pollen, Schmiede (Werkstatt St. 2/3) Funken +
+Rauch. Leuchtendes wird nach der Dunkelheit gezeichnet (nachts sichtbar), Rauch davor (nachts abgedunkelt).
+**Ein Stall für alle Tiere:** Im Baumenü nur noch „Stall“ (`stall`, 7 Holz + 2 Stein, `Config.cost_stall`, gilt für alle
+Ställe und Stufen; ersetzt die vier Einzelkosten). Fertig gebaut: im Gebäude-Menü Hühner/Schweine/Schafe/Rinder wählen
+(`fortress.choose_stall`, gilt für immer), dann wird er zum jeweiligen Stall. Stufe 1 = Rinderstall-Bild für alle,
+Stufe 2/3 = Bilder der Tierart. Fläche reicht für jede Art (Vereinigung der Stufe-3-Bilder). Alte Spielstände unverändert.
+Lücken: Stall braucht jetzt Stein (Steinbruch) – auch für Hühner; Kochstelle ohne Zeichen (Rauch verschwand unterm Dach).
+
 **Wiederspielwert Teil 3 (16.12.): Lagen.** Im Startfenster unter „Wo schlagt ihr das Lager auf?“ (`Run.LAGEN`):
 **Am Bach** (offen, Fische 30 % schneller), **Steinhang** (50 Asche: viele Felsen, +15 Stein, Steinbruch/Mine schneller,
 wenig Wald), **Toter Wald** (50 Asche: dichter Wald, +25 Holz, Setzlinge schneller, kaum Felsen). Dazu jeder Lauf ein

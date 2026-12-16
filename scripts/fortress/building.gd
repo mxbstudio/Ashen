@@ -65,11 +65,14 @@ var _herd: Node3D                  # die sichtbaren Tiere im Pferch
 const AnimalsScript := preload("res://scripts/fortress/animals.gd")
 ## Welche Tiere in welchen Stall gehören
 const STALL_OF := {"ochse": "cattle", "kuh": "cattle", "schwein": "pigsty", "huhn": "henhouse", "schaf": "sheepfold"}
+## 16.12. (Max): Im Baumenü gibt es nur noch „Stall“ (kind "stall"); fertig gebaut wählt man im Gebäude-Menü die Tiere,
+## dann wird er zu einem dieser Ställe. Stufe 1 sieht für alle aus wie der Rinderstall, ab Stufe 2 das eigene Bild.
+const STALLS := ["henhouse", "pigsty", "sheepfold", "cattle"]
 
 const NAMES := {"farm": "Farm", "house": "Wohnhäuser",
 		"kitchen": "Kochstelle", "woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte",
 		"storehouse": "Vorratslager",
-		"cattle": "Rinderstall", "pigsty": "Schweinestall", "henhouse": "Hühnerstall", "sheepfold": "Schafstall",
+		"stall": "Stall", "cattle": "Rinderstall", "pigsty": "Schweinestall", "henhouse": "Hühnerstall", "sheepfold": "Schafstall",
 		"workshop": "Werkstatt",
 		"bakery": "Bäckerei", "brewery": "Brauerei", "sawmill": "Zimmerei", "charcoal": "Köhlerei", "mine": "Eisenmine",
 		"smelter": "Rennofen", "smithy": "Schmiede",
@@ -335,7 +338,7 @@ const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gathere
 		"sawmill": "zimmerei", "smelter": "rennofen", "mine": "eisenmine", "charcoal": "koehlerei",
 		"tannery": "gerberei", "orchard": "obstgarten", "festground": "festplatz", "outpost": "wachturm",
 		"sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
-		"farm": "hof", "quarry": "steinbruch", "house": "brunnen"}
+		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "stall": "rinderstall"}
 ## Bildbreite (m) und -mitte wie MODELS in modelle_3d.gd (sonst 8 m, Mitte (0,3; 2,4; 0,3)); Stufen 2–3 sind 2 m breiter.
 var look: Node3D   # das Modell (Leuchtstellen an/aus: day_night.gd)
 const LOOK_SIZE := {"church": [12.0, Vector3(0, 4.0, 0)], "outpost": [8.0, Vector3(0.2, 3.0, 0.2)],
@@ -352,6 +355,8 @@ func _look_model() -> void:
 	_outpost_flame = null
 	var l := 1 if kind == "house" else clampi(level, 1, MAX_LEVEL)   # Wohnwabe: Stufen = mehr Häuser, Brunnen bleibt
 	var file: String = LOOK_3D[kind] + ("_%d" % l if l > 1 else "")
+	if is_stall() and l == 1:
+		file = "rinderstall"   # 16.12. (Max): Stufe 1 ist für alle Ställe der Rinderstall
 	var sz: Array = LOOK_SIZE.get(kind, [8.0, Vector3(0.3, 2.4, 0.3)])
 	var w: float = sz[0] + (2.0 if l > 1 else 0.0)
 	var c: Vector3 = sz[1]
@@ -376,7 +381,7 @@ func _look_model() -> void:
 ## Zeigt das Bild gespiegelt nach +x (statt +z)? Je nachdem, was näher zum Feuer zeigt. Ställe und Kirche nie (ihr
 ## Grundriss ist nicht quadratisch), der Steinbruch auch nicht (55. Chat, Max: die Felswand gehört hinten an die Klippe).
 static func faces_x(k: String, p: Vector3) -> bool:
-	return -p.x > -p.z and not k in STALL_OF.values() and k != "church" and k != "quarry"
+	return -p.x > -p.z and not k in STALLS and not k in ["stall", "church", "quarry"]
 
 
 # --- Platz im Dorf (55. Chat, Max: kleine Waben, ein Gebäude belegt mehrere) ---------------------------------
@@ -389,7 +394,10 @@ const YARD_KINDS := ["farm", "house", "woodcutter"]
 static func plot_rect(k: String, p: Vector3) -> Array:
 	var bb := AABB(Vector3(-1.7, 0, -1.5), Vector3(3.4, 1, 3.0))   # ohne Bild: das Standardhaus
 	if LOOK_3D.has(k) and not k in YARD_KINDS and not is_outside_kind(k):   # draußen gibt es keinen Ausbau
-		bb = (load("res://assets/look/3d/%s_3.res" % LOOK_3D[k]) as Mesh).get_aabb()
+		var arts: Array = STALLS if k == "stall" or STALLS.has(k) else [k]   # Stall: Platz für jede Tierart
+		bb = (load("res://assets/look/3d/%s_3.res" % LOOK_3D[arts[0]]) as Mesh).get_aabb()
+		for a in arts.slice(1):
+			bb = bb.merge((load("res://assets/look/3d/%s_3.res" % LOOK_3D[a]) as Mesh).get_aabb())
 	if faces_x(k, p):
 		bb = AABB(Vector3(bb.position.z, 0, bb.position.x), Vector3(bb.size.z, 1, bb.size.x))
 	return [p.x + bb.position.x, p.z + bb.position.z, p.x + bb.end.x, p.z + bb.end.z]
@@ -411,7 +419,15 @@ func is_field() -> bool:
 
 
 func is_stall() -> bool:
-	return kind == "cattle" or kind == "pigsty" or kind == "henhouse" or kind == "sheepfold"
+	return STALLS.has(kind)
+
+
+## Fertiger Stall bekommt seine Tiere (Gebäude-Menü): wird zum Hühner-, Schweine-, Schaf- oder Rinderstall.
+func choose_stall(k: String) -> void:
+	kind = k
+	_build_house()
+	_make_herd()
+	_update_label()
 
 
 ## So viele Tiere passen in diesen Stall.
@@ -479,9 +495,7 @@ static func base_cost(kind: String) -> int:
 		"gatherer": return Config.cost_gatherer
 		"house": return Config.cost_house
 		"farm": return Config.cost_farm
-		"cattle": return Config.cost_cattle
-		"pigsty": return Config.cost_pigsty
-		"henhouse": return Config.cost_henhouse
+		"stall", "cattle", "pigsty", "henhouse", "sheepfold": return Config.cost_stall
 		"bakery": return Config.cost_bakery
 		"brewery": return Config.cost_brewery
 		"sawmill": return Config.cost_sawmill
@@ -489,7 +503,6 @@ static func base_cost(kind: String) -> int:
 		"mine": return Config.cost_mine
 		"smelter": return Config.cost_smelter
 		"smithy": return Config.cost_smithy
-		"sheepfold": return Config.cost_sheepfold
 		"quarry": return Config.cost_quarry
 		"tannery": return Config.cost_tannery
 		"church": return Config.cost_church
@@ -510,8 +523,7 @@ static func kind_cost(k: String) -> Dictionary:
 	match k:
 		"outpost": d["stein"] = Config.cost_outpost_stone
 		"fisherhut": d["stein"] = Config.cost_fisherhut_stone
-		"cattle": d["stein"] = Config.cost_cattle_stone
-		"pigsty": d["stein"] = Config.cost_pigsty_stone
+		"stall", "cattle", "pigsty", "henhouse", "sheepfold": d["stein"] = Config.cost_stall_stone
 		"bakery": d["stein"] = Config.cost_bakery_stone
 		"brewery": d["stein"] = Config.cost_brewery_stone
 		"sawmill": d["stein"] = Config.cost_sawmill_stone
@@ -686,13 +698,13 @@ func add_work(amount: float) -> bool:
 
 
 func can_improve() -> bool:
-	if is_outside_kind(kind) or kind == "gatework":
+	if is_outside_kind(kind) or kind == "gatework" or kind == "stall":   # Stall: erst die Tiere wählen
 		return false   # 23. Chat: Fischerhütte, Erzgrube haben feste Plätze – Verbessern brachte nichts
 	return level < max_level()   # 34. Chat (Max): jedes Gebäude im Dorf hat Stufen und füllt damit seine Wabe
 
 
 func needs_worker() -> bool:
-	return kind != "storehouse" and not is_house(kind) \
+	return kind != "storehouse" and kind != "stall" and not is_house(kind) \
 			and kind != "church" and kind != "festground" and kind != "school"   # 21. Chat: Friedhof hat jetzt einen Totengräber
 
 
@@ -827,6 +839,7 @@ func description(l := 1) -> String:
 		"storehouse": return "+%d Lagerplatz für Holz und Nahrung" % (Config.storehouse_bonus * l)
 		"farm": return "%d Felder (%d Rasterfelder), %s – säen, wachsen lassen, ernten: %d Getreide je Rasterfeld" % [
 				plots.size(), cell_count(), _places(l), Config.field_yield]
+		"stall": return "Noch leer – wähle, welche Tiere hier wohnen sollen"
 		"cattle": return "Platz für %d Ochsen/Kühe – Kuh gibt %d Milch am Tag; überzählige Rinder werden geschlachtet (Fleisch, Häute)" % [
 				stall_room(l), int(Config.milk_per_cow)]
 		"pigsty": return "Platz für %d Schweine – vermehren sich nachts; überzählige werden geschlachtet (Fleisch, Häute)" % [
@@ -1215,18 +1228,23 @@ func improve() -> void:
 	if is_field():
 		_set_plots()
 	_build_house()   # 34. Chat: jede Stufe baut die Wabe neu auf – mit allem, was dazukommt
-	if is_stall():
-		if _herd == null:
-			_herd = AnimalsScript.new()
-			add_child(_herd)
-		var pw := pen_size()
-		_herd.area = Rect2(-pw.x + 0.3, -0.1, pw.x * 2.0 - 0.6, pw.y)   # der Pferch vor dem Stall
-		_herd.set_animals(animals)
+	_make_herd()
 	if kind == "house" and get_parent().has_method("add_homes"):
 		get_parent().add_homes(self)
 	if kind == "woodcutter" and replants():
 		_plant_grove()
 	_update_label()
+
+
+func _make_herd() -> void:
+	if not is_stall():
+		return
+	if _herd == null:
+		_herd = AnimalsScript.new()
+		add_child(_herd)
+	var pw := pen_size()
+	_herd.area = Rect2(-pw.x + 0.3, -0.1, pw.x * 2.0 - 0.6, pw.y)   # der Pferch vor dem Stall
+	_herd.set_animals(animals)
 
 
 ## Das Gebäude (neu) aufbauen: Haupthaus, was die Stufe mitbringt (Wirtshaus, Schmiede, Mühle) und die Ausstattung der
@@ -2893,7 +2911,7 @@ func _exit_tree() -> void:
 
 ## Schatten (16. Chat): fertige, geschlossene Gebäude werfen einen Schatten (als Kreis angenähert, kürzere Seite × k).
 ## Felder, Gärten, Gehege, Teich, Festplatz, Friedhof und der offene kleine Wachturm nicht.
-const NO_SHADOW := ["orchard", "herbgarden", "festground", "cemetery", "outpost"]
+const NO_SHADOW := ["stall", "orchard", "herbgarden", "festground", "cemetery", "outpost"]
 func shadow_radius() -> float:
 	if not built or is_stall() or NO_SHADOW.has(kind):
 		return 0.0

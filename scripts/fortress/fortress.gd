@@ -1384,7 +1384,7 @@ const DISTRICTS := [
 	["Wohnen", [-64, -10.5, 0, 26], "westlich der Hauptstraße", ["house", "kitchen", "infirmary", "festground"]],
 	["Handwerk", [0, -10.5, 40, 26], "östlich der Hauptstraße", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
 			"sawmill", "charcoal", "smelter", "smithy", "tannery", "guardhouse", "school", "storehouse"]],
-	["Höfe", [-32, 26, 40, 74], "südlich der Querstraße", ["farm", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
+	["Höfe", [-32, 26, 40, 74], "südlich der Querstraße", ["farm", "stall", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
 			"brewery", "herbgarden", "orchard", "ashcatcher"]],
 	["Kloster", [-64, 26, -32, 74], "im Südwesten", ["church", "cemetery"]],
 ]
@@ -1419,8 +1419,7 @@ const UNLOCKS := {
 	"kitchen": [], "woodcutter": [], "gatherer": [], "house": [], "storehouse": [],
 	"farm": [], "cemetery": [], "outpost": [], "fisherhut": [], "quarry": [],   # 39. Chat (Max): Steinbruch von Anfang an
 	"sawmill": [["woodcutter"]], "herbgarden": [["gatherer"]], "ashcatcher": [["woodcutter"]],
-	"henhouse": [["farm"]], "bakery": [["farm"]], "brewery": [["farm"]],
-	"cattle": [["farm"]], "pigsty": [["farm"]], "sheepfold": [["farm"]],   # 29. Chat: Farm statt Getreidefeld + Scheune
+	"stall": [["farm"]], "bakery": [["farm"]], "brewery": [["farm"]],   # 29. Chat: Farm statt Getreidefeld + Scheune
 	"charcoal": [["woodcutter"]],
 	"mine": [["sawmill"]], "orchard": [["sawmill"]],
 	"smelter": [["mine"], ["charcoal"]],
@@ -1431,14 +1430,14 @@ const UNLOCKS := {
 ## Reihenfolge im Baumenü: grob wie früher die Stufen (Abschnittstitel, Arten)
 const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer", "storehouse", "cemetery", "fisherhut", "quarry"]],
 		["Wohnen", ["house"]],
-		["Felder und Vieh", ["farm", "henhouse", "cattle", "pigsty", "sheepfold"]],
+		["Felder und Vieh", ["farm", "stall"]],
 		["Verteidigung", ["outpost", "guardhouse", "school", "infirmary"]],
 		["Essen und Trinken", ["bakery", "brewery", "herbgarden"]],
 		["Asche", ["ashcatcher"]],
 		["Werkzeug und Bau", ["workshop", "sawmill", "charcoal", "mine", "smelter"]],
 		["Textil und Gemeinschaft", ["tannery", "orchard", "church", "festground"]]]
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse", "farm",
-		"cattle", "pigsty", "henhouse", "sheepfold", "bakery", "brewery",
+		"stall", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "workshop",
 		"quarry", "tannery", "church", "orchard", "festground", "herbgarden", "cemetery", "guardhouse",
 		"school", "infirmary", "outpost", "fisherhut", "ashcatcher"]
@@ -1796,7 +1795,16 @@ func site_work(b: Node3D, amount: float) -> void:
 		house_animals()
 	_assign_jobs()
 	Sfx.play_at("gate", b.global_position, 0.0, 0.0)
-	message.emit("%s fertig gebaut" % b.display_name())
+	message.emit("%s fertig gebaut" % b.display_name() + (" – im Gebäude-Menü die Tiere wählen" if b.kind == "stall" else ""))
+
+
+## 16.12. (Max): Der fertige Stall bekommt seine Tierart (Gebäude-Menü).
+func choose_stall(b: Node3D, k: String) -> void:
+	b.choose_stall(k)
+	b.wanted = b.capacity()
+	house_animals()
+	_assign_jobs()
+	message.emit("Der Stall wird ein %s" % b.display_name())
 
 
 # --- Tor ausbauen (Etappe 10) ------------------------------------------------------------
@@ -3248,7 +3256,7 @@ static func _cost_needs(kind: String) -> Array:
 	for g in BuildingScript.kind_cost(kind):
 		if g == "holz":
 			continue
-		var makers: Array = (BUILD_KINDS + ["smithy"]).filter(func(k): return k != kind and BuildingScript.kind_outputs(k).has(g))
+		var makers: Array = (BUILD_KINDS + BuildingScript.STALLS + ["smithy"]).filter(func(k): return k != kind and BuildingScript.kind_outputs(k).has(g))
 		if not makers.is_empty():
 			out.append(makers)
 	return out
