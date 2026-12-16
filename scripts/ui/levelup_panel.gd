@@ -1,4 +1,4 @@
-## Stufenaufstieg: Spiel pausiert, 3 Karten zur Auswahl, eine antippen.
+## Stufenaufstieg: Spiel pausiert, 3 große Skillkarten zur Auswahl (16.12.), eine antippen.
 ## Angebote: neue Skills (jeden Skill gibt es nur einmal) oder eine Stufe mehr für einen
 ## Skill, den man schon hat. Neue Skills landen im Vorrat (einsetzen über „Leiste umbauen“).
 extends Control
@@ -60,8 +60,9 @@ func _open_next() -> void:
 		c.queue_free()
 	_box.add_child(UiStyle.label("Level %d reached!" % level, 46, Color(1, 0.8, 0.45)))
 	_box.add_child(UiStyle.label("Choose an ability", 28, Color(1, 1, 1, 0.7)))
+	var row := _row()
 	for id in _pick_options():
-		_box.add_child(_card(id))
+		row.add_child(_card(id))
 
 
 ## 3 verschiedene Angebote: "new:<id>" (neuer Skill) oder "up:<id>" (Verbesserung); sonst Boni.
@@ -109,21 +110,44 @@ func _card(id: String) -> Button:
 		else:
 			text = "%s – level %d\n%s" % [SkillData.DEFS[sid]["name"], next, SkillData.upgrade_text(sid)]
 		col = SkillData.color(sid).lerp(Color(1, 1, 0.6), 0.3)
-	var b := UiStyle.button(text, col, 28, Vector2(0, 200))
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if not BONI.has(id):
-		var sid := id.substr(id.find(":") + 1)
-		_icon(b, sid, player.skill_bar.branches.get(sid, ""))
+	var sid := id.substr(id.find(":") + 1)
+	var bar: Node = player.skill_bar
+	var card: SkillCard
+	if BONI.has(id):
+		card = SkillCard.make("", 1, "", Vector2.ZERO)
+		card.title = BONI[id]["name"]
+	else:
+		card = SkillCard.make(sid, bar.level_of(sid) + 1 if bar.owns(sid) else 1, bar.branches.get(sid, ""), Vector2.ZERO,
+				text.get_slice(":", 0) if id.begins_with("new:") else "")
+	var b := _card_button(card, text.substr(text.find("\n") + 1), col)
 	b.pressed.connect(_choose.bind(id))
 	return b
 
 
-## Zeichen des Skills links auf der Karte (16.12.), getönt nach Skillart.
-func _icon(b: Button, sid: String, branch: String) -> void:
-	b.icon = SkillData.icon(sid, branch)
-	b.add_theme_constant_override("icon_max_width", 110)
-	for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
-		b.add_theme_color_override("icon_%s_color" % st, SkillData.icon_tint(sid))
+## Reihe für die Karten zur Auswahl, mittig.
+func _row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_box.add_child(row)
+	return row
+
+
+## Große Skillkarte zum Antippen (Max, 16.12.), darunter klein, was sie kann.
+func _card_button(card: SkillCard, text: String, col: Color) -> Button:
+	var b := UiStyle.button("", col, 18, Vector2(0, 680))
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.custom_minimum_size = Vector2(0, 390)
+	v.add_child(card)
+	var l := UiStyle.label(text, 19, Color(1, 1, 1, 0.75))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(l)
+	b.add_child(v)
+	return b
 
 
 func _choose(id: String) -> void:
@@ -157,14 +181,13 @@ func _show_branches(sid: String) -> void:
 	_box.add_child(UiStyle.label("%s – level %d" % [SkillData.DEFS[sid]["name"], player.skill_bar.level_of(sid) + 1],
 			40, Color(1, 0.8, 0.45)))
 	_box.add_child(UiStyle.label("Choose a branch – it's permanent", 26, Color(1, 1, 1, 0.7)))
+	var row := _row()
 	for b in ["a", "b"]:
 		var br: Array = SkillData.BRANCHES[sid][b]
-		var btn := UiStyle.button("%s\n%s" % [br[0], br[1]], SkillData.color(sid).lerp(Color(1, 1, 0.6), 0.2),
-				28, Vector2(0, 220))
-		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_icon(btn, sid, b)
+		var card := SkillCard.make(sid, player.skill_bar.level_of(sid) + 1, b, Vector2.ZERO)
+		var btn := _card_button(card, br[1], SkillData.color(sid).lerp(Color(1, 1, 0.6), 0.2))
 		btn.pressed.connect(_choose_branch.bind(sid, b))
-		_box.add_child(btn)
+		row.add_child(btn)
 
 
 func _choose_branch(sid: String, b: String) -> void:
