@@ -46,7 +46,7 @@ func _ready() -> void:
 	mmi.multimesh = _mm
 	add_child(mmi)
 	_label = Label3D.new()
-	_label.text = "Lagerplatz"
+	_label.text = "Stockpile"
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.fixed_size = true
 	_label.pixel_size = 0.0008

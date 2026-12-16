@@ -62,6 +62,7 @@ var _tick := 0.0
 var _fire_dead := false
 var graves: Array = []             # [Name, Todesursache] – Gräber an der Westmauer
 var burials: Array = []            # 21. Chat: Namen der Toten, die der Totengräber noch bestatten muss
+var restless := {}                 # 16.12.: noch nicht bestattete Tote: Name → Todestag (stehen nachts als Wiedergänger auf)
 var away: Array = []               # Bewohner, die gerade unterwegs sind (Ereignis): [Identität, Restzeit, Begleitung?]
 var ration_t := 0.0                # s mit gekürzten Rationen (Ereignis)
 var tools := {"wood": 0, "stone": 0, "food": 0}   # Werkzeug-Stufen: Axt, Spitzhacke, Sammelkorb
@@ -84,7 +85,7 @@ var watch_orders := {}             # 15. Chat: bestellte Ausrüstung für Patrou
 
 # --- Fokus-Matrix und Mindestwerte (Wunsch Max, 2.12.; ersetzt die Vorrang-Knöpfe) -----------------
 const FOCUS_KEYS := ["bau", "holz", "nahrung", "handwerk", "wehr"]
-const FOCUS_NAMES := {"bau": "Baustellen", "holz": "Holz", "nahrung": "Nahrung", "handwerk": "Handwerk", "wehr": "Verteidigung"}
+const FOCUS_NAMES := {"bau": "Construction sites", "holz": "Wood", "nahrung": "Food", "handwerk": "Crafts", "wehr": "Defense"}
 const FOCUS_COLORS := {"bau": Color(0.95, 0.7, 0.35), "holz": Color(0.75, 0.55, 0.35), "nahrung": Color(0.6, 0.9, 0.45),
 		"handwerk": Color(0.65, 0.75, 0.95), "wehr": Color(0.95, 0.5, 0.45)}
 var focus := {"bau": 0.0, "holz": 0.0, "nahrung": 0.0, "handwerk": 0.0, "wehr": 0.0}   # 0 = Mitte (egal) … 1 = außen
@@ -205,7 +206,7 @@ func _ready() -> void:
 		_add_resident(FIRE_POS + Vector3(cos(a), 0, sin(a)) * 3.5)
 	# zwei Paare/Geschwister am Start
 	for k in mini(2, residents.size() / 2):
-		bond(residents[k * 2], residents[k * 2 + 1], "Geschwister" if k == 0 else "Paar")
+		bond(residents[k * 2], residents[k * 2 + 1], "Sibling" if k == 0 else "Partner")
 	_assign_jobs()
 
 
@@ -279,6 +280,12 @@ static func start_stock() -> Dictionary:
 			"pfeile": float(Config.arrows_start)}
 
 
+## 16.12.: Fällt heute Ascheregen? (siege.gd entscheidet morgens)
+func ash_rain() -> bool:
+	var sg := get_tree().get_first_node_in_group("siege")
+	return sg != null and sg.rain_day == day
+
+
 ## Menge eines Guts im Lager.
 func amount(id: String) -> float:
 	return stock.get(id, 0.0)
@@ -316,7 +323,7 @@ func plunder(n: int) -> int:
 			if roll < 0.0:
 				add_good(id, -1.0)
 				if _plundered.is_empty():
-					message.emit("Sie plündern den Lagerplatz!")
+					message.emit("They're plundering the stockpile!")
 				_plundered[id] = _plundered.get(id, 0) + 1
 				got += 1
 				break
@@ -376,9 +383,9 @@ func wear_tools(units: float) -> void:
 		var left := int(amount("werkzeug"))
 		if left == 0:
 			tool_wear = 0.0
-			message.emit("Das letzte Werkzeug ist zerbrochen – die Arbeit geht nur noch langsam.")
+			message.emit("The last tool has broken – work is slow now.")
 		else:
-			message.emit("Ein Werkzeug ist zerbrochen (noch %d)." % left)
+			message.emit("A tool has broken (%d left)." % left)
 
 
 ## Arbeitstempo durch Werkzeug: mit Werkzeug 1, ohne Config.no_tool_speed (langsamer).
@@ -458,7 +465,7 @@ func _chatter_step(dt: float) -> void:
 	if phase() == "night":
 		return
 	var cands := residents.filter(func(r): return is_instance_valid(r) and r.state == ResidentScript.State.LIFE \
-			and not String(r.activity).contains("schläft"))
+			and not String(r.activity).contains("sleeping"))
 	if cands.is_empty():
 		return
 	var r: Node3D = cands[randi() % cands.size()]
@@ -568,7 +575,7 @@ func advance(dt: float) -> void:
 			var got := _hand_out_bows()
 			for r in got:
 				if Sfx.audible(r.global_position):
-					message.emit("%s holt sich den neuen Bogen." % r.res_name)
+					message.emit("%s picks up the new bow." % r.res_name)
 	_chatter_step(dt)
 	patrol_points.clear()
 	for r in residents:
@@ -623,7 +630,7 @@ func advance(dt: float) -> void:
 			var nr := _add_resident(Vector3(0, 0, -9.5))   # kommt durchs Tor herein
 			_assign_jobs()
 			Sfx.play_at("pickup", Vector3(0, 0, -9.5), 0.0, 0.0)
-			message.emit("%s hat das Licht gefunden (+1 Bewohner)" % nr.title())
+			message.emit("%s found the light (+1 resident)" % nr.title())
 	# Unterwegs (Ereignis): zurückkehren
 	_away_step(dt)
 	_bell_step(dt)
@@ -653,14 +660,6 @@ func _transport_step() -> void:
 		return
 	var reqs := transport_requests()
 	for q in reqs:
-		# Karren (Wunsch Max): große Ladungen fährt ein Karrenfahrer, wenn einer frei ist
-		if int(q.get("avail", q["n"])) >= Config.cart_job_min and not q.get("nocart", false):
-			var drv := _free_driver(q)
-			if drv:
-				var qc: Dictionary = q.duplicate()
-				qc["n"] = mini(int(q["avail"]), Config.cart_capacity)
-				drv.start_carry(qc)
-				continue
 		var carrier := _find_carrier(q)
 		if carrier == null:
 			continue
@@ -668,29 +667,15 @@ func _transport_step() -> void:
 	_builder_step()
 
 
-## Ein freier Karrenfahrer (Karrenschuppen) nahe der Abholstelle – oder null.
-func _free_driver(q: Dictionary) -> Node3D:
-	var src: Vector3 = q["from"].global_position
-	var best: Node3D = null
-	var best_d := INF
-	for r in residents:
-		if not r.is_driver() or r.state != 0 or not r._carry.is_empty() or r._cart_total() > 0 \
-				or r.hp < r.max_hp() * 0.6 or r.satiety < Config.hungry_below + 8.0 or r.is_exposed():
-			continue
-		var d: float = r.global_position.distance_squared_to(src)
-		if d < best_d:
-			best_d = d
-			best = r
-	return best
-
-
 ## Alle offenen Transportaufträge, wichtigste zuerst.
-## n = was ein Träger mitnimmt, avail = was insgesamt bereitliegt (so viel nimmt ein Karren).
+## n = was ein Träger mitnimmt.
 ## Auftrag: {from: Gebäude oder Lagerplatz, to: …, good, n, prio}
 func transport_requests() -> Array:
 	var reqs := []
 	var fire_low := wood_seconds_left() < 180.0
 	var food_low := food < residents.size() * 2.0
+	# 16.12. (Max: nichts soll lange herumliegen): kurz vor Feierabend bringen die Arbeiter auch halbe Ladungen weg
+	var tidy := phase_left() < Config.carry_tidy_seconds
 	# was die Baustellen nehmen dürfen (ohne das, was Träger gerade schon am Lagerplatz abholen wollen)
 	var budget := {"holz": 0.0 if fire_low else float(spendable("wood")) - _pending_pickup("holz")}
 	# Nachbarn beliefern sich direkt (Wunsch Max): liegt ein Abnehmer nah genug, geht die Ware gleich dorthin
@@ -705,11 +690,11 @@ func transport_requests() -> Array:
 				var miss: float = b.site_missing(g)
 				if not budget.has(g):
 					budget[g] = floorf(amount(g)) - _pending_pickup(g)
-				var all := int(minf(minf(ceilf(miss), budget[g]), Config.cart_capacity))
+				var all := int(minf(ceilf(miss), budget[g]))
 				var n := mini(all, carry_load())
 				if n >= 1:
 					budget[g] -= all
-					reqs.append({"from": stockpile, "to": b, "good": g, "n": n, "avail": all,
+					reqs.append({"from": stockpile, "to": b, "good": g, "n": n,
 							"prio": Config.site_carry_prio + 4.0 * focus_eff("bau"), "site": true})
 			continue
 		for g in b.output:
@@ -736,10 +721,10 @@ func transport_requests() -> Array:
 				prio += 3.0
 			elif Goods.is_food(g) and food_low:
 				prio += 2.0
-			# normalerweise erst eine volle Ladung abwarten (oder bis das Gebäude stillsteht)
-			if not urgent and n < carry_load() and (not b.resting and b.output.get(g, 0.0) < b.output_cap()):
+			# normalerweise erst eine volle Ladung abwarten (oder bis das Gebäude stillsteht, voll ist oder Feierabend naht)
+			if not (urgent or tidy) and n < carry_load(b) and (not b.resting and b.output.get(g, 0.0) < b.output_cap()):
 				continue
-			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, carry_load())), "avail": int(n), "prio": prio})
+			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, carry_load(b))), "prio": prio})
 		for ig in b.input_goods():
 			var need: float = b.input_need(ig) - (near_in[b].get(ig, 0.0) if near_in.has(b) else 0.0)
 			if need < 1.0:
@@ -748,13 +733,13 @@ func transport_requests() -> Array:
 				# Holz (Werkstatt, Backhaus, Brauerei, Zimmerei, Köhlerei): das Feuer geht vor
 				var wood_ok := float(spendable("wood")) - _pending_pickup("holz")
 				if wood_ok >= 1.0 and not fire_low:
-					var n := int(minf(minf(need, wood_ok), carry_load()))
-					reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n, "avail": int(minf(need, wood_ok)),
+					var n := int(minf(minf(need, wood_ok), carry_load(b)))
+					reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n,
 							"prio": 1.5 + (1.5 * focus_eff("handwerk") if b.is_crafter() else 0.0)})
 			else:
 				# Kochstelle/Backhaus: Getreide (wichtiger, wenn das Essen knapp wird) · Erz, Kohle, Eisen
 				var have := floorf(amount(ig)) - _pending_pickup(ig)
-				var n2 := int(minf(minf(need, have), carry_load()))
+				var n2 := int(minf(minf(need, have), carry_load(b)))
 				var pr := 1.6
 				if b.kind == "kitchen" or b.kind == "bakery":
 					pr = 2.5 if food_low else 1.6
@@ -763,7 +748,7 @@ func transport_requests() -> Array:
 				if b.is_crafter():
 					pr += 1.5 * focus_eff("handwerk")
 				if n2 >= 1:
-					reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "avail": int(minf(need, have)), "prio": pr})
+					reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "prio": pr})
 	# Pfeile einsammeln (Wunsch Max): nur, wenn keine Belagerung läuft und niemand zurückgerufen ist
 	var sg := get_tree().get_first_node_in_group("siege")
 	if not (sg and sg.get("active")) and not Zones.recalled(get_tree()):
@@ -772,13 +757,12 @@ func transport_requests() -> Array:
 				continue
 			var na := int(minf(floorf(p.output_free("pfeile")), Config.arrow_carry))
 			if na >= 1:
-				reqs.append({"from": p, "to": stockpile, "good": "pfeile", "n": na, "avail": na, "prio": 1.7,
-						"nocart": true})
+				reqs.append({"from": p, "to": stockpile, "good": "pfeile", "n": na, "prio": 1.7})
 		# Ausrüstung von Gefallenen (15. Chat)
 		for p in get_tree().get_nodes_in_group("gear_drops"):
 			if p.is_queued_for_deletion() or p.good() == "" or p.output_free(p.good()) < 1.0:
 				continue
-			reqs.append({"from": p, "to": stockpile, "good": p.good(), "n": 1, "avail": 1, "prio": 1.8, "nocart": true})
+			reqs.append({"from": p, "to": stockpile, "good": p.good(), "n": 1, "prio": 1.8})
 	reqs.sort_custom(func(a, b): return a["prio"] > b["prio"])
 	return reqs
 
@@ -825,7 +809,7 @@ func _near_requests(fire_low: bool) -> Array:
 			if not in_given.has(best):
 				in_given[best] = {}
 			in_given[best][g] = in_given[best].get(g, 0.0) + n
-			reqs.append({"from": b, "to": best, "good": g, "n": n, "avail": n, "prio": 2.0, "near": true})
+			reqs.append({"from": b, "to": best, "good": g, "n": n, "prio": 2.0, "near": true})
 	return [reqs, out_used, in_given]
 
 
@@ -864,12 +848,12 @@ func near_partners_text(kind: String, r: Array) -> String:
 		var cn: String = BuildingScript.NAMES.get(c.kind, c.kind)
 		for g in BuildingScript.kind_outputs(c.kind):
 			if g in ins:
-				var t := "%s von %s" % [Goods.name_of(g), cn]
+				var t := "%s from %s" % [Goods.name_of(g), cn]
 				if not t in parts:
 					parts.append(t)
 		for g in outs:
 			if g in BuildingScript.kind_inputs(c.kind):
-				var t2 := "%s an %s" % [Goods.name_of(g), cn]
+				var t2 := "%s to %s" % [Goods.name_of(g), cn]
 				if not t2 in parts:
 					parts.append(t2)
 	return " · ".join(parts)
@@ -942,27 +926,13 @@ func _nearest_carrier(list: Array, src: Vector3) -> Node3D:
 	return best
 
 
-## Wunsch Max (16. Chat): Ein Gebäude hat nichts zu tun, sitzt aber auf seinen Waren – dann bringt einer der Bewohner
-## sie selbst ins Lager: zuerst wer zuletzt dort gearbeitet hat, sonst ein freier Helfer im Dorf, sonst der nächste
-## Bewohner im Dorf, der gerade tragen kann (auch einer, der in einem anderen Gebäude arbeitet – nur für den einen Gang).
+## Ein Gebäude hat nichts zu tun, sitzt aber auf seinen Waren – dann bringt sie einer, der zuletzt dort gearbeitet
+## hat (15.12., Max: jedes Gebäude bringt seine Waren selbst ins Lager, keine fremden Helfer mehr).
 func _resting_carrier(b: Node3D) -> Node3D:
 	for w in b.workers + b.last_workers:
 		if is_instance_valid(w) and residents.has(w) and w.can_carry():
 			return w
-	var src: Vector3 = b.global_position
-	var best: Node3D = null
-	var best_d := INF
-	var best_free := false
-	for r in residents:
-		if not r.can_carry() or (r.has_zone_job() and not r.auto_job):
-			continue
-		var free: bool = r.is_free()
-		var d: float = r.global_position.distance_squared_to(src)
-		if (free and not best_free) or (free == best_free and d < best_d):
-			best = r
-			best_d = d
-			best_free = free
-	return best
+	return null
 
 
 ## Wie viel liegt gerade nicht im Lager: an Gebäuden zum Abholen und unterwegs in Händen.
@@ -996,6 +966,7 @@ func kill_resident(reason: String, victim: Node3D = null) -> void:
 		reason = "%s – %s" % [reason, victim.res_name]
 	graves.append([victim.res_name, reason])
 	burials.append(victim.res_name)   # 21. Chat: der Totengräber bestattet sie (Trauerfeier)
+	restless[victim.res_name] = day
 	if burials.size() > 6:
 		burials.pop_front()
 	_update_graves()
@@ -1113,7 +1084,7 @@ func armed_count() -> int:
 
 ## Der Bogner ruft, wenn ein Bogen fertig ist.
 func _bowyer_call(workshop: Node3D) -> void:
-	var calls := ["Ein Bogen ist fertig!", "Bogen fertig – wer will?", "Noch einer für die Mauer!", "Fertig! Holt ihn euch!"]
+	var calls := ["A bow is ready!", "Bow's ready – who wants it?", "Another one for the wall!", "Done! Come and get it!"]
 	var text: String = calls[_rng.randi() % calls.size()]
 	var bowyer: Node3D = null
 	for w in workshop.workers:
@@ -1126,7 +1097,7 @@ func _bowyer_call(workshop: Node3D) -> void:
 	Sfx.play_at("call", where, 0.0, 0.05)
 	# Meldung nur, wenn der Hüter den Ruf hören kann (draußen hört man ihn nicht)
 	if Sfx.audible(where):
-		message.emit("%s (Bogner): „%s“" % [bowyer.res_name, text] if bowyer else "Werkstatt: „%s“" % text)
+		message.emit("%s (bowyer): “%s”" % [bowyer.res_name, text] if bowyer else "Workshop: “%s”" % text)
 
 
 ## Bögen verteilen: Bögen im Lager gehen automatisch an Bewohner ohne Bogen –
@@ -1249,6 +1220,23 @@ func pick_up_from(b: Node3D, p: Node3D) -> Dictionary:
 	return got
 
 
+## 16.12. (Max): Im Vorratslager holt der Held Waren aus dem Lager in die Trage (Holz und Stein für Baustellen wie
+## gesammelt; die Reserve fürs Feuer bleibt). Gibt zurück, wie viel er genommen hat.
+func take_out(g: String, p: Node3D) -> int:
+	var room: int = Config.carry_capacity - p.carry_total()
+	var have: int = spendable("wood") if g == "holz" else int(amount(g))
+	var n := mini(have, room * 10 if g == "pfeile" else room)   # Pfeile im Bündel zu 10
+	if n <= 0:
+		return 0
+	add_good(g, -n)
+	var k: String = {"holz": "wood", "stein": "stone"}.get(g, "")
+	if k != "":
+		p.carry[k] += n
+	else:
+		p.goods[g] = p.goods.get(g, 0) + n
+	return n
+
+
 ## Ladung (Trage des Hüters oder eines Bewohners) abgeben. Was über die Lagergrenze geht, bleibt in der Trage.
 func deposit(carry: Dictionary) -> Dictionary:
 	var gave := {"wood": 0, "food": 0, "stone": 0}
@@ -1324,28 +1312,28 @@ func improve_cost_text(b: Node3D) -> String:
 	if w > 0:
 		d["holz"] = w
 	d.merge(improve_extra(b))
-	return BuildingScript.cost_text(d) if not d.is_empty() else "kostenlos"
+	return BuildingScript.cost_text(d) if not d.is_empty() else "free of charge"
 
 
 ## Warum kann dieses Gebäude (noch) nicht verbessert werden? "" = es geht (vom Holz abgesehen).
 ## Kochstelle → Wirtshaus erst ab Ausbaustufe 2 (Wunsch Max).
 func improve_blocker(b: Node3D) -> String:
 	if b.kind == "kitchen" and b.level == 1 and not _has_built("farm"):
-		return "Wirtshaus braucht: Farm"
+		return "Tavern needs: Farm"
 	if b.kind == "bakery" and b.level == 1 and not _has_built("sawmill"):
-		return "Mühle braucht: Zimmerei"
+		return "Mill needs: Carpentry"
 	if b.kind == "house" and b.level + 1 >= Config.house_fine_level and not _has_built("sawmill"):
-		return "Fachwerk braucht: Zimmerei (Bretter)"
+		return "Timber framing needs: Carpentry (planks)"
 	if b.kind == "woodcutter" and b.level == 2 and not _has_built("sawmill"):
-		return "Försterei braucht: Zimmerei"
+		return "Forester's Lodge needs: Carpentry"
 	if b.kind == "gatherer" and b.level == 2 and not _has_built("herbgarden"):
-		return "Pilzzucht braucht: Kräutergarten"
+		return "Mushroom Farm needs: Herb Garden"
 	if b.kind == "workshop" and b.level == 1 and not _has_built("smelter"):
-		return "Schmiede braucht: Rennofen"
+		return "Smithy needs: Bloomery"
 	var ex := improve_extra(b)
 	for g in ex:
 		if amount(g) < ex[g]:
-			return "Es fehlt: %s" % BuildingScript.cost_text(ex)
+			return "Missing: %s" % BuildingScript.cost_text(ex)
 	return ""
 
 
@@ -1364,26 +1352,26 @@ func build(b: Node3D) -> void:
 	b.wanted = b.capacity()   # neue Plätze: freie Bewohner rücken automatisch nach
 	_assign_jobs()
 	if b.level == 1:
-		message.emit("%s gebaut (−%d Holz)" % [b.display_name(), c])
+		message.emit("%s built (−%d wood)" % [b.display_name(), c])
 	elif b.kind == "kitchen" and b.level == 2:
-		message.emit("Die Kochstelle ist jetzt ein Wirtshaus – hier wird gegessen (−%d Holz)" % c)
+		message.emit("The Cookfire is now a Tavern – meals are eaten here (−%d wood)" % c)
 	elif b.kind == "workshop" and b.level == 2:
-		message.emit("Die Werkstatt ist jetzt eine Schmiede: Werkzeug, Waffen und Rüstung entstehen hier (−%d Holz, %s)" % [
+		message.emit("The Workshop is now a Smithy: tools, weapons and armor are made here (−%d wood, %s)" % [
 				c, BuildingScript.cost_text(extra)])
 	elif b.kind == "house":
-		message.emit("Wohnhäuser auf Stufe %d: jetzt %d Häuser%s (%s)" % [b.level, b.house_count(),
-				", alle aus Fachwerk" if b.level == Config.house_fine_level else "", improve_cost_text_paid(c, extra)])
+		message.emit("Houses at level %d: now %d houses%s (%s)" % [b.level, b.house_count(),
+				", all timber-framed" if b.level == Config.house_fine_level else "", improve_cost_text_paid(c, extra)])
 	elif b.kind == "bakery" and b.level == 2:
-		message.emit("Die Bäckerei hat jetzt eine Mühle: Getreide → Mehl → Brot, schneller und mehr (%s)" % improve_cost_text_paid(c, extra))
+		message.emit("The Bakery now has a mill: grain → flour → bread, faster and more (%s)" % improve_cost_text_paid(c, extra))
 	else:
-		message.emit("%s auf Stufe %d (−%d Holz)" % [b.display_name(), b.level, c])
+		message.emit("%s at level %d (−%d wood)" % [b.display_name(), b.level, c])
 
 
 ## „−4 Holz, −4 Stein“
 static func improve_cost_text_paid(w: int, extra: Dictionary) -> String:
 	var parts := []
 	if w > 0:
-		parts.append("−%d Holz" % w)
+		parts.append("−%d wood" % w)
 	for g in extra:
 		parts.append("−%d %s" % [extra[g], Goods.name_of(g)])
 	return ", ".join(parts)
@@ -1403,8 +1391,8 @@ const NATURE_AREAS := [
 ## Kern des Dorfs – hier baut niemand (55. Chat, Max: Gebäude bis 2–3 m ans Feuer): rund ums Lagerfeuer
 ## (Config.fire_clear), der Weg vom Feuer zum Tor, rechts neben dem Tor Lagerplatz und Torverstärkung, links der
 ## Übungsplatz. [Mitte, Halbmesser, Grund]
-const CORE_AREAS := [[STOCKPILE_POS, 3.5, "hier ist der Lagerplatz"], [GATEWORK_POS, 2.8, "hier ist der Torplatz"],
-		[TRAINING_POS, 3.5, "hier ist der Übungsplatz"]]
+const CORE_AREAS := [[STOCKPILE_POS, 3.5, "this is the stockpile"], [GATEWORK_POS, 2.8, "this is the gate square"],
+		[TRAINING_POS, 3.5, "this is the training ground"]]
 ## 60. Chat (Max): feste Dorfstraßen – vom Tor übers Feuer bis vor den Hain, davor die Querstraße, und an beiden
 ## Seiten des Hains entlang nach Süden. Darauf baut niemand (Config.street_clear), sie verblassen nicht und man
 ## geht dort so schnell wie auf Kies (paths.gd). Linien auf geraden Metern, damit sie genau 2 Wegfelder breit sind.
@@ -1412,12 +1400,12 @@ const STREETS := [[Vector2(0, -10.5), Vector2(0, 26)], [Vector2(-64, 26), Vector
 		[Vector2(-32, 26), Vector2(-32, 74)], [Vector2(32, 26), Vector2(32, 74)]]
 ## Viertel (60. Chat, nur als Anzeige beim Setzen): Name, Fläche [x0, z0, x1, z1], Lage in Worten, Gebäudearten.
 const DISTRICTS := [
-	["Wohnen", [-64, -10.5, 0, 26], "westlich der Hauptstraße", ["house", "kitchen", "tavern", "infirmary", "festground"]],
-	["Handwerk", [0, -10.5, 40, 26], "östlich der Hauptstraße", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
-			"sawmill", "charcoal", "smelter", "smithy", "tannery", "guardhouse", "school", "storehouse", "carts"]],
-	["Höfe", [-32, 26, 40, 74], "südlich der Querstraße", ["farm", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
-			"brewery", "herbgarden", "orchard"]],
-	["Kloster", [-64, 26, -32, 74], "im Südwesten", ["church", "cemetery"]],
+	["Housing", [-64, -10.5, 0, 26], "west of the main street", ["house", "kitchen", "infirmary"]],
+	["Crafts", [0, -10.5, 40, 26], "east of the main street", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
+			"sawmill", "charcoal", "smelter", "smithy", "tannery", "guardhouse", "school", "storehouse"]],
+	["Farmsteads", [-32, 26, 40, 74], "south of the cross street", ["farm", "stall", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
+			"brewery", "herbgarden", "ashcatcher"]],
+	["Monastery", [-64, 26, -32, 74], "in the southwest", ["church", "cemetery"]],
 ]
 var placing := ""                  # 60. Chat: Gebäudeart, die gerade im Baumenü gesetzt wird ("" = keine)
 
@@ -1436,7 +1424,7 @@ static func district_of(kind: String) -> Array:
 		if d[3].has(kind):
 			return d
 	return []
-## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Wirtshaus, Karrenschuppen).
+## Etappe 5: die Gebäude der Stufe 1 ersetzen die alten (Trümmerhof, Pilzkeller, Wirtshaus).
 ## Etappe 6: Stufe 2 – Felder, Scheune (drischt), Kornspeicher, Hausgarten.
 ## Etappe 7: Stufe 3 – Ställe.
 ## Der Hausgarten ist kein eigenes Gebäude mehr (Wunsch Max): jeder Bewohner mit Haus legt sich selbst einen an (hut.gd).
@@ -1449,9 +1437,8 @@ static func district_of(kind: String) -> Array:
 const UNLOCKS := {
 	"kitchen": [], "woodcutter": [], "gatherer": [], "house": [], "storehouse": [],
 	"farm": [], "cemetery": [], "outpost": [], "fisherhut": [], "quarry": [],   # 39. Chat (Max): Steinbruch von Anfang an
-	"sawmill": [["woodcutter"]], "herbgarden": [["gatherer"]], "carts": [["storehouse"]],
-	"henhouse": [["farm"]], "bakery": [["farm"]], "brewery": [["farm"]],
-	"cattle": [["farm"]], "pigsty": [["farm"]], "sheepfold": [["farm"]],   # 29. Chat: Farm statt Getreidefeld + Scheune
+	"sawmill": [["woodcutter"]], "herbgarden": [["gatherer"]], "ashcatcher": [["woodcutter"]],
+	"stall": [["farm"]], "bakery": [["farm"]], "brewery": [["farm"]],   # 29. Chat: Farm statt Getreidefeld + Scheune
 	"charcoal": [["woodcutter"]],
 	"mine": [["sawmill"]], "orchard": [["sawmill"]],
 	"smelter": [["mine"], ["charcoal"]],
@@ -1460,18 +1447,19 @@ const UNLOCKS := {
 	"smithy": [["smelter"]], "guardhouse": [["smithy"]], "school": [["guardhouse"]], "infirmary": [["guardhouse"], ["herbgarden"]],
 }
 ## Reihenfolge im Baumenü: grob wie früher die Stufen (Abschnittstitel, Arten)
-const BUILD_GROUPS := [["Grundversorgung", ["kitchen", "woodcutter", "gatherer", "storehouse", "carts", "cemetery", "fisherhut", "quarry"]],
-		["Wohnen", ["house"]],
-		["Felder und Vieh", ["farm", "henhouse", "cattle", "pigsty", "sheepfold"]],
-		["Verteidigung", ["outpost", "guardhouse", "school", "infirmary"]],
-		["Essen und Trinken", ["bakery", "brewery", "herbgarden"]],
-		["Werkzeug und Bau", ["workshop", "sawmill", "charcoal", "mine", "smelter"]],
-		["Textil und Gemeinschaft", ["tannery", "orchard", "church", "festground"]]]
-const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse", "carts", "farm",
-		"cattle", "pigsty", "henhouse", "sheepfold", "bakery", "brewery",
+const BUILD_GROUPS := [["Basic Supply", ["kitchen", "woodcutter", "gatherer", "storehouse", "cemetery", "fisherhut", "quarry"]],
+		["Housing", ["house"]],
+		["Fields and Livestock", ["farm", "stall"]],
+		["Defense", ["outpost", "guardhouse", "school", "infirmary"]],
+		["Food and Drink", ["bakery", "brewery", "herbgarden"]],
+		["Ash", ["ashcatcher"]],
+		["Tools and Building", ["workshop", "sawmill", "charcoal", "mine", "smelter"]],
+		["Textiles and Community", ["tannery", "church"]]]   # 16.12.: Obstgarten/Festplatz entstehen durch Umbau
+const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse", "farm",
+		"stall", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "workshop",
 		"quarry", "tannery", "church", "orchard", "festground", "herbgarden", "cemetery", "guardhouse",
-		"school", "infirmary", "outpost", "fisherhut"]
+		"school", "infirmary", "outpost", "fisherhut", "ashcatcher"]
 
 
 ## Alle gesperrten Flächen: Natur, Häuser der Wohnwaben, Gebäude und Baustellen (Haupthaus).
@@ -1503,9 +1491,9 @@ func is_free_ground(p: Vector3, m := 0.0) -> bool:
 ## Warum die kleine Wabe c zum Kern gehört ("" = nicht).
 static func core_reason(c: Vector3) -> String:
 	if Vector2(c.x - FIRE_POS.x, c.z - FIRE_POS.z).length() < Config.fire_clear:
-		return "zu nah am Lagerfeuer"
+		return "too close to the campfire"
 	if street_dist(c.x, c.z) < Config.street_clear:
-		return "hier verläuft eine Dorfstraße"
+		return "a village street runs here"
 	for a in CORE_AREAS:
 		if Vector2(c.x - a[0].x, c.z - a[0].z).length() < a[1]:
 			return a[2]
@@ -1556,7 +1544,7 @@ func _update_solid() -> void:
 	_solid.clear()
 	var m := 0.3                     # so viel Abstand halten sie zur Wand
 	for b in buildings:
-		if not b.built or b.kind == "garden" or b.kind == "festground":
+		if not b.built or b.kind == "festground":
 			continue   # darüber kann man laufen
 		var fp: Vector2 = b.footprint() / 2.0
 		if b.kind == "outpost":
@@ -1622,20 +1610,20 @@ func _outpost_blocker(p: Vector3) -> String:
 	if not kind_unlocked("outpost"):
 		return kind_needs_text("outpost")
 	if p.x < OUTPOST_MIN.x or p.x > OUTPOST_MAX.x or p.z < OUTPOST_MIN.y or p.z > OUTPOST_MAX.y:
-		return "nur draußen vor der Mauer (nicht zu weit weg)"
+		return "only outside the wall (not too far away)"
 	if absf(p.x) < 5.0 and p.z > -27.0:
-		return "vor dem Tor muss der Weg frei bleiben"
+		return "the path in front of the gate must stay clear"
 	if Vector2(p.x, p.z).distance_to(Vector2(WorldScript.MID_POS.x, WorldScript.MID_POS.z)) < 6.0:
-		return "zu nah am Fackelplatz"
+		return "too close to the torch square"
 	var n := 0
 	for b in buildings:
 		if b.kind != "outpost":
 			continue
 		n += 1
 		if Vector2(b.position.x - p.x, b.position.z - p.z).length() < Config.outpost_gap:
-			return "zu nah am nächsten kleinen Wachturm"
+			return "too close to the next small watchtower"
 	if n >= Config.outposts_max:
-		return "es gibt schon %d kleine Wachtürme" % Config.outposts_max
+		return "there are already %d small watchtowers" % Config.outposts_max
 	var q := PhysicsShapeQueryParameters3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(2.4, 2.0, 2.4)
@@ -1643,7 +1631,7 @@ func _outpost_blocker(p: Vector3) -> String:
 	q.transform = Transform3D(Basis(), p + Vector3(0, 1.0, 0))
 	q.collision_mask = 1
 	if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
-		return "hier steht ein Baum oder Fels"
+		return "a tree or rock is here"
 	return ""
 
 
@@ -1652,16 +1640,16 @@ func _outwork_blocker(p: Vector3, kind: String) -> String:
 	if not kind_unlocked(kind):
 		return kind_needs_text(kind)
 	if p.x < OUTPOST_MIN.x or p.x > OUTPOST_MAX.x or p.z < OUTPOST_MIN.y or p.z > OUTPOST_MAX.y:
-		return "nur draußen vor der Mauer (nicht zu weit weg)"
+		return "only outside the wall (not too far away)"
 	var d := ZoneDefs.stream_out_dist(p)
 	if d > 3.6:
-		return "muss direkt an den Bach (draußen am Ostrand)"
+		return "must be right by the brook (outside, east edge)"
 	if d < 2.0:
-		return "zu nah am Wasser"
+		return "too close to the water"
 	for b in buildings:
 		if BuildingScript.is_outside_kind(b.kind) \
 				and Vector2(b.position.x - p.x, b.position.z - p.z).length() < Config.outwork_gap:
-			return "zu nah an %s" % b.display_name()
+			return "too close to %s" % b.display_name()
 	var q := PhysicsShapeQueryParameters3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(2.6, 2.0, 2.4)
@@ -1669,7 +1657,7 @@ func _outwork_blocker(p: Vector3, kind: String) -> String:
 	q.transform = Transform3D(Basis(), p + Vector3(0, 1.0, 0))
 	q.collision_mask = 1
 	if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
-		return "hier steht ein Baum oder Fels"
+		return "a tree or rock is here"
 	return ""
 
 
@@ -1682,7 +1670,7 @@ func place_blocker(p: Vector3, kind := "") -> String:
 	if kind != "" and not kind_unlocked(kind):
 		return kind_needs_text(kind)
 	if not Hex.is_inside(p) or p.z < Hex.WALL_IN:
-		return "nur im Dorf hinter der Mauer"
+		return "only in the village behind the wall"
 	# 55. Chat: das Gebäude belegt mehrere kleine Waben (Max: Plätze dürfen aneinanderstoßen, man läuft über das
 	# Gelände – fest sind nur die Häuser selbst)
 	for c in BuildingScript.plot_hexes(kind, p):
@@ -1690,12 +1678,12 @@ func place_blocker(p: Vector3, kind := "") -> String:
 		if why != "":
 			return why
 		if c.z < Hex.WALL_IN + 0.5 or not is_free_ground(c, 0.0):
-			return "hier ist kein Platz (Mauer, Rand des Lagers, Hain oder Bach)"
+			return "no room here (wall, camp edge, grove or brook)"
 		var o := hex_owner(c)
 		if o != null:
-			return "hier steht schon: %s" % o.display_name()
+			return "already here: %s" % o.display_name()
 	if (kind == "mine" or kind == "quarry") and BuildingScript.plot_rect(kind, p)[1] > Hex.WALL_IN + 1.0:
-		return "%s muss direkt an die Mauer (in den Fels darunter)" % ("die Mine" if kind == "mine" else "der Steinbruch")
+		return "%s must be right at the wall (in the rock below)" % ("the mine" if kind == "mine" else "the quarry")
 	return ""
 
 
@@ -1721,7 +1709,7 @@ func cancel_site(b: Node3D) -> void:
 	for g in b.input:
 		add_good(g, b.input[g])
 	_drop_building(b)
-	message.emit("Baustelle %s aufgegeben – das Material ist zurück im Lager." % b.display_name())
+	message.emit("Site %s abandoned – the materials are back in storage." % b.display_name())
 
 
 ## Gebäude bzw. Baustelle ganz entfernen.
@@ -1739,15 +1727,15 @@ func _drop_building(b: Node3D) -> void:
 ## Darf in die Wabe mit der Mitte c eine Feuerstelle? "" = ja, sonst der Grund. Nur draußen vor der Mauer.
 func pit_blocker(c: Vector3) -> String:
 	if c.z > Hex.WALL_OUT - 2.5:
-		return "zu nah an der Mauer"
+		return "too close to the wall"
 	if c.x < OUTPOST_MIN.x or c.x > OUTPOST_MAX.x or c.z < OUTPOST_MIN.y:
-		return "zu weit draußen"
+		return "too far out"
 	for pit in get_tree().get_nodes_in_group("fire_pits"):
 		if Vector2(pit.global_position.x - c.x, pit.global_position.z - c.z).length() < Config.firepit_spacing:
-			return "zu nah an der nächsten Feuerstelle"
+			return "too close to the next fire pit"
 	for t in get_tree().get_nodes_in_group("torches"):
 		if Vector2(t.global_position.x - c.x, t.global_position.z - c.z).length() < 4.0:
-			return "zu nah an einem Fackelpfahl"
+			return "too close to a torch post"
 	return ""
 
 
@@ -1826,7 +1814,72 @@ func site_work(b: Node3D, amount: float) -> void:
 		house_animals()
 	_assign_jobs()
 	Sfx.play_at("gate", b.global_position, 0.0, 0.0)
-	message.emit("%s fertig gebaut" % b.display_name())
+	message.emit("%s finished" % b.display_name() + (" – choose the animals in the building menu" if b.kind == "stall" else ""))
+
+
+## 16.12. (Max): Der fertige Stall bekommt seine Tierart (Gebäude-Menü).
+func choose_stall(b: Node3D, k: String) -> void:
+	b.change_kind(k)
+	b.wanted = b.capacity()
+	house_animals()
+	_assign_jobs()
+	message.emit("The stall becomes a %s" % b.display_name())
+
+
+# --- Umbauen statt neu bauen (16.12., Max): Kräutergarten → Obstgarten, Lagerfeuer → Festplatz ---------------
+const FEST_POS := FIRE_POS + Vector3(-4.0, 0, 4.0)   # der Festplatz liegt links neben dem Feuer (in Spielsicht)
+const CONVERT_HINT := {"orchard": " (convert the Herb Garden)", "festground": " (upgrade at the campfire)"}
+
+
+## Was der Umbau kostet: die Baukosten der neuen Art, je Stufe einmal (der Obstgarten behält die Stufe).
+func convert_cost(to: String, lvl := 1) -> Dictionary:
+	var d := BuildingScript.kind_cost(to)
+	for g in d:
+		d[g] *= lvl
+	return d
+
+
+## Warum geht der Umbau (noch) nicht? "" = es geht.
+func convert_blocker(to: String, lvl := 1) -> String:
+	if not kind_unlocked(to):
+		return "%s %s" % [BuildingScript.NAMES[to], kind_needs_text(to)]
+	if to == "festground":
+		for h in BuildingScript.plot_hexes(to, FEST_POS):
+			if hex_owner(h) != null:
+				return "Already next to the fire: %s" % hex_owner(h).display_name()
+	var c := convert_cost(to, lvl)
+	for g in c:
+		if (spendable("wood") if g == "holz" else int(amount(g))) < c[g]:
+			return "Missing: %s" % BuildingScript.cost_text(c)
+	return ""
+
+
+func _pay(c: Dictionary) -> void:
+	for g in c:
+		if g == "holz":
+			wood -= c[g]
+		else:
+			add_good(g, -float(c[g]))
+
+
+## Das Lagerfeuer wird zum Festplatz ausgebaut (sofort, bezahlt aus dem Lager) – er steht dann neben dem Feuer.
+func fire_to_fest() -> void:
+	if _has_built("festground") or convert_blocker("festground") != "":
+		return
+	_pay(convert_cost("festground"))
+	add_site("festground", FEST_POS).improve()
+	message.emit("The campfire is now a Feast Ground – hold the village feast in the Feast Ground's menu")
+
+
+## Der Kräutergarten wird zum Obstgarten (gleiche Stufe, gleiche Arbeiter): Obst statt Heilkräuter.
+func herb_to_orchard(b: Node3D) -> void:
+	if b.kind != "herbgarden" or not b.built or convert_blocker("orchard", b.level) != "":
+		return
+	_pay(convert_cost("orchard", b.level))
+	b.change_kind("orchard")
+	b.wanted = b.capacity()
+	_assign_jobs()
+	message.emit("The Herb Garden is now an Orchard (level %d)" % b.level)
 
 
 # --- Tor ausbauen (Etappe 10) ------------------------------------------------------------
@@ -1861,12 +1914,12 @@ func gatework_site() -> Node3D:
 func gate_upgrade_blocker() -> String:
 	var l := gate_level()
 	if l >= 4:
-		return "Das Tor ist schon ein Eisentor"
+		return "The gate is already an iron gate"
 	if gatework_site() != null:
-		return "Die Torverstärkung ist schon in Arbeit"
+		return "The gate reinforcement is already underway"
 	var need: String = GATE_NEEDS[l + 1]
 	if not _has_built(need):
-		return "%s braucht: %s" % [gate_node().level_name(l + 1), BuildingScript.NAMES[need]]
+		return "%s needs: %s" % [gate_node().level_name(l + 1), BuildingScript.NAMES[need]]
 	return ""
 
 
@@ -1875,7 +1928,7 @@ func start_gate_upgrade() -> void:
 	if gate_upgrade_blocker() != "":
 		return
 	add_site("gatework", GATEWORK_POS)
-	message.emit("Torverstärkung: %s – Material: %s" % [gate_node().level_name(gate_level() + 1),
+	message.emit("Gate reinforcement: %s – materials: %s" % [gate_node().level_name(gate_level() + 1),
 			BuildingScript.cost_text(GATE_COSTS[gate_level() + 1])])
 
 
@@ -1886,7 +1939,7 @@ func _finish_gatework(b: Node3D) -> void:
 	if g:
 		g.set_level(g.level + 1)
 		Sfx.play_at("gate", g.global_position, 2.0, 0.0)
-		message.emit("Das Tor ist jetzt ein %s (%d Leben)." % [g.level_name(), int(g.max_hp())])
+		message.emit("The gate is now a %s (%d health)." % [g.level_name(), int(g.max_hp())])
 
 
 # --- Schützensteg über dem Tor (37. Chat, ersetzt den Wehrgang) ----------------------------
@@ -1980,23 +2033,23 @@ func word_blocker(wid: String) -> String:
 	var p := get_tree().get_first_node_in_group("player")
 	var slot: String = RuneData.WORDS[wid]["slot"]
 	if p == null:
-		return "kein Held"
+		return "no hero"
 	if p.words.get(slot, "") == wid:
-		return "eingeschmiedet"
+		return "forged in"
 	for o in gear_orders:
 		if o.get("word", "") == wid:
-			return "bestellt"
+			return "ordered"
 	if not p.gear.has(slot):
-		return "erst %s anlegen" % GearData.DEFS[slot]["name"]
+		return "equip %s first" % GearData.DEFS[slot]["name"]
 	if p.words.has(slot):
-		return "%s trägt schon ein Runenwort" % GearData.DEFS[slot]["name"]
+		return "%s already bears a runeword" % GearData.DEFS[slot]["name"]
 	for o in gear_orders:
 		if o["slot"] == slot and o.has("word"):
-			return "anderes Runenwort bestellt"
+			return "another runeword ordered"
 	if not p.can_make_word(wid):
-		return "Runen fehlen"
+		return "runes missing"
 	if not _has_built("smithy"):
-		return "erst Werkstatt zur Schmiede ausbauen"
+		return "upgrade the workshop to a smithy first"
 	return ""
 
 
@@ -2007,7 +2060,7 @@ func order_word(wid: String) -> bool:
 	if not p.reserve_word(wid):
 		return false
 	gear_orders.append({"slot": RuneData.WORDS[wid]["slot"], "made": false, "word": wid})
-	message.emit("Beim Schmied bestellt: Runenwort „%s“ (%s + 2 Eisen + 1 Holzkohle)." % [RuneData.WORDS[wid]["name"],
+	message.emit("Ordered from the smith: runeword “%s” (%s + 2 iron + 1 charcoal)." % [RuneData.WORDS[wid]["name"],
 			RuneData.word_runes_text(wid)])
 	return true
 
@@ -2033,14 +2086,14 @@ func gear_ordered(slot: String) -> bool:
 func gear_blocker(slot: String) -> String:
 	var p := get_tree().get_first_node_in_group("player")
 	if p == null:
-		return "kein Held"
+		return "no hero"
 	if p.gear.has(slot):
-		return "angelegt"
+		return "equipped"
 	if gear_ordered(slot):
-		return "bestellt"
+		return "ordered"
 	var shop: String = GearData.DEFS[slot]["shop"]
 	if not _has_built(shop):
-		return "erst Werkstatt zur Schmiede ausbauen"
+		return "upgrade the workshop to a smithy first"
 	return ""
 
 
@@ -2048,7 +2101,7 @@ func order_gear(slot: String) -> bool:
 	if gear_blocker(slot) != "":
 		return false
 	gear_orders.append({"slot": slot, "made": false})
-	message.emit("Bei der %s bestellt: %s (%s)." % [GearData.SHOP_NAMES[GearData.DEFS[slot]["shop"]],
+	message.emit("Ordered from the %s: %s (%s)." % [GearData.SHOP_NAMES[GearData.DEFS[slot]["shop"]],
 			GearData.DEFS[slot]["name"], GearData.cost_text(slot)])
 	return true
 
@@ -2145,11 +2198,11 @@ func _assign_jobs() -> void:
 		if r.is_free() and not _in_building(r):
 			free.append(r)
 	free.sort_custom(func(a, b): return (a.state == 0 and not a.auto_job) and not (b.state == 0 and not b.auto_job))
-	for kind in ["kitchen", "bakery", "farm", "cattle", "henhouse", "pigsty", "garden", "woodcutter",
+	for kind in ["kitchen", "bakery", "farm", "cattle", "henhouse", "pigsty", "woodcutter",
 			"gatherer", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"sheepfold", "quarry", "tannery",
-			"orchard", "herbgarden", "mushroom", "scrapyard", "workshop", "carts", "guardhouse", "infirmary", "outpost",
-			"cemetery", "fisherhut"]:
+			"orchard", "herbgarden", "workshop", "guardhouse", "infirmary", "outpost",
+			"cemetery", "fisherhut", "ashcatcher"]:
 		for b in buildings:
 			if b.kind != kind:
 				continue
@@ -2374,7 +2427,7 @@ func _mood_step(dt: float) -> void:
 		_desert_acc -= 60.0
 		for r in residents.duplicate():
 			if r.mood < Config.desert_mood and r.state == 0 and _rng.randf() < Config.desert_chance:
-				remove_resident(r, "%s hat die Festung verlassen – die Verzweiflung war zu groß." % r.res_name)
+				remove_resident(r, "%s has left the fortress – the despair was too great." % r.res_name)
 				mood_shock(-5.0)
 				break
 
@@ -2385,7 +2438,7 @@ func _mood_step(dt: float) -> void:
 func send_away(r: Node3D, seconds: float) -> void:
 	var id: Dictionary = r.identity()
 	away.append([id, seconds])
-	remove_resident(r, "%s ist in die Dunkelheit aufgebrochen." % r.res_name, false, true)
+	remove_resident(r, "%s has set out into the darkness." % r.res_name, false, true)
 
 
 func _away_step(dt: float) -> void:
@@ -2403,20 +2456,20 @@ func _away_step(dt: float) -> void:
 		var id: Dictionary = a[0]
 		var roll := _rng.randf()
 		if roll < 0.2:
-			graves.append([id["name"], "%s kehrte nie zurück." % id["name"]])
+			graves.append([id["name"], "%s never returned." % id["name"]])
 			_update_graves()
-			message.emit("%s ist nicht zurückgekehrt …" % id["name"])
+			message.emit("%s has not returned …" % id["name"])
 			mood_shock(-8.0)
 			continue
 		var r := _add_resident(Vector3(0, 0, -9.5), id)
 		r.mood = minf(r.mood + 10.0, 100.0)
 		if roll < 0.65:
 			var kin := _add_resident(Vector3(0.8, 0, -9.5))
-			bond(r, kin, "Geschwister")
-			message.emit("%s ist zurück – und bringt %s mit!" % [r.res_name, kin.res_name])
+			bond(r, kin, "Sibling")
+			message.emit("%s is back – and brings %s along!" % [r.res_name, kin.res_name])
 			mood_shock(6.0)
 		else:
-			message.emit("%s ist allein zurückgekehrt." % r.res_name)
+			message.emit("%s returned alone." % r.res_name)
 		_assign_jobs()
 
 
@@ -2496,11 +2549,33 @@ func bury_next(_cem: Node3D) -> void:
 	if burials.is_empty():
 		return
 	var dead: String = burials.pop_front()
+	restless.erase(dead)
+	_comfort("%s was buried – the funeral comforts everyone a little." % dead)
+
+
+## Trauernde fassen sich etwas, alle schöpfen Mut (Trauerfeier, erlöster Wiedergänger).
+func _comfort(text: String) -> void:
 	for r in residents:
 		if r.grief > 0.0:
 			r.grief = maxf(r.grief - Config.burial_grief, 0.0)
 		r.mood = minf(r.mood + Config.burial_mood, 100.0)
-	message.emit("%s wurde bestattet – die Trauerfeier tröstet alle ein wenig." % dead)
+	message.emit(text)
+
+
+## 16.12. (Max): Wer seit dem Vortag tot und noch nicht bestattet ist, steht heute Nacht draußen als Wiedergänger auf.
+func _restless_rise() -> void:
+	var sp := get_tree().get_first_node_in_group("spawner")
+	for dead in restless.keys():
+		if restless[dead] < day and sp:
+			restless.erase(dead)
+			burials.erase(dead)
+			sp.spawn_restless(dead)
+			message.emit("%s found no rest and walks outside." % dead)
+
+
+## Ein Wiedergänger wurde erschlagen: er findet Ruhe, das Dorf fasst sich wie bei einer Trauerfeier.
+func restless_rest(dead: String) -> void:
+	_comfort("%s has found rest." % dead)
 
 
 func update_graves() -> void:
@@ -2510,8 +2585,8 @@ func update_graves() -> void:
 
 # --- Werkzeuge -------------------------------------------------------------------
 
-const TOOL_NAMES := {"wood": "Axt", "stone": "Spitzhacke", "food": "Sammelkorb"}
-const TOOL_VERBS := {"wood": "Holz hacken", "stone": "Stein klopfen", "food": "Nahrung sammeln"}
+const TOOL_NAMES := {"wood": "Axe", "stone": "Pickaxe", "food": "Gathering Basket"}
+const TOOL_VERBS := {"wood": "Chop wood", "stone": "Stone Knapping", "food": "Gather food"}
 
 
 ## Faktor auf die Abbau-Zeit (1 = ohne Werkzeug, kleiner = schneller).
@@ -2530,7 +2605,7 @@ func ring_bell(on: bool) -> void:
 	bell_on = on
 	_bell_cd.clear()
 	Sfx.play("gate")
-	message.emit("Sturmglocke! Alle in die Häuser – sie schießen aus den Fenstern" if on else "Entwarnung – zurück an die Arbeit")
+	message.emit("Alarm bell! Everyone into the houses – they shoot from the windows" if on else "All clear – back to work")
 
 
 func _bell_step(dt: float) -> void:
@@ -2563,15 +2638,14 @@ func _bell_step(dt: float) -> void:
 ## Einmal kaufen, gilt dann fürs ganze Dorf. Gekauft im Gebäude-Menü des Gebäudes (ab der Stufe).
 ## [Name, Gebäude, ab Stufe, Kosten, Wirkung]
 const TECHS := {
-	"double_axe": ["Doppelaxt", "woodcutter", 1, {"holz": 12, "werkzeug": 1}, "Bäume fällen 25 % schneller"],
-	"heavy_plough": ["Schwerer Pflug", "farm", 2, {"holz": 15, "eisen": 2}, "+1 Getreide je Rasterfeld und Ernte"],
-	"stonecraft": ["Steinmetzkunst", "quarry", 2, {"holz": 10, "werkzeug": 2}, "Steinbruch arbeitet 30 % schneller"],
-	"wheelbarrow": ["Schubkarre", "workshop", 1, {"holz": 20, "bretter": 4}, "Bewohner tragen 50 % mehr und gehen 10 % schneller"],
-	"handcart": ["Handkarren", "workshop", 2, {"bretter": 10, "eisen": 3}, "tragen doppelt so viel und gehen 20 % schneller (statt Schubkarre)"],
-	"fletching": ["Befiederte Pfeile", "workshop", 2, {"holz": 10, "eisen": 2}, "Bewohner, Wachen und Patrouillen schießen 25 % weiter"],
-	"masonry": ["Mauerwerk", "guardhouse", 1, {"stein": 20}, "Tor +30 % Leben"],
-	"fire_arrows": ["Brandpfeile", "guardhouse", 2, {"holzkohle": 6, "eisen": 2}, "Schützen auf dem Steg über dem Tor setzen Gegner in Brand"],
-	"market": ["Markt", "storehouse", 1, {"bretter": 10, "stoff": 4}, "Händler kommt alle 2 Tage, bringt 4 Angebote und gibt bessere Kurse"],
+	"double_axe": ["Double Axe", "woodcutter", 1, {"holz": 12, "werkzeug": 1}, "Trees are felled 25 % faster"],
+	"heavy_plough": ["Heavy Plow", "farm", 2, {"holz": 15, "eisen": 2}, "+1 grain per grid field and harvest"],
+	"stonecraft": ["Masonry Craft", "quarry", 2, {"holz": 10, "werkzeug": 2}, "Quarry works 30 % faster"],
+	"wheelbarrow": ["Wheelbarrow", "workshop", 1, {"holz": 20, "bretter": 4}, "Residents carry 50 % more and walk 10 % faster"],
+	"fletching": ["Fletched Arrows", "workshop", 2, {"holz": 10, "eisen": 2}, "Residents, guards and patrols shoot 25 % farther"],
+	"masonry": ["Stonework", "guardhouse", 1, {"stein": 20}, "Gate +30 % health"],
+	"fire_arrows": ["Fire Arrows", "guardhouse", 2, {"holzkohle": 6, "eisen": 2}, "Archers on the walkway above the gate set enemies on fire"],
+	"market": ["Market", "storehouse", 1, {"bretter": 10, "stoff": 4}, "The trader comes every 2 days, brings 4 offers and gives better rates"],
 }
 var techs := {}                    # gekaufte Techniken (Kennung -> true)
 
@@ -2584,12 +2658,10 @@ func has_tech(id: String) -> bool:
 func tech_blocker(id: String, b: Node3D) -> String:
 	var t: Array = TECHS[id]
 	if b.level < t[2]:
-		return "ab Stufe %d" % t[2]
-	if id == "handcart" and not has_tech("wheelbarrow"):
-		return "erst Schubkarre"
+		return "from level %d" % t[2]
 	for g in t[3]:
 		if amount(g) < t[3][g]:
-			return "zu wenig %s" % Goods.name_of(g)
+			return "not enough %s" % Goods.name_of(g)
 	return ""
 
 
@@ -2602,16 +2674,28 @@ func buy_tech(id: String, b: Node3D) -> void:
 	if id == "masonry":
 		var g: Node3D = gate_node()
 		g.hp = g.max_hp()
-	message.emit("%s erforscht: %s" % [TECHS[id][0], TECHS[id][4]])
+	message.emit("%s researched: %s" % [TECHS[id][0], TECHS[id][4]])
 
 
-## Schubkarre / Handkarren: so viel trägt ein Bewohner auf einmal, so viel schneller geht er.
-func carry_load() -> int:
-	return roundi(Config.carrier_load * (2.0 if has_tech("handcart") else 1.5 if has_tech("wheelbarrow") else 1.0))
+## Schubkarre: so viel trägt ein Bewohner auf einmal, so viel schneller geht er.
+## Mit Gebäude b: hat es einen eigenen Karren (Gebäude-Menü), tragen seine Arbeiter Config.cart_factor-mal so viel.
+func carry_load(b: Node3D = null) -> int:
+	return roundi(Config.carrier_load * (1.5 if has_tech("wheelbarrow") else 1.0)
+			* (Config.cart_factor if b != null and b.cart else 1.0))
+
+
+## Karren fürs Gebäude anschaffen (Holz aus dem Lager).
+func buy_cart(b: Node3D) -> void:
+	if b.cart or spendable("wood") < Config.cart_wood or amount("eisen") < Config.cart_iron:
+		return
+	wood -= Config.cart_wood
+	add_good("eisen", -Config.cart_iron)
+	b.cart = true
+	message.emit("%s now has a cart – the workers carry %d× as much" % [b.display_name(), roundi(Config.cart_factor)])
 
 
 func walk_factor() -> float:
-	return 1.2 if has_tech("handcart") else 1.1 if has_tech("wheelbarrow") else 1.0
+	return 1.1 if has_tech("wheelbarrow") else 1.0
 
 
 func _workshop_level() -> int:
@@ -2622,11 +2706,11 @@ func _workshop_level() -> int:
 func tool_blocker(kind: String) -> String:
 	var lvl: int = tools.get(kind, 0)
 	if lvl >= 3:
-		return "höchste Stufe"
+		return "highest level"
 	if _workshop_level() <= lvl:
-		return "braucht Werkstatt Stufe %d" % (lvl + 1)
+		return "needs Workshop level %d" % (lvl + 1)
 	if spendable("wood") < Config.tool_cost_wood[lvl] or stone < Config.tool_cost_stone[lvl]:
-		return "zu wenig Holz/Stein – %d Holz bleiben fürs Feuer" % Config.fire_wood_reserve
+		return "not enough wood/stone – %d wood stays for the fire" % Config.fire_wood_reserve
 	return ""
 
 
@@ -2638,62 +2722,8 @@ func upgrade_tool(kind: String) -> bool:
 	stone -= Config.tool_cost_stone[lvl]
 	tools[kind] = lvl + 1
 	Sfx.play("gate", 0.0, 0.0)
-	message.emit("%s Stufe %d: %s geht schneller" % [TOOL_NAMES[kind], lvl + 1, TOOL_VERBS[kind]])
+	message.emit("%s level %d: %s goes faster" % [TOOL_NAMES[kind], lvl + 1, TOOL_VERBS[kind]])
 	return true
-
-
-
-# --- Karren & Lagerplätze (v0.3) ---------------------------------------------------
-
-## Fährt mindestens ein Karren? Dann legen die Sammler ihre Ladung an der Fackel ab.
-func has_carts() -> bool:
-	for b in buildings:
-		if b.kind == "carts" and b.built and not b.workers.is_empty():
-			return true
-	return false
-
-
-func depot_of(zone_id: String) -> Node3D:
-	for d in get_tree().get_nodes_in_group("depots"):
-		if d.zone_id == zone_id:
-			return d
-	return null
-
-
-## Lagerplatz für einen Karrenfahrer: hell, genug Vorrat, nicht schon von einem anderen angefahren – der vollste.
-func pick_depot(driver: Node3D) -> Node3D:
-	var best: Node3D = null
-	for d in get_tree().get_nodes_in_group("depots"):
-		if _useful(d) < Config.cart_min_load or not d.is_safe():
-			continue
-		if d.claimed_by != null and is_instance_valid(d.claimed_by) and d.claimed_by != driver:
-			continue
-		if best == null or _useful(d) > _useful(best):
-			best = d
-	return best
-
-
-## Platz im Lager der Festung je Art.
-func room() -> Dictionary:
-	return {"wood": maxi(wood_cap() - int(wood), 0), "food": maxi(food_cap() - int(food), 0),
-			"stone": maxi(stone_cap() - int(stone), 0)}
-
-
-## Wie viel vom Lagerplatz passt gerade in die Festung? (Volles Holzlager -> Holz lohnt die Fahrt nicht.)
-func _useful(d: Node3D) -> int:
-	var r := room()
-	var n := 0
-	for k in r:
-		n += mini(d.stock[k], r[k])
-	return n
-
-
-## Was soll der Karren zuerst aufladen? Das, was das Lager am dringendsten braucht.
-func cart_order() -> Array:
-	var n := needs()
-	var order := ["wood", "food", "stone"]
-	order.sort_custom(func(a, b): return n[a] > n[b])
-	return order
 
 
 
@@ -2785,7 +2815,7 @@ func night() -> float:
 
 
 func phase_name() -> String:
-	return {"work": "Arbeitszeit", "free": "Freizeit", "night": "Nachtruhe"}[phase()]
+	return {"work": "Work time", "free": "Free time", "night": "Night's rest"}[phase()]
 
 
 var _night_hold := 0.0             # 23. Chat: so lange hält die Nacht schon an, weil noch belagert wird
@@ -2812,16 +2842,18 @@ func _clock_step(dt: float) -> void:
 		match p:
 			"work":
 				bell_on = false
-				message.emit("Tag %d – es wird hell, an die Arbeit" % day)
+				message.emit("Day %d – it's getting light, to work" % day)
 				Sfx.play("rooster", 0.0, 0.05)   # 25. Chat
 				trader.morning(day)
 				relics.morning()
+				_morning_searches()
 				get_tree().call_group("save", "morning_save")   # 44. Chat (Max): jeden Morgen nach der Belagerung speichern
 			"free":
-				message.emit("Feierabend – es dämmert")
+				message.emit("End of work – dusk falls")
 				trader.evening()
 			"night":
-				message.emit("Nachtruhe – die Dunkelheit wird stärker")
+				message.emit("Night's rest – the darkness grows stronger")
+				_restless_rise()
 				_night_births()
 				_night_breeding()
 
@@ -2838,7 +2870,7 @@ func _needs_step(dt: float) -> void:
 		if r.satiety <= 0.0:
 			r.hp -= Config.starve_damage * dt
 			if r.hp <= 0.0:
-				kill_resident("%s ist verhungert.", r)
+				kill_resident("%s has starved.", r)
 
 
 ## Etappe 9: Frisches verdirbt langsam (Fleisch, Milch, Fisch),
@@ -2883,15 +2915,15 @@ func _goods_step(dt: float) -> void:
 ## Warum kann gerade kein Fest angesetzt werden? "" = es geht.
 func feast_blocker() -> String:
 	if not _has_built("festground"):
-		return "Erst einen Festplatz bauen (Stufe 8)."
+		return "Upgrade the campfire to a Feast Ground first."
 	if feast_planned:
-		return "Das Fest ist angesetzt – gefeiert wird in der nächsten Freizeit."
+		return "The feast is set – it will be celebrated in the next free time."
 	if feast_cool > 0.0:
-		return "Das letzte Fest ist erst kurz her (wieder in %.1f Tagen)." % (feast_cool / Config.day_length)
+		return "The last feast was only recently (again in %.1f days)." % (feast_cool / Config.day_length)
 	if food_total() - amount("bier") < Config.feast_food:
-		return "Zu wenig Essen: %d Nahrung nötig (ohne Bier)." % Config.feast_food
+		return "Not enough food: %d food needed (not counting ale)." % Config.feast_food
 	if amount("bier") < Config.feast_beer:
-		return "Zu wenig Bier: %d nötig." % Config.feast_beer
+		return "Not enough ale: %d needed." % Config.feast_beer
 	return ""
 
 
@@ -2899,7 +2931,7 @@ func plan_feast() -> bool:
 	if feast_blocker() != "":
 		return false
 	feast_planned = true
-	message.emit("Dorffest angesetzt – in der nächsten Freizeit wird am Festplatz gefeiert!")
+	message.emit("Village feast set – in the next free time there'll be a celebration at the Feast Ground!")
 	return true
 
 
@@ -2923,7 +2955,7 @@ func _feast_step(dt: float) -> void:
 	var siege := get_tree().get_first_node_in_group("siege")
 	if (siege and siege.get("active")) or food_total() - amount("bier") < Config.feast_food \
 			or amount("bier") < Config.feast_beer or not _has_built("festground"):
-		message.emit("Das Dorffest fällt aus – es fehlt an Essen oder Bier (oder es ist Belagerung).")
+		message.emit("The village feast is off – there's not enough food or ale (or there's a siege).")
 		return
 	add_good("bier", -float(Config.feast_beer))
 	# aufgetischt wird von allem etwas (Vielfalt!), nicht nur das, was zuerst verdirbt
@@ -2945,7 +2977,7 @@ func _feast_step(dt: float) -> void:
 	feast_cool = Config.feast_cooldown_days * Config.day_length
 	mood_shock(Config.feast_mood * 0.5)   # sofort spürbar, der Rest kommt über mood_target()
 	Sfx.play_at("gate", festground_pos(), 0.0, 0.0)
-	message.emit("Dorffest! Alle feiern am Festplatz – Stimmung +%d für %s Tage." % [int(Config.feast_mood),
+	message.emit("Village feast! Everyone celebrates at the Feast Ground – mood +%d for %s days." % [int(Config.feast_mood),
 			str(Config.feast_days)])
 
 
@@ -3001,7 +3033,7 @@ func personal_mood(r: Node3D) -> float:
 		m += 6.0 + (Config.timber_mood if r.house.fine else 0.0)   # Fachwerk: warm, trocken, sicher
 	elif day > 1:
 		m -= 4.0
-	if r.bond_kind == "Paar":
+	if r.bond_kind == "Partner":
 		m += 5.0
 	if children_of(r) > 0:
 		m += 4.0
@@ -3045,7 +3077,7 @@ func _fill_homes() -> void:
 	for x in residents:
 		if x.house != null or x.is_child() or not x.is_alive():
 			continue
-		var p: Node3D = find_resident(x.bond_name) if x.bond_kind == "Paar" else null
+		var p: Node3D = find_resident(x.bond_name) if x.bond_kind == "Partner" else null
 		var need := 2 if p != null and p.house == null and not p.is_child() else 1
 		var best: Node3D = null
 		for h in huts:
@@ -3065,9 +3097,9 @@ func _fill_homes() -> void:
 		var with := ""
 		if need == 2:
 			_move_into(p, best)
-			with = " und " + p.res_name
-		message.emit("%s%s ziehen in ein Haus%s." % [x.res_name, with, " und kümmern sich um die Kinder" if kids > 0 and best.adults() <= need else ""] if need == 2
-				else "%s zieht in ein Haus%s." % [x.res_name, " und kümmert sich um die Kinder" if kids > 0 and best.adults() <= 1 else ""])
+			with = " and " + p.res_name
+		message.emit("%s%s move into a house%s." % [x.res_name, with, " and look after the children" if kids > 0 and best.adults() <= need else ""] if need == 2
+				else "%s moves into a house%s." % [x.res_name, " and looks after the children" if kids > 0 and best.adults() <= 1 else ""])
 		Sfx.play_at("gate", best.global_position, -4.0, 0.0)
 
 
@@ -3096,10 +3128,10 @@ func training_spot() -> Vector3:
 ## Gemeinsame Zeit am Feuer: zwei Erwachsene ohne Partner (und keine Geschwister) kommen sich näher.
 var _court := {}                   # "A|B" -> Sekunden
 func courtship_tick(r: Node3D, dt: float) -> void:
-	if r.is_child() or r.bond_kind == "Paar" or r.mood < 40.0:
+	if r.is_child() or r.bond_kind == "Partner" or r.mood < 40.0:
 		return
 	for o in residents:
-		if o == r or o.state != 9 or o._act != "social" or o.is_child() or o.bond_kind == "Paar":
+		if o == r or o.state != 9 or o._act != "social" or o.is_child() or o.bond_kind == "Partner":
 			continue
 		if o.bond_name == r.res_name or o.mood < 40.0:
 			continue
@@ -3111,8 +3143,8 @@ func courtship_tick(r: Node3D, dt: float) -> void:
 		_court[key] = _court.get(key, 0.0) + dt * 0.5   # beide melden sich – also je die halbe Zeit
 		if _court[key] >= Config.courtship_needed:
 			_court.erase(key)
-			bond(r, o, "Paar")
-			message.emit("%s und %s sind jetzt ein Paar." % [r.res_name, o.res_name])
+			bond(r, o, "Partner")
+			message.emit("%s and %s are now a couple." % [r.res_name, o.res_name])
 			r.mood = minf(r.mood + 15.0, 100.0)
 			o.mood = minf(o.mood + 15.0, 100.0)
 			# zusammenziehen: wer ein Haus hat, nimmt den anderen auf
@@ -3130,7 +3162,7 @@ func courtship_tick(r: Node3D, dt: float) -> void:
 func _night_births() -> void:
 	var done := {}
 	for r in residents.duplicate():
-		if r.bond_kind != "Paar" or r.house == null or r.is_child() or done.has(r):
+		if r.bond_kind != "Partner" or r.house == null or r.is_child() or done.has(r):
 			continue
 		var p := find_resident(r.bond_name)
 		if p == null or p.house != r.house:
@@ -3153,7 +3185,7 @@ func _night_births() -> void:
 		c.house = r.house
 		r.house.move_in(c)
 		Sfx.play_at("levelup", r.house.global_position, -6.0, 0.0)
-		message.emit("%s und %s haben ein Kind bekommen: %s" % [r.res_name, p.res_name, c.res_name])
+		message.emit("%s and %s have had a child: %s" % [r.res_name, p.res_name, c.res_name])
 		mood_shock(4.0)
 
 
@@ -3186,7 +3218,7 @@ func _make_training_post() -> void:
 	l.font_size = 24
 	l.outline_size = 6
 	l.modulate = Color(1, 0.85, 0.65, 0.7)
-	l.text = "Übungsplatz"
+	l.text = "Training Ground"
 	l.position.y = 2.1
 	post.add_child(l)
 
@@ -3198,7 +3230,7 @@ func tavern_level() -> int:
 	for b in buildings:
 		if b.is_inn():
 			return b.inn_level()
-	return _level_of("tavern")
+	return 0
 
 
 ## Wo isst man? Im Wirtshaus, sonst am Lager (Vorratslager, ohne das am Feuer). {"pos", "tavern": Stufe}
@@ -3210,9 +3242,9 @@ func eat_place(r: Node3D = null) -> Dictionary:
 			if i >= 0:
 				return {"pos": b.seats[i][0], "tavern": b.inn_level(), "seat": b, "face": b.seats[i][1],
 						"mood": b.helper("mood")}
-		if (b.kind == "tavern" and b.built) or b.is_inn():
+		if b.is_inn():
 			return {"pos": b.work_spot() + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8)),
-					"tavern": b.inn_level() if b.is_inn() else b.level, "mood": b.helper("mood")}
+					"tavern": b.inn_level(), "mood": b.helper("mood")}
 	for b in buildings:
 		if b.kind == "storehouse" and b.built:
 			return {"pos": b.work_spot() + Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6)), "tavern": 0}
@@ -3226,12 +3258,12 @@ func eat_place(r: Node3D = null) -> Dictionary:
 ## Tiere (Hühner, Kuh, Schweine) kommen erst mit den Ställen und Feldern (Etappen 6–7).
 ## Etappe 7: Die Tiere kommen mit (Whiteboard): Hauptzug 2 Ochsen (am Karren) und 6 Hühner, Nachzügler Kuh, 2 Schweine.
 const TROOPS := [
-	{"name": "Vorhut"},
-	{"name": "Hauptzug", "day": "troop2_day", "people": 5, "children": 0,
+	{"name": "Vanguard"},
+	{"name": "Main Host", "day": "troop2_day", "people": 5, "children": 0,
 		"goods": {"getreide": 50, "holz": 25, "werkzeug": 5, "speere": 4, "boegen": 2,
 			"pfeile": 120, "heilkraeuter": 10},
 		"animals": {"ochse": 2, "huhn": 6}},
-	{"name": "Nachzügler", "day": "troop3_day", "people": 4, "children": 1,
+	{"name": "Stragglers", "day": "troop3_day", "people": 4, "children": 1,
 		"goods": {"getreide": 25, "werkzeug": 2, "speere": 2},
 		"animals": {"kuh": 1, "schwein": 2}},
 ]
@@ -3282,14 +3314,27 @@ func kind_spot(kind: String) -> Vector3:
 ## Was fehlt noch, damit diese Art baubar wird? Liste von Texten wie „Zimmerei“ oder „Rinderstall oder Schweinestall“.
 func kind_needs(kind: String) -> Array:
 	var out := []
-	for group in UNLOCKS.get(kind, []):
+	for group in UNLOCKS.get(kind, []) + _cost_needs(kind):
 		var ok := false
 		for k in group:
 			if _has_built(k):
 				ok = true
 				break
 		if not ok:
-			out.append(" oder ".join(group.map(func(k): return BuildingScript.NAMES.get(k, k))))
+			out.append(" or ".join(group.map(func(k): return BuildingScript.NAMES.get(k, k))))
+	return out
+
+
+## 16.12. (Max): Für jede Ware der Baukosten muss das Gebäude stehen, das sie herstellt (Bretter → Zimmerei,
+## Stein → Steinbruch, Stoff → Schafstall …). Holz nicht: das braucht jedes Gebäude, es kommt mit der Vorhut.
+static func _cost_needs(kind: String) -> Array:
+	var out := []
+	for g in BuildingScript.kind_cost(kind):
+		if g == "holz":
+			continue
+		var makers: Array = (BUILD_KINDS + BuildingScript.STALLS + ["smithy"]).filter(func(k): return k != kind and BuildingScript.kind_outputs(k).has(g))
+		if not makers.is_empty():
+			out.append(makers)
 	return out
 
 
@@ -3301,7 +3346,7 @@ func kind_unlocked(kind: String) -> bool:
 func kind_needs_text(kind: String) -> String:
 	if kind_unlocked(kind):
 		return ""
-	return "braucht: " + ", ".join(kind_needs(kind))
+	return "needs: " + ", ".join(kind_needs(kind))
 
 
 func _has_built(kind: String) -> bool:
@@ -3328,7 +3373,7 @@ func _unlock_step() -> void:
 		if has_one or kind_needs(kind).is_empty():
 			unlocked[kind] = true
 			if not UNLOCKS.get(kind, []).is_empty():
-				fresh.append(BuildingScript.NAMES.get(kind, kind))
+				fresh.append(BuildingScript.NAMES.get(kind, kind) + CONVERT_HINT.get(kind, ""))
 	for id in Goods.DEFS:
 		if not seen_goods.has(id) and amount(id) >= 1.0:
 			seen_goods[id] = true
@@ -3337,7 +3382,7 @@ func _unlock_step() -> void:
 		return
 	if not fresh.is_empty():
 		Sfx.play_at("gate", Vector3.ZERO, 0.0, 0.0)
-		message.emit("Neu baubar: %s" % ", ".join(fresh))
+		message.emit("Now buildable: %s" % ", ".join(fresh))
 
 
 
@@ -3363,7 +3408,7 @@ func _troop_arrives(i: int) -> void:
 	var t: Dictionary = TROOPS[i]
 	troops_arrived = i + 1
 	var names := []
-	for k in int(t["people"]):
+	for k in Run.troop_people(i, int(t["people"])):   # 16.12.: Herkunft
 		var id := new_identity()
 		if k < int(t["children"]):
 			id["age"] = 0.0   # ein Kind
@@ -3371,22 +3416,28 @@ func _troop_arrives(i: int) -> void:
 		names.append(r.res_name)
 	var parts := []
 	for g in t["goods"]:
-		add_good(g, float(t["goods"][g]))
-		parts.append("%d %s" % [t["goods"][g], Goods.name_of(g)])
+		var n := Run.troop_good(g, float(t["goods"][g]))
+		if n >= 1.0:
+			add_good(g, n)
+			parts.append("%d %s" % [n, Goods.name_of(g)])
 	_assign_jobs()
 	Sfx.play_at("gate", Vector3(0, 0, -9.5), 0.0, 0.0)
-	message.emit("Trupp %d (%s) ist angekommen: %s" % [i + 1, t["name"], ", ".join(names)])
-	message.emit("Mitgebracht: " + ", ".join(parts))
-	var an: Dictionary = t.get("animals", {})
+	message.emit("Wave %d (%s) has arrived: %s" % [i + 1, t["name"], ", ".join(names)])
+	if not parts.is_empty():
+		message.emit("Brought along: " + ", ".join(parts))
+	var an: Dictionary = t.get("animals", {}).duplicate()
+	var extra := Run.troop_animals(i)
+	for sp in extra:
+		an[sp] = an.get(sp, 0) + extra[sp]
 	if not an.is_empty():
 		var ap := []
 		for sp in an:
 			herd[sp] = herd.get(sp, 0) + int(an[sp])
 			ap.append("%d %s" % [an[sp], animal_name(sp, an[sp])])
 		house_animals()
-		message.emit("Tiere: %s – ohne Stall grasen sie im Hain (Bauen → Stufe 3: Ställe)." % ", ".join(ap))
+		message.emit("Animals: %s – without a stall they graze in the grove (Build → level 3: stalls)." % ", ".join(ap))
 	if troops_arrived >= TROOPS.size():
-		message.emit("Die Karawane ist vollständig.")
+		message.emit("The caravan is complete.")
 
 
 
@@ -3395,8 +3446,8 @@ func _troop_arrives(i: int) -> void:
 ## ohne Stall geben sie nichts und vermehren sich nicht. Im Stall (28. Chat): kein Futter nötig; überzählige Tiere
 ## (auch Junge eines vollen Stalls) schlachtet der Stall selbst (Fleisch, Häute). Schlachten im Lager-Menü geht weiterhin.
 
-const ANIMAL_NAMES := {"ochse": ["Ochse", "Ochsen"], "kuh": ["Kuh", "Kühe"], "schwein": ["Schwein", "Schweine"],
-		"huhn": ["Huhn", "Hühner"], "schaf": ["Schaf", "Schafe"]}
+const ANIMAL_NAMES := {"ochse": ["ox", "oxen"], "kuh": ["Cow", "cows"], "schwein": ["Pig", "pigs"],
+		"huhn": ["Chicken", "chickens"], "schaf": ["Sheep", "sheep"]}
 
 
 func animal_name(sp: String, n := 1) -> String:
@@ -3417,7 +3468,7 @@ func house_animals() -> void:
 		# Etappe 9: Kein Trupp hat Schafe – ein Hirte hört vom Lager und bringt seine Herde
 		sheep_came = true
 		herd["schaf"] = herd.get("schaf", 0) + Config.sheep_arrive
-		message.emit("Ein Hirte hat vom Schafstall gehört und bringt %d Schafe durchs Tor." % Config.sheep_arrive)
+		message.emit("A shepherd has heard of the sheepfold and brings %d sheep through the gate." % Config.sheep_arrive)
 	var left := herd.duplicate()
 	for b in buildings:
 		if not b.is_stall() or not b.built:
@@ -3512,7 +3563,7 @@ func slaughter(sp: String) -> bool:
 	add_good("fleisch", meat)
 	add_good("haeute", hides_of(sp))
 	house_animals()
-	message.emit("%s geschlachtet: +%d Fleisch (noch %d %s)" % [animal_name(sp), meat, herd[sp], animal_name(sp, herd[sp])])
+	message.emit("%s slaughtered: +%d meat (%d %s left)" % [animal_name(sp), meat, herd[sp], animal_name(sp, herd[sp])])
 	return true
 
 
@@ -3520,7 +3571,7 @@ func slaughter(sp: String) -> bool:
 ## für diesen Stall mit. Je Stallart nur eine Suche zugleich. Eintrag in away: [Identität, Restzeit, Stallart].
 const SEARCH_FINDS := {"henhouse": ["huhn", 2, 3], "pigsty": ["schwein", 1, 2], "sheepfold": ["schaf", 2, 2],
 		"cattle": ["rind", 1, 1]}
-const SEARCH_NAMES := {"henhouse": "Hühner", "pigsty": "Schweine", "sheepfold": "Schafe", "cattle": "Rinder"}
+const SEARCH_NAMES := {"henhouse": "chickens", "pigsty": "pigs", "sheepfold": "sheep", "cattle": "cattle"}
 
 
 func searching(stall: String) -> String:
@@ -3545,23 +3596,33 @@ func _searcher(stall: String) -> Node3D:
 ## Warum gerade keiner suchen kann ("" = es geht).
 func search_blocked(stall: String) -> String:
 	if not _has_built(stall):
-		return "kein Stall"
+		return "no stall"
 	if searching(stall) != "":
-		return "%s sucht schon" % searching(stall)
+		return "%s is already searching" % searching(stall)
 	if phase() != "work":
-		return "nur zur Arbeitszeit"
+		return "only during work time"
 	if _searcher(stall) == null:
-		return "niemand frei"
+		return "nobody free"
 	return ""
 
 
-func send_search(stall: String) -> void:
+func send_search(stall: String, r: Node3D = null) -> void:
 	if search_blocked(stall) != "":
 		return
-	var r := _searcher(stall)
+	if r == null:
+		r = _searcher(stall)
 	away.append([r.identity(), search_chance(), stall])
-	remove_resident(r, "%s zieht los, um %s zu suchen." % [r.res_name, SEARCH_NAMES[stall]], false, true)
+	remove_resident(r, "%s sets out to search for %s." % [r.res_name, SEARCH_NAMES[stall]], false, true)
 	_assign_jobs()
+
+
+## Max (16.12.): Hat ein Stall zwei Arbeiter, zieht der zweite jeden Morgen von selbst los – außer der Stall ist voll.
+func _morning_searches() -> void:
+	for b in buildings:
+		if SEARCH_NAMES.has(b.kind) and b.built and b.workers.size() > 1 and b.animal_count() < b.stall_room():
+			var w: Node3D = b.workers[1]
+			if is_instance_valid(w) and residents.has(w):
+				send_search(b.kind, w)
 
 
 ## Je früher am Tag er loszieht, desto eher findet er Tiere: Anteil der übrigen Arbeitszeit (59. Chat, Max).
@@ -3575,7 +3636,7 @@ func _search_back(id: Dictionary, stall: String, chance: float) -> void:
 	_assign_jobs()
 	var f: Array = SEARCH_FINDS[stall]
 	if _rng.randf() >= chance:
-		message.emit("%s ist zurück, hat aber keine %s gefunden." % [r.res_name, SEARCH_NAMES[stall]])
+		message.emit("%s is back, but found no %s." % [r.res_name, SEARCH_NAMES[stall]])
 		return
 	var sp: String = f[0]
 	if sp == "rind":
@@ -3584,7 +3645,7 @@ func _search_back(id: Dictionary, stall: String, chance: float) -> void:
 	herd[sp] = herd.get(sp, 0) + n
 	house_animals()
 	Sfx.play_at("gate", Vector3(0, 0, -9.5), 0.0, 0.0)
-	message.emit("%s ist zurück und bringt %d %s mit!" % [r.res_name, n, animal_name(sp, n)])
+	message.emit("%s is back and brings %d %s!" % [r.res_name, n, animal_name(sp, n)])
 
 
 ## Lager-Menü: das letzte Zuchtpaar bleibt (Rinder: 1 Kuh + 1 Ochse, sonst 2 Tiere).
@@ -3608,19 +3669,19 @@ func _night_breeding() -> void:
 				if a.get("kuh", 0) >= 1 and a.get("ochse", 0) >= 1 and _rng.randf() < Config.breed_cattle_chance:
 					var sp := "kuh" if _rng.randf() < 0.5 else "ochse"
 					herd[sp] = herd.get(sp, 0) + 1
-					born.append("ein Kalb (%s)" % animal_name(sp))
+					born.append("a calf (%s)" % animal_name(sp))
 			"pigsty":
 				if a.get("schwein", 0) >= 2 and _rng.randf() < Config.breed_pig_chance:
 					herd["schwein"] = herd.get("schwein", 0) + 1
-					born.append("ein Ferkel")
+					born.append("a piglet")
 			"henhouse":
 				if a.get("huhn", 0) >= 2 and _rng.randf() < Config.breed_hen_chance:
 					herd["huhn"] = herd.get("huhn", 0) + 1
-					born.append("ein Küken")
+					born.append("a chick")
 			"sheepfold":
 				if a.get("schaf", 0) >= 2 and _rng.randf() < Config.breed_sheep_chance:
 					herd["schaf"] = herd.get("schaf", 0) + 1
-					born.append("ein Lamm")
+					born.append("a lamb")
 	if not born.is_empty():
 		house_animals()
-		message.emit("Nachwuchs im Stall: " + ", ".join(born))
+		message.emit("New young in the stall: " + ", ".join(born))

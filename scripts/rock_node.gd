@@ -73,7 +73,7 @@ func take_one() -> bool:
 		return false
 	amount -= 1
 	Sfx.play_at("pick", global_position, 0.0, 0.12)   # 21. Chat
-	_label.text = ("%s: %d Stein" % ["Erzader" if ore else "Fels", amount]) if amount > 0 else "abgebaut"
+	_label.text = ("%s: %d stone" % ["Ore Vein" if ore else "Rock", amount]) if amount > 0 else "mined out"
 	_label.visible = true
 	_label_t = LABEL_TIME
 	if amount <= 0:

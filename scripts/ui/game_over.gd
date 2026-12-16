@@ -29,15 +29,18 @@ func _ready() -> void:
 	box.add_child(_title)
 	_text = UiStyle.label("", 28, Color(1, 1, 1, 0.8))
 	box.add_child(_text)
-	var b := UiStyle.button("Neu starten", Color(1, 0.7, 0.3), 34, Vector2(0, 110))
+	var b := UiStyle.button("Restart", Color(1, 0.7, 0.3), 34, Vector2(0, 110))
 	b.pressed.connect(_restart)
 	box.add_child(b)
 
 
-func show_end(title: String, text: String) -> void:
+func show_end(title: String, text: String, won := false) -> void:
 	if visible:
 		return
 	touch_controls.reset()
+	var sv := get_tree().get_first_node_in_group("save")
+	if sv and not sv.finished:
+		text += "\n\n" + sv.credit_run(won)   # 16.12.: Asche-Erbe
 	get_tree().call_group("save", "game_finished")   # Spielstand löschen
 	_title.text = title
 	_text.text = text

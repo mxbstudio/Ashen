@@ -6,7 +6,7 @@ extends Button
 @export var player: Node3D
 
 const ROWS := [580.0, 680.0, 780.0, 880.0]   # Abstand vom unteren Rand, wie die anderen Kontext-Knöpfe
-const NAMES := {"drop": "Material abladen", "build": "Mitbauen", "wood": "Holz hacken", "food": "Nahrung sammeln", "stone": "Stein abbauen"}
+const NAMES := {"drop": "Unload materials", "build": "Help build", "wood": "Chop wood", "food": "Gather food", "stone": "Mine stone"}
 
 var _check_t := 0.0
 var _kind := ""
@@ -33,7 +33,7 @@ func _process(delta: float) -> void:
 		_kind = player.gather_kind() if player.is_alive() and not player.on_tower else ""
 	var show: bool = _kind != "" and not get_tree().paused
 	if show:
-		text = ("Aufhören" if player.gather_on else NAMES.get(_kind, "Sammeln")) + UiStyle.key_hint("C")
+		text = ("Stop" if player.gather_on else NAMES.get(_kind, "Gather")) + UiStyle.key_hint("C")
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size
 		position = Vector2((vp.x - size.x) / 2.0, vp.y - _free_row(vp))

@@ -55,7 +55,7 @@ static func center(tree: SceneTree, zone_id: String) -> Vector3:
 
 static func zone_name(zone_id: String) -> String:
 	if zone_id.begins_with("b:"):
-		return "an der Hütte"
+		return "at the hut"
 	for z in ZoneDefs.all_zones():
 		if z["id"] == zone_id:
 			return z["name"]
@@ -71,14 +71,14 @@ static func recalled(tree: SceneTree) -> bool:
 ## Kurzer Text, wie viel Brennzeit die Zone noch hat (für das Einteilen-Menü).
 static func status_text(tree: SceneTree, zone_id: String) -> String:
 	if zone_id == "hain":
-		return "sicher hinter der Mauer"
+		return "safe behind the wall"
 	var t := torch_of(tree, zone_id)
 	if t == null or not t.built:
-		return "dunkel – Fackelpfahl errichten"
+		return "dark – raise a torch post"
 	if not t.is_burning():
-		return "dunkel – Fackel erloschen"
+		return "dark – torch gone out"
 	var s := int(t.fuel)
-	return "hell (Fackel %d:%02d)" % [s / 60, s % 60]
+	return "lit (torch %d:%02d)" % [s / 60, s % 60]
 
 
 ## Nächster Baum mit Holz, der zu dieser Zone gehört (-1 = keiner): in den Zonen draußen im Lichtkreis der Fackel,

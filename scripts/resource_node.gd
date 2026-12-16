@@ -70,7 +70,7 @@ func take_one() -> bool:
 func _update() -> void:
 	_visual.visible = amount > 0
 	_label.visible = amount > 0
-	_label.text = "Nahrung %d" % amount
+	_label.text = "Food %d" % amount
 
 
 func _process(delta: float) -> void:

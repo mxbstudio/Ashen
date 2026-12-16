@@ -27,6 +27,14 @@ uniform vec2 light_occ[48];
 uniform vec2 lamp_occ = vec2(0.0);
 uniform vec2 lamp_pos = vec2(0.0);
 uniform float shadow_soft = 0.5;
+// 16.12. (Max): langer, weicher Auslauf. 0 = kurzer Rand wie bis #423, 1 = Licht nimmt ab dem Kern ab (bis 1,45 × Radius), über 1 noch länger. Der Außenrand
+// bleibt nah am echten Radius, weil Gegner dort erst sichtbar werden (Sicht-Regeln unverändert).
+uniform float fade = 1.0;
+
+// Helligkeit bei Abstand d von einem Licht mit Radius r: innen (Anteil von r) voll, außen 0, dazwischen weich.
+float falloff(float d, float r, float inner, float outer) {
+	return 1.0 - smoothstep(r * mix(inner, 0.0, fade), r * mix(outer, 1.45, fade), d);
+}
 
 // Wie viel vom Licht an l kommt bei p an? 1 = frei, 0 = ganz im Schatten.
 float shade(vec2 p, vec2 l, vec2 range) {
@@ -73,7 +81,7 @@ void fragment() {
 		float flick = 1.0 + fl * (0.025 * sin(t * 2.3 + float(i) * 1.7) + 0.012 * sin(t * 4.1 + float(i) * 3.1));
 		float r = l.z * flick;
 		float d = length(p - l.xy) + (smoke - 0.5) * edge_noise * min(r * 0.3, 1.8);
-		float c = 1.0 - smoothstep(r * 0.65, r * 1.06, d);
+		float c = falloff(d, r, 0.65, 1.06);
 		if (c > lit && light_occ[i].y > 0.5) {
 			c *= shade(p, l.xy, light_occ[i]);
 		}
@@ -84,7 +92,7 @@ void fragment() {
 	}
 	if (lamp_r > 0.0) {
 		float dl = dist_h + (smoke - 0.5) * edge_noise * min(lamp_r * 0.3, 1.8);
-		float lamp_lit = 1.0 - smoothstep(lamp_r * 0.5, lamp_r * 1.1, dl);
+		float lamp_lit = falloff(dl, lamp_r, 0.5, 1.1);
 		if (lamp_lit > 0.0 && lamp_occ.y > 0.5) {
 			lamp_lit *= shade(p, lamp_pos, lamp_occ);
 		}
@@ -96,7 +104,7 @@ void fragment() {
 	// 30. Chat (Max): am Tag ist es um den Helden hell wie beim „Morgengrauen“. Färbt nicht (best bleibt).
 	if (day_glow > 0.0 && night < 0.999) {
 		float dd = dist_h + (smoke - 0.5) * edge_noise * 1.8;
-		lit = max(lit, (1.0 - smoothstep(day_sight * 0.6, day_sight * 1.05, dd)) * (1.0 - night) * day_glow);
+		lit = max(lit, falloff(dd, day_sight, 0.6, 1.05) * (1.0 - night) * day_glow);
 	}
 	vec2 src = best == 48 ? lamp_pos : (best >= 0 ? lights[max(best, 0)].xy : p);
 	float src_r = best == 48 ? lamp_r : (best >= 0 ? lights[max(best, 0)].z : 1.0);

@@ -44,19 +44,19 @@ func _process(_delta: float) -> void:
 		var have := _wood_available()
 		if not _target.built:
 			_cost = Config.torch_build_cost
-			text = "Fackelpfahl errichten (%d Holz)\n%s" % [_cost,
-					"macht %s hell" % _target.zone_name if have >= _cost else "Nicht genug Holz (%d bleiben fürs Feuer)" % Config.fire_wood_reserve]
+			text = "Raise a torch post (%d wood)\n%s" % [_cost,
+					"lights up %s" % _target.zone_name if have >= _cost else "Not enough wood (%d stay for the fire)" % Config.fire_wood_reserve]
 		else:
 			_cost = 1
 			var s := int(_target.fuel)
 			if _target.wood_space() <= 0:
-				text = "%s ist voll  (%d:%02d)" % [_target.title(), s / 60, s % 60]
+				text = "%s is full  (%d:%02d)" % [_target.title(), s / 60, s % 60]
 			elif _target.is_burning():
-				text = "Holz nachlegen (1 Holz)\n+%d s · jetzt %d:%02d" % [int(_target.seconds_per_wood()), s / 60, s % 60]
+				text = "Add wood (1 wood)\n+%d s · now %d:%02d" % [int(_target.seconds_per_wood()), s / 60, s % 60]
 			else:
-				text = "%s entzünden (1 Holz)" % _target.title()
+				text = "Light %s (1 wood)" % _target.title()
 			if have < _cost:
-				text += "\nNicht genug Holz (Trage + Lager)"
+				text += "\nNot enough wood (carried + storage)"
 		disabled = have < _cost or (_target.built and _target.wood_space() <= 0)
 		text += UiStyle.key_hint("E")
 		var vp := get_viewport_rect().size

@@ -16,54 +16,53 @@ const MAX_CANDIDATES := 3
 
 ## [Schlüssel, Anzeigename, wofür, Standard-Kandidat (0 = Alt), Standard-Lautstärke dB]
 const SOUNDS := [
-	["bell", "Glocke", "Alarm: Belagerung beginnt, Boss erscheint", 1, -2.0],
-	["omen", "Grollen", "Vorzeichen, Wahnsinn, Boss-Ruf, Skill „Riss“", 1, -4.0],
-	["hit", "Treffer", "Schlag trifft einen Gegner", 1, -12.0],
-	["swing", "Schwung", "Schwert-/Sichel-Hieb des Helden", 1, -12.0],
-	["shoot", "Schuss", "Pfeil von Held, Turm und Bewohnern", 1, -14.0],
-	["hurt", "Schmerz", "Held wird getroffen", 1, -7.0],
-	["slam", "Aufprall", "schwerer Schlag (Boss, Verlorene, Skill)", 1, -6.0],
-	["gate", "Holz-Schlag", "Tor, Gegner am Tor, Gebäude fertig, Bau", 1, -10.0],
-	["pickup", "Aufheben", "Aufsammeln, Fackel nachfüllen, Werte ändern", 1, -10.0],
-	["levelup", "Aufstieg", "Stufe, Haus ausgebaut", 1, -11.0],
-	["death", "Tod", "Held stirbt, Fackel erlischt", 1, -12.0],
-	["ignite", "Entzünden", "Feuer/Fackel an, Feuer-Skill", 1, -10.0],
-	["call", "Ruf", "Bogner ruft „Bogen fertig!“", 1, -7.0],
+	["bell", "Bell", "Alarm: siege begins, boss appears", 1, -2.0],
+	["omen", "Rumble", "Omens, madness, boss call, skill “Rift”", 1, -4.0],
+	["hit", "Hit", "A blow strikes an enemy", 1, -12.0],
+	["swing", "Swing", "Hero's sword/sickle strike", 1, -12.0],
+	["shoot", "Shot", "Arrow from hero, tower and residents", 1, -14.0],
+	["hurt", "Pain", "Hero is hit", 1, -7.0],
+	["slam", "Impact", "heavy blow (boss, Lost, skill)", 1, -6.0],
+	["gate", "Wood knock", "Gate, enemies at the gate, building finished, construction", 1, -10.0],
+	["pickup", "Pick up", "Gathering, refilling torches, changing values", 1, -10.0],
+	["levelup", "Level up", "Level, house upgraded", 1, -11.0],
+	["death", "Death", "Hero dies, torch goes out", 1, -12.0],
+	["ignite", "Ignite", "Fire/torch lit, fire skill", 1, -10.0],
+	["call", "Call", "Bowyer calls “Bows ready!”", 1, -7.0],
 	# 21. Chat: neue Klänge (Splice; solange die Dateien fehlen, läuft der erzeugte Ersatz „Alt“)
-	["chop", "Holzhacken", "Baum fällen (Held und Bewohner)", 1, -10.0],
-	["pick", "Spitzhacke", "Stein abbauen (Held und Bewohner)", 1, -14.0],
-	["hammer", "Hämmern", "Baustelle: es wird gebaut", 1, -10.0],
-	["dig", "Schaufel", "Totengräber bestattet einen Toten", 1, -16.0],
-	["step", "Schritte", "Schritte des Helden", 1, -28.0],
-	["crow", "Krähe", "Aschkrähen fliegen ins Dorf", 1, -12.0],
-	["wind", "Nachtwind", "leise im Hintergrund, nachts und draußen lauter", 1, -24.0],
+	["chop", "Chopping", "Felling trees (hero and residents)", 1, -10.0],
+	["pick", "Pickaxe", "Mining stone (hero and residents)", 1, -14.0],
+	["hammer", "Hammering", "Construction site: building in progress", 1, -10.0],
+	["dig", "Shovel", "Gravedigger buries the dead", 1, -16.0],
+	["step", "Footsteps", "Hero's footsteps", 1, -28.0],
+	["crow", "Crow", "Ash crows fly into the village", 1, -12.0],
+	["wind", "Night wind", "quiet in the background, louder at night and outside", 1, -24.0],
 	# 22. Chat: Tiere, Bewohner, Musik, Umgebung (Splice). Bei Schleifen und Musik heißt „Alt“ = aus.
-	["cow", "Kuh", "Rinder muhen ab und zu (Stall, Hain)", 1, -18.0],
-	["sheep", "Schaf", "Schafe blöken ab und zu", 1, -14.0],
-	["hen", "Huhn", "Hühner gackern ab und zu", 1, -16.0],
-	["pig", "Schwein", "Schweine grunzen ab und zu", 1, -14.0],
-	["murmur", "Gemurmel", "Bewohner unterhalten sich in der Freizeit", 1, -20.0],
-	["laugh", "Lachen", "Bewohner lachen (Wirtshaus, Fest, Freizeit)", 1, -12.0],
-	["scream", "Schrei", "Bewohner flieht vor Gegnern", 1, -10.0],
-	["splash", "Platschen", "Fischer fängt einen Fisch", 1, -10.0],
-	["stream", "Bach", "Schleife: Plätschern nahe am Bach", 1, -12.0],
-	["crackle", "Feuerknistern", "Schleife: nahe an Feuern und Fackeln", 1, -12.0],
-	["musicday", "Musik (Tag)", "leise Musik am Tag (Alt = aus)", 1, -28.0],
-	["musicnight", "Musik (Nacht)", "düstere Musik nachts und bei Belagerungen (Alt = aus)", 1, -22.0],
+	["cow", "Cow", "Cattle moo now and then (stall, grove)", 1, -18.0],
+	["sheep", "Sheep", "Sheep bleat now and then", 1, -14.0],
+	["hen", "Chicken", "Chickens cluck now and then", 1, -16.0],
+	["pig", "Pig", "Pigs grunt now and then", 1, -14.0],
+	["murmur", "Murmur", "Residents chatting in their free time", 1, -20.0],
+	["laugh", "Laughter", "Residents laugh (tavern, feast, free time)", 1, -12.0],
+	["scream", "Scream", "A resident flees from enemies", 1, -10.0],
+	["splash", "Splash", "Fisher catches a fish", 1, -10.0],
+	["stream", "Brook", "Loop: babbling near the brook", 1, -12.0],
+	["crackle", "Fire crackle", "Loop: near fires and torches", 1, -12.0],
+	["musicday", "Music (day)", "quiet music by day (Old = off)", 1, -28.0],
+	["musicnight", "Music (night)", "grim music at night and during sieges (Old = off)", 1, -22.0],
 	# 25. Chat: 16 neue Klänge (Splice; Kandidat 1 = Claudes Favorit nach Beschreibung). „Alt“ = still bzw. erzeugt.
-	["horn", "Kriegshorn", "ein Trupp bricht zur Belagerung auf", 1, -8.0],
-	["drums", "Marschtrommel", "Schleife, solange ein Trupp anrückt (Alt = aus)", 1, -10.0],
-	["dust", "Zu Asche", "Gegner stirbt und zerfällt", 1, -18.0],
-	["sling", "Schleuder", "Schleuderer wirft einen Stein", 1, -14.0],
-	["roar", "Boss-Brüllen", "Boss erscheint, Boss ruft Kriecher", 1, -4.0],
-	["shimmer", "Segen", "Schutzwall, Handauflegen, Letzter Wall, Fackelträger", 1, -10.0],
-	["chain", "Kette", "Kettenhaken", 1, -8.0],
-	["blast", "Glut-Explosion", "Glutsaat, Aschesturm, Pechgraben fängt Feuer", 1, -10.0],
-	["choir", "Chor", "Morgengrauen (Ultimate)", 1, -8.0],
-	["anvil", "Amboss", "die Schmiede arbeitet", 1, -14.0],
-	["rooster", "Hahn", "der Tag bricht an", 1, -16.0],
-	["howl", "Heulen", "ab und zu nachts, fern im Dunkeln", 1, -20.0],
-	["whisper", "Flüstern", "Wahnsinn: Flüstern (mit dem Text am Rand)", 1, -16.0],
+	["horn", "War horn", "a war band sets out for the siege", 1, -8.0],
+	["drums", "War drum", "Loop while a war band approaches (Old = off)", 1, -10.0],
+	["dust", "To ash", "Enemy dies and crumbles", 1, -18.0],
+	["sling", "Sling", "Slinger hurls a stone", 1, -14.0],
+	["roar", "Boss roar", "Boss appears, boss summons Crawlers", 1, -4.0],
+	["shimmer", "Blessing", "Bulwark, Laying of Hands, Last Stand, Torchbearer", 1, -10.0],
+	["chain", "Chain", "Chain Hook", 1, -8.0],
+	["blast", "Ember blast", "Ember Seeds, Ash Storm, pitch trench catches fire", 1, -10.0],
+	["choir", "Choir", "Daybreak (Ultimate)", 1, -8.0],
+	["anvil", "Anvil", "the smithy at work", 1, -14.0],
+	["rooster", "Rooster", "day breaks", 1, -16.0],
+	["howl", "Howl", "now and then at night, far off in the dark", 1, -20.0],
 ]
 const LOOPS := ["wind", "stream", "crackle", "musicday", "musicnight", "drums"]   # laufen als Schleife
 
@@ -268,7 +267,7 @@ func choices_text() -> String:
 	var lines := []
 	for e in SOUNDS:
 		var i: int = _pick[e[0]]
-		lines.append("%s: %s, %+.0f dB" % [e[1], "Alt" if i == 0 else "Kandidat %d" % i, _gain[e[0]]])
+		lines.append("%s: %s, %+.0f dB" % [e[1], "Old" if i == 0 else "Candidate %d" % i, _gain[e[0]]])
 	return "\n".join(lines)
 
 
@@ -449,7 +448,7 @@ func _loops_step(delta: float, player: Node3D) -> void:
 		for src in Lights._sources:
 			if not is_instance_valid(src) or src.is_in_group("hero_lantern") or not src.has_method("get_light_radius"):
 				continue
-			var small: bool = src.is_in_group("torches") or src.is_in_group("small_torches") or src.is_in_group("outpost_torches")
+			var small: bool = src.is_in_group("torches") or src.is_in_group("outpost_torches")
 			if not (small or src.is_in_group("fire_pits") or src.get_script() == FireScript):
 				continue
 			if src.get_light_radius() <= 0.0:

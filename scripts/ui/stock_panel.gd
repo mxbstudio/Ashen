@@ -35,7 +35,7 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 6)
 	scroll.add_child(_box)
-	var done := UiStyle.button("Fertig", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
+	var done := UiStyle.button("Done", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
 	done.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	done.offset_left = 24
 	done.offset_right = -24
@@ -44,7 +44,7 @@ func _ready() -> void:
 	done.offset_bottom = -30
 	done.pressed.connect(close)
 	add_child(done)
-	_open_button = UiStyle.button("Lager" + UiStyle.key_hint("L"), Color(0.9, 0.8, 0.5), 18, Vector2(130, 54))
+	_open_button = UiStyle.button("Storage" + UiStyle.key_hint("L"), Color(0.9, 0.8, 0.5), 18, Vector2(130, 54))
 	_open_button.add_to_group("touch_blockers")
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
@@ -74,7 +74,7 @@ func close() -> void:
 func _rebuild() -> void:
 	for c in _box.get_children():
 		c.queue_free()
-	_box.add_child(UiStyle.label("Lager", 40, Color(1, 0.85, 0.5)))
+	_box.add_child(UiStyle.label("Storage", 40, Color(1, 0.85, 0.5)))
 	_trader()
 	for g in Goods.GROUPS:
 		var rows := []
@@ -94,33 +94,33 @@ func _rebuild() -> void:
 			_box.add_child(_row(r[0], r[1]))
 	_animal_rows()
 	# Etappe 9: Vielfalt, Kleidung, Kirche – was die Stimmung hebt
-	var mood := ["Abwechslung im Schnitt %.1f/%d (ab %d Sorten etwas mehr Energie)" % [
+	var mood := ["Variety on average %.1f/%d (from %d kinds a little more energy)" % [
 			fortress.diet_average(), Config.diet_meals, Config.diet_free + 1]]
 	if fortress.clothed["stoff"] or fortress.clothed["leder"]:
-		mood.append("gut gekleidet: %s" % " und ".join((["Stoff"] if fortress.clothed["stoff"] else [])
-				+ (["Leder"] if fortress.clothed["leder"] else [])))
+		mood.append("well dressed: %s" % " and ".join((["Cloth"] if fortress.clothed["stoff"] else [])
+				+ (["Leather"] if fortress.clothed["leder"] else [])))
 	if fortress.church_mood() > 0.0:
-		mood.append("Kloster +%d" % roundi(fortress.church_mood()))
+		mood.append("Monastery +%d" % roundi(fortress.church_mood()))
 	if fortress.feast_t > 0.0:
-		mood.append("Dorffest +%d (noch %.1f Tage)" % [int(Config.feast_mood), fortress.feast_t / Config.day_length])
+		mood.append("Village feast +%d (%.1f days left)" % [int(Config.feast_mood), fortress.feast_t / Config.day_length])
 	_box.add_child(UiStyle.label(" · ".join(mood), 22, Color(1.0, 0.9, 0.7, 0.85)))
 	var away: Dictionary = fortress.goods_outside_stock()
 	if not away.is_empty():
 		var parts := []
 		for g in away:
 			parts.append("%d %s" % [int(away[g]), Goods.name_of(g)])
-		_box.add_child(UiStyle.label("Noch nicht am Lagerplatz (an Gebäuden oder unterwegs): " + ", ".join(parts),
+		_box.add_child(UiStyle.label("Not yet at the stockpile (at buildings or on the way): " + ", ".join(parts),
 				22, Color(0.8, 0.9, 1.0, 0.8)))
 	if fortress.arrows_lying() > 0:
-		_box.add_child(UiStyle.label("Pfeile am Boden: %d – Bewohner sammeln sie bei Tag ein" % fortress.arrows_lying(),
+		_box.add_child(UiStyle.label("Arrows on the ground: %d – residents collect them by day" % fortress.arrows_lying(),
 				22, Color(0.8, 0.9, 1.0, 0.8)))
 	var carriers := 0
 	for r in fortress.residents:
 		if r.is_carrying():
 			carriers += 1
-	_box.add_child(UiStyle.label("Träger unterwegs: %d" % carriers, 22, Color(0.8, 0.9, 1.0, 0.8)))
-	_box.add_child(UiStyle.label("Gegessen wird zuerst, was schnell verdirbt – Getreide zuletzt. Fleisch, Milch, Fisch und Obst verderben langsam. "
-			+ "Ohne Werkzeug geht jede Arbeit nur halb so schnell.", 20, Color(1, 1, 1, 0.55)))
+	_box.add_child(UiStyle.label("Carriers on the way: %d" % carriers, 22, Color(0.8, 0.9, 1.0, 0.8)))
+	_box.add_child(UiStyle.label("What spoils fast is eaten first – grain last. Meat, milk, fish and fruit spoil slowly. "
+			+ "Without tools, all work goes only half as fast.", 20, Color(1, 1, 1, 0.55)))
 	UiStyle.pass_touch(_box)
 
 
@@ -129,13 +129,13 @@ func _trader() -> void:
 	var t: Node3D = fortress.trader
 	if not t.here:
 		return
-	var h := UiStyle.label("Händler am Lagerplatz (bis Feierabend)", 30, Color(0.95, 0.8, 0.45))
+	var h := UiStyle.label("Trader at the stockpile (until end of work)", 30, Color(0.95, 0.8, 0.45))
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_box.add_child(h)
 	for i in t.offers.size():
 		var o: Dictionary = t.offers[i]
 		var why: String = t.blocker(o)
-		var btn := UiStyle.button("%s%s" % [t.offer_text(o), ("   (noch %d×)" % o["left"]) if why == "" else "\n" + why],
+		var btn := UiStyle.button("%s%s" % [t.offer_text(o), ("   (%d× left)" % o["left"]) if why == "" else "\n" + why],
 				Color(0.95, 0.8, 0.45), 22, Vector2(0, 66))
 		btn.disabled = why != ""
 		btn.pressed.connect(func(): t.trade(i); _rebuild())
@@ -146,7 +146,7 @@ func _trader() -> void:
 func _animal_rows() -> void:
 	if fortress.herd_total() <= 0:
 		return
-	var h := UiStyle.label("Tiere", 30, Color(1, 0.75, 0.4))
+	var h := UiStyle.label("Animals", 30, Color(1, 0.75, 0.4))
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_box.add_child(h)
 	var inside: Dictionary = fortress.housed()
@@ -155,11 +155,11 @@ func _animal_rows() -> void:
 		if n <= 0:
 			continue
 		var st: int = inside.get(sp, 0)
-		var where := "alle im Stall" if st >= n else ("%d im Stall, %d grasen im Hain" % [st, n - st] if st > 0 else "grasen im Hain (kein Stall)")
+		var where := "all in the stall" if st >= n else ("%d in the stall, %d grazing in the grove" % [st, n - st] if st > 0 else "grazing in the grove (no stall)")
 		var l := UiStyle.label("%d %s (%s)" % [n, fortress.animal_name(sp, n), where], 22)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_box.add_child(l)
-	_box.add_child(UiStyle.label("Schlachten, Junge und Tiere suchen: vor dem Stall „öffnen“.", 20, Color(1, 1, 1, 0.55)))
+	_box.add_child(UiStyle.label("Slaughter, breeding and searching for animals: “open” in front of the stall.", 20, Color(1, 1, 1, 0.55)))
 
 
 func _row(id: String, n: float) -> Control:
@@ -191,7 +191,7 @@ func _amount_text(id: String, n: float) -> String:
 
 func _note(id: String) -> String:
 	if id == "werkzeug" and fortress.amount("werkzeug") > 0.0:
-		return "\n(nächstes zu %d %% abgenutzt)" % roundi(fortress.tool_wear * 100.0)
+		return "\n(next one %d %% worn)" % roundi(fortress.tool_wear * 100.0)
 	if id == "getreide":
-		return "\n(roh nicht essbar – die Kochstelle macht Brei · Essen gesamt %d)" % int(fortress.food)
+		return "\n(not edible raw – the Cookfire makes porridge · food total %d)" % int(fortress.food)
 	return ""

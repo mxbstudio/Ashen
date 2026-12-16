@@ -92,7 +92,7 @@ func _process(delta: float) -> void:
 	_light.light_energy = lerpf(0.9, 1.6, f) * flicker
 	_glow.scale = Vector3.ONE * lerpf(0.6, 1.1, f) * flicker
 
-	DebugOverlay.watch("Laterne", "%d s · Radius %.1f m%s" % [int(fuel), r, " · füllt auf" if refilling else ""])
+	DebugOverlay.watch("Lantern", "%d s · radius %.1f m%s" % [int(fuel), r, " · refilling" if refilling else ""])
 
 
 ## Brenndauer: Grundwert + Bonus-Karte + Runen (beim Held, siehe player.lantern_max()).

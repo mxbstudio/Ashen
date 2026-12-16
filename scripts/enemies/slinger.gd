@@ -10,7 +10,6 @@ var _target: Node3D = null
 var _stand := Vector3.INF
 var _pick_t := 0.0
 var _throw_t := 1.5
-var _arm: MeshInstance3D
 var _side := 1.0
 
 
@@ -26,30 +25,19 @@ func _build() -> void:
 	hunt_interval = 2.0
 	_side = 1.0 if randf() < 0.5 else -1.0
 	_throw_t = randf_range(1.0, Config.slinger_interval)
-	var body := CapsuleMesh.new()
-	body.radius = 0.28
-	body.height = 1.2
-	body.radial_segments = 8
-	body.rings = 2
-	var skin := make_mat(Color(0.2, 0.17, 0.16))
-	var b := add_mesh(body, skin, Vector3(0, 0.75, 0))
-	b.rotation.x = 0.35   # geduckt
-	var hood := SphereMesh.new()
-	hood.radius = 0.24
-	hood.height = 0.42
-	hood.radial_segments = 8
-	hood.rings = 4
-	add_mesh(hood, make_mat(Color(0.12, 0.1, 0.1)), Vector3(0, 1.35, 0.15))
-	var arm := BoxMesh.new()
-	arm.size = Vector3(0.1, 0.7, 0.1)
-	_arm = add_mesh(arm, skin, Vector3(0.3, 1.1, 0))
+	# 16.12.: hagere Frau im Bauernkleid, Beutel mit Glut an der Hüfte
+	use_figure("Female_Peasant", 0.9, {"spine_01": Vector3(0.85, 1.0, 0.85), "neck_01": Vector3(0.9, 1.4, 0.9)}, 0.95,
+			{"idle": "Zombie_Idle", "walk": "Walk", "run": "Jog_Fwd"})
 	var pouch := SphereMesh.new()
-	pouch.radius = 0.12
-	pouch.height = 0.24
+	pouch.radius = 0.1
+	pouch.height = 0.2
 	pouch.radial_segments = 6
 	pouch.rings = 3
-	add_mesh(pouch, make_mat(Color(0.8, 0.35, 0.1)), Vector3(-0.25, 0.7, 0.1))   # Beutel mit Glut
-	add_eyes(1.4, 0.32, 0.08, 0.045)
+	var p := MeshInstance3D.new()
+	p.mesh = pouch
+	p.material_override = make_mat(Color(0.8, 0.35, 0.1))
+	p.position = Vector3(0.16, -0.05, 0.05)
+	_fig.attach("pelvis", p)
 	add_collision(0.35, 1.3)
 
 
@@ -108,7 +96,6 @@ func _stand_for(t: Vector3) -> Vector3:
 
 
 func _siege_think(delta: float) -> Vector3:
-	_arm.rotation.x = lerpf(_arm.rotation.x, 0.0, 0.1)
 	if player_available() and flat_to_player().length() < Config.slinger_flee_range:
 		return _flee()
 	_pick_t -= delta
@@ -141,5 +128,5 @@ func _throw(aim: Node3D) -> void:
 	var is_gate := aim == siege_gate
 	var dmg := Config.slinger_gate_damage if is_gate else Config.slinger_damage * power * Config.resident_damage_factor
 	shot.launch(global_position + Vector3(0, 1.6, 0), aim, dmg, self, is_gate)
-	_arm.rotation.x = -1.6   # Wurfbewegung
+	pose("throw", 0.6)   # Wurfbewegung
 	Sfx.play_at("sling", global_position, 0.0, 0.12)   # 25. Chat (vorher Schuss)

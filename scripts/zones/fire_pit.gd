@@ -6,19 +6,12 @@
 ## - steht mitten in einer (kleinen) Wabe (Hex.center, 55. Chat); der Ring am Boden zeigt den Lichtkreis.
 extends "res://scripts/zones/torch_post.gd"
 
-var depot: Node3D                  # Lagerplatz daneben: hier kann der Hüter einen Haufen machen, Karren holen ihn ab
-
 
 func _ready() -> void:
-	zone_name = "Feuerstelle"
+	zone_name = "Fire Pit"
 	super._ready()
 	remove_from_group("torches")   # zählt nicht als Zonen-Fackel
 	add_to_group("fire_pits")
-	depot = Node3D.new()
-	depot.set_script(preload("res://scripts/zones/depot.gd"))
-	depot.host = self
-	depot.position = Vector3(1.8, 0, 1.4)
-	add_child(depot)
 
 
 func seconds_per_wood() -> float:
@@ -38,7 +31,7 @@ func flame_size() -> float:
 
 
 func title() -> String:
-	return "Feuerstelle"
+	return "Fire Pit"
 
 
 ## Bald leer? Dann holen Bewohner Holz.

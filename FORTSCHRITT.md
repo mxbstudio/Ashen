@@ -1,5 +1,216 @@
 # Aschen – Fortschritt
 
+**Stufenaufstieg saftig (16.12.)** (Reel „Make level ups juicy“, Max: „Jo, könnte nice sein“). 1 Beim Tod fliegen
+3–8 Glutkörner vom Gegner in die XP-Leiste (`hud.xp_embers`), die Leiste füllt sich erst, wenn sie ankommen (blitzt
+gold, leises Ticken). 2 Volle Leiste lädt 0,45 s pulsierend auf. 3 Knall: Wabenwelle 7 m um den Helden
+(`cast_indicator.wave`, Glut-Shader), Asche-Druckwelle am Boden (`ImpactFx.shockwave`), Funken, Trefferstopp + Kamerastoß,
+Gegner im Umkreis 6 m werden zurückgeworfen. 4 Warmer Lichtblitz, „Level N“ springt groß auf. 5 Nach 0,85 s öffnet das
+Menü, die Karten klappen nacheinander mit Überschwung auf (`levelup_panel._pop_in`). Läuft in echter Zeit
+(`hud._level_step`), Stufen ohne Glut (Talisman-XP) feiern sofort. Dabei die großen Skillkarten (#445) wieder mit
+dem englischen Stand (#446) zusammengeführt. Lücke: Speichern in den 1,3 s zwischen Aufstieg und Kartenwahl verliert die Wahl.
+
+**Spiel auf Englisch (16.12.)** (Max: „Deutsch klingt nicht so nice … ändere es einfach direkt so, wie du denkst“).
+Alle rund 1.800 Texte im Spiel stehen jetzt fest auf Englisch im Code (keine Sprachwahl, kein `tr()`), Spielname „Ashen“
+(auch App-Name; APK-Datei heißt weiter `Aschen.apk`). Bewohnernamen englisch-mittelalterlich (Hanna → Edith …, Geschlecht
+gleich). Neue Texte ab jetzt auf Englisch schreiben. Kommentare, FORTSCHRITT und Gespräche bleiben deutsch.
+Gestrichen: Flüstern des Wahnsinns (Text am Rand + Klang `whisper`). Interne Schlüssel (`"holz"`, `"kochstelle"` …)
+bleiben deutsch; `bond_kind` heißt jetzt „Sibling“/„Partner“ (alte Paare im Spielstand verlieren die Bindung).
+Ausgewählte Namen: Kochstelle = Cookfire, Wirtshaus = Tavern, Köhlerei = Charcoal Pit, Rennofen = Bloomery, Kloster =
+Monastery, Kampfschule = Training Yard, Festplatz = Feast Ground, Sichelhieb = Reaping Strike, Morgengrauen = Daybreak,
+Wahnsinn = Madness (lucid/uneasy/marked/lost), Lichtfresser = Lighteater, Rottenführer = Pack Leader, Hauptmann = Captain.
+
+**Skill-Zeichen (16.12.)** Max' 33 Midjourney-Bilder (je Skill links Grund, Mitte Abzweigung A, rechts B), zugeordnet
+und ausgeschnitten mit `tools/ui/skill_zeichen.py` (farbig = Zeichen, Staub weg, weiße Maske 160 px) nach
+`assets/ui/skills/<id>[_a|_b].png`; Quellbilder im Projektordner look/skillkarten/bilder/. Getönt nach Skillart wie in
+Max' Bildern (`SkillData.ICON_TINT`: Angriff orange, Modifikator cyan, Aura gelb, Segen grün), nach gewählter Abzweigung.
+Zu sehen in der Leiste (Zeichen statt Name, Stufe bei der Cast-Zeit), als Skillkarte (`ui/skill_card.gd`, Stil der
+Form-Karten) in Leisten-Menü, Vorrat und beim Ziehen, und beim Stufenaufstieg. Fehlt noch:
+Ultimate Morgengrauen. Glut kam in 4 Farben – orange genommen.
+
+**Waben im Boden, Hieb deckt sie auf (16.12.)** (Max: Waben „mehr ins Gelände einfügen … feiner … der Schlag deckt die
+Hexagons kurz auf“; Probe look/hieb_waben/, Max: „Jo nice“). Beim Ausholen nur feine glühende Umrisse (heller mit dem
+Laden). Beim Auslösen glüht jede Wabe auf, wenn der Hieb über sie fährt, und kühlt in 0,45 s ab: Fächer/Halbmond/Querriegel
+von einer Seite zur anderen, sonst von der Mitte nach außen, in `cast_indicator.SWEEP` (0,16 s). Waben additiv mit Rauschen
+(`shaders/hex_glow.gdshader`), Figuren verdecken sie, sie folgen der Bodenhöhe (Bachbett). `slash_effect.gd` fährt als
+Bogen im selben Takt mit verblassender Spur (auch Sichel/Sense-Grundform).
+
+**Reichweiten mit Schadensfarben (16.12.)** (Max: Muster im Kartendesign, „Nova II ein Wabenring mehr“, „Gelb, Orange,
+Rot und Lila … um es zu balancen“; Vorschlag look/reichweiten/, Max: „direkt ins Spiel bauen“). Jede gewählte Form trifft
+Waben in 4 Farben: Gelb 25 %, Orange 50 %, Rot 75 %, Lila 100 % vom Skill-Schaden (`SkillData.TIER_DAMAGE`). Je Form 3
+Stufen, Budget je Stufe 14/26/42 Punkte (Gelb 1 … Lila 4), selbst zielende Formen −20 %, Spur/Ansturm +10–15 %.
+Muster in `scripts/form_patterns.gd`, erzeugt von `tools/formen/muster.py` (dort ändern). 15 Formen: die 10 alten
+(„Kreis um dich“ heißt jetzt Nova) + neu in der Kampfschule Dreizack (St. 1), Halbmond, Wellen (St. 2), Streuregen,
+Ansturm (St. 3; Held stürmt vor, `player.charge`). Kampfschule: „verstärken +20 %“ ersetzt durch **Form auf Stufe II/III
+heben** (II: 4 Eisen + 6 Stein, III: doppelt, ab Kampfschule Stufe 2); alte Spielstände: verstärkt = Stufe II.
+Karten (`FormCard`, aus Waben gezeichnet, kein Bild) unter jedem Feld im Leisten-Menü und in der Kampfschule. Bodenanzeige
+beim Ausholen in den Schadensfarben. Gestrichen: Schaden je Form (`FORMS`), `form_boost`, `chain_jumps`, `chain_falloff`.
+Lücken: die **Grundform** jedes Skills wirkt wie bisher (eigene Geschosse/Zweige, Skill-Farbe, Karte einfarbig orange);
+Glutsaat/Aschesturm nutzen die Farben nicht (setzen Samen bzw. den Sturm in die Waben). Lila ist auch die Wahnsinnsfarbe.
+
+**Zweiter Stall-Arbeiter sucht morgens Tiere (16.12.)** (Max: „der zweite Stall-Arbeiter immer automatisch jeden Morgen
+nach Tieren“). Bei Arbeitsbeginn zieht in jedem Stall mit 2 Arbeitern der zweite von selbst los (`fortress._morning_searches`,
+Chance dann ~99 %), zurück zur Abenddämmerung wie bisher. Nicht, wenn der Stall voll ist oder dieselbe Tierart schon gesucht
+wird. Der Stall arbeitet tagsüber mit einem Arbeiter. Knopf „Suchen“ bleibt für Ställe mit nur einem Arbeiter.
+
+**Wahnsinn nur bei Treffer (16.12.)** (Max: „Skills, die etwas senken oder erhöhen, nur noch, wenn sie ein Ziel treffen …
+Licht und Schatten nicht mehr so viel“; „lila Balken rechts/links weg“). `combat.perform` sammelt die Wahnsinns-Änderung
+(Licht- und Dunkel-Angriffe, Andacht, Schattenpakt, Blutmond) in `ctx["mad"]`; erst der erste Treffer in `hit` löst sie
+ein (einmal je Angriff, auch bei Echo). Grabgeläut-Zweig „b“ genauso. Werte kleiner: Läuterung 1,5 → 0,6, Lichtlanze/Fessellicht
+0,8 → 0,3, Andacht 3 → 1 (+0,3 je Stufe), Schattenriss 0,6 → 0,25, Leerenschrei 1 → 0,4, Sense 3 → 1, Pakt 1,5 → 0,6,
+Blutmond 3 → 1. Bleibt immer: Preis von Opferlicht (Laterne/Leben/Wahn) und Morgengrauen (Ulti, −10). Lücke: Glutsaat
+mit Pakt/Andacht ändert den Wahnsinn nicht (Samen zünden später ohne den Angriffs-Kontext).
+Der violette Bildschirmrand bei Wahnsinn (`hud._draw_madness`) ist gestrichen, Flüstern bleibt.
+
+**Umbauen statt neu bauen (16.12.)** (Max: „Kräutergarten zum Obstgarten upgradebar und das Startlagerfeuer zum
+Festplatz“). Obstgarten und Festplatz sind nicht mehr im Baumenü. **Kräutergarten → Obstgarten**: im Gebäude-Menü „Zum
+Obstgarten umbauen“, Stufe und Arbeiter bleiben, kostet die Obstgarten-Baukosten × Stufe (`fortress.herb_to_orchard`,
+`building.change_kind`, auch für die Stallwahl). Obst statt Heilkräuter – für Kräuter einen neuen Kräutergarten bauen.
+**Lagerfeuer → Festplatz**: sobald freigeschaltet (Zimmerei + Schafstall), zeigt der Knopf am Feuer „Lagerfeuer zum
+Festplatz ausbauen [E]“ (Festplatz-Baukosten, sofort). Der Festplatz steht dann fest links neben dem Feuer
+(`fortress.FEST_POS`), Stufe 2/3 und Dorffest wie bisher in seinem Menü. Alte Spielstände: ein gebauter Festplatz bleibt, wo er ist.
+Probebild: Festplatz Stufe 1/3 am Feuer passt ohne Überdeckung.
+
+**Wahnsinns-Sicht (16.12.)** (Max: „je höher der Wahnsinn, desto klarer sieht man im Dunkeln … lila Linien“; dann
+„Negativbild … wie in Herr der Ringe mit dem Ring“). **Lila Umrisse** (#434): `darkness.gdshader` sucht Tiefensprünge
+(4 Nachbarn) an allem, was über dem Boden steht (auch Bäume, Basalt), nur im Dunkeln, ab Wahnsinn ~20 zart, ab 75 kräftig.
+**Negativ** (auch am Tag): `miniature.gdshader` – Schlieren vom Helden weg + Doppelbild, das Negativ kriecht vom Rand zur
+Mitte, bei 100 ganz; lila Linien bleiben lila. Probebilder im Projektordner look/wahnsinn/. Lücken: Handy-FPS ungetestet
+(6 Bildabfragen ab Wahnsinn 20); nachts bei 100 ist die Dunkelheit weg (weiß); Trugbilder offen.
+**Sicht** (Max: „Er sieht alles und kann alles angreifen, was in Reichweite ist“): ab `Config.madness_sight` (50) gilt
+`Lights.hero_can_see` überall als gesehen – Ziele, Lebensbalken, Angriffe wie im Licht.
+
+**Spielfeld plastischer (16.12.)** (Max: Boden, Weg und Fluss „sehr zweidimensional“; Wahl „Bach + Weg, dann 3D-Streu“).
+**Bachbett** 0,8 m tief (`World.BED_DEPTH`): Höhenkarte `World._make_height` (0,5 m je Bildpunkt, bisher nur der Bach),
+`look_ground.gdshader` senkt den Boden ab und rechnet das Licht aus der Neigung, Böschung aus nasser Erde; Bodenkacheln
+dafür im 0,5-m-Raster (`MeshMerge.tiled_plane` sub); Ufersteine (MultiMesh je 16 m). Figuren (Held, Bewohner, Gegner)
+**waten** im Bach (`Figur._wade`, `World.height_at`). **Wege ausgetreten**: Kante neigt sich zur Mitte, dunkler Saum innen,
+kleiner Wall außen (`paths.gdshader` sink); Rauschen dort aus der Rausch-Textur statt sin() (Flacker-Gefahr am Handy).
+Verworfen: Boden-Buckel nur aus Licht (wirkt fleckig). Lücken: Pfeile/Beute im Bachbett schweben etwas; Handy-FPS ungetestet.
+3D-Streu (Steine, Büschel, Äste, Knochen) getestet – im dunklen Look kaum sichtbar, Max: weglassen.
+
+**Weiche Lichtränder (16.12.)** (Max: „Kupferstreifen brauchen einen ganz langen Fade-out, genau wie jedes Licht und der
+Sichtkreis“; Vorschlag look/licht_weich/vorschlag.jpg, Max: „Ja, so bauen“). Jedes Licht (Feuer, Fackel, Laterne, Fenster,
+Heldenlaterne) und der Sichtkreis am Tag werden ab dem Kern weich dunkler bis 1,45 × Radius (vorher 0,65 … 1,06; #426: ¼ … 1,25, Max: „noch mehr“,
+`falloff` in `light_map.gdshader`). Kupferstich-Striche nur noch am Lichtrand, laufen nach außen dünn aus. Regler
+`Config.light_fade` „Lichtränder weich“ (0 = wie bis #423, bis 1,5 noch länger). Kostet keine FPS. Lücken: Sicht-Regeln unverändert (Gegner
+tauchen am echten Radius auf, dort ist es schon fast dunkel); Lichtkreise wirken etwas kleiner; am Tag Striche im Sichtkreis.
+
+**Bauen erst mit dem Rohstoff-Gebäude (16.12.)** (Max: „alle Gebäude, die Bretter brauchen, erst mit Zimmerei … das
+gleiche für jeden Rohstoff“). `fortress._cost_needs`: für jede Ware der Baukosten muss ihr Hersteller stehen (Bretter →
+Zimmerei, Stein → Steinbruch, Stoff → Schafstall, Eisen → Rennofen), automatisch aus `kind_cost`/`kind_outputs`. Ausnahme
+Holz. Neu dadurch: Steinbruch vor allen Stein-Gebäuden, Zimmerei vor Kloster/Festplatz. Ausbau-Kosten nicht betroffen.
+
+**Hast abgeschwächt (16.12.)** (Max: „viel zu stark … dmg-reduktion von 50%“): ein Angriff mit Hast macht nur noch halben
+Schaden (`Config.haste_damage` 0,5, `combat.gd`), sofortiges Auslösen bleibt. Segen mit Hast unverändert.
+
+**Arbeiter räumen ab (16.12.)** (Max: nichts soll lange herumliegen, aber auch nicht für jedes Stück gelaufen werden).
+Arbeiter tragen ihre Ware wie bisher los, sobald eine volle Ladung bereitliegt (Karren: mehr) oder das Gebäude voll ist
+bzw. stillsteht; neu: in den letzten `Config.carry_tidy_seconds` (25 s) der Arbeitszeit auch halbe Ladungen, damit über
+Nacht nichts liegt. Gebäude-Menü: „Liegt bereit“ statt „Wartet aufs Abholen“, Abholen-Knopf für den Held bleibt.
+
+**Namen, Waren-Symbole, Vorratslager (16.12.)** (Max). Gebäudenamen stehen wieder gerade (zur Kamera), aber mitten auf
+der vorderen Dachfläche (`building._roof_spot`). **Waren-Symbole** je Ware (`assets/ui/waren/<id>.svg`, game-icons.net,
+CC BY 3.0 – Hinweis in `LIZENZ.txt`, eingefärbt nach `Goods`-Farbe): vor jedem Gebäude zeigen Symbol + Anzahl, was
+zum Abholen bereitliegt (`building._show_wares`, höchstens 3, Zahl orange = voll; die Textzeile „zum Abholen“ ist weg).
+**Vorratslager-Menü:** „Trage abladen“ und „Holen“ (Knopf je Ware mit Symbol, `fortress.take_out`; Holz ohne Feuerreserve).
+An Baustellen legt „Material abladen“ jetzt jede Ware aus der Trage ab, die der Bau braucht (z. B. Bretter, `player._site_loads`).
+
+**Gebäude unverwechselbar (16.12.)** (Max: „Gebäude sehen alle zu gleich aus“, Skizzen look/gebaeude_unique/).
+**Erkennungszeichen** je Gebäudebild (`leuchtstellen.gd` MARKS, gebaut in `LookProp._add_marks`), laufen immer (nur das
+Fensterlicht hängt an Arbeitern): Sammlerhütte türkis leuchtende Pilze in Körben/Beeten (wie die Nahrungsstellen),
+Bäckerei glühender Ofen + Rauch, Brauerei dampfender Kessel, Köhlerei Qualm + Glut, Rennofen Glut + Funken, Gerberei
+gelbgrüner Dunst, Heilerstube grüner Kräuterschein, Kräutergarten grüne Pollen, Schmiede (Werkstatt St. 2/3) Funken +
+Rauch. Leuchtendes wird nach der Dunkelheit gezeichnet (nachts sichtbar), Rauch davor (nachts abgedunkelt).
+**Ein Stall für alle Tiere:** Im Baumenü nur noch „Stall“ (`stall`, 7 Holz + 2 Stein, `Config.cost_stall`, gilt für alle
+Ställe und Stufen; ersetzt die vier Einzelkosten). Fertig gebaut: im Gebäude-Menü Hühner/Schweine/Schafe/Rinder wählen
+(`fortress.choose_stall`, gilt für immer), dann wird er zum jeweiligen Stall. Stufe 1 = Rinderstall-Bild für alle,
+Stufe 2/3 = Bilder der Tierart. Fläche reicht für jede Art (Vereinigung der Stufe-3-Bilder). Alte Spielstände unverändert.
+Lücken: Stall braucht jetzt Stein (Steinbruch) – auch für Hühner; Kochstelle ohne Zeichen (Rauch verschwand unterm Dach).
+
+**Wiederspielwert Teil 3 (16.12.): Lagen.** Im Startfenster unter „Wo schlagt ihr das Lager auf?“ (`Run.LAGEN`):
+**Am Bach** (offen, Fische 30 % schneller), **Steinhang** (50 Asche: viele Felsen, +15 Stein, Steinbruch/Mine schneller,
+wenig Wald), **Toter Wald** (50 Asche: dichter Wald, +25 Holz, Setzlinge schneller, kaum Felsen). Dazu jeder Lauf ein
+eigener Zufall für Wald und Felsen draußen (`Run.world_seed`, `world._make_obstacles`/`_new_forest`; 0 = alter fester
+Wald, alte Stände). Weil die Welt beim Szenenstart entsteht, lädt „Durch das Tor“ bzw. „Weiterspielen“ (andere Lage)
+die Szene einmal neu (`Run.pending` "start"/"load"). Mauer, Tor, Dorf, Bach und Zonen bleiben gleich.
+**Wiederspielwert fertig** (Teile 1–3). Lücken: Balance (20 Nächte, Herkünfte, Flüche, Lagen) nicht durchgespielt.
+
+**Wiederspielwert Teil 2 (16.12.): Herkunft, Glut-Grad, Startfenster „Neuer Lauf“.** Jeder neue Lauf beginnt im
+Startfenster (`ui/continue_panel.gd`, auch nach Sieg/Niederlage): Erbe-Stand, **Herkunft** (3 zufällige der offenen,
+`scripts/run.gd` `Run.ORIGINS`): offen Bauern, Köhlersippe, Stadtflüchtlinge; mit Erbe-Asche freischalten Bergleute 60,
+Mönche 80, Söldner 100 (gespeichert in `aschen_erbe.json` "open"). Herkunft ändert Vorhut-Waren, Faktor auf Waren,
+Leute/Tiere im Hauptzug, sofort baubare Gebäude, Stimmung, Held-Leben, Config-Werte. **Glut-Grad 0–5**: so viele Flüche
+aus 6 (`Run.CURSES`: Kalter Winter, Blutmond, Krähenplage, Mageres Land, Hungrige Mäuler, Wahnsinnige Nächte, im
+Fenster schon zu sehen), je Grad +20 % Erbe (`Config.glut_bonus`). Flüche = Faktoren auf Config, im Spielstand ("run")
+und nach dem Laden neu angewandt. Lücke: Stärke von Herkünften/Flüchen geschätzt, nicht durchgespielt.
+
+**App-Update beim Start (16.12.)** (Max: „Ja“ zu Weg 1). Die Android-App fragt einmal beim Start bei GitHub (Release
+„android“, Text „Build #N“), ob es eine neuere APK gibt (`debug_overlay._check_update`, nur Android, keine weiteren Abfragen).
+Wenn ja: Knopf „Update #N laden“ oben → öffnet den Download im Browser, dann „Öffnen“ und „Installieren“ tippen. Gleicher
+Schlüssel → Spielstand bleibt. APK hat jetzt die Internet-Berechtigung (`export_presets.cfg`). Lücke: direkt in der App
+installieren ginge nur mit Android-Plugin/Gradle-Build – bewusst nicht.
+
+**Wiederspielwert Teil 1 (16.12., Schritt 6)** (Max: „Jap“ zum Entwurf https://claude.ai/artifact/DXWGu6VuocNuGsrXDRFrS6 –
+20 Nächte, Herkunft aus 3 wählen, Glut-Grad beim Start, Erbe = mehr Auswahl statt Stärke, Asche als Dünger).
+**Ein Lauf = 20 Nächte** (`nights_to_win` 50 → 20, ~100 min): Bosse Nacht 7 und 14 (`boss_night_every` 7), Avatar Nacht 20,
+`siege_growth` 2 → 3, Trupps Tag 3/6 (vorher 4/8). Alte Spielstände spielen ihre 50 Nächte zu Ende (`siege.goal` im Stand).
+**Aschefänger** (Idee Max, `ashcatcher`, Gruppe „Asche“ im Baumenü, frei ab Holzfäller, 15 Holz, einfache Form: Pfosten,
+schräge Lederbahnen, Urne): 1 Asche je 45 s Arbeit. Neue Ware **Asche**. **Farm „Mit Asche düngen“** (Knopf im Farm-Menü,
+`b.fertilize`): je Ernte 1 Asche aus dem Lager → +1 Getreide je Rasterfeld. **Ascheregen** (heißt nicht Aschesturm, den
+Namen hat schon ein Skill): an Belagerungs-Tagen ab Tag 3 mit 25 % (nicht Boss-Nächte/letzte Nacht) morgens angesagt,
+den ganzen Tag 2,5× so viele Flocken, Fänger 3×, nachts +30 % Angreifer (`siege.rain_day`, gespeichert). **Asche-Erbe**
+(`user://aschen_erbe.json`, wird nie gelöscht): am Laufende (auch Niederlage) 5 je überstandene Nacht + 50 Sieg + Asche im
+Lager; steht auf dem Ende-Bildschirm und beim Start. Werte im Werte-Menü (Belagerung). Ausgeben geht noch nicht (Teil 2).
+Lücken: Erbe nur im Browser (App getrennt, Website-Daten löschen = weg); Balance nicht durchgespielt; Fänger ohne Midjourney-Bild.
+**Nächste Teile:** 2 Herkünfte (3 aus 6) + Glut-Grad/Flüche + Startbildschirm „Erbe“ (Freischaltungen), 3 Lagen (Zufall auf der Karte).
+
+**Neue Gegner: echte Figuren (16.12., Schritt 5)** (Max: „Ja, versuch es mal“; Steinkoloss „hat nicht schlecht“ → bleibt).
+Kriecher, Schildträger, Schleuderer, Brecher und Bosse sind jetzt Figuren mit Skelett (dieselbe Quaternius-Puppe wie
+Held/Bewohner, `Figur.enemy`): Gewand (nackte Puppe, Waldläufer, Bauer/Bäuerin), **Körperform je Art** (`Figur.Shape`,
+Knochen → Skalierung nach der Animation: Kriecher lange dünne Arme, Brecher massig mit kleinem Kopf, Hauptmann breite
+Schultern), **Glutrisse** (`shaders/glut.gdshader`, zweiter Durchgang, Rauschen im Modellraum; Stärke = Gefahr: Wiedergänger
+0,3 … Boss 2,6), Augen folgen dem Kopf. Animationen aus UAL 1/2 (`gegner1.glb`, `gegner2.glb`: Zombie-Gang/-Kratzen,
+geduckt, Schild, Tragen, Sterben, Aufstehen), ein gemeinsamer Satz für alle, laufen nur, solange man den Gegner sieht;
+Angriffe per `EnemyBase.pose()`. **Leistung:** `lod_bias` 0,05 → Godots ausgedünnte Fassung (~6.000 statt ~25.000 Dreiecke je
+Figur). **Wiedergänger** (`wiedergaenger.gd`, kämpft wie ein Verlorener, `hp_restless` 50): Tote, die bis zur nächsten Nacht
+nicht bestattet sind (`fortress.restless`, Totengräber/`bury_next` verhindert es), stehen nachts vor der Mauer mit Namen
+und Kleidung auf; erschlagen „findet Ruhe“ (tröstet wie eine Trauerfeier). Unverändert: Steinkoloss, Lichtfresser, Krähen.
+Lücken: Köpfe kahl (wie Bewohner), Schild/Ramme/Klinge einfache Formen, nur in Testbildern geprüft (nicht am Handy).
+
+**Diagonales Flackern (15.12.)** (Max: „Bild flackert leicht, diagonal“, Schalter-Test: „Düstere Farben“). Ursache: die
+Filmkörnung in `miniature.gdshader` nahm Zufall aus `sin()` großer Zahlen – Handy-Chips rechnen das ungenau, die Körnung
+wurde entlang schräger Linien (~22°) gleich und flackerte als Streifen. Jetzt Zufall ohne `sin()`. Nebenbei: Kacheln von
+Boden/Wegen liegen auf gemeinsamem Raster (`MeshMerge.tiled_plane`, keine Haarrisse). **Werte-Menü wieder immer da** (Max, 15.12.: „dann braucht man das Debug-Ding nicht“), auch in der App.
+
+**Waren selbst ins Lager + Karren je Gebäude (15.12.)** (Max: „jedes Gebäude soll die Waren selbst ins Lager bringen
+… und kann sich einen Karren anschaffen“). Ware eines Gebäudes tragen nur noch seine eigenen Arbeiter (bzw. wer zuletzt
+dort gearbeitet hat, wenn es ruht) – keine fremden Helfer mehr (`fortress._resting_carrier`). Im Gebäude-Menü jedes
+Gebäudes mit Arbeitern: **„Karren anschaffen“** (`Config.cart_wood` 5 Holz + `cart_iron` 1 Eisen) → seine Arbeiter tragen `cart_factor` 2×
+so viel (`carry_load(b)`, auch Zutaten holen und Hütten-Arbeiter draußen), man sieht sie mit Handkarren (`resident._build_cart`).
+Im Spielstand (`cart`). Technik **Handkarren** der Werkstatt dafür gestrichen (Max), Schubkarre bleibt. Lücke: hat ein Gebäude nie Arbeiter
+gehabt, bleibt seine Ware liegen (oder der Held holt sie per „Abholen“).
+
+**Ausmisten (15.12., Schritt 4)** (Max: „Lass 5. und 6. noch drin … der Rest kann weg“). Gestrichen: **alte
+Gebäudearten** Wirtshaus (macht die Kochstelle ab Stufe 2), Trümmerhof, Pilzkeller, Hausgarten-Gebäude; **Probe-Szene
+`?look`** mit 10 Bildern; **Leistungstest** im Werte-Menü; **Runen am Boden** (nur alte Spielstände); unbenutzte Werte;
+**Karrenschuppen** samt Karrenfahrern und **Lagerplätzen draußen** (Knopf „Abladen“, Taste G, auch an Feuerstellen);
+**kleine Fackel** (draußen bleiben Laterne, Fackelpfähle, Feuerstellen). Werte-Menü kurz nur mit `?debug` (am selben Abend wieder freigeschaltet, siehe oben).
+Alte Spielstände: gestrichene Gebäude fallen beim Laden weg (`save_game.GONE_KINDS`). Zustände 6/7 der Bewohner heißen
+`_GONE1/_GONE2` (Nummern bleiben, weil Stellen mit Zahlen vergleichen). **Bleiben** (Max): Fokus-Netz im Bewohner-Menü,
+Runen und Talismane – will Max später überarbeiten. Ebenfalls behalten: 4 Ställe, Friedhof, Fischerhütte.
+Lücke: nur Ladetest + Spielstart headless geprüft, nicht mit einem großen Dorf durchgespielt.
+
+**Platzhalter: Bäume und Bach (15.12., Schritt 3)** (Max wählte „Bäume später übermalen“: beides rein, dazu Baum-Vorlagen
+für Midjourney). **Bäume** (`scripts/tree_mesh.gd`, `forest.gd`): knorrige tote Bäume statt Spießen – Stamm mit
+Wurzelanlauf, gebogene Äste in zwei Stufen, Farbe über Eckpunkte (unten verkohlt, oben aschgrau), 4 Varianten
+(Baum i → Variante i % 4) je ein MultiMesh + eins für Stümpfe; ~600 Dreiecke je Baum, Höhe = Kartenwert × 1,2.
+Fällen/Stumpf/Setzling wie bisher. **Bach** (`shaders/water.gdshader`, `world._make_water`/`_stream_band`): Band in
+16-m-Stücken (Licht im Browser-Renderer je Stück), dunkles fließendes Wasser, Saum, nasser Schlammrand ausgefranst;
+drinnen im Bild leicht geschlängelt (Spielregeln bleiben gerade bei x 41). Achtung: Band-Reihenfolge muss nach oben
+zeigen (sonst Rückseite → Normale nach unten → kein Licht). **Noch Kisten ohne Bild:** Friedhof (grüner Klotzbaum),
+Karrenschuppen, Fischerhütte – Vorlagen liegen in look/vorlagen_stufen/, Max kann übermalen (oder Ausmisten, Schritt 4).
+Kontaktschatten: schon da (look_plate seit 43. Chat), nichts Neues gebaut. Bilder: Projektordner look/platzhalter/.
+
 **Aschewelt + Kupferstich (15.12.)** (Max wählte beides aus der Stil-Probe, Bilder im Projektordner look/stil_probe/).
 **Aschewelt** (`miniature.gdshader` `ash_world`, `Config.look_ashworld` 1): matte Farben (Erde, Holz, Stein) werden
 aschgrau, nur kräftige Farben bleiben (Glut, Feuerschein, Blut, Magie). **Kupferstich** (`darkness.gdshader` `engrave`,
@@ -484,11 +695,9 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz (`assets/look/3d/haus_<n>`). Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
-**Schritt 3: Platzhalter ersetzen und Häuser im Boden verankern** (Plan aus dem Thread „Nächste Schritte und
-FPS-sparenden Stil finden“, 15.12.): Bäume als dünne Spieße, Wirtshaus und Schmiede als braune Kisten (brauchen
-Midjourney-Bilder von Max), grüner Klotzbaum, flacher blauer Fluss; Kontaktschatten/Dreck/Gras am Fuß der Gebäude;
-türkise Klippe entsättigen. **Danach Schritt 4** aus dem Plan „Aschen auf das nächste Level“: Ausmisten (Liste, Max
-entscheidet), dann neue Gegner. Testbild der Nacht am Feuer: `tests/shot.tscn` (CONF="schalter=wert;…", TAGZEIT, POS, OUT).
+**Rückmeldung zu den neuen Gegnern** (Größen, Glut, Formen), dann Schritt 6 aus dem Plan:
+Wiederspielwert (Lauf über 20 Nächte, Zufallslage, Herkünfte, Flüche, Asche über mehrere Läufe).
+Testbild der Nacht am Feuer: `tests/shot.tscn` (CONF="schalter=wert;…", TAGZEIT, POS, OUT).
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
   2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).
@@ -645,8 +854,8 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Beakman-Methode als Skill** (Max, 9.12.): `.claude/skills/iso-2d-in-3d-game-pipeline/SKILL.md` (gemalte Assets auf
   Proxy-Meshes, Outline, Dissolve-Tod, Input Queue, modulare Abilities, Ground-Effekte). Noch nicht umgesetzt – bei Bedarf
   als eigene Etappe mit Look-Prototyp zuerst.
-- **Reichweitenanzeige mit Waben** (Max, 55. Chat): Skills umbauen, kleine Waben (2 m je Ring) um den Helden als
-  Reichweite zeigen (das Raster gibt es drinnen und draußen schon).
+- **Kartendesign für Skills und Dorf-Ereignisse** (Max, 16.12.): Skills selbst als Karten wie die Formen; zufällige
+  Dorf-Ereignisse jeden (oder jeden 2.) Morgen als Karte. Max hat noch eine Idee zur Übersicht – erst abwarten.
 - **Jede Partie anders** (Max): zufällige Karte, klares Ziel, Fortschritt zwischen Partien (Herkünfte, „Asche“ zum
   Freischalten). Groß – zuerst Entwurf, eigener Chat. (Karte größer ist erledigt, zufällig noch nicht.)
 - **Mehr Skills** (Max, 13. Chat: „sind eigentlich immer gut“). 11 neue + Ultimate kamen im 20. Chat – weitere nach Entwurf.
@@ -654,7 +863,8 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Midjourney → 3D** (Max' Frage, 27. Chat): per Code nur mit Bild-zu-3D (TripoSR/TRELLIS/Hunyuan3D, braucht
   `huggingface.co` im Container-Netz, langsam ohne Grafikkarte) – oder Max erzeugt das Modell auf Tripo/Meshy und schickt die glb.
 - **Ersatz für die Talente** (Max, 28. Chat: „dafür überlege ich mir etwas anderes“).
-- **Runen neu gestalten** (Max, 28. Chat: „möchte ich in Zukunft etwas anders gestalten“).
+- **Fokus-Netz im Bewohner-Menü überarbeiten** (Max, Ausmisten 15.12.: bleibt vorerst, später verbessern).
+- **Runen und Talismane neu gestalten** (Max, 28. Chat; beim Ausmisten 15.12. bewusst behalten, später verbessern).
 - **Balance-Durchlauf über 50 Nächte** (Claude-Vorschlag): passen Essen, Holz, Belagerungen und Bosse über die ganze Partie?
 - **Weitere Klänge (Splice)**: Max (25. Chat) – ja, Max gibt eine Gesamtzahl an Credits frei, nicht jeden Klang einzeln.
   Lizenz: Max hat entschieden, die Dateien trotz öffentlichem Repo in `sounds/` abzulegen (kleines Restrisiko).

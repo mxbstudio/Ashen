@@ -6,12 +6,12 @@
 extends Node
 
 const PATH := "user://mauer_spielstand.json"
-const SmallTorch := preload("res://scripts/zones/small_torch.gd")
 const FirePit := preload("res://scripts/zones/fire_pit.gd")
 const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mit Namen)
 ## Gestrichene Gebäudearten: 37. Chat Wehrgang, 39. Chat Wachturm im Dorf, Fischteich, Erzgrube (Max)
-const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit", "palisade"]   # 55. Chat: Palisaden gestrichen
+const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit", "palisade", "tavern", "scrapyard", "mushroom", "garden", "carts"]   # 55. Chat: Palisaden gestrichen
 const LAYOUT := 35                  # 34. Chat: Dorf in Waben (35 = Feuer mit Festring) – ältere Stände passen nicht mehr (Neustart)
+const ERBE_PATH := "user://aschen_erbe.json"   # 16.12.: Asche-Erbe, bleibt über die Läufe (wird nie gelöscht)
 var old_layout := false             # read() hat einen Stand vor den Waben gefunden
 
 @export var player: Node3D
@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 	if _morning and can_save():
 		_morning = false
 		save()
-		get_tree().call_group("hud", "toast", "Spielstand gespeichert")
+		get_tree().call_group("hud", "toast", "Game saved")
 
 
 ## Jeden Morgen (Beginn der Arbeitszeit, die Belagerung ist dann vorbei) speichern – sobald es geht – Wunsch Max, 44. Chat.
@@ -49,16 +49,16 @@ func morning_save() -> void:
 func manual_save() -> void:
 	var why := ""
 	if not enabled or finished:
-		why = "Jetzt kann nicht gespeichert werden"
+		why = "Can't save right now"
 	elif siege.active:
-		why = "Während der Belagerung wird nicht gespeichert"
+		why = "No saving during a siege"
 	elif not player.is_alive():
-		why = "Erst wenn der Held wieder lebt"
+		why = "Not until the hero lives again"
 	elif not fortress.is_fire_burning():
-		why = "Erst wenn das Lagerfeuer brennt"
+		why = "Not until the campfire burns"
 	if why == "":
 		save()
-		why = "Spielstand gespeichert"
+		why = "Game saved"
 	get_tree().call_group("hud", "toast", why)
 
 
@@ -82,6 +82,38 @@ func game_finished() -> void:
 	delete_save()
 
 
+## 16.12. Asche-Erbe: {"asche": Summe, "runs": Läufe, "best": meiste Nächte}.
+static func erbe() -> Dictionary:
+	if not FileAccess.file_exists(ERBE_PATH):
+		return {"asche": 0, "runs": 0, "best": 0}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(ERBE_PATH))
+	return d if d is Dictionary else {"asche": 0, "runs": 0, "best": 0}
+
+
+## Laufende (auch Niederlage): Nächte, Sieg und die Asche im Lager werden gutgeschrieben. Gibt die Zeile für den
+## Ende-Bildschirm zurück.
+func credit_run(won: bool) -> String:
+	var nights: int = Config.nights_to_win if won else maxi(fortress.day - 1, 0)
+	var ash := int(fortress.amount("asche"))
+	var base: int = nights * Config.erbe_per_night + (Config.erbe_win if won else 0) + ash
+	var gain := roundi(base * Run.erbe_factor())
+	var e := erbe()
+	e["asche"] = int(e.get("asche", 0)) + gain
+	e["runs"] = int(e.get("runs", 0)) + 1
+	e["best"] = maxi(int(e.get("best", 0)), nights)
+	erbe_write(e)
+	return "Legacy: +%d ash (%d nights × %d%s, %d from storage%s) – now %d" % [gain, nights, Config.erbe_per_night,
+			" + %d victory" % Config.erbe_win if won else "", ash,
+			", Ember %d: +%d %%" % [Run.glut, roundi(Config.glut_bonus * Run.glut * 100)] if Run.glut > 0 else "", e["asche"]]
+
+
+static func erbe_write(e: Dictionary) -> void:
+	var f := FileAccess.open(ERBE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(e))
+		f.close()
+
+
 # --- Speichern -------------------------------------------------------------------
 
 func save() -> void:
@@ -89,7 +121,7 @@ func save() -> void:
 		return
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f == null:
-		push_error("Speichern fehlgeschlagen (%d)" % FileAccess.get_open_error())
+		push_error("Saving failed (%d)" % FileAccess.get_open_error())
 		return
 	f.store_string(JSON.stringify(_collect()))
 	f.close()
@@ -109,7 +141,7 @@ func _collect() -> Dictionary:
 			"xp": player.xp, "level": player.level, "carry": player.carry, "goods": player.goods,
 			"fuel": player.lantern.fuel,
 			"slots": Array(bar.slots), "stash": Array(bar.stash), "levels": bar.levels,
-			"branches": bar.branches, "forms": bar.forms, "bought_forms": bar.bought_forms, "boosted_forms": bar.boosted_forms, "madness": player.madness.value, "bar_on": bar.active,
+			"branches": bar.branches, "forms": bar.forms, "bought_forms": bar.bought_forms, "form_levels": bar.form_levels, "madness": player.madness.value, "bar_on": bar.active,
 			"talismans": Array(player.talismans), "equipped": Array(player.equipped),
 			"gear": player.gear.keys(),
 			"bonus": [player.bonus_hp, player.bonus_wick],
@@ -122,7 +154,7 @@ func _collect() -> Dictionary:
 			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "unlocked": fortress.unlocked.keys(), "seen_goods": fortress.seen_goods.keys(), "herd": fortress.herd, "sheep_came": fortress.sheep_came,
 			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(),
 			"residents": fortress.residents.map(func(r): return r.identity()),
-			"graves": fortress.graves, "burials": fortress.burials, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
+			"graves": fortress.graves, "burials": fortress.burials, "restless": fortress.restless, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.techs.keys(), "relics": fortress.relics.save_data(),
 			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # Häuser entstehen mit den Wohnwaben
 			"buildings": [],
@@ -134,27 +166,23 @@ func _collect() -> Dictionary:
 			"arrow_piles": get_tree().get_nodes_in_group("arrow_piles").filter(func(p): return not p.is_queued_for_deletion()).map(
 					func(p): return [p.global_position.x, p.global_position.z, p.output.get("pfeile", 0.0)]),
 		},
-		"rune_pickups": get_tree().get_nodes_in_group("rune_pickups").filter(func(rp): return not rp.is_queued_for_deletion()).map(
-				func(rp): return [rp.rune_id, rp.global_position.x, rp.global_position.z]),
-		"depots": get_tree().get_nodes_in_group("depots").filter(func(dp): return dp.zone_id != "").map(
-				func(dp): return [dp.zone_id, dp.stock]),
+		"run": Run.save_data(),   # 16.12.: Herkunft, Glut-Grad, Flüche
 		"event_t": get_tree().get_first_node_in_group("events").time_left,
 		"torches": {},
 		"forest": get_tree().get_first_node_in_group("forest").save_data(),
 		"food_spots": get_tree().get_nodes_in_group("resources").map(func(r): return [r.amount, r._regrow]),
 		"rocks": get_tree().get_nodes_in_group("rocks").map(func(r): return [r.amount, r._regrow]),
 		"fire_pits": get_tree().get_nodes_in_group("fire_pits").map(
-				func(t): return [t.global_position.x, t.global_position.z, t.fuel, t.depot.stock]),
-		"small_torches": get_tree().get_nodes_in_group("small_torches").map(
 				func(t): return [t.global_position.x, t.global_position.z, t.fuel]),
-		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level},
+		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level,
+				"rain": siege.rain_day, "goal": Config.nights_to_win},
 		"boss_defeated": get_parent().boss_defeated,
 	}
 	# Gebäude und Baustellen (Etappe 4: frei gesetzt, deshalb mit Art und Lage)
 	for b in fortress.buildings:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
-				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep})
+				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "fertilize": b.fertilize})
 		if b.is_field():
 			var e: Dictionary = d["fort"]["buildings"].back()
 			e["cell_state"] = b.cell_state.duplicate()
@@ -193,19 +221,24 @@ func summary(d: Dictionary) -> String:
 	var t := int(d.get("time", 0.0))
 	var pl: Dictionary = d.get("player", {})
 	var fo: Dictionary = d.get("fort", {})
-	return "Spielzeit %d:%02d · Helden-Stufe %d · %d Bewohner · %d Holz" % [t / 60, t % 60,
+	var o: Dictionary = Run.ORIGINS.get(str(d.get("run", {}).get("origin", "")), {})
+	return "%sDay %d · Playtime %d:%02d · Hero level %d · %d residents · %d wood" % [
+			o["name"] + " · " if o.has("name") else "", int(fo.get("day", 1)), t / 60, t % 60,
 			int(pl.get("level", 1)), fo.get("residents", []).size(), int(fo.get("stock", {}).get("holz", 0))]
 
 
 ## Den gespeicherten Stand ins laufende Spiel übernehmen.
 func apply(d: Dictionary) -> void:
 	play_time = float(d.get("time", 0.0))
+	Run.load_data(d.get("run", {}))
 	_apply_world(d)
 	_apply_fortress(d.get("fort", {}))
 	_apply_player(d.get("player", {}))
 	var s: Dictionary = d.get("siege", {})
 	siege.count = int(s.get("count", 0))
 	siege.last_night = int(s.get("last_night", 0))
+	siege.rain_day = int(s.get("rain", 0))
+	Config.nights_to_win = int(s.get("goal", 50))   # 16.12.: Stände von vor dem 20-Nächte-Lauf spielen ihre 50 Nächte zu Ende
 	siege.gate.set_level(int(s.get("gate_level", 1)))   # Etappe 10: Tor ausgebaut
 	var ev := get_tree().get_first_node_in_group("events")
 	if ev and d.has("event_t"):
@@ -251,29 +284,6 @@ func _apply_world(d: Dictionary) -> void:
 		pit.built = true
 		pit.fuel = float(e[2])
 		pit._update_visuals()
-		if e.size() > 3:
-			for k in pit.depot.stock:
-				pit.depot.stock[k] = int(e[3].get(k, 0))
-			pit.depot.update_visuals()
-	for e in d.get("small_torches", []):
-		var t := Node3D.new()
-		t.set_script(SmallTorch)
-		world.add_child(t)
-		t.global_position = Vector3(float(e[0]), 0, float(e[1]))
-		t.built = true
-		t.fuel = float(e[2])
-		t._update_visuals()
-	for rp in get_tree().get_nodes_in_group("rune_pickups"):
-		rp.queue_free()
-	for e in d.get("rune_pickups", []):
-		if e is Array and e.size() >= 3 and RuneData.DEFS.has(str(e[0])):
-			RuneDrops.spawn_pickup(get_tree().current_scene, str(e[0]), Vector3(float(e[1]), 0, float(e[2])))
-	for e in d.get("depots", []):
-		for dp in get_tree().get_nodes_in_group("depots"):
-			if dp.zone_id != "" and dp.zone_id == str(e[0]):
-				for k in dp.stock:
-					dp.stock[k] = int(e[1].get(k, 0))
-				dp.update_visuals()
 	var spots: Array = d.get("food_spots", [])
 	var nodes := get_tree().get_nodes_in_group("resources")
 	if spots.size() <= nodes.size():
@@ -368,6 +378,7 @@ func _apply_fortress(f: Dictionary) -> void:
 		h.update_label()
 	fortress.graves = f.get("graves", [])
 	fortress.burials = f.get("burials", [])
+	fortress.restless = f.get("restless", {})
 	fortress.update_graves()
 	fortress.away = f.get("away", [])
 	fortress.ration_t = float(f.get("ration", 0.0))
@@ -405,6 +416,8 @@ func _apply_buildings(list: Array) -> void:
 			b.limits[str(k)] = int(e["limits"][k])
 		b.breed = bool(e.get("breed", true))
 		b.keep = int(e.get("keep", 0))
+		b.cart = bool(e.get("cart", false))
+		b.fertilize = bool(e.get("fertilize", false))
 		for k in e.get("output", {}):
 			b.output[str(k)] = float(e["output"][k])
 		for k in e.get("input", {}):
@@ -472,7 +485,9 @@ func _apply_player(p: Dictionary) -> void:
 	bar.branches = p.get("branches", {})
 	bar.forms = p.get("forms", {})
 	bar.bought_forms = p.get("bought_forms", [])
-	bar.boosted_forms = p.get("boosted_forms", [])
+	bar.form_levels = p.get("form_levels", {})
+	for f in p.get("boosted_forms", []):   # bis 16.12.: verstärkt = jetzt Stufe II
+		bar.form_levels[f] = maxi(bar.form_levels.get(f, 1), 2)
 	bar.active = true   # die Leiste ist immer an (Knopf „Leiste an/aus“ entfernt)
 	player.madness.value = float(p.get("madness", 0.0))
 	# die „Umgekehrte Sanduhr“ ist jetzt das „Pendel“

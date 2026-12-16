@@ -196,5 +196,5 @@ static func skill_text(id: String) -> String:
 	var d: Dictionary = SkillData.DEFS[id]
 	var kind := SkillData.type_name(id)
 	if SkillData.is_aura(id):
-		return "%s\n%s · %s · wirkt ständig\n%s" % [d["name"], kind, d.get("elem", ""), d["desc"]]
+		return "%s\n%s · %s · always active\n%s" % [d["name"], kind, d.get("elem", ""), d["desc"]]
 	return "%s\n%s · %s · %.1f s\n%s" % [d["name"], kind, d.get("elem", ""), SkillData.cast_time(id), d["desc"]]

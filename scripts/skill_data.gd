@@ -18,142 +18,142 @@ const AURA := "aura"         # belegt ein Feld, wird nie gecastet, wirkt ständi
 const SUPPORT := "support"   # Segen: Cast wie ein Angriff, wirkt auf Verbündete (zwölfter Chat)
 
 const DEFS := {
-	"sickle": {"name": "Sichelhieb", "short": "Sichel", "type": ATTACK, "elem": "Klinge",
-			"desc": "Nahkampf-Bogen vor dem Helden. Gegen erschütterte Gegner doppelt (Zerschmettern)"},
-	"bow": {"name": "Lichtpfeil", "short": "Pfeil", "type": ATTACK, "elem": "Klinge",
-			"desc": "Lichtpfeil aus der Hand auf den nächsten Gegner. Trifft er Brennende: Flammenpfeil (Explosion)"},
-	"ember": {"name": "Glutwurf", "short": "Glut", "type": ATTACK, "elem": "Feuer",
-			"desc": "Brennendes Geschoss, setzt in Brand"},
-	"bell": {"name": "Glockenschlag", "short": "Glocke", "type": ATTACK, "elem": "Klang",
-			"desc": "Schockwelle rundum, stößt zurück und erschüttert. Entfacht Brennende"},
-	"mend": {"name": "Labung", "short": "Labung", "type": MODIFIER, "elem": "Licht",
-			"desc": "Nächster Treffer heilt"},
-	"echo": {"name": "Echo", "short": "Echo", "type": MODIFIER, "elem": "Klang",
-			"desc": "Nächster Angriff zweimal, Cast länger"},
-	"sacrifice": {"name": "Opferlicht", "short": "Opfer", "type": MODIFIER, "elem": "Licht",
-			"desc": "Nächster Angriff viel stärker, kostet Laternenlicht"},
-	"kindle": {"name": "Zündschnur", "short": "Zünder", "type": MODIFIER, "elem": "Feuer",
-			"desc": "Nächster Angriff setzt alle Getroffenen in Brand (macht Kombos möglich)"},
-	"mirror": {"name": "Spiegel", "short": "Spiegel", "type": MODIFIER, "elem": "Licht",
-			"desc": "Löst das Feld davor (links) noch einmal aus – Angriff schwächer, Modifikator ganz"},
-	"oath": {"name": "Schwur", "short": "Schwur", "type": MODIFIER, "elem": "Licht",
-			"desc": "Im LETZTEN Feld: ganze nächste Runde stärker. Sonst nur der nächste Angriff etwas"},
+	"sickle": {"name": "Reaping Strike", "short": "Reap", "type": ATTACK, "elem": "Blade",
+			"desc": "Melee arc in front of the hero. Double damage vs. staggered enemies (Shatter)"},
+	"bow": {"name": "Light Arrow", "short": "Arrow", "type": ATTACK, "elem": "Blade",
+			"desc": "Arrow of light from the hand at the nearest enemy. Hits burning targets: Flame Arrow (explosion)"},
+	"ember": {"name": "Ember Hurl", "short": "Ember", "type": ATTACK, "elem": "Fire",
+			"desc": "Burning projectile, sets on fire"},
+	"bell": {"name": "Bell Toll", "short": "Bell", "type": ATTACK, "elem": "Resonance",
+			"desc": "Shockwave all around, knocks back and staggers. Kindles burning targets"},
+	"mend": {"name": "Mending", "short": "Mending", "type": MODIFIER, "elem": "Light",
+			"desc": "Next hit heals"},
+	"echo": {"name": "Echo", "short": "Echo", "type": MODIFIER, "elem": "Resonance",
+			"desc": "Next attack strikes twice, longer cast"},
+	"sacrifice": {"name": "Sacrificial Light", "short": "Offering", "type": MODIFIER, "elem": "Light",
+			"desc": "Next attack much stronger, costs lantern light"},
+	"kindle": {"name": "Fuse", "short": "Fuse", "type": MODIFIER, "elem": "Fire",
+			"desc": "Next attack sets everything it hits on fire (enables combos)"},
+	"mirror": {"name": "Mirror", "short": "Mirror", "type": MODIFIER, "elem": "Light",
+			"desc": "Triggers the slot before it (left) again – attack weaker, modifier in full"},
+	"oath": {"name": "Oath", "short": "Oath", "type": MODIFIER, "elem": "Light",
+			"desc": "In the LAST slot: the whole next round is stronger. Otherwise only the next attack, a little"},
 	# --- Licht-Skills: senken den Wahnsinn, stärker mit klarem Geist ---
-	"purge": {"name": "Läuterung", "short": "Läutern", "type": ATTACK, "elem": "Licht", "light": true,
-			"desc": "Lichtwelle rundum. Senkt den Wahnsinn. Stärker, je wahnsinniger du bist"},
-	"lance": {"name": "Lichtlanze", "short": "Lanze", "type": ATTACK, "elem": "Licht", "light": true,
-			"desc": "Lichtstrahl auf den nächsten Gegner. Senkt den Wahnsinn. Stärker, je wahnsinniger du bist"},
-	"vigil": {"name": "Andacht", "short": "Andacht", "type": MODIFIER, "elem": "Licht", "light": true,
-			"desc": "Nächster Angriff senkt den Wahnsinn um 3"},
+	"purge": {"name": "Purge", "short": "Purge", "type": ATTACK, "elem": "Light", "light": true,
+			"desc": "Wave of light all around. Lowers madness. Stronger the madder you are"},
+	"lance": {"name": "Lance of Light", "short": "Lance", "type": ATTACK, "elem": "Light", "light": true,
+			"desc": "Beam of light at the nearest enemy. Lowers madness. Stronger the madder you are"},
+	"vigil": {"name": "Devotion", "short": "Devotion", "type": MODIFIER, "elem": "Light", "light": true,
+			"desc": "If the next attack hits, madness drops by 1"},
 	# --- dunkle Skills (nur bei Wahnsinn ab 25 im Angebot) ---
-	"rift": {"name": "Schattenriss", "short": "Riss", "type": ATTACK, "elem": "Schatten", "dark": true,
-			"desc": "Schattenklinge trifft alles in einer Linie. Nährt den Wahnsinn. Stärker, je klarer dein Geist ist"},
-	"scream": {"name": "Leerenschrei", "short": "Schrei", "type": ATTACK, "elem": "Schatten", "dark": true,
-			"desc": "Gegner rundum fliehen voller Furcht. Nährt den Wahnsinn. Stärker, je klarer dein Geist ist"},
-	"pact": {"name": "Schattenpakt", "short": "Pakt", "type": MODIFIER, "elem": "Schatten", "dark": true,
-			"desc": "Nächster Angriff stärker. Nährt den Wahnsinn. Stärker, je klarer dein Geist ist"},
+	"rift": {"name": "Shadowrend", "short": "Rift", "type": ATTACK, "elem": "Shadow", "dark": true,
+			"desc": "Shadow blade hits everything in a line. Feeds madness. Stronger the clearer your mind"},
+	"scream": {"name": "Void Scream", "short": "Scream", "type": ATTACK, "elem": "Shadow", "dark": true,
+			"desc": "Nearby enemies flee in terror. Feeds madness. Stronger the clearer your mind"},
+	"pact": {"name": "Shadow Pact", "short": "Pact", "type": MODIFIER, "elem": "Shadow", "dark": true,
+			"desc": "Next attack stronger. Feeds madness. Stronger the clearer your mind"},
 	# --- Aura und Segen (zwölfter Chat, Inspiration League of Legends) ---
-	"convert": {"name": "Bekehren", "short": "Bekehren", "type": AURA, "elem": "Seele",
-			"desc": "Aura: Der erste Gegner, der dir zu nahe kommt, kämpft eine Weile für dich und zerfällt dann zu Asche. Bosse widerstehen"},
-	"rally": {"name": "Weckruf", "short": "Weckruf", "type": SUPPORT, "elem": "Klang",
-			"desc": "Verbündete in der Nähe schlagen kurz härter und schneller zu"},
-	"lay": {"name": "Handauflegen", "short": "Hände", "type": SUPPORT, "elem": "Licht",
-			"desc": "Heilt den am schwersten verletzten Verbündeten in der Nähe (nicht dich selbst)"},
-	"ward": {"name": "Schutzwall", "short": "Wall", "type": SUPPORT, "elem": "Licht",
-			"desc": "Schild auf den Bedrängtesten in der Nähe (auch dich): fängt Schaden ab"},
+	"convert": {"name": "Convert", "short": "Convert", "type": AURA, "elem": "Soul",
+			"desc": "Aura: the first enemy that gets too close fights for you for a while, then crumbles to ash. Bosses resist"},
+	"rally": {"name": "Rally", "short": "Rally", "type": SUPPORT, "elem": "Resonance",
+			"desc": "Nearby allies strike harder and faster for a short time"},
+	"lay": {"name": "Laying of Hands", "short": "Hands", "type": SUPPORT, "elem": "Light",
+			"desc": "Heals the most wounded ally nearby (not yourself)"},
+	"ward": {"name": "Bulwark", "short": "Wall", "type": SUPPORT, "elem": "Light",
+			"desc": "Shield on the most beset ally nearby (you too): absorbs damage"},
 	# --- 20. Chat (Wunsch Max: „mehr Skills“, Inspiration League of Legends) ---
-	"hook": {"name": "Kettenhaken", "short": "Haken", "type": ATTACK, "elem": "Klinge",
-			"desc": "Kette zieht den ersten Gegner zu dir heran. Herangezogene sind kurz erschüttert (Sichel zerschmettert)"},
-	"ashstorm": {"name": "Aschesturm", "short": "Sturm", "type": ATTACK, "elem": "Feuer",
-			"desc": "Wirbel aus Glut und Asche, 3 s: Schaden über Zeit, verlangsamt. Brand springt im Sturm über"},
-	"scythe": {"name": "Sense des Mondes", "short": "Sense", "type": ATTACK, "elem": "Schatten", "dark": true,
-			"desc": "Weiter Hieb – trifft er nur einen, doppelter Schaden. Gegen Verängstigte kritisch. Nährt den Wahnsinn. Stärker, je klarer dein Geist ist"},
-	"seeds": {"name": "Glutsaat", "short": "Saat", "type": ATTACK, "elem": "Feuer",
-			"desc": "3 Glutsamen vor dir, explodieren bei Berührung und setzen in Brand. Glockenschlag zündet alle auf einmal"},
-	"bind": {"name": "Fessellicht", "short": "Fessel", "type": ATTACK, "elem": "Licht", "light": true,
-			"desc": "Lichtband fesselt den nächsten Gegner 1,5 s. Lichtpfeil trifft Gefesselte immer markiert. Senkt den Wahnsinn. Stärker, je wahnsinniger du bist"},
-	"haste": {"name": "Hast", "short": "Hast", "type": MODIFIER, "elem": "Klang",
-			"desc": "Nächster Angriff oder Segen kommt sofort (ohne Ausholen)"},
-	"splinter": {"name": "Splitter", "short": "Splitter", "type": MODIFIER, "elem": "Klinge",
-			"desc": "Nächster Angriff springt auf 2 weitere Gegner über (je 40 %)"},
-	"bloodmoon": {"name": "Blutmond", "short": "Blutmond", "type": MODIFIER, "elem": "Schatten", "dark": true,
-			"desc": "Nächster Angriff stiehlt Leben (30 % des Schadens). Nährt den Wahnsinn"},
-	"knell": {"name": "Grabgeläut", "short": "Geläut", "type": AURA, "elem": "Klang",
-			"desc": "Aura: Stirbt ein Gegner in deiner Nähe, schlägt eine Glocke – Schockwelle um ihn (kann Ketten bilden)"},
-	"torchbearer": {"name": "Fackelträger", "short": "Fackel", "type": SUPPORT, "elem": "Licht",
-			"desc": "Dein Laternenkreis wird 8 s größer (echtes Licht). Verbündete darin nehmen weniger Schaden"},
-	"laststand": {"name": "Letzter Wall", "short": "L. Wall", "type": SUPPORT, "elem": "Licht",
-			"desc": "12 s lang: Fällt ein Verbündeter in der Nähe unter 20 % Leben, ist er 2 s unverwundbar (einmal je Verbündetem)"},
+	"hook": {"name": "Chain Hook", "short": "Hook", "type": ATTACK, "elem": "Blade",
+			"desc": "A chain pulls the first enemy to you. Pulled enemies are briefly staggered (Reap shatters)"},
+	"ashstorm": {"name": "Ash Storm", "short": "Storm", "type": ATTACK, "elem": "Fire",
+			"desc": "Whirl of embers and ash, 3 s: damage over time, slows. Burning spreads within the storm"},
+	"scythe": {"name": "Scythe of the Moon", "short": "Scythe", "type": ATTACK, "elem": "Shadow", "dark": true,
+			"desc": "Wide swing – if it hits only one, double damage. Critical vs. terrified enemies. Feeds madness. Stronger the clearer your mind"},
+	"seeds": {"name": "Ember Seeds", "short": "Seeds", "type": ATTACK, "elem": "Fire",
+			"desc": "3 ember seeds in front of you, explode on contact and set on fire. Bell Toll detonates them all at once"},
+	"bind": {"name": "Binding Light", "short": "Bind", "type": ATTACK, "elem": "Light", "light": true,
+			"desc": "A band of light binds the nearest enemy for 1.5 s. Light Arrow always marks bound targets. Lowers madness. Stronger the madder you are"},
+	"haste": {"name": "Haste", "short": "Haste", "type": MODIFIER, "elem": "Resonance",
+			"desc": "Next attack or blessing is instant (no wind-up) – the attack deals only half damage"},
+	"splinter": {"name": "Splinter", "short": "Splinter", "type": MODIFIER, "elem": "Blade",
+			"desc": "Next attack jumps to 2 more enemies (40 % each)"},
+	"bloodmoon": {"name": "Blood Moon", "short": "Blood Moon", "type": MODIFIER, "elem": "Shadow", "dark": true,
+			"desc": "Next attack steals life (30 % of damage). Feeds madness"},
+	"knell": {"name": "Death Knell", "short": "Knell", "type": AURA, "elem": "Resonance",
+			"desc": "Aura: when an enemy dies near you, a bell tolls – shockwave around it (can chain)"},
+	"torchbearer": {"name": "Torchbearer", "short": "Torch", "type": SUPPORT, "elem": "Light",
+			"desc": "Your lantern circle grows for 8 s (real light). Allies inside take less damage"},
+	"laststand": {"name": "Last Stand", "short": "L. Stand", "type": SUPPORT, "elem": "Light",
+			"desc": "For 12 s: when a nearby ally drops below 20 % health, they are invulnerable for 2 s (once per ally)"},
 }
 
 ## Ultimate (20. Chat): kein Feld in der Leiste, eigener runder Knopf (Taste U), ab Heldenstufe Config.ult_level.
-const ULTIMATE := {"name": "Morgengrauen",
-		"desc": "5 s lang wird es rund um dich taghell: alle Gegner darin sind sichtbar und fliehen voller Furcht"}
+const ULTIMATE := {"name": "Daybreak",
+		"desc": "For 5 s it becomes bright as day around you: all enemies inside are revealed and flee in terror"}
 
 ## Abzweigungen ab Stufe 3: [Name, Regel]
 const BRANCHES := {
-	"sickle": {"a": ["Langer Schnitt", "Eine Wabe mehr Reichweite (jede Form), −15 % Schaden"],
-			"b": ["Ernte", "Gegner unter 25 % Leben sterben sofort"]},
-	"bow": {"a": ["Weitschuss", "Zwei Waben mehr Reichweite (jede Form)"],
-			"b": ["Markieren", "Getroffene sind 4 s markiert: +35 % Schaden von allem"]},
-	"ember": {"a": ["Flächenbrand", "Aufprall setzt alle in 2,5 m in Brand"],
-			"b": ["Funkentod", "Brennende Gegner explodieren beim Tod"]},
-	"bell": {"a": ["Sog", "Zieht Gegner heran statt wegzustoßen"],
-			"b": ["Lichtglocke", "Jeder getroffene Gegner gibt 1 s Laternenlicht"]},
-	"mend": {"a": ["Lebensband", "Jeder Treffer heilt, aber nur 25 %"],
-			"b": ["Überfluss", "Heilung über das Maximum füllt die Laterne"]},
-	"echo": {"a": ["Nachhall", "Kein längerer Cast, Wiederholung nur 60 %"],
-			"b": ["Dreiklang", "Dreimal statt zweimal, Cast ×2,2"]},
-	"sacrifice": {"a": ["Blutopfer", "Kostet 6 Leben statt Laternenlicht"],
-			"b": ["Wahnopfer", "Kostet nichts – nährt aber den Wahn (+5)"]},
-	"kindle": {"a": ["Ölbrand", "Brand doppelt so stark"],
-			"b": ["Schwelbrand", "Brand dauert dreimal so lange"]},
-	"mirror": {"a": ["Klarer Spiegel", "Kopierter Angriff mit vollem Schaden"],
-			"b": ["Dunkler Spiegel", "Kopiert Modifikatoren doppelt, Angriffe gar nicht"]},
-	"oath": {"a": ["Ewiger Schwur", "Wirkt in jedem Feld als Runden-Bonus, aber nur +15 %"],
-			"b": ["Blutschwur", "Im letzten Feld +50 %, kostet 3 Leben pro Runde"]},
-	"purge": {"a": ["Heilige Flamme", "Getroffene brennen"],
-			"b": ["Reinigung", "Senkt den Wahnsinn doppelt, halber Schaden"]},
-	"lance": {"a": ["Durchbohren", "Trifft alle Gegner auf der Linie"],
-			"b": ["Blenden", "Ziel ist 2 s erschüttert (Sichel zerschmettert)"]},
-	"vigil": {"a": ["Tiefe Andacht", "Senkt den Wahnsinn doppelt"],
-			"b": ["Lichtsegen", "Nächster Angriff zusätzlich +20 % Schaden"]},
-	"rift": {"a": ["Schlund", "Linie doppelt so lang"],
-			"b": ["Blutriss", "Heilt um 20 % des Schadens"]},
-	"scream": {"a": ["Grauen", "Furcht doppelt so lange"],
-			"b": ["Seelenraub", "Jeder Getroffene gibt 2 s Laternenlicht"]},
-	"pact": {"a": ["Tiefer Pakt", "Doppelte Wirkung, doppelter Wahn"],
-			"b": ["Stiller Pakt", "Nährt den Wahn nicht, halbe Wirkung"]},
-	"convert": {"a": ["Gefolgschaft", "Bekehrte bleiben doppelt so lange"],
-			"b": ["Glutseele", "Bekehrte zerbersten am Ende in Flammen"]},
-	"rally": {"a": ["Sturmruf", "Verbündete laufen auch schneller"],
-			"b": ["Kriegsruf", "Doppelte Dauer, halber Umkreis"]},
-	"lay": {"a": ["Kette", "Heilt 3 Verbündete, je 50 %"],
-			"b": ["Quell", "Heilt alle in 4 m über 4 s"]},
-	"ward": {"a": ["Dornen", "Wer den Schild trifft, verletzt sich selbst"],
-			"b": ["Mauerschluss", "Alle in 4 m, je halber Schild"]},
-	"hook": {"a": ["Enterhaken", "Zieht dich zum Gegner hin statt ihn zu dir"],
-			"b": ["Doppelkette", "Trifft die ersten 2 Gegner"]},
-	"ashstorm": {"a": ["Wanderwirbel", "Der Sturm wandert mit dir mit"],
-			"b": ["Feuersturm", "Bleibt liegen, aber viel größer"]},
-	"scythe": {"a": ["Rückhieb", "Schlägt gleich noch einmal zurück (60 %)"],
-			"b": ["Mondhunger", "Heilt dich um 2 je getroffenem Gegner"]},
-	"seeds": {"a": ["Streusaat", "5 kleinere Samen"],
-			"b": ["Glutkern", "Ein großer Samen mit doppeltem Schaden"]},
-	"bind": {"a": ["Lichtkette", "Springt auf einen 2. Gegner über"],
-			"b": ["Bannstrahl", "Fesselt 3 s, aber nur ein Ziel"]},
-	"haste": {"a": ["Eile", "Die nächsten 2 Angriffe halb so lang statt einer sofort"],
-			"b": ["Flinke Füße", "Dazu läufst du 3 s schneller"]},
-	"splinter": {"a": ["Scherbenregen", "4 Ziele, je 25 %"],
-			"b": ["Spaltsplitter", "Splitter erschüttern"]},
-	"bloodmoon": {"a": ["Blutband", "Heilt auch Verbündete in der Nähe"],
-			"b": ["Roter Mond", "60 % Lebensraub, kostet 5 Leben"]},
-	"knell": {"a": ["Dröhnen", "Die Welle erschüttert"],
-			"b": ["Totenruhe", "Jede Welle senkt den Wahnsinn um 2"]},
-	"torchbearer": {"a": ["Glutbote", "Entzündet erloschene Fackeln in der Nähe neu"],
-			"b": ["Brennender Kreis", "Gegner im Kreis brennen"]},
-	"laststand": {"a": ["Eigener Wall", "Gilt auch für dich"],
-			"b": ["Wiedergeburt", "Dazu volle Heilung, Ausholen doppelt so lang"]},
+	"sickle": {"a": ["Long Cut", "One more hex of range (any shape), −15 % damage"],
+			"b": ["Harvest", "Enemies below 25 % health die instantly"]},
+	"bow": {"a": ["Far Shot", "Two more hexes of range (any shape)"],
+			"b": ["Mark", "Hit targets are marked for 4 s: +35 % damage from everything"]},
+	"ember": {"a": ["Wildfire", "Impact sets everything within 2.5 m on fire"],
+			"b": ["Spark Death", "Burning enemies explode on death"]},
+	"bell": {"a": ["Pull", "Pulls enemies in instead of pushing them away"],
+			"b": ["Light Bell", "Every enemy hit gives 1 s of lantern light"]},
+	"mend": {"a": ["Lifebond", "Every hit heals, but only 25 %"],
+			"b": ["Overflow", "Overhealing fills the lantern"]},
+	"echo": {"a": ["Reverb", "No longer cast, repeat only 60 %"],
+			"b": ["Triad", "Three times instead of two, cast ×2.2"]},
+	"sacrifice": {"a": ["Blood Offering", "Costs 6 health instead of lantern light"],
+			"b": ["Mad Offering", "Costs nothing – but feeds madness (+5)"]},
+	"kindle": {"a": ["Oil Fire", "Burning twice as strong"],
+			"b": ["Smoulder", "Burning lasts three times as long"]},
+	"mirror": {"a": ["Clear Mirror", "Copied attack at full damage"],
+			"b": ["Dark Mirror", "Copies modifiers twice, attacks not at all"]},
+	"oath": {"a": ["Eternal Oath", "Works as a round bonus in every slot, but only +15 %"],
+			"b": ["Blood Oath", "In the last slot +50 %, costs 3 health per round"]},
+	"purge": {"a": ["Holy Flame", "Hit targets burn"],
+			"b": ["Cleansing", "Lowers madness twice as much, half damage"]},
+	"lance": {"a": ["Pierce", "Hits all enemies on the line"],
+			"b": ["Blind", "Target is staggered for 2 s (Reap shatters)"]},
+	"vigil": {"a": ["Deep Devotion", "Lowers madness twice as much"],
+			"b": ["Light Blessing", "Next attack also +20 % damage"]},
+	"rift": {"a": ["Maw", "Line twice as long"],
+			"b": ["Blood Rift", "Heals for 20 % of damage"]},
+	"scream": {"a": ["Dread", "Fear lasts twice as long"],
+			"b": ["Soul Theft", "Every target hit gives 2 s of lantern light"]},
+	"pact": {"a": ["Deep Pact", "Double effect, double madness"],
+			"b": ["Silent Pact", "Doesn't feed madness, half effect"]},
+	"convert": {"a": ["Following", "Converts stay twice as long"],
+			"b": ["Ember Soul", "Converts burst into flames at the end"]},
+	"rally": {"a": ["Storm Call", "Allies also move faster"],
+			"b": ["War Cry", "Double duration, half radius"]},
+	"lay": {"a": ["Chain", "Heals 3 allies, 50 % each"],
+			"b": ["Spring", "Heals everyone within 4 m over 4 s"]},
+	"ward": {"a": ["Thorns", "Whoever strikes the shield hurts themselves"],
+			"b": ["Closed Ranks", "Everyone within 4 m, half a shield each"]},
+	"hook": {"a": ["Grappling Hook", "Pulls you to the enemy instead of the enemy to you"],
+			"b": ["Double Chain", "Hits the first 2 enemies"]},
+	"ashstorm": {"a": ["Wandering Whirl", "The storm moves with you"],
+			"b": ["Firestorm", "Stays in place, but much larger"]},
+	"scythe": {"a": ["Backswing", "Strikes back once more right away (60 %)"],
+			"b": ["Moon Hunger", "Heals you for 2 per enemy hit"]},
+	"seeds": {"a": ["Scatter Seeds", "5 smaller seeds"],
+			"b": ["Ember Core", "One large seed with double damage"]},
+	"bind": {"a": ["Light Chain", "Jumps to a 2nd enemy"],
+			"b": ["Banishing Ray", "Binds for 3 s, but only one target"]},
+	"haste": {"a": ["Hurry", "The next 2 attacks take half as long instead of one being instant"],
+			"b": ["Quick Feet", "You also move faster for 3 s"]},
+	"splinter": {"a": ["Shard Rain", "4 targets, 25 % each"],
+			"b": ["Cleaving Splinters", "Splinters stagger"]},
+	"bloodmoon": {"a": ["Bloodbond", "Also heals nearby allies"],
+			"b": ["Red Moon", "60 % life steal, costs 5 health"]},
+	"knell": {"a": ["Boom", "The wave staggers"],
+			"b": ["Rest of the Dead", "Each wave lowers madness by 2"]},
+	"torchbearer": {"a": ["Ember Herald", "Relights extinguished torches nearby"],
+			"b": ["Burning Circle", "Enemies in the circle burn"]},
+	"laststand": {"a": ["Own Wall", "Also applies to you"],
+			"b": ["Rebirth", "Plus a full heal, wind-up twice as long"]},
 }
 
 
@@ -161,32 +161,36 @@ const BRANCHES := {
 const KIND := {"sickle": "N", "scythe": "N", "rift": "N", "bow": "F", "ember": "F", "lance": "F", "hook": "F",
 		"bind": "F", "seeds": "F", "bell": "R", "purge": "R", "scream": "R", "ashstorm": "R"}
 ## Übergang (vorige Art + nächste Art) → Name. Wirkung in combat.gd (perform/support) und skill_bar.current_cast_time.
-const TRANSITIONS := {"NN": "Nachsetzen", "NF": "Absprung", "NR": "Weiter Schwung", "NS": "Atemzug",
-		"FN": "Vorstoß", "FF": "Doppelschuss", "FR": "Fernwelle", "FS": "Weitruf",
-		"RN": "Sog", "RF": "Fächer", "RR": "Nachhall", "RS": "Segenskreis",
-		"SN": "Lichtklinge", "SF": "Gesegneter Schuss", "SR": "Schildwelle", "SS": "Doppelsegen"}
+const TRANSITIONS := {"NN": "Follow-up", "NF": "Leap", "NR": "Wide Swing", "NS": "Breath",
+		"FN": "Thrust", "FF": "Double Shot", "FR": "Far Wave", "FS": "Far Call",
+		"RN": "Pull", "RF": "Fan", "RR": "Reverb", "RS": "Circle of Blessing",
+		"SN": "Light Blade", "SF": "Blessed Shot", "SR": "Shield Wave", "SS": "Double Blessing"}
 
 
 ## Art für die Ketten-Übergänge. Eine andere Form als die Grundform bringt ihre eigene Art mit (56. Chat).
 static func kind(id: String, form := "") -> String:
 	if is_support(id):
 		return "S"
-	return FORMS[form][2] if form != "" and form != base_form(id) else KIND.get(id, "")
+	return FORMS[form][1] if form != "" and form != base_form(id) else KIND.get(id, "")
 
 
 ## Reichweiten-Formen (56. Chat, Wunsch Max): die Form sagt, WO ein Angriff trifft, der Skill, WAS passiert.
-## Angezeigt in den 2-m-Waben am Boden. [Name, Schaden (nur wenn nicht Grundform), Art für die Kette]
-## Ab „star“ (Kampfschule, Wunsch Max): kauft man in der Kampfschule, die 4. Zahl ist deren nötige Stufe. Gekauft steht
-## eine Form jedem Angriff zur Wahl (forms_for).
-const FORMS := {"line": ["Linie", 1.0, "F"], "cone": ["Fächer", 0.8, "N"], "ring": ["Kreis um dich", 0.7, "R"],
-		"far": ["Ferner Kreis", 0.6, "F"],
-		"star": ["Stern", 0.75, "R", 1], "outer": ["Außenring", 0.85, "R", 1], "wall": ["Querriegel", 0.7, "N", 2],
-		"trail": ["Spur", 0.6, "N", 2], "chain": ["Sprungkette", 0.65, "F", 3], "roll": ["Wandernder Kreis", 0.55, "F", 3]}
-const FORM_DESC := {"line": "gerade nach vorn", "cone": "Bogen vor dir, 2 Ringe", "ring": "alle Waben um dich",
-		"far": "Salve auf die dichteste Gruppe",
-		"star": "6 Strahlen à 2 Waben um dich", "outer": "nur der zweite Ring – trifft auf Abstand",
-		"wall": "5 Waben quer vor dir, stößt zurück", "trail": "die Waben, über die du in 3 s gelaufen bist",
-		"chain": "springt von Gegner zu Gegner, 3 Treffer", "roll": "ein Kreis rollt 3 Waben weit nach vorn"}
+## Angezeigt in den 2-m-Waben am Boden. [Name, Art für die Kette, nötige Stufe der Kampfschule (0 = Grundformen)]
+## 16.12. (Max): jede Wabe hat eine Schadensfarbe, jede Form drei Stufen (Waben in FormPatterns, Kampfschule hebt sie).
+const FORMS := {"line": ["Line", "F", 0], "cone": ["Fan", "N", 0], "ring": ["Nova", "R", 0], "far": ["Far Circle", "F", 0],
+		"star": ["Star", "R", 1], "outer": ["Outer Ring", "R", 1], "trident": ["Trident", "F", 1],
+		"wall": ["Crossbar", "N", 2], "trail": ["Trail", "N", 2], "crescent": ["Crescent", "N", 2], "ripple": ["Waves", "R", 2],
+		"chain": ["Leaping Chain", "F", 3], "roll": ["Rolling Circle", "F", 3], "rain": ["Scatter Rain", "F", 3],
+		"charge": ["Charge", "N", 3]}
+const FORM_DESC := {"line": "straight ahead", "cone": "arc in front of you", "ring": "all hexes around you",
+		"far": "impact on the densest group", "star": "6 rays around you", "outer": "only at a distance",
+		"trident": "three lines ahead", "wall": "wall across in front of you, knocks back",
+		"trail": "the hexes you walked over", "crescent": "sickle arc, the space in front of you stays clear",
+		"ripple": "a nova that echoes", "chain": "jumps from enemy to enemy", "roll": "a circle rolls forward",
+		"rain": "impacts scattered in front of you", "charge": "charge forward, impact at the end"}
+## Schadensfarben der Waben (Max: Gelb, Orange, Rot, Lila) und ihr Anteil am Schaden des Skills.
+const TIER_COLORS := [Color(0, 0, 0, 0), Color(0.91, 0.71, 0.09), Color(0.88, 0.34, 0.04), Color(0.7, 0.12, 0.09), Color(0.54, 0.23, 0.77)]
+const TIER_DAMAGE := [0.0, 0.25, 0.5, 0.75, 1.0]
 ## Formen je Angriff, die erste ist die Grundform (wirkt wie bisher). Die anderen ab Skill-Stufe 2.
 const SKILL_FORMS := {"sickle": ["cone", "ring", "line"], "scythe": ["cone", "ring"], "rift": ["line", "far", "ring"],
 		"bow": ["line", "cone", "ring", "far"], "ember": ["line", "cone", "far"], "lance": ["line", "ring", "far"],
@@ -232,10 +236,10 @@ static func is_support(id: String) -> bool:
 
 static func type_name(id: String) -> String:
 	match DEFS[id]["type"] if DEFS.has(id) else "":
-		ATTACK: return "Angriff"
-		MODIFIER: return "Modifikator"
+		ATTACK: return "Attack"
+		MODIFIER: return "Modifier"
 		AURA: return "Aura"
-		SUPPORT: return "Segen"
+		SUPPORT: return "Blessing"
 	return ""
 
 
@@ -311,28 +315,47 @@ static func short_with_level(id: String, level: int) -> String:
 
 ## Was bringt die nächste Stufe? (Text für die Level-up-Karte)
 static func upgrade_text(id: String) -> String:
-	var dmg := "+%d %% Schaden" % int(Config.skill_damage_per_level * 100)
+	var dmg := "+%d %% damage" % int(Config.skill_damage_per_level * 100)
 	match id:
-		"sickle": return "%s, +%.1f m Reichweite" % [dmg, Config.sickle_range_per_level]
+		"sickle": return "%s, +%.1f m range" % [dmg, Config.sickle_range_per_level]
 		"bow", "rift", "scream", "purge", "lance", "hook", "ashstorm", "scythe", "seeds", "bind": return dmg
-		"vigil": return "senkt den Wahnsinn um 1 mehr"
-		"ember": return "%s, +%.1f Brand/s" % [dmg, Config.ember_burn_per_level]
-		"bell": return "%s, +%.1f m Radius" % [dmg, Config.bell_radius_per_level]
-		"mend": return "+%d Heilung" % int(Config.mend_heal_per_level)
-		"echo": return "Angriff dauert weniger lang"
-		"sacrifice": return "+%.1f× Schaden" % Config.sacrifice_per_level
-		"kindle": return "+%.1f Brand/s" % Config.kindle_per_level
-		"mirror": return "Kopie +%d %% Schaden" % int(Config.mirror_per_level * 100)
-		"oath": return "Runden-Bonus +%d %%" % int(Config.oath_per_level * 100)
-		"pact": return "+10 % Wirkung"
-		"convert": return "1 Bekehrter mehr gleichzeitig, +%d s" % int(Config.convert_time_per_level)
-		"rally": return "+%d %% Schaden" % int(Config.rally_per_level * 100)
-		"lay": return "+%d Heilung" % int(Config.lay_heal_per_level)
-		"ward": return "+%d Schild" % int(Config.ward_per_level)
-		"haste": return "auch der Angriff danach holt 10 % schneller aus"
-		"splinter": return "Splitter +10 % Schaden"
-		"bloodmoon": return "+10 % Lebensraub"
-		"knell": return "Welle +30 % Schaden"
-		"torchbearer": return "+2 s, Kreis größer"
-		"laststand": return "+3 s Wachzeit"
+		"vigil": return "lowers madness by 0.3 more"
+		"ember": return "%s, +%.1f burn/s" % [dmg, Config.ember_burn_per_level]
+		"bell": return "%s, +%.1f m radius" % [dmg, Config.bell_radius_per_level]
+		"mend": return "+%d healing" % int(Config.mend_heal_per_level)
+		"echo": return "attack takes less time"
+		"sacrifice": return "+%.1f× damage" % Config.sacrifice_per_level
+		"kindle": return "+%.1f burn/s" % Config.kindle_per_level
+		"mirror": return "copy +%d %% damage" % int(Config.mirror_per_level * 100)
+		"oath": return "round bonus +%d %%" % int(Config.oath_per_level * 100)
+		"pact": return "+10 % effect"
+		"convert": return "1 more convert at once, +%d s" % int(Config.convert_time_per_level)
+		"rally": return "+%d %% damage" % int(Config.rally_per_level * 100)
+		"lay": return "+%d healing" % int(Config.lay_heal_per_level)
+		"ward": return "+%d shield" % int(Config.ward_per_level)
+		"haste": return "the attack after it also winds up 10 % faster"
+		"splinter": return "splinters +10 % damage"
+		"bloodmoon": return "+10 % life steal"
+		"knell": return "wave +30 % damage"
+		"torchbearer": return "+2 s, larger circle"
+		"laststand": return "+3 s watch time"
 	return ""
+
+
+## Zeichen je Skill (16.12., Max' Midjourney-Bilder, ausgeschnitten mit tools/ui/skill_zeichen.py): weiße Maske,
+## getönt nach Skillart wie in Max' Bildern. Mit Abzweigung („a“/„b“) deren Zeichen. null, wenn es keins gibt.
+const ICON_TINT := {ATTACK: Color(1.0, 0.55, 0.15), MODIFIER: Color(0.35, 0.85, 1.0), AURA: Color(1.0, 0.85, 0.25),
+		SUPPORT: Color(0.45, 0.95, 0.4)}
+static var _icons := {}
+
+
+static func icon(id: String, branch := "") -> Texture2D:
+	var key := id + ("_" + branch if branch != "" else "")
+	if not _icons.has(key):
+		var path := "res://assets/ui/skills/%s.png" % key
+		_icons[key] = load(path) if ResourceLoader.exists(path) else (icon(id) if branch != "" else null)
+	return _icons[key]
+
+
+static func icon_tint(id: String) -> Color:
+	return ICON_TINT.get(DEFS[id]["type"], Color.WHITE) if DEFS.has(id) else Color.WHITE

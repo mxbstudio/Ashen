@@ -37,7 +37,7 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 8)
 	scroll.add_child(_box)
-	var done := UiStyle.button("Fertig", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
+	var done := UiStyle.button("Done", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
 	done.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	done.offset_left = 24
 	done.offset_right = -24
@@ -46,7 +46,7 @@ func _ready() -> void:
 	done.offset_bottom = -30
 	done.pressed.connect(close)
 	add_child(done)
-	_open_button = UiStyle.button("Ausrüstung" + UiStyle.key_hint("K"), Color(0.75, 0.7, 1.0), 18, Vector2(130, 54))
+	_open_button = UiStyle.button("Gear" + UiStyle.key_hint("K"), Color(0.75, 0.7, 1.0), 18, Vector2(130, 54))
 	_open_button.add_to_group("touch_blockers")
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
@@ -58,7 +58,7 @@ func _process(_delta: float) -> void:
 	var show: bool = player.is_alive() and not visible and not get_tree().paused
 	if _open_button.visible != show:
 		_open_button.visible = show
-	var t := "Ausrüstung" + UiStyle.key_hint("K")
+	var t := "Gear" + UiStyle.key_hint("K")
 	if _open_button.text != t:
 		_open_button.text = t
 	UiStyle.place_in_row(_open_button, 4)
@@ -87,7 +87,7 @@ func _rebuild() -> void:
 ## Ausrüstung (Wunsch Max, achter Chat): sechs Plätze, je ein Teil bei der passenden Werkstatt bestellen.
 ## Die Werkstatt fertigt es vor ihrer üblichen Ware, dann wird es ins Lager getragen und der Held legt es an.
 func _gear_rows() -> void:
-	var h := UiStyle.label("Ausrüstung (%d/%d)" % [player.gear.size(), GearData.SLOTS.size()], 30, Color(1, 0.75, 0.4))
+	var h := UiStyle.label("Gear (%d/%d)" % [player.gear.size(), GearData.SLOTS.size()], 30, Color(1, 0.75, 0.4))
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_box.add_child(h)
 	for slot in GearData.SLOTS:
@@ -96,26 +96,26 @@ func _gear_rows() -> void:
 		var head := "%s: %s – %s" % [GearData.SLOT_NAMES[slot], d["name"], GearData.effect_text(slot)]
 		var text: String
 		var col := Color(0.7, 0.75, 0.85)
-		if why == "angelegt":
+		if why == "equipped":
 			text = "✓ " + head
 			col = Color(0.6, 0.9, 0.6)
-		elif why == "bestellt":
-			text = "%s\nbestellt bei der %s – tippen zum Abbestellen" % [head, GearData.SHOP_NAMES[d["shop"]]]
+		elif why == "ordered":
+			text = "%s\nordered from the %s – tap to cancel" % [head, GearData.SHOP_NAMES[d["shop"]]]
 			col = Color(1, 0.85, 0.5)
 		elif why != "":
 			text = "%s\n%s · %s" % [head, GearData.cost_text(slot), why]
 			col = Color(0.5, 0.5, 0.55)
 		else:
-			text = "%s\nbestellen bei der %s: %s" % [head, GearData.SHOP_NAMES[d["shop"]], GearData.cost_text(slot)]
+			text = "%s\norder from the %s: %s" % [head, GearData.SHOP_NAMES[d["shop"]], GearData.cost_text(slot)]
 		var b := UiStyle.button(text, col, 21, Vector2(0, 84))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = why != "" and why != "bestellt"
+		b.disabled = why != "" and why != "ordered"
 		var made := false
 		for o in fortress.gear_orders:
 			if o["slot"] == slot and o["made"]:
 				made = true
 		if made:
-			b.text = "%s\nfertig – wird ins Lager gebracht" % head
+			b.text = "%s\ndone – being taken to storage" % head
 			b.disabled = true
 		b.pressed.connect(func():
 			if fortress.gear_ordered(slot):
@@ -124,10 +124,10 @@ func _gear_rows() -> void:
 				fortress.order_gear(slot)
 			_rebuild())
 		_box.add_child(b)
-		if why == "angelegt":
+		if why == "equipped":
 			_socket_row(slot)
-	_box.add_child(UiStyle.label("Bestellte Teile fertigt die Werkstatt vor ihrer üblichen Ware. Liegt ein Teil im Lager, "
-			+ "legt der Held es an.", 20, Color(1, 1, 1, 0.55)))
+	_box.add_child(UiStyle.label("The workshop makes ordered pieces before its usual goods. Once a piece is in storage, "
+			+ "the hero puts it on.", 20, Color(1, 1, 1, 0.55)))
 
 
 
@@ -144,7 +144,7 @@ func _glyph(id: String, sz: float) -> Control:
 func _socket_row(slot: String) -> void:
 	if player.words.has(slot):
 		var w: Dictionary = RuneData.WORDS[player.words[slot]]
-		var l := UiStyle.label("    Runenwort „%s“: %s" % [w["name"], RuneData.fx_text(w["fx"])], 21, Color(1, 0.8, 0.35))
+		var l := UiStyle.label("    Runeword “%s”: %s" % [w["name"], RuneData.fx_text(w["fx"])], 21, Color(1, 0.8, 0.35))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_box.add_child(l)
@@ -162,7 +162,7 @@ func _socket_row(slot: String) -> void:
 			if int(e["left"]) > 0:
 				t += " (%d)" % int(e["left"])
 			if _confirm == key:
-				t = "zerstören?"
+				t = "destroy?"
 			b = UiStyle.button(t, RuneData.TIER_COLORS[RuneData.tier(id)], 20, Vector2(0, 64))
 			b.tooltip_text = RuneData.fx_text(RuneData.fx(id, slot))
 			var gl := _glyph(id, 40)
@@ -186,7 +186,7 @@ func _socket_row(slot: String) -> void:
 		row.add_child(b)
 	_box.add_child(row)
 	if _pick_slot == slot:
-		var hint := UiStyle.label("Welche Rune? (%s)" % ("Angriff" if RuneData.is_attack_slot(slot) else "Schutz"), 20, Color(1, 0.9, 0.5))
+		var hint := UiStyle.label("Which rune? (%s)" % ("Attack" if RuneData.is_attack_slot(slot) else "Defense"), 20, Color(1, 0.9, 0.5))
 		_box.add_child(hint)
 		for id in _bag_order():
 			var b := UiStyle.button("%s ×%d – %s" % [RuneData.name_of(id), player.rune_count(id), RuneData.fx_text(RuneData.fx(id, slot))],
@@ -210,12 +210,12 @@ func _bag_order() -> Array:
 
 
 func _rune_rows() -> void:
-	var h := UiStyle.label("Runenbeutel", 30, Color(1, 0.75, 0.4))
+	var h := UiStyle.label("Rune Pouch", 30, Color(1, 0.75, 0.4))
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_box.add_child(h)
 	var bag := _bag_order()
 	if bag.is_empty():
-		_box.add_child(UiStyle.label("Noch keine Runen. Sie stecken in Ruinen und fallen selten von Bossen.", 20, Color(1, 1, 1, 0.55)))
+		_box.add_child(UiStyle.label("No runes yet. They hide in ruins and rarely drop from bosses.", 20, Color(1, 1, 1, 0.55)))
 	var alch: bool = fortress.has_built("smithy")   # 28. Chat: Verschmelzen in der Schmiede (Alchemist entfernt)
 	for id in bag:
 		var row := HBoxContainer.new()
@@ -224,7 +224,7 @@ func _rune_rows() -> void:
 		var txt := "%s ×%d  (%s)\n%s" % [RuneData.name_of(id), player.rune_count(id), RuneData.TIER_NAMES[RuneData.tier(id)],
 				RuneData.both_text(id)]
 		if RuneData.is_hidden(id):
-			txt += "\nhält %d Belagerung(en), herausnehmen = zerfällt" % int(RuneData.DEFS[id]["wear"])
+			txt += "\nlasts %d siege(s), removing = crumbles" % int(RuneData.DEFS[id]["wear"])
 		var l := UiStyle.label(txt, 19, RuneData.TIER_COLORS[RuneData.tier(id)])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -234,17 +234,17 @@ func _rune_rows() -> void:
 		if nxt != "" and player.rune_count(id) >= 3:
 			var fb := UiStyle.button("3 → 1 %s" % RuneData.name_of(nxt), Color(0.6, 0.9, 0.7) if alch else Color(0.5, 0.5, 0.55), 18, Vector2(150, 60))
 			fb.disabled = not alch
-			fb.tooltip_text = "verschmelzen in der Schmiede" if alch else "erst eine Schmiede bauen (Werkstatt ausbauen)"
+			fb.tooltip_text = "fuse at the smithy" if alch else "build a smithy first (upgrade the workshop)"
 			fb.pressed.connect(func():
 				if player.fuse_runes(id):
 					Sfx.play("levelup", 0.0, 0.0)
 				_rebuild())
 			row.add_child(fb)
 		_box.add_child(row)
-	_box.add_child(UiStyle.label("Verschmelzen (mit Schmiede): 3 gleiche Runen → 1 der nächsten. Reihe: "
-			+ " → ".join(RuneData.ORDER.map(func(r): return RuneData.name_of(r))) + ". Manche Runen zeigen sich nicht jedem …",
+	_box.add_child(UiStyle.label("Fusing (with a smithy): 3 identical runes → 1 of the next. Order: "
+			+ " → ".join(RuneData.ORDER.map(func(r): return RuneData.name_of(r))) + ". Some runes don't reveal themselves to everyone …",
 			18, Color(1, 1, 1, 0.5)))
-	var h2 := UiStyle.label("Runenwörter (beim Schmied)", 30, Color(1, 0.75, 0.4))
+	var h2 := UiStyle.label("Runewords (at the smith)", 30, Color(1, 0.75, 0.4))
 	h2.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_box.add_child(h2)
 	for wid in RuneData.WORDS:
@@ -257,28 +257,28 @@ func _rune_rows() -> void:
 		var head := "%s (%s): %s\n%s" % [w["name"], GearData.DEFS[w["slot"]]["name"], RuneData.word_runes_text(wid),
 				RuneData.fx_text(w["fx"])]
 		var col := Color(0.8, 0.75, 1.0)
-		var text := head + "\nbeim Schmied bestellen: Runen + 2 Eisen + 1 Holzkohle"
-		if why == "eingeschmiedet":
+		var text := head + "\norder from the smith: runes + 2 iron + 1 charcoal"
+		if why == "forged in":
 			text = "✓ " + head
 			col = Color(0.6, 0.9, 0.6)
 		elif made:
-			text = head + "\nfertig – wird ins Lager gebracht"
+			text = head + "\ndone – being taken to storage"
 			col = Color(1, 0.85, 0.5)
-		elif why == "bestellt":
-			text = head + "\nbestellt beim Schmied – tippen zum Abbestellen (Runen zurück)"
+		elif why == "ordered":
+			text = head + "\nordered from the smith – tap to cancel (runes returned)"
 			col = Color(1, 0.85, 0.5)
 		elif why != "":
 			text = head + "\n" + why
 			col = Color(0.5, 0.5, 0.55)
 		var b := UiStyle.button(text, col, 19, Vector2(0, 92))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = made or (why != "" and why != "bestellt")
+		b.disabled = made or (why != "" and why != "ordered")
 		b.pressed.connect(func():
-			if fortress.word_blocker(wid) == "bestellt":
+			if fortress.word_blocker(wid) == "ordered":
 				fortress.cancel_word(wid)
 			else:
 				fortress.order_word(wid)
 			_rebuild())
 		_box.add_child(b)
-	_box.add_child(UiStyle.label("Ein Runenwort verbraucht seine Runen und bleibt im Teil. Die Reihenfolge zählt. "
-			+ "Einzelne Runen im Teil kommen beim Bestellen zurück in den Beutel.", 18, Color(1, 1, 1, 0.5)))
+	_box.add_child(UiStyle.label("A runeword uses up its runes and stays in the piece. Order matters. "
+			+ "Single runes in the piece return to the pouch when ordering.", 18, Color(1, 1, 1, 0.5)))

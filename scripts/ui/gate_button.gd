@@ -34,7 +34,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var ring: bool = player.is_alive() and not get_tree().paused and (siege.active or fortress.bell_on)
 	if ring:
-		_bell.text = "Entwarnung" if fortress.bell_on else "Sturmglocke läuten"
+		_bell.text = "All clear" if fortress.bell_on else "Ring the alarm bell"
 		_bell.position = Vector2((get_viewport_rect().size.x - _bell.size.x) / 2.0, 190.0 + UiStyle.safe_top(get_viewport()))
 	if _bell.visible != ring:
 		_bell.visible = ring
@@ -50,7 +50,7 @@ func _process(_delta: float) -> void:
 			if why != "":
 				text = why
 			else:
-				text = "Tor verstärken: %s (%s)" % [g.level_name(to), fortress.BuildingScript.cost_text(fortress.GATE_COSTS[to])] \
+				text = "Reinforce gate: %s (%s)" % [g.level_name(to), fortress.BuildingScript.cost_text(fortress.GATE_COSTS[to])] \
 						+ UiStyle.key_hint("T")
 			if disabled != (why != ""):
 				disabled = why != ""

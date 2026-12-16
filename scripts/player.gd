@@ -85,7 +85,7 @@ func equip_gear(slot: String) -> void:
 	gear[slot] = true
 	_rune_dirty = true
 	health += max_hp() - before
-	get_tree().call_group("hud", "toast", "%s angelegt: %s" % [GearData.DEFS[slot]["name"], GearData.effect_text(slot)])
+	get_tree().call_group("hud", "toast", "%s equipped: %s" % [GearData.DEFS[slot]["name"], GearData.effect_text(slot)])
 
 
 ## ---------------------------------------------------------------- Runen
@@ -130,7 +130,7 @@ func add_rune(id: String, source := "", n := 1) -> void:
 		return
 	runes[id] = rune_count(id) + n
 	if source != "":
-		get_tree().call_group("hud", "toast", "Rune gefunden: %s (von %s)" % [RuneData.name_of(id), source], 4.0)
+		get_tree().call_group("hud", "toast", "Rune found: %s (from %s)" % [RuneData.name_of(id), source], 4.0)
 		Sfx.play("pickup", 0.0, 0.0)
 
 
@@ -169,7 +169,7 @@ func unsocket_rune(slot: String, idx: int) -> void:
 	if sockets[slot].is_empty():
 		sockets.erase(slot)
 	if RuneData.is_hidden(e["id"]):
-		get_tree().call_group("hud", "toast", "Die Rune %s zerfällt zu Staub." % RuneData.name_of(e["id"]))
+		get_tree().call_group("hud", "toast", "The rune %s crumbles to dust." % RuneData.name_of(e["id"]))
 	else:
 		add_rune(e["id"])
 	_runes_changed()
@@ -219,7 +219,7 @@ func return_word_runes(wid: String) -> void:
 func apply_word(slot: String, wid: String) -> void:
 	words[slot] = wid
 	_runes_changed()
-	get_tree().call_group("hud", "toast", "Runenwort „%s“ eingeschmiedet: %s" % [RuneData.WORDS[wid]["name"],
+	get_tree().call_group("hud", "toast", "Runeword “%s” forged: %s" % [RuneData.WORDS[wid]["name"],
 			RuneData.fx_text(RuneData.WORDS[wid]["fx"])], 5.0)
 
 
@@ -248,7 +248,7 @@ func runes_wear() -> void:
 			sockets.erase(slot)
 	if not broke.is_empty():
 		_runes_changed()
-		get_tree().call_group("hud", "toast", "Zerfallen: Rune %s" % ", ".join(broke), 5.0)
+		get_tree().call_group("hud", "toast", "Crumbled: rune %s" % ", ".join(broke), 5.0)
 
 
 ## Erlittener Schaden: Anteil, der durch Runen wegfällt.
@@ -322,7 +322,7 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 	if _from and rune_stat("thorns") > 0.0 and _from.has_method("take_damage") and _from.is_in_group("enemies"):
 		_from.take_damage(rune_stat("thorns"), self)   # Runen „Dorn“, „Aschenleib“
 	if _from:
-		DebugOverlay.watch("Letzter Treffer", "%s (%d)" % [_from.get_script().resource_path.get_file().get_basename(), int(amount)])
+		DebugOverlay.watch("Last hit", "%s (%d)" % [_from.get_script().resource_path.get_file().get_basename(), int(amount)])
 	health -= amount
 	if _now() < _guard_until and health < max_hp() * 0.2:   # Letzter Wall (20. Chat)
 		health = max_hp() if _guard_full else maxf(health, 1.0)
@@ -425,13 +425,12 @@ func gain_xp(amount: int) -> void:
 	while xp >= xp_for_next_level():
 		xp -= xp_for_next_level()
 		level += 1
-		Sfx.play("levelup", 0.0, 0.0)
-		leveled_up.emit(level)
+		leveled_up.emit(level)   # gefeiert wird erst, wenn die Glut in der Leiste ankommt (hud)
 
 
-## EP, die für die nächste Stufe nötig sind.
-func xp_for_next_level() -> int:
-	return Config.xp_first_level + Config.xp_level_step * (level - 1)
+## EP, die für die nächste Stufe nötig sind (lv: von dieser Stufe aus, 0 = jetzige).
+func xp_for_next_level(lv := 0) -> int:
+	return Config.xp_first_level + Config.xp_level_step * ((lv if lv > 0 else level) - 1)
 
 
 func show_heal(amount: float) -> void:
@@ -462,11 +461,11 @@ func find_talisman(source: String) -> String:
 			pool.append(id)
 	if pool.is_empty():
 		gain_xp(8)
-		get_tree().call_group("hud", "toast", "Nichts Neues – aber Erfahrung (+8 EP)")
+		get_tree().call_group("hud", "toast", "Nothing new – but experience (+8 XP)")
 		return ""
 	var id: String = pool[randi() % pool.size()]
 	gain_talisman(id)
-	get_tree().call_group("hud", "toast", "Talisman: %s (von %s)" % [TalismanData.name_of(id), source], 4.0)
+	get_tree().call_group("hud", "toast", "Talisman: %s (from %s)" % [TalismanData.name_of(id), source], 4.0)
 	return id
 
 
@@ -478,9 +477,9 @@ func gain_talisman(id: String) -> void:
 	if equipped.size() < Config.talisman_slots:
 		equipped.append(id)
 		skill_bar.reset_cycle()
-		get_tree().call_group("hud", "toast", "Angelegt: " + TalismanData.name_of(id), 4.0)
+		get_tree().call_group("hud", "toast", "Equipped: " + TalismanData.name_of(id), 4.0)
 	else:
-		get_tree().call_group("hud", "toast", "Über „Leiste“ oben links anlegen", 4.0)
+		get_tree().call_group("hud", "toast", "Equip via “Bar” at the top left", 4.0)
 
 
 ## Talisman an- oder ablegen (Menü „Leiste“). Gibt false zurück, wenn kein Platz frei ist.
@@ -582,7 +581,7 @@ func _physics_process(delta: float) -> void:
 	var src := Lights.refill_source_at(global_position)
 	if src != null:
 		heal(Config.fire_heal_per_second * delta)
-		_unload()
+		unload()
 	if on_tower:
 		_tower_step(delta)
 		return
@@ -638,7 +637,7 @@ func _physics_process(delta: float) -> void:
 	_fig_step(spd)
 
 	DebugOverlay.watch("Pos", "%.1f / %.1f" % [global_position.x, global_position.z])
-	DebugOverlay.watch("Stufe", "%d (EP %d/%d)" % [level, xp, xp_for_next_level()])
+	DebugOverlay.watch("Level", "%d (XP %d/%d)" % [level, xp, xp_for_next_level()])
 
 
 ## 30. Chat (Max): Am PC schaut der Held zum Mauszeiger – an, sobald sich die Maus bewegt (am Handy nie).
@@ -722,6 +721,16 @@ func lunge(e: Node3D, max_dist: float, back := false) -> float:
 		return 0.0
 	facing = to.normalized()
 	_dash_dir = -facing if back else facing
+	_dash_time = dist / Config.dash_speed
+	return _dash_time
+
+
+## Form „Ansturm“ (16.12.): dist m nach vorn stürmen, mit der Dash-Bewegung. Gibt zurück, wie lange es dauert.
+func charge(dir: Vector3, dist: float) -> float:
+	if on_tower or _dash_time > 0.0 or dist <= 0.05:
+		return 0.0
+	facing = dir
+	_dash_dir = dir
 	_dash_time = dist / Config.dash_speed
 	return _dash_time
 
@@ -813,30 +822,42 @@ func _build_target() -> Node3D:
 	return null
 
 
-const SITE_GOODS := {"wood": "holz", "stone": "stein"}   # Trage → Baumaterial
+const SITE_GOODS := {"holz": "wood", "stein": "stone"}   # Baumaterial, das in der Trage wie gesammelt liegt
 
 
-## So viel Material aus der Trage braucht die Baustelle noch.
+## Was aus der Trage auf diese Baustelle passt: Gut -> Menge (16.12., Max: alle Waren, z. B. auch Bretter).
+func _site_loads(b: Node3D) -> Dictionary:
+	var out := {}
+	for g in b.build_cost():
+		var have: int = carry[SITE_GOODS[g]] if SITE_GOODS.has(g) else goods.get(g, 0)
+		var n := mini(have, floori(b.site_missing(g)))
+		if n > 0:
+			out[g] = n
+	return out
+
+
 func _site_gift(b: Node3D) -> int:
-	var n := 0
-	for k in SITE_GOODS:
-		n += mini(carry[k], floori(b.site_missing(SITE_GOODS[k])))
-	return n
+	return _site_loads(b).values().reduce(func(a, n): return a + n, 0)
 
 
 ## Material aus der Trage auf die Baustelle legen (Knopf „Mitbauen“): sie wird schneller fertig.
 func _unload_at_site(b: Node3D) -> void:
+	var loads := _site_loads(b)
+	if loads.is_empty():
+		return
 	var parts := []
-	for k in SITE_GOODS:
-		var n := mini(carry[k], floori(b.site_missing(SITE_GOODS[k])))
-		if n > 0:
-			carry[k] -= n
-			b.input[SITE_GOODS[k]] = b.input.get(SITE_GOODS[k], 0.0) + n
-			parts.append("%d %s" % [n, {"wood": "Holz", "stone": "Stein"}[k]])
-	if not parts.is_empty():
-		b.update_label()
-		Sfx.play("pickup", -4.0)
-		get_tree().call_group("hud", "toast", "Auf die Baustelle gelegt: " + ", ".join(parts))
+	for g in loads:
+		if SITE_GOODS.has(g):
+			carry[SITE_GOODS[g]] -= loads[g]
+		else:
+			goods[g] -= loads[g]
+			if goods[g] <= 0:
+				goods.erase(g)
+		b.input[g] = b.input.get(g, 0.0) + loads[g]
+		parts.append("%d %s" % [loads[g], Goods.name_of(g)])
+	b.update_label()
+	Sfx.play("pickup", -4.0)
+	get_tree().call_group("hud", "toast", "Delivered to the site: " + ", ".join(parts))
 
 
 func _gather_target() -> Array:
@@ -892,7 +913,7 @@ func _gather(delta: float) -> void:
 	if carry_total() >= Config.carry_capacity:
 		_ring().hide_ring()
 		gather_on = false
-		get_tree().call_group("hud", "toast", "Trage voll (%d)" % Config.carry_capacity)
+		get_tree().call_group("hud", "toast", "Hands full (%d)" % Config.carry_capacity)
 		return
 	if skill_bar.running and not skill_bar.waiting and (not skill_bar.always or combat.enemy_near()):
 		# 16. Chat (Max): nicht gleichzeitig schießen und sammeln – solange die Leiste kämpft, ruht das Sammeln
@@ -918,7 +939,7 @@ func _gather(delta: float) -> void:
 			var num := Label3D.new()
 			num.set_script(preload("res://scripts/damage_number.gd"))
 			num.setup(1, col)
-			num.text = "+1 " + {"wood": "Holz", "food": "Nahrung", "stone": "Stein"}[kind]
+			num.text = "+1 " + {"wood": "Wood", "food": "Food", "stone": "Stone"}[kind]
 			get_parent().add_child(num)
 			num.global_position = global_position + Vector3(0, 2.4, 0)
 
@@ -933,8 +954,8 @@ func _ring() -> Node3D:
 	return _gather_ring
 
 
-## Am Feuer: Trage in die Festung abladen.
-func _unload() -> void:
+## Am Feuer (und per Knopf im Vorratslager): Trage in die Festung abladen.
+func unload() -> void:
 	if carry_total() == 0:
 		return
 	var fort := get_tree().get_first_node_in_group("fortress")
@@ -943,11 +964,11 @@ func _unload() -> void:
 	var gave: Dictionary = fort.deposit(carry)
 	var parts := []
 	if gave["wood"] > 0:
-		parts.append("+%d Holz" % gave["wood"])
+		parts.append("+%d wood" % gave["wood"])
 	if gave["food"] > 0:
-		parts.append("+%d Nahrung" % gave["food"])
+		parts.append("+%d food" % gave["food"])
 	if gave["stone"] > 0:
-		parts.append("+%d Stein" % gave["stone"])
+		parts.append("+%d stone" % gave["stone"])
 	for g in goods.keys():   # 57. Chat: am Gebäude abgeholte Waren
 		var n := mini(goods[g], int(fort.room_for(g)))
 		if n > 0:
@@ -957,10 +978,10 @@ func _unload() -> void:
 		if goods[g] <= 0:
 			goods.erase(g)
 	if not parts.is_empty():
-		get_tree().call_group("hud", "toast", "Abgeladen: " + ", ".join(parts))
+		get_tree().call_group("hud", "toast", "Unloaded: " + ", ".join(parts))
 	elif carry_total() > 0 and not _full_warned:
 		_full_warned = true
-		get_tree().call_group("hud", "toast", "Lager voll – Vorratslager bauen!")
+		get_tree().call_group("hud", "toast", "Storage full – build a Storehouse!")
 
 
 func _flat(v: Vector3) -> Vector2:

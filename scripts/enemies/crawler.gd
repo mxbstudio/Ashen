@@ -32,24 +32,16 @@ func _build() -> void:
 	_orbit_dir = 1.0 if randf() < 0.5 else -1.0
 	_slot_offset = randf_range(-0.7, 0.7)
 	_attack_cd = randf_range(Config.crawler_attack_pause.x, Config.crawler_attack_pause.y)
-	var body := SphereMesh.new()
-	body.radius = 0.4
-	body.height = 0.45
-	body.radial_segments = 8
-	body.rings = 4
-	add_mesh(body, make_mat(Color(0.08, 0.07, 0.08)), Vector3(0, 0.25, 0))
-	# Beinchen
-	var leg := BoxMesh.new()
-	leg.size = Vector3(0.9, 0.05, 0.06)
-	var leg_mat := make_mat(Color(0.05, 0.05, 0.05))
-	for z in [-0.12, 0.0, 0.12]:
-		add_mesh(leg, leg_mat, Vector3(0, 0.12, z))
-	add_eyes(0.33, 0.33, 0.1, 0.05)
+	# 16.12.: ausgezehrte Gestalt auf allen vieren – lange dünne Arme, viel Glut
+	use_figure("", 1.6, {"upperarm_l": Vector3(0.6, 1.7, 0.6), "upperarm_r": Vector3(0.6, 1.7, 0.6),
+			"lowerarm_l": Vector3(0.8, 1.3, 0.8), "lowerarm_r": Vector3(0.8, 1.3, 0.8), "spine_01": Vector3(0.7, 1.25, 0.7),
+			"Head": Vector3(0.75, 0.9, 1.1), "thigh_l": Vector3(0.75, 1.0, 0.75), "thigh_r": Vector3(0.75, 1.0, 0.75)}, 0.9,
+			{"idle": "Crouch_Idle", "walk": "Crouch_Fwd", "run": "Crouch_Fwd", "attack": "Punch_Jab"})
 	add_collision(0.35, 0.5)
 
 
 func _bar_height() -> float:
-	return 0.9
+	return 1.4
 
 
 func _think(delta: float) -> Vector3:

@@ -205,8 +205,11 @@ func hero_in_light(hero: Node3D) -> float:
 
 ## Sieht der Held, was an `pos` steht? Im Licht fremder Lichtquellen (Feuer, Fackeln …), im Schein der eigenen Laterne
 ## oder am Tag – rundum (56. Chat, Max: „wie bei Diablo“, das Blickfeld nach vorn ist gestrichen).
-func hero_can_see(pos: Vector3, _hero: Node3D) -> bool:
+## 16.12. (Max): ab Config.madness_sight Wahnsinn sieht der Held alles (lila Umrisse) und kann es angreifen.
+func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 	if not Config.sight_enabled or (not Config.village_sight and pos.z > -12.0):
+		return true
+	if is_instance_valid(hero) and hero.get("madness") != null and hero.madness.value >= Config.madness_sight:
 		return true
 	for s in _sources:
 		if s.is_in_group("hero_lantern"):

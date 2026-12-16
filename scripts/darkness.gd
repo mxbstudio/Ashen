@@ -171,11 +171,14 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("look_smoke", 1.0 if Config.look_smoke else 0.0)
 	_mat.set_shader_parameter("look_colors", 1.0 if Config.look_colors else 0.0)
 	_mat.set_shader_parameter("engrave", Config.look_engrave)
+	_mat.set_shader_parameter("fade", minf(Config.light_fade, 1.0))
+	_map_mat.set_shader_parameter("fade", Config.light_fade)
 	var mad := 0.0
 	if is_instance_valid(player) and player.get("madness") != null:
 		mad = clampf(player.madness.value / 100.0, 0.0, 1.0)
 	_mad_shown = move_toward(_mad_shown, mad, _delta * 0.2)
 	_map_mat.set_shader_parameter("madness", _mad_shown)
+	_mat.set_shader_parameter("madness", _mad_shown)
 	# Teil 2 (19. Chat): Nebel, Lichtschein, Nacht reagiert, Mond, aschiger Tag
 	_mat.set_shader_parameter("look_halo", 1.0 if Config.look_halo else 0.0)
 	_mat.set_shader_parameter("halo_count", mini(Config.look_halos, n) if Config.look_halo else 0)
@@ -271,9 +274,6 @@ func _update_cold(focus: Vector3) -> void:
 		for b in get_tree().get_nodes_in_group("buildings"):
 			if b.get("kind") == "church" and b.built:
 				list.append([b.global_position, 7.0, Color(0.45, 0.6, 1.0), 0.55 + 0.05 * sin(t * 0.7)])
-		for rp in get_tree().get_nodes_in_group("rune_pickups"):
-			var col: Color = RuneData.TIER_COLORS[RuneData.tier(rp.rune_id)]
-			list.append([rp.global_position, 1.8, col, 0.45 + 0.1 * sin(t * 2.6)])
 		var keep := []
 		for f in Lights.cold_flashes:
 			var left: float = f[3] - t

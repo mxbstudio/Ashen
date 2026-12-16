@@ -11,7 +11,7 @@ var shape: CollisionShape3D        # zerbrochen: Gegner laufen durch (Einbruch i
 var level := 1                     # 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor, 4 Eisentor (Etappe 10)
 var _look: Node3D                  # 48. Chat: 3D-Modell mit Max' Midjourney-Bild (Tor + Schützensteg, je Stufe)
 
-const LEVEL_NAMES := ["", "Holztor", "Bohlentor", "Beschlagenes Tor", "Eisentor"]
+const LEVEL_NAMES := ["", "Wooden Gate", "Plank Gate", "Studded Gate", "Iron Gate"]
 
 
 func _ready() -> void:

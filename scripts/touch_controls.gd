@@ -59,7 +59,7 @@ func _process(delta: float) -> void:
 	var n := actions().size()
 	if n != _n_actions:
 		if n > _n_actions and _n_actions >= 0 and actions().has("ult"):
-			get_tree().call_group("hud", "toast", "Neu: Morgengrauen – runder Knopf rechts unter dem Zoom (Taste U)", 6.0)
+			get_tree().call_group("hud", "toast", "New: Daybreak – round button on the right below zoom (key U)", 6.0)
 		_n_actions = n
 		queue_redraw()
 	elif actions().has("ult"):
@@ -133,8 +133,8 @@ func toggle_auto() -> void:
 	if pl == null or not pl.is_alive():
 		return
 	var m: String = pl.skill_bar.cycle_mode()
-	get_tree().call_group("hud", "toast", {"Normal": "Angriff: normal (nur bei Gegnern)",
-			"Dauer": "Angriff: läuft durchgehend", "Aus": "Angriff: aus"}[m])   # 23. Chat: „Leiste“ → „Angriff“
+	get_tree().call_group("hud", "toast", {"Normal": "Attack: normal (only with enemies)",
+			"Hold": "Attack: continuous", "Off": "Attack: off"}[m])   # 23. Chat: „Leiste“ → „Angriff“
 	queue_redraw()
 
 
@@ -224,12 +224,12 @@ func _draw() -> void:
 			var cd: float = pl.combat.ult_cooldown_left() if pl else 0.0
 			a = 0.35 if cd > 0.0 else 0.7
 			col = Color(0.6, 0.6, 0.6, a) if cd > 0.0 else Color(1.0, 0.95, 0.65, a)
-			label = "Morgen-\ngrauen" if cd <= 0.0 else "%d s" % ceili(cd)
+			label = "Day-\nbreak" if cd <= 0.0 else "%d s" % ceili(cd)
 		if action == "auto":
 			var m := _auto_mode()
-			a = 0.45 if m == "Aus" else 0.6
-			col = {"Normal": Color(0.95, 0.8, 0.45, a), "Dauer": Color(1.0, 0.45, 0.3, a), "Aus": Color(0.6, 0.6, 0.6, a)}[m]
-			label = "Angriff\n" + m
+			a = 0.45 if m == "Off" else 0.6
+			col = {"Normal": Color(0.95, 0.8, 0.45, a), "Hold": Color(1.0, 0.45, 0.3, a), "Off": Color(0.6, 0.6, 0.6, a)}[m]
+			label = "Attack\n" + m
 		UiStyle.draw_knob(self, c, br, col)
 		var fs := 30 if action == "dash" else 24
 		var ts := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
@@ -241,7 +241,7 @@ func _draw() -> void:
 		else:
 			draw_string(font, c + Vector2(-ts.x / 2.0, ts.y / 4.0), label,
 					HORIZONTAL_ALIGNMENT_CENTER, -1, fs, Color(1, 1, 1, 0.85))
-		var hint := UiStyle.key_hint({"dash": "Leertaste", "auto": "V", "ult": "U"}[action]).strip_edges()
+		var hint := UiStyle.key_hint({"dash": "Space", "auto": "V", "ult": "U"}[action]).strip_edges()
 		if hint != "":
 			var hs := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_CENTER, -1, 16)
 			var hy := (br + 18.0) if action == "auto" or action == "ult" else (ts.y / 4.0 + 24)

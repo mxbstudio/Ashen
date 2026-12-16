@@ -65,4 +65,4 @@ func update_label() -> void:
 	var shown := clampi(ceili(n / 4.0), 1, _sticks.size()) if n >= 1.0 else 0
 	for i in _sticks.size():
 		_sticks[i].visible = i < shown
-	_label.text = "%d Pfeile" % int(n) if n >= 1.0 else ""
+	_label.text = "%d arrows" % int(n) if n >= 1.0 else ""

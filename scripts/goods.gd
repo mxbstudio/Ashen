@@ -7,43 +7,44 @@ class_name Goods
 extends RefCounted
 
 ## Reihenfolge = Reihenfolge in der Lager-Anzeige.
-const GROUPS := ["Bau", "Nahrung", "Handwerk", "Waffen & Versorgung"]
+const GROUPS := ["Building", "Food", "Crafts", "Arms & Supplies"]
 
 const DEFS := {
 	# Bau
-	"holz": {"name": "Holz", "group": "Bau", "stage": 1, "color": Color(0.5, 0.32, 0.18)},
-	"bretter": {"name": "Bretter", "group": "Bau", "stage": 1, "color": Color(0.7, 0.52, 0.3)},
-	"stein": {"name": "Stein", "group": "Bau", "stage": 1, "color": Color(0.6, 0.6, 0.65)},
+	"holz": {"name": "Wood", "group": "Building", "stage": 1, "color": Color(0.5, 0.32, 0.18)},
+	"bretter": {"name": "Planks", "group": "Building", "stage": 1, "color": Color(0.7, 0.52, 0.3)},
+	"stein": {"name": "Stone", "group": "Building", "stage": 1, "color": Color(0.6, 0.6, 0.65)},
 	# Nahrung
-	"getreide": {"name": "Getreide", "group": "Nahrung", "stage": 1, "color": Color(0.85, 0.75, 0.4)},   # roh nicht essbar (Max): Kochstelle macht Brei
-	"pilze": {"name": "Pilze", "group": "Nahrung", "stage": 1, "color": Color(0.45, 0.85, 0.75), "food": true},
-	"fisch": {"name": "Fisch", "group": "Nahrung", "stage": 1, "color": Color(0.55, 0.65, 0.75), "food": true},
-	"eier": {"name": "Eier", "group": "Nahrung", "stage": 2, "color": Color(0.95, 0.92, 0.85), "food": true},
-	"gemuese": {"name": "Gemüse", "group": "Nahrung", "stage": 2, "color": Color(0.45, 0.7, 0.3), "food": true},
-	"brei": {"name": "Brei", "group": "Nahrung", "stage": 1, "color": Color(0.9, 0.85, 0.7), "food": true},
-	"milch": {"name": "Milch", "group": "Nahrung", "stage": 3, "color": Color(0.95, 0.95, 0.95), "food": true},
-	"brot": {"name": "Brot", "group": "Nahrung", "stage": 4, "color": Color(0.75, 0.5, 0.25), "food": true},
-	"bier": {"name": "Bier", "group": "Nahrung", "stage": 4, "color": Color(0.8, 0.6, 0.2), "food": true},
-	"fleisch": {"name": "Fleisch", "group": "Nahrung", "stage": 3, "color": Color(0.75, 0.3, 0.3), "food": true},
-	"obst": {"name": "Obst", "group": "Nahrung", "stage": 8, "color": Color(0.85, 0.3, 0.25), "food": true},   # Obstgarten
+	"getreide": {"name": "Grain", "group": "Food", "stage": 1, "color": Color(0.85, 0.75, 0.4)},   # roh nicht essbar (Max): Kochstelle macht Brei
+	"pilze": {"name": "Mushrooms", "group": "Food", "stage": 1, "color": Color(0.45, 0.85, 0.75), "food": true},
+	"fisch": {"name": "Fish", "group": "Food", "stage": 1, "color": Color(0.55, 0.65, 0.75), "food": true},
+	"eier": {"name": "Eggs", "group": "Food", "stage": 2, "color": Color(0.95, 0.92, 0.85), "food": true},
+	"gemuese": {"name": "Vegetables", "group": "Food", "stage": 2, "color": Color(0.45, 0.7, 0.3), "food": true},
+	"brei": {"name": "Porridge", "group": "Food", "stage": 1, "color": Color(0.9, 0.85, 0.7), "food": true},
+	"milch": {"name": "Milk", "group": "Food", "stage": 3, "color": Color(0.95, 0.95, 0.95), "food": true},
+	"brot": {"name": "Bread", "group": "Food", "stage": 4, "color": Color(0.75, 0.5, 0.25), "food": true},
+	"bier": {"name": "Ale", "group": "Food", "stage": 4, "color": Color(0.8, 0.6, 0.2), "food": true},
+	"fleisch": {"name": "Meat", "group": "Food", "stage": 3, "color": Color(0.75, 0.3, 0.3), "food": true},
+	"obst": {"name": "Fruit", "group": "Food", "stage": 8, "color": Color(0.85, 0.3, 0.25), "food": true},   # Obstgarten
 	# Handwerk
-	"werkzeug": {"name": "Werkzeug", "group": "Handwerk", "stage": 1, "color": Color(0.55, 0.55, 0.6)},
-	"holzkohle": {"name": "Holzkohle", "group": "Handwerk", "stage": 5, "color": Color(0.15, 0.15, 0.15)},
-	"eisenerz": {"name": "Eisenerz", "group": "Handwerk", "stage": 5, "color": Color(0.5, 0.35, 0.3)},
-	"eisen": {"name": "Eisen", "group": "Handwerk", "stage": 5, "color": Color(0.45, 0.47, 0.52)},
-	"stoff": {"name": "Stoff", "group": "Handwerk", "stage": 6, "color": Color(0.6, 0.5, 0.7)},
-	"haeute": {"name": "Häute", "group": "Handwerk", "stage": 6, "color": Color(0.6, 0.45, 0.35)},
-	"leder": {"name": "Leder", "group": "Handwerk", "stage": 6, "color": Color(0.5, 0.3, 0.18)},
+	"werkzeug": {"name": "Tools", "group": "Crafts", "stage": 1, "color": Color(0.55, 0.55, 0.6)},
+	"holzkohle": {"name": "Charcoal", "group": "Crafts", "stage": 5, "color": Color(0.15, 0.15, 0.15)},
+	"eisenerz": {"name": "Iron Ore", "group": "Crafts", "stage": 5, "color": Color(0.5, 0.35, 0.3)},
+	"eisen": {"name": "Iron", "group": "Crafts", "stage": 5, "color": Color(0.45, 0.47, 0.52)},
+	"stoff": {"name": "Cloth", "group": "Crafts", "stage": 6, "color": Color(0.6, 0.5, 0.7)},
+	"haeute": {"name": "Hides", "group": "Crafts", "stage": 6, "color": Color(0.6, 0.45, 0.35)},
+	"leder": {"name": "Leather", "group": "Crafts", "stage": 6, "color": Color(0.5, 0.3, 0.18)},
+	"asche": {"name": "Ash", "group": "Crafts", "stage": 1, "color": Color(0.42, 0.4, 0.38)},   # 16.12. Aschefänger: Dünger oder Erbe
 	# Waffen & Versorgung
-	"boegen": {"name": "Bögen", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.55, 0.35, 0.18)},
-	"ruestung": {"name": "Ausrüstung", "group": "Waffen & Versorgung", "stage": 5, "color": Color(0.5, 0.52, 0.58)},   # für den Held
-	"wachhelm": {"name": "Wachhelme", "group": "Waffen & Versorgung", "stage": 5, "color": Color(0.55, 0.57, 0.62)},   # 15. Chat: für Patrouillen/Wachen
-	"schild": {"name": "Schilde", "group": "Waffen & Versorgung", "stage": 5, "color": Color(0.6, 0.45, 0.28)},
-	"lederwams": {"name": "Lederwämser", "group": "Waffen & Versorgung", "stage": 6, "color": Color(0.45, 0.3, 0.2)},
-	"speere": {"name": "Speere", "group": "Waffen & Versorgung", "stage": 2, "color": Color(0.6, 0.55, 0.45)},
-	"laterne": {"name": "Laternen", "group": "Waffen & Versorgung", "stage": 5, "color": Color(0.35, 0.33, 0.25)},   # Schmiede, für die Fackeln
-	"pfeile": {"name": "Pfeile", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.7, 0.6, 0.45)},
-	"heilkraeuter": {"name": "Heilkräuter", "group": "Waffen & Versorgung", "stage": 1, "color": Color(0.4, 0.75, 0.4)},
+	"boegen": {"name": "Bows", "group": "Arms & Supplies", "stage": 1, "color": Color(0.55, 0.35, 0.18)},
+	"ruestung": {"name": "Gear", "group": "Arms & Supplies", "stage": 5, "color": Color(0.5, 0.52, 0.58)},   # für den Held
+	"wachhelm": {"name": "Watch Helms", "group": "Arms & Supplies", "stage": 5, "color": Color(0.55, 0.57, 0.62)},   # 15. Chat: für Patrouillen/Wachen
+	"schild": {"name": "Shields", "group": "Arms & Supplies", "stage": 5, "color": Color(0.6, 0.45, 0.28)},
+	"lederwams": {"name": "Leather Jerkins", "group": "Arms & Supplies", "stage": 6, "color": Color(0.45, 0.3, 0.2)},
+	"speere": {"name": "Spears", "group": "Arms & Supplies", "stage": 2, "color": Color(0.6, 0.55, 0.45)},
+	"laterne": {"name": "Lanterns", "group": "Arms & Supplies", "stage": 5, "color": Color(0.35, 0.33, 0.25)},   # Schmiede, für die Fackeln
+	"pfeile": {"name": "Arrows", "group": "Arms & Supplies", "stage": 1, "color": Color(0.7, 0.6, 0.45)},
+	"heilkraeuter": {"name": "Healing Herbs", "group": "Arms & Supplies", "stage": 1, "color": Color(0.4, 0.75, 0.4)},
 }
 
 ## In dieser Reihenfolge wird gegessen: zuerst, was verdirbt, Brei und Brot zuletzt.

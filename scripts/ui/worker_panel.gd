@@ -38,7 +38,7 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 10)
 	scroll.add_child(_box)
-	var done := UiStyle.button("Fertig", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
+	var done := UiStyle.button("Done", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
 	done.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	done.offset_left = 24
 	done.offset_right = -24
@@ -48,7 +48,7 @@ func _ready() -> void:
 	done.pressed.connect(close)
 	add_child(done)
 	# Knopf "Bewohner" oben links neben "Leiste" – überall erreichbar
-	_open_button = UiStyle.button("Bewohner" + UiStyle.key_hint("B"), Color(0.6, 0.9, 0.7), 18, Vector2(130, 54))
+	_open_button = UiStyle.button("Residents" + UiStyle.key_hint("B"), Color(0.6, 0.9, 0.7), 18, Vector2(130, 54))
 	_open_button.add_to_group("touch_blockers")
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
@@ -82,28 +82,28 @@ func _rebuild() -> void:
 		c.queue_free()
 	var total: int = fortress.residents.size()
 	var free: int = fortress.free_count()
-	_box.add_child(UiStyle.label("Bewohner einteilen", 40, Color(0.7, 1, 0.8)))
-	_box.add_child(UiStyle.label("Bewohner: %d · frei: %d" % [total, free], 28,
+	_box.add_child(UiStyle.label("Assign Residents", 40, Color(0.7, 1, 0.8)))
+	_box.add_child(UiStyle.label("Residents: %d · free: %d" % [total, free], 28,
 			Color(0.6, 1, 0.6) if free > 0 else Color(1, 0.9, 0.7)))
 	var h: Dictionary = fortress.helpers()
 	if not h.is_empty():
 		var parts := []
 		for k in h:
-			parts.append("%d %s" % [h[k], {"wood": "Holz", "food": "Nahrung", "stone": "Stein"}[k]])
-		_box.add_child(UiStyle.label("davon helfen selbstständig: " + ", ".join(parts), 22, Color(0.7, 0.95, 0.7)))
-	_box.add_child(UiStyle.label("Freie Bewohner besetzen offene Gebäudeplätze von selbst und helfen sonst, wo das "
-			+ "Lager etwas braucht. Gebäude ruhen, solange ihr Lager voll ist. Bei Belagerung kommen alle heim.", 20,
+			parts.append("%d %s" % [h[k], {"wood": "Wood", "food": "Food", "stone": "Stone"}[k]])
+		_box.add_child(UiStyle.label("of whom helping on their own: " + ", ".join(parts), 22, Color(0.7, 0.95, 0.7)))
+	_box.add_child(UiStyle.label("Free residents fill open building jobs on their own and otherwise help wherever "
+			+ "storage needs something. Buildings rest while their storage is full. During a siege, everyone comes home.", 20,
 			Color(1, 1, 1, 0.6)))
 	_box.add_child(_priority_row())
 	_box.add_child(_bow_row())
-	_box.add_child(_section("Gebäude"))
+	_box.add_child(_section("Buildings"))
 	var any := false
 	for b in fortress.buildings:
 		if b.built and b.needs_worker():
 			any = true
 			_box.add_child(_building_row(b, free))
 	if not any:
-		_box.add_child(UiStyle.label("Noch keine Gebäude mit Arbeitsplätzen gebaut.", 22, Color(1, 1, 1, 0.5)))
+		_box.add_child(UiStyle.label("No buildings with jobs built yet.", 22, Color(1, 1, 1, 0.5)))
 	_box.add_child(_people())
 	UiStyle.pass_touch(_box)
 
@@ -112,7 +112,7 @@ func _rebuild() -> void:
 ## Darunter die Mindestwerte: fällt ein Vorrat darunter, holen freie Helfer zuerst das.
 func _priority_row() -> Control:
 	var v := VBoxContainer.new()
-	var t := UiStyle.label("Fokus – worauf achten die Bewohner?", 26, Color(1, 0.85, 0.5))
+	var t := UiStyle.label("Focus – what should the residents pay attention to?", 26, Color(1, 0.85, 0.5))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	v.add_child(t)
 	var m := Control.new()
@@ -124,7 +124,7 @@ func _priority_row() -> Control:
 	var upd := func():
 		var sh: Dictionary = fortress.focus_shares()
 		if sh.is_empty():
-			share.text = "Ausgewogen – die Bewohner verteilen sich nach Bedarf."
+			share.text = "Balanced – residents spread out as needed."
 		else:
 			var parts := []
 			for k in fortress.FOCUS_KEYS:
@@ -133,9 +133,9 @@ func _priority_row() -> Control:
 			share.text = " · ".join(parts)
 	upd.call()
 	m.changed.connect(upd)
-	v.add_child(UiStyle.label("Punkt nach außen ziehen = wichtiger, Mitte = egal, Doppeltipp = ausgewogen. "
-			+ "Es zählt nur das Verhältnis.", 19, Color(1, 1, 1, 0.55)))
-	var mt := UiStyle.label("Mindestvorrat – darunter holen freie Helfer zuerst das", 24, Color(1, 0.85, 0.5))
+	v.add_child(UiStyle.label("Drag a point outward = more important, center = don't care, double tap = balanced. "
+			+ "Only the ratio counts.", 19, Color(1, 1, 1, 0.55)))
+	var mt := UiStyle.label("Minimum stock – below this, free helpers fetch it first", 24, Color(1, 0.85, 0.5))
 	mt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	v.add_child(mt)
 	for k in fortress.MINIMUM_KEYS:
@@ -149,8 +149,8 @@ func _minimum_row(k: String) -> Control:
 	var have: float = {"holz": fortress.wood, "nahrung": fortress.food, "stein": fortress.stone}[k]
 	var m: int = fortress.minimum[k]
 	var low: bool = fortress.below_minimum(k)
-	var name: String = {"holz": "Holz", "nahrung": "Nahrung", "stein": "Stein"}[k]
-	var l := UiStyle.label("%s: mind. %s (da: %d)%s" % [name, str(m) if m > 0 else "aus", int(have), " – wird geholt" if low else ""],
+	var name: String = {"holz": "Wood", "nahrung": "Food", "stein": "Stone"}[k]
+	var l := UiStyle.label("%s: min. %s (have: %d)%s" % [name, str(m) if m > 0 else "off", int(have), " – being fetched" if low else ""],
 			22, Color(1, 0.6, 0.5) if low else Color(1, 1, 1, 0.85))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -176,12 +176,12 @@ func _section(text: String) -> Label:
 func _building_row(b: Node3D, free: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	var places := "1 Platz" if b.capacity() == 1 else "%d Plätze" % b.capacity()
+	var places := "1 place" if b.capacity() == 1 else "%d places" % b.capacity()
 	var title := "   %s (%s)" % [b.display_name(), places]
 	if b.roles_text() != "":
 		title += "\n   %s" % b.roles_text()
 	if b.resting:
-		title += "\n   ruht – %s" % b.rest_reason()
+		title += "\n   resting – %s" % b.rest_reason()
 	var name := UiStyle.label(title, 24)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -203,9 +203,9 @@ func _building_row(b: Node3D, free: int) -> Control:
 
 ## Bögen: wie viele gebaut, wie viele Bewohner tragen einen (freie Bögen holen sie sich selbst).
 func _bow_row() -> Control:
-	var l := UiStyle.label("Bögen: %d gebaut, %d von %d Bewohnern tragen einen – %s" % [fortress.bows_total(),
+	var l := UiStyle.label("Bows: %d made, %d of %d residents carry one – %s" % [fortress.bows_total(),
 			fortress.armed_count(), fortress.residents.size(),
-			"Werkstatt baut weitere" if _has_workshop() else "Werkstatt bauen, um Bögen herzustellen"], 22, Color(0.9, 0.8, 1.0))
+			"Workshop is making more" if _has_workshop() else "Build a workshop to make bows"], 22, Color(0.9, 0.8, 1.0))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	return l
 
@@ -223,7 +223,7 @@ func _people() -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
 	var avg: float = fortress.average_mood()
-	var head := UiStyle.button("%s  Alle Bewohner (%d) – Stimmung Ø %d (%s)" % ["▾" if _list_open else "▸",
+	var head := UiStyle.button("%s  All residents (%d) – mood Ø %d (%s)" % ["▾" if _list_open else "▸",
 			fortress.residents.size(), roundi(avg), ResidentData.mood_word(avg)], Color(1, 0.75, 0.4), 24, Vector2(0, 70))
 	head.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	head.pressed.connect(func(): _list_open = not _list_open; _rebuild())
@@ -235,16 +235,16 @@ func _people() -> Control:
 		if _detail == r.res_name:
 			col.add_child(_person_detail(r))
 	for a in fortress.away:
-		var what: String = "sucht " + fortress.SEARCH_NAMES[a[2]] if a.size() > 2 else "unterwegs in der Dunkelheit"
+		var what: String = "searching " + fortress.SEARCH_NAMES[a[2]] if a.size() > 2 else "out in the darkness"
 		col.add_child(_small("%s – %s …" % [a[0].get("name", "?"), what], Color(0.7, 0.7, 0.85)))
 	if not fortress.graves.is_empty():
 		var names: Array = fortress.graves.map(func(g): return str(g[0]))
-		col.add_child(_small("Gräber (%d): %s" % [names.size(), ", ".join(names)], Color(0.7, 0.7, 0.75)))
-	col.add_child(_small("Tagesablauf: Arbeit – Freizeit – Nachtruhe, jeder etwas früher oder später; in Wirtshaus, Wachstube und "
-			+ "Köhlerei übernimmt ab 2 Arbeitern einer die Nachtschicht. In der Freizeit essen sie, sorgen fürs eigene "
-			+ "Haus, trainieren und sitzen am Feuer – daraus werden Paare, Paare mit Haus bekommen Kinder. Stimmung "
-			+ "heben: satt, ausgeruht, Haus, Partner, Kinder, sicheres Feuer, Prediger; drücken: Hunger, Müdigkeit, "
-			+ "Tote, der Wahn des Helden.", Color(1, 1, 1, 0.5), 18))
+		col.add_child(_small("Graves (%d): %s" % [names.size(), ", ".join(names)], Color(0.7, 0.7, 0.75)))
+	col.add_child(_small("Daily routine: work – free time – night's rest, each a bit earlier or later; in the Tavern, Guardhouse and "
+			+ "Charcoal Pit, one takes the night shift from 2 workers on. In their free time they eat, look after their own "
+			+ "house, train and sit by the fire – couples form, and couples with a house have children. Mood "
+			+ "up: fed, rested, house, partner, children, safe fire, preacher; down: hunger, fatigue, "
+			+ "the dead, the hero's madness.", Color(1, 1, 1, 0.5), 18))
 	return col
 
 
@@ -261,8 +261,8 @@ func _person_row(r: Node3D) -> Control:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
 	var mc: Color = ResidentData.mood_color(r.mood)
-	_cell(row, r.res_name + (" (Kind)" if r.is_child() else ""), 1.1, Color(1, 0.95, 0.85))
-	var work: String = ("jetzt: " + r.activity) if (r.state == 9 or r.state == 13) and r.activity != "" 			else ("–" if r.is_child() else _job_text(r))
+	_cell(row, r.res_name + (" (child)" if r.is_child() else ""), 1.1, Color(1, 0.95, 0.85))
+	var work: String = ("now: " + r.activity) if (r.state == 9 or r.state == 13) and r.activity != "" 			else ("–" if r.is_child() else _job_text(r))
 	_cell(row, work, 1.4, Color(1, 1, 1, 0.75))
 	_cell(row, _state_text(r), 1.2, Color(1, 0.6, 0.5) if r.satiety < 25.0 or r.refuses() else Color(1, 1, 1, 0.75))
 	var m := _cell(row, "%s %d" % [ResidentData.mood_word(r.mood), roundi(r.mood)], 0.8, mc)
@@ -286,15 +286,15 @@ func _cell(row: HBoxContainer, text: String, ratio: float, c: Color) -> Label:
 
 ## Das Wichtigste in kurz: Hunger, Pause/Schlaf, kein Haus, Trauer, Angst.
 func _state_text(r: Node3D) -> String:
-	var parts := ["satt" if r.satiety >= 60.0 else ("hungrig" if r.satiety >= 25.0 else "hungert!")]
+	var parts := ["fed" if r.satiety >= 60.0 else ("hungry" if r.satiety >= 25.0 else "starving!")]
 	if r.grief > 0.0:
-		parts.append("trauert")
+		parts.append("grieving")
 	elif r.refuses():
-		parts.append("hat Angst")
+		parts.append("is afraid")
 	elif r.sleep_text() != "":
 		parts.append(r.sleep_text())
 	elif r.on_break:
-		parts.append("Pause")
+		parts.append("Break")
 	else:
 		parts.append("%d %%" % roundi(r.energy))
 	return " · ".join(parts)
@@ -308,34 +308,34 @@ func _person_detail(r: Node3D) -> Control:
 		traits.append("%s (%s)" % [ResidentData.trait_name(t), ResidentData.trait_desc(t)])
 	if not traits.is_empty():
 		lines.append(", ".join(traits))
-	var more := ["Energie %d %%" % roundi(r.energy)]
+	var more := ["Energy %d %%" % roundi(r.energy)]
 	if r.shift_text() != "":
 		more.append(r.shift_text())   # 52. Chat: Frühaufsteher, Langschläfer, Nachtschicht
 	if r.house:
-		more.append("Haus (Vorrat %d)" % int(r.pantry))
+		more.append("House (stock %d)" % int(r.pantry))
 	elif not r.is_child():
-		more.append("kein Haus (Wohnwabe bauen oder ausbauen)")
+		more.append("no house (build or upgrade a housing hex)")
 	if not r.meals.is_empty():
-		more.append("Abwechslung %d/%d%s" % [r.diet_sorts(), Config.diet_meals,
-				(" (+%d Energie je Mahlzeit)" % roundi(r.diet_bonus() * Config.diet_energy)) if r.diet_bonus() > 0 else ""])
+		more.append("Variety %d/%d%s" % [r.diet_sorts(), Config.diet_meals,
+				(" (+%d energy per meal)" % roundi(r.diet_bonus() * Config.diet_energy)) if r.diet_bonus() > 0 else ""])
 	if r.pride >= 0.5:
-		more.append("stolz (+%d)" % roundi(r.pride))   # 24. Chat: besser geworden / etwas geschafft
+		more.append("proud (+%d)" % roundi(r.pride))   # 24. Chat: besser geworden / etwas geschafft
 	if r.bond_name != "":
-		more.append("%s mit %s" % [r.bond_kind, r.bond_name])
+		more.append("%s: %s" % [r.bond_kind, r.bond_name])
 	lines.append(" · ".join(more))
 	var gear := []
 	if r.is_patrol():
 		var miss: String = r.patrol_missing()
-		gear.append("Patrouille: " + ("Speer und Bogen" if miss == "" else "es fehlt " + miss))
+		gear.append("Patrol: " + ("spear and bow" if miss == "" else "missing " + miss))
 	if not r.wgear.is_empty():
-		gear.append("trägt: " + r.wgear_text())
+		gear.append("carries: " + r.wgear_text())
 	if r.has_dagger:
-		gear.append("Steindolch")
+		gear.append("Stone Dagger")
 	elif r.dagger_wood + r.dagger_stone > 0:
-		gear.append("Dolch: %s da" % ("Holz" if r.dagger_wood > 0 else "Stein"))
+		gear.append("Dagger: %s ready" % ("Wood" if r.dagger_wood > 0 else "Stone"))
 	var sk: String = r.skills_text()
 	if sk != "":
-		gear.append("kann: " + sk)
+		gear.append("skills: " + sk)
 	if not gear.is_empty():
 		lines.append(" · ".join(gear))
 	var pc := PanelContainer.new()
@@ -356,5 +356,5 @@ func _job_text(r: Node3D) -> String:
 		var role: String = r.job.role_name(r)   # 56. Chat: Rolle am Gebäude
 		return r.job.display_name() + (" · " + role if role != "" else "")
 	if r.auto_job:
-		return "hilft: " + {"wood": "Holz", "food": "Nahrung", "stone": "Stein"}.get(r.zone_kind, "")
-	return "frei"
+		return "helps: " + {"wood": "Wood", "food": "Food", "stone": "Stone"}.get(r.zone_kind, "")
+	return "free"

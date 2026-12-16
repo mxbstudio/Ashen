@@ -93,51 +93,51 @@ func _build(id: String) -> Dictionary:
 		"stranger":
 			if not fortress.has_room():
 				return {}
-			return {"id": id, "title": "Ein Fremder am Tor",
-				"text": "Ein ausgemergelter Mann klopft ans Tor. Er hustet Blut in seinen Ärmel.",
-				"a": ["Aufnehmen", "+1 Bewohner (kränklich) – vielleicht steckt er andere an", _stranger_in],
-				"b": ["Abweisen", "Die Bewohner sehen zu. Die Stimmung sinkt", _stranger_out]}
+			return {"id": id, "title": "A Stranger at the Gate",
+				"text": "A gaunt man knocks at the gate. He coughs blood into his sleeve.",
+				"a": ["Take him in", "+1 resident (sickly) – he may infect others", _stranger_in],
+				"b": ["Turn him away", "The residents watch. Mood drops", _stranger_out]}
 		"kin":
 			var r := _any(home)
 			if r == null:
 				return {}
-			return {"id": id, "title": "Die Suche",
-				"text": "%s glaubt, die Schwester lebt noch – irgendwo im Wald – und will allein nach ihr suchen." % r.res_name,
-				"a": ["Ziehen lassen", "Ungewiss: mit Begleitung zurück, allein – oder nie", _kin_go.bind(r)],
-				"b": ["Verbieten", "%s verliert jede Hoffnung (Stimmung stark runter)" % r.res_name, _kin_stay.bind(r)]}
+			return {"id": id, "title": "The Search",
+				"text": "%s believes their sister is still alive – somewhere in the forest – and wants to search for her alone." % r.res_name,
+				"a": ["Let them go", "Uncertain: back with company, alone – or never", _kin_go.bind(r)],
+				"b": ["Forbid it", "%s loses all hope (mood drops sharply)" % r.res_name, _kin_stay.bind(r)]}
 		"hunger":
 			if fortress.food >= fortress.residents.size() * 1.5:
 				return {}
-			return {"id": id, "title": "Leere Vorräte",
-				"text": "Die Vorräte reichen kaum noch. Die Bewohner schauen dich an.",
-				"a": ["Rationen kürzen", "3 Minuten halber Verbrauch – alle hungern", _ration],
-				"b": ["Gerecht weiter teilen", "Nahrung wird knapper, aber die Leute danken es dir", _share]}
+			return {"id": id, "title": "Empty Stores",
+				"text": "The stores are nearly gone. The residents look at you.",
+				"a": ["Cut rations", "3 minutes of half rations – everyone goes hungry", _ration],
+				"b": ["Keep sharing fairly", "Food gets scarcer, but the people are grateful", _share]}
 		"quarrel":
 			if home.size() < 2:
 				return {}
 			home.shuffle()
 			var a: Node3D = home[0]
 			var b: Node3D = home[1]
-			return {"id": id, "title": "Streit am Feuer",
-				"text": "%s wirft %s vor, Holz für sich beiseitegeschafft zu haben. Alle warten auf dein Wort." % [a.res_name, b.res_name],
-				"a": ["%s recht geben" % a.res_name, "%s freut sich, %s ist gekränkt" % [a.res_name, b.res_name], _side.bind(a, b)],
-				"b": ["Beide zurechtweisen", "Beide verärgert, die anderen schätzen die Ordnung", _scold.bind(a, b)]}
+			return {"id": id, "title": "Quarrel by the Fire",
+				"text": "%s accuses %s of hoarding wood. Everyone awaits your word." % [a.res_name, b.res_name],
+				"a": ["Side with %s" % a.res_name, "%s is pleased, %s is hurt" % [a.res_name, b.res_name], _side.bind(a, b)],
+				"b": ["Rebuke them both", "Both are angry, the others value order", _scold.bind(a, b)]}
 		"heretic":
 			var cands: Array = fortress.residents.filter(func(x): return not x.has_trait("prediger"))
 			var r := _any(cands)
 			if r == null or fortress.residents.size() < 4:
 				return {}
-			return {"id": id, "title": "Ein Prediger der Dunkelheit",
-				"text": "%s flüstert am Feuer: Die Dunkelheit verschone, wer das Feuer klein hält. Manche hören zu." % r.res_name,
-				"a": ["%s verbannen" % r.res_name, "−1 Bewohner, die anderen erschrecken", _banish.bind(r)],
-				"b": ["Gewähren lassen", "Zweifel breiten sich aus – auch in dir (+10 Wahnsinn)", _tolerate]}
+			return {"id": id, "title": "A Preacher of Darkness",
+				"text": "%s whispers by the fire: the darkness spares those who keep the fire small. Some are listening." % r.res_name,
+				"a": ["Banish %s" % r.res_name, "−1 resident, the others are shaken", _banish.bind(r)],
+				"b": ["Let it be", "Doubt spreads – in you too (+10 madness)", _tolerate]}
 		"prayer":
 			if player.madness.value < 50.0 or fortress.spendable("food") < 5:
 				return {}
-			return {"id": id, "title": "Ein Gebet für den Helden",
-				"text": "Die Bewohner haben deine Augen gesehen. Sie wollen für dich beten – und Nahrung opfern.",
-				"a": ["Annehmen", "−25 Wahnsinn, −5 Nahrung", _pray],
-				"b": ["Ablehnen", "Sie fühlen sich zurückgewiesen (Stimmung runter)", _refuse_prayer]}
+			return {"id": id, "title": "A Prayer for the Hero",
+				"text": "The residents have seen your eyes. They want to pray for you – and sacrifice food.",
+				"a": ["Accept", "−25 madness, −5 food", _pray],
+				"b": ["Decline", "They feel rejected (mood drops)", _refuse_prayer]}
 	return {}
 
 
@@ -149,7 +149,7 @@ func _show(ev: Dictionary) -> void:
 	for c in _box.get_children():
 		c.queue_free()
 	if mad:
-		_box.add_child(UiStyle.label("Der Wahn spricht", 26, Color(0.8, 0.5, 1.0, 0.8)))
+		_box.add_child(UiStyle.label("The Madness Speaks", 26, Color(0.8, 0.5, 1.0, 0.8)))
 	_box.add_child(UiStyle.label(ev["title"], 44, Color(0.85, 0.45, 1.0) if mad else Color(1, 0.75, 0.45)))
 	_box.add_child(UiStyle.label(ev["text"], 28, Color(1, 1, 1, 0.9)))
 	for k in ["a", "b"]:
@@ -178,14 +178,14 @@ func _toast(t: String) -> void:
 
 func _stranger_in() -> void:
 	var r: Node3D = fortress._add_resident(Vector3(0, 0, -9.5), fortress.new_identity(["kraenklich"]))
-	_toast("%s ist jetzt einer von euch." % r.res_name)
+	_toast("%s is one of you now." % r.res_name)
 	if _rng.randf() < 0.3:
 		var others: Array = fortress.residents.filter(func(x): return x != r)
 		others.shuffle()
 		for o in others.slice(0, 2):
 			o.hp *= 0.5
 			o.mood = maxf(o.mood - 10.0, 0.0)
-		_toast("Der Husten breitet sich aus …")
+		_toast("The cough spreads …")
 
 
 func _stranger_out() -> void:
@@ -193,7 +193,7 @@ func _stranger_out() -> void:
 	for r in fortress.residents:
 		if r.has_trait("prediger"):
 			r.mood = maxf(r.mood - 10.0, 0.0)
-	_toast("Das Klopfen verstummt irgendwann.")
+	_toast("At some point the knocking stops.")
 
 
 func _kin_go(r: Node3D) -> void:
@@ -204,18 +204,18 @@ func _kin_go(r: Node3D) -> void:
 func _kin_stay(r: Node3D) -> void:
 	if is_instance_valid(r):
 		r.mood = maxf(r.mood - 30.0, 0.0)
-		_toast("%s starrt stumm ins Feuer." % r.res_name)
+		_toast("%s stares silently into the fire." % r.res_name)
 
 
 func _ration() -> void:
 	fortress.ration_t = 180.0
 	fortress.mood_shock(-5.0)
-	_toast("Die Schüsseln bleiben halb leer.")
+	_toast("The bowls stay half empty.")
 
 
 func _share() -> void:
 	fortress.mood_shock(4.0)
-	_toast("Niemand wird bevorzugt.")
+	_toast("No one is favored.")
 
 
 func _side(a: Node3D, b: Node3D) -> void:
@@ -235,7 +235,7 @@ func _scold(a: Node3D, b: Node3D) -> void:
 
 func _banish(r: Node3D) -> void:
 	if is_instance_valid(r) and fortress.residents.has(r):
-		fortress.remove_resident(r, "%s wurde in die Dunkelheit verbannt." % r.res_name)
+		fortress.remove_resident(r, "%s was banished into the darkness." % r.res_name)
 		fortress.mood_shock(-5.0)
 
 
@@ -250,7 +250,7 @@ func _tolerate() -> void:
 func _pray() -> void:
 	player.madness.add(-25.0)
 	fortress.food = maxf(fortress.food - 5.0, 0.0)
-	_toast("Ihr Gesang beruhigt dich.")
+	_toast("Their singing calms you.")
 
 
 func _refuse_prayer() -> void:
@@ -270,25 +270,25 @@ func _build_mad(id: String) -> Dictionary:
 		return {}
 	match id:
 		"mad_theft":
-			return {"id": id, "mad": true, "title": "Der Dieb",
-				"text": "%s hat Holz vom Feuer genommen. Du hast es gesehen. Ganz sicher." % r.res_name,
-				"a": ["%s sofort töten" % r.res_name, "Still und schnell. Die anderen finden die Leiche am Morgen", _mad_kill.bind(r, false)],
-				"b": ["Vor allen hinrichten", "Damit es jeder sieht. Die Angst sitzt tief", _mad_kill.bind(r, true)]}
+			return {"id": id, "mad": true, "title": "The Thief",
+				"text": "%s took wood from the fire. You saw it. You're certain." % r.res_name,
+				"a": ["Kill %s at once" % r.res_name, "Quiet and quick. The others find the body in the morning", _mad_kill.bind(r, false)],
+				"b": ["Execute them before everyone", "So that everyone sees. The fear runs deep", _mad_kill.bind(r, true)]}
 		"mad_stare":
-			return {"id": id, "mad": true, "title": "Der Blick",
-				"text": "%s starrt dich an. %s weiß es. Weiß alles." % [r.res_name, r.res_name],
-				"a": ["%s in die Dunkelheit jagen" % r.res_name, "Ohne Licht. Niemand kommt von dort zurück", _mad_banish.bind(r)],
-				"b": ["Ohne Laterne Holz holen schicken", "Vielleicht kommt %s zurück. Vielleicht nicht" % r.res_name, _mad_errand.bind(r)]}
+			return {"id": id, "mad": true, "title": "The Stare",
+				"text": "%s is staring at you. %s knows. Knows everything." % [r.res_name, r.res_name],
+				"a": ["Drive %s into the darkness" % r.res_name, "Without light. No one comes back from there", _mad_banish.bind(r)],
+				"b": ["Send them for wood without a lantern", "Maybe %s comes back. Maybe not" % r.res_name, _mad_errand.bind(r)]}
 		"mad_poison":
-			return {"id": id, "mad": true, "title": "Gift",
-				"text": "Die Stimmen sagen: Etwas im Lager ist vergiftet. Du riechst es.",
-				"a": ["Das Holz ins Dunkel werfen", "Die Hälfte des Holzes ist fort", _mad_poison.bind("wood")],
-				"b": ["Die Nahrung verbrennen", "Die Hälfte der Nahrung ist fort", _mad_poison.bind("food")]}
+			return {"id": id, "mad": true, "title": "Poison",
+				"text": "The voices say: something in storage is poisoned. You can smell it.",
+				"a": ["Throw the wood into the dark", "Half the wood is gone", _mad_poison.bind("wood")],
+				"b": ["Burn the food", "Half the food is gone", _mad_poison.bind("food")]}
 		"mad_sacrifice":
-			return {"id": id, "mad": true, "title": "Das Opfer",
-				"text": "Die Dunkelheit verlangt Blut. Sie wird nicht schweigen, bis sie es bekommt.",
-				"a": ["%s opfern" % r.res_name, "Ein Leben – dafür wird es kurz still in dir (−20 Wahnsinn)", _mad_sacrifice_res.bind(r)],
-				"b": ["Dein eigenes Blut geben", "−15 maximales Leben, für immer", _mad_sacrifice_self]}
+			return {"id": id, "mad": true, "title": "The Sacrifice",
+				"text": "The darkness demands blood. It won't fall silent until it gets it.",
+				"a": ["Sacrifice %s" % r.res_name, "One life – and for a while it goes quiet inside you (−20 madness)", _mad_sacrifice_res.bind(r)],
+				"b": ["Give your own blood", "−15 max health, forever", _mad_sacrifice_self]}
 		"mad_whisper":
 			var list: Array = fortress.residents.duplicate()
 			if list.size() < 2:
@@ -296,10 +296,10 @@ func _build_mad(id: String) -> Dictionary:
 			list.shuffle()
 			var a: Node3D = list[0]
 			var b: Node3D = list[1]
-			return {"id": id, "mad": true, "title": "Verschwörung",
-				"text": "%s und %s flüstern miteinander. Über dich. Über das Feuer." % [a.res_name, b.res_name],
-				"a": ["Beide einsperren, ohne Essen", "Sie werden es nicht vergessen – keiner wird es vergessen", _mad_lockup.bind(a, b)],
-				"b": ["Einen von beiden töten", "Der andere wird schweigen. Für immer", _mad_kill.bind(a, true)]}
+			return {"id": id, "mad": true, "title": "Conspiracy",
+				"text": "%s and %s are whispering. About you. About the fire." % [a.res_name, b.res_name],
+				"a": ["Lock them both up, without food", "They won't forget – no one will forget", _mad_lockup.bind(a, b)],
+				"b": ["Kill one of them", "The other will stay silent. Forever", _mad_kill.bind(a, true)]}
 	return {}
 
 
@@ -307,46 +307,46 @@ func _mad_kill(r: Node3D, public: bool) -> void:
 	if not is_instance_valid(r) or not fortress.residents.has(r):
 		return
 	if public:
-		fortress.kill_resident("%s wurde vor allen hingerichtet.", r)
+		fortress.kill_resident("%s was executed before everyone.", r)
 		fortress.mood_shock(-15.0)
 	else:
-		fortress.kill_resident("%s wurde im Schlaf getötet.", r)
+		fortress.kill_resident("%s was killed in their sleep.", r)
 		fortress.mood_shock(-6.0)
-	_toast("Das Feuer knistert. Niemand sagt ein Wort.")
+	_toast("The fire crackles. No one says a word.")
 
 
 func _mad_banish(r: Node3D) -> void:
 	if is_instance_valid(r) and fortress.residents.has(r):
-		fortress.graves.append([r.res_name, "%s wurde in die Dunkelheit gejagt." % r.res_name])
+		fortress.graves.append([r.res_name, "%s was driven into the darkness." % r.res_name])
 		fortress.update_graves()
-		fortress.remove_resident(r, "%s wurde in die Dunkelheit gejagt." % r.res_name, true)
+		fortress.remove_resident(r, "%s was driven into the darkness." % r.res_name, true)
 
 
 func _mad_errand(r: Node3D) -> void:
 	if is_instance_valid(r) and fortress.residents.has(r):
 		r.mood = maxf(r.mood - 30.0, 0.0)
 		if _rng.randf() < 0.6:
-			fortress.graves.append([r.res_name, "%s kam ohne Laterne nicht zurück." % r.res_name])
+			fortress.graves.append([r.res_name, "%s didn't come back without a lantern." % r.res_name])
 			fortress.update_graves()
-			fortress.remove_resident(r, "%s ist ohne Laterne in den Wald gegangen – und nicht zurückgekehrt." % r.res_name, true)
+			fortress.remove_resident(r, "%s went into the forest without a lantern – and never returned." % r.res_name, true)
 		else:
 			r.hp = 1.0
-			_toast("%s kommt zurück. Blutend. Mit leeren Händen." % r.res_name)
+			_toast("%s comes back. Bleeding. Empty-handed." % r.res_name)
 
 
 func _mad_poison(kind: String) -> void:
 	if kind == "wood":
 		fortress.wood = maxf(1.0, floorf(fortress.wood / 2.0))
-		_toast("Das Holz verschwindet in der Dunkelheit.")
+		_toast("The wood vanishes into the darkness.")
 	else:
 		fortress.food = floorf(fortress.food / 2.0)
-		_toast("Der Gestank verbrannter Pilze hängt über der Festung.")
+		_toast("The stench of burnt mushrooms hangs over the fortress.")
 	fortress.mood_shock(-8.0)
 
 
 func _mad_sacrifice_res(r: Node3D) -> void:
 	if is_instance_valid(r) and fortress.residents.has(r):
-		fortress.kill_resident("%s wurde der Dunkelheit geopfert.", r)
+		fortress.kill_resident("%s was sacrificed to the darkness.", r)
 		fortress.mood_shock(-12.0)
 		player.madness.add(-20.0)
 
@@ -355,7 +355,7 @@ func _mad_sacrifice_self() -> void:
 	player.bonus_hp -= 15.0
 	player.health = minf(player.health, player.max_hp())
 	player.hurt_flash = 0.35
-	_toast("Du schneidest tief. Die Stimmen trinken.")
+	_toast("You cut deep. The voices drink.")
 
 
 func _mad_lockup(a: Node3D, b: Node3D) -> void:
@@ -364,4 +364,4 @@ func _mad_lockup(a: Node3D, b: Node3D) -> void:
 			r.mood = 0.0
 			r.hp = maxf(r.hp * 0.4, 1.0)
 	fortress.mood_shock(-10.0)
-	_toast("Hinter der Tür wird es irgendwann still.")
+	_toast("Behind the door, at some point, it goes quiet.")

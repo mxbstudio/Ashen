@@ -4,29 +4,16 @@
 ## - Sinkt nur langsam am Feuer (Ruhe kostet Zeit), etwas durch den Tod, manche Ereignisse und Licht-Skills.
 ##   Talismane: Herdstein (am Feuer ×3), Glutamulett (auch an Fackeln, Feuerstellen, Leuchtfeuer).
 ## - Stufen: 25 unruhig · 50 gezeichnet · 75 verloren. Jede Stufe +10 % Schaden.
-##   Ab 25: Flüstern, dunkle Skills im Stufenaufstieg. Ab 50: Trugbilder (falsche Augen im Dunkeln),
+##   Ab 25: dunkle Skills im Stufenaufstieg. Ab 50: Trugbilder (falsche Augen im Dunkeln),
 ##   die Anzeige lügt manchmal, die Bewohner fürchten dich. Ab 75: Trugbilder springen dich an.
 ##   Bei 100: der Wahn zehrt am Leben.
 extends Node
 
 const WorldScript := preload("res://scripts/world.gd")
 
-const STAGE_NAMES := ["klar", "unruhig", "gezeichnet", "verloren"]
-const WHISPERS := [
-	"… lass es ausgehen …",
-	"… sie wollen das Feuer für sich …",
-	"… niemand dankt dir …",
-	"… die Dunkelheit war immer gütig …",
-	"… hörst du sie kratzen? …",
-	"… einer von ihnen lügt …",
-	"… du bist schon lange tot …",
-	"… nur noch ein Schritt hinaus …",
-	"… das Licht brennt dich …",
-	"… sie flüstern über dich am Feuer …",
-]
+const STAGE_NAMES := ["lucid", "uneasy", "marked", "lost"]
 
 var value := 0.0
-var _whisper_t := 25.0
 var _phantom_t := 6.0
 var _lie_t := 20.0
 var _lie_left := 0.0
@@ -74,14 +61,8 @@ func _process(delta: float) -> void:
 	var st := stage()
 	if st != _last_stage:
 		if st > _last_stage:
-			get_tree().call_group("hud", "toast", "Wahnsinn: %s" % STAGE_NAMES[st], 3.0)
+			get_tree().call_group("hud", "toast", "Madness: %s" % STAGE_NAMES[st], 3.0)
 		_last_stage = st
-	if st >= 1:
-		_whisper_t -= delta
-		if _whisper_t <= 0.0:
-			_whisper_t = _rng.randf_range(18.0, 34.0) / st
-			get_tree().call_group("hud", "whisper", WHISPERS[_rng.randi() % WHISPERS.size()])
-			Sfx.play("whisper", 0.0, 0.1)   # 25. Chat (vorher leises Grollen)
 	if st >= 2:
 		_lie_left -= delta
 		_lie_t -= delta
@@ -96,7 +77,7 @@ func _process(delta: float) -> void:
 		_lie_left = 0.0
 	if value >= 100.0:
 		player.take_damage(Config.madness_full_drain * delta, null, true)
-	DebugOverlay.watch("Wahnsinn", "%d (%s)" % [int(value), stage_name()])
+	DebugOverlay.watch("Madness", "%d (%s)" % [int(value), stage_name()])
 
 
 func _update_value(delta: float) -> void:

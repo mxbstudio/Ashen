@@ -107,3 +107,39 @@ const WORK := {
 	"werkstatt": [420, 720, 500, 660], "werkstatt_2": [410, 750, 470, 700], "werkstatt_3": [380, 770, 440, 700],
 	"zimmerei": [360, 790, 340, 700], "zimmerei_2": [400, 760, 380, 670], "zimmerei_3": [400, 760, 380, 670],
 }
+
+
+## 16.12. (Max: Gebäude sofort erkennen): Erkennungszeichen je Bild, laufen immer (auch ohne Arbeiter) – je
+## [Art, x, y, Größe] im Bild. Arten: Teilchen "rauch", "qualm", "dampf", "dunst", "funken", "pollen"; Leuchten
+## "glut", "kraut"; "pilze" (türkis wie die Nahrungsstellen). Gebaut in LookProp._add_marks.
+const MARKS := {
+	"sammler": [["pilze", 258, 692, 1.2], ["pilze", 305, 720, 1.2], ["pilze", 357, 750, 1.2], ["pilze", 325, 592, 0.8],
+		["pilze", 368, 640, 0.8]],
+	"sammler_2": [["pilze", 145, 605], ["pilze", 182, 620], ["pilze", 270, 520, 0.8], ["pilze", 305, 670], ["pilze", 345, 685],
+		["pilze", 388, 705], ["pilze", 770, 730, 1.4]],
+	"sammler_3": [["pilze", 145, 605], ["pilze", 185, 625], ["pilze", 225, 645], ["pilze", 310, 662], ["pilze", 350, 685],
+		["pilze", 385, 712], ["pilze", 772, 732, 1.3], ["pilze", 622, 813, 1.3]],
+	"baeckerei": [["glut", 245, 760], ["rauch", 490, 120]],
+	"baeckerei_2": [["glut", 266, 702], ["rauch", 350, 640]],
+	"baeckerei_3": [["glut", 307, 706], ["rauch", 350, 635]],
+	"brauerei": [["dampf", 450, 720], ["rauch", 676, 200]],
+	"brauerei_2": [["dampf", 460, 675], ["rauch", 640, 262]],
+	"brauerei_3": [["dampf", 460, 670], ["rauch", 645, 262]],
+	"koehlerei": [["qualm", 455, 698], ["glut", 455, 712, 0.8]],
+	"koehlerei_2": [["qualm", 455, 660], ["glut", 455, 672, 0.8]],
+	"koehlerei_3": [["qualm", 470, 660], ["glut", 470, 672, 0.8]],
+	"rennofen": [["glut", 430, 480], ["funken", 430, 480], ["rauch", 430, 470]],
+	"rennofen_2": [["glut", 440, 480], ["funken", 440, 480], ["rauch", 440, 470]],
+	"rennofen_3": [["glut", 450, 485], ["funken", 450, 485], ["rauch", 450, 475]],
+	"gerberei": [["dunst", 260, 670], ["dunst", 345, 700]],
+	"gerberei_2": [["dunst", 210, 640], ["dunst", 270, 670]],
+	"gerberei_3": [["dunst", 320, 620], ["dunst", 380, 665]],
+	"heilerstube": [["kraut", 430, 730], ["rauch", 660, 262]],
+	"heilerstube_2": [["kraut", 440, 690], ["pollen", 220, 580], ["rauch", 630, 280]],
+	"heilerstube_3": [["kraut", 440, 700], ["kraut", 610, 760, 0.8], ["pollen", 220, 580], ["rauch", 640, 275]],
+	"kraeutergarten": [["pollen", 400, 660, 1.5]],
+	"kraeutergarten_2": [["pollen", 450, 670, 1.5]],
+	"kraeutergarten_3": [["pollen", 520, 680, 1.5], ["pollen", 250, 710]],
+	"werkstatt_2": [["funken", 288, 525, 0.6], ["rauch", 362, 235]],
+	"werkstatt_3": [["funken", 283, 520, 0.6], ["rauch", 372, 235]],
+}

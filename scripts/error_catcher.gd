@@ -16,7 +16,7 @@ func _log_error(function: String, file: String, line: int, code: String, rationa
 
 func _log_message(message: String, error: bool) -> void:
 	if error:
-		_push("FEHLER: " + message.strip_edges())
+		_push("ERROR: " + message.strip_edges())
 
 
 ## Kann aus jedem Thread aufgerufen werden, deshalb mit Mutex.

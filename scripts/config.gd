@@ -53,19 +53,13 @@ var food_seconds_per_person := 300.0 # 1 Nahrung pro Bewohner und Tag (Etappe 5,
 var residents_start := 4          # Vorhut: 3 Arbeiter + Zimmermann (Etappe 5, vorher 7)
 var survivor_interval := 120.0     # s – so oft findet ein Überlebender das Licht (+1 Bewohner) – erst wenn alle Trupps da sind
 var survivor_min_food := 3         # nur wenn mindestens so viel Nahrung da ist
-var scrapyard_seconds_per_wood := 45.0   # Trümmerhof
-var mushroom_seconds_per_food := 30.0  # Pilzkeller (v0.1: 40)
-var starve_seconds := 30.0         # ohne Nahrung stirbt alle 30 s ein Bewohner
 var vital_reserve := 5            # Nahrung: darunter darf nichts verbraucht werden (nur Essen)
 var fire_wood_reserve := 10       # 37. Chat (Max): Holz darunter bleibt fürs Feuer – niemand nimmt mehr welches (vorher 5)
 var wood_cap := 60                 # so viel Holz passt ohne Vorratslager ins Lager (Etappe 5, vorher 30)
 var food_cap := 400                 # Nahrung (Etappe 5: die Trupps bringen ~390 Getreide, vorher 25)
 var storehouse_bonus := 30         # Vorratslager: +30 auf Holz, Stein und Nahrung je Stufe
 var cost_storehouse := 5           # Baukosten in Holz
-var cost_scrapyard := 8
-var cost_mushroom := 8
 var cost_workshop := 8             # Werkstatt (baut Bögen)
-var cost_carts := 10               # Karrenschuppen: je Stufe ein Karren (v0.3)
 # --- Gebäude der Stufe 1 (Etappe 5 der Mauer) ---
 var cost_woodcutter := 6           # Holzfällerhütte: Arbeiter fällen Bäume in der Nähe
 var cost_gatherer := 6             # Sammlerhütte: Arbeiter sammeln Pilze in der Nähe
@@ -103,14 +97,9 @@ var field_harvest_seconds := 8.0   # s Arbeit je Rasterfeld beim Ernten
 var field_yield := 3               # Getreide je Rasterfeld und Ernte (direkt, ohne Scheune; volle Farm: 48 je 2 Tage)
 var grain_cap := 150               # so viel Getreide passt ohne Vorratslager ins Lager
 var granary_bonus := 150           # Kornspeicher: + so viel je Stufe
-var cost_garden := 4               # Hausgarten: Gemüse ohne Saatgut
-var garden_seconds := 40.0         # s pro Gemüse und Arbeiter
 # --- Stufe 3: Vieh (Etappe 7 der Mauer) ---
-var cost_cattle := 10              # Rinderstall: Holz (+ Stein)
-var cost_cattle_stone := 4
-var cost_pigsty := 6               # Schweinestall: Holz (+ Stein)
-var cost_pigsty_stone := 2
-var cost_henhouse := 5             # Hühnerstall: Holz
+var cost_stall := 7                # Stall (16.12.: einer für alle Tiere, auch jede Stufe): Holz + Stein
+var cost_stall_stone := 2
 var stall_cattle := 4              # Plätze im Rinderstall je Stufe (Ochsen und Kühe)
 var stall_pigs := 4                # Plätze im Schweinestall je Stufe
 var stall_hens := 8                # Plätze im Hühnerstall je Stufe
@@ -184,7 +173,6 @@ var hides_small := 1               # Schwein, Schaf
 var cloth_per_resident := 0.1      # Stoff je Bewohner und Tag für Kleidung (Stimmung, wenn genug da ist)
 var leather_per_resident := 0.05   # Leder je Bewohner und Tag für Schuhe
 var clothes_mood := 4.0            # gut gekleidet: Stimmung (Stoff und Leder je die Hälfte)
-var cost_sheepfold := 8
 # --- Stufe 7: Steinbruch, Gerberei, Kirche ---
 var quarry_seconds := 30.0         # Steinbruch (an der Mauer): s je Stein und Arbeiter
 var tannery_seconds := 40.0        # Gerberei: 2 Häute -> Leder
@@ -219,6 +207,21 @@ var herbgarden_seconds := 40.0     # Kräutergarten: s je Ernte und Arbeiter …
 var herbgarden_herbs := 2          # … so viele Heilkräuter
 # 22. Chat: weitere Trank-Sorten für den Held (Alchemist) und Heiltränke für Patrouillen/Wachen
 var cost_herbgarden := 6           # Kräutergarten: Holz
+# Aschefänger (16.12., Idee Max): gespannte Bahnen fangen die fallende Asche, ein Sammler leert sie
+var cost_ashcatcher := 15          # Holz
+var ashcatch_seconds := 45.0       # s Arbeit je Leerung …
+var ashcatch_ash := 1              # … so viel Asche (im Ascheregen × rain_catch)
+var ash_fertilize := 1             # Farm „mit Asche düngen“: 1 Asche je Ernte → so viel Getreide mehr je Rasterfeld
+# Ascheregen (16.12.): an manchen Belagerungs-Tagen fällt dichte Asche – mehr Beute für den Fänger, mehr Angreifer
+var rain_first := 3                # frühestens an diesem Tag
+var rain_chance := 0.25            # Chance je Belagerungs-Tag (nicht Boss-Nächte, nicht die letzte)
+var rain_catch := 3.0              # Aschefänger fängt so viel mehr
+var rain_more := 0.3               # so viel mehr Angreifer in der Nacht
+var rain_flakes := 2.5             # so viel mehr Ascheflocken im Bild
+# Asche-Erbe (16.12.): bleibt über die Läufe (user://aschen_erbe.json)
+var erbe_per_night := 5            # je überstandene Nacht
+var erbe_win := 50                 # Sieg
+var glut_bonus := 0.2              # je Glut-Grad (= Fluch) so viel mehr Erbe
 # Friedhof (elfter Chat, Wunsch Max): ab Ausbaustufe 2, Gräber ziehen hierher, Trauernde besuchen das Grab
 var cost_cemetery := 6              # Holz
 var cost_cemetery_stone := 4
@@ -271,6 +274,7 @@ var light_map_m := 0.15          # 15.12. (FPS): Meter je Punkt der Lichtkarte (
 var look_grade := 1.0              # 60. Chat: düstere Farbabstufung (Farbe nur im Licht, kalte Schatten, Vignette; 0 = aus)
 var look_grain := 1.0              # 60. Chat: feine Filmkörnung (nur mit look_grade)
 var look_engrave := 1.0            # 15.12. (Max): Kupferstich-Striche am Rand des Lichts (0 = aus)
+var light_fade := 1.0              # 16.12. (Max): Lichtränder, Sichtkreis und Kupferstich laufen lang und weich aus (0 = kurz wie bis #423)
 var look_ashworld := 1.0          # 15.12. (Max): Aschewelt – matte Farben aschgrau, Glut/Feuerschein bleiben farbig (0 = aus)
 var miniature_blur := 9.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
@@ -289,13 +293,7 @@ var home_garden_seconds := 300.0   # s, bis ein Gemüse reif ist (1 am Tag; Bala
 var home_garden_max := 2           # so viel reifes Gemüse hält ein Garten (vorher 3)
 # --- Zuzug (Wunsch Max: mehr Bewohner) ---
 var survivor_inn_bonus := 0.5      # Wirtshaus: Überlebende kommen je Stufe um so viel öfter (+50 %)
-var cart_capacity := 15            # so viel passt auf einen Karren
-var cart_speed := 2.2              # m/s mit Karren (etwas langsamer als zu Fuß)
-var cart_job_min := 6             # Karren im Lager (Wunsch Max): ab so viel Ware fährt ein Karren statt eines Trägers
-var cart_ox_factor := 1.3          # mit Ochsen im Dorf fährt der Karren so viel schneller (Ochsenkarren)
 var site_carry_prio := 1.8         # Vorrang für Baumaterial (vorher 1,2 – Baustellen warteten zu lange)
-var cart_min_load := 4             # erst ab so viel Vorrat fährt ein Karren zu einem Lagerplatz
-var depot_cap := 20                # so viel passt je Rohstoff auf einen Lagerplatz an der Fackel
 var bow_craft_seconds := 60.0      # s pro Bogen und Bewohner in der Werkstatt
 var bow_wood_cost := 4             # Holz pro Bogen
 var resident_bow_damage := 5.0     # Bewohner mit Bogen: Schaden pro Pfeil
@@ -344,6 +342,9 @@ var tools_start := 5               # Werkzeug der Vorhut (Äxte, Säge, Hammer)
 var herbs_start := 5               # Heilkräuter, Verbände
 var tool_units_per_tool := 120     # so viele Einheiten (gesammelt, gefällt, hergestellt) hält ein Werkzeug
 var no_tool_speed := 0.5           # ohne Werkzeug: Arbeit nur halb so schnell
+var cart_wood := 5                # Karren fürs Gebäude (Gebäude-Menü, Wunsch Max 15.12.): kostet so viel Holz …
+var cart_iron := 1                # … und so viel Eisen …
+var cart_factor := 2.0             # … und seine Arbeiter tragen damit so viel mal mehr
 var carrier_load := 6              # so viel trägt einer auf einmal (Etappe 3; 39. Chat: 4 → 6, die Arbeiter tragen selbst)
 var carrier_speed := 2.6           # Träger: Tempo m/s
 var neighbor_radius := 6.0         # m Abstand (Wand zu Wand): so nah beliefern sich Gebäude direkt, ohne Lagerplatz (Wunsch Max)
@@ -379,11 +380,11 @@ var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Bal
 var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (vorher 120)
 
 # --- Trupps (Etappe 5 der Mauer): die Karawane kommt in drei Trupps ---
-var troop2_day := 4                # Trupp 2 „Hauptzug“ (Ochsenkarren) kommt am Morgen dieses Tages
-var troop3_day := 8                # Trupp 3 „Nachzügler“ (langsam wegen Vieh)
+var troop2_day := 3                # (16.12.: 20-Nächte-Lauf, vorher 4) Trupp 2 „Hauptzug“ (Ochsenkarren) kommt am Morgen dieses Tages
+var troop3_day := 6                # (16.12., vorher 8) Trupp 3 „Nachzügler“ (langsam wegen Vieh)
 
 # --- Belagerung ------------------------------------------------------------
-var nights_to_win := 50           # Ziel: so viele Nächte überleben (Wunsch Max 2.12., vorher 10) – in der letzten kommt der Avatar der Dunkelheit
+var nights_to_win := 20           # Ziel: so viele Nächte überleben (16.12. Wiederspielwert: ein Lauf = 20, vorher 50) – in der letzten kommt der Avatar der Dunkelheit
 var siege_first_night := 2         # erste Belagerung in dieser Nacht (keine lange Schonfrist – Max) …
 var siege_every := 1               # … danach jede Nacht (Balancing 30.11., vorher jede 2.) und immer in der letzten Nacht
 var siege_warning := 30.0          # s Vorzeichen (vor Beginn der Nachtruhe)
@@ -391,7 +392,7 @@ var gate_health := 200.0
 var slow_factor := 0.45            # verlangsamte Gegner (Aschesturm u. a.) laufen nur so schnell
 var watch_warning := 5.0           # s vor der Belagerung ruft die Wache (früher: Hund)
 var siege_size := 16               # Gegner in der ersten Belagerung (vorher 18, dafür jetzt jede Nacht)
-var siege_growth := 2              # jede weitere Belagerung: so viele mehr (15. Chat: 1 → 2, ersetzt die +3 je Ausbaustufe)
+var siege_growth := 3              # (16.12.: 20 Nächte, vorher 2) jede weitere Belagerung: so viele mehr (15. Chat: 1 → 2, ersetzt die +3 je Ausbaustufe)
 var siege_size_max := 70           # mehr Angreifer bringt eine normale Belagerung nie (ab ca. Nacht 28)
 var final_siege_size := 90         # letzter Sturm in der letzten Nacht … (vorher 60)
 var final_siege_size_boss := 70    # … so groß, wenn der Hauptmann vorher besiegt wurde (vorher 42)
@@ -489,10 +490,6 @@ var torch_seconds_per_wood := 90.0 # s Brenndauer pro Holz (voll = 4 × 90 s = 6
 var torch_light_radius := 7.0      # m (dreizehnter Chat: 8 → 7) – Lichtkreis der Zone, Kriecher meiden ihn
 var torch_drain_lighteater := 6.0  # (dreizehnter Chat: 5 → 6) s Fackel-Brenndauer, die ein Lichtfresser pro Sekunde frisst (zuerst 8)
 var torch_raid_interval := 60.0    # (dreizehnter Chat: 90 → 60) s – so oft schickt die Dunkelheit einen Lichtfresser zu einer Fackel (zuerst 45)
-var small_torch_cost := 1          # Holz für eine kleine Fackel
-var small_torch_seconds := 120.0   # s Brenndauer einer kleinen Fackel
-var small_torch_radius := 4.5      # m Lichtkreis
-var small_torch_max := 6           # höchstens so viele gleichzeitig (Leistung im Browser)
 var firepit_stone_cost := 5        # Stein für eine Feuerstelle (dazu 1 Holz als erste Füllung)
 var firepit_max_wood := 6          # so viele Scheite passen hinein
 var firepit_seconds_per_wood := 90.0
@@ -533,6 +530,7 @@ var trample_max := 3.0             # höchste Abnutzung (Kies hält ohne Benutzu
 var path_search := true            # Bewohner suchen sich Wege (A* auf dem Raster) – aus = Luftlinie wie früher
 var path_budget := 1               # höchstens so viele Wegsuchen je Bild (Handy), sonst im nächsten Bild
 var path_min_dist := 6.0           # m – kürzere Gänge gehen immer geradeaus
+var carry_tidy_seconds := 25.0     # 16.12.: so viele s vor Feierabend tragen Arbeiter auch halbe Ladungen ins Lager
 var worker_carry := 3              # so viel bringt ein Bewohner pro Gang mit (zuerst 2)
 var worker_gather_seconds := 6.0   # s pro Einheit an der Fundstelle (Balancing 30.11., vorher 4)
 var resident_damage_factor := 0.7  # Gegner machen Bewohnern nur diesen Anteil ihres Schadens (vorher 0,5)
@@ -553,7 +551,7 @@ var xp_boss := 40
 var resident_flee_time := 25.0     # s: angegriffene Bewohner bleiben so lange im Dorf, bevor sie wieder hinausgehen
 # Nacht-Bosse (Wunsch Max 2.12.): alle boss_night_every Nächte kommt mit der Belagerung ein Boss ans Tor,
 # in der letzten Nacht der Avatar der Dunkelheit. Leben: siege_boss_hp + siege_boss_hp_step × (Nummer − 1).
-var boss_night_every := 10
+var boss_night_every := 7         # 16.12.: Nacht 7 und 14 (vorher 10)
 # Kleiner Boss (Wunsch Max, achter Chat): jede miniboss_every-te Belagerung (ohne großen Boss) kommt der Rottenführer.
 var miniboss_every := 5
 var miniboss_hp := 400.0           # Leben des ersten …
@@ -600,13 +598,10 @@ var bow_damage := 9.0
 var bow_range := 14.0              # m
 var form_far_range := 10.0         # m so weit zielt der „Ferne Kreis“ (56. Chat, Reichweiten-Formen)
 # Kampfschule (59. Chat, Wunsch Max): weitere Formen kaufen und Formen verstärken – nur Ware, kein Gold
-var form_boost := 0.2              # verstärkte Form: so viel mehr Schaden
 var school_form_cost := {"eisen": 3, "bretter": 6}    # neue Form kaufen
-var school_boost_cost := {"eisen": 4, "stein": 6}     # Form verstärken (einmal je Form)
+var school_boost_cost := {"eisen": 4, "stein": 6}     # Form auf Stufe II heben (Stufe III: doppelt)
 var trail_time := 3.0              # Spur: Waben der letzten so vielen s
-var chain_jumps := 3               # Sprungkette: so viele Treffer
 var chain_reach := 4.5             # m so weit springt sie zum nächsten Gegner
-var chain_falloff := 0.8           # je Sprung so viel vom Schaden
 var wall_knockback := 10.0         # Querriegel stößt zurück
 # Händler (59. Chat, Wunsch Max): Ware gegen Ware, kommt morgens an den Lagerplatz, geht zum Feierabend
 var trader_first_day := 3          # erster Besuch an diesem Tag
@@ -640,6 +635,7 @@ var sacrifice_lantern_cost := 4.0  # Opferlicht: kostet so viele Sekunden Latern
 var hp_crawler := 10.0
 var hp_lighteater := 20.0
 var hp_lost := 80.0
+var hp_restless := 50.0           # 16.12.: Wiedergänger (unbestatteter Bewohner, kämpft wie ein Verlorener)
 var hp_boss := 800.0
 
 # Kriecher: schnell, schwach, Schwarm; lauern am Rand des Lichts und springen hinein
@@ -648,7 +644,6 @@ var crawler_damage := 5.0
 var crawler_attack_pause := Vector2(1.5, 3.5)   # s zwischen zwei Angriffen (zufällig)
 var crawler_gaze_angle := 50.0     # Grad: so weit seitlich zählt noch als „angeschaut“ – dann weichen Kriecher zurück
 var crawler_gaze_backoff := 3.0    # m so weit weichen angeschaute Kriecher zusätzlich zurück
-var crawler_light_courage := 0.35  # (seit dem dreizehnten Chat ungenutzt – ersetzt durch „gereizt“, siehe enemy_provoke_time)
 # Lichtscheu (Wunsch Max, dreizehnter Chat): Gegner meiden feste Lichtkreise (Fackel, Feuerstelle, Turm-Fackel, Feuer …)
 # und greifen niemanden darin an – außer sie sind gereizt (selbst getroffen oder ein Nachbar) oder belagern.
 var enemy_provoke_time := 10.0     # s gereizt nach einem Treffer
@@ -666,7 +661,6 @@ var lost_reach := 2.4              # m
 var wall_fade_alpha := 0.45       # 27. Chat (Max: „etwas störend“): so viel Mauer bleibt vor dem Helden stehen (1 = nie durchsichtig, vorher 0,18)
 var wall_fade_width := 6.0         # m – Halbmesser des Lochs in der Klippe vor dem Helden (37. Chat; vorher Breite je Seite)
 var max_enemies := 16              # mehr gleichzeitig nicht (Leistung im Browser)
-var spawn_interval := 3.0          # s zwischen zwei Nachschüben
 var spawn_min_distance := 14.0     # m – erscheinen nie näher am Hüter
 var spawn_light_margin := 8.0      # 24. Chat (Max): so viele m Abstand zum Rand jedes festen Lichts (vorher 3 bzw. 2) – Belagerung ausgenommen
 var xp_crawler := 1
@@ -689,7 +683,7 @@ var ashstorm_slow := 0.8           # s verlangsamt (wird im Sturm laufend erneue
 var cast_scythe := 1.0
 var scythe_damage := 13.0
 var scythe_range := 2.8            # m
-var scythe_madness := 3.0          # Wahnsinn je Hieb
+var scythe_madness := 1.0          # Wahnsinn je Hieb
 var scythe_fear_crit := 1.75       # gegen Verängstigte
 var cast_seeds := 0.9
 var seeds_damage := 10.0
@@ -699,10 +693,11 @@ var cast_bind := 0.8
 var bind_damage := 6.0
 var bind_time := 1.5               # s gefesselt
 var haste_slow_share := 0.5        # Hast „Eile“: Ausholen × 0,5
+var haste_damage := 0.5            # 16.12. (Max): Angriff mit Hast macht nur so viel Schaden
 var splinter_share := 0.4          # Splitter: Anteil des Schadens
 var splinter_range := 5.0          # m um das Ziel
 var bloodmoon_steal := 0.3
-var bloodmoon_madness := 3.0
+var bloodmoon_madness := 1.0
 var knell_range := 7.0             # m um den Helden – dort zählt ein Tod
 var knell_radius := 2.5            # m Schockwelle
 var knell_damage := 7.0
@@ -788,7 +783,6 @@ var meal_satiety := 34.0           # so viel Sättigung (0–100) bringt 1 Nahru
 var hungry_below := 25.0           # darunter MUSS gegessen werden – sofort, auch mitten in der Arbeit (Wirtshaus, sonst Lager)
 var starving_below := 25.0         # (gleich wie hungry_below)
 var snack_below := 60.0            # in der Freizeit: Imbiss aus dem eigenen Vorrat, wer darunter ist
-var cost_tavern := 10              # Wirtshaus (v0.4)
 var tavern_satiety_per_level := 0.15 # Wirtshaus: jede Stufe macht 1 Nahrung 15 % sättigender
 var tavern_mood := 4.0             # Wirtshaus: Stimmung + (je Stufe), am Lager dagegen −3
 var starve_damage := 0.5           # Leben pro s ohne jede Sättigung
@@ -809,7 +803,6 @@ var drive_church_mood := 6.0       # Stimmung + nach einem Kirchgang (Trauer lä
 var drive_practice := 0.6          # Chance, in der Freizeit zu üben (Fleißige +0,25, Ängstliche −0,2)
 var drive_practice_time := 20.0    # s Üben an der Arbeitsstelle (nur lernen, nichts herstellen)
 var pantry_max := 2                # so viel Nahrung passt in den eigenen Vorrat (Max: nicht zu viel bunkern; zuerst 6)
-var own_carry := 5                 # so viel trägt man in der Freizeit für sich auf einmal
 var train_seconds_per_level := 120.0 # s Training für eine Kampf-Stufe
 var combat_max := 5
 var attack_slow_start := 2.5       # Bewohner ohne Kampf-Übung greifen so viel langsamer an (×); mit Stufe 5 normal
@@ -826,26 +819,27 @@ var madness_death_relief := 25.0   # der Tod klärt den Geist etwas
 var madness_damage_per_stage := 0.1 # +10 % Schaden je Wahn-Stufe (25 / 50 / 75)
 var madness_dark_offer := 25.0     # ab so viel Wahnsinn bietet der Stufenaufstieg dunkle Skills an
 var madness_full_drain := 2.0      # Leben pro s bei 100 Wahnsinn
+var madness_sight := 50.0         # 16.12. (Max): ab so viel Wahnsinn sieht der Held im Dunkeln alles und kann es angreifen
 var madness_event_threshold := 75.0 # ab so viel Wahnsinn („komplett wahnsinnig“) gibt es nur noch die Entscheidungen des Wahns
 var cast_rift := 0.7               # Schattenriss
 var rift_damage := 14.0
 var rift_length := 7.0             # m Linie vor dem Hüter
-var rift_madness := 0.6            # Wahnsinn pro Einsatz
+var rift_madness := 0.25           # Wahnsinn pro Einsatz
 var cast_scream := 1.2             # Leerenschrei
 var scream_damage := 8.0
 var scream_radius := 5.0
 var scream_fear := 2.5             # s fliehen die Gegner
-var scream_madness := 1.0
-var pact_madness := 1.5            # Schattenpakt
+var scream_madness := 0.4
+var pact_madness := 0.6            # Schattenpakt
 # Licht-Skills (v0.3): senken den Wahnsinn – und sind stärker, je wahnsinniger man ist
 var cast_purge := 1.0              # Läuterung
 var purge_damage := 8.0
 var purge_radius := 4.0
-var purge_madness := 1.5           # so viel Wahnsinn senkt ein Einsatz
+var purge_madness := 0.6           # so viel Wahnsinn senkt ein Einsatz
 var cast_lance := 0.9              # Lichtlanze
 var lance_damage := 12.0
-var lance_madness := 0.8
-var vigil_madness := 3.0           # Andacht (Modifikator)
+var lance_madness := 0.3
+var vigil_madness := 1.0           # Andacht (Modifikator)
 
 # --- Aura „Bekehren“ und Segen (Wunsch Max, zwölfter Chat) ---------------------------
 # Aura: belegt ein Feld der Leiste, wird nie gecastet, wirkt solange sie in der Leiste liegt und die Leiste an ist.
@@ -1045,7 +1039,6 @@ func _setup_input() -> void:
 	_bind("gather", [KEY_C])          # Sammeln an/aus (17. Chat: nicht mehr automatisch)
 	_bind("gate_upgrade", [KEY_T])    # Tor verstärken (vorher auch F – lag mit der Schnellreise auf einem Platz)
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)
-	_bind("drop_pile", [KEY_G])       # Trage als Haufen abladen (draußen an Lagerplätzen)
 	_bind("menu_people", [KEY_B])     # Menü „Bewohner"
 	_bind("menu_stock", [KEY_L])      # Menü „Lager“ (Etappe 2 der Mauer)
 	_bind("menu_build", [KEY_N])      # Menü „Bauen“ (Etappe 4 der Mauer)
