@@ -10,7 +10,7 @@ from PIL import Image, ImageFilter
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "ui", "skills")
 SIZE = 160
 # Bildnummer (Ende des Dateinamens) → Skill
-MAP = {9288: "scythe", 9289: "bow", 9290: "ember", 9291: "bell", 9292: "hook", 9293: "ashstorm", 9294: "seeds",
+MAP = {9287: "sickle", 9288: "scythe", 9289: "bow", 9290: "ember", 9291: "bell", 9292: "hook", 9293: "ashstorm", 9294: "seeds",
        9295: "purge", 9296: "lance", 9297: "bind", 9298: "rift", 9299: "scream",
        9301: "mend", 9302: "echo", 9303: "sacrifice", 9304: "kindle", 9305: "mirror", 9306: "oath", 9307: "vigil",
        9308: "haste", 9309: "splinter", 9310: "pact", 9311: "bloodmoon",
