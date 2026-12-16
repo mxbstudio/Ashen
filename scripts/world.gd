@@ -152,9 +152,80 @@ func _make_ground() -> void:
 	m.set_shader_parameter("worn_pos", Vector2(FIRE_POS.x, FIRE_POS.z))
 	m.set_shader_parameter("worn_r", 13.0)
 	m.set_shader_parameter("out_dim", 0.75)
+	m.set_shader_parameter("height_tex", _make_height())
+	m.set_shader_parameter("height_rect", Vector4(H_MIN.x, H_MIN.y, H_SIZE.x, H_SIZE.y))
+	m.set_shader_parameter("bed_depth", BED_DEPTH)
 	# 49. Chat: so breit wie das Lager (breiter als draußen); 15.12.: in Kacheln (FPS, siehe MeshMerge.tiled_plane)
 	MeshMerge.tiled_plane(self, Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - OUT_MIN.y),
-			Vector3(0, 0, (OUT_MIN.y + CAMP_MAX_Z) / 2.0), m)
+			Vector3(0, 0, (OUT_MIN.y + CAMP_MAX_Z) / 2.0), m, 16.0, 0.5)
+
+
+## 16.12. (Max: Spielfeld/Fluss zu flach): Höhenkarte des Bodens (0,5 m je Bildpunkt). Bisher nur das Bachbett:
+## 0 = ebener Boden, 1 = Sohle (BED_DEPTH tief). Der Boden-Shader senkt seine Punkte danach ab und rechnet daraus das
+## Licht der Böschung; Figuren im Bach sinken mit (height_at, Figur).
+const H_MIN := Vector2(-CAMP_HALF_X, OUT_MIN.y)
+const H_SIZE := Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - OUT_MIN.y)
+const H_PX := 0.5
+const BED_DEPTH := 0.8
+static var _height: Image
+
+
+func _make_height() -> ImageTexture:
+	var w := int(H_SIZE.x / H_PX)
+	var h := int(H_SIZE.y / H_PX)
+	var dist := PackedFloat32Array()
+	dist.resize(w * h)
+	dist.fill(99.0)
+	var lines := [[_smooth(_stream_out(), 4), ZoneDefs.STREAM_OUT_HALF + 0.2], [_stream_in(), STREAM_HALF + 0.2]]
+	for l in lines:
+		var pts: Array = l[0]
+		var r: float = l[1] + 1.6   # Böschung reicht so weit über das Wasser hinaus
+		for i in pts.size() - 1:
+			var a: Vector2 = pts[i]
+			var b: Vector2 = pts[i + 1]
+			var lo := (Vector2(minf(a.x, b.x), minf(a.y, b.y)) - Vector2(r, r) - H_MIN) / H_PX
+			var hi := (Vector2(maxf(a.x, b.x), maxf(a.y, b.y)) + Vector2(r, r) - H_MIN) / H_PX
+			for y in range(maxi(int(lo.y), 0), mini(int(hi.y) + 1, h)):
+				for x in range(maxi(int(lo.x), 0), mini(int(hi.x) + 1, w)):
+					var q := H_MIN + Vector2(x + 0.5, y + 0.5) * H_PX
+					var d: float = Geometry2D.get_closest_point_to_segment(q, a, b).distance_to(q) / l[1]   # 1 = Wasserkante
+					dist[y * w + x] = minf(dist[y * w + x], d)
+	var data := PackedByteArray()
+	data.resize(w * h)
+	for i in w * h:
+		# Sohle flach, Böschung steil oben und flacher zum Wasser hin (Wasserkante bei 1, oben bei ~2,5)
+		var k := 1.0 - smoothstep(0.55, 2.4, dist[i])
+		data[i] = int(sqrt(k) * 255.0) if k > 0.0 else 0
+	_height = Image.create_from_data(w, h, false, Image.FORMAT_R8, data)
+	return ImageTexture.create_from_image(_height)
+
+
+## Bodenhöhe an dieser Stelle (0 = eben, negativ im Bachbett).
+static func height_at(p: Vector3) -> float:
+	if _height == null:
+		return 0.0
+	var q := (Vector2(p.x, p.z) - H_MIN) / H_PX - Vector2(0.5, 0.5)
+	var x := clampi(int(q.x), 0, _height.get_width() - 2)
+	var y := clampi(int(q.y), 0, _height.get_height() - 2)
+	var f := q - Vector2(x, y)
+	var a := lerpf(_height.get_pixel(x, y).r, _height.get_pixel(x + 1, y).r, f.x)
+	var b := lerpf(_height.get_pixel(x, y + 1).r, _height.get_pixel(x + 1, y + 1).r, f.x)
+	return -lerpf(a, b, clampf(f.y, 0.0, 1.0)) * BED_DEPTH
+
+
+func _stream_in() -> Array:
+	var pts := []   # drinnen gerade (Spielregeln), im Bild leicht geschlängelt
+	var z := WALL_Z + WALL_THICK / 2.0
+	while z <= CAMP_MAX_Z + 0.5:
+		pts.append(Vector2(STREAM_X + sin(z * 0.11) * 0.35 + sin(z * 0.31) * 0.12, z))
+		z += 1.0
+	return pts
+
+
+func _stream_out() -> Array:
+	var pts: Array = ZoneDefs.STREAM_OUT.duplicate()
+	pts.reverse()   # in Fließrichtung: von Norden zur Mauer
+	return pts
 
 
 ## Unsichtbare Grenzen um die ganze Karte (Außengebiet + Lager).
@@ -303,18 +374,13 @@ func _make_water() -> void:
 	mat.shader = preload("res://shaders/water.gdshader")
 	mat.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
 	mat.render_priority = Material.RENDER_PRIORITY_MIN   # vor der Dunkelheits-Maske zeichnen (wie die Wege)
-	var inside := []   # drinnen gerade (Spielregeln), im Bild leicht geschlängelt
-	var z := z0
-	while z <= CAMP_MAX_Z + 0.5:
-		inside.append(Vector2(STREAM_X + sin(z * 0.11) * 0.35 + sin(z * 0.31) * 0.12, z))
-		z += 1.0
-	var outside: Array = ZoneDefs.STREAM_OUT.duplicate()
-	outside.reverse()   # in Fließrichtung: von Norden zur Mauer
-	_stream_band(_smooth(outside, 4), ZoneDefs.STREAM_OUT_HALF * 2.0 + 0.4, mat)
-	_stream_band(inside, STREAM_HALF * 2.0 + 0.4, mat)
-	_mesh_box(self, Vector3(STREAM_HALF * 2.0 + 0.4, 1.0, 0.3), Vector3(STREAM_X, 0.5, z0 + 0.1), _rock_mat)   # Gitter in der Mauer
+	_stream_band(_smooth(_stream_out(), 4), ZoneDefs.STREAM_OUT_HALF * 2.0 + 0.4, mat)
+	_stream_band(_stream_in(), STREAM_HALF * 2.0 + 0.4, mat)
+	_bank_stones(_smooth(_stream_out(), 4), ZoneDefs.STREAM_OUT_HALF + 0.2)
+	_bank_stones(_stream_in(), STREAM_HALF + 0.2)
+	_mesh_box(self, Vector3(STREAM_HALF * 2.0 + 0.4, 1.0 + BED_DEPTH, 0.3), Vector3(STREAM_X, 0.5 - BED_DEPTH / 2.0, z0 + 0.1), _rock_mat)   # Gitter in der Mauer
 	# 22. Chat: draußen kommt der Bach vom Ostrand herunter (ZoneDefs.STREAM_OUT), Gitter auch auf der Außenseite
-	_mesh_box(self, Vector3(STREAM_HALF * 2.0 + 0.4, 1.0, 0.3), Vector3(STREAM_X, 0.5, WALL_Z - WALL_THICK / 2.0 - 0.1), _rock_mat)
+	_mesh_box(self, Vector3(STREAM_HALF * 2.0 + 0.4, 1.0 + BED_DEPTH, 0.3), Vector3(STREAM_X, 0.5 - BED_DEPTH / 2.0, WALL_Z - WALL_THICK / 2.0 - 0.1), _rock_mat)
 	var lbl2 := Label3D.new()
 	lbl2.text = "Bach"
 	lbl2.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -354,6 +420,51 @@ func _make_water() -> void:
 	lbl.modulate = Color(0.85, 0.9, 0.95, 0.8)
 	lbl.position = SOLE_POS + Vector3(0, 1.4, 0)
 	add_child(lbl)
+
+
+## 16.12.: Steine auf der Böschung und im Wasser (ein MultiMesh je ~16 m, wie die Bodenkacheln: Lichter zählen je Stück).
+func _bank_stones(pts: Array, half: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(half * 1000.0) + pts.size()
+	var sm := SphereMesh.new()
+	sm.radial_segments = 7
+	sm.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.5, 0.48, 0.46)
+	mat.albedo_texture = preload("res://assets/look/boden_steine.jpg")
+	mat.normal_enabled = true
+	mat.normal_texture = preload("res://assets/look/boden_steine_nrm.jpg")
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(0.5, 0.5, 0.5)
+	mat.roughness = 0.6
+	sm.material = mat
+	var xs: Array[Transform3D] = []
+	var along := 0.0
+	for i in pts.size():
+		var p: Vector2 = pts[i]
+		if i > 0:
+			along += p.distance_to(pts[i - 1])
+		var d: Vector2 = (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		var side := Vector2(-d.y, d.x)
+		for k in rng.randi_range(0, 2):
+			var off := rng.randf_range(-1.0, 1.0) * (half + 1.3)
+			var q := p + side * off + d * rng.randf_range(-0.5, 0.5)
+			var r := rng.randf_range(0.25, 0.6) * (1.0 if absf(off) > half * 0.6 else 0.7)
+			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(r * 1.3, r * rng.randf_range(0.45, 0.8), r))
+			xs.append(Transform3D(b, Vector3(q.x, height_at(Vector3(q.x, 0, q.y)) + r * 0.1, q.y)))
+		if along >= 16.0 or i == pts.size() - 1:
+			along = 0.0
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = sm
+			mm.instance_count = xs.size()
+			for j in xs.size():
+				mm.set_instance_transform(j, xs[j])
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+			xs.clear()
 
 
 ## Abstand von der Rückseite eines Hauses (z) zur Innenseite der Mauer, wenn er so schmal ist, dass man darin
@@ -396,7 +507,7 @@ func _stream_band(pts: Array, water_w: float, mat: Material) -> void:
 				st.set_uv(Vector2(0.5 + s * 0.5, along))
 				st.set_normal(Vector3.UP)
 				st.set_tangent(Plane(Vector3(side.x, 0, side.y).normalized(), 1.0))   # für die Wellen (NORMAL_MAP)
-				st.add_vertex(Vector3(p.x + side.x * s, 0.05, p.y + side.y * s))
+				st.add_vertex(Vector3(p.x + side.x * s, 0.05 - BED_DEPTH * 0.75, p.y + side.y * s))
 			if k == 1 or along - start < 16.0 and i < pts.size() - 1:
 				break
 			var mi := MeshInstance3D.new()

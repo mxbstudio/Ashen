@@ -9,6 +9,8 @@
 class_name Figur
 extends RefCounted
 
+const WorldScript := preload("res://scripts/world.gd")
+
 ## Skill → [Animation, Treffmoment in s] (Treffmoment = schnellste Bewegung der rechten Hand, tests/impact.gd)
 const SKILLS := {
 	"sickle": ["Sword_Regular_A", 0.25], "sickle2": ["Sword_Regular_B", 0.27], "scythe": ["Sword_Attack", 0.38],
@@ -208,8 +210,17 @@ func _build_tree(idle: String) -> void:
 	tree.active = true
 
 
+## 16.12.: im Bachbett (World.height_at) sinkt die Figur mit dem Boden ab – sie watet durchs Wasser.
+func _wade() -> void:
+	var p := root.global_position
+	var y := (root.get_parent() as Node3D).global_position.y + WorldScript.height_at(p)
+	if absf(p.y - y) > 0.005:
+		root.global_position = Vector3(p.x, y, p.z)
+
+
 ## Jedes Bild: speed = Tempo (m/s). Ab 4 m/s läuft die Laufanimation schneller statt die Füße rutschen zu lassen.
 func update(speed: float) -> void:
+	_wade()
 	tree.set("parameters/loco/blend_position", minf(speed, 4.0))
 	tree.set("parameters/loco_speed/scale", maxf(speed / 4.0, 1.0))
 	tree.set("parameters/shot/filter_enabled", speed > 0.5)   # beim Laufen schlägt nur der Oberkörper
@@ -444,6 +455,7 @@ static func _enemy_animations() -> AnimationLibrary:
 
 ## Jedes Bild (vom Gegner): speed = Tempo, full = sein normales Tempo, seen = sieht man ihn gerade?
 func enemy_update(delta: float, speed: float, full: float, seen: bool) -> void:
+	_wade()
 	if _act_left > 0.0:
 		_act_left -= delta
 		if _act_left <= 0.0:

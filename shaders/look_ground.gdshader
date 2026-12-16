@@ -22,11 +22,20 @@ uniform float wall_half = 0.0;    // halbe Dicke der Klippe (Schotter beginnt an
 uniform vec2 worn_pos;            // abgetretene Erde um diese Stelle …
 uniform float worn_r = 0.0;       // … in diesem Halbmesser (0 = keine)
 uniform float out_dim = 1.0;      // draußen: so hell wie drinnen (1) oder dunkler
+// 16.12. (Max: Spielfeld zu flach): Höhenkarte (world.gd _make_height, 0 eben … 1 Bachsohle) senkt den Boden ab;
+uniform sampler2D height_tex : filter_linear, repeat_disable;
+uniform vec4 height_rect;         // x0, z0, Breite, Tiefe in m
+uniform float bed_depth = 0.55;
 
 varying vec3 wpos;
 
+float bed(vec2 p) {
+	return texture(height_tex, (p - height_rect.xy) / height_rect.zw).r;
+}
+
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX.y -= bed(wpos.xz) * bed_depth;
 }
 
 void fragment() {
@@ -56,7 +65,17 @@ void fragment() {
 	float d = abs(p.y - wall_z) - wall_half;
 	float base = 1.0 - smoothstep(0.0, 3.5, d + (n - 0.5) * 2.5);
 	c = mix(c, wall_dirt * (0.7 + n * 0.6), base * 0.8);
-	vec2 nn = mix(ng, ne, worn) * nrm_depth * (1.0 - base * 0.8);
+	// Bachbett: Böschung aus nasser Erde, zum Wasser hin dunkler; Licht aus der echten Neigung
+	float bk = bed(p);
+	float e0 = 0.4;
+	float hx = (bed(p + vec2(e0, 0.0)) - bed(p - vec2(e0, 0.0))) * bed_depth / (2.0 * e0);
+	float hz = (bed(p + vec2(0.0, e0)) - bed(p - vec2(0.0, e0))) * bed_depth / (2.0 * e0);
+	vec3 wet = e * vec3(0.55, 0.5, 0.45);
+	c = mix(c, wet * (0.6 + 0.4 * n), smoothstep(0.05, 0.5, bk));
+	c *= 1.0 - smoothstep(0.6, 1.0, bk) * 0.5;
+	vec3 wn = normalize(vec3(-hx, 1.0, -hz));
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	vec2 nn = mix(ng, ne, max(worn, step(0.05, bk))) * nrm_depth * (1.0 - base * 0.8);
 	NORMAL_MAP = vec3(nn * 0.5 + 0.5, 1.0);
 	ALBEDO = c;
 	ROUGHNESS = 1.0;

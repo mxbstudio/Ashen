@@ -48,13 +48,13 @@ static func merge(root: Node3D, skip: Array = []) -> void:
 ## Die Ecken aller Kacheln liegen auf einem gemeinsamen Raster mit bitgleichen Werten (15.12., Max: Bild flackerte
 ## diagonal): mit je eigener Verschiebung je Kachel rundet die Grafikkarte die Kanten verschieden, und durch die
 ## haarfeinen Spalten blitzte der Hintergrund als schräge Linie (Kachelkante in der Iso-Sicht).
-static func tiled_plane(parent: Node3D, size: Vector2, center: Vector3, mat: Material, tile := 16.0) -> void:
+static func tiled_plane(parent: Node3D, size: Vector2, center: Vector3, mat: Material, tile := 16.0, sub := 5.0) -> void:
 	var n := Vector2i((size / tile).ceil())
 	var step := size / Vector2(n)
 	var pm := PlaneMesh.new()
 	pm.size = step
-	pm.subdivide_width = maxi(int(step.x / 5.0), 0)
-	pm.subdivide_depth = maxi(int(step.y / 5.0), 0)
+	pm.subdivide_width = maxi(int(step.x / sub), 0)
+	pm.subdivide_depth = maxi(int(step.y / sub), 0)
 	var src := pm.get_mesh_arrays()
 	var cells := Vector2(n * Vector2i(pm.subdivide_width + 1, pm.subdivide_depth + 1))   # Rasterfelder über alles
 	var lo := Vector2(center.x, center.z) - size / 2.0
