@@ -7,7 +7,7 @@ dafür im 0,5-m-Raster (`MeshMerge.tiled_plane` sub); Ufersteine (MultiMesh je 1
 **waten** im Bach (`Figur._wade`, `World.height_at`). **Wege ausgetreten**: Kante neigt sich zur Mitte, dunkler Saum innen,
 kleiner Wall außen (`paths.gdshader` sink); Rauschen dort aus der Rausch-Textur statt sin() (Flacker-Gefahr am Handy).
 Verworfen: Boden-Buckel nur aus Licht (wirkt fleckig). Lücken: Pfeile/Beute im Bachbett schweben etwas; Handy-FPS ungetestet.
-Nächster Teil: 3D-Streu (Steine, Wurzeln, Büschel, Knochen) auf Flächen ohne Bau – erst Bilder.
+3D-Streu (Steine, Büschel, Äste, Knochen) getestet – im dunklen Look kaum sichtbar, Max: weglassen.
 
 **Weiche Lichtränder (16.12.)** (Max: „Kupferstreifen brauchen einen ganz langen Fade-out, genau wie jedes Licht und der
 Sichtkreis“; Vorschlag look/licht_weich/vorschlag.jpg, Max: „Ja, so bauen“). Jedes Licht (Feuer, Fackel, Laterne, Fenster,
