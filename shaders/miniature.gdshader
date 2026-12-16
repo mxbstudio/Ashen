@@ -21,7 +21,9 @@ uniform float contrast = 1.1;
 // Schwarz (S-Kurve), Ecken dunkler, feine Körnung. 0 = Bild wie vorher.
 uniform float grade = 1.0;
 uniform float grain = 1.0;
-uniform float ash_world = 1.0;   // 15.12. (Max) Aschewelt: matte Farben werden grau, nur Glut, Blut und Magie bleiben farbig
+uniform float ash_world = 1.0;
+// 16.12. (Max) Wahnsinn kippt das Bild ins Negativ, verschmiert und doppelt – auch am Tag (0 … 1)
+uniform float madness = 0.0;   // 15.12. (Max) Aschewelt: matte Farben werden grau, nur Glut, Blut und Magie bleiben farbig
 
 // 15.12. (Max: diagonaler Flacker-Streifen am Handy): Zufall ohne sin() – sin() großer Zahlen (Bildpunkt × 311) rechnen
 // Handy-Grafikchips ungenau, dann wird die Körnung entlang schräger Linien gleich und flackert als Streifen.
@@ -79,6 +81,25 @@ void fragment() {
 	col *= mix(vec3(1.0), mix(vec3(0.78, 0.86, 1.04), vec3(1.07, 0.98, 0.86), lit), grade);   // kalt … warm
 	col = clamp(col, 0.0, 1.0);
 	col = mix(col, col * col * (3.0 - 2.0 * col), 0.3 * grade);   // S-Kurve: Schwarz tiefer, Licht kräftiger
+	float mk = smoothstep(0.2, 1.0, madness);
+	if (mk > 0.0) {
+		vec3 src = texture(screen_tex, uv).rgb;
+		float purple = smoothstep(0.15, 0.35, src.b - src.g) * smoothstep(0.1, 0.3, src.r - src.g);   // lila Umrisse
+		// Schlieren vom Helden weg und ein treibendes Doppelbild (wie mit dem Ring am Finger)
+		vec2 dir = normalize(d + vec2(0.0001)) * px * 18.0 * mk;
+		float wob = vnoise(d * 5.0 + TIME * 0.6);
+		vec3 smear = vec3(0.0);
+		for (int i = 1; i <= 4; i++) {
+			smear += texture(screen_tex, uv - dir * float(i) * (0.6 + wob)).rgb;
+		}
+		vec3 ghost = texture(screen_tex, uv + vec2(sin(TIME * 0.9), cos(TIME * 0.7)) * px * 9.0 * mk).rgb;
+		vec3 c = mix(col, smear * 0.25, 0.5 * mk) * (1.0 - 0.3 * mk) + ghost * 0.3 * mk;
+		// Negativ: kriecht vom Bildrand zur Mitte (halbes Mischen wäre grauer Brei), die Grenze wabert
+		float edge = length(d * vec2(1.0, 0.8)) + (vnoise(d * 7.0 + TIME * 0.3) - 0.5) * 0.12;
+		float k = smoothstep(-0.04, 0.04, edge - mix(0.75, -0.1, mk));
+		c = mix(c, vec3(1.0) - c, k);
+		col = mix(col, c, 1.0 - purple * 0.8);   // lila Umrisse bleiben lila
+	}
 	float vig = smoothstep(0.45, 0.95, length(d * vec2(1.0, 1.25)));
 	col *= 1.0 - vig * 0.4 * grade;
 	col += (hash(FRAGCOORD.xy + fract(TIME * 7.3) * 113.0) - 0.5) * 0.045 * grain * grade;

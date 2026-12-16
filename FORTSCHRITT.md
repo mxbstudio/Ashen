@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Wahnsinns-Sicht (16.12.)** (Max: „je höher der Wahnsinn, desto klarer sieht man im Dunkeln … lila Linien“; dann
+„Negativbild … wie in Herr der Ringe mit dem Ring“). **Lila Umrisse** (#434): `darkness.gdshader` sucht Tiefensprünge
+(4 Nachbarn) an allem, was über dem Boden steht (auch Bäume, Basalt), nur im Dunkeln, ab Wahnsinn ~20 zart, ab 75 kräftig.
+**Negativ** (auch am Tag): `miniature.gdshader` – Schlieren vom Helden weg + Doppelbild, das Negativ kriecht vom Rand zur
+Mitte, bei 100 ganz; lila Linien bleiben lila. Probebilder im Projektordner look/wahnsinn/. Lücken: Handy-FPS ungetestet
+(6 Bildabfragen ab Wahnsinn 20); nachts bei 100 ist die Dunkelheit weg (weiß); Trugbilder/Angreifen im Dunkeln offen.
+
 **Spielfeld plastischer (16.12.)** (Max: Boden, Weg und Fluss „sehr zweidimensional“; Wahl „Bach + Weg, dann 3D-Streu“).
 **Bachbett** 0,8 m tief (`World.BED_DEPTH`): Höhenkarte `World._make_height` (0,5 m je Bildpunkt, bisher nur der Bach),
 `look_ground.gdshader` senkt den Boden ab und rechnet das Licht aus der Neigung, Böschung aus nasser Erde; Bodenkacheln
