@@ -674,6 +674,8 @@ func transport_requests() -> Array:
 	var reqs := []
 	var fire_low := wood_seconds_left() < 180.0
 	var food_low := food < residents.size() * 2.0
+	# 16.12. (Max: nichts soll lange herumliegen): kurz vor Feierabend bringen die Arbeiter auch halbe Ladungen weg
+	var tidy := phase_left() < Config.carry_tidy_seconds
 	# was die Baustellen nehmen dürfen (ohne das, was Träger gerade schon am Lagerplatz abholen wollen)
 	var budget := {"holz": 0.0 if fire_low else float(spendable("wood")) - _pending_pickup("holz")}
 	# Nachbarn beliefern sich direkt (Wunsch Max): liegt ein Abnehmer nah genug, geht die Ware gleich dorthin
@@ -719,8 +721,8 @@ func transport_requests() -> Array:
 				prio += 3.0
 			elif Goods.is_food(g) and food_low:
 				prio += 2.0
-			# normalerweise erst eine volle Ladung abwarten (oder bis das Gebäude stillsteht)
-			if not urgent and n < carry_load(b) and (not b.resting and b.output.get(g, 0.0) < b.output_cap()):
+			# normalerweise erst eine volle Ladung abwarten (oder bis das Gebäude stillsteht, voll ist oder Feierabend naht)
+			if not (urgent or tidy) and n < carry_load(b) and (not b.resting and b.output.get(g, 0.0) < b.output_cap()):
 				continue
 			reqs.append({"from": b, "to": dst, "good": g, "n": int(minf(n, carry_load(b))), "prio": prio})
 		for ig in b.input_goods():

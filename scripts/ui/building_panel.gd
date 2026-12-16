@@ -141,7 +141,7 @@ func _state() -> Array:
 
 # --- Abholen ---------------------------------------------------------------------------------------------------
 
-## Was am Gebäude aufs Abholen wartet – Knopf „Abholen“ packt es in die Trage des Helden; am Feuer lädt er es ins
+## Was am Gebäude bereitliegt – Knopf „Abholen“ packt es in die Trage des Helden; am Feuer lädt er es ins
 ## Lager ab (Wunsch Max).
 func _waiting() -> void:
 	var parts := []
@@ -153,7 +153,7 @@ func _waiting() -> void:
 	var room: int = Config.carry_capacity - player.carry_total()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	var l := _text("Wartet aufs Abholen: %s\nTrage %d/%d" % [", ".join(parts), player.carry_total(), Config.carry_capacity],
+	var l := _text("Liegt bereit: %s\nTrage %d/%d" % [", ".join(parts), player.carry_total(), Config.carry_capacity],
 			20, Color(1, 0.9, 0.6))
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
@@ -169,7 +169,8 @@ func _waiting() -> void:
 		_rebuild())
 	row.add_child(btn)
 	_box.add_child(row)
-	_box.add_child(_text("Der Held trägt es in der Trage zum Feuer oder Vorratslager und lädt es dort ab.", 17, Color(1, 1, 1, 0.5)))
+	_box.add_child(_text("Die Arbeiter bringen es ins Lager, sobald eine volle Ladung da ist (spätestens zum Feierabend). "
+			+ "Abholen: der Held nimmt es gleich mit (abladen am Feuer oder Vorratslager).", 17, Color(1, 1, 1, 0.5)))
 
 
 ## 16.12. (Max): Vorratslager – Trage abladen und Waren aus dem Lager holen.

@@ -24,6 +24,11 @@ Holz. Neu dadurch: Steinbruch vor allen Stein-Gebäuden, Zimmerei vor Kloster/Fe
 **Hast abgeschwächt (16.12.)** (Max: „viel zu stark … dmg-reduktion von 50%“): ein Angriff mit Hast macht nur noch halben
 Schaden (`Config.haste_damage` 0,5, `combat.gd`), sofortiges Auslösen bleibt. Segen mit Hast unverändert.
 
+**Arbeiter räumen ab (16.12.)** (Max: nichts soll lange herumliegen, aber auch nicht für jedes Stück gelaufen werden).
+Arbeiter tragen ihre Ware wie bisher los, sobald eine volle Ladung bereitliegt (Karren: mehr) oder das Gebäude voll ist
+bzw. stillsteht; neu: in den letzten `Config.carry_tidy_seconds` (25 s) der Arbeitszeit auch halbe Ladungen, damit über
+Nacht nichts liegt. Gebäude-Menü: „Liegt bereit“ statt „Wartet aufs Abholen“, Abholen-Knopf für den Held bleibt.
+
 **Namen, Waren-Symbole, Vorratslager (16.12.)** (Max). Gebäudenamen stehen wieder gerade (zur Kamera), aber mitten auf
 der vorderen Dachfläche (`building._roof_spot`). **Waren-Symbole** je Ware (`assets/ui/waren/<id>.svg`, game-icons.net,
 CC BY 3.0 – Hinweis in `LIZENZ.txt`, eingefärbt nach `Goods`-Farbe): vor jedem Gebäude zeigen Symbol + Anzahl, was

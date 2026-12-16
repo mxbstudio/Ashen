@@ -27,7 +27,7 @@ var keep := 0                      # Stall: Tiere halten bis (0 = so viele, wie 
 var _limit_hit := false            # ruht, weil die Grenze erreicht ist
 # --- Waren (Etappe 3 der Mauer): Was hergestellt wird, liegt erst am Gebäude, bis ein Träger es zum Lagerplatz bringt.
 # Was ein Gebäude verbraucht (Werkstatt: Holz), muss ein Träger vom Lagerplatz herbringen.
-var output := {}                   # Gut -> Menge, wartet aufs Abholen
+var output := {}                   # Gut -> Menge, liegt bereit (Arbeiter tragen es ins Lager)
 var input := {}                    # Gut -> Menge, vorrätig zum Verarbeiten
 var reserved := {}                 # Gut -> Menge, die ein Träger schon abholen will
 var incoming := {}                 # Gut -> Menge, die gerade hergebracht wird
@@ -773,7 +773,7 @@ func rest_reason() -> String:
 		"kitchen": return "kein Getreide" if get_parent().amount("getreide") < 1.0 else "Nahrungslager voll"
 		"woodcutter": return "Holzlager voll"
 		"gatherer": return "Nahrungslager voll"
-		"farm": return "Getreide wartet aufs Abholen" if _ripe_cells() > 0 else "Getreide wächst"
+		"farm": return "Getreide liegt bereit" if _ripe_cells() > 0 else "Getreide wächst"
 		"cattle", "pigsty", "henhouse", "sheepfold": return "keine Tiere"
 	if is_crafter():
 		return _rest_why
