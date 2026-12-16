@@ -13,76 +13,76 @@ const SoundPanel := preload("res://scripts/ui/sound_panel.gd")
 ## Einträge mit nur einem Text sind Überschriften.
 const ENTRIES := [
 	# 28. Chat (Wunsch Max): auf die wichtigsten ~40 Werte gekürzt – alle übrigen stehen weiter in config.gd.
-	["Ansicht & Technik"],
-	["Düstere Farben (Farbe nur im Licht)", "look_grade", 0, 1.5, 0.05, "0 = Bild wie vorher"],
-	["Filmkörnung", "look_grain", 0, 2, 0.1, "nur mit düsteren Farben"],
-	["Wucht (Kamerastoß, Trefferstopp)", "impact", 0, 2, 0.1, "0 = aus, 1 = normal"],
-	["Kamera-Breite m (Zoom)", "camera_width", 8, 32, 1, "auch: zwei Finger, +/− oder Mausrad"],
-	["Mauer vor dem Helden: Deckkraft", "wall_fade_alpha", 0.05, 1, 0.05, "1 = nie durchsichtig (vorher 0,18)"],
-	["Lesbar an (1) / aus (0)", "readable", 0, 1, 1, "39. Chat: kaum Unschärfe, mehr Grundlicht, ruhiger Boden, Randlicht"],
-	["Randlicht an Figuren", "readable_rim", 0, 1.5, 0.05, "nur mit „Lesbar“"],
-	["Helligkeit", "brightness", 0, 1, 0.05, "0 = so dunkel wie bis #266, 1 = keine Dunkelheit"],
-	["Angreifer sichtbar s", "attacker_reveal", 0, 6, 0.5, "nach einem Treffer am Helden, auch hinten/im Dunkeln"],
-	["Schatten an (1) / aus (0)", "shadows", 0, 1, 1, "Bäume, Felsen, Gebäude"],
-	["Grafik: Auflösung 3D", "render_scale", 0.3, 1.0, 0.05, "weniger = mehr FPS, Bedienung bleibt scharf"],
-	["Aschewelt (matte Farben grau)", "look_ashworld", 0, 1, 0.1, "0 = aus, Glut und Feuerschein bleiben farbig"],
-	["Kupferstich am Lichtrand", "look_engrave", 0, 1, 0.1, "0 = aus"],
-	["Lichtränder weich", "light_fade", 0, 1.5, 0.1, "Licht, Sichtkreis, Kupferstich laufen lang aus; 0 = kurz wie bis #423"],
-	["Grafik: Auflösung automatisch", "render_auto", 0, 1, 1, "1 = bei wenig FPS kurz gröber zeichnen"],
-	["Grafik: Lichtkarte m je Punkt", "light_map_m", 0.05, 0.5, 0.05, "mehr = mehr FPS, weichere Schatten"],
-	["Bedienung am PC: Größe", "ui_scale_pc", 0.4, 1.2, 0.1, "Handy: immer 1"],
-	["Lautstärke dB", "sfx", -30, 6, 2, ""],
-	["Held"],
-	["Laufgeschwindigkeit", "player_speed", 3.0, 10.0, 0.5, ""],
-	["Sichelhieb-Schaden", "sickle_damage", 4, 40, 1, ""],
-	["Lichtpfeil-Schaden", "bow_damage", 3, 30, 1, ""],
-	["Laterne: Brenndauer s", "lantern_burn_time", 60, 480, 20, ""],
-	["Start & Vorräte"],
-	["Bewohner am Start", "residents_start", 1, 12, 1, "ab Neustart"],
-	["Holz am Start", "fire_wood_start", 5, 60, 5, "ab Neustart"],
-	["Holz-Reserve fürs Feuer", "fire_wood_reserve", 0, 30, 1, "darunter nimmt niemand Holz (vorher 5)"],
-	["Getreide am Start", "food_start", 5, 300, 5, "ab Neustart"],
-	["Feuer: Sekunden pro Holz", "fire_seconds_per_wood", 5, 60, 5, ""],
-	["Nahrung: Sekunden pro Bewohner", "food_seconds_per_person", 60, 600, 30, ""],
-	["Bauen: Arbeit pro Baustelle (s)", "build_seconds", 10, 180, 5, ""],
-	["Bewohner"],
-	["Neuer Bewohner alle … s", "survivor_interval", 60, 900, 30, ""],
-	["Energie: s Arbeit bis leer", "energy_awake_seconds", 60, 900, 15, ""],
-	["Stimmung: Tempo pro s", "mood_rate", 0.02, 1.0, 0.02, ""],
-	["Können: schneller je Stufe", "skill_bonus", 0, 0.5, 0.05, ""],
-	["Bewohner: Leben", "resident_hp", 5, 100, 5, ""],
-	["Waren"],
-	["Farm: Wachsen bis reif (s)", "field_grow_seconds", 60, 1800, 60, ""],
-	["Farm: Getreide je Rasterfeld", "field_yield", 1, 8, 1, ""],
-	["Bäckerei: s je Backgang", "bakery_seconds", 5, 120, 5, ""],
-	["Bäckerei mit Mühle: s je Backgang", "mill_bake_seconds", 5, 120, 5, ""],
-	["Milch je Kuh und Tag", "milk_per_cow", 0, 10, 0.5, ""],
-	["Eier je Huhn und Tag", "eggs_per_hen", 0, 2, 0.1, ""],
-	["Wolle je Schaf und Tag", "wool_per_sheep", 0, 4, 0.5, ""],
-	["Stall schlachtet: s je Tier", "butcher_seconds", 10, 240, 10, ""],
-	["Verderben je Tag (Fleisch, Milch, Fisch)", "spoil_per_day", 0, 0.5, 0.02, "Anteil"],
-	["Abwechslung: Energie je Stufe", "diet_energy", 0, 10, 1, ""],
-	["Belagerung"],
-	["Erste Belagerung in Nacht", "siege_first_night", 1, 20, 1, ""],
-	["Angreifer pro Belagerung", "siege_size", 4, 50, 2, ""],
-	["Anstieg je Belagerung", "siege_growth", 0, 20, 1, ""],
-	["Gegner stärker je Tag (+)", "enemy_power_per_day", 0.0, 0.3, 0.01, "0,08 = +8 %"],
-	["Max. Gegner gleichzeitig", "max_enemies", 4, 30, 2, "Leistung!"],
-	["Torleben", "gate_health", 50, 600, 25, "ab der nächsten Reparatur"],
-	["Nächte bis zum Sieg", "nights_to_win", 2, 60, 1, ""],
-	["Boss alle … Nächte", "boss_night_every", 0, 25, 1, "0 = keine"],
-	["Ascheregen: Chance je Tag", "rain_chance", 0, 1, 0.05, "ab Tag 3, nicht Boss-Nächte"],
-	["Ascheregen: mehr Angreifer", "rain_more", 0, 1, 0.05, "0,3 = +30 %"],
-	["Aschefänger: s je Leerung", "ashcatch_seconds", 10, 120, 5, ""],
-	["Erbe: Asche je Nacht", "erbe_per_night", 0, 20, 1, ""],
-	["Nacht-Boss: Leben", "siege_boss_hp", 200, 5000, 100, "erster Boss"],
-	["Kleiner Boss: Leben", "miniboss_hp", 100, 2000, 50, "erster"],
-	["Rottenführer: Beute-Chance", "loot_mini_chance", 0, 1, 0.05, "Rune oder Talisman"],
-	["Nacht-Boss: Beute-Chance", "loot_boss_chance", 0, 1, 0.05, "Rune oder Talisman"],
-	["Sicht"],
-	["Dunkelheit nachts", "darkness_night", 0, 1, 0.02, "1 = schwarz"],
-	["Im Dunkeln ganz sichtbar bis m", "sight_near", 0, 10, 0.5, ""],
-	["Tag: Sichtfeld hell", "day_glow", 0, 1.5, 0.1, "1 = wie Morgengrauen, 0 = aus"],
+	["View & Tech"],
+	["Grim colors (color only in light)", "look_grade", 0, 1.5, 0.05, "0 = image as before"],
+	["Film grain", "look_grain", 0, 2, 0.1, "only with grim colors"],
+	["Impact (camera shake, hit stop)", "impact", 0, 2, 0.1, "0 = off, 1 = normal"],
+	["Camera width m (zoom)", "camera_width", 8, 32, 1, "also: two fingers, +/− or mouse wheel"],
+	["Wall in front of the hero: opacity", "wall_fade_alpha", 0.05, 1, 0.05, "1 = never see-through (previously 0.18)"],
+	["Readable on (1) / off (0)", "readable", 0, 1, 1, "little blur, more base light, calmer ground, rim light"],
+	["Rim light on figures", "readable_rim", 0, 1.5, 0.05, "only with “Readable”"],
+	["Brightness", "brightness", 0, 1, 0.05, "0 = as dark as up to #266, 1 = no darkness"],
+	["Attackers visible s", "attacker_reveal", 0, 6, 0.5, "after a hit on the hero, also behind/in the dark"],
+	["Shadows on (1) / off (0)", "shadows", 0, 1, 1, "Trees, rocks, buildings"],
+	["Graphics: 3D resolution", "render_scale", 0.3, 1.0, 0.05, "less = more FPS, controls stay sharp"],
+	["Ash world (dull colors grey)", "look_ashworld", 0, 1, 0.1, "0 = off, embers and firelight stay colored"],
+	["Engraving at the light's edge", "look_engrave", 0, 1, 0.1, "0 = off"],
+	["Soft light edges", "light_fade", 0, 1.5, 0.1, "Light, sight circle, engraving fade out long; 0 = short like up to #423"],
+	["Graphics: automatic resolution", "render_auto", 0, 1, 1, "1 = draw coarser briefly at low FPS"],
+	["Graphics: light map m per point", "light_map_m", 0.05, 0.5, 0.05, "more = more FPS, softer shadows"],
+	["PC controls: size", "ui_scale_pc", 0.4, 1.2, 0.1, "Phone: always 1"],
+	["Volume dB", "sfx", -30, 6, 2, ""],
+	["Hero"],
+	["Move speed", "player_speed", 3.0, 10.0, 0.5, ""],
+	["Reaping Strike damage", "sickle_damage", 4, 40, 1, ""],
+	["Light Arrow damage", "bow_damage", 3, 30, 1, ""],
+	["Lantern: burn time s", "lantern_burn_time", 60, 480, 20, ""],
+	["Start & Supplies"],
+	["Residents at start", "residents_start", 1, 12, 1, "after restart"],
+	["Wood at start", "fire_wood_start", 5, 60, 5, "after restart"],
+	["Wood reserve for the fire", "fire_wood_reserve", 0, 30, 1, "below this, nobody takes wood (previously 5)"],
+	["Grain at start", "food_start", 5, 300, 5, "after restart"],
+	["Fire: seconds per wood", "fire_seconds_per_wood", 5, 60, 5, ""],
+	["Food: seconds per resident", "food_seconds_per_person", 60, 600, 30, ""],
+	["Building: work per site (s)", "build_seconds", 10, 180, 5, ""],
+	["Residents"],
+	["New resident every … s", "survivor_interval", 60, 900, 30, ""],
+	["Energy: s of work until empty", "energy_awake_seconds", 60, 900, 15, ""],
+	["Mood: rate per s", "mood_rate", 0.02, 1.0, 0.02, ""],
+	["Skill: faster per level", "skill_bonus", 0, 0.5, 0.05, ""],
+	["Residents: health", "resident_hp", 5, 100, 5, ""],
+	["Goods"],
+	["Farm: growth until ripe (s)", "field_grow_seconds", 60, 1800, 60, ""],
+	["Farm: grain per grid field", "field_yield", 1, 8, 1, ""],
+	["Bakery: s per bake", "bakery_seconds", 5, 120, 5, ""],
+	["Bakery with mill: s per bake", "mill_bake_seconds", 5, 120, 5, ""],
+	["Milk per cow per day", "milk_per_cow", 0, 10, 0.5, ""],
+	["Eggs per hen per day", "eggs_per_hen", 0, 2, 0.1, ""],
+	["Wool per sheep per day", "wool_per_sheep", 0, 4, 0.5, ""],
+	["Stall slaughters: s per animal", "butcher_seconds", 10, 240, 10, ""],
+	["Spoilage per day (meat, milk, fish)", "spoil_per_day", 0, 0.5, 0.02, "share"],
+	["Variety: energy per level", "diet_energy", 0, 10, 1, ""],
+	["Siege"],
+	["First siege on night", "siege_first_night", 1, 20, 1, ""],
+	["Attackers per siege", "siege_size", 4, 50, 2, ""],
+	["Increase per siege", "siege_growth", 0, 20, 1, ""],
+	["Enemies stronger per day (+)", "enemy_power_per_day", 0.0, 0.3, 0.01, "0,08 = +8 %"],
+	["Max enemies at once", "max_enemies", 4, 30, 2, "Performance!"],
+	["Gate health", "gate_health", 50, 600, 25, "from the next repair"],
+	["Nights until victory", "nights_to_win", 2, 60, 1, ""],
+	["Boss every … nights", "boss_night_every", 0, 25, 1, "0 = none"],
+	["Ash rain: chance per day", "rain_chance", 0, 1, 0.05, "from day 3, not on boss nights"],
+	["Ash rain: more attackers", "rain_more", 0, 1, 0.05, "0,3 = +30 %"],
+	["Ashcatcher: s per emptying", "ashcatch_seconds", 10, 120, 5, ""],
+	["Legacy: ash per night", "erbe_per_night", 0, 20, 1, ""],
+	["Night boss: health", "siege_boss_hp", 200, 5000, 100, "first boss"],
+	["Small boss: health", "miniboss_hp", 100, 2000, 50, "first"],
+	["Pack Leader: loot chance", "loot_mini_chance", 0, 1, 0.05, "rune or talisman"],
+	["Night boss: loot chance", "loot_boss_chance", 0, 1, 0.05, "rune or talisman"],
+	["Sight"],
+	["Darkness at night", "darkness_night", 0, 1, 0.02, "1 = black"],
+	["Fully visible in the dark up to m", "sight_near", 0, 10, 0.5, ""],
+	["Day: bright field of view", "day_glow", 0, 1.5, 0.1, "1 = like Daybreak, 0 = off"],
 ]
 
 var _box: VBoxContainer
@@ -115,8 +115,8 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 10)
 	scroll.add_child(_box)
-	_box.add_child(UiStyle.label("Werte einstellen", 40, Color(1, 0.8, 0.45)))
-	_box.add_child(UiStyle.label("Mit − / + ändern, dann „Weiter“ und ausprobieren.", 22, Color(1, 1, 1, 0.6)))
+	_box.add_child(UiStyle.label("Adjust Values", 40, Color(1, 0.8, 0.45)))
+	_box.add_child(UiStyle.label("Change with − / +, then “Next” and try it out.", 22, Color(1, 1, 1, 0.6)))
 	for e in ENTRIES:
 		if e.size() == 1:
 			var h := UiStyle.label(e[0], 30, Color(1, 0.75, 0.4))
@@ -124,17 +124,17 @@ func _ready() -> void:
 			_box.add_child(h)
 		else:
 			_box.add_child(_row(e))
-	var show := UiStyle.button("Änderungen anzeigen / kopieren", Color(0.5, 0.7, 1.0), 24, Vector2(0, 80))
+	var show := UiStyle.button("Show / copy changes", Color(0.5, 0.7, 1.0), 24, Vector2(0, 80))
 	show.pressed.connect(_show_changes)
 	_box.add_child(show)
 	_changes_label = UiStyle.label("", 22, Color(0.8, 0.9, 1.0))
 	_box.add_child(_changes_label)
-	var reset := UiStyle.button("Alles auf Standard", Color(0.7, 0.7, 0.7), 24, Vector2(0, 80))
+	var reset := UiStyle.button("Reset all to default", Color(0.7, 0.7, 0.7), 24, Vector2(0, 80))
 	reset.pressed.connect(_reset_all)
 	_box.add_child(reset)
 	UiStyle.pass_touch(_box)
 	# fester "Weiter"-Knopf unten
-	var done := UiStyle.button("Weiter", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
+	var done := UiStyle.button("Next", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
 	done.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	done.offset_left = 24
 	done.offset_right = -24
@@ -144,7 +144,7 @@ func _ready() -> void:
 	done.pressed.connect(close)
 	add_child(done)
 	# kleiner Knopf oben rechts zum Öffnen (über der Rohstoff-Leiste, dreizehnter Chat)
-	_menu_button = UiStyle.button("Werte", Color(0.7, 0.7, 0.8), 15, Vector2(76, 28))
+	_menu_button = UiStyle.button("Values", Color(0.7, 0.7, 0.8), 15, Vector2(76, 28))
 	_menu_button.add_to_group("touch_blockers")
 	_menu_button.pressed.connect(open)
 	add_sibling.call_deferred(_menu_button)
@@ -154,7 +154,7 @@ func _ready() -> void:
 	sounds.name = "Sounds"
 	sounds.touch_controls = touch_controls
 	add_sibling.call_deferred(sounds)
-	_save_button = UiStyle.button("Speichern", Color(0.6, 0.85, 1.0), 15, Vector2(76, 28))
+	_save_button = UiStyle.button("Save", Color(0.6, 0.85, 1.0), 15, Vector2(76, 28))
 	_save_button.add_to_group("touch_blockers")
 	_save_button.pressed.connect(func(): get_tree().call_group("save", "manual_save"))
 	add_sibling.call_deferred(_save_button)
@@ -249,11 +249,11 @@ func _show_changes() -> void:
 		var orig: float = -6.0 if e[1] == "sfx" else float(Config.original(e[1]))
 		if not is_equal_approx(now, orig):
 			lines.append("%s: %s → %s" % [e[0], _fmt(orig), _fmt(now)])
-	var text := "Keine Änderungen." if lines.is_empty() else "\n".join(lines)
+	var text := "No changes." if lines.is_empty() else "\n".join(lines)
 	_changes_label.text = text.replace("→", "->")
-	DisplayServer.clipboard_set("Aschen Werte:\n" + text)
+	DisplayServer.clipboard_set("Ashen values:\n" + text)
 	if not lines.is_empty():
-		_changes_label.text += "\n(in die Zwischenablage kopiert)"
+		_changes_label.text += "\n(copied to clipboard)"
 
 
 func _reset_all() -> void:
@@ -266,5 +266,5 @@ func _reset_all() -> void:
 			Config.set(e[1], Config.original(e[1]))
 			Config.keep_as_default(e[1])
 		_value_labels[e[1]].text = _fmt(_read_value(e[1]))
-	_changes_label.text = "Auf Standard zurückgesetzt."
+	_changes_label.text = "Reset to default."
 	Config.save_settings()

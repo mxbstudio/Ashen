@@ -6,33 +6,33 @@ class_name GearData
 extends RefCounted
 
 const SLOTS := ["kopf", "torso", "waffe", "handschuhe", "beine", "schuhe"]
-const SLOT_NAMES := {"kopf": "Kopf", "torso": "Torso", "waffe": "Waffe", "handschuhe": "Handschuhe",
-		"beine": "Beine", "schuhe": "Schuhe"}
+const SLOT_NAMES := {"kopf": "Kopf", "torso": "Torso", "waffe": "Weapon", "handschuhe": "Gloves",
+		"beine": "Legs", "schuhe": "Boots"}
 ## Je Platz: Name des Teils, Werkstatt, Zutaten, Wirkung (hp = Leben, dmg = Schaden-Anteil, haste = Angriffszeit-Anteil,
 ## speed = Laufgeschwindigkeit-Anteil). Die Zahlen stehen in config.gd (gear_…), damit sie im Werte-Menü einstellbar sind.
 const DEFS := {
-	"kopf": {"name": "Helm", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 1}, "effect": "hp"},
-	"torso": {"name": "Kettenhemd", "shop": "smithy", "in": {"eisen": 4, "holzkohle": 1, "stoff": 2}, "effect": "hp"},
-	"waffe": {"name": "Schwert", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 2, "leder": 1}, "effect": "dmg"},
-	"handschuhe": {"name": "Lederhandschuhe", "shop": "smithy", "in": {"leder": 2, "stoff": 1}, "effect": "haste"},
-	"beine": {"name": "Beinschienen", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 1, "leder": 1}, "effect": "hp"},
-	"schuhe": {"name": "Lederstiefel", "shop": "smithy", "in": {"leder": 3}, "effect": "speed"},
+	"kopf": {"name": "Helmet", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 1}, "effect": "hp"},
+	"torso": {"name": "Chainmail", "shop": "smithy", "in": {"eisen": 4, "holzkohle": 1, "stoff": 2}, "effect": "hp"},
+	"waffe": {"name": "Sword", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 2, "leder": 1}, "effect": "dmg"},
+	"handschuhe": {"name": "Leather Gloves", "shop": "smithy", "in": {"leder": 2, "stoff": 1}, "effect": "haste"},
+	"beine": {"name": "Greaves", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 1, "leder": 1}, "effect": "hp"},
+	"schuhe": {"name": "Leather Boots", "shop": "smithy", "in": {"leder": 3}, "effect": "speed"},
 }
-const SHOP_NAMES := {"smithy": "Schmiede", "tannery": "Gerberei"}   # 23. Chat: alles kommt aus der Schmiede (Werkstatt ab Stufe 2)
+const SHOP_NAMES := {"smithy": "Smithy", "tannery": "Tannery"}   # 23. Chat: alles kommt aus der Schmiede (Werkstatt ab Stufe 2)
 ## Ausrüstung für Patrouillen und Wachen (Wunsch Max, 15. Chat): Ware im Lager, bestellt im Menü „Talente →
 ## Ausrüstung & Runen“. Patrouillen nehmen sich, was da ist; Wachen am Tor, was übrig ist.
 const WATCH := {
-	"wachhelm": {"name": "Wachhelm", "shop": "smithy", "in": {"eisen": 2, "holzkohle": 1}},
-	"schild": {"name": "Schild", "shop": "smithy", "in": {"bretter": 3, "eisen": 1}},
-	"lederwams": {"name": "Lederwams", "shop": "smithy", "in": {"leder": 2}},
+	"wachhelm": {"name": "Watch Helm", "shop": "smithy", "in": {"eisen": 2, "holzkohle": 1}},
+	"schild": {"name": "Shield", "shop": "smithy", "in": {"bretter": 3, "eisen": 1}},
+	"lederwams": {"name": "Leather Jerkin", "shop": "smithy", "in": {"leder": 2}},
 }
 
 
 static func watch_effect_text(g: String) -> String:
 	match g:
-		"wachhelm": return "+%d Leben" % int(Config.watch_helm_hp)
-		"schild": return "−%d %% Schaden" % roundi(Config.watch_shield_block * 100)
-		"lederwams": return "+%d Leben" % int(Config.watch_vest_hp)
+		"wachhelm": return "+%d health" % int(Config.watch_helm_hp)
+		"schild": return "−%d %% damage" % roundi(Config.watch_shield_block * 100)
+		"lederwams": return "+%d health" % int(Config.watch_vest_hp)
 	return ""
 
 
@@ -60,10 +60,10 @@ static func value(slot: String) -> float:
 static func effect_text(slot: String) -> String:
 	var v := value(slot)
 	match DEFS[slot]["effect"]:
-		"hp": return "+%d Leben" % int(v)
-		"dmg": return "+%d %% Schaden" % roundi(v * 100)
-		"haste": return "−%d %% Angriffszeit" % roundi(v * 100)
-		"speed": return "+%d %% Laufgeschwindigkeit" % roundi(v * 100)
+		"hp": return "+%d health" % int(v)
+		"dmg": return "+%d %% damage" % roundi(v * 100)
+		"haste": return "−%d %% attack time" % roundi(v * 100)
+		"speed": return "+%d %% move speed" % roundi(v * 100)
 	return ""
 
 

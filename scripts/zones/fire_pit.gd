@@ -8,7 +8,7 @@ extends "res://scripts/zones/torch_post.gd"
 
 
 func _ready() -> void:
-	zone_name = "Feuerstelle"
+	zone_name = "Fire Pit"
 	super._ready()
 	remove_from_group("torches")   # zählt nicht als Zonen-Fackel
 	add_to_group("fire_pits")
@@ -31,7 +31,7 @@ func flame_size() -> float:
 
 
 func title() -> String:
-	return "Feuerstelle"
+	return "Fire Pit"
 
 
 ## Bald leer? Dann holen Bewohner Holz.

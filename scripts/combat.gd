@@ -292,27 +292,27 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	# --- Kombos ---
 	if skill == "sickle" and target.is_staggered():
 		amount *= Config.combo_shatter
-		_combo(target, "Zerschmettern!")
+		_combo(target, "Shatter!")
 	if skill == "bell" and target.is_burning():
 		var burst: float = target.burn_left() * Config.combo_kindle
 		target.extinguish()
 		amount += burst
-		_combo(target, "Entfachen!")
+		_combo(target, "Kindle!")
 	if skill == "bow" and target.is_burning():
-		_combo(target, "Flammenpfeil!")
+		_combo(target, "Flame Arrow!")
 		_explode(target.global_position, Config.combo_flamearrow_radius, amount * 0.5, target, 3.0)
 	if skill == "scythe" and target.has_method("is_frightened") and target.is_frightened():
 		amount *= Config.scythe_fear_crit
-		_combo(target, "Mondsichel!")
+		_combo(target, "Crescent Moon!")
 	if skill == "bow" and target.has_method("is_rooted") and target.is_rooted():
 		target.mark(Config.mark_time)   # Fessellicht: gefesselte Ziele sind für den Bogen immer markiert
-		_combo(target, "Lichtmal!")
+		_combo(target, "Light Mark!")
 	if skill == "sickle" and _br("sickle", "b"):
 		var limit: float = target.max_hp * (0.1 if boss else 0.25)
 		if target.hp - amount <= limit:
 			amount = target.hp   # Ernte
 			if not boss:
-				_combo(target, "Ernte")
+				_combo(target, "Harvest")
 	amount *= 1.0 + player.gear_bonus("dmg")   # Schwert
 	amount *= _rune_mult(skill, boss)
 	var dealt: float = minf(amount, target.hp)
@@ -361,7 +361,7 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 			target.knockback((away.normalized() if away.length() > 0.1 else player.facing) * Config.momentum_knockback)
 			if not ctx.get("finisher_shown", false):
 				ctx["finisher_shown"] = true
-				_combo(target, "Schwung!")
+				_combo(target, "Momentum!")
 	if skill == "bell" and _br("bell", "b"):
 		_lantern(1.0)
 	if skill == "scream" and _br("scream", "b"):
@@ -384,7 +384,7 @@ func _rune_mult(skill: String, boss: bool) -> float:
 			m += player.rune_stat("light")
 		if SkillData.is_dark(skill):
 			m += player.rune_stat("dark")
-		if SkillData.DEFS.has(skill) and SkillData.DEFS[skill].get("elem", "") == "Klang":
+		if SkillData.DEFS.has(skill) and SkillData.DEFS[skill].get("elem", "") == "Resonance":
 			m += player.rune_stat("klang")
 	return m
 
@@ -441,7 +441,7 @@ func on_enemy_died(e: Node3D, was_burning: bool) -> void:
 	player.rune_on_kill()
 	RuneDrops.on_enemy_died(e)
 	if was_burning and _br("ember", "b"):
-		_combo(e, "Funkentod!")
+		_combo(e, "Spark Death!")
 		_explode(e.global_position, 3.0, 8.0 * (1.0 + Config.skill_damage_per_level * (_lvl("ember") - 1)),
 				e, Config.ember_burn_dps)
 
@@ -546,7 +546,7 @@ func _bell(mult: float, ctx: Dictionary) -> void:
 			sd.call_deferred("detonate")
 			n += 1
 	if n >= 2:
-		_combo(player, "Glutkette!")
+		_combo(player, "Ember Chain!")
 
 
 ## Schattenriss: trifft alles in einer Linie vor dem Hüter. Stärker mit Wahnsinn.
@@ -1337,7 +1337,7 @@ func _scythe_swing(mult: float, ctx: Dictionary, back: bool) -> void:
 	var single := victims.size() == 1
 	for e in victims:
 		if single:
-			_combo(e, "Einzelschnitt")
+			_combo(e, "Single Cut")
 		hit(e, Config.scythe_damage * mult * (2.0 if single else 1.0), ctx)
 	var fx := MeshInstance3D.new()
 	fx.set_script(SlashScript)
@@ -1540,7 +1540,7 @@ func ultimate() -> void:
 	dawn.global_position = player.global_position
 	player.madness.add(-Config.ult_madness)
 	Sfx.play("choir", 0.0, 0.0)   # 25. Chat (vorher Aufstieg)
-	get_tree().call_group("hud", "toast", "Morgengrauen!")
+	get_tree().call_group("hud", "toast", "Daybreak!")
 	_pulse(Config.ult_radius, Color(1.0, 0.95, 0.7))
 	var end := Time.get_ticks_msec() / 1000.0 + Config.ult_time
 	while Time.get_ticks_msec() / 1000.0 < end:

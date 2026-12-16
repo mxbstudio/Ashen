@@ -2,12 +2,12 @@
 class_name ResidentData
 extends RefCounted
 
-const NAMES := ["Hanna", "Jorin", "Mara", "Tilo", "Greta", "Anselm", "Wiebke", "Konrad", "Ilse", "Bertram",
-		"Liesel", "Ruprecht", "Agnes", "Veit", "Frieda", "Gunther", "Elsa", "Oswin", "Marthe", "Utz",
-		"Brigitte", "Lorenz", "Hilde", "Matthis", "Odila", "Kaspar", "Rike", "Albrecht", "Wendel", "Imke",
-		"Ottilie", "Ruben", "Gesa", "Florin", "Thea", "Ewald"]
-const WOMEN := ["Hanna", "Mara", "Greta", "Wiebke", "Ilse", "Liesel", "Agnes", "Frieda", "Elsa", "Marthe", "Brigitte",
-		"Hilde", "Odila", "Rike", "Imke", "Ottilie", "Gesa", "Thea"]
+const NAMES := ["Edith", "Jory", "Maud", "Tobin", "Gwen", "Anselm", "Wynne", "Conrad", "Isolde", "Bertram",
+		"Lettice", "Rupert", "Agnes", "Wat", "Freya", "Godric", "Elsa", "Oswin", "Martha", "Hob",
+		"Bridget", "Lawrence", "Hilda", "Matthew", "Odelia", "Jasper", "Rose", "Aldric", "Wendel", "Ivy",
+		"Ottilie", "Robin", "Joan", "Florian", "Thea", "Edwin"]
+const WOMEN := ["Edith", "Maud", "Gwen", "Wynne", "Isolde", "Lettice", "Agnes", "Freya", "Elsa", "Martha", "Bridget",
+		"Hilda", "Odelia", "Rose", "Ivy", "Ottilie", "Joan", "Thea"]
 
 ## 42. Chat: Frau oder Mann (für die Kleidung), „Hanna II“ zählt wie „Hanna“.
 static func is_woman(n: String) -> bool:
@@ -16,17 +16,17 @@ static func is_woman(n: String) -> bool:
 
 ## Eigenschaften: [Name, Wirkung]
 const TRAITS := {
-	"flink": ["Flink", "läuft 15 % schneller"],
-	"kraeftig": ["Kräftig", "trägt 2 mehr pro Gang"],
-	"zaeh": ["Zäh", "+50 % Leben"],
-	"schuetze": ["Guter Schütze", "Bogen und Mauer: doppelter Schaden"],
-	"fleissig": ["Fleißig", "arbeitet 25 % schneller"],
-	"genuegsam": ["Genügsam", "isst nur halb so viel"],
-	"vielfrass": ["Vielfraß", "isst doppelt so viel"],
-	"prediger": ["Prediger", "hebt die Stimmung aller, beruhigt den Helden am Feuer"],
-	"kraenklich": ["Kränklich", "−25 % Leben, heilt langsam"],
-	"feuerhueter": ["Feuerhüter", "das Feuer braucht 10 % weniger Holz"],
-	"aengstlich": ["Ängstlich", "geht bei schlechter Stimmung nicht hinaus"],
+	"flink": ["Swift", "walks 15 % faster"],
+	"kraeftig": ["Strong", "carries 2 more per trip"],
+	"zaeh": ["Tough", "+50 % health"],
+	"schuetze": ["Good Shot", "bow and wall: double damage"],
+	"fleissig": ["Diligent", "works 25 % faster"],
+	"genuegsam": ["Frugal", "eats only half as much"],
+	"vielfrass": ["Glutton", "eats twice as much"],
+	"prediger": ["Preacher", "lifts everyone's mood, calms the hero by the fire"],
+	"kraenklich": ["Sickly", "−25 % health, heals slowly"],
+	"feuerhueter": ["Firekeeper", "the fire needs 10 % less wood"],
+	"aengstlich": ["Fearful", "won't go outside when the mood is bad"],
 }
 
 ## Häufigkeit beim Würfeln (gute und schlechte Eigenschaften gemischt)
@@ -80,12 +80,12 @@ static func _weighted(rng: RandomNumberGenerator) -> String:
 
 static func mood_word(mood: float) -> String:
 	if mood >= 75.0:
-		return "zuversichtlich"
+		return "confident"
 	if mood >= 45.0:
-		return "gefasst"
+		return "composed"
 	if mood >= 25.0:
-		return "bedrückt"
-	return "verzweifelt"
+		return "downcast"
+	return "desperate"
 
 
 static func mood_color(mood: float) -> Color:

@@ -68,19 +68,19 @@ func _process(_delta: float) -> void:
 	var show := _target != null or _fire
 	if _fire:
 		var why: String = fortress.convert_blocker("festground")
-		text = "Lagerfeuer zum Festplatz ausbauen%s\n%s" % [UiStyle.key_hint("E"),
+		text = "Upgrade the campfire to a Feast Ground%s\n%s" % [UiStyle.key_hint("E"),
 				why if why != "" else Building.cost_text(fortress.convert_cost("festground"))]
 		disabled = why != ""
 	elif _target:
 		disabled = false
 		var state := ""
 		if _target.has_site_work():
-			state = "wird ausgebaut"
+			state = "being upgraded"
 		elif _target.resting:
-			state = "ruht – " + _target.rest_reason()
+			state = "resting – " + _target.rest_reason()
 		elif _target.can_improve() and fortress.can_build(_target):
-			state = "kann verbessert werden"
-		text = "%s öffnen%s%s" % [_target.display_name(), UiStyle.key_hint("E"), "\n" + state if state != "" else ""]
+			state = "can be upgraded"
+		text = "Open %s%s%s" % [_target.display_name(), UiStyle.key_hint("E"), "\n" + state if state != "" else ""]
 	if show:
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size

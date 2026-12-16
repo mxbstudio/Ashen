@@ -28,7 +28,7 @@ func _rebuild() -> void:
 	for i in lying:
 		var n := _relic()
 		var t := Label3D.new()
-		t.text = "Reliquie"
+		t.text = "Relic"
 		t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		t.font_size = 40
 		t.modulate = Color(1, 0.85, 0.5)
@@ -74,8 +74,8 @@ func _process(_delta: float) -> void:
 			_items.erase(i)
 			carried += 1
 			Sfx.play("pickup")
-			fortress.message.emit("Eine Reliquie! Bring sie ins Kloster" if fortress._has_built("church")
-					else "Eine Reliquie! Baue ein Kloster, um sie aufzubewahren")
+			fortress.message.emit("A relic! Bring it to the Monastery" if fortress._has_built("church")
+					else "A relic! Build a Monastery to keep it")
 	if _held == null:
 		_held = _relic()
 		_held.scale = Vector3.ONE * 0.6
@@ -86,7 +86,7 @@ func _process(_delta: float) -> void:
 		kept += carried
 		carried = 0
 		Sfx.play("pickup")
-		fortress.message.emit("Reliquie im Kloster (%d von %d): jeden Morgen Wahnsinn −%d, Stimmung +%d für alle" % [
+		fortress.message.emit("Relic in the Monastery (%d of %d): every morning madness −%d, mood +%d for everyone" % [
 				kept, SPOTS.size(), int(Config.relic_madness * kept), int(Config.relic_mood * kept)])
 
 

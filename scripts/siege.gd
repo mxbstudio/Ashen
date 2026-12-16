@@ -130,11 +130,11 @@ func _process(delta: float) -> void:
 		# Keine Morgen-Meldung mehr für normale Belagerungen, Rottenführer und Nacht-Bosse (Wunsch Max, zehnter Chat):
 		# „wer es verpennt, ist selbst schuld“ – gewarnt wird nur noch vom Hund kurz vorher. Nur die letzte Nacht wird angesagt.
 		if siege_tonight() and is_final_night():
-			get_tree().call_group("hud", "toast", "Die letzte Nacht – der Avatar der Dunkelheit kommt!", 6.0)
+			get_tree().call_group("hud", "toast", "The last night – the Avatar of Darkness comes!", 6.0)
 		elif siege_tonight() and fortress.day >= Config.rain_first and boss_tier(fortress.day) == 0 \
 				and _rng.randf() < Config.rain_chance:
 			rain_day = fortress.day
-			get_tree().call_group("hud", "toast", "Ascheregen! Heute fängt der Aschefänger %d× so viel – aber nachts kommen mehr." % roundi(Config.rain_catch), 7.0)
+			get_tree().call_group("hud", "toast", "Ash rain! Today the Ashcatcher gathers %d× as much – but more will come tonight." % roundi(Config.rain_catch), 7.0)
 	if not active and siege_tonight() and fortress.phase() == "night":
 		_start()
 	if active and raiding:
@@ -170,7 +170,7 @@ func dawn_retreat() -> void:
 			e.queue_free()
 	_crow_flocks = 0
 	_squads.clear()
-	get_tree().call_group("hud", "toast", "Morgengrauen – die Übrigen ziehen sich in die Dunkelheit zurück.")
+	get_tree().call_group("hud", "toast", "Daybreak – the rest withdraw into the darkness.")
 	_end(not raiding)
 
 
@@ -186,7 +186,7 @@ func _update_omen() -> void:
 		fortress.update_defense()   # Wunsch Max (elfter Chat): bei der Warnung schon auf den Turm und ans Tor
 	if warn and not _omen_announced:
 		_omen_announced = true
-		get_tree().call_group("hud", "toast", "Die Wache ruft – sie kommen!", 5.0)
+		get_tree().call_group("hud", "toast", "The watch cries out – they're coming!", 5.0)
 
 
 func _start() -> void:
@@ -217,7 +217,7 @@ func _start() -> void:
 	get_tree().call_group("hud", "bell")
 	Sfx.play("bell", 2.0, 0.0)
 	get_tree().call_group("hud", "toast",
-			"Die Glocke läutet – letzte Belagerung!" if is_final else "Die Glocke läutet – Belagerung!")
+			"The bell tolls – final siege!" if is_final else "The bell tolls – siege!")
 	siege_started.emit(is_final)
 
 
@@ -384,7 +384,7 @@ func _setup_extras() -> void:
 	if d >= Config.crow_night and _boss_tier == 0 and _rng.randf() < Config.crow_sturm_chance:
 		_crow_flocks = 1
 	_crow_t = 6.0
-	print("Belagerung %d (Nacht %d): %d Angreifer, Krähen %d" % [count, d, _to_spawn, _crow_flocks])
+	print("Siege %d (night %d): %d attackers, crows %d" % [count, d, _to_spawn, _crow_flocks])
 
 
 func _make(script: Script) -> EnemyBase:
@@ -476,7 +476,7 @@ func _spawn_boss() -> void:
 	get_tree().call_group("hud", "bell")
 	Sfx.play("omen", 3.0, 0.0)
 	Sfx.play("roar", 0.0, 0.05)   # 25. Chat
-	get_tree().call_group("hud", "toast", "%s naht aus der Dunkelheit!" % b.boss_name, 5.0)
+	get_tree().call_group("hud", "toast", "%s approaches from the darkness!" % b.boss_name, 5.0)
 
 
 ## Ein Boss ruft Kriecher aus der Dunkelheit (zählen als Angreifer).
@@ -596,7 +596,7 @@ func _on_gate_broken() -> void:
 		sq.charge()
 	_squads.clear()
 	fortress.mood_shock(-8.0)
-	get_tree().call_group("hud", "toast", "Das Tor ist gefallen – sie dringen ins Lager ein!")
+	get_tree().call_group("hud", "toast", "The gate has fallen – they're breaking into the camp!")
 	Sfx.play("bell", 0.0, 0.0)
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive() and not e.flying:
@@ -633,11 +633,11 @@ func _end(held: bool) -> void:
 		won = true
 	if held:
 		var lost := _loss_text()
-		get_tree().call_group("hud", "toast", "Belagerung überstanden!" + (" Geraubt: " + lost if lost != "" else ""))
+		get_tree().call_group("hud", "toast", "Siege survived!" + (" Plundered: " + lost if lost != "" else ""))
 	elif was_raid:
 		var loot: String = _loss_text()
-		get_tree().call_group("hud", "toast", ("Die Eindringlinge sind fort." if attackers_alive() + _escaped > 0 \
-				else "Alle Eindringlinge sind erschlagen.") + (" Geraubt: " + loot if loot != "" else ""))
+		get_tree().call_group("hud", "toast", ("The intruders are gone." if attackers_alive() + _escaped > 0 \
+				else "All intruders have been slain.") + (" Plundered: " + loot if loot != "" else ""))
 	var pl := get_tree().get_first_node_in_group("player")
 	if pl and pl.has_method("runes_wear"):
 		pl.runes_wear()   # verborgene Runen halten nur ein paar Belagerungen

@@ -70,14 +70,14 @@ func morning(day: int) -> void:
 	if offers.is_empty():
 		return
 	_show(true)
-	fortress.message.emit("Ein Händler ist am Lagerplatz – tauschen im Lager-Menü (bis Feierabend)")
+	fortress.message.emit("A trader is at the stockpile – trade in the Storage menu (until end of work)")
 	Sfx.play_at("gate", global_position, 0.0, 0.0)
 
 
 func evening() -> void:
 	if here:
 		_show(false)
-		fortress.message.emit("Der Händler zieht weiter – in %d Tagen kommt er wieder" % _every())
+		fortress.message.emit("The trader moves on – he'll be back in %d days" % _every())
 
 
 ## Markt (Technik im Vorratslager): kommt öfter, mehr Angebote, besserer Kurs.
@@ -147,12 +147,12 @@ func offer_text(o: Dictionary) -> String:
 ## Warum dieser Tausch gerade nicht geht ("" = geht).
 func blocker(o: Dictionary) -> String:
 	if o["left"] <= 0:
-		return "ausverkauft"
+		return "sold out"
 	if fortress.amount(o["give"]) < o["gn"]:
-		return "zu wenig %s (%d)" % [Goods.name_of(o["give"]), int(fortress.amount(o["give"]))]
+		return "not enough %s (%d)" % [Goods.name_of(o["give"]), int(fortress.amount(o["give"]))]
 	var g: String = o["get"]
 	if not g.begins_with("tier:") and fortress.room_for(g) < o["tn"]:
-		return "kein Platz im Lager"
+		return "no room in storage"
 	return ""
 
 

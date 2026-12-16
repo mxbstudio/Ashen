@@ -62,17 +62,17 @@ func make_lantern(silent := false) -> void:
 	lantern_wanted = false
 	_build_lantern_visual()
 	if not silent:
-		_toast("%s ist jetzt eine Laterne" % title())
+		_toast("%s is now a lantern" % title())
 	_update_visuals()
 
 
 func _build_lantern_visual() -> void:
-	if _pole == null or _pole.get_node_or_null("Laterne") != null:
+	if _pole == null or _pole.get_node_or_null("Lantern") != null:
 		return
 	var iron := StandardMaterial3D.new()
 	iron.albedo_color = Color(0.18, 0.18, 0.2)
 	var cage := Node3D.new()
-	cage.name = "Laterne"
+	cage.name = "Lantern"
 	_pole.add_child(cage)
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
@@ -111,7 +111,7 @@ func flame_size() -> float:
 
 ## Name in Meldungen, z. B. "Fackel Westsenke".
 func title() -> String:
-	return ("Laterne " if lantern else "Fackel ") + zone_name
+	return ("Lantern " if lantern else "Torch ") + zone_name
 
 
 func max_fuel() -> float:
@@ -145,7 +145,7 @@ func build() -> void:
 	fuel = max_fuel()
 	_warned_low = false
 	Sfx.play_at("ignite", global_position, 0.0, 0.0)
-	_toast("%s brennt – die Zone ist hell" % title())
+	_toast("%s is burning – the zone is lit" % title())
 	_update_visuals()
 
 
@@ -156,7 +156,7 @@ func add_wood(n: int) -> void:
 	_warned_low = false
 	Sfx.play_at("ignite" if was_out else "pickup", global_position, 0.0, 0.0)
 	if was_out:
-		_toast("%s brennt wieder" % title())
+		_toast("%s is burning again" % title())
 	_update_visuals()
 
 
@@ -167,7 +167,7 @@ func drain(seconds: float) -> void:
 	_attacked_t = 0.5
 	if _warn_cd <= 0.0:
 		_warn_cd = 12.0
-		_toast("Ein Lichtfresser frisst an: %s!" % title())
+		_toast("A Lighteater is devouring: %s!" % title())
 	_burn(seconds * (Config.lantern_drain_factor if lantern else 1.0))   # das Gehäuse schützt die Flamme
 
 
@@ -180,12 +180,12 @@ func advance(dt: float) -> void:
 func _burn(seconds: float) -> void:
 	fuel = maxf(fuel - seconds, 0.0)
 	if fuel <= 0.0:
-		_toast("%s ist erloschen" % title())
+		_toast("%s has gone out" % title())
 		Sfx.play_at("death", global_position, -4.0)
 		_update_visuals()
 	elif fuel < 30.0 and not _warned_low:
 		_warned_low = true
-		_toast("%s brennt bald aus" % title())
+		_toast("%s is burning low" % title())
 
 
 func _toast(text: String) -> void:
@@ -229,14 +229,14 @@ func _update_visuals() -> void:
 
 func _update_label() -> void:
 	if not built:
-		_label.text = "%s\nFackelpfahl: %d Holz" % [zone_name, Config.torch_build_cost]
+		_label.text = "%s\nTorch post: %d wood" % [zone_name, Config.torch_build_cost]
 		_label.modulate = Color(1, 0.8, 0.5, 0.75)
 	elif is_burning():
 		var s := int(fuel)
 		_label.text = "%s\n%d:%02d" % [title(), s / 60, s % 60]
 		_label.modulate = Color(1, 0.4, 0.3, 0.95) if under_attack() or fuel < 30.0 else Color(1, 0.85, 0.55, 0.85)
 	else:
-		_label.text = "%s\nerloschen" % title()
+		_label.text = "%s\ngone out" % title()
 		_label.modulate = Color(0.7, 0.7, 0.8, 0.8)
 
 

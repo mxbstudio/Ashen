@@ -131,7 +131,7 @@ func take_one(i: int) -> bool:
 	if _wood[i] <= 0:
 		_set_visual(i)   # bleibt als Stumpf stehen – bzw. der Stumpf wird kleiner / ist ausgerupft
 	if stump and _wood[i] <= -STUMP_WOOD and _labels.has(i):
-		_labels[i][0].text = "ausgerupft"
+		_labels[i][0].text = "pulled up"
 	return true
 
 
@@ -265,7 +265,7 @@ func _show_label(i: int) -> void:
 		l.modulate = Color(1, 0.85, 0.6, 0.9)
 		add_child(l)
 		l.global_position = _pos[i] + Vector3(0, minf(_height[i], 4.0) + 0.4, 0)
-	l.text = "Baum: %d Holz" % _wood[i] if _wood[i] > 0 else ("gefällt" if _wood[i] == 0 else "Stumpf: %d Holz" % (_wood[i] + STUMP_WOOD))
+	l.text = "Tree: %d wood" % _wood[i] if _wood[i] > 0 else ("felled" if _wood[i] == 0 else "Stump: %d wood" % (_wood[i] + STUMP_WOOD))
 	_labels[i] = [l, LABEL_TIME]
 
 

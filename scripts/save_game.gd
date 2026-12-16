@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 	if _morning and can_save():
 		_morning = false
 		save()
-		get_tree().call_group("hud", "toast", "Spielstand gespeichert")
+		get_tree().call_group("hud", "toast", "Game saved")
 
 
 ## Jeden Morgen (Beginn der Arbeitszeit, die Belagerung ist dann vorbei) speichern – sobald es geht – Wunsch Max, 44. Chat.
@@ -49,16 +49,16 @@ func morning_save() -> void:
 func manual_save() -> void:
 	var why := ""
 	if not enabled or finished:
-		why = "Jetzt kann nicht gespeichert werden"
+		why = "Can't save right now"
 	elif siege.active:
-		why = "Während der Belagerung wird nicht gespeichert"
+		why = "No saving during a siege"
 	elif not player.is_alive():
-		why = "Erst wenn der Held wieder lebt"
+		why = "Not until the hero lives again"
 	elif not fortress.is_fire_burning():
-		why = "Erst wenn das Lagerfeuer brennt"
+		why = "Not until the campfire burns"
 	if why == "":
 		save()
-		why = "Spielstand gespeichert"
+		why = "Game saved"
 	get_tree().call_group("hud", "toast", why)
 
 
@@ -102,9 +102,9 @@ func credit_run(won: bool) -> String:
 	e["runs"] = int(e.get("runs", 0)) + 1
 	e["best"] = maxi(int(e.get("best", 0)), nights)
 	erbe_write(e)
-	return "Erbe: +%d Asche (%d Nächte × %d%s, %d aus dem Lager%s) – jetzt %d" % [gain, nights, Config.erbe_per_night,
-			" + %d Sieg" % Config.erbe_win if won else "", ash,
-			", Glut %d: +%d %%" % [Run.glut, roundi(Config.glut_bonus * Run.glut * 100)] if Run.glut > 0 else "", e["asche"]]
+	return "Legacy: +%d ash (%d nights × %d%s, %d from storage%s) – now %d" % [gain, nights, Config.erbe_per_night,
+			" + %d victory" % Config.erbe_win if won else "", ash,
+			", Ember %d: +%d %%" % [Run.glut, roundi(Config.glut_bonus * Run.glut * 100)] if Run.glut > 0 else "", e["asche"]]
 
 
 static func erbe_write(e: Dictionary) -> void:
@@ -121,7 +121,7 @@ func save() -> void:
 		return
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f == null:
-		push_error("Speichern fehlgeschlagen (%d)" % FileAccess.get_open_error())
+		push_error("Saving failed (%d)" % FileAccess.get_open_error())
 		return
 	f.store_string(JSON.stringify(_collect()))
 	f.close()
@@ -222,7 +222,7 @@ func summary(d: Dictionary) -> String:
 	var pl: Dictionary = d.get("player", {})
 	var fo: Dictionary = d.get("fort", {})
 	var o: Dictionary = Run.ORIGINS.get(str(d.get("run", {}).get("origin", "")), {})
-	return "%sTag %d · Spielzeit %d:%02d · Helden-Stufe %d · %d Bewohner · %d Holz" % [
+	return "%sDay %d · Playtime %d:%02d · Hero level %d · %d residents · %d wood" % [
 			o["name"] + " · " if o.has("name") else "", int(fo.get("day", 1)), t / 60, t % 60,
 			int(pl.get("level", 1)), fo.get("residents", []).size(), int(fo.get("stock", {}).get("holz", 0))]
 

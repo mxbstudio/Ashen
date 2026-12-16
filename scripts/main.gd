@@ -31,12 +31,12 @@ func _ready() -> void:
 	mini.set_script(load("res://scripts/miniature.gd"))
 	add_child(mini)
 	# kurzer Ziel-Hinweis beim Start
-	get_tree().call_group("hud", "toast", "Der Durchgang in der Mauer ist seit Jahrhunderten unbewacht.", 6.0)
-	get_tree().call_group("hud", "toast", "Halte das Feuer am Brennen, verteidige das Tor.", 6.0)
-	get_tree().call_group("hud", "toast", "Überlebe die Anstürme (%d Nächte)." % Config.nights_to_win, 6.0)
-	get_tree().call_group("hud", "toast", "Die Vorhut ist da – der Hauptzug folgt an Tag %d, die Nachzügler an Tag %d." % [
+	get_tree().call_group("hud", "toast", "The passage in the wall has gone unguarded for centuries.", 6.0)
+	get_tree().call_group("hud", "toast", "Keep the fire burning, defend the gate.", 6.0)
+	get_tree().call_group("hud", "toast", "Survive the onslaught (%d nights)." % Config.nights_to_win, 6.0)
+	get_tree().call_group("hud", "toast", "The vanguard is here – the main host follows on day %d, the stragglers on day %d." % [
 			Config.troop2_day, Config.troop3_day], 7.0)
-	get_tree().call_group("hud", "toast", "Baue im Menü „Bauen“ – zuerst eine Kochstelle (Getreide → Brei), dann eine Holzfällerhütte am Hain.", 7.0)
+	get_tree().call_group("hud", "toast", "Build via “Build” – first a Cookfire (grain → porridge), then a Woodcutter's Hut by the grove.", 7.0)
 
 
 ## 31. Chat (FPS): die 3D-Welt in geringerer Auflösung zeichnen (Werte-Menü „Grafik: Auflösung 3D“) – Bedienung und
@@ -82,7 +82,7 @@ func _spawn_boss() -> void:
 	glow.position = Vector3(0, 4, -80)
 	add_child(glow)
 	var sign := Label3D.new()
-	sign.text = "Arena des Hauptmanns"
+	sign.text = "The Captain's Arena"
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sign.fixed_size = true
 	sign.pixel_size = 0.001
@@ -98,25 +98,25 @@ func _on_player_died() -> void:
 	# und die nächste Belagerung rückt näher.
 	fortress.advance(Config.death_time_loss)
 	get_tree().call_group("torches", "advance", Config.death_time_loss)
-	get_tree().call_group("hud", "toast", "%d Sekunden sind vergangen" % int(Config.death_time_loss))
+	get_tree().call_group("hud", "toast", "%d seconds have passed" % int(Config.death_time_loss))
 
 
 func _on_boss_defeated() -> void:
 	boss_defeated = true
-	get_tree().call_group("hud", "toast", "Der Hauptmann ist gefallen …")
-	get_tree().call_group("hud", "toast", "Der letzte Sturm wird schwächer sein.")
+	get_tree().call_group("hud", "toast", "The Captain has fallen …")
+	get_tree().call_group("hud", "toast", "The final storm will be weaker.")
 
 
 func _on_siege_ended(held: bool, final: bool) -> void:
 	if held:
 		fortress.mood_shock(10.0)   # gehalten: die Bewohner schöpfen Mut
 	if final and held:
-		game_over.show_end("Das Feuer brennt weiter",
-				"%d Nächte überstanden – das Tor hat gehalten.\nSieg!" % Config.nights_to_win, true)
+		game_over.show_end("The fire burns on",
+				"%d nights survived – the gate held.\nVictory!" % Config.nights_to_win, true)
 	elif final:
-		get_tree().call_group("hud", "toast", "Das Tor ist gefallen – sie kommen nächste Nacht wieder!")
+		get_tree().call_group("hud", "toast", "The gate has fallen – they will return tomorrow night!")
 
 
 func _on_fire_out() -> void:
-	game_over.show_end("Das Feuer ist erloschen",
-			"Die Dunkelheit hat das Lager verschluckt.\nDer Durchgang ist verloren.")
+	game_over.show_end("The fire has gone out",
+			"The darkness has swallowed the camp.\nThe passage is lost.")

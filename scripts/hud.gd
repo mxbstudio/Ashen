@@ -29,13 +29,13 @@ func _draw_resource_bar(font: Font) -> float:
 	if player.madness.lie_amount() > 0.0:
 		shown_res = maxi(0, shown_res + (1 if sin(_t * 2.3) > 0.0 else -2))   # der Wahn lügt
 	var mood_col: Color = ResidentData.mood_color(fortress.average_mood()) if fortress.residents.size() > 0 else Color(0.7, 0.7, 0.7)
-	items.append(["Bw", mood_col, "%d/%d" % [shown_res, fortress.residents_cap()]])
+	items.append(["Pop", mood_col, "%d/%d" % [shown_res, fortress.residents_cap()]])
 	for id in TOPBAR_GOODS:
 		var n: int = int(fortress.food) if id == "nahrung" else int(fortress.amount(id))
 		if id != "nahrung" and n < 1 and not fortress.good_known(id):
 			continue   # gab es noch nie
 		if id == "nahrung":
-			items.append(["Na", Color(0.45, 0.85, 0.55), n])
+			items.append(["Fd", Color(0.45, 0.85, 0.55), n])
 		else:
 			items.append([Goods.name_of(id).substr(0, 2), Goods.color_of(id), n])
 	var fs := 19
@@ -83,15 +83,15 @@ func _draw_status(font: Font, y: float) -> float:
 	var parts := []   # [Text, Farbe]
 	var left := int(fortress.phase_left())
 	var pcol: Color = {"work": Color(1, 0.9, 0.6), "free": Color(0.6, 0.9, 1.0), "night": Color(0.7, 0.7, 1.0)}[fortress.phase()]
-	parts.append(["Tag %d/%d · %s %d:%02d" % [fortress.day, Config.nights_to_win, fortress.phase_name(), left / 60, left % 60], pcol])
+	parts.append(["Day %d/%d · %s %d:%02d" % [fortress.day, Config.nights_to_win, fortress.phase_name(), left / 60, left % 60], pcol])
 	var secs := int(fortress.wood_seconds_left())
 	var wood_col := Color(1, 0.7, 0.35) if fortress.wood >= 5 else Color(1, 0.25, 0.15).lerp(Color(1, 0.7, 0.35), blink)
-	parts.append(["Feuer %d:%02d" % [secs / 60, secs % 60], wood_col])
+	parts.append(["Fire %d:%02d" % [secs / 60, secs % 60], wood_col])
 	var per_day: float = fortress.residents.size() * Config.day_length / maxf(Config.food_seconds_per_person, 1.0)
 	var food_days: float = fortress.food / per_day if per_day > 0.0 else 99.0
 	var low_food: bool = fortress.food < 3 or food_days < 2.0
 	var food_col := Color(0.6, 1, 0.85) if not low_food else Color(1, 0.25, 0.15).lerp(Color(0.6, 1, 0.85), blink)
-	parts.append(["Essen %s" % ("%d Tage" % int(food_days) if food_days >= 2.0 else ("1 Tag" if food_days >= 1.0 else "< 1 Tag")), food_col])
+	parts.append(["Food %s" % ("%d days" % int(food_days) if food_days >= 2.0 else ("1 day" if food_days >= 1.0 else "< 1 day")), food_col])
 	var fs := 18
 	var sep := "  ·  "
 	var sep_w := font.get_string_size(sep, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -132,17 +132,17 @@ func _draw_status(font: Font, y: float) -> float:
 	var hint := ""
 	var hcol := Color(0.85, 0.9, 0.7, 0.9)
 	if attacked:
-		hint = "Ein Lichtfresser frisst an einer Fackel!"
+		hint = "A Lighteater is devouring a torch!"
 		hcol = Color(1, 0.25, 0.15).lerp(Color(1, 0.8, 0.5), blink)
 	elif burning < total_t and burning > 0:
-		hint = "Fackeln: %d / %d brennen" % [burning, total_t]
+		hint = "Torches: %d / %d burning" % [burning, total_t]
 		hcol = Color(1, 0.8, 0.5, 0.9)
 	elif burning == 0:
 		var td: int = fortress.next_troop_day()
 		if td > 0:
-			hint = "Trupp %d (%s): Tag %d" % [fortress.troops_arrived + 1, fortress.next_troop_name(), td]
+			hint = "Wave %d (%s): day %d" % [fortress.troops_arrived + 1, fortress.next_troop_name(), td]
 		elif not fortress.has_room() and fortress.residents.size() < Config.residents_max:
-			hint = "Kein Platz für Neue – Wohnhäuser bauen oder ausbauen"   # fünfzehnter Chat: Wohnplätze
+			hint = "No room for newcomers – build or upgrade houses"   # fünfzehnter Chat: Wohnplätze
 	if hint != "":
 		var hs := 16
 		var hw := minf(font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x, size.x - 40.0)
@@ -176,14 +176,6 @@ func bell() -> void:
 	_bell_flash = 1.0
 
 
-## Flüstern des Wahns: violette Schrift an zufälliger Stelle, verblasst langsam.
-var _whispers: Array = []   # [text, pos, restzeit]
-func whisper(text: String) -> void:
-	var colw := UiStyle.column(size)
-	var pos := Vector2(colw.position.x + randf_range(40.0, maxf(60.0, colw.size.x - 420.0)), randf_range(size.y * 0.35, size.y * 0.6))
-	_whispers.append([text, pos, 4.0])
-
-
 ## Kurze Meldung in der Bildschirmmitte (z. B. "Abgeladen: +5 Holz").
 func toast(text: String, duration := 2.5) -> void:
 	_toasts.append([text, duration])
@@ -209,9 +201,6 @@ func _process(delta: float) -> void:
 	for t in _toasts:
 		t[1] -= delta
 	_toasts = _toasts.filter(func(t): return t[1] > 0.0)
-	for w in _whispers:
-		w[2] -= delta
-	_whispers = _whispers.filter(func(w): return w[2] > 0.0)
 	queue_redraw()
 
 
@@ -225,10 +214,10 @@ func _draw() -> void:
 	var y := top - 4.0
 	_draw_player_bars(font)   # Leben, Laterne, Wahn direkt an der Spielfigur
 	# Stufe und Erfahrung stehen jetzt direkt über der Skill-Leiste (Wunsch Max)
-	var load_txt := "Trage %d/%d" % [player.carry_total(), Config.carry_capacity]
+	var load_txt := "Carrying %d/%d" % [player.carry_total(), Config.carry_capacity]
 	if player.carry_total() > 0:
 		var parts := []
-		for k in [["wood", "Holz"], ["food", "Nahr."], ["stone", "Stein"]]:
+		for k in [["wood", "Wood"], ["food", "Food"], ["stone", "Stone"]]:
 			if player.carry[k[0]] > 0:
 				parts.append("%d %s" % [player.carry[k[0]], k[1]])
 		for g in player.goods:
@@ -238,14 +227,13 @@ func _draw() -> void:
 			Color(1, 0.85, 0.6, 0.9) if player.carry_total() < Config.carry_capacity else Color(1, 0.5, 0.3))
 	if not player.skill_bar.stash.is_empty():
 		y += 34.0
-		draw_string(font, Vector2(x, y + 22), "Vorrat: %d Skill(s)" % player.skill_bar.stash.size(),
+		draw_string(font, Vector2(x, y + 22), "Stash: %d skill(s)" % player.skill_bar.stash.size(),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.85, 0.5, 0.9))
 	_draw_pointers(font)
 	_draw_siege(font)
 	_draw_boss(font)
 	_draw_toasts(font)
 	_draw_skill_bar(font, player.skill_bar)
-	_draw_madness(font)
 	_draw_hurt(player.hurt_flash)
 	if not player.is_alive():
 		_draw_death(font)
@@ -316,15 +304,6 @@ func _vbar(r: Rect2, frac: float, col: Color) -> void:
 	draw_rect(r.grow(2), Color(1, 1, 1, 0.3), false, 1.5)
 
 
-## Wahnsinn: Flüstern (der violette Rand ist weg, 16.12. Max – das Bild selbst kippt ja schon ins Negativ).
-func _draw_madness(font: Font) -> void:
-	for w in _whispers:
-		var a: float = clampf(w[2] / 1.5, 0.0, 1.0) * clampf((4.0 - w[2]) * 2.0, 0.0, 1.0)
-		var p: Vector2 = w[1] + Vector2(sin(_t * 2.0 + w[1].x) * 6.0, 0)
-		draw_string_outline(font, p, w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.7 * a))
-		draw_string(font, p, w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.8, 0.55, 1.0, a))
-
-
 ## Roter Rand, wenn der Hüter getroffen wird. 60. Chat: weich auslaufend, und unter 30 % Leben pocht er wie ein
 ## Herzschlag (stärker, je weniger Leben).
 func _draw_hurt(v: float) -> void:
@@ -346,8 +325,8 @@ func _draw_hurt(v: float) -> void:
 
 func _draw_death(font: Font) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.7))
-	var lines := ["Das Licht verlässt dich …", "%d Sekunden vergehen." % int(Config.death_time_loss),
-			"Du erwachst am Feuer."]
+	var lines := ["The light leaves you …", "%d seconds pass." % int(Config.death_time_loss),
+			"You wake by the fire."]
 	for i in lines.size():
 		var fs := 40 if i == 0 else 28
 		var ts := font.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
@@ -372,7 +351,7 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 
 	# Erfahrung (Wunsch Max): schmale Leiste direkt über der Skill-Leiste, links die Heldenstufe
 	var xy := y0 - 46.0
-	var lvl_txt := "Stufe %d" % player.level
+	var lvl_txt := "Level %d" % player.level
 	var lw := font.get_string_size(lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	var xr := Rect2(x0 - 10 + lw + 12, xy, total + 20 - lw - 12, 12)
 	draw_string_outline(font, Vector2(x0 - 10, xy + 12), lvl_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.8))
@@ -380,7 +359,7 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 	draw_rect(xr.grow(2), Color(0, 0, 0, 0.6))
 	var xf := clampf(float(player.xp) / maxf(player.xp_for_next_level(), 1), 0.0, 1.0)
 	draw_rect(Rect2(xr.position, Vector2(xr.size.x * xf, xr.size.y)), Color(0.65, 0.6, 1.0, 0.95))
-	var xt := "%d / %d EP" % [player.xp, player.xp_for_next_level()]
+	var xt := "%d / %d XP" % [player.xp, player.xp_for_next_level()]
 	var xw := font.get_string_size(xt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	draw_string_outline(font, Vector2(xr.get_center().x - xw / 2.0, xy + 11), xt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.9))
 	draw_string(font, Vector2(xr.get_center().x - xw / 2.0, xy + 11), xt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.9))
@@ -415,7 +394,7 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 			draw_texture_rect(tex, Rect2(c - Vector2(s, s) * 0.5 - Vector2(0, rad * 0.12), Vector2(s, s)), false,
 					SkillData.icon_tint(id) if lit or not running else SkillData.icon_tint(id).darkened(0.3))
 		if not tex:
-			var label := SkillData.short_with_level(id, bar.level_of(id)) if id != "" else "leer"
+			var label := SkillData.short_with_level(id, bar.level_of(id)) if id != "" else "empty"
 			var fs := 26 if slot_w >= 125.0 else 22
 			var ts := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 			while ts.x > rad * 1.3 and fs > 14:   # lange Namen (z. B. „Bekehren II“) kleiner schreiben
@@ -453,23 +432,23 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(p[1].lightened(0.3), 1.0 - k))
 
 	if bar.momentum > 0:   # Schwung-Kette (42. Chat)
-		draw_string(font, Vector2(x0, y0 - 22), "Schwung " + "●".repeat(bar.momentum) + "○".repeat(3 - bar.momentum),
+		draw_string(font, Vector2(x0, y0 - 22), "Momentum " + "●".repeat(bar.momentum) + "○".repeat(3 - bar.momentum),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.75, 0.35))
 	# vorgemerkte Modifikatoren anzeigen
 	if bar.round_bonus > 0.0:
-		draw_string(font, Vector2(x0 + total - 170, y0 - 22), "Schwur +%d %%" % roundi(bar.round_bonus * 100),
+		draw_string(font, Vector2(x0 + total - 170, y0 - 22), "Oath +%d %%" % roundi(bar.round_bonus * 100),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.85, 0.4))
 	if not bar.pending_mods.is_empty():
 		var names := []
 		for m in bar.pending_mods:
 			names.append(SkillData.short_name(m))
-		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Vorgemerkt: " + ", ".join(names),
+		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Queued: " + ", ".join(names),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.7, 0.75, 1.0))
 	elif not bar.active:
-		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Angriff aus – runder Knopf „Angriff“%s" % UiStyle.key_hint("V"),
+		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Attack off – round button “Attack”%s" % UiStyle.key_hint("V"),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.45))
 	elif not running or bar.waiting:
-		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Leiste ruht – kein Gegner in Reichweite",
+		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Bar resting – no enemy in range",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.4))
 
 
@@ -517,19 +496,19 @@ func _draw_siege(font: Font) -> void:
 	var w := 360.0
 	var x := (size.x - w) / 2.0
 	var y := 380.0   # unter den Menü-Knöpfen (vorher 300 – überlappte sie)
-	var title := "LETZTE BELAGERUNG" if siege.is_final else "BELAGERUNG"
+	var title := "FINAL SIEGE" if siege.is_final else "BELAGERUNG"
 	if siege.raiding:
-		title = "EINBRUCH INS LAGER"
+		title = "THE CAMP IS BREACHED"
 	var ts := font.get_string_size(title, HORIZONTAL_ALIGNMENT_CENTER, -1, 28)
 	draw_string(font, Vector2((size.x - ts.x) / 2.0, y), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 28,
 			Color(1, 0.35, 0.25).lerp(Color(1, 0.8, 0.5), 0.5 + 0.5 * sin(_t * 5.0)))
 	if siege.raiding:
-		_draw_bar_at(font, x, y + 10, w, "Sie ziehen ab in %d s" % ceili(siege.raid_left),
+		_draw_bar_at(font, x, y + 10, w, "They retreat in %d s" % ceili(siege.raid_left),
 				siege.raid_left / maxf(Config.raid_time, 1.0), Color(0.8, 0.25, 0.2))
 	else:
 		_draw_bar_at(font, x, y + 10, w, "%s  %d / %d" % [gate.level_name(), ceili(gate.hp), int(gate.max_hp())],
 				gate.hp / maxf(gate.max_hp(), 1.0), Color(0.75, 0.5, 0.3))
-	draw_string(font, Vector2(x, y + 82), "Angreifer: %d" % siege.attackers_left(),
+	draw_string(font, Vector2(x, y + 82), "Attackers: %d" % siege.attackers_left(),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.8))
 
 
@@ -568,13 +547,13 @@ func _draw_pointers(font: Font) -> void:
 	if siege and siege.active and siege.attackers_left() <= 3:
 		for e in siege._enemies:
 			if is_instance_valid(e) and e.is_alive():
-				_pointer(font, cam, e.global_position, "Angreifer", Color(1, 0.3, 0.3))
+				_pointer(font, cam, e.global_position, "Attackers", Color(1, 0.3, 0.3))
 	if player.global_position.z > -11.0:
 		return
-	_pointer(font, cam, Vector3(0, 0, -12), "Tor", Color(1, 0.7, 0.3))
+	_pointer(font, cam, Vector3(0, 0, -12), "Gate", Color(1, 0.7, 0.3))
 	for t in get_tree().get_nodes_in_group("torches"):
 		if t.under_attack():
-			_pointer(font, cam, t.global_position, "Fackel!", Color(1, 0.35, 0.25))
+			_pointer(font, cam, t.global_position, "Torch!", Color(1, 0.35, 0.25))
 
 
 

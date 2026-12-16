@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 		_pit_ghost.visible = false
 		return
 	var n_p := get_tree().get_nodes_in_group("fire_pits").size()
-	_pit_btn.text = "Feuerstelle\n%d Stein  (%d/%d)" % [Config.firepit_stone_cost, n_p, Config.firepit_max]
+	_pit_btn.text = "Fire Pit\n%d stone  (%d/%d)" % [Config.firepit_stone_cost, n_p, Config.firepit_max]
 	_pit_btn.disabled = _available("stone") < Config.firepit_stone_cost or _available("wood") < 1 \
 			or n_p >= Config.firepit_max
 	_pit_ghost.visible = not _pit_btn.disabled and _pit_why == ""
@@ -99,7 +99,7 @@ func _place_pit() -> void:
 	var at: Vector3 = Hex.center(_spot())   # rastet in die Wabe ein
 	var why: String = fortress.pit_blocker(at)
 	if why != "":
-		get_tree().call_group("hud", "toast", "Keine Feuerstelle hier: " + why)
+		get_tree().call_group("hud", "toast", "No fire pit here: " + why)
 		return
 	if _available("stone") < Config.firepit_stone_cost or _available("wood") < 1:
 		return
@@ -112,7 +112,7 @@ func _place_pit() -> void:
 	pit.build()
 	pit.fuel = pit.seconds_per_wood()   # erste Füllung: 1 Holz
 	pit._update_visuals()
-	get_tree().call_group("hud", "toast", "Feuerstelle gebaut – Bewohner bringen Holz, wenn sie ausgeht")
+	get_tree().call_group("hud", "toast", "Fire pit built – residents bring wood when it runs out")
 
 
 ## Hierhin kommen die gebauten Lichter (gespeichert werden sie über save_game.gd).

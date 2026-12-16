@@ -69,19 +69,19 @@ const STALL_OF := {"ochse": "cattle", "kuh": "cattle", "schwein": "pigsty", "huh
 ## dann wird er zu einem dieser Ställe. Stufe 1 sieht für alle aus wie der Rinderstall, ab Stufe 2 das eigene Bild.
 const STALLS := ["henhouse", "pigsty", "sheepfold", "cattle"]
 
-const NAMES := {"farm": "Farm", "house": "Wohnhäuser",
-		"kitchen": "Kochstelle", "woodcutter": "Holzfällerhütte", "gatherer": "Sammlerhütte",
-		"storehouse": "Vorratslager",
-		"stall": "Stall", "cattle": "Rinderstall", "pigsty": "Schweinestall", "henhouse": "Hühnerstall", "sheepfold": "Schafstall",
-		"workshop": "Werkstatt",
-		"bakery": "Bäckerei", "brewery": "Brauerei", "sawmill": "Zimmerei", "charcoal": "Köhlerei", "mine": "Eisenmine",
-		"smelter": "Rennofen", "smithy": "Schmiede",
-		"quarry": "Steinbruch", "tannery": "Gerberei", "church": "Kloster",
-		"gatework": "Torverstärkung",
-		"orchard": "Obstgarten", "festground": "Festplatz",
-		"herbgarden": "Kräutergarten", "ashcatcher": "Aschefänger",
-		"cemetery": "Friedhof", "guardhouse": "Wachstube", "school": "Kampfschule", "infirmary": "Heilerstube", "outpost": "Kleiner Wachturm",
-		"fisherhut": "Fischerhütte"}
+const NAMES := {"farm": "Farm", "house": "Houses",
+		"kitchen": "Cookfire", "woodcutter": "Woodcutter's Hut", "gatherer": "Gatherer's Hut",
+		"storehouse": "Storehouse",
+		"stall": "Stall", "cattle": "Cattle Barn", "pigsty": "Pigsty", "henhouse": "Henhouse", "sheepfold": "Sheepfold",
+		"workshop": "Workshop",
+		"bakery": "Bakery", "brewery": "Brewery", "sawmill": "Carpentry", "charcoal": "Charcoal Pit", "mine": "Iron Mine",
+		"smelter": "Bloomery", "smithy": "Smithy",
+		"quarry": "Quarry", "tannery": "Tannery", "church": "Monastery",
+		"gatework": "Gate Reinforcement",
+		"orchard": "Orchard", "festground": "Feast Ground",
+		"herbgarden": "Herb Garden", "ashcatcher": "Ashcatcher",
+		"cemetery": "Graveyard", "guardhouse": "Guardhouse", "school": "Training Yard", "infirmary": "Infirmary", "outpost": "Small Watchtower",
+		"fisherhut": "Fisher's Hut"}
 
 
 ## 22. Chat: Arbeitsstellen draußen am Bach – die Arbeiter gehen bei Tag hinaus (wie die Turmwachen).
@@ -251,21 +251,21 @@ static func recipe_text(k: String) -> String:
 	var parts := []
 	for g in r["in"]:
 		parts.append("%d %s" % [r["in"][g], Goods.name_of(g)])
-	return ("%s → " % (" oder ".join(parts) if r.get("any", false) else " + ".join(parts)) if not parts.is_empty() else "") \
+	return ("%s → " % (" or ".join(parts) if r.get("any", false) else " + ".join(parts)) if not parts.is_empty() else "") \
 			+ "%d %s" % [r["n"], Goods.name_of(r["out"])]
 
 
 func display_name() -> String:
 	if is_inn():
-		return "Wirtshaus"
+		return "Tavern"
 	if has_forge():
-		return "Schmiede"
+		return "Smithy"
 	if has_mill():
-		return "Bäckerei mit Mühle"
+		return "Bakery with Mill"
 	if kind == "woodcutter" and level >= 3:
-		return "Försterei"
+		return "Forester's Lodge"
 	if kind == "gatherer" and level >= 3:
-		return "Pilzzucht"
+		return "Mushroom Farm"
 	return NAMES[kind]
 
 
@@ -768,14 +768,14 @@ func target_of(g: String, fort: Node) -> float:
 ## Warum ruht es? (für Menü und Schild)
 func rest_reason() -> String:
 	if _limit_hit:
-		return "Grenze erreicht (%d %s)" % [limits[limit_good()], Goods.name_of(limit_good())]
+		return "Limit reached (%d %s)" % [limits[limit_good()], Goods.name_of(limit_good())]
 	match kind:
-		"workshop": return "genug Bögen und Pfeile" + (", nichts zu schmieden" if has_forge() else "")
-		"kitchen": return "kein Getreide" if get_parent().amount("getreide") < 1.0 else "Nahrungslager voll"
-		"woodcutter": return "Holzlager voll"
-		"gatherer": return "Nahrungslager voll"
-		"farm": return "Getreide liegt bereit" if _ripe_cells() > 0 else "Getreide wächst"
-		"cattle", "pigsty", "henhouse", "sheepfold": return "keine Tiere"
+		"workshop": return "enough bows and arrows" + (", nothing to forge" if has_forge() else "")
+		"kitchen": return "no grain" if get_parent().amount("getreide") < 1.0 else "food storage full"
+		"woodcutter": return "wood storage full"
+		"gatherer": return "food storage full"
+		"farm": return "grain is ready" if _ripe_cells() > 0 else "grain is growing"
+		"cattle", "pigsty", "henhouse", "sheepfold": return "no animals"
 	if is_crafter():
 		return _rest_why
 	return ""
@@ -790,23 +790,23 @@ func _craft_rest(fort: Node) -> String:
 		if g == "mehl":   # Mühle: Mehl entsteht am Gebäude aus Getreide
 			if fort.amount("getreide") + input.get("getreide", 0.0) + incoming.get("getreide", 0.0) \
 					+ input.get("mehl", 0.0) < r["in"][g]:
-				missing.append("Getreide")
+				missing.append("Grain")
 			continue
 		if fort.amount(g) + input.get(g, 0.0) + incoming.get(g, 0.0) < r["in"][g]:
 			missing.append(Goods.name_of(g))
 	if not missing.is_empty() and (not r.get("any", false) or missing.size() == r["in"].size()):
-		return "%s fehlt" % " und ".join(missing)
+		return "%s missing" % " and ".join(missing)
 	var o: String = r["out"]
 	var full: bool
 	if o == "werkzeug":
 		var target: float = target_of("werkzeug", fort)
 		full = fort.amount(o) >= (target if not resting else target - 1.0)
-		return "genug Werkzeug" if full else ""
+		return "enough tools" if full else ""
 	if Goods.is_food(o):
 		full = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
-		return "Nahrungslager voll" if full else ""
+		return "food storage full" if full else ""
 	full = fort.room_for(o) < r["n"] if not resting else fort.room_for(o) < Config.good_cap * 0.15
-	return ("Lager voll (%s)" % Goods.name_of(o)) if full else ""
+	return ("storage full (%s)" % Goods.name_of(o)) if full else ""
 
 
 func wanted_workers() -> int:
@@ -837,76 +837,76 @@ func capacity(at_level := -1) -> int:
 ## Beschreibung der Stufe l (für den Bau-/Verbessern-Knopf).
 func description(l := 1) -> String:
 	match kind:
-		"storehouse": return "+%d Lagerplatz für Holz und Nahrung" % (Config.storehouse_bonus * l)
-		"farm": return "%d Felder (%d Rasterfelder), %s – säen, wachsen lassen, ernten: %d Getreide je Rasterfeld" % [
+		"storehouse": return "+%d storage for wood and food" % (Config.storehouse_bonus * l)
+		"farm": return "%d fields (%d grid fields), %s – sow, grow, reap: %d grain per grid field" % [
 				plots.size(), cell_count(), _places(l), Config.field_yield]
-		"stall": return "Noch leer – wähle, welche Tiere hier wohnen sollen"
-		"cattle": return "Platz für %d Ochsen/Kühe – Kuh gibt %d Milch am Tag; überzählige Rinder werden geschlachtet (Fleisch, Häute)" % [
+		"stall": return "Still empty – choose which animals should live here"
+		"cattle": return "Room for %d oxen/cows – a cow gives %d milk a day; surplus cattle are slaughtered (meat, hides)" % [
 				stall_room(l), int(Config.milk_per_cow)]
-		"pigsty": return "Platz für %d Schweine – vermehren sich nachts; überzählige werden geschlachtet (Fleisch, Häute)" % [
+		"pigsty": return "Room for %d pigs – breed at night; surplus ones are slaughtered (meat, hides)" % [
 				stall_room(l)]
-		"henhouse": return "Platz für %d Hühner – je Huhn %.1f Eier am Tag (picken selbst)" % [
+		"henhouse": return "Room for %d chickens – %.1f eggs per hen a day (they forage themselves)" % [
 				stall_room(l), Config.eggs_per_hen]
 		"bakery":
 			if l >= 2:
-				return "Bäckerei mit Mühle: %s – die Mühle mahlt 1 Getreide zu 1 Mehl alle %d s, gebacken wird %d Mehl + %d Holz → %d Brot alle %d s" % [
+				return "Bakery with mill: %s – the mill grinds 1 grain into 1 flour every %d s, baking takes %d flour + %d wood → %d bread every %d s" % [
 						_places(l), int(Config.mill_seconds), Config.mill_bake_flour, Config.bakery_wood, Config.mill_bread,
 						int(Config.mill_bake_seconds)]
-			return "%s, je %s alle %d s (Handmühle, langsam)" % [_places(l), recipe_text(kind), int(recipe(kind)["secs"])]
+			return "%s, %s each every %d s (hand mill, slow)" % [_places(l), recipe_text(kind), int(recipe(kind)["secs"])]
 		"brewery", "sawmill", "charcoal", "smelter", "smithy", "tannery":
-			return "%s, je %s alle %d s" % [_places(l), recipe_text(kind), int(recipe(kind)["secs"])]
-		"quarry": return "%s, je 1 Stein alle %d s" % [_places(l), int(Config.quarry_seconds)]
-		"orchard": return "%s, je %d Obst alle %d s" % [_places(l), Config.orchard_fruit, int(Config.orchard_seconds)]
-		"fisherhut": return "draußen am Bach: %s, je 1 Fisch alle %d s – nur bei Tag, wer draußen ist; Patrouillen in der Nähe = Begleitschutz (+%d %%)" % [
+			return "%s, %s each every %d s" % [_places(l), recipe_text(kind), int(recipe(kind)["secs"])]
+		"quarry": return "%s, 1 stone each every %d s" % [_places(l), int(Config.quarry_seconds)]
+		"orchard": return "%s, %d fruit each every %d s" % [_places(l), Config.orchard_fruit, int(Config.orchard_seconds)]
+		"fisherhut": return "out by the brook: %s, 1 fish each every %d s – only by day, for whoever is outside; patrols nearby = escort (+%d %%)" % [
 				_places(l), int(Config.fisherhut_seconds), roundi(Config.escort_speed * 100)]
-		"herbgarden": return "%s, je %d Heilkräuter alle %d s" % [_places(l), Config.herbgarden_herbs, int(Config.herbgarden_seconds)]
-		"ashcatcher": return "%s, je %d Asche alle %d s – im Ascheregen %d×. Asche düngt Felder oder bleibt am Ende des Laufs als Erbe" % [
+		"herbgarden": return "%s, %d healing herbs each every %d s" % [_places(l), Config.herbgarden_herbs, int(Config.herbgarden_seconds)]
+		"ashcatcher": return "%s, %d ash each every %d s – %d× during ash rain. Ash fertilizes fields or remains as a legacy at the end of the run" % [
 				_places(l), Config.ashcatch_ash, int(Config.ashcatch_seconds), roundi(Config.rain_catch)]
-		"cemetery": return "Platz für %d Gräber – Trauer vergeht schneller, Trauernde besuchen das Grab. 1 Totengräber: bestattet die Toten (Trauerfeier) und pflegt die Gräber" % (Config.cemetery_graves * l)
-		"infirmary": return "%d Heiler: lernen hier das Heilen, laufen dann mit der Patrouille mit und heilen Bewohner, Wachen und Patrouillen (%d Leben alle %d s)" % [
+		"cemetery": return "Room for %d graves – grief fades faster, mourners visit the grave. 1 gravedigger: buries the dead (funeral) and tends the graves" % (Config.cemetery_graves * l)
+		"infirmary": return "%d healers: learn healing here, then go out with the patrol and heal residents, guards and patrols (%d health every %d s)" % [
 				Config.healer_places * l, int(Config.healer_amount), int(Config.healer_interval)]
-		"guardhouse": return "%d Plätze für Patrouillen (je 1 Speer + 1 Bogen) – sie laufen draußen vor der Mauer zu den Sammlern" % (
+		"guardhouse": return "%d places for patrols (1 spear + 1 bow each) – they walk outside the wall to the gatherers" % (
 				Config.patrol_per_level * l)
-		"festground": return "Hier feiert das Dorf: Dorffest im Lager-Menü ansetzen (Stimmung +%d für %s Tage)" % [
+		"festground": return "The village celebrates here: hold a village feast in the Storage menu (mood +%d for %s days)" % [
 				int(Config.feast_mood), str(Config.feast_days)]
-		"sheepfold": return "Platz für %d Schafe – je Schaf %.1f Stoff am Tag (aus der Wolle); überzählige werden geschlachtet" % [
+		"sheepfold": return "Room for %d sheep – %.1f cloth per sheep a day (from the wool); surplus ones are slaughtered" % [
 				stall_room(l), Config.wool_per_sheep]
-		"church": return "Stimmung +%d für alle, Trauer vergeht doppelt so schnell; bewahrt Reliquien auf (je Reliquie: Wahnsinn −%d jeden Morgen, Stimmung +%d)" % [
+		"church": return "Mood +%d for everyone, grief fades twice as fast; keeps relics (per relic: madness −%d every morning, mood +%d)" % [
 				int(Config.church_mood + 2.0 * (l - 1)), int(Config.relic_madness), int(Config.relic_mood)]
-		"school": return "Neue Reichweiten-Formen für deine Angriffe kaufen (%d Formen) und Formen auf Stufe II/III heben" % \
+		"school": return "Buy new range shapes for your attacks (%d shapes) and raise shapes to level II/III" % \
 				SkillData.FORMS.values().filter(func(v): return v[2] > 0 and v[2] <= l).size()
-		"mine": return "%s, je 1 Eisenerz alle %d s (aus dem Fels unter der Mauer)" % [_places(l), int(Config.mine_seconds)]
-		"house": return "%d Häuser im Kreis um einen Brunnen, je %d Bewohner%s" % [house_count(l), Config.hut_places,
-				" – Fachwerk: schöner wohnen (Stimmung +%d)" % int(Config.timber_mood) if l >= Config.house_fine_level else ""]
+		"mine": return "%s, 1 iron ore each every %d s (from the rock below the wall)" % [_places(l), int(Config.mine_seconds)]
+		"house": return "%d houses in a ring around a well, %d residents each%s" % [house_count(l), Config.hut_places,
+				" – timber-framed: nicer living (mood +%d)" % int(Config.timber_mood) if l >= Config.house_fine_level else ""]
 		"kitchen":
 			if l >= 2:
-				return "Wirtshaus: %s kochen Brei, Bewohner essen hier – 1 Nahrung sättigt +%d %%, Stimmung +%d" % [
+				return "Tavern: %s cook porridge, residents eat here – 1 food satisfies +%d %%, mood +%d" % [
 						_places(l), roundi(Config.tavern_satiety_per_level * (l - 1) * 100), roundi(Config.tavern_mood * (l - 1))]
-			return "%s, je 1 Brei alle %d s aus 1 Getreide (Getreide ist roh nicht essbar)" % [_places(l), int(Config.kitchen_seconds)]
+			return "%s, 1 porridge each every %d s from 1 grain (raw grain isn't edible)" % [_places(l), int(Config.kitchen_seconds)]
 		"woodcutter":
 			if l >= 3:
-				return "Försterei: %s – fällen Bäume und pflanzen nach (1 Setzling je %d Holz, wächst in %d s nach)" % [
+				return "Forester's Lodge: %s – fell trees and replant (1 sapling per %d wood, regrows in %d s)" % [
 						_places(l), Config.replant_wood, roundi(Config.tree_regrow)]
-			return "%s – fällen Bäume bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
+			return "%s – fell trees up to %d m around the hut (only behind the wall)" % [_places(l), int(Config.hut_radius)]
 		"gatherer":
 			if l >= 3:
-				return "Pilzzucht: %s – Pilzstellen bis %d m um die Hütte wachsen %d× so schnell nach" % [
+				return "Mushroom Farm: %s – mushroom patches up to %d m around the hut regrow %d× as fast" % [
 						_places(l), int(Config.hut_radius), roundi(Config.mushroom_farm_factor)]
-			return "%s – sammeln Pilze bis %d m um die Hütte (nur hinter der Mauer)" % [_places(l), int(Config.hut_radius)]
+			return "%s – gather mushrooms up to %d m around the hut (only behind the wall)" % [_places(l), int(Config.hut_radius)]
 		"workshop":
-			var bows := "%s, je 1 Bogen alle %d s (%d Holz) oder %d Pfeile alle %d s (1 Holz)" % [_places(l),
+			var bows := "%s, 1 bow each every %d s (%d wood) or %d arrows every %d s (1 wood)" % [_places(l),
 				int(Config.bow_craft_seconds), Config.bow_wood_cost, Config.arrows_per_wood, int(Config.arrow_craft_seconds)]
 			if l >= 2:
-				return "Schmiede: " + bows + " – dazu Werkzeug (1 Eisen + %d Holzkohle), Speere, Laternen, Ausrüstung für Held und Wachen, Runenwörter" % Config.smithy_coal
+				return "Smithy: " + bows + " – plus tools (1 iron + %d charcoal), spears, lanterns, gear for hero and guards, runewords" % Config.smithy_coal
 			return bows
-		"outpost": return "%d Turmwachen: jede schießt" % Config.outpost_guards + " in der Arbeitszeit von oben (Schaden %d · %d m), Fackel oben hält Gegner fern (Lichtfresser können sie löschen)" % [
+		"outpost": return "%d tower guards: each shoots" % Config.outpost_guards + " from above during work hours (damage %d · %d m), the torch on top keeps enemies away (Lighteaters can put it out)" % [
 				roundi(Config.outpost_damage), roundi(Config.outpost_range)]
 	return ""
 
 
 func _places(l: int) -> String:
 	var n := capacity(l)
-	return "1 Arbeitsplatz" if n == 1 else "%d Arbeitsplätze" % n
+	return "1 job" if n == 1 else "%d jobs" % n
 
 
 func _ready() -> void:
@@ -1030,12 +1030,12 @@ func update_label() -> void:
 
 func _update_label() -> void:
 	if not built:
-		var t := "Baustelle: %s" % display_name()
+		var t := "Construction site: %s" % display_name()
 		var c := build_cost()
 		if progress > 0.0:
-			t += "\nwird gebaut – %d %%" % roundi(site_fraction() * 100.0)
+			t += "\nunder construction – %d %%" % roundi(site_fraction() * 100.0)
 		if has_site_work() and builders.is_empty():
-			t += "\n(wartet auf Bauleute)"
+			t += "\n(waiting for builders)"
 		if not materials_complete():
 			var parts := []
 			for g in c:
@@ -1046,37 +1046,37 @@ func _update_label() -> void:
 			_bar.set_fraction(maxf(site_fraction(), 0.002))
 			_bar.visible = progress > 0.0   # Balken erst, wenn gebaut wird
 		return
-	var t := display_name() + (" (St. %d)" % level if level > 1 and not is_inn() and not has_forge() and not has_mill() else "") \
-			+ (" (St. %d)" % (level - 1) if has_forge() and level > 2 else "") \
-			+ (" (St. %d)" % inn_level() if inn_level() > 1 else "")
+	var t := display_name() + (" (Lv. %d)" % level if level > 1 and not is_inn() and not has_forge() and not has_mill() else "") \
+			+ (" (Lv. %d)" % (level - 1) if has_forge() and level > 2 else "") \
+			+ (" (Lv. %d)" % inn_level() if inn_level() > 1 else "")
 	if needs_worker() and resting:
-		t += "\n(ruht – %s)" % rest_reason()
+		t += "\n(resting – %s)" % rest_reason()
 	elif needs_worker():
 		if workers.is_empty():
-			t += "\n(kein Bewohner)"
+			t += "\n(no resident)"
 		elif capacity() > 1:
-			t += "\n%d/%d Bewohner" % [workers.size(), capacity()]
+			t += "\n%d/%d residents" % [workers.size(), capacity()]
 		if burial_text() != "":
 			t += "\n" + burial_text()
 	if is_field():
-		t = "%s (%d %s)" % [display_name(), plots.size(), "Feld" if plots.size() == 1 else "Felder"] \
+		t = "%s (%d %s)" % [display_name(), plots.size(), "field" if plots.size() == 1 else "fields"] \
 				+ t.substr(display_name().length())
 		var parts := []
 		if _ripe_cells() > 0:
-			parts.append("reif %d" % _ripe_cells())
+			parts.append("ripe %d" % _ripe_cells())
 		if _growing_cells() > 0:
-			parts.append("wächst %d" % _growing_cells())
+			parts.append("growing %d" % _growing_cells())
 		if _bare_cells() > 0:
-			parts.append("leer %d" % _bare_cells())
+			parts.append("empty %d" % _bare_cells())
 		t += "\n" + " · ".join(parts)
 	if is_stall() and built:
 		var a := []
 		for sp in ["ochse", "kuh", "schwein", "huhn", "schaf"]:
 			if animals.get(sp, 0) > 0:
 				a.append("%d %s" % [animals[sp], get_parent().animal_name(sp, animals[sp]) if get_parent().has_method("animal_name") else sp])
-		t += "\n" + (", ".join(a) if not a.is_empty() else "leer") + " (Platz %d)" % stall_room()
+		t += "\n" + (", ".join(a) if not a.is_empty() else "empty") + " (place %d)" % stall_room()
 	if kind == "workshop" and built:
-		t += "\nHolz da: %d" % int(input.get("holz", 0.0))
+		t += "\nWood here: %d" % int(input.get("holz", 0.0))
 		if has_forge():
 			var fj := forge_job(get_parent())
 			if not fj.is_empty():
@@ -1084,16 +1084,16 @@ func _update_label() -> void:
 				for g in fj["in"]:
 					if g != "holz":
 						have.append("%s %d" % [Goods.name_of(g), int(input.get(g, 0.0))])
-				t += "\nschmiedet: %s%s" % [Goods.name_of(fj["out"]), (" (" + " · ".join(have) + ")") if not have.is_empty() else ""]
+				t += "\nforging: %s%s" % [Goods.name_of(fj["out"]), (" (" + " · ".join(have) + ")") if not have.is_empty() else ""]
 	if kind == "kitchen" and built:
-		t += "\nGetreide da: %d" % int(input.get("getreide", 0.0))
+		t += "\nGrain here: %d" % int(input.get("getreide", 0.0))
 	if is_crafter() and built and kind != "mine":
 		var have := []
 		if has_mill():
-			have.append("Getreide %d" % int(input.get("getreide", 0.0)))
+			have.append("Grain %d" % int(input.get("getreide", 0.0)))
 		for g in my_recipe()["in"]:
-			have.append("%s %d" % ["Mehl" if g == "mehl" else Goods.name_of(g), int(input.get(g, 0.0))])
-		t += "\nda: " + " · ".join(have)
+			have.append("%s %d" % ["Flour" if g == "mehl" else Goods.name_of(g), int(input.get(g, 0.0))])
+		t += "\nhere: " + " · ".join(have)
 	_set_label(t, 4.6 if kind == "outpost" else 3.2)
 
 
@@ -1811,7 +1811,7 @@ func burial_text() -> String:
 	var fort := get_parent()
 	if kind != "cemetery" or workers.is_empty() or fort.burials.is_empty():
 		return ""
-	return "bestattet %s (%d %%)" % [fort.burials[0], int(100.0 * burial_t / maxf(Config.burial_seconds, 1.0))]
+	return "burying %s (%d %%)" % [fort.burials[0], int(100.0 * burial_t / maxf(Config.burial_seconds, 1.0))]
 
 
 ## Kleiner Wachturm: Standplatz auf der Plattform (für den Helden, 21. Chat).
@@ -1845,38 +1845,38 @@ func work_spot() -> Vector3:
 ## schneller · mood = Stimmung beim Essen +Wert · learn = arbeitet halb mit, lernt Wert× schneller ·
 ## slaughter = +1 Fleisch und Haut je geschlachtetem Tier.
 const ROLES := {
-	"woodcutter": ["Holzfäller", ["Pflanzer", "regrow", 2.0, "Farm_PlantSeed", "", "pflanzt nach, Bäume wachsen doppelt so schnell"],
-			["Spalter", "yield", 0.25, "TreeChopping", "axt", "+25 % Holz"]],
-	"gatherer": ["Sammler", ["Pilzpfleger", "regrow", 2.0, "Farm_Watering", "", "Pilze wachsen doppelt so schnell nach"],
-			["Sortierer", "yield", 0.25, "PickUp_Table", "", "+25 % Pilze"]],
-	"farm": ["Bauer", ["Knecht", "grow", 0.25, "Push", "", "pflügt, Getreide wächst 25 % schneller"],
-			["Drescher", "yield", 0.34, "PickUp_Table", "", "+1 Getreide je Rasterfeld"]],
-	"kitchen": ["Koch", ["Küchenhilfe", "speed", 0.3, "Chest_Open", "", "kocht 30 % schneller"],
-			["Schankwirt", "mood", 3.0, "Interact", "", "+3 Stimmung beim Essen"]],
-	"bakery": ["Bäcker", ["Müller", "mill", 2.0, "Push", "", "Mühle mahlt doppelt so schnell"],
-			["Heizer", "save", 0.34, "Fixing_Kneeling", "", "ein Drittel weniger Holz"]],
-	"brewery": ["Brauer", ["Mälzer", "yield", 0.5, "PickUp_Table", "", "+1 Bier je Sud"]],
-	"sawmill": ["Säger", ["Zuschneider", "yield", 0.17, "Fixing_Kneeling", "hammer", "+1 Brett je 3 Holz"]],
-	"charcoal": ["Köhler", ["Meilerwächter", "save", 0.25, "Interact", "", "ein Viertel weniger Holz"]],
-	"mine": ["Hauer", ["Schlepper", "speed", 0.3, "Push", "", "+30 % Erz"]],
-	"smelter": ["Schmelzer", ["Blasebalg", "speed", 0.4, "Push", "", "schmilzt 40 % schneller"]],
-	"workshop": ["Schmied", ["Zuschläger", "speed", 0.5, "TreeChopping", "hammer", "50 % schneller"],
-			["Lehrling", "learn", 2.0, "Fixing_Kneeling", "hammer", "hilft halb mit, lernt doppelt so schnell"]],
-	"smithy": ["Schmied", ["Zuschläger", "speed", 0.5, "TreeChopping", "hammer", "50 % schneller"],
-			["Lehrling", "learn", 2.0, "Fixing_Kneeling", "hammer", "hilft halb mit, lernt doppelt so schnell"]],
-	"quarry": ["Steinhauer", ["Steinmetz", "yield", 0.25, "Fixing_Kneeling", "hammer", "jeder 4. Stein doppelt"]],
-	"tannery": ["Gerber", ["Gehilfe", "yield", 0.125, "Chest_Open", "", "+1 Leder je 4 Häute"]],
-	"orchard": ["Pflücker", ["Baumpfleger", "yield", 0.5, "Farm_Watering", "", "+1 Obst je Ernte"]],
-	"herbgarden": ["Gärtner", ["Trockner", "yield", 0.5, "PickUp_Table", "", "+1 Kraut je Ernte"]],
-	"ashcatcher": ["Aschesammler", ["Sieber", "yield", 0.5, "PickUp_Table", "", "+1 Asche je zweiter Leerung"]],
-	"fisherhut": ["Fischer", ["Netzflicker", "speed", 0.25, "Fixing_Kneeling", "", "+25 % Fisch"]],
-	"cattle": ["Hirte", ["Melker", "speed", 0.3, "Farm_Harvest", "", "+30 % Milch"],
-			["Schlachter", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 Fleisch und Haut je Tier"]],
-	"pigsty": ["Hirte", ["Futterknecht", "speed", 0.3, "Farm_Harvest", "", "30 % schneller schlachtreif"],
-			["Schlachter", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 Fleisch und Haut je Tier"]],
-	"henhouse": ["Hühnermagd", ["Eiersammler", "speed", 0.3, "Farm_Harvest", "", "+30 % Eier"]],
-	"sheepfold": ["Schäfer", ["Scherer", "speed", 0.3, "Farm_Harvest", "", "+30 % Stoff"],
-			["Schlachter", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 Fleisch und Haut je Tier"]],
+	"woodcutter": ["Woodcutter", ["Planter", "regrow", 2.0, "Farm_PlantSeed", "", "replants, trees grow twice as fast"],
+			["Splitter", "yield", 0.25, "TreeChopping", "axt", "+25 % wood"]],
+	"gatherer": ["Gatherer", ["Mushroom Keeper", "regrow", 2.0, "Farm_Watering", "", "Mushrooms regrow twice as fast"],
+			["Sorter", "yield", 0.25, "PickUp_Table", "", "+25 % mushrooms"]],
+	"farm": ["Farmer", ["Farmhand", "grow", 0.25, "Push", "", "plows, grain grows 25 % faster"],
+			["Thresher", "yield", 0.34, "PickUp_Table", "", "+1 grain per grid field"]],
+	"kitchen": ["Cook", ["Kitchen Hand", "speed", 0.3, "Chest_Open", "", "cooks 30 % faster"],
+			["Innkeeper", "mood", 3.0, "Interact", "", "+3 mood when eating"]],
+	"bakery": ["Baker", ["Miller", "mill", 2.0, "Push", "", "Mill grinds twice as fast"],
+			["Stoker", "save", 0.34, "Fixing_Kneeling", "", "a third less wood"]],
+	"brewery": ["Brewer", ["Maltster", "yield", 0.5, "PickUp_Table", "", "+1 ale per brew"]],
+	"sawmill": ["Sawyer", ["Cutter", "yield", 0.17, "Fixing_Kneeling", "hammer", "+1 plank per 3 wood"]],
+	"charcoal": ["Charcoal Burner", ["Kiln Keeper", "save", 0.25, "Interact", "", "a quarter less wood"]],
+	"mine": ["Hewer", ["Hauler", "speed", 0.3, "Push", "", "+30 % ore"]],
+	"smelter": ["Smelter", ["Bellows Hand", "speed", 0.4, "Push", "", "smelts 40 % faster"]],
+	"workshop": ["Smith", ["Striker", "speed", 0.5, "TreeChopping", "hammer", "50 % faster"],
+			["Apprentice", "learn", 2.0, "Fixing_Kneeling", "hammer", "helps at half pace, learns twice as fast"]],
+	"smithy": ["Smith", ["Striker", "speed", 0.5, "TreeChopping", "hammer", "50 % faster"],
+			["Apprentice", "learn", 2.0, "Fixing_Kneeling", "hammer", "helps at half pace, learns twice as fast"]],
+	"quarry": ["Quarryman", ["Stonemason", "yield", 0.25, "Fixing_Kneeling", "hammer", "every 4th stone doubled"]],
+	"tannery": ["Tanner", ["Helper", "yield", 0.125, "Chest_Open", "", "+1 leather per 4 hides"]],
+	"orchard": ["Picker", ["Arborist", "yield", 0.5, "Farm_Watering", "", "+1 fruit per harvest"]],
+	"herbgarden": ["Gardener", ["Dryer", "yield", 0.5, "PickUp_Table", "", "+1 herb per harvest"]],
+	"ashcatcher": ["Ash Gatherer", ["Sifter", "yield", 0.5, "PickUp_Table", "", "+1 ash every second emptying"]],
+	"fisherhut": ["Fisher", ["Net Mender", "speed", 0.25, "Fixing_Kneeling", "", "+25 % fish"]],
+	"cattle": ["Herder", ["Milker", "speed", 0.3, "Farm_Harvest", "", "+30 % milk"],
+			["Butcher", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 meat and hide per animal"]],
+	"pigsty": ["Herder", ["Feeder", "speed", 0.3, "Farm_Harvest", "", "ready for slaughter 30 % sooner"],
+			["Butcher", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 meat and hide per animal"]],
+	"henhouse": ["Hen Keeper", ["Egg Collector", "speed", 0.3, "Farm_Harvest", "", "+30 % eggs"]],
+	"sheepfold": ["Shepherd", ["Shearer", "speed", 0.3, "Farm_Harvest", "", "+30 % cloth"],
+			["Butcher", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 meat and hide per animal"]],
 }
 var _roles_on: Array = []          # Wirkungen der Helfer, die gerade arbeiten (aus _advance, jede Sekunde)
 var _extra := 0.0                  # angefangene Zusatz-Ware (yield)
@@ -1934,7 +1934,7 @@ func role_unlock_text(l: int) -> String:
 		var r := _role(i)
 		if not r.is_empty():
 			out.append("%s: %s" % [r[0], r[5]])
-	return ("\nNeu: " + ", ".join(out)) if not out.is_empty() else ""
+	return ("\nNew: " + ", ".join(out)) if not out.is_empty() else ""
 
 
 ## Arbeits-Animation am Gebäude [Animation, Werkzeug] – Helfer haben ihre eigene.
@@ -2901,10 +2901,10 @@ func drain(seconds: float) -> void:
 	if _torch_glow <= 0.0:
 		_torch_glow = 0.0
 		_show_outpost_torch()
-		get_tree().call_group("hud", "toast", "Die Fackel am kleinen Wachturm ist erloschen")
+		get_tree().call_group("hud", "toast", "The torch on the small watchtower has gone out")
 	elif _torch_warn_cd <= 0.0:
 		_torch_warn_cd = 12.0
-		get_tree().call_group("hud", "toast", "Ein Lichtfresser frisst an der Fackel des kleinen Wachturms!")
+		get_tree().call_group("hud", "toast", "A Lighteater is devouring the small watchtower's torch!")
 
 
 func _show_outpost_torch() -> void:

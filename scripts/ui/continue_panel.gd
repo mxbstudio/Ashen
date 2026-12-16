@@ -49,18 +49,18 @@ func _ready() -> void:
 		save_game.delete_save()   # kaputter oder alter Stand -> weg damit
 		if save_game.old_layout:   # 34. Chat: Stand von vor den Waben
 			get_tree().create_timer(1.5).timeout.connect(func(): get_tree().call_group("hud", "toast",
-					"Das Dorf steht jetzt in Waben – der alte Spielstand passt nicht mehr, das Spiel beginnt neu."))
+					"The village is now built in hexes – the old save no longer fits, the game starts anew."))
 		_new_run()
 		return
-	_box.add_child(UiStyle.label("Aschen", 56, Color(1, 0.7, 0.35)))
-	_box.add_child(UiStyle.label("Gespeicherter Stand:\n" + save_game.summary(_data), 26, Color(1, 1, 1, 0.85)))
-	var go := UiStyle.button("Weiterspielen", Color(0.5, 0.9, 0.5), 34, Vector2(0, 110))
+	_box.add_child(UiStyle.label("Ashen", 56, Color(1, 0.7, 0.35)))
+	_box.add_child(UiStyle.label("Saved game:\n" + save_game.summary(_data), 26, Color(1, 1, 1, 0.85)))
+	var go := UiStyle.button("Continue", Color(0.5, 0.9, 0.5), 34, Vector2(0, 110))
 	go.pressed.connect(_continue)
 	_box.add_child(go)
 	var timing := UiStyle.label("", 18, Color(1, 1, 1, 0.5))
 	_box.add_child(timing)
 	_show_load_time(timing)
-	var fresh := UiStyle.button("Neuer Lauf\n(gespeicherter Stand wird gelöscht)", Color(1, 0.6, 0.4), 24, Vector2(0, 110))
+	var fresh := UiStyle.button("New run\n(saved game will be deleted)", Color(1, 0.6, 0.4), 24, Vector2(0, 110))
 	fresh.pressed.connect(func(): save_game.delete_save(); _new_run())
 	_box.add_child(fresh)
 	UiStyle.pass_touch(_box)
@@ -76,7 +76,7 @@ func _continue() -> void:
 		return
 	var t := Time.get_ticks_msec()
 	save_game.apply(_data)
-	get_tree().call_group("hud", "toast", "Spielstand geladen (%.1f s)" % ((Time.get_ticks_msec() - t) / 1000.0))
+	get_tree().call_group("hud", "toast", "Game loaded (%.1f s)" % ((Time.get_ticks_msec() - t) / 1000.0))
 	_close()
 
 
@@ -114,10 +114,10 @@ func _run_screen() -> void:
 		c.queue_free()
 	var e: Dictionary = save_game.erbe()
 	var ash := int(e.get("asche", 0))
-	_box.add_child(UiStyle.label("Neuer Lauf", 52, Color(1, 0.7, 0.35)))
-	_box.add_child(UiStyle.label("Erbe: %d Asche · %d Läufe · beste: %d Nächte" % [ash, int(e.get("runs", 0)),
+	_box.add_child(UiStyle.label("New Run", 52, Color(1, 0.7, 0.35)))
+	_box.add_child(UiStyle.label("Legacy: %d ash · %d runs · best: %d nights" % [ash, int(e.get("runs", 0)),
 			int(e.get("best", 0))], 22, Color(0.8, 0.8, 0.78)))
-	_box.add_child(UiStyle.label("Wer kommt mit dir durchs Tor?", 28, Color(1, 0.85, 0.6)))
+	_box.add_child(UiStyle.label("Who comes through the gate with you?", 28, Color(1, 0.85, 0.6)))
 	for id in _offer:
 		var o: Dictionary = Run.ORIGINS[id]
 		var b := UiStyle.button(("▶ " if id == _pick else "") + o["name"] + "\n" + o["text"],
@@ -127,7 +127,7 @@ func _run_screen() -> void:
 		_box.add_child(b)
 	var open: Array = OPEN + Array(e.get("open", []))
 	_locked(Run.ORIGINS, open, ash)
-	_box.add_child(UiStyle.label("Wo schlagt ihr das Lager auf?", 28, Color(1, 0.85, 0.6)))
+	_box.add_child(UiStyle.label("Where do you make camp?", 28, Color(1, 0.85, 0.6)))
 	for id in Run.LAGEN:
 		if not open.has(id):
 			continue
@@ -145,7 +145,7 @@ func _run_screen() -> void:
 	minus.disabled = _glut <= 0
 	minus.pressed.connect(func(): _glut -= 1; _run_screen())
 	row.add_child(minus)
-	row.add_child(UiStyle.label("Glut-Grad %d\n+%d %% Erbe" % [_glut, roundi(Config.glut_bonus * _glut * 100)], 24,
+	row.add_child(UiStyle.label("Ember Grade %d\n+%d %% legacy" % [_glut, roundi(Config.glut_bonus * _glut * 100)], 24,
 			Color(1, 0.55, 0.3) if _glut > 0 else Color(1, 1, 1, 0.8)))
 	var plus := UiStyle.button("+", Color(1, 0.7, 0.4), 34, Vector2(90, 80))
 	plus.disabled = _glut >= Run.GLUT_MAX
@@ -156,10 +156,10 @@ func _run_screen() -> void:
 	for i in _glut:
 		var c: Dictionary = Run.CURSES[_curse_order[i]]
 		lines.append("%s: %s" % [c["name"], c["text"]])
-	_box.add_child(UiStyle.label("\n".join(lines) if _glut > 0 else "keine Flüche", 20, Color(1, 0.6, 0.45, 0.9)))
-	_box.add_child(UiStyle.label("%d Nächte – in Nacht %d und %d kommt ein Boss, in der letzten der Avatar." % [
+	_box.add_child(UiStyle.label("\n".join(lines) if _glut > 0 else "no curses", 20, Color(1, 0.6, 0.45, 0.9)))
+	_box.add_child(UiStyle.label("%d nights – a boss comes on nights %d and %d, the Avatar on the last." % [
 			Config.nights_to_win, Config.boss_night_every, Config.boss_night_every * 2], 18, Color(1, 1, 1, 0.55)))
-	var go := UiStyle.button("Durch das Tor", Color(0.5, 0.9, 0.5), 34, Vector2(0, 110))
+	var go := UiStyle.button("Through the Gate", Color(0.5, 0.9, 0.5), 34, Vector2(0, 110))
 	go.pressed.connect(_start_run)
 	_box.add_child(go)
 	UiStyle.pass_touch(_box)
@@ -171,7 +171,7 @@ func _locked(defs: Dictionary, open: Array, ash: int) -> void:
 		if open.has(id):
 			continue
 		var o: Dictionary = defs[id]
-		var b := UiStyle.button("Freischalten: %s (%d Asche)\n%s" % [o["name"], o["price"], o["text"]],
+		var b := UiStyle.button("Unlock: %s (%d ash)\n%s" % [o["name"], o["price"], o["text"]],
 				Color(0.75, 0.7, 0.6), 19, Vector2(0, 74))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.disabled = ash < int(o["price"])
@@ -217,5 +217,5 @@ func _show_load_time(label: Label) -> void:
 	var dl := float(r[0]) / 1000.0
 	var total := float(r[1]) / 1000.0
 	var game := Time.get_ticks_msec() / 1000.0
-	label.text = "Start %.1f s: Download %.1f s (%s) · Engine %.1f s · Spiel %.1f s" % [total, dl,
-			"Speicher" if float(r[2]) < 100 else "%d MB" % int(float(r[2]) / 1024), maxf(total - dl - game, 0), game]
+	label.text = "Start %.1f s: download %.1f s (%s) · engine %.1f s · game %.1f s" % [total, dl,
+			"Memory" if float(r[2]) < 100 else "%d MB" % int(float(r[2]) / 1024), maxf(total - dl - game, 0), game]

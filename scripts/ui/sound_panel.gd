@@ -37,17 +37,17 @@ func _ready() -> void:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 6)
 	scroll.add_child(box)
-	box.add_child(UiStyle.label("Klänge", 40, Color(1, 0.8, 0.45)))
-	box.add_child(UiStyle.label("Antippen = auswählen und anhören. „Alt“ = bisheriger Platzhalter, 1–3 = Klänge von Splice. − / + = Lautstärke.", 20, Color(1, 1, 1, 0.6)))
+	box.add_child(UiStyle.label("Sounds", 40, Color(1, 0.8, 0.45)))
+	box.add_child(UiStyle.label("Tap = select and listen. “Old” = previous placeholder, 1–3 = sounds from Splice. − / + = volume.", 20, Color(1, 1, 1, 0.6)))
 	for e in Sfx.SOUNDS:
 		box.add_child(_sound_row(e))
 	var all_row := HBoxContainer.new()
 	all_row.add_theme_constant_override("separation", 8)
-	var copy := UiStyle.button("Auswahl kopieren (für Claude)", Color(0.5, 0.7, 1.0), 22, Vector2(0, 70))
+	var copy := UiStyle.button("Copy selection (for Claude)", Color(0.5, 0.7, 1.0), 22, Vector2(0, 70))
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy.pressed.connect(_copy)
 	all_row.add_child(copy)
-	var reset := UiStyle.button("Alles auf Standard", Color(0.7, 0.7, 0.7), 22, Vector2(0, 70))
+	var reset := UiStyle.button("Reset all to default", Color(0.7, 0.7, 0.7), 22, Vector2(0, 70))
 	reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reset.pressed.connect(_reset_all)
 	all_row.add_child(reset)
@@ -55,7 +55,7 @@ func _ready() -> void:
 	_info = UiStyle.label("", 20, Color(0.8, 0.9, 1.0))
 	box.add_child(_info)
 	UiStyle.pass_touch(box)
-	var done := UiStyle.button("Weiter", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
+	var done := UiStyle.button("Next", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
 	done.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	done.offset_left = 24
 	done.offset_right = -24
@@ -64,7 +64,7 @@ func _ready() -> void:
 	done.offset_bottom = -30
 	done.pressed.connect(close)
 	add_child(done)
-	_menu_button = UiStyle.button("Klänge", Color(0.7, 0.8, 0.7), 15, Vector2(76, 28))
+	_menu_button = UiStyle.button("Sounds", Color(0.7, 0.8, 0.7), 15, Vector2(76, 28))
 	_menu_button.add_to_group("touch_blockers")
 	_menu_button.pressed.connect(open)
 	add_sibling.call_deferred(_menu_button)
@@ -107,7 +107,7 @@ func _sound_row(e: Array) -> Control:
 	choices.add_theme_constant_override("separation", 6)
 	var buttons: Array[Button] = []
 	for i in Sfx.candidate_count(key) + 1:
-		var b := UiStyle.button("Alt" if i == 0 else str(i), OFF, 24, Vector2(0, 60))
+		var b := UiStyle.button("Old" if i == 0 else str(i), OFF, 24, Vector2(0, 60))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_choose.bind(key, i))
 		choices.add_child(b)
@@ -151,15 +151,15 @@ func _step_gain(key: String, d: float) -> void:
 
 func _copy() -> void:
 	var text := Sfx.choices_text()
-	DisplayServer.clipboard_set("Aschen Klänge:\n" + text)
-	_info.text = text + "\n(in die Zwischenablage kopiert)"
+	DisplayServer.clipboard_set("Ashen sounds:\n" + text)
+	_info.text = text + "\n(copied to clipboard)"
 
 
 func _reset_all() -> void:
 	for e in Sfx.SOUNDS:
 		Sfx.reset_choice(e[0])
 		_refresh(e[0])
-	_info.text = "Auf Standard zurückgesetzt."
+	_info.text = "Reset to default."
 
 
 func open() -> void:

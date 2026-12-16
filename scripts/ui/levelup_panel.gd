@@ -8,8 +8,8 @@ extends Control
 
 ## Kleine Boni, falls kaum noch Skills übrig sind.
 const BONI := {
-	"b_health": {"name": "Zähigkeit", "desc": "+15 maximales Leben"},
-	"b_wick": {"name": "Langer Docht", "desc": "+20 s Laternen-Brenndauer"},
+	"b_health": {"name": "Toughness", "desc": "+15 max health"},
+	"b_wick": {"name": "Long Wick", "desc": "+20 s lantern burn time"},
 }
 
 var _queue: Array[int] = []      # noch offene Stufenaufstiege
@@ -52,14 +52,14 @@ func _open_next() -> void:
 	var level: int = _queue.pop_front()
 	if level in Config.extra_slot_levels:
 		player.skill_bar.add_slot()
-		get_tree().call_group("hud", "toast", "Neues leeres Feld in der Skill-Leiste – im Menü „Leiste“ füllen")
+		get_tree().call_group("hud", "toast", "New empty slot in the skill bar – fill it in the “Bar” menu")
 	touch_controls.reset()
 	get_tree().paused = true
 	visible = true
 	for c in _box.get_children():
 		c.queue_free()
-	_box.add_child(UiStyle.label("Stufe %d erreicht!" % level, 46, Color(1, 0.8, 0.45)))
-	_box.add_child(UiStyle.label("Wähle eine Fähigkeit", 28, Color(1, 1, 1, 0.7)))
+	_box.add_child(UiStyle.label("Level %d reached!" % level, 46, Color(1, 0.8, 0.45)))
+	_box.add_child(UiStyle.label("Choose an ability", 28, Color(1, 1, 1, 0.7)))
 	for id in _pick_options():
 		_box.add_child(_card(id))
 
@@ -97,17 +97,17 @@ func _card(id: String) -> Button:
 		col = Color(0.6, 0.9, 0.6)
 	elif id.begins_with("new:"):
 		var sid := id.substr(4)
-		text = ("DUNKEL: " if SkillData.is_dark(sid) else ("LICHT: " if SkillData.is_light(sid) else "NEU: ")) + UiStyle.skill_text(sid)
+		text = ("DARK: " if SkillData.is_dark(sid) else ("LIGHT: " if SkillData.is_light(sid) else "NEW: ")) + UiStyle.skill_text(sid)
 		col = SkillData.color(sid)
 	else:
 		var sid := id.substr(3)
 		var next: int = player.skill_bar.level_of(sid) + 1
 		if player.skill_bar.needs_branch(sid):
 			var br: Dictionary = SkillData.BRANCHES[sid]
-			text = "%s – Stufe %d\nAbzweigung wählen: %s oder %s" % [SkillData.DEFS[sid]["name"], next,
+			text = "%s – level %d\nChoose a branch: %s or %s" % [SkillData.DEFS[sid]["name"], next,
 					br["a"][0], br["b"][0]]
 		else:
-			text = "%s – Stufe %d\n%s" % [SkillData.DEFS[sid]["name"], next, SkillData.upgrade_text(sid)]
+			text = "%s – level %d\n%s" % [SkillData.DEFS[sid]["name"], next, SkillData.upgrade_text(sid)]
 		col = SkillData.color(sid).lerp(Color(1, 1, 0.6), 0.3)
 	var b := UiStyle.button(text, col, 28, Vector2(0, 200))
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -145,7 +145,7 @@ func _choose(id: String) -> void:
 				var sid := id.substr(4)
 				var in_bar: bool = player.skill_bar.add_skill(sid)
 				if not in_bar:
-					get_tree().call_group("hud", "toast", "%s liegt im Vorrat – im Menü „Leiste“ einsetzen"
+					get_tree().call_group("hud", "toast", "%s is in the stash – slot it in the “Bar” menu"
 							% SkillData.DEFS[sid]["name"])
 	_open_next()
 
@@ -154,9 +154,9 @@ func _choose(id: String) -> void:
 func _show_branches(sid: String) -> void:
 	for c in _box.get_children():
 		c.queue_free()
-	_box.add_child(UiStyle.label("%s – Stufe %d" % [SkillData.DEFS[sid]["name"], player.skill_bar.level_of(sid) + 1],
+	_box.add_child(UiStyle.label("%s – level %d" % [SkillData.DEFS[sid]["name"], player.skill_bar.level_of(sid) + 1],
 			40, Color(1, 0.8, 0.45)))
-	_box.add_child(UiStyle.label("Wähle eine Abzweigung – sie gilt für immer", 26, Color(1, 1, 1, 0.7)))
+	_box.add_child(UiStyle.label("Choose a branch – it's permanent", 26, Color(1, 1, 1, 0.7)))
 	for b in ["a", "b"]:
 		var br: Array = SkillData.BRANCHES[sid][b]
 		var btn := UiStyle.button("%s\n%s" % [br[0], br[1]], SkillData.color(sid).lerp(Color(1, 1, 0.6), 0.2),

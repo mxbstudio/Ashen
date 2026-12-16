@@ -1,5 +1,15 @@
 # Aschen – Fortschritt
 
+**Spiel auf Englisch (16.12.)** (Max: „Deutsch klingt nicht so nice … ändere es einfach direkt so, wie du denkst“).
+Alle rund 1.800 Texte im Spiel stehen jetzt fest auf Englisch im Code (keine Sprachwahl, kein `tr()`), Spielname „Ashen“
+(auch App-Name; APK-Datei heißt weiter `Aschen.apk`). Bewohnernamen englisch-mittelalterlich (Hanna → Edith …, Geschlecht
+gleich). Neue Texte ab jetzt auf Englisch schreiben. Kommentare, FORTSCHRITT und Gespräche bleiben deutsch.
+Gestrichen: Flüstern des Wahnsinns (Text am Rand + Klang `whisper`). Interne Schlüssel (`"holz"`, `"kochstelle"` …)
+bleiben deutsch; `bond_kind` heißt jetzt „Sibling“/„Partner“ (alte Paare im Spielstand verlieren die Bindung).
+Ausgewählte Namen: Kochstelle = Cookfire, Wirtshaus = Tavern, Köhlerei = Charcoal Pit, Rennofen = Bloomery, Kloster =
+Monastery, Kampfschule = Training Yard, Festplatz = Feast Ground, Sichelhieb = Reaping Strike, Morgengrauen = Daybreak,
+Wahnsinn = Madness (lucid/uneasy/marked/lost), Lichtfresser = Lighteater, Rottenführer = Pack Leader, Hauptmann = Captain.
+
 **Skill-Zeichen (16.12.)** Max' 33 Midjourney-Bilder (je Skill links Grund, Mitte Abzweigung A, rechts B), zugeordnet
 und ausgeschnitten mit `tools/ui/skill_zeichen.py` (farbig = Zeichen, Staub weg, weiße Maske 160 px) nach
 `assets/ui/skills/<id>[_a|_b].png`; Quellbilder im Projektordner look/skillkarten/bilder/. Getönt nach Skillart wie in

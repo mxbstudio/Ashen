@@ -921,7 +921,7 @@ func convert(duration: float, blast: bool) -> void:
 	var num := Label3D.new()
 	num.set_script(DamageNumber)
 	num.setup(0, Color(0.55, 0.95, 0.85))
-	num.text = "bekehrt!"
+	num.text = "converted!"
 	get_parent().add_child(num)
 	num.global_position = global_position + Vector3(0, _bar_height() + 0.5, 0)
 

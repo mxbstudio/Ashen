@@ -8,28 +8,28 @@ extends RefCounted
 ## Herkunft: Name, Text, Waren der Vorhut (dazu), Faktor auf alle Waren (Vorhut und Trupps), Leute im Hauptzug (±),
 ## Tiere im Hauptzug (dazu), sofort baubare Gebäude, Stimmung (±), Held Leben (+), Config-Faktoren, Erbe-Preis (0 = offen).
 const ORIGINS := {
-	"bauern": {"name": "Bauern", "text": "mehr Vieh und Getreide, kaum Waffen",
+	"bauern": {"name": "Farmers", "text": "more livestock and grain, few weapons",
 		"goods": {"getreide": 30}, "animals": {"huhn": 4, "kuh": 1, "schwein": 1}, "weapons": 0.0, "price": 0},
-	"koehler": {"name": "Köhlersippe", "text": "Holzkohle und Köhlerei gleich da, wenig Getreide",
+	"koehler": {"name": "Charcoal Clan", "text": "charcoal and Charcoal Pit from the start, little grain",
 		"goods": {"holzkohle": 20, "holz": 20, "getreide": -12}, "unlock": ["charcoal"], "price": 0},
-	"fluechtlinge": {"name": "Stadtflüchtlinge", "text": "viele Leute (+4), fast keine Waren",
+	"fluechtlinge": {"name": "City Refugees", "text": "many people (+4), almost no goods",
 		"people": 4, "factor": 0.5, "price": 0},
-	"bergleute": {"name": "Bergleute", "text": "Werkzeug, Stein und Erz, Mine gleich da – 2 Leute weniger",
+	"bergleute": {"name": "Miners", "text": "tools, stone and ore, mine from the start – 2 fewer people",
 		"goods": {"werkzeug": 4, "stein": 20, "eisenerz": 10}, "unlock": ["mine"], "people": -2, "price": 60},
-	"moenche": {"name": "Mönche", "text": "Wahnsinn steigt 30 % langsamer, Stimmung +10 – 2 Leute weniger, kaum Waffen",
+	"moenche": {"name": "Monks", "text": "madness rises 30 % slower, mood +10 – 2 fewer people, few weapons",
 		"goods": {"heilkraeuter": 15}, "mood": 10.0, "people": -2, "weapons": 0.3,
 		"config": {"madness_dark_rate": 0.7}, "price": 80},
-	"soeldner": {"name": "Söldner", "text": "Speere, Bögen, Pfeile, Held +40 Leben – Stimmung −10",
+	"soeldner": {"name": "Mercenaries", "text": "spears, bows, arrows, hero +40 health – mood −10",
 		"goods": {"speere": 6, "boegen": 4, "pfeile": 100}, "hp": 40.0, "mood": -10.0, "price": 100},
 }
 ## Lagen (16.12., Teil 3): wie es draußen vor der Mauer aussieht. "skip"/"rock" = Anteil leerer Plätze bzw. Felsen im
 ## Wald draußen (world._make_obstacles, dazu ein eigener Zufall je Lauf). Erbe-Preis wie bei den Herkünften.
 const LAGEN := {
-	"bach": {"name": "Am Bach", "text": "Wald wie gewohnt, Fische fangen sich leichter",
+	"bach": {"name": "By the Brook", "text": "forest as usual, fish are easier to catch",
 		"config": {"fisherhut_seconds": 0.7}, "skip": 0.25, "rock": 0.12, "price": 0},
-	"steinhang": {"name": "Steinhang", "text": "viele Felsen, Stein und Erz schneller, aber wenig Wald",
+	"steinhang": {"name": "Stony Slope", "text": "many rocks, faster stone and ore, but little forest",
 		"goods": {"stein": 15}, "config": {"quarry_seconds": 0.7, "mine_seconds": 0.75}, "skip": 0.5, "rock": 0.4, "price": 50},
-	"wald": {"name": "Toter Wald", "text": "dichter Wald, Holz im Überfluss, kaum Felsen",
+	"wald": {"name": "Dead Wood", "text": "dense forest, wood aplenty, hardly any rocks",
 		"goods": {"holz": 25}, "config": {"tree_regrow": 0.6}, "skip": 0.08, "rock": 0.03, "price": 50},
 }
 
@@ -38,13 +38,13 @@ const WEAPONS := ["speere", "boegen", "pfeile"]
 
 ## Flüche: Name, Text, Config-Faktoren (bzw. "set" für feste Werte)
 const CURSES := {
-	"winter": {"name": "Kalter Winter", "text": "das Feuer frisst ein Drittel mehr Holz", "config": {"fire_seconds_per_wood": 0.75}},
-	"blutmond": {"name": "Blutmond", "text": "Gegner werden jeden Tag schneller stärker", "config": {"enemy_power_per_day": 1.5}},
-	"kraehen": {"name": "Krähenplage", "text": "Krähen ab Nacht 3 und doppelt so oft",
+	"winter": {"name": "Bitter Winter", "text": "the fire eats a third more wood", "config": {"fire_seconds_per_wood": 0.75}},
+	"blutmond": {"name": "Blood Moon", "text": "enemies grow stronger faster each day", "config": {"enemy_power_per_day": 1.5}},
+	"kraehen": {"name": "Crow Plague", "text": "crows from night 3 and twice as often",
 		"config": {"crow_sturm_chance": 2.0}, "set": {"crow_night": 3}},
-	"mager": {"name": "Mageres Land", "text": "Felder wachsen 30 % langsamer", "config": {"field_grow_seconds": 1.3}},
-	"hunger": {"name": "Hungrige Mäuler", "text": "jeder isst ein Viertel mehr", "config": {"food_seconds_per_person": 0.8}},
-	"wahn": {"name": "Wahnsinnige Nächte", "text": "Wahnsinn steigt draußen 30 % schneller", "config": {"madness_dark_rate": 1.3}},
+	"mager": {"name": "Barren Land", "text": "fields grow 30 % slower", "config": {"field_grow_seconds": 1.3}},
+	"hunger": {"name": "Hungry Mouths", "text": "everyone eats a quarter more", "config": {"food_seconds_per_person": 0.8}},
+	"wahn": {"name": "Nights of Madness", "text": "madness rises 30 % faster outside", "config": {"madness_dark_rate": 1.3}},
 }
 const GLUT_MAX := 5
 
@@ -136,5 +136,5 @@ static func summary() -> String:
 		return ""
 	var t: String = "%s · %s" % [ORIGINS[origin]["name"], LAGEN[lage]["name"]]
 	if glut > 0:
-		t += " · Glut %d: %s" % [glut, ", ".join(curses.map(func(id): return CURSES[id]["name"]))]
+		t += " · Ember %d: %s" % [glut, ", ".join(curses.map(func(id): return CURSES[id]["name"]))]
 	return t

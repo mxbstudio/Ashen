@@ -26,7 +26,7 @@ func _process(_delta: float) -> void:
 	_tower = null
 	if player.is_alive() and not get_tree().paused:
 		if player.on_tower:
-			text = "Herabsteigen"
+			text = "Climb down"
 			show = true
 		else:
 			for b in get_tree().get_nodes_in_group("buildings"):
@@ -34,7 +34,7 @@ func _process(_delta: float) -> void:
 					var spot: Vector3 = b.global_position
 					if Vector2(spot.x - player.global_position.x, spot.z - player.global_position.z).length() < 2.4:   # rundum an die Leiter
 						_tower = b
-						text = "Turm besteigen (+%d m Reichweite)" % int(b.climb_range_bonus())
+						text = "Climb the tower (+%d m range)" % int(b.climb_range_bonus())
 						show = true
 	if show:
 		text += UiStyle.key_hint("F")
@@ -50,4 +50,4 @@ func _on_pressed() -> void:
 		player.descend()
 	elif _tower:
 		player.climb(_tower)
-		get_tree().call_group("hud", "toast", "Auf dem kleinen Wachturm: Weitblick – Nahkampf reicht nicht hinauf, Schleudersteine schon")
+		get_tree().call_group("hud", "toast", "On the small watchtower: far sight – melee can't reach up, sling stones can")

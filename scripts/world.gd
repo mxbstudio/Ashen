@@ -301,7 +301,7 @@ func _make_great_wall() -> void:
 	_wall_mat.set_shader_parameter("dark_from", 25.0)   # nach oben verschwindet die Klippe im Dunkel
 	_wall_mat.set_shader_parameter("dark_to", 90.0)
 	var mi := MeshInstance3D.new()
-	mi.name = "Basaltmauer"
+	mi.name = "Basalt Wall"
 	mi.mesh = st.commit()
 	mi.material_override = _wall_mat
 	add_child(mi)
@@ -382,7 +382,7 @@ func _make_water() -> void:
 	# 22. Chat: draußen kommt der Bach vom Ostrand herunter (ZoneDefs.STREAM_OUT), Gitter auch auf der Außenseite
 	_mesh_box(self, Vector3(STREAM_HALF * 2.0 + 0.4, 1.0 + BED_DEPTH, 0.3), Vector3(STREAM_X, 0.5 - BED_DEPTH / 2.0, WALL_Z - WALL_THICK / 2.0 - 0.1), _rock_mat)
 	var lbl2 := Label3D.new()
-	lbl2.text = "Bach"
+	lbl2.text = "Brook"
 	lbl2.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl2.fixed_size = true
 	lbl2.pixel_size = 0.0007
@@ -411,7 +411,7 @@ func _make_water() -> void:
 		_mesh_box(self, Vector3(0.45, 0.18 + 0.1 * (i % 2), 0.45), SOLE_POS + Vector3(cos(a), 0, sin(a)) * (SOLE_RADIUS + 0.2) + Vector3(0, 0.1, 0),
 				salt if i % 3 == 0 else _rock_mat)
 	var lbl := Label3D.new()
-	lbl.text = "Solequelle"
+	lbl.text = "Brine Spring"
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.fixed_size = true
 	lbl.pixel_size = 0.0007

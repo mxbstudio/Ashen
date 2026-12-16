@@ -38,7 +38,7 @@ func _draw() -> void:
 	if top != "":
 		draw_string(font, card.position + Vector2(w * 0.1, w * 0.17), top, HORIZONTAL_ALIGNMENT_LEFT, -1, int(w * 0.1), dim)
 	if id == "":
-		draw_string(font, Vector2(card.position.x, card.get_center().y), "leer", HORIZONTAL_ALIGNMENT_CENTER, w,
+		draw_string(font, Vector2(card.position.x, card.get_center().y), "empty", HORIZONTAL_ALIGNMENT_CENTER, w,
 				int(w * 0.13), dim)
 		return
 	var tex := SkillData.icon(id, branch)

@@ -138,7 +138,7 @@ func cycle_mode() -> String:
 
 
 func mode_name() -> String:
-	return "Aus" if not active else ("Dauer" if always else "Normal")
+	return "Off" if not active else ("Hold" if always else "Normal")
 
 
 func interrupt() -> void:

@@ -158,10 +158,10 @@ func update_label() -> void:
 	for r in residents:
 		if is_instance_valid(r) and not r.is_child():
 			names.append(r.res_name)
-	_label.text = ("Haus von " + ", ".join(names) if not names.is_empty() else "leeres Haus") \
+	_label.text = ("House of " + ", ".join(names) if not names.is_empty() else "empty house") \
 			+ " (%d/%d)" % [names.size(), Config.hut_places]
 	if garden:
-		_label.text += " · Garten"
+		_label.text += " · garden"
 
 
 ## 40. Chat (Max): 3D-Haus (6 Varianten, tools/look/modelle_3d.gd) mit Max' übermaltem Bild (LookProp.model). Das Bild lässt sich nicht drehen: Die Tür

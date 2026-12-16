@@ -13,15 +13,15 @@ signal defeated
 ## Aussehen und Fähigkeiten der Nacht-Bosse: Name, Rüstung, Haut, Größe, Tempo-Faktor, Flächenangriff alle … s,
 ## Kriecher rufen alle … s (0 = nie; der Avatar nutzt Config.avatar_summon_interval).
 const TIERS := {
-	1: ["Der Torbrecher", Color(0.3, 0.26, 0.22), Color(0.36, 0.26, 0.22), 1.1, 1.0, 6.0, 0.0],
-	2: ["Die Schattenmutter", Color(0.24, 0.18, 0.3), Color(0.32, 0.22, 0.36), 1.15, 1.1, 6.0, 16.0],
-	3: ["Der Knochenfürst", Color(0.62, 0.58, 0.5), Color(0.5, 0.46, 0.4), 1.2, 1.4, 4.5, 0.0],
-	4: ["Der Fürst der Nacht", Color(0.12, 0.08, 0.1), Color(0.35, 0.1, 0.12), 1.3, 1.25, 4.5, 14.0],
-	5: ["Avatar der Dunkelheit", Color(0.04, 0.03, 0.06), Color(0.1, 0.05, 0.14), 1.7, 1.15, 4.0, 1.0],
+	1: ["The Gatebreaker", Color(0.3, 0.26, 0.22), Color(0.36, 0.26, 0.22), 1.1, 1.0, 6.0, 0.0],
+	2: ["The Shadow Mother", Color(0.24, 0.18, 0.3), Color(0.32, 0.22, 0.36), 1.15, 1.1, 6.0, 16.0],
+	3: ["The Bone Lord", Color(0.62, 0.58, 0.5), Color(0.5, 0.46, 0.4), 1.2, 1.4, 4.5, 0.0],
+	4: ["The Lord of Night", Color(0.12, 0.08, 0.1), Color(0.35, 0.1, 0.12), 1.3, 1.25, 4.5, 14.0],
+	5: ["Avatar of Darkness", Color(0.04, 0.03, 0.06), Color(0.1, 0.05, 0.14), 1.7, 1.15, 4.0, 1.0],
 }
 
 var tier := 0                      # 0 = der Hauptmann in seiner Arena
-var boss_name := "Der verwandelte Hauptmann"
+var boss_name := "The Transformed Captain"
 var _k := 1.0                      # Größe
 var _area_every := 0.0
 var _summon_every := 0.0
@@ -35,7 +35,7 @@ func configure(t: int, mini_nr := 0) -> void:
 	boss_name = TIERS[tier][0]
 	mini = mini_nr
 	if mini > 0:
-		boss_name = "Der Rottenführer"
+		boss_name = "The Pack Leader"
 
 
 var mini := 0                      # > 0: kleiner Boss (jede 5. Belagerung), die wievielte er ist
@@ -161,7 +161,7 @@ func _die() -> void:
 	_warn.visible = false
 	super._die()
 	if tier > 0:
-		get_tree().call_group("hud", "toast", "%s ist gefallen!" % boss_name, 4.0)
+		get_tree().call_group("hud", "toast", "%s has fallen!" % boss_name, 4.0)
 		Sfx.play("bell", 0.0, 0.0)
 	defeated.emit()
 
@@ -218,7 +218,7 @@ func _think(delta: float) -> Vector3:
 		State.IDLE:
 			if d < Config.boss_aggro_range:
 				_state = State.CHASE
-				get_tree().call_group("hud", "toast", "Der verwandelte Hauptmann erhebt sich!")
+				get_tree().call_group("hud", "toast", "The Transformed Captain rises!")
 			return Vector3.ZERO
 		State.CHASE:
 			_area_cd -= delta

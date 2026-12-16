@@ -14,8 +14,8 @@ static func on_enemy_died(e: Node3D) -> void:
 	var mini := int(e.get("mini")) if e.get("mini") != null else 0
 	if randf() >= (Config.loot_mini_chance if mini > 0 else Config.loot_boss_chance):
 		return
-	var from := "dem Rottenführer" if mini > 0 else (
-			"dem Hauptmann" if int(e.get("tier")) == 0 else str(e.get("boss_name")).replace("Der ", "dem ").replace("Die ", "der "))
+	var from := "the Pack Leader" if mini > 0 else (
+			"the Captain" if int(e.get("tier")) == 0 else str(e.get("boss_name")).replace("The ", "the ").replace("The ", "the "))
 	var open := TalismanData.DEFS.keys().filter(func(id): return not pl.talismans.has(id))
 	if not open.is_empty() and randf() < 0.5:
 		pl.find_talisman(from)

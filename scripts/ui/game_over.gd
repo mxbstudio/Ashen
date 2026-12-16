@@ -29,7 +29,7 @@ func _ready() -> void:
 	box.add_child(_title)
 	_text = UiStyle.label("", 28, Color(1, 1, 1, 0.8))
 	box.add_child(_text)
-	var b := UiStyle.button("Neu starten", Color(1, 0.7, 0.3), 34, Vector2(0, 110))
+	var b := UiStyle.button("Restart", Color(1, 0.7, 0.3), 34, Vector2(0, 110))
 	b.pressed.connect(_restart)
 	box.add_child(b)
 
