@@ -6,7 +6,8 @@ extends Control
 var id := ""
 var level := 1
 var branch := ""
-var top := ""   # kleine Zeile oben (Feldnummer)
+var top := ""     # kleine Zeile oben (Feldnummer, „NEU“)
+var title := ""   # Name ohne Skill (Bonus beim Stufenaufstieg)
 
 
 static func make(skill: String, lvl: int, br: String, min_size: Vector2, top_text := "") -> SkillCard:
@@ -38,8 +39,8 @@ func _draw() -> void:
 	if top != "":
 		draw_string(font, card.position + Vector2(w * 0.1, w * 0.17), top, HORIZONTAL_ALIGNMENT_LEFT, -1, int(w * 0.1), dim)
 	if id == "":
-		draw_string(font, Vector2(card.position.x, card.get_center().y), "leer", HORIZONTAL_ALIGNMENT_CENTER, w,
-				int(w * 0.13), dim)
+		draw_string(font, Vector2(card.position.x, card.get_center().y), title if title != "" else "leer",
+				HORIZONTAL_ALIGNMENT_CENTER, w, int(w * 0.13), Color(0.92, 0.88, 0.82) if title != "" else dim)
 		return
 	var tex := SkillData.icon(id, branch)
 	if tex:
