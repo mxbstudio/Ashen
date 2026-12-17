@@ -231,6 +231,31 @@ func _button() -> Button:
 	return b
 
 
+## Knöpfe der Unterseiten im Stil der gemalten Rahmen (ausgeschnitten aus Max' Bild, assets/ui/menue/knopf.png).
+## Gewählte Einträge („▶ …“) glühen wärmer.
+const KNOPF := preload("res://assets/ui/menue/knopf.png")
+func _skin(root: Node) -> void:
+	for b in root.find_children("*", "Button", true, false):
+		var picked: bool = b.text.begins_with("▶ ")
+		for st in ["normal", "hover", "pressed", "disabled"]:
+			var sb := StyleBoxTexture.new()
+			sb.texture = KNOPF
+			sb.texture_margin_left = 60
+			sb.texture_margin_right = 60
+			sb.texture_margin_top = 28
+			sb.texture_margin_bottom = 28
+			sb.content_margin_left = 34
+			sb.content_margin_right = 34
+			sb.content_margin_top = 10
+			sb.content_margin_bottom = 10
+			sb.modulate_color = {"normal": Color(1.45, 1.1, 0.85) if picked else Color.WHITE, "hover": Color(1.3, 1.1, 0.95),
+					"pressed": Color(1.6, 1.25, 1.0), "disabled": Color(0.55, 0.55, 0.55, 0.75)}[st]
+			b.add_theme_stylebox_override(st, sb)
+		b.add_theme_color_override("font_color", Color(1, 0.8, 0.5) if picked else TEXT)
+		b.add_theme_color_override("font_hover_color", Color(1, 0.85, 0.6))
+		b.add_theme_color_override("font_disabled_color", Color(TEXT, 0.35))
+
+
 func _set_plate(i: int, text: String, cb: Callable, enabled := true) -> void:
 	var b: Button = _plates[i]
 	b.text = text
@@ -402,6 +427,7 @@ func _run_screen() -> void:
 	var back := UiStyle.button("‹ Back", Color(0.7, 0.7, 0.75), 22, Vector2(0, 64))
 	back.pressed.connect(_main)
 	_box.add_child(back)
+	_skin(_box)
 	UiStyle.pass_touch(_box)
 
 
@@ -423,6 +449,7 @@ func _legacy_screen() -> void:
 	var back := UiStyle.button("‹ Back", Color(0.7, 0.7, 0.75), 22, Vector2(0, 64))
 	back.pressed.connect(_main)
 	_box.add_child(back)
+	_skin(_box)
 	UiStyle.pass_touch(_box)
 
 

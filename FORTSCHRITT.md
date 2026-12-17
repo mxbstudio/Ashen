@@ -9,7 +9,7 @@ steigt auf. Bild immer bildschirmhoch (Handy: Seiten etwas abgeschnitten; Breitb
 Unsichtbare Knöpfe über den gemalten Rahmen (`PLATES` in Bildpixeln): „Continue“ (grau ohne Spielstand), „New Run“,
 „Legacy“ (neu: Erbe ansehen + Herkünfte/Lagen freischalten, vorher in New Run). Nach Sieg/Niederlage Ergebnis +
 Erbe-Gutschrift im dunklen Kasten im Kreis. Unterseiten über abgedunkeltem Bild, Spielstand wird erst beim Losgehen
-gelöscht. Start-Toasts nur noch bei neuem Lauf (`main.intro`). Offen: Unterseiten noch mit blauen Eisen-Knöpfen.
+gelöscht. Start-Toasts nur noch bei neuem Lauf (`main.intro`). Unterseiten-Knöpfe = Rahmen aus Max' Bild (`assets/ui/menue/knopf.png`, `main_menu._skin`, gewählt = wärmer).
 **Schrift „Ashen“**: aus Max' Musterbild (`docs/konzept/ki/ui/schrift_vorlage.jpg`) nachgezeichnet
 (`tools/ui/schrift_zeichen.py` + `schrift_bauen.py`, potrace → `assets/ui/fonts/Ashen.otf`, 78 Zeichen: A–Z, a–z,
 0–9, Satzzeichen, ’ · –). Ist jetzt die Schrift für alles (`text.tres`); fehlende Zeichen (Klammern, %, „ “ …) kommen
