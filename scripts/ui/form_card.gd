@@ -11,6 +11,7 @@ var level := 1
 var plain := false
 var note := ""
 var users := []   # Kampfschule (17.12.): eigene Skills, die die Form nutzen können – als Zeichen auf der Karte
+var bare := false # ohne eigene Karte (Rahmen steht schon im Bild, Kampfschule)
 var others := -1  # wie viele Skills sonst noch passen (-1 = Zeile ausblenden)
 
 
@@ -28,7 +29,8 @@ static func make(f: String, lvl: int, min_size: Vector2, is_plain := false, text
 func _draw() -> void:
 	var w := minf(size.x, size.y / 1.4)
 	var card := Rect2((size.x - w) / 2.0, (size.y - w * 1.4) / 2.0, w, w * 1.4)
-	UiStyle.draw_card(self, card)
+	if not bare:
+		UiStyle.draw_card(self, card)
 	# Waben in den oberen drei Vierteln, Held bei (0, 0)
 	var pat: Array = FormPatterns.CELLS[form][level - 1]
 	var pts := [Vector2.ZERO]

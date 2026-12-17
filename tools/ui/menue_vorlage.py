@@ -47,3 +47,17 @@ card.putalpha(m)
 card = card.resize((360, round(360 * card.height / card.width)), Image.LANCZOS)
 card.save(os.path.join(OUT, "karte.png"))
 print("karte", card.size)
+
+# Kampfschule als ganze Bildseite (17.12., Max: „mein Bild nehmen, wie es ist“): KI-Text entfernen (das Spiel setzt
+# Titel und Texte selbst), leicht schärfen. Kartenrahmen-Lage = SchoolPage.CARDS.
+import cv2
+img = np.asarray(src)[..., ::-1].copy()
+mask = np.zeros(img.shape[:2], np.uint8)
+y0, y1 = 575, 815
+txt = cv2.cvtColor(img[y0:y1, 20:1320], cv2.COLOR_BGR2GRAY) > 55
+mask[y0:y1, 20:1320] = cv2.dilate(txt.astype(np.uint8) * 255, np.ones((9, 9), np.uint8))
+img = cv2.inpaint(img, mask, 9, cv2.INPAINT_TELEA)
+blur = cv2.GaussianBlur(img, (0, 0), 2.0)
+img = cv2.addWeighted(img, 1.6, blur, -0.6, 0)                  # Unscharf maskieren
+cv2.imwrite(os.path.join(OUT, "kampfschule.jpg"), img, [cv2.IMWRITE_JPEG_QUALITY, 90])
+print("kampfschule", img.shape[1::-1])

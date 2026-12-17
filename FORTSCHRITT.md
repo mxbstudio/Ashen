@@ -8,6 +8,9 @@ Form-Karte der Kampfschule stehen die Zeichen der eigenen passenden Skills, dahi
 Spielstände verlieren die bisher freien Formen. Gebäude-Menü und Karten nach Max' Midjourney-Vorlage
 (`docs/konzept/ki/ui/menue_vorlage.jpg`, zugeschnitten mit `tools/ui/menue_vorlage.py`): Glut-Leiste oben, Leiste
 unten, Steingrund (`UiStyle.sheet()`), Karte mit Goldrand (`UiStyle.draw_card`). Offen: Knöpfe noch blaues Eisen.
+Kampfschule (Max: „mein Bild nehmen, wie es ist“): ganze Bildseite `school_page.gd` = Max' Bild (KI-Text entfernt,
+geschärft, `assets/ui/kampfschule.jpg`), vier Form-Karten je Seite in den Rahmen, Blättern; Antippen lernt die Form,
+danach hebt es sie auf II/III. „‹ Building“ führt zum normalen Gebäude-Menü (Ausbau).
 
 **Mondnacht wie im Midjourney-Bild (17.12.)** (Max ließ einen Screenshot von Midjourney „wie Diablo 4“ umgestalten,
 wählte Paket 1 + 3). Nachts ist es außerhalb des Lichts nicht mehr fast schwarz: kaltes Mondlicht (Mond ×8, Grundlicht

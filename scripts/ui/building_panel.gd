@@ -17,6 +17,7 @@ var b: Node3D = null                # das offene Gebäude
 var _sheet: Panel
 var _box: VBoxContainer
 var _foot: VBoxContainer
+var _page: Control                   # Kampfschule als Bildseite (17.12.)
 const TOP := 0.36                   # so viel vom Bildschirm bleibt oben frei (dort steht das Gebäude)
 
 
@@ -53,6 +54,10 @@ func _ready() -> void:
 	_foot.offset_bottom = -r[3]
 	_foot.add_theme_constant_override("separation", 8)
 	_sheet.add_child(_foot)
+	_page = preload("res://scripts/ui/school_page.gd").new()
+	_page.panel = self
+	_page.visible = false
+	add_child(_page)
 
 
 func open(building: Node3D) -> void:
@@ -60,6 +65,15 @@ func open(building: Node3D) -> void:
 	touch_controls.reset()
 	get_tree().paused = true
 	visible = true
+	_rebuild()
+	_page.visible = b.kind == "school"
+	if _page.visible:
+		_page.call("_refresh")
+
+
+## Von der Bildseite zurück zum normalen Gebäude-Menü.
+func show_sheet() -> void:
+	_page.visible = false
 	_rebuild()
 
 
@@ -443,83 +457,15 @@ func _techs() -> void:
 
 # --- Kampfschule (59. Chat) --------------------------------------------------------------------------------------
 
-## Neue Reichweiten-Formen kaufen und Formen auf Stufe II/III heben (16.12.) – bezahlt mit Ware aus dem Lager.
-## Jede Form steht als Karte daneben (Waben in Schadensfarben).
+## Formen lernen und heben steht auf der Bildseite (school_page.gd, 17.12.); hier nur der Weg dorthin.
 func _school() -> void:
-	var bar: Node = player.skill_bar
-	_box.add_child(_section("Learn shapes"))
-	_box.add_child(_text("Every attack starts with one shape. A learned shape works for all attacks shown under its card " +
-			"(Bar menu, card below the slot). Hexes: yellow 25 %, orange 50 %, red 75 %, purple 100 % damage.", 17, Color(1, 1, 1, 0.5)))
-	var grid := _card_grid()
-	for f in SkillData.FORMS:
-		var v: Array = SkillData.FORMS[f]
-		var head := "%s: %s" % [v[0], SkillData.FORM_DESC[f]]
-		var row := _card_row(grid, f, 1, bar)
-		if bar.bought_forms.has(f):
-			_in_row(row, _text("✓ " + head, 20, Color(0.62, 0.9, 0.62)))
-		elif v[2] > b.level:
-			_in_row(row, _text("%s – from level %d" % [head, v[2]], 19, Color(1, 1, 1, 0.4)))
-		else:
-			_buy(head, Config.school_form_cost, func(): bar.bought_forms.append(f), row)
-	_box.add_child(_section("Raise shapes (levels II and III)"))
-	grid = _card_grid()
-	var own: Array = bar.levels.keys().filter(func(id): return SkillData.SKILL_FORMS.has(id))
-	var shapes: Array = bar.bought_forms.duplicate()
-	for id in own:
-		if not shapes.has(SkillData.base_form(id)):
-			shapes.push_front(SkillData.base_form(id))
-	for f in shapes:
-		var lv: int = bar.form_level(f)
-		var row := _card_row(grid, f, mini(lv + 1, 3))
-		if lv >= 3:
-			_in_row(row, _text("✓ %s III" % SkillData.form_name(f), 20, Color(0.62, 0.9, 0.62)))
-		elif lv == 2 and b.level < 2:
-			_in_row(row, _text("%s III – from Training Yard level 2" % SkillData.form_name(f), 19, Color(1, 1, 1, 0.4)))
-		else:
-			var cost := {}
-			for g in Config.school_boost_cost:
-				cost[g] = Config.school_boost_cost[g] * lv
-			_buy("Raise %s to level %s" % [SkillData.form_name(f), SkillData.ROMAN[lv + 1]], cost,
-					func(): bar.form_levels[f] = lv + 1, row)
-
-
-## Zwei große Form-Karten je Reihe, mittig (Max, 16.12.); darunter jeweils Text oder Knopf.
-func _card_grid() -> GridContainer:
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 18)
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_box.add_child(grid)
-	return grid
-
-
-## users_of: mit Leiste zeigt die Karte die Zeichen der eigenen Skills, die die Form nutzen können (17.12., Idee Max).
-func _card_row(grid: GridContainer, f: String, lvl: int, bar: Node = null) -> VBoxContainer:
-	var col := VBoxContainer.new()
-	col.custom_minimum_size.x = 310
-	col.add_theme_constant_override("separation", 8)
-	var card := FormCard.make(f, lvl, Vector2(240, 336))
-	if bar:
-		var all: Array = SkillData.users_of(f)
-		card.users = all.filter(func(id): return bar.levels.has(id))
-		card.others = all.size() - card.users.size()
-	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(card)
-	grid.add_child(col)
-	return col
-
-
-## Text oder Knopf unter der Karte, volle Breite.
-func _in_row(row: VBoxContainer, c: Control) -> void:
-	if c is Label:
-		c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	row.add_child(c)
+	var btn := UiStyle.button("Learn and raise shapes", Color(0.85, 0.75, 0.5), 22, Vector2(0, 64))
+	btn.pressed.connect(func(): _page.visible = true; _page.call("_refresh"))
+	_box.add_child(btn)
 
 
 ## Knopf „Text · Kosten“; zieht die Ware ab und baut neu auf.
-func _buy(text: String, cost: Dictionary, f: Callable, parent: VBoxContainer = null) -> void:
+func _buy(text: String, cost: Dictionary, f: Callable) -> void:
 	var parts := []
 	var ok := true
 	for g in cost:
@@ -535,10 +481,7 @@ func _buy(text: String, cost: Dictionary, f: Callable, parent: VBoxContainer = n
 		f.call()
 		Sfx.play("pickup")
 		_rebuild())
-	if parent:
-		_in_row(parent, btn)
-	else:
-		_box.add_child(btn)
+	_box.add_child(btn)
 
 
 # --- Festplatz, Wohnhäuser, Friedhof ----------------------------------------------------------------------------
