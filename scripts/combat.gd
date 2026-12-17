@@ -412,7 +412,7 @@ func _combo(target: Node3D, text: String) -> void:
 	player.get_parent().add_child(num)
 	num.global_position = target.global_position + Vector3(0, 2.6, 0)
 	if target != player:   # 60. Chat (Wucht): Kombo trifft hart
-		get_tree().call_group("camera", "impact", 0.35, 0.07)
+		get_tree().call_group("camera", "impact", 0.35)
 		Sfx.play_at("slam", target.global_position, -10.0, 0.1)
 
 

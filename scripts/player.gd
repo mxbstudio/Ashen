@@ -331,7 +331,9 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 		Lights.cold_flash(global_position, 2.5, Color(0.55, 0.75, 1.0), 2.0)
 	hurt_flash = 0.35
 	Sfx.play("hurt")
-	get_tree().call_group("camera", "impact", clampf(amount / max_hp() * 3.0, 0.15, 0.6))   # 60. Chat: Wucht
+	# 60. Chat: Wucht. 17.12. (Max): Trefferstopp nur noch, wenn der Held selbst kritisch getroffen wird (≥ 20 % Leben)
+	get_tree().call_group("camera", "impact", clampf(amount / max_hp() * 3.0, 0.15, 0.6),
+			0.08 if amount >= max_hp() * 0.2 else 0.0)
 	_spawn_number(amount, Color(1, 0.3, 0.25))
 	if health <= 0.0:
 		_die()

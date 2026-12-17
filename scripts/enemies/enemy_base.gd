@@ -190,10 +190,8 @@ func _feel_hit(from: Node3D, heavy: bool) -> void:
 	_squash = SQUASH_TIME
 	_squash_k = (1.6 if heavy else 1.0) * minf(Config.impact, 1.5)
 	if heavy:
-		get_tree().call_group("camera", "impact", 0.22, 0.045)
+		get_tree().call_group("camera", "impact", 0.22)
 		Sfx.play_at("slam", global_position, -14.0, 0.15)
-	elif is_in_group("boss"):
-		get_tree().call_group("camera", "impact", 0.08, 0.03)   # 17.12. (Max): kurzer Stopp nur am Boss (+ Kombos, schwere)
 
 
 ## 17.12.: Stauchen (breiter, flacher) und zurückfedern; s = 0 → 1 → 0 über SQUASH_TIME.
@@ -337,7 +335,7 @@ func _die() -> void:
 		m.vertex_color_use_as_albedo = false   # sonst bleibt der dunkle Blender-Schmutz und die Glut ist nicht zu sehen
 	ImpactFx.ash(get_parent(), global_position + Vector3(0, _bar_height() * 0.5, 0), clampf(hit_radius * 2.0, 0.8, 3.0))
 	var boss := is_in_group("boss")
-	get_tree().call_group("camera", "impact", 0.6 if boss else 0.3, 0.12 if boss else 0.05)
+	get_tree().call_group("camera", "impact", 0.6 if boss else 0.3)
 	if _convert_t > 0.0:
 		_end_convert()
 		return   # Bekehrte geben keine EP
