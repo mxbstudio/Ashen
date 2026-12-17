@@ -104,6 +104,7 @@ func _ready() -> void:
 	_result_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art.add_child(_result_box)
 	_result = VBoxContainer.new()
+	_result.mouse_filter = Control.MOUSE_FILTER_IGNORE   # der Kasten darf nie Finger abfangen
 	_result.add_theme_constant_override("separation", 4)
 	_result_box.add_child(_result)
 	_dim = ColorRect.new()
@@ -201,7 +202,8 @@ func _layout() -> void:
 	_result.get_children().map(func(c): c.add_theme_font_size_override("font_size", maxi(int(c.get_meta("px") * k), 11)))
 	await get_tree().process_frame   # umgebrochene Texte kennen ihre Höhe erst nach der Breite
 	_place(_result_box, Rect2(300, 560, 810, 0), k)
-	_result_box.size.y = _result_box.get_combined_minimum_size().y
+	_result_box.custom_minimum_size.x = 810 * k
+	_result_box.reset_size()   # Höhe neu aus dem Text (sonst blieb sie von einem schmalen ersten Durchlauf riesig)
 
 
 func _place(c: Control, r: Rect2, k: float) -> void:
