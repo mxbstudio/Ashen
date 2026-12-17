@@ -192,8 +192,8 @@ func _feel_hit(from: Node3D, heavy: bool) -> void:
 	if heavy:
 		get_tree().call_group("camera", "impact", 0.22, 0.045)
 		Sfx.play_at("slam", global_position, -14.0, 0.15)
-	else:
-		get_tree().call_group("camera", "impact", 0.05, 0.02)   # 17.12.: winziger Stopp bei jedem Treffer
+	elif is_in_group("boss"):
+		get_tree().call_group("camera", "impact", 0.08, 0.03)   # 17.12. (Max): kurzer Stopp nur am Boss (+ Kombos, schwere)
 
 
 ## 17.12.: Stauchen (breiter, flacher) und zurückfedern; s = 0 → 1 → 0 über SQUASH_TIME.
