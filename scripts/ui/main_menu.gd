@@ -170,9 +170,9 @@ func _make_embers() -> CPUParticles2D:
 ## Bild blendet aus dem Schwarz auf, kurz danach zündet der Runenkreis.
 func _fade_in() -> void:
 	_art.modulate = Color(0, 0, 0, 1)
-	create_tween().tween_property(_art, "modulate", Color.WHITE, 1.8)
+	create_tween().set_ignore_time_scale().tween_property(_art, "modulate", Color.WHITE, 1.8)
 	_image.material.set_shader_parameter("ring_on", 0.0)
-	var t := create_tween()
+	var t := create_tween().set_ignore_time_scale()
 	t.tween_interval(0.9)
 	t.tween_method(func(v: float): _image.material.set_shader_parameter("ring_on", v), 0.0, 1.0, 1.4)
 
@@ -344,6 +344,7 @@ func _close() -> void:
 ## Menü offen: Spiel steht, die 3D-Welt wird nicht gezeichnet (spart am Handy), die Bedienung des Spiels
 ## (eigene Ebene UI) ist ausgeblendet.
 func _show(on: bool) -> void:
+	Engine.time_scale = 1.0   # 17.12.: Tod mit Trefferstopp ließ sonst alles in Zeitlupe (Bild blieb dunkel, Knöpfe tot)
 	visible = on
 	get_tree().paused = on
 	get_viewport().disable_3d = on
