@@ -114,14 +114,13 @@ func _draw() -> void:
 	var b: Node3D = panel.b
 	if b == null:
 		return
-	var title := UiStyle.title_font()
 	var font := get_theme_default_font()
 	var fs := func(px: float) -> int: return maxi(8, int(px * _s))
-	draw_string(title, _at(Vector2(40, 628)), b.display_name().to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs.call(56), GOLD)
+	draw_string(font, _at(Vector2(40, 628)), b.display_name().to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs.call(56), GOLD)
 	draw_string(font, _at(Vector2(900, 622)), "Level %d of %d" % [b.level, b.max_level()], HORIZONTAL_ALIGNMENT_RIGHT,
 			390 * _s, fs.call(30), GOLD)
 	draw_string(font, _at(Vector2(40, 700)), b.description(b.level), HORIZONTAL_ALIGNMENT_LEFT, 1260 * _s, fs.call(24), DIM)
-	draw_string(title, _at(Vector2(40, 750)), "LEARN SHAPES", HORIZONTAL_ALIGNMENT_LEFT, -1, fs.call(36), GOLD)
+	draw_string(font, _at(Vector2(40, 750)), "LEARN SHAPES", HORIZONTAL_ALIGNMENT_LEFT, -1, fs.call(36), GOLD)
 	draw_multiline_string(font, _at(Vector2(40, 790)), "Every attack starts with one shape. Tap a card to learn it " +
 			"(it works for every attack shown on it), tap again to raise it. Hexes: yellow 25 %, orange 50 %, red 75 %, " +
 			"purple 100 % damage.", HORIZONTAL_ALIGNMENT_LEFT, 1260 * _s, fs.call(23), 2, DIM)
@@ -151,14 +150,14 @@ func _draw() -> void:
 				(r.size.x + 40) * _s, fs.call(26), col)
 	# Blättern, Zurück, Schließen
 	var pages := (forms.size() + 3) / 4
-	draw_string(title, _at(Vector2(PREV.end.x, 2640)), "%d / %d" % [page + 1, pages], HORIZONTAL_ALIGNMENT_CENTER,
+	draw_string(font, _at(Vector2(PREV.end.x, 2640)), "%d / %d" % [page + 1, pages], HORIZONTAL_ALIGNMENT_CENTER,
 			(NEXT.position.x - PREV.end.x) * _s, fs.call(40), GOLD)
-	draw_string(title, _at(PREV.position + Vector2(0, 75)), "‹ PREV", HORIZONTAL_ALIGNMENT_CENTER, PREV.size.x * _s,
+	draw_string(font, _at(PREV.position + Vector2(0, 75)), "‹ PREV", HORIZONTAL_ALIGNMENT_CENTER, PREV.size.x * _s,
 			fs.call(36), GOLD if page > 0 else DIM * Color(1, 1, 1, 0.4))
-	draw_string(title, _at(NEXT.position + Vector2(0, 75)), "NEXT ›", HORIZONTAL_ALIGNMENT_CENTER, NEXT.size.x * _s,
+	draw_string(font, _at(NEXT.position + Vector2(0, 75)), "NEXT ›", HORIZONTAL_ALIGNMENT_CENTER, NEXT.size.x * _s,
 			fs.call(36), GOLD if page < pages - 1 else DIM * Color(1, 1, 1, 0.4))
-	draw_string(title, _at(BACK.position + Vector2(20, 70)), "‹ BUILDING", HORIZONTAL_ALIGNMENT_LEFT, -1, fs.call(34), GOLD)
-	draw_string(title, _at(CLOSE.position + Vector2(0, 70)), "CLOSE ✕", HORIZONTAL_ALIGNMENT_RIGHT, CLOSE.size.x * _s - 20 * _s,
+	draw_string(font, _at(BACK.position + Vector2(20, 70)), "‹ BUILDING", HORIZONTAL_ALIGNMENT_LEFT, -1, fs.call(34), GOLD)
+	draw_string(font, _at(CLOSE.position + Vector2(0, 70)), "CLOSE ✕", HORIZONTAL_ALIGNMENT_RIGHT, CLOSE.size.x * _s - 20 * _s,
 			fs.call(34), GOLD)
 
 

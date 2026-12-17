@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dl5txppgmmb5k"
-path="res://.godot/imported/Cinzel.ttf-d3e307c1e7b06d0807ae2fba7108ee17.fontdata"
+uid="uid://bwlrrbm55g8qr"
+path="res://.godot/imported/Ashen.otf-97987be8318fe716e4945bdd7166f22c.fontdata"
 
 [deps]
 
-source_file="res://assets/ui/fonts/Cinzel.ttf"
-dest_files=["res://.godot/imported/Cinzel.ttf-d3e307c1e7b06d0807ae2fba7108ee17.fontdata"]
+source_file="res://assets/ui/fonts/Ashen.otf"
+dest_files=["res://.godot/imported/Ashen.otf-97987be8318fe716e4945bdd7166f22c.fontdata"]
 
 [params]
 

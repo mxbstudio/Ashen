@@ -80,12 +80,6 @@ static func box(col: Color, border := Color(1, 1, 1, 0.25), width := 2, state :=
 	return sb
 
 
-static func title_font() -> Font:
-	if not _tex.has("font"):
-		_tex["font"] = load("res://assets/ui/fonts/Cinzel.ttf")
-	return _tex["font"]
-
-
 static func button(text: String, col: Color, font_size := 28, min_size := Vector2(0, 90)) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -202,8 +196,6 @@ static func label(text: String, font_size := 26, col := Color(1, 1, 1, 0.9)) -> 
 	l.text = text
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", col)
-	if font_size >= 30:
-		l.add_theme_font_override("font", title_font())
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE

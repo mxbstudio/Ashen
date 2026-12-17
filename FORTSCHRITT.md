@@ -1,12 +1,19 @@
 # Aschen – Fortschritt
 
 **Hauptmenü (17.12.)** (Max: „Hauptmenü, in dem man landet, wenn man das Game startet oder die Runde verloren/gewonnen
-hat“). `ui/main_menu.gd` (vorher continue_panel, game_over.gd gestrichen) auf eigener Ebene `Menu` (über der UI, die
-solange ausgeblendet ist): Lager steht still dahinter, Vignette, aufsteigende Glut, großer Titel „ASHEN“, „Continue“
-(mit Spielstand-Zeile) und „New Run“ (Herkunft/Lage/Glut-Grad wie bisher, jetzt mit „‹ Back“; Spielstand wird erst
-beim Losgehen gelöscht), Erbe-Zeile. Nach Sieg/Niederlage blendet das Menü ein, oben Ergebnis + Erbe-Gutschrift.
-Ziel-Hinweise (Toasts) nur noch beim neuen Lauf (`main.intro`), nicht beim Weiterspielen. Offen: Knopf „Main menu“
-im Spiel (Achtung: speichern geht nur morgens), Hintergrundbild/Musik fürs Menü.
+hat“, dann sein Midjourney-Bild in Ebenen zerlegt + eigene Schrift). `ui/main_menu.gd` (ersetzt continue_panel und
+game_over.gd) auf eigener Ebene `Menu`; UI und 3D-Welt sind solange aus. Bild aus Max' Ebenen (`assets/ui/menue/`,
+Originale `docs/konzept/ki/ui/hauptmenue/`): Himmel (atmet langsam), Runenkreis (blendet ein, pulsiert), Feuer
+(flackert per Shader), Glut steigt auf, Wächter, Lager. Bild immer bildschirmhoch (Handy-Hochformat: Seiten etwas
+abgeschnitten; Breitbild: Ränder laufen ins Dunkel). Oben „ASHEN“, unten „Continue“/„New Run“ + Erbe; nach Sieg/
+Niederlage blendet es auf, Ergebnis + Erbe-Gutschrift im dunklen Kasten. „New Run“ = bisherige Wahl (Herkunft, Lage,
+Glut-Grad) über dem abgedunkelten Bild, mit „‹ Back“; Spielstand wird erst beim Losgehen gelöscht. Start-Toasts nur
+noch bei neuem Lauf (`main.intro`).
+**Schrift „Ashen“**: aus Max' Musterbild (`docs/konzept/ki/ui/schrift_vorlage.jpg`) nachgezeichnet
+(`tools/ui/schrift_zeichen.py` + `schrift_bauen.py`, potrace → `assets/ui/fonts/Ashen.otf`, 78 Zeichen: A–Z, a–z,
+0–9, Satzzeichen, ’ · –). Ist jetzt die Schrift für alles (`text.tres`); fehlende Zeichen (Klammern, %, „ “ …) kommen
+aus Alegreya. Cinzel gestrichen. Lücken: kein Kerning, Großbuchstaben auf gleiche Höhe gezogen (im Musterbild
+schwankten sie). Offen: Knopf „Main menu“ im Spiel, Menümusik.
 
 **Formen nur per Kauf + Menü-Vorlage (17.12.)** (Max: „jeder Skill hat erstmal nur eine Hexagon-Karte, die restlichen
 muss man sich kaufen“). Jeder Angriff hat am Anfang nur seine Grundform; `SkillData.SKILL_FORMS` listet je Skill die
