@@ -767,16 +767,15 @@ func transport_requests() -> Array:
 	return reqs
 
 
-## Nachbarschaft (Wunsch Max): Gebäude, die voneinander abhängen, versorgen sich direkt, wenn sie nah beieinander
-## stehen (Abstand Wand zu Wand höchstens `Config.neighbor_radius`). Z. B. Holzfäller → Zimmerei, Mine → Rennofen,
-## Wiese → Stall, Stall → Feld (Mist). Getragen wird von den Arbeitern selbst (siehe _find_carrier).
+## Direkt zum Abnehmer (Wunsch Max, 17.12.): Gebäude, die voneinander abhängen, versorgen sich direkt, wenn der
+## Abnehmer näher liegt als der Lagerplatz (vorher nur bis 6 m). Z. B. Hof → Backhaus, Holzfäller → Zimmerei,
+## Mine → Rennofen. Bei mehreren Abnehmern der nächste. Getragen wird von den Arbeitern selbst (siehe _find_carrier).
 ## Rückgabe: [Aufträge, {Gebäude: {Gut: true}} für die Lieferanten, {Gebäude: {Gut: Menge}} für die Abnehmer]
 func _near_requests(fire_low: bool) -> Array:
 	var reqs := []
 	var out_used := {}
 	var in_given := {}
-	if Config.neighbor_radius <= 0.0:
-		return [reqs, out_used, in_given]
+	var tidy := phase_left() < Config.carry_tidy_seconds
 	for b in buildings:
 		if not b.built or b.output.is_empty():
 			continue
@@ -795,14 +794,18 @@ func _near_requests(fire_low: bool) -> Array:
 				var need: float = _near_need(c, g) - (in_given[c].get(g, 0.0) if in_given.has(c) else 0.0)
 				if need < 1.0:
 					continue
-				var d: float = near_gap(b, c)
-				if d <= Config.neighbor_radius and d < best_d:
+				var d := _direct_dist(b.global_position, c)
+				if d < best_d:
 					best_d = d
 					best = c
 					best_need = need
 			if best == null:
 				continue
-			var n := int(minf(minf(have, best_need), carry_load()))
+			var n := int(minf(minf(have, best_need), carry_load(b)))
+			# erst eine volle Ladung (oder so viel, wie gebraucht wird) abwarten, wie beim Lager
+			if n < mini(carry_load(b), int(best_need)) and not (tidy or b.resting) \
+					and b.output.get(g, 0.0) < b.output_cap():
+				continue
 			if not out_used.has(b):
 				out_used[b] = {}
 			out_used[b][g] = true
@@ -820,39 +823,36 @@ func _near_need(c: Node3D, g: String) -> float:
 	return 0.0
 
 
-## Abstand zweier Gebäude von Wand zu Wand (0, wenn sie sich berühren).
-static func near_gap(a: Node3D, b: Node3D) -> float:
-	var ra: Array = a.rect()
-	var rb: Array = b.rect()
-	var dx := maxf(0.0, maxf(ra[0] - rb[2], rb[0] - ra[2]))
-	var dz := maxf(0.0, maxf(ra[1] - rb[3], rb[1] - ra[3]))
-	return Vector2(dx, dz).length()
+## Weg von p zum Abnehmer c (Luftlinie, Mitte zu Mitte), wenn c näher liegt als der Lagerplatz – sonst INF.
+func _direct_dist(p: Vector3, c: Node3D) -> float:
+	var d := Vector2(p.x - c.global_position.x, p.z - c.global_position.z).length()
+	var ds := Vector2(p.x - stockpile.global_position.x, p.z - stockpile.global_position.z).length()
+	return d if d < ds else INF
 
 
 ## Für das Baumenü: welche gebauten Nachbarn würden diese Gebäudeart an dieser Stelle direkt beliefern
 ## bzw. von ihr beliefert? -> „Holz von Holzfällerhütte · Bretter an Schmiede“ ("" = keine)
 func near_partners_text(kind: String, r: Array) -> String:
-	if Config.neighbor_radius <= 0.0:
-		return ""
 	var parts := []
+	var p := Vector3((r[0] + r[2]) * 0.5, 0.0, (r[1] + r[3]) * 0.5)
 	var ins := BuildingScript.kind_inputs(kind)
 	var outs := BuildingScript.kind_outputs(kind)
 	for c in buildings:
 		if c.kind == "gatework":
 			continue
-		var cr: Array = c.rect()
-		var dx := maxf(0.0, maxf(r[0] - cr[2], cr[0] - r[2]))
-		var dz := maxf(0.0, maxf(r[1] - cr[3], cr[1] - r[3]))
-		if Vector2(dx, dz).length() > Config.neighbor_radius:
-			continue
 		var cn: String = BuildingScript.NAMES.get(c.kind, c.kind)
+		var cp: Vector3 = c.global_position
+		var d := Vector2(p.x - cp.x, p.z - cp.z).length()
+		var s := stockpile.global_position
+		var from_ok := d < Vector2(cp.x - s.x, cp.z - s.z).length()   # c liefert hierher statt ins Lager
+		var to_ok := d < Vector2(p.x - s.x, p.z - s.z).length()       # das neue Gebäude liefert zu c
 		for g in BuildingScript.kind_outputs(c.kind):
-			if g in ins:
+			if from_ok and g in ins:
 				var t := "%s from %s" % [Goods.name_of(g), cn]
 				if not t in parts:
 					parts.append(t)
 		for g in outs:
-			if g in BuildingScript.kind_inputs(c.kind):
+			if to_ok and g in BuildingScript.kind_inputs(c.kind):
 				var t2 := "%s to %s" % [Goods.name_of(g), cn]
 				if not t2 in parts:
 					parts.append(t2)

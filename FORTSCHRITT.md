@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Direkt zum Abnehmer (17.12.)** (Max: „Gebäude bringen ihre Rohstoffe direkt zu Gebäuden, die sie brauchen, wenn das
+näher als das Vorratslager ist“). Gab es schon, aber nur bis 6 m Abstand. Jetzt geht jede Ware direkt zum nächsten
+Gebäude, das sie braucht (alle Zutaten aller Rezepte: Hof → Backhaus/Brauerei/Kochstelle, Holzfäller → Zimmerei/Werkstatt,
+Mine → Rennofen …), sobald es näher liegt als der Lagerplatz (Luftlinie Mitte zu Mitte, `fortress._direct_dist`);
+wie beim Lager erst mit voller Ladung (oder so viel, wie gebraucht wird). Baumenü zeigt die Partner nach derselben
+Regel. `neighbor_radius` gestrichen. Lücke: Luftlinie, Wege durchs Tor werden nicht eingerechnet.
+
 **Treffer knackiger (17.12.)** (Reel „Make hits punchy“, Max: „Jup“). Gegner leuchten beim Treffer 0,08 s grell weiß
 (Eigenleuchten statt nur weißer Farbe, `enemy_base.FLASH_TIME`; Leuchten wird beim Bau schon eingeschaltet, eigene
 Glut der Blender-Modelle bleibt), federn 0,14 s gestaucht zurück (`SQUASH_TIME`, schwer ×1,6), und jeder Treffer des

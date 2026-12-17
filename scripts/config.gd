@@ -347,7 +347,6 @@ var cart_iron := 1                # … und so viel Eisen …
 var cart_factor := 2.0             # … und seine Arbeiter tragen damit so viel mal mehr
 var carrier_load := 6              # so viel trägt einer auf einmal (Etappe 3; 39. Chat: 4 → 6, die Arbeiter tragen selbst)
 var carrier_speed := 2.6           # Träger: Tempo m/s
-var neighbor_radius := 6.0         # m Abstand (Wand zu Wand): so nah beliefern sich Gebäude direkt, ohne Lagerplatz (Wunsch Max)
 # --- Bauen (Etappe 4 der Mauer) ---
 var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
 var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
