@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Formen nur per Kauf + Menü-Vorlage (17.12.)** (Max: „jeder Skill hat erstmal nur eine Hexagon-Karte, die restlichen
+muss man sich kaufen“). Jeder Angriff hat am Anfang nur seine Grundform; `SkillData.SKILL_FORMS` listet je Skill die
+passenden Formen (jede Sonderform passt zu 2–4 Skills), gekauft in der Kampfschule gilt eine Form für alle passenden
+Skills (auch Linie/Fächer/Nova/Fernkreis kosten jetzt). Sperre „andere Formen ab Skill-Stufe II“ gestrichen. Auf jeder
+Form-Karte der Kampfschule stehen die Zeichen der eigenen passenden Skills, dahinter „+N“ (`FormCard.users`). Alte
+Spielstände verlieren die bisher freien Formen. Gebäude-Menü und Karten nach Max' Midjourney-Vorlage
+(`docs/konzept/ki/ui/menue_vorlage.jpg`, zugeschnitten mit `tools/ui/menue_vorlage.py`): Glut-Leiste oben, Leiste
+unten, Steingrund (`UiStyle.sheet()`), Karte mit Goldrand (`UiStyle.draw_card`). Offen: Knöpfe noch blaues Eisen.
+
 **Mondnacht wie im Midjourney-Bild (17.12.)** (Max ließ einen Screenshot von Midjourney „wie Diablo 4“ umgestalten,
 wählte Paket 1 + 3). Nachts ist es außerhalb des Lichts nicht mehr fast schwarz: kaltes Mondlicht (Mond ×8, Grundlicht
 ×1,6 in `day_night`), Finsternis höchstens 0,55 und kalt-blau (`darkness.gdshader` moonlight), Schatten blaugrau
