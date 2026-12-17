@@ -276,6 +276,8 @@ var look_grain := 1.0              # 60. Chat: feine Filmkörnung (nur mit look_
 var look_engrave := 1.0            # 15.12. (Max): Kupferstich-Striche am Rand des Lichts (0 = aus)
 var light_fade := 1.0              # 16.12. (Max): Lichtränder, Sichtkreis und Kupferstich laufen lang und weich aus (0 = kurz wie bis #423)
 var look_moonlight := 1.0         # 17.12. (Max, Midjourney-„Diablo 4“-Bild): Mondnacht – kaltes Mondlicht statt Schwarz, warmes Holz im Feuerschein (0 = aus)
+var look_haze := 1.0               # 17.12. (Max, Midjourney-Bild): Dunst in der Ferne (oben im Bild), 0 = aus
+var look_wet := 1.0                # 17.12. (Max, Midjourney-Bild): nasser Boden – Pfützen und feuchte Erde glänzen im Feuer- und Mondlicht, 0 = aus
 var look_ashworld := 1.0          # 15.12. (Max): Aschewelt – matte Farben aschgrau, Glut/Feuerschein bleiben farbig (0 = aus)
 var miniature_blur := 9.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)

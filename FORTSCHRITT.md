@@ -12,6 +12,13 @@ Kampfschule (Max: „mein Bild nehmen, wie es ist“): ganze Bildseite `school_p
 geschärft, `assets/ui/kampfschule.jpg`), vier Form-Karten je Seite in den Rahmen, Blättern; Antippen lernt die Form,
 danach hebt es sie auf II/III; Lagerbestand oben, Kosten rot wenn zu wenig, Antippen sagt, was fehlt. „‹ Building“ führt zum normalen Gebäude-Menü (Ausbau). Seite ist top_level + touch_blocker (sonst nahm die Handy-Steuerung die Finger).
 
+**Nasser Boden + Dunst (17.12.)** (Paket 2 zum Midjourney-Bild, Max: „Jo, do it“). Boden-Shader mit Glanz
+(`look_ground.gdshader` wetness): feuchte Erde etwas dunkler und matt glänzend, Pfützen auf Wegen und in Senken
+(dunkel mit einem Hauch Himmel, fast glatt), in denen Feuer und Mond echte Glanzlichter werfen. Dunst: der obere
+Bildrand verschwimmt nicht mehr ins Schwarz, sondern in einen Schleier (nachts kalt-blau, am Tag warm-grau,
+`miniature.gdshader` haze). Regler „Wet ground“ und „Haze in the distance“ (0 = aus). Echte Spiegelbilder gehen im
+Browser-Renderer nicht. Offen: Paket 4 (Häuser feiner bemalen, braucht Max' Bilder).
+
 **Mondnacht wie im Midjourney-Bild (17.12.)** (Max ließ einen Screenshot von Midjourney „wie Diablo 4“ umgestalten,
 wählte Paket 1 + 3). Nachts ist es außerhalb des Lichts nicht mehr fast schwarz: kaltes Mondlicht (Mond ×8, Grundlicht
 ×1,6 in `day_night`), Finsternis höchstens 0,55 und kalt-blau (`darkness.gdshader` moonlight), Schatten blaugrau
@@ -20,7 +27,7 @@ Gegner bleiben im Dunkeln unsichtbar (enemy_sight). Held und Bewohner werfen lan
 (`darkness._figures`, nur Bild, `Config.shadow_figure` 0,22 m). Regler „Moonlit night“ und „Figure shadows“ im
 Werte-Menü. Schrift: alle Texte ohne eigene Schrift jetzt in Alegreya (OFL, SemiBold, Normalziffern,
 `assets/ui/fonts/text.tres` als Projekt-Schrift), Cinzel bleibt für Titel. Vergleich im Projektordner
-`look/mj_vergleich/`. Offen: nasser Boden + Dunst (Paket 2), Häuser feiner bemalen (Paket 4); Fenster leuchten
+`look/mj_vergleich/`. Offen: Häuser feiner bemalen (Paket 4); Fenster leuchten
 weiter nur, wenn jemand drin ist (Max' frühere Entscheidung).
 
 **Direkt zum Abnehmer (17.12.)** (Max: „Gebäude bringen ihre Rohstoffe direkt zu Gebäuden, die sie brauchen, wenn das

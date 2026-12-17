@@ -2,7 +2,6 @@
 // gegen das Kachelmuster; abgetretene Erde um eine Stelle (Lagerfeuer); dunkler Schotter am Fuß der Klippe (beide
 // Seiten, auch im Tordurchgang); draußen (nördlich der Klippe) dunkler und karger. Wege malt paths.gdshader darüber.
 shader_type spatial;
-render_mode specular_disabled;
 
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D dirt_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -22,6 +21,7 @@ uniform float wall_half = 0.0;    // halbe Dicke der Klippe (Schotter beginnt an
 uniform vec2 worn_pos;            // abgetretene Erde um diese Stelle …
 uniform float worn_r = 0.0;       // … in diesem Halbmesser (0 = keine)
 uniform float out_dim = 1.0;      // draußen: so hell wie drinnen (1) oder dunkler
+uniform float wetness = 0.0;          // 17.12. (Max, Midjourney-Bild): nasser Boden – Pfützen und feuchte Erde glänzen (0 = trocken, matt)
 // 16.12. (Max: Spielfeld zu flach): Höhenkarte (world.gd _make_height, 0 eben … 1 Bachsohle) senkt den Boden ab;
 uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform vec4 height_rect;         // x0, z0, Breite, Tiefe in m
@@ -76,7 +76,16 @@ void fragment() {
 	vec3 wn = normalize(vec3(-hx, 1.0, -hz));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	vec2 nn = mix(ng, ne, max(worn, step(0.05, bk))) * nrm_depth * (1.0 - base * 0.8);
+	// 17.12. Nässe: feuchte Erde ist dunkler und glänzt matt, in Senken und auf abgetretenen Wegen stehen Pfützen,
+	// in denen sich Feuer und Mond spiegeln (echtes Glanzlicht der Lichter, kein Spiegelbild)
+	float pn = texture(noise_tex, p / 11.0 + vec2(0.31, 0.17)).r * 0.6 + n * 0.4;
+	float puddle = wetness * smoothstep(0.68, 0.76, pn + worn * 0.06 + bk * 0.3) * (1.0 - base);
+	float damp = wetness * (0.55 + 0.45 * smoothstep(0.35, 0.7, n2));
+	c *= mix(1.0, 0.85, damp);
+	c = mix(c, c * 0.4 + vec3(0.035, 0.045, 0.06), puddle * 0.85);   // Pfütze: dunkel, mit einem Hauch Himmel darin
+	nn *= 1.0 - puddle * 0.9;
 	NORMAL_MAP = vec3(nn * 0.5 + 0.5, 1.0);
 	ALBEDO = c;
-	ROUGHNESS = 1.0;
+	ROUGHNESS = mix(1.0, mix(0.6, 0.08, puddle), max(damp * 0.6, puddle));
+	SPECULAR = mix(0.0, 0.6, max(damp * 0.4, puddle));
 }

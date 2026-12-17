@@ -22,6 +22,7 @@ uniform float contrast = 1.1;
 uniform float grade = 1.0;
 uniform float grain = 1.0;
 uniform float ash_world = 1.0;
+uniform vec3 haze = vec3(0.0); // 17.12. Dunst in der Ferne: oben verschwimmt das Bild in diese Farbe statt in Schwarz (0 = wie vorher)
 uniform float moon = 0.0;      // 17.12. Mondnacht: Holz und Dächer behalten im warmen Feuerschein ihre Farbe (Aschewelt nur im Dunkeln)
 // 16.12. (Max) Wahnsinn kippt das Bild ins Negativ, verschmiert und doppelt – auch am Tag (0 … 1)
 uniform float pull = 2.0;      // 16.12. (Max) Stufenaufstieg: Negativ außerhalb dieses Rands, zieht sich in den Helden (2 = aus)
@@ -115,6 +116,6 @@ void fragment() {
 	// Dunkelheit folgt der Unschärfe, mit rauchigen Schlieren im Übergang
 	float side = smoothstep(0.3, 0.75, abs(d.x)) * 0.45;   // an den Seiten nur leicht dunkler
 	float dk = clamp(max(smoothstep(inner + 0.08, inner + soft + 0.15, rw), side) + (n - 0.5) * 0.35 * band * wave, 0.0, 1.0);
-	col = mix(col, vec3(0.015, 0.012, 0.025), dk * darkness);
+	col = mix(col, vec3(0.015, 0.012, 0.025) + haze * smoothstep(0.02, -0.12, d.y), dk * darkness);
 	COLOR = vec4(col, 1.0);
 }
