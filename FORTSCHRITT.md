@@ -2,13 +2,14 @@
 
 **Hauptmenü (17.12.)** (Max: „Hauptmenü, in dem man landet, wenn man das Game startet oder die Runde verloren/gewonnen
 hat“, dann sein Midjourney-Bild in Ebenen zerlegt + eigene Schrift). `ui/main_menu.gd` (ersetzt continue_panel und
-game_over.gd) auf eigener Ebene `Menu`; UI und 3D-Welt sind solange aus. Bild aus Max' Ebenen (`assets/ui/menue/`,
-Originale `docs/konzept/ki/ui/hauptmenue/`): Himmel (atmet langsam), Runenkreis (blendet ein, pulsiert), Feuer
-(flackert per Shader), Glut steigt auf, Wächter, Lager. Bild immer bildschirmhoch (Handy-Hochformat: Seiten etwas
-abgeschnitten; Breitbild: Ränder laufen ins Dunkel). Oben „ASHEN“, unten „Continue“/„New Run“ + Erbe; nach Sieg/
-Niederlage blendet es auf, Ergebnis + Erbe-Gutschrift im dunklen Kasten. „New Run“ = bisherige Wahl (Herkunft, Lage,
-Glut-Grad) über dem abgedunkelten Bild, mit „‹ Back“; Spielstand wird erst beim Losgehen gelöscht. Start-Toasts nur
-noch bei neuem Lauf (`main.intro`).
+game_over.gd) auf eigener Ebene `Menu`; UI und 3D-Welt sind solange aus. Bild = Max' Midjourney-Startmenü mit Titel
+und drei Rahmen (`assets/ui/menue/menue.jpg`, Original `docs/konzept/ki/ui/hauptmenue/menue_midjourney.jpg`); ein
+Shader lässt orange Flammen flackern/züngeln und den Runenkreis + Titelglut pulsieren (zündet beim Öffnen), Glut
+steigt auf. Bild immer bildschirmhoch (Handy: Seiten etwas abgeschnitten; Breitbild: Ränder laufen ins Dunkel).
+Unsichtbare Knöpfe über den gemalten Rahmen (`PLATES` in Bildpixeln): „Continue“ (grau ohne Spielstand), „New Run“,
+„Legacy“ (neu: Erbe ansehen + Herkünfte/Lagen freischalten, vorher in New Run). Nach Sieg/Niederlage Ergebnis +
+Erbe-Gutschrift im dunklen Kasten im Kreis. Unterseiten über abgedunkeltem Bild, Spielstand wird erst beim Losgehen
+gelöscht. Start-Toasts nur noch bei neuem Lauf (`main.intro`). Offen: Unterseiten noch mit blauen Eisen-Knöpfen.
 **Schrift „Ashen“**: aus Max' Musterbild (`docs/konzept/ki/ui/schrift_vorlage.jpg`) nachgezeichnet
 (`tools/ui/schrift_zeichen.py` + `schrift_bauen.py`, potrace → `assets/ui/fonts/Ashen.otf`, 78 Zeichen: A–Z, a–z,
 0–9, Satzzeichen, ’ · –). Ist jetzt die Schrift für alles (`text.tres`); fehlende Zeichen (Klammern, %, „ “ …) kommen

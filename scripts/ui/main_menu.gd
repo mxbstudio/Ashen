@@ -1,30 +1,29 @@
-## Hauptmenü (17.12., Max): hier landet man beim Start und nach Sieg/Niederlage. Bild aus Max' Midjourney-Ebenen
-## (assets/ui/menue/, Vorlagen docs/konzept/ki/ui/hauptmenue/): Himmel, Runenkreis, Feuer, Wächter, Lager – Feuer
-## flackert, Kreis pulsiert, Glut steigt auf. Oben „ASHEN“, unten „Continue“ / „New Run“ und das Erbe; nach dem Ende
-## steht das Ergebnis darüber. „New Run“ öffnet die Wahl von Herkunft, Lage und Glut-Grad über dem abgedunkelten Bild.
-## Erst nach der Wahl wird automatisch gespeichert.
+## Hauptmenü (17.12., Max): hier landet man beim Start und nach Sieg/Niederlage. Bild = Max' Midjourney-Startmenü
+## (assets/ui/menue/menue.jpg, Original und Ebenen in docs/konzept/ki/ui/hauptmenue/): Feuer flackert und der Runenkreis
+## pulsiert per Shader, Glut steigt auf. Titel ist im Bild; Schrift in den Rahmen unten: „Continue“, „New Run“, „Legacy“.
+## Nach dem Ende steht das Ergebnis über dem Kreis. „New Run“ (Herkunft, Lage, Glut-Grad) und „Legacy“ (mit Erbe-Asche
+## freischalten) öffnen sich über dem abgedunkelten Bild. Erst nach der Wahl wird automatisch gespeichert.
 extends Control
 
 @export var save_game: Node
 @export var touch_controls: Control
 
-## Ebenen in Pixeln des Originalbilds (1408 × 2816), Bilder auf 75 % verkleinert und zugeschnitten.
-const ART_SIZE := Vector2(1408, 2816)
-const LAYERS := [
-	["himmel.jpg", Rect2(0, 0, 1408, 2816)],
-	["kreis.png", Rect2(172, 119, 1049, 1438)],
-	["feuer.png", Rect2(0, 647, 1408, 1759)],
-	["held.png", Rect2(464, 969, 514, 1302)],
-	["lager.png", Rect2(0, 2180, 1408, 636)],
-]
-const FIRE_SHADER := """shader_type canvas_item;
+const ART := Vector2(1408, 2816)   # Lagen in Pixeln des Originalbilds
+const PLATES := [Rect2(345, 2281, 715, 113), Rect2(345, 2423, 715, 113), Rect2(345, 2566, 715, 114)]
+const SHADER := """shader_type canvas_item;
+uniform float ring_on = 1.0;
 void fragment() {
+	vec4 c0 = texture(TEXTURE, UV);
+	// Feuer: kräftiges Orange in der unteren Bildhälfte flackert und züngelt (der dunkle Wächter bleibt ruhig)
+	float fire = smoothstep(0.12, 0.4, c0.r - c0.b) * smoothstep(0.35, 0.75, c0.r) * step(0.38, UV.y) * step(UV.y, 0.8);
 	vec2 uv = UV;
-	float h = smoothstep(1.0, 0.2, uv.y);   // unten ruhig, oben flackert es stärker
-	uv.x += (sin(uv.y * 40.0 + TIME * 5.0) + sin(uv.y * 17.0 - TIME * 3.1 + uv.x * 9.0)) * 0.0035 * h;
-	uv.y += sin(uv.x * 25.0 + TIME * 4.0) * 0.003 * h;
+	uv.x += (sin(UV.y * 140.0 + TIME * 5.0) + sin(UV.y * 55.0 - TIME * 3.1 + UV.x * 30.0)) * 0.0011 * fire;
+	uv.y += sin(UV.x * 90.0 + TIME * 4.0) * 0.0012 * fire;
 	vec4 c = texture(TEXTURE, uv);
-	c.rgb *= 0.9 + 0.1 * sin(TIME * 9.0 + uv.y * 6.0) * sin(TIME * 5.3);
+	c.rgb *= 1.0 + fire * 0.14 * sin(TIME * 9.0 + UV.y * 25.0) * sin(TIME * 5.3);
+	// Runenkreis und Glut um den Titel glimmen langsam auf und ab (ring_on: beim Öffnen zündet er)
+	float ring = smoothstep(0.18, 0.45, c0.r - c0.g) * step(0.04, UV.y) * step(UV.y, 0.35);
+	c.rgb *= mix(1.0, (0.35 + 0.65 * ring_on) * (1.0 + 0.3 * sin(TIME * 1.4)), ring);
 	COLOR = c * COLOR;
 }"""
 const TEXT := Color(0.96, 0.86, 0.72)
@@ -32,17 +31,15 @@ const EMBER := Color(1, 0.5, 0.2)
 
 var _data := {}
 var _end := {}                     # Ergebnis des gerade beendeten Laufs: title, text, won
-var _art: Control                  # Bild (mittig, so hoch wie der Bildschirm)
-var _layers: Array = []
+var _art: Control                  # Bild (mittig, so hoch wie der Bildschirm), darin Schrift und Knöpfe
+var _image: TextureRect
 var _edges: Array = []
-var _backdrop: TextureRect         # derselbe Himmel dunkel über den ganzen Bildschirm (Breitbild)
 var _embers: CPUParticles2D
-var _title: Label
-var _glow: TextureRect
+var _info: Label                   # Spielstand ganz unten
+var _plates: Array = []            # die drei Knöpfe in den Rahmen
 var _result_box: PanelContainer
 var _result: VBoxContainer         # Ergebnis nach Sieg/Niederlage
-var _btns: VBoxContainer
-var _dim: ColorRect                # Unterseite „New Run“: Bild abgedunkelt
+var _dim: ColorRect                # Unterseiten: Bild abgedunkelt
 var _scroll: ScrollContainer
 var _box: VBoxContainer
 
@@ -58,77 +55,59 @@ func _ready() -> void:
 	black.color = Color.BLACK
 	black.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(black)
-	_backdrop = TextureRect.new()
-	_backdrop.texture = load("res://assets/ui/menue/himmel.jpg")
-	_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_backdrop.modulate = Color(0.12, 0.11, 0.1)
-	add_child(_backdrop)
+	var backdrop := TextureRect.new()   # Breitbild: dasselbe Bild dunkel über den ganzen Bildschirm
+	backdrop.texture = load("res://assets/ui/menue/menue.jpg")
+	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.modulate = Color(0.1, 0.09, 0.08)
+	add_child(backdrop)
 	_art = Control.new()
 	_art.clip_contents = true
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_art)
-	for l in LAYERS:
-		var t := TextureRect.new()
-		t.texture = load("res://assets/ui/menue/" + l[0])
-		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if l[0] == "feuer.png":
-			var m := ShaderMaterial.new()
-			m.shader = Shader.new()
-			m.shader.code = FIRE_SHADER
-			t.material = m
-		_art.add_child(t)
-		_layers.append(t)
-		if l[0] == "feuer.png":   # Glut steigt aus dem Feuer auf, vor dem Wächter
-			_embers = _make_embers()
-			_art.add_child(_embers)
-	_glow = TextureRect.new()   # weicher Glutschein hinter dem Titel
-	var g := GradientTexture2D.new()
-	g.fill = GradientTexture2D.FILL_RADIAL
-	g.fill_from = Vector2(0.5, 0.5)
-	g.fill_to = Vector2(1.0, 0.5)
-	g.gradient = Gradient.new()
-	g.gradient.set_color(0, Color(1, 0.4, 0.1, 0.4))
-	g.gradient.set_color(1, Color(1, 0.3, 0.05, 0.0))
-	_glow.texture = g
-	_glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_glow)
+	_image = TextureRect.new()
+	_image.texture = backdrop.texture
+	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_image.material = ShaderMaterial.new()
+	_image.material.shader = Shader.new()
+	_image.material.shader.code = SHADER
+	_art.add_child(_image)
+	_embers = _make_embers()
+	_art.add_child(_embers)
 	for side in 2:   # Breitbild: Bildränder links und rechts laufen ins Dunkel aus
 		var e := TextureRect.new()
 		var gt := GradientTexture2D.new()
 		gt.gradient = Gradient.new()
-		gt.gradient.set_color(0, Color(0, 0, 0, 0.88 if side == 0 else 0.0))
-		gt.gradient.set_color(1, Color(0, 0, 0, 0.0 if side == 0 else 0.88))
+		gt.gradient.set_color(0, Color(0, 0, 0, 0.9 if side == 0 else 0.0))
+		gt.gradient.set_color(1, Color(0, 0, 0, 0.0 if side == 0 else 0.9))
 		e.texture = gt
 		e.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		e.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_art.add_child(e)
 		_edges.append(e)
-	_title = UiStyle.label("ASHEN", 80, TEXT)
-	_title.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.01))
-	add_child(_title)
+	_info = UiStyle.label("", 16, Color(0.9, 0.82, 0.72, 0.75))
+	_art.add_child(_info)
+	for i in 3:
+		var b := _button()
+		_art.add_child(b)
+		_plates.append(b)
 	_result_box = PanelContainer.new()   # Ergebnis auf dunklem Grund über dem Runenkreis
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.02, 0.01, 0.01, 0.72)
+	sb.bg_color = Color(0.02, 0.01, 0.01, 0.75)
 	sb.border_color = Color(EMBER, 0.4)
 	sb.border_width_top = 1
 	sb.border_width_bottom = 1
 	sb.set_content_margin_all(14)
 	_result_box.add_theme_stylebox_override("panel", sb)
 	_result_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_result_box)
+	_art.add_child(_result_box)
 	_result = VBoxContainer.new()
 	_result.add_theme_constant_override("separation", 4)
 	_result_box.add_child(_result)
-	_btns = VBoxContainer.new()
-	_btns.add_theme_constant_override("separation", 10)
-	_btns.alignment = BoxContainer.ALIGNMENT_END
-	add_child(_btns)
 	_dim = ColorRect.new()
-	_dim.color = Color(0, 0, 0, 0.78)
+	_dim.color = Color(0, 0, 0, 0.8)
 	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dim)
@@ -144,8 +123,8 @@ func _ready() -> void:
 	_box.add_theme_constant_override("separation", 22)
 	_scroll.add_child(_box)
 	resized.connect(_layout)
-	_animate()
 	_show(true)
+	_fade_in()
 	# 16.12.: Ein Lauf mit eigener Lage baut die Welt neu – dafür wird die Szene neu geladen, danach geht es hier weiter
 	if Run.pending == "start":
 		Run.pending = ""
@@ -188,99 +167,80 @@ func _make_embers() -> CPUParticles2D:
 	return p
 
 
-## Bewegung: Himmel atmet langsam, Runenkreis pulsiert, Wächter tritt beim Öffnen aus dem Dunkel.
-func _animate() -> void:
-	var sky: TextureRect = _layers[0]
-	var tw := create_tween().set_loops()
-	tw.tween_property(sky, "scale", Vector2(1.04, 1.04), 14.0).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(sky, "scale", Vector2.ONE, 14.0).set_trans(Tween.TRANS_SINE)
-	var ring: TextureRect = _layers[1]
-	ring.modulate = Color(1, 1, 1, 0)
-	var tr := create_tween()
-	tr.tween_interval(0.8)
-	tr.tween_property(ring, "modulate", Color(1, 1, 1, 1), 1.6)
-	tr.tween_callback(func():
-		var p := create_tween().set_loops()
-		p.tween_property(ring, "modulate", Color(1.35, 1.15, 1.1, 1), 2.2).set_trans(Tween.TRANS_SINE)
-		p.tween_property(ring, "modulate", Color(0.8, 0.8, 0.8, 0.85), 2.2).set_trans(Tween.TRANS_SINE))
+## Bild blendet aus dem Schwarz auf, kurz danach zündet der Runenkreis.
+func _fade_in() -> void:
 	_art.modulate = Color(0, 0, 0, 1)
 	create_tween().tween_property(_art, "modulate", Color.WHITE, 1.8)
+	_image.material.set_shader_parameter("ring_on", 0.0)
+	var t := create_tween()
+	t.tween_interval(0.9)
+	t.tween_method(func(v: float): _image.material.set_shader_parameter("ring_on", v), 0.0, 1.0, 1.4)
 
 
-## Alles nach der Bildschirmgröße: Bild so hoch wie der Bildschirm (am Handy-Hochformat links/rechts etwas
-## abgeschnitten), Schrift und Knöpfe im Verhältnis zum Bild.
+## Bild so hoch wie der Bildschirm (am Handy-Hochformat links/rechts etwas abgeschnitten, im Breitbild laufen die
+## Ränder ins Dunkel aus); Schrift und Knöpfe sitzen in den gemalten Rahmen.
 func _layout() -> void:
 	var vp := size
-	var k := vp.y / ART_SIZE.y
-	var w := ART_SIZE.x * k
+	var k := vp.y / ART.y
+	var w := ART.x * k
 	_art.position = Vector2((vp.x - w) * 0.5, 0)
 	_art.size = Vector2(w, vp.y)
-	for i in LAYERS.size():
-		var r: Rect2 = LAYERS[i][1]
-		_layers[i].position = r.position * k
-		_layers[i].size = r.size * k
-		_layers[i].pivot_offset = r.size * k * 0.5
+	_image.size = _art.size
 	for i in 2:
 		_edges[i].visible = vp.x > w
-		_edges[i].size = Vector2(w * 0.16, vp.y)
-		_edges[i].position = Vector2(0.0 if i == 0 else w * 0.84, 0)
-	_embers.position = Vector2(704, 2150) * k
+		_edges[i].size = Vector2(w * 0.14, vp.y)
+		_edges[i].position = Vector2(0.0 if i == 0 else w * 0.86, 0)
+	_embers.position = Vector2(704, 2120) * k
 	_embers.emission_rect_extents = Vector2(260, 40) * k
 	_embers.scale = Vector2.ONE * maxf(k * 1.6, 0.4)
-	var col := minf(w, vp.x)   # sichtbare Bildbreite
-	_title.add_theme_font_size_override("font_size", int(col * 0.21))
-	_title.position = Vector2((vp.x - col) * 0.5, vp.y * 0.005 + UiStyle.safe_top(get_viewport()))
-	_title.size = Vector2(col, 0)
-	_title.add_theme_constant_override("outline_size", int(col * 0.012))
-	_glow.size = Vector2(col * 1.1, col * 0.42)
-	_glow.position = Vector2((vp.x - _glow.size.x) * 0.5, _title.position.y + col * 0.13 - _glow.size.y * 0.5)
-	var bw := col * 0.74
-	_btns.position = Vector2((vp.x - bw) * 0.5, vp.y * 0.77)
-	_btns.size = Vector2(bw, vp.y * 0.21)
-	for c in _btns.get_children():
-		if c is Button:
-			c.add_theme_font_size_override("font_size", int(col * 0.062))
-			c.custom_minimum_size.y = col * 0.13
-		elif c is Label:
-			c.add_theme_font_size_override("font_size", int(col * 0.03))
-	_result_box.position = Vector2((vp.x - bw) * 0.5, vp.y * 0.13)
-	_result_box.size = Vector2(bw, 0)
-	for c in _result.get_children():
-		c.add_theme_font_size_override("font_size", int(col * c.get_meta("rel", 0.035)))
+	_place(_info, Rect2(240, 2700, 930, 0), k)
+	_info.add_theme_font_size_override("font_size", maxi(int(30 * k), 11))
+	for i in 3:
+		_place(_plates[i], PLATES[i], k)
+		_plates[i].add_theme_font_size_override("font_size", int(60 * k))
+	_result.get_children().map(func(c): c.add_theme_font_size_override("font_size", maxi(int(c.get_meta("px") * k), 11)))
 	await get_tree().process_frame   # umgebrochene Texte kennen ihre Höhe erst nach der Breite
-	_result_box.size = Vector2(bw, _result_box.get_combined_minimum_size().y)
+	_place(_result_box, Rect2(300, 560, 810, 0), k)
+	_result_box.size.y = _result_box.get_combined_minimum_size().y
 
 
-## Knopf im Bild: dunkler Streifen mit feiner Glutkante, beim Drüberfahren glüht er auf.
-func _button(text: String, cb: Callable) -> Button:
+func _place(c: Control, r: Rect2, k: float) -> void:
+	c.position = r.position * k
+	c.size = r.size * k
+
+
+## Unsichtbarer Knopf über einem gemalten Rahmen: beim Drüberfahren/Tippen glüht der Rahmen auf.
+func _button() -> Button:
 	var b := Button.new()
-	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
-	for st in ["normal", "hover", "pressed"]:
+	for st in ["normal", "hover", "pressed", "disabled"]:
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = {"normal": Color(0.03, 0.02, 0.02, 0.6), "hover": Color(0.2, 0.07, 0.02, 0.75),
-				"pressed": Color(0.35, 0.1, 0.02, 0.85)}[st]
-		sb.border_color = Color(EMBER, 0.35 if st == "normal" else 0.9)
-		sb.border_width_top = 1
-		sb.border_width_bottom = 1
-		sb.shadow_color = Color(EMBER, 0.0 if st == "normal" else 0.3)
-		sb.shadow_size = 10
+		sb.bg_color = {"normal": Color(0, 0, 0, 0), "hover": Color(1, 0.45, 0.1, 0.1), "pressed": Color(1, 0.5, 0.15, 0.22),
+				"disabled": Color(0, 0, 0, 0.35)}[st]
+		sb.shadow_color = Color(EMBER, 0.35 if st == "hover" or st == "pressed" else 0.0)
+		sb.shadow_size = 14
 		b.add_theme_stylebox_override(st, sb)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.add_theme_color_override("font_color", TEXT)
 	b.add_theme_color_override("font_hover_color", Color(1, 0.8, 0.5))
 	b.add_theme_color_override("font_pressed_color", Color.WHITE)
-	b.pressed.connect(func(): Sfx.play("pickup"); cb.call())
+	b.add_theme_color_override("font_disabled_color", Color(TEXT, 0.3))
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	b.add_theme_constant_override("outline_size", 4)
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	return b
 
 
-func _small(text: String, col: Color, rel := 0.03) -> Label:
-	var l := UiStyle.label(text, 16, col)
-	l.set_meta("rel", rel)
-	return l
+func _set_plate(i: int, text: String, cb: Callable, enabled := true) -> void:
+	var b: Button = _plates[i]
+	b.text = text
+	b.disabled = not enabled
+	for c in b.pressed.get_connections():
+		b.pressed.disconnect(c["callable"])
+	b.pressed.connect(func(): Sfx.play("pickup"); cb.call())
 
 
-## Unterseite (New Run) über dem abgedunkelten Bild öffnen.
+## Unterseite (New Run, Legacy) über dem abgedunkelten Bild öffnen.
 func _clear() -> void:
 	for c in _box.get_children():
 		c.queue_free()
@@ -290,39 +250,35 @@ func _clear() -> void:
 func _set_sub(on: bool) -> void:
 	_dim.visible = on
 	_scroll.visible = on
-	_title.visible = not on
-	_glow.visible = not on
-	_btns.visible = not on
+	for c in [_info] + _plates:
+		c.visible = not on
 	_result_box.visible = not on and not _end.is_empty()
 
 
 func _main() -> void:
 	_set_sub(false)
-	for c in _btns.get_children() + _result.get_children():
+	for c in _result.get_children():
 		c.queue_free()
 	if not _end.is_empty():   # Ergebnis des Laufs, der gerade zu Ende ging
 		var won: bool = _end["won"]
-		_result.add_child(_small("VICTORY" if won else "DEFEAT", Color(1, 0.8, 0.4) if won else Color(1, 0.35, 0.25), 0.05))
-		_result.add_child(_small(_end["title"], TEXT, 0.06))
-		_result.add_child(_small(_end["text"], Color(1, 1, 1, 0.8), 0.032))
-	if not _data.is_empty():
-		_btns.add_child(_button("Continue", _continue))
-		_btns.add_child(_small(save_game.summary(_data), Color(1, 1, 1, 0.6)))
-	_btns.add_child(_button("New Run", _new_run))
-	var e: Dictionary = save_game.erbe()
-	var runs := int(e.get("runs", 0))
-	var line := "Legacy: %d ash · %d run%s · best: %d nights" % [int(e.get("asche", 0)), runs, "" if runs == 1 else "s",
-			int(e.get("best", 0))] if int(e.get("runs", 0)) > 0 else ""
-	if not _data.is_empty():
-		line += ("\n" if line != "" else "") + "a new run deletes the saved game"
-	if line != "":
-		_btns.add_child(_small(line, Color(0.85, 0.8, 0.75, 0.65)))
+		_result.add_child(_line("VICTORY" if won else "DEFEAT", Color(1, 0.8, 0.4) if won else Color(1, 0.35, 0.25), 54))
+		_result.add_child(_line(_end["title"], TEXT, 64))
+		_result.add_child(_line(_end["text"], Color(1, 1, 1, 0.8), 34))
+	_set_plate(0, "Continue", _continue, not _data.is_empty())
+	_set_plate(1, "New Run", _new_run)
+	_set_plate(2, "Legacy", _legacy_screen)
+	_info.text = save_game.summary(_data) if not _data.is_empty() else ""
+	if _info.text != "":
+		_info.text += "\na new run deletes the saved game"
 	if _end.is_empty() and OS.has_feature("web"):
-		var timing := _small("", Color(1, 1, 1, 0.3), 0.022)
-		_btns.add_child(timing)
-		_show_load_time(timing)
-	UiStyle.pass_touch(_btns)
+		_show_load_time(_info)
 	_layout.call_deferred()
+
+
+func _line(text: String, col: Color, px: int) -> Label:
+	var l := UiStyle.label(text, 16, col)
+	l.set_meta("px", px)
+	return l
 
 
 ## Sieg oder Niederlage (main.gd): Erbe gutschreiben, Spielstand löschen, Hauptmenü mit dem Ergebnis zeigen.
@@ -337,8 +293,7 @@ func show_end(title: String, text: String, won := false) -> void:
 	_data = {}
 	_main()
 	_show(true)
-	_art.modulate = Color(0, 0, 0, 1)   # Bild blendet langsam auf
-	create_tween().tween_property(_art, "modulate", Color.WHITE, 2.5)
+	_fade_in()
 
 
 func _continue() -> void:
@@ -408,7 +363,6 @@ func _run_screen() -> void:
 		b.pressed.connect(func(): _pick = id; _run_screen())
 		_box.add_child(b)
 	var open: Array = OPEN + Array(e.get("open", []))
-	_locked(Run.ORIGINS, open, ash)
 	_box.add_child(UiStyle.label("Where do you make camp?", 28, Color(1, 0.85, 0.6)))
 	for id in Run.LAGEN:
 		if not open.has(id):
@@ -419,7 +373,6 @@ func _run_screen() -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.pressed.connect(func(): _lage = id; _run_screen())
 		_box.add_child(b)
-	_locked(Run.LAGEN, open, ash)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
@@ -452,16 +405,38 @@ func _run_screen() -> void:
 	UiStyle.pass_touch(_box)
 
 
-## Knöpfe „Freischalten“ für Herkünfte bzw. Lagen, die noch nicht offen sind.
+## Legacy (17.12.): Erbe ansehen und mit Erbe-Asche Herkünfte und Lagen freischalten (vorher in „New Run“).
+func _legacy_screen() -> void:
+	_clear()
+	var e: Dictionary = save_game.erbe()
+	var ash := int(e.get("asche", 0))
+	_box.add_child(UiStyle.label("Legacy", 52, Color(1, 0.7, 0.35)))
+	_box.add_child(UiStyle.label("%d ash · %d runs · best: %d nights" % [ash, int(e.get("runs", 0)), int(e.get("best", 0))],
+			24, Color(0.85, 0.82, 0.78)))
+	_box.add_child(UiStyle.label("Every run leaves ash behind: per night survived, for victory and from your storage. "
+			+ "Spend it to bring new people and new lands into your next run.", 19, Color(1, 1, 1, 0.6)))
+	var open: Array = OPEN + Array(e.get("open", []))
+	_box.add_child(UiStyle.label("Origins", 28, Color(1, 0.85, 0.6)))
+	_locked(Run.ORIGINS, open, ash)
+	_box.add_child(UiStyle.label("Camps", 28, Color(1, 0.85, 0.6)))
+	_locked(Run.LAGEN, open, ash)
+	var back := UiStyle.button("‹ Back", Color(0.7, 0.7, 0.75), 22, Vector2(0, 64))
+	back.pressed.connect(_main)
+	_box.add_child(back)
+	UiStyle.pass_touch(_box)
+
+
+## Knöpfe „Freischalten“ für Herkünfte bzw. Lagen, die noch nicht offen sind (offene stehen als erledigt da).
 func _locked(defs: Dictionary, open: Array, ash: int) -> void:
 	for id in defs:
-		if open.has(id):
-			continue
 		var o: Dictionary = defs[id]
-		var b := UiStyle.button("Unlock: %s (%d ash)\n%s" % [o["name"], o["price"], o["text"]],
-				Color(0.75, 0.7, 0.6), 19, Vector2(0, 74))
+		var have := open.has(id)
+		var b := UiStyle.button(("✓ %s\n%s" if have else "Unlock: %s (%d ash)\n%s") % ([o["name"], o["text"]] if have else
+				[o["name"], o["price"], o["text"]]), Color(0.55, 0.85, 0.55) if have else Color(0.75, 0.7, 0.6), 19, Vector2(0, 74))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = ash < int(o["price"])
+		b.disabled = not have and ash < int(o["price"])
+		if have:
+			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.pressed.connect(func(): _unlock(id, defs))
 		_box.add_child(b)
 
@@ -474,13 +449,8 @@ func _unlock(id: String, defs: Dictionary) -> void:
 	e["asche"] = int(e["asche"]) - price
 	e["open"] = Array(e.get("open", [])) + [id]
 	save_game.erbe_write(e)
-	if defs == Run.ORIGINS:
-		_offer.append(id)
-		_pick = id
-	else:
-		_lage = id
 	Sfx.play("pickup")
-	_run_screen()
+	_legacy_screen()
 
 
 func _start_run() -> void:
@@ -506,5 +476,5 @@ func _show_load_time(label: Label) -> void:
 	var dl := float(r[0]) / 1000.0
 	var total := float(r[1]) / 1000.0
 	var game := Time.get_ticks_msec() / 1000.0
-	label.text = "Start %.1f s: download %.1f s (%s) · engine %.1f s · game %.1f s" % [total, dl,
+	label.text += ("\n" if label.text != "" else "") + "Start %.1f s: download %.1f s (%s) · engine %.1f s · game %.1f s" % [total, dl,
 			"Memory" if float(r[2]) < 100 else "%d MB" % int(float(r[2]) / 1024), maxf(total - dl - game, 0), game]

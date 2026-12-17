@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cre10mw362y1q"
-path="res://.godot/imported/kreis.png-3424a6fa5ba2a272e4603d63f371e226.ctex"
+uid="uid://b0elt7bcrn8vw"
+path="res://.godot/imported/menue.jpg-d1428e2cd8471a1e461484eee79cd3e2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/menue/kreis.png"
-dest_files=["res://.godot/imported/kreis.png-3424a6fa5ba2a272e4603d63f371e226.ctex"]
+source_file="res://assets/ui/menue/menue.jpg"
+dest_files=["res://.godot/imported/menue.jpg-d1428e2cd8471a1e461484eee79cd3e2.ctex"]
 
 [params]
 
