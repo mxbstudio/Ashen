@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Treffer knackiger (17.12.)** (Reel „Make hits punchy“, Max: „Jup“). Gegner leuchten beim Treffer 0,08 s grell weiß
+(Eigenleuchten statt nur weißer Farbe, `enemy_base.FLASH_TIME`; Leuchten wird beim Bau schon eingeschaltet, eigene
+Glut der Blender-Modelle bleibt), federn 0,14 s gestaucht zurück (`SQUASH_TIME`, schwer ×1,6), und jeder Treffer des
+Helden hält das Spiel 20 ms an (schwere 45 ms; ein längerer Stopp verlängert einen laufenden, `camera_rig.impact`).
+**Probe:** beim Tod schwillt der Gegner ~85 ms an und blitzt weiß, dann zerfällt er wie bisher. Alles über „Wucht“.
+
 **Stufenaufstieg mächtiger (16.12.)** (Max: „inverted Design von außen nach innen in den Helden hinein ziehen und dann
 mit den Hexagons von innen nach außen mit ganz feinen weißen Linien … kurz shaken“). Beim Aufladen (jetzt 0,8 s) zieht
 sich das Negativ mit hellem Rand vom Bildrand immer schneller in den Helden (`miniature.gdshader` „pull“,

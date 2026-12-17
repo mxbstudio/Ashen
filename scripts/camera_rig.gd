@@ -59,9 +59,10 @@ func impact(trauma: float, stop := 0.0) -> void:
 	if stop <= 0.0 or get_tree().paused:
 		return
 	var now := Time.get_ticks_msec()
-	if now < _stop_until + 90:
-		return   # Abstand zwischen zwei Stopps, sonst ruckelt die automatische Leiste
-	_stop_until = now + int(stop * 1000.0 * minf(Config.impact, 1.5))
+	var end := now + int(stop * 1000.0 * minf(Config.impact, 1.5))
+	if now < _stop_until + 90 and not (now < _stop_until and end > _stop_until):
+		return   # Abstand zwischen zwei Stopps (sonst ruckelt die Leiste); ein längerer Stopp verlängert den laufenden
+	_stop_until = end
 	Engine.time_scale = 0.05
 	get_tree().create_timer(stop * minf(Config.impact, 1.5), true, false, true).timeout.connect(_resume)
 
