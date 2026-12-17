@@ -447,15 +447,13 @@ func _techs() -> void:
 func _school() -> void:
 	var bar: Node = player.skill_bar
 	_box.add_child(_section("Learn shapes"))
-	_box.add_child(_text("Any attack from skill level 2 can use a learned shape (Bar menu, card below the slot). " +
-			"Hexes: yellow 25 %, orange 50 %, red 75 %, purple 100 % damage.", 17, Color(1, 1, 1, 0.5)))
+	_box.add_child(_text("Every attack starts with one shape. A learned shape works for all attacks shown under its card " +
+			"(Bar menu, card below the slot). Hexes: yellow 25 %, orange 50 %, red 75 %, purple 100 % damage.", 17, Color(1, 1, 1, 0.5)))
 	var grid := _card_grid()
 	for f in SkillData.FORMS:
 		var v: Array = SkillData.FORMS[f]
-		if v[2] == 0:
-			continue
 		var head := "%s: %s" % [v[0], SkillData.FORM_DESC[f]]
-		var row := _card_row(grid, f, 1)
+		var row := _card_row(grid, f, 1, bar)
 		if bar.bought_forms.has(f):
 			_in_row(row, _text("✓ " + head, 20, Color(0.62, 0.9, 0.62)))
 		elif v[2] > b.level:
@@ -464,7 +462,12 @@ func _school() -> void:
 			_buy(head, Config.school_form_cost, func(): bar.bought_forms.append(f), row)
 	_box.add_child(_section("Raise shapes (levels II and III)"))
 	grid = _card_grid()
-	for f in ["line", "cone", "ring", "far"] + bar.bought_forms:
+	var own: Array = bar.levels.keys().filter(func(id): return SkillData.SKILL_FORMS.has(id))
+	var shapes: Array = bar.bought_forms.duplicate()
+	for id in own:
+		if not shapes.has(SkillData.base_form(id)):
+			shapes.push_front(SkillData.base_form(id))
+	for f in shapes:
 		var lv: int = bar.form_level(f)
 		var row := _card_row(grid, f, mini(lv + 1, 3))
 		if lv >= 3:
@@ -490,11 +493,16 @@ func _card_grid() -> GridContainer:
 	return grid
 
 
-func _card_row(grid: GridContainer, f: String, lvl: int) -> VBoxContainer:
+## users_of: mit Leiste zeigt die Karte die Zeichen der eigenen Skills, die die Form nutzen können (17.12., Idee Max).
+func _card_row(grid: GridContainer, f: String, lvl: int, bar: Node = null) -> VBoxContainer:
 	var col := VBoxContainer.new()
 	col.custom_minimum_size.x = 310
 	col.add_theme_constant_override("separation", 8)
 	var card := FormCard.make(f, lvl, Vector2(240, 336))
+	if bar:
+		var all: Array = SkillData.users_of(f)
+		card.users = all.filter(func(id): return bar.levels.has(id))
+		card.others = all.size() - card.users.size()
 	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(card)
 	grid.add_child(col)

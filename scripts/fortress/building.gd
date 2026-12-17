@@ -874,7 +874,7 @@ func description(l := 1) -> String:
 		"church": return "Mood +%d for everyone, grief fades twice as fast; keeps relics (per relic: madness −%d every morning, mood +%d)" % [
 				int(Config.church_mood + 2.0 * (l - 1)), int(Config.relic_madness), int(Config.relic_mood)]
 		"school": return "Buy new range shapes for your attacks (%d shapes) and raise shapes to level II/III" % \
-				SkillData.FORMS.values().filter(func(v): return v[2] > 0 and v[2] <= l).size()
+				SkillData.FORMS.values().filter(func(v): return v[2] <= l).size()
 		"mine": return "%s, 1 iron ore each every %d s (from the rock below the wall)" % [_places(l), int(Config.mine_seconds)]
 		"house": return "%d houses in a ring around a well, %d residents each%s" % [house_count(l), Config.hut_places,
 				" – timber-framed: nicer living (mood +%d)" % int(Config.timber_mood) if l >= Config.house_fine_level else ""]

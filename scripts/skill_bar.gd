@@ -341,9 +341,10 @@ func echo_multiplier() -> float:
 	return maxf(1.05, Config.echo_cast_multiplier - Config.echo_cast_per_level * (level_of("echo") - 1))
 
 
-## Reichweiten-Form eines Angriffs (56. Chat). Die anderen Formen gibt es erst ab Skill-Stufe 2.
+## Reichweiten-Form eines Angriffs (56. Chat). Andere als die Grundform nur, wenn in der Kampfschule gekauft (17.12.).
 func form_of(id: String) -> String:
-	return forms.get(id, SkillData.base_form(id)) if level_of(id) >= 2 else SkillData.base_form(id)
+	var f: String = forms.get(id, "")
+	return f if SkillData.forms_for(id, bought_forms).has(f) else SkillData.base_form(id)
 
 
 ## Stufe einer Form (I–III, Kampfschule).
@@ -354,7 +355,7 @@ func form_level(f: String) -> int:
 ## Nächste erlaubte Form (Knopf im Leisten-Menü).
 func cycle_form(id: String) -> void:
 	var list: Array = SkillData.forms_for(id, bought_forms)
-	if list.size() < 2 or level_of(id) < 2:
+	if list.size() < 2:
 		return
 	forms[id] = list[(list.find(form_of(id)) + 1) % list.size()]
 	_reset_cycle()

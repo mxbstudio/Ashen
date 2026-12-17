@@ -93,12 +93,12 @@ func _rebuild() -> void:
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_child(b)
 		if SkillData.SKILL_FORMS.has(id):   # 56. Chat: Reichweiten-Form, Antippen wechselt
-			var more: bool = bar.level_of(id) >= 2
+			var more: bool = SkillData.forms_for(id, bar.bought_forms).size() > 1
 			var fo: String = bar.form_of(id)
 			var f := UiStyle.button("", Color(0.75, 0.8, 0.9), 18, Vector2(0, 180))   # 16.12.: Karte der Form
 			f.disabled = not more
 			var card := FormCard.make(fo, bar.form_level(fo), Vector2.ZERO, fo == SkillData.base_form(id),
-					"Base shape" if fo == SkillData.base_form(id) and more else ("" if more else "more from II"))
+					"Base shape" if fo == SkillData.base_form(id) and more else ("" if more else "more: Training Yard"))
 			card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 			f.add_child(card)
 			f.pressed.connect(_on_form.bind(id))
