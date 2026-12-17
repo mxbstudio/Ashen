@@ -10,7 +10,7 @@ Spielstände verlieren die bisher freien Formen. Gebäude-Menü und Karten nach 
 unten, Steingrund (`UiStyle.sheet()`), Karte mit Goldrand (`UiStyle.draw_card`). Offen: Knöpfe noch blaues Eisen.
 Kampfschule (Max: „mein Bild nehmen, wie es ist“): ganze Bildseite `school_page.gd` = Max' Bild (KI-Text entfernt,
 geschärft, `assets/ui/kampfschule.jpg`), vier Form-Karten je Seite in den Rahmen, Blättern; Antippen lernt die Form,
-danach hebt es sie auf II/III. „‹ Building“ führt zum normalen Gebäude-Menü (Ausbau).
+danach hebt es sie auf II/III; Lagerbestand oben, Kosten rot wenn zu wenig, Antippen sagt, was fehlt. „‹ Building“ führt zum normalen Gebäude-Menü (Ausbau). Seite ist top_level + touch_blocker (sonst nahm die Handy-Steuerung die Finger).
 
 **Mondnacht wie im Midjourney-Bild (17.12.)** (Max ließ einen Screenshot von Midjourney „wie Diablo 4“ umgestalten,
 wählte Paket 1 + 3). Nachts ist es außerhalb des Lichts nicht mehr fast schwarz: kaltes Mondlicht (Mond ×8, Grundlicht

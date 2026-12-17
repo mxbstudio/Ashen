@@ -20,17 +20,20 @@ var page := 0
 var _cards: Array[FormCard] = []
 var _o := Vector2.ZERO
 var _s := 1.0
+var _msg := ""       # kurze Meldung nach dem Antippen (z. B. was fehlt)
+var _msg_ok := false
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	top_level = true   # ganzer Bildschirm, unabhängig von der Größe des Gebäude-Menüs
+	add_to_group("touch_blockers")   # sonst nimmt die Handy-Steuerung die Finger weg
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	for i in 4:
 		var c := FormCard.make("ring", 1, Vector2.ZERO)
 		c.bare = true
 		add_child(c)
 		_cards.append(c)
-	resized.connect(_refresh)
+	get_viewport().size_changed.connect(_refresh)
 
 
 func _forms() -> Array:
@@ -71,6 +74,8 @@ func _refresh() -> void:
 	if panel.b == null:
 		return
 	var vp := get_viewport_rect().size
+	position = Vector2.ZERO
+	size = vp
 	var col := UiStyle.column(vp)
 	_s = minf(col.size.x / SIZE.x, vp.y / SIZE.y)
 	_o = Vector2(col.get_center().x - SIZE.x * _s / 2.0, (vp.y - SIZE.y * _s) / 2.0)
@@ -120,6 +125,15 @@ func _draw() -> void:
 	draw_multiline_string(font, _at(Vector2(40, 790)), "Every attack starts with one shape. Tap a card to learn it " +
 			"(it works for every attack shown on it), tap again to raise it. Hexes: yellow 25 %, orange 50 %, red 75 %, " +
 			"purple 100 % damage.", HORIZONTAL_ALIGNMENT_LEFT, 1260 * _s, fs.call(23), 2, DIM)
+	# Lagerbestand der Waren, die hier etwas kosten
+	var goods := {}
+	for g in Config.school_form_cost.keys() + Config.school_boost_cost.keys():
+		goods[g] = "%d %s" % [int(panel.fortress.amount(g)), Goods.name_of(g)]
+	draw_string(font, _at(Vector2(40, 862)), "In storage: " + " · ".join(goods.values()), HORIZONTAL_ALIGNMENT_LEFT,
+			1260 * _s, fs.call(25), GOLD)
+	if _msg != "":
+		draw_string(font, _at(Vector2(40, 2708)), _msg, HORIZONTAL_ALIGNMENT_CENTER, 1260 * _s, fs.call(28),
+				Color(0.62, 0.9, 0.62) if _msg_ok else Color(1, 0.45, 0.35))
 	# Kosten unter jeder Karte
 	var forms := _forms()
 	for i in 4:
@@ -130,7 +144,8 @@ func _draw() -> void:
 		var parts: Array = o[1].keys().map(func(g): return "%d %s" % [o[1][g], Goods.name_of(g)])
 		var line: String = o[0] + ("" if parts.is_empty() else " · " + ", ".join(parts))
 		var ok: bool = o[2] != null and _affordable(o[1])
-		var col := GOLD if ok else (Color(0.62, 0.9, 0.62) if o[0].begins_with("✓") else DIM)
+		var col := GOLD if ok else (Color(0.62, 0.9, 0.62) if o[0].begins_with("✓") else
+				(Color(1, 0.45, 0.35) if o[2] != null else DIM))   # rot: zu wenig im Lager
 		var r: Rect2 = CARDS[i]
 		draw_string(font, _at(Vector2(r.position.x - 20, r.end.y + 50)), line, HORIZONTAL_ALIGNMENT_CENTER,
 				(r.size.x + 40) * _s, fs.call(26), col)
@@ -147,6 +162,28 @@ func _draw() -> void:
 			fs.call(34), GOLD)
 
 
+## Karte angetippt: kaufen, sonst sagen, was fehlt.
+func _tap(f: String) -> void:
+	var o := _offer(f)
+	_msg_ok = false
+	if o[2] == null:
+		_msg = SkillData.form_name(f) + ": " + o[0]
+	elif not _affordable(o[1]):
+		var miss := []
+		for g in o[1]:
+			if panel.fortress.amount(g) < o[1][g]:
+				miss.append("%d %s" % [ceili(o[1][g] - panel.fortress.amount(g)), Goods.name_of(g)])
+		_msg = "Missing %s – bring it to the storehouse" % ", ".join(miss)
+	else:
+		for g in o[1]:
+			panel.fortress.add_good(g, -o[1][g])
+		o[2].call()
+		Sfx.play("pickup")
+		_msg_ok = true
+		_msg = "Learned " + SkillData.form_name(f) if o[0] == "Learn" else \
+				"%s is now level %s" % [SkillData.form_name(f), SkillData.ROMAN[_bar().form_level(f)]]
+
+
 func _gui_input(e: InputEvent) -> void:
 	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
 		return
@@ -158,18 +195,15 @@ func _gui_input(e: InputEvent) -> void:
 		panel.show_sheet()
 	elif _rect(PREV).has_point(p) and page > 0:
 		page -= 1
+		_msg = ""
 		Sfx.play("pickup")
 	elif _rect(NEXT).has_point(p):
 		page += 1
+		_msg = ""
 		Sfx.play("pickup")
 	else:
 		for i in 4:
 			var k := page * 4 + i
 			if k < _forms().size() and _rect(CARDS[i]).has_point(p):
-				var o := _offer(_forms()[k])
-				if o[2] != null and _affordable(o[1]):
-					for g in o[1]:
-						panel.fortress.add_good(g, -o[1][g])
-					o[2].call()
-					Sfx.play("pickup")
+				_tap(_forms()[k])
 	_refresh()
