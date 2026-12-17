@@ -22,6 +22,7 @@ uniform float contrast = 1.1;
 uniform float grade = 1.0;
 uniform float grain = 1.0;
 uniform float ash_world = 1.0;
+uniform float moon = 0.0;      // 17.12. Mondnacht: Holz und Dächer behalten im warmen Feuerschein ihre Farbe (Aschewelt nur im Dunkeln)
 // 16.12. (Max) Wahnsinn kippt das Bild ins Negativ, verschmiert und doppelt – auch am Tag (0 … 1)
 uniform float pull = 2.0;      // 16.12. (Max) Stufenaufstieg: Negativ außerhalb dieses Rands, zieht sich in den Helden (2 = aus)
 uniform float madness = 0.0;   // 15.12. (Max) Aschewelt: matte Farben werden grau, nur Glut, Blut und Magie bleiben farbig
@@ -76,8 +77,10 @@ void fragment() {
 	if (ash_world > 0.0) {
 		float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
 		float keep = smoothstep(0.18, 0.42, sat) * smoothstep(0.12, 0.35, max(col.r, max(col.g, col.b)));
+		keep = max(keep, moon * lit * smoothstep(0.0, 0.08, col.r - col.b));   // warm angeleuchtet = Farbe bleibt
 		col = mix(col, mix(vec3(l) * vec3(0.97, 0.98, 1.02), col, keep), ash_world);
 	}
+	col = mix(col, vec3(l) * vec3(0.72, 0.86, 1.18), moon * (1.0 - lit) * 0.8);   // Mondnacht: Schatten kalt blaugrau
 	col = (col - 0.5) * contrast + 0.5;
 	col *= mix(vec3(1.0), mix(vec3(0.78, 0.86, 1.04), vec3(1.07, 0.98, 0.86), lit), grade);   // kalt … warm
 	col = clamp(col, 0.0, 1.0);

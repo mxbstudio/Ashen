@@ -26,6 +26,7 @@ uniform float look_colors = 1.0;  // Baustein 2: Lichtfarben (Kern gold, Mitte o
 uniform float look_halo = 1.0;    // Baustein 4: Lichtschein um Flammen (Bodennebel auf Wunsch Max wieder entfernt)
 uniform float look_react = 1.0;   // Baustein 5: Nacht reagiert (Belagerung dichter/pulsierend, Boss-Nacht rötlich)
 uniform float look_moon = 1.0;    // Baustein 6: Mondflecken ziehen übers Land
+uniform float moonlight = 0.0;  // 17.12. (Max, Midjourney-Bild): Mondnacht – Finsternis kalt-blau und durchscheinend, Umrisse lesbar
 uniform float look_day = 1.0;     // Baustein 7: aschiger Tag mit Morgennebel
 uniform float siege = 0.0;        // 0 … 1: Belagerung läuft (gleitet weich)
 uniform float boss_night = 0.0;   // 0 … 1: Boss oder Rottenführer in dieser Belagerung
@@ -118,6 +119,11 @@ void fragment() {
 		a = mix(a, min(a, 0.84), moon);
 		dcol = mix(dcol, vec3(0.05, 0.055, 0.07), moon * 0.7);
 	}
+	// 17.12. Mondnacht: kaltes Mondlicht überall – Dächer, Wege, Klippen bleiben als blaugraue Umrisse lesbar.
+	// Gegner verstecken sich trotzdem (enemy_sight blendet sie aus), es ist nur Bild.
+	float mn = moonlight * smoothstep(0.3, 0.8, night) * (1.0 - red * 0.6);
+	a = mix(a, min(a, 0.55), mn);
+	dcol = mix(dcol, vec3(0.03, 0.045, 0.075), mn * 0.9);
 	// Baustein 7: aschiger Tag – statt Braun-Schwarz liegt ein gelbgrauer Ascheschleier über dem Land
 	dcol = mix(dcol, vec3(0.13, 0.115, 0.09), (1.0 - night) * 0.55 * look_day);
 	// Schwaden am Rand des Lichts: Rauch, der hineinkriecht

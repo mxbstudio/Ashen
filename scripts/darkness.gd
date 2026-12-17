@@ -145,7 +145,10 @@ func _process(_delta: float) -> void:
 		_light_occ[i] = Vector2.ZERO
 		if i < n and i < Config.shadow_lights and used < MAX_OCC and list[i][2] != null:
 			var start := used
-			used = _put_occ(Lights.occluders_for(list[i][2]), used, per)
+			var src: Array = Lights.occluders_for(list[i][2])
+			if Config.shadow_figure > 0.0 and src.size() < per:
+				src = src + _figures(list[i][1], per - src.size())
+			used = _put_occ(src, used, per)
 			_light_occ[i] = Vector2(start, used - start)
 	_mat.set_shader_parameter("lights", _buf)   # nur noch für den Lichtschein um Flammen
 	_map_mat.set_shader_parameter("lights", _buf)
@@ -171,6 +174,7 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("look_smoke", 1.0 if Config.look_smoke else 0.0)
 	_mat.set_shader_parameter("look_colors", 1.0 if Config.look_colors else 0.0)
 	_mat.set_shader_parameter("engrave", Config.look_engrave)
+	_mat.set_shader_parameter("moonlight", Config.look_moonlight)
 	_mat.set_shader_parameter("fade", minf(Config.light_fade, 1.0))
 	_map_mat.set_shader_parameter("fade", Config.light_fade)
 	var mad := 0.0
@@ -251,6 +255,20 @@ func _light_kind(s: Node3D) -> float:
 		k = 3.0
 	s.set_meta("light_kind", k)
 	return k
+
+
+## 17.12. (Midjourney-Bild): Held und Bewohner im Licht werfen lange Schatten vom Feuer weg – nur Bild, die Sicht-Regeln
+## (Lights.in_shadow) bleiben ohne Figuren. l = (x, z, Radius, Art) des Lichts; höchstens n, die nächsten zuerst.
+func _figures(l: Vector4, n: int) -> Array:
+	var out := []
+	var lp := Vector2(l.x, l.y)
+	for f in get_tree().get_nodes_in_group("residents") + get_tree().get_nodes_in_group("player"):
+		var fp := Vector2(f.global_position.x, f.global_position.z)
+		var d := fp.distance_to(lp)
+		if d > Config.shadow_figure + 0.3 and d < l.z * 0.9:
+			out.append([d, Vector3(fp.x, fp.y, Config.shadow_figure)])
+	out.sort_custom(func(a, b): return a[0] < b[0])
+	return out.slice(0, n).map(func(e): return e[1])
 
 
 ## Schattenwerfer einer Lichtquelle hinten an die Liste für den Shader hängen; gibt den neuen Füllstand zurück.

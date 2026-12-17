@@ -31,6 +31,10 @@ window/handheld/orientation=1
 
 pointing/emulate_touch_from_mouse=true
 
+[gui]
+
+theme/custom_font="res://assets/ui/fonts/text.tres"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

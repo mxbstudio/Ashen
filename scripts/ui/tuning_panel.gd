@@ -26,6 +26,8 @@ const ENTRIES := [
 	["Shadows on (1) / off (0)", "shadows", 0, 1, 1, "Trees, rocks, buildings"],
 	["Graphics: 3D resolution", "render_scale", 0.3, 1.0, 0.05, "less = more FPS, controls stay sharp"],
 	["Ash world (dull colors grey)", "look_ashworld", 0, 1, 0.1, "0 = off, embers and firelight stay colored"],
+	["Moonlit night", "look_moonlight", 0, 1, 0.1, "cold blue moonlight instead of black, warm wood in firelight; 0 = off"],
+	["Figure shadows from fire m", "shadow_figure", 0, 0.5, 0.02, "hero and residents cast long shadows; 0 = off"],
 	["Engraving at the light's edge", "look_engrave", 0, 1, 0.1, "0 = off"],
 	["Soft light edges", "light_fade", 0, 1.5, 0.1, "Light, sight circle, engraving fade out long; 0 = short like up to #423"],
 	["Graphics: automatic resolution", "render_auto", 0, 1, 1, "1 = draw coarser briefly at low FPS"],

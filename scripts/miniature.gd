@@ -35,6 +35,7 @@ func _process(_delta: float) -> void:
 		_mat.set_shader_parameter("grade", Config.look_grade)
 		_mat.set_shader_parameter("grain", Config.look_grain)
 		_mat.set_shader_parameter("ash_world", Config.look_ashworld)
+		_mat.set_shader_parameter("moon", Config.look_moonlight)
 		_mat.set_shader_parameter("saturation", lerpf(1.0, 1.3, mini))
 		_mat.set_shader_parameter("contrast", lerpf(1.0, 1.1, mini))
 		_mat.set_shader_parameter("blur", Config.miniature_blur * (0.25 if r else 1.0) * mini)

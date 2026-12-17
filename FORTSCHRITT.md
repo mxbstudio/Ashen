@@ -1,5 +1,16 @@
 # Aschen – Fortschritt
 
+**Mondnacht wie im Midjourney-Bild (17.12.)** (Max ließ einen Screenshot von Midjourney „wie Diablo 4“ umgestalten,
+wählte Paket 1 + 3). Nachts ist es außerhalb des Lichts nicht mehr fast schwarz: kaltes Mondlicht (Mond ×8, Grundlicht
+×1,6 in `day_night`), Finsternis höchstens 0,55 und kalt-blau (`darkness.gdshader` moonlight), Schatten blaugrau
+(`miniature.gdshader` moon); Holz und Dächer behalten im warmen Feuerschein ihre Farbe (Aschewelt nur noch im Dunkeln).
+Gegner bleiben im Dunkeln unsichtbar (enemy_sight). Held und Bewohner werfen lange Schatten vom Feuer weg
+(`darkness._figures`, nur Bild, `Config.shadow_figure` 0,22 m). Regler „Moonlit night“ und „Figure shadows“ im
+Werte-Menü. Schrift: alle Texte ohne eigene Schrift jetzt in Alegreya (OFL, SemiBold, Normalziffern,
+`assets/ui/fonts/text.tres` als Projekt-Schrift), Cinzel bleibt für Titel. Vergleich im Projektordner
+`look/mj_vergleich/`. Offen: nasser Boden + Dunst (Paket 2), Häuser feiner bemalen (Paket 4); Fenster leuchten
+weiter nur, wenn jemand drin ist (Max' frühere Entscheidung).
+
 **Direkt zum Abnehmer (17.12.)** (Max: „Gebäude bringen ihre Rohstoffe direkt zu Gebäuden, die sie brauchen, wenn das
 näher als das Vorratslager ist“). Gab es schon, aber nur bis 6 m Abstand. Jetzt geht jede Ware direkt zum nächsten
 Gebäude, das sie braucht (alle Zutaten aller Rezepte: Hof → Backhaus/Brauerei/Kochstelle, Holzfäller → Zimmerei/Werkstatt,
