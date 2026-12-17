@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Stufenaufstieg mächtiger (16.12.)** (Max: „inverted Design von außen nach innen in den Helden hinein ziehen und dann
+mit den Hexagons von innen nach außen mit ganz feinen weißen Linien … kurz shaken“). Beim Aufladen (jetzt 0,8 s) zieht
+sich das Negativ mit hellem Rand vom Bildrand immer schneller in den Helden (`miniature.gdshader` „pull“,
+`hud.invert_pull`), dann läuft die Wabenwelle als feine weiße Linien 11 m nach außen (statt gold), Kamerastoß voll (1,0).
+
 **Stufenaufstieg saftig (16.12.)** (Reel „Make level ups juicy“, Max: „Jo, könnte nice sein“). 1 Beim Tod fliegen
 3–8 Glutkörner vom Gegner in die XP-Leiste (`hud.xp_embers`), die Leiste füllt sich erst, wenn sie ankommen (blitzt
 gold, leises Ticken). 2 Volle Leiste lädt 0,45 s pulsierend auf. 3 Knall: Wabenwelle 7 m um den Helden

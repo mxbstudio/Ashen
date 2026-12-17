@@ -23,6 +23,7 @@ uniform float grade = 1.0;
 uniform float grain = 1.0;
 uniform float ash_world = 1.0;
 // 16.12. (Max) Wahnsinn kippt das Bild ins Negativ, verschmiert und doppelt – auch am Tag (0 … 1)
+uniform float pull = 2.0;      // 16.12. (Max) Stufenaufstieg: Negativ außerhalb dieses Rands, zieht sich in den Helden (2 = aus)
 uniform float madness = 0.0;   // 15.12. (Max) Aschewelt: matte Farben werden grau, nur Glut, Blut und Magie bleiben farbig
 
 // 15.12. (Max: diagonaler Flacker-Streifen am Handy): Zufall ohne sin() – sin() großer Zahlen (Bildpunkt × 311) rechnen
@@ -99,6 +100,11 @@ void fragment() {
 		float k = smoothstep(-0.04, 0.04, edge - mix(0.75, -0.1, mk));
 		c = mix(c, vec3(1.0) - c, k);
 		col = mix(col, c, 1.0 - purple * 0.8);   // lila Umrisse bleiben lila
+	}
+	if (pull < 1.5) {
+		float e = length(d * vec2(px.y / px.x, 1.0)) + (vnoise(d * 9.0 + TIME * 2.0) - 0.5) * 0.04;
+		col = mix(col, vec3(1.0) - col, smoothstep(-0.015, 0.015, e - pull));
+		col += vec3(1.0) * (1.0 - smoothstep(0.0, 0.012, abs(e - pull)));   // feiner heller Rand
 	}
 	float vig = smoothstep(0.45, 0.95, length(d * vec2(1.0, 1.25)));
 	col *= 1.0 - vig * 0.4 * grade;
