@@ -2,7 +2,7 @@
 ## - Speichert jeden Morgen, wenn die Belagerung vorbei ist (Wunsch Max, 44. Chat), und über den Knopf „Speichern“ (55. Chat).
 ## - Nicht während einer Belagerung, nicht während der Hüter tot ist und nicht nach Spielende.
 ## - Gespeichert wird, was man sich für "später weiterspielen" merken muss. Gegner nicht (die erscheinen neu).
-## - Laden geschieht über das Startfenster (ui/continue_panel.gd): apply().
+## - Laden geschieht über das Startfenster (ui/main_menu.gd): apply().
 extends Node
 
 const PATH := "user://mauer_spielstand.json"

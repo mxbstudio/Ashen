@@ -7,7 +7,7 @@ const DayNightScript := preload("res://scripts/day_night.gd")
 @onready var player: CharacterBody3D = $Player
 @onready var fortress: Node3D = $Fortress
 @onready var siege: Node = $Siege
-@onready var game_over: Control = $UI/GameOver
+@onready var main_menu: Control = $Menu/MainMenu
 
 var boss_defeated := false         # für den Speicherstand
 
@@ -30,7 +30,10 @@ func _ready() -> void:
 	var mini := CanvasLayer.new()
 	mini.set_script(load("res://scripts/miniature.gd"))
 	add_child(mini)
-	# kurzer Ziel-Hinweis beim Start
+
+
+## Kurzer Ziel-Hinweis beim Start eines neuen Laufs (vom Hauptmenü, 17.12.: nicht mehr beim Weiterspielen).
+func intro() -> void:
 	get_tree().call_group("hud", "toast", "The passage in the wall has gone unguarded for centuries.", 6.0)
 	get_tree().call_group("hud", "toast", "Keep the fire burning, defend the gate.", 6.0)
 	get_tree().call_group("hud", "toast", "Survive the onslaught (%d nights)." % Config.nights_to_win, 6.0)
@@ -111,12 +114,12 @@ func _on_siege_ended(held: bool, final: bool) -> void:
 	if held:
 		fortress.mood_shock(10.0)   # gehalten: die Bewohner schöpfen Mut
 	if final and held:
-		game_over.show_end("The fire burns on",
+		main_menu.show_end("The fire burns on",
 				"%d nights survived – the gate held.\nVictory!" % Config.nights_to_win, true)
 	elif final:
 		get_tree().call_group("hud", "toast", "The gate has fallen – they will return tomorrow night!")
 
 
 func _on_fire_out() -> void:
-	game_over.show_end("The fire has gone out",
+	main_menu.show_end("The fire has gone out",
 			"The darkness has swallowed the camp.\nThe passage is lost.")

@@ -1,5 +1,5 @@
 ## Ein Lauf (16.12., Wiederspielwert Teil 2): Herkunft (wer mit dir durchs Tor kam) und Glut-Grad (so viele Flüche,
-## je Grad +Config.glut_bonus Asche fürs Erbe). Gewählt im Startfenster (ui/continue_panel.gd), gespeichert im
+## je Grad +Config.glut_bonus Asche fürs Erbe). Gewählt im Startfenster (ui/main_menu.gd), gespeichert im
 ## Spielstand ("run"). Flüche und Herkunft verändern Config-Werte (nach dem Laden neu angewandt, apply_config);
 ## Waren, Tiere, Freischaltungen und Held gibt es einmal beim Start (apply_start).
 class_name Run

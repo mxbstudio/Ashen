@@ -1,4 +1,4 @@
-[gd_scene load_steps=35 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world.gd" id="2"]
@@ -13,14 +13,13 @@
 [ext_resource type="Script" path="res://scripts/ui/build_button.gd" id="12"]
 [ext_resource type="Script" path="res://scripts/ui/bar_editor.gd" id="13"]
 [ext_resource type="Script" path="res://scripts/ui/levelup_panel.gd" id="14"]
-[ext_resource type="Script" path="res://scripts/ui/game_over.gd" id="15"]
 [ext_resource type="Script" path="res://scripts/siege.gd" id="17"]
 [ext_resource type="Script" path="res://scripts/ui/tuning_panel.gd" id="19"]
 [ext_resource type="Script" path="res://scripts/ui/torch_button.gd" id="20"]
 [ext_resource type="Script" path="res://scripts/ui/worker_panel.gd" id="21"]
 [ext_resource type="Script" path="res://scripts/ui/climb_button.gd" id="22"]
 [ext_resource type="Script" path="res://scripts/save_game.gd" id="23"]
-[ext_resource type="Script" path="res://scripts/ui/continue_panel.gd" id="24"]
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="24"]
 [ext_resource type="Script" path="res://scripts/fortress/gate_lamp.gd" id="25"]
 [ext_resource type="Script" path="res://scripts/ui/place_buttons.gd" id="26"]
 [ext_resource type="Script" path="res://scripts/ui/event_panel.gd" id="27"]
@@ -231,23 +230,6 @@ anchor_bottom = 1.0
 script = ExtResource("19")
 touch_controls = NodePath("../TouchControls")
 
-[node name="GameOver" type="Control" parent="UI" node_paths=PackedStringArray("touch_controls")]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-script = ExtResource("15")
-touch_controls = NodePath("../TouchControls")
-
-[node name="Continue" type="Control" parent="UI" node_paths=PackedStringArray("save_game", "touch_controls")]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-script = ExtResource("24")
-save_game = NodePath("../../SaveGame")
-touch_controls = NodePath("../TouchControls")
-
 [node name="ZoomButtons" type="Control" parent="UI" node_paths=PackedStringArray("touch_controls")]
 layout_mode = 3
 anchors_preset = 15
@@ -256,3 +238,15 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("41")
 touch_controls = NodePath("../TouchControls")
+
+[node name="Menu" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="MainMenu" type="Control" parent="Menu" node_paths=PackedStringArray("save_game", "touch_controls")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("24")
+save_game = NodePath("../../SaveGame")
+touch_controls = NodePath("../../UI/TouchControls")

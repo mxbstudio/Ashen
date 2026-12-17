@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Hauptmenü (17.12.)** (Max: „Hauptmenü, in dem man landet, wenn man das Game startet oder die Runde verloren/gewonnen
+hat“). `ui/main_menu.gd` (vorher continue_panel, game_over.gd gestrichen) auf eigener Ebene `Menu` (über der UI, die
+solange ausgeblendet ist): Lager steht still dahinter, Vignette, aufsteigende Glut, großer Titel „ASHEN“, „Continue“
+(mit Spielstand-Zeile) und „New Run“ (Herkunft/Lage/Glut-Grad wie bisher, jetzt mit „‹ Back“; Spielstand wird erst
+beim Losgehen gelöscht), Erbe-Zeile. Nach Sieg/Niederlage blendet das Menü ein, oben Ergebnis + Erbe-Gutschrift.
+Ziel-Hinweise (Toasts) nur noch beim neuen Lauf (`main.intro`), nicht beim Weiterspielen. Offen: Knopf „Main menu“
+im Spiel (Achtung: speichern geht nur morgens), Hintergrundbild/Musik fürs Menü.
+
 **Formen nur per Kauf + Menü-Vorlage (17.12.)** (Max: „jeder Skill hat erstmal nur eine Hexagon-Karte, die restlichen
 muss man sich kaufen“). Jeder Angriff hat am Anfang nur seine Grundform; `SkillData.SKILL_FORMS` listet je Skill die
 passenden Formen (jede Sonderform passt zu 2–4 Skills), gekauft in der Kampfschule gilt eine Form für alle passenden
