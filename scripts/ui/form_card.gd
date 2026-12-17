@@ -1,4 +1,4 @@
-## Karte einer Reichweiten-Form (16.12., Kartendesign Max): dunkle Hochformat-Karte mit hellem Rand, die Waben in
+## Karte einer Reichweiten-Form (16.12., Kartendesign Max): Karte mit Goldrand (Max' Vorlage, 17.12.), die Waben in
 ## ihren Schadensfarben (Gelb, Orange, Rot, Lila), der Held als kleines Doppel-Sechseck. Wird aus FormPatterns
 ## gezeichnet – neue Formen und Stufen brauchen kein Bild. plain = Grundform: alle Waben in Glut-Orange.
 class_name FormCard
@@ -28,16 +28,7 @@ static func make(f: String, lvl: int, min_size: Vector2, is_plain := false, text
 func _draw() -> void:
 	var w := minf(size.x, size.y / 1.4)
 	var card := Rect2((size.x - w) / 2.0, (size.y - w * 1.4) / 2.0, w, w * 1.4)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.13, 0.13, 0.13)
-	sb.set_corner_radius_all(int(w * 0.07))
-	draw_style_box(sb, card)
-	var frame := StyleBoxFlat.new()
-	frame.draw_center = false
-	frame.border_color = Color(0.62, 0.62, 0.62, 0.8)
-	frame.set_border_width_all(1)
-	frame.set_corner_radius_all(int(w * 0.05))
-	draw_style_box(frame, card.grow(-w * 0.04))
+	UiStyle.draw_card(self, card)
 	# Waben in den oberen drei Vierteln, Held bei (0, 0)
 	var pat: Array = FormPatterns.CELLS[form][level - 1]
 	var pts := [Vector2.ZERO]

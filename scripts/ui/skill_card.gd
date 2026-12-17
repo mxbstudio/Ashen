@@ -1,4 +1,4 @@
-## Karte eines Skills (16.12.) im Stil der Form-Karten: dunkle Hochformat-Karte mit hellem Rand, Max' Zeichen in der
+## Karte eines Skills (16.12.) auf derselben Karte mit Goldrand wie die Form-Karten, Max' Zeichen in der
 ## Farbe der Skillart, darunter Name und Stufe. Ohne Zeichen (z. B. Sichelhieb) steht nur der Name groß da.
 class_name SkillCard
 extends Control
@@ -24,16 +24,7 @@ static func make(skill: String, lvl: int, br: String, min_size: Vector2, top_tex
 func _draw() -> void:
 	var w := minf(size.x, size.y / 1.4)
 	var card := Rect2((size.x - w) / 2.0, (size.y - w * 1.4) / 2.0, w, w * 1.4)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.13, 0.13, 0.13)
-	sb.set_corner_radius_all(int(w * 0.07))
-	draw_style_box(sb, card)
-	var frame := StyleBoxFlat.new()
-	frame.draw_center = false
-	frame.border_color = Color(0.62, 0.62, 0.62, 0.8)
-	frame.set_border_width_all(1)
-	frame.set_corner_radius_all(int(w * 0.05))
-	draw_style_box(frame, card.grow(-w * 0.04))
+	UiStyle.draw_card(self, card)
 	var font := get_theme_default_font()
 	var dim := Color(1, 1, 1, 0.45)
 	if top != "":

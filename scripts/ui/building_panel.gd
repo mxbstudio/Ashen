@@ -30,14 +30,15 @@ func _ready() -> void:
 		if e is InputEventMouseButton and e.pressed and e.position.y < _sheet.position.y:
 			close())
 	_sheet = Panel.new()
-	_sheet.add_theme_stylebox_override("panel", UiStyle.box(Color(0.12, 0.15, 0.2, 0.95), Color(0.55, 0.65, 0.75)))
+	_sheet.add_theme_stylebox_override("panel", UiStyle.sheet())
 	add_child(_sheet)
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scroll.offset_left = 30
-	scroll.offset_right = -30
-	scroll.offset_top = 26
-	scroll.offset_bottom = -200
+	var r: Array = UiStyle.SHEET_RAND
+	scroll.offset_left = r[0] + 14
+	scroll.offset_right = -r[2] - 14
+	scroll.offset_top = r[1] + 4
+	scroll.offset_bottom = -r[3] - 178
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_sheet.add_child(scroll)
 	_box = VBoxContainer.new()
@@ -46,10 +47,10 @@ func _ready() -> void:
 	scroll.add_child(_box)
 	_foot = VBoxContainer.new()
 	_foot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_foot.offset_left = 30
-	_foot.offset_right = -30
-	_foot.offset_top = -192
-	_foot.offset_bottom = -22
+	_foot.offset_left = r[0] + 14
+	_foot.offset_right = -r[2] - 14
+	_foot.offset_top = -r[3] - 170
+	_foot.offset_bottom = -r[3]
 	_foot.add_theme_constant_override("separation", 8)
 	_sheet.add_child(_foot)
 

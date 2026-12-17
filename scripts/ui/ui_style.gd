@@ -34,6 +34,25 @@ static func skill_frame(id: String) -> Texture2D:
 	return null
 
 
+## Gebäude-Menü im Stil von Max' Midjourney-Vorlage (17.12.): Glut-Leiste oben, Leiste unten, Steingrund.
+## Bild aus tools/ui/menue_vorlage.py; SHEET_RAND = Ränder links, oben, rechts, unten in px.
+const SHEET_RAND := [28, 125, 39, 91]
+static func sheet() -> StyleBox:
+	var sb := StyleBoxTexture.new()
+	sb.texture = _bild("menue_rahmen")
+	sb.texture_margin_left = SHEET_RAND[0]
+	sb.texture_margin_top = SHEET_RAND[1]
+	sb.texture_margin_right = SHEET_RAND[2]
+	sb.texture_margin_bottom = SHEET_RAND[3]
+	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	return sb
+
+
+## Hochformat-Karte mit Goldrand (Form- und Skillkarten, 17.12.) – füllt rect ganz aus.
+static func draw_card(ci: CanvasItem, rect: Rect2) -> void:
+	ci.draw_texture_rect(_bild("karte"), rect, false)
+
+
 ## Rahmen (Knopf oder Menü). col (Füllung) und border (Rahmen) tönen ihn nur leicht. Zustand: von selbst
 ## „gedrueckt“ bei weißem Rahmen ab 3 px, „gesperrt“ bei grauem; „hover“ nur ausdrücklich.
 static func box(col: Color, border := Color(1, 1, 1, 0.25), width := 2, state := "") -> StyleBox:
