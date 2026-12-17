@@ -1,5 +1,7 @@
 # Aschen – Fortschritt
 
+**Trefferstopp ganz gestrichen (17.12.)** (Max: Zeitlupe blieb beim Tod und beim Level-Up hängen, „komplett raus“). Keine Zeitlupe mehr (`camera_rig.impact` nur noch Kamerastoß), auch nicht bei kritischen Treffern am Helden und beim Stufenaufstieg.
+
 **Hauptmenü (17.12.)** (Max: „Hauptmenü, in dem man landet, wenn man das Game startet oder die Runde verloren/gewonnen
 hat“, dann sein Midjourney-Bild in Ebenen zerlegt + eigene Schrift). `ui/main_menu.gd` (ersetzt continue_panel und
 game_over.gd) auf eigener Ebene `Menu`; UI und 3D-Welt sind solange aus. Bild = Max' Midjourney-Startmenü mit Titel

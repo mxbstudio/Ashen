@@ -16,7 +16,7 @@ const ENTRIES := [
 	["View & Tech"],
 	["Grim colors (color only in light)", "look_grade", 0, 1.5, 0.05, "0 = image as before"],
 	["Film grain", "look_grain", 0, 2, 0.1, "only with grim colors"],
-	["Impact (camera shake, hit stop)", "impact", 0, 2, 0.1, "0 = off, 1 = normal"],
+	["Impact (camera shake)", "impact", 0, 2, 0.1, "0 = off, 1 = normal"],
 	["Camera width m (zoom)", "camera_width", 8, 32, 1, "also: two fingers, +/− or mouse wheel"],
 	["Wall in front of the hero: opacity", "wall_fade_alpha", 0.05, 1, 0.05, "1 = never see-through (previously 0.18)"],
 	["Readable on (1) / off (0)", "readable", 0, 1, 1, "little blur, more base light, calmer ground, rim light"],

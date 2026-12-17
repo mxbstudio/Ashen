@@ -174,8 +174,8 @@ func _ready() -> void:
 # --- Stufenaufstieg (16.12., nach dem Reel „Make level ups juicy“) ------------------------------------------------
 ## 1 Glut fliegt vom besiegten Gegner in die EP-Leiste, 2 die volle Leiste lädt auf, dabei zieht sich das Negativ vom
 ## Bildrand in den Helden (miniature.gdshader „pull“), 3 Knall: Welle aus feinen weißen Wabenlinien und
-## Asche-Druckwelle um den Helden, Trefferstopp, Rückstoß, 4 „Stufe N“ springt groß auf, 5 die Skillkarten klappen auf
-## (levelup_panel). Läuft in echter Zeit (der Trefferstopp bremst Engine.time_scale).
+## Asche-Druckwelle um den Helden, Rückstoß, 4 „Stufe N“ springt groß auf, 5 die Skillkarten klappen auf
+## (levelup_panel). Läuft in echter Zeit.
 const EMBER_TIME := 0.7     # s Flug je Glutkorn
 const CHARGE_TIME := 0.8    # s volle Leiste lädt auf, Negativ zieht sich in den Helden
 const SHOW_TIME := 0.85     # s nach dem Knall bis zu den Karten
@@ -254,7 +254,7 @@ func _level_burst() -> void:
 	var p: Vector3 = player.global_position
 	Sfx.play("levelup", 0.0, 0.0)
 	Sfx.play("slam", -4.0, 0.05)
-	get_tree().call_group("camera", "impact", 1.0, 0.16)
+	get_tree().call_group("camera", "impact", 1.0)
 	player.get_node("CastRing").wave(11.0, 0.55)
 	ImpactFx.shockwave(player.get_parent(), p + Vector3(0, 0.25, 0))
 	ImpactFx.ash(player.get_parent(), p + Vector3(0, 0.6, 0), 2.5)
