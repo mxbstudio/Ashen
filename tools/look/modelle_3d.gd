@@ -26,7 +26,7 @@ const MODELS := {
 	"steinbruch": STD, "gerberei": STD, "kirche": [12.0, Vector3(0, 4.0, 0)], "friedhof": STD, "wachstube": STD,
 	"heilerstube": STD, "fischerhuette": STD, "wachturm": [8.0, Vector3(0.2, 3.0, 0.2)], "obstgarten": STD,
 	"kraeutergarten": STD, "festplatz": STD, "hof": STD, "rinderstall": STD, "schweinestall": STD,
-	"huehnerstall": STD, "schafstall": STD,
+	"huehnerstall": STD, "schafstall": STD, "altar": [5.0, Vector3(0, 1.2, 0)],
 	"tor": [13.0, Vector3(-0.6, 4.6, 0)],   # Tor in der Klippe mit Schützensteg, Stufen tor_2 … tor_4 (Mitte = Torachse)
 }
 # Ausbaustufen 2–3 (wie im Spiel: Stufe 2 bringt den Anbau und 2 Stück Ausstattung, Stufe 3 zwei weitere, Zaun und
@@ -111,7 +111,7 @@ func _initialize() -> void:
 		var name: String = full.trim_suffix("_offen")
 		var base: String = name
 		_lvl = 1
-		if name.right(2) in ["_2", "_3", "_4"] and (STAGES.has(name.left(-2)) or name.begins_with("tor_")):
+		if name.right(2) in ["_2", "_3", "_4"] and (STAGES.has(name.left(-2)) or name.begins_with("tor_") or name.begins_with("altar_")):
 			base = name.left(-2)
 			_lvl = int(name.right(1))
 		var w: float = MODELS[base][0] + (2.0 if _lvl > 1 and STAGES.has(base) else 0.0)
@@ -567,6 +567,51 @@ func _m_friedhof() -> void:
 		_box(p + Vector3(0, 0.45, -0.15), Vector3(0.08, 0.9, 0.08))   # Kreuz
 		_box(p + Vector3(0, 0.65, -0.15), Vector3(0.4, 0.08, 0.08))
 	_box(Vector3(-1.4, 0.9, -1.0), Vector3(0.6, 1.8, 0.6))   # Bildstock
+
+
+## Holzaltar (Beten senkt Wahnsinn). Stufe 1: Brett auf zwei Stümpfen, Glutscheibe am Pfahl, Kerzen. Stufe 2: kleines
+## Dach auf vier Pfosten, Kniebank, Gebetsbänder. Stufe 3: Holzpodest mit Stufe, Flügel-Rückwand, zwei Laternenpfähle.
+func _m_altar() -> void:
+	var y0 := 0.0
+	if _lvl >= 3:
+		y0 = 0.3
+		_box(Vector3(0, 0.15, -0.1), Vector3(3.2, 0.3, 2.6))   # Podest
+		_box(Vector3(0, 0.08, 1.4), Vector3(1.8, 0.16, 0.5))   # Stufe
+		for p in [Vector3(-1.9, 0, 1.2), Vector3(1.9, 0, -1.2)]:   # Laternenpfähle mit Haken
+			_box(p + Vector3(0, 1.2, 0), Vector3(0.14, 2.4, 0.14))
+			_box(p + Vector3(0, 2.3, 0.22), Vector3(0.08, 0.08, 0.5))
+			_box(p + Vector3(0, 2.02, 0.38), Vector3(0.22, 0.32, 0.22))
+	var o := Vector3(0, y0, 0)
+	for sx in [-1, 1]:   # Stümpfe + Altarbrett
+		_cyl(o + Vector3(sx * 0.55, 0.35, 0), 0.22, 0.7)
+	_box(o + Vector3(0, 0.75, 0), Vector3(1.6, 0.12, 0.7))
+	_box(o + Vector3(0, 1.05, -0.45), Vector3(0.2, 2.1, 0.16))   # Pfahl hinten
+	_cyl(o + Vector3(0, 1.75, -0.35), 0.38, 0.08, "z")   # Glutscheibe
+	_cyl(o + Vector3(0, 1.75, -0.3), 0.22, 0.1, "z", true)
+	for x in [-0.55, -0.35, 0.45]:   # Kerzen
+		_cyl(o + Vector3(x, 0.92, 0.12 if x < 0 else -0.05), 0.04, 0.22 + absf(x) * 0.2)
+	_cyl(o + Vector3(0.1, 0.86, 0.1), 0.16, 0.1)   # Opferschale
+	if _lvl >= 2:   # schmales Giebeldach nur über der Rückseite, damit man den Altar sieht
+		for sx in [-1, 1]:
+			_box(o + Vector3(sx * 1.0, 1.15, -0.65), Vector3(0.16, 2.3, 0.16))
+		var r := CSGPolygon3D.new()
+		r.polygon = PackedVector2Array([Vector2(-1.35, -0.1), Vector2(0, 0.9), Vector2(1.35, -0.1)])
+		r.depth = 1.3
+		r.position = o + Vector3(0, 2.3, 0.05)
+		_r.add_child(r)
+		_box(o + Vector3(0, 2.25, -0.65), Vector3(2.2, 0.14, 0.14))   # Querbalken
+		for x in [-0.8, -0.45, 0.45, 0.8]:   # Gebetsbänder am Querbalken
+			_box(o + Vector3(x, 1.9, -0.55), Vector3(0.06, 0.6, 0.02))
+		_box(o + Vector3(0, 0.22, 1.1), Vector3(1.4, 0.1, 0.4))   # Kniebank
+		for sx in [-1, 1]:
+			_box(o + Vector3(sx * 0.6, 0.09, 1.1), Vector3(0.1, 0.18, 0.35))
+		_cyl(o + Vector3(0.65, 0.95, 0.05), 0.05, 0.35)
+	if _lvl >= 3:
+		_box(o + Vector3(0, 1.2, -0.62), Vector3(1.4, 1.3, 0.08))   # Rückwand
+		for sx in [-1, 1]:   # Flügel, schräg nach vorn
+			_box(o + Vector3(sx * 0.92, 1.2, -0.45), Vector3(0.5, 1.1, 0.06)).rotation.y = -sx * 0.6
+		for x in [-0.15, 0.2, 0.3]:
+			_cyl(o + Vector3(x, 0.95, 0.25), 0.04, 0.3)
 
 
 func _m_wachstube() -> void:
