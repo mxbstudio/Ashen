@@ -1303,6 +1303,8 @@ func improve_cost(b: Node3D) -> Dictionary:
 	if b.kind == "workshop" and nl == 2:
 		d["stein"] = d.get("stein", 0) + Config.cost_smithy_stone
 		d["bretter"] = d.get("bretter", 0) + Config.cost_smithy_boards
+	if b.kind == "altar":
+		d["bretter"] = d.get("bretter", 0) + Config.cost_altar_boards
 	if b.kind == "bakery" and nl == 2:
 		d["stein"] = d.get("stein", 0) + Config.mill_cost_stone
 		d["bretter"] = d.get("bretter", 0) + Config.mill_cost_boards
@@ -1447,7 +1449,7 @@ static func district_of(kind: String) -> Array:
 ## Zutaten (Holzkohle, Häute) sind als ihr Gebäude mit eingetragen. Einmal frei, bleibt es frei.
 const UNLOCKS := {
 	"kitchen": [], "woodcutter": [], "gatherer": [], "house": [], "storehouse": [],
-	"farm": [], "cemetery": [], "outpost": [], "fisherhut": [], "quarry": [],   # 39. Chat (Max): Steinbruch von Anfang an
+	"farm": [], "cemetery": [], "altar": [], "outpost": [], "fisherhut": [], "quarry": [],   # 39. Chat (Max): Steinbruch von Anfang an
 	"sawmill": [["woodcutter"]], "herbgarden": [["gatherer"]], "ashcatcher": [["woodcutter"]],
 	"stall": [["farm"]], "bakery": [["farm"]], "brewery": [["farm"]],   # 29. Chat: Farm statt Getreidefeld + Scheune
 	"charcoal": [["woodcutter"]],
@@ -1458,7 +1460,7 @@ const UNLOCKS := {
 	"smithy": [["smelter"]], "guardhouse": [["smithy"]], "school": [["guardhouse"]], "infirmary": [["guardhouse"], ["herbgarden"]],
 }
 ## Reihenfolge im Baumenü: grob wie früher die Stufen (Abschnittstitel, Arten)
-const BUILD_GROUPS := [["Basic Supply", ["kitchen", "woodcutter", "gatherer", "storehouse", "cemetery", "fisherhut", "quarry"]],
+const BUILD_GROUPS := [["Basic Supply", ["kitchen", "woodcutter", "gatherer", "storehouse", "cemetery", "altar", "fisherhut", "quarry"]],
 		["Housing", ["house"]],
 		["Fields and Livestock", ["farm", "stall"]],
 		["Defense", ["outpost", "guardhouse", "school", "infirmary"]],
@@ -1470,7 +1472,7 @@ const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse"
 		"stall", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "workshop",
 		"quarry", "tannery", "church", "orchard", "festground", "herbgarden", "cemetery", "guardhouse",
-		"school", "infirmary", "outpost", "fisherhut", "ashcatcher"]
+		"school", "infirmary", "outpost", "fisherhut", "ashcatcher", "altar"]
 
 
 ## Alle gesperrten Flächen: Natur, Häuser der Wohnwaben, Gebäude und Baustellen (Haupthaus).
@@ -3015,6 +3017,15 @@ func diet_average() -> float:
 
 
 ## Stimmung durch das Kloster (höchste Stufe zählt; 59. Chat: + Reliquien).
+## Höchste Stufe eines fertigen Holzaltars (0 = keiner).
+func altar_level() -> int:
+	var l := 0
+	for b in buildings:
+		if b.kind == "altar" and b.built:
+			l = maxi(l, b.level)
+	return l
+
+
 func church_mood() -> float:
 	var l := 0
 	for b in buildings:

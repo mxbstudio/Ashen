@@ -1836,6 +1836,8 @@ func _cheer_act(f: Node3D) -> String:
 	var opts := ["social"]
 	if has_trait("aengstlich"):
 		opts.append("social")   # Ängstliche suchen vor allem Gesellschaft
+	if f.altar_level() >= 3:   # 18.12.: am großen Holzaltar beten auch Bewohner
+		opts.append("altar")
 	if f.church_mood() > 0.0:
 		opts.append("church")
 		if grief > 0.0:
@@ -1968,6 +1970,9 @@ func _start_act(a: String) -> void:
 			activity = "visits the grave of %s" % mourns
 			var gp: Vector3 = f.grave_of(mourns)
 			_path_to(gp if gp != Vector3.INF else f.kind_spot("cemetery"))
+		"altar":
+			activity = "prays at the Wooden Altar"
+			_path_to(f.kind_spot("altar") + Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.3, 0.3)))
 		"church":
 			activity = "prays at the Monastery" if grief <= 0.0 else "seeks comfort at the Monastery"
 			_path_to(f.kind_spot("church") + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.6, 0.6)))
@@ -2092,13 +2097,13 @@ func _life_step(delta: float) -> void:
 				if grief <= 0.0:
 					mourns = ""
 				_after_act()
-		"church", "tavern":
+		"church", "tavern", "altar":
 			if not _follow_path(delta, _speed()):
 				return
 			_face_seat(delta)
 			_act_t += delta
-			if _act_t > (15.0 if _act == "church" else 12.0):
-				if _act == "church":
+			if _act_t > (12.0 if _act == "tavern" else 15.0):
+				if _act != "tavern":
 					mood = minf(mood + Config.drive_church_mood, 100.0)
 					grief = maxf(grief - 30.0, 0.0)
 				else:

@@ -579,8 +579,7 @@ func _m_altar() -> void:
 		_box(Vector3(0, 0.08, 1.4), Vector3(1.8, 0.16, 0.5))   # Stufe
 		for p in [Vector3(-1.9, 0, 1.2), Vector3(1.9, 0, -1.2)]:   # Laternenpfähle mit Haken
 			_box(p + Vector3(0, 1.2, 0), Vector3(0.14, 2.4, 0.14))
-			_box(p + Vector3(0, 2.3, 0.22), Vector3(0.08, 0.08, 0.5))
-			_box(p + Vector3(0, 2.02, 0.38), Vector3(0.22, 0.32, 0.22))
+			_canvas(p + Vector3(-0.3, 2.0, 0.3), 0.9, 1.1)   # Haken + Laterne (nur Max' Bild, Rest durchsichtig)
 	var o := Vector3(0, y0, 0)
 	for sx in [-1, 1]:   # Stümpfe + Altarbrett
 		_cyl(o + Vector3(sx * 0.55, 0.35, 0), 0.22, 0.7)
@@ -600,8 +599,8 @@ func _m_altar() -> void:
 		r.position = o + Vector3(0, 2.3, 0.05)
 		_r.add_child(r)
 		_box(o + Vector3(0, 2.25, -0.65), Vector3(2.2, 0.14, 0.14))   # Querbalken
-		for x in [-0.8, -0.45, 0.45, 0.8]:   # Gebetsbänder am Querbalken
-			_box(o + Vector3(x, 1.9, -0.55), Vector3(0.06, 0.6, 0.02))
+		if _lvl == 2:   # Gebetsbänder an der vorderen Traufe
+			_box(o + Vector3(0, 1.75, 0.1), Vector3(2.8, 0.9, 0.02))
 		_box(o + Vector3(0, 0.22, 1.1), Vector3(1.4, 0.1, 0.4))   # Kniebank
 		for sx in [-1, 1]:
 			_box(o + Vector3(sx * 0.6, 0.09, 1.1), Vector3(0.1, 0.18, 0.35))
@@ -612,6 +611,11 @@ func _m_altar() -> void:
 			_box(o + Vector3(sx * 0.92, 1.2, -0.45), Vector3(0.5, 1.1, 0.06)).rotation.y = -sx * 0.6
 		for x in [-0.15, 0.2, 0.3]:
 			_cyl(o + Vector3(x, 0.95, 0.25), 0.04, 0.3)
+
+
+## Dünne Leinwand zur Kamera hin: zeigt nur, was Max dort gemalt hat (look_prop verwirft Durchsichtiges).
+func _canvas(p: Vector3, w: float, h: float) -> void:
+	_box(p, Vector3(w, h, 0.02)).rotation.y = PI / 4
 
 
 func _m_wachstube() -> void:

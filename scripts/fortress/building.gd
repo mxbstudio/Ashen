@@ -21,6 +21,7 @@ var wanted := 0                    # so viele sollen hier arbeiten (Einteilen-Me
 var resting := false               # wird gerade nicht gebraucht (Lager voll / genug Bögen) -> Arbeiter helfen woanders
 var limits := {}                   # 57. Chat, Gebäude-Menü: Gut -> Grenze („Fällen bis 80“), fehlt = aus (Lager voll)
 var breed := true                  # Stall: Junge bekommen (Gebäude-Menü)
+var prayed_day := 0                # 18.12.: Holzaltar – an diesem Tag hat der Held schon gebetet
 var fertilize := false             # 16.12.: Farm düngt jede Ernte mit 1 Asche aus dem Lager (+Config.ash_fertilize Getreide)
 var cart := false                  # 15.12. (Max): eigener Karren – die Arbeiter tragen Config.cart_factor-mal so viel
 var keep := 0                      # Stall: Tiere halten bis (0 = so viele, wie Platz ist); darüber schlachtet der Stall
@@ -81,7 +82,7 @@ const NAMES := {"farm": "Farm", "house": "Houses",
 		"orchard": "Orchard", "festground": "Feast Ground",
 		"herbgarden": "Herb Garden", "ashcatcher": "Ashcatcher",
 		"cemetery": "Graveyard", "guardhouse": "Guardhouse", "school": "Training Yard", "infirmary": "Infirmary", "outpost": "Small Watchtower",
-		"fisherhut": "Fisher's Hut"}
+		"fisherhut": "Fisher's Hut", "altar": "Wooden Altar"}
 
 
 ## 22. Chat: Arbeitsstellen draußen am Bach – die Arbeiter gehen bei Tag hinaus (wie die Turmwachen).
@@ -338,11 +339,11 @@ const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gathere
 		"sawmill": "zimmerei", "smelter": "rennofen", "mine": "eisenmine", "charcoal": "koehlerei",
 		"tannery": "gerberei", "orchard": "obstgarten", "festground": "festplatz", "outpost": "wachturm",
 		"sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
-		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "stall": "rinderstall"}
+		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "stall": "rinderstall", "altar": "altar"}
 ## Bildbreite (m) und -mitte wie MODELS in modelle_3d.gd (sonst 8 m, Mitte (0,3; 2,4; 0,3)); Stufen 2–3 sind 2 m breiter.
 var look: Node3D   # das Modell (Leuchtstellen an/aus: day_night.gd)
 const LOOK_SIZE := {"church": [12.0, Vector3(0, 4.0, 0)], "outpost": [8.0, Vector3(0.2, 3.0, 0.2)],
-		"house": [5.0, Vector3(0, 1.2, 0)]}
+		"house": [5.0, Vector3(0, 1.2, 0)], "altar": [5.0, Vector3(0, 1.2, 0)]}   # Altar: alle Stufen 5 m
 
 
 func _look_model() -> void:
@@ -358,7 +359,7 @@ func _look_model() -> void:
 	if is_stall() and l == 1:
 		file = "rinderstall"   # 16.12. (Max): Stufe 1 ist für alle Ställe der Rinderstall
 	var sz: Array = LOOK_SIZE.get(kind, [8.0, Vector3(0.3, 2.4, 0.3)])
-	var w: float = sz[0] + (2.0 if l > 1 else 0.0)
+	var w: float = sz[0] + (2.0 if l > 1 and kind != "altar" else 0.0)
 	var c: Vector3 = sz[1]
 	var flip := faces_x(kind, global_position)
 	look = LookProp.model("3d/" + file, load("res://assets/look/3d/%s.res" % file), w,
@@ -515,6 +516,7 @@ static func base_cost(kind: String) -> int:
 		"school": return Config.cost_school
 		"infirmary": return Config.cost_infirmary
 		"festground": return Config.cost_festground
+		"altar": return Config.cost_altar
 	return 0
 
 
@@ -706,7 +708,7 @@ func can_improve() -> bool:
 
 func needs_worker() -> bool:
 	return kind != "storehouse" and kind != "stall" and not is_house(kind) \
-			and kind != "church" and kind != "festground" and kind != "school"   # 21. Chat: Friedhof hat jetzt einen Totengräber
+			and kind != "church" and kind != "festground" and kind != "school" and kind != "altar"   # 21. Chat: Friedhof hat jetzt einen Totengräber
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -873,6 +875,8 @@ func description(l := 1) -> String:
 				stall_room(l), Config.wool_per_sheep]
 		"church": return "Mood +%d for everyone, grief fades twice as fast; keeps relics (per relic: madness −%d every morning, mood +%d)" % [
 				int(Config.church_mood + 2.0 * (l - 1)), int(Config.relic_madness), int(Config.relic_mood)]
+		"altar": return "The hero prays here once a day: madness −%d (kneel %d s)%s" % [int(Config.altar_madness[clampi(l, 1, 3) - 1]),
+				int(Config.pray_seconds), " – residents come to pray too (mood +%d)" % int(Config.drive_church_mood) if l >= 3 else ""]
 		"school": return "Buy new range shapes for your attacks (%d shapes) and raise shapes to level II/III" % \
 				SkillData.FORMS.values().filter(func(v): return v[2] <= l).size()
 		"mine": return "%s, 1 iron ore each every %d s (from the rock below the wall)" % [_places(l), int(Config.mine_seconds)]
@@ -1578,7 +1582,7 @@ const DECO := {
 	"herbgarden": ["bed", "bed", "bed", "baskets"], "ashcatcher": ["barrels", "rack", "barrels", "shed"], "cemetery": ["tree", "bench", "tree", "bed"],
 	"church": ["tree", "bench", "bed", "tree"], "festground": ["bench", "barrels", "bench", "tree"],
 	"guardhouse": ["target", "rack", "crates", "target"], "school": ["target", "rack", "target", "crates"], "infirmary": ["bed", "bench", "rack", "barrels"],
-	"farm": [], "house": [],
+	"farm": [], "house": [], "altar": [],
 }
 const DECO_ANGLES := [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
 

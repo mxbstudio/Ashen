@@ -130,6 +130,7 @@ func _rebuild() -> void:
 		"cemetery": _graves()
 		"school": _school()
 		"church": _relics()
+		"altar": _pray()
 		"farm": _fertilize()
 		"storehouse": _store()
 	if b.kind == "stall" and b.built:
@@ -389,6 +390,18 @@ func _animals() -> void:
 		btn.disabled = why != ""
 		btn.pressed.connect(func(): fortress.send_search(b.kind); _rebuild())
 		_box.add_child(btn)
+
+
+## Holzaltar (18.12.): der Held betet einmal am Tag.
+func _pray() -> void:
+	if not b.built:
+		return
+	var done: bool = b.prayed_day >= fortress.day
+	var btn := UiStyle.button("Prayed today – come back tomorrow" if done else "Pray: madness −%d\nkneel %d s (moving breaks the prayer)" % [
+			int(Config.altar_madness[clampi(b.level, 1, 3) - 1]), int(Config.pray_seconds)], Color(0.8, 0.7, 1.0), 20, Vector2(0, 76))
+	btn.disabled = done
+	btn.pressed.connect(func(): close(); player.pray(b))
+	_box.add_child(btn)
 
 
 ## Kloster: Reliquien (59. Chat).

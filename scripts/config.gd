@@ -222,6 +222,11 @@ var rain_flakes := 2.5             # so viel mehr Ascheflocken im Bild
 var erbe_per_night := 5            # je überstandene Nacht
 var erbe_win := 50                 # Sieg
 var glut_bonus := 0.2              # je Glut-Grad (= Fluch) so viel mehr Erbe
+# Holzaltar (18.12., Max): der Held betet (Knopf im Gebäude-Menü), 1 Gebet pro Tag auf jeder Stufe
+var cost_altar := 6                 # Holz; Ausbau + Bretter
+var cost_altar_boards := 4
+var altar_madness := [25.0, 35.0, 50.0]   # so viel weniger Wahnsinn je Gebet (Stufe 1–3); ab Stufe 3 beten auch Bewohner
+var pray_seconds := 3.0             # so lange kniet der Held (Weglaufen bricht ab)
 # Friedhof (elfter Chat, Wunsch Max): ab Ausbaustufe 2, Gräber ziehen hierher, Trauernde besuchen das Grab
 var cost_cemetery := 6              # Holz
 var cost_cemetery_stone := 4

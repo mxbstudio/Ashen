@@ -324,6 +324,8 @@ func _desc(kind: String) -> String:
 		"church": return "Great monastery: mood +%d for everyone, grief fades faster. Keeps the relics the hero finds outside" % int(Config.church_mood)
 		"herbgarden": return "1 herbwife: healing herbs for the healers. Can later be converted into an Orchard"
 		"ashcatcher": return "1 ash gatherer: catches falling ash – fertilizes fields or remains as a legacy for the next run"
+		"altar": return "Small shrine: the hero kneels here once a day – madness −%d (−%d / −%d when upgraded). From level 3 residents pray here too" % [
+				int(Config.altar_madness[0]), int(Config.altar_madness[1]), int(Config.altar_madness[2])]
 		"cemetery": return "The graves move here (%d places). Grief fades faster, mourners visit the grave. 1 gravedigger buries the dead (funeral) and tends the graves" % Config.cemetery_graves
 		"infirmary": return "Healers (2 places): train here, go out with the patrol and heal residents, guards and patrols"
 		"school": return "Here you buy new range shapes for your attacks (Star, Outer Ring …) and strengthen shapes – with iron, planks, stone"

@@ -586,6 +586,8 @@ func _physics_process(delta: float) -> void:
 		_tower_step(delta)
 		return
 	_gather(delta)
+	if _pray_at:
+		_praying(delta)
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var move := Vector3.ZERO
@@ -945,6 +947,47 @@ func _gather(delta: float) -> void:
 
 
 var _gather_ring: Node3D = null
+
+# --- Beten am Holzaltar (18.12., Max) ------------------------------------------------------------------------------
+var _pray_at: Node3D = null        # Altar, an dem der Held gerade kniet
+var _pray_t := 0.0
+
+
+## Knopf im Gebäude-Menü: knien, nach Config.pray_seconds sinkt der Wahnsinn. Weglaufen bricht ab.
+func pray(altar: Node3D) -> void:
+	_pray_at = altar
+	_pray_t = 0.0
+	var d := _flat(altar.global_position) - _flat(global_position)
+	if d.length() > 0.1:
+		facing = Vector3(d.x, 0, d.y).normalized()
+	if fig:
+		fig.work("Fixing_Kneeling")
+	Sfx.play("choir", -8.0)
+
+
+func _praying(delta: float) -> void:
+	if Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.05 or not is_instance_valid(_pray_at):
+		_end_prayer()
+		get_tree().call_group("hud", "toast", "Prayer interrupted")
+		return
+	_pray_t += delta
+	_ring().show_at(_pray_at.global_position, _pray_t / Config.pray_seconds, Color(0.75, 0.55, 1.0), 2.5)
+	if _pray_t < Config.pray_seconds:
+		return
+	var calm: float = Config.altar_madness[clampi(_pray_at.level, 1, 3) - 1]
+	madness.add(-calm)
+	_pray_at.prayed_day = get_tree().get_first_node_in_group("fortress").day
+	Sfx.play("bell", -6.0)
+	get_tree().call_group("hud", "toast", "Your mind clears – madness −%d" % int(calm))
+	_end_prayer()
+
+
+func _end_prayer() -> void:
+	_pray_at = null
+	_ring().hide_ring()
+	if fig:
+		fig.work("")
+
 
 func _ring() -> Node3D:
 	if _gather_ring == null:

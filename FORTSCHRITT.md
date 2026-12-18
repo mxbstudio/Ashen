@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Holzaltar (18.12.)** (Max: „kleiner Holzaltar, bei dem man beten kann und so Wahn reduzieren“). Gebäude „Wooden Altar“
+(`altar`, Baumenü „Basic Supply“, von Anfang an): 6 Holz, Ausbau + `Config.cost_altar_boards` Bretter (Stufe 3 wie immer
++ Stein). Im Gebäude-Menü „Pray“: der Held kniet `Config.pray_seconds` 3 s (Weglaufen bricht ab), dann Wahnsinn
+−25/−35/−50 je Stufe (`Config.altar_madness`), **1 Gebet pro Tag auf jeder Stufe** (Max), `prayed_day` im Spielstand.
+Ab Stufe 3 beten Bewohner dort wie im Kloster (Stimmung + Trauer, `fortress.altar_level`). Bild: Max' Midjourney-Blatt
+(`docs/konzept/ki/3d/altar_stufen.png`, `freistellen.py altar_stufen=altar,altar_2,altar_3`), alle Stufen 5 m breit.
+Neu in `modelle_3d.gd`: `_canvas` = dünne Leinwand zur Kamera, zeigt nur Gemaltes (Laternen, Gebetsbänder).
+
 **Bauen nur mit Material im Lager (18.12.)** (Max: Eisenmine ließ sich ohne Bretter anfangen). Neue Bausteine
 `fortress.cost_missing` / `missing_text` (Holz: Feuerreserve bleibt; bei Baustellen zählt, was offene Baustellen noch
 brauchen, schon als verplant). Gilt jetzt überall: Baumenü (fehlt etwas → grau „Missing: 4 Planks“, `place_blocker`),
