@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Dash saftiger (18.12.)** (Max, Video „Make dashes juicy“, 5 Schritte). Nur der eigene Dash (`player.try_dash`),
+nicht Nachsetzen/Ansturm. Ausholen: Figur kurz gestaucht (1,25/0,72), im Dash gestreckt (z 1,4), `player._dash_shape`.
+Nachbilder: 3 Stück (`ImpactFx.ghost`, `bake_mesh_from_current_skeleton_pose`, `shaders/ghost.gdshader` dunkel mit
+Glutrand, 0,35 s). Speedlines: 8 Aschestriche (`ImpactFx.streaks`). Kamera: `camera_rig.kick()` zoomt 5 % heraus
+(statt FOV-Kick, Kamera orthografisch). Ende: Kamerastoß 0,3, Aschestaub (`ImpactFx.dust`), Ausrutschen
+`Config.dash_skid` 0,12 s (Rest-Schwung 30 %, ~0,4 m weiter). Klang „swing“ höher. Kein Einfrieren (Max 17.12.).
+Alles aus mit Wucht 0. Probebild: Projektordner look/dash/probe.jpg.
+
 **Wirtschaft effektiver (18.12.)** (Max: „Bewohner, die nicht müde sind, auch nachts arbeiten lassen“ + „X freie
 Bewohner folgen dem Helden und bringen die Rohstoffe ins Lager“ + eigene Vorschläge, „setz alles direkt um“).
 - **Träger:** Knopf „Porters 0/3“ neben dem Sammel-Knopf (Taste G, `ui/gather_button.gd`), `fortress.porters_wanted`
