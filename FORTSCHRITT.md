@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Neuer Held „Wächter“ mit Kampfstab (18.12.)** (Max: Figur aus dem Hauptmenü als Hauptfigur; Bild-zu-3D ging am
+Handy nicht → „Kannst du das nicht einfach coden?“). `figur.gd _look`: UAL-Puppe aufgebläht (`_monk_body`), Kutte mit
+Fetzensaum (`_monk_robe`), Max' Vorder-/Rückansicht (`assets/look/figur/moench_*.jpg`, aus seinem Turnaround-Blatt)
+werden in A-Haltung auf die Figur projiziert (`_monk_project`, `shaders/moench.gdshader`, etwas wärmer getönt). Keine
+Umrisslinie (Max: „dicker schwarzer Rahmen weg“). Waffe = Kampfstab (`_staff`, rechte Hand hinten), linke Hand greift
+per eigener Zwei-Knochen-IK mit (`Figur.Grip`; Godots TwoBoneIK3D bewegte nichts). UAL hat keine Stab-Animationen →
+3 eigene per Schlüsselposen (`STAFF_MOVES`): Stoß (rift), Rundschlag (scythe), Bodenschlag (bell, ashstorm); übrige
+Angriffe nutzen die Schwert-Schwünge mit dem Stab in beiden Händen. Lücken: Form einfacher als echtes 3D, Füße grau.
+
 **Trefferstopp ganz gestrichen (17.12.)** (Max: Zeitlupe blieb beim Tod und beim Level-Up hängen, „komplett raus“). Keine Zeitlupe mehr (`camera_rig.impact` nur noch Kamerastoß), auch nicht bei kritischen Treffern am Helden und beim Stufenaufstieg.
 
 **Hauptmenü (17.12.)** (Max: „Hauptmenü, in dem man landet, wenn man das Game startet oder die Runde verloren/gewonnen

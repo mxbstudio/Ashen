@@ -13,8 +13,8 @@ const WorldScript := preload("res://scripts/world.gd")
 
 ## Skill → [Animation, Treffmoment in s] (Treffmoment = schnellste Bewegung der rechten Hand, tests/impact.gd)
 const SKILLS := {
-	"sickle": ["Sword_Regular_A", 0.25], "sickle2": ["Sword_Regular_B", 0.27], "scythe": ["Sword_Attack", 0.38],
-	"rift": ["Sword_Dash", 0.33], "bell": ["Sword_Regular_C", 0.65], "ashstorm": ["Sword_Regular_C", 0.65],
+	"sickle": ["Sword_Regular_A", 0.25], "sickle2": ["Sword_Regular_B", 0.27], "scythe": ["Staff_Spin", 0.4],
+	"rift": ["Staff_Thrust", 0.32], "bell": ["Staff_Slam", 0.42], "ashstorm": ["Staff_Slam", 0.42],
 	"purge": ["Spell_Simple_Enter", 0.33], "scream": ["Spell_Simple_Enter", 0.33],
 	"bow": ["Spell_Simple_Shoot", 0.2], "lance": ["Spell_Simple_Shoot", 0.2], "bind": ["Spell_Simple_Shoot", 0.2],
 	"ember": ["OverhandThrow", 0.38], "seeds": ["OverhandThrow", 0.38], "hook": ["Melee_Hook", 0.25],
@@ -33,6 +33,7 @@ var anim: AnimationPlayer
 var skeleton: Skeleton3D
 var tree: AnimationTree
 var _act: AnimationNodeAnimation
+var grip: SkeletonModifier3D        # Held: linke Hand greift den Stab
 var _sickle_b := false             # Sichel wechselt zwischen Hieb A und B
 var _att := {}                     # Knochen → BoneAttachment3D
 var skin_mat: StandardMaterial3D   # Haut der Bauern (Kopf, Unterarme), blinkt bei Treffern
@@ -72,29 +73,259 @@ static func make(parent: Node3D, outfit := "ranger") -> Figur:
 	return f
 
 
-## Puppe im Waldläufer-Gewand (Quaternius „Modular Character Outfits – Fantasy“, Male_Ranger, CC0, gleiches Skelett;
-## dunkle Grundfarbe) mit Umrisslinie, einfache Klinge in der rechten Hand.
+## Held „Wächter“ (17.12., Max' Figur aus dem Hauptmenü): Puppe + Kutte (Rock mit zerfetztem Saum, weite Ärmel),
+## darauf Max' Vorder- und Rückansicht projiziert (assets/look/figur/moench_*.jpg, aus seinem Turnaround-Blatt).
+## Die Projektion rechnet in der A-Haltung des Bilds (Arme ~65° gesenkt), damit Ärmel und Hände auf den Armen landen.
+const MONK_PX := 511.0              # Bildpunkte je Meter im Bild (Figur 935 px = 1,83 m)
+const MONK_FOOT := 982.0            # Bildzeile der Fußsohlen
+const MONK_ARM := 1.13              # A-Haltung: Arme so weit gesenkt (rad)
+static var _monk_meshes: Array = []
+
 func _look() -> void:
-	var ol := ShaderMaterial.new()
-	ol.shader = preload("res://shaders/outline.gdshader")
-	_puppet().visible = false   # Puppe ist breiter als das Gewand und würde durchstechen
-	var cloth := _dress("ranger.glb", "")
-	cloth.next_pass = ol
-	var shade := StandardMaterial3D.new()   # Gesicht im Kapuzenschatten
-	shade.albedo_color = Color(0.05, 0.04, 0.04)
-	var face := MeshInstance3D.new()
-	face.mesh = SphereMesh.new()
-	face.scale = Vector3(0.2, 0.24, 0.2)
-	face.position = Vector3(0, 0.1, 0.02)
-	face.material_override = shade
-	attach("Head", face)
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color(0.55, 0.58, 0.6)
-	steel.metallic = 0.8
-	steel.roughness = 0.35
-	var sword := Node3D.new()
-	_box(sword, Vector3(0.05, 0.9, 0.012), Vector3(0, 0.55, 0.03), 0.0, steel)   # Klinge entlang der Finger
-	attach("hand_r", sword)
+	var p := _puppet()
+	if _monk_meshes.is_empty():
+		_monk_meshes = [_monk_project(_monk_body(p), p), _monk_project(_monk_robe(p), p)]
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/moench.gdshader")
+	m.set_shader_parameter("front", preload("res://assets/look/figur/moench_vorne.jpg"))
+	m.set_shader_parameter("back", preload("res://assets/look/figur/moench_hinten.jpg"))
+	p.mesh = _monk_meshes[0]   # ohne Umrisslinie (Max: kein dicker schwarzer Rahmen)
+	p.material_override = m
+	var robe := MeshInstance3D.new()
+	robe.mesh = _monk_meshes[1]
+	robe.skin = p.skin
+	robe.material_override = m
+	skeleton.add_child(robe)
+	robe.skeleton = NodePath("..")
+	_staff()
+
+
+## Kampfstab (Max: Speer im Bild ist ein Stab): liegt in der rechten Hand, die linke greift per IK mit zu.
+const STAFF := [-0.3, 1.5]     # Stab-Enden entlang der Hand-Achse (m), rechte Hand bei 0 (hinten)
+const STAFF_GRIP := 0.42       # dort greift die linke Hand (vorn)
+func _staff() -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.2, 0.14, 0.09)
+	wood.roughness = 0.85
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.16, 0.15, 0.14)
+	iron.metallic = 0.7
+	iron.roughness = 0.5
+	var staff := Node3D.new()
+	staff.position.z = 0.03
+	for part in [[0.022, STAFF[0], STAFF[1], wood], [0.03, STAFF[0], STAFF[0] + 0.12, iron],
+			[0.03, STAFF[1] - 0.16, STAFF[1], iron]]:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = part[0]
+		cm.bottom_radius = part[0]
+		cm.height = part[2] - part[1]
+		cm.radial_segments = 8
+		cm.rings = 1
+		mi.mesh = cm
+		mi.material_override = part[3]
+		mi.position.y = (part[1] + part[2]) / 2.0
+		staff.add_child(mi)
+	attach("hand_r", staff)
+	grip = Grip.new()
+	skeleton.add_child(grip)
+	var lib := anim.get_animation_library("")
+	for n in STAFF_MOVES:
+		lib.add_animation(n, _staff_move(STAFF_MOVES[n], lib.get_animation("Idle")))
+
+
+## Eigene Stab-Bewegungen (UAL hat keine): Schlüsselposen je Knochen als Drehung um die Weltachsen (Grad, YXZ),
+## bezogen auf die T-Pose und zusätzlich zur Drehung des Eltern-Knochens. Nicht genannte Knochen machen Idle.
+## Name → [Länge s, [Zeit, {Knochen: Drehung}], ...]
+const STAFF_MOVES := {
+	"Staff_Thrust": [0.75, [0.0, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}], [0.2, {"spine_01": Vector3(-5, -40, 0), "upperarm_r": Vector3(0, 10, 65), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}], [0.32, {"spine_01": Vector3(8, 30, 0), "upperarm_r": Vector3(0, 75, -15), "lowerarm_r": Vector3(0, 10, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(40, 0, 0), "calf_r": Vector3(-35, 0, 0), "thigh_l": Vector3(-25, 0, 0)}],
+		[0.55, {"spine_01": Vector3(8, 30, 0), "upperarm_r": Vector3(0, 75, -15), "lowerarm_r": Vector3(0, 10, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(40, 0, 0), "calf_r": Vector3(-35, 0, 0), "thigh_l": Vector3(-25, 0, 0)}], [0.75, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}]],
+	"Staff_Spin": [0.95, [0.0, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}], [0.15, {"spine_01": Vector3(10, -15, 0), "upperarm_r": Vector3(0, 40, 0), "lowerarm_r": Vector3(0, 20, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(20, 0, 0), "calf_r": Vector3(-25, 0, 0), "thigh_l": Vector3(-20, 0, 0), "root": Vector3(0, -30, 0)}],
+		[0.35, {"spine_01": Vector3(10, -15, 0), "upperarm_r": Vector3(0, 40, 0), "lowerarm_r": Vector3(0, 20, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(20, 0, 0), "calf_r": Vector3(-25, 0, 0), "thigh_l": Vector3(-20, 0, 0), "root": Vector3(0, 90, 0)}], [0.55, {"spine_01": Vector3(10, -15, 0), "upperarm_r": Vector3(0, 40, 0), "lowerarm_r": Vector3(0, 20, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(20, 0, 0), "calf_r": Vector3(-25, 0, 0), "thigh_l": Vector3(-20, 0, 0), "root": Vector3(0, 210, 0)}],
+		[0.75, {"spine_01": Vector3(10, -15, 0), "upperarm_r": Vector3(0, 40, 0), "lowerarm_r": Vector3(0, 20, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(20, 0, 0), "calf_r": Vector3(-25, 0, 0), "thigh_l": Vector3(-20, 0, 0), "root": Vector3(0, 330, 0)}], [0.95, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}]],
+	"Staff_Slam": [0.9, [0.0, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}], [0.3, {"spine_01": Vector3(-12, 10, 0), "upperarm_r": Vector3(0, 60, -75), "lowerarm_r": Vector3(-60, 60, 0), "hand_r": Vector3.ZERO}], [0.42, {"spine_01": Vector3(25, 15, 0), "upperarm_r": Vector3(0, 80, 10), "lowerarm_r": Vector3(0, 10, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(40, 0, 0), "calf_r": Vector3(-35, 0, 0), "thigh_l": Vector3(-25, 0, 0)}], [0.65, {"spine_01": Vector3(25, 15, 0), "upperarm_r": Vector3(0, 80, 10), "lowerarm_r": Vector3(0, 10, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(40, 0, 0), "calf_r": Vector3(-35, 0, 0), "thigh_l": Vector3(-25, 0, 0)}],
+		[0.9, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}]],
+}
+func _staff_move(move: Array, base: Animation) -> Animation:
+	var a := base.duplicate() as Animation
+	a.loop_mode = Animation.LOOP_NONE
+	a.length = move[0]
+	var bones := {}
+	for k in move.slice(1):
+		for b in k[1]:
+			bones[b] = true
+	for b in bones:
+		var path := NodePath("Armature/Skeleton3D:" + b)
+		for i in range(a.get_track_count() - 1, -1, -1):
+			if a.track_get_path(i) == path and a.track_get_type(i) == Animation.TYPE_ROTATION_3D:
+				a.remove_track(i)
+		var bi := skeleton.find_bone(b)
+		var pi := skeleton.get_bone_parent(bi)
+		var pg := skeleton.get_bone_global_rest(pi).basis if pi >= 0 else Basis()
+		var rest := skeleton.get_bone_rest(bi).basis
+		var t := a.add_track(Animation.TYPE_ROTATION_3D)
+		a.track_set_path(t, path)
+		for k in move.slice(1):
+			var e: Vector3 = k[1].get(b, Vector3.ZERO)
+			var g := Basis.from_euler(e * PI / 180.0)
+			a.rotation_track_insert_key(t, k[0], (pg.inverse() * g * pg * rest).get_rotation_quaternion())
+	return a
+
+
+## Linke Hand an den Stab: einfache Zwei-Knochen-IK nach der Animation (Godots TwoBoneIK3D bewegte hier nichts).
+## Ziel = Griffstelle im Raum der rechten Hand; der Ellbogen bleibt auf der Seite, auf die ihn die Animation beugt.
+class Grip extends SkeletonModifier3D:
+	var bones := []
+	func _process_modification_with_delta(_d: float) -> void:
+		var sk := get_skeleton()
+		if bones.is_empty():
+			bones = ["upperarm_l", "lowerarm_l", "hand_l", "hand_r"].map(sk.find_bone)
+		var up: Transform3D = sk.get_bone_global_pose(bones[0])
+		var lo: Transform3D = sk.get_bone_global_pose(bones[1])
+		var ha: Transform3D = sk.get_bone_global_pose(bones[2])
+		var t: Vector3 = sk.get_bone_global_pose(bones[3]) * Vector3(0, STAFF_GRIP, 0.03)
+		var a := up.origin
+		var l1 := a.distance_to(lo.origin)
+		var l2 := lo.origin.distance_to(ha.origin)
+		var to := t - a
+		var d := clampf(to.length(), 0.05, (l1 + l2) * 0.999)
+		var dir := to.normalized()
+		var bend := (lo.origin - a) - dir * (lo.origin - a).dot(dir)
+		if bend.length() < 0.01:
+			bend = Vector3(0, -1, -0.5) - dir * Vector3(0, -1, -0.5).dot(dir)
+		var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+		var elbow := a + dir * x + bend.normalized() * sqrt(maxf(l1 * l1 - x * x, 0.0))
+		var q1 := Quaternion((lo.origin - a).normalized(), (elbow - a).normalized())
+		var lo2 := Transform3D(Basis(q1) * lo.basis, elbow)
+		var q2 := Quaternion((Basis(q1) * (ha.origin - lo.origin)).normalized(), (a + dir * d - elbow).normalized())
+		sk.set_bone_global_pose(bones[0], Transform3D(Basis(q1) * up.basis, a))
+		sk.set_bone_global_pose(bones[1], Transform3D(Basis(q2) * lo2.basis, elbow))
+		sk.set_bone_global_pose(bones[2], Transform3D(Basis(q2 * q1) * ha.basis, a + dir * d))
+
+
+## Knochen → Arm-Seite (+1 links, −1 rechts, 0 Rumpf): alles unterhalb von upperarm_l/_r.
+func _arm_side(sk: Skeleton3D, bone: int) -> int:
+	var b := bone
+	while b >= 0:
+		var n := sk.get_bone_name(b)
+		if n == "upperarm_l":
+			return 1
+		if n == "upperarm_r":
+			return -1
+		b = sk.get_bone_parent(b)
+	return 0
+
+
+## Puppe mit dickerem Rumpf und weiten Ärmeln (entlang der Normalen aufgebläht, Kopf/Hände/Füße bleiben).
+func _monk_body(p: MeshInstance3D) -> Array:
+	var a := p.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / v.size()
+	var grow := {"spine_01": 0.025, "spine_02": 0.028, "spine_03": 0.028, "clavicle_l": 0.02, "clavicle_r": 0.02,
+			"upperarm_l": 0.015, "upperarm_r": 0.015, "lowerarm_l": 0.03, "lowerarm_r": 0.03, "neck_01": 0.025,
+			"pelvis": 0.025}
+	for i in v.size():
+		var g := 0.0
+		for j in per:
+			g += w[i * per + j] * grow.get(str(p.skin.get_bind_name(bones[i * per + j])), 0.0)
+		v[i] += nrm[i] * g
+	a[Mesh.ARRAY_VERTEX] = v
+	return a
+
+
+## Rock der Kutte: Ring von der Hüfte bis über die Knöchel, Saum in Fetzen, hängt an Becken und Oberschenkeln.
+func _monk_robe(p: MeshInstance3D) -> Array:
+	var bind := {}
+	for i in p.skin.get_bind_count():
+		bind[str(p.skin.get_bind_name(i))] = i
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	const SEG := 40
+	const RINGS := 9
+	var cut := PackedFloat32Array()   # je Spalte: wie weit der Saum hochgerissen ist
+	for k in SEG + 1:
+		cut.append(rng.randf_range(0.0, 0.13) if k < SEG else cut[0])
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var bo := PackedInt32Array()
+	var we := PackedFloat32Array()
+	for r in RINGS:
+		var t := float(r) / (RINGS - 1)
+		for k in SEG + 1:
+			var ang := TAU * k / SEG
+			var y := lerpf(1.02, 0.17 + cut[k] * t * t * 1.4 if r == RINGS - 1 else 0.17 + cut[k] * 0.3 * t, t)
+			var rx := lerpf(0.2, 0.31, t)
+			var rz := lerpf(0.15, 0.22, t)
+			var d := Vector3(sin(ang), 0, cos(ang))
+			v.append(Vector3(d.x * rx, y, d.z * rz - 0.02))
+			n.append(Vector3(d.x / rx, 0.15, d.z / rz).normalized())
+			var side := clampf(d.x * 1.6, -1.0, 1.0)
+			var leg := t * 0.8
+			bo.append_array([bind["pelvis"], bind["thigh_l"], bind["thigh_r"], bind["calf_l"]])
+			we.append_array([1.0 - leg, leg * maxf(side, 0.0) + leg * 0.5 * (1.0 - absf(side)),
+					leg * maxf(-side, 0.0) + leg * 0.5 * (1.0 - absf(side)), 0.0])
+	var idx := PackedInt32Array()
+	for r in RINGS - 1:
+		for k in SEG:
+			var i := r * (SEG + 1) + k
+			idx.append_array([i, i + SEG + 1, i + 1, i + 1, i + SEG + 1, i + SEG + 2])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_BONES] = bo
+	a[Mesh.ARRAY_WEIGHTS] = we
+	a[Mesh.ARRAY_INDEX] = idx
+	return a
+
+
+## Projektion: Punkte in die A-Haltung des Bilds drehen (Arme gesenkt), dann Bildkoordinaten vorn/hinten.
+func _monk_project(a: Array, p: MeshInstance3D) -> ArrayMesh:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / v.size()
+	var side := {}
+	for i in p.skin.get_bind_count():
+		side[i] = _arm_side(skeleton, skeleton.find_bone(p.skin.get_bind_name(i)))
+	var sh := skeleton.get_bone_global_rest(skeleton.find_bone("upperarm_l")).origin
+	var rot := {1: Transform3D(Basis(Vector3.BACK, -MONK_ARM), Vector3.ZERO), -1: Transform3D(Basis(Vector3.BACK, MONK_ARM), Vector3.ZERO)}
+	for s in [1, -1]:
+		var piv := Vector3(sh.x * s, sh.y, sh.z)
+		rot[s] = Transform3D(Basis.IDENTITY, piv) * rot[s] * Transform3D(Basis.IDENTITY, -piv)
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var col := PackedColorArray()
+	for i in v.size():
+		var arm := 0.0
+		var s := 0
+		for j in per:
+			var sd: int = side.get(bones[i * per + j], 0)
+			if sd != 0:
+				arm += w[i * per + j]
+				s = sd
+		var q := v[i]
+		var nq := nrm[i]
+		if s != 0 and arm > 0.0:
+			q = q.lerp(rot[s] * q, arm)
+			nq = nq.lerp(rot[s].basis * nq, arm).normalized()
+		var y := (MONK_FOOT - q.y * MONK_PX) / 1024.0
+		uv.append(Vector2(0.5 + q.x * MONK_PX / 1024.0, y))
+		uv2.append(Vector2(0.5 - q.x * MONK_PX / 1024.0, y))
+		var f := smoothstep(-0.3, 0.3, nq.z)
+		col.append(Color(f, 0, 0))
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_TEX_UV2] = uv2
+	a[Mesh.ARRAY_COLOR] = col
+	for k in [Mesh.ARRAY_TANGENT]:
+		a[k] = null
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 
 ## Bewohner: Bauernkleidung, dazu Kopf und Unterarme der Puppe in Hautfarbe (dem Gewand fehlen sie).
