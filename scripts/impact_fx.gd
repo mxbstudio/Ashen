@@ -154,6 +154,53 @@ static func splinters(parent: Node, pos: Vector3, hero: Node3D, ore: bool) -> vo
 		tw.tween_callback(s.queue_free)
 
 
+## Schmale Lichtsäule (Beute, Heilen): unten hell, nach oben verlöschend. Stärke über shader_parameter "energy".
+static func beam(col: Color, height: float, radius: float) -> MeshInstance3D:
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = radius * 0.5
+	cyl.bottom_radius = radius
+	cyl.height = height
+	cyl.rings = 1
+	cyl.radial_segments = 16
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	var bm := MeshInstance3D.new()
+	bm.mesh = cyl
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/loot_beam.gdshader")
+	m.set_shader_parameter("col", Vector3(col.r, col.g, col.b))
+	m.set_shader_parameter("height", height)
+	m.set_shader_parameter("energy", 0.0)
+	m.render_priority = Material.RENDER_PRIORITY_MIN + 3
+	bm.material_override = m
+	bm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bm.position = Vector3(0, height * 0.48, 0)
+	return bm
+
+
+## Heilen (18.12.): blasse warme Lichtfunken steigen am Helden auf, dazu kurz eine schwache Lichtsäule.
+static func heal_glow(hero: Node3D, amount: float) -> void:
+	if Config.impact <= 0.0 or hero == null:
+		return
+	var p := _burst(hero.get_parent(), hero.global_position + Vector3(0, 0.3, 0), int(clampf(amount, 8.0, 30.0)),
+			1.3, 1.6, 0.09, Color(0.9, 0.85, 0.55), Color(1.0, 0.95, 0.75), -1.0)
+	if p:
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		p.emission_ring_axis = Vector3.UP
+		p.emission_ring_radius = 0.7
+		p.emission_ring_inner_radius = 0.3
+		p.emission_ring_height = 1.2
+		p.spread = 10.0
+		p.explosiveness = 0.3
+	var b := beam(Color(0.95, 0.85, 0.55), 4.0, 0.75)
+	hero.add_child(b)
+	var m := b.material_override as ShaderMaterial
+	var tw := b.create_tween()
+	tw.tween_method(func(e: float) -> void: m.set_shader_parameter("energy", e), 0.0, 0.55, 0.15)
+	tw.tween_method(func(e: float) -> void: m.set_shader_parameter("energy", e), 0.55, 0.0, 0.7)
+	tw.tween_callback(b.queue_free)
+
+
 static func _burst(parent: Node, pos: Vector3, n: int, life: float, speed: float, sz: float, c1: Color, c2: Color,
 		grav: float) -> CPUParticles3D:
 	if Config.impact <= 0.0 or n <= 0 or parent == null:

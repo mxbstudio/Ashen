@@ -95,7 +95,81 @@ static func button(text: String, col: Color, font_size := 28, min_size := Vector
 	b.add_theme_color_override("font_pressed_color", Color.WHITE)
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
 	b.focus_mode = Control.FOCUS_NONE
+	_juice(b)
 	return b
+
+
+## 18.12. (Max, Reel „Make buttons juicy“): 1 Hover hebt minimal an (PC), 2 Drücken sinkt ein,
+## 3 Loslassen blitzt warm auf, 4 federt sanft zurück, 5 ein paar Glutfunken sprühen seitlich weg.
+static func _juice(b: Button) -> void:
+	b.resized.connect(func() -> void: b.pivot_offset = b.size / 2.0)
+	var to := func(sc: float, mod: Color, t: float) -> void:
+		var tw := b.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(b, "scale", Vector2.ONE * sc, t)
+		tw.tween_property(b, "self_modulate", mod, t)
+	b.mouse_entered.connect(func() -> void:
+		if not b.disabled and not is_phone():
+			to.call(1.03, Color.WHITE, 0.12))
+	b.mouse_exited.connect(func() -> void: to.call(1.0, Color.WHITE, 0.15))
+	b.button_down.connect(func() -> void: to.call(0.95, Color(0.85, 0.83, 0.8), 0.06))
+	b.button_up.connect(func() -> void:   # abgebrochen (z. B. Wischen in Listen): nicht eingedrückt stehen bleiben
+		b.get_tree().create_timer(0.4).timeout.connect(func() -> void:
+			if is_instance_valid(b) and b.scale.x < 0.97:
+				to.call(1.0, Color.WHITE, 0.12)))
+	b.pressed.connect(func() -> void:
+		var fl := ColorRect.new()   # kurzer warmer Blitz (additiv, Farben über 1 schneidet die Oberfläche ab) …
+		fl.color = Color(1.0, 0.55, 0.2, 0.4)
+		fl.material = _add_mat()
+		fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		b.add_child(fl)
+		b.self_modulate = Color.WHITE
+		var tw := b.create_tween().set_parallel()
+		tw.tween_property(fl, "color:a", 0.0, 0.3)
+		b.scale = Vector2.ONE * 1.05            # … und federt zurück
+		tw.tween_property(b, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.chain().tween_callback(fl.queue_free)
+		_embers(b))
+
+
+static var _add: CanvasItemMaterial
+
+
+static func _add_mat() -> CanvasItemMaterial:
+	if _add == null:
+		_add = CanvasItemMaterial.new()
+		_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return _add
+
+
+static func _embers(b: Control) -> void:
+	if Config.impact <= 0.0 or not b.is_inside_tree():
+		return
+	var p := CPUParticles2D.new()
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.amount = 16
+	p.lifetime = 0.6
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(b.size.x * 0.45, b.size.y * 0.2)
+	p.direction = Vector2.UP
+	p.spread = 70.0
+	p.gravity = Vector2(0, -60)
+	p.initial_velocity_min = 90.0
+	p.initial_velocity_max = 170.0
+	p.damping_min = 50.0
+	p.damping_max = 80.0
+	p.scale_amount_min = 3.0
+	p.scale_amount_max = 5.0
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1.0, 0.8, 0.45, 1.0))
+	fade.set_color(1, Color(1.0, 0.35, 0.08, 0.0))
+	p.color_ramp = fade
+	p.position = b.size / 2.0
+	p.z_index = 5
+	b.add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
 
 
 ## Spalte für Anzeigen und Menüs: höchstens so breit wie ein Hochformat-Bildschirm (3:4 der Höhe), mittig.

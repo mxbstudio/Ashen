@@ -82,27 +82,8 @@ func _ready() -> void:
 		_item.add_child(bar)
 	g.material_override = m
 	_item.add_child(g)
-	# Lichtsäule (erst nach der Landung)
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.1
-	cyl.bottom_radius = 0.2
-	cyl.height = 9.0
-	cyl.rings = 1
-	cyl.radial_segments = 16
-	cyl.cap_top = false
-	cyl.cap_bottom = false
-	var bm := MeshInstance3D.new()
-	bm.mesh = cyl
-	_beam = ShaderMaterial.new()
-	_beam.shader = preload("res://shaders/loot_beam.gdshader")
-	_beam.set_shader_parameter("col", Vector3(col.r, col.g, col.b))
-	_beam.set_shader_parameter("height", 9.0)
-	_beam.set_shader_parameter("energy", 0.0)
-	_beam.render_priority = Material.RENDER_PRIORITY_MIN + 3
-	bm.material_override = _beam
-	bm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bm.position = Vector3(0, 4.3, 0)
-	bm.name = "Beam"
+	var bm := ImpactFx.beam(col, 9.0, 0.2)   # Lichtsäule (leuchtet erst nach der Landung)
+	_beam = bm.material_override
 	add_child(bm)
 	Sfx.play_at("swing", _from, -6.0, 0.1)
 

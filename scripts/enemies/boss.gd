@@ -26,7 +26,7 @@ var _k := 1.0                      # Größe
 var _area_every := 0.0
 var _summon_every := 0.0
 var _summon_t := 6.0
-var _engaged_once := false
+var _engaged_once := false         # Auftritt (18.12.) schon gezeigt
 
 
 ## Vor dem Hinzufügen aufrufen: macht aus dem Hauptmann einen Nacht-Boss (1–4) oder den Avatar (5).
@@ -184,7 +184,35 @@ func _raid_think(delta: float) -> Vector3:
 	return super._raid_think(delta)
 
 
+## 18.12. (Max, Reel „Make bosses juicy“): Auftritt, sobald der Held ihm zum ersten Mal nahe kommt – Licht zieht sich
+## zusammen (hud), Stampfen mit Aschewelle und schwerem Kamerastoß, Brüllen mit zweiter Welle, Namenstafel mit Rang,
+## die Lebensleiste füllt sich (hud). Nichts friert ein.
+const RANKS := {0: "Warden of the Old Pass", 1: "First Lord of Night", 2: "Second Lord of Night",
+		3: "Third Lord of Night", 4: "Fourth Lord of Night", 5: "The End of All Light"}
+
+
+func _intro() -> void:
+	if _engaged_once:
+		return
+	_engaged_once = true
+	get_tree().call_group("hud", "boss_intro", boss_name, "Herald of the Horde" if mini > 0 else RANKS[tier])
+	var p := global_position
+	ImpactFx.shockwave(get_parent(), p + Vector3(0, 0.2, 0), 0.8)
+	ImpactFx.dust(get_parent(), p, Vector3.UP)
+	Sfx.play("slam", 0.0, 0.0)
+	get_tree().call_group("camera", "impact", 0.9)
+	get_tree().create_timer(0.45).timeout.connect(func() -> void:
+		if not is_instance_valid(self):
+			return
+		Sfx.play("roar", 2.0, 0.0)
+		ImpactFx.shockwave(get_parent(), global_position + Vector3(0, 0.3, 0), 1.0)
+		get_tree().call_group("camera", "impact", 0.6))
+
+
 func _process(delta: float) -> void:
+	if tier > 0 and not _engaged_once and is_alive() and player_available() \
+			and flat_to_player().length() < Config.boss_aggro_range:
+		_intro()
 	if tier == 0 or not is_alive() or _summon_every <= 0.0:
 		return
 	_summon_t -= delta
@@ -218,7 +246,7 @@ func _think(delta: float) -> Vector3:
 		State.IDLE:
 			if d < Config.boss_aggro_range:
 				_state = State.CHASE
-				get_tree().call_group("hud", "toast", "The Transformed Captain rises!")
+				_intro()
 			return Vector3.ZERO
 		State.CHASE:
 			_area_cd -= delta
