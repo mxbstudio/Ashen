@@ -596,9 +596,13 @@ func _physics_process(delta: float) -> void:
 		if move.length() > 1.0 or not Config.joystick_analog:
 			move = move.normalized()
 		facing = move.normalized()
+	elif _pray_at:
+		var d := _flat(_pray_at.global_position) - _flat(global_position)
+		if d.length() > 0.1:
+			facing = Vector3(d.x, 0, d.y).normalized()   # beim Beten zum Altar
 	elif _dash_time <= 0.0 and not _mouse_aim:
 		face_nearest_enemy()   # steht er still, schaut er zum nächsten Gegner
-	if _mouse_aim and _dash_time <= 0.0:
+	if _mouse_aim and _dash_time <= 0.0 and _pray_at == null:
 		var md := _mouse_dir()
 		if md != Vector3.ZERO:
 			facing = md   # 30. Chat: Figur schaut zum Mauszeiger, gelaufen wird mit WASD
@@ -953,13 +957,12 @@ var _pray_at: Node3D = null        # Altar, an dem der Held gerade kniet
 var _pray_t := 0.0
 
 
-## Knopf im Gebäude-Menü: knien, nach Config.pray_seconds sinkt der Wahnsinn. Weglaufen bricht ab.
+## Knopf im Gebäude-Menü: knien, der Wahnsinn sinkt gleichmäßig über Config.pray_seconds (Max: smooth).
+## Weglaufen bricht ab – was bis dahin gesunken ist, bleibt, das Gebet des Tages ist aber verbraucht.
 func pray(altar: Node3D) -> void:
 	_pray_at = altar
 	_pray_t = 0.0
-	var d := _flat(altar.global_position) - _flat(global_position)
-	if d.length() > 0.1:
-		facing = Vector3(d.x, 0, d.y).normalized()
+	altar.prayed_day = get_tree().get_first_node_in_group("fortress").day
 	if fig:
 		fig.work("Fixing_Kneeling")
 	Sfx.play("choir", -8.0)
@@ -970,13 +973,13 @@ func _praying(delta: float) -> void:
 		_end_prayer()
 		get_tree().call_group("hud", "toast", "Prayer interrupted")
 		return
-	_pray_t += delta
+	var calm: float = Config.altar_madness[clampi(_pray_at.level, 1, 3) - 1]
+	var dt := minf(delta, Config.pray_seconds - _pray_t)
+	_pray_t += dt
+	madness.add(-calm * dt / Config.pray_seconds)
 	_ring().show_at(_pray_at.global_position, _pray_t / Config.pray_seconds, Color(0.75, 0.55, 1.0), 2.5)
 	if _pray_t < Config.pray_seconds:
 		return
-	var calm: float = Config.altar_madness[clampi(_pray_at.level, 1, 3) - 1]
-	madness.add(-calm)
-	_pray_at.prayed_day = get_tree().get_first_node_in_group("fortress").day
 	Sfx.play("bell", -6.0)
 	get_tree().call_group("hud", "toast", "Your mind clears – madness −%d" % int(calm))
 	_end_prayer()

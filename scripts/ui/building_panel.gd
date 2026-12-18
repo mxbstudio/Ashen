@@ -400,7 +400,8 @@ func _pray() -> void:
 	var btn := UiStyle.button("Prayed today – come back tomorrow" if done else "Pray: madness −%d\nkneel %d s (moving breaks the prayer)" % [
 			int(Config.altar_madness[clampi(b.level, 1, 3) - 1]), int(Config.pray_seconds)], Color(0.8, 0.7, 1.0), 20, Vector2(0, 76))
 	btn.disabled = done
-	btn.pressed.connect(func(): close(); player.pray(b))
+	var altar := b   # close() leert b
+	btn.pressed.connect(func(): close(); player.pray(altar))
 	_box.add_child(btn)
 
 
