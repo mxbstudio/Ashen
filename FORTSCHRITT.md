@@ -5,11 +5,15 @@ Modell (weiß, 39k Dreiecke, `tools/figur/quelle/waechter_weiss.glb`), mit `tool
 1,83 m gebracht, Bodenplatte weg, an das Puppen-Skelett gebunden (Bindehaltung = Arme 65° gesenkt wie im Modell;
 Kutte unter der Hüfte = Becken/Oberschenkel gemischt, Ärmel nur nah am Arm, Gewichte geglättet) und Max' Vorder-/
 Rückansicht (`assets/look/figur/moench_*.jpg`) als UV/UV2 projiziert → `waechter.res` + `waechter_skin.res` (mit LODs).
-`shaders/moench.gdshader`, keine Umrisslinie (Max). Waffe = Kampfstab (`_staff`), linke Hand greift per eigener
-Zwei-Knochen-IK (`Figur.Grip`, nur beim Zuschlagen; TwoBoneIK3D bewegte nichts). Stehen = `Staff_Idle` (Stab
-senkrecht). UAL hat keine Stab-Animationen → 3 eigene per Schlüsselposen (`STAFF_MOVES`): Stoß (rift), Rundschlag
-(scythe), Bodenschlag (bell, ashstorm); übrige Angriffe = Schwert-Schwünge mit Stab. Lücken: Kutte verzieht sich bei
-großen Armbewegungen etwas (ein Netz, Ärmel mit Rumpf verwachsen), Sichel-Hiebe gehen tief in die Hocke.
+`shaders/moench.gdshader`, keine Umrisslinie (Max). Waffe = Kampfstab (`_staff`, quer durch die rechte Faust),
+linke Hand greift per eigener Zwei-Knochen-IK (`Figur.Grip`, aus beim Laufen; TwoBoneIK3D bewegte nichts).
+**Kampfanimationen** (Max: meine Schlüsselposen gefielen nicht): Kevin Iglesias „Human Melee Animations FREE“
+(Standard-Asset-Store-EULA: frei im Spiel, kein Weiterverkauf, keine Nennung nötig; Original-FBX NICHT im öffentlichen
+Repo) mit `tools/figur/kampf_uebertragen.gd` auf das UAL-Skelett übertragen → `assets/look/figur/kampf.res`:
+Polearm_Idle (Stehen), Polearm_Attack (Stoß, Treffer 0,40 s: sickle, rift), TwoHand_Attack (Hieb von oben, 0,57 s:
+sickle2, bell, ashstorm); Rundschlag (scythe) = Stoß + eine Drehung (`STAFF_MOVES`). Lücke: Kutte verzieht sich bei
+großen Bewegungen (Ärmel mit Rumpf verwachsen). Geprüft und verworfen: Sketchfab „Lowpoly Monk Costume“ (bunt, ohne
+Kopf), „Shadow Monk Assassin“ (1,9 Mio. Dreiecke).
 
 **Trefferstopp ganz gestrichen (17.12.)** (Max: Zeitlupe blieb beim Tod und beim Level-Up hängen, „komplett raus“). Keine Zeitlupe mehr (`camera_rig.impact` nur noch Kamerastoß), auch nicht bei kritischen Treffern am Helden und beim Stufenaufstieg.
 

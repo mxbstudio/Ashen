@@ -13,8 +13,8 @@ const WorldScript := preload("res://scripts/world.gd")
 
 ## Skill → [Animation, Treffmoment in s] (Treffmoment = schnellste Bewegung der rechten Hand, tests/impact.gd)
 const SKILLS := {
-	"sickle": ["Sword_Regular_A", 0.25], "sickle2": ["Sword_Regular_B", 0.27], "scythe": ["Staff_Spin", 0.4],
-	"rift": ["Staff_Thrust", 0.32], "bell": ["Staff_Slam", 0.42], "ashstorm": ["Staff_Slam", 0.42],
+	"sickle": ["Polearm_Attack", 0.4], "sickle2": ["TwoHand_Attack", 0.57], "scythe": ["Staff_Spin", 0.6],
+	"rift": ["Polearm_Attack", 0.4], "bell": ["TwoHand_Attack", 0.57], "ashstorm": ["TwoHand_Attack", 0.57],
 	"purge": ["Spell_Simple_Enter", 0.33], "scream": ["Spell_Simple_Enter", 0.33],
 	"bow": ["Spell_Simple_Shoot", 0.2], "lance": ["Spell_Simple_Shoot", 0.2], "bind": ["Spell_Simple_Shoot", 0.2],
 	"ember": ["OverhandThrow", 0.38], "seeds": ["OverhandThrow", 0.38], "hook": ["Melee_Hook", 0.25],
@@ -65,7 +65,7 @@ static func make(parent: Node3D, outfit := "ranger") -> Figur:
 				a.loop_mode = Animation.LOOP_LINEAR   # Arbeit wiederholt sich
 			lib.add_animation(n, a)
 		more.free()
-	f._build_tree("Staff_Idle" if outfit == "ranger" else "Idle")   # Held stützt sich auf den Stab
+	f._build_tree("Polearm_Idle" if outfit == "ranger" else "Idle")   # Held in Stab-Kampfhaltung
 	if outfit == "ranger":
 		f._look()
 	else:
@@ -88,8 +88,10 @@ func _look() -> void:
 
 
 ## Kampfstab (Max: Speer im Bild ist ein Stab): liegt in der rechten Hand, die linke greift per IK mit zu.
-const STAFF := [-0.3, 1.5]     # Stab-Enden entlang der Hand-Achse (m), rechte Hand bei 0 (hinten)
-const STAFF_GRIP := 0.42       # dort greift die linke Hand (vorn)
+const STAFF := [-0.5, 1.35]    # Stab-Enden entlang der Stab-Achse (m), rechte Hand bei 0 (hinten)
+const STAFF_GRIP := 0.29       # dort greift die linke Hand (vorn; wie in Kevin Iglesias' Stangenwaffen-Animationen)
+## Stab in der rechten Faust: quer zu den Fingern (Hand-Z), etwas vor dem Handgelenk
+const STAFF_XF := Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 0.09, 0.0))
 func _staff() -> void:
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.2, 0.14, 0.09)
@@ -99,7 +101,7 @@ func _staff() -> void:
 	iron.metallic = 0.7
 	iron.roughness = 0.5
 	var staff := Node3D.new()
-	staff.position.z = 0.03
+	staff.transform = STAFF_XF
 	for part in [[0.022, STAFF[0], STAFF[1], wood], [0.03, STAFF[0], STAFF[0] + 0.12, iron],
 			[0.03, STAFF[1] - 0.16, STAFF[1], iron]]:
 		var mi := MeshInstance3D.new()
@@ -117,32 +119,27 @@ func _staff() -> void:
 	grip = Grip.new()
 	skeleton.add_child(grip)
 	var lib := anim.get_animation_library("")
+	var kampf: AnimationLibrary = preload("res://assets/look/figur/kampf.res")
+	for n in kampf.get_animation_list():
+		lib.add_animation(n, kampf.get_animation(n))
 	for n in STAFF_MOVES:
-		lib.add_animation(n, _staff_move(STAFF_MOVES[n], lib.get_animation("Idle")))
-	var idle := _staff_move([lib.get_animation("Idle").length, [0.0, STAFF_REST]], lib.get_animation("Idle"))
-	idle.loop_mode = Animation.LOOP_LINEAR
-	lib.add_animation("Staff_Idle", idle)
+		lib.add_animation(n, _staff_move(STAFF_MOVES[n], lib.get_animation(STAFF_MOVES[n][1])))
 
 
-## Eigene Stab-Bewegungen (UAL hat keine): Schlüsselposen je Knochen als Drehung um die Weltachsen (Grad, YXZ),
-## bezogen auf die T-Pose und zusätzlich zur Drehung des Eltern-Knochens. Nicht genannte Knochen machen Idle.
-## Name → [Länge s, [Zeit, {Knochen: Drehung}], ...]
-const STAFF_REST := {"upperarm_r": Vector3(0, 0, 62)}   # Stehen: Stab senkrecht neben sich, Arme fast wie im Modell
-const STAFF_MOVES := {
-	"Staff_Thrust": [0.75, [0.0, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}], [0.2, {"spine_01": Vector3(-5, -40, 0), "upperarm_r": Vector3(0, 10, 65), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}], [0.32, {"spine_01": Vector3(8, 30, 0), "upperarm_r": Vector3(0, 75, -15), "lowerarm_r": Vector3(0, 10, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(40, 0, 0), "calf_r": Vector3(-35, 0, 0), "thigh_l": Vector3(-25, 0, 0)}],
-		[0.55, {"spine_01": Vector3(8, 30, 0), "upperarm_r": Vector3(0, 75, -15), "lowerarm_r": Vector3(0, 10, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(40, 0, 0), "calf_r": Vector3(-35, 0, 0), "thigh_l": Vector3(-25, 0, 0)}], [0.75, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}]],
-	"Staff_Spin": [0.95, [0.0, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}], [0.15, {"spine_01": Vector3(10, -15, 0), "upperarm_r": Vector3(0, 40, 0), "lowerarm_r": Vector3(0, 20, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(20, 0, 0), "calf_r": Vector3(-25, 0, 0), "thigh_l": Vector3(-20, 0, 0), "root": Vector3(0, -30, 0)}],
-		[0.35, {"spine_01": Vector3(10, -15, 0), "upperarm_r": Vector3(0, 40, 0), "lowerarm_r": Vector3(0, 20, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(20, 0, 0), "calf_r": Vector3(-25, 0, 0), "thigh_l": Vector3(-20, 0, 0), "root": Vector3(0, 90, 0)}], [0.55, {"spine_01": Vector3(10, -15, 0), "upperarm_r": Vector3(0, 40, 0), "lowerarm_r": Vector3(0, 20, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(20, 0, 0), "calf_r": Vector3(-25, 0, 0), "thigh_l": Vector3(-20, 0, 0), "root": Vector3(0, 210, 0)}],
-		[0.75, {"spine_01": Vector3(10, -15, 0), "upperarm_r": Vector3(0, 40, 0), "lowerarm_r": Vector3(0, 20, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(20, 0, 0), "calf_r": Vector3(-25, 0, 0), "thigh_l": Vector3(-20, 0, 0), "root": Vector3(0, 330, 0)}], [0.95, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}]],
-	"Staff_Slam": [0.9, [0.0, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}], [0.3, {"spine_01": Vector3(-12, 10, 0), "upperarm_r": Vector3(0, 60, -75), "lowerarm_r": Vector3(-60, 60, 0), "hand_r": Vector3.ZERO}], [0.42, {"spine_01": Vector3(25, 15, 0), "upperarm_r": Vector3(0, 80, 10), "lowerarm_r": Vector3(0, 10, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(40, 0, 0), "calf_r": Vector3(-35, 0, 0), "thigh_l": Vector3(-25, 0, 0)}], [0.65, {"spine_01": Vector3(25, 15, 0), "upperarm_r": Vector3(0, 80, 10), "lowerarm_r": Vector3(0, 10, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(40, 0, 0), "calf_r": Vector3(-35, 0, 0), "thigh_l": Vector3(-25, 0, 0)}],
-		[0.9, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}]],
+## Eigene Stab-Bewegung (Rundschlag; Stoß und Hieb kommen aus kampf.res): Schlüsselposen je Knochen als Drehung um die Weltachsen (Grad, YXZ),
+## bezogen auf die T-Pose und zusätzlich zur Drehung des Eltern-Knochens. Nicht genannte Knochen machen die Grund-Animation.
+## Name → [Länge s, Grund-Animation, [Zeit, {Knochen: Drehung}], ...]
+const STAFF_MOVES := {   # Rundschlag: der Stoß (kampf.res) dreht sich einmal um die eigene Achse
+	"Staff_Spin": [0.95, "Polearm_Attack", [0.0, {"root": Vector3.ZERO}], [0.3, {"root": Vector3(0, -30, 0)}],
+		[0.45, {"root": Vector3(0, 90, 0)}], [0.6, {"root": Vector3(0, 210, 0)}], [0.75, {"root": Vector3(0, 330, 0)}],
+		[0.95, {"root": Vector3(0, 360, 0)}]],
 }
 func _staff_move(move: Array, base: Animation) -> Animation:
 	var a := base.duplicate() as Animation
 	a.loop_mode = Animation.LOOP_NONE
 	a.length = move[0]
 	var bones := {}
-	for k in move.slice(1):
+	for k in move.slice(2):
 		for b in k[1]:
 			bones[b] = true
 	for b in bones:
@@ -156,7 +153,7 @@ func _staff_move(move: Array, base: Animation) -> Animation:
 		var rest := skeleton.get_bone_rest(bi).basis
 		var t := a.add_track(Animation.TYPE_ROTATION_3D)
 		a.track_set_path(t, path)
-		for k in move.slice(1):
+		for k in move.slice(2):
 			var e: Vector3 = k[1].get(b, Vector3.ZERO)
 			var g := Basis.from_euler(e * PI / 180.0)
 			a.rotation_track_insert_key(t, k[0], (pg.inverse() * g * pg * rest).get_rotation_quaternion())
@@ -174,7 +171,7 @@ class Grip extends SkeletonModifier3D:
 		var up: Transform3D = sk.get_bone_global_pose(bones[0])
 		var lo: Transform3D = sk.get_bone_global_pose(bones[1])
 		var ha: Transform3D = sk.get_bone_global_pose(bones[2])
-		var t: Vector3 = sk.get_bone_global_pose(bones[3]) * Vector3(0, STAFF_GRIP, 0.03)
+		var t: Vector3 = sk.get_bone_global_pose(bones[3]) * STAFF_XF * Vector3(0, STAFF_GRIP, 0)
 		var a := up.origin
 		var l1 := a.distance_to(lo.origin)
 		var l2 := lo.origin.distance_to(ha.origin)
@@ -321,8 +318,8 @@ func update(speed: float) -> void:
 	tree.set("parameters/loco/blend_position", minf(speed, 4.0))
 	tree.set("parameters/loco_speed/scale", maxf(speed / 4.0, 1.0))
 	tree.set("parameters/shot/filter_enabled", speed > 0.5)   # beim Laufen schlägt nur der Oberkörper
-	if grip:   # linke Hand nur beim Zuschlagen am Stab (sonst hängt der Arm wie im Modell, die Kutte verzieht sich weniger)
-		grip.influence = move_toward(grip.influence, 1.0 if tree.get("parameters/shot/active") else 0.0, 0.2)
+	if grip:   # beim Laufen schwingt die linke Hand frei, sonst liegt sie am Stab
+		grip.influence = move_toward(grip.influence, 1.0 if tree.get("parameters/shot/active") or speed < 0.5 else 0.0, 0.2)
 	# am Tisch isst/trinkt nur der Oberkörper, die Beine bleiben sitzen
 	(tree.tree_root as AnimationNodeBlendTree).get_node("shot").filter_enabled = _work == "Sitting_Idle"
 	if _work == "Sitting_Idle" and speed < 0.3:
