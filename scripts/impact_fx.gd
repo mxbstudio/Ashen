@@ -27,6 +27,64 @@ static func shockwave(parent: Node, pos: Vector3) -> void:
 		p.damping_max = 18.0
 
 
+## Dash (18.12.): Aschestaub am Boden, weht in Richtung dir (beim Abstoßen nach hinten, beim Rutschen nach vorn).
+static func dust(parent: Node, pos: Vector3, dir: Vector3) -> void:
+	var p := _burst(parent, pos + Vector3(0, 0.15, 0), 22, 0.6, 4.5, 0.4, Color(0.4, 0.38, 0.36), Color(0.75, 0.7, 0.64), -0.4)
+	if p:
+		p.direction = (dir + Vector3(0, 0.5, 0)).normalized()
+		p.spread = 50.0
+		p.damping_min = 6.0
+		p.damping_max = 9.0
+
+
+## Dash: Nachbild – die Figur in ihrer jetzigen Haltung als dunkler Schemen mit Glutrand, verblasst in 0,35 s.
+static func ghost(parent: Node, body: MeshInstance3D) -> void:
+	if Config.impact <= 0.0 or parent == null or body == null:
+		return
+	var g := MeshInstance3D.new()
+	g.mesh = body.bake_mesh_from_current_skeleton_pose()
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/ghost.gdshader")
+	m.render_priority = Material.RENDER_PRIORITY_MIN + 3
+	g.material_override = m
+	parent.add_child(g)
+	g.global_transform = body.global_transform
+	var tw := g.create_tween()
+	tw.tween_method(func(f: float) -> void: m.set_shader_parameter("fade", f), 1.0, 0.0, 0.35)
+	tw.tween_callback(g.queue_free)
+
+
+## Dash: Speedlines – dünne Aschestriche, die hinter dem Helden herziehen und verwehen.
+static func streaks(parent: Node, hero: Node3D, dir: Vector3) -> void:
+	if Config.impact <= 0.0 or parent == null:
+		return
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.render_priority = Material.RENDER_PRIORITY_MIN + 3
+	m.albedo_color = Color(0.8, 0.76, 0.7, 0.45)
+	var root := Node3D.new()
+	parent.add_child(root)
+	root.global_position = hero.global_position
+	root.look_at(root.global_position + dir, Vector3.UP)
+	for i in 8:
+		var mi := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		var l := randf_range(1.0, 2.2)
+		b.size = Vector3(0.04, 0.04, l)
+		mi.mesh = b
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+		mi.position = Vector3(randf_range(-0.5, 0.5), randf_range(0.3, 1.7), l * 0.5 + randf_range(0.2, 1.2))
+	var tw := root.create_tween().set_parallel()
+	tw.tween_property(root, "global_position", hero.global_position + dir * Config.dash_speed * Config.dash_duration, \
+			Config.dash_duration).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.35).set_delay(0.08)
+	tw.chain().tween_callback(root.queue_free)
+
+
 static func _burst(parent: Node, pos: Vector3, n: int, life: float, speed: float, sz: float, c1: Color, c2: Color,
 		grav: float) -> CPUParticles3D:
 	if Config.impact <= 0.0 or n <= 0 or parent == null:

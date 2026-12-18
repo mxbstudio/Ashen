@@ -57,6 +57,15 @@ func impact(trauma: float) -> void:
 	_trauma = minf(_trauma + trauma * Config.impact, 1.0)
 
 
+var _kick := 0.0
+
+
+## Dash (18.12., Video „FOV-Kick“): Bild zoomt kurz ein Stück heraus und federt zurück.
+func kick() -> void:
+	if Config.impact > 0.0:
+		_kick = 1.0
+
+
 ## Bild ruckt kurz und klingt ab (echte Zeit).
 func _shake_step() -> void:
 	var now := Time.get_ticks_msec()
@@ -78,7 +87,8 @@ func _update_size() -> void:
 		camera.keep_aspect = Camera3D.KEEP_WIDTH
 	else:
 		camera.keep_aspect = Camera3D.KEEP_HEIGHT
-	camera.size = Config.camera_width + 5.0 * _tower_k   # auf dem Turm etwas weiter herauszoomen
+	_kick = maxf(_kick - get_process_delta_time() * 4.0, 0.0)
+	camera.size = (Config.camera_width + 5.0 * _tower_k) * (1.0 + 0.05 * _kick * _kick)   # Turm: weiter heraus; Dash: kurz
 
 
 ## Wandelt eine Bildschirm-Richtung (x rechts, y unten) in eine Bodenrichtung um.

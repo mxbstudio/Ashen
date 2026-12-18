@@ -25,6 +25,10 @@ var facing := Vector3(0, 0, 1)     # Blickrichtung auf dem Boden
 var _dash_time := 0.0
 var _dash_cd := 0.0
 var _dash_dir := Vector3.ZERO
+var _dash_juice := false           # 18.12. (Max, Video): eigener Dash mit Ausholen, Nachbildern, Speedlines, Rutschen
+var _dash_age := 0.0               # s seit Dash-Beginn (für Stauchen/Strecken)
+var _ghost_t := 0.0                # Takt der Nachbilder
+var _skid_t := 0.0                 # > 0: rutscht nach dem Dash aus
 
 var health := 0.0
 var xp := 0
@@ -626,6 +630,8 @@ func _physics_process(delta: float) -> void:
 	if _dash_time > 0.0:
 		_dash_time -= delta
 		velocity = _dash_dir * Config.dash_speed
+		if _dash_juice:
+			_dash_step(delta)
 	else:
 		velocity = move * Config.player_speed * (1.0 + gear_bonus("speed") + rune_stat("speed") + (0.3 if _now() < _haste_until else 0.0)
 				+ (rune_stat("rush") if _rush_t > 0.0 else 0.0))   # Lederstiefel, Runen
@@ -635,6 +641,10 @@ func _physics_process(delta: float) -> void:
 			var rf: Node3D = _road_fort
 			if rf and rf.paths:
 				velocity *= rf.road_speed_at(global_position)   # 23. Chat: der Held läuft auf Wegen schneller
+		if _skid_t > 0.0:   # ausrutschen: Rest-Schwung des Dashs klingt ab, Laufen übernimmt
+			_skid_t -= delta
+			var k := maxf(_skid_t, 0.0) / Config.dash_skid
+			velocity = velocity * (1.0 - k) + _dash_dir * Config.dash_speed * 0.3 * k
 
 	move_and_slide()
 	global_position.y = 0.0
@@ -650,9 +660,7 @@ func _physics_process(delta: float) -> void:
 	# Figur in Blickrichtung drehen
 	var target_angle := atan2(facing.x, facing.z)
 	model.rotation.y = lerp_angle(model.rotation.y, target_angle, 1.0 - exp(-40.0 * delta))
-	# kleiner Effekt: beim Dash flacher/länger
-	var s := 1.0 if _dash_time <= 0.0 else 0.8
-	model.scale = model.scale.lerp(Vector3(1, s, 1), 0.4)
+	model.scale = model.scale.lerp(_dash_shape(), 0.5)
 	_fig_step(spd)
 
 	DebugOverlay.watch("Pos", "%.1f / %.1f" % [global_position.x, global_position.z])
@@ -764,9 +772,45 @@ func try_dash() -> void:
 	if _mouse_aim and inp.length() > 0.05 and camera_rig:
 		_dash_dir = camera_rig.screen_to_ground(inp).normalized()   # mit Maus-Blick: Dash in Laufrichtung
 	skill_bar.interrupt()   # Dash unterbricht den aktuellen Cast
+	facing = _dash_dir
 	_dash_time = Config.dash_duration
 	_dash_cd = Config.dash_cooldown
+	_dash_juice = true
+	_dash_age = 0.0
+	_ghost_t = 0.0
+	_skid_t = 0.0
+	model.scale = Vector3(1.25, 0.72, 1.25)   # Ausholen: kurz stauchen
+	ImpactFx.dust(get_parent(), global_position, -_dash_dir)
+	ImpactFx.streaks(get_parent(), self, _dash_dir)
+	if camera_rig:
+		camera_rig.kick()
+	Sfx.play("swing", -4.0, 0.2)
 	dashed.emit()
+
+
+## 18.12. (Max, Video „Make dashes juicy“): Nachbilder während des Dashs, am Ende Staub und Ausrutschen.
+func _dash_step(delta: float) -> void:
+	_dash_age += delta
+	_ghost_t -= delta
+	if _ghost_t <= 0.0 and fig:
+		_ghost_t = Config.dash_duration / 3.0
+		ImpactFx.ghost(get_parent(), fig.root.find_children("*", "MeshInstance3D", true, false)[0])
+	if _dash_time <= 0.0:
+		_dash_juice = false
+		_skid_t = Config.dash_skid
+		model.scale = Vector3(1.2, 0.8, 0.9)   # Aufsetzen: stauchen
+		ImpactFx.dust(get_parent(), global_position + _dash_dir * 0.4, _dash_dir)
+		if camera_rig:
+			camera_rig.impact(0.3)
+
+
+## Form der Figur: Ausholen (gestaucht) → Dash (lang gestreckt nach vorn) → Rutschen (leicht gestaucht) → normal.
+func _dash_shape() -> Vector3:
+	if _dash_juice:
+		return Vector3(1.2, 0.78, 1.2) if _dash_age < 0.04 else Vector3(0.82, 0.9, 1.4)
+	if _skid_t > 0.0:
+		return Vector3(1.12, 0.88, 0.95)
+	return Vector3(1, 0.8, 1) if _dash_time > 0.0 else Vector3.ONE   # Nachsetzen/Ansturm: flacher
 
 
 ## Dreht den Hüter zum nächsten Gegner, falls einer in Kampfreichweite ist.
