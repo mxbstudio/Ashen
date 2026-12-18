@@ -201,9 +201,9 @@ func _intro() -> void:
 	ImpactFx.dust(get_parent(), p, Vector3.UP)
 	Sfx.play("slam", 0.0, 0.0)
 	get_tree().call_group("camera", "impact", 0.9)
-	get_tree().create_timer(0.45).timeout.connect(func() -> void:
-		if not is_instance_valid(self):
-			return
+	var tw := create_tween()   # hängt am Boss: stirbt er vorher, fällt das Brüllen weg
+	tw.tween_interval(0.45)
+	tw.tween_callback(func() -> void:
 		Sfx.play("roar", 2.0, 0.0)
 		ImpactFx.shockwave(get_parent(), global_position + Vector3(0, 0.3, 0), 1.0)
 		get_tree().call_group("camera", "impact", 0.6))

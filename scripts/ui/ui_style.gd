@@ -113,8 +113,10 @@ static func _juice(b: Button) -> void:
 	b.mouse_exited.connect(func() -> void: to.call(1.0, Color.WHITE, 0.15))
 	b.button_down.connect(func() -> void: to.call(0.95, Color(0.85, 0.83, 0.8), 0.06))
 	b.button_up.connect(func() -> void:   # abgebrochen (z. B. Wischen in Listen): nicht eingedrückt stehen bleiben
-		b.get_tree().create_timer(0.4).timeout.connect(func() -> void:
-			if is_instance_valid(b) and b.scale.x < 0.97:
+		var tw := b.create_tween()   # hängt am Knopf: wird der Knopf gelöscht (Karten), stirbt die Wartezeit mit
+		tw.tween_interval(0.4)
+		tw.tween_callback(func() -> void:
+			if b.scale.x < 0.97:
 				to.call(1.0, Color.WHITE, 0.12)))
 	b.pressed.connect(func() -> void:
 		var fl := ColorRect.new()   # kurzer warmer Blitz (additiv, Farben über 1 schneidet die Oberfläche ab) …
