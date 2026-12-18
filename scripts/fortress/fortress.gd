@@ -452,6 +452,27 @@ func spendable(kind: String) -> int:
 	return 0
 
 
+## 18.12. (Max: Mine ließ sich ohne Bretter anfangen): Was von diesen Kosten im Lager fehlt (Gut -> Menge, leer = alles
+## da). Holz: die Reserve fürs Feuer bleibt. sites = true: was offene Baustellen noch brauchen, ist schon verplant.
+func cost_missing(c: Dictionary, sites := false) -> Dictionary:
+	var out := {}
+	for g in c:
+		var have := float(spendable("wood")) if g == "holz" else amount(g)
+		if sites:
+			have -= _pending_pickup(g)
+			for s in buildings:
+				have -= s.site_missing(g)
+		if have < c[g]:
+			out[g] = ceili(c[g] - have)
+	return out
+
+
+## „Missing: 4 Planks, 2 Stone“ ("" = alles da)
+func missing_text(c: Dictionary, sites := false) -> String:
+	var m := cost_missing(c, sites)
+	return "" if m.is_empty() else "Missing: " + BuildingScript.cost_text(m)
+
+
 var _chatter_t := 10.0
 var patrol_points: Array = []      # 22. Chat: wo gerade Patrouillen draußen unterwegs sind (Begleitschutz), 1× je s
 
@@ -1258,13 +1279,7 @@ func deposit(carry: Dictionary) -> Dictionary:
 ## Verbessern möglich? Die Reserve (5 Holz) bleibt immer fürs Feuer.
 ## (Neu gebaut wird über Baustellen, siehe add_site.)
 func can_build(b: Node3D) -> bool:
-	if not (b.built and b.can_improve() and spendable("wood") >= improve_wood(b) and improve_blocker(b) == ""):
-		return false
-	var extra := improve_extra(b)
-	for g in extra:
-		if amount(g) < extra[g]:
-			return false
-	return true
+	return b.built and b.can_improve() and improve_blocker(b) == ""
 
 
 ## 34. Chat: Was der nächste Ausbau kostet. Stufe 2 = Baukosten, Stufe 3 = 1,5 × Baukosten + Stein. Wohnwabe: je Stufe
@@ -1315,7 +1330,7 @@ func improve_cost_text(b: Node3D) -> String:
 	return BuildingScript.cost_text(d) if not d.is_empty() else "free of charge"
 
 
-## Warum kann dieses Gebäude (noch) nicht verbessert werden? "" = es geht (vom Holz abgesehen).
+## Warum kann dieses Gebäude (noch) nicht verbessert werden? "" = es geht.
 ## Kochstelle → Wirtshaus erst ab Ausbaustufe 2 (Wunsch Max).
 func improve_blocker(b: Node3D) -> String:
 	if b.kind == "kitchen" and b.level == 1 and not _has_built("farm"):
@@ -1330,11 +1345,7 @@ func improve_blocker(b: Node3D) -> String:
 		return "Mushroom Farm needs: Herb Garden"
 	if b.kind == "workshop" and b.level == 1 and not _has_built("smelter"):
 		return "Smithy needs: Bloomery"
-	var ex := improve_extra(b)
-	for g in ex:
-		if amount(g) < ex[g]:
-			return "Missing: %s" % BuildingScript.cost_text(ex)
-	return ""
+	return missing_text(improve_cost(b))
 
 
 ## Eine Stufe verbessern (sofort, bezahlt mit Holz aus dem Lager).
@@ -1663,12 +1674,15 @@ func _outwork_blocker(p: Vector3, kind: String) -> String:
 
 ## Darf hier ein neues Gebäude stehen? "" = ja, sonst der Grund. half = halbe Größe (Feld), sonst 2 × 2 Rasterfelder.
 func place_blocker(p: Vector3, kind := "") -> String:
+	if kind != "" and not kind_unlocked(kind):
+		return kind_needs_text(kind)
+	var miss := missing_text(BuildingScript.kind_cost(kind), true) if kind != "" else ""
+	if miss != "":
+		return miss
 	if kind == "outpost":
 		return _outpost_blocker(p)
 	if BuildingScript.is_outwork(kind):
 		return _outwork_blocker(p, kind)
-	if kind != "" and not kind_unlocked(kind):
-		return kind_needs_text(kind)
 	if not Hex.is_inside(p) or p.z < Hex.WALL_IN:
 		return "only in the village behind the wall"
 	# 55. Chat: das Gebäude belegt mehrere kleine Waben (Max: Plätze dürfen aneinanderstoßen, man läuft über das
@@ -1847,11 +1861,7 @@ func convert_blocker(to: String, lvl := 1) -> String:
 		for h in BuildingScript.plot_hexes(to, FEST_POS):
 			if hex_owner(h) != null:
 				return "Already next to the fire: %s" % hex_owner(h).display_name()
-	var c := convert_cost(to, lvl)
-	for g in c:
-		if (spendable("wood") if g == "holz" else int(amount(g))) < c[g]:
-			return "Missing: %s" % BuildingScript.cost_text(c)
-	return ""
+	return missing_text(convert_cost(to, lvl))
 
 
 func _pay(c: Dictionary) -> void:
@@ -1920,7 +1930,7 @@ func gate_upgrade_blocker() -> String:
 	var need: String = GATE_NEEDS[l + 1]
 	if not _has_built(need):
 		return "%s needs: %s" % [gate_node().level_name(l + 1), BuildingScript.NAMES[need]]
-	return ""
+	return missing_text(GATE_COSTS[l + 1], true)
 
 
 ## Baustelle für die nächste Torstufe anlegen – das Material tragen die Träger hin, die Bauleute verstärken das Tor.
@@ -2659,17 +2669,13 @@ func tech_blocker(id: String, b: Node3D) -> String:
 	var t: Array = TECHS[id]
 	if b.level < t[2]:
 		return "from level %d" % t[2]
-	for g in t[3]:
-		if amount(g) < t[3][g]:
-			return "not enough %s" % Goods.name_of(g)
-	return ""
+	return missing_text(t[3])
 
 
 func buy_tech(id: String, b: Node3D) -> void:
 	if techs.has(id) or tech_blocker(id, b) != "":
 		return
-	for g in TECHS[id][3]:
-		add_good(g, -TECHS[id][3][g])
+	_pay(TECHS[id][3])
 	techs[id] = true
 	if id == "masonry":
 		var g: Node3D = gate_node()
@@ -3320,8 +3326,9 @@ func kind_needs(kind: String) -> Array:
 			if _has_built(k):
 				ok = true
 				break
-		if not ok:
-			out.append(" or ".join(group.map(func(k): return BuildingScript.NAMES.get(k, k))))
+		var t := " or ".join(group.map(func(k): return BuildingScript.NAMES.get(k, k)))
+		if not ok and not out.has(t):   # Freischaltung und Baukosten nennen oft dasselbe Gebäude
+			out.append(t)
 	return out
 
 

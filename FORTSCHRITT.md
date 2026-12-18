@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Bauen nur mit Material im Lager (18.12.)** (Max: Eisenmine ließ sich ohne Bretter anfangen). Neue Bausteine
+`fortress.cost_missing` / `missing_text` (Holz: Feuerreserve bleibt; bei Baustellen zählt, was offene Baustellen noch
+brauchen, schon als verplant). Gilt jetzt überall: Baumenü (fehlt etwas → grau „Missing: 4 Planks“, `place_blocker`),
+Verbessern (auch Holz), Umbauen, Torverstärkung (prüfte vorher nur das Gebäude), Techniken (nahmen vorher auch die
+Feuerreserve). „needs: Carpentry, Carpentry“ doppelt behoben. Lücke: Holz/Stein in der Trage des Helden zählt nicht.
+
 **Combos per Knopf (18.12.)** (Max: Übergänge dashten zu oft und unkontrolliert). Die Leiste greift ohne Übergang an;
 wo einer gekommen wäre, öffnet `skill_bar._offer_combo` ein Fenster (`Config.combo_window` 1,5 s): Combo-Knopf über
 dem Dash-Knopf (Taste X) zeigt den Namen + schrumpfenden Ring. Drücken (`fire_combo`) = derselbe Skill noch einmal mit
