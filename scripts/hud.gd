@@ -315,6 +315,33 @@ func bell() -> void:
 
 
 ## Kurze Meldung in der Bildschirmmitte (z. B. "Abgeladen: +5 Holz").
+## Beute (18.12.): Fund ruhig in der Bildmitte – klein die Art, groß der Name in seiner Farbe; blendet ein und aus.
+var _found: Array = []             # [Art, Name, Farbe, Sekunden seit Beginn]
+
+
+func found(what: String, name_txt: String, col: Color) -> void:
+	_found = [what, name_txt, col, 0.0]
+
+
+func _draw_found(font: Font) -> void:
+	if _found.is_empty():
+		return
+	var t: float = _found[3]
+	var a := clampf(t / 0.35, 0.0, 1.0) * clampf((3.2 - t) / 0.6, 0.0, 1.0)
+	var col: Color = _found[2]
+	var y := size.y * 0.3 + 10.0 * (1.0 - clampf(t / 0.5, 0.0, 1.0))   # sinkt kaum merklich an seinen Platz
+	var small: String = str(_found[0]).to_upper()
+	var sw := font.get_string_size(small, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	draw_string(font, Vector2((size.x - sw) / 2.0, y), small, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.8, 0.76, 0.7, 0.8 * a))
+	var big: String = _found[1]
+	var bw := font.get_string_size(big, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+	var at := Vector2((size.x - bw) / 2.0, y + 58.0)
+	draw_string_outline(font, at, big, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, 10, Color(0.05, 0.02, 0.01, 0.85 * a))
+	draw_string(font, at, big, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color(col.lightened(0.5), a))
+	var lw := bw * 0.6 * clampf(t / 0.6, 0.0, 1.0)   # dünne Linie darunter wächst aus der Mitte
+	draw_line(Vector2(size.x / 2.0 - lw / 2.0, at.y + 16.0), Vector2(size.x / 2.0 + lw / 2.0, at.y + 16.0), Color(col, 0.6 * a), 2.0)
+
+
 func toast(text: String, duration := 2.5) -> void:
 	_toasts.append([text, duration])
 	if _toasts.size() > 4:
@@ -340,6 +367,10 @@ func _process(delta: float) -> void:
 	for t in _toasts:
 		t[1] -= delta
 	_toasts = _toasts.filter(func(t): return t[1] > 0.0)
+	if not _found.is_empty():
+		_found[3] += delta
+		if _found[3] > 3.2:
+			_found = []
 	queue_redraw()
 
 
@@ -374,6 +405,7 @@ func _draw() -> void:
 	_draw_toasts(font)
 	_draw_skill_bar(font, player.skill_bar)
 	_draw_level(font)
+	_draw_found(font)
 	_draw_hurt(player.hurt_flash)
 	if not player.is_alive():
 		_draw_death(font)

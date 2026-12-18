@@ -73,6 +73,7 @@ func take_one() -> bool:
 		return false
 	amount -= 1
 	Sfx.play_at("pick", global_position, 0.0, 0.12)   # 21. Chat
+	_hit()
 	_label.text = ("%s: %d stone" % ["Ore Vein" if ore else "Rock", amount]) if amount > 0 else "mined out"
 	_label.visible = true
 	_label_t = LABEL_TIME
@@ -82,8 +83,39 @@ func take_one() -> bool:
 	return true
 
 
+## 18.12. (Max, Video „Make mining juicy“): 1 jeder Schlag lässt den Fels wackeln und hellt ihn auf, 2 Risse wachsen
+## mit jedem Stein, 3 vor dem letzten glühen sie, 4 er zerbricht in Brocken, die aufschlagen, 5 Splitter fliegen zum
+## Helden, wenn er selbst abbaut (Bewohner: nur 1–4).
+func _hit() -> void:
+	var body := _mesh.get_child(0) as GeometryInstance3D
+	var k := 1.0 - float(amount) / Config.rock_stone
+	body.set_instance_shader_parameter("crack", k * 0.95)
+	body.set_instance_shader_parameter("crack_glow", 1.0 if amount == 1 else 0.0)
+	if Config.impact > 0.0:
+		var tw := create_tween()
+		var side := Vector3(1, 0, -1).normalized()   # Bildschirm-waagrecht (Kamera um 45° gedreht)
+		tw.tween_method(func(t: float) -> void:   # das Bild folgt nur Lage und Größe, nicht der Drehung
+			body.set_instance_shader_parameter("hit_flash", maxf(1.0 - t * 3.0, 0.0))
+			var sk := lerpf(0.45, 1.0, clampf(float(amount) / Config.rock_stone, 0.0, 1.0))
+			_mesh.scale = Vector3.ONE * sk * (1.0 - 0.07 * sin(t * 20.0) * (1.0 - t))
+			_mesh.position = side * 0.07 * sin(t * 26.0) * (1.0 - t), 0.0, 1.0, 0.35)
+	if amount > 0:
+		return
+	var p := global_position + Vector3(0, radius * 0.6, 0)
+	ImpactFx.chunks(get_parent(), p, radius, ore)
+	ImpactFx.dust(get_parent(), global_position, Vector3.UP)
+	Sfx.play_at("slam", global_position, -6.0, 0.15)
+	var pl := get_tree().get_first_node_in_group("player") as Node3D
+	if pl and pl.global_position.distance_to(global_position) < reach() + 0.8:
+		get_tree().call_group("camera", "impact", 0.3)
+		ImpactFx.splinters(get_parent(), p, pl, ore)
+
+
 func _update() -> void:
 	var k := clampf(float(amount) / Config.rock_stone, 0.0, 1.0)
+	if amount >= Config.rock_stone and _mesh.get_child_count() > 0:   # nachgewachsen: ohne Risse
+		(_mesh.get_child(0) as GeometryInstance3D).set_instance_shader_parameter("crack", 0.0)
+		(_mesh.get_child(0) as GeometryInstance3D).set_instance_shader_parameter("crack_glow", 0.0)
 	_mesh.visible = amount > 0
 	_mesh.scale = Vector3.ONE * lerpf(0.45, 1.0, k)
 	_shape.disabled = amount <= 0

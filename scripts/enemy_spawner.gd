@@ -58,11 +58,13 @@ func _spawn_group(script: Script, count: int) -> void:
 	var center := _find_spawn_point()
 	if center == Vector3.INF:
 		return
-	for i in count:
-		var e: EnemyBase = script.new()
-		e.player = player
-		add_child(e)
-		e.global_position = center + Vector3(_rng.randf_range(-1.5, 1.5), 0, _rng.randf_range(-1.5, 1.5))
+	SpawnRift.open_at(self, center, func() -> void:   # 18.12.: Glutriss, Strudel, dann steigen sie auf
+		for i in count:
+			var e: EnemyBase = script.new()
+			e.player = player
+			add_child(e)
+			e.global_position = center + Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(-1.2, 1.2))
+			e.rise(), 1.0 if count < 3 else 1.3)
 
 
 ## 16.12.: ein unbestatteter Toter steht draußen im Dunkeln wieder auf (fortress._restless_rise).
@@ -72,11 +74,13 @@ func spawn_restless(dead: String) -> void:
 		if Lights.fixed_source_at(p, Config.spawn_light_margin) == null:
 			break
 		p = Vector3(_rng.randf_range(-24, 24), 0, _rng.randf_range(-40, -24))
-	var e: EnemyBase = Restless.new()
-	e.res_name = dead
-	e.player = player
-	add_child(e)
-	e.global_position = p
+	SpawnRift.open_at(self, p, func() -> void:
+		var e: EnemyBase = Restless.new()
+		e.res_name = dead
+		e.player = player
+		add_child(e)
+		e.global_position = p
+		e.rise())
 
 
 ## Sucht eine dunkle Stelle mit genug Abstand zum Hüter und zum Feuer.

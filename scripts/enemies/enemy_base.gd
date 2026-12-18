@@ -55,7 +55,10 @@ var _squash_k := 1.0               # Stärke (schwere Treffer stärker)
 var _base_scale := Vector3.ONE
 var _base_emission: Array[Color] = []   # eigene Glut der Blender-Modelle bleibt erhalten
 var _dying := -1.0
+var _rise := -1.0                  # > 0: steigt gerade aus dem Boden (Restzeit), steht still
 const DISSOLVE_TIME := 0.7         # 60. Chat: Zerfall zu Asche
+const RISE_UP := 0.55              # 18.12.: so lange steigt er aus dem Boden (SpawnRift) …
+const RISE_TIME := 0.95            # … danach glühen die Augen auf, dann erst geht er los
 var _mats: Array[StandardMaterial3D] = []
 var _base_colors: Array[Color] = []
 var _eye_mats: Array[StandardMaterial3D] = []
@@ -373,7 +376,42 @@ func player_available() -> bool:
 	return is_instance_valid(player) and player.is_alive()
 
 
+## Erscheinen (18.12.): aus dem Boden steigen (gestreckt), dann glühen die Augen auf.
+func rise() -> void:
+	_rise = RISE_TIME
+	model.position.y = -2.0
+
+
+func _rise_step(delta: float) -> void:
+	_rise -= delta
+	var t := RISE_TIME - maxf(_rise, 0.0)
+	var up := minf(t / RISE_UP, 1.0)
+	model.position.y = -2.0 * pow(1.0 - up, 3.0)   # schnell heraus, setzt sanft auf
+	var st := sin(PI * up) * 0.25                  # gestreckt beim Aufsteigen …
+	var land := maxf(1.0 - (t - RISE_UP) / 0.15, 0.0) * 0.12 if t > RISE_UP else 0.0   # … gestaucht beim Aufsetzen
+	model.scale = _base_scale * Vector3(1.0 - st * 0.5 + land, 1.0 + st - land, 1.0 - st * 0.5 + land)
+	var wake := clampf((t - RISE_UP) / 0.12, 0.0, 1.0)   # Augen glühen auf, kurz grell
+	var flare := 1.0 + 0.8 * maxf(1.0 - (t - RISE_UP - 0.12) / 0.25, 0.0) * wake
+	for m in _eye_mats:
+		m.albedo_color = Color(1.0, 0.15 * flare, 0.1, wake)
+	for n in _eye_nodes:
+		n.scale = Vector3.ONE * (0.4 + 0.6 * wake) * flare
+	if _fig:
+		_fig.glow_mat.set_shader_parameter("energy", _fig.glow * (0.15 + 0.85 * wake) * flare)
+		_fig.anim.advance(delta)
+	if _rise <= 0.0:
+		model.position.y = 0.0
+		model.scale = _base_scale
+		for n in _eye_nodes:
+			n.scale = Vector3.ONE
+		if _fig:
+			_fig.glow_mat.set_shader_parameter("energy", _fig.glow)
+
+
 func _physics_process(delta: float) -> void:
+	if _rise > 0.0:
+		_rise_step(delta)
+		return
 	if _dying >= 0.0:
 		_dying -= delta
 		var k := 1.0 - maxf(_dying, 0.0) / DISSOLVE_TIME   # 0 → 1

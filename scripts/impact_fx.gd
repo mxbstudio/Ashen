@@ -16,13 +16,14 @@ static func ash(parent: Node, pos: Vector3, size: float) -> void:
 
 
 ## Druckwelle aus Asche (Stufenaufstieg, 16.12.): flacher Ring, der sich am Boden ausbreitet und liegen bleibt.
-static func shockwave(parent: Node, pos: Vector3) -> void:
-	var p := _burst(parent, pos, 90, 0.9, 14.0, 0.45, Color(0.45, 0.42, 0.4), Color(1.0, 0.7, 0.3), 0.0)
+## size < 1: kleiner Ring (Erscheinen von Gegnern).
+static func shockwave(parent: Node, pos: Vector3, size := 1.0) -> void:
+	var p := _burst(parent, pos, int(90 * size), 0.9, 14.0 * size, 0.45, Color(0.45, 0.42, 0.4), Color(1.0, 0.7, 0.3), 0.0)
 	if p:
 		p.direction = Vector3.RIGHT
 		p.spread = 180.0
 		p.flatness = 1.0
-		p.initial_velocity_min = 12.0
+		p.initial_velocity_min = 12.0 * size
 		p.damping_min = 14.0
 		p.damping_max = 18.0
 
@@ -85,6 +86,74 @@ static func streaks(parent: Node, hero: Node3D, dir: Vector3) -> void:
 	tw.chain().tween_callback(root.queue_free)
 
 
+## Abbauen (18.12.): der Fels zerbricht in Brocken, die in Bögen davonfliegen, zweimal aufschlagen und versinken.
+static func chunks(parent: Node, pos: Vector3, r: float, ore: bool) -> void:
+	if Config.impact <= 0.0 or parent == null:
+		return
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.26, 0.17, 0.13) if ore else Color(0.2, 0.19, 0.18)
+	m.roughness = 1.0
+	for i in 9:
+		var c := MeshInstance3D.new()
+		var b := SphereMesh.new()   # grob kantig: wenige Segmente, ungleich gestaucht
+		b.radial_segments = 5
+		b.rings = 2
+		var s := randf_range(0.07, 0.16) * r
+		b.radius = s
+		b.height = s * 2.0
+		c.mesh = b
+		c.scale = Vector3(randf_range(0.7, 1.3), randf_range(0.5, 0.9), randf_range(0.7, 1.3))
+		c.material_override = m
+		parent.add_child(c)
+		c.global_position = pos
+		c.rotation = Vector3(randf() * TAU, randf() * TAU, 0)
+		var a := randf() * TAU
+		var dir := Vector3(cos(a), 0, sin(a))
+		var at := Vector3(pos.x, 0.08, pos.z)
+		var tw := c.create_tween()
+		var hop := [randf_range(1.2, 2.2) * r, 0.5, 0.18]   # Weite der Sprünge (m), dann halbe Höhe …
+		var hgt := randf_range(1.0, 1.8)
+		var from := pos
+		for j in 3:
+			var to: Vector3 = at + dir * (hop[0] * (1.0 + 0.45 * j))
+			var hh := hgt * pow(0.35, j)
+			var f0 := from
+			tw.tween_method(func(t: float) -> void:
+				c.global_position = f0.lerp(to, t) + Vector3(0, 4.0 * hh * t * (1.0 - t), 0)
+				c.rotation.x += 0.25, 0.0, 1.0, 0.42 * pow(0.6, j))
+			from = to
+		tw.tween_interval(1.2)
+		tw.tween_property(c, "position:y", -0.4, 0.8)
+		tw.tween_callback(c.queue_free)
+
+
+## Abbauen: Steinsplitter springen auf und fliegen zum Helden (Erzader: rostrot glühend).
+static func splinters(parent: Node, pos: Vector3, hero: Node3D, ore: bool) -> void:
+	if Config.impact <= 0.0 or parent == null:
+		return
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.45, 0.15) if ore else Color(0.75, 0.72, 0.68)
+	m.render_priority = Material.RENDER_PRIORITY_MIN + 3
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for i in 6:
+		var s := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3.ONE * randf_range(0.06, 0.1)
+		s.mesh = b
+		s.material_override = m
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(s)
+		s.global_position = pos
+		var up := pos + Vector3(randf_range(-1.2, 1.2), randf_range(1.0, 1.8), randf_range(-1.2, 1.2))
+		var tw := s.create_tween()
+		tw.tween_property(s, "global_position", up, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		tw.tween_method(func(t: float) -> void:
+			if is_instance_valid(hero):
+				s.global_position = up.lerp(hero.global_position + Vector3(0, 1.0, 0), t * t), 0.0, 1.0, 0.3 + i * 0.04)
+		tw.tween_callback(s.queue_free)
+
+
 static func _burst(parent: Node, pos: Vector3, n: int, life: float, speed: float, sz: float, c1: Color, c2: Color,
 		grav: float) -> CPUParticles3D:
 	if Config.impact <= 0.0 or n <= 0 or parent == null:
@@ -110,7 +179,7 @@ static func _burst(parent: Node, pos: Vector3, n: int, life: float, speed: float
 	p.color_ramp = fade
 	var q := QuadMesh.new()
 	q.size = Vector2(sz, sz)
-	q.material = _mat()
+	q.material = dot_material()
 	p.mesh = q
 	parent.add_child(p)
 	p.global_position = pos
@@ -120,7 +189,7 @@ static func _burst(parent: Node, pos: Vector3, n: int, life: float, speed: float
 
 
 ## Leuchtet ohne Licht und kommt nach der Dunkelheits-Maske (wie die Augen der Gegner).
-static func _mat() -> StandardMaterial3D:
+static func dot_material() -> StandardMaterial3D:
 	if not _mats.has(0):
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
