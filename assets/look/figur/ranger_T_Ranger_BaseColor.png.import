@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://k3qjow0owhp7"
-path="res://.godot/imported/ranger_T_Ranger_BaseColor.png-d2fc293a487fe86b03cb8efa14868975.ctex"
+path.s3tc="res://.godot/imported/ranger_T_Ranger_BaseColor.png-d2fc293a487fe86b03cb8efa14868975.s3tc.ctex"
+path.etc2="res://.godot/imported/ranger_T_Ranger_BaseColor.png-d2fc293a487fe86b03cb8efa14868975.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "34514545832ee34306045d02cfca8467"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/look/figur/ranger_T_Ranger_BaseColor.png"
-dest_files=["res://.godot/imported/ranger_T_Ranger_BaseColor.png-d2fc293a487fe86b03cb8efa14868975.ctex"]
+dest_files=["res://.godot/imported/ranger_T_Ranger_BaseColor.png-d2fc293a487fe86b03cb8efa14868975.s3tc.ctex", "res://.godot/imported/ranger_T_Ranger_BaseColor.png-d2fc293a487fe86b03cb8efa14868975.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

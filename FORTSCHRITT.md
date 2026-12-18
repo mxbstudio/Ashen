@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Schild-Kuppel (18.12.)** (Max: „knallweiße, leuchtende Halbkugel wie eine Kuppel um den Helden“, als Schild).
+`scripts/shield_dome.gd` + `shaders/shield_dome.gdshader`: solange ein Schild hält (Schutzwall „Bulwark“, Ketten-Übergang
+Schildwelle), steht um den Träger eine additive weiße Halbkugel (Fresnel-Rand, Mitte durchscheinend, aufsteigende
+Lichtschlieren, heller Saum + Lichtfleck am Boden), wächst mit Überschwingen auf, blitzt bei abgefangenen Treffern,
+wird mit dem Rest des Schilds blasser, blitzt beim Brechen und verlischt. `Config.dome_radius` 1,5 m, Bewohner ×0,75.
+Träger brauchen `shield_left()`/`shield_max()` (Held, Bewohner). Offen: eigener Skill oder bleibt es beim Schutzwall?
+
 **Holzaltar (18.12.)** (Max: „kleiner Holzaltar, bei dem man beten kann und so Wahn reduzieren“). Gebäude „Wooden Altar“
 (`altar`, Baumenü „Basic Supply“, von Anfang an): 6 Holz, Ausbau + `Config.cost_altar_boards` Bretter (Stufe 3 wie immer
 + Stein). Im Gebäude-Menü „Pray“: der Held kniet `Config.pray_seconds` 3 s zum Altar gedreht, der Wahnsinn sinkt dabei gleichmäßig

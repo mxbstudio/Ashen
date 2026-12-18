@@ -311,6 +311,7 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 		var a := minf(_shield, amount)
 		_shield -= a
 		amount -= a
+		ShieldDome.hit(self)
 		if _shield_thorns > 0.0 and _from and _from.has_method("take_damage") and _from.is_in_group("enemies"):
 			_from.take_damage(a * _shield_thorns, self)
 		if amount <= 0.0:
@@ -343,6 +344,7 @@ var _rally_dmg := 0.0
 var _shield := 0.0
 var _shield_until := 0.0
 var _shield_thorns := 0.0
+var _shield_max := 0.0
 
 
 func ally_rally(dmg: float, _haste: float, _spd: float, t: float) -> void:
@@ -359,10 +361,16 @@ func ally_shield(amount: float, t: float, thorns: float) -> void:
 	_shield = maxf(_shield if Time.get_ticks_msec() / 1000.0 < _shield_until else 0.0, amount)
 	_shield_until = Time.get_ticks_msec() / 1000.0 + t
 	_shield_thorns = thorns
+	_shield_max = _shield
+	ShieldDome.on(self, Config.dome_radius)
 
 
 func shield_left() -> float:
 	return _shield if Time.get_ticks_msec() / 1000.0 < _shield_until else 0.0
+
+
+func shield_max() -> float:
+	return _shield_max
 
 
 # --- Neue Segen (20. Chat): Fackelträger, Letzter Wall, Hast „Flinke Füße“ ---

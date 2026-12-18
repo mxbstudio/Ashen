@@ -878,6 +878,7 @@ var ward_radius := 10.0
 var ward_amount := 18.0            # fängt so viel Schaden ab
 var ward_per_level := 6.0
 var ward_time := 6.0
+var dome_radius := 1.5            # Schild-Kuppel um den Träger (18.12., Max), Bewohner ×0.75
 var ward_thorns := 0.5             # „Dornen“: Angreifer nehmen so viel vom abgefangenen Schaden
 
 # --- Bewohner mit Eigenleben (v0.3) ----------------------------------------------
