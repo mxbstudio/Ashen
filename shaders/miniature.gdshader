@@ -36,12 +36,17 @@ float hash(vec2 p) {
 	return fract((p3.x + p3.y) * p3.z);
 }
 
+// 18.12. (Max: Rechtecke wandern übers Bild): Gradienten- statt Wert-Rauschen – Wert-Rauschen zeigt sein Gitter
+// als Kästen, und die trieben mit der Zeit übers Bild (Negativ-Rand, Schlieren). 0 … 1, Mitte 0,5.
 float vnoise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-			mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	float g00 = dot(sin(hash(i) * 6.2832 + vec2(1.5708, 0.0)), f);
+	float g10 = dot(sin(hash(i + vec2(1.0, 0.0)) * 6.2832 + vec2(1.5708, 0.0)), f - vec2(1.0, 0.0));
+	float g01 = dot(sin(hash(i + vec2(0.0, 1.0)) * 6.2832 + vec2(1.5708, 0.0)), f - vec2(0.0, 1.0));
+	float g11 = dot(sin(hash(i + vec2(1.0, 1.0)) * 6.2832 + vec2(1.5708, 0.0)), f - vec2(1.0, 1.0));
+	return 0.5 + mix(mix(g00, g10, u.x), mix(g01, g11, u.x), u.y);
 }
 
 void fragment() {
@@ -49,9 +54,10 @@ void fragment() {
 	vec2 px = SCREEN_PIXEL_SIZE;
 	vec2 d = uv - vec2(0.5, 0.45);   // der Held steht etwas über der Bildmitte
 	float r = abs(d.y);              // Tilt-Shift: nur der Abstand nach oben/unten zählt
+	vec2 da = d * vec2(px.y / px.x, 1.0);   // seitengerecht: Rauschen ist rund statt hochkant gestreckt
 	// wabernde Grenze: zwei Lagen Rauschen, die langsam treiben
-	float n = vnoise(d * 6.0 + vec2(TIME * 0.35, -TIME * 0.25)) * 0.65
-			+ vnoise(d * 14.0 - vec2(TIME * 0.5, TIME * 0.3)) * 0.35;    // 0 … 1
+	float n = vnoise(da * 6.0 + vec2(TIME * 0.35, -TIME * 0.25)) * 0.65
+			+ vnoise(da * 14.0 - vec2(TIME * 0.5, TIME * 0.3)) * 0.35;    // 0 … 1
 	float rw = r + (n - 0.5) * 0.12 * wave;
 	float b = smoothstep(inner, inner + soft, rw);
 	b = b * b * (2.0 - b);           // weich anlaufen, dann kräftig zunehmen
@@ -92,21 +98,22 @@ void fragment() {
 		float purple = smoothstep(0.15, 0.35, src.b - src.g) * smoothstep(0.1, 0.3, src.r - src.g);   // lila Umrisse
 		// Schlieren vom Helden weg und ein treibendes Doppelbild (wie mit dem Ring am Finger)
 		vec2 dir = normalize(d + vec2(0.0001)) * px * 18.0 * mk;
-		float wob = vnoise(d * 5.0 + TIME * 0.6);
+		float wob = vnoise(da * 5.0 + TIME * 0.6);
 		vec3 smear = vec3(0.0);
+		float jit = hash(FRAGCOORD.xy);   // 18.12.: je Bildpunkt versetzt, sonst 4 harte Kopien (Namensbalken als Kästen)
 		for (int i = 1; i <= 4; i++) {
-			smear += texture(screen_tex, uv - dir * float(i) * (0.6 + wob)).rgb;
+			smear += texture(screen_tex, uv - dir * (float(i) - jit) * (0.6 + wob)).rgb;
 		}
 		vec3 ghost = texture(screen_tex, uv + vec2(sin(TIME * 0.9), cos(TIME * 0.7)) * px * 9.0 * mk).rgb;
 		vec3 c = mix(col, smear * 0.25, 0.5 * mk) * (1.0 - 0.3 * mk) + ghost * 0.3 * mk;
 		// Negativ: kriecht vom Bildrand zur Mitte (halbes Mischen wäre grauer Brei), die Grenze wabert
-		float edge = length(d * vec2(1.0, 0.8)) + (vnoise(d * 7.0 + TIME * 0.3) - 0.5) * 0.12;
+		float edge = length(d * vec2(1.0, 0.8)) + (vnoise(da * 7.0 + TIME * 0.3) - 0.5) * 0.12;
 		float k = smoothstep(-0.04, 0.04, edge - mix(0.75, -0.1, mk));
 		c = mix(c, vec3(1.0) - c, k);
 		col = mix(col, c, 1.0 - purple * 0.8);   // lila Umrisse bleiben lila
 	}
 	if (pull < 1.5) {
-		float e = length(d * vec2(px.y / px.x, 1.0)) + (vnoise(d * 9.0 + TIME * 2.0) - 0.5) * 0.04;
+		float e = length(da) + (vnoise(da * 9.0 + TIME * 2.0) - 0.5) * 0.04;
 		col = mix(col, vec3(1.0) - col, smoothstep(-0.015, 0.015, e - pull));
 		col += vec3(1.0) * (1.0 - smoothstep(0.0, 0.012, abs(e - pull)));   // feiner heller Rand
 	}

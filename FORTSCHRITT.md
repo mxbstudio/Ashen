@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Wahnsinn ohne wandernde Kästen (18.12.)** (Max: Rechtecke wandern übers Bild). `miniature.gdshader`: `vnoise` ist
+jetzt Gradienten-Rauschen (Wert-Rauschen zeigte sein Gitter als Kästen, die mit der Zeit trieben: Negativ-Rand,
+Schlieren-Länge) und läuft seitengerecht (`da`, vorher hochkant gestreckt). Schlieren je Bildpunkt versetzt
+(`jit`) statt 4 harter Kopien (Namensbalken wurden zu Kästen-Reihen).
+
 **Combos per Knopf (18.12.)** (Max: Übergänge dashten zu oft und unkontrolliert). Die Leiste greift ohne Übergang an;
 wo einer gekommen wäre, öffnet `skill_bar._offer_combo` ein Fenster (`Config.combo_window` 1,5 s): Combo-Knopf über
 dem Dash-Knopf (Taste X) zeigt den Namen + schrumpfenden Ring. Drücken (`fire_combo`) = derselbe Skill noch einmal mit
