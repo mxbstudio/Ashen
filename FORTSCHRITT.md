@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Startmenü aus bewegten Ebenen (18.12.)** (Max' Midjourney-Ebenen, `assets/ui/menue/ebenen/`, `main_menu.gd`):
+Himmel, Runenkreis, Feuer, Wächter, Lager verschieben sich in einer 8-s-Schleife minimal gegeneinander, Himmel zoomt
+kaum, Kreis atmet (additive Kopie), Glut steigt hinter dem Wächter auf, Saum regt sich (HEM), Feuerschein auf dem
+Boden (GLOW). Feuer selbst steht still (Max). Titel „ASHEN“ als Text in `Ashen.otf`, Knöpfe im Rahmen `knopf.png`.
+`menue.jpg` gestrichen. Probevideo: Projektordner look/hauptmenue/menue_ebenen_bewegt.mp4.
+
 **Boss-Auftritt, Heilen, Knöpfe saftig (18.12.)** (Max, drei Reels; düster, kein Einfrieren).
 - Boss (`boss._intro`, `hud.boss_intro`): beim ersten Herankommen dunkler Rand, schwarzes Band mit Name + Rang
   (RANKS, z. B. „First Lord of Night“), Stampfen + Druckwelle + Brüllen, ~3,3 s. Lebensleisten (`hud._smooth_frac`):
