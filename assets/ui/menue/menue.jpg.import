@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0dk0hwlqckcw"
-path="res://.godot/imported/feuer.png-8ba6854acb00a0282722db300e3894c6.ctex"
+uid="uid://b0elt7bcrn8vw"
+path="res://.godot/imported/menue.jpg-d1428e2cd8471a1e461484eee79cd3e2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/menue/ebenen/feuer.png"
-dest_files=["res://.godot/imported/feuer.png-8ba6854acb00a0282722db300e3894c6.ctex"]
+source_file="res://assets/ui/menue/menue.jpg"
+dest_files=["res://.godot/imported/menue.jpg-d1428e2cd8471a1e461484eee79cd3e2.ctex"]
 
 [params]
 

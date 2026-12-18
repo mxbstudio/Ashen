@@ -1,8 +1,6 @@
-## Hauptmenü (17.12., Max): hier landet man beim Start und nach Sieg/Niederlage. Bild = Max' Midjourney-Ebenen
-## (18.12., assets/ui/menue/ebenen/): Himmel, Runenkreis, Feuer, Wächter, Lager bewegen sich ganz langsam gegeneinander
-## (8-s-Schleife), der Kreis atmet, Glut steigt hinter dem Wächter auf, der Saum regt sich, Feuerschein auf dem Boden.
-## Das Feuer selbst steht still (Max). Titel „ASHEN“ in Max' Schrift, drei Knöpfe im gemalten Rahmen (knopf.png):
-## „Continue“, „New Run“, „Legacy“.
+## Hauptmenü (17.12., Max): hier landet man beim Start und nach Sieg/Niederlage. Bild = Max' Midjourney-Startmenü
+## (assets/ui/menue/menue.jpg, Original und Ebenen in docs/konzept/ki/ui/hauptmenue/): Feuer flackert und der Runenkreis
+## pulsiert per Shader, Glut steigt auf. Titel ist im Bild; Schrift in den Rahmen unten: „Continue“, „New Run“, „Legacy“.
 ## Nach dem Ende steht das Ergebnis über dem Kreis. „New Run“ (Herkunft, Lage, Glut-Grad) und „Legacy“ (mit Erbe-Asche
 ## freischalten) öffnen sich über dem abgedunkelten Bild. Erst nach der Wahl wird automatisch gespeichert.
 extends Control
@@ -12,27 +10,20 @@ extends Control
 
 const ART := Vector2(1408, 2816)   # Lagen in Pixeln des Originalbilds
 const PLATES := [Rect2(345, 2281, 715, 113), Rect2(345, 2423, 715, 113), Rect2(345, 2566, 715, 114)]
-const LOOP := 8.0                  # Sekunden einer Bewegungsschleife
-## Ebenen von hinten nach vorn: Bild, Lage in Originalpixeln, Verschiebung (x, y) in Originalpixeln über die Schleife
-const LAYERS := [
-	["himmel.jpg", Rect2(0, 0, 1408, 2816), Vector2.ZERO],
-	["kreis.png", Rect2(162, 110, 1069, 1455), Vector2(0, 1.2)],
-	["feuer.png", Rect2(0, 638, 1408, 1777), Vector2(2.4, 0.8)],
-	["waechter.png", Rect2(455, 959, 531, 1320), Vector2(5, 1)],
-	["lager.png", Rect2(0, 2172, 1408, 644), Vector2(10, 2)],
-]
-const HEM := """shader_type canvas_item;
-// Saum des Wächters regt sich kaum in der Hitze
+const SHADER := """shader_type canvas_item;
+uniform float ring_on = 1.0;
 void fragment() {
-	float hem = smoothstep(0.62, 0.9, UV.y);
-	COLOR = texture(TEXTURE, UV + vec2(hem * 0.004 * sin(UV.y * 60.0 + TIME * 1.57), 0.0)) * COLOR;
-}"""
-const GLOW := """shader_type canvas_item;
-// Feuerschein flackert langsam auf dem Boden vor dem Feuer
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	float m = clamp(1.0 - abs(UV.x - 0.5) * 2.0, 0.0, 1.0) * smoothstep(0.1, 0.35, UV.y) * smoothstep(0.85, 0.5, UV.y);
-	c.rgb *= 1.0 + 0.1 * m * sin(TIME * 1.57 + 0.4);
+	vec4 c0 = texture(TEXTURE, UV);
+	// Feuer: kräftiges Orange in der unteren Bildhälfte flackert und züngelt (der dunkle Wächter bleibt ruhig)
+	float fire = smoothstep(0.12, 0.4, c0.r - c0.b) * smoothstep(0.35, 0.75, c0.r) * step(0.38, UV.y) * step(UV.y, 0.8);
+	vec2 uv = UV;
+	uv.x += (sin(UV.y * 140.0 + TIME * 5.0) + sin(UV.y * 55.0 - TIME * 3.1 + UV.x * 30.0)) * 0.0011 * fire;
+	uv.y += sin(UV.x * 90.0 + TIME * 4.0) * 0.0012 * fire;
+	vec4 c = texture(TEXTURE, uv);
+	c.rgb *= 1.0 + fire * 0.14 * sin(TIME * 9.0 + UV.y * 25.0) * sin(TIME * 5.3);
+	// Runenkreis und Glut um den Titel glimmen langsam auf und ab (ring_on: beim Öffnen zündet er)
+	float ring = smoothstep(0.18, 0.45, c0.r - c0.g) * step(0.04, UV.y) * step(UV.y, 0.35);
+	c.rgb *= mix(1.0, (0.35 + 0.65 * ring_on) * (1.0 + 0.3 * sin(TIME * 1.4)), ring);
 	COLOR = c * COLOR;
 }"""
 const TEXT := Color(0.96, 0.86, 0.72)
@@ -41,11 +32,7 @@ const EMBER := Color(1, 0.5, 0.2)
 var _data := {}
 var _end := {}                     # Ergebnis des gerade beendeten Laufs: title, text, won
 var _art: Control                  # Bild (mittig, so hoch wie der Bildschirm), darin Schrift und Knöpfe
-var _layers: Array = []           # TextureRects der Ebenen (Reihenfolge wie LAYERS)
-var _glow: TextureRect             # Runenkreis noch einmal additiv: Atmen
-var _title: Label
-var _ring_on := 1.0                # beim Öffnen zündet der Kreis
-var _k := 1.0
+var _image: TextureRect
 var _edges: Array = []
 var _embers: CPUParticles2D
 var _info: Label                   # Spielstand ganz unten
@@ -69,7 +56,7 @@ func _ready() -> void:
 	black.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(black)
 	var backdrop := TextureRect.new()   # Breitbild: dasselbe Bild dunkel über den ganzen Bildschirm
-	backdrop.texture = load("res://assets/ui/menue/ebenen/himmel.jpg")
+	backdrop.texture = load("res://assets/ui/menue/menue.jpg")
 	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -79,39 +66,16 @@ func _ready() -> void:
 	_art.clip_contents = true
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_art)
+	_image = TextureRect.new()
+	_image.texture = backdrop.texture
+	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_image.material = ShaderMaterial.new()
+	_image.material.shader = Shader.new()
+	_image.material.shader.code = SHADER
+	_art.add_child(_image)
 	_embers = _make_embers()
-	for l in LAYERS:
-		var r := TextureRect.new()
-		r.texture = load("res://assets/ui/menue/ebenen/" + l[0])
-		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var code: String = {"waechter.png": HEM, "lager.png": GLOW}.get(l[0], "")
-		if code != "":
-			r.material = ShaderMaterial.new()
-			r.material.shader = Shader.new()
-			r.material.shader.code = code
-		if l[0] == "waechter.png":
-			_art.add_child(_embers)   # Glut steigt hinter dem Wächter auf
-		_art.add_child(r)
-		_layers.append(r)
-		if l[0] == "kreis.png":
-			_glow = TextureRect.new()
-			_glow.texture = r.texture
-			_glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_glow.material = CanvasItemMaterial.new()
-			_glow.material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-			_art.add_child(_glow)
-	_title = UiStyle.label("ASHEN", 16, Color(0.93, 0.9, 0.85))
-	var fv := FontVariation.new()
-	fv.base_font = load("res://assets/ui/fonts/Ashen.otf")
-	fv.spacing_glyph = 30
-	_title.add_theme_font_override("font", fv)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
-	_title.add_theme_constant_override("shadow_offset_y", 4)
-	_art.add_child(_title)
+	_art.add_child(_embers)
 	for side in 2:   # Breitbild: Bildränder links und rechts laufen ins Dunkel aus
 		var e := TextureRect.new()
 		var gt := GradientTexture2D.new()
@@ -129,7 +93,6 @@ func _ready() -> void:
 		var b := _button()
 		_art.add_child(b)
 		_plates.append(b)
-	_skin(_art)   # die drei Knöpfe im gemalten Rahmen
 	_result_box = PanelContainer.new()   # Ergebnis auf dunklem Grund über dem Runenkreis
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.02, 0.01, 0.01, 0.75)
@@ -186,17 +149,17 @@ func _ready() -> void:
 
 func _make_embers() -> CPUParticles2D:
 	var p := CPUParticles2D.new()
-	p.amount = 50
-	p.lifetime = 7.0
-	p.preprocess = 7.0
+	p.amount = 70
+	p.lifetime = 5.0
+	p.preprocess = 5.0
 	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	p.direction = Vector2(0.1, -1)
 	p.spread = 25.0
-	p.gravity = Vector2(3, -6)
-	p.initial_velocity_min = 12.0
-	p.initial_velocity_max = 40.0
-	p.scale_amount_min = 1.0
-	p.scale_amount_max = 3.0
+	p.gravity = Vector2(8, -20)
+	p.initial_velocity_min = 40.0
+	p.initial_velocity_max = 110.0
+	p.scale_amount_min = 1.5
+	p.scale_amount_max = 4.5
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(1, 0.85, 0.5, 0.0))
 	ramp.add_point(0.1, Color(1, 0.7, 0.3, 1.0))
@@ -209,10 +172,10 @@ func _make_embers() -> CPUParticles2D:
 func _fade_in() -> void:
 	_art.modulate = Color(0, 0, 0, 1)
 	create_tween().tween_property(_art, "modulate", Color.WHITE, 1.8)
-	_ring_on = 0.0
+	_image.material.set_shader_parameter("ring_on", 0.0)
 	var t := create_tween()
 	t.tween_interval(0.9)
-	t.tween_property(self, "_ring_on", 1.0, 1.4)
+	t.tween_method(func(v: float): _image.material.set_shader_parameter("ring_on", v), 0.0, 1.0, 1.4)
 
 
 ## Bild so hoch wie der Bildschirm (am Handy-Hochformat links/rechts etwas abgeschnitten, im Breitbild laufen die
@@ -223,15 +186,13 @@ func _layout() -> void:
 	var w := ART.x * k
 	_art.position = Vector2((vp.x - w) * 0.5, 0)
 	_art.size = Vector2(w, vp.y)
-	_k = k
-	_place(_title, Rect2(60, 150, 1288, 330), k)
-	_title.add_theme_font_size_override("font_size", int(270 * k))
+	_image.size = _art.size
 	for i in 2:
 		_edges[i].visible = vp.x > w
 		_edges[i].size = Vector2(w * 0.14, vp.y)
 		_edges[i].position = Vector2(0.0 if i == 0 else w * 0.86, 0)
-	_embers.position = Vector2(704, 2000) * k
-	_embers.emission_rect_extents = Vector2(380, 200) * k
+	_embers.position = Vector2(704, 2120) * k
+	_embers.emission_rect_extents = Vector2(260, 40) * k
 	_embers.scale = Vector2.ONE * maxf(k * 1.6, 0.4)
 	_place(_info, Rect2(240, 2700, 930, 0), k)
 	_info.add_theme_font_size_override("font_size", maxi(int(30 * k), 11))
@@ -245,37 +206,22 @@ func _layout() -> void:
 	_result_box.reset_size()   # Höhe neu aus dem Text (sonst blieb sie von einem schmalen ersten Durchlauf riesig)
 
 
-## Langsame Schleife: Ebenen verschieben sich gegeneinander, Himmel zoomt kaum merklich, Kreis atmet.
-func _process(_delta: float) -> void:
-	if not visible or _layers.is_empty():
-		return
-	var t := fmod(Time.get_ticks_msec() / 1000.0, LOOP) / LOOP * TAU
-	var s := sin(t)
-	var c := cos(t)
-	for i in LAYERS.size():
-		var l: Array = LAYERS[i]
-		var r: Rect2 = l[1]
-		var d: Vector2 = l[2]
-		if i == 0:
-			r = r.grow(r.size.x * 0.003 * (1.0 - c))
-		r.position += Vector2(d.x * s, d.y * c)
-		_place(_layers[i], r, _k)
-	_glow.position = _layers[1].position
-	_glow.size = _layers[1].size
-	var pulse := 0.5 + 0.5 * sin(t - 1.2)
-	_layers[1].modulate.a = (0.35 + 0.65 * _ring_on) * (0.82 + 0.18 * pulse)
-	_glow.modulate.a = _ring_on * 0.3 * pulse
-
-
 func _place(c: Control, r: Rect2, k: float) -> void:
 	c.position = r.position * k
 	c.size = r.size * k
 
 
-## Knopf unten im Bild (Rahmen aus knopf.png über _skin).
+## Unsichtbarer Knopf über einem gemalten Rahmen: beim Drüberfahren/Tippen glüht der Rahmen auf.
 func _button() -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = {"normal": Color(0, 0, 0, 0), "hover": Color(1, 0.45, 0.1, 0.1), "pressed": Color(1, 0.5, 0.15, 0.22),
+				"disabled": Color(0, 0, 0, 0.35)}[st]
+		sb.shadow_color = Color(EMBER, 0.35 if st == "hover" or st == "pressed" else 0.0)
+		sb.shadow_size = 14
+		b.add_theme_stylebox_override(st, sb)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.add_theme_color_override("font_color", TEXT)
 	b.add_theme_color_override("font_hover_color", Color(1, 0.8, 0.5))
