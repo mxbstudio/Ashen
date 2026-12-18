@@ -140,6 +140,7 @@ func _rebuild() -> void:
 	if b.is_stall():
 		_animals()
 	_cart()
+	_orders()
 	_techs()
 	_workers()
 	_limit()
@@ -445,6 +446,30 @@ func _cart() -> void:
 	btn.disabled = not ok
 	btn.pressed.connect(func(): fortress.buy_cart(b); Sfx.play("pickup"); _rebuild())
 	_box.add_child(btn)
+
+
+# --- Nachtarbeit und Vorrang (18.12., Max: Wirtschaft effektiver) ------------------------------------------------
+
+func _orders() -> void:
+	if not b.needs_worker() or not b.built:
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	if not b.is_outside_kind(b.kind) and b.hut_kind() == "":   # draußen kommen nachts Gegner
+		var nw := UiStyle.button(("✓ Night work" if b.night_work else "Night work") +
+				"\nrested workers keep going (%d %% speed), mood drops" % roundi(Config.overtime_speed * 100),
+				Color(0.55, 0.6, 0.95), 18, Vector2(0, 70))
+		nw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nw.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nw.pressed.connect(func(): b.night_work = not b.night_work; Sfx.play("pickup"); _rebuild())
+		row.add_child(nw)
+	var pr := UiStyle.button(("✓ Priority" if b.priority else "Priority") + "\nworkers and materials come here first",
+			Color(0.95, 0.7, 0.35), 18, Vector2(0, 70))
+	pr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pr.pressed.connect(func(): b.priority = not b.priority; Sfx.play("pickup"); fortress._assign_jobs(); _rebuild())
+	row.add_child(pr)
+	_box.add_child(row)
 
 
 # --- Techniken (59. Chat, Vorbild Age of Empires 2) -------------------------------------------------------------

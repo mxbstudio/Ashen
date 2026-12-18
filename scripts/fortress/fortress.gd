@@ -677,7 +677,9 @@ func _transport_step() -> void:
 	for r in residents:
 		if r.has_carry_job() and not r.is_carrying():
 			r.drop_carry()            # Auftrag wurde unterbrochen (z. B. Belagerung): Reservierungen freigeben
-	if phase() != "work":
+	_porter_step()
+	# 18.12.: auch nachts – dann trägt nur, wer Arbeitszeit hat (Nachtarbeit, Nachtschicht; siehe can_carry)
+	if not residents.any(func(r): return r.on_shift()):
 		return
 	var reqs := transport_requests()
 	for q in reqs:
@@ -685,7 +687,40 @@ func _transport_step() -> void:
 		if carrier == null:
 			continue
 		carrier.start_carry(q)
-	_builder_step()
+	if phase() == "work":
+		_builder_step()
+
+
+# --- Träger des Helden (18.12., Max) ------------------------------------------------------------------------------
+var porters_wanted := 0            # Knopf „Porters“ (ui/gather_button.gd), im Spielstand
+
+
+## Wie viele Träger folgen gerade (oder bringen gerade etwas weg)?
+func porters_on() -> int:
+	return residents.filter(func(r): return r.porter).size()
+
+
+## Einmal pro Sekunde: so viele freie Bewohner zu Trägern machen, wie gewünscht (die dem Helden nächsten zuerst).
+func _porter_step() -> void:
+	var have := residents.filter(func(r): return r.porter)
+	for r in have:
+		if r.job != null or r.is_child():
+			r.release_porter()   # hat Arbeit bekommen
+	have = residents.filter(func(r): return r.porter)
+	while have.size() > porters_wanted:
+		have.pop_back().release_porter()
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	while have.size() < porters_wanted and p != null:
+		var best: Node3D = null
+		for r in residents:
+			if r.is_free() and r.can_carry() and not r.has_zone_job() \
+					and (best == null or r.global_position.distance_squared_to(p.global_position)
+						< best.global_position.distance_squared_to(p.global_position)):
+				best = r
+		if best == null:
+			return
+		best.porter = true
+		have.append(best)
 
 
 ## Alle offenen Transportaufträge, wichtigste zuerst.
@@ -784,6 +819,9 @@ func transport_requests() -> Array:
 			if p.is_queued_for_deletion() or p.good() == "" or p.output_free(p.good()) < 1.0:
 				continue
 			reqs.append({"from": p, "to": stockpile, "good": p.good(), "n": 1, "prio": 1.8})
+	for q in reqs:   # 18.12.: Vorrang aus dem Gebäude-Menü – Material dorthin zuerst
+		if q["to"].get("priority") == true:
+			q["prio"] += 4.0
 	reqs.sort_custom(func(a, b): return a["prio"] > b["prio"])
 	return reqs
 
@@ -2210,6 +2248,18 @@ func _assign_jobs() -> void:
 		if r.is_free() and not _in_building(r):
 			free.append(r)
 	free.sort_custom(func(a, b): return (a.state == 0 and not a.auto_job) and not (b.state == 0 and not b.auto_job))
+	# 18.12.: Gebäude mit Vorrang zuerst – fehlt dort dann noch jemand, kommt er aus einem Gebäude ohne Vorrang
+	for b in buildings:
+		if not b.priority or b.resting:
+			continue
+		var list: Array[Node3D] = b.workers.duplicate()
+		while list.size() < b.wanted_workers():
+			var w: Node3D = free.pop_front() if not free.is_empty() else _spare_worker()
+			if w == null:
+				break
+			w.set_zone_job("", "")
+			list.append(w)
+		b.set_workers(list)
 	for kind in ["kitchen", "bakery", "farm", "cattle", "henhouse", "pigsty", "woodcutter",
 			"gatherer", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"sheepfold", "quarry", "tannery",
@@ -2233,6 +2283,21 @@ func _assign_jobs() -> void:
 				j = b
 		r.assign(j)
 	_hand_out_bows()
+
+
+## Vorrang: ein Arbeiter aus einem Gebäude ohne Vorrang (das unwichtigste zuerst, Küche und Backhaus zuletzt).
+func _spare_worker() -> Node3D:
+	var order := ["ashcatcher", "fisherhut", "cemetery", "outpost", "infirmary", "workshop", "herbgarden", "orchard",
+			"tannery", "quarry", "sheepfold", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "gatherer",
+			"woodcutter", "pigsty", "henhouse", "cattle", "farm", "bakery", "kitchen"]
+	for kind in order:
+		for b in buildings:
+			if b.kind == kind and not b.priority and not b.workers.is_empty():
+				var list: Array[Node3D] = b.workers.duplicate()
+				var w: Node3D = list.pop_back()
+				b.set_workers(list)
+				return w
+	return null
 
 
 func _in_building(r: Node3D) -> bool:

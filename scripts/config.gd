@@ -539,6 +539,10 @@ var path_budget := 1               # höchstens so viele Wegsuchen je Bild (Hand
 var path_min_dist := 6.0           # m – kürzere Gänge gehen immer geradeaus
 var carry_tidy_seconds := 25.0     # 16.12.: so viele s vor Feierabend tragen Arbeiter auch halbe Ladungen ins Lager
 var worker_carry := 3              # so viel bringt ein Bewohner pro Gang mit (zuerst 2)
+var porters_max := 3               # 18.12. (Max): so viele freie Bewohner folgen höchstens dem Helden als Träger
+var porter_take := 3               # ab so vielen Rohstoffen einer Sorte in der Trage nimmt ein Träger sie ab
+var hero_spur := 0.2               # 18.12.: Ansporn – Bewohner nah am Helden arbeiten so viel schneller …
+var hero_spur_range := 6.0         # … im Umkreis von so vielen m
 var worker_gather_seconds := 6.0   # s pro Einheit an der Fundstelle (Balancing 30.11., vorher 4)
 var resident_damage_factor := 0.7  # Gegner machen Bewohnern nur diesen Anteil ihres Schadens (vorher 0,5)
 var resident_hunt_range := 7.0     # m (zuerst 10) – so nah müssen Gegner sein, um einen Bewohner draußen anzugreifen
@@ -787,6 +791,10 @@ var energy_awake_seconds := 180.0  # s Arbeit, bis die Energie von 100 auf 0 sin
 var energy_break_at := 15.0        # darunter macht er eine Pause …
 var energy_break_until := 60.0     # … bis die Energie wieder so hoch ist
 var energy_break_rate := 2.5       # so viel Energie pro s bringt die Pause (15 → 60 in 18 s)
+# 18.12. (Max): Nachtarbeit je Gebäude – wer zum Feierabend noch Kraft hat, arbeitet weiter, bis er müde ist
+var overtime_min_energy := 40.0    # so viel Energie braucht er zum Feierabend (aufgehört wird bei energy_break_at)
+var overtime_speed := 0.75         # im Dunkeln arbeitet es sich langsamer
+var overtime_mood := 12.0          # Stimmung − so viel nach einer ganzen Nacht (klingt je Tag um die Hälfte ab)
 var meal_satiety := 34.0           # so viel Sättigung (0–100) bringt 1 Nahrung; verbraucht wird wie früher 1 Nahrung / food_seconds_per_person
 var hungry_below := 25.0           # darunter MUSS gegessen werden – sofort, auch mitten in der Arbeit (Wirtshaus, sonst Lager)
 var starving_below := 25.0         # (gleich wie hungry_below)
@@ -1041,7 +1049,7 @@ func reset() -> void:
 		set(k, _defaults[k])
 
 
-## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise, C Sammeln, V Leiste Normal/Dauer/Aus.
+## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise, C Sammeln, G Träger, V Leiste Normal/Dauer/Aus.
 func _setup_input() -> void:
 	_bind("move_left", [KEY_A, KEY_LEFT])
 	_bind("move_right", [KEY_D, KEY_RIGHT])
@@ -1055,6 +1063,7 @@ func _setup_input() -> void:
 	_bind("combo", [KEY_X])           # Combo auslösen (18.12., Max)
 	_bind("ultimate", [KEY_U])        # Ultimate „Morgengrauen“ (20. Chat)
 	_bind("gather", [KEY_C])          # Sammeln an/aus (17. Chat: nicht mehr automatisch)
+	_bind("porters", [KEY_G])         # Träger: 0 → 1 → 2 → 3 → 0 (18.12.)
 	_bind("gate_upgrade", [KEY_T])    # Tor verstärken (vorher auch F – lag mit der Schnellreise auf einem Platz)
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)
 	_bind("menu_people", [KEY_B])     # Menü „Bewohner"

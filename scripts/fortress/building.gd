@@ -23,6 +23,8 @@ var limits := {}                   # 57. Chat, Gebäude-Menü: Gut -> Grenze (�
 var breed := true                  # Stall: Junge bekommen (Gebäude-Menü)
 var prayed_day := 0                # 18.12.: Holzaltar – an diesem Tag hat der Held schon gebetet
 var fertilize := false             # 16.12.: Farm düngt jede Ernte mit 1 Asche aus dem Lager (+Config.ash_fertilize Getreide)
+var night_work := false            # 18.12. (Max): Nachtarbeit – wer noch Kraft hat, arbeitet nach Feierabend weiter
+var priority := false              # 18.12.: Vorrang – Arbeiter und Material zuerst hierher
 var cart := false                  # 15.12. (Max): eigener Karren – die Arbeiter tragen Config.cart_factor-mal so viel
 var keep := 0                      # Stall: Tiere halten bis (0 = so viele, wie Platz ist); darüber schlachtet der Stall
 var _limit_hit := false            # ruht, weil die Grenze erreicht ist
@@ -97,6 +99,7 @@ static func is_outwork(k: String) -> bool:
 static func is_outside_kind(k: String) -> bool:
 	return k == "outpost" or OUTWORK.has(k)
 var _rest_why := ""                # Werkstätten (Etappe 8): warum sie gerade ruhen
+var lacking: Array[String] = []    # 18.12.: Engpass – diese Zutaten fehlen (Symbol über dem Dach, _show_wares)
 
 
 ## Werkstätten der Stufen 4–5 (Etappe 8 der Mauer): Rezept = Zutaten (Träger bringen sie vom Lagerplatz)
@@ -716,6 +719,8 @@ func needs_worker() -> bool:
 ## Gibt true zurück, wenn sich etwas geändert hat.
 func update_need(fort: Node) -> bool:
 	var was := resting
+	var was_lack := lacking.duplicate()
+	lacking.clear()
 	match kind:
 		"woodcutter":
 			resting = fort.wood >= fort.wood_cap() - 1 if not resting else fort.wood >= fort.wood_cap() * 0.85
@@ -728,6 +733,8 @@ func update_need(fort: Node) -> bool:
 		"kitchen":
 			var has_grain: bool = fort.amount("getreide") >= 1.0 or input.get("getreide", 0.0) >= 1.0 \
 					or incoming.get("getreide", 0.0) >= 1.0
+			if not has_grain:
+				lacking.append("getreide")
 			resting = not has_grain or (fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85)
 		"farm":
 			# nichts zu tun, solange alles wächst (oder das Getreide nicht abgeholt wird) – dann helfen die Bauern woanders
@@ -745,7 +752,9 @@ func update_need(fort: Node) -> bool:
 	var hit: bool = lim > 0 and fort.amount(g) >= (lim * 0.9 if _limit_hit else lim)
 	_limit_hit = hit and not resting   # nur, wenn nichts anderes es ruhen lässt
 	resting = resting or hit
-	if resting != was:
+	if not resting:
+		lacking.clear()
+	if resting != was or lacking != was_lack:
 		_update_label()
 	return resting != was
 
@@ -792,12 +801,13 @@ func _craft_rest(fort: Node) -> String:
 		if g == "mehl":   # Mühle: Mehl entsteht am Gebäude aus Getreide
 			if fort.amount("getreide") + input.get("getreide", 0.0) + incoming.get("getreide", 0.0) \
 					+ input.get("mehl", 0.0) < r["in"][g]:
-				missing.append("Grain")
+				missing.append("getreide")
 			continue
 		if fort.amount(g) + input.get(g, 0.0) + incoming.get(g, 0.0) < r["in"][g]:
-			missing.append(Goods.name_of(g))
+			missing.append(g)
 	if not missing.is_empty() and (not r.get("any", false) or missing.size() == r["in"].size()):
-		return "%s missing" % " and ".join(missing)
+		lacking.assign(missing)
+		return "%s missing" % " and ".join(missing.map(func(g): return Goods.name_of(g)))
 	var o: String = r["out"]
 	var full: bool
 	if o == "werkzeug":
@@ -1134,6 +1144,43 @@ func _set_label(t: String, y: float) -> void:
 	var spot: Array = _roof_spot() if built and is_instance_valid(look) else []
 	_label.position = spot[0] if not spot.is_empty() else Vector3(0, y, 0)
 	_show_wares()
+	_show_lack()
+
+
+## 18.12. (Max: Wirtschaft effektiver): Engpass – fehlt eine Zutat, steht ihr Symbol rot über dem Dach, immer sichtbar.
+var _lack: Node3D
+func _show_lack() -> void:
+	var gs := lacking.filter(func(g): return ResourceLoader.exists(WARE_ICON % g))
+	if _lack == null:
+		if gs.is_empty():
+			return
+		_lack = Node3D.new()
+		add_child(_lack)
+	for c in _lack.get_children():
+		c.free()
+	_lack.position = _label.position + Vector3(0, 1.3, 0)
+	for i in gs.size():
+		var at := LookProp.CAM.x * (i - (gs.size() - 1) / 2.0) * 1.6
+		var icon := Sprite3D.new()
+		icon.texture = load(WARE_ICON % gs[i])
+		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		icon.fixed_size = true
+		icon.pixel_size = 0.0013
+		icon.no_depth_test = true
+		icon.modulate = Color(1, 0.35, 0.25)
+		icon.position = at
+		_lack.add_child(icon)
+		var x := Label3D.new()
+		x.text = "!"
+		x.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		x.fixed_size = true
+		x.pixel_size = 0.0011
+		x.font_size = 40
+		x.outline_size = 10
+		x.no_depth_test = true
+		x.modulate = Color(1, 0.3, 0.2)
+		x.position = at + LookProp.CAM.x * 0.45 + Vector3(0, 0.25, 0)
+		_lack.add_child(x)
 
 
 ## 16.12. (Max): Was am Gebäude zum Abholen bereitliegt – Symbol je Ware (assets/ui/waren, game-icons.net) mit Anzahl,

@@ -155,7 +155,7 @@ func _collect() -> Dictionary:
 			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(),
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "burials": fortress.burials, "restless": fortress.restless, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
-			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.techs.keys(), "relics": fortress.relics.save_data(),
+			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.techs.keys(), "porters": fortress.porters_wanted, "relics": fortress.relics.save_data(),
 			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # Häuser entstehen mit den Wohnwaben
 			"buildings": [],
 			"paths": fortress.paths.save_data(),   # 34. Chat: Abnutzung im Dorf (Trampelpfade, Kies)
@@ -182,7 +182,8 @@ func _collect() -> Dictionary:
 	for b in fortress.buildings:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
-				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "fertilize": b.fertilize, "prayed": b.prayed_day})
+				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "fertilize": b.fertilize, "prayed": b.prayed_day,
+				"night": b.night_work, "prio": b.priority})
 		if b.is_field():
 			var e: Dictionary = d["fort"]["buildings"].back()
 			e["cell_state"] = b.cell_state.duplicate()
@@ -361,6 +362,7 @@ func _apply_fortress(f: Dictionary) -> void:
 		if fortress.TECHS.has(str(t)):
 			fortress.techs[str(t)] = true
 	fortress.day_time = float(f.get("day_time", 0.0))
+	fortress.porters_wanted = int(f.get("porters", 0))
 	fortress._last_phase = fortress.phase()
 	var hg: Array = f.get("hut_gardens", [])
 	for i in mini(hg.size(), fortress.huts.size()):
@@ -419,6 +421,8 @@ func _apply_buildings(list: Array) -> void:
 		b.cart = bool(e.get("cart", false))
 		b.fertilize = bool(e.get("fertilize", false))
 		b.prayed_day = int(e.get("prayed", 0))
+		b.night_work = bool(e.get("night", false))
+		b.priority = bool(e.get("prio", false))
 		for k in e.get("output", {}):
 			b.output[str(k)] = float(e["output"][k])
 		for k in e.get("input", {}):

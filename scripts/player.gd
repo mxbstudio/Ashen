@@ -786,6 +786,25 @@ func carry_total() -> int:
 	return n
 
 
+## Träger (18.12.): welche Sorte ein Träger jetzt abnehmen soll ("" = keine) – ab Config.porter_take Stück,
+## und nur, wenn im Lager dafür Platz ist (sonst ginge sie verloren).
+func porter_load() -> String:
+	var fort := get_tree().get_first_node_in_group("fortress")
+	var best := ""
+	for k in ["wood", "food", "stone"]:
+		var room: float = {"wood": fort.wood_cap() - fort.wood, "food": fort.food_cap() - fort.food,
+				"stone": fort.stone_cap() - fort.stone}[k]
+		if carry[k] >= Config.porter_take and room >= carry[k] and (best == "" or carry[k] > carry[best]):
+			best = k
+	return best
+
+
+func hand_over(kind: String) -> int:
+	var n: int = carry[kind]
+	carry[kind] = 0
+	return n
+
+
 ## Platz, den Waren in der Trage brauchen: Pfeile zählen im Bündel zu 10, alles andere je Stück.
 static func goods_units(g: String, n: int) -> int:
 	return ceili(n / 10.0) if g == "pfeile" else n
@@ -931,6 +950,9 @@ func _gather(delta: float) -> void:
 		return
 	if carry_total() >= Config.carry_capacity:
 		_ring().hide_ring()
+		var fort0 := get_tree().get_first_node_in_group("fortress")
+		if fort0 and fort0.porters_on() > 0 and porter_load() != "":
+			return   # 18.12.: ein Träger kommt gleich und nimmt es ab – weitersammeln
 		gather_on = false
 		get_tree().call_group("hud", "toast", "Hands full (%d)" % Config.carry_capacity)
 		return

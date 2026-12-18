@@ -18,7 +18,7 @@ const DamageNumber := preload("res://scripts/damage_number.gd")
 const ArrowScript := preload("res://scripts/arrow.gd")
 const BuildingDefs := preload("res://scripts/fortress/building.gd")   # 22. Chat: is_outwork/is_outside_kind
 
-enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, _GONE1, _GONE2, DEFEND, LIFE, CARRY, BUILD, HELP, PATROL, WATCH, HEAL }
+enum State { HOME, OUT, WORK, BACK, DELIVER, TEND, _GONE1, _GONE2, DEFEND, LIFE, CARRY, BUILD, HELP, PATROL, WATCH, HEAL, FOLLOW }
 
 const GATE_IN := Vector3(0, 0, -9.5)     # innen vor dem Tor
 const GATE_OUT := Vector3(0, 0, -15.0)   # draußen vor dem Tor
@@ -188,6 +188,7 @@ func setup_identity(d: Dictionary) -> void:
 	pride = float(d.get("pride", 0.0))
 	satiety = float(d.get("satiety", _rng.randf_range(45.0, 95.0)))   # verschieden satt -> essen nicht alle gleichzeitig
 	energy = float(d.get("energy", 100.0))
+	overwork = float(d.get("overwork", 0.0))
 	shift_off = float(d.get("shift", _rng.randf_range(-Config.shift_spread, Config.shift_spread)))
 	sleep_q = float(d.get("sleep_q", -1.0))
 	mourns = str(d.get("mourns", ""))
@@ -219,7 +220,7 @@ func setup_identity(d: Dictionary) -> void:
 func identity() -> Dictionary:
 	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
 	return {"name": res_name, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
-			"grief": grief, "pride": pride, "hp": hp, "shift": shift_off, "satiety": satiety, "energy": energy, "meals": meals.duplicate(), "combat": combat, "age": age,
+			"grief": grief, "pride": pride, "hp": hp, "shift": shift_off, "satiety": satiety, "energy": energy, "overwork": overwork, "meals": meals.duplicate(), "combat": combat, "age": age,
 			"pantry": pantry, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
 			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "patrol_spear": patrol_spear, "wgear": wgear.keys(),
 			"dagger": [has_dagger, dagger_wood, dagger_stone],
@@ -261,7 +262,18 @@ func efficiency() -> float:
 		e *= 0.6   # übermüdet
 	if is_exposed() and escorted():
 		e *= 1.0 + Config.escort_speed   # 22. Chat: Begleitschutz
+	if _overtime:
+		e *= Config.overtime_speed   # 18.12.: Nachtarbeit im Dunkeln
+	if spurred():
+		e *= 1.0 + Config.hero_spur  # 18.12.: Ansporn – der Held ist in der Nähe
 	return e
+
+
+## 18.12. (Max): Ansporn – steht der Held nah dabei, arbeitet er schneller.
+func spurred() -> bool:
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	return p != null and Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length() \
+			< Config.hero_spur_range
 
 
 ## --- Können (Wunsch Max): Wer etwas oft tut, wird darin besser und schneller. ---
@@ -345,7 +357,7 @@ func _speed() -> float:
 ## Tagesabschnitt dieses Bewohners; bei Sturmglocke (fortress.bell_on) Nachtruhe – alle gehen heim.
 func _ph() -> String:
 	var f := _fort()
-	return "night" if f.bell_on else f.phase(shift())
+	return "night" if f.bell_on else ("work" if _overtime else f.phase(shift()))
 
 
 ## Schubkarre (Technik): schneller unterwegs.
@@ -420,7 +432,7 @@ func has_zone_job() -> bool:
 
 ## Frei = von Max in kein Gebäude eingeteilt (selbstständige Helfer zählen als frei).
 func is_free() -> bool:
-	return job == null and (not has_zone_job() or auto_job) and not is_child()
+	return job == null and not porter and (not has_zone_job() or auto_job) and not is_child()
 
 
 ## Tut er gerade etwas Anstrengendes? (Wunsch Max, 1.12.: Energie sinkt nur dann.)
@@ -430,7 +442,7 @@ func is_working() -> bool:
 	if on_break or _lying:
 		return false
 	match state:
-		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.HELP, State.PATROL, State.WATCH, State.HEAL:
+		State.WORK, State.BACK, State.CARRY, State.BUILD, State.DEFEND, State.TEND, State.DELIVER, State.HELP, State.PATROL, State.WATCH, State.HEAL, State.FOLLOW:
 			return true
 		State.LIFE:
 			return _act in ["garden_build", "garden", "forage", "train", "dagger", "practice"]
@@ -584,8 +596,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 func _can_break() -> bool:
 	if _seat_b != null:
 		return false   # 55. Chat (Max): wer am Tisch sitzt, isst zu Ende (und erholt sich dabei)
-	if _lying or _fleeing or is_exposed() or state == State.DEFEND or satiety < Config.hungry_below:
-		return false
+	if _lying or _fleeing or _overtime or is_exposed() or state == State.DEFEND or satiety < Config.hungry_below:
+		return false   # Nachtarbeit: keine Pause – wer müde ist, geht schlafen
 	if state == State.LIFE and _act in ["sleep", "eat"]:
 		return false
 	var f := _fort()
@@ -810,6 +822,8 @@ func _process(delta: float) -> void:
 			_watch_step(delta)
 		State.HEAL:
 			_heal_step(delta)
+		State.FOLLOW:
+			_follow_step(delta)
 
 
 ## Drinnen: heilen, ums Feuer bummeln bzw. am Gebäude arbeiten; mit Zonen-Arbeit wieder losgehen.
@@ -819,6 +833,9 @@ func _home(delta: float) -> void:
 		hp = minf(hp + rate * delta, max_hp())
 		_update_hp_bar()
 	_wait -= delta
+	if porter and on_shift() and cargo == 0 and _scared_t <= 0.0 and satiety >= Config.hungry_below:
+		start_follow()
+		return
 	if _wait <= 0.0 and _wants_arrow_trip() and not is_exposed():
 		_path_to(_fort().stockpile.drop_spot(_rng))
 		state = State.BACK   # bringt die Pfeile zum Lagerplatz, dann zurück
@@ -1703,6 +1720,8 @@ func night_shift() -> bool:
 
 ## Für das Menü: „Frühaufsteher“, „Langschläfer“, „Nachtschicht“ (sonst leer).
 func shift_text() -> String:
+	if _overtime:
+		return "Overtime"
 	if night_shift():
 		return "Night shift"
 	var s := shift()
@@ -1713,6 +1732,96 @@ func shift_text() -> String:
 func on_shift() -> bool:
 	var f := _fort()
 	return f == null or _ph() == "work"
+
+
+# --- Nachtarbeit (18.12., Max) ---------------------------------------------------------------------------------------
+## Hat sein Gebäude „Night work“ an und hat er zum Feierabend noch Config.overtime_min_energy, arbeitet er weiter
+## (_ph() bleibt "work"), bis die Energie unter Config.energy_break_at fällt – dann geht er schlafen (keine Pause).
+## Preis: overwork senkt die Stimmung (fortress.personal_mood), Fleißige halb, Ängstliche doppelt so stark.
+var _overtime := false
+var _ot_ready := false             # Feierabend noch nicht geprüft (wird jeden Arbeitstag wieder scharf)
+var overwork := 0.0                # Stimmung − so viel (klingt ab)
+
+
+func _overtime_step(f: Node3D) -> void:
+	var real: String = "night" if f.bell_on else f.phase(shift())
+	var ok: bool = job != null and is_instance_valid(job) and job.built and job.night_work and job.workers.has(self) \
+			and not night_shift() and not f.bell_on and satiety >= Config.hungry_below
+	if real == "work":
+		_overtime = false
+		_ot_ready = true
+	elif _ot_ready:
+		_ot_ready = false
+		_overtime = ok and energy >= Config.overtime_min_energy
+	elif _overtime and (not ok or energy < Config.energy_break_at + 3.0):   # vor der Pause: lieber schlafen
+		_overtime = false
+	var gain := 0.0
+	if _overtime:
+		gain = Config.overtime_mood / (Config.day_length * (1.0 - Config.work_share)) \
+				* (0.5 if has_trait("fleissig") else (2.0 if has_trait("aengstlich") else 1.0))
+	overwork = maxf(overwork + (gain - Config.overtime_mood * 0.5 / Config.day_length) * 0.5, 0.0)   # alle 0,5 s
+
+
+# --- Ansporn (18.12.): kommt der Held an einem Arbeitenden vorbei, zeigt er kurz „+20 %“ -----------------------------
+var _spurred := false
+var _spur_cd := 0.0
+
+
+func _spur_step() -> void:
+	_spur_cd -= 0.5
+	var now := is_working() and spurred()
+	if now and not _spurred and _spur_cd <= 0.0:
+		_spur_cd = 20.0
+		_number("+%d %%" % roundi(Config.hero_spur * 100), Color(1, 0.85, 0.4))
+	_spurred = now
+
+
+# --- Träger des Helden (18.12., Max) ----------------------------------------------------------------------------------
+## fortress._porter_step macht freie Bewohner zu Trägern (Knopf „Porters“). Sie laufen hinter dem Helden her; trägt er
+## Config.porter_take von einer Sorte, nimmt ihm der nächste sie ab und bringt sie zum Lagerplatz (_go_home), dann zurück.
+var porter := false
+var _follow_t := 0.0
+
+
+func start_follow() -> void:
+	_stand_up()
+	state = State.FOLLOW
+	activity = "follows the hero as a porter"
+	_follow_t = 0.0
+	_path.clear()
+
+
+## Abbestellt: was er trägt, bringt er noch ins Lager.
+func release_porter() -> void:
+	porter = false
+	if state == State.FOLLOW:
+		_go_home()
+
+
+func _follow_step(delta: float) -> void:
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if p == null or not p.is_alive():
+		_go_home()
+		return
+	var to := Vector3(p.global_position.x - global_position.x, 0, p.global_position.z - global_position.z)
+	_follow_t -= delta
+	if _follow_t <= 0.0:
+		_follow_t = 0.5
+		var kind: String = p.porter_load()
+		if kind != "" and to.length() < 3.0:
+			cargo = p.hand_over(kind)
+			cargo_kind = kind
+			_number("takes %d %s" % [cargo, {"wood": "wood", "food": "food", "stone": "stone"}[kind]], Color(0.85, 0.95, 0.7))
+			_go_home()
+			activity = "brings the hero's %s to storage" % kind
+			return
+		if to.length() > 2.6:
+			var back := to.normalized()
+			_path_to(p.global_position - back * 1.8 + back.cross(Vector3.UP) * _rng.randf_range(-1.2, 1.2))
+		else:
+			_path.clear()
+	if not _path.is_empty():
+		_follow_path(delta, _speed() * 1.2)
 
 
 ## Kinder sind kleiner; werden sie erwachsen, wachsen sie.
@@ -1734,6 +1843,8 @@ func _life_decide() -> void:
 		return
 	if is_child() != _was_child:
 		_update_size()
+	_overtime_step(f)
+	_spur_step()
 	var recalled: bool = Zones.recalled(get_tree())
 	var phase: String = _ph()
 	if state == State.LIFE:
@@ -1748,6 +1859,8 @@ func _life_decide() -> void:
 	if state == State.HOME:
 		if is_child() or phase != "work" or satiety < Config.starving_below:
 			_start_life()
+	elif state == State.FOLLOW and (phase != "work" or satiety < Config.hungry_below or not porter):
+		_go_home()   # Träger: Feierabend, Hunger oder abbestellt – mit der Ladung zum Lager
 	elif state == State.CARRY and satiety < Config.hungry_below:
 		# Hunger geht vor: die Ladung kommt ins Lager, dann essen (vorher konnte ein Träger verhungern)
 		drop_carry()
@@ -2416,7 +2529,7 @@ func has_carry_job() -> bool:
 
 ## Kann er jetzt einen Trageauftrag übernehmen? (drinnen, gesund genug, Arbeitszeit, nicht schon beschäftigt)
 func can_carry() -> bool:
-	return state == State.HOME and _carry.is_empty() and not is_child() and not _fleeing \
+	return state == State.HOME and _carry.is_empty() and not is_child() and not _fleeing and not porter \
 			and satiety >= Config.hungry_below + 8.0 \
 			and hp >= max_hp() * 0.6 and not is_exposed() and on_shift() and cargo == 0
 

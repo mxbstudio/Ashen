@@ -1,5 +1,24 @@
 # Aschen – Fortschritt
 
+**Wirtschaft effektiver (18.12.)** (Max: „Bewohner, die nicht müde sind, auch nachts arbeiten lassen“ + „X freie
+Bewohner folgen dem Helden und bringen die Rohstoffe ins Lager“ + eigene Vorschläge, „setz alles direkt um“).
+- **Träger:** Knopf „Porters 0/3“ neben dem Sammel-Knopf (Taste G, `ui/gather_button.gd`), `fortress.porters_wanted`
+  (Spielstand). Freie Bewohner (`fortress._porter_step`, die dem Helden nächsten) folgen ihm (`State.FOLLOW`); hat er
+  `Config.porter_take` 3 von einer Sorte und ist im Lager Platz, nimmt einer sie ab (`player.porter_load/hand_over`) und
+  bringt sie zum Lagerplatz. Volle Trage stoppt das Sammeln nicht mehr, solange ein Träger kommt. Nur zur Arbeitszeit.
+  Träger zählen nicht als frei (`is_free`), bekommen also keine Arbeit.
+- **Nachtarbeit** je Gebäude (Gebäude-Menü, nicht draußen/Hütten): wer zum Feierabend ≥ `overtime_min_energy` 40
+  Energie hat, arbeitet weiter (`resident._overtime`, `_ph()` bleibt "work", keine Pause), bis Energie < 18 → schlafen.
+  Tempo × `overtime_speed` 0,75; `overwork` senkt die Stimmung (ganze Nacht −`overtime_mood` 12, Fleißige halb, Ängstliche
+  doppelt, klingt je Tag um 6 ab). Getragen wird jetzt auch nachts (nur wer Arbeitszeit hat).
+- **Vorrang** je Gebäude (Gebäude-Menü): Material-Aufträge dorthin +4, freie Arbeiter zuerst; fehlen welche, kommt einer
+  aus einem Gebäude ohne Vorrang (`fortress._spare_worker`, Küche/Backhaus zuletzt, Wachstube nie).
+- **Engpass-Symbol:** fehlt einer Werkstatt/Küche eine Zutat, steht ihr Waren-Symbol rot mit „!“ über dem Dach
+  (`building.lacking`, `_show_lack`).
+- **Ansporn:** Bewohner ≤ `hero_spur_range` 6 m vom Helden arbeiten +`hero_spur` 20 % (`resident.spurred`), kurz „+20 %“.
+- Tragekörbe nicht gebaut: gibt es schon (Technik Schubkarre +50 %, Karren je Gebäude).
+- Lücken: Träger nehmen nur Holz/Nahrung/Stein (keine Waren aus Gebäuden); niemand frei → Knopf zeigt „no free residents“.
+
 **Lichtkuppel (18.12.)** (Max: „knallweiße, leuchtende Halbkugel um den Helden“, als eigener Skill). Neuer Segen
 `dome` „Dome of Light“: `Config.dome_time` 6 s (+1 s/Stufe) Schild `dome_amount` 25 (+8/Stufe), Halbmesser
 `dome_radius` 2 m (Max: mindestens so hoch wie der Held) + `dome_radius_per_level` 0,35 m (Stufe 5 = 3,4 m). Gegner, die
