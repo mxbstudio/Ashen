@@ -1,5 +1,16 @@
 # Aschen – Fortschritt
 
+**Beute, Erscheinen, Abbauen saftig (18.12.)** (Max, drei Videos „Make … juicy“; düster, nicht comichaft).
+- Beute (`loot_drop.gd`, `shaders/loot_beam.gdshader`): Boss-Fund fliegt im Bogen heraus, schwebt und dreht sich,
+  Lichtsäule (Rune mittel silbern, selten blutrot, Talisman gold), Glutfunken; Held ≤ 2,6 m oder nach 20 s → fliegt zu
+  ihm, `hud.found` zeigt Art + Namen in der Mitte. Erst dann gutgeschrieben (`rune_drops.gd`).
+- Erscheinen (`spawn_rift.gd`, `shaders/rift.gdshader`): 1 s Glutrisse, Aschestrudel saugt Funken, Gegner steigen auf
+  (`EnemyBase.rise`, RISE_UP 0,55 s, Augen/Glutrisse glühen auf, ~1 s still), Aschering + Kamerastoß ≤ 12 m. Für
+  Spawner-Gruppen und Wiedergänger, nicht für Kriegszüge.
+- Abbauen (`rock_node._hit`, instance uniforms crack/crack_glow/hit_flash in `look_prop.gdshader`): Wackeln + Aufhellen,
+  Risse je Stein, letzter Stein glüht, `ImpactFx.chunks` (Brocken hüpfen 3×), `ImpactFx.splinters` zum Helden (≤ Reichweite+0,8 m).
+- Alles aus mit Wucht 0. Bilder: Projektordner look/juicy/.
+
 **Dash saftiger (18.12.)** (Max, Video „Make dashes juicy“, 5 Schritte). Nur der eigene Dash (`player.try_dash`),
 nicht Nachsetzen/Ansturm. Ausholen: Figur kurz gestaucht (1,25/0,72), im Dash gestreckt (z 1,4), `player._dash_shape`.
 Nachbilder: 3 Stück (`ImpactFx.ghost`, `bake_mesh_from_current_skeleton_pose`, `shaders/ghost.gdshader` dunkel mit
