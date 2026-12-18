@@ -1,13 +1,15 @@
 # Aschen – Fortschritt
 
-**Neuer Held „Wächter“ mit Kampfstab (18.12.)** (Max: Figur aus dem Hauptmenü als Hauptfigur; Bild-zu-3D ging am
-Handy nicht → „Kannst du das nicht einfach coden?“). `figur.gd _look`: UAL-Puppe aufgebläht (`_monk_body`), Kutte mit
-Fetzensaum (`_monk_robe`), Max' Vorder-/Rückansicht (`assets/look/figur/moench_*.jpg`, aus seinem Turnaround-Blatt)
-werden in A-Haltung auf die Figur projiziert (`_monk_project`, `shaders/moench.gdshader`, etwas wärmer getönt). Keine
-Umrisslinie (Max: „dicker schwarzer Rahmen weg“). Waffe = Kampfstab (`_staff`, rechte Hand hinten), linke Hand greift
-per eigener Zwei-Knochen-IK mit (`Figur.Grip`; Godots TwoBoneIK3D bewegte nichts). UAL hat keine Stab-Animationen →
-3 eigene per Schlüsselposen (`STAFF_MOVES`): Stoß (rift), Rundschlag (scythe), Bodenschlag (bell, ashstorm); übrige
-Angriffe nutzen die Schwert-Schwünge mit dem Stab in beiden Händen. Lücken: Form einfacher als echtes 3D, Füße grau.
+**Neuer Held „Wächter“ mit Kampfstab (18.12.)** (Max: Figur aus dem Hauptmenü als Hauptfigur). Körper = Max' Bild-zu-3D-
+Modell (weiß, 39k Dreiecke, `tools/figur/quelle/waechter_weiss.glb`), mit `tools/figur/waechter_bauen.gd` (headless) auf
+1,83 m gebracht, Bodenplatte weg, an das Puppen-Skelett gebunden (Bindehaltung = Arme 65° gesenkt wie im Modell;
+Kutte unter der Hüfte = Becken/Oberschenkel gemischt, Ärmel nur nah am Arm, Gewichte geglättet) und Max' Vorder-/
+Rückansicht (`assets/look/figur/moench_*.jpg`) als UV/UV2 projiziert → `waechter.res` + `waechter_skin.res` (mit LODs).
+`shaders/moench.gdshader`, keine Umrisslinie (Max). Waffe = Kampfstab (`_staff`), linke Hand greift per eigener
+Zwei-Knochen-IK (`Figur.Grip`, nur beim Zuschlagen; TwoBoneIK3D bewegte nichts). Stehen = `Staff_Idle` (Stab
+senkrecht). UAL hat keine Stab-Animationen → 3 eigene per Schlüsselposen (`STAFF_MOVES`): Stoß (rift), Rundschlag
+(scythe), Bodenschlag (bell, ashstorm); übrige Angriffe = Schwert-Schwünge mit Stab. Lücken: Kutte verzieht sich bei
+großen Armbewegungen etwas (ein Netz, Ärmel mit Rumpf verwachsen), Sichel-Hiebe gehen tief in die Hocke.
 
 **Trefferstopp ganz gestrichen (17.12.)** (Max: Zeitlupe blieb beim Tod und beim Level-Up hängen, „komplett raus“). Keine Zeitlupe mehr (`camera_rig.impact` nur noch Kamerastoß), auch nicht bei kritischen Treffern am Helden und beim Stufenaufstieg.
 

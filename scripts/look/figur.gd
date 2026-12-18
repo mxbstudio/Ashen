@@ -65,7 +65,7 @@ static func make(parent: Node3D, outfit := "ranger") -> Figur:
 				a.loop_mode = Animation.LOOP_LINEAR   # Arbeit wiederholt sich
 			lib.add_animation(n, a)
 		more.free()
-	f._build_tree("Idle_Lantern" if outfit == "ranger" else "Idle")   # Held hält die Laterne
+	f._build_tree("Staff_Idle" if outfit == "ranger" else "Idle")   # Held stützt sich auf den Stab
 	if outfit == "ranger":
 		f._look()
 	else:
@@ -73,30 +73,17 @@ static func make(parent: Node3D, outfit := "ranger") -> Figur:
 	return f
 
 
-## Held „Wächter“ (17.12., Max' Figur aus dem Hauptmenü): Puppe + Kutte (Rock mit zerfetztem Saum, weite Ärmel),
-## darauf Max' Vorder- und Rückansicht projiziert (assets/look/figur/moench_*.jpg, aus seinem Turnaround-Blatt).
-## Die Projektion rechnet in der A-Haltung des Bilds (Arme ~65° gesenkt), damit Ärmel und Hände auf den Armen landen.
-const MONK_PX := 511.0              # Bildpunkte je Meter im Bild (Figur 935 px = 1,83 m)
-const MONK_FOOT := 982.0            # Bildzeile der Fußsohlen
-const MONK_ARM := 1.13              # A-Haltung: Arme so weit gesenkt (rad)
-static var _monk_meshes: Array = []
-
+## Held „Wächter“ (Max' Figur aus dem Hauptmenü): sein Bild-zu-3D-Modell (18.12.), mit tools/figur/waechter_bauen.gd
+## an das Skelett der Puppe gebunden; darauf Max' Vorder- und Rückansicht projiziert (assets/look/figur/moench_*.jpg).
 func _look() -> void:
 	var p := _puppet()
-	if _monk_meshes.is_empty():
-		_monk_meshes = [_monk_project(_monk_body(p), p), _monk_project(_monk_robe(p), p)]
-	var m := ShaderMaterial.new()
+	p.mesh = preload("res://assets/look/figur/waechter.res")
+	p.skin = preload("res://assets/look/figur/waechter_skin.res")
+	var m := ShaderMaterial.new()   # ohne Umrisslinie (Max: kein dicker schwarzer Rahmen)
 	m.shader = preload("res://shaders/moench.gdshader")
 	m.set_shader_parameter("front", preload("res://assets/look/figur/moench_vorne.jpg"))
 	m.set_shader_parameter("back", preload("res://assets/look/figur/moench_hinten.jpg"))
-	p.mesh = _monk_meshes[0]   # ohne Umrisslinie (Max: kein dicker schwarzer Rahmen)
 	p.material_override = m
-	var robe := MeshInstance3D.new()
-	robe.mesh = _monk_meshes[1]
-	robe.skin = p.skin
-	robe.material_override = m
-	skeleton.add_child(robe)
-	robe.skeleton = NodePath("..")
 	_staff()
 
 
@@ -132,11 +119,15 @@ func _staff() -> void:
 	var lib := anim.get_animation_library("")
 	for n in STAFF_MOVES:
 		lib.add_animation(n, _staff_move(STAFF_MOVES[n], lib.get_animation("Idle")))
+	var idle := _staff_move([lib.get_animation("Idle").length, [0.0, STAFF_REST]], lib.get_animation("Idle"))
+	idle.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation("Staff_Idle", idle)
 
 
 ## Eigene Stab-Bewegungen (UAL hat keine): Schlüsselposen je Knochen als Drehung um die Weltachsen (Grad, YXZ),
 ## bezogen auf die T-Pose und zusätzlich zur Drehung des Eltern-Knochens. Nicht genannte Knochen machen Idle.
 ## Name → [Länge s, [Zeit, {Knochen: Drehung}], ...]
+const STAFF_REST := {"upperarm_r": Vector3(0, 0, 62)}   # Stehen: Stab senkrecht neben sich, Arme fast wie im Modell
 const STAFF_MOVES := {
 	"Staff_Thrust": [0.75, [0.0, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}], [0.2, {"spine_01": Vector3(-5, -40, 0), "upperarm_r": Vector3(0, 10, 65), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}], [0.32, {"spine_01": Vector3(8, 30, 0), "upperarm_r": Vector3(0, 75, -15), "lowerarm_r": Vector3(0, 10, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(40, 0, 0), "calf_r": Vector3(-35, 0, 0), "thigh_l": Vector3(-25, 0, 0)}],
 		[0.55, {"spine_01": Vector3(8, 30, 0), "upperarm_r": Vector3(0, 75, -15), "lowerarm_r": Vector3(0, 10, 0), "hand_r": Vector3.ZERO, "thigh_r": Vector3(40, 0, 0), "calf_r": Vector3(-35, 0, 0), "thigh_l": Vector3(-25, 0, 0)}], [0.75, {"spine_01": Vector3(0, -25, 0), "upperarm_r": Vector3(0, 20, 60), "lowerarm_r": Vector3(0, 100, -10), "hand_r": Vector3.ZERO}]],
@@ -201,131 +192,6 @@ class Grip extends SkeletonModifier3D:
 		sk.set_bone_global_pose(bones[0], Transform3D(Basis(q1) * up.basis, a))
 		sk.set_bone_global_pose(bones[1], Transform3D(Basis(q2) * lo2.basis, elbow))
 		sk.set_bone_global_pose(bones[2], Transform3D(Basis(q2 * q1) * ha.basis, a + dir * d))
-
-
-## Knochen → Arm-Seite (+1 links, −1 rechts, 0 Rumpf): alles unterhalb von upperarm_l/_r.
-func _arm_side(sk: Skeleton3D, bone: int) -> int:
-	var b := bone
-	while b >= 0:
-		var n := sk.get_bone_name(b)
-		if n == "upperarm_l":
-			return 1
-		if n == "upperarm_r":
-			return -1
-		b = sk.get_bone_parent(b)
-	return 0
-
-
-## Puppe mit dickerem Rumpf und weiten Ärmeln (entlang der Normalen aufgebläht, Kopf/Hände/Füße bleiben).
-func _monk_body(p: MeshInstance3D) -> Array:
-	var a := p.mesh.surface_get_arrays(0)
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
-	var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
-	var per := bones.size() / v.size()
-	var grow := {"spine_01": 0.025, "spine_02": 0.028, "spine_03": 0.028, "clavicle_l": 0.02, "clavicle_r": 0.02,
-			"upperarm_l": 0.015, "upperarm_r": 0.015, "lowerarm_l": 0.03, "lowerarm_r": 0.03, "neck_01": 0.025,
-			"pelvis": 0.025}
-	for i in v.size():
-		var g := 0.0
-		for j in per:
-			g += w[i * per + j] * grow.get(str(p.skin.get_bind_name(bones[i * per + j])), 0.0)
-		v[i] += nrm[i] * g
-	a[Mesh.ARRAY_VERTEX] = v
-	return a
-
-
-## Rock der Kutte: Ring von der Hüfte bis über die Knöchel, Saum in Fetzen, hängt an Becken und Oberschenkeln.
-func _monk_robe(p: MeshInstance3D) -> Array:
-	var bind := {}
-	for i in p.skin.get_bind_count():
-		bind[str(p.skin.get_bind_name(i))] = i
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	const SEG := 40
-	const RINGS := 9
-	var cut := PackedFloat32Array()   # je Spalte: wie weit der Saum hochgerissen ist
-	for k in SEG + 1:
-		cut.append(rng.randf_range(0.0, 0.13) if k < SEG else cut[0])
-	var v := PackedVector3Array()
-	var n := PackedVector3Array()
-	var bo := PackedInt32Array()
-	var we := PackedFloat32Array()
-	for r in RINGS:
-		var t := float(r) / (RINGS - 1)
-		for k in SEG + 1:
-			var ang := TAU * k / SEG
-			var y := lerpf(1.02, 0.17 + cut[k] * t * t * 1.4 if r == RINGS - 1 else 0.17 + cut[k] * 0.3 * t, t)
-			var rx := lerpf(0.2, 0.31, t)
-			var rz := lerpf(0.15, 0.22, t)
-			var d := Vector3(sin(ang), 0, cos(ang))
-			v.append(Vector3(d.x * rx, y, d.z * rz - 0.02))
-			n.append(Vector3(d.x / rx, 0.15, d.z / rz).normalized())
-			var side := clampf(d.x * 1.6, -1.0, 1.0)
-			var leg := t * 0.8
-			bo.append_array([bind["pelvis"], bind["thigh_l"], bind["thigh_r"], bind["calf_l"]])
-			we.append_array([1.0 - leg, leg * maxf(side, 0.0) + leg * 0.5 * (1.0 - absf(side)),
-					leg * maxf(-side, 0.0) + leg * 0.5 * (1.0 - absf(side)), 0.0])
-	var idx := PackedInt32Array()
-	for r in RINGS - 1:
-		for k in SEG:
-			var i := r * (SEG + 1) + k
-			idx.append_array([i, i + SEG + 1, i + 1, i + 1, i + SEG + 1, i + SEG + 2])
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = v
-	a[Mesh.ARRAY_NORMAL] = n
-	a[Mesh.ARRAY_BONES] = bo
-	a[Mesh.ARRAY_WEIGHTS] = we
-	a[Mesh.ARRAY_INDEX] = idx
-	return a
-
-
-## Projektion: Punkte in die A-Haltung des Bilds drehen (Arme gesenkt), dann Bildkoordinaten vorn/hinten.
-func _monk_project(a: Array, p: MeshInstance3D) -> ArrayMesh:
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
-	var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
-	var per := bones.size() / v.size()
-	var side := {}
-	for i in p.skin.get_bind_count():
-		side[i] = _arm_side(skeleton, skeleton.find_bone(p.skin.get_bind_name(i)))
-	var sh := skeleton.get_bone_global_rest(skeleton.find_bone("upperarm_l")).origin
-	var rot := {1: Transform3D(Basis(Vector3.BACK, -MONK_ARM), Vector3.ZERO), -1: Transform3D(Basis(Vector3.BACK, MONK_ARM), Vector3.ZERO)}
-	for s in [1, -1]:
-		var piv := Vector3(sh.x * s, sh.y, sh.z)
-		rot[s] = Transform3D(Basis.IDENTITY, piv) * rot[s] * Transform3D(Basis.IDENTITY, -piv)
-	var uv := PackedVector2Array()
-	var uv2 := PackedVector2Array()
-	var col := PackedColorArray()
-	for i in v.size():
-		var arm := 0.0
-		var s := 0
-		for j in per:
-			var sd: int = side.get(bones[i * per + j], 0)
-			if sd != 0:
-				arm += w[i * per + j]
-				s = sd
-		var q := v[i]
-		var nq := nrm[i]
-		if s != 0 and arm > 0.0:
-			q = q.lerp(rot[s] * q, arm)
-			nq = nq.lerp(rot[s].basis * nq, arm).normalized()
-		var y := (MONK_FOOT - q.y * MONK_PX) / 1024.0
-		uv.append(Vector2(0.5 + q.x * MONK_PX / 1024.0, y))
-		uv2.append(Vector2(0.5 - q.x * MONK_PX / 1024.0, y))
-		var f := smoothstep(-0.3, 0.3, nq.z)
-		col.append(Color(f, 0, 0))
-	a[Mesh.ARRAY_TEX_UV] = uv
-	a[Mesh.ARRAY_TEX_UV2] = uv2
-	a[Mesh.ARRAY_COLOR] = col
-	for k in [Mesh.ARRAY_TANGENT]:
-		a[k] = null
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return m
 
 
 ## Bewohner: Bauernkleidung, dazu Kopf und Unterarme der Puppe in Hautfarbe (dem Gewand fehlen sie).
@@ -455,6 +321,8 @@ func update(speed: float) -> void:
 	tree.set("parameters/loco/blend_position", minf(speed, 4.0))
 	tree.set("parameters/loco_speed/scale", maxf(speed / 4.0, 1.0))
 	tree.set("parameters/shot/filter_enabled", speed > 0.5)   # beim Laufen schlägt nur der Oberkörper
+	if grip:   # linke Hand nur beim Zuschlagen am Stab (sonst hängt der Arm wie im Modell, die Kutte verzieht sich weniger)
+		grip.influence = move_toward(grip.influence, 1.0 if tree.get("parameters/shot/active") else 0.0, 0.2)
 	# am Tisch isst/trinkt nur der Oberkörper, die Beine bleiben sitzen
 	(tree.tree_root as AnimationNodeBlendTree).get_node("shot").filter_enabled = _work == "Sitting_Idle"
 	if _work == "Sitting_Idle" and speed < 0.3:

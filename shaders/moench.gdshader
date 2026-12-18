@@ -1,4 +1,4 @@
-// Held „Wächter“ (17.12.): Max' Vorder- und Rückansicht werden auf die Figur projiziert (figur.gd _monk):
+// Held „Wächter“: Max' Vorder- und Rückansicht werden auf sein 3D-Modell projiziert (tools/figur/waechter_bauen.gd):
 // UV = Vorderbild, UV2 = Rückbild, COLOR.r = wie sehr die Stelle nach vorn zeigt (in der A-Haltung des Bilds).
 shader_type spatial;
 render_mode cull_disabled;
