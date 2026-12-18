@@ -579,9 +579,10 @@ var momentum_damage := 0.15        # +15 % Schaden je Stufe über 1
 var momentum_haste := 0.1          # −10 % Ausholzeit je Stufe über 1
 var momentum_step := 1.5           # m – Nahkampf setzt so weit nach
 var momentum_stop := 1.4           # m – so nah geht er höchstens an den Gegner heran
+var combo_window := 1.5           # s – 18.12. (Max): Übergänge kommen nur noch per Combo-Knopf, so lange leuchtet er
+var combo_cooldown := 6.0          # s – danach geht so lange kein neues Combo-Fenster auf
 var chain_dash := 6.0              # m – Vorstoß (Fernkampf → Nahkampf) bis zum getroffenen Gegner
 var chain_hop_back := 2.0          # m – Absprung (Nahkampf → Fernkampf)
-var chain_fast := 0.5              # Absprung/Atemzug: Ausholzeit × 0,5
 var chain_bonus := 0.2             # Nachsetzen +20 %; Gesegneter Schuss, Fächer (ohne Geschoss), Doppelsegen +25 %
 var chain_echo := 0.6              # Doppelschuss: 2. Geschoss 60 %; Nachhall: 2. Welle (0,5)
 var chain_pull := 6.0              # m – Sog: so weit werden Gegner herangezogen
@@ -1038,6 +1039,7 @@ func _setup_input() -> void:
 	_bind("interact", [KEY_E])        # Bauen / Verbessern / Fackel
 	_bind("interact2", [KEY_F])       # Turm besteigen / Schnellreise
 	_bind("auto_attack", [KEY_V])     # Leiste: Normal → Dauer → Aus (17. Chat)
+	_bind("combo", [KEY_X])           # Combo auslösen (18.12., Max)
 	_bind("ultimate", [KEY_U])        # Ultimate „Morgengrauen“ (20. Chat)
 	_bind("gather", [KEY_C])          # Sammeln an/aus (17. Chat: nicht mehr automatisch)
 	_bind("gate_upgrade", [KEY_T])    # Tor verstärken (vorher auch F – lag mit der Schnellreise auf einem Platz)
