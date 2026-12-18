@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Boss-Auftritt, Heilen, Knöpfe saftig (18.12.)** (Max, drei Reels; düster, kein Einfrieren).
+- Boss (`boss._intro`, `hud.boss_intro`): beim ersten Herankommen dunkler Rand, schwarzes Band mit Name + Rang
+  (RANKS, z. B. „First Lord of Night“), Stampfen + Druckwelle + Brüllen, ~3,3 s. Lebensleisten (`hud._smooth_frac`):
+  Boss füllt sich beim Auftritt, Schaden hinterlässt hellen Rest (0,35 s, dann 0,7/s).
+- Heilen (`ImpactFx.heal_glow`, `hud._heal_step`): goldene Funken + schwacher Lichtschein ab 8 Heilung, „+N“ zählt
+  links der Heldenleiste hoch, Leiste füllt weich.
+- Knöpfe (`UiStyle._juice`): Hover 1,03, Drücken 0,95 + dunkler, Loslassen Glutblitz (additiv) + 16 Funken.
+
 **Beute, Erscheinen, Abbauen saftig (18.12.)** (Max, drei Videos „Make … juicy“; düster, nicht comichaft).
 - Beute (`loot_drop.gd`, `shaders/loot_beam.gdshader`): Boss-Fund fliegt im Bogen heraus, schwebt und dreht sich,
   Lichtsäule (Rune mittel silbern, selten blutrot, Talisman gold), Glutfunken; Held ≤ 2,6 m oder nach 20 s → fliegt zu
