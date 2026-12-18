@@ -363,7 +363,7 @@ var _curse_order: Array = []       # Flüche in zufälliger Reihenfolge: Glut-Gr
 
 
 func _new_run() -> void:
-	var e: Dictionary = save_game.erbe()
+	var e := _erbe()
 	var open: Array = (OPEN + Array(e.get("open", []))).filter(func(id): return Run.ORIGINS.has(id))
 	open.shuffle()
 	_offer = open.slice(0, 3)
@@ -376,7 +376,7 @@ func _new_run() -> void:
 
 func _run_screen() -> void:
 	_clear()
-	var e: Dictionary = save_game.erbe()
+	var e := _erbe()
 	var ash := int(e.get("asche", 0))
 	_box.add_child(UiStyle.label("New Run", 52, Color(1, 0.7, 0.35)))
 	_box.add_child(UiStyle.label("Legacy: %d ash · %d runs · best: %d nights" % [ash, int(e.get("runs", 0)),
@@ -436,7 +436,7 @@ func _run_screen() -> void:
 ## Legacy (17.12.): Erbe ansehen und mit Erbe-Asche Herkünfte und Lagen freischalten (vorher in „New Run“).
 func _legacy_screen() -> void:
 	_clear()
-	var e: Dictionary = save_game.erbe()
+	var e := _erbe()
 	var ash := int(e.get("asche", 0))
 	_box.add_child(UiStyle.label("Legacy", 52, Color(1, 0.7, 0.35)))
 	_box.add_child(UiStyle.label("%d ash · %d runs · best: %d nights" % [ash, int(e.get("runs", 0)), int(e.get("best", 0))],
@@ -464,16 +464,31 @@ func _locked(defs: Dictionary, open: Array, ash: int) -> void:
 				[o["name"], o["price"], o["text"]]), Color(0.55, 0.85, 0.55) if have else Color(0.75, 0.7, 0.6), 19, Vector2(0, 74))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.disabled = not have and ash < int(o["price"])
-		if have:
-			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.pressed.connect(func(): _unlock(id, defs))
+		if not have:   # Freigeschaltete nicht noch einmal kaufen (pass_touch macht alle Knöpfe wieder antippbar)
+			b.pressed.connect(func(): _unlock(id, defs))
 		_box.add_child(b)
 
 
-func _unlock(id: String, defs: Dictionary) -> void:
+## Erbe laden; doppelt Freigeschaltetes (18.12., Max: „Monk“ stand zweimal zur Wahl) einmal streichen und erstatten.
+func _erbe() -> Dictionary:
 	var e: Dictionary = save_game.erbe()
+	var seen: Array = []
+	for id in e.get("open", []):
+		if seen.has(id):
+			var defs: Dictionary = Run.ORIGINS if Run.ORIGINS.has(id) else Run.LAGEN
+			e["asche"] = int(e.get("asche", 0)) + int(defs.get(id, {}).get("price", 0))
+		else:
+			seen.append(id)
+	if seen.size() != Array(e.get("open", [])).size():
+		e["open"] = seen
+		save_game.erbe_write(e)
+	return e
+
+
+func _unlock(id: String, defs: Dictionary) -> void:
+	var e := _erbe()
 	var price := int(defs[id]["price"])
-	if int(e.get("asche", 0)) < price:
+	if int(e.get("asche", 0)) < price or Array(e.get("open", [])).has(id):
 		return
 	e["asche"] = int(e["asche"]) - price
 	e["open"] = Array(e.get("open", [])) + [id]
