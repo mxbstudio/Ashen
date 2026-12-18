@@ -1099,7 +1099,7 @@ func support(id: String, mods: Array, mult := 1.0, tr := "") -> void:
 		if not is_instance_valid(player) or not player.is_alive():
 			return
 		var k: float = strength * (0.6 if r > 0 and _br("echo", "a") else 1.0)
-		Sfx.play("shimmer" if id in ["lay", "ward", "laststand", "torchbearer"] else "pickup", 0.0 if id != "rally" else -6.0)   # 25. Chat
+		Sfx.play("shimmer" if id in ["lay", "ward", "laststand", "torchbearer", "dome"] else "pickup", 0.0 if id != "rally" else -6.0)   # 25. Chat
 		_ally_mult = 1.5 if tr == "FS" else (2.0 if tr == "RS" else 1.0)   # Weitruf, Segenskreis
 		match id:
 			"rally": _rally(k)
@@ -1107,6 +1107,7 @@ func support(id: String, mods: Array, mult := 1.0, tr := "") -> void:
 			"ward": _ward(k)
 			"torchbearer": _torchbearer(k)
 			"laststand": _laststand(k)
+			"dome": _dome(k)
 		_ally_mult = 1.0
 
 
@@ -1179,6 +1180,14 @@ func _ward(k: float) -> void:
 
 
 ## Kurzer leuchtender Ring um den Held (Weckruf).
+func _dome(k: float) -> void:
+	var lv := _lvl("dome") - 1
+	var wide := _br("dome", "b")
+	var amount := (Config.dome_amount + Config.dome_per_level * lv) * k * (0.7 if wide else 1.0)
+	player.light_dome(amount, Config.dome_time + lv, (Config.dome_radius + Config.dome_radius_per_level * lv) * (1.5 if wide else 1.0), _br("dome", "a"))
+	Lights.cold_flash(player.global_position, 3.0, Color(1.0, 1.0, 0.95), 1.2)
+
+
 func _pulse(radius: float, col: Color) -> void:
 	var mi := MeshInstance3D.new()
 	var tm := TorusMesh.new()

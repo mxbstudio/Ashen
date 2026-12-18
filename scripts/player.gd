@@ -362,7 +362,12 @@ func ally_shield(amount: float, t: float, thorns: float) -> void:
 	_shield_until = Time.get_ticks_msec() / 1000.0 + t
 	_shield_thorns = thorns
 	_shield_max = _shield
-	ShieldDome.on(self, Config.dome_radius)
+
+
+## Lichtkuppel (18.12., Max): Schild + weiße Halbkugel um den Helden (shield_dome.gd).
+func light_dome(amount: float, t: float, radius: float, reflect: bool) -> void:
+	ally_shield(amount, t, 0.0)
+	ShieldDome.on(self, radius, reflect)
 
 
 func shield_left() -> float:

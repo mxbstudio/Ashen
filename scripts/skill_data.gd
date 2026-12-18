@@ -82,6 +82,8 @@ const DEFS := {
 			"desc": "Aura: when an enemy dies near you, a bell tolls – shockwave around it (can chain)"},
 	"torchbearer": {"name": "Torchbearer", "short": "Torch", "type": SUPPORT, "elem": "Light",
 			"desc": "Your lantern circle grows for 8 s (real light). Allies inside take less damage"},
+	"dome": {"name": "Dome of Light", "short": "Dome", "type": SUPPORT, "elem": "Light",
+			"desc": "A white dome of light around you for 6 s: absorbs damage, enemy shots shatter on it, enemies are pushed out"},
 	"laststand": {"name": "Last Stand", "short": "L. Stand", "type": SUPPORT, "elem": "Light",
 			"desc": "For 12 s: when a nearby ally drops below 20 % health, they are invulnerable for 2 s (once per ally)"},
 }
@@ -152,6 +154,8 @@ const BRANCHES := {
 			"b": ["Rest of the Dead", "Each wave lowers madness by 2"]},
 	"torchbearer": {"a": ["Ember Herald", "Relights extinguished torches nearby"],
 			"b": ["Burning Circle", "Enemies in the circle burn"]},
+	"dome": {"a": ["Mirror Dome", "Shattered shots strike back at their thrower"],
+			"b": ["Wide Dome", "Radius +50 %, absorbs 30 % less"]},
 	"laststand": {"a": ["Own Wall", "Also applies to you"],
 			"b": ["Rebirth", "Plus a full heal, wind-up twice as long"]},
 }
@@ -287,6 +291,7 @@ static func cast_time(id: String) -> float:
 		"bind": return Config.cast_bind
 		"torchbearer": return Config.cast_torchbearer
 		"laststand": return Config.cast_laststand
+		"dome": return Config.cast_dome
 	if is_modifier(id):
 		return Config.cast_modifier
 	return 0.0
@@ -344,6 +349,7 @@ static func upgrade_text(id: String) -> String:
 		"knell": return "wave +30 % damage"
 		"torchbearer": return "+2 s, larger circle"
 		"laststand": return "+3 s watch time"
+		"dome": return "+%d shield, +1 s, larger dome" % int(Config.dome_per_level)
 	return ""
 
 

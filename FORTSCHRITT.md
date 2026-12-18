@@ -1,11 +1,13 @@
 # Aschen – Fortschritt
 
-**Schild-Kuppel (18.12.)** (Max: „knallweiße, leuchtende Halbkugel wie eine Kuppel um den Helden“, als Schild).
-`scripts/shield_dome.gd` + `shaders/shield_dome.gdshader`: solange ein Schild hält (Schutzwall „Bulwark“, Ketten-Übergang
-Schildwelle), steht um den Träger eine additive weiße Halbkugel (Fresnel-Rand, Mitte durchscheinend, aufsteigende
-Lichtschlieren, heller Saum + Lichtfleck am Boden), wächst mit Überschwingen auf, blitzt bei abgefangenen Treffern,
-wird mit dem Rest des Schilds blasser, blitzt beim Brechen und verlischt. `Config.dome_radius` 1,5 m, Bewohner ×0,75.
-Träger brauchen `shield_left()`/`shield_max()` (Held, Bewohner). Offen: eigener Skill oder bleibt es beim Schutzwall?
+**Lichtkuppel (18.12.)** (Max: „knallweiße, leuchtende Halbkugel um den Helden“, als eigener Skill). Neuer Segen
+`dome` „Dome of Light“: `Config.dome_time` 6 s (+1 s/Stufe) Schild `dome_amount` 25 (+8/Stufe), Halbmesser
+`dome_radius` 2 m (Max: mindestens so hoch wie der Held) + `dome_radius_per_level` 0,35 m (Stufe 5 = 3,4 m). Gegner, die
+hineinkommen, prallen ab (`dome_push`, je Gegner 1× pro s), Schleuder-Geschosse zerschellen am Rand. Abzweigungen:
+Mirror Dome (Geschosse treffen den Werfer), Wide Dome (Radius +50 %, Schild −30 %). Bild: `shield_dome.gd` +
+`shaders/shield_dome.gdshader` (additiv, Fresnel-Rand, Lichtschlieren, Bodensaum; Halbkugel-Deckel verworfen), blitzt
+bei Treffern, blasser mit dem Schild-Rest, grell beim Brechen. Schutzwall bleibt ohne Kuppel (Max). Lücke: kein eigenes
+Skill-Zeichen (Midjourney-Bild fehlt), Schleuderer zielen nie auf den Helden, nur auf Bewohner in der Kuppel.
 
 **Holzaltar (18.12.)** (Max: „kleiner Holzaltar, bei dem man beten kann und so Wahn reduzieren“). Gebäude „Wooden Altar“
 (`altar`, Baumenü „Basic Supply“, von Anfang an): 6 Holz, Ausbau + `Config.cost_altar_boards` Bretter (Stufe 3 wie immer

@@ -527,7 +527,6 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		_shield -= a
 		amount -= a
 		_update_hp_bar()
-		ShieldDome.hit(self)
 		if _shield_thorns > 0.0 and _from != null and is_instance_valid(_from) and _from.is_in_group("enemies"):
 			_from.take_damage(a * _shield_thorns, self)
 		if amount <= 0.0:
@@ -1620,7 +1619,6 @@ var _rally_spd := 0.0
 var _shield := 0.0
 var _shield_t := 0.0
 var _shield_thorns := 0.0
-var _shield_max := 0.0
 
 
 func ally_rally(dmg: float, haste: float, spd: float, t: float) -> void:
@@ -1660,18 +1658,8 @@ func ally_shield(amount: float, t: float, thorns: float) -> void:
 	_shield = maxf(_shield, amount)
 	_shield_t = t
 	_shield_thorns = thorns
-	_shield_max = _shield
 	_update_hp_bar()
 	_number("Shield", Color(0.55, 0.8, 1.0))
-	ShieldDome.on(self, Config.dome_radius * 0.75)
-
-
-func shield_left() -> float:
-	return _shield
-
-
-func shield_max() -> float:
-	return _shield_max
 
 
 func _ally_step(delta: float) -> void:
