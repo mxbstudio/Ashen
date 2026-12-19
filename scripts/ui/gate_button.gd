@@ -1,6 +1,6 @@
 ## Knopf „Tor verstärken“ (Etappe 10): erscheint, wenn der Held innen am Tor steht.
 ## Legt eine Baustelle neben dem Tor an – die Träger bringen das Material, die Bauleute verstärken das Tor.
-## Stufen: Holztor → Bohlentor → beschlagenes Tor → Eisentor (siehe fortress.GATE_COSTS).
+## Stufen: Holztor → Bohlentor → beschlagenes Tor (Feuerpfeile) → Eisentor → Torhaus (zweiter Steg), siehe fortress.GATE_COSTS.
 extends Button
 
 @export var player: Node3D
@@ -42,7 +42,7 @@ func _process(_delta: float) -> void:
 	if player.is_alive() and not get_tree().paused and not siege.active:
 		var p: Vector3 = player.global_position
 		if absf(p.x) < 3.5 and p.z > -11.5 and p.z < -7.0 and fortress.gatework_site() == null \
-				and fortress.gate_level() < 4:
+				and fortress.gate_level() < fortress.gate_node().MAX_LEVEL:
 			show = true
 			var to: int = fortress.gate_level() + 1
 			var why: String = fortress.gate_upgrade_blocker()
@@ -50,7 +50,7 @@ func _process(_delta: float) -> void:
 			if why != "":
 				text = why
 			else:
-				text = "Reinforce gate: %s (%s)" % [g.level_name(to), fortress.BuildingScript.cost_text(fortress.GATE_COSTS[to])] \
+				text = "Reinforce gate: %s – %s (%s)" % [g.level_name(to), fortress.GATE_GAIN[to], fortress.BuildingScript.cost_text(fortress.GATE_COSTS[to])] \
 						+ UiStyle.key_hint("T")
 			if disabled != (why != ""):
 				disabled = why != ""

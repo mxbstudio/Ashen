@@ -5,14 +5,41 @@
 ## ein paar Worte. Die Karte (ui/request_card.gd) hält das Spiel nicht an. Keine Belohnung für den Held (Max): erfüllte
 ## Bitten heben Stimmung und Treue des Bewohners, abgelehnte oder vergessene senken sie ein wenig. Versprechen sind nicht
 ## im Spielstand.
+## Wahn (19.12., Max: „je wahnsinniger, desto paranoider lesen sich die Bitten“): ab Wahnstufe 1 hört der Hüter die Bitten
+## durch seinen Wahn – andere Gespräche (TALK nach Stufe), eine flüsternde innere Stimme unter jeder Bitte (VOICE), und ab
+## Stufe 2 kommen Verdächtigungen gegen andere Bewohner, die es so nie gab (_suspicion). Wer verdächtigt und beobachtet
+## wird, verliert Stimmung und Treue; wer dem Wahn widerspricht, gewinnt Treue.
 extends Node
 
-const TALK := [
+## Gespräche je Wahnstufe (0 klar … 3 verloren). Antworten: warm, grimmig, kalt.
+const TALK := [[
 	["Keeper... will the dark ever end?", ["It will.", "Not while I live.", "Back to work."]],
 	["I heard the dead whisper last night. Tell me it was a dream.", ["Only a dream.", "Keep your lantern lit.", "Back to work."]],
 	["My hands still shake since the last siege.", ["You stood your ground.", "So do mine.", "Then work until they stop."]],
 	["The children ask what lies beyond the wall. What do I tell them?", ["Fields, once.", "Nothing that loves them.", "Tell them to sleep."]],
-]
+], [
+	["You came back from the dark with ash in your eyes, Keeper. Are you well?", ["I am.", "Well enough.", "Mind your work."]],
+	["Some say you talk to the walls at night. I don't believe them.", ["Good.", "The walls listen.", "Who says it?"]],
+	["Why do you keep looking behind me, Keeper?", ["Habit.", "Old wounds.", "Keep walking."]],
+], [
+	["We counted the dead twice. The number was different each time.", ["Count again.", "The dark takes its tithe.", "Stop counting."]],
+	["Your lantern burned blue last night. What did you see in it?", ["Nothing.", "Things that wait.", "That is not your concern."]],
+	["They lock their doors when you pass now. I keep mine open, Keeper.", ["Thank you.", "Keep it open.", "Lock it."]],
+], [
+	["Keeper, why are you holding your blade like that?", ["I'm sorry.", "Stand still.", "Go."]],
+	["You called me by a dead man's name.", ["Forgive me.", "Maybe you are him.", "Leave me."]],
+	["Please... we are still your people. Aren't we?", ["Always.", "I don't know anymore.", "Prove it."]],
+]]
+## Innere Stimme unter jeder Bitte, ab Wahnstufe 1 (nach Stufe).
+const VOICE := [[], [
+	"(Why won't they look at you?)", "(They were whispering before you came.)", "(Count the faces. One is missing.)",
+], [
+	"(They want you weak. Don't drink anything they give you.)", "(Listen to the pause before they speak.)",
+	"(It smiles with someone else's mouth.)",
+], [
+	"(They are already dead. They just don't know it.)", "(The wall is hollow. They hide things in it.)",
+	"(Cut the lie out of them.)",
+]]
 
 var asker: Node3D = null
 var plea := {}                     # {key, text, thought, answers: [[Text, Wirkung]]}
@@ -21,8 +48,7 @@ var promises: Array = []           # {who, kind "house"/"errand", good, left, un
 var _cool := 90.0                  # s bis zur nächsten Bitte
 var _t := 0.0
 var _asked := {}                   # key -> Tag (dieselbe Bitte nicht gleich wieder)
-var _focus_back := {}              # Vorrang aus einer Warnung: Fokus -> alter Wert (am nächsten Morgen zurück)
-var _focus_day := -1
+var _rush_day := -1                # an diesem Tag wurde Eile ausgerufen (fortress.rush, gilt bis zum nächsten Morgen)
 var _rng := RandomNumberGenerator.new()
 
 
@@ -36,11 +62,9 @@ func _fort() -> Node3D:
 
 func step(dt: float) -> void:
 	var f := _fort()
-	if _focus_day >= 0 and f.day > _focus_day:
-		for k in _focus_back:
-			f.set_focus(k, _focus_back[k])
-		_focus_back.clear()
-		_focus_day = -1
+	if _rush_day >= 0 and f.day > _rush_day:
+		f.rush = ""
+		_rush_day = -1
 	_check_promises()
 	if asker != null:
 		_t += dt
@@ -105,10 +129,10 @@ func _pick() -> Dictionary:
 	if wise[0].wits >= 3:
 		if f.wood_seconds_left() < Config.day_length - f.day_time + Config.duty_fire_margin:
 			opts.append([0.85, wise[0], "warn_wood", "The fire won't last the night, Keeper. Let wood come first today.",
-					"Someone has to tell the Keeper about the fire.", [["Wood first", "focus:holz"], ["We'll manage", "no"]]])
+					"Someone has to tell the Keeper about the fire.", [["Wood first", "rush:holz"], ["We'll manage", "no"]]])
 		elif f.food_days() < Config.duty_food_days * 0.75:
 			opts.append([0.8, wise[0], "warn_food", "The stores are nearly empty. Let food come first today, Keeper.",
-					"Someone has to tell the Keeper about the stores.", [["Food first", "focus:nahrung"], ["We'll manage", "no"]]])
+					"Someone has to tell the Keeper about the stores.", [["Food first", "rush:nahrung"], ["We'll manage", "no"]]])
 	for r in near:
 		if r.grief > 0.0 and r.mourns != "":
 			opts.append([0.6, r, "grief:" + r.res_name, "Say a word for %s, Keeper. No one else will." % r.mourns,
@@ -118,6 +142,11 @@ func _pick() -> Dictionary:
 					"We need a roof of our own.", [["I'll see to it", "promise_house"], ["Not now", "no"]]])
 		else:
 			opts.append([0.2 + 0.08 * (3 - r.wits), r, "talk:" + r.res_name, "", "I want to ask the Keeper something.", []])
+	var stage: int = _hero().madness.stage()
+	if stage >= 2 and near.size() >= 1 and f.residents.size() >= 3:
+		var s2 := _suspicion(near[_rng.randi() % near.size()], stage)
+		if not s2.is_empty():
+			opts.append(s2)
 	var need := _errand_need()
 	if not need.is_empty() and not promises.any(func(x): return x["kind"] == "errand"):
 		var r2: Node3D = near[_rng.randi() % near.size()]
@@ -131,10 +160,31 @@ func _pick() -> Dictionary:
 			top = v
 			best = {"who": o[1], "key": o[2], "text": o[3], "thought": o[4], "answers": o[5]}
 	if best.get("key", "").begins_with("talk:"):
-		var t: Array = TALK[_rng.randi() % TALK.size()]
+		var set: Array = TALK[stage]
+		var t: Array = set[_rng.randi() % set.size()]
 		best["text"] = t[0]
 		best["answers"] = [[t[1][0], "talk_warm"], [t[1][1], "talk_grim"], [t[1][2], "talk_cold"]]
+	if not best.is_empty() and stage >= 1:
+		best["voice"] = VOICE[stage][_rng.randi() % VOICE[stage].size()]
 	return best
+
+
+## Wahnstufe 2+: ein Bewohner „verdächtigt“ einen anderen – so hört es zumindest der Hüter.
+func _suspicion(r: Node3D, stage: int) -> Array:
+	var others: Array = _fort().residents.filter(func(o): return o != r and not o.is_child() and o.is_alive())
+	if others.is_empty():
+		return []
+	var o: Node3D = others[_rng.randi() % others.size()]
+	var lines := ["I saw %s at the gate after dark. Talking to something on the other side.",
+			"%s hoards bread under the floor. I've seen it.",
+			"%s's shadow moves before %s does, Keeper. Watch it."] if stage == 2 else [
+			"%s isn't %s anymore. Something wears the face. You see it too.",
+			"%s opened the gate last siege. I know it. You know it.",
+			"Every night %s whispers your name into the well."]
+	var line: String = lines[_rng.randi() % lines.size()]
+	var txt: String = line % [o.res_name, o.res_name] if line.count("%s") == 2 else line % o.res_name
+	return [0.35 + 0.15 * (stage - 2), r, "suspect:" + o.res_name, txt, "The Keeper must know. Everyone must know.",
+			[["Watch them", "suspect_watch:" + o.res_name], ["You're imagining it", "suspect_doubt"], ["Not now", "no"]]]
 
 
 ## Kann r gerade zum Held gehen (erwachsen, im Dorf, frei oder bei der Arbeit, nicht beim Essen/Schlafen/Tragen)?
@@ -179,7 +229,10 @@ func request() -> Dictionary:
 	var ans := []
 	for a in plea["answers"]:
 		ans.append([a[0], answer.bind(a[1])])
-	return {"key": plea["key"], "who": who, "text": "\"%s\"" % plea["text"], "answers": ans}
+	var text := "\"%s\"" % plea["text"]
+	if plea.has("voice"):
+		text += "\n" + str(plea["voice"])   # 19.12.: der Wahn flüstert mit
+	return {"key": plea["key"], "who": who, "text": text, "answers": ans}
 
 
 func answer(what: String) -> void:
@@ -209,15 +262,24 @@ func answer(what: String) -> void:
 			r.keeper_bond(-3.0, -2.0)
 		"no":
 			r.keeper_bond(-1.0, -1.0)
+		"suspect_doubt":
+			r.keeper_bond(1.0, 2.0)
+			r.thought = "The Keeper said I imagined it. Did I?"
 		_:
-			if what.begins_with("focus:"):
-				var k := what.substr(6)
-				if not _focus_back.has(k):
-					_focus_back[k] = f.focus[k]
-				f.set_focus(k, 1.0)
-				_focus_day = f.day
+			if what.begins_with("rush:"):
+				var k := what.substr(5)
+				f.rush = k
+				_rush_day = f.day
 				r.keeper_bond(2.0, 3.0)
 				f.message.emit("%s: \"%s comes first today.\"" % [r.res_name, "Wood" if k == "holz" else "Food"])
+			elif what.begins_with("suspect_watch:"):
+				var name := what.substr(14)
+				for o in f.residents:
+					if o.res_name == name:
+						o.keeper_bond(-Config.plea_mood * 2.0, -Config.plea_loyalty * 2.0)
+						o.thought = "They watch me now. On the Keeper's word."
+				r.keeper_bond(1.0, 1.0)
+				f.message.emit("%s is watched from now on." % name)
 			elif what.begins_with("errand:"):
 				var p := what.split(":")
 				promises.append({"who": r, "kind": "errand", "good": p[1], "left": int(p[2]), "until": f.day + 2})

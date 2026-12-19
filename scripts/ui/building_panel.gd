@@ -129,14 +129,13 @@ func _rebuild() -> void:
 		"house": _dwellers()
 		"cemetery": _graves()
 		"school": _school()
-		"church": _relics()
-		"altar": _pray()
+		"altar":
+			_pray()
+			_relics()
 		"farm": _fertilize()
 		"storehouse": _store()
 	if b.kind == "stall" and b.built:
 		_choose_stall()
-	if b.kind == "herbgarden":
-		_to_orchard()
 	if b.is_stall():
 		_animals()
 	_cart()
@@ -293,8 +292,6 @@ func _workshop() -> void:
 					int(fortress.amount(g)), fortress.watch_worn(g), GearData.watch_cost_text(g)], str(n), n > 0, n < 20,
 					func(s): fortress.order_watch(g, s))
 		var auto := []
-		if fortress.lanterns_wanted() > 0:
-			auto.append("%d lanterns for torches" % fortress.lanterns_wanted())
 		if fortress.spears_wanted() > 0:
 			auto.append("%d spears for the guards" % fortress.spears_wanted())
 		if not auto.is_empty():
@@ -349,19 +346,6 @@ func _choose_stall() -> void:
 	_box.add_child(_text("The choice is permanent (to change: tear down and rebuild).", 18, Color(1, 1, 1, 0.55)))
 
 
-## 16.12. (Max): Der Kräutergarten lässt sich zum Obstgarten umbauen (Stufe und Arbeiter bleiben).
-func _to_orchard() -> void:
-	_box.add_child(_section("Convert"))
-	var why: String = fortress.convert_blocker("orchard", b.level)
-	var btn := UiStyle.button("Convert to Orchard (%s)\n%s" % [Building.cost_text(fortress.convert_cost("orchard", b.level)),
-			why if why != "" else "Fruit instead of healing herbs, level %d stays" % b.level], Color(0.85, 0.75, 0.5), 19, Vector2(0, 80))
-	btn.disabled = why != ""
-	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	btn.pressed.connect(func(): fortress.herb_to_orchard(b); _rebuild())
-	_box.add_child(btn)
-	_box.add_child(_text("Permanent. For healing herbs, build a new Herb Garden.", 18, Color(1, 1, 1, 0.55)))
-
-
 func _animals() -> void:
 	var parts := []
 	for sp in b.animals:
@@ -406,7 +390,7 @@ func _pray() -> void:
 	_box.add_child(btn)
 
 
-## Kloster: Reliquien (59. Chat).
+## Altar: Reliquien (59. Chat; 19.12. vom Kloster hierher).
 func _relics() -> void:
 	var r: Node3D = fortress.relics
 	_box.add_child(_section("Relics %d of %d" % [r.kept, r.SPOTS.size()]))

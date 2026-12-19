@@ -57,13 +57,13 @@ const BOONS := {
 		"config": {"madness_fire_recover": 1.5}},
 	"healed": {"ref": 40.0, "name": "Mercy", "text": "all your healing +25 %", "heal": 0.25},
 	"saved": {"ref": 2.0, "name": "The Saved Follow", "text": "3 more people come with the main troop", "people": 3},
-	"gathered": {"ref": 8.0, "name": "Laden Hands", "text": "start with 25 wood and 15 stone",
+	"gathered": {"ref": 8.0, "name": "Laden Hands", "text": "25 wood and 15 stone at once",
 		"goods": {"holz": 25, "stein": 15}},
 	"built": {"ref": 1.0, "name": "Builder's Hands", "text": "construction 20 % faster", "config": {"build_seconds": 0.8}},
 }
 const BURDENS := {
-	"mad_gain": {"ref": 20.0, "name": "Haunted", "text": "you start with 30 madness", "madness": 30.0},
-	"dead": {"ref": 0.3, "name": "Mourning", "text": "mood −10 at the start", "mood": -10.0},
+	"mad_gain": {"ref": 20.0, "name": "Haunted", "text": "30 madness at once", "madness": 30.0},
+	"dead": {"ref": 0.3, "name": "Mourning", "text": "mood −10 at once", "mood": -10.0},
 	"gate": {"ref": 0.15, "name": "The Gate Remembers", "text": "the gate has 20 % less health",
 		"config": {"gate_health": 0.8, "gate_health_2": 0.8, "gate_health_3": 0.8, "gate_health_4": 0.8}},
 	"hurt": {"ref": 120.0, "name": "Old Wound", "text": "%s deal 25 %% more damage to you", "foe_dmg": 0.25},
@@ -84,6 +84,7 @@ static var glut := 0
 static var curses: Array = []
 static var stats := {}              # Messwerte dieses Laufs (Ahnengruft)
 static var mask := {}               # getragene Totenmaske ({} = keine)
+static var offered := {}            # 19.12. (Max): Maske, die vor dem Tor liegt, bis der Held sie aufhebt
 static var nemesis := {}            # Maske, die der Erzfeind in diesem Lauf trägt ({} = keiner)
 
 
@@ -91,7 +92,8 @@ static var nemesis := {}            # Maske, die der Erzfeind in diesem Lauf tr�
 static func begin(o: String, l: String, g: int, c: Array, m := {}, foe := {}) -> void:
 	origin = o
 	stats = {}
-	mask = m
+	mask = {}
+	offered = m
 	nemesis = foe
 	lage = l
 	world_seed = randi() % 100000 + 1
@@ -105,14 +107,17 @@ static func _mods() -> Array:
 	var mods: Array = [ORIGINS.get(origin, {}), LAGEN.get(lage, {}) if origin != "" else {}]
 	for id in curses:
 		mods.append(CURSES.get(id, {}))
-	if not mask.is_empty():
-		mods.append(BOONS.get(mask.get("boon", ""), {}))
-		mods.append(BURDENS.get(mask.get("burden", ""), {}))
-	return mods
+	return mods + _mask_mods()
 
 
-static func apply_config() -> void:
-	for m in _mods():
+static func _mask_mods() -> Array:
+	if mask.is_empty():
+		return []
+	return [BOONS.get(mask.get("boon", ""), {}), BURDENS.get(mask.get("burden", ""), {})]
+
+
+static func apply_config(mods := _mods()) -> void:
+	for m in mods:
 		for k in m.get("config", {}):
 			Config.set(k, Config.get(k) * m["config"][k])
 		for k in m.get("set", {}):
@@ -130,12 +135,53 @@ static func apply_start(fortress: Node, player: Node) -> void:
 			fortress.add_good(g, float(m["goods"][g]))
 	for k in o.get("unlock", []):
 		fortress.unlocked[k] = true
-	for m in _mods():
+	_apply_hero(_mods(), fortress, player)
+	player.health = player.max_hp()
+	place_mask(fortress)
+
+
+static func _apply_hero(mods: Array, fortress: Node, player: Node) -> void:
+	for m in mods:
 		for r in fortress.residents:
 			r.mood = clampf(r.mood + m.get("mood", 0.0), 0.0, 100.0)
 		player.bonus_hp += m.get("hp", 0.0)
 		player.madness.add(m.get("madness", 0.0))
-	player.health = player.max_hp()
+
+
+## Die angebotene Totenmaske liegt vor dem Tor (draußen). Aufheben = tragen: Segen und Last wirken ab dann.
+static func place_mask(fortress: Node) -> void:
+	if offered.is_empty():
+		return
+	var gate: Node3D = fortress.get_tree().get_first_node_in_group("gate")
+	var at: Vector3 = (gate.global_position if gate else Vector3(0, 0, -9.5)) + Vector3(1.6, 0, -3.5)
+	at.y = 0.0
+	await fortress.get_tree().process_frame   # beim Start baut die Szene noch ihre Kinder auf
+	LootDrop.place(fortress.get_parent(), at, Color(0.85, 0.8, 0.7), "%s's Death Mask" % mask_title(offered), "mask",
+			mask_text(offered), func() -> String: return wear(fortress))
+
+
+static func wear(fortress: Node) -> String:
+	mask = offered
+	offered = {}
+	var mods := _mask_mods()
+	apply_config(mods)
+	var player: Node = fortress.get_tree().get_first_node_in_group("player")
+	for m in mods:
+		for g in m.get("goods", {}):
+			fortress.add_good(g, float(m["goods"][g]))
+		if fortress.troops_arrived >= 2:   # der Haupttrupp ist schon da: die Geretteten kommen gleich
+			for k in int(m.get("people", 0)):
+				fortress._add_resident(Vector3(-1.5 + k, 0, -9.0), fortress.new_identity())
+	if player:
+		_apply_hero(mods, fortress, player)
+	# aus der Gruft nehmen (nach einem Sieg kehrt sie zurück, siehe save_game.credit_run)
+	var save := fortress.get_tree().get_first_node_in_group("save")
+	if save:
+		var e: Dictionary = save.erbe()
+		e["crypt"] = Array(e.get("crypt", [])).filter(func(c): return c.get("id") != mask.get("id"))
+		save.erbe_write(e)
+	fortress.get_tree().call_group("hud", "toast", mask_text(mask).replace("\n", "  ·  "), 7.0)
+	return BOONS.get(mask.get("boon", ""), {}).get("name", "")
 
 
 ## Für die Trupps (fortress._troop_arrives): Leute, Waren, Tiere je nach Herkunft.
@@ -162,7 +208,7 @@ static func erbe_factor() -> float:
 
 static func save_data() -> Dictionary:
 	return {"origin": origin, "lage": lage, "seed": world_seed, "glut": glut, "curses": curses, "stats": stats,
-			"mask": mask, "nemesis": nemesis}
+			"mask": mask, "offered": offered, "nemesis": nemesis}
 
 
 static func load_data(d: Dictionary) -> void:
@@ -173,6 +219,7 @@ static func load_data(d: Dictionary) -> void:
 	curses = Array(d.get("curses", []))
 	stats = d.get("stats", {})
 	mask = d.get("mask", {})
+	offered = d.get("offered", {})
 	nemesis = d.get("nemesis", {})
 	apply_config()
 

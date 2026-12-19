@@ -18,14 +18,12 @@ const BEARER_SCRIPTS := {"crawler": Crawler, "lighteater": LightEater, "lost": L
 @export var enabled := true
 
 var _timer := 1.0
-var _raid_timer := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	add_to_group("spawner")
 	_rng.randomize()
-	_raid_timer = Config.torch_raid_interval
 
 
 func alive_count() -> int:
@@ -35,7 +33,6 @@ func alive_count() -> int:
 func _process(delta: float) -> void:
 	if not enabled or player == null:
 		return
-	_raid_step(delta)
 	_timer -= delta
 	if _timer > 0.0:
 		return
@@ -144,43 +141,6 @@ func _find_spawn_point() -> Vector3:
 			continue   # nicht in der Boss-Arena
 		return p
 	return Vector3.INF
-
-
-## Raubzug: ein Lichtfresser fliegt zu einer zufälligen brennenden Fackel.
-func _raid_step(delta: float) -> void:
-	if Lights.night < 0.5:
-		return   # 33. Chat: am Tag keine Raubzüge
-	_raid_timer -= delta * Config.raid_speed_night
-	if _raid_timer > 0.0:
-		return
-	_raid_timer = Config.torch_raid_interval
-	if alive_count() >= Config.max_enemies:
-		return
-	var lit := []
-	for t in get_tree().get_nodes_in_group("torches") + get_tree().get_nodes_in_group("fire_pits") \
-			+ get_tree().get_nodes_in_group("outpost_torches"):
-		if t.is_burning():
-			lit.append(t)
-	if lit.is_empty():
-		return
-	var torch: Node3D = lit[_rng.randi() % lit.size()]
-	# Startpunkt: im Dunkeln, ein Stück von der Fackel entfernt, nicht direkt beim Hüter
-	for attempt in 20:
-		var a := _rng.randf() * TAU
-		var p := torch.global_position + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(16.0, 24.0)
-		if not WorldScript.is_outside(p, 2.0) or (absf(p.x) < 8.0 and p.z > -24.0):
-			continue
-		if p.distance_to(player.global_position) < Config.spawn_min_distance:
-			continue
-		if Lights.fixed_source_at(p, Config.spawn_light_margin) != null:
-			continue
-		var e: EnemyBase = LightEater.new()
-		e.player = player
-		e.torch_target = torch
-		add_child(e)
-		e.global_position = p
-		return
-
 
 
 ## Steht ein Bewohner draußen in der Nähe? (Dort sollen keine Gegner aus dem Nichts erscheinen.)

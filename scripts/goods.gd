@@ -42,7 +42,6 @@ const DEFS := {
 	"schild": {"name": "Shields", "group": "Arms & Supplies", "stage": 5, "color": Color(0.6, 0.45, 0.28)},
 	"lederwams": {"name": "Leather Jerkins", "group": "Arms & Supplies", "stage": 6, "color": Color(0.45, 0.3, 0.2)},
 	"speere": {"name": "Spears", "group": "Arms & Supplies", "stage": 2, "color": Color(0.6, 0.55, 0.45)},
-	"laterne": {"name": "Lanterns", "group": "Arms & Supplies", "stage": 5, "color": Color(0.35, 0.33, 0.25)},   # Schmiede, für die Fackeln
 	"pfeile": {"name": "Arrows", "group": "Arms & Supplies", "stage": 1, "color": Color(0.7, 0.6, 0.45)},
 	"heilkraeuter": {"name": "Healing Herbs", "group": "Arms & Supplies", "stage": 1, "color": Color(0.4, 0.75, 0.4)},
 }

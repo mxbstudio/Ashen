@@ -1,6 +1,6 @@
 ## Knopf „Leiste umbauen“ links über der Skill-Leiste (Taste Q oder R) – öffnet das Menü zum Umbauen.
 ## (Früher „Leiste an/aus“; auf Wunsch von Max ist die Leiste jetzt immer an.)
-## Außerdem hier: die übrigen Tasten für den PC – E Bauen/Fackel, F Turm/Schnellreise, L „Lager“, B „Bewohner“.
+## Außerdem hier: die übrigen Tasten für den PC – E Bauen, L „Lager“, B „Bewohner“.
 extends Button
 
 @export var player: Node3D
@@ -25,9 +25,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("bar_toggle"):
 		_toggle_menu("BarEditor")
 	elif event.is_action_pressed("interact") and not get_tree().paused:
-		_press_first(["TorchButton", "BuildButton"])
-	elif event.is_action_pressed("interact2") and not get_tree().paused:
-		_press_first(["ClimbButton"])
+		_press_first(["BuildButton"])
 	elif event.is_action_pressed("gate_upgrade") and not get_tree().paused:
 		_press_first(["GateButton"])
 	elif event.is_action_pressed("menu_bar"):

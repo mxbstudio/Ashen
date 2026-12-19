@@ -1,9 +1,8 @@
 ## Bewohner einteilen – überall über den Knopf „Bewohner“ oben links (Spiel pausiert solange).
-## Gebäude mit − / + besetzen, Fokus, Bögen (Werkzeuge: Gebäude-Menü der Werkstatt); darunter die Liste aller Bewohner zum Aufklappen
+## Gebäude mit − / + besetzen, Bögen (Werkzeuge: Gebäude-Menü der Werkstatt); darunter die Liste aller Bewohner zum Aufklappen
 ## (kompakte Zeilen, Antippen zeigt Einzelheiten). Zonen draußen gehen nur selbstständige Helfer (51. Chat).
 extends Control
 
-const FocusMatrixScript := preload("res://scripts/ui/focus_matrix.gd")
 
 @export var player: Node3D
 @export var fortress: Node3D
@@ -82,7 +81,7 @@ func _rebuild() -> void:
 		c.queue_free()
 	var total: int = fortress.residents.size()
 	var free: int = fortress.free_count()
-	_box.add_child(UiStyle.label("Assign Residents", 40, Color(0.7, 1, 0.8)))
+	_box.add_child(UiStyle.label("Residents", 40, Color(0.7, 1, 0.8)))
 	_box.add_child(UiStyle.label("Residents: %d · free: %d" % [total, free], 28,
 			Color(0.6, 1, 0.6) if free > 0 else Color(1, 0.9, 0.7)))
 	var h: Dictionary = fortress.helpers()
@@ -91,114 +90,12 @@ func _rebuild() -> void:
 		for k in h:
 			parts.append("%d %s" % [h[k], {"wood": "Wood", "food": "Food", "stone": "Stone"}[k]])
 		_box.add_child(UiStyle.label("of whom helping on their own: " + ", ".join(parts), 22, Color(0.7, 0.95, 0.7)))
-	_box.add_child(UiStyle.label("Free residents fill open building jobs on their own and otherwise help wherever "
-			+ "storage needs something. Buildings rest while their storage is full. During a siege, everyone comes home.", 20,
-			Color(1, 1, 1, 0.6)))
-	_box.add_child(_priority_row())
+	# 19.12. (Max): reine Liste – wer, was er denkt, wo er arbeitet. Besetzen geht im Menü des Gebäudes.
+	_box.add_child(UiStyle.label("Who works where is set in each building's menu. Free residents help wherever storage "
+			+ "needs something.", 20, Color(1, 1, 1, 0.6)))
 	_box.add_child(_bow_row())
-	_box.add_child(_section("Buildings"))
-	var any := false
-	for b in fortress.buildings:
-		if b.built and b.needs_worker():
-			any = true
-			_box.add_child(_building_row(b, free))
-	if not any:
-		_box.add_child(UiStyle.label("No buildings with jobs built yet.", 22, Color(1, 1, 1, 0.5)))
 	_box.add_child(_people())
 	UiStyle.pass_touch(_box)
-
-
-## Fokus-Matrix (Wunsch Max, ersetzt die Vorrang-Knöpfe): Punkte im Netz ziehen – außen = wichtiger.
-## Darunter die Mindestwerte: fällt ein Vorrat darunter, holen freie Helfer zuerst das.
-func _priority_row() -> Control:
-	var v := VBoxContainer.new()
-	var t := UiStyle.label("Focus – what should the residents pay attention to?", 26, Color(1, 0.85, 0.5))
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	v.add_child(t)
-	var m := Control.new()
-	m.set_script(FocusMatrixScript)
-	m.fortress = fortress
-	v.add_child(m)
-	var share := UiStyle.label("", 21, Color(0.75, 1, 0.8))
-	v.add_child(share)
-	var upd := func():
-		var sh: Dictionary = fortress.focus_shares()
-		if sh.is_empty():
-			share.text = "Balanced – residents spread out as needed."
-		else:
-			var parts := []
-			for k in fortress.FOCUS_KEYS:
-				if sh[k] >= 0.01:
-					parts.append("%s %d %%" % [fortress.FOCUS_NAMES[k], roundi(sh[k] * 100.0)])
-			share.text = " · ".join(parts)
-	upd.call()
-	m.changed.connect(upd)
-	v.add_child(UiStyle.label("Drag a point outward = more important, center = don't care, double tap = balanced. "
-			+ "Only the ratio counts.", 19, Color(1, 1, 1, 0.55)))
-	var mt := UiStyle.label("Minimum stock – below this, free helpers fetch it first", 24, Color(1, 0.85, 0.5))
-	mt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	v.add_child(mt)
-	for k in fortress.MINIMUM_KEYS:
-		v.add_child(_minimum_row(k))
-	return v
-
-
-func _minimum_row(k: String) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	var have: float = {"holz": fortress.wood, "nahrung": fortress.food, "stein": fortress.stone}[k]
-	var m: int = fortress.minimum[k]
-	var low: bool = fortress.below_minimum(k)
-	var name: String = {"holz": "Wood", "nahrung": "Food", "stein": "Stone"}[k]
-	var l := UiStyle.label("%s: min. %s (have: %d)%s" % [name, str(m) if m > 0 else "off", int(have), " – being fetched" if low else ""],
-			22, Color(1, 0.6, 0.5) if low else Color(1, 1, 1, 0.85))
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
-	var step := 5 if k == "stein" else 10
-	var minus := UiStyle.button("−", Color(0.9, 0.6, 0.45), 28, Vector2(72, 60))
-	minus.disabled = m <= 0
-	minus.pressed.connect(func(): fortress.set_minimum(k, m - step); _rebuild())
-	row.add_child(minus)
-	var plus := UiStyle.button("+", Color(0.6, 1, 0.6), 28, Vector2(72, 60))
-	plus.pressed.connect(func(): fortress.set_minimum(k, m + step); _rebuild())
-	row.add_child(plus)
-	return row
-
-
-func _section(text: String) -> Label:
-	var l := UiStyle.label(text, 30, Color(1, 0.75, 0.4))
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	return l
-
-
-## Gebäude: Arbeiter mit − / + (höchstens so viele, wie es Plätze gibt).
-func _building_row(b: Node3D, free: int) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	var places := "1 place" if b.capacity() == 1 else "%d places" % b.capacity()
-	var title := "   %s (%s)" % [b.display_name(), places]
-	if b.roles_text() != "":
-		title += "\n   %s" % b.roles_text()
-	if b.resting:
-		title += "\n   resting – %s" % b.rest_reason()
-	var name := UiStyle.label(title, 24)
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name)
-	var minus := UiStyle.button("−", Color(1, 0.6, 0.4), 34, Vector2(80, 70))
-	var count: int = b.wanted_workers() if b.resting else b.workers.size()
-	minus.disabled = count <= 0
-	minus.pressed.connect(func(): fortress.change_building_workers(b, -1); _rebuild())
-	row.add_child(minus)
-	var val := UiStyle.label(str(count), 28, Color(1, 0.9, 0.6) if not b.resting else Color(0.6, 0.6, 0.7))
-	val.custom_minimum_size = Vector2(70, 0)
-	row.add_child(val)
-	var plus := UiStyle.button("+", Color(0.5, 0.9, 0.5), 34, Vector2(80, 70))
-	plus.disabled = free <= 0 or count >= b.capacity()
-	plus.pressed.connect(func(): fortress.change_building_workers(b, 1); _rebuild())
-	row.add_child(plus)
-	return row
 
 
 ## Bögen: wie viele gebaut, wie viele Bewohner tragen einen (freie Bögen holen sie sich selbst).
@@ -240,7 +137,7 @@ func _people() -> Control:
 	if not fortress.graves.is_empty():
 		var names: Array = fortress.graves.map(func(g): return str(g[0]))
 		col.add_child(_small("Graves (%d): %s" % [names.size(), ", ".join(names)], Color(0.7, 0.7, 0.75)))
-	col.add_child(_small("Daily routine: work – free time – night's rest, each a bit earlier or later; in the Tavern, Guardhouse and "
+	col.add_child(_small("Daily routine: work – free time – night's rest, each a bit earlier or later; in the Tavern and "
 			+ "Charcoal Pit, one takes the night shift from 2 workers on. In their free time they eat, look after their own "
 			+ "house, train and sit by the fire – couples form, and couples with a house have children. Mood "
 			+ "up: fed, rested, house, partner, children, safe fire, preacher; down: hunger, fatigue, "
@@ -262,7 +159,7 @@ func _person_row(r: Node3D) -> Control:
 	b.add_child(row)
 	var mc: Color = ResidentData.mood_color(r.mood)
 	_cell(row, r.res_name + (" (child)" if r.is_child() else ""), 1.1, Color(1, 0.95, 0.85))
-	var work: String = ("now: " + r.activity) if (r.state == 9 or r.state == 13) and r.activity != "" 			else ("–" if r.is_child() else _job_text(r))
+	var work: String = ("now: " + r.activity) if r.state == 9 and r.activity != "" 			else ("–" if r.is_child() else _job_text(r))
 	_cell(row, work, 1.4, Color(1, 1, 1, 0.75))
 	_cell(row, _state_text(r), 1.2, Color(1, 0.6, 0.5) if r.satiety < 25.0 or r.refuses() else Color(1, 1, 1, 0.75))
 	var m := _cell(row, "%s %d" % [ResidentData.mood_word(r.mood), roundi(r.mood)], 0.8, mc)
@@ -326,9 +223,6 @@ func _person_detail(r: Node3D) -> Control:
 		more.append("loyal to the Keeper" if r.loyalty >= 70.0 else "distrusts the Keeper")
 	lines.append(" · ".join(more))
 	var gear := []
-	if r.is_patrol():
-		var miss: String = r.patrol_missing()
-		gear.append("Patrol: " + ("spear and bow" if miss == "" else "missing " + miss))
 	if not r.wgear.is_empty():
 		gear.append("carries: " + r.wgear_text())
 	if r.has_dagger:

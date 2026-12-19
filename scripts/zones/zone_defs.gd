@@ -4,35 +4,35 @@
 class_name ZoneDefs
 extends RefCounted
 
-## name: Anzeigename · torch: Platz des Fackelpfahls 
+## name: Anzeigename 
 ## center: Mitte der Zone · trees/rocks: so viele Bäume/Felsen liegen zusätzlich rund um die Mitte · food: Pilzstellen
 const ZONES := [
-	{"id": "west", "name": "West Hollow", "torch": Vector3(-17, 0, -25), "center": Vector3(-17, 0, -25),
+	{"id": "west", "name": "West Hollow", "center": Vector3(-17, 0, -25),
 		"trees": 6, "rocks": 2, "food": [Vector3(-15, 0, -20), Vector3(-21, 0, -21)]},
-	{"id": "east", "name": "East Grove", "torch": Vector3(18, 0, -27), "center": Vector3(18, 0, -27),
+	{"id": "east", "name": "East Grove", "center": Vector3(18, 0, -27),
 		"trees": 6, "rocks": 2, "food": [Vector3(22, 0, -23), Vector3(14, 0, -23)]},
-	{"id": "mitte", "name": "Middle Field", "torch": Vector3(0, 0, -50), "center": Vector3(0, 0, -50),
+	{"id": "mitte", "name": "Middle Field", "center": Vector3(0, 0, -50),
 		"trees": 6, "rocks": 2, "food": [Vector3(-6, 0, -54), Vector3(-5, 0, -46)]},
-	{"id": "moor", "name": "Mushroom Bog", "torch": Vector3(-20, 0, -62), "center": Vector3(-20, 0, -62),
+	{"id": "moor", "name": "Mushroom Bog", "center": Vector3(-20, 0, -62),
 		"trees": 6, "rocks": 2, "food": [Vector3(-23, 0, -66), Vector3(-16, 0, -65), Vector3(-24, 0, -59)]},
-	{"id": "north", "name": "North Wood", "torch": Vector3(19, 0, -60), "center": Vector3(19, 0, -60),
+	{"id": "north", "name": "North Wood", "center": Vector3(19, 0, -60),
 		"trees": 6, "rocks": 2, "food": [Vector3(15, 0, -56), Vector3(23, 0, -64)]},
 	# 21. Chat (Wunsch Max: Karte etwas größer): vier neue Zonen in den neuen Flanken und hinter der Boss-Arena.
 	# Immer HINTEN anhängen (OLD_COUNT): Bäume/Felsen/Pilzstellen werden im Spielstand nach Reihenfolge gespeichert.
-	{"id": "aschfeld", "name": "Ash Field", "torch": Vector3(-38, 0, -32), "center": Vector3(-38, 0, -32),
+	{"id": "aschfeld", "name": "Ash Field", "center": Vector3(-38, 0, -32),
 		"trees": 6, "rocks": 2, "food": [Vector3(-35, 0, -27), Vector3(-42, 0, -36)]},
-	{"id": "kraehen", "name": "Crow Slope", "torch": Vector3(38, 0, -36), "center": Vector3(38, 0, -36),
+	{"id": "kraehen", "name": "Crow Slope", "center": Vector3(38, 0, -36),
 		"trees": 7, "rocks": 1, "food": [Vector3(34, 0, -31), Vector3(42, 0, -40)]},
-	{"id": "klippen", "name": "Grey Cliffs", "torch": Vector3(37, 0, -82), "center": Vector3(37, 0, -82),
+	{"id": "klippen", "name": "Grey Cliffs", "center": Vector3(37, 0, -82),
 		"trees": 3, "rocks": 5, "food": [Vector3(33, 0, -78)]},
-	{"id": "totenhain", "name": "Grove of the Dead", "torch": Vector3(-14, 0, -104), "center": Vector3(-14, 0, -104),
+	{"id": "totenhain", "name": "Grove of the Dead", "center": Vector3(-14, 0, -104),
 		"trees": 6, "rocks": 2, "food": [Vector3(-18, 0, -99), Vector3(-10, 0, -108), Vector3(-19, 0, -108)]},
 ]
 const OLD_COUNT := 5               # so viele Zonen gab es bis Build #210 (Reihenfolge im Spielstand)
 
 ## Der Hain hinter dem Lager (Süden): sicher hinter der Mauer, immer „hell“, kein Fackelpfahl.
 ## Bäume und Pilzstellen legt world.gd an (_back_grove, BACK_FOOD); hier nur die Daten für die Einteilung.
-const GROVE := {"id": "hain", "name": "Grove behind the Camp", "torch": null, "center": Vector3(0, 0, 36),
+const GROVE := {"id": "hain", "name": "Grove behind the Camp", "center": Vector3(0, 0, 36),
 		"trees": 1, "rocks": 0, "food": [Vector3.ZERO]}
 const GROVE_MIN_Z := 31.0          # nur Bäume südlich davon gehören zum Hain (55. Chat: Hain 35 m näher)
 
@@ -97,15 +97,6 @@ static func rock_spots(z: Dictionary) -> Array:
 ## Der Weg vom Tor nach Norden schlängelt sich leicht (gleiche Formel wie in world.gd).
 static func path_x(z: float) -> float:
 	return sin(z * 0.08) * 5.0 if z < -37.0 else 0.0
-
-
-## Alle Fackelplätze (für die Lichtungen im Wald).
-static func torch_spots() -> Array:
-	var out := []
-	for z in ZONES:
-		if z["torch"] != null:
-			out.append(z["torch"])
-	return out
 
 
 # --- Bach (22. Chat: Arbeit vor der Mauer) ------------------------------------

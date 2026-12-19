@@ -8,10 +8,11 @@ var _mat := StandardMaterial3D.new()
 var _flash := 0.0
 var _doors: Array[MeshInstance3D] = []
 var shape: CollisionShape3D        # zerbrochen: Gegner laufen durch (Einbruch ins Lager)
-var level := 1                     # 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor, 4 Eisentor (Etappe 10)
+var level := 1                     # 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor (Feuerpfeile), 4 Eisentor, 5 Torhaus (zweiter Steg)
 var _look: Node3D                  # 48. Chat: 3D-Modell mit Max' Midjourney-Bild (Tor + Schützensteg, je Stufe)
 
-const LEVEL_NAMES := ["", "Wooden Gate", "Plank Gate", "Studded Gate", "Iron Gate"]
+const LEVEL_NAMES := ["", "Wooden Gate", "Plank Gate", "Studded Gate", "Iron Gate", "Gatehouse"]
+const MAX_LEVEL := 5
 
 
 func _ready() -> void:
@@ -41,22 +42,21 @@ func _ready() -> void:
 
 ## Leben des Tors auf seiner Stufe.
 func max_hp() -> float:
-	var f := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
-	var m := 1.3 if f and f.has_tech("masonry") else 1.0   # Technik Mauerwerk
 	match level:
-		2: return Config.gate_health_2 * m
-		3: return Config.gate_health_3 * m
-		4: return Config.gate_health_4 * m
-	return Config.gate_health * m
+		2: return Config.gate_health_2
+		3: return Config.gate_health_3
+		4: return Config.gate_health_4
+		5: return Config.gate_health_5
+	return Config.gate_health
 
 
 func level_name(l := -1) -> String:
-	return LEVEL_NAMES[clampi(level if l < 0 else l, 1, 4)]
+	return LEVEL_NAMES[clampi(level if l < 0 else l, 1, MAX_LEVEL)]
 
 
 ## Neue Stufe (Torverstärkung fertig, oder aus dem Spielstand). Das Tor ist danach heil.
 func set_level(l: int) -> void:
-	level = clampi(l, 1, 4)
+	level = clampi(l, 1, MAX_LEVEL)
 	hp = max_hp()
 	_update_look()
 
@@ -65,12 +65,38 @@ func set_level(l: int) -> void:
 func _update_look() -> void:
 	if _look:
 		_look.free()
-	var file := "tor" + ("_%d" % level if level > 1 else "")
+	var file := "tor" + ("_%d" % mini(level, 4) if level > 1 else "")
 	_look = LookProp.model("3d/" + file, load("res://assets/look/3d/%s%s.res" % [file, "_offen" if hp <= 0.0 else ""]),
 			13.0, Vector2(0.533, 0.808))
 	add_child(_look)
+	if level >= 5:
+		_look.add_child(_upper_deck())
 	for d in _doors:
 		d.visible = hp <= 0.0
+
+
+## Torhaus (19.12., Max: mehr Bogenschützen): zweiter Steg über dem ersten, dunkles Holz mit Brüstung.
+## Platzhalter aus Kästen, bis es ein eigenes Bild gibt. Lage wie gate_nest.TOP2 (Weltmaße, Tor steht bei z = −12).
+func _upper_deck() -> Node3D:
+	var root := Node3D.new()
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.13, 0.09, 0.06)
+	wood.roughness = 0.95
+	var parts := [[Vector3(7.2, 0.25, 1.5), Vector3(0, 8.3, -0.6)],     # Bohlen
+			[Vector3(7.2, 0.8, 0.12), Vector3(0, 8.85, -1.3)],           # Brüstung vorn
+			[Vector3(0.3, 2.0, 0.3), Vector3(-3.4, 7.3, -1.2)], [Vector3(0.3, 2.0, 0.3), Vector3(3.4, 7.3, -1.2)],
+			[Vector3(0.3, 2.0, 0.3), Vector3(-3.4, 7.3, 0.0)], [Vector3(0.3, 2.0, 0.3), Vector3(3.4, 7.3, 0.0)]]
+	for p in parts:
+		var m := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = p[0]
+		m.mesh = b
+		m.position = p[1]
+		m.material_override = wood
+		root.add_child(m)
+	root.top_level = true
+	root.position = global_position if is_inside_tree() else Vector3(0, 0, -12)
+	return root
 
 
 ## Innen vor dem Tor (dort sammeln sich die Wachen).

@@ -356,8 +356,6 @@ func in_darkness() -> bool:
 
 ## Schaden am Hüter – im Dunkeln um den Dunkelheits-Bonus erhöht.
 func hurt_player(base_damage: float) -> void:
-	if "on_tower" in player and player.on_tower != null:
-		return   # 21. Chat: oben auf einem Turm reicht kein Nahkampf hinauf (Schleudersteine schon)
 	var amount := base_damage * power * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night)
 	if in_darkness():
 		amount *= 1.0 + Config.dark_damage_bonus
@@ -448,6 +446,7 @@ func _physics_process(delta: float) -> void:
 	_slow_t -= delta
 	_root_t -= delta
 	var desired: Vector3
+	var thinking := false
 	if _convert_t > 0.0:
 		_convert_t -= delta
 		_rally_t -= delta
@@ -480,8 +479,11 @@ func _physics_process(delta: float) -> void:
 			desired = _avoid_light(desired)
 	else:
 		desired = _think(delta)
+		thinking = true
 		if not is_provoked():
 			desired = _avoid_light(desired)
+	if not thinking:
+		_interrupt()   # 19.12. (Max): Angst, Bekehren, Beute jagen … bricht ein Ausholen ab, kein roter Kreis bleibt
 	if _stagger_t > 0.0:
 		desired *= Config.stagger_slow
 	if _slow_t > 0.0:
@@ -625,6 +627,11 @@ func use_figure(outfit: String, glow: float, shape := {}, size := 1.0, roles := 
 		_mats.append(m)
 		_base_colors.append(m.albedo_color)
 	add_eyes(0.0, 0.0, 0.0, 0.032 * size)
+
+
+## Laufender Angriff (Ausholen mit rotem Kreis) wird abgebrochen – Verlorener und Boss überschreiben das.
+func _interrupt() -> void:
+	pass
 
 
 ## Einmalige Bewegung: "attack", "smash", "windup", "throw" (Figur bzw. Blender-Modell), fertig nach `time` s.
@@ -982,9 +989,7 @@ func convert(duration: float, blast: bool) -> void:
 	model.rotation.x = 0.0
 	if has_method("_set_sucking"):
 		call("_set_sucking", false)
-	var warn = get("_warn")
-	if warn is Node3D:
-		warn.visible = false   # Verlorener holte gerade aus
+	_interrupt()   # Verlorener/Boss holte gerade aus
 	var num := Label3D.new()
 	num.set_script(DamageNumber)
 	num.setup(0, Color(0.55, 0.95, 0.85))

@@ -40,10 +40,9 @@ var carry := {"wood": 0, "food": 0, "stone": 0}   # Inhalt der Trage
 var goods := {}                    # 57. Chat: übrige Waren in der Trage (am Gebäude abgeholt), Gut -> Menge
 var _gather_t := 0.0
 var _full_warned := false
-var on_tower: Node3D = null        # Wachturm, auf dem er gerade steht (oder null)
 # --- Rüstung (Wunsch Max, 2.12.) – im Spielstand. 28. Chat: Talentbaum entfernt ---
-var gear := {}                     # Ausrüstung: Platz ("kopf", "torso" …) -> true, wenn das Teil angelegt ist (gear_data.gd)
-var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“ (+), Ereignisse (−)
+var gear := {}                     # Ausrüstung: Platz ("waffe", "torso", "schuhe") -> true, wenn das Teil angelegt ist (gear_data.gd)
+var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“, Herkunft
 var bonus_wick := 0.0              # Bonus-Karte „Langer Docht“
 # --- Runen (Wunsch Max, zehnter Chat) – siehe rune_data.gd, alles im Spielstand ---
 var runes := {}                    # Runenbeutel: Rune -> Anzahl
@@ -55,7 +54,7 @@ var _rush_t := 0.0                 # Sturmschritt: nach einem Kill kurz schnelle
 var _stuck_t := 0.0                # Takt der Prüfung, ob er in einem Gebäude steckt
 
 
-## Maximales Leben: Grundwert + Bonus-Karten/Ereignisse + Rüstung + Runen.
+## Maximales Leben: Grundwert + Bonus-Karten + Rüstung + Runen.
 func max_hp() -> float:
 	return maxf(Config.player_max_health + bonus_hp + gear_hp() + rune_stat("hp"), 30.0)
 
@@ -475,23 +474,6 @@ func has_talisman(id: String) -> bool:
 	return equipped.has(id)
 
 
-## Einen zufälligen, noch nicht gefundenen Talisman finden. source: wer ihn gebracht hat (für die Meldung).
-## Gibt die id zurück ("" = alle schon gefunden -> stattdessen EP).
-func find_talisman(source: String) -> String:
-	var pool := []
-	for id in TalismanData.DEFS:
-		if not talismans.has(id):
-			pool.append(id)
-	if pool.is_empty():
-		gain_xp(8)
-		get_tree().call_group("hud", "toast", "Nothing new – but experience (+8 XP)")
-		return ""
-	var id: String = pool[randi() % pool.size()]
-	gain_talisman(id)
-	get_tree().call_group("hud", "toast", "Talisman: %s (from %s)" % [TalismanData.name_of(id), source], 4.0)
-	return id
-
-
 func gain_talisman(id: String) -> void:
 	if talismans.has(id):
 		return
@@ -537,33 +519,7 @@ func unstick() -> void:
 				return
 
 
-## Turm besteigen: oben stehen, nicht laufen, mit mehr Reichweite schießen.
-func climb(tower: Node3D) -> void:
-	on_tower = tower
-	skill_bar.interrupt()
-	velocity = Vector3.ZERO
-	global_position = tower.top_position()
-	Sfx.play("gate", -4.0)
-
-
-## Vom Turm herabsteigen: unten vor dem Turm abstellen.
-func descend() -> void:
-	if on_tower == null:
-		return
-	var spot: Vector3 = on_tower.work_spot()
-	on_tower = null
-	skill_bar.interrupt()
-	global_position = spot
-	Sfx.play("gate", -4.0)
-
-
-## Zusätzliche Reichweite (auf dem Turm).
-func range_bonus() -> float:
-	return on_tower.climb_range_bonus() if on_tower else 0.0
-
-
 func _die() -> void:
-	on_tower = null
 	health = 0.0
 	dead_timer = Config.respawn_delay
 	Sfx.play("death", 0.0, 0.0)
@@ -574,7 +530,6 @@ func _die() -> void:
 
 
 func _respawn() -> void:
-	on_tower = null
 	madness.add(-Config.madness_death_relief)   # der Tod klärt den Geist etwas
 	health = max_hp()
 	lantern.fuel = lantern_max()
@@ -606,9 +561,6 @@ func _physics_process(delta: float) -> void:
 	if src != null:
 		heal(Config.fire_heal_per_second * delta)
 		unload()
-	if on_tower:
-		_tower_step(delta)
-		return
 	_gather(delta)
 	if _pray_at:
 		_praying(delta)
@@ -701,19 +653,6 @@ func _mouse_dir() -> Vector3:
 	return to.normalized() if to.length() > 0.4 else Vector3.ZERO
 
 
-## Auf dem Turm: steht oben fest, dreht sich zum nächsten Gegner.
-func _tower_step(delta: float) -> void:
-	velocity = Vector3.ZERO
-	global_position = on_tower.top_position()
-	face_nearest_enemy()
-	var target_angle := atan2(facing.x, facing.z)
-	model.rotation.y = lerp_angle(model.rotation.y, target_angle, 1.0 - exp(-40.0 * delta))
-	_fig_step(0.0)
-
-
-# --- 42. Chat: Held mit Skelett -------------------------------------------------------------
-## Baut beim ersten Aufruf die Figur (die alte Kapsel-Figur aus player.tscn bleibt versteckt): dunkle Puppe mit
-## Umrisslinie und Randlicht, Klinge in der rechten Hand (figur.gd), Laternenglas in der linken.
 func _fig_step(spd: float) -> void:
 	if fig == null:
 		for n in ["Body", "Head", "Nose"]:
@@ -743,25 +682,9 @@ func hop() -> void:
 	tw.tween_property(model, "position:y", 0.0, 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 
-## Kette (42. Chat): zum Gegner nachsetzen (höchstens max_dist, bleibt Config.momentum_stop vor ihm stehen) oder mit
-## back = true von ihm wegspringen. Nutzt die Dash-Bewegung. Gibt zurück, wie lange sie dauert (so lange wartet der Treffer).
-func lunge(e: Node3D, max_dist: float, back := false) -> float:
-	if on_tower or e == null or not is_instance_valid(e) or _dash_time > 0.0:
-		return 0.0
-	var to := e.global_position - global_position
-	to.y = 0.0
-	var dist := max_dist if back else minf(max_dist, to.length() - Config.momentum_stop - e.hit_radius)
-	if dist <= 0.05 or to.length() < 0.1:
-		return 0.0
-	facing = to.normalized()
-	_dash_dir = -facing if back else facing
-	_dash_time = dist / Config.dash_speed
-	return _dash_time
-
-
 ## Form „Ansturm“ (16.12.): dist m nach vorn stürmen, mit der Dash-Bewegung. Gibt zurück, wie lange es dauert.
 func charge(dir: Vector3, dist: float) -> float:
-	if on_tower or _dash_time > 0.0 or dist <= 0.05:
+	if _dash_time > 0.0 or dist <= 0.05:
 		return 0.0
 	facing = dir
 	_dash_dir = dir
@@ -770,8 +693,6 @@ func charge(dir: Vector3, dist: float) -> float:
 
 
 func try_dash() -> void:
-	if on_tower:
-		return   # auf dem Turm kein Dash
 	if _dash_cd > 0.0 or _dash_time > 0.0:
 		return
 	_dash_dir = facing
@@ -822,7 +743,7 @@ func _dash_shape() -> Vector3:
 
 ## Dreht den Hüter zum nächsten Gegner, falls einer in Kampfreichweite ist.
 func face_nearest_enemy() -> void:
-	var e: Node3D = combat.nearest_enemy(Config.combat_range + range_bonus())
+	var e: Node3D = combat.nearest_enemy(Config.combat_range)
 	if e:
 		var to := e.global_position - global_position
 		to.y = 0
@@ -837,17 +758,19 @@ func carry_total() -> int:
 	return n
 
 
-## Träger (18.12.): welche Sorte ein Träger jetzt abnehmen soll ("" = keine) – ab Config.porter_take Stück,
-## und nur, wenn im Lager dafür Platz ist (sonst ginge sie verloren).
-func porter_load() -> String:
+## Träger (18.12.; 19.12. Max: erst wenn die Trage voll ist, dann der ganze Schwung): Was ein Träger jetzt abnimmt –
+## Holz, Essen, Stein, soweit im Lager Platz ist. Leer = noch nicht voll bzw. nichts abzugeben.
+func porter_load() -> Array:
+	if carry_total() < Config.carry_capacity:
+		return []
 	var fort := get_tree().get_first_node_in_group("fortress")
-	var best := ""
+	var out := []
 	for k in ["wood", "food", "stone"]:
 		var room: float = {"wood": fort.wood_cap() - fort.wood, "food": fort.food_cap() - fort.food,
 				"stone": fort.stone_cap() - fort.stone}[k]
-		if carry[k] >= Config.porter_take and room >= carry[k] and (best == "" or carry[k] > carry[best]):
-			best = k
-	return best
+		if carry[k] > 0 and room >= carry[k]:
+			out.append(k)
+	return out
 
 
 func hand_over(kind: String) -> int:
@@ -894,7 +817,7 @@ func toggle_gather() -> void:
 	if site != null:
 		_unload_at_site(site)
 		gather_on = site.has_site_work()
-	elif gather_kind() != "" and not on_tower:
+	elif gather_kind() != "":
 		gather_on = true
 		_full_warned = false
 
@@ -1005,7 +928,7 @@ func _gather(delta: float) -> void:
 	if carry_total() >= Config.carry_capacity:
 		_ring().hide_ring()
 		var fort0 := get_tree().get_first_node_in_group("fortress")
-		if fort0 and fort0.porters_on() > 0 and porter_load() != "":
+		if fort0 and fort0.porters_on() > 0 and not porter_load().is_empty():
 			return   # 18.12.: ein Träger kommt gleich und nimmt es ab – weitersammeln
 		gather_on = false
 		get_tree().call_group("hud", "toast", "Hands full (%d)" % Config.carry_capacity)

@@ -6,10 +6,9 @@
 extends Node
 
 const PATH := "user://mauer_spielstand.json"
-const FirePit := preload("res://scripts/zones/fire_pit.gd")
 const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mit Namen)
 ## Gestrichene Gebäudearten: 37. Chat Wehrgang, 39. Chat Wachturm im Dorf, Fischteich, Erzgrube (Max)
-const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit", "palisade", "tavern", "scrapyard", "mushroom", "garden", "carts"]   # 55. Chat: Palisaden gestrichen
+const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit", "palisade", "tavern", "scrapyard", "mushroom", "garden", "carts", "guardhouse", "smelter", "tannery", "brewery"]   # 55. Chat: Palisaden; 19.12.: Wachstube, Schmelze/Gerberei/Brauerei (jetzt Ausbaustufen)
 const LAYOUT := 35                  # 34. Chat: Dorf in Waben (35 = Feuer mit Festring) – ältere Stände passen nicht mehr (Neustart)
 const ERBE_PATH := "user://aschen_erbe.json"   # 16.12.: Asche-Erbe, bleibt über die Läufe (wird nie gelöscht)
 var old_layout := false             # read() hat einen Stand vor den Waben gefunden
@@ -138,8 +137,6 @@ func save() -> void:
 func _collect() -> Dictionary:
 	var bar: Node = player.skill_bar
 	var p := player.global_position
-	if player.on_tower:
-		p = player.on_tower.work_spot()
 	var d := {
 		"version": VERSION,
 		"layout": LAYOUT,
@@ -160,9 +157,9 @@ func _collect() -> Dictionary:
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
 			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "unlocked": fortress.unlocked.keys(), "seen_goods": fortress.seen_goods.keys(), "herd": fortress.herd, "sheep_came": fortress.sheep_came,
-			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(),
+			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(),
 			"residents": fortress.residents.map(func(r): return r.identity()),
-			"graves": fortress.graves, "burials": fortress.burials, "restless": fortress.restless, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
+			"graves": fortress.graves, "burials": fortress.burials, "restless": fortress.restless, "away": fortress.away, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.techs.keys(), "porters": fortress.porters_wanted, "relics": fortress.relics.save_data(), "council": fortress.council.save_data(),
 			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # Häuser entstehen mit den Wohnwaben
 			"buildings": [],
@@ -175,13 +172,9 @@ func _collect() -> Dictionary:
 					func(p): return [p.global_position.x, p.global_position.z, p.output.get("pfeile", 0.0)]),
 		},
 		"run": Run.save_data(),   # 16.12.: Herkunft, Glut-Grad, Flüche
-		"event_t": get_tree().get_first_node_in_group("events").time_left,
-		"torches": {},
 		"forest": get_tree().get_first_node_in_group("forest").save_data(),
 		"food_spots": get_tree().get_nodes_in_group("resources").map(func(r): return [r.amount, r._regrow]),
 		"rocks": get_tree().get_nodes_in_group("rocks").map(func(r): return [r.amount, r._regrow]),
-		"fire_pits": get_tree().get_nodes_in_group("fire_pits").map(
-				func(t): return [t.global_position.x, t.global_position.z, t.fuel]),
 		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level,
 				"rain": siege.rain_day, "goal": Config.nights_to_win},
 		"boss_defeated": get_parent().boss_defeated,
@@ -201,8 +194,6 @@ func _collect() -> Dictionary:
 		var c: Dictionary = r.carried()
 		if not c.is_empty():
 			d["fort"]["stock"][c["good"]] = d["fort"]["stock"].get(c["good"], 0.0) + c["n"]
-	for t in get_tree().get_nodes_in_group("torches"):
-		d["torches"][t.zone_id] = [t.built, t.fuel, t.lantern, t.lantern_wanted]
 	return d
 
 
@@ -249,9 +240,6 @@ func apply(d: Dictionary) -> void:
 	siege.rain_day = int(s.get("rain", 0))
 	Config.nights_to_win = int(s.get("goal", 50))   # 16.12.: Stände von vor dem 20-Nächte-Lauf spielen ihre 50 Nächte zu Ende
 	siege.gate.set_level(int(s.get("gate_level", 1)))   # Etappe 10: Tor ausgebaut
-	var ev := get_tree().get_first_node_in_group("events")
-	if ev and d.has("event_t"):
-		ev.time_left = float(d["event_t"])
 	if d.get("boss_defeated", false):
 		get_parent().boss_defeated = true
 		for b in get_tree().get_nodes_in_group("boss"):
@@ -259,16 +247,6 @@ func apply(d: Dictionary) -> void:
 
 
 func _apply_world(d: Dictionary) -> void:
-	var torches: Dictionary = d.get("torches", {})
-	for t in get_tree().get_nodes_in_group("torches"):
-		if torches.has(t.zone_id):
-			t.built = bool(torches[t.zone_id][0])
-			t.fuel = float(torches[t.zone_id][1])
-			var td: Array = torches[t.zone_id]
-			t.lantern_wanted = td.size() > 3 and bool(td[3])
-			if td.size() > 2 and bool(td[2]):
-				t.make_lantern(true)
-			t._update_visuals()
 	get_tree().get_first_node_in_group("forest").load_data(d.get("forest", {}))
 	var rocks: Array = d.get("rocks", [])
 	var rock_nodes := get_tree().get_nodes_in_group("rocks")
@@ -277,22 +255,6 @@ func _apply_world(d: Dictionary) -> void:
 			rock_nodes[i].amount = int(rocks[i][0])
 			rock_nodes[i]._regrow = float(rocks[i][1])
 			rock_nodes[i]._update()
-	var world := get_tree().get_first_node_in_group("world")
-	for e in d.get("fire_pits", []):
-		# Feuerstellen stehen in Waben – alte rasten in ihre Wabe ein; geht das nicht (zu nah), kommen Stein und
-		# Holz zurück ins Lager
-		var at: Vector3 = Hex.center(Vector3(float(e[0]), 0, float(e[1])))
-		if fortress.pit_blocker(at) != "":
-			fortress.add_good("stein", Config.firepit_stone_cost)
-			fortress.add_good("holz", 1)
-			continue
-		var pit := Node3D.new()
-		pit.set_script(FirePit)
-		world.add_child(pit)
-		pit.global_position = at
-		pit.built = true
-		pit.fuel = float(e[2])
-		pit._update_visuals()
 	var spots: Array = d.get("food_spots", [])
 	var nodes := get_tree().get_nodes_in_group("resources")
 	if spots.size() <= nodes.size():
@@ -331,16 +293,6 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.feast_t = float(fe[1])
 	fortress.feast_cool = float(fe[2])
 	fortress.feasts_held = int(fe[3])
-	# Fokus-Matrix und Mindestwerte
-	var fo: Dictionary = f.get("focus", {})
-	fortress.reset_focus()
-	for k in fo:
-		if fortress.focus.has(k):
-			fortress.focus[k] = clampf(float(fo[k]), 0.0, 1.0)
-	var mi: Dictionary = f.get("minimum", {})
-	for k in mi:
-		if fortress.minimum.has(k):
-			fortress.minimum[k] = maxi(int(mi[k]), 0)
 	fortress.gear_orders = []
 	for o in f.get("gear_orders", []):
 		if o is Dictionary and GearData.DEFS.has(str(o.get("slot", ""))):
@@ -391,8 +343,7 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.burials = f.get("burials", [])
 	fortress.restless = f.get("restless", {})
 	fortress.update_graves()
-	fortress.away = f.get("away", [])
-	fortress.ration_t = float(f.get("ration", 0.0))
+	fortress.away = f.get("away", []).filter(func(a): return a is Array and a.size() > 2)   # 19.12.: nur noch Tiersuche
 	var tl: Dictionary = f.get("tools", {})
 	for k in fortress.tools:
 		fortress.tools[k] = int(tl.get(k, 0))
@@ -416,10 +367,17 @@ func _apply_fortress(f: Dictionary) -> void:
 
 func _apply_buildings(list: Array) -> void:
 	for e in list:
-		if str(e["kind"]) in GONE_KINDS:
+		var kind := str(e["kind"])
+		if kind in GONE_KINDS:
 			continue   # gestrichen (Baustelle oder Gebäude aus älteren Spielständen)
-		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])))
-		for i in mini(int(e.get("level", 0)), b.max_level()):
+		if kind == "church":
+			kind = "altar"   # 19.12.: Kloster und Altar sind eins
+		var lvl := int(e.get("level", 0))
+		if kind == "orchard":
+			kind = "herbgarden"   # 19.12.: der Obstgarten ist Stufe 2 des Kräutergartens
+			lvl = maxi(lvl, 1)
+		var b: Node3D = fortress.add_site(kind, Vector3(float(e["x"]), 0, float(e["z"])))
+		for i in mini(lvl, b.max_level()):
 			b.improve()
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()
 		b.progress = float(e.get("progress", 0.0))
@@ -477,7 +435,7 @@ func _apply_player(p: Dictionary) -> void:
 	var wo: Dictionary = p.get("words", {})
 	for k in wo:
 		if RuneData.WORDS.has(str(wo[k])):
-			player.words[str(k)] = str(wo[k])
+			player.words[RuneData.WORDS[str(wo[k])]["slot"]] = str(wo[k])   # 19.12.: Plätze zusammengelegt
 	player._rune_dirty = true
 	var bo: Array = p.get("bonus", [0.0, 0.0, 0])
 	player.bonus_hp = float(bo[0])

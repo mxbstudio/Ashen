@@ -28,7 +28,7 @@ const DEFS := {
 	"hearthstone": {"name": "Hearthstone",
 			"desc": "At the fortress fire, madness drops three times as fast"},
 	"embercharm": {"name": "Ember Amulet",
-			"desc": "Madness also drops at torches and fire pits"},
+			"desc": "Madness also drops at the gate fires"},
 	"madstone": {"name": "Madstone",
 			"desc": "Dark skills +50 % damage, but madness rises twice as fast"},
 }

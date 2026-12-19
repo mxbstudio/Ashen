@@ -197,9 +197,6 @@ func _rebuild() -> void:
 			if not fortress.kind_unlocked(kind):
 				locked.append(kind)
 				continue
-			if kind == "outpost" and fortress.outposts() >= Config.outposts_max:
-				_box.add_child(_note("Small Watchtowers: all %d built or under construction" % Config.outposts_max))
-				continue
 			var c := _cost_of(kind)
 			var miss: String = fortress.missing_text(c, true)   # 18.12. (Max): erst bauen, wenn das Material da ist
 			if miss != "":
@@ -211,36 +208,12 @@ func _rebuild() -> void:
 		for kind in locked:
 			_box.add_child(_entry(Building.NAMES[kind], "%s · %s" % [fortress.kind_needs_text(kind), _desc(kind)],
 					Color(0.42, 0.42, 0.42), func(): pass, Vector2i(-1, 0), true))
-	_lantern_rows()
 	var list: Array = fortress.sites()
 	if not list.is_empty():
 		_box.add_child(_section("Construction sites"))
 		for s in list:
 			_box.add_child(_site_row(s))
 	UiStyle.pass_touch(_box)
-
-
-## Laternen (elfter Chat): eine Fackel zur Laterne ausbauen lassen – die Schmiede macht sie, ein Bewohner setzt sie ein.
-func _lantern_rows() -> void:
-	var torches: Array = get_tree().get_nodes_in_group("torches").filter(func(t): return t.built)
-	if torches.is_empty() or not fortress.has_built("smithy"):
-		return
-	_box.add_child(_section("Upgrade torches to lanterns"))
-	_box.add_child(_note("The smithy makes a lantern from %d iron and %d planks, and a resident installs it. It burns charcoal – 1 charcoal lasts %d× as long as 1 wood –, shines a little farther, and Lighteaters need twice as long.%s" % [
-			Config.lantern_iron, Config.lantern_boards, int(Config.lantern_burn_factor),
-			"" if fortress.has_built("smithy") else " (No smithy yet!)"]))
-	for t in torches:
-		if t.lantern:
-			_box.add_child(_note("%s: done" % t.title()))
-		elif t.lantern_wanted:
-			_box.add_child(_note("%s: lantern ordered%s" % [t.title(), " – in storage, being delivered" if fortress.amount("laterne") >= 1.0 else ""]))
-		else:
-			var btn := UiStyle.button("%s → lantern (%d iron, %d planks)" % [t.title(), Config.lantern_iron, Config.lantern_boards],
-					Color(0.95, 0.8, 0.45), 21, Vector2(0, 70))
-			btn.pressed.connect(func():
-				t.lantern_wanted = true
-				_rebuild())
-			_box.add_child(btn)
 
 
 ## Knopf im Baumenü (Wunsch Max, zwölfter Chat): Name hell, darunter Kosten und Beschreibung kleiner und
@@ -311,31 +284,25 @@ func _desc(kind: String) -> String:
 		"stall": return "Once built, you choose the animals: chickens (%d places, eggs), pigs (%d, meat, hides), sheep (%d, cloth) or cattle (%d, milk, meat, hides)" % [
 				Config.stall_hens, Config.stall_pigs, Config.stall_sheep, Config.stall_cattle]
 		"bakery": return "With a hand mill: %s (needs firewood). Upgrade with a mill (needs Carpentry): grain → flour → more bread, faster" % Building.recipe_text(kind)
-		"brewery": return "%s – an ale with dinner lifts the mood (+%d)" % [Building.recipe_text(kind), int(Config.beer_mood)]
 		"sawmill": return "%s – planks for the mine, smithy and timber houses" % Building.recipe_text(kind)
-		"charcoal": return "Charcoal kiln: %s – for the Bloomery and the Smithy" % Building.recipe_text(kind)
+		"charcoal": return "Charcoal kiln: %s – for the Bloomery (Iron Mine level 2) and the Smithy" % Building.recipe_text(kind)
 		"mine": return "Only right at the wall: 1 iron ore every %d s from the rock below" % int(Config.mine_seconds)
-		"smelter": return "%s – then the Workshop can be upgraded to a Smithy" % Building.recipe_text(kind)
 		"smithy": return "%s – finally a supply of tools" % Building.recipe_text(kind)
-		"workshop": return "Bows and arrows from wood. Upgrade to Smithy (needs Bloomery, + %d stone, %d planks): tools, spears, lanterns, gear" % [
+		"workshop": return "Bows and arrows from wood. Upgrade to Smithy (needs Iron Mine level 2, + %d stone, %d planks): tools, spears, gear" % [
 				Config.cost_smithy_stone, Config.cost_smithy_boards]
 		"quarry": return "Only right at the wall: stone"
-		"tannery": return "%s – hides from the stalls become leather: for clothing (mood) and the smithy" % Building.recipe_text(kind)
-		"church": return "Great monastery: mood +%d for everyone, grief fades faster. Keeps the relics the hero finds outside" % int(Config.church_mood)
-		"herbgarden": return "1 herbwife: healing herbs for the healers. Can later be converted into an Orchard"
+		"herbgarden": return "Healing herbs for the healers. Level 2 adds fruit trees: every second harvest is fruit"
 		"ashcatcher": return "1 ash gatherer: catches falling ash – fertilizes fields or remains as a legacy for the next run"
-		"altar": return "Small shrine: the hero kneels here once a day – madness −%d (−%d / −%d when upgraded). From level 3 residents pray here too" % [
-				int(Config.altar_madness[0]), int(Config.altar_madness[1]), int(Config.altar_madness[2])]
+		"altar": return "Shrine: the hero kneels here once a day – madness −%d (−%d / −%d when upgraded). Keeps the relics found outside. From level 2: mood +%d for everyone, grief fades faster, residents pray here" % [
+				int(Config.altar_madness[0]), int(Config.altar_madness[1]), int(Config.altar_madness[2]), int(Config.church_mood)]
 		"cemetery": return "The graves move here (%d places). Grief fades faster, mourners visit the grave. 1 gravedigger buries the dead (funeral) and tends the graves" % Config.cemetery_graves
-		"infirmary": return "Healers (2 places): train here, go out with the patrol and heal residents, guards and patrols"
+		"infirmary": return "Healers (2 places): train here, then heal residents and guards in the village"
 		"school": return "Here you buy new range shapes for your attacks (Star, Outer Ring …) and strengthen shapes – with iron, planks, stone"
-		"guardhouse": return "Patrols (2 places): out beyond the wall with spear and bow from storage, protecting the gatherers"
 		"woodcutter": return "2 woodcutters: fell trees up to %d m around the hut – best by the grove" % int(Config.hut_radius)
 		"gatherer": return "2 gatherers: collect mushrooms up to %d m around the hut – best by the grove" % int(Config.hut_radius)
 		"storehouse": return "+%d space for wood, food and stone" % Config.storehouse_bonus
 		"workshop": return "1 job: bows (needs wood)"
-		"outpost": return "Outside beyond the wall (spaced apart): up to %d tower guards shoot from above during work hours, the torch keeps Crawlers away. Materials are carried out" % Config.outpost_guards
-		"fisherhut": return "Out by the brook (east edge): %d fishers catch fish by day – but unprotected. Patrols nearby act as escort" % Config.fisherhut_places
+		"fisherhut": return "Out by the brook (east edge): %d fishers catch fish by day – but unprotected" % Config.fisherhut_places
 	return ""
 
 
@@ -391,8 +358,6 @@ func _start_placing(kind: String) -> void:
 		p.z = fortress.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
 	elif Building.is_outwork(kind):
 		p = Vector3(43, 0, -24) if player.global_position.z > -17.0 or player.global_position.x < 30.0 else ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)
-	elif kind == "outpost" and player.global_position.z > -17.0:
-		p = Vector3(10, 0, -24)             # draußen vor der Mauer
 	_free_pos = _find_free_near(p)
 	_set_pos(_free_pos)
 	if camera_rig:
@@ -508,8 +473,7 @@ func _make_helpers() -> void:
 			_ghost.add_child(g)
 	var house := MeshInstance3D.new()
 	var hb := BoxMesh.new()
-	hb.size = Vector3(1.8, 3.4, 1.8) if _placing == "outpost" \
-			else Vector3(4.4, 5.0, 7.4) if _placing == "church" else Vector3(1.4, 1.6, 1.4) if _placing == "house" \
+	hb.size = Vector3(1.4, 1.6, 1.4) if _placing == "house" \
 			else Vector3(3.4, 2.0, 3.0)
 	house.mesh = hb
 	house.material_override = _ghost_mat

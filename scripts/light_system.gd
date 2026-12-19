@@ -224,10 +224,11 @@ func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 
 
 ## Liegt die Stelle im Kreis der Heldenlaterne? Schatten zählen hier nicht (19.12., Max: wie bei Diablo).
+## Auch bei leerer Laterne sieht der Held Gegner bis Config.sight_min_radius (19.12., Max: „nervt, wenn man sie nicht sieht“).
 func in_hero_lantern(pos: Vector3) -> bool:
 	var lamp := get_tree().get_first_node_in_group("hero_lantern")
 	return lamp != null and Vector2(pos.x - lamp.global_position.x, pos.z - lamp.global_position.z).length() \
-		< lamp.get_light_radius()
+		< maxf(lamp.get_light_radius(), Config.sight_min_radius)
 
 
 ## Liegt die Stelle innerhalb irgendeines Lichtkreises?

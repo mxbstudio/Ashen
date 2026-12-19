@@ -1,5 +1,5 @@
 ## Sicht: Was sieht der Hüter von diesem Gegner? (hängt als Kind an jedem Gegner)
-## - VOLL: der Gegner steht im Licht (Feuer, Fackel, Feuerstelle, Tag) oder im Kreis der Heldenlaterne
+## - VOLL: der Gegner steht im Licht (Feuer, Tag) oder im Kreis der Heldenlaterne
 ##         – 19.12. (Max, wie bei Diablo): keine Sichtlinie mehr, Bäume/Felsen/Mauern verdecken nichts; wer im
 ##         Laternenkreis im Schatten steht, wird über der Dunkelheit gezeichnet
 ## - AUGEN: im Dunkeln, aber ganz nah (Config.eyes_range) -> kurz aufblitzende Augen (dreizehnter Chat)

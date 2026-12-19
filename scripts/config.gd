@@ -7,11 +7,8 @@ extends Node
 var player_max_health := 100.0
 # --- Rüstung des Helden (Wunsch Max, 2.12.; Talente im 28. Chat entfernt) ---
 # Ausrüstung des Helden (Wunsch Max, achter Chat) – Zutaten je Teil in gear_data.gd
-var gear_helm_hp := 25.0           # Helm (Kopf): maximales Leben
-var gear_chest_hp := 35.0          # Kettenhemd (Torso): maximales Leben
-var gear_legs_hp := 25.0           # Beinschienen (Beine): maximales Leben
+var gear_armor_hp := 70.0          # Rüstung: maximales Leben (19.12.: Helm + Kettenhemd + Beinschienen in einem)
 var gear_sword_damage := 0.2       # Schwert (Waffe): mehr Schaden (Anteil)
-var gear_gloves_haste := 0.08      # Lederhandschuhe: kürzere Angriffszeit (Anteil)
 var gear_boots_speed := 0.1        # Lederstiefel: schneller laufen (Anteil)
 var gear_craft_factor := 2.0       # ein Ausrüstungsteil dauert so viel länger als die übliche Ware der Werkstatt
 # Ausrüstung für Patrouillen und Wachen (15. Chat, ersetzt die +50 % Leben der Patrouillen)
@@ -20,8 +17,10 @@ var watch_shield_block := 0.2      # Schild: so viel weniger Schaden (Anteil)
 var watch_vest_hp := 25.0          # Lederwams: + Leben
 var watch_drop_chance := 0.6       # stirbt der Träger, bleibt jedes Teil mit dieser Chance liegen
 # Runen (Wunsch Max, zehnter Chat) – Runen und Wirkungen in rune_data.gd
-var loot_mini_chance := 0.25      # 28. Chat: Rottenführer lässt mit dieser Chance eine Rune oder einen Talisman fallen
-var loot_boss_chance := 0.5       # … große Nacht-Bosse und der Hauptmann
+var loot_mini_chance := 0.4       # 28. Chat: Rottenführer lässt mit dieser Chance eine Rune oder einen Talisman fallen
+var loot_boss_chance := 0.75      # … große Nacht-Bosse und der Hauptmann (19.12.: 0,5 → 0,75, Talismane öfter)
+var loot_talisman_share := 0.75    # 19.12.: so oft ist der Fund ein Talisman (sonst Rune), solange noch einer fehlt
+var loot_lost_talisman := 0.12     # 19.12. (Max): Verlorene lassen mit dieser Chance einen Talisman fallen
 var rune_gate_range := 12.0        # m: „nahe am Tor“ für Mauer/Wacht/Torwacht
 var rune_ally_range := 10.0        # m: Verbündete in der Nähe (Hall, Hallruf)
 var player_speed := 6.0            # m/s Laufgeschwindigkeit
@@ -65,6 +64,9 @@ var cost_workshop := 8             # Werkstatt (baut Bögen)
 var cost_woodcutter := 6           # Holzfällerhütte: Arbeiter fällen Bäume in der Nähe
 var cost_gatherer := 6             # Sammlerhütte: Arbeiter sammeln Pilze in der Nähe
 var cost_kitchen := 5              # Kochstelle: kocht Getreide zu Brei
+var inn_brew_grain := 2.0          # 19.12.: das Wirtshaus braut jeden dritten Gang: 2 Getreide -> 2 Bier
+var inn_brew_beer := 2.0
+var inn_beer_stock := 8.0          # … solange weniger Bier im Lager ist
 var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Brei = Essen für 1 Bewohner und Tag)
 var tree_wild_seed := 900.0        # s – im Schnitt so lange, bis ein gefällter Baum von selbst wieder austreibt (3 Tage)
 var tree_wild_slow := 8.0          # … und er wächst dann so viel langsamer als ein gepflanzter Setzling (bleibt 2 Tage)
@@ -124,15 +126,9 @@ var mill_bread := 4                # Brot je Backgang (2 Mehl + 1 Holz -> 4 Brot
 var mill_bake_seconds := 20.0      # s je Backgang (statt 30)
 var mill_cost_stone := 6           # Ausbau zur Mühle: 10 Holz (upgrade_cost_2) + Stein + Bretter
 var mill_cost_boards := 4
-var brewery_seconds := 40.0        # Brauerei: s je Sud (2 Getreide + 1 Holz -> 2 Bier)
-var brewery_grain := 2
-var brewery_wood := 1
-var brewery_beer := 2
 var beer_mood := 5.0               # ein Bier zum Essen hebt die Stimmung so viel
 var cost_bakery := 10              # Backhaus: Holz (+ Stein für den Ofen)
 var cost_bakery_stone := 4
-var cost_brewery := 12             # Brauerei: Holz (+ Stein)
-var cost_brewery_stone := 3
 # --- Stufe 5: Werkzeug und Bau (Etappe 8 der Mauer). Eisenerz und Holzkohle sind der Engpass. ---
 var sawmill_seconds := 20.0        # Zimmerei: s je 1 Holz -> 2 Bretter
 var sawmill_boards := 2
@@ -153,8 +149,6 @@ var cost_charcoal := 6             # Köhlerei: Holz (+ Stein)
 var cost_charcoal_stone := 4
 var cost_mine := 8                 # Mine: Holz (Stützbalken) + Bretter
 var cost_mine_boards := 4
-var cost_smelter_stone := 12       # Rennofen: Stein (+ wenig Holz)
-var cost_smelter := 2
 var cost_smithy := 8               # Schmiede: Holz + Stein + Bretter
 var cost_smithy_stone := 6
 var cost_smithy_boards := 6
@@ -176,20 +170,13 @@ var leather_per_resident := 0.05   # Leder je Bewohner und Tag für Schuhe
 var clothes_mood := 4.0            # gut gekleidet: Stimmung (Stoff und Leder je die Hälfte)
 # --- Stufe 7: Steinbruch, Gerberei, Kirche ---
 var quarry_seconds := 30.0         # Steinbruch (an der Mauer): s je Stein und Arbeiter
-var tannery_seconds := 40.0        # Gerberei: 2 Häute -> Leder
-var church_mood := 8.0             # Kirche: Stimmung für alle (+2 je weitere Stufe), Trauer vergeht doppelt so schnell
+var church_mood := 8.0             # Altar ab Stufe 2: Stimmung für alle (+2 auf Stufe 3), Trauer vergeht doppelt so schnell
 # Abwechslung (Wunsch Max, neunter Chat) – ersetzt die Vielfalt im Lager: jeder Bewohner merkt sich seine letzten
 # Mahlzeiten; ab diet_free + 1 verschiedenen Sorten darin gibt es etwas Energie.
 var diet_meals := 5                # so viele Mahlzeiten merkt er sich
 var diet_free := 2                 # ab der 3. Sorte gibt es …
 var diet_energy := 3.0             # 28. Chat: je Bonus-Stufe so viel Energie pro Mahlzeit
 var cost_quarry := 8
-var cost_tannery := 8
-var cost_tannery_stone := 4
-var cost_church := 10              # Kirche: Holz + Stein + Bretter + Stoff
-var cost_church_stone := 24
-var cost_church_boards := 10
-var cost_church_cloth := 4
 # --- Stufe 8: Vollversorgt (Etappe 10, zweiter Teil). Ziel: vielfältiges Essen, Vorräte gegen Missernten. ---
 var orchard_seconds := 50.0        # Obstgarten: s je Ernte und Arbeiter
 var orchard_fruit := 2             # Obst je Ernte
@@ -198,8 +185,6 @@ var feast_beer := 10               # … und so viel Bier
 var feast_mood := 12.0             # Dorffest: Stimmung für alle …
 var feast_days := 1.5              # … so viele Tage lang
 var feast_cooldown_days := 3.0     # frühestens nach so vielen Tagen wieder ein Fest
-var cost_orchard := 10             # Obstgarten: Holz + Bretter
-var cost_orchard_boards := 4
 var cost_festground := 12          # Festplatz: Holz + Bretter + Stoff (Wimpel)
 var cost_festground_boards := 6
 var cost_festground_cloth := 4
@@ -235,10 +220,10 @@ var wind_weak := 0.8
 var miscast_chance := [0.0, 0.0, 0.08, 0.16]   # je Wahn-Stufe (klar, unruhig, gezeichnet, verloren)
 var miscast_power := 1.5           # Schaden × des ausgearteten Angriffs
 var miscast_backlash := 0.08       # im Dorf (kein Riss): so viel vom Höchstleben als Rückschlag
-# Holzaltar (18.12., Max): der Held betet (Knopf im Gebäude-Menü), 1 Gebet pro Tag auf jeder Stufe
+# Holzaltar (18.12., Max): der Held betet (Knopf im Gebäude-Menü), 1 Gebet pro Tag auf jeder Stufe; 19.12. mit dem Kloster zusammengelegt
 var cost_altar := 6                 # Holz; Ausbau + Bretter
 var cost_altar_boards := 4
-var altar_madness := [25.0, 35.0, 50.0]   # so viel weniger Wahnsinn je Gebet (Stufe 1–3); ab Stufe 3 beten auch Bewohner
+var altar_madness := [25.0, 35.0, 50.0]   # so viel weniger Wahnsinn je Gebet (Stufe 1–3); ab Stufe 2 beten auch Bewohner
 var pray_seconds := 3.0             # so lange kniet der Held (Weglaufen bricht ab)
 # Friedhof (elfter Chat, Wunsch Max): ab Ausbaustufe 2, Gräber ziehen hierher, Trauernde besuchen das Grab
 var cost_cemetery := 6              # Holz
@@ -253,9 +238,6 @@ var burial_mood := 3.0              # Trauerfeier: Stimmung für alle
 var grave_visit_grief := 60.0       # Grabbesuch: so viele s Trauer weniger …
 var grave_visit_mood := 4.0         # … und Stimmung +
 # Patrouillen (elfter Chat, Wunsch Max): Wachstube ab Ausbaustufe 3, laufen nur draußen vor der Mauer
-var cost_guardhouse := 10           # Holz
-var cost_guardhouse_stone := 4
-var patrol_per_level := 2           # Plätze je Stufe der Wachstube
 # Heilerstube (27. Chat, Wunsch Max): bildet Bewohner zu Heilern aus; sie laufen mit der Patrouille und heilen
 var cost_school := 14               # Kampfschule: Holz + Stein + Eisen
 var cost_school_stone := 8
@@ -268,18 +250,7 @@ var healer_amount := 6.0            # Leben je Heilung (+15 % je Stufe „Heilen
 var healer_interval := 2.0          # s zwischen zwei Heilungen
 var healer_range := 3.0             # m – so nah muss er am Verletzten sein
 var healer_seek := 14.0             # m – so weit sucht er Verletzte (läuft hin)
-var healer_follow := 3.0            # m – so dicht folgt er der Patrouille
-var patrol_sight := 12.0            # m: so weit sehen sie Gegner
-var patrol_spear_damage := 5.0      # Speerstich (× Kampftraining)
-var patrol_stab_interval := 1.6     # s zwischen zwei Stichen (× Angriffstempo)
-var patrol_combat_max := 8          # Patrouillen lernen weiter als andere (sonst combat_max)
-var patrol_train := 0.25            # Kampf-Übung je s auf Patrouille (Anteil echter Übung)
-var patrol_wait := 3.0              # s Halt an jedem Wegpunkt
-var patrol_flee_hp := 0.4           # darunter brechen sie ab und gehen heim
-var patrol_min_combat := 2.0        # Ausbildung: erst ab dieser Kampf-Stufe geht er hinaus (vorher Übungsplatz)
-var patrol_engage_hp := 20.0        # Nahkampf nur gegen Gegner bis so viel Leben je Patrouille in der Nähe (sonst Abstand + Bogen)
-var patrol_keep_away := 7.0         # m Abstand zu starken Gegnern
-var patrol_heal_first := 0.9        # verletzt heimgekommen: erst ab so viel Leben wieder hinaus
+var outwork_flee_hp := 0.4         # Fischer/Heiler draußen: darunter brechen sie ab und gehen heim
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
@@ -346,8 +317,6 @@ var stone_throw_range := 0.6       # … und reicht so weit wie ein Schuss (Ante
 # Gebäude-Stufen (v0.2): Stufe 2 und 3 kosten so viel Holz
 var upgrade3_stone := 3            # 34. Chat: Stufe 3 (und Wohnwabe ab Stufe 3) kostet zusätzlich so viel Stein
 var house_fine_boards := 6         # Wohnwabe: Bretter für jede Fachwerk-Stufe
-var outpost_climb_range := 4.0      # 21. Chat: m mehr Reichweite oben auf einem kleinen Wachturm draußen
-var tower_lantern_mult := 1.5       # 21. Chat: Weitblick – Laternenkreis des Helden oben auf einem kleinen Wachturm so viel größer
 
 # --- Sammeln ----------------------------------------------------------------
 var gather_seconds := 1.2          # s pro Einheit, solange man neben der Fundstelle steht (v0.1: 0,6)
@@ -372,19 +341,6 @@ var carrier_speed := 2.6           # Träger: Tempo m/s
 var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
 var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
 # Kleiner Wachturm draußen vor der Mauer (Wunsch Max, 4.12.): Baustelle, 1 Turmwache, Fackel oben
-var cost_outpost := 8              # Holz
-var cost_outpost_stone := 4
-var outposts_max := 99             # 16. Chat (Max): keine Begrenzung mehr (vorher 4) – nur Mindestabstand outpost_gap
-var outpost_range := 13.0          # m (vierzehnter Chat: 12 → 13)
-var outpost_sight := 10.0          # m – so weit sieht die Turmwache Gegner auch im Dunkeln (vierzehnter Chat)
-var outpost_damage := 8.0         # vierzehnter Chat: 5 → 8 (Max: „nicht besonders stark“)
-var outpost_interval := 1.6        # s zwischen zwei Schüssen
-var outpost_light := 6.5           # m Lichtkreis der Fackel oben (dreizehnter Chat: 7 → 5, vierzehnter: → 6,5)
-var outpost_torch_fuel := 40.0     # s – so viel Brenndauer kann ein Lichtfresser oben wegsaugen, dann ist sie aus (bis die Turmwache sie wieder anzündet)
-var outpost_relight := 30.0        # s – so lange braucht die Turmwache, bis sie die erloschene Fackel wieder angezündet hat
-var outpost_gap := 8.0             # m Mindestabstand zwischen zwei kleinen Wachtürmen
-var outpost_guards := 3           # 16. Chat (Max): so viele Turmwachen passen auf einen kleinen Wachturm (vorher 1), jede schießt selbst
-var outpost_cover := 0.5           # die Turmwache oben nimmt nur so viel Schaden
 # 22. Chat (Wunsch Max, „C“): Arbeit vor der Mauer – Fischerhütte und Lehmstich am Bach draußen, Erz in den Grauen Klippen,
 # Begleitschutz durch Patrouillen
 var cost_fisherhut := 8            # Holz
@@ -393,9 +349,6 @@ var fisherhut_places := 2
 var fisherhut_seconds := 15.0      # s je Fisch und Arbeiter (Fischteich im Dorf: 2 Fisch alle 40 s)
 var outwork_gap := 6.0             # m Mindestabstand zu anderen Gebäuden draußen
 var ore_chance := 0.35             # Graue Klippen: je abgebautem Stein so wahrscheinlich 1 Eisenerz dazu
-var escort_range := 12.0           # m – so nah muss eine Patrouille sein (Begleitschutz)
-var escort_speed := 0.25           # draußen mit Begleitschutz so viel schneller
-var escort_flee_hp := 0.5          # mit Begleitschutz fliehen Arbeiter draußen erst unter so viel Leben (sonst sofort)
 var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Balancing 30.11. wieder 3)
 var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (vorher 120)
 
@@ -420,6 +373,7 @@ var final_siege_size_boss := 70    # … so groß, wenn der Hauptmann vorher bes
 var gate_health_2 := 400.0         # Torleben Bohlentor (Stufe 1: gate_health)
 var gate_health_3 := 700.0         # beschlagenes Tor
 var gate_health_4 := 1000.0        # Eisentor
+var gate_health_5 := 1300.0        # Torhaus mit zweitem Steg (19.12.)
 var gate_power_share := 0.5        # Torschaden wächst nur zur Hälfte mit der Gegnerstärke (Tag 30: ×1,87 statt ×2,74)
 # Wachen (Etappe 10): Bewohner mit Speeren aus dem Lager stehen bei Belagerungen innen am Tor und stechen zu
 var guard_posts := 4               # Plätze am Tor (+ 2 je Torstufe über 1)
@@ -496,42 +450,16 @@ var hp_crow := 6.0
 var crow_speed := 6.0
 var crow_flock := 5                # so viele Krähen in einem Schwarm
 var crow_sturm_chance := 0.3       # in anderen Nächten (ab crow_night) kommt mit dieser Wahrscheinlichkeit ein Schwarm mit
-var crow_light_scare := 0.5        # je Sekunde im Licht einer Fackel/Feuerstelle im Dorf: so wahrscheinlich drehen sie ab
+var crow_light_scare := 0.5        # je Sekunde im Licht eines Feuers im Dorf: so wahrscheinlich drehen sie ab
 var xp_crow := 1
-# Fallen draußen vor der Mauer (gebaut wie kleine Wachtürme; am Morgen richten die Bewohner sie mit Material aus dem Lager wieder her)
 var enemy_power_per_day := 0.06    # Gegner werden jeden Tag stärker: Leben und Schaden +6 % je Tag (Tag 10: ×1,54, Tag 30: ×2,74, Tag 50: ×3,94; vorher 0,08 bei 10 Nächten)
 
-# --- Leuchtfeuer ------------------------------------------------------------
-
-# --- Zonen & Fackelpfähle (v0.2) -------------------------------------------
-var torch_build_cost := 4          # Holz zum Errichten (brennt danach mit voller Ladung)
-var torch_max_wood := 4            # so viele Scheite passen hinein
-var torch_seconds_per_wood := 90.0 # s Brenndauer pro Holz (voll = 4 × 90 s = 6 min)
-var torch_light_radius := 7.0      # m (dreizehnter Chat: 8 → 7) – Lichtkreis der Zone, Kriecher meiden ihn
-var torch_drain_lighteater := 6.0  # (dreizehnter Chat: 5 → 6) s Fackel-Brenndauer, die ein Lichtfresser pro Sekunde frisst (zuerst 8)
-var torch_raid_interval := 60.0    # (dreizehnter Chat: 90 → 60) s – so oft schickt die Dunkelheit einen Lichtfresser zu einer Fackel (zuerst 45)
-var firepit_stone_cost := 5        # Stein für eine Feuerstelle (dazu 1 Holz als erste Füllung)
-var firepit_max_wood := 6          # so viele Scheite passen hinein
-var firepit_seconds_per_wood := 90.0
-var firepit_light_radius := 8.0    # m (dreizehnter Chat: 9 → 8)
+# --- Zonen (v0.2) -----------------------------------------------------------
+var zone_radius := 7.0             # m – Umkreis einer Fundzone draußen (früher Lichtkreis des Fackelpfahls)
 var hex_radius := 1.1547          # m Ecken-Halbmesser der Waben drinnen und draußen: 2 m von Mitte zu Mitte (55. Chat, vorher 6)
-var firepit_spacing := 8.0         # m Mindestabstand zweier Feuerstellen draußen (ein Lichtkreis; 55. Chat statt großer Waben)
-var firepit_max := 12              # höchstens so viele (32. Chat, Max: mehr als 4; Leistung im Browser: je ein Licht)
-var firepit_refill_below := 0.35   # Bewohner bringen Holz, wenn weniger als 35 % drin sind
 var smart_interval := 5.0          # s – so oft schauen freie Bewohner, was das Lager braucht
 var smart_min_need := 0.15         # darunter (Lager fast voll) hilft niemand selbstständig
 var smart_need_per_helper := 0.25  # jeder Helfer senkt den Bedarf etwas -> sie verteilen sich
-# Laterne (elfter Chat, Vorschlag von Claude, Max: „ja, alles“): Fackel ausbauen – die Schmiede macht sie aus Eisen + Brettern
-var lantern_iron := 1
-var lantern_boards := 2
-var lantern_burn_factor := 4.0     # 1 Holzkohle brennt so viel länger als 1 Holz in der Fackel
-var lantern_drain_factor := 0.5    # Lichtfresser saugen an der Laterne nur halb so schnell
-var lantern_radius_factor := 1.2   # leuchtet etwas weiter als die Fackel
-var torch_courier_below := 0.5     # Fackel unter diesem Anteil: ein freier Bewohner bringt von selbst Brennstoff (elfter Chat)
-var tend_below := 0.5              # Bewohner legen nebenbei nach, wenn eine Fackel/Feuerstelle unter 50 % ist
-var tend_cooldown := 15.0          # s Pause, bevor derselbe Bewohner wieder nachlegt
-var firepit_courier_wood := 3      # so viel Holz bringt ein Bewohner auf einmal
-var torch_use_range := 2.6         # m – so nah muss der Hüter ran zum Errichten/Nachlegen
 
 var gate_light_radius := 12.0      # m (dreizehnter Chat: 6 → 9; 30. Chat: 12, Mitte jetzt im Tor statt 3,6 m davor – hell auf beiden Seiten) – Torfeuer: hält Kriecher vom Platz vor dem Tor fern
 
@@ -553,7 +481,6 @@ var path_min_dist := 6.0           # m – kürzere Gänge gehen immer geradeaus
 var carry_tidy_seconds := 25.0     # 16.12.: so viele s vor Feierabend tragen Arbeiter auch halbe Ladungen ins Lager
 var worker_carry := 3              # so viel bringt ein Bewohner pro Gang mit (zuerst 2)
 var porters_max := 3               # 18.12. (Max): so viele freie Bewohner folgen höchstens dem Helden als Träger
-var porter_take := 3               # ab so vielen Rohstoffen einer Sorte in der Trage nimmt ein Träger sie ab
 var hero_spur := 0.2               # 18.12.: Ansporn – Bewohner nah am Helden arbeiten so viel schneller …
 var hero_spur_range := 6.0         # … im Umkreis von so vielen m
 var worker_gather_seconds := 6.0   # s pro Einheit an der Fundstelle (Balancing 30.11., vorher 4)
@@ -596,20 +523,9 @@ var cast_bow := 0.6
 var cast_ember := 0.5
 var cast_bell := 1.6
 var cast_modifier := 0.2
-# Kette und Schwung (42. Chat): Angriffe ohne Pause zählen 1 → 2 → 3, Übergänge siehe SkillData.TRANSITIONS
+# Schwung (42. Chat): Angriffe ohne Pause zählen 1 → 2 → 3 (19.12.: Übergänge/Combo-Knopf gestrichen, Max)
 var momentum_damage := 0.15        # +15 % Schaden je Stufe über 1
 var momentum_haste := 0.1          # −10 % Ausholzeit je Stufe über 1
-var momentum_step := 1.5           # m – Nahkampf setzt so weit nach
-var momentum_stop := 1.4           # m – so nah geht er höchstens an den Gegner heran
-var combo_window := 1.5           # s – 18.12. (Max): Übergänge kommen nur noch per Combo-Knopf, so lange leuchtet er
-var combo_cooldown := 6.0          # s – danach geht so lange kein neues Combo-Fenster auf
-var chain_dash := 6.0              # m – Vorstoß (Fernkampf → Nahkampf) bis zum getroffenen Gegner
-var chain_hop_back := 2.0          # m – Absprung (Nahkampf → Fernkampf)
-var chain_bonus := 0.2             # Nachsetzen +20 %; Gesegneter Schuss, Fächer (ohne Geschoss), Doppelsegen +25 %
-var chain_echo := 0.6              # Doppelschuss: 2. Geschoss 60 %; Nachhall: 2. Welle (0,5)
-var chain_pull := 6.0              # m – Sog: so weit werden Gegner herangezogen
-var chain_heal := 3.0              # Lichtklinge: Heilung je Treffer
-var chain_shield := 5.0            # Schildwelle: Schild für 4 s
 var momentum_knockback := 5.0      # 3. Schlag: Rückstoß (stärker wirft Gegner aus der Reichweite)
 var momentum_stagger := 1.0        # s – 3. Schlag: erschüttert
 
@@ -639,8 +555,8 @@ var trader_animal_chance := 0.35   # so oft hat er ein Tier für einen Stall mit
 var trader_animal_worth := 15.0
 var bell_house_reach := 4.0       # Sturmglocke: so nah am Haus zählt ein Bewohner als drinnen
 var relic_pickup := 2.5            # Reliquie: so nah muss der Held kommen
-var relic_deliver := 8.0           # … und so nah ans Kloster, um sie abzugeben
-var relic_madness := 3.0           # je Reliquie im Kloster: jeden Morgen so viel weniger Wahnsinn
+var relic_deliver := 8.0           # … und so nah an den Altar, um sie abzugeben
+var relic_madness := 3.0           # je Reliquie am Altar: jeden Morgen so viel weniger Wahnsinn
 var relic_mood := 1.0              # … und so viel Stimmung für alle
 var fire_arrow_dps := 3.0          # Technik Brandpfeile: Brand je s (so lange wie der Glutwurf)
 var arrow_speed := 24.0            # m/s
@@ -785,7 +701,6 @@ var enemy_damage_day := 1.0        # Gegnerschaden am Tag ×1 (vorher 0,85) …
 var enemy_damage_night := 1.25     # … und nachts ×1,25 (zusätzlich zum Dunkelheits-Bonus)
 var lost_share_day := 0.2          # Anteil Verlorene am Nachschub am Tag …
 var lost_share_night := 0.35       # … und nachts
-var raid_speed_night := 2.0        # Raubzüge auf Fackeln nachts doppelt so oft (33. Chat: am Tag gar keine)
 var madness_day_factor := 0.75     # Wahnsinn draußen im Dunkeln steigt am Tag langsamer …
 var madness_night_factor := 1.5    # … und nachts schneller
 
@@ -828,7 +743,7 @@ var sleep_mood := 20.0             # Stimmung: (Schlafqualität − 0,8) × das 
 var drive_tired := 45.0            # Energie darunter: in der Freizeit früh ins Bett / Nickerchen
 var drive_mood_low := 45.0         # Stimmung darunter: Gesellschaft, Kirche, Wirtshaus suchen
 var drive_social_mood := 3.0       # Stimmung + nach einer Runde am Feuer
-var drive_church_mood := 6.0       # Stimmung + nach einem Kirchgang (Trauer lässt schneller nach)
+var drive_church_mood := 6.0       # Stimmung + nach einem Gebet am Altar (Trauer lässt schneller nach)
 var drive_practice := 0.6          # Chance, in der Freizeit zu üben (Fleißige +0,25, Ängstliche −0,2)
 var drive_practice_time := 20.0    # s Üben an der Arbeitsstelle (nur lernen, nichts herstellen)
 var pantry_max := 2                # so viel Nahrung passt in den eigenen Vorrat (Max: nicht zu viel bunkern; zuerst 6)
@@ -870,7 +785,6 @@ var madness_damage_per_stage := 0.1 # +10 % Schaden je Wahn-Stufe (25 / 50 / 75)
 var madness_dark_offer := 25.0     # ab so viel Wahnsinn bietet der Stufenaufstieg dunkle Skills an
 var madness_full_drain := 2.0      # Leben pro s bei 100 Wahnsinn
 var madness_sight := 50.0         # 16.12. (Max): ab so viel Wahnsinn sieht der Held im Dunkeln alles und kann es angreifen
-var madness_event_threshold := 75.0 # ab so viel Wahnsinn („komplett wahnsinnig“) gibt es nur noch die Entscheidungen des Wahns
 var cast_rift := 0.7               # Schattenriss
 var rift_damage := 14.0
 var rift_length := 7.0             # m Linie vor dem Hüter
@@ -945,8 +859,6 @@ var pride_free := 2.0              # in der Freizeit etwas geschafft: eigenes Ha
 var grief_time := 240.0            # s Trauer des Verbundenen
 var desert_mood := 15.0            # darunter kann ein Bewohner die Festung verlassen
 var desert_chance := 0.25          # Chance pro Minute
-var event_interval := 210.0        # s zwischen zwei Ereignissen (ungefähr)
-var event_first := 150.0           # s bis zum ersten Ereignis
 
 # --- Sicht (v0.3) -----------------------------------------------------------
 var sight_enabled := true          # false = alle Gegner immer sichtbar (wie v0.2)
@@ -992,7 +904,8 @@ var shadow_soft := 0.5             # wie weich der Rand ist (größer = weicher;
 var shadow_lights := 12            # nur so viele Lichter (die nächsten zum Helden) zeigen im Bild Schatten (Leistung)
 var shadow_per_light := 14         # höchstens so viele Schattenwerfer je Licht (die nächsten zum Licht)
 var attacker_reveal := 2.5        # 37. Chat (Max): s – wer den Helden trifft, ist so lange sichtbar (auch hinten/im Dunkeln)
-var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die glühenden Augen
+var eyes_range := 9.0              # m – so nah sieht man im Dunkeln kurz die glühenden Augen (19.12.: vorher 4,5)
+var sight_min_radius := 6.0        # m – so nah sieht man Gegner immer, auch ohne Laterne und Feuer (19.12., Max)
 
 # --- Kamera ----------------------------------------------------------------
 var camera_width := 14.0           # wie viele Meter waagerecht ins Bild passen (Hochformat)
@@ -1091,9 +1004,7 @@ func _setup_input() -> void:
 	_bind("dash", [KEY_SPACE])
 	_bind("bar_toggle", [KEY_R])      # Leiste umbauen
 	_bind("interact", [KEY_E])        # Bauen / Verbessern / Fackel
-	_bind("interact2", [KEY_F])       # Turm besteigen / Schnellreise
 	_bind("auto_attack", [KEY_V])     # Leiste: Normal → Dauer → Aus (17. Chat)
-	_bind("combo", [KEY_X])           # Combo auslösen (18.12., Max)
 	_bind("ultimate", [KEY_U])        # Ultimate „Morgengrauen“ (20. Chat)
 	_bind("gather", [KEY_C])          # Sammeln an/aus (17. Chat: nicht mehr automatisch)
 	_bind("porters", [KEY_G])         # Träger: 0 → 1 → 2 → 3 → 0 (18.12.)

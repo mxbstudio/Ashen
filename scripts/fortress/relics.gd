@@ -1,6 +1,6 @@
 ## Reliquien (59. Chat, Wunsch Max, Vorbild Age of Empires 2): liegen verstreut draußen vor der Mauer und leuchten
-## schwach golden. Der Held hebt sie im Vorbeigehen auf (sie schwebt dann leuchtend über ihm) und bringt sie ins Kloster
-## (die frühere Kirche): geht er damit ans Kloster, kommt sie hinein. Stand im Gebäude-Menü des Klosters. Jede Reliquie im Kloster senkt jeden Morgen den Wahnsinn
+## schwach golden. Der Held hebt sie im Vorbeigehen auf (sie schwebt dann leuchtend über ihm) und bringt sie zum Altar
+## (19.12.: Altar und Kloster sind eins): geht er damit hin, kommt sie hinein. Stand im Gebäude-Menü des Altars. Jede Reliquie senkt jeden Morgen den Wahnsinn
 ## (Config.relic_madness) und hebt die Stimmung aller (Config.relic_mood, in fortress.church_mood).
 extends Node3D
 
@@ -10,7 +10,7 @@ const SPOTS := [Vector3(-24, 0, -38), Vector3(27, 0, -33), Vector3(-38, 0, -72),
 var fortress: Node3D
 var lying := []                    # Indizes in SPOTS, die noch draußen liegen
 var carried := 0                   # trägt der Held gerade
-var kept := 0                      # im Kloster
+var kept := 0                      # am Altar
 var _items := {}                   # Index -> Knoten
 var _held: Node3D                  # leuchtet über dem Helden, solange er eine trägt
 
@@ -74,8 +74,8 @@ func _process(_delta: float) -> void:
 			_items.erase(i)
 			carried += 1
 			Sfx.play("pickup")
-			fortress.message.emit("A relic! Bring it to the Monastery" if fortress._has_built("church")
-					else "A relic! Build a Monastery to keep it")
+			fortress.message.emit("A relic! Bring it to the Altar" if fortress._has_built("altar")
+					else "A relic! Build an Altar to keep it")
 	if _held == null:
 		_held = _relic()
 		_held.scale = Vector3.ONE * 0.6
@@ -86,14 +86,14 @@ func _process(_delta: float) -> void:
 		kept += carried
 		carried = 0
 		Sfx.play("pickup")
-		fortress.message.emit("Relic in the Monastery (%d of %d): every morning madness −%d, mood +%d for everyone" % [
+		fortress.message.emit("Relic on the Altar (%d of %d): every morning madness −%d, mood +%d for everyone" % [
 				kept, SPOTS.size(), int(Config.relic_madness * kept), int(Config.relic_mood * kept)])
 
 
-## Steht ein fertiges Kloster nah genug (Config.relic_deliver)?
+## Steht ein fertiger Altar nah genug (Config.relic_deliver)?
 func monastery_near(pos: Vector3) -> bool:
 	for b in fortress.buildings:
-		if b.kind == "church" and b.built and Vector2(b.global_position.x - pos.x, b.global_position.z - pos.z).length() \
+		if b.kind == "altar" and b.built and Vector2(b.global_position.x - pos.x, b.global_position.z - pos.z).length() \
 				< Config.relic_deliver:
 			return true
 	return false

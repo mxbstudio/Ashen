@@ -18,8 +18,8 @@ class_name RuneData
 extends RefCounted
 
 ## Fassungen je Ausrüstungsteil.
-const SOCKETS := {"kopf": 2, "torso": 3, "waffe": 3, "handschuhe": 2, "beine": 2, "schuhe": 2}
-const ATTACK_SLOTS := ["waffe", "handschuhe"]
+const SOCKETS := {"waffe": 4, "torso": 4, "schuhe": 3}   # 19.12.: drei Teile, dafür mehr Fassungen
+const ATTACK_SLOTS := ["waffe"]
 const TIER_NAMES := ["", "common", "uncommon", "rare", "hidden"]
 const TIER_COLORS := [Color.WHITE, Color(0.85, 0.85, 0.8), Color(0.55, 0.85, 1.0), Color(1.0, 0.8, 0.35), Color(0.8, 0.5, 1.0)]
 
@@ -74,9 +74,9 @@ const DEFS := {
 ## Runenwörter: Teil, Runen in Reihenfolge, Wirkung. Kosten beim Schmied: WORD_COST (+ doppelte Schmiedezeit).
 const WORD_COST := {"eisen": 2, "holzkohle": 1}
 const WORDS := {
-	"morgenrot": {"name": "Red Dawn", "slot": "kopf", "runes": ["docht", "morgen"],
+	"morgenrot": {"name": "Red Dawn", "slot": "torso", "runes": ["docht", "morgen"],
 			"fx": {"wick": 40.0, "calm": 0.25}},
-	"wachauge": {"name": "Watcheye", "slot": "kopf", "runes": ["stein", "wacht"],
+	"wachauge": {"name": "Watcheye", "slot": "torso", "runes": ["stein", "wacht"],
 			"fx": {"armor": 0.1, "regen": 0.5}},
 	"torwacht": {"name": "Gatewatch", "slot": "torso", "runes": ["stein", "mauer", "wacht"],
 			"fx": {"armor": 0.2, "gate_guard": 0.25}},
@@ -88,13 +88,13 @@ const WORDS := {
 			"fx": {"klang": 0.4, "haste": 0.1}},
 	"letztermorgen": {"name": "Last Dawn", "slot": "waffe", "runes": ["nacht", "morgen", "mauer"],
 			"fx": {"dmg": 0.35, "light": 0.25, "dark": 0.25, "boss": 0.2}},
-	"blutband": {"name": "Bloodbond", "slot": "handschuhe", "runes": ["asch", "docht"],
+	"blutband": {"name": "Bloodbond", "slot": "waffe", "runes": ["asch", "docht"],
 			"fx": {"haste": 0.1, "kill_heal": 3.0}},
-	"funkenhand": {"name": "Sparkhand", "slot": "handschuhe", "runes": ["glut", "flink"],
+	"funkenhand": {"name": "Sparkhand", "slot": "waffe", "runes": ["glut", "flink"],
 			"fx": {"burn": 4.0, "haste": 0.08}},
-	"hallruf": {"name": "Echocall", "slot": "beine", "runes": ["hall", "wacht"],
+	"hallruf": {"name": "Echocall", "slot": "schuhe", "runes": ["hall", "wacht"],
 			"fx": {"ally": 0.2, "regen": 0.3}},
-	"felsfest": {"name": "Stonefast", "slot": "beine", "runes": ["stein", "stein"],
+	"felsfest": {"name": "Stonefast", "slot": "schuhe", "runes": ["stein", "stein"],
 			"fx": {"armor": 0.12, "hp": 40.0}},
 	"sturmschritt": {"name": "Stormstride", "slot": "schuhe", "runes": ["flink", "flink"],
 			"fx": {"speed": 0.15, "rush": 0.3}},

@@ -1,0 +1,57 @@
+# Aschen – Systemkarte (für neue Chats: erst das hier lesen, dann gezielt die Dateien)
+
+Stand 19.12. (nach Verschlanken Runde 2). Ein Lauf = `Config.nights_to_win` 20 Nächte × `day_length` 300 s ≈ 100 min.
+Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
+
+## Die vier Bereiche und wie sie zusammenhängen
+- **Held ⇄ Dorf:** Held sammelt (Trage, `player`), Träger folgen ihm und nehmen die volle Trage ab (`fortress._porter_step`,
+  `resident._follow_step`), spornt Arbeiter an,
+  erfüllt Bitten (`fortress/pleas.gd`). Dorf liefert Ausrüstung (Schmiede, `gear_data.gd`), Formen (Kampfschule,
+  `ui/school_page.gd`), Wachen/Bögen. Talismane = Hauptbeute (`rune_drops.gd`: Bosse, Verlorene).
+- **Held ⇄ Licht/Wahn:** Laterne (`lantern.gd`), Wahnsinn (`madness.gd`), Beten am Altar (`player.pray`).
+- **Dorf → Licht:** Holz hält das Lagerfeuer (`fire.gd`, `fortress.wood_seconds_left`), Altar + Reliquien (`relics.gd`).
+- **Licht → Nacht:** Kriecher meiden feste Lichter (`light_system.gd` = `Lights`). Draußen gibt es keine festen Lichter mehr
+  (Fackelpfähle/Feuerstellen gestrichen) – nur die Heldenlaterne.
+- **Nacht ⇄ Dorf:** Belagerung aufs Tor (`siege.gd`, `fortress/gate.gd`: 5 Stufen, `fortress.GATE_COSTS/GATE_GAIN`, Stufe 3 Feuerpfeile,
+  Stufe 5 Torhaus mit zweitem Steg), Wachen/Steg (`gate_nest.gd`, `fortress.nest_posts`), Einbruch
+  plündert, Tote → Trauer → Wiedergänger (`enemies/wiedergaenger.gd`, Friedhof verhindert es).
+- **Lauf-Rahmen:** `run.gd` (Herkunft, Lage, Glut-Grad/Flüche, Asche-Erbe, Ahnenmaske, Erzfeind) ändert Config-Werte
+  aller Bereiche; Startfenster `ui/main_menu.gd`.
+
+## Dateien je System
+| System | Dateien |
+|---|---|
+| Held, Steuerung, Dash | `player.gd`, `touch_controls.gd`, `camera_rig.gd`, Figur `look/figur.gd` |
+| Skills, Leiste | `skill_data.gd` (DEFS, BRANCHES, FORMS), `skill_bar.gd`, `combat.gd`, `skills/*`, `ui/levelup_panel.gd`, `ui/bar_editor.gd` |
+| Ausrüstung (3 Plätze), Runen, Talismane | `gear_data.gd`, `rune_data.gd`, `rune_drops.gd`, `talisman_data.gd`, `ui/talent_panel.gd` (= Ausrüstungs-Menü) |
+| Gegner, Sicht | `enemies/*` (`enemy_base.gd` Grundlage), `enemy_spawner.gd`, `spawn_rift.gd`, `enemies/enemy_sight.gd` |
+| Belagerung, Tor | `siege.gd`, `enemies/squad.gd`, `fortress/gate*.gd` |
+| Dorf-Kern | `fortress/fortress.gd` (Waren, Transport, Arbeit, Bauen, Stimmung, Tag/Nacht-Phasen, Ställe …) |
+| Gebäude | `fortress/building.gd` (NAMES, recipe, Kosten, Stufen, Gebäude-Bild), `ui/build_panel.gd`, `ui/building_panel.gd` |
+| Bewohner | `fortress/resident.gd` (Nutzen-KI `_choose_act`, Pflichten, Bedürfnisse), `resident_data.gd`, `hut.gd` |
+| Denken im Dorf | `fortress/ledger.gd` (Bilanz), `council.gd` (Dorfrat), `pleas.gd` + `ui/request_card.gd` (Bitten) |
+| Waren | `goods.gd`; Händler `fortress/trader.gd`; Lager-Menü `ui/stock_panel.gd` |
+| Licht, Dunkelheit, Look | `light_system.gd`, `darkness.gd`, `day_night.gd`, `miniature.gd`, `ash_fall.gd`, `look/*`, `shaders/*` |
+| Zonen draußen | `zones/*` (Fundzonen; Bewohner arbeiten nur im Hain und an Hütten), `forest.gd`, `rock_node.gd`, `resource_node.gd` |
+| Wucht/Effekte | `impact_fx.gd`, `damage_number.gd`, `loot_drop.gd`, `shield_dome.gd` |
+| UI allgemein | `hud.gd`, `ui/ui_style.gd`, `ui/worker_panel.gd`, `ui/tuning_panel.gd` (Werte-Menü), `ui/sound_panel.gd`, `sfx.gd` |
+| Speichern | `save_game.gd` (Spielstand), `run.gd` (Erbe `user://aschen_erbe.json`) |
+| Zahlen | `config.gd` (alle Werte, im Werte-Menü einstellbar) |
+
+## Faustregeln
+- Neue Spieltexte englisch, Antworten an Max deutsch. Gestrichenes ganz entfernen (auch Config-Werte, Spielstand-Felder
+  mit Übergang für alte Stände in `save_game.gd`).
+- Gebäude-Sonderfunktion per Stufe statt neuer Art (Werkstatt St. 2 = Schmiede, Kochstelle St. 2 = Wirtshaus und braut,
+  Eisenmine St. 2 = Rennofen, Rinderstall/Schweinestall St. 2 = Gerbgrube, Kräutergarten St. 2 = mit Obstbäumen,
+  Altar St. 2 = Kloster-Wirkung). Besetzen (−/+) nur im Gebäude-Menü; das Bewohner-Menü ist eine reine Liste.
+- Diese Datei aktuell halten, wenn ein System dazukommt oder wegfällt.
+
+## Prüfen (spart Zeit und Kontext)
+Godot 4.7.2 nach `~/gd/godot` laden (GitHub-Release), einmal `~/gd/godot --headless --import`. Dann:
+- `~/gd/godot --headless res://tools/pruefen/check.tscn` – Ladetest aller Skripte (Parse-Fehler), ~1 min.
+  Nur bestimmte: `FILES="res://scripts/a.gd res://scripts/b.gd"`.
+- `python3 tools/pruefen/config_check.py` – fehlende oder unbenutzte `Config`-Werte.
+- `SCEN=D DAYS=3 TS=8 ~/gd/godot --headless res://tools/pruefen/sim.tscn` – Dorf-Simulation (Laufzeitfehler), ~5–8 min.
+- Bilder: `xvfb-run -a -s "-screen 0 1280x720x24" ~/gd/godot --rendering-driver opengl3 --resolution 1280x720 <szene>`;
+  vor `main.tscn` `Run.begin("bauern", "bach", 0, [])` + `Run.pending = "start"` setzen (sonst Startbildschirm).
+`tools/` wird nicht exportiert (export_presets.cfg).
