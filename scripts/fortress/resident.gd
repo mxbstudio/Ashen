@@ -181,6 +181,7 @@ func _ready() -> void:
 func setup_identity(d: Dictionary) -> void:
 	res_name = d.get("name", "Nameless")
 	wits = int(d.get("wits", ResidentData.roll_wits(_rng)))
+	loyalty = float(d.get("loyalty", 50.0))
 	traits = Array(d.get("traits", []))
 	mood = float(d.get("mood", Config.mood_start))
 	bond_name = d.get("bond", "")
@@ -220,7 +221,7 @@ func setup_identity(d: Dictionary) -> void:
 
 func identity() -> Dictionary:
 	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
-	return {"name": res_name, "wits": wits, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
+	return {"name": res_name, "wits": wits, "loyalty": loyalty, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
 			"grief": grief, "pride": pride, "hp": hp, "shift": shift_off, "satiety": satiety, "energy": energy, "overwork": overwork, "meals": meals.duplicate(), "combat": combat, "age": age,
 			"pantry": pantry, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
 			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "patrol_spear": patrol_spear, "wgear": wgear.keys(),
@@ -418,7 +419,7 @@ func _build_cart() -> void:
 
 ## Weigert er sich gerade hinauszugehen? (Ängstlich bei schlechter Stimmung)
 func refuses() -> bool:
-	return has_trait("aengstlich") and mood < 40.0
+	return has_trait("aengstlich") and mood < 40.0 and loyalty < 70.0   # 19.12.: wer dem Hüter treu ist, geht trotzdem
 
 
 ## Kurzbeschreibung für Menüs: "Hanna (Flink, Zäh)"
@@ -1581,6 +1582,7 @@ var _life_tick := 0.0
 var _own := 0                       # für sich selbst getragene Einheiten (Holz fürs Haus / Nahrung für den Vorrat)
 var _own_target: Variant = null      # Baum-Index (int) bzw. Pilzstelle (Node3D)
 var wits := 3                      # 19.12.: Klugheit 1–5 (unsichtbar, Max) – wie gut er wählt und wie weit er vorausschaut
+var loyalty := 50.0                # 19.12.: Treue zum Hüter 0–100 (erfüllte Bitten +, vergessene −): flieht seltener, kämpft besser
 var thought := ""                  # was er gerade denkt (Bewohner-Menü), aus dem echten Grund seiner Wahl
 var _duty_phase := 0                # Freizeit-Pflicht (19.12.): 0 = holen/sammeln, 1 = kochen, 2 = zum Lagerplatz
 var _duty_made := 0                 # … so viel Brei schon gekocht
@@ -1617,7 +1619,7 @@ func is_child() -> bool:
 
 
 func combat_factor() -> float:
-	return (1.0 + 0.2 * floorf(combat)) * (1.0 + _rally_dmg if _rally_t > 0.0 else 1.0)
+	return (1.0 + 0.2 * floorf(combat)) * (1.0 + _rally_dmg if _rally_t > 0.0 else 1.0) * (0.9 + loyalty / 500.0)   # Treue ±10 %
 
 
 ## Angriffstempo (Wunsch Max): ungeübt langsam (× attack_slow_start auf die Pause zwischen zwei Angriffen),
@@ -1858,10 +1860,10 @@ func _life_decide() -> void:
 		if recalled and is_exposed():
 			_end_life()
 			_go_home()
-		elif phase == "work" and not is_child() and _act != "eat" and not recalled and not _duty_busy() \
+		elif phase == "work" and not is_child() and not _act in ["eat", "plea"] and not recalled and not _duty_busy() \
 				and not (_act.begins_with("duty") and _jobless()):
 			_end_life()
-		elif phase == "night" and not _act in ["sleep", "eat", "duty_wood"] and not _duty_busy():
+		elif phase == "night" and not _act in ["sleep", "eat", "duty_wood", "plea"] and not _duty_busy():
 			_start_act(_choose_act())
 		return
 	if state == State.HOME:
@@ -2220,6 +2222,8 @@ func _life_step(delta: float) -> void:
 				_forage_step(delta, f)
 		"duty_wood":
 			_duty_wood_step(delta)
+		"plea":
+			_plea_step(delta, f)
 		"duty_cook":
 			_duty_cook_step(delta, f)
 		"garden_build":
@@ -2579,6 +2583,50 @@ func thought_text() -> String:
 	if job != null or has_zone_job():
 		return "Work keeps the dark at bay."
 	return "Idle hands. Something must need doing." if wits >= 4 else "Nothing to do. Good."
+
+
+# --- Bitten an den Hüter (19.12., fortress/pleas.gd) ----------------------------------------------------------------
+
+func start_plea(why: String) -> void:
+	if state == State.LIFE:
+		_stand_up()
+	elif state in [State.WORK, State.HOME]:
+		rotation.z = 0.0
+	state = State.LIFE
+	_act = "plea"
+	_act_t = 0.0
+	activity = "wants to speak with the Keeper"
+	thought = why
+	_path.clear()
+
+
+func end_plea() -> void:
+	if _act == "plea" and state == State.LIFE:
+		_after_act()
+
+
+## Geht zum Held und wartet dort, bis er antwortet (die Karte öffnet sich, sobald er vor ihm steht).
+func _plea_step(delta: float, f: Node3D) -> void:
+	var h := get_tree().get_first_node_in_group("player")
+	if h == null:
+		return
+	var to: Vector3 = h.global_position - global_position
+	to.y = 0.0
+	if to.length() > 2.4:
+		_act_t -= delta
+		if _act_t <= 0.0 or _path.is_empty():
+			_act_t = 0.6
+			_path_to(h.global_position - to.normalized() * 1.8)
+		_follow_path(delta, _speed() * 1.15)
+		return
+	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), minf(delta * 6.0, 1.0))
+	f.pleas.on_arrived()
+
+
+## Stimmung und Treue nach einer Bitte (Max: der Held bekommt nichts).
+func keeper_bond(mood_d: float, loyal_d: float) -> void:
+	mood = clampf(mood + mood_d, 0.0, 100.0)
+	loyalty = clampf(loyalty + loyal_d, 0.0, 100.0)
 
 
 ## Ohne feste Arbeit (kein Gebäude, keine eingeteilte Zone, kein Träger)?

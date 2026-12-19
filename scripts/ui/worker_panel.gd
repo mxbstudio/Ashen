@@ -322,6 +322,8 @@ func _person_detail(r: Node3D) -> Control:
 		more.append("proud (+%d)" % roundi(r.pride))   # 24. Chat: besser geworden / etwas geschafft
 	if r.bond_name != "":
 		more.append("%s: %s" % [r.bond_kind, r.bond_name])
+	if r.loyalty >= 70.0 or r.loyalty <= 30.0:   # 19.12.: Treue aus Bitten an den Hüter
+		more.append("loyal to the Keeper" if r.loyalty >= 70.0 else "distrusts the Keeper")
 	lines.append(" · ".join(more))
 	var gear := []
 	if r.is_patrol():

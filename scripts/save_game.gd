@@ -163,7 +163,7 @@ func _collect() -> Dictionary:
 			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(),
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.graves, "burials": fortress.burials, "restless": fortress.restless, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
-			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.techs.keys(), "porters": fortress.porters_wanted, "relics": fortress.relics.save_data(),
+			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.techs.keys(), "porters": fortress.porters_wanted, "relics": fortress.relics.save_data(), "council": fortress.council.save_data(),
 			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # Häuser entstehen mit den Wohnwaben
 			"buildings": [],
 			"paths": fortress.paths.save_data(),   # 34. Chat: Abnutzung im Dorf (Trampelpfade, Kies)
@@ -371,6 +371,7 @@ func _apply_fortress(f: Dictionary) -> void:
 			fortress.techs[str(t)] = true
 	fortress.day_time = float(f.get("day_time", 0.0))
 	fortress.porters_wanted = int(f.get("porters", 0))
+	fortress.council.load_data(f.get("council", {}))
 	fortress._last_phase = fortress.phase()
 	var hg: Array = f.get("hut_gardens", [])
 	for i in mini(hg.size(), fortress.huts.size()):

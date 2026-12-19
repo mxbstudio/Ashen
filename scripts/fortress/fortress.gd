@@ -22,6 +22,8 @@ const BuildingScript := preload("res://scripts/fortress/building.gd")
 const WorldScript := preload("res://scripts/world.gd")
 const PathsScript := preload("res://scripts/fortress/paths.gd")
 const LedgerScript := preload("res://scripts/fortress/ledger.gd")
+const CouncilScript := preload("res://scripts/fortress/council.gd")
+const PleasScript := preload("res://scripts/fortress/pleas.gd")
 const FIRE_POS := WorldScript.FIRE_POS        # Lagerfeuer (34. Chat: 5 m vom Tor weg, damit ein ganzer Ring Waben passt)
 const STOCKPILE_POS := Vector3(9.0, 0, -8.2)   # Lagerplatz: Randwabe rechts neben dem Tor (34. Chat)
 const TRAINING_POS := Vector3(-9.5, 0, -7.9)   # Übungsplatz: Randwabe links neben dem Tor
@@ -36,6 +38,8 @@ var tool_wear := 0.0               # angesammelte Abnutzung; bei 1,0 zerbricht e
 var stockpile: Node3D              # der Lagerplatz (Etappe 3)
 var trader: Node3D                 # der Händler (59. Chat), steht neben dem Lagerplatz, wenn er da ist
 var relics: Node3D                 # Reliquien draußen / im Kloster (59. Chat)
+var council: Node                  # 19.12.: Dorfrat (council.gd)
+var pleas: Node                    # 19.12.: Bitten an den Hüter (pleas.gd)
 var _transport_t := 0.0
 
 var wood: float:                   # Holz im Feuer/Lager
@@ -192,6 +196,10 @@ func _ready() -> void:
 	relics = RelicsScript.new()
 	relics.fortress = self
 	add_child(relics)
+	council = CouncilScript.new()
+	add_child(council)
+	pleas = PleasScript.new()
+	add_child(pleas)
 	_rng.randomize()
 	paths = PathsScript.new()       # Wege im Dorf (34. Chat: auf den Wabenkanten)
 	paths.name = "Paths"
@@ -636,6 +644,8 @@ func advance(dt: float) -> void:
 		_fill_homes()
 	_clock_step(dt)
 	ledger.step(dt)
+	council.step(dt)
+	pleas.step(dt)
 	_needs_step(dt)
 	_goods_step(dt)
 	_mood_step(dt)
@@ -2515,7 +2525,7 @@ func _mood_step(dt: float) -> void:
 	while _desert_acc >= 60.0:
 		_desert_acc -= 60.0
 		for r in residents.duplicate():
-			if r.mood < Config.desert_mood and r.state == 0 and _rng.randf() < Config.desert_chance:
+			if r.mood < Config.desert_mood and r.state == 0 and _rng.randf() < Config.desert_chance * (1.5 - r.loyalty / 100.0):
 				remove_resident(r, "%s has left the fortress – the despair was too great." % r.res_name)
 				mood_shock(-5.0)
 				break
@@ -2944,6 +2954,12 @@ func _clock_step(dt: float) -> void:
 
 
 # --- Freizeit-Pflicht (19.12., Max: „Feuer und Nahrung im Blick haben und sich drum kümmern, wenn es knapp wird“) ---
+
+## 19.12.: Was das Dorf den Hüter gerade fragt ({} = nichts) – für ui/request_card.gd (läuft ohne Pause weiter).
+## Vorschläge des Rats trägt der Vorsteher vor, wenn der Held im Dorf ist (pleas.gd).
+func current_request() -> Dictionary:
+	return pleas.request()
+
 
 ## Sieht r, dass Feuer oder Essen knapp werden, und hilft er? [Tätigkeit, Dringlichkeit 0–1, Gedanke] oder [].
 ## Wie früh er es merkt, hängt an der Klugheit: 1 nie, 2 erst wenn es brennt, 3 wenn es heute knapp wird, 4–5 Tage

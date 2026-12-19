@@ -183,6 +183,7 @@ func _ready() -> void:
 	add_to_group("hud")
 	if fortress:
 		fortress.message.connect(toast)
+		get_parent().add_child.call_deferred(preload("res://scripts/ui/request_card.gd").new())   # 19.12.: Bitten des Dorfs
 	if player:
 		player.skill_bar.skill_fired.connect(_on_skill_fired)
 		player.leveled_up.connect(func(l: int): _levels.append(l))

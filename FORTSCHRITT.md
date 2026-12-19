@@ -1,5 +1,27 @@
 # Aschen – Fortschritt
 
+**Denkende Bewohner, Schritt 3 + 4 – Dorfrat und Bitten an den Hüter (19.12.).**
+- **Dorfrat** (`fortress/council.gd`, `fortress.council`): alle `Config.council_interval` 15 s Engpass-Kette aus dem
+  Dorfgedächtnis: Essen negativ + Getreide da → Kochstelle; sonst Farm, sonst Sammler · Holz negativ und Vorrat < 1 Tag
+  (Vorsteher klug: 2) → Holzfäller · Getreide stapelt sich → Kochstelle · alle Betten belegt und Essen positiv → Wohnwabe.
+  `_grow`: erst ausbauen, neu nur wenn alle besetzt und höchstens 1 + Bewohner/`council_per_kind` 12 je Art; fehlt
+  Material → warten, fehlt Stein/Bretter und niemand stellt sie her → Steinbruch/Zimmerei. Bauplatz-Wertung `best_spot`
+  (Viertel der Art, Nähe zu Hain/Feuer/Feldern, Straße). Vorsteher = klügster Erwachsener; ab Klugheit
+  `council_foresight` 4 plant er voraus, sonst erst wenn es knapp ist; stirbt er, meldet das Spiel den Nachfolger.
+  Schalter im Lager-Menü „Village council: Off / Suggestions / Acts alone“ (Standard Suggestions, Spielstand).
+  Vorschläge: blasses Sechseck + „Council: Farm?“ am Bauplatz bzw. über dem Gebäude; vorgetragen vom Vorsteher.
+- **Bitten** (`fortress/pleas.gd`, Karte `ui/request_card.gd`, hält das Spiel nicht an): Held tagsüber im Dorf, keine
+  Belagerung, kein Gegner in 16 m → alle 120–180 s geht ein Bewohner (≤ 25 m) zu ihm, ruft „Keeper!“, die Karte zeigt
+  2–3 Antworten. Arten: Vorschlag des Rats (Vorsteher, Ja = bauen), Warnung Feuer/Essen (Vorrang Holz/Nahrung bis zum
+  nächsten Morgen), Trost (Trauer halb), Dach für ein Paar (Versprechen, 2 Tage), Botengang (Held bringt 8
+  Stein/Holz/Nahrung ins Lager, 2 Tage), sonst ein paar Worte (Einfältige öfter). Keine Belohnung für den Held (Max):
+  nur Stimmung und Treue (`resident.loyalty` 0–100, Spielstand; erfüllt +8/+8, abgelehnt −1, vergessen −2, gebrochen
+  −4/−6). Treue: Fluchtchance × (1,5 − Treue/100), Kampf ±10 %, Ängstliche mit Treue ≥ 70 verweigern nicht.
+  Versprechen sind nicht im Spielstand.
+- Simulation „Dorf baut allein“ (SCEN=D, Rat auf „Acts alone“, Held vor der Mauer, niemand baut sonst): bis Tag 21
+  baut der Rat Kochstellen, Holzfäller, Farmen, Sammler, Steinbruch und 5 Wohnwaben; 70 Bewohner, 155 Nahrung, Feuer
+  stabil, keine Toten. Werkzeug: Projektordner werkzeuge/dorf_sim/ (SCEN=A|B|C|D).
+
 **Denkende Bewohner, Schritt 2 – Nutzen-KI und Klugheit (19.12.).** Jeder Bewohner hat `wits` 1–5 (unsichtbar, Max;
 im Spielstand, gewürfelt 10/20/40/20/10 %, Kinder erben den Schnitt der Eltern ±1). `resident._choose_act` ist jetzt eine
 Nutzen-Rechnung: jede Tätigkeit bekommt Punkte (Hunger 0,95, Nacht-Schlaf 0,8, Pflicht 0,5 + 0,45 × Dringlichkeit …),

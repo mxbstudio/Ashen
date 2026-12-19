@@ -75,6 +75,7 @@ func _rebuild() -> void:
 	for c in _box.get_children():
 		c.queue_free()
 	_box.add_child(UiStyle.label("Storage", 40, Color(1, 0.85, 0.5)))
+	_council()
 	_trader()
 	for g in Goods.GROUPS:
 		var rows := []
@@ -122,6 +123,21 @@ func _rebuild() -> void:
 	_box.add_child(UiStyle.label("What spoils fast is eaten first – grain last. Meat, milk, fish and fruit spoil slowly. "
 			+ "Without tools, all work goes only half as fast.", 20, Color(1, 1, 1, 0.55)))
 	UiStyle.pass_touch(_box)
+
+
+## 19.12.: Schalter „Village council“ – Aus · Vorschläge · Selbst (antippen schaltet weiter).
+func _council() -> void:
+	var c: Node = fortress.council
+	var e: Node3D = c.elder()
+	var b := UiStyle.button("Village council: %s" % c.MODE_NAMES[c.mode], Color(0.9, 0.8, 0.5), 24, Vector2(0, 64))
+	b.pressed.connect(func(): c.mode = (c.mode + 1) % 3; _rebuild())
+	_box.add_child(b)
+	var txt: String = ["The council stays silent. You decide what is built.",
+			"The council proposes what to build. You decide.",
+			"The council builds on its own whenever there is enough material."][c.mode]
+	if e:
+		txt += " Elder: %s." % e.res_name
+	_box.add_child(UiStyle.label(txt, 20, Color(1, 1, 1, 0.6)))
 
 
 ## Händler (59. Chat): solange er am Lagerplatz steht, oben im Lager seine Angebote.

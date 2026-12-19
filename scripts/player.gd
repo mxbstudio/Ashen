@@ -853,6 +853,9 @@ func porter_load() -> String:
 func hand_over(kind: String) -> int:
 	var n: int = carry[kind]
 	carry[kind] = 0
+	var fort := get_tree().get_first_node_in_group("fortress")
+	if fort:
+		fort.pleas.hero_brought(kind, n)   # 19.12.: auch was ein Träger abnimmt, zählt für einen Botengang
 	return n
 
 
@@ -1095,6 +1098,8 @@ func unload() -> void:
 	if fort == null:
 		return
 	var gave: Dictionary = fort.deposit(carry)
+	for k in gave:
+		fort.pleas.hero_brought(k, gave[k])   # 19.12.: Botengang für einen Bewohner
 	var parts := []
 	if gave["wood"] > 0:
 		parts.append("+%d wood" % gave["wood"])

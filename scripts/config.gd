@@ -847,6 +847,17 @@ var duty_fire_margin := 60.0       # Holz gilt als knapp, wenn das Feuer nicht b
 var duty_helpers := 0.15           # so ein Anteil der Erwachsenen hilft höchstens gleichzeitig (mind. 2)
 var duty_load := 3                 # so viel holt bzw. kocht ein Helfer auf einmal
 var wits_noise := 0.12             # Nutzen-Rechnung: Zufall je Klugheits-Stufe unter 5 (Klugheit 1: ±0,48 → oft nicht das Beste)
+var council_interval := 15.0       # Dorfrat: so oft (s) schaut er nach dem größten Engpass
+var council_per_kind := 12        # Dorfrat: höchstens 1 + Bewohner / 12 Gebäude derselben Art
+var plea_interval := 120.0         # Bitten an den Hüter: so viele s (bis × 1,5) zwischen zwei Bitten (Max: alle 2–3 min)
+var plea_range := 25.0             # nur Bewohner in so vielen m um den Held kommen zu ihm
+var plea_enemy_range := 16.0       # kein Gegner so nah am Held
+var plea_walk := 30.0              # s, um zum Held zu gehen (sonst gibt er auf)
+var plea_wait := 25.0              # s wartet er auf eine Antwort (dann: vergessen, −2 Stimmung und Treue)
+var plea_mood := 8.0               # erfüllte Bitte: Stimmung + (gebrochenes Versprechen: −die Hälfte)
+var plea_loyalty := 8.0            # erfüllte Bitte: Treue + (gebrochenes Versprechen: −¾)
+var plea_errand := 8               # Botengang: so viel Holz/Nahrung/Stein soll der Held bringen
+var council_foresight := 4         # ab dieser Klugheit des Vorstehers plant der Rat voraus (sonst erst, wenn es knapp ist)
 var duty_mood := 1.0               # kostet so viel Stimmung (viel weniger als Hunger)
 
 # --- Wahnsinn (v0.3) -----------------------------------------------------------
