@@ -21,7 +21,10 @@ var wanted := 0                    # so viele sollen hier arbeiten (Einteilen-Me
 var resting := false               # wird gerade nicht gebraucht (Lager voll / genug Bögen) -> Arbeiter helfen woanders
 var limits := {}                   # 57. Chat, Gebäude-Menü: Gut -> Grenze („Fällen bis 80“), fehlt = aus (Lager voll)
 var breed := true                  # Stall: Junge bekommen (Gebäude-Menü)
+var prayed_day := 0                # 18.12.: Holzaltar – an diesem Tag hat der Held schon gebetet
 var fertilize := false             # 16.12.: Farm düngt jede Ernte mit 1 Asche aus dem Lager (+Config.ash_fertilize Getreide)
+var night_work := false            # 18.12. (Max): Nachtarbeit – wer noch Kraft hat, arbeitet nach Feierabend weiter
+var priority := false              # 18.12.: Vorrang – Arbeiter und Material zuerst hierher
 var cart := false                  # 15.12. (Max): eigener Karren – die Arbeiter tragen Config.cart_factor-mal so viel
 var keep := 0                      # Stall: Tiere halten bis (0 = so viele, wie Platz ist); darüber schlachtet der Stall
 var _limit_hit := false            # ruht, weil die Grenze erreicht ist
@@ -81,7 +84,7 @@ const NAMES := {"farm": "Farm", "house": "Houses",
 		"orchard": "Orchard", "festground": "Feast Ground",
 		"herbgarden": "Herb Garden", "ashcatcher": "Ashcatcher",
 		"cemetery": "Graveyard", "guardhouse": "Guardhouse", "school": "Training Yard", "infirmary": "Infirmary", "outpost": "Small Watchtower",
-		"fisherhut": "Fisher's Hut"}
+		"fisherhut": "Fisher's Hut", "altar": "Wooden Altar"}
 
 
 ## 22. Chat: Arbeitsstellen draußen am Bach – die Arbeiter gehen bei Tag hinaus (wie die Turmwachen).
@@ -96,6 +99,7 @@ static func is_outwork(k: String) -> bool:
 static func is_outside_kind(k: String) -> bool:
 	return k == "outpost" or OUTWORK.has(k)
 var _rest_why := ""                # Werkstätten (Etappe 8): warum sie gerade ruhen
+var lacking: Array[String] = []    # 18.12.: Engpass – diese Zutaten fehlen (Symbol über dem Dach, _show_wares)
 
 
 ## Werkstätten der Stufen 4–5 (Etappe 8 der Mauer): Rezept = Zutaten (Träger bringen sie vom Lagerplatz)
@@ -338,11 +342,11 @@ const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gathere
 		"sawmill": "zimmerei", "smelter": "rennofen", "mine": "eisenmine", "charcoal": "koehlerei",
 		"tannery": "gerberei", "orchard": "obstgarten", "festground": "festplatz", "outpost": "wachturm",
 		"sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
-		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "stall": "rinderstall"}
+		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "stall": "rinderstall", "altar": "altar"}
 ## Bildbreite (m) und -mitte wie MODELS in modelle_3d.gd (sonst 8 m, Mitte (0,3; 2,4; 0,3)); Stufen 2–3 sind 2 m breiter.
 var look: Node3D   # das Modell (Leuchtstellen an/aus: day_night.gd)
 const LOOK_SIZE := {"church": [12.0, Vector3(0, 4.0, 0)], "outpost": [8.0, Vector3(0.2, 3.0, 0.2)],
-		"house": [5.0, Vector3(0, 1.2, 0)]}
+		"house": [5.0, Vector3(0, 1.2, 0)], "altar": [5.0, Vector3(0, 1.2, 0)]}   # Altar: alle Stufen 5 m
 
 
 func _look_model() -> void:
@@ -358,7 +362,7 @@ func _look_model() -> void:
 	if is_stall() and l == 1:
 		file = "rinderstall"   # 16.12. (Max): Stufe 1 ist für alle Ställe der Rinderstall
 	var sz: Array = LOOK_SIZE.get(kind, [8.0, Vector3(0.3, 2.4, 0.3)])
-	var w: float = sz[0] + (2.0 if l > 1 else 0.0)
+	var w: float = sz[0] + (2.0 if l > 1 and kind != "altar" else 0.0)
 	var c: Vector3 = sz[1]
 	var flip := faces_x(kind, global_position)
 	look = LookProp.model("3d/" + file, load("res://assets/look/3d/%s.res" % file), w,
@@ -515,6 +519,7 @@ static func base_cost(kind: String) -> int:
 		"school": return Config.cost_school
 		"infirmary": return Config.cost_infirmary
 		"festground": return Config.cost_festground
+		"altar": return Config.cost_altar
 	return 0
 
 
@@ -706,7 +711,7 @@ func can_improve() -> bool:
 
 func needs_worker() -> bool:
 	return kind != "storehouse" and kind != "stall" and not is_house(kind) \
-			and kind != "church" and kind != "festground" and kind != "school"   # 21. Chat: Friedhof hat jetzt einen Totengräber
+			and kind != "church" and kind != "festground" and kind != "school" and kind != "altar"   # 21. Chat: Friedhof hat jetzt einen Totengräber
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -714,6 +719,8 @@ func needs_worker() -> bool:
 ## Gibt true zurück, wenn sich etwas geändert hat.
 func update_need(fort: Node) -> bool:
 	var was := resting
+	var was_lack := lacking.duplicate()
+	lacking.clear()
 	match kind:
 		"woodcutter":
 			resting = fort.wood >= fort.wood_cap() - 1 if not resting else fort.wood >= fort.wood_cap() * 0.85
@@ -726,6 +733,8 @@ func update_need(fort: Node) -> bool:
 		"kitchen":
 			var has_grain: bool = fort.amount("getreide") >= 1.0 or input.get("getreide", 0.0) >= 1.0 \
 					or incoming.get("getreide", 0.0) >= 1.0
+			if not has_grain:
+				lacking.append("getreide")
 			resting = not has_grain or (fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85)
 		"farm":
 			# nichts zu tun, solange alles wächst (oder das Getreide nicht abgeholt wird) – dann helfen die Bauern woanders
@@ -743,7 +752,9 @@ func update_need(fort: Node) -> bool:
 	var hit: bool = lim > 0 and fort.amount(g) >= (lim * 0.9 if _limit_hit else lim)
 	_limit_hit = hit and not resting   # nur, wenn nichts anderes es ruhen lässt
 	resting = resting or hit
-	if resting != was:
+	if not resting:
+		lacking.clear()
+	if resting != was or lacking != was_lack:
 		_update_label()
 	return resting != was
 
@@ -790,12 +801,13 @@ func _craft_rest(fort: Node) -> String:
 		if g == "mehl":   # Mühle: Mehl entsteht am Gebäude aus Getreide
 			if fort.amount("getreide") + input.get("getreide", 0.0) + incoming.get("getreide", 0.0) \
 					+ input.get("mehl", 0.0) < r["in"][g]:
-				missing.append("Grain")
+				missing.append("getreide")
 			continue
 		if fort.amount(g) + input.get(g, 0.0) + incoming.get(g, 0.0) < r["in"][g]:
-			missing.append(Goods.name_of(g))
+			missing.append(g)
 	if not missing.is_empty() and (not r.get("any", false) or missing.size() == r["in"].size()):
-		return "%s missing" % " and ".join(missing)
+		lacking.assign(missing)
+		return "%s missing" % " and ".join(missing.map(func(g): return Goods.name_of(g)))
 	var o: String = r["out"]
 	var full: bool
 	if o == "werkzeug":
@@ -873,8 +885,10 @@ func description(l := 1) -> String:
 				stall_room(l), Config.wool_per_sheep]
 		"church": return "Mood +%d for everyone, grief fades twice as fast; keeps relics (per relic: madness −%d every morning, mood +%d)" % [
 				int(Config.church_mood + 2.0 * (l - 1)), int(Config.relic_madness), int(Config.relic_mood)]
+		"altar": return "The hero prays here once a day: madness −%d (kneel %d s)%s" % [int(Config.altar_madness[clampi(l, 1, 3) - 1]),
+				int(Config.pray_seconds), " – residents come to pray too (mood +%d)" % int(Config.drive_church_mood) if l >= 3 else ""]
 		"school": return "Buy new range shapes for your attacks (%d shapes) and raise shapes to level II/III" % \
-				SkillData.FORMS.values().filter(func(v): return v[2] > 0 and v[2] <= l).size()
+				SkillData.FORMS.values().filter(func(v): return v[2] <= l).size()
 		"mine": return "%s, 1 iron ore each every %d s (from the rock below the wall)" % [_places(l), int(Config.mine_seconds)]
 		"house": return "%d houses in a ring around a well, %d residents each%s" % [house_count(l), Config.hut_places,
 				" – timber-framed: nicer living (mood +%d)" % int(Config.timber_mood) if l >= Config.house_fine_level else ""]
@@ -1130,6 +1144,43 @@ func _set_label(t: String, y: float) -> void:
 	var spot: Array = _roof_spot() if built and is_instance_valid(look) else []
 	_label.position = spot[0] if not spot.is_empty() else Vector3(0, y, 0)
 	_show_wares()
+	_show_lack()
+
+
+## 18.12. (Max: Wirtschaft effektiver): Engpass – fehlt eine Zutat, steht ihr Symbol rot über dem Dach, immer sichtbar.
+var _lack: Node3D
+func _show_lack() -> void:
+	var gs := lacking.filter(func(g): return ResourceLoader.exists(WARE_ICON % g))
+	if _lack == null:
+		if gs.is_empty():
+			return
+		_lack = Node3D.new()
+		add_child(_lack)
+	for c in _lack.get_children():
+		c.free()
+	_lack.position = _label.position + Vector3(0, 1.3, 0)
+	for i in gs.size():
+		var at := LookProp.CAM.x * (i - (gs.size() - 1) / 2.0) * 1.6
+		var icon := Sprite3D.new()
+		icon.texture = load(WARE_ICON % gs[i])
+		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		icon.fixed_size = true
+		icon.pixel_size = 0.0013
+		icon.no_depth_test = true
+		icon.modulate = Color(1, 0.35, 0.25)
+		icon.position = at
+		_lack.add_child(icon)
+		var x := Label3D.new()
+		x.text = "!"
+		x.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		x.fixed_size = true
+		x.pixel_size = 0.0011
+		x.font_size = 40
+		x.outline_size = 10
+		x.no_depth_test = true
+		x.modulate = Color(1, 0.3, 0.2)
+		x.position = at + LookProp.CAM.x * 0.45 + Vector3(0, 0.25, 0)
+		_lack.add_child(x)
 
 
 ## 16.12. (Max): Was am Gebäude zum Abholen bereitliegt – Symbol je Ware (assets/ui/waren, game-icons.net) mit Anzahl,
@@ -1578,7 +1629,7 @@ const DECO := {
 	"herbgarden": ["bed", "bed", "bed", "baskets"], "ashcatcher": ["barrels", "rack", "barrels", "shed"], "cemetery": ["tree", "bench", "tree", "bed"],
 	"church": ["tree", "bench", "bed", "tree"], "festground": ["bench", "barrels", "bench", "tree"],
 	"guardhouse": ["target", "rack", "crates", "target"], "school": ["target", "rack", "target", "crates"], "infirmary": ["bed", "bench", "rack", "barrels"],
-	"farm": [], "house": [],
+	"farm": [], "house": [], "altar": [],
 }
 const DECO_ANGLES := [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
 

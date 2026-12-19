@@ -73,6 +73,17 @@ func _draw_resource_bar(font: Font) -> float:
 	return y
 
 
+## 19.12. (Max: „Essen pro Tag“): Bilanz aus dem Dorfgedächtnis, „ +12/-30 per day“ – rot, wenn mehr hinausgeht.
+## [] solange das Gedächtnis noch zu wenig weiß.
+func _flow(id: String) -> Array:
+	var l: RefCounted = fortress.ledger
+	if not l.ready():
+		return []
+	var i: float = l.per_day_in(id)
+	var o: float = l.per_day_out(id)
+	return [" +%d/-%d per day" % [roundi(i), roundi(o)], Color(1, 0.4, 0.3) if i < o else Color(0.75, 0.9, 0.7, 0.85)]
+
+
 ## Statuszeile unter der Rohstoff-Leiste (ersetzt die alte Anzeige oben links, dreizehnter Chat):
 ## Tag, Phase und Restzeit mit Sonne/Mond · Feuer · Essen (rot blinkend, wenn knapp) · Stufe.
 ## Darunter klein nur, wenn es etwas zu sagen gibt: Fackel angegriffen/aus, nächster Trupp, was für die nächste Stufe fehlt.
@@ -84,20 +95,23 @@ func _draw_status(font: Font, y: float) -> float:
 	var left := int(fortress.phase_left())
 	var pcol: Color = {"work": Color(1, 0.9, 0.6), "free": Color(0.6, 0.9, 1.0), "night": Color(0.7, 0.7, 1.0)}[fortress.phase()]
 	parts.append(["Day %d/%d · %s %d:%02d" % [fortress.day, Config.nights_to_win, fortress.phase_name(), left / 60, left % 60], pcol])
+	if siege != null and fortress.phase() != "work":   # 19.12. Wind der Nacht (abends schon als Vorschau)
+		parts.append(["Wind " + siege.wind_text(), Color(0.8, 0.7, 1.0)])
 	var secs := int(fortress.wood_seconds_left())
 	var wood_col := Color(1, 0.7, 0.35) if fortress.wood >= 5 else Color(1, 0.25, 0.15).lerp(Color(1, 0.7, 0.35), blink)
-	parts.append(["Fire %d:%02d" % [secs / 60, secs % 60], wood_col])
+	parts.append(["Fire %d:%02d" % [secs / 60, secs % 60], wood_col] + _flow("holz"))
 	var per_day: float = fortress.residents.size() * Config.day_length / maxf(Config.food_seconds_per_person, 1.0)
 	var food_days: float = fortress.food / per_day if per_day > 0.0 else 99.0
 	var low_food: bool = fortress.food < 3 or food_days < 2.0
 	var food_col := Color(0.6, 1, 0.85) if not low_food else Color(1, 0.25, 0.15).lerp(Color(0.6, 1, 0.85), blink)
-	parts.append(["Food %s" % ("%d days" % int(food_days) if food_days >= 2.0 else ("1 day" if food_days >= 1.0 else "< 1 day")), food_col])
+	parts.append(["Food %s" % ("%d days" % int(food_days) if food_days >= 2.0 else ("1 day" if food_days >= 1.0 else "< 1 day")), food_col]
+			+ _flow("food"))
 	var fs := 18
 	var sep := "  ·  "
 	var sep_w := font.get_string_size(sep, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var total := 26.0   # Platz für Sonne/Mond
 	for p in parts:
-		total += font.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		total += font.get_string_size(p[0] + p[2] if p.size() > 2 else p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	total += sep_w * (parts.size() - 1)
 	var x := (size.x - total) / 2.0
 	draw_rect(Rect2(x - 8.0, y - 2.0, total + 16.0, 26.0), Color(0, 0, 0, 0.45))
@@ -119,6 +133,9 @@ func _draw_status(font: Font, y: float) -> float:
 			x += sep_w
 		draw_string(font, Vector2(x, y + 18), parts[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, parts[i][1])
 		x += font.get_string_size(parts[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		if parts[i].size() > 2:   # Bilanz pro Tag (19.12.)
+			draw_string(font, Vector2(x, y + 18), parts[i][2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, parts[i][3])
+			x += font.get_string_size(parts[i][2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	y += 30.0
 	# zweite Zeile nur bei Bedarf
 	var burning := 0
@@ -166,17 +183,19 @@ func _ready() -> void:
 	add_to_group("hud")
 	if fortress:
 		fortress.message.connect(toast)
+		get_parent().add_child.call_deferred(preload("res://scripts/ui/request_card.gd").new())   # 19.12.: Bitten des Dorfs
 	if player:
 		player.skill_bar.skill_fired.connect(_on_skill_fired)
 		player.leveled_up.connect(func(l: int): _levels.append(l))
 
 
 # --- Stufenaufstieg (16.12., nach dem Reel „Make level ups juicy“) ------------------------------------------------
-## 1 Glut fliegt vom besiegten Gegner in die EP-Leiste, 2 die volle Leiste lädt kurz auf, 3 Knall: Wabenwelle und
-## Asche-Druckwelle um den Helden, Trefferstopp, Rückstoß, 4 „Stufe N“ springt groß auf, 5 die Skillkarten klappen auf
-## (levelup_panel). Läuft in echter Zeit (der Trefferstopp bremst Engine.time_scale).
+## 1 Glut fliegt vom besiegten Gegner in die EP-Leiste, 2 die volle Leiste lädt auf, dabei zieht sich das Negativ vom
+## Bildrand in den Helden (miniature.gdshader „pull“), 3 Knall: Welle aus feinen weißen Wabenlinien und
+## Asche-Druckwelle um den Helden, Rückstoß, 4 „Stufe N“ springt groß auf, 5 die Skillkarten klappen auf
+## (levelup_panel). Läuft in echter Zeit.
 const EMBER_TIME := 0.7     # s Flug je Glutkorn
-const CHARGE_TIME := 0.45   # s volle Leiste lädt auf
+const CHARGE_TIME := 0.8    # s volle Leiste lädt auf, Negativ zieht sich in den Helden
 const SHOW_TIME := 0.85     # s nach dem Knall bis zu den Karten
 var _embers: Array = []     # [start, knick, t, dauer, ep]
 var _inflight := 0          # EP, die noch als Glut fliegen (die Leiste zeigt sie erst bei Ankunft)
@@ -253,8 +272,8 @@ func _level_burst() -> void:
 	var p: Vector3 = player.global_position
 	Sfx.play("levelup", 0.0, 0.0)
 	Sfx.play("slam", -4.0, 0.05)
-	get_tree().call_group("camera", "impact", 0.85, 0.16)
-	player.get_node("CastRing").wave(7.0, Color(1.0, 0.62, 0.2), 0.4)
+	get_tree().call_group("camera", "impact", 1.0)
+	player.get_node("CastRing").wave(11.0, 0.55)
 	ImpactFx.shockwave(player.get_parent(), p + Vector3(0, 0.25, 0))
 	ImpactFx.ash(player.get_parent(), p + Vector3(0, 0.6, 0), 2.5)
 	ImpactFx.sparks(player.get_parent(), p + Vector3(0, 1.2, 0), 40)
@@ -263,6 +282,14 @@ func _level_burst() -> void:
 		away.y = 0.0
 		if away.length() < 6.0:
 			e.knockback(away.normalized() * Config.momentum_knockback * 1.6)
+
+
+## Rand des Negativs beim Aufladen (Anteil der Bildhöhe ab dem Helden; 2 = aus): zieht sich immer schneller in ihn hinein.
+func invert_pull() -> float:
+	if _lv_t < 0.0 or _lv_t >= CHARGE_TIME:
+		return 2.0
+	var c := _lv_t / CHARGE_TIME
+	return 1.3 * (1.0 - c * c)
 
 
 ## Glut im Flug, Aufladen der Leiste, Lichtblitz und „Stufe N“ groß in der Mitte.
@@ -306,6 +333,113 @@ func bell() -> void:
 
 
 ## Kurze Meldung in der Bildschirmmitte (z. B. "Abgeladen: +5 Holz").
+# --- 18.12. (Max, Reels „Make healing / bosses juicy“) -----------------------------------------------------------
+## Leisten gleiten statt zu springen; Schaden lässt einen hellen Rest stehen, der nachrutscht. key → [gezeigt, Rest, Warten]
+var _smooth := {}
+var _dt := 0.016
+
+
+func _smooth_frac(key: Variant, frac: float) -> Vector2:
+	if _smooth.size() > 40:
+		_smooth.clear()
+	var v: Array = _smooth.get(key, [0.0 if key is int else frac, 0.0 if key is int else frac, 0.0])   # Bosse füllen sich auf
+	if frac < v[0]:
+		v[0] = frac   # Treffer: sofort runter, der Rest bleibt kurz stehen
+		v[2] = 0.35
+	else:
+		v[0] = move_toward(v[0], frac, _dt * 1.4)
+	v[2] -= _dt
+	v[1] = maxf(v[0], v[1] - (_dt * 0.7 if v[2] <= 0.0 else 0.0))
+	_smooth[key] = v
+	return Vector2(v[0], v[1])
+
+
+## Heilen: Summe zählt hoch, solange geheilt wird; größere Heilung mit Lichtfunken und Lichtsäule.
+var _last_hp := -1.0
+var _heal := [0.0, 0.0, 0.0]       # [Summe, gezeigt (zählt hoch), Restzeit]
+
+
+func _heal_step(delta: float) -> void:
+	if not player.is_alive():
+		_last_hp = -1.0
+		return
+	var dh: float = player.health - _last_hp if _last_hp >= 0.0 else 0.0
+	_last_hp = player.health
+	if dh > 0.05:
+		_heal[0] += dh
+		_heal[2] = 1.4
+		if dh >= 8.0:
+			ImpactFx.heal_glow(player, dh)
+	_heal[1] = move_toward(_heal[1], _heal[0], delta * maxf(_heal[0] * 2.5, 12.0))
+	_heal[2] -= delta
+	if _heal[2] <= 0.0:
+		_heal = [0.0, 0.0, 0.0]
+
+
+## Boss-Auftritt: Licht zieht sich zusammen, Namenstafel gleitet durchs Bild.
+var _intro: Array = []             # [Name, Rang, Sekunden]
+
+
+func boss_intro(name_txt: String, rank: String) -> void:
+	_intro = [name_txt, rank, 0.0]
+
+
+func _draw_intro(font: Font) -> void:
+	if _intro.is_empty():
+		return
+	var t: float = _intro[2]
+	var dark := clampf(t / 0.4, 0.0, 1.0) * clampf((3.2 - t) / 0.6, 0.0, 1.0)
+	for i in 10:   # Rand wird schwarz, von außen nach innen
+		var g := (10 - i) * minf(size.x, size.y) * 0.022
+		draw_rect(Rect2(Vector2.ZERO, size).grow(-i * minf(size.x, size.y) * 0.022), Color(0, 0, 0, 0.09 * dark), false, g)
+	var k := clampf((t - 0.45) / 0.35, 0.0, 1.0)
+	if k <= 0.0:
+		return
+	var a := k * clampf((2.9 - t) / 0.45, 0.0, 1.0)
+	var ez := 1.0 - pow(1.0 - k, 3.0)
+	var y := size.y * 0.3
+	var shift := (1.0 - ez) * size.x * 0.12 + (t - 0.8) * 14.0   # gleitet herein und driftet langsam weiter
+	draw_rect(Rect2(0, y, size.x, 118), Color(0.02, 0.015, 0.012, 0.8 * a))
+	for e in [y, y + 118.0]:   # Glutkanten, zur Mitte hin heller
+		var w := size.x * 0.7 * ez
+		draw_rect(Rect2(size.x / 2.0 - w / 2.0 + shift * 0.3, e - 1.0, w, 2.0), Color(1.0, 0.45, 0.12, 0.75 * a))
+	var big: String = _intro[0]
+	var bw := font.get_string_size(big, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x
+	var at := Vector2((size.x - bw) / 2.0 + shift, y + 66.0)
+	draw_string(font, at, big, HORIZONTAL_ALIGNMENT_LEFT, -1, 60, Color(0.95, 0.9, 0.82, a))
+	var small: String = str(_intro[1]).to_upper()
+	var sw := font.get_string_size(small, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	draw_string(font, Vector2((size.x - sw) / 2.0 - shift * 0.5, y + 100.0), small, HORIZONTAL_ALIGNMENT_LEFT, -1, 20,
+			Color(1.0, 0.5, 0.2, 0.9 * a))
+
+
+## Beute (18.12.): Fund ruhig in der Bildmitte – klein die Art, groß der Name in seiner Farbe; blendet ein und aus.
+var _found: Array = []             # [Art, Name, Farbe, Sekunden seit Beginn]
+
+
+func found(what: String, name_txt: String, col: Color) -> void:
+	_found = [what, name_txt, col, 0.0]
+
+
+func _draw_found(font: Font) -> void:
+	if _found.is_empty():
+		return
+	var t: float = _found[3]
+	var a := clampf(t / 0.35, 0.0, 1.0) * clampf((3.2 - t) / 0.6, 0.0, 1.0)
+	var col: Color = _found[2]
+	var y := size.y * 0.3 + 10.0 * (1.0 - clampf(t / 0.5, 0.0, 1.0))   # sinkt kaum merklich an seinen Platz
+	var small: String = str(_found[0]).to_upper()
+	var sw := font.get_string_size(small, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	draw_string(font, Vector2((size.x - sw) / 2.0, y), small, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.8, 0.76, 0.7, 0.8 * a))
+	var big: String = _found[1]
+	var bw := font.get_string_size(big, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+	var at := Vector2((size.x - bw) / 2.0, y + 58.0)
+	draw_string_outline(font, at, big, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, 10, Color(0.05, 0.02, 0.01, 0.85 * a))
+	draw_string(font, at, big, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color(col.lightened(0.5), a))
+	var lw := bw * 0.6 * clampf(t / 0.6, 0.0, 1.0)   # dünne Linie darunter wächst aus der Mitte
+	draw_line(Vector2(size.x / 2.0 - lw / 2.0, at.y + 16.0), Vector2(size.x / 2.0 + lw / 2.0, at.y + 16.0), Color(col, 0.6 * a), 2.0)
+
+
 func toast(text: String, duration := 2.5) -> void:
 	_toasts.append([text, duration])
 	if _toasts.size() > 4:
@@ -331,6 +465,16 @@ func _process(delta: float) -> void:
 	for t in _toasts:
 		t[1] -= delta
 	_toasts = _toasts.filter(func(t): return t[1] > 0.0)
+	_dt = delta
+	_heal_step(delta)
+	if not _intro.is_empty():
+		_intro[2] += delta
+		if _intro[2] > 3.3:
+			_intro = []
+	if not _found.is_empty():
+		_found[3] += delta
+		if _found[3] > 3.2:
+			_found = []
 	queue_redraw()
 
 
@@ -365,6 +509,8 @@ func _draw() -> void:
 	_draw_toasts(font)
 	_draw_skill_bar(font, player.skill_bar)
 	_draw_level(font)
+	_draw_found(font)
+	_draw_intro(font)
 	_draw_hurt(player.hurt_flash)
 	if not player.is_alive():
 		_draw_death(font)
@@ -394,7 +540,15 @@ func _draw_player_bars(font: Font) -> void:
 		hcol = hcol.lerp(Color(1, 0.6, 0.5), 0.5 + 0.5 * sin(_t * 9.0))
 	var bw: float = Config.hero_bar_width   # 25. Chat: schmaler (vorher 11)
 	var hr := Rect2(feet.x - gap - bw, top, bw, bh)
-	_vbar(hr, hf, hcol)
+	var sm := _smooth_frac("hero", hf)
+	_vbar(hr, sm.x, hcol, sm.y, hf)
+	if _heal[1] >= 1.0:   # Heilung zählt neben der Leiste hoch
+		var ht := "+%d" % int(_heal[1])
+		var ha := clampf(_heal[2] / 0.4, 0.0, 1.0)
+		var hp_at := Vector2(hr.position.x - 12.0 - font.get_string_size(ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x,
+				hr.end.y - hr.size.y * sm.x + 8.0)
+		draw_string_outline(font, hp_at, ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(0, 0, 0, 0.75 * ha))
+		draw_string(font, hp_at, ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.72, 0.85, 0.5, ha))
 	if sh > 0.0:
 		var sf := clampf(sh / total, 0.0, 1.0 - hf)
 		draw_rect(Rect2(hr.position.x, hr.end.y - hr.size.y * (hf + sf), hr.size.x, hr.size.y * sf), Color(1, 1, 1, 0.95))
@@ -428,9 +582,14 @@ func _draw_player_bars(font: Font) -> void:
 
 
 ## Senkrechter Balken, füllt sich von unten.
-func _vbar(r: Rect2, frac: float, col: Color) -> void:
+## lag: heller Rest nach Schaden (bis dorthin), goal: Ziel beim Auffüllen (dünn vorgezeichnet). −1 = keins.
+func _vbar(r: Rect2, frac: float, col: Color, lag := -1.0, goal := -1.0) -> void:
 	frac = clampf(frac, 0.0, 1.0)
 	draw_rect(r.grow(2), Color(0, 0, 0, 0.55))
+	if lag > frac:
+		draw_rect(Rect2(r.position.x, r.end.y - r.size.y * lag, r.size.x, r.size.y * (lag - frac)), Color(1.0, 0.85, 0.7, 0.75))
+	if goal > frac:
+		draw_rect(Rect2(r.position.x, r.end.y - r.size.y * goal, r.size.x, r.size.y * (goal - frac)), Color(col, 0.35))
 	draw_rect(Rect2(r.position.x, r.end.y - r.size.y * frac, r.size.x, r.size.y * frac), col)
 	draw_rect(r.grow(2), Color(1, 1, 1, 0.3), false, 1.5)
 
@@ -657,14 +816,17 @@ func _draw_boss(font: Font) -> void:
 	var col := UiStyle.column(size)
 	var w := col.size.x - 80.0
 	var y := 480.0 if siege != null and siege.active else 380.0   # unter der Belagerungs-Anzeige
+	var sm := _smooth_frac(boss.get_instance_id(), boss.hp / boss.max_hp)   # füllt sich beim Auftauchen auf
 	_draw_bar_at(font, col.position.x + 40.0, y, w, boss.boss_name,
-			boss.hp / boss.max_hp, Color(0.55, 0.2, 0.85) if boss.tier == 5 else Color(0.7, 0.15, 0.2))
+			sm.x, Color(0.55, 0.2, 0.85) if boss.tier == 5 else Color(0.7, 0.15, 0.2), sm.y)
 
 
-func _draw_bar_at(font: Font, x: float, y: float, w: float, label: String, frac: float, col: Color) -> void:
+func _draw_bar_at(font: Font, x: float, y: float, w: float, label: String, frac: float, col: Color, lag := -1.0) -> void:
 	draw_string(font, Vector2(x, y + 20), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.85))
 	var by := y + 28.0
 	draw_rect(Rect2(x, by, w, 22), Color(0, 0, 0, 0.65))
+	if lag > frac:
+		draw_rect(Rect2(x + 2 + (w - 4) * frac, by + 2, (w - 4) * (lag - frac), 18), Color(1.0, 0.85, 0.7, 0.75))
 	draw_rect(Rect2(x + 2, by + 2, (w - 4) * clampf(frac, 0.0, 1.0), 18), col)
 	draw_rect(Rect2(x, by, w, 22), Color(1, 1, 1, 0.35), false, 2.0)
 

@@ -25,6 +25,10 @@ var facing := Vector3(0, 0, 1)     # Blickrichtung auf dem Boden
 var _dash_time := 0.0
 var _dash_cd := 0.0
 var _dash_dir := Vector3.ZERO
+var _dash_juice := false           # 18.12. (Max, Video): eigener Dash mit Ausholen, Nachbildern, Speedlines, Rutschen
+var _dash_age := 0.0               # s seit Dash-Beginn (für Stauchen/Strecken)
+var _ghost_t := 0.0                # Takt der Nachbilder
+var _skid_t := 0.0                 # > 0: rutscht nach dem Dash aus
 
 var health := 0.0
 var xp := 0
@@ -311,6 +315,7 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 		var a := minf(_shield, amount)
 		_shield -= a
 		amount -= a
+		ShieldDome.hit(self)
 		if _shield_thorns > 0.0 and _from and _from.has_method("take_damage") and _from.is_in_group("enemies"):
 			_from.take_damage(a * _shield_thorns, self)
 		if amount <= 0.0:
@@ -318,11 +323,16 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 			return
 	if has_talisman("haste"):
 		amount *= 1.2
+	var foe := Run.foe_kind(_from)   # 19.12. Ahnengruft: Last „Old Wound“, Schaden je Gegnerart
+	if foe != "" and foe == Run.mask.get("foe", ""):
+		amount *= 1.0 + Run.mask_bonus("foe_dmg")
 	amount *= maxf(1.0 - rune_armor(), 0.25)   # Runen
 	if _from and rune_stat("thorns") > 0.0 and _from.has_method("take_damage") and _from.is_in_group("enemies"):
 		_from.take_damage(rune_stat("thorns"), self)   # Runen „Dorn“, „Aschenleib“
 	if _from:
 		DebugOverlay.watch("Last hit", "%s (%d)" % [_from.get_script().resource_path.get_file().get_basename(), int(amount)])
+	if foe != "":
+		Run.count("hurt", minf(amount, health), foe)
 	health -= amount
 	if _now() < _guard_until and health < max_hp() * 0.2:   # Letzter Wall (20. Chat)
 		health = max_hp() if _guard_full else maxf(health, 1.0)
@@ -343,6 +353,7 @@ var _rally_dmg := 0.0
 var _shield := 0.0
 var _shield_until := 0.0
 var _shield_thorns := 0.0
+var _shield_max := 0.0
 
 
 func ally_rally(dmg: float, _haste: float, _spd: float, t: float) -> void:
@@ -359,10 +370,21 @@ func ally_shield(amount: float, t: float, thorns: float) -> void:
 	_shield = maxf(_shield if Time.get_ticks_msec() / 1000.0 < _shield_until else 0.0, amount)
 	_shield_until = Time.get_ticks_msec() / 1000.0 + t
 	_shield_thorns = thorns
+	_shield_max = _shield
+
+
+## Lichtkuppel (18.12., Max): Schild + weiße Halbkugel um den Helden (shield_dome.gd).
+func light_dome(amount: float, t: float, radius: float, reflect: bool) -> void:
+	ally_shield(amount, t, 0.0)
+	ShieldDome.on(self, radius, reflect)
 
 
 func shield_left() -> float:
 	return _shield if Time.get_ticks_msec() / 1000.0 < _shield_until else 0.0
+
+
+func shield_max() -> float:
+	return _shield_max
 
 
 # --- Neue Segen (20. Chat): Fackelträger, Letzter Wall, Hast „Flinke Füße“ ---
@@ -417,6 +439,7 @@ func ally_heal(amount: float) -> void:
 func heal(amount: float) -> void:
 	if not is_alive():
 		return
+	Run.count("healed", minf(amount, max_hp() - health))   # 19.12. Ahnengruft
 	health = minf(health + amount, max_hp())
 
 
@@ -546,6 +569,7 @@ func _die() -> void:
 	Sfx.play("death", 0.0, 0.0)
 	model.visible = false
 	skill_bar.interrupt()
+	Run.count("deaths")
 	died.emit()
 
 
@@ -586,6 +610,8 @@ func _physics_process(delta: float) -> void:
 		_tower_step(delta)
 		return
 	_gather(delta)
+	if _pray_at:
+		_praying(delta)
 
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var move := Vector3.ZERO
@@ -594,9 +620,13 @@ func _physics_process(delta: float) -> void:
 		if move.length() > 1.0 or not Config.joystick_analog:
 			move = move.normalized()
 		facing = move.normalized()
+	elif _pray_at:
+		var d := _flat(_pray_at.global_position) - _flat(global_position)
+		if d.length() > 0.1:
+			facing = Vector3(d.x, 0, d.y).normalized()   # beim Beten zum Altar
 	elif _dash_time <= 0.0 and not _mouse_aim:
 		face_nearest_enemy()   # steht er still, schaut er zum nächsten Gegner
-	if _mouse_aim and _dash_time <= 0.0:
+	if _mouse_aim and _dash_time <= 0.0 and _pray_at == null:
 		var md := _mouse_dir()
 		if md != Vector3.ZERO:
 			facing = md   # 30. Chat: Figur schaut zum Mauszeiger, gelaufen wird mit WASD
@@ -607,6 +637,8 @@ func _physics_process(delta: float) -> void:
 	if _dash_time > 0.0:
 		_dash_time -= delta
 		velocity = _dash_dir * Config.dash_speed
+		if _dash_juice:
+			_dash_step(delta)
 	else:
 		velocity = move * Config.player_speed * (1.0 + gear_bonus("speed") + rune_stat("speed") + (0.3 if _now() < _haste_until else 0.0)
 				+ (rune_stat("rush") if _rush_t > 0.0 else 0.0))   # Lederstiefel, Runen
@@ -616,6 +648,10 @@ func _physics_process(delta: float) -> void:
 			var rf: Node3D = _road_fort
 			if rf and rf.paths:
 				velocity *= rf.road_speed_at(global_position)   # 23. Chat: der Held läuft auf Wegen schneller
+		if _skid_t > 0.0:   # ausrutschen: Rest-Schwung des Dashs klingt ab, Laufen übernimmt
+			_skid_t -= delta
+			var k := maxf(_skid_t, 0.0) / Config.dash_skid
+			velocity = velocity * (1.0 - k) + _dash_dir * Config.dash_speed * 0.3 * k
 
 	move_and_slide()
 	global_position.y = 0.0
@@ -631,9 +667,7 @@ func _physics_process(delta: float) -> void:
 	# Figur in Blickrichtung drehen
 	var target_angle := atan2(facing.x, facing.z)
 	model.rotation.y = lerp_angle(model.rotation.y, target_angle, 1.0 - exp(-40.0 * delta))
-	# kleiner Effekt: beim Dash flacher/länger
-	var s := 1.0 if _dash_time <= 0.0 else 0.8
-	model.scale = model.scale.lerp(Vector3(1, s, 1), 0.4)
+	model.scale = model.scale.lerp(_dash_shape(), 0.5)
 	_fig_step(spd)
 
 	DebugOverlay.watch("Pos", "%.1f / %.1f" % [global_position.x, global_position.z])
@@ -745,9 +779,45 @@ func try_dash() -> void:
 	if _mouse_aim and inp.length() > 0.05 and camera_rig:
 		_dash_dir = camera_rig.screen_to_ground(inp).normalized()   # mit Maus-Blick: Dash in Laufrichtung
 	skill_bar.interrupt()   # Dash unterbricht den aktuellen Cast
+	facing = _dash_dir
 	_dash_time = Config.dash_duration
 	_dash_cd = Config.dash_cooldown
+	_dash_juice = true
+	_dash_age = 0.0
+	_ghost_t = 0.0
+	_skid_t = 0.0
+	model.scale = Vector3(1.25, 0.72, 1.25)   # Ausholen: kurz stauchen
+	ImpactFx.dust(get_parent(), global_position, -_dash_dir)
+	ImpactFx.streaks(get_parent(), self, _dash_dir)
+	if camera_rig:
+		camera_rig.kick()
+	Sfx.play("swing", -4.0, 0.2)
 	dashed.emit()
+
+
+## 18.12. (Max, Video „Make dashes juicy“): Nachbilder während des Dashs, am Ende Staub und Ausrutschen.
+func _dash_step(delta: float) -> void:
+	_dash_age += delta
+	_ghost_t -= delta
+	if _ghost_t <= 0.0 and fig:
+		_ghost_t = Config.dash_duration / 3.0
+		ImpactFx.ghost(get_parent(), fig.root.find_children("*", "MeshInstance3D", true, false)[0])
+	if _dash_time <= 0.0:
+		_dash_juice = false
+		_skid_t = Config.dash_skid
+		model.scale = Vector3(1.2, 0.8, 0.9)   # Aufsetzen: stauchen
+		ImpactFx.dust(get_parent(), global_position + _dash_dir * 0.4, _dash_dir)
+		if camera_rig:
+			camera_rig.impact(0.3)
+
+
+## Form der Figur: Ausholen (gestaucht) → Dash (lang gestreckt nach vorn) → Rutschen (leicht gestaucht) → normal.
+func _dash_shape() -> Vector3:
+	if _dash_juice:
+		return Vector3(1.2, 0.78, 1.2) if _dash_age < 0.04 else Vector3(0.82, 0.9, 1.4)
+	if _skid_t > 0.0:
+		return Vector3(1.12, 0.88, 0.95)
+	return Vector3(1, 0.8, 1) if _dash_time > 0.0 else Vector3.ONE   # Nachsetzen/Ansturm: flacher
 
 
 ## Dreht den Hüter zum nächsten Gegner, falls einer in Kampfreichweite ist.
@@ -764,6 +834,28 @@ func carry_total() -> int:
 	var n: int = carry["wood"] + carry["food"] + carry["stone"]
 	for g in goods:
 		n += goods_units(g, goods[g])
+	return n
+
+
+## Träger (18.12.): welche Sorte ein Träger jetzt abnehmen soll ("" = keine) – ab Config.porter_take Stück,
+## und nur, wenn im Lager dafür Platz ist (sonst ginge sie verloren).
+func porter_load() -> String:
+	var fort := get_tree().get_first_node_in_group("fortress")
+	var best := ""
+	for k in ["wood", "food", "stone"]:
+		var room: float = {"wood": fort.wood_cap() - fort.wood, "food": fort.food_cap() - fort.food,
+				"stone": fort.stone_cap() - fort.stone}[k]
+		if carry[k] >= Config.porter_take and room >= carry[k] and (best == "" or carry[k] > carry[best]):
+			best = k
+	return best
+
+
+func hand_over(kind: String) -> int:
+	var n: int = carry[kind]
+	carry[kind] = 0
+	var fort := get_tree().get_first_node_in_group("fortress")
+	if fort:
+		fort.pleas.hero_brought(kind, n)   # 19.12.: auch was ein Träger abnimmt, zählt für einen Botengang
 	return n
 
 
@@ -912,6 +1004,9 @@ func _gather(delta: float) -> void:
 		return
 	if carry_total() >= Config.carry_capacity:
 		_ring().hide_ring()
+		var fort0 := get_tree().get_first_node_in_group("fortress")
+		if fort0 and fort0.porters_on() > 0 and porter_load() != "":
+			return   # 18.12.: ein Träger kommt gleich und nimmt es ab – weitersammeln
 		gather_on = false
 		get_tree().call_group("hud", "toast", "Hands full (%d)" % Config.carry_capacity)
 		return
@@ -934,6 +1029,7 @@ func _gather(delta: float) -> void:
 		var ok: bool = node.take_one() if node else forest.take_one(tree)
 		if ok:
 			carry[kind] += 1
+			Run.count("gathered")
 			if kind == "food":
 				Sfx.play("pickup", -6.0)   # Holz und Stein: Holzhacken/Spitzhacke kommen aus forest/rock_node (21. Chat)
 			var num := Label3D.new()
@@ -945,6 +1041,46 @@ func _gather(delta: float) -> void:
 
 
 var _gather_ring: Node3D = null
+
+# --- Beten am Holzaltar (18.12., Max) ------------------------------------------------------------------------------
+var _pray_at: Node3D = null        # Altar, an dem der Held gerade kniet
+var _pray_t := 0.0
+
+
+## Knopf im Gebäude-Menü: knien, der Wahnsinn sinkt gleichmäßig über Config.pray_seconds (Max: smooth).
+## Weglaufen bricht ab – was bis dahin gesunken ist, bleibt, das Gebet des Tages ist aber verbraucht.
+func pray(altar: Node3D) -> void:
+	_pray_at = altar
+	_pray_t = 0.0
+	altar.prayed_day = get_tree().get_first_node_in_group("fortress").day
+	if fig:
+		fig.work("Fixing_Kneeling")
+	Sfx.play("choir", -8.0)
+
+
+func _praying(delta: float) -> void:
+	if Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.05 or not is_instance_valid(_pray_at):
+		_end_prayer()
+		get_tree().call_group("hud", "toast", "Prayer interrupted")
+		return
+	var calm: float = Config.altar_madness[clampi(_pray_at.level, 1, 3) - 1]
+	var dt := minf(delta, Config.pray_seconds - _pray_t)
+	_pray_t += dt
+	madness.add(-calm * dt / Config.pray_seconds)
+	_ring().show_at(_pray_at.global_position, _pray_t / Config.pray_seconds, Color(0.75, 0.55, 1.0), 2.5)
+	if _pray_t < Config.pray_seconds:
+		return
+	Sfx.play("bell", -6.0)
+	get_tree().call_group("hud", "toast", "Your mind clears – madness −%d" % int(calm))
+	_end_prayer()
+
+
+func _end_prayer() -> void:
+	_pray_at = null
+	_ring().hide_ring()
+	if fig:
+		fig.work("")
+
 
 func _ring() -> Node3D:
 	if _gather_ring == null:
@@ -962,6 +1098,8 @@ func unload() -> void:
 	if fort == null:
 		return
 	var gave: Dictionary = fort.deposit(carry)
+	for k in gave:
+		fort.pleas.hero_brought(k, gave[k])   # 19.12.: Botengang für einen Bewohner
 	var parts := []
 	if gave["wood"] > 0:
 		parts.append("+%d wood" % gave["wood"])

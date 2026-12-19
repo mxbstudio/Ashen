@@ -28,6 +28,7 @@ var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
 var dash_duration := 0.18          # s
 var dash_cooldown := 0.6           # s bis zum nächsten Dash
+var dash_skid := 0.12              # s Ausrutschen nach dem Dash (18.12., Video)
 var carry_capacity := 6            # Trage: Einheiten (v0.1: 15 – sammeln sollen jetzt die Bewohner)
 var death_time_loss := 60.0        # s, die beim Tod vergehen
 var respawn_delay := 2.5           # s Todesbildschirm, bevor er am Feuer erscheint
@@ -222,6 +223,23 @@ var rain_flakes := 2.5             # so viel mehr Ascheflocken im Bild
 var erbe_per_night := 5            # je überstandene Nacht
 var erbe_win := 50                 # Sieg
 var glut_bonus := 0.2              # je Glut-Grad (= Fluch) so viel mehr Erbe
+# Ahnengruft (19.12., Max): am Laufende eine Totenmaske mit Segen und Last (Run.make_mask), 1 Maske beim Start
+var crypt_size := 10               # so viele Masken fasst die Gruft (die älteste fällt heraus)
+var nemesis_night := 3             # ab dieser Nacht kommt der Erzfeind mit der Maske des letzten verlorenen Laufs
+var nemesis_hp := 6.0              # Leben × (zusätzlich zur Tagesstärke)
+var nemesis_power := 1.5           # Schaden ×
+# Wind der Nacht (19.12., Max): jede Nacht weht ein Element stark, ein anderes schwach (siege.wind)
+var wind_strong := 1.3
+var wind_weak := 0.8
+# Patzer (19.12., Max): ab Wahn 50 kann ein Angriff ausarten – stärker, aber ein Glutriss öffnet sich beim Helden
+var miscast_chance := [0.0, 0.0, 0.08, 0.16]   # je Wahn-Stufe (klar, unruhig, gezeichnet, verloren)
+var miscast_power := 1.5           # Schaden × des ausgearteten Angriffs
+var miscast_backlash := 0.08       # im Dorf (kein Riss): so viel vom Höchstleben als Rückschlag
+# Holzaltar (18.12., Max): der Held betet (Knopf im Gebäude-Menü), 1 Gebet pro Tag auf jeder Stufe
+var cost_altar := 6                 # Holz; Ausbau + Bretter
+var cost_altar_boards := 4
+var altar_madness := [25.0, 35.0, 50.0]   # so viel weniger Wahnsinn je Gebet (Stufe 1–3); ab Stufe 3 beten auch Bewohner
+var pray_seconds := 3.0             # so lange kniet der Held (Weglaufen bricht ab)
 # Friedhof (elfter Chat, Wunsch Max): ab Ausbaustufe 2, Gräber ziehen hierher, Trauernde besuchen das Grab
 var cost_cemetery := 6              # Holz
 var cost_cemetery_stone := 4
@@ -275,6 +293,9 @@ var look_grade := 1.0              # 60. Chat: düstere Farbabstufung (Farbe nur
 var look_grain := 1.0              # 60. Chat: feine Filmkörnung (nur mit look_grade)
 var look_engrave := 1.0            # 15.12. (Max): Kupferstich-Striche am Rand des Lichts (0 = aus)
 var light_fade := 1.0              # 16.12. (Max): Lichtränder, Sichtkreis und Kupferstich laufen lang und weich aus (0 = kurz wie bis #423)
+var look_moonlight := 1.0         # 17.12. (Max, Midjourney-„Diablo 4“-Bild): Mondnacht – kaltes Mondlicht statt Schwarz, warmes Holz im Feuerschein (0 = aus)
+var look_haze := 1.0               # 17.12. (Max, Midjourney-Bild): Dunst in der Ferne (oben im Bild), 0 = aus
+var look_wet := 1.0                # 17.12. (Max, Midjourney-Bild): nasser Boden – Pfützen und feuchte Erde glänzen im Feuer- und Mondlicht, 0 = aus
 var look_ashworld := 1.0          # 15.12. (Max): Aschewelt – matte Farben aschgrau, Glut/Feuerschein bleiben farbig (0 = aus)
 var miniature_blur := 9.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.75         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
@@ -347,7 +368,6 @@ var cart_iron := 1                # … und so viel Eisen …
 var cart_factor := 2.0             # … und seine Arbeiter tragen damit so viel mal mehr
 var carrier_load := 6              # so viel trägt einer auf einmal (Etappe 3; 39. Chat: 4 → 6, die Arbeiter tragen selbst)
 var carrier_speed := 2.6           # Träger: Tempo m/s
-var neighbor_radius := 6.0         # m Abstand (Wand zu Wand): so nah beliefern sich Gebäude direkt, ohne Lagerplatz (Wunsch Max)
 # --- Bauen (Etappe 4 der Mauer) ---
 var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
 var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
@@ -532,6 +552,10 @@ var path_budget := 1               # höchstens so viele Wegsuchen je Bild (Hand
 var path_min_dist := 6.0           # m – kürzere Gänge gehen immer geradeaus
 var carry_tidy_seconds := 25.0     # 16.12.: so viele s vor Feierabend tragen Arbeiter auch halbe Ladungen ins Lager
 var worker_carry := 3              # so viel bringt ein Bewohner pro Gang mit (zuerst 2)
+var porters_max := 3               # 18.12. (Max): so viele freie Bewohner folgen höchstens dem Helden als Träger
+var porter_take := 3               # ab so vielen Rohstoffen einer Sorte in der Trage nimmt ein Träger sie ab
+var hero_spur := 0.2               # 18.12.: Ansporn – Bewohner nah am Helden arbeiten so viel schneller …
+var hero_spur_range := 6.0         # … im Umkreis von so vielen m
 var worker_gather_seconds := 6.0   # s pro Einheit an der Fundstelle (Balancing 30.11., vorher 4)
 var resident_damage_factor := 0.7  # Gegner machen Bewohnern nur diesen Anteil ihres Schadens (vorher 0,5)
 var resident_hunt_range := 7.0     # m (zuerst 10) – so nah müssen Gegner sein, um einen Bewohner draußen anzugreifen
@@ -577,9 +601,10 @@ var momentum_damage := 0.15        # +15 % Schaden je Stufe über 1
 var momentum_haste := 0.1          # −10 % Ausholzeit je Stufe über 1
 var momentum_step := 1.5           # m – Nahkampf setzt so weit nach
 var momentum_stop := 1.4           # m – so nah geht er höchstens an den Gegner heran
+var combo_window := 1.5           # s – 18.12. (Max): Übergänge kommen nur noch per Combo-Knopf, so lange leuchtet er
+var combo_cooldown := 6.0          # s – danach geht so lange kein neues Combo-Fenster auf
 var chain_dash := 6.0              # m – Vorstoß (Fernkampf → Nahkampf) bis zum getroffenen Gegner
 var chain_hop_back := 2.0          # m – Absprung (Nahkampf → Fernkampf)
-var chain_fast := 0.5              # Absprung/Atemzug: Ausholzeit × 0,5
 var chain_bonus := 0.2             # Nachsetzen +20 %; Gesegneter Schuss, Fächer (ohne Geschoss), Doppelsegen +25 %
 var chain_echo := 0.6              # Doppelschuss: 2. Geschoss 60 %; Nachhall: 2. Welle (0,5)
 var chain_pull := 6.0              # m – Sog: so weit werden Gegner herangezogen
@@ -779,6 +804,10 @@ var energy_awake_seconds := 180.0  # s Arbeit, bis die Energie von 100 auf 0 sin
 var energy_break_at := 15.0        # darunter macht er eine Pause …
 var energy_break_until := 60.0     # … bis die Energie wieder so hoch ist
 var energy_break_rate := 2.5       # so viel Energie pro s bringt die Pause (15 → 60 in 18 s)
+# 18.12. (Max): Nachtarbeit je Gebäude – wer zum Feierabend noch Kraft hat, arbeitet weiter, bis er müde ist
+var overtime_min_energy := 40.0    # so viel Energie braucht er zum Feierabend (aufgehört wird bei energy_break_at)
+var overtime_speed := 0.75         # im Dunkeln arbeitet es sich langsamer
+var overtime_mood := 12.0          # Stimmung − so viel nach einer ganzen Nacht (klingt je Tag um die Hälfte ab)
 var meal_satiety := 34.0           # so viel Sättigung (0–100) bringt 1 Nahrung; verbraucht wird wie früher 1 Nahrung / food_seconds_per_person
 var hungry_below := 25.0           # darunter MUSS gegessen werden – sofort, auch mitten in der Arbeit (Wirtshaus, sonst Lager)
 var starving_below := 25.0         # (gleich wie hungry_below)
@@ -809,6 +838,27 @@ var attack_slow_start := 2.5       # Bewohner ohne Kampf-Übung greifen so viel 
 var courtship_needed := 25.0       # s gemeinsame Zeit am Feuer, bis zwei ein Paar werden
 var child_chance := 0.45           # pro Nacht für ein Paar mit Haus (vorher 0,35 – Max: mehr Bewohner)
 var child_grow := 600.0            # s bis ein Kind erwachsen ist (2 Tage)
+
+# --- Denkende Bewohner (19.12.) ------------------------------------------------------
+var ledger_days := 2.0             # Dorfgedächtnis: über so viele Tage wird die Bilanz (pro Tag) gerechnet
+var duty_min_energy := 35.0        # Freizeit-Pflicht: nur wer noch so viel Kraft hat, hilft bei Feuer und Essen
+var duty_food_days := 2.0          # Essen gilt als knapp, wenn es keine so viele Tage mehr reicht
+var duty_fire_margin := 60.0       # Holz gilt als knapp, wenn das Feuer nicht bis zum Morgen + so viele s brennt
+var duty_helpers := 0.15           # so ein Anteil der Erwachsenen hilft höchstens gleichzeitig (mind. 2)
+var duty_load := 3                 # so viel holt bzw. kocht ein Helfer auf einmal
+var wits_noise := 0.12             # Nutzen-Rechnung: Zufall je Klugheits-Stufe unter 5 (Klugheit 1: ±0,48 → oft nicht das Beste)
+var council_interval := 15.0       # Dorfrat: so oft (s) schaut er nach dem größten Engpass
+var council_per_kind := 12        # Dorfrat: höchstens 1 + Bewohner / 12 Gebäude derselben Art
+var plea_interval := 120.0         # Bitten an den Hüter: so viele s (bis × 1,5) zwischen zwei Bitten (Max: alle 2–3 min)
+var plea_range := 25.0             # nur Bewohner in so vielen m um den Held kommen zu ihm
+var plea_enemy_range := 16.0       # kein Gegner so nah am Held
+var plea_walk := 30.0              # s, um zum Held zu gehen (sonst gibt er auf)
+var plea_wait := 25.0              # s wartet er auf eine Antwort (dann: vergessen, −2 Stimmung und Treue)
+var plea_mood := 8.0               # erfüllte Bitte: Stimmung + (gebrochenes Versprechen: −die Hälfte)
+var plea_loyalty := 8.0            # erfüllte Bitte: Treue + (gebrochenes Versprechen: −¾)
+var plea_errand := 8               # Botengang: so viel Holz/Nahrung/Stein soll der Held bringen
+var council_foresight := 4         # ab dieser Klugheit des Vorstehers plant der Rat voraus (sonst erst, wenn es knapp ist)
+var duty_mood := 1.0               # kostet so viel Stimmung (viel weniger als Hunger)
 
 # --- Wahnsinn (v0.3) -----------------------------------------------------------
 var madness_dark_rate := 0.15      # pro s draußen außerhalb fester Lichtquellen
@@ -872,6 +922,13 @@ var ward_per_level := 6.0
 var ward_time := 6.0
 var ward_thorns := 0.5             # „Dornen“: Angreifer nehmen so viel vom abgefangenen Schaden
 
+var cast_dome := 0.8               # Lichtkuppel (18.12., Max): weiße Halbkugel um den Helden
+var dome_time := 6.0
+var dome_amount := 25.0            # fängt so viel Schaden ab
+var dome_per_level := 8.0          # … mehr je Stufe (und +1 s)
+var dome_radius := 2.0             # m (Max: mindestens so hoch wie der Held, 1,83 m); Geschosse zerschellen am Rand,
+var dome_radius_per_level := 0.35  # … Gegner werden hinausgestoßen. Wächst mit der Stufe (Max), Stufe 5 = 3,4 m
+
 # --- Bewohner mit Eigenleben (v0.3) ----------------------------------------------
 var mood_start := 60.0             # Stimmung 0–100
 var mood_rate := 0.1               # so schnell (pro s) nähert sich die Stimmung ihrem Zielwert
@@ -930,6 +987,7 @@ var shadows := true                # Schatten an (false = Licht geht durch alles
 var shadow_tree_r := 0.3           # m – so breit (Halbmesser) ist der Schatten eines Baums (Stamm unten 0,3 m)
 var shadow_rock_k := 0.8           # Felsen: Schatten-Halbmesser = Felsgröße × das
 var shadow_building_k := 0.45      # Gebäude: Schatten-Halbmesser = kürzere Seite × das (als Kreis angenähert)
+var shadow_figure := 0.22          # m – 17.12. (Midjourney-Bild): Held und Bewohner werfen so breite Schatten vom Feuer weg (0 = keine; nur Bild)
 var shadow_soft := 0.5             # wie weich der Rand ist (größer = weicher; wird nach hinten weicher)
 var shadow_lights := 12            # nur so viele Lichter (die nächsten zum Helden) zeigen im Bild Schatten (Leistung)
 var shadow_per_light := 14         # höchstens so viele Schattenwerfer je Licht (die nächsten zum Licht)
@@ -939,7 +997,7 @@ var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die 
 # --- Kamera ----------------------------------------------------------------
 var camera_width := 14.0           # wie viele Meter waagerecht ins Bild passen (Hochformat)
 var ui_scale_pc := 0.7            # Bedienung am PC (nicht am Handy) so groß (Wunsch Max 2.12.: Knöpfe und Leiste waren zu groß)
-var impact := 1.0                 # 60. Chat: Wucht – Kamerastoß, Trefferstopp, Funken (0 = aus, 2 = doppelt)
+var impact := 1.0                 # 60. Chat: Wucht – Kamerastoß, Funken (0 = aus, 2 = doppelt)
 var camera_follow := 0.0           # 0 = Kamera klebt direkt am Hüter; >0 = weiches Folgen
 
 # --- Touch-Steuerung -------------------------------------------------------
@@ -1024,7 +1082,7 @@ func reset() -> void:
 		set(k, _defaults[k])
 
 
-## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise, C Sammeln, V Leiste Normal/Dauer/Aus.
+## Tastenbelegung: WASD/Pfeile bewegen, Leertaste Dash, 1 Trank, Q Menü „Leiste“, B „Bewohner“, L „Lager“, R Leiste umbauen, E Bauen, F Turm/Reise, C Sammeln, G Träger, V Leiste Normal/Dauer/Aus.
 func _setup_input() -> void:
 	_bind("move_left", [KEY_A, KEY_LEFT])
 	_bind("move_right", [KEY_D, KEY_RIGHT])
@@ -1035,8 +1093,10 @@ func _setup_input() -> void:
 	_bind("interact", [KEY_E])        # Bauen / Verbessern / Fackel
 	_bind("interact2", [KEY_F])       # Turm besteigen / Schnellreise
 	_bind("auto_attack", [KEY_V])     # Leiste: Normal → Dauer → Aus (17. Chat)
+	_bind("combo", [KEY_X])           # Combo auslösen (18.12., Max)
 	_bind("ultimate", [KEY_U])        # Ultimate „Morgengrauen“ (20. Chat)
 	_bind("gather", [KEY_C])          # Sammeln an/aus (17. Chat: nicht mehr automatisch)
+	_bind("porters", [KEY_G])         # Träger: 0 → 1 → 2 → 3 → 0 (18.12.)
 	_bind("gate_upgrade", [KEY_T])    # Tor verstärken (vorher auch F – lag mit der Schnellreise auf einem Platz)
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)
 	_bind("menu_people", [KEY_B])     # Menü „Bewohner"

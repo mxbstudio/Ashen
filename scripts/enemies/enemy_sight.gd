@@ -1,8 +1,9 @@
 ## Sicht: Was sieht der Hüter von diesem Gegner? (hängt als Kind an jedem Gegner)
-## - VOLL: freie Sicht vom Hüter UND der Gegner steht im Licht (oder ganz nah)
-##         – oder er steht im Licht eines Feuers/einer Fackel/Feuerstelle (dort wachen die Bewohner)
-## - AUGEN: freie Sicht, im Dunkeln, aber ganz nah (Config.eyes_range) -> kurz aufblitzende Augen (dreizehnter Chat)
-## - NICHTS: etwas ist im Weg (Baum, Fels, Mauer) oder er ist zu weit weg
+## - VOLL: der Gegner steht im Licht (Feuer, Fackel, Feuerstelle, Tag) oder im Kreis der Heldenlaterne
+##         – 19.12. (Max, wie bei Diablo): keine Sichtlinie mehr, Bäume/Felsen/Mauern verdecken nichts; wer im
+##         Laternenkreis im Schatten steht, wird über der Dunkelheit gezeichnet
+## - AUGEN: im Dunkeln, aber ganz nah (Config.eyes_range) -> kurz aufblitzende Augen (dreizehnter Chat)
+## - NICHTS: im Dunkeln oder zu weit weg
 ## - 37. Chat (Max): Wer den Helden trifft, bleibt Config.attacker_reveal s sichtbar – auch hinter ihm und im Dunkeln.
 ##   39. Chat (Max): ganz normal (keine rote Silhouette mehr) und als Ziel für die Angriffe (combat.nearest_enemies) –
 ##   gezeichnet mit einer Kopie seiner Materialien, die nach der Dunkelheits-Maske kommt.
@@ -33,7 +34,8 @@ func _process(delta: float) -> void:
 		return
 	_t = CHECK_INTERVAL
 	var now := _evaluate()
-	var ghost: bool = now != Seen.FULL and enemy.revealed_until > Time.get_ticks_msec() / 1000.0
+	var ghost: bool = now != Seen.FULL and enemy.revealed_until > Time.get_ticks_msec() / 1000.0 \
+		or now == Seen.FULL and Lights.in_hero_lantern(enemy.global_position) and Lights.light_level(enemy.global_position) <= 0.0
 	if ghost:
 		now = Seen.FULL
 	if now != seen or ghost != _ghost:
@@ -55,8 +57,6 @@ func _evaluate() -> Seen:
 		return Seen.FULL   # im Licht eines Feuers/einer Fackel
 	var d := Vector2(pos.x - player.global_position.x, pos.z - player.global_position.z).length()
 	if d > Config.sight_range:
-		return Seen.NOTHING
-	if not player.combat.has_line_of_sight(enemy):
 		return Seen.NOTHING
 	if Lights.hero_can_see(pos, player):
 		return Seen.FULL

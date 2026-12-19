@@ -13,8 +13,8 @@ const WorldScript := preload("res://scripts/world.gd")
 
 ## Skill → [Animation, Treffmoment in s] (Treffmoment = schnellste Bewegung der rechten Hand, tests/impact.gd)
 const SKILLS := {
-	"sickle": ["Sword_Regular_A", 0.25], "sickle2": ["Sword_Regular_B", 0.27], "scythe": ["Sword_Attack", 0.38],
-	"rift": ["Sword_Dash", 0.33], "bell": ["Sword_Regular_C", 0.65], "ashstorm": ["Sword_Regular_C", 0.65],
+	"sickle": ["Polearm_Attack", 0.4], "sickle2": ["TwoHand_Attack", 0.57], "scythe": ["Staff_Spin", 0.6],
+	"rift": ["Polearm_Attack", 0.4], "bell": ["TwoHand_Attack", 0.57], "ashstorm": ["TwoHand_Attack", 0.57],
 	"purge": ["Spell_Simple_Enter", 0.33], "scream": ["Spell_Simple_Enter", 0.33],
 	"bow": ["Spell_Simple_Shoot", 0.2], "lance": ["Spell_Simple_Shoot", 0.2], "bind": ["Spell_Simple_Shoot", 0.2],
 	"ember": ["OverhandThrow", 0.38], "seeds": ["OverhandThrow", 0.38], "hook": ["Melee_Hook", 0.25],
@@ -33,6 +33,7 @@ var anim: AnimationPlayer
 var skeleton: Skeleton3D
 var tree: AnimationTree
 var _act: AnimationNodeAnimation
+var grip: SkeletonModifier3D        # Held: linke Hand greift den Stab
 var _sickle_b := false             # Sichel wechselt zwischen Hieb A und B
 var _att := {}                     # Knochen → BoneAttachment3D
 var skin_mat: StandardMaterial3D   # Haut der Bauern (Kopf, Unterarme), blinkt bei Treffern
@@ -64,7 +65,7 @@ static func make(parent: Node3D, outfit := "ranger") -> Figur:
 				a.loop_mode = Animation.LOOP_LINEAR   # Arbeit wiederholt sich
 			lib.add_animation(n, a)
 		more.free()
-	f._build_tree("Idle_Lantern" if outfit == "ranger" else "Idle")   # Held hält die Laterne
+	f._build_tree("Polearm_Idle" if outfit == "ranger" else "Idle")   # Held in Stab-Kampfhaltung
 	if outfit == "ranger":
 		f._look()
 	else:
@@ -72,29 +73,122 @@ static func make(parent: Node3D, outfit := "ranger") -> Figur:
 	return f
 
 
-## Puppe im Waldläufer-Gewand (Quaternius „Modular Character Outfits – Fantasy“, Male_Ranger, CC0, gleiches Skelett;
-## dunkle Grundfarbe) mit Umrisslinie, einfache Klinge in der rechten Hand.
+## Held „Wächter“ (Max' Figur aus dem Hauptmenü): sein Bild-zu-3D-Modell (18.12.), mit tools/figur/waechter_bauen.gd
+## an das Skelett der Puppe gebunden; darauf Max' Vorder- und Rückansicht projiziert (assets/look/figur/moench_*.jpg).
 func _look() -> void:
-	var ol := ShaderMaterial.new()
-	ol.shader = preload("res://shaders/outline.gdshader")
-	_puppet().visible = false   # Puppe ist breiter als das Gewand und würde durchstechen
-	var cloth := _dress("ranger.glb", "")
-	cloth.next_pass = ol
-	var shade := StandardMaterial3D.new()   # Gesicht im Kapuzenschatten
-	shade.albedo_color = Color(0.05, 0.04, 0.04)
-	var face := MeshInstance3D.new()
-	face.mesh = SphereMesh.new()
-	face.scale = Vector3(0.2, 0.24, 0.2)
-	face.position = Vector3(0, 0.1, 0.02)
-	face.material_override = shade
-	attach("Head", face)
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color(0.55, 0.58, 0.6)
-	steel.metallic = 0.8
-	steel.roughness = 0.35
-	var sword := Node3D.new()
-	_box(sword, Vector3(0.05, 0.9, 0.012), Vector3(0, 0.55, 0.03), 0.0, steel)   # Klinge entlang der Finger
-	attach("hand_r", sword)
+	var p := _puppet()
+	p.mesh = preload("res://assets/look/figur/waechter.res")
+	p.skin = preload("res://assets/look/figur/waechter_skin.res")
+	var m := ShaderMaterial.new()   # ohne Umrisslinie (Max: kein dicker schwarzer Rahmen)
+	m.shader = preload("res://shaders/moench.gdshader")
+	m.set_shader_parameter("front", preload("res://assets/look/figur/moench_vorne.jpg"))
+	m.set_shader_parameter("back", preload("res://assets/look/figur/moench_hinten.jpg"))
+	p.material_override = m
+	_staff()
+
+
+## Kampfstab (Max: Speer im Bild ist ein Stab): liegt in der rechten Hand, die linke greift per IK mit zu.
+const STAFF := [-0.5, 1.35]    # Stab-Enden entlang der Stab-Achse (m), rechte Hand bei 0 (hinten)
+const STAFF_GRIP := 0.29       # dort greift die linke Hand (vorn; wie in Kevin Iglesias' Stangenwaffen-Animationen)
+## Stab in der rechten Faust: quer zu den Fingern (Hand-Z), etwas vor dem Handgelenk
+const STAFF_XF := Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 0.09, 0.0))
+func _staff() -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.2, 0.14, 0.09)
+	wood.roughness = 0.85
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.16, 0.15, 0.14)
+	iron.metallic = 0.7
+	iron.roughness = 0.5
+	var staff := Node3D.new()
+	staff.transform = STAFF_XF
+	for part in [[0.022, STAFF[0], STAFF[1], wood], [0.03, STAFF[0], STAFF[0] + 0.12, iron],
+			[0.03, STAFF[1] - 0.16, STAFF[1], iron]]:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = part[0]
+		cm.bottom_radius = part[0]
+		cm.height = part[2] - part[1]
+		cm.radial_segments = 8
+		cm.rings = 1
+		mi.mesh = cm
+		mi.material_override = part[3]
+		mi.position.y = (part[1] + part[2]) / 2.0
+		staff.add_child(mi)
+	attach("hand_r", staff)
+	grip = Grip.new()
+	skeleton.add_child(grip)
+	var lib := anim.get_animation_library("")
+	var kampf: AnimationLibrary = preload("res://assets/look/figur/kampf.res")
+	for n in kampf.get_animation_list():
+		lib.add_animation(n, kampf.get_animation(n))
+	for n in STAFF_MOVES:
+		lib.add_animation(n, _staff_move(STAFF_MOVES[n], lib.get_animation(STAFF_MOVES[n][1])))
+
+
+## Eigene Stab-Bewegung (Rundschlag; Stoß und Hieb kommen aus kampf.res): Schlüsselposen je Knochen als Drehung um die Weltachsen (Grad, YXZ),
+## bezogen auf die T-Pose und zusätzlich zur Drehung des Eltern-Knochens. Nicht genannte Knochen machen die Grund-Animation.
+## Name → [Länge s, Grund-Animation, [Zeit, {Knochen: Drehung}], ...]
+const STAFF_MOVES := {   # Rundschlag: der Stoß (kampf.res) dreht sich einmal um die eigene Achse
+	"Staff_Spin": [0.95, "Polearm_Attack", [0.0, {"root": Vector3.ZERO}], [0.3, {"root": Vector3(0, -30, 0)}],
+		[0.45, {"root": Vector3(0, 90, 0)}], [0.6, {"root": Vector3(0, 210, 0)}], [0.75, {"root": Vector3(0, 330, 0)}],
+		[0.95, {"root": Vector3(0, 360, 0)}]],
+}
+func _staff_move(move: Array, base: Animation) -> Animation:
+	var a := base.duplicate() as Animation
+	a.loop_mode = Animation.LOOP_NONE
+	a.length = move[0]
+	var bones := {}
+	for k in move.slice(2):
+		for b in k[1]:
+			bones[b] = true
+	for b in bones:
+		var path := NodePath("Armature/Skeleton3D:" + b)
+		for i in range(a.get_track_count() - 1, -1, -1):
+			if a.track_get_path(i) == path and a.track_get_type(i) == Animation.TYPE_ROTATION_3D:
+				a.remove_track(i)
+		var bi := skeleton.find_bone(b)
+		var pi := skeleton.get_bone_parent(bi)
+		var pg := skeleton.get_bone_global_rest(pi).basis if pi >= 0 else Basis()
+		var rest := skeleton.get_bone_rest(bi).basis
+		var t := a.add_track(Animation.TYPE_ROTATION_3D)
+		a.track_set_path(t, path)
+		for k in move.slice(2):
+			var e: Vector3 = k[1].get(b, Vector3.ZERO)
+			var g := Basis.from_euler(e * PI / 180.0)
+			a.rotation_track_insert_key(t, k[0], (pg.inverse() * g * pg * rest).get_rotation_quaternion())
+	return a
+
+
+## Linke Hand an den Stab: einfache Zwei-Knochen-IK nach der Animation (Godots TwoBoneIK3D bewegte hier nichts).
+## Ziel = Griffstelle im Raum der rechten Hand; der Ellbogen bleibt auf der Seite, auf die ihn die Animation beugt.
+class Grip extends SkeletonModifier3D:
+	var bones := []
+	func _process_modification_with_delta(_d: float) -> void:
+		var sk := get_skeleton()
+		if bones.is_empty():
+			bones = ["upperarm_l", "lowerarm_l", "hand_l", "hand_r"].map(sk.find_bone)
+		var up: Transform3D = sk.get_bone_global_pose(bones[0])
+		var lo: Transform3D = sk.get_bone_global_pose(bones[1])
+		var ha: Transform3D = sk.get_bone_global_pose(bones[2])
+		var t: Vector3 = sk.get_bone_global_pose(bones[3]) * STAFF_XF * Vector3(0, STAFF_GRIP, 0)
+		var a := up.origin
+		var l1 := a.distance_to(lo.origin)
+		var l2 := lo.origin.distance_to(ha.origin)
+		var to := t - a
+		var d := clampf(to.length(), 0.05, (l1 + l2) * 0.999)
+		var dir := to.normalized()
+		var bend := (lo.origin - a) - dir * (lo.origin - a).dot(dir)
+		if bend.length() < 0.01:
+			bend = Vector3(0, -1, -0.5) - dir * Vector3(0, -1, -0.5).dot(dir)
+		var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+		var elbow := a + dir * x + bend.normalized() * sqrt(maxf(l1 * l1 - x * x, 0.0))
+		var q1 := Quaternion((lo.origin - a).normalized(), (elbow - a).normalized())
+		var lo2 := Transform3D(Basis(q1) * lo.basis, elbow)
+		var q2 := Quaternion((Basis(q1) * (ha.origin - lo.origin)).normalized(), (a + dir * d - elbow).normalized())
+		sk.set_bone_global_pose(bones[0], Transform3D(Basis(q1) * up.basis, a))
+		sk.set_bone_global_pose(bones[1], Transform3D(Basis(q2) * lo2.basis, elbow))
+		sk.set_bone_global_pose(bones[2], Transform3D(Basis(q2 * q1) * ha.basis, a + dir * d))
 
 
 ## Bewohner: Bauernkleidung, dazu Kopf und Unterarme der Puppe in Hautfarbe (dem Gewand fehlen sie).
@@ -224,6 +318,8 @@ func update(speed: float) -> void:
 	tree.set("parameters/loco/blend_position", minf(speed, 4.0))
 	tree.set("parameters/loco_speed/scale", maxf(speed / 4.0, 1.0))
 	tree.set("parameters/shot/filter_enabled", speed > 0.5)   # beim Laufen schlägt nur der Oberkörper
+	if grip:   # beim Laufen schwingt die linke Hand frei, sonst liegt sie am Stab
+		grip.influence = move_toward(grip.influence, 1.0 if tree.get("parameters/shot/active") or speed < 0.5 else 0.0, 0.2)
 	# am Tisch isst/trinkt nur der Oberkörper, die Beine bleiben sitzen
 	(tree.tree_root as AnimationNodeBlendTree).get_node("shot").filter_enabled = _work == "Sitting_Idle"
 	if _work == "Sitting_Idle" and speed < 0.3:

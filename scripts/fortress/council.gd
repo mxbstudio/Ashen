@@ -1,0 +1,230 @@
+## Dorfrat (19.12., Entwurf „Denkende Bewohner“ Schritt 3): Alle Config.council_interval s nimmt er den größten Engpass
+## aus dem Dorfgedächtnis (fortress.ledger) und geht die Kette rückwärts – Essen fehlt, Getreide ist da → die Küche ist
+## zu klein; Getreide fehlt → Farm; Holz fehlt → Holzfäller; alle Betten belegt → Wohnwabe. Daraus wird ein Vorschlag:
+## ein Gebäude ausbauen oder neu bauen (mit Bauplatz-Wertung). Sprecher ist der Vorsteher, der klügste Erwachsene.
+## Nur mit Klugheit ≥ Config.council_foresight plant der Rat voraus, sonst reagiert er erst, wenn es schon knapp ist.
+## Schalter (Lager-Menü, Spielstand): Aus · Vorschläge (Standard, Max) · Selbst (baut, sobald das Material reicht).
+extends Node
+
+enum Mode { OFF, SUGGEST, SELF }
+const MODE_NAMES := ["Off", "Suggestions", "Acts alone"]
+const BuildingScript := preload("res://scripts/fortress/building.gd")
+
+var mode := Mode.SUGGEST
+var proposal := {}                 # {key, kind, b (Ausbau) oder pos (Neubau), why, ask}
+var elder_name := ""               # Vorsteher
+var _declined := {}                # key -> Tag, an dem er abgelehnt wurde (erst am übernächsten Tag wieder)
+var _t := 0.0
+var _marker: Node3D
+
+
+func _fort() -> Node3D:
+	return get_parent()
+
+
+func step(dt: float) -> void:
+	_t += dt
+	if _t < Config.council_interval:
+		return
+	_t = 0.0
+	_update_elder()
+	var p := {} if mode == Mode.OFF else _plan()
+	if mode == Mode.SELF and not p.is_empty():
+		_carry_out(p, true)
+		p = {}
+	if p.get("key", "") != proposal.get("key", ""):
+		proposal = p
+		_show_marker()
+
+
+func elder() -> Node3D:
+	return _fort().find_resident(elder_name) if elder_name != "" else null
+
+
+## Der klügste Erwachsene spricht für das Dorf (bei Gleichstand der Ältere). Stirbt er, merkt man das.
+func _update_elder() -> void:
+	var best: Node3D = null
+	for r in _fort().residents:
+		if r.is_child() or not r.is_alive():
+			continue
+		if best == null or r.wits > best.wits or (r.wits == best.wits and r.age > best.age):
+			best = r
+	var old := elder_name
+	elder_name = best.res_name if best else ""
+	if old != "" and elder_name != old and _fort().find_resident(old) == null and best:
+		_fort().message.emit("%s is gone. %s speaks for the village now." % [old, elder_name])
+
+
+func foresight() -> bool:
+	var e := elder()
+	return e != null and e.wits >= Config.council_foresight
+
+
+## Die Engpass-Kette. {} = nichts zu tun (oder es geht gerade nicht: Material fehlt, Baustelle läuft schon).
+func _plan() -> Dictionary:
+	var f := _fort()
+	var l: RefCounted = f.ledger
+	if not l.ready() or not f.sites().is_empty():
+		return {}
+	var ahead := foresight()
+	var eat: float = l.per_day_out("food")
+	if l.net("food") < 0.0 and (ahead or f.food_days() < Config.duty_food_days):
+		if f.amount("getreide") >= f.residents.size() * 0.5:   # Getreide ist da: der Topf ist zu klein (sonst warten)
+			return _grow("kitchen", "There's grain in the stores, but the pot gives only %d porridge a day. We eat %d."
+					% [roundi(l.per_day_in("brei")), roundi(eat)])
+		var p2 := _grow("farm", "We eat %d a day and bring in %d. The fields must grow." % [roundi(eat), roundi(l.per_day_in("food"))])
+		if not p2.is_empty():
+			return p2
+		return _grow("gatherer", "We eat %d a day and bring in %d. We need more hands in the grove." % [roundi(eat),
+				roundi(l.per_day_in("food"))])
+	# Holz: nur wenn der Vorrat schwindet (Bauen kostet auch Holz – das allein ist kein Engpass)
+	if l.net("holz") < 0.0 and f.wood_seconds_left() < Config.day_length * (2.0 if ahead else 1.0):
+		return _grow("woodcutter", "We burn %d wood a day and bring in %d. The fire will starve before we do." % [
+				roundi(l.per_day_out("holz")), roundi(l.per_day_in("holz"))])
+	# Getreide stapelt sich, aber der Topf schafft zu wenig
+	if f.amount("getreide") >= f.residents.size() * 2.0 and l.per_day_in("brei") < f.residents.size() * 0.8:
+		return _grow("kitchen", "There's grain for weeks, but the pot gives only %d porridge a day. We are %d." % [
+				roundi(l.per_day_in("brei")), f.residents.size()])
+	if not f.has_room() and l.net("food") > 0.0 and (ahead or f.food_days() > 3.0):
+		return _grow("house", "Every bed is taken. There is food for more of us, but no roof.")
+	return {}
+
+
+## Diese Art ausbauen (wenn ein Gebäude es kann) oder neu bauen (bester freier Bauplatz). {} = geht gerade nicht:
+## Material fehlt (dann wartet der Rat, statt etwas anderes zu bauen) oder ein vorhandenes ist noch nicht voll besetzt.
+func _grow(kind: String, why: String) -> Dictionary:
+	var f := _fort()
+	var key := ""
+	for b in f.buildings:
+		if b.kind != kind or not b.built:
+			continue
+		if b.needs_worker() and b.workers.size() < b.capacity():
+			return {}   # erst die vorhandenen Plätze besetzen
+		if not f.can_build(b):
+			if b.can_improve() and f.improve_blocker(b) == f.missing_text(f.improve_cost(b)):
+				return _lack(kind, f.cost_missing(f.improve_cost(b)))   # Ausbau geht, sobald das Material da ist
+			continue
+		key = "up:%s:%d" % [b.name, b.level]
+		if _declined.get(key, -9) >= f.day - 1:
+			return {}
+		var nm: String = BuildingScript.NAMES[kind]
+		return {"key": key, "kind": kind, "b": b, "why": why,
+				"ask": "Upgrade: %s (%s)?" % [nm, f.improve_cost_text(b)]}
+	key = "new:" + kind
+	var have: int = f.buildings.filter(func(x): return x.kind == kind).size()
+	if have >= 1 + f.residents.size() / Config.council_per_kind:
+		return {}   # genug von dieser Art für so viele Bewohner
+	if _declined.get(key, -9) >= f.day - 1 or not f.kind_unlocked(kind):
+		return {}
+	var miss: Dictionary = f.cost_missing(BuildingScript.kind_cost(kind), true)
+	if not miss.is_empty():
+		return _lack(kind, miss)
+	var pos := best_spot(kind)
+	if pos == Vector3.INF:
+		return {}
+	var nm2: String = BuildingScript.NAMES[kind]
+	return {"key": key, "kind": kind, "pos": pos, "why": why,
+			"ask": "New building: %s (%s)?" % [nm2, BuildingScript.cost_text(BuildingScript.kind_cost(kind))]}
+
+
+## Material fehlt: wartet – außer es fehlt Stein bzw. Bretter und niemand stellt sie her (dann Steinbruch, Zimmerei).
+func _lack(kind: String, miss: Dictionary) -> Dictionary:
+	for g in [["stein", "quarry", "We need stone to build on, and nobody breaks it."],
+			["bretter", "sawmill", "We need planks to build on, and nobody saws them."]]:
+		if miss.has(g[0]) and kind != g[1] and not _fort().has_built(g[1]):
+			return _grow(g[1], g[2])
+	return {}
+
+
+## Bauplatz-Wertung: freie Waben im Viertel der Art (60. Chat), nah an dem, was sie braucht, und an einer Straße.
+func best_spot(kind: String) -> Vector3:
+	var f := _fort()
+	var d: Array = f.district_of(kind)
+	var r: Array = d[1] if not d.is_empty() else [-40, -10.5, 40, 30]
+	var anchor := Vector3((r[0] + r[2]) / 2.0, 0, (r[1] + r[3]) / 2.0)
+	match kind:
+		"kitchen", "house": anchor = f.FIRE_POS + Vector3(-8, 0, 6)
+		"woodcutter", "gatherer": anchor = Zones.center(get_tree(), "hain")
+		"farm": anchor = Vector3(-10, 0, 34)
+		"quarry": anchor = Vector3(20, 0, Hex.WALL_IN)
+	var list: Array = Hex.centers_in(r[0], maxf(r[1], Hex.WALL_IN), r[2], r[3])
+	list.sort_custom(func(a, b): return _spot_cost(a, anchor) < _spot_cost(b, anchor))
+	for i in mini(list.size(), 400):
+		if f.place_blocker(list[i], kind) == "":
+			return list[i]
+	return Vector3.INF
+
+
+func _spot_cost(c: Vector3, anchor: Vector3) -> float:
+	return c.distance_to(anchor) + 0.6 * minf(_fort().street_dist(c.x, c.z), 12.0)
+
+
+## Ja (Tipp auf dem Vorschlag) – oder im Modus „Selbst“ ohne Rückfrage.
+func accept() -> void:
+	if not proposal.is_empty():
+		_carry_out(proposal, false)
+	proposal = {}
+	_show_marker()
+
+
+func decline() -> void:
+	if not proposal.is_empty():
+		_declined[proposal["key"]] = _fort().day
+	proposal = {}
+	_show_marker()
+
+
+func _carry_out(p: Dictionary, alone: bool) -> void:
+	var f := _fort()
+	var who := "The council" if elder_name == "" else elder_name
+	if p.has("b"):
+		if not is_instance_valid(p["b"]) or not f.can_build(p["b"]):
+			return
+		f.build(p["b"])
+	else:
+		if f.place_blocker(p["pos"], p["kind"]) != "":
+			return
+		f.add_site(p["kind"], p["pos"])
+		f.message.emit("%s has marked out a building site: %s." % [who, BuildingScript.NAMES[p["kind"]]] if alone
+				else "Construction site: %s" % BuildingScript.NAMES[p["kind"]])
+
+
+## Blasse Markierung am vorgeschlagenen Bauplatz bzw. über dem Gebäude, das ausgebaut werden soll.
+func _show_marker() -> void:
+	if _marker == null:
+		_marker = Node3D.new()
+		var m := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 2.2
+		cm.bottom_radius = 2.2
+		cm.height = 0.04
+		cm.radial_segments = 6
+		m.mesh = cm
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(0.95, 0.75, 0.4, 0.22)
+		m.material_override = mat
+		m.position.y = 0.06
+		_marker.add_child(m)
+		var lb := Label3D.new()
+		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lb.font_size = 64
+		lb.outline_size = 16
+		lb.modulate = Color(1, 0.85, 0.6, 0.85)
+		lb.position.y = 2.6
+		_marker.add_child(lb)
+		_fort().add_child(_marker)
+	_marker.visible = not proposal.is_empty()
+	if proposal.is_empty():
+		return
+	_marker.global_position = proposal["b"].global_position if proposal.has("b") else proposal["pos"]
+	(_marker.get_child(1) as Label3D).text = "Council: " + BuildingScript.NAMES[proposal["kind"]] + "?"
+
+
+func save_data() -> Dictionary:
+	return {"mode": mode}
+
+
+func load_data(d: Dictionary) -> void:
+	mode = int(d.get("mode", Mode.SUGGEST)) as Mode

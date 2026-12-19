@@ -48,8 +48,17 @@ var _hunt_cd := 0.0
 
 var _knock := Vector3.ZERO
 var _flash := 0.0
+const FLASH_TIME := 0.08           # 17.12. (Reel „punchy hits“): grell aufleuchten, auch im Dunkeln
+const SQUASH_TIME := 0.14
+var _squash := 0.0                 # 17.12.: federt beim Treffer kurz zusammen (Restzeit)
+var _squash_k := 1.0               # Stärke (schwere Treffer stärker)
+var _base_scale := Vector3.ONE
+var _base_emission: Array[Color] = []   # eigene Glut der Blender-Modelle bleibt erhalten
 var _dying := -1.0
+var _rise := -1.0                  # > 0: steigt gerade aus dem Boden (Restzeit), steht still
 const DISSOLVE_TIME := 0.7         # 60. Chat: Zerfall zu Asche
+const RISE_UP := 0.55              # 18.12.: so lange steigt er aus dem Boden (SpawnRift) …
+const RISE_TIME := 0.95            # … danach glühen die Augen auf, dann erst geht er los
 var _mats: Array[StandardMaterial3D] = []
 var _base_colors: Array[Color] = []
 var _eye_mats: Array[StandardMaterial3D] = []
@@ -90,6 +99,11 @@ func _ready() -> void:
 	model = Node3D.new()
 	add_child(model)
 	_build()
+	_base_scale = model.scale
+	for m in _mats:   # Leuchten schon jetzt einschalten (schwarz), sonst ruckelt der erste Treffer beim Shader-Bau
+		_base_emission.append(m.emission if m.emission_enabled else Color.BLACK)
+		m.emission_enabled = true
+		m.emission = _base_emission[-1]
 	if not is_in_group("boss"):
 		power = power_on_day(_current_day())
 		max_hp *= power
@@ -153,7 +167,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		amount *= 1.0 + Config.mark_bonus
 	provoke()
 	hp -= amount
-	_flash = 0.1
+	_flash = FLASH_TIME
 	Sfx.play_at("hit", global_position, -6.0)
 	var heavy := amount >= max_hp * 0.25   # 60. Chat (Wucht): schwere Treffer größer, mit Stoß
 	if _from and _from.is_in_group("player"):
@@ -176,9 +190,16 @@ func _feel_hit(from: Node3D, heavy: bool) -> void:
 		knockback(away.normalized() * Config.impact * (2.5 if heavy else 1.2))
 	ImpactFx.sparks(get_parent(), global_position + Vector3(0, _bar_height() * 0.6, 0) - away.normalized() * hit_radius,
 			10 if heavy else 5)
+	_squash = SQUASH_TIME
+	_squash_k = (1.6 if heavy else 1.0) * minf(Config.impact, 1.5)
 	if heavy:
-		get_tree().call_group("camera", "impact", 0.22, 0.045)
+		get_tree().call_group("camera", "impact", 0.22)
 		Sfx.play_at("slam", global_position, -14.0, 0.15)
+
+
+## 17.12.: Stauchen (breiter, flacher) und zurückfedern; s = 0 → 1 → 0 über SQUASH_TIME.
+func _squash_scale(s: float, k: float) -> Vector3:
+	return _base_scale * Vector3(1.0 + 0.14 * s * k, 1.0 - 0.18 * s * k, 1.0 + 0.14 * s * k)
 
 
 ## In Brand setzen (Glutwurf): Schaden über Zeit.
@@ -317,7 +338,7 @@ func _die() -> void:
 		m.vertex_color_use_as_albedo = false   # sonst bleibt der dunkle Blender-Schmutz und die Glut ist nicht zu sehen
 	ImpactFx.ash(get_parent(), global_position + Vector3(0, _bar_height() * 0.5, 0), clampf(hit_radius * 2.0, 0.8, 3.0))
 	var boss := is_in_group("boss")
-	get_tree().call_group("camera", "impact", 0.6 if boss else 0.3, 0.12 if boss else 0.05)
+	get_tree().call_group("camera", "impact", 0.6 if boss else 0.3)
 	if _convert_t > 0.0:
 		_end_convert()
 		return   # Bekehrte geben keine EP
@@ -355,10 +376,49 @@ func player_available() -> bool:
 	return is_instance_valid(player) and player.is_alive()
 
 
+## Erscheinen (18.12.): aus dem Boden steigen (gestreckt), dann glühen die Augen auf.
+func rise() -> void:
+	_rise = RISE_TIME
+	model.position.y = -2.0
+
+
+func _rise_step(delta: float) -> void:
+	_rise -= delta
+	var t := RISE_TIME - maxf(_rise, 0.0)
+	var up := minf(t / RISE_UP, 1.0)
+	model.position.y = -2.0 * pow(1.0 - up, 3.0)   # schnell heraus, setzt sanft auf
+	var st := sin(PI * up) * 0.25                  # gestreckt beim Aufsteigen …
+	var land := maxf(1.0 - (t - RISE_UP) / 0.15, 0.0) * 0.12 if t > RISE_UP else 0.0   # … gestaucht beim Aufsetzen
+	model.scale = _base_scale * Vector3(1.0 - st * 0.5 + land, 1.0 + st - land, 1.0 - st * 0.5 + land)
+	var wake := clampf((t - RISE_UP) / 0.12, 0.0, 1.0)   # Augen glühen auf, kurz grell
+	var flare := 1.0 + 0.8 * maxf(1.0 - (t - RISE_UP - 0.12) / 0.25, 0.0) * wake
+	for m in _eye_mats:
+		m.albedo_color = Color(1.0, 0.15 * flare, 0.1, wake)
+	for n in _eye_nodes:
+		n.scale = Vector3.ONE * (0.4 + 0.6 * wake) * flare
+	if _fig:
+		_fig.glow_mat.set_shader_parameter("energy", _fig.glow * (0.15 + 0.85 * wake) * flare)
+		_fig.anim.advance(delta)
+	if _rise <= 0.0:
+		model.position.y = 0.0
+		model.scale = _base_scale
+		for n in _eye_nodes:
+			n.scale = Vector3.ONE
+		if _fig:
+			_fig.glow_mat.set_shader_parameter("energy", _fig.glow)
+
+
 func _physics_process(delta: float) -> void:
+	if _rise > 0.0:
+		_rise_step(delta)
+		return
 	if _dying >= 0.0:
 		_dying -= delta
 		var k := 1.0 - maxf(_dying, 0.0) / DISSOLVE_TIME   # 0 → 1
+		# 17.12. (Probe „platzen“): in den ersten ~85 ms kurz anschwellen, dann zerfallen
+		model.scale = _base_scale * (1.0 + 0.16 * sin(PI * minf(k / 0.12, 1.0)))
+		for i in _base_emission.size():   # Todesblitz klingt mit dem Anschwellen ab
+			_mats[i].emission = _base_emission[i].lerp(Color.WHITE, maxf(1.0 - k / 0.15, 0.0))
 		for i in _mats.size():
 			var glow := Color(1.0, 0.45, 0.1).lerp(Color(0.42, 0.4, 0.38), minf(k * 3.0, 1.0))   # glüht kurz auf, dann grau
 			var c: Color = _base_colors[i].lerp(glow, minf(k * 4.0, 1.0))
@@ -511,6 +571,12 @@ func _update_visuals(delta: float) -> void:
 	if _flash > 0.0:
 		_flash -= delta
 	var white := _flash > 0.0
+	if _squash > 0.0:
+		_squash = maxf(_squash - delta, 0.0)
+		model.scale = _squash_scale(sin(PI * (1.0 - _squash / SQUASH_TIME)), _squash_k)
+	var f := maxf(_flash, 0.0) / FLASH_TIME
+	for i in _base_emission.size():
+		_mats[i].emission = _base_emission[i].lerp(Color.WHITE, f)
 	var burn := _burn_time > 0.0
 	for i in _mats.size():
 		if white:

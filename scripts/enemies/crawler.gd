@@ -1,5 +1,5 @@
 ## Kriecher: schnell, schwach, im Schwarm. Lichtscheu (dreizehnter Chat: greifen im Licht nur an, wenn gereizt):
-## lauert am Rand des Laternenlichts und schleicht sich HINTER den Hüter, springt dann hinein, beißt
+## lauert knapp innen am Rand des Laternenlichts und schleicht sich HINTER den Hüter, springt dann hinein, beißt
 ## und zieht sich zurück. Schaut der Hüter sie an, weichen sie zurück. Licht ist ihnen unangenehm (sie verweilen nicht darin und laufen dort langsamer),
 ## aber sie laufen hindurch und greifen manchmal auch im Licht von Fackeln und Feuerstellen an.
 ## Hinter die Mauer zum Feuer der Festung kommen sie nicht.
@@ -59,7 +59,8 @@ func _think(delta: float) -> Vector3:
 			# auf dem Kreis um den Hüter langsam nach hinten wandern (jeder etwas versetzt)
 			var behind := atan2(-player.facing.z, -player.facing.x) + _slot_offset
 			_angle = lerp_angle(_angle, behind, 1.0 - exp(-1.6 * delta))
-			var r: float = player.lantern.get_light_radius() + 1.2
+			# 19.12. (Max): lauern knapp INNEN am Laternenrand (vorher 1,2 m außerhalb) – sonst verschwinden sie im Rücken
+			var r: float = maxf(player.lantern.get_light_radius() - 0.8, 2.0)
 			if _looked_at(to_p, d):
 				r += Config.crawler_gaze_backoff   # angeschaut: zurückweichen ins Dunkel
 			var target: Vector3 = player.global_position + Vector3(cos(_angle), 0, sin(_angle)) * r

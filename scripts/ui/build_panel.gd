@@ -181,8 +181,8 @@ func _rebuild() -> void:
 	for c in _box.get_children():
 		c.queue_free()
 	_box.add_child(UiStyle.label("Build", 40, Color(1, 0.85, 0.5)))
-	_box.add_child(UiStyle.label("Pick a building and place it on the grid in the camp. You don't pay right away: "
-			+ "Free residents fetch the materials from the stockpile and build (only during work hours).",
+	_box.add_child(UiStyle.label("Pick a building and place it on the grid in the camp. The materials must be in storage: "
+			+ "free residents fetch them from the stockpile and build (only during work hours).",
 			20, Color(1, 1, 1, 0.6)))
 	_box.add_child(UiStyle.label("In storage: %d wood (%d for the fire) · %d stone" % [int(fortress.wood),
 			mini(int(fortress.wood), Config.fire_wood_reserve), int(fortress.stone)], 22, Color(1, 0.9, 0.6)))
@@ -201,6 +201,11 @@ func _rebuild() -> void:
 				_box.add_child(_note("Small Watchtowers: all %d built or under construction" % Config.outposts_max))
 				continue
 			var c := _cost_of(kind)
+			var miss: String = fortress.missing_text(c, true)   # 18.12. (Max): erst bauen, wenn das Material da ist
+			if miss != "":
+				_box.add_child(_entry(Building.NAMES[kind], "%s – %s · %s" % [Building.cost_text(c), miss, _desc(kind)],
+						Color(0.42, 0.42, 0.42), func(): pass, _counts(kind), true))
+				continue
 			_box.add_child(_entry(Building.NAMES[kind], "%s – %s" % [Building.cost_text(c), _desc(kind)],
 					cols[gi % cols.size()], _start_placing.bind(kind), _counts(kind)))
 		for kind in locked:
@@ -319,6 +324,8 @@ func _desc(kind: String) -> String:
 		"church": return "Great monastery: mood +%d for everyone, grief fades faster. Keeps the relics the hero finds outside" % int(Config.church_mood)
 		"herbgarden": return "1 herbwife: healing herbs for the healers. Can later be converted into an Orchard"
 		"ashcatcher": return "1 ash gatherer: catches falling ash – fertilizes fields or remains as a legacy for the next run"
+		"altar": return "Small shrine: the hero kneels here once a day – madness −%d (−%d / −%d when upgraded). From level 3 residents pray here too" % [
+				int(Config.altar_madness[0]), int(Config.altar_madness[1]), int(Config.altar_madness[2])]
 		"cemetery": return "The graves move here (%d places). Grief fades faster, mourners visit the grave. 1 gravedigger buries the dead (funeral) and tends the graves" % Config.cemetery_graves
 		"infirmary": return "Healers (2 places): train here, go out with the patrol and heal residents, guards and patrols"
 		"school": return "Here you buy new range shapes for your attacks (Star, Outer Ring …) and strengthen shapes – with iron, planks, stone"

@@ -1,5 +1,230 @@
 # Aschen – Fortschritt
 
+**Denkende Bewohner, Schritt 3 + 4 – Dorfrat und Bitten an den Hüter (19.12.).**
+- **Dorfrat** (`fortress/council.gd`, `fortress.council`): alle `Config.council_interval` 15 s Engpass-Kette aus dem
+  Dorfgedächtnis: Essen negativ + Getreide da → Kochstelle; sonst Farm, sonst Sammler · Holz negativ und Vorrat < 1 Tag
+  (Vorsteher klug: 2) → Holzfäller · Getreide stapelt sich → Kochstelle · alle Betten belegt und Essen positiv → Wohnwabe.
+  `_grow`: erst ausbauen, neu nur wenn alle besetzt und höchstens 1 + Bewohner/`council_per_kind` 12 je Art; fehlt
+  Material → warten, fehlt Stein/Bretter und niemand stellt sie her → Steinbruch/Zimmerei. Bauplatz-Wertung `best_spot`
+  (Viertel der Art, Nähe zu Hain/Feuer/Feldern, Straße). Vorsteher = klügster Erwachsener; ab Klugheit
+  `council_foresight` 4 plant er voraus, sonst erst wenn es knapp ist; stirbt er, meldet das Spiel den Nachfolger.
+  Schalter im Lager-Menü „Village council: Off / Suggestions / Acts alone“ (Standard Suggestions, Spielstand).
+  Vorschläge: blasses Sechseck + „Council: Farm?“ am Bauplatz bzw. über dem Gebäude; vorgetragen vom Vorsteher.
+- **Bitten** (`fortress/pleas.gd`, Karte `ui/request_card.gd`, hält das Spiel nicht an): Held tagsüber im Dorf, keine
+  Belagerung, kein Gegner in 16 m → alle 120–180 s geht ein Bewohner (≤ 25 m) zu ihm, ruft „Keeper!“, die Karte zeigt
+  2–3 Antworten. Arten: Vorschlag des Rats (Vorsteher, Ja = bauen), Warnung Feuer/Essen (Vorrang Holz/Nahrung bis zum
+  nächsten Morgen), Trost (Trauer halb), Dach für ein Paar (Versprechen, 2 Tage), Botengang (Held bringt 8
+  Stein/Holz/Nahrung ins Lager, 2 Tage), sonst ein paar Worte (Einfältige öfter). Keine Belohnung für den Held (Max):
+  nur Stimmung und Treue (`resident.loyalty` 0–100, Spielstand; erfüllt +8/+8, abgelehnt −1, vergessen −2, gebrochen
+  −4/−6). Treue: Fluchtchance × (1,5 − Treue/100), Kampf ±10 %, Ängstliche mit Treue ≥ 70 verweigern nicht.
+  Versprechen sind nicht im Spielstand.
+- Simulation „Dorf baut allein“ (SCEN=D, Rat auf „Acts alone“, Held vor der Mauer, niemand baut sonst): bis Tag 21
+  baut der Rat Kochstellen, Holzfäller, Farmen, Sammler, Steinbruch und 5 Wohnwaben; 70 Bewohner, 155 Nahrung, Feuer
+  stabil, keine Toten. Werkzeug: Projektordner werkzeuge/dorf_sim/ (SCEN=A|B|C|D).
+
+**Denkende Bewohner, Schritt 2 – Nutzen-KI und Klugheit (19.12.).** Jeder Bewohner hat `wits` 1–5 (unsichtbar, Max;
+im Spielstand, gewürfelt 10/20/40/20/10 %, Kinder erben den Schnitt der Eltern ±1). `resident._choose_act` ist jetzt eine
+Nutzen-Rechnung: jede Tätigkeit bekommt Punkte (Hunger 0,95, Nacht-Schlaf 0,8, Pflicht 0,5 + 0,45 × Dringlichkeit …),
+`_best` nimmt die höchste, plus Zufall `Config.wits_noise` 0,12 je Stufe unter 5. `fortress.duty_for` gibt
+[Tätigkeit, Dringlichkeit, Gedanke]: Klugheit 1 merkt nichts, 2 erst wenn es brennt, 3 wenn es heute knapp wird, 4–5 schauen
+½–1 Tag (Holz) bzw. 2–3 Tage (Essen, wenn die Bilanz negativ ist) voraus. Wer keine feste Arbeit hat, hilft auch
+tagsüber (`_jobless`). Bewohner-Menü: aufgeklappt steht oben in Anführungszeichen, was er denkt (`thought_text`, z. B.
+„The woodpile shrinks faster than it grows. Better now than in the dark.“). Simulation 30 Tage: A (nichts gebaut) lebt
+bis Tag 30 mit 15 Bewohnern, niemand geht; B 22 Bewohner, 145 Nahrung; C 22 Bewohner, 350 Nahrung.
+
+**Denkende Bewohner, Schritt 1 – Sofort-Paket (19.12.)** (Max: Bewohner sollen Feuer und Essen im Blick haben;
+Entwurf „Denkende Bewohner“, 4 Schritte). Dorfgedächtnis `fortress/ledger.gd` (`fortress.ledger`): je Gut herein/hinaus
+der letzten `Config.ledger_days` 2 Tage, alles Essbare zusätzlich als "food"; gezählt in `add_good`, Holz/Stein-Setter,
+`_set_food`, Verderben. HUD-Statuszeile: „Fire 4:20 +12/-15 per day · Food 3 days +20/-23 per day“ (rot, wenn mehr
+hinausgeht). Kinder brauchen jetzt einen freien Wohnplatz (auch Kinder zählen bei `places()`) und eine positive
+Essens-Bilanz. Freizeit-Pflicht (`fortress.duty_for`, resident `duty_wood/duty_cook/duty_food`): brennt das Feuer nicht
+bis zum Morgen + 60 s oder reicht das Essen < 2 Tage, holen Bewohner in der Freizeit Holz (nachts nur im Hain), kochen
+Getreide zu Brei (Kochstelle, sonst Lagerfeuer) oder sammeln Pilze fürs Lager; höchstens 15 % je Pflicht, Fleißige eher,
+Energie ≥ 35, kostet 1 Stimmung. Dorf-Simulation 30 Tage: A (nichts gebaut) Feuer brennt bis Tag 31 (vorher aus an Tag
+13), Essen erst Tag 22 alle (kein Feld); B stabil bei 22 Bewohnern (vorher alle tot ab Tag 21); C 22 Bewohner, 390
+Nahrung (vorher Boom auf 95 und leer). Staub-Fix: `ImpactFx._burst` startet mit `emitting = false`.
+
+**Gegner im Laternenkreis immer sichtbar (19.12.)** (Max: „wie bei Diablo“). `Lights.in_hero_lantern` (Kreis ohne
+Schatten) zählt in `hero_can_see`; `enemy_sight` prüft keine Sichtlinie mehr. Wer im Laternenkreis im Schatten
+eines Baums/Felsens steht, wird über der Dunkelheit gezeichnet. Angriffe brauchen weiter freie Bahn (`has_line_of_sight`).
+Kriecher lauern im Rücken jetzt 0,8 m innen am Laternenrand (vorher 1,2 m außerhalb, mind. 2 m).
+
+**Boss-Auftritt, Heilen, Knöpfe saftig (18.12.)** (Max, drei Reels; düster, kein Einfrieren).
+- Boss (`boss._intro`, `hud.boss_intro`): beim ersten Herankommen dunkler Rand, schwarzes Band mit Name + Rang
+  (RANKS, z. B. „First Lord of Night“), Stampfen + Druckwelle + Brüllen, ~3,3 s. Lebensleisten (`hud._smooth_frac`):
+  Boss füllt sich beim Auftritt, Schaden hinterlässt hellen Rest (0,35 s, dann 0,7/s).
+- Heilen (`ImpactFx.heal_glow`, `hud._heal_step`): goldene Funken + schwacher Lichtschein ab 8 Heilung, „+N“ zählt
+  links der Heldenleiste hoch, Leiste füllt weich.
+- Knöpfe (`UiStyle._juice`): Hover 1,03, Drücken 0,95 + dunkler, Loslassen Glutblitz (additiv) + 16 Funken.
+
+**Beute, Erscheinen, Abbauen saftig (18.12.)** (Max, drei Videos „Make … juicy“; düster, nicht comichaft).
+- Beute (`loot_drop.gd`, `shaders/loot_beam.gdshader`): Boss-Fund fliegt im Bogen heraus, schwebt und dreht sich,
+  Lichtsäule (Rune mittel silbern, selten blutrot, Talisman gold), Glutfunken; Held ≤ 2,6 m oder nach 20 s → fliegt zu
+  ihm, `hud.found` zeigt Art + Namen in der Mitte. Erst dann gutgeschrieben (`rune_drops.gd`).
+- Erscheinen (`spawn_rift.gd`, `shaders/rift.gdshader`): 1 s Glutrisse, Aschestrudel saugt Funken, Gegner steigen auf
+  (`EnemyBase.rise`, RISE_UP 0,55 s, Augen/Glutrisse glühen auf, ~1 s still), Aschering + Kamerastoß ≤ 12 m. Für
+  Spawner-Gruppen und Wiedergänger, nicht für Kriegszüge.
+- Abbauen (`rock_node._hit`, instance uniforms crack/crack_glow/hit_flash in `look_prop.gdshader`): Wackeln + Aufhellen,
+  Risse je Stein, letzter Stein glüht, `ImpactFx.chunks` (Brocken hüpfen 3×), `ImpactFx.splinters` zum Helden (≤ Reichweite+0,8 m).
+- Alles aus mit Wucht 0. Bilder: Projektordner look/juicy/.
+
+**Dash saftiger (18.12.)** (Max, Video „Make dashes juicy“, 5 Schritte). Nur der eigene Dash (`player.try_dash`),
+nicht Nachsetzen/Ansturm. Ausholen: Figur kurz gestaucht (1,25/0,72), im Dash gestreckt (z 1,4), `player._dash_shape`.
+Nachbilder: 3 Stück (`ImpactFx.ghost`, `bake_mesh_from_current_skeleton_pose`, `shaders/ghost.gdshader` dunkel mit
+Glutrand, 0,35 s). Speedlines: 8 Aschestriche (`ImpactFx.streaks`). Kamera: `camera_rig.kick()` zoomt 5 % heraus
+(statt FOV-Kick, Kamera orthografisch). Ende: Kamerastoß 0,3, Aschestaub (`ImpactFx.dust`), Ausrutschen
+`Config.dash_skid` 0,12 s (Rest-Schwung 30 %, ~0,4 m weiter). Klang „swing“ höher. Kein Einfrieren (Max 17.12.).
+Alles aus mit Wucht 0. Probebild: Projektordner look/dash/probe.jpg.
+
+**Wirtschaft effektiver (18.12.)** (Max: „Bewohner, die nicht müde sind, auch nachts arbeiten lassen“ + „X freie
+Bewohner folgen dem Helden und bringen die Rohstoffe ins Lager“ + eigene Vorschläge, „setz alles direkt um“).
+- **Träger:** Knopf „Porters 0/3“ neben dem Sammel-Knopf (Taste G, `ui/gather_button.gd`), `fortress.porters_wanted`
+  (Spielstand). Freie Bewohner (`fortress._porter_step`, die dem Helden nächsten) folgen ihm (`State.FOLLOW`); hat er
+  `Config.porter_take` 3 von einer Sorte und ist im Lager Platz, nimmt einer sie ab (`player.porter_load/hand_over`) und
+  bringt sie zum Lagerplatz. Volle Trage stoppt das Sammeln nicht mehr, solange ein Träger kommt. Nur zur Arbeitszeit.
+  Träger zählen nicht als frei (`is_free`), bekommen also keine Arbeit.
+- **Nachtarbeit** je Gebäude (Gebäude-Menü, nicht draußen/Hütten): wer zum Feierabend ≥ `overtime_min_energy` 40
+  Energie hat, arbeitet weiter (`resident._overtime`, `_ph()` bleibt "work", keine Pause), bis Energie < 18 → schlafen.
+  Tempo × `overtime_speed` 0,75; `overwork` senkt die Stimmung (ganze Nacht −`overtime_mood` 12, Fleißige halb, Ängstliche
+  doppelt, klingt je Tag um 6 ab). Getragen wird jetzt auch nachts (nur wer Arbeitszeit hat).
+- **Vorrang** je Gebäude (Gebäude-Menü): Material-Aufträge dorthin +4, freie Arbeiter zuerst; fehlen welche, kommt einer
+  aus einem Gebäude ohne Vorrang (`fortress._spare_worker`, Küche/Backhaus zuletzt, Wachstube nie).
+- **Engpass-Symbol:** fehlt einer Werkstatt/Küche eine Zutat, steht ihr Waren-Symbol rot mit „!“ über dem Dach
+  (`building.lacking`, `_show_lack`).
+- **Ansporn:** Bewohner ≤ `hero_spur_range` 6 m vom Helden arbeiten +`hero_spur` 20 % (`resident.spurred`), kurz „+20 %“.
+- Tragekörbe nicht gebaut: gibt es schon (Technik Schubkarre +50 %, Karren je Gebäude).
+- Lücken: Träger nehmen nur Holz/Nahrung/Stein (keine Waren aus Gebäuden); niemand frei → Knopf zeigt „no free residents“.
+
+**Lichtkuppel (18.12.)** (Max: „knallweiße, leuchtende Halbkugel um den Helden“, als eigener Skill). Neuer Segen
+`dome` „Dome of Light“: `Config.dome_time` 6 s (+1 s/Stufe) Schild `dome_amount` 25 (+8/Stufe), Halbmesser
+`dome_radius` 2 m (Max: mindestens so hoch wie der Held) + `dome_radius_per_level` 0,35 m (Stufe 5 = 3,4 m). Gegner laufen
+hinein (19.12., Max: kein Wegstoßen mehr), nur Schleuder-Geschosse zerschellen am Rand. Abzweigungen:
+Mirror Dome (Geschosse treffen den Werfer), Wide Dome (Radius +50 %, Schild −30 %). Bild: `shield_dome.gd` +
+`shaders/shield_dome.gdshader` (additiv, Fresnel-Rand, Lichtschlieren, Bodensaum; Halbkugel-Deckel verworfen), blitzt
+bei Treffern, blasser mit dem Schild-Rest, grell beim Brechen. Schutzwall bleibt ohne Kuppel (Max). Lücke: kein eigenes
+Skill-Zeichen (Midjourney-Bild fehlt), Schleuderer zielen nie auf den Helden, nur auf Bewohner in der Kuppel.
+
+**Holzaltar (18.12.)** (Max: „kleiner Holzaltar, bei dem man beten kann und so Wahn reduzieren“). Gebäude „Wooden Altar“
+(`altar`, Baumenü „Basic Supply“, von Anfang an): 6 Holz, Ausbau + `Config.cost_altar_boards` Bretter (Stufe 3 wie immer
++ Stein). Im Gebäude-Menü „Pray“: der Held kniet `Config.pray_seconds` 3 s zum Altar gedreht, der Wahnsinn sinkt dabei gleichmäßig
+um 25/35/50 je Stufe (Weglaufen bricht ab, Gesunkenes bleibt, Gebet verbraucht) (`Config.altar_madness`), **1 Gebet pro Tag auf jeder Stufe** (Max), `prayed_day` im Spielstand.
+Ab Stufe 3 beten Bewohner dort wie im Kloster (Stimmung + Trauer, `fortress.altar_level`). Bild: Max' Midjourney-Blatt
+(`docs/konzept/ki/3d/altar_stufen.png`, `freistellen.py altar_stufen=altar,altar_2,altar_3`), alle Stufen 5 m breit.
+Neu in `modelle_3d.gd`: `_canvas` = dünne Leinwand zur Kamera, zeigt nur Gemaltes (Laternen, Gebetsbänder).
+
+**Bauen nur mit Material im Lager (18.12.)** (Max: Eisenmine ließ sich ohne Bretter anfangen). Neue Bausteine
+`fortress.cost_missing` / `missing_text` (Holz: Feuerreserve bleibt; bei Baustellen zählt, was offene Baustellen noch
+brauchen, schon als verplant). Gilt jetzt überall: Baumenü (fehlt etwas → grau „Missing: 4 Planks“, `place_blocker`),
+Verbessern (auch Holz), Umbauen, Torverstärkung (prüfte vorher nur das Gebäude), Techniken (nahmen vorher auch die
+Feuerreserve). „needs: Carpentry, Carpentry“ doppelt behoben. Lücke: Holz/Stein in der Trage des Helden zählt nicht.
+
+**Wahnsinn ohne wandernde Kästen (18.12.)** (Max: Rechtecke wandern übers Bild). `miniature.gdshader`: `vnoise` ist
+jetzt Gradienten-Rauschen (Wert-Rauschen zeigte sein Gitter als Kästen, die mit der Zeit trieben: Negativ-Rand,
+Schlieren-Länge) und läuft seitengerecht (`da`, vorher hochkant gestreckt). Schlieren je Bildpunkt versetzt
+(`jit`) statt 4 harter Kopien (Namensbalken wurden zu Kästen-Reihen).
+
+**Combos per Knopf (18.12.)** (Max: Übergänge dashten zu oft und unkontrolliert). Die Leiste greift ohne Übergang an;
+wo einer gekommen wäre, öffnet `skill_bar._offer_combo` ein Fenster (`Config.combo_window` 1,5 s): Combo-Knopf über
+dem Dash-Knopf (Taste X) zeigt den Namen + schrumpfenden Ring. Drücken (`fire_combo`) = derselbe Skill noch einmal mit
+Übergang (Bewegung + Wirkung), danach `Config.combo_cooldown` 6 s (Knopf grau mit Sekunden). `chain_fast` gestrichen.
+Schwung 1-2-3 und der kleine Nachsetz-Schritt im Nahkampf bleiben automatisch.
+
+**Neuer Held „Wächter“ mit Kampfstab (18.12.)** (Max: Figur aus dem Hauptmenü als Hauptfigur). Körper = Max' Bild-zu-3D-
+Modell (weiß, 39k Dreiecke, `tools/figur/quelle/waechter_weiss.glb`), mit `tools/figur/waechter_bauen.gd` (headless) auf
+1,83 m gebracht, Bodenplatte weg, an das Puppen-Skelett gebunden (Bindehaltung = Arme 65° gesenkt wie im Modell;
+Kutte unter der Hüfte = Becken/Oberschenkel gemischt, Ärmel nur nah am Arm, Gewichte geglättet) und Max' Vorder-/
+Rückansicht (`assets/look/figur/moench_*.jpg`) als UV/UV2 projiziert → `waechter.res` + `waechter_skin.res` (mit LODs).
+`shaders/moench.gdshader`, keine Umrisslinie (Max). Waffe = Kampfstab (`_staff`, quer durch die rechte Faust),
+linke Hand greift per eigener Zwei-Knochen-IK (`Figur.Grip`, aus beim Laufen; TwoBoneIK3D bewegte nichts).
+**Kampfanimationen** (Max: meine Schlüsselposen gefielen nicht): Kevin Iglesias „Human Melee Animations FREE“
+(Standard-Asset-Store-EULA: frei im Spiel, kein Weiterverkauf, keine Nennung nötig; Original-FBX NICHT im öffentlichen
+Repo) mit `tools/figur/kampf_uebertragen.gd` auf das UAL-Skelett übertragen → `assets/look/figur/kampf.res`:
+Polearm_Idle (Stehen), Polearm_Attack (Stoß, Treffer 0,40 s: sickle, rift), TwoHand_Attack (Hieb von oben, 0,57 s:
+sickle2, bell, ashstorm); Rundschlag (scythe) = Stoß + eine Drehung (`STAFF_MOVES`). Lücke: Kutte verzieht sich bei
+großen Bewegungen (Ärmel mit Rumpf verwachsen). Geprüft und verworfen: Sketchfab „Lowpoly Monk Costume“ (bunt, ohne
+Kopf), „Shadow Monk Assassin“ (1,9 Mio. Dreiecke).
+
+**Trefferstopp ganz gestrichen (17.12.)** (Max: Zeitlupe blieb beim Tod und beim Level-Up hängen, „komplett raus“). Keine Zeitlupe mehr (`camera_rig.impact` nur noch Kamerastoß), auch nicht bei kritischen Treffern am Helden und beim Stufenaufstieg.
+
+**Hauptmenü (17.12.)** (Max: „Hauptmenü, in dem man landet, wenn man das Game startet oder die Runde verloren/gewonnen
+hat“, dann sein Midjourney-Bild in Ebenen zerlegt + eigene Schrift). `ui/main_menu.gd` (ersetzt continue_panel und
+game_over.gd) auf eigener Ebene `Menu`; UI und 3D-Welt sind solange aus. Bild = Max' Midjourney-Startmenü mit Titel
+und drei Rahmen (`assets/ui/menue/menue.jpg`, Original `docs/konzept/ki/ui/hauptmenue/menue_midjourney.jpg`); ein
+Shader lässt orange Flammen flackern/züngeln und den Runenkreis + Titelglut pulsieren (zündet beim Öffnen), Glut
+steigt auf. Bild immer bildschirmhoch (Handy: Seiten etwas abgeschnitten; Breitbild: Ränder laufen ins Dunkel).
+Unsichtbare Knöpfe über den gemalten Rahmen (`PLATES` in Bildpixeln): „Continue“ (grau ohne Spielstand), „New Run“,
+„Legacy“ (neu: Erbe ansehen + Herkünfte/Lagen freischalten, vorher in New Run). Nach Sieg/Niederlage Ergebnis +
+Erbe-Gutschrift im dunklen Kasten im Kreis. Unterseiten über abgedunkeltem Bild, Spielstand wird erst beim Losgehen
+gelöscht. Start-Toasts nur noch bei neuem Lauf (`main.intro`). Unterseiten-Knöpfe = Rahmen aus Max' Bild (`assets/ui/menue/knopf.png`, `main_menu._skin`, gewählt = wärmer).
+**Schrift „Ashen“**: aus Max' Musterbild (`docs/konzept/ki/ui/schrift_vorlage.jpg`) nachgezeichnet
+(`tools/ui/schrift_zeichen.py` + `schrift_bauen.py`, potrace → `assets/ui/fonts/Ashen.otf`, 78 Zeichen: A–Z, a–z,
+0–9, Satzzeichen, ’ · –). Ist jetzt die Schrift für alles (`text.tres`); fehlende Zeichen (Klammern, %, „ “ …) kommen
+aus Alegreya. Cinzel gestrichen. Lücken: kein Kerning, Großbuchstaben auf gleiche Höhe gezogen (im Musterbild
+schwankten sie). Offen: Knopf „Main menu“ im Spiel, Menümusik.
+
+**Formen nur per Kauf + Menü-Vorlage (17.12.)** (Max: „jeder Skill hat erstmal nur eine Hexagon-Karte, die restlichen
+muss man sich kaufen“). Jeder Angriff hat am Anfang nur seine Grundform; `SkillData.SKILL_FORMS` listet je Skill die
+passenden Formen (jede Sonderform passt zu 2–4 Skills), gekauft in der Kampfschule gilt eine Form für alle passenden
+Skills (auch Linie/Fächer/Nova/Fernkreis kosten jetzt). Sperre „andere Formen ab Skill-Stufe II“ gestrichen. Auf jeder
+Form-Karte der Kampfschule stehen die Zeichen der eigenen passenden Skills, dahinter „+N“ (`FormCard.users`). Alte
+Spielstände verlieren die bisher freien Formen. Gebäude-Menü und Karten nach Max' Midjourney-Vorlage
+(`docs/konzept/ki/ui/menue_vorlage.jpg`, zugeschnitten mit `tools/ui/menue_vorlage.py`): Glut-Leiste oben, Leiste
+unten, Steingrund (`UiStyle.sheet()`), Karte mit Goldrand (`UiStyle.draw_card`). Offen: Knöpfe noch blaues Eisen.
+Kampfschule (Max: „mein Bild nehmen, wie es ist“): ganze Bildseite `school_page.gd` = Max' Bild (KI-Text entfernt,
+geschärft, `assets/ui/kampfschule.jpg`), vier Form-Karten je Seite in den Rahmen, Blättern; Antippen lernt die Form,
+danach hebt es sie auf II/III; Lagerbestand oben, Kosten rot wenn zu wenig, Antippen sagt, was fehlt. „‹ Building“ führt zum normalen Gebäude-Menü (Ausbau). Seite ist top_level + touch_blocker (sonst nahm die Handy-Steuerung die Finger).
+
+**Nasser Boden + Dunst (17.12.)** (Paket 2 zum Midjourney-Bild, Max: „Jo, do it“). Boden-Shader mit Glanz
+(`look_ground.gdshader` wetness): feuchte Erde etwas dunkler und matt glänzend, Pfützen auf Wegen und in Senken
+(dunkel mit einem Hauch Himmel, fast glatt), in denen Feuer und Mond echte Glanzlichter werfen. Dunst: der obere
+Bildrand verschwimmt nicht mehr ins Schwarz, sondern in einen Schleier (nachts kalt-blau, am Tag warm-grau,
+`miniature.gdshader` haze). Regler „Wet ground“ und „Haze in the distance“ (0 = aus). Echte Spiegelbilder gehen im
+Browser-Renderer nicht. Offen: Paket 4 (Häuser feiner bemalen, braucht Max' Bilder).
+
+**Mondnacht wie im Midjourney-Bild (17.12.)** (Max ließ einen Screenshot von Midjourney „wie Diablo 4“ umgestalten,
+wählte Paket 1 + 3). Nachts ist es außerhalb des Lichts nicht mehr fast schwarz: kaltes Mondlicht (Mond ×8, Grundlicht
+×1,6 in `day_night`), Finsternis höchstens 0,55 und kalt-blau (`darkness.gdshader` moonlight), Schatten blaugrau
+(`miniature.gdshader` moon); Holz und Dächer behalten im warmen Feuerschein ihre Farbe (Aschewelt nur noch im Dunkeln).
+Gegner bleiben im Dunkeln unsichtbar (enemy_sight). Held und Bewohner werfen lange Schatten vom Feuer weg
+(`darkness._figures`, nur Bild, `Config.shadow_figure` 0,22 m). Regler „Moonlit night“ und „Figure shadows“ im
+Werte-Menü. Schrift: alle Texte ohne eigene Schrift jetzt in Alegreya (OFL, SemiBold, Normalziffern,
+`assets/ui/fonts/text.tres` als Projekt-Schrift), Cinzel bleibt für Titel. Vergleich im Projektordner
+`look/mj_vergleich/`. Offen: Häuser feiner bemalen (Paket 4); Fenster leuchten
+weiter nur, wenn jemand drin ist (Max' frühere Entscheidung).
+
+**Direkt zum Abnehmer (17.12.)** (Max: „Gebäude bringen ihre Rohstoffe direkt zu Gebäuden, die sie brauchen, wenn das
+näher als das Vorratslager ist“). Gab es schon, aber nur bis 6 m Abstand. Jetzt geht jede Ware direkt zum nächsten
+Gebäude, das sie braucht (alle Zutaten aller Rezepte: Hof → Backhaus/Brauerei/Kochstelle, Holzfäller → Zimmerei/Werkstatt,
+Mine → Rennofen …), sobald es näher liegt als der Lagerplatz (Luftlinie Mitte zu Mitte, `fortress._direct_dist`);
+wie beim Lager erst mit voller Ladung (oder so viel, wie gebraucht wird). Baumenü zeigt die Partner nach derselben
+Regel. `neighbor_radius` gestrichen. Lücke: Luftlinie, Wege durchs Tor werden nicht eingerechnet.
+
+**Treffer knackiger (17.12.)** (Reel „Make hits punchy“, Max: „Jup“). Gegner leuchten beim Treffer 0,08 s grell weiß
+(Eigenleuchten statt nur weißer Farbe, `enemy_base.FLASH_TIME`; Leuchten wird beim Bau schon eingeschaltet, eigene
+Glut der Blender-Modelle bleibt), federn 0,14 s gestaucht zurück (`SQUASH_TIME`, schwer ×1,6). **Trefferstopp
+gestrichen** (Max: „fühlt sich an, als würde es ruckeln“): keiner mehr bei Treffern, Tod, Kombos; nur noch, wenn der
+Held selbst ≥ 20 % Leben auf einmal verliert (80 ms, `player.take_damage`) und beim Stufenaufstieg. Kamerastoß bleibt.
+**Probe:** beim Tod schwillt der Gegner ~85 ms an und blitzt weiß, dann zerfällt er wie bisher. Alles über „Wucht“.
+
+**Stufenaufstieg mächtiger (16.12.)** (Max: „inverted Design von außen nach innen in den Helden hinein ziehen und dann
+mit den Hexagons von innen nach außen mit ganz feinen weißen Linien … kurz shaken“). Beim Aufladen (jetzt 0,8 s) zieht
+sich das Negativ mit hellem Rand vom Bildrand immer schneller in den Helden (`miniature.gdshader` „pull“,
+`hud.invert_pull`), dann läuft die Wabenwelle als feine weiße Linien 11 m nach außen (statt gold), Kamerastoß voll (1,0).
+
+**Wind der Nacht, Patzer, Ahnengruft (19.12.)** (Warhammer-Recherche, Max: „Starte mit 1 und 2“). 1 **Wind der Nacht:**
+jede Nacht weht ein Element (Light, Shadow, Fire, Blade, Resonance) stark (+30 %), ein anderes schwach (−20 %), nur nachts
+(`siege.wind`, aus `Run.world_seed` + Tag, nicht gespeichert). Ansage abends, Statuszeile „Wind +Fire −Shadow“.
+2 **Patzer:** ab Wahn 50 (8 %) bzw. 75 (16 %) artet ein Angriff aus: ×1,5 Schaden, lila Blitz, „Miscast!“, draußen reißt
+4,5 m neben dem Helden ein Glutriss mit 2 Kriechern auf (`spawner.spawn_miscast`), im Dorf 8 % Leben Rückschlag.
+3 **Ahnengruft:** Messwerte je Lauf in `Run.stats` (Kills je Skill, Wahn erhalten/geheilt, Leben geheilt, Bewohner gerettet
+(Gegner erschlagen, der einen Bewohner jagte, oder Heilen/Schild auf Bewohner = ¼), Rohstoffe vom Held, Schaden je Gegnerart,
+Tode des Helden, tote Bewohner, Torbrüche, Gebaut). Am Laufende entsteht eine Totenmaske (`Run.make_mask`): Segen = guter
+Wert mit dem höchsten Anteil am Bezugswert je Nacht (`Run.BOONS`), Last = schlechter (`Run.BURDENS`). Gruft im Erbe
+(`crypt`, max. 10). Beim Start („New Run“) 1 Maske wählbar; sie zerfällt nach dem Lauf, außer bei Sieg. Masken verlorener
+Läufe trägt ein Erzfeind (häufigste Schadensquelle, sonst Lost One): ab Nacht 3 jede Nacht, ×6 Leben, ×1,5 Schaden,
+im Dunkeln sichtbar; erschlagen → Maske wieder frei. Lücken: Bezugswerte geschätzt (Balance), Gruft nur im jeweiligen
+Browser/App, Masken haben noch kein Bild, Erzfeind ohne eigenes Aussehen/Namensband.
+
 **Stufenaufstieg saftig (16.12.)** (Reel „Make level ups juicy“, Max: „Jo, könnte nice sein“). 1 Beim Tod fliegen
 3–8 Glutkörner vom Gegner in die XP-Leiste (`hud.xp_embers`), die Leiste füllt sich erst, wenn sie ankommen (blitzt
 gold, leises Ticken). 2 Volle Leiste lädt 0,45 s pulsierend auf. 3 Knall: Wabenwelle 7 m um den Helden
@@ -26,6 +251,10 @@ Max' Bildern (`SkillData.ICON_TINT`: Angriff orange, Modifikator cyan, Aura gelb
 Zu sehen in der Leiste (Zeichen statt Name, Stufe bei der Cast-Zeit), als Skillkarte (`ui/skill_card.gd`, Stil der
 Form-Karten) in Leisten-Menü, Vorrat und beim Ziehen, und beim Stufenaufstieg. Fehlt noch:
 Ultimate Morgengrauen. Glut kam in 4 Farben – orange genommen.
+
+**Angriffs-Effekte weg (16.12., Max):** Die bunten Bilder der Angriffe sind gestrichen (Hiebbogen `slash_effect.gd`
+gelöscht, Strahlen/Wellen der Formen, Sprung-Strahlen der Kette). Was bleibt: die aufglühenden Waben, die Bewegung des
+Helden und die fallende Salve (Ferner Kreis/Streuregen). Glocke, Saat usw. behalten ihre eigenen Wellen.
 
 **Waben im Boden, Hieb deckt sie auf (16.12.)** (Max: Waben „mehr ins Gelände einfügen … feiner … der Schlag deckt die
 Hexagons kurz auf“; Probe look/hieb_waben/, Max: „Jo nice“). Beim Ausholen nur feine glühende Umrisse (heller mit dem

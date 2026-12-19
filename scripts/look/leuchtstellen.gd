@@ -113,6 +113,7 @@ const WORK := {
 ## [Art, x, y, Größe] im Bild. Arten: Teilchen "rauch", "qualm", "dampf", "dunst", "funken", "pollen"; Leuchten
 ## "glut", "kraut"; "pilze" (türkis wie die Nahrungsstellen). Gebaut in LookProp._add_marks.
 const MARKS := {
+	"altar": [["glut", 546, 393, 0.6]], "altar_2": [["glut", 538, 398, 0.6]], "altar_3": [["glut", 554, 347, 0.6]],
 	"sammler": [["pilze", 258, 692, 1.2], ["pilze", 305, 720, 1.2], ["pilze", 357, 750, 1.2], ["pilze", 325, 592, 0.8],
 		["pilze", 368, 640, 0.8]],
 	"sammler_2": [["pilze", 145, 605], ["pilze", 182, 620], ["pilze", 270, 520, 0.8], ["pilze", 305, 670], ["pilze", 345, 685],

@@ -82,6 +82,8 @@ const DEFS := {
 			"desc": "Aura: when an enemy dies near you, a bell tolls – shockwave around it (can chain)"},
 	"torchbearer": {"name": "Torchbearer", "short": "Torch", "type": SUPPORT, "elem": "Light",
 			"desc": "Your lantern circle grows for 8 s (real light). Allies inside take less damage"},
+	"dome": {"name": "Dome of Light", "short": "Dome", "type": SUPPORT, "elem": "Light",
+			"desc": "A white dome of light around you for 6 s: absorbs damage, enemy shots shatter on it"},
 	"laststand": {"name": "Last Stand", "short": "L. Stand", "type": SUPPORT, "elem": "Light",
 			"desc": "For 12 s: when a nearby ally drops below 20 % health, they are invulnerable for 2 s (once per ally)"},
 }
@@ -152,6 +154,8 @@ const BRANCHES := {
 			"b": ["Rest of the Dead", "Each wave lowers madness by 2"]},
 	"torchbearer": {"a": ["Ember Herald", "Relights extinguished torches nearby"],
 			"b": ["Burning Circle", "Enemies in the circle burn"]},
+	"dome": {"a": ["Mirror Dome", "Shattered shots strike back at their thrower"],
+			"b": ["Wide Dome", "Radius +50 %, absorbs 30 % less"]},
 	"laststand": {"a": ["Own Wall", "Also applies to you"],
 			"b": ["Rebirth", "Plus a full heal, wind-up twice as long"]},
 }
@@ -175,9 +179,9 @@ static func kind(id: String, form := "") -> String:
 
 
 ## Reichweiten-Formen (56. Chat, Wunsch Max): die Form sagt, WO ein Angriff trifft, der Skill, WAS passiert.
-## Angezeigt in den 2-m-Waben am Boden. [Name, Art für die Kette, nötige Stufe der Kampfschule (0 = Grundformen)]
+## Angezeigt in den 2-m-Waben am Boden. [Name, Art für die Kette, nötige Stufe der Kampfschule]
 ## 16.12. (Max): jede Wabe hat eine Schadensfarbe, jede Form drei Stufen (Waben in FormPatterns, Kampfschule hebt sie).
-const FORMS := {"line": ["Line", "F", 0], "cone": ["Fan", "N", 0], "ring": ["Nova", "R", 0], "far": ["Far Circle", "F", 0],
+const FORMS := {"line": ["Line", "F", 1], "cone": ["Fan", "N", 1], "ring": ["Nova", "R", 1], "far": ["Far Circle", "F", 1],
 		"star": ["Star", "R", 1], "outer": ["Outer Ring", "R", 1], "trident": ["Trident", "F", 1],
 		"wall": ["Crossbar", "N", 2], "trail": ["Trail", "N", 2], "crescent": ["Crescent", "N", 2], "ripple": ["Waves", "R", 2],
 		"chain": ["Leaping Chain", "F", 3], "roll": ["Rolling Circle", "F", 3], "rain": ["Scatter Rain", "F", 3],
@@ -191,23 +195,28 @@ const FORM_DESC := {"line": "straight ahead", "cone": "arc in front of you", "ri
 ## Schadensfarben der Waben (Max: Gelb, Orange, Rot, Lila) und ihr Anteil am Schaden des Skills.
 const TIER_COLORS := [Color(0, 0, 0, 0), Color(0.91, 0.71, 0.09), Color(0.88, 0.34, 0.04), Color(0.7, 0.12, 0.09), Color(0.54, 0.23, 0.77)]
 const TIER_DAMAGE := [0.0, 0.25, 0.5, 0.75, 1.0]
-## Formen je Angriff, die erste ist die Grundform (wirkt wie bisher). Die anderen ab Skill-Stufe 2.
-const SKILL_FORMS := {"sickle": ["cone", "ring", "line"], "scythe": ["cone", "ring"], "rift": ["line", "far", "ring"],
-		"bow": ["line", "cone", "ring", "far"], "ember": ["line", "cone", "far"], "lance": ["line", "ring", "far"],
-		"hook": ["line", "cone", "ring"], "bind": ["line", "far"], "seeds": ["line", "ring", "far"],
-		"bell": ["ring", "cone", "far"], "purge": ["ring", "line", "far"], "scream": ["ring", "cone"],
-		"ashstorm": ["ring", "far"]}
+## Formen je Angriff (17.12., Max): die erste ist die Grundform, die hat jeder Skill von Anfang an. Die übrigen
+## passen zu diesem Skill, müssen aber erst in der Kampfschule gekauft werden (gekauft gilt für alle passenden Skills).
+const SKILL_FORMS := {"sickle": ["cone", "ring", "line", "crescent", "wall", "charge", "star"],
+		"scythe": ["cone", "ring", "crescent", "outer", "trail"], "rift": ["line", "far", "ring", "wall", "trail", "charge"],
+		"bow": ["line", "cone", "ring", "far", "trident", "rain", "chain"],
+		"ember": ["line", "cone", "far", "rain", "roll", "trident"], "lance": ["line", "ring", "far", "trident", "charge", "chain"],
+		"hook": ["line", "cone", "ring", "chain", "wall"], "bind": ["line", "far", "chain", "outer"],
+		"seeds": ["line", "ring", "far", "rain", "trail", "roll"], "bell": ["ring", "cone", "far", "ripple", "outer", "star"],
+		"purge": ["ring", "line", "far", "star", "roll", "ripple"], "scream": ["ring", "cone", "ripple", "outer", "crescent"],
+		"ashstorm": ["ring", "far", "ripple", "rain", "star", "trail"]}
 
 
-## Erlaubte Formen eines Angriffs: seine eigenen und die in der Kampfschule gekauften.
+## Erlaubte Formen eines Angriffs: seine Grundform und die passenden, in der Kampfschule gekauften.
 static func forms_for(id: String, bought: Array) -> Array:
 	if not SKILL_FORMS.has(id):
 		return []
-	var out: Array = SKILL_FORMS[id].duplicate()
-	for f in bought:
-		if not out.has(f):
-			out.append(f)
-	return out
+	return SKILL_FORMS[id].filter(func(f): return f == base_form(id) or bought.has(f))
+
+
+## Skills, die eine Form kaufen und nutzen können (Grundform zählt nicht – die haben sie schon).
+static func users_of(form: String) -> Array:
+	return SKILL_FORMS.keys().filter(func(id): return SKILL_FORMS[id].has(form) and base_form(id) != form)
 
 
 static func base_form(id: String) -> String:
@@ -282,6 +291,7 @@ static func cast_time(id: String) -> float:
 		"bind": return Config.cast_bind
 		"torchbearer": return Config.cast_torchbearer
 		"laststand": return Config.cast_laststand
+		"dome": return Config.cast_dome
 	if is_modifier(id):
 		return Config.cast_modifier
 	return 0.0
@@ -339,6 +349,7 @@ static func upgrade_text(id: String) -> String:
 		"knell": return "wave +30 % damage"
 		"torchbearer": return "+2 s, larger circle"
 		"laststand": return "+3 s watch time"
+		"dome": return "+%d shield, +1 s, larger dome" % int(Config.dome_per_level)
 	return ""
 
 

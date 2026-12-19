@@ -205,6 +205,7 @@ func hero_in_light(hero: Node3D) -> float:
 
 ## Sieht der Held, was an `pos` steht? Im Licht fremder Lichtquellen (Feuer, Fackeln …), im Schein der eigenen Laterne
 ## oder am Tag – rundum (56. Chat, Max: „wie bei Diablo“, das Blickfeld nach vorn ist gestrichen).
+## 19.12. (Max): im Kreis der eigenen Laterne sieht er alles – auch hinter Bäumen/Felsen (deren Schatten verdecken nichts mehr).
 ## 16.12. (Max): ab Config.madness_sight Wahnsinn sieht der Held alles (lila Umrisse) und kann es angreifen.
 func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 	if not Config.sight_enabled or (not Config.village_sight and pos.z > -12.0):
@@ -216,11 +217,17 @@ func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 			continue
 		if lights_up(s, pos):   # im Licht und nicht im Schatten eines Baums/Felsens/Gebäudes (16. Chat)
 			return true
-	var lamp := get_tree().get_first_node_in_group("hero_lantern")
-	if lamp and lights_up(lamp, pos):
+	if in_hero_lantern(pos):
 		return true
 	# fünfzehnter Chat: sonst nur, was im Licht steht – am Tag reicht das gedämpfte Tageslicht, wenn es hell genug ist (wie im Bild)
 	return (1.0 - night) * (1.0 - Config.darkness_day) >= 0.25
+
+
+## Liegt die Stelle im Kreis der Heldenlaterne? Schatten zählen hier nicht (19.12., Max: wie bei Diablo).
+func in_hero_lantern(pos: Vector3) -> bool:
+	var lamp := get_tree().get_first_node_in_group("hero_lantern")
+	return lamp != null and Vector2(pos.x - lamp.global_position.x, pos.z - lamp.global_position.z).length() \
+		< lamp.get_light_radius()
 
 
 ## Liegt die Stelle innerhalb irgendeines Lichtkreises?

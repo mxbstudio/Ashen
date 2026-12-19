@@ -17,6 +17,7 @@ var b: Node3D = null                # das offene Gebäude
 var _sheet: Panel
 var _box: VBoxContainer
 var _foot: VBoxContainer
+var _page: Control                   # Kampfschule als Bildseite (17.12.)
 const TOP := 0.36                   # so viel vom Bildschirm bleibt oben frei (dort steht das Gebäude)
 
 
@@ -30,14 +31,15 @@ func _ready() -> void:
 		if e is InputEventMouseButton and e.pressed and e.position.y < _sheet.position.y:
 			close())
 	_sheet = Panel.new()
-	_sheet.add_theme_stylebox_override("panel", UiStyle.box(Color(0.12, 0.15, 0.2, 0.95), Color(0.55, 0.65, 0.75)))
+	_sheet.add_theme_stylebox_override("panel", UiStyle.sheet())
 	add_child(_sheet)
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scroll.offset_left = 30
-	scroll.offset_right = -30
-	scroll.offset_top = 26
-	scroll.offset_bottom = -200
+	var r: Array = UiStyle.SHEET_RAND
+	scroll.offset_left = r[0] + 14
+	scroll.offset_right = -r[2] - 14
+	scroll.offset_top = r[1] + 4
+	scroll.offset_bottom = -r[3] - 178
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_sheet.add_child(scroll)
 	_box = VBoxContainer.new()
@@ -46,12 +48,16 @@ func _ready() -> void:
 	scroll.add_child(_box)
 	_foot = VBoxContainer.new()
 	_foot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_foot.offset_left = 30
-	_foot.offset_right = -30
-	_foot.offset_top = -192
-	_foot.offset_bottom = -22
+	_foot.offset_left = r[0] + 14
+	_foot.offset_right = -r[2] - 14
+	_foot.offset_top = -r[3] - 170
+	_foot.offset_bottom = -r[3]
 	_foot.add_theme_constant_override("separation", 8)
 	_sheet.add_child(_foot)
+	_page = preload("res://scripts/ui/school_page.gd").new()
+	_page.panel = self
+	_page.visible = false
+	add_child(_page)
 
 
 func open(building: Node3D) -> void:
@@ -59,6 +65,15 @@ func open(building: Node3D) -> void:
 	touch_controls.reset()
 	get_tree().paused = true
 	visible = true
+	_rebuild()
+	_page.visible = b.kind == "school"
+	if _page.visible:
+		_page.call("_refresh")
+
+
+## Von der Bildseite zurück zum normalen Gebäude-Menü.
+func show_sheet() -> void:
+	_page.visible = false
 	_rebuild()
 
 
@@ -115,6 +130,7 @@ func _rebuild() -> void:
 		"cemetery": _graves()
 		"school": _school()
 		"church": _relics()
+		"altar": _pray()
 		"farm": _fertilize()
 		"storehouse": _store()
 	if b.kind == "stall" and b.built:
@@ -124,6 +140,7 @@ func _rebuild() -> void:
 	if b.is_stall():
 		_animals()
 	_cart()
+	_orders()
 	_techs()
 	_workers()
 	_limit()
@@ -376,6 +393,19 @@ func _animals() -> void:
 		_box.add_child(btn)
 
 
+## Holzaltar (18.12.): der Held betet einmal am Tag.
+func _pray() -> void:
+	if not b.built:
+		return
+	var done: bool = b.prayed_day >= fortress.day
+	var btn := UiStyle.button("Prayed today – come back tomorrow" if done else "Pray: madness −%d\nkneel %d s (moving breaks the prayer)" % [
+			int(Config.altar_madness[clampi(b.level, 1, 3) - 1]), int(Config.pray_seconds)], Color(0.8, 0.7, 1.0), 20, Vector2(0, 76))
+	btn.disabled = done
+	var altar := b   # close() leert b
+	btn.pressed.connect(func(): close(); player.pray(altar))
+	_box.add_child(btn)
+
+
 ## Kloster: Reliquien (59. Chat).
 func _relics() -> void:
 	var r: Node3D = fortress.relics
@@ -418,6 +448,30 @@ func _cart() -> void:
 	_box.add_child(btn)
 
 
+# --- Nachtarbeit und Vorrang (18.12., Max: Wirtschaft effektiver) ------------------------------------------------
+
+func _orders() -> void:
+	if not b.needs_worker() or not b.built:
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	if not b.is_outside_kind(b.kind) and b.hut_kind() == "":   # draußen kommen nachts Gegner
+		var nw := UiStyle.button(("✓ Night work" if b.night_work else "Night work") +
+				"\nrested workers keep going (%d %% speed), mood drops" % roundi(Config.overtime_speed * 100),
+				Color(0.55, 0.6, 0.95), 18, Vector2(0, 70))
+		nw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nw.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nw.pressed.connect(func(): b.night_work = not b.night_work; Sfx.play("pickup"); _rebuild())
+		row.add_child(nw)
+	var pr := UiStyle.button(("✓ Priority" if b.priority else "Priority") + "\nworkers and materials come here first",
+			Color(0.95, 0.7, 0.35), 18, Vector2(0, 70))
+	pr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pr.pressed.connect(func(): b.priority = not b.priority; Sfx.play("pickup"); fortress._assign_jobs(); _rebuild())
+	row.add_child(pr)
+	_box.add_child(row)
+
+
 # --- Techniken (59. Chat, Vorbild Age of Empires 2) -------------------------------------------------------------
 
 func _techs() -> void:
@@ -442,75 +496,15 @@ func _techs() -> void:
 
 # --- Kampfschule (59. Chat) --------------------------------------------------------------------------------------
 
-## Neue Reichweiten-Formen kaufen und Formen auf Stufe II/III heben (16.12.) – bezahlt mit Ware aus dem Lager.
-## Jede Form steht als Karte daneben (Waben in Schadensfarben).
+## Formen lernen und heben steht auf der Bildseite (school_page.gd, 17.12.); hier nur der Weg dorthin.
 func _school() -> void:
-	var bar: Node = player.skill_bar
-	_box.add_child(_section("Learn shapes"))
-	_box.add_child(_text("Any attack from skill level 2 can use a learned shape (Bar menu, card below the slot). " +
-			"Hexes: yellow 25 %, orange 50 %, red 75 %, purple 100 % damage.", 17, Color(1, 1, 1, 0.5)))
-	var grid := _card_grid()
-	for f in SkillData.FORMS:
-		var v: Array = SkillData.FORMS[f]
-		if v[2] == 0:
-			continue
-		var head := "%s: %s" % [v[0], SkillData.FORM_DESC[f]]
-		var row := _card_row(grid, f, 1)
-		if bar.bought_forms.has(f):
-			_in_row(row, _text("✓ " + head, 20, Color(0.62, 0.9, 0.62)))
-		elif v[2] > b.level:
-			_in_row(row, _text("%s – from level %d" % [head, v[2]], 19, Color(1, 1, 1, 0.4)))
-		else:
-			_buy(head, Config.school_form_cost, func(): bar.bought_forms.append(f), row)
-	_box.add_child(_section("Raise shapes (levels II and III)"))
-	grid = _card_grid()
-	for f in ["line", "cone", "ring", "far"] + bar.bought_forms:
-		var lv: int = bar.form_level(f)
-		var row := _card_row(grid, f, mini(lv + 1, 3))
-		if lv >= 3:
-			_in_row(row, _text("✓ %s III" % SkillData.form_name(f), 20, Color(0.62, 0.9, 0.62)))
-		elif lv == 2 and b.level < 2:
-			_in_row(row, _text("%s III – from Training Yard level 2" % SkillData.form_name(f), 19, Color(1, 1, 1, 0.4)))
-		else:
-			var cost := {}
-			for g in Config.school_boost_cost:
-				cost[g] = Config.school_boost_cost[g] * lv
-			_buy("Raise %s to level %s" % [SkillData.form_name(f), SkillData.ROMAN[lv + 1]], cost,
-					func(): bar.form_levels[f] = lv + 1, row)
-
-
-## Zwei große Form-Karten je Reihe, mittig (Max, 16.12.); darunter jeweils Text oder Knopf.
-func _card_grid() -> GridContainer:
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 18)
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_box.add_child(grid)
-	return grid
-
-
-func _card_row(grid: GridContainer, f: String, lvl: int) -> VBoxContainer:
-	var col := VBoxContainer.new()
-	col.custom_minimum_size.x = 310
-	col.add_theme_constant_override("separation", 8)
-	var card := FormCard.make(f, lvl, Vector2(240, 336))
-	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(card)
-	grid.add_child(col)
-	return col
-
-
-## Text oder Knopf unter der Karte, volle Breite.
-func _in_row(row: VBoxContainer, c: Control) -> void:
-	if c is Label:
-		c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	row.add_child(c)
+	var btn := UiStyle.button("Learn and raise shapes", Color(0.85, 0.75, 0.5), 22, Vector2(0, 64))
+	btn.pressed.connect(func(): _page.visible = true; _page.call("_refresh"))
+	_box.add_child(btn)
 
 
 ## Knopf „Text · Kosten“; zieht die Ware ab und baut neu auf.
-func _buy(text: String, cost: Dictionary, f: Callable, parent: VBoxContainer = null) -> void:
+func _buy(text: String, cost: Dictionary, f: Callable) -> void:
 	var parts := []
 	var ok := true
 	for g in cost:
@@ -526,10 +520,7 @@ func _buy(text: String, cost: Dictionary, f: Callable, parent: VBoxContainer = n
 		f.call()
 		Sfx.play("pickup")
 		_rebuild())
-	if parent:
-		_in_row(parent, btn)
-	else:
-		_box.add_child(btn)
+	_box.add_child(btn)
 
 
 # --- Festplatz, Wohnhäuser, Friedhof ----------------------------------------------------------------------------

@@ -35,6 +35,9 @@ func _process(_delta: float) -> void:
 		_mat.set_shader_parameter("grade", Config.look_grade)
 		_mat.set_shader_parameter("grain", Config.look_grain)
 		_mat.set_shader_parameter("ash_world", Config.look_ashworld)
+		_mat.set_shader_parameter("moon", Config.look_moonlight)
+		var hz := Color(0.18, 0.17, 0.14).lerp(Color(0.09, 0.11, 0.145), Lights.night) * Config.look_haze   # warm-grau am Tag, kalt nachts
+		_mat.set_shader_parameter("haze", Vector3(hz.r, hz.g, hz.b))
 		_mat.set_shader_parameter("saturation", lerpf(1.0, 1.3, mini))
 		_mat.set_shader_parameter("contrast", lerpf(1.0, 1.1, mini))
 		_mat.set_shader_parameter("blur", Config.miniature_blur * (0.25 if r else 1.0) * mini)
@@ -46,3 +49,5 @@ func _process(_delta: float) -> void:
 		var m: float = p.madness.value if p and p.get("madness") else 0.0
 		_mat.set_shader_parameter("wave", Config.miniature_wave * clampf((m - 20.0) / 80.0, 0.0, 1.0))
 		_mat.set_shader_parameter("madness", m / 100.0)
+		var hud := get_tree().get_first_node_in_group("hud")
+		_mat.set_shader_parameter("pull", hud.invert_pull() if hud else 2.0)   # Stufenaufstieg

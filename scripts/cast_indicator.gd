@@ -20,7 +20,7 @@ var _area := {}            # Waben des Angriffs, der gerade ausholt (combat.form
 var _cells_t := 0.0        # nur alle 0,1 s neu berechnen
 var _flash := {}           # zuletzt ausgelöster Angriff: Waben, Farben, Verzögerung je Wabe, Zeit seit dem Hieb
 var _wave := {}            # Stufenaufstieg: Wabenwelle um den Helden (wie _flash)
-const SWEEP := 0.16        # s – so lange läuft der Hieb über die Waben (wie slash_effect.SWEEP)
+const SWEEP := 0.16        # s – so lange läuft der Hieb über die Waben
 const FADE := 0.45         # s – so lange glühen sie nach
 
 
@@ -105,14 +105,15 @@ func _process(delta: float) -> void:
 	visible = drew
 
 
-## Stufenaufstieg (16.12.): Welle aus glühenden Waben vom Helden bis radius nach außen (eigene Welle, damit
-## die Hiebe der Leiste sie nicht abschneiden).
-func wave(radius: float, col: Color, sweep: float) -> void:
+## Stufenaufstieg (16.12.): Welle aus ganz feinen weißen Wabenlinien vom Helden bis radius nach außen (Max; eigene
+## Welle, damit die Hiebe der Leiste sie nicht abschneiden).
+func wave(radius: float, sweep: float) -> void:
 	var c0 := Hex.center(global_position)
 	var cells := Hex.centers_in(c0.x - radius, c0.z - radius, c0.x + radius, c0.z + radius).filter(func(c):
 		return Vector2(c.x - c0.x, c.z - c0.z).length() <= radius and Hex.is_inside(c) == Hex.is_inside(c0))
 	var delay := cells.map(func(c): return sweep * Vector2(c.x - c0.x, c.z - c0.z).length() / radius)
-	_wave = {"cells": cells, "tiers": [], "col": col, "t": 0.0, "delay": delay, "end": sweep + FADE + 0.05}
+	_wave = {"cells": cells, "tiers": [], "col": Color.WHITE, "t": 0.0, "delay": delay, "end": sweep + FADE + 0.05,
+			"lines": true}
 
 
 ## Hieb oder Welle: jede Wabe glüht kurz auf, wenn sie dran ist, und kühlt dann ab.
@@ -123,6 +124,9 @@ func _sweep(f: Dictionary, delta: float) -> void:
 		if t < 0.0:
 			continue
 		var e := minf(t / 0.04, 1.0) * clampf(1.0 - (t - 0.04) / FADE, 0.0, 1.0)
+		if f.has("lines"):
+			_hex(f["cells"][i], Color(1, 1, 1, 0), Color(1, 1, 1, e), 0.025)
+			continue
 		var col := _color(i, f["tiers"], f["col"]).lightened(0.25)
 		_hex(f["cells"][i], Color(col, 0.6 * e), Color(col.lightened(0.3), e), 0.06)
 

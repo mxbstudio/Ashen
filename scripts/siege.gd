@@ -119,12 +119,56 @@ func omen_active() -> bool:
 
 
 var _rumble_t := 0.0
+var _wind_told := 0                # 19.12.: Wind dieser Nacht schon angesagt (Tag)
+var _nemesis_day := 0              # 19.12.: Erzfeind in dieser Nacht schon losgeschickt (Tag)
+
+## 19.12. Wind der Nacht (Max): jede Nacht weht ein Element stark, ein anderes schwach. Folgt aus Lauf-Zufall und Tag,
+## muss also nicht gespeichert werden. Gibt [stark, schwach] zurück.
+const WIND_ELEMS := ["Light", "Shadow", "Fire", "Blade", "Resonance"]
+
+
+func wind(n: int) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([Run.world_seed, n])
+	var strong := r.randi() % WIND_ELEMS.size()
+	var weak := (strong + 1 + r.randi() % (WIND_ELEMS.size() - 1)) % WIND_ELEMS.size()
+	return [WIND_ELEMS[strong], WIND_ELEMS[weak]]
+
+
+## Schaden-Faktor für ein Element (nur nachts)
+func wind_factor(elem: String) -> float:
+	if fortress.phase() != "night":
+		return 1.0
+	var w := wind(fortress.day)
+	return Config.wind_strong if elem == w[0] else (Config.wind_weak if elem == w[1] else 1.0)
+
+
+func wind_text() -> String:
+	var w := wind(fortress.day)
+	return "+%s −%s" % [w[0], w[1]]
+
+
+## Abends ansagen; nachts den Erzfeind (Ahnengruft) losschicken
+func _night_step() -> void:
+	var ph: String = fortress.phase()
+	if ph != "work" and _wind_told != fortress.day:
+		_wind_told = fortress.day
+		var w := wind(fortress.day)
+		get_tree().call_group("hud", "toast", "Tonight the wind of %s blows strong – %s wanes." % [w[0], w[1]], 6.0)
+	if ph == "night" and _nemesis_day != fortress.day and not Run.nemesis.is_empty() \
+			and fortress.day >= Config.nemesis_night:
+		_nemesis_day = fortress.day
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.has_meta("nemesis"):
+				return   # ist noch da
+		spawner.spawn_nemesis()
 
 
 func _process(delta: float) -> void:
 	if not fortress.is_fire_burning():
 		return
 	_update_omen()
+	_night_step()
 	if fortress.day != _announced_day:
 		_announced_day = fortress.day
 		# Keine Morgen-Meldung mehr für normale Belagerungen, Rottenführer und Nacht-Bosse (Wunsch Max, zehnter Chat):
@@ -589,6 +633,7 @@ func _on_gate_broken() -> void:
 	if not active:
 		return
 	raiding = true
+	Run.count("gate")   # 19.12. Ahnengruft
 	_escaped = 0
 	raid_left = Config.raid_time
 	_to_spawn = mini(_to_spawn, Config.raid_extra)   # ein paar strömen noch nach

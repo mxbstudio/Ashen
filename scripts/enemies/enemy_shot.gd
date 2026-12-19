@@ -50,6 +50,13 @@ func _process(delta: float) -> void:
 	var p := _from.lerp(to, k)
 	p.y += sin(k * PI) * (2.0 + _from.distance_to(to) * 0.15)   # Wurfbogen
 	global_position = p
+	var dome := ShieldDome.at(get_tree(), p)   # Lichtkuppel (18.12.): zerschellt am Rand
+	if dome:
+		dome.hit_shot()
+		if dome.reflect and is_instance_valid(_by) and _by.has_method("take_damage"):
+			_by.take_damage(_damage, dome.get_parent())
+		queue_free()
+		return
 	if k < 1.0:
 		return
 	if is_instance_valid(_target):
