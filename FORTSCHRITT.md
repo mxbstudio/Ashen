@@ -2,6 +2,24 @@
 
 *Kurz halten. Älteres steht in `docs/FORTSCHRITT_ARCHIV.md`; wie alles zusammenhängt in `docs/SYSTEME.md`.*
 
+**Verschlanken, Runde 2 (19.12.)** (Max' Wahl nach dem Whiteboard).
+- **Gestrichen:** Combo-/Übergangs-Knopf (Nachsetzen, Ketten-Boni), Wachturm besteigen samt Wachtürmen/Außenposten,
+  Fackelpfähle + Laternen-Ausbau + Feuerstellen draußen (Bewohner arbeiten nur noch im Hain und an Hütten; Torchbearer füllt
+  jetzt die Laterne), Patrouillen + Wachstube (Begleitschutz weg; Heiler warten an der Heilerstube), Schmelze, Gerberei,
+  Brauerei, Obstgarten als eigene Art, Ausrüstung Kopf/Handschuhe/Beine. Alte Spielstände: gestrichene Arten fallen weg,
+  Obstgarten → Kräutergarten St. 2, Runenwörter wandern auf den neuen Platz.
+- **Tor = ein Stufenweg:** Holz → Bohlen → beschlagen (Feuerpfeile, +6 Holzkohle) → Eisen → **Torhaus** (St. 5, braucht
+  Werkstatt, 14 Bretter + 16 Stein + 6 Eisen, `gate_health_5` 1300): zweiter Steg oben mit 4 Plätzen (12 Schützen).
+  Steinwerk-Technik weg. Der zweite Steg ist ein Platzhalter aus Kästen (`gate._upper_deck`) – Vorlage für Midjourney offen.
+- **Ausbau statt eigener Gebäude:** Eisenmine St. 2 = Rennofen (mit Holzkohle direkt Eisen, Lager-Erz zuerst), Rinder-/
+  Schweinestall St. 2 = Gerbgrube (Häute → Leder), Wirtshaus braut jeden 3. Gang 2 Bier, solange < `inn_beer_stock` 8,
+  Kräutergarten St. 2 = jede 2. Ernte Obst (Bild `obstgarten_2/3`). Schmiede braucht Eisenmine St. 2.
+- **Ausrüstung 3 Plätze:** Waffe, Rüstung (`gear_armor_hp` 70), Stiefel; Fassungen 4/4/3. **Talismane öfter:**
+  Rottenführer 40 %, Bosse 75 %, davon 75 % Talisman; Verlorene 12 %.
+- **Träger:** kommen sofort nach dem Tippen, warten bis die Trage voll ist, der Erste nimmt Holz/Essen/Stein komplett mit.
+- **Bewohner-Menü** = reine Liste; Besetzen −/+ nur im Gebäude-Menü.
+- **Token sparen:** Prüf-Werkzeuge im Repo (`tools/pruefen/`, siehe `docs/SYSTEME.md` „Prüfen“).
+
 **Verschlanken, Runde 1 (19.12.)** (Thread „Spiel analysieren und verschlanken“, Whiteboard
 https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL; Max' Wahl). Systemkarte für neue Chats: `docs/SYSTEME.md`.
 - **Fokus-Netz + Mindestvorrat gestrichen** (`ui/focus_matrix.gd` weg; Dorfrat und Pflichten übernehmen). Die
@@ -19,7 +37,7 @@ https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL; Max' Wahl). Systemkarte für 
   fehlte überall (Legacy, Priority, Night work …). Legacy: Freigeschaltetes „✓ … – unlocked“ leuchtet wie Gewähltes.
 - Roter Kreis: `EnemyBase._interrupt()` (Verlorener/Boss überschreiben) bricht das Ausholen ab, sobald ein Gegner
   nicht mehr in `_think` ist (Angst, Bekehren, Bewohner jagen, Belagerung, Tag …).
-- Reap/Nahkampf setzt nur noch per Combo-Knopf nach (`combat._chain`: Nachsetzen nur mit Übergang).
+- Reap/Nahkampf setzt nicht mehr von selbst nach (Combo-Knopf in Runde 2 ganz gestrichen).
 - Lichtkuppel filigran: feines Wabennetz, schmaler Saum, aufsteigendes Lichtband, haarfeiner Bodenring.
 - Ressourcenleiste: Waren-Symbole (`assets/ui/waren`, Bewohner = `mensch.svg` in Stimmungsfarbe, Nahrung = Brot),
   wird bei Platzmangel bis 70 % kleiner; Statuszeile kürzt „per day“ → „/day“ und verkleinert die Schrift bis 13.
@@ -151,12 +169,6 @@ jetzt Gradienten-Rauschen (Wert-Rauschen zeigte sein Gitter als Kästen, die mit
 Schlieren-Länge) und läuft seitengerecht (`da`, vorher hochkant gestreckt). Schlieren je Bildpunkt versetzt
 (`jit`) statt 4 harter Kopien (Namensbalken wurden zu Kästen-Reihen).
 
-**Combos per Knopf (18.12.)** (Max: Übergänge dashten zu oft und unkontrolliert). Die Leiste greift ohne Übergang an;
-wo einer gekommen wäre, öffnet `skill_bar._offer_combo` ein Fenster (`Config.combo_window` 1,5 s): Combo-Knopf über
-dem Dash-Knopf (Taste X) zeigt den Namen + schrumpfenden Ring. Drücken (`fire_combo`) = derselbe Skill noch einmal mit
-Übergang (Bewegung + Wirkung), danach `Config.combo_cooldown` 6 s (Knopf grau mit Sekunden). `chain_fast` gestrichen.
-Schwung 1-2-3 und der kleine Nachsetz-Schritt im Nahkampf bleiben automatisch.
-
 **Neuer Held „Wächter“ mit Kampfstab (18.12.)** (Max: Figur aus dem Hauptmenü als Hauptfigur). Körper = Max' Bild-zu-3D-
 Modell (weiß, 39k Dreiecke, `tools/figur/quelle/waechter_weiss.glb`), mit `tools/figur/waechter_bauen.gd` (headless) auf
 1,83 m gebracht, Bodenplatte weg, an das Puppen-Skelett gebunden (Bindehaltung = Arme 65° gesenkt wie im Modell;
@@ -174,10 +186,9 @@ Kopf), „Shadow Monk Assassin“ (1,9 Mio. Dreiecke).
 
 
 ## Nächster Chat
-**Verschlanken, Runde 2** (Max' Antwort abwarten): Schmelze/Gerberei/Brauerei als Ausbau (Mine St. 2 Rennofen → Eisen,
-Stall St. 2 Gerbgrube → Leder, Wirtshaus braut Bier), paranoide Bitten je Wahnstufe, dann restliche Punkte vom Whiteboard
-(Tor ein Menü, Startbildschirm, Abzweigungen, Ausrüstung 3 Plätze, große Dateien aufteilen). Danach Balance-Durchlauf.
-Testen:
+Offen vom Whiteboard: paranoide Bitten je Wahnstufe (Max' Idee), Startbildschirm, Abzweigungen, Einstieg schrittweise,
+Altar St. 3 mit Kloster-Bild?, Torhaus-Bild (Midjourney). Treue/Stimmung: Max noch unentschieden. Danach Balance-Durchlauf.
+Testen: Werkzeuge in `tools/pruefen/` (siehe `docs/SYSTEME.md`). Ältere Hinweise:
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
   2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).

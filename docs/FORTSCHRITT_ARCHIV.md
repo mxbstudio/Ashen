@@ -3934,3 +3934,8 @@ Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
   wäre möglich, aber Lizenz-Graubereich beim öffentlichen Repo.
 - **Offen:** Anzeige der Übergänge im Leisten-Menü; Look der Puppe (Rüstung, Umhang, Laterne); bessere Zauber-Animationen.
 
+**Combos per Knopf (18.12., am 19.12. ganz gestrichen)** (Max: Übergänge dashten zu oft und unkontrolliert). Die Leiste greift ohne Übergang an;
+wo einer gekommen wäre, öffnet `skill_bar._offer_combo` ein Fenster (`Config.combo_window` 1,5 s): Combo-Knopf über
+dem Dash-Knopf (Taste X) zeigt den Namen + schrumpfenden Ring. Drücken (`fire_combo`) = derselbe Skill noch einmal mit
+Übergang (Bewegung + Wirkung), danach `Config.combo_cooldown` 6 s (Knopf grau mit Sekunden). `chain_fast` gestrichen.
+Schwung 1-2-3 und der kleine Nachsetz-Schritt im Nahkampf bleiben automatisch.
