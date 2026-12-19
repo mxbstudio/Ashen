@@ -1,5 +1,15 @@
 # Aschen – Fortschritt
 
+**Denkende Bewohner, Schritt 2 – Nutzen-KI und Klugheit (19.12.).** Jeder Bewohner hat `wits` 1–5 (unsichtbar, Max;
+im Spielstand, gewürfelt 10/20/40/20/10 %, Kinder erben den Schnitt der Eltern ±1). `resident._choose_act` ist jetzt eine
+Nutzen-Rechnung: jede Tätigkeit bekommt Punkte (Hunger 0,95, Nacht-Schlaf 0,8, Pflicht 0,5 + 0,45 × Dringlichkeit …),
+`_best` nimmt die höchste, plus Zufall `Config.wits_noise` 0,12 je Stufe unter 5. `fortress.duty_for` gibt
+[Tätigkeit, Dringlichkeit, Gedanke]: Klugheit 1 merkt nichts, 2 erst wenn es brennt, 3 wenn es heute knapp wird, 4–5 schauen
+½–1 Tag (Holz) bzw. 2–3 Tage (Essen, wenn die Bilanz negativ ist) voraus. Wer keine feste Arbeit hat, hilft auch
+tagsüber (`_jobless`). Bewohner-Menü: aufgeklappt steht oben in Anführungszeichen, was er denkt (`thought_text`, z. B.
+„The woodpile shrinks faster than it grows. Better now than in the dark.“). Simulation 30 Tage: A (nichts gebaut) lebt
+bis Tag 30 mit 15 Bewohnern, niemand geht; B 22 Bewohner, 145 Nahrung; C 22 Bewohner, 350 Nahrung.
+
 **Denkende Bewohner, Schritt 1 – Sofort-Paket (19.12.)** (Max: Bewohner sollen Feuer und Essen im Blick haben;
 Entwurf „Denkende Bewohner“, 4 Schritte). Dorfgedächtnis `fortress/ledger.gd` (`fortress.ledger`): je Gut herein/hinaus
 der letzten `Config.ledger_days` 2 Tage, alles Essbare zusätzlich als "food"; gezählt in `add_good`, Holz/Stein-Setter,

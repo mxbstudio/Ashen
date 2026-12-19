@@ -846,6 +846,7 @@ var duty_food_days := 2.0          # Essen gilt als knapp, wenn es keine so viel
 var duty_fire_margin := 60.0       # Holz gilt als knapp, wenn das Feuer nicht bis zum Morgen + so viele s brennt
 var duty_helpers := 0.15           # so ein Anteil der Erwachsenen hilft höchstens gleichzeitig (mind. 2)
 var duty_load := 3                 # so viel holt bzw. kocht ein Helfer auf einmal
+var wits_noise := 0.12             # Nutzen-Rechnung: Zufall je Klugheits-Stufe unter 5 (Klugheit 1: ±0,48 → oft nicht das Beste)
 var duty_mood := 1.0               # kostet so viel Stimmung (viel weniger als Hunger)
 
 # --- Wahnsinn (v0.3) -----------------------------------------------------------

@@ -66,6 +66,12 @@ static func roll_traits(rng: RandomNumberGenerator) -> Array:
 	return out
 
 
+## 19.12.: Klugheit 1–5 (die meisten 2–4, selten ganz klug oder ganz einfältig).
+static func roll_wits(rng: RandomNumberGenerator) -> int:
+	var r := rng.randf()
+	return 1 if r < 0.1 else (2 if r < 0.3 else (3 if r < 0.7 else (4 if r < 0.9 else 5)))
+
+
 static func _weighted(rng: RandomNumberGenerator) -> String:
 	var total := 0
 	for k in WEIGHTS:

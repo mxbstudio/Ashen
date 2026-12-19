@@ -615,7 +615,6 @@ func advance(dt: float) -> void:
 	if _courier_t >= 1.0:
 		_courier_t = 0.0
 		_send_couriers()
-		_duty_step()
 	# Tragen: Waren zwischen Gebäuden und Lagerplatz bewegen
 	_transport_t += dt
 	if _transport_t >= 1.0:
@@ -2945,32 +2944,40 @@ func _clock_step(dt: float) -> void:
 
 
 # --- Freizeit-Pflicht (19.12., Max: „Feuer und Nahrung im Blick haben und sich drum kümmern, wenn es knapp wird“) ---
-var duty_short := {"wood": false, "food": false}
 
-
-## Einmal pro Sekunde: Reicht das Holz nicht bis zum Morgen (+ Config.duty_fire_margin) oder das Essen keine
-## Config.duty_food_days mehr, helfen Bewohner in ihrer Freizeit (resident: duty_wood, duty_cook, duty_food).
-func _duty_step() -> void:
-	duty_short["wood"] = wood_seconds_left() < Config.day_length - day_time + Config.duty_fire_margin
-	duty_short["food"] = food_days() < Config.duty_food_days
-
-
-## Welche Pflicht übernimmt r jetzt in der Freizeit? "" = keine. Fleißige eher, Müde und Kinder nie,
-## höchstens Config.duty_helpers der Bewohner je Pflicht. Nachts nur Holz, und nur im Hain.
-func duty_for(r: Node3D) -> String:
-	if r.is_child() or r.energy < Config.duty_min_energy or r.porter:
-		return ""
-	if _rng.randf() > (0.95 if r.has_trait("fleissig") else 0.65):
-		return ""
+## Sieht r, dass Feuer oder Essen knapp werden, und hilft er? [Tätigkeit, Dringlichkeit 0–1, Gedanke] oder [].
+## Wie früh er es merkt, hängt an der Klugheit: 1 nie, 2 erst wenn es brennt, 3 wenn es heute knapp wird, 4–5 Tage
+## voraus (Bilanz aus dem Dorfgedächtnis). Müde (Energie < Config.duty_min_energy) und Kinder nie; höchstens
+## Config.duty_helpers der Bewohner je Pflicht. Nachts nur Holz, und nur im Hain.
+func duty_for(r: Node3D) -> Array:
+	if r.is_child() or r.energy < Config.duty_min_energy or r.porter or r.wits <= 1:
+		return []
 	var cap := maxi(2, int(residents.size() * Config.duty_helpers))
-	var night: bool = r._ph() == "night"
-	if duty_short["wood"] and _on_duty("duty_wood") < cap and duty_zone("wood", r) != "":
-		return "duty_wood"
-	if night or not duty_short["food"] or _on_duty("duty_cook") + _on_duty("duty_food") >= cap:
-		return ""
+	var w: int = r.wits
+	# Holz: brennt das Feuer bis zum Morgen (+ Rand)? Kluge rechnen einen halben bzw. ganzen Tag weiter.
+	var need := Config.day_length - day_time + Config.duty_fire_margin
+	var thr: float = need * [0.0, 0.6, 1.0, 1.0, 1.0][w - 1] + Config.day_length * [0.0, 0.0, 0.0, 0.5, 1.0][w - 1]
+	var left := wood_seconds_left()
+	if left < thr and _on_duty("duty_wood") < cap and duty_zone("wood", r) != "":
+		return ["duty_wood", clampf(1.3 - left / thr, 0.0, 1.0),
+				"The fire won't last the night. I'll fetch wood." if left < need
+				else "The woodpile shrinks faster than it grows. Better now than in the dark."]
+	if r._ph() == "night" or _on_duty("duty_cook") + _on_duty("duty_food") >= cap:
+		return []
+	# Essen: reicht es noch Config.duty_food_days (Kluge: länger, wenn mehr hinaus- als hereinkommt)?
+	var days := food_days()
+	var dthr: float = Config.duty_food_days * [0.0, 0.5, 1.0, 1.0, 1.0][w - 1]
+	if w >= 4 and ledger.ready() and ledger.net("food") < 0.0:
+		dthr += w - 2.0
+	if days >= dthr:
+		return []
+	var u := clampf(1.3 - days / dthr, 0.0, 1.0)
+	var soon := "" if days < Config.duty_food_days else "The stores won't last much longer. "
 	if amount("getreide") >= 1.0:
-		return "duty_cook"
-	return "duty_food" if duty_zone("food", r) != "" else ""
+		return ["duty_cook", u, soon + "There's grain in the stores and nothing in the pot. I'll cook."]
+	if duty_zone("food", r) != "":
+		return ["duty_food", u, soon + "The stores are thin. I'll gather what the land still gives."]
+	return []
 
 
 ## Wo holt r in der Freizeit Holz bzw. Essen? Nachts nur im Hain hinter dem Lager.
@@ -3317,6 +3324,7 @@ func _night_births() -> void:
 		id["traits"] = traits.slice(0, 1) if (_rng.randf() < 0.6 and not traits.is_empty()) else ResidentData.roll_traits(_rng)
 		id["age"] = 0.0
 		id["satiety"] = 90.0
+		id["wits"] = clampi(roundi((r.wits + p.wits) / 2.0) + _rng.randi_range(-1, 1), 1, 5)   # 19.12.: Klugheit wird vererbt
 		var c := _add_resident(r.house.bed_pos(), id)
 		c.house = r.house
 		r.house.move_in(c)

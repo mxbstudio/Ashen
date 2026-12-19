@@ -180,6 +180,7 @@ func _ready() -> void:
 ## Name, Eigenschaften usw. setzen (von der Festung, gleich nach dem Erschaffen).
 func setup_identity(d: Dictionary) -> void:
 	res_name = d.get("name", "Nameless")
+	wits = int(d.get("wits", ResidentData.roll_wits(_rng)))
 	traits = Array(d.get("traits", []))
 	mood = float(d.get("mood", Config.mood_start))
 	bond_name = d.get("bond", "")
@@ -219,7 +220,7 @@ func setup_identity(d: Dictionary) -> void:
 
 func identity() -> Dictionary:
 	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
-	return {"name": res_name, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
+	return {"name": res_name, "wits": wits, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
 			"grief": grief, "pride": pride, "hp": hp, "shift": shift_off, "satiety": satiety, "energy": energy, "overwork": overwork, "meals": meals.duplicate(), "combat": combat, "age": age,
 			"pantry": pantry, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
 			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "patrol_spear": patrol_spear, "wgear": wgear.keys(),
@@ -1579,6 +1580,8 @@ var _act_t := 0.0
 var _life_tick := 0.0
 var _own := 0                       # für sich selbst getragene Einheiten (Holz fürs Haus / Nahrung für den Vorrat)
 var _own_target: Variant = null      # Baum-Index (int) bzw. Pilzstelle (Node3D)
+var wits := 3                      # 19.12.: Klugheit 1–5 (unsichtbar, Max) – wie gut er wählt und wie weit er vorausschaut
+var thought := ""                  # was er gerade denkt (Bewohner-Menü), aus dem echten Grund seiner Wahl
 var _duty_phase := 0                # Freizeit-Pflicht (19.12.): 0 = holen/sammeln, 1 = kochen, 2 = zum Lagerplatz
 var _duty_made := 0                 # … so viel Brei schon gekocht
 var _no_forage := 0.0
@@ -1855,7 +1858,8 @@ func _life_decide() -> void:
 		if recalled and is_exposed():
 			_end_life()
 			_go_home()
-		elif phase == "work" and not is_child() and _act != "eat" and not recalled and not _duty_busy():
+		elif phase == "work" and not is_child() and _act != "eat" and not recalled and not _duty_busy() \
+				and not (_act.begins_with("duty") and _jobless()):
 			_end_life()
 		elif phase == "night" and not _act in ["sleep", "eat", "duty_wood"] and not _duty_busy():
 			_start_act(_choose_act())
@@ -1863,6 +1867,13 @@ func _life_decide() -> void:
 	if state == State.HOME:
 		if is_child() or phase != "work" or satiety < Config.starving_below:
 			_start_life()
+		elif _jobless() and _wait <= 0.0:
+			# 19.12.: wer keine feste Arbeit hat, hilft auch tagsüber, wenn Feuer oder Essen knapp werden
+			var d: Array = f.duty_for(self)
+			if not d.is_empty():
+				state = State.LIFE
+				_start_act(d[0])
+				thought = d[2]
 	elif state == State.FOLLOW and (phase != "work" or satiety < Config.hungry_below or not porter):
 		_go_home()   # Träger: Feierabend, Hunger oder abbestellt – mit der Ladung zum Lager
 	elif state == State.CARRY and satiety < Config.hungry_below:
@@ -1895,52 +1906,74 @@ func _end_life() -> void:
 	_pick_home_target()
 
 
-## Was tut er jetzt in seiner freien Zeit?
+## Was tut er jetzt in seiner freien Zeit? 19.12. Nutzen-Rechnung (Utility-AI): jede mögliche Tätigkeit bekommt Punkte
+## nach Dringlichkeit und Charakter, dazu ein Zufall, der mit der Klugheit kleiner wird (Klugheit 5: immer das Beste).
+## Was er dabei denkt, steht im Bewohner-Menü (thought).
 func _choose_act() -> String:
 	var f := _fort()
-	var duty: String = f.duty_for(self)   # 19.12.: Feuer und Essen knapp – erst das Dorf, dann das Vergnügen
-	if _ph() == "night" and satiety >= 30.0:
-		return "duty_wood" if duty == "duty_wood" else "sleep"
+	var o := []   # [Punkte, Tätigkeit, Gedanke]
+	var night := _ph() == "night"
 	if satiety < Config.hungry_below:
-		return "eat"
-	if house and pantry >= 1.0 and satiety < Config.snack_below and not is_child():
-		return "snack"
-	if duty != "":
-		return duty
-	if f.feast_active() and _rng.randf() < 0.85:
-		return "feast"   # Stufe 8: Dorffest am Festplatz
+		o.append([0.95, "eat", "Hunger gnaws at me."])
+	elif house and pantry >= 1.0 and satiety < Config.snack_below and not is_child():
+		o.append([0.85, "snack", "A bite from my own stores."])
+	if night and satiety >= 30.0:
+		o.append([0.8, "sleep", "Night has come. Sleep, while the fire holds."])
+	var duty: Array = f.duty_for(self)   # Feuer und Essen knapp – erst das Dorf, dann das Vergnügen
+	if not duty.is_empty():
+		o.append([0.5 + 0.45 * duty[1] + (0.08 if has_trait("fleissig") else 0.0), duty[0], duty[2]])
+	if night:
+		return _best(o, "sleep", "Night has come. Sleep, while the fire holds.")
+	if f.feast_active():
+		o.append([0.75, "feast", "The whole village is at the feast. Tonight we forget the dark."])   # Stufe 8
 	if is_child():
-		return "play"
+		return _best(o + [[0.5, "play", "Playing by the fire."]], "play", "")
 	if Zones.recalled(get_tree()):
-		return "social"
+		return _best(o + [[0.9, "social", "The bell called us in. Better stay close to the fire."]], "social", "")
 	if _wants_arrow_trip():
-		return "arrows"
-	# Eigener Antrieb (elfter Chat, Wunsch Max): zuerst das, was am meisten fehlt
+		o.append([0.7, "arrows", "These arrows belong in the stores."])
 	if energy < Config.drive_tired and satiety >= 30.0:
-		return "sleep"    # müde: Nickerchen bzw. früh ins Bett
+		o.append([0.65 + (Config.drive_tired - energy) / 100.0, "sleep", "My bones ache. A short rest."])
 	if mood < Config.drive_mood_low + (15.0 if has_trait("aengstlich") else 0.0) or grief > 0.0:
-		return _cheer_act(f)   # Stimmung heben: Gesellschaft, Kirche, Wirtshaus
-	if bond_kind != "Partner" and _rng.randf() < (0.15 if has_trait("fleissig") else 0.3):
-		return "social"   # wer allein ist, sucht öfter Gesellschaft
+		var c := _cheer_act(f)   # Stimmung heben: Gesellschaft, Kirche, Wirtshaus
+		o.append([0.6, c, ("I still see %s's face." % mourns) if grief > 0.0 and mourns != "" else "My heart is heavy."])
+	if bond_kind != "Partner":
+		o.append([0.2 if has_trait("fleissig") else 0.35, "social", "Some company by the fire."])
 	# eigener Garten am Haus (Wunsch Max): irgendwann anlegen, dann ab und zu Gemüse für den eigenen Vorrat ernten
-	if house != null and not house.garden and f.garden_allowed(house) and _rng.randf() < 0.4:
-		return "garden_build"
+	if house != null and not house.garden and f.garden_allowed(house):
+		o.append([0.4, "garden_build", "A patch of earth by the house could feed us."])
 	if house != null and house.garden and house.veg >= 1.0 and pantry < Config.pantry_max - 0.5:
-		return "garden"
+		o.append([0.45, "garden", "The vegetables are ready."])
 	if house != null and pantry < Config.pantry_max - 1 and _no_forage <= 0.0 \
 			and f.nearest_zone_with("food", global_position) != "":
-		return "forage"
+		o.append([0.4, "forage", "Our own shelf is nearly bare."])
 	if not has_dagger and _no_dagger <= 0.0 and _rng.randf() < Config.dagger_chance:
-		return "dagger"   # Freizeit-Projekt: eigener Steindolch (Holz und Stein selbst besorgt)
+		o.append([0.45, "dagger", "I want a blade of my own before the next siege."])   # Freizeit-Projekt
 	# sonst üben (nur lernen, nichts herstellen – Max: Variante A): Kampf auf dem Übungsplatz oder an der Arbeitsstelle
 	var p := Config.drive_practice + (0.25 if has_trait("fleissig") else 0.0) - (0.2 if has_trait("aengstlich") else 0.0)
-	if _rng.randf() < p:
-		var cat := practice_cat()
-		if combat < combat_cap() and (cat == "" or _rng.randf() < 0.4 + 0.5 * f.focus_eff("wehr")):
-			return "train"   # Fokus „Verteidigung“: öfter auf den Übungsplatz
-		if cat != "":
-			return "practice"
-	return "social"
+	var cat := practice_cat()
+	if combat < combat_cap():
+		o.append([0.3 * p + 0.2 * f.focus_eff("wehr"), "train", "The dead will come again. My arm must be ready."])
+	if cat != "":
+		o.append([0.35 * p, "practice", "Practice makes the work lighter."])
+	return _best(o, "social", "Some company by the fire.")
+
+
+## Höchste Punkte gewinnen; je einfältiger, desto mehr Zufall (Config.wits_noise je Stufe unter 5).
+func _best(o: Array, fallback: String, why: String) -> String:
+	var best := fallback
+	var top := -1.0
+	thought = why
+	var noise := Config.wits_noise * (5 - wits)
+	for x in o:
+		var v: float = x[0] + _rng.randf() * noise
+		if v > top:
+			top = v
+			best = x[1]
+			thought = x[2]
+	if wits <= 1 and not best.begins_with("duty") and _fort().wood_seconds_left() < _fort().phase_left() + 60.0:
+		thought = "The fire looks low. Someone will see to it."   # Einfältige merken es, tun aber nichts
+	return best
 
 
 ## Was kann er an seiner Arbeitsstelle üben? "" = nichts (keine Arbeitsstelle im Dorf oder schon ausgelernt).
@@ -2519,6 +2552,39 @@ func _forage_step(delta: float, f: Node3D) -> void:
 
 
 # --- Freizeit-Pflicht (19.12.): Holz fürs Feuer, Brei kochen, Essen für das Lager sammeln (fortress.duty_for) ----
+
+## 19.12.: Was er gerade denkt (Bewohner-Menü). In der Freizeit der Grund seiner Wahl, sonst nach seiner Lage.
+func thought_text() -> String:
+	if is_child():
+		return "Playing by the fire." if thought == "" or state != State.LIFE else thought
+	if satiety < Config.hungry_below:
+		return "Hunger gnaws at me."
+	match state:
+		State.LIFE:
+			return thought
+		State.CARRY:
+			return "The others are waiting for this load."
+		State.BUILD:
+			return "Every wall we raise is a night we survive."
+		State.DEFEND, State.PATROL, State.WATCH, State.HELP:
+			return "Hold. Don't look into the dark."
+		State.FOLLOW:
+			return "Following the Keeper. Someone has to carry it all."
+		State.HEAL:
+			return "Not everyone can be saved. I can try."
+	if on_break:
+		return "A breath, then back to it."
+	if _overtime:
+		return "One more hour. The village needs it."
+	if job != null or has_zone_job():
+		return "Work keeps the dark at bay."
+	return "Idle hands. Something must need doing." if wits >= 4 else "Nothing to do. Good."
+
+
+## Ohne feste Arbeit (kein Gebäude, keine eingeteilte Zone, kein Träger)?
+func _jobless() -> bool:
+	return job == null and (zone_id == "" or auto_job) and not porter
+
 
 ## Trägt er gerade etwas für das Dorf? Dann bringt er es erst weg (auch wenn die Arbeit oder die Nacht beginnt).
 func _duty_busy() -> bool:
