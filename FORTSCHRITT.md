@@ -19,6 +19,9 @@
 - **Träger:** kommen sofort nach dem Tippen, warten bis die Trage voll ist, der Erste nimmt Holz/Essen/Stein komplett mit.
 - **Bewohner-Menü** = reine Liste; Besetzen −/+ nur im Gebäude-Menü.
 - **Token sparen:** Prüf-Werkzeuge im Repo (`tools/pruefen/`, siehe `docs/SYSTEME.md` „Prüfen“).
+- **Paranoide Bitten** (Max' Idee): ab Wahnstufe 1 andere Gespräche je Stufe (`pleas.TALK`), unter jeder Bitte flüstert
+  der Wahn (`VOICE`); ab Stufe 2 Verdächtigungen gegen andere Bewohner („Watch them“ = Verdächtigter −16 Stimmung/Treue,
+  „You're imagining it“ = Treue +2). Kloster-Bilder `kirche*` gelöscht (Max).
 
 **Verschlanken, Runde 1 (19.12.)** (Thread „Spiel analysieren und verschlanken“, Whiteboard
 https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL; Max' Wahl). Systemkarte für neue Chats: `docs/SYSTEME.md`.
@@ -29,7 +32,7 @@ https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL; Max' Wahl). Systemkarte für 
   ist nur noch die Tiersuche). Wahn-Entscheidungen sollen in paranoide Bitten übergehen (Max' Idee, offen).
 - **Altar und Kloster sind eins** (Art `church` gestrichen, alte Stände: Kloster → Altar). Altar St. 1: Held betet,
   Reliquien kommen hierher · ab St. 2: Stimmung +`church_mood` 8 für alle (+2 auf St. 3), Trauer doppelt so schnell,
-  Bewohner beten dort · St. 3: kaltes Licht. Bilder `assets/look/3d/kirche*` noch da (Frage an Max: Altar St. 3 als Kloster-Bild?).
+  Bewohner beten dort · St. 3: kaltes Licht. Kloster-Bilder gelöscht.
 - Runen und Runenwörter bleiben (Max will sie später schön machen).
 
 **Feedback-Runde nach Build #494 (19.12.).**
@@ -186,8 +189,8 @@ Kopf), „Shadow Monk Assassin“ (1,9 Mio. Dreiecke).
 
 
 ## Nächster Chat
-Offen vom Whiteboard: paranoide Bitten je Wahnstufe (Max' Idee), Startbildschirm, Abzweigungen, Einstieg schrittweise,
-Altar St. 3 mit Kloster-Bild?, Torhaus-Bild (Midjourney). Treue/Stimmung: Max noch unentschieden. Danach Balance-Durchlauf.
+Nächster Schritt: große Dateien aufteilen (fortress/resident/building je ~3000 Zeilen → Teilsysteme wie `council.gd`).
+Offen vom Whiteboard: Startbildschirm, Abzweigungen, Einstieg schrittweise, Torhaus-Bild (Midjourney). Treue/Stimmung: Max noch unentschieden. Danach Balance-Durchlauf.
 Testen: Werkzeuge in `tools/pruefen/` (siehe `docs/SYSTEME.md`). Ältere Hinweise:
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
@@ -265,8 +268,6 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Midjourney → 3D** (Max' Frage, 27. Chat): per Code nur mit Bild-zu-3D (TripoSR/TRELLIS/Hunyuan3D, braucht
   `huggingface.co` im Container-Netz, langsam ohne Grafikkarte) – oder Max erzeugt das Modell auf Tripo/Meshy und schickt die glb.
 - **Ersatz für die Talente** (Max, 28. Chat: „dafür überlege ich mir etwas anderes“).
-- **Paranoide Bitten** (Max, 19.12.): je wahnsinniger der Held, desto misstrauischer lesen sich die Bitten (ersetzt die
-  gestrichenen Wahn-Ereignisse). Entwurf im Thread „Spiel analysieren und verschlanken“, wartet auf Max.
 - **Runen und Talismane neu gestalten** (Max, 28. Chat; beim Ausmisten 15.12. bewusst behalten, später verbessern).
 - **Balance-Durchlauf über 50 Nächte** (Claude-Vorschlag): passen Essen, Holz, Belagerungen und Bosse über die ganze Partie?
 - **Weitere Klänge (Splice)**: Max (25. Chat) – ja, Max gibt eine Gesamtzahl an Credits frei, nicht jeden Klang einzeln.
