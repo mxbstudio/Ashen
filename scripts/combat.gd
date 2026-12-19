@@ -11,6 +11,8 @@ const WaveScript := preload("res://scripts/bell_wave.gd")
 const AshStormScript := preload("res://scripts/skills/ash_storm.gd")
 const SeedScript := preload("res://scripts/skills/ember_seed.gd")
 const DawnScript := preload("res://scripts/skills/dawn_light.gd")
+const SpawnerScript := preload("res://scripts/enemy_spawner.gd")
+const WorldScript := preload("res://scripts/world.gd")
 
 @onready var player: Node3D = get_parent()
 var _trail := []                   # Form „Spur“: [Zeit, Wabenmitte] der zuletzt betretenen Waben
@@ -209,6 +211,20 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 		burn_dps = maxf(burn_dps, 2.0)
 	if id == "purge" and _br("purge", "a"):
 		burn_dps = maxf(burn_dps, 3.0)   # Heilige Flamme
+	# 19.12. Wind der Nacht, Ahnengruft (Segen „Fury“), Patzer
+	var siege := get_tree().get_first_node_in_group("siege")
+	if siege:
+		dmg_mult *= siege.wind_factor(SkillData.DEFS.get(id, {}).get("elem", ""))
+	if Run.mask.get("skill", "") == id:
+		dmg_mult *= 1.0 + Run.mask_bonus("skill_dmg")
+	if randf() < Config.miscast_chance[player.madness.stage()]:
+		dmg_mult *= Config.miscast_power
+		_combo(player, "Miscast!")
+		Lights.cold_flash(player.global_position, 3.0, Color(0.7, 0.25, 1.0), 1.2)
+		if WorldScript.is_outside(player.global_position, 3.0):
+			get_tree().call_group("spawner", "spawn_miscast", player.global_position)
+		else:
+			player.take_damage(player.max_hp() * Config.miscast_backlash, null, true)
 	var mad_box := {"v": mad}   # gemeinsam für alle Wiederholungen: der erste Treffer löst ihn ein
 	for r in repeats:
 		if r > 0 or delay > 0.0:
@@ -315,7 +331,12 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	amount *= 1.0 + player.gear_bonus("dmg")   # Schwert
 	amount *= _rune_mult(skill, boss)
 	var dealt: float = minf(amount, target.hp)
+	var prey = target.get("_prey")
 	target.take_damage(amount, player)
+	if not target.is_alive():   # 19.12. Ahnengruft: Kills je Skill, Bewohner gerettet
+		Run.count("kills", 1.0, skill)
+		if prey != null and is_instance_valid(prey) and prey.is_in_group("residents"):
+			Run.count("saved")
 	var mad: Dictionary = ctx.get("mad", {})
 	if mad.get("v", 0.0) != 0.0:
 		player.madness.add(mad["v"])
@@ -391,6 +412,7 @@ func _rune_mult(skill: String, boss: bool) -> float:
 func _heal(amount: float) -> void:
 	if amount <= 0.0:
 		return
+	amount *= 1.0 + Run.mask_bonus("heal")   # Ahnengruft, Segen „Mercy“
 	var over: float = player.health + amount - player.max_hp()
 	player.heal(amount)
 	player.show_heal(amount)
@@ -439,6 +461,8 @@ func on_enemy_died(e: Node3D, was_burning: bool) -> void:
 		call_deferred("_knell", e.global_position)   # Grabgeläut (20. Chat), verzögert: Ketten ohne Rekursion
 	player.rune_on_kill()
 	RuneDrops.on_enemy_died(e)
+	if e.has_meta("nemesis"):
+		SpawnerScript.nemesis_slain(get_tree())
 	if was_burning and _br("ember", "b"):
 		_combo(e, "Spark Death!")
 		_explode(e.global_position, 3.0, 8.0 * (1.0 + Config.skill_damage_per_level * (_lvl("ember") - 1)),

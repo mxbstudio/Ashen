@@ -223,6 +223,18 @@ var rain_flakes := 2.5             # so viel mehr Ascheflocken im Bild
 var erbe_per_night := 5            # je überstandene Nacht
 var erbe_win := 50                 # Sieg
 var glut_bonus := 0.2              # je Glut-Grad (= Fluch) so viel mehr Erbe
+# Ahnengruft (19.12., Max): am Laufende eine Totenmaske mit Segen und Last (Run.make_mask), 1 Maske beim Start
+var crypt_size := 10               # so viele Masken fasst die Gruft (die älteste fällt heraus)
+var nemesis_night := 3             # ab dieser Nacht kommt der Erzfeind mit der Maske des letzten verlorenen Laufs
+var nemesis_hp := 6.0              # Leben × (zusätzlich zur Tagesstärke)
+var nemesis_power := 1.5           # Schaden ×
+# Wind der Nacht (19.12., Max): jede Nacht weht ein Element stark, ein anderes schwach (siege.wind)
+var wind_strong := 1.3
+var wind_weak := 0.8
+# Patzer (19.12., Max): ab Wahn 50 kann ein Angriff ausarten – stärker, aber ein Glutriss öffnet sich beim Helden
+var miscast_chance := [0.0, 0.0, 0.08, 0.16]   # je Wahn-Stufe (klar, unruhig, gezeichnet, verloren)
+var miscast_power := 1.5           # Schaden × des ausgearteten Angriffs
+var miscast_backlash := 0.08       # im Dorf (kein Riss): so viel vom Höchstleben als Rückschlag
 # Holzaltar (18.12., Max): der Held betet (Knopf im Gebäude-Menü), 1 Gebet pro Tag auf jeder Stufe
 var cost_altar := 6                 # Holz; Ausbau + Bretter
 var cost_altar_boards := 4

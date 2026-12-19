@@ -323,11 +323,16 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 			return
 	if has_talisman("haste"):
 		amount *= 1.2
+	var foe := Run.foe_kind(_from)   # 19.12. Ahnengruft: Last „Old Wound“, Schaden je Gegnerart
+	if foe != "" and foe == Run.mask.get("foe", ""):
+		amount *= 1.0 + Run.mask_bonus("foe_dmg")
 	amount *= maxf(1.0 - rune_armor(), 0.25)   # Runen
 	if _from and rune_stat("thorns") > 0.0 and _from.has_method("take_damage") and _from.is_in_group("enemies"):
 		_from.take_damage(rune_stat("thorns"), self)   # Runen „Dorn“, „Aschenleib“
 	if _from:
 		DebugOverlay.watch("Last hit", "%s (%d)" % [_from.get_script().resource_path.get_file().get_basename(), int(amount)])
+	if foe != "":
+		Run.count("hurt", minf(amount, health), foe)
 	health -= amount
 	if _now() < _guard_until and health < max_hp() * 0.2:   # Letzter Wall (20. Chat)
 		health = max_hp() if _guard_full else maxf(health, 1.0)
@@ -434,6 +439,7 @@ func ally_heal(amount: float) -> void:
 func heal(amount: float) -> void:
 	if not is_alive():
 		return
+	Run.count("healed", minf(amount, max_hp() - health))   # 19.12. Ahnengruft
 	health = minf(health + amount, max_hp())
 
 
@@ -563,6 +569,7 @@ func _die() -> void:
 	Sfx.play("death", 0.0, 0.0)
 	model.visible = false
 	skill_bar.interrupt()
+	Run.count("deaths")
 	died.emit()
 
 
@@ -1019,6 +1026,7 @@ func _gather(delta: float) -> void:
 		var ok: bool = node.take_one() if node else forest.take_one(tree)
 		if ok:
 			carry[kind] += 1
+			Run.count("gathered")
 			if kind == "food":
 				Sfx.play("pickup", -6.0)   # Holz und Stein: Holzhacken/Spitzhacke kommen aus forest/rock_node (21. Chat)
 			var num := Label3D.new()

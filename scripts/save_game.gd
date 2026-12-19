@@ -101,8 +101,16 @@ func credit_run(won: bool) -> String:
 	e["asche"] = int(e.get("asche", 0)) + gain
 	e["runs"] = int(e.get("runs", 0)) + 1
 	e["best"] = maxi(int(e.get("best", 0)), nights)
+	# 19.12. Ahnengruft: neue Totenmaske; die getragene kehrt nur nach einem Sieg zurück (sonst zerfällt sie)
+	var crypt: Array = e.get("crypt", [])
+	if won and not Run.mask.is_empty():
+		crypt.append(Run.mask)
+	var m := Run.make_mask(won, nights)
+	crypt.append(m)
+	e["crypt"] = crypt.slice(maxi(crypt.size() - Config.crypt_size, 0))
 	erbe_write(e)
-	return "Legacy: +%d ash (%d nights × %d%s, %d from storage%s) – now %d" % [gain, nights, Config.erbe_per_night,
+	return "%s's death mask rests in the crypt%s:\n%s\n\n" % [Run.mask_title(m), " – until you slay the %s that bears it" %
+			Run.FOES[m.get("bearer", "lost")].trim_suffix("s") if m.get("held", false) else "", Run.mask_text(m)] + "Legacy: +%d ash (%d nights × %d%s, %d from storage%s) – now %d" % [gain, nights, Config.erbe_per_night,
 			" + %d victory" % Config.erbe_win if won else "", ash,
 			", Ember %d: +%d %%" % [Run.glut, roundi(Config.glut_bonus * Run.glut * 100)] if Run.glut > 0 else "", e["asche"]]
 

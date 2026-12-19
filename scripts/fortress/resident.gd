@@ -1667,12 +1667,14 @@ func ally_heal(amount: float) -> void:
 	if h <= 0.0:
 		return
 	hp += h
+	Run.count("saved", 0.25)   # 19.12. Ahnengruft: vom Helden geheilt (4× = ein Geretteter)
 	_update_hp_bar()
 	_number("+%d" % roundi(h), Color(0.4, 1, 0.5))
 
 
 func ally_shield(amount: float, t: float, thorns: float) -> void:
 	_shield = maxf(_shield, amount)
+	Run.count("saved", 0.25)   # 19.12. Ahnengruft: vom Helden geschützt
 	_shield_t = t
 	_shield_thorns = thorns
 	_update_hp_bar()

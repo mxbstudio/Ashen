@@ -48,17 +48,51 @@ const CURSES := {
 }
 const GLUT_MAX := 5
 
+## Ahnengruft (19.12., Max): Messwerte eines Laufs (stats) → Totenmaske mit Segen (was am besten lief) und Last (was am
+## schlechtesten lief). Je Messwert: Bezugswert je Nacht (zum Vergleichen), Name, Text (%s = Skill bzw. Gegner) und
+## Wirkung wie bei Herkunft/Flüchen ("config", "goods", "people", "mood") oder eigene Schlüssel (siehe Nutzer).
+const BOONS := {
+	"kills": {"ref": 25.0, "name": "Fury", "text": "%s deals 25 %% more damage", "skill_dmg": 0.25},
+	"mad_heal": {"ref": 20.0, "name": "Serenity", "text": "madness fades 50 % faster at the fire",
+		"config": {"madness_fire_recover": 1.5}},
+	"healed": {"ref": 40.0, "name": "Mercy", "text": "all your healing +25 %", "heal": 0.25},
+	"saved": {"ref": 2.0, "name": "The Saved Follow", "text": "3 more people come with the main troop", "people": 3},
+	"gathered": {"ref": 8.0, "name": "Laden Hands", "text": "start with 25 wood and 15 stone",
+		"goods": {"holz": 25, "stein": 15}},
+	"built": {"ref": 1.0, "name": "Builder's Hands", "text": "construction 20 % faster", "config": {"build_seconds": 0.8}},
+}
+const BURDENS := {
+	"mad_gain": {"ref": 20.0, "name": "Haunted", "text": "you start with 30 madness", "madness": 30.0},
+	"dead": {"ref": 0.3, "name": "Mourning", "text": "mood −10 at the start", "mood": -10.0},
+	"gate": {"ref": 0.15, "name": "The Gate Remembers", "text": "the gate has 20 % less health",
+		"config": {"gate_health": 0.8, "gate_health_2": 0.8, "gate_health_3": 0.8, "gate_health_4": 0.8}},
+	"hurt": {"ref": 120.0, "name": "Old Wound", "text": "%s deal 25 %% more damage to you", "foe_dmg": 0.25},
+	"deaths": {"ref": 0.3, "name": "Frail Flesh", "text": "15 less health", "hp": -15.0},
+}
+## Gegnerarten (Dateiname des Skripts) für Texte und den Erzfeind
+const FOES := {"crawler": "Crawlers", "lighteater": "Lighteaters", "lost": "Lost Ones", "shieldbearer": "Shieldbearers",
+	"slinger": "Slingers", "breaker": "Breakers", "crow": "Ash Crows", "boss": "Bosses", "wiedergaenger": "Restless Dead"}
+const BEARERS := ["crawler", "lighteater", "lost", "shieldbearer", "slinger", "breaker"]   # können Erzfeind sein
+const NAMES := ["Edric", "Osric", "Aldous", "Wulfric", "Godwin", "Anselm", "Bertram", "Leofric", "Hugh", "Cuthbert",
+	"Oswin", "Ranulf", "Thurstan", "Ambrose", "Gervase", "Odo"]
+
 static var origin := ""            # "" = alter Spielstand ohne Herkunft
 static var lage := "bach"
 static var world_seed := 0         # 0 = fester Wald wie früher (alte Spielstände)
 static var pending := ""           # nach dem Neuladen der Szene: "start" (neuer Lauf) oder "load" (Spielstand)
 static var glut := 0
 static var curses: Array = []
+static var stats := {}              # Messwerte dieses Laufs (Ahnengruft)
+static var mask := {}               # getragene Totenmaske ({} = keine)
+static var nemesis := {}            # Maske, die der Erzfeind in diesem Lauf trägt ({} = keiner)
 
 
 ## Neuer Lauf: Werte merken und Config anpassen (Config wurde beim Neustart zurückgesetzt).
-static func begin(o: String, l: String, g: int, c: Array) -> void:
+static func begin(o: String, l: String, g: int, c: Array, m := {}, foe := {}) -> void:
 	origin = o
+	stats = {}
+	mask = m
+	nemesis = foe
 	lage = l
 	world_seed = randi() % 100000 + 1
 	glut = g
@@ -71,6 +105,9 @@ static func _mods() -> Array:
 	var mods: Array = [ORIGINS.get(origin, {}), LAGEN.get(lage, {}) if origin != "" else {}]
 	for id in curses:
 		mods.append(CURSES.get(id, {}))
+	if not mask.is_empty():
+		mods.append(BOONS.get(mask.get("boon", ""), {}))
+		mods.append(BURDENS.get(mask.get("burden", ""), {}))
 	return mods
 
 
@@ -93,15 +130,20 @@ static func apply_start(fortress: Node, player: Node) -> void:
 			fortress.add_good(g, float(m["goods"][g]))
 	for k in o.get("unlock", []):
 		fortress.unlocked[k] = true
-	for r in fortress.residents:
-		r.mood = clampf(r.mood + o.get("mood", 0.0), 0.0, 100.0)
-	player.bonus_hp += o.get("hp", 0.0)
+	for m in _mods():
+		for r in fortress.residents:
+			r.mood = clampf(r.mood + m.get("mood", 0.0), 0.0, 100.0)
+		player.bonus_hp += m.get("hp", 0.0)
+		player.madness.add(m.get("madness", 0.0))
 	player.health = player.max_hp()
 
 
 ## Für die Trupps (fortress._troop_arrives): Leute, Waren, Tiere je nach Herkunft.
 static func troop_people(i: int, n: int) -> int:
-	return maxi(n + (int(ORIGINS.get(origin, {}).get("people", 0)) if i == 1 else 0), 0)
+	if i == 1:
+		for m in _mods():
+			n += int(m.get("people", 0))
+	return maxi(n, 0)
 
 
 static func troop_good(g: String, n: float) -> float:
@@ -119,7 +161,8 @@ static func erbe_factor() -> float:
 
 
 static func save_data() -> Dictionary:
-	return {"origin": origin, "lage": lage, "seed": world_seed, "glut": glut, "curses": curses}
+	return {"origin": origin, "lage": lage, "seed": world_seed, "glut": glut, "curses": curses, "stats": stats,
+			"mask": mask, "nemesis": nemesis}
 
 
 static func load_data(d: Dictionary) -> void:
@@ -128,6 +171,9 @@ static func load_data(d: Dictionary) -> void:
 	world_seed = int(d.get("seed", 0))
 	glut = int(d.get("glut", 0))
 	curses = Array(d.get("curses", []))
+	stats = d.get("stats", {})
+	mask = d.get("mask", {})
+	nemesis = d.get("nemesis", {})
 	apply_config()
 
 
@@ -137,4 +183,97 @@ static func summary() -> String:
 	var t: String = "%s · %s" % [ORIGINS[origin]["name"], LAGEN[lage]["name"]]
 	if glut > 0:
 		t += " · Ember %d: %s" % [glut, ", ".join(curses.map(func(id): return CURSES[id]["name"]))]
+	if not mask.is_empty():
+		t += " · %s's Mask" % mask["name"]
 	return t
+
+
+# --- Ahnengruft (19.12.) -----------------------------------------------------------------------------------------
+
+## Messwert hochzählen (key = Zahl) bzw. in einer Liste (key = {sub: Zahl}, z. B. Kills je Skill).
+static func count(key: String, n := 1.0, sub := "") -> void:
+	if sub == "":
+		stats[key] = stats.get(key, 0.0) + n
+	else:
+		var d: Dictionary = stats.get(key, {})
+		d[sub] = d.get(sub, 0.0) + n
+		stats[key] = d
+
+
+static func _top(key: String) -> String:
+	var d: Dictionary = stats.get(key, {})
+	var best := ""
+	for k in d:
+		if best == "" or d[k] > d[best]:
+			best = k
+	return best
+
+
+## Wert eines Messwerts (Listen zählen zusammen)
+static func _stat(key: String) -> float:
+	var v = stats.get(key, 0.0)
+	if v is Dictionary:
+		var s := 0.0
+		for k in v:
+			s += v[k]
+		return s
+	return v
+
+
+## Gegnerart eines Angreifers (Skript-Dateiname; Geschosse zählen für den Werfer)
+static func foe_kind(from: Node) -> String:
+	if from == null or not is_instance_valid(from) or from.get_script() == null:
+		return ""
+	if from.is_in_group("boss"):
+		return "boss"
+	var k: String = from.get_script().resource_path.get_file().get_basename()
+	return k if FOES.has(k) else ""
+
+
+## Am Laufende: Totenmaske aus den Messwerten. Segen = höchster Anteil am Bezugswert unter den guten Werten,
+## Last = höchster unter den schlechten (bei Gleichstand zufällig).
+static func make_mask(won: bool, nights: int) -> Dictionary:
+	var n := float(maxi(nights, 1))
+	var pick := func(defs: Dictionary) -> String:
+		var best := ""
+		var score := -1.0
+		for k in defs:
+			var s: float = _stat(k) / (defs[k]["ref"] * n) + randf() * 0.01
+			if s > score:
+				best = k
+				score = s
+		return best
+	var m := {"id": Time.get_unix_time_from_system(), "name": NAMES[randi() % NAMES.size()], "won": won,
+		"night": nights, "boon": pick.call(BOONS), "burden": pick.call(BURDENS), "skill": _top("kills"),
+		"foe": _top("hurt")}
+	if m["skill"] == "":
+		m["skill"] = "sickle"
+	if m["foe"] == "" or m["foe"] == "boss":
+		m["foe"] = "crawler"
+	if not won:
+		m["held"] = true   # ein Erzfeind trägt sie, bis man ihn im nächsten Lauf erschlägt
+		m["bearer"] = m["foe"] if m["foe"] in BEARERS else "lost"
+	return m
+
+
+static func mask_title(m: Dictionary) -> String:
+	return "%s %s" % ["Father" if m.get("won", false) else "Brother", m["name"]]
+
+
+## Segen und Last einer Maske als Text
+static func mask_text(m: Dictionary) -> String:
+	var b: Dictionary = BOONS.get(m.get("boon", ""), {})
+	var u: Dictionary = BURDENS.get(m.get("burden", ""), {})
+	var sk: String = SkillData.DEFS.get(m.get("skill", ""), {}).get("name", "your strongest attack")
+	var foe: String = FOES.get(m.get("foe", ""), "Crawlers")
+	var bt: String = b.get("text", "")
+	var ut: String = u.get("text", "")
+	return "%s – %s\n%s – %s" % [b.get("name", ""), bt % sk if "%s" in bt else bt,
+			u.get("name", ""), ut % foe if "%s" in ut else ut]
+
+
+## Wert einer Masken-Wirkung, die keine Config ist ("skill_dmg", "heal", "foe_dmg"), 0 = keine
+static func mask_bonus(key: String) -> float:
+	if mask.is_empty():
+		return 0.0
+	return BOONS.get(mask.get("boon", ""), {}).get(key, 0.0) + BURDENS.get(mask.get("burden", ""), {}).get(key, 0.0)

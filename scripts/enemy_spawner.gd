@@ -8,6 +8,11 @@ const LightEater := preload("res://scripts/enemies/lighteater.gd")
 const Lost := preload("res://scripts/enemies/lost.gd")
 const Restless := preload("res://scripts/enemies/wiedergaenger.gd")
 const WorldScript := preload("res://scripts/world.gd")
+const SaveScript := preload("res://scripts/save_game.gd")
+## Erzfeind (19.12., Ahnengruft): Gegnerart → Skript (Run.BEARERS)
+const BEARER_SCRIPTS := {"crawler": Crawler, "lighteater": LightEater, "lost": Lost,
+	"shieldbearer": preload("res://scripts/enemies/shieldbearer.gd"), "slinger": preload("res://scripts/enemies/slinger.gd"),
+	"breaker": preload("res://scripts/enemies/breaker.gd")}
 
 @export var player: Node3D
 @export var enabled := true
@@ -54,8 +59,9 @@ func _process(delta: float) -> void:
 		_spawn_group(Lost, 1)
 
 
-func _spawn_group(script: Script, count: int) -> void:
-	var center := _find_spawn_point()
+func _spawn_group(script: Script, count: int, center := Vector3.INF) -> void:
+	if center == Vector3.INF:
+		center = _find_spawn_point()
 	if center == Vector3.INF:
 		return
 	SpawnRift.open_at(self, center, func() -> void:   # 18.12.: Glutriss, Strudel, dann steigen sie auf
@@ -81,6 +87,44 @@ func spawn_restless(dead: String) -> void:
 		add_child(e)
 		e.global_position = p
 		e.rise())
+
+
+## 19.12. Patzer (combat.perform): ein Glutriss reißt ein paar Schritte neben dem Helden auf, Kriecher steigen heraus.
+func spawn_miscast(pos: Vector3) -> void:
+	var a := _rng.randf() * TAU
+	_spawn_group(Crawler, 2, pos + Vector3(cos(a), 0, sin(a)) * 4.5)
+
+
+## 19.12. Ahnengruft: der Erzfeind trägt die Maske des letzten verlorenen Laufs – stark, im Dunkeln sichtbar.
+## Erschlagen: die Maske kehrt in die Gruft zurück (nemesis_slain).
+func spawn_nemesis() -> void:
+	var p := _find_spawn_point()
+	if p == Vector3.INF:
+		return
+	var m: Dictionary = Run.nemesis
+	SpawnRift.open_at(self, p, func() -> void:
+		var e: EnemyBase = BEARER_SCRIPTS.get(m.get("bearer", "lost"), Lost).new()
+		e.player = player
+		e.hp_scale = Config.nemesis_hp
+		e.set_meta("nemesis", true)
+		add_child(e)
+		e.global_position = p
+		e.power *= Config.nemesis_power
+		e.xp *= 10
+		e.siege_marked = true
+		e.rise()
+		get_tree().call_group("hud", "toast", "%s's mask glints in the dark – a %s bears it." % [Run.mask_title(m),
+				Run.FOES[m.get("bearer", "lost")].trim_suffix("s")], 6.0), 1.4)
+
+
+static func nemesis_slain(hud_tree: SceneTree) -> void:
+	var e: Dictionary = SaveScript.erbe()
+	for m in e.get("crypt", []):
+		if m.get("held", false) and m["id"] == Run.nemesis.get("id"):
+			m.erase("held")
+	SaveScript.erbe_write(e)
+	hud_tree.call_group("hud", "toast", "You took back %s's mask – it rests in the crypt again." % Run.mask_title(Run.nemesis), 6.0)
+	Run.nemesis = {}
 
 
 ## Sucht eine dunkle Stelle mit genug Abstand zum Hüter und zum Feuer.

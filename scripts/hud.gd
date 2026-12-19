@@ -84,6 +84,8 @@ func _draw_status(font: Font, y: float) -> float:
 	var left := int(fortress.phase_left())
 	var pcol: Color = {"work": Color(1, 0.9, 0.6), "free": Color(0.6, 0.9, 1.0), "night": Color(0.7, 0.7, 1.0)}[fortress.phase()]
 	parts.append(["Day %d/%d · %s %d:%02d" % [fortress.day, Config.nights_to_win, fortress.phase_name(), left / 60, left % 60], pcol])
+	if siege != null and fortress.phase() != "work":   # 19.12. Wind der Nacht (abends schon als Vorschau)
+		parts.append(["Wind " + siege.wind_text(), Color(0.8, 0.7, 1.0)])
 	var secs := int(fortress.wood_seconds_left())
 	var wood_col := Color(1, 0.7, 0.35) if fortress.wood >= 5 else Color(1, 0.25, 0.15).lerp(Color(1, 0.7, 0.35), blink)
 	parts.append(["Fire %d:%02d" % [secs / 60, secs % 60], wood_col])

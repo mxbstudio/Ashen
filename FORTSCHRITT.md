@@ -162,6 +162,20 @@ mit den Hexagons von innen nach außen mit ganz feinen weißen Linien … kurz s
 sich das Negativ mit hellem Rand vom Bildrand immer schneller in den Helden (`miniature.gdshader` „pull“,
 `hud.invert_pull`), dann läuft die Wabenwelle als feine weiße Linien 11 m nach außen (statt gold), Kamerastoß voll (1,0).
 
+**Wind der Nacht, Patzer, Ahnengruft (19.12.)** (Warhammer-Recherche, Max: „Starte mit 1 und 2“). 1 **Wind der Nacht:**
+jede Nacht weht ein Element (Light, Shadow, Fire, Blade, Resonance) stark (+30 %), ein anderes schwach (−20 %), nur nachts
+(`siege.wind`, aus `Run.world_seed` + Tag, nicht gespeichert). Ansage abends, Statuszeile „Wind +Fire −Shadow“.
+2 **Patzer:** ab Wahn 50 (8 %) bzw. 75 (16 %) artet ein Angriff aus: ×1,5 Schaden, lila Blitz, „Miscast!“, draußen reißt
+4,5 m neben dem Helden ein Glutriss mit 2 Kriechern auf (`spawner.spawn_miscast`), im Dorf 8 % Leben Rückschlag.
+3 **Ahnengruft:** Messwerte je Lauf in `Run.stats` (Kills je Skill, Wahn erhalten/geheilt, Leben geheilt, Bewohner gerettet
+(Gegner erschlagen, der einen Bewohner jagte, oder Heilen/Schild auf Bewohner = ¼), Rohstoffe vom Held, Schaden je Gegnerart,
+Tode des Helden, tote Bewohner, Torbrüche, Gebaut). Am Laufende entsteht eine Totenmaske (`Run.make_mask`): Segen = guter
+Wert mit dem höchsten Anteil am Bezugswert je Nacht (`Run.BOONS`), Last = schlechter (`Run.BURDENS`). Gruft im Erbe
+(`crypt`, max. 10). Beim Start („New Run“) 1 Maske wählbar; sie zerfällt nach dem Lauf, außer bei Sieg. Masken verlorener
+Läufe trägt ein Erzfeind (häufigste Schadensquelle, sonst Lost One): ab Nacht 3 jede Nacht, ×6 Leben, ×1,5 Schaden,
+im Dunkeln sichtbar; erschlagen → Maske wieder frei. Lücken: Bezugswerte geschätzt (Balance), Gruft nur im jeweiligen
+Browser/App, Masken haben noch kein Bild, Erzfeind ohne eigenes Aussehen/Namensband.
+
 **Stufenaufstieg saftig (16.12.)** (Reel „Make level ups juicy“, Max: „Jo, könnte nice sein“). 1 Beim Tod fliegen
 3–8 Glutkörner vom Gegner in die XP-Leiste (`hud.xp_embers`), die Leiste füllt sich erst, wenn sie ankommen (blitzt
 gold, leises Ticken). 2 Volle Leiste lädt 0,45 s pulsierend auf. 3 Knall: Wabenwelle 7 m um den Helden

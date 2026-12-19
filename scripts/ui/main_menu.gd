@@ -360,6 +360,7 @@ var _pick := ""
 var _glut := 0
 var _lage := "bach"
 var _curse_order: Array = []       # Flüche in zufälliger Reihenfolge: Glut-Grad n = die ersten n
+var _mask_id := 0.0                # 19.12.: gewählte Totenmaske aus der Ahnengruft (0 = keine)
 
 
 func _new_run() -> void:
@@ -371,6 +372,7 @@ func _new_run() -> void:
 	_pick = _offer[0]
 	_curse_order = Run.CURSES.keys()
 	_curse_order.shuffle()
+	_mask_id = 0.0
 	_run_screen()
 
 
@@ -421,6 +423,7 @@ func _run_screen() -> void:
 		var c: Dictionary = Run.CURSES[_curse_order[i]]
 		lines.append("%s: %s" % [c["name"], c["text"]])
 	_box.add_child(UiStyle.label("\n".join(lines) if _glut > 0 else "no curses", 20, Color(1, 0.6, 0.45, 0.9)))
+	_crypt(Array(e.get("crypt", [])))
 	_box.add_child(UiStyle.label("%d nights – a boss comes on nights %d and %d, the Avatar on the last." % [
 			Config.nights_to_win, Config.boss_night_every, Config.boss_night_every * 2], 18, Color(1, 1, 1, 0.55)))
 	var go := UiStyle.button("Through the Gate", Color(0.5, 0.9, 0.5), 34, Vector2(0, 110))
@@ -431,6 +434,27 @@ func _run_screen() -> void:
 	_box.add_child(back)
 	_skin(_box)
 	UiStyle.pass_touch(_box)
+
+
+## Ahnengruft (19.12., Max): eine Totenmaske tragen (Segen + Last). Masken, die ein Erzfeind trägt, sind gesperrt.
+func _crypt(crypt: Array) -> void:
+	if crypt.is_empty():
+		return
+	_box.add_child(UiStyle.label("Ancestral Crypt – wear a death mask?", 28, Color(1, 0.85, 0.6)))
+	_box.add_child(UiStyle.label("A worn mask crumbles to ash – unless you win.", 18, Color(1, 1, 1, 0.55)))
+	for m in crypt:
+		var held: bool = m.get("held", false)
+		var on: bool = not held and m["id"] == _mask_id
+		var b := UiStyle.button("%s%s · %s\n%s" % ["▶ " if on else "", Run.mask_title(m),
+				("held all %d nights" if m.get("won", false) else "fell after %d nights") % int(m.get("night", 0)),
+				"borne by a %s in the dark – slay it to take the mask back" % Run.FOES[m.get("bearer", "lost")].trim_suffix("s")
+				if held else Run.mask_text(m)],
+				Color(0.55, 0.95, 0.55) if on else (Color(0.55, 0.5, 0.5) if held else Color(0.8, 0.8, 0.8)), 19, Vector2(0, 96))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.disabled = held
+		if not held:
+			b.pressed.connect(func(): _mask_id = 0.0 if on else float(m["id"]); _run_screen())
+		_box.add_child(b)
 
 
 ## Legacy (17.12.): Erbe ansehen und mit Erbe-Asche Herkünfte und Lagen freischalten (vorher in „New Run“).
@@ -500,7 +524,21 @@ func _unlock(id: String, defs: Dictionary) -> void:
 func _start_run() -> void:
 	save_game.delete_save()
 	Config.reset()   # Flüche und Herkunft des alten Laufs (nach Sieg/Niederlage) zurücknehmen
-	Run.begin(_pick, _lage, _glut, _curse_order.slice(0, _glut))
+	# Ahnengruft: die gewählte Maske verlässt die Gruft; die älteste von einem Erzfeind getragene kommt mit ihm
+	var e := _erbe()
+	var crypt: Array = e.get("crypt", [])
+	var worn := {}
+	var foe := {}
+	for m in crypt:
+		if not m.get("held", false) and float(m["id"]) == _mask_id:
+			worn = m
+		elif m.get("held", false) and foe.is_empty():
+			foe = m
+	if not worn.is_empty():
+		crypt.erase(worn)
+		e["crypt"] = crypt
+		save_game.erbe_write(e)
+	Run.begin(_pick, _lage, _glut, _curse_order.slice(0, _glut), worn, foe)
 	Run.pending = "start"   # Welt mit der neuen Lage bauen, danach geht es in _ready weiter
 	get_tree().reload_current_scene()
 

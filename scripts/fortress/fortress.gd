@@ -1013,6 +1013,7 @@ func goods_outside_stock() -> Dictionary:
 func kill_resident(reason: String, victim: Node3D = null) -> void:
 	if residents.is_empty():
 		return
+	Run.count("dead")   # 19.12. Ahnengruft
 	if victim == null or not residents.has(victim):
 		victim = residents[-1]
 		for r in residents:
@@ -1397,6 +1398,7 @@ func build(b: Node3D) -> void:
 	var extra := improve_extra(b)
 	for g in extra:
 		add_good(g, -float(extra[g]))
+	Run.count("built")   # 19.12. Ahnengruft (Bauen und Ausbauen)
 	b.improve()
 	if b.kind == "cemetery":
 		_update_graves()   # die Gräber ziehen auf den Friedhof
@@ -1860,6 +1862,7 @@ func site_work(b: Node3D, amount: float) -> void:
 	if b.kind == "gatework":
 		_finish_gatework(b)
 		return
+	Run.count("built")
 	b.improve()
 	if b.kind == "cemetery":
 		_update_graves()   # die Gräber ziehen auf den Friedhof
