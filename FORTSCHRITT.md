@@ -3,6 +3,7 @@
 **Gegner im Laternenkreis immer sichtbar (19.12.)** (Max: „wie bei Diablo“). `Lights.in_hero_lantern` (Kreis ohne
 Schatten) zählt in `hero_can_see`; `enemy_sight` prüft keine Sichtlinie mehr. Wer im Laternenkreis im Schatten
 eines Baums/Felsens steht, wird über der Dunkelheit gezeichnet. Angriffe brauchen weiter freie Bahn (`has_line_of_sight`).
+Kriecher lauern im Rücken jetzt 0,8 m innen am Laternenrand (vorher 1,2 m außerhalb, mind. 2 m).
 
 **Boss-Auftritt, Heilen, Knöpfe saftig (18.12.)** (Max, drei Reels; düster, kein Einfrieren).
 - Boss (`boss._intro`, `hud.boss_intro`): beim ersten Herankommen dunkler Rand, schwarzes Band mit Name + Rang
