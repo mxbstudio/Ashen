@@ -2,7 +2,7 @@
 ## - Steigt draußen in der Dunkelheit (außerhalb von Feuer, Fackeln, Feuerstellen, Leuchtfeuer),
 ##   schneller bei schwacher oder leerer Laterne – und durch dunkle Skills.
 ## - Sinkt nur langsam am Feuer (Ruhe kostet Zeit), etwas durch den Tod und Licht-Skills.
-##   Talismane: Herdstein (am Feuer ×3), Glutamulett (auch an Fackeln, Feuerstellen, Leuchtfeuer).
+##   Talismane: Herdstein (am Feuer ×3), Glutamulett (auch an den Torfeuern).
 ## - Stufen: 25 unruhig · 50 gezeichnet · 75 verloren. Jede Stufe +10 % Schaden.
 ##   Ab 25: dunkle Skills im Stufenaufstieg. Ab 50: Trugbilder (falsche Augen im Dunkeln),
 ##   die Anzeige lügt manchmal, die Bewohner fürchten dich. Ab 75: Trugbilder springen dich an.

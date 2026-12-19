@@ -152,7 +152,7 @@ const BRANCHES := {
 			"b": ["Red Moon", "60 % life steal, costs 5 health"]},
 	"knell": {"a": ["Boom", "The wave staggers"],
 			"b": ["Rest of the Dead", "Each wave lowers madness by 2"]},
-	"torchbearer": {"a": ["Ember Herald", "Relights extinguished torches nearby"],
+	"torchbearer": {"a": ["Ember Herald", "Refills your lantern completely"],
 			"b": ["Burning Circle", "Enemies in the circle burn"]},
 	"dome": {"a": ["Mirror Dome", "Shattered shots strike back at their thrower"],
 			"b": ["Wide Dome", "Radius +50 %, absorbs 30 % less"]},
@@ -161,31 +161,18 @@ const BRANCHES := {
 }
 
 
-## 42. Chat (Max): Kette – der vorige Skill verändert den nächsten. Art: N Nahkampf, F Fernkampf, R Rundum, S Segen.
+## Art der Angriffe: N Nahkampf, F Fernkampf, R Rundum (Fernkampf-Skills zielen bei der Form Nova auf den Gegner).
 const KIND := {"sickle": "N", "scythe": "N", "rift": "N", "bow": "F", "ember": "F", "lance": "F", "hook": "F",
 		"bind": "F", "seeds": "F", "bell": "R", "purge": "R", "scream": "R", "ashstorm": "R"}
-## Übergang (vorige Art + nächste Art) → Name. Wirkung in combat.gd (perform/support) und skill_bar.current_cast_time.
-const TRANSITIONS := {"NN": "Follow-up", "NF": "Leap", "NR": "Wide Swing", "NS": "Breath",
-		"FN": "Thrust", "FF": "Double Shot", "FR": "Far Wave", "FS": "Far Call",
-		"RN": "Pull", "RF": "Fan", "RR": "Reverb", "RS": "Circle of Blessing",
-		"SN": "Light Blade", "SF": "Blessed Shot", "SR": "Shield Wave", "SS": "Double Blessing"}
-
-
-## Art für die Ketten-Übergänge. Eine andere Form als die Grundform bringt ihre eigene Art mit (56. Chat).
-static func kind(id: String, form := "") -> String:
-	if is_support(id):
-		return "S"
-	return FORMS[form][1] if form != "" and form != base_form(id) else KIND.get(id, "")
-
 
 ## Reichweiten-Formen (56. Chat, Wunsch Max): die Form sagt, WO ein Angriff trifft, der Skill, WAS passiert.
-## Angezeigt in den 2-m-Waben am Boden. [Name, Art für die Kette, nötige Stufe der Kampfschule]
+## Angezeigt in den 2-m-Waben am Boden. [Name, nötige Stufe der Kampfschule]
 ## 16.12. (Max): jede Wabe hat eine Schadensfarbe, jede Form drei Stufen (Waben in FormPatterns, Kampfschule hebt sie).
-const FORMS := {"line": ["Line", "F", 1], "cone": ["Fan", "N", 1], "ring": ["Nova", "R", 1], "far": ["Far Circle", "F", 1],
-		"star": ["Star", "R", 1], "outer": ["Outer Ring", "R", 1], "trident": ["Trident", "F", 1],
-		"wall": ["Crossbar", "N", 2], "trail": ["Trail", "N", 2], "crescent": ["Crescent", "N", 2], "ripple": ["Waves", "R", 2],
-		"chain": ["Leaping Chain", "F", 3], "roll": ["Rolling Circle", "F", 3], "rain": ["Scatter Rain", "F", 3],
-		"charge": ["Charge", "N", 3]}
+const FORMS := {"line": ["Line", 1], "cone": ["Fan", 1], "ring": ["Nova", 1], "far": ["Far Circle", 1],
+		"star": ["Star", 1], "outer": ["Outer Ring", 1], "trident": ["Trident", 1],
+		"wall": ["Crossbar", 2], "trail": ["Trail", 2], "crescent": ["Crescent", 2], "ripple": ["Waves", 2],
+		"chain": ["Leaping Chain", 3], "roll": ["Rolling Circle", 3], "rain": ["Scatter Rain", 3],
+		"charge": ["Charge", 3]}
 const FORM_DESC := {"line": "straight ahead", "cone": "arc in front of you", "ring": "all hexes around you",
 		"far": "impact on the densest group", "star": "6 rays around you", "outer": "only at a distance",
 		"trident": "three lines ahead", "wall": "wall across in front of you, knocks back",

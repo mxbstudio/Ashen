@@ -27,7 +27,6 @@ const MID_POS := Vector3(0, 0, -50)   # Fackelplatz Mittelfeld (früher Leuchtfe
 const BOSS_POS := Vector3(0, 0, -80)
 
 const ResourceScript := preload("res://scripts/resource_node.gd")
-const TorchScript := preload("res://scripts/zones/torch_post.gd")
 const ForestScript := preload("res://scripts/forest.gd")
 const RockScript := preload("res://scripts/rock_node.gd")
 
@@ -46,7 +45,6 @@ func _ready() -> void:
 	_make_great_wall()
 	_make_water()
 	_make_resources()
-	_make_torches()
 	_make_obstacles()
 	# 31. Chat (FPS): Mauerstücke und Tortürme bestehen aus vielen Kästen – je Stück zu einem Mesh zusammenfassen
 	for c in get_children():
@@ -83,19 +81,6 @@ func _resource(p: Vector3, kind: String, zone_id: String) -> void:
 	add_child(n)
 
 
-## Ein Fackelpfahl-Platz pro Zone .
-func _make_torches() -> void:
-	for z in ZoneDefs.ZONES:
-		if z["torch"] == null:
-			continue
-		var t := Node3D.new()
-		t.set_script(TorchScript)
-		t.zone_id = z["id"]
-		t.zone_name = z["name"]
-		t.position = z["torch"]
-		add_child(t)
-
-
 ## Hier soll kein zufälliger Waldbaum stehen: Pilzstellen, Fackelplätze und die
 ## extra gepflanzten Bäume rund um die Zonen brauchen etwas Platz.
 func _near_resource(p: Vector3) -> bool:
@@ -112,9 +97,6 @@ func _near_resource(p: Vector3) -> bool:
 		for s in ZoneDefs.rock_spots(z):
 			if p.distance_to(s) < 2.5:
 				return true
-	for s in ZoneDefs.torch_spots():
-		if p.distance_to(s) < 3.0:
-			return true
 	return false
 
 

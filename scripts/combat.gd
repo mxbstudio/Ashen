@@ -17,7 +17,6 @@ const WorldScript := preload("res://scripts/world.gd")
 @onready var player: Node3D = get_parent()
 var _trail := []                   # Form „Spur“: [Zeit, Wabenmitte] der zuletzt betretenen Waben
 var last_target: Node3D = null     # zuletzt getroffener Gegner (Kette: Vorstoß, Fernwelle)
-var _ally_mult := 1.0              # Kette: Reichweite der Segen (Weitruf, Segenskreis)
 
 
 ## Alle lebenden Gegner (alles in der Gruppe "enemies").
@@ -72,8 +71,8 @@ func skill_range(id: String) -> float:
 	var H := Hex.height()
 	match f:
 		"trail": return H * 2.5 + 0.5
-		"chain": return maxf(_base_range(id), Config.bow_range + player.range_bonus())
-		"far": return Config.form_far_range + _bonus_cells(id) * H + player.range_bonus()
+		"chain": return maxf(_base_range(id), Config.bow_range)
+		"far": return Config.form_far_range + _bonus_cells(id) * H
 	var reach := 0
 	for c in FormPatterns.CELLS[f][player.skill_bar.form_level(f) - 1]:
 		reach = maxi(reach, _hex_steps(c[0], c[1]))
@@ -84,18 +83,18 @@ func skill_range(id: String) -> float:
 func _base_range(id: String) -> float:
 	match id:
 		"sickle": return _sickle_reach() + 0.6
-		"bow": return Config.bow_range + player.range_bonus() + _bonus_cells("bow") * Hex.height()
-		"ember", "lance": return Config.bow_range + player.range_bonus()
+		"bow": return Config.bow_range + _bonus_cells("bow") * Hex.height()
+		"ember", "lance": return Config.bow_range
 		"bell": return Config.bell_radius + Config.bell_radius_per_level * (_lvl("bell") - 1) + 0.5
 		"rift": return Config.rift_length * (2.0 if _br("rift", "a") else 1.0)
 		"scream": return Config.scream_radius + 0.5
 		"purge": return Config.purge_radius + 0.5
-		"hook": return Config.hook_range + player.range_bonus()
-		"bind": return Config.bow_range + player.range_bonus()
+		"hook": return Config.hook_range
+		"bind": return Config.bow_range
 		"ashstorm": return _storm_radius() + 0.5
 		"scythe": return Config.scythe_range + 0.6
 		"seeds": return 6.0
-	return Config.combat_range + player.range_bonus()
+	return Config.combat_range
 
 
 func in_range(id: String) -> bool:
@@ -112,7 +111,7 @@ func bar_in_range() -> bool:
 
 
 func enemy_near() -> bool:
-	return nearest_enemy(Config.combat_range + player.range_bonus()) != null
+	return nearest_enemy(Config.combat_range) != null
 
 
 func _lvl(id: String) -> int:
@@ -130,17 +129,9 @@ func _tal(id: String) -> bool:
 ## Einen Angriff ausführen. mods = vorgemerkte Modifikatoren, mult = zusätzlicher Faktor (Spiegel),
 ## extra = zusätzliche Wiederholungen (Glockenseil).
 ## finisher: 3. Schlag der Schwung-Kette – Getroffene werden zurückgeworfen und erschüttert.
-## tr: Übergang vom vorigen Skill (42. Chat, SkillData.TRANSITIONS), z. B. "FN".
-func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false, tr := "") -> void:
+func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false) -> void:
 	var echoes := mods.count("echo") * (2 if _br("echo", "b") else 1)
 	var repeats := 1 + echoes + extra
-	var tctx := {}   # Übergang: Werte für die Skill-Funktionen (gehen in jeden ctx)
-	var delay := _chain(id, tr, tctx)
-	var last_mult: float = Config.chain_echo if tr == "FF" else (0.5 if tr == "RR" else 0.0)   # Doppelschuss, Nachhall
-	if last_mult > 0.0:
-		repeats += 1
-	if tr == "NN" or tr == "SF" or (tr == "RF" and not id in ["bow", "ember"]):
-		mult *= 1.0 + Config.chain_bonus + (0.05 if tr != "NN" else 0.0)
 	# Schaden wächst mit der Stufe des Angriffs
 	var dmg_mult := mult * (1.0 + Config.skill_damage_per_level * (_lvl(id) - 1))
 	var mad := 0.0   # 16.12. (Max): Wahnsinn ändert sich erst, wenn der Angriff etwas trifft (siehe hit)
@@ -227,21 +218,18 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 			player.take_damage(player.max_hp() * Config.miscast_backlash, null, true)
 	var mad_box := {"v": mad}   # gemeinsam für alle Wiederholungen: der erste Treffer löst ihn ein
 	for r in repeats:
-		if r > 0 or delay > 0.0:
-			await get_tree().create_timer(0.18 if r > 0 else delay).timeout
+		if r > 0:
+			await get_tree().create_timer(0.18).timeout
 		if not is_instance_valid(player) or not player.is_alive():
 			return
 		var rep_mult := dmg_mult
 		if r > 0 and r <= echoes and _br("echo", "a"):
 			rep_mult *= 0.6   # Nachhall
-		if last_mult > 0.0 and r == repeats - 1:
-			rep_mult *= last_mult
 		# Labung: der erste Treffer dieses Angriffs heilt (einmal pro Wiederholung)
 		var mend_amount: float = (Config.mend_heal + Config.mend_heal_per_level * (_lvl("mend") - 1)) * (1.0 + player.rune_stat("mend"))
 		var ctx := {"heal": mend_amount * mods.count("mend"), "skill": id,
 				"burn": burn_dps, "burn_time": burn_time, "steal": steal, "splinter": mods.count("splinter"),
 				"finisher": finisher and r == 0, "mad": mad_box}
-		ctx.merge(tctx)
 		Sfx.play("swing" if id in ["sickle", "bell", "rift", "purge"] else "shoot")
 		var f := form(id)
 		if f != SkillData.base_form(id):
@@ -261,36 +249,6 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 			"scythe": _scythe(rep_mult, ctx)
 			"seeds": _seeds(rep_mult, ctx)
 			"bind": _bind(rep_mult, ctx)
-
-
-## Kette (42. Chat): Bewegung und Wirkung des Übergangs vor dem Angriff. Gibt zurück, wie lange der Treffer
-## noch wartet (der Held setzt erst nach oder springt ab). Schreibt Werte für die Skill-Funktionen in tctx.
-func _chain(id: String, tr: String, tctx: Dictionary) -> float:
-	if tr != "":
-		_combo(player, SkillData.TRANSITIONS[tr] + "!")
-	var near := nearest_enemy(Config.combat_range)
-	var last: Node3D = last_target if is_instance_valid(last_target) and last_target.is_alive() else near
-	match tr:
-		"FN": return player.lunge(last, Config.chain_dash)   # Vorstoß
-		"NF": return player.lunge(near, Config.chain_hop_back, true)   # Absprung
-		"NR": tctx["rad"] = 1.3   # Weiter Schwung
-		"FR":
-			if last:
-				tctx["at"] = last.global_position   # Fernwelle
-		"RN":   # Sog: Gegner heranziehen, der Hieb trifft rundum
-			tctx["circle"] = true
-			for e in enemies():
-				var to: Vector3 = player.global_position - e.global_position
-				to.y = 0.0
-				if to.length() < Config.chain_pull and to.length() > 1.5:
-					e.knockback(to.normalized() * to.length() * 3.0)
-			return 0.25
-		"RF": tctx["shots"] = 2   # Fächer
-		"SN": tctx["t_heal"] = Config.chain_heal   # Lichtklinge
-		"SR": player.ally_shield(Config.chain_shield, 4.0, 0.0)   # Schildwelle
-	if tr != "" and SkillData.kind(id) == "N":
-		return player.lunge(near, Config.momentum_step)   # 19.12. (Max): Nahkampf setzt nur noch per Combo nach
-	return 0.0
 
 
 ## Treffer austeilen. ctx["heal"] ist ein gemeinsamer "Heil-Gutschein" (Labung):
@@ -350,8 +308,6 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 			ctx["heal"] = 0.0
 	if skill == "rift" and _br("rift", "b"):
 		_heal(dealt * 0.2)
-	if ctx.get("t_heal", 0.0) > 0.0:
-		_heal(ctx["t_heal"])   # Lichtklinge
 	# Blutmond (20. Chat)
 	var st: float = ctx.get("steal", 0.0)
 	if st > 0.0:
@@ -475,8 +431,7 @@ func _sickle(mult: float, ctx: Dictionary) -> void:
 	var fwd: Vector3 = player.facing
 	if _br("sickle", "a"):
 		mult *= 0.85   # Langer Schnitt
-	var whirl: bool = ctx.get("circle", false)   # Sog
-	var angle := 360.0 if whirl else Config.sickle_angle
+	var angle := Config.sickle_angle
 	var half := deg_to_rad(angle) / 2.0
 	var reach := _sickle_reach()
 	for e in enemies():
@@ -484,7 +439,7 @@ func _sickle(mult: float, ctx: Dictionary) -> void:
 		to.y = 0
 		if to.length() > reach + e.hit_radius or not has_line_of_sight(e):
 			continue
-		if not whirl and to.length() > 0.3 and fwd.angle_to(to.normalized()) > half:
+		if to.length() > 0.3 and fwd.angle_to(to.normalized()) > half:
 			continue
 		hit(e, Config.sickle_damage * mult, ctx)
 
@@ -505,7 +460,6 @@ func _ember(mult: float, ctx: Dictionary) -> void:
 func _shoot(damage: float, ctx: Dictionary, burning: bool, count: int) -> void:
 	if _tal("lens"):
 		count += 1
-	count += ctx.get("shots", 0)   # Fächer
 	var targets := nearest_enemies(_base_range(ctx.get("skill", "bow")), count)
 	for target in targets:
 		var arrow := Node3D.new()
@@ -532,8 +486,7 @@ func ember_impact(pos: Vector3, dps: float) -> void:
 ## Glockenschlag: Schockwelle rundum, stößt Gegner zurück (oder zieht sie heran) und erschüttert sie.
 func _bell(mult: float, ctx: Dictionary) -> void:
 	var c: Vector3 = ctx.get("at", player.global_position)   # Fernwelle: Mitte beim Gegner
-	var rm: float = ctx.get("rad", 1.0)   # Weiter Schwung
-	var radius := (Config.bell_radius + Config.bell_radius_per_level * (_lvl("bell") - 1)) * rm
+	var radius := (Config.bell_radius + Config.bell_radius_per_level * (_lvl("bell") - 1))
 	for e in enemies():
 		var to: Vector3 = e.global_position - c
 		to.y = 0
@@ -608,9 +561,8 @@ func _rift(mult: float, ctx: Dictionary) -> void:
 ## Läuterung: Lichtwelle rundum.
 func _purge(mult: float, ctx: Dictionary) -> void:
 	var c: Vector3 = ctx.get("at", player.global_position)   # Fernwelle: Mitte beim Gegner
-	var rm: float = ctx.get("rad", 1.0)   # Weiter Schwung
 	for e in enemies():
-		if _flat_dist(e.global_position, c) > Config.purge_radius * rm + e.hit_radius:
+		if _flat_dist(e.global_position, c) > Config.purge_radius  + e.hit_radius:
 			continue
 		if has_line_of_sight(e):
 			hit(e, Config.purge_damage * mult, ctx)
@@ -619,7 +571,7 @@ func _purge(mult: float, ctx: Dictionary) -> void:
 	fx.set_script(WaveScript)
 	player.get_parent().add_child(fx)
 	fx.global_position = c + Vector3(0, 0.3, 0)
-	fx.setup(Config.purge_radius * rm, false)
+	fx.setup(Config.purge_radius, false)
 
 
 ## Lichtlanze: Strahl auf den nächsten Gegner (mit „Durchbohren“ auf alle in der Linie).
@@ -672,10 +624,9 @@ func _beam(from: Vector3, dir: Vector3, length: float, col: Color, width: float)
 ## Leerenschrei: Gegner rundum nehmen Schaden und fliehen voller Furcht.
 func _scream(mult: float, ctx: Dictionary) -> void:
 	var c: Vector3 = ctx.get("at", player.global_position)   # Fernwelle: Mitte beim Gegner
-	var rm: float = ctx.get("rad", 1.0)   # Weiter Schwung
 	var fear := Config.scream_fear * (2.0 if _br("scream", "a") else 1.0)
 	for e in enemies():
-		if _flat_dist(e.global_position, c) > Config.scream_radius * rm + e.hit_radius:
+		if _flat_dist(e.global_position, c) > Config.scream_radius  + e.hit_radius:
 			continue
 		hit(e, Config.scream_damage * mult, ctx)
 		if is_instance_valid(e) and e.is_alive():
@@ -685,7 +636,7 @@ func _scream(mult: float, ctx: Dictionary) -> void:
 	fx.set_script(WaveScript)
 	player.get_parent().add_child(fx)
 	fx.global_position = c + Vector3(0, 0.1, 0)
-	fx.setup(Config.scream_radius * rm, true)
+	fx.setup(Config.scream_radius, true)
 
 
 # --- Reichweiten-Formen (56. Chat, Wunsch Max) ------------------------------------------------
@@ -1084,7 +1035,6 @@ func _show_ring(on: bool) -> void:
 
 ## Verbündete im Umkreis: Bewohner (keine Kinder), Bekehrte – und der Held selbst, wenn with_hero.
 func allies(radius: float, with_hero: bool) -> Array:
-	radius *= _ally_mult
 	var out := []
 	var p: Vector3 = player.global_position
 	for r in get_tree().get_nodes_in_group("residents"):
@@ -1107,11 +1057,8 @@ func _pressure(a: Node3D) -> int:
 	return n
 
 
-## Einen Segen wirken. mods = verbrauchte Modifikatoren (Echo, Opferlicht, Schwur), mult = Spiegel, tr = Übergang.
-func support(id: String, mods: Array, mult := 1.0, tr := "") -> void:
-	_chain(id, tr, {})
-	if tr == "SS":
-		mult *= 1.0 + Config.chain_bonus + 0.05   # Doppelsegen
+## Einen Segen wirken. mods = verbrauchte Modifikatoren (Echo, Opferlicht, Schwur), mult = Spiegel.
+func support(id: String, mods: Array, mult := 1.0) -> void:
 	var repeats := 1 + mods.count("echo") * (2 if _br("echo", "b") else 1)
 	var strength: float = mult * (1.0 + player.skill_bar.round_bonus) * (1.0 + Config.oath_next * mods.count("oath"))
 	for i in mods.count("sacrifice"):
@@ -1124,7 +1071,6 @@ func support(id: String, mods: Array, mult := 1.0, tr := "") -> void:
 			return
 		var k: float = strength * (0.6 if r > 0 and _br("echo", "a") else 1.0)
 		Sfx.play("shimmer" if id in ["lay", "ward", "laststand", "torchbearer", "dome"] else "pickup", 0.0 if id != "rally" else -6.0)   # 25. Chat
-		_ally_mult = 1.5 if tr == "FS" else (2.0 if tr == "RS" else 1.0)   # Weitruf, Segenskreis
 		match id:
 			"rally": _rally(k)
 			"lay": _lay(k)
@@ -1132,7 +1078,6 @@ func support(id: String, mods: Array, mult := 1.0, tr := "") -> void:
 			"torchbearer": _torchbearer(k)
 			"laststand": _laststand(k)
 			"dome": _dome(k)
-		_ally_mult = 1.0
 
 
 func _pay_sacrifice() -> void:
@@ -1274,13 +1219,12 @@ func _storm_radius() -> float:
 ## Aschesturm: Wirbel am Helden (bleibt liegen; „Wanderwirbel“ folgt ihm).
 func _ashstorm(mult: float, ctx: Dictionary) -> void:
 	var c: Vector3 = ctx.get("at", player.global_position)   # Fernwelle: Mitte beim Gegner
-	var rm: float = ctx.get("rad", 1.0)   # Weiter Schwung
 	for old in get_tree().get_nodes_in_group("ash_storms"):
 		old.queue_free()   # nur ein Sturm zur Zeit (sonst stapeln sie sich mit Hast/Echo)
 	var st := Node3D.new()
 	st.set_script(AshStormScript)
 	st.combat = self
-	st.radius = _storm_radius() * rm
+	st.radius = _storm_radius()
 	st.time_left = Config.ashstorm_time
 	st.dps = Config.ashstorm_dps * mult
 	st.ctx = ctx.duplicate()
@@ -1309,7 +1253,7 @@ func _scythe_swing(mult: float, ctx: Dictionary, back: bool) -> void:
 	if back:
 		fwd = -fwd
 	var reach := Config.scythe_range
-	var half := PI if ctx.get("circle", false) else deg_to_rad(200.0) / 2.0
+	var half := deg_to_rad(200.0) / 2.0
 	var victims := []
 	for e in enemies():
 		var to: Vector3 = e.global_position - player.global_position
@@ -1465,11 +1409,7 @@ func _torchbearer(k: float) -> void:
 	Lights.cold_flash(player.global_position, 4.0, Color(1.0, 0.85, 0.5), 1.0)
 	_pulse(player.lantern.get_light_radius(), Color(1.0, 0.85, 0.45))
 	if _br("torchbearer", "a"):
-		var r: float = player.lantern.get_light_radius() * 1.5
-		for tp in get_tree().get_nodes_in_group("torches"):
-			if tp.has_method("is_burning") and tp.has_method("add_wood") and not tp.is_burning() \
-					and _flat_dist(tp.global_position, player.global_position) <= r:
-				tp.add_wood(2)
+		player.lantern.fuel = player.lantern_max()   # 19.12.: Fackelpfähle gestrichen – füllt die Laterne
 	if _br("torchbearer", "b"):
 		var end := Time.get_ticks_msec() / 1000.0 + t
 		while Time.get_ticks_msec() / 1000.0 < end:

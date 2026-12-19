@@ -11,8 +11,7 @@
 ##   „Leiste: AN/AUS“ (Taste R) lässt sie sich ganz abschalten.
 ## - Ein Dash unterbricht den aktuellen Cast (Fortschritt geht verloren).
 ## - Kette (42. Chat, Max: Skills gehen fließend ineinander über): Jedes Feld holt mit seiner Animation aus, der
-##   Treffmoment fällt aufs Ende der Ausholzeit. Der vorige Angriff/Segen verändert den nächsten (Übergänge nach Art,
-##   SkillData.TRANSITIONS); Modifikatoren unterbrechen nicht. Schwung: Angriffe ohne Pause zählen 1 → 2 → 3 → 1 …,
+##   Treffmoment fällt aufs Ende der Ausholzeit. Modifikatoren unterbrechen nicht. Schwung: Angriffe ohne Pause zählen 1 → 2 → 3 → 1 …,
 ##   jede Stufe holt schneller aus und trifft härter, der 3. erschüttert. Dash oder Pause (kein Gegner) bricht ab.
 extends Node
 
@@ -41,12 +40,6 @@ var _pdir := 1                     # Pendel: aktuelle Laufrichtung (+1 rechts, �
 var _last_index := -1              # zuletzt ausgelöstes Feld (für den Spiegel)
 var _haste_next := []              # Hast (20. Chat): Ausholen-Faktoren für die nächsten Angriffe/Segen
 var momentum := 0                  # Schwung: Stufe des letzten Angriffs (0 = keine Kette)
-var _prev_kind := ""               # Kette: Art des letzten Angriffs/Segens ("" = Kette beginnt neu)
-## Combo (18.12., Max): der Übergang kommt nicht mehr von selbst. Wo er gekommen wäre, geht ein kurzes Fenster auf;
-## der Combo-Knopf wiederholt dann den Skill mit Übergang. Danach Abklingzeit.
-var combo := {}                    # offenes Fenster: {"id", "tr"} (leer = keins)
-var combo_left := 0.0              # s, die das Fenster noch offen ist
-var combo_cd := 0.0                # s Abklingzeit
 
 @onready var player: Node3D = get_parent()
 
@@ -151,13 +144,6 @@ func interrupt() -> void:
 
 func _break_chain() -> void:
 	momentum = 0
-	_prev_kind = ""
-
-
-## Übergang vom vorigen Skill zu diesem, z. B. "FN" (Fernkampf → Nahkampf), oder "" am Anfang der Kette.
-func transition(id: String) -> String:
-	var k := SkillData.kind(id, form_of(id))
-	return _prev_kind + k if _prev_kind != "" and k != "" else ""
 
 
 ## Stufe, die der nächste Angriff in der Schwung-Kette hat (1–3).
@@ -173,10 +159,6 @@ func on_kill() -> void:
 
 func _physics_process(delta: float) -> void:
 	player.combat.aura_step(delta)
-	combo_cd = maxf(combo_cd - delta, 0.0)
-	combo_left = maxf(combo_left - delta, 0.0)
-	if combo_left == 0.0:
-		combo = {}
 	running = active and has_attack() and player.is_alive() and (always or player.combat.enemy_near())
 	if not running:
 		progress = 0.0
@@ -261,8 +243,6 @@ func _fire_attack(id: String, mult: float) -> void:
 	_use_haste(mods)
 	_attack_count += 1
 	var extra := 1 if _talisman("bellrope") and _attack_count % 3 == 0 else 0
-	_offer_combo(id)
-	_prev_kind = SkillData.kind(id, form_of(id))
 	momentum = next_momentum()
 	player.combat.perform(id, mods, mult * (1.0 + Config.momentum_damage * (momentum - 1)), extra, momentum == 3)
 
@@ -276,32 +256,7 @@ func _fire_support(id: String, mult: float) -> void:
 	for m in used:
 		pending_mods.erase(m)
 	_use_haste(used)
-	_offer_combo(id)
-	_prev_kind = "S"
 	player.combat.support(id, used, mult)
-
-
-## Wäre hier ein Übergang gekommen? Dann Combo-Fenster öffnen (nicht in der Abklingzeit).
-func _offer_combo(id: String) -> void:
-	var tr := transition(id)
-	if tr != "" and combo_cd == 0.0:
-		combo = {"id": id, "tr": tr}
-		combo_left = Config.combo_window
-
-
-## Combo-Knopf: den Skill aus dem Fenster noch einmal, diesmal mit Übergang (Bewegung + Wirkung).
-func fire_combo() -> void:
-	if combo.is_empty() or not player.is_alive():
-		return
-	var id: String = combo.id
-	player.anim_windup(id, 0.2)
-	if SkillData.is_support(id):
-		player.combat.support(id, [], 1.0, combo.tr)
-	else:
-		player.combat.perform(id, [], 1.0, 0, false, combo.tr)
-	combo = {}
-	combo_left = 0.0
-	combo_cd = Config.combo_cooldown
 
 
 ## Hast verbraucht (20. Chat): danach ggf. weitere schnellere Angriffe vormerken, „Flinke Füße“ = schneller laufen.

@@ -100,7 +100,6 @@ func _on_player_died() -> void:
 	# Beim Tod vergeht Zeit: die Festung verbraucht weiter Holz und Nahrung,
 	# und die nächste Belagerung rückt näher.
 	fortress.advance(Config.death_time_loss)
-	get_tree().call_group("torches", "advance", Config.death_time_loss)
 	get_tree().call_group("hud", "toast", "%d seconds have passed" % int(Config.death_time_loss))
 
 

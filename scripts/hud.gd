@@ -159,28 +159,13 @@ func _draw_status(font: Font, y: float) -> float:
 			x += font.get_string_size(parts[i][2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	y += 30.0
 	# zweite Zeile nur bei Bedarf
-	var burning := 0
-	var total_t := 0
-	var attacked := false
-	for t in get_tree().get_nodes_in_group("torches"):
-		total_t += 1
-		if t.is_burning():
-			burning += 1
-			attacked = attacked or t.under_attack()
 	var hint := ""
 	var hcol := Color(0.85, 0.9, 0.7, 0.9)
-	if attacked:
-		hint = "A Lighteater is devouring a torch!"
-		hcol = Color(1, 0.25, 0.15).lerp(Color(1, 0.8, 0.5), blink)
-	elif burning < total_t and burning > 0:
-		hint = "Torches: %d / %d burning" % [burning, total_t]
-		hcol = Color(1, 0.8, 0.5, 0.9)
-	elif burning == 0:
-		var td: int = fortress.next_troop_day()
-		if td > 0:
-			hint = "Wave %d (%s): day %d" % [fortress.troops_arrived + 1, fortress.next_troop_name(), td]
-		elif not fortress.has_room() and fortress.residents.size() < Config.residents_max:
-			hint = "No room for newcomers – build or upgrade houses"   # fünfzehnter Chat: Wohnplätze
+	var td: int = fortress.next_troop_day()
+	if td > 0:
+		hint = "Wave %d (%s): day %d" % [fortress.troops_arrived + 1, fortress.next_troop_name(), td]
+	elif not fortress.has_room() and fortress.residents.size() < Config.residents_max:
+		hint = "No room for newcomers – build or upgrade houses"   # fünfzehnter Chat: Wohnplätze
 	if hint != "":
 		var hs := 16
 		var hw := minf(font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x, size.x - 40.0)
@@ -868,9 +853,6 @@ func _draw_pointers(font: Font) -> void:
 	if player.global_position.z > -11.0:
 		return
 	_pointer(font, cam, Vector3(0, 0, -12), "Gate", Color(1, 0.7, 0.3))
-	for t in get_tree().get_nodes_in_group("torches"):
-		if t.under_attack():
-			_pointer(font, cam, t.global_position, "Torch!", Color(1, 0.35, 0.25))
 
 
 

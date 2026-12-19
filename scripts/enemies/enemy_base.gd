@@ -356,8 +356,6 @@ func in_darkness() -> bool:
 
 ## Schaden am Hüter – im Dunkeln um den Dunkelheits-Bonus erhöht.
 func hurt_player(base_damage: float) -> void:
-	if "on_tower" in player and player.on_tower != null:
-		return   # 21. Chat: oben auf einem Turm reicht kein Nahkampf hinauf (Schleudersteine schon)
 	var amount := base_damage * power * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night)
 	if in_darkness():
 		amount *= 1.0 + Config.dark_damage_bonus

@@ -128,6 +128,6 @@ func _scared(_fort: Node) -> bool:
 	if p.z < -14.0:
 		return false   # noch draußen vor der Mauer
 	var src := Lights.fixed_source_at(p)
-	if src != null and (src.is_in_group("fire_pits") or src.is_in_group("torches")):
+	if src != null and src.get_script() == preload("res://scripts/fire.gd"):
 		return randf() < Config.crow_light_scare * 0.4
 	return false

@@ -27,16 +27,13 @@ func _ready() -> void:
 		global_position = target.global_position
 
 
-var _tower_k := 0.0                # 0 = normal, 1 = Hüter auf dem Turm (Kamera schaut nach draußen)
 
 
 func _process(delta: float) -> void:
-	var on_tower: bool = target != null and "on_tower" in target and target.on_tower != null
-	_tower_k = move_toward(_tower_k, 1.0 if on_tower else 0.0, delta * 3.0)
 	_update_size()
 	if target:
 		# auf dem Turm: Blick über die Mauer nach Norden (Turmhöhe ausgleichen)
-		var goal: Vector3 = target.global_position + Vector3(0, -target.global_position.y, -7.0 * _tower_k)
+		var goal: Vector3 = target.global_position - Vector3(0, target.global_position.y, 0)
 		if Config.camera_follow <= 0.0:
 			global_position = goal
 		else:
@@ -88,7 +85,7 @@ func _update_size() -> void:
 	else:
 		camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	_kick = maxf(_kick - get_process_delta_time() * 4.0, 0.0)
-	camera.size = (Config.camera_width + 5.0 * _tower_k) * (1.0 + 0.05 * _kick * _kick)   # Turm: weiter heraus; Dash: kurz
+	camera.size = Config.camera_width * (1.0 + 0.05 * _kick * _kick)   # Turm: weiter heraus; Dash: kurz
 
 
 ## Wandelt eine Bildschirm-Richtung (x rechts, y unten) in eine Bodenrichtung um.

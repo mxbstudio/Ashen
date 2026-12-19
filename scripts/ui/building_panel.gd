@@ -294,8 +294,6 @@ func _workshop() -> void:
 					int(fortress.amount(g)), fortress.watch_worn(g), GearData.watch_cost_text(g)], str(n), n > 0, n < 20,
 					func(s): fortress.order_watch(g, s))
 		var auto := []
-		if fortress.lanterns_wanted() > 0:
-			auto.append("%d lanterns for torches" % fortress.lanterns_wanted())
 		if fortress.spears_wanted() > 0:
 			auto.append("%d spears for the guards" % fortress.spears_wanted())
 		if not auto.is_empty():

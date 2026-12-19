@@ -332,8 +332,6 @@ func _spark_sources(list: Array, n: int) -> Array:
 		if s == null or not is_instance_valid(s) or k == 3 or k >= 10:
 			continue
 		var f = s.get("_flame")
-		if f == null:
-			f = s.get("_outpost_flame")
 		if f is Node3D:
 			var p: Vector3 = f.global_position
 			out.append(Vector4(p.x, p.y, p.z, k))

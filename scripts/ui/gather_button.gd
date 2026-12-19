@@ -41,7 +41,7 @@ func _process(delta: float) -> void:
 	_check_t -= delta
 	if _check_t <= 0.0:
 		_check_t = 0.15                # die Suche nach Bäumen/Felsen nicht in jedem Bild
-		_kind = player.gather_kind() if player.is_alive() and not player.on_tower else ""
+		_kind = player.gather_kind() if player.is_alive() else ""
 	var show: bool = _kind != "" and not get_tree().paused
 	if show:
 		text = ("Stop" if player.gather_on else NAMES.get(_kind, "Gather")) + UiStyle.key_hint("C")

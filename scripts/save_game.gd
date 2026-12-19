@@ -6,7 +6,6 @@
 extends Node
 
 const PATH := "user://mauer_spielstand.json"
-const FirePit := preload("res://scripts/zones/fire_pit.gd")
 const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mit Namen)
 ## Gestrichene Gebäudearten: 37. Chat Wehrgang, 39. Chat Wachturm im Dorf, Fischteich, Erzgrube (Max)
 const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit", "palisade", "tavern", "scrapyard", "mushroom", "garden", "carts"]   # 55. Chat: Palisaden gestrichen
@@ -138,8 +137,6 @@ func save() -> void:
 func _collect() -> Dictionary:
 	var bar: Node = player.skill_bar
 	var p := player.global_position
-	if player.on_tower:
-		p = player.on_tower.work_spot()
 	var d := {
 		"version": VERSION,
 		"layout": LAYOUT,
@@ -175,12 +172,9 @@ func _collect() -> Dictionary:
 					func(p): return [p.global_position.x, p.global_position.z, p.output.get("pfeile", 0.0)]),
 		},
 		"run": Run.save_data(),   # 16.12.: Herkunft, Glut-Grad, Flüche
-		"torches": {},
 		"forest": get_tree().get_first_node_in_group("forest").save_data(),
 		"food_spots": get_tree().get_nodes_in_group("resources").map(func(r): return [r.amount, r._regrow]),
 		"rocks": get_tree().get_nodes_in_group("rocks").map(func(r): return [r.amount, r._regrow]),
-		"fire_pits": get_tree().get_nodes_in_group("fire_pits").map(
-				func(t): return [t.global_position.x, t.global_position.z, t.fuel]),
 		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level,
 				"rain": siege.rain_day, "goal": Config.nights_to_win},
 		"boss_defeated": get_parent().boss_defeated,
@@ -200,8 +194,6 @@ func _collect() -> Dictionary:
 		var c: Dictionary = r.carried()
 		if not c.is_empty():
 			d["fort"]["stock"][c["good"]] = d["fort"]["stock"].get(c["good"], 0.0) + c["n"]
-	for t in get_tree().get_nodes_in_group("torches"):
-		d["torches"][t.zone_id] = [t.built, t.fuel, t.lantern, t.lantern_wanted]
 	return d
 
 
@@ -255,16 +247,6 @@ func apply(d: Dictionary) -> void:
 
 
 func _apply_world(d: Dictionary) -> void:
-	var torches: Dictionary = d.get("torches", {})
-	for t in get_tree().get_nodes_in_group("torches"):
-		if torches.has(t.zone_id):
-			t.built = bool(torches[t.zone_id][0])
-			t.fuel = float(torches[t.zone_id][1])
-			var td: Array = torches[t.zone_id]
-			t.lantern_wanted = td.size() > 3 and bool(td[3])
-			if td.size() > 2 and bool(td[2]):
-				t.make_lantern(true)
-			t._update_visuals()
 	get_tree().get_first_node_in_group("forest").load_data(d.get("forest", {}))
 	var rocks: Array = d.get("rocks", [])
 	var rock_nodes := get_tree().get_nodes_in_group("rocks")
@@ -273,22 +255,6 @@ func _apply_world(d: Dictionary) -> void:
 			rock_nodes[i].amount = int(rocks[i][0])
 			rock_nodes[i]._regrow = float(rocks[i][1])
 			rock_nodes[i]._update()
-	var world := get_tree().get_first_node_in_group("world")
-	for e in d.get("fire_pits", []):
-		# Feuerstellen stehen in Waben – alte rasten in ihre Wabe ein; geht das nicht (zu nah), kommen Stein und
-		# Holz zurück ins Lager
-		var at: Vector3 = Hex.center(Vector3(float(e[0]), 0, float(e[1])))
-		if fortress.pit_blocker(at) != "":
-			fortress.add_good("stein", Config.firepit_stone_cost)
-			fortress.add_good("holz", 1)
-			continue
-		var pit := Node3D.new()
-		pit.set_script(FirePit)
-		world.add_child(pit)
-		pit.global_position = at
-		pit.built = true
-		pit.fuel = float(e[2])
-		pit._update_visuals()
 	var spots: Array = d.get("food_spots", [])
 	var nodes := get_tree().get_nodes_in_group("resources")
 	if spots.size() <= nodes.size():

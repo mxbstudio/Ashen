@@ -342,8 +342,6 @@ var stone_throw_range := 0.6       # … und reicht so weit wie ein Schuss (Ante
 # Gebäude-Stufen (v0.2): Stufe 2 und 3 kosten so viel Holz
 var upgrade3_stone := 3            # 34. Chat: Stufe 3 (und Wohnwabe ab Stufe 3) kostet zusätzlich so viel Stein
 var house_fine_boards := 6         # Wohnwabe: Bretter für jede Fachwerk-Stufe
-var outpost_climb_range := 4.0      # 21. Chat: m mehr Reichweite oben auf einem kleinen Wachturm draußen
-var tower_lantern_mult := 1.5       # 21. Chat: Weitblick – Laternenkreis des Helden oben auf einem kleinen Wachturm so viel größer
 
 # --- Sammeln ----------------------------------------------------------------
 var gather_seconds := 1.2          # s pro Einheit, solange man neben der Fundstelle steht (v0.1: 0,6)
@@ -368,19 +366,6 @@ var carrier_speed := 2.6           # Träger: Tempo m/s
 var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
 var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
 # Kleiner Wachturm draußen vor der Mauer (Wunsch Max, 4.12.): Baustelle, 1 Turmwache, Fackel oben
-var cost_outpost := 8              # Holz
-var cost_outpost_stone := 4
-var outposts_max := 99             # 16. Chat (Max): keine Begrenzung mehr (vorher 4) – nur Mindestabstand outpost_gap
-var outpost_range := 13.0          # m (vierzehnter Chat: 12 → 13)
-var outpost_sight := 10.0          # m – so weit sieht die Turmwache Gegner auch im Dunkeln (vierzehnter Chat)
-var outpost_damage := 8.0         # vierzehnter Chat: 5 → 8 (Max: „nicht besonders stark“)
-var outpost_interval := 1.6        # s zwischen zwei Schüssen
-var outpost_light := 6.5           # m Lichtkreis der Fackel oben (dreizehnter Chat: 7 → 5, vierzehnter: → 6,5)
-var outpost_torch_fuel := 40.0     # s – so viel Brenndauer kann ein Lichtfresser oben wegsaugen, dann ist sie aus (bis die Turmwache sie wieder anzündet)
-var outpost_relight := 30.0        # s – so lange braucht die Turmwache, bis sie die erloschene Fackel wieder angezündet hat
-var outpost_gap := 8.0             # m Mindestabstand zwischen zwei kleinen Wachtürmen
-var outpost_guards := 3           # 16. Chat (Max): so viele Turmwachen passen auf einen kleinen Wachturm (vorher 1), jede schießt selbst
-var outpost_cover := 0.5           # die Turmwache oben nimmt nur so viel Schaden
 # 22. Chat (Wunsch Max, „C“): Arbeit vor der Mauer – Fischerhütte und Lehmstich am Bach draußen, Erz in den Grauen Klippen,
 # Begleitschutz durch Patrouillen
 var cost_fisherhut := 8            # Holz
@@ -492,42 +477,16 @@ var hp_crow := 6.0
 var crow_speed := 6.0
 var crow_flock := 5                # so viele Krähen in einem Schwarm
 var crow_sturm_chance := 0.3       # in anderen Nächten (ab crow_night) kommt mit dieser Wahrscheinlichkeit ein Schwarm mit
-var crow_light_scare := 0.5        # je Sekunde im Licht einer Fackel/Feuerstelle im Dorf: so wahrscheinlich drehen sie ab
+var crow_light_scare := 0.5        # je Sekunde im Licht eines Feuers im Dorf: so wahrscheinlich drehen sie ab
 var xp_crow := 1
-# Fallen draußen vor der Mauer (gebaut wie kleine Wachtürme; am Morgen richten die Bewohner sie mit Material aus dem Lager wieder her)
 var enemy_power_per_day := 0.06    # Gegner werden jeden Tag stärker: Leben und Schaden +6 % je Tag (Tag 10: ×1,54, Tag 30: ×2,74, Tag 50: ×3,94; vorher 0,08 bei 10 Nächten)
 
-# --- Leuchtfeuer ------------------------------------------------------------
-
-# --- Zonen & Fackelpfähle (v0.2) -------------------------------------------
-var torch_build_cost := 4          # Holz zum Errichten (brennt danach mit voller Ladung)
-var torch_max_wood := 4            # so viele Scheite passen hinein
-var torch_seconds_per_wood := 90.0 # s Brenndauer pro Holz (voll = 4 × 90 s = 6 min)
-var torch_light_radius := 7.0      # m (dreizehnter Chat: 8 → 7) – Lichtkreis der Zone, Kriecher meiden ihn
-var torch_drain_lighteater := 6.0  # (dreizehnter Chat: 5 → 6) s Fackel-Brenndauer, die ein Lichtfresser pro Sekunde frisst (zuerst 8)
-var torch_raid_interval := 60.0    # (dreizehnter Chat: 90 → 60) s – so oft schickt die Dunkelheit einen Lichtfresser zu einer Fackel (zuerst 45)
-var firepit_stone_cost := 5        # Stein für eine Feuerstelle (dazu 1 Holz als erste Füllung)
-var firepit_max_wood := 6          # so viele Scheite passen hinein
-var firepit_seconds_per_wood := 90.0
-var firepit_light_radius := 8.0    # m (dreizehnter Chat: 9 → 8)
+# --- Zonen (v0.2) -----------------------------------------------------------
+var zone_radius := 7.0             # m – Umkreis einer Fundzone draußen (früher Lichtkreis des Fackelpfahls)
 var hex_radius := 1.1547          # m Ecken-Halbmesser der Waben drinnen und draußen: 2 m von Mitte zu Mitte (55. Chat, vorher 6)
-var firepit_spacing := 8.0         # m Mindestabstand zweier Feuerstellen draußen (ein Lichtkreis; 55. Chat statt großer Waben)
-var firepit_max := 12              # höchstens so viele (32. Chat, Max: mehr als 4; Leistung im Browser: je ein Licht)
-var firepit_refill_below := 0.35   # Bewohner bringen Holz, wenn weniger als 35 % drin sind
 var smart_interval := 5.0          # s – so oft schauen freie Bewohner, was das Lager braucht
 var smart_min_need := 0.15         # darunter (Lager fast voll) hilft niemand selbstständig
 var smart_need_per_helper := 0.25  # jeder Helfer senkt den Bedarf etwas -> sie verteilen sich
-# Laterne (elfter Chat, Vorschlag von Claude, Max: „ja, alles“): Fackel ausbauen – die Schmiede macht sie aus Eisen + Brettern
-var lantern_iron := 1
-var lantern_boards := 2
-var lantern_burn_factor := 4.0     # 1 Holzkohle brennt so viel länger als 1 Holz in der Fackel
-var lantern_drain_factor := 0.5    # Lichtfresser saugen an der Laterne nur halb so schnell
-var lantern_radius_factor := 1.2   # leuchtet etwas weiter als die Fackel
-var torch_courier_below := 0.5     # Fackel unter diesem Anteil: ein freier Bewohner bringt von selbst Brennstoff (elfter Chat)
-var tend_below := 0.5              # Bewohner legen nebenbei nach, wenn eine Fackel/Feuerstelle unter 50 % ist
-var tend_cooldown := 15.0          # s Pause, bevor derselbe Bewohner wieder nachlegt
-var firepit_courier_wood := 3      # so viel Holz bringt ein Bewohner auf einmal
-var torch_use_range := 2.6         # m – so nah muss der Hüter ran zum Errichten/Nachlegen
 
 var gate_light_radius := 12.0      # m (dreizehnter Chat: 6 → 9; 30. Chat: 12, Mitte jetzt im Tor statt 3,6 m davor – hell auf beiden Seiten) – Torfeuer: hält Kriecher vom Platz vor dem Tor fern
 
@@ -592,20 +551,9 @@ var cast_bow := 0.6
 var cast_ember := 0.5
 var cast_bell := 1.6
 var cast_modifier := 0.2
-# Kette und Schwung (42. Chat): Angriffe ohne Pause zählen 1 → 2 → 3, Übergänge siehe SkillData.TRANSITIONS
+# Schwung (42. Chat): Angriffe ohne Pause zählen 1 → 2 → 3 (19.12.: Übergänge/Combo-Knopf gestrichen, Max)
 var momentum_damage := 0.15        # +15 % Schaden je Stufe über 1
 var momentum_haste := 0.1          # −10 % Ausholzeit je Stufe über 1
-var momentum_step := 1.5           # m – Nahkampf setzt so weit nach
-var momentum_stop := 1.4           # m – so nah geht er höchstens an den Gegner heran
-var combo_window := 1.5           # s – 18.12. (Max): Übergänge kommen nur noch per Combo-Knopf, so lange leuchtet er
-var combo_cooldown := 6.0          # s – danach geht so lange kein neues Combo-Fenster auf
-var chain_dash := 6.0              # m – Vorstoß (Fernkampf → Nahkampf) bis zum getroffenen Gegner
-var chain_hop_back := 2.0          # m – Absprung (Nahkampf → Fernkampf)
-var chain_bonus := 0.2             # Nachsetzen +20 %; Gesegneter Schuss, Fächer (ohne Geschoss), Doppelsegen +25 %
-var chain_echo := 0.6              # Doppelschuss: 2. Geschoss 60 %; Nachhall: 2. Welle (0,5)
-var chain_pull := 6.0              # m – Sog: so weit werden Gegner herangezogen
-var chain_heal := 3.0              # Lichtklinge: Heilung je Treffer
-var chain_shield := 5.0            # Schildwelle: Schild für 4 s
 var momentum_knockback := 5.0      # 3. Schlag: Rückstoß (stärker wirft Gegner aus der Reichweite)
 var momentum_stagger := 1.0        # s – 3. Schlag: erschüttert
 
@@ -781,7 +729,6 @@ var enemy_damage_day := 1.0        # Gegnerschaden am Tag ×1 (vorher 0,85) …
 var enemy_damage_night := 1.25     # … und nachts ×1,25 (zusätzlich zum Dunkelheits-Bonus)
 var lost_share_day := 0.2          # Anteil Verlorene am Nachschub am Tag …
 var lost_share_night := 0.35       # … und nachts
-var raid_speed_night := 2.0        # Raubzüge auf Fackeln nachts doppelt so oft (33. Chat: am Tag gar keine)
 var madness_day_factor := 0.75     # Wahnsinn draußen im Dunkeln steigt am Tag langsamer …
 var madness_night_factor := 1.5    # … und nachts schneller
 
@@ -1085,9 +1032,7 @@ func _setup_input() -> void:
 	_bind("dash", [KEY_SPACE])
 	_bind("bar_toggle", [KEY_R])      # Leiste umbauen
 	_bind("interact", [KEY_E])        # Bauen / Verbessern / Fackel
-	_bind("interact2", [KEY_F])       # Turm besteigen / Schnellreise
 	_bind("auto_attack", [KEY_V])     # Leiste: Normal → Dauer → Aus (17. Chat)
-	_bind("combo", [KEY_X])           # Combo auslösen (18.12., Max)
 	_bind("ultimate", [KEY_U])        # Ultimate „Morgengrauen“ (20. Chat)
 	_bind("gather", [KEY_C])          # Sammeln an/aus (17. Chat: nicht mehr automatisch)
 	_bind("porters", [KEY_G])         # Träger: 0 → 1 → 2 → 3 → 0 (18.12.)

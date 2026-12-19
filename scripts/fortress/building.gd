@@ -42,7 +42,6 @@ var _site: Node3D                  # Gerüst und Bretterstapel der Baustelle
 var _bar: Node3D                   # Fortschrittsbalken
 const OUTPUT_MAX := 8.0            # mehr passt nicht neben das Gebäude – dann wird nicht weiter hergestellt
 var _timer := 0.0
-var _guard_timers := {}               # kleiner Wachturm: Turmwache -> Zeit bis zum nächsten Schuss (16. Chat)
 var _label: Label3D               # Name (weiß) – darunter _sub mit den Einzelheiten (kleiner, gedämpft)
 var _sub: Label3D
 var _house: Node3D
@@ -83,7 +82,7 @@ const NAMES := {"farm": "Farm", "house": "Houses",
 		"gatework": "Gate Reinforcement",
 		"orchard": "Orchard", "festground": "Feast Ground",
 		"herbgarden": "Herb Garden", "ashcatcher": "Ashcatcher",
-		"cemetery": "Graveyard", "guardhouse": "Guardhouse", "school": "Training Yard", "infirmary": "Infirmary", "outpost": "Small Watchtower",
+		"cemetery": "Graveyard", "guardhouse": "Guardhouse", "school": "Training Yard", "infirmary": "Infirmary",
 		"fisherhut": "Fisher's Hut", "altar": "Wooden Altar"}
 
 
@@ -95,9 +94,9 @@ static func is_outwork(k: String) -> bool:
 	return OUTWORK.has(k)
 
 
-## Steht draußen vor der Mauer (kleiner Wachturm, Fischerhütte, Erzgrube)?
+## Steht draußen vor der Mauer (Fischerhütte)?
 static func is_outside_kind(k: String) -> bool:
-	return k == "outpost" or OUTWORK.has(k)
+	return OUTWORK.has(k)
 var _rest_why := ""                # Werkstätten (Etappe 8): warum sie gerade ruhen
 var lacking: Array[String] = []    # 18.12.: Engpass – diese Zutaten fehlen (Symbol über dem Dach, _show_wares)
 
@@ -148,10 +147,6 @@ func my_recipe() -> Dictionary:
 		var wg: String = fort.watch_next(kind)
 		if wg != "" and not _lacks_own_output(fort, GearData.WATCH[wg]["in"]):
 			return {"in": GearData.WATCH[wg]["in"], "out": wg, "n": 1, "secs": recipe(kind)["secs"] * Config.gear_craft_factor}
-	if kind == "smithy" and fort and fort.has_method("lanterns_wanted") and fort.lanterns_wanted() > 0:
-		# elfter Chat: bestellte Laternen für die Fackeln
-		return {"in": {"eisen": Config.lantern_iron, "bretter": Config.lantern_boards}, "out": "laterne", "n": 1,
-				"secs": Config.smithy_seconds}
 	if kind == "smithy" and fort and fort.has_method("spears_wanted") and fort.spears_wanted() > 0:
 		# Etappe 10: Speere für die Wachen, solange genug Werkzeug im Lager liegt
 		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
@@ -220,9 +215,6 @@ func forge_job(fort: Node) -> Dictionary:
 	var wg: String = fort.watch_next("smithy")
 	if wg != "":
 		return {"in": GearData.WATCH[wg]["in"], "out": wg, "n": 1, "secs": gsecs}
-	if fort.lanterns_wanted() > 0:
-		return {"in": {"eisen": Config.lantern_iron, "bretter": Config.lantern_boards}, "out": "laterne", "n": 1,
-				"secs": Config.smithy_seconds}
 	if fort.spears_wanted() > 0:
 		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
 	var target: float = target_of("werkzeug", fort)
@@ -313,7 +305,7 @@ func skill_cat() -> String:
 static func kind_outputs(k: String) -> Array:
 	var r := recipe(k)
 	if not r.is_empty():
-		return ["ruestung", "speere", "laterne", "wachhelm", "schild", r["out"]] if k == "smithy" else [r["out"]]
+		return ["ruestung", "speere", "wachhelm", "schild", r["out"]] if k == "smithy" else [r["out"]]
 	return {"woodcutter": ["holz"], "gatherer": ["pilze"],
 			"farm": ["getreide"], "kitchen": ["brei"], "fisherhut": ["fisch"],
 			"cattle": ["milch", "fleisch", "haeute"], "pigsty": ["fleisch", "haeute"], "henhouse": ["eier"],
@@ -340,13 +332,12 @@ const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gathere
 		"school": "wachstube",   # bis Max ein eigenes Bild malt
 		"bakery": "baeckerei", "infirmary": "heilerstube", "herbgarden": "kraeutergarten", "workshop": "werkstatt",
 		"sawmill": "zimmerei", "smelter": "rennofen", "mine": "eisenmine", "charcoal": "koehlerei",
-		"tannery": "gerberei", "orchard": "obstgarten", "festground": "festplatz", "outpost": "wachturm",
+		"tannery": "gerberei", "orchard": "obstgarten", "festground": "festplatz",
 		"sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
 		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "stall": "rinderstall", "altar": "altar"}
 ## Bildbreite (m) und -mitte wie MODELS in modelle_3d.gd (sonst 8 m, Mitte (0,3; 2,4; 0,3)); Stufen 2–3 sind 2 m breiter.
 var look: Node3D   # das Modell (Leuchtstellen an/aus: day_night.gd)
-const LOOK_SIZE := {"outpost": [8.0, Vector3(0.2, 3.0, 0.2)],
-		"house": [5.0, Vector3(0, 1.2, 0)], "altar": [5.0, Vector3(0, 1.2, 0)]}   # Altar: alle Stufen 5 m
+const LOOK_SIZE := {"house": [5.0, Vector3(0, 1.2, 0)], "altar": [5.0, Vector3(0, 1.2, 0)]}   # Altar: alle Stufen 5 m
 
 
 func _look_model() -> void:
@@ -356,7 +347,6 @@ func _look_model() -> void:
 				and c.find_children("*", "Light3D", true, false).is_empty():
 			c.free()
 	_sails = null
-	_outpost_flame = null
 	var l := 1 if kind == "house" else clampi(level, 1, MAX_LEVEL)   # Wohnwabe: Stufen = mehr Häuser, Brunnen bleibt
 	var file: String = LOOK_3D[kind] + ("_%d" % l if l > 1 else "")
 	if is_stall() and l == 1:
@@ -490,7 +480,6 @@ func cost() -> int:
 static func base_cost(kind: String) -> int:
 	match kind:
 		"storehouse": return Config.cost_storehouse
-		"outpost": return Config.cost_outpost
 		"fisherhut": return Config.cost_fisherhut
 		"workshop": return Config.cost_workshop
 		"kitchen": return Config.cost_kitchen
@@ -524,7 +513,6 @@ static func base_cost(kind: String) -> int:
 static func kind_cost(k: String) -> Dictionary:
 	var d := {"holz": base_cost(k)}
 	match k:
-		"outpost": d["stein"] = Config.cost_outpost_stone
 		"fisherhut": d["stein"] = Config.cost_fisherhut_stone
 		"stall", "cattle", "pigsty", "henhouse", "sheepfold": d["stein"] = Config.cost_stall_stone
 		"bakery": d["stein"] = Config.cost_bakery_stone
@@ -832,8 +820,6 @@ func capacity(at_level := -1) -> int:
 		return Config.patrol_per_level * l
 	if kind == "infirmary":
 		return Config.healer_places * l
-	if kind == "outpost":
-		return Config.outpost_guards
 	if kind == "fisherhut":
 		return Config.fisherhut_places
 	return 1 if kind == "cemetery" else l
@@ -880,7 +866,7 @@ func description(l := 1) -> String:
 				int(Config.altar_madness[clampi(l, 1, 3) - 1]), int(Config.pray_seconds), int(Config.relic_madness),
 				"" if l < 2 else ". Mood +%d for everyone, grief fades twice as fast, residents come to pray" % int(Config.church_mood + 2.0 * (l - 2))]
 		"school": return "Buy new range shapes for your attacks (%d shapes) and raise shapes to level II/III" % \
-				SkillData.FORMS.values().filter(func(v): return v[2] <= l).size()
+				SkillData.FORMS.values().filter(func(v): return v[1] <= l).size()
 		"mine": return "%s, 1 iron ore each every %d s (from the rock below the wall)" % [_places(l), int(Config.mine_seconds)]
 		"house": return "%d houses in a ring around a well, %d residents each%s" % [house_count(l), Config.hut_places,
 				" – timber-framed: nicer living (mood +%d)" % int(Config.timber_mood) if l >= Config.house_fine_level else ""]
@@ -905,8 +891,6 @@ func description(l := 1) -> String:
 			if l >= 2:
 				return "Smithy: " + bows + " – plus tools (1 iron + %d charcoal), spears, lanterns, gear for hero and guards, runewords" % Config.smithy_coal
 			return bows
-		"outpost": return "%d tower guards: each shoots" % Config.outpost_guards + " from above during work hours (damage %d · %d m), the torch on top keeps enemies away (Lighteaters can put it out)" % [
-				roundi(Config.outpost_damage), roundi(Config.outpost_range)]
 	return ""
 
 
@@ -1100,7 +1084,7 @@ func _update_label() -> void:
 		for g in my_recipe()["in"]:
 			have.append("%s %d" % ["Flour" if g == "mehl" else Goods.name_of(g), int(input.get(g, 0.0))])
 		t += "\nhere: " + " · ".join(have)
-	_set_label(t, 4.6 if kind == "outpost" else 3.2)
+	_set_label(t, 3.2)
 
 
 ## 30. Chat (Max): Maus über dem Gebäude (nur PC, fortress._hover_step) – dann Name und Einzelheiten zeigen.
@@ -1313,7 +1297,6 @@ func _build_house() -> void:
 		_house.queue_free()
 	_crops.clear()
 	_sails = null
-	_outpost_flame = null
 	_house = Node3D.new()
 	add_child(_house)
 	_build_main()
@@ -1325,7 +1308,7 @@ func _build_house() -> void:
 	if LOOK_3D.has(kind):
 		_look_model()
 	_build_seats()
-	MeshMerge.merge(_house, _crops + ([_outpost_flame] if _outpost_flame else []))
+	MeshMerge.merge(_house, _crops)
 
 
 func _build_main() -> void:
@@ -1336,30 +1319,7 @@ func _build_main() -> void:
 	if is_stall():
 		_build_stall(wall, roof)
 		return
-	if kind == "outpost":
-		# Kleiner Wachturm: vier Pfosten, Plattform mit Brüstung, Fackel oben
-		for sx in [-1, 1]:
-			for sz in [-1, 1]:
-				_add_box(Vector3(0.2, 3.0, 0.2), Vector3(sx * 0.7, 1.5, sz * 0.7), wall)
-		_add_box(Vector3(1.8, 0.15, 1.8), Vector3(0, 2.9, 0), roof)
-		for side in [Vector3(0, 3.2, 0.85), Vector3(0, 3.2, -0.85)]:
-			_add_box(Vector3(1.8, 0.45, 0.08), side, wall)
-		for side in [Vector3(0.85, 3.2, 0), Vector3(-0.85, 3.2, 0)]:
-			_add_box(Vector3(0.08, 0.45, 1.8), side, wall)
-		_add_box(Vector3(0.6, 0.7, 0.08), Vector3(0, 1.0, 0.75), roof)   # Leiter
-		var flame := StandardMaterial3D.new()
-		flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		flame.albedo_color = Color(1.0, 0.7, 0.25)
-		_add_box(Vector3(0.08, 0.7, 0.08), Vector3(0.8, 3.6, 0.8), wall)
-		_outpost_flame = _add_box(Vector3(0.22, 0.3, 0.22), Vector3(0.8, 4.05, 0.8), flame)
-		var lt := OmniLight3D.new()
-		_outpost_lamp = lt
-		lt.light_color = Color(1.0, 0.7, 0.4)
-		lt.omni_range = Config.outpost_light
-		lt.light_energy = 1.6
-		lt.position = Vector3(0.8, 4.2, 0.8)
-		_house.add_child(lt)
-	elif kind == "fisherhut":
+	if kind == "fisherhut":
 		_build_fisherhut(wall, roof)
 	elif kind == "farm":
 		_build_farm(wall, roof)
@@ -1853,21 +1813,6 @@ func burial_text() -> String:
 	if kind != "cemetery" or workers.is_empty() or fort.burials.is_empty():
 		return ""
 	return "burying %s (%d %%)" % [fort.burials[0], int(100.0 * burial_t / maxf(Config.burial_seconds, 1.0))]
-
-
-## Kleiner Wachturm: Standplatz auf der Plattform (für den Helden, 21. Chat).
-func top_position() -> Vector3:
-	return global_position + Vector3(-0.2, 3.0, -0.2)
-
-
-## Kann der Held hinauf? (kleiner Wachturm draußen seit dem 21. Chat)
-func climbable() -> bool:
-	return built and kind == "outpost"
-
-
-## Kleiner Wachturm: so viel weiter reicht der Held, wenn er oben steht.
-func climb_range_bonus() -> float:
-	return Config.outpost_climb_range
 
 
 ## Stelle, an der Bewohner arbeiten und der Hüter verbessern kann (vor dem Gebäude, Richtung Feuer).
@@ -2860,66 +2805,15 @@ func _make_mill() -> void:
 func _process(delta: float) -> void:
 	if _sails:
 		_sails.rotation.z -= delta * (0.9 if not workers.is_empty() and not resting else 0.25)   # Mühle: dreht sich
-		return
-	if kind == "outpost":
-		_outpost_step(delta)
-
-
-# --- Kleiner Wachturm draußen (Wunsch Max, 4.12.) ---
-var _lit := false
-# Dreizehnter Chat: Die Fackel oben kann ein Lichtfresser aussaugen – dann bleibt sie aus, bis die Turmwache
-# wieder oben steht und sie anzündet (nach outpost_relight s; nachts also erst am Morgen).
-var _torch_glow := 0.0
-var _torch_warn_cd := 0.0
-var _torch_relight := 0.0
-var _outpost_flame: Node3D
-var _outpost_lamp: OmniLight3D
-
-
-## Lichtkreis der Fackel oben (für Lights: Gegner meiden ihn, Gegner darin sind schwächer).
-func get_light_radius() -> float:
-	return Config.outpost_light if is_burning() else 0.0
-
-
-## Brennt die Fackel oben? (für die Raubzüge der Lichtfresser, enemy_spawner.gd)
-func is_burning() -> bool:
-	return kind == "outpost" and built and _torch_glow > 0.0
-
-
-## Lichtfresser saugt an der Fackel oben.
-func drain(seconds: float) -> void:
-	if not is_burning():
-		return
-	_torch_glow -= seconds
-	if _torch_glow <= 0.0:
-		_torch_glow = 0.0
-		_show_outpost_torch()
-		get_tree().call_group("hud", "toast", "The torch on the small watchtower has gone out")
-	elif _torch_warn_cd <= 0.0:
-		_torch_warn_cd = 12.0
-		get_tree().call_group("hud", "toast", "A Lighteater is devouring the small watchtower's torch!")
-
-
-func _show_outpost_torch() -> void:
-	if _outpost_flame:
-		_outpost_flame.visible = is_burning()
-	if _outpost_lamp:
-		_outpost_lamp.visible = is_burning()
-
-
-func can_refill_at(_pos: Vector3) -> bool:
-	return false   # zählt als feste Lichtquelle, füllt aber die Laterne nicht
 
 
 func _exit_tree() -> void:
-	if _lit:
-		Lights.unregister(self)
 	Lights.unregister_occluder(self)
 
 
 ## Schatten (16. Chat): fertige, geschlossene Gebäude werfen einen Schatten (als Kreis angenähert, kürzere Seite × k).
-## Felder, Gärten, Gehege, Teich, Festplatz, Friedhof und der offene kleine Wachturm nicht.
-const NO_SHADOW := ["stall", "orchard", "herbgarden", "festground", "cemetery", "outpost"]
+## Felder, Gärten, Gehege, Teich, Festplatz, Friedhof nicht.
+const NO_SHADOW := ["stall", "orchard", "herbgarden", "festground", "cemetery"]
 func shadow_radius() -> float:
 	if not built or is_stall() or NO_SHADOW.has(kind):
 		return 0.0
@@ -2928,81 +2822,6 @@ func shadow_radius() -> float:
 
 
 ## Steht die Turmwache oben? Dann schießt der Turm auf den nächsten Gegner in Reichweite.
-func _outpost_step(delta: float) -> void:
-	if not built:
-		return
-	_torch_warn_cd -= delta
-	if not _lit:
-		_lit = true
-		_torch_glow = Config.outpost_torch_fuel
-		Lights.register(self)
-		add_to_group("outpost_torches")
-	var guards: Array[Node3D] = []
-	for r in workers:
-		if is_instance_valid(r) and r.is_on_watch():
-			guards.append(r)
-	if guards.is_empty():
-		return
-	if _torch_glow <= 0.0:
-		_torch_relight += delta * guards.size()   # die Turmwachen zünden sie nach einer Weile wieder an (zu mehreren schneller)
-		if _torch_relight >= Config.outpost_relight:
-			_torch_relight = 0.0
-			_torch_glow = Config.outpost_torch_fuel
-			_show_outpost_torch()
-			Sfx.play_at("ignite", global_position, -4.0, 0.0)
-	# 16. Chat (Max): bis zu drei Turmwachen, jede mit eigenem Takt
-	for w in guards:
-		var t: float = _guard_timers.get(w, 0.0) - delta
-		_guard_timers[w] = t
-		if t > 0.0:
-			continue
-		var best := _outpost_target()
-		if best == null:
-			_guard_timers[w] = 0.3
-			continue
-		_guard_timers[w] = Config.outpost_interval * w.attack_interval_factor()
-		var dmg: float = Config.outpost_damage * w.combat_factor() * (1.5 if w.has_trait("schuetze") else 1.0)
-		get_parent().shoot(self, w.global_position + Vector3(0, 0.65, 0), best, dmg)
-		w.train("kampf", Config.combat_xp_per_shot)
-		Sfx.play_at("shoot", global_position, -10.0)
-	for k in _guard_timers.keys():
-		if not guards.has(k):
-			_guard_timers.erase(k)
-
-
-## Sieht der Turm den Gegner? Im Licht oder am Tag nah genug; die Turmwache draußen sieht auch im Dunkeln weiter.
-func _spots(e: Node3D, outpost: bool) -> bool:
-	if Lights.can_see(e.global_position, global_position):
-		return true
-	return outpost and global_position.distance_to(e.global_position) <= Config.outpost_sight
-
-
-## Nächster Gegner in Reichweite, den die Turmwache sieht und der etwas vorhat – oder null.
-func _outpost_target() -> Node3D:
-	var best: Node3D = null
-	var best_d: float = get_parent().shot_range(Config.outpost_range)   # ohne Pfeile: Steine, kürzer
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if not e.is_alive() or not _spots(e, true) or not e.threatens(global_position):
-			continue   # nur, was man sieht (Dunkelheit) und was etwas vorhat (kein Lauern am Lichtrand)
-		var d := global_position.distance_to(e.global_position)
-		if d < best_d:
-			best_d = d
-			best = e
-	return best
-
-
-## Stelle oben auf der Plattform für diese Turmwache (bis zu drei nebeneinander).
-func watch_top(r: Node3D) -> Vector3:
-	var spots := [Vector3(0, 2.95, 0.35), Vector3(-0.5, 2.95, -0.3), Vector3(0.5, 2.95, -0.3)]
-	var i := maxi(workers.find(r), 0)
-	return spots[i % spots.size()]
-
-
-## Wo steigt die Turmwache hinauf? (vor der Leiter)
-func watch_spot() -> Vector3:
-	return global_position + Vector3(0, 0, 1.3)
-
-
 ## Wird vom Pfeil aufgerufen (wie beim Hüter).
 func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 	if is_instance_valid(target) and target.is_alive():

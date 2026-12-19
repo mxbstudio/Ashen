@@ -25,21 +25,13 @@ static func node_in_zone(tree: SceneTree, zone_id: String, r: Node3D) -> bool:
 	return r.zone_id == zone_id
 
 
-## Zone hell = ihr Fackelpfahl brennt .
+## Zone sicher zum Arbeiten: der Hain und die Hütten im Lager (Fackelpfähle draußen gestrichen, 19.12.).
 static func is_lit(tree: SceneTree, zone_id: String) -> bool:
 	if zone_id == "hain":
 		return true   # der Hain hinter dem Lager ist sicher
 	if zone_id.begins_with("b:"):
 		return hut_of(tree, zone_id) != null   # Holzfäller-/Sammlerhütte im Lager
-	var t := torch_of(tree, zone_id)
-	return t != null and t.is_burning()
-
-
-static func torch_of(tree: SceneTree, zone_id: String) -> Node3D:
-	for t in tree.get_nodes_in_group("torches"):
-		if t.zone_id == zone_id:
-			return t
-	return null
+	return false
 
 
 ## Mittelpunkt der Zone (Fackelplatz).
@@ -49,8 +41,10 @@ static func center(tree: SceneTree, zone_id: String) -> Vector3:
 	if zone_id.begins_with("b:"):
 		var h := hut_of(tree, zone_id)
 		return h.global_position if h else Vector3.ZERO
-	var t := torch_of(tree, zone_id)
-	return t.global_position if t else Vector3.ZERO
+	for z in ZoneDefs.ZONES:
+		if z["id"] == zone_id:
+			return z["center"]
+	return Vector3.ZERO
 
 
 static func zone_name(zone_id: String) -> String:
@@ -68,20 +62,7 @@ static func recalled(tree: SceneTree) -> bool:
 	return s != null and (s.active or s.omen_active())
 
 
-## Kurzer Text, wie viel Brennzeit die Zone noch hat (für das Einteilen-Menü).
-static func status_text(tree: SceneTree, zone_id: String) -> String:
-	if zone_id == "hain":
-		return "safe behind the wall"
-	var t := torch_of(tree, zone_id)
-	if t == null or not t.built:
-		return "dark – raise a torch post"
-	if not t.is_burning():
-		return "dark – torch gone out"
-	var s := int(t.fuel)
-	return "lit (torch %d:%02d)" % [s / 60, s % 60]
-
-
-## Nächster Baum mit Holz, der zu dieser Zone gehört (-1 = keiner): in den Zonen draußen im Lichtkreis der Fackel,
+## Nächster Baum mit Holz, der zu dieser Zone gehört (-1 = keiner): in den Zonen draußen im Umkreis der Mitte,
 ## im Hain überall südlich von ZoneDefs.GROVE_MIN_Z.
 static func nearest_tree(tree: SceneTree, zone_id: String, slack := 0.0) -> int:
 	var forest := tree.get_first_node_in_group("forest")
@@ -91,7 +72,7 @@ static func nearest_tree(tree: SceneTree, zone_id: String, slack := 0.0) -> int:
 		return forest.nearest(ZoneDefs.GROVE["center"], 32.0 + slack, ZoneDefs.GROVE_MIN_Z)
 	if zone_id.begins_with("b:"):
 		return forest.nearest(center(tree, zone_id), Config.hut_radius + slack, CAMP_MIN_Z)
-	return forest.nearest(center(tree, zone_id), Config.torch_light_radius - 1.5 + slack)
+	return forest.nearest(center(tree, zone_id), Config.zone_radius - 1.5 + slack)
 
 
 ## Gehört dieser Baum (noch) zur Zone?
@@ -104,4 +85,4 @@ static func tree_in_zone(tree: SceneTree, zone_id: String, i: int) -> bool:
 		return p.z >= ZoneDefs.GROVE_MIN_Z
 	if zone_id.begins_with("b:"):
 		return p.z >= CAMP_MIN_Z and p.distance_to(center(tree, zone_id)) <= Config.hut_radius + 0.5
-	return p.distance_to(center(tree, zone_id)) <= Config.torch_light_radius - 1.0
+	return p.distance_to(center(tree, zone_id)) <= Config.zone_radius - 1.0

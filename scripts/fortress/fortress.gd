@@ -59,7 +59,6 @@ var bows: int:                     # Bögen im Lager (nicht verteilt)
 	get: return int(stock.get("boegen", 0))
 	set(v): stock["boegen"] = v
 var armed_target := 0              # (alt, v0.2: im Menü eingestellt) – Bögen werden jetzt automatisch verteilt
-var _courier_t := 0.0
 var _smart_t := 0.0
 var residents: Array[Node3D] = []
 var buildings: Array[Node3D] = []
@@ -548,10 +547,6 @@ func advance(dt: float) -> void:
 		if is_instance_valid(r) and r.state == ResidentScript.State.PATROL and r.is_exposed():
 			patrol_points.append(r.global_position)
 	# Feuerstellen: Bewohner bringen Holz, wenn eine bald leer ist
-	_courier_t += dt
-	if _courier_t >= 1.0:
-		_courier_t = 0.0
-		_send_couriers()
 	# Tragen: Waren zwischen Gebäuden und Lagerplatz bewegen
 	_transport_t += dt
 	if _transport_t >= 1.0:
@@ -1105,76 +1100,6 @@ func _hand_out_bows() -> Array:
 	return got
 
 
-## Feuerstellen, die bald ausgehen: ein Bewohner aus der Festung bringt Holz.
-func _send_couriers() -> void:
-	if Zones.recalled(get_tree()):
-		return
-	_torch_couriers()
-	for pit in get_tree().get_nodes_in_group("fire_pits"):
-		if not pit.needs_wood() or (pit.courier and is_instance_valid(pit.courier)):
-			continue
-		var n := mini(Config.firepit_courier_wood, pit.wood_space())
-		if n <= 0 or spendable("wood") < n:
-			continue
-		# nur freie Bewohner (ohne Gebäude und ohne Zone) springen ein
-		var best: Node3D = null
-		for r in residents:
-			if r.state == 0 and r.is_free() and r.hp >= r.max_hp() * 0.6:
-				best = r
-				break
-		if best == null:
-			return
-		wood -= n
-		best.start_delivery(pit, n)
-
-
-## Fackeln (elfter Chat, Max: „gehen immer wieder aus“): Bisher legten nur Bewohner nach, die zufällig in der Zone
-## arbeiteten. Jetzt bringt ein freier Bewohner von selbst Brennstoff, wenn eine Fackel unter Config.torch_courier_below ist
-## (Holz – die Laterne Holzkohle), und er bringt eine fertige Laterne aus dem Lager zur bestellten Fackel.
-func _torch_couriers() -> void:
-	for t in get_tree().get_nodes_in_group("torches"):
-		if not t.built or (t.courier and is_instance_valid(t.courier)) or (t.tender and is_instance_valid(t.tender)):
-			continue
-		var good := ""
-		var n := 0
-		if t.lantern_wanted and not t.lantern and amount("laterne") >= 1.0:
-			good = "laterne"
-			n = 1
-		elif t.needs_wood():
-			good = t.fuel_good()
-			n = mini(Config.firepit_courier_wood, t.wood_space())
-			n = mini(n, spendable("wood") if good == "holz" else int(amount(good)))
-		if n <= 0:
-			continue
-		var best := _courier_candidate()
-		if best == null:
-			return
-		add_good(good, -float(n))
-		best.start_delivery(t, n, good)
-
-
-## Wer kann Brennstoff bringen? Freie Bewohner – sonst einer, dessen Gebäude gerade ruht.
-func _courier_candidate() -> Node3D:
-	var alt: Node3D = null
-	for r in residents:
-		if r.state != 0 or r.is_child() or r.hp < r.max_hp() * 0.6 or r.refuses():
-			continue
-		if r.is_free():
-			return r
-		if alt == null and r.job and is_instance_valid(r.job) and r.job.resting and not r.has_zone_job():
-			alt = r
-	return alt
-
-
-## Laternen, die die Schmiede noch machen soll: bestellt, nicht fertig, nicht im Lager und nicht unterwegs.
-func lanterns_wanted() -> int:
-	var n := 0
-	for t in get_tree().get_nodes_in_group("torches"):
-		if t.lantern_wanted and not t.lantern and not (t.courier and is_instance_valid(t.courier) and t.courier._delivery_good == "laterne"):
-			n += 1
-	return maxi(n - int(amount("laterne")), 0)
-
-
 ## Wie viele Bewohner sind gerade draußen vor der Mauer?
 func residents_outside() -> int:
 	var n := 0
@@ -1418,7 +1343,7 @@ static func district_of(kind: String) -> Array:
 ## Zutaten (Holzkohle, Häute) sind als ihr Gebäude mit eingetragen. Einmal frei, bleibt es frei.
 const UNLOCKS := {
 	"kitchen": [], "woodcutter": [], "gatherer": [], "house": [], "storehouse": [],
-	"farm": [], "cemetery": [], "altar": [], "outpost": [], "fisherhut": [], "quarry": [],   # 39. Chat (Max): Steinbruch von Anfang an
+	"farm": [], "cemetery": [], "altar": [], "fisherhut": [], "quarry": [],   # 39. Chat (Max): Steinbruch von Anfang an
 	"sawmill": [["woodcutter"]], "herbgarden": [["gatherer"]], "ashcatcher": [["woodcutter"]],
 	"stall": [["farm"]], "bakery": [["farm"]], "brewery": [["farm"]],   # 29. Chat: Farm statt Getreidefeld + Scheune
 	"charcoal": [["woodcutter"]],
@@ -1432,7 +1357,7 @@ const UNLOCKS := {
 const BUILD_GROUPS := [["Basic Supply", ["kitchen", "woodcutter", "gatherer", "storehouse", "cemetery", "altar", "fisherhut", "quarry"]],
 		["Housing", ["house"]],
 		["Fields and Livestock", ["farm", "stall"]],
-		["Defense", ["outpost", "guardhouse", "school", "infirmary"]],
+		["Defense", ["guardhouse", "school", "infirmary"]],
 		["Food and Drink", ["bakery", "brewery", "herbgarden"]],
 		["Ash", ["ashcatcher"]],
 		["Tools and Building", ["workshop", "sawmill", "charcoal", "mine", "smelter"]],
@@ -1441,7 +1366,7 @@ const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse"
 		"stall", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "workshop",
 		"quarry", "tannery", "orchard", "festground", "herbgarden", "cemetery", "guardhouse",
-		"school", "infirmary", "outpost", "fisherhut", "ashcatcher", "altar"]
+		"school", "infirmary", "fisherhut", "ashcatcher", "altar"]
 
 
 ## Alle gesperrten Flächen: Natur, Häuser der Wohnwaben, Gebäude und Baustellen (Haupthaus).
@@ -1529,8 +1454,6 @@ func _update_solid() -> void:
 		if not b.built or b.kind == "festground":
 			continue   # darüber kann man laufen
 		var fp: Vector2 = b.footprint() / 2.0
-		if b.kind == "outpost":
-			fp = Vector2(1.0, 1.0)
 		var p: Vector3 = b.position
 		_solid.append([p.x - fp.x - m, p.z - fp.y - m, p.x + fp.x + m, p.z + fp.y + m])
 	for h in huts:
@@ -1569,7 +1492,7 @@ func avoid(from: Vector3, target: Vector3, step: Vector3) -> Vector3:
 	return step
 
 
-## Baugebiet für diese Gebäudeart: der kleine Wachturm steht draußen vor der Mauer, alles andere im Lager.
+## Baugebiet für diese Gebäudeart: die Fischerhütte steht draußen vor der Mauer, alles andere im Lager.
 const OUTPOST_MIN := Vector2(-45, -110)   # 21. Chat: größere Karte (vorher (-28, -70) … (28, -17))
 const OUTPOST_MAX := Vector2(45, -17)
 
@@ -1580,41 +1503,6 @@ func area_min(kind: String) -> Vector2:
 
 func area_max(kind: String) -> Vector2:
 	return OUTPOST_MAX if BuildingScript.is_outside_kind(kind) else BUILD_MAX
-
-
-## Kleine Wachtürme (Baustellen mitgezählt).
-func outposts() -> int:
-	return buildings.filter(func(b): return b.kind == "outpost").size()
-
-
-## Kleiner Wachturm (Wunsch Max, 4.12.): nur draußen, nicht vor dem Tor, nicht auf Bäumen/Felsen, mit Abstand.
-func _outpost_blocker(p: Vector3) -> String:
-	if not kind_unlocked("outpost"):
-		return kind_needs_text("outpost")
-	if p.x < OUTPOST_MIN.x or p.x > OUTPOST_MAX.x or p.z < OUTPOST_MIN.y or p.z > OUTPOST_MAX.y:
-		return "only outside the wall (not too far away)"
-	if absf(p.x) < 5.0 and p.z > -27.0:
-		return "the path in front of the gate must stay clear"
-	if Vector2(p.x, p.z).distance_to(Vector2(WorldScript.MID_POS.x, WorldScript.MID_POS.z)) < 6.0:
-		return "too close to the torch square"
-	var n := 0
-	for b in buildings:
-		if b.kind != "outpost":
-			continue
-		n += 1
-		if Vector2(b.position.x - p.x, b.position.z - p.z).length() < Config.outpost_gap:
-			return "too close to the next small watchtower"
-	if n >= Config.outposts_max:
-		return "there are already %d small watchtowers" % Config.outposts_max
-	var q := PhysicsShapeQueryParameters3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(2.4, 2.0, 2.4)
-	q.shape = box
-	q.transform = Transform3D(Basis(), p + Vector3(0, 1.0, 0))
-	q.collision_mask = 1
-	if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
-		return "a tree or rock is here"
-	return ""
 
 
 ## 22. Chat: Fischerhütte – draußen, direkt am Bach (der Bach kommt vom Ostrand, ZoneDefs.STREAM_OUT).
@@ -1650,8 +1538,6 @@ func place_blocker(p: Vector3, kind := "") -> String:
 	var miss := missing_text(BuildingScript.kind_cost(kind), true) if kind != "" else ""
 	if miss != "":
 		return miss
-	if kind == "outpost":
-		return _outpost_blocker(p)
 	if BuildingScript.is_outwork(kind):
 		return _outwork_blocker(p, kind)
 	if not Hex.is_inside(p) or p.z < Hex.WALL_IN:
@@ -1706,22 +1592,6 @@ func _drop_building(b: Node3D) -> void:
 		paths.hex_dirty = true
 	_used_dirty = true
 	b.queue_free()
-
-
-# --- Feuerstellen draußen (32. Chat; 55. Chat: Palisaden gestrichen, kleine Waben auch draußen) ---------------
-## Darf in die Wabe mit der Mitte c eine Feuerstelle? "" = ja, sonst der Grund. Nur draußen vor der Mauer.
-func pit_blocker(c: Vector3) -> String:
-	if c.z > Hex.WALL_OUT - 2.5:
-		return "too close to the wall"
-	if c.x < OUTPOST_MIN.x or c.x > OUTPOST_MAX.x or c.z < OUTPOST_MIN.y:
-		return "too far out"
-	for pit in get_tree().get_nodes_in_group("fire_pits"):
-		if Vector2(pit.global_position.x - c.x, pit.global_position.z - c.z).length() < Config.firepit_spacing:
-			return "too close to the next fire pit"
-	for t in get_tree().get_nodes_in_group("torches"):
-		if Vector2(t.global_position.x - c.x, t.global_position.z - c.z).length() < 4.0:
-			return "too close to a torch post"
-	return ""
 
 
 func sites() -> Array:
@@ -2190,7 +2060,7 @@ func _assign_jobs() -> void:
 	for kind in ["kitchen", "bakery", "farm", "cattle", "henhouse", "pigsty", "woodcutter",
 			"gatherer", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"sheepfold", "quarry", "tannery",
-			"orchard", "herbgarden", "workshop", "guardhouse", "infirmary", "outpost",
+			"orchard", "herbgarden", "workshop", "guardhouse", "infirmary",
 			"cemetery", "fisherhut", "ashcatcher"]:
 		for b in buildings:
 			if b.kind != kind:
@@ -2214,7 +2084,7 @@ func _assign_jobs() -> void:
 
 ## Vorrang: ein Arbeiter aus einem Gebäude ohne Vorrang (das unwichtigste zuerst, Küche und Backhaus zuletzt).
 func _spare_worker() -> Node3D:
-	var order := ["ashcatcher", "fisherhut", "cemetery", "outpost", "infirmary", "workshop", "herbgarden", "orchard",
+	var order := ["ashcatcher", "fisherhut", "cemetery", "infirmary", "workshop", "herbgarden", "orchard",
 			"tannery", "quarry", "sheepfold", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "gatherer",
 			"woodcutter", "pigsty", "henhouse", "cattle", "farm", "bakery", "kitchen"]
 	for kind in order:

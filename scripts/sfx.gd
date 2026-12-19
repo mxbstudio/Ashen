@@ -20,7 +20,7 @@ const SOUNDS := [
 	["omen", "Rumble", "Omens, madness, boss call, skill “Rift”", 1, -4.0],
 	["hit", "Hit", "A blow strikes an enemy", 1, -12.0],
 	["swing", "Swing", "Hero's sword/sickle strike", 1, -12.0],
-	["shoot", "Shot", "Arrow from hero, tower and residents", 1, -14.0],
+	["shoot", "Shot", "Arrow from hero and residents", 1, -14.0],
 	["hurt", "Pain", "Hero is hit", 1, -7.0],
 	["slam", "Impact", "heavy blow (boss, Lost, skill)", 1, -6.0],
 	["gate", "Wood knock", "Gate, enemies at the gate, building finished, construction", 1, -10.0],
@@ -448,8 +448,8 @@ func _loops_step(delta: float, player: Node3D) -> void:
 		for src in Lights._sources:
 			if not is_instance_valid(src) or src.is_in_group("hero_lantern") or not src.has_method("get_light_radius"):
 				continue
-			var small: bool = src.is_in_group("torches") or src.is_in_group("outpost_torches")
-			if not (small or src.is_in_group("fire_pits") or src.get_script() == FireScript):
+			var small := false
+			if src.get_script() != FireScript:
 				continue
 			if src.get_light_radius() <= 0.0:
 				continue

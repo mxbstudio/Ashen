@@ -49,8 +49,8 @@ func _offer(f: String) -> Array:
 	var bar := _bar()
 	var b: Node3D = panel.b
 	if not bar.bought_forms.has(f):
-		if SkillData.FORMS[f][2] > b.level:
-			return ["from Training Yard level %d" % SkillData.FORMS[f][2], {}, null]
+		if SkillData.FORMS[f][1] > b.level:
+			return ["from Training Yard level %d" % SkillData.FORMS[f][1], {}, null]
 		return ["Learn", Config.school_form_cost, func(): bar.bought_forms.append(f)]
 	var lv: int = bar.form_level(f)
 	if lv >= 3:
