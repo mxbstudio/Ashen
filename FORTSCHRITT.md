@@ -1,5 +1,9 @@
 # Aschen – Fortschritt
 
+**Gegner im Laternenkreis immer sichtbar (19.12.)** (Max: „wie bei Diablo“). `Lights.in_hero_lantern` (Kreis ohne
+Schatten) zählt in `hero_can_see`; `enemy_sight` prüft keine Sichtlinie mehr. Wer im Laternenkreis im Schatten
+eines Baums/Felsens steht, wird über der Dunkelheit gezeichnet. Angriffe brauchen weiter freie Bahn (`has_line_of_sight`).
+
 **Boss-Auftritt, Heilen, Knöpfe saftig (18.12.)** (Max, drei Reels; düster, kein Einfrieren).
 - Boss (`boss._intro`, `hud.boss_intro`): beim ersten Herankommen dunkler Rand, schwarzes Band mit Name + Rang
   (RANKS, z. B. „First Lord of Night“), Stampfen + Druckwelle + Brüllen, ~3,3 s. Lebensleisten (`hud._smooth_frac`):
