@@ -41,7 +41,7 @@ var goods := {}                    # 57. Chat: übrige Waren in der Trage (am Ge
 var _gather_t := 0.0
 var _full_warned := false
 # --- Rüstung (Wunsch Max, 2.12.) – im Spielstand. 28. Chat: Talentbaum entfernt ---
-var gear := {}                     # Ausrüstung: Platz ("kopf", "torso" …) -> true, wenn das Teil angelegt ist (gear_data.gd)
+var gear := {}                     # Ausrüstung: Platz ("waffe", "torso", "schuhe") -> true, wenn das Teil angelegt ist (gear_data.gd)
 var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“, Herkunft
 var bonus_wick := 0.0              # Bonus-Karte „Langer Docht“
 # --- Runen (Wunsch Max, zehnter Chat) – siehe rune_data.gd, alles im Spielstand ---
@@ -472,23 +472,6 @@ func _spawn_number(amount: float, col: Color, prefix := "") -> void:
 
 func has_talisman(id: String) -> bool:
 	return equipped.has(id)
-
-
-## Einen zufälligen, noch nicht gefundenen Talisman finden. source: wer ihn gebracht hat (für die Meldung).
-## Gibt die id zurück ("" = alle schon gefunden -> stattdessen EP).
-func find_talisman(source: String) -> String:
-	var pool := []
-	for id in TalismanData.DEFS:
-		if not talismans.has(id):
-			pool.append(id)
-	if pool.is_empty():
-		gain_xp(8)
-		get_tree().call_group("hud", "toast", "Nothing new – but experience (+8 XP)")
-		return ""
-	var id: String = pool[randi() % pool.size()]
-	gain_talisman(id)
-	get_tree().call_group("hud", "toast", "Talisman: %s (from %s)" % [TalismanData.name_of(id), source], 4.0)
-	return id
 
 
 func gain_talisman(id: String) -> void:

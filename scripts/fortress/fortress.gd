@@ -1809,7 +1809,7 @@ func guard_count() -> int:
 
 ## Die Schmiede schmiedet Speere statt Werkzeug, solange Wachen ohne Speer sind und genug Werkzeug da ist.
 ## Ausrüstung für den Held (Wunsch Max, achter Chat): bestellte Teile in der Reihenfolge der Bestellung.
-## Jede Bestellung: {"slot": "kopf", "made": false}. Die Werkstatt fertigt das erste offene Teil, das sie kann;
+## Jede Bestellung: {"slot": "torso", "made": false}. Die Werkstatt fertigt das erste offene Teil, das sie kann;
 ## ist es fertig, wird es ins Lager getragen (Ware „Ausrüstung“) und der Held legt es an.
 func gear_next(shop: String) -> String:
 	var o := _gear_next_order(shop)

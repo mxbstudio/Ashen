@@ -431,7 +431,7 @@ func _apply_player(p: Dictionary) -> void:
 	var wo: Dictionary = p.get("words", {})
 	for k in wo:
 		if RuneData.WORDS.has(str(wo[k])):
-			player.words[str(k)] = str(wo[k])
+			player.words[RuneData.WORDS[str(wo[k])]["slot"]] = str(wo[k])   # 19.12.: Plätze zusammengelegt
 	player._rune_dirty = true
 	var bo: Array = p.get("bonus", [0.0, 0.0, 0])
 	player.bonus_hp = float(bo[0])

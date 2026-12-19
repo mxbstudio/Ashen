@@ -7,11 +7,8 @@ extends Node
 var player_max_health := 100.0
 # --- Rüstung des Helden (Wunsch Max, 2.12.; Talente im 28. Chat entfernt) ---
 # Ausrüstung des Helden (Wunsch Max, achter Chat) – Zutaten je Teil in gear_data.gd
-var gear_helm_hp := 25.0           # Helm (Kopf): maximales Leben
-var gear_chest_hp := 35.0          # Kettenhemd (Torso): maximales Leben
-var gear_legs_hp := 25.0           # Beinschienen (Beine): maximales Leben
+var gear_armor_hp := 70.0          # Rüstung: maximales Leben (19.12.: Helm + Kettenhemd + Beinschienen in einem)
 var gear_sword_damage := 0.2       # Schwert (Waffe): mehr Schaden (Anteil)
-var gear_gloves_haste := 0.08      # Lederhandschuhe: kürzere Angriffszeit (Anteil)
 var gear_boots_speed := 0.1        # Lederstiefel: schneller laufen (Anteil)
 var gear_craft_factor := 2.0       # ein Ausrüstungsteil dauert so viel länger als die übliche Ware der Werkstatt
 # Ausrüstung für Patrouillen und Wachen (15. Chat, ersetzt die +50 % Leben der Patrouillen)
@@ -20,8 +17,10 @@ var watch_shield_block := 0.2      # Schild: so viel weniger Schaden (Anteil)
 var watch_vest_hp := 25.0          # Lederwams: + Leben
 var watch_drop_chance := 0.6       # stirbt der Träger, bleibt jedes Teil mit dieser Chance liegen
 # Runen (Wunsch Max, zehnter Chat) – Runen und Wirkungen in rune_data.gd
-var loot_mini_chance := 0.25      # 28. Chat: Rottenführer lässt mit dieser Chance eine Rune oder einen Talisman fallen
-var loot_boss_chance := 0.5       # … große Nacht-Bosse und der Hauptmann
+var loot_mini_chance := 0.4       # 28. Chat: Rottenführer lässt mit dieser Chance eine Rune oder einen Talisman fallen
+var loot_boss_chance := 0.75      # … große Nacht-Bosse und der Hauptmann (19.12.: 0,5 → 0,75, Talismane öfter)
+var loot_talisman_share := 0.75    # 19.12.: so oft ist der Fund ein Talisman (sonst Rune), solange noch einer fehlt
+var loot_lost_talisman := 0.12     # 19.12. (Max): Verlorene lassen mit dieser Chance einen Talisman fallen
 var rune_gate_range := 12.0        # m: „nahe am Tor“ für Mauer/Wacht/Torwacht
 var rune_ally_range := 10.0        # m: Verbündete in der Nähe (Hall, Hallruf)
 var player_speed := 6.0            # m/s Laufgeschwindigkeit
