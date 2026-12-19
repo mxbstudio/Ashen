@@ -928,7 +928,6 @@ var dome_amount := 25.0            # fängt so viel Schaden ab
 var dome_per_level := 8.0          # … mehr je Stufe (und +1 s)
 var dome_radius := 2.0             # m (Max: mindestens so hoch wie der Held, 1,83 m); Geschosse zerschellen am Rand,
 var dome_radius_per_level := 0.35  # … Gegner werden hinausgestoßen. Wächst mit der Stufe (Max), Stufe 5 = 3,4 m
-var dome_push := 12.0              # Stoß nach außen für Gegner, die in die Kuppel kommen (je Gegner 1× pro s)
 
 # --- Bewohner mit Eigenleben (v0.3) ----------------------------------------------
 var mood_start := 60.0             # Stimmung 0–100

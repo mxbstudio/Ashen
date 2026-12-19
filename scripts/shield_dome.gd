@@ -87,7 +87,6 @@ func _process(delta: float) -> void:
 			queue_free()
 			return
 	_t += delta
-	_push()
 	_flash = maxf(_flash - delta * 5.0, 0.0)
 	var pop := minf(_t / 0.25, 1.0)
 	get_child(0).scale = Vector3.ONE * (1.0 + 0.15 * sin(pop * PI)) * pop   # wächst mit kleinem Überschwingen auf
@@ -95,16 +94,3 @@ func _process(delta: float) -> void:
 	for m in [_dome, _disc]:
 		m.set_shader_parameter("strength", s * pop)
 		m.set_shader_parameter("flash", _flash)
-
-
-## Gegner, die in die Kuppel kommen, prallen ab (jeder höchstens einmal pro Sekunde, damit sie dazwischen zuschlagen können).
-func _push() -> void:
-	var c := global_position
-	var now := Time.get_ticks_msec() / 1000.0
-	for e: Node3D in get_tree().get_nodes_in_group("enemies"):
-		var to := e.global_position - c
-		to.y = 0.0
-		if to.length() < radius and e.has_method("knockback") and now >= float(e.get_meta("dome_t", 0.0)):
-			e.set_meta("dome_t", now + 1.0)
-			e.knockback((to.normalized() if to.length() > 0.1 else Vector3.FORWARD) * Config.dome_push)
-			_flash = maxf(_flash, 0.5)

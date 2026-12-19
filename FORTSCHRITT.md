@@ -97,8 +97,8 @@ Bewohner folgen dem Helden und bringen die Rohstoffe ins Lager“ + eigene Vorsc
 
 **Lichtkuppel (18.12.)** (Max: „knallweiße, leuchtende Halbkugel um den Helden“, als eigener Skill). Neuer Segen
 `dome` „Dome of Light“: `Config.dome_time` 6 s (+1 s/Stufe) Schild `dome_amount` 25 (+8/Stufe), Halbmesser
-`dome_radius` 2 m (Max: mindestens so hoch wie der Held) + `dome_radius_per_level` 0,35 m (Stufe 5 = 3,4 m). Gegner, die
-hineinkommen, prallen ab (`dome_push`, je Gegner 1× pro s), Schleuder-Geschosse zerschellen am Rand. Abzweigungen:
+`dome_radius` 2 m (Max: mindestens so hoch wie der Held) + `dome_radius_per_level` 0,35 m (Stufe 5 = 3,4 m). Gegner laufen
+hinein (19.12., Max: kein Wegstoßen mehr), nur Schleuder-Geschosse zerschellen am Rand. Abzweigungen:
 Mirror Dome (Geschosse treffen den Werfer), Wide Dome (Radius +50 %, Schild −30 %). Bild: `shield_dome.gd` +
 `shaders/shield_dome.gdshader` (additiv, Fresnel-Rand, Lichtschlieren, Bodensaum; Halbkugel-Deckel verworfen), blitzt
 bei Treffern, blasser mit dem Schild-Rest, grell beim Brechen. Schutzwall bleibt ohne Kuppel (Max). Lücke: kein eigenes

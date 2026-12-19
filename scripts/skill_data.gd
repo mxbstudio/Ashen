@@ -83,7 +83,7 @@ const DEFS := {
 	"torchbearer": {"name": "Torchbearer", "short": "Torch", "type": SUPPORT, "elem": "Light",
 			"desc": "Your lantern circle grows for 8 s (real light). Allies inside take less damage"},
 	"dome": {"name": "Dome of Light", "short": "Dome", "type": SUPPORT, "elem": "Light",
-			"desc": "A white dome of light around you for 6 s: absorbs damage, enemy shots shatter on it, enemies are pushed out"},
+			"desc": "A white dome of light around you for 6 s: absorbs damage, enemy shots shatter on it"},
 	"laststand": {"name": "Last Stand", "short": "L. Stand", "type": SUPPORT, "elem": "Light",
 			"desc": "For 12 s: when a nearby ally drops below 20 % health, they are invulnerable for 2 s (once per ally)"},
 }
