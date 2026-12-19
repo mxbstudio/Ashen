@@ -372,8 +372,12 @@ func _apply_buildings(list: Array) -> void:
 			continue   # gestrichen (Baustelle oder Gebäude aus älteren Spielständen)
 		if kind == "church":
 			kind = "altar"   # 19.12.: Kloster und Altar sind eins
+		var lvl := int(e.get("level", 0))
+		if kind == "orchard":
+			kind = "herbgarden"   # 19.12.: der Obstgarten ist Stufe 2 des Kräutergartens
+			lvl = maxi(lvl, 1)
 		var b: Node3D = fortress.add_site(kind, Vector3(float(e["x"]), 0, float(e["z"])))
-		for i in mini(int(e.get("level", 0)), b.max_level()):
+		for i in mini(lvl, b.max_level()):
 			b.improve()
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()
 		b.progress = float(e.get("progress", 0.0))

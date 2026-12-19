@@ -80,7 +80,7 @@ const NAMES := {"farm": "Farm", "house": "Houses",
 		"smithy": "Smithy",
 		"quarry": "Quarry",
 		"gatework": "Gate Reinforcement",
-		"orchard": "Orchard", "festground": "Feast Ground",
+		"festground": "Feast Ground",
 		"herbgarden": "Herb Garden", "ashcatcher": "Ashcatcher",
 		"cemetery": "Graveyard", "school": "Training Yard", "infirmary": "Infirmary",
 		"fisherhut": "Fisher's Hut", "altar": "Wooden Altar"}
@@ -117,7 +117,6 @@ static func recipe(k: String) -> Dictionary:
 		# Stufe 7
 		"quarry": return {"in": {}, "out": "stein", "n": 1, "secs": Config.quarry_seconds}
 		# Stufe 8 (Etappe 10): Vollversorgt
-		"orchard": return {"in": {}, "out": "obst", "n": Config.orchard_fruit, "secs": Config.orchard_seconds}
 		# Kräutergarten: Heilkräuter für die Heilerstube (28. Chat: Alchemist und Tränke entfernt)
 		"herbgarden": return {"in": {}, "out": "heilkraeuter", "n": Config.herbgarden_herbs, "secs": Config.herbgarden_seconds}
 		# 16.12. (Idee Max): Aschefänger – im Ascheregen mehr (my_recipe)
@@ -299,7 +298,6 @@ func skill_cat() -> String:
 		"cattle", "pigsty", "henhouse", "sheepfold": return "vieh"
 		"kitchen", "workshop", "bakery", "sawmill", "charcoal", "smithy": return "handwerk"
 		"mine", "quarry", "fisherhut": return "sammeln"
-		"orchard": return "feld"
 		"herbgarden": return "feld"
 		"ashcatcher": return "sammeln"
 	return ""
@@ -336,7 +334,7 @@ const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gathere
 		"school": "wachstube",   # bis Max ein eigenes Bild malt
 		"bakery": "baeckerei", "infirmary": "heilerstube", "herbgarden": "kraeutergarten", "workshop": "werkstatt",
 		"sawmill": "zimmerei", "mine": "eisenmine", "charcoal": "koehlerei",
-		"orchard": "obstgarten", "festground": "festplatz",
+		"festground": "festplatz",
 		"sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
 		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "stall": "rinderstall", "altar": "altar"}
 ## Bildbreite (m) und -mitte wie MODELS in modelle_3d.gd (sonst 8 m, Mitte (0,3; 2,4; 0,3)); Stufen 2–3 sind 2 m breiter.
@@ -353,6 +351,8 @@ func _look_model() -> void:
 	_sails = null
 	var l := 1 if kind == "house" else clampi(level, 1, MAX_LEVEL)   # Wohnwabe: Stufen = mehr Häuser, Brunnen bleibt
 	var file: String = LOOK_3D[kind] + ("_%d" % l if l > 1 else "")
+	if kind == "herbgarden" and l > 1:
+		file = "obstgarten_%d" % l   # 19.12.: ab Stufe 2 Kräuter- und Obstgarten
 	if is_stall() and l == 1:
 		file = "rinderstall"   # 16.12. (Max): Stufe 1 ist für alle Ställe der Rinderstall
 	var sz: Array = LOOK_SIZE.get(kind, [8.0, Vector3(0.3, 2.4, 0.3)])
@@ -498,7 +498,6 @@ static func base_cost(kind: String) -> int:
 		"mine": return Config.cost_mine
 		"smithy": return Config.cost_smithy
 		"quarry": return Config.cost_quarry
-		"orchard": return Config.cost_orchard
 		"herbgarden": return Config.cost_herbgarden
 		"ashcatcher": return Config.cost_ashcatcher
 		"cemetery": return Config.cost_cemetery
@@ -522,7 +521,6 @@ static func kind_cost(k: String) -> Dictionary:
 		"smithy":
 			d["stein"] = Config.cost_smithy_stone
 			d["bretter"] = Config.cost_smithy_boards
-		"orchard": d["bretter"] = Config.cost_orchard_boards
 		"cemetery": d["stein"] = Config.cost_cemetery_stone
 		"school":
 			d["stein"] = Config.cost_school_stone
@@ -717,7 +715,7 @@ func update_need(fort: Node) -> bool:
 			resting = not field_has_work(fort)
 		"cattle", "pigsty", "henhouse", "sheepfold":
 			resting = animal_count() == 0
-		"quarry", "bakery", "sawmill", "charcoal", "mine", "smithy", "orchard", "herbgarden", "ashcatcher":
+		"quarry", "bakery", "sawmill", "charcoal", "mine", "smithy", "herbgarden", "ashcatcher":
 			_rest_why = _craft_rest(fort)
 			resting = _rest_why != ""
 		_:
@@ -840,10 +838,10 @@ func description(l := 1) -> String:
 		"sawmill", "charcoal", "smithy":
 			return "%s, %s each every %d s" % [_places(l), recipe_text(kind), int(recipe(kind)["secs"])]
 		"quarry": return "%s, 1 stone each every %d s" % [_places(l), int(Config.quarry_seconds)]
-		"orchard": return "%s, %d fruit each every %d s" % [_places(l), Config.orchard_fruit, int(Config.orchard_seconds)]
 		"fisherhut": return "out by the brook: %s, 1 fish each every %d s – only by day, for whoever is outside" % [
 				_places(l), int(Config.fisherhut_seconds)]
-		"herbgarden": return "%s, %d healing herbs each every %d s" % [_places(l), Config.herbgarden_herbs, int(Config.herbgarden_seconds)]
+		"herbgarden": return "%s, %d healing herbs each every %d s%s" % [_places(l), Config.herbgarden_herbs, int(Config.herbgarden_seconds),
+				"; fruit trees: every second harvest is %d fruit" % Config.orchard_fruit if l >= 2 else ". Level 2: fruit trees (orchard)"]
 		"ashcatcher": return "%s, %d ash each every %d s – %d× during ash rain. Ash fertilizes fields or remains as a legacy at the end of the run" % [
 				_places(l), Config.ashcatch_ash, int(Config.ashcatch_seconds), roundi(Config.rain_catch)]
 		"cemetery": return "Room for %d graves – grief fades faster, mourners visit the grave. 1 gravedigger: buries the dead (funeral) and tends the graves" % (Config.cemetery_graves * l)
@@ -1324,8 +1322,6 @@ func _build_main() -> void:
 		_build_mine(wall, roof)
 	elif kind == "quarry":
 		_build_quarry(wall)
-	elif kind == "orchard":
-		_build_orchard(wall)
 	elif kind == "herbgarden":
 		_build_herbgarden(wall)
 	elif kind == "ashcatcher":
@@ -1547,7 +1543,6 @@ const DECO := {
 	"workshop": ["boards", "crates", "barrels", "rack"], "bakery": ["sacks", "woodpile", "sacks", "bench"],
 	"cattle": ["hay", "trough", "hay", "shed"], "pigsty": ["trough", "mud", "hay", "shed"],
 	"henhouse": ["hay", "coop", "trough", "coop"], "sheepfold": ["hay", "trough", "hay", "shed"],
-	"orchard": ["tree", "tree", "baskets", "tree"],
 	"herbgarden": ["bed", "bed", "bed", "baskets"], "ashcatcher": ["barrels", "rack", "barrels", "shed"], "cemetery": ["tree", "bench", "tree", "bed"],
 	"festground": ["bench", "barrels", "bench", "tree"],
 	"school": ["target", "rack", "target", "crates"], "infirmary": ["bed", "bench", "rack", "barrels"],
@@ -1821,7 +1816,6 @@ const ROLES := {
 	"smithy": ["Smith", ["Striker", "speed", 0.5, "TreeChopping", "hammer", "50 % faster"],
 			["Apprentice", "learn", 2.0, "Fixing_Kneeling", "hammer", "helps at half pace, learns twice as fast"]],
 	"quarry": ["Quarryman", ["Stonemason", "yield", 0.25, "Fixing_Kneeling", "hammer", "every 4th stone doubled"]],
-	"orchard": ["Picker", ["Arborist", "yield", 0.5, "Farm_Watering", "", "+1 fruit per harvest"]],
 	"herbgarden": ["Gardener", ["Dryer", "yield", 0.5, "PickUp_Table", "", "+1 herb per harvest"]],
 	"ashcatcher": ["Ash Gatherer", ["Sifter", "yield", 0.5, "PickUp_Table", "", "+1 ash every second emptying"]],
 	"fisherhut": ["Fisher", ["Net Mender", "speed", 0.25, "Fixing_Kneeling", "", "+25 % fish"]],
@@ -1915,7 +1909,7 @@ const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChoppin
 		"workshop": ["Fixing_Kneeling", "hammer"], "sawmill": ["Fixing_Kneeling", "hammer"],
 		"kitchen": ["PickUp_Table", ""], "bakery": ["PickUp_Table", ""], "charcoal": ["PickUp_Table", ""],
 		"storehouse": ["Chest_Open", ""], "infirmary": ["Interact", ""],
-		"gatherer": ["Farm_Harvest", ""], "orchard": ["Farm_Harvest", ""],
+		"gatherer": ["Farm_Harvest", ""],
 		"farm": ["Farm_Harvest", ""], "herbgarden": ["Farm_Watering", ""], "ashcatcher": ["Chest_Open", ""],
 		"henhouse": ["Farm_PlantSeed", ""], "cattle": ["Farm_Watering", ""], "pigsty": ["Farm_Watering", ""],
 		"sheepfold": ["Farm_Watering", ""]}
@@ -2066,16 +2060,21 @@ func _advance(dt: float) -> Dictionary:
 				Sfx.play_at("splash", global_position + Vector3(1.5, 0, 0), 0.0, 0.12)
 		"cattle", "pigsty", "henhouse", "sheepfold":   # 32. Chat: Schafstall fehlte hier seit dem 28. Chat (kein Stoff)
 			_stall_work(dt * work)
-		"bakery", "sawmill", "charcoal", "mine", "smithy", "quarry", "orchard", "herbgarden", "ashcatcher":
+		"bakery", "sawmill", "charcoal", "mine", "smithy", "quarry", "ashcatcher":
 			if has_mill():
 				_mill_step(dt)
 			out["made"] = _craft(dt * work)
+		"herbgarden":   # 19.12. (Max): ab Stufe 2 mit Obstbäumen – jede zweite Ernte ist Obst
+			var fruit := level >= 2 and _turn % 2 == 1
+			out["made"] = _craft(dt * work, {"in": {}, "out": "obst", "n": Config.orchard_fruit, "secs": Config.orchard_seconds} if fruit else {})
+			if out["made"] > 0:
+				_turn += 1
 		"kitchen":
 			# Brei kochen: 1 Getreide (vom Träger gebracht) -> 1 Brei in den Abhol-Puffer.
 			# 19.12. (Max): das Wirtshaus (Stufe 2) braut auch – jeder dritte Gang wird Bier, solange wenig Bier da ist.
 			_timer += dt * work
 			while _timer >= Config.kitchen_seconds:
-				var brew: bool = is_inn() and _brew_turn >= 2 and input.get("getreide", 0.0) >= Config.inn_brew_grain \
+				var brew: bool = is_inn() and _turn >= 2 and input.get("getreide", 0.0) >= Config.inn_brew_grain \
 						and get_parent().amount("bier") + output.get("bier", 0.0) < Config.inn_beer_stock
 				var o := "bier" if brew else "brei"
 				var need: float = Config.inn_brew_grain if brew else 1.0
@@ -2085,7 +2084,7 @@ func _advance(dt: float) -> Dictionary:
 				_timer -= Config.kitchen_seconds
 				input["getreide"] -= need
 				output[o] = output.get(o, 0.0) + (Config.inn_brew_beer if brew else 1.0)
-				_brew_turn = 0 if brew else _brew_turn + 1
+				_turn = 0 if brew else _turn + 1
 				out["made"] += 1
 				_update_label()
 		"workshop":
@@ -2163,7 +2162,7 @@ func _craft(amount: float, rr := {}) -> int:
 	return made
 
 
-var _brew_turn := 0                # Wirtshaus: Gänge seit dem letzten Brauen
+var _turn := 0                     # Wirtshaus: Gänge seit dem letzten Brauen · Kräutergarten: Ernten (gerade = Kräuter)
 
 
 ## Mühle (29. Chat): mahlt das gebrachte Getreide am Gebäude zu Mehl – läuft von selbst (Wind), solange die
@@ -2559,34 +2558,7 @@ func _build_quarry(wall: Material) -> void:
 	_add_box(Vector3(0.15, 1.4, 0.15), Vector3(1.6, 0.7, -0.3), wall)   # Hebebaum
 
 
-## Obstgarten (Stufe 8): vier Apfelbäume mit roten Früchten, ein niedriger Zaun, ein Korb.
-func _build_orchard(wall: Material) -> void:
-	var leaf := StandardMaterial3D.new()
-	leaf.albedo_color = Color(0.3, 0.55, 0.25)
-	var fruit := StandardMaterial3D.new()
-	fruit.albedo_color = Color(0.85, 0.2, 0.15)
-	for sx in [-1, 1]:
-		for sz in [-1, 1]:
-			var p := Vector3(sx * 0.85, 0, sz * 0.8)
-			_add_box(Vector3(0.16, 1.2, 0.16), p + Vector3(0, 0.6, 0), wall)
-			var crown := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = 0.6
-			sm.height = 1.0
-			crown.mesh = sm
-			crown.material_override = leaf
-			crown.position = p + Vector3(0, 1.6, 0)
-			_house.add_child(crown)
-			for i in 3:
-				var a: float = i * TAU / 3.0 + float(sx)
-				_add_box(Vector3(0.14, 0.14, 0.14), p + Vector3(cos(a) * 0.6, 1.35, sin(a) * 0.6), fruit)
-	for sz in [-1, 1]:
-		_add_box(Vector3(3.6, 0.08, 0.06), Vector3(0, 0.35, sz * 1.7), wall)
-	_add_box(Vector3(0.5, 0.35, 0.5), Vector3(1.4, 0.18, 0), wall)           # Korb
-	_add_box(Vector3(0.36, 0.1, 0.36), Vector3(1.4, 0.38, 0), fruit)
-
-
-## Kräutergarten: Beete mit grünen Büscheln, niedriger Flechtzaun.
+## Kräutergarten: Beete mit Kräutern (Klötze, bis das Bild geladen ist).
 func _build_herbgarden(wall: Material) -> void:
 	var soil := StandardMaterial3D.new()
 	soil.albedo_color = Color(0.3, 0.22, 0.15)
@@ -2737,7 +2709,7 @@ func _exit_tree() -> void:
 
 ## Schatten (16. Chat): fertige, geschlossene Gebäude werfen einen Schatten (als Kreis angenähert, kürzere Seite × k).
 ## Felder, Gärten, Gehege, Teich, Festplatz, Friedhof nicht.
-const NO_SHADOW := ["stall", "orchard", "herbgarden", "festground", "cemetery"]
+const NO_SHADOW := ["stall", "herbgarden", "festground", "cemetery"]
 func shadow_radius() -> float:
 	if not built or is_stall() or NO_SHADOW.has(kind):
 		return 0.0

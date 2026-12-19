@@ -656,6 +656,10 @@ func _porter_step() -> void:
 			return
 		best.porter = true
 		have.append(best)
+		if best.cargo == 0 and best.state in [ResidentScript.State.HOME, ResidentScript.State.LIFE] and phase() != "night":
+			if best.state == ResidentScript.State.LIFE:
+				best._end_life()
+			best.start_follow()   # 19.12. (Max): kommt sofort
 
 
 ## Alle offenen Transportaufträge, wichtigste zuerst.
@@ -1338,7 +1342,7 @@ const UNLOCKS := {
 	"sawmill": [["woodcutter"]], "herbgarden": [["gatherer"]], "ashcatcher": [["woodcutter"]],
 	"stall": [["farm"]], "bakery": [["farm"]],   # 29. Chat: Farm statt Getreidefeld + Scheune
 	"charcoal": [["woodcutter"]],
-	"mine": [["sawmill"]], "orchard": [["sawmill"]],
+	"mine": [["sawmill"]],
 	"festground": [["sheepfold"]],   # brauchen Stoff (Schafstall)
 	"smithy": [["mine"]], "school": [["smithy"]], "infirmary": [["school"], ["herbgarden"]],
 }
@@ -1353,7 +1357,7 @@ const BUILD_GROUPS := [["Basic Supply", ["kitchen", "woodcutter", "gatherer", "s
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse", "farm",
 		"stall", "bakery",
 		"sawmill", "charcoal", "mine", "workshop",
-		"quarry", "orchard", "festground", "herbgarden", "cemetery",
+		"quarry", "festground", "herbgarden", "cemetery",
 		"school", "infirmary", "fisherhut", "ashcatcher", "altar"]
 
 
@@ -1667,10 +1671,10 @@ func choose_stall(b: Node3D, k: String) -> void:
 
 # --- Umbauen statt neu bauen (16.12., Max): Kräutergarten → Obstgarten, Lagerfeuer → Festplatz ---------------
 const FEST_POS := FIRE_POS + Vector3(-4.0, 0, 4.0)   # der Festplatz liegt links neben dem Feuer (in Spielsicht)
-const CONVERT_HINT := {"orchard": " (convert the Herb Garden)", "festground": " (upgrade at the campfire)"}
+const CONVERT_HINT := {"festground": " (upgrade at the campfire)"}
 
 
-## Was der Umbau kostet: die Baukosten der neuen Art, je Stufe einmal (der Obstgarten behält die Stufe).
+## Was der Umbau kostet: die Baukosten der neuen Art, je Stufe einmal.
 func convert_cost(to: String, lvl := 1) -> Dictionary:
 	var d := BuildingScript.kind_cost(to)
 	for g in d:
@@ -1704,17 +1708,6 @@ func fire_to_fest() -> void:
 	_pay(convert_cost("festground"))
 	add_site("festground", FEST_POS).improve()
 	message.emit("The campfire is now a Feast Ground – hold the village feast in the Feast Ground's menu")
-
-
-## Der Kräutergarten wird zum Obstgarten (gleiche Stufe, gleiche Arbeiter): Obst statt Heilkräuter.
-func herb_to_orchard(b: Node3D) -> void:
-	if b.kind != "herbgarden" or not b.built or convert_blocker("orchard", b.level) != "":
-		return
-	_pay(convert_cost("orchard", b.level))
-	b.change_kind("orchard")
-	b.wanted = b.capacity()
-	_assign_jobs()
-	message.emit("The Herb Garden is now an Orchard (level %d)" % b.level)
 
 
 # --- Tor ausbauen (Etappe 10) ------------------------------------------------------------
@@ -2028,7 +2021,7 @@ func _assign_jobs() -> void:
 	for kind in ["kitchen", "bakery", "farm", "cattle", "henhouse", "pigsty", "woodcutter",
 			"gatherer", "smithy", "mine", "charcoal", "sawmill",
 			"sheepfold", "quarry",
-			"orchard", "herbgarden", "workshop", "infirmary",
+			"herbgarden", "workshop", "infirmary",
 			"cemetery", "fisherhut", "ashcatcher"]:
 		for b in buildings:
 			if b.kind != kind:
@@ -2052,7 +2045,7 @@ func _assign_jobs() -> void:
 
 ## Vorrang: ein Arbeiter aus einem Gebäude ohne Vorrang (das unwichtigste zuerst, Küche und Backhaus zuletzt).
 func _spare_worker() -> Node3D:
-	var order := ["ashcatcher", "fisherhut", "cemetery", "infirmary", "workshop", "herbgarden", "orchard",
+	var order := ["ashcatcher", "fisherhut", "cemetery", "infirmary", "workshop", "herbgarden",
 			"quarry", "sheepfold", "sawmill", "charcoal", "mine", "smithy", "gatherer",
 			"woodcutter", "pigsty", "henhouse", "cattle", "farm", "bakery", "kitchen"]
 	for kind in order:

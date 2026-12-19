@@ -291,7 +291,7 @@ func _desc(kind: String) -> String:
 		"workshop": return "Bows and arrows from wood. Upgrade to Smithy (needs Iron Mine level 2, + %d stone, %d planks): tools, spears, gear" % [
 				Config.cost_smithy_stone, Config.cost_smithy_boards]
 		"quarry": return "Only right at the wall: stone"
-		"herbgarden": return "1 herbwife: healing herbs for the healers. Can later be converted into an Orchard"
+		"herbgarden": return "Healing herbs for the healers. Level 2 adds fruit trees: every second harvest is fruit"
 		"ashcatcher": return "1 ash gatherer: catches falling ash – fertilizes fields or remains as a legacy for the next run"
 		"altar": return "Shrine: the hero kneels here once a day – madness −%d (−%d / −%d when upgraded). Keeps the relics found outside. From level 2: mood +%d for everyone, grief fades faster, residents pray here" % [
 				int(Config.altar_madness[0]), int(Config.altar_madness[1]), int(Config.altar_madness[2]), int(Config.church_mood)]

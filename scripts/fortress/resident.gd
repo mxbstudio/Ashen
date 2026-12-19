@@ -764,7 +764,7 @@ func _home(delta: float) -> void:
 		hp = minf(hp + rate * delta, max_hp())
 		_update_hp_bar()
 	_wait -= delta
-	if porter and on_shift() and cargo == 0 and _scared_t <= 0.0 and satiety >= Config.hungry_below:
+	if porter and _ph() != "night" and cargo == 0 and _scared_t <= 0.0 and satiety >= Config.hungry_below:
 		start_follow()
 		return
 	if _wait <= 0.0 and _wants_arrow_trip() and not is_exposed():
@@ -934,7 +934,11 @@ func _arrive_home() -> void:
 	if cargo > 0:
 		var fort := get_tree().get_first_node_in_group("fortress")
 		if fort:
-			var gave: Dictionary = fort.deposit({cargo_kind: cargo})
+			var load := {cargo_kind: cargo}
+			for k in cargo_more:
+				load[k] = load.get(k, 0) + cargo_more[k]
+			cargo_more = {}
+			var gave: Dictionary = fort.deposit(load)
 			var n: int = gave[cargo_kind]
 			if n > 0:
 				accomplish(Config.pride_work, true)
@@ -1543,9 +1547,11 @@ func _spur_step() -> void:
 
 
 # --- Träger des Helden (18.12., Max) ----------------------------------------------------------------------------------
-## fortress._porter_step macht freie Bewohner zu Trägern (Knopf „Porters“). Sie laufen hinter dem Helden her; trägt er
-## Config.porter_take von einer Sorte, nimmt ihm der nächste sie ab und bringt sie zum Lagerplatz (_go_home), dann zurück.
+## fortress._porter_step macht freie Bewohner zu Trägern (Knopf „Porters“) – sie kommen sofort und laufen hinter dem
+## Helden her. 19.12. (Max): Ist seine Trage voll, nimmt der Erste den ganzen Schwung (Holz, Essen, Stein) und bringt ihn
+## zum Lagerplatz (_go_home), dann kommt er wieder; die anderen warten, bis die Trage wieder voll ist.
 var porter := false
+var cargo_more := {}                # Träger: was er außer cargo_kind noch trägt
 var _follow_t := 0.0
 
 
@@ -1573,13 +1579,22 @@ func _follow_step(delta: float) -> void:
 	_follow_t -= delta
 	if _follow_t <= 0.0:
 		_follow_t = 0.5
-		var kind: String = p.porter_load()
-		if kind != "" and to.length() < 3.0:
-			cargo = p.hand_over(kind)
-			cargo_kind = kind
-			_number("takes %d %s" % [cargo, {"wood": "wood", "food": "food", "stone": "stone"}[kind]], Color(0.85, 0.95, 0.7))
+		var kinds: Array = p.porter_load()
+		if not kinds.is_empty() and to.length() < 3.0:
+			cargo = 0
+			cargo_more = {}
+			for k in kinds:
+				var n: int = p.hand_over(k)
+				if n > cargo:
+					if cargo > 0:
+						cargo_more[cargo_kind] = cargo
+					cargo = n
+					cargo_kind = k
+				else:
+					cargo_more[k] = n
+			_number("takes the load (%d)" % (cargo + cargo_more.values().reduce(func(a, b): return a + b, 0)), Color(0.85, 0.95, 0.7))
 			_go_home()
-			activity = "brings the hero's %s to storage" % kind
+			activity = "brings the hero's load to storage"
 			return
 		if to.length() > 2.6:
 			var back := to.normalized()
@@ -1633,8 +1648,8 @@ func _life_decide() -> void:
 				state = State.LIFE
 				_start_act(d[0])
 				thought = d[2]
-	elif state == State.FOLLOW and (phase != "work" or satiety < Config.hungry_below or not porter):
-		_go_home()   # Träger: Feierabend, Hunger oder abbestellt – mit der Ladung zum Lager
+	elif state == State.FOLLOW and (phase == "night" or satiety < Config.hungry_below or not porter):
+		_go_home()   # Träger: Nachtruhe, Hunger oder abbestellt – mit der Ladung zum Lager
 	elif state == State.CARRY and satiety < Config.hungry_below:
 		# Hunger geht vor: die Ladung kommt ins Lager, dann essen (vorher konnte ein Träger verhungern)
 		drop_carry()
