@@ -177,7 +177,7 @@ var clothes_mood := 4.0            # gut gekleidet: Stimmung (Stoff und Leder je
 # --- Stufe 7: Steinbruch, Gerberei, Kirche ---
 var quarry_seconds := 30.0         # Steinbruch (an der Mauer): s je Stein und Arbeiter
 var tannery_seconds := 40.0        # Gerberei: 2 Häute -> Leder
-var church_mood := 8.0             # Kirche: Stimmung für alle (+2 je weitere Stufe), Trauer vergeht doppelt so schnell
+var church_mood := 8.0             # Altar ab Stufe 2: Stimmung für alle (+2 auf Stufe 3), Trauer vergeht doppelt so schnell
 # Abwechslung (Wunsch Max, neunter Chat) – ersetzt die Vielfalt im Lager: jeder Bewohner merkt sich seine letzten
 # Mahlzeiten; ab diet_free + 1 verschiedenen Sorten darin gibt es etwas Energie.
 var diet_meals := 5                # so viele Mahlzeiten merkt er sich
@@ -186,10 +186,6 @@ var diet_energy := 3.0             # 28. Chat: je Bonus-Stufe so viel Energie pr
 var cost_quarry := 8
 var cost_tannery := 8
 var cost_tannery_stone := 4
-var cost_church := 10              # Kirche: Holz + Stein + Bretter + Stoff
-var cost_church_stone := 24
-var cost_church_boards := 10
-var cost_church_cloth := 4
 # --- Stufe 8: Vollversorgt (Etappe 10, zweiter Teil). Ziel: vielfältiges Essen, Vorräte gegen Missernten. ---
 var orchard_seconds := 50.0        # Obstgarten: s je Ernte und Arbeiter
 var orchard_fruit := 2             # Obst je Ernte
@@ -235,10 +231,10 @@ var wind_weak := 0.8
 var miscast_chance := [0.0, 0.0, 0.08, 0.16]   # je Wahn-Stufe (klar, unruhig, gezeichnet, verloren)
 var miscast_power := 1.5           # Schaden × des ausgearteten Angriffs
 var miscast_backlash := 0.08       # im Dorf (kein Riss): so viel vom Höchstleben als Rückschlag
-# Holzaltar (18.12., Max): der Held betet (Knopf im Gebäude-Menü), 1 Gebet pro Tag auf jeder Stufe
+# Holzaltar (18.12., Max): der Held betet (Knopf im Gebäude-Menü), 1 Gebet pro Tag auf jeder Stufe; 19.12. mit dem Kloster zusammengelegt
 var cost_altar := 6                 # Holz; Ausbau + Bretter
 var cost_altar_boards := 4
-var altar_madness := [25.0, 35.0, 50.0]   # so viel weniger Wahnsinn je Gebet (Stufe 1–3); ab Stufe 3 beten auch Bewohner
+var altar_madness := [25.0, 35.0, 50.0]   # so viel weniger Wahnsinn je Gebet (Stufe 1–3); ab Stufe 2 beten auch Bewohner
 var pray_seconds := 3.0             # so lange kniet der Held (Weglaufen bricht ab)
 # Friedhof (elfter Chat, Wunsch Max): ab Ausbaustufe 2, Gräber ziehen hierher, Trauernde besuchen das Grab
 var cost_cemetery := 6              # Holz
@@ -639,8 +635,8 @@ var trader_animal_chance := 0.35   # so oft hat er ein Tier für einen Stall mit
 var trader_animal_worth := 15.0
 var bell_house_reach := 4.0       # Sturmglocke: so nah am Haus zählt ein Bewohner als drinnen
 var relic_pickup := 2.5            # Reliquie: so nah muss der Held kommen
-var relic_deliver := 8.0           # … und so nah ans Kloster, um sie abzugeben
-var relic_madness := 3.0           # je Reliquie im Kloster: jeden Morgen so viel weniger Wahnsinn
+var relic_deliver := 8.0           # … und so nah an den Altar, um sie abzugeben
+var relic_madness := 3.0           # je Reliquie am Altar: jeden Morgen so viel weniger Wahnsinn
 var relic_mood := 1.0              # … und so viel Stimmung für alle
 var fire_arrow_dps := 3.0          # Technik Brandpfeile: Brand je s (so lange wie der Glutwurf)
 var arrow_speed := 24.0            # m/s
@@ -828,7 +824,7 @@ var sleep_mood := 20.0             # Stimmung: (Schlafqualität − 0,8) × das 
 var drive_tired := 45.0            # Energie darunter: in der Freizeit früh ins Bett / Nickerchen
 var drive_mood_low := 45.0         # Stimmung darunter: Gesellschaft, Kirche, Wirtshaus suchen
 var drive_social_mood := 3.0       # Stimmung + nach einer Runde am Feuer
-var drive_church_mood := 6.0       # Stimmung + nach einem Kirchgang (Trauer lässt schneller nach)
+var drive_church_mood := 6.0       # Stimmung + nach einem Gebet am Altar (Trauer lässt schneller nach)
 var drive_practice := 0.6          # Chance, in der Freizeit zu üben (Fleißige +0,25, Ängstliche −0,2)
 var drive_practice_time := 20.0    # s Üben an der Arbeitsstelle (nur lernen, nichts herstellen)
 var pantry_max := 2                # so viel Nahrung passt in den eigenen Vorrat (Max: nicht zu viel bunkern; zuerst 6)
@@ -870,7 +866,6 @@ var madness_damage_per_stage := 0.1 # +10 % Schaden je Wahn-Stufe (25 / 50 / 75)
 var madness_dark_offer := 25.0     # ab so viel Wahnsinn bietet der Stufenaufstieg dunkle Skills an
 var madness_full_drain := 2.0      # Leben pro s bei 100 Wahnsinn
 var madness_sight := 50.0         # 16.12. (Max): ab so viel Wahnsinn sieht der Held im Dunkeln alles und kann es angreifen
-var madness_event_threshold := 75.0 # ab so viel Wahnsinn („komplett wahnsinnig“) gibt es nur noch die Entscheidungen des Wahns
 var cast_rift := 0.7               # Schattenriss
 var rift_damage := 14.0
 var rift_length := 7.0             # m Linie vor dem Hüter
@@ -945,8 +940,6 @@ var pride_free := 2.0              # in der Freizeit etwas geschafft: eigenes Ha
 var grief_time := 240.0            # s Trauer des Verbundenen
 var desert_mood := 15.0            # darunter kann ein Bewohner die Festung verlassen
 var desert_chance := 0.25          # Chance pro Minute
-var event_interval := 210.0        # s zwischen zwei Ereignissen (ungefähr)
-var event_first := 150.0           # s bis zum ersten Ereignis
 
 # --- Sicht (v0.3) -----------------------------------------------------------
 var sight_enabled := true          # false = alle Gegner immer sichtbar (wie v0.2)

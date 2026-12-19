@@ -129,8 +129,9 @@ func _rebuild() -> void:
 		"house": _dwellers()
 		"cemetery": _graves()
 		"school": _school()
-		"church": _relics()
-		"altar": _pray()
+		"altar":
+			_pray()
+			_relics()
 		"farm": _fertilize()
 		"storehouse": _store()
 	if b.kind == "stall" and b.built:
@@ -406,7 +407,7 @@ func _pray() -> void:
 	_box.add_child(btn)
 
 
-## Kloster: Reliquien (59. Chat).
+## Altar: Reliquien (59. Chat; 19.12. vom Kloster hierher).
 func _relics() -> void:
 	var r: Node3D = fortress.relics
 	_box.add_child(_section("Relics %d of %d" % [r.kept, r.SPOTS.size()]))

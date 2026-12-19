@@ -160,9 +160,9 @@ func _collect() -> Dictionary:
 			"bows": fortress.bows_total(), "armed": fortress.armed_target,
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
 			"survivor": fortress._survivor_acc, "troops": fortress.troops_arrived, "unlocked": fortress.unlocked.keys(), "seen_goods": fortress.seen_goods.keys(), "herd": fortress.herd, "sheep_came": fortress.sheep_came,
-			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "focus": fortress.focus.duplicate(), "minimum": fortress.minimum.duplicate(), "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(),
+			"feast": [fortress.feast_planned, fortress.feast_t, fortress.feast_cool, fortress.feasts_held], "gear_orders": fortress.gear_orders.duplicate(true), "watch_orders": fortress.watch_orders.duplicate(),
 			"residents": fortress.residents.map(func(r): return r.identity()),
-			"graves": fortress.graves, "burials": fortress.burials, "restless": fortress.restless, "away": fortress.away, "ration": fortress.ration_t, "tools": fortress.tools,
+			"graves": fortress.graves, "burials": fortress.burials, "restless": fortress.restless, "away": fortress.away, "tools": fortress.tools,
 			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.techs.keys(), "porters": fortress.porters_wanted, "relics": fortress.relics.save_data(), "council": fortress.council.save_data(),
 			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # Häuser entstehen mit den Wohnwaben
 			"buildings": [],
@@ -175,7 +175,6 @@ func _collect() -> Dictionary:
 					func(p): return [p.global_position.x, p.global_position.z, p.output.get("pfeile", 0.0)]),
 		},
 		"run": Run.save_data(),   # 16.12.: Herkunft, Glut-Grad, Flüche
-		"event_t": get_tree().get_first_node_in_group("events").time_left,
 		"torches": {},
 		"forest": get_tree().get_first_node_in_group("forest").save_data(),
 		"food_spots": get_tree().get_nodes_in_group("resources").map(func(r): return [r.amount, r._regrow]),
@@ -249,9 +248,6 @@ func apply(d: Dictionary) -> void:
 	siege.rain_day = int(s.get("rain", 0))
 	Config.nights_to_win = int(s.get("goal", 50))   # 16.12.: Stände von vor dem 20-Nächte-Lauf spielen ihre 50 Nächte zu Ende
 	siege.gate.set_level(int(s.get("gate_level", 1)))   # Etappe 10: Tor ausgebaut
-	var ev := get_tree().get_first_node_in_group("events")
-	if ev and d.has("event_t"):
-		ev.time_left = float(d["event_t"])
 	if d.get("boss_defeated", false):
 		get_parent().boss_defeated = true
 		for b in get_tree().get_nodes_in_group("boss"):
@@ -331,16 +327,6 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.feast_t = float(fe[1])
 	fortress.feast_cool = float(fe[2])
 	fortress.feasts_held = int(fe[3])
-	# Fokus-Matrix und Mindestwerte
-	var fo: Dictionary = f.get("focus", {})
-	fortress.reset_focus()
-	for k in fo:
-		if fortress.focus.has(k):
-			fortress.focus[k] = clampf(float(fo[k]), 0.0, 1.0)
-	var mi: Dictionary = f.get("minimum", {})
-	for k in mi:
-		if fortress.minimum.has(k):
-			fortress.minimum[k] = maxi(int(mi[k]), 0)
 	fortress.gear_orders = []
 	for o in f.get("gear_orders", []):
 		if o is Dictionary and GearData.DEFS.has(str(o.get("slot", ""))):
@@ -391,8 +377,7 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.burials = f.get("burials", [])
 	fortress.restless = f.get("restless", {})
 	fortress.update_graves()
-	fortress.away = f.get("away", [])
-	fortress.ration_t = float(f.get("ration", 0.0))
+	fortress.away = f.get("away", []).filter(func(a): return a is Array and a.size() > 2)   # 19.12.: nur noch Tiersuche
 	var tl: Dictionary = f.get("tools", {})
 	for k in fortress.tools:
 		fortress.tools[k] = int(tl.get(k, 0))
@@ -416,9 +401,12 @@ func _apply_fortress(f: Dictionary) -> void:
 
 func _apply_buildings(list: Array) -> void:
 	for e in list:
-		if str(e["kind"]) in GONE_KINDS:
+		var kind := str(e["kind"])
+		if kind in GONE_KINDS:
 			continue   # gestrichen (Baustelle oder Gebäude aus älteren Spielständen)
-		var b: Node3D = fortress.add_site(str(e["kind"]), Vector3(float(e["x"]), 0, float(e["z"])))
+		if kind == "church":
+			kind = "altar"   # 19.12.: Kloster und Altar sind eins
+		var b: Node3D = fortress.add_site(kind, Vector3(float(e["x"]), 0, float(e["z"])))
 		for i in mini(int(e.get("level", 0)), b.max_level()):
 			b.improve()
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()

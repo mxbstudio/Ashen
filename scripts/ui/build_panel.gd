@@ -321,11 +321,10 @@ func _desc(kind: String) -> String:
 				Config.cost_smithy_stone, Config.cost_smithy_boards]
 		"quarry": return "Only right at the wall: stone"
 		"tannery": return "%s – hides from the stalls become leather: for clothing (mood) and the smithy" % Building.recipe_text(kind)
-		"church": return "Great monastery: mood +%d for everyone, grief fades faster. Keeps the relics the hero finds outside" % int(Config.church_mood)
 		"herbgarden": return "1 herbwife: healing herbs for the healers. Can later be converted into an Orchard"
 		"ashcatcher": return "1 ash gatherer: catches falling ash – fertilizes fields or remains as a legacy for the next run"
-		"altar": return "Small shrine: the hero kneels here once a day – madness −%d (−%d / −%d when upgraded). From level 3 residents pray here too" % [
-				int(Config.altar_madness[0]), int(Config.altar_madness[1]), int(Config.altar_madness[2])]
+		"altar": return "Shrine: the hero kneels here once a day – madness −%d (−%d / −%d when upgraded). Keeps the relics found outside. From level 2: mood +%d for everyone, grief fades faster, residents pray here" % [
+				int(Config.altar_madness[0]), int(Config.altar_madness[1]), int(Config.altar_madness[2]), int(Config.church_mood)]
 		"cemetery": return "The graves move here (%d places). Grief fades faster, mourners visit the grave. 1 gravedigger buries the dead (funeral) and tends the graves" % Config.cemetery_graves
 		"infirmary": return "Healers (2 places): train here, go out with the patrol and heal residents, guards and patrols"
 		"school": return "Here you buy new range shapes for your attacks (Star, Outer Ring …) and strengthen shapes – with iron, planks, stone"
@@ -509,7 +508,7 @@ func _make_helpers() -> void:
 	var house := MeshInstance3D.new()
 	var hb := BoxMesh.new()
 	hb.size = Vector3(1.8, 3.4, 1.8) if _placing == "outpost" \
-			else Vector3(4.4, 5.0, 7.4) if _placing == "church" else Vector3(1.4, 1.6, 1.4) if _placing == "house" \
+			else Vector3(1.4, 1.6, 1.4) if _placing == "house" \
 			else Vector3(3.4, 2.0, 3.0)
 	house.mesh = hb
 	house.material_override = _ghost_mat

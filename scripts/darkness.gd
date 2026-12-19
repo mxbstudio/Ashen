@@ -290,8 +290,8 @@ func _update_cold(focus: Vector3) -> void:
 	if on:
 		var t := Time.get_ticks_msec() / 1000.0
 		for b in get_tree().get_nodes_in_group("buildings"):
-			if b.get("kind") == "church" and b.built:
-				list.append([b.global_position, 7.0, Color(0.45, 0.6, 1.0), 0.55 + 0.05 * sin(t * 0.7)])
+			if b.get("kind") == "altar" and b.built and b.level >= 3:
+				list.append([b.global_position, 5.0, Color(0.45, 0.6, 1.0), 0.55 + 0.05 * sin(t * 0.7)])
 		var keep := []
 		for f in Lights.cold_flashes:
 			var left: float = f[3] - t

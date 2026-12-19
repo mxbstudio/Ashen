@@ -21,8 +21,7 @@ var promises: Array = []           # {who, kind "house"/"errand", good, left, un
 var _cool := 90.0                  # s bis zur nächsten Bitte
 var _t := 0.0
 var _asked := {}                   # key -> Tag (dieselbe Bitte nicht gleich wieder)
-var _focus_back := {}              # Vorrang aus einer Warnung: Fokus -> alter Wert (am nächsten Morgen zurück)
-var _focus_day := -1
+var _rush_day := -1                # an diesem Tag wurde Eile ausgerufen (fortress.rush, gilt bis zum nächsten Morgen)
 var _rng := RandomNumberGenerator.new()
 
 
@@ -36,11 +35,9 @@ func _fort() -> Node3D:
 
 func step(dt: float) -> void:
 	var f := _fort()
-	if _focus_day >= 0 and f.day > _focus_day:
-		for k in _focus_back:
-			f.set_focus(k, _focus_back[k])
-		_focus_back.clear()
-		_focus_day = -1
+	if _rush_day >= 0 and f.day > _rush_day:
+		f.rush = ""
+		_rush_day = -1
 	_check_promises()
 	if asker != null:
 		_t += dt
@@ -105,10 +102,10 @@ func _pick() -> Dictionary:
 	if wise[0].wits >= 3:
 		if f.wood_seconds_left() < Config.day_length - f.day_time + Config.duty_fire_margin:
 			opts.append([0.85, wise[0], "warn_wood", "The fire won't last the night, Keeper. Let wood come first today.",
-					"Someone has to tell the Keeper about the fire.", [["Wood first", "focus:holz"], ["We'll manage", "no"]]])
+					"Someone has to tell the Keeper about the fire.", [["Wood first", "rush:holz"], ["We'll manage", "no"]]])
 		elif f.food_days() < Config.duty_food_days * 0.75:
 			opts.append([0.8, wise[0], "warn_food", "The stores are nearly empty. Let food come first today, Keeper.",
-					"Someone has to tell the Keeper about the stores.", [["Food first", "focus:nahrung"], ["We'll manage", "no"]]])
+					"Someone has to tell the Keeper about the stores.", [["Food first", "rush:nahrung"], ["We'll manage", "no"]]])
 	for r in near:
 		if r.grief > 0.0 and r.mourns != "":
 			opts.append([0.6, r, "grief:" + r.res_name, "Say a word for %s, Keeper. No one else will." % r.mourns,
@@ -210,12 +207,10 @@ func answer(what: String) -> void:
 		"no":
 			r.keeper_bond(-1.0, -1.0)
 		_:
-			if what.begins_with("focus:"):
-				var k := what.substr(6)
-				if not _focus_back.has(k):
-					_focus_back[k] = f.focus[k]
-				f.set_focus(k, 1.0)
-				_focus_day = f.day
+			if what.begins_with("rush:"):
+				var k := what.substr(5)
+				f.rush = k
+				_rush_day = f.day
 				r.keeper_bond(2.0, 3.0)
 				f.message.emit("%s: \"%s comes first today.\"" % [r.res_name, "Wood" if k == "holz" else "Food"])
 			elif what.begins_with("errand:"):

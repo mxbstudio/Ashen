@@ -1955,7 +1955,7 @@ func _choose_act() -> String:
 	var p := Config.drive_practice + (0.25 if has_trait("fleissig") else 0.0) - (0.2 if has_trait("aengstlich") else 0.0)
 	var cat := practice_cat()
 	if combat < combat_cap():
-		o.append([0.3 * p + 0.2 * f.focus_eff("wehr"), "train", "The dead will come again. My arm must be ready."])
+		o.append([0.3 * p, "train", "The dead will come again. My arm must be ready."])
 	if cat != "":
 		o.append([0.35 * p, "practice", "Practice makes the work lighter."])
 	return _best(o, "social", "Some company by the fire.")
@@ -1993,12 +1993,10 @@ func _cheer_act(f: Node3D) -> String:
 	var opts := ["social"]
 	if has_trait("aengstlich"):
 		opts.append("social")   # Ängstliche suchen vor allem Gesellschaft
-	if f.altar_level() >= 3:   # 18.12.: am großen Holzaltar beten auch Bewohner
+	if f.altar_level() >= 2:   # 19.12.: am Altar (ab Stufe 2) beten Bewohner, Trauernde besonders
 		opts.append("altar")
-	if f.church_mood() > 0.0:
-		opts.append("church")
 		if grief > 0.0:
-			opts.append_array(["church", "church"])
+			opts.append_array(["altar", "altar"])
 	if f.eat_place()["tavern"] > 0:
 		opts.append("tavern")
 	if grief > 0.0 and mourns != "" and f._cemetery() != null and f.grave_of(mourns) != Vector3.INF:
@@ -2148,11 +2146,8 @@ func _start_act(a: String) -> void:
 			var gp: Vector3 = f.grave_of(mourns)
 			_path_to(gp if gp != Vector3.INF else f.kind_spot("cemetery"))
 		"altar":
-			activity = "prays at the Wooden Altar"
+			activity = "prays at the Altar" if grief <= 0.0 else "seeks comfort at the Altar"
 			_path_to(f.kind_spot("altar") + Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.3, 0.3)))
-		"church":
-			activity = "prays at the Monastery" if grief <= 0.0 else "seeks comfort at the Monastery"
-			_path_to(f.kind_spot("church") + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.6, 0.6)))
 		"tavern":
 			activity = "sits in the Tavern"
 			var place: Dictionary = f.eat_place(self)
@@ -2283,7 +2278,7 @@ func _life_step(delta: float) -> void:
 				if grief <= 0.0:
 					mourns = ""
 				_after_act()
-		"church", "tavern", "altar":
+		"tavern", "altar":
 			if not _follow_path(delta, _speed()):
 				return
 			_face_seat(delta)
@@ -2362,7 +2357,6 @@ func _eat(f: Node3D) -> void:
 	var per_food := Config.meal_satiety * (1.0 + Config.tavern_satiety_per_level * _eat_tavern)
 	if satiety >= 95.0:
 		return
-	var cost := 0.5 if f.ration_t > 0.0 else 1.0       # gekürzte Rationen: halb so viel
 	var got := 0.0
 	var ate := []
 	for _i in 6:
@@ -2372,10 +2366,10 @@ func _eat(f: Node3D) -> void:
 		if id == "":
 			break
 		var sat: float = per_food * Goods.satiety_of(id)
-		var units := minf(minf((95.0 - satiety) / sat, 1.0), f.amount(id) / cost)
+		var units := minf(minf((95.0 - satiety) / sat, 1.0), f.amount(id))
 		if units <= 0.0:
 			break
-		f.add_good(id, -units * cost)
+		f.add_good(id, -units)
 		got += units
 		satiety = minf(satiety + units * sat, 100.0)
 		meals.append(id)

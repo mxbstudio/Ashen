@@ -79,7 +79,7 @@ const NAMES := {"farm": "Farm", "house": "Houses",
 		"workshop": "Workshop",
 		"bakery": "Bakery", "brewery": "Brewery", "sawmill": "Carpentry", "charcoal": "Charcoal Pit", "mine": "Iron Mine",
 		"smelter": "Bloomery", "smithy": "Smithy",
-		"quarry": "Quarry", "tannery": "Tannery", "church": "Monastery",
+		"quarry": "Quarry", "tannery": "Tannery",
 		"gatework": "Gate Reinforcement",
 		"orchard": "Orchard", "festground": "Feast Ground",
 		"herbgarden": "Herb Garden", "ashcatcher": "Ashcatcher",
@@ -333,10 +333,10 @@ static func kind_inputs(k: String) -> Array:
 ## 41. Chat: Gebäude mit Max' übermaltem Bild je Stufe (tools/look/modelle_3d.gd → assets/look/3d/<name>[_<stufe>]).
 ## Das Bild bringt Anbau und Ausstattung der Stufe selbst mit: die Klötze (Haus, Anbauten, Deko ringsum) werden gebaut
 ## wie bisher (Kollision, Licht, Felder bleiben) und dann gegen das Modell getauscht. Wie bei den Wohnhäusern lässt sich
-## das Bild nicht drehen: Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt (Ställe und Kirche
+## das Bild nicht drehen: Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt (Ställe
 ## nicht, ihr Grundriss ist nicht quadratisch).
 const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gatherer": "sammler",
-		"storehouse": "vorratslager", "church": "kirche", "guardhouse": "wachstube", "brewery": "brauerei",
+		"storehouse": "vorratslager", "guardhouse": "wachstube", "brewery": "brauerei",
 		"school": "wachstube",   # bis Max ein eigenes Bild malt
 		"bakery": "baeckerei", "infirmary": "heilerstube", "herbgarden": "kraeutergarten", "workshop": "werkstatt",
 		"sawmill": "zimmerei", "smelter": "rennofen", "mine": "eisenmine", "charcoal": "koehlerei",
@@ -345,7 +345,7 @@ const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gathere
 		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "stall": "rinderstall", "altar": "altar"}
 ## Bildbreite (m) und -mitte wie MODELS in modelle_3d.gd (sonst 8 m, Mitte (0,3; 2,4; 0,3)); Stufen 2–3 sind 2 m breiter.
 var look: Node3D   # das Modell (Leuchtstellen an/aus: day_night.gd)
-const LOOK_SIZE := {"church": [12.0, Vector3(0, 4.0, 0)], "outpost": [8.0, Vector3(0.2, 3.0, 0.2)],
+const LOOK_SIZE := {"outpost": [8.0, Vector3(0.2, 3.0, 0.2)],
 		"house": [5.0, Vector3(0, 1.2, 0)], "altar": [5.0, Vector3(0, 1.2, 0)]}   # Altar: alle Stufen 5 m
 
 
@@ -368,12 +368,12 @@ func _look_model() -> void:
 	look = LookProp.model("3d/" + file, load("res://assets/look/3d/%s.res" % file), w,
 			Vector2(0.5 - c.dot(LookProp.CAM.x) / w, 0.5 + c.dot(LookProp.CAM.y) / w), flip)
 	_house.add_child(look)
-	if l > 1 and not is_stall():   # Anbau links (bzw. hinten, wenn gespiegelt; Kirche: Querschiff rechts) ist fest
+	if l > 1 and not is_stall():   # Anbau links (bzw. hinten, wenn gespiegelt) ist fest
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(3.0, 3.0, 2.8) if kind == "church" else Vector3(2.0, 3.0, 2.4)
+		box.size = Vector3(2.0, 3.0, 2.4)
 		shape.shape = box
-		var p := Vector3(3.3, 1.5, -0.9) if kind == "church" else Vector3(-2.7, 1.5, -0.5)
+		var p := Vector3(-2.7, 1.5, -0.5)
 		shape.position = Vector3(p.z, p.y, p.x) if flip else p
 		if flip:
 			box.size = Vector3(box.size.z, box.size.y, box.size.x)
@@ -382,10 +382,10 @@ func _look_model() -> void:
 		_house.add_child(body)
 
 
-## Zeigt das Bild gespiegelt nach +x (statt +z)? Je nachdem, was näher zum Feuer zeigt. Ställe und Kirche nie (ihr
+## Zeigt das Bild gespiegelt nach +x (statt +z)? Je nachdem, was näher zum Feuer zeigt. Ställe nie (ihr
 ## Grundriss ist nicht quadratisch), der Steinbruch auch nicht (55. Chat, Max: die Felswand gehört hinten an die Klippe).
 static func faces_x(k: String, p: Vector3) -> bool:
-	return -p.x > -p.z and not k in STALLS and not k in ["stall", "church", "quarry"]
+	return -p.x > -p.z and not k in STALLS and not k in ["stall", "quarry"]
 
 
 # --- Platz im Dorf (55. Chat, Max: kleine Waben, ein Gebäude belegt mehrere) ---------------------------------
@@ -469,10 +469,8 @@ func _set_plots() -> void:
 	_init_cells()
 
 
-## Grundfläche in m (x, z): große Gebäude (Kirche), sonst das Standardhaus.
+## Grundfläche in m (x, z): Brunnen der Wohnwabe, sonst das Standardhaus.
 func footprint() -> Vector2:
-	if kind == "church":
-		return Vector2(4.4, 7.4)
 	if kind == "house":
 		return Vector2(1.4, 1.4)       # der Brunnen in der Mitte (die Häuser sind eigene Knoten)
 	return Vector2(3.4, 3.0)
@@ -510,7 +508,6 @@ static func base_cost(kind: String) -> int:
 		"smithy": return Config.cost_smithy
 		"quarry": return Config.cost_quarry
 		"tannery": return Config.cost_tannery
-		"church": return Config.cost_church
 		"orchard": return Config.cost_orchard
 		"herbgarden": return Config.cost_herbgarden
 		"ashcatcher": return Config.cost_ashcatcher
@@ -541,10 +538,6 @@ static func kind_cost(k: String) -> Dictionary:
 			d["stein"] = Config.cost_smithy_stone
 			d["bretter"] = Config.cost_smithy_boards
 		"tannery": d["stein"] = Config.cost_tannery_stone
-		"church":
-			d["stein"] = Config.cost_church_stone
-			d["bretter"] = Config.cost_church_boards
-			d["stoff"] = Config.cost_church_cloth
 		"orchard": d["bretter"] = Config.cost_orchard_boards
 		"cemetery": d["stein"] = Config.cost_cemetery_stone
 		"guardhouse": d["stein"] = Config.cost_guardhouse_stone
@@ -711,7 +704,7 @@ func can_improve() -> bool:
 
 func needs_worker() -> bool:
 	return kind != "storehouse" and kind != "stall" and not is_house(kind) \
-			and kind != "church" and kind != "festground" and kind != "school" and kind != "altar"   # 21. Chat: Friedhof hat jetzt einen Totengräber
+			and kind != "festground" and kind != "school" and kind != "altar"   # 21. Chat: Friedhof hat jetzt einen Totengräber
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -883,10 +876,9 @@ func description(l := 1) -> String:
 				int(Config.feast_mood), str(Config.feast_days)]
 		"sheepfold": return "Room for %d sheep – %.1f cloth per sheep a day (from the wool); surplus ones are slaughtered" % [
 				stall_room(l), Config.wool_per_sheep]
-		"church": return "Mood +%d for everyone, grief fades twice as fast; keeps relics (per relic: madness −%d every morning, mood +%d)" % [
-				int(Config.church_mood + 2.0 * (l - 1)), int(Config.relic_madness), int(Config.relic_mood)]
-		"altar": return "The hero prays here once a day: madness −%d (kneel %d s)%s" % [int(Config.altar_madness[clampi(l, 1, 3) - 1]),
-				int(Config.pray_seconds), " – residents come to pray too (mood +%d)" % int(Config.drive_church_mood) if l >= 3 else ""]
+		"altar": return "The hero prays here once a day: madness −%d (kneel %d s). Keeps relics (each: madness −%d every morning)%s" % [
+				int(Config.altar_madness[clampi(l, 1, 3) - 1]), int(Config.pray_seconds), int(Config.relic_madness),
+				"" if l < 2 else ". Mood +%d for everyone, grief fades twice as fast, residents come to pray" % int(Config.church_mood + 2.0 * (l - 2))]
 		"school": return "Buy new range shapes for your attacks (%d shapes) and raise shapes to level II/III" % \
 				SkillData.FORMS.values().filter(func(v): return v[2] <= l).size()
 		"mine": return "%s, 1 iron ore each every %d s (from the rock below the wall)" % [_places(l), int(Config.mine_seconds)]
@@ -1393,8 +1385,6 @@ func _build_main() -> void:
 		_build_guardhouse(wall, roof)
 	elif kind == "infirmary":
 		_build_infirmary(wall, roof)
-	elif kind == "church":
-		_build_church(roof)
 	elif kind == "house":
 		_build_well(wall, roof)
 		return
@@ -1627,7 +1617,7 @@ const DECO := {
 	"henhouse": ["hay", "coop", "trough", "coop"], "sheepfold": ["hay", "trough", "hay", "shed"],
 	"orchard": ["tree", "tree", "baskets", "tree"],
 	"herbgarden": ["bed", "bed", "bed", "baskets"], "ashcatcher": ["barrels", "rack", "barrels", "shed"], "cemetery": ["tree", "bench", "tree", "bed"],
-	"church": ["tree", "bench", "bed", "tree"], "festground": ["bench", "barrels", "bench", "tree"],
+	"festground": ["bench", "barrels", "bench", "tree"],
 	"guardhouse": ["target", "rack", "crates", "target"], "school": ["target", "rack", "target", "crates"], "infirmary": ["bed", "bench", "rack", "barrels"],
 	"farm": [], "house": [], "altar": [],
 }
@@ -1647,7 +1637,7 @@ func _deco_slots() -> Array:
 		if absf(angle_difference(deg_to_rad(a), deg_to_rad(front))) < deg_to_rad(40.0):
 			continue                   # vor dem Haus bleibt frei (Arbeitsplatz, Eingang)
 		if absf(o.x) < hs.x and absf(o.z) < hs.y:
-			continue                   # im Haupthaus (Kirche)
+			continue                   # im Haupthaus
 		if not Hex.on_side(c, p, 1.0) or not get_parent().is_free_ground(p, 0.8):
 			continue
 		out.append(a)
@@ -2012,7 +2002,7 @@ const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChoppin
 		"tannery": ["Fixing_Kneeling", ""], "smelter": ["Push", ""],
 		"kitchen": ["PickUp_Table", ""], "bakery": ["PickUp_Table", ""], "charcoal": ["PickUp_Table", ""],
 		"brewery": ["Chest_Open", ""], "storehouse": ["Chest_Open", ""], "infirmary": ["Interact", ""],
-		"church": ["Interact", ""], "gatherer": ["Farm_Harvest", ""], "orchard": ["Farm_Harvest", ""],
+		"gatherer": ["Farm_Harvest", ""], "orchard": ["Farm_Harvest", ""],
 		"farm": ["Farm_Harvest", ""], "herbgarden": ["Farm_Watering", ""], "ashcatcher": ["Chest_Open", ""],
 		"henhouse": ["Farm_PlantSeed", ""], "cattle": ["Farm_Watering", ""], "pigsty": ["Farm_Watering", ""],
 		"sheepfold": ["Farm_Watering", ""], "guardhouse": ["Idle_Torch", "fackel"]}
@@ -2816,54 +2806,6 @@ func _build_festground(wall: Material) -> void:
 		for leg in [-0.7, 0.7]:
 			_add_box(Vector3(0.08, 0.5, 0.08), Vector3(sx * 1.2, 0.27, leg), wall)
 		_add_box(Vector3(0.25, 0.06, 1.8), Vector3(sx * 1.65, 0.32, 0), wall)    # Bank
-
-
-## Kirche: langes Schiff mit Turm, Glocke unter dem Turmdach.
-## Kirche (29. Chat, Wunsch Max: größer): 6 × 8 m – langes Kirchenschiff mit Satteldach, hoher Turm mit Spitzhelm
-## an der Mauerseite, Strebepfeiler, schmale warm leuchtende Fenster, Portal zur Lagerseite.
-func _build_church(roof: Material) -> void:
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = Color(0.62, 0.6, 0.56)
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.4, 0.38, 0.36)
-	# Schiff: 4 m breit, 5,4 m lang, 3,6 m hoch
-	_add_box(Vector3(4.0, 3.6, 5.4), Vector3(0, 1.8, 0.9), stone)
-	_add_box(Vector3(4.3, 0.25, 5.7), Vector3(0, 3.65, 0.9), dark)        # Sims
-	_add_prism(Vector3(4.6, 2.0, 5.9), Vector3(0, 4.77, 0.9), roof)       # Satteldach
-	for sz in [-0.9, 0.9, 2.7]:   # Strebepfeiler
-		for sx in [-1, 1]:
-			_add_box(Vector3(0.35, 2.4, 0.45), Vector3(sx * 2.12, 1.2, sz), dark)
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(1.0, 0.72, 0.35)
-	for sz in [0.0, 1.8]:   # Fenster
-		for sx in [-1, 1]:
-			_add_box(Vector3(0.06, 1.2, 0.4), Vector3(sx * 2.02, 2.0, sz), glow)
-	_add_box(Vector3(0.5, 0.5, 0.06), Vector3(0, 2.9, 3.62), glow)        # Rundfenster über dem Portal
-	_add_box(Vector3(1.2, 1.9, 0.12), Vector3(0, 0.95, 3.62), roof)       # Portal
-	_add_box(Vector3(1.6, 0.3, 0.3), Vector3(0, 2.0, 3.65), dark)
-	# Turm an der Nordseite: 2,2 m im Quadrat, 7 m hoch, darauf der Spitzhelm
-	_add_box(Vector3(2.2, 7.0, 2.2), Vector3(0, 3.5, -2.6), stone)
-	_add_box(Vector3(2.5, 0.3, 2.5), Vector3(0, 7.1, -2.6), dark)
-	for sx in [-1, 1]:   # Schallöffnungen
-		_add_box(Vector3(0.06, 0.9, 0.5), Vector3(sx * 1.12, 5.9, -2.6), roof)
-	_add_box(Vector3(0.5, 0.9, 0.06), Vector3(0, 5.9, -1.48), roof)
-	var gold := StandardMaterial3D.new()
-	gold.albedo_color = Color(0.85, 0.65, 0.25)
-	_add_box(Vector3(0.55, 0.55, 0.55), Vector3(0, 5.8, -2.6), gold)       # Glocke
-	var spire := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.02
-	cm.bottom_radius = 1.45
-	cm.height = 2.8
-	cm.radial_segments = 4
-	spire.mesh = cm
-	spire.material_override = roof
-	spire.rotation.y = PI / 4.0
-	spire.position = Vector3(0, 8.65, -2.6)
-	_house.add_child(spire)
-	_add_box(Vector3(0.08, 0.7, 0.08), Vector3(0, 10.35, -2.6), gold)      # Kreuz
-	_add_box(Vector3(0.4, 0.08, 0.08), Vector3(0, 10.45, -2.6), gold)
 
 
 ## Bäckerei mit Mühle (29. Chat): runder Mühlturm neben dem Haus, oben vier Flügel, die sich drehen.

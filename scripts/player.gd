@@ -43,7 +43,7 @@ var _full_warned := false
 var on_tower: Node3D = null        # Wachturm, auf dem er gerade steht (oder null)
 # --- Rüstung (Wunsch Max, 2.12.) – im Spielstand. 28. Chat: Talentbaum entfernt ---
 var gear := {}                     # Ausrüstung: Platz ("kopf", "torso" …) -> true, wenn das Teil angelegt ist (gear_data.gd)
-var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“ (+), Ereignisse (−)
+var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“, Herkunft
 var bonus_wick := 0.0              # Bonus-Karte „Langer Docht“
 # --- Runen (Wunsch Max, zehnter Chat) – siehe rune_data.gd, alles im Spielstand ---
 var runes := {}                    # Runenbeutel: Rune -> Anzahl
@@ -55,7 +55,7 @@ var _rush_t := 0.0                 # Sturmschritt: nach einem Kill kurz schnelle
 var _stuck_t := 0.0                # Takt der Prüfung, ob er in einem Gebäude steckt
 
 
-## Maximales Leben: Grundwert + Bonus-Karten/Ereignisse + Rüstung + Runen.
+## Maximales Leben: Grundwert + Bonus-Karten + Rüstung + Runen.
 func max_hp() -> float:
 	return maxf(Config.player_max_health + bonus_hp + gear_hp() + rune_stat("hp"), 30.0)
 

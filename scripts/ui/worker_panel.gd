@@ -1,9 +1,8 @@
 ## Bewohner einteilen – überall über den Knopf „Bewohner“ oben links (Spiel pausiert solange).
-## Gebäude mit − / + besetzen, Fokus, Bögen (Werkzeuge: Gebäude-Menü der Werkstatt); darunter die Liste aller Bewohner zum Aufklappen
+## Gebäude mit − / + besetzen, Bögen (Werkzeuge: Gebäude-Menü der Werkstatt); darunter die Liste aller Bewohner zum Aufklappen
 ## (kompakte Zeilen, Antippen zeigt Einzelheiten). Zonen draußen gehen nur selbstständige Helfer (51. Chat).
 extends Control
 
-const FocusMatrixScript := preload("res://scripts/ui/focus_matrix.gd")
 
 @export var player: Node3D
 @export var fortress: Node3D
@@ -94,7 +93,6 @@ func _rebuild() -> void:
 	_box.add_child(UiStyle.label("Free residents fill open building jobs on their own and otherwise help wherever "
 			+ "storage needs something. Buildings rest while their storage is full. During a siege, everyone comes home.", 20,
 			Color(1, 1, 1, 0.6)))
-	_box.add_child(_priority_row())
 	_box.add_child(_bow_row())
 	_box.add_child(_section("Buildings"))
 	var any := false
@@ -106,64 +104,6 @@ func _rebuild() -> void:
 		_box.add_child(UiStyle.label("No buildings with jobs built yet.", 22, Color(1, 1, 1, 0.5)))
 	_box.add_child(_people())
 	UiStyle.pass_touch(_box)
-
-
-## Fokus-Matrix (Wunsch Max, ersetzt die Vorrang-Knöpfe): Punkte im Netz ziehen – außen = wichtiger.
-## Darunter die Mindestwerte: fällt ein Vorrat darunter, holen freie Helfer zuerst das.
-func _priority_row() -> Control:
-	var v := VBoxContainer.new()
-	var t := UiStyle.label("Focus – what should the residents pay attention to?", 26, Color(1, 0.85, 0.5))
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	v.add_child(t)
-	var m := Control.new()
-	m.set_script(FocusMatrixScript)
-	m.fortress = fortress
-	v.add_child(m)
-	var share := UiStyle.label("", 21, Color(0.75, 1, 0.8))
-	v.add_child(share)
-	var upd := func():
-		var sh: Dictionary = fortress.focus_shares()
-		if sh.is_empty():
-			share.text = "Balanced – residents spread out as needed."
-		else:
-			var parts := []
-			for k in fortress.FOCUS_KEYS:
-				if sh[k] >= 0.01:
-					parts.append("%s %d %%" % [fortress.FOCUS_NAMES[k], roundi(sh[k] * 100.0)])
-			share.text = " · ".join(parts)
-	upd.call()
-	m.changed.connect(upd)
-	v.add_child(UiStyle.label("Drag a point outward = more important, center = don't care, double tap = balanced. "
-			+ "Only the ratio counts.", 19, Color(1, 1, 1, 0.55)))
-	var mt := UiStyle.label("Minimum stock – below this, free helpers fetch it first", 24, Color(1, 0.85, 0.5))
-	mt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	v.add_child(mt)
-	for k in fortress.MINIMUM_KEYS:
-		v.add_child(_minimum_row(k))
-	return v
-
-
-func _minimum_row(k: String) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	var have: float = {"holz": fortress.wood, "nahrung": fortress.food, "stein": fortress.stone}[k]
-	var m: int = fortress.minimum[k]
-	var low: bool = fortress.below_minimum(k)
-	var name: String = {"holz": "Wood", "nahrung": "Food", "stein": "Stone"}[k]
-	var l := UiStyle.label("%s: min. %s (have: %d)%s" % [name, str(m) if m > 0 else "off", int(have), " – being fetched" if low else ""],
-			22, Color(1, 0.6, 0.5) if low else Color(1, 1, 1, 0.85))
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
-	var step := 5 if k == "stein" else 10
-	var minus := UiStyle.button("−", Color(0.9, 0.6, 0.45), 28, Vector2(72, 60))
-	minus.disabled = m <= 0
-	minus.pressed.connect(func(): fortress.set_minimum(k, m - step); _rebuild())
-	row.add_child(minus)
-	var plus := UiStyle.button("+", Color(0.6, 1, 0.6), 28, Vector2(72, 60))
-	plus.pressed.connect(func(): fortress.set_minimum(k, m + step); _rebuild())
-	row.add_child(plus)
-	return row
 
 
 func _section(text: String) -> Label:

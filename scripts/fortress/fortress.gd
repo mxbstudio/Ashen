@@ -73,8 +73,7 @@ var _fire_dead := false
 var graves: Array = []             # [Name, Todesursache] – Gräber an der Westmauer
 var burials: Array = []            # 21. Chat: Namen der Toten, die der Totengräber noch bestatten muss
 var restless := {}                 # 16.12.: noch nicht bestattete Tote: Name → Todestag (stehen nachts als Wiedergänger auf)
-var away: Array = []               # Bewohner, die gerade unterwegs sind (Ereignis): [Identität, Restzeit, Begleitung?]
-var ration_t := 0.0                # s mit gekürzten Rationen (Ereignis)
+var away: Array = []               # Bewohner, die Tiere suchen: [Identität, Erfolgschance, Stallart]
 var tools := {"wood": 0, "stone": 0, "food": 0}   # Werkzeug-Stufen: Axt, Spitzhacke, Sammelkorb
 var day := 1                       # Tag (v0.4)
 var troops_arrived := 1            # Etappe 5: so viele Trupps sind schon da (1 = nur die Vorhut)
@@ -93,83 +92,13 @@ var feasts_held := 0               # so viele Feste wurden schon gefeiert
 var gear_orders: Array = []        # bestellte Ausrüstung für den Held (noch nicht angelegt), siehe gear_next()
 var watch_orders := {}             # 15. Chat: bestellte Ausrüstung für Patrouillen/Wachen (Ware -> Anzahl)
 
-# --- Fokus-Matrix und Mindestwerte (Wunsch Max, 2.12.; ersetzt die Vorrang-Knöpfe) -----------------
-const FOCUS_KEYS := ["bau", "holz", "nahrung", "handwerk", "wehr"]
-const FOCUS_NAMES := {"bau": "Construction sites", "holz": "Wood", "nahrung": "Food", "handwerk": "Crafts", "wehr": "Defense"}
-const FOCUS_COLORS := {"bau": Color(0.95, 0.7, 0.35), "holz": Color(0.75, 0.55, 0.35), "nahrung": Color(0.6, 0.9, 0.45),
-		"handwerk": Color(0.65, 0.75, 0.95), "wehr": Color(0.95, 0.5, 0.45)}
-var focus := {"bau": 0.0, "holz": 0.0, "nahrung": 0.0, "handwerk": 0.0, "wehr": 0.0}   # 0 = Mitte (egal) … 1 = außen
-const MINIMUM_KEYS := ["holz", "nahrung", "stein"]
-var minimum := {"holz": 0, "nahrung": 0, "stein": 0}   # fällt der Vorrat darunter, holen freie Helfer zuerst das
+# --- Eile (19.12., ersetzt Fokus-Netz und Mindestwerte – das übernehmen Dorfrat und Pflichten) -----------------
+var rush := ""                     # "holz" / "nahrung": nach einer Warnung (Bitte) bis zum nächsten Morgen zuerst das holen
 
 
-func set_focus(k: String, v: float) -> void:
-	focus[k] = clampf(v, 0.0, 1.0)
-
-
-func reset_focus() -> void:
-	for k in focus:
-		focus[k] = 0.0
-
-
-## Wirksamer Fokus 0…1: wie weit diese Achse über dem Schnitt der anderen liegt. Es zählt nur das Verhältnis –
-## alle ganz außen ist dasselbe wie alle in der Mitte.
-func focus_eff(k: String) -> float:
-	var others := 0.0
-	for o in FOCUS_KEYS:
-		if o != k:
-			others += focus[o]
-	return clampf(focus[k] - others / float(FOCUS_KEYS.size() - 1), 0.0, 1.0)
-
-
-## Anteile für die Anzeige („Nahrung 50 %“) – leer, wenn alles gleich ist.
-func focus_shares() -> Dictionary:
-	var sum := 0.0
-	var mx := 0.0
-	var mn := 1.0
-	for k in FOCUS_KEYS:
-		sum += focus[k]
-		mx = maxf(mx, focus[k])
-		mn = minf(mn, focus[k])
-	if sum <= 0.0 or mx - mn < 0.05:
-		return {}
-	var out := {}
-	for k in FOCUS_KEYS:
-		out[k] = focus[k] / sum
-	return out
-
-
-func set_minimum(k: String, v: int) -> void:
-	minimum[k] = maxi(v, 0)
-	_auto_jobs()
-
-
-## Liegt der Vorrat unter dem eingestellten Mindestwert? (Nahrung = alles Essbare zusammen)
-func below_minimum(k: String) -> bool:
-	var m: int = minimum.get(k, 0)
-	if m <= 0:
-		return false
-	match k:
-		"holz": return wood < m
-		"nahrung": return food < m
-		"stein": return stone < m
-	return false
-
-
-## So viele Bauleute je Baustelle (mit vollem Fokus „Baustellen“ doppelt so viele).
-func builders_per_site() -> int:
-	return Config.builders_per_site + roundi(Config.builders_per_site * focus_eff("bau"))
-
-
-## Darf dieser Bewohner gerade bauen bzw. Baumaterial tragen? Frei – oder mit Vorrang „Baustellen“ auch,
-## wer in einem Gebäude arbeitet (er kehrt danach an seinen Platz zurück). Nicht: Zonen-Arbeiter draußen.
+## Darf dieser Bewohner gerade bauen bzw. Baumaterial tragen? Nur Freie (nicht: Zonen-Arbeiter draußen).
 func _site_hand(r: Node3D) -> bool:
-	if not r.can_carry() or r.is_child():
-		return false
-	if r.is_free() and not r.has_zone_job():
-		return true
-	return focus_eff("bau") >= 0.5 and r.job != null and is_instance_valid(r.job) \
-			and not r.has_zone_job() and r.state in [0, 2] and not r.is_exposed()
+	return r.can_carry() and not r.is_child() and r.is_free() and not r.has_zone_job()
 var _loose_herd: Node3D            # sichtbare Tiere ohne Stall (im Hain)
 const AnimalsScript := preload("res://scripts/fortress/animals.gd")
 const PASTURE_POS := Vector3(0.0, 0, 39.5)   # hier grasen Tiere ohne Stall (Hain hinter dem Lager)
@@ -660,8 +589,6 @@ func advance(dt: float) -> void:
 		fire_out.emit()
 		return
 	# Essen: jeder Bewohner isst selbst (am Feuer oder zu Hause), siehe resident.gd – Hunger in _needs_step
-	if ration_t > 0.0:
-		ration_t -= dt
 	# Überlebende finden das Licht
 	_survivor_acc += dt * (1.0 + Config.survivor_inn_bonus * tavern_level())   # ein Wirtshaus spricht sich herum
 	while _survivor_acc >= Config.survivor_interval:
@@ -671,7 +598,7 @@ func advance(dt: float) -> void:
 			_assign_jobs()
 			Sfx.play_at("pickup", Vector3(0, 0, -9.5), 0.0, 0.0)
 			message.emit("%s found the light (+1 resident)" % nr.title())
-	# Unterwegs (Ereignis): zurückkehren
+	# Tiersuche: zurückkehren
 	_away_step(dt)
 	_bell_step(dt)
 
@@ -770,7 +697,7 @@ func transport_requests() -> Array:
 				if n >= 1:
 					budget[g] -= all
 					reqs.append({"from": stockpile, "to": b, "good": g, "n": n,
-							"prio": Config.site_carry_prio + 4.0 * focus_eff("bau"), "site": true})
+							"prio": Config.site_carry_prio, "site": true})
 			continue
 		for g in b.output:
 			if near_out.has(b) and near_out[b].has(g):
@@ -784,14 +711,8 @@ func transport_requests() -> Array:
 			var urgent: bool = (g == "holz" and fire_low) or (Goods.is_food(g) and food_low) or g == "ruestung"
 			if g == "ruestung":
 				prio += 3.0   # Rüstung für den Held: gleich ins Lager, dort legt er sie an
-			if g == "holz":
-				prio += 2.5 * focus_eff("holz") + (3.0 if below_minimum("holz") else 0.0)   # Fokus/Mindestwert: zuerst ins Lager
-			elif Goods.is_food(g):
-				prio += 2.5 * focus_eff("nahrung") + (3.0 if below_minimum("nahrung") else 0.0)
-			elif g == "stein":
-				prio += 3.0 if below_minimum("stein") else 0.0
-			elif b.is_crafter():
-				prio += 1.5 * focus_eff("handwerk")
+			if (g == "holz" and rush == "holz") or (Goods.is_food(g) and rush == "nahrung"):
+				prio += 2.5   # Eile nach einer Warnung: zuerst ins Lager
 			if g == "holz" and fire_low:
 				prio += 3.0
 			elif Goods.is_food(g) and food_low:
@@ -810,7 +731,7 @@ func transport_requests() -> Array:
 				if wood_ok >= 1.0 and not fire_low:
 					var n := int(minf(minf(need, wood_ok), carry_load(b)))
 					reqs.append({"from": stockpile, "to": b, "good": "holz", "n": n,
-							"prio": 1.5 + (1.5 * focus_eff("handwerk") if b.is_crafter() else 0.0)})
+							"prio": 1.5})
 			else:
 				# Kochstelle/Backhaus: Getreide (wichtiger, wenn das Essen knapp wird) · Erz, Kohle, Eisen
 				var have := floorf(amount(ig)) - _pending_pickup(ig)
@@ -820,8 +741,6 @@ func transport_requests() -> Array:
 					pr = 2.5 if food_low else 1.6
 				elif b.kind == "brewery":
 					pr = 1.2 if food_low else 1.5   # Bier ist nicht so wichtig wie Brot
-				if b.is_crafter():
-					pr += 1.5 * focus_eff("handwerk")
 				if n2 >= 1:
 					reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "prio": pr})
 	# Pfeile einsammeln (Wunsch Max): nur, wenn keine Belagerung läuft und niemand zurückgerufen ist
@@ -979,15 +898,6 @@ func _find_carrier(q: Dictionary) -> Node3D:
 		if d < best_d:
 			best_d = d
 			best = r
-	if best == null and q.get("site", false) and focus_eff("bau") >= 0.5:
-		# Vorrang Baustellen: auch Gebäude-Arbeiter tragen das Material hin
-		for r in residents:
-			if not _site_hand(r) or r.is_free() or r.building_site() != null or r.is_carrying():
-				continue
-			var d2: float = r.global_position.distance_squared_to(src)
-			if d2 < best_d:
-				best_d = d2
-				best = r
 	return best
 
 
@@ -1477,7 +1387,7 @@ const DISTRICTS := [
 			"sawmill", "charcoal", "smelter", "smithy", "tannery", "guardhouse", "school", "storehouse"]],
 	["Farmsteads", [-32, 26, 40, 74], "south of the cross street", ["farm", "stall", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
 			"brewery", "herbgarden", "ashcatcher"]],
-	["Monastery", [-64, 26, -32, 74], "in the southwest", ["church", "cemetery"]],
+	["Monastery", [-64, 26, -32, 74], "in the southwest", ["altar", "cemetery"]],
 ]
 var placing := ""                  # 60. Chat: Gebäudeart, die gerade im Baumenü gesetzt wird ("" = keine)
 
@@ -1514,7 +1424,7 @@ const UNLOCKS := {
 	"charcoal": [["woodcutter"]],
 	"mine": [["sawmill"]], "orchard": [["sawmill"]],
 	"smelter": [["mine"], ["charcoal"]],
-	"church": [["sheepfold"]], "festground": [["sheepfold"]],   # brauchen Stoff (Schafstall)
+	"festground": [["sheepfold"]],   # brauchen Stoff (Schafstall)
 	"tannery": [["cattle", "pigsty"]],                         # Häute aus den Ställen
 	"smithy": [["smelter"]], "guardhouse": [["smithy"]], "school": [["guardhouse"]], "infirmary": [["guardhouse"], ["herbgarden"]],
 }
@@ -1526,11 +1436,11 @@ const BUILD_GROUPS := [["Basic Supply", ["kitchen", "woodcutter", "gatherer", "s
 		["Food and Drink", ["bakery", "brewery", "herbgarden"]],
 		["Ash", ["ashcatcher"]],
 		["Tools and Building", ["workshop", "sawmill", "charcoal", "mine", "smelter"]],
-		["Textiles and Community", ["tannery", "church"]]]   # 16.12.: Obstgarten/Festplatz entstehen durch Umbau
+		["Textiles and Community", ["tannery"]]]   # 16.12.: Obstgarten/Festplatz entstehen durch Umbau
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse", "farm",
 		"stall", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "workshop",
-		"quarry", "tannery", "church", "orchard", "festground", "herbgarden", "cemetery", "guardhouse",
+		"quarry", "tannery", "orchard", "festground", "herbgarden", "cemetery", "guardhouse",
 		"school", "infirmary", "outpost", "fisherhut", "ashcatcher", "altar"]
 
 
@@ -1826,17 +1736,12 @@ func site_hands_needed() -> int:
 		if b.built:
 			continue
 		if b.has_site_work():
-			n += maxi(builders_per_site() - b.builders.size(), 0)
+			n += maxi(Config.builders_per_site - b.builders.size(), 0)
 		if not b.materials_complete() and _site_can_get(b):
 			carry = true
 	n += 1 if carry else 0
-	var gather := maxf(focus_eff("holz"), focus_eff("nahrung"))
-	if below_minimum("holz") or below_minimum("nahrung") or below_minimum("stein"):
-		return mini(n, 1)               # Mindestwert unterschritten: sammeln geht vor, einer bleibt für die Baustellen
-	if focus_eff("bau") >= 0.5 and focus_eff("bau") >= gather and sites().size() > 0:
-		return 999                      # alle freien bleiben im Lager, solange eine Baustelle offen ist
-	if gather >= 0.5:
-		return mini(n, 1)               # sammeln geht vor, einer bleibt für die Baustellen
+	if rush != "":
+		return mini(n, 1)               # Eile: sammeln geht vor, einer bleibt für die Baustellen
 	return n
 
 
@@ -1854,7 +1759,7 @@ func _builder_step() -> void:
 		if b.built or not b.has_site_work():
 			continue
 		b.builders = b.builders.filter(func(w): return is_instance_valid(w) and w.building_site() == b)
-		while b.builders.size() < builders_per_site():
+		while b.builders.size() < Config.builders_per_site:
 			var best: Node3D = null
 			var best_d := INF
 			for r in residents:
@@ -2353,25 +2258,15 @@ func needs() -> Dictionary:
 	var days := food_days()
 	var f := 2.0 if days < 2.0 else clampf(1.0 - days / 20.0, 0.0, 1.0)   # Etappe 5: nach Tagen, nicht nach Lagergrenze
 	var st := 0.6 * (1.0 - stone / stone_cap())
-	# Fokus-Matrix: je weiter außen, desto mehr freie Helfer holen das (bis das Lager voll ist); die anderen treten zurück
-	var eh := focus_eff("holz")
-	var en := focus_eff("nahrung")
-	if wood < wood_cap() - 1:
-		w += 2.5 * eh
-	if food < food_cap() - 1:
-		f += 2.5 * en
-	if wood_seconds_left() >= 180.0:
-		w *= 1.0 - 0.8 * en
-	if days >= 2.0:
-		f *= 1.0 - 0.8 * eh
-	st *= 1.0 - 0.8 * maxf(eh, en)
-	# Mindestwerte (Wunsch Max): darunter wird das zuerst geholt
-	if below_minimum("holz") and wood < wood_cap() - 1:
+	# Eile nach einer Warnung: mehr freie Helfer holen das (bis das Lager voll ist), die anderen treten zurück
+	if rush == "holz" and wood < wood_cap() - 1:
 		w = maxf(w, 3.0)
-	if below_minimum("nahrung") and food < food_cap() - 1:
+		f *= 0.2 if days >= 2.0 else 1.0
+		st *= 0.2
+	elif rush == "nahrung" and food < food_cap() - 1:
 		f = maxf(f, 3.0)
-	if below_minimum("stein") and stone < stone_cap() - 1:
-		st = maxf(st, 3.0)
+		w *= 0.2 if wood_seconds_left() >= 180.0 else 1.0
+		st *= 0.2
 	return {"wood": w, "food": f, "stone": st}
 
 
@@ -2496,8 +2391,6 @@ func mood_target() -> float:
 		t -= 15.0
 	else:
 		t += 5.0
-	if ration_t > 0.0:
-		t -= 10.0
 	t += 8.0 * trait_count("prediger")
 	# Etappe 9: Kirche, gute Kleidung, abwechslungsreiches Essen
 	t += church_mood()   # Abwechslung beim Essen zählt jetzt je Bewohner (personal_mood)
@@ -2531,45 +2424,15 @@ func _mood_step(dt: float) -> void:
 				break
 
 
-# --- Unterwegs (Ereignis „Suche nach Verwandten“) -----------------------------------
+# --- Unterwegs: Tiersuche (59. Chat, Max) – Eintrag [Identität, Erfolgschance, Stallart] ---------------------
 
-## Bewohner zieht los. Er kommt nach dt Sekunden zurück – vielleicht mit Begleitung, vielleicht nie.
-func send_away(r: Node3D, seconds: float) -> void:
-	var id: Dictionary = r.identity()
-	away.append([id, seconds])
-	remove_resident(r, "%s has set out into the darkness." % r.res_name, false, true)
-
-
-func _away_step(dt: float) -> void:
+## Zur Abenddämmerung kommt der Suchende zurück.
+func _away_step(_dt: float) -> void:
+	if phase() == "work":
+		return
 	for a in away.duplicate():
-		if a.size() <= 2:
-			a[1] -= dt
-			if a[1] > 0.0:
-				continue
-		if a.size() > 2:   # Tiersuche (59. Chat, Max): zur Abenddämmerung kommt er zurück, a[1] = Erfolgschance
-			if phase() != "work":
-				away.erase(a)
-				_search_back(a[0], a[2], a[1])
-			continue
 		away.erase(a)
-		var id: Dictionary = a[0]
-		var roll := _rng.randf()
-		if roll < 0.2:
-			graves.append([id["name"], "%s never returned." % id["name"]])
-			_update_graves()
-			message.emit("%s has not returned …" % id["name"])
-			mood_shock(-8.0)
-			continue
-		var r := _add_resident(Vector3(0, 0, -9.5), id)
-		r.mood = minf(r.mood + 10.0, 100.0)
-		if roll < 0.65:
-			var kin := _add_resident(Vector3(0.8, 0, -9.5))
-			bond(r, kin, "Sibling")
-			message.emit("%s is back – and brings %s along!" % [r.res_name, kin.res_name])
-			mood_shock(6.0)
-		else:
-			message.emit("%s returned alone." % r.res_name)
-		_assign_jobs()
+		_search_back(a[0], a[2], a[1])
 
 
 # --- Gräber -----------------------------------------------------------------------
@@ -2640,7 +2503,7 @@ func grave_of(dead: String) -> Vector3:
 func grief_rate() -> float:
 	var cem := _cemetery()
 	var dig: float = Config.gravedigger_grief if cem != null and not cem.workers.is_empty() else 0.0
-	return 1.0 + (1.0 if church_mood() > 0.0 else 0.0) + (Config.cemetery_grief if cem != null else 0.0) + dig
+	return 1.0 + (1.0 if altar_level() >= 2 else 0.0) + (Config.cemetery_grief if cem != null else 0.0) + dig
 
 
 ## Trauerfeier (21. Chat): der Totengräber hat einen Verstorbenen bestattet – alle Trauernden fassen sich etwas.
@@ -3157,8 +3020,7 @@ func diet_average() -> float:
 	return float(sum) / n if n > 0 else 0.0
 
 
-## Stimmung durch das Kloster (höchste Stufe zählt; 59. Chat: + Reliquien).
-## Höchste Stufe eines fertigen Holzaltars (0 = keiner).
+## Höchste Stufe eines fertigen Altars (0 = keiner). 19.12.: Altar und Kloster sind eins.
 func altar_level() -> int:
 	var l := 0
 	for b in buildings:
@@ -3167,12 +3029,12 @@ func altar_level() -> int:
 	return l
 
 
+## Stimmung durch den Altar: ab Stufe 2 für alle (+2 je weitere Stufe), dazu die Reliquien darin.
 func church_mood() -> float:
-	var l := 0
-	for b in buildings:
-		if b.kind == "church" and b.built:
-			l = maxi(l, b.level)
-	return 0.0 if l == 0 else Config.church_mood + 2.0 * (l - 1) + Config.relic_mood * relics.kept
+	var l := altar_level()
+	if l == 0:
+		return 0.0
+	return (Config.church_mood + 2.0 * (l - 2) if l >= 2 else 0.0) + Config.relic_mood * relics.kept
 
 
 ## Persönliche Stimmung: Haus, Partner, Kinder heben sie – Hunger und Müdigkeit drücken sie.
