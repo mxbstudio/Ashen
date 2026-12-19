@@ -76,9 +76,9 @@ const NAMES := {"farm": "Farm", "house": "Houses",
 		"storehouse": "Storehouse",
 		"stall": "Stall", "cattle": "Cattle Barn", "pigsty": "Pigsty", "henhouse": "Henhouse", "sheepfold": "Sheepfold",
 		"workshop": "Workshop",
-		"bakery": "Bakery", "brewery": "Brewery", "sawmill": "Carpentry", "charcoal": "Charcoal Pit", "mine": "Iron Mine",
-		"smelter": "Bloomery", "smithy": "Smithy",
-		"quarry": "Quarry", "tannery": "Tannery",
+		"bakery": "Bakery", "sawmill": "Carpentry", "charcoal": "Charcoal Pit", "mine": "Iron Mine",
+		"smithy": "Smithy",
+		"quarry": "Quarry",
 		"gatework": "Gate Reinforcement",
 		"orchard": "Orchard", "festground": "Feast Ground",
 		"herbgarden": "Herb Garden", "ashcatcher": "Ashcatcher",
@@ -108,19 +108,14 @@ static func recipe(k: String) -> Dictionary:
 	match k:
 		"bakery": return {"in": {"getreide": Config.bakery_grain, "holz": Config.bakery_wood}, "out": "brot",
 				"n": Config.bakery_bread, "secs": Config.bakery_seconds}
-		"brewery": return {"in": {"getreide": Config.brewery_grain, "holz": Config.brewery_wood}, "out": "bier",
-				"n": Config.brewery_beer, "secs": Config.brewery_seconds}
 		"sawmill": return {"in": {"holz": 1}, "out": "bretter", "n": Config.sawmill_boards, "secs": Config.sawmill_seconds}
 		"charcoal": return {"in": {"holz": Config.charcoal_wood}, "out": "holzkohle", "n": Config.charcoal_out,
 				"secs": Config.charcoal_seconds}
 		"mine": return {"in": {}, "out": "eisenerz", "n": 1, "secs": Config.mine_seconds}
-		"smelter": return {"in": {"eisenerz": Config.smelter_ore, "holzkohle": Config.smelter_coal}, "out": "eisen",
-				"n": 1, "secs": Config.smelter_seconds}
 		"smithy": return {"in": {"eisen": 1, "holzkohle": Config.smithy_coal}, "out": "werkzeug", "n": 1,
 				"secs": Config.smithy_seconds}
 		# Stufe 7
 		"quarry": return {"in": {}, "out": "stein", "n": 1, "secs": Config.quarry_seconds}
-		"tannery": return {"in": {"haeute": 2}, "out": "leder", "n": 2, "secs": Config.tannery_seconds}
 		# Stufe 8 (Etappe 10): Vollversorgt
 		"orchard": return {"in": {}, "out": "obst", "n": Config.orchard_fruit, "secs": Config.orchard_seconds}
 		# Kräutergarten: Heilkräuter für die Heilerstube (28. Chat: Alchemist und Tränke entfernt)
@@ -137,6 +132,16 @@ func my_recipe() -> Dictionary:
 		return {"in": {"mehl": Config.mill_bake_flour, "holz": Config.bakery_wood}, "out": "brot",
 				"n": Config.mill_bread, "secs": Config.mill_bake_seconds}
 	var fort := get_parent()
+	if kind == "mine" and level >= 2 and fort and fort.has_method("amount"):
+		# 19.12. (Max): Rennofen ab Stufe 2 statt eigener Schmelze – mit Holzkohle wird aus dem Erz gleich Eisen.
+		# Liegt Erz im Lager (Herkunft, Händler, Held), wird das zuerst verhüttet, sonst das frisch gegrabene.
+		var coal: float = fort.amount("holzkohle") + input.get("holzkohle", 0.0)
+		if coal >= Config.smelter_coal:
+			if fort.amount("eisenerz") + input.get("eisenerz", 0.0) >= Config.smelter_ore:
+				return {"in": {"eisenerz": Config.smelter_ore, "holzkohle": Config.smelter_coal}, "out": "eisen", "n": 1,
+						"secs": Config.smelter_seconds}
+			return {"in": {"holzkohle": Config.smelter_coal}, "out": "eisen", "n": 1,
+					"secs": Config.smelter_seconds + Config.mine_seconds * Config.smelter_ore}
 	if kind == "smithy" and fort and fort.has_method("gear_next"):   # 23. Chat: die Gerberei macht nur noch Leder
 		# Ausrüstung für den Held (bestellt im Menü „Talente“) geht vor
 		var gin: Dictionary = fort.gear_next_in(kind)
@@ -292,12 +297,11 @@ func skill_cat() -> String:
 	match kind:
 		"farm": return "feld"
 		"cattle", "pigsty", "henhouse", "sheepfold": return "vieh"
-		"kitchen", "workshop", "bakery", "brewery", "sawmill", "charcoal", "smelter", "smithy": return "handwerk"
+		"kitchen", "workshop", "bakery", "sawmill", "charcoal", "smithy": return "handwerk"
 		"mine", "quarry", "fisherhut": return "sammeln"
 		"orchard": return "feld"
 		"herbgarden": return "feld"
 		"ashcatcher": return "sammeln"
-		"tannery": return "handwerk"
 	return ""
 
 
@@ -305,10 +309,10 @@ func skill_cat() -> String:
 static func kind_outputs(k: String) -> Array:
 	var r := recipe(k)
 	if not r.is_empty():
-		return ["ruestung", "speere", "wachhelm", "schild", r["out"]] if k == "smithy" else [r["out"]]
+		return {"smithy": ["ruestung", "speere", "wachhelm", "schild", r["out"]], "mine": ["eisenerz", "eisen"]}.get(k, [r["out"]])
 	return {"woodcutter": ["holz"], "gatherer": ["pilze"],
-			"farm": ["getreide"], "kitchen": ["brei"], "fisherhut": ["fisch"],
-			"cattle": ["milch", "fleisch", "haeute"], "pigsty": ["fleisch", "haeute"], "henhouse": ["eier"],
+			"farm": ["getreide"], "kitchen": ["brei", "bier"], "fisherhut": ["fisch"],
+			"cattle": ["milch", "fleisch", "haeute", "leder"], "pigsty": ["fleisch", "haeute", "leder"], "henhouse": ["eier"],
 			"sheepfold": ["stoff"]}.get(k, [])
 
 
@@ -328,11 +332,11 @@ static func kind_inputs(k: String) -> Array:
 ## das Bild nicht drehen: Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt (Ställe
 ## nicht, ihr Grundriss ist nicht quadratisch).
 const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gatherer": "sammler",
-		"storehouse": "vorratslager", "brewery": "brauerei",
+		"storehouse": "vorratslager",
 		"school": "wachstube",   # bis Max ein eigenes Bild malt
 		"bakery": "baeckerei", "infirmary": "heilerstube", "herbgarden": "kraeutergarten", "workshop": "werkstatt",
-		"sawmill": "zimmerei", "smelter": "rennofen", "mine": "eisenmine", "charcoal": "koehlerei",
-		"tannery": "gerberei", "orchard": "obstgarten", "festground": "festplatz",
+		"sawmill": "zimmerei", "mine": "eisenmine", "charcoal": "koehlerei",
+		"orchard": "obstgarten", "festground": "festplatz",
 		"sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
 		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "stall": "rinderstall", "altar": "altar"}
 ## Bildbreite (m) und -mitte wie MODELS in modelle_3d.gd (sonst 8 m, Mitte (0,3; 2,4; 0,3)); Stufen 2–3 sind 2 m breiter.
@@ -489,14 +493,11 @@ static func base_cost(kind: String) -> int:
 		"farm": return Config.cost_farm
 		"stall", "cattle", "pigsty", "henhouse", "sheepfold": return Config.cost_stall
 		"bakery": return Config.cost_bakery
-		"brewery": return Config.cost_brewery
 		"sawmill": return Config.cost_sawmill
 		"charcoal": return Config.cost_charcoal
 		"mine": return Config.cost_mine
-		"smelter": return Config.cost_smelter
 		"smithy": return Config.cost_smithy
 		"quarry": return Config.cost_quarry
-		"tannery": return Config.cost_tannery
 		"orchard": return Config.cost_orchard
 		"herbgarden": return Config.cost_herbgarden
 		"ashcatcher": return Config.cost_ashcatcher
@@ -515,16 +516,12 @@ static func kind_cost(k: String) -> Dictionary:
 		"fisherhut": d["stein"] = Config.cost_fisherhut_stone
 		"stall", "cattle", "pigsty", "henhouse", "sheepfold": d["stein"] = Config.cost_stall_stone
 		"bakery": d["stein"] = Config.cost_bakery_stone
-		"brewery": d["stein"] = Config.cost_brewery_stone
 		"sawmill": d["stein"] = Config.cost_sawmill_stone
 		"charcoal": d["stein"] = Config.cost_charcoal_stone
 		"mine": d["bretter"] = Config.cost_mine_boards
-		"smelter":
-			d["stein"] = Config.cost_smelter_stone
 		"smithy":
 			d["stein"] = Config.cost_smithy_stone
 			d["bretter"] = Config.cost_smithy_boards
-		"tannery": d["stein"] = Config.cost_tannery_stone
 		"orchard": d["bretter"] = Config.cost_orchard_boards
 		"cemetery": d["stein"] = Config.cost_cemetery_stone
 		"school":
@@ -720,7 +717,7 @@ func update_need(fort: Node) -> bool:
 			resting = not field_has_work(fort)
 		"cattle", "pigsty", "henhouse", "sheepfold":
 			resting = animal_count() == 0
-		"quarry", "tannery", "bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "orchard", "herbgarden", "ashcatcher":
+		"quarry", "bakery", "sawmill", "charcoal", "mine", "smithy", "orchard", "herbgarden", "ashcatcher":
 			_rest_why = _craft_rest(fort)
 			resting = _rest_why != ""
 		_:
@@ -828,10 +825,10 @@ func description(l := 1) -> String:
 		"farm": return "%d fields (%d grid fields), %s – sow, grow, reap: %d grain per grid field" % [
 				plots.size(), cell_count(), _places(l), Config.field_yield]
 		"stall": return "Still empty – choose which animals should live here"
-		"cattle": return "Room for %d oxen/cows – a cow gives %d milk a day; surplus cattle are slaughtered (meat, hides)" % [
-				stall_room(l), int(Config.milk_per_cow)]
-		"pigsty": return "Room for %d pigs – breed at night; surplus ones are slaughtered (meat, hides)" % [
-				stall_room(l)]
+		"cattle": return "Room for %d oxen/cows – a cow gives %d milk a day; surplus cattle are slaughtered (meat, hides)%s" % [
+				stall_room(l), int(Config.milk_per_cow), "; tanning pit: hides become leather right here" if l >= 2 else ""]
+		"pigsty": return "Room for %d pigs – breed at night; surplus ones are slaughtered (meat, hides)%s" % [
+				stall_room(l), "; tanning pit: hides become leather right here" if l >= 2 else ""]
 		"henhouse": return "Room for %d chickens – %.1f eggs per hen a day (they forage themselves)" % [
 				stall_room(l), Config.eggs_per_hen]
 		"bakery":
@@ -840,7 +837,7 @@ func description(l := 1) -> String:
 						_places(l), int(Config.mill_seconds), Config.mill_bake_flour, Config.bakery_wood, Config.mill_bread,
 						int(Config.mill_bake_seconds)]
 			return "%s, %s each every %d s (hand mill, slow)" % [_places(l), recipe_text(kind), int(recipe(kind)["secs"])]
-		"brewery", "sawmill", "charcoal", "smelter", "smithy", "tannery":
+		"sawmill", "charcoal", "smithy":
 			return "%s, %s each every %d s" % [_places(l), recipe_text(kind), int(recipe(kind)["secs"])]
 		"quarry": return "%s, 1 stone each every %d s" % [_places(l), int(Config.quarry_seconds)]
 		"orchard": return "%s, %d fruit each every %d s" % [_places(l), Config.orchard_fruit, int(Config.orchard_seconds)]
@@ -861,13 +858,17 @@ func description(l := 1) -> String:
 				"" if l < 2 else ". Mood +%d for everyone, grief fades twice as fast, residents come to pray" % int(Config.church_mood + 2.0 * (l - 2))]
 		"school": return "Buy new range shapes for your attacks (%d shapes) and raise shapes to level II/III" % \
 				SkillData.FORMS.values().filter(func(v): return v[1] <= l).size()
-		"mine": return "%s, 1 iron ore each every %d s (from the rock below the wall)" % [_places(l), int(Config.mine_seconds)]
+		"mine":
+			if l >= 2:
+				return "Bloomery: %s – with %d charcoal the ore is smelted straight into 1 iron (every %d s); without charcoal 1 iron ore every %d s" % [
+						_places(l), Config.smelter_coal, int(Config.smelter_seconds + Config.mine_seconds * Config.smelter_ore), int(Config.mine_seconds)]
+			return "%s, 1 iron ore each every %d s (from the rock below the wall). Level 2: Bloomery (iron)" % [_places(l), int(Config.mine_seconds)]
 		"house": return "%d houses in a ring around a well, %d residents each%s" % [house_count(l), Config.hut_places,
 				" – timber-framed: nicer living (mood +%d)" % int(Config.timber_mood) if l >= Config.house_fine_level else ""]
 		"kitchen":
 			if l >= 2:
-				return "Tavern: %s cook porridge, residents eat here – 1 food satisfies +%d %%, mood +%d" % [
-						_places(l), roundi(Config.tavern_satiety_per_level * (l - 1) * 100), roundi(Config.tavern_mood * (l - 1))]
+				return "Tavern: %s cook porridge and brew ale (every third batch, while there are fewer than %d), residents eat here – 1 food satisfies +%d %%, mood +%d" % [
+						_places(l), int(Config.inn_beer_stock), roundi(Config.tavern_satiety_per_level * (l - 1) * 100), roundi(Config.tavern_mood * (l - 1))]
 			return "%s, 1 porridge each every %d s from 1 grain (raw grain isn't edible)" % [_places(l), int(Config.kitchen_seconds)]
 		"woodcutter":
 			if l >= 3:
@@ -1321,8 +1322,6 @@ func _build_main() -> void:
 		_build_charcoal(wall)
 	elif kind == "mine":
 		_build_mine(wall, roof)
-	elif kind == "smelter":
-		_build_smelter(wall)
 	elif kind == "quarry":
 		_build_quarry(wall)
 	elif kind == "orchard":
@@ -1373,23 +1372,6 @@ func _build_main() -> void:
 				iron.albedo_color = Color(0.2, 0.2, 0.22)
 				_add_box(Vector3(0.25, 0.45, 0.25), Vector3(0.7, 0.22, 1.9), wall)   # Klotz
 				_add_box(Vector3(0.6, 0.15, 0.25), Vector3(0.7, 0.52, 1.9), iron)    # Amboss
-		if kind == "brewery":
-			# Fässer und ein Braukessel vor dem Haus
-			var barrel := StandardMaterial3D.new()
-			barrel.albedo_color = Color(0.55, 0.35, 0.18)
-			for i in 3:
-				var b := MeshInstance3D.new()
-				var cm := CylinderMesh.new()
-				cm.top_radius = 0.3
-				cm.bottom_radius = 0.3
-				cm.height = 0.7
-				b.mesh = cm
-				b.material_override = barrel
-				b.position = Vector3(-1.2 + i * 0.7, 0.35, 1.95)
-				_house.add_child(b)
-			var pot := StandardMaterial3D.new()
-			pot.albedo_color = Color(0.6, 0.4, 0.2)
-			_add_box(Vector3(0.7, 0.6, 0.7), Vector3(1.3, 0.3, 1.9), pot)
 		if kind == "sawmill":
 			# Sägebock mit Stamm und ein Stapel Bretter
 			var logs := StandardMaterial3D.new()
@@ -1401,7 +1383,6 @@ func _build_main() -> void:
 			_add_box(Vector3(1.8, 0.3, 0.3), Vector3(-0.5, 0.75, 1.9), logs)
 			for i in 4:
 				_add_box(Vector3(1.2, 0.06, 0.4), Vector3(1.1, 0.04 + i * 0.07, 2.0), planks)
-		_stage6_extras(wall, roof)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -1562,9 +1543,8 @@ const DECO := {
 	"storehouse": ["crates", "barrels", "sacks", "crates"], "kitchen": ["barrels", "woodpile", "sacks", "bench"],
 	"sawmill": ["boards", "logs", "boards", "shed"],
 	"charcoal": ["woodpile", "coal", "logs", "shed"], "mine": ["ore", "cart", "ore", "boards"],
-	"quarry": ["stones", "stones", "cart", "boards"], "smelter": ["ore", "coal", "stones", "shed"],
+	"quarry": ["stones", "stones", "cart", "boards"],
 	"workshop": ["boards", "crates", "barrels", "rack"], "bakery": ["sacks", "woodpile", "sacks", "bench"],
-	"brewery": ["barrels", "sacks", "barrels", "bench"], "tannery": ["rack", "barrels", "rack", "hides"],
 	"cattle": ["hay", "trough", "hay", "shed"], "pigsty": ["trough", "mud", "hay", "shed"],
 	"henhouse": ["hay", "coop", "trough", "coop"], "sheepfold": ["hay", "trough", "hay", "shed"],
 	"orchard": ["tree", "tree", "baskets", "tree"],
@@ -1833,17 +1813,14 @@ const ROLES := {
 			["Innkeeper", "mood", 3.0, "Interact", "", "+3 mood when eating"]],
 	"bakery": ["Baker", ["Miller", "mill", 2.0, "Push", "", "Mill grinds twice as fast"],
 			["Stoker", "save", 0.34, "Fixing_Kneeling", "", "a third less wood"]],
-	"brewery": ["Brewer", ["Maltster", "yield", 0.5, "PickUp_Table", "", "+1 ale per brew"]],
 	"sawmill": ["Sawyer", ["Cutter", "yield", 0.17, "Fixing_Kneeling", "hammer", "+1 plank per 3 wood"]],
 	"charcoal": ["Charcoal Burner", ["Kiln Keeper", "save", 0.25, "Interact", "", "a quarter less wood"]],
 	"mine": ["Hewer", ["Hauler", "speed", 0.3, "Push", "", "+30 % ore"]],
-	"smelter": ["Smelter", ["Bellows Hand", "speed", 0.4, "Push", "", "smelts 40 % faster"]],
 	"workshop": ["Smith", ["Striker", "speed", 0.5, "TreeChopping", "hammer", "50 % faster"],
 			["Apprentice", "learn", 2.0, "Fixing_Kneeling", "hammer", "helps at half pace, learns twice as fast"]],
 	"smithy": ["Smith", ["Striker", "speed", 0.5, "TreeChopping", "hammer", "50 % faster"],
 			["Apprentice", "learn", 2.0, "Fixing_Kneeling", "hammer", "helps at half pace, learns twice as fast"]],
 	"quarry": ["Quarryman", ["Stonemason", "yield", 0.25, "Fixing_Kneeling", "hammer", "every 4th stone doubled"]],
-	"tannery": ["Tanner", ["Helper", "yield", 0.125, "Chest_Open", "", "+1 leather per 4 hides"]],
 	"orchard": ["Picker", ["Arborist", "yield", 0.5, "Farm_Watering", "", "+1 fruit per harvest"]],
 	"herbgarden": ["Gardener", ["Dryer", "yield", 0.5, "PickUp_Table", "", "+1 herb per harvest"]],
 	"ashcatcher": ["Ash Gatherer", ["Sifter", "yield", 0.5, "PickUp_Table", "", "+1 ash every second emptying"]],
@@ -1936,9 +1913,8 @@ func _bonus(n: float) -> int:
 const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChopping", "hacke"],
 		"quarry": ["TreeChopping", "hacke"], "smithy": ["TreeChopping", "hammer"],
 		"workshop": ["Fixing_Kneeling", "hammer"], "sawmill": ["Fixing_Kneeling", "hammer"],
-		"tannery": ["Fixing_Kneeling", ""], "smelter": ["Push", ""],
 		"kitchen": ["PickUp_Table", ""], "bakery": ["PickUp_Table", ""], "charcoal": ["PickUp_Table", ""],
-		"brewery": ["Chest_Open", ""], "storehouse": ["Chest_Open", ""], "infirmary": ["Interact", ""],
+		"storehouse": ["Chest_Open", ""], "infirmary": ["Interact", ""],
 		"gatherer": ["Farm_Harvest", ""], "orchard": ["Farm_Harvest", ""],
 		"farm": ["Farm_Harvest", ""], "herbgarden": ["Farm_Watering", ""], "ashcatcher": ["Chest_Open", ""],
 		"henhouse": ["Farm_PlantSeed", ""], "cattle": ["Farm_Watering", ""], "pigsty": ["Farm_Watering", ""],
@@ -2090,20 +2066,26 @@ func _advance(dt: float) -> Dictionary:
 				Sfx.play_at("splash", global_position + Vector3(1.5, 0, 0), 0.0, 0.12)
 		"cattle", "pigsty", "henhouse", "sheepfold":   # 32. Chat: Schafstall fehlte hier seit dem 28. Chat (kein Stoff)
 			_stall_work(dt * work)
-		"bakery", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "quarry", "tannery", "orchard", "herbgarden", "ashcatcher":
+		"bakery", "sawmill", "charcoal", "mine", "smithy", "quarry", "orchard", "herbgarden", "ashcatcher":
 			if has_mill():
 				_mill_step(dt)
 			out["made"] = _craft(dt * work)
 		"kitchen":
-			# Brei kochen: 1 Getreide (vom Träger gebracht) -> 1 Brei in den Abhol-Puffer
+			# Brei kochen: 1 Getreide (vom Träger gebracht) -> 1 Brei in den Abhol-Puffer.
+			# 19.12. (Max): das Wirtshaus (Stufe 2) braut auch – jeder dritte Gang wird Bier, solange wenig Bier da ist.
 			_timer += dt * work
 			while _timer >= Config.kitchen_seconds:
-				if input.get("getreide", 0.0) < 1.0 or output.get("brei", 0.0) >= output_cap():
+				var brew: bool = is_inn() and _brew_turn >= 2 and input.get("getreide", 0.0) >= Config.inn_brew_grain \
+						and get_parent().amount("bier") + output.get("bier", 0.0) < Config.inn_beer_stock
+				var o := "bier" if brew else "brei"
+				var need: float = Config.inn_brew_grain if brew else 1.0
+				if input.get("getreide", 0.0) < need or output.get(o, 0.0) >= output_cap():
 					_timer = Config.kitchen_seconds
 					break
 				_timer -= Config.kitchen_seconds
-				input["getreide"] -= 1.0
-				output["brei"] = output.get("brei", 0.0) + 1.0
+				input["getreide"] -= need
+				output[o] = output.get(o, 0.0) + (Config.inn_brew_beer if brew else 1.0)
+				_brew_turn = 0 if brew else _brew_turn + 1
 				out["made"] += 1
 				_update_label()
 		"workshop":
@@ -2179,6 +2161,9 @@ func _craft(amount: float, rr := {}) -> int:
 		if o == "fisch":
 			Sfx.play_at("splash", global_position, 0.0, 0.12)   # 22. Chat: Fischer fängt einen Fisch
 	return made
+
+
+var _brew_turn := 0                # Wirtshaus: Gänge seit dem letzten Brauen
 
 
 ## Mühle (29. Chat): mahlt das gebrachte Getreide am Gebäude zu Mehl – läuft von selbst (Wind), solange die
@@ -2458,7 +2443,9 @@ func _stall_work(amount: float) -> void:
 			_acc["schlachten"] = 0.0
 			var got: Dictionary = fort.butcher_one(kind)
 			for g in got:
-				output[g] = output.get(g, 0.0) + got[g] + helper("slaughter")   # 56. Chat: Schlachter
+				# 19.12. (Max): Gerbgrube ab Stufe 2 – die Häute werden gleich am Stall zu Leder (statt eigener Gerberei)
+				var o: String = "leder" if g == "haeute" and level >= 2 else g
+				output[o] = output.get(o, 0.0) + got[g] + helper("slaughter")   # 56. Chat: Schlachter
 				changed = true
 	if changed:
 		_update_label()
@@ -2549,45 +2536,6 @@ func _build_mine(wall: Material, roof: Material) -> void:
 	_add_box(Vector3(0.7, 0.4, 0.5), Vector3(0.9, 0.35, 0.9), roof)           # Lore
 	_add_box(Vector3(0.05, 0.03, 2.0), Vector3(0.75, 0.02, 0.6), wall)
 	_add_box(Vector3(0.05, 0.03, 2.0), Vector3(1.05, 0.02, 0.6), wall)
-
-
-## Rennofen: hoher Steinschacht mit Glut unten, daneben Erz und Holzkohle.
-func _build_smelter(wall: Material) -> void:
-	var clay := StandardMaterial3D.new()
-	clay.albedo_color = Color(0.55, 0.38, 0.25)
-	var ember := StandardMaterial3D.new()
-	ember.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ember.albedo_color = Color(1.0, 0.5, 0.15)
-	var oven := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.45
-	cm.bottom_radius = 0.8
-	cm.height = 2.4
-	oven.mesh = cm
-	oven.material_override = clay
-	oven.position = Vector3(0, 1.2, 0)
-	_house.add_child(oven)
-	_add_box(Vector3(0.4, 0.3, 0.1), Vector3(0, 0.25, 0.75), ember)
-	var coal := StandardMaterial3D.new()
-	coal.albedo_color = Color(0.12, 0.12, 0.12)
-	var ore := StandardMaterial3D.new()
-	ore.albedo_color = Color(0.5, 0.35, 0.3)
-	_add_box(Vector3(0.8, 0.35, 0.7), Vector3(-1.2, 0.17, 0.8), coal)
-	_add_box(Vector3(0.8, 0.35, 0.7), Vector3(1.2, 0.17, 0.8), ore)
-	_add_box(Vector3(2.8, 0.1, 1.2), Vector3(0, 1.9, -1.0), wall)             # Schutzdach
-	for sx in [-1, 1]:
-		_add_box(Vector3(0.12, 1.9, 0.12), Vector3(sx * 1.3, 0.95, -1.0), wall)
-
-
-## Kleine Zeichen vor den Werkstätten der Stufen 6–7, damit man sie auseinanderhält.
-func _stage6_extras(wall: Material, roof: Material) -> void:
-	var m := StandardMaterial3D.new()
-	match kind:
-		"tannery":      # Gerbbottiche und aufgespannte Häute
-			m.albedo_color = Color(0.5, 0.3, 0.18)
-			for i in 2:
-				_add_box(Vector3(0.6, 0.5, 0.6), Vector3(-0.8 + i * 0.8, 0.25, 1.9), roof)
-			_add_box(Vector3(0.7, 0.9, 0.04), Vector3(1.3, 0.8, 1.9), m)
 
 
 ## Steinbruch: Felswand an der Mauer, gehauene Blöcke, ein Mühlstein.

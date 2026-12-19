@@ -18,7 +18,7 @@ const DEFS := {
 	"beine": {"name": "Greaves", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 1, "leder": 1}, "effect": "hp"},
 	"schuhe": {"name": "Leather Boots", "shop": "smithy", "in": {"leder": 3}, "effect": "speed"},
 }
-const SHOP_NAMES := {"smithy": "Smithy", "tannery": "Tannery"}   # 23. Chat: alles kommt aus der Schmiede (Werkstatt ab Stufe 2)
+const SHOP_NAMES := {"smithy": "Smithy"}   # 23. Chat: alles kommt aus der Schmiede (Werkstatt ab Stufe 2)
 ## Ausrüstung für Patrouillen und Wachen (Wunsch Max, 15. Chat): Ware im Lager, bestellt im Menü „Talente →
 ## Ausrüstung & Runen“. Patrouillen nehmen sich, was da ist; Wachen am Tor, was übrig ist.
 const WATCH := {

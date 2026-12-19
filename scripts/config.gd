@@ -65,6 +65,9 @@ var cost_workshop := 8             # Werkstatt (baut Bögen)
 var cost_woodcutter := 6           # Holzfällerhütte: Arbeiter fällen Bäume in der Nähe
 var cost_gatherer := 6             # Sammlerhütte: Arbeiter sammeln Pilze in der Nähe
 var cost_kitchen := 5              # Kochstelle: kocht Getreide zu Brei
+var inn_brew_grain := 2.0          # 19.12.: das Wirtshaus braut jeden dritten Gang: 2 Getreide -> 2 Bier
+var inn_brew_beer := 2.0
+var inn_beer_stock := 8.0          # … solange weniger Bier im Lager ist
 var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Brei = Essen für 1 Bewohner und Tag)
 var tree_wild_seed := 900.0        # s – im Schnitt so lange, bis ein gefällter Baum von selbst wieder austreibt (3 Tage)
 var tree_wild_slow := 8.0          # … und er wächst dann so viel langsamer als ein gepflanzter Setzling (bleibt 2 Tage)
@@ -124,15 +127,9 @@ var mill_bread := 4                # Brot je Backgang (2 Mehl + 1 Holz -> 4 Brot
 var mill_bake_seconds := 20.0      # s je Backgang (statt 30)
 var mill_cost_stone := 6           # Ausbau zur Mühle: 10 Holz (upgrade_cost_2) + Stein + Bretter
 var mill_cost_boards := 4
-var brewery_seconds := 40.0        # Brauerei: s je Sud (2 Getreide + 1 Holz -> 2 Bier)
-var brewery_grain := 2
-var brewery_wood := 1
-var brewery_beer := 2
 var beer_mood := 5.0               # ein Bier zum Essen hebt die Stimmung so viel
 var cost_bakery := 10              # Backhaus: Holz (+ Stein für den Ofen)
 var cost_bakery_stone := 4
-var cost_brewery := 12             # Brauerei: Holz (+ Stein)
-var cost_brewery_stone := 3
 # --- Stufe 5: Werkzeug und Bau (Etappe 8 der Mauer). Eisenerz und Holzkohle sind der Engpass. ---
 var sawmill_seconds := 20.0        # Zimmerei: s je 1 Holz -> 2 Bretter
 var sawmill_boards := 2
@@ -153,8 +150,6 @@ var cost_charcoal := 6             # Köhlerei: Holz (+ Stein)
 var cost_charcoal_stone := 4
 var cost_mine := 8                 # Mine: Holz (Stützbalken) + Bretter
 var cost_mine_boards := 4
-var cost_smelter_stone := 12       # Rennofen: Stein (+ wenig Holz)
-var cost_smelter := 2
 var cost_smithy := 8               # Schmiede: Holz + Stein + Bretter
 var cost_smithy_stone := 6
 var cost_smithy_boards := 6
@@ -176,7 +171,6 @@ var leather_per_resident := 0.05   # Leder je Bewohner und Tag für Schuhe
 var clothes_mood := 4.0            # gut gekleidet: Stimmung (Stoff und Leder je die Hälfte)
 # --- Stufe 7: Steinbruch, Gerberei, Kirche ---
 var quarry_seconds := 30.0         # Steinbruch (an der Mauer): s je Stein und Arbeiter
-var tannery_seconds := 40.0        # Gerberei: 2 Häute -> Leder
 var church_mood := 8.0             # Altar ab Stufe 2: Stimmung für alle (+2 auf Stufe 3), Trauer vergeht doppelt so schnell
 # Abwechslung (Wunsch Max, neunter Chat) – ersetzt die Vielfalt im Lager: jeder Bewohner merkt sich seine letzten
 # Mahlzeiten; ab diet_free + 1 verschiedenen Sorten darin gibt es etwas Energie.
@@ -184,8 +178,6 @@ var diet_meals := 5                # so viele Mahlzeiten merkt er sich
 var diet_free := 2                 # ab der 3. Sorte gibt es …
 var diet_energy := 3.0             # 28. Chat: je Bonus-Stufe so viel Energie pro Mahlzeit
 var cost_quarry := 8
-var cost_tannery := 8
-var cost_tannery_stone := 4
 # --- Stufe 8: Vollversorgt (Etappe 10, zweiter Teil). Ziel: vielfältiges Essen, Vorräte gegen Missernten. ---
 var orchard_seconds := 50.0        # Obstgarten: s je Ernte und Arbeiter
 var orchard_fruit := 2             # Obst je Ernte

@@ -728,8 +728,6 @@ func transport_requests() -> Array:
 				var pr := 1.6
 				if b.kind == "kitchen" or b.kind == "bakery":
 					pr = 2.5 if food_low else 1.6
-				elif b.kind == "brewery":
-					pr = 1.2 if food_low else 1.5   # Bier ist nicht so wichtig wie Brot
 				if n2 >= 1:
 					reqs.append({"from": stockpile, "to": b, "good": ig, "n": n2, "prio": pr})
 	# Pfeile einsammeln (Wunsch Max): nur, wenn keine Belagerung läuft und niemand zurückgerufen ist
@@ -1231,8 +1229,8 @@ func improve_blocker(b: Node3D) -> String:
 		return "Forester's Lodge needs: Carpentry"
 	if b.kind == "gatherer" and b.level == 2 and not _has_built("herbgarden"):
 		return "Mushroom Farm needs: Herb Garden"
-	if b.kind == "workshop" and b.level == 1 and not _has_built("smelter"):
-		return "Smithy needs: Bloomery"
+	if b.kind == "workshop" and b.level == 1 and _level_of("mine") < 2:
+		return "Smithy needs: Iron Mine with Bloomery (level 2)"
 	return missing_text(improve_cost(b))
 
 
@@ -1302,9 +1300,9 @@ const STREETS := [[Vector2(0, -10.5), Vector2(0, 26)], [Vector2(-64, 26), Vector
 const DISTRICTS := [
 	["Housing", [-64, -10.5, 0, 26], "west of the main street", ["house", "kitchen", "infirmary"]],
 	["Crafts", [0, -10.5, 40, 26], "east of the main street", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
-			"sawmill", "charcoal", "smelter", "smithy", "tannery", "school", "storehouse"]],
+			"sawmill", "charcoal", "smithy", "school", "storehouse"]],
 	["Farmsteads", [-32, 26, 40, 74], "south of the cross street", ["farm", "stall", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
-			"brewery", "herbgarden", "ashcatcher"]],
+			"herbgarden", "ashcatcher"]],
 	["Monastery", [-64, 26, -32, 74], "in the southwest", ["altar", "cemetery"]],
 ]
 var placing := ""                  # 60. Chat: Gebäudeart, die gerade im Baumenü gesetzt wird ("" = keine)
@@ -1338,27 +1336,24 @@ const UNLOCKS := {
 	"kitchen": [], "woodcutter": [], "gatherer": [], "house": [], "storehouse": [],
 	"farm": [], "cemetery": [], "altar": [], "fisherhut": [], "quarry": [],   # 39. Chat (Max): Steinbruch von Anfang an
 	"sawmill": [["woodcutter"]], "herbgarden": [["gatherer"]], "ashcatcher": [["woodcutter"]],
-	"stall": [["farm"]], "bakery": [["farm"]], "brewery": [["farm"]],   # 29. Chat: Farm statt Getreidefeld + Scheune
+	"stall": [["farm"]], "bakery": [["farm"]],   # 29. Chat: Farm statt Getreidefeld + Scheune
 	"charcoal": [["woodcutter"]],
 	"mine": [["sawmill"]], "orchard": [["sawmill"]],
-	"smelter": [["mine"], ["charcoal"]],
 	"festground": [["sheepfold"]],   # brauchen Stoff (Schafstall)
-	"tannery": [["cattle", "pigsty"]],                         # Häute aus den Ställen
-	"smithy": [["smelter"]], "school": [["smithy"]], "infirmary": [["school"], ["herbgarden"]],
+	"smithy": [["mine"]], "school": [["smithy"]], "infirmary": [["school"], ["herbgarden"]],
 }
 ## Reihenfolge im Baumenü: grob wie früher die Stufen (Abschnittstitel, Arten)
 const BUILD_GROUPS := [["Basic Supply", ["kitchen", "woodcutter", "gatherer", "storehouse", "cemetery", "altar", "fisherhut", "quarry"]],
 		["Housing", ["house"]],
 		["Fields and Livestock", ["farm", "stall"]],
 		["Defense", ["school", "infirmary"]],
-		["Food and Drink", ["bakery", "brewery", "herbgarden"]],
+		["Food and Drink", ["bakery", "herbgarden"]],
 		["Ash", ["ashcatcher"]],
-		["Tools and Building", ["workshop", "sawmill", "charcoal", "mine", "smelter"]],
-		["Textiles and Community", ["tannery"]]]   # 16.12.: Obstgarten/Festplatz entstehen durch Umbau
+		["Tools and Building", ["workshop", "sawmill", "charcoal", "mine"]]]   # 16.12.: Obstgarten/Festplatz entstehen durch Umbau
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse", "farm",
-		"stall", "bakery", "brewery",
-		"sawmill", "charcoal", "mine", "smelter", "workshop",
-		"quarry", "tannery", "orchard", "festground", "herbgarden", "cemetery",
+		"stall", "bakery",
+		"sawmill", "charcoal", "mine", "workshop",
+		"quarry", "orchard", "festground", "herbgarden", "cemetery",
 		"school", "infirmary", "fisherhut", "ashcatcher", "altar"]
 
 
@@ -2031,8 +2026,8 @@ func _assign_jobs() -> void:
 			list.append(w)
 		b.set_workers(list)
 	for kind in ["kitchen", "bakery", "farm", "cattle", "henhouse", "pigsty", "woodcutter",
-			"gatherer", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
-			"sheepfold", "quarry", "tannery",
+			"gatherer", "smithy", "mine", "charcoal", "sawmill",
+			"sheepfold", "quarry",
 			"orchard", "herbgarden", "workshop", "infirmary",
 			"cemetery", "fisherhut", "ashcatcher"]:
 		for b in buildings:
@@ -2058,7 +2053,7 @@ func _assign_jobs() -> void:
 ## Vorrang: ein Arbeiter aus einem Gebäude ohne Vorrang (das unwichtigste zuerst, Küche und Backhaus zuletzt).
 func _spare_worker() -> Node3D:
 	var order := ["ashcatcher", "fisherhut", "cemetery", "infirmary", "workshop", "herbgarden", "orchard",
-			"tannery", "quarry", "sheepfold", "brewery", "sawmill", "charcoal", "mine", "smelter", "smithy", "gatherer",
+			"quarry", "sheepfold", "sawmill", "charcoal", "mine", "smithy", "gatherer",
 			"woodcutter", "pigsty", "henhouse", "cattle", "farm", "bakery", "kitchen"]
 	for kind in order:
 		for b in buildings:

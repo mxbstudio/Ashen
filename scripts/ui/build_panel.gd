@@ -284,16 +284,13 @@ func _desc(kind: String) -> String:
 		"stall": return "Once built, you choose the animals: chickens (%d places, eggs), pigs (%d, meat, hides), sheep (%d, cloth) or cattle (%d, milk, meat, hides)" % [
 				Config.stall_hens, Config.stall_pigs, Config.stall_sheep, Config.stall_cattle]
 		"bakery": return "With a hand mill: %s (needs firewood). Upgrade with a mill (needs Carpentry): grain → flour → more bread, faster" % Building.recipe_text(kind)
-		"brewery": return "%s – an ale with dinner lifts the mood (+%d)" % [Building.recipe_text(kind), int(Config.beer_mood)]
 		"sawmill": return "%s – planks for the mine, smithy and timber houses" % Building.recipe_text(kind)
-		"charcoal": return "Charcoal kiln: %s – for the Bloomery and the Smithy" % Building.recipe_text(kind)
+		"charcoal": return "Charcoal kiln: %s – for the Bloomery (Iron Mine level 2) and the Smithy" % Building.recipe_text(kind)
 		"mine": return "Only right at the wall: 1 iron ore every %d s from the rock below" % int(Config.mine_seconds)
-		"smelter": return "%s – then the Workshop can be upgraded to a Smithy" % Building.recipe_text(kind)
 		"smithy": return "%s – finally a supply of tools" % Building.recipe_text(kind)
-		"workshop": return "Bows and arrows from wood. Upgrade to Smithy (needs Bloomery, + %d stone, %d planks): tools, spears, lanterns, gear" % [
+		"workshop": return "Bows and arrows from wood. Upgrade to Smithy (needs Iron Mine level 2, + %d stone, %d planks): tools, spears, gear" % [
 				Config.cost_smithy_stone, Config.cost_smithy_boards]
 		"quarry": return "Only right at the wall: stone"
-		"tannery": return "%s – hides from the stalls become leather: for clothing (mood) and the smithy" % Building.recipe_text(kind)
 		"herbgarden": return "1 herbwife: healing herbs for the healers. Can later be converted into an Orchard"
 		"ashcatcher": return "1 ash gatherer: catches falling ash – fertilizes fields or remains as a legacy for the next run"
 		"altar": return "Shrine: the hero kneels here once a day – madness −%d (−%d / −%d when upgraded). Keeps the relics found outside. From level 2: mood +%d for everyone, grief fades faster, residents pray here" % [
