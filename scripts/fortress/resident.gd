@@ -1579,6 +1579,8 @@ var _act_t := 0.0
 var _life_tick := 0.0
 var _own := 0                       # für sich selbst getragene Einheiten (Holz fürs Haus / Nahrung für den Vorrat)
 var _own_target: Variant = null      # Baum-Index (int) bzw. Pilzstelle (Node3D)
+var _duty_phase := 0                # Freizeit-Pflicht (19.12.): 0 = holen/sammeln, 1 = kochen, 2 = zum Lagerplatz
+var _duty_made := 0                 # … so viel Brei schon gekocht
 var _no_forage := 0.0
 var _lying := false
 var _was_child := false
@@ -1853,9 +1855,9 @@ func _life_decide() -> void:
 		if recalled and is_exposed():
 			_end_life()
 			_go_home()
-		elif phase == "work" and not is_child() and _act != "eat" and not recalled:
+		elif phase == "work" and not is_child() and _act != "eat" and not recalled and not _duty_busy():
 			_end_life()
-		elif phase == "night" and _act != "sleep" and _act != "eat":
+		elif phase == "night" and not _act in ["sleep", "eat", "duty_wood"] and not _duty_busy():
 			_start_act(_choose_act())
 		return
 	if state == State.HOME:
@@ -1883,6 +1885,8 @@ func _end_life() -> void:
 	_stand_up()
 	if _own > 0 and _act == "forage" and house:
 		pantry = minf(pantry + _own, Config.pantry_max)
+	elif _act.begins_with("duty"):
+		_duty_drop()   # abgebrochen: was er trägt, kommt ins Lager
 	_own = 0
 	_act = ""
 	activity = ""
@@ -1894,12 +1898,15 @@ func _end_life() -> void:
 ## Was tut er jetzt in seiner freien Zeit?
 func _choose_act() -> String:
 	var f := _fort()
+	var duty: String = f.duty_for(self)   # 19.12.: Feuer und Essen knapp – erst das Dorf, dann das Vergnügen
 	if _ph() == "night" and satiety >= 30.0:
-		return "sleep"
+		return "duty_wood" if duty == "duty_wood" else "sleep"
 	if satiety < Config.hungry_below:
 		return "eat"
 	if house and pantry >= 1.0 and satiety < Config.snack_below and not is_child():
 		return "snack"
+	if duty != "":
+		return duty
 	if f.feast_active() and _rng.randf() < 0.85:
 		return "feast"   # Stufe 8: Dorffest am Festplatz
 	if is_child():
@@ -1995,6 +2002,8 @@ func sleep_text() -> String:
 
 
 func _start_act(a: String) -> void:
+	if _act.begins_with("duty") and a != _act:
+		_duty_drop()
 	_stand_up()
 	_act = a
 	_act_t = 0.0
@@ -2017,9 +2026,9 @@ func _start_act(a: String) -> void:
 			activity = ("sleeping" if _ph() == "night" else ("takes a nap" if energy >= 25.0 else "goes to bed early")) \
 					+ ("" if house else " by the fire")
 			_path_to(house.bed_pos() if house else _around(fire, 2.5, 3.5))
-		"forage":
-			activity = "gathers food for home"
-			var z2: String = f.nearest_zone_with("food", global_position)
+		"forage", "duty_food":
+			activity = "gathers food for home" if a == "forage" else "Food is running short – gathering for the stores"
+			var z2: String = f.nearest_zone_with("food", global_position) if a == "forage" else f.duty_zone("food", self)
 			var best: Node3D = null
 			for r in get_tree().get_nodes_in_group("resources"):
 				if r.zone_id == z2 and r.is_available() and not _taken_by_other(r):
@@ -2029,10 +2038,28 @@ func _start_act(a: String) -> void:
 				best.set_meta("claim", self)
 			if best == null:
 				_no_forage = 30.0
-				_start_act(_choose_act())
+				_start_act("sleep" if a == "duty_food" and _ph() == "night" else _choose_act())
 				return
 			_own_target = best
 			_path_to(best.global_position)
+		"duty_wood":
+			var zw: String = f.duty_zone("wood", self)
+			var forest := get_tree().get_first_node_in_group("forest")
+			var tw: int = Zones.nearest_tree(get_tree(), zw) if forest and zw != "" else -1
+			if tw < 0:
+				if _own > 0:
+					_duty_to_stock()
+				else:
+					_start_act("sleep" if _ph() == "night" else "social")
+				return
+			activity = "The fire won't last the night – fetching wood"
+			_own_target = tw
+			_path_to(forest.tree_pos(tw))
+		"duty_cook":
+			activity = "Food is running short – cooking porridge"
+			_duty_phase = 0
+			_duty_made = 0
+			_path_to(f.stockpile.drop_spot(_rng))
 		"dagger":
 			_own = 0
 			if dagger_wood < 1:
@@ -2153,8 +2180,15 @@ func _life_step(delta: float) -> void:
 			var ph: String = _ph()
 			if ph == "work" or (ph == "free" and energy >= 95.0):
 				_after_act()   # Morgen – oder nach dem Nickerchen ausgeschlafen
-		"forage":
-			_forage_step(delta, f)
+		"forage", "duty_food":
+			if _duty_phase == 2:
+				_duty_deliver(delta)
+			else:
+				_forage_step(delta, f)
+		"duty_wood":
+			_duty_wood_step(delta)
+		"duty_cook":
+			_duty_cook_step(delta, f)
 		"garden_build":
 			if house == null or house.garden:
 				_after_act()
@@ -2458,9 +2492,13 @@ func _forage_step(delta: float, f: Node3D) -> void:
 	if node == null or not is_instance_valid(node):
 		_after_act()
 		return
-	if _own >= 2 or not node.is_available():
+	var duty := _act == "duty_food"
+	if _own >= (Config.duty_load if duty else 2) or not node.is_available():
 		if _own == 0:
 			_after_act()
+			return
+		if duty:
+			_duty_to_stock()
 			return
 		if _path.is_empty() and global_position.distance_to(house.bed_pos()) > 1.0:
 			_path_to(house.bed_pos())
@@ -2478,6 +2516,100 @@ func _forage_step(delta: float, f: Node3D) -> void:
 		train("sammeln", Config.worker_gather_seconds)
 		if node.take_one():
 			_own += 1
+
+
+# --- Freizeit-Pflicht (19.12.): Holz fürs Feuer, Brei kochen, Essen für das Lager sammeln (fortress.duty_for) ----
+
+## Trägt er gerade etwas für das Dorf? Dann bringt er es erst weg (auch wenn die Arbeit oder die Nacht beginnt).
+func _duty_busy() -> bool:
+	return _act.begins_with("duty") and (_own > 0 or _duty_made > 0)
+
+
+func _duty_wood_step(delta: float) -> void:
+	if _duty_phase == 2:
+		_duty_deliver(delta)
+		return
+	var forest := get_tree().get_first_node_in_group("forest")
+	if forest == null or typeof(_own_target) != TYPE_INT or not forest.has_wood(_own_target):
+		_start_act("duty_wood")   # Baum leer: nächster (oder mit dem, was er hat, zum Lager)
+		return
+	if not _follow_path(delta, _speed()):
+		return
+	_act_t += delta
+	rotation.z = sin(_act_t * 9.0) * 0.08
+	if _act_t >= Config.worker_gather_seconds / (efficiency() * skill_factor("holz")):
+		_act_t = 0.0
+		train("holz", Config.worker_gather_seconds)
+		if forest.take_one(_own_target):
+			_own += 1
+		if _own >= Config.duty_load:
+			_duty_to_stock()
+
+
+## Holt Getreide am Lagerplatz, kocht es an der Kochstelle (sonst am Lagerfeuer) und bringt den Brei zurück.
+func _duty_cook_step(delta: float, f: Node3D) -> void:
+	if _duty_phase == 2:
+		_duty_deliver(delta)
+		return
+	if not _follow_path(delta, _speed()):
+		return
+	if _duty_phase == 0:
+		_own = int(minf(Config.duty_load, f.amount("getreide")))
+		if _own < 1:
+			_after_act()
+			return
+		f.add_good("getreide", -_own)
+		_duty_phase = 1
+		var k: Node3D = null
+		for b in f.buildings:
+			if b.kind == "kitchen" and b.built and (k == null or b.global_position.distance_to(global_position) \
+					< k.global_position.distance_to(global_position)):
+				k = b
+		activity = "Food is running short – cooking porridge" + ("" if k else " over the campfire")
+		_path_to(k.work_spot() if k else _around(f.FIRE_POS, 1.6, 2.2))
+		return
+	_act_t += delta
+	rotation.z = sin(_act_t * 6.0) * 0.05
+	if _act_t >= Config.kitchen_seconds / (efficiency() * skill_factor("handwerk")):
+		_act_t = 0.0
+		train("handwerk", Config.kitchen_seconds)
+		_own -= 1
+		_duty_made += 1
+		if _own <= 0:
+			_duty_to_stock()
+
+
+func _duty_to_stock() -> void:
+	rotation.z = 0.0
+	_duty_phase = 2
+	_path_to(_fort().stockpile.drop_spot(_rng))
+
+
+func _duty_deliver(delta: float) -> void:
+	if not _follow_path(delta, _speed()):
+		return
+	var f := _fort()
+	var what: String = {"duty_wood": "wood for the fire", "duty_cook": "porridge", "duty_food": "food for the stores"}[_act]
+	var n := _duty_made if _act == "duty_cook" else _own
+	_duty_drop()
+	_number("+%d %s" % [n, what], Color(1, 0.75, 0.45) if _act == "duty_wood" else Color(0.5, 1, 0.85))
+	mood = maxf(mood - Config.duty_mood, 0.0)
+	accomplish(Config.pride_free)
+	_after_act()
+
+
+## Was er für das Dorf trägt, kommt ins Lager (Holz, Gesammeltes, gekochter Brei und ungekochtes Getreide).
+func _duty_drop() -> void:
+	var f := _fort()
+	match _act:
+		"duty_wood": f.add_good("holz", _own)
+		"duty_food": f.add_good("pilze", _own)
+		"duty_cook":
+			f.add_good("brei", _duty_made)
+			f.add_good("getreide", _own)
+	_own = 0
+	_duty_made = 0
+	_duty_phase = 0
 
 
 ## Weg zu einem Ziel – durch das Tor, wenn die Mauer dazwischen liegt.

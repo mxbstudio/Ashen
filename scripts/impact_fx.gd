@@ -206,6 +206,7 @@ static func _burst(parent: Node, pos: Vector3, n: int, life: float, speed: float
 	if Config.impact <= 0.0 or n <= 0 or parent == null:
 		return null
 	var p := CPUParticles3D.new()
+	p.emitting = false   # 19.12.: sprühte sonst einen Moment am Weltursprung (Dash-Staub an fester Stelle)
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.amount = n

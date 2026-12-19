@@ -839,6 +839,15 @@ var courtship_needed := 25.0       # s gemeinsame Zeit am Feuer, bis zwei ein Pa
 var child_chance := 0.45           # pro Nacht für ein Paar mit Haus (vorher 0,35 – Max: mehr Bewohner)
 var child_grow := 600.0            # s bis ein Kind erwachsen ist (2 Tage)
 
+# --- Denkende Bewohner (19.12.) ------------------------------------------------------
+var ledger_days := 2.0             # Dorfgedächtnis: über so viele Tage wird die Bilanz (pro Tag) gerechnet
+var duty_min_energy := 35.0        # Freizeit-Pflicht: nur wer noch so viel Kraft hat, hilft bei Feuer und Essen
+var duty_food_days := 2.0          # Essen gilt als knapp, wenn es keine so viele Tage mehr reicht
+var duty_fire_margin := 60.0       # Holz gilt als knapp, wenn das Feuer nicht bis zum Morgen + so viele s brennt
+var duty_helpers := 0.15           # so ein Anteil der Erwachsenen hilft höchstens gleichzeitig (mind. 2)
+var duty_load := 3                 # so viel holt bzw. kocht ein Helfer auf einmal
+var duty_mood := 1.0               # kostet so viel Stimmung (viel weniger als Hunger)
+
 # --- Wahnsinn (v0.3) -----------------------------------------------------------
 var madness_dark_rate := 0.15      # pro s draußen außerhalb fester Lichtquellen
 var madness_low_lantern_rate := 0.35 # zusätzlich pro s, wenn die Laterne unter 30 % ist

@@ -73,6 +73,17 @@ func _draw_resource_bar(font: Font) -> float:
 	return y
 
 
+## 19.12. (Max: „Essen pro Tag“): Bilanz aus dem Dorfgedächtnis, „ +12/-30 per day“ – rot, wenn mehr hinausgeht.
+## [] solange das Gedächtnis noch zu wenig weiß.
+func _flow(id: String) -> Array:
+	var l: RefCounted = fortress.ledger
+	if not l.ready():
+		return []
+	var i: float = l.per_day_in(id)
+	var o: float = l.per_day_out(id)
+	return [" +%d/-%d per day" % [roundi(i), roundi(o)], Color(1, 0.4, 0.3) if i < o else Color(0.75, 0.9, 0.7, 0.85)]
+
+
 ## Statuszeile unter der Rohstoff-Leiste (ersetzt die alte Anzeige oben links, dreizehnter Chat):
 ## Tag, Phase und Restzeit mit Sonne/Mond · Feuer · Essen (rot blinkend, wenn knapp) · Stufe.
 ## Darunter klein nur, wenn es etwas zu sagen gibt: Fackel angegriffen/aus, nächster Trupp, was für die nächste Stufe fehlt.
@@ -88,18 +99,19 @@ func _draw_status(font: Font, y: float) -> float:
 		parts.append(["Wind " + siege.wind_text(), Color(0.8, 0.7, 1.0)])
 	var secs := int(fortress.wood_seconds_left())
 	var wood_col := Color(1, 0.7, 0.35) if fortress.wood >= 5 else Color(1, 0.25, 0.15).lerp(Color(1, 0.7, 0.35), blink)
-	parts.append(["Fire %d:%02d" % [secs / 60, secs % 60], wood_col])
+	parts.append(["Fire %d:%02d" % [secs / 60, secs % 60], wood_col] + _flow("holz"))
 	var per_day: float = fortress.residents.size() * Config.day_length / maxf(Config.food_seconds_per_person, 1.0)
 	var food_days: float = fortress.food / per_day if per_day > 0.0 else 99.0
 	var low_food: bool = fortress.food < 3 or food_days < 2.0
 	var food_col := Color(0.6, 1, 0.85) if not low_food else Color(1, 0.25, 0.15).lerp(Color(0.6, 1, 0.85), blink)
-	parts.append(["Food %s" % ("%d days" % int(food_days) if food_days >= 2.0 else ("1 day" if food_days >= 1.0 else "< 1 day")), food_col])
+	parts.append(["Food %s" % ("%d days" % int(food_days) if food_days >= 2.0 else ("1 day" if food_days >= 1.0 else "< 1 day")), food_col]
+			+ _flow("food"))
 	var fs := 18
 	var sep := "  ·  "
 	var sep_w := font.get_string_size(sep, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var total := 26.0   # Platz für Sonne/Mond
 	for p in parts:
-		total += font.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		total += font.get_string_size(p[0] + p[2] if p.size() > 2 else p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	total += sep_w * (parts.size() - 1)
 	var x := (size.x - total) / 2.0
 	draw_rect(Rect2(x - 8.0, y - 2.0, total + 16.0, 26.0), Color(0, 0, 0, 0.45))
@@ -121,6 +133,9 @@ func _draw_status(font: Font, y: float) -> float:
 			x += sep_w
 		draw_string(font, Vector2(x, y + 18), parts[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, parts[i][1])
 		x += font.get_string_size(parts[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		if parts[i].size() > 2:   # Bilanz pro Tag (19.12.)
+			draw_string(font, Vector2(x, y + 18), parts[i][2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, parts[i][3])
+			x += font.get_string_size(parts[i][2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	y += 30.0
 	# zweite Zeile nur bei Bedarf
 	var burning := 0

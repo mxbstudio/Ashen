@@ -21,6 +21,7 @@ const GearDropScript := preload("res://scripts/fortress/gear_drop.gd")
 const BuildingScript := preload("res://scripts/fortress/building.gd")
 const WorldScript := preload("res://scripts/world.gd")
 const PathsScript := preload("res://scripts/fortress/paths.gd")
+const LedgerScript := preload("res://scripts/fortress/ledger.gd")
 const FIRE_POS := WorldScript.FIRE_POS        # Lagerfeuer (34. Chat: 5 m vom Tor weg, damit ein ganzer Ring Waben passt)
 const STOCKPILE_POS := Vector3(9.0, 0, -8.2)   # Lagerplatz: Randwabe rechts neben dem Tor (34. Chat)
 const TRAINING_POS := Vector3(-9.5, 0, -7.9)   # Übungsplatz: Randwabe links neben dem Tor
@@ -30,6 +31,7 @@ const TRAINING_POS := Vector3(-9.5, 0, -7.9)   # Übungsplatz: Randwabe links ne
 ## wood = Holz, stone = Stein, bows = Bögen, food = alles Essbare zusammen (Zugang landet als Pilze,
 ## gegessen wird in der Reihenfolge Goods.EAT_ORDER).
 var stock := {}
+var ledger := LedgerScript.new()   # 19.12.: Dorfgedächtnis – was pro Tag ins Lager kommt und hinausgeht
 var tool_wear := 0.0               # angesammelte Abnutzung; bei 1,0 zerbricht ein Werkzeug
 var stockpile: Node3D              # der Lagerplatz (Etappe 3)
 var trader: Node3D                 # der Händler (59. Chat), steht neben dem Lagerplatz, wenn er da ist
@@ -38,13 +40,17 @@ var _transport_t := 0.0
 
 var wood: float:                   # Holz im Feuer/Lager
 	get: return stock.get("holz", 0.0)
-	set(v): stock["holz"] = v
+	set(v):
+		ledger.add("holz", v - stock.get("holz", 0.0))
+		stock["holz"] = v
 var food: float:
 	get: return food_total()
 	set(v): _set_food(v)
 var stone: float:                  # Stein (für Feuerstellen)
 	get: return stock.get("stein", 0.0)
-	set(v): stock["stein"] = v
+	set(v):
+		ledger.add("stein", v - stock.get("stein", 0.0))
+		stock["stein"] = v
 var bows: int:                     # Bögen im Lager (nicht verteilt)
 	get: return int(stock.get("boegen", 0))
 	set(v): stock["boegen"] = v
@@ -295,7 +301,9 @@ func amount(id: String) -> float:
 func add_good(id: String, n: float) -> void:
 	if id == "food" or id == "wood" or id == "stone":
 		id = Goods.LEGACY[id]
-	stock[id] = maxf(stock.get(id, 0.0) + n, 0.0)
+	var v := maxf(stock.get(id, 0.0) + n, 0.0)
+	ledger.add(id, v - stock.get(id, 0.0))
+	stock[id] = v
 
 
 # --- Plündern (Einbruch ins Lager, Balancing 30.11.) ---
@@ -358,7 +366,7 @@ func food_total() -> float:
 func _set_food(v: float) -> void:
 	var delta := v - food_total()
 	if delta > 0.0:
-		stock["pilze"] = stock.get("pilze", 0.0) + delta
+		add_good("pilze", delta)
 		return
 	var need := -delta
 	for id in Goods.EAT_ORDER:
@@ -367,7 +375,7 @@ func _set_food(v: float) -> void:
 		var have: float = stock.get(id, 0.0)
 		var take := minf(have, need)
 		if take > 0.0:
-			stock[id] = have - take
+			add_good(id, -take)
 			need -= take
 
 
@@ -607,6 +615,7 @@ func advance(dt: float) -> void:
 	if _courier_t >= 1.0:
 		_courier_t = 0.0
 		_send_couriers()
+		_duty_step()
 	# Tragen: Waren zwischen Gebäuden und Lagerplatz bewegen
 	_transport_t += dt
 	if _transport_t >= 1.0:
@@ -627,6 +636,7 @@ func advance(dt: float) -> void:
 		_unlock_step()
 		_fill_homes()
 	_clock_step(dt)
+	ledger.step(dt)
 	_needs_step(dt)
 	_goods_step(dt)
 	_mood_step(dt)
@@ -2934,6 +2944,46 @@ func _clock_step(dt: float) -> void:
 				_night_breeding()
 
 
+# --- Freizeit-Pflicht (19.12., Max: „Feuer und Nahrung im Blick haben und sich drum kümmern, wenn es knapp wird“) ---
+var duty_short := {"wood": false, "food": false}
+
+
+## Einmal pro Sekunde: Reicht das Holz nicht bis zum Morgen (+ Config.duty_fire_margin) oder das Essen keine
+## Config.duty_food_days mehr, helfen Bewohner in ihrer Freizeit (resident: duty_wood, duty_cook, duty_food).
+func _duty_step() -> void:
+	duty_short["wood"] = wood_seconds_left() < Config.day_length - day_time + Config.duty_fire_margin
+	duty_short["food"] = food_days() < Config.duty_food_days
+
+
+## Welche Pflicht übernimmt r jetzt in der Freizeit? "" = keine. Fleißige eher, Müde und Kinder nie,
+## höchstens Config.duty_helpers der Bewohner je Pflicht. Nachts nur Holz, und nur im Hain.
+func duty_for(r: Node3D) -> String:
+	if r.is_child() or r.energy < Config.duty_min_energy or r.porter:
+		return ""
+	if _rng.randf() > (0.95 if r.has_trait("fleissig") else 0.65):
+		return ""
+	var cap := maxi(2, int(residents.size() * Config.duty_helpers))
+	var night: bool = r._ph() == "night"
+	if duty_short["wood"] and _on_duty("duty_wood") < cap and duty_zone("wood", r) != "":
+		return "duty_wood"
+	if night or not duty_short["food"] or _on_duty("duty_cook") + _on_duty("duty_food") >= cap:
+		return ""
+	if amount("getreide") >= 1.0:
+		return "duty_cook"
+	return "duty_food" if duty_zone("food", r) != "" else ""
+
+
+## Wo holt r in der Freizeit Holz bzw. Essen? Nachts nur im Hain hinter dem Lager.
+func duty_zone(kind: String, r: Node3D) -> String:
+	if r._ph() == "night":
+		return "hain" if zone_has("hain", kind, r) else ""
+	return nearest_zone_with(kind, r.global_position)
+
+
+func _on_duty(act: String) -> int:
+	return residents.filter(func(x): return x._act == act and x.state == ResidentScript.State.LIFE).size()
+
+
 ## Hunger und Müdigkeit. Ohne jede Sättigung verliert man Leben – und verhungert.
 func _needs_step(dt: float) -> void:
 	var drain := Config.meal_satiety / Config.food_seconds_per_person
@@ -2959,13 +3009,13 @@ func _goods_step(dt: float) -> void:
 		var have := amount(g)
 		if have > 0.0:
 			var lost := have * spoil * f
-			stock[g] = have - lost
+			add_good(g, -lost)
 			_spoiled += lost
 	for g in ["stoff", "leder"]:
 		var per: float = Config.cloth_per_resident if g == "stoff" else Config.leather_per_resident
 		var need := residents.size() * per * f
 		if amount(g) >= need and need > 0.0:
-			stock[g] = amount(g) - need
+			add_good(g, -need)
 			clothed[g] = true
 		else:
 			clothed[g] = false
@@ -3243,7 +3293,7 @@ func courtship_tick(r: Node3D, dt: float) -> void:
 		return
 
 
-## Nachts: Paare mit eigenem Haus bekommen manchmal ein Kind (wenn genug zu essen da ist).
+## Nachts: Paare mit eigenem Haus bekommen manchmal ein Kind (wenn Platz ist und das Essen reicht).
 func _night_births() -> void:
 	var done := {}
 	for r in residents.duplicate():
@@ -3254,7 +3304,8 @@ func _night_births() -> void:
 			continue
 		done[p] = true
 		done[r] = true
-		if residents.size() >= Config.residents_max or food < residents.size() * 1.5:
+		# 19.12. (Dorf-Simulation: Boom 31 → 95): ein Kind braucht einen freien Wohnplatz und mehr Essen herein als hinaus
+		if not has_room() or not ledger.ready() or ledger.net("food") <= 0.0:
 			continue
 		if (r.mood + p.mood) / 2.0 < 55.0 or _rng.randf() > Config.child_chance:
 			continue
@@ -3354,24 +3405,20 @@ const TROOPS := [
 ]
 
 ## Wohnplätze (fünfzehnter Chat, ersetzen die Höchstzahl je Ausbaustufe): am Lagerfeuer und in den Häusern der
-## Wohnwaben (je Config.hut_places Erwachsene, Kinder kommen dazu). Überlebende kommen nur, wenn ein Platz frei ist;
-## die Trupps kommen trotzdem. Dazu eine Sicherheitsgrenze für die Leistung am Handy (Config.residents_max).
+## Wohnwaben (je Config.hut_places). Seit 19.12. brauchen auch Kinder einen Platz. Überlebende und Kinder kommen nur,
+## wenn ein Platz frei ist; die Trupps kommen trotzdem. Dazu eine Sicherheitsgrenze für die Leistung am Handy (Config.residents_max).
 func places() -> int:
 	return Config.fire_places + huts.size() * Config.hut_places   # 34. Chat: Häuser der Wohnwaben
 
 
-func adults() -> int:
-	return residents.filter(func(x): return not x.is_child()).size()
-
-
-## Anzeige oben „Bw 12/16“: Kinder brauchen keinen eigenen Platz, deshalb zählen sie auf beiden Seiten mit.
+## Anzeige oben „Pop 12/16“.
 func residents_cap() -> int:
-	return mini(places() + residents.size() - adults(), Config.residents_max)
+	return mini(places(), Config.residents_max)
 
 
-## Ist noch Platz für einen Erwachsenen (Überlebender, Fremder)?
+## Ist noch ein Wohnplatz frei (Überlebender, Fremder, Kind)?
 func has_room() -> bool:
-	return adults() < places() and residents.size() < Config.residents_max
+	return residents.size() < residents_cap()
 
 
 ## 23. Chat: Tempo-Faktor durch Wege an dieser Stelle (Dorf und draußen).

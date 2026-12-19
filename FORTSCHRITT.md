@@ -1,5 +1,17 @@
 # Aschen – Fortschritt
 
+**Denkende Bewohner, Schritt 1 – Sofort-Paket (19.12.)** (Max: Bewohner sollen Feuer und Essen im Blick haben;
+Entwurf „Denkende Bewohner“, 4 Schritte). Dorfgedächtnis `fortress/ledger.gd` (`fortress.ledger`): je Gut herein/hinaus
+der letzten `Config.ledger_days` 2 Tage, alles Essbare zusätzlich als "food"; gezählt in `add_good`, Holz/Stein-Setter,
+`_set_food`, Verderben. HUD-Statuszeile: „Fire 4:20 +12/-15 per day · Food 3 days +20/-23 per day“ (rot, wenn mehr
+hinausgeht). Kinder brauchen jetzt einen freien Wohnplatz (auch Kinder zählen bei `places()`) und eine positive
+Essens-Bilanz. Freizeit-Pflicht (`fortress.duty_for`, resident `duty_wood/duty_cook/duty_food`): brennt das Feuer nicht
+bis zum Morgen + 60 s oder reicht das Essen < 2 Tage, holen Bewohner in der Freizeit Holz (nachts nur im Hain), kochen
+Getreide zu Brei (Kochstelle, sonst Lagerfeuer) oder sammeln Pilze fürs Lager; höchstens 15 % je Pflicht, Fleißige eher,
+Energie ≥ 35, kostet 1 Stimmung. Dorf-Simulation 30 Tage: A (nichts gebaut) Feuer brennt bis Tag 31 (vorher aus an Tag
+13), Essen erst Tag 22 alle (kein Feld); B stabil bei 22 Bewohnern (vorher alle tot ab Tag 21); C 22 Bewohner, 390
+Nahrung (vorher Boom auf 95 und leer). Staub-Fix: `ImpactFx._burst` startet mit `emitting = false`.
+
 **Gegner im Laternenkreis immer sichtbar (19.12.)** (Max: „wie bei Diablo“). `Lights.in_hero_lantern` (Kreis ohne
 Schatten) zählt in `hero_can_see`; `enemy_sight` prüft keine Sichtlinie mehr. Wer im Laternenkreis im Schatten
 eines Baums/Felsens steht, wird über der Dunkelheit gezeichnet. Angriffe brauchen weiter freie Bahn (`has_line_of_sight`).
