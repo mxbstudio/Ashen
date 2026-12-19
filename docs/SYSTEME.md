@@ -50,6 +50,7 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 Godot 4.7.2 nach `~/gd/godot` laden (GitHub-Release), einmal `~/gd/godot --headless --import`. Dann:
 - `~/gd/godot --headless res://tools/pruefen/check.tscn` – Ladetest aller Skripte (Parse-Fehler), ~1 min.
   Nur bestimmte: `FILES="res://scripts/a.gd res://scripts/b.gd"`.
+- `~/gd/godot --headless res://tools/pruefen/bauen.tscn` – jede Gebäudeart setzen und bis Stufe 3 bauen, ~1 min.
 - `python3 tools/pruefen/config_check.py` – fehlende oder unbenutzte `Config`-Werte.
 - `SCEN=D DAYS=3 TS=8 ~/gd/godot --headless res://tools/pruefen/sim.tscn` – Dorf-Simulation (Laufzeitfehler), ~5–8 min.
 - Bilder: `xvfb-run -a -s "-screen 0 1280x720x24" ~/gd/godot --rendering-driver opengl3 --resolution 1280x720 <szene>`;

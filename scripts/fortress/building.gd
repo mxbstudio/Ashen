@@ -350,9 +350,7 @@ func _look_model() -> void:
 			c.free()
 	_sails = null
 	var l := 1 if kind == "house" else clampi(level, 1, MAX_LEVEL)   # Wohnwabe: Stufen = mehr Häuser, Brunnen bleibt
-	var file: String = LOOK_3D[kind] + ("_%d" % l if l > 1 else "")
-	if kind == "herbgarden" and l > 1:
-		file = "obstgarten_%d" % l   # 19.12.: ab Stufe 2 Kräuter- und Obstgarten
+	var file := look_file(kind, l)
 	if is_stall() and l == 1:
 		file = "rinderstall"   # 16.12. (Max): Stufe 1 ist für alle Ställe der Rinderstall
 	var sz: Array = LOOK_SIZE.get(kind, [8.0, Vector3(0.3, 2.4, 0.3)])
@@ -387,15 +385,23 @@ static func faces_x(k: String, p: Vector3) -> bool:
 const YARD_KINDS := ["farm", "house", "woodcutter"]
 
 
+## Bilddatei (assets/look/3d) einer Art auf Stufe l. 19.12.: Kräutergarten ab Stufe 2 als Kräuter- und Obstgarten
+## (eine eigene Datei kraeutergarten_3 gibt es nicht – plot_rect lud sie und brachte die App zum Absturz).
+static func look_file(k: String, l: int) -> String:
+	if k == "herbgarden" and l > 1:
+		return "obstgarten_%d" % l
+	return LOOK_3D[k] + ("_%d" % l if l > 1 else "")
+
+
 ## Fläche [x0, z0, x1, z1], die das Gebäude bei p auf Stufe 3 braucht (das gemalte Modell; so passt der Ausbau immer).
 ## Draußen (Wachturm, Fischerhütte) das Standardhaus.
 static func plot_rect(k: String, p: Vector3) -> Array:
 	var bb := AABB(Vector3(-1.7, 0, -1.5), Vector3(3.4, 1, 3.0))   # ohne Bild: das Standardhaus
 	if LOOK_3D.has(k) and not k in YARD_KINDS and not is_outside_kind(k):   # draußen gibt es keinen Ausbau
 		var arts: Array = STALLS if k == "stall" or STALLS.has(k) else [k]   # Stall: Platz für jede Tierart
-		bb = (load("res://assets/look/3d/%s_3.res" % LOOK_3D[arts[0]]) as Mesh).get_aabb()
+		bb = (load("res://assets/look/3d/%s.res" % look_file(arts[0], 3)) as Mesh).get_aabb()
 		for a in arts.slice(1):
-			bb = bb.merge((load("res://assets/look/3d/%s_3.res" % LOOK_3D[a]) as Mesh).get_aabb())
+			bb = bb.merge((load("res://assets/look/3d/%s.res" % look_file(a, 3)) as Mesh).get_aabb())
 	if faces_x(k, p):
 		bb = AABB(Vector3(bb.position.z, 0, bb.position.x), Vector3(bb.size.z, 1, bb.size.x))
 	return [p.x + bb.position.x, p.z + bb.position.z, p.x + bb.end.x, p.z + bb.end.z]

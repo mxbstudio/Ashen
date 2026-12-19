@@ -2,6 +2,9 @@
 
 *Kurz halten. Älteres steht in `docs/FORTSCHRITT_ARCHIV.md`; wie alles zusammenhängt in `docs/SYSTEME.md`.*
 
+**Absturz-Fix (19.12.):** Kräutergarten setzen ließ die App abstürzen (Platzberechnung lud die fehlende Datei
+`kraeutergarten_3` statt `obstgarten_3`). Jetzt `Building.look_file()`; neuer Bautest `tools/pruefen/bauen.tscn`.
+
 **Verschlanken, Runde 2 (19.12.)** (Max' Wahl nach dem Whiteboard).
 - **Gestrichen:** Combo-/Übergangs-Knopf (Nachsetzen, Ketten-Boni), Wachturm besteigen samt Wachtürmen/Außenposten,
   Fackelpfähle + Laternen-Ausbau + Feuerstellen draußen (Bewohner arbeiten nur noch im Hain und an Hütten; Torchbearer füllt
