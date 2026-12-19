@@ -249,9 +249,6 @@ var burial_mood := 3.0              # Trauerfeier: Stimmung für alle
 var grave_visit_grief := 60.0       # Grabbesuch: so viele s Trauer weniger …
 var grave_visit_mood := 4.0         # … und Stimmung +
 # Patrouillen (elfter Chat, Wunsch Max): Wachstube ab Ausbaustufe 3, laufen nur draußen vor der Mauer
-var cost_guardhouse := 10           # Holz
-var cost_guardhouse_stone := 4
-var patrol_per_level := 2           # Plätze je Stufe der Wachstube
 # Heilerstube (27. Chat, Wunsch Max): bildet Bewohner zu Heilern aus; sie laufen mit der Patrouille und heilen
 var cost_school := 14               # Kampfschule: Holz + Stein + Eisen
 var cost_school_stone := 8
@@ -264,18 +261,7 @@ var healer_amount := 6.0            # Leben je Heilung (+15 % je Stufe „Heilen
 var healer_interval := 2.0          # s zwischen zwei Heilungen
 var healer_range := 3.0             # m – so nah muss er am Verletzten sein
 var healer_seek := 14.0             # m – so weit sucht er Verletzte (läuft hin)
-var healer_follow := 3.0            # m – so dicht folgt er der Patrouille
-var patrol_sight := 12.0            # m: so weit sehen sie Gegner
-var patrol_spear_damage := 5.0      # Speerstich (× Kampftraining)
-var patrol_stab_interval := 1.6     # s zwischen zwei Stichen (× Angriffstempo)
-var patrol_combat_max := 8          # Patrouillen lernen weiter als andere (sonst combat_max)
-var patrol_train := 0.25            # Kampf-Übung je s auf Patrouille (Anteil echter Übung)
-var patrol_wait := 3.0              # s Halt an jedem Wegpunkt
-var patrol_flee_hp := 0.4           # darunter brechen sie ab und gehen heim
-var patrol_min_combat := 2.0        # Ausbildung: erst ab dieser Kampf-Stufe geht er hinaus (vorher Übungsplatz)
-var patrol_engage_hp := 20.0        # Nahkampf nur gegen Gegner bis so viel Leben je Patrouille in der Nähe (sonst Abstand + Bogen)
-var patrol_keep_away := 7.0         # m Abstand zu starken Gegnern
-var patrol_heal_first := 0.9        # verletzt heimgekommen: erst ab so viel Leben wieder hinaus
+var outwork_flee_hp := 0.4         # Fischer/Heiler draußen: darunter brechen sie ab und gehen heim
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
 # --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
 var miniature := true
@@ -374,9 +360,6 @@ var fisherhut_places := 2
 var fisherhut_seconds := 15.0      # s je Fisch und Arbeiter (Fischteich im Dorf: 2 Fisch alle 40 s)
 var outwork_gap := 6.0             # m Mindestabstand zu anderen Gebäuden draußen
 var ore_chance := 0.35             # Graue Klippen: je abgebautem Stein so wahrscheinlich 1 Eisenerz dazu
-var escort_range := 12.0           # m – so nah muss eine Patrouille sein (Begleitschutz)
-var escort_speed := 0.25           # draußen mit Begleitschutz so viel schneller
-var escort_flee_hp := 0.5          # mit Begleitschutz fliehen Arbeiter draußen erst unter so viel Leben (sonst sofort)
 var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Balancing 30.11. wieder 3)
 var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (vorher 120)
 
@@ -401,6 +384,7 @@ var final_siege_size_boss := 70    # … so groß, wenn der Hauptmann vorher bes
 var gate_health_2 := 400.0         # Torleben Bohlentor (Stufe 1: gate_health)
 var gate_health_3 := 700.0         # beschlagenes Tor
 var gate_health_4 := 1000.0        # Eisentor
+var gate_health_5 := 1300.0        # Torhaus mit zweitem Steg (19.12.)
 var gate_power_share := 0.5        # Torschaden wächst nur zur Hälfte mit der Gegnerstärke (Tag 30: ×1,87 statt ×2,74)
 # Wachen (Etappe 10): Bewohner mit Speeren aus dem Lager stehen bei Belagerungen innen am Tor und stechen zu
 var guard_posts := 4               # Plätze am Tor (+ 2 je Torstufe über 1)

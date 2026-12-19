@@ -418,7 +418,6 @@ func missing_text(c: Dictionary, sites := false) -> String:
 
 
 var _chatter_t := 10.0
-var patrol_points: Array = []      # 22. Chat: wo gerade Patrouillen draußen unterwegs sind (Begleitschutz), 1× je s
 
 
 ## 22. Chat (Klänge): In der Freizeit unterhalten sich Bewohner, die beisammen stehen – Gemurmel, ab und zu Lachen.
@@ -542,11 +541,6 @@ func advance(dt: float) -> void:
 				if Sfx.audible(r.global_position):
 					message.emit("%s picks up the new bow." % r.res_name)
 	_chatter_step(dt)
-	patrol_points.clear()
-	for r in residents:
-		if is_instance_valid(r) and r.state == ResidentScript.State.PATROL and r.is_exposed():
-			patrol_points.append(r.global_position)
-	# Feuerstellen: Bewohner bringen Holz, wenn eine bald leer ist
 	# Tragen: Waren zwischen Gebäuden und Lagerplatz bewegen
 	_transport_t += dt
 	if _transport_t >= 1.0:
@@ -1019,7 +1013,7 @@ func shoot(by: Node, from: Vector3, target: Node3D, dmg: float) -> void:
 	add_child(arrow)
 	arrow.global_position = from
 	# Brandpfeile (Technik): wer oben auf dem Schützensteg über dem Tor steht, setzt in Brand (resident.hit)
-	var fire: bool = has_tech("fire_arrows") and not arrow.stone and from.y > 5.0
+	var fire: bool = gate_level() >= 3 and not arrow.stone and from.y > 5.0
 	arrow.launch(target, dmg, {"burn": Config.fire_arrow_dps} if fire else {}, by)
 
 
@@ -1089,8 +1083,7 @@ func _bowyer_call(workshop: Node3D) -> void:
 func _hand_out_bows() -> Array:
 	var got := []
 	var order := residents.filter(func(r): return not r.has_bow)
-	order.sort_custom(func(a, b): return (a.is_patrol() and not b.is_patrol()) \
-			or (a.is_patrol() == b.is_patrol() and a.has_zone_job() and not b.has_zone_job()))   # Patrouillen zuerst
+	order.sort_custom(func(a, b): return a.has_zone_job() and not b.has_zone_job())
 	for r in order:
 		if bows <= 0:
 			break
@@ -1309,7 +1302,7 @@ const STREETS := [[Vector2(0, -10.5), Vector2(0, 26)], [Vector2(-64, 26), Vector
 const DISTRICTS := [
 	["Housing", [-64, -10.5, 0, 26], "west of the main street", ["house", "kitchen", "infirmary"]],
 	["Crafts", [0, -10.5, 40, 26], "east of the main street", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
-			"sawmill", "charcoal", "smelter", "smithy", "tannery", "guardhouse", "school", "storehouse"]],
+			"sawmill", "charcoal", "smelter", "smithy", "tannery", "school", "storehouse"]],
 	["Farmsteads", [-32, 26, 40, 74], "south of the cross street", ["farm", "stall", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
 			"brewery", "herbgarden", "ashcatcher"]],
 	["Monastery", [-64, 26, -32, 74], "in the southwest", ["altar", "cemetery"]],
@@ -1351,13 +1344,13 @@ const UNLOCKS := {
 	"smelter": [["mine"], ["charcoal"]],
 	"festground": [["sheepfold"]],   # brauchen Stoff (Schafstall)
 	"tannery": [["cattle", "pigsty"]],                         # Häute aus den Ställen
-	"smithy": [["smelter"]], "guardhouse": [["smithy"]], "school": [["guardhouse"]], "infirmary": [["guardhouse"], ["herbgarden"]],
+	"smithy": [["smelter"]], "school": [["smithy"]], "infirmary": [["school"], ["herbgarden"]],
 }
 ## Reihenfolge im Baumenü: grob wie früher die Stufen (Abschnittstitel, Arten)
 const BUILD_GROUPS := [["Basic Supply", ["kitchen", "woodcutter", "gatherer", "storehouse", "cemetery", "altar", "fisherhut", "quarry"]],
 		["Housing", ["house"]],
 		["Fields and Livestock", ["farm", "stall"]],
-		["Defense", ["guardhouse", "school", "infirmary"]],
+		["Defense", ["school", "infirmary"]],
 		["Food and Drink", ["bakery", "brewery", "herbgarden"]],
 		["Ash", ["ashcatcher"]],
 		["Tools and Building", ["workshop", "sawmill", "charcoal", "mine", "smelter"]],
@@ -1365,7 +1358,7 @@ const BUILD_GROUPS := [["Basic Supply", ["kitchen", "woodcutter", "gatherer", "s
 const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse", "farm",
 		"stall", "bakery", "brewery",
 		"sawmill", "charcoal", "mine", "smelter", "workshop",
-		"quarry", "tannery", "orchard", "festground", "herbgarden", "cemetery", "guardhouse",
+		"quarry", "tannery", "orchard", "festground", "herbgarden", "cemetery",
 		"school", "infirmary", "fisherhut", "ashcatcher", "altar"]
 
 
@@ -1731,10 +1724,11 @@ func herb_to_orchard(b: Node3D) -> void:
 
 # --- Tor ausbauen (Etappe 10) ------------------------------------------------------------
 
-const NIGHTWATCH_POS := Vector3(-3.0, 0, -9.5)  # 52. Chat: hier steht die Nachtwache der Wachstube (innen, links neben dem Tor)
 const GATEWORK_POS := Vector3(4.6, 0, -9.0)   # Baustelle der Torverstärkung (innen, rechts neben dem Tor)
 ## Material je neuer Torstufe
-const GATE_COSTS := {2: {"holz": 8, "stein": 6}, 3: {"bretter": 10, "eisen": 4}, 4: {"eisen": 8, "stein": 10, "bretter": 6}}
+## 19.12.: Stufe 3 bringt die Feuerpfeile (vorher Technik der Wachstube), Stufe 5 den zweiten Steg; Steinwerk ist in den Stufen aufgegangen.
+const GATE_COSTS := {2: {"holz": 8, "stein": 6}, 3: {"bretter": 10, "eisen": 4, "holzkohle": 6},
+		4: {"eisen": 8, "stein": 10, "bretter": 6}, 5: {"bretter": 14, "stein": 16, "eisen": 6}}
 
 
 func gate_node() -> Node3D:
@@ -1747,7 +1741,9 @@ func gate_level() -> int:
 
 
 ## Welches Gebäude braucht Torstufe l? (fünfzehnter Chat, statt Ausbaustufe 2/5/6)
-const GATE_NEEDS := {2: "sawmill", 3: "smelter", 4: "quarry"}
+const GATE_NEEDS := {2: "sawmill", 3: "smithy", 4: "quarry", 5: "workshop"}
+## Was die Stufe bringt (steht auf dem Knopf am Tor).
+const GATE_GAIN := {2: "+2 archers", 3: "+2 archers, fire arrows", 4: "+2 archers", 5: "upper walkway, +4 archers"}
 
 
 func gatework_site() -> Node3D:
@@ -1760,8 +1756,8 @@ func gatework_site() -> Node3D:
 ## Warum kann das Tor gerade nicht verstärkt werden? "" = es geht.
 func gate_upgrade_blocker() -> String:
 	var l := gate_level()
-	if l >= 4:
-		return "The gate is already an iron gate"
+	if l >= gate_node().MAX_LEVEL:
+		return "The gate is fully built"
 	if gatework_site() != null:
 		return "The gate reinforcement is already underway"
 	var need: String = GATE_NEEDS[l + 1]
@@ -1796,10 +1792,10 @@ const GateNestScript := preload("res://scripts/fortress/gate_nest.gd")
 var _nest: Node3D = GateNestScript.new()
 
 
-## Plätze auf dem Steg: 2 je Torstufe.
+## Plätze auf dem Steg: 2 je Torstufe (bis 8), das Torhaus oben noch 4.
 func nest_posts() -> Array:
 	var out := []
-	for i in 2 * gate_level():
+	for i in (12 if gate_level() >= 5 else 2 * gate_level()):
 		out.append([_nest, _nest.post(i)])
 	return out
 
@@ -1813,30 +1809,7 @@ func guard_slots() -> int:
 
 ## So viele Wachen kann es geben: Plätze, aber nur so viele, wie Speere im Lager liegen.
 func guard_count() -> int:
-	return mini(guard_slots(), int(amount("speere")) + residents.filter(func(r): return r.patrol_spear).size())
-
-
-## Patrouillen (elfter Chat): Wegpunkte draußen vor der Mauer – die Zonen, in denen gerade jemand arbeitet,
-## sonst ein Bogen vor dem Tor.
-func patrol_route() -> Array:
-	var out := []
-	var seen := {}
-	# 22. Chat (Begleitschutz): zuerst zu Fischerhütte und Lehmstich, wenn dort gerade jemand arbeitet
-	for b in buildings:
-		if BuildingScript.is_outwork(b.kind) and b.built:
-			for w in b.workers:
-				if is_instance_valid(w) and w.is_on_watch():
-					out.append(b.position + Vector3(-2.5, 0, 0))
-					break
-	for r in residents:
-		if r.has_zone_job() and not r.zone_id.begins_with("b:") and not seen.has(r.zone_id):
-			seen[r.zone_id] = true
-			var c: Vector3 = Zones.center(get_tree(), r.zone_id)
-			if c.z < -13.0:
-				out.append(c)
-	if out.is_empty():
-		out = [Vector3(-9, 0, -20), Vector3(0, 0, -24), Vector3(9, 0, -20)]
-	return out
+	return mini(guard_slots(), int(amount("speere")))
 
 
 ## Die Schmiede schmiedet Speere statt Werkzeug, solange Wachen ohne Speer sind und genug Werkzeug da ist.
@@ -2060,7 +2033,7 @@ func _assign_jobs() -> void:
 	for kind in ["kitchen", "bakery", "farm", "cattle", "henhouse", "pigsty", "woodcutter",
 			"gatherer", "smithy", "smelter", "mine", "charcoal", "sawmill", "brewery",
 			"sheepfold", "quarry", "tannery",
-			"orchard", "herbgarden", "workshop", "guardhouse", "infirmary",
+			"orchard", "herbgarden", "workshop", "infirmary",
 			"cemetery", "fisherhut", "ashcatcher"]:
 		for b in buildings:
 			if b.kind != kind:
@@ -2474,9 +2447,7 @@ const TECHS := {
 	"heavy_plough": ["Heavy Plow", "farm", 2, {"holz": 15, "eisen": 2}, "+1 grain per grid field and harvest"],
 	"stonecraft": ["Masonry Craft", "quarry", 2, {"holz": 10, "werkzeug": 2}, "Quarry works 30 % faster"],
 	"wheelbarrow": ["Wheelbarrow", "workshop", 1, {"holz": 20, "bretter": 4}, "Residents carry 50 % more and walk 10 % faster"],
-	"fletching": ["Fletched Arrows", "workshop", 2, {"holz": 10, "eisen": 2}, "Residents, guards and patrols shoot 25 % farther"],
-	"masonry": ["Stonework", "guardhouse", 1, {"stein": 20}, "Gate +30 % health"],
-	"fire_arrows": ["Fire Arrows", "guardhouse", 2, {"holzkohle": 6, "eisen": 2}, "Archers on the walkway above the gate set enemies on fire"],
+	"fletching": ["Fletched Arrows", "workshop", 2, {"holz": 10, "eisen": 2}, "Residents and guards shoot 25 % farther"],
 	"market": ["Market", "storehouse", 1, {"bretter": 10, "stoff": 4}, "The trader comes every 2 days, brings 4 offers and gives better rates"],
 }
 var techs := {}                    # gekaufte Techniken (Kennung -> true)
@@ -2499,9 +2470,6 @@ func buy_tech(id: String, b: Node3D) -> void:
 		return
 	_pay(TECHS[id][3])
 	techs[id] = true
-	if id == "masonry":
-		var g: Node3D = gate_node()
-		g.hp = g.max_hp()
 	message.emit("%s researched: %s" % [TECHS[id][0], TECHS[id][4]])
 
 
@@ -2565,17 +2533,14 @@ func update_defense() -> void:
 	for r in residents:
 		if r.state == 8 and r.is_guard():
 			gtaken += 1
-	var spare := int(amount("speere"))   # Speere im Lager; Patrouillen bringen ihren eigenen mit (elfter Chat)
-	var order := residents.duplicate()
-	order.sort_custom(func(a, b): return a.patrol_spear and not b.patrol_spear)
-	for r in order:
+	var spare := int(amount("speere"))   # Speere im Lager
+	for r in residents:
 		if gtaken >= gposts.size():
 			break
 		if r.state in [0, 9] and r.hp >= r.max_hp() * 0.4 and not r.is_child():
-			if not r.patrol_spear:
-				if spare <= 0:
-					continue
-				spare -= 1
+			if spare <= 0:
+				continue
+			spare -= 1
 			if r.state == 9:
 				r._end_life()
 			r.defend(gate_node(), gposts[gtaken])

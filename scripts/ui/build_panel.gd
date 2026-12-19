@@ -299,14 +299,13 @@ func _desc(kind: String) -> String:
 		"altar": return "Shrine: the hero kneels here once a day – madness −%d (−%d / −%d when upgraded). Keeps the relics found outside. From level 2: mood +%d for everyone, grief fades faster, residents pray here" % [
 				int(Config.altar_madness[0]), int(Config.altar_madness[1]), int(Config.altar_madness[2]), int(Config.church_mood)]
 		"cemetery": return "The graves move here (%d places). Grief fades faster, mourners visit the grave. 1 gravedigger buries the dead (funeral) and tends the graves" % Config.cemetery_graves
-		"infirmary": return "Healers (2 places): train here, go out with the patrol and heal residents, guards and patrols"
+		"infirmary": return "Healers (2 places): train here, then heal residents and guards in the village"
 		"school": return "Here you buy new range shapes for your attacks (Star, Outer Ring …) and strengthen shapes – with iron, planks, stone"
-		"guardhouse": return "Patrols (2 places): out beyond the wall with spear and bow from storage, protecting the gatherers"
 		"woodcutter": return "2 woodcutters: fell trees up to %d m around the hut – best by the grove" % int(Config.hut_radius)
 		"gatherer": return "2 gatherers: collect mushrooms up to %d m around the hut – best by the grove" % int(Config.hut_radius)
 		"storehouse": return "+%d space for wood, food and stone" % Config.storehouse_bonus
 		"workshop": return "1 job: bows (needs wood)"
-		"fisherhut": return "Out by the brook (east edge): %d fishers catch fish by day – but unprotected. Patrols nearby act as escort" % Config.fisherhut_places
+		"fisherhut": return "Out by the brook (east edge): %d fishers catch fish by day – but unprotected" % Config.fisherhut_places
 	return ""
 
 

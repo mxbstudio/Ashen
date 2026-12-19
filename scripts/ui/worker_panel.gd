@@ -266,9 +266,6 @@ func _person_detail(r: Node3D) -> Control:
 		more.append("loyal to the Keeper" if r.loyalty >= 70.0 else "distrusts the Keeper")
 	lines.append(" · ".join(more))
 	var gear := []
-	if r.is_patrol():
-		var miss: String = r.patrol_missing()
-		gear.append("Patrol: " + ("spear and bow" if miss == "" else "missing " + miss))
 	if not r.wgear.is_empty():
 		gear.append("carries: " + r.wgear_text())
 	if r.has_dagger:

@@ -82,7 +82,7 @@ const NAMES := {"farm": "Farm", "house": "Houses",
 		"gatework": "Gate Reinforcement",
 		"orchard": "Orchard", "festground": "Feast Ground",
 		"herbgarden": "Herb Garden", "ashcatcher": "Ashcatcher",
-		"cemetery": "Graveyard", "guardhouse": "Guardhouse", "school": "Training Yard", "infirmary": "Infirmary",
+		"cemetery": "Graveyard", "school": "Training Yard", "infirmary": "Infirmary",
 		"fisherhut": "Fisher's Hut", "altar": "Wooden Altar"}
 
 
@@ -279,7 +279,7 @@ func is_inn() -> bool:
 ## 52. Chat (Max): Hier muss nachts jemand da sein (Wirtshaus, Wachstube am Tor, Meiler der Köhlerei) – ab 2 Arbeitern
 ## übernimmt einer die Nachtschicht (resident.night_shift).
 func needs_night_shift() -> bool:
-	return is_inn() or kind == "guardhouse" or kind == "charcoal"
+	return is_inn() or kind == "charcoal"
 
 
 ## Stufe des Wirtshauses (Kochstelle Stufe 2 = Wirtshaus Stufe 1).
@@ -328,7 +328,7 @@ static func kind_inputs(k: String) -> Array:
 ## das Bild nicht drehen: Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt (Ställe
 ## nicht, ihr Grundriss ist nicht quadratisch).
 const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gatherer": "sammler",
-		"storehouse": "vorratslager", "guardhouse": "wachstube", "brewery": "brauerei",
+		"storehouse": "vorratslager", "brewery": "brauerei",
 		"school": "wachstube",   # bis Max ein eigenes Bild malt
 		"bakery": "baeckerei", "infirmary": "heilerstube", "herbgarden": "kraeutergarten", "workshop": "werkstatt",
 		"sawmill": "zimmerei", "smelter": "rennofen", "mine": "eisenmine", "charcoal": "koehlerei",
@@ -501,7 +501,6 @@ static func base_cost(kind: String) -> int:
 		"herbgarden": return Config.cost_herbgarden
 		"ashcatcher": return Config.cost_ashcatcher
 		"cemetery": return Config.cost_cemetery
-		"guardhouse": return Config.cost_guardhouse
 		"school": return Config.cost_school
 		"infirmary": return Config.cost_infirmary
 		"festground": return Config.cost_festground
@@ -528,7 +527,6 @@ static func kind_cost(k: String) -> Dictionary:
 		"tannery": d["stein"] = Config.cost_tannery_stone
 		"orchard": d["bretter"] = Config.cost_orchard_boards
 		"cemetery": d["stein"] = Config.cost_cemetery_stone
-		"guardhouse": d["stein"] = Config.cost_guardhouse_stone
 		"school":
 			d["stein"] = Config.cost_school_stone
 			d["eisen"] = Config.cost_school_iron
@@ -816,8 +814,6 @@ func capacity(at_level := -1) -> int:
 		return clampi(ceili(float(cell_count()) / maxf(Config.field_cells_per_farmer, 1)), 1, 4)
 	if is_stall():
 		return mini(l, ROLES[kind].size() + 1)   # 56. Chat: Stufe 2 Melker o. ä., Stufe 3 Schlachter
-	if kind == "guardhouse":
-		return Config.patrol_per_level * l
 	if kind == "infirmary":
 		return Config.healer_places * l
 	if kind == "fisherhut":
@@ -848,16 +844,14 @@ func description(l := 1) -> String:
 			return "%s, %s each every %d s" % [_places(l), recipe_text(kind), int(recipe(kind)["secs"])]
 		"quarry": return "%s, 1 stone each every %d s" % [_places(l), int(Config.quarry_seconds)]
 		"orchard": return "%s, %d fruit each every %d s" % [_places(l), Config.orchard_fruit, int(Config.orchard_seconds)]
-		"fisherhut": return "out by the brook: %s, 1 fish each every %d s – only by day, for whoever is outside; patrols nearby = escort (+%d %%)" % [
-				_places(l), int(Config.fisherhut_seconds), roundi(Config.escort_speed * 100)]
+		"fisherhut": return "out by the brook: %s, 1 fish each every %d s – only by day, for whoever is outside" % [
+				_places(l), int(Config.fisherhut_seconds)]
 		"herbgarden": return "%s, %d healing herbs each every %d s" % [_places(l), Config.herbgarden_herbs, int(Config.herbgarden_seconds)]
 		"ashcatcher": return "%s, %d ash each every %d s – %d× during ash rain. Ash fertilizes fields or remains as a legacy at the end of the run" % [
 				_places(l), Config.ashcatch_ash, int(Config.ashcatch_seconds), roundi(Config.rain_catch)]
 		"cemetery": return "Room for %d graves – grief fades faster, mourners visit the grave. 1 gravedigger: buries the dead (funeral) and tends the graves" % (Config.cemetery_graves * l)
-		"infirmary": return "%d healers: learn healing here, then go out with the patrol and heal residents, guards and patrols (%d health every %d s)" % [
+		"infirmary": return "%d healers: learn healing here, then heal residents and guards in the village (%d health every %d s)" % [
 				Config.healer_places * l, int(Config.healer_amount), int(Config.healer_interval)]
-		"guardhouse": return "%d places for patrols (1 spear + 1 bow each) – they walk outside the wall to the gatherers" % (
-				Config.patrol_per_level * l)
 		"festground": return "The village celebrates here: hold a village feast in the Storage menu (mood +%d for %s days)" % [
 				int(Config.feast_mood), str(Config.feast_days)]
 		"sheepfold": return "Room for %d sheep – %.1f cloth per sheep a day (from the wool); surplus ones are slaughtered" % [
@@ -1341,8 +1335,6 @@ func _build_main() -> void:
 		_build_festground(wall)
 	elif kind == "cemetery":
 		_build_cemetery(wall)
-	elif kind == "guardhouse":
-		_build_guardhouse(wall, roof)
 	elif kind == "infirmary":
 		_build_infirmary(wall, roof)
 	elif kind == "house":
@@ -1578,7 +1570,7 @@ const DECO := {
 	"orchard": ["tree", "tree", "baskets", "tree"],
 	"herbgarden": ["bed", "bed", "bed", "baskets"], "ashcatcher": ["barrels", "rack", "barrels", "shed"], "cemetery": ["tree", "bench", "tree", "bed"],
 	"festground": ["bench", "barrels", "bench", "tree"],
-	"guardhouse": ["target", "rack", "crates", "target"], "school": ["target", "rack", "target", "crates"], "infirmary": ["bed", "bench", "rack", "barrels"],
+	"school": ["target", "rack", "target", "crates"], "infirmary": ["bed", "bench", "rack", "barrels"],
 	"farm": [], "house": [], "altar": [],
 }
 const DECO_ANGLES := [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
@@ -1950,7 +1942,7 @@ const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChoppin
 		"gatherer": ["Farm_Harvest", ""], "orchard": ["Farm_Harvest", ""],
 		"farm": ["Farm_Harvest", ""], "herbgarden": ["Farm_Watering", ""], "ashcatcher": ["Chest_Open", ""],
 		"henhouse": ["Farm_PlantSeed", ""], "cattle": ["Farm_Watering", ""], "pigsty": ["Farm_Watering", ""],
-		"sheepfold": ["Farm_Watering", ""], "guardhouse": ["Idle_Torch", "fackel"]}
+		"sheepfold": ["Farm_Watering", ""]}
 
 
 ## Arbeitsplatz Nr. i draußen vor der Seite, die zur Kamera zeigt (Modell-Vorderseite +z, gespiegelt +x), damit
@@ -2020,7 +2012,7 @@ func free_seat(r: Node3D) -> void:
 ## 52. Chat (Max: Arbeitende besser ins Gebäude einbinden): Arbeitet er drinnen (unsichtbar)? Nur der Erste arbeitet
 ## draußen vor dem Haus, die anderen gehen durch die Tür hinein; Felder, Gärten und Ställe alle draußen.
 func inside_work(r: Node3D) -> bool:
-	return WORK_ANIM.has(kind) and kind != "guardhouse" and not String(WORK_ANIM[kind][0]).begins_with("Farm_") \
+	return WORK_ANIM.has(kind) and not String(WORK_ANIM[kind][0]).begins_with("Farm_") \
 			and workers.find(r) >= 1 and _role(workers.find(r)).is_empty()   # 56. Chat: Helfer arbeiten sichtbar draußen
 
 
@@ -2701,22 +2693,6 @@ func _build_cemetery(wall: Material) -> void:
 	_add_box(Vector3(0.6, 0.1, 0.1), Vector3(0, 1.0, -1.5), wall)
 
 
-## Wachstube (elfter Chat): kleines Steinhaus mit Speergestell und Zielscheibe.
-func _build_guardhouse(wall: Material, roof: Material) -> void:
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = Color(0.5, 0.5, 0.52)
-	_add_box(Vector3(3.0, 1.9, 2.6), Vector3(0, 0.95, -0.3), stone)
-	_add_box(Vector3(3.4, 0.3, 3.0), Vector3(0, 2.0, -0.3), roof)
-	_add_box(Vector3(2.4, 0.3, 2.2), Vector3(0, 2.3, -0.3), roof)
-	_add_box(Vector3(1.6, 0.1, 0.1), Vector3(0, 1.1, 1.2), wall)              # Speergestell
-	for i in 4:
-		_add_box(Vector3(0.05, 1.8, 0.05), Vector3(-0.6 + i * 0.4, 0.9, 1.25), wall)
-	var target := StandardMaterial3D.new()
-	target.albedo_color = Color(0.85, 0.75, 0.55)
-	_add_box(Vector3(0.7, 0.7, 0.08), Vector3(1.4, 0.8, 1.4), target)          # Zielscheibe
-
-
-## Heilerstube (27. Chat): kleines Haus, Kräuterbündel unter dem Dach, Liege und Wasserbottich davor.
 func _build_infirmary(wall: Material, roof: Material) -> void:
 	var plaster := StandardMaterial3D.new()
 	plaster.albedo_color = Color(0.55, 0.52, 0.46)
