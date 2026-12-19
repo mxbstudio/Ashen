@@ -238,7 +238,7 @@ func _button() -> Button:
 const KNOPF := preload("res://assets/ui/menue/knopf.png")
 func _skin(root: Node) -> void:
 	for b in root.find_children("*", "Button", true, false):
-		var picked: bool = b.text.begins_with("▶ ")
+		var picked: bool = b.text.begins_with("▶ ") or b.text.begins_with("✓ ")   # gewählt bzw. freigeschaltet (19.12.)
 		for st in ["normal", "hover", "pressed", "disabled"]:
 			var sb := StyleBoxTexture.new()
 			sb.texture = KNOPF
@@ -333,6 +333,7 @@ func _continue() -> void:
 		return
 	var t := Time.get_ticks_msec()
 	save_game.apply(_data)
+	Run.place_mask(save_game.fortress)   # liegt die Maske noch vor dem Tor?
 	get_tree().call_group("hud", "toast", "Game loaded (%.1f s)" % ((Time.get_ticks_msec() - t) / 1000.0))
 	_close()
 
@@ -373,6 +374,9 @@ func _new_run() -> void:
 	_curse_order = Run.CURSES.keys()
 	_curse_order.shuffle()
 	_mask_id = 0.0
+	for m in e.get("crypt", []):   # 19.12. (Max): die jüngste Maske liegt von selbst vor dem Tor
+		if not m.get("held", false):
+			_mask_id = float(m["id"])
 	_run_screen()
 
 
@@ -440,8 +444,9 @@ func _run_screen() -> void:
 func _crypt(crypt: Array) -> void:
 	if crypt.is_empty():
 		return
-	_box.add_child(UiStyle.label("Ancestral Crypt – wear a death mask?", 28, Color(1, 0.85, 0.6)))
-	_box.add_child(UiStyle.label("A worn mask crumbles to ash – unless you win.", 18, Color(1, 1, 1, 0.55)))
+	_box.add_child(UiStyle.label("Ancestral Crypt – which mask waits at the gate?", 28, Color(1, 0.85, 0.6)))
+	_box.add_child(UiStyle.label("It lies outside the gate: pick it up to wear it. A worn mask crumbles to ash – unless you win.",
+			18, Color(1, 1, 1, 0.55)))
 	for m in crypt:
 		var held: bool = m.get("held", false)
 		var on: bool = not held and m["id"] == _mask_id
@@ -484,7 +489,7 @@ func _locked(defs: Dictionary, open: Array, ash: int) -> void:
 	for id in defs:
 		var o: Dictionary = defs[id]
 		var have := open.has(id)
-		var b := UiStyle.button(("✓ %s\n%s" if have else "Unlock: %s (%d ash)\n%s") % ([o["name"], o["text"]] if have else
+		var b := UiStyle.button(("✓ %s – unlocked\n%s" if have else "Unlock: %s (%d ash)\n%s") % ([o["name"], o["text"]] if have else
 				[o["name"], o["price"], o["text"]]), Color(0.55, 0.85, 0.55) if have else Color(0.75, 0.7, 0.6), 19, Vector2(0, 74))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.disabled = not have and ash < int(o["price"])
@@ -524,20 +529,15 @@ func _unlock(id: String, defs: Dictionary) -> void:
 func _start_run() -> void:
 	save_game.delete_save()
 	Config.reset()   # Flüche und Herkunft des alten Laufs (nach Sieg/Niederlage) zurücknehmen
-	# Ahnengruft: die gewählte Maske verlässt die Gruft; die älteste von einem Erzfeind getragene kommt mit ihm
-	var e := _erbe()
-	var crypt: Array = e.get("crypt", [])
+	# Ahnengruft: die gewählte Maske liegt vor dem Tor (verlässt die Gruft erst beim Aufheben, Run.wear);
+	# die älteste von einem Erzfeind getragene kommt mit ihm
 	var worn := {}
 	var foe := {}
-	for m in crypt:
+	for m in _erbe().get("crypt", []):
 		if not m.get("held", false) and float(m["id"]) == _mask_id:
 			worn = m
 		elif m.get("held", false) and foe.is_empty():
 			foe = m
-	if not worn.is_empty():
-		crypt.erase(worn)
-		e["crypt"] = crypt
-		save_game.erbe_write(e)
 	Run.begin(_pick, _lage, _glut, _curse_order.slice(0, _glut), worn, foe)
 	Run.pending = "start"   # Welt mit der neuen Lage bauen, danach geht es in _ready weiter
 	get_tree().reload_current_scene()

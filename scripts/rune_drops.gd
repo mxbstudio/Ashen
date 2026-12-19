@@ -21,13 +21,13 @@ static func on_enemy_died(e: Node3D) -> void:
 	# 18.12. (Max, Video): der Fund fliegt aus dem Boss, schwebt im Licht seiner Seltenheit und wird eingesammelt (LootDrop)
 	if not open.is_empty() and randf() < 0.5:
 		var tid: String = open[randi() % open.size()]
-		LootDrop.drop(e.get_parent(), at, Color(1.0, 0.68, 0.28), "Talisman", true, func() -> String:
+		LootDrop.drop(e.get_parent(), at, Color(1.0, 0.68, 0.28), "Talisman", "talisman", func() -> String:
 			pl.gain_talisman(tid)
 			return TalismanData.name_of(tid))
 	else:
 		var rid := RuneData.random_of_tier(2 if mini > 0 else 3)
 		LootDrop.drop(e.get_parent(), at, Color(0.72, 0.8, 0.95) if mini > 0 else Color(0.85, 0.12, 0.08),
-				"Rune" if mini > 0 else "Rare Rune", false, func() -> String:
+				"Rune" if mini > 0 else "Rare Rune", "rune", func() -> String:
 			pl.add_rune(rid)
 			Sfx.play("pickup", 0.0, 0.0)
 			return RuneData.name_of(rid))

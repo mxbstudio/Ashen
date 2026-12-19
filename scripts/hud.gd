@@ -18,33 +18,35 @@ const LINE_SHIFT := 4.0
 const TOPBAR_GOODS := ["holz", "bretter", "stein", "nahrung", "getreide", "eisen", "werkzeug", "pfeile", "speere", "boegen"]    # die Zeilen oben links rücken dafür je 4 px zusammen
 
 
-## Rohstoff-Leiste oben in der Mitte: je Gut ein Farbfeld mit Kürzel und die Menge im Lager.
-## Nur die wichtigsten Rohstoffe (TOPBAR_GOODS, ab ihrer Ausbaustufe), Essbares zusammen als „Nahrung“. Alles andere: Lager-Menü.
+## Rohstoff-Leiste oben in der Mitte: je Gut sein Symbol (assets/ui/waren) und die Menge im Lager (19.12., Max: Symbole
+## statt Kürzel). Nur die wichtigsten Rohstoffe (TOPBAR_GOODS, ab ihrer Ausbaustufe), Essbares zusammen als „Nahrung“
+## (Brot). Ist die Leiste zu breit (Handy), wird sie bis 70 % kleiner, erst dann zweizeilig. Alles andere: Lager-Menü.
 func _draw_resource_bar(font: Font) -> float:
 	if fortress == null:
 		return TOPBAR_Y + UiStyle.safe_top(get_viewport())
-	var items := []
-	# Bewohner (dreizehnter Chat): Anzahl / Platz, das Feld in der Farbe der Stimmung
+	var items := []   # [Symbol, Farbton, Zahl]
+	# Bewohner (dreizehnter Chat): Anzahl / Platz, das Symbol in der Farbe der Stimmung
 	var shown_res: int = fortress.residents.size()
 	if player.madness.lie_amount() > 0.0:
 		shown_res = maxi(0, shown_res + (1 if sin(_t * 2.3) > 0.0 else -2))   # der Wahn lügt
 	var mood_col: Color = ResidentData.mood_color(fortress.average_mood()) if fortress.residents.size() > 0 else Color(0.7, 0.7, 0.7)
-	items.append(["Pop", mood_col, "%d/%d" % [shown_res, fortress.residents_cap()]])
+	items.append([_icon("mensch"), mood_col, "%d/%d" % [shown_res, fortress.residents_cap()]])
 	for id in TOPBAR_GOODS:
 		var n: int = int(fortress.food) if id == "nahrung" else int(fortress.amount(id))
 		if id != "nahrung" and n < 1 and not fortress.good_known(id):
 			continue   # gab es noch nie
-		if id == "nahrung":
-			items.append(["Fd", Color(0.45, 0.85, 0.55), n])
-		else:
-			items.append([Goods.name_of(id).substr(0, 2), Goods.color_of(id), n])
-	var fs := 19
-	var box := 22.0
-	var widths := []
-	for it in items:
-		widths.append(box + 4.0 + font.get_string_size(str(it[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 12.0)
+		items.append([_icon("brot" if id == "nahrung" else id), Color.WHITE, str(n)])
 	var col := UiStyle.column(size)
 	var max_w := col.size.x - 196.0   # 56. Chat (Max, Handy): rechts bleibt Platz für „Speichern“ unter „Werte“
+	var total := 0.0
+	for it in items:
+		total += _res_w(font, it[2], 1.0)
+	var k := clampf(max_w / total, 0.7, 1.0)
+	var box := 26.0 * k
+	var fs := int(round(19 * k))
+	var widths := []
+	for it in items:
+		widths.append(_res_w(font, it[2], k))
 	var rows := [[]]
 	var row_w := [0.0]
 	for i in items.size():
@@ -56,21 +58,29 @@ func _draw_resource_bar(font: Font) -> float:
 	var y := TOPBAR_Y + UiStyle.safe_top(get_viewport())
 	for r in rows.size():
 		var x: float = (size.x - row_w[r]) / 2.0
-		draw_style_box(UiStyle.box(Color(0, 0, 0, 0.45)), Rect2(x - 12.0, y - 7.0, row_w[r] + 16.0, box + 14.0))
+		draw_style_box(UiStyle.box(Color(0, 0, 0, 0.45)), Rect2(x - 10.0, y - 6.0, row_w[r] + 12.0, box + 12.0))
 		for i in rows[r]:
 			var it: Array = items[i]
-			var c: Color = it[1]
-			draw_rect(Rect2(x, y, box, box), c)
-			var dark := c.get_luminance() > 0.55
-			var ab: String = it[0]
-			var aw := font.get_string_size(ab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			draw_string(font, Vector2(x + (box - aw) / 2.0, y + 16.5), ab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
-					Color(0.08, 0.06, 0.05) if dark else Color(1, 1, 1, 0.95))
-			draw_string(font, Vector2(x + box + 4.0, y + 18.5), str(it[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+			if it[0]:
+				draw_texture_rect(it[0], Rect2(x, y, box, box), false, it[1])
+			draw_string(font, Vector2(x + box + 3.0, y + box * 0.5 + fs * 0.36), it[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 					Color(0.95, 0.92, 0.85, 0.95))
 			x += widths[i]
 		y += box + 6.0
 	return y
+
+
+var _icons := {}
+func _icon(id: String) -> Texture2D:
+	if not _icons.has(id):
+		var path: String = "res://assets/ui/waren/%s.svg" % id
+		_icons[id] = load(path) if ResourceLoader.exists(path) else null
+	return _icons[id]
+
+
+## Breite eines Eintrags der Rohstoff-Leiste bei Größe k
+func _res_w(font: Font, text: String, k: float) -> float:
+	return 26.0 * k + 3.0 + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(19 * k))).x + 12.0 * k
 
 
 ## 19.12. (Max: „Essen pro Tag“): Bilanz aus dem Dorfgedächtnis, „ +12/-30 per day“ – rot, wenn mehr hinausgeht.
@@ -108,11 +118,22 @@ func _draw_status(font: Font, y: float) -> float:
 			+ _flow("food"))
 	var fs := 18
 	var sep := "  ·  "
-	var sep_w := font.get_string_size(sep, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var total := 26.0   # Platz für Sonne/Mond
-	for p in parts:
-		total += font.get_string_size(p[0] + p[2] if p.size() > 2 else p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	total += sep_w * (parts.size() - 1)
+	var sep_w := 0.0
+	var total := 0.0
+	for attempt in 3:   # 19.12. (Max, Handy): zu breit → erst „/day“, dann kleinere Schrift (bis 13)
+		if attempt == 1:
+			for p in parts:
+				if p.size() > 2:
+					p[2] = p[2].replace(" per day", "/day")
+		sep_w = font.get_string_size(sep, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		total = 26.0   # Platz für Sonne/Mond
+		for p in parts:
+			total += font.get_string_size(p[0] + p[2] if p.size() > 2 else p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		total += sep_w * (parts.size() - 1)
+		if total <= size.x - 24.0:
+			break
+		if attempt == 1:
+			fs = maxi(int(fs * (size.x - 24.0) / total), 13)
 	var x := (size.x - total) / 2.0
 	draw_rect(Rect2(x - 8.0, y - 2.0, total + 16.0, 26.0), Color(0, 0, 0, 0.45))
 	# Sonne/Mond vorne

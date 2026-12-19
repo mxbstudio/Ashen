@@ -288,8 +288,8 @@ func _chain(id: String, tr: String, tctx: Dictionary) -> float:
 		"RF": tctx["shots"] = 2   # Fächer
 		"SN": tctx["t_heal"] = Config.chain_heal   # Lichtklinge
 		"SR": player.ally_shield(Config.chain_shield, 4.0, 0.0)   # Schildwelle
-	if SkillData.kind(id) == "N":
-		return player.lunge(near, Config.momentum_step)   # Nahkampf setzt immer nach
+	if tr != "" and SkillData.kind(id) == "N":
+		return player.lunge(near, Config.momentum_step)   # 19.12. (Max): Nahkampf setzt nur noch per Combo nach
 	return 0.0
 
 

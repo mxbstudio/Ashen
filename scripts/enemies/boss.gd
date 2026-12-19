@@ -158,7 +158,7 @@ func is_engaged() -> bool:
 
 
 func _die() -> void:
-	_warn.visible = false
+	_interrupt()
 	super._die()
 	if tier > 0:
 		get_tree().call_group("hud", "toast", "%s has fallen!" % boss_name, 4.0)
@@ -281,6 +281,13 @@ func _think(delta: float) -> Vector3:
 				_state = State.CHASE
 			return Vector3.ZERO
 	return Vector3.ZERO
+
+
+func _interrupt() -> void:
+	_warn.visible = false
+	if _state == State.MELEE or _state == State.AREA:
+		_state = State.CHASE
+		model.rotation.x = 0.0
 
 
 func _begin_strike(pos: Vector3, radius: float, damage: float, windup: float) -> void:

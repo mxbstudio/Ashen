@@ -992,7 +992,8 @@ var shadow_soft := 0.5             # wie weich der Rand ist (größer = weicher;
 var shadow_lights := 12            # nur so viele Lichter (die nächsten zum Helden) zeigen im Bild Schatten (Leistung)
 var shadow_per_light := 14         # höchstens so viele Schattenwerfer je Licht (die nächsten zum Licht)
 var attacker_reveal := 2.5        # 37. Chat (Max): s – wer den Helden trifft, ist so lange sichtbar (auch hinten/im Dunkeln)
-var eyes_range := 4.5              # m – so nah sieht man im Dunkeln kurz die glühenden Augen
+var eyes_range := 9.0              # m – so nah sieht man im Dunkeln kurz die glühenden Augen (19.12.: vorher 4,5)
+var sight_min_radius := 6.0        # m – so nah sieht man Gegner immer, auch ohne Laterne und Feuer (19.12., Max)
 
 # --- Kamera ----------------------------------------------------------------
 var camera_width := 14.0           # wie viele Meter waagerecht ins Bild passen (Hochformat)

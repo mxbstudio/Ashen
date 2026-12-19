@@ -1,5 +1,19 @@
 # Aschen – Fortschritt
 
+**Feedback-Runde nach Build #494 (19.12.).**
+- Schrift: `assets/ui/fonts/Symbole.ttf` (DejaVu-Teilmenge ✓ ✕ ✗ ● ○ ★ ▸ ▾) als 2. Ersatzschrift in `text.tres` – das ✓
+  fehlte überall (Legacy, Priority, Night work …). Legacy: Freigeschaltetes „✓ … – unlocked“ leuchtet wie Gewähltes.
+- Roter Kreis: `EnemyBase._interrupt()` (Verlorener/Boss überschreiben) bricht das Ausholen ab, sobald ein Gegner
+  nicht mehr in `_think` ist (Angst, Bekehren, Bewohner jagen, Belagerung, Tag …).
+- Reap/Nahkampf setzt nur noch per Combo-Knopf nach (`combat._chain`: Nachsetzen nur mit Übergang).
+- Lichtkuppel filigran: feines Wabennetz, schmaler Saum, aufsteigendes Lichtband, haarfeiner Bodenring.
+- Ressourcenleiste: Waren-Symbole (`assets/ui/waren`, Bewohner = `mensch.svg` in Stimmungsfarbe, Nahrung = Brot),
+  wird bei Platzmangel bis 70 % kleiner; Statuszeile kürzt „per day“ → „/day“ und verkleinert die Schrift bis 13.
+- Sicht: Gegner bis `Config.sight_min_radius` 6 m immer sichtbar (auch ohne Laterne/Feuer), Augen bis `eyes_range` 9 m.
+- Ahnenmaske: die gewählte (Standard: jüngste) Maske liegt draußen vor dem Tor (`Run.offered`, `Run.place_mask`,
+  `LootDrop.place` Art "mask" mit Text darüber). Aufheben = tragen (`Run.wear`: Wirkung ab da, verlässt die Gruft),
+  Banner „Brother X's Death Mask – Fury“. Liegenlassen = Lauf ohne Maske, sie bleibt in der Gruft.
+
 **Denkende Bewohner, Schritt 3 + 4 – Dorfrat und Bitten an den Hüter (19.12.).**
 - **Dorfrat** (`fortress/council.gd`, `fortress.council`): alle `Config.council_interval` 15 s Engpass-Kette aus dem
   Dorfgedächtnis: Essen negativ + Getreide da → Kochstelle; sonst Farm, sonst Sammler · Holz negativ und Vorrat < 1 Tag

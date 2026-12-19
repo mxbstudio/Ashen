@@ -54,8 +54,15 @@ func _bar_height() -> float:
 
 
 func _die() -> void:
-	_warn.visible = false
+	_interrupt()
 	super._die()
+
+
+func _interrupt() -> void:
+	_warn.visible = false
+	if _state == State.WINDUP:
+		_state = State.WALK
+		model.rotation.x = 0.0
 
 
 func _think(delta: float) -> Vector3:

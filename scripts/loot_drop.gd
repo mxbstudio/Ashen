@@ -2,6 +2,8 @@
 ## 2 schwebt eine Handbreit über dem Boden und dreht sich, 3 Lichtsäule in der Farbe der Seltenheit, 4 Glutfunken
 ## steigen auf, 5 kommt der Held nah (oder nach PICK_AUTO s), fliegt er zu ihm, der Name steht ruhig in der Bildmitte.
 ## grant: gibt den Fund dem Helden und liefert seinen Namen.
+## 19.12. (Max): auch die Totenmaske vor dem Tor (kind "mask", place): liegt von Anfang an, kommt nie von selbst,
+## über ihr steht, was sie gibt und nimmt – wer sie aufhebt, trägt sie.
 class_name LootDrop
 extends Node3D
 
@@ -12,7 +14,8 @@ const FLY := 0.4                   # s Flug zum Helden
 
 var col := Color.WHITE
 var title := ""
-var talisman := false
+var kind := "rune"                 # "rune", "talisman" oder "mask"
+var info := ""                     # Text über dem Fund (Maske: Segen und Last)
 var _grant: Callable
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
@@ -23,17 +26,26 @@ var _beam: ShaderMaterial
 var _player: Node3D
 
 
-static func drop(parent: Node, from: Vector3, c: Color, what: String, is_talisman: bool, grant: Callable) -> void:
+static func drop(parent: Node, from: Vector3, c: Color, what: String, k: String, grant: Callable, text := "") -> LootDrop:
 	var d := LootDrop.new()
 	d.col = c
 	d.title = what
-	d.talisman = is_talisman
+	d.kind = k
+	d.info = text
 	d._grant = grant
 	var a := randf() * TAU
 	d._from = from + Vector3(0, 1.2, 0)
 	d._to = from + Vector3(cos(a), 0, sin(a)) * randf_range(2.0, 3.0)
 	parent.add_child(d)
 	d.global_position = d._from
+	return d
+
+
+## Liegt schon am Boden (ohne Flug aus dem Boss) und wartet auf den Helden.
+static func place(parent: Node, at: Vector3, c: Color, what: String, k: String, text: String, grant: Callable) -> void:
+	var d := drop(parent, at, c, what, k, grant, text)
+	d._to = at
+	d._t = ARC - 0.001
 
 
 func _ready() -> void:
@@ -41,13 +53,31 @@ func _ready() -> void:
 	_item = Node3D.new()
 	add_child(_item)
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.09, 0.08, 0.08) if not talisman else Color(0.35, 0.25, 0.12)
-	m.metallic = 0.0 if not talisman else 0.8
+	m.albedo_color = {"rune": Color(0.09, 0.08, 0.08), "talisman": Color(0.35, 0.25, 0.12), "mask": Color(0.62, 0.58, 0.5)}[kind]
+	m.metallic = 0.8 if kind == "talisman" else 0.0
 	m.roughness = 0.55
 	m.emission_enabled = true
 	m.emission = col * 0.6
 	var g := MeshInstance3D.new()
-	if talisman:   # Talisman: Ring mit Stein in der Mitte
+	if kind == "mask":   # Totenmaske: flache, bleiche Gesichtsschale mit zwei dunklen Augenhöhlen
+		var face := SphereMesh.new()
+		face.radius = 0.2
+		face.height = 0.5
+		g.mesh = face
+		g.scale = Vector3(1, 1, 0.35)
+		var em := StandardMaterial3D.new()
+		em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		em.albedo_color = Color(0.02, 0.015, 0.01)
+		for sx in [-1.0, 1.0]:
+			var eye := MeshInstance3D.new()
+			var es := SphereMesh.new()
+			es.radius = 0.045
+			es.height = 0.06
+			eye.mesh = es
+			eye.material_override = em
+			eye.position = Vector3(0.075 * sx, 0.06, 0.06)
+			_item.add_child(eye)
+	elif kind == "talisman":   # Talisman: Ring mit Stein in der Mitte
 		var t := TorusMesh.new()
 		t.inner_radius = 0.17
 		t.outer_radius = 0.26
@@ -85,7 +115,20 @@ func _ready() -> void:
 	var bm := ImpactFx.beam(col, 9.0, 0.2)   # Lichtsäule (leuchtet erst nach der Landung)
 	_beam = bm.material_override
 	add_child(bm)
-	Sfx.play_at("swing", _from, -6.0, 0.1)
+	if info != "":
+		var l := Label3D.new()
+		l.text = title + "\n" + info
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.fixed_size = true
+		l.pixel_size = 0.0009
+		l.font_size = 26
+		l.outline_size = 8
+		l.no_depth_test = true
+		l.modulate = col.lightened(0.45)
+		l.position.y = 1.0
+		add_child(l)
+	else:
+		Sfx.play_at("swing", _from, -6.0, 0.1)
 
 
 func _process(delta: float) -> void:
@@ -111,7 +154,7 @@ func _process(delta: float) -> void:
 	# 3 Lichtsäule wächst auf
 	_beam.set_shader_parameter("energy", clampf(since / 0.4, 0.0, 1.0))
 	# 5 einsammeln
-	if _player and (since > PICK_AUTO or _flat(_player.global_position).distance_to(_flat(global_position)) < PICK_RANGE):
+	if _player and (since > PICK_AUTO and kind != "mask" or _flat(_player.global_position).distance_to(_flat(global_position)) < PICK_RANGE):
 		_fly = 0.0
 		_from = global_position
 
