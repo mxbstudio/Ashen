@@ -2,6 +2,12 @@
 
 *Kurz halten. Älteres steht in `docs/FORTSCHRITT_ARCHIV.md`; wie alles zusammenhängt in `docs/SYSTEME.md`.*
 
+**Feinschliff (20.12., Max):** Asche fällt beim Dash nicht mehr kurz schneller (Flocken-Kasten richtet sich nach
+`camera_width`, nicht nach dem Dash-Zoom-Kick). Dash-Klang startet 0,06 s in die Datei (`Sfx.play(…, from)`), knallt sofort.
+Holzfäller/Steinhauer: Hack-Klang genau beim Auftreffen der Axt/Hacke (`Figur.tool_hit`, rechte Hand fällt unter 1,2 m),
+nicht mehr beim Abschluss des Sammelns (`take_one(…, false)`). Farm: flache Acker-Keile und grüne Wachstums-Klötze
+gestrichen (flackerten auf dem unebenen Boden), Pflöcke bleiben; was wächst, steht im Schild.
+
 **Grundformen = Karten (20.12., Max):** Kein Angriff hat mehr eine eigene Reichweite; auch die Grundform trifft nur die
 Waben ihrer Karte (Stufe aus der Kampfschule, Schadensfarben). Neue Grundkarten: Sense Sichel, Glut + Fessel Ferner Kreis,
 Saat Streuregen, Läutern Stern, Schrei Fächer (Rest wie vorher). Linie jetzt 7/9/11 Waben, vorn lila, hinten gelb.

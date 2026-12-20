@@ -855,7 +855,11 @@ func _work(delta: float) -> void:
 			* (fort.tool_factor(wk()) / fort.tool_speed() if fort else 1.0):
 		_gather_t = 0.0
 		train(cat, Config.worker_gather_seconds)
-		var ok: bool = forest.take_one(_tree) if wk() == "wood" else _node.take_one()
+		var ok: bool   # Holz und Stein: Klang im Takt der Axt/Hacke (_fig_step), nicht beim Abschluss
+		match wk():
+			"wood": ok = forest.take_one(_tree, false)
+			"stone": ok = _node.take_one(false)
+			_: ok = _node.take_one()
 		if ok and wk() == "stone" and _node.get("ore") == true and _rng.randf() < Config.ore_chance:
 			pocket_ore += 1   # 22. Chat: Erzader in den Grauen Klippen
 			_number("+1 iron ore", Color(0.85, 0.55, 0.4))
@@ -2769,6 +2773,9 @@ func wgear_text() -> String:
 	return ", ".join(n)
 
 
+const TOOL_SOUND := {"axt": "chop", "hacke": "pick"}
+
+
 ## Figur beim ersten Bild bauen (erst dann steht der Name fest: Frau oder Mann), dann Tempo an die Animation geben.
 func _fig_step(delta: float) -> void:
 	if fig == null:
@@ -2788,6 +2795,9 @@ func _fig_step(delta: float) -> void:
 	fig.work(w[0], w[1])
 	fig.update(global_position.distance_to(_last_pos) / maxf(delta, 0.001))
 	_last_pos = global_position
+	# 20.12. (Max: Holzhacken klang nicht im Takt): Klang genau dann, wenn Axt/Hacke auftrifft
+	if w[0] == "TreeChopping" and w[1] in TOOL_SOUND and fig.tool_hit() and visible:
+		Sfx.play_at(TOOL_SOUND[w[1]], global_position, 0.0, 0.12)
 
 
 ## 50. Chat (Max: Arbeiter sieht man am Gebäude arbeiten): welche Arbeits-Animation gerade läuft [Animation, Werkzeug].

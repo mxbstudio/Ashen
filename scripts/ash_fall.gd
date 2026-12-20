@@ -118,7 +118,10 @@ func update(lights: Array[Vector4], n: int, hero: Vector3, lamp_pos: Vector2, la
 	_mat.set_shader_parameter("axis_r", r)
 	_mat.set_shader_parameter("axis_f", f)
 	var vp := get_viewport().get_visible_rect().size
-	var w: float = cam.size if cam.keep_aspect == Camera3D.KEEP_WIDTH else cam.size * vp.x / maxf(vp.y, 1.0)
+	var aspect: float = 1.0 if cam.keep_aspect == Camera3D.KEEP_WIDTH else vp.x / maxf(vp.y, 1.0)
+	# Kasten nach dem Zoom ohne Dash-Kick (20.12., Max): ändert sich der Kasten, rutschen alle Flocken mit –
+	# der Kick (camera_rig.kick) ließ die Asche beim Dash kurz schneller fallen
+	var w: float = Config.camera_width * aspect
 	var h: float = w * vp.y / maxf(vp.x, 1.0)
 	var sin_p := maxf(absf(bx.z.y), 0.2)   # Neigung der Kamera
 	# Bildhöhe am Boden = h / sin(Neigung); dazu Platz für Flocken hoch oben, die weiter unten im Bild erscheinen
@@ -127,7 +130,7 @@ func update(lights: Array[Vector4], n: int, hero: Vector3, lamp_pos: Vector2, la
 	_mat.set_shader_parameter("box", Vector2(w + 3.0, depth))
 	# hoch fliegende Flocken erscheinen im Bild weiter oben als ihr Fußpunkt -> Kasten zur Kamera hin verschieben
 	_mat.set_shader_parameter("box_shift", Vector2(0.0, -Config.look_ash_top * cot * 0.5 - 0.05 * h / sin_p))
-	_mat.set_shader_parameter("px_world", w / maxf(vp.x, 1.0))
+	_mat.set_shader_parameter("px_world", cam.size * aspect / maxf(vp.x, 1.0))
 	_mat.set_shader_parameter("fall", Config.look_ash_fall)
 	_mat.set_shader_parameter("top", Config.look_ash_top)
 	_mat.set_shader_parameter("flake", Config.look_ash_size)

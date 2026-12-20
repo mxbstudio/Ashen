@@ -120,13 +120,15 @@ func _nearest(at: Vector3, radius: float, min_z: float, stumps: bool) -> int:
 	return best
 
 
-## Ein Holz abhacken. Gibt true zurück, wenn es geklappt hat.
-func take_one(i: int) -> bool:
+## Ein Holz abhacken. Gibt true zurück, wenn es geklappt hat. sound = false: der Schlag-Klang kommt aus der Axt-Animation
+## (Arbeiter, Figur.tool_hit).
+func take_one(i: int, sound := true) -> bool:
 	if not has_wood(i):
 		return false
 	var stump := _wood[i] <= 0
 	_wood[i] -= 1
-	Sfx.play_at("chop", _pos[i], 0.0, 0.12)   # 21. Chat
+	if sound:
+		Sfx.play_at("chop", _pos[i], 0.0, 0.12)   # 21. Chat
 	_show_label(i)
 	if _wood[i] <= 0:
 		_set_visual(i)   # bleibt als Stumpf stehen – bzw. der Stumpf wird kleiner / ist ausgerupft

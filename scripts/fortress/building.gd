@@ -55,8 +55,6 @@ const PLOT_ORDER := [1, 4, 0, 3, 2, 5]
 const PLOT_CELLS := 4              # Beete je Keil
 var cell_state: Array = []
 var cell_t: Array = []
-var _crops: Array[MeshInstance3D] = []
-var _crop_mats: Array[StandardMaterial3D] = []
 var _plot_marks: Array[MeshInstance3D] = []   # Baustelle: die Felder sind schon abgesteckt
 var _sails: Node3D                 # Bäckerei mit Mühle: Flügel drehen sich
 # --- Ställe (Etappe 7 der Mauer): Tiere wohnen hier und geben Milch, Eier, Stoff, Fleisch und Häute.
@@ -1294,7 +1292,6 @@ func _build_house() -> void:
 	_plot.visible = false
 	if _house:
 		_house.queue_free()
-	_crops.clear()
 	_sails = null
 	_house = Node3D.new()
 	add_child(_house)
@@ -1307,7 +1304,7 @@ func _build_house() -> void:
 	if LOOK_3D.has(kind):
 		_look_model()
 	_build_seats()
-	MeshMerge.merge(_house, _crops)
+	MeshMerge.merge(_house)
 
 
 func _build_main() -> void:
@@ -1399,9 +1396,8 @@ func _build_main() -> void:
 	_house.add_child(body)
 
 
-## Farm (29. Chat): Hof mit Scheunendach und Garbenstapel, ringsum die Felder – brauner Acker mit einem
-## Pflanzenbüschel je Rasterfeld (wächst sichtbar, reif = golden), Pflöcke an den Ecken. Über die Felder kann
-## man laufen (keine Kollision), der Hof ist fest.
+## Farm (29. Chat): Hof mit Scheunendach und Garbenstapel, ringsum die Felder (Pflöcke an den Ecken; was wächst,
+## steht im Schild). Über die Felder kann man laufen (keine Kollision), der Hof ist fest.
 func _build_farm(wall: Material, roof: Material) -> void:
 	_add_box(Vector3(3.4, 2.2, 3.0), Vector3(0, 1.1, 0), wall)
 	_add_box(Vector3(3.8, 0.4, 3.4), Vector3(0, 2.4, 0), roof)
@@ -1415,43 +1411,15 @@ func _build_farm(wall: Material, roof: Material) -> void:
 	for m in _plot_marks:
 		m.queue_free()
 	_plot_marks.clear()
-	var soil := StandardMaterial3D.new()
-	soil.albedo_color = Color(0.3, 0.22, 0.14)
 	var stake := StandardMaterial3D.new()
 	stake.albedo_color = Color(0.45, 0.33, 0.2)
-	for s in plots:
-		var w := MeshInstance3D.new()   # Acker als Keil der Wabe, Pflöcke an den äußeren Ecken
-		w.mesh = wedge_mesh(s)
-		w.material_override = soil
-		w.position.y = 0.03
-		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		w.set_meta("keep", true)   # Felder bleiben neben dem gemalten Hof (_look_model)
-		_house.add_child(w)
+	for s in plots:   # Pflöcke an den äußeren Ecken der Felder (20.12., Max: flache Acker-Keile und grüne Klötze raus)
 		var a := deg_to_rad(30.0 + 60.0 * s)
 		var d := Vector3(cos(a), 0, sin(a))
 		var t1 := Config.yard_reach
 		for k in [-1, 1]:
 			_add_box(Vector3(0.1, 0.6, 0.1), d * t1 + Vector3(-d.z, 0, d.x) * t1 * tan(PI / 6.0) * k + Vector3(0, 0.3, 0),
 					stake).set_meta("keep", true)
-	_crop_mats.clear()
-	var cols := [Color(0.35, 0.6, 0.25), Color(0.85, 0.72, 0.3)]
-	for c in cols:   # wächst, reif
-		var m := StandardMaterial3D.new()
-		m.albedo_color = c
-		_crop_mats.append(m)
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.9, 1.0, 0.9)
-	_crops.clear()
-	for i in cell_count():
-		var m := MeshInstance3D.new()
-		m.mesh = bm
-		m.position = _cell_local(i)
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.visible = false
-		m.set_meta("keep", true)
-		_house.add_child(m)
-		_crops.append(m)
-	_update_crops()
 
 
 ## 23. Chat: Aus der Werkstatt wird eine Schmiede – Esse mit Glut, Amboss und Schornstein.
@@ -2365,7 +2333,6 @@ func _field_work(amount: float) -> int:
 			_timer = 0.0               # nichts zu tun: Arbeit verfällt
 			break
 	if made > 0:
-		_update_crops()
 		_update_label()
 	return made
 
@@ -2382,25 +2349,8 @@ func grow(dt: float) -> void:
 			if cell_t[i] >= secs:
 				cell_state[i] = 2
 				ripened = true
-	_update_crops()
 	if ripened:
 		_update_label()
-
-
-func _update_crops() -> void:
-	if _crops.size() != cell_state.size() or _crop_mats.size() < 2:
-		return
-	for i in _crops.size():
-		var m := _crops[i]
-		var st: int = cell_state[i]
-		m.visible = st != 0
-		if st == 0:
-			continue
-		var secs: float = Config.field_grow_seconds
-		var h := 0.85 if st == 2 else lerpf(0.08, 0.7, clampf(cell_t[i] / maxf(secs, 1.0), 0.0, 1.0))
-		m.scale = Vector3(1, h, 1)
-		m.position.y = h / 2.0
-		m.material_override = _crop_mats[1 if st == 2 else 0]
 
 
 ## Abholen/Abliefern am Feld: am Rand, Richtung Feuer.

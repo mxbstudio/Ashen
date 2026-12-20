@@ -67,12 +67,13 @@ func reach() -> float:
 	return radius + 1.3
 
 
-## Einen Stein abschlagen.
-func take_one() -> bool:
+## Einen Stein abschlagen. sound = false: der Klang kommt aus der Hacken-Animation (Arbeiter, Figur.tool_hit).
+func take_one(sound := true) -> bool:
 	if amount <= 0:
 		return false
 	amount -= 1
-	Sfx.play_at("pick", global_position, 0.0, 0.12)   # 21. Chat
+	if sound:
+		Sfx.play_at("pick", global_position, 0.0, 0.12)   # 21. Chat
 	_hit()
 	_label.text = ("%s: %d stone" % ["Ore Vein" if ore else "Rock", amount]) if amount > 0 else "mined out"
 	_label.visible = true

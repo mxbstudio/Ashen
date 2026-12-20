@@ -712,7 +712,7 @@ func try_dash() -> void:
 	ImpactFx.streaks(get_parent(), self, _dash_dir)
 	if camera_rig:
 		camera_rig.kick()
-	Sfx.play("swing", -4.0, 0.2)
+	Sfx.play("swing", -4.0, 0.2, 0.06)
 	dashed.emit()
 
 

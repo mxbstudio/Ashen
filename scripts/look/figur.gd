@@ -41,6 +41,7 @@ var _work := ""                    # laufende Arbeits-Animation ("" = keine)
 var _tools := {}                   # Werkzeug in der rechten Hand: Name → Knoten (beim ersten Mal gebaut)
 var _tool := ""
 var _lifted := {}                  # Fuß-Knochen → gerade angehoben (für foot_down)
+var _raised := false               # Werkzeug-Hand gerade oben (für tool_hit)
 var _sip_at := 0                   # sitzt am Tisch: ab und zu ein Bissen/Schluck (Consume, nur Oberkörper)
 static var _bare: ArrayMesh        # nur Kopf und Unterarme der Puppe (einmal gebaut, für alle Bauern)
 
@@ -346,6 +347,18 @@ func foot_down() -> bool:
 			_lifted[b] = false
 			down = true
 	return down
+
+
+## 20.12. (Max: Holzhacken nicht im Takt): true im Bild, in dem Axt/Hacke auftrifft (TreeChopping gemessen:
+## rechte Hand oben ~1,65 m, saust in 0,1 s auf ~1,06 m herab – Auftreffen, sobald sie unter 1,2 m fällt).
+func tool_hit() -> bool:
+	var y := skeleton.get_bone_global_pose(skeleton.find_bone("hand_r")).origin.y
+	if y > 1.45:
+		_raised = true
+	elif y < 1.2 and _raised:
+		_raised = false
+		return true
+	return false
 
 
 ## Arbeiten: Animation aus WORK (läuft im Stand in Schleife), dazu Werkzeug in der Hand ("axt", "hammer", "hacke").

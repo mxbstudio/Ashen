@@ -271,8 +271,9 @@ func choices_text() -> String:
 	return "\n".join(lines)
 
 
-## Klang abspielen. pitch_var = zufällige Tonhöhen-Schwankung (klingt natürlicher).
-func play(name: String, volume := 0.0, pitch_var := 0.08) -> void:
+## Klang abspielen. pitch_var = zufällige Tonhöhen-Schwankung (klingt natürlicher). from = s, die vorn übersprungen
+## werden (20.12.: der Dash-Wusch schwillt erst nach 0,08 s an – so knallt er gleich beim Losspurten).
+func play(name: String, volume := 0.0, pitch_var := 0.08, from := 0.0) -> void:
 	if not _streams.has(name):
 		return
 	var now := Time.get_ticks_msec()
@@ -284,7 +285,7 @@ func play(name: String, volume := 0.0, pitch_var := 0.08) -> void:
 	p.stream = _streams[name]
 	p.volume_db = volume_db + volume + _gain.get(name, 0.0)
 	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
-	p.play()
+	p.play(from if _pick.get(name, 0) > 0 else 0.0)   # nur bei der Splice-Datei, der erzeugte Ersatz ist kurz
 
 
 ## Ohr am Hüter, ausgerichtet wie die Kamera (links/rechts wie auf dem Bildschirm).
