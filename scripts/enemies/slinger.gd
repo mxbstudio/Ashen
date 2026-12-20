@@ -71,7 +71,7 @@ func _pick_target() -> void:
 		return
 	var cands: Array = fort.defense.defenders() + fort.defense.guards()
 	for r in fort.residents:
-		if r.is_alive() and (r.is_on_watch() or r.is_exposed()) and not cands.has(r):
+		if r.is_alive() and (r.fight.is_on_watch() or r.is_exposed()) and not cands.has(r):
 			cands.append(r)
 	var best_d := INF
 	for r in cands:

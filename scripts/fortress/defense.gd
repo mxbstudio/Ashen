@@ -245,7 +245,7 @@ func guard_posts_pos() -> Array:
 
 ## Bewohner, die gerade am Tor Wache stehen.
 func guards() -> Array:
-	return fort.residents.filter(func(r): return r.state == 8 and r.on_post and r.is_guard())
+	return fort.residents.filter(func(r): return r.state == 8 and r.fight.on_post and r.fight.is_guard())
 
 
 # --- Sturmglocke (59. Chat, Vorbild Stadtglocke aus Age of Empires 2) ----------------------------------------
@@ -296,7 +296,7 @@ func update_defense() -> void:
 	var gposts := guard_posts_pos()
 	var gtaken := 0
 	for r in fort.residents:
-		if r.state == 8 and r.is_guard():
+		if r.state == 8 and r.fight.is_guard():
 			gtaken += 1
 	var spare := int(fort.amount("speere"))   # Speere im Lager
 	for r in fort.residents:
@@ -308,13 +308,13 @@ func update_defense() -> void:
 			spare -= 1
 			if r.state == 9:
 				r._end_life()
-			r.defend(gate_node(), gposts[gtaken])
+			r.fight.defend(gate_node(), gposts[gtaken])
 			r.wgear_take()   # 15. Chat: Wachen nehmen, was an Ausrüstung übrig ist
 			gtaken += 1
 	var posts := nest_posts()
 	var taken := 0
 	for r in fort.residents:
-		if r.state == 8 and not r.is_guard():
+		if r.state == 8 and not r.fight.is_guard():
 			taken += 1
 	for r in fort.residents:
 		if taken >= posts.size():
@@ -323,15 +323,15 @@ func update_defense() -> void:
 			if r.state == 9:
 				r._end_life()
 			var p: Array = posts[taken]
-			r.defend(p[0], p[1])
+			r.fight.defend(p[0], p[1])
 			taken += 1
 
 
 func end_defense() -> void:
 	for r in fort.residents:
-		r.stop_defend()
+		r.fight.stop_defend()
 
 
 ## Bewohner, die oben auf dem Turm stehen.
 func defenders() -> Array:
-	return fort.residents.filter(func(r): return r.state == 8 and r.on_post and not r.is_guard())
+	return fort.residents.filter(func(r): return r.state == 8 and r.fight.on_post and not r.fight.is_guard())

@@ -91,7 +91,7 @@ func step(dt: float) -> void:
 	arrived = false
 	_t = 0.0
 	_asked[p["key"]] = f.day
-	asker.start_plea(p["thought"])
+	asker.duty.start_plea(p["thought"])
 
 
 func _hero() -> Node3D:
@@ -216,7 +216,7 @@ func _suspicion(r: Node3D, stage: int) -> Array:
 ## Kann r gerade zum Held gehen (erwachsen, im Dorf, frei oder bei der Arbeit, nicht beim Essen/Schlafen/Tragen)?
 func _can_ask(r: Node3D, hp: Vector3) -> bool:
 	return not r.is_child() and r.is_alive() and not r.porter and not r.is_exposed() and r.state in [0, 9] \
-			and not r._act in ["eat", "sleep"] and not r._duty_busy() and not r.on_break \
+			and not r._act in ["eat", "sleep"] and not r.duty._duty_busy() and not r.on_break \
 			and r.global_position.distance_to(hp) < Config.plea_range
 
 
@@ -270,41 +270,41 @@ func answer(what: String) -> void:
 	match what:
 		"council_yes":
 			f.council.accept()
-			r.keeper_bond(2.0, 3.0)
+			r.duty.keeper_bond(2.0, 3.0)
 		"council_no":
 			f.council.decline()
 		"comfort":
 			r.grief *= 0.5
-			r.keeper_bond(Config.plea_mood, Config.plea_loyalty)
+			r.duty.keeper_bond(Config.plea_mood, Config.plea_loyalty)
 			r.thought = "The Keeper spoke for %s. It helped." % r.mourns
 		"promise_house":
 			promises.append({"who": r, "kind": "house", "until": f.day + 2})
 			r.thought = "The Keeper promised us a roof."
 		"talk_warm":
-			r.keeper_bond(3.0, 2.0)
+			r.duty.keeper_bond(3.0, 2.0)
 		"talk_grim":
-			r.keeper_bond(-1.0, 4.0)
+			r.duty.keeper_bond(-1.0, 4.0)
 		"talk_cold":
-			r.keeper_bond(-3.0, -2.0)
+			r.duty.keeper_bond(-3.0, -2.0)
 		"no":
-			r.keeper_bond(-1.0, -1.0)
+			r.duty.keeper_bond(-1.0, -1.0)
 		"suspect_doubt":
-			r.keeper_bond(1.0, 2.0)
+			r.duty.keeper_bond(1.0, 2.0)
 			r.thought = "The Keeper said I imagined it. Did I?"
 		_:
 			if what.begins_with("rush:"):
 				var k := what.substr(5)
 				f.labor.rush = k
 				_rush_day = f.day
-				r.keeper_bond(2.0, 3.0)
+				r.duty.keeper_bond(2.0, 3.0)
 				f.message.emit("%s: \"%s comes first today.\"" % [r.res_name, "Wood" if k == "holz" else "Food"])
 			elif what.begins_with("suspect_watch:"):
 				var name := what.substr(14)
 				for o in f.residents:
 					if o.res_name == name:
-						o.keeper_bond(-Config.plea_mood * 2.0, -Config.plea_loyalty * 2.0)
+						o.duty.keeper_bond(-Config.plea_mood * 2.0, -Config.plea_loyalty * 2.0)
 						o.thought = "They watch me now. On the Keeper's word."
-				r.keeper_bond(1.0, 1.0)
+				r.duty.keeper_bond(1.0, 1.0)
 				f.message.emit("%s is watched from now on." % name)
 			elif what.begins_with("errand:"):
 				var p := what.split(":")
@@ -315,10 +315,10 @@ func answer(what: String) -> void:
 
 func _end(how: String) -> void:
 	if how == "ignored" and is_instance_valid(asker):
-		asker.keeper_bond(-2.0, -2.0)
+		asker.duty.keeper_bond(-2.0, -2.0)
 		asker.thought = "The Keeper didn't even look at me."
 	if is_instance_valid(asker):
-		asker.end_plea()
+		asker.duty.end_plea()
 	asker = null
 	plea = {}
 	arrived = false
@@ -342,12 +342,12 @@ func _check_promises() -> void:
 			continue
 		var kept: bool = r.house != null if p["kind"] == "house" else p["left"] <= 0
 		if kept:
-			r.keeper_bond(Config.plea_mood, Config.plea_loyalty)
+			r.duty.keeper_bond(Config.plea_mood, Config.plea_loyalty)
 			r.thought = "The Keeper kept their word."
 			f.message.emit("%s: \"You kept your word, Keeper.\"" % r.res_name)
 			promises.erase(p)
 		elif f.day > p["until"]:
-			r.keeper_bond(-Config.plea_mood * 0.5, -Config.plea_loyalty * 0.75)
+			r.duty.keeper_bond(-Config.plea_mood * 0.5, -Config.plea_loyalty * 0.75)
 			r.thought = "Promises are cheap behind these walls."
 			f.message.emit("%s waited in vain for the Keeper." % r.res_name)
 			promises.erase(p)

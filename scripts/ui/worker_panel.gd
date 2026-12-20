@@ -199,7 +199,7 @@ func _state_text(r: Node3D) -> String:
 
 ## Einzelheiten unter der Zeile (aufgeklappt).
 func _person_detail(r: Node3D) -> Control:
-	var lines := ["\"%s\"" % r.thought_text()]   # 19.12.: was er gerade denkt
+	var lines := ["\"%s\"" % r.duty.thought_text()]   # 19.12.: was er gerade denkt
 	var traits := []
 	for t in r.traits:
 		traits.append("%s (%s)" % [ResidentData.trait_name(t), ResidentData.trait_desc(t)])

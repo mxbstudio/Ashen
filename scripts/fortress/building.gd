@@ -2001,7 +2001,7 @@ func _advance(dt: float) -> Dictionary:
 	var mains := 0
 	for i in workers.size():
 		var w: Node3D = workers[i]
-		if is_outwork(kind) and not (is_instance_valid(w) and w.is_on_watch()):
+		if is_outwork(kind) and not (is_instance_valid(w) and w.fight.is_on_watch()):
 			continue   # 22. Chat: draußen zählt nur, wer wirklich draußen am Bach steht
 		if is_instance_valid(w) and not w.is_carrying() and not w.on_break and w.on_shift():   # wer trägt, Pause oder frei hat, arbeitet nicht
 			# 56. Chat: die ersten (Platz 1–2) machen die Hauptarbeit, die übrigen ihre Helfer-Rolle (wirkt über helper()).

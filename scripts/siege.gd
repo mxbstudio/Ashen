@@ -563,7 +563,7 @@ func _defend(delta: float) -> void:
 	var shooter: Node3D = shooters[_rng.randi() % shooters.size()]
 	var best: Node3D = null
 	var best_d: float = fortress.defense.shot_range(20.0)   # ohne Pfeile: Steinwurf, kürzer
-	var nest: bool = shooter.on_nest()   # 37. Chat: vom Steg über dem Tor zählt der Abstand am Boden
+	var nest: bool = shooter.fight.on_nest()   # 37. Chat: vom Steg über dem Tor zählt der Abstand am Boden
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
 			if not nest and not WorldScript.is_inside(e.global_position):
@@ -609,7 +609,7 @@ func _guard_step(delta: float) -> void:
 		_guard_cd[g] = Config.guard_interval * g.attack_interval_factor() * randf_range(0.85, 1.15)
 		var dmg: float = Config.guard_damage * g.combat_factor()
 		g.train("kampf", Config.combat_xp_per_shot)
-		g.stab()
+		g.fight.stab()
 		best.take_damage(dmg, null)
 		Sfx.play_at("hit", g.global_position, -12.0)
 
