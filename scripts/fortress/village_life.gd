@@ -506,13 +506,13 @@ func tavern_level() -> int:
 func eat_place(r: Node3D = null) -> Dictionary:
 	for b in fort.buildings:
 		if b.is_inn() and r:
-			var i: int = b.take_seat(r)
+			var i: int = b.staff.take_seat(r)
 			if i >= 0:
-				return {"pos": b.seats[i][0], "tavern": b.inn_level(), "seat": b, "face": b.seats[i][1],
-						"mood": b.helper("mood")}
+				return {"pos": b.staff.seats[i][0], "tavern": b.inn_level(), "seat": b, "face": b.staff.seats[i][1],
+						"mood": b.staff.helper("mood")}
 		if b.is_inn():
 			return {"pos": b.work_spot() + Vector3(fort._rng.randf_range(-0.8, 0.8), 0, fort._rng.randf_range(-0.8, 0.8)),
-					"tavern": b.inn_level(), "mood": b.helper("mood")}
+					"tavern": b.inn_level(), "mood": b.staff.helper("mood")}
 	for b in fort.buildings:
 		if b.kind == "storehouse" and b.built:
 			return {"pos": b.work_spot() + Vector3(fort._rng.randf_range(-0.6, 0.6), 0, fort._rng.randf_range(-0.6, 0.6)), "tavern": 0}

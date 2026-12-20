@@ -196,8 +196,8 @@ func _store() -> void:
 			continue
 		var btn := UiStyle.button("%s %d" % [Goods.name_of(g), have], Color(0.85, 0.75, 0.5), 18, Vector2(0, 56))
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if ResourceLoader.exists(Building.WARE_ICON % g):
-			btn.icon = load(Building.WARE_ICON % g)
+		if ResourceLoader.exists(BuildingSigns.WARE_ICON % g):
+			btn.icon = load(BuildingSigns.WARE_ICON % g)
 			btn.expand_icon = false
 		btn.pressed.connect(func():
 			var n: int = fortress.take_out(g, player)
@@ -217,8 +217,8 @@ func _workers() -> void:
 		return
 	_box.add_child(_section("Workers %d of %d" % [b.workers.size(), b.capacity()]))
 	for i in cap_max:
-		var role: String = b.ROLES[b.kind][0] if b.ROLES.has(b.kind) else "Workers"
-		var r: Array = b._role(i) if b.ROLES.has(b.kind) and i >= b._mains() else []
+		var role: String = BuildingStaff.ROLES[b.kind][0] if BuildingStaff.ROLES.has(b.kind) else "Workers"
+		var r: Array = b.staff._role(i) if BuildingStaff.ROLES.has(b.kind) and i >= b.staff._mains() else []
 		if not r.is_empty():
 			role = "%s (%s)" % [r[0], r[5]]
 		if i >= b.capacity():
@@ -542,8 +542,8 @@ func _footer() -> void:
 
 ## Was der Ausbau bringt: neue Rolle, sonst mehr Plätze, sonst die Beschreibung der Stufe.
 func _gain(nl: int) -> String:
-	if b.role_unlock_text(nl) != "":
-		return b.role_unlock_text(nl).strip_edges()
+	if b.staff.role_unlock_text(nl) != "":
+		return b.staff.role_unlock_text(nl).strip_edges()
 	if b.capacity(nl) > b.capacity():
 		return "%d → %d jobs" % [b.capacity(), b.capacity(nl)]
 	return b.description(nl)

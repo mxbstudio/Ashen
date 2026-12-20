@@ -79,7 +79,7 @@ var _exp_n := 0                    # … und so viele davon stehen noch vor ihm 
 var _scared_t := 0.0               # s: nach einem Angriff bleibt er so lange im Dorf (Wunsch Max, achter Chat)
 var _flash := 0.0
 var _rng := RandomNumberGenerator.new()
-var _work_face := 0.0               # 50. Chat: Blickrichtung am Arbeitsplatz (building.work_place)
+var _work_face := 0.0               # 50. Chat: Blickrichtung am Arbeitsplatz (building.staff.work_place)
 var fig: Figur                       # 42. Chat: Bauer mit Skelett (Quaternius-Kleidung), beim ersten Bild gebaut
 var _hp_bar: Node3D
 var _load_mesh: MeshInstance3D
@@ -411,7 +411,7 @@ func can_work() -> bool:
 		_alt_kind = ""
 	return has_zone_job() and Zones.is_lit(get_tree(), wz()) and not Zones.recalled(get_tree()) and not refuses() \
 			and on_shift() and not is_child() and _scared_t <= 0.0 \
-			and not (job and is_instance_valid(job) and job.hut_kind() != "" and job.role_index(self) >= 2)   # 56. Chat: Helfer bleiben an der Hütte
+			and not (job and is_instance_valid(job) and job.hut_kind() != "" and job.staff.role_index(self) >= 2)   # 56. Chat: Helfer bleiben an der Hütte
 
 
 ## Gebäude-Arbeit zuteilen (von der Festung).
@@ -1049,12 +1049,12 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 func _pick_home_target() -> void:
 	if job and is_instance_valid(job) and BuildingData.is_outwork(job.kind):
 		_target = _around(_fort().FIRE_POS, 2.2, 3.2)   # 22. Chat: Arbeit draußen – drinnen bummelt er am Feuer, nicht an der Mauer
-	elif job and job.inside_work(self):   # 52. Chat: nur einer arbeitet draußen, die anderen gehen durch die Tür hinein
-		var wp: Array = job.work_place(0)
+	elif job and job.staff.inside_work(self):   # 52. Chat: nur einer arbeitet draußen, die anderen gehen durch die Tür hinein
+		var wp: Array = job.staff.work_place(0)
 		_target = wp[0] - wp[2] * 1.1 + Vector3(wp[2].z, 0, wp[2].x) * 0.7
 		_work_face = wp[1]
 	elif job:   # 50. Chat: fester Platz vor dem Gebäude, wo man ihn arbeiten sieht (Farm: am Beet)
-		var wp: Array = job.work_place(maxi(job.workers.find(self), 0))
+		var wp: Array = job.staff.work_place(maxi(job.workers.find(self), 0))
 		_target = wp[0] + (Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6)) if job.is_field() else Vector3.ZERO)
 		_work_face = wp[1]
 	else:
@@ -1359,7 +1359,7 @@ func _lie_down() -> void:
 func _stand_up() -> void:
 	if routine._seat_b:
 		if is_instance_valid(routine._seat_b):
-			routine._seat_b.free_seat(self)
+			routine._seat_b.staff.free_seat(self)
 		routine._seat_b = null
 	if _lying:
 		_lying = false

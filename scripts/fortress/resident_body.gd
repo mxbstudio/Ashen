@@ -128,7 +128,7 @@ func _fig_step(delta: float) -> void:
 		_last_pos = me.global_position
 	me.fig.skin_mat.albedo_color = Color(1, 0.6, 0.55) if me._flash > 0.0 else Figur.SKIN
 	var w := _work_anim()
-	me.visible = not (w[0] != "" and me.state == Resident.State.HOME and me.job.inside_work(me))   # 52. Chat: arbeitet drinnen
+	me.visible = not (w[0] != "" and me.state == Resident.State.HOME and me.job.staff.inside_work(me))   # 52. Chat: arbeitet drinnen
 	me.fig.work(w[0], w[1])
 	me.fig.update(me.global_position.distance_to(_last_pos) / maxf(delta, 0.001))
 	_last_pos = me.global_position
@@ -147,7 +147,7 @@ func _work_anim() -> Array:
 				return ["Sitting_Idle", ""]   # 52. Chat: Gäste sitzen am Tisch im Wirtshaus
 		Resident.State.HOME:
 			if _at_work_place() and me.on_shift() and me.job.built and not me.job.resting:
-				return me.job.work_anim(me)   # 56. Chat: Helfer mit eigener Bewegung
+				return me.job.staff.work_anim(me)   # 56. Chat: Helfer mit eigener Bewegung
 		Resident.State.WORK:
 			if me._gather_t > 0.0:
 				return {"wood": ["TreeChopping", "axt"], "stone": ["TreeChopping", "hacke"]}.get(me.wk(), ["Farm_Harvest", ""])
@@ -159,7 +159,7 @@ func _work_anim() -> Array:
 
 ## Steht er an seinem Arbeitsplatz am Gebäude?
 func _at_work_place() -> bool:
-	return me.job != null and is_instance_valid(me.job) and Building.WORK_ANIM.has(me.job.kind) \
+	return me.job != null and is_instance_valid(me.job) and BuildingStaff.WORK_ANIM.has(me.job.kind) \
 			and not BuildingData.is_outwork(me.job.kind) and Vector2(me._target.x - me.global_position.x, me._target.z - me.global_position.z).length() < 0.3
 
 

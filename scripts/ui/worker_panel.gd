@@ -249,7 +249,7 @@ func _small(text: String, c: Color, size := 19) -> Label:
 
 func _job_text(r: Node3D) -> String:
 	if r.job:
-		var role: String = r.job.role_name(r)   # 56. Chat: Rolle am Gebäude
+		var role: String = r.job.staff.role_name(r)   # 56. Chat: Rolle am Gebäude
 		return r.job.display_name() + (" · " + role if role != "" else "")
 	if r.auto_job:
 		return "helps: " + {"wood": "Wood", "food": "Food", "stone": "Stone"}.get(r.zone_kind, "")

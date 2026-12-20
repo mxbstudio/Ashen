@@ -421,7 +421,7 @@ func _label_step() -> void:
 	for b in buildings:
 		var near: bool = pl != null and Vector2(b.global_position.x - pl.global_position.x,
 				b.global_position.z - pl.global_position.z).length() < Config.label_near
-		b.show_name(not b.built or construction.placing != "" or near)
+		b.signs.show_name(not b.built or construction.placing != "" or near)
 
 
 ## 30. Chat (Max): Am PC zeigen Gebäude ihre Einzelheiten und Häuser der Bewohner ihre Namen erst, wenn die Maus

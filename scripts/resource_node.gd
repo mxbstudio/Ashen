@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 ## Pilzzucht (Sammlerhütte Stufe 3, Wunsch Max): Stellen in der Nähe einer solchen Hütte wachsen schneller nach.
 func _farm_factor() -> float:
 	for b in get_tree().get_nodes_in_group("buildings"):
-		if b.kind == "gatherer" and (b.replants() or b.helper("regrow") > 0.0) \
+		if b.kind == "gatherer" and (b.replants() or b.staff.helper("regrow") > 0.0) \
 				and Vector2(b.global_position.x - global_position.x, b.global_position.z - global_position.z).length() <= Config.hut_radius:
-			return (Config.mushroom_farm_factor if b.replants() else 1.0) * maxf(b.helper("regrow"), 1.0)   # 56. Chat: Pilzpfleger
+			return (Config.mushroom_farm_factor if b.replants() else 1.0) * maxf(b.staff.helper("regrow"), 1.0)   # 56. Chat: Pilzpfleger
 	return 1.0

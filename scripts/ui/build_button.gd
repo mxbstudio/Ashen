@@ -44,7 +44,7 @@ func _near(b: Node3D, shown := false) -> bool:
 		to.y = 0.0
 		if to.length() < 1.5 or player.facing.angle_to(to.normalized()) < deg_to_rad(85.0 if shown else 65.0):
 			return true
-	var spot: Vector3 = b.work_spot_front() if b.built else b.global_position
+	var spot: Vector3 = b.staff.work_spot_front() if b.built else b.global_position
 	return Vector2(spot.x - p.x, spot.z - p.z).length() < (2.6 if shown else 2.2)
 
 

@@ -63,6 +63,8 @@ var _herd: Node3D                  # die sichtbaren Tiere im Pferch
 var _rest_why := ""                # Werkstätten (Etappe 8): warum sie gerade ruhen
 var lacking: Array[String] = []    # 18.12.: Engpass – diese Zutaten fehlen (Symbol über dem Dach, _show_wares)
 var modeler := BuildingModel.new(self)   # baut das 3D-Modell (building_model.gd)
+var signs := BuildingSigns.new(self)   # Schild über dem Gebäude, Engpass- und Waren-Symbole (building_signs.gd)
+var staff := BuildingStaff.new(self)   # Rollen, Arbeitsplätze, Sitzplätze (building_staff.gd)
 
 ## Rezept dieses Gebäudes gerade jetzt (Schmiede: Bestellungen gehen vor).
 func my_recipe() -> Dictionary:
@@ -244,7 +246,7 @@ func change_kind(k: String) -> void:
 	kind = k
 	modeler._build_house()
 	modeler._make_herd()
-	_update_label()
+	update_label()
 
 
 ## So viele Tiere passen in diesen Stall.
@@ -318,10 +320,10 @@ func put(k: String, n: int) -> int:
 	var g: String = Goods.LEGACY.get(k, k)
 	var m := mini(n, space(k))
 	if m > 0:
-		output[g] = output.get(g, 0.0) + m + (_bonus(m) if hut_kind() != "" else 0)   # 56. Chat: Spalter, Sortierer
-		if kind == "woodcutter" and (replants() or helper("regrow") > 0.0) and g == "holz":
+		output[g] = output.get(g, 0.0) + m + (staff._bonus(m) if hut_kind() != "" else 0)   # 56. Chat: Spalter, Sortierer
+		if kind == "woodcutter" and (replants() or staff.helper("regrow") > 0.0) and g == "holz":
 			_replant(m)
-		_update_label()
+		update_label()
 	return m
 
 
@@ -336,7 +338,7 @@ func _replant(wood_in: int) -> void:
 		return
 	while _plant_acc >= Config.replant_wood:
 		_plant_acc -= Config.replant_wood
-		if not forest.plant_near(global_position, Config.hut_radius, maxf(helper("regrow"), 1.0)):
+		if not forest.plant_near(global_position, Config.hut_radius, maxf(staff.helper("regrow"), 1.0)):
 			_plant_acc = 0.0           # kein Stumpf mehr in der Nähe
 			break
 
@@ -433,7 +435,7 @@ func add_work(amount: float) -> bool:
 	if now - _hammer_ms > 1300:   # 21. Chat: auf der Baustelle wird gehämmert
 		_hammer_ms = now
 		Sfx.play_at("hammer", global_position, 0.0, 0.15)
-	_update_label()
+	update_label()
 	return progress >= site_seconds() and materials_complete()
 
 
@@ -489,7 +491,7 @@ func update_need(fort: Node) -> bool:
 	if not resting:
 		lacking.clear()
 	if resting != was or lacking != was_lack:
-		_update_label()
+		update_label()
 	return resting != was
 
 
@@ -568,7 +570,7 @@ func capacity(at_level := -1) -> int:
 	if is_field():
 		return clampi(ceili(float(cell_count()) / maxf(Config.field_cells_per_farmer, 1)), 1, 4)
 	if is_stall():
-		return mini(l, ROLES[kind].size() + 1)   # 56. Chat: Stufe 2 Melker o. ä., Stufe 3 Schlachter
+		return mini(l, BuildingStaff.ROLES[kind].size() + 1)   # 56. Chat: Stufe 2 Melker o. ä., Stufe 3 Schlachter
 	if kind == "infirmary":
 		return Config.healer_places * l
 	if kind == "fisherhut":
@@ -688,191 +690,16 @@ func _ready() -> void:
 	_sub.visible = UiStyle.is_phone()   # 30. Chat (Max): am PC die Einzelheiten erst beim Drüberfahren (set_hover)
 	if not built:
 		modeler._make_site()
-	_update_label()
+	update_label()
 
 
+## Gleiche Schnittstelle wie Hütte, Pfeilhaufen und Ausrüstung am Boden (Träger, Spielstand, Maus).
 func update_label() -> void:
-	_update_label()
+	signs.update_label()
 
 
-func _update_label() -> void:
-	if not built:
-		var t := "Construction site: %s" % display_name()
-		var c := build_cost()
-		if progress > 0.0:
-			t += "\nunder construction – %d %%" % roundi(site_fraction() * 100.0)
-		if has_site_work() and builders.is_empty():
-			t += "\n(waiting for builders)"
-		if not materials_complete():
-			var parts := []
-			for g in c:
-				parts.append("%s %d/%d" % [Goods.name_of(g), int(input.get(g, 0.0)), c[g]])
-			t += "\n" + " · ".join(parts)
-		_set_label(t, 3.2)
-		if _bar:
-			_bar.set_fraction(maxf(site_fraction(), 0.002))
-			_bar.visible = progress > 0.0   # Balken erst, wenn gebaut wird
-		return
-	var t := display_name() + (" (Lv. %d)" % level if level > 1 and not is_inn() and not has_forge() and not has_mill() else "") \
-			+ (" (Lv. %d)" % (level - 1) if has_forge() and level > 2 else "") \
-			+ (" (Lv. %d)" % inn_level() if inn_level() > 1 else "")
-	if needs_worker() and resting:
-		t += "\n(resting – %s)" % rest_reason()
-	elif needs_worker():
-		if workers.is_empty():
-			t += "\n(no resident)"
-		elif capacity() > 1:
-			t += "\n%d/%d residents" % [workers.size(), capacity()]
-		if burial_text() != "":
-			t += "\n" + burial_text()
-	if is_field():
-		t = "%s (%d %s)" % [display_name(), plots.size(), "field" if plots.size() == 1 else "fields"] \
-				+ t.substr(display_name().length())
-		var parts := []
-		if _ripe_cells() > 0:
-			parts.append("ripe %d" % _ripe_cells())
-		if _growing_cells() > 0:
-			parts.append("growing %d" % _growing_cells())
-		if _bare_cells() > 0:
-			parts.append("empty %d" % _bare_cells())
-		t += "\n" + " · ".join(parts)
-	if is_stall() and built:
-		var a := []
-		for sp in ["ochse", "kuh", "schwein", "huhn", "schaf"]:
-			if animals.get(sp, 0) > 0:
-				a.append("%d %s" % [animals[sp], get_parent().livestock.animal_name(sp, animals[sp]) if get_parent() is Fortress else sp])
-		t += "\n" + (", ".join(a) if not a.is_empty() else "empty") + " (place %d)" % stall_room()
-	if kind == "workshop" and built:
-		t += "\nWood here: %d" % int(input.get("holz", 0.0))
-		if has_forge():
-			var fj := forge_job(get_parent())
-			if not fj.is_empty():
-				var have := []
-				for g in fj["in"]:
-					if g != "holz":
-						have.append("%s %d" % [Goods.name_of(g), int(input.get(g, 0.0))])
-				t += "\nforging: %s%s" % [Goods.name_of(fj["out"]), (" (" + " · ".join(have) + ")") if not have.is_empty() else ""]
-	if kind == "kitchen" and built:
-		t += "\nGrain here: %d" % int(input.get("getreide", 0.0))
-	if is_crafter() and built and kind != "mine":
-		var have := []
-		if has_mill():
-			have.append("Grain %d" % int(input.get("getreide", 0.0)))
-		for g in my_recipe()["in"]:
-			have.append("%s %d" % ["Flour" if g == "mehl" else Goods.name_of(g), int(input.get(g, 0.0))])
-		t += "\nhere: " + " · ".join(have)
-	_set_label(t, 3.2)
-
-
-## 30. Chat (Max): Maus über dem Gebäude (nur PC, fortress._hover_step) – dann Name und Einzelheiten zeigen.
 func set_hover(on: bool) -> void:
-	_hover_on = on
-	_sync_label()
-
-
-## 60. Chat: Name zeigen (nah am Helden, beim Bauen, Baustelle) – fortress._label_step.
-func show_name(on: bool) -> void:
-	if on != _named:
-		_named = on
-		_sync_label()
-
-
-var _named := true
-var _hover_on := false
-
-
-func _sync_label() -> void:
-	if _label:
-		_label.visible = _named or _hover_on
-		_sub.visible = _hover_on or UiStyle.is_phone()
-
-
-## Beschriftung über dem Gebäude (Wunsch Max, zwölfter Chat): erste Zeile = Name in Weiß, der Rest kleiner darunter.
-## Bei gemalten Modellen steht der Name gerade (zur Kamera) mitten auf der vorderen Dachfläche (_roof_spot); 61. Chat lag
-## er flach auf dem Dach, 16.12. wollte Max ihn wieder gerade.
-func _set_label(t: String, y: float) -> void:
-	var cut := t.find("\n")
-	_label.text = t if cut < 0 else t.substr(0, cut)
-	_sub.text = "" if cut < 0 else t.substr(cut + 1)
-	var spot: Array = modeler._roof_spot() if built and is_instance_valid(look) else []
-	_label.position = spot[0] if not spot.is_empty() else Vector3(0, y, 0)
-	_show_wares()
-	_show_lack()
-
-
-## 18.12. (Max: Wirtschaft effektiver): Engpass – fehlt eine Zutat, steht ihr Symbol rot über dem Dach, immer sichtbar.
-var _lack: Node3D
-func _show_lack() -> void:
-	var gs := lacking.filter(func(g): return ResourceLoader.exists(WARE_ICON % g))
-	if _lack == null:
-		if gs.is_empty():
-			return
-		_lack = Node3D.new()
-		add_child(_lack)
-	for c in _lack.get_children():
-		c.free()
-	_lack.position = _label.position + Vector3(0, 1.3, 0)
-	for i in gs.size():
-		var at := LookProp.CAM.x * (i - (gs.size() - 1) / 2.0) * 1.6
-		var icon := Sprite3D.new()
-		icon.texture = load(WARE_ICON % gs[i])
-		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		icon.fixed_size = true
-		icon.pixel_size = 0.0013
-		icon.no_depth_test = true
-		icon.modulate = Color(1, 0.35, 0.25)
-		icon.position = at
-		_lack.add_child(icon)
-		var x := Label3D.new()
-		x.text = "!"
-		x.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		x.fixed_size = true
-		x.pixel_size = 0.0011
-		x.font_size = 40
-		x.outline_size = 10
-		x.no_depth_test = true
-		x.modulate = Color(1, 0.3, 0.2)
-		x.position = at + LookProp.CAM.x * 0.45 + Vector3(0, 0.25, 0)
-		_lack.add_child(x)
-
-
-## 16.12. (Max): Was am Gebäude zum Abholen bereitliegt – Symbol je Ware (assets/ui/waren, game-icons.net) mit Anzahl,
-## vor dem Gebäude zur Kamera hin. Höchstens 3 Waren; Zahl orange, wenn nichts mehr hinpasst.
-var _wares: Node3D
-func _show_wares() -> void:
-	var gs := output.keys().filter(func(g): return output[g] >= 1.0 and ResourceLoader.exists(WARE_ICON % g))
-	if _wares == null:
-		if gs.is_empty():
-			return
-		_wares = Node3D.new()
-		add_child(_wares)
-	for c in _wares.get_children():
-		c.free()
-	var n := mini(gs.size(), 3)
-	_wares.position = LookProp.CAM.z * 2.6 + Vector3(0, 0.4, 0)
-	for i in n:
-		var at := LookProp.CAM.x * (i - (n - 1) / 2.0) * 2.2
-		var icon := Sprite3D.new()
-		icon.texture = load(WARE_ICON % gs[i])
-		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		icon.fixed_size = true
-		icon.pixel_size = 0.0011
-		icon.no_depth_test = true
-		icon.position = at - LookProp.CAM.x * 0.35
-		_wares.add_child(icon)
-		var num := Label3D.new()
-		num.text = str(int(output[gs[i]]))
-		num.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		num.fixed_size = true
-		num.pixel_size = 0.0009
-		num.font_size = 34
-		num.outline_size = 9
-		num.no_depth_test = true
-		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		num.modulate = Color(1, 0.65, 0.3) if output[gs[i]] >= output_cap() else Color(1, 1, 1, 0.95)
-		num.position = at + LookProp.CAM.x * 0.2
-		_wares.add_child(num)
-const WARE_ICON := "res://assets/ui/waren/%s.svg"
+	signs.set_hover(on)
 
 
 ## Bauen bzw. eine Stufe verbessern (Kosten zieht die Festung ab).
@@ -900,9 +727,7 @@ func improve() -> void:
 		get_parent().life.add_homes(self)
 	if kind == "woodcutter" and replants():
 		_plant_grove()
-	_update_label()
-
-
+	update_label()
 
 
 var _hammer_ms := 0
@@ -936,229 +761,12 @@ func burial_text() -> String:
 func work_spot() -> Vector3:
 	if is_field() and built and cell_count() > 0:
 		return global_position + _cell_local(_next_work_cell())
-	return work_spot_front()
-
-
-## 56. Chat (Max: „Rollen statt mehr vom Gleichen“): Platz 1–2 machen die Hauptarbeit, ab Platz 3 Helfer mit eigener
-## Wirkung (die Reihenfolge der Einteilung zählt). [Hauptarbeit, Helfer Platz 3, Helfer Platz 4];
-## Helfer = [Name, Wirkung, Wert, Animation, Werkzeug, Text]. Wirkungen (helper()):
-## speed = Arbeit +Wert · yield = +Wert Ware je hergestellter · save = Holz-Zutat −Wert · regrow = Bäume/Pilze wachsen
-## Wert× schneller (pflanzt auch schon vor der Försterei) · grow = Felder wachsen +Wert schneller · mill = Mühle Wert×
-## schneller · mood = Stimmung beim Essen +Wert · learn = arbeitet halb mit, lernt Wert× schneller ·
-## slaughter = +1 Fleisch und Haut je geschlachtetem Tier.
-const ROLES := {
-	"woodcutter": ["Woodcutter", ["Planter", "regrow", 2.0, "Farm_PlantSeed", "", "replants, trees grow twice as fast"],
-			["Splitter", "yield", 0.25, "TreeChopping", "axt", "+25 % wood"]],
-	"gatherer": ["Gatherer", ["Mushroom Keeper", "regrow", 2.0, "Farm_Watering", "", "Mushrooms regrow twice as fast"],
-			["Sorter", "yield", 0.25, "PickUp_Table", "", "+25 % mushrooms"]],
-	"farm": ["Farmer", ["Farmhand", "grow", 0.25, "Push", "", "plows, grain grows 25 % faster"],
-			["Thresher", "yield", 0.34, "PickUp_Table", "", "+1 grain per grid field"]],
-	"kitchen": ["Cook", ["Kitchen Hand", "speed", 0.3, "Chest_Open", "", "cooks 30 % faster"],
-			["Innkeeper", "mood", 3.0, "Interact", "", "+3 mood when eating"]],
-	"bakery": ["Baker", ["Miller", "mill", 2.0, "Push", "", "Mill grinds twice as fast"],
-			["Stoker", "save", 0.34, "Fixing_Kneeling", "", "a third less wood"]],
-	"sawmill": ["Sawyer", ["Cutter", "yield", 0.17, "Fixing_Kneeling", "hammer", "+1 plank per 3 wood"]],
-	"charcoal": ["Charcoal Burner", ["Kiln Keeper", "save", 0.25, "Interact", "", "a quarter less wood"]],
-	"mine": ["Hewer", ["Hauler", "speed", 0.3, "Push", "", "+30 % ore"]],
-	"workshop": ["Smith", ["Striker", "speed", 0.5, "TreeChopping", "hammer", "50 % faster"],
-			["Apprentice", "learn", 2.0, "Fixing_Kneeling", "hammer", "helps at half pace, learns twice as fast"]],
-	"smithy": ["Smith", ["Striker", "speed", 0.5, "TreeChopping", "hammer", "50 % faster"],
-			["Apprentice", "learn", 2.0, "Fixing_Kneeling", "hammer", "helps at half pace, learns twice as fast"]],
-	"quarry": ["Quarryman", ["Stonemason", "yield", 0.25, "Fixing_Kneeling", "hammer", "every 4th stone doubled"]],
-	"herbgarden": ["Gardener", ["Dryer", "yield", 0.5, "PickUp_Table", "", "+1 herb per harvest"]],
-	"ashcatcher": ["Ash Gatherer", ["Sifter", "yield", 0.5, "PickUp_Table", "", "+1 ash every second emptying"]],
-	"fisherhut": ["Fisher", ["Net Mender", "speed", 0.25, "Fixing_Kneeling", "", "+25 % fish"]],
-	"cattle": ["Herder", ["Milker", "speed", 0.3, "Farm_Harvest", "", "+30 % milk"],
-			["Butcher", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 meat and hide per animal"]],
-	"pigsty": ["Herder", ["Feeder", "speed", 0.3, "Farm_Harvest", "", "ready for slaughter 30 % sooner"],
-			["Butcher", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 meat and hide per animal"]],
-	"henhouse": ["Hen Keeper", ["Egg Collector", "speed", 0.3, "Farm_Harvest", "", "+30 % eggs"]],
-	"sheepfold": ["Shepherd", ["Shearer", "speed", 0.3, "Farm_Harvest", "", "+30 % cloth"],
-			["Butcher", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 meat and hide per animal"]],
-}
-var _roles_on: Array = []          # Wirkungen der Helfer, die gerade arbeiten (aus _advance, jede Sekunde)
-var _extra := 0.0                  # angefangene Zusatz-Ware (yield)
-
-
-## Platz-Nr. eines Bewohners (0, 1 = Hauptarbeit, ab 2 Helfer; Ställe ab 1).
-func role_index(w: Node3D) -> int:
-	return workers.find(w)
-
-
-## Plätze mit Hauptarbeit (Ställe: nur der Hirte).
-func _mains() -> int:
-	return 1 if is_stall() else 2
-
-
-## Helfer-Rolle zu Platz i ([] = Hauptarbeit).
-func _role(i: int) -> Array:
-	var r: Array = ROLES.get(kind, [])
-	var k := i - _mains() + 1
-	return r[k] if k >= 1 and k < r.size() else []
-
-
-func role_name(w: Node3D) -> String:
-	if not ROLES.has(kind):
-		return ""
-	var r := _role(role_index(w))
-	return r[0] if not r.is_empty() else ROLES[kind][0]
-
-
-## Wert der Helfer-Wirkung, wenn der Helfer gerade arbeitet, sonst 0.
-func helper(effect: String) -> float:
-	for r in _roles_on:
-		if r[1] == effect:
-			return r[2]
-	return 0.0
-
-
-## Die Plätze als Text, z. B. „Holzfäller ×2 · Pflanzer · Spalter“ (Bewohner-Menü).
-func roles_text(l := -1) -> String:
-	if not ROLES.has(kind):
-		return ""
-	var n := capacity(l)
-	var parts := ["%s ×%d" % [ROLES[kind][0], mini(n, _mains())] if mini(n, _mains()) > 1 else ROLES[kind][0]]
-	for i in range(_mains(), n):
-		var r := _role(i)
-		if not r.is_empty():
-			parts.append(r[0])
-	return " · ".join(parts)
-
-
-## Neue Helfer-Rolle durch Stufe l (Verbessern-Knopf), sonst "".
-func role_unlock_text(l: int) -> String:
-	var out := []
-	for i in range(capacity(l - 1), capacity(l)):
-		var r := _role(i)
-		if not r.is_empty():
-			out.append("%s: %s" % [r[0], r[5]])
-	return ("\nNew: " + ", ".join(out)) if not out.is_empty() else ""
-
-
-## Arbeits-Animation am Gebäude [Animation, Werkzeug] – Helfer haben ihre eigene.
-func work_anim(w: Node3D) -> Array:
-	var r := _role(role_index(w))
-	return [r[3], r[4]] if not r.is_empty() else WORK_ANIM[kind]
-
-
-## Zusatz-Ware der Helfer („yield“): von n hergestellten Stück so viele mehr.
-func _bonus(n: float) -> int:
-	var y := helper("yield")
-	if y <= 0.0 or n <= 0.0:
-		return 0
-	_extra += n * y
-	var k := floori(_extra)
-	_extra -= k
-	return k
-
-
-## 50. Chat (Max: man soll die Arbeiter am Gebäude arbeiten sehen): Arbeits-Animation (figur.gd WORK) und Werkzeug je Art.
-const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChopping", "hacke"],
-		"quarry": ["TreeChopping", "hacke"], "smithy": ["TreeChopping", "hammer"],
-		"workshop": ["Fixing_Kneeling", "hammer"], "sawmill": ["Fixing_Kneeling", "hammer"],
-		"kitchen": ["PickUp_Table", ""], "bakery": ["PickUp_Table", ""], "charcoal": ["PickUp_Table", ""],
-		"storehouse": ["Chest_Open", ""], "infirmary": ["Interact", ""],
-		"gatherer": ["Farm_Harvest", ""],
-		"farm": ["Farm_Harvest", ""], "herbgarden": ["Farm_Watering", ""], "ashcatcher": ["Chest_Open", ""],
-		"henhouse": ["Farm_PlantSeed", ""], "cattle": ["Farm_Watering", ""], "pigsty": ["Farm_Watering", ""],
-		"sheepfold": ["Farm_Watering", ""]}
-
-
-## Arbeitsplatz Nr. i draußen vor der Seite, die zur Kamera zeigt (Modell-Vorderseite +z, gespiegelt +x), damit
-## man den Arbeiter sieht statt ihn hinter dem Gebäude zu verlieren. [Stelle, Blickwinkel, weg vom Haus]; Farm: am Beet.
-## Der Erste steht am Arbeitsplatz, der im Bild markiert ist (leuchtstellen.gd WORK), falls es einen gibt.
-func work_place(i: int) -> Array:
-	if is_field() and built and cell_count() > 0:
-		return [work_spot(), 0.0]
-	if i == 0 and is_instance_valid(look) and look.has_meta("work"):   # 52. Chat: der gemalte Arbeitsplatz
-		var pr: Array = look.get_meta("work")
-		var p: Vector3 = pr[0].global_position
-		var d: Vector3 = pr[1].global_position - p
-		var out := Vector3(p.x - global_position.x, 0, p.z - global_position.z).normalized()
-		return [Vector3(p.x, 0, p.z), atan2(d.x, d.z), out]
-	var c := global_position
-	var lo := Vector2(c.x - footprint().x / 2.0, c.z - footprint().y / 2.0)
-	var hi := Vector2(c.x + footprint().x / 2.0, c.z + footprint().y / 2.0)
-	var flip := false
-	if is_instance_valid(look):
-		var bb: AABB = look.global_transform * (look.get_child(0) as MeshInstance3D).get_aabb()
-		lo = Vector2(bb.position.x, bb.position.z)
-		hi = Vector2(bb.end.x, bb.end.z)
-		flip = absf(look.global_basis.x.z) > 0.5
-	var side: float = [0.0, -1.5, 1.5, -3.0, 3.0][i % 5]
-	var f := get_parent()
-	for front_x in ([flip, not flip]):   # erst vor der Tür, sonst an der anderen Kameraseite
-		var p := Vector3(c.x + side, 0, hi.y + 0.6) if not front_x else Vector3(hi.x + 0.6, 0, c.z + side)
-		p.x = clampf(p.x, lo.x + 0.5, hi.x + 0.6)
-		p.z = clampf(p.z, lo.y + 0.5, hi.y + 0.6)
-		if f == null or not f is Fortress or _free_for_work(f, p):
-			return [p, deg_to_rad(135.0) if not front_x else deg_to_rad(-45.0),   # seitlich zur Kamera, halb zum Haus
-					Vector3.RIGHT if front_x else Vector3.BACK]                      # [2] = Richtung vom Haus weg
-	return [work_spot_front(), 0.0, Vector3.BACK]
-
-
-var seats: Array = []              # 52. Chat: Wirtshaus – Sitzplätze an den gemalten Tischen [Stelle, Blickwinkel]
-var _seated := {}                  # Platz-Nr. → Bewohner
-
-
-## Wirtshaus: Plätze auf den gemalten Bänken (leuchtstellen.gd SEATS) – Gäste setzen sich zum Essen und Trinken.
-func _build_seats() -> void:
-	seats.clear()
-	_seated.clear()
-	if not is_inn() or not is_instance_valid(look):
-		return
-	for pr in look.get_meta("seats", []):
-		var d: Vector3 = pr[1].global_position - pr[0].global_position
-		seats.append([Vector3(pr[0].global_position.x, 0, pr[0].global_position.z), atan2(d.x, d.z)])
-
-
-## Freien Platz am Tisch nehmen (Nr., −1 = alles voll).
-func take_seat(r: Node3D) -> int:
-	for i in seats.size():
-		var o: Variant = _seated.get(i)
-		if o == null or not is_instance_valid(o) or o == r or o.routine._seat_b != self:
-			_seated[i] = r
-			return i
-	return -1
-
-
-func free_seat(r: Node3D) -> void:
-	for i in _seated.keys():
-		if _seated[i] == r:
-			_seated.erase(i)
-
-
-## 52. Chat (Max: Arbeitende besser ins Gebäude einbinden): Arbeitet er drinnen (unsichtbar)? Nur der Erste arbeitet
-## draußen vor dem Haus, die anderen gehen durch die Tür hinein; Felder, Gärten und Ställe alle draußen.
-func inside_work(r: Node3D) -> bool:
-	return WORK_ANIM.has(kind) and not String(WORK_ANIM[kind][0]).begins_with("Farm_") \
-			and workers.find(r) >= 1 and _role(workers.find(r)).is_empty()   # 56. Chat: Helfer arbeiten sichtbar draußen
-
-
-func _free_for_work(f: Node3D, p: Vector3) -> bool:
-	if not f.construction.is_free_ground(p, 0.5):
-		return false
-	var lp := p - f.global_position
-	var mine := rect()
-	for a in f.construction.blocked_areas():
-		if a != mine and lp.x > a[0] - 0.4 and lp.x < a[2] + 0.4 and lp.z > a[1] - 0.4 and lp.z < a[3] + 0.4:
-			return false
-	return true
-
-
-## Vor dem Gebäude, Richtung Feuer.
-func work_spot_front() -> Vector3:
-	var to_center := -global_position
-	to_center.y = 0
-	var d := to_center.normalized()
-	var hs := footprint()
-	var extent := absf(d.x) * hs.x / 2.0 + absf(d.z) * hs.y / 2.0   # so weit reicht das Haus in diese Richtung
-	return global_position + d * maxf(2.4, extent + 0.7)
+	return staff.work_spot_front()
 
 
 func set_workers(list: Array[Node3D]) -> void:
 	workers = list
-	_update_label()
+	update_label()
 
 
 ## Läuft pro Sekunde in der Festung (auch beim "Zeitsprung" nach dem Tod).
@@ -1175,11 +783,11 @@ func advance(dt: float) -> Dictionary:
 func _advance(dt: float) -> Dictionary:
 	var out := {"made": 0, "bows": 0}
 	if not built or workers.is_empty():
-		_roles_on = []
+		staff._roles_on = []
 		return out
 	var work := 0.0                # Arbeitskraft: jeder Bewohner nach Stimmung, Fleiß und Übung
 	var cat := skill_cat()
-	_roles_on = []
+	staff._roles_on = []
 	var mains := 0
 	for i in workers.size():
 		var w: Node3D = workers[i]
@@ -1188,16 +796,16 @@ func _advance(dt: float) -> Dictionary:
 		if is_instance_valid(w) and not w.haul.is_carrying() and not w.on_break and w.on_shift():   # wer trägt, Pause oder frei hat, arbeitet nicht
 			# 56. Chat: die ersten (Platz 1–2) machen die Hauptarbeit, die übrigen ihre Helfer-Rolle (wirkt über helper()).
 			# Fehlt einer der Ersten (Pause, Nachtschicht …), rückt der Nächste in die Hauptarbeit nach.
-			var r := _role(i) if mains >= _mains() else []
+			var r := staff._role(i) if mains >= staff._mains() else []
 			if r.is_empty():
 				mains += 1
 				work += w.efficiency() * w.skill_factor(cat)
 			else:
-				_roles_on.append(r)
+				staff._roles_on.append(r)
 				if r[1] == "learn":
 					work += 0.5 * w.efficiency() * w.skill_factor(cat)
-			w.train(cat, dt * Config.work_share * (helper("learn") if r.size() > 0 and r[1] == "learn" else 1.0))
-	work *= 1.0 + helper("speed")
+			w.train(cat, dt * Config.work_share * (staff.helper("learn") if r.size() > 0 and r[1] == "learn" else 1.0))
+	work *= 1.0 + staff.helper("speed")
 	match kind:
 		"cemetery":
 			_burial_work(dt * work)
@@ -1235,7 +843,7 @@ func _advance(dt: float) -> Dictionary:
 				output[o] = output.get(o, 0.0) + (Config.inn_brew_beer if brew else 1.0)
 				_turn = 0 if brew else _turn + 1
 				out["made"] += 1
-				_update_label()
+				update_label()
 		"workshop":
 			# Bögen bauen: braucht Holz (vom Träger gebracht); hört auf, wenn jeder Bewohner einen Bogen haben könnte
 			# Pfeile (neunter Chat): 1 Holz -> 10 Pfeile direkt ins Lager. Sind sie knapp, gehen sie vor den Bögen.
@@ -1293,8 +901,8 @@ func _craft(amount: float, rr := {}) -> int:
 			break
 		_timer -= secs
 		for g in use:
-			input[g] -= r["in"][g] * (1.0 - helper("save") if g == "holz" else 1.0)   # 56. Chat: Heizer, Meilerwächter
-		output[o] = output.get(o, 0.0) + r["n"] + _bonus(r["n"])
+			input[g] -= r["in"][g] * (1.0 - staff.helper("save") if g == "holz" else 1.0)   # 56. Chat: Heizer, Meilerwächter
+		output[o] = output.get(o, 0.0) + r["n"] + staff._bonus(r["n"])
 		made += r["n"]
 		if has_forge():
 			Sfx.play_at("anvil", global_position, 0.0, 0.1)   # 25. Chat: ein Stück ist fertig geschmiedet
@@ -1305,7 +913,7 @@ func _craft(amount: float, rr := {}) -> int:
 			get_parent().crafting.watch_crafted(o)     # Patrouillen-Ausrüstung: Bestellung erledigt
 			break
 	if made > 0:
-		_update_label()
+		update_label()
 		if o == "fisch":
 			Sfx.play_at("splash", global_position, 0.0, 0.12)   # 22. Chat: Fischer fängt einen Fisch
 	return made
@@ -1323,12 +931,12 @@ func _mill_step(dt: float) -> void:
 	if input.get("getreide", 0.0) < 1.0 or input.get("mehl", 0.0) >= Config.mill_bake_flour * 3.0:
 		_mill_t = 0.0
 		return
-	_mill_t += dt * maxf(helper("mill"), 1.0)   # 56. Chat: Müller
+	_mill_t += dt * maxf(staff.helper("mill"), 1.0)   # 56. Chat: Müller
 	while _mill_t >= Config.mill_seconds and input.get("getreide", 0.0) >= 1.0:
 		_mill_t -= Config.mill_seconds
 		input["getreide"] -= 1.0
 		input["mehl"] = input.get("mehl", 0.0) + 1.0
-		_update_label()
+		update_label()
 
 
 ## Herstellen in den Ausgabe-Puffer. Ist er voll, wartet das Gebäude.
@@ -1343,7 +951,7 @@ func _produce(good: String, amount: float, secs: float) -> int:
 		output[good] = output.get(good, 0.0) + 1.0
 		made += 1
 	if made > 0:
-		_update_label()
+		update_label()
 	return made
 
 
@@ -1494,7 +1102,7 @@ func _field_work(amount: float) -> int:
 			if fertilize and get_parent().amount("asche") >= 1.0:   # 16.12.: mit Asche gedüngt
 				get_parent().add_good("asche", -1.0)
 				y += Config.ash_fertilize
-			output["getreide"] = output.get("getreide", 0.0) + y + _bonus(y)
+			output["getreide"] = output.get("getreide", 0.0) + y + staff._bonus(y)
 			made += 1
 		elif bare >= 0:
 			var sow: float = Config.field_sow_seconds
@@ -1508,7 +1116,7 @@ func _field_work(amount: float) -> int:
 			_timer = 0.0               # nichts zu tun: Arbeit verfällt
 			break
 	if made > 0:
-		_update_label()
+		update_label()
 	return made
 
 
@@ -1520,17 +1128,17 @@ func grow(dt: float) -> void:
 	var secs: float = Config.field_grow_seconds
 	for i in cell_state.size():
 		if cell_state[i] == 1:
-			cell_t[i] += dt * (1.0 + helper("grow"))   # 56. Chat: Knecht
+			cell_t[i] += dt * (1.0 + staff.helper("grow"))   # 56. Chat: Knecht
 			if cell_t[i] >= secs:
 				cell_state[i] = 2
 				ripened = true
 	if ripened:
-		_update_label()
+		update_label()
 
 
 ## Abholen/Abliefern am Feld: am Rand, Richtung Feuer.
 func drop_spot(rng: RandomNumberGenerator) -> Vector3:
-	return work_spot_front() + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6))
+	return staff.work_spot_front() + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6))
 
 
 # --- Ställe (Etappe 7 der Mauer) ----------------------------------------
@@ -1544,7 +1152,7 @@ func stall_tick(_dt: float) -> void:
 	var was := fed
 	fed = animal_count() > 0
 	if was != fed:
-		_update_label()
+		update_label()
 
 
 ## Melker/Hühnermagd/Schäfer: Milch, Eier und Stoff sammeln. 28. Chat: Der Stall schlachtet überzählige Tiere
@@ -1575,10 +1183,10 @@ func _stall_work(amount: float) -> void:
 			for g in got:
 				# 19.12. (Max): Gerbgrube ab Stufe 2 – die Häute werden gleich am Stall zu Leder (statt eigener Gerberei)
 				var o: String = "leder" if g == "haeute" and level >= 2 else g
-				output[o] = output.get(o, 0.0) + got[g] + helper("slaughter")   # 56. Chat: Schlachter
+				output[o] = output.get(o, 0.0) + got[g] + staff.helper("slaughter")   # 56. Chat: Schlachter
 				changed = true
 	if changed:
-		_update_label()
+		update_label()
 
 
 ## Die Festung verteilt die Tiere auf die Ställe.
@@ -1588,7 +1196,7 @@ func set_animals(a: Dictionary) -> void:
 	animals = a
 	if _herd:
 		_herd.set_animals(animals)
-	_update_label()
+	update_label()
 
 
 func _process(delta: float) -> void:

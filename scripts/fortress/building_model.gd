@@ -202,7 +202,7 @@ func _build_house() -> void:
 	_build_deco()
 	if BuildingData.LOOK_3D.has(me.kind):
 		_look_model()
-	me._build_seats()
+	me.staff._build_seats()
 	MeshMerge.merge(me._house)
 
 
@@ -303,7 +303,7 @@ func _build_farm(wall: Material, roof: Material) -> void:
 	_add_box(Vector3(2.6, 0.45, 2.4), Vector3(0, 2.8, 0), roof)
 	var sheaf := StandardMaterial3D.new()
 	sheaf.albedo_color = Color(0.85, 0.7, 0.3)
-	var front := (me.work_spot_front() - me.global_position).normalized() * 1.85
+	var front := (me.staff.work_spot_front() - me.global_position).normalized() * 1.85
 	var side := front.cross(Vector3.UP).normalized()
 	for i in 3:
 		_add_box(Vector3(0.35, 0.6, 0.35), front + side * (-0.6 + i * 0.6) + Vector3(0, 0.3, 0), sheaf)
@@ -429,7 +429,7 @@ const DECO_ANGLES := [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
 ## Freie Plätze für die Ausstattung (Winkel in Grad), vom Hauseingang aus gesehen erst die Seiten, dann hinten.
 func _deco_slots() -> Array:
 	var c := me.global_position
-	var fr := me.work_spot_front() - me.global_position
+	var fr := me.staff.work_spot_front() - me.global_position
 	var front := rad_to_deg(atan2(fr.z, fr.x))
 	var hs := me.footprint() / 2.0 + Vector2(0.9, 0.9)
 	var out := []
@@ -464,7 +464,7 @@ func _build_deco() -> void:
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		glow.albedo_color = Color(1.0, 0.72, 0.35)
-		var lp := (me.work_spot_front() - me.global_position).normalized() * 2.2
+		var lp := (me.staff.work_spot_front() - me.global_position).normalized() * 2.2
 		lp += Vector3(-lp.z, 0, lp.x).normalized() * 1.6
 		_add_box(Vector3(0.1, 1.8, 0.1), lp + Vector3(0, 0.9, 0), post)
 		_add_box(Vector3(0.24, 0.3, 0.24), lp + Vector3(0, 1.85, 0), glow)
@@ -474,7 +474,7 @@ func _build_deco() -> void:
 func _fence(c: Vector3) -> void:
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.42, 0.31, 0.2)
-	var fr := me.work_spot_front() - me.global_position
+	var fr := me.staff.work_spot_front() - me.global_position
 	var front := atan2(fr.z, fr.x)
 	var inset := Config.yard_reach - 0.1
 	for i in 6:
