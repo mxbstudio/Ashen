@@ -703,7 +703,7 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 					label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 					Color(1, 1, 1, 0.9 if id != "" else 0.35))
 		if id != "":
-			var ct := "%.1fs" % SkillData.cast_time(id)
+			var ct := "%.1fs" % bar.cast_time(id)
 			if SkillData.is_aura(id):
 				ct = "Aura"
 			if tex and bar.level_of(id) > 1:   # Stufe steht mit dem Zeichen unten statt im Namen

@@ -97,8 +97,8 @@ func _rebuild() -> void:
 			var fo: String = bar.form_of(id)
 			var f := UiStyle.button("", Color(0.75, 0.8, 0.9), 18, Vector2(0, 180))   # 16.12.: Karte der Form
 			f.disabled = not more
-			var card := FormCard.make(fo, bar.player.combat.form_level(id), Vector2.ZERO,
-					"Base shape" if fo == SkillData.base_form(id) and more else ("" if more else "more: Legacy"))
+			var flv: int = bar.player.combat.form_level(id)
+			var card := FormCard.make(fo, flv, Vector2.ZERO, "+%.1f s wind-up" % SkillData.form_windup(fo, flv))
 			card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 			f.add_child(card)
 			f.pressed.connect(_on_form.bind(id))

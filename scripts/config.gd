@@ -524,6 +524,8 @@ var cast_bow := 0.6
 var cast_ember := 0.5
 var cast_bell := 1.6
 var cast_modifier := 0.2
+var form_windup_free := 3.0        # Wabenwert, bis zu dem eine Formen-Karte nichts kostet (20.12.)
+var form_windup_per_point := 0.1   # s Ausholzeit je Wabenpunkt darüber
 # Schwung (42. Chat): Angriffe ohne Pause zählen 1 → 2 → 3 (19.12.: Übergänge/Combo-Knopf gestrichen, Max)
 var momentum_damage := 0.15        # +15 % Schaden je Stufe über 1
 var momentum_haste := 0.1          # −10 % Ausholzeit je Stufe über 1

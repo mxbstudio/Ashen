@@ -82,12 +82,20 @@ func _start_index() -> int:
 	return 0
 
 
+## Ausholzeit eines Skills mit seiner Formen-Karte (starke Karten holen länger aus, 20.12.).
+func cast_time(id: String) -> float:
+	var t := SkillData.cast_time(id)
+	if SkillData.SKILL_FORMS.has(id):
+		t += SkillData.form_windup(form_of(id), player.combat.form_level(id))
+	return t
+
+
 ## Cast-Zeit des aktuellen Slots (Echo verlängert den Angriff, Talismane verändern das Tempo).
 func current_cast_time() -> float:
 	var id := slots[index]
 	if id == "":
 		return 0.4 if _talisman("chalice") else 0.0
-	var t := SkillData.cast_time(id)
+	var t := cast_time(id)
 	if id == "laststand" and has_branch("laststand", "b"):
 		t *= 2.0   # Wiedergeburt
 	if (SkillData.is_attack(id) or SkillData.is_support(id)) and pending_mods.has("echo") and not has_branch("echo", "a"):

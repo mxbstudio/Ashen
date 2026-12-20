@@ -28,6 +28,10 @@ kommt (0,5-m-Felder), sonst springt er aus der Ecke (Zäune ab 0,1 m Höhe zähl
 (`BODY_R` 0,39 statt 0,3 m). Notausgang (Max): kommt er 3 s lang beim Laufen keine 0,5 m pro Sekunde voran, steht er
 wieder neben dem Lagerfeuer („Stuck – back at the fire“).
 
+**Starke Karten holen länger aus (20.12., Max):** Wabenwert = Summe der Schadensanteile (Gelb 0,25 … Lila 1); je Punkt
+über `form_windup_free` 3 kommen `form_windup_per_point` 0,1 s Ausholzeit dazu (`SkillData.form_windup`, `skill_bar.cast_time`).
+Pfeil+Linie 0,65/0,95/1,33 s, Reap+Fächer 0,85/1,15/1,62 s, Glocke+Nova 1,6/1,9/2,35 s. Karten zeigen „+x s wind-up“.
+
 **Formen im Legacy (20.12., Max):** Kampfschule gestrichen. Formen-Karten kauft man im Hauptmenü unter Legacy → Shapes
 mit Erbe-Asche, sie bleiben für alle Läufe (Erbe "forms": {Form: Stufe}, `ui/shapes_page.gd`, `skill_bar.legacy_forms`).
 Preise `legacy_form_price` 20/35/50 (einfach/mittel/stark), `legacy_raise_price` 30 (II) / 60 (III). Alte Spielstände:

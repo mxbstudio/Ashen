@@ -207,6 +207,15 @@ static func users_of(form: String) -> Array:
 	return SKILL_FORMS.keys().filter(func(id): return SKILL_FORMS[id].has(form) and base_form(id) != form)
 
 
+## Wabenwert einer Karte: Summe der Schadensanteile ihrer Waben (Gelb 0,25 … Lila 1). 20.12. (Max): jeder Punkt über
+## Config.form_windup_free kostet Config.form_windup_per_point s Ausholzeit.
+static func form_windup(form: String, level: int) -> float:
+	var pts := 0.0
+	for c in FormPatterns.CELLS[form][level - 1]:
+		pts += TIER_DAMAGE[c[2]]
+	return maxf(0.0, pts - Config.form_windup_free) * Config.form_windup_per_point
+
+
 static func base_form(id: String) -> String:
 	return SKILL_FORMS[id][0] if SKILL_FORMS.has(id) else ""
 

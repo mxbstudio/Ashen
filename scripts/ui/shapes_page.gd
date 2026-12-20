@@ -83,6 +83,7 @@ func refresh() -> void:
 		var f: String = forms[k]
 		c.form = f
 		c.level = maxi(1, have.get(f, 0))
+		c.note = "+%.1f s wind-up" % SkillData.form_windup(f, c.level)
 		c.users = SkillData.users_of(f)
 		c.owned = c.users
 		c.modulate.a = 1.0 if have.has(f) or _offer(f)[1] <= _ash() else 0.5
