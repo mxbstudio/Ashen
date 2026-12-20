@@ -2,6 +2,12 @@
 
 *Kurz halten. Älteres steht in `docs/FORTSCHRITT_ARCHIV.md`; wie alles zusammenhängt in `docs/SYSTEME.md`.*
 
+**Große Dorf-Dateien aufgeteilt (20.12., Max):** Spiel unverändert. `fortress.gd` 3.529 → 846 Zeilen, `resident.gd`
+3.031 → 1.369, `building.gd` 2.697 → 1.056; die Teile liegen in 18 eigenen Dateien (Übersicht in `docs/SYSTEME.md`,
+Abschnitt „Teilsysteme“). Nebenbei: `class_name` für Festung/Bewohner/Gebäude statt Preload-Konstanten,
+`is_outside_kind` = `is_outwork`, ungenutztes `armed_target` gestrichen. Neue Prüfungen: `tools/pruefen/speichern.tscn`
+(Speichern + Laden) und `SIEGE=1` für die Simulation.
+
 **Rat „Acts alone“ fragt nichts mehr (20.12., Max):** Steht der Dorfrat auf „Acts alone“, kommen keine Bitten-Karten
 mehr (auch keine Gespräche, Trauer, Botengänge, Wahn-Verdächtigungen). Holz/Essen-Vorrang ruft der Vorsteher (Klugheit ≥ 3)
 selbst aus und meldet es nur (`pleas._act_alone`). Bei „Suggestions“ bleibt alles wie bisher.
@@ -177,7 +183,7 @@ Alles aus mit Wucht 0. Probebild: Projektordner look/dash/probe.jpg.
 **Wirtschaft effektiver (18.12.)** (Max: „Bewohner, die nicht müde sind, auch nachts arbeiten lassen“ + „X freie
 Bewohner folgen dem Helden und bringen die Rohstoffe ins Lager“ + eigene Vorschläge, „setz alles direkt um“).
 - **Träger:** Knopf „Porters 0/3“ neben dem Sammel-Knopf (Taste G, `ui/gather_button.gd`), `fortress.porters_wanted`
-  (Spielstand). Freie Bewohner (`fortress._porter_step`, die dem Helden nächsten) folgen ihm (`State.FOLLOW`); hat er
+  (Spielstand). Freie Bewohner (`fortress.transport._porter_step`, die dem Helden nächsten) folgen ihm (`State.FOLLOW`); hat er
   `Config.porter_take` 3 von einer Sorte und ist im Lager Platz, nimmt einer sie ab (`player.porter_load/hand_over`) und
   bringt sie zum Lagerplatz. Volle Trage stoppt das Sammeln nicht mehr, solange ein Träger kommt. Nur zur Arbeitszeit.
   Träger zählen nicht als frei (`is_free`), bekommen also keine Arbeit.

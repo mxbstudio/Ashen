@@ -1,6 +1,7 @@
 extends Node
 # Headless-Simulation (19.12. ins Repo): Dorf ohne Belagerungen, Held tut nichts. SCEN=A–D, DAYS, TS (Zeitraffer).
 # Aufruf: SCEN=D DAYS=3 TS=8 ~/gd/godot --headless res://tools/pruefen/sim.tscn
+# SIEGE=1: mit Belagerungen (ab der üblichen ersten Nacht) – prüft Steg, Wachen, Schützen, Hilfe.
 var scen := "A"
 var t := 0.0
 var next_log := 0.0
@@ -16,7 +17,9 @@ func _ready() -> void:
 	days_max = int(OS.get_environment("DAYS")) if OS.get_environment("DAYS") != "" else 20
 	await get_tree().process_frame
 	var C = Config
-	C.siege_first_night = 9999
+	var sieges := OS.get_environment("SIEGE") != ""
+	if not sieges:
+		C.siege_first_night = 9999
 	C.render_auto = false
 	Run.begin("", "bach", 0, [])
 	Run.pending = "start"
@@ -26,7 +29,8 @@ func _ready() -> void:
 	for i in 30:
 		await get_tree().process_frame
 	var C2 = Config
-	C2.siege_first_night = 9999
+	if not sieges:
+		C2.siege_first_night = 9999
 	C2.nights_to_win = 999
 	f = get_tree().current_scene.get_node("Fortress")
 	var pl = get_tree().current_scene.get_node("Player")
