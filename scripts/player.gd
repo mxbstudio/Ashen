@@ -52,7 +52,8 @@ var _rune_cache := {}
 var _rune_dirty := true
 var _rush_t := 0.0                 # Sturmschritt: nach einem Kill kurz schneller
 var _stuck_t := 0.0                # Takt der Prüfung, ob er in einem Gebäude steckt
-var _push_t := 0.0                 # s, die er gegen etwas drückt, ohne voranzukommen (_check_pocket)
+var _push_t := 0.0                 # s, die er laufen will (_check_pocket)
+var _push_from := Vector3.ZERO
 
 
 ## Maximales Leben: Grundwert + Bonus-Karten + Rüstung + Runen.
@@ -504,7 +505,7 @@ func toggle_talisman(id: String) -> bool:
 ## 20.12. (Max: klemmte nach dem Bauen zwischen zwei Gebäuden): der neue Fleck braucht 0,8 m Luft ringsum und liegt
 ## außerhalb der Ecke, in der er feststeckt (pocket = Felder, die er von hier aus erreicht).
 func unstick(pocket := {}) -> void:
-	var q := _body_query(0.3)
+	var q := _body_query(BODY_R)
 	var p := global_position + Vector3(0, 0.9, 0)
 	q.transform = Transform3D(Basis(), p)
 	var space := get_world_3d().direct_space_state
@@ -523,6 +524,11 @@ func unstick(pocket := {}) -> void:
 				return
 
 
+## BODY_R = Kapsel aus player.tscn (0,4 m), knapp darunter, damit Anlehnen an eine Wand nicht zählt – mit 0,3 m hielt
+## die Prüfung Spalte für frei, durch die der Held nicht passt, und übersah, dass er in einem Haus steckte (20.12.).
+const BODY_R := 0.39
+
+
 ## Figur als Zylinder (0,1 … 1,7 m hoch, auch niedrige Zäune zählen).
 func _body_query(radius: float) -> PhysicsShapeQueryParameters3D:
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -537,7 +543,7 @@ func _body_query(radius: float) -> PhysicsShapeQueryParameters3D:
 ## Drückt er eine Sekunde gegen etwas, ohne voranzukommen: Felder (0,5 m), die er von hier aus erreicht. Kommt er
 ## damit nicht 6 m weit, ist er eingeschlossen -> unstick(Felder). Sonst steht er nur an einer Wand.
 func _check_pocket() -> void:
-	var q := _body_query(0.3)
+	var q := _body_query(BODY_R)
 	var space := get_world_3d().direct_space_state
 	var base := global_position + Vector3(0, 0.9, 0)
 	var seen := {Vector2i.ZERO: true}
@@ -644,19 +650,23 @@ func _physics_process(delta: float) -> void:
 			var k := maxf(_skid_t, 0.0) / Config.dash_skid
 			velocity = velocity * (1.0 - k) + _dash_dir * Config.dash_speed * 0.3 * k
 
-	var was := global_position
 	move_and_slide()
 	global_position.y = 0.0
 	_stuck_t -= delta
 	if _stuck_t <= 0.0:
 		_stuck_t = 0.5
 		unstick()
-	# drückt er gegen etwas, ohne voranzukommen (eingeschlossen, 20.12.)
-	var pushing := move.length() > 0.3 and _dash_time <= 0.0 and (global_position - was).length() < delta * 0.4
-	_push_t = _push_t + delta if pushing else 0.0
-	if _push_t > 1.0:
+	# will er laufen, kommt aber 1 s lang keine 0,5 m voran (auch wenn er zittert): eingeschlossen? (20.12.)
+	if move.length() > 0.3 and _dash_time <= 0.0:
+		if _push_t == 0.0:
+			_push_from = global_position
+		_push_t += delta
+		if _push_t > 1.0:
+			_push_t = 0.0
+			if global_position.distance_to(_push_from) < 0.5:
+				_check_pocket()
+	else:
 		_push_t = 0.0
-		_check_pocket()
 	# Schritte (21. Chat)
 	var spd := Vector2(velocity.x, velocity.z).length()
 	if spd > 0.8 and _dash_time <= 0.0 and fig and fig.foot_down():   # 54. Chat: Klang beim Aufsetzen des Fußes

@@ -9,7 +9,8 @@ nicht mehr beim Abschluss des Sammelns (`take_one(…, false)`). Farm: flache Ac
 gestrichen (flackerten auf dem unebenen Boden), Pflöcke bleiben; was wächst, steht im Schild. Held klemmte nach dem
 Bauen zwischen zwei Häusern: `player.unstick` sucht jetzt einen Fleck mit 0,8 m Luft und befreit ihn auch, wenn er ringsum
 eingeschlossen ist: drückt er 1 s gegen etwas, ohne voranzukommen, prüft `_check_pocket`, ob er von dort 6 m weit
-kommt (0,5-m-Felder), sonst springt er aus der Ecke (Zäune ab 0,1 m Höhe zählen).
+kommt (0,5-m-Felder), sonst springt er aus der Ecke (Zäune ab 0,1 m Höhe zählen). Prüfungen nutzen jetzt die echte Körperbreite
+(`BODY_R` 0,39 statt 0,3 m – Ursache, dass Max weiter feststeckte).
 
 **Formen im Legacy (20.12., Max):** Kampfschule gestrichen. Formen-Karten kauft man im Hauptmenü unter Legacy → Shapes
 mit Erbe-Asche, sie bleiben für alle Läufe (Erbe "forms": {Form: Stufe}, `ui/shapes_page.gd`, `skill_bar.legacy_forms`).
