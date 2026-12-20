@@ -46,6 +46,8 @@ const ROLES := {
 	"henhouse": ["Hen Keeper", ["Egg Collector", "speed", 0.3, "Farm_Harvest", "", "+30 % eggs"]],
 	"sheepfold": ["Shepherd", ["Shearer", "speed", 0.3, "Farm_Harvest", "", "+30 % cloth"],
 			["Butcher", "slaughter", 1.0, "Fixing_Kneeling", "", "+1 meat and hide per animal"]],
+
+
 }
 var _roles_on: Array = []          # Wirkungen der Helfer, die gerade arbeiten (aus _advance, jede Sekunde)
 var _extra := 0.0                  # angefangene Zusatz-Ware (yield)

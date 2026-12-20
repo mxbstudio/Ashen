@@ -21,7 +21,6 @@ var resting := false               # wird gerade nicht gebraucht (Lager voll / g
 var limits := {}                   # 57. Chat, Gebäude-Menü: Gut -> Grenze („Fällen bis 80“), fehlt = aus (Lager voll)
 var breed := true                  # Stall: Junge bekommen (Gebäude-Menü)
 var prayed_day := 0                # 18.12.: Holzaltar – an diesem Tag hat der Held schon gebetet
-var fertilize := false             # 16.12.: Farm düngt jede Ernte mit 1 Asche aus dem Lager (+Config.ash_fertilize Getreide)
 var night_work := false            # 18.12. (Max): Nachtarbeit – wer noch Kraft hat, arbeitet nach Feierabend weiter
 var priority := false              # 18.12.: Vorrang – Arbeiter und Material zuerst hierher
 var cart := false                  # 15.12. (Max): eigener Karren – die Arbeiter tragen Config.cart_factor-mal so viel
@@ -52,19 +51,16 @@ var _plot: MeshInstance3D
 var plots: Array = []
 const PLOT_ORDER := [1, 4, 0, 3, 2, 5]
 const PLOT_CELLS := 4              # Beete je Keil
-var cell_state: Array = []
-var cell_t: Array = []
 var _sails: Node3D                 # Bäckerei mit Mühle: Flügel drehen sich
 # --- Ställe (Etappe 7 der Mauer): Tiere wohnen hier und geben Milch, Eier, Stoff, Fleisch und Häute.
 var animals := {}                  # Art -> Anzahl, die hier wohnen (verteilt die Festung, siehe fortress.livestock.house_animals())
-var fed := true                    # stehen Tiere im Stall? (28. Chat: kein Heu mehr)
-var _acc := {}                     # angefangene Milch/Eier/Mist
 var _herd: Node3D                  # die sichtbaren Tiere im Pferch
 var _rest_why := ""                # Werkstätten (Etappe 8): warum sie gerade ruhen
 var lacking: Array[String] = []    # 18.12.: Engpass – diese Zutaten fehlen (Symbol über dem Dach, _show_wares)
 var modeler := BuildingModel.new(self)   # baut das 3D-Modell (building_model.gd)
 var signs := BuildingSigns.new(self)   # Schild über dem Gebäude, Engpass- und Waren-Symbole (building_signs.gd)
 var staff := BuildingStaff.new(self)   # Rollen, Arbeitsplätze, Sitzplätze (building_staff.gd)
+var farming := BuildingFarming.new(self)   # Felder der Farm, Tiere im Stall (building_farming.gd)
 
 ## Rezept dieses Gebäudes gerade jetzt (Schmiede: Bestellungen gehen vor).
 func my_recipe() -> Dictionary:
@@ -280,7 +276,7 @@ func cell_count() -> int:
 ## Farm: die Keile dieser Stufe (Baustelle: die der Stufe 1).
 func _set_plots() -> void:
 	plots = PLOT_ORDER.slice(0, 2 * maxi(level, 1))
-	_init_cells()
+	farming._init_cells()
 
 
 ## Grundfläche in m (x, z): Brunnen der Wohnwabe, sonst das Standardhaus.
@@ -474,7 +470,7 @@ func update_need(fort: Node) -> bool:
 			resting = not has_grain or (fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85)
 		"farm":
 			# nichts zu tun, solange alles wächst (oder das Getreide nicht abgeholt wird) – dann helfen die Bauern woanders
-			resting = not field_has_work(fort)
+			resting = not farming.field_has_work(fort)
 		"cattle", "pigsty", "henhouse", "sheepfold":
 			resting = animal_count() == 0
 		"quarry", "bakery", "sawmill", "charcoal", "mine", "smithy", "herbgarden", "ashcatcher":
@@ -521,7 +517,7 @@ func rest_reason() -> String:
 		"kitchen": return "no grain" if get_parent().amount("getreide") < 1.0 else "food storage full"
 		"woodcutter": return "wood storage full"
 		"gatherer": return "food storage full"
-		"farm": return "grain is ready" if _ripe_cells() > 0 else "grain is growing"
+		"farm": return "grain is ready" if farming._ripe_cells() > 0 else "grain is growing"
 		"cattle", "pigsty", "henhouse", "sheepfold": return "no animals"
 	if is_crafter():
 		return _rest_why
@@ -760,7 +756,7 @@ func burial_text() -> String:
 ## Farm: die Bauern arbeiten auf einem Feld (ein reifes, sonst ein leeres Rasterfeld).
 func work_spot() -> Vector3:
 	if is_field() and built and cell_count() > 0:
-		return global_position + _cell_local(_next_work_cell())
+		return global_position + farming._cell_local(farming._next_work_cell())
 	return staff.work_spot_front()
 
 
@@ -810,13 +806,13 @@ func _advance(dt: float) -> Dictionary:
 		"cemetery":
 			_burial_work(dt * work)
 		"farm":
-			out["made"] = _field_work(dt * work)
+			out["made"] = farming._field_work(dt * work)
 		"fisherhut":
 			out["made"] = _produce("fisch", dt * work, Config.fisherhut_seconds)
 			if out["made"] > 0:
 				Sfx.play_at("splash", global_position + Vector3(1.5, 0, 0), 0.0, 0.12)
 		"cattle", "pigsty", "henhouse", "sheepfold":   # 32. Chat: Schafstall fehlte hier seit dem 28. Chat (kein Stoff)
-			_stall_work(dt * work)
+			farming._stall_work(dt * work)
 		"bakery", "sawmill", "charcoal", "mine", "smithy", "quarry", "ashcatcher":
 			if has_mill():
 				_mill_step(dt)
@@ -1020,183 +1016,9 @@ func input_wanted() -> float:
 	return maxf(want - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)
 
 
-# --- Farm (29. Chat; vorher Getreidefeld, Etappe 6 der Mauer) ------------------------------
-
-func _init_cells() -> void:
-	var n0 := cell_state.size()
-	if n0 == cell_count():
-		return
-	cell_state.resize(cell_count())   # neue Beete (nächste Stufe) sind leer, die alten bleiben
-	cell_t.resize(cell_count())
-	for i in range(n0, cell_count()):
-		cell_state[i] = 0
-		cell_t[i] = 0.0
-
-
-## Mitte eines Beets (relativ zur Hofmitte): je Keil zwei Reihen mit je zwei Beeten.
-func _cell_local(i: int) -> Vector3:
-	var s: int = plots[clampi(i / PLOT_CELLS, 0, plots.size() - 1)]
-	var j := i % PLOT_CELLS
-	var a := deg_to_rad(30.0 + 60.0 * s)
-	var d := Vector3(cos(a), 0, sin(a))
-	var t: float = [Config.farm_yard + 0.75, Config.farm_yard + 1.75][j / 2]
-	return d * t + Vector3(-d.z, 0, d.x) * t * 0.3 * (-1.0 if j % 2 == 0 else 1.0)
-
-
-func _count_cells(st: int) -> int:
-	return cell_state.count(st)
-
-
-func _bare_cells() -> int:
-	return _count_cells(0)
-
-
-func _growing_cells() -> int:
-	return _count_cells(1)
-
-
-func _ripe_cells() -> int:
-	return _count_cells(2)
-
-
-## Gibt es für die Bauern etwas zu tun (ernten, wenn noch Platz am Hof ist, oder säen)?
-func field_has_work(_fort: Node) -> bool:
-	if not built:
-		return false
-	if _ripe_cells() > 0 and output_cap() - output.get("getreide", 0.0) >= Config.field_yield:
-		return true
-	return _bare_cells() > 0
-
-
-## Wo arbeitet ein Bauer gerade? Ein reifes Rasterfeld, sonst ein leeres, sonst irgendeins.
-func _next_work_cell() -> int:
-	var n := cell_count()
-	if n <= 0:
-		return 0
-	var pick := []
-	for want in [2, 0]:
-		for i in n:
-			if cell_state[i] == want:
-				pick.append(i)
-		if not pick.is_empty():
-			break
-	if pick.is_empty():
-		return randi() % n
-	return pick[randi() % pick.size()]
-
-
-## Bauern arbeiten (amount = Arbeitssekunden): zuerst ernten, dann säen. Gibt die Zahl der Handgriffe zurück.
-func _field_work(amount: float) -> int:
-	var made := 0
-	_timer += amount
-	while true:
-		var ripe := cell_state.find(2)
-		var bare := cell_state.find(0)
-		if ripe >= 0 and output_cap() - output.get("getreide", 0.0) >= Config.field_yield:
-			if _timer < Config.field_harvest_seconds:
-				break
-			_timer -= Config.field_harvest_seconds
-			cell_state[ripe] = 0
-			cell_t[ripe] = 0.0
-			var y: int = Config.field_yield + (1 if get_parent().crafting.has_tech("heavy_plough") else 0)   # Technik schwerer Pflug
-			if fertilize and get_parent().amount("asche") >= 1.0:   # 16.12.: mit Asche gedüngt
-				get_parent().add_good("asche", -1.0)
-				y += Config.ash_fertilize
-			output["getreide"] = output.get("getreide", 0.0) + y + staff._bonus(y)
-			made += 1
-		elif bare >= 0:
-			var sow: float = Config.field_sow_seconds
-			if _timer < sow:
-				break
-			_timer -= sow
-			cell_state[bare] = 1
-			cell_t[bare] = 0.0
-			made += 1
-		else:
-			_timer = 0.0               # nichts zu tun: Arbeit verfällt
-			break
-	if made > 0:
-		update_label()
-	return made
-
-
-## Das Getreide wächst – auch nachts und ohne Bauern (wird jede Sekunde von der Festung aufgerufen).
-func grow(dt: float) -> void:
-	if not built:
-		return
-	var ripened := false
-	var secs: float = Config.field_grow_seconds
-	for i in cell_state.size():
-		if cell_state[i] == 1:
-			cell_t[i] += dt * (1.0 + staff.helper("grow"))   # 56. Chat: Knecht
-			if cell_t[i] >= secs:
-				cell_state[i] = 2
-				ripened = true
-	if ripened:
-		update_label()
-
-
 ## Abholen/Abliefern am Feld: am Rand, Richtung Feuer.
 func drop_spot(rng: RandomNumberGenerator) -> Vector3:
 	return staff.work_spot_front() + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6))
-
-
-# --- Ställe (Etappe 7 der Mauer) ----------------------------------------
-
-
-## Ställe (28. Chat, Max: „Tiere brauchen kein extra Futter – da reicht das Areal im Stall“): kein Heu mehr.
-## Satt sind sie immer, sobald Tiere im Stall stehen.
-func stall_tick(_dt: float) -> void:
-	if not is_stall() or not built:
-		return
-	var was := fed
-	fed = animal_count() > 0
-	if was != fed:
-		update_label()
-
-
-## Melker/Hühnermagd/Schäfer: Milch, Eier und Stoff sammeln. 28. Chat: Der Stall schlachtet überzählige Tiere
-## selbst (vorher der Schlachter) – alle Config.butcher_seconds Arbeit eins -> Fleisch und Häute am Stall.
-func _stall_work(amount: float) -> void:
-	if animal_count() == 0:
-		return
-	var days := amount / maxf(Config.day_length, 1.0)
-	var rates := {"milch": animals.get("kuh", 0) * Config.milk_per_cow,
-			"eier": animals.get("huhn", 0) * Config.eggs_per_hen,
-			"stoff": animals.get("schaf", 0) * Config.wool_per_sheep}
-	var changed := false
-	for g in rates:
-		if rates[g] <= 0.0:
-			continue
-		_acc[g] = _acc.get(g, 0.0) + rates[g] * days
-		while _acc[g] >= 1.0 and output.get(g, 0.0) < OUTPUT_MAX:
-			_acc[g] -= 1.0
-			output[g] = output.get(g, 0.0) + 1.0
-			changed = true
-		_acc[g] = minf(_acc[g], 1.0)
-	var fort := get_parent()
-	if kind != "henhouse" and fort is Fortress and output.get("fleisch", 0.0) < OUTPUT_MAX - 3.0:
-		_acc["schlachten"] = _acc.get("schlachten", 0.0) + amount
-		if _acc["schlachten"] >= Config.butcher_seconds:
-			_acc["schlachten"] = 0.0
-			var got: Dictionary = fort.livestock.butcher_one(kind)
-			for g in got:
-				# 19.12. (Max): Gerbgrube ab Stufe 2 – die Häute werden gleich am Stall zu Leder (statt eigener Gerberei)
-				var o: String = "leder" if g == "haeute" and level >= 2 else g
-				output[o] = output.get(o, 0.0) + got[g] + staff.helper("slaughter")   # 56. Chat: Schlachter
-				changed = true
-	if changed:
-		update_label()
-
-
-## Die Festung verteilt die Tiere auf die Ställe.
-func set_animals(a: Dictionary) -> void:
-	if a == animals:
-		return
-	animals = a
-	if _herd:
-		_herd.set_animals(animals)
-	update_label()
 
 
 func _process(delta: float) -> void:

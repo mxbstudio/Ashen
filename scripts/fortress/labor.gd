@@ -3,7 +3,6 @@
 class_name Labor
 extends RefCounted
 
-
 var fort: Fortress   # die Festung
 
 

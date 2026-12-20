@@ -3,7 +3,6 @@
 class_name Livestock
 extends RefCounted
 
-
 var away: Array = []               # Bewohner, die Tiere suchen: [Identität, Erfolgschance, Stallart]
 var herd := {}                     # Etappe 7: alle Tiere des Dorfs, Art -> Anzahl (in Ställen oder grasen frei im Hain)
 var sheep_came := false            # Etappe 9: der Hirte mit den Schafen ist da (kommt, wenn der erste Schafstall steht)
@@ -70,7 +69,7 @@ func house_animals() -> void:
 				a[sp] = n
 				left[sp] = left[sp] - n
 				room -= n
-		b.set_animals(a)
+		b.farming.set_animals(a)
 	var loose := {}
 	for sp in left:
 		if left[sp] > 0:
@@ -247,7 +246,7 @@ func can_slaughter(sp: String) -> bool:
 func _night_breeding() -> void:
 	var born := []
 	for b in fort.buildings:
-		if not b.is_stall() or not b.built or not b.fed or not b.breed:
+		if not b.is_stall() or not b.built or not b.farming.fed or not b.breed:
 			continue
 		# 41. Chat (Max): auch volle Ställe bekommen Junge – der Stall schlachtet sie (Fleisch, Häute). Hühner nicht
 		# (werden nie geschlachtet), und nur, solange kein überzähliges Tier mehr auf den Schlachter wartet.

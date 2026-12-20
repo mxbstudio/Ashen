@@ -3,7 +3,6 @@
 class_name Transport
 extends RefCounted
 
-
 var fort: Fortress   # die Festung
 
 

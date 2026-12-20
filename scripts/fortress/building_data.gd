@@ -3,8 +3,11 @@
 class_name BuildingData
 extends RefCounted
 
+
 ## Welche Tiere in welchen Stall gehören
 const STALL_OF := {"ochse": "cattle", "kuh": "cattle", "schwein": "pigsty", "huhn": "henhouse", "schaf": "sheepfold"}
+
+
 ## 16.12. (Max): Im Baumenü gibt es nur noch „Stall“ (kind "stall"); fertig gebaut wählt man im Gebäude-Menü die Tiere,
 ## dann wird er zu einem dieser Ställe. Stufe 1 sieht für alle aus wie der Rinderstall, ab Stufe 2 das eigene Bild.
 const STALLS := ["henhouse", "pigsty", "sheepfold", "cattle"]
@@ -31,6 +34,7 @@ const OUTWORK := ["fisherhut"]   # draußen am Bach
 ## Steht draußen vor der Mauer (Fischerhütte)?
 static func is_outwork(k: String) -> bool:
 	return OUTWORK.has(k)
+
 
 ## Werkstätten der Stufen 4–5 (Etappe 8 der Mauer): Rezept = Zutaten (Träger bringen sie vom Lagerplatz)
 ## -> Ware (liegt am Gebäude, bis ein Träger sie abholt). Die Mine braucht keine Zutaten.
@@ -105,6 +109,8 @@ const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gathere
 		"festground": "festplatz",
 		"sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
 		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "stall": "rinderstall", "altar": "altar"}
+
+
 ## Bildbreite (m) und -mitte wie MODELS in modelle_3d.gd (sonst 8 m, Mitte (0,3; 2,4; 0,3)); Stufen 2–3 sind 2 m breiter.
 const LOOK_SIZE := {"house": [5.0, Vector3(0, 1.2, 0)], "altar": [5.0, Vector3(0, 1.2, 0)]}   # Altar: alle Stufen 5 m
 
@@ -197,6 +203,7 @@ static func kind_cost(k: String) -> Dictionary:
 			d["bretter"] = Config.cost_festground_boards
 			d["stoff"] = Config.cost_festground_cloth
 	return d
+
 
 static func cost_text(c: Dictionary) -> String:
 	var parts := []

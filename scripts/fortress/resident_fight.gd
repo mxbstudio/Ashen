@@ -3,7 +3,6 @@
 class_name ResidentFight
 extends RefCounted
 
-
 var _help_target: Node3D = null     # Gegner, gegen den er einem anderen Bewohner hilft
 var _help_t := 0.0
 var _hit_cd := 0.0

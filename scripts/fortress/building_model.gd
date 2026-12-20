@@ -420,8 +420,9 @@ const DECO := {
 	"festground": ["bench", "barrels", "bench", "tree"],
 	"infirmary": ["bed", "bench", "rack", "barrels"],
 	"farm": [], "house": [], "altar": [],
-}
 
+
+}
 
 const DECO_ANGLES := [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
 

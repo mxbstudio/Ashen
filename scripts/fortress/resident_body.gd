@@ -3,13 +3,13 @@
 class_name ResidentBody
 extends RefCounted
 
-
 var _wgear_meshes := {}
 var _cart: Node3D                   # Karren seines Gebäudes (nur beim Tragen sichtbar, 15.12.)
-var _cart_load_mesh: MeshInstance3D
 var _last_pos := Vector3.ZERO
 
 var me: Resident
+
+var _cart_load_mesh: MeshInstance3D
 
 
 func _init(host: Resident) -> void:

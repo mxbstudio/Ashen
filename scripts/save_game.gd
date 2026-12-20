@@ -183,12 +183,12 @@ func _collect() -> Dictionary:
 	for b in fortress.buildings:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
-				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "fertilize": b.fertilize, "prayed": b.prayed_day,
+				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "fertilize": b.farming.fertilize, "prayed": b.prayed_day,
 				"night": b.night_work, "prio": b.priority})
 		if b.is_field():
 			var e: Dictionary = d["fort"]["buildings"].back()
-			e["cell_state"] = b.cell_state.duplicate()
-			e["cell_t"] = b.cell_t.duplicate()
+			e["cell_state"] = b.farming.cell_state.duplicate()
+			e["cell_t"] = b.farming.cell_t.duplicate()
 	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
 	for r in fortress.residents:
 		var c: Dictionary = r.haul.carried()
@@ -386,7 +386,7 @@ func _apply_buildings(list: Array) -> void:
 		b.breed = bool(e.get("breed", true))
 		b.keep = int(e.get("keep", 0))
 		b.cart = bool(e.get("cart", false))
-		b.fertilize = bool(e.get("fertilize", false))
+		b.farming.fertilize = bool(e.get("fertilize", false))
 		b.prayed_day = int(e.get("prayed", 0))
 		b.night_work = bool(e.get("night", false))
 		b.priority = bool(e.get("prio", false))
@@ -397,10 +397,10 @@ func _apply_buildings(list: Array) -> void:
 		if b.is_field():
 			var st: Array = e.get("cell_state", [])
 			var tt: Array = e.get("cell_t", [])
-			for i in mini(st.size(), b.cell_state.size()):
-				b.cell_state[i] = int(st[i])
-				b.cell_t[i] = float(tt[i]) if i < tt.size() else 0.0
-			b.grow(0.0)
+			for i in mini(st.size(), b.farming.cell_state.size()):
+				b.farming.cell_state[i] = int(st[i])
+				b.farming.cell_t[i] = float(tt[i]) if i < tt.size() else 0.0
+			b.farming.grow(0.0)
 		b.update_label()
 
 

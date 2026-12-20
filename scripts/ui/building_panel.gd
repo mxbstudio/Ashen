@@ -388,11 +388,11 @@ func _relics() -> void:
 
 ## Asche aus dem Aschefänger: jetzt düngen oder am Ende des Laufs als Erbe behalten – das entscheidet man hier.
 func _fertilize() -> void:
-	var btn := UiStyle.button(("✓ Fertilizing with ash" if b.fertilize else "Fertilize with ash") +
+	var btn := UiStyle.button(("✓ Fertilizing with ash" if b.farming.fertilize else "Fertilize with ash") +
 			"\n1 ash per harvest → +%d grain per field (in storage: %d ash)" % [Config.ash_fertilize,
 			int(fortress.amount("asche"))], Color(0.75, 0.75, 0.72), 19, Vector2(0, 70))
 	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	btn.pressed.connect(func(): b.fertilize = not b.fertilize; Sfx.play("pickup"); _rebuild())
+	btn.pressed.connect(func(): b.farming.fertilize = not b.farming.fertilize; Sfx.play("pickup"); _rebuild())
 	_box.add_child(btn)
 
 

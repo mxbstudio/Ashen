@@ -44,12 +44,12 @@ func update_label() -> void:
 		t = "%s (%d %s)" % [me.display_name(), me.plots.size(), "field" if me.plots.size() == 1 else "fields"] \
 				+ t.substr(me.display_name().length())
 		var parts := []
-		if me._ripe_cells() > 0:
-			parts.append("ripe %d" % me._ripe_cells())
-		if me._growing_cells() > 0:
-			parts.append("growing %d" % me._growing_cells())
-		if me._bare_cells() > 0:
-			parts.append("empty %d" % me._bare_cells())
+		if me.farming._ripe_cells() > 0:
+			parts.append("ripe %d" % me.farming._ripe_cells())
+		if me.farming._growing_cells() > 0:
+			parts.append("growing %d" % me.farming._growing_cells())
+		if me.farming._bare_cells() > 0:
+			parts.append("empty %d" % me.farming._bare_cells())
 		t += "\n" + " · ".join(parts)
 	if me.is_stall() and me.built:
 		var a := []

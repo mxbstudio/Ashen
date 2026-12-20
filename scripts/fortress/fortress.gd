@@ -470,9 +470,9 @@ func advance(dt: float) -> void:
 		h.grow_garden(dt)                # Gemüse in den eigenen Gärten wächst
 	for b in buildings:
 		if b.is_field():
-			b.grow(dt)                   # Getreide wächst auch nachts
+			b.farming.grow(dt)                   # Getreide wächst auch nachts
 		if b.is_stall():
-			b.stall_tick(dt)             # Tiere geben rund um die Uhr
+			b.farming.stall_tick(dt)             # Tiere geben rund um die Uhr
 		if not b.workers.any(func(w): return is_instance_valid(w) and w.on_shift()):
 			continue
 		# Gebäude arbeiten nur, solange jemand Arbeitszeit hat (52. Chat: jeder nach seinem Tagesablauf, Nachtschicht),

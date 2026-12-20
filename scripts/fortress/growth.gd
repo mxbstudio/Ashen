@@ -3,7 +3,6 @@
 class_name Growth
 extends RefCounted
 
-
 var troops_arrived := 1            # Etappe 5: so viele Trupps sind schon da (1 = nur die Vorhut)
 var unlocked := {}                 # fünfzehnter Chat: Gebäudearten, die schon baubar sind (statt Ausbaustufe)
 var _unlock_init := false
