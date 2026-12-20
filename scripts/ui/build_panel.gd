@@ -464,7 +464,7 @@ func _make_helpers() -> void:
 		_plot_mat.albedo_color = Color(0.95, 0.8, 0.35, 0.35)
 		for s in Building.PLOT_ORDER.slice(0, 2):
 			var g := MeshInstance3D.new()
-			g.mesh = Building.wedge_mesh(s)
+			g.mesh = BuildingModel.wedge_mesh(s)
 			g.material_override = _plot_mat
 			g.position.y = 0.035
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
