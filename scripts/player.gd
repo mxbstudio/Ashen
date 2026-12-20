@@ -52,6 +52,7 @@ var _rune_cache := {}
 var _rune_dirty := true
 var _rush_t := 0.0                 # Sturmschritt: nach einem Kill kurz schneller
 var _stuck_t := 0.0                # Takt der Prüfung, ob er in einem Gebäude steckt
+var _push_t := 0.0                 # s, die er gegen etwas drückt, ohne voranzukommen (_check_pocket)
 
 
 ## Maximales Leben: Grundwert + Bonus-Karten + Rüstung + Runen.
@@ -500,39 +501,61 @@ func toggle_talisman(id: String) -> bool:
 
 
 ## 45. Chat: steckt er in einem Hindernis (Anbau fertig gebaut, alter Spielstand), auf den nächsten freien Fleck.
-## 20.12. (Max: klemmte nach dem Bauen zwischen zwei Gebäuden): der neue Fleck braucht 0,8 m Luft ringsum, sonst
-## landete er im schmalen Spalt zwischen zwei Häusern. Ist er ringsum eingeschlossen (alle 8 Richtungen nach
-## 1,2 m zu), sucht er ebenso einen offenen Fleck.
-func unstick() -> void:
-	var space := get_world_3d().direct_space_state
+## 20.12. (Max: klemmte nach dem Bauen zwischen zwei Gebäuden): der neue Fleck braucht 0,8 m Luft ringsum und liegt
+## außerhalb der Ecke, in der er feststeckt (pocket = Felder, die er von hier aus erreicht).
+func unstick(pocket := {}) -> void:
+	var q := _body_query(0.3)
 	var p := global_position + Vector3(0, 0.9, 0)
-	var q := PhysicsShapeQueryParameters3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = 0.3
-	cyl.height = 1.0
-	q.shape = cyl
-	q.collision_mask = collision_mask
-	q.exclude = [get_rid()]
 	q.transform = Transform3D(Basis(), p)
-	if space.intersect_shape(q, 1).is_empty() and not _boxed_in(space, p):
+	var space := get_world_3d().direct_space_state
+	if pocket.is_empty() and space.intersect_shape(q, 1).is_empty():
 		return
-	cyl.radius = 0.8
-	for r in range(2, 21):   # Ringe zu 0,5 m, je 16 Richtungen
+	(q.shape as CylinderShape3D).radius = 0.8
+	for r in range(2, 25):   # Ringe zu 0,5 m, je 16 Richtungen
 		for i in 16:
 			var a := TAU * i / 16.0
-			q.transform = Transform3D(Basis(), p + Vector3(sin(a), 0, cos(a)) * r * 0.5)
+			var o := Vector3(sin(a), 0, cos(a)) * r * 0.5
+			if pocket.has(Vector2i(roundi(o.x * 2.0), roundi(o.z * 2.0))):
+				continue
+			q.transform = Transform3D(Basis(), p + o)
 			if space.intersect_shape(q, 1).is_empty():
 				global_position = q.transform.origin - Vector3(0, 0.9, 0)
 				return
 
 
-func _boxed_in(space: PhysicsDirectSpaceState3D, p: Vector3) -> bool:
-	for i in 8:
-		var a := TAU * i / 8.0
-		var ray := PhysicsRayQueryParameters3D.create(p, p + Vector3(sin(a), 0, cos(a)) * 1.2, collision_mask, [get_rid()])
-		if space.intersect_ray(ray).is_empty():
-			return false
-	return true
+## Figur als Zylinder (0,1 … 1,7 m hoch, auch niedrige Zäune zählen).
+func _body_query(radius: float) -> PhysicsShapeQueryParameters3D:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = radius
+	cyl.height = 1.6
+	q.shape = cyl
+	q.collision_mask = collision_mask
+	return q
+
+
+## Drückt er eine Sekunde gegen etwas, ohne voranzukommen: Felder (0,5 m), die er von hier aus erreicht. Kommt er
+## damit nicht 6 m weit, ist er eingeschlossen -> unstick(Felder). Sonst steht er nur an einer Wand.
+func _check_pocket() -> void:
+	var q := _body_query(0.3)
+	var space := get_world_3d().direct_space_state
+	var base := global_position + Vector3(0, 0.9, 0)
+	var seen := {Vector2i.ZERO: true}
+	var todo: Array[Vector2i] = [Vector2i.ZERO]
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_front()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if seen.has(n):
+				continue
+			q.transform = Transform3D(Basis(), base + Vector3(n.x, 0, n.y) * 0.5)
+			if not space.intersect_shape(q, 1).is_empty():
+				continue
+			if n.length_squared() >= 144:   # 6 m weit gekommen: frei
+				return
+			seen[n] = true
+			todo.append(n)
+	unstick(seen)
 
 
 func _die() -> void:
@@ -621,12 +644,19 @@ func _physics_process(delta: float) -> void:
 			var k := maxf(_skid_t, 0.0) / Config.dash_skid
 			velocity = velocity * (1.0 - k) + _dash_dir * Config.dash_speed * 0.3 * k
 
+	var was := global_position
 	move_and_slide()
 	global_position.y = 0.0
 	_stuck_t -= delta
 	if _stuck_t <= 0.0:
 		_stuck_t = 0.5
 		unstick()
+	# drückt er gegen etwas, ohne voranzukommen (eingeschlossen, 20.12.)
+	var pushing := move.length() > 0.3 and _dash_time <= 0.0 and (global_position - was).length() < delta * 0.4
+	_push_t = _push_t + delta if pushing else 0.0
+	if _push_t > 1.0:
+		_push_t = 0.0
+		_check_pocket()
 	# Schritte (21. Chat)
 	var spd := Vector2(velocity.x, velocity.z).length()
 	if spd > 0.8 and _dash_time <= 0.0 and fig and fig.foot_down():   # 54. Chat: Klang beim Aufsetzen des Fußes
