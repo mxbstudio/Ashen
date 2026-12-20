@@ -54,6 +54,7 @@ var _rush_t := 0.0                 # Sturmschritt: nach einem Kill kurz schnelle
 var _stuck_t := 0.0                # Takt der Prüfung, ob er in einem Gebäude steckt
 var _push_t := 0.0                 # s, die er laufen will (_check_pocket)
 var _push_from := Vector3.ZERO
+var _push_n := 0                   # Sekunden in Folge ohne Vorankommen
 
 
 ## Maximales Leben: Grundwert + Bonus-Karten + Rüstung + Runen.
@@ -663,10 +664,16 @@ func _physics_process(delta: float) -> void:
 		_push_t += delta
 		if _push_t > 1.0:
 			_push_t = 0.0
-			if global_position.distance_to(_push_from) < 0.5:
+			_push_n = _push_n + 1 if global_position.distance_to(_push_from) < 0.5 else 0
+			if _push_n == 1:
 				_check_pocket()
+			elif _push_n >= 3 and respawn_point:   # Notausgang (Max, 20.12.): 3 s fest -> ans Lagerfeuer
+				_push_n = 0
+				global_position = respawn_point.global_position + Vector3(0, 0, 2.5)
+				get_tree().call_group("hud", "toast", "Stuck – back at the fire", 3.0)
 	else:
 		_push_t = 0.0
+		_push_n = 0
 	# Schritte (21. Chat)
 	var spd := Vector2(velocity.x, velocity.z).length()
 	if spd > 0.8 and _dash_time <= 0.0 and fig and fig.foot_down():   # 54. Chat: Klang beim Aufsetzen des Fußes
