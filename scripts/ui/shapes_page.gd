@@ -28,7 +28,7 @@ var _msg_ok := false
 func _ready() -> void:
 	add_to_group("touch_blockers")   # sonst nimmt die Handy-Steuerung die Finger weg
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)   # sonst Größe 0 und kein Finger kommt an
 	for i in 4:
 		var c := FormCard.make("ring", 1, Vector2.ZERO)
 		c.bare = true
