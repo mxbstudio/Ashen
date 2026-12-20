@@ -188,8 +188,8 @@ func _state_text(r: Node3D) -> String:
 		parts.append("grieving")
 	elif r.refuses():
 		parts.append("is afraid")
-	elif r.sleep_text() != "":
-		parts.append(r.sleep_text())
+	elif r.routine.sleep_text() != "":
+		parts.append(r.routine.sleep_text())
 	elif r.on_break:
 		parts.append("Break")
 	else:

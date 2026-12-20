@@ -158,7 +158,7 @@ static func claimed_by_other(node: Node3D, who: Node3D) -> bool:
 	var c = node.get_meta("claim") if node.has_meta("claim") else null
 	if c == null or not is_instance_valid(c) or c == who or not c.is_alive():
 		return false
-	return c._node == node or (typeof(c._own_target) == TYPE_OBJECT and c._own_target == node)
+	return c._node == node or (typeof(c.routine._own_target) == TYPE_OBJECT and c.routine._own_target == node)
 
 
 ## Eine helle Zone, in der es gerade etwas von dieser Art zu holen gibt ("" = keine).

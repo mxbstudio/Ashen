@@ -79,7 +79,7 @@ func _porter_step() -> void:
 		have.append(best)
 		if best.cargo == 0 and best.state in [ResidentScript.State.HOME, ResidentScript.State.LIFE] and fort.phase() != "night":
 			if best.state == ResidentScript.State.LIFE:
-				best._end_life()
+				best.routine._end_life()
 			best.start_follow()   # 19.12. (Max): kommt sofort
 
 

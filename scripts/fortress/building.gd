@@ -1934,7 +1934,7 @@ func _build_seats() -> void:
 func take_seat(r: Node3D) -> int:
 	for i in seats.size():
 		var o: Variant = _seated.get(i)
-		if o == null or not is_instance_valid(o) or o == r or o.get("_seat_b") != self:
+		if o == null or not is_instance_valid(o) or o == r or o.routine._seat_b != self:
 			_seated[i] = r
 			return i
 	return -1

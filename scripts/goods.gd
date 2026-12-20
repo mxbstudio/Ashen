@@ -51,7 +51,7 @@ const DEFS := {
 const EAT_ORDER := ["pilze", "fisch", "obst", "eier", "milch", "gemuese", "fleisch", "brei", "brot", "bier"]
 
 ## 28. Chat (Wunsch Max, Verschlanken): alle Speisen sättigen gleich. Abwechslung gibt einen kleinen
-## Energie-Bonus (resident._eat, Config.diet_energy). Bier sättigt wenig, hebt aber die Stimmung.
+## Energie-Bonus (resident.routine._eat, Config.diet_energy). Bier sättigt wenig, hebt aber die Stimmung.
 const FOOD_EFFECT := {"bier": [0.5, 0.0]}
 
 

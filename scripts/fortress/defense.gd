@@ -307,7 +307,7 @@ func update_defense() -> void:
 				continue
 			spare -= 1
 			if r.state == 9:
-				r._end_life()
+				r.routine._end_life()
 			r.fight.defend(gate_node(), gposts[gtaken])
 			r.wgear_take()   # 15. Chat: Wachen nehmen, was an Ausrüstung übrig ist
 			gtaken += 1
@@ -321,7 +321,7 @@ func update_defense() -> void:
 			return
 		if r.state in [0, 9] and r.hp >= r.max_hp() * 0.4 and not r.is_child():
 			if r.state == 9:
-				r._end_life()
+				r.routine._end_life()
 			var p: Array = posts[taken]
 			r.fight.defend(p[0], p[1])
 			taken += 1

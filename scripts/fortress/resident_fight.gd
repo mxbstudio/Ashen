@@ -161,7 +161,7 @@ func _call_help(enemy: Node3D) -> void:
 
 func start_help(enemy: Node3D) -> void:
 	if me.state == Resident.State.LIFE:
-		me._end_life()
+		me.routine._end_life()
 	if me.state == Resident.State.BUILD:
 		me._stop_build()
 	me.drop_carry()

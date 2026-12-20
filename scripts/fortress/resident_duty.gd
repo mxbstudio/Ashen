@@ -35,7 +35,7 @@ func thought_text() -> String:
 			return "Not everyone can be saved. I can try."
 	if me.on_break:
 		return "A breath, then back to it."
-	if me._overtime:
+	if me.routine._overtime:
 		return "One more hour. The village needs it."
 	if me.job != null or me.has_zone_job():
 		return "Work keeps the dark at bay."
@@ -59,7 +59,7 @@ func start_plea(why: String) -> void:
 
 func end_plea() -> void:
 	if me._act == "plea" and me.state == Resident.State.LIFE:
-		me._after_act()
+		me.routine._after_act()
 
 
 ## Geht zum Held und wartet dort, bis er antwortet (die Karte öffnet sich, sobald er vor ihm steht).
@@ -93,7 +93,7 @@ func _jobless() -> bool:
 
 ## Trägt er gerade etwas für das Dorf? Dann bringt er es erst weg (auch wenn die Arbeit oder die Nacht beginnt).
 func _duty_busy() -> bool:
-	return me._act.begins_with("duty") and (me._own > 0 or _duty_made > 0)
+	return me._act.begins_with("duty") and (me.routine._own > 0 or _duty_made > 0)
 
 
 func _duty_wood_step(delta: float) -> void:
@@ -101,8 +101,8 @@ func _duty_wood_step(delta: float) -> void:
 		_duty_deliver(delta)
 		return
 	var forest := me.get_tree().get_first_node_in_group("forest")
-	if forest == null or typeof(me._own_target) != TYPE_INT or not forest.has_wood(me._own_target):
-		me._start_act("duty_wood")   # Baum leer: nächster (oder mit dem, was er hat, zum Lager)
+	if forest == null or typeof(me.routine._own_target) != TYPE_INT or not forest.has_wood(me.routine._own_target):
+		me.routine._start_act("duty_wood")   # Baum leer: nächster (oder mit dem, was er hat, zum Lager)
 		return
 	if not me._follow_path(delta, me._speed()):
 		return
@@ -111,9 +111,9 @@ func _duty_wood_step(delta: float) -> void:
 	if me._act_t >= Config.worker_gather_seconds / (me.efficiency() * me.skill_factor("holz")):
 		me._act_t = 0.0
 		me.train("holz", Config.worker_gather_seconds)
-		if forest.take_one(me._own_target):
-			me._own += 1
-		if me._own >= Config.duty_load:
+		if forest.take_one(me.routine._own_target):
+			me.routine._own += 1
+		if me.routine._own >= Config.duty_load:
 			_duty_to_stock()
 
 
@@ -125,11 +125,11 @@ func _duty_cook_step(delta: float, f: Node3D) -> void:
 	if not me._follow_path(delta, me._speed()):
 		return
 	if _duty_phase == 0:
-		me._own = int(minf(Config.duty_load, f.amount("getreide")))
-		if me._own < 1:
-			me._after_act()
+		me.routine._own = int(minf(Config.duty_load, f.amount("getreide")))
+		if me.routine._own < 1:
+			me.routine._after_act()
 			return
-		f.add_good("getreide", -me._own)
+		f.add_good("getreide", -me.routine._own)
 		_duty_phase = 1
 		var k: Node3D = null
 		for b in f.buildings:
@@ -144,9 +144,9 @@ func _duty_cook_step(delta: float, f: Node3D) -> void:
 	if me._act_t >= Config.kitchen_seconds / (me.efficiency() * me.skill_factor("handwerk")):
 		me._act_t = 0.0
 		me.train("handwerk", Config.kitchen_seconds)
-		me._own -= 1
+		me.routine._own -= 1
 		_duty_made += 1
-		if me._own <= 0:
+		if me.routine._own <= 0:
 			_duty_to_stock()
 
 
@@ -161,23 +161,23 @@ func _duty_deliver(delta: float) -> void:
 		return
 	var f := me._fort()
 	var what: String = {"duty_wood": "wood for the fire", "duty_cook": "porridge", "duty_food": "food for the stores"}[me._act]
-	var n := _duty_made if me._act == "duty_cook" else me._own
+	var n := _duty_made if me._act == "duty_cook" else me.routine._own
 	_duty_drop()
 	me._number("+%d %s" % [n, what], Color(1, 0.75, 0.45) if me._act == "duty_wood" else Color(0.5, 1, 0.85))
 	me.mood = maxf(me.mood - Config.duty_mood, 0.0)
 	me.accomplish(Config.pride_free)
-	me._after_act()
+	me.routine._after_act()
 
 
 ## Was er für das Dorf trägt, kommt ins Lager (Holz, Gesammeltes, gekochter Brei und ungekochtes Getreide).
 func _duty_drop() -> void:
 	var f := me._fort()
 	match me._act:
-		"duty_wood": f.add_good("holz", me._own)
-		"duty_food": f.add_good("pilze", me._own)
+		"duty_wood": f.add_good("holz", me.routine._own)
+		"duty_food": f.add_good("pilze", me.routine._own)
 		"duty_cook":
 			f.add_good("brei", _duty_made)
-			f.add_good("getreide", me._own)
-	me._own = 0
+			f.add_good("getreide", me.routine._own)
+	me.routine._own = 0
 	_duty_made = 0
 	_duty_phase = 0
