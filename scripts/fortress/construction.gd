@@ -15,7 +15,7 @@ func _init(host: Fortress) -> void:
 
 ## Darf dieser Bewohner gerade bauen bzw. Baumaterial tragen? Nur Freie (nicht: Zonen-Arbeiter draußen).
 func _site_hand(r: Node3D) -> bool:
-	return r.can_carry() and not r.is_child() and r.is_free() and not r.has_zone_job()
+	return r.haul.can_carry() and not r.is_child() and r.is_free() and not r.has_zone_job()
 
 
 ## Verbessern möglich? Die Reserve (5 Holz) bleibt immer fürs Feuer.
@@ -412,7 +412,7 @@ func cancel_site(b: Node3D) -> void:
 func _drop_building(b: Node3D) -> void:
 	fort.buildings.erase(b)
 	for r in fort.residents:
-		r.leave_site(b)
+		r.haul.leave_site(b)
 	if fort.paths:
 		fort.paths.hex_dirty = true
 	_used_dirty = true
@@ -453,12 +453,12 @@ func _builder_step() -> void:
 	for b in fort.buildings:
 		if b.built or not b.has_site_work():
 			continue
-		b.builders = b.builders.filter(func(w): return is_instance_valid(w) and w.building_site() == b)
+		b.builders = b.builders.filter(func(w): return is_instance_valid(w) and w.haul.building_site() == b)
 		while b.builders.size() < Config.builders_per_site:
 			var best: Node3D = null
 			var best_d := INF
 			for r in fort.residents:
-				if not _site_hand(r) or r.building_site() != null or r.is_carrying():
+				if not _site_hand(r) or r.haul.building_site() != null or r.haul.is_carrying():
 					continue
 				var d: float = r.global_position.distance_squared_to(b.global_position)
 				if d < best_d:
@@ -466,7 +466,7 @@ func _builder_step() -> void:
 					best = r
 			if best == null:
 				return
-			best.start_build(b)
+			best.haul.start_build(b)
 			b.builders.append(best)
 			b.update_label()
 
@@ -477,7 +477,7 @@ func site_work(b: Node3D, amount: float) -> void:
 	if not b.add_work(amount):
 		return
 	for r in fort.residents:
-		r.leave_site(b)
+		r.haul.leave_site(b)
 	if b.kind == "gatework":
 		fort.defense._finish_gatework(b)
 		return

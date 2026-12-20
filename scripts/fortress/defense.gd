@@ -309,7 +309,7 @@ func update_defense() -> void:
 			if r.state == 9:
 				r.routine._end_life()
 			r.fight.defend(gate_node(), gposts[gtaken])
-			r.wgear_take()   # 15. Chat: Wachen nehmen, was an Ausrüstung übrig ist
+			r.body.wgear_take()   # 15. Chat: Wachen nehmen, was an Ausrüstung übrig ist
 			gtaken += 1
 	var posts := nest_posts()
 	var taken := 0

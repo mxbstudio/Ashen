@@ -224,7 +224,7 @@ func _person_detail(r: Node3D) -> Control:
 	lines.append(" · ".join(more))
 	var gear := []
 	if not r.wgear.is_empty():
-		gear.append("carries: " + r.wgear_text())
+		gear.append("carries: " + r.body.wgear_text())
 	if r.has_dagger:
 		gear.append("Stone Dagger")
 	elif r.dagger_wood + r.dagger_stone > 0:

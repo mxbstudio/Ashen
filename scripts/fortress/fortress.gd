@@ -571,11 +571,11 @@ func kill_resident(reason: String, victim: Node3D = null) -> void:
 func remove_resident(victim: Node3D, reason: String, death := false, keep_bond := false) -> void:
 	if not residents.has(victim):
 		return
-	victim.drop_carry(death)   # Reservierungen freigeben; was er trug, landet im Lager (stirbt er, ist es weg)
+	victim.haul.drop_carry(death)   # Reservierungen freigeben; was er trug, landet im Lager (stirbt er, ist es weg)
 	if death:
-		victim.wgear_drop()        # 15. Chat: Ausrüstung bleibt zum Teil liegen
+		victim.body.wgear_drop()        # 15. Chat: Ausrüstung bleibt zum Teil liegen
 	else:
-		victim.wgear_return()
+		victim.body.wgear_return()
 	if death:
 		for r in residents:
 			if r == victim:

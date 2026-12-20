@@ -1985,7 +1985,7 @@ func advance(dt: float) -> Dictionary:
 	var out := _advance(dt)
 	if out.get("made", 0) > 0 or out.get("bows", 0) > 0:
 		for w in workers:   # 24. Chat: etwas hergestellt – wer mitgearbeitet hat, ist ein klein wenig stolz
-			if is_instance_valid(w) and not w.on_break and not w.is_carrying() and w.on_shift():
+			if is_instance_valid(w) and not w.on_break and not w.haul.is_carrying() and w.on_shift():
 				w.accomplish(Config.pride_work, true)
 	return out
 
@@ -2003,7 +2003,7 @@ func _advance(dt: float) -> Dictionary:
 		var w: Node3D = workers[i]
 		if is_outwork(kind) and not (is_instance_valid(w) and w.fight.is_on_watch()):
 			continue   # 22. Chat: draußen zählt nur, wer wirklich draußen am Bach steht
-		if is_instance_valid(w) and not w.is_carrying() and not w.on_break and w.on_shift():   # wer trägt, Pause oder frei hat, arbeitet nicht
+		if is_instance_valid(w) and not w.haul.is_carrying() and not w.on_break and w.on_shift():   # wer trägt, Pause oder frei hat, arbeitet nicht
 			# 56. Chat: die ersten (Platz 1–2) machen die Hauptarbeit, die übrigen ihre Helfer-Rolle (wirkt über helper()).
 			# Fehlt einer der Ersten (Pause, Nachtschicht …), rückt der Nächste in die Hauptarbeit nach.
 			var r := _role(i) if mains >= _mains() else []

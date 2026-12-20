@@ -191,7 +191,7 @@ func _collect() -> Dictionary:
 			e["cell_t"] = b.cell_t.duplicate()
 	# Was Träger gerade in Händen halten, kommt beim Speichern ins Lager (Aufträge werden nicht gespeichert)
 	for r in fortress.residents:
-		var c: Dictionary = r.carried()
+		var c: Dictionary = r.haul.carried()
 		if not c.is_empty():
 			d["fort"]["stock"][c["good"]] = d["fort"]["stock"].get(c["good"], 0.0) + c["n"]
 	return d

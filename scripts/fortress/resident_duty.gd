@@ -3,6 +3,9 @@
 class_name ResidentDuty
 extends RefCounted
 
+var _duty_phase := 0                # Freizeit-Pflicht (19.12.): 0 = holen/sammeln, 1 = kochen, 2 = zum Lagerplatz
+var _duty_made := 0                 # … so viel Brei schon gekocht
+
 var me: Resident
 
 
@@ -10,8 +13,6 @@ func _init(host: Resident) -> void:
 	me = host
 
 
-var _duty_phase := 0                # Freizeit-Pflicht (19.12.): 0 = holen/sammeln, 1 = kochen, 2 = zum Lagerplatz
-var _duty_made := 0                 # … so viel Brei schon gekocht
 # --- Freizeit-Pflicht (19.12.): Holz fürs Feuer, Brei kochen, Essen für das Lager sammeln (fortress.labor.duty_for) ----
 
 ## 19.12.: Was er gerade denkt (Bewohner-Menü). In der Freizeit der Grund seiner Wahl, sonst nach seiner Lage.
@@ -88,7 +89,7 @@ func keeper_bond(mood_d: float, loyal_d: float) -> void:
 
 ## Ohne feste Arbeit (kein Gebäude, keine eingeteilte Zone, kein Träger)?
 func _jobless() -> bool:
-	return me.job == null and (me.zone_id == "" or me.auto_job) and not me.porter
+	return me.job == null and (me.zone_id == "" or me.auto_job) and not me.haul.porter
 
 
 ## Trägt er gerade etwas für das Dorf? Dann bringt er es erst weg (auch wenn die Arbeit oder die Nacht beginnt).

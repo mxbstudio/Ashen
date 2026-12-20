@@ -215,7 +215,7 @@ func _suspicion(r: Node3D, stage: int) -> Array:
 
 ## Kann r gerade zum Held gehen (erwachsen, im Dorf, frei oder bei der Arbeit, nicht beim Essen/Schlafen/Tragen)?
 func _can_ask(r: Node3D, hp: Vector3) -> bool:
-	return not r.is_child() and r.is_alive() and not r.porter and not r.is_exposed() and r.state in [0, 9] \
+	return not r.is_child() and r.is_alive() and not r.haul.porter and not r.is_exposed() and r.state in [0, 9] \
 			and not r._act in ["eat", "sleep"] and not r.duty._duty_busy() and not r.on_break \
 			and r.global_position.distance_to(hp) < Config.plea_range
 

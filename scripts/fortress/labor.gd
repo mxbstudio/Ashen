@@ -253,7 +253,7 @@ func current_request() -> Dictionary:
 ## voraus (Bilanz aus dem Dorfgedächtnis). Müde (Energie < Config.duty_min_energy) und Kinder nie; höchstens
 ## Config.duty_helpers der Bewohner je Pflicht. Nachts nur Holz, und nur im Hain.
 func duty_for(r: Node3D) -> Array:
-	if r.is_child() or r.energy < Config.duty_min_energy or r.porter or r.wits <= 1:
+	if r.is_child() or r.energy < Config.duty_min_energy or r.haul.porter or r.wits <= 1:
 		return []
 	var cap := maxi(2, int(fort.residents.size() * Config.duty_helpers))
 	var w: int = r.wits

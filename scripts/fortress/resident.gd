@@ -28,7 +28,6 @@ var job: Node3D = null             # Gebäude, in dem er arbeitet (oder null)
 var sleep_q := -1.0                # Schlafqualität der letzten Nacht (0–1,15; −1 = noch nicht geschlafen), elfter Chat
 var mourns := ""                   # um wen er trauert (Grabbesuch auf dem Friedhof)
 var wgear := {}                    # 15. Chat: getragene Ausrüstung (Wachhelm, Schild, Lederwams) für Patrouille/Wache
-var _wgear_meshes := {}
 var sleep_place := ""              # wo er zuletzt geschlafen hat ("Haus", "am Feuer")
 var zone_id := ""                  # Zonen-Arbeit: in welcher Zone ("" = keine)
 var zone_kind := ""                # "wood" (Holzfäller), "food" (Sammler) oder "stone" (Steinbrecher)
@@ -61,8 +60,6 @@ var courtship := 0.0                # gemeinsame Zeit am Feuer mit einem möglic
 var pocket_ore := 0                # 22. Chat: Eisenerz aus den Grauen Klippen (wird mit der Ladung abgegeben)
 var activity := ""                  # was er gerade tut (für das Menü)
 var _name_label: Label3D
-var _cart: Node3D                   # Karren seines Gebäudes (nur beim Tragen sichtbar, 15.12.)
-var _cart_load_mesh: MeshInstance3D
 var state := State.HOME
 
 var _path: Array[Vector3] = []
@@ -85,13 +82,11 @@ var _flash := 0.0
 var _rng := RandomNumberGenerator.new()
 var _work_face := 0.0               # 50. Chat: Blickrichtung am Arbeitsplatz (building.work_place)
 var fig: Figur                       # 42. Chat: Bauer mit Skelett (Quaternius-Kleidung), beim ersten Bild gebaut
-var _last_pos := Vector3.ZERO
 var _hp_bar: Node3D
 var _load_mesh: MeshInstance3D
 var _load_mat := StandardMaterial3D.new()
 var _load_bm := false
 var _bow_mesh: MeshInstance3D
-var _site: Node3D = null            # Baustelle, an der er gerade baut (Etappe 4)
 var _ghost_t := 0.0                 # s, in denen er Häuser nicht umgeht (war festgehangen)
 var _prog_t := 0.0
 var _prog_pos := Vector3.ZERO
@@ -99,6 +94,8 @@ var _carry := {}                    # Träger-Auftrag (Etappe 3): {from, to, goo
 var duty := ResidentDuty.new(self)
 var fight := ResidentFight.new(self)
 var routine := ResidentRoutine.new(self)
+var haul := ResidentHaul.new(self)
+var body := ResidentBody.new(self)
 
 
 func _ready() -> void:
@@ -126,7 +123,7 @@ func _ready() -> void:
 	_bow_mesh.rotation.z = 0.35
 	_bow_mesh.visible = false
 	add_child(_bow_mesh)
-	_build_wgear_meshes()
+	body._build_wgear_meshes()
 	_hp_bar = Node3D.new()
 	_hp_bar.set_script(HpBar)
 	add_child(_hp_bar)
@@ -158,7 +155,7 @@ func _ready() -> void:
 	_name_label.position.y = 2.5
 	_name_label.visible = false
 	add_child(_name_label)
-	_build_cart()
+	body._build_cart()
 	_pick_home_target()
 
 
@@ -183,7 +180,7 @@ func setup_identity(d: Dictionary) -> void:
 	for g in d.get("wgear", []):
 		if GearData.WATCH.has(str(g)):
 			wgear[str(g)] = true
-	_show_wgear()
+	body._show_wgear()
 	sleep_place = str(d.get("sleep_place", ""))
 	pocket_arrows = int(d.get("pocket_arrows", 0))
 	var dg: Array = d.get("dagger", [false, 0, 0])
@@ -352,51 +349,8 @@ func _walk() -> float:
 
 func carry_cap() -> int:
 	var f := _fort()
-	return roundi(Config.worker_carry * (f.crafting.carry_load(job if _has_cart() else null) / float(Config.carrier_load) if f else 1.0)) \
+	return roundi(Config.worker_carry * (f.crafting.carry_load(job if body._has_cart() else null) / float(Config.carrier_load) if f else 1.0)) \
 			+ (2 if has_trait("kraeftig") else 0)
-
-
-## Hat sein Gebäude einen Karren? (Wunsch Max, 15.12.)
-func _has_cart() -> bool:
-	return job != null and is_instance_valid(job) and job.get("cart") == true
-
-
-## Einfacher Handkarren vor dem Bewohner (Kasten, zwei Räder, Ladung).
-func _build_cart() -> void:
-	_cart = Node3D.new()
-	_cart.position = Vector3(0, 0, 1.0)
-	add_child(_cart)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.4, 0.28, 0.16)
-	var box := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.9, 0.35, 1.1)
-	box.mesh = bm
-	box.material_override = wood
-	box.position.y = 0.45
-	_cart.add_child(box)
-	for side in [-1, 1]:
-		var w := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.28
-		cm.bottom_radius = 0.28
-		cm.height = 0.08
-		cm.radial_segments = 10
-		w.mesh = cm
-		w.material_override = wood
-		w.rotation.z = PI / 2.0
-		w.position = Vector3(side * 0.5, 0.28, 0)
-		_cart.add_child(w)
-	_cart_load_mesh = MeshInstance3D.new()
-	var lm := BoxMesh.new()
-	lm.size = Vector3(0.75, 0.3, 0.95)
-	_cart_load_mesh.mesh = lm
-	var lmat := StandardMaterial3D.new()
-	lmat.albedo_color = Color(0.55, 0.45, 0.3)
-	_cart_load_mesh.material_override = lmat
-	_cart_load_mesh.position.y = 0.75
-	_cart.add_child(_cart_load_mesh)
-	_cart.visible = false
 
 
 ## Weigert er sich gerade hinauszugehen? (Ängstlich bei schlechter Stimmung)
@@ -416,7 +370,7 @@ func has_zone_job() -> bool:
 
 ## Frei = von Max in kein Gebäude eingeteilt (selbstständige Helfer zählen als frei).
 func is_free() -> bool:
-	return job == null and not porter and (not has_zone_job() or auto_job) and not is_child()
+	return job == null and not haul.porter and (not has_zone_job() or auto_job) and not is_child()
 
 
 ## Tut er gerade etwas Anstrengendes? (Wunsch Max, 1.12.: Energie sinkt nur dann.)
@@ -657,9 +611,9 @@ func _flee_from(enemy: Node3D) -> void:
 	if state == State.LIFE:
 		routine._end_life()
 	if state == State.BUILD:
-		_stop_build()
+		haul._stop_build()
 	var outside := is_exposed()
-	drop_carry()
+	haul.drop_carry()
 	if on_break:
 		_end_break(false)
 	_stand_up()
@@ -687,13 +641,13 @@ func _process(delta: float) -> void:
 		fight._leave_watch()   # anderswohin gerufen (Hilfe, Verteidigung …): erst herunter
 	_flash -= delta
 	_scared_t -= delta
-	_fig_step(delta)
+	body._fig_step(delta)
 	var loaded: bool = cargo > 0 or (state == State.CARRY and _carry.get("got", 0) > 0)
-	var driving := _has_cart() and (state == State.CARRY or (state == State.BACK and cargo > 0))
+	var driving := body._has_cart() and (state == State.CARRY or (state == State.BACK and cargo > 0))
 	_load_mesh.visible = loaded and not driving
-	if _cart.visible != driving:
-		_cart.visible = driving
-	_cart_load_mesh.visible = driving and loaded
+	if body._cart.visible != driving:
+		body._cart.visible = driving
+	body._cart_load_mesh.visible = driving and loaded
 	if not _load_bm and _load_mesh.visible:
 		_swap_load_mesh()
 	_bow_mesh.visible = has_bow
@@ -743,9 +697,9 @@ func _process(delta: float) -> void:
 		State.LIFE:
 			routine._life_step(delta)
 		State.CARRY:
-			_carry_step(delta)
+			haul._carry_step(delta)
 		State.BUILD:
-			_build_step(delta)
+			haul._build_step(delta)
 		State.HELP:
 			fight._help_step(delta)
 		State.WATCH:
@@ -753,7 +707,7 @@ func _process(delta: float) -> void:
 		State.HEAL:
 			fight._heal_step(delta)
 		State.FOLLOW:
-			_follow_step(delta)
+			haul._follow_step(delta)
 
 
 ## Drinnen: heilen, ums Feuer bummeln bzw. am Gebäude arbeiten; mit Zonen-Arbeit wieder losgehen.
@@ -763,8 +717,8 @@ func _home(delta: float) -> void:
 		hp = minf(hp + rate * delta, max_hp())
 		_update_hp_bar()
 	_wait -= delta
-	if porter and _ph() != "night" and cargo == 0 and _scared_t <= 0.0 and satiety >= Config.hungry_below:
-		start_follow()
+	if haul.porter and _ph() != "night" and cargo == 0 and _scared_t <= 0.0 and satiety >= Config.hungry_below:
+		haul.start_follow()
 		return
 	if _wait <= 0.0 and _wants_arrow_trip() and not is_exposed():
 		_path_to(_fort().stockpile.drop_spot(_rng))
@@ -794,7 +748,7 @@ func _home(delta: float) -> void:
 	if to.length() > 0.2:
 		_step_towards(_target, 1.6, delta)
 	else:
-		if _at_work_place():
+		if body._at_work_place():
 			rotation.y = lerp_angle(rotation.y, _work_face, minf(delta * 6.0, 1.0))
 		if _wait <= 0.0:
 			_pick_home_target()
@@ -938,9 +892,9 @@ func _arrive_home() -> void:
 		var fort := get_tree().get_first_node_in_group("fortress")
 		if fort:
 			var load := {cargo_kind: cargo}
-			for k in cargo_more:
-				load[k] = load.get(k, 0) + cargo_more[k]
-			cargo_more = {}
+			for k in haul.cargo_more:
+				load[k] = load.get(k, 0) + haul.cargo_more[k]
+			haul.cargo_more = {}
 			var gave: Dictionary = fort.deposit(load)
 			var n: int = gave[cargo_kind]
 			if n > 0:
@@ -1378,65 +1332,6 @@ func on_shift() -> bool:
 	return f == null or _ph() == "work"
 
 
-# --- Träger des Helden (18.12., Max) ----------------------------------------------------------------------------------
-## fortress.transport._porter_step macht freie Bewohner zu Trägern (Knopf „Porters“) – sie kommen sofort und laufen hinter dem
-## Helden her. 19.12. (Max): Ist seine Trage voll, nimmt der Erste den ganzen Schwung (Holz, Essen, Stein) und bringt ihn
-## zum Lagerplatz (_go_home), dann kommt er wieder; die anderen warten, bis die Trage wieder voll ist.
-var porter := false
-var cargo_more := {}                # Träger: was er außer cargo_kind noch trägt
-var _follow_t := 0.0
-
-
-func start_follow() -> void:
-	_stand_up()
-	state = State.FOLLOW
-	activity = "follows the hero as a porter"
-	_follow_t = 0.0
-	_path.clear()
-
-
-## Abbestellt: was er trägt, bringt er noch ins Lager.
-func release_porter() -> void:
-	porter = false
-	if state == State.FOLLOW:
-		_go_home()
-
-
-func _follow_step(delta: float) -> void:
-	var p := get_tree().get_first_node_in_group("player") as Node3D
-	if p == null or not p.is_alive():
-		_go_home()
-		return
-	var to := Vector3(p.global_position.x - global_position.x, 0, p.global_position.z - global_position.z)
-	_follow_t -= delta
-	if _follow_t <= 0.0:
-		_follow_t = 0.5
-		var kinds: Array = p.porter_load()
-		if not kinds.is_empty() and to.length() < 3.0:
-			cargo = 0
-			cargo_more = {}
-			for k in kinds:
-				var n: int = p.hand_over(k)
-				if n > cargo:
-					if cargo > 0:
-						cargo_more[cargo_kind] = cargo
-					cargo = n
-					cargo_kind = k
-				else:
-					cargo_more[k] = n
-			_number("takes the load (%d)" % (cargo + cargo_more.values().reduce(func(a, b): return a + b, 0)), Color(0.85, 0.95, 0.7))
-			_go_home()
-			activity = "brings the hero's load to storage"
-			return
-		if to.length() > 2.6:
-			var back := to.normalized()
-			_path_to(p.global_position - back * 1.8 + back.cross(Vector3.UP) * _rng.randf_range(-1.2, 1.2))
-		else:
-			_path.clear()
-	if not _path.is_empty():
-		_follow_path(delta, _speed() * 1.2)
-
-
 ## Weg zu einem Ziel – durch das Tor, wenn die Mauer dazwischen liegt.
 func _path_to(target: Vector3) -> void:
 	_path.clear()
@@ -1472,351 +1367,4 @@ func _stand_up() -> void:
 		rotation.x = 0.0
 		position.y = 0.0
 	rotation.z = 0.0
-
-
-# --- Träger (Etappe 3 der Mauer) ------------------------------------------------------
-
-## Trägt er gerade (Auftrag läuft)?
-func is_carrying() -> bool:
-	return state == State.CARRY
-
-
-## Hat er einen Auftrag angenommen (auch wenn er gerade unterbrochen wurde)?
-func has_carry_job() -> bool:
-	return not _carry.is_empty()
-
-
-## Kann er jetzt einen Trageauftrag übernehmen? (drinnen, gesund genug, Arbeitszeit, nicht schon beschäftigt)
-func can_carry() -> bool:
-	return state == State.HOME and _carry.is_empty() and not is_child() and not _fleeing and not porter \
-			and satiety >= Config.hungry_below + 8.0 \
-			and hp >= max_hp() * 0.6 and not is_exposed() and on_shift() and cargo == 0
-
-
-## Was er gerade in Händen trägt ({} = nichts) – für Lager-Anzeige und Speicherstand.
-func carried() -> Dictionary:
-	if _carry.is_empty() or _carry.get("got", 0) <= 0:
-		return {}
-	return {"good": _carry["good"], "n": _carry["got"]}
-
-
-## Auftrag annehmen: zur Abholstelle laufen.
-func start_carry(q: Dictionary) -> void:
-	_carry = q.duplicate()
-	_carry["phase"] = 0
-	_carry["got"] = 0
-	var src = q["from"]
-	if src.has_method("output_free"):
-		src.reserved[q["good"]] = src.reserved.get(q["good"], 0.0) + q["n"]
-	var dst = q["to"]
-	if "incoming" in dst:
-		dst.incoming[q["good"]] = dst.incoming.get(q["good"], 0.0) + q["n"]
-	state = State.CARRY
-	_stand_up()
-	activity = "fetching %d %s" % [q["n"], Goods.name_of(q["good"])]
-	_route(_spot_of(src))
-
-
-## Weg zu einem Ziel – liegt es auf der anderen Seite der Mauer (Pfeilhaufen draußen), geht es durchs Tor.
-func _route(to: Vector3) -> void:
-	_path.clear()
-	var outside := to.z < -12.3
-	if is_exposed() and not outside:
-		_path.append(GATE_OUT)
-		_path.append(GATE_IN)
-	elif not is_exposed() and outside:
-		_path.append(GATE_IN)
-		_path.append(GATE_OUT)
-	_path.append(to)
-
-
-func _spot_of(n: Node3D) -> Vector3:
-	if n.has_method("drop_spot"):
-		return n.drop_spot(_rng)
-	if n.has_method("work_spot"):
-		return n.work_spot() + Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6))
-	return n.global_position
-
-
-func _carry_step(delta: float) -> void:
-	var src = _carry.get("from")
-	var dst = _carry.get("to")
-	if not is_instance_valid(src) or not is_instance_valid(dst):
-		drop_carry()
-		_after_carry()
-		return
-	train("tragen", delta)
-	var spd := Config.carrier_speed * _walk() * (Config.trait_fast if has_trait("flink") else 1.0)
-	if not _follow_path(delta, spd * (1.0 + Config.carry_skill_speed * skill_level("tragen"))):
-		return
-	var g: String = _carry["good"]
-	var fort := _fort()
-	if _carry["phase"] == 0:
-		# abholen
-		var got := 0
-		if src.has_method("output_free"):
-			src.reserved[g] = maxf(src.reserved.get(g, 0.0) - _carry["n"], 0.0)
-			got = int(minf(_carry["n"], src.output.get(g, 0.0)))
-			src.output[g] = src.output.get(g, 0.0) - got
-			src.update_label()
-		elif fort:
-			got = int(minf(_carry["n"], fort.amount(g)))
-			if g == "holz":
-				got = mini(got, fort.spendable("wood"))   # 37. Chat (Max): die Reserve fürs Feuer bleibt liegen
-			fort.add_good(g, -got)
-		if got <= 0:
-			drop_carry()
-			_after_carry()
-			return
-		_carry["got"] = got
-		_load_mat.albedo_color = Goods.color_of(g)
-		_carry["phase"] = 1
-		activity = "bringing %d %s" % [got, Goods.name_of(g)]
-		_route(_spot_of(dst))
-		return
-	# abliefern
-	var n: int = _carry["got"]
-	if dst.has_method("input_wanted"):
-		dst.incoming[g] = maxf(dst.incoming.get(g, 0.0) - _carry["n"], 0.0)
-		dst.input[g] = dst.input.get(g, 0.0) + n
-		dst.update_label()
-	elif fort:
-		fort.add_good(g, n)
-	_number("+%d %s" % [n, Goods.name_of(g)], Goods.color_of(g).lightened(0.3))
-	_carry = {}
-	_after_carry()
-
-
-## Auftrag abbrechen: Reservierungen freigeben; was er schon trägt, kommt ins Lager (lost = es ist verloren).
-func drop_carry(lost := false) -> void:
-	if _carry.is_empty():
-		return
-	var src = _carry.get("from")
-	var dst = _carry.get("to")
-	var g: String = _carry["good"]
-	if _carry["phase"] == 0 and is_instance_valid(src) and src.has_method("output_free"):
-		src.reserved[g] = maxf(src.reserved.get(g, 0.0) - _carry["n"], 0.0)
-	if is_instance_valid(dst) and "incoming" in dst:
-		dst.incoming[g] = maxf(dst.incoming.get(g, 0.0) - _carry["n"], 0.0)
-	if _carry.get("got", 0) > 0 and not lost:
-		var fort := _fort()
-		if fort:
-			fort.add_good(g, _carry["got"])
-	_carry = {}
-
-
-func _after_carry() -> void:
-	if state == State.CARRY:
-		state = State.HOME
-	activity = ""
-	_wait = 0.5
-	_pick_home_target()
-
-
-# --- Bauen (Etappe 4 der Mauer) ---------------------------------------------------------
-
-## An dieser Baustelle bauen (von der Festung zugeteilt, wenn das Material da ist).
-func start_build(site: Node3D) -> void:
-	_site = site
-	state = State.BUILD
-	_stand_up()
-	activity = "building: %s" % site.display_name()
-	_path.clear()
-	var h: Vector2 = site.footprint()
-	# eine Stelle am Rand der Baustelle, zur Kamera hin (50. Chat: man sieht ihn hämmern)
-	var side := Vector3(1, 0, 1).normalized().rotated(Vector3.UP, _rng.randf_range(-0.9, 0.9))
-	var r := absf(side.x) * h.x / 2.0 + absf(side.z) * h.y / 2.0 + 0.45
-	_path.append(site.global_position + side * r)
-
-
-## Baustelle, an der er gerade baut (oder null).
-func building_site() -> Node3D:
-	return _site if state == State.BUILD and is_instance_valid(_site) else null
-
-
-## Baustelle ist fertig oder wurde aufgegeben: aufhören.
-func leave_site(site: Node3D) -> void:
-	if _site == site:
-		_stop_build()
-
-
-func _stop_build() -> void:
-	if is_instance_valid(_site):
-		_site.builders.erase(self)
-		_site.update_label()
-	_site = null
-	rotation.z = 0.0
-	if state == State.BUILD:
-		state = State.HOME
-		activity = ""
-		_wait = 0.5
-		_pick_home_target()
-
-
-func _build_step(delta: float) -> void:
-	var f := _fort()
-	if not is_instance_valid(_site) or _site.built or f == null or not on_shift() \
-			or Zones.recalled(get_tree()) or satiety < Config.hungry_below or not _site.has_site_work():
-		_stop_build()   # (kein Material für weitere Arbeit da: er hilft lieber tragen)
-		return
-	if not _follow_path(delta, _speed()):
-		return
-	var to := _site.global_position - global_position
-	rotation.y = atan2(to.x, to.z)
-	_gather_t += delta
-	f.construction.site_work(_site, delta * efficiency() * skill_factor("bauen") * f.crafting.tool_speed())
-	train("bauen", delta)
-
-
-## ---------------------------------------------------------------- Ausrüstung für Wachen (15. Chat)
-## Nimmt aus dem Lager, was ihm noch fehlt und dort liegt.
-func wgear_take() -> void:
-	var f := _fort()
-	if f == null or is_child():
-		return
-	var took := []
-	for g in GearData.WATCH:
-		if not wgear.has(g) and f.amount(g) >= 1.0:
-			f.add_good(g, -1.0)
-			wgear[g] = true
-			took.append(GearData.WATCH[g]["name"])
-			if g != "schild":
-				hp += Config.watch_helm_hp if g == "wachhelm" else Config.watch_vest_hp   # mehr Leben gleich voll dazu
-	if not took.is_empty():
-		_number("puts on: " + ", ".join(took), Color(0.75, 0.85, 1.0))
-		_show_wgear()
-
-
-## Alles zurück ins Lager (keine Patrouille/Wache mehr).
-func wgear_return() -> void:
-	if wgear.is_empty():
-		return
-	var f := _fort()
-	for g in wgear:
-		if f:
-			f.add_good(g, 1.0)
-	wgear.clear()
-	hp = minf(hp, max_hp())
-	_show_wgear()
-
-
-## Gestorben: jedes Teil bleibt mit Config.watch_drop_chance liegen (Max: 60 %), sonst ist es kaputt.
-func wgear_drop() -> void:
-	var f := _fort()
-	var i := 0
-	for g in wgear:
-		if f and _rng.randf() < Config.watch_drop_chance:
-			f.crafting.add_gear_drop(global_position + Vector3(0.6 * i - 0.6, 0, 0.4), g)
-		i += 1
-	wgear.clear()
-
-
-func wgear_text() -> String:
-	var n := []
-	for g in GearData.WATCH:
-		if wgear.has(g):
-			n.append(GearData.WATCH[g]["name"])
-	return ", ".join(n)
-
-
-const TOOL_SOUND := {"axt": "chop", "hacke": "pick"}
-
-
-## Figur beim ersten Bild bauen (erst dann steht der Name fest: Frau oder Mann), dann Tempo an die Animation geben.
-func _fig_step(delta: float) -> void:
-	if fig == null:
-		fig = Figur.make(self, "Female_Peasant" if ResidentData.is_woman(res_name) else "Male_Peasant")
-		for mi: MeshInstance3D in fig.root.find_children("*", "MeshInstance3D", true, false):
-			mi.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
-		for g in [["wachhelm", "Head", Vector3(0, 0.12, 0)], ["schild", "lowerarm_l", Vector3(0, 0.12, 0)],
-				["lederwams", "spine_02", Vector3(0, 0.05, 0)]]:
-			var m: Node3D = _wgear_meshes[g[0]]
-			remove_child(m)
-			m.transform = Transform3D(Basis(), g[2])
-			fig.attach(g[1], m)
-		_last_pos = global_position
-	fig.skin_mat.albedo_color = Color(1, 0.6, 0.55) if _flash > 0.0 else Figur.SKIN
-	var w := _work_anim()
-	visible = not (w[0] != "" and state == State.HOME and job.inside_work(self))   # 52. Chat: arbeitet drinnen
-	fig.work(w[0], w[1])
-	fig.update(global_position.distance_to(_last_pos) / maxf(delta, 0.001))
-	_last_pos = global_position
-	# 20.12. (Max: Holzhacken klang nicht im Takt): Klang genau dann, wenn Axt/Hacke auftrifft
-	if w[0] == "TreeChopping" and w[1] in TOOL_SOUND and fig.tool_hit() and visible:
-		Sfx.play_at(TOOL_SOUND[w[1]], global_position, 0.0, 0.12)
-
-
-## 50. Chat (Max: Arbeiter sieht man am Gebäude arbeiten): welche Arbeits-Animation gerade läuft [Animation, Werkzeug].
-func _work_anim() -> Array:
-	if on_break or _fleeing:
-		return ["", ""]
-	match state:
-		State.LIFE:
-			if routine._seat_b and _path.is_empty():
-				return ["Sitting_Idle", ""]   # 52. Chat: Gäste sitzen am Tisch im Wirtshaus
-		State.HOME:
-			if _at_work_place() and on_shift() and job.built and not job.resting:
-				return job.work_anim(self)   # 56. Chat: Helfer mit eigener Bewegung
-		State.WORK:
-			if _gather_t > 0.0:
-				return {"wood": ["TreeChopping", "axt"], "stone": ["TreeChopping", "hacke"]}.get(wk(), ["Farm_Harvest", ""])
-		State.BUILD:
-			if _gather_t > 0.0 and _path.is_empty():
-				return ["Fixing_Kneeling", "hammer"]
-	return ["", ""]
-
-
-## Steht er an seinem Arbeitsplatz am Gebäude?
-func _at_work_place() -> bool:
-	return job != null and is_instance_valid(job) and BuildingDefs.WORK_ANIM.has(job.kind) \
-			and not BuildingDefs.is_outside_kind(job.kind) and Vector2(_target.x - global_position.x, _target.z - global_position.z).length() < 0.3
-
-
-func _build_wgear_meshes() -> void:
-	var helm := MeshInstance3D.new()
-	var hs := SphereMesh.new()
-	hs.radius = 0.2
-	hs.height = 0.2
-	hs.is_hemisphere = true
-	helm.mesh = hs
-	var hm := StandardMaterial3D.new()
-	hm.albedo_color = Color(0.6, 0.62, 0.66)
-	hm.metallic = 0.6
-	helm.material_override = hm
-	helm.position.y = 1.4
-	add_child(helm)
-	_wgear_meshes["wachhelm"] = helm
-	var sh := MeshInstance3D.new()
-	var sc := CylinderMesh.new()
-	sc.top_radius = 0.26
-	sc.bottom_radius = 0.26
-	sc.height = 0.05
-	sc.radial_segments = 10
-	sh.mesh = sc
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(0.6, 0.45, 0.28)
-	sh.material_override = sm
-	sh.position = Vector3(-0.33, 0.85, 0.05)
-	sh.rotation.z = PI / 2.0
-	add_child(sh)
-	_wgear_meshes["schild"] = sh
-	var vest := MeshInstance3D.new()
-	var vc := CylinderMesh.new()
-	vc.top_radius = 0.3
-	vc.bottom_radius = 0.31
-	vc.height = 0.45
-	vc.radial_segments = 8
-	vest.mesh = vc
-	var vm := StandardMaterial3D.new()
-	vm.albedo_color = Color(0.45, 0.3, 0.2)
-	vest.material_override = vm
-	vest.position.y = 0.85
-	add_child(vest)
-	_wgear_meshes["lederwams"] = vest
-	_show_wgear()
-
-
-func _show_wgear() -> void:
-	for g in _wgear_meshes:
-		_wgear_meshes[g].visible = wgear.has(g)
 

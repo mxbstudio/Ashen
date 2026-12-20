@@ -31,8 +31,8 @@ func room_for(id: String) -> float:
 ## Einmal pro Sekunde: Was muss getragen werden? Die wichtigsten Aufträge zuerst (wer trägt: _find_carrier).
 func _transport_step() -> void:
 	for r in fort.residents:
-		if r.has_carry_job() and not r.is_carrying():
-			r.drop_carry()            # Auftrag wurde unterbrochen (z. B. Belagerung): Reservierungen freigeben
+		if r.haul.has_carry_job() and not r.haul.is_carrying():
+			r.haul.drop_carry()            # Auftrag wurde unterbrochen (z. B. Belagerung): Reservierungen freigeben
 	_porter_step()
 	# 18.12.: auch nachts – dann trägt nur, wer Arbeitszeit hat (Nachtarbeit, Nachtschicht; siehe can_carry)
 	if not fort.residents.any(func(r): return r.on_shift()):
@@ -42,7 +42,7 @@ func _transport_step() -> void:
 		var carrier := _find_carrier(q)
 		if carrier == null:
 			continue
-		carrier.start_carry(q)
+		carrier.haul.start_carry(q)
 	if fort.phase() == "work":
 		fort.construction._builder_step()
 
@@ -53,34 +53,34 @@ var porters_wanted := 0            # Knopf „Porters“ (ui/gather_button.gd), 
 
 ## Wie viele Träger folgen gerade (oder bringen gerade etwas weg)?
 func porters_on() -> int:
-	return fort.residents.filter(func(r): return r.porter).size()
+	return fort.residents.filter(func(r): return r.haul.porter).size()
 
 
 ## Einmal pro Sekunde: so viele freie Bewohner zu Trägern machen, wie gewünscht (die dem Helden nächsten zuerst).
 func _porter_step() -> void:
-	var have := fort.residents.filter(func(r): return r.porter)
+	var have := fort.residents.filter(func(r): return r.haul.porter)
 	for r in have:
 		if r.job != null or r.is_child():
-			r.release_porter()   # hat Arbeit bekommen
-	have = fort.residents.filter(func(r): return r.porter)
+			r.haul.release_porter()   # hat Arbeit bekommen
+	have = fort.residents.filter(func(r): return r.haul.porter)
 	while have.size() > porters_wanted:
-		have.pop_back().release_porter()
+		have.pop_back().haul.release_porter()
 	var p := fort.get_tree().get_first_node_in_group("player") as Node3D
 	while have.size() < porters_wanted and p != null:
 		var best: Node3D = null
 		for r in fort.residents:
-			if r.is_free() and r.can_carry() and not r.has_zone_job() \
+			if r.is_free() and r.haul.can_carry() and not r.has_zone_job() \
 					and (best == null or r.global_position.distance_squared_to(p.global_position)
 						< best.global_position.distance_squared_to(p.global_position)):
 				best = r
 		if best == null:
 			return
-		best.porter = true
+		best.haul.porter = true
 		have.append(best)
 		if best.cargo == 0 and best.state in [ResidentScript.State.HOME, ResidentScript.State.LIFE] and fort.phase() != "night":
 			if best.state == ResidentScript.State.LIFE:
 				best.routine._end_life()
-			best.start_follow()   # 19.12. (Max): kommt sofort
+			best.haul.start_follow()   # 19.12. (Max): kommt sofort
 
 
 ## Alle offenen Transportaufträge, wichtigste zuerst.
@@ -286,7 +286,7 @@ func _find_carrier(q: Dictionary) -> Node3D:
 	if q.get("near", false):
 		# Nachbarn (Wunsch Max): der Arbeiter des Abnehmers holt es sich selbst, sonst bringt es einer des Lieferanten
 		for w in q["to"].workers + q["from"].workers:
-			if is_instance_valid(w) and w.can_carry():
+			if is_instance_valid(w) and w.haul.can_carry():
 				return w
 		return null
 	var b = q["from"]
@@ -304,7 +304,7 @@ func _find_carrier(q: Dictionary) -> Node3D:
 	var best: Node3D = null
 	var best_d := INF
 	for r in fort.residents:
-		if not r.can_carry() or not r.is_free() or r.has_zone_job():
+		if not r.haul.can_carry() or not r.is_free() or r.has_zone_job():
 			continue
 		var d: float = r.global_position.distance_squared_to(src)
 		if d < best_d:
@@ -318,7 +318,7 @@ func _nearest_carrier(list: Array, src: Vector3) -> Node3D:
 	var best: Node3D = null
 	var best_d := INF
 	for w in list:
-		if is_instance_valid(w) and fort.residents.has(w) and w.can_carry():
+		if is_instance_valid(w) and fort.residents.has(w) and w.haul.can_carry():
 			var d: float = w.global_position.distance_squared_to(src)
 			if d < best_d:
 				best_d = d
@@ -330,7 +330,7 @@ func _nearest_carrier(list: Array, src: Vector3) -> Node3D:
 ## hat (15.12., Max: jedes Gebäude bringt seine Waren selbst ins Lager, keine fremden Helfer mehr).
 func _resting_carrier(b: Node3D) -> Node3D:
 	for w in b.workers + b.last_workers:
-		if is_instance_valid(w) and fort.residents.has(w) and w.can_carry():
+		if is_instance_valid(w) and fort.residents.has(w) and w.haul.can_carry():
 			return w
 	return null
 
@@ -343,7 +343,7 @@ func goods_outside_stock() -> Dictionary:
 			if b.output[g] >= 1.0:
 				d[g] = d.get(g, 0.0) + b.output[g]
 	for r in fort.residents:
-		var c: Dictionary = r.carried()
+		var c: Dictionary = r.haul.carried()
 		if not c.is_empty():
 			d[c["good"]] = d.get(c["good"], 0.0) + c["n"]
 	return d

@@ -117,7 +117,7 @@ func _rebuild() -> void:
 				22, Color(0.8, 0.9, 1.0, 0.8)))
 	var carriers := 0
 	for r in fortress.residents:
-		if r.is_carrying():
+		if r.haul.is_carrying():
 			carriers += 1
 	_box.add_child(UiStyle.label("Carriers on the way: %d" % carriers, 22, Color(0.8, 0.9, 1.0, 0.8)))
 	_box.add_child(UiStyle.label("What spoils fast is eaten first – grain last. Meat, milk, fish and fruit spoil slowly. "

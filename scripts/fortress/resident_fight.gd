@@ -5,6 +5,11 @@ extends RefCounted
 
 const BuildingDefs := preload("res://scripts/fortress/building.gd")   # 22. Chat: is_outwork/is_outside_kind
 
+var _help_target: Node3D = null     # Gegner, gegen den er einem anderen Bewohner hilft
+var _help_t := 0.0
+var _hit_cd := 0.0
+var _shoot_cd := 0.0
+
 var me: Resident
 
 
@@ -12,10 +17,6 @@ func _init(host: Resident) -> void:
 	me = host
 
 
-var _help_target: Node3D = null     # Gegner, gegen den er einem anderen Bewohner hilft
-var _help_t := 0.0
-var _hit_cd := 0.0
-var _shoot_cd := 0.0
 # --- Bogen ------------------------------------------------------------------------
 
 ## Mit Bogen: auf den nächsten Gegner in Reichweite schießen.
@@ -41,6 +42,7 @@ func _defend(delta: float) -> void:
 			Config.resident_bow_damage * (2.0 if me.has_trait("schuetze") else 1.0) * me.combat_factor())   # 1 Pfeil (sonst Stein)
 	me.train("kampf", Config.combat_xp_per_shot)
 	Sfx.play_at("shoot", me.global_position, -10.0)
+
 
 # --- Belagerung: vom Wachturm aus verteidigen (v0.3) --------------------------------
 
@@ -72,7 +74,7 @@ func is_guard() -> bool:
 func stop_defend() -> void:
 	if me.state != Resident.State.DEFEND:
 		return
-	me.wgear_return()   # 15. Chat: Wache vorbei – Ausrüstung zurück ins Lager
+	me.body.wgear_return()   # 15. Chat: Wache vorbei – Ausrüstung zurück ins Lager
 	if on_post and is_instance_valid(_post_tower):
 		me.global_position = _post_tower.work_spot()   # wieder herunter
 	on_post = false
@@ -163,8 +165,8 @@ func start_help(enemy: Node3D) -> void:
 	if me.state == Resident.State.LIFE:
 		me.routine._end_life()
 	if me.state == Resident.State.BUILD:
-		me._stop_build()
-	me.drop_carry()
+		me.haul._stop_build()
+	me.haul.drop_carry()
 	if me.on_break:
 		me._end_break(false)
 	me._stand_up()

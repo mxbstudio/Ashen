@@ -3,13 +3,6 @@
 class_name ResidentRoutine
 extends RefCounted
 
-var me: Resident
-
-
-func _init(host: Resident) -> void:
-	me = host
-
-
 var _no_dagger := 0.0
 var _own := 0                       # für sich selbst getragene Einheiten (Holz fürs Haus / Nahrung für den Vorrat)
 var _own_target: Variant = null      # Baum-Index (int) bzw. Pilzstelle (Node3D)
@@ -17,6 +10,14 @@ var _no_forage := 0.0
 var _was_child := false
 var _eat_tavern := 0               # Stufe des Wirtshauses, in dem er gerade isst (0 = am Lager)
 var _eat_mood := 0.0               # 56. Chat: Schankwirt – so viel Stimmung zusätzlich beim Essen
+
+var me: Resident
+
+
+func _init(host: Resident) -> void:
+	me = host
+
+
 # --- Nachtarbeit (18.12., Max) ---------------------------------------------------------------------------------------
 ## Hat sein Gebäude „Night work“ an und hat er zum Feierabend noch Config.overtime_min_energy, arbeitet er weiter
 ## (_ph() bleibt "work"), bis die Energie unter Config.energy_break_at fällt – dann geht er schlafen (keine Pause).
@@ -102,12 +103,12 @@ func _life_decide() -> void:
 				me.state = Resident.State.LIFE
 				_start_act(d[0])
 				me.thought = d[2]
-	elif me.state == Resident.State.FOLLOW and (phase == "night" or me.satiety < Config.hungry_below or not me.porter):
+	elif me.state == Resident.State.FOLLOW and (phase == "night" or me.satiety < Config.hungry_below or not me.haul.porter):
 		me._go_home()   # Träger: Nachtruhe, Hunger oder abbestellt – mit der Ladung zum Lager
 	elif me.state == Resident.State.CARRY and me.satiety < Config.hungry_below:
 		# Hunger geht vor: die Ladung kommt ins Lager, dann essen (vorher konnte ein Träger verhungern)
-		me.drop_carry()
-		me._after_carry()
+		me.haul.drop_carry()
+		me.haul._after_carry()
 		_start_life()
 	elif me.state in [Resident.State.OUT, Resident.State.WORK] and not me._fleeing:
 		# Feierabend (oder großer Hunger): mit der Ladung heim
@@ -567,6 +568,8 @@ func _after_act() -> void:
 ## 52. Chat (Max): Im Wirtshaus setzt er sich an einen freien Platz am Tisch (sonst isst er im Stehen).
 var _seat_b: Node3D = null
 var _seat_face := 0.0
+
+
 func _take_seat(place: Dictionary) -> void:
 	_seat_b = place.get("seat")
 	_seat_face = place.get("face", 0.0)
