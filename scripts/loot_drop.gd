@@ -16,6 +16,7 @@ var col := Color.WHITE
 var title := ""
 var kind := "rune"                 # "rune", "talisman" oder "mask"
 var info := ""                     # Text über dem Fund (Maske: Segen und Last)
+var art: Texture2D                 # 20.12.: Bild der Maske (MaskArt)
 var _grant: Callable
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
@@ -26,8 +27,10 @@ var _beam: ShaderMaterial
 var _player: Node3D
 
 
-static func drop(parent: Node, from: Vector3, c: Color, what: String, k: String, grant: Callable, text := "") -> LootDrop:
+static func drop(parent: Node, from: Vector3, c: Color, what: String, k: String, grant: Callable, text := "",
+		pic: Texture2D = null) -> LootDrop:
 	var d := LootDrop.new()
+	d.art = pic
 	d.col = c
 	d.title = what
 	d.kind = k
@@ -42,8 +45,9 @@ static func drop(parent: Node, from: Vector3, c: Color, what: String, k: String,
 
 
 ## Liegt schon am Boden (ohne Flug aus dem Boss) und wartet auf den Helden.
-static func place(parent: Node, at: Vector3, c: Color, what: String, k: String, text: String, grant: Callable) -> void:
-	var d := drop(parent, at, c, what, k, grant, text)
+static func place(parent: Node, at: Vector3, c: Color, what: String, k: String, text: String, grant: Callable,
+		pic: Texture2D = null) -> void:
+	var d := drop(parent, at, c, what, k, grant, text, pic)
 	d._to = at
 	d._t = ARC - 0.001
 
@@ -53,30 +57,19 @@ func _ready() -> void:
 	_item = Node3D.new()
 	add_child(_item)
 	var m := StandardMaterial3D.new()
-	m.albedo_color = {"rune": Color(0.09, 0.08, 0.08), "talisman": Color(0.35, 0.25, 0.12), "mask": Color(0.62, 0.58, 0.5)}[kind]
+	m.albedo_color = {"rune": Color(0.09, 0.08, 0.08), "talisman": Color(0.35, 0.25, 0.12)}.get(kind, Color.BLACK)
 	m.metallic = 0.8 if kind == "talisman" else 0.0
 	m.roughness = 0.55
 	m.emission_enabled = true
 	m.emission = col * 0.6
 	var g := MeshInstance3D.new()
-	if kind == "mask":   # Totenmaske: flache, bleiche Gesichtsschale mit zwei dunklen Augenhöhlen
-		var face := SphereMesh.new()
-		face.radius = 0.2
-		face.height = 0.5
-		g.mesh = face
-		g.scale = Vector3(1, 1, 0.35)
-		var em := StandardMaterial3D.new()
-		em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		em.albedo_color = Color(0.02, 0.015, 0.01)
-		for sx in [-1.0, 1.0]:
-			var eye := MeshInstance3D.new()
-			var es := SphereMesh.new()
-			es.radius = 0.045
-			es.height = 0.06
-			eye.mesh = es
-			eye.material_override = em
-			eye.position = Vector3(0.075 * sx, 0.06, 0.06)
-			_item.add_child(eye)
+	if kind == "mask":   # Totenmaske (20.12.): ihr Bild aus dem Lauf, stets dem Blick zugewandt
+		var sp := Sprite3D.new()
+		sp.texture = art
+		sp.pixel_size = 0.8 / art.get_height()
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sp.position.y = 0.15
+		_item.add_child(sp)
 	elif kind == "talisman":   # Talisman: Ring mit Stein in der Mitte
 		var t := TorusMesh.new()
 		t.inner_radius = 0.17
@@ -110,8 +103,9 @@ func _ready() -> void:
 		bar.rotation.z = 0.9
 		bar.scale = Vector3(1, 0.6, 1)
 		_item.add_child(bar)
-	g.material_override = m
-	_item.add_child(g)
+	if g.mesh:
+		g.material_override = m
+		_item.add_child(g)
 	var bm := ImpactFx.beam(col, 9.0, 0.2)   # Lichtsäule (leuchtet erst nach der Landung)
 	_beam = bm.material_override
 	add_child(bm)

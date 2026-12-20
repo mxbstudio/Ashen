@@ -7,8 +7,11 @@ Maske speichert jetzt Herkunft, Lage, Glut, Flüche, Töter (`stats.last_foe`). 
 0,055 × Nächte) × (1 + `mask_per_glut` 0,1 × Glut), Last-Stärke `bp` 0,5–1,5 nach Messwert (`Run._scaled`, Zahlen im Text
 wachsen mit, `_scale_text`; alte Masken 1,0). Vermächtnis: Rache +`mask_vengeance` 30 % gegen die Gegnerart des Töters
 (`combat.hit`), Fluchbrecher (Sieg-Masken: Flüche des Ahnen wirken halb). Stimme `Run.whisper` beim Aufheben und in der
-Schicksalsnacht (gefallen: Nacht danach; Sieg: Boss-Nächte, `siege._night_step`). Offen: Build 2 Masken-Bild aus Schichten
-(Max liefert 6 Midjourney-Grundmasken), Build 3 Geist des Ahnen.
+Schicksalsnacht (gefallen: Nacht danach; Sieg: Boss-Nächte, `siege._night_step`). Build 2: Masken-Bild `MaskArt.texture(m)` (scripts/mask_art.gd): Grundmaske je Herkunft
+(assets/ui/masken/, aus Max' Raster docs/konzept/ki/masken_raster.png; alte Masken fest nach id), darüber Risse (Sieg
+Gold, Niederlage dunkel + ausgebrochenes Stück), Kerben je Nacht, Segen-/Last-Zeichen, Old Wound je Gegnerart,
+Glutadern, Fluch- und Lage-Spuren. Zu sehen in der Gruft (Bild neben dem Knopf), vor dem Tor (Sprite3D) und im Gesicht
+des Erzfeinds (hängt an seinen Augen). Offen: Build 3 Geist des Ahnen.
 
 **Feinschliff (20.12., Max):** Asche fällt beim Dash nicht mehr kurz schneller (Flocken-Kasten richtet sich nach
 `camera_width`, nicht nach dem Dash-Zoom-Kick). Dash-Klang startet 0,06 s in die Datei (`Sfx.play(…, from)`), knallt sofort.

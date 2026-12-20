@@ -105,6 +105,14 @@ func spawn_nemesis() -> void:
 		e.hp_scale = Config.nemesis_hp
 		e.set_meta("nemesis", true)
 		add_child(e)
+		if e._eye_nodes.size() == 2:   # 20.12.: er trägt die Maske im Gesicht (folgt den Augen, im Dunkeln mit ihnen sichtbar)
+			var face := Sprite3D.new()
+			face.texture = MaskArt.texture(m.merged({"held": false}, true))
+			face.pixel_size = 0.32 / face.texture.get_height()
+			face.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			face.position = (e._eye_nodes[1].position - e._eye_nodes[0].position) * 0.5
+			face.render_priority = -1
+			e._eye_nodes[0].add_child(face)
 		e.global_position = p
 		e.power *= Config.nemesis_power
 		e.xp *= 10

@@ -461,10 +461,20 @@ func _crypt(crypt: Array) -> void:
 				if held else Run.mask_text(m)],
 				Color(0.55, 0.95, 0.55) if on else (Color(0.55, 0.5, 0.5) if held else Color(0.8, 0.8, 0.8)), 19, Vector2(0, 96))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = held
 		if not held:
 			b.pressed.connect(func(): _mask_id = 0.0 if on else float(m["id"]); _run_screen())
-		_box.add_child(b)
+		var row := HBoxContainer.new()   # 20.12.: das Bild der Maske daneben (MaskArt)
+		var pic := TextureRect.new()
+		pic.texture = MaskArt.texture(m)
+		pic.custom_minimum_size = Vector2(84, 120)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(pic)
+		row.add_child(b)
+		_box.add_child(row)
 
 
 ## Legacy (17.12.): Erbe ansehen und mit Erbe-Asche Herkünfte und Lagen freischalten (vorher in „New Run“).

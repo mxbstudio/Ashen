@@ -183,7 +183,7 @@ static func place_mask(fortress: Node) -> void:
 	at.y = 0.0
 	await fortress.get_tree().process_frame   # beim Start baut die Szene noch ihre Kinder auf
 	LootDrop.place(fortress.get_parent(), at, Color(0.85, 0.8, 0.7), "%s's Death Mask" % mask_title(offered), "mask",
-			mask_text(offered), func() -> String: return wear(fortress))
+			mask_text(offered), func() -> String: return wear(fortress), MaskArt.texture(offered))
 
 
 static func wear(fortress: Node) -> String:
