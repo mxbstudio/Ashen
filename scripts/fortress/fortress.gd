@@ -11,11 +11,9 @@ signal fire_out
 signal resident_died(reason: String)
 signal message(text: String)
 
-const ResidentScript := preload("res://scripts/fortress/resident.gd")
 const StockpileScript := preload("res://scripts/fortress/stockpile.gd")
 const TraderScript := preload("res://scripts/fortress/trader.gd")
 const RelicsScript := preload("res://scripts/fortress/relics.gd")
-const BuildingScript := preload("res://scripts/fortress/building.gd")
 const WorldScript := preload("res://scripts/world.gd")
 const PathsScript := preload("res://scripts/fortress/paths.gd")
 const LedgerScript := preload("res://scripts/fortress/ledger.gd")
@@ -128,7 +126,7 @@ func _ready() -> void:
 ## Neuer Bewohner. identity = gespeicherte/vorgegebene Daten, sonst wird gewürfelt.
 func _add_resident(pos: Vector3, identity := {}) -> Node3D:
 	var r := Node3D.new()
-	r.set_script(ResidentScript)
+	r.set_script(Resident)
 	add_child(r)
 	r.position = pos
 	if identity.is_empty():
@@ -365,7 +363,7 @@ func cost_missing(c: Dictionary, sites := false) -> Dictionary:
 ## „Missing: 4 Planks, 2 Stone“ ("" = alles da)
 func missing_text(c: Dictionary, sites := false) -> String:
 	var m := cost_missing(c, sites)
-	return "" if m.is_empty() else "Missing: " + BuildingScript.cost_text(m)
+	return "" if m.is_empty() else "Missing: " + BuildingData.cost_text(m)
 
 
 var _chatter_t := 10.0
@@ -379,7 +377,7 @@ func _chatter_step(dt: float) -> void:
 	_chatter_t = randf_range(9.0, 18.0)
 	if phase() == "night":
 		return
-	var cands := residents.filter(func(r): return is_instance_valid(r) and r.state == ResidentScript.State.LIFE \
+	var cands := residents.filter(func(r): return is_instance_valid(r) and r.state == Resident.State.LIFE \
 			and not String(r.activity).contains("sleeping"))
 	if cands.is_empty():
 		return

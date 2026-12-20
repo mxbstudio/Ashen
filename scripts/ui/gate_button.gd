@@ -50,7 +50,7 @@ func _process(_delta: float) -> void:
 			if why != "":
 				text = why
 			else:
-				text = "Reinforce gate: %s – %s (%s)" % [g.level_name(to), Defense.GATE_GAIN[to], fortress.BuildingScript.cost_text(Defense.GATE_COSTS[to])] \
+				text = "Reinforce gate: %s – %s (%s)" % [g.level_name(to), Defense.GATE_GAIN[to], BuildingData.cost_text(Defense.GATE_COSTS[to])] \
 						+ UiStyle.key_hint("T")
 			if disabled != (why != ""):
 				disabled = why != ""

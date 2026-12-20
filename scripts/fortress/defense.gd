@@ -5,7 +5,6 @@ extends RefCounted
 
 const ArrowScript := preload("res://scripts/arrow.gd")
 const ArrowPileScript := preload("res://scripts/fortress/arrow_pile.gd")
-const BuildingScript := preload("res://scripts/fortress/building.gd")
 
 var fort: Fortress   # die Festung
 
@@ -173,7 +172,7 @@ func gate_upgrade_blocker() -> String:
 		return "The gate reinforcement is already underway"
 	var need: String = GATE_NEEDS[l + 1]
 	if not fort._has_built(need):
-		return "%s needs: %s" % [gate_node().level_name(l + 1), BuildingScript.NAMES[need]]
+		return "%s needs: %s" % [gate_node().level_name(l + 1), BuildingData.NAMES[need]]
 	return fort.missing_text(GATE_COSTS[l + 1], true)
 
 
@@ -183,7 +182,7 @@ func start_gate_upgrade() -> void:
 		return
 	fort.construction.add_site("gatework", GATEWORK_POS)
 	fort.message.emit("Gate reinforcement: %s – materials: %s" % [gate_node().level_name(gate_level() + 1),
-			BuildingScript.cost_text(GATE_COSTS[gate_level() + 1])])
+			BuildingData.cost_text(GATE_COSTS[gate_level() + 1])])
 
 
 func _finish_gatework(b: Node3D) -> void:

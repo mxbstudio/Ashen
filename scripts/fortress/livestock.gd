@@ -3,7 +3,6 @@
 class_name Livestock
 extends RefCounted
 
-const BuildingScript := preload("res://scripts/fortress/building.gd")
 
 var away: Array = []               # Bewohner, die Tiere suchen: [Identität, Erfolgschance, Stallart]
 var herd := {}                     # Etappe 7: alle Tiere des Dorfs, Art -> Anzahl (in Ställen oder grasen frei im Hain)
@@ -115,7 +114,7 @@ func butcher_pick(stall := "") -> String:
 	var best := ""
 	var most := 0
 	for sp in ["schwein", "schaf", "ochse", "kuh"]:
-		if stall != "" and BuildingScript.STALL_OF[sp] != stall:
+		if stall != "" and BuildingData.STALL_OF[sp] != stall:
 			continue
 		var n: int = herd.get(sp, 0)
 		var extra: int

@@ -3,7 +3,6 @@
 class_name Growth
 extends RefCounted
 
-const BuildingScript := preload("res://scripts/fortress/building.gd")
 
 var troops_arrived := 1            # Etappe 5: so viele Trupps sind schon da (1 = nur die Vorhut)
 var unlocked := {}                 # fünfzehnter Chat: Gebäudearten, die schon baubar sind (statt Ausbaustufe)
@@ -85,7 +84,7 @@ func kind_needs(kind: String) -> Array:
 			if fort._has_built(k):
 				ok = true
 				break
-		var t := " or ".join(group.map(func(k): return BuildingScript.NAMES.get(k, k)))
+		var t := " or ".join(group.map(func(k): return BuildingData.NAMES.get(k, k)))
 		if not ok and not out.has(t):   # Freischaltung und Baukosten nennen oft dasselbe Gebäude
 			out.append(t)
 	return out
@@ -95,10 +94,10 @@ func kind_needs(kind: String) -> Array:
 ## Stein → Steinbruch, Stoff → Schafstall …). Holz nicht: das braucht jedes Gebäude, es kommt mit der Vorhut.
 static func _cost_needs(kind: String) -> Array:
 	var out := []
-	for g in BuildingScript.kind_cost(kind):
+	for g in BuildingData.kind_cost(kind):
 		if g == "holz":
 			continue
-		var makers: Array = (BUILD_KINDS + BuildingScript.STALLS + ["smithy"]).filter(func(k): return k != kind and BuildingScript.kind_outputs(k).has(g))
+		var makers: Array = (BUILD_KINDS + BuildingData.STALLS + ["smithy"]).filter(func(k): return k != kind and BuildingData.kind_outputs(k).has(g))
 		if not makers.is_empty():
 			out.append(makers)
 	return out
@@ -125,7 +124,7 @@ func _unlock_step() -> void:
 		if has_one or kind_needs(kind).is_empty():
 			unlocked[kind] = true
 			if not UNLOCKS.get(kind, []).is_empty():
-				fresh.append(BuildingScript.NAMES.get(kind, kind) + Construction.CONVERT_HINT.get(kind, ""))
+				fresh.append(BuildingData.NAMES.get(kind, kind) + Construction.CONVERT_HINT.get(kind, ""))
 	for id in Goods.DEFS:
 		if not fort.seen_goods.has(id) and fort.amount(id) >= 1.0:
 			fort.seen_goods[id] = true

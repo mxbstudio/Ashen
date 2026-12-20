@@ -186,7 +186,7 @@ func refresh(dt: float) -> void:
 	if outside:
 		# 23. Chat: draußen – nur die Gebäude vor der Mauer sperren
 		for b in fort.buildings:
-			if fort.BuildingScript.is_outside_kind(b.kind):
+			if BuildingData.is_outwork(b.kind):
 				_mark(cov, b.rect(), 0.3)
 		for a in fort.construction._solid:
 			_mark_centers(sol, a)   # 30. Chat: Türme – die Wegsuche geht außen herum

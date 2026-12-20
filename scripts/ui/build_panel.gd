@@ -7,7 +7,6 @@
 ## Freie Bewohner holen das Material vom Lagerplatz und bauen.
 extends Control
 
-const Building := preload("res://scripts/fortress/building.gd")
 
 @export var player: Node3D
 @export var fortress: Node3D
@@ -200,13 +199,13 @@ func _rebuild() -> void:
 			var c := _cost_of(kind)
 			var miss: String = fortress.missing_text(c, true)   # 18.12. (Max): erst bauen, wenn das Material da ist
 			if miss != "":
-				_box.add_child(_entry(Building.NAMES[kind], "%s – %s · %s" % [Building.cost_text(c), miss, _desc(kind)],
+				_box.add_child(_entry(BuildingData.NAMES[kind], "%s – %s · %s" % [BuildingData.cost_text(c), miss, _desc(kind)],
 						Color(0.42, 0.42, 0.42), func(): pass, _counts(kind), true))
 				continue
-			_box.add_child(_entry(Building.NAMES[kind], "%s – %s" % [Building.cost_text(c), _desc(kind)],
+			_box.add_child(_entry(BuildingData.NAMES[kind], "%s – %s" % [BuildingData.cost_text(c), _desc(kind)],
 					cols[gi % cols.size()], _start_placing.bind(kind), _counts(kind)))
 		for kind in locked:
-			_box.add_child(_entry(Building.NAMES[kind], "%s · %s" % [fortress.growth.kind_needs_text(kind), _desc(kind)],
+			_box.add_child(_entry(BuildingData.NAMES[kind], "%s · %s" % [fortress.growth.kind_needs_text(kind), _desc(kind)],
 					Color(0.42, 0.42, 0.42), func(): pass, Vector2i(-1, 0), true))
 	var list: Array = fortress.construction.sites()
 	if not list.is_empty():
@@ -272,7 +271,7 @@ func _counts(kind: String) -> Vector2i:
 
 
 func _cost_of(kind: String) -> Dictionary:
-	return Building.kind_cost(kind)
+	return BuildingData.kind_cost(kind)
 
 
 func _desc(kind: String) -> String:
@@ -283,11 +282,11 @@ func _desc(kind: String) -> String:
 				Config.hut_places, Config.house_fine_level, int(Config.timber_mood)]
 		"stall": return "Once built, you choose the animals: chickens (%d places, eggs), pigs (%d, meat, hides), sheep (%d, cloth) or cattle (%d, milk, meat, hides)" % [
 				Config.stall_hens, Config.stall_pigs, Config.stall_sheep, Config.stall_cattle]
-		"bakery": return "With a hand mill: %s (needs firewood). Upgrade with a mill (needs Carpentry): grain → flour → more bread, faster" % Building.recipe_text(kind)
-		"sawmill": return "%s – planks for the mine, smithy and timber houses" % Building.recipe_text(kind)
-		"charcoal": return "Charcoal kiln: %s – for the Bloomery (Iron Mine level 2) and the Smithy" % Building.recipe_text(kind)
+		"bakery": return "With a hand mill: %s (needs firewood). Upgrade with a mill (needs Carpentry): grain → flour → more bread, faster" % BuildingData.recipe_text(kind)
+		"sawmill": return "%s – planks for the mine, smithy and timber houses" % BuildingData.recipe_text(kind)
+		"charcoal": return "Charcoal kiln: %s – for the Bloomery (Iron Mine level 2) and the Smithy" % BuildingData.recipe_text(kind)
 		"mine": return "Only right at the wall: 1 iron ore every %d s from the rock below" % int(Config.mine_seconds)
-		"smithy": return "%s – finally a supply of tools" % Building.recipe_text(kind)
+		"smithy": return "%s – finally a supply of tools" % BuildingData.recipe_text(kind)
 		"workshop": return "Bows and arrows from wood. Upgrade to Smithy (needs Iron Mine level 2, + %d stone, %d planks): tools, spears, gear" % [
 				Config.cost_smithy_stone, Config.cost_smithy_boards]
 		"quarry": return "Only right at the wall: stone"
@@ -355,7 +354,7 @@ func _start_placing(kind: String) -> void:
 	var p: Vector3 = player.global_position + player.facing * 4.0
 	if kind == "mine" or kind == "quarry":
 		p.z = Construction.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
-	elif Building.is_outwork(kind):
+	elif BuildingData.is_outwork(kind):
 		p = Vector3(43, 0, -24) if player.global_position.z > -17.0 or player.global_position.x < 30.0 else ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)
 	_free_pos = _find_free_near(p)
 	_set_pos(_free_pos)
@@ -389,7 +388,7 @@ func _confirm() -> void:
 	var b: Node3D = fortress.construction.add_site(_placing, _pos)
 	Sfx.play("pickup", -4.0)
 	get_tree().call_group("hud", "toast", "Site %s placed – builders are fetching %s" % [b.display_name(),
-			Building.cost_text(b.build_cost())])
+			BuildingData.cost_text(b.build_cost())])
 	close()
 
 
@@ -408,7 +407,7 @@ func _find_free_near(p: Vector3) -> Vector3:
 
 ## Wird im Dorf gebaut (sonst draußen vor der Mauer)?
 func _in_village() -> bool:
-	return not Building.is_outside_kind(_placing)
+	return not BuildingData.is_outwork(_placing)
 
 
 func _clamp_area(p: Vector3) -> Vector3:
@@ -438,8 +437,8 @@ func _set_pos(p: Vector3) -> void:
 	_ok_btn.disabled = not ok
 	if _hex_view:
 		_draw_hexes()
-	var title: String = Building.NAMES[_placing]
-	_info.text = "%s – %s\n%s" % [title, Building.cost_text(_cost_of(_placing)),
+	var title: String = BuildingData.NAMES[_placing]
+	_info.text = "%s – %s\n%s" % [title, BuildingData.cost_text(_cost_of(_placing)),
 			("There's room here. Drag or tap a hex to move." if _in_village()
 			else "There's room here. Drag or tap to move.") if ok else "Not here: %s" % why]
 	# Nachbarn (Wunsch Max): wer würde hier direkt beliefern bzw. beliefert werden?
@@ -489,7 +488,7 @@ func _draw_hexes() -> void:
 			_pos.z + 14.0 if _in_village() else minf(_pos.z + 14.0, Hex.WALL_OUT)).filter(
 			func(c): return c.distance_to(_pos) < 14.0)
 	var mine := {}
-	for c in Building.plot_hexes(_placing, _pos):
+	for c in BuildingData.plot_hexes(_placing, _pos):
 		mine[Hex.key(c)] = c
 	var lines := PackedVector3Array()
 	var busy := PackedVector3Array()
@@ -521,7 +520,7 @@ func _hex_busy(c: Vector3) -> bool:
 	if _in_village():
 		return fortress.construction.hex_owner(c) != null or Construction.core_reason(c) != "" or not fortress.construction.is_free_ground(c, 0.0)
 	for b in fortress.buildings:
-		if Building.is_outside_kind(b.kind):
+		if BuildingData.is_outwork(b.kind):
 			var a: Array = b.rect()
 			if c.x > a[0] and c.x < a[2] and c.z > a[1] and c.z < a[3]:
 				return true

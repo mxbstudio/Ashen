@@ -3,7 +3,6 @@
 class_name Labor
 extends RefCounted
 
-const ResidentScript := preload("res://scripts/fortress/resident.gd")
 
 var fort: Fortress   # die Festung
 
@@ -291,7 +290,7 @@ func duty_zone(kind: String, r: Node3D) -> String:
 
 
 func _on_duty(act: String) -> int:
-	return fort.residents.filter(func(x): return x._act == act and x.state == ResidentScript.State.LIFE).size()
+	return fort.residents.filter(func(x): return x._act == act and x.state == Resident.State.LIFE).size()
 
 
 ## Nächste helle Zone, in der es gerade etwas von dieser Art gibt ("" = keine).

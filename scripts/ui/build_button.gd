@@ -10,7 +10,6 @@ var _target: Node3D = null
 var _fire := false                 # 16.12. (Max): steht am Lagerfeuer – Knopf baut es zum Festplatz aus
 var _panel: Control                # das Gebäude-Menü
 const PanelScript := preload("res://scripts/ui/building_panel.gd")
-const Building := preload("res://scripts/fortress/building.gd")
 
 
 func _ready() -> void:
@@ -69,7 +68,7 @@ func _process(_delta: float) -> void:
 	if _fire:
 		var why: String = fortress.construction.convert_blocker("festground")
 		text = "Upgrade the campfire to a Feast Ground%s\n%s" % [UiStyle.key_hint("E"),
-				why if why != "" else Building.cost_text(fortress.construction.convert_cost("festground"))]
+				why if why != "" else BuildingData.cost_text(fortress.construction.convert_cost("festground"))]
 		disabled = why != ""
 	elif _target:
 		disabled = false

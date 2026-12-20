@@ -4,7 +4,6 @@ class_name Construction
 extends RefCounted
 
 const HutScript := preload("res://scripts/fortress/hut.gd")
-const BuildingScript := preload("res://scripts/fortress/building.gd")
 
 var fort: Fortress   # die Festung
 
@@ -37,7 +36,7 @@ func improve_cost(b: Node3D) -> Dictionary:
 		if nl >= Config.house_fine_level:
 			d["bretter"] = Config.house_fine_boards
 		return d
-	var base: Dictionary = BuildingScript.kind_cost(b.kind)
+	var base: Dictionary = BuildingData.kind_cost(b.kind)
 	for g in base:
 		d[g] = ceili(base[g] * (1.5 if nl >= 3 else 1.0))
 	if nl >= 3:
@@ -71,7 +70,7 @@ func improve_cost_text(b: Node3D) -> String:
 	if w > 0:
 		d["holz"] = w
 	d.merge(improve_extra(b))
-	return BuildingScript.cost_text(d) if not d.is_empty() else "free of charge"
+	return BuildingData.cost_text(d) if not d.is_empty() else "free of charge"
 
 
 ## Warum kann dieses Gebäude (noch) nicht verbessert werden? "" = es geht.
@@ -113,7 +112,7 @@ func build(b: Node3D) -> void:
 		fort.message.emit("The Cookfire is now a Tavern – meals are eaten here (−%d wood)" % c)
 	elif b.kind == "workshop" and b.level == 2:
 		fort.message.emit("The Workshop is now a Smithy: tools, weapons and armor are made here (−%d wood, %s)" % [
-				c, BuildingScript.cost_text(extra)])
+				c, BuildingData.cost_text(extra)])
 	elif b.kind == "house":
 		fort.message.emit("Houses at level %d: now %d houses%s (%s)" % [b.level, b.house_count(),
 				", all timber-framed" if b.level == Config.house_fine_level else "", improve_cost_text_paid(c, extra)])
@@ -243,8 +242,8 @@ func hex_owner(c: Vector3) -> Node3D:
 		_used_dirty = false
 		_used.clear()
 		for b in fort.buildings:
-			if b.kind != "gatework" and not BuildingScript.is_outside_kind(b.kind):
-				for h in BuildingScript.plot_hexes(b.kind, b.position):
+			if b.kind != "gatework" and not BuildingData.is_outwork(b.kind):
+				for h in BuildingData.plot_hexes(b.kind, b.position):
 					_used[Hex.key(h)] = b
 	return _used.get(Hex.key(c))
 
@@ -323,11 +322,11 @@ const OUTPOST_MAX := Vector2(45, -17)
 
 
 func area_min(kind: String) -> Vector2:
-	return OUTPOST_MIN if BuildingScript.is_outside_kind(kind) else BUILD_MIN
+	return OUTPOST_MIN if BuildingData.is_outwork(kind) else BUILD_MIN
 
 
 func area_max(kind: String) -> Vector2:
-	return OUTPOST_MAX if BuildingScript.is_outside_kind(kind) else BUILD_MAX
+	return OUTPOST_MAX if BuildingData.is_outwork(kind) else BUILD_MAX
 
 
 ## 22. Chat: Fischerhütte – draußen, direkt am Bach (der Bach kommt vom Ostrand, ZoneDefs.STREAM_OUT).
@@ -342,7 +341,7 @@ func _outwork_blocker(p: Vector3, kind: String) -> String:
 	if d < 2.0:
 		return "too close to the water"
 	for b in fort.buildings:
-		if BuildingScript.is_outside_kind(b.kind) \
+		if BuildingData.is_outwork(b.kind) \
 				and Vector2(b.position.x - p.x, b.position.z - p.z).length() < Config.outwork_gap:
 			return "too close to %s" % b.display_name()
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -360,16 +359,16 @@ func _outwork_blocker(p: Vector3, kind: String) -> String:
 func place_blocker(p: Vector3, kind := "") -> String:
 	if kind != "" and not fort.growth.kind_unlocked(kind):
 		return fort.growth.kind_needs_text(kind)
-	var miss := fort.missing_text(BuildingScript.kind_cost(kind), true) if kind != "" else ""
+	var miss := fort.missing_text(BuildingData.kind_cost(kind), true) if kind != "" else ""
 	if miss != "":
 		return miss
-	if BuildingScript.is_outwork(kind):
+	if BuildingData.is_outwork(kind):
 		return _outwork_blocker(p, kind)
 	if not Hex.is_inside(p) or p.z < Hex.WALL_IN:
 		return "only in the village behind the wall"
 	# 55. Chat: das Gebäude belegt mehrere kleine Waben (Max: Plätze dürfen aneinanderstoßen, man läuft über das
 	# Gelände – fest sind nur die Häuser selbst)
-	for c in BuildingScript.plot_hexes(kind, p):
+	for c in BuildingData.plot_hexes(kind, p):
 		var why := core_reason(c)
 		if why != "":
 			return why
@@ -378,7 +377,7 @@ func place_blocker(p: Vector3, kind := "") -> String:
 		var o := hex_owner(c)
 		if o != null:
 			return "already here: %s" % o.display_name()
-	if (kind == "mine" or kind == "quarry") and BuildingScript.plot_rect(kind, p)[1] > Hex.WALL_IN + 1.0:
+	if (kind == "mine" or kind == "quarry") and BuildingData.plot_rect(kind, p)[1] > Hex.WALL_IN + 1.0:
 		return "%s must be right at the wall (in the rock below)" % ("the mine" if kind == "mine" else "the quarry")
 	return ""
 
@@ -386,7 +385,7 @@ func place_blocker(p: Vector3, kind := "") -> String:
 ## Baustelle anlegen (Material bringen die Träger).
 func add_site(kind: String, pos: Vector3) -> Node3D:
 	var b := Node3D.new()
-	b.set_script(BuildingScript)
+	b.set_script(Building)
 	b.kind = kind
 	b.name = "%s_%d" % [kind, Time.get_ticks_usec() % 1000000]
 	b.position = pos
@@ -509,7 +508,7 @@ const CONVERT_HINT := {"festground": " (upgrade at the campfire)"}
 
 ## Was der Umbau kostet: die Baukosten der neuen Art, je Stufe einmal.
 func convert_cost(to: String, lvl := 1) -> Dictionary:
-	var d := BuildingScript.kind_cost(to)
+	var d := BuildingData.kind_cost(to)
 	for g in d:
 		d[g] *= lvl
 	return d
@@ -518,9 +517,9 @@ func convert_cost(to: String, lvl := 1) -> Dictionary:
 ## Warum geht der Umbau (noch) nicht? "" = es geht.
 func convert_blocker(to: String, lvl := 1) -> String:
 	if not fort.growth.kind_unlocked(to):
-		return "%s %s" % [BuildingScript.NAMES[to], fort.growth.kind_needs_text(to)]
+		return "%s %s" % [BuildingData.NAMES[to], fort.growth.kind_needs_text(to)]
 	if to == "festground":
-		for h in BuildingScript.plot_hexes(to, FEST_POS):
+		for h in BuildingData.plot_hexes(to, FEST_POS):
 			if hex_owner(h) != null:
 				return "Already next to the fire: %s" % hex_owner(h).display_name()
 	return fort.missing_text(convert_cost(to, lvl))

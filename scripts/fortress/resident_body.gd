@@ -3,7 +3,6 @@
 class_name ResidentBody
 extends RefCounted
 
-const BuildingDefs := preload("res://scripts/fortress/building.gd")   # 22. Chat: is_outwork/is_outside_kind
 
 var _wgear_meshes := {}
 var _cart: Node3D                   # Karren seines Gebäudes (nur beim Tragen sichtbar, 15.12.)
@@ -160,8 +159,8 @@ func _work_anim() -> Array:
 
 ## Steht er an seinem Arbeitsplatz am Gebäude?
 func _at_work_place() -> bool:
-	return me.job != null and is_instance_valid(me.job) and BuildingDefs.WORK_ANIM.has(me.job.kind) \
-			and not BuildingDefs.is_outside_kind(me.job.kind) and Vector2(me._target.x - me.global_position.x, me._target.z - me.global_position.z).length() < 0.3
+	return me.job != null and is_instance_valid(me.job) and Building.WORK_ANIM.has(me.job.kind) \
+			and not BuildingData.is_outwork(me.job.kind) and Vector2(me._target.x - me.global_position.x, me._target.z - me.global_position.z).length() < 0.3
 
 
 func _build_wgear_meshes() -> void:

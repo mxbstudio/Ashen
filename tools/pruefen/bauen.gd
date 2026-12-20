@@ -19,7 +19,7 @@ func _ready() -> void:
 	print("bp=", bp)
 	var kinds = OS.get_environment("KINDS").split(" ", false)
 	if kinds.is_empty():
-		kinds = load("res://scripts/fortress/building.gd").NAMES.keys()
+		kinds = BuildingData.NAMES.keys()
 	for k in kinds:
 		for g in ["holz","stein","bretter","stoff","eisen","werkzeug","holzkohle"]:
 			f.add_good(g, 500)

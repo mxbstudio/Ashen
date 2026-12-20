@@ -17,7 +17,6 @@ extends Node3D
 const HpBar := preload("res://scripts/hp_bar.gd")
 const DamageNumber := preload("res://scripts/damage_number.gd")
 const ArrowScript := preload("res://scripts/arrow.gd")
-const BuildingDefs := preload("res://scripts/fortress/building.gd")   # 22. Chat: is_outwork/is_outside_kind
 
 enum State { HOME, OUT, WORK, BACK, _GONE3, _GONE4, _GONE1, _GONE2, DEFEND, LIFE, CARRY, BUILD, HELP, _GONE5, WATCH, HEAL, FOLLOW }
 
@@ -1048,7 +1047,7 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 
 
 func _pick_home_target() -> void:
-	if job and is_instance_valid(job) and BuildingDefs.is_outside_kind(job.kind):
+	if job and is_instance_valid(job) and BuildingData.is_outwork(job.kind):
 		_target = _around(_fort().FIRE_POS, 2.2, 3.2)   # 22. Chat: Arbeit draußen – drinnen bummelt er am Feuer, nicht an der Mauer
 	elif job and job.inside_work(self):   # 52. Chat: nur einer arbeitet draußen, die anderen gehen durch die Tür hinein
 		var wp: Array = job.work_place(0)

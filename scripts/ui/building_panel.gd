@@ -6,7 +6,6 @@
 ## wer hier wohnt · Friedhof: Gräber. Ganz unten: Verbessern und Schließen. Das Spiel pausiert solange.
 extends Control
 
-const Building := preload("res://scripts/fortress/building.gd")
 
 var player: Node3D
 var fortress: Node3D
@@ -321,11 +320,11 @@ func _tools() -> void:
 ## 16.12. (Max): leerer Stall – welche Tiere sollen hier wohnen? (gilt für immer)
 func _choose_stall() -> void:
 	_box.add_child(_section("Which animals?"))
-	for k in Building.STALLS:
+	for k in BuildingData.STALLS:
 		var room: int = {"henhouse": Config.stall_hens, "pigsty": Config.stall_pigs, "sheepfold": Config.stall_sheep,
 				"cattle": Config.stall_cattle}[k]
-		var gives := ", ".join(Building.kind_outputs(k).map(func(g): return Goods.name_of(g)))
-		var btn := UiStyle.button("%s – %d places: %s" % [Building.NAMES[k], room, gives], Color(0.85, 0.75, 0.5), 21, Vector2(0, 64))
+		var gives := ", ".join(BuildingData.kind_outputs(k).map(func(g): return Goods.name_of(g)))
+		var btn := UiStyle.button("%s – %d places: %s" % [BuildingData.NAMES[k], room, gives], Color(0.85, 0.75, 0.5), 21, Vector2(0, 64))
 		btn.pressed.connect(func(): fortress.construction.choose_stall(b, k); _rebuild())
 		_box.add_child(btn)
 	_box.add_child(_text("The choice is permanent (to change: tear down and rebuild).", 18, Color(1, 1, 1, 0.55)))
@@ -424,7 +423,7 @@ func _orders() -> void:
 		return
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	if not b.is_outside_kind(b.kind) and b.hut_kind() == "":   # draußen kommen nachts Gegner
+	if not BuildingData.is_outwork(b.kind) and b.hut_kind() == "":   # draußen kommen nachts Gegner
 		var nw := UiStyle.button(("✓ Night work" if b.night_work else "Night work") +
 				"\nrested workers keep going (%d %% speed), mood drops" % roundi(Config.overtime_speed * 100),
 				Color(0.55, 0.6, 0.95), 18, Vector2(0, 70))

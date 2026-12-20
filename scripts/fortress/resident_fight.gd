@@ -3,7 +3,6 @@
 class_name ResidentFight
 extends RefCounted
 
-const BuildingDefs := preload("res://scripts/fortress/building.gd")   # 22. Chat: is_outwork/is_outside_kind
 
 var _help_target: Node3D = null     # Gegner, gegen den er einem anderen Bewohner hilft
 var _help_t := 0.0
@@ -218,7 +217,7 @@ var _on_watch := false
 
 
 func is_watch() -> bool:
-	return me.job != null and is_instance_valid(me.job) and BuildingDefs.is_outwork(me.job.kind) and me.job.built
+	return me.job != null and is_instance_valid(me.job) and BuildingData.is_outwork(me.job.kind) and me.job.built
 
 
 func is_on_watch() -> bool:

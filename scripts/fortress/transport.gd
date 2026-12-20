@@ -3,8 +3,6 @@
 class_name Transport
 extends RefCounted
 
-const ResidentScript := preload("res://scripts/fortress/resident.gd")
-const BuildingScript := preload("res://scripts/fortress/building.gd")
 
 var fort: Fortress   # die Festung
 
@@ -77,8 +75,8 @@ func _porter_step() -> void:
 			return
 		best.haul.porter = true
 		have.append(best)
-		if best.cargo == 0 and best.state in [ResidentScript.State.HOME, ResidentScript.State.LIFE] and fort.phase() != "night":
-			if best.state == ResidentScript.State.LIFE:
+		if best.cargo == 0 and best.state in [Resident.State.HOME, Resident.State.LIFE] and fort.phase() != "night":
+			if best.state == Resident.State.LIFE:
 				best.routine._end_life()
 			best.haul.start_follow()   # 19.12. (Max): kommt sofort
 
@@ -244,24 +242,24 @@ func _direct_dist(p: Vector3, c: Node3D) -> float:
 func near_partners_text(kind: String, r: Array) -> String:
 	var parts := []
 	var p := Vector3((r[0] + r[2]) * 0.5, 0.0, (r[1] + r[3]) * 0.5)
-	var ins := BuildingScript.kind_inputs(kind)
-	var outs := BuildingScript.kind_outputs(kind)
+	var ins := BuildingData.kind_inputs(kind)
+	var outs := BuildingData.kind_outputs(kind)
 	for c in fort.buildings:
 		if c.kind == "gatework":
 			continue
-		var cn: String = BuildingScript.NAMES.get(c.kind, c.kind)
+		var cn: String = BuildingData.NAMES.get(c.kind, c.kind)
 		var cp: Vector3 = c.global_position
 		var d := Vector2(p.x - cp.x, p.z - cp.z).length()
 		var s := fort.stockpile.global_position
 		var from_ok := d < Vector2(cp.x - s.x, cp.z - s.z).length()   # c liefert hierher statt ins Lager
 		var to_ok := d < Vector2(p.x - s.x, p.z - s.z).length()       # das neue Gebäude liefert zu c
-		for g in BuildingScript.kind_outputs(c.kind):
+		for g in BuildingData.kind_outputs(c.kind):
 			if from_ok and g in ins:
 				var t := "%s from %s" % [Goods.name_of(g), cn]
 				if not t in parts:
 					parts.append(t)
 		for g in outs:
-			if to_ok and g in BuildingScript.kind_inputs(c.kind):
+			if to_ok and g in BuildingData.kind_inputs(c.kind):
 				var t2 := "%s to %s" % [Goods.name_of(g), cn]
 				if not t2 in parts:
 					parts.append(t2)

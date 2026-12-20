@@ -8,7 +8,6 @@ extends Node
 
 enum Mode { OFF, SUGGEST, SELF }
 const MODE_NAMES := ["Off", "Suggestions", "Acts alone"]
-const BuildingScript := preload("res://scripts/fortress/building.gd")
 
 var mode := Mode.SUGGEST
 var proposal := {}                 # {key, kind, b (Ausbau) oder pos (Neubau), why, ask}
@@ -107,7 +106,7 @@ func _grow(kind: String, why: String) -> Dictionary:
 		key = "up:%s:%d" % [b.name, b.level]
 		if _declined.get(key, -9) >= f.day - 1:
 			return {}
-		var nm: String = BuildingScript.NAMES[kind]
+		var nm: String = BuildingData.NAMES[kind]
 		return {"key": key, "kind": kind, "b": b, "why": why,
 				"ask": "Upgrade: %s (%s)?" % [nm, f.construction.improve_cost_text(b)]}
 	key = "new:" + kind
@@ -116,15 +115,15 @@ func _grow(kind: String, why: String) -> Dictionary:
 		return {}   # genug von dieser Art für so viele Bewohner
 	if _declined.get(key, -9) >= f.day - 1 or not f.growth.kind_unlocked(kind):
 		return {}
-	var miss: Dictionary = f.cost_missing(BuildingScript.kind_cost(kind), true)
+	var miss: Dictionary = f.cost_missing(BuildingData.kind_cost(kind), true)
 	if not miss.is_empty():
 		return _lack(kind, miss)
 	var pos := best_spot(kind)
 	if pos == Vector3.INF:
 		return {}
-	var nm2: String = BuildingScript.NAMES[kind]
+	var nm2: String = BuildingData.NAMES[kind]
 	return {"key": key, "kind": kind, "pos": pos, "why": why,
-			"ask": "New building: %s (%s)?" % [nm2, BuildingScript.cost_text(BuildingScript.kind_cost(kind))]}
+			"ask": "New building: %s (%s)?" % [nm2, BuildingData.cost_text(BuildingData.kind_cost(kind))]}
 
 
 ## Material fehlt: wartet – außer es fehlt Stein bzw. Bretter und niemand stellt sie her (dann Steinbruch, Zimmerei).
@@ -185,8 +184,8 @@ func _carry_out(p: Dictionary, alone: bool) -> void:
 		if f.construction.place_blocker(p["pos"], p["kind"]) != "":
 			return
 		f.construction.add_site(p["kind"], p["pos"])
-		f.message.emit("%s has marked out a building site: %s." % [who, BuildingScript.NAMES[p["kind"]]] if alone
-				else "Construction site: %s" % BuildingScript.NAMES[p["kind"]])
+		f.message.emit("%s has marked out a building site: %s." % [who, BuildingData.NAMES[p["kind"]]] if alone
+				else "Construction site: %s" % BuildingData.NAMES[p["kind"]])
 
 
 ## Blasse Markierung am vorgeschlagenen Bauplatz bzw. über dem Gebäude, das ausgebaut werden soll.
@@ -219,7 +218,7 @@ func _show_marker() -> void:
 	if proposal.is_empty():
 		return
 	_marker.global_position = proposal["b"].global_position if proposal.has("b") else proposal["pos"]
-	(_marker.get_child(1) as Label3D).text = "Council: " + BuildingScript.NAMES[proposal["kind"]] + "?"
+	(_marker.get_child(1) as Label3D).text = "Council: " + BuildingData.NAMES[proposal["kind"]] + "?"
 
 
 func save_data() -> Dictionary:

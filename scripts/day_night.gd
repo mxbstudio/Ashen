@@ -9,7 +9,6 @@ extends Node
 @export var sky_light: DirectionalLight3D
 
 # Tag: fahles, warmgraues Licht durch die Asche
-const BuildingScript := preload("res://scripts/fortress/building.gd")
 const DAY_AMBIENT := Color(0.58, 0.55, 0.5)
 const DAY_AMBIENT_ENERGY := 0.6
 const DAY_SUN := Color(0.95, 0.86, 0.72)
@@ -85,7 +84,7 @@ func _apply(n: float) -> void:
 ## 56. Chat (Max): Nachts hat jedes Gebäude drinnen eine Laterne außen an einem Pfahl, damit man es sieht – auch wenn
 ## niemand drin ist. Steht an der Ecke zur Kamera hin.
 func _night_lamp(b: Node3D, on: bool) -> void:
-	if not b.built or b.kind == "gatework" or BuildingScript.is_outside_kind(b.kind):
+	if not b.built or b.kind == "gatework" or BuildingData.is_outwork(b.kind):
 		return
 	var lamp: Node3D = b.get_meta("night_lamp") if b.has_meta("night_lamp") else null
 	if lamp == null:
