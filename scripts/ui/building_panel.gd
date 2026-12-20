@@ -231,9 +231,9 @@ func _workers() -> void:
 		var who: String = b.workers[i].res_name if i < b.workers.size() and is_instance_valid(b.workers[i]) else "free"
 		_box.add_child(_text("%d · %s – %s" % [i + 1, role, who], 20, Color(1, 1, 1, 0.9) if who != "free" else Color(1, 1, 1, 0.5)))
 	var count: int = b.wanted_workers() if b.resting else b.workers.size()
-	var free: int = fortress.free_count()
+	var free: int = fortress.labor.free_count()
 	_stepper("Workers here (free in the village: %d)" % free, str(count), count > 0, free > 0 and count < b.capacity(),
-			func(s): fortress.change_building_workers(b, s))
+			func(s): fortress.labor.change_building_workers(b, s))
 
 
 # --- Grenze -----------------------------------------------------------------------------------------------------
@@ -254,7 +254,7 @@ func _limit() -> void:
 				else:
 					b.limits[g] = n
 				b.update_need(fortress)
-				fortress._assign_jobs())
+				fortress.labor._assign_jobs())
 	_box.add_child(_text("When this much is in storage, the building rests and its people help elsewhere. “off” = until storage is full.",
 			17, Color(1, 1, 1, 0.5)))
 
@@ -265,20 +265,20 @@ func _workshop() -> void:
 	if b.has_forge():
 		_box.add_child(_section("Orders"))
 		var hero := []
-		for o in fortress.gear_orders:
+		for o in fortress.crafting.gear_orders:
 			if not o["made"]:
 				hero.append(GearData.DEFS[o["slot"]]["name"] if not o.has("word") else "Rune part")
 		if not hero.is_empty():
 			_box.add_child(_text("For the hero (takes priority): " + ", ".join(hero), 20, Color(1, 0.85, 0.5)))
 		for g in GearData.WATCH:
 			var d: Dictionary = GearData.WATCH[g]
-			var n := int(fortress.watch_orders.get(g, 0))
+			var n := int(fortress.crafting.watch_orders.get(g, 0))
 			_stepper("%s for guards: %s\nin storage %d · worn %d · %s" % [d["name"], GearData.watch_effect_text(g),
-					int(fortress.amount(g)), fortress.watch_worn(g), GearData.watch_cost_text(g)], str(n), n > 0, n < 20,
-					func(s): fortress.order_watch(g, s))
+					int(fortress.amount(g)), fortress.crafting.watch_worn(g), GearData.watch_cost_text(g)], str(n), n > 0, n < 20,
+					func(s): fortress.crafting.order_watch(g, s))
 		var auto := []
-		if fortress.spears_wanted() > 0:
-			auto.append("%d spears for the guards" % fortress.spears_wanted())
+		if fortress.defense.spears_wanted() > 0:
+			auto.append("%d spears for the guards" % fortress.defense.spears_wanted())
 		if not auto.is_empty():
 			_box.add_child(_text("On its own: " + ", ".join(auto), 19, Color(0.8, 0.85, 0.95)))
 		_box.add_child(_text("You order gear for the hero in the “Gear” menu.", 17, Color(1, 1, 1, 0.5)))
@@ -290,7 +290,7 @@ func _workshop() -> void:
 		_stepper("%s up to (have: %d)" % [Goods.name_of(g), int(fortress.amount(g))], str(v), v > 0, true,
 				func(s): b.limits[g] = maxi(v + s * step, 0))
 	_box.add_child(_text("Bows: %d made, %d of %d residents carry one – the workshop keeps making them until everyone has one."
-			% [fortress.bows_total(), fortress.armed_count(), fortress.residents.size()], 18, Color(0.85, 0.8, 1)))
+			% [fortress.defense.bows_total(), fortress.defense.armed_count(), fortress.residents.size()], 18, Color(0.85, 0.8, 1)))
 	_tools()
 
 
@@ -298,13 +298,13 @@ func _workshop() -> void:
 func _tools() -> void:
 	_box.add_child(_section("Improve tools"))
 	for kind in ["wood", "stone", "food"]:
-		var lvl: int = fortress.tools[kind]
-		var name: String = fortress.TOOL_NAMES[kind]
-		var verb: String = fortress.TOOL_VERBS[kind]
+		var lvl: int = fortress.crafting.tools[kind]
+		var name: String = Crafting.TOOL_NAMES[kind]
+		var verb: String = Crafting.TOOL_VERBS[kind]
 		var text: String
-		var block: String = fortress.tool_blocker(kind)
+		var block: String = fortress.crafting.tool_blocker(kind)
 		if lvl >= 3:
-			text = "%s level 3 – %s %d %% faster" % [name, verb, roundi((1.0 / fortress.tool_factor(kind) - 1.0) * 100)]
+			text = "%s level 3 – %s %d %% faster" % [name, verb, roundi((1.0 / fortress.crafting.tool_factor(kind) - 1.0) * 100)]
 		else:
 			text = "%s %d → %d: %s %d %% faster · %d wood, %d stone%s" % [name, lvl, lvl + 1, verb,
 					roundi(Config.tool_speed_per_level * (lvl + 1) * 100), Config.tool_cost_wood[lvl],
@@ -312,7 +312,7 @@ func _tools() -> void:
 		var btn := UiStyle.button(text, Color(0.85, 0.75, 0.5), 19, Vector2(0, 64))
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.disabled = block != ""
-		btn.pressed.connect(func(): fortress.upgrade_tool(kind); _rebuild())
+		btn.pressed.connect(func(): fortress.crafting.upgrade_tool(kind); _rebuild())
 		_box.add_child(btn)
 
 
@@ -326,7 +326,7 @@ func _choose_stall() -> void:
 				"cattle": Config.stall_cattle}[k]
 		var gives := ", ".join(Building.kind_outputs(k).map(func(g): return Goods.name_of(g)))
 		var btn := UiStyle.button("%s – %d places: %s" % [Building.NAMES[k], room, gives], Color(0.85, 0.75, 0.5), 21, Vector2(0, 64))
-		btn.pressed.connect(func(): fortress.choose_stall(b, k); _rebuild())
+		btn.pressed.connect(func(): fortress.construction.choose_stall(b, k); _rebuild())
 		_box.add_child(btn)
 	_box.add_child(_text("The choice is permanent (to change: tear down and rebuild).", 18, Color(1, 1, 1, 0.55)))
 
@@ -334,7 +334,7 @@ func _choose_stall() -> void:
 func _animals() -> void:
 	var parts := []
 	for sp in b.animals:
-		parts.append("%d %s" % [b.animals[sp], fortress.animal_name(sp, b.animals[sp])])
+		parts.append("%d %s" % [b.animals[sp], fortress.livestock.animal_name(sp, b.animals[sp])])
 	_box.add_child(_section("Animals %d of %d places" % [b.animal_count(), b.stall_room()]))
 	_box.add_child(_text(", ".join(parts) if not parts.is_empty() else "no animals in the stall", 20,
 			Color(1, 1, 1, 0.9) if not parts.is_empty() else Color(1, 0.7, 0.5)))
@@ -346,19 +346,19 @@ func _animals() -> void:
 		_stepper("Keep up to (above that, the stall slaughters on its own)", str(k) if b.keep > 0 else "all", k > low, b.keep > 0,
 				func(s): b.keep = 0 if k + s >= b.stall_room() else maxi(k + s, low))
 		for sp in b.animals:
-			var can: bool = fortress.can_slaughter(sp)
-			var btn := UiStyle.button("Slaughter %s: +%d meat" % [fortress.animal_name(sp), fortress.meat_of(sp)] if can
-					else "%s: breeding pair stays" % fortress.animal_name(sp, 2), Color(1, 0.55, 0.45), 19, Vector2(0, 60))
+			var can: bool = fortress.livestock.can_slaughter(sp)
+			var btn := UiStyle.button("Slaughter %s: +%d meat" % [fortress.livestock.animal_name(sp), fortress.livestock.meat_of(sp)] if can
+					else "%s: breeding pair stays" % fortress.livestock.animal_name(sp, 2), Color(1, 0.55, 0.45), 19, Vector2(0, 60))
 			btn.disabled = not can
-			btn.pressed.connect(func(): fortress.slaughter(sp); fortress.house_animals(); _rebuild())
+			btn.pressed.connect(func(): fortress.livestock.slaughter(sp); fortress.livestock.house_animals(); _rebuild())
 			_box.add_child(btn)
-	if fortress.SEARCH_NAMES.has(b.kind):   # 57. Chat: ein Arbeiter zieht los und bringt Tiere mit
-		var why: String = fortress.search_blocked(b.kind)
+	if Livestock.SEARCH_NAMES.has(b.kind):   # 57. Chat: ein Arbeiter zieht los und bringt Tiere mit
+		var why: String = fortress.livestock.search_blocked(b.kind)
 		var btn := UiStyle.button("Search for %s – back by dusk\nChance now %d %% (the earlier, the better)%s%s" % [
-				fortress.SEARCH_NAMES[b.kind], roundi(fortress.search_chance() * 100), "" if why == "" else "\n" + why,
+				Livestock.SEARCH_NAMES[b.kind], roundi(fortress.livestock.search_chance() * 100), "" if why == "" else "\n" + why,
 				"\nThe 2nd worker searches on their own every morning." if b.workers.size() < 2 else ""], Color(0.6, 0.9, 0.6), 19, Vector2(0, 84))
 		btn.disabled = why != ""
-		btn.pressed.connect(func(): fortress.send_search(b.kind); _rebuild())
+		btn.pressed.connect(func(): fortress.livestock.send_search(b.kind); _rebuild())
 		_box.add_child(btn)
 
 
@@ -413,7 +413,7 @@ func _cart() -> void:
 			Config.cart_wood, Config.cart_iron, "" if ok else " (" + why + ")"], Color(0.85, 0.75, 0.5), 19, Vector2(0, 70))
 	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	btn.disabled = not ok
-	btn.pressed.connect(func(): fortress.buy_cart(b); Sfx.play("pickup"); _rebuild())
+	btn.pressed.connect(func(): fortress.crafting.buy_cart(b); Sfx.play("pickup"); _rebuild())
 	_box.add_child(btn)
 
 
@@ -436,7 +436,7 @@ func _orders() -> void:
 			Color(0.95, 0.7, 0.35), 18, Vector2(0, 70))
 	pr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pr.pressed.connect(func(): b.priority = not b.priority; Sfx.play("pickup"); fortress._assign_jobs(); _rebuild())
+	pr.pressed.connect(func(): b.priority = not b.priority; Sfx.play("pickup"); fortress.labor._assign_jobs(); _rebuild())
 	row.add_child(pr)
 	_box.add_child(row)
 
@@ -444,22 +444,22 @@ func _orders() -> void:
 # --- Techniken (59. Chat, Vorbild Age of Empires 2) -------------------------------------------------------------
 
 func _techs() -> void:
-	var ids: Array = fortress.TECHS.keys().filter(func(id): return fortress.TECHS[id][1] == b.kind)
+	var ids: Array = Crafting.TECHS.keys().filter(func(id): return Crafting.TECHS[id][1] == b.kind)
 	if ids.is_empty():
 		return
 	_box.add_child(_section("Techniques"))
 	for id in ids:
-		var t: Array = fortress.TECHS[id]
-		if fortress.has_tech(id):
+		var t: Array = Crafting.TECHS[id]
+		if fortress.crafting.has_tech(id):
 			_box.add_child(_text("✓ %s – %s" % [t[0], t[4]], 20, Color(0.62, 0.9, 0.62)))
 			continue
-		var why: String = fortress.tech_blocker(id, b)
+		var why: String = fortress.crafting.tech_blocker(id, b)
 		var cost: Array = t[3].keys().map(func(g): return "%d %s" % [t[3][g], Goods.name_of(g)])
 		var btn := UiStyle.button("%s: %s\n%s%s" % [t[0], t[4], ", ".join(cost), "" if why == "" else " (" + why + ")"],
 				Color(0.85, 0.75, 0.5), 19, Vector2(0, 70))
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.disabled = why != ""
-		btn.pressed.connect(func(): fortress.buy_tech(id, b); Sfx.play("pickup"); _rebuild())
+		btn.pressed.connect(func(): fortress.crafting.buy_tech(id, b); Sfx.play("pickup"); _rebuild())
 		_box.add_child(btn)
 
 
@@ -486,11 +486,11 @@ func _buy(text: String, cost: Dictionary, f: Callable) -> void:
 # --- Festplatz, Wohnhäuser, Friedhof ----------------------------------------------------------------------------
 
 func _feast() -> void:
-	var why: String = fortress.feast_blocker()
+	var why: String = fortress.life.feast_blocker()
 	var btn := UiStyle.button("Hold a village feast\n%d food + %d ale → mood +%d for %s days" % [Config.feast_food,
 			Config.feast_beer, int(Config.feast_mood), str(Config.feast_days)], Color(0.95, 0.8, 0.55), 20, Vector2(0, 80))
 	btn.disabled = why != ""
-	btn.pressed.connect(func(): fortress.plan_feast(); _rebuild())
+	btn.pressed.connect(func(): fortress.life.plan_feast(); _rebuild())
 	_box.add_child(btn)
 	if why != "":
 		_box.add_child(_text(why, 18, Color(1, 1, 1, 0.55)))
@@ -510,7 +510,7 @@ func _dwellers() -> void:
 func _graves() -> void:
 	if b.burial_text() != "":
 		_box.add_child(_text(b.burial_text(), 20, Color(0.8, 0.85, 0.95)))
-	var names: Array = fortress.graves.map(func(g): return str(g[0]))
+	var names: Array = fortress.life.graves.map(func(g): return str(g[0]))
 	_box.add_child(_section("Graves (%d)" % names.size()))
 	_box.add_child(_text(", ".join(names) if not names.is_empty() else "none yet", 20, Color(0.75, 0.75, 0.8)))
 
@@ -520,15 +520,15 @@ func _graves() -> void:
 func _footer() -> void:
 	var up: Button
 	if b.can_improve():
-		var ok: bool = fortress.can_build(b)
-		var why: String = fortress.improve_blocker(b)
+		var ok: bool = fortress.construction.can_build(b)
+		var why: String = fortress.construction.improve_blocker(b)
 		var nl: int = b.level + 1
-		var text := "Upgrade %s → %s (%s)\n%s" % [b.display_name(), _goal(nl), fortress.improve_cost_text(b),
+		var text := "Upgrade %s → %s (%s)\n%s" % [b.display_name(), _goal(nl), fortress.construction.improve_cost_text(b),
 				_gain(nl) if ok else
 				(why if why != "" else "Not enough wood – %d stay for the fire" % Config.fire_wood_reserve)]
 		up = UiStyle.button(text, Color(0.9, 0.6, 0.25), 19, Vector2(0, 96))
 		up.disabled = not ok
-		up.pressed.connect(func(): fortress.build(b); _rebuild())
+		up.pressed.connect(func(): fortress.construction.build(b); _rebuild())
 	else:
 		up = UiStyle.button("Choose the animals first" if b.kind == "stall" else "Highest level reached", Color(0.5, 0.5, 0.5), 20,
 				Vector2(0, 96))

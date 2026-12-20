@@ -50,9 +50,9 @@ func _place(kind: String, near: Vector3) -> bool:
 	list.sort_custom(func(a, b): return a.distance_to(near) < b.distance_to(near))
 	var why := ""
 	for c in list:
-		why = f.place_blocker(c, kind)
+		why = f.construction.place_blocker(c, kind)
 		if why == "":
-			f.add_site(kind, c)
+			f.construction.add_site(kind, c)
 			print("  PLACE %s at %s (t=%.0f, D%d)" % [kind, c, t, f.day])
 			return true
 		if "wood" in why or "stone" in why or "needs" in why or "level" in why:
@@ -68,8 +68,8 @@ func _plan() -> void:
 	if scen == "C" and t > 1500 and fmod(t, 10.0) < 0.2:
 		var want := {"kitchen": 3, "gatherer": 2, "farm": 2, "woodcutter": 2}
 		for b in f.buildings:
-			if want.has(b.kind) and b.built and b.level < want[b.kind] and f.can_build(b):
-				f.build(b)
+			if want.has(b.kind) and b.built and b.level < want[b.kind] and f.construction.can_build(b):
+				f.construction.build(b)
 				print("  UPGRADE %s -> %d (t=%.0f D%d)" % [b.kind, b.level, t, f.day])
 				break
 	var steps := [[5, "kitchen", Vector3(4, 0, 6)], [10, "woodcutter", Vector3(-12, 0, 0)], [15, "gatherer", Vector3(12, 0, 0)],

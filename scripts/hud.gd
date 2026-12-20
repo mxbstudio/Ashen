@@ -161,9 +161,9 @@ func _draw_status(font: Font, y: float) -> float:
 	# zweite Zeile nur bei Bedarf
 	var hint := ""
 	var hcol := Color(0.85, 0.9, 0.7, 0.9)
-	var td: int = fortress.next_troop_day()
+	var td: int = fortress.growth.next_troop_day()
 	if td > 0:
-		hint = "Wave %d (%s): day %d" % [fortress.troops_arrived + 1, fortress.next_troop_name(), td]
+		hint = "Wave %d (%s): day %d" % [fortress.growth.troops_arrived + 1, fortress.growth.next_troop_name(), td]
 	elif not fortress.has_room() and fortress.residents.size() < Config.residents_max:
 		hint = "No room for newcomers – build or upgrade houses"   # fünfzehnter Chat: Wohnplätze
 	if hint != "":

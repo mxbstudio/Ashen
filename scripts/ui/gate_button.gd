@@ -1,6 +1,6 @@
 ## Knopf „Tor verstärken“ (Etappe 10): erscheint, wenn der Held innen am Tor steht.
 ## Legt eine Baustelle neben dem Tor an – die Träger bringen das Material, die Bauleute verstärken das Tor.
-## Stufen: Holztor → Bohlentor → beschlagenes Tor (Feuerpfeile) → Eisentor → Torhaus (zweiter Steg), siehe fortress.GATE_COSTS.
+## Stufen: Holztor → Bohlentor → beschlagenes Tor (Feuerpfeile) → Eisentor → Torhaus (zweiter Steg), siehe Defense.GATE_COSTS.
 extends Button
 
 @export var player: Node3D
@@ -26,31 +26,31 @@ func _ready() -> void:
 	_bell = UiStyle.button("", Color(1, 0.55, 0.35), 22, Vector2(330, 70))
 	_bell.add_to_group("touch_blockers")
 	_bell.visible = false
-	_bell.pressed.connect(func(): fortress.ring_bell(not fortress.bell_on))
+	_bell.pressed.connect(func(): fortress.defense.ring_bell(not fortress.defense.bell_on))
 	add_sibling.call_deferred(_bell)
 
 
 ## Wichtig: Sichtbarkeit nur ändern, wenn nötig – sonst geht ein Fingertipp verloren.
 func _process(_delta: float) -> void:
-	var ring: bool = player.is_alive() and not get_tree().paused and (siege.active or fortress.bell_on)
+	var ring: bool = player.is_alive() and not get_tree().paused and (siege.active or fortress.defense.bell_on)
 	if ring:
-		_bell.text = "All clear" if fortress.bell_on else "Ring the alarm bell"
+		_bell.text = "All clear" if fortress.defense.bell_on else "Ring the alarm bell"
 		_bell.position = Vector2((get_viewport_rect().size.x - _bell.size.x) / 2.0, 190.0 + UiStyle.safe_top(get_viewport()))
 	if _bell.visible != ring:
 		_bell.visible = ring
 	var show := false
 	if player.is_alive() and not get_tree().paused and not siege.active:
 		var p: Vector3 = player.global_position
-		if absf(p.x) < 3.5 and p.z > -11.5 and p.z < -7.0 and fortress.gatework_site() == null \
-				and fortress.gate_level() < fortress.gate_node().MAX_LEVEL:
+		if absf(p.x) < 3.5 and p.z > -11.5 and p.z < -7.0 and fortress.defense.gatework_site() == null \
+				and fortress.defense.gate_level() < fortress.defense.gate_node().MAX_LEVEL:
 			show = true
-			var to: int = fortress.gate_level() + 1
-			var why: String = fortress.gate_upgrade_blocker()
-			var g: Node3D = fortress.gate_node()
+			var to: int = fortress.defense.gate_level() + 1
+			var why: String = fortress.defense.gate_upgrade_blocker()
+			var g: Node3D = fortress.defense.gate_node()
 			if why != "":
 				text = why
 			else:
-				text = "Reinforce gate: %s – %s (%s)" % [g.level_name(to), fortress.GATE_GAIN[to], fortress.BuildingScript.cost_text(fortress.GATE_COSTS[to])] \
+				text = "Reinforce gate: %s – %s (%s)" % [g.level_name(to), Defense.GATE_GAIN[to], fortress.BuildingScript.cost_text(Defense.GATE_COSTS[to])] \
 						+ UiStyle.key_hint("T")
 			if disabled != (why != ""):
 				disabled = why != ""
@@ -63,4 +63,4 @@ func _process(_delta: float) -> void:
 
 
 func _on_pressed() -> void:
-	fortress.start_gate_upgrade()
+	fortress.defense.start_gate_upgrade()

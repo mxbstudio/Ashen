@@ -1,7 +1,7 @@
 ## Reliquien (59. Chat, Wunsch Max, Vorbild Age of Empires 2): liegen verstreut draußen vor der Mauer und leuchten
 ## schwach golden. Der Held hebt sie im Vorbeigehen auf (sie schwebt dann leuchtend über ihm) und bringt sie zum Altar
 ## (19.12.: Altar und Kloster sind eins): geht er damit hin, kommt sie hinein. Stand im Gebäude-Menü des Altars. Jede Reliquie senkt jeden Morgen den Wahnsinn
-## (Config.relic_madness) und hebt die Stimmung aller (Config.relic_mood, in fortress.church_mood).
+## (Config.relic_madness) und hebt die Stimmung aller (Config.relic_mood, in fortress.life.church_mood).
 extends Node3D
 
 const SPOTS := [Vector3(-24, 0, -38), Vector3(27, 0, -33), Vector3(-38, 0, -72), Vector3(33, 0, -88),

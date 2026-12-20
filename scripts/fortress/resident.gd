@@ -339,21 +339,21 @@ func _speed() -> float:
 	return Config.worker_speed * _walk() * (Config.trait_fast if has_trait("flink") else 1.0) * (1.0 + _rally_spd if _rally_t > 0.0 else 1.0)
 
 
-## Tagesabschnitt dieses Bewohners; bei Sturmglocke (fortress.bell_on) Nachtruhe – alle gehen heim.
+## Tagesabschnitt dieses Bewohners; bei Sturmglocke (fortress.defense.bell_on) Nachtruhe – alle gehen heim.
 func _ph() -> String:
 	var f := _fort()
-	return "night" if f.bell_on else ("work" if _overtime else f.phase(shift()))
+	return "night" if f.defense.bell_on else ("work" if _overtime else f.phase(shift()))
 
 
 ## Schubkarre (Technik): schneller unterwegs.
 func _walk() -> float:
 	var f := _fort()
-	return f.walk_factor() if f else 1.0
+	return f.crafting.walk_factor() if f else 1.0
 
 
 func carry_cap() -> int:
 	var f := _fort()
-	return roundi(Config.worker_carry * (f.carry_load(job if _has_cart() else null) / float(Config.carrier_load) if f else 1.0)) \
+	return roundi(Config.worker_carry * (f.crafting.carry_load(job if _has_cart() else null) / float(Config.carrier_load) if f else 1.0)) \
 			+ (2 if has_trait("kraeftig") else 0)
 
 
@@ -666,7 +666,7 @@ func _flee_from(enemy: Node3D) -> void:
 	_stand_up()
 	var away := global_position - enemy.global_position
 	away.y = 0.0
-	var x := clampf(global_position.x + signf(away.x) * 6.0, -62.0, 62.0)   # Lagerrand (fortress.BUILD_MIN/MAX − 2 m)
+	var x := clampf(global_position.x + signf(away.x) * 6.0, -62.0, 62.0)   # Lagerrand (Construction.BUILD_MIN/MAX − 2 m)
 	state = State.BACK
 	_fleeing = true
 	_scared_t = Config.resident_flee_time
@@ -781,8 +781,8 @@ func _home(delta: float) -> void:
 	if can_work() and _wait <= 0.0 and hp >= max_hp() * 0.6:
 		# erst schauen, ob dort überhaupt eine freie Stelle ist (sonst läuft er umsonst hin und her)
 		var fz := _fort()
-		if fz and wk() != "wood" and not fz.zone_has(wz(), wk(), self):
-			var alt: Array = fz.fallback_for(self)
+		if fz and wk() != "wood" and not fz.labor.zone_has(wz(), wk(), self):
+			var alt: Array = fz.labor.fallback_for(self)
 			if alt.is_empty():
 				_wait = 8.0
 				return
@@ -834,7 +834,7 @@ func _work(delta: float) -> void:
 		if _alt_check <= 0.0:
 			_alt_check = 10.0
 			var f := get_tree().get_first_node_in_group("fortress")
-			if f and f.zone_has(zone_id, zone_kind, self) and cargo == 0:
+			if f and f.labor.zone_has(zone_id, zone_kind, self) and cargo == 0:
 				_alt_zone = ""
 				_alt_kind = ""
 				_number("back to own work", Color(0.8, 0.9, 1.0))
@@ -852,7 +852,7 @@ func _work(delta: float) -> void:
 	var fort := get_tree().get_first_node_in_group("fortress")
 	var cat := "holz" if wk() == "wood" else "sammeln"
 	if _gather_t >= Config.worker_gather_seconds / (efficiency() * skill_factor(cat)) \
-			* (fort.tool_factor(wk()) / fort.tool_speed() if fort else 1.0):
+			* (fort.crafting.tool_factor(wk()) / fort.crafting.tool_speed() if fort else 1.0):
 		_gather_t = 0.0
 		train(cat, Config.worker_gather_seconds)
 		var ok: bool   # Holz und Stein: Klang im Takt der Axt/Hacke (_fig_step), nicht beim Abschluss
@@ -865,7 +865,7 @@ func _work(delta: float) -> void:
 			_number("+1 iron ore", Color(0.85, 0.55, 0.4))
 		if ok:
 			if fort:
-				fort.wear_tools(1.0)
+				fort.crafting.wear_tools(1.0)
 			cargo += 1
 			cargo_kind = wk()
 			_load_mat.albedo_color = {"wood": Color(0.5, 0.32, 0.18), "food": Color(0.45, 0.85, 0.75),
@@ -895,7 +895,7 @@ func _find_node() -> Node3D:
 ## vorher stürmten alle auf eine Pilzstelle, sobald sie nachgewachsen war.)
 func _taken_by_other(node: Node3D) -> bool:
 	var f := _fort()
-	return f != null and f.claimed_by_other(node, self)
+	return f != null and Labor.claimed_by_other(node, self)
 
 
 func _go_out() -> void:
@@ -960,7 +960,7 @@ func _defend(delta: float) -> void:
 	if _shoot_cd > 0.0:
 		return
 	var best: Node3D = null
-	var best_d: float = Config.resident_bow_range if _fort() == null else _fort().shot_range(Config.resident_bow_range)
+	var best_d: float = Config.resident_bow_range if _fort() == null else _fort().defense.shot_range(Config.resident_bow_range)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.is_alive() and Lights.can_see(e.global_position, global_position) and e.threatens(global_position):   # nur, was man sieht und was etwas vorhat
 			var d := global_position.distance_to(e.global_position)
@@ -973,7 +973,7 @@ func _defend(delta: float) -> void:
 	var fo := _fort()
 	if fo == null:
 		return
-	fo.shoot(self, global_position + Vector3(0, 1.2, 0), best,
+	fo.defense.shoot(self, global_position + Vector3(0, 1.2, 0), best,
 			Config.resident_bow_damage * (2.0 if has_trait("schuetze") else 1.0) * combat_factor())   # 1 Pfeil (sonst Stein)
 	train("kampf", Config.combat_xp_per_shot)
 	Sfx.play_at("shoot", global_position, -10.0)
@@ -1093,7 +1093,7 @@ func _flat(a: Vector3, b: Vector3) -> float:
 
 
 ## Ein Schritt Richtung Ziel. true = angekommen.
-## Gebäude sind fest (Wunsch Max): Steht eins im Weg, geht er außen herum (fortress.avoid).
+## Gebäude sind fest (Wunsch Max): Steht eins im Weg, geht er außen herum (fortress.construction.avoid).
 func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 	var to := target - global_position
 	to.y = 0
@@ -1112,7 +1112,7 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 		_prog_pos = global_position
 		_prog_t = 0.0
 	if f and _ghost_t <= 0.0:
-		step = f.avoid(global_position, target, step)
+		step = f.construction.avoid(global_position, target, step)
 	if f and f.paths:
 		f.paths_for(global_position).walked(global_position, step.length())   # 34./39. Chat: so entstehen die Wege
 	global_position += step
@@ -1312,7 +1312,7 @@ func wk() -> String:
 ## Gibt es nirgends etwas Sinnvolles, geht er heim ans Feuer und ruht etwas, statt draußen herumzustehen.
 func _find_other_work() -> void:
 	var fort := get_tree().get_first_node_in_group("fortress")
-	var alt: Array = fort.fallback_for(self) if fort else []
+	var alt: Array = fort.labor.fallback_for(self) if fort else []
 	if alt.is_empty():
 		_alt_zone = ""
 		_alt_kind = ""
@@ -1511,16 +1511,16 @@ func on_shift() -> bool:
 # --- Nachtarbeit (18.12., Max) ---------------------------------------------------------------------------------------
 ## Hat sein Gebäude „Night work“ an und hat er zum Feierabend noch Config.overtime_min_energy, arbeitet er weiter
 ## (_ph() bleibt "work"), bis die Energie unter Config.energy_break_at fällt – dann geht er schlafen (keine Pause).
-## Preis: overwork senkt die Stimmung (fortress.personal_mood), Fleißige halb, Ängstliche doppelt so stark.
+## Preis: overwork senkt die Stimmung (fortress.life.personal_mood), Fleißige halb, Ängstliche doppelt so stark.
 var _overtime := false
 var _ot_ready := false             # Feierabend noch nicht geprüft (wird jeden Arbeitstag wieder scharf)
 var overwork := 0.0                # Stimmung − so viel (klingt ab)
 
 
 func _overtime_step(f: Node3D) -> void:
-	var real: String = "night" if f.bell_on else f.phase(shift())
+	var real: String = "night" if f.defense.bell_on else f.phase(shift())
 	var ok: bool = job != null and is_instance_valid(job) and job.built and job.night_work and job.workers.has(self) \
-			and not night_shift() and not f.bell_on and satiety >= Config.hungry_below
+			and not night_shift() and not f.defense.bell_on and satiety >= Config.hungry_below
 	if real == "work":
 		_overtime = false
 		_ot_ready = true
@@ -1551,7 +1551,7 @@ func _spur_step() -> void:
 
 
 # --- Träger des Helden (18.12., Max) ----------------------------------------------------------------------------------
-## fortress._porter_step macht freie Bewohner zu Trägern (Knopf „Porters“) – sie kommen sofort und laufen hinter dem
+## fortress.transport._porter_step macht freie Bewohner zu Trägern (Knopf „Porters“) – sie kommen sofort und laufen hinter dem
 ## Helden her. 19.12. (Max): Ist seine Trage voll, nimmt der Erste den ganzen Schwung (Holz, Essen, Stein) und bringt ihn
 ## zum Lagerplatz (_go_home), dann kommt er wieder; die anderen warten, bis die Trage wieder voll ist.
 var porter := false
@@ -1617,7 +1617,7 @@ func _update_size() -> void:
 		var f := _fort()
 		if f:
 			f.message.emit("%s has grown up." % res_name)
-			f._assign_jobs()
+			f.labor._assign_jobs()
 	_was_child = c
 
 
@@ -1647,7 +1647,7 @@ func _life_decide() -> void:
 			_start_life()
 		elif _jobless() and _wait <= 0.0:
 			# 19.12.: wer keine feste Arbeit hat, hilft auch tagsüber, wenn Feuer oder Essen knapp werden
-			var d: Array = f.duty_for(self)
+			var d: Array = f.labor.duty_for(self)
 			if not d.is_empty():
 				state = State.LIFE
 				_start_act(d[0])
@@ -1697,12 +1697,12 @@ func _choose_act() -> String:
 		o.append([0.85, "snack", "A bite from my own stores."])
 	if night and satiety >= 30.0:
 		o.append([0.8, "sleep", "Night has come. Sleep, while the fire holds."])
-	var duty: Array = f.duty_for(self)   # Feuer und Essen knapp – erst das Dorf, dann das Vergnügen
+	var duty: Array = f.labor.duty_for(self)   # Feuer und Essen knapp – erst das Dorf, dann das Vergnügen
 	if not duty.is_empty():
 		o.append([0.5 + 0.45 * duty[1] + (0.08 if has_trait("fleissig") else 0.0), duty[0], duty[2]])
 	if night:
 		return _best(o, "sleep", "Night has come. Sleep, while the fire holds.")
-	if f.feast_active():
+	if f.life.feast_active():
 		o.append([0.75, "feast", "The whole village is at the feast. Tonight we forget the dark."])   # Stufe 8
 	if is_child():
 		return _best(o + [[0.5, "play", "Playing by the fire."]], "play", "")
@@ -1718,12 +1718,12 @@ func _choose_act() -> String:
 	if bond_kind != "Partner":
 		o.append([0.2 if has_trait("fleissig") else 0.35, "social", "Some company by the fire."])
 	# eigener Garten am Haus (Wunsch Max): irgendwann anlegen, dann ab und zu Gemüse für den eigenen Vorrat ernten
-	if house != null and not house.garden and f.garden_allowed(house):
+	if house != null and not house.garden and f.construction.garden_allowed(house):
 		o.append([0.4, "garden_build", "A patch of earth by the house could feed us."])
 	if house != null and house.garden and house.veg >= 1.0 and pantry < Config.pantry_max - 0.5:
 		o.append([0.45, "garden", "The vegetables are ready."])
 	if house != null and pantry < Config.pantry_max - 1 and _no_forage <= 0.0 \
-			and f.nearest_zone_with("food", global_position) != "":
+			and f.labor.nearest_zone_with("food", global_position) != "":
 		o.append([0.4, "forage", "Our own shelf is nearly bare."])
 	if not has_dagger and _no_dagger <= 0.0 and _rng.randf() < Config.dagger_chance:
 		o.append([0.45, "dagger", "I want a blade of my own before the next siege."])   # Freizeit-Projekt
@@ -1769,13 +1769,13 @@ func _cheer_act(f: Node3D) -> String:
 	var opts := ["social"]
 	if has_trait("aengstlich"):
 		opts.append("social")   # Ängstliche suchen vor allem Gesellschaft
-	if f.altar_level() >= 2:   # 19.12.: am Altar (ab Stufe 2) beten Bewohner, Trauernde besonders
+	if f.life.altar_level() >= 2:   # 19.12.: am Altar (ab Stufe 2) beten Bewohner, Trauernde besonders
 		opts.append("altar")
 		if grief > 0.0:
 			opts.append_array(["altar", "altar"])
-	if f.eat_place()["tavern"] > 0:
+	if f.life.eat_place()["tavern"] > 0:
 		opts.append("tavern")
-	if grief > 0.0 and mourns != "" and f._cemetery() != null and f.grave_of(mourns) != Vector3.INF:
+	if grief > 0.0 and mourns != "" and f.life._cemetery() != null and f.life.grave_of(mourns) != Vector3.INF:
 		return "grave"   # Friedhof: Trauernde besuchen das Grab
 	return opts[_rng.randi() % opts.size()]
 
@@ -1821,7 +1821,7 @@ func _start_act(a: String) -> void:
 	var fire: Vector3 = f.FIRE_POS
 	match a:
 		"eat":
-			var place: Dictionary = f.eat_place(self)
+			var place: Dictionary = f.life.eat_place(self)
 			_eat_tavern = place["tavern"]
 			_eat_mood = place.get("mood", 0.0)
 			_take_seat(place)
@@ -1837,7 +1837,7 @@ func _start_act(a: String) -> void:
 			_path_to(house.bed_pos() if house else _around(fire, 2.5, 3.5))
 		"forage", "duty_food":
 			activity = "gathers food for home" if a == "forage" else "Food is running short – gathering for the stores"
-			var z2: String = f.nearest_zone_with("food", global_position) if a == "forage" else f.duty_zone("food", self)
+			var z2: String = f.labor.nearest_zone_with("food", global_position) if a == "forage" else f.labor.duty_zone("food", self)
 			var best: Node3D = null
 			for r in get_tree().get_nodes_in_group("resources"):
 				if r.zone_id == z2 and r.is_available() and not _taken_by_other(r):
@@ -1852,7 +1852,7 @@ func _start_act(a: String) -> void:
 			_own_target = best
 			_path_to(best.global_position)
 		"duty_wood":
-			var zw: String = f.duty_zone("wood", self)
+			var zw: String = f.labor.duty_zone("wood", self)
 			var forest := get_tree().get_first_node_in_group("forest")
 			var tw: int = Zones.nearest_tree(get_tree(), zw) if forest and zw != "" else -1
 			if tw < 0:
@@ -1872,7 +1872,7 @@ func _start_act(a: String) -> void:
 		"dagger":
 			_own = 0
 			if dagger_wood < 1:
-				var zw: String = f.nearest_zone_with("wood", global_position)
+				var zw: String = f.labor.nearest_zone_with("wood", global_position)
 				var forest2 := get_tree().get_first_node_in_group("forest")
 				var t2: int = Zones.nearest_tree(get_tree(), zw) if forest2 and zw != "" else -1
 				if t2 < 0:
@@ -1883,7 +1883,7 @@ func _start_act(a: String) -> void:
 				_own_target = t2
 				_path_to(forest2.tree_pos(t2))
 			elif dagger_stone < 1:
-				var zs: String = f.nearest_zone_with("stone", global_position)
+				var zs: String = f.labor.nearest_zone_with("stone", global_position)
 				var rock: Node3D = null
 				var rd := INF
 				for r in get_tree().get_nodes_in_group("rocks"):
@@ -1919,19 +1919,19 @@ func _start_act(a: String) -> void:
 			_path_to(f.stockpile.drop_spot(_rng))
 		"grave":
 			activity = "visits the grave of %s" % mourns
-			var gp: Vector3 = f.grave_of(mourns)
+			var gp: Vector3 = f.life.grave_of(mourns)
 			_path_to(gp if gp != Vector3.INF else f.kind_spot("cemetery"))
 		"altar":
 			activity = "prays at the Altar" if grief <= 0.0 else "seeks comfort at the Altar"
 			_path_to(f.kind_spot("altar") + Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.3, 0.3)))
 		"tavern":
 			activity = "sits in the Tavern"
-			var place: Dictionary = f.eat_place(self)
+			var place: Dictionary = f.life.eat_place(self)
 			_take_seat(place)
 			_path_to(place["pos"])
 		"train":
 			activity = "trains for combat (level %d)" % int(combat)
-			_path_to(f.training_spot() + Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(0.8, 1.4)))
+			_path_to(f.life.training_spot() + Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(0.8, 1.4)))
 		"social":
 			activity = "sits by the fire"
 			_path_to(_around(fire, 2.2, 3.2))
@@ -1940,7 +1940,7 @@ func _start_act(a: String) -> void:
 			_path_to(_around(fire, 2.0, 4.5))
 		"feast":
 			activity = "celebrates the village feast"
-			_path_to(_around(f.festground_pos(), 1.0, 3.2))
+			_path_to(_around(f.life.festground_pos(), 1.0, 3.2))
 
 
 func _life_step(delta: float) -> void:
@@ -2008,7 +2008,7 @@ func _life_step(delta: float) -> void:
 			rotation.z = sin(_act_t * 9.0) * 0.08
 			if _act_t >= Config.home_garden_build_time:
 				rotation.z = 0.0
-				if f.garden_allowed(house):
+				if f.construction.garden_allowed(house):
 					house.make_garden()
 					f.message.emit("%s has planted a garden by the house." % res_name)
 					accomplish(Config.pride_free)
@@ -2088,8 +2088,8 @@ func _life_step(delta: float) -> void:
 			_act_t += delta
 			rotation.y += delta * 2.5            # tanzt um den Maibaum
 			position.y = absf(sin(_act_t * 6.0)) * 0.12
-			f.courtship_tick(self, delta)
-			if _act_t > 15.0 or not f.feast_active():
+			f.life.courtship_tick(self, delta)
+			if _act_t > 15.0 or not f.life.feast_active():
 				position.y = 0.0
 				_after_act()
 		"social", "play":
@@ -2097,7 +2097,7 @@ func _life_step(delta: float) -> void:
 				return
 			_act_t += delta
 			if _act == "social":
-				f.courtship_tick(self, delta)
+				f.life.courtship_tick(self, delta)
 			if _act_t > (20.0 if _act == "social" else 8.0):
 				if _act == "social":
 					mood = minf(mood + Config.drive_social_mood, 100.0)   # Gesellschaft tut gut
@@ -2138,7 +2138,7 @@ func _eat(f: Node3D) -> void:
 	for _i in 6:
 		if satiety >= 95.0:
 			break
-		var id: String = f.pick_meal(meals)
+		var id: String = f.life.pick_meal(meals)
 		if id == "":
 			break
 		var sat: float = per_food * Goods.satiety_of(id)
@@ -2267,7 +2267,7 @@ func _help_step(delta: float) -> void:
 		return
 	var d := global_position.distance_to(e.global_position)
 	if has_bow:
-		var rng: float = _fort().shot_range(Config.resident_bow_range) * 0.8
+		var rng: float = _fort().defense.shot_range(Config.resident_bow_range) * 0.8
 		if d > rng:
 			_step_towards(e.global_position, _speed() * 1.3, delta)
 		else:
@@ -2313,14 +2313,14 @@ func _forage_step(delta: float, f: Node3D) -> void:
 	if not _follow_path(delta, _speed()):
 		return
 	_act_t += delta
-	if _act_t >= Config.worker_gather_seconds / (efficiency() * skill_factor("sammeln")) * f.tool_factor("food"):
+	if _act_t >= Config.worker_gather_seconds / (efficiency() * skill_factor("sammeln")) * f.crafting.tool_factor("food"):
 		_act_t = 0.0
 		train("sammeln", Config.worker_gather_seconds)
 		if node.take_one():
 			_own += 1
 
 
-# --- Freizeit-Pflicht (19.12.): Holz fürs Feuer, Brei kochen, Essen für das Lager sammeln (fortress.duty_for) ----
+# --- Freizeit-Pflicht (19.12.): Holz fürs Feuer, Brei kochen, Essen für das Lager sammeln (fortress.labor.duty_for) ----
 
 ## 19.12.: Was er gerade denkt (Bewohner-Menü). In der Freizeit der Grund seiner Wahl, sonst nach seiner Lage.
 func thought_text() -> String:
@@ -2718,7 +2718,7 @@ func _build_step(delta: float) -> void:
 	var to := _site.global_position - global_position
 	rotation.y = atan2(to.x, to.z)
 	_gather_t += delta
-	f.site_work(_site, delta * efficiency() * skill_factor("bauen") * f.tool_speed())
+	f.construction.site_work(_site, delta * efficiency() * skill_factor("bauen") * f.crafting.tool_speed())
 	train("bauen", delta)
 
 
@@ -2760,7 +2760,7 @@ func wgear_drop() -> void:
 	var i := 0
 	for g in wgear:
 		if f and _rng.randf() < Config.watch_drop_chance:
-			f.add_gear_drop(global_position + Vector3(0.6 * i - 0.6, 0, 0.4), g)
+			f.crafting.add_gear_drop(global_position + Vector3(0.6 * i - 0.6, 0, 0.4), g)
 		i += 1
 	wgear.clear()
 

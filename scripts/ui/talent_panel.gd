@@ -92,7 +92,7 @@ func _gear_rows() -> void:
 	_box.add_child(h)
 	for slot in GearData.SLOTS:
 		var d: Dictionary = GearData.DEFS[slot]
-		var why: String = fortress.gear_blocker(slot)
+		var why: String = fortress.crafting.gear_blocker(slot)
 		var head := "%s: %s – %s" % [GearData.SLOT_NAMES[slot], d["name"], GearData.effect_text(slot)]
 		var text: String
 		var col := Color(0.7, 0.75, 0.85)
@@ -111,17 +111,17 @@ func _gear_rows() -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.disabled = why != "" and why != "ordered"
 		var made := false
-		for o in fortress.gear_orders:
+		for o in fortress.crafting.gear_orders:
 			if o["slot"] == slot and o["made"]:
 				made = true
 		if made:
 			b.text = "%s\ndone – being taken to storage" % head
 			b.disabled = true
 		b.pressed.connect(func():
-			if fortress.gear_ordered(slot):
-				fortress.cancel_gear(slot)
+			if fortress.crafting.gear_ordered(slot):
+				fortress.crafting.cancel_gear(slot)
 			else:
-				fortress.order_gear(slot)
+				fortress.crafting.order_gear(slot)
 			_rebuild())
 		_box.add_child(b)
 		if why == "equipped":
@@ -249,9 +249,9 @@ func _rune_rows() -> void:
 	_box.add_child(h2)
 	for wid in RuneData.WORDS:
 		var w: Dictionary = RuneData.WORDS[wid]
-		var why: String = fortress.word_blocker(wid)
+		var why: String = fortress.crafting.word_blocker(wid)
 		var made := false
-		for o in fortress.gear_orders:
+		for o in fortress.crafting.gear_orders:
 			if o.get("word", "") == wid and o["made"]:
 				made = true
 		var head := "%s (%s): %s\n%s" % [w["name"], GearData.DEFS[w["slot"]]["name"], RuneData.word_runes_text(wid),
@@ -274,10 +274,10 @@ func _rune_rows() -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.disabled = made or (why != "" and why != "ordered")
 		b.pressed.connect(func():
-			if fortress.word_blocker(wid) == "ordered":
-				fortress.cancel_word(wid)
+			if fortress.crafting.word_blocker(wid) == "ordered":
+				fortress.crafting.cancel_word(wid)
 			else:
-				fortress.order_word(wid)
+				fortress.crafting.order_word(wid)
 			_rebuild())
 		_box.add_child(b)
 	_box.add_child(UiStyle.label("A runeword uses up its runes and stays in the piece. Order matters. "

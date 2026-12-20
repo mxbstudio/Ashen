@@ -50,7 +50,7 @@ var promises: Array = []           # {who, kind "house"/"errand", good, left, un
 var _cool := 90.0                  # s bis zur nächsten Bitte
 var _t := 0.0
 var _asked := {}                   # key -> Tag (dieselbe Bitte nicht gleich wieder)
-var _rush_day := -1                # an diesem Tag wurde Eile ausgerufen (fortress.rush, gilt bis zum nächsten Morgen)
+var _rush_day := -1                # an diesem Tag wurde Eile ausgerufen (fortress.labor.rush, gilt bis zum nächsten Morgen)
 var _rng := RandomNumberGenerator.new()
 
 
@@ -65,7 +65,7 @@ func _fort() -> Node3D:
 func step(dt: float) -> void:
 	var f := _fort()
 	if _rush_day >= 0 and f.day > _rush_day:
-		f.rush = ""
+		f.labor.rush = ""
 		_rush_day = -1
 	_check_promises()
 	if f.council.mode == f.council.Mode.SELF:
@@ -102,7 +102,7 @@ func _hero() -> Node3D:
 func _hero_free() -> bool:
 	var h := _hero()
 	var f := _fort()
-	if h == null or not h.is_alive() or f.phase() == "night" or f.bell_on:
+	if h == null or not h.is_alive() or f.phase() == "night" or f.defense.bell_on:
 		return false
 	var p: Vector3 = h.global_position
 	if not Hex.is_inside(p) or p.z < Hex.WALL_IN:
@@ -121,7 +121,7 @@ func _hero_free() -> bool:
 func _act_alone() -> void:
 	var f := _fort()
 	var e: Node3D = f.council.elder()
-	if f.rush != "" or e == null or e.wits < 3:
+	if f.labor.rush != "" or e == null or e.wits < 3:
 		return
 	var k := ""
 	if f.wood_seconds_left() < Config.day_length - f.day_time + Config.duty_fire_margin:
@@ -130,7 +130,7 @@ func _act_alone() -> void:
 		k = "nahrung"
 	if k == "":
 		return
-	f.rush = k
+	f.labor.rush = k
 	_rush_day = f.day
 	f.message.emit("%s: \"%s comes first today.\"" % [e.res_name, "Wood" if k == "holz" else "Food"])
 
@@ -246,7 +246,7 @@ func on_arrived() -> void:
 	Sfx.play_at("pickup", asker.global_position, -8.0, 0.1)
 
 
-## Für ui/request_card.gd (über fortress.current_request).
+## Für ui/request_card.gd (über fortress.labor.current_request).
 func request() -> Dictionary:
 	if not arrived or asker == null or not is_instance_valid(asker):
 		return {}
@@ -294,7 +294,7 @@ func answer(what: String) -> void:
 		_:
 			if what.begins_with("rush:"):
 				var k := what.substr(5)
-				f.rush = k
+				f.labor.rush = k
 				_rush_day = f.day
 				r.keeper_bond(2.0, 3.0)
 				f.message.emit("%s: \"%s comes first today.\"" % [r.res_name, "Wood" if k == "holz" else "Food"])

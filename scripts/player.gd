@@ -893,7 +893,7 @@ func _build_target() -> Node3D:
 	if fort == null:
 		return null
 	var p: Vector3 = global_position - fort.global_position
-	for b in fort.sites():
+	for b in fort.construction.sites():
 		var a: Array = b.rect()
 		if (b.has_site_work() or _site_gift(b) > 0) and p.x > a[0] - 1.5 and p.x < a[2] + 1.5 \
 				and p.z > a[1] - 1.5 and p.z < a[3] + 1.5:
@@ -971,7 +971,7 @@ func _gather(delta: float) -> void:
 			_ring().hide_ring()          # wie beim Sammeln: solange die Leiste kämpft, ruht das Bauen
 			return
 		var fort := get_tree().get_first_node_in_group("fortress")
-		fort.site_work(site, delta * Config.hero_build_rate)
+		fort.construction.site_work(site, delta * Config.hero_build_rate)
 		_ring().show_at(site.global_position, site.site_fraction(), Color(1, 0.8, 0.45), 2.5)
 		if site.built:
 			gather_on = false
@@ -992,7 +992,7 @@ func _gather(delta: float) -> void:
 	if carry_total() >= Config.carry_capacity:
 		_ring().hide_ring()
 		var fort0 := get_tree().get_first_node_in_group("fortress")
-		if fort0 and fort0.porters_on() > 0 and not porter_load().is_empty():
+		if fort0 and fort0.transport.porters_on() > 0 and not porter_load().is_empty():
 			return   # 18.12.: ein Träger kommt gleich und nimmt es ab – weitersammeln
 		gather_on = false
 		get_tree().call_group("hud", "toast", "Hands full (%d)" % Config.carry_capacity)
@@ -1004,7 +1004,7 @@ func _gather(delta: float) -> void:
 		return
 	var kind: String = ("stone" if node.is_in_group("rocks") else node.kind) if node else "wood"
 	var fort := get_tree().get_first_node_in_group("fortress")
-	var need: float = Config.gather_seconds * (fort.tool_factor(kind) if fort else 1.0)   # Werkzeuge
+	var need: float = Config.gather_seconds * (fort.crafting.tool_factor(kind) if fort else 1.0)   # Werkzeuge
 	_gather_t += delta
 	# Ladekreis um das, was gerade abgebaut wird
 	var col: Color = {"wood": Color(1, 0.75, 0.45), "food": Color(0.5, 1, 0.85), "stone": Color(0.8, 0.8, 0.9)}[kind]
@@ -1095,7 +1095,7 @@ func unload() -> void:
 	if gave["stone"] > 0:
 		parts.append("+%d stone" % gave["stone"])
 	for g in goods.keys():   # 57. Chat: am Gebäude abgeholte Waren
-		var n := mini(goods[g], int(fort.room_for(g)))
+		var n := mini(goods[g], int(fort.transport.room_for(g)))
 		if n > 0:
 			fort.add_good(g, n)
 			goods[g] -= n

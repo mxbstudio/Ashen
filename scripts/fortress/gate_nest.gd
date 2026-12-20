@@ -1,6 +1,6 @@
 ## Schützensteg über dem Tor (37. Chat, ersetzt den Wehrgang): ein Holzsteg in der Schlucht, 6,8 m hoch, an der
 ## Außenseite der Klippe. Für Bewohner wie ein Wachturm: unten work_spot() (Leiter), oben die Posten.
-## Plätze: 2 je Torstufe, das Torhaus (Stufe 5) hat oben einen zweiten Steg mit 4 Plätzen (fortress.nest_posts). 48. Chat: zu sehen ist der Steg im Tor-Modell (gate.gd, wächst je Stufe).
+## Plätze: 2 je Torstufe, das Torhaus (Stufe 5) hat oben einen zweiten Steg mit 4 Plätzen (fortress.defense.nest_posts). 48. Chat: zu sehen ist der Steg im Tor-Modell (gate.gd, wächst je Stufe).
 extends Node3D
 
 const TOP := 6.8                   # Höhe des Stegs (knapp über dem Tor, unter der Schnitthöhe draußen)

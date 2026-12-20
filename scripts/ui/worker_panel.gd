@@ -80,11 +80,11 @@ func _rebuild() -> void:
 	for c in _box.get_children():
 		c.queue_free()
 	var total: int = fortress.residents.size()
-	var free: int = fortress.free_count()
+	var free: int = fortress.labor.free_count()
 	_box.add_child(UiStyle.label("Residents", 40, Color(0.7, 1, 0.8)))
 	_box.add_child(UiStyle.label("Residents: %d · free: %d" % [total, free], 28,
 			Color(0.6, 1, 0.6) if free > 0 else Color(1, 0.9, 0.7)))
-	var h: Dictionary = fortress.helpers()
+	var h: Dictionary = fortress.labor.helpers()
 	if not h.is_empty():
 		var parts := []
 		for k in h:
@@ -100,8 +100,8 @@ func _rebuild() -> void:
 
 ## Bögen: wie viele gebaut, wie viele Bewohner tragen einen (freie Bögen holen sie sich selbst).
 func _bow_row() -> Control:
-	var l := UiStyle.label("Bows: %d made, %d of %d residents carry one – %s" % [fortress.bows_total(),
-			fortress.armed_count(), fortress.residents.size(),
+	var l := UiStyle.label("Bows: %d made, %d of %d residents carry one – %s" % [fortress.defense.bows_total(),
+			fortress.defense.armed_count(), fortress.residents.size(),
 			"Workshop is making more" if _has_workshop() else "Build a workshop to make bows"], 22, Color(0.9, 0.8, 1.0))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	return l
@@ -131,11 +131,11 @@ func _people() -> Control:
 		col.add_child(_person_row(r))
 		if _detail == r.res_name:
 			col.add_child(_person_detail(r))
-	for a in fortress.away:
-		var what: String = "searching " + fortress.SEARCH_NAMES[a[2]] if a.size() > 2 else "out in the darkness"
+	for a in fortress.livestock.away:
+		var what: String = "searching " + Livestock.SEARCH_NAMES[a[2]] if a.size() > 2 else "out in the darkness"
 		col.add_child(_small("%s – %s …" % [a[0].get("name", "?"), what], Color(0.7, 0.7, 0.85)))
-	if not fortress.graves.is_empty():
-		var names: Array = fortress.graves.map(func(g): return str(g[0]))
+	if not fortress.life.graves.is_empty():
+		var names: Array = fortress.life.graves.map(func(g): return str(g[0]))
 		col.add_child(_small("Graves (%d): %s" % [names.size(), ", ".join(names)], Color(0.7, 0.7, 0.75)))
 	col.add_child(_small("Daily routine: work – free time – night's rest, each a bit earlier or later; in the Tavern and "
 			+ "Charcoal Pit, one takes the night shift from 2 workers on. In their free time they eat, look after their own "

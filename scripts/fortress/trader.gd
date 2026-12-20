@@ -82,11 +82,11 @@ func evening() -> void:
 
 ## Markt (Technik im Vorratslager): kommt öfter, mehr Angebote, besserer Kurs.
 func _every() -> int:
-	return Config.trader_every - (1 if fortress.has_tech("market") else 0)
+	return Config.trader_every - (1 if fortress.crafting.has_tech("market") else 0)
 
 
 func _markup() -> float:
-	return Config.trader_markup - (0.25 if fortress.has_tech("market") else 0.0)
+	return Config.trader_markup - (0.25 if fortress.crafting.has_tech("market") else 0.0)
 
 
 func _show(on: bool) -> void:
@@ -106,7 +106,7 @@ func _make_offers() -> void:
 		var have: float = fortress.amount(g) - (Config.fire_wood_reserve if g == "holz" else 0)
 		if fortress.seen_goods.has(g) and have >= 8:
 			give.append(g)
-		if fortress.room_for(g) >= 4:
+		if fortress.transport.room_for(g) >= 4:
 			want.append(g)
 	if give.is_empty():
 		return
@@ -114,7 +114,7 @@ func _make_offers() -> void:
 	want.sort_custom(func(a, b): return fortress.amount(a) * VALUE[a] < fortress.amount(b) * VALUE[b])
 	want = want.slice(0, 7)
 	want.shuffle()
-	for i in Config.trader_offers + (1 if fortress.has_tech("market") else 0):
+	for i in Config.trader_offers + (1 if fortress.crafting.has_tech("market") else 0):
 		var g: String = give[i % mini(give.size(), 2)]
 		var t := ""
 		for w in want:
@@ -140,7 +140,7 @@ func _make_offers() -> void:
 ## Text für den Knopf: „20 Holz → 2 Eisen“.
 func offer_text(o: Dictionary) -> String:
 	var g: String = o["get"]
-	var got: String = fortress.animal_name(g.substr(5), 1) if g.begins_with("tier:") else Goods.name_of(g)
+	var got: String = fortress.livestock.animal_name(g.substr(5), 1) if g.begins_with("tier:") else Goods.name_of(g)
 	return "%d %s → %d %s" % [o["gn"], Goods.name_of(o["give"]), o["tn"], got]
 
 
@@ -151,7 +151,7 @@ func blocker(o: Dictionary) -> String:
 	if fortress.amount(o["give"]) < o["gn"]:
 		return "not enough %s (%d)" % [Goods.name_of(o["give"]), int(fortress.amount(o["give"]))]
 	var g: String = o["get"]
-	if not g.begins_with("tier:") and fortress.room_for(g) < o["tn"]:
+	if not g.begins_with("tier:") and fortress.transport.room_for(g) < o["tn"]:
 		return "no room in storage"
 	return ""
 
@@ -163,8 +163,8 @@ func trade(i: int) -> void:
 	fortress.add_good(o["give"], -o["gn"])
 	var g: String = o["get"]
 	if g.begins_with("tier:"):
-		fortress.herd[g.substr(5)] = fortress.herd.get(g.substr(5), 0) + 1
-		fortress.house_animals()
+		fortress.livestock.herd[g.substr(5)] = fortress.livestock.herd.get(g.substr(5), 0) + 1
+		fortress.livestock.house_animals()
 	else:
 		fortress.add_good(g, o["tn"])
 		fortress.seen_goods[g] = true

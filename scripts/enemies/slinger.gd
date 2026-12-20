@@ -69,7 +69,7 @@ func _pick_target() -> void:
 	var fort := get_tree().get_first_node_in_group("fortress")
 	if fort == null:
 		return
-	var cands: Array = fort.defenders() + fort.guards()
+	var cands: Array = fort.defense.defenders() + fort.defense.guards()
 	for r in fort.residents:
 		if r.is_alive() and (r.is_on_watch() or r.is_exposed()) and not cands.has(r):
 			cands.append(r)

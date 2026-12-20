@@ -60,12 +60,12 @@ func _fort() -> Node3D:
 ## Neben dem Sammel-Knopf – oder allein an seinem Platz, solange Träger unterwegs sind.
 func _porter_button(gather_shown: bool) -> void:
 	var f := _fort()
-	var want: int = f.porters_wanted if f else 0
+	var want: int = f.transport.porters_wanted if f else 0
 	var show: bool = (gather_shown or want > 0) and player.is_alive() and not get_tree().paused
 	if show:
-		var on: int = f.porters_on()
+		var on: int = f.transport.porters_on()
 		_porters.text = "Porters %d/%d%s" % [on, want, UiStyle.key_hint("G")] \
-				+ ("\nno free residents" if on < want and f.free_count() == 0 else "")
+				+ ("\nno free residents" if on < want and f.labor.free_count() == 0 else "")
 		var vp := get_viewport_rect().size
 		_porters.size = _porters.custom_minimum_size
 		_porters.position = position + Vector2(size.x + 12, 0) if gather_shown \
@@ -76,7 +76,7 @@ func _porter_button(gather_shown: bool) -> void:
 
 func _cycle_porters() -> void:
 	var f := _fort()
-	f.porters_wanted = (f.porters_wanted + 1) % (Config.porters_max + 1)
+	f.transport.porters_wanted = (f.transport.porters_wanted + 1) % (Config.porters_max + 1)
 	Sfx.play("pickup")
 
 

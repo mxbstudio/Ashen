@@ -70,7 +70,7 @@ func _spawn_group(script: Script, count: int, center := Vector3.INF) -> void:
 			e.rise(), 1.0 if count < 3 else 1.3)
 
 
-## 16.12.: ein unbestatteter Toter steht draußen im Dunkeln wieder auf (fortress._restless_rise).
+## 16.12.: ein unbestatteter Toter steht draußen im Dunkeln wieder auf (fortress.life._restless_rise).
 func spawn_restless(dead: String) -> void:
 	var p := Vector3(_rng.randf_range(-20, 20), 0, _rng.randf_range(-34, -24))   # im Dunkeln vor der Mauer
 	for attempt in 10:

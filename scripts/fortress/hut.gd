@@ -1,7 +1,7 @@
 ## Ein Haus der Wohnwabe (34. Chat, Max): steht im Kreis um den Brunnen, Tür und Fenster zum Platz, der Garten
 ## liegt dahinter zum Weg hin. Bis zu Config.hut_places Erwachsene wohnen hier (Kinder dazu): sie schlafen besser,
 ## haben einen eigenen Nahrungsvorrat, und Paare bekommen hier Kinder. Ab Stufe Config.house_fine_level der Wabe
-## ist es ein Fachwerkhaus (Stimmung +). Angelegt von fortress.add_homes().
+## ist es ein Fachwerkhaus (Stimmung +). Angelegt von fortress.life.add_homes().
 extends Node3D
 
 const W := 3.8                     # Maß des Hauses (m) für Tür, Bett und Garten

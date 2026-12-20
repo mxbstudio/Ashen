@@ -1,7 +1,7 @@
 ## Wiedergänger (16.12., Max): ein toter Bewohner, den niemand bestattet hat, steht in einer der nächsten Nächte draußen
 ## wieder auf – in seiner Kleidung, mit seinem Namen über dem Kopf. Kämpft wie ein Verlorener (holt sichtbar aus),
 ## hat aber weniger Leben. Erschlagen findet er Ruhe: das Dorf fasst sich (wie bei einer Trauerfeier).
-## Der Friedhof mit Totengräber verhindert das (fortress.restless, bury_next).
+## Der Friedhof mit Totengräber verhindert das (fortress.life.restless, bury_next).
 extends "res://scripts/enemies/lost.gd"
 
 var res_name := ""                 # vor add_child setzen
@@ -52,4 +52,4 @@ func _die() -> void:
 	super._die()
 	var f := get_tree().get_first_node_in_group("fortress")
 	if f:
-		f.restless_rest(res_name)
+		f.life.restless_rest(res_name)

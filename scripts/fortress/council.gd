@@ -64,7 +64,7 @@ func foresight() -> bool:
 func _plan() -> Dictionary:
 	var f := _fort()
 	var l: RefCounted = f.ledger
-	if not l.ready() or not f.sites().is_empty():
+	if not l.ready() or not f.construction.sites().is_empty():
 		return {}
 	var ahead := foresight()
 	var eat: float = l.per_day_out("food")
@@ -100,21 +100,21 @@ func _grow(kind: String, why: String) -> Dictionary:
 			continue
 		if b.needs_worker() and b.workers.size() < b.capacity():
 			return {}   # erst die vorhandenen Plätze besetzen
-		if not f.can_build(b):
-			if b.can_improve() and f.improve_blocker(b) == f.missing_text(f.improve_cost(b)):
-				return _lack(kind, f.cost_missing(f.improve_cost(b)))   # Ausbau geht, sobald das Material da ist
+		if not f.construction.can_build(b):
+			if b.can_improve() and f.construction.improve_blocker(b) == f.missing_text(f.construction.improve_cost(b)):
+				return _lack(kind, f.cost_missing(f.construction.improve_cost(b)))   # Ausbau geht, sobald das Material da ist
 			continue
 		key = "up:%s:%d" % [b.name, b.level]
 		if _declined.get(key, -9) >= f.day - 1:
 			return {}
 		var nm: String = BuildingScript.NAMES[kind]
 		return {"key": key, "kind": kind, "b": b, "why": why,
-				"ask": "Upgrade: %s (%s)?" % [nm, f.improve_cost_text(b)]}
+				"ask": "Upgrade: %s (%s)?" % [nm, f.construction.improve_cost_text(b)]}
 	key = "new:" + kind
 	var have: int = f.buildings.filter(func(x): return x.kind == kind).size()
 	if have >= 1 + f.residents.size() / Config.council_per_kind:
 		return {}   # genug von dieser Art für so viele Bewohner
-	if _declined.get(key, -9) >= f.day - 1 or not f.kind_unlocked(kind):
+	if _declined.get(key, -9) >= f.day - 1 or not f.growth.kind_unlocked(kind):
 		return {}
 	var miss: Dictionary = f.cost_missing(BuildingScript.kind_cost(kind), true)
 	if not miss.is_empty():
@@ -139,7 +139,7 @@ func _lack(kind: String, miss: Dictionary) -> Dictionary:
 ## Bauplatz-Wertung: freie Waben im Viertel der Art (60. Chat), nah an dem, was sie braucht, und an einer Straße.
 func best_spot(kind: String) -> Vector3:
 	var f := _fort()
-	var d: Array = f.district_of(kind)
+	var d: Array = Construction.district_of(kind)
 	var r: Array = d[1] if not d.is_empty() else [-40, -10.5, 40, 30]
 	var anchor := Vector3((r[0] + r[2]) / 2.0, 0, (r[1] + r[3]) / 2.0)
 	match kind:
@@ -150,13 +150,13 @@ func best_spot(kind: String) -> Vector3:
 	var list: Array = Hex.centers_in(r[0], maxf(r[1], Hex.WALL_IN), r[2], r[3])
 	list.sort_custom(func(a, b): return _spot_cost(a, anchor) < _spot_cost(b, anchor))
 	for i in mini(list.size(), 400):
-		if f.place_blocker(list[i], kind) == "":
+		if f.construction.place_blocker(list[i], kind) == "":
 			return list[i]
 	return Vector3.INF
 
 
 func _spot_cost(c: Vector3, anchor: Vector3) -> float:
-	return c.distance_to(anchor) + 0.6 * minf(_fort().street_dist(c.x, c.z), 12.0)
+	return c.distance_to(anchor) + 0.6 * minf(Construction.street_dist(c.x, c.z), 12.0)
 
 
 ## Ja (Tipp auf dem Vorschlag) – oder im Modus „Selbst“ ohne Rückfrage.
@@ -178,13 +178,13 @@ func _carry_out(p: Dictionary, alone: bool) -> void:
 	var f := _fort()
 	var who := "The council" if elder_name == "" else elder_name
 	if p.has("b"):
-		if not is_instance_valid(p["b"]) or not f.can_build(p["b"]):
+		if not is_instance_valid(p["b"]) or not f.construction.can_build(p["b"]):
 			return
-		f.build(p["b"])
+		f.construction.build(p["b"])
 	else:
-		if f.place_blocker(p["pos"], p["kind"]) != "":
+		if f.construction.place_blocker(p["pos"], p["kind"]) != "":
 			return
-		f.add_site(p["kind"], p["pos"])
+		f.construction.add_site(p["kind"], p["pos"])
 		f.message.emit("%s has marked out a building site: %s." % [who, BuildingScript.NAMES[p["kind"]]] if alone
 				else "Construction site: %s" % BuildingScript.NAMES[p["kind"]])
 

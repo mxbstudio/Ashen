@@ -232,7 +232,7 @@ func warning_active() -> bool:
 func _update_omen() -> void:
 	var warn := warning_active()
 	if warn:
-		fortress.update_defense()   # Wunsch Max (elfter Chat): bei der Warnung schon auf den Turm und ans Tor
+		fortress.defense.update_defense()   # Wunsch Max (elfter Chat): bei der Warnung schon auf den Turm und ans Tor
 	if warn and not _omen_announced:
 		_omen_announced = true
 		get_tree().call_group("hud", "toast", "The watch cries out – they're coming!", 5.0)
@@ -547,9 +547,9 @@ func summon(pos: Vector3, n: int) -> void:
 ## Bewohner steigen auf den Wachturm und schießen von oben (nicht mehr unsichtbar „von der Mauer“).
 ## Ohne Wachturm schießt niemand – je höher der Turm, desto mehr Plätze (4 / 6 / 8).
 func _defend(delta: float) -> void:
-	fortress.update_defense()   # wer heimkommt, steigt hinauf
+	fortress.defense.update_defense()   # wer heimkommt, steigt hinauf
 	_guard_step(delta)
-	var shooters: Array = fortress.defenders()
+	var shooters: Array = fortress.defense.defenders()
 	if shooters.is_empty():
 		return
 	# Bewohner mit Bogen und gute Schützen zählen doppelt
@@ -562,7 +562,7 @@ func _defend(delta: float) -> void:
 	_defense_t = Config.resident_defense_interval / n
 	var shooter: Node3D = shooters[_rng.randi() % shooters.size()]
 	var best: Node3D = null
-	var best_d: float = fortress.shot_range(20.0)   # ohne Pfeile: Steinwurf, kürzer
+	var best_d: float = fortress.defense.shot_range(20.0)   # ohne Pfeile: Steinwurf, kürzer
 	var nest: bool = shooter.on_nest()   # 37. Chat: vom Steg über dem Tor zählt der Abstand am Boden
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
@@ -581,7 +581,7 @@ func _defend(delta: float) -> void:
 		dmg *= 2.0
 	dmg *= shooter.combat_factor()   # Kampftraining (v0.4)
 	shooter.train("kampf", Config.combat_xp_per_shot)   # wer kämpft, wird besser (Wunsch Max)
-	fortress.shoot(self, shooter.global_position + Vector3(0, 1.2, 0), best, dmg)   # 1 Pfeil (sonst Stein)
+	fortress.defense.shoot(self, shooter.global_position + Vector3(0, 1.2, 0), best, dmg)   # 1 Pfeil (sonst Stein)
 	Sfx.play_at("shoot", shooter.global_position, -10.0)
 
 
@@ -590,7 +590,7 @@ var _guard_cd := {}               # Wache -> s bis zum nächsten Stich
 
 ## Wachen am Tor (Etappe 10): stechen mit dem Speer nach dem nächsten Angreifer in Reichweite (auch durchs Tor).
 func _guard_step(delta: float) -> void:
-	for g in fortress.guards():
+	for g in fortress.defense.guards():
 		var cd: float = _guard_cd.get(g, 0.0) - delta
 		if cd > 0.0:
 			_guard_cd[g] = cd
@@ -670,7 +670,7 @@ func _end(held: bool) -> void:
 	var was_raid := raiding
 	raiding = false
 	active = false
-	fortress.end_defense()   # alle steigen vom Turm
+	fortress.defense.end_defense()   # alle steigen vom Turm
 	_guard_cd.clear()
 	_to_spawn = 0
 	_boss_t = -1.0

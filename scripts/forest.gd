@@ -86,7 +86,7 @@ func wood_in_square(at: Vector3, half: float) -> int:
 ## Auf dem Platz eines Gebäudes wächst nichts nach.
 func _blocked(i: int) -> bool:
 	var f := get_tree().get_first_node_in_group("fortress")
-	return f != null and f.on_building(_pos[i])
+	return f != null and f.construction.on_building(_pos[i])
 
 
 ## 55. Chat: Der Hain ist näher ans Feuer gerückt – Bäume, die in einem älteren Spielstand jetzt auf dem Platz eines
@@ -94,7 +94,7 @@ func _blocked(i: int) -> bool:
 func clear_buildings() -> void:
 	var f := get_tree().get_first_node_in_group("fortress")
 	for i in _base:
-		if _wood[i] > -STUMP_WOOD and f.on_building(_pos[i]):
+		if _wood[i] > -STUMP_WOOD and f.construction.on_building(_pos[i]):
 			_wood[i] = -STUMP_WOOD
 			_grow.erase(i)
 			_set_visual(i)

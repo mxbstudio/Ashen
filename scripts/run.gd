@@ -160,7 +160,7 @@ static func apply_start(fortress: Node, player: Node) -> void:
 		for g in m.get("goods", {}):
 			fortress.add_good(g, float(m["goods"][g]))
 	for k in o.get("unlock", []):
-		fortress.unlocked[k] = true
+		fortress.growth.unlocked[k] = true
 	_apply_hero(_mods(), fortress, player)
 	player.health = player.max_hp()
 	place_mask(fortress)
@@ -195,7 +195,7 @@ static func wear(fortress: Node) -> String:
 	for m in mods:
 		for g in m.get("goods", {}):
 			fortress.add_good(g, float(m["goods"][g]))
-		if fortress.troops_arrived >= 2:   # der Haupttrupp ist schon da: die Geretteten kommen gleich
+		if fortress.growth.troops_arrived >= 2:   # der Haupttrupp ist schon da: die Geretteten kommen gleich
 			for k in int(m.get("people", 0)):
 				fortress._add_resident(Vector3(-1.5 + k, 0, -9.0), fortress.new_identity())
 	if player:
@@ -211,7 +211,7 @@ static func wear(fortress: Node) -> String:
 	return BOONS.get(mask.get("boon", ""), {}).get("name", "")
 
 
-## Für die Trupps (fortress._troop_arrives): Leute, Waren, Tiere je nach Herkunft.
+## Für die Trupps (fortress.growth._troop_arrives): Leute, Waren, Tiere je nach Herkunft.
 static func troop_people(i: int, n: int) -> int:
 	if i == 1:
 		for m in _mods():

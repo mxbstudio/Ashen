@@ -28,10 +28,10 @@ func _ready() -> void:
 		await get_tree().process_frame
 		bp._start_placing(k)
 		for i in 5: await get_tree().process_frame
-		print("   pos ", bp._pos, " why=", f.place_blocker(bp._pos, k))
+		print("   pos ", bp._pos, " why=", f.construction.place_blocker(bp._pos, k))
 		var pos = bp._pos
 		bp._end_placing(); bp.close()
-		var b = f.add_site(k, pos)
+		var b = f.construction.add_site(k, pos)
 		for i in 5: await get_tree().process_frame
 		for l in 3:
 			b.improve()

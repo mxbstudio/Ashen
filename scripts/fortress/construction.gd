@@ -1,0 +1,543 @@
+## Bauen im Dorf (aus fortress.gd ausgelagert, 20.12.): Ausbau-Kosten, Baugebiet, Straßen, Viertel, Waben-Belegung,
+## feste Gebäude (Umgehen), Bauplatz prüfen, Baustellen und Bauleute, Umbau. fort = die Festung.
+class_name Construction
+extends RefCounted
+
+const HutScript := preload("res://scripts/fortress/hut.gd")
+const BuildingScript := preload("res://scripts/fortress/building.gd")
+
+var fort: Fortress   # die Festung
+
+
+func _init(host: Fortress) -> void:
+	fort = host
+
+
+## Darf dieser Bewohner gerade bauen bzw. Baumaterial tragen? Nur Freie (nicht: Zonen-Arbeiter draußen).
+func _site_hand(r: Node3D) -> bool:
+	return r.can_carry() and not r.is_child() and r.is_free() and not r.has_zone_job()
+
+
+## Verbessern möglich? Die Reserve (5 Holz) bleibt immer fürs Feuer.
+## (Neu gebaut wird über Baustellen, siehe add_site.)
+func can_build(b: Node3D) -> bool:
+	return b.built and b.can_improve() and improve_blocker(b) == ""
+
+
+## 34. Chat: Was der nächste Ausbau kostet. Stufe 2 = Baukosten, Stufe 3 = 1,5 × Baukosten + Stein. Wohnwabe: je Stufe
+## Config.cost_house_level Holz, ab Stufe 3 + Stein, Fachwerk + Bretter. Dazu (Stufe 2) Werkstatt → Schmiede und
+## Bäckerei → Mühle: Stein + Bretter.
+func improve_cost(b: Node3D) -> Dictionary:
+	var d := {}
+	var nl: int = b.level + 1
+	if b.kind == "house":
+		d["holz"] = Config.cost_house_level
+		if nl >= 3:
+			d["stein"] = Config.upgrade3_stone
+		if nl >= Config.house_fine_level:
+			d["bretter"] = Config.house_fine_boards
+		return d
+	var base: Dictionary = BuildingScript.kind_cost(b.kind)
+	for g in base:
+		d[g] = ceili(base[g] * (1.5 if nl >= 3 else 1.0))
+	if nl >= 3:
+		d["stein"] = d.get("stein", 0) + Config.upgrade3_stone
+	if b.kind == "workshop" and nl == 2:
+		d["stein"] = d.get("stein", 0) + Config.cost_smithy_stone
+		d["bretter"] = d.get("bretter", 0) + Config.cost_smithy_boards
+	if b.kind == "altar":
+		d["bretter"] = d.get("bretter", 0) + Config.cost_altar_boards
+	if b.kind == "bakery" and nl == 2:
+		d["stein"] = d.get("stein", 0) + Config.mill_cost_stone
+		d["bretter"] = d.get("bretter", 0) + Config.mill_cost_boards
+	return d
+
+
+func improve_wood(b: Node3D) -> int:
+	return int(improve_cost(b).get("holz", 0))
+
+
+## Was der nächste Ausbau außer Holz kostet.
+func improve_extra(b: Node3D) -> Dictionary:
+	var d := improve_cost(b)
+	d.erase("holz")
+	return d
+
+
+## Alles, was der nächste Ausbau kostet (für den Knopf): „4 Holz, 4 Stein“.
+func improve_cost_text(b: Node3D) -> String:
+	var d := {}
+	var w := improve_wood(b)
+	if w > 0:
+		d["holz"] = w
+	d.merge(improve_extra(b))
+	return BuildingScript.cost_text(d) if not d.is_empty() else "free of charge"
+
+
+## Warum kann dieses Gebäude (noch) nicht verbessert werden? "" = es geht.
+## Kochstelle → Wirtshaus erst ab Ausbaustufe 2 (Wunsch Max).
+func improve_blocker(b: Node3D) -> String:
+	if b.kind == "kitchen" and b.level == 1 and not fort._has_built("farm"):
+		return "Tavern needs: Farm"
+	if b.kind == "bakery" and b.level == 1 and not fort._has_built("sawmill"):
+		return "Mill needs: Carpentry"
+	if b.kind == "house" and b.level + 1 >= Config.house_fine_level and not fort._has_built("sawmill"):
+		return "Timber framing needs: Carpentry (planks)"
+	if b.kind == "woodcutter" and b.level == 2 and not fort._has_built("sawmill"):
+		return "Forester's Lodge needs: Carpentry"
+	if b.kind == "gatherer" and b.level == 2 and not fort._has_built("herbgarden"):
+		return "Mushroom Farm needs: Herb Garden"
+	if b.kind == "workshop" and b.level == 1 and fort._level_of("mine") < 2:
+		return "Smithy needs: Iron Mine with Bloomery (level 2)"
+	return fort.missing_text(improve_cost(b))
+
+
+## Eine Stufe verbessern (sofort, bezahlt mit Holz aus dem Lager).
+func build(b: Node3D) -> void:
+	if not can_build(b):
+		return
+	var c: int = improve_wood(b)
+	fort.wood -= c
+	var extra := improve_extra(b)
+	for g in extra:
+		fort.add_good(g, -float(extra[g]))
+	Run.count("built")   # 19.12. Ahnengruft (Bauen und Ausbauen)
+	b.improve()
+	if b.kind == "cemetery":
+		fort.life._update_graves()   # die Gräber ziehen auf den Friedhof
+	b.wanted = b.capacity()   # neue Plätze: freie Bewohner rücken automatisch nach
+	fort.labor._assign_jobs()
+	if b.level == 1:
+		fort.message.emit("%s built (−%d wood)" % [b.display_name(), c])
+	elif b.kind == "kitchen" and b.level == 2:
+		fort.message.emit("The Cookfire is now a Tavern – meals are eaten here (−%d wood)" % c)
+	elif b.kind == "workshop" and b.level == 2:
+		fort.message.emit("The Workshop is now a Smithy: tools, weapons and armor are made here (−%d wood, %s)" % [
+				c, BuildingScript.cost_text(extra)])
+	elif b.kind == "house":
+		fort.message.emit("Houses at level %d: now %d houses%s (%s)" % [b.level, b.house_count(),
+				", all timber-framed" if b.level == Config.house_fine_level else "", improve_cost_text_paid(c, extra)])
+	elif b.kind == "bakery" and b.level == 2:
+		fort.message.emit("The Bakery now has a mill: grain → flour → bread, faster and more (%s)" % improve_cost_text_paid(c, extra))
+	else:
+		fort.message.emit("%s at level %d (−%d wood)" % [b.display_name(), b.level, c])
+
+
+## „−4 Holz, −4 Stein“
+static func improve_cost_text_paid(w: int, extra: Dictionary) -> String:
+	var parts := []
+	if w > 0:
+		parts.append("−%d wood" % w)
+	for g in extra:
+		parts.append("−%d %s" % [extra[g], Goods.name_of(g)])
+	return ", ".join(parts)
+
+
+# --- Bauen (Etappe 4 der Mauer): Raster, Baustellen ---------------------------
+
+const GRID := 2.0                  # Rasterfeld 2 × 2 m
+const BUILD_MIN := Vector2(-64, -10)   # Baugebiet hinter der Mauer (x, z; 49. Chat, Max: mehr Bauplätze, vorher ±46) …
+const BUILD_MAX := Vector2(64, 74)     # … bis zum Südrand (49. Chat: 30 m tiefer, vorher z = 44)
+
+
+## Natur im Lager: hier wird nichts gebaut (x0, z0, x1, z1)
+const NATURE_AREAS := [
+	[-29.5, 31.0, 29.5, 42.0],     # der Hain im Lager (55. Chat: 35 m näher ans Feuer)
+	[39.6, -10.5, 42.4, 77.0],     # der Bach an der Ostseite (Etappe 9, world.STREAM_X)
+	[-42.8, 2.2, -39.2, 5.8],      # die Solequelle an der Westseite (world.SOLE_POS)
+
+
+]
+
+
+## Kern des Dorfs – hier baut niemand (55. Chat, Max: Gebäude bis 2–3 m ans Feuer): rund ums Lagerfeuer
+## (Config.fire_clear), der Weg vom Feuer zum Tor, rechts neben dem Tor Lagerplatz und Torverstärkung, links der
+## Übungsplatz. [Mitte, Halbmesser, Grund]
+const CORE_AREAS := [[Fortress.STOCKPILE_POS, 3.5, "this is the stockpile"], [Defense.GATEWORK_POS, 2.8, "this is the gate square"],
+		[Fortress.TRAINING_POS, 3.5, "this is the training ground"]]
+
+
+## 60. Chat (Max): feste Dorfstraßen – vom Tor übers Feuer bis vor den Hain, davor die Querstraße, und an beiden
+## Seiten des Hains entlang nach Süden. Darauf baut niemand (Config.street_clear), sie verblassen nicht und man
+## geht dort so schnell wie auf Kies (paths.gd). Linien auf geraden Metern, damit sie genau 2 Wegfelder breit sind.
+const STREETS := [[Vector2(0, -10.5), Vector2(0, 26)], [Vector2(-64, 26), Vector2(38, 26)],
+		[Vector2(-32, 26), Vector2(-32, 74)], [Vector2(32, 26), Vector2(32, 74)]]
+
+
+## Viertel (60. Chat, nur als Anzeige beim Setzen): Name, Fläche [x0, z0, x1, z1], Lage in Worten, Gebäudearten.
+const DISTRICTS := [
+	["Housing", [-64, -10.5, 0, 26], "west of the main street", ["house", "kitchen", "infirmary"]],
+	["Crafts", [0, -10.5, 40, 26], "east of the main street", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
+			"sawmill", "charcoal", "smithy", "storehouse"]],
+	["Farmsteads", [-32, 26, 40, 74], "south of the cross street", ["farm", "stall", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
+			"herbgarden", "ashcatcher"]],
+	["Monastery", [-64, 26, -32, 74], "in the southwest", ["altar", "cemetery"]],
+
+
+]
+var placing := ""                  # 60. Chat: Gebäudeart, die gerade im Baumenü gesetzt wird ("" = keine)
+
+
+## Abstand der Stelle (x, z) zur nächsten Dorfstraße.
+static func street_dist(x: float, z: float) -> float:
+	var best := INF
+	for s in STREETS:
+		best = minf(best, Geometry2D.get_closest_point_to_segment(Vector2(x, z), s[0], s[1]).distance_to(Vector2(x, z)))
+	return best
+
+
+## Viertel einer Gebäudeart ([] = passt überall).
+static func district_of(kind: String) -> Array:
+	for d in DISTRICTS:
+		if d[3].has(kind):
+			return d
+	return []
+
+
+## Alle gesperrten Flächen: Natur, Häuser der Wohnwaben, Gebäude und Baustellen (Haupthaus).
+func blocked_areas() -> Array:
+	var out: Array = NATURE_AREAS.duplicate()
+	for h in fort.huts:
+		var p: Vector3 = h.position
+		out.append([p.x - 1.0, p.z - 1.0, p.x + 1.0, p.z + 1.0])
+	for b in fort.buildings:
+		out.append(b.rect())
+	return out
+
+
+## 34. Chat: Ist der Boden hier frei für Ausstattung (im Lager, keine Natur, keine Torverstärkung)? m = Abstand.
+func is_free_ground(p: Vector3, m := 0.0) -> bool:
+	var lp := p - fort.global_position
+	if lp.x < BUILD_MIN.x + m or lp.x > BUILD_MAX.x - m or lp.z > BUILD_MAX.y - m or lp.z < Hex.WALL_IN + m:
+		return false
+	var list: Array = NATURE_AREAS.duplicate()
+	for b in fort.buildings:
+		if b.kind == "gatework":
+			list.append(b.rect())
+	for a in list:
+		if lp.x > a[0] - m and lp.x < a[2] + m and lp.z > a[1] - m and lp.z < a[3] + m:
+			return false
+	return true
+
+
+## Warum die kleine Wabe c zum Kern gehört ("" = nicht).
+static func core_reason(c: Vector3) -> String:
+	if Vector2(c.x - Fortress.FIRE_POS.x, c.z - Fortress.FIRE_POS.z).length() < Config.fire_clear:
+		return "too close to the campfire"
+	if street_dist(c.x, c.z) < Config.street_clear:
+		return "a village street runs here"
+	for a in CORE_AREAS:
+		if Vector2(c.x - a[0].x, c.z - a[0].z).length() < a[1]:
+			return a[2]
+	return ""
+
+
+## 55. Chat: welche kleine Wabe welches Gebäude (oder welche Baustelle) belegt – Schlüssel Hex.key.
+var _used := {}
+var _used_dirty := true
+
+
+## Welches Gebäude belegt die Wabe mit der Mitte c? null = keins.
+func hex_owner(c: Vector3) -> Node3D:
+	if _used_dirty:
+		_used_dirty = false
+		_used.clear()
+		for b in fort.buildings:
+			if b.kind != "gatework" and not BuildingScript.is_outside_kind(b.kind):
+				for h in BuildingScript.plot_hexes(b.kind, b.position):
+					_used[Hex.key(h)] = b
+	return _used.get(Hex.key(c))
+
+
+## Steht p auf dem Platz eines Gebäudes im Dorf? Bei der Försterei nur im Haus – ihre Bäume stehen auf ihrem Platz.
+func on_building(p: Vector3) -> bool:
+	var o := hex_owner(Hex.center(p))
+	if o == null or not Hex.is_inside(p):
+		return false
+	var a: Array = o.rect()
+	return o.kind != "woodcutter" or (p.x > a[0] and p.x < a[2] and p.z > a[1] and p.z < a[3])
+
+
+## Wo ein Gebäude bei p steht: mitten auf einer (kleinen) Wabe, drinnen wie draußen (55. Chat).
+func place_pos(_kind: String, p: Vector3) -> Vector3:
+	return Hex.center(p)
+
+
+## Darf an diesem Haus ein Garten angelegt werden? (gebaut, noch keiner, und die Fläche daneben ist frei)
+func garden_allowed(h: Node3D) -> bool:
+	return h != null and not h.garden   # 34. Chat: jedes Haus der Wohnwabe hat seinen Gartenplatz dahinter
+
+
+# --- Feste Gebäude (Wunsch Max): Bewohner laufen nicht mehr hindurch ----------------------
+var _solid: Array = []             # [x0, z0, x1, z1] der festen Häuser (Felder, Wiesen, Gärten, Grube nicht)
+
+
+func _update_solid() -> void:
+	_solid.clear()
+	var m := 0.3                     # so viel Abstand halten sie zur Wand
+	for b in fort.buildings:
+		if not b.built or b.kind == "festground":
+			continue   # darüber kann man laufen
+		var fp: Vector2 = b.footprint() / 2.0
+		var p: Vector3 = b.position
+		_solid.append([p.x - fp.x - m, p.z - fp.y - m, p.x + fp.x + m, p.z + fp.y + m])
+	for h in fort.huts:
+		if h.built:
+			var p: Vector3 = h.position
+			var e := HutScript.W * 0.3
+			_solid.append([p.x - e - m, p.z - e - m, p.x + e + m, p.z + e + m])
+
+
+static func _inside(p: Vector3, r: Array) -> bool:
+	return p.x > r[0] and p.x < r[2] and p.z > r[1] and p.z < r[3]
+
+
+## Schritt eines Bewohners anpassen: Läuft er in ein Haus, geht er an der Wand entlang außen herum
+## (zur Ecke, die näher am Ziel liegt). Liegt das Ziel im Haus (Schlafplatz, Unterstand) oder steht er
+## schon darin, darf er durch.
+func avoid(from: Vector3, target: Vector3, step: Vector3) -> Vector3:
+	if _solid.is_empty():
+		return step
+	var o := fort.global_position
+	var pos := from - o
+	var tgt := target - o
+	var np := pos + step
+	var len := step.length()
+	for r in _solid:
+		if not _inside(np, r) or _inside(tgt, r) or _inside(pos, r):
+			continue
+		if pos.x <= r[0] or pos.x >= r[2]:
+			# kommt von links/rechts: an der Wand entlang in z
+			var dz := signf(step.z) if absf(step.z) > len * 0.15 else (1.0 if tgt.z > (r[1] + r[3]) / 2.0 else -1.0)
+			step = Vector3(0, 0, dz * len)
+		else:
+			var dx := signf(step.x) if absf(step.x) > len * 0.15 else (1.0 if tgt.x > (r[0] + r[2]) / 2.0 else -1.0)
+			step = Vector3(dx * len, 0, 0)
+		np = pos + step
+	return step
+
+
+## Baugebiet für diese Gebäudeart: die Fischerhütte steht draußen vor der Mauer, alles andere im Lager.
+const OUTPOST_MIN := Vector2(-45, -110)   # 21. Chat: größere Karte (vorher (-28, -70) … (28, -17))
+const OUTPOST_MAX := Vector2(45, -17)
+
+
+func area_min(kind: String) -> Vector2:
+	return OUTPOST_MIN if BuildingScript.is_outside_kind(kind) else BUILD_MIN
+
+
+func area_max(kind: String) -> Vector2:
+	return OUTPOST_MAX if BuildingScript.is_outside_kind(kind) else BUILD_MAX
+
+
+## 22. Chat: Fischerhütte – draußen, direkt am Bach (der Bach kommt vom Ostrand, ZoneDefs.STREAM_OUT).
+func _outwork_blocker(p: Vector3, kind: String) -> String:
+	if not fort.growth.kind_unlocked(kind):
+		return fort.growth.kind_needs_text(kind)
+	if p.x < OUTPOST_MIN.x or p.x > OUTPOST_MAX.x or p.z < OUTPOST_MIN.y or p.z > OUTPOST_MAX.y:
+		return "only outside the wall (not too far away)"
+	var d := ZoneDefs.stream_out_dist(p)
+	if d > 3.6:
+		return "must be right by the brook (outside, east edge)"
+	if d < 2.0:
+		return "too close to the water"
+	for b in fort.buildings:
+		if BuildingScript.is_outside_kind(b.kind) \
+				and Vector2(b.position.x - p.x, b.position.z - p.z).length() < Config.outwork_gap:
+			return "too close to %s" % b.display_name()
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.6, 2.0, 2.4)
+	q.shape = box
+	q.transform = Transform3D(Basis(), p + Vector3(0, 1.0, 0))
+	q.collision_mask = 1
+	if not fort.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+		return "a tree or rock is here"
+	return ""
+
+
+## Darf hier ein neues Gebäude stehen? "" = ja, sonst der Grund. half = halbe Größe (Feld), sonst 2 × 2 Rasterfelder.
+func place_blocker(p: Vector3, kind := "") -> String:
+	if kind != "" and not fort.growth.kind_unlocked(kind):
+		return fort.growth.kind_needs_text(kind)
+	var miss := fort.missing_text(BuildingScript.kind_cost(kind), true) if kind != "" else ""
+	if miss != "":
+		return miss
+	if BuildingScript.is_outwork(kind):
+		return _outwork_blocker(p, kind)
+	if not Hex.is_inside(p) or p.z < Hex.WALL_IN:
+		return "only in the village behind the wall"
+	# 55. Chat: das Gebäude belegt mehrere kleine Waben (Max: Plätze dürfen aneinanderstoßen, man läuft über das
+	# Gelände – fest sind nur die Häuser selbst)
+	for c in BuildingScript.plot_hexes(kind, p):
+		var why := core_reason(c)
+		if why != "":
+			return why
+		if c.z < Hex.WALL_IN + 0.5 or not is_free_ground(c, 0.0):
+			return "no room here (wall, camp edge, grove or brook)"
+		var o := hex_owner(c)
+		if o != null:
+			return "already here: %s" % o.display_name()
+	if (kind == "mine" or kind == "quarry") and BuildingScript.plot_rect(kind, p)[1] > Hex.WALL_IN + 1.0:
+		return "%s must be right at the wall (in the rock below)" % ("the mine" if kind == "mine" else "the quarry")
+	return ""
+
+
+## Baustelle anlegen (Material bringen die Träger).
+func add_site(kind: String, pos: Vector3) -> Node3D:
+	var b := Node3D.new()
+	b.set_script(BuildingScript)
+	b.kind = kind
+	b.name = "%s_%d" % [kind, Time.get_ticks_usec() % 1000000]
+	b.position = pos
+	fort.add_child(b)
+	fort.buildings.append(b)
+	if fort.paths:
+		fort.paths.hex_dirty = true       # 34. Chat: Waben belegt – Wegsuche nimmt die Wege dazwischen
+	_used_dirty = true
+	return b
+
+
+## Baustelle aufgeben: das schon gebrachte Material kommt zurück ins Lager.
+func cancel_site(b: Node3D) -> void:
+	if b.built or not fort.buildings.has(b):
+		return
+	for g in b.input:
+		fort.add_good(g, b.input[g])
+	_drop_building(b)
+	fort.message.emit("Site %s abandoned – the materials are back in storage." % b.display_name())
+
+
+## Gebäude bzw. Baustelle ganz entfernen.
+func _drop_building(b: Node3D) -> void:
+	fort.buildings.erase(b)
+	for r in fort.residents:
+		r.leave_site(b)
+	if fort.paths:
+		fort.paths.hex_dirty = true
+	_used_dirty = true
+	b.queue_free()
+
+
+func sites() -> Array:
+	return fort.buildings.filter(func(b): return not b.built)
+
+
+## Wie viele Hände brauchen die Baustellen gerade im Lager? (Bauleute + ein Träger, wenn Material fehlt)
+func site_hands_needed() -> int:
+	var n := 0
+	var carry := false
+	for b in fort.buildings:
+		if b.built:
+			continue
+		if b.has_site_work():
+			n += maxi(Config.builders_per_site - b.builders.size(), 0)
+		if not b.materials_complete() and _site_can_get(b):
+			carry = true
+	n += 1 if carry else 0
+	if fort.labor.rush != "":
+		return mini(n, 1)               # Eile: sammeln geht vor, einer bleibt für die Baustellen
+	return n
+
+
+## Liegt im Lager etwas, das die Baustelle noch braucht?
+func _site_can_get(b: Node3D) -> bool:
+	for g in b.build_cost():
+		if b.site_missing(g) >= 1.0 and (fort.spendable("wood") >= 1 if g == "holz" else fort.amount(g) >= 1.0):
+			return true
+	return false
+
+
+## Bauleute: Freie Bewohner im Lager gehen zu Baustellen, deren Material vollständig ist.
+func _builder_step() -> void:
+	for b in fort.buildings:
+		if b.built or not b.has_site_work():
+			continue
+		b.builders = b.builders.filter(func(w): return is_instance_valid(w) and w.building_site() == b)
+		while b.builders.size() < Config.builders_per_site:
+			var best: Node3D = null
+			var best_d := INF
+			for r in fort.residents:
+				if not _site_hand(r) or r.building_site() != null or r.is_carrying():
+					continue
+				var d: float = r.global_position.distance_squared_to(b.global_position)
+				if d < best_d:
+					best_d = d
+					best = r
+			if best == null:
+				return
+			best.start_build(b)
+			b.builders.append(best)
+			b.update_label()
+
+
+## Ein Bewohner hat an der Baustelle gearbeitet (Sekunden). Fertig -> Gebäude steht.
+func site_work(b: Node3D, amount: float) -> void:
+	fort.crafting.wear_tools(amount / maxf(b.site_seconds(), 1.0) * 4.0)   # ein Bau nutzt so viel ab wie 4 Einheiten Arbeit
+	if not b.add_work(amount):
+		return
+	for r in fort.residents:
+		r.leave_site(b)
+	if b.kind == "gatework":
+		fort.defense._finish_gatework(b)
+		return
+	Run.count("built")
+	b.improve()
+	if b.kind == "cemetery":
+		fort.life._update_graves()   # die Gräber ziehen auf den Friedhof
+	b.wanted = b.capacity()
+	if b.is_stall():
+		fort.livestock.house_animals()
+	fort.labor._assign_jobs()
+	Sfx.play_at("gate", b.global_position, 0.0, 0.0)
+	fort.message.emit("%s finished" % b.display_name() + (" – choose the animals in the building menu" if b.kind == "stall" else ""))
+
+
+## 16.12. (Max): Der fertige Stall bekommt seine Tierart (Gebäude-Menü).
+func choose_stall(b: Node3D, k: String) -> void:
+	b.change_kind(k)
+	b.wanted = b.capacity()
+	fort.livestock.house_animals()
+	fort.labor._assign_jobs()
+	fort.message.emit("The stall becomes a %s" % b.display_name())
+
+
+# --- Umbauen statt neu bauen (16.12., Max): Kräutergarten → Obstgarten, Lagerfeuer → Festplatz ---------------
+const FEST_POS := Fortress.FIRE_POS + Vector3(-4.0, 0, 4.0)   # der Festplatz liegt links neben dem Feuer (in Spielsicht)
+const CONVERT_HINT := {"festground": " (upgrade at the campfire)"}
+
+
+## Was der Umbau kostet: die Baukosten der neuen Art, je Stufe einmal.
+func convert_cost(to: String, lvl := 1) -> Dictionary:
+	var d := BuildingScript.kind_cost(to)
+	for g in d:
+		d[g] *= lvl
+	return d
+
+
+## Warum geht der Umbau (noch) nicht? "" = es geht.
+func convert_blocker(to: String, lvl := 1) -> String:
+	if not fort.growth.kind_unlocked(to):
+		return "%s %s" % [BuildingScript.NAMES[to], fort.growth.kind_needs_text(to)]
+	if to == "festground":
+		for h in BuildingScript.plot_hexes(to, FEST_POS):
+			if hex_owner(h) != null:
+				return "Already next to the fire: %s" % hex_owner(h).display_name()
+	return fort.missing_text(convert_cost(to, lvl))
+
+
+func _pay(c: Dictionary) -> void:
+	for g in c:
+		if g == "holz":
+			fort.wood -= c[g]
+		else:
+			fort.add_good(g, -float(c[g]))
+
+
+## Das Lagerfeuer wird zum Festplatz ausgebaut (sofort, bezahlt aus dem Lager) – er steht dann neben dem Feuer.
+func fire_to_fest() -> void:
+	if fort._has_built("festground") or convert_blocker("festground") != "":
+		return
+	_pay(convert_cost("festground"))
+	add_site("festground", FEST_POS).improve()
+	fort.message.emit("The campfire is now a Feast Ground – hold the village feast in the Feast Ground's menu")

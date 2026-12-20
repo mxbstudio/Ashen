@@ -8,7 +8,7 @@ var _combat: Node
 var _dir := Vector3.FORWARD
 var _travelled := 0.0
 var stone := false                 # ohne Pfeile: geworfener Stein (vor launch() setzen)
-var spent_to: Node = null          # Festung: ein Teil der Pfeile bleibt liegen (fortress.arrow_spent)
+var spent_to: Node = null          # Festung: ein Teil der Pfeile bleibt liegen (fortress.defense.arrow_spent)
 
 
 ## Pfeil (Wachen, Schützen am Tor). heal = Kontext des Treffers (siehe combat.gd).
@@ -59,4 +59,4 @@ func _physics_process(delta: float) -> void:
 func _spend() -> void:
 	if stone or not is_instance_valid(spent_to):
 		return
-	spent_to.arrow_spent(global_position)
+	spent_to.defense.arrow_spent(global_position)

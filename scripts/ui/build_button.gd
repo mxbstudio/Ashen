@@ -40,7 +40,7 @@ func _ready() -> void:
 ## zur Seite schauen (kein Flackern beim Drehen).
 func _near(b: Node3D, shown := false) -> bool:
 	var p: Vector3 = player.global_position
-	if b.built and fortress.hex_owner(Hex.center(p)) == b:
+	if b.built and fortress.construction.hex_owner(Hex.center(p)) == b:
 		var to: Vector3 = b.global_position - p
 		to.y = 0.0
 		if to.length() < 1.5 or player.facing.angle_to(to.normalized()) < deg_to_rad(85.0 if shown else 65.0):
@@ -62,14 +62,14 @@ func _process(_delta: float) -> void:
 					_target = b
 					break
 	# 16.12.: am Lagerfeuer (sobald der Festplatz freigeschaltet ist und noch keiner steht): zum Festplatz ausbauen
-	_fire = _target == null and player.is_alive() and not get_tree().paused and fortress.kind_unlocked("festground") \
+	_fire = _target == null and player.is_alive() and not get_tree().paused and fortress.growth.kind_unlocked("festground") \
 			and not fortress._has_built("festground") \
 			and Vector2(fortress.FIRE_POS.x - player.global_position.x, fortress.FIRE_POS.z - player.global_position.z).length() < 3.0
 	var show := _target != null or _fire
 	if _fire:
-		var why: String = fortress.convert_blocker("festground")
+		var why: String = fortress.construction.convert_blocker("festground")
 		text = "Upgrade the campfire to a Feast Ground%s\n%s" % [UiStyle.key_hint("E"),
-				why if why != "" else Building.cost_text(fortress.convert_cost("festground"))]
+				why if why != "" else Building.cost_text(fortress.construction.convert_cost("festground"))]
 		disabled = why != ""
 	elif _target:
 		disabled = false
@@ -78,7 +78,7 @@ func _process(_delta: float) -> void:
 			state = "being upgraded"
 		elif _target.resting:
 			state = "resting – " + _target.rest_reason()
-		elif _target.can_improve() and fortress.can_build(_target):
+		elif _target.can_improve() and fortress.construction.can_build(_target):
 			state = "can be upgraded"
 		text = "Open %s%s%s" % [_target.display_name(), UiStyle.key_hint("E"), "\n" + state if state != "" else ""]
 	if show:
@@ -91,6 +91,6 @@ func _process(_delta: float) -> void:
 
 func _on_pressed() -> void:
 	if _fire:
-		fortress.fire_to_fest()
+		fortress.construction.fire_to_fest()
 	elif _target:
 		_panel.open(_target)

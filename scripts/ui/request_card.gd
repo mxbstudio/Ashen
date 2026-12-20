@@ -1,5 +1,5 @@
 ## 19.12. (Denkende Bewohner): kleine Karte, wenn das Dorf den Hüter um etwas bittet – das Spiel läuft weiter.
-## Wer spricht, was er sagt, zwei bis drei Antworten. Inhalt kommt von fortress.current_request() (Dorfrat, Bewohner).
+## Wer spricht, was er sagt, zwei bis drei Antworten. Inhalt kommt von fortress.labor.current_request() (Dorfrat, Bewohner).
 extends PanelContainer
 
 var _req := {}
@@ -30,7 +30,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var f := get_tree().get_first_node_in_group("fortress")
-	var r: Dictionary = f.current_request() if f and not get_tree().paused else {}
+	var r: Dictionary = f.labor.current_request() if f and not get_tree().paused else {}
 	if r.get("key", "") != _req.get("key", ""):
 		_req = r
 		_fill()

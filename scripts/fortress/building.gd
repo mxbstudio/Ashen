@@ -58,7 +58,7 @@ var cell_t: Array = []
 var _plot_marks: Array[MeshInstance3D] = []   # Baustelle: die Felder sind schon abgesteckt
 var _sails: Node3D                 # Bäckerei mit Mühle: Flügel drehen sich
 # --- Ställe (Etappe 7 der Mauer): Tiere wohnen hier und geben Milch, Eier, Stoff, Fleisch und Häute.
-var animals := {}                  # Art -> Anzahl, die hier wohnen (verteilt die Festung, siehe fortress.house_animals())
+var animals := {}                  # Art -> Anzahl, die hier wohnen (verteilt die Festung, siehe fortress.livestock.house_animals())
 var fed := true                    # stehen Tiere im Stall? (28. Chat: kein Heu mehr)
 var _acc := {}                     # angefangene Milch/Eier/Mist
 var _herd: Node3D                  # die sichtbaren Tiere im Pferch
@@ -139,17 +139,17 @@ func my_recipe() -> Dictionary:
 						"secs": Config.smelter_seconds}
 			return {"in": {"holzkohle": Config.smelter_coal}, "out": "eisen", "n": 1,
 					"secs": Config.smelter_seconds + Config.mine_seconds * Config.smelter_ore}
-	if kind == "smithy" and fort and fort.has_method("gear_next"):   # 23. Chat: die Gerberei macht nur noch Leder
+	if kind == "smithy" and fort is Fortress:   # 23. Chat: die Gerberei macht nur noch Leder
 		# Ausrüstung für den Held (bestellt im Menü „Talente“) geht vor
-		var gin: Dictionary = fort.gear_next_in(kind)
+		var gin: Dictionary = fort.crafting.gear_next_in(kind)
 		if not gin.is_empty() and not _lacks_own_output(fort, gin):
 			return {"in": gin, "out": "ruestung", "n": 1,
 					"secs": recipe(kind)["secs"] * Config.gear_craft_factor}
 		# 15. Chat: bestellte Ausrüstung für Patrouillen und Wachen
-		var wg: String = fort.watch_next(kind)
+		var wg: String = fort.crafting.watch_next(kind)
 		if wg != "" and not _lacks_own_output(fort, GearData.WATCH[wg]["in"]):
 			return {"in": GearData.WATCH[wg]["in"], "out": wg, "n": 1, "secs": recipe(kind)["secs"] * Config.gear_craft_factor}
-	if kind == "smithy" and fort and fort.has_method("spears_wanted") and fort.spears_wanted() > 0:
+	if kind == "smithy" and fort is Fortress and fort.defense.spears_wanted() > 0:
 		# Etappe 10: Speere für die Wachen, solange genug Werkzeug im Lager liegt
 		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
 	if kind == "ashcatcher" and fort and fort.ash_rain():
@@ -175,7 +175,7 @@ func has_mill() -> bool:
 
 ## Wohnwabe (34. Chat, Max): Häuser im Kreis um einen Platz mit Brunnen. Stufe 1 = 2 Häuser, jede weitere Stufe
 ## eins mehr (bis 6), je Config.hut_places Bewohner. Ab Stufe 4 werden die Häuser Fachwerkhäuser (Stimmung +).
-## Die Häuser selbst sind hut.gd-Knoten der Festung (fortress.huts), angelegt von fortress.add_homes().
+## Die Häuser selbst sind hut.gd-Knoten der Festung (fortress.huts), angelegt von fortress.life.add_homes().
 static func is_house(k: String) -> bool:
 	return k == "house"
 
@@ -208,16 +208,16 @@ func has_forge() -> bool:
 ## Was schmiedet die Schmiede (Werkstatt ab Stufe 2) gerade? {} = nichts nötig – dann Bögen und Pfeile.
 ## Reihenfolge: bestellte Ausrüstung des Helden, Ausrüstung für Wachen, Laternen, Speere, Werkzeug.
 func forge_job(fort: Node) -> Dictionary:
-	if not has_forge() or fort == null or not fort.has_method("gear_next"):
+	if not has_forge() or not fort is Fortress:
 		return {}
 	var gsecs: float = Config.smithy_seconds * Config.gear_craft_factor
-	var gin: Dictionary = fort.gear_next_in("smithy")
+	var gin: Dictionary = fort.crafting.gear_next_in("smithy")
 	if not gin.is_empty():
 		return {"in": gin, "out": "ruestung", "n": 1, "secs": gsecs}
-	var wg: String = fort.watch_next("smithy")
+	var wg: String = fort.crafting.watch_next("smithy")
 	if wg != "":
 		return {"in": GearData.WATCH[wg]["in"], "out": wg, "n": 1, "secs": gsecs}
-	if fort.spears_wanted() > 0:
+	if fort.defense.spears_wanted() > 0:
 		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
 	var target: float = target_of("werkzeug", fort)
 	if fort.amount("werkzeug") + output.get("werkzeug", 0.0) < (target if not resting else target - 1.0):
@@ -579,7 +579,7 @@ func _replant(wood_in: int) -> void:
 func _plant_grove() -> void:
 	var forest := get_tree().get_first_node_in_group("forest")
 	var f := get_parent()
-	if forest == null or not f.has_method("is_free_ground"):
+	if forest == null or not f is Fortress:
 		return
 	var c := global_position
 	var lo := Vector2(global_position.x, global_position.z) - footprint() / 2.0
@@ -593,7 +593,7 @@ func _plant_grove() -> void:
 		var p := Hex.spot(c, 20.0 * k + (10.0 if k % 2 else 0.0), 4.3 if k % 2 else 3.5)
 		if p.x > lo.x - 0.3 and p.x < hi.x + 0.3 and p.z > lo.y + 0.8:
 			continue                   # im Haus oder davor
-		if Hex.on_side(c, p, 1.0) and f.is_free_ground(p, 0.6) \
+		if Hex.on_side(c, p, 1.0) and f.construction.is_free_ground(p, 0.6) \
 				and pts.all(func(q): return q.distance_to(p) > 1.4):
 			pts.append(p)
 	forest.add_spots(pts)
@@ -603,8 +603,8 @@ func _plant_grove() -> void:
 func build_cost() -> Dictionary:
 	if kind == "gatework":   # Etappe 10: Material für die nächste Torstufe
 		var fort := get_parent()
-		var l: int = fort.gate_level() + 1 if fort and fort.has_method("gate_level") else 2
-		return fort.GATE_COSTS.get(l, {"holz": 1}).duplicate() if fort else {"holz": 1}
+		var l: int = fort.defense.gate_level() + 1 if fort is Fortress else 2
+		return Defense.GATE_COSTS.get(l, {"holz": 1}).duplicate() if fort else {"holz": 1}
 	return kind_cost(kind)
 
 
@@ -701,7 +701,7 @@ func update_need(fort: Node) -> bool:
 			resting = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
 		"workshop":
 			var arrow_want: float = target_of("pfeile", fort) - (Config.arrows_per_wood * 3 if resting else 0)
-			resting = fort.bows_total() >= fort.residents.size() and fort.amount("pfeile") >= arrow_want \
+			resting = fort.defense.bows_total() >= fort.residents.size() and fort.amount("pfeile") >= arrow_want \
 					and not _forge_possible(fort, forge_job(fort))   # 23. Chat: Schmiede hat noch etwas zu tun
 		"kitchen":
 			var has_grain: bool = fort.amount("getreide") >= 1.0 or input.get("getreide", 0.0) >= 1.0 \
@@ -790,7 +790,7 @@ func _craft_rest(fort: Node) -> String:
 	if Goods.is_food(o):
 		full = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
 		return "food storage full" if full else ""
-	full = fort.room_for(o) < r["n"] if not resting else fort.room_for(o) < Config.good_cap * 0.15
+	full = fort.transport.room_for(o) < r["n"] if not resting else fort.transport.room_for(o) < Config.good_cap * 0.15
 	return ("storage full (%s)" % Goods.name_of(o)) if full else ""
 
 
@@ -1053,7 +1053,7 @@ func _update_label() -> void:
 		var a := []
 		for sp in ["ochse", "kuh", "schwein", "huhn", "schaf"]:
 			if animals.get(sp, 0) > 0:
-				a.append("%d %s" % [animals[sp], get_parent().animal_name(sp, animals[sp]) if get_parent().has_method("animal_name") else sp])
+				a.append("%d %s" % [animals[sp], get_parent().livestock.animal_name(sp, animals[sp]) if get_parent() is Fortress else sp])
 		t += "\n" + (", ".join(a) if not a.is_empty() else "empty") + " (place %d)" % stall_room()
 	if kind == "workshop" and built:
 		t += "\nWood here: %d" % int(input.get("holz", 0.0))
@@ -1261,8 +1261,8 @@ func improve() -> void:
 		_set_plots()
 	_build_house()   # 34. Chat: jede Stufe baut die Wabe neu auf – mit allem, was dazukommt
 	_make_herd()
-	if kind == "house" and get_parent().has_method("add_homes"):
-		get_parent().add_homes(self)
+	if kind == "house" and get_parent() is Fortress:
+		get_parent().life.add_homes(self)
 	if kind == "woodcutter" and replants():
 		_plant_grove()
 	_update_label()
@@ -1452,7 +1452,7 @@ func pen_size() -> Vector2:
 	return [Vector2(1.8, 1.8), Vector2(2.6, 2.6), Vector2(3.3, 3.3)][l - 1]
 
 
-## Wohnwabe: Platz mit Brunnen in der Mitte (die Häuser ringsum sind eigene Knoten, fortress.add_homes).
+## Wohnwabe: Platz mit Brunnen in der Mitte (die Häuser ringsum sind eigene Knoten, fortress.life.add_homes).
 func _build_well(wall: Material, roof: Material) -> void:
 	var stone := StandardMaterial3D.new()
 	stone.albedo_color = Color(0.5, 0.49, 0.47)
@@ -1532,7 +1532,7 @@ func _deco_slots() -> Array:
 			continue                   # vor dem Haus bleibt frei (Arbeitsplatz, Eingang)
 		if absf(o.x) < hs.x and absf(o.z) < hs.y:
 			continue                   # im Haupthaus
-		if not Hex.on_side(c, p, 1.0) or not get_parent().is_free_ground(p, 0.8):
+		if not Hex.on_side(c, p, 1.0) or not get_parent().construction.is_free_ground(p, 0.8):
 			continue
 		out.append(a)
 	out.sort_custom(func(x, y): return absf(angle_difference(deg_to_rad(x), deg_to_rad(front))) > absf(angle_difference(deg_to_rad(y), deg_to_rad(front))))
@@ -1540,7 +1540,7 @@ func _deco_slots() -> Array:
 
 
 func _build_deco() -> void:
-	if level < 2 or not DECO.has(kind) or LOOK_3D.has(kind) or not get_parent().has_method("is_free_ground"):
+	if level < 2 or not DECO.has(kind) or LOOK_3D.has(kind) or not get_parent() is Fortress:
 		return
 	var list: Array = DECO[kind]
 	var n := mini(2 * (level - 1), list.size())
@@ -1581,7 +1581,7 @@ func _fence(c: Vector3) -> void:
 		var p1 := mid + t * half
 		if not Hex.on_side(c, p0, 0.5) or not Hex.on_side(c, p1, 0.5):
 			continue
-		if not get_parent().is_free_ground(mid, 0.5):
+		if not get_parent().construction.is_free_ground(mid, 0.5):
 			continue
 		var m := mid - global_position
 		var rail := _add_box(Vector3(half * 2.0, 0.08, 0.06), m + Vector3(0, 0.45, 0), wood)
@@ -1725,28 +1725,28 @@ func _add_box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 
 var _hammer_ms := 0
 
-## Totengräber (21. Chat): hebt für jeden Verstorbenen ein Grab aus; danach Trauerfeier (fortress.bury_next).
+## Totengräber (21. Chat): hebt für jeden Verstorbenen ein Grab aus; danach Trauerfeier (fortress.life.bury_next).
 var burial_t := 0.0
 
 
 func _burial_work(w: float) -> void:
 	var fort := get_parent()
-	if fort.burials.is_empty():
+	if fort.life.burials.is_empty():
 		burial_t = 0.0
 		return
 	burial_t += w
 	if burial_t >= Config.burial_seconds:
 		burial_t = 0.0
-		fort.bury_next(self)
+		fort.life.bury_next(self)
 		Sfx.play_at("dig", global_position, -4.0)
 
 
 ## Text unter dem Namen: wen der Totengräber gerade bestattet.
 func burial_text() -> String:
 	var fort := get_parent()
-	if kind != "cemetery" or workers.is_empty() or fort.burials.is_empty():
+	if kind != "cemetery" or workers.is_empty() or fort.life.burials.is_empty():
 		return ""
-	return "burying %s (%d %%)" % [fort.burials[0], int(100.0 * burial_t / maxf(Config.burial_seconds, 1.0))]
+	return "burying %s (%d %%)" % [fort.life.burials[0], int(100.0 * burial_t / maxf(Config.burial_seconds, 1.0))]
 
 
 ## Stelle, an der Bewohner arbeiten und der Hüter verbessern kann (vor dem Gebäude, Richtung Feuer).
@@ -1909,7 +1909,7 @@ func work_place(i: int) -> Array:
 		var p := Vector3(c.x + side, 0, hi.y + 0.6) if not front_x else Vector3(hi.x + 0.6, 0, c.z + side)
 		p.x = clampf(p.x, lo.x + 0.5, hi.x + 0.6)
 		p.z = clampf(p.z, lo.y + 0.5, hi.y + 0.6)
-		if f == null or not f.has_method("is_free_ground") or _free_for_work(f, p):
+		if f == null or not f is Fortress or _free_for_work(f, p):
 			return [p, deg_to_rad(135.0) if not front_x else deg_to_rad(-45.0),   # seitlich zur Kamera, halb zum Haus
 					Vector3.RIGHT if front_x else Vector3.BACK]                      # [2] = Richtung vom Haus weg
 	return [work_spot_front(), 0.0, Vector3.BACK]
@@ -1954,11 +1954,11 @@ func inside_work(r: Node3D) -> bool:
 
 
 func _free_for_work(f: Node3D, p: Vector3) -> bool:
-	if not f.is_free_ground(p, 0.5):
+	if not f.construction.is_free_ground(p, 0.5):
 		return false
 	var lp := p - f.global_position
 	var mine := rect()
-	for a in f.blocked_areas():
+	for a in f.construction.blocked_areas():
 		if a != mine and lp.x > a[0] - 0.4 and lp.x < a[2] + 0.4 and lp.z > a[1] - 0.4 and lp.z < a[3] + 0.4:
 			return false
 	return true
@@ -2068,7 +2068,7 @@ func _advance(dt: float) -> Dictionary:
 			_timer += dt * work
 			while true:
 				var arrows: float = fort.amount("pfeile") + out.get("arrows", 0)
-				var bow_need: bool = fort.bows_total() + out["bows"] < fort.residents.size()
+				var bow_need: bool = fort.defense.bows_total() + out["bows"] < fort.residents.size()
 				var arrow_need: bool = arrows < target_of("pfeile", fort)
 				var bow: bool = bow_need and not (arrow_need and arrows < target_of("pfeile", fort) * 0.3)
 				var secs: float = Config.bow_craft_seconds if bow else Config.arrow_craft_seconds
@@ -2091,7 +2091,7 @@ func _advance(dt: float) -> Dictionary:
 ## Werkstatt (Etappe 8): nach Rezept herstellen – Zutaten aus dem Vorrat am Gebäude, Ware in den Abhol-Puffer.
 func _craft(amount: float, rr := {}) -> int:
 	var r: Dictionary = rr if not rr.is_empty() else my_recipe()
-	var secs: float = maxf(r["secs"] / (1.3 if kind == "quarry" and get_parent().has_tech("stonecraft") else 1.0), 1.0)
+	var secs: float = maxf(r["secs"] / (1.3 if kind == "quarry" and get_parent().crafting.has_tech("stonecraft") else 1.0), 1.0)
 	var o: String = r["out"]
 	var made := 0
 	_timer += amount
@@ -2117,10 +2117,10 @@ func _craft(amount: float, rr := {}) -> int:
 		if has_forge():
 			Sfx.play_at("anvil", global_position, 0.0, 0.1)   # 25. Chat: ein Stück ist fertig geschmiedet
 		if o == "ruestung":
-			get_parent().gear_crafted("smithy" if has_forge() else kind)   # Ausrüstung: dieses Teil ist fertig
+			get_parent().crafting.gear_crafted("smithy" if has_forge() else kind)   # Ausrüstung: dieses Teil ist fertig
 			break
 		if GearData.WATCH.has(o):
-			get_parent().watch_crafted(o)     # Patrouillen-Ausrüstung: Bestellung erledigt
+			get_parent().crafting.watch_crafted(o)     # Patrouillen-Ausrüstung: Bestellung erledigt
 			break
 	if made > 0:
 		_update_label()
@@ -2308,7 +2308,7 @@ func _field_work(amount: float) -> int:
 			_timer -= Config.field_harvest_seconds
 			cell_state[ripe] = 0
 			cell_t[ripe] = 0.0
-			var y: int = Config.field_yield + (1 if get_parent().has_tech("heavy_plough") else 0)   # Technik schwerer Pflug
+			var y: int = Config.field_yield + (1 if get_parent().crafting.has_tech("heavy_plough") else 0)   # Technik schwerer Pflug
 			if fertilize and get_parent().amount("asche") >= 1.0:   # 16.12.: mit Asche gedüngt
 				get_parent().add_good("asche", -1.0)
 				y += Config.ash_fertilize
@@ -2385,11 +2385,11 @@ func _stall_work(amount: float) -> void:
 			changed = true
 		_acc[g] = minf(_acc[g], 1.0)
 	var fort := get_parent()
-	if kind != "henhouse" and fort and fort.has_method("butcher_one") and output.get("fleisch", 0.0) < OUTPUT_MAX - 3.0:
+	if kind != "henhouse" and fort is Fortress and output.get("fleisch", 0.0) < OUTPUT_MAX - 3.0:
 		_acc["schlachten"] = _acc.get("schlachten", 0.0) + amount
 		if _acc["schlachten"] >= Config.butcher_seconds:
 			_acc["schlachten"] = 0.0
-			var got: Dictionary = fort.butcher_one(kind)
+			var got: Dictionary = fort.livestock.butcher_one(kind)
 			for g in got:
 				# 19.12. (Max): Gerbgrube ab Stufe 2 – die Häute werden gleich am Stall zu Leder (statt eigener Gerberei)
 				var o: String = "leder" if g == "haeute" and level >= 2 else g

@@ -82,7 +82,7 @@ func _rebuild() -> void:
 		for id in Goods.in_group(g):
 			var n: float = fortress.amount(id)
 			if id == "boegen":
-				n = fortress.bows_total()
+				n = fortress.defense.bows_total()
 			if n <= 0.0 and not fortress.good_known(id):
 				continue
 			rows.append([id, n])
@@ -96,24 +96,24 @@ func _rebuild() -> void:
 	_animal_rows()
 	# Etappe 9: Vielfalt, Kleidung, Kirche – was die Stimmung hebt
 	var mood := ["Variety on average %.1f/%d (from %d kinds a little more energy)" % [
-			fortress.diet_average(), Config.diet_meals, Config.diet_free + 1]]
+			fortress.life.diet_average(), Config.diet_meals, Config.diet_free + 1]]
 	if fortress.clothed["stoff"] or fortress.clothed["leder"]:
 		mood.append("well dressed: %s" % " and ".join((["Cloth"] if fortress.clothed["stoff"] else [])
 				+ (["Leather"] if fortress.clothed["leder"] else [])))
-	if fortress.church_mood() > 0.0:
-		mood.append("Altar +%d" % roundi(fortress.church_mood()))
-	if fortress.feast_t > 0.0:
-		mood.append("Village feast +%d (%.1f days left)" % [int(Config.feast_mood), fortress.feast_t / Config.day_length])
+	if fortress.life.church_mood() > 0.0:
+		mood.append("Altar +%d" % roundi(fortress.life.church_mood()))
+	if fortress.life.feast_t > 0.0:
+		mood.append("Village feast +%d (%.1f days left)" % [int(Config.feast_mood), fortress.life.feast_t / Config.day_length])
 	_box.add_child(UiStyle.label(" · ".join(mood), 22, Color(1.0, 0.9, 0.7, 0.85)))
-	var away: Dictionary = fortress.goods_outside_stock()
+	var away: Dictionary = fortress.transport.goods_outside_stock()
 	if not away.is_empty():
 		var parts := []
 		for g in away:
 			parts.append("%d %s" % [int(away[g]), Goods.name_of(g)])
 		_box.add_child(UiStyle.label("Not yet at the stockpile (at buildings or on the way): " + ", ".join(parts),
 				22, Color(0.8, 0.9, 1.0, 0.8)))
-	if fortress.arrows_lying() > 0:
-		_box.add_child(UiStyle.label("Arrows on the ground: %d – residents collect them by day" % fortress.arrows_lying(),
+	if fortress.defense.arrows_lying() > 0:
+		_box.add_child(UiStyle.label("Arrows on the ground: %d – residents collect them by day" % fortress.defense.arrows_lying(),
 				22, Color(0.8, 0.9, 1.0, 0.8)))
 	var carriers := 0
 	for r in fortress.residents:
@@ -160,19 +160,19 @@ func _trader() -> void:
 
 ## Tiere (Etappe 7): wie viele, wie viele im Stall. Schlachten und Tiere suchen: im Gebäude-Menü des Stalls (57. Chat).
 func _animal_rows() -> void:
-	if fortress.herd_total() <= 0:
+	if fortress.livestock.herd_total() <= 0:
 		return
 	var h := UiStyle.label("Animals", 30, Color(1, 0.75, 0.4))
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_box.add_child(h)
-	var inside: Dictionary = fortress.housed()
+	var inside: Dictionary = fortress.livestock.housed()
 	for sp in ["ochse", "kuh", "schwein", "huhn", "schaf"]:
-		var n: int = fortress.herd.get(sp, 0)
+		var n: int = fortress.livestock.herd.get(sp, 0)
 		if n <= 0:
 			continue
 		var st: int = inside.get(sp, 0)
 		var where := "all in the stall" if st >= n else ("%d in the stall, %d grazing in the grove" % [st, n - st] if st > 0 else "grazing in the grove (no stall)")
-		var l := UiStyle.label("%d %s (%s)" % [n, fortress.animal_name(sp, n), where], 22)
+		var l := UiStyle.label("%d %s (%s)" % [n, fortress.livestock.animal_name(sp, n), where], 22)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_box.add_child(l)
 	_box.add_child(UiStyle.label("Slaughter, breeding and searching for animals: “open” in front of the stall.", 20, Color(1, 1, 1, 0.55)))
@@ -207,7 +207,7 @@ func _amount_text(id: String, n: float) -> String:
 
 func _note(id: String) -> String:
 	if id == "werkzeug" and fortress.amount("werkzeug") > 0.0:
-		return "\n(next one %d %% worn)" % roundi(fortress.tool_wear * 100.0)
+		return "\n(next one %d %% worn)" % roundi(fortress.crafting.tool_wear * 100.0)
 	if id == "getreide":
 		return "\n(not edible raw – the Cookfire makes porridge · food total %d)" % int(fortress.food)
 	return ""

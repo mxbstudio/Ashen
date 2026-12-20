@@ -27,7 +27,7 @@ var hex_dirty := true              # Dorf: belegte Waben haben sich geändert (p
 var covered := PackedByteArray()   # 1 = Gebäude/Feld – hier entsteht kein Weg
 var solid := PackedByteArray()     # 1 = festes Haus – die Wegsuche geht außen herum
 var slow := PackedFloat32Array()   # 1 / Tempo-Faktor (Wege)
-var street := PackedByteArray()    # 60. Chat: 1 = feste Dorfstraße (fortress.STREETS) – immer Kies, solange nichts darauf steht
+var street := PackedByteArray()    # 60. Chat: 1 = feste Dorfstraße (Construction.STREETS) – immer Kies, solange nichts darauf steht
 var road_count := 0
 var outside := false               # 23. Chat: zweites Raster vor der Mauer – Wegsuche nur um Türme (30. Chat)
 
@@ -54,10 +54,10 @@ var search_usec := 0
 
 func setup(f: Node3D, out := false) -> void:
 	fort = f
-	cell = f.GRID
+	cell = Construction.GRID
 	outside = out
-	var mn: Vector2 = f.OUTPOST_MIN if out else f.BUILD_MIN
-	var mx: Vector2 = f.OUTPOST_MAX if out else f.BUILD_MAX
+	var mn: Vector2 = Construction.OUTPOST_MIN if out else Construction.BUILD_MIN
+	var mx: Vector2 = Construction.OUTPOST_MAX if out else Construction.BUILD_MAX
 	origin = mn
 	w = int(roundf((mx.x - mn.x) / cell))
 	h = int(roundf((mx.y - mn.y) / cell))
@@ -87,7 +87,7 @@ func setup(f: Node3D, out := false) -> void:
 	if not out:
 		for i in n:
 			var c := center_of(i)
-			if f.street_dist(c.x, c.z) < 1.5:
+			if Construction.street_dist(c.x, c.z) < 1.5:
 				street[i] = 1
 	_img = Image.create(w, h, false, Image.FORMAT_RGBA8)
 	_img.fill(Color(0, 0, 0, 0))
@@ -110,7 +110,7 @@ func _make_mesh() -> void:
 
 
 ## Beim Bauen (Baumenü: Setzen) Wege hervorheben – über der Dunkelheit, damit man sie sieht. 60. Chat: dazu das
-## Viertel der Gebäudeart hell markieren (fortress.DISTRICTS, [] = keins).
+## Viertel der Gebäudeart hell markieren (Construction.DISTRICTS, [] = keins).
 func set_highlight(on: bool, district := []) -> void:
 	_mat.render_priority = 1 if on else Material.RENDER_PRIORITY_MIN
 	_mat.set_shader_parameter("highlight", 1.0 if on else 0.0)
@@ -188,12 +188,12 @@ func refresh(dt: float) -> void:
 		for b in fort.buildings:
 			if fort.BuildingScript.is_outside_kind(b.kind):
 				_mark(cov, b.rect(), 0.3)
-		for a in fort._solid:
+		for a in fort.construction._solid:
 			_mark_centers(sol, a)   # 30. Chat: Türme – die Wegsuche geht außen herum
 	else:
-		for a in fort.blocked_areas():
+		for a in fort.construction.blocked_areas():
 			_mark(cov, a, 0.3)
-		for a in fort._solid:
+		for a in fort.construction._solid:
 			_mark_centers(sol, a)
 		if hex_dirty:
 			_hex_pen()
@@ -226,7 +226,7 @@ func refresh(dt: float) -> void:
 func _hex_pen() -> void:
 	hex_dirty = false
 	for i in w * h:
-		pen[i] = Config.hex_cross_cost if fort.hex_owner(Hex.center(center_of(i))) != null else 1.0
+		pen[i] = Config.hex_cross_cost if fort.construction.hex_owner(Hex.center(center_of(i))) != null else 1.0
 		cost[i] = slow[i] * pen[i]
 	_cache.clear()
 

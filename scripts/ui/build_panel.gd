@@ -189,12 +189,12 @@ func _rebuild() -> void:
 	# Fünfzehnter Chat: keine Ausbaustufen mehr – Gruppen, darin erst das Baubare, dann grau „braucht: …“
 	var cols := [Color(0.95, 0.7, 0.35), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45), Color(0.85, 0.85, 0.4),
 			Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9)]
-	for gi in fortress.BUILD_GROUPS.size():
-		var group: Array = fortress.BUILD_GROUPS[gi]
+	for gi in Growth.BUILD_GROUPS.size():
+		var group: Array = Growth.BUILD_GROUPS[gi]
 		_box.add_child(_section(group[0]))
 		var locked := []
 		for kind in group[1]:
-			if not fortress.kind_unlocked(kind):
+			if not fortress.growth.kind_unlocked(kind):
 				locked.append(kind)
 				continue
 			var c := _cost_of(kind)
@@ -206,9 +206,9 @@ func _rebuild() -> void:
 			_box.add_child(_entry(Building.NAMES[kind], "%s – %s" % [Building.cost_text(c), _desc(kind)],
 					cols[gi % cols.size()], _start_placing.bind(kind), _counts(kind)))
 		for kind in locked:
-			_box.add_child(_entry(Building.NAMES[kind], "%s · %s" % [fortress.kind_needs_text(kind), _desc(kind)],
+			_box.add_child(_entry(Building.NAMES[kind], "%s · %s" % [fortress.growth.kind_needs_text(kind), _desc(kind)],
 					Color(0.42, 0.42, 0.42), func(): pass, Vector2i(-1, 0), true))
-	var list: Array = fortress.sites()
+	var list: Array = fortress.construction.sites()
 	if not list.is_empty():
 		_box.add_child(_section("Construction sites"))
 		for s in list:
@@ -323,7 +323,7 @@ func _site_row(s: Node3D) -> Control:
 	row.add_child(l)
 	var x := UiStyle.button("Abandon", Color(1, 0.5, 0.4), 20, Vector2(140, 70))
 	x.pressed.connect(func():
-		fortress.cancel_site(s)
+		fortress.construction.cancel_site(s)
 		_rebuild())
 	row.add_child(x)
 	return row
@@ -345,8 +345,8 @@ func _note(t: String) -> Label:
 
 func _start_placing(kind: String) -> void:
 	_placing = kind
-	fortress.placing = kind
-	fortress.paths.set_highlight(true, fortress.district_of(kind))
+	fortress.construction.placing = kind
+	fortress.paths.set_highlight(true, Construction.district_of(kind))
 	fortress.paths_out.set_highlight(true)
 	_menu.visible = false
 	_place_ui.visible = true
@@ -354,7 +354,7 @@ func _start_placing(kind: String) -> void:
 	touch_controls.visible = false   # Joystick und Knöpfe stören beim Setzen
 	var p: Vector3 = player.global_position + player.facing * 4.0
 	if kind == "mine" or kind == "quarry":
-		p.z = fortress.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
+		p.z = Construction.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
 	elif Building.is_outwork(kind):
 		p = Vector3(43, 0, -24) if player.global_position.z > -17.0 or player.global_position.x < 30.0 else ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)
 	_free_pos = _find_free_near(p)
@@ -365,7 +365,7 @@ func _start_placing(kind: String) -> void:
 
 func _end_placing() -> void:
 	_placing = ""
-	fortress.placing = ""
+	fortress.construction.placing = ""
 	_touch_index = -1
 	fortress.paths.set_highlight(false)
 	fortress.paths_out.set_highlight(false)
@@ -384,9 +384,9 @@ func _back_to_list() -> void:
 
 
 func _confirm() -> void:
-	if _placing == "" or fortress.place_blocker(_pos, _placing) != "":
+	if _placing == "" or fortress.construction.place_blocker(_pos, _placing) != "":
 		return
-	var b: Node3D = fortress.add_site(_placing, _pos)
+	var b: Node3D = fortress.construction.add_site(_placing, _pos)
 	Sfx.play("pickup", -4.0)
 	get_tree().call_group("hud", "toast", "Site %s placed – builders are fetching %s" % [b.display_name(),
 			Building.cost_text(b.build_cost())])
@@ -397,11 +397,11 @@ func _confirm() -> void:
 ## dem Raster.
 func _find_free_near(p: Vector3) -> Vector3:
 	var r := 40.0 if _in_village() else 24.0   # draußen prüft jede Wabe auch Bäume und Felsen (teurer)
-	var mn: Vector2 = fortress.area_min(_placing)
+	var mn: Vector2 = fortress.construction.area_min(_placing)
 	var list: Array = Hex.centers_in(p.x - r, maxf(p.z - r, Hex.WALL_IN if _in_village() else mn.y), p.x + r, p.z + r)
 	list.sort_custom(func(a, b): return a.distance_to(p) < b.distance_to(p))
 	for c in list:
-		if fortress.place_blocker(c, _placing) == "":
+		if fortress.construction.place_blocker(c, _placing) == "":
 			return c
 	return _snap(_clamp_area(p))
 
@@ -413,8 +413,8 @@ func _in_village() -> bool:
 
 func _clamp_area(p: Vector3) -> Vector3:
 	var h := Vector2.ONE * Building.SIZE / 2.0
-	var mn: Vector2 = fortress.area_min(_placing)
-	var mx: Vector2 = fortress.area_max(_placing)
+	var mn: Vector2 = fortress.construction.area_min(_placing)
+	var mx: Vector2 = fortress.construction.area_max(_placing)
 	if _in_village():
 		h = Vector2.ZERO
 		mn.y = Hex.WALL_IN + 0.2
@@ -422,7 +422,7 @@ func _clamp_area(p: Vector3) -> Vector3:
 
 
 func _snap(p: Vector3) -> Vector3:
-	return fortress.place_pos(_placing, p)
+	return fortress.construction.place_pos(_placing, p)
 
 
 func _set_pos(p: Vector3) -> void:
@@ -430,7 +430,7 @@ func _set_pos(p: Vector3) -> void:
 	_pos = _snap(_free_pos)
 	if _ghost:
 		_ghost.position = _pos + Vector3(0, 0.02, 0)
-	var why: String = fortress.place_blocker(_pos, _placing)
+	var why: String = fortress.construction.place_blocker(_pos, _placing)
 	var ok := why == ""
 	var col := Color(0.35, 1.0, 0.45) if ok else Color(1.0, 0.35, 0.3)
 	_ghost_mat.albedo_color = Color(col, 0.45)
@@ -443,11 +443,11 @@ func _set_pos(p: Vector3) -> void:
 			("There's room here. Drag or tap a hex to move." if _in_village()
 			else "There's room here. Drag or tap to move.") if ok else "Not here: %s" % why]
 	# Nachbarn (Wunsch Max): wer würde hier direkt beliefern bzw. beliefert werden?
-	var near: String = fortress.near_partners_text(_placing, [_pos.x - 2.0, _pos.z - 2.0, _pos.x + 2.0, _pos.z + 2.0])
+	var near: String = fortress.transport.near_partners_text(_placing, [_pos.x - 2.0, _pos.z - 2.0, _pos.x + 2.0, _pos.z + 2.0])
 	if near != "":
 		_info.text += "\nDelivered directly (no stockpile): " + near
 	# 60. Chat (Max): Viertel nur als Hinweis – bauen darf man überall
-	var d: Array = fortress.district_of(_placing)
+	var d: Array = Construction.district_of(_placing)
 	if ok and not d.is_empty() and _in_village() and not (_pos.x >= d[1][0] and _pos.x <= d[1][2] and _pos.z >= d[1][1] and _pos.z <= d[1][3]):
 		_info.text += "\nTip: fits better in the %s quarter (%s, highlighted)." % [d[0], d[2]]
 
@@ -519,7 +519,7 @@ func _draw_hexes() -> void:
 
 func _hex_busy(c: Vector3) -> bool:
 	if _in_village():
-		return fortress.hex_owner(c) != null or fortress.core_reason(c) != "" or not fortress.is_free_ground(c, 0.0)
+		return fortress.construction.hex_owner(c) != null or Construction.core_reason(c) != "" or not fortress.construction.is_free_ground(c, 0.0)
 	for b in fortress.buildings:
 		if Building.is_outside_kind(b.kind):
 			var a: Array = b.rect()
