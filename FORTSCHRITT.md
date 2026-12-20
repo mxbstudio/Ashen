@@ -2,6 +2,10 @@
 
 *Kurz halten. Älteres steht in `docs/FORTSCHRITT_ARCHIV.md`; wie alles zusammenhängt in `docs/SYSTEME.md`.*
 
+**Kampfschule (20.12., Max):** Ausbau-Knopf direkt oben auf der Bildseite (`school_page.UP`, vorher nur hinter
+„‹ Building“ zu finden). Form-Karten zeigen alle passenden Angriffe als Zeichen (bis 5 je Zeile, 2 Zeilen): eigene hell
+und vorn, übrige grau (`FormCard.users/owned`, „+N“ gestrichen).
+
 **Absturz-Fix (19.12.):** Kräutergarten setzen ließ die App abstürzen (Platzberechnung lud die fehlende Datei
 `kraeutergarten_3` statt `obstgarten_3`). Jetzt `Building.look_file()`; neuer Bautest `tools/pruefen/bauen.tscn`.
 

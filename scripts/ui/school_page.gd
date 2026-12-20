@@ -12,6 +12,7 @@ const PREV := Rect2(300, 2570, 260, 110)
 const NEXT := Rect2(782, 2570, 260, 110)
 const BACK := Rect2(40, 420, 400, 110)
 const CLOSE := Rect2(1000, 420, 300, 110)
+const UP := Rect2(460, 410, 520, 130)   # Ausbau der Kampfschule (20.12., Max: man fand ihn hinter „‹ Building“ nicht)
 const GOLD := Color(0.96, 0.7, 0.45)
 const DIM := Color(0.85, 0.75, 0.65, 0.75)
 
@@ -88,11 +89,10 @@ func _refresh() -> void:
 		if not c.visible:
 			continue
 		var f: String = forms[k]
-		var all: Array = SkillData.users_of(f)
 		c.form = f
 		c.level = _bar().form_level(f)
-		c.users = all.filter(func(id): return _bar().levels.has(id))
-		c.others = all.size() - c.users.size()
+		c.users = SkillData.users_of(f)
+		c.owned = c.users.filter(func(id): return _bar().levels.has(id))
 		c.modulate.a = 1.0 if _offer(f)[2] != null or _bar().bought_forms.has(f) else 0.5
 		c.position = _at(CARDS[i].position)
 		c.size = CARDS[i].size * _s
@@ -121,8 +121,8 @@ func _draw() -> void:
 			390 * _s, fs.call(30), GOLD)
 	draw_string(font, _at(Vector2(40, 700)), b.description(b.level), HORIZONTAL_ALIGNMENT_LEFT, 1260 * _s, fs.call(24), DIM)
 	draw_string(font, _at(Vector2(40, 750)), "LEARN SHAPES", HORIZONTAL_ALIGNMENT_LEFT, -1, fs.call(36), GOLD)
-	draw_multiline_string(font, _at(Vector2(40, 790)), "Every attack starts with one shape. Tap a card to learn it " +
-			"(it works for every attack shown on it), tap again to raise it. Hexes: yellow 25 %, orange 50 %, red 75 %, " +
+	draw_multiline_string(font, _at(Vector2(40, 790)), "Every attack starts with one shape. Tap a card to learn it for every attack shown on it " +
+			"(bright: your attacks), tap again to raise it. Hexes: yellow 25 %, orange 50 %, red 75 %, " +
 			"purple 100 % damage.", HORIZONTAL_ALIGNMENT_LEFT, 1260 * _s, fs.call(23), 2, DIM)
 	# Lagerbestand der Waren, die hier etwas kosten
 	var goods := {}
@@ -157,8 +157,33 @@ func _draw() -> void:
 	draw_string(font, _at(NEXT.position + Vector2(0, 75)), "NEXT ›", HORIZONTAL_ALIGNMENT_CENTER, NEXT.size.x * _s,
 			fs.call(36), GOLD if page < pages - 1 else DIM * Color(1, 1, 1, 0.4))
 	draw_string(font, _at(BACK.position + Vector2(20, 70)), "‹ BUILDING", HORIZONTAL_ALIGNMENT_LEFT, -1, fs.call(34), GOLD)
+	_draw_upgrade(font, b, fs)
 	draw_string(font, _at(CLOSE.position + Vector2(0, 70)), "CLOSE ✕", HORIZONTAL_ALIGNMENT_RIGHT, CLOSE.size.x * _s - 20 * _s,
 			fs.call(34), GOLD)
+
+
+## Ausbau-Knopf oben zwischen „‹ Building“ und „Close“: Ziel-Stufe und Kosten, sonst was fehlt.
+func _draw_upgrade(font: Font, b: Node3D, fs: Callable) -> void:
+	var f: Node = panel.fortress
+	var r := _rect(UP)
+	var ok: bool = f.can_build(b)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.1, 0.06, 0.04, 0.85)
+	box.border_color = GOLD if ok else DIM * Color(1, 1, 1, 0.5)
+	box.set_border_width_all(maxi(1, int(3 * _s)))
+	box.set_corner_radius_all(int(10 * _s))
+	draw_style_box(box, r)
+	var head := "UPGRADE TO LEVEL %d" % (b.level + 1) if b.can_improve() else "HIGHEST LEVEL"
+	var line := ""
+	if b.can_improve():
+		var why: String = f.improve_blocker(b)
+		line = f.improve_cost_text(b) if ok else (why if why != "" else
+				"Not enough wood – %d stay for the fire" % Config.fire_wood_reserve)
+	draw_string(font, r.position + Vector2(0, (58 if line != "" else 78) * _s), head, HORIZONTAL_ALIGNMENT_CENTER,
+			r.size.x, fs.call(32), GOLD if ok else DIM)
+	if line != "":
+		draw_string(font, r.position + Vector2(10 * _s, 102 * _s), line, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 20 * _s,
+				fs.call(25), DIM if ok else Color(1, 0.45, 0.35))
 
 
 ## Karte angetippt: kaufen, sonst sagen, was fehlt.
@@ -192,6 +217,9 @@ func _gui_input(e: InputEvent) -> void:
 		panel.close()
 	elif _rect(BACK).has_point(p):
 		panel.show_sheet()
+	elif _rect(UP).has_point(p) and panel.fortress.can_build(panel.b):
+		panel.fortress.build(panel.b)
+		Sfx.play("pickup")
 	elif _rect(PREV).has_point(p) and page > 0:
 		page -= 1
 		_msg = ""
