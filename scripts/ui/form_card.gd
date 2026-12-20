@@ -1,6 +1,6 @@
 ## Karte einer Reichweiten-Form (16.12., Kartendesign Max): Karte mit Goldrand (Max' Vorlage, 17.12.), die Waben in
 ## ihren Schadensfarben (Gelb, Orange, Rot, Lila), der Held als kleines Doppel-Sechseck. Wird aus FormPatterns
-## gezeichnet – neue Formen und Stufen brauchen kein Bild. plain = Grundform: alle Waben in Glut-Orange.
+## gezeichnet – neue Formen und Stufen brauchen kein Bild.
 class_name FormCard
 extends Control
 
@@ -8,18 +8,16 @@ const HERO := Color(0.87, 0.32, 0.02)
 
 var form := "ring"
 var level := 1
-var plain := false
 var note := ""
 var users := []   # Kampfschule: alle Skills, die die Form nutzen können – als Zeichen auf der Karte (leer = keine Zeile)
 var owned := []   # davon die eigenen (hell), die übrigen gedimmt (20.12., Max: alle Zeichen statt „+N“)
 var bare := false # ohne eigene Karte (Rahmen steht schon im Bild, Kampfschule)
 
 
-static func make(f: String, lvl: int, min_size: Vector2, is_plain := false, text := "") -> FormCard:
+static func make(f: String, lvl: int, min_size: Vector2, text := "") -> FormCard:
 	var c := FormCard.new()
 	c.form = f
 	c.level = clampi(lvl, 1, 3)
-	c.plain = is_plain
 	c.note = text
 	c.custom_minimum_size = min_size
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -49,7 +47,7 @@ func _draw() -> void:
 		for i in pts.size() - 1:
 			draw_line(at.call(pts[i]), at.call(pts[i + 1]), Color(0.6, 0.25, 0.07), maxf(1.0, s * 0.06))
 	for i in pat.size():
-		draw_colored_polygon(_hex(at.call(pts[i + 1]), s * 0.92), SkillData.TIER_COLORS[2 if plain else pat[i][2]])
+		draw_colored_polygon(_hex(at.call(pts[i + 1]), s * 0.92), SkillData.TIER_COLORS[pat[i][2]])
 	var h: Vector2 = at.call(Vector2.ZERO)
 	draw_polyline(_hex(h, maxf(s * 0.2, 4.0), true), HERO, maxf(1.5, s * 0.06))
 	draw_polyline(_hex(h, maxf(s * 0.08, 1.6), true), HERO, maxf(1.2, s * 0.05))
@@ -57,7 +55,7 @@ func _draw() -> void:
 	if not users.is_empty():
 		_draw_users(font, card, w)
 	# Name und Stufe unten
-	var title: String = SkillData.form_name(form) + ("" if plain else " " + SkillData.ROMAN[level])
+	var title: String = SkillData.form_name(form) + " " + SkillData.ROMAN[level]
 	var fs := int(w * 0.11)
 	fs = mini(fs, int(fs * w * 0.9 / maxf(1.0, font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)))
 	draw_string(font, Vector2(card.position.x, card.end.y - w * 0.2), title, HORIZONTAL_ALIGNMENT_CENTER, w, fs,

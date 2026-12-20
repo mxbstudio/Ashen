@@ -2,7 +2,7 @@
 ## Ist er voll, wird der Skill ausgelöst – der Ring "platzt" dann sichtbar auf.
 ## 56. Chat (Reichweiten-Formen): Bei Angriffen leuchten statt des Rings die 2-m-Waben auf, die der Angriff trifft
 ## (combat.form_area), und füllen sich beim Ausholen; beim Auslösen blitzen sie hell auf.
-## 16.12.: gewählte Formen zeigen je Wabe ihre Schadensfarbe (Gelb, Orange, Rot, Lila), die Grundform die Skill-Farbe.
+## 16.12.: gewählte Formen zeigen je Wabe ihre Schadensfarbe (Gelb, Orange, Rot, Lila).
 extends MeshInstance3D
 
 const WorldScript := preload("res://scripts/world.gd")

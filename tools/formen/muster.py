@@ -45,7 +45,7 @@ def front(c):  # vorn = Winkel zu Norden <= 60.5°
 O = (0, 0)
 P = {}
 P["ring"] = ("Nova (Kreis um dich)", "alle Waben um dich", [disc(O, L) - {O} for L in (1, 2, 3)], O)
-P["line"] = ("Linie", "gerade nach vorn", [line(O, 0, n) for n in (3, 5, 7)], O)
+P["line"] = ("Linie", "gerade nach vorn, vorn stark, hinten schwächer", [line(O, 0, n) for n in (7, 9, 11)], O)   # 20.12. Max: richtig lang
 P["cone"] = ("Fächer", "Bogen vor dir", [{c for c in disc(O, L) if front(c)} for L in (2, 3, 4)], O)
 P["far"] = ("Ferner Kreis", "Einschlag auf die dichteste Gruppe", [disc((0, -5), 1), disc((0, -6), 2), disc((0, -6), 2)], O)
 P["star"] = ("Stern", "6 Strahlen um dich", [set().union(*[line(O, d, n) for d in range(6)]) for n in (2, 3, 4)], O)
@@ -98,6 +98,7 @@ def weight(key, c, cells):
     if key == "charge": return 1.0 if c[0] != 0 or c not in line(O, 0, 6) or d >= max(dist(x) for x in cells) - 0 else 0.45
     if key == "rain": return 0.8 + 0.4 * ((c[0] * 7 + c[1] * 13) % 5) / 4
     if key == "ring": return 1.0 / (d ** 0.5)
+    if key == "line": return 1.0 / (d ** 0.8)
     if key == "roll": return 1.0 + 0.25 * (-px(c)[1] / S3)
     if key == "outer": return 1.0 if d == 2 else 0.7
     return 1.0

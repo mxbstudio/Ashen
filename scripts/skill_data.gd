@@ -19,13 +19,13 @@ const SUPPORT := "support"   # Segen: Cast wie ein Angriff, wirkt auf Verbündet
 
 const DEFS := {
 	"sickle": {"name": "Reaping Strike", "short": "Reap", "type": ATTACK, "elem": "Blade",
-			"desc": "Melee arc in front of the hero. Double damage vs. staggered enemies (Shatter)"},
+			"desc": "Blade strike in front of the hero. Double damage vs. staggered enemies (Shatter)"},
 	"bow": {"name": "Light Arrow", "short": "Arrow", "type": ATTACK, "elem": "Blade",
-			"desc": "Arrow of light from the hand at the nearest enemy. Hits burning targets: Flame Arrow (explosion)"},
+			"desc": "Shot of light through everything in its path. Hits burning targets: Flame Arrow (explosion)"},
 	"ember": {"name": "Ember Hurl", "short": "Ember", "type": ATTACK, "elem": "Fire",
-			"desc": "Burning projectile, sets on fire"},
+			"desc": "Ember strike on the densest group, sets on fire"},
 	"bell": {"name": "Bell Toll", "short": "Bell", "type": ATTACK, "elem": "Resonance",
-			"desc": "Shockwave all around, knocks back and staggers. Kindles burning targets"},
+			"desc": "Shockwave, knocks back and staggers. Kindles burning targets"},
 	"mend": {"name": "Mending", "short": "Mending", "type": MODIFIER, "elem": "Light",
 			"desc": "Next hit heals"},
 	"echo": {"name": "Echo", "short": "Echo", "type": MODIFIER, "elem": "Resonance",
@@ -40,16 +40,16 @@ const DEFS := {
 			"desc": "In the LAST slot: the whole next round is stronger. Otherwise only the next attack, a little"},
 	# --- Licht-Skills: senken den Wahnsinn, stärker mit klarem Geist ---
 	"purge": {"name": "Purge", "short": "Purge", "type": ATTACK, "elem": "Light", "light": true,
-			"desc": "Wave of light all around. Lowers madness. Stronger the madder you are"},
+			"desc": "Rays of light. Lowers madness. Stronger the madder you are"},
 	"lance": {"name": "Lance of Light", "short": "Lance", "type": ATTACK, "elem": "Light", "light": true,
-			"desc": "Beam of light at the nearest enemy. Lowers madness. Stronger the madder you are"},
+			"desc": "Beam of light. Lowers madness. Stronger the madder you are"},
 	"vigil": {"name": "Devotion", "short": "Devotion", "type": MODIFIER, "elem": "Light", "light": true,
 			"desc": "If the next attack hits, madness drops by 1"},
 	# --- dunkle Skills (nur bei Wahnsinn ab 25 im Angebot) ---
 	"rift": {"name": "Shadowrend", "short": "Rift", "type": ATTACK, "elem": "Shadow", "dark": true,
-			"desc": "Shadow blade hits everything in a line. Feeds madness. Stronger the clearer your mind"},
+			"desc": "Shadow blade. Feeds madness. Stronger the clearer your mind"},
 	"scream": {"name": "Void Scream", "short": "Scream", "type": ATTACK, "elem": "Shadow", "dark": true,
-			"desc": "Nearby enemies flee in terror. Feeds madness. Stronger the clearer your mind"},
+			"desc": "Enemies hit flee in terror. Feeds madness. Stronger the clearer your mind"},
 	"pact": {"name": "Shadow Pact", "short": "Pact", "type": MODIFIER, "elem": "Shadow", "dark": true,
 			"desc": "Next attack stronger. Feeds madness. Stronger the clearer your mind"},
 	# --- Aura und Segen (zwölfter Chat, Inspiration League of Legends) ---
@@ -63,15 +63,15 @@ const DEFS := {
 			"desc": "Shield on the most beset ally nearby (you too): absorbs damage"},
 	# --- 20. Chat (Wunsch Max: „mehr Skills“, Inspiration League of Legends) ---
 	"hook": {"name": "Chain Hook", "short": "Hook", "type": ATTACK, "elem": "Blade",
-			"desc": "A chain pulls the first enemy to you. Pulled enemies are briefly staggered (Reap shatters)"},
+			"desc": "Chains pull enemies to you. Pulled enemies are briefly staggered (Reap shatters)"},
 	"ashstorm": {"name": "Ash Storm", "short": "Storm", "type": ATTACK, "elem": "Fire",
-			"desc": "Whirl of embers and ash, 3 s: damage over time, slows. Burning spreads within the storm"},
+			"desc": "Whirl of embers and ash as large as its shape, 3 s: damage over time, slows. Burning spreads within the storm"},
 	"scythe": {"name": "Scythe of the Moon", "short": "Scythe", "type": ATTACK, "elem": "Shadow", "dark": true,
 			"desc": "Wide swing – if it hits only one, double damage. Critical vs. terrified enemies. Feeds madness. Stronger the clearer your mind"},
 	"seeds": {"name": "Ember Seeds", "short": "Seeds", "type": ATTACK, "elem": "Fire",
-			"desc": "3 ember seeds in front of you, explode on contact and set on fire. Bell Toll detonates them all at once"},
+			"desc": "Ember seeds on the hexes, explode on contact and set on fire. Bell Toll detonates them all at once"},
 	"bind": {"name": "Binding Light", "short": "Bind", "type": ATTACK, "elem": "Light", "light": true,
-			"desc": "A band of light binds the nearest enemy for 1.5 s. Light Arrow always marks bound targets. Lowers madness. Stronger the madder you are"},
+			"desc": "Light binds the enemies hit. Light Arrow always marks bound targets. Lowers madness. Stronger the madder you are"},
 	"haste": {"name": "Haste", "short": "Haste", "type": MODIFIER, "elem": "Resonance",
 			"desc": "Next attack or blessing is instant (no wind-up) – the attack deals only half damage"},
 	"splinter": {"name": "Splinter", "short": "Splinter", "type": MODIFIER, "elem": "Blade",
@@ -94,11 +94,11 @@ const ULTIMATE := {"name": "Daybreak",
 
 ## Abzweigungen ab Stufe 3: [Name, Regel]
 const BRANCHES := {
-	"sickle": {"a": ["Long Cut", "One more hex of range (any shape), −15 % damage"],
+	"sickle": {"a": ["Long Cut", "Shape one level larger (beyond III: +25 % damage), −15 % damage"],
 			"b": ["Harvest", "Enemies below 25 % health die instantly"]},
-	"bow": {"a": ["Far Shot", "Two more hexes of range (any shape)"],
+	"bow": {"a": ["Far Shot", "Shape one level larger (beyond III: +25 % damage)"],
 			"b": ["Mark", "Hit targets are marked for 4 s: +35 % damage from everything"]},
-	"ember": {"a": ["Wildfire", "Impact sets everything within 2.5 m on fire"],
+	"ember": {"a": ["Wildfire", "Everything within 2.5 m of a target hit catches fire"],
 			"b": ["Spark Death", "Burning enemies explode on death"]},
 	"bell": {"a": ["Pull", "Pulls enemies in instead of pushing them away"],
 			"b": ["Light Bell", "Every enemy hit gives 1 s of lantern light"]},
@@ -116,11 +116,11 @@ const BRANCHES := {
 			"b": ["Blood Oath", "In the last slot +50 %, costs 3 health per round"]},
 	"purge": {"a": ["Holy Flame", "Hit targets burn"],
 			"b": ["Cleansing", "Lowers madness twice as much, half damage"]},
-	"lance": {"a": ["Pierce", "Hits all enemies on the line"],
+	"lance": {"a": ["Dawn Ray", "Every enemy hit gives 1 s of lantern light"],
 			"b": ["Blind", "Target is staggered for 2 s (Reap shatters)"]},
 	"vigil": {"a": ["Deep Devotion", "Lowers madness twice as much"],
 			"b": ["Light Blessing", "Next attack also +20 % damage"]},
-	"rift": {"a": ["Maw", "Line twice as long"],
+	"rift": {"a": ["Maw", "Shape one level larger (beyond III: +25 % damage)"],
 			"b": ["Blood Rift", "Heals for 20 % of damage"]},
 	"scream": {"a": ["Dread", "Fear lasts twice as long"],
 			"b": ["Soul Theft", "Every target hit gives 2 s of lantern light"]},
@@ -134,16 +134,16 @@ const BRANCHES := {
 			"b": ["Spring", "Heals everyone within 4 m over 4 s"]},
 	"ward": {"a": ["Thorns", "Whoever strikes the shield hurts themselves"],
 			"b": ["Closed Ranks", "Everyone within 4 m, half a shield each"]},
-	"hook": {"a": ["Grappling Hook", "Pulls you to the enemy instead of the enemy to you"],
-			"b": ["Double Chain", "Hits the first 2 enemies"]},
+	"hook": {"a": ["Grappling Hook", "Pulls you to the nearest enemy instead of the enemies to you"],
+			"b": ["Heavy Chain", "Staggers twice as long"]},
 	"ashstorm": {"a": ["Wandering Whirl", "The storm moves with you"],
 			"b": ["Firestorm", "Stays in place, but much larger"]},
 	"scythe": {"a": ["Backswing", "Strikes back once more right away (60 %)"],
 			"b": ["Moon Hunger", "Heals you for 2 per enemy hit"]},
-	"seeds": {"a": ["Scatter Seeds", "5 smaller seeds"],
+	"seeds": {"a": ["Scatter Seeds", "2 more, smaller seeds"],
 			"b": ["Ember Core", "One large seed with double damage"]},
-	"bind": {"a": ["Light Chain", "Jumps to a 2nd enemy"],
-			"b": ["Banishing Ray", "Binds for 3 s, but only one target"]},
+	"bind": {"a": ["Searing Light", "Bound enemies also burn"],
+			"b": ["Banishing Ray", "Binds twice as long"]},
 	"haste": {"a": ["Hurry", "The next 2 attacks take half as long instead of one being instant"],
 			"b": ["Quick Feet", "You also move faster for 3 s"]},
 	"splinter": {"a": ["Shard Rain", "4 targets, 25 % each"],
@@ -182,15 +182,16 @@ const FORM_DESC := {"line": "straight ahead", "cone": "arc in front of you", "ri
 ## Schadensfarben der Waben (Max: Gelb, Orange, Rot, Lila) und ihr Anteil am Schaden des Skills.
 const TIER_COLORS := [Color(0, 0, 0, 0), Color(0.91, 0.71, 0.09), Color(0.88, 0.34, 0.04), Color(0.7, 0.12, 0.09), Color(0.54, 0.23, 0.77)]
 const TIER_DAMAGE := [0.0, 0.25, 0.5, 0.75, 1.0]
-## Formen je Angriff (17.12., Max): die erste ist die Grundform, die hat jeder Skill von Anfang an. Die übrigen
+## Formen je Angriff (17.12., Max): die erste ist die Grundform, die hat jeder Skill von Anfang an (20.12.: jede Grundform
+## ist eine Karte wie die übrigen, ohne eigene Reichweite). Die übrigen
 ## passen zu diesem Skill, müssen aber erst in der Kampfschule gekauft werden (gekauft gilt für alle passenden Skills).
 const SKILL_FORMS := {"sickle": ["cone", "ring", "line", "crescent", "wall", "charge", "star"],
-		"scythe": ["cone", "ring", "crescent", "outer", "trail"], "rift": ["line", "far", "ring", "wall", "trail", "charge"],
+		"scythe": ["crescent", "cone", "ring", "outer", "trail"], "rift": ["line", "far", "ring", "wall", "trail", "charge"],
 		"bow": ["line", "cone", "ring", "far", "trident", "rain", "chain"],
-		"ember": ["line", "cone", "far", "rain", "roll", "trident"], "lance": ["line", "ring", "far", "trident", "charge", "chain"],
-		"hook": ["line", "cone", "ring", "chain", "wall"], "bind": ["line", "far", "chain", "outer"],
-		"seeds": ["line", "ring", "far", "rain", "trail", "roll"], "bell": ["ring", "cone", "far", "ripple", "outer", "star"],
-		"purge": ["ring", "line", "far", "star", "roll", "ripple"], "scream": ["ring", "cone", "ripple", "outer", "crescent"],
+		"ember": ["far", "line", "cone", "rain", "roll", "trident"], "lance": ["line", "ring", "far", "trident", "charge", "chain"],
+		"hook": ["line", "cone", "ring", "chain", "wall"], "bind": ["far", "line", "chain", "outer"],
+		"seeds": ["rain", "line", "ring", "far", "trail", "roll"], "bell": ["ring", "cone", "far", "ripple", "outer", "star"],
+		"purge": ["star", "ring", "line", "far", "roll", "ripple"], "scream": ["cone", "ring", "ripple", "outer", "crescent"],
 		"ashstorm": ["ring", "far", "ripple", "rain", "star", "trail"]}
 
 
@@ -314,11 +315,9 @@ static func short_with_level(id: String, level: int) -> String:
 static func upgrade_text(id: String) -> String:
 	var dmg := "+%d %% damage" % int(Config.skill_damage_per_level * 100)
 	match id:
-		"sickle": return "%s, +%.1f m range" % [dmg, Config.sickle_range_per_level]
-		"bow", "rift", "scream", "purge", "lance", "hook", "ashstorm", "scythe", "seeds", "bind": return dmg
+		"sickle", "bell", "bow", "rift", "scream", "purge", "lance", "hook", "ashstorm", "scythe", "seeds", "bind": return dmg
 		"vigil": return "lowers madness by 0.3 more"
 		"ember": return "%s, +%.1f burn/s" % [dmg, Config.ember_burn_per_level]
-		"bell": return "%s, +%.1f m radius" % [dmg, Config.bell_radius_per_level]
 		"mend": return "+%d healing" % int(Config.mend_heal_per_level)
 		"echo": return "attack takes less time"
 		"sacrifice": return "+%.1f× damage" % Config.sacrifice_per_level

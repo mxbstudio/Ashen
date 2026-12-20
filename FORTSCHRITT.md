@@ -2,6 +2,13 @@
 
 *Kurz halten. Älteres steht in `docs/FORTSCHRITT_ARCHIV.md`; wie alles zusammenhängt in `docs/SYSTEME.md`.*
 
+**Grundformen = Karten (20.12., Max):** Kein Angriff hat mehr eine eigene Reichweite; auch die Grundform trifft nur die
+Waben ihrer Karte (Stufe aus der Kampfschule, Schadensfarben). Neue Grundkarten: Sense Sichel, Glut + Fessel Ferner Kreis,
+Saat Streuregen, Läutern Stern, Schrei Fächer (Rest wie vorher). Linie jetzt 7/9/11 Waben, vorn lila, hinten gelb.
+Long Cut/Far Shot/Maw = Karte eine Stufe größer (über III: +25 % Schaden); Lance a = Dawn Ray (Laternenlicht), Hook b =
+Heavy Chain, Bind a = Searing Light. Eigenes Bild: Welle (Glocke/Läutern/Schrei), Strahl auf der Linie. Alte Reichweiten-
+Werte (bell_radius, rift_length …), Glut-Geschoss und Grundform-Funktionen gestrichen.
+
 **Kampfschule (20.12., Max):** Ausbau-Knopf direkt oben auf der Bildseite (`school_page.UP`, vorher nur hinter
 „‹ Building“ zu finden). Form-Karten zeigen alle passenden Angriffe als Zeichen (bis 5 je Zeile, 2 Zeilen): eigene hell
 und vorn, übrige grau (`FormCard.users/owned`, „+N“ gestrichen).
