@@ -110,10 +110,36 @@ static func _mods() -> Array:
 	return mods + _mask_mods()
 
 
+## 20.12. (Max): Segen und Last gestaffelt (p, bp aus make_mask; alte Masken 1,0), dazu Fluchbrecher: Flüche, die
+## der Ahne besiegt hat, wirken nur halb.
 static func _mask_mods() -> Array:
 	if mask.is_empty():
 		return []
-	return [BOONS.get(mask.get("boon", ""), {}), BURDENS.get(mask.get("burden", ""), {})]
+	var mods := [_scaled(BOONS.get(mask.get("boon", ""), {}), mask.get("p", 1.0)),
+			_scaled(BURDENS.get(mask.get("burden", ""), {}), mask.get("bp", 1.0))]
+	if mask.get("won", false):
+		for id in curses:
+			if id in mask.get("curses", []):
+				var half := {}
+				for k in CURSES[id].get("config", {}):
+					var c: float = CURSES[id]["config"][k]
+					half[k] = (1.0 + (c - 1.0) * 0.5) / c
+				mods.append({"config": half})
+	return mods
+
+
+static func _scaled(def: Dictionary, f: float) -> Dictionary:
+	var d := def.duplicate(true)
+	for k in d.get("config", {}):
+		d["config"][k] = 1.0 + (d["config"][k] - 1.0) * f
+	for k in d.get("goods", {}):
+		d["goods"][k] = roundi(d["goods"][k] * f)
+	for k in ["skill_dmg", "heal", "foe_dmg", "madness", "mood", "hp"]:
+		if d.has(k):
+			d[k] *= f
+	if d.has("people"):
+		d["people"] = maxi(roundi(d["people"] * f), 1)
+	return d
 
 
 static func apply_config(mods := _mods()) -> void:
@@ -180,6 +206,7 @@ static func wear(fortress: Node) -> String:
 		var e: Dictionary = save.erbe()
 		e["crypt"] = Array(e.get("crypt", [])).filter(func(c): return c.get("id") != mask.get("id"))
 		save.erbe_write(e)
+	fortress.get_tree().call_group("hud", "toast", "\u201c%s\u201d" % whisper(mask), 8.0)
 	fortress.get_tree().call_group("hud", "toast", mask_text(mask).replace("\n", "  ·  "), 7.0)
 	return BOONS.get(mask.get("boon", ""), {}).get("name", "")
 
@@ -292,9 +319,17 @@ static func make_mask(won: bool, nights: int) -> Dictionary:
 		return best
 	var m := {"id": Time.get_unix_time_from_system(), "name": NAMES[randi() % NAMES.size()], "won": won,
 		"night": nights, "boon": pick.call(BOONS), "burden": pick.call(BURDENS), "skill": _top("kills"),
-		"foe": _top("hurt")}
+		"foe": _top("hurt"), "origin": origin, "lage": lage, "glut": glut, "curses": curses.duplicate()}
+	# 20.12. (Max): Segen wächst mit Nächten und Glut, Last mit dem, wie schlimm es lief
+	m["p"] = snappedf((0.4 + Config.mask_per_night * nights) * (1.0 + Config.mask_per_glut * glut), 0.01)
+	var b: Dictionary = BURDENS[m["burden"]]
+	m["bp"] = snappedf(clampf(0.5 + 0.5 * _stat(m["burden"]) / (b["ref"] * n), 0.5, 1.5), 0.01)
 	if m["skill"] == "":
 		m["skill"] = "sickle"
+	if not won:
+		m["killer"] = str(stats.get("last_foe", ""))   # Rache: wer den letzten Treffer setzte
+		if m["killer"] != "" and m["killer"] != "boss":
+			m["foe"] = m["killer"]
 	if m["foe"] == "" or m["foe"] == "boss":
 		m["foe"] = "crawler"
 	if not won:
@@ -315,12 +350,61 @@ static func mask_text(m: Dictionary) -> String:
 	var foe: String = FOES.get(m.get("foe", ""), "Crawlers")
 	var bt: String = b.get("text", "")
 	var ut: String = u.get("text", "")
-	return "%s – %s\n%s – %s" % [b.get("name", ""), bt % sk if "%s" in bt else bt,
-			u.get("name", ""), ut % foe if "%s" in ut else ut]
+	var t := "%s – %s\n%s – %s" % [b.get("name", ""), _scale_text(bt % sk if "%s" in bt else bt, m.get("p", 1.0)),
+			u.get("name", ""), _scale_text(ut % foe if "%s" in ut else ut, m.get("bp", 1.0))]
+	var legacy := []
+	if FOES.has(m.get("killer", "")):
+		legacy.append("Vengeance – %d %% more damage to %s" % [roundi(Config.mask_vengeance * 100), FOES[m["killer"]]])
+	if m.get("won", false) and not m.get("curses", []).is_empty():
+		legacy.append("Cursebreaker – %s only half as cruel" % ", ".join(m["curses"].map(func(id): return CURSES[id]["name"])))
+	return t + ("\n" + "  ·  ".join(legacy) if legacy else "")
+
+
+## Zahlen im Text mit der Stärke der Maske mitwachsen lassen (alle Wirkungen sind linear)
+static func _scale_text(t: String, f: float) -> String:
+	var re := RegEx.create_from_string("\\d+")
+	var out := ""
+	var at := 0
+	for r in re.search_all(t):
+		out += t.substr(at, r.get_start() - at) + str(maxi(roundi(int(r.get_string()) * f), 1))
+		at = r.get_end()
+	return out + t.substr(at)
+
+
+## 20.12. (Max): die Stimme des Ahnen – eine Zeile aus seinem Lauf (beim Aufheben und in seiner Schicksalsnacht)
+const NUMBERS := ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+	"thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
+static func whisper(m: Dictionary) -> String:
+	var n: int = clampi(int(m.get("night", 0)), 0, 20)
+	var who: String = ORIGINS.get(m.get("origin", ""), {}).get("name", "")
+	var foe: String = FOES.get(m.get("killer", m.get("foe", "")), "the dark")
+	var lines: Array
+	if m.get("won", false):
+		lines = ["Twenty nights the fire burned. Keep it burning.", "I buried more than I saved. Do better.",
+			"The bosses fall like anything else. Slowly.", "We came as %s. Not all of us left." % (who if who else "strangers")]
+		if not m.get("curses", []).is_empty():
+			lines.append("%s could not break us. It will not break you." % CURSES[m["curses"][0]]["name"])
+	else:
+		var next: String = NUMBERS[mini(n + 1, 20)]
+		lines = ["Night %s. The %s came through. I was alone." % [next, foe],
+			"%s nights I held. Then the %s." % [NUMBERS[n].capitalize() if n > 0 else "No", foe],
+			"Watch for the %s on night %s. They remember me." % [foe, next],
+			"Do not let the fire die the way I did."]
+		if who:
+			lines.append("We were %s. We were not enough." % who)
+	return lines[int(m.get("id", 0)) % lines.size()]
+
+
+## Schicksalsnacht: die Nacht, in der der Ahne fiel (gefallen) bzw. jede Boss-Nacht (Sieg)
+static func fate_night(day: int, boss: bool) -> bool:
+	if mask.is_empty():
+		return false
+	return boss if mask.get("won", false) else day == int(mask.get("night", 0)) + 1
 
 
 ## Wert einer Masken-Wirkung, die keine Config ist ("skill_dmg", "heal", "foe_dmg"), 0 = keine
 static func mask_bonus(key: String) -> float:
-	if mask.is_empty():
-		return 0.0
-	return BOONS.get(mask.get("boon", ""), {}).get(key, 0.0) + BURDENS.get(mask.get("burden", ""), {}).get(key, 0.0)
+	var v := 0.0
+	for m in _mask_mods():
+		v += m.get(key, 0.0)
+	return v

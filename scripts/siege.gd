@@ -120,6 +120,7 @@ func omen_active() -> bool:
 
 var _rumble_t := 0.0
 var _wind_told := 0                # 19.12.: Wind dieser Nacht schon angesagt (Tag)
+var _fate_day := 0                 # 20.12.: Schicksalsnacht der Maske schon angesagt (Tag)
 var _nemesis_day := 0              # 19.12.: Erzfeind in dieser Nacht schon losgeschickt (Tag)
 
 ## 19.12. Wind der Nacht (Max): jede Nacht weht ein Element stark, ein anderes schwach. Folgt aus Lauf-Zufall und Tag,
@@ -155,6 +156,10 @@ func _night_step() -> void:
 		_wind_told = fortress.day
 		var w := wind(fortress.day)
 		get_tree().call_group("hud", "toast", "Tonight the wind of %s blows strong – %s wanes." % [w[0], w[1]], 6.0)
+	if ph == "night" and _fate_day != fortress.day:
+		_fate_day = fortress.day
+		if Run.fate_night(fortress.day, boss_tier(fortress.day) > 0):   # 20.12.: der Ahne flüstert
+			get_tree().call_group("hud", "toast", "\u201c%s\u201d" % Run.whisper(Run.mask), 8.0)
 	if ph == "night" and _nemesis_day != fortress.day and not Run.nemesis.is_empty() \
 			and fortress.day >= Config.nemesis_night:
 		_nemesis_day = fortress.day

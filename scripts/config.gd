@@ -213,6 +213,10 @@ var crypt_size := 10               # so viele Masken fasst die Gruft (die ältes
 var nemesis_night := 3             # ab dieser Nacht kommt der Erzfeind mit der Maske des letzten verlorenen Laufs
 var nemesis_hp := 6.0              # Leben × (zusätzlich zur Tagesstärke)
 var nemesis_power := 1.5           # Schaden ×
+# Masken nach Lauf (20.12., Max): Segen-Stärke = 0,4 + je Nacht, × (1 + je Glut-Grad); Rache gegen den Töter
+var mask_per_night := 0.055        # 3 Nächte ≈ 0,57, 20 Nächte = 1,5
+var mask_per_glut := 0.1
+var mask_vengeance := 0.3          # so viel mehr Schaden gegen die Gegnerart, die den Ahnen tötete
 # Wind der Nacht (19.12., Max): jede Nacht weht ein Element stark, ein anderes schwach (siege.wind)
 var wind_strong := 1.3
 var wind_weak := 0.8

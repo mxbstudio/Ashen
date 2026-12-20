@@ -335,6 +335,7 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 		DebugOverlay.watch("Last hit", "%s (%d)" % [_from.get_script().resource_path.get_file().get_basename(), int(amount)])
 	if foe != "":
 		Run.count("hurt", minf(amount, health), foe)
+		Run.stats["last_foe"] = foe   # 20.12.: Töter der Maske (Rache)
 	health -= amount
 	if _now() < _guard_until and health < max_hp() * 0.2:   # Letzter Wall (20. Chat)
 		health = max_hp() if _guard_full else maxf(health, 1.0)
