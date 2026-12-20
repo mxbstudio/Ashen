@@ -6,8 +6,8 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 ## Die vier Bereiche und wie sie zusammenhängen
 - **Held ⇄ Dorf:** Held sammelt (Trage, `player`), Träger folgen ihm und nehmen die volle Trage ab (`fortress._porter_step`,
   `resident._follow_step`), spornt Arbeiter an,
-  erfüllt Bitten (`fortress/pleas.gd`). Dorf liefert Ausrüstung (Schmiede, `gear_data.gd`), Formen (Kampfschule,
-  `ui/school_page.gd`), Wachen/Bögen. Talismane = Hauptbeute (`rune_drops.gd`: Bosse, Verlorene).
+  erfüllt Bitten (`fortress/pleas.gd`). Dorf liefert Ausrüstung (Schmiede, `gear_data.gd`), Wachen/Bögen.
+  Formen-Karten kauft man mit Erbe-Asche im Hauptmenü (Legacy → Shapes, `ui/shapes_page.gd`, Erbe "forms"). Talismane = Hauptbeute (`rune_drops.gd`: Bosse, Verlorene).
 - **Held ⇄ Licht/Wahn:** Laterne (`lantern.gd`), Wahnsinn (`madness.gd`), Beten am Altar (`player.pray`).
 - **Dorf → Licht:** Holz hält das Lagerfeuer (`fire.gd`, `fortress.wood_seconds_left`), Altar + Reliquien (`relics.gd`).
 - **Licht → Nacht:** Kriecher meiden feste Lichter (`light_system.gd` = `Lights`). Draußen gibt es keine festen Lichter mehr

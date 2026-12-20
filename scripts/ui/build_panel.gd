@@ -297,7 +297,6 @@ func _desc(kind: String) -> String:
 				int(Config.altar_madness[0]), int(Config.altar_madness[1]), int(Config.altar_madness[2]), int(Config.church_mood)]
 		"cemetery": return "The graves move here (%d places). Grief fades faster, mourners visit the grave. 1 gravedigger buries the dead (funeral) and tends the graves" % Config.cemetery_graves
 		"infirmary": return "Healers (2 places): train here, then heal residents and guards in the village"
-		"school": return "Here you buy new range shapes for your attacks (Star, Outer Ring …) and strengthen shapes – with iron, planks, stone"
 		"woodcutter": return "2 woodcutters: fell trees up to %d m around the hut – best by the grove" % int(Config.hut_radius)
 		"gatherer": return "2 gatherers: collect mushrooms up to %d m around the hut – best by the grove" % int(Config.hut_radius)
 		"storehouse": return "+%d space for wood, food and stone" % Config.storehouse_bonus

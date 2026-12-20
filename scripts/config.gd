@@ -239,9 +239,6 @@ var grave_visit_grief := 60.0       # Grabbesuch: so viele s Trauer weniger …
 var grave_visit_mood := 4.0         # … und Stimmung +
 # Patrouillen (elfter Chat, Wunsch Max): Wachstube ab Ausbaustufe 3, laufen nur draußen vor der Mauer
 # Heilerstube (27. Chat, Wunsch Max): bildet Bewohner zu Heilern aus; sie laufen mit der Patrouille und heilen
-var cost_school := 14               # Kampfschule: Holz + Stein + Eisen
-var cost_school_stone := 8
-var cost_school_iron := 3
 var cost_infirmary := 10            # Holz
 var cost_infirmary_stone := 4
 var healer_places := 2              # Heiler je Stufe
@@ -537,8 +534,8 @@ var bow_damage := 9.0
 var bow_range := 14.0              # m
 var form_far_range := 10.0         # m so weit zielt der „Ferne Kreis“ (56. Chat, Reichweiten-Formen)
 # Kampfschule (59. Chat, Wunsch Max): weitere Formen kaufen und Formen verstärken – nur Ware, kein Gold
-var school_form_cost := {"eisen": 3, "bretter": 6}    # neue Form kaufen
-var school_boost_cost := {"eisen": 4, "stein": 6}     # Form auf Stufe II heben (Stufe III: doppelt)
+var legacy_form_price := [20, 35, 50]   # Asche: Form lernen (einfach / mittel / stark, SkillData.FORMS[f][1]), 20.12.
+var legacy_raise_price := [30, 60]      # Asche: auf Stufe II / III heben
 var trail_time := 3.0              # Spur: Waben der letzten so vielen s
 var chain_reach := 4.5             # m so weit springt sie zum nächsten Gegner
 var wall_knockback := 10.0         # Querriegel stößt zurück

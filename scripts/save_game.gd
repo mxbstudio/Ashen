@@ -8,7 +8,7 @@ extends Node
 const PATH := "user://mauer_spielstand.json"
 const VERSION := 2                  # 2 = v0.3 (Wahnsinn, Talismane, Bewohner mit Namen)
 ## Gestrichene Gebäudearten: 37. Chat Wehrgang, 39. Chat Wachturm im Dorf, Fischteich, Erzgrube (Max)
-const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit", "palisade", "tavern", "scrapyard", "mushroom", "garden", "carts", "guardhouse", "smelter", "tannery", "brewery"]   # 55. Chat: Palisaden; 19.12.: Wachstube, Schmelze/Gerberei/Brauerei (jetzt Ausbaustufen)
+const GONE_KINDS := ["wallwork", "tower", "fishpond", "orepit", "palisade", "tavern", "scrapyard", "mushroom", "garden", "carts", "guardhouse", "smelter", "tannery", "brewery", "school"]   # 55. Chat: Palisaden; 19.12.: Wachstube, Schmelze/Gerberei/Brauerei (jetzt Ausbaustufen); 20.12. Kampfschule (Formen im Legacy)
 const LAYOUT := 35                  # 34. Chat: Dorf in Waben (35 = Feuer mit Festring) – ältere Stände passen nicht mehr (Neustart)
 const ERBE_PATH := "user://aschen_erbe.json"   # 16.12.: Asche-Erbe, bleibt über die Läufe (wird nie gelöscht)
 var old_layout := false             # read() hat einen Stand vor den Waben gefunden
@@ -146,7 +146,7 @@ func _collect() -> Dictionary:
 			"xp": player.xp, "level": player.level, "carry": player.carry, "goods": player.goods,
 			"fuel": player.lantern.fuel,
 			"slots": Array(bar.slots), "stash": Array(bar.stash), "levels": bar.levels,
-			"branches": bar.branches, "forms": bar.forms, "bought_forms": bar.bought_forms, "form_levels": bar.form_levels, "madness": player.madness.value, "bar_on": bar.active,
+			"branches": bar.branches, "forms": bar.forms, "madness": player.madness.value, "bar_on": bar.active,
 			"talismans": Array(player.talismans), "equipped": Array(player.equipped),
 			"gear": player.gear.keys(),
 			"bonus": [player.bonus_hp, player.bonus_wick],
@@ -456,10 +456,17 @@ func _apply_player(p: Dictionary) -> void:
 		bar.levels[k] = int(lv[k])
 	bar.branches = p.get("branches", {})
 	bar.forms = p.get("forms", {})
-	bar.bought_forms = p.get("bought_forms", [])
-	bar.form_levels = p.get("form_levels", {})
-	for f in p.get("boosted_forms", []):   # bis 16.12.: verstärkt = jetzt Stufe II
-		bar.form_levels[f] = maxi(bar.form_levels.get(f, 1), 2)
+	if p.has("bought_forms"):   # bis 20.12. in der Kampfschule gekauft: einmal gratis ins Legacy
+		var e := erbe()
+		var have: Dictionary = e.get("forms", {})
+		for f in p["bought_forms"]:
+			var flv := int(p.get("form_levels", {}).get(f, 2 if Array(p.get("boosted_forms", [])).has(f) else 1))
+			have[f] = maxi(int(have.get(f, 0)), flv)
+		e["forms"] = have
+		erbe_write(e)
+		bar.legacy_forms.clear()
+		for f in have:
+			bar.legacy_forms[f] = int(have[f])
 	bar.active = true   # die Leiste ist immer an (Knopf „Leiste an/aus“ entfernt)
 	player.madness.value = float(p.get("madness", 0.0))
 	# die „Umgekehrte Sanduhr“ ist jetzt das „Pendel“

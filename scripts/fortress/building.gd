@@ -80,7 +80,7 @@ const NAMES := {"farm": "Farm", "house": "Houses",
 		"gatework": "Gate Reinforcement",
 		"festground": "Feast Ground",
 		"herbgarden": "Herb Garden", "ashcatcher": "Ashcatcher",
-		"cemetery": "Graveyard", "school": "Training Yard", "infirmary": "Infirmary",
+		"cemetery": "Graveyard", "infirmary": "Infirmary",
 		"fisherhut": "Fisher's Hut", "altar": "Wooden Altar"}
 
 
@@ -329,7 +329,6 @@ static func kind_inputs(k: String) -> Array:
 ## nicht, ihr Grundriss ist nicht quadratisch).
 const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gatherer": "sammler",
 		"storehouse": "vorratslager",
-		"school": "wachstube",   # bis Max ein eigenes Bild malt
 		"bakery": "baeckerei", "infirmary": "heilerstube", "herbgarden": "kraeutergarten", "workshop": "werkstatt",
 		"sawmill": "zimmerei", "mine": "eisenmine", "charcoal": "koehlerei",
 		"festground": "festplatz",
@@ -505,7 +504,6 @@ static func base_cost(kind: String) -> int:
 		"herbgarden": return Config.cost_herbgarden
 		"ashcatcher": return Config.cost_ashcatcher
 		"cemetery": return Config.cost_cemetery
-		"school": return Config.cost_school
 		"infirmary": return Config.cost_infirmary
 		"festground": return Config.cost_festground
 		"altar": return Config.cost_altar
@@ -526,9 +524,6 @@ static func kind_cost(k: String) -> Dictionary:
 			d["stein"] = Config.cost_smithy_stone
 			d["bretter"] = Config.cost_smithy_boards
 		"cemetery": d["stein"] = Config.cost_cemetery_stone
-		"school":
-			d["stein"] = Config.cost_school_stone
-			d["eisen"] = Config.cost_school_iron
 		"infirmary": d["stein"] = Config.cost_infirmary_stone
 		"festground":
 			d["bretter"] = Config.cost_festground_boards
@@ -689,7 +684,7 @@ func can_improve() -> bool:
 
 func needs_worker() -> bool:
 	return kind != "storehouse" and kind != "stall" and not is_house(kind) \
-			and kind != "festground" and kind != "school" and kind != "altar"   # 21. Chat: Friedhof hat jetzt einen Totengräber
+			and kind != "festground" and kind != "altar"   # 21. Chat: Friedhof hat jetzt einen Totengräber
 
 
 ## Wie viele Bewohner können hier arbeiten?
@@ -858,8 +853,6 @@ func description(l := 1) -> String:
 		"altar": return "The hero prays here once a day: madness −%d (kneel %d s). Keeps relics (each: madness −%d every morning)%s" % [
 				int(Config.altar_madness[clampi(l, 1, 3) - 1]), int(Config.pray_seconds), int(Config.relic_madness),
 				"" if l < 2 else ". Mood +%d for everyone, grief fades twice as fast, residents come to pray" % int(Config.church_mood + 2.0 * (l - 2))]
-		"school": return "Buy new range shapes for your attacks (%d shapes) and raise shapes to level II/III" % \
-				SkillData.FORMS.values().filter(func(v): return v[1] <= l).size()
 		"mine":
 			if l >= 2:
 				return "Bloomery: %s – with %d charcoal the ore is smelted straight into 1 iron (every %d s); without charcoal 1 iron ore every %d s" % [
@@ -1519,7 +1512,7 @@ const DECO := {
 	"henhouse": ["hay", "coop", "trough", "coop"], "sheepfold": ["hay", "trough", "hay", "shed"],
 	"herbgarden": ["bed", "bed", "bed", "baskets"], "ashcatcher": ["barrels", "rack", "barrels", "shed"], "cemetery": ["tree", "bench", "tree", "bed"],
 	"festground": ["bench", "barrels", "bench", "tree"],
-	"school": ["target", "rack", "target", "crates"], "infirmary": ["bed", "bench", "rack", "barrels"],
+	"infirmary": ["bed", "bench", "rack", "barrels"],
 	"farm": [], "house": [], "altar": [],
 }
 const DECO_ANGLES := [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]

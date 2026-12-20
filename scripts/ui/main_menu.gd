@@ -42,6 +42,7 @@ var _result: VBoxContainer         # Ergebnis nach Sieg/Niederlage
 var _dim: ColorRect                # Unterseiten: Bild abgedunkelt
 var _scroll: ScrollContainer
 var _box: VBoxContainer
+var _shapes: Control               # Legacy → Shapes (shapes_page.gd)
 
 
 func _ready() -> void:
@@ -123,6 +124,10 @@ func _ready() -> void:
 	_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_box.add_theme_constant_override("separation", 22)
 	_scroll.add_child(_box)
+	_shapes = preload("res://scripts/ui/shapes_page.gd").new()   # 20.12.: Formen-Karten mit Erbe-Asche (Legacy)
+	_shapes.visible = false
+	add_child(_shapes)
+	_shapes.closed.connect(_legacy_screen)
 	resized.connect(_layout)
 	_show(true)
 	_fade_in()
@@ -471,7 +476,12 @@ func _legacy_screen() -> void:
 	_box.add_child(UiStyle.label("%d ash · %d runs · best: %d nights" % [ash, int(e.get("runs", 0)), int(e.get("best", 0))],
 			24, Color(0.85, 0.82, 0.78)))
 	_box.add_child(UiStyle.label("Every run leaves ash behind: per night survived, for victory and from your storage. "
-			+ "Spend it to bring new people and new lands into your next run.", 19, Color(1, 1, 1, 0.6)))
+			+ "Spend it on shapes for your attacks, new people and new lands – they stay for every run.", 19, Color(1, 1, 1, 0.6)))
+	var shapes := UiStyle.button("Shapes – range cards for your attacks (%d of %d learned)" % [
+			Array(e.get("forms", {}).keys()).size(), SkillData.FORMS.size()], Color(0.85, 0.75, 0.5), 22, Vector2(0, 74))
+	shapes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	shapes.pressed.connect(func(): _shapes.visible = true; _shapes.refresh())
+	_box.add_child(shapes)
 	var open: Array = OPEN + Array(e.get("open", []))
 	_box.add_child(UiStyle.label("Origins", 28, Color(1, 0.85, 0.6)))
 	_locked(Run.ORIGINS, open, ash)

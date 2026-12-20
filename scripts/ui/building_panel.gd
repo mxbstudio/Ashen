@@ -17,7 +17,6 @@ var b: Node3D = null                # das offene Gebäude
 var _sheet: Panel
 var _box: VBoxContainer
 var _foot: VBoxContainer
-var _page: Control                   # Kampfschule als Bildseite (17.12.)
 const TOP := 0.36                   # so viel vom Bildschirm bleibt oben frei (dort steht das Gebäude)
 
 
@@ -54,10 +53,6 @@ func _ready() -> void:
 	_foot.offset_bottom = -r[3]
 	_foot.add_theme_constant_override("separation", 8)
 	_sheet.add_child(_foot)
-	_page = preload("res://scripts/ui/school_page.gd").new()
-	_page.panel = self
-	_page.visible = false
-	add_child(_page)
 
 
 func open(building: Node3D) -> void:
@@ -65,15 +60,6 @@ func open(building: Node3D) -> void:
 	touch_controls.reset()
 	get_tree().paused = true
 	visible = true
-	_rebuild()
-	_page.visible = b.kind == "school"
-	if _page.visible:
-		_page.call("_refresh")
-
-
-## Von der Bildseite zurück zum normalen Gebäude-Menü.
-func show_sheet() -> void:
-	_page.visible = false
 	_rebuild()
 
 
@@ -128,7 +114,6 @@ func _rebuild() -> void:
 		"festground": _feast()
 		"house": _dwellers()
 		"cemetery": _graves()
-		"school": _school()
 		"altar":
 			_pray()
 			_relics()
@@ -476,15 +461,6 @@ func _techs() -> void:
 		btn.disabled = why != ""
 		btn.pressed.connect(func(): fortress.buy_tech(id, b); Sfx.play("pickup"); _rebuild())
 		_box.add_child(btn)
-
-
-# --- Kampfschule (59. Chat) --------------------------------------------------------------------------------------
-
-## Formen lernen und heben steht auf der Bildseite (school_page.gd, 17.12.); hier nur der Weg dorthin.
-func _school() -> void:
-	var btn := UiStyle.button("Learn and raise shapes", Color(0.85, 0.75, 0.5), 22, Vector2(0, 64))
-	btn.pressed.connect(func(): _page.visible = true; _page.call("_refresh"))
-	_box.add_child(btn)
 
 
 ## Knopf „Text · Kosten“; zieht die Ware ab und baut neu auf.

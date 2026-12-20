@@ -10,6 +10,11 @@ gestrichen (flackerten auf dem unebenen Boden), Pflöcke bleiben; was wächst, s
 Bauen zwischen zwei Häusern: `player.unstick` sucht jetzt einen Fleck mit 0,8 m Luft und befreit ihn auch, wenn er ringsum
 eingeschlossen ist (8 Strahlen à 1,2 m).
 
+**Formen im Legacy (20.12., Max):** Kampfschule gestrichen. Formen-Karten kauft man im Hauptmenü unter Legacy → Shapes
+mit Erbe-Asche, sie bleiben für alle Läufe (Erbe "forms": {Form: Stufe}, `ui/shapes_page.gd`, `skill_bar.legacy_forms`).
+Preise `legacy_form_price` 20/35/50 (einfach/mittel/stark), `legacy_raise_price` 30 (II) / 60 (III). Alte Spielstände:
+Gekauftes wandert einmal gratis ins Erbe, Kampfschulen verschwinden. Heilerstube braucht nur noch den Kräutergarten.
+
 **Grundformen = Karten (20.12., Max):** Kein Angriff hat mehr eine eigene Reichweite; auch die Grundform trifft nur die
 Waben ihrer Karte (Stufe aus der Kampfschule, Schadensfarben). Neue Grundkarten: Sense Sichel, Glut + Fessel Ferner Kreis,
 Saat Streuregen, Läutern Stern, Schrei Fächer (Rest wie vorher). Linie jetzt 7/9/11 Waben, vorn lila, hinten gelb.

@@ -93,12 +93,12 @@ func _rebuild() -> void:
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_child(b)
 		if SkillData.SKILL_FORMS.has(id):   # 56. Chat: Reichweiten-Form, Antippen wechselt
-			var more: bool = SkillData.forms_for(id, bar.bought_forms).size() > 1
+			var more: bool = SkillData.forms_for(id, bar.legacy_forms.keys()).size() > 1
 			var fo: String = bar.form_of(id)
 			var f := UiStyle.button("", Color(0.75, 0.8, 0.9), 18, Vector2(0, 180))   # 16.12.: Karte der Form
 			f.disabled = not more
 			var card := FormCard.make(fo, bar.player.combat.form_level(id), Vector2.ZERO,
-					"Base shape" if fo == SkillData.base_form(id) and more else ("" if more else "more: Training Yard"))
+					"Base shape" if fo == SkillData.base_form(id) and more else ("" if more else "more: Legacy"))
 			card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 			f.add_child(card)
 			f.pressed.connect(_on_form.bind(id))
@@ -163,7 +163,7 @@ func _info_text() -> String:
 			head += "Branch %s: %s\n" % [SkillData.BRANCHES[id][b][0], SkillData.BRANCHES[id][b][1]]
 		if SkillData.SKILL_FORMS.has(id):
 			head += "Shape: %s · possible: %s\n" % [SkillData.form_name(player.skill_bar.form_of(id)),
-					", ".join(SkillData.forms_for(id, player.skill_bar.bought_forms).map(func(f): return SkillData.form_name(f)))]
+					", ".join(SkillData.forms_for(id, player.skill_bar.legacy_forms.keys()).map(func(f): return SkillData.form_name(f)))]
 	return head + "Now: tap another slot (swap) or a skill from the stash."
 
 

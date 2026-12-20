@@ -29,8 +29,7 @@ var stash: Array[String] = []          # Vorrat: besessene Skills, die nicht in 
 var levels := {"sickle": 1, "bow": 1}  # jeder Skill nur einmal – dafür mit Stufe
 var branches := {}                     # gewählte Abzweigung je Skill: "a" oder "b" (ab Stufe 3)
 var forms := {}                        # 56. Chat: gewählte Reichweiten-Form je Angriff (fehlt = Grundform)
-var bought_forms := []                 # in der Kampfschule gekaufte Formen (gelten für alle Angriffe)
-var form_levels := {}                  # 16.12.: Stufe je Form (fehlt = I), in der Kampfschule gehoben
+var legacy_forms: Dictionary = preload("res://scripts/ui/shapes_page.gd").owned()   # 20.12.: im Legacy gekauft {Form: Stufe}
 
 var round_bonus := 0.0             # Schwur: Schadensbonus für die laufende Runde
 var _oath_pending := 0.0           # Schwur: Bonus für die nächste Runde
@@ -326,20 +325,20 @@ func echo_multiplier() -> float:
 	return maxf(1.05, Config.echo_cast_multiplier - Config.echo_cast_per_level * (level_of("echo") - 1))
 
 
-## Reichweiten-Form eines Angriffs (56. Chat). Andere als die Grundform nur, wenn in der Kampfschule gekauft (17.12.).
+## Reichweiten-Form eines Angriffs (56. Chat). Andere als die Grundform nur, wenn im Legacy gekauft (20.12.).
 func form_of(id: String) -> String:
 	var f: String = forms.get(id, "")
-	return f if SkillData.forms_for(id, bought_forms).has(f) else SkillData.base_form(id)
+	return f if SkillData.forms_for(id, legacy_forms.keys()).has(f) else SkillData.base_form(id)
 
 
-## Stufe einer Form (I–III, Kampfschule).
+## Stufe einer Form (I–III, im Legacy gehoben).
 func form_level(f: String) -> int:
-	return int(form_levels.get(f, 1))
+	return int(legacy_forms.get(f, 1))
 
 
 ## Nächste erlaubte Form (Knopf im Leisten-Menü).
 func cycle_form(id: String) -> void:
-	var list: Array = SkillData.forms_for(id, bought_forms)
+	var list: Array = SkillData.forms_for(id, legacy_forms.keys())
 	if list.size() < 2:
 		return
 	forms[id] = list[(list.find(form_of(id)) + 1) % list.size()]

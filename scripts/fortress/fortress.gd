@@ -1304,7 +1304,7 @@ const STREETS := [[Vector2(0, -10.5), Vector2(0, 26)], [Vector2(-64, 26), Vector
 const DISTRICTS := [
 	["Housing", [-64, -10.5, 0, 26], "west of the main street", ["house", "kitchen", "infirmary"]],
 	["Crafts", [0, -10.5, 40, 26], "east of the main street", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
-			"sawmill", "charcoal", "smithy", "school", "storehouse"]],
+			"sawmill", "charcoal", "smithy", "storehouse"]],
 	["Farmsteads", [-32, 26, 40, 74], "south of the cross street", ["farm", "stall", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
 			"herbgarden", "ashcatcher"]],
 	["Monastery", [-64, 26, -32, 74], "in the southwest", ["altar", "cemetery"]],
@@ -1344,13 +1344,13 @@ const UNLOCKS := {
 	"charcoal": [["woodcutter"]],
 	"mine": [["sawmill"]],
 	"festground": [["sheepfold"]],   # brauchen Stoff (Schafstall)
-	"smithy": [["mine"]], "school": [["smithy"]], "infirmary": [["school"], ["herbgarden"]],
+	"smithy": [["mine"]], "infirmary": [["herbgarden"]],
 }
 ## Reihenfolge im Baumenü: grob wie früher die Stufen (Abschnittstitel, Arten)
 const BUILD_GROUPS := [["Basic Supply", ["kitchen", "woodcutter", "gatherer", "storehouse", "cemetery", "altar", "fisherhut", "quarry"]],
 		["Housing", ["house"]],
 		["Fields and Livestock", ["farm", "stall"]],
-		["Defense", ["school", "infirmary"]],
+		["Defense", ["infirmary"]],
 		["Food and Drink", ["bakery", "herbgarden"]],
 		["Ash", ["ashcatcher"]],
 		["Tools and Building", ["workshop", "sawmill", "charcoal", "mine"]]]   # 16.12.: Obstgarten/Festplatz entstehen durch Umbau
@@ -1358,7 +1358,7 @@ const BUILD_KINDS := ["kitchen", "woodcutter", "gatherer", "house", "storehouse"
 		"stall", "bakery",
 		"sawmill", "charcoal", "mine", "workshop",
 		"quarry", "festground", "herbgarden", "cemetery",
-		"school", "infirmary", "fisherhut", "ashcatcher", "altar"]
+		"infirmary", "fisherhut", "ashcatcher", "altar"]
 
 
 ## Alle gesperrten Flächen: Natur, Häuser der Wohnwaben, Gebäude und Baustellen (Haupthaus).
