@@ -2,6 +2,10 @@
 
 *Kurz halten. Älteres steht in `docs/FORTSCHRITT_ARCHIV.md`; wie alles zusammenhängt in `docs/SYSTEME.md`.*
 
+**Rat „Acts alone“ fragt nichts mehr (20.12., Max):** Steht der Dorfrat auf „Acts alone“, kommen keine Bitten-Karten
+mehr (auch keine Gespräche, Trauer, Botengänge, Wahn-Verdächtigungen). Holz/Essen-Vorrang ruft der Vorsteher (Klugheit ≥ 3)
+selbst aus und meldet es nur (`pleas._act_alone`). Bei „Suggestions“ bleibt alles wie bisher.
+
 **Ahnenmasken nach Lauf, Build 1 von 3 (20.12., Max):** Entwurf https://claude.ai/artifact/DtexmZftLzmaDSiQPkDHDK.
 Maske speichert jetzt Herkunft, Lage, Glut, Flüche, Töter (`stats.last_foe`). Segen-Stärke `p` = (0,4 + `mask_per_night`
 0,055 × Nächte) × (1 + `mask_per_glut` 0,1 × Glut), Last-Stärke `bp` 0,5–1,5 nach Messwert (`Run._scaled`, Zahlen im Text

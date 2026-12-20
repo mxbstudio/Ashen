@@ -9,6 +9,8 @@
 ## durch seinen Wahn – andere Gespräche (TALK nach Stufe), eine flüsternde innere Stimme unter jeder Bitte (VOICE), und ab
 ## Stufe 2 kommen Verdächtigungen gegen andere Bewohner, die es so nie gab (_suspicion). Wer verdächtigt und beobachtet
 ## wird, verliert Stimmung und Treue; wer dem Wahn widerspricht, gewinnt Treue.
+## Rat auf „Acts alone“ (20.12., Max): keine Bitten mehr – die Bewohner fragen nichts, sie handeln. Holz/Essen-Vorrang
+## ruft der Vorsteher dann selbst aus (_act_alone).
 extends Node
 
 ## Gespräche je Wahnstufe (0 klar … 3 verloren). Antworten: warm, grimmig, kalt.
@@ -66,6 +68,11 @@ func step(dt: float) -> void:
 		f.rush = ""
 		_rush_day = -1
 	_check_promises()
+	if f.council.mode == f.council.Mode.SELF:
+		if asker != null:
+			_end("")
+		_act_alone()
+		return
 	if asker != null:
 		_t += dt
 		if not is_instance_valid(asker) or not asker.is_alive() or not _hero_free() \
@@ -107,6 +114,25 @@ func _hero_free() -> bool:
 		if is_instance_valid(e) and e.global_position.distance_to(p) < Config.plea_enemy_range:
 			return false
 	return true
+
+
+## „Acts alone“: Was sonst als Warnung zum Helden käme (Feuer/Essen → Vorrang für einen Tag), entscheidet der kluge
+## Vorsteher selbst und sagt nur Bescheid.
+func _act_alone() -> void:
+	var f := _fort()
+	var e: Node3D = f.council.elder()
+	if f.rush != "" or e == null or e.wits < 3:
+		return
+	var k := ""
+	if f.wood_seconds_left() < Config.day_length - f.day_time + Config.duty_fire_margin:
+		k = "holz"
+	elif f.food_days() < Config.duty_food_days * 0.75:
+		k = "nahrung"
+	if k == "":
+		return
+	f.rush = k
+	_rush_day = f.day
+	f.message.emit("%s: \"%s comes first today.\"" % [e.res_name, "Wood" if k == "holz" else "Food"])
 
 
 ## Wer bittet worum? Höchste Punkte gewinnen (plus etwas Zufall). Nur Erwachsene in Config.plea_range um den Held.
