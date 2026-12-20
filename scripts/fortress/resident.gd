@@ -90,11 +90,13 @@ var _ghost_t := 0.0                 # s, in denen er Häuser nicht umgeht (war f
 var _prog_t := 0.0
 var _prog_pos := Vector3.ZERO
 var _carry := {}                    # Träger-Auftrag (Etappe 3): {from, to, good, n, phase 0 = hin / 1 = zurück, got}
-var duty := ResidentDuty.new(self)
-var fight := ResidentFight.new(self)
-var routine := ResidentRoutine.new(self)
-var haul := ResidentHaul.new(self)
-var body := ResidentBody.new(self)
+
+## Teilsysteme (20.12. aus dieser Datei ausgelagert, je eigene Datei resident_*.gd):
+var routine := ResidentRoutine.new(self)    # Freizeit-Wahl, Essen, Schlafen, Sitzplatz, Nachtarbeit, Ansporn
+var duty := ResidentDuty.new(self)          # Freizeit-Pflicht (Holz, Brei, Essen), Bitten an den Hüter, Gedanken
+var haul := ResidentHaul.new(self)          # Tragen, Träger des Helden, an Baustellen bauen
+var fight := ResidentFight.new(self)        # Bogen, Steg und Wache, Hilfe, Fischer-Wache, Heiler
+var body := ResidentBody.new(self)          # Figur-Animation, Karren, Wachausrüstung
 
 
 func _ready() -> void:

@@ -57,10 +57,12 @@ var animals := {}                  # Art -> Anzahl, die hier wohnen (verteilt di
 var _herd: Node3D                  # die sichtbaren Tiere im Pferch
 var _rest_why := ""                # Werkstätten (Etappe 8): warum sie gerade ruhen
 var lacking: Array[String] = []    # 18.12.: Engpass – diese Zutaten fehlen (Symbol über dem Dach, _show_wares)
-var modeler := BuildingModel.new(self)   # baut das 3D-Modell (building_model.gd)
-var signs := BuildingSigns.new(self)   # Schild über dem Gebäude, Engpass- und Waren-Symbole (building_signs.gd)
-var staff := BuildingStaff.new(self)   # Rollen, Arbeitsplätze, Sitzplätze (building_staff.gd)
-var farming := BuildingFarming.new(self)   # Felder der Farm, Tiere im Stall (building_farming.gd)
+
+## Teilsysteme (20.12. aus dieser Datei ausgelagert, je eigene Datei building_*.gd; Daten der Arten: BuildingData):
+var modeler := BuildingModel.new(self)      # baut das 3D-Modell (Klötze oder Bild, Ausstattung, Ställe, Mühle)
+var signs := BuildingSigns.new(self)        # Schild über dem Gebäude, Engpass- und Waren-Symbole
+var staff := BuildingStaff.new(self)        # Rollen, Arbeits- und Sitzplätze
+var farming := BuildingFarming.new(self)    # Beete der Farm, Tiere im Stall
 
 ## Rezept dieses Gebäudes gerade jetzt (Schmiede: Bestellungen gehen vor).
 func my_recipe() -> Dictionary:

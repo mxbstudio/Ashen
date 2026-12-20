@@ -583,7 +583,7 @@ func remove_resident(victim: Node3D, reason: String, death := false, keep_bond :
 				r.grief = Config.grief_time
 				r.mourns = victim.res_name   # für den Grabbesuch (Friedhof)
 				r.mood = maxf(r.mood - 30.0, 0.0)
-				message.emit("%s trauert um %s." % [r.res_name, victim.res_name])
+				message.emit("%s mourns %s." % [r.res_name, victim.res_name])
 	if victim.house:
 		victim.house.move_out(victim)
 	if not keep_bond:
