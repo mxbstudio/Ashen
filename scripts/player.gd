@@ -500,23 +500,39 @@ func toggle_talisman(id: String) -> bool:
 
 
 ## 45. Chat: steckt er in einem Hindernis (Anbau fertig gebaut, alter Spielstand), auf den nächsten freien Fleck.
+## 20.12. (Max: klemmte nach dem Bauen zwischen zwei Gebäuden): der neue Fleck braucht 0,8 m Luft ringsum, sonst
+## landete er im schmalen Spalt zwischen zwei Häusern. Ist er ringsum eingeschlossen (alle 8 Richtungen nach
+## 1,2 m zu), sucht er ebenso einen offenen Fleck.
 func unstick() -> void:
+	var space := get_world_3d().direct_space_state
+	var p := global_position + Vector3(0, 0.9, 0)
 	var q := PhysicsShapeQueryParameters3D.new()
 	var cyl := CylinderShape3D.new()
 	cyl.radius = 0.3
 	cyl.height = 1.0
 	q.shape = cyl
 	q.collision_mask = collision_mask
-	var space := get_world_3d().direct_space_state
-	var p := global_position
-	for r in 17:   # Ringe zu 0,5 m, je 16 Richtungen
-		for i in (16 if r > 0 else 1):
+	q.exclude = [get_rid()]
+	q.transform = Transform3D(Basis(), p)
+	if space.intersect_shape(q, 1).is_empty() and not _boxed_in(space, p):
+		return
+	cyl.radius = 0.8
+	for r in range(2, 21):   # Ringe zu 0,5 m, je 16 Richtungen
+		for i in 16:
 			var a := TAU * i / 16.0
-			q.transform = Transform3D(Basis(), p + Vector3(sin(a), 0, cos(a)) * r * 0.5 + Vector3(0, 0.9, 0))
+			q.transform = Transform3D(Basis(), p + Vector3(sin(a), 0, cos(a)) * r * 0.5)
 			if space.intersect_shape(q, 1).is_empty():
-				if r > 0:
-					global_position = q.transform.origin - Vector3(0, 0.9, 0)
+				global_position = q.transform.origin - Vector3(0, 0.9, 0)
 				return
+
+
+func _boxed_in(space: PhysicsDirectSpaceState3D, p: Vector3) -> bool:
+	for i in 8:
+		var a := TAU * i / 8.0
+		var ray := PhysicsRayQueryParameters3D.create(p, p + Vector3(sin(a), 0, cos(a)) * 1.2, collision_mask, [get_rid()])
+		if space.intersect_ray(ray).is_empty():
+			return false
+	return true
 
 
 func _die() -> void:

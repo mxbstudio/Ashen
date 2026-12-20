@@ -6,7 +6,9 @@
 `camera_width`, nicht nach dem Dash-Zoom-Kick). Dash-Klang startet 0,06 s in die Datei (`Sfx.play(…, from)`), knallt sofort.
 Holzfäller/Steinhauer: Hack-Klang genau beim Auftreffen der Axt/Hacke (`Figur.tool_hit`, rechte Hand fällt unter 1,2 m),
 nicht mehr beim Abschluss des Sammelns (`take_one(…, false)`). Farm: flache Acker-Keile und grüne Wachstums-Klötze
-gestrichen (flackerten auf dem unebenen Boden), Pflöcke bleiben; was wächst, steht im Schild.
+gestrichen (flackerten auf dem unebenen Boden), Pflöcke bleiben; was wächst, steht im Schild. Held klemmte nach dem
+Bauen zwischen zwei Häusern: `player.unstick` sucht jetzt einen Fleck mit 0,8 m Luft und befreit ihn auch, wenn er ringsum
+eingeschlossen ist (8 Strahlen à 1,2 m).
 
 **Grundformen = Karten (20.12., Max):** Kein Angriff hat mehr eine eigene Reichweite; auch die Grundform trifft nur die
 Waben ihrer Karte (Stufe aus der Kampfschule, Schadensfarben). Neue Grundkarten: Sense Sichel, Glut + Fessel Ferner Kreis,
