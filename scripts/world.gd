@@ -46,6 +46,9 @@ func _ready() -> void:
 	_make_water()
 	_make_resources()
 	_make_obstacles()
+	if Run.map_v >= 1:
+		var marks := Wegmarken.new()
+		add_child(marks)
 	# 31. Chat (FPS): Mauerstücke und Tortürme bestehen aus vielen Kästen – je Stück zu einem Mesh zusammenfassen
 	for c in get_children():
 		if c is Node3D and not c is VisualInstance3D and c.get_script() == null:
@@ -573,6 +576,7 @@ func _make_obstacles() -> void:
 	_new_forest(trees)
 	for t in trees:
 		t[0] = _off_stream(t[0])   # 22. Chat: Bach draußen – Bäume rücken zur Seite (Nummern bleiben gleich)
+	trees = trees.filter(func(t): return not Wegmarken.blocks(t[0]))   # 21.12.: Platz für Torschlucht und Wegmarken
 	var forest := Node3D.new()
 	forest.set_script(ForestScript)
 	add_child(forest)
@@ -628,6 +632,8 @@ func _near_new_spot(p: Vector3) -> bool:
 
 ## Abbaubarer Felsen (Stein), siehe rock_node.gd.
 func _mineable_rock(pos: Vector3, r: float, zone_id: String) -> void:
+	if Wegmarken.blocks(pos):
+		return
 	var rock := Node3D.new()
 	rock.set_script(RockScript)
 	rock.radius = r

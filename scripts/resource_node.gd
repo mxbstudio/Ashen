@@ -10,6 +10,7 @@ var amount := 0
 var _regrow := 0.0
 var _visual: Node3D
 var _label: Label3D
+var _player: Node3D
 
 
 func _ready() -> void:
@@ -74,6 +75,10 @@ func _update() -> void:
 
 
 func _process(delta: float) -> void:
+	if _player == null:
+		_player = get_tree().get_first_node_in_group("player")
+	elif amount > 0:   # 21.12. (Karte lesbar): Schrift nur in der Nähe
+		_label.visible = global_position.distance_squared_to(_player.global_position) < 49.0
 	if amount <= 0:
 		_regrow -= delta
 		if _regrow <= 0.0:

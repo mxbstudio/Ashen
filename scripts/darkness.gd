@@ -293,6 +293,8 @@ func _update_cold(focus: Vector3) -> void:
 		for b in get_tree().get_nodes_in_group("buildings"):
 			if b.get("kind") == "altar" and b.built and b.level >= 3:
 				list.append([b.global_position, 5.0, Color(0.45, 0.6, 1.0), 0.55 + 0.05 * sin(t * 0.7)])
+		for w in get_tree().get_nodes_in_group("wegmarke"):   # 21.12.: Schein der Wegmarken (Wegmarken.gd)
+			list.append([w.global_position, w.get_meta("r"), w.get_meta("col"), w.get_meta("k") * (0.9 + 0.1 * sin(t * 1.3 + w.position.x))])
 		var keep := []
 		for f in Lights.cold_flashes:
 			var left: float = f[3] - t

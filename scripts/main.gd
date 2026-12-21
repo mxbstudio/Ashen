@@ -84,6 +84,8 @@ func _spawn_boss() -> void:
 	glow.shadow_enabled = false
 	glow.position = Vector3(0, 4, -80)
 	add_child(glow)
+	if Run.map_v >= 1:
+		return   # 21.12.: neue Karte – Speere und Banner (Wegmarken) zeigen die Arena, kein Schild
 	var sign := Label3D.new()
 	sign.text = "The Captain's Arena"
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
