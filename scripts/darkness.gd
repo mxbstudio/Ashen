@@ -134,7 +134,7 @@ func _process(_delta: float) -> void:
 	var n := mini(list.size(), MAX_LIGHTS)
 	# Schatten (16. Chat): die Laterne des Helden zuerst, dann die nächsten Lichter – dieselben Listen wie in der Logik
 	var used := 0
-	var per := mini(Config.shadow_per_light, MAX_OCC_PER_LIGHT)
+	var per := mini(Config.shadow_per_light, Config.eco(MAX_OCC_PER_LIGHT, 8))
 	var lamp_occ := Vector2.ZERO
 	if lamp and lamp_r > 0.0:
 		used = _put_occ(Lights.occluders_for(lamp), used, per)
@@ -143,7 +143,7 @@ func _process(_delta: float) -> void:
 	for i in MAX_LIGHTS:
 		_buf[i] = list[i][1] if i < n else Vector4.ZERO
 		_light_occ[i] = Vector2.ZERO
-		if i < n and i < Config.shadow_lights and used < MAX_OCC and list[i][2] != null:
+		if i < n and i < mini(Config.shadow_lights, Config.eco(MAX_LIGHTS, 4)) and used < MAX_OCC and list[i][2] != null:
 			var start := used
 			var src: Array = Lights.occluders_for(list[i][2])
 			if Config.shadow_figure > 0.0 and src.size() < per:
@@ -185,7 +185,7 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("madness", _mad_shown)
 	# Teil 2 (19. Chat): Nebel, Lichtschein, Nacht reagiert, Mond, aschiger Tag
 	_mat.set_shader_parameter("look_halo", 1.0 if Config.look_halo else 0.0)
-	_mat.set_shader_parameter("halo_count", mini(Config.look_halos, n) if Config.look_halo else 0)
+	_mat.set_shader_parameter("halo_count", mini(mini(Config.look_halos, Config.eco(MAX_LIGHTS, 4)), n) if Config.look_halo else 0)
 	_mat.set_shader_parameter("look_react", 1.0 if react else 0.0)
 	_mat.set_shader_parameter("look_moon", 1.0 if Config.look_moon else 0.0)
 	_mat.set_shader_parameter("look_day", 1.0 if Config.look_day else 0.0)
@@ -222,10 +222,11 @@ func _place_map(cam: Camera3D) -> void:
 	var back := 3.0
 	var ahead := 12.0
 	var size := Vector2(w + 6.0, depth + back + ahead)
-	var res := Vector2i((size / maxf(Config.light_map_m, 0.05) / 16.0).ceil()) * 16   # in 16er-Schritten (Zoom)
+	var mpp: float = maxf(Config.light_map_m, 0.05) * Config.eco(1.0, 1.7)   # Akku sparen: Lichtkarte gröber
+	var res := Vector2i((size / mpp / 16.0).ceil()) * 16   # in 16er-Schritten (Zoom)
 	if _map.size != res:
 		_map.size = res
-	size = Vector2(res) * maxf(Config.light_map_m, 0.05)
+	size = Vector2(res) * mpp
 	var cp := cam.global_position
 	var dir := -b.z
 	var g := cp + dir * (-cp.y / minf(dir.y, -0.001))   # Bildmitte am Boden

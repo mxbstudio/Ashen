@@ -309,7 +309,7 @@ static func _mark(k: String, s: float) -> Node3D:
 			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		q.material = mat
 		p.mesh = q
-		p.amount = d[4]
+		p.amount = maxi(d[4] / Config.eco(1, 2), 1)
 		p.lifetime = d[2]
 		p.preprocess = d[2]
 		p.direction = Vector3.UP

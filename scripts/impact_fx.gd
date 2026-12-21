@@ -209,7 +209,7 @@ static func _burst(parent: Node, pos: Vector3, n: int, life: float, speed: float
 	p.emitting = false   # 19.12.: sprühte sonst einen Moment am Weltursprung (Dash-Staub an fester Stelle)
 	p.one_shot = true
 	p.explosiveness = 0.95
-	p.amount = n
+	p.amount = maxi(n / Config.eco(1, 2), 1)   # Akku sparen: halb so viele
 	p.lifetime = life
 	p.local_coords = false
 	p.direction = Vector3.UP

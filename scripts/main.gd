@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 			_fast_t = 0.0
 	else:
 		_auto_k = 1.0
-	var s := clampf(Config.render_scale * _auto_k, 0.3, 1.0)
+	var s := clampf(Config.render_scale * _auto_k * Config.eco(1.0, 0.75), 0.3, 1.0)
 	if not is_equal_approx(get_viewport().scaling_3d_scale, s):
 		get_viewport().scaling_3d_scale = s
 

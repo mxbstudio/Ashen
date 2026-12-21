@@ -97,7 +97,7 @@ func update(lights: Array[Vector4], n: int, hero: Vector3, lamp_pos: Vector2, la
 		return
 	var fort := get_tree().get_first_node_in_group("fortress")
 	var rain: bool = fort != null and fort.ash_rain()   # 16.12.: Ascheregen – dichter
-	var want := clampi(roundi(Config.look_ash_count * (Config.rain_flakes if rain else 1.0)), 0, 6000)
+	var want := clampi(roundi(Config.look_ash_count * (Config.rain_flakes if rain else 1.0) * Config.eco(1.0, 0.5)), 0, 6000)
 	if want != _count:
 		_build(want)
 	var cam := get_viewport().get_camera_3d()
@@ -144,7 +144,7 @@ func update(lights: Array[Vector4], n: int, hero: Vector3, lamp_pos: Vector2, la
 
 ## Funken: Flammen-Stellen (x, y, z, Art) der nächsten Feuer, von darkness.gd.
 func _update_sparks(src: Array) -> void:
-	var per := clampi(Config.look_sparks, 0, SPARK_MAX)
+	var per := clampi(Config.look_sparks / Config.eco(1, 2), 0, SPARK_MAX)
 	_sparks.visible = per > 0 and not src.is_empty()
 	if not _sparks.visible:
 		return

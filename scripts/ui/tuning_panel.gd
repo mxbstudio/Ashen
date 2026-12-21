@@ -121,6 +121,13 @@ func _ready() -> void:
 	scroll.add_child(_box)
 	_box.add_child(UiStyle.label("Adjust Values", 40, Color(1, 0.8, 0.45)))
 	_box.add_child(UiStyle.label("Change with − / +, then “Next” and try it out.", 22, Color(1, 1, 1, 0.6)))
+	var eco := UiStyle.button("", Color(1.0, 0.75, 0.4), 26, Vector2(0, 80))   # 21.12. Akku sparen / volle Pracht
+	eco.pressed.connect(func():
+		Config.power_save = not Config.power_save
+		Config.keep_as_default("power_save")
+		_eco_text(eco))
+	_eco_text(eco)
+	_box.add_child(eco)
 	for e in ENTRIES:
 		if e.size() == 1:
 			var h := UiStyle.label(e[0], 30, Color(1, 0.75, 0.4))
@@ -178,6 +185,11 @@ func _process(_delta: float) -> void:
 			_save_button.position = _menu_button.position + Vector2(_menu_button.size.x - _save_button.size.x,
 					_menu_button.size.y + 4.0)   # unter „Werte“
 			_save_button.visible = show
+
+
+func _eco_text(b: Button) -> void:
+	b.text = "Graphics: Battery Saver  (30 FPS, cooler phone)" if Config.power_save \
+			else "Graphics: Full Glory  (all effects, warmer phone)"
 
 
 func _row(e: Array) -> Control:

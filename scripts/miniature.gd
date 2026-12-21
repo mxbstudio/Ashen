@@ -29,7 +29,7 @@ func _process(_delta: float) -> void:
 	if on:
 		var r: bool = Config.readable   # 39. Chat: lesbar = Unschärfe und dunkler Rand nur noch ganz außen
 		var mini := 1.0 if Config.miniature else 0.0
-		var sh := _soft if Config.miniature and Config.miniature_blur > 0.0 else _sharp
+		var sh := _soft if Config.miniature and Config.miniature_blur > 0.0 and not Config.power_save else _sharp   # Akku sparen: ohne Mipmaps
 		if _mat.shader != sh:
 			_mat.shader = sh
 		_mat.set_shader_parameter("grade", Config.look_grade)

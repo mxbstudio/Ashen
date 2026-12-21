@@ -259,6 +259,8 @@ var readable := true               # 39. Chat (Max: „man erkennt alles nur sch
                                    # Randlicht an den Figuren. Aus = Bild wie bis #315
 var readable_rim := 0.3            # Stärke des Randlichts (lesbar an; Max nach #316: „zu hell“, 0,55 → 0,3)
 var render_scale := 1.0          # 31. Chat (FPS): Anteil der Auflösung, in der die 3D-Welt gezeichnet wird (Bedienung bleibt scharf)
+var power_save := OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("android") \
+		or OS.has_feature("ios")   # 21.12. (Max, Handy wird warm): „Battery Saver“ – siehe eco(); am Handy Standard an
 var render_auto := true          # 15.12. (FPS): bei unter 40 FPS die 3D-Welt bis auf 60 % gröber zeichnen, bei Luft zurück
 var light_map_m := 0.15          # 15.12. (FPS): Meter je Punkt der Lichtkarte (Lichtkreise + Schatten); größer = mehr FPS, gröbere Schattenränder
 var look_grade := 1.0              # 60. Chat: düstere Farbabstufung (Farbe nur im Licht, kalte Schatten, Vignette; 0 = aus)
@@ -929,6 +931,19 @@ func _ready() -> void:
 			_originals[prop["name"]] = get(prop["name"])
 	_setup_input()
 	_load_settings()
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+## 21.12. (Akku sparen): Bildrate 30, in Menüs/Pause 15 – die 3D-Welt steht dann ohnehin.
+func _process(_delta: float) -> void:
+	var fps := (15 if get_tree().paused else 30) if power_save else 0
+	if Engine.max_fps != fps:
+		Engine.max_fps = fps
+
+
+## Wert je nach „Battery Saver“ (power_save): `full` bei voller Pracht, sonst `saver`.
+func eco(full, saver):
+	return saver if power_save else full
 
 
 ## Im Werte-Menü verstellte Werte im Browser merken (bleiben auch nach dem Schließen erhalten).
