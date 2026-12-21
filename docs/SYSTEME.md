@@ -31,7 +31,7 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 | Bewohner | `fortress/resident.gd` (Zustände, Arbeit im Gebäude/draußen, Wege, Pause, Schaden) – Teilsysteme siehe unten, `resident_data.gd`, `hut.gd` |
 | Denken im Dorf | `fortress/ledger.gd` (Bilanz), `council.gd` (Dorfrat), `pleas.gd` + `ui/request_card.gd` (Bitten) |
 | Waren | `goods.gd`; Händler `fortress/trader.gd`; Lager-Menü `ui/stock_panel.gd` |
-| Licht, Dunkelheit, Look | `light_system.gd`, `darkness.gd`, `day_night.gd`, `miniature.gd`, `ash_fall.gd`, `look/*`, `shaders/*` |
+| Licht, Dunkelheit, Look | `light_system.gd`, `darkness.gd`, `day_night.gd`, `miniature.gd`, `ash_fall.gd`, `look/*`, `shaders/*` (Akku sparen: `Config.power_save`/`eco()`) |
 | Zonen draußen | `zones/*` (Fundzonen; Bewohner arbeiten nur im Hain und an Hütten), `forest.gd`, `rock_node.gd`, `resource_node.gd` |
 | Wucht/Effekte | `impact_fx.gd`, `damage_number.gd`, `loot_drop.gd`, `shield_dome.gd` |
 | UI allgemein | `hud.gd`, `ui/ui_style.gd`, `ui/worker_panel.gd`, `ui/tuning_panel.gd` (Werte-Menü), `ui/sound_panel.gd`, `sfx.gd` |

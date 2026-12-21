@@ -2,6 +2,11 @@
 
 *Kurz halten. Älteres steht in `docs/FORTSCHRITT_ARCHIV.md`; wie alles zusammenhängt in `docs/SYSTEME.md`.*
 
+**Battery Saver (21.12., Max: Handy wird warm):** `Config.power_save` (am Handy Standard an), Werte über `Config.eco(voll, sparen)`.
+Sparen: höchstens 30 FPS, pausiert/Menüs 15 (`Config._process`), 3D-Auflösung ×0,75, Lichtkarte ×1,7 gröber, Schatten nur an
+den 4 nächsten Lichtern (8 Werfer je Licht), Lichtschein 4, keine Tilt-Shift-Unschärfe, Asche/Funken/Treffer-/Rauch-Teilchen
+halb. Knopf ganz oben im Werte-Menü „Graphics: Battery Saver / Full Glory“. Renderer Compatibility: kein FSR/SSAO/Glow.
+
 **Große Dorf-Dateien aufgeteilt (20.12., Max):** Spiel unverändert. `fortress.gd` 3.529 → 846 Zeilen, `resident.gd`
 3.031 → 1.369, `building.gd` 2.697 → 1.056; die Teile liegen in 18 eigenen Dateien (Übersicht in `docs/SYSTEME.md`,
 Abschnitt „Teilsysteme“). Nebenbei: `class_name` für Festung/Bewohner/Gebäude statt Preload-Konstanten,
