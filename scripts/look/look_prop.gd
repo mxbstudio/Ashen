@@ -14,8 +14,9 @@ const MARKS := preload("res://scripts/look/leuchtstellen.gd").MARKS
 
 
 ## w = Bildbreite in Metern. flip spiegelt das Bild, tint tönt es (Erzader, Fachwerk). shadow = Schatten am Boden.
-static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85, 0.85), shadow := true) -> Node3D:
-	var key := "%s|%s|%s|%s" % [file, w, flip, tint]
+## over: über der Dunkelheit zeichnen (Wegmarken, look_prop_mond.gdshader).
+static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85, 0.85), shadow := true, over := false) -> Node3D:
+	var key := "%s|%s|%s|%s|%s" % [file, w, flip, tint, over]
 	var m: ShaderMaterial = _mats.get(key)
 	var sm: ShaderMaterial = _mats.get(key + "|s")
 	var tex: Texture2D = load("res://assets/look/%s.png" % file)
@@ -27,7 +28,9 @@ static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85
 	var h := maxf(0.2, (anchor.y * w * aspect - up.dot(Vector3(-s, 0, -s) * 0.5)) / up.y)
 	if m == null:
 		m = ShaderMaterial.new()
-		m.shader = preload("res://shaders/look_prop.gdshader")
+		m.shader = preload("res://shaders/look_prop_mond.gdshader") if over else preload("res://shaders/look_prop.gdshader")
+		if over:
+			m.render_priority = Material.RENDER_PRIORITY_MIN + 2
 		m.set_shader_parameter("tex", tex)
 		m.set_shader_parameter("width_m", w)
 		m.set_shader_parameter("aspect", aspect)

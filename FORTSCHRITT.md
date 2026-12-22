@@ -13,11 +13,13 @@ Wegmarken-Bäume auch. Probe + Bilder: Projektordner look/impostor/. Später mö
 **Karte lesbar (21.12., Max: „einzigartig, düster, hochprofessionell“, Glutader gestrichen):** Entwurf
 https://claude.ai/artifact/VFiA5jmqpW3nB8JJRwTFGG. `scripts/look/wegmarken.gd`: Torschlucht vor dem Tor (zwei Basaltgrate,
 am Tor niedrig, je ein Schleichpfad), zehn Wegmarken je Zone mit eigener Silhouette und Akzentfarbe (Glut/Mond/Grün/Rot),
-gezeichnet über der Dunkelheit im Mondlicht (`shaders/basalt_mond.gdshader`, gemeinsamer Teil `basalt.gdshaderinc`) mit
+gezeichnet über der Dunkelheit (22.12.: Max' Midjourney-Bilder `assets/look/wegmarken/`, `LookProp.make(…, over)` →
+`shaders/look_prop_mond.gdshader`, gemeinsamer Teil `look_prop.gdshaderinc`; Helligkeit DAY_TINT 0,75 / NIGHT_TINT 0,6 /
+MOON_LIFT 0,7, Kollision je Marke in MARKS) mit
 eigenem Schein (`darkness._update_cold`, Gruppe „wegmarke“, nur Bild). Gebietstitel über `hud.found` (einmal je Besuch,
 11 m), Randschein für Wegmarken außerhalb des Bildes bis 45 m (`shaders/randschein.gdshader`). „Food N“ nur bis 7 m.
 Arena-Schild weg (Speere mit Bannern). Bäume/Felsen weichen Graten (2,2 m) und Wegmarken (5 m) – deshalb nur in neuen
-Läufen (`Run.map_v` 1, im Spielstand „map“). Formen sind Platzhalter, bis Max' Midjourney-Bilder kommen. Offen: Regionen
+Läufen (`Run.map_v` 1, im Spielstand „map“). Offen: Regionen
 mit eigener Handschrift (Boden, Dichte), Krähen fliegen auf, Rauch aus dem Schlot.
 
 **Battery Saver (21.12., Max: Handy wird warm):** `Config.power_save` (am Handy Standard an), Werte über `Config.eco(voll, sparen)`.
