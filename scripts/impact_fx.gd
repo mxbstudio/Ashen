@@ -1,4 +1,4 @@
-## 60. Chat (Wucht): kurze Partikel-Stöße – Glutfunken bei Treffern (Asche statt Blut), Ascheflocken beim Tod.
+## 60. Chat (Wucht): kurze Partikel-Stöße – Glutfunken bei Treffern (Blut: blood.gd), Ascheflocken beim Tod.
 ## Einmal-Partikel auf der CPU (Web/Handy), räumen sich selbst ab.
 class_name ImpactFx
 

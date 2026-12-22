@@ -7,6 +7,7 @@ extends "res://scripts/enemies/lost.gd"
 func _build() -> void:
 	super._build()
 	is_lost = false   # lässt keinen Talisman fallen
+	bleeds = 0.8      # unter dem Eisen steckt Fleisch (Steinkoloss: 0)
 	max_hp = Config.hp_shield
 	speed = Config.shield_speed
 	hit_radius = 0.8
