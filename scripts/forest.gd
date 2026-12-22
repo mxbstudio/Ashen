@@ -29,9 +29,10 @@ var _r := 0.0
 var _player: Node3D
 const VARIANTS := 4
 ## 22.12.: Bäume als Impostor (shaders/impostor.gdshader) – je Wuchsart eine Zeile im Atlas, 8 Drehungen.
-## Viereck aus tools/impostor/bake.gd (Ausgabe „rect = …“), gebacken mit Höhe 4,0.
-const IMPOSTOR_RECT := Vector4(0.0, 1.803, 4.012, 4.746)
+## Viereck aus tools/impostor/bake.gd (Ausgabe „rect = …“), gebacken mit Höhe 5,6.
+const IMPOSTOR_RECT := Vector4(0.000, 2.600, 3.943, 5.730)
 var _trees: Array[MultiMesh] = []  # je Wuchsart
+var _mats: Array[ShaderMaterial] = []   # je Wuchsart
 var _stumps: MultiMesh
 var _mat := StandardMaterial3D.new()
 
@@ -231,6 +232,8 @@ func _process(delta: float) -> void:
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player")
 	var at := _player.global_position if _player else Vector3.ZERO
+	for mm in _mats:
+		mm.set_shader_parameter("hero", at)
 	var r := Outland.view_radius(self)
 	if at.distance_to(_focus) > Outland.STEP or absf(r - _r) > 1.0:
 		_focus = at
@@ -294,7 +297,7 @@ const HIDDEN := Transform3D(Vector3(0.001, 0, 0), Vector3(0, 0.001, 0), Vector3(
 
 ## Baum (Mesh 4 m hoch, Fuß im Ursprung): voll, als Setzling wachsend – oder weg, wenn nur der Stumpf steht.
 func _tree_transform(i: int) -> Transform3D:
-	var s := _height[i] / TreeMesh.HEIGHT * 1.2
+	var s := _height[i] / TreeMesh.HEIGHT * 1.05
 	if _wood[i] <= 0 and _grow.has(i):
 		var k := clampf(1.0 - _grow[i] / maxf(Config.tree_regrow, 1.0), 0.0, 1.0)
 		s *= lerpf(0.15, 0.9, k)
@@ -370,6 +373,7 @@ func _build_multimesh() -> void:
 		m.set_shader_parameter("rect", IMPOSTOR_RECT)
 		m.set_shader_parameter("rows", float(VARIANTS))
 		m.set_shader_parameter("row", float(v))
+		_mats.append(m)
 		_trees.append(_multimesh(quad, m))
 	var sm := TreeMesh.stump()
 	sm.surface_set_material(0, _mat)
