@@ -8,7 +8,7 @@ const BONE := Color(0.95, 0.88, 0.7)
 static var _spike: ArrayMesh
 static var _funnel: ArrayMesh
 static var _link: TorusMesh
-
+static var painted := true   # Probe: schwerer Schlag in Pinselstrichen
 
 static func material(shader: Shader, over := 0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -63,6 +63,9 @@ static func strike(parent: Node, hero: Node3D, id: String, f: String, area: Dict
 	if id == "rift" or id == "bind":   # Shadowrend: Basaltdornen; Binding Light: fahle Fesseln aus Knochensplittern
 		thorns(parent, cells, area["tiers"], c, p)
 		return
+	if id == "bell" and painted:
+		slam(parent, cells, c, p)
+		return
 	plumes(parent, cells, area["tiers"], c, p)
 	if f in ["far", "rain"]:
 		meteors(parent, cells, c, p)
@@ -110,6 +113,56 @@ static func slash(parent: Node, cells: Array, c: Dictionary) -> void:
 		mi.global_position = c["origin"] + Vector3(0, 0.22 - 0.1 * smoke, 0)
 		_run(mi, m, "t", 1.0, time)
 	ImpactFx.sparks(parent, c["origin"] + c["dir"] * reach * 0.8 + Vector3(0, 0.5, 0), 10)
+
+
+## Schwerer Schlag: der Boden reißt glühend auf, grobe Pinselstriche aus Glut und Asche schlagen heraus. Hinter dem
+## Helden steigen sie hoch, zur Kamera hin bleiben sie flach: er steht frei als Silhouette davor.
+static func slam(parent: Node, cells: Array, c: Dictionary, p: float) -> void:
+	var o := HexField.ground(Vector2(c["origin"].x, c["origin"].z))
+	var full: bool = not c["angle"]
+	var span: Dictionary = c.merged({"lo": -PI, "hi": PI}, true) if full else c
+	var edge := _outline(cells, span)
+	var reach: float = edge.max()
+	var at := func(u: float, v: float) -> Vector3:   # Punkt am Boden, v = 1 am Wabenrand
+		var d: Vector3 = c["dir"].rotated(Vector3.UP, lerpf(span["lo"], span["hi"], u)) * edge[roundi(u * 48)] * v
+		return HexField.ground(Vector2(o.x + d.x, o.z + d.z)) - o
+	var m := material(preload("res://shaders/asche_riss.gdshader"))
+	m.set_shader_parameter("origin", Vector2(o.x, o.z))
+	m.set_shader_parameter("sweep", c["sweep"])
+	m.set_shader_parameter("hit", c["hit"])
+	var crack := node(parent, _grid(48, 8, func(u: float, v: float) -> Vector3: return at.call(u, v * 1.25)), m)
+	crack.global_position = o + Vector3(0, 0.03, 0)
+	_run(crack, m, "age", 2.9, 2.9)
+	var cam := parent.get_viewport().get_camera_3d().global_basis.z
+	var back := Vector3(-cam.x, 0, -cam.z).normalized()
+	var list := []
+	# [Anzahl, Hitze, Länge, Breite, Dauer, Steigung]: erst schwarz, dann rot, dann glühend – so liegt die Farbe übereinander
+	for layer: Array in [[20, 0.1, 1.1, 1.1, 1.05, 1.1], [15, 0.75, 1.0, 0.75, 0.8, 0.9], [11, 1.15, 0.7, 0.42, 0.55, 0.7], [24, 0.1, 0.35, 0.16, 1.1, 1.4]]:
+		var n: int = Config.eco(layer[0], layer[0] / 2)
+		for i in n:
+			var d: Vector3 = c["dir"].rotated(Vector3.UP, lerpf(span["lo"], span["hi"], (i + randf_range(-0.9, 0.9) + sin(i * 2.4) * 0.8) / n))
+			var behind := smoothstep(-0.2, 0.9, d.dot(back))
+			var up: Vector3 = (d + Vector3.UP * (0.04 + layer[5] * behind * randf_range(0.5, 1.3))).normalized()
+			var size: float = reach * randf_range(0.45, 1.3)
+			var foot: Vector3 = o + d * reach * randf_range(0.18, 0.34 if layer[2] > 0.5 else 0.8) + Vector3(0, 0.12, 0)
+			var side: Vector3 = (Vector3.UP if behind < 0.05 else cam).cross(up).normalized()
+			list.append([Transform3D(Basis(up * size * layer[2], side * size * 0.42 * layer[3], up.cross(side)), foot),
+					Color(HexField.arrive(c, foot) * 0.5 + randf() * 0.05, randf(), layer[1], layer[4] * randf_range(0.8, 1.2))])
+	var q := PlaneMesh.new()
+	q.orientation = PlaneMesh.FACE_Z
+	q.size = Vector2.ONE
+	q.subdivide_width = 7
+	q.center_offset = Vector3(0.5, 0, 0)
+	var mm := _multi(q, list.size())
+	for i in list.size():
+		mm.set_instance_transform(i, list[i][0])
+		mm.set_instance_custom_data(i, list[i][1])
+	mm.custom_aabb = AABB(o - Vector3(20, 1, 20), Vector3(40, 14, 40))
+	var ink := material(preload("res://shaders/asche_strich.gdshader"), 1)
+	ink.set_shader_parameter("pale", p)
+	_run(_multi_node(parent, mm, ink), ink, "age", 1.6, 1.6)
+	ImpactFx.chunks(parent, o + Vector3(0, 0.3, 0), reach * 0.35, false)
+	ImpactFx.sparks(parent, o + Vector3(0, 0.6, 0), 30)
 
 
 ## Halbmesser des Feldes je Richtung (49 Werte von lo bis hi), geglättet.
