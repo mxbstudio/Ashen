@@ -695,6 +695,13 @@ func _strike_fx(id: String, f: String, area: Dictionary) -> void:
 		fx.global_position = area["center"] + Vector3(0, 0.2, 0)
 		fx.setup(reach, SkillData.is_dark(id))
 		Sfx.play({"bell": "slam", "scream": "omen"}.get(id, "ignite"), -4.0, 0.2)
+	elif id == "rift":
+		AshFx.thorns(player.get_parent(), player.global_position, area["cells"], area["tiers"])
+	elif id in ["sickle", "scythe"] and f in ["cone", "ring", "crescent"]:
+		AshFx.slash(player.get_parent(), player.global_position, area["dir"], (area["rings"] + 0.5) * Hex.height(),
+				360.0 if f == "ring" else (200.0 if f == "crescent" else 170.0), id == "scythe")
+	elif id == "lance" and f == "line":
+		AshFx.beam(player.get_parent(), player.global_position, area["dir"], reach)
 	elif f == "line" and id != "seeds":
 		_beam(player.global_position, area["dir"], reach, SkillData.color(id) * Color(1, 1, 1, 0.8), 0.12 if id == "hook" else 0.4)
 
@@ -938,9 +945,11 @@ func _ward(k: float) -> void:
 		for a in list:
 			if _flat_dist(a.global_position, best.global_position) <= 4.0:
 				a.ally_shield(amount * 0.5, Config.ward_time, thorns)
+				AshDome.on(a, Config.ward_time)
 		Lights.cold_flash(best.global_position, 4.0, Color(0.5, 0.65, 1.0), 2.0)
 	else:
 		best.ally_shield(amount, Config.ward_time, thorns)
+		AshDome.on(best, Config.ward_time)
 		Lights.cold_flash(best.global_position, 2.5, Color(0.5, 0.65, 1.0), 2.0)
 
 
