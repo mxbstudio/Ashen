@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Bell Toll als Pinselschlag (22.12., Max: gemalter Kampf-Clip als Vorbild, erste Probe „zu statisch und sauber“; zweite
+freigegeben):** Nur Bild, Schaden unverändert. `AshFx.slam()` ersetzt bei Bell Toll Fahnen und Wellen: Der Boden reißt an der
+Stabspitze auf (`asche_riss.gdshader`, Umriss und Uhr vom Wabenfeld), rund 140 Pinseltupfer fliegen in ungleichen Garben auf
+eigenen Bahnen und werden 14-mal je Sekunde neu gemalt (`asche_strich.gdshader`), danach bricht es viermal aus den Rissen nach.
+Battery Saver halbiert die Tupfer. Clip: Projektordner look/pinselschlag/. Offen: Bildrate am Handy.
+
 **Asche-Kiefern (22.12., Max: „Erstelle solche Bäume, nutze nur Code“, Vorbild Kiefern-Reel von Gab3D; gewählt: Asche-Farben):**
 Der Wald besteht aus Kiefern statt toter Stämme: dicht, halb tot (rostrote Krone), abgebrochen, schief; dazu passende
 Stümpfe. Form (`tools/impostor/tree_hd.gd`), Rindenplatten und Nadeln (`tree.gdshader`, Farben `bake.gd` PALETTE) sind rein
@@ -21,7 +27,7 @@ anderen skills, pass es dem Hexagonfeld an, das kannst du smoother“):** Nur Bi
 teilen eine Uhr (`HexField.clock` in `scripts/hex_field.gd`): Beim Ausholen kriecht Glimmen vom Helden nach außen, beim Schlag
 läuft in 0,2 s eine Front über die Waben, dann verglühen sie (0,95 s). `skills/ash_fx.gd` füllt genau diese Waben:
 `slash` (Sichel, Schneide folgt dem Wabenrand), `beam` (Lance, Light Arrow, Purge), `thorns` (Shadowrend, Binding Light),
-`plumes` (alle übrigen), `meteors` (ferne Formen), `wave` (Bell Toll, Explosionen), `chain` (Chain Hook). Lichtskills in
+`plumes` (alle übrigen), `meteors` (ferne Formen), `wave` (Rundum-Formen, Explosionen), `chain` (Chain Hook). Lichtskills in
 Knochenlicht (`pale`). Ash Storm = Trichter, Bulwark = `ash_dome.gd`. Ersetzt und entfernt: `bell_wave.gd`, `hex_glow.gdshader`.
 Bilder und Clip: Projektordner look/asche_skills/. Offen: Bildrate am Handy.
 

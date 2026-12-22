@@ -9,6 +9,7 @@ uniform float hit = 0.0;
 uniform float life = 1.7;
 uniform float rim = 0.8;
 uniform vec2 origin;
+uniform bool fan = false;    // Fächer: auch die Seiten fransen aus
 const float N = 13.0;        // Platten je Umlauf
 varying vec2 wp;
 
@@ -66,7 +67,7 @@ void fragment() {
 	float clump = texture(noise_tex, vec2(ang * 3.0, r * 0.03)).r;
 	float hair = texture(noise_tex, vec2(ang * 16.0, r * 0.07)).r;
 	float paint = clump * 0.4 + hair * 0.3 + (fine - 0.5) * 1.1 + 0.3;
-	float cover = smoothstep(0.0, 0.07, paint - mix(0.25, 0.95, smoothstep(0.25, 1.15, v)));
+	float cover = smoothstep(0.0, 0.07, paint - mix(0.25, 0.95, max(smoothstep(0.25, 1.15, v), fan ? 1.0 - smoothstep(0.0, 0.22, min(UV.x, 1.0 - UV.x)) : 0.0)));
 	float streak = texture(noise_tex, vec2(dot(wp, normalize(id - 0.5 + 0.01)) * 0.12, dot(wp, normalize(vec2(0.5 - id.y, id.x - 0.51))) * 0.9)).r;
 	float die = smoothstep(life * 0.35, life, s);
 	float flow = texture(noise_tex, wp * 0.22 + vec2(age * 0.35, -age * 0.22)).r;   // die Glut wandert
