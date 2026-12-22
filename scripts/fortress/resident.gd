@@ -480,6 +480,12 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	_flash = 0.12
 	Sfx.play_at("hurt", global_position, -8.0)
 	_number(str(roundi(amount)), Color(1, 0.35, 0.3))
+	var seen: bool = hero == null or Lights.hero_can_see(global_position, hero)
+	var away := global_position - _from.global_position if is_instance_valid(_from) else Vector3.ZERO
+	if hp <= 0.0:
+		Blood.burst(get_parent(), global_position + Vector3(0, 1.0, 0), away, 0.9, seen)
+	else:
+		Blood.hit(get_parent(), global_position + Vector3(0, 1.0, 0), away, clampf(amount / max_hp(), 0.1, 0.8), seen)
 	_update_hp_bar()
 	mood = maxf(mood - (4.0 if has_trait("aengstlich") else 2.0), 0.0)
 	if hp <= 0.0:

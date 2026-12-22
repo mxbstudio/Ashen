@@ -346,6 +346,11 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 	Sfx.play("hurt")
 	get_tree().call_group("camera", "impact", clampf(amount / max_hp() * 3.0, 0.15, 0.6))   # 60. Chat: Wucht
 	_spawn_number(amount, Color(1, 0.3, 0.25))
+	if _from:
+		var away := global_position - _from.global_position
+		Blood.hit(get_parent(), global_position + Vector3(0, 1.1, 0), away, clampf(amount / max_hp() * 2.5, 0.1, 0.8))
+		if health <= 0.0:
+			Blood.burst(get_parent(), global_position + Vector3(0, 1.1, 0), away, 1.0)
 	if health <= 0.0:
 		_die()
 

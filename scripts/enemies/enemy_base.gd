@@ -47,6 +47,8 @@ var _prey_check := 0.0
 var _hunt_cd := 0.0
 
 var _knock := Vector3.ZERO
+var bleeds := 1.0                  # 22.12.: so viel Blut verliert er (0 = keins: Stein)
+var _wound := Vector3.ZERO         # Richtung des letzten Treffers (dorthin spritzt es)
 var _flash := 0.0
 const FLASH_TIME := 0.08           # 17.12. (Reel „punchy hits“): grell aufleuchten, auch im Dunkeln
 const SQUASH_TIME := 0.14
@@ -168,6 +170,10 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	provoke()
 	hp -= amount
 	_flash = FLASH_TIME
+	if _from and is_instance_valid(_from):
+		_wound = global_position - _from.global_position
+		if hp > 0.0:
+			Blood.hit(get_parent(), _chest(), _wound, clampf(amount / max_hp * 2.0, 0.15, 1.0) * bleeds, _seen())
 	Sfx.play_at("hit", global_position, -6.0)
 	var heavy := amount >= max_hp * 0.25   # 60. Chat (Wucht): schwere Treffer größer, mit Stoß
 	if _from and _from.is_in_group("player"):
@@ -195,6 +201,14 @@ func _feel_hit(from: Node3D, heavy: bool) -> void:
 	if heavy:
 		get_tree().call_group("camera", "impact", 0.22)
 		Sfx.play_at("slam", global_position, -14.0, 0.15)
+
+
+func _chest() -> Vector3:
+	return global_position + Vector3(0, _bar_height() * 0.55, 0)
+
+
+func _seen() -> bool:
+	return _sight == null or _sight.seen == SightScript.Seen.FULL
 
 
 ## 17.12.: Stauchen (breiter, flacher) und zurückfedern; s = 0 → 1 → 0 über SQUASH_TIME.
@@ -337,6 +351,8 @@ func _die() -> void:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 		m.vertex_color_use_as_albedo = false   # sonst bleibt der dunkle Blender-Schmutz und die Glut ist nicht zu sehen
 	ImpactFx.ash(get_parent(), global_position + Vector3(0, _bar_height() * 0.5, 0), clampf(hit_radius * 2.0, 0.8, 3.0))
+	if hp <= 0.0:
+		Blood.burst(get_parent(), _chest(), _wound, clampf(hit_radius * 1.9, 0.75, 1.9) * bleeds, _seen())
 	var boss := is_in_group("boss")
 	get_tree().call_group("camera", "impact", 0.6 if boss else 0.3)
 	if _convert_t > 0.0:

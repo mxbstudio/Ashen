@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Blut (22.12., Max: „bring blutsplatter mit ins Spiel“).** `scripts/blood.gd` (`Blood.hit` bei Treffern, `Blood.burst` beim Tod):
+Tropfen und Schwaden fliegen in Schlagrichtung (`blut_tropfen.gdshader`, neu gemalt wie der Pinselschlag), Flecken und
+Lachen am Boden (`blut_fleck.gdshader`, Formen `assets/look/blut.png` aus `tools/look/blut_backen.py`), erst nass und
+dunkelrot, nach ~25 s geronnen. Held und Bewohner bluten auch; Steinkoloss nicht (`enemy.bleeds` 0), Wiedergänger wenig (0,7).
+Zwei Zeichenaufrufe für alles; feste Plätze: 320 Flecken / 400 Tropfen (Battery Saver 160 / 200), der älteste zerbröselt.
+Regler „Blood“ (`Config.blood`, 0 = aus, 2 = doppelt). `miniature.gdshader` lässt tiefes Blutrot stehen (wurde zu Schwarz
+entsättigt), Glut bleibt unberührt. Blut brennt nicht (Brandschaden ohne Spritzer), im Bach bleibt kein Fleck.
+
 **Bell Toll als Pinselschlag (22.12., Max: gemalter Kampf-Clip als Vorbild, erste Probe „zu statisch und sauber“; zweite
 freigegeben):** Nur Bild, Schaden unverändert. `AshFx.slam()` ersetzt bei Bell Toll Fahnen und Wellen: Der Boden reißt an der
 Stabspitze auf (`asche_riss.gdshader`, Umriss und Uhr vom Wabenfeld), rund 140 Pinseltupfer fliegen in ungleichen Garben auf

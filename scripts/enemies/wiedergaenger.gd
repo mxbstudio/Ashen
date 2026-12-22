@@ -11,6 +11,7 @@ var _rise_t := 0.0
 func _build() -> void:
 	super._build()
 	is_lost = false
+	bleeds = 0.7
 	max_hp = Config.hp_restless
 	hit_radius = 0.5
 

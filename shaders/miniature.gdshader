@@ -78,6 +78,10 @@ void fragment() {
 		col = sum / 9.0;
 	}
 #endif
+	// 22.12. Blut: tiefes Rot ist fast ohne Helligkeit und würde zu Schwarz entsättigt. Glut hat mehr Grün als Blau, Blut nicht.
+	vec3 raw = col;
+	float top = max(col.r, 0.001);
+	float blood = smoothstep(0.50, 0.66, (col.r - max(col.g, col.b)) / top) * smoothstep(0.13, 0.06, (col.g - col.b) / top) * smoothstep(0.04, 0.12, col.r) * smoothstep(0.88, 0.72, col.r);
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	float lit = smoothstep(0.04, 0.42, l);                     // 0 = Schatten, 1 = im Licht
 	col = mix(vec3(l), col, mix(saturation, mix(0.35, 1.2, lit), grade));
@@ -92,6 +96,7 @@ void fragment() {
 	col *= mix(vec3(1.0), mix(vec3(0.78, 0.86, 1.04), vec3(1.07, 0.98, 0.86), lit), grade);   // kalt … warm
 	col = clamp(col, 0.0, 1.0);
 	col = mix(col, col * col * (3.0 - 2.0 * col), 0.3 * grade);   // S-Kurve: Schwarz tiefer, Licht kräftiger
+	col = mix(col, raw * vec3(0.95, 0.7, 0.7), blood);
 	float mk = smoothstep(0.2, 1.0, madness);
 	if (mk > 0.0) {
 		vec3 src = texture(screen_tex, uv).rgb;
