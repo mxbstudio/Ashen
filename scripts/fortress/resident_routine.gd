@@ -174,7 +174,7 @@ func _choose_act() -> String:
 	if me.house != null and me.house.garden and me.house.veg >= 1.0 and me.pantry < Config.pantry_max - 0.5:
 		o.append([0.45, "garden", "The vegetables are ready."])
 	if me.house != null and me.pantry < Config.pantry_max - 1 and _no_forage <= 0.0 \
-			and f.labor.nearest_zone_with("food", me.global_position) != "":
+			and f.labor.zone_with("food") != "":
 		o.append([0.4, "forage", "Our own shelf is nearly bare."])
 	if not me.has_dagger and _no_dagger <= 0.0 and me._rng.randf() < Config.dagger_chance:
 		o.append([0.45, "dagger", "I want a blade of my own before the next siege."])   # Freizeit-Projekt
@@ -288,7 +288,7 @@ func _start_act(a: String) -> void:
 			me._path_to(me.house.bed_pos() if me.house else me._around(fire, 2.5, 3.5))
 		"forage", "duty_food":
 			me.activity = "gathers food for home" if a == "forage" else "Food is running short – gathering for the stores"
-			var z2: String = f.labor.nearest_zone_with("food", me.global_position) if a == "forage" else f.labor.duty_zone("food", me)
+			var z2: String = f.labor.zone_with("food") if a == "forage" else f.labor.duty_zone("food", me)
 			var best: Node3D = null
 			for r in me.get_tree().get_nodes_in_group("resources"):
 				if r.zone_id == z2 and r.is_available() and not me._taken_by_other(r):
@@ -323,7 +323,7 @@ func _start_act(a: String) -> void:
 		"dagger":
 			_own = 0
 			if me.dagger_wood < 1:
-				var zw: String = f.labor.nearest_zone_with("wood", me.global_position)
+				var zw: String = f.labor.zone_with("wood")
 				var forest2 := me.get_tree().get_first_node_in_group("forest")
 				var t2: int = Zones.nearest_tree(me.get_tree(), zw) if forest2 and zw != "" else -1
 				if t2 < 0:
@@ -334,7 +334,7 @@ func _start_act(a: String) -> void:
 				_own_target = t2
 				me._path_to(forest2.tree_pos(t2))
 			elif me.dagger_stone < 1:
-				var zs: String = f.labor.nearest_zone_with("stone", me.global_position)
+				var zs: String = f.labor.zone_with("stone")
 				var rock: Node3D = null
 				var rd := INF
 				for r in me.get_tree().get_nodes_in_group("rocks"):

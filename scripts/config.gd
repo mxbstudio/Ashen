@@ -25,7 +25,7 @@ var rune_gate_range := 12.0        # m: „nahe am Tor“ für Mauer/Wacht/Torwa
 var rune_ally_range := 10.0        # m: Verbündete in der Nähe (Hall, Hallruf)
 var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
-var dash_duration := 0.18          # s
+var dash_duration := 0.21          # s (22.12.: 0,18 → 0,21 = 4,2 m statt 3,6 m)
 var dash_cooldown := 0.6           # s bis zum nächsten Dash
 var dash_skid := 0.12              # s Ausrutschen nach dem Dash (18.12., Video)
 var carry_capacity := 6            # Trage: Einheiten (v0.1: 15 – sammeln sollen jetzt die Bewohner)
@@ -457,7 +457,6 @@ var xp_crow := 1
 var enemy_power_per_day := 0.06    # Gegner werden jeden Tag stärker: Leben und Schaden +6 % je Tag (Tag 10: ×1,54, Tag 30: ×2,74, Tag 50: ×3,94; vorher 0,08 bei 10 Nächten)
 
 # --- Zonen (v0.2) -----------------------------------------------------------
-var zone_radius := 7.0             # m – Umkreis einer Fundzone draußen (früher Lichtkreis des Fackelpfahls)
 var hex_radius := 1.1547          # m Ecken-Halbmesser der Waben drinnen und draußen: 2 m von Mitte zu Mitte (55. Chat, vorher 6)
 var smart_interval := 5.0          # s – so oft schauen freie Bewohner, was das Lager braucht
 var smart_min_need := 0.15         # darunter (Lager fast voll) hilft niemand selbstständig

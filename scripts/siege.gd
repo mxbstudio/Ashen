@@ -395,7 +395,7 @@ func _give_torches(members: Array) -> void:
 func _dark_spot(pick: Callable) -> Vector3:
 	var p: Vector3 = pick.call()
 	for attempt in 14:
-		if WorldScript.is_outside(p, 3.0) and Lights.fixed_source_at(p, 3.0) == null \
+		if Outland.is_outside(p, 3.0) and Lights.fixed_source_at(p, 3.0) == null \
 				and p.distance_to(player.global_position) >= Config.spawn_min_distance:
 			return p
 		p = pick.call()

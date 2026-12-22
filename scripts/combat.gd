@@ -11,7 +11,6 @@ const AshStormScript := preload("res://scripts/skills/ash_storm.gd")
 const SeedScript := preload("res://scripts/skills/ember_seed.gd")
 const DawnScript := preload("res://scripts/skills/dawn_light.gd")
 const SpawnerScript := preload("res://scripts/enemy_spawner.gd")
-const WorldScript := preload("res://scripts/world.gd")
 
 @onready var player: Node3D = get_parent()
 var _trail := []                   # Form „Spur“: [Zeit, Wabenmitte] der zuletzt betretenen Waben
@@ -192,7 +191,7 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 		dmg_mult *= Config.miscast_power
 		_combo(player, "Miscast!")
 		Lights.cold_flash(player.global_position, 3.0, Color(0.7, 0.25, 1.0), 1.2)
-		if WorldScript.is_outside(player.global_position, 3.0):
+		if Outland.is_outside(player.global_position, 3.0):
 			get_tree().call_group("spawner", "spawn_miscast", player.global_position)
 		else:
 			player.take_damage(player.max_hp() * Config.miscast_backlash, null, true)

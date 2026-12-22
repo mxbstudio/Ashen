@@ -159,31 +159,22 @@ static func claimed_by_other(node: Node3D, who: Node3D) -> bool:
 	return c._node == node or (typeof(c.routine._own_target) == TYPE_OBJECT and c.routine._own_target == node)
 
 
-## Eine helle Zone, in der es gerade etwas von dieser Art zu holen gibt ("" = keine).
-func _zone_with(kind: String) -> String:
-	for z in ZoneDefs.all_zones():
-		if zone_has(z["id"], kind):
-			return z["id"]
-	return ""
+## Der Hain, wenn es dort gerade etwas von dieser Art zu holen gibt (sonst "").
+func zone_with(kind: String) -> String:
+	return "hain" if zone_has("hain", kind) else ""
 
 
 ## Ausweich-Arbeit für einen Bewohner, dessen Zone leer ist: das Dringendste, was das Lager braucht –
-## zuerst in seiner eigenen Zone, sonst in der nächsten hellen Zone. [] = nichts Sinnvolles zu tun.
+## im Hain. [] = nichts Sinnvolles zu tun.
 func fallback_for(r: Node3D) -> Array:
 	var need := needs()
 	var kinds := ["wood", "food", "stone"]
 	kinds.sort_custom(func(a, b): return need[a] > need[b])
-	var zones: Array = []
-	for z in ZoneDefs.all_zones():
-		zones.append(z["id"])
-	zones.sort_custom(func(a, b): return Zones.center(fort.get_tree(), a).distance_to(r.global_position) \
-			< Zones.center(fort.get_tree(), b).distance_to(r.global_position))
 	for k in kinds:
 		if need[k] <= Config.smart_min_need:
 			continue
-		for z in zones:
-			if zone_has(z, k, r):
-				return [z, k]
+		if zone_has("hain", k, r):
+			return ["hain", k]
 	return []
 
 
@@ -195,7 +186,7 @@ func _auto_jobs() -> void:
 	var need := needs()
 	var zone_for := {}
 	for k in need:
-		zone_for[k] = _zone_with(k)
+		zone_for[k] = zone_with(k)
 	var free := fort.residents.filter(func(r): return r.is_free() and r.state != 4 and r.hp >= r.max_hp() * 0.6)
 	# Baustellen brauchen Leute im Lager (Träger und Bauleute): so viele bleiben daheim bzw. kommen zurück
 	var keep_home := fort.construction.site_hands_needed()
@@ -285,21 +276,8 @@ func duty_for(r: Node3D) -> Array:
 func duty_zone(kind: String, r: Node3D) -> String:
 	if r._ph() == "night":
 		return "hain" if zone_has("hain", kind, r) else ""
-	return nearest_zone_with(kind, r.global_position)
+	return zone_with(kind)
 
 
 func _on_duty(act: String) -> int:
 	return fort.residents.filter(func(x): return x._act == act and x.state == Resident.State.LIFE).size()
-
-
-## Nächste helle Zone, in der es gerade etwas von dieser Art gibt ("" = keine).
-func nearest_zone_with(kind: String, from: Vector3) -> String:
-	var best := ""
-	var best_d := INF
-	for z in ZoneDefs.all_zones():
-		if zone_has(z["id"], kind):
-			var d := Zones.center(fort.get_tree(), z["id"]).distance_to(from)
-			if d < best_d:
-				best_d = d
-				best = z["id"]
-	return best

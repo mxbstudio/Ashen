@@ -73,29 +73,17 @@ func _spawn_boss() -> void:
 	var boss: EnemyBase = BossScript.new()
 	boss.player = player
 	$Enemies.add_child(boss)
-	boss.global_position = Vector3(0, 0, -80)
+	boss.global_position = Outland.BOSS_POS
 	boss.home = boss.global_position
 	boss.defeated.connect(_on_boss_defeated)
-	# Arena gut auffindbar machen: dunkelrotes Glühen und ein Schild am Eingang
+	# Arena gut auffindbar machen: dunkelrotes Glühen
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(0.8, 0.1, 0.08)
 	glow.light_energy = 1.6
 	glow.omni_range = 13.0
 	glow.shadow_enabled = false
-	glow.position = Vector3(0, 4, -80)
+	glow.position = Outland.BOSS_POS + Vector3(0, 4, 0)
 	add_child(glow)
-	if Run.map_v >= 1:
-		return   # 21.12.: neue Karte – Speere und Banner (Wegmarken) zeigen die Arena, kein Schild
-	var sign := Label3D.new()
-	sign.text = "The Captain's Arena"
-	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sign.fixed_size = true
-	sign.pixel_size = 0.001
-	sign.font_size = 36
-	sign.outline_size = 10
-	sign.modulate = Color(1, 0.45, 0.35, 0.9)
-	sign.position = Vector3(0, 3, -67)
-	add_child(sign)
 
 
 func _on_player_died() -> void:

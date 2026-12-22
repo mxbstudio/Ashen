@@ -34,7 +34,7 @@ func _process(delta: float) -> void:
 	if target:
 		# auf dem Turm: Blick über die Mauer nach Norden (Turmhöhe ausgleichen)
 		var goal: Vector3 = target.global_position - Vector3(0, target.global_position.y, 0)
-		if Config.camera_follow <= 0.0:
+		if Config.camera_follow <= 0.0 or global_position.distance_to(goal) > 30.0:   # Heimweg, Wiederkehr: Schnitt
 			global_position = goal
 		else:
 			var w := 1.0 - exp(-Config.camera_follow * delta)

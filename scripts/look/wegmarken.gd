@@ -1,12 +1,13 @@
 ## Wegmarken und Torschlucht (21.12., Max: „Karte lesbar, einzigartig, düster“). Entwurf:
 ## https://claude.ai/artifact/VFiA5jmqpW3nB8JJRwTFGG
 ## - Torschlucht: zwei Basaltgrate vor dem Tor mit je einem Schleichpfad (Kollision, unter der Dunkelheit).
-## - Zehn Wegmarken, je Zone eine, mit eigener Silhouette und einer Akzentfarbe. Sie stehen über der Dunkelheits-Maske
+## - Zehn Wegmarken, mit eigener Silhouette und einer Akzentfarbe. Sie stehen über der Dunkelheits-Maske
 ##   (nachts als Silhouette im Mondlicht) und haben einen eigenen Schein (darkness._update_cold, nur Bild – Kriecher
 ##   ignorieren ihn).
 ## - Betritt der Held eine Zone, steht ihr Name kurz im Bild (hud.found); liegt eine Wegmarke außerhalb des Bildes,
 ##   schimmert ihre Farbe am Bildrand (shaders/randschein.gdshader).
-## Nur in Läufen ab Run.map_v 1 (Bäume/Felsen weichen, das ändert ihre Reihenfolge im Spielstand).
+## 22.12. (Max: Karte viel größer): zwei Ringe um das Tor, 195 m und 382 m – zwischen zwei Marken liegt mindestens eine
+## halbe Minute Weg (6 m/s). An jeder steht ein Heimweg-Schrein (zones/home_shrine.gd).
 ## 22.12.: Bilder von Max (Midjourney Retexture, Vorlagen + Prompts im Projektordner look/karte/vorlagen/), freigestellt in
 ## assets/look/wegmarken/, als gemaltes Einzelstück (LookProp.make, over = über der Dunkelheit).
 class_name Wegmarken
@@ -17,28 +18,27 @@ const MOON := Color(0.6, 0.72, 1.0)
 const BOG := Color(0.35, 1.0, 0.6)
 const BLOOD := Color(0.9, 0.12, 0.08)
 
-## name, Zone (ZoneDefs-id, "" = Arena), Mitte, Bild (assets/look/wegmarken/), Akzentfarbe, Bildbreite (m),
+## Name, Gebiet, Mitte, Bild (assets/look/wegmarken/), Akzentfarbe, Bildbreite (m),
 ## Kollision [Versatz (x, z), Halbmesser]
 const MARKS := [
-	["The Gallows Oak", "west", Vector3(-19.5, 0, -26.5), "oak", EMBER, 9.85, [[Vector2.ZERO, 0.9]]],
-	["The Fallen Watch", "east", Vector3(20.5, 0, -29.5), "watch", MOON, 8.5, [[Vector2(-0.8, -0.8), 2.4]]],
-	["The Three Sisters", "mitte", Vector3(-1.0, 0, -51.0), "sisters", EMBER, 8.83, [[Vector2(-0.5, -0.5), 2.0]]],
-	["The Drowned Stones", "moor", Vector3(-21.5, 0, -63.5), "stones", BOG, 10.61, []],
-	["The Ribcage", "north", Vector3(21.0, 0, -58.5), "ribs", MOON, 10.11, [[Vector2(-1.5, 1.5), 1.2], [Vector2(1.5, -1.5), 1.2]]],
-	["The Chimneys", "aschfeld", Vector3(-38.0, 0, -30.5), "chimneys", EMBER, 5.93, [[Vector2(-1.0, 0.2), 0.6], [Vector2(0.8, -0.9), 0.6], [Vector2(0.3, 1.2), 0.6]]],
-	["The Crow Tree", "kraehen", Vector3(37.0, 0, -35.0), "crowtree", MOON, 9.65, [[Vector2.ZERO, 0.8]]],
-	["The Ore Scar", "klippen", Vector3(38.5, 0, -85.0), "ore", EMBER, 9.5, [[Vector2.ZERO, 2.8]]],
-	["The Weeping Stelae", "totenhain", Vector3(-13.0, 0, -103.5), "stelae", BOG, 9.95, []],
-	["The Captain's Pyre", "", Vector3(0, 0, -80), "pyre", BLOOD, 4.93, []],
+	["The Gallows Oak", "West Hollow", Vector3(-194, 0, -29), "oak", EMBER, 9.85, [[Vector2.ZERO, 0.9]]],
+	["The Fallen Watch", "East Grove", Vector3(194, 0, -29), "watch", MOON, 8.5, [[Vector2(-0.8, -0.8), 2.4]]],
+	["The Three Sisters", "Middle Field", Vector3(92, 0, -184), "sisters", EMBER, 8.83, [[Vector2(-0.5, -0.5), 2.0]]],
+	["The Drowned Stones", "Mushroom Bog", Vector3(-92, 0, -184), "stones", BOG, 10.61, []],
+	["The Ribcage", "North Wood", Vector3(-284, 0, -268), "ribs", MOON, 10.11, [[Vector2(-1.5, 1.5), 1.2], [Vector2(1.5, -1.5), 1.2]]],
+	["The Chimneys", "Ash Field", Vector3(-377, 0, -72), "chimneys", EMBER, 5.93, [[Vector2(-1.0, 0.2), 0.6], [Vector2(0.8, -0.9), 0.6], [Vector2(0.3, 1.2), 0.6]]],
+	["The Crow Tree", "Crow Slope", Vector3(377, 0, -72), "crowtree", MOON, 9.65, [[Vector2.ZERO, 0.8]]],
+	["The Ore Scar", "Grey Cliffs", Vector3(288, 0, -263), "ore", EMBER, 9.5, [[Vector2.ZERO, 2.8]]],
+	["The Weeping Stelae", "Grove of the Dead", Vector3(112, 0, -377), "stelae", BOG, 9.95, []],
+	["The Captain's Pyre", "The Captain's Arena", Vector3(-99, 0, -381), "pyre", BLOOD, 4.93, []],
 ]
 const SPEARS := 10                 # Speere mit Bannern im Kreis um die Arena …
 const SPEAR_R := 9.5               # … so weit von der Mitte
 const SPEAR_W := 3.24              # Bildbreite eines Speers (m)
 const STONES_R := 3.8              # Ertrunkene Steine: Kollision im Kreis
-const CLEAR_R := 5.0               # so weit um eine Wegmarke wächst kein Baum (Arena: frei durch den Steinkreis)
 const TITLE_R := 11.0              # so nah: Name erscheint (einmal je Besuch) …
 const TITLE_RESET := 20.0          # … wieder, wenn er sich so weit entfernt hatte
-const EDGE_RANGE := 45.0           # Randschein für Wegmarken bis so weit weg
+const EDGE_RANGE := 215.0          # Randschein bis so weit: am Tor und an jeder Marke sieht man die Richtung der nächsten
 const DAY_TINT := 0.75              # Bildhelligkeit tags (die Welt liegt tags unter halber Dunkelheit) …
 const NIGHT_TINT := 0.6             # … und nachts (nur Mond und Laterne)
 const MOON_LIFT := 0.7              # nachts schwach selbst hell, damit die Silhouette lesbar bleibt
@@ -50,30 +50,16 @@ const RIDGES := [
 	[Vector2(3.6, -13.6), Vector2(4.6, -17), Vector2(5.8, -21.2), Vector2(6.8, -23.0)],
 	[Vector2(8.8, -26.8), Vector2(10.6, -29), Vector2(13.0, -31.5), Vector2(16.5, -33.8)],
 ]
-const RIDGE_CLEAR := 2.2           # Bäume/Felsen so nah an einem Grat fallen weg
+const RIDGE_CLEAR := 2.2           # so nah an einem Grat wächst nichts
 
 var _rng := RandomNumberGenerator.new()
 var _body := StaticBody3D.new()
+var shrines: Array[HomeShrine] = []
 var _mats: Array[ShaderMaterial] = []
 var _titled := {}                  # Index -> true, solange der Held in der Nähe war
 var _edge: ShaderMaterial
 var _player: Node3D
 var _fort: Node
-
-
-## Liegt p so nah an einem Grat oder einer Wegmarke, dass dort kein Baum/Felsen stehen darf? (world.gd)
-static func blocks(p: Vector3) -> bool:
-	if Run.map_v < 1:
-		return false
-	var q := Vector2(p.x, p.z)
-	for r in RIDGES:
-		for i in r.size() - 1:
-			if Geometry2D.get_closest_point_to_segment(q, r[i], r[i + 1]).distance_to(q) < RIDGE_CLEAR:
-				return true
-	for m in MARKS:
-		if m[3] != "pyre" and p.distance_to(m[2]) < CLEAR_R:
-			return true
-	return false
 
 
 func _ready() -> void:
@@ -88,7 +74,11 @@ func _ready() -> void:
 	mi.material_override = Basalt.material()
 	add_child(mi)
 	for m in MARKS:
-		_prop(m[3], m[5], m[2])
+		prop(self, m[3], m[5], m[2])
+		var sh := HomeShrine.new()
+		sh.position = m[2] + (Vector3(10.5, 0, 10.5) if m[3] == "pyre" else Vector3(5.2, 0, 2.2))
+		add_child(sh)
+		shrines.append(sh)
 		for sd in m[6]:
 			_solid(m[2] + Vector3(sd[0].x, 0, sd[0].y), sd[1])
 		var n := Node3D.new()   # Schein in der Dunkelheit (darkness._update_cold)
@@ -102,12 +92,12 @@ func _ready() -> void:
 	for k in 6:
 		var a := TAU * k / 6.0
 		_solid(stones + Vector3(cos(a), 0, sin(a)) * STONES_R, 0.45)
-		_glow(stones + Vector3(cos(a + 0.5), 0, sin(a + 0.5)) * 2.0 + Vector3(0, 0.5 + k * 0.12, 0), BOG, 1.5, 0.45)   # Irrlichter
+		add_child(glow(stones + Vector3(cos(a + 0.5), 0, sin(a + 0.5)) * 2.0 + Vector3(0, 0.5 + k * 0.12, 0), BOG, 1.5, 0.45))   # Irrlichter
 	var arena: Vector3 = MARKS[9][2]
-	_glow(arena + Vector3(0, 0.5, 0), BLOOD.lightened(0.3), 3.5, 0.6)   # Glut im Scheiterhaufen
+	add_child(glow(arena + Vector3(0, 0.5, 0), BLOOD.lightened(0.3), 3.5, 0.6))   # Glut im Scheiterhaufen
 	for k in SPEARS:
 		var a := TAU * k / SPEARS + 0.3
-		_prop("spear", SPEAR_W, arena + Vector3(cos(a), 0, sin(a)) * SPEAR_R, k % 2 == 1)
+		prop(self, "spear", SPEAR_W, arena + Vector3(cos(a), 0, sin(a)) * SPEAR_R, k % 2 == 1)
 	var cl := CanvasLayer.new()
 	cl.layer = 0
 	var rect := ColorRect.new()
@@ -142,11 +132,7 @@ func _titles(p: Vector3) -> void:
 		var d := Vector2(p.x - MARKS[i][2].x, p.z - MARKS[i][2].z).length()
 		if d < TITLE_R and not _titled.has(i):
 			_titled[i] = true
-			var zone := "The Captain's Arena"
-			for z in ZoneDefs.ZONES:
-				if z["id"] == MARKS[i][1]:
-					zone = z["name"]
-			get_tree().call_group("hud", "found", zone, MARKS[i][0], MARKS[i][4])
+			get_tree().call_group("hud", "found", MARKS[i][1], MARKS[i][0], MARKS[i][4])
 		elif d > TITLE_RESET:
 			_titled.erase(i)
 
@@ -164,7 +150,7 @@ func _edges(p: Vector3) -> void:
 			var sp := cam.unproject_position(m[2] + Vector3(0, 1.5, 0)) / size
 			if sp.x > 0.0 and sp.x < 1.0 and sp.y > 0.0 and sp.y < 1.0:
 				continue   # im Bild: dort zeigt sie sich selbst
-			var k := 0.26 * (1.0 - smoothstep(EDGE_RANGE * 0.5, EDGE_RANGE, d))
+			var k := 0.26 * (1.0 - smoothstep(EDGE_RANGE * 0.3, EDGE_RANGE, d) * 0.4)
 			list.append([d, Vector2(clampf(sp.x, -0.04, 1.04), clampf(sp.y, -0.06, 1.06)), k, m[4]])
 	list.sort_custom(func(a, b): return a[0] < b[0])
 	var spots: Array[Vector4] = []
@@ -182,10 +168,11 @@ func _edges(p: Vector3) -> void:
 
 # --- Bausteine -----------------------------------------------------------------------------------------------
 
-func _prop(file: String, w: float, pos: Vector3, flip := false) -> void:
+## Gemaltes Bild über der Dunkelheit (auch für die kleinen Funde, outland.gd).
+func prop(parent: Node3D, file: String, w: float, pos: Vector3, flip := false) -> void:
 	var n := LookProp.make("wegmarken/" + file, w, flip, Color(0.85, 0.85, 0.85), true, true)
 	n.position = pos
-	add_child(n)
+	parent.add_child(n)
 	var m: ShaderMaterial = (n.get_child(0) as MeshInstance3D).material_override
 	if not m in _mats:
 		_mats.append(m)
@@ -201,7 +188,7 @@ func _solid(pos: Vector3, r: float) -> void:
 	_body.add_child(s)
 
 
-func _glow(pos: Vector3, col: Color, size: float, strength: float) -> void:
+static func glow(pos: Vector3, col: Color, size: float, strength: float) -> MeshInstance3D:
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * size
 	var m := ShaderMaterial.new()
@@ -214,7 +201,7 @@ func _glow(pos: Vector3, col: Color, size: float, strength: float) -> void:
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = pos
-	add_child(mi)
+	return mi
 
 
 ## Grat der Torschlucht aus Basaltsäulen (am Tor niedrig, draußen höher).

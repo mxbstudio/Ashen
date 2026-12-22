@@ -9,7 +9,6 @@
 ##   Bei 100: der Wahn zehrt am Leben.
 extends Node
 
-const WorldScript := preload("res://scripts/world.gd")
 
 const STAGE_NAMES := ["lucid", "uneasy", "marked", "lost"]
 
@@ -116,7 +115,7 @@ func _spawn_phantom(rushing: bool) -> void:
 	for attempt in 8:
 		var a := _rng.randf() * TAU
 		var p: Vector3 = player.global_position + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(8.0, 13.0)
-		if not WorldScript.is_outside(p, 1.0) or Lights.is_lit(p):
+		if not Outland.is_outside(p, 1.0) or Lights.is_lit(p):
 			continue
 		var ph := Phantom.new()
 		ph.player = player

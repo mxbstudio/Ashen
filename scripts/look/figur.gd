@@ -106,7 +106,7 @@ func hang_lantern(glow: Node3D) -> void:
 	var out := Vector3.BACK.rotated(Vector3.UP, PI / 4.0)
 	var upright := skeleton.get_bone_global_rest(skeleton.find_bone("kutte1_0")).basis.inverse()
 	var l := Node3D.new()
-	l.transform = Transform3D(upright, upright * (out * 0.13 + Vector3.DOWN * 0.2))
+	l.transform = Transform3D(upright, upright * (out * 0.15 + Vector3.DOWN * 0.2))
 	_turned(l, [[-0.085, 0.002, C], [-0.085, 0.058, C], [-0.065, 0.058, C * 1.4], [-0.06, 0.045, C]], iron)
 	_turned(l, [[0.055, 0.045, C], [0.06, 0.064, C * 1.4], [0.075, 0.055, C], [0.1, 0.022, C], [0.12, 0.018, C * 1.4], [0.125, 0.002, C]], iron)
 	for i in 5:
@@ -119,6 +119,7 @@ func hang_lantern(glow: Node3D) -> void:
 	glass.add_child(glow)
 	l.add_child(glass)
 	attach("kutte1_0", l)
+	(skeleton.get_node("Cloth") as Cloth).lantern = l
 
 
 ## Stoff-Ketten (Knochen aus waechter_skin.res, dort steht auch ihre Bindehaltung):
@@ -134,6 +135,7 @@ func _cloth(skin: Skin) -> void:
 	for i in skin.get_bind_count():
 		bind[str(skin.get_bind_name(i))] = skin.get_bind_pose(i)
 	var cloth := Cloth.new()
+	cloth.name = "Cloth"
 	for chain: String in CLOTH:
 		var c: Array = CLOTH[chain]
 		var above: String = c[0]
@@ -153,14 +155,20 @@ func _cloth(skin: Skin) -> void:
 	skeleton.add_child(cloth)
 
 
-## 22.12.: Kutte und Ärmel hängen, schwingen nach und wehen beim Laufen. Jedes Glied ist ein Pendel im Weltraum
-## (Verlet) an seinem Eltern-Knochen; die Beine schieben die Kutte vor sich her (Hülle um Knie und Füße).
+## 22.12.: Kutte und Ärmel hängen, schwingen nach und wehen beim Laufen. Jedes Glied ist ein Pendel an seinem
+## Eltern-Knochen; die Beine schieben die Kutte vor sich her (Hülle um Knie und Füße). Schwerer, ruhiger Stoff (Max:
+## „zappelig“): er macht FOLLOW der Körperbewegung sofort mit, der Druck der Beine kommt und geht weich.
 class Cloth extends SkeletonModifier3D:
 	const GRAVITY := 9.0
-	const DRAG := 5.0          # Luftwiderstand (1/s)
-	const LEG := 0.115         # Abstand Stoff–Beinachse (m)
+	const DRAG := 9.0          # Luftwiderstand (1/s)
+	const FOLLOW := 0.8        # Anteil der Körperbewegung, den der Stoff ohne Nachschwingen mitmacht
+	const LEG := 0.125         # Abstand Stoff–Beinachse (m)
+	const PUSH := 30.0         # so schnell schiebt ein Bein die Kutte weg (1/s) …
+	const FALL := 5.0          # … und so langsam fällt sie zurück
 	var links := []            # [Knochen, Eltern, Länge, Steifheit, Druckrichtung]
-	var _tip := []             # Ende je Glied: [jetzt, vorher] (Welt)
+	var lantern: Node3D        # hängt an kutte1_0, bleibt aber aufrecht (zeigt das Öl, muss man immer sehen)
+	var _tip := []             # je Glied: [Ende (Welt), Tempo (m/s), Druck der Beine (m)]
+	var _world := Transform3D()
 
 	func _process_modification_with_delta(delta: float) -> void:
 		var sk := get_skeleton()
@@ -173,33 +181,45 @@ class Cloth extends SkeletonModifier3D:
 			var a := sk.get_bone_global_pose(sk.find_bone("thigh_" + sd)).origin
 			var b := sk.get_bone_global_pose(sk.find_bone("calf_" + sd)).origin
 			var c := sk.get_bone_global_pose(sk.find_bone("foot_" + sd)).origin
-			legs.append_array([(a + b) / 2.0, b, (b + c) / 2.0, c])
-		var fresh := _tip.is_empty()
+			legs.append_array([a.lerp(b, 0.35), a.lerp(b, 0.7), b, (b + c) / 2.0, c])
+		var fresh := _tip.is_empty() or _world.origin.distance_to(world.origin) > 1.5   # Start, Versetzen
+		if fresh:
+			_tip.resize(links.size())
+		var carry := world * _world.affine_inverse()
+		_world = world
 		for i in links.size():
 			var l: Array = links[i]
 			var pose: Transform3D = sk.get_bone_global_pose(l[1]) * sk.get_bone_rest(l[0])
 			var from := pose.origin
 			var rest: Vector3 = from + pose.basis.y.normalized() * l[2]
 			if fresh:
-				_tip.append([world * rest, world * rest])
-			var now: Vector3 = _tip[i][0]
-			if now.distance_to(world * from) > 1.5:   # versetzt (Start, Versetzen): nicht hinterherfliegen
-				now = world * rest
-				_tip[i][1] = now
-			var p: Vector3 = now + (now - _tip[i][1]) * exp(-DRAG * dt) + Vector3.DOWN * GRAVITY * dt * dt
-			p = world.affine_inverse() * p.lerp(world * rest, 1.0 - exp(-l[3] * dt))
-			if l[4] != Vector3.ZERO:
-				var out: Vector3 = turn * l[4]
-				out = Vector3(out.x, 0.0, out.z).normalized()
-				var need := -1.0
-				for leg in legs:
-					if leg.y > p.y - 0.12:
-						need = maxf(need, out.dot(leg) + LEG)
-				p += out * maxf(need - out.dot(p), 0.0)
+				_tip[i] = [world * rest, Vector3.ZERO, 0.0]
+			var start: Vector3 = _tip[i][0]
+			start = start.lerp(carry * start, FOLLOW)
+			var speed: Vector3 = (_tip[i][1] + Vector3.DOWN * GRAVITY * dt) * exp(-DRAG * dt)
+			var p := (start + speed * dt).lerp(world * rest, 1.0 - exp(-l[3] * dt))
+			p = world.affine_inverse() * p
 			p = from + (p - from).normalized() * l[2]
-			_tip[i] = [world * p, now]
+			speed = (world * p - start) / dt
+			var push: float = _tip[i][2]
+			var out: Vector3 = turn * l[4]
+			out = Vector3(out.x, 0.0, out.z).normalized()
+			if out != Vector3.ZERO:   # der Druck verschiebt nur, er gibt dem Stoff keinen Schwung
+				var need := 0.0
+				for leg in legs:
+					need = maxf(need, (out.dot(leg) + LEG - out.dot(p)) * smoothstep(-0.18, -0.04, leg.y - p.y))
+				push = lerpf(push, need, 1.0 - exp(-(PUSH if need > push else FALL) * dt))
+			_tip[i] = [world * p, speed.limit_length(6.0), push]
+			if push > 0.001:   # so weit drehen, dass das Ende um „push“ weiter außen liegt (Länge bleibt)
+				var v := p - from
+				var o := v.dot(out)
+				var side := v - out * o
+				var far := minf(o + push, l[2] * 0.97)
+				p = from + out * far + side.normalized() * sqrt(l[2] * l[2] - far * far)
 			var q := Quaternion(pose.basis.y.normalized(), (p - from).normalized())
 			sk.set_bone_global_pose(l[0], Transform3D(Basis(q) * pose.basis, from))
+		if lantern:
+			lantern.basis = sk.get_bone_global_pose(sk.find_bone("kutte1_0")).basis.orthonormalized().inverse()
 
 
 ## Kampfstab (Max: Speer im Bild ist ein Stab): liegt in der rechten Hand, die linke greift per IK mit zu.

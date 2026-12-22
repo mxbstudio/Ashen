@@ -4,7 +4,7 @@
 ## Karte (von oben, x nach rechts, z nach unten):
 ##   z = +26 … -10,5 : das Lager am Fuß der Mauer (60 m breit) mit dem Feuer bei (0, 0)
 ##   z = -10,5 … -13,5: die Mauer (Basalt-Klippe, 3 m dick, 100 m hoch, läuft über die ganze Breite), Tor bei x = 0
-##   z = -13,5 … -116 : das Gebiet draußen (96 m breit; 21. Chat: vorher 60 m breit und bis -92)
+##   dahinter: das große Gebiet draußen, ein Halbkreis um das Tor (zones/outland.gd, 22.12.)
 extends Node3D
 
 const FIRE_POS := Vector3(0, 0, 5.088)   # 34. Chat (Max): Lagerfeuer in einer Wabe mit vollem Ring leerer Waben (Festring) – auch in main.tscn (Fire, Held)
@@ -15,20 +15,15 @@ const WALL_THICK := 3.0
 const WALL_HEIGHT := 100.0         # 37. Chat (Max): Basalt-Klippe, ihr oberes Ende sieht man nie …
 const WALL_BLOCK_HEIGHT := 3.0     # … Kollision und Sichtlinien nur so hoch
 const WALL_CUT := 7.5              # so hoch bleibt die Klippe stehen, solange der Held draußen ist (sonst verdeckt sie alles)
-const WALL_REACH := 84.0           # so weit läuft die Mauer sichtbar nach links und rechts
+const WALL_REACH := 84.0           # ein Mauerstück je Seite reicht so weit, dahinter wiederholt es sich …
+const WALL_REPEAT := 5             # … so oft (22.12.: bis zum Rand der großen Karte)
 const WALL_COL_MIN := 0.6          # Säulen so breit (m) …
 const WALL_COL_MAX := 2.0          # … bis so breit
 const CAMP_MAX_Z := 76.0           # Südrand des Lagers (49. Chat, Max: mehr Bauplätze – 30 m tiefer, vorher 46)
 const CAMP_HALF_X := 66.0          # Lager reicht seitlich bis x = ±66 (49. Chat, Max: mehr Bauplätze; vorher ±48)
-const OUT_MIN := Vector2(-48, -116) # Außengebiet (x, z) – 21. Chat (Wunsch Max: Karte größer), vorher (-30, -92)
-const OUT_MAX := Vector2(48, -12)
-const OLD_OUT := Vector2(29.5, -91.5)  # bis hierher reichte das alte Gebiet (|x|, z) – dort bleibt der Wald, wie er war
-const MID_POS := Vector3(0, 0, -50)   # Fackelplatz Mittelfeld (früher Leuchtfeuer)
-const BOSS_POS := Vector3(0, 0, -80)
+const GROUND_MIN_Z := -116.0       # fester Boden mit Bachbett bis hierher, weiter draußen legt outland.gd nach
 
-const ResourceScript := preload("res://scripts/resource_node.gd")
 const ForestScript := preload("res://scripts/forest.gd")
-const RockScript := preload("res://scripts/rock_node.gd")
 
 var _rock_mat := StandardMaterial3D.new()
 var _wall_mat: ShaderMaterial
@@ -44,74 +39,26 @@ func _ready() -> void:
 	_make_bounds()
 	_make_great_wall()
 	_make_water()
-	_make_resources()
-	_make_obstacles()
-	if Run.map_v >= 1:
-		var marks := Wegmarken.new()
-		add_child(marks)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = Run.world_seed
+	var out := Outland.new()   # Wald, Felsen, Funde, Wegmarken vor der Mauer
+	var forest := Node3D.new()
+	forest.set_script(ForestScript)
+	add_child(forest)
+	forest.setup(_back_grove(rng) + out.plan())
+	out.setup(_ground_mat, BACK_FOOD)
+	add_child(out)
+	for q in [Vector3(45.0, 0, -93.2), Vector3(46.6, 0, -94.0), Vector3(47.9, 0, -92.6)]:   # Quelle des Bachs
+		add_child(Outland.solid_rock(q, 1.2))
 	# 31. Chat (FPS): Mauerstücke und Tortürme bestehen aus vielen Kästen – je Stück zu einem Mesh zusammenfassen
 	for c in get_children():
 		if c is Node3D and not c is VisualInstance3D and c.get_script() == null:
 			MeshMerge.merge(c)
 
 
-## Pilzstellen: die meisten gehören zu einer Zone (siehe zones/zone_defs.gd).
-## Holz kommt von den Bäumen des Waldes (forest.gd), nicht von einzelnen Fundstellen.
-func _make_resources() -> void:
-	for zi in ZoneDefs.OLD_COUNT:
-		var z: Dictionary = ZoneDefs.ZONES[zi]
-		for p in z["food"]:
-			_resource(p, "food", z["id"])
-	for p in ZoneDefs.LOOSE_FOOD:
-		_resource(p, "food", "")
-	for p in BACK_FOOD:
-		_resource(p, "food", "hain")   # Sammler können in den Hain hinter dem Lager geschickt werden
-	# 21. Chat: neue Zonen und Pilzstellen der größeren Karte hinten anhängen (Reihenfolge im Spielstand)
-	for zi in range(ZoneDefs.OLD_COUNT, ZoneDefs.ZONES.size()):
-		var z2: Dictionary = ZoneDefs.ZONES[zi]
-		for p in z2["food"]:
-			_resource(p, "food", z2["id"])
-	for p in NEW_LOOSE_FOOD:
-		_resource(p, "food", "")
-
-
-func _resource(p: Vector3, kind: String, zone_id: String) -> void:
-	var n := Node3D.new()
-	n.set_script(ResourceScript)
-	n.kind = kind
-	n.zone_id = zone_id
-	n.position = p
-	add_child(n)
-
-
-## Hier soll kein zufälliger Waldbaum stehen: Pilzstellen, Fackelplätze und die
-## extra gepflanzten Bäume rund um die Zonen brauchen etwas Platz.
-func _near_resource(p: Vector3) -> bool:
-	for s in ZoneDefs.LOOSE_FOOD:
-		if p.distance_to(s) < 2.5:
-			return true
-	for z in ZoneDefs.ZONES:
-		for s in z["food"]:
-			if p.distance_to(s) < 2.5:
-				return true
-		for s in ZoneDefs.tree_spots(z):
-			if p.distance_to(s) < 2.0:
-				return true
-		for s in ZoneDefs.rock_spots(z):
-			if p.distance_to(s) < 2.5:
-				return true
-	return false
-
-
-## Liegt der Punkt im Außengebiet? (für Gegner, Fundstellen)
 ## 37. Chat: diesseits der Klippe (Lager und Tordurchgang) – nur dorthin schießt der Wachturm.
 static func is_inside(p: Vector3) -> bool:
 	return p.z > WALL_Z - WALL_THICK / 2.0
-
-
-static func is_outside(p: Vector3, margin := 0.0) -> bool:
-	return p.x > OUT_MIN.x + margin and p.x < OUT_MAX.x - margin \
-			and p.z > OUT_MIN.y + margin and p.z < OUT_MAX.y - margin
 
 
 ## 38. Chat: Boden im neuen Look – eine Fläche über Außengebiet und Lager (gleich breit), ein Shader
@@ -141,15 +88,15 @@ func _make_ground() -> void:
 	m.set_shader_parameter("height_rect", Vector4(H_MIN.x, H_MIN.y, H_SIZE.x, H_SIZE.y))
 	m.set_shader_parameter("bed_depth", BED_DEPTH)
 	# 49. Chat: so breit wie das Lager (breiter als draußen); 15.12.: in Kacheln (FPS, siehe MeshMerge.tiled_plane)
-	MeshMerge.tiled_plane(self, Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - OUT_MIN.y),
-			Vector3(0, 0, (OUT_MIN.y + CAMP_MAX_Z) / 2.0), m, 16.0, 0.5)
+	MeshMerge.tiled_plane(self, Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - GROUND_MIN_Z),
+			Vector3(0, 0, (GROUND_MIN_Z + CAMP_MAX_Z) / 2.0), m, 16.0, 0.5)
 
 
 ## 16.12. (Max: Spielfeld/Fluss zu flach): Höhenkarte des Bodens (0,5 m je Bildpunkt). Bisher nur das Bachbett:
 ## 0 = ebener Boden, 1 = Sohle (BED_DEPTH tief). Der Boden-Shader senkt seine Punkte danach ab und rechnet daraus das
 ## Licht der Böschung; Figuren im Bach sinken mit (height_at, Figur).
-const H_MIN := Vector2(-CAMP_HALF_X, OUT_MIN.y)
-const H_SIZE := Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - OUT_MIN.y)
+const H_MIN := Vector2(-CAMP_HALF_X, GROUND_MIN_Z)
+const H_SIZE := Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - GROUND_MIN_Z)
 const H_PX := 0.5
 const BED_DEPTH := 0.8
 static var _height: Image
@@ -213,15 +160,9 @@ func _stream_out() -> Array:
 	return pts
 
 
-## Unsichtbare Grenzen um die ganze Karte (Außengebiet + Lager).
+## Unsichtbare Grenzen um das Lager (draußen: outland.gd).
 func _make_bounds() -> void:
-	var zmin := OUT_MIN.y
 	var zmax := CAMP_MAX_Z
-	# draußen vor der Mauer: x = ±48 (21. Chat, vorher ±30)
-	_box_body(Vector3(OUT_MIN.x - 0.5, 2, (zmin + WALL_Z) / 2), Vector3(1, 4, WALL_Z - zmin), null)
-	_box_body(Vector3(OUT_MAX.x + 0.5, 2, (zmin + WALL_Z) / 2), Vector3(1, 4, WALL_Z - zmin), null)
-	_box_body(Vector3(0, 2, zmin - 0.5), Vector3(OUT_MAX.x - OUT_MIN.x + 2, 4, 1), null)
-	# das Lager hinter der Mauer ist breiter: x = ±CAMP_HALF_X
 	_box_body(Vector3(-CAMP_HALF_X - 0.5, 2, (WALL_Z + zmax) / 2), Vector3(1, 4, zmax - WALL_Z), null)
 	_box_body(Vector3(CAMP_HALF_X + 0.5, 2, (WALL_Z + zmax) / 2), Vector3(1, 4, zmax - WALL_Z), null)
 	_box_body(Vector3(0, 2, zmax + 0.5), Vector3(CAMP_HALF_X * 2 + 2, 4, 1), null)
@@ -232,7 +173,7 @@ func _make_bounds() -> void:
 func _make_great_wall() -> void:
 	var half_gate := GATE_WIDTH / 2.0
 	# Kollision: links und rechts vom Tor je ein Block bis zum Kartenrand
-	var inner := CAMP_HALF_X + 1.0
+	var inner := Outland.RADIUS + 2.0
 	for side in [-1, 1]:
 		var body := StaticBody3D.new()
 		var len := inner - half_gate
@@ -253,9 +194,12 @@ func _make_great_wall() -> void:
 		return lerpf(WALL_COL_MIN, WALL_COL_MAX, clampf(k, 0.0, 1.0))
 	var inside := WALL_Z + WALL_THICK / 2.0
 	var outside := WALL_Z - WALL_THICK / 2.0
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_wall_mat = Basalt.material()
+	_wall_mat.set_shader_parameter("dark_from", 25.0)   # nach oben verschwindet die Klippe im Dunkel
+	_wall_mat.set_shader_parameter("dark_to", 90.0)
 	for side in [-1.0, 1.0]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var x0 := half_gate if side > 0 else -WALL_REACH
 		var rect := Rect2(x0, outside - 1.5, WALL_REACH - half_gate, WALL_THICK + 2.5)
 		var pts := Basalt.scatter(rect, spacing, rng)
@@ -282,14 +226,13 @@ func _make_great_wall() -> void:
 			for j in all[i][1]:
 				covered.append(j >= 0 and hs[j] >= hs[i] + 1.5)
 			Basalt.column(st, rim, hs[i], rng, covered)
-	_wall_mat = Basalt.material()
-	_wall_mat.set_shader_parameter("dark_from", 25.0)   # nach oben verschwindet die Klippe im Dunkel
-	_wall_mat.set_shader_parameter("dark_to", 90.0)
-	var mi := MeshInstance3D.new()
-	mi.name = "Basalt Wall"
-	mi.mesh = st.commit()
-	mi.material_override = _wall_mat
-	add_child(mi)
+		var mesh := st.commit()
+		for k in WALL_REPEAT:
+			var mi := MeshInstance3D.new()
+			mi.mesh = mesh
+			mi.material_override = _wall_mat
+			mi.position.x = side * (WALL_REACH - half_gate) * k
+			add_child(mi)
 
 
 func _mesh_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
@@ -522,146 +465,4 @@ func _box_body(pos: Vector3, size: Vector3, mat: Material) -> void:
 		mi.material_override = mat
 		body.add_child(mi)
 	body.add_to_group("no_detour")   # Kartenrand: nicht ausweichen
-	add_child(body)
-
-
-## Freie Flächen im Wald: Weg vom Tor nach Norden, Platz vor dem Tor (Belagerung),
-## Leuchtfeuer, Boss-Arena, Fundstellen.
-func _is_clearing(p: Vector3) -> bool:
-	if absf(p.x - _path_x(p.z)) < 3.5:
-		return true
-	if absf(p.x) < 11.0 and p.z > -37.0:
-		return true
-	if p.distance_to(MID_POS) < 7.0 or p.distance_to(BOSS_POS) < 13.0:
-		return true
-	return _near_resource(p)
-
-
-## Der Weg schlängelt sich leicht.
-func _path_x(z: float) -> float:
-	return ZoneDefs.path_x(z)
-
-
-func _make_obstacles() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11 if Run.world_seed == 0 else Run.world_seed   # 16.12.: jeder Lauf ein anderer Wald (alte Stände: 11)
-	var lg: Dictionary = Run.LAGEN.get(Run.lage, Run.LAGEN["bach"])
-	var trees := []   # [Position, Höhe, Drehung]
-	var x := -28.0
-	while x <= 28.0:
-		var z := -14.0
-		while z >= -90.0:
-			var p := Vector3(x + rng.randf_range(-1.2, 1.2), 0, z + rng.randf_range(-1.2, 1.2))
-			z -= 3.3
-			if _is_clearing(p) or rng.randf() < lg["skip"]:
-				continue
-			if rng.randf() < lg["rock"]:
-				_mineable_rock(p, rng.randf_range(0.6, 1.4), "")
-				continue
-			trees.append([p, rng.randf_range(2.5, 5.0), rng.randf() * TAU])
-		x += 3.3
-	# zusätzlich gepflanzte Bäume rund um jede Zone (im Fackellicht)
-	for zi in ZoneDefs.OLD_COUNT:
-		for p in ZoneDefs.tree_spots(ZoneDefs.ZONES[zi]):
-			trees.append([p, rng.randf_range(3.0, 4.5), rng.randf() * TAU])
-	# extra Felsen rund um jede Zone (Stein für Steinbrecher)
-	for zi in ZoneDefs.OLD_COUNT:
-		var zd: Dictionary = ZoneDefs.ZONES[zi]
-		for p in ZoneDefs.rock_spots(zd):
-			_mineable_rock(p, 0.9, zd["id"])
-	# kleiner Hain hinter dem Lager (am Ende, damit die Nummern der übrigen Bäume gleich bleiben)
-	trees.append_array(_back_grove(rng))
-	# 21. Chat (Karte größer): der neue Wald in den Flanken und hinter der Boss-Arena – HINTER allen alten Bäumen
-	# und Felsen, damit ältere Spielstände ihre Bäume/Felsen behalten.
-	_new_forest(trees)
-	for t in trees:
-		t[0] = _off_stream(t[0])   # 22. Chat: Bach draußen – Bäume rücken zur Seite (Nummern bleiben gleich)
-	trees = trees.filter(func(t): return not Wegmarken.blocks(t[0]))   # 21.12.: Platz für Torschlucht und Wegmarken
-	var forest := Node3D.new()
-	forest.set_script(ForestScript)
-	add_child(forest)
-	forest.setup(trees)
-	# Steinkreis um die Boss-Arena
-	for i in 14:
-		var a := TAU * i / 14.0
-		_make_rock(BOSS_POS + Vector3(cos(a), 0, sin(a)) * 12.0, rng.randf_range(0.7, 1.1))
-
-
-## Pilzstellen im Dunkeln der neuen Kartenteile (für den Hüter selbst).
-const NEW_LOOSE_FOOD := [Vector3(-40, 0, -60), Vector3(40, 0, -58), Vector3(10, 0, -110)]
-
-
-## Wald der neuen Kartenteile (21. Chat): eigenes Zufallsraster, etwas lichter als der alte Wald
-## (Leistung am Handy), dazu die Bäume und Felsen der neuen Zonen.
-func _new_forest(trees: Array) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2101 + Run.world_seed
-	var lg: Dictionary = Run.LAGEN.get(Run.lage, Run.LAGEN["bach"])
-	var x := OUT_MIN.x + 2.0
-	while x <= OUT_MAX.x - 2.0:
-		var z := -14.0
-		while z >= OUT_MIN.y + 2.0:
-			var p := Vector3(x + rng.randf_range(-1.2, 1.2), 0, z + rng.randf_range(-1.2, 1.2))
-			z -= 3.5
-			if absf(p.x) < OLD_OUT.x + 1.0 and p.z > OLD_OUT.y - 1.0:
-				continue   # alter Wald – bleibt, wie er war
-			if absf(p.x) < 4.0 and p.z > -26.0:
-				continue
-			if _is_clearing(p) or _near_new_spot(p) or rng.randf() < lg["skip"] + 0.07:
-				continue
-			if rng.randf() < lg["rock"]:
-				_mineable_rock(p, rng.randf_range(0.6, 1.4), "")
-				continue
-			trees.append([p, rng.randf_range(2.5, 5.0), rng.randf() * TAU])
-		x += 3.5
-	for zi in range(ZoneDefs.OLD_COUNT, ZoneDefs.ZONES.size()):
-		var zd: Dictionary = ZoneDefs.ZONES[zi]
-		for p in ZoneDefs.tree_spots(zd):
-			trees.append([p, rng.randf_range(3.0, 4.5), rng.randf() * TAU])
-		for p in ZoneDefs.rock_spots(zd):
-			_mineable_rock(p, 0.9, zd["id"])
-
-
-## Freihalten in den neuen Kartenteilen: Pilzstellen, Schreine, Runensteine, Friedhofs-Platz.
-func _near_new_spot(p: Vector3) -> bool:
-	for s in NEW_LOOSE_FOOD:
-		if p.distance_to(s) < 3.0:
-			return true
-	return false
-
-
-## Abbaubarer Felsen (Stein), siehe rock_node.gd.
-func _mineable_rock(pos: Vector3, r: float, zone_id: String) -> void:
-	if Wegmarken.blocks(pos):
-		return
-	var rock := Node3D.new()
-	rock.set_script(RockScript)
-	rock.radius = r
-	rock.zone_id = zone_id
-	rock.ore = zone_id == "klippen"   # 22. Chat: Erzader in den Grauen Klippen
-	rock.position = _off_stream(pos)
-	add_child(rock)
-
-
-## 22. Chat: Liegt p im Bach draußen (oder am Ufer), rückt es nach Westen ans Ufer.
-func _off_stream(p: Vector3) -> Vector3:
-	var d := ZoneDefs.stream_out_dist(p)
-	if d >= 2.2 or p.z > WALL_Z - 1.0:
-		return p
-	var c := ZoneDefs.stream_nearest(p)
-	return Vector3(c.x - 2.4, p.y, p.z)
-
-
-## Fester Felsen (nur Deko, z. B. der Steinkreis der Boss-Arena).
-func _make_rock(pos: Vector3, r: float) -> void:
-	var body := StaticBody3D.new()
-	body.position = pos
-	body.add_child(LookProp.rock(pos, r))
-	var shape := CollisionShape3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = r * 0.9
-	cyl.height = 2.0
-	shape.shape = cyl
-	shape.position.y = 1.0
-	body.add_child(shape)
 	add_child(body)

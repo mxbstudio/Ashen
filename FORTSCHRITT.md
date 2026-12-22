@@ -1,10 +1,27 @@
 # Aschen – Fortschritt
 
+**Große Karte (22.12., Max: „mindestens ne halbe Minute laufen, bevor man einen neuen besonderen Ort sieht“; gewählt: 30 s
+Abstand + Heimweg-Schrein):** `scripts/zones/outland.gd` – Halbkreis um das Tor, Radius 405 m (rund 25-mal so groß), je Lauf
+ausgewürfelt. Vier Wegmarken 195 m, sechs (mit Boss) 382 m vom Tor, alle mind. 183 m auseinander. Ausgetretene Pfade (`TRAILS`,
+Boden-Shader `trail`), etwa alle 6–10 s ein kleiner Fund (Pilze, Erzader, Feuerstelle, Gerippe, Grab mit Hinterhalt:
+`small_find.gd`), dichter Wald als Rand. Gegner erscheinen bis 55 m um den Helden und verschwinden ab 75 m. Randschein 215 m.
+Heimweg-Schrein je Wegmarke (`home_shrine.gd`): einmal am Tag 3 s knien → Lagerfeuer, Treffer bricht ab. Bäume (~11 000),
+Felsen, Funde und Bodenkacheln gibt es nur rund um den Helden; gemessen gegen #524: gleiche Ladezeit, Bild etwas schneller.
+Alte Spielstände: Dorf bleibt, draußen wird neu angelegt (`Run.MAP_V` 2). Die Zonen draußen (`ZoneDefs.ZONES`) sind weg.
+
+**Rückmeldung zu #523 (22.12., Max: „Kutte etwas zappelig, sonst nice“):**
+- `Figur.Cloth` ruhiger: Tempo in m/s (unabhängig von der Bildrate), Stoff macht 80 % der Körperbewegung sofort mit
+  (`FOLLOW`), Bein-Druck kommt/geht weich (`PUSH`/`FALL`) und gibt keinen Schwung. Zittern der Säume im Test (120 Hz
+  Bild, 60 Hz Bewegung): Stand 231 → 10, Gehen 399 → 104, Rennen 1201 → 276, Dash 1192 → 244 m/s².
+- Laternen-Leiste im HUD gestrichen. Das Glas am Gürtel zeigt das Öl (`lantern.gd` FLAME → EMBER → SOOT = aus) und
+  hängt immer aufrecht; Lichtstärke fällt stärker mit (0,6–1,6). Im Wahn lügt jetzt das Glas statt der Leiste.
+- `dash_duration` 0,18 → 0,21 (gut 15 % weiter: Dash 3,6 → 4,2 m plus Ausrutschen).
+
 **Held „Wächter“ neu aufbereitet (22.12., Max: „Ja, einbauen“).** Max: „cleaner, professioneller, ähnlich wie
 Diablo 4“. Ursache des alten Looks: Bilder saßen ~25 px neben dem Modell, Seiten waren verschmiert, Ärmel/Kutte verwachsen.
 - `tools/figur/waechter_backen.py` (trennt Rumpf, Ärmel, Beine; Bettrolle als Form; backt Farbe/Relief/Rauheit aus drei
   Ansichten in `quelle/ansicht_*.png`) → `waechter_bauen.gd` → `waechter.res` + `waechter_{farbe,normal,orm}.png`.
-- Stoff: `Figur.Cloth` (Verlet-Pendel an 28 eigenen Knochen, Beine schieben die Kutte), ~0,06 ms je Bild im Container.
+- Stoff: `Figur.Cloth` (Pendel an 28 eigenen Knochen, Beine schieben die Kutte), ~0,06 ms je Bild im Container.
 - `shaders/waechter.gdshader` (ersetzt moench): eigenes Randlicht mit Relief (`Lights.set_rim`), Saum glimmt (`ember`).
 - Laterne am Gürtel (`Figur.hang_lantern`) statt gelber Scheibe an der Hand; Stab gedrechselt (`_turned`).
 - `rim.gdshader`: abgewandte Flächen leuchten nicht mehr weiß (gilt für alle Figuren).
@@ -37,9 +54,8 @@ gezeichnet über der Dunkelheit (22.12.: Max' Midjourney-Bilder `assets/look/weg
 `shaders/look_prop_mond.gdshader`, gemeinsamer Teil `look_prop.gdshaderinc`; Helligkeit DAY_TINT 0,75 / NIGHT_TINT 0,6 /
 MOON_LIFT 0,7, Kollision je Marke in MARKS) mit
 eigenem Schein (`darkness._update_cold`, Gruppe „wegmarke“, nur Bild). Gebietstitel über `hud.found` (einmal je Besuch,
-11 m), Randschein für Wegmarken außerhalb des Bildes bis 45 m (`shaders/randschein.gdshader`). „Food N“ nur bis 7 m.
-Arena-Schild weg (Speere mit Bannern). Bäume/Felsen weichen Graten (2,2 m) und Wegmarken (5 m) – deshalb nur in neuen
-Läufen (`Run.map_v` 1, im Spielstand „map“). Offen: Regionen
+11 m), Randschein für Wegmarken außerhalb des Bildes (`shaders/randschein.gdshader`). „Food N“ nur bis 7 m.
+Arena-Schild weg (Speere mit Bannern). Bäume/Felsen weichen Graten und Wegmarken. Offen: Regionen
 mit eigener Handschrift (Boden, Dichte), Krähen fliegen auf, Rauch aus dem Schlot.
 
 **Battery Saver (21.12., Max: Handy wird warm):** `Config.power_save` (am Handy Standard an), Werte über `Config.eco(voll, sparen)`.
