@@ -398,7 +398,7 @@ func _rise_step(delta: float) -> void:
 	for n in _eye_nodes:
 		n.scale = Vector3.ONE * (0.4 + 0.6 * wake) * flare
 	if _fig:
-		_fig.glow_mat.set_shader_parameter("energy", _fig.glow * (0.15 + 0.85 * wake) * flare)
+		_fig.set_glow((0.15 + 0.85 * wake) * flare)
 		_fig.anim.advance(delta)
 	if _rise <= 0.0:
 		model.position.y = 0.0
@@ -406,7 +406,7 @@ func _rise_step(delta: float) -> void:
 		for n in _eye_nodes:
 			n.scale = Vector3.ONE
 		if _fig:
-			_fig.glow_mat.set_shader_parameter("energy", _fig.glow)
+			_fig.set_glow(1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -428,7 +428,7 @@ func _physics_process(delta: float) -> void:
 		for m in _eye_mats:
 			m.albedo_color.a = 1.0 - minf(k * 2.0, 1.0)
 		if _fig:
-			_fig.glow_mat.set_shader_parameter("energy", _fig.glow * (1.0 - k))
+			_fig.set_glow(1.0 - k)
 		model.position.y -= delta * (0.15 if _fig else 0.4)
 		if _fig:
 			_fig.anim.advance(delta)
@@ -623,13 +623,38 @@ func use_blender(file: String, scale := 1.0) -> bool:
 	return true
 
 
-## 16.12. (Max: echte Figuren): Puppe mit Skelett statt Grundformen (siehe Figur.enemy). Augen sitzen am Kopf.
-func use_figure(outfit: String, glow: float, shape := {}, size := 1.0, roles := {}) -> void:
-	_fig = Figur.enemy(model, outfit, glow, shape, size, roles)
-	for m in _fig.mats:
-		_mats.append(m)
-		_base_colors.append(m.albedo_color)
+## 22.12. (Max: „modern und brutal“): eigener Körper mit Skelett (siehe Figur.enemy). Augen sitzen am Kopf.
+func use_figure(kind: String, glow: float, size := 1.0, roles := {}) -> void:
+	_fig = Figur.enemy(model, kind, glow, size, roles)
+	_mats.append(_fig.mat)
+	_base_colors.append(_fig.mat.albedo_color)
 	add_eyes(0.0, 0.0, 0.0, 0.032 * size)
+	for n in _eye_nodes:
+		n.visible = false   # leuchten nur im Dunkeln (enemy_sight), sonst glühen die eigenen Augen der Figur
+	ground_shadow(0.62 * size)
+
+
+## Weicher Fleck unter den Füßen, damit die Figur auf dem Boden steht (billig: kein Schatten-Durchgang). r = Halbmesser (m).
+static var _spot: GradientTexture2D
+
+func ground_shadow(r: float) -> void:
+	if _spot == null:
+		_spot = GradientTexture2D.new()
+		_spot.width = 64
+		_spot.height = 64
+		_spot.fill = GradientTexture2D.FILL_RADIAL
+		_spot.fill_from = Vector2(0.5, 0.5)
+		_spot.fill_to = Vector2(1.0, 0.5)
+		_spot.gradient = Gradient.new()
+		_spot.gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+		_spot.gradient.colors = PackedColorArray([Color(0, 0, 0, 0.8), Color(0, 0, 0, 0.55), Color(0, 0, 0, 0)])
+	var s := Sprite3D.new()
+	s.texture = _spot
+	s.axis = Vector3.AXIS_Y
+	s.pixel_size = r * 2.0 / 64.0
+	s.position.y = 0.03
+	s.render_priority = -1
+	model.add_child(s)
 
 
 ## Laufender Angriff (Ausholen mit rotem Kreis) wird abgebrochen – Verlorener und Boss überschreiben das.
@@ -651,7 +676,7 @@ func _fig_step(delta: float) -> void:
 	if seen:   # Augen folgen dem Kopf (sie hängen direkt am Modell, damit sie im Dunkeln allein sichtbar bleiben)
 		var h := _fig.head_transform()
 		for i in _eye_nodes.size():
-			_eye_nodes[i].global_position = h * Vector3(0.045 * (-1.0 if i == 0 else 1.0), 0.1, 0.11)
+			_eye_nodes[i].global_position = h * Vector3(0.036 * (-1.0 if i == 0 else 1.0), 0.1, 0.1)
 
 
 func make_mat(col: Color) -> StandardMaterial3D:
@@ -660,6 +685,15 @@ func make_mat(col: Color) -> StandardMaterial3D:
 	_mats.append(m)
 	_base_colors.append(col)
 	return m
+
+
+## Starres Teil aus assets/look/gegner (Ramme, Lichtfresser).
+func add_part(kind: String, pos: Vector3, parent: Node3D = null) -> MeshInstance3D:
+	var m := Figur.enemy_material(kind)
+	m.emission_energy_multiplier = 1.8
+	_mats.append(m)
+	_base_colors.append(m.albedo_color)
+	return add_mesh(load("res://assets/look/gegner/%s.res" % kind), m, pos, parent)
 
 
 func add_mesh(mesh: Mesh, mat: Material, pos: Vector3, parent: Node3D = null) -> MeshInstance3D:

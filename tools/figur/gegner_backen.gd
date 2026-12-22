@@ -90,6 +90,11 @@ func _bake() -> void:
 		for i in ceili(a.length * FPS) + 1:
 			var t := minf(i / FPS, a.length)
 			art._apply(art._pose(t), 1.0 / FPS)
+			if n == "bash":   # Schild (linke Hand) steht senkrecht vor dem Körper, die Spitze nach unten
+				var h: int = art._b["hand_l"]
+				var ch := sk.get_bone_global_pose(sk.find_bone("spine_03")).basis.z
+				var fwd := Vector3(ch.x * 0.5, 0.0, 1.0).normalized()
+				sk.set_bone_global_pose(h, Transform3D(Basis(-fwd, Vector3.UP.cross(-fwd), Vector3.UP), sk.get_bone_global_pose(h).origin))
 			for b: String in tracks:
 				a.rotation_track_insert_key(tracks[b], t, sk.get_bone_pose_rotation(art._b[b]))
 			a.position_track_insert_key(pos, t, sk.get_bone_pose_position(art._b["pelvis"]))

@@ -16,8 +16,7 @@ func _build() -> void:
 
 
 func _body() -> void:
-	var woman := ResidentData.is_woman(res_name)
-	use_figure("Female_Peasant" if woman else "Male_Peasant", 0.3, {"spine_01": Vector3(0.85, 1.05, 0.85)})
+	use_figure("wiedergaenger", 1.6)
 	var l := Label3D.new()
 	l.text = res_name
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED

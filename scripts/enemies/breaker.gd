@@ -3,7 +3,7 @@
 ## Gegenmittel: gezielt beschießen, Fußangel/Stachelgrube, der Held.
 extends EnemyBase
 
-var _ram: Node3D
+var _ram: MeshInstance3D
 var _swing := 0.0
 
 
@@ -17,29 +17,9 @@ func _build() -> void:
 	weight = Config.breaker_weight
 	hunts_residents = false
 	hunt_damage = 8.0   # wehrt sich nur gegen Bekehrte
-	# 16.12.: massiger Riese mit kleinem Kopf, trägt die Ramme mit beiden Armen vor sich
-	use_figure("", 2.0, {"spine_02": Vector3(1.35, 1.0, 1.4), "clavicle_l": Vector3(1.0, 1.4, 1.0),
-			"clavicle_r": Vector3(1.0, 1.4, 1.0), "upperarm_l": Vector3(1.5, 1.1, 1.5), "upperarm_r": Vector3(1.5, 1.1, 1.5),
-			"Head": Vector3(0.55, 0.55, 0.55), "thigh_l": Vector3(1.3, 0.9, 1.3), "thigh_r": Vector3(1.3, 0.9, 1.3)}, 1.45,
-			{"idle": "Walk_Carry", "walk": "Walk_Carry", "run": "Walk_Carry", "attack": "", "hurt": ""})
-	# Ramme: Baumstamm mit eisernem Kopf, vor dem Körper getragen
-	_ram = Node3D.new()
-	model.add_child(_ram)
-	_ram.position = Vector3(0, 1.4, 0.6)
-	var log_mesh := CylinderMesh.new()
-	log_mesh.top_radius = 0.22
-	log_mesh.bottom_radius = 0.26
-	log_mesh.height = 3.0
-	log_mesh.radial_segments = 8
-	var lg := add_mesh(log_mesh, make_mat(Color(0.35, 0.24, 0.13)), Vector3(0, 0, 0.6), _ram)
-	lg.rotation.x = PI / 2.0
-	var head := CylinderMesh.new()
-	head.top_radius = 0.32
-	head.bottom_radius = 0.32
-	head.height = 0.4
-	head.radial_segments = 8
-	var hd := add_mesh(head, make_mat(Color(0.3, 0.3, 0.34)), Vector3(0, 0, 2.1), _ram)
-	hd.rotation.x = PI / 2.0
+	# 22.12.: aufgedunsener Koloss mit Eisenmaske, trägt die Ramme (gegossener Schädel) mit beiden Armen vor sich
+	use_figure("brecher", 2.0, 1.45, {"idle": "Walk_Carry", "walk": "Walk_Carry", "run": "Walk_Carry", "attack": "", "hurt": ""})
+	_ram = add_part("ramme", Vector3(0, 1.4, 0.6))
 	add_collision(0.9, 2.2)
 
 

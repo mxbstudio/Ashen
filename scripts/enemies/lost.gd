@@ -43,10 +43,9 @@ func _build() -> void:
 	add_child(_warn)
 
 
-## Aussehen: Steinkoloss aus Blender (27. Chat); Schildträger und Wiedergänger überschreiben das (Figuren).
+## Aussehen: Koloss aus Basaltbrocken mit Glut in den Fugen; Schildträger und Wiedergänger überschreiben das.
 func _body() -> void:
-	use_blender("verlorener_c", 1.05)
-	add_eyes(2.31, 0.53, 0.085, 0.04)   # 27. Chat: Aschekoloss – Augen bleiben fürs Dunkel
+	use_figure("koloss", 1.8, 1.5)
 
 
 func _bar_height() -> float:
@@ -91,8 +90,6 @@ func _think(delta: float) -> Vector3:
 			if _t <= 0.0:
 				_warn.visible = false
 				model.rotation.x = 0.35       # schlägt zu
-				if _bm:
-					_bm.windup_end()
 				Sfx.play_at("slam", global_position, -6.0)
 				var pd := Vector2(player.global_position.x - _strike_pos.x,
 						player.global_position.z - _strike_pos.z).length()

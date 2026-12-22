@@ -18,21 +18,14 @@ func _build() -> void:
 	xp = Config.xp_lighteater
 	light_shy = false   # wird vom Licht angezogen
 	_t = randf() * 10.0
-	var body := SphereMesh.new()
-	body.radius = 0.3
-	body.height = 0.9
-	body.radial_segments = 8
-	body.rings = 4
-	var pale := make_mat(Color(0.55, 0.58, 0.68))
-	var b := add_mesh(body, pale, Vector3(0, 1.3, 0))
-	b.rotation.x = PI / 2.0
-	var wing := BoxMesh.new()
-	wing.size = Vector3(0.9, 0.03, 0.5)
-	var wing_mat := make_mat(Color(0.4, 0.42, 0.5))
+	# 22.12.: schwebender Schlund mit Zahnringen, zerfressene Flügel (rechts gespiegelt)
+	add_part("lichtfresser", Vector3(0, 1.4, 0))
 	for side in [-1, 1]:
-		var w := add_mesh(wing, wing_mat, Vector3(side * 0.5, 1.4, 0))
+		var w := add_part("fluegel", Vector3(side * 0.1, 1.55, -0.06))
+		w.scale = Vector3(side, 1, 1)
 		_wings.append(w)
-	add_eyes(1.45, 0.38, 0.1, 0.06)
+	ground_shadow(0.45)
+	add_eyes(1.55, 0.18, 0.1, 0.02)
 	add_collision(0.4, 1.6)
 	# Saug-Faden zur Laterne
 	_beam = MeshInstance3D.new()
@@ -60,7 +53,7 @@ func _bar_height() -> float:
 func _flap(delta: float) -> void:
 	_t += delta
 	for i in _wings.size():
-		_wings[i].rotation.z = sin(_t * 14.0) * 0.5 * (1 if i == 0 else -1)
+		_wings[i].rotation.z = (0.15 + sin(_t * 11.0) * 0.6) * (-1 if i == 0 else 1)
 	model.position.y = sin(_t * 3.0) * 0.12
 
 

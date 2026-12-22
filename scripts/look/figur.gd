@@ -569,38 +569,25 @@ func attach(bone: String, node: Node3D) -> void:
 
 
 # --- Gegner (16.12., Max: echte Figuren statt Grundformen) -------------------------------------------------------
-## Gegner nutzen dieselbe Puppe wie Held und Bewohner, aber schlanker: ein gemeinsamer Animations-Satz für alle
-## (einmal gebaut), kein AnimationTree, Animation läuft nur, solange man den Gegner sieht. Jede Art bekommt ein
-## Gewand ("" = nackte Puppe, "ranger", "Male_Peasant", "Female_Peasant"), eine Körperform (Knochen → Skalierung,
-## siehe Shape) und Glutrisse (shaders/glut.gdshader als zweiter Durchgang, Stärke glow): je stärker, desto mehr Glut.
+## 22.12. (Max: „modern und brutal“): jede Art ist ein eigener Körper aus Formeln (tools/figur/gegner_formen.py) auf dem
+## Skelett der Puppe, manche Knochen länger (Meta „knochen“). Ein gemeinsamer Animations-Satz für alle (einmal gebaut),
+## kein AnimationTree, Animation läuft nur, solange man den Gegner sieht. Glut (Wunden, Augen, Risse) steckt in der
+## Leuchttextur: glow = Stärke.
 ## roles: "idle", "walk", "run", "attack", "windup", "throw", "die", "rise" → Animationsname (Rest: ENEMY_ROLES).
 const ENEMY_ROLES := {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "run": "Jog_Fwd", "attack": "claw",
 		"windup": "smash", "throw": "hurl", "hurt": "hurt", "die": "Death01", "rise": "LayToIdle"}
 const ENEMY_HIT := 0.8   # s bis zum Treffer in den Kampfbewegungen (tools/figur/gegner_backen.gd)
-const ASH_TINT := Color(0.62, 0.6, 0.58)   # Gewänder verblichen, aschig
-const DEAD_SKIN := Color(0.3, 0.3, 0.31)
 static var _enemy_lib: AnimationLibrary
 
 var roles := {}
-var mats: Array[StandardMaterial3D] = []   # für Treffer-/Brenn-Farben und den Zerfall (EnemyBase._mats)
-var glow_mat: ShaderMaterial               # Glutrisse (energy: Stärke, der Zerfall blendet sie aus)
+var mat: StandardMaterial3D                # für Treffer-/Brenn-Farben und den Zerfall (EnemyBase._mats)
 var glow := 0.0
 var _loco := ""
 var _act_left := 0.0                       # s, die die einmalige Bewegung noch läuft
 var _swing_at := 0.0                       # s in der Animation, ab der zugeschlagen wird (0 = kein Angriff)
 
 
-## Verformt die Puppe nach der Animation: Knochenname → Skalierung (x/z = Dicke, y = Länge des Knochens).
-class Shape extends SkeletonModifier3D:
-	var scales := {}                       # Knochen-Index → Vector3
-
-	func _process_modification() -> void:
-		var sk := get_skeleton()
-		for i in scales:
-			sk.set_bone_pose_scale(i, scales[i])
-
-
-static func enemy(parent: Node3D, outfit: String, glow: float, shape := {}, size := 1.0, role_over := {}) -> Figur:
+static func enemy(parent: Node3D, kind: String, glow: float, size := 1.0, role_over := {}) -> Figur:
 	var f := Figur.new()
 	f.root = (load("res://assets/look/figur/puppe.glb") as PackedScene).instantiate()
 	f.root.scale = Vector3.ONE * size
@@ -612,44 +599,51 @@ static func enemy(parent: Node3D, outfit: String, glow: float, shape := {}, size
 	f.roles = ENEMY_ROLES.duplicate()
 	f.roles.merge(role_over, true)
 	f.glow = glow
-	f.glow_mat = ShaderMaterial.new()
-	f.glow_mat.shader = preload("res://shaders/glut.gdshader")
-	f.glow_mat.set_shader_parameter("energy", glow)
 	var p := f._puppet()
-	if outfit == "ranger":
-		p.visible = false
-		f.mats.append(f._ash(f._dress("ranger.glb", "")))
-	elif outfit != "":
-		f._peasant(outfit)
-		f.skin_mat.albedo_color = DEAD_SKIN
-		f.mats.append(f._ash(f.skin_mat))
-		f.mats.append(f._ash(f._dress("bauern.glb", outfit)))
-	else:
-		var skin := StandardMaterial3D.new()
-		skin.albedo_color = DEAD_SKIN * 0.6
-		p.material_override = skin
-		f.mats.append(f._ash(skin))
-	for mi: MeshInstance3D in f.skeleton.find_children("*", "MeshInstance3D", true, false):
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.lod_bias = 0.05   # ausgedünnte Fassung (Godot erzeugt sie beim Import): ~6.000 statt ~25.000 Dreiecke, kaum zu sehen
-	if not shape.is_empty():
-		var m := Shape.new()
-		for b in shape:
-			m.scales[f.skeleton.find_bone(b)] = shape[b]
-		f.skeleton.add_child(m)
+	p.mesh = load("res://assets/look/gegner/%s.res" % kind)
+	p.skin = load("res://assets/look/gegner/%s_skin.res" % kind)
+	var longer: Dictionary = p.mesh.get_meta("knochen")
+	for b: String in longer:
+		var i := f.skeleton.find_bone(b)
+		f.skeleton.set_bone_rest(i, Transform3D(f.skeleton.get_bone_rest(i).basis, longer[b]))
+		f.skeleton.reset_bone_pose(i)
+	f.mat = enemy_material(kind)
+	f.set_glow(1.0)
+	p.material_override = f.mat
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.lod_bias = 0.35   # so viele auf einmal: aus der Spielkamera reicht die ausgedünnte Fassung
 	f._loco = f.roles["idle"]
 	f.anim.play("g/" + f._loco)
 	f.anim.seek(randf() * f.anim.current_animation_length, true)
 	return f
 
 
-## Ein Material aschig machen: verblichen, matt, Glutrisse darüber. Ändert das Material selbst (jede Figur hat eigene).
-func _ash(m: StandardMaterial3D) -> StandardMaterial3D:
-	if m.albedo_texture:
-		m.albedo_color *= ASH_TINT
-	m.roughness = 1.0
-	m.next_pass = glow_mat
+## Gebackene Texturen einer Gegner-Art. emission bleibt frei fürs Aufblitzen, die Glut kommt aus der Textur dazu.
+static func enemy_material(kind: String) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	var tex := func(t: String) -> Texture2D: return load("res://assets/look/gegner/%s_%s.png" % [kind, t])
+	m.albedo_texture = tex.call("farbe")
+	m.normal_enabled = true
+	m.normal_texture = tex.call("normal")
+	var orm: Texture2D = tex.call("orm")
+	m.ao_enabled = true
+	m.ao_texture = orm
+	m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	m.roughness_texture = orm
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	m.metallic = 1.0
+	m.metallic_texture = orm
+	m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	m.emission_enabled = true
+	m.emission = Color.BLACK
+	m.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
+	m.emission_texture = tex.call("glut")
 	return m
+
+
+## Glut heller/dunkler (1 = normal): Aufwachen, Zerfall.
+func set_glow(k: float) -> void:
+	mat.emission_energy_multiplier = glow * k
 
 
 ## Alle Gegner-Animationen einmal laden (Pfade auf das Skelett der Puppe umhängen) – alle Gegner teilen sie.

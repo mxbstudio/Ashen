@@ -32,11 +32,8 @@ func _build() -> void:
 	_orbit_dir = 1.0 if randf() < 0.5 else -1.0
 	_slot_offset = randf_range(-0.7, 0.7)
 	_attack_cd = randf_range(Config.crawler_attack_pause.x, Config.crawler_attack_pause.y)
-	# 16.12.: ausgezehrte Gestalt auf allen vieren – lange dünne Arme, viel Glut
-	use_figure("", 1.6, {"upperarm_l": Vector3(0.6, 1.7, 0.6), "upperarm_r": Vector3(0.6, 1.7, 0.6),
-			"lowerarm_l": Vector3(0.8, 1.3, 0.8), "lowerarm_r": Vector3(0.8, 1.3, 0.8), "spine_01": Vector3(0.7, 1.25, 0.7),
-			"Head": Vector3(0.75, 0.9, 1.1), "thigh_l": Vector3(0.75, 1.0, 0.75), "thigh_r": Vector3(0.75, 1.0, 0.75)}, 0.9,
-			{"idle": "Crouch_Idle", "walk": "Crouch_Fwd", "run": "Crouch_Fwd", "attack": "leap", "hurt": ""})
+	# 22.12.: ausgeweidete Gestalt auf allen vieren, lange Arme, Wirbel als Dornen
+	use_figure("crawler", 2.0, 0.9, {"idle": "Crouch_Idle", "walk": "Crouch_Fwd", "run": "Crouch_Fwd", "attack": "leap", "hurt": ""})
 	add_collision(0.35, 0.5)
 
 

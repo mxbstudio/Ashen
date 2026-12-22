@@ -16,12 +16,19 @@ Ausholpose; im Laufen schlägt nur der Oberkörper. Stabspur `shaders/stab_spur.
 andersherum. Stehen/Laufen wechselt weich (`Figur._pace`). Schaden und Tempo unverändert. ~0,16 ms je Bild im Container.
 Clip: Projektordner look/smooth/.
 
+**Neue Gegner-Körper (22.12., Max: „viel zu unprofessionell … richtig nice modern und brutal“; Freigabe offen):** Alle acht Gegner sind
+eigene Figuren, komplett aus Formeln: `tools/figur/gegner_formen.py` (Baukasten `form.py`: Abstandsfelder → feines Netz → Spielnetz mit
+UV, Gewichten und gebackenen Texturen), dann `gegner_bauen.gd` → `assets/look/gegner/`. `Figur.enemy(art, glut, größe, rollen)`, starre
+Teile `EnemyBase.add_part`. Glut steckt in der Leuchttextur, ein Durchgang statt zwei. Fleck unter den Füßen (`ground_shadow`). Boss-Farbton
+je Stufe in `boss.gd TIERS`. Ranger-Gewand gelöscht. Ersetzt auch den alten Steinkoloss (Blender, `verlorener_c`): nach Freigabe
+`use_blender`/`_bm` und das alte Modell löschen. Werte, Tempo und Trefferflächen unverändert.
+
 **Gegner-Bewegungen im selben Stil (22.12., Max: „danach auch Gegner“; Freigabe offen):** `tools/figur/gegner_backen.gd` rechnet
 Posen mit `Kampfkunst` und backt sie in `assets/look/figur/gegner_kunst.res` (kostet im Spiel nichts extra). Wiedergänger: beide
 Fäuste/Kralle, Kriecher: Sprung vor dem Biss, Schleuderin: Wurf mit Ausholen (Geschoss fliegt im Treffmoment), Schildträger:
 Schildstoß, Boss: Schwerthieb und Sprungschlag (Fläche). `Figur.enemy_act(rolle, zeit)`: `zeit` = Sekunden bis zum Treffer, nur das
 Ausholen dehnt sich. Treffer ab 3 Schaden: Zurückzucken (nicht Boss, Ramme, Kriecher; unterbricht keinen Angriff). Schaden,
-Vorwarnung und Tempo unverändert. Ramme und Steinkoloss bleiben, der Koloss hebt die Arme nur schneller.
+Vorwarnung und Tempo unverändert.
 
 **Asche-Skills (22.12., Max: Effekte aus dem Reel „Aurea Fyllo“ als dunkle Asche; „Einbauen, Lanze fahl“; dann „mach die
 anderen skills, pass es dem Hexagonfeld an, das kannst du smoother“):** Nur Bild, Schaden unverändert. Wabenfeld und Effekt

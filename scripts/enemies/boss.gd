@@ -10,14 +10,14 @@ extends EnemyBase
 
 signal defeated
 
-## Aussehen und Fähigkeiten der Nacht-Bosse: Name, Rüstung, Haut, Größe, Tempo-Faktor, Flächenangriff alle … s,
+## Aussehen und Fähigkeiten der Nacht-Bosse: Name, Farbton der Rüstung, Größe, Tempo-Faktor, Flächenangriff alle … s,
 ## Kriecher rufen alle … s (0 = nie; der Avatar nutzt Config.avatar_summon_interval).
 const TIERS := {
-	1: ["The Gatebreaker", Color(0.3, 0.26, 0.22), Color(0.36, 0.26, 0.22), 1.1, 1.0, 6.0, 0.0],
-	2: ["The Shadow Mother", Color(0.24, 0.18, 0.3), Color(0.32, 0.22, 0.36), 1.15, 1.1, 6.0, 16.0],
-	3: ["The Bone Lord", Color(0.62, 0.58, 0.5), Color(0.5, 0.46, 0.4), 1.2, 1.4, 4.5, 0.0],
-	4: ["The Lord of Night", Color(0.12, 0.08, 0.1), Color(0.35, 0.1, 0.12), 1.3, 1.25, 4.5, 14.0],
-	5: ["Avatar of Darkness", Color(0.04, 0.03, 0.06), Color(0.1, 0.05, 0.14), 1.7, 1.15, 4.0, 1.0],
+	1: ["The Gatebreaker", Color(1.15, 0.95, 0.75), 1.1, 1.0, 6.0, 0.0],
+	2: ["The Shadow Mother", Color(0.95, 0.75, 1.2), 1.15, 1.1, 6.0, 16.0],
+	3: ["The Bone Lord", Color(1.9, 1.75, 1.45), 1.2, 1.4, 4.5, 0.0],
+	4: ["The Lord of Night", Color(1.35, 0.6, 0.55), 1.3, 1.25, 4.5, 14.0],
+	5: ["Avatar of Darkness", Color(0.65, 0.5, 0.95), 1.7, 1.15, 4.0, 1.0],
 }
 
 var tier := 0                      # 0 = der Hauptmann in seiner Arena
@@ -58,16 +58,14 @@ func _build() -> void:
 	max_hp = Config.hp_boss
 	speed = Config.boss_speed
 	_area_every = Config.boss_area_interval
-	var armor_col := Color(0.22, 0.22, 0.25)
-	var flesh_col := Color(0.3, 0.22, 0.24)
+	var tint := Color.WHITE
 	if tier > 0:
 		var d: Array = TIERS[tier]
-		armor_col = d[1]
-		flesh_col = d[2]
-		_k = d[3]
-		speed *= d[4]
-		_area_every = d[5]
-		_summon_every = Config.avatar_summon_interval if tier == 5 else d[6]
+		tint = d[1]
+		_k = d[2]
+		speed *= d[3]
+		_area_every = d[4]
+		_summon_every = Config.avatar_summon_interval if tier == 5 else d[5]
 		if tier == 5:
 			max_hp = Config.avatar_hp
 			power = Config.avatar_damage
@@ -77,8 +75,7 @@ func _build() -> void:
 		gate_dps = Config.siege_boss_gate_dps * (1.5 if tier == 1 else 1.0)
 		if mini > 0:
 			# kleiner Boss (Wunsch Max, achter Chat): kleiner, schwächer, ruft niemanden, rostrot
-			armor_col = Color(0.42, 0.2, 0.14)
-			flesh_col = Color(0.36, 0.24, 0.2)
+			tint = Color(1.3, 0.8, 0.6)
 			_k = 0.8
 			_summon_every = 0.0
 			max_hp = Config.miniboss_hp + Config.miniboss_hp_step * (mini - 1)
@@ -92,34 +89,10 @@ func _build() -> void:
 	if tier == 0:
 		xp = Config.xp_boss
 	add_to_group("boss")
-	# 16.12.: der verwandelte Hauptmann – riesiger Wächter mit breiten Schultern, glüht am stärksten; Farbe je Boss
-	use_figure("ranger", 2.6, {"clavicle_l": Vector3(1.0, 1.5, 1.0), "clavicle_r": Vector3(1.0, 1.5, 1.0),
-			"spine_03": Vector3(1.3, 1.0, 1.25), "Head": Vector3(0.8, 0.8, 0.8)}, 2.1,
-			{"idle": "Sword_Idle", "walk": "Walk", "run": "Jog_Fwd", "attack": "sweep", "windup": "sweep", "area": "slam"})
-	for i in _mats.size():
-		_mats[i].albedo_color *= armor_col.lightened(0.45)
-		_base_colors[i] = _mats[i].albedo_color
-	var steel := make_mat(flesh_col.lightened(0.25))
-	var blade := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.05, 0.8, 0.012)
-	blade.mesh = bm
-	blade.material_override = steel
-	blade.position = Vector3(0, 0.09, 0.45)   # quer durch die Faust, wie der Stab des Helden
-	blade.rotation.x = PI / 2.0
-	_fig.attach("hand_r", blade)
-	if tier >= 4:
-		var horn := CylinderMesh.new()   # Hörner
-		horn.top_radius = 0.0
-		horn.bottom_radius = 0.035
-		horn.height = 0.22
-		for side in [-1, 1]:
-			var h := MeshInstance3D.new()
-			h.mesh = horn
-			h.material_override = steel
-			h.position = Vector3(side * 0.08, 0.22, 0.02)
-			h.rotation.z = -side * 0.5
-			_fig.attach("Head", h)
+	# 22.12.: der verwandelte Hauptmann – Prunkrüstung, von innerer Glut gesprengt, Hornkrone, Großschwert; Farbton je Boss
+	use_figure("boss", 2.2, 2.1, {"idle": "Sword_Idle", "walk": "Walk", "run": "Jog_Fwd", "attack": "sweep", "windup": "sweep", "area": "slam"})
+	_base_colors[0] = tint
+	_fig.mat.albedo_color = tint
 	model.scale = Vector3.ONE * _k
 	add_collision(1.2 * _k, 3.6 * _k)
 	if tier == 5:

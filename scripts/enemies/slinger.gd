@@ -25,19 +25,8 @@ func _build() -> void:
 	hunt_interval = 2.0
 	_side = 1.0 if randf() < 0.5 else -1.0
 	_throw_t = randf_range(1.0, Config.slinger_interval)
-	# 16.12.: hagere Frau im Bauernkleid, Beutel mit Glut an der Hüfte
-	use_figure("Female_Peasant", 0.9, {"spine_01": Vector3(0.85, 1.0, 0.85), "neck_01": Vector3(0.9, 1.4, 0.9)}, 0.95,
-			{"idle": "Zombie_Idle", "walk": "Walk", "run": "Jog_Fwd"})
-	var pouch := SphereMesh.new()
-	pouch.radius = 0.1
-	pouch.height = 0.2
-	pouch.radial_segments = 6
-	pouch.rings = 3
-	var p := MeshInstance3D.new()
-	p.mesh = pouch
-	p.material_override = make_mat(Color(0.8, 0.35, 0.1))
-	p.position = Vector3(0.16, -0.05, 0.05)
-	_fig.attach("pelvis", p)
+	# 22.12.: Hexe mit Knochenmaske, Glutkorb auf dem Rücken, Glut in der Wurfhand
+	use_figure("schleuderin", 1.8, 0.95, {"idle": "Zombie_Idle", "walk": "Walk", "run": "Jog_Fwd"})
 	add_collision(0.35, 1.3)
 
 

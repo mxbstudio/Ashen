@@ -15,27 +15,9 @@ func _build() -> void:
 	hunt_damage = Config.shield_damage
 
 
-## 16.12.: gefallener Wächter (Waldläufer-Gewand) mit einer Tür als Schild in der linken Hand.
+## 22.12.: gefallener Wächter in schwarzem Eisen, Turmschild links, Streitkolben rechts.
 func _body() -> void:
-	use_figure("ranger", 0.7, {"spine_03": Vector3(1.15, 1.0, 1.1)}, 1.05,
-			{"idle": "Idle_Shield", "walk": "Walk", "run": "Walk", "attack": "bash", "windup": "bash"})
-	var board := BoxMesh.new()
-	board.size = Vector3(1.0, 0.7, 0.07)
-	var b := MeshInstance3D.new()
-	b.mesh = board
-	b.material_override = make_mat(Color(0.3, 0.23, 0.16))
-	b.position = Vector3(-0.1, 0.05, 0.0)
-	b.rotation.y = PI / 2.0
-	var band := BoxMesh.new()   # zwei Eisenbänder quer
-	band.size = Vector3(0.07, 0.74, 0.09)
-	var iron := make_mat(Color(0.3, 0.3, 0.33))
-	for x in [-0.3, 0.3]:
-		var r := MeshInstance3D.new()
-		r.mesh = band
-		r.material_override = iron
-		r.position.x = x
-		b.add_child(r)
-	_fig.attach("hand_l", b)
+	use_figure("schild", 2.4, 1.05, {"idle": "Idle_Shield", "walk": "Walk", "run": "Walk", "attack": "bash", "windup": "bash"})
 
 
 func _bar_height() -> float:
