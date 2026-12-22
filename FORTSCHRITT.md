@@ -2,6 +2,14 @@
 
 *Kurz halten. Älteres steht in `docs/FORTSCHRITT_ARCHIV.md`; wie alles zusammenhängt in `docs/SYSTEME.md`.*
 
+**Wald als Impostor (22.12., Max: „wir versuchen es mal“, Idee aus Video „Octahedral Impostor“):** Bäume sind keine
+Modelle mehr, sondern je ein Viereck zur festen Kamera (`shaders/impostor.gdshader`). Bilder aus
+`assets/look/wald/baum_{farbe,normale,tiefe}.webp`: 4 Wuchsarten (knorrig, gegabelt, schief, abgebrochen) × 8 Drehungen,
+gebacken mit `tools/impostor/bake.gd` aus detailreichen Bäumen (`tools/impostor/tree_hd.gd`, Rinde Poly Haven
+dead_tree_trunk_02, CC0), danach `saum.py`. Normalenbild = Laterne beleuchtet mit Relief, Tiefenbild = Figuren stehen
+richtig hinter Stamm/Ästen. `forest.IMPOSTOR_RECT` kommt aus der Ausgabe des Bäckers. Stümpfe bleiben 3D (`TreeMesh.stump`),
+Wegmarken-Bäume auch. Probe + Bilder: Projektordner look/impostor/. Später möglich: Felsen, Ruinen, Midjourney-Farbschicht.
+
 **Karte lesbar (21.12., Max: „einzigartig, düster, hochprofessionell“, Glutader gestrichen):** Entwurf
 https://claude.ai/artifact/VFiA5jmqpW3nB8JJRwTFGG. `scripts/look/wegmarken.gd`: Torschlucht vor dem Tor (zwei Basaltgrate,
 am Tor niedrig, je ein Schleichpfad), zehn Wegmarken je Zone mit eigener Silhouette und Akzentfarbe (Glut/Mond/Grün/Rot),

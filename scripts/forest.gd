@@ -22,7 +22,10 @@ var _base := 0                     # so viele Bäume kommen aus der Karte; dahin
 var _labels := {}                  # Baum -> [Label3D, Restzeit]
 var _shapes: Array[CollisionShape3D] = []   # je Baum; nur stehende Bäume halten auf
 const VARIANTS := 4
-var _trees: Array[MultiMesh] = []  # je Variante (TreeMesh)
+## 22.12.: Bäume als Impostor (shaders/impostor.gdshader) – je Wuchsart eine Zeile im Atlas, 8 Drehungen.
+## Viereck aus tools/impostor/bake.gd (Ausgabe „rect = …“), gebacken mit Höhe 4,0.
+const IMPOSTOR_RECT := Vector4(0.0, 1.803, 4.012, 4.746)
+var _trees: Array[MultiMesh] = []  # je Wuchsart
 var _stumps: MultiMesh
 var _mat := StandardMaterial3D.new()
 
@@ -311,10 +314,18 @@ func _set_visual(i: int) -> void:
 func _build_multimesh() -> void:
 	_mat.vertex_color_use_as_albedo = true
 	_mat.roughness = 1.0
+	var quad := QuadMesh.new()
+	quad.custom_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 8, 6))   # der Shader zeichnet das Viereck erst zur Kamera
 	for v in VARIANTS:
-		var m := TreeMesh.build(v * 31 + 5)
-		m.surface_set_material(0, _mat)
-		_trees.append(_multimesh(m))
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/impostor.gdshader")
+		m.set_shader_parameter("col_tex", preload("res://assets/look/wald/baum_farbe.webp"))
+		m.set_shader_parameter("nrm_tex", preload("res://assets/look/wald/baum_normale.webp"))
+		m.set_shader_parameter("dep_tex", preload("res://assets/look/wald/baum_tiefe.webp"))
+		m.set_shader_parameter("rect", IMPOSTOR_RECT)
+		m.set_shader_parameter("rows", float(VARIANTS))
+		m.set_shader_parameter("row", float(v))
+		_trees.append(_multimesh(quad, m))
 	var sm := TreeMesh.stump()
 	sm.surface_set_material(0, _mat)
 	_stumps = _multimesh(sm)
@@ -329,12 +340,13 @@ func _resize_multimesh() -> void:
 		_set_visual(i)
 
 
-func _multimesh(mesh: Mesh) -> MultiMesh:
+func _multimesh(mesh: Mesh, mat: Material = null) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
+	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 	return mm
