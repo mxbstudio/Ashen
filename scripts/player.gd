@@ -722,6 +722,7 @@ func _fig_step(spd: float) -> void:
 		for n in ["Body", "Head", "Nose"]:
 			model.get_node(n).visible = false
 		fig = Figur.make(model)
+		fig.art.struck.connect(_struck)
 		for mi: MeshInstance3D in fig.root.find_children("*", "MeshInstance3D", true, false):
 			if not mi.material_override is ShaderMaterial:   # sein Körper hat eigenes Randlicht (waechter.gdshader)
 				mi.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
@@ -732,10 +733,23 @@ func _fig_step(spd: float) -> void:
 	fig.update(spd)
 
 
+## Der Stab trifft (22.12.): Sprungschlag bricht den Boden auf, der Wirbel fegt Asche weg.
+func _struck(move: String) -> void:
+	var at := global_position + facing * 1.5
+	if move == "slam":
+		ImpactFx.chunks(get_parent(), at + Vector3(0, 0.2, 0), 1.3, false)
+		ImpactFx.dust(get_parent(), at, facing)
+		ImpactFx.dust(get_parent(), at, -facing)
+		if camera_rig:
+			camera_rig.impact(0.45)
+	elif move == "spin":
+		ImpactFx.dust(get_parent(), global_position, facing)
+
+
 ## Von skill_bar.gd, sobald ein Feld zu laden beginnt: die Skill-Animation holt aus, ihr Treffmoment fällt aufs Ende.
 func anim_windup(id: String, time: float) -> void:
 	if fig:
-		fig.windup(id if not SkillData.is_support(id) else "support", time)
+		fig.art.windup(id, time)
 
 
 ## Reichweiten-Form „Kreis um dich“ bei Fernkampf (56. Chat): die Figur springt hoch und landet wieder.
@@ -763,6 +777,8 @@ func try_dash() -> void:
 	if _mouse_aim and inp.length() > 0.05 and camera_rig:
 		_dash_dir = camera_rig.screen_to_ground(inp).normalized()   # mit Maus-Blick: Dash in Laufrichtung
 	skill_bar.interrupt()   # Dash unterbricht den aktuellen Cast
+	if fig:
+		fig.art.stop()
 	facing = _dash_dir
 	_dash_time = Config.dash_duration
 	_dash_cd = Config.dash_cooldown

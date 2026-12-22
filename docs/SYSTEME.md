@@ -21,7 +21,7 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 ## Dateien je System
 | System | Dateien |
 |---|---|
-| Held, Steuerung, Dash | `player.gd`, `touch_controls.gd`, `camera_rig.gd`, Figur `look/figur.gd` |
+| Held, Steuerung, Dash | `player.gd`, `touch_controls.gd`, `camera_rig.gd`, Figur `look/figur.gd`, seine Angriffs-Bewegungen `look/kampfkunst.gd` (Posen, IK, Stabspur `stab_spur.gdshader`; `struck` = Treffmoment) |
 | Skills, Leiste | `skill_data.gd` (DEFS, BRANCHES, FORMS, SKILL_FORMS: erste = Grundkarte), `skill_bar.gd`, `combat.gd` (jeder Angriff = `_form_strike` über die Waben seiner Karte, `form_patterns.gd` aus `tools/formen/muster.py`), `skills/*`, `ui/levelup_panel.gd`, `ui/bar_editor.gd` |
 | Ausrüstung (3 Plätze), Runen, Talismane | `gear_data.gd`, `rune_data.gd`, `rune_drops.gd`, `talisman_data.gd`, `ui/talent_panel.gd` (= Ausrüstungs-Menü) |
 | Gegner, Sicht | `enemies/*` (`enemy_base.gd` Grundlage), `enemy_spawner.gd`, `spawn_rift.gd`, `enemies/enemy_sight.gd` |

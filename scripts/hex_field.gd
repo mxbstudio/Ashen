@@ -49,7 +49,7 @@ static func _key(c: Dictionary, p: Vector3) -> float:
 
 ## s nach dem Schlag, zu denen die Front bei p ist (i: Nummer der Wabe, für die Sprungkette).
 static func arrive(c: Dictionary, p: Vector3, i := 0) -> float:
-	return c["hit"] + c["step"] * i + c["sweep"] * clampf((_key(c, p) - c["lo"]) / maxf(c["hi"] - c["lo"], 0.01), 0.0, 1.0)
+	return c["hit"] + c["step"] * i + c["sweep"] * clampf(inverse_lerp(c["lo"], c["hi"], _key(c, p)), 0.0, 1.0)
 
 
 static func make(parent: Node, area: Dictionary, c: Dictionary, col: Color, pale: float) -> HexField:
