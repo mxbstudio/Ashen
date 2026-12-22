@@ -78,6 +78,7 @@ func _make_ground() -> void:
 	m.set_shader_parameter("grass_tint", Color(0.85, 0.85, 0.85))
 	m.set_shader_parameter("dirt_sat", 0.8)
 	m.set_shader_parameter("dirt_dim", 0.8)
+	m.set_shader_parameter("stroke_tex", preload("res://assets/look/striche.png"))
 	m.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
 	m.set_shader_parameter("wall_z", WALL_Z)
 	m.set_shader_parameter("wall_half", WALL_THICK / 2.0)

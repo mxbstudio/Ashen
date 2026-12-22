@@ -33,6 +33,7 @@ uniform float boss_night = 0.0;   // 0 … 1: Boss oder Rottenführer in dieser 
 uniform int halo_count = 0;       // Lichtschein nur für die nächsten Lichter (Leistung)
 // Lichtkarte (15.12., FPS): Lichtkreise, Schatten und Ranken kommen fertig aus shaders/light_map.gdshader
 uniform sampler2D light_map : filter_linear;
+#include "res://shaders/striche.gdshaderinc"
 uniform vec2 map_center;
 uniform vec2 map_right;
 uniform vec2 map_fwd;
@@ -80,7 +81,8 @@ void fragment() {
 	float n2 = texture(noise_tex, q * 1.7 - vec2(t * 0.013, -t * 0.007)).g;
 	float smoke = n1 * 0.62 + n2 * 0.38;
 
-	vec2 dm = p - map_center;
+	vec4 st = stroke(p);
+	vec2 dm = p + st.xy - map_center;
 	vec4 lm = textureLod(light_map, vec2(dot(dm, map_right) / map_size.x + 0.5, 0.5 - dot(dm, map_fwd) / map_size.y), 0.0);
 	float light = lm.r;
 	float tend = lm.g;
@@ -97,6 +99,7 @@ void fragment() {
 		strength = max(strength, 0.6);   // Hintergrund
 	}
 	float a = strength * (1.0 - light) * mix(mix(0.8, 1.0, smoke), mix(0.86, 1.0, smoke), look_smoke);
+	a *= 0.9 + 0.1 * st.z;
 
 	// Farbe der Finsternis: Ruß-Schwarz mit braunen Schwaden, die quellen (19. Chat). Bleibt so dunkel wie vorher –
 	// nur die Farbe der Dunkelheit selbst bewegt sich, darunter wird nichts sichtbar.
@@ -115,15 +118,15 @@ void fragment() {
 		float cl = texture(noise_tex, pa * 0.011 + vec2(t * 0.0045, t * 0.0021)).r;
 		float moon = smoothstep(0.66, 0.78, cl) * smoothstep(0.3, 0.8, night) * look_moon * (1.0 - siege * 0.5);
 		a = mix(a, min(a, 0.84), moon);
-		dcol = mix(dcol, vec3(0.05, 0.055, 0.07), moon * 0.7);
+		dcol = mix(dcol, vec3(0.07, 0.05, 0.058), moon * 0.7);
 	}
 	// 17.12. Mondnacht: kaltes Mondlicht überall – Dächer, Wege, Klippen bleiben als blaugraue Umrisse lesbar.
 	// Gegner verstecken sich trotzdem (enemy_sight blendet sie aus), es ist nur Bild.
 	float mn = moonlight * smoothstep(0.3, 0.8, night) * (1.0 - red * 0.6);
 	a = mix(a, min(a, 0.55), mn);
-	dcol = mix(dcol, vec3(0.03, 0.045, 0.075), mn * 0.9);
+	dcol = mix(dcol, vec3(0.043, 0.036, 0.058), mn * 0.9);
 	// Baustein 7: aschiger Tag – statt Braun-Schwarz liegt ein kühler, grauer Ascheschleier über dem Land (22.12.: vorher gelbgrau)
-	dcol = mix(dcol, vec3(0.1, 0.11, 0.125), (1.0 - night) * 0.6 * look_day);
+	dcol = mix(dcol, vec3(0.125, 0.105, 0.108), (1.0 - night) * 0.6 * look_day);
 	// Schwaden am Rand des Lichts: Rauch, der hineinkriecht
 	float edge = smoothstep(0.0, 0.25, light) * (1.0 - smoothstep(0.25, 0.9, light)) * night;
 	float wisp = smoothstep(0.45, 0.8, n2);

@@ -890,7 +890,7 @@ var shadows := true                # Schatten an (false = Licht geht durch alles
 var shadow_tree_r := 0.3           # m – so breit (Halbmesser) ist der Schatten eines Baums (Stamm unten 0,3 m)
 var shadow_rock_k := 0.8           # Felsen: Schatten-Halbmesser = Felsgröße × das
 var shadow_building_k := 0.45      # Gebäude: Schatten-Halbmesser = kürzere Seite × das (als Kreis angenähert)
-var shadow_figure := 0.22          # m – 17.12. (Midjourney-Bild): Held und Bewohner werfen so breite Schatten vom Feuer weg (0 = keine; nur Bild)
+var shadow_figure := 0.32          # m – 17.12. (Midjourney-Bild): Held und Bewohner werfen so breite Schatten vom Feuer weg (0 = keine; nur Bild)
 var shadow_soft := 0.5             # wie weich der Rand ist (größer = weicher; wird nach hinten weicher)
 var shadow_lights := 12            # nur so viele Lichter (die nächsten zum Helden) zeigen im Bild Schatten (Leistung)
 var shadow_per_light := 14         # höchstens so viele Schattenwerfer je Licht (die nächsten zum Licht)

@@ -103,6 +103,7 @@ func _make_mesh() -> void:
 	mat.set_shader_parameter("map", _tex)
 	mat.set_shader_parameter("dirt_tex", preload("res://assets/look/pfad.png"))       # 39. Chat: Max' Bilder
 	mat.set_shader_parameter("stone_tex", preload("res://assets/look/steinweg.png"))
+	mat.set_shader_parameter("stroke_tex", preload("res://assets/look/striche.png"))
 	mat.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
 	mat.set_shader_parameter("origin", origin)
 	mat.set_shader_parameter("extent", Vector2(w, h) * cell)

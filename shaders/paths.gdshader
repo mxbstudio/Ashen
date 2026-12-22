@@ -11,6 +11,7 @@ uniform vec2 extent;
 uniform sampler2D dirt_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D stone_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+#include "res://shaders/striche.gdshaderinc"
 uniform float sink = 0.25;       // 16.12.: Weg liegt tiefer – Kante im Licht (Neigung in m je m Rand)
 uniform float tile_m = 3.5;      // so viele Meter deckt ein Bild ab
 uniform float highlight = 0.0;   // beim Bauen: Wege leuchten (über der Dunkelheit gezeichnet)
@@ -34,9 +35,11 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 uv = (wpos.xz - origin) / extent;
+	vec4 st = stroke(wpos.xz);
+	vec2 ps = wpos.xz + st.xy;
+	vec2 uv = (ps - origin) / extent;
 	vec4 m = texture(map, uv);
-	float n = noise(wpos.xz * 1.7);
+	float n = noise(ps * 1.7);
 	// 60. Chat (Max: Wege schöner): weicher Rand, Kies erdig statt blaugrau, dunklere Kante
 	float road = smoothstep(0.25, 0.6, m.r + (n - 0.5) * 0.25);
 	float trample = smoothstep(0.15, 0.85, m.g) * (0.5 + 0.5 * noise(wpos.xz * 0.8 + 7.0));
@@ -52,11 +55,12 @@ void fragment() {
 	ALBEDO = mix(vec3(lum) * vec3(1.3, 1.08, 0.82), ALBEDO, 0.35);   // grüne/blaue Flecken der Bilder → Erdton
 	// 16.12. (Max: Weg zu flach): ausgetretene Rinne – Kante neigt sich zur Mitte, dunkler Saum innen, kleiner Wall außen
 	float e0 = 0.7;
-	vec2 g = vec2(mask(wpos.xz + vec2(e0, 0.0)) - mask(wpos.xz - vec2(e0, 0.0)), mask(wpos.xz + vec2(0.0, e0)) - mask(wpos.xz - vec2(0.0, e0))) / (2.0 * e0);
-	float mk = mask(wpos.xz);
+	vec2 g = vec2(mask(ps + vec2(e0, 0.0)) - mask(ps - vec2(e0, 0.0)), mask(ps + vec2(0.0, e0)) - mask(ps - vec2(0.0, e0))) / (2.0 * e0);
+	float mk = mask(ps);
 	float lip = smoothstep(0.0, 0.25, mk) * (1.0 - smoothstep(0.25, 0.5, mk));   // Wall am Rand: Neigung umgekehrt
 	vec3 wn = normalize(vec3(g.x * sink * 4.0 * (1.0 - 2.0 * lip), 1.0, g.y * sink * 4.0 * (1.0 - 2.0 * lip)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	ALBEDO *= 0.91 + 0.18 * st.z;
 	ALBEDO *= 1.0 - 0.35 * smoothstep(0.3, 0.55, mk) * (1.0 - smoothstep(0.6, 0.95, mk));   // Schatten an der Innenkante
 	ALPHA = max(road, trample);   // 38. Chat: voll deckend, sonst geht der Pfad im Ocker-Gras unter
 	EMISSION = ALBEDO * road * highlight * 0.9;

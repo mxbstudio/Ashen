@@ -13,6 +13,7 @@ uniform float nrm_depth = 1.0;
 uniform float dirt_sat = 0.45;
 uniform float dirt_dim = 0.65;
 uniform float tile_m = 4.0;   // 39. Chat (Max): feiner, passend zu den gemalten Häusern (vorher 7)
+#include "res://shaders/striche.gdshaderinc"
 uniform float grass_sat = 0.65;   // 38. Chat (Max nach mehreren Versuchen): das Grün der Gras-Textur, etwas entkräftet …
 uniform vec3 grass_tint : source_color = vec3(1.25, 1.15, 0.92);   // … etwas heller und wärmer (blaugrün war zu nah am Basalt)
 uniform vec3 wall_dirt : source_color = vec3(0.16, 0.14, 0.13);
@@ -43,8 +44,10 @@ void vertex() {
 
 void fragment() {
 	vec2 p = wpos.xz;
-	float n = texture(noise_tex, p / 9.0).r;
-	float n2 = texture(noise_tex, p / 23.0 + 0.5).r;
+	vec4 st = stroke(p);
+	vec2 ps = p + st.xy;   // Flecken, Pfade und Pfützen bekommen gemalte Ränder
+	float n = texture(noise_tex, ps / 9.0).r;
+	float n2 = texture(noise_tex, ps / 23.0 + 0.5).r;
 	mat2 rg = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
 	mat2 re = mat2(vec2(0.6, -0.8), vec2(0.8, 0.6));
 	vec2 ga = p / tile_m;
@@ -60,18 +63,18 @@ void fragment() {
 	vec3 e = mix(texture(dirt_tex, ea).rgb, texture(dirt_tex, eb).rgb, 0.5);   // Erde: kleiner und zwei Lagen, damit die Steine nicht als Muster auffallen
 	vec2 ne = 0.5 * (texture(dirt_nrm, ea).xy * 2.0 - 1.0 + transpose(re) * (texture(dirt_nrm, eb).xy * 2.0 - 1.0));
 	e = mix(vec3(dot(e, vec3(0.33))), e, dirt_sat) * dirt_dim;          // dunkles Braungrau (hebt sich vom Ocker-Gras ab)
-	float worn = worn_r > 0.0 ? 1.0 - smoothstep(worn_r * 0.45, worn_r, length(p - worn_pos) + (n - 0.5) * worn_r * 0.5) : 0.0;
+	float worn = worn_r > 0.0 ? 1.0 - smoothstep(worn_r * 0.45, worn_r, length(ps - worn_pos) + (n - 0.5) * worn_r * 0.5) : 0.0;
 	worn = max(worn, smoothstep(0.62, 0.8, n2) * 0.6);          // dazu kahle Stellen im Gras
 	float td = 99.0;
 	for (int i = 0; i < trail_count; i++) {
 		vec2 ab = trail[i].zw - trail[i].xy;
-		td = min(td, length(p - trail[i].xy - ab * clamp(dot(p - trail[i].xy, ab) / dot(ab, ab), 0.0, 1.0)));
+		td = min(td, length(ps - trail[i].xy - ab * clamp(dot(ps - trail[i].xy, ab) / dot(ab, ab), 0.0, 1.0)));
 	}
 	float path = 1.0 - smoothstep(0.4, 2.0, td + (n - 0.5) * 1.6);
 	worn = max(worn, path);
 	vec3 c = mix(g, e, worn) * (1.0 + 0.2 * path);
 	float out_k = smoothstep(wall_z + wall_half, wall_z - wall_half, p.y);
-	c *= mix(1.0, out_dim, out_k);
+	c *= mix(1.0, out_dim, out_k) * (0.91 + 0.18 * st.z);
 	float d = abs(p.y - wall_z) - wall_half;
 	float base = 1.0 - smoothstep(0.0, 3.5, d + (n - 0.5) * 2.5);
 	c = mix(c, wall_dirt * (0.7 + n * 0.6), base * 0.8);
@@ -88,7 +91,7 @@ void fragment() {
 	vec2 nn = mix(ng, ne, max(worn, step(0.05, bk))) * nrm_depth * (1.0 - base * 0.8);
 	// 17.12. Nässe: feuchte Erde ist dunkler und glänzt matt, in Senken und auf abgetretenen Wegen stehen Pfützen,
 	// in denen sich Feuer und Mond spiegeln (echtes Glanzlicht der Lichter, kein Spiegelbild)
-	float pn = texture(noise_tex, p / 11.0 + vec2(0.31, 0.17)).r * 0.6 + n * 0.4;
+	float pn = texture(noise_tex, ps / 11.0 + vec2(0.31, 0.17)).r * 0.6 + n * 0.4;
 	float puddle = wetness * smoothstep(0.68, 0.76, pn + worn * 0.06 + bk * 0.3) * (1.0 - base);
 	float damp = wetness * (0.55 + 0.45 * smoothstep(0.35, 0.7, n2));
 	c *= mix(1.0, 0.85, damp);

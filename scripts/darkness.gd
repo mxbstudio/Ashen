@@ -35,6 +35,7 @@ func _ready() -> void:
 	mesh = q
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/darkness.gdshader")
+	_mat.set_shader_parameter("stroke_tex", preload("res://assets/look/striche.png"))
 	_mat.set_shader_parameter("noise_tex", load("res://shaders/smoke_noise.png"))   # Rauch und Ranken (19. Chat)
 	_mat.render_priority = Material.RENDER_PRIORITY_MIN + 1   # vor Schrift, Flammen und Augen zeichnen (nur die Wege am Boden davor, 17. Chat)
 	material_override = _mat

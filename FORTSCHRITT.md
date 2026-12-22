@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Welt wie Concept Art (22.12., Max: „die ganze Welt soll aussehen wie concept art“; PROBE, wartet auf Freigabe):**
+`tools/look/maler.py` malt alle Bilder vorab in Pinselstriche um (Boden mit Relief, Häuser, Bäume, Felsen, Wegmarken, Basalt,
+Held, Bewohner); überschreibt die Dateien, Originale = Stand #530 im Git (nie zweimal darüber laufen lassen). Strichkarte
+`assets/look/striche.png` + `shaders/striche.gdshaderinc`: Licht, Wege und Pfützen enden am Boden in Strichen. Schatten
+braunviolett statt blau (`day_night.gd`, `miniature`, `darkness`), Feuer weiter und heller (`fire.gd`, nur Bild). Bildzeit im
+Container (ohne Grafikkarte) 14–23 % höher, am Handy ungemessen. Bilder: Projektordner look/concept_art/.
+
 **Bell Toll als Pinselschlag (22.12., Max: gemalter Kampf-Clip als Vorbild, erste Probe „zu statisch und sauber“; zweite
 freigegeben):** Nur Bild, Schaden unverändert. `AshFx.slam()` ersetzt bei Bell Toll Fahnen und Wellen: Der Boden reißt an der
 Stabspitze auf (`asche_riss.gdshader`, Umriss und Uhr vom Wabenfeld), rund 140 Pinseltupfer fliegen in ungleichen Garben auf

@@ -90,9 +90,9 @@ func _build() -> void:
 
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.6, 0.3)
-	_light.omni_range = light_radius * 1.2
+	_light.omni_range = light_radius * 1.5
 	_light.omni_attenuation = 0.7
-	_light.light_energy = 2.2
+	_light.light_energy = 3.0
 	_light.shadow_enabled = false
 	_light.position.y = 2.5
 	add_child(_light)
@@ -114,8 +114,8 @@ func _process(delta: float) -> void:
 		# unruhiges Flackern: Vorzeichen der Belagerung
 		flicker += (sin(_t * 5.3) * sin(_t * 13.1)) * 0.45
 	var size_k := r / light_radius
-	_light.light_energy = 2.2 * (1.0 + flicker) * lerpf(0.6, 1.0, size_k)
-	_light.omni_range = r * 1.2 * (1.0 + flicker * 0.3)
+	_light.light_energy = 3.0 * (1.0 + flicker) * lerpf(0.6, 1.0, size_k)
+	_light.omni_range = r * 1.5 * (1.0 + flicker * 0.3)
 	for i in _flames.size():
 		var f := _flames[i]
 		f.scale = Vector3(size_k, size_k * (1.0 + sin(_t * (9.0 + i * 3.0) + i) * 0.12 + flicker * 0.5), size_k)

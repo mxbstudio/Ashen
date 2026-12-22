@@ -85,11 +85,11 @@ void fragment() {
 		float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
 		float keep = smoothstep(0.18, 0.42, sat) * smoothstep(0.12, 0.35, max(col.r, max(col.g, col.b)));
 		keep = max(keep, moon * lit * smoothstep(0.0, 0.08, col.r - col.b));   // warm angeleuchtet = Farbe bleibt
-		col = mix(col, mix(vec3(l) * vec3(0.97, 0.98, 1.02), col, keep), ash_world);
+		col = mix(col, mix(vec3(l) * vec3(1.08, 0.97, 0.93), col, keep), ash_world);
 	}
-	col = mix(col, vec3(l) * vec3(0.72, 0.86, 1.18), moon * (1.0 - lit) * 0.8);   // Mondnacht: Schatten kalt blaugrau
+	col = mix(col, vec3(l) * vec3(0.98, 0.88, 1.1), moon * (1.0 - lit) * 0.8);   // Mondnacht: Schatten kalt blaugrau
 	col = (col - 0.5) * contrast + 0.5;
-	col *= mix(vec3(1.0), mix(vec3(0.78, 0.86, 1.04), vec3(1.07, 0.98, 0.86), lit), grade);   // kalt … warm
+	col *= mix(vec3(1.0), mix(vec3(0.95, 0.86, 1.04), vec3(1.1, 0.97, 0.84), lit), grade);   // kalt … warm
 	col = clamp(col, 0.0, 1.0);
 	col = mix(col, col * col * (3.0 - 2.0 * col), 0.3 * grade);   // S-Kurve: Schwarz tiefer, Licht kräftiger
 	float mk = smoothstep(0.2, 1.0, madness);
