@@ -7,7 +7,14 @@ Griff, Stab, Füße), ein Angriff 3–6 Schlüsselposen um den Treffmoment; Arme
 Arrow, Hook), Wurf (Ember, Seeds, Bind), Stab rammen (Segen, Purge, Scream). Jeder Hieb klingt 0,12 s aus und fließt in die nächste
 Ausholpose; im Laufen schlägt nur der Oberkörper. Stabspur `shaders/stab_spur.gdshader`; bei der Rückhand fegt das Bodenfeld
 andersherum. Stehen/Laufen wechselt weich (`Figur._pace`). Schaden und Tempo unverändert. ~0,16 ms je Bild im Container.
-Clip: Projektordner look/smooth/. Gegner haben noch die alten Bewegungen.
+Clip: Projektordner look/smooth/.
+
+**Gegner-Bewegungen im selben Stil (22.12., Max: „danach auch Gegner“; Freigabe offen):** `tools/figur/gegner_backen.gd` rechnet
+Posen mit `Kampfkunst` und backt sie in `assets/look/figur/gegner_kunst.res` (kostet im Spiel nichts extra). Wiedergänger: beide
+Fäuste/Kralle, Kriecher: Sprung vor dem Biss, Schleuderin: Wurf mit Ausholen (Geschoss fliegt im Treffmoment), Schildträger:
+Schildstoß, Boss: Schwerthieb und Sprungschlag (Fläche). `Figur.enemy_act(rolle, zeit)`: `zeit` = Sekunden bis zum Treffer, nur das
+Ausholen dehnt sich. Treffer ab 3 Schaden: Zurückzucken (nicht Boss, Ramme, Kriecher; unterbricht keinen Angriff). Schaden,
+Vorwarnung und Tempo unverändert. Ramme und Steinkoloss bleiben, der Koloss hebt die Arme nur schneller.
 
 **Asche-Skills (22.12., Max: Effekte aus dem Reel „Aurea Fyllo“ als dunkle Asche; „Einbauen, Lanze fahl“; dann „mach die
 anderen skills, pass es dem Hexagonfeld an, das kannst du smoother“):** Nur Bild, Schaden unverändert. Wabenfeld und Effekt

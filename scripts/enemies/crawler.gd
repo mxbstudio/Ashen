@@ -36,7 +36,7 @@ func _build() -> void:
 	use_figure("", 1.6, {"upperarm_l": Vector3(0.6, 1.7, 0.6), "upperarm_r": Vector3(0.6, 1.7, 0.6),
 			"lowerarm_l": Vector3(0.8, 1.3, 0.8), "lowerarm_r": Vector3(0.8, 1.3, 0.8), "spine_01": Vector3(0.7, 1.25, 0.7),
 			"Head": Vector3(0.75, 0.9, 1.1), "thigh_l": Vector3(0.75, 1.0, 0.75), "thigh_r": Vector3(0.75, 1.0, 0.75)}, 0.9,
-			{"idle": "Crouch_Idle", "walk": "Crouch_Fwd", "run": "Crouch_Fwd", "attack": "Punch_Jab"})
+			{"idle": "Crouch_Idle", "walk": "Crouch_Fwd", "run": "Crouch_Fwd", "attack": "leap", "hurt": ""})
 	add_collision(0.35, 0.5)
 
 
@@ -91,6 +91,8 @@ func _think(delta: float) -> Vector3:
 				# erwischt: der Hüter schaut her -> abbrechen und zurück ins Dunkel
 				_state = State.RETREAT
 				_retreat_t = 0.5
+			if _state == State.ATTACK and d < 2.6 and not _fig.acting():
+				pose("attack", (d - 0.9 - hit_radius) / (speed * 1.4))   # springt ab, landet mit dem Biss
 			# von hinten anspringen: auf einen Punkt knapp hinter dem Hüter zielen
 			var aim: Vector3 = player.global_position - player.facing * minf(d * 0.5, 1.2)
 			if to_p.dot(player.facing) < -0.3 and d > 2.0:

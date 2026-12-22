@@ -81,7 +81,7 @@ func update(delta: float, speed: float, full: float) -> void:
 				ar = -2.4 * up
 			"cast": al = -0.6 * up
 			"windup":                                   # Verlorener holt aus und bleibt oben
-				al = -2.6 * minf(k * 1.5, 1.0)
+				al = -2.7 * (1.0 - pow(1.0 - k, 3.0))   # schnell hoch, dann langsam sinkend halten
 				ar = al
 	_pose("ArmL", al)
 	_pose("ArmR", ar)

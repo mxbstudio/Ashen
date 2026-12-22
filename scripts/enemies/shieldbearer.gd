@@ -18,7 +18,7 @@ func _build() -> void:
 ## 16.12.: gefallener Wächter (Waldläufer-Gewand) mit einer Tür als Schild in der linken Hand.
 func _body() -> void:
 	use_figure("ranger", 0.7, {"spine_03": Vector3(1.15, 1.0, 1.1)}, 1.05,
-			{"idle": "Idle_Shield", "walk": "Walk", "run": "Walk", "attack": "Shield_OneShot", "windup": "Shield_OneShot"})
+			{"idle": "Idle_Shield", "walk": "Walk", "run": "Walk", "attack": "bash", "windup": "bash"})
 	var board := BoxMesh.new()
 	board.size = Vector3(1.0, 0.7, 0.07)
 	var b := MeshInstance3D.new()

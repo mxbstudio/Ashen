@@ -95,7 +95,7 @@ func _build() -> void:
 	# 16.12.: der verwandelte Hauptmann – riesiger Wächter mit breiten Schultern, glüht am stärksten; Farbe je Boss
 	use_figure("ranger", 2.6, {"clavicle_l": Vector3(1.0, 1.5, 1.0), "clavicle_r": Vector3(1.0, 1.5, 1.0),
 			"spine_03": Vector3(1.3, 1.0, 1.25), "Head": Vector3(0.8, 0.8, 0.8)}, 2.1,
-			{"idle": "Sword_Idle", "walk": "Walk", "run": "Jog_Fwd", "attack": "Sword_Regular_C", "windup": "Sword_Heavy_Combo"})
+			{"idle": "Sword_Idle", "walk": "Walk", "run": "Jog_Fwd", "attack": "sweep", "windup": "sweep", "area": "slam"})
 	for i in _mats.size():
 		_mats[i].albedo_color *= armor_col.lightened(0.45)
 		_base_colors[i] = _mats[i].albedo_color
@@ -105,7 +105,8 @@ func _build() -> void:
 	bm.size = Vector3(0.05, 0.8, 0.012)
 	blade.mesh = bm
 	blade.material_override = steel
-	blade.position = Vector3(0, 0.45, 0.03)   # entlang der Finger, wie die Klinge des Helden
+	blade.position = Vector3(0, 0.09, 0.45)   # quer durch die Faust, wie der Stab des Helden
+	blade.rotation.x = PI / 2.0
 	_fig.attach("hand_r", blade)
 	if tier >= 4:
 		var horn := CylinderMesh.new()   # Hörner
@@ -253,7 +254,7 @@ func _think(delta: float) -> Vector3:
 			if _area_cd <= 0.0:
 				_area_cd = _area_every
 				_begin_strike(player.global_position, Config.boss_area_radius * (1.3 if tier == 5 else 1.0),
-						Config.boss_area_damage, Config.boss_area_windup)
+						Config.boss_area_damage, Config.boss_area_windup, "area")
 				_state = State.AREA
 				return Vector3.ZERO
 			if d < Config.boss_melee_reach * _k:
@@ -290,14 +291,14 @@ func _interrupt() -> void:
 		model.rotation.x = 0.0
 
 
-func _begin_strike(pos: Vector3, radius: float, damage: float, windup: float) -> void:
+func _begin_strike(pos: Vector3, radius: float, damage: float, windup: float, act := "windup") -> void:
 	_strike_pos = Vector3(pos.x, 0, pos.z)
 	_strike_radius = radius
 	_strike_damage = damage
 	_windup = windup
 	_t = windup
 	_warn.visible = true
-	pose("windup", windup + 0.3)
+	pose(act, windup)
 
 
 func _strike() -> void:

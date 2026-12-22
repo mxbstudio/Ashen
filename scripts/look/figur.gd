@@ -574,8 +574,9 @@ func attach(bone: String, node: Node3D) -> void:
 ## Gewand ("" = nackte Puppe, "ranger", "Male_Peasant", "Female_Peasant"), eine Körperform (Knochen → Skalierung,
 ## siehe Shape) und Glutrisse (shaders/glut.gdshader als zweiter Durchgang, Stärke glow): je stärker, desto mehr Glut.
 ## roles: "idle", "walk", "run", "attack", "windup", "throw", "die", "rise" → Animationsname (Rest: ENEMY_ROLES).
-const ENEMY_ROLES := {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "run": "Jog_Fwd", "attack": "Zombie_Scratch",
-		"windup": "Zombie_Scratch", "throw": "OverhandThrow", "die": "Death01", "rise": "LayToIdle"}
+const ENEMY_ROLES := {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "run": "Jog_Fwd", "attack": "claw",
+		"windup": "smash", "throw": "hurl", "hurt": "hurt", "die": "Death01", "rise": "LayToIdle"}
+const ENEMY_HIT := 0.8   # s bis zum Treffer in den Kampfbewegungen (tools/figur/gegner_backen.gd)
 const ASH_TINT := Color(0.62, 0.6, 0.58)   # Gewänder verblichen, aschig
 const DEAD_SKIN := Color(0.3, 0.3, 0.31)
 static var _enemy_lib: AnimationLibrary
@@ -586,6 +587,7 @@ var glow_mat: ShaderMaterial               # Glutrisse (energy: Stärke, der Zer
 var glow := 0.0
 var _loco := ""
 var _act_left := 0.0                       # s, die die einmalige Bewegung noch läuft
+var _swing_at := 0.0                       # s in der Animation, ab der zugeschlagen wird (0 = kein Angriff)
 
 
 ## Verformt die Puppe nach der Animation: Knochenname → Skalierung (x/z = Dicke, y = Länge des Knochens).
@@ -655,7 +657,10 @@ static func _enemy_animations() -> AnimationLibrary:
 	if _enemy_lib:
 		return _enemy_lib
 	_enemy_lib = AnimationLibrary.new()
-	var keep := {"Idle": 1, "Walk": 1, "Jog_Fwd": 1, "Sword_Regular_C": 1, "OverhandThrow": 1, "Melee_Hook": 1}
+	var art: AnimationLibrary = load("res://assets/look/figur/gegner_kunst.res")
+	for n in art.get_animation_list():
+		_enemy_lib.add_animation(n, art.get_animation(n))
+	var keep := {"Idle": 1, "Walk": 1, "Jog_Fwd": 1}
 	for file in ["puppe", "bewegung", "gegner1", "gegner2"]:
 		var src := (load("res://assets/look/figur/%s.glb" % file) as PackedScene).instantiate()
 		var ap: AnimationPlayer = src.find_children("*", "AnimationPlayer", true, false)[0]
@@ -676,6 +681,8 @@ static func _enemy_animations() -> AnimationLibrary:
 func enemy_update(delta: float, speed: float, full: float, seen: bool) -> void:
 	_wade()
 	if _act_left > 0.0:
+		if _swing_at > 0.0 and anim.current_animation_position >= _swing_at:
+			anim.speed_scale = 1.0   # ausgeholt: der Hieb läuft in echtem Tempo
 		_act_left -= delta
 		if _act_left <= 0.0:
 			_loco = ""   # zurück zum Stehen/Gehen
@@ -689,15 +696,26 @@ func enemy_update(delta: float, speed: float, full: float, seen: bool) -> void:
 		anim.advance(delta)
 
 
-## Einmalige Bewegung (Rolle aus roles), so schnell, dass sie in `time` s fertig ist (0 = normales Tempo).
+## Einmalige Bewegung (Rolle aus roles). Angriffe: der Treffer kommt in `time` s – das Ausholen dehnt sich, der Hieb bleibt
+## schnell; 0 = er schlägt sofort zu. Andere Bewegungen dauern `time` s (0 = normales Tempo).
 func enemy_act(role: String, time := 0.0) -> void:
 	var n: String = roles.get(role, "")
 	if n == "":
 		return
-	var len := anim.get_animation("g/" + n).length
+	var a := anim.get_animation("g/" + n)
 	anim.play("g/" + n, 0.08)
-	anim.speed_scale = clampf(len / time, 0.5, 3.0) if time > 0.0 else 1.0
-	_act_left = len / anim.speed_scale
+	anim.seek(0.0)
+	_swing_at = a.get_marker_time("swing") if a.has_marker("swing") else 0.0
+	if _swing_at > 0.0:
+		var pre := time - (ENEMY_HIT - _swing_at)   # so lange darf das Ausholen dauern
+		if pre < 0.05:
+			pre = 0.0
+			anim.seek(_swing_at)
+		anim.speed_scale = _swing_at / pre if pre > 0.0 else 1.0
+		_act_left = pre + a.length - _swing_at
+	else:
+		anim.speed_scale = clampf(a.length / time, 0.5, 3.0) if time > 0.0 else 1.0
+		_act_left = a.length / anim.speed_scale
 
 
 func acting() -> bool:

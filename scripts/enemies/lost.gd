@@ -79,7 +79,7 @@ func _think(delta: float) -> Vector3:
 				_t = Config.lost_windup
 				_strike_pos = global_position + to_p.normalized() * minf(d, 1.6)
 				_warn.visible = true
-				pose("windup", Config.lost_windup * 1.3)   # 27. Chat: hebt beide Arme (Figur: holt aus)
+				pose("windup", Config.lost_windup)   # 27. Chat: hebt beide Arme (Figur: holt aus)
 			return to_p.normalized() * speed
 		State.WINDUP:
 			_t -= delta

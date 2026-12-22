@@ -21,7 +21,7 @@ func _build() -> void:
 	use_figure("", 2.0, {"spine_02": Vector3(1.35, 1.0, 1.4), "clavicle_l": Vector3(1.0, 1.4, 1.0),
 			"clavicle_r": Vector3(1.0, 1.4, 1.0), "upperarm_l": Vector3(1.5, 1.1, 1.5), "upperarm_r": Vector3(1.5, 1.1, 1.5),
 			"Head": Vector3(0.55, 0.55, 0.55), "thigh_l": Vector3(1.3, 0.9, 1.3), "thigh_r": Vector3(1.3, 0.9, 1.3)}, 1.45,
-			{"idle": "Walk_Carry", "walk": "Walk_Carry", "run": "Walk_Carry", "attack": ""})
+			{"idle": "Walk_Carry", "walk": "Walk_Carry", "run": "Walk_Carry", "attack": "", "hurt": ""})
 	# Ramme: Baumstamm mit eisernem Kopf, vor dem Körper getragen
 	_ram = Node3D.new()
 	model.add_child(_ram)

@@ -113,6 +113,8 @@ func _siege_think(delta: float) -> Vector3:
 	if v.length() > 1.5 and global_position.distance_to(aim.global_position) > Config.slinger_range * 0.9:
 		return v.normalized() * speed
 	_throw_t -= delta
+	if _throw_t <= 0.45 and not _fig.acting():
+		pose("throw", _throw_t)   # holt aus, das Geschoss fliegt im Treffmoment los
 	if _throw_t <= 0.0:
 		_throw_t = Config.slinger_interval * randf_range(0.85, 1.15)
 		_throw(aim)
@@ -128,5 +130,4 @@ func _throw(aim: Node3D) -> void:
 	var is_gate := aim == siege_gate
 	var dmg := Config.slinger_gate_damage if is_gate else Config.slinger_damage * power * Config.resident_damage_factor
 	shot.launch(global_position + Vector3(0, 1.6, 0), aim, dmg, self, is_gate)
-	pose("throw", 0.6)   # Wurfbewegung
 	Sfx.play_at("sling", global_position, 0.0, 0.12)   # 25. Chat (vorher Schuss)

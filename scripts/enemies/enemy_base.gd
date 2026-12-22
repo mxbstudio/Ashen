@@ -148,8 +148,11 @@ func is_alive() -> bool:
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
-	if _bm and amount >= 3.0:
-		_bm.hit()   # 27. Chat: zuckt
+	if amount >= 3.0 and not is_in_group("boss"):   # zuckt zurück (wer gerade ausholt, bleibt dabei)
+		if _bm:
+			_bm.hit()
+		elif _fig and is_alive() and not _fig.acting():
+			pose("hurt")
 	if not is_alive():
 		return
 	if _convert_t > 0.0:
@@ -360,7 +363,7 @@ func hurt_player(base_damage: float) -> void:
 	if in_darkness():
 		amount *= 1.0 + Config.dark_damage_bonus
 	if _fig and not _fig.acting():
-		pose("attack", 0.45)
+		pose("attack")
 	player.take_damage(amount, self)
 
 
@@ -788,7 +791,7 @@ func _siege_think(delta: float) -> Vector3:
 	# kleines Wackeln beim Schlagen (Figuren: schlagen immer wieder zu)
 	if _fig:
 		if not _fig.acting():
-			pose("attack")
+			pose("attack", randf_range(0.5, 0.9))   # jeder in seinem Takt
 	else:
 		model.rotation.x = sin(Time.get_ticks_msec() / 90.0) * 0.15
 	return Vector3.ZERO
@@ -831,7 +834,7 @@ func _hunt_think(_delta: float) -> Vector3:
 		_hunt_cd = hunt_interval
 		var amount := hunt_damage * power * Config.resident_damage_factor * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night) * (1.0 + Config.dark_damage_bonus if in_darkness() else 1.0)
 		_prey.take_damage(amount, self)
-		pose("smash", 0.5)
+		pose("smash")
 	return Vector3.ZERO
 
 
