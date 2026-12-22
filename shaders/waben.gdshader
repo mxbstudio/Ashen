@@ -25,7 +25,7 @@ void vertex() {
 void fragment() {
 	vec2 p = wp - origin;
 	float key = sweep_angle ? atan(dir.y * p.x - dir.x * p.y, dot(dir, p)) : length(p);
-	float k = clamp((key - lo) / max(hi - lo, 0.01), 0.0, 1.0);
+	float k = clamp((key - lo) / (hi - lo), 0.0, 1.0);
 	float s = t - (hit + sweep * k + COLOR.a);   // s seit die Front hier war
 	float e = UV.x;
 	if (lines) {

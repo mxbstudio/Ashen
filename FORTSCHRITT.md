@@ -7,6 +7,15 @@ gerechnet, die Poly-Haven-Rinde ist raus, `tree_mesh.gd` auch (Stumpf = fünfte 
 (`wind`), Kronen vor dem Helden werden gerastert durchsichtig (`hero`), Licht trifft die echte Tiefe. Bäume etwa ein Viertel
 höher. Bildzeit im Container wie vorher, Download +1,5 MB. Bilder: Projektordner look/kiefern/. Offen: Bildrate am Handy.
 
+**Kampfbewegungen aus Code (22.12., Max: „genau solche smoothen Animationen“, drei Vorbild-Clips; freigegeben):**
+`scripts/look/kampfkunst.gd` ersetzt die fertigen Angriffs-Animationen des Helden. Eine Pose sind Zahlen (Hüfte, Drehung, Rücken,
+Griff, Stab, Füße), ein Angriff 3–6 Schlüsselposen um den Treffmoment; Arme/Beine per IK. Sieben Bewegungen: Hieb/Rückhand/Wirbel
+(Sichel im Wechsel), Wirbel (Scythe, Ash Storm), Sprungschlag mit Drehung (Bell), Aufwärtshieb (Shadowrend), Stoß (Lance, Light
+Arrow, Hook), Wurf (Ember, Seeds, Bind), Stab rammen (Segen, Purge, Scream). Jeder Hieb klingt 0,12 s aus und fließt in die nächste
+Ausholpose; im Laufen schlägt nur der Oberkörper. Stabspur `shaders/stab_spur.gdshader`; bei der Rückhand fegt das Bodenfeld
+andersherum. Stehen/Laufen wechselt weich (`Figur._pace`). Schaden und Tempo unverändert. ~0,16 ms je Bild im Container.
+Clip: Projektordner look/smooth/. Gegner haben noch die alten Bewegungen.
+
 **Asche-Skills (22.12., Max: Effekte aus dem Reel „Aurea Fyllo“ als dunkle Asche; „Einbauen, Lanze fahl“; dann „mach die
 anderen skills, pass es dem Hexagonfeld an, das kannst du smoother“):** Nur Bild, Schaden unverändert. Wabenfeld und Effekt
 teilen eine Uhr (`HexField.clock` in `scripts/hex_field.gd`): Beim Ausholen kriecht Glimmen vom Helden nach außen, beim Schlag

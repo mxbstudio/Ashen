@@ -93,7 +93,7 @@ static func _rays(cells: Array, origin: Vector3) -> Array:
 ## Hieb: Aschesichel, deren Schneide dem Umriss der Waben folgt. Dicht über dem Boden, damit sie auf dem Feld liegt.
 static func slash(parent: Node, cells: Array, c: Dictionary) -> void:
 	var total := 0.6   # s
-	var full: bool = c["hi"] - c["lo"] > 6.2
+	var full: bool = absf(c["hi"] - c["lo"]) > 6.2
 	var edge := _outline(cells, c)
 	var reach: float = edge.max()
 	var mesh := _grid(48, 1, func(u: float, v: float) -> Vector3:
@@ -103,7 +103,7 @@ static func slash(parent: Node, cells: Array, c: Dictionary) -> void:
 		var m := material(preload("res://shaders/asche_hieb.gdshader"), 1 - smoke)
 		m.set_shader_parameter("smoke", float(smoke))
 		m.set_shader_parameter("taper", 0.0 if full else 1.0)
-		m.set_shader_parameter("len", (c["hi"] - c["lo"]) * reach)
+		m.set_shader_parameter("len", absf(c["hi"] - c["lo"]) * reach)
 		var time: float = total + 0.25 * smoke
 		m.set_shader_parameter("rate", time / c["sweep"])
 		var mi := node(parent, mesh, m)

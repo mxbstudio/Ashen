@@ -2,24 +2,12 @@
 ## Quelle: Quaternius „Universal Animation Library“ 1 und 2, Standard (CC0), Gliederpuppe. Nur benötigte Animationen
 ## behalten (tools/look/figur_kuerzen.py); bewegung.glb hat kein Mesh – ihre Spuren werden beim Laden aufs Skelett der
 ## Puppe umgehängt.
-## Unten läuft immer Stehen/Gehen/Laufen (nach Tempo gemischt). Skills spielen darüber als „Schuss“ (OneShot): beim
-## Laufen nur der Oberkörper, im Stand der ganze Körper. Jede Skill-Animation ist das Ausholen: sie wird so schnell
-## abgespielt, dass ihr Treffmoment genau aufs Ende der Ausholzeit fällt. Der nächste Skill blendet aus der laufenden
-## Bewegung heraus ein – so gehen die Skills fließend ineinander über.
+## Stehen/Gehen/Laufen nach Tempo gemischt; die Angriffe des Helden rechnet kampfkunst.gd darüber.
 class_name Figur
 extends RefCounted
 
 const WorldScript := preload("res://scripts/world.gd")
 
-## Skill → [Animation, Treffmoment in s] (Treffmoment = schnellste Bewegung der rechten Hand, tests/impact.gd)
-const SKILLS := {
-	"sickle": ["Polearm_Attack", 0.4], "sickle2": ["TwoHand_Attack", 0.57], "scythe": ["Staff_Spin", 0.6],
-	"rift": ["Polearm_Attack", 0.4], "bell": ["TwoHand_Attack", 0.57], "ashstorm": ["TwoHand_Attack", 0.57],
-	"purge": ["Spell_Simple_Enter", 0.33], "scream": ["Spell_Simple_Enter", 0.33],
-	"bow": ["Spell_Simple_Shoot", 0.2], "lance": ["Spell_Simple_Shoot", 0.2], "bind": ["Spell_Simple_Shoot", 0.2],
-	"ember": ["OverhandThrow", 0.38], "seeds": ["OverhandThrow", 0.38], "hook": ["Melee_Hook", 0.25],
-	"support": ["Spell_Simple_Enter", 0.33],
-}
 ## 50. Chat (Max: Arbeiter sieht man am Gebäude arbeiten): Arbeits-Animationen (UAL 1+2, arbeit.glb und bewegung.glb).
 ## 52. Chat: Nachtwache mit Fackel (Idle_Torch), Gäste sitzen am Tisch (Sitting_Idle) und essen/trinken (Consume).
 const WORK := ["TreeChopping", "Farm_Harvest", "Farm_PlantSeed", "Farm_Watering", "Chest_Open", "Fixing_Kneeling",
@@ -34,7 +22,8 @@ var skeleton: Skeleton3D
 var tree: AnimationTree
 var _act: AnimationNodeAnimation
 var grip: SkeletonModifier3D        # Held: linke Hand greift den Stab
-var _sickle_b := false             # Sichel wechselt zwischen Hieb A und B
+var art: Kampfkunst                 # Held: Angriffe aus Code
+var _pace := 0.0                   # geglättetes Tempo
 var _att := {}                     # Knochen → BoneAttachment3D
 var skin_mat: StandardMaterial3D   # Haut der Bauern (Kopf, Unterarme), blinkt bei Treffern
 var _work := ""                    # laufende Arbeits-Animation ("" = keine)
@@ -263,8 +252,9 @@ func _staff() -> void:
 	var kampf: AnimationLibrary = preload("res://assets/look/figur/kampf.res")
 	for n in kampf.get_animation_list():
 		lib.add_animation(n, kampf.get_animation(n))
-	for n in STAFF_MOVES:
-		lib.add_animation(n, _staff_move(STAFF_MOVES[n], lib.get_animation(STAFF_MOVES[n][1])))
+	art = Kampfkunst.new()
+	skeleton.add_child(art)
+	skeleton.move_child(art, 0)   # vor Kutte und Griff
 
 
 ## Drehteil um die y-Achse aus Ringen [Höhe, Halbmesser, Farbe]; gnarl = Unregelmäßigkeit (m), windet sich um den Stab.
@@ -289,40 +279,6 @@ func _turned(parent: Node3D, rings: Array, mat: Material, gnarl := 0.0) -> void:
 	mi.mesh = st.commit()
 	mi.material_override = mat
 	parent.add_child(mi)
-
-
-## Eigene Stab-Bewegung (Rundschlag; Stoß und Hieb kommen aus kampf.res): Schlüsselposen je Knochen als Drehung um die Weltachsen (Grad, YXZ),
-## bezogen auf die T-Pose und zusätzlich zur Drehung des Eltern-Knochens. Nicht genannte Knochen machen die Grund-Animation.
-## Name → [Länge s, Grund-Animation, [Zeit, {Knochen: Drehung}], ...]
-const STAFF_MOVES := {   # Rundschlag: der Stoß (kampf.res) dreht sich einmal um die eigene Achse
-	"Staff_Spin": [0.95, "Polearm_Attack", [0.0, {"root": Vector3.ZERO}], [0.3, {"root": Vector3(0, -30, 0)}],
-		[0.45, {"root": Vector3(0, 90, 0)}], [0.6, {"root": Vector3(0, 210, 0)}], [0.75, {"root": Vector3(0, 330, 0)}],
-		[0.95, {"root": Vector3(0, 360, 0)}]],
-}
-func _staff_move(move: Array, base: Animation) -> Animation:
-	var a := base.duplicate() as Animation
-	a.loop_mode = Animation.LOOP_NONE
-	a.length = move[0]
-	var bones := {}
-	for k in move.slice(2):
-		for b in k[1]:
-			bones[b] = true
-	for b in bones:
-		var path := NodePath("Armature/Skeleton3D:" + b)
-		for i in range(a.get_track_count() - 1, -1, -1):
-			if a.track_get_path(i) == path and a.track_get_type(i) == Animation.TYPE_ROTATION_3D:
-				a.remove_track(i)
-		var bi := skeleton.find_bone(b)
-		var pi := skeleton.get_bone_parent(bi)
-		var pg := skeleton.get_bone_global_rest(pi).basis if pi >= 0 else Basis()
-		var rest := skeleton.get_bone_rest(bi).basis
-		var t := a.add_track(Animation.TYPE_ROTATION_3D)
-		a.track_set_path(t, path)
-		for k in move.slice(2):
-			var e: Vector3 = k[1].get(b, Vector3.ZERO)
-			var g := Basis.from_euler(e * PI / 180.0)
-			a.rotation_track_insert_key(t, k[0], (pg.inverse() * g * pg * rest).get_rotation_quaternion())
-	return a
 
 
 ## Linke Hand an den Stab: einfache Zwei-Knochen-IK nach der Animation (Godots TwoBoneIK3D bewegte hier nichts).
@@ -446,7 +402,7 @@ func _build_tree(idle: String) -> void:
 	bt.add_node("work", work)
 	bt.add_node("busy", AnimationNodeBlend2.new())   # 0 = Stehen/Gehen, 1 = Arbeit
 	_act = AnimationNodeAnimation.new()
-	_act.animation = "Sword_Regular_A"
+	_act.animation = "Consume"
 	bt.add_node("act", _act)
 	bt.add_node("act_speed", AnimationNodeTimeScale.new())
 	var shot := AnimationNodeOneShot.new()
@@ -480,11 +436,13 @@ func _wade() -> void:
 ## Jedes Bild: speed = Tempo (m/s). Ab 4 m/s läuft die Laufanimation schneller statt die Füße rutschen zu lassen.
 func update(speed: float) -> void:
 	_wade()
+	_pace = lerpf(_pace, speed, 0.2)   # Anlaufen und Stehenbleiben gehen ineinander über
+	speed = _pace
 	tree.set("parameters/loco/blend_position", minf(speed, 4.0))
 	tree.set("parameters/loco_speed/scale", maxf(speed / 4.0, 1.0))
-	tree.set("parameters/shot/filter_enabled", speed > 0.5)   # beim Laufen schlägt nur der Oberkörper
-	if grip:   # beim Laufen schwingt die linke Hand frei, sonst liegt sie am Stab
-		grip.influence = move_toward(grip.influence, 1.0 if tree.get("parameters/shot/active") or speed < 0.5 else 0.0, 0.2)
+	if grip:   # beim Laufen schwingt die linke Hand frei, sonst liegt sie am Stab; Angriffe greifen selbst
+		grip.influence = move_toward(grip.influence, 1.0 - art.weight if speed < 0.5 else 0.0, 0.2)
+		art.run = move_toward(art.run, 1.0 if speed > 0.5 else 0.0, 0.12)
 	# am Tisch isst/trinkt nur der Oberkörper, die Beine bleiben sitzen
 	(tree.tree_root as AnimationNodeBlendTree).get_node("shot").filter_enabled = _work == "Sitting_Idle"
 	if _work == "Sitting_Idle" and speed < 0.3:
@@ -598,18 +556,6 @@ func _part(parent: Node3D, mesh: Mesh, pos: Vector3, rot: Vector3, mat: Material
 	mi.position = pos
 	mi.rotation = rot
 	parent.add_child(mi)
-
-
-## Skill ausholen: die Animation läuft so schnell, dass ihr Treffmoment nach `time` Sekunden kommt.
-func windup(id: String, time: float) -> void:
-	if id == "sickle":
-		_sickle_b = not _sickle_b
-		if _sickle_b:
-			id = "sickle2"
-	var s: Array = SKILLS.get(id, SKILLS["support"])
-	_act.animation = s[0]
-	tree.set("parameters/act_speed/scale", clampf(s[1] / maxf(time, 0.05), 0.4, 3.0))
-	tree.set("parameters/shot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
 ## Etwas an einen Knochen hängen (Klinge, Laternenglas).
