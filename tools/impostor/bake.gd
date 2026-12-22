@@ -1,9 +1,10 @@
 ## Impostor-Bäcker (22.12.): fotografiert Modelle aus dem Spielwinkel (Orthokamera wie camera_rig.gd) in VIEWS Drehungen.
 ## Ergebnis: drei Atlanten (Farbe, Normale im Kamera-Raum, Tiefe zur Drehachse), je Modell eine Zeile, je Drehung
 ## eine Spalte – gelesen von shaders/impostor.gdshader. Am Ende steht das Viereck (rect) für den Shader in der Ausgabe.
-## Quellen: "tree:<seed>" (tools/impostor/tree_hd.gd + tree.gdshader, alles gerechnet) oder ein glTF-Pfad.
+## Quellen: "tree:<Wuchsart>:<seed>" (tools/impostor/tree_hd.gd + tree.gdshader, alles gerechnet) oder ein glTF-Pfad.
 ## Danach tools/impostor/saum.py (verkleinern, Ränder auffüllen, WebP). Aufruf (braucht Bild, nicht --headless):
 ## xvfb-run godot --path . --rendering-driver opengl3 -s tools/impostor/bake.gd -- <quelle,quelle,…> <ordner> [höhe]
+## Wald: tree:0:4,tree:1:1,tree:2:2,tree:3:3,tree:4:4 <ordner> 5.6
 extends SceneTree
 
 const PITCH := -35.264
@@ -12,13 +13,10 @@ const VIEWS := 8
 const PX_PER_M := 110.0
 const OVERSAMPLE := 2      # doppelt so groß backen, saum.py verkleinert (feine Nadeln ohne Treppen)
 const DEPTH_RANGE := 5.0   # ± Meter vor/hinter der Drehachse (muss zu impostor.gdshader passen)
-const PALETTES := {
-	"asche": {"leaf_low": Color("46525a"), "leaf_high": Color("85734f"), "dry_low": Color("4e372f"), "dry_high": Color("9c4f26"),
-		"bark_dark": Color("302e33"), "bark_mid": Color("4c4845"), "bark_warm": Color("76604f")},
-	"video": {"leaf_low": Color("5c8250"), "leaf_high": Color("d4ac4a"), "dry_low": Color("a06434"), "dry_high": Color("f08a38"),
-		"bark_dark": Color("2c2226"), "bark_mid": Color("634a42"), "bark_warm": Color("94654c")},
+const PALETTE := {
+	"leaf_low": Color("46525a"), "leaf_high": Color("85734f"), "dry_low": Color("4e372f"), "dry_high": Color("9c4f26"),
+	"bark_dark": Color("302e33"), "bark_mid": Color("4c4845"), "bark_warm": Color("76604f"),
 }
-var PALETTE: Dictionary = PALETTES[OS.get_environment("PAL") if OS.get_environment("PAL") else "asche"]
 
 
 func _initialize() -> void:
@@ -105,7 +103,7 @@ func _bake(sources: PackedStringArray, out_dir: String, height: float) -> void:
 func _load(src: String) -> Node3D:
 	if src.begins_with("tree:"):
 		var mi := MeshInstance3D.new()
-		mi.mesh = preload("res://tools/impostor/tree_hd.gd").build(int(src.substr(5)))
+		mi.mesh = preload("res://tools/impostor/tree_hd.gd").build(int(src.get_slice(":", 1)), int(src.get_slice(":", 2)))
 		mi.set_meta("tri", true)
 		return mi
 	var doc := GLTFDocument.new()

@@ -1,6 +1,6 @@
 ## Kiefern als Vorlage für den Wald-Impostor (tools/impostor/bake.gd, nur beim Backen benutzt). Alles aus Code (Max,
 ## 22.12., Vorbild: Kiefern-Reel von Gab3D): Stamm mit Rindenplatten, geschwungene Äste, Nadelbüschel aus einzelnen
-## Halmen. Vier Wuchsarten (seed % 4). Farben und Rinde malt tree.gdshader anhand dieser Eckpunkt-Werte:
+## Halmen. Vier Wuchsarten und ein Stumpf (KINDS). Farben und Rinde malt tree.gdshader anhand dieser Eckpunkt-Werte:
 ##   Holz:   COLOR = (0, Höhe, helles Bruchholz, 0), UV = (Winkel 0…1, Meter entlang), UV2.x = Rindenplatten rundum
 ##   Nadeln: COLOR = (Spitze 0…1, Höhe, 0, 1),       UV = (Zufall je Büschel, außen 0…1), UV2.x = verdorrt 0…1
 
@@ -11,17 +11,18 @@ const KINDS := [
 	{"len": 5.6, "r": 0.2, "lean": 0.05, "limbs": 20, "green": 0.45, "dry": 1.0, "snap": false},
 	{"len": 3.3, "r": 0.23, "lean": 0.38, "limbs": 17, "green": 0.0, "dry": 1.0, "snap": true},
 	{"len": 5.0, "r": 0.18, "lean": 0.16, "limbs": 16, "green": 0.75, "dry": 0.3, "snap": false},
+	{"len": 0.5, "r": 0.21, "lean": 0.05, "limbs": 0, "green": 0.0, "dry": 0.0, "snap": true},   # Stumpf
 ]
 
 static var _st: SurfaceTool
 static var _rng := RandomNumberGenerator.new()
 
 
-static func build(seed_v: int) -> ArrayMesh:
+static func build(kind: int, seed_v: int) -> ArrayMesh:
 	_rng.seed = seed_v
 	_st = SurfaceTool.new()
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var k: Dictionary = KINDS[seed_v % 4]
+	var k: Dictionary = KINDS[kind]
 	var az := _rng.randf() * TAU
 	var dir := (Vector3.UP + Vector3(cos(az), 0, sin(az)) * float(k["lean"])).normalized()
 	var pts := [Vector3(0, -0.1, 0)]
@@ -36,7 +37,7 @@ static func build(seed_v: int) -> ArrayMesh:
 		rads.append(float(k["r"]) * (lerpf(1.0, end, pow(t, 0.9)) + 0.6 * exp(-t * float(k["len"]) * 3.2)))
 	_tube(pts, rads, 28, true)
 	if k["snap"]:
-		_splinters(pts[-1], dir, rads[-1], 15, 0.42)
+		_splinters(pts[-1], dir, rads[-1], 15, minf(0.42, float(k["len"]) * 0.5))
 	for i in 6:   # Wurzelanlauf
 		var a := TAU * (i + _rng.randf_range(-0.3, 0.3)) / 6.0
 		var o := Vector3(cos(a), 0, sin(a))
@@ -48,7 +49,7 @@ static func build(seed_v: int) -> ArrayMesh:
 			rp.append(o * (0.08 + reach * t) + Vector3.UP * (0.34 * (1.0 - t) * (1.0 - t) - 0.09 * t))
 			rr.append(lerpf(0.12, 0.03, t))
 		_tube(rp, rr, 10)
-	for i in 6:   # abgebrochene Aststummel am kahlen Stamm
+	for i in 6 if k["limbs"] else 0:   # abgebrochene Aststummel am kahlen Stamm
 		var idx := int(segs * _rng.randf_range(0.1, 0.42))
 		var a := TAU * i * 0.382 + _rng.randf_range(-0.4, 0.4)
 		var d := (Vector3(cos(a), _rng.randf_range(0.2, 0.9), sin(a))).normalized()

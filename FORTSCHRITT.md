@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Asche-Kiefern (22.12., Max: „Erstelle solche Bäume, nutze nur Code“, Vorbild Kiefern-Reel von Gab3D; gewählt: Asche-Farben):**
+Der Wald besteht aus Kiefern statt toter Stämme: dicht, halb tot (rostrote Krone), abgebrochen, schief; dazu passende
+Stümpfe. Form (`tools/impostor/tree_hd.gd`), Rindenplatten und Nadeln (`tree.gdshader`, Farben `bake.gd` PALETTE) sind rein
+gerechnet, die Poly-Haven-Rinde ist raus, `tree_mesh.gd` auch (Stumpf = fünfte Atlas-Zeile). `impostor.gdshader`: Wind
+(`wind`), Kronen vor dem Helden werden gerastert durchsichtig (`hero`), Licht trifft die echte Tiefe. Bäume etwa ein Viertel
+höher. Bildzeit im Container wie vorher, Download +1,5 MB. Bilder: Projektordner look/kiefern/. Offen: Bildrate am Handy.
+
 **Asche-Skills (22.12., Max: Effekte aus dem Reel „Aurea Fyllo“ als dunkle Asche; „Einbauen, Lanze fahl“; dann „mach die
 anderen skills, pass es dem Hexagonfeld an, das kannst du smoother“):** Nur Bild, Schaden unverändert. Wabenfeld und Effekt
 teilen eine Uhr (`HexField.clock` in `scripts/hex_field.gd`): Beim Ausholen kriecht Glimmen vom Helden nach außen, beim Schlag
@@ -48,13 +55,11 @@ Bilder: Projektordner look/licht_lesbar/.
 (`darkness.gdshader` `engrave`, `Config.look_engrave`, Regler im Werte-Menü) war noch an und lag als schräges
 Streifenmuster über dem Boden. Komplett gestrichen, samt Shader-Wert `fade` (nur für die Striche).
 
-**Wald als Impostor (22.12., Max: „wir versuchen es mal“, Idee aus Video „Octahedral Impostor“):** Bäume sind keine
-Modelle mehr, sondern je ein Viereck zur festen Kamera (`shaders/impostor.gdshader`). Bilder aus
-`assets/look/wald/baum_{farbe,normale,tiefe}.webp`: 4 Wuchsarten (knorrig, gegabelt, schief, abgebrochen) × 8 Drehungen,
-gebacken mit `tools/impostor/bake.gd` aus detailreichen Bäumen (`tools/impostor/tree_hd.gd`, Rinde Poly Haven
-dead_tree_trunk_02, CC0), danach `saum.py`. Normalenbild = Laterne beleuchtet mit Relief, Tiefenbild = Figuren stehen
-richtig hinter Stamm/Ästen. `forest.IMPOSTOR_RECT` kommt aus der Ausgabe des Bäckers. Stümpfe bleiben 3D (`TreeMesh.stump`),
-Wegmarken-Bäume auch. Probe + Bilder: Projektordner look/impostor/. Später möglich: Felsen, Ruinen, Midjourney-Farbschicht.
+**Wald als Impostor (22.12., Max: „wir versuchen es mal“, Idee aus Video „Octahedral Impostor“):** Bäume sind je ein Viereck
+zur festen Kamera (`shaders/impostor.gdshader`), Bilder aus `assets/look/wald/baum_{farbe,normale,tiefe}.webp` (je Wuchsart
+8 Drehungen), gebacken mit `tools/impostor/bake.gd`, danach `saum.py`. Normalenbild = Laterne beleuchtet mit Relief,
+Tiefenbild = Figuren stehen richtig hinter Stamm/Ästen. `forest.IMPOSTOR_RECT` kommt aus der Ausgabe des Bäckers.
+Wegmarken-Bäume bleiben 3D. Später möglich: Felsen, Ruinen.
 
 **Karte lesbar (21.12., Max: „einzigartig, düster, hochprofessionell“, Glutader gestrichen):** Entwurf
 https://claude.ai/artifact/VFiA5jmqpW3nB8JJRwTFGG. `scripts/look/wegmarken.gd`: Torschlucht vor dem Tor (zwei Basaltgrate,
