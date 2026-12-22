@@ -723,13 +723,12 @@ func _fig_step(spd: float) -> void:
 			model.get_node(n).visible = false
 		fig = Figur.make(model)
 		for mi: MeshInstance3D in fig.root.find_children("*", "MeshInstance3D", true, false):
-			mi.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
+			if not mi.material_override is ShaderMaterial:   # sein Körper hat eigenes Randlicht (waechter.gdshader)
+				mi.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
 		var glow: MeshInstance3D = lantern.get("_glow")
 		if glow:
 			glow.get_parent().remove_child(glow)
-			glow.position = Vector3(0.0, -0.25, 0.0)
-			glow.scale = Vector3.ONE * 0.8
-			fig.attach("hand_l", glow)
+			fig.hang_lantern(glow)
 	fig.update(spd)
 
 

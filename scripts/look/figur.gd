@@ -74,18 +74,132 @@ static func make(parent: Node3D, outfit := "ranger") -> Figur:
 	return f
 
 
-## Held „Wächter“ (Max' Figur aus dem Hauptmenü): sein Bild-zu-3D-Modell (18.12.), mit tools/figur/waechter_bauen.gd
-## an das Skelett der Puppe gebunden; darauf Max' Vorder- und Rückansicht projiziert (assets/look/figur/moench_*.jpg).
+## Held „Wächter“ (Max' Figur aus dem Hauptmenü): sein Bild-zu-3D-Modell, 22.12. neu aufbereitet (Teile getrennt,
+## Texturen aus allen Ansichten gebacken): tools/figur/waechter_backen.py, dann waechter_bauen.gd.
 func _look() -> void:
 	var p := _puppet()
+	var skin: Skin = preload("res://assets/look/figur/waechter_skin.res")
+	_cloth(skin)
 	p.mesh = preload("res://assets/look/figur/waechter.res")
-	p.skin = preload("res://assets/look/figur/waechter_skin.res")
+	p.skin = skin
 	var m := ShaderMaterial.new()   # ohne Umrisslinie (Max: kein dicker schwarzer Rahmen)
-	m.shader = preload("res://shaders/moench.gdshader")
-	m.set_shader_parameter("front", preload("res://assets/look/figur/moench_vorne.jpg"))
-	m.set_shader_parameter("back", preload("res://assets/look/figur/moench_hinten.jpg"))
+	m.shader = preload("res://shaders/waechter.gdshader")
+	Lights.rims.append(m)
+	m.set_shader_parameter("farbe", preload("res://assets/look/figur/waechter_farbe.png"))
+	m.set_shader_parameter("relief", preload("res://assets/look/figur/waechter_normal.png"))
+	m.set_shader_parameter("orm", preload("res://assets/look/figur/waechter_orm.png"))
 	p.material_override = m
+	p.lod_bias = 6.0   # volle Form: ausgedünnt verschmieren die Falten, und es gibt nur einen Helden
 	_staff()
+
+
+## Laterne am Gürtel (vorn links), schwingt mit der Kutte. glow = leuchtendes Glas (lantern.gd steuert Größe/Flackern).
+func hang_lantern(glow: Node3D) -> void:
+	var iron := StandardMaterial3D.new()
+	iron.vertex_color_use_as_albedo = true
+	iron.metallic = 0.5
+	iron.roughness = 0.5
+	var bar := iron.duplicate() as StandardMaterial3D   # Zylinder haben keine Punktfarben
+	bar.vertex_color_use_as_albedo = false
+	bar.albedo_color = Color(0.17, 0.16, 0.15)
+	const C := Color(0.17, 0.16, 0.15)
+	var out := Vector3.BACK.rotated(Vector3.UP, PI / 4.0)
+	var upright := skeleton.get_bone_global_rest(skeleton.find_bone("kutte1_0")).basis.inverse()
+	var l := Node3D.new()
+	l.transform = Transform3D(upright, upright * (out * 0.13 + Vector3.DOWN * 0.2))
+	_turned(l, [[-0.085, 0.002, C], [-0.085, 0.058, C], [-0.065, 0.058, C * 1.4], [-0.06, 0.045, C]], iron)
+	_turned(l, [[0.055, 0.045, C], [0.06, 0.064, C * 1.4], [0.075, 0.055, C], [0.1, 0.022, C], [0.12, 0.018, C * 1.4], [0.125, 0.002, C]], iron)
+	for i in 5:
+		var a := TAU * i / 5.0
+		_part(l, _cyl(0.005, 0.005, 0.125), Vector3(cos(a) * 0.05, -0.002, sin(a) * 0.05), Vector3.ZERO, bar)
+	_part(l, _cyl(0.005, 0.005, 0.1), Vector3(0, 0.17, 0), Vector3.ZERO, bar)
+	var glass := Node3D.new()
+	glass.scale = Vector3(0.28, 0.4, 0.28)
+	glow.position = Vector3.ZERO
+	glass.add_child(glow)
+	l.add_child(glass)
+	attach("kutte1_0", l)
+
+
+## Stoff-Ketten (Knochen aus waechter_skin.res, dort steht auch ihre Bindehaltung):
+## Kette → [Eltern-Knochen, Glieder, Steifheit (1/s), Länge des letzten Glieds]
+const CLOTH := {
+	"kutte0": ["pelvis", 3, 5.0, 0.26], "kutte1": ["pelvis", 3, 5.0, 0.26], "kutte2": ["pelvis", 3, 5.0, 0.26],
+	"kutte3": ["pelvis", 3, 5.0, 0.26], "kutte4": ["pelvis", 3, 5.0, 0.26], "kutte5": ["pelvis", 3, 5.0, 0.26],
+	"kutte6": ["pelvis", 3, 5.0, 0.26], "kutte7": ["pelvis", 3, 5.0, 0.26],
+	"aermel_l": ["lowerarm_l", 2, 1.5, 0.16], "aermel_r": ["upperarm_r", 2, 1.5, 0.19],
+}
+func _cloth(skin: Skin) -> void:
+	var bind := {}
+	for i in skin.get_bind_count():
+		bind[str(skin.get_bind_name(i))] = skin.get_bind_pose(i)
+	var cloth := Cloth.new()
+	for chain: String in CLOTH:
+		var c: Array = CLOTH[chain]
+		var above: String = c[0]
+		for k in c[1]:
+			var b := "%s_%d" % [chain, k]
+			var bone := skeleton.add_bone(b)
+			skeleton.set_bone_parent(bone, skeleton.find_bone(above))
+			skeleton.set_bone_rest(bone, bind[above] * bind[b].affine_inverse())
+			skeleton.reset_bone_pose(bone)
+			var next := "%s_%d" % [chain, k + 1]
+			var length: float = (bind[b] * bind[next].affine_inverse()).origin.length() if bind.has(next) else c[3]
+			var out := Vector3.ZERO   # Kutte: wohin die Beine sie drücken dürfen
+			if chain.begins_with("kutte"):
+				out = Vector3.BACK.rotated(Vector3.UP, int(chain.right(1)) * PI / 4.0)
+			cloth.links.append([bone, skeleton.find_bone(above), length, c[2], out])
+			above = b
+	skeleton.add_child(cloth)
+
+
+## 22.12.: Kutte und Ärmel hängen, schwingen nach und wehen beim Laufen. Jedes Glied ist ein Pendel im Weltraum
+## (Verlet) an seinem Eltern-Knochen; die Beine schieben die Kutte vor sich her (Hülle um Knie und Füße).
+class Cloth extends SkeletonModifier3D:
+	const GRAVITY := 9.0
+	const DRAG := 5.0          # Luftwiderstand (1/s)
+	const LEG := 0.115         # Abstand Stoff–Beinachse (m)
+	var links := []            # [Knochen, Eltern, Länge, Steifheit, Druckrichtung]
+	var _tip := []             # Ende je Glied: [jetzt, vorher] (Welt)
+
+	func _process_modification_with_delta(delta: float) -> void:
+		var sk := get_skeleton()
+		var world := sk.global_transform
+		var dt := clampf(delta, 0.001, 0.033)
+		var pelvis := sk.get_bone_global_pose(sk.find_bone("pelvis"))
+		var turn := pelvis.basis * sk.get_bone_global_rest(sk.find_bone("pelvis")).basis.inverse()
+		var legs := PackedVector3Array()
+		for sd in ["l", "r"]:
+			var a := sk.get_bone_global_pose(sk.find_bone("thigh_" + sd)).origin
+			var b := sk.get_bone_global_pose(sk.find_bone("calf_" + sd)).origin
+			var c := sk.get_bone_global_pose(sk.find_bone("foot_" + sd)).origin
+			legs.append_array([(a + b) / 2.0, b, (b + c) / 2.0, c])
+		var fresh := _tip.is_empty()
+		for i in links.size():
+			var l: Array = links[i]
+			var pose: Transform3D = sk.get_bone_global_pose(l[1]) * sk.get_bone_rest(l[0])
+			var from := pose.origin
+			var rest: Vector3 = from + pose.basis.y.normalized() * l[2]
+			if fresh:
+				_tip.append([world * rest, world * rest])
+			var now: Vector3 = _tip[i][0]
+			if now.distance_to(world * from) > 1.5:   # versetzt (Start, Versetzen): nicht hinterherfliegen
+				now = world * rest
+				_tip[i][1] = now
+			var p: Vector3 = now + (now - _tip[i][1]) * exp(-DRAG * dt) + Vector3.DOWN * GRAVITY * dt * dt
+			p = world.affine_inverse() * p.lerp(world * rest, 1.0 - exp(-l[3] * dt))
+			if l[4] != Vector3.ZERO:
+				var out: Vector3 = turn * l[4]
+				out = Vector3(out.x, 0.0, out.z).normalized()
+				var need := -1.0
+				for leg in legs:
+					if leg.y > p.y - 0.12:
+						need = maxf(need, out.dot(leg) + LEG)
+				p += out * maxf(need - out.dot(p), 0.0)
+			p = from + (p - from).normalized() * l[2]
+			_tip[i] = [world * p, now]
+			var q := Quaternion(pose.basis.y.normalized(), (p - from).normalized())
+			sk.set_bone_global_pose(l[0], Transform3D(Basis(q) * pose.basis, from))
 
 
 ## Kampfstab (Max: Speer im Bild ist ein Stab): liegt in der rechten Hand, die linke greift per IK mit zu.
@@ -95,27 +209,33 @@ const STAFF_GRIP := 0.29       # dort greift die linke Hand (vorn; wie in Kevin 
 const STAFF_XF := Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 0.09, 0.0))
 func _staff() -> void:
 	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.2, 0.14, 0.09)
-	wood.roughness = 0.85
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.16, 0.15, 0.14)
-	iron.metallic = 0.7
-	iron.roughness = 0.5
+	wood.vertex_color_use_as_albedo = true
+	wood.roughness = 0.8
+	var iron := wood.duplicate() as StandardMaterial3D
+	iron.metallic = 0.55
+	iron.roughness = 0.42
 	var staff := Node3D.new()
 	staff.transform = STAFF_XF
-	for part in [[0.022, STAFF[0], STAFF[1], wood], [0.03, STAFF[0], STAFF[0] + 0.12, iron],
-			[0.03, STAFF[1] - 0.16, STAFF[1], iron]]:
-		var mi := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = part[0]
-		cm.bottom_radius = part[0]
-		cm.height = part[2] - part[1]
-		cm.radial_segments = 8
-		cm.rings = 1
-		mi.mesh = cm
-		mi.material_override = part[3]
-		mi.position.y = (part[1] + part[2]) / 2.0
-		staff.add_child(mi)
+	var lo: float = STAFF[0]
+	var hi: float = STAFF[1]
+	# Profile: [Höhe, Halbmesser, Farbe]; Holz wächst knorrig, Eisen bleibt rund
+	const BARK := Color(0.1, 0.075, 0.055)
+	const HIDE := Color(0.13, 0.085, 0.055)
+	const IRON := Color(0.2, 0.195, 0.19)
+	var shaft := []
+	for i in 61:
+		var y := lerpf(lo + 0.05, hi - 0.05, i / 60.0)
+		var grip_at := absf(y) < 0.09 or absf(y - STAFF_GRIP) < 0.09   # Lederwicklung an den Griffstellen
+		shaft.append([y, 0.025 + (0.0025 if i % 2 else 0.0) if grip_at else 0.021 + 0.004 * maxf(sin(y * 17.0), 0.0) ** 4,
+				HIDE * (1.0 if i % 2 else 0.6) if grip_at else BARK * randf_range(0.8, 1.25)])
+	_turned(staff, shaft, wood, 0.0035)
+	_turned(staff, [[lo - 0.03, 0.002, IRON * 1.3], [lo + 0.02, 0.017, IRON], [lo + 0.03, 0.029, IRON * 1.4],
+			[lo + 0.045, 0.029, IRON], [lo + 0.05, 0.025, IRON * 0.6], [lo + 0.15, 0.026, IRON], [lo + 0.155, 0.031, IRON * 1.4],
+			[lo + 0.175, 0.031, IRON], [lo + 0.18, 0.02, IRON * 0.5]], iron)
+	_turned(staff, [[hi - 0.3, 0.02, IRON * 0.5], [hi - 0.295, 0.03, IRON], [hi - 0.275, 0.03, IRON * 1.4], [hi - 0.27, 0.02, IRON * 0.5]], iron)
+	_turned(staff, [[hi - 0.2, 0.02, IRON * 0.5], [hi - 0.195, 0.032, IRON * 1.4], [hi - 0.175, 0.032, IRON], [hi - 0.17, 0.026, IRON * 0.6],
+			[hi - 0.06, 0.028, IRON], [hi - 0.05, 0.042, IRON * 1.2], [hi - 0.03, 0.046, IRON * 1.5], [hi - 0.01, 0.036, IRON],
+			[hi, 0.018, IRON * 0.6], [hi + 0.015, 0.02, IRON], [hi + 0.09, 0.002, IRON * 1.6]], iron)
 	attach("hand_r", staff)
 	grip = Grip.new()
 	skeleton.add_child(grip)
@@ -125,6 +245,30 @@ func _staff() -> void:
 		lib.add_animation(n, kampf.get_animation(n))
 	for n in STAFF_MOVES:
 		lib.add_animation(n, _staff_move(STAFF_MOVES[n], lib.get_animation(STAFF_MOVES[n][1])))
+
+
+## Drehteil um die y-Achse aus Ringen [Höhe, Halbmesser, Farbe]; gnarl = Unregelmäßigkeit (m), windet sich um den Stab.
+func _turned(parent: Node3D, rings: Array, mat: Material, gnarl := 0.0) -> void:
+	const N := 10
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in rings:
+		for j in N + 1:
+			var a := TAU * j / N
+			var ridge := sin(a * 3.0 + r[0] * 22.0)   # gedrehte Rippen, die Furchen dunkler
+			st.set_color((r[2] as Color) * (1.0 + 0.45 * ridge if gnarl > 0.0 else 1.0))
+			st.add_vertex(Vector3(cos(a), 0, sin(a)) * (r[1] + gnarl * ridge) + Vector3(sin(r[0] * 5.0), 0, cos(r[0] * 7.0)) * gnarl
+					+ Vector3(0, r[0], 0))
+	for i in rings.size() - 1:
+		for j in N:
+			var k := i * (N + 1) + j
+			for v in [k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1]:
+				st.add_index(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	parent.add_child(mi)
 
 
 ## Eigene Stab-Bewegung (Rundschlag; Stoß und Hieb kommen aus kampf.res): Schlüsselposen je Knochen als Drehung um die Weltachsen (Grad, YXZ),

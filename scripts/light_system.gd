@@ -13,7 +13,15 @@ func rim_material() -> ShaderMaterial:
 	if _rim == null:
 		_rim = ShaderMaterial.new()
 		_rim.shader = preload("res://shaders/rim.gdshader")
+		rims.append(_rim)
 	return _rim
+
+
+## Alle Materialien mit Randlicht (rim.gdshader, Held: waechter.gdshader)
+var rims: Array[ShaderMaterial] = []
+func set_rim(strength: float) -> void:
+	for m in rims:
+		m.set_shader_parameter("strength", strength)
 
 # Schatten „Weg 2“ (16. Chat): Schattenwerfer als Kreise am Boden (x, z, Halbmesser).
 # Felsen und Gebäude melden sich an (Raster, stehen still, Methode shadow_radius()), die Bäume fragt der Wald selbst ab

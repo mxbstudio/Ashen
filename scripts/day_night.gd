@@ -70,7 +70,7 @@ func _apply(n: float) -> void:
 	var dusk := 1.0 - absf(n - 0.5) * 2.0   # 0 am Tag und in der Nacht, 1 mitten in der Dämmerung
 	# 39. Chat (Max: „lesbarer“): mehr Grundlicht, nachts kühl-blau statt fast schwarz; Randlicht an den Figuren
 	var r: bool = Config.readable
-	Lights.rim_material().set_shader_parameter("strength", Config.readable_rim * (1.0 + 0.4 * n) if r else 0.0)
+	Lights.set_rim(Config.readable_rim * (1.0 + 0.4 * n) if r else 0.0)
 	if environment:
 		var amb := DAY_AMBIENT.lerp(NIGHT_AMBIENT, n)
 		environment.ambient_light_color = amb.lerp(amb * DUSK_TINT * 1.4, dusk * 0.5)

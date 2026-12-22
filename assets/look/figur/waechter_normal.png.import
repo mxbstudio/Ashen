@@ -2,28 +2,28 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bvfrrscaj4sim"
-path="res://.godot/imported/moench_hinten.jpg-dfa64b8beba5d4ae4c3810e8005168c3.ctex"
+uid="uid://d3fwkhrr8tkwa"
+path="res://.godot/imported/waechter_normal.png-9743903ced720511ab8969ea86765bcc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/look/figur/moench_hinten.jpg"
-dest_files=["res://.godot/imported/moench_hinten.jpg-dfa64b8beba5d4ae4c3810e8005168c3.ctex"]
+source_file="res://assets/look/figur/waechter_normal.png"
+dest_files=["res://.godot/imported/waechter_normal.png-9743903ced720511ab8969ea86765bcc.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.8
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

@@ -7,6 +7,8 @@ uniform vec3 color : source_color = vec3(0.75, 0.85, 1.0);
 uniform float strength = 0.0;
 
 void fragment() {
-	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.5);   // 22.12.: schmaler und heller (2,5 → 3,5)
+	float d = dot(NORMAL, VIEW);
+	float f = pow(1.0 - clamp(d, 0.0, 1.0), 3.5);   // 22.12.: schmaler und heller (2,5 → 3,5)
+	f *= smoothstep(-0.15, 0.1, d);                 // abgewandte Normalen an dünnem Stoff leuchteten sonst flächig weiß
 	ALBEDO = color * f * strength;
 }
