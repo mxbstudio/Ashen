@@ -437,6 +437,8 @@ var breaker_speed := 1.3
 var gate_dps_breaker := 15.0
 var breaker_weight := 3
 var xp_breaker := 6
+var breaker_damage := 11.0         # Rammstoß gegen den Helden (vorher lost_damage 18, ohne jede Vorwarnung)
+var breaker_windup := 1.3          # s Vorwarnung (Warnstreifen am Boden)
 # Schildträger: Schild nach vorn, Pfeile von vorn machen kaum Schaden
 var shield_night := 12
 var hp_shield := 70.0

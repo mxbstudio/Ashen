@@ -218,7 +218,7 @@ def painter(skin=ASH, dark=CHAR, char=.0, blood=None, wounds=None, cloth=CLOTH, 
             c = mix(c, A(.03, .025, .022), smooth(0, -.35, mid) * .9)
             col[i], rough[i], met[i] = c[i], (.62 - .28 * wear + .25 * rust)[i], (.75 - .6 * rust)[i]
         for m, base in (("leder", LEATHER), ("stoff", cloth), ("umhang", cape), ("binde", A(.40, .35, .28)), ("haar", A(.055, .048, .045)),
-                        ("holz", A(.20, .145, .10)), ("seil", A(.33, .26, .18))):
+                        ("holz", A(.125, .092, .068)), ("seil", A(.185, .145, .10))):
             i = mat == m
             if i.any():
                 weave = noise(P * A(1, .15, 1), 230) - .5 if m in ("stoff", "umhang", "holz", "haar") else n3
@@ -515,8 +515,64 @@ def slinger():
         blood=lambda p: np.maximum.reduce([ball(p, h + A(0, -.05, .17), .09), ball(p, (0, .3, .2), .20), smooth(.85, 1.0, p[:, 0])])), 8500, cloth_weights(1.05)
 
 
+HANG = [A(-.455, 1.76, .47), A(-.46, 1.62, -.47)]      # hier hängt die Ramme am Gerüst (vorn, hinten): auch in breaker.gd
+
+
+def rig(B):
+    """Traggerüst des Brechers, zusammengeschustert: Joch quer über den Buckel, rechts ein Ausleger für die Ramme, hinten gekreuzte
+    Pfähle, links ein Gegengewicht aus Stein, Eisen und Schädeln. Alles mit Seil verzurrt."""
+    o = Body(B, (-.98, .70, -.86), (1.0, 2.12, .86), .0055)
+    bark = lambda p: .012 * (noise(p * 1., 34) - .5) + .006 * fbm(p, 22, 2)
+    S = "spine_03"
+    def beam(pts, r0, r1=None, mat="holz"):
+        o.add(mat, tube(pts, [r0, (r0 + (r1 or r0)) / 2 * 1.05, r1 or r0], 12), S, bump=bark)
+    def lash(c, d, r, n=4):                                                                                                # Seilwicklung um einen Balken
+        c, d = A(*c), unit(A(*d))
+        u = unit(np.cross(d, A(.2, .9, .3))); w = np.cross(d, u)
+        for i in range(n):
+            q = c + d * (i - (n - 1) / 2) * .016
+            o.add("seil", tube([q + (u * np.cos(t) + w * np.sin(t)) * r + d * .008 * np.sin(t) for t in np.linspace(0, 2 * np.pi, 9)], [.009] * 3, 16), S)
+        for sd in (-1, 1):
+            o.add("seil", tube([c + u * r, c + u * (r + .03) + w * .02 * sd, c + u * (r + .02) + w * .05 * sd - A(0, .09, 0)], [.009, .008, .003], 7), S)
+    def skull_at(q, s=1.0):
+        o.add("knochen", ell(q + A(0, .01, -.005) * s, A(.055, .058, .066) * s), S, k=.01)
+        o.add("knochen", ell(q + A(0, -.042, .032) * s, A(.034, .036, .032) * s), S, k=.012)
+        for sd in (1, -1):
+            o.carve("knochen", ell(q + A(sd * .021, -.006, .058) * s, A(.0155, .0145, .024) * s), k=.004)
+        o.carve("knochen", ell(q + A(0, -.03, .068) * s, A(.007, .011, .016) * s), k=.003)
+    beam([(-.80, 1.63, -.12), (-.1, 1.71, -.17), (.84, 1.70, -.07)], .052, .042)                                            # Joch
+    beam([(-.66, 1.70, -.03), (.0, 1.66, -.09), (.52, 1.78, -.13)], .030, .022)
+    beam([(-.44, 1.55, -.78), (-.47, 1.70, -.05), (-.45, 1.86, .76)], .046, .038)                                           # Ausleger
+    beam([(-.52, 1.68, -.55), (-.42, 1.76, .10), (-.49, 1.83, .55)], .028, .020)
+    beam([(.17, .98, -.25), (-.06, 1.46, -.33), (-.33, 2.04, -.30)], .036, .014)                                            # gekreuzte Pfähle im Rücken
+    beam([(-.19, .98, -.25), (.08, 1.46, -.36), (.27, 2.08, -.38)], .034, .010)
+    beam([(-.17, 1.06, -.27), (-.34, 1.36, -.46), (-.46, 1.64, -.62)], .026, .024)                                          # Streben
+    beam([(-.12, 1.70, -.10), (-.32, 1.80, .24), (-.45, 1.84, .60)], .026, .022)
+    beam([(.30, 1.66, -.12), (.50, 1.52, -.10), (.70, 1.66, -.08)], .020, .020)
+    o.add("eisen", tube([(-.47, 1.98, .02), (-.50, 1.76, .10), (-.40, 1.52, .03)], [.012, .016, .001], 9), S)                 # krumme Eisen, durchgeschlagen
+    for q in ((.12, 1.71, -.16), (-.28, 1.69, -.15), (-.45, 1.82, .42), (-.46, 1.60, -.40)):
+        o.add("eisen", tube([A(*q) + A(-.02, -.09, .03), A(*q), A(*q) + A(.03, .13, -.02)], [.001, .013, .017], 7), S)
+    for c, d, r in (((-.46, 1.665, -.13), (0, .2, 1), .064), ((-.46, 1.665, -.13), (1, .1, 0), .062), ((-.12, 1.69, -.17), (1, .1, 0), .064), ((.14, 1.71, -.18), (1, 0, 0), .062),
+                    ((-.05, 1.47, -.335), (-.3, 1, 0), .052), (HANG[0], (0, .2, 1), .056), (HANG[1], (0, .2, 1), .058), ((.70, 1.70, -.08), (1, 0, 0), .054), ((-.45, 1.62, -.60), (0, .2, 1), .056)):
+        lash(c, d, r)
+    for c in HANG:                                                                                                         # Eisenbügel, an denen die Ketten hängen
+        o.add("eisen", tube([c + A(np.sin(t) * .062, np.cos(t) * .062 - .008, 0) for t in np.linspace(0, 2 * np.pi, 11)], [.0135] * 3, 18), S)
+    chain(o, [A(.72, 1.66, -.08), A(.73, 1.45, -.08), A(.71, 1.24, -.08)], S, 11, r=.021)                                    # Gegengewicht
+    o.add("stein", box((.71, 1.07, -.08), (.115, .135, .105), rot(6, 20, 8), .02), S, bump=lambda p: fbm(p, 14, 3) * .014 - .02 * smooth(.10, .02, cells(p.reshape(-1, 3), 9).reshape(p.shape[:-1])))
+    for a in ((1, 0), (0, 1)):
+        o.add("eisen", tube([A(.71, 1.07, -.08) + (A(np.cos(t), 0, 0) * a[0] + A(0, 0, np.cos(t)) * a[1]) * .150 + A(0, np.sin(t) * .165, 0) for t in np.linspace(0, 2 * np.pi, 13)], [.013] * 3, 22), S)
+    o.add("eisen", ell((.84, 1.0, .03), (.062, .062, .062)), S); chain(o, [A(.80, 1.70, -.07), A(.86, 1.40, .02), A(.84, 1.06, .03)], S, 15, r=.015)
+    skull_at(A(.62, .93, .07)); o.add("seil", tube([(.66, 1.70, -.06), (.66, 1.3, .08), (.62, .99, .06)], [.008] * 3, 10), S)
+    skull_at(A(-.45, 1.55, .72), .95); o.add("seil", tube([(-.45, 1.85, .72), (-.45, 1.61, .71)], [.008] * 2, 5), S)          # Schädel am Ausleger, auf den Pfählen
+    skull_at(A(-.31, 1.97, -.295), 1.05); skull_at(A(.245, 1.99, -.375), 1.0)
+    for x, l, w in ((.36, .38, .06), (-.62, .30, .05), (.02, .26, .06)):                                                     # Lumpen
+        o.add("stoff", cape(1.70, 1.70 - l, w, w * .8, [(0, -.17), (3, -.13)], .02, 3, .014, .16, .007, x * 9, x, -1), S)
+    return o.mesh()
+
+
 def breaker():
-    """Brecher: aufgedunsener Koloss, zugenähter Bauch platzt auf, Eisenmaske ohne Augen, Pfähle mit Schädeln im Rücken, Blutschürze."""
+    """Brecher: aufgedunsener Koloss, zugenähter Bauch platzt auf, Eisenmaske ohne Augen, Blutschürze. Auf Buckel und Gurten
+    ein Gerüst (rig), an dem die Ramme hängt."""
     st = {"clavicle_l": 1.0, "upperarm_l": 1.42, "upperarm_r": 1.42, "thigh_l": 1.25, "thigh_r": 1.25, "neck_01": .92, "Head": .7}
     B = Bones(SRC, st)
     o = Body(B, (-1.16, -.02, -.42), (1.16, 1.92, .52), .0055)
@@ -544,18 +600,10 @@ def breaker():
     for t in np.linspace(-1.2, 1.2, 7):
         o.add("eisen", ell(h + A(np.sin(t) * .095, .055 * np.cos(t * 1.2) + .055, np.cos(t) * .088), (.011, .011, .011)), "Head")
     o.add("eisen", tube([h + A(0, .125, .01), h + A(0, .15, -.03), h + A(0, .19, -.03)], [.03, .018, .001], 6), "Head", k=.01)
-    r = np.random.default_rng(2)                                                                                           # Pfähle, Speere und Klingen im Buckel
-    for i, (x, z, l) in enumerate(((.17, -.10, .30), (-.15, -.08, .36), (.04, -.15, .26), (-.05, -.17, .20), (.25, -.05, .20), (-.26, -.06, .22))):
-        a = J["spine_03"] + A(x, .10, z)
-        t = a + A(x * .7, l, -.18 + r.uniform(-.05, .03))
-        o.add("holz" if i < 4 else "eisen", tube([a - (t - a) * .15, (a + t) / 2, t], [.021, .018, .001], 7), "spine_03")
-        if i < 2:
-            q = a + (t - a) * .66                                                                                          # aufgespießter Schädel
-            o.add("knochen", ell(q + A(0, .01, -.005), (.055, .058, .066)), "spine_03", k=.01)
-            o.add("knochen", ell(q + A(0, -.042, .032), (.036, .034, .034)), "spine_03", k=.012)
-            for sd in (1, -1):
-                o.carve("knochen", ell(q + A(sd * .021, -.006, .058), (.014, .013, .022)), k=.004)
-            o.carve("knochen", ell(q + A(0, -.03, .068), (.006, .010, .014)), k=.003)
+    for n, w in (((.80, .60, 0), .034), ((-.80, .60, 0), .034)):                                                            # Gurte über Kreuz halten das Gerüst
+        n = unit(A(*n))
+        o.wrap("leder", "haut", lambda p, n=n: .017 + .005 * smooth(.012, .0, np.abs(np.abs((p - J["spine_02"] - A(0, .06, 0)) @ n) - .026)),
+               lambda p, n=n: np.minimum.reduce([w - np.abs((p - J["spine_02"] - A(0, .06, 0)) @ n), .30 - np.abs(p[:, 0]), p[:, 1] - 1.0, 1.60 - p[:, 1]]))
     pauldron(o, 1.5, 4, .13, m=False, lift=.02)
     el, wr = J["lowerarm_l"], J["hand_l"]
     o.wrap("leder", "haut", lambda p: .016 + .006 * np.sin(np.abs(p[:, 0]) * 160), lambda p: np.minimum(np.abs(p[:, 0]) - wr[0] + .20, wr[0] - .01 - np.abs(p[:, 0])))
@@ -569,10 +617,10 @@ def breaker():
     o.add("stoff", cape(1.02, .42, .22, .2, [(0, -.24), (.8, -.20), (1.1, -.135)], .08, 5, .018, .22, .008, 8, 0, -1))
     chain(o, [A(-.30, 1.30, .10), A(-.12, 1.20, .29), A(.10, 1.26, .27), A(.22, 1.45, .14)], "spine_02", 18, r=.021)
     boots(o, "leder", .36)
-    return o.part_legs().mesh(), B, st, painter(
+    return join([o.part_legs().mesh(), rig(B)]), B, st, painter(
         A(.50, .42, .36), char=lambda p: smooth(.70, .95, np.abs(p[:, 0])) * .5, veins=.9, torn=.24, cloth=A(.16, .13, .11),
-        blood=lambda p: np.maximum.reduce([ball(p, be + A(0, -.05, 0), .17), ball(p, (0, .72, .30), .26), ball(p, h + A(0, -.12, .1), .11), smooth(.86, 1.0, np.abs(p[:, 0])), ball(p, J["spine_03"] + A(0, .15, -.12), .14), ball(p, J["spine_03"] + A(.2, .30, -.2), .13), ball(p, J["spine_03"] + A(-.2, .30, -.2), .12) * .9]),
-        wounds=[(be, .11), (J["upperarm_r"] + A(-.05, .05, .05), .12), (J["spine_03"] + A(.04, .16, -.14), .16)]), 9500, cloth_weights(1.0)
+        blood=lambda p: np.maximum.reduce([ball(p, be + A(0, -.05, 0), .17), ball(p, (0, .72, .30), .26), ball(p, h + A(0, -.12, .1), .11), smooth(.86, 1.0, np.abs(p[:, 0])), ball(p, J["spine_03"] + A(0, .15, -.12), .14), ball(p, (.70, 1.0, -.08), .16), ball(p, (-.46, 1.8, .6), .22) * .9, ball(p, (-.31, 1.95, -.3), .14), ball(p, (.25, 1.95, -.37), .13), ball(p, (-.1, 1.7, -.17), .2) * .8]),
+        wounds=[(be, .11), (J["upperarm_r"] + A(-.05, .05, .05), .12), (J["spine_03"] + A(.04, .16, -.14), .16)]), 13000, cloth_weights(1.0)
 
 
 def ram():
@@ -591,6 +639,11 @@ def ram():
             d = A(np.cos(a), np.sin(a), 0)
             l = .15 if z > 1 else .03
             o.add("eisen", tube([d * .235 + A(0, 0, z), d * (.245 + l) + A(0, 0, z + l * .7)], [.026, .002 if l > .1 else .02], 5), "root", k=.004)
+    o.add("eisen", tube([(0, .19, .30), (0, .31, .33), (0, .335, .47), (0, .31, .61), (0, .19, .64)], [.021] * 3, 18), "root", k=.006)   # Griff
+    o.add("leder", cap((0, .333, .39), (0, .333, .55), .031), "root")
+    for z in (-.1, 1.25):                                                                                                    # Ösen für die Ketten
+        for sd in (1, -1):
+            o.add("eisen", tube([A(sd * .235, .06, z) + A(np.sin(t) * .045 * sd, np.cos(t) * .05, 0) for t in np.linspace(0, 2 * np.pi, 9)], [.013] * 3, 14), "root")
     c = A(0, .03, 1.92)
     o.add("eisen", ell(c, (.27, .27, .26)), "root", k=.03)
     o.add("eisen", ell(c + A(0, -.13, .17), (.17, .17, .17)), "root", k=.05)
@@ -608,6 +661,14 @@ def ram():
     o.add("eisen", tube([c + A(.20, .13, .0), c + A(.36, .22, .08), c + A(.42, .24, .26), c + A(.33, .20, .42)], [.075, .06, .038, .002], 14), "root", k=.02, m=True)
     o.roughen("eisen", lambda p: fbm(p, 12, 3) * .005)
     return o.mesh(), B, {}, painter(cloth=CLOTH, blood=lambda p: np.maximum.reduce([smooth(1.75, 2.15, p[:, 2]) * .9, ball(p, (0, .2, 1.5), .3) * .8])), 4500, "starr"
+
+
+def link_chain():
+    """Kette der Ramme: 1 m, hängt vom Ursprung nach unten."""
+    B = Bones(SRC, {})
+    o = Body(B, (-.06, -1.06, -.06), (.06, .06, .06), .004)
+    chain(o, [A(0, 0, 0), A(.004, -.5, 0), A(0, -1, 0)], "root", 13, r=.030)
+    return o.mesh(), B, {}, painter(), 1300, "starr"
 
 
 def boss():
@@ -768,7 +829,7 @@ def wing():
     return o.mesh(), B, {}, painter(A(.34, .30, .33), char=lambda p: smooth(.45, 1.0, p[:, 0] - p[:, 2]) * .9, veins=1.2, torn=.40), 2600, "starr"
 
 
-ALL = {"crawler": crawler, "wiedergaenger": restless, "schild": shield, "schleuderin": slinger, "brecher": breaker, "ramme": ram, "boss": boss,
+ALL = {"crawler": crawler, "wiedergaenger": restless, "schild": shield, "schleuderin": slinger, "brecher": breaker, "ramme": ram, "kette": link_chain, "boss": boss,
        "koloss": colossus, "lichtfresser": eater, "fluegel": wing}
 
 if __name__ == "__main__":

@@ -476,6 +476,7 @@ func _physics_process(delta: float) -> void:
 		desired = _siege_think(delta)
 	elif raider:
 		desired = _raid_think(delta)
+		thinking = _raid_fights()
 	elif _update_prey(delta):
 		desired = _hunt_think(delta)
 		if not is_provoked():
@@ -900,12 +901,17 @@ func is_frightened() -> bool:
 
 # --- Einbruch ins Lager ------------------------------------------------------------
 
+## Eindringling: kämpft er gerade mit dem Helden? (Sonst bräche _physics_process sein Ausholen in jedem Bild ab.)
+func _raid_fights() -> bool:
+	return player_available() and flat_to_player().length() < Config.siege_player_engage
+
+
 ## Durchs zerbrochene Tor ins Lager, dann den nächsten wachen Bewohner jagen (Kriecher, Verlorene) oder
 ## den Lagerplatz plündern (Lichtfresser, oder wenn kein Bewohner in der Nähe ist). Wer im Haus oder
 ## Unterstand schläft, ist sicher – und vor Kriechern auch, wer im Licht des Feuers oder einer Fackel steht. Hat ein Eindringling genug geraubt, flieht er damit durchs Tor.
 func _raid_think(delta: float) -> Vector3:
 	# steht der Hüter direkt daneben, wehrt er sich gegen ihn (eigenes Verhalten der Gegnerart)
-	if player_available() and flat_to_player().length() < Config.siege_player_engage:
+	if _raid_fights():
 		return _think(delta)
 	var fort := get_tree().get_first_node_in_group("fortress")
 	if fort == null:

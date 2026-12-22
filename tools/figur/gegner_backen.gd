@@ -45,6 +45,14 @@ const MOVES := {
 			"foot_l": Vector3(0.18, 0.1, 0.56), "foot_r": Vector3(-0.22, 0.14, -0.3)}],
 		[0.4, 0, {"hip": Vector3(0, -0.3, 0.34), "turn": -28.0, "twist": -26.0, "bend": 24.0, "hand": Vector3(0, 0.28, 1.2), "staff": Vector2(40, 0),
 			"foot_l": Vector3(0.18, 0.1, 0.56), "foot_r": Vector3(-0.22, 0.14, -0.3)}]],
+	"ram": [SLOUCH,   # Brecher: zieht die Ramme zurück, wirft sich mit dem ganzen Gewicht nach vorn (Arme: breaker.gd)
+		[-0.14, 0, {"hip": Vector3(-0.04, -0.2, -0.3), "turn": -16.0, "twist": -14.0, "bend": 2.0, "lean": Vector2(-8, 0), "hand": Vector3(-38, 0.36, 0.95),
+			"staff": Vector2(0, -20), "two": 0.0, "foot_l": Vector3(0.2, 0.16, 0.22), "foot_r": Vector3(-0.24, 0.1, -0.42)}],
+		[0.0, 2.4, {"hip": Vector3(0, -0.26, 0.4), "turn": 12.0, "twist": 10.0, "bend": 30.0, "lean": Vector2(10, 0), "hand": Vector3(-20, 0.4, 0.95),
+			"staff": Vector2(0, -20), "two": 0.0, "foot_l": Vector3(0.2, 0.1, 0.62), "foot_r": Vector3(-0.24, 0.16, -0.3)}],
+		[0.22, 0, {"hip": Vector3(0, -0.3, 0.36), "turn": 14.0, "twist": 12.0, "bend": 34.0, "lean": Vector2(8, 0), "hand": Vector3(-20, 0.4, 0.95),
+			"staff": Vector2(0, -20), "two": 0.0, "foot_l": Vector3(0.2, 0.1, 0.62), "foot_r": Vector3(-0.24, 0.14, -0.3)}],
+		[0.75, 0, SLOUCH]],
 	"hurl": [SLOUCH, "throw"], "sweep": [{}, "sweep_a"], "slam": [{}, "slam"],   # Schleuderin, Boss: Bewegungen des Helden
 	"hurt": [SLOUCH,   # Treffer: Oberkörper wird zurückgerissen, ein Schritt nach hinten
 		[-0.02, 0, SLOUCH],

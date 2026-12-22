@@ -281,35 +281,37 @@ func _turned(parent: Node3D, rings: Array, mat: Material, gnarl := 0.0) -> void:
 	parent.add_child(mi)
 
 
-## Linke Hand an den Stab: einfache Zwei-Knochen-IK nach der Animation (Godots TwoBoneIK3D bewegte hier nichts).
-## Ziel = Griffstelle im Raum der rechten Hand; der Ellbogen bleibt auf der Seite, auf die ihn die Animation beugt.
+## Hand nach `t` strecken (Skelett-Raum): einfache Zwei-Knochen-IK nach der Animation (Godots TwoBoneIK3D bewegte hier
+## nichts). side = "_l"/"_r". Der Ellbogen bleibt auf der Seite, auf die ihn die Animation beugt, oder zeigt nach pole.
+static func reach(sk: Skeleton3D, side: String, t: Vector3, pole := Vector3.ZERO) -> void:
+	var bones := ["upperarm" + side, "lowerarm" + side, "hand" + side].map(sk.find_bone)
+	var up: Transform3D = sk.get_bone_global_pose(bones[0])
+	var lo: Transform3D = sk.get_bone_global_pose(bones[1])
+	var ha: Transform3D = sk.get_bone_global_pose(bones[2])
+	var a := up.origin
+	var l1 := a.distance_to(lo.origin)
+	var l2 := lo.origin.distance_to(ha.origin)
+	var to := t - a
+	var d := clampf(to.length(), 0.05, (l1 + l2) * 0.999)
+	var dir := to.normalized()
+	var bend := (lo.origin - a if pole == Vector3.ZERO else pole).slide(dir)
+	if bend.length() < 0.01:
+		bend = Vector3(0, -1, -0.5).slide(dir)
+	var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+	var elbow := a + dir * x + bend.normalized() * sqrt(maxf(l1 * l1 - x * x, 0.0))
+	var q1 := Quaternion((lo.origin - a).normalized(), (elbow - a).normalized())
+	var lo2 := Transform3D(Basis(q1) * lo.basis, elbow)
+	var q2 := Quaternion((Basis(q1) * (ha.origin - lo.origin)).normalized(), (a + dir * d - elbow).normalized())
+	sk.set_bone_global_pose(bones[0], Transform3D(Basis(q1) * up.basis, a))
+	sk.set_bone_global_pose(bones[1], Transform3D(Basis(q2) * lo2.basis, elbow))
+	sk.set_bone_global_pose(bones[2], Transform3D(Basis(q2 * q1) * ha.basis, a + dir * d))
+
+
+## Linke Hand an den Stab: Ziel = Griffstelle im Raum der rechten Hand.
 class Grip extends SkeletonModifier3D:
-	var bones := []
 	func _process_modification_with_delta(_d: float) -> void:
 		var sk := get_skeleton()
-		if bones.is_empty():
-			bones = ["upperarm_l", "lowerarm_l", "hand_l", "hand_r"].map(sk.find_bone)
-		var up: Transform3D = sk.get_bone_global_pose(bones[0])
-		var lo: Transform3D = sk.get_bone_global_pose(bones[1])
-		var ha: Transform3D = sk.get_bone_global_pose(bones[2])
-		var t: Vector3 = sk.get_bone_global_pose(bones[3]) * STAFF_XF * Vector3(0, STAFF_GRIP, 0)
-		var a := up.origin
-		var l1 := a.distance_to(lo.origin)
-		var l2 := lo.origin.distance_to(ha.origin)
-		var to := t - a
-		var d := clampf(to.length(), 0.05, (l1 + l2) * 0.999)
-		var dir := to.normalized()
-		var bend := (lo.origin - a) - dir * (lo.origin - a).dot(dir)
-		if bend.length() < 0.01:
-			bend = Vector3(0, -1, -0.5) - dir * Vector3(0, -1, -0.5).dot(dir)
-		var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
-		var elbow := a + dir * x + bend.normalized() * sqrt(maxf(l1 * l1 - x * x, 0.0))
-		var q1 := Quaternion((lo.origin - a).normalized(), (elbow - a).normalized())
-		var lo2 := Transform3D(Basis(q1) * lo.basis, elbow)
-		var q2 := Quaternion((Basis(q1) * (ha.origin - lo.origin)).normalized(), (a + dir * d - elbow).normalized())
-		sk.set_bone_global_pose(bones[0], Transform3D(Basis(q1) * up.basis, a))
-		sk.set_bone_global_pose(bones[1], Transform3D(Basis(q2) * lo2.basis, elbow))
-		sk.set_bone_global_pose(bones[2], Transform3D(Basis(q2 * q1) * ha.basis, a + dir * d))
+		Figur.reach(sk, "_l", sk.get_bone_global_pose(sk.find_bone("hand_r")) * STAFF_XF * Vector3(0, STAFF_GRIP, 0))
 
 
 ## Bewohner: Bauernkleidung, dazu Kopf und Unterarme der Puppe in Hautfarbe (dem Gewand fehlen sie).

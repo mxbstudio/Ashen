@@ -151,9 +151,11 @@ func _in_siege_mode() -> bool:
 
 ## Im Lager: ein Boss plündert nicht und flieht nicht mit Beute – er geht auf den Held los
 ## (lebt der nicht, jagt er Bewohner wie die anderen Eindringlinge).
+func _raid_fights() -> bool:
+	return tier > 0 and player_available()
+
+
 func _raid_think(delta: float) -> Vector3:
-	if tier > 0 and player_available():
-		return _think(delta)
 	_loot = 0
 	return super._raid_think(delta)
 

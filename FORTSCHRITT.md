@@ -29,6 +29,13 @@ Teile `EnemyBase.add_part`. Glut steckt in der Leuchttextur, ein Durchgang statt
 je Stufe in `boss.gd TIERS`. Ranger-Gewand gelöscht. Ersetzt auch den alten Steinkoloss (Blender, `verlorener_c`): nach Freigabe
 `use_blender`/`_bm` und das alte Modell löschen. Werte, Tempo und Trefferflächen unverändert.
 
+**Rammbock-Träger (22.12., Max: „wirre Konstruktion … viel zu viel Schaden, ohne Vorwarnung“; Freigabe offen):** Die Ramme hängt rechts an
+vier Ketten an einem Gerüst auf seinem Buckel (`rig` in `gegner_formen.py`), links ein Gegengewicht; `Breaker.Carry` lässt sie pendeln und
+führt beide Hände per IK (`Figur.reach`, auch für den Stab des Helden). Gegen den Helden: 1,3 s Ausholen mit Warnstreifen am Boden
+(`breaker_windup`), Richtung steht ab Beginn fest, Schaden 11 statt 18 (`breaker_damage`), Pause 1,5 s. Vorher traf er sofort bei
+Berührung. Nebenbei behoben: im Lager brach `_physics_process` das Ausholen von Verlorenem, Schildträger, Wiedergänger und Nacht-Boss in jedem Bild ab, sie
+schlugen dort nie zu (`_raid_fights`).
+
 **Gegner-Bewegungen im selben Stil (22.12., Max: „danach auch Gegner“; Freigabe offen):** `tools/figur/gegner_backen.gd` rechnet
 Posen mit `Kampfkunst` und backt sie in `assets/look/figur/gegner_kunst.res` (kostet im Spiel nichts extra). Wiedergänger: beide
 Fäuste/Kralle, Kriecher: Sprung vor dem Biss, Schleuderin: Wurf mit Ausholen (Geschoss fliegt im Treffmoment), Schildträger:
