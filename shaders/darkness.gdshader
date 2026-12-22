@@ -38,8 +38,6 @@ uniform vec2 map_right;
 uniform vec2 map_fwd;
 uniform vec2 map_size;
 // Kaltes Licht (20. Chat, nur Bild): Kirche, Runensteine, Runen am Boden, Schreine, Segen. x, z, Radius, Stärke + Farbe
-uniform float engrave = 1.0;      // 15.12. (Max): Kupferstich-Striche am Rand des Lichts (0 = aus)
-uniform float fade = 1.0;         // 16.12. (Max): Striche laufen lang aus und werden dabei dünner (0 = kurz wie bis #423)
 uniform vec4 cold[8];
 uniform vec4 cold_col[8];
 uniform int cold_count = 0;
@@ -206,28 +204,6 @@ void fragment() {
 	}
 
 	// zusammensetzen (vormultipliziertes Alpha): Dunkelheit deckt a ab, der Rest wird eingefärbt, dazu Licht-Zugaben
-	// Kupferstich (15.12., Max): statt gleichmäßig grau wird der Übergang zur Finsternis zu Schraffur wie in alten
-	// Chroniken – je dunkler, desto breiter die Striche, ab Halbdunkel kreuzen sie sich.
-	if (engrave > 0.0) {
-		// Striche im Bild (feste Strichstärke wie auf Papier), leicht verbogen vom Rauch; je dunkler, desto breiter.
-		// Nur im Übergang zwischen Licht und Finsternis – ganz dunkel bleibt schwarz, ganz hell bleibt frei.
-		vec2 fc = FRAGCOORD.xy / VIEWPORT_SIZE.y * 1080.0;   // gleich dicht bei jeder Auflösung
-		float bend = (smoke - 0.5) * 2.2;
-		float l1 = abs(fract(dot(fc, vec2(0.83, 0.56)) / 7.0 + bend) - 0.5) * 2.0;
-		float l2 = abs(fract(dot(fc, vec2(-0.56, 0.83)) / 7.0 - bend) - 0.5) * 2.0;
-		float swell = texture(noise_tex, p * vec2(0.8, 0.3)).b;
-		float zone = smoothstep(0.06, 0.3, a) * (1.0 - smoothstep(0.8, 0.95, a));
-		// 16.12. (Max): Striche nur am Rand eines Lichts und von dort lang in die Finsternis auslaufend (vorher lagen sie
-		// am Tag über allem jenseits der Sichtweite). Zu beiden Enden werden sie haarfein, statt abzubrechen.
-		zone = mix(zone, smoothstep(0.0, 0.45, light) * (1.0 - smoothstep(0.4, 0.85, light)) * smoothstep(0.04, 0.3, a), fade);
-		float taper = mix(1.0, sqrt(zone), fade);
-		float w1 = mix(0.25, 1.0, smoothstep(0.1, 0.85, a)) * mix(0.6, 1.1, swell) * taper;
-		float w2 = smoothstep(0.5, 0.9, a) * 0.8 * taper;
-		float ink = max(1.0 - smoothstep(w1 - 0.15, w1 + 0.15, l1), 1.0 - smoothstep(w2 - 0.15, w2 + 0.15, l2)) * zone;
-		float gap = zone * (1.0 - ink);
-		a = mix(a, clamp(a + ink * 0.45 - gap * a * 0.55, 0.0, 1.0), engrave);
-		dcol = mix(dcol, vec3(0.012, 0.008, 0.005), ink * engrave);
-	}
 	// Wahnsinns-Sicht: Tiefensprünge zu den Nachbarpunkten = Umriss (Figur, Gebäude, Baum vor dem Boden).
 	// Nur im Dunkeln (im Licht sieht man ja), erst ab Wahnsinn ~20, bei 100 kräftig und breiter.
 	float mk = smoothstep(0.15, 0.75, madness);

@@ -2,6 +2,10 @@
 
 *Kurz halten. Älteres steht in `docs/FORTSCHRITT_ARCHIV.md`; wie alles zusammenhängt in `docs/SYSTEME.md`.*
 
+**Kupferstich ganz raus (22.12., Max: „ist eigentlich schon lange draußen“):** Die Schraffur am Lichtrand
+(`darkness.gdshader` `engrave`, `Config.look_engrave`, Regler im Werte-Menü) war noch an und lag als schräges
+Streifenmuster über dem Boden. Komplett gestrichen, samt Shader-Wert `fade` (nur für die Striche).
+
 **Wald als Impostor (22.12., Max: „wir versuchen es mal“, Idee aus Video „Octahedral Impostor“):** Bäume sind keine
 Modelle mehr, sondern je ein Viereck zur festen Kamera (`shaders/impostor.gdshader`). Bilder aus
 `assets/look/wald/baum_{farbe,normale,tiefe}.webp`: 4 Wuchsarten (knorrig, gegabelt, schief, abgebrochen) × 8 Drehungen,

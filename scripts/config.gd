@@ -265,8 +265,7 @@ var render_auto := true          # 15.12. (FPS): bei unter 40 FPS die 3D-Welt bi
 var light_map_m := 0.15          # 15.12. (FPS): Meter je Punkt der Lichtkarte (Lichtkreise + Schatten); größer = mehr FPS, gröbere Schattenränder
 var look_grade := 1.0              # 60. Chat: düstere Farbabstufung (Farbe nur im Licht, kalte Schatten, Vignette; 0 = aus)
 var look_grain := 1.0              # 60. Chat: feine Filmkörnung (nur mit look_grade)
-var look_engrave := 1.0            # 15.12. (Max): Kupferstich-Striche am Rand des Lichts (0 = aus)
-var light_fade := 1.0              # 16.12. (Max): Lichtränder, Sichtkreis und Kupferstich laufen lang und weich aus (0 = kurz wie bis #423)
+var light_fade := 1.0              # 16.12. (Max): Lichtränder und Sichtkreis laufen lang und weich aus (0 = kurz wie bis #423)
 var look_moonlight := 1.0         # 17.12. (Max, Midjourney-„Diablo 4“-Bild): Mondnacht – kaltes Mondlicht statt Schwarz, warmes Holz im Feuerschein (0 = aus)
 var look_haze := 1.0               # 17.12. (Max, Midjourney-Bild): Dunst in der Ferne (oben im Bild), 0 = aus
 var look_wet := 1.0                # 17.12. (Max, Midjourney-Bild): nasser Boden – Pfützen und feuchte Erde glänzen im Feuer- und Mondlicht, 0 = aus
