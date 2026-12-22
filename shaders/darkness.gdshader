@@ -122,8 +122,8 @@ void fragment() {
 	float mn = moonlight * smoothstep(0.3, 0.8, night) * (1.0 - red * 0.6);
 	a = mix(a, min(a, 0.55), mn);
 	dcol = mix(dcol, vec3(0.03, 0.045, 0.075), mn * 0.9);
-	// Baustein 7: aschiger Tag – statt Braun-Schwarz liegt ein gelbgrauer Ascheschleier über dem Land
-	dcol = mix(dcol, vec3(0.13, 0.115, 0.09), (1.0 - night) * 0.55 * look_day);
+	// Baustein 7: aschiger Tag – statt Braun-Schwarz liegt ein kühler, grauer Ascheschleier über dem Land (22.12.: vorher gelbgrau)
+	dcol = mix(dcol, vec3(0.1, 0.11, 0.125), (1.0 - night) * 0.6 * look_day);
 	// Schwaden am Rand des Lichts: Rauch, der hineinkriecht
 	float edge = smoothstep(0.0, 0.25, light) * (1.0 - smoothstep(0.25, 0.9, light)) * night;
 	float wisp = smoothstep(0.45, 0.8, n2);

@@ -179,6 +179,9 @@ func can_see(pos: Vector3, viewer: Vector3) -> bool:
 ## Steht der Held selbst im Licht? 0 … 1 (19. Chat, Max: „den schwarzen Schleier soll man nur sehen, wenn er im Dunkeln
 ## ist“). Licht fremder Quellen (Feuer, Fackeln, Laternen … – nicht die eigene Laterne) oder Tageslicht. Dann gilt das
 ## Blickfeld nicht: er sieht rundum, was hell ist (Bild und Logik gleich). Einmal pro Bild gerechnet.
+# Bis zu diesem Nacht-Anteil sieht der Held rundum bei Tageslicht (vorher aus Config.darkness_day 0,6 abgeleitet; 22.12. fest,
+# damit der hellere Tag im Bild die Dämmerung im Spiel nicht verlängert)
+const DAY_SIGHT_NIGHT := 0.625
 var _hl_frame := -1
 var _hl := 0.0
 func hero_in_light(hero: Node3D) -> float:
@@ -186,7 +189,7 @@ func hero_in_light(hero: Node3D) -> float:
 	if f == _hl_frame:
 		return _hl
 	_hl_frame = f
-	var best := clampf((1.0 - night) * (1.0 - Config.darkness_day) / 0.25, 0.0, 1.0)
+	var best := clampf((1.0 - night) / DAY_SIGHT_NIGHT, 0.0, 1.0)
 	if best < 1.0 and is_instance_valid(hero):
 		var pos := hero.global_position
 		for s in _sources:
@@ -220,7 +223,7 @@ func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 	if in_hero_lantern(pos):
 		return true
 	# fünfzehnter Chat: sonst nur, was im Licht steht – am Tag reicht das gedämpfte Tageslicht, wenn es hell genug ist (wie im Bild)
-	return (1.0 - night) * (1.0 - Config.darkness_day) >= 0.25
+	return night <= 1.0 - DAY_SIGHT_NIGHT
 
 
 ## Liegt die Stelle im Kreis der Heldenlaterne? Schatten zählen hier nicht (19.12., Max: wie bei Diablo).

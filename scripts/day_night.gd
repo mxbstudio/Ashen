@@ -1,19 +1,20 @@
 ## Tag und Nacht sichtbar machen (v0.5).
 ## Liest die Uhr der Festung (fortress.night(): 0 = Tag, 1 = Nacht), meldet den Nacht-Anteil an Lights.night
 ## (Gegner, Nachschub, Wahnsinn richten sich danach) und blendet Umgebungslicht, Mond/Sonne und Hintergrund über.
-## Der Tag bleibt ein fahler Aschetag – Feuer und Laterne sollen weiter zählen.
+## Der Tag ist ein kühler, grauer Aschetag (22.12., Max: Tag deutlich heller als die Nacht) – Feuer und Laterne zählen
+## weiter, weil die Nacht dunkel bleibt.
 extends Node
 
 @export var fortress: Node3D
 @export var environment: Environment
 @export var sky_light: DirectionalLight3D
 
-# Tag: fahles, warmgraues Licht durch die Asche
-const DAY_AMBIENT := Color(0.58, 0.55, 0.5)
-const DAY_AMBIENT_ENERGY := 0.6
-const DAY_SUN := Color(0.95, 0.86, 0.72)
-const DAY_SUN_ENERGY := 0.55
-const DAY_BG := Color(0.07, 0.065, 0.06)
+# Tag: kühles, graues Licht durch die Asche (22.12.: vorher warmgrau und kaum heller als die Nacht)
+const DAY_AMBIENT := Color(0.6, 0.64, 0.7)
+const DAY_AMBIENT_ENERGY := 0.95
+const DAY_SUN := Color(0.86, 0.89, 0.95)
+const DAY_SUN_ENERGY := 0.95
+const DAY_BG := Color(0.06, 0.065, 0.075)
 # Dämmerung: ein Hauch Glut am Himmel (stärkste Tönung bei halber Nacht)
 const DUSK_TINT := Color(0.75, 0.45, 0.35)
 # Nacht: dunkler als bisher, kaltes Mondlicht

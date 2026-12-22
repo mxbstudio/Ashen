@@ -136,7 +136,7 @@ func _make_ground() -> void:
 	m.set_shader_parameter("wall_half", WALL_THICK / 2.0)
 	m.set_shader_parameter("worn_pos", Vector2(FIRE_POS.x, FIRE_POS.z))
 	m.set_shader_parameter("worn_r", 13.0)
-	m.set_shader_parameter("out_dim", 0.75)
+	m.set_shader_parameter("out_dim", 0.85)   # 22.12.: 0,75 → 0,85 (Tag draußen lesbarer)
 	m.set_shader_parameter("height_tex", _make_height())
 	m.set_shader_parameter("height_rect", Vector4(H_MIN.x, H_MIN.y, H_SIZE.x, H_SIZE.y))
 	m.set_shader_parameter("bed_depth", BED_DEPTH)

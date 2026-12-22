@@ -82,7 +82,11 @@ void fragment() {
 	float puddle = wetness * smoothstep(0.68, 0.76, pn + worn * 0.06 + bk * 0.3) * (1.0 - base);
 	float damp = wetness * (0.55 + 0.45 * smoothstep(0.35, 0.7, n2));
 	c *= mix(1.0, 0.85, damp);
-	c = mix(c, c * 0.4 + vec3(0.035, 0.045, 0.06), puddle * 0.85);   // Pfütze: dunkel, mit einem Hauch Himmel darin
+	// Pfütze (22.12.: vorher ein schwarzes Loch): spiegelt fahl den grauen Himmel, zum Rand hin ein hellerer nasser Saum
+	float pedge = wetness * smoothstep(0.64, 0.7, pn + worn * 0.06 + bk * 0.3) * (1.0 - puddle) * (1.0 - base);
+	c = mix(c, c * 0.55, pedge * 0.6);
+	float ripple = texture(noise_tex, p * 0.9 + vec2(TIME * 0.02, 0.0)).g;
+	c = mix(c, c * 0.35 + vec3(0.11, 0.125, 0.15) * (0.85 + 0.3 * ripple), puddle * 0.9);
 	nn *= 1.0 - puddle * 0.9;
 	NORMAL_MAP = vec3(nn * 0.5 + 0.5, 1.0);
 	ALBEDO = c;

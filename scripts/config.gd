@@ -257,7 +257,7 @@ var outwork_flee_hp := 0.4         # Fischer/Heiler draußen: darunter brechen s
 var miniature := true
 var readable := true               # 39. Chat (Max: „man erkennt alles nur schwer“): lesbarer – kaum Unschärfe, mehr Grundlicht,
                                    # Randlicht an den Figuren. Aus = Bild wie bis #315
-var readable_rim := 0.3            # Stärke des Randlichts (lesbar an; Max nach #316: „zu hell“, 0,55 → 0,3)
+var readable_rim := 0.6            # Stärke des Randlichts (22.12.: 0,3 → 0,6 als schmaler Saum; Max nach #316: „zu hell“, 0,55 → 0,3)
 var render_scale := 1.0          # 31. Chat (FPS): Anteil der Auflösung, in der die 3D-Welt gezeichnet wird (Bedienung bleibt scharf)
 var power_save := OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("android") \
 		or OS.has_feature("ios")   # 21.12. (Max, Handy wird warm): „Battery Saver“ – siehe eco(); am Handy Standard an
@@ -859,7 +859,7 @@ var sight_range := 24.0            # m – weiter weg sieht man nichts (auch kei
 # Dunkelheit (Wunsch Max, dreizehnter Chat): außerhalb des Lichts sieht man (fast) nichts – und schießt auch nicht darauf.
 var darkness := true               # Dunkelheits-Maske an (false = altes Bild; Sicht-Regeln gelten trotzdem)
 var darkness_night := 0.96         # so dunkel nachts außerhalb des Lichts (1 = schwarz)
-var darkness_day := 0.6            # 39. Chat (Max: „heller“): 0,7 → 0,6. 20. Chat: wieder 0,7 (Max: „mach es wieder dunkler“, #201 zurück); so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
+var darkness_day := 0.2            # 22.12. (Lupe, Max „Ja“): 0,6 → 0,2, Tag deutlich heller als die Nacht. 39. Chat (Max: „heller“): 0,7 → 0,6. 20. Chat: wieder 0,7 (Max: „mach es wieder dunkler“, #201 zurück); so dunkel ist es am Tag draußen ohne Lichtquelle (15. Chat: überall gleich, vorher 0,8 hinter der Sichtweite)
 var village_sight := true          # 16. Chat (Max): Sicht und Schatten auch im Dorf – dort so dunkel wie draußen (false = altes dämmriges Dorf)
 var darkness_village := 0.45       # höchstens so dunkel im Dorf hinter der Mauer (39. Chat: 0,55 → 0,45)
 var brightness := 0.45             # 39. Chat (Max: „heller“): 0,25 → 0,45. 33. Chat (Max: „zu dunkel“): hellt die Dunkelheit überall auf (0 = wie vorher, 1 = ganz weg) – nur Bild
@@ -869,7 +869,7 @@ var look_colors := true            # Lichtfarben je Lichtart: Kern gold, Mitte o
 var look_ash_fall := 0.45          # m/s – so schnell rieselt die Asche herab (wie Schnee)
 var look_ash := true               # Asche und Glut in der Luft (nur im Licht sichtbar, am Tag schwach überall)
 # 20. Chat: Asche als echte 3D-Flocken (scripts/ash_fall.gd, shaders/ash.gdshader) statt im Dunkelheits-Shader gemalt
-var look_ash_count := 1000         # so viele Flocken gleichzeitig (weniger = schneller am Handy)
+var look_ash_count := 650          # so viele Flocken gleichzeitig (weniger = schneller am Handy)
 var look_ash_size := 0.1           # m – Größe einer Flocke
 var look_ash_bright := 1.0         # Helligkeit der Flocken
 var look_ash_top := 5.5            # m – so hoch beginnen sie zu fallen
