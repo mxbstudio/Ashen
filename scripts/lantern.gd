@@ -3,6 +3,10 @@
 ## Am Feuer (später auch am Leuchtfeuer) füllt sie sich wieder auf.
 extends Node3D
 
+const FLAME := Color(1.0, 0.86, 0.52)   # volles Glas
+const EMBER := Color(0.75, 0.2, 0.04)   # letzter Rest
+const SOOT := Color(0.05, 0.045, 0.04)  # leer: dunkles, rußiges Glas
+
 signal refilling_changed(active: bool)
 
 var fuel := 0.0                    # Sekunden Brenndauer übrig
@@ -32,7 +36,6 @@ func _ready() -> void:
 	_glow.mesh = m
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1, 0.8, 0.45)
 	_glow.material_override = mat
 	_glow.position = Vector3(0.35, 1.0, 0.25)
 	add_child(_glow)
@@ -87,8 +90,17 @@ func _process(delta: float) -> void:
 	var flicker := 1.0 + (sin(_t * 11.0) * 0.6 + sin(_t * 27.0) * 0.4) * flicker_amount
 	var r := get_light_radius()
 	_light.omni_range = r * 1.3 * flicker
-	_light.light_energy = lerpf(0.9, 1.6, f) * flicker
-	_glow.scale = Vector3.ONE * lerpf(0.6, 1.1, f) * flicker
+	_light.light_energy = lerpf(0.6, 1.6, f) * flicker
+	# Das Glas am Gürtel zeigt das Öl (statt einer Leiste): hell und groß → klein und glutrot → leer = aus.
+	# Beim Auffüllen pulsiert es, im Wahn lügt es manchmal.
+	var shown := f
+	if owner and owner.madness.lie_amount() > 0.0:
+		shown = clampf(f + sin(_t * 3.7) * 0.35, 0.02, 1.0)
+	if refilling:
+		shown = minf(shown + 0.12 + 0.12 * sin(_t * 10.0), 1.0)
+	_glow.scale = Vector3.ONE * lerpf(0.55, 1.15, shown) * flicker
+	var col := EMBER.lerp(FLAME, smoothstep(0.0, 0.6, shown)) * lerpf(0.6, 1.0, shown) * flicker
+	(_glow.material_override as StandardMaterial3D).albedo_color = col if shown > 0.0 else SOOT
 
 	DebugOverlay.watch("Lantern", "%d s · radius %.1f m%s" % [int(fuel), r, " · refilling" if refilling else ""])
 

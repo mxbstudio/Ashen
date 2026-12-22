@@ -1,10 +1,18 @@
 # Aschen – Fortschritt
 
+**Rückmeldung zu #523 (22.12., Max: „Kutte etwas zappelig, sonst nice“):**
+- `Figur.Cloth` ruhiger: Tempo in m/s (unabhängig von der Bildrate), Stoff macht 80 % der Körperbewegung sofort mit
+  (`FOLLOW`), Bein-Druck kommt/geht weich (`PUSH`/`FALL`) und gibt keinen Schwung. Zittern der Säume im Test (120 Hz
+  Bild, 60 Hz Bewegung): Stand 231 → 10, Gehen 399 → 104, Rennen 1201 → 276, Dash 1192 → 244 m/s².
+- Laternen-Leiste im HUD gestrichen. Das Glas am Gürtel zeigt das Öl (`lantern.gd` FLAME → EMBER → SOOT = aus) und
+  hängt immer aufrecht; Lichtstärke fällt stärker mit (0,6–1,6). Im Wahn lügt jetzt das Glas statt der Leiste.
+- `dash_duration` 0,18 → 0,21 (gut 15 % weiter: Dash 3,6 → 4,2 m plus Ausrutschen).
+
 **Held „Wächter“ neu aufbereitet (22.12., Max: „Ja, einbauen“).** Max: „cleaner, professioneller, ähnlich wie
 Diablo 4“. Ursache des alten Looks: Bilder saßen ~25 px neben dem Modell, Seiten waren verschmiert, Ärmel/Kutte verwachsen.
 - `tools/figur/waechter_backen.py` (trennt Rumpf, Ärmel, Beine; Bettrolle als Form; backt Farbe/Relief/Rauheit aus drei
   Ansichten in `quelle/ansicht_*.png`) → `waechter_bauen.gd` → `waechter.res` + `waechter_{farbe,normal,orm}.png`.
-- Stoff: `Figur.Cloth` (Verlet-Pendel an 28 eigenen Knochen, Beine schieben die Kutte), ~0,06 ms je Bild im Container.
+- Stoff: `Figur.Cloth` (Pendel an 28 eigenen Knochen, Beine schieben die Kutte), ~0,06 ms je Bild im Container.
 - `shaders/waechter.gdshader` (ersetzt moench): eigenes Randlicht mit Relief (`Lights.set_rim`), Saum glimmt (`ember`).
 - Laterne am Gürtel (`Figur.hang_lantern`) statt gelber Scheibe an der Hand; Stab gedrechselt (`_turned`).
 - `rim.gdshader`: abgewandte Flächen leuchten nicht mehr weiß (gilt für alle Figuren).
