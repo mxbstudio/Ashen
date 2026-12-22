@@ -6,9 +6,19 @@ import numpy as np
 from PIL import Image
 
 src, dst, name = sys.argv[1:4]
-alpha = np.array(Image.open(f"{src}/col.png"))[..., 3] > 127
+
+
+def halb(img):
+    """Auf halbe Größe mitteln (bake.gd OVERSAMPLE). Durchsichtig ist schwarz, darum Farbe / Deckkraft."""
+    a = np.array(img).astype(np.uint16)
+    a = (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]).astype(np.float32) / 4.0
+    rgb = a[..., :3] * 255.0 / np.maximum(a[..., 3:], 1.0)
+    return np.clip(rgb, 0, 255), a[..., 3]
+
+
+alpha = halb(Image.open(f"{src}/col.png"))[1] > 110
 for key, out in (("col", "farbe"), ("nrm", "normale"), ("dep", "tiefe")):
-    rgb = np.array(Image.open(f"{src}/{key}.png"))[..., :3].astype(np.float32)
+    rgb = halb(Image.open(f"{src}/{key}.png"))[0]
     have = alpha.copy()
     for _ in range(16):
         acc = np.zeros_like(rgb)

@@ -1,16 +1,22 @@
 ## Impostor-Bäcker (22.12.): fotografiert Modelle aus dem Spielwinkel (Orthokamera wie camera_rig.gd) in VIEWS Drehungen.
 ## Ergebnis: drei Atlanten (Farbe, Normale im Kamera-Raum, Tiefe zur Drehachse), je Modell eine Zeile, je Drehung
 ## eine Spalte – gelesen von shaders/impostor.gdshader. Am Ende steht das Viereck (rect) für den Shader in der Ausgabe.
-## Quellen: "tree:<seed>" (tools/impostor/tree_hd.gd, Rinde aus Ordner $BARK = Poly Haven dead_tree_trunk_02 1k, CC0)
-## oder ein glTF-Pfad. Danach tools/impostor/saum.py (Ränder auffüllen, WebP). Aufruf (braucht Bild, nicht --headless):
-## BARK=… xvfb-run godot --path . --rendering-driver opengl3 -s tools/impostor/bake.gd -- <quelle,quelle,…> <ordner> [höhe]
+## Quellen: "tree:<Wuchsart>:<seed>" (tools/impostor/tree_hd.gd + tree.gdshader, alles gerechnet) oder ein glTF-Pfad.
+## Danach tools/impostor/saum.py (verkleinern, Ränder auffüllen, WebP). Aufruf (braucht Bild, nicht --headless):
+## xvfb-run godot --path . --rendering-driver opengl3 -s tools/impostor/bake.gd -- <quelle,quelle,…> <ordner> [höhe]
+## Wald: tree:0:4,tree:1:1,tree:2:2,tree:3:3,tree:4:4 <ordner> 5.6
 extends SceneTree
 
 const PITCH := -35.264
 const YAW := 45.0
 const VIEWS := 8
 const PX_PER_M := 110.0
+const OVERSAMPLE := 2      # doppelt so groß backen, saum.py verkleinert (feine Nadeln ohne Treppen)
 const DEPTH_RANGE := 5.0   # ± Meter vor/hinter der Drehachse (muss zu impostor.gdshader passen)
+const PALETTE := {
+	"leaf_low": Color("46525a"), "leaf_high": Color("85734f"), "dry_low": Color("4e372f"), "dry_high": Color("9c4f26"),
+	"bark_dark": Color("302e33"), "bark_mid": Color("4c4845"), "bark_warm": Color("76604f"),
+}
 
 
 func _initialize() -> void:
@@ -53,7 +59,7 @@ func _bake(sources: PackedStringArray, out_dir: String, height: float) -> void:
 		holder.visible = false
 		holders.append(holder)
 	var rect := Rect2(umin - 0.05, vmin - 0.05, umax - umin + 0.1, vmax - vmin + 0.1)
-	var cell := Vector2i(int(ceil(rect.size.x * PX_PER_M)), int(ceil(rect.size.y * PX_PER_M)))
+	var cell := Vector2i(int(ceil(rect.size.x * PX_PER_M)), int(ceil(rect.size.y * PX_PER_M))) * OVERSAMPLE
 	var vp := SubViewport.new()
 	vp.size = cell
 	vp.transparent_bg = true
@@ -90,14 +96,14 @@ func _bake(sources: PackedStringArray, out_dir: String, height: float) -> void:
 			holders[row].visible = false
 		atlas.save_png(out_dir.path_join(["col", "nrm", "dep"][mode] + ".png"))
 	print("rect = Vector4(%.3f, %.3f, %.3f, %.3f), Zelle %s, Raster %d x %d" % [rect.get_center().x, rect.get_center().y,
-			rect.size.x, rect.size.y, cell, VIEWS, holders.size()])
+			rect.size.x, rect.size.y, cell / OVERSAMPLE, VIEWS, holders.size()])
 	quit()
 
 
 func _load(src: String) -> Node3D:
 	if src.begins_with("tree:"):
 		var mi := MeshInstance3D.new()
-		mi.mesh = preload("res://tools/impostor/tree_hd.gd").build(int(src.substr(5)))
+		mi.mesh = preload("res://tools/impostor/tree_hd.gd").build(int(src.get_slice(":", 1)), int(src.get_slice(":", 2)))
 		mi.set_meta("tri", true)
 		return mi
 	var doc := GLTFDocument.new()
@@ -106,15 +112,16 @@ func _load(src: String) -> Node3D:
 	return doc.generate_scene(state)
 
 
-## Je Oberfläche ein Bäcker-Material: Rinde dreiseitig (tree:) oder die Texturen des glTF.
+## Je Oberfläche ein Bäcker-Material: Rinde und Nadeln gerechnet (tree:) oder die Texturen des glTF.
 func _bake_materials(n: Node, ref_z: float) -> Array[ShaderMaterial]:
 	var out: Array[ShaderMaterial] = []
 	if n is MeshInstance3D:
 		for si in n.mesh.get_surface_count():
 			var m := ShaderMaterial.new()
 			if n.has_meta("tri"):
-				m.shader = preload("res://tools/impostor/bake_tri.gdshader")
-				_bark(m)
+				m.shader = preload("res://tools/impostor/tree.gdshader")
+				for key in PALETTE:
+					m.set_shader_parameter(key, PALETTE[key])
 			else:
 				m.shader = preload("res://tools/impostor/bake.gdshader")
 				var src_m := n.get_active_material(si) as StandardMaterial3D
@@ -129,14 +136,6 @@ func _bake_materials(n: Node, ref_z: float) -> Array[ShaderMaterial]:
 	for c in n.get_children():
 		out.append_array(_bake_materials(c, ref_z))
 	return out
-
-
-func _bark(m: ShaderMaterial) -> void:
-	var dir := OS.get_environment("BARK")
-	for pair in [["bark_col", "diff"], ["bark_nrm", "nor_gl"], ["bark_arm", "arm"]]:
-		var img := Image.load_from_file(dir.path_join("dead_tree_trunk_02_%s_1k.jpg" % pair[1]))
-		img.generate_mipmaps()
-		m.set_shader_parameter(pair[0], ImageTexture.create_from_image(img))
 
 
 func _points(n: Node, xf: Transform3D) -> PackedVector3Array:
