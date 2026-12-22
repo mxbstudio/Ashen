@@ -867,7 +867,17 @@ func gather_kind() -> String:
 	var t := _gather_target()
 	if t[0] != null:
 		return "stone" if t[0].is_in_group("rocks") else t[0].kind
+	if _shrine() != null:
+		return "home"
 	return "wood" if t[1] >= 0 else ""
+
+
+## Heimweg-Schrein in Reichweite, der heute noch glüht (oder null).
+func _shrine() -> HomeShrine:
+	for s in get_tree().get_nodes_in_group("shrines"):
+		if s.global_position.distance_to(global_position) < HomeShrine.RANGE and _pray_at == null and s.ready_now():
+			return s
+	return null
 
 
 ## Knopf „Sammeln“ gedrückt: an/aus.
@@ -880,6 +890,8 @@ func toggle_gather() -> void:
 	if site != null:
 		_unload_at_site(site)
 		gather_on = site.has_site_work()
+	elif gather_kind() == "home":
+		pray(_shrine())
 	elif gather_kind() != "":
 		gather_on = true
 		_full_warned = false
@@ -1031,13 +1043,16 @@ var _gather_ring: Node3D = null
 # --- Beten am Holzaltar (18.12., Max) ------------------------------------------------------------------------------
 var _pray_at: Node3D = null        # Altar, an dem der Held gerade kniet
 var _pray_t := 0.0
+var _pray_hp := 0.0                # Leben beim Hinknien (Heimweg-Schrein: ein Treffer bricht ab)
 
 
 ## Knopf im Gebäude-Menü: knien, der Wahnsinn sinkt gleichmäßig über Config.pray_seconds (Max: smooth).
 ## Weglaufen bricht ab – was bis dahin gesunken ist, bleibt, das Gebet des Tages ist aber verbraucht.
+## 22.12.: am Heimweg-Schrein (HomeShrine) trägt ihn die Glut ans Lagerfeuer.
 func pray(altar: Node3D) -> void:
 	_pray_at = altar
 	_pray_t = 0.0
+	_pray_hp = health
 	altar.prayed_day = get_tree().get_first_node_in_group("fortress").day
 	if fig:
 		fig.work("Fixing_Kneeling")
@@ -1045,11 +1060,15 @@ func pray(altar: Node3D) -> void:
 
 
 func _praying(delta: float) -> void:
-	if Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.05 or not is_instance_valid(_pray_at):
+	var home := _pray_at is HomeShrine
+	if Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.05 or not is_instance_valid(_pray_at) \
+			or (home and health < _pray_hp):
+		if home:
+			_pray_at.prayed_day = -1
 		_end_prayer()
 		get_tree().call_group("hud", "toast", "Prayer interrupted")
 		return
-	var calm: float = Config.altar_madness[clampi(_pray_at.level, 1, 3) - 1]
+	var calm: float = 0.0 if home else Config.altar_madness[clampi(_pray_at.level, 1, 3) - 1]
 	var dt := minf(delta, Config.pray_seconds - _pray_t)
 	_pray_t += dt
 	madness.add(-calm * dt / Config.pray_seconds)
@@ -1057,8 +1076,25 @@ func _praying(delta: float) -> void:
 	if _pray_t < Config.pray_seconds:
 		return
 	Sfx.play("bell", -6.0)
+	if home:
+		_end_prayer()
+		_go_home()
+		return
 	get_tree().call_group("hud", "toast", "Your mind clears – madness −%d" % int(calm))
 	_end_prayer()
+
+
+## Heimweg-Schrein: der Held (samt Trage) und die Träger, die ihm folgen, stehen am Lagerfeuer.
+func _go_home() -> void:
+	var fire := respawn_point.global_position + Vector3(0, 0, 2.5)
+	for r in get_tree().get_nodes_in_group("residents"):
+		if r.haul.porter and r.global_position.distance_to(global_position) < 20.0:
+			r._path.clear()
+			r.global_position = fire + Vector3(randf_range(-2.0, 2.0), 0, randf_range(0.5, 2.0))
+	global_position = fire
+	velocity = Vector3.ZERO
+	ImpactFx.dust(get_parent(), fire, Vector3.UP)
+	get_tree().call_group("hud", "toast", "The embers carried you home")
 
 
 func _end_prayer() -> void:

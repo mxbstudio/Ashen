@@ -7,7 +7,8 @@ const Crawler := preload("res://scripts/enemies/crawler.gd")
 const LightEater := preload("res://scripts/enemies/lighteater.gd")
 const Lost := preload("res://scripts/enemies/lost.gd")
 const Restless := preload("res://scripts/enemies/wiedergaenger.gd")
-const WorldScript := preload("res://scripts/world.gd")
+const SPAWN_FAR := 55.0            # 22.12. (große Karte): Gegner tauchen höchstens so weit vom Helden auf …
+const LOSE_AT := 75.0              # … und verschwinden wieder, wenn er sie so weit hinter sich lässt
 const SaveScript := preload("res://scripts/save_game.gd")
 ## Erzfeind (19.12., Ahnengruft): Gegnerart → Skript (Run.BEARERS)
 const BEARER_SCRIPTS := {"crawler": Crawler, "lighteater": LightEater, "lost": Lost,
@@ -39,6 +40,9 @@ func _process(delta: float) -> void:
 	# Tag und Nacht: nachts kommt öfter Nachschub und es streifen mehr Gegner umher
 	_timer = Lights.by_time(Config.spawn_interval_day, Config.spawn_interval_night)
 	var limit := roundi(Lights.by_time(Config.max_enemies_day, Config.max_enemies))
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.has_meta("roams") and e.global_position.distance_to(_around()) > LOSE_AT:
+			e.queue_free()
 	# Sitzt der Hüter sicher am Feuer, streifen nur halb so viele Gegner umher
 	if Lights.fixed_source_at(player.global_position) != null:
 		limit /= 2
@@ -65,6 +69,7 @@ func _spawn_group(script: Script, count: int, center := Vector3.INF) -> void:
 		for i in count:
 			var e: EnemyBase = script.new()
 			e.player = player
+			e.set_meta("roams", true)
 			add_child(e)
 			e.global_position = center + Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(-1.2, 1.2))
 			e.rise(), 1.0 if count < 3 else 1.3)
@@ -135,8 +140,10 @@ static func nemesis_slain(hud_tree: SceneTree) -> void:
 ## Sucht eine dunkle Stelle mit genug Abstand zum Hüter und zum Feuer.
 func _find_spawn_point() -> Vector3:
 	for attempt in 30:   # 24. Chat: mehr Versuche (größerer Abstand zum Licht)
-		var p := Vector3(_rng.randf_range(WorldScript.OUT_MIN.x + 3.0, WorldScript.OUT_MAX.x - 3.0), 0,
-				_rng.randf_range(WorldScript.OUT_MIN.y + 3.0, -20.0))   # 21. Chat: ganze (größere) Karte
+		var d := Vector2.from_angle(_rng.randf() * TAU) * SPAWN_FAR * sqrt(_rng.randf())
+		var p := _around() + Vector3(d.x, 0, d.y)
+		if not Outland.is_outside(p, 6.0):
+			continue
 		if absf(p.x) < 8.0 and p.z > -24.0:
 			continue   # nicht direkt vor dem Tor
 		if p.distance_to(player.global_position) < Config.spawn_min_distance:
@@ -145,10 +152,16 @@ func _find_spawn_point() -> Vector3:
 			continue
 		if Lights.fixed_source_at(p, Config.spawn_light_margin) != null:
 			continue
-		if p.distance_to(WorldScript.BOSS_POS) < 14.0:
+		if p.distance_to(Outland.BOSS_POS) < 14.0:
 			continue   # nicht in der Boss-Arena
 		return p
 	return Vector3.INF
+
+
+## Um diese Stelle streifen Gegner: um den Helden – ist er im Lager, vor dem Tor.
+func _around() -> Vector3:
+	var p := player.global_position
+	return p if Outland.is_outside(p) else Vector3(0, 0, -30)
 
 
 ## Steht ein Bewohner draußen in der Nähe? (Dort sollen keine Gegner aus dem Nichts erscheinen.)

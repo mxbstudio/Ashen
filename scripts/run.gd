@@ -79,8 +79,7 @@ const NAMES := ["Edric", "Osric", "Aldous", "Wulfric", "Godwin", "Anselm", "Bert
 static var origin := ""            # "" = alter Spielstand ohne Herkunft
 static var lage := "bach"
 static var world_seed := 0         # 0 = fester Wald wie früher (alte Spielstände)
-const MAP_V := 1                   # 21.12.: Karte mit Torschlucht und Wegmarken (Wegmarken.gd)
-static var map_v := 0              # Karten-Stand dieses Laufs (alte Spielstände 0: Wald wie damals)
+const MAP_V := 2                   # 22.12.: große Karte (outland.gd); ältere Stände: Dorf bleibt, draußen wird neu angelegt
 static var pending := ""           # nach dem Neuladen der Szene: "start" (neuer Lauf) oder "load" (Spielstand)
 static var glut := 0
 static var curses: Array = []
@@ -99,7 +98,6 @@ static func begin(o: String, l: String, g: int, c: Array, m := {}, foe := {}) ->
 	nemesis = foe
 	lage = l
 	world_seed = randi() % 100000 + 1
-	map_v = MAP_V
 	glut = g
 	curses = c.duplicate()
 	apply_config()
@@ -237,7 +235,7 @@ static func erbe_factor() -> float:
 
 
 static func save_data() -> Dictionary:
-	return {"origin": origin, "lage": lage, "seed": world_seed, "map": map_v, "glut": glut, "curses": curses, "stats": stats,
+	return {"origin": origin, "lage": lage, "seed": world_seed, "map": MAP_V, "glut": glut, "curses": curses, "stats": stats,
 			"mask": mask, "offered": offered, "nemesis": nemesis}
 
 
@@ -245,7 +243,6 @@ static func load_data(d: Dictionary) -> void:
 	origin = str(d.get("origin", ""))
 	lage = str(d.get("lage", "bach"))
 	world_seed = int(d.get("seed", 0))
-	map_v = int(d.get("map", 0))
 	glut = int(d.get("glut", 0))
 	curses = Array(d.get("curses", []))
 	stats = d.get("stats", {})

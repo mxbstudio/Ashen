@@ -1,34 +1,6 @@
-## Die Zonen draußen (nur Daten, keine Logik).
-## Jede Zone hat einen Platz für einen Fackelpfahl und ein paar Fundstellen in seinem Lichtkreis.
-## Später (Etappe 2) arbeiten Bewohner nur in Zonen, die hell sind.
+## Der sichere Hain hinter dem Lager und der Bach (nur Daten, keine Logik). Alles Übrige vor der Mauer: outland.gd.
 class_name ZoneDefs
 extends RefCounted
-
-## name: Anzeigename 
-## center: Mitte der Zone · trees/rocks: so viele Bäume/Felsen liegen zusätzlich rund um die Mitte · food: Pilzstellen
-const ZONES := [
-	{"id": "west", "name": "West Hollow", "center": Vector3(-17, 0, -25),
-		"trees": 6, "rocks": 2, "food": [Vector3(-15, 0, -20), Vector3(-21, 0, -21)]},
-	{"id": "east", "name": "East Grove", "center": Vector3(18, 0, -27),
-		"trees": 6, "rocks": 2, "food": [Vector3(22, 0, -23), Vector3(14, 0, -23)]},
-	{"id": "mitte", "name": "Middle Field", "center": Vector3(0, 0, -50),
-		"trees": 6, "rocks": 2, "food": [Vector3(-6, 0, -54), Vector3(-5, 0, -46)]},
-	{"id": "moor", "name": "Mushroom Bog", "center": Vector3(-20, 0, -62),
-		"trees": 6, "rocks": 2, "food": [Vector3(-23, 0, -66), Vector3(-16, 0, -65), Vector3(-24, 0, -59)]},
-	{"id": "north", "name": "North Wood", "center": Vector3(19, 0, -60),
-		"trees": 6, "rocks": 2, "food": [Vector3(15, 0, -56), Vector3(23, 0, -64)]},
-	# 21. Chat (Wunsch Max: Karte etwas größer): vier neue Zonen in den neuen Flanken und hinter der Boss-Arena.
-	# Immer HINTEN anhängen (OLD_COUNT): Bäume/Felsen/Pilzstellen werden im Spielstand nach Reihenfolge gespeichert.
-	{"id": "aschfeld", "name": "Ash Field", "center": Vector3(-38, 0, -32),
-		"trees": 6, "rocks": 2, "food": [Vector3(-35, 0, -27), Vector3(-42, 0, -36)]},
-	{"id": "kraehen", "name": "Crow Slope", "center": Vector3(38, 0, -36),
-		"trees": 7, "rocks": 1, "food": [Vector3(34, 0, -31), Vector3(42, 0, -40)]},
-	{"id": "klippen", "name": "Grey Cliffs", "center": Vector3(37, 0, -82),
-		"trees": 3, "rocks": 5, "food": [Vector3(33, 0, -78)]},
-	{"id": "totenhain", "name": "Grove of the Dead", "center": Vector3(-14, 0, -104),
-		"trees": 6, "rocks": 2, "food": [Vector3(-18, 0, -99), Vector3(-10, 0, -108), Vector3(-19, 0, -108)]},
-]
-const OLD_COUNT := 5               # so viele Zonen gab es bis Build #210 (Reihenfolge im Spielstand)
 
 ## Der Hain hinter dem Lager (Süden): sicher hinter der Mauer, immer „hell“, kein Fackelpfahl.
 ## Bäume und Pilzstellen legt world.gd an (_back_grove, BACK_FOOD); hier nur die Daten für die Einteilung.
@@ -37,75 +9,14 @@ const GROVE := {"id": "hain", "name": "Grove behind the Camp", "center": Vector3
 const GROVE_MIN_Z := 31.0          # nur Bäume südlich davon gehören zum Hain (55. Chat: Hain 35 m näher)
 
 
-## Alle Arbeitsorte für Holzfäller und Sammler: zuerst der sichere Hain, dann die Zonen draußen.
-static func all_zones() -> Array:
-	return [GROVE] + ZONES
-
-
-## Pilzstellen, die zu keiner Zone gehören (liegen im Dunkeln – für den Hüter selbst).
-## Holz gibt es überall: jeder Baum im Wald ist fällbar.
-const LOOSE_FOOD := [Vector3(9, 0, -40), Vector3(-12, 0, -44)]
-
-
-## Plätze der fällbaren Bäume einer Zone: im Kreis um die Mitte (4,5–6,5 m, also im Fackellicht),
-## nicht auf Pilzstellen, nicht auf dem Weg nach Norden und nicht am Kartenrand.
-static func tree_spots(z: Dictionary) -> Array:
-	var out := []
-	var c: Vector3 = z["center"]
-	var offset := float(c.x * 0.37 + c.z * 0.11)   # jede Zone etwas anders gedreht
-	for i in 12:
-		if out.size() >= z["trees"]:
-			break
-		var a := offset + TAU * i / 12.0
-		var r := 4.5 if i % 2 == 0 else 6.5
-		var p := c + Vector3(cos(a), 0, sin(a)) * r
-		if absf(p.x) > 45.0 or p.z > -15.0 or p.z < -113.0:
-			continue
-		if absf(p.x - path_x(p.z)) < 2.5:
-			continue
-		var free := true
-		for f in z["food"]:
-			if p.distance_to(f) < 2.5:
-				free = false
-		if free:
-			out.append(p)
-	return out
-
-
-## Plätze der extra Felsen einer Zone (Stein): zwischen den Bäumen, 5,5 m von der Mitte.
-static func rock_spots(z: Dictionary) -> Array:
-	var out := []
-	var c: Vector3 = z["center"]
-	var offset := float(c.x * 0.37 + c.z * 0.11) + TAU / 24.0
-	var taken: Array = tree_spots(z) + z["food"]
-	for i in 12:
-		if out.size() >= z.get("rocks", 0):
-			break
-		var a := offset + TAU * (i * 5 % 12) / 12.0
-		var p := c + Vector3(cos(a), 0, sin(a)) * 5.5
-		if absf(p.x) > 45.0 or p.z > -15.0 or p.z < -113.0 or absf(p.x - path_x(p.z)) < 2.5:
-			continue
-		var free := true
-		for q in taken + out:
-			if p.distance_to(q) < 2.2:
-				free = false
-		if free:
-			out.append(p)
-	return out
-
-
-## Der Weg vom Tor nach Norden schlängelt sich leicht (gleiche Formel wie in world.gd).
-static func path_x(z: float) -> float:
-	return sin(z * 0.08) * 5.0 if z < -37.0 else 0.0
-
 
 # --- Bach (22. Chat: Arbeit vor der Mauer) ------------------------------------
 ## Im Lager fließt der Bach gerade bei x = 41 (world.STREAM_X) von der Mauer bis zum Südrand.
-## Draußen kommt er vom Ostrand herunter: Punkte (x, z) von der Mauer nach Norden.
+## Draußen entspringt er zwischen Felsen im Nordosten: Punkte (x, z) von der Mauer nach Norden.
 const STREAM_IN_X := 41.0
 const STREAM_IN_Z := Vector2(-10.5, 76.0)
 const STREAM_OUT := [Vector2(41, -13.5), Vector2(42.5, -22), Vector2(45.6, -31), Vector2(45.8, -45),
-		Vector2(44.6, -57), Vector2(46.0, -70), Vector2(46.2, -92), Vector2(44.5, -117)]
+		Vector2(44.6, -57), Vector2(46.0, -70), Vector2(46.2, -92)]
 const STREAM_OUT_HALF := 1.0       # halbe Breite draußen (etwas schmaler als im Lager)
 
 

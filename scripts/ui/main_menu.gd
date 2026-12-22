@@ -330,10 +330,9 @@ func show_end(title: String, text: String, won := false) -> void:
 
 func _continue() -> void:
 	var r: Dictionary = _data.get("run", {})
-	if str(r.get("lage", "bach")) != Run.lage or int(r.get("seed", 0)) != Run.world_seed or int(r.get("map", 0)) != Run.map_v:
+	if str(r.get("lage", "bach")) != Run.lage or int(r.get("seed", 0)) != Run.world_seed:
 		Run.lage = str(r.get("lage", "bach"))   # Welt dieses Laufs bauen, dann laden
 		Run.world_seed = int(r.get("seed", 0))
-		Run.map_v = int(r.get("map", 0))
 		Run.pending = "load"
 		get_tree().reload_current_scene()
 		return

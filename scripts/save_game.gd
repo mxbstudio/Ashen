@@ -173,8 +173,7 @@ func _collect() -> Dictionary:
 		},
 		"run": Run.save_data(),   # 16.12.: Herkunft, Glut-Grad, Flüche
 		"forest": get_tree().get_first_node_in_group("forest").save_data(),
-		"food_spots": get_tree().get_nodes_in_group("resources").map(func(r): return [r.amount, r._regrow]),
-		"rocks": get_tree().get_nodes_in_group("rocks").map(func(r): return [r.amount, r._regrow]),
+		"outland": get_tree().get_first_node_in_group("outland").save_data(),
 		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level,
 				"rain": siege.rain_day, "goal": Config.nights_to_win},
 		"boss_defeated": get_parent().boss_defeated,
@@ -247,21 +246,10 @@ func apply(d: Dictionary) -> void:
 
 
 func _apply_world(d: Dictionary) -> void:
-	get_tree().get_first_node_in_group("forest").load_data(d.get("forest", {}))
-	var rocks: Array = d.get("rocks", [])
-	var rock_nodes := get_tree().get_nodes_in_group("rocks")
-	if rocks.size() <= rock_nodes.size():   # 21. Chat: neue Felsen hängen hinten an (größere Karte)
-		for i in rocks.size():
-			rock_nodes[i].amount = int(rocks[i][0])
-			rock_nodes[i]._regrow = float(rocks[i][1])
-			rock_nodes[i]._update()
-	var spots: Array = d.get("food_spots", [])
-	var nodes := get_tree().get_nodes_in_group("resources")
-	if spots.size() <= nodes.size():
-		for i in spots.size():
-			nodes[i].amount = int(spots[i][0])
-			nodes[i]._regrow = float(spots[i][1])
-			nodes[i]._update()
+	var same: bool = int(d.get("run", {}).get("map", 0)) == Run.MAP_V   # sonst: Stand von vor der großen Karte
+	get_tree().get_first_node_in_group("forest").load_data(d.get("forest", {}), same)
+	if same:
+		get_tree().get_first_node_in_group("outland").load_data(d.get("outland", {}))
 
 
 func _apply_fortress(f: Dictionary) -> void:

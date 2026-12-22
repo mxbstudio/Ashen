@@ -6,8 +6,7 @@ extends Node3D
 
 const LABEL_TIME := 3.0
 
-var zone_id := ""                  # zu welcher Zone der Felsen gehört ("" = keine)
-var ore := false                   # 22. Chat: Erzader (Graue Klippen) – rostfarben, gibt beim Abbau ab und zu Eisenerz
+var ore := false                   # 22. Chat: Erzader (Ore Scar und Funde) – rostfarben, gibt beim Abbau ab und zu Eisenerz
 var radius := 1.0                  # Größe (für Aussehen und Kollision)
 var amount := 0
 var _regrow := 0.0
@@ -129,7 +128,17 @@ func _process(delta: float) -> void:
 			_label.visible = false
 	if amount <= 0:
 		_regrow -= delta
-		var f := get_tree().get_first_node_in_group("fortress") if _regrow <= 0.0 else null
 		if _regrow <= 0.0:
 			amount = Config.rock_stone
 			_update()
+
+
+## Zustand fürs Nachladen und den Spielstand (outland.gd); [] = unberührt. away = so lange war die Stelle nicht geladen.
+func state() -> Array:
+	return [amount, _regrow] if amount < Config.rock_stone else []
+
+
+func restore(s: Array, away: float) -> void:
+	amount = int(s[0])
+	_regrow = float(s[1]) - away
+	_update()

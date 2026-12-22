@@ -6,7 +6,8 @@ extends Button
 @export var player: Node3D
 
 const ROWS := [580.0, 680.0, 780.0, 880.0]   # Abstand vom unteren Rand, wie die anderen Kontext-Knöpfe
-const NAMES := {"drop": "Unload materials", "build": "Help build", "wood": "Chop wood", "food": "Gather food", "stone": "Mine stone"}
+const NAMES := {"drop": "Unload materials", "build": "Help build", "wood": "Chop wood", "food": "Gather food", "stone": "Mine stone",
+		"home": "Kneel – return to the fire"}
 
 var _check_t := 0.0
 var _kind := ""

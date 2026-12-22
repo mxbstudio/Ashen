@@ -93,3 +93,14 @@ func _farm_factor() -> float:
 				and Vector2(b.global_position.x - global_position.x, b.global_position.z - global_position.z).length() <= Config.hut_radius:
 			return (Config.mushroom_farm_factor if b.replants() else 1.0) * maxf(b.staff.helper("regrow"), 1.0)   # 56. Chat: Pilzpfleger
 	return 1.0
+
+
+## Zustand fürs Nachladen und den Spielstand (outland.gd); [] = unberührt. away = so lange war die Stelle nicht geladen.
+func state() -> Array:
+	return [amount, _regrow] if amount < _full_amount() else []
+
+
+func restore(s: Array, away: float) -> void:
+	amount = int(s[0])
+	_regrow = float(s[1]) - away
+	_update()

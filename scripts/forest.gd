@@ -20,7 +20,13 @@ var _wild_t := 0.0                 # Takt für das Nachwachsen von selbst
 var _grid := {}                    # Vector2i -> Array[int]
 var _base := 0                     # so viele Bäume kommen aus der Karte; dahinter die Plätze der Förstereien
 var _labels := {}                  # Baum -> [Label3D, Restzeit]
-var _shapes: Array[CollisionShape3D] = []   # je Baum; nur stehende Bäume halten auf
+## 22.12. (große Karte, ~11 000 Bäume): gezeichnet und mit Kollision versehen werden nur die Bäume rund um den Helden.
+var _slot := {}                    # Baum -> Platz im MultiMesh seiner Wuchsart
+var _shapes := {}                  # Baum -> CollisionShape3D; nur stehende Bäume halten auf
+var _pool: Array[CollisionShape3D] = []
+var _focus := Vector3.INF
+var _r := 0.0
+var _player: Node3D
 const VARIANTS := 4
 ## 22.12.: Bäume als Impostor (shaders/impostor.gdshader) – je Wuchsart eine Zeile im Atlas, 8 Drehungen.
 ## Viereck aus tools/impostor/bake.gd (Ausgabe „rect = …“), gebacken mit Höhe 4,0.
@@ -46,7 +52,6 @@ func setup(trees: Array) -> void:
 		if not _grid.has(c):
 			_grid[c] = []
 		_grid[c].append(i)
-		_collision(t[0])
 	_base = _pos.size()
 	_build_multimesh()
 
@@ -97,7 +102,7 @@ func _blocked(i: int) -> bool:
 func clear_buildings() -> void:
 	var f := get_tree().get_first_node_in_group("fortress")
 	for i in _base:
-		if _wood[i] > -STUMP_WOOD and f.construction.on_building(_pos[i]):
+		if _pos[i].z > 0.0 and _wood[i] > -STUMP_WOOD and f.construction.on_building(_pos[i]):
 			_wood[i] = -STUMP_WOOD
 			_grow.erase(i)
 			_set_visual(i)
@@ -175,10 +180,9 @@ func add_spots(points: Array) -> void:
 		added.append(_add_tree(p, randf_range(3.0, 4.5), randf() * TAU))
 	if added.is_empty():
 		return
-	_resize_multimesh()
 	for i in added:
 		_grow[i] = Config.tree_regrow
-		_set_visual(i)
+	_refresh_view()
 
 
 func _spot_at(p: Vector3) -> int:
@@ -199,7 +203,6 @@ func _add_tree(p: Vector3, h: float, yaw: float) -> int:
 	if not _grid.has(c):
 		_grid[c] = []
 	_grid[c].append(i)
-	_collision(p)
 	return i
 
 
@@ -225,6 +228,14 @@ func growing() -> int:
 
 
 func _process(delta: float) -> void:
+	if _player == null:
+		_player = get_tree().get_first_node_in_group("player")
+	var at := _player.global_position if _player else Vector3.ZERO
+	var r := Outland.view_radius(self)
+	if at.distance_to(_focus) > Outland.STEP or absf(r - _r) > 1.0:
+		_focus = at
+		_r = r
+		_refresh_view()
 	# Von selbst (Wunsch Max, 4.12.): gefällte Bäume treiben langsam wieder aus
 	_wild_t -= delta
 	if _wild_t <= 0.0:
@@ -304,13 +315,47 @@ func _stump_transform(i: int) -> Transform3D:
 
 
 func _set_visual(i: int) -> void:
-	_shapes[i].disabled = _wood[i] <= 0   # Stumpf, Setzling oder ausgerupft: man kommt durch (Max, 15.12.)
-	_trees[i % VARIANTS].set_instance_transform(i / VARIANTS, _tree_transform(i))
-	_stumps.set_instance_transform(i, _stump_transform(i))
+	if not _slot.has(i):
+		return   # gerade nicht im Bild
+	_shapes[i].set_deferred("disabled", _wood[i] <= 0)   # Stumpf, Setzling oder ausgerupft: man kommt durch (Max, 15.12.)
+	_trees[i % VARIANTS].set_instance_transform(_slot[i].x, _tree_transform(i))
+	_stumps.set_instance_transform(_slot[i].y, _stump_transform(i))
+
+
+## Die Bäume rund um _focus den Plätzen der MultiMeshes und den Kollisionsformen zuteilen.
+func _refresh_view() -> void:
+	var n := PackedInt32Array()
+	n.resize(VARIANTS + 1)
+	var old := _shapes
+	_slot = {}
+	_shapes = {}
+	var lo := _cell(_focus - Vector3(_r, 0, _r))
+	var hi := _cell(_focus + Vector3(_r, 0, _r))
+	for cx in range(lo.x, hi.x + 1):
+		for cz in range(lo.y, hi.y + 1):
+			for i in _grid.get(Vector2i(cx, cz), []):
+				_slot[i] = Vector2i(n[i % VARIANTS], n[VARIANTS])
+				n[i % VARIANTS] += 1
+				n[VARIANTS] += 1
+				if old.has(i):
+					_shapes[i] = old[i]
+					old.erase(i)
+	for i in old:
+		old[i].set_deferred("disabled", true)
+		_pool.append(old[i])
+	for v in VARIANTS + 1:
+		var mm := _stumps if v == VARIANTS else _trees[v]
+		if mm.instance_count < n[v]:
+			mm.instance_count = n[v] + 32
+		mm.visible_instance_count = n[v]
+	for i in _slot:
+		if not _shapes.has(i):
+			_shapes[i] = _shape_at(_pos[i])
+		_set_visual(i)
 
 
 ## Alle Bäume einer Variante und alle Stümpfe je in einem Rutsch zeichnen (spart viel Leistung im Browser).
-## Baum i gehört zur Variante i % VARIANTS und hat dort den Platz i / VARIANTS.
+## Baum i gehört zur Variante i % VARIANTS, seinen Platz dort vergibt _refresh_view.
 func _build_multimesh() -> void:
 	_mat.vertex_color_use_as_albedo = true
 	_mat.roughness = 1.0
@@ -329,15 +374,6 @@ func _build_multimesh() -> void:
 	var sm := TreeMesh.stump()
 	sm.surface_set_material(0, _mat)
 	_stumps = _multimesh(sm)
-	_resize_multimesh()
-
-
-func _resize_multimesh() -> void:
-	for v in VARIANTS:
-		_trees[v].instance_count = (_pos.size() - v + VARIANTS - 1) / VARIANTS
-	_stumps.instance_count = _pos.size()
-	for i in _pos.size():
-		_set_visual(i)
 
 
 func _multimesh(mesh: Mesh, mat: Material = null) -> MultiMesh:
@@ -352,7 +388,11 @@ func _multimesh(mesh: Mesh, mat: Material = null) -> MultiMesh:
 	return mm
 
 
-func _collision(p: Vector3) -> void:
+func _shape_at(p: Vector3) -> CollisionShape3D:
+	if not _pool.is_empty():
+		var old: CollisionShape3D = _pool.pop_back()
+		old.get_parent().position = p
+		return old
 	var body := StaticBody3D.new()
 	body.position = p
 	var shape := CollisionShape3D.new()
@@ -363,42 +403,34 @@ func _collision(p: Vector3) -> void:
 	shape.position.y = 1.0
 	body.add_child(shape)
 	add_child(body)
-	_shapes.append(shape)
+	return shape
 
 
 # --- Speicherstand -----------------------------------------------------------------
 
+## Nur gefällte oder angehackte Bäume; dazu die Baumplätze der Förstereien (alle).
 func save_data() -> Dictionary:
+	var cut := {}
+	for i in _wood.size():
+		if _wood[i] != Config.tree_wood:
+			cut[str(i)] = _wood[i]
 	var g := {}
 	for i in _grow:
 		g[str(i)] = _grow[i]
 	var extra := []
 	for i in range(_base, _pos.size()):
 		extra.append([_pos[i].x, _pos[i].z, _height[i], _yaw[i]])
-	return {"wood": Array(_wood), "full": Config.tree_wood, "grow": g, "extra": extra}
+	return {"cut": cut, "grow": g, "extra": extra, "base": _base}
 
 
-func load_data(d: Dictionary) -> void:
-	var w: Array = d.get("wood", [])
-	var extra: Array = d.get("extra", [])
-	if not extra.is_empty() and w.size() == _base + extra.size():
-		for e in extra:   # Baumplätze der Förstereien
-			_add_tree(Vector3(float(e[0]), 0, float(e[1])), float(e[2]), float(e[3]))
-		_resize_multimesh()
-	elif not extra.is_empty():
-		w = w.slice(0, mini(w.size(), _base))
-	if w.size() > _wood.size():
-		return   # anderer Wald (nach einem Update) -> Bäume bleiben voll
-	# 21. Chat: ein kleinerer gespeicherter Wald = Stand vor der größeren Karte – die neuen Bäume hängen hinten an
-	var old_full := int(d.get("full", 25))   # volle Bäume eines älteren Stands bekommen das neue Holz pro Baum
-	for i in w.size():
-		_wood[i] = int(w[i])
-		if _wood[i] >= old_full:
-			_wood[i] = Config.tree_wood
-	var g: Dictionary = d.get("grow", {})
-	for k in g:
-		var i2 := int(k)
-		if i2 >= 0 and i2 < _wood.size() and _wood[i2] <= 0:
-			_grow[i2] = float(g[k])
-	for i3 in _wood.size():
-		_set_visual(i3)
+## same = false: Stand von vor der großen Karte – nur die Baumplätze der Förstereien bleiben (voll gewachsen).
+func load_data(d: Dictionary, same: bool) -> void:
+	for e in d.get("extra", []):
+		var i := _add_tree(Vector3(float(e[0]), 0, float(e[1])), float(e[2]), float(e[3]))
+		_wood[i] = Config.tree_wood
+	if same and int(d.get("base", 0)) == _base:
+		for k in d.get("cut", {}):
+			_wood[int(k)] = int(d["cut"][k])
+		for k in d.get("grow", {}):
+			_grow[int(k)] = float(d["grow"][k])
+	_refresh_view()

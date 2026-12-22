@@ -26,6 +26,9 @@ uniform float wetness = 0.0;          // 17.12. (Max, Midjourney-Bild): nasser B
 uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform vec4 height_rect;         // x0, z0, Breite, Tiefe in m
 uniform float bed_depth = 0.55;
+// 22.12.: Pfade zu den Wegmarken (outland.gd): die nächsten Stücke (x0, z0, x1, z1), dort ist die Erde ausgetreten
+uniform vec4 trail[12];
+uniform int trail_count = 0;
 
 varying vec3 wpos;
 
@@ -59,7 +62,14 @@ void fragment() {
 	e = mix(vec3(dot(e, vec3(0.33))), e, dirt_sat) * dirt_dim;          // dunkles Braungrau (hebt sich vom Ocker-Gras ab)
 	float worn = worn_r > 0.0 ? 1.0 - smoothstep(worn_r * 0.45, worn_r, length(p - worn_pos) + (n - 0.5) * worn_r * 0.5) : 0.0;
 	worn = max(worn, smoothstep(0.62, 0.8, n2) * 0.6);          // dazu kahle Stellen im Gras
-	vec3 c = mix(g, e, worn);
+	float td = 99.0;
+	for (int i = 0; i < trail_count; i++) {
+		vec2 ab = trail[i].zw - trail[i].xy;
+		td = min(td, length(p - trail[i].xy - ab * clamp(dot(p - trail[i].xy, ab) / dot(ab, ab), 0.0, 1.0)));
+	}
+	float path = 1.0 - smoothstep(0.7, 2.1, td + (n - 0.5) * 1.6);
+	worn = max(worn, path);
+	vec3 c = mix(g, e, worn) * (1.0 + 0.35 * path);
 	float out_k = smoothstep(wall_z + wall_half, wall_z - wall_half, p.y);
 	c *= mix(1.0, out_dim, out_k);
 	float d = abs(p.y - wall_z) - wall_half;
