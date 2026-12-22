@@ -492,7 +492,7 @@ func _draw() -> void:
 	var x := col.end.x - BAR_W - MARGIN
 	var top := _draw_status(font, _draw_resource_bar(font))
 	var y := top - 4.0
-	_draw_player_bars(font)   # Leben, Laterne, Wahn direkt an der Spielfigur
+	_draw_player_bars(font)   # Leben, Wahn direkt an der Spielfigur
 	# Stufe und Erfahrung stehen jetzt direkt über der Skill-Leiste (Wunsch Max)
 	var load_txt := "Carrying %d/%d" % [player.carry_total(), Config.carry_capacity]
 	if player.carry_total() > 0:
@@ -522,7 +522,7 @@ func _draw() -> void:
 		_draw_death(font)
 
 
-## Leben (links), Laterne und Wahn (rechts) als schmale Balken direkt neben der Spielfigur.
+## Leben (links) und Wahn (rechts) als schmale Balken direkt neben der Spielfigur.
 func _draw_player_bars(font: Font) -> void:
 	if not player.is_alive():
 		return
@@ -562,22 +562,12 @@ func _draw_player_bars(font: Font) -> void:
 	var hw := font.get_string_size(hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	draw_string_outline(font, Vector2(feet.x - gap - bw / 2.0 - hw / 2.0, top - 6), hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.8))
 	draw_string(font, Vector2(feet.x - gap - bw / 2.0 - hw / 2.0, top - 6), hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.6, 0.55))
-	# Laterne rechts (die Anzeige lügt manchmal im Wahn)
-	var lf: float = player.lantern.fraction()
-	if player.madness.lie_amount() > 0.0:
-		lf = clampf(lf + sin(_t * 3.7) * 0.35, 0.02, 1.0)
-	var lcol := Color(1.0, 0.72, 0.3)
-	if lf < 0.2:
-		lcol = lcol.lerp(Color(1, 0.2, 0.1), 0.5 + 0.5 * sin(_t * 8.0))
-	if player.lantern.refilling:
-		lcol = lcol.lightened(0.25 + 0.2 * sin(_t * 10.0))
-	_vbar(Rect2(feet.x + gap, top, bw, bh), lf, lcol)
-	# Wahn daneben (schmaler, violett, mit Stufen-Strichen)
+	# Wahn rechts (schmaler, violett, mit Stufen-Strichen); die Laterne zeigt ihr Öl selbst (lantern.gd)
 	var mad: Node = player.madness
 	var mcol := Color(0.6, 0.3, 0.95)
 	if mad.value >= 75.0:
 		mcol = mcol.lerp(Color(1, 0.3, 0.8), 0.5 + 0.5 * sin(_t * 6.0))
-	var mr := Rect2(feet.x + gap + bw + 4, top, maxf(roundf(bw * 0.65), 2.0), bh)
+	var mr := Rect2(feet.x + gap, top, maxf(roundf(bw * 0.65), 2.0), bh)
 	_vbar(mr, mad.value / 100.0, mcol)
 	for k in [0.25, 0.5, 0.75]:
 		draw_line(Vector2(mr.position.x, mr.end.y - mr.size.y * k), Vector2(mr.end.x, mr.end.y - mr.size.y * k), Color(1, 1, 1, 0.35), 1.0)

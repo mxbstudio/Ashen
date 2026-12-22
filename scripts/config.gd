@@ -25,7 +25,7 @@ var rune_gate_range := 12.0        # m: „nahe am Tor“ für Mauer/Wacht/Torwa
 var rune_ally_range := 10.0        # m: Verbündete in der Nähe (Hall, Hallruf)
 var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
-var dash_duration := 0.18          # s
+var dash_duration := 0.21          # s (22.12.: 0,18 → 0,21 = 4,2 m statt 3,6 m)
 var dash_cooldown := 0.6           # s bis zum nächsten Dash
 var dash_skid := 0.12              # s Ausrutschen nach dem Dash (18.12., Video)
 var carry_capacity := 6            # Trage: Einheiten (v0.1: 15 – sammeln sollen jetzt die Bewohner)
