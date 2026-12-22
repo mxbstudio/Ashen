@@ -22,6 +22,9 @@ uniform float contrast = 1.1;
 uniform float grade = 1.0;
 uniform float grain = 1.0;
 uniform float ash_world = 1.0;
+// 22.12. (Max) matte Pastellfarben: jede Farbe wird mit Weiß gemischt (kreidig) statt grau; Glut bleibt die kräftigste Farbe
+uniform float pastel = 0.0;    // 0 = aus, 1 = voll
+uniform float milk = 0.0;      // hebt Schwarz zu staubigem Lila und nimmt Kontrast (0 = Schatten bleiben schwarz)
 uniform vec3 haze = vec3(0.0); // 17.12. Dunst in der Ferne: oben verschwimmt das Bild in diese Farbe statt in Schwarz (0 = wie vorher)
 uniform float moon = 0.0;      // 17.12. Mondnacht: Holz und Dächer behalten im warmen Feuerschein ihre Farbe (Aschewelt nur im Dunkeln)
 // 16.12. (Max) Wahnsinn kippt das Bild ins Negativ, verschmiert und doppelt – auch am Tag (0 … 1)
@@ -78,6 +81,7 @@ void fragment() {
 		col = sum / 9.0;
 	}
 #endif
+	vec3 raw = col;
 	float l = dot(col, vec3(0.299, 0.587, 0.114));
 	float lit = smoothstep(0.04, 0.42, l);                     // 0 = Schatten, 1 = im Licht
 	col = mix(vec3(l), col, mix(saturation, mix(0.35, 1.2, lit), grade));
@@ -92,6 +96,24 @@ void fragment() {
 	col *= mix(vec3(1.0), mix(vec3(0.78, 0.86, 1.04), vec3(1.07, 0.98, 0.86), lit), grade);   // kalt … warm
 	col = clamp(col, 0.0, 1.0);
 	col = mix(col, col * col * (3.0 - 2.0 * col), 0.3 * grade);   // S-Kurve: Schwarz tiefer, Licht kräftiger
+	if (pastel > 0.0) {
+		float top = max(raw.r, max(raw.g, raw.b));
+		float sat = (top - min(raw.r, min(raw.g, raw.b))) / max(top, 0.03);
+		float glow = smoothstep(0.45, 0.8, sat) * smoothstep(0.3, 0.7, top);   // Glut, Blut, Magie
+		float tone = dot(col, vec3(0.299, 0.587, 0.114));
+		tone = mix(tone, 0.98 * pow(tone, mix(0.7, 0.5, milk)), 0.4 + 0.6 * milk);            // Mitten heller, Spitzen matt
+		// Farbfamilien nach dem Grundton: Grau (Dach, Stein) taubenblau, Gelbbraun (Gras) salbei, Orange (Erde, Feuerschein) altrosa
+		vec3 h = raw / max(top, 0.03);
+		float warm = smoothstep(0.02, 0.34, h.r - h.b) * smoothstep(0.02, 0.12, top);   // fast Schwarz: Farbton ist nur Rauschen
+		float orange = smoothstep(0.13, 0.4, h.r - h.g) * mix(0.45, 1.0, smoothstep(0.12, 0.4, top));
+		vec3 chalk = mix(vec3(0.76, 0.85, 1.06), mix(vec3(0.88, 0.96, 0.74), vec3(1.12, 0.8, 0.74), orange), warm);
+		chalk = mix(chalk, vec3(1.06, 0.98, 0.86), smoothstep(0.35, 0.7, tone) * 0.6);   // helles Licht creme
+		chalk = max(mix(vec3(dot(chalk, vec3(0.299, 0.587, 0.114))), chalk, 1.0 + 0.3 * milk), 0.0);
+		chalk = mix(chalk, mix(vec3(1.0), h, 0.85), glow);                     // Glut behält ihren Ton, nur etwas matter
+		vec3 p = chalk / dot(chalk, vec3(0.299, 0.587, 0.114)) * mix(tone, l, glow * 0.8);
+		p = mix(p, mix(vec3(0.09, 0.08, 0.13), vec3(0.95, 0.92, 0.9), p), milk * (1.0 - glow));
+		col = mix(col, clamp(p, 0.0, 1.0), pastel);
+	}
 	float mk = smoothstep(0.2, 1.0, madness);
 	if (mk > 0.0) {
 		vec3 src = texture(screen_tex, uv).rgb;
@@ -118,11 +140,11 @@ void fragment() {
 		col += vec3(1.0) * (1.0 - smoothstep(0.0, 0.012, abs(e - pull)));   // feiner heller Rand
 	}
 	float vig = smoothstep(0.45, 0.95, length(d * vec2(1.0, 1.25)));
-	col *= 1.0 - vig * 0.4 * grade;
+	col *= 1.0 - vig * 0.4 * grade * (1.0 - milk * 0.7);
 	col += (hash(FRAGCOORD.xy + fract(TIME * 7.3) * 113.0) - 0.5) * 0.045 * grain * grade;
 	// Dunkelheit folgt der Unschärfe, mit rauchigen Schlieren im Übergang
 	float side = smoothstep(0.3, 0.75, abs(d.x)) * 0.45;   // an den Seiten nur leicht dunkler
 	float dk = clamp(max(smoothstep(inner + 0.08, inner + soft + 0.15, rw), side) + (n - 0.5) * 0.35 * band * wave, 0.0, 1.0);
-	col = mix(col, vec3(0.015, 0.012, 0.025) + haze * smoothstep(0.02, -0.12, d.y), dk * darkness);
+	col = mix(col, vec3(0.015, 0.012, 0.025) + haze * smoothstep(0.02, -0.12, d.y), dk * darkness * (1.0 - milk * 0.6));
 	COLOR = vec4(col, 1.0);
 }
