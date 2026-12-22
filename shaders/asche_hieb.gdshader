@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
 #include "asche_fx.gdshaderinc"
 uniform float t = 0.0;
+uniform float rate = 3.0;    // Dauer / Lauf der Front: so schnell fegt die Schneide
 uniform float taper = 1.0;   // 1 Sichel mit Spitzen, 0 voller Kreis
 uniform float smoke = 0.0;
 uniform float len = 6.0;     // Bogenlänge (m), hält das Rauschen gleich grob
@@ -12,10 +13,10 @@ void fragment() {
 	float x = UV.x;
 	float n = texture(noise_tex, vec2(x * len * 0.06 - t * 0.3, UV.y * 0.5 + x * 0.1)).r;
 	float fine = texture(noise_tex, vec2(x * len * 0.11 - t * 0.8, UV.y * 1.3 + x * 0.2)).r;
-	float head = smoothstep(0.0, 0.3, t) * 1.08;
+	float head = min(t * rate, 1.0) * 1.12;
 	float w = mix(1.0, pow(max(sin(3.14159 * x), 0.0), 0.75), taper) * smoothstep(0.0, 0.12, head - x);
 	float y = (UV.y - 1.0 + w) / max(w, 0.001);   // 0 innen, 1 Schneide
-	float eat = smoothstep(0.38, 1.0, t) * 1.9 - x * 0.7 - fine * 0.5;   // > 0: verglüht
+	float eat = smoothstep(0.42, 1.0, t) * 1.9 - x * 0.7 - fine * 0.5;   // > 0: verglüht
 	if (y < 0.0 || eat > 0.0) {
 		discard;
 	}

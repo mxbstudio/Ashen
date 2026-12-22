@@ -6,7 +6,6 @@
 ## Der Pfeil gibt ihn beim Aufprall an hit() zurück.
 extends Node
 
-const WaveScript := preload("res://scripts/bell_wave.gd")
 const AshStormScript := preload("res://scripts/skills/ash_storm.gd")
 const SeedScript := preload("res://scripts/skills/ember_seed.gd")
 const DawnScript := preload("res://scripts/skills/dawn_light.gd")
@@ -367,11 +366,7 @@ func _explode(pos: Vector3, radius: float, dmg: float, except: Node3D, burn: flo
 			e.take_damage(dmg, player)
 			if burn > 0.0 and e.is_alive():
 				e.ignite(burn, Config.ember_burn_time)
-	var fx := MeshInstance3D.new()
-	fx.set_script(WaveScript)
-	player.get_parent().add_child(fx)
-	fx.global_position = pos + Vector3(0, 0.3, 0)
-	fx.setup(radius, true)
+	AshFx.wave(player.get_parent(), pos, radius)
 
 
 ## Ein Gegner ist gestorben (vom Gegner gemeldet).
@@ -396,25 +391,6 @@ func _ember_impact(pos: Vector3, dps: float) -> void:
 	for e in enemies():
 		if _flat_dist(e.global_position, pos) <= 2.5 + e.hit_radius:
 			e.ignite(dps, Config.ember_burn_time)
-
-
-## Lichtstrahl / Schattenstreifen (verblasst schnell).
-func _beam(from: Vector3, dir: Vector3, length: float, col: Color, width: float) -> void:
-	var fx := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(width, 0.08, length)
-	fx.mesh = bm
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = col
-	fx.material_override = mat
-	player.get_parent().add_child(fx)
-	fx.global_position = from + dir * (length / 2.0) + Vector3(0, 1.0, 0)
-	fx.rotation.y = atan2(dir.x, dir.z)
-	var tw := fx.create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.3)
-	tw.tween_callback(fx.queue_free)
 
 
 # --- Reichweiten-Formen (56. Chat, Wunsch Max) ------------------------------------------------
@@ -575,11 +551,12 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary, back := f
 		return
 	var center: Vector3 = area["center"]
 	var H := Hex.height()
-	var col := SkillData.color(id)
 	if f != "far" and f != "ring":
 		player.facing = area["dir"]
 	if f == "ring" and SkillData.KIND.get(id, "") == "F":
 		player.hop()   # Fernkampf rundum: hochspringen und von oben schießen
+	if f != "charge":
+		_strike_fx(id, f, area)
 	match id:
 		"ashstorm":   # der Sturm entsteht dort
 			ctx["at"] = center
@@ -606,7 +583,6 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary, back := f
 	var dmg := _form_damage(id) * mult
 	if player.skill_bar.form_level(f) + _branch_bonus(id) > 3:
 		dmg *= 1.25   # „Long Cut“ & Co. auf Stufe III
-	_strike_fx(id, f, area)
 	var origin: Vector3 = center if f == "far" else player.global_position
 	if f == "chain":   # von Gegner zu Gegner
 		var from: Vector3 = player.global_position
@@ -640,20 +616,26 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary, back := f
 				return
 		return
 	if f == "charge":   # erst vorstürmen, dann der Aufprall
-		await get_tree().create_timer(player.charge(area["dir"], (area["rings"] - 2) * H) + 0.02).timeout
+		var run: float = player.charge(area["dir"], (area["rings"] - 2) * H) + 0.02
+		_strike_fx(id, f, area, run + 0.06)
+		await get_tree().create_timer(run).timeout
 		if not is_instance_valid(player) or not player.is_alive():
 			return
 		area["center"] = player.global_position
 		origin = player.global_position
 	if f in ["far", "rain"]:
-		_rain(cells, col)   # Salve: fällt vom Himmel, trifft beim Aufschlag
-		await get_tree().create_timer(0.35).timeout
+		await get_tree().create_timer(0.35).timeout   # Salve: fällt vom Himmel, trifft beim Aufschlag (HexField.clock)
 		if not is_instance_valid(player) or not player.is_alive():
 			return
 	var hits := _in_cells(cells, tiers, f in ["line", "cone", "ring", "star", "wall", "trident", "crescent", "ripple"])
 	if id == "scythe" and hits.size() == 1:
 		dmg *= 2.0   # Sense: nur einer getroffen -> doppelter Schaden
 		_combo(hits.keys()[0], "Single Cut")
+	if id == "hook":
+		for e in hits.keys().slice(0, Config.eco(6, 3)):
+			AshFx.chain(player.get_parent(), player, e, e.global_position)
+		if hits.is_empty():
+			AshFx.chain(player.get_parent(), player, null, origin + area["dir"] * area["rings"] * H)
 	for e in hits:
 		hit(e, dmg * SkillData.TIER_DAMAGE[hits[e]], ctx)
 		if is_instance_valid(e) and e.is_alive():
@@ -684,25 +666,16 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary, back := f
 			_form_strike(id, f, mult * 0.6, c, true)
 
 
-## Eigenes Bild des Skills über den glühenden Waben: Welle rundum (Glocke, Läutern, Schrei), Strahl auf der Linie.
-func _strike_fx(id: String, f: String, area: Dictionary) -> void:
-	var reach: float = area["rings"] * Hex.height()
-	if SkillData.KIND.get(id, "") == "R" and f in ["ring", "star", "ripple", "outer"]:
-		var fx := MeshInstance3D.new()
-		fx.set_script(WaveScript)
-		player.get_parent().add_child(fx)
-		fx.global_position = area["center"] + Vector3(0, 0.2, 0)
-		fx.setup(reach, SkillData.is_dark(id))
+## Bodenfeld und Effekt des Schlags, beide auf derselben Uhr (HexField.clock).
+func _strike_fx(id: String, f: String, area: Dictionary, sweep := 0.0) -> void:
+	var clock := AshFx.clock(id, f, area)
+	if sweep > 0.0:
+		clock["sweep"] = sweep
+	player.get_node("CastRing").strike(id, area, clock)
+	if id not in ["ashstorm", "seeds"]:   # die haben ihr eigenes Bild
+		AshFx.strike(player.get_parent(), player, id, f, area, clock)
+	if SkillData.KIND.get(id, "") == "R" and f in ["ring", "star", "ripple", "outer"] and id != "ashstorm":
 		Sfx.play({"bell": "slam", "scream": "omen"}.get(id, "ignite"), -4.0, 0.2)
-	elif id == "rift":
-		AshFx.thorns(player.get_parent(), player.global_position, area["cells"], area["tiers"])
-	elif id in ["sickle", "scythe"] and f in ["cone", "ring", "crescent"]:
-		AshFx.slash(player.get_parent(), player.global_position, area["dir"], (area["rings"] + 0.5) * Hex.height(),
-				360.0 if f == "ring" else (200.0 if f == "crescent" else 170.0), id == "scythe")
-	elif id == "lance" and f == "line":
-		AshFx.beam(player.get_parent(), player.global_position, area["dir"], reach)
-	elif f == "line" and id != "seeds":
-		_beam(player.global_position, area["dir"], reach, SkillData.color(id) * Color(1, 1, 1, 0.8), 0.12 if id == "hook" else 0.4)
 
 
 ## Was der Skill mit jedem Getroffenen macht (außer Schaden).
@@ -734,27 +707,6 @@ func _form_effect(id: String, e: Node3D, origin: Vector3) -> void:
 		"lance":
 			if _br("lance", "b"):
 				e.stagger(2.0)
-
-
-## Salve: helle Striche fallen in die Waben.
-func _rain(cells: Array, col: Color) -> void:
-	for i in 9:
-		var p: Vector3 = cells[i % cells.size()] + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6))
-		var fx := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.07, 1.2, 0.07)
-		fx.mesh = bm
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = col.lightened(0.5)
-		fx.material_override = mat
-		player.get_parent().add_child(fx)
-		fx.global_position = p + Vector3(-1.5, 9.0, 0)
-		fx.rotation.z = -0.16
-		var tw := fx.create_tween()
-		tw.tween_interval(randf() * 0.12)
-		tw.tween_property(fx, "global_position", p + Vector3(0, 0.5, 0), 0.22)
-		tw.tween_callback(fx.queue_free)
 
 
 func _flat_dist(a: Vector3, b: Vector3) -> float:
@@ -898,7 +850,7 @@ func _rally(k: float) -> void:
 	var spd := 0.3 if _br("rally", "a") else 0.0
 	for a in allies(radius, true):
 		a.ally_rally(dmg, Config.rally_haste * k, spd, t)
-	_pulse(radius, Color(1.0, 0.8, 0.35))
+	_pulse(radius)
 	Lights.cold_flash(player.global_position, radius * 0.8, Color(0.6, 0.78, 1.0), 1.8)   # kaltes Segenslicht (nur Bild)
 
 
@@ -961,27 +913,8 @@ func _dome(k: float) -> void:
 	Lights.cold_flash(player.global_position, 3.0, Color(1.0, 1.0, 0.95), 1.2)
 
 
-func _pulse(radius: float, col: Color) -> void:
-	var mi := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.9
-	tm.outer_radius = 1.0
-	tm.rings = 40
-	tm.ring_segments = 4
-	mi.mesh = tm
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(col, 0.6)
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	player.get_parent().add_child(mi)
-	mi.global_position = player.global_position + Vector3(0, 0.1, 0)
-	var tw := mi.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(mi, "scale", Vector3.ONE * radius, 0.4)
-	tw.tween_property(m, "albedo_color:a", 0.0, 0.4)
-	tw.chain().tween_callback(mi.queue_free)
+func _pulse(radius: float) -> void:
+	AshFx.wave(player.get_parent(), player.global_position, radius, 1.0, 0.4, 0.0, 0.5)
 
 
 
@@ -1031,11 +964,7 @@ func seed_burst(pos: Vector3, radius: float, dmg: float) -> void:
 		if _flat_dist(e.global_position, pos) <= radius + e.hit_radius:
 			hit(e, dmg, ctx)
 	Sfx.play_at("blast", pos, 0.0, 0.2)   # 25. Chat (vorher Entzünden)
-	var fx := MeshInstance3D.new()
-	fx.set_script(WaveScript)
-	player.get_parent().add_child(fx)
-	fx.global_position = pos + Vector3(0, 0.3, 0)
-	fx.setup(radius, true)
+	AshFx.wave(player.get_parent(), pos, radius)
 
 
 ## Splitter: Schaden springt vom Ziel auf die nächsten Gegner über.
@@ -1056,7 +985,7 @@ func _splinter(target: Node3D, amount: float, times: int) -> void:
 		var e: Node3D = list[i][1]
 		var to: Vector3 = e.global_position - pos
 		to.y = 0
-		_beam(pos, to.normalized(), to.length(), Color(0.85, 0.85, 1.0, 0.8), 0.1)
+		AshFx.beam(player.get_parent(), pos, e.global_position, 1.0, false, 0.4)
 		hit(e, amount * share, {"skill": "splinter", "heal": 0.0, "is_splinter": true})
 		if _br("splinter", "b") and is_instance_valid(e) and e.is_alive():
 			e.stagger(Config.stagger_time)
@@ -1074,11 +1003,7 @@ func _knell(pos: Vector3) -> void:
 			if _br("knell", "a") and is_instance_valid(e) and e.is_alive():
 				e.stagger(Config.stagger_time)
 	Sfx.play_at("slam", pos, -10.0, 0.2)
-	var fx := MeshInstance3D.new()
-	fx.set_script(WaveScript)
-	player.get_parent().add_child(fx)
-	fx.global_position = pos + Vector3(0, 0.1, 0)
-	fx.setup(Config.knell_radius, false)
+	AshFx.wave(player.get_parent(), pos, Config.knell_radius)
 
 
 ## Fackelträger: Laternenkreis größer, Verbündete darin nehmen weniger Schaden.
@@ -1086,7 +1011,7 @@ func _torchbearer(k: float) -> void:
 	var t := (Config.torchbearer_time + 2.0 * (_lvl("torchbearer") - 1)) * minf(k, 1.5)
 	player.torch_boost(t, Config.torchbearer_bonus + 0.1 * (_lvl("torchbearer") - 1))
 	Lights.cold_flash(player.global_position, 4.0, Color(1.0, 0.85, 0.5), 1.0)
-	_pulse(player.lantern.get_light_radius(), Color(1.0, 0.85, 0.45))
+	_pulse(player.lantern.get_light_radius())
 	if _br("torchbearer", "a"):
 		player.lantern.fuel = player.lantern_max()   # 19.12.: Fackelpfähle gestrichen – füllt die Laterne
 	if _br("torchbearer", "b"):
@@ -1108,7 +1033,7 @@ func _laststand(k: float) -> void:
 	for a in allies(Config.laststand_radius, _br("laststand", "a")):
 		if a.has_method("ally_guard"):
 			a.ally_guard(t, full)
-	_pulse(Config.laststand_radius, Color(0.6, 0.8, 1.0))
+	_pulse(Config.laststand_radius)
 	Lights.cold_flash(player.global_position, Config.laststand_radius * 0.7, Color(0.55, 0.7, 1.0), 1.6)
 
 
@@ -1139,7 +1064,7 @@ func ultimate() -> void:
 	player.madness.add(-Config.ult_madness)
 	Sfx.play("choir", 0.0, 0.0)   # 25. Chat (vorher Aufstieg)
 	get_tree().call_group("hud", "toast", "Daybreak!")
-	_pulse(Config.ult_radius, Color(1.0, 0.95, 0.7))
+	_pulse(Config.ult_radius)
 	var end := Time.get_ticks_msec() / 1000.0 + Config.ult_time
 	while Time.get_ticks_msec() / 1000.0 < end:
 		if not is_instance_valid(player):

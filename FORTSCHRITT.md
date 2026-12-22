@@ -1,11 +1,13 @@
 # Aschen – Fortschritt
 
-**Asche-Skills (22.12., Max: Effekte aus dem Reel „Aurea Fyllo“ als dunkle Asche; gewählt „Einbauen, Lanze fahl“):** Nur
-Bild, Schaden unverändert. `scripts/skills/ash_fx.gd`: `slash` (Reaping Strike, Scythe of the Moon bei Fan/Nova/Crescent),
-`beam` (Lance of Light auf der Linie, Knochenlicht `pale`), `thorns` (Shadowrend, Dorngröße nach Schadensfarbe), `flakes`.
-Ash Storm = Trichter + Bodenstrudel in Reichweite, vorn unten durchsichtig. `ash_dome.gd`: Aschekuppel um Träger von
-Bulwark, solange der Schild hält (Dome of Light bleibt weiß). Farbverlauf in `asche_fx.gdshaderinc`. Battery Saver: weniger
-Dornen und Flocken. Bilder: Projektordner look/asche_skills/. Offen: Bildrate am Handy.
+**Asche-Skills (22.12., Max: Effekte aus dem Reel „Aurea Fyllo“ als dunkle Asche; „Einbauen, Lanze fahl“; dann „mach die
+anderen skills, pass es dem Hexagonfeld an, das kannst du smoother“):** Nur Bild, Schaden unverändert. Wabenfeld und Effekt
+teilen eine Uhr (`HexField.clock` in `scripts/hex_field.gd`): Beim Ausholen kriecht Glimmen vom Helden nach außen, beim Schlag
+läuft in 0,2 s eine Front über die Waben, dann verglühen sie (0,95 s). `skills/ash_fx.gd` füllt genau diese Waben:
+`slash` (Sichel, Schneide folgt dem Wabenrand), `beam` (Lance, Light Arrow, Purge), `thorns` (Shadowrend, Binding Light),
+`plumes` (alle übrigen), `meteors` (ferne Formen), `wave` (Bell Toll, Explosionen), `chain` (Chain Hook). Lichtskills in
+Knochenlicht (`pale`). Ash Storm = Trichter, Bulwark = `ash_dome.gd`. Ersetzt und entfernt: `bell_wave.gd`, `hex_glow.gdshader`.
+Bilder und Clip: Projektordner look/asche_skills/. Offen: Bildrate am Handy.
 
 **Große Karte (22.12., Max: „mindestens ne halbe Minute laufen, bevor man einen neuen besonderen Ort sieht“; gewählt: 30 s
 Abstand + Heimweg-Schrein):** `scripts/zones/outland.gd` – Halbkreis um das Tor, Radius 405 m (rund 25-mal so groß), je Lauf

@@ -44,7 +44,7 @@ Idee: Es sieht gezeichnet aus, ist aber echte 3D-Geometrie. Dadurch gehen Kollis
 ## 5. Abilities modular
 - Eine Ausführungslogik, viele Datensätze: `Resource`-Klasse (z. B. `AbilityData`) mit Animation, Projektil-Szene, Abschuss-Socket, Ziel-Art (Position/Homing), Schaden, Effekt.
 - Ablauf: Animation starten, auf Animations-Event (Call-Method-Track) warten, Projektil spawnen, beenden. Ein wiederverwendbarer Spawn-Aufruf (Ziel-Position, Socket, Homing-Ziel).
-- Neue Zauber entstehen nur durch neue Datensätze, nicht durch neuen Code. Vorhandene Skills (`arrow.gd`, `bell_wave.gd`, `combat.gd`) prüfen und darauf aufbauen.
+- Neue Zauber entstehen nur durch neue Datensätze, nicht durch neuen Code. Vorhandene Skills (`arrow.gd`, `skills/ash_fx.gd`, `combat.gd`) prüfen und darauf aufbauen.
 
 ## 6. Ground-Effekte performant
 - Nicht pro Spur-Stück eine Node spawnen.

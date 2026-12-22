@@ -32,7 +32,7 @@ void fragment() {
 	vec3 stone = vec3(0.30, 0.28, 0.27) * light * light * (0.55 + 0.9 * fine);
 	float crack = (1.0 - smoothstep(0.0, 0.03, abs(n - 0.5))) * (0.45 + 0.55 * (1.0 - lp.y));
 	float rim = 1.0 - smoothstep(0.0, max(0.05, 1.5 * fwidth(UV.x)), min(UV.x, 1.0 - UV.x) - 0.5 * lp.y);   // Kanten
-	float heat = max(crack * (0.68 + 0.4 * cool), rim * (0.42 + 0.5 * cool));
+	float heat = max(crack * (0.68 + 0.4 * cool), rim * (0.30 + 0.55 * cool));
 	heat = max(heat, cool * (1.0 - 2.2 * lp.y) * (0.6 + 0.8 * fine));
 	heat = max(heat, (1.0 - smoothstep(0.0, 0.14, fine - gone)) * 0.85 * step(0.0, gone));
 	ALBEDO = stone * (1.0 - smoothstep(0.1, 0.5, heat)) + glut(heat) * smoothstep(0.05, 0.4, heat);
