@@ -671,6 +671,10 @@ func _strike_fx(id: String, f: String, area: Dictionary, sweep := 0.0) -> void:
 	var clock := AshFx.clock(id, f, area)
 	if sweep > 0.0:
 		clock["sweep"] = sweep
+	if clock["angle"] and player.fig and player.fig.art.move == "sweep_b":   # Rückhand: die Schneide fegt andersherum
+		var lo: float = clock["lo"]
+		clock["lo"] = clock["hi"]
+		clock["hi"] = lo
 	player.get_node("CastRing").strike(id, area, clock)
 	if id not in ["ashstorm", "seeds"]:   # die haben ihr eigenes Bild
 		AshFx.strike(player.get_parent(), player, id, f, area, clock)
