@@ -21,7 +21,7 @@ const TRAILS := [["", "oak"], ["", "stones"], ["", "sisters"], ["", "watch"], ["
 		["stones", "pyre"], ["sisters", "stelae"], ["sisters", "ore"], ["watch", "crowtree"]]
 const TRAIL_HALF := 2.6            # halbe Breite der baumfreien Schneise
 const SPACING := 4.0               # Raster der Bäume
-const FIND_TRAIL := 48.0           # m zwischen zwei Funden an einem Pfad (8 s zu Fuß)
+const FIND_TRAIL := 38.0           # m zwischen zwei Funden an einem Pfad (gut 6 s zu Fuß; manche fallen weg)
 const FIND_WOODS := 62.0           # … und abseits im Wald
 ## Funde: Anteil, Bild (assets/look/wegmarken/), Bildbreite, Beute [Ware, Menge] zur Auswahl
 const FINDS := {
@@ -163,7 +163,7 @@ func _plan_finds(rng: RandomNumberGenerator) -> void:
 	for m in Wegmarken.MARKS:
 		taken.append(Vector2(m[2].x, m[2].z))
 	for s in spots:
-		if not is_outside(Vector3(s.x, 0, s.y), 16.0) or taken.any(func(q): return q.distance_to(s) < 26.0):
+		if not is_outside(Vector3(s.x, 0, s.y), 16.0) or taken.any(func(q): return q.distance_to(s) < 20.0):
 			continue
 		taken.append(s)
 		var kind := _roll(rng)

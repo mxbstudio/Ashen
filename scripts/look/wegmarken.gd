@@ -150,7 +150,7 @@ func _edges(p: Vector3) -> void:
 			var sp := cam.unproject_position(m[2] + Vector3(0, 1.5, 0)) / size
 			if sp.x > 0.0 and sp.x < 1.0 and sp.y > 0.0 and sp.y < 1.0:
 				continue   # im Bild: dort zeigt sie sich selbst
-			var k := 0.26 * (1.0 - smoothstep(EDGE_RANGE * 0.3, EDGE_RANGE, d) * 0.75)
+			var k := 0.26 * (1.0 - smoothstep(EDGE_RANGE * 0.3, EDGE_RANGE, d) * 0.4)
 			list.append([d, Vector2(clampf(sp.x, -0.04, 1.04), clampf(sp.y, -0.06, 1.06)), k, m[4]])
 	list.sort_custom(func(a, b): return a[0] < b[0])
 	var spots: Array[Vector4] = []

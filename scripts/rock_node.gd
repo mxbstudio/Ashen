@@ -6,6 +6,7 @@ extends Node3D
 
 const LABEL_TIME := 3.0
 
+var zone_id := ""                  # Felsen gehören zu keinem Arbeitsort (Zones.node_in_zone)
 var ore := false                   # 22. Chat: Erzader (Ore Scar und Funde) – rostfarben, gibt beim Abbau ab und zu Eisenerz
 var radius := 1.0                  # Größe (für Aussehen und Kollision)
 var amount := 0

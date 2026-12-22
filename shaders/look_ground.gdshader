@@ -67,9 +67,9 @@ void fragment() {
 		vec2 ab = trail[i].zw - trail[i].xy;
 		td = min(td, length(p - trail[i].xy - ab * clamp(dot(p - trail[i].xy, ab) / dot(ab, ab), 0.0, 1.0)));
 	}
-	float path = 1.0 - smoothstep(0.7, 2.1, td + (n - 0.5) * 1.6);
+	float path = 1.0 - smoothstep(0.4, 2.0, td + (n - 0.5) * 1.6);
 	worn = max(worn, path);
-	vec3 c = mix(g, e, worn) * (1.0 + 0.35 * path);
+	vec3 c = mix(g, e, worn) * (1.0 + 0.2 * path);
 	float out_k = smoothstep(wall_z + wall_half, wall_z - wall_half, p.y);
 	c *= mix(1.0, out_dim, out_k);
 	float d = abs(p.y - wall_z) - wall_half;

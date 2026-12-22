@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Große Karte (22.12., Max: „mindestens ne halbe Minute laufen, bevor man einen neuen besonderen Ort sieht“; gewählt: 30 s
+Abstand + Heimweg-Schrein):** `scripts/zones/outland.gd` – Halbkreis um das Tor, Radius 405 m (rund 25-mal so groß), je Lauf
+ausgewürfelt. Vier Wegmarken 195 m, sechs (mit Boss) 382 m vom Tor, alle mind. 183 m auseinander. Ausgetretene Pfade (`TRAILS`,
+Boden-Shader `trail`), etwa alle 6–10 s ein kleiner Fund (Pilze, Erzader, Feuerstelle, Gerippe, Grab mit Hinterhalt:
+`small_find.gd`), dichter Wald als Rand. Gegner erscheinen bis 55 m um den Helden und verschwinden ab 75 m. Randschein 215 m.
+Heimweg-Schrein je Wegmarke (`home_shrine.gd`): einmal am Tag 3 s knien → Lagerfeuer, Treffer bricht ab. Bäume (~11 000),
+Felsen, Funde und Bodenkacheln gibt es nur rund um den Helden; gemessen gegen #524: gleiche Ladezeit, Bild etwas schneller.
+Alte Spielstände: Dorf bleibt, draußen wird neu angelegt (`Run.MAP_V` 2). Die Zonen draußen (`ZoneDefs.ZONES`) sind weg.
+
 **Rückmeldung zu #523 (22.12., Max: „Kutte etwas zappelig, sonst nice“):**
 - `Figur.Cloth` ruhiger: Tempo in m/s (unabhängig von der Bildrate), Stoff macht 80 % der Körperbewegung sofort mit
   (`FOLLOW`), Bein-Druck kommt/geht weich (`PUSH`/`FALL`) und gibt keinen Schwung. Zittern der Säume im Test (120 Hz
@@ -45,9 +54,8 @@ gezeichnet über der Dunkelheit (22.12.: Max' Midjourney-Bilder `assets/look/weg
 `shaders/look_prop_mond.gdshader`, gemeinsamer Teil `look_prop.gdshaderinc`; Helligkeit DAY_TINT 0,75 / NIGHT_TINT 0,6 /
 MOON_LIFT 0,7, Kollision je Marke in MARKS) mit
 eigenem Schein (`darkness._update_cold`, Gruppe „wegmarke“, nur Bild). Gebietstitel über `hud.found` (einmal je Besuch,
-11 m), Randschein für Wegmarken außerhalb des Bildes bis 45 m (`shaders/randschein.gdshader`). „Food N“ nur bis 7 m.
-Arena-Schild weg (Speere mit Bannern). Bäume/Felsen weichen Graten (2,2 m) und Wegmarken (5 m) – deshalb nur in neuen
-Läufen (`Run.map_v` 1, im Spielstand „map“). Offen: Regionen
+11 m), Randschein für Wegmarken außerhalb des Bildes (`shaders/randschein.gdshader`). „Food N“ nur bis 7 m.
+Arena-Schild weg (Speere mit Bannern). Bäume/Felsen weichen Graten und Wegmarken. Offen: Regionen
 mit eigener Handschrift (Boden, Dichte), Krähen fliegen auf, Rauch aus dem Schlot.
 
 **Battery Saver (21.12., Max: Handy wird warm):** `Config.power_save` (am Handy Standard an), Werte über `Config.eco(voll, sparen)`.
