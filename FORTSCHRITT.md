@@ -2,6 +2,13 @@
 
 *Kurz halten. Älteres steht in `docs/FORTSCHRITT_ARCHIV.md`; wie alles zusammenhängt in `docs/SYSTEME.md`.*
 
+**Licht lesbarer (22.12., Lupe Schritt 1, Max „Ja“):** Tag kühl-grau und deutlich heller (`day_night.gd` DAY_* Ambient
+0,95 / Sonne 0,95, `Config.darkness_day` 0,6 → 0,2, Tagesschleier + Dunst kühl, Boden draußen `out_dim` 0,85), Nacht
+unverändert. Tag-Sicht im Spiel davon entkoppelt (`Lights.DAY_SIGHT_NIGHT` 0,625 = alter Wert). Randlicht
+`readable_rim` 0,6 mit pow 3,5 (schmaler Saum). Pfützen spiegeln fahl grau mit Kräuseln + nassem Saum
+(`look_ground.gdshader`). Asche 650 Flocken, nahe Flocken höchstens 1,3× groß, vor dem Helden nur jede dritte.
+Bilder: Projektordner look/licht_lesbar/.
+
 **Kupferstich ganz raus (22.12., Max: „ist eigentlich schon lange draußen“):** Die Schraffur am Lichtrand
 (`darkness.gdshader` `engrave`, `Config.look_engrave`, Regler im Werte-Menü) war noch an und lag als schräges
 Streifenmuster über dem Boden. Komplett gestrichen, samt Shader-Wert `fade` (nur für die Striche).
