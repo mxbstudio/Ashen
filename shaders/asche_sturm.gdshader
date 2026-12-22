@@ -46,6 +46,6 @@ void fragment() {
 		}
 		ALBEDO = ash * (1.0 - heat) + glut(heat);
 		float ragged = 1.0 - smoothstep(0.72, 1.0, v + (fine - 0.5) * 0.6);
-		ALPHA = clamp((smoothstep(0.3, 0.45, mixn) * 0.8 + 0.2) * mix(see, 1.0, max(v * v, groove * 0.5)), 0.0, 0.93) * ragged * smoothstep(0.0, 0.4, form);
+		ALPHA = clamp((smoothstep(0.3, 0.45, mixn) * 0.8 + 0.2) * mix(see, 1.0, max(smoothstep(0.35, 0.8, v), groove * 0.3)), 0.0, 0.93) * ragged * smoothstep(0.0, 0.4, form);
 	}
 }

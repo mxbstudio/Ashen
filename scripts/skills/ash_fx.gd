@@ -4,6 +4,7 @@ class_name AshFx
 
 const OVER_DARK := Material.RENDER_PRIORITY_MIN + 3
 const EMBER := Color(1.0, 0.36, 0.1)
+const BONE := Color(0.95, 0.88, 0.7)
 static var _spike: ArrayMesh
 static var _funnel: ArrayMesh
 
@@ -52,7 +53,8 @@ static func slash(parent: Node, pos: Vector3, dir: Vector3, reach: float, arc: f
 	Lights.cold_flash(pos + dir * reach * 0.6, reach, EMBER, 0.45)
 
 
-## Strahl vom Helden aus, dahinter öffnet sich ein Kranz aus verkohlten Dornen.
+## Strahl vom Helden aus, dahinter öffnet sich ein Kranz aus verkohlten Dornen. Fahles Knochenlicht statt Glut (Max: die
+## Lanze ist ein Licht-Skill).
 static func beam(parent: Node, pos: Vector3, dir: Vector3, length: float) -> void:
 	var time := 0.75   # s
 	var from := pos + dir * 0.9 + Vector3(0, 1.1, 0)
@@ -60,6 +62,7 @@ static func beam(parent: Node, pos: Vector3, dir: Vector3, length: float) -> voi
 	var side := dir.cross(cam.global_basis.z).normalized()   # Fläche immer zur festen Kamera gedreht
 	var m := material(preload("res://shaders/asche_strahl.gdshader"), 1)
 	m.set_shader_parameter("len", length)
+	m.set_shader_parameter("pale", 1.0)
 	var mi := node(parent, PlaneMesh.new(), m)   # 2 × 2 m
 	mi.global_transform = Transform3D(Basis(side * 1.25, dir.cross(side), dir * length * 0.5), from + dir * length * 0.5)
 	_run(mi, m, "t", 1.0, time)
@@ -71,12 +74,12 @@ static func beam(parent: Node, pos: Vector3, dir: Vector3, length: float) -> voi
 			var up := (out - dir * (0.5 - 0.45 * ring)).normalized()   # Blätter öffnen sich nach hinten
 			var h: float = [1.35, 1.05, 0.7][ring] * randf_range(0.8, 1.15)
 			list.append([from + out * 0.16, up, 0.2, h, ring * 0.03 + randf() * 0.03])
-	spikes(parent, list, time - 0.15)
+	spikes(parent, list, time - 0.15, 1.0)
 	var end := from + dir * length
 	ImpactFx.sparks(parent, end, 22)
 	ImpactFx.ash(parent, end, 1.0)
-	Lights.cold_flash(from, 3.0, EMBER, time)
-	Lights.cold_flash(end, 3.5, EMBER, time)
+	Lights.cold_flash(from, 3.0, BONE, time)
+	Lights.cold_flash(end, 3.5, BONE, time)
 
 
 ## Dornenreihe: in jeder Wabe brechen Dornen aus dem Boden, nah beim Helden zuerst. Größe nach Schadensfarbe (1–4).
@@ -101,7 +104,7 @@ static func thorns(parent: Node, pos: Vector3, cells: Array, tiers: Array) -> vo
 
 
 ## Dornen als ein MultiMesh. list: [Fuß, Richtung, Halbmesser, Höhe, Verzögerung (s)].
-static func spikes(parent: Node, list: Array, life: float) -> void:
+static func spikes(parent: Node, list: Array, life: float, pale := 0.0) -> void:
 	if _spike == null:
 		_spike = _spike_mesh()
 	var mm := MultiMesh.new()
@@ -119,6 +122,7 @@ static func spikes(parent: Node, list: Array, life: float) -> void:
 		late = maxf(late, s[4])
 	var m := material(preload("res://shaders/asche_dorn.gdshader"))
 	m.set_shader_parameter("life", life)
+	m.set_shader_parameter("pale", pale)
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = m
