@@ -9,7 +9,6 @@ static var _spike: ArrayMesh
 static var _funnel: ArrayMesh
 static var _link: TorusMesh
 
-
 static func material(shader: Shader, over := 0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = shader
@@ -63,6 +62,11 @@ static func strike(parent: Node, hero: Node3D, id: String, f: String, area: Dict
 	if id == "rift" or id == "bind":   # Shadowrend: Basaltdornen; Binding Light: fahle Fesseln aus Knochensplittern
 		thorns(parent, cells, area["tiers"], c, p)
 		return
+	if id == "bell":
+		slam(parent, cells, c, p)
+		if f == "far":
+			meteors(parent, cells, c, p)
+		return
 	plumes(parent, cells, area["tiers"], c, p)
 	if f in ["far", "rain"]:
 		meteors(parent, cells, c, p)
@@ -75,7 +79,7 @@ static func strike(parent: Node, hero: Node3D, id: String, f: String, area: Dict
 		var rim := _grid(48, 6, func(u: float, v: float) -> Vector3:
 			return c["dir"].rotated(Vector3.UP, u * TAU - PI) * edge[roundi(u * 48)] / r + Vector3(0, v, 0))
 		wave(parent, c["origin"], r, p, c["sweep"], c["hit"], 1.3, rim)
-		if id == "bell" or f == "ripple":   # Glocke: zweiter Schlag hallt nach
+		if f == "ripple":   # zweiter Schlag hallt nach
 			wave(parent, c["origin"], r * 0.8, p, c["sweep"] * 1.3, c["hit"] + 0.14, 0.8, rim)
 
 
@@ -110,6 +114,66 @@ static func slash(parent: Node, cells: Array, c: Dictionary) -> void:
 		mi.global_position = c["origin"] + Vector3(0, 0.22 - 0.1 * smoke, 0)
 		_run(mi, m, "t", 1.0, time)
 	ImpactFx.sparks(parent, c["origin"] + c["dir"] * reach * 0.8 + Vector3(0, 0.5, 0), 10)
+
+
+## Schwerer Schlag: der Stab reißt vor dem Helden den Boden auf. Was herausbricht, sind einzelne Pinseltupfer auf eigenen
+## Bahnen, gebündelt in wenige zufällige Garben statt rundum gleich; danach spuckt es noch aus den Rissen nach.
+static func slam(parent: Node, cells: Array, c: Dictionary, p: float) -> void:
+	var o := HexField.ground(Vector2(c["origin"].x, c["origin"].z))
+	var tip: Vector3 = c["dir"] * (1.5 if c["hit"] == 0.0 else 0.0)   # hier trifft die Stabspitze, die Salve schlägt in der Mitte ein
+	var hub := HexField.ground(Vector2(o.x + tip.x, o.z + tip.z))
+	var span: Dictionary = c if c["angle"] else c.merged({"lo": -PI, "hi": PI}, true)
+	var edge := _outline(cells, span)
+	var reach: float = edge.max()
+	var m := material(preload("res://shaders/asche_riss.gdshader"))
+	m.set_shader_parameter("origin", Vector2(hub.x, hub.z))
+	m.set_shader_parameter("sweep", c["sweep"])
+	m.set_shader_parameter("hit", c["hit"])
+	m.set_shader_parameter("fan", c["angle"])
+	var crack := node(parent, _grid(48, 8, func(u: float, v: float) -> Vector3:
+		var d: Vector3 = c["dir"].rotated(Vector3.UP, lerpf(span["lo"], span["hi"], u)) * edge[roundi(u * 48)] * v * 1.25
+		return HexField.ground(Vector2(o.x + d.x, o.z + d.z)) - o), m)
+	crack.global_position = o + Vector3(0, 0.03, 0)
+	_run(crack, m, "age", 2.1 + c["hit"], 2.1 + c["hit"])
+	var cam := parent.get_viewport().get_camera_3d().global_basis.z
+	var low := 0.7 if Vector2(cam.x, cam.z).dot(Vector2(c["dir"].x, c["dir"].z)) > 0.3 else 1.0   # Einschlag vor dem Helden: flacher, sonst verdeckt er ihn
+	var jets := range(5).map(func(i: int) -> Array:   # [Richtung, Kraft]
+		var turn: float = randf_range(-1.0, 1.0) * (0.7 if i < 2 else PI)
+		return [(c["dir"].rotated(Vector3.UP, turn) + Vector3.UP * randf_range(1.0, 3.0) * low).normalized(), randf_range(0.7, 1.25)])
+	var list := []
+	# Je Lage [Anzahl, Hitze, Länge, Breite, Tempo, Streuung, Fallkraft, Dauer]; hinten liegt die Asche, vorn Kern und Spritzer
+	for l: Array in [[16, 0.0, 1.5, 0.75, 6.0, 0.8, -0.6, 1.5], [20, 0.62, 1.3, 0.55, 9.0, 0.55, 3.0, 0.75], [14, -1.0, 0.55, 0.5, 9.0, 0.6, 13.0, 1.1],
+			[18, 0.85, 1.0, 0.36, 10.0, 0.45, 5.0, 0.6], [10, 1.15, 0.8, 0.34, 6.0, 0.7, 3.0, 0.32], [34, 0.0, 0.22, 0.07, 12.0, 0.8, 12.0, 1.0], [30, 1.0, 0.2, 0.06, 13.0, 0.8, 11.0, 0.85]]:
+		for i in Config.eco(l[0], l[0] / 2):
+			var jet: Array = jets.pick_random() if l[1] != 0.0 else jets[i % 2]   # Asche nur nach vorn, der Held bleibt frei
+			var dir: Vector3 = (jet[0] + Vector3(randfn(0, l[5]), randf_range(0.0, l[5]) * low, randfn(0, l[5]))).normalized()
+			var pace: float = l[4] * 2.5 * jet[1] * randf_range(0.35, 1.15) * reach / 3.5
+			_dab(list, hub + Vector3(dir.x, 0.25, dir.z) * randf_range(0.1, 0.7), dir * pace, l, c["hit"] + randf() * 0.07)
+	for i in Config.eco(4, 2):   # Nachbeben: aus den Rissen bricht es noch einmal kleiner hervor
+		var u := randf()
+		var d: Vector3 = c["dir"].rotated(Vector3.UP, lerpf(span["lo"], span["hi"], u)) * edge[roundi(u * 48)] * randf_range(0.45, 0.85)
+		var foot := HexField.ground(Vector2(o.x + d.x, o.z + d.z)) + Vector3(0, 0.15, 0)
+		var late: float = c["hit"] + 0.18 + 0.13 * i + randf() * 0.06
+		for l: Array in [[2, 0.0, 0.9, 0.45, 4.0, 0.3, -0.5, 1.1], [4, 0.85, 0.7, 0.24, 6.0, 0.35, 6.0, 0.5], [5, 1.0, 0.16, 0.05, 7.0, 0.5, 11.0, 0.7], [2, -1.0, 0.3, 0.26, 5.5, 0.4, 13.0, 0.8]]:
+			for j in l[0]:
+				_dab(list, foot, Vector3(randfn(0, l[5]), 1.0, randfn(0, l[5])).normalized() * l[4] * randf_range(0.8, 1.8), l, late + randf() * 0.06)
+	var q := QuadMesh.new()
+	q.subdivide_width = 6
+	var mm := _multi(q, list.size())
+	for i in list.size():
+		mm.set_instance_transform(i, list[i][0])
+		mm.set_instance_custom_data(i, list[i][1])
+	mm.custom_aabb = AABB(o - Vector3(20, 1, 20), Vector3(40, 14, 40))
+	var ink := material(preload("res://shaders/asche_strich.gdshader"), 1)
+	ink.set_shader_parameter("pale", p)
+	_run(_multi_node(parent, mm, ink), ink, "age", 2.1 + c["hit"], 2.1 + c["hit"])
+
+
+## Ein Pinseltupfer für slam(): Startpunkt, Geschwindigkeit, Lage und Verzögerung (s) → Instanz für asche_strich.gdshader.
+static func _dab(list: Array, foot: Vector3, v: Vector3, l: Array, late: float) -> void:
+	var s := randf_range(0.55, 1.35)
+	list.append([Transform3D(Basis(v, Vector3(l[2] * s, l[3] * s * randf_range(0.7, 1.3), l[6]), Vector3.BACK), foot),
+			Color(late, randf(), l[1] * (randf_range(0.8, 1.1)), l[7] * randf_range(0.7, 1.25))])
 
 
 ## Halbmesser des Feldes je Richtung (49 Werte von lo bis hi), geglättet.

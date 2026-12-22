@@ -735,11 +735,7 @@ func _fig_step(spd: float) -> void:
 
 ## Der Stab trifft (22.12.): Sprungschlag bricht den Boden auf, der Wirbel fegt Asche weg.
 func _struck(move: String) -> void:
-	var at := global_position + facing * 1.5
 	if move == "slam":
-		ImpactFx.chunks(get_parent(), at + Vector3(0, 0.2, 0), 1.3, false)
-		ImpactFx.dust(get_parent(), at, facing)
-		ImpactFx.dust(get_parent(), at, -facing)
 		if camera_rig:
 			camera_rig.impact(0.45)
 	elif move == "spin":
