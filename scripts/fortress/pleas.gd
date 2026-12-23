@@ -121,7 +121,7 @@ func _hero_free() -> bool:
 func _act_alone() -> void:
 	var f := _fort()
 	var e: Node3D = f.council.elder()
-	if f.labor.rush != "" or e == null or e.wits < 3:
+	if f.labor.rush != "" or e == null:
 		return
 	var k := ""
 	if f.wood_seconds_left() < Config.day_length - f.day_time + Config.duty_fire_margin:

@@ -117,6 +117,9 @@ func _ready() -> void:
 	for i in Config.residents_start:
 		var a := TAU * i / Config.residents_start
 		_add_resident(FIRE_POS + Vector3(cos(a), 0, sin(a)) * 3.5)
+	# mindestens einer der Ersten ist klug genug für den Dorfrat (council.gd)
+	if not residents.any(func(r): return r.wits >= Config.council_wits):
+		residents[0].wits = Config.council_wits
 	# zwei Paare/Geschwister am Start
 	for k in mini(2, residents.size() / 2):
 		bond(residents[k * 2], residents[k * 2 + 1], "Sibling" if k == 0 else "Partner")

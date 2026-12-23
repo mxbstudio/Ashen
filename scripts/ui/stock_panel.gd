@@ -137,6 +137,8 @@ func _council() -> void:
 			"The council builds on its own whenever there is enough material."][c.mode]
 	if e:
 		txt += " Elder: %s." % e.res_name
+	elif c.mode != c.Mode.OFF:
+		txt = "No one here is wise enough to lead the council. It rests until a wise soul arrives or a child grows into one."
 	_box.add_child(UiStyle.label(txt, 20, Color(1, 1, 1, 0.6)))
 
 

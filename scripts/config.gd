@@ -774,7 +774,7 @@ var plea_wait := 25.0              # s wartet er auf eine Antwort (dann: vergess
 var plea_mood := 8.0               # erfüllte Bitte: Stimmung + (gebrochenes Versprechen: −die Hälfte)
 var plea_loyalty := 8.0            # erfüllte Bitte: Treue + (gebrochenes Versprechen: −¾)
 var plea_errand := 8               # Botengang: so viel Holz/Nahrung/Stein soll der Held bringen
-var council_foresight := 4         # ab dieser Klugheit des Vorstehers plant der Rat voraus (sonst erst, wenn es knapp ist)
+var council_wits := 4              # Dorfrat: nur wer mindestens so klug ist, wird Vorsteher (sonst ruht der Rat)
 var duty_mood := 1.0               # kostet so viel Stimmung (viel weniger als Hunger)
 
 # --- Wahnsinn (v0.3) -----------------------------------------------------------

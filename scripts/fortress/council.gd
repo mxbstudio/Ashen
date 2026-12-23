@@ -2,7 +2,8 @@
 ## aus dem Dorfgedächtnis (fortress.ledger) und geht die Kette rückwärts – Essen fehlt, Getreide ist da → die Küche ist
 ## zu klein; Getreide fehlt → Farm; Holz fehlt → Holzfäller; alle Betten belegt → Wohnwabe. Daraus wird ein Vorschlag:
 ## ein Gebäude ausbauen oder neu bauen (mit Bauplatz-Wertung). Sprecher ist der Vorsteher, der klügste Erwachsene.
-## Nur mit Klugheit ≥ Config.council_foresight plant der Rat voraus, sonst reagiert er erst, wenn es schon knapp ist.
+## Vorsteher wird nur, wer Klugheit ≥ Config.council_wits hat (23.12., Max). Gibt es keinen, ruht der Rat (Meldung und
+## Hinweis im Lager-Menü), bis ein kluger Neuankömmling oder ein erwachsenes Kind da ist.
 ## Schalter (Lager-Menü, Spielstand): Aus · Vorschläge (Standard, Max) · Selbst (baut, sobald das Material reicht).
 extends Node
 
@@ -13,7 +14,8 @@ var mode := Mode.SUGGEST
 var proposal := {}                 # {key, kind, b (Ausbau) oder pos (Neubau), why, ask}
 var elder_name := ""               # Vorsteher
 var _declined := {}                # key -> Tag, an dem er abgelehnt wurde (erst am übernächsten Tag wieder)
-var _t := 0.0
+var _vacant := false                # es gab beim letzten Blick keinen klugen Bewohner
+var _t: float = Config.council_interval   # gleich beim ersten Schritt schauen
 var _marker: Node3D
 
 
@@ -27,7 +29,7 @@ func step(dt: float) -> void:
 		return
 	_t = 0.0
 	_update_elder()
-	var p := {} if mode == Mode.OFF else _plan()
+	var p := {} if mode == Mode.OFF or elder_name == "" else _plan()
 	if mode == Mode.SELF and not p.is_empty():
 		_carry_out(p, true)
 		p = {}
@@ -40,23 +42,24 @@ func elder() -> Node3D:
 	return _fort().find_resident(elder_name) if elder_name != "" else null
 
 
-## Der klügste Erwachsene spricht für das Dorf (bei Gleichstand der Ältere). Stirbt er, merkt man das.
+## Der klügste Erwachsene spricht für das Dorf (bei Gleichstand der Ältere), wenn er klug genug ist. Stirbt er, merkt
+## man das.
 func _update_elder() -> void:
 	var best: Node3D = null
 	for r in _fort().residents:
-		if r.is_child() or not r.is_alive():
+		if r.is_child() or not r.is_alive() or r.wits < Config.council_wits:
 			continue
 		if best == null or r.wits > best.wits or (r.wits == best.wits and r.age > best.age):
 			best = r
 	var old := elder_name
 	elder_name = best.res_name if best else ""
-	if old != "" and elder_name != old and _fort().find_resident(old) == null and best:
+	if best == null and old != "":
+		_fort().message.emit("%s is gone. No one left is wise enough to lead the council." % old)
+	elif best and _vacant:
+		_fort().message.emit("%s is wise enough to lead the council. It sits again." % elder_name)
+	elif best and old != "" and elder_name != old and _fort().find_resident(old) == null:
 		_fort().message.emit("%s is gone. %s speaks for the village now." % [old, elder_name])
-
-
-func foresight() -> bool:
-	var e := elder()
-	return e != null and e.wits >= Config.council_foresight
+	_vacant = best == null
 
 
 ## Die Engpass-Kette. {} = nichts zu tun (oder es geht gerade nicht: Material fehlt, Baustelle läuft schon).
@@ -65,9 +68,8 @@ func _plan() -> Dictionary:
 	var l: RefCounted = f.ledger
 	if not l.ready() or not f.construction.sites().is_empty():
 		return {}
-	var ahead := foresight()
 	var eat: float = l.per_day_out("food")
-	if l.net("food") < 0.0 and (ahead or f.food_days() < Config.duty_food_days):
+	if l.net("food") < 0.0:
 		if f.amount("getreide") >= f.residents.size() * 0.5:   # Getreide ist da: der Topf ist zu klein (sonst warten)
 			return _grow("kitchen", "There's grain in the stores, but the pot gives only %d porridge a day. We eat %d."
 					% [roundi(l.per_day_in("brei")), roundi(eat)])
@@ -77,14 +79,14 @@ func _plan() -> Dictionary:
 		return _grow("gatherer", "We eat %d a day and bring in %d. We need more hands in the grove." % [roundi(eat),
 				roundi(l.per_day_in("food"))])
 	# Holz: nur wenn der Vorrat schwindet (Bauen kostet auch Holz – das allein ist kein Engpass)
-	if l.net("holz") < 0.0 and f.wood_seconds_left() < Config.day_length * (2.0 if ahead else 1.0):
+	if l.net("holz") < 0.0 and f.wood_seconds_left() < Config.day_length * 2.0:
 		return _grow("woodcutter", "We burn %d wood a day and bring in %d. The fire will starve before we do." % [
 				roundi(l.per_day_out("holz")), roundi(l.per_day_in("holz"))])
 	# Getreide stapelt sich, aber der Topf schafft zu wenig
 	if f.amount("getreide") >= f.residents.size() * 2.0 and l.per_day_in("brei") < f.residents.size() * 0.8:
 		return _grow("kitchen", "There's grain for weeks, but the pot gives only %d porridge a day. We are %d." % [
 				roundi(l.per_day_in("brei")), f.residents.size()])
-	if not f.has_room() and l.net("food") > 0.0 and (ahead or f.food_days() > 3.0):
+	if not f.has_room() and l.net("food") > 0.0:
 		return _grow("house", "Every bed is taken. There is food for more of us, but no roof.")
 	return {}
 
@@ -175,7 +177,6 @@ func decline() -> void:
 
 func _carry_out(p: Dictionary, alone: bool) -> void:
 	var f := _fort()
-	var who := "The council" if elder_name == "" else elder_name
 	if p.has("b"):
 		if not is_instance_valid(p["b"]) or not f.construction.can_build(p["b"]):
 			return
@@ -184,7 +185,7 @@ func _carry_out(p: Dictionary, alone: bool) -> void:
 		if f.construction.place_blocker(p["pos"], p["kind"]) != "":
 			return
 		f.construction.add_site(p["kind"], p["pos"])
-		f.message.emit("%s has marked out a building site: %s." % [who, BuildingData.NAMES[p["kind"]]] if alone
+		f.message.emit("%s has marked out a building site: %s." % [elder_name, BuildingData.NAMES[p["kind"]]] if alone
 				else "Construction site: %s" % BuildingData.NAMES[p["kind"]])
 
 
@@ -227,3 +228,6 @@ func save_data() -> Dictionary:
 
 func load_data(d: Dictionary) -> void:
 	mode = int(d.get("mode", Mode.SUGGEST)) as Mode
+	elder_name = ""   # die Bewohner sind neu geladen: gleich neu bestimmen, ohne Meldung
+	_vacant = false
+	_t = Config.council_interval

@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Nur Kluge führen den Dorfrat (23.12., Max):** Vorsteher wird nur, wer Klugheit ≥ `council_wits` 4 hat (vorher
+`council_foresight`), der Rat plant dadurch immer voraus. Ist niemand klug genug, ruht er: keine Vorschläge, kein eigenes
+Bauen, kein eigener Holz/Essen-Vorrang; Meldung + Hinweis im Lager-Menü. Von den vier Ersten ist immer mindestens einer klug
+(vorher in rund jedem vierten Lauf keiner).
+
 **Pilzzucht ab Stufe 1 (23.12., Max: „muss direkt losgehen und halbwegs kontinuierlich funktionieren“).** Die Sammlerhütte
 legt beim Bau eigene Beete im Hof an (`building._plant_beds`, `resource_node.gd`), 3 je Hütte, jede Stufe 2 mehr, gleich voll
 (5 Pilze). Danach wächst laufend Pilz für Pilz nach, je Stelle einer alle `mushroom_bed_seconds` 60 s; das gilt auch für wilde
@@ -182,7 +187,7 @@ Abschnitt „Teilsysteme“). Nebenbei: `class_name` für Festung/Bewohner/Gebä
 (Speichern + Laden) und `SIEGE=1` für die Simulation.
 
 **Rat „Acts alone“ fragt nichts mehr (20.12., Max):** Steht der Dorfrat auf „Acts alone“, kommen keine Bitten-Karten
-mehr (auch keine Gespräche, Trauer, Botengänge, Wahn-Verdächtigungen). Holz/Essen-Vorrang ruft der Vorsteher (Klugheit ≥ 3)
+mehr (auch keine Gespräche, Trauer, Botengänge, Wahn-Verdächtigungen). Holz/Essen-Vorrang ruft der Vorsteher
 selbst aus und meldet es nur (`pleas._act_alone`). Bei „Suggestions“ bleibt alles wie bisher.
 
 **Ahnenmasken nach Lauf, Build 1 von 3 (20.12., Max):** Entwurf https://claude.ai/artifact/DtexmZftLzmaDSiQPkDHDK.
@@ -279,12 +284,12 @@ https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL; Max' Wahl). Systemkarte für 
 
 **Denkende Bewohner, Schritt 3 + 4 – Dorfrat und Bitten an den Hüter (19.12.).**
 - **Dorfrat** (`fortress/council.gd`, `fortress.council`): alle `Config.council_interval` 15 s Engpass-Kette aus dem
-  Dorfgedächtnis: Essen negativ + Getreide da → Kochstelle; sonst Farm, sonst Sammler · Holz negativ und Vorrat < 1 Tag
-  (Vorsteher klug: 2) → Holzfäller · Getreide stapelt sich → Kochstelle · alle Betten belegt und Essen positiv → Wohnwabe.
+  Dorfgedächtnis: Essen negativ + Getreide da → Kochstelle; sonst Farm, sonst Sammler · Holz negativ und Vorrat < 2 Tage
+  → Holzfäller · Getreide stapelt sich → Kochstelle · alle Betten belegt und Essen positiv → Wohnwabe.
   `_grow`: erst ausbauen, neu nur wenn alle besetzt und höchstens 1 + Bewohner/`council_per_kind` 12 je Art; fehlt
   Material → warten, fehlt Stein/Bretter und niemand stellt sie her → Steinbruch/Zimmerei. Bauplatz-Wertung `best_spot`
-  (Viertel der Art, Nähe zu Hain/Feuer/Feldern, Straße). Vorsteher = klügster Erwachsener; ab Klugheit
-  `council_foresight` 4 plant er voraus, sonst erst wenn es knapp ist; stirbt er, meldet das Spiel den Nachfolger.
+  (Viertel der Art, Nähe zu Hain/Feuer/Feldern, Straße). Vorsteher = klügster Erwachsener (seit 23.12. nur
+  ab Klugheit `council_wits` 4); stirbt er, meldet das Spiel den Nachfolger.
   Schalter im Lager-Menü „Village council: Off / Suggestions / Acts alone“ (Standard Suggestions, Spielstand).
   Vorschläge: blasses Sechseck + „Council: Farm?“ am Bauplatz bzw. über dem Gebäude; vorgetragen vom Vorsteher.
 - **Bitten** (`fortress/pleas.gd`, Karte `ui/request_card.gd`, hält das Spiel nicht an): Held tagsüber im Dorf, keine
