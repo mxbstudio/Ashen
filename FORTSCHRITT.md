@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Große Kiefern und echtes Baumfällen (23.12., Max: „so groß wie in echt“, „dass er umkippt und da dann liegt“; freigegeben):**
+Bäume 8–15 m statt rund 3 m, mit Bartflechten, Nadelteppich und glimmendem Baumrest. Im Umkreis von 4,5–7,5 m um den Helden
+werden Kronen kahl (jeder Baum liegt belaubt und kahl im Atlas), damit man Held und Gegner sieht. Nach `Config.tree_fell` 8 Hieben
+kippt der Baum weg vom Helden, schlägt auf (Staub, Klang, Kamerastoß) und bleibt liegen; die übrigen 32 Holz kommen aus dem Stamm,
+der dabei erst die Nadeln verliert und dann kürzer wird. Holzmenge gleich, Spielstände bleiben gültig (`forest.standing`). Der Held
+schwingt beim Hacken Axt bzw. Spitzhacke. Bildzeit im Container wie vorher. Clip: Projektordner look/kiefern_gross/.
+Offen: Bildrate am Handy, Klang (`creak`, `timber`), Gegner unter Kronen weiter weg.
+
 **Sichtbares Getreide (23.12., Max: „Man sieht nicht, wie das Getreide wächst“; reif = fahles Stroh, seine Wahl).**
 `fortress/field_crops.gd` (`FieldCrops`, ein MultiMesh + ein Boden-Netz je Farm): Furchen und Halme je Beet nach der echten
 Reife (`cell_state`/`cell_t`): leer, Keim, halbhoch, Ähren, reif, Stoppeln bis zur neuen Saat. Beim Wachsen ändert sich nur
