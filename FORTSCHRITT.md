@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Update-Knopf ohne Installation (23.12., Max: „alles von alleine updaten“):** Die App lädt nur noch die Spieldaten (~37 MB,
+`Aschen-<Build>-<Hülle>.pck` im Release „android“), prüft die Prüfsumme und startet neu. `scripts/boot.gd` (erstes Autoload)
+legt sie beim Start über die App, `ui/update_button.gd` fragt beim Start und beim Zurückkehren nach dem neuesten Build. Zwei
+Fehlstarts → Update wird gelöscht, die App läuft mit ihren eigenen Daten. Spielstände bleiben. **Eine neue APK von Hand ist nur nötig,
+wenn sich die Hülle ändert:** Godot-Version, `project.godot` (auch neue Autoloads), `boot.gd`, `assets/ui/fonts/`, Android-Teil
+von `export_presets.cfg`. Also diese Dateien nur ändern, wenn es sein muss, und Max dann sagen, dass er neu installieren muss.
+
 **Große Kiefern und echtes Baumfällen (23.12., Max: „so groß wie in echt“, „dass er umkippt und da dann liegt“; freigegeben):**
 Bäume 8–15 m statt rund 3 m, mit Bartflechten, Nadelteppich und glimmendem Baumrest. Im Umkreis von 4,5–7,5 m um den Helden
 werden Kronen kahl (jeder Baum liegt belaubt und kahl im Atlas), damit man Held und Gegner sieht. Nach `Config.tree_fell` 8 Hieben

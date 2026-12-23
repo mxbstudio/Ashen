@@ -19,6 +19,7 @@ boot_splash/show_image=false
 
 [autoload]
 
+Boot="*res://scripts/boot.gd"
 Config="*res://scripts/config.gd"
 Lights="*res://scripts/light_system.gd"
 DebugOverlay="*res://scripts/debug_overlay.gd"

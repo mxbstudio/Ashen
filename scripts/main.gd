@@ -30,6 +30,7 @@ func _ready() -> void:
 	var mini := CanvasLayer.new()
 	mini.set_script(load("res://scripts/miniature.gd"))
 	add_child(mini)
+	get_tree().create_timer(5.0).timeout.connect(Boot.confirm)   # Update läuft (boot.gd)
 
 
 ## Kurzer Ziel-Hinweis beim Start eines neuen Laufs (vom Hauptmenü, 17.12.: nicht mehr beim Weiterspielen).

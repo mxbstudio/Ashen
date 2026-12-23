@@ -153,7 +153,11 @@ jobs:
           mkdir -p tools/android && printf '%s' "$K" | base64 -d > tools/android/aschen.keystore
           echo "Schlüssel-Prüfsumme: $(sha256sum tools/android/aschen.keystore | cut -c1-16)"
           N=${{ github.run_number }}
-          echo "#$N ($(git rev-parse --short HEAD))" > build_info.txt
+          # Hülle: was der Update-Knopf nicht austauschen kann (scripts/boot.gd). Ändert sich etwas davon, bietet das
+          # Spiel statt der Spieldaten die ganze APK an.
+          SHELL_ID=$( { echo "$GODOT_VERSION"; cat project.godot scripts/boot.gd assets/ui/fonts/*; sed -n '/^\[preset.1\]/,$p' export_presets.cfg; } | sha256sum | cut -c1-8)
+          echo "PCK=Aschen-$N-$SHELL_ID.pck" >> "$GITHUB_ENV"
+          printf '#%s (%s)\n%s\n' "$N" "$(git rev-parse --short HEAD)" "$SHELL_ID" > build_info.txt
           sed -i -e "s/^version\/code=1$/version\/code=$N/" -e "s/^version\/name=\"1.0\"$/version\/name=\"#$N\"/" export_presets.cfg
 
       - name: Android-Export
@@ -164,6 +168,9 @@ jobs:
           ~/godot-cache/godot --headless --path . --import || true
           ~/godot-cache/godot --headless --path . --export-release "Android" build/android/Aschen.apk
           test -f build/android/Aschen.apk
+          # Dieselben Spieldaten einzeln für den Update-Knopf
+          ~/godot-cache/godot --headless --path . --export-pack "Android" "build/android/$PCK"
+          test -f "build/android/$PCK"
           ls -la build/android
 
       - name: APK veröffentlichen
@@ -173,5 +180,8 @@ jobs:
         run: |
           gh release view android >/dev/null 2>&1 || gh release create android --title "Aschen für Android" \
             --notes "Immer der neueste Build. APK herunterladen und installieren (Installieren aus unbekannten Quellen erlauben)." --prerelease
-          gh release upload android build/android/Aschen.apk --clobber
+          gh release upload android "build/android/$PCK" build/android/Aschen.apk --clobber
           gh release edit android --notes "Build #${{ github.run_number }} – APK herunterladen und installieren (Installieren aus unbekannten Quellen erlauben)."
+          # ältere Spieldaten aufräumen
+          gh release view android --json assets --jq '.assets[].name' | grep '\.pck$' | grep -vFx "$PCK" \
+            | xargs -r -n1 gh release delete-asset android -y || true
