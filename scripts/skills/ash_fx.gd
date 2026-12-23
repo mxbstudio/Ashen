@@ -106,6 +106,7 @@ static func slash(parent: Node, cells: Array, c: Dictionary) -> void:
 	for smoke in [1, 0]:
 		var m := material(preload("res://shaders/asche_hieb.gdshader"), 1 - smoke)
 		m.set_shader_parameter("smoke", float(smoke))
+		m.set_shader_parameter("pale", c.get("pale", 0.0))   # der Ahne schlägt fahl
 		m.set_shader_parameter("taper", 0.0 if full else 1.0)
 		m.set_shader_parameter("len", absf(c["hi"] - c["lo"]) * reach)
 		var time: float = total + 0.25 * smoke
