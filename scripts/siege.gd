@@ -236,6 +236,7 @@ func _update_omen() -> void:
 		fortress.defense.update_defense()   # Wunsch Max (elfter Chat): bei der Warnung schon auf den Turm und ans Tor
 	if warn and not _omen_announced:
 		_omen_announced = true
+		get_tree().call_group("save", "save_soon")
 		get_tree().call_group("hud", "toast", "The watch cries out – they're coming!", 5.0)
 
 

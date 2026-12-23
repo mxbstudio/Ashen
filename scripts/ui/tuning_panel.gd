@@ -95,6 +95,7 @@ var _value_labels := {}
 var _changes_label: Label
 var _menu_button: Button
 var _save_button: Button             # „Speichern“ oben rechts (55. Chat, Wunsch Max)
+var _main_button: Button            # „Menu“ = zum Hauptmenü
 
 
 func _ready() -> void:
@@ -170,6 +171,10 @@ func _ready() -> void:
 	_save_button.add_to_group("touch_blockers")
 	_save_button.pressed.connect(func(): get_tree().call_group("save", "manual_save"))
 	add_sibling.call_deferred(_save_button)
+	_main_button = UiStyle.button("Menu", Color(1.0, 0.75, 0.5), 15, Vector2(76, 28))
+	_main_button.add_to_group("touch_blockers")
+	_main_button.pressed.connect(func(): get_tree().call_group("main_menu", "open_from_game"))
+	add_sibling.call_deferred(_main_button)
 
 
 func _process(_delta: float) -> void:
@@ -181,11 +186,13 @@ func _process(_delta: float) -> void:
 		var show := not get_tree().paused
 		if _menu_button.visible != show:
 			_menu_button.visible = show
-		if _save_button.is_inside_tree():
-			_save_button.size = _save_button.get_combined_minimum_size()
-			_save_button.position = _menu_button.position + Vector2(_menu_button.size.x - _save_button.size.x,
-					_menu_button.size.y + 4.0)   # unter „Werte“
-			_save_button.visible = show
+		var above := _menu_button
+		for b in [_save_button, _main_button]:   # untereinander unter „Values“
+			if b.is_inside_tree():
+				b.size = b.get_combined_minimum_size()
+				b.position = above.position + Vector2(above.size.x - b.size.x, above.size.y + 4.0)
+				b.visible = show
+				above = b
 
 
 func _eco_text(b: Button) -> void:

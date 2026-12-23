@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Lebensbogen links, Knopf „Menu“ (23.12., Max):** Der Bogen steht jetzt wie eine Klammer links neben dem Helden (füllt sich von unten,
+Verstand-Linie außen), die Trage bleibt unter den Füßen. „Menu“ unter „Save“ führt ins Hauptmenü (`main_menu.open_from_game`):
+speichert automatisch, der Lauf wartet angehalten dahinter, „Continue“ macht genau dort weiter. In der Belagerung kann nicht
+gespeichert werden; dafür wird bei der Warnung 5 s vorher gespeichert (`save_game.save_soon`), dort landet man nach dem Schließen.
+
 **Nur Kluge führen den Dorfrat (23.12., Max):** Vorsteher wird nur, wer Klugheit ≥ `council_wits` 4 hat (vorher
 `council_foresight`), der Rat plant dadurch immer voraus. Ist niemand klug genug, ruht er: keine Vorschläge, kein eigenes
 Bauen, kein eigener Holz/Essen-Vorrang; Meldung + Hinweis im Lager-Menü. Von den vier Ersten ist immer mindestens einer klug

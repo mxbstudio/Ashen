@@ -1,4 +1,4 @@
-## Hauptmenü (17.12., Max): hier landet man beim Start und nach Sieg/Niederlage. Bild = Max' Midjourney-Startmenü
+## Hauptmenü (17.12., Max): hier landet man beim Start, nach Sieg/Niederlage und über „Menu“ im Spiel. Bild = Max' Midjourney-Startmenü
 ## (assets/ui/menue/menue.jpg, Original und Ebenen in docs/konzept/ki/ui/hauptmenue/): Feuer flackert und der Runenkreis
 ## pulsiert per Shader, Glut steigt auf. Titel ist im Bild; Schrift in den Rahmen unten: „Continue“, „New Run“, „Legacy“.
 ## Nach dem Ende steht das Ergebnis über dem Kreis. „New Run“ (Herkunft, Lage, Glut-Grad) und „Legacy“ (mit Erbe-Asche
@@ -37,6 +37,7 @@ var _edges: Array = []
 var _embers: CPUParticles2D
 var _info: Label                   # Spielstand ganz unten
 var _plates: Array = []            # die drei Knöpfe in den Rahmen
+var _running := false              # aus dem Spiel geöffnet: der Lauf wartet angehalten dahinter
 var _result_box: PanelContainer
 var _result: VBoxContainer         # Ergebnis nach Sieg/Niederlage
 var _dim: ColorRect                # Unterseiten: Bild abgedunkelt
@@ -50,6 +51,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_to_group("touch_blockers")
+	add_to_group("main_menu")
 	visible = false
 	clip_contents = true
 	var black := ColorRect.new()
@@ -296,13 +298,16 @@ func _main() -> void:
 		_result.add_child(_line("VICTORY" if won else "DEFEAT", Color(1, 0.8, 0.4) if won else Color(1, 0.35, 0.25), 54))
 		_result.add_child(_line(_end["title"], TEXT, 64))
 		_result.add_child(_line(_end["text"], Color(1, 1, 1, 0.8), 34))
-	_set_plate(0, "Continue", _continue, not _data.is_empty())
+	_set_plate(0, "Continue", _continue, _running or not _data.is_empty())
 	_set_plate(1, "New Run", _new_run)
 	_set_plate(2, "Legacy", _legacy_screen)
 	_info.text = save_game.summary(_data) if not _data.is_empty() else ""
 	if _info.text != "":
 		_info.text += "\na new run deletes the saved game"
-	if _end.is_empty() and OS.has_feature("web"):
+	if _running and save_game.blocker() != "":
+		_info.text = "“Continue” resumes your run right here,\nclosing the game takes you back to %s" % (
+				"just before the siege" if save_game.siege.active else "the last save")
+	if _end.is_empty() and not _running and OS.has_feature("web"):
 		_show_load_time(_info)
 	_layout.call_deferred()
 
@@ -328,7 +333,24 @@ func show_end(title: String, text: String, won := false) -> void:
 	_fade_in()
 
 
+## Knopf „Menu“ im Spiel (23.12., Max): speichern, falls es gerade geht; der Lauf bleibt angehalten hinter dem Menü,
+## „Continue“ macht genau dort weiter – auch mitten in einer Belagerung.
+func open_from_game() -> void:
+	if visible:
+		return
+	touch_controls.reset()
+	save_game.save()
+	_running = true
+	_data = save_game.read()
+	_main()
+	_show(true)
+	_fade_in()
+
+
 func _continue() -> void:
+	if _running:
+		_close()
+		return
 	var r: Dictionary = _data.get("run", {})
 	if str(r.get("lage", "bach")) != Run.lage or int(r.get("seed", 0)) != Run.world_seed:
 		Run.lage = str(r.get("lage", "bach"))   # Welt dieses Laufs bauen, dann laden
@@ -346,6 +368,7 @@ func _continue() -> void:
 func _close() -> void:
 	touch_controls.reset()
 	_show(false)
+	_running = false
 	save_game.enabled = true
 
 

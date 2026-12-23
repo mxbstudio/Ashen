@@ -497,7 +497,7 @@ func _draw() -> void:
 	var col := UiStyle.column(size)
 	var x := col.end.x - BAR_W - MARGIN
 	var y := _draw_topbar(font)
-	_draw_player_bars(font)   # Leben, Wahn als Bogen um die Füße
+	_draw_player_bars(font)   # Leben, Wahn als Bogen links neben dem Helden
 	# Stufe und Erfahrung stehen jetzt direkt über der Skill-Leiste (Wunsch Max)
 	if not player.skill_bar.stash.is_empty():
 		draw_string(font, Vector2(x, y + 22), "Stash: %d skill(s)" % player.skill_bar.stash.size(),
@@ -513,10 +513,11 @@ func _draw() -> void:
 		_draw_death(font)
 
 
-## Lebensbogen am Boden um die Füße (23.12., Max' Midjourney-Wahl): innen das Leben, von links gefüllt, Schild weiß
-## dahinter. Außen fein der klare Verstand als Glutlinie; der Wahn frisst sie von rechts violett auf.
-const ARC_FROM := PI * 1.08   # links, etwas über Fußhöhe …
-const ARC_TO := PI * 0.05     # … unten herum bis rechts
+## Lebensbogen (23.12., Max: erst um die Füße, jetzt „ähnlich gebogen links vom Spieler“): steht wie eine Klammer links
+## neben dem Helden und füllt sich von unten, Schild weiß darüber. Außen fein der klare Verstand als Glutlinie; der Wahn
+## frisst sie von oben violett auf.
+const ARC_FROM := PI * 0.71   # links unten …
+const ARC_TO := PI * 1.29     # … bis links oben
 func _draw_player_bars(font: Font) -> void:
 	if not player.is_alive():
 		return
@@ -525,7 +526,8 @@ func _draw_player_bars(font: Font) -> void:
 		return
 	var feet := cam.unproject_position(player.global_position)
 	var h := maxf(feet.y - cam.unproject_position(player.global_position + Vector3(0, 2.0, 0)).y, 70.0)
-	var r := Vector2(0.66, 0.31) * h
+	var mid := feet - Vector2(0, h * 0.5)
+	var r := Vector2(0.68, 0.6) * h
 	var w := maxf(h * 0.05, 4.5)
 	# Leben + Schild: übersteigen sie zusammen das Maximum, wird der Bogen auf die Summe gestaucht (25. Chat)
 	var sh: float = player.shield_left()
@@ -535,21 +537,21 @@ func _draw_player_bars(font: Font) -> void:
 	if player.health / player.max_hp() < 0.25:
 		hcol = hcol.lerp(Color(1, 0.5, 0.4), 0.5 + 0.5 * sin(_t * 9.0))
 	var sm := _smooth_frac("hero", hf)
-	_arc(feet, r, -0.012, 1.012, w + 4.0, Color(0.36, 0.36, 0.38, 0.8))
-	_arc(feet, r, -0.006, 1.006, w + 2.0, Color(0.03, 0.035, 0.045))
+	_arc(mid, r, -0.012, 1.012, w + 4.0, Color(0.36, 0.36, 0.38, 0.8))
+	_arc(mid, r, -0.006, 1.006, w + 2.0, Color(0.03, 0.035, 0.045))
 	if sm.y > sm.x:   # heller Rest nach Schaden
-		_arc(feet, r, sm.x, sm.y, w, Color(0.85, 0.68, 0.56, 0.8))
+		_arc(mid, r, sm.x, sm.y, w, Color(0.85, 0.68, 0.56, 0.8))
 	if hf > sm.x:     # Ziel beim Heilen
-		_arc(feet, r, sm.x, hf, w, Color(hcol, 0.35))
-	_arc(feet, r, 0.0, sm.x, w, hcol)
+		_arc(mid, r, sm.x, hf, w, Color(hcol, 0.35))
+	_arc(mid, r, 0.0, sm.x, w, hcol)
 	if sh > 0.0:
-		_arc(feet, r, hf, minf(hf + sh / total, 1.0), w, Color(0.88, 0.9, 0.92))
+		_arc(mid, r, hf, minf(hf + sh / total, 1.0), w, Color(0.88, 0.9, 0.92))
 	for k in [0.25, 0.5, 0.75]:
-		_arc(feet, r, k - 0.004, k + 0.004, w, Color(0.03, 0.035, 0.045, 0.75))
-	if _heal[1] >= 1.0:   # Heilung zählt am Ende des Bogens hoch
+		_arc(mid, r, k - 0.004, k + 0.004, w, Color(0.03, 0.035, 0.045, 0.75))
+	if _heal[1] >= 1.0:   # Heilung zählt links neben dem Bogen hoch
 		var ht := "+%d" % int(_heal[1])
 		var ha := clampf(_heal[2] / 0.4, 0.0, 1.0)
-		var at := feet + Vector2(r.x + w * 3.0, 6.0)
+		var at := mid + Vector2(-r.x - w * 4.0 - font.get_string_size(ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, 8.0)
 		draw_string_outline(font, at, ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(0, 0, 0, 0.75 * ha))
 		draw_string(font, at, ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.72, 0.85, 0.5, ha))
 	# Verstand / Wahn
@@ -560,14 +562,14 @@ func _draw_player_bars(font: Font) -> void:
 	var clear: float = 1.0 - clampf(mad.value / 100.0, 0.0, 1.0)
 	var ro := r + Vector2(1.0, 1.0) * (w * 1.55 + 2.0)
 	var ow := maxf(w * 0.36, 2.0)
-	_arc(feet, ro, 0.0, 1.0, ow + 2.0, Color(0.03, 0.035, 0.045, 0.7))
-	_arc(feet, ro, 0.0, clear, ow, Color(0.86, 0.6, 0.31), Color(0.47, 0.43, 0.37))
-	_arc(feet, ro, clear, 1.0, ow + 0.6, mcol)
+	_arc(mid, ro, 0.0, 1.0, ow + 2.0, Color(0.03, 0.035, 0.045, 0.7))
+	_arc(mid, ro, 0.0, clear, ow, Color(0.86, 0.6, 0.31), Color(0.47, 0.43, 0.37))
+	_arc(mid, ro, clear, 1.0, ow + 0.6, mcol)
 	if player.carry_total() > 0:
-		_draw_carry(font, feet + Vector2(0, ro.y + ow + 8.0))
+		_draw_carry(font, feet + Vector2(0, h * 0.16))
 
 
-## Die Trage direkt unter dem Fußbogen (23.12., Max: oben rechts unübersichtlich): Symbol und Menge je Ware, dann voll/Platz.
+## Die Trage direkt unter den Füßen (23.12., Max: oben rechts unübersichtlich): Symbol und Menge je Ware, dann voll/Platz.
 func _draw_carry(font: Font, top: Vector2) -> void:
 	var load := {}
 	for k in player.carry:
@@ -594,7 +596,7 @@ func _draw_carry(font: Font, top: Vector2) -> void:
 		x += font.get_string_size(p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 12.0
 
 
-## Stück des Fußbogens von f0 bis f1 (0 = links, 1 = rechts); col2: Farbe am Ende des ganzen Bogens (Verlauf).
+## Stück des Lebensbogens von f0 bis f1 (0 = unten, 1 = oben); col2: Farbe am Ende des ganzen Bogens (Verlauf).
 func _arc(c: Vector2, r: Vector2, f0: float, f1: float, w: float, col: Color, col2 := col) -> void:
 	if f1 - f0 < 0.001:
 		return

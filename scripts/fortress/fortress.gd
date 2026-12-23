@@ -732,7 +732,7 @@ func _clock_step(dt: float) -> void:
 				trader.morning(day)
 				relics.morning()
 				livestock._morning_searches()
-				get_tree().call_group("save", "morning_save")   # 44. Chat (Max): jeden Morgen nach der Belagerung speichern
+				get_tree().call_group("save", "save_soon")   # 44. Chat (Max): jeden Morgen nach der Belagerung speichern
 			"free":
 				message.emit("End of work – dusk falls")
 				trader.evening()

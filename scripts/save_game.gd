@@ -1,5 +1,5 @@
 ## Speicherstand im Browser (Godot legt "user://" im Web im Speicher des Browsers ab).
-## - Speichert jeden Morgen, wenn die Belagerung vorbei ist (Wunsch Max, 44. Chat), und über den Knopf „Speichern“ (55. Chat).
+## - Speichert jeden Morgen, kurz vor jeder Belagerung, beim Wechsel ins Hauptmenü und über den Knopf „Save“.
 ## - Nicht während einer Belagerung, nicht während der Hüter tot ist und nicht nach Spielende.
 ## - Gespeichert wird, was man sich für "später weiterspielen" merken muss. Gegner nicht (die erscheinen neu).
 ## - Laden geschieht über das Startfenster (ui/main_menu.gd): apply().
@@ -20,7 +20,7 @@ var old_layout := false             # read() hat einen Stand vor den Waben gefun
 var play_time := 0.0               # Sekunden gespielte Zeit (nur für die Anzeige)
 var enabled := false               # erst nach der Wahl im Startfenster speichern
 var finished := false              # Spiel zu Ende (Sieg/Niederlage) -> nichts mehr speichern
-var _morning := false              # Morgen-Speichern steht noch aus (z. B. Held gerade tot)
+var _pending := false              # Speichern steht noch aus (z. B. Held gerade tot)
 
 
 
@@ -33,37 +33,38 @@ func _process(delta: float) -> void:
 	if not enabled or get_tree().paused:
 		return
 	play_time += delta
-	if _morning and can_save():
-		_morning = false
+	if _pending and can_save():
+		_pending = false
 		save()
 		get_tree().call_group("hud", "toast", "Game saved")
 
 
-## Jeden Morgen (Beginn der Arbeitszeit, die Belagerung ist dann vorbei) speichern – sobald es geht – Wunsch Max, 44. Chat.
-func morning_save() -> void:
-	_morning = true
+## Speichern, sobald es geht: jeden Morgen, wenn die Belagerung vorbei ist (Wunsch Max, 44. Chat), und bei der Warnung kurz
+## vor der nächsten (23.12., Max) – wer mitten in der Belagerung aufhört, setzt dort wieder an.
+func save_soon() -> void:
+	_pending = true
 
 
 ## Knopf „Speichern“ oben rechts (55. Chat, Wunsch Max) – sagt, warum es gerade nicht geht.
 func manual_save() -> void:
-	var why := ""
+	var why := blocker()
+	save()
+	get_tree().call_group("hud", "toast", why if why != "" else "Game saved")
+
+
+## Warum gerade nicht gespeichert werden kann ("" = geht).
+func blocker() -> String:
 	if not enabled or finished:
-		why = "Can't save right now"
-	elif siege.active:
-		why = "No saving during a siege"
-	elif not player.is_alive():
-		why = "Not until the hero lives again"
-	elif not fortress.is_fire_burning():
-		why = "Not until the campfire burns"
-	if why == "":
-		save()
-		why = "Game saved"
-	get_tree().call_group("hud", "toast", why)
+		return "Can't save right now"
+	if siege.active:
+		return "No saving during a siege"
+	if not player.is_alive():
+		return "Not until the hero lives again"
+	return "" if fortress.is_fire_burning() else "Not until the campfire burns"
 
 
 func can_save() -> bool:
-	return enabled and not finished and player.is_alive() and not siege.active \
-			and fortress.is_fire_burning()
+	return blocker() == ""
 
 
 func has_save() -> bool:
