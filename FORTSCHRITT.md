@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Aschkrähe im Stil der neuen Gegner (23.12., Max: „Krähen an Gegner angleichen“; freigegeben):** Körper aus Formeln
+(`crow`, `crow_wing`, `crow_sack` in `gegner_formen.py`): aufgerissener Rücken mit Glut, nackter Schädel, verkohlte Federspitzen,
+Beutel als Beute. Flügel aus Arm und Hand, `crow._flap` schlägt, segelt und rüttelt beim Stehlen. Kein Randlicht (`EnemyBase.rim`),
+an Federn flimmert es. Augenkugeln leuchten nur noch im Dunkeln (auch beim Lichtfresser). Werte unverändert.
+
 **Mehr Nahrung (23.12., Max: „recht wenig Nahrung“).** Engpass war die Kochstelle: ihr Koch trägt Getreide und Brei
 selbst, schneller kochen half in der Simulation kaum. Jetzt 1 Getreide → `Config.kitchen_porridge` 2 Brei (vorher 1, auch
 beim Kochen in der Freizeit), Brot 3 → 5, mit Mühle 4 → 7. Simulation Tag 9 mit je einer Kochstelle, Farm und
