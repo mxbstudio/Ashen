@@ -1,5 +1,5 @@
 ## HUD (Anzeige am Bildschirm). Wächst mit jeder Etappe.
-## Oben: Tagesuhr, Holz, Essen, Bewohner (_draw_topbar); rechts darunter Trage, Vorrat. Unten: Skill-Leiste mit Erfahrungsleiste darüber (über den Touch-Knöpfen).
+## Oben: Tagesuhr, Holz, Essen, Bewohner (_draw_topbar); rechts darunter Vorrat; Trage unter dem Helden. Unten: Skill-Leiste mit Erfahrungsleiste darüber (über den Touch-Knöpfen).
 ## Roter Bildschirmrand bei Treffern, Todesbildschirm.
 extends Control
 
@@ -16,10 +16,11 @@ const TOPBAR_Y := 50.0     # beginnt unter der Build-Nummer/FPS-Zeile und den Kn
 const TOPBAR_H := 56.0
 const TOPBAR_RIGHT := 98.0 # rechts frei für „Save“ unter „Values“
 const DETAIL_TIME := 8.0   # s, so lange bleiben die Einzelheiten nach dem Antippen offen
+const GOODS_SHOWN := ["holz", "food", "stein", "bretter", "getreide", "werkzeug", "pfeile", "heilkraeuter"]   # "food" = alles Essbare
 
 
 ## Obere Leiste (23.12., Max: weniger Symbole): Tagesuhr mit Tag und Phase, Holz, Essen in Tagen, Bewohner – sonst nichts.
-## Pfeil neben Holz/Essen = Vorrat steigt oder fällt. Antippen (_tap) klappt Einzelheiten auf (_details), alle übrigen Waren
+## Pfeil neben Holz/Essen = Vorrat steigt oder fällt. Antippen (_tap) klappt Einzelheiten auf (_details, _draw_goods), alle übrigen Waren
 ## stehen im Lager. Passt sie nicht zwischen linken Rand und „Save“, wird sie kleiner. Gibt die nächste freie Zeile zurück.
 func _draw_topbar(font: Font) -> float:
 	var y := TOPBAR_Y + UiStyle.safe_top(get_viewport())
@@ -73,16 +74,15 @@ func _draw_topbar(font: Font) -> float:
 			ix += 16.0
 	draw_set_transform(Vector2.ZERO)
 	y = _bar_rect.end.y + 4.0
-	# darunter nur, was gerade wichtig ist – oder mehr, wenn die Leiste angetippt wurde (höchstens drei Zeilen, dann kommt der Glocken-Knopf)
+	# darunter nur, was gerade wichtig ist – oder mehr, wenn die Leiste angetippt wurde (Glocken-Knopf, Belagerung und Bitten rücken über top_end mit nach unten)
 	var secs := int(fortress.wood_seconds_left())
 	var fire := "%d:%02d" % [secs / 60, secs % 60]
 	var soft := Color(0.88, 0.84, 0.76)
+	if _details > 0.0:
+		y = _draw_goods(font, y)
 	var lines := []
 	if low_wood or _details > 0.0:
-		var t := ("The fire dies in " if low_wood else "Fire ") + fire
-		if _details > 0.0 and fortress.ledger.ready():
-			t += " · per day: wood +%d/−%d, food +%d/−%d" % (items[0][4] + items[1][4])
-		lines.append([t, red.lerp(Color(1, 0.7, 0.35), blink) if low_wood else soft])
+		lines.append([("The fire dies in " if low_wood else "The fire burns for ") + fire, red.lerp(Color(1, 0.7, 0.35), blink) if low_wood else soft])
 	if not fortress.has_room() and fortress.residents.size() < Config.residents_max:
 		lines.append(["No room for newcomers – build or upgrade houses", Color(0.85, 0.9, 0.7, 0.9)])   # fünfzehnter Chat: Wohnplätze
 	elif _details > 0.0 and fortress.growth.next_troop_day() > 0:
@@ -95,7 +95,30 @@ func _draw_topbar(font: Font) -> float:
 		_band(Rect2(lx - 24.0, y, lw + 48.0, 25.0))
 		draw_string(font, Vector2(lx, y + 18), l[0], HORIZONTAL_ALIGNMENT_LEFT, lw, 17, l[1])
 		y += 25.0
+	top_end = y
 	return y
+
+
+## Die wichtigsten Rohstoffe (23.12., Max): Vorrat groß, darunter was pro Tag hereinkommt und hinausgeht.
+func _draw_goods(font: Font, y: float) -> float:
+	const CELL := Vector2(150.0, 54.0)
+	const COLS := 4
+	var left := clampf(_bar_rect.get_center().x - CELL.x * COLS / 2.0, 12.0, size.x - CELL.x * COLS - 12.0)
+	_band(Rect2(left - 20.0, y, CELL.x * COLS + 40.0, CELL.y * ceilf(float(GOODS_SHOWN.size()) / COLS) + 6.0))
+	for i in GOODS_SHOWN.size():
+		var id: String = GOODS_SHOWN[i]
+		var at := Vector2(left + CELL.x * (i % COLS), y + 4.0 + CELL.y * (i / COLS))
+		draw_texture_rect(_icon("brot" if id == "food" else id), Rect2(at + Vector2(4, 8), Vector2(28, 28)), false)
+		draw_string(font, at + Vector2(40, 20), "%s %d" % ["Food" if id == "food" else Goods.name_of(id).trim_prefix("Healing "),
+				int(fortress.food if id == "food" else fortress.amount(id))], HORIZONTAL_ALIGNMENT_LEFT, CELL.x - 42.0, 20, Color(0.95, 0.92, 0.85))
+		var f := _flow(id)
+		if f.is_empty():
+			continue
+		var plus := "+%d" % f[0]
+		draw_string(font, at + Vector2(40, 42), plus, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.62, 0.72, 0.5, 1.0 if f[0] > 0 else 0.45))
+		draw_string(font, at + Vector2(50.0 + font.get_string_size(plus, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, 42), "−%d" % f[1],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.9, 0.42, 0.3, 1.0 if f[1] > 0 else 0.45))
+	return y + CELL.y * ceilf(float(GOODS_SHOWN.size()) / COLS) + 6.0
 
 
 ## Dunkler Streifen, der links und rechts weich ausläuft.
@@ -146,6 +169,7 @@ func _flow(id: String) -> Array:
 
 var _details := 0.0        # Restzeit der aufgeklappten Einzelheiten
 var _bar_rect := Rect2()
+var top_end := 0.0          # Unterkante der oberen Leiste samt Einzelheiten (gate_button.gd, request_card.gd)
 var _tap := Button.new()   # unsichtbar über der Leiste
 var _t := 0.0
 var _slot_flash := {}      # Feld-Nummer -> Restzeit des Aufblitzens
@@ -475,17 +499,6 @@ func _draw() -> void:
 	var y := _draw_topbar(font)
 	_draw_player_bars(font)   # Leben, Wahn als Bogen um die Füße
 	# Stufe und Erfahrung stehen jetzt direkt über der Skill-Leiste (Wunsch Max)
-	if player.carry_total() > 0:   # nur, wenn er etwas trägt (23.12.)
-		var parts := []
-		for k in [["wood", "Wood"], ["food", "Food"], ["stone", "Stone"]]:
-			if player.carry[k[0]] > 0:
-				parts.append("%d %s" % [player.carry[k[0]], k[1]])
-		for g in player.goods:
-			parts.append("%d %s" % [player.goods[g], Goods.name_of(g)])
-		draw_string(font, Vector2(x - 40, y + 22), "Carrying %d/%d: %s" % [player.carry_total(), Config.carry_capacity, ", ".join(parts)],
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 20,
-				Color(1, 0.85, 0.6, 0.9) if player.carry_total() < Config.carry_capacity else Color(1, 0.5, 0.3))
-		y += 34.0
 	if not player.skill_bar.stash.is_empty():
 		draw_string(font, Vector2(x, y + 22), "Stash: %d skill(s)" % player.skill_bar.stash.size(),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.85, 0.5, 0.9))
@@ -550,6 +563,35 @@ func _draw_player_bars(font: Font) -> void:
 	_arc(feet, ro, 0.0, 1.0, ow + 2.0, Color(0.03, 0.035, 0.045, 0.7))
 	_arc(feet, ro, 0.0, clear, ow, Color(0.86, 0.6, 0.31), Color(0.47, 0.43, 0.37))
 	_arc(feet, ro, clear, 1.0, ow + 0.6, mcol)
+	if player.carry_total() > 0:
+		_draw_carry(font, feet + Vector2(0, ro.y + ow + 8.0))
+
+
+## Die Trage direkt unter dem Fußbogen (23.12., Max: oben rechts unübersichtlich): Symbol und Menge je Ware, dann voll/Platz.
+func _draw_carry(font: Font, top: Vector2) -> void:
+	var load := {}
+	for k in player.carry:
+		load[Goods.LEGACY[k]] = load.get(Goods.LEGACY[k], 0) + player.carry[k]
+	for g in player.goods:
+		load[g] = load.get(g, 0) + player.goods[g]
+	var parts := []   # [Symbol, Text]
+	for g in load:
+		if load[g] > 0:
+			parts.append([_icon(g), str(load[g])])
+	var n: int = player.carry_total()
+	parts.append([null, "%d/%d" % [n, Config.carry_capacity]])
+	var total := 0.0
+	for p in parts:
+		total += (30.0 if p[0] else 0.0) + font.get_string_size(p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 12.0
+	_band(Rect2(top.x - total / 2.0 - 8.0, top.y, total + 10.0, 32.0))
+	var x := top.x - total / 2.0
+	for p in parts:
+		if p[0]:
+			draw_texture_rect(p[0], Rect2(x, top.y + 3.0, 26, 26), false)
+			x += 30.0
+		var c := Color(0.95, 0.92, 0.85) if p[0] else (Color(0.72, 0.68, 0.6) if n < Config.carry_capacity else Color(1, 0.5, 0.3))
+		draw_string(font, Vector2(x, top.y + 23.0), p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, c)
+		x += font.get_string_size(p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 12.0
 
 
 ## Stück des Fußbogens von f0 bis f1 (0 = links, 1 = rechts); col2: Farbe am Ende des ganzen Bogens (Verlauf).
@@ -756,7 +798,7 @@ func _draw_toasts(font: Font, top: float) -> void:
 func _draw_siege(font: Font) -> float:
 	if _bell_flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.85, 0.6, 0.35 * _bell_flash))
-	var y := 296.0 + UiStyle.safe_top(get_viewport())
+	var y := maxf(296.0 + UiStyle.safe_top(get_viewport()), top_end + 114.0)
 	if siege == null or not siege.active:
 		return y - 36.0
 	var gate: Node3D = siege.gate

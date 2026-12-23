@@ -40,7 +40,7 @@ func _process(_delta: float) -> void:
 		var vp := get_viewport_rect().size
 		var w := minf(UiStyle.column(vp).size.x - 32.0, 620.0)
 		size = Vector2(w, 0)
-		position = Vector2(vp.x - w - 20.0 if vp.x > vp.y * 1.2 else (vp.x - w) / 2.0, 150.0 + UiStyle.safe_top(get_viewport()))
+		position = Vector2(vp.x - w - 20.0 if vp.x > vp.y * 1.2 else (vp.x - w) / 2.0, maxf(150.0 + UiStyle.safe_top(get_viewport()), get_tree().get_first_node_in_group("hud").top_end + 8.0))
 
 
 func _fill() -> void:
