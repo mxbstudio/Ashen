@@ -46,7 +46,6 @@ var fire_wood_start := 20
 var fire_seconds_per_wood := 20.0
 var fire_light_radius := 10.0      # m Lichtkreis des Feuers
 var fire_refill_range := 3.5       # m – so nah ran, um die Laterne aufzufüllen
-var hero_bar_width := 6.0         # 25. Chat: Breite der Leben-/Laternen-Leiste am Helden in Pixeln (vorher 11; Wahn = 65 % davon, vorher 7)
 var range_ring_alpha := 0.06       # Deckkraft der Radius-Kreise um Feuer/Fackeln/Türme (23. Chat: 0,35/0,25 → 0,06; 0 = aus)
 var food_start := 25               # Getreide der Vorhut (Etappe 5: Getreide muss erst zu Brei gekocht werden)
 var food_seconds_per_person := 300.0 # 1 Nahrung pro Bewohner und Tag (Etappe 5, vorher 75)
@@ -67,7 +66,8 @@ var cost_kitchen := 5              # Kochstelle: kocht Getreide zu Brei
 var inn_brew_grain := 2.0          # 19.12.: das Wirtshaus braut jeden dritten Gang: 2 Getreide -> 2 Bier
 var inn_brew_beer := 2.0
 var inn_beer_stock := 8.0          # … solange weniger Bier im Lager ist
-var kitchen_seconds := 20.0        # s pro Brei und Arbeiter (1 Getreide -> 1 Brei = Essen für 1 Bewohner und Tag)
+var kitchen_seconds := 20.0        # s pro Topf und Arbeiter (1 Getreide -> kitchen_porridge Brei; 1 Brei = Essen für 1 Bewohner und Tag)
+var kitchen_porridge := 2          # 23.12. (Max: zu wenig Nahrung), vorher 1; gilt auch, wenn Bewohner in der Freizeit kochen
 var tree_wild_seed := 900.0        # s – im Schnitt so lange, bis ein gefällter Baum von selbst wieder austreibt (3 Tage)
 var tree_wild_slow := 8.0          # … und er wächst dann so viel langsamer als ein gepflanzter Setzling (bleibt 2 Tage)
 var replant_wood := 5              # Försterei: je so viel gefälltes Holz wird ein Baumstumpf neu bepflanzt
@@ -115,14 +115,14 @@ var meat_cattle := 10              # Fleisch beim Schlachten
 var meat_pig := 8
 var meat_hen := 1
 # --- Stufe 4: Brot und Bier (Etappe 8 der Mauer). Brennholz ist der Engpass. ---
-var bakery_seconds := 30.0         # Bäckerei: s je Backgang (mit Handmühle: 2 Getreide + 1 Holz -> 3 Brot)
+var bakery_seconds := 30.0         # Bäckerei: s je Backgang (mit Handmühle: 2 Getreide + 1 Holz -> 5 Brot)
 var bakery_grain := 2
 var bakery_wood := 1
-var bakery_bread := 3
+var bakery_bread := 5              # 23.12.: 3 → 5, damit Brot mehr bringt als Brei (2 Getreide = 4 Brei)
 # Bäckerei mit Mühle (29. Chat): Getreide → Mehl (Mühle, am Gebäude) → Brot – schneller und mehr
 var mill_seconds := 8.0            # Mühle: s je 1 Getreide -> 1 Mehl (läuft von selbst, solange Getreide da ist)
 var mill_bake_flour := 2           # Mehl je Backgang
-var mill_bread := 4                # Brot je Backgang (2 Mehl + 1 Holz -> 4 Brot, statt 2 Getreide -> 3 Brot)
+var mill_bread := 7                # Brot je Backgang (2 Mehl + 1 Holz -> 7 Brot, statt 2 Getreide -> 5 Brot; 23.12., vorher 4)
 var mill_bake_seconds := 20.0      # s je Backgang (statt 30)
 var mill_cost_stone := 6           # Ausbau zur Mühle: 10 Holz (upgrade_cost_2) + Stein + Bretter
 var mill_cost_boards := 4
@@ -217,6 +217,9 @@ var nemesis_power := 1.5           # Schaden ×
 var mask_per_night := 0.055        # 3 Nächte ≈ 0,57, 20 Nächte = 1,5
 var mask_per_glut := 0.1
 var mask_vengeance := 0.3          # so viel mehr Schaden gegen die Gegnerart, die den Ahnen tötete
+# Geist des Ahnen (23.12., Max): kämpft in seiner Schicksalsnacht mit (ancestor.gd)
+var ancestor_damage := 0.5         # Anteil am Schaden des Helden mit demselben Skill
+var ancestor_interval := 1.9       # s zwischen zwei Schlägen
 # Wind der Nacht (19.12., Max): jede Nacht weht ein Element stark, ein anderes schwach (siege.wind)
 var wind_strong := 1.3
 var wind_weak := 0.8

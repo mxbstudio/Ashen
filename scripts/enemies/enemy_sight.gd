@@ -75,11 +75,12 @@ func _blink() -> bool:
 func _apply() -> void:
 	for c in enemy.model.get_children():
 		if c is Node3D:
-			var eye: bool = enemy._eye_nodes.has(c)   # Figuren haben eigene glühende Augen, die Kugeln nur fürs Dunkel
-			c.visible = seen == Seen.EYES if eye and enemy._fig else seen == Seen.FULL or (seen == Seen.EYES and eye)
+			var eye: bool = enemy._eye_nodes.has(c)   # die Körper haben eigene glühende Augen, die Kugeln nur fürs Dunkel
+			c.visible = seen == (Seen.EYES if eye else Seen.FULL)
 	for m in enemy.model.find_children("*", "MeshInstance3D", true, false):
 		_front(m, _ghost)
-		m.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
+		if enemy.rim:
+			m.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
 	for e in enemy._eye_nodes:
 		e.scale = Vector3.ONE * (2.2 if seen == Seen.EYES else 1.0)   # im Dunkeln größer, damit man sie am Handy erkennt
 	if seen != Seen.FULL:

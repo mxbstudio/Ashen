@@ -146,7 +146,7 @@ func _duty_cook_step(delta: float, f: Node3D) -> void:
 		me._act_t = 0.0
 		me.train("handwerk", Config.kitchen_seconds)
 		me.routine._own -= 1
-		_duty_made += 1
+		_duty_made += Config.kitchen_porridge
 		if me.routine._own <= 0:
 			_duty_to_stock()
 

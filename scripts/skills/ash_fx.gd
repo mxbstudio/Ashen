@@ -51,7 +51,7 @@ static func is_blade(id: String, f: String) -> bool:
 ## Das Bild eines Angriffs. Jeder Effekt füllt genau die Waben und läuft mit derselben Front wie das Bodenfeld.
 static func strike(parent: Node, hero: Node3D, id: String, f: String, area: Dictionary, c: Dictionary) -> void:
 	var cells: Array = area["cells"]
-	var p := pale(id)
+	var p: float = c.get("pale", pale(id))   # der Ahne schlägt immer fahl
 	var col := EMBER if p == 0.0 else BONE
 	var every := maxi(ceili(cells.size() / 4.0), 1)
 	for i in range(0, cells.size(), every):   # Schein auf dem Boden, über das Feld verteilt
@@ -106,6 +106,7 @@ static func slash(parent: Node, cells: Array, c: Dictionary) -> void:
 	for smoke in [1, 0]:
 		var m := material(preload("res://shaders/asche_hieb.gdshader"), 1 - smoke)
 		m.set_shader_parameter("smoke", float(smoke))
+		m.set_shader_parameter("pale", c.get("pale", 0.0))
 		m.set_shader_parameter("taper", 0.0 if full else 1.0)
 		m.set_shader_parameter("len", absf(c["hi"] - c["lo"]) * reach)
 		var time: float = total + 0.25 * smoke

@@ -447,9 +447,13 @@ func form_area(id: String) -> Dictionary:
 	var target := nearest_enemy(skill_range(id))
 	var to: Vector3 = (target.global_position - h0) if target else player.facing
 	to.y = 0.0
-	var a := rad_to_deg(atan2(to.z, to.x))
-	a = deg_to_rad(roundf((a - 30.0) / 60.0) * 60.0 + 30.0)   # auf eine der sechs Wabenseiten
-	return _pattern_area(id, form(id), h0, Vector3(cos(a), 0, sin(a)))
+	return _pattern_area(id, form(id), h0, snap_dir(to))
+
+
+## Richtung auf eine der sechs Wabenseiten gerastet
+static func snap_dir(to: Vector3) -> Vector3:
+	var a := deg_to_rad(roundf((rad_to_deg(atan2(to.z, to.x)) - 30.0) / 60.0) * 60.0 + 30.0)
+	return Vector3(cos(a), 0, sin(a))
 
 
 ## Waben der Form auf ihrer Stufe, mit Schadensfarbe je Wabe ("tiers", 1–4).
@@ -458,7 +462,6 @@ func _pattern_area(id: String, f: String, h0: Vector3, dir: Vector3) -> Dictiona
 	var st := form_level(id)
 	var pat: Array = FormPatterns.CELLS[f][st - 1]
 	var tiers := pat.map(func(p): return p[2])
-	var H := Hex.height()
 	var origin := h0
 	var mid := Vector2i.ZERO
 	match f:
@@ -478,6 +481,12 @@ func _pattern_area(id: String, f: String, h0: Vector3, dir: Vector3) -> Dictiona
 				return {"cells": [], "tiers": [], "center": h0, "dir": dir, "rings": 0}
 			origin = c
 			mid = Vector2i(FormPatterns.FAR_MID[st - 1][0], FormPatterns.FAR_MID[st - 1][1])
+	return place(pat, origin, dir, mid)
+
+
+## Muster (q, r, Schadensfarbe) auf den Boden gelegt: mid landet auf origin, vorn = dir.
+static func place(pat: Array, origin: Vector3, dir: Vector3, mid := Vector2i.ZERO) -> Dictionary:
+	var H := Hex.height()
 	var side := dir.rotated(Vector3.UP, deg_to_rad(-60.0))
 	var cells := []
 	var rings := 0
@@ -486,7 +495,7 @@ func _pattern_area(id: String, f: String, h0: Vector3, dir: Vector3) -> Dictiona
 		var r: int = p[1] - mid.y
 		cells.append(Hex.center(origin + (dir * (-r - q) + side * q) * H))
 		rings = maxi(rings, _hex_steps(q, r))
-	return {"cells": cells, "tiers": tiers, "center": origin, "dir": dir, "rings": rings}
+	return {"cells": cells, "tiers": pat.map(func(p): return p[2]), "center": origin, "dir": dir, "rings": rings}
 
 
 ## Schritte von Wabe (0, 0) bis (q, r).
