@@ -98,6 +98,75 @@ static func chips(parent: Node, pos: Vector3) -> void:
 	_burst(parent, pos, 7, 0.5, 3.2, 0.09, Color(0.4, 0.28, 0.17), Color(0.62, 0.45, 0.28), 4.0)
 
 
+## Entasten (23.12.): Nadeln stieben auf, ein paar Zweige springen weg.
+static func twigs(parent: Node, pos: Vector3) -> void:
+	_burst(parent, pos, 16, 0.9, 2.6, 0.1, Color(0.14, 0.08, 0.05), Color(0.36, 0.2, 0.11), 3.0)
+	if Config.impact <= 0.0:
+		return
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.2, 0.16, 0.13)
+	bark.roughness = 1.0
+	for i in 3:
+		var t := _log(randf_range(0.35, 0.8), randf_range(0.015, 0.03), 5, bark)
+		parent.add_child(t)
+		var out := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
+		_toss(t, pos, out * randf_range(0.5, 1.1), randf_range(0.4, 0.9), 0.03, 6.0)
+
+
+## Ein Stück Stamm ist durchgehackt: es fällt zu Boden, rollt ein Stück zur Seite und bleibt kurz liegen.
+static func log_piece(parent: Node, a: Vector3, b: Vector3, r: float, out: Vector3, strip: Vector4) -> void:
+	if Config.impact <= 0.0:
+		return
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/rundholz.gdshader")
+	m.set_shader_parameter("col_tex", preload("res://assets/look/wald/baum_farbe.webp"))
+	m.set_shader_parameter("strip", strip)
+	var l := _log(a.distance_to(b), maxf(r, 0.05), 12, m)
+	parent.add_child(l)
+	var axis := (b - a).slide(Vector3.UP).normalized()
+	l.basis = Basis(axis.cross(Vector3.UP), axis, Vector3.UP).orthonormalized()
+	var side := axis.cross(Vector3.UP)
+	side *= signf(side.dot(out)) * randf_range(0.35, 0.6)
+	var mid := (a + b) * 0.5
+	var tw := l.create_tween()
+	l.global_position = mid
+	tw.tween_property(l, "global_position", Vector3(mid.x, r, mid.z) + side * 0.4, 0.22).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(l, "global_position", Vector3(mid.x, r, mid.z) + side, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(l, "rotation:y", l.rotation.y + randf_range(-0.12, 0.12), 0.7)
+	tw.tween_interval(5.0)
+	tw.tween_property(l, "scale", Vector3.ONE * 0.01, 0.4)
+	tw.tween_callback(l.queue_free)
+	dust(parent, Vector3(mid.x, 0.1, mid.z), Vector3.UP)
+
+
+## Rundholz (Achse = y).
+static func _log(length: float, r: float, sides: int, mat: Material) -> MeshInstance3D:
+	var c := CylinderMesh.new()
+	c.top_radius = r * 0.93
+	c.bottom_radius = r
+	c.height = length
+	c.radial_segments = sides
+	c.rings = 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = c
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## Im Bogen wegspringen, liegen bleiben, verschwinden.
+static func _toss(n: Node3D, from: Vector3, way: Vector3, hop: float, ground: float, stay: float) -> void:
+	n.global_position = from
+	n.rotation = Vector3(randf() * TAU, randf() * TAU, 0)
+	var tw := n.create_tween()
+	var to := Vector3(from.x, ground, from.z) + way
+	tw.tween_method(func(t: float) -> void: n.global_position = from.lerp(to, t) + Vector3.UP * hop * 4.0 * t * (1.0 - t), 0.0, 1.0, 0.5)
+	tw.parallel().tween_property(n, "rotation", Vector3(PI / 2.0, randf() * TAU, 0), 0.5)
+	tw.tween_interval(stay)
+	tw.tween_property(n, "scale", Vector3.ONE * 0.01, 0.4)
+	tw.tween_callback(n.queue_free)
+
+
 ## Baum schlägt auf (23.12.): Staub entlang des Stamms, wo die Krone landet dazu Nadeln und Glutasche.
 static func timber(parent: Node, foot: Vector3, dir: Vector3, length: float) -> void:
 	var across := dir.cross(Vector3.UP)

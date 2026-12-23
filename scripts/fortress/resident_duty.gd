@@ -107,15 +107,9 @@ func _duty_wood_step(delta: float) -> void:
 		return
 	if not me._follow_path(delta, me._speed()):
 		return
-	me._act_t += delta
-	me.rotation.z = sin(me._act_t * 9.0) * 0.08
-	if me._act_t >= Config.worker_gather_seconds / (me.efficiency() * me.skill_factor("holz")):
-		me._act_t = 0.0
-		me.train("holz", Config.worker_gather_seconds)
-		if forest.take_one(me.routine._own_target):
-			me.routine._own += 1
-		if me.routine._own >= Config.duty_load:
-			_duty_to_stock()
+	me.routine._own += me.chop(me.routine._own_target, 1.0, int(Config.duty_load) - me.routine._own, delta)
+	if me.routine._own >= Config.duty_load:
+		_duty_to_stock()
 
 
 ## Holt Getreide am Lagerplatz, kocht es an der Kochstelle (sonst am Lagerfeuer) und bringt den Brei zurück.

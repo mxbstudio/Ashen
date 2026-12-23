@@ -616,9 +616,7 @@ func _physics_process(delta: float) -> void:
 	_dig = ""
 	_gather(delta)
 	if fig and _pray_at == null:   # 23.12.: Der Held schwingt Axt oder Hacke
-		fig.work("TreeChopping" if _dig != "" else "", {"wood": "axt", "stone": "hacke"}.get(_dig, ""))
-		if _dig == "wood" and fig.tool_hit():
-			Sfx.play_at("chop", _dig_at, 0.0, 0.12)
+		fig.work(_swing if _dig != "" else "", {"wood": "axt", "stone": "hacke"}.get(_dig, ""))
 	if _pray_at:
 		_praying(delta)
 
@@ -628,6 +626,10 @@ func _physics_process(delta: float) -> void:
 		move = camera_rig.screen_to_ground(input)
 		if move.length() > 1.0 or not Config.joystick_analog:
 			move = move.normalized()
+		facing = move.normalized()
+	elif _walk_to != Vector3.INF and _dash_time <= 0.0:   # beim Holzmachen zur nächsten Stelle am Baum
+		var way := _flat(_walk_to) - _flat(global_position)
+		move = Vector3(way.x, 0, way.y).normalized() * minf(0.5, way.length() / (Config.player_speed * delta))
 		facing = move.normalized()
 	elif _pray_at:
 		var d := _flat(_pray_at.global_position) - _flat(global_position)
@@ -662,7 +664,11 @@ func _physics_process(delta: float) -> void:
 			var k := maxf(_skid_t, 0.0) / Config.dash_skid
 			velocity = velocity * (1.0 - k) + _dash_dir * Config.dash_speed * 0.3 * k
 
+	var mask := collision_mask
+	if _walk_to != Vector3.INF and _walk_t > 0.3:
+		collision_mask = 0
 	move_and_slide()
+	collision_mask = mask
 	global_position.y = 0.0
 	_stuck_t -= delta
 	if _stuck_t <= 0.0:
@@ -691,7 +697,7 @@ func _physics_process(delta: float) -> void:
 		Sfx.play("step", 0.0, 0.15)
 
 	# Figur in Blickrichtung drehen
-	if _dig != "":
+	if _dig != "" and _walk_to == Vector3.INF:
 		facing = Vector3(_dig_at.x - global_position.x, 0, _dig_at.z - global_position.z).normalized()
 	var target_angle := atan2(facing.x, facing.z)
 	model.rotation.y = lerp_angle(model.rotation.y, target_angle, 1.0 - exp(-40.0 * delta))
@@ -988,19 +994,30 @@ func _gather_target() -> Array:
 				node = r
 				break
 	if node == null and forest:
-		tree = forest.nearest(global_position, Config.gather_range)
+		if _dig_tree >= 0 and forest.has_wood(_dig_tree) and not forest.is_stump(_dig_tree):
+			tree = _dig_tree          # angefangen: dabei bleiben, auch wenn ein anderer näher steht
+		else:
+			tree = forest.nearest(global_position, Config.gather_range)
 	return [node, tree]
 
 
 var _dig := ""                     # was der Held gerade abbaut (wood, stone)
 var _dig_at := Vector3.ZERO
+var _dig_tree := -1
+var _swing := ""                   # Bewegung dazu ("" = geht oder wartet, Werkzeug in der Hand)
+var _walk_to := Vector3.INF        # Platz am Baum, zu dem er gerade geht (forest.work_at)
+var _walk_best := INF              # so nah war er schon dran …
+var _walk_t := 0.0                 # … und seit so vielen s kommt er nicht näher (dann drängt er sich zwischen den Bäumen durch)
 
 
 func _gather(delta: float) -> void:
-	if velocity.length() >= 0.1 and gather_on:
+	if gather_on and (Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.05 or _dash_time > 0.0
+			or (velocity.length() >= 0.1 and _walk_to == Vector3.INF and _dig_tree < 0)):
 		gather_on = false              # losgelaufen: Sammeln vorbei (neu bestätigen)
+	_walk_to = Vector3.INF
 	if not gather_on:
 		_gather_key = ""
+		_dig_tree = -1
 		_ring().hide_ring()
 		return
 	var site := _build_target()
@@ -1021,6 +1038,7 @@ func _gather(delta: float) -> void:
 	var tree: int = t[1]
 	var forest := get_tree().get_first_node_in_group("forest")
 	var key := str(node.get_instance_id()) if node else ("tree%d" % tree if tree >= 0 else "")
+	_dig_tree = tree
 	if key != _gather_key:
 		_gather_key = key
 		_gather_t = 0.0
@@ -1044,29 +1062,61 @@ func _gather(delta: float) -> void:
 	var kind: String = ("stone" if node.is_in_group("rocks") else node.kind) if node else "wood"
 	var fort := get_tree().get_first_node_in_group("fortress")
 	var need: float = Config.gather_seconds * (fort.crafting.tool_factor(kind) if fort else 1.0)   # Werkzeuge
+	if tree >= 0:
+		_chop_tree(forest, tree, need, delta)
+		return
 	_gather_t += delta
 	# Ladekreis um das, was gerade abgebaut wird
-	var col: Color = {"wood": Color(1, 0.75, 0.45), "food": Color(0.5, 1, 0.85), "stone": Color(0.8, 0.8, 0.9)}[kind]
-	var spot: Vector3 = node.global_position if node else forest.tree_pos(tree)
-	var rr: float = (node.radius + 0.5) if node and node.is_in_group("rocks") else 1.0
 	if kind != "food":
 		_dig = kind
-		_dig_at = spot
-	_ring().show_at(spot, _gather_t / need, col, rr)
+		_dig_at = node.global_position
+		_swing = "TreeChopping"
+	_ring().show_at(node.global_position, _gather_t / need, GATHER_COLOR[kind], (node.radius + 0.5) if kind == "stone" else 1.0)
 	if _gather_t >= need:
 		_gather_t = 0.0
-		var ok: bool = node.take_one() if node else forest.take_one(tree, false)
-		if ok:
-			carry[kind] += 1
-			Run.count("gathered")
+		if node.take_one():
+			_gathered(kind, 1)
 			if kind == "food":
-				Sfx.play("pickup", -6.0)   # Holz und Stein: Holzhacken/Spitzhacke kommen aus forest/rock_node (21. Chat)
-			var num := Label3D.new()
-			num.set_script(preload("res://scripts/damage_number.gd"))
-			num.setup(1, col)
-			num.text = "+1 " + {"wood": "Wood", "food": "Food", "stone": "Stone"}[kind]
-			get_parent().add_child(num)
-			num.global_position = global_position + Vector3(0, 2.4, 0)
+				Sfx.play("pickup", -6.0)   # Stein: Spitzhacke kommt aus rock_node (21. Chat)
+
+
+const GATHER_COLOR := {"wood": Color(1, 0.75, 0.45), "food": Color(0.5, 1, 0.85), "stone": Color(0.8, 0.8, 0.9)}
+func _gathered(kind: String, n: int) -> void:
+	carry[kind] += n
+	Run.count("gathered", n)
+	var num := Label3D.new()
+	num.set_script(preload("res://scripts/damage_number.gd"))
+	num.setup(n, GATHER_COLOR[kind])
+	num.text = "+%d %s" % [n, {"wood": "Wood", "food": "Food", "stone": "Stone"}[kind]]
+	get_parent().add_child(num)
+	num.global_position = global_position + Vector3(0, 2.4, 0)
+
+
+## Holz machen (23.12.): Er geht von selbst zu der Stelle, an der der Baum gerade ist, und haut zu. Gearbeitet wird mit jedem
+## Hieb, der trifft; wie weit der Baum ist, merkt sich der Wald (forest.hit).
+func _chop_tree(forest: Node3D, tree: int, need: float, delta: float) -> void:
+	var w: Array = forest.work_at(tree, self)
+	var far := _flat(w[0]).distance_to(_flat(global_position))
+	var working := _swing.begins_with("Hieb")
+	_dig = "wood"
+	_dig_at = w[1]
+	_swing = w[2]
+	if far < _walk_best - 0.05 or far > _walk_best + 0.5:
+		_walk_best = far
+		_walk_t = 0.0
+	if far > (0.4 if working else 0.12) and _walk_t < 2.5:
+		_walk_t += delta
+		_walk_to = w[0]
+		_swing = ""
+	_ring().hide_ring()   # wie weit er ist, sieht man am Baum selbst
+	if _swing == "":
+		return
+	_gather_t += delta / need
+	if fig and fig.tool_hit():
+		var got: int = forest.hit(tree, self, _gather_t, Config.carry_capacity - carry_total())
+		_gather_t = 0.0
+		if got > 0:
+			_gathered("wood", got)
 
 
 var _gather_ring: Node3D = null

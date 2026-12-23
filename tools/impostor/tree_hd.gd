@@ -1,6 +1,7 @@
 ## Kiefern als Vorlage für den Wald-Impostor (tools/impostor/bake.gd, nur beim Backen benutzt). Alles aus Code (Max,
 ## 22.12., Vorbild: Kiefern-Reel von Gab3D; 23.12.: echte Größe, Maße in Metern): Stamm mit Rindenplatten, geschwungene
-## Äste, Bartflechten, Nadelbüschel aus einzelnen Halmen. Vier Wuchsarten (KINDS), jede auch kahl (bare).
+## Äste, Bartflechten, Nadelbüschel aus einzelnen Halmen. Vier Wuchsarten (KINDS), jede auch kahl
+## (bare) und als entasteter Stamm (stem).
 ## Farben und Rinde malt tree.gdshader anhand dieser Eckpunkt-Werte:
 ##   Holz:   COLOR = (0, Höhe, helles Bruchholz, 0), UV = (Winkel 0…1, Meter entlang), UV2 = (Rindenplatten rundum, Glut)
 ##   Nadeln: COLOR = (Spitze 0…1, Höhe, Flechte, 1), UV = (Zufall je Büschel, außen 0…1), UV2.x = verdorrt 0…1
@@ -19,9 +20,10 @@ static var _rng := RandomNumberGenerator.new()
 static var _leaf := RandomNumberGenerator.new()   # eigene Würfel: der kahle Baum hat genau dieselben Äste
 static var _bare := false
 static var _ember := 0.0
+static var trunk := []                            # zuletzt gebauter Stamm: [Punkte, Halbmesser]
 
 
-static func build(kind: int, seed_v: int, bare: bool) -> ArrayMesh:
+static func build(kind: int, seed_v: int, bare: bool, stem := false) -> ArrayMesh:
 	_rng.seed = seed_v
 	_leaf.seed = seed_v
 	_bare = bare
@@ -43,6 +45,7 @@ static func build(kind: int, seed_v: int, bare: bool) -> ArrayMesh:
 		var t := float(i) / segs
 		rads.append(r0 * (lerpf(1.0, 0.6 if k["snap"] else 0.07, pow(t, 0.9)) + 0.75 * exp(-t * len * 1.7)))
 	_tube(pts, rads, 36, true)
+	trunk = [pts, rads]
 	if k["snap"]:
 		_splinters(pts[-1], dir, rads[-1], 17, 1.1)
 	for i in 7:   # Wurzelanlauf
@@ -76,8 +79,18 @@ static func build(kind: int, seed_v: int, bare: bool) -> ArrayMesh:
 		if k["snap"]:
 			l = _rng.randf_range(0.9, 2.4)
 		var up := lerpf(-0.22, 0.95, t * t)
-		_branch(pts[idx], Vector3(cos(a), up, sin(a)).normalized(), l, minf(rads[idx] * 0.5, 0.09), k, 0,
-				_rng.randf() < float(k["green"]))
+		var d := Vector3(cos(a), up, sin(a)).normalized()
+		var r := minf(rads[idx] * 0.5, 0.09)
+		var tool := _st
+		if stem:   # abgehackter Ast: kurzer Stummel mit hellem Holz; der Ast selbst würfelt nur mit, damit alles gleich bleibt
+			var dice := _rng.state
+			_tube([pts[idx], pts[idx] + d * (rads[idx] + 0.05)], [r * 1.2, r * 1.1], 8)
+			_splinters(pts[idx] + d * (rads[idx] + 0.05), d, r * 1.1, 6, 0.03)
+			_rng.state = dice
+			_st = SurfaceTool.new()
+			_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_branch(pts[idx], d, l, r, k, 0, _rng.randf() < float(k["green"]))
+		_st = tool
 	if not k["snap"]:
 		for i in 5 if k["green"] > 0.5 else 0:
 			_tuft(pts[-1 - i], (dir + _rand3(_leaf) * 0.5).normalized(), 1.35, k)

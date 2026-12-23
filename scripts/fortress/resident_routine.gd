@@ -305,7 +305,7 @@ func _start_act(a: String) -> void:
 		"duty_wood":
 			var zw: String = f.labor.duty_zone("wood", me)
 			var forest := me.get_tree().get_first_node_in_group("forest")
-			var tw: int = Zones.nearest_tree(me.get_tree(), zw) if forest and zw != "" else -1
+			var tw: int = Zones.nearest_tree(me.get_tree(), zw, 0.0, me) if forest and zw != "" else -1
 			if tw < 0:
 				if _own > 0:
 					me.duty._duty_to_stock()
@@ -314,7 +314,7 @@ func _start_act(a: String) -> void:
 				return
 			me.activity = "The fire won't last the night – fetching wood"
 			_own_target = tw
-			me._path_to(forest.tree_pos(tw))
+			me._path_to(forest.work_at(tw, me)[0])
 		"duty_cook":
 			me.activity = "Food is running short – cooking porridge"
 			me.duty._duty_phase = 0
@@ -325,7 +325,7 @@ func _start_act(a: String) -> void:
 			if me.dagger_wood < 1:
 				var zw: String = f.labor.zone_with("wood")
 				var forest2 := me.get_tree().get_first_node_in_group("forest")
-				var t2: int = Zones.nearest_tree(me.get_tree(), zw) if forest2 and zw != "" else -1
+				var t2: int = Zones.nearest_tree(me.get_tree(), zw, 0.0, me) if forest2 and zw != "" else -1
 				if t2 < 0:
 					_no_dagger = 60.0
 					_start_act(_choose_act())
@@ -630,20 +630,19 @@ func _dagger_step(delta: float, f: Node3D) -> void:
 		return
 	if not me._follow_path(delta, me._speed()):
 		return
-	me._act_t += delta
-	me.rotation.z = sin(me._act_t * 9.0) * 0.08
 	if me.dagger_wood < 1:
 		var forest := me.get_tree().get_first_node_in_group("forest")
 		if forest == null or typeof(_own_target) != TYPE_INT or not forest.has_wood(_own_target):
 			_after_act()
 			return
-		if me._act_t >= Config.worker_gather_seconds / (me.efficiency() * me.skill_factor("holz")):
-			if forest.take_one(_own_target):
-				me.dagger_wood = 1
-				me.train("holz", Config.worker_gather_seconds)
-				me._number("Wood for the dagger", Color(1, 0.75, 0.45))
+		if me.chop(_own_target, 1.0, 1, delta) > 0:
+			me.dagger_wood = 1
+			me._number("Wood for the dagger", Color(1, 0.75, 0.45))
 			_start_act("dagger")
-	elif me.dagger_stone < 1:
+		return
+	me._act_t += delta
+	me.rotation.z = sin(me._act_t * 9.0) * 0.08
+	if me.dagger_stone < 1:
 		var rock = _own_target
 		if rock == null or typeof(rock) != TYPE_OBJECT or not is_instance_valid(rock) or not rock.is_available():
 			_after_act()

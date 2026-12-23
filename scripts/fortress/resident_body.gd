@@ -133,14 +133,21 @@ func _fig_step(delta: float) -> void:
 	me.fig.update(me.global_position.distance_to(_last_pos) / maxf(delta, 0.001))
 	_last_pos = me.global_position
 	# 20.12. (Max: Holzhacken klang nicht im Takt): Klang genau dann, wenn Axt/Hacke auftrifft
-	if w[0] == "TreeChopping" and w[1] in TOOL_SOUND and me.fig.tool_hit() and me.visible:
-		Sfx.play_at(TOOL_SOUND[w[1]], me.global_position, 0.0, 0.12)
+	if w[1] in TOOL_SOUND and me.fig.tool_hit():
+		if w[0].begins_with("Hieb"):
+			me._struck = true   # im Wald: Zittern, Späne und Klang macht der Baum (Resident.chop)
+		elif w[0] == "TreeChopping" and me.visible:
+			Sfx.play_at(TOOL_SOUND[w[1]], me.global_position, 0.0, 0.12)
+	me._chop_was = me._chop
+	me._chop = ""
 
 
 ## 50. Chat (Max: Arbeiter sieht man am Gebäude arbeiten): welche Arbeits-Animation gerade läuft [Animation, Werkzeug].
 func _work_anim() -> Array:
 	if me.on_break or me._fleeing:
 		return ["", ""]
+	if me._chop != "":
+		return [me._chop if me._chop.begins_with("Hieb") else "", "axt"]
 	match me.state:
 		Resident.State.LIFE:
 			if me.routine._seat_b and me._path.is_empty():
@@ -150,7 +157,7 @@ func _work_anim() -> Array:
 				return me.job.staff.work_anim(me)   # 56. Chat: Helfer mit eigener Bewegung
 		Resident.State.WORK:
 			if me._gather_t > 0.0:
-				return {"wood": ["TreeChopping", "axt"], "stone": ["TreeChopping", "hacke"]}.get(me.wk(), ["Farm_Harvest", ""])
+				return {"stone": ["TreeChopping", "hacke"]}.get(me.wk(), ["Farm_Harvest", ""])
 		Resident.State.BUILD:
 			if me._gather_t > 0.0 and me._path.is_empty():
 				return ["Fixing_Kneeling", "hammer"]

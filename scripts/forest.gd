@@ -1,7 +1,7 @@
 ## Der Wald: alle Bäume draußen sind fällbar.
 ## Für gute Leistung im Browser gibt es KEIN eigenes Objekt pro Baum: alle Stämme werden in einem Rutsch
 ## gezeichnet (MultiMesh), und hier stehen nur Listen (Ort, Holz, Nachwachs-Zeit).
-## Gefällt -> der Stamm wird zum Stumpf gestaucht. Die Försterei pflanzt nach; dazu wachsen Bäume von selbst langsam
+## Die Försterei pflanzt nach; dazu wachsen Bäume von selbst langsam
 ## wieder (Wunsch Max, 4.12.): jeder gefällte Baum treibt im Schnitt nach Config.tree_wild_seed s neu aus.
 ## Wie viel Holz ein Baum noch hat, steht nur über Bäumen, an denen gerade gehackt wird.
 extends Node3D
@@ -34,12 +34,23 @@ var _trees: Array[MultiMesh] = []  # je Wuchsart
 var _mats: Array[ShaderMaterial] = []   # je Wuchsart, zuletzt der Stumpf
 var _stumps: MultiMesh
 var _litter: MultiMesh             # Nadelteppich und Kronenschatten am Boden
-## 23.12. (Max: „realistisches Baumfällen“): nach Config.tree_fell Hieben kippt der Baum um und bleibt liegen; der Rest
-## des Holzes kommt aus dem liegenden Stamm. Ob ein Baum steht, sagt allein _wood (standing) – nichts extra im Spielstand.
+## 23.12. (Max: „der gesamte Ablauf, wie er in echt wäre“): Fallkerb auf der Seite, zu der er fallen soll, Fällschnitt von
+## der anderen, er kippt, wird vom Fuß zur Spitze entastet und von der Spitze her in Stücke gehackt; übrig bleibt der Stumpf.
+## Wie weit ein Baum ist, sagen allein _wood und _part (step) – wer weitermacht, setzt genau dort an (work_at, hit).
+const NOTCH := 0.62                # Anteil von Config.tree_fell für den Fallkerb, der Rest ist der Fällschnitt
+const CROWN := 0.3                 # Anteil der Stammhöhe, ab dem Äste sitzen
+const PIECES := 7                  # in so viele Stücke wird der Stamm gehackt
 const FALL_END := 1.5              # rad – der Stumpf und die Äste halten den Stamm knapp über dem Boden
+const RIGHT := Vector3(0.7071, 0, -0.7071)   # im Bild nach rechts bzw. zur Kamera hin (sie dreht sich nie)
+const FRONT := Vector3(0.7071, 0, 0.7071)
+var _part := {}                    # angefangenes Holz (0…1)
+var _dir := {}                     # angehackter Baum -> Fallrichtung
 var _fall := {}                    # kippender Baum -> [Winkel, Tempo]
-var _dir := {}                     # liegender Baum -> Fallrichtung
-var _shake := {}                   # angehackter Baum -> Restzeit des Zitterns
+var _tilt := {}                    # liegender Stamm, der sich gerade setzt -> Winkel
+const SHAKE := 0.5                 # s
+const VIEW := Basis(Vector3(0.70711, 0, -0.70711), Vector3(-0.40825, 0.8165, -0.40825), Vector3(0.57735, 0.57735, 0.57735))   # Spielkamera
+var _shake := {}                   # getroffener Baum -> Restzeit des Zitterns
+var _hands := {}                   # Baum -> [wer daran arbeitet, wann zuletzt (ms)]
 
 
 func _ready() -> void:
@@ -84,10 +95,11 @@ func is_stump(i: int) -> bool:
 	return i >= 0 and i < _wood.size() and _wood[i] <= 0 and _wood[i] > -STUMP_WOOD and not _grow.has(i)
 
 
-## Nächster Baum mit Holz im Umkreis (oder -1). Volle Bäume zuerst, sonst ein Stumpf zum Ausrupfen.
-func nearest(at: Vector3, radius: float, min_z := -INF) -> int:
-	var t := _nearest(at, radius, min_z, false)
-	return t if t >= 0 else _nearest(at, radius, min_z, true)
+## Nächster Baum mit Holz im Umkreis (oder -1): erst Bäume, sonst ein Stumpf zum Ausrupfen. Ein liegender Stamm zählt auf
+## ganzer Länge. Mit who (Bewohner) gehen angefangene Bäume vor, und jeder sucht sich möglichst seinen eigenen.
+func nearest(at: Vector3, radius: float, min_z := -INF, who: Node3D = null) -> int:
+	var t := _nearest(at, radius, min_z, false, who)
+	return t if t >= 0 else _nearest(at, radius, min_z, true, who)
 
 
 ## Erster Baum bzw. Stumpf mit Holz im Quadrat um at (halbe Kantenlänge half) – oder -1.
@@ -118,46 +130,165 @@ func clear_buildings() -> void:
 			_set_visual(i)
 
 
-func _nearest(at: Vector3, radius: float, min_z: float, stumps: bool) -> int:
+func _nearest(at: Vector3, radius: float, min_z: float, stumps: bool, who: Node3D) -> int:
 	var best := -1
-	var best_d := radius
+	var best_d := INF
 	var c := _cell(at)
 	var r := int(ceil(radius / CELL))
+	var found := []
 	for dx in range(-r, r + 1):
 		for dz in range(-r, r + 1):
-			var key := Vector2i(c.x + dx, c.y + dz)
-			if not _grid.has(key):
-				continue
-			for i in _grid[key]:
-				if (not is_stump(i) if stumps else _wood[i] <= 0) or _pos[i].z < min_z:
-					continue
-				var d := Vector2(_pos[i].x - at.x, _pos[i].z - at.z).length()
-				if d < best_d:
-					best_d = d
-					best = i
+			found.append_array(_grid.get(Vector2i(c.x + dx, c.y + dz), []))
+	if not stumps:
+		found.append_array(_dir.keys())   # der Fuß eines liegenden Stamms kann weiter weg sein
+	for i in found:
+		if (not is_stump(i) if stumps else _wood[i] <= 0) or _pos[i].z < min_z:
+			continue
+		var p := _pos[i]
+		if who == null and not stumps and not standing(i):
+			p = Geometry3D.get_closest_point_to_segment(at, p, _on_log(i, _height_of(i, ceili(step(i).w))))
+		var d := Vector2(p.x - at.x, p.z - at.z).length()
+		if d >= radius:
+			continue
+		if who:
+			d += 1000.0 if _taken(i, who) else (-500.0 if _wood[i] < Config.tree_wood or _part.has(i) else 0.0)
+		if d < best_d:
+			best_d = d
+			best = i
 	return best
 
 
-## Ein Holz abhacken. Gibt true zurück, wenn es geklappt hat. sound = false: der Schlag-Klang kommt aus der Axt-Animation
-## (Arbeiter, Figur.tool_hit).
-func take_one(i: int, sound := true) -> bool:
-	if not has_wood(i):
-		return false
-	var stump := _wood[i] <= 0
-	_wood[i] -= 1
-	if sound:
-		Sfx.play_at("chop", _pos[i], 0.0, 0.12)   # 21. Chat
+## Arbeitet dort gerade jemand anderes?
+func _taken(i: int, who: Node3D) -> bool:
+	return _hands.has(i) and _hands[i][0] != who.get_instance_id() and Time.get_ticks_msec() - _hands[i][1] < 3000
+
+
+## Fortschritt: x = Fallkerb, y = Fällschnitt, z = entastet (je 0…1), w = so viele Stücke Stamm liegen noch (0…PIECES).
+func step(i: int) -> Vector4:
+	var done := Config.tree_wood - _wood[i] + float(_part.get(i, 0.0))
+	var notch := Config.tree_fell * NOTCH
+	var limbed := done - Config.tree_fell
+	var trunk := float(Config.tree_wood - Config.tree_fell - Config.tree_limb)
+	return Vector4(clampf(done / notch, 0.0, 1.0), clampf((done - notch) / (Config.tree_fell - notch), 0.0, 1.0),
+			clampf(limbed / Config.tree_limb, 0.0, 1.0), clampf((trunk - limbed + Config.tree_limb) / trunk, 0.0, 1.0) * PIECES)
+
+
+## Wo jetzt gearbeitet wird: [Standplatz, Stelle für die Axt, Axthieb ("" = der Baum fällt gerade, warten)].
+func work_at(i: int, who: Node3D) -> Array:
+	var s := _height[i] * SIZE
+	var p := _pos[i]
+	var from := who.global_position
+	if _fall.has(i):
+		return [from, p, ""]
+	var other := _taken(i, who)
+	if not other:
+		_hands[i] = [who.get_instance_id(), Time.get_ticks_msec()]
+	var st := step(i)
+	if st.x == 0.0 and _wood[i] > 0:
+		_dir.erase(i)   # noch heil: er fällt zu der Seite, von der man kommt
+	if standing(i) or _wood[i] <= 0:
+		var side := RIGHT * signf(Vector3(sin(_fall_dir(i, from)), 0, cos(_fall_dir(i, from))).dot(RIGHT))
+		if not standing(i):
+			side = (from - p).slide(Vector3.UP).normalized()   # Stumpf: von da, wo er steht
+		elif st.x >= 1.0:
+			side = -side
+		if other:
+			side = side.rotated(Vector3.UP, 1.0)
+		var stand := p + side * (0.3 * s + Axthieb.REACH - 0.1)
+		if standing(i) and Geometry3D.get_closest_point_to_segment(p, from, stand).distance_to(p) < 0.85:
+			stand = p + FRONT * 1.35                           # vorn um den Stamm herum
+		return [stand, p + side * 0.3 * s + Vector3(0, Outline.CUT * s, 0), "Hieb_Seite" if standing(i) else "Hieb_Boden"]
+	var top := _height_of(i, PIECES)
+	var at := _on_log(i, lerpf(top * CROWN, top, st.z) if st.z < 1.0 else _height_of(i, ceili(st.w) - 1))
+	var out := Vector3(cos(_fall_dir(i)), 0, -sin(_dir[i]))
+	out *= signf(out.dot(FRONT)) * (-1.0 if other else 1.0)    # Entasten: vor der Krone, sonst verdeckt sie ihn
+	if st.z >= 1.0:
+		out = -out                                            # Zerteilen: hinter dem Stamm, da sieht man die Axt einschlagen
+	return [Vector3(at.x, 0, at.z) + out * (Axthieb.REACH - 0.05), at, "Hieb_Boden"]
+
+
+## Ein Axthieb trifft (im Bild, in dem die Schneide einschlägt): Zittern, Späne, Klang. effort = Arbeit seit dem letzten
+## Hieb in Holz, most = so viel kann er noch tragen. Gibt zurück, wie viel Holz dabei abfällt.
+func hit(i: int, who: Node3D, effort: float, most: int) -> int:
+	if not has_wood(i) or _fall.has(i):
+		return 0
+	var at: Vector3 = work_at(i, who)[1]
+	var lying := _wood[i] > 0 and not standing(i)
+	var st := step(i)
+	if lying:
+		_tilt[i] = _angle(i)   # nach dem Hieb setzt er sich neu
+	var before := ceili(st.w)
+	var ends := range(before + 1).map(func(k: int) -> Vector3: return _on_log(i, _height_of(i, k)))
+	_part[i] = _part.get(i, 0.0) + effort
+	var got := 0
+	while _part[i] >= 1.0 and got < most and has_wood(i) and not _fall.has(i):
+		_part[i] -= 1.0
+		_wood[i] -= 1
+		got += 1
+		if _wood[i] == Config.tree_wood - Config.tree_fell:
+			_fell(i)
+	_part[i] = minf(_part[i], 0.99)
+	if _fall.has(i) or _wood[i] == 0 or not has_wood(i):
+		_part.erase(i)
+	_shake[i] = SHAKE
 	_show_label(i)
-	if standing(i):
-		_shake[i] = 0.5
-	elif _wood[i] == Config.tree_wood - Config.tree_fell:
-		_fell(i)
+	Sfx.play_at("chop", at, 0.0, 0.12)
 	if _slot.has(i):
-		ImpactFx.chips(get_parent(), _pos[i] + Vector3(0, 0.8, 0))
-		_set_visual(i)   # der Stamm wird kürzer, der Stumpf kleiner
-	if stump and _wood[i] <= -STUMP_WOOD and _labels.has(i):
-		_labels[i][0].text = "pulled up"
-	return true
+		ImpactFx.chips(get_parent(), at)
+		if lying and st.z < 1.0:
+			ImpactFx.twigs(get_parent(), at)
+		for k in range(before, ceili(step(i).w), -1) if lying else []:   # ein Stück Stamm ist durch
+			ImpactFx.log_piece(get_parent(), ends[k - 1], ends[k], _spine(i, _height_of(i, k - 0.5)).y * _height[i] * SIZE, FRONT, _bark(i, k))
+		_set_visual(i)
+	if _wood[i] <= 0:
+		_dir.erase(i)
+		_tilt.erase(i)
+	return got
+
+
+## Höhe am Stamm (m im Bild-Maßstab) nach k der PIECES Stücke.
+func _height_of(i: int, k: float) -> float:
+	return lerpf(Outline.CUT, Outline.TOPS[i % VARIANTS], k / PIECES)
+
+
+## Stammlinie: Mitte (seitlich im Bild) und Halbmesser auf Höhe h, wie im Atlas.
+func _spine(i: int, h: float) -> Vector2:
+	var t := inverse_lerp(Outline.CUT, Outline.TOPS[i % VARIANTS], h) * (Outline.SPINE_N - 1)
+	var k := clampi(int(t), 0, Outline.SPINE_N - 2)
+	var from := (i % VARIANTS * Outline.VIEWS + posmod(roundi(_yaw[i] / TAU * Outline.VIEWS), Outline.VIEWS)) * Outline.SPINE_N + k
+	return Outline.SPINE[from].lerp(Outline.SPINE[from + 1], clampf(t - k, 0.0, 1.0))
+
+
+## Wo im Atlas die Rinde des k-ten Stücks liegt (shaders/rundholz.gdshader: strip).
+func _bark(i: int, k: int) -> Vector4:
+	var view := posmod(roundi(_yaw[i] / TAU * Outline.VIEWS), Outline.VIEWS)
+	var kind := i % VARIANTS
+	var mid := _spine(i, _height_of(i, k - 0.5))
+	var u: float = (mid.x - Outline.RECT.x) / Outline.RECT.z + 0.5 - Outline.STRIPS[kind * Outline.VIEWS + view]
+	var v := [k - 1.0, float(k)].map(func(n: float) -> float:
+		return (kind + 0.5 - (_height_of(i, n) * 0.8165 - Outline.RECT.y) / Outline.RECT.w) / Outline.GRID.y)
+	return Vector4((Outline.GRID.x - 1.0 + float(view) / Outline.VIEWS + u) / Outline.GRID.x, mid.y / Outline.RECT.z / Outline.GRID.x, v[0], v[1])
+
+
+## Punkt am liegenden Stamm auf Höhe h (rechnet wie shaders/impostor.gdshader).
+func _on_log(i: int, h: float) -> Vector3:
+	var a := _angle(i)
+	var d := _fall_dir(i)
+	var axis := Vector3(sin(d) * sin(a), cos(a), cos(d) * sin(a))
+	var flat := axis * VIEW
+	var side := VIEW * Vector3(flat.y, -flat.x, 0).normalized()
+	return _pos[i] + (Vector3.UP * Outline.CUT + axis * (h - Outline.CUT) + side * _spine(i, h).x) * _height[i] * SIZE
+
+
+func _angle(i: int) -> float:
+	return _fall[i][0] if _fall.has(i) else _tilt.get(i, _rest(i))
+
+
+## So liegt der Stamm: erst halten ihn die Äste oben, entastet sinkt die Spitze auf den Boden.
+func _rest(i: int) -> float:
+	var st := step(i)
+	var long := maxf(_height_of(i, ceili(st.w)) - Outline.CUT, 0.8)
+	return lerpf(FALL_END, PI / 2.0 + asin(minf((Outline.CUT - 0.15) / long, 0.6)), smoothstep(0.6, 1.0, st.z))
 
 
 ## Försterei: den nächsten Baumstumpf (ohne Setzling) im Umkreis bepflanzen. false = keiner da.
@@ -274,6 +405,7 @@ func _process(delta: float) -> void:
 			if _grow[i] <= 0.0:
 				_grow.erase(i)
 				_wood[i] = Config.tree_wood
+				_part.erase(i)
 				_set_visual(i)
 			elif redraw:
 				_set_visual(i)
@@ -299,7 +431,10 @@ func _show_label(i: int) -> void:
 		l.modulate = Color(1, 0.85, 0.6, 0.9)
 		add_child(l)
 		l.global_position = _pos[i] + Vector3(0, 2.6, 0)
-	l.text = ("Tree: %d wood" if standing(i) else "Log: %d wood") % _wood[i] if _wood[i] > 0 else ("felled" if _wood[i] == 0 else "Stump: %d wood" % (_wood[i] + STUMP_WOOD))
+	if _wood[i] > 0:
+		l.text = "%s: %d wood" % ["Felling" if standing(i) else ("Limbing" if step(i).z < 1.0 else "Cutting up"), _wood[i]]
+	else:
+		l.text = "Stump: %d wood" % (_wood[i] + STUMP_WOOD) if _wood[i] > -STUMP_WOOD else "pulled up"
 	_labels[i] = [l, LABEL_TIME]
 
 
@@ -341,23 +476,23 @@ func _set_visual(i: int) -> void:
 	_litter.set_instance_transform(_slot[i].y, t.translated_local(Vector3(0, 0.04, 0)) if standing(i) else HIDDEN)
 
 
-## Kippwinkel, Fallrichtung, wie viel Stamm noch liegt, wie viele Nadeln noch dran sind (shaders/impostor.gdshader).
+## Kippwinkel, Fallrichtung, dann stehend: Fallkerb, Fällschnitt – liegend: entastet, Stücke (shaders/impostor.gdshader).
 func _state(i: int) -> Color:
+	var st := step(i)
+	var left: float = _shake.get(i, 0.0)
+	var jolt := 0.016 * pow(left / SHAKE, 2.0) * sin((SHAKE - left) * 42.0)   # der Hieb fährt durch den Stamm
 	if standing(i) or _wood[i] <= 0:
-		var s: float = _shake.get(i, 0.0)
-		return Color(0.012 * s * sin(s * 40.0), _yaw[i], 1, 1)
-	var left := float(_wood[i]) / (Config.tree_wood - Config.tree_fell)   # erst fallen die Nadeln, dann wird er kürzer
-	if _fall.has(i):
-		return Color(_fall[i][0], _fall_dir(i), 1, 1)
-	return Color(FALL_END, _fall_dir(i), minf(left / 0.7, 1.0), clampf((left - 0.6) / 0.4, 0.0, 1.0))
+		return Color(jolt if standing(i) else 0.0, _dir.get(i, 0.0), st.x if standing(i) else 0.0, st.y if standing(i) else 0.0)
+	return Color(_angle(i) + jolt * 0.5, _fall_dir(i), st.z, st.w)
 
 
-## Er fällt schräg nach hinten links oder rechts (so bleibt er ganz im Bild), weg vom Helden und nicht auf ein Gebäude.
-func _fall_dir(i: int) -> float:
+## Er fällt schräg nach hinten links oder rechts (so bleibt er ganz im Bild): zu der Seite, von der man ihn anschlägt,
+## aber nicht auf ein Gebäude. Der letzte Schnitt kommt von der anderen Seite – er kippt also vom Fäller weg.
+func _fall_dir(i: int, from := Vector3.INF) -> float:
 	if not _dir.has(i):
 		var side := 1.0 if i % 2 == 0 else -1.0
-		if _player and _player.global_position.distance_to(_pos[i]) < 4.0:
-			side = 1.0 if (_pos[i] - _player.global_position).dot(Vector3(1, 0, -1)) >= 0.0 else -1.0
+		if from != Vector3.INF:
+			side = 1.0 if (from - _pos[i]).dot(RIGHT) >= 0.0 else -1.0
 		var c: RefCounted = get_tree().get_first_node_in_group("fortress").construction
 		for s in [side, -side]:
 			_dir[i] = (0.95 if s > 0.0 else -0.45) * PI + (fmod(_yaw[i], 1.0) - 0.5) * 0.9
@@ -368,8 +503,6 @@ func _fall_dir(i: int) -> float:
 
 
 func _fell(i: int) -> void:
-	_shake.erase(i)
-	_dir.erase(i)
 	if _slot.has(i):
 		_fall[i] = [0.045, 0.05]
 		Sfx.play_at("creak", _pos[i], 0.0, 0.1)
@@ -381,6 +514,11 @@ func _fall_step(delta: float) -> void:
 		_shake[i] -= delta
 		if _shake[i] <= 0.0:
 			_shake.erase(i)
+		_set_visual(i)
+	for i in _tilt.keys():
+		_tilt[i] = move_toward(_tilt[i], _rest(i), delta * 0.5)
+		if _tilt[i] == _rest(i):
+			_tilt.erase(i)
 		_set_visual(i)
 	for i in _fall.keys():
 		var f: Array = _fall[i]
@@ -458,6 +596,10 @@ func _build_multimesh() -> void:
 		m.set_shader_parameter("rect", Outline.RECT)
 		m.set_shader_parameter("cuts", PackedVector2Array(Outline.CUTS))
 		m.set_shader_parameter("cut", Outline.CUT)
+		m.set_shader_parameter("top", Outline.TOPS[v % VARIANTS])
+		m.set_shader_parameter("pieces", float(PIECES))
+		m.set_shader_parameter("spine", PackedVector2Array(Outline.SPINE))
+		m.set_shader_parameter("strips", PackedFloat32Array(Outline.STRIPS))
 		_mats.append(m)
 		_trees.append(_multimesh(_outline_mesh(v), m))
 	_stumps = _trees.pop_back()
@@ -535,7 +677,11 @@ func save_data() -> Dictionary:
 	var extra := []
 	for i in range(_base, _pos.size()):
 		extra.append([_pos[i].x, _pos[i].z, _height[i], _yaw[i]])
-	return {"cut": cut, "grow": g, "extra": extra, "base": _base}
+	var dirs := {}
+	for i in _dir:
+		if _wood[i] < Config.tree_wood or _part.has(i):
+			dirs[str(i)] = snappedf(_dir[i], 0.001)
+	return {"cut": cut, "grow": g, "extra": extra, "base": _base, "dir": dirs, "part": _part}
 
 
 ## same = false: Stand von vor der großen Karte – nur die Baumplätze der Förstereien bleiben (voll gewachsen).
@@ -546,6 +692,13 @@ func load_data(d: Dictionary, same: bool) -> void:
 	if same and int(d.get("base", 0)) == _base:
 		for k in d.get("cut", {}):
 			_wood[int(k)] = int(d["cut"][k])
+		for k in d.get("dir", {}):
+			_dir[int(k)] = float(d["dir"][k])
+		for k in d.get("part", {}):
+			_part[int(k)] = float(d["part"][k])
+		for i in _wood.size():
+			if _wood[i] > 0 and not standing(i):
+				_fall_dir(i)   # ältere Stände kennen die Richtung nicht
 		for k in d.get("grow", {}):
 			_grow[int(k)] = float(d["grow"][k])
 	_refresh_view()

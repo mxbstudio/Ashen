@@ -58,13 +58,13 @@ static func recalled(tree: SceneTree) -> bool:
 
 ## Nächster Baum mit Holz, der zu dieser Zone gehört (-1 = keiner): um die Hütte,
 ## im Hain überall südlich von ZoneDefs.GROVE_MIN_Z.
-static func nearest_tree(tree: SceneTree, zone_id: String, slack := 0.0) -> int:
+static func nearest_tree(tree: SceneTree, zone_id: String, slack := 0.0, who: Node3D = null) -> int:
 	var forest := tree.get_first_node_in_group("forest")
 	if forest == null or zone_id == "":
 		return -1
 	if zone_id == "hain":
-		return forest.nearest(ZoneDefs.GROVE["center"], 32.0 + slack, ZoneDefs.GROVE_MIN_Z)
-	return forest.nearest(center(tree, zone_id), Config.hut_radius + slack, CAMP_MIN_Z)
+		return forest.nearest(ZoneDefs.GROVE["center"], 32.0 + slack, ZoneDefs.GROVE_MIN_Z, who)
+	return forest.nearest(center(tree, zone_id), Config.hut_radius + slack, CAMP_MIN_Z, who)
 
 
 ## Gehört dieser Baum (noch) zur Zone?

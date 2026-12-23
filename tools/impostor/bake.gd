@@ -1,6 +1,7 @@
 ## Impostor-Bäcker (22.12.): fotografiert die Kiefern (tree_hd.gd + tree.gdshader, alles gerechnet) aus dem Spielwinkel
 ## (Orthokamera wie camera_rig.gd). Ergebnis: drei Atlanten (Farbe, Normale im Kamera-Raum, Tiefe + Glut) für
-## shaders/impostor.gdshader; Zellen: je Wuchsart VIEWS Drehungen, danach dieselben kahl. Dazu die Umrisse als Skript
+## shaders/impostor.gdshader; Zellen: je Wuchsart VIEWS Drehungen, danach dieselben kahl; in der letzten Spalte die entasteten
+## Stämme als schmale Streifen (Zeile = Wuchsart, VIEWS Streifen je Zelle). Dazu die Umrisse als Skript
 ## (scripts/look/baum_umriss.gd). Danach tools/impostor/saum.py (verkleinern, Ränder auffüllen, WebP).
 ## Aufruf (braucht Bild, nicht --headless):
 ## xvfb-run godot --path . --rendering-driver opengl3 -s tools/impostor/bake.gd -- <ordner>
@@ -14,12 +15,15 @@ const VIEWS := 3
 const COLS := 6
 const PX_PER_M := 78.0
 const OVERSAMPLE := 2      # doppelt so groß backen, saum.py verkleinert (feine Nadeln ohne Treppen)
+const SPINE := 9           # Stammlinie: so viele Stützpunkte zwischen Schnitt und Spitze
 const BANDS := 14          # Umriss: so viele waagerechte Streifen
 const CUT := 0.8           # m – hier wird gefällt (steht im Umriss-Skript)
 const PALETTE := {
 	"leaf_low": Color("46525a"), "leaf_high": Color("85734f"), "dry_low": Color("4e372f"), "dry_high": Color("9c4f26"),
 	"bark_dark": Color("302e33"), "bark_mid": Color("4c4845"), "bark_warm": Color("76604f"),
 }
+
+var _tops := []            # je Wuchsart: Stammhöhe (m)
 
 
 func _initialize() -> void:
@@ -30,21 +34,23 @@ func _bake(out_dir: String) -> void:
 	var cam_basis := Basis.from_euler(Vector3(deg_to_rad(PITCH), deg_to_rad(YAW), 0))
 	var trees: Array[MeshInstance3D] = []
 	var rect := Rect2()
-	for bare in [false, true]:
+	var spine := []
+	for look in 3:   # belaubt, kahl, entastet
 		for kind in SEEDS.size():
 			var mi := MeshInstance3D.new()
-			mi.mesh = Tree3D.build(kind, SEEDS[kind], bare)
+			mi.mesh = Tree3D.build(kind, SEEDS[kind], look > 0, look == 2)
 			mi.visible = false
 			trees.append(mi)
 			var pts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-			for k in VIEWS if not bare else 0:
+			for k in VIEWS if look == 0 else 0:
 				var r := Basis(Vector3.UP, TAU * k / VIEWS)
 				var bx := cam_basis.x * r   # Bildachsen im Baum-Raum
+				_spine(spine, bx)
 				var by := cam_basis.y * r
 				for i in range(0, pts.size(), 20):
 					rect = rect.expand(Vector2(pts[i].dot(bx), pts[i].dot(by)))
 	rect = rect.grow(0.1)
-	var cell := Vector2i(int(ceil(rect.size.x * PX_PER_M)), int(ceil(rect.size.y * PX_PER_M))) * OVERSAMPLE
+	var cell := Vector2i(ceili(rect.size.x * PX_PER_M / VIEWS) * VIEWS, ceili(rect.size.y * PX_PER_M)) * OVERSAMPLE
 	var vp := SubViewport.new()
 	vp.size = cell
 	vp.transparent_bg = true
@@ -71,11 +77,14 @@ func _bake(out_dir: String) -> void:
 		vp.add_child(t)
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var n := trees.size() * VIEWS
+	var full := n * 2 / 3      # belaubt und kahl; der Rest sind die Streifen
+	var strip := cell.x / VIEWS
+	var strips := []
 	var bands := []
 	var cuts := []
 	for mode in 3:
 		mat.set_shader_parameter("mode", mode)
-		var atlas := Image.create(cell.x * COLS, cell.y * ceili(float(n) / COLS), false, Image.FORMAT_RGBA8)
+		var atlas := Image.create(cell.x * (COLS + 1), cell.y * full / COLS, false, Image.FORMAT_RGBA8)
 		for c in n:
 			var t := trees[c / VIEWS]
 			t.visible = true
@@ -85,14 +94,24 @@ func _bake(out_dir: String) -> void:
 			var img := vp.get_texture().get_image()
 			img.convert(Image.FORMAT_RGBA8)
 			t.visible = false
+			if c >= full:
+				var k := c - full
+				if mode == 0:
+					var y := int((rect.end.y - CUT * 0.8165) / rect.size.y * cell.y)   # nur was über dem Schnitt liegt
+					var used := img.get_region(Rect2i(0, 0, cell.x, y)).get_used_rect()
+					strips.append(clampi(used.get_center().x - strip / 2, 0, cell.x - strip))
+					if used.size.x > strip:
+						push_warning("Stamm %d breiter als sein Streifen" % k)
+				atlas.blit_rect(img, Rect2i(strips[k], 0, strip, cell.y), Vector2i(COLS * cell.x + k % VIEWS * strip, k / VIEWS * cell.y))
+				continue
 			atlas.blit_rect(img, Rect2i(Vector2i.ZERO, cell), Vector2i(c % COLS * cell.x, c / COLS * cell.y))
-			if mode == 0 and c < n / 2:
+			if mode == 0 and c < n / 3:
 				if c % VIEWS == 0:
 					bands.append([])
 				_outline(img, bands[-1])
 				cuts.append(_cut(img, rect))
 		atlas.save_png(out_dir.path_join(["col", "nrm", "dep"][mode] + ".png"))
-	_write_outline(rect, cell, bands, cuts, ceili(float(n) / COLS))
+	_write_outline(rect, bands, cuts, full / COLS, strips.map(func(x: int) -> float: return float(x) / cell.x), spine)
 	print("Zelle ", cell / OVERSAMPLE)
 	quit()
 
@@ -109,6 +128,21 @@ func _outline(img: Image, b: Array) -> void:
 			b[i] = Vector2(minf(b[i].x, float(used.position.x) / img.get_width()), maxf(b[i].y, float(used.end.x) / img.get_width()))
 
 
+## Stammlinie im Bild: Mitte (m) und Halbmesser an SPINE Höhen vom Schnitt bis zur Spitze der Wuchsart.
+func _spine(out: Array, bx: Vector3) -> void:
+	var pts: Array = Tree3D.trunk[0]
+	var top: float = pts[-1].y
+	var j := 0
+	for k in SPINE:
+		var y := lerpf(CUT, top, k / (SPINE - 1.0))
+		while j < pts.size() - 2 and pts[j + 1].y < y:
+			j += 1
+		var t := clampf(inverse_lerp(pts[j].y, pts[j + 1].y, y), 0.0, 1.0)
+		out.append(Vector2(pts[j].lerp(pts[j + 1], t).dot(bx), lerpf(Tree3D.trunk[1][j], Tree3D.trunk[1][j + 1], t)))
+	if out.size() % (SPINE * VIEWS) == 0:
+		_tops.append(top)
+
+
 ## Stamm an der Schnittstelle: Mitte und Halbmesser (m).
 func _cut(img: Image, rect: Rect2) -> Vector2:
 	var y := int((rect.end.y - CUT * 0.8165) / rect.size.y * img.get_height())
@@ -123,15 +157,20 @@ func _cut(img: Image, rect: Rect2) -> Vector2:
 	return Vector2((a + b) * 0.5 * m + rect.position.x, (b - a) * 0.5 * m)
 
 
-func _write_outline(rect: Rect2, cell: Vector2i, bands: Array, cuts: Array, rows: int) -> void:
+func _write_outline(rect: Rect2, bands: Array, cuts: Array, rows: int, strips: Array, spine: Array) -> void:
 	var f := FileAccess.open("res://scripts/look/baum_umriss.gd", FileAccess.WRITE)
 	f.store_string("## Von tools/impostor/bake.gd geschrieben – nicht von Hand ändern.\n")
 	f.store_string("const RECT := Vector4(%.3f, %.3f, %.3f, %.3f)   # Zelle im Kamera-Raum: Mitte, Größe (m)\n" % [
 			rect.get_center().x, rect.get_center().y, rect.size.x, rect.size.y])
 	f.store_string("const VIEWS := %d\nconst GRID := Vector2(%d, %d)\nconst KINDS := %d\nconst CUT := %.2f   # m – Schnitthöhe\n" % [
-			VIEWS, COLS, rows, SEEDS.size(), CUT])
+			VIEWS, COLS + 1, rows, SEEDS.size(), CUT])
 	f.store_string("## Stamm am Schnitt je Wuchsart und Drehung: Mitte, Halbmesser (m)\nconst CUTS: Array[Vector2] = [%s]\n" %
 			", ".join(cuts.map(func(c: Vector2) -> String: return "Vector2(%.3f, %.3f)" % [c.x, c.y])))
+	f.store_string("## Entasteter Stamm (letzte Spalte): linker Rand des Streifens in der Zelle (0…1)\nconst STRIPS := [%s]\n" %
+			", ".join(strips.map(func(x: float) -> String: return "%.4f" % x)))
+	f.store_string("const TOPS := [%s]   # m – Stammhöhe je Wuchsart\n" % ", ".join(_tops.map(func(x: float) -> String: return "%.2f" % x)))
+	f.store_string("## Stammlinie je Wuchsart und Drehung, %d Punkte vom Schnitt bis zur Spitze: Mitte, Halbmesser (m)\nconst SPINE_N := %d\nconst SPINE: Array[Vector2] = [%s]\n" %
+			[SPINE, SPINE, ", ".join(spine.map(func(c: Vector2) -> String: return "Vector2(%.3f, %.3f)" % [c.x, c.y]))])
 	f.store_string("## Je Wuchsart waagerechte Streifen von oben nach unten: links, rechts (0…1)\nconst BANDS := [\n")
 	for b in bands:
 		f.store_string("\t[%s],\n" % ", ".join(b.map(func(v: Vector2) -> String: return "Vector2(%.3f, %.3f)" % [v.x, v.y])))

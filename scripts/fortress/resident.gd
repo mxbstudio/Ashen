@@ -65,6 +65,10 @@ var _path: Array[Vector3] = []
 var _target := Vector3.ZERO
 var _wait := 0.0
 var _gather_t := 0.0
+var _chop := ""                    # Holz: laufender Axthieb (Axthieb.POSES) oder "geht" zur nächsten Stelle am Baum
+var _chop_was := ""                # … im letzten Bild
+var _chop_t := 0.0                 # Arbeit seit dem letzten Hieb (in Holz)
+var _struck := false               # die Axt ist gerade eingeschlagen (resident_body)
 var _node: Node3D = null           # Pilzstelle, an der er gerade sammelt (Sammler)
 var _tree := -1                    # Baum, an dem er gerade hackt (Holzfäller)
 var _fleeing := false
@@ -771,8 +775,7 @@ func _work(delta: float) -> void:
 	if wk() == "wood":
 		if forest == null or not Zones.tree_in_zone(get_tree(), wz(), _tree):   # Baum muss in SEINER Zone stehen
 			# nur Bäume, die sicher im Licht der Zone (bzw. im Hain) stehen
-			_tree = Zones.nearest_tree(get_tree(), wz())
-			_gather_t = 0.0
+			_tree = Zones.nearest_tree(get_tree(), wz(), 0.0, self)
 		if _tree >= 0:
 			spot = forest.tree_pos(_tree)
 	else:
@@ -805,21 +808,27 @@ func _work(delta: float) -> void:
 	var to := spot - global_position
 	to.y = 0
 	var reach: float = _node.reach() if wk() == "stone" and _node else 1.1
+	var fort := get_tree().get_first_node_in_group("fortress")
+	var tools: float = fort.crafting.tool_factor(wk()) / fort.crafting.tool_speed() if fort else 1.0
+	if wk() == "wood":
+		var got := chop(_tree, tools, carry_cap() - cargo, delta)
+		if got > 0:
+			if fort:
+				fort.crafting.wear_tools(got)
+			cargo += got
+			cargo_kind = "wood"
+			_load_mat.albedo_color = Color(0.5, 0.32, 0.18)
+		if cargo >= carry_cap():
+			_go_home()
+		return
 	if to.length() > reach:
 		_step_towards(spot, _speed(), delta)
 		return
 	_gather_t += delta
-	var fort := get_tree().get_first_node_in_group("fortress")
-	var cat := "holz" if wk() == "wood" else "sammeln"
-	if _gather_t >= Config.worker_gather_seconds / (efficiency() * skill_factor(cat)) \
-			* (fort.crafting.tool_factor(wk()) / fort.crafting.tool_speed() if fort else 1.0):
+	if _gather_t >= Config.worker_gather_seconds / (efficiency() * skill_factor("sammeln")) * tools:
 		_gather_t = 0.0
-		train(cat, Config.worker_gather_seconds)
-		var ok: bool   # Holz und Stein: Klang im Takt der Axt/Hacke (_fig_step), nicht beim Abschluss
-		match wk():
-			"wood": ok = forest.take_one(_tree, false)
-			"stone": ok = _node.take_one(false)
-			_: ok = _node.take_one()
+		train("sammeln", Config.worker_gather_seconds)
+		var ok: bool = _node.take_one(false) if wk() == "stone" else _node.take_one()   # Stein: Klang im Takt der Hacke (_fig_step)
 		if ok and wk() == "stone" and _node.get("ore") == true and _rng.randf() < Config.ore_chance:
 			pocket_ore += 1   # 22. Chat: Erzader in den Grauen Klippen
 			_number("+1 iron ore", Color(0.85, 0.55, 0.4))
@@ -828,10 +837,35 @@ func _work(delta: float) -> void:
 				fort.crafting.wear_tools(1.0)
 			cargo += 1
 			cargo_kind = wk()
-			_load_mat.albedo_color = {"wood": Color(0.5, 0.32, 0.18), "food": Color(0.45, 0.85, 0.75),
-					"stone": Color(0.6, 0.6, 0.65)}[wk()]
+			_load_mat.albedo_color = {"food": Color(0.45, 0.85, 0.75), "stone": Color(0.6, 0.6, 0.65)}[wk()]
 		if cargo >= carry_cap():
 			_go_home()
+
+
+## Holz machen: zu der Stelle gehen, an der der Baum gerade ist (forest.work_at), und zuhauen; gearbeitet wird mit jedem
+## Hieb, der trifft. tools = Faktor der Werkzeuge auf die Zeit, most = so viel kann er noch tragen. Gibt das Holz zurück.
+func chop(tree: int, tools: float, most: int, delta: float) -> int:
+	var forest := get_tree().get_first_node_in_group("forest")
+	var w: Array = forest.work_at(tree, self)
+	var to: Vector3 = w[0] - global_position
+	to.y = 0
+	_chop = "geht"
+	if to.length() > (0.4 if _chop_was.begins_with("Hieb") else 0.25):
+		_step_towards(w[0], _speed() * (0.8 if to.length() < 3.0 else 1.0), delta)
+		return 0
+	rotation.y = lerp_angle(rotation.y, atan2(w[1].x - global_position.x, w[1].z - global_position.z), minf(delta * 10.0, 1.0))
+	if w[2] == "":
+		return 0                      # der Baum fällt gerade
+	_chop = w[2]
+	_chop_t += delta / (Config.worker_gather_seconds / (efficiency() * skill_factor("holz")) * tools)
+	if not _struck:
+		return 0
+	_struck = false
+	var got: int = forest.hit(tree, self, _chop_t, most)
+	_chop_t = 0.0
+	if got > 0:
+		train("holz", Config.worker_gather_seconds * got)
+	return got
 
 
 ## Nächste volle Pilzstelle bzw. Fels (Steinbrecher) in seiner Zone.

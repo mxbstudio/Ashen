@@ -10,7 +10,7 @@ const WorldScript := preload("res://scripts/world.gd")
 
 ## 50. Chat (Max: Arbeiter sieht man am Gebäude arbeiten): Arbeits-Animationen (UAL 1+2, arbeit.glb und bewegung.glb).
 ## 52. Chat: Nachtwache mit Fackel (Idle_Torch), Gäste sitzen am Tisch (Sitting_Idle) und essen/trinken (Consume).
-const WORK := ["TreeChopping", "Farm_Harvest", "Farm_PlantSeed", "Farm_Watering", "Chest_Open", "Fixing_Kneeling",
+const WORK := ["TreeChopping", "Hieb_Seite", "Hieb_Boden", "Farm_Harvest", "Farm_PlantSeed", "Farm_Watering", "Chest_Open", "Fixing_Kneeling",
 		"Interact", "PickUp_Table", "Push", "Idle_Torch", "Sitting_Idle"]
 const SKIN := Color(0.62, 0.48, 0.38)
 const UPPER := ["spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l",
@@ -32,7 +32,7 @@ var _tools := {}                   # Werkzeug in der rechten Hand: Name → Knot
 var _tool := ""
 var staff: Node3D                  # Stab des Helden (weg, solange er Axt oder Hacke hält)
 var _lifted := {}                  # Fuß-Knochen → gerade angehoben (für foot_down)
-var _raised := false               # Werkzeug-Hand gerade oben (für tool_hit)
+var _raised := false               # Werkzeug-Hand gerade oben bzw. Hieb noch vor dem Treffer (für tool_hit)
 var _sip_at := 0                   # sitzt am Tisch: ab und zu ein Bissen/Schluck (Consume, nur Oberkörper)
 static var _bare: ArrayMesh        # nur Kopf und Unterarme der Puppe (einmal gebaut, für alle Bauern)
 
@@ -57,6 +57,7 @@ static func make(parent: Node3D, outfit := "ranger") -> Figur:
 				a.loop_mode = Animation.LOOP_LINEAR   # Arbeit wiederholt sich
 			lib.add_animation(n, a)
 		more.free()
+	Axthieb.add_to(lib, f.skeleton)
 	f._build_tree("Polearm_Idle" if outfit == "ranger" else "Idle")   # Held in Stab-Kampfhaltung
 	if outfit == "ranger":
 		f._look()
@@ -446,7 +447,7 @@ func update(speed: float) -> void:
 	tree.set("parameters/loco/blend_position", minf(speed, 4.0))
 	tree.set("parameters/loco_speed/scale", maxf(speed / 4.0, 1.0))
 	if grip:   # beim Laufen schwingt die linke Hand frei, sonst liegt sie am Stab; Angriffe greifen selbst
-		grip.influence = move_toward(grip.influence, 1.0 - art.weight if speed < 0.5 else 0.0, 0.2)
+		grip.influence = move_toward(grip.influence, 1.0 - art.weight if speed < 0.5 and _tool == "" else 0.0, 0.2)
 		art.run = move_toward(art.run, 1.0 if speed > 0.5 else 0.0, 0.12)
 	# am Tisch isst/trinkt nur der Oberkörper, die Beine bleiben sitzen
 	(tree.tree_root as AnimationNodeBlendTree).get_node("shot").filter_enabled = _work == "Sitting_Idle"
@@ -459,9 +460,9 @@ func update(speed: float) -> void:
 	var b: float = move_toward(tree.get("parameters/busy/blend_amount"), 1.0 if _work != "" and speed < 0.3 else 0.0, 0.08)
 	tree.set("parameters/busy/blend_amount", b)
 	for t in _tools:   # Werkzeug nur beim Arbeiten in der Hand
-		_tools[t].visible = t == _tool and b > 0.5
+		_tools[t].visible = t == _tool and (b > 0.5 or _work == "")   # ohne Bewegung: trägt es zur nächsten Stelle
 	if staff:
-		staff.visible = _tool == "" or b <= 0.5
+		staff.visible = _tool == "" or (b <= 0.5 and _work != "")
 
 
 ## 54. Chat (Max: Schritt-Klang passte nicht zu den Schritten): true im Bild, in dem ein Fuß aufsetzt –
@@ -480,7 +481,13 @@ func foot_down() -> bool:
 
 ## 20.12. (Max: Holzhacken nicht im Takt): true im Bild, in dem Axt/Hacke auftrifft (TreeChopping gemessen:
 ## rechte Hand oben ~1,65 m, saust in 0,1 s auf ~1,06 m herab – Auftreffen, sobald sie unter 1,2 m fällt).
+## Bei den Axthieben steht der Treffer fest (Axthieb.HIT).
 func tool_hit() -> bool:
+	if _work.begins_with("Hieb"):
+		var t: float = tree.get("parameters/work/current_position")
+		var hit := _raised and t >= Axthieb.HIT
+		_raised = t < Axthieb.HIT
+		return hit and tree.get("parameters/busy/blend_amount") > 0.5
 	var y := skeleton.get_bone_global_pose(skeleton.find_bone("hand_r")).origin.y
 	if y > 1.45:
 		_raised = true
@@ -512,14 +519,34 @@ func _make_tool(tool: String) -> Node3D:
 	iron.metallic = 0.7
 	iron.roughness = 0.4
 	var t := Node3D.new()
-	var l := 0.45 if tool == "hammer" else (0.55 if tool == "fackel" else 0.7)
-	var top := l - 0.17
-	_part(t, _cyl(0.018, 0.022, l), Vector3(0, 0.06, l / 2.0 - 0.15), Vector3(PI / 2.0, 0, 0), wood)   # Stiel
+	var l: float = {"hammer": 0.45, "fackel": 0.55, "axt": 1.0}.get(tool, 0.7)
+	var back := 0.38 if tool == "axt" else 0.15   # so weit steht der Stiel hinten über (Axt: Platz für die zweite Hand)
+	var top := l - back - 0.02
+	_part(t, _cyl(0.018, 0.022, l), Vector3(0, 0.06, l / 2.0 - back), Vector3(PI / 2.0, 0, 0), wood)   # Stiel
 	match tool:
-		"axt":   # Keil, Schneide nach vorn, schmaler Rücken
-			var w := PrismMesh.new()
-			w.size = Vector3(0.03, 0.24, 0.2)
-			_part(t, w, Vector3(0, 0.13, top), Vector3(0, 0, PI), iron)
+		"axt":   # Fälleraxt: schmal am Stiel, zur Schneide (+y) hin breit, geschwungen und dünn
+			iron.albedo_color = Color(0.2, 0.2, 0.21)
+			iron.metallic = 0.45
+			iron.roughness = 0.55
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			const RIM := [[-0.05, -0.035, 0.022], [0.03, -0.035, 0.022], [0.13, -0.1, 0.006], [0.165, -0.05, 0.002], [0.175, 0.0, 0.002],
+					[0.165, 0.05, 0.002], [0.13, 0.09, 0.006], [0.03, 0.035, 0.022], [-0.05, 0.035, 0.022]]   # y, z, halbe Dicke
+			for i in RIM.size():
+				var a: Array = RIM[i]
+				var b: Array = RIM[(i + 1) % RIM.size()]
+				for s: float in [1.0, -1.0]:
+					var tri := [Vector3(s * 0.022, 0.0, 0.0), Vector3(s * a[2], a[0], a[1]), Vector3(s * b[2], b[0], b[1])]
+					if s < 0.0:
+						tri.reverse()
+					for v in tri:
+						st.add_vertex(v)
+				var q := [Vector3(a[2], a[0], a[1]), Vector3(-a[2], a[0], a[1]), Vector3(b[2], b[0], b[1]), Vector3(-b[2], b[0], b[1])]
+				for k in [0, 1, 2, 2, 1, 3]:
+					st.add_vertex(q[k])
+			st.generate_normals()
+			iron.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_part(t, st.commit(), Vector3(0, 0.06, top), Vector3.ZERO, iron)
 		"hammer":
 			_part(t, _cyl(0.04, 0.04, 0.15), Vector3(0, 0.06, top + 0.02), Vector3(0, 0, PI / 2.0), iron)
 		"hacke":   # gebogene Spitzhacke: zwei Spitzen
