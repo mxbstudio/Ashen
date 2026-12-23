@@ -111,7 +111,9 @@ func role_unlock_text(l: int) -> String:
 ## Arbeits-Animation am Gebäude [Animation, Werkzeug] – Helfer haben ihre eigene.
 func work_anim(w: Node3D) -> Array:
 	var r := _role(role_index(w))
-	return [r[3], r[4]] if not r.is_empty() else WORK_ANIM[me.kind]
+	if not r.is_empty():
+		return [r[3], r[4]]
+	return me.farming.work_anim(w) if me.is_field() else WORK_ANIM[me.kind]
 
 
 ## Zusatz-Ware der Helfer („yield“): von n hergestellten Stück so viele mehr.
@@ -131,8 +133,7 @@ const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChoppin
 		"workshop": ["Fixing_Kneeling", "hammer"], "sawmill": ["Fixing_Kneeling", "hammer"],
 		"kitchen": ["PickUp_Table", ""], "bakery": ["PickUp_Table", ""], "charcoal": ["PickUp_Table", ""],
 		"storehouse": ["Chest_Open", ""], "infirmary": ["Interact", ""],
-		"gatherer": ["Farm_Harvest", ""],
-		"farm": ["Farm_Harvest", ""], "herbgarden": ["Farm_Watering", ""], "ashcatcher": ["Chest_Open", ""],
+		"gatherer": ["Farm_Weed", ""], "farm": ["Farm_Weed", ""], "herbgarden": ["Farm_Watering", ""], "ashcatcher": ["Chest_Open", ""],
 		"henhouse": ["Farm_PlantSeed", ""], "cattle": ["Farm_Watering", ""], "pigsty": ["Farm_Watering", ""],
 		"sheepfold": ["Farm_Watering", ""]}
 
@@ -141,8 +142,8 @@ const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChoppin
 ## man den Arbeiter sieht statt ihn hinter dem Gebäude zu verlieren. [Stelle, Blickwinkel, weg vom Haus]; Farm: am Beet.
 ## Der Erste steht am Arbeitsplatz, der im Bild markiert ist (leuchtstellen.gd WORK), falls es einen gibt.
 func work_place(i: int) -> Array:
-	if me.is_field() and me.built and me.cell_count() > 0:
-		return [me.work_spot(), 0.0]
+	if me.is_field() and me.built and me.cell_count() > 0 and i < me.workers.size() and _role(i).is_empty():
+		return me.farming.spot(me.workers[i])
 	if i == 0 and is_instance_valid(me.look) and me.look.has_meta("work"):   # 52. Chat: der gemalte Arbeitsplatz
 		var pr: Array = me.look.get_meta("work")
 		var p: Vector3 = pr[0].global_position

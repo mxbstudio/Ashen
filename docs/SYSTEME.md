@@ -51,11 +51,13 @@ Aufruf von außen über das Feld des Besitzers, z. B. `fortress.construction.add
   Tiersuche).
 - **Bewohner** (`r.X`): `duty` (Freizeit-Pflicht, Bitten, Gedanken), `fight` (Bogen, Steg/Wache, Hilfe, Fischer-Wache,
   Heiler), `routine` (Freizeit-Wahl `_choose_act`, Essen, Schlafen, Sitzplatz, Nachtarbeit, Ansporn), `haul` (Tragen,
-  Träger des Helden, Bauen), `body` (Figur-Animation, Karren, Wachausrüstung).
+  Träger des Helden, Bauen), `body` (Figur-Animation, Karren, Garbe, Wachausrüstung).
+  Pilz-Wahn: `madness`/`digest` im Bewohner, Werte `shroom_*`, `altar_resident`. Feld-Bewegungen: `tools/figur/feld_backen.tscn`.
   Bleiben im Bewohner, weil Held/Gegner dieselbe Schnittstelle haben: `hit`, `take_damage`, `ally_*`, `_shield` usw.
 - **Gebäude** (`b.X`): `BuildingData` (statisch: Namen, Rezepte, Waren, Kosten, Bilddateien, Fläche/Waben), `modeler`
   (3D-Modell, Ausstattung, Ställe, Mühle), `signs` (Schild, Engpass-/Waren-Symbole), `staff` (Rollen, Arbeits- und
-  Sitzplätze), `farming` (Beete der Farm, Tiere im Stall). `update_label`, `set_hover`, `work_spot`, `drop_spot`
+  Sitzplätze), `farming` (Beete der Farm: Phase, Beet je Bauer, `FieldCrops` = Halme; Tiere im Stall), `beds` (Pilzbeete der
+  Sammlerhütte, `resource_node.gd`). `update_label`, `set_hover`, `work_spot`, `drop_spot`
   bleiben im Gebäude (gleiche Schnittstelle wie Hütte, Pfeilhaufen, Tor).
 
 ## Faustregeln

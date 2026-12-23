@@ -177,6 +177,8 @@ func _state_text(r: Node3D) -> String:
 	var parts := ["fed" if r.satiety >= 60.0 else ("hungry" if r.satiety >= 25.0 else "starving!")]
 	if r.grief > 0.0:
 		parts.append("grieving")
+	elif r.mad_stage() > 0:
+		parts.append(r.MAD[r.mad_stage()])
 	elif r.refuses():
 		parts.append("is afraid")
 	elif r.routine.sleep_text() != "":
@@ -206,6 +208,8 @@ func _person_detail(r: Node3D) -> Control:
 	if not r.meals.is_empty():
 		more.append("Variety %d/%d%s" % [r.diet_sorts(), Config.diet_meals,
 				(" (+%d energy per meal)" % roundi(r.diet_bonus() * Config.diet_energy)) if r.diet_bonus() > 0 else ""])
+	if r.madness >= 5.0:
+		more.append("Madness %d (too many mushrooms)" % roundi(r.madness))
 	if r.pride >= 0.5:
 		more.append("proud (+%d)" % roundi(r.pride))   # 24. Chat: besser geworden / etwas geschafft
 	if r.bond_name != "":

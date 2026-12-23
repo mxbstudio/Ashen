@@ -10,6 +10,7 @@ const WorldScript := preload("res://scripts/world.gd")
 
 ## 50. Chat (Max: Arbeiter sieht man am Gebäude arbeiten): Arbeits-Animationen (UAL 1+2, arbeit.glb und bewegung.glb).
 ## 52. Chat: Nachtwache mit Fackel (Idle_Torch), Gäste sitzen am Tisch (Sitting_Idle) und essen/trinken (Consume).
+## 23.12.: Mähen, Säen, Pflücken, Jäten, Garbe tragen aus feld.res (tools/figur/feld_backen.gd).
 const WORK := ["TreeChopping", "Farm_Harvest", "Farm_PlantSeed", "Farm_Watering", "Chest_Open", "Fixing_Kneeling",
 		"Interact", "PickUp_Table", "Push", "Idle_Torch", "Sitting_Idle"]
 const SKIN := Color(0.62, 0.48, 0.38)
@@ -33,6 +34,8 @@ var _tool := ""
 var staff: Node3D                  # Stab des Helden (weg, solange er Axt oder Hacke hält)
 var _lifted := {}                  # Fuß-Knochen → gerade angehoben (für foot_down)
 var _raised := false               # Werkzeug-Hand gerade oben (für tool_hit)
+var _work_pos := 0.0               # Stelle in der Arbeits-Animation (für passed)
+var _carrying := false             # trägt eine Garbe
 var _sip_at := 0                   # sitzt am Tisch: ab und zu ein Bissen/Schluck (Consume, nur Oberkörper)
 static var _bare: ArrayMesh        # nur Kopf und Unterarme der Puppe (einmal gebaut, für alle Bauern)
 
@@ -57,6 +60,9 @@ static func make(parent: Node3D, outfit := "ranger") -> Figur:
 				a.loop_mode = Animation.LOOP_LINEAR   # Arbeit wiederholt sich
 			lib.add_animation(n, a)
 		more.free()
+	var field: AnimationLibrary = load("res://assets/look/figur/feld.res")
+	for n in field.get_animation_list():
+		lib.add_animation(n, field.get_animation(n))
 	f._build_tree("Polearm_Idle" if outfit == "ranger" else "Idle")   # Held in Stab-Kampfhaltung
 	if outfit == "ranger":
 		f._look()
@@ -405,6 +411,7 @@ func _build_tree(idle: String) -> void:
 	var work := AnimationNodeAnimation.new()
 	work.animation = "TreeChopping"
 	bt.add_node("work", work)
+	bt.add_node("work_seek", AnimationNodeTimeSeek.new())   # neue Arbeit fängt vorn an
 	bt.add_node("busy", AnimationNodeBlend2.new())   # 0 = Stehen/Gehen, 1 = Arbeit
 	_act = AnimationNodeAnimation.new()
 	_act.animation = "Consume"
@@ -419,7 +426,8 @@ func _build_tree(idle: String) -> void:
 	bt.connect_node("loco_speed", 0, "loco")
 	bt.connect_node("act_speed", 0, "act")
 	bt.connect_node("busy", 0, "loco_speed")
-	bt.connect_node("busy", 1, "work")
+	bt.connect_node("work_seek", 0, "work")
+	bt.connect_node("busy", 1, "work_seek")
 	bt.connect_node("shot", 0, "busy")
 	bt.connect_node("shot", 1, "act_speed")
 	bt.connect_node("output", 0, "shot")
@@ -456,7 +464,8 @@ func update(speed: float) -> void:
 			_act.animation = "Consume"
 			tree.set("parameters/act_speed/scale", 1.0)
 			tree.set("parameters/shot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
-	var b: float = move_toward(tree.get("parameters/busy/blend_amount"), 1.0 if _work != "" and speed < 0.3 else 0.0, 0.08)
+	var b: float = move_toward(tree.get("parameters/busy/blend_amount"), 1.0 if _work != "" and speed < 0.3 else 0.0,
+			0.04 if _work in ["Farm_Pick", "Farm_Weed"] else 0.08)   # hinknien braucht länger
 	tree.set("parameters/busy/blend_amount", b)
 	for t in _tools:   # Werkzeug nur beim Arbeiten in der Hand
 		_tools[t].visible = t == _tool and b > 0.5
@@ -497,9 +506,26 @@ func work(name: String, tool := "") -> void:
 		_work = name
 		if name != "":
 			(tree.tree_root as AnimationNodeBlendTree).get_node("work").animation = name
+			tree.set("parameters/work_seek/seek_request", 0.0)
 	_tool = tool
 	if tool != "" and not _tools.has(tool):
 		_tools[tool] = _make_tool(tool)
+
+
+## true im Bild, in dem die Arbeits-Animation die Stelle at (s) überschreitet.
+func passed(at: float) -> bool:
+	var now: float = tree.get("parameters/work/current_position")
+	var hit := _work_pos < at and now >= at
+	_work_pos = now
+	return hit
+
+
+## Garbe auf den Armen: gehen mit angewinkelten Armen.
+func carry(on: bool) -> void:
+	if on != _carrying:
+		_carrying = on
+		var loco := (tree.tree_root as AnimationNodeBlendTree).get_node("loco") as AnimationNodeBlendSpace1D
+		(loco.get_blend_point_node(1) as AnimationNodeAnimation).animation = "Walk_Carry" if on else "Walk"
 
 
 ## Werkzeug (52. Chat: runde Stiele, geformte Köpfe statt Kisten): Stiel durch die Faust, Kopf oben.
@@ -512,6 +538,10 @@ func _make_tool(tool: String) -> Node3D:
 	iron.metallic = 0.7
 	iron.roughness = 0.4
 	var t := Node3D.new()
+	if tool == "saat":
+		return _seed_bag(t)
+	if tool == "sense":
+		return _scythe(t, wood, iron)
 	var l := 0.45 if tool == "hammer" else (0.55 if tool == "fackel" else 0.7)
 	var top := l - 0.17
 	_part(t, _cyl(0.018, 0.022, l), Vector3(0, 0.06, l / 2.0 - 0.15), Vector3(PI / 2.0, 0, 0), wood)   # Stiel
@@ -543,6 +573,44 @@ func _make_tool(tool: String) -> Node3D:
 			lt.position = Vector3(0, 0.06, top + 0.3)
 			t.add_child(lt)
 	attach("hand_l" if tool == "fackel" else "hand_r", t)   # die Fackel hält er links hoch (Idle_Torch)
+	return t
+
+
+## Sense: langer Stiel vom Blatt (unten) bis über die linke Hand, Blatt quer dazu mit der Schneide zum Schnitter.
+func _scythe(t: Node3D, wood: Material, iron: Material) -> Node3D:
+	_part(t, _cyl(0.016, 0.022, 1.62), Vector3(0, 0.09, -0.28), Vector3(PI / 2.0, 0, 0), wood)
+	for z in [0.0, 0.42]:   # die beiden Griffe
+		_part(t, _cyl(0.018, 0.018, 0.13), Vector3(0, 0.04, z), Vector3.ZERO, wood)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 8:
+		var q := []
+		for k in [i, i + 1]:
+			var u: float = k / 8.0
+			var c := Vector3(u * 0.72, 0.09, -1.08 + 0.2 * u * u)   # leicht gebogen
+			q.append_array([c, c + Vector3(0, 0, 0.075 * sqrt(1.0 - u * 0.98))])
+		for v in [q[0], q[1], q[3], q[0], q[3], q[2]]:
+			st.add_vertex(v)
+	st.generate_normals()
+	var steel := iron.duplicate() as StandardMaterial3D
+	steel.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_part(t, st.commit(), Vector3.ZERO, Vector3.ZERO, steel)
+	attach("hand_r", t)
+	return t
+
+
+## Saatbeutel an der linken Hüfte; die Körner fliegen aus der rechten Hand (cast_seed).
+func _seed_bag(t: Node3D) -> Node3D:
+	var linen := StandardMaterial3D.new()
+	linen.albedo_color = Color(0.3, 0.25, 0.18)
+	var m := SphereMesh.new()
+	m.radius = 0.11
+	m.height = 0.34
+	m.radial_segments = 10
+	m.rings = 5
+	_part(t, m, Vector3(0.2, -0.08, 0.1), Vector3(0.1, 0, 0.2), linen)
+	attach("pelvis", t)
+	t.global_basis = root.global_basis
 	return t
 
 

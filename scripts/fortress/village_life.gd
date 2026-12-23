@@ -253,14 +253,14 @@ func _feast_step(dt: float) -> void:
 
 ## Was isst ein Bewohner als Nächstes? (Wunsch Max, neunter Chat) Eine Sorte, die er zuletzt nicht gegessen hat –
 ## bei Gleichstand zuerst, was verdirbt, sonst in der alten Ess-Reihenfolge. Bier nicht (das gibt es zum Essen dazu).
-func pick_meal(recent: Array) -> String:
+func pick_meal(recent: Array, no_shrooms := false) -> String:
 	var best := ""
 	var best_score := INF
 	for i in Goods.EAT_ORDER.size():
 		var id: String = Goods.EAT_ORDER[i]
 		if id == "bier" or fort.amount(id) < 0.05:
 			continue
-		var score: float = recent.count(id) * 100.0 + (0.0 if Goods.SPOILS.has(id) else 50.0) + i
+		var score: float = recent.count(id) * 100.0 + (1000.0 if no_shrooms and id == "pilze" else 0.0) + (0.0 if Goods.SPOILS.has(id) else 50.0) + i
 		if score < best_score:
 			best_score = score
 			best = id
@@ -295,9 +295,20 @@ func church_mood() -> float:
 	return (Config.church_mood + 2.0 * (l - 2) if l >= 2 else 0.0) + Config.relic_mood * fort.relics.kept
 
 
+## Einem Bewohner steigen die Pilze zu Kopf (nächste Wahnstufe): Meldung, sobald es jeden Vierten trifft, und bei Verlorenen.
+func went_mad(r: Node3D) -> void:
+	if r.mad_stage() == 3:
+		fort.message.emit("%s is lost to the mushrooms." % r.res_name)
+		return
+	var n: int = fort.residents.filter(func(o): return o.mad_stage() > 0).size()
+	if r.mad_stage() == 1 and n * 4 >= fort.residents.size() and (n - 1) * 4 < fort.residents.size():
+		fort.message.emit("The mushrooms whisper to %s and others. The village needs grain%s." % [r.res_name, "" if altar_level() > 0 else " or an altar"])
+
+
 ## Persönliche Stimmung: Haus, Partner, Kinder heben sie – Hunger und Müdigkeit drücken sie.
 func personal_mood(r: Node3D) -> float:
 	var m := 0.0
+	m -= Config.shroom_mood[r.mad_stage()]   # 23.12.: Pilz-Wahn
 	m += r.pride   # 24. Chat: Stolz (besser geworden, etwas geschafft)
 	if r.satiety < 25.0:
 		m -= 15.0

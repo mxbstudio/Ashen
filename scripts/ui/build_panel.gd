@@ -270,7 +270,7 @@ func _cost_of(kind: String) -> Dictionary:
 func _desc(kind: String) -> String:
 	match kind:
 		"kitchen": return "1 job: cooks grain into porridge (raw grain isn't edible). With a farm nearby, upgrades to a Tavern"
-		"farm": return "Farmstead in a whole hex, fields around it as wedges: level 1 = 2, each level 2 more (up to 6). Farmers sow and reap – %d grain per bed, straight from the farm to storage" % Config.field_yield
+		"farm": return "Farmstead in a whole hex, fields around it as wedges: level 1 = 2, each level 2 more (up to 6). Farmers sow, the field ripens for 2 days, then the whole harvest comes in at once – %d grain per bed. Yields far more than mushrooms, but needs a Cookfire" % Config.field_yield
 		"house": return "Housing hex: a well and 2 houses for %d residents each – each level one more house (up to 6), from level %d timber-framed (mood +%d). Needs a whole hex" % [
 				Config.hut_places, Config.house_fine_level, int(Config.timber_mood)]
 		"stall": return "Once built, you choose the animals: chickens (%d places, eggs), pigs (%d, meat, hides), sheep (%d, cloth) or cattle (%d, milk, meat, hides)" % [
@@ -285,12 +285,12 @@ func _desc(kind: String) -> String:
 		"quarry": return "Only right at the wall: stone"
 		"herbgarden": return "Healing herbs for the healers. Level 2 adds fruit trees: every second harvest is fruit"
 		"ashcatcher": return "1 ash gatherer: catches falling ash – fertilizes fields or remains as a legacy for the next run"
-		"altar": return "Shrine: the hero kneels here once a day – madness −%d (−%d / −%d when upgraded). Keeps the relics found outside. From level 2: mood +%d for everyone, grief fades faster, residents pray here" % [
+		"altar": return "Shrine: the hero kneels here once a day – madness −%d (−%d / −%d when upgraded). Keeps the relics found outside. From level 2: mood +%d for everyone, grief fades faster. Residents driven mad by mushrooms pray here" % [
 				int(Config.altar_madness[0]), int(Config.altar_madness[1]), int(Config.altar_madness[2]), int(Config.church_mood)]
 		"cemetery": return "The graves move here (%d places). Grief fades faster, mourners visit the grave. 1 gravedigger buries the dead (funeral) and tends the graves" % Config.cemetery_graves
 		"infirmary": return "Healers (2 places): train here, then heal residents and guards in the village"
 		"woodcutter": return "2 woodcutters: fell trees up to %d m around the hut – best by the grove" % int(Config.hut_radius)
-		"gatherer": return "2 gatherers: tend %d mushroom beds at the hut from the start, each level adds %d. By the grove they pick the wild patches too" % [
+		"gatherer": return "2 gatherers: tend %d mushroom beds at the hut from the start, each level adds %d. By the grove they pick the wild patches too. Food right away, but little – and nothing but mushrooms drives people mad" % [
 				Config.mushroom_beds, Config.mushroom_beds_level]
 		"storehouse": return "+%d space for wood, food and stone" % Config.storehouse_bonus
 		"workshop": return "1 job: bows (needs wood)"

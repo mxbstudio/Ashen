@@ -67,14 +67,14 @@ var inn_brew_grain := 2.0          # 19.12.: das Wirtshaus braut jeden dritten G
 var inn_brew_beer := 2.0
 var inn_beer_stock := 8.0          # … solange weniger Bier im Lager ist
 var kitchen_seconds := 20.0        # s pro Topf und Arbeiter (1 Getreide -> kitchen_porridge Brei; 1 Brei = Essen für 1 Bewohner und Tag)
-var kitchen_porridge := 2          # 23.12. (Max: zu wenig Nahrung), vorher 1; gilt auch, wenn Bewohner in der Freizeit kochen
+var kitchen_porridge := 3          # 23.12. (Max: Getreide soll am Ende mehr liefern als Pilze), vorher 1; gilt auch, wenn Bewohner in der Freizeit kochen
 var tree_wild_seed := 900.0        # s – im Schnitt so lange, bis ein gefällter Baum von selbst wieder austreibt (3 Tage)
 var tree_wild_slow := 8.0          # … und er wächst dann so viel langsamer als ein gepflanzter Setzling (bleibt 2 Tage)
 var replant_wood := 5              # Försterei: je so viel gefälltes Holz wird ein Baumstumpf neu bepflanzt
 var tree_regrow := 75.0            # s, bis ein Setzling der Försterei wieder ein fällbarer Baum ist (¼ Tag; Max 13.12.: 4× schneller, vorher 300)
 var mushroom_beds := 3             # Pilzzucht (23.12., Max: „muss direkt losgehen“): Beete an der Sammlerhütte ab Stufe 1 …
 var mushroom_beds_level := 2       # … und je Stufe so viele mehr
-var mushroom_bed_seconds := 60.0   # s je nachwachsendem Pilz, laufend und je Stelle (Beete und Hain-Stellen um die Hütte)
+var mushroom_bed_seconds := 90.0   # s je nachwachsendem Pilz, laufend und je Stelle (Beete und Hain-Stellen um die Hütte)
 var mushroom_farm_yield := 5       # Pilzzucht: so viel Nahrung je Stelle (sonst food_per_node = 3)
 var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)
 var fire_places := 6               # Wohnplätze am Lagerfeuer (15. Chat: Bewohner nach Wohnplätzen statt Ausbaustufe)
@@ -96,10 +96,10 @@ var residents_max := 120           # Sicherheitsgrenze für die Leistung am Hand
 var cost_farm := 12                # Farm: Holz (Hof, Zäune, Pflöcke) – legt bis zu 8 Felder (je 2 × 2 Rasterfelder) an
 var field_cells_per_farmer := 8    # je so viele Rasterfelder ein Bauer (8 Felder = 32 Rasterfelder = 4 Bauern)
 var field_plow_seconds := 5.0      # s Arbeit je Rasterfeld beim Anlegen (umgraben, ohne Pflug), dazu der Hof
-var field_sow_seconds := 6.0       # s Arbeit je Rasterfeld beim Säen
+var field_sow_seconds := 10.0      # s Arbeit je Rasterfeld beim Säen
 var field_grow_seconds := 600.0    # s, bis gesätes Getreide reif ist (2 Tage, wächst auch nachts)
-var field_harvest_seconds := 8.0   # s Arbeit je Rasterfeld beim Ernten
-var field_yield := 3               # Getreide je Rasterfeld und Ernte (direkt, ohne Scheune; volle Farm: 48 je 2 Tage)
+var field_harvest_seconds := 12.0  # s Arbeit je Rasterfeld beim Ernten (mähen, dann die Garbe binden)
+var field_yield := 3               # Getreide je Rasterfeld und Ernte (23.12., Max: Getreide bringt am Ende mehr als Pilze, aber erst zur Ernte)
 var grain_cap := 150               # so viel Getreide passt ohne Vorratslager ins Lager
 var granary_bonus := 150           # Kornspeicher: + so viel je Stufe
 # --- Stufe 3: Vieh (Etappe 7 der Mauer) ---
@@ -120,11 +120,11 @@ var meat_hen := 1
 var bakery_seconds := 30.0         # Bäckerei: s je Backgang (mit Handmühle: 2 Getreide + 1 Holz -> 5 Brot)
 var bakery_grain := 2
 var bakery_wood := 1
-var bakery_bread := 5              # 23.12.: 3 → 5, damit Brot mehr bringt als Brei (2 Getreide = 4 Brei)
+var bakery_bread := 8              # damit Brot mehr bringt als Brei (2 Getreide = 6 Brei)
 # Bäckerei mit Mühle (29. Chat): Getreide → Mehl (Mühle, am Gebäude) → Brot – schneller und mehr
 var mill_seconds := 8.0            # Mühle: s je 1 Getreide -> 1 Mehl (läuft von selbst, solange Getreide da ist)
 var mill_bake_flour := 2           # Mehl je Backgang
-var mill_bread := 7                # Brot je Backgang (2 Mehl + 1 Holz -> 7 Brot, statt 2 Getreide -> 5 Brot; 23.12., vorher 4)
+var mill_bread := 10               # Brot je Backgang (2 Mehl + 1 Holz -> 10 Brot, statt 2 Getreide -> 8 Brot)
 var mill_bake_seconds := 20.0      # s je Backgang (statt 30)
 var mill_cost_stone := 6           # Ausbau zur Mühle: 10 Holz (upgrade_cost_2) + Stein + Bretter
 var mill_cost_boards := 4
@@ -232,7 +232,13 @@ var miscast_backlash := 0.08       # im Dorf (kein Riss): so viel vom Höchstleb
 # Holzaltar (18.12., Max): der Held betet (Knopf im Gebäude-Menü), 1 Gebet pro Tag auf jeder Stufe; 19.12. mit dem Kloster zusammengelegt
 var cost_altar := 6                 # Holz; Ausbau + Bretter
 var cost_altar_boards := 4
-var altar_madness := [25.0, 35.0, 50.0]   # so viel weniger Wahnsinn je Gebet (Stufe 1–3); ab Stufe 2 beten auch Bewohner
+var altar_madness := [25.0, 35.0, 50.0]   # so viel weniger Wahnsinn je Gebet (Stufe 1–3); Bewohner: altar_resident
+# Pilz-Wahn der Bewohner (23.12., Max: langsam, aber nicht so lahm, dass es egal ist); ab einem Drittel anderem Essen
+# steigt nichts, Zeiten bei nur Pilzen siehe FORTSCHRITT.md
+var shroom_madness := 6.0          # je gegessenem Pilz (~1 am Tag) …
+var sane_food := 12.0              # … und so viel weniger je anderer Mahlzeit
+var shroom_mood := [0.0, 6.0, 15.0, 30.0]   # so viel schlechter ist die Stimmung je Wahnstufe (25 / 50 / 75)
+var altar_resident := [4.0, 8.0, 14.0]      # so viel nimmt ein Gebet einem Bewohner, je Altar-Stufe (höchstens eins am Tag)
 var pray_seconds := 3.0             # so lange kniet der Held (Weglaufen bricht ab)
 # Friedhof (elfter Chat, Wunsch Max): ab Ausbaustufe 2, Gräber ziehen hierher, Trauernde besuchen das Grab
 var cost_cemetery := 6              # Holz

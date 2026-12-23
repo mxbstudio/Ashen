@@ -5,6 +5,7 @@ extends RefCounted
 
 var _wgear_meshes := {}
 var _cart: Node3D                   # Karren seines Gebäudes (nur beim Tragen sichtbar, 15.12.)
+var _sheaf: MeshInstance3D          # Garbe auf den Armen (erst gebaut, wenn er Getreide trägt)
 var _last_pos := Vector3.ZERO
 
 var me: Resident
@@ -57,6 +58,65 @@ func _build_cart() -> void:
 	_cart_load_mesh.position.y = 0.75
 	_cart.add_child(_cart_load_mesh)
 	_cart.visible = false
+
+
+## Getreide trägt er als Garbe auf den Armen (23.12., Max: einbringen), alles andere als Kiste auf dem Rücken.
+func show_sheaf(on: bool) -> void:
+	if _sheaf == null and on:
+		_sheaf = MeshInstance3D.new()
+		_sheaf.mesh = _sheaf_mesh()
+		_sheaf.position = Vector3(0, 1.02, 0.34)
+		_sheaf.rotation = Vector3(0, 0, PI / 2.0 - 0.12)
+		me.add_child(_sheaf)
+	if _sheaf:
+		_sheaf.visible = on
+
+
+static var _sheaf_shape: ArrayMesh
+
+
+## Garbe: Halme, in der Mitte gebunden, oben die Ähren. Farben wie das reife Korn (getreide.gdshader).
+static func _sheaf_mesh() -> ArrayMesh:
+	if _sheaf_shape:
+		return _sheaf_shape
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for i in 70:
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf())
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-out.z, 0, out.x)
+		var tone := Color(0.42, 0.32, 0.18) * rng.randf_range(0.6, 1.25)
+		# [Höhe, Abstand von der Mitte, halbe Breite]
+		var pts := [[-0.42, 0.13 * r, 0.006], [0.0, 0.075 * r, 0.007], [0.3, 0.15 * r, 0.007], [0.38, 0.18 * r, 0.022], [0.52, 0.23 * r, 0.004]]
+		var j := rng.randf_range(-0.05, 0.05)
+		for k in pts.size() - 1:
+			var q := []
+			for p in [pts[k], pts[k + 1]]:
+				for s in [-1.0, 1.0]:
+					q.append(out * p[1] + side * p[2] * s + Vector3(0, p[0] + j, 0))
+			st.set_color(tone * (1.2 if k >= 2 else 0.85))
+			st.set_normal((out + Vector3(0, 0.3, 0)).normalized())
+			for v in [q[0], q[1], q[3], q[0], q[3], q[2]]:
+				st.add_vertex(v)
+	var band := CylinderMesh.new()
+	band.top_radius = 0.085
+	band.bottom_radius = 0.085
+	band.height = 0.04
+	band.radial_segments = 10
+	st.set_color(Color(0.16, 0.11, 0.07))
+	for v in band.get_faces():
+		st.set_normal(Vector3(v.x, 0, v.z).normalized())
+		st.add_vertex(v)
+	_sheaf_shape = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 1.0
+	_sheaf_shape.surface_set_material(0, m)
+	return _sheaf_shape
 
 
 ## ---------------------------------------------------------------- Ausrüstung für Wachen (15. Chat)
@@ -130,6 +190,7 @@ func _fig_step(delta: float) -> void:
 	var w := _work_anim()
 	me.visible = not (w[0] != "" and me.state == Resident.State.HOME and me.job.staff.inside_work(me))   # 52. Chat: arbeitet drinnen
 	me.fig.work(w[0], w[1])
+	me.fig.carry(_sheaf != null and _sheaf.visible)
 	me.fig.update(me.global_position.distance_to(_last_pos) / maxf(delta, 0.001))
 	_last_pos = me.global_position
 	# 20.12. (Max: Holzhacken klang nicht im Takt): Klang genau dann, wenn Axt/Hacke auftrifft
@@ -145,16 +206,29 @@ func _work_anim() -> Array:
 		Resident.State.LIFE:
 			if me.routine._seat_b and me._path.is_empty():
 				return ["Sitting_Idle", ""]   # 52. Chat: Gäste sitzen am Tisch im Wirtshaus
+			if me._act in ["forage", "duty_food"] and me._act_t > 0.0 and me._path.is_empty():
+				return ["Farm_Pick", ""]
 		Resident.State.HOME:
 			if _at_work_place() and me.on_shift() and me.job.built and not me.job.resting:
 				return me.job.staff.work_anim(me)   # 56. Chat: Helfer mit eigener Bewegung
 		Resident.State.WORK:
 			if me._gather_t > 0.0:
-				return {"wood": ["TreeChopping", "axt"], "stone": ["TreeChopping", "hacke"]}.get(me.wk(), ["Farm_Harvest", ""])
+				return {"wood": ["TreeChopping", "axt"], "stone": ["TreeChopping", "hacke"]}.get(me.wk(), ["Farm_Pick", ""])
 		Resident.State.BUILD:
 			if me._gather_t > 0.0 and me._path.is_empty():
 				return ["Fixing_Kneeling", "hammer"]
 	return ["", ""]
+
+
+## 23.12. (Max: realistische Bewegungen): Der Pilz verschwindet, wenn die Hand ihn greift – beim nächsten Griff ab einem
+## halben Durchgang vor Ablauf der Sammelzeit (im Mittel dauert es so lange wie vorher).
+func picked(t: float, need: float) -> bool:
+	var grab := me.fig != null and me.fig.passed(PICK_AT)
+	return grab and t >= need - PICK_LOOP * 0.5 or t >= need + PICK_LOOP
+
+
+const PICK_LOOP := 2.0   # s, Farm_Pick (tools/figur/feld_backen.gd)
+const PICK_AT := 0.9
 
 
 ## Steht er an seinem Arbeitsplatz am Gebäude?
