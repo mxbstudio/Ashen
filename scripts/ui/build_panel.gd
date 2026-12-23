@@ -297,7 +297,8 @@ func _desc(kind: String) -> String:
 		"cemetery": return "The graves move here (%d places). Grief fades faster, mourners visit the grave. 1 gravedigger buries the dead (funeral) and tends the graves" % Config.cemetery_graves
 		"infirmary": return "Healers (2 places): train here, then heal residents and guards in the village"
 		"woodcutter": return "2 woodcutters: fell trees up to %d m around the hut – best by the grove" % int(Config.hut_radius)
-		"gatherer": return "2 gatherers: collect mushrooms up to %d m around the hut – best by the grove" % int(Config.hut_radius)
+		"gatherer": return "2 gatherers: tend %d mushroom beds at the hut from the start, each level adds %d. By the grove they pick the wild patches too" % [
+				Config.mushroom_beds, Config.mushroom_beds_level]
 		"storehouse": return "+%d space for wood, food and stone" % Config.storehouse_bonus
 		"workshop": return "1 job: bows (needs wood)"
 		"fisherhut": return "Out by the brook (east edge): %d fishers catch fish by day – but unprotected" % Config.fisherhut_places

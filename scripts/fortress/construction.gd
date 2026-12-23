@@ -84,8 +84,6 @@ func improve_blocker(b: Node3D) -> String:
 		return "Timber framing needs: Carpentry (planks)"
 	if b.kind == "woodcutter" and b.level == 2 and not fort._has_built("sawmill"):
 		return "Forester's Lodge needs: Carpentry"
-	if b.kind == "gatherer" and b.level == 2 and not fort._has_built("herbgarden"):
-		return "Mushroom Farm needs: Herb Garden"
 	if b.kind == "workshop" and b.level == 1 and fort._level_of("mine") < 2:
 		return "Smithy needs: Iron Mine with Bloomery (level 2)"
 	return fort.missing_text(improve_cost(b))

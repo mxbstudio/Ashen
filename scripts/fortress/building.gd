@@ -187,14 +187,12 @@ func display_name() -> String:
 		return "Bakery with Mill"
 	if kind == "woodcutter" and level >= 3:
 		return "Forester's Lodge"
-	if kind == "gatherer" and level >= 3:
-		return "Mushroom Farm"
 	return BuildingData.NAMES[kind]
 
 
-## Holzfällerhütte Stufe 3 = Försterei (pflanzt nach), Sammlerhütte Stufe 3 = Pilzzucht (Wunsch Max).
+## Holzfällerhütte Stufe 3 = Försterei (pflanzt nach, Wunsch Max).
 func replants() -> bool:
-	return built and level >= 3 and (kind == "woodcutter" or kind == "gatherer")
+	return built and level >= 3 and kind == "woodcutter"
 
 
 ## Wirtshaus = verbesserte Kochstelle (ab Stufe 2 der Kochstelle, Wunsch Max). Es wird weiter Brei gekocht,
@@ -319,7 +317,7 @@ func put(k: String, n: int) -> int:
 	var m := mini(n, space(k))
 	if m > 0:
 		output[g] = output.get(g, 0.0) + m + (staff._bonus(m) if hut_kind() != "" else 0)   # 56. Chat: Spalter, Sortierer
-		if kind == "woodcutter" and (replants() or staff.helper("regrow") > 0.0) and g == "holz":
+		if (replants() or staff.helper("regrow") > 0.0) and g == "holz":
 			_replant(m)
 		update_label()
 	return m
@@ -341,14 +339,11 @@ func _replant(wood_in: int) -> void:
 			break
 
 
-## Försterei (Wunsch Max, 13.12.): Baumplätze rund ums eigene Gebäude im Hof (yard_reach) – hinter und neben dem Haus,
-## nicht davor (Arbeitsplatz, und zur Kamera hin würden sie es verdecken).
-## Die Holzfäller bepflanzen sie zuerst (sie liegen am nächsten).
-func _plant_grove() -> void:
-	var forest := get_tree().get_first_node_in_group("forest")
+## Freie Stellen im Hof rings um das Haus (Setzlinge der Försterei, Pilzbeete).
+func _yard_spots() -> Array:
 	var f := get_parent()
-	if forest == null or not f is Fortress:
-		return
+	if not f is Fortress:
+		return []
 	var c := global_position
 	var lo := Vector2(global_position.x, global_position.z) - footprint() / 2.0
 	var hi := Vector2(global_position.x, global_position.z) + footprint() / 2.0
@@ -364,7 +359,35 @@ func _plant_grove() -> void:
 		if Hex.on_side(c, p, 1.0) and f.construction.is_free_ground(p, 0.6) \
 				and pts.all(func(q): return q.distance_to(p) > 1.4):
 			pts.append(p)
-	forest.add_spots(pts)
+	return pts
+
+
+## Försterei (Wunsch Max, 13.12.): Baumplätze rund ums eigene Gebäude im Hof (yard_reach) – hinter und neben dem Haus,
+## nicht davor (Arbeitsplatz, und zur Kamera hin würden sie es verdecken).
+## Die Holzfäller bepflanzen sie zuerst (sie liegen am nächsten).
+func _plant_grove() -> void:
+	var forest := get_tree().get_first_node_in_group("forest")
+	if forest:
+		forest.add_spots(_yard_spots())
+
+
+## Pilzzucht (23.12., Max): eigene Beete an der Sammlerhütte, gleich beim Bau voll; jede Stufe legt welche dazu.
+var beds: Array = []
+
+
+func bed_count(l: int) -> int:
+	return Config.mushroom_beds + Config.mushroom_beds_level * (l - 1)
+
+
+func _plant_beds() -> void:
+	var spots := _yard_spots().filter(func(p): return beds.all(func(q): return q.global_position.distance_to(p) > 1.4))
+	var n := mini(bed_count(level) - beds.size(), spots.size())
+	for i in n:
+		var bed := preload("res://scripts/resource_node.gd").new()
+		add_child(bed)
+		bed.global_position = spots[i * spots.size() / n]   # rundum verteilt
+		beds.append(bed)
+	get_tree().call_group("resources", "tend")
 
 
 ## Material für die Baustelle: Gut -> Menge.
@@ -632,10 +655,8 @@ func description(l := 1) -> String:
 						_places(l), Config.replant_wood, roundi(Config.tree_regrow)]
 			return "%s – fell trees up to %d m around the hut (only behind the wall)" % [_places(l), int(Config.hut_radius)]
 		"gatherer":
-			if l >= 3:
-				return "Mushroom Farm: %s – mushroom patches up to %d m around the hut regrow %d× as fast" % [
-						_places(l), int(Config.hut_radius), roundi(Config.mushroom_farm_factor)]
-			return "%s – gather mushrooms up to %d m around the hut (only behind the wall)" % [_places(l), int(Config.hut_radius)]
+			return "%s – %d mushroom beds at the hut, a new mushroom every %d s in each. Wild patches up to %d m away grow just as steadily" % [
+					_places(l), bed_count(l), int(Config.mushroom_bed_seconds), int(Config.hut_radius)]
 		"workshop":
 			var bows := "%s, 1 bow each every %d s (%d wood) or %d arrows every %d s (1 wood)" % [_places(l),
 				int(Config.bow_craft_seconds), Config.bow_wood_cost, Config.arrows_per_wood, int(Config.arrow_craft_seconds)]
@@ -723,8 +744,10 @@ func improve() -> void:
 	modeler._make_herd()
 	if kind == "house" and get_parent() is Fortress:
 		get_parent().life.add_homes(self)
-	if kind == "woodcutter" and replants():
+	if replants():
 		_plant_grove()
+	if kind == "gatherer":
+		_plant_beds()
 	update_label()
 
 

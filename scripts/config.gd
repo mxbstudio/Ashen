@@ -72,7 +72,9 @@ var tree_wild_seed := 900.0        # s – im Schnitt so lange, bis ein gefällt
 var tree_wild_slow := 8.0          # … und er wächst dann so viel langsamer als ein gepflanzter Setzling (bleibt 2 Tage)
 var replant_wood := 5              # Försterei: je so viel gefälltes Holz wird ein Baumstumpf neu bepflanzt
 var tree_regrow := 75.0            # s, bis ein Setzling der Försterei wieder ein fällbarer Baum ist (¼ Tag; Max 13.12.: 4× schneller, vorher 300)
-var mushroom_farm_factor := 4.0    # Pilzzucht: Pilzstellen um die Hütte wachsen so viel schneller nach (elfter Chat: 3 → 4)
+var mushroom_beds := 3             # Pilzzucht (23.12., Max: „muss direkt losgehen“): Beete an der Sammlerhütte ab Stufe 1 …
+var mushroom_beds_level := 2       # … und je Stufe so viele mehr
+var mushroom_bed_seconds := 60.0   # s je nachwachsendem Pilz, laufend und je Stelle (Beete und Hain-Stellen um die Hütte)
 var mushroom_farm_yield := 5       # Pilzzucht: so viel Nahrung je Stelle (sonst food_per_node = 3)
 var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)
 var fire_places := 6               # Wohnplätze am Lagerfeuer (15. Chat: Bewohner nach Wohnplätzen statt Ausbaustufe)

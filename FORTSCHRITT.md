@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Pilzzucht ab Stufe 1 (23.12., Max: „muss direkt losgehen und halbwegs kontinuierlich funktionieren“).** Die Sammlerhütte
+legt beim Bau eigene Beete im Hof an (`building._plant_beds`, `resource_node.gd`), 3 je Hütte, jede Stufe 2 mehr, gleich voll
+(5 Pilze). Danach wächst laufend Pilz für Pilz nach, je Stelle einer alle `mushroom_bed_seconds` 60 s; das gilt auch für wilde
+Stellen in 16 m. Vorher war eine Stelle erst leer und kam nach 200 s zurück, ohne Hain in der Nähe gab es nichts. Name
+„Mushroom Farm“, Bedingung Kräutergarten und ×4 auf Stufe 3 gestrichen. Beete stehen im Spielstand (`beds`).
+
 **Update-Knopf ohne Installation (23.12., Max: „alles von alleine updaten“):** Die App lädt nur noch die Spieldaten (~37 MB,
 `Aschen-<Build>-<Hülle>.pck` im Release „android“), prüft die Prüfsumme und startet neu. `scripts/boot.gd` (erstes Autoload)
 legt sie beim Start über die App, `ui/update_button.gd` fragt beim Start und beim Zurückkehren nach dem neuesten Build. Zwei

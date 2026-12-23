@@ -184,6 +184,8 @@ func _collect() -> Dictionary:
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
 				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "fertilize": b.farming.fertilize, "prayed": b.prayed_day,
 				"night": b.night_work, "prio": b.priority})
+		if not b.beds.is_empty():
+			d["fort"]["buildings"].back()["beds"] = b.beds.map(func(x): return x.state())
 		if b.is_field():
 			var e: Dictionary = d["fort"]["buildings"].back()
 			e["cell_state"] = b.farming.cell_state.duplicate()
@@ -382,6 +384,9 @@ func _apply_buildings(list: Array) -> void:
 			b.output[str(k)] = float(e["output"][k])
 		for k in e.get("input", {}):
 			b.input[str(k)] = float(e["input"][k])
+		for i in mini(e.get("beds", []).size(), b.beds.size()):
+			if not e["beds"][i].is_empty():
+				b.beds[i].restore(e["beds"][i], 0.0)
 		if b.is_field():
 			var st: Array = e.get("cell_state", [])
 			var tt: Array = e.get("cell_t", [])
