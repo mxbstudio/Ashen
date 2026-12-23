@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Sichtbares Getreide (23.12., Max: „Man sieht nicht, wie das Getreide wächst“; reif = fahles Stroh, seine Wahl).**
+`fortress/field_crops.gd` (`FieldCrops`, ein MultiMesh + ein Boden-Netz je Farm): Furchen und Halme je Beet nach der echten
+Reife (`cell_state`/`cell_t`): leer, Keim, halbhoch, Ähren, reif, Stoppeln bis zur neuen Saat. Beim Wachsen ändert sich nur
+der Shader-Wert `cells` (`getreide.gdshader`, Boden `acker.gdshader`). Battery Saver: weniger Büschel.
+
 **Aschkrähe im Stil der neuen Gegner (23.12., Max: „Krähen an Gegner angleichen“; freigegeben):** Körper aus Formeln
 (`crow`, `crow_wing`, `crow_sack` in `gegner_formen.py`): aufgerissener Rücken mit Glut, nackter Schädel, verkohlte Federspitzen,
 Beutel als Beute. Flügel aus Arm und Hand, `crow._flap` schlägt, segelt und rüttelt beim Stehlen. Kein Randlicht (`EnemyBase.rim`),

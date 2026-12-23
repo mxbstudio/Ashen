@@ -6,16 +6,13 @@ render_mode cull_disabled, specular_disabled;
 
 uniform float cells[24];
 uniform float height_m = 0.95;
-uniform float ember = 1.0;          // reife Ähren glimmen (0 = nur fahles Stroh)
 uniform vec3 cam_right = vec3(0.7071, 0.0, -0.7071);
 uniform vec3 sprout_col = vec3(0.22, 0.25, 0.165);
 uniform vec3 mid_col = vec3(0.215, 0.2, 0.13);
 uniform vec3 straw_col = vec3(0.42, 0.32, 0.18);
-uniform vec3 ember_col = vec3(1.0, 0.33, 0.06);
 
 varying float hv;
 varying float ear;
-varying float ripe;
 varying vec3 tone;
 
 void vertex() {
@@ -27,7 +24,7 @@ void vertex() {
 	float h = stubble ? 0.13 + 0.06 * rnd : (g < 0.0 ? 0.0 : height_m * (0.16 + 0.84 * smoothstep(0.04, 0.85, a)) * smoothstep(0.0, 0.03, a) * (0.65 + 0.5 * rnd));
 	hv = UV.y;
 	ear = stubble ? 0.0 : smoothstep(0.6, 0.66, UV.y) * smoothstep(0.5, 0.8, a);
-	ripe = stubble ? 1.0 : smoothstep(0.72, 1.0, a);
+	float ripe = stubble ? 1.0 : smoothstep(0.72, 1.0, a);
 	float leaf = (1.0 - UV.y) * mix(0.045, 0.02, smoothstep(0.1, 0.6, a)) + 0.006;   // jung: breite Blätter
 	float grain = sin(clamp((UV.y - 0.6) / 0.4, 0.0, 1.0) * 3.1416) * 0.042 + 0.004;
 	float w = mix(leaf, grain, ear);
@@ -42,12 +39,9 @@ void vertex() {
 	NORMAL = normalize(vec3(0.35, 1.0, 0.35) + cam_right * UV.x * 0.5);
 	tone = mix(mix(sprout_col, mid_col, smoothstep(0.1, 0.6, a)), straw_col, ripe) * (0.7 + 0.6 * rnd);
 	if (stubble) { tone *= 0.6; }
-	ripe = stubble ? 0.0 : ripe * smoothstep(0.35, 1.0, fract(rnd * 5.7));   // nur manche Ähren glimmen stark
-	ripe *= 0.8 + 0.2 * sin(TIME * 1.7 + rnd * 40.0 + root.x);   // atmet wie Glut
 }
 
 void fragment() {
 	ALBEDO = tone * mix(0.3, 1.0, smoothstep(0.0, 0.7, hv)) * mix(1.0, 1.25, ear);
-	EMISSION = ember_col * ear * ripe * ripe * ember;
 	ROUGHNESS = 1.0;
 }
