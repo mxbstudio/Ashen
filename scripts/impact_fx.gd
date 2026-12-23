@@ -136,7 +136,7 @@ static func log_piece(parent: Node, a: Vector3, b: Vector3, r: float, out: Vecto
 	tw.tween_interval(5.0)
 	tw.tween_property(l, "scale", Vector3.ONE * 0.01, 0.4)
 	tw.tween_callback(l.queue_free)
-	dust(parent, Vector3(mid.x, 0.1, mid.z), Vector3.UP)
+	_burst(parent, Vector3(mid.x, 0.15, mid.z), 14, 0.9, 1.6, 0.35, Color(0.22, 0.19, 0.17), Color(0.34, 0.3, 0.27, 0.4), -0.1)
 
 
 ## Rundholz (Achse = y).

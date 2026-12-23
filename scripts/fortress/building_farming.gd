@@ -6,6 +6,8 @@ extends RefCounted
 var fertilize := false             # 16.12.: Farm düngt jede Ernte mit 1 Asche aus dem Lager (+Config.ash_fertilize Getreide)
 var cell_state: Array = []
 var cell_t: Array = []
+var _at := {}                      # Bauer -> [Beet, Arbeitssekunden daran]
+const REAPED := 0.7                # Anteil der Erntezeit fürs Mähen, danach bindet er die Garbe
 var crops: FieldCrops              # sichtbares Getreide (building_model baut es je Stufe neu)
 var fed := true                    # stehen Tiere im Stall? (28. Chat: kein Heu mehr)
 var _acc := {}                     # angefangene Milch/Eier/Mist
@@ -56,65 +58,109 @@ func _ripe_cells() -> int:
 	return _count_cells(2)
 
 
-## Gibt es für die Bauern etwas zu tun (ernten, wenn noch Platz am Hof ist, oder säen)?
-func field_has_work(_fort: Node) -> bool:
-	if not me.built:
-		return false
+## Was ist auf dem Feld dran? 23.12. (Max: „eben immer warten, bis alles fertig ist“): 2 = mähen, 0 = säen, 1 = warten.
+## Das Feld reift als Ganzes: gemäht wird erst, wenn kein Beet mehr kurz vor der Reife steht (nach einem Ausbau
+## frisch gesäte halten die alten nicht auf).
+func _phase() -> int:
 	if _ripe_cells() > 0 and me.output_cap() - me.output.get("getreide", 0.0) >= Config.field_yield:
-		return true
-	return _bare_cells() > 0
+		var soon := false
+		for i in cell_state.size():
+			soon = soon or cell_state[i] == 1 and cell_t[i] > Config.field_grow_seconds * 0.6
+		if not soon:
+			return 2
+	return 0 if _bare_cells() > 0 else 1
 
 
-## Wo arbeitet ein Bauer gerade? Ein reifes Rasterfeld, sonst ein leeres, sonst irgendeins.
-func _next_work_cell() -> int:
-	var n := me.cell_count()
-	if n <= 0:
-		return 0
-	var pick := []
-	for want in [2, 0]:
-		for i in n:
-			if cell_state[i] == want:
-				pick.append(i)
-		if not pick.is_empty():
-			break
-	if pick.is_empty():
-		return randi() % n
-	return pick[randi() % pick.size()]
+func field_has_work() -> bool:
+	return me.built and _phase() != 1
 
 
-## Bauern arbeiten (amount = Arbeitssekunden): zuerst ernten, dann säen. Gibt die Zahl der Handgriffe zurück.
-func _field_work(amount: float) -> int:
+## Beet, an dem dieser Bauer arbeitet: er behält es bis zum Schluss, dann kommt das nächste freie der Reihe nach.
+func _cell_of(w: Node3D) -> int:
+	var want := _phase()
+	if _at.has(w) and cell_state[_at[w][0]] == want:
+		return _at[w][0]
+	_at.erase(w)
+	if want == 1:
+		return -1
+	var taken: Array = _at.values().map(func(x): return x[0])
+	for i in cell_state.size():
+		if cell_state[i] == want and not taken.has(i):
+			_at[w] = [i, 0.0]
+			return i
+	return -1
+
+
+## [Stelle, Blickwinkel] eines Bauern: er arbeitet sein Beet von innen nach außen ab.
+func spot(w: Node3D) -> Array:
+	var c := _cell_of(w)
+	var p := _cell_local(maxi(c, 0))
+	var s: int = me.plots[maxi(c, 0) / Building.PLOT_CELLS]
+	var d := Vector3(cos(deg_to_rad(30.0 + 60.0 * s)), 0, sin(deg_to_rad(30.0 + 60.0 * s)))
+	return [me.global_position + p + d * (lerpf(-0.95, -0.05, minf(_done(w) / REAPED, 1.0))), atan2(d.x, d.z)]
+
+
+## Wie weit ist sein Beet (0…1)?
+func _done(w: Node3D) -> float:
+	return _at[w][1] / _seconds(cell_state[_at[w][0]]) if _at.has(w) else 0.0
+
+
+func _seconds(st: int) -> float:
+	return Config.field_harvest_seconds if st == 2 else Config.field_sow_seconds
+
+
+## Bewegung eines Bauern [Animation, Werkzeug]: säen, mähen, dann die Garbe aufnehmen.
+func work_anim(w: Node3D) -> Array:
+	if not _at.has(w):
+		return BuildingStaff.WORK_ANIM["farm"]
+	if cell_state[_at[w][0]] == 0:
+		return ["Farm_Sow", "saat"]
+	return ["Farm_Mow", "sense"] if _done(w) < REAPED else ["Farm_Gather", ""]
+
+
+## Bauern arbeiten (crew = [Bauer, Arbeitskraft], dt = Arbeitszeit), jeder an seinem Beet und nur, wenn er dort steht.
+## Gibt die Zahl der fertigen Beete zurück.
+func _field_work(dt: float, crew: Array) -> int:
 	var made := 0
-	me._timer += amount
-	while true:
-		var ripe := cell_state.find(2)
-		var bare := cell_state.find(0)
-		if ripe >= 0 and me.output_cap() - me.output.get("getreide", 0.0) >= Config.field_yield:
-			if me._timer < Config.field_harvest_seconds:
-				break
-			me._timer -= Config.field_harvest_seconds
-			cell_state[ripe] = 0
-			cell_t[ripe] = 0.0
-			var y: int = Config.field_yield + (1 if me.get_parent().crafting.has_tech("heavy_plough") else 0)   # Technik schwerer Pflug
-			if fertilize and me.get_parent().amount("asche") >= 1.0:   # 16.12.: mit Asche gedüngt
-				me.get_parent().add_good("asche", -1.0)
-				y += Config.ash_fertilize
-			me.output["getreide"] = me.output.get("getreide", 0.0) + y + me.staff._bonus(y)
+	for w in _at.keys():
+		if not is_instance_valid(w) or w.job != me:
+			_at.erase(w)
+	for c in crew:
+		var w: Node3D = c[0]
+		var i := _cell_of(w)
+		if i < 0:
+			continue
+		if w.state != Resident.State.HOME or w._flat(w.global_position, spot(w)[0]) > 0.5:
+			_send(w)   # noch unterwegs
+			continue
+		_at[w][1] += dt * c[1]
+		if _at[w][1] >= _seconds(cell_state[i]):
+			_at.erase(w)
+			if cell_state[i] == 2:
+				_reap()
+			cell_state[i] = 0 if cell_state[i] == 2 else 1
+			cell_t[i] = 0.0
 			made += 1
-		elif bare >= 0:
-			var sow: float = Config.field_sow_seconds
-			if me._timer < sow:
-				break
-			me._timer -= sow
-			cell_state[bare] = 1
-			cell_t[bare] = 0.0
-			made += 1
-		else:
-			me._timer = 0.0               # nichts zu tun: Arbeit verfällt
-			break
+		_send(w)
 	if made > 0:
 		me.update_label()
 	return made
+
+
+func _send(w: Node3D) -> void:
+	var s := spot(w)
+	w._target = s[0]
+	w._work_face = s[1]
+
+
+## Ein Beet ist gemäht: Getreide an den Hof.
+func _reap() -> void:
+	var fort := me.get_parent()
+	var y: int = Config.field_yield + (1 if fort.crafting.has_tech("heavy_plough") else 0)   # Technik schwerer Pflug
+	if fertilize and fort.amount("asche") >= 1.0:   # 16.12.: mit Asche gedüngt
+		fort.add_good("asche", -1.0)
+		y += Config.ash_fertilize
+	me.output["getreide"] = me.output.get("getreide", 0.0) + y + me.staff._bonus(y)
 
 
 ## Das Getreide wächst – auch nachts und ohne Bauern (wird jede Sekunde von der Festung aufgerufen).
@@ -132,7 +178,11 @@ func grow(dt: float) -> void:
 	if ripened:
 		me.update_label()
 	if crops:
-		crops.update(cell_state, cell_t)
+		var reap := {}
+		for w in _at:
+			if is_instance_valid(w) and cell_state[_at[w][0]] == 2:
+				reap[_at[w][0]] = pow(minf(_done(w) / REAPED, 1.0), 0.6)   # der erste Schwung öffnet die Reihe
+		crops.update(cell_state, cell_t, reap)
 
 
 # --- Ställe (Etappe 7 der Mauer) ----------------------------------------

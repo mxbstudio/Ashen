@@ -24,7 +24,8 @@ func _init(plots: Array) -> void:
 	add_child(_stalks(plots))
 
 
-func update(state: Array, time: Array) -> void:
+## reap = Beet -> Anteil, der schon gemäht ist (im Shader 1 + Anteil).
+func update(state: Array, time: Array, reap := {}) -> void:
 	var v := PackedFloat32Array()
 	v.resize(MAX_CELLS)
 	v.fill(-1.0)
@@ -35,7 +36,7 @@ func update(state: Array, time: Array) -> void:
 			v[i] = -2.0 if _cut.has(i) else -1.0
 		else:
 			_cut.erase(i)
-			v[i] = 1.0 if state[i] == 2 else clampf(time[i] / maxf(Config.field_grow_seconds, 1.0), 0.0, 1.0)
+			v[i] = 1.0 + reap.get(i, 0.0) if state[i] == 2 else clampf(time[i] / maxf(Config.field_grow_seconds, 1.0), 0.0, 1.0)
 	_last = state.duplicate()
 	_mat.set_shader_parameter("cells", v)
 
@@ -44,14 +45,15 @@ func _stalks(plots: Array) -> MultiMeshInstance3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var step: float = Config.eco(STEP, STEP * 1.8)
-	var at: Array = []             # [Ort, Beet]
+	var at: Array = []             # [Ort, Beet, wie weit außen im Beet (0…1)]
+	var mid: float = (Config.farm_yard + Config.yard_reach) * 0.5
 	for k in plots.size():
 		var a := deg_to_rad(30.0 + 60.0 * plots[k])
 		var d := Vector3(cos(a), 0, sin(a))
 		var side := Vector3(-d.z, 0, d.x)
 		var t := ceilf((Config.farm_yard + 0.15) / ROW) * ROW
 		while t < Config.yard_reach - 0.1:
-			var row := 0 if t < (Config.farm_yard + Config.yard_reach) * 0.5 else 1
+			var row := 0 if t < mid else 1
 			var l := 0.06
 			while l < t * tan(PI / 6.0) - 0.05:
 				for sg in 2:
@@ -59,7 +61,8 @@ func _stalks(plots: Array) -> MultiMeshInstance3D:
 					if rng.randf() > 0.55 + rim * 1.4:   # zum Rand hin lückig
 						continue
 					at.append([d * (t + rng.randf_range(-0.06, 0.06)) + side * (l + rng.randf_range(-0.05, 0.05)) * (sg * 2 - 1),
-							k * Building.PLOT_CELLS + row * 2 + sg])
+							k * Building.PLOT_CELLS + row * 2 + sg,
+							(t - (mid if row == 1 else Config.farm_yard)) / (mid - Config.farm_yard)])
 				l += step
 			t += ROW
 	var mm := MultiMesh.new()
@@ -69,7 +72,7 @@ func _stalks(plots: Array) -> MultiMeshInstance3D:
 	mm.instance_count = at.size()
 	for i in at.size():
 		mm.set_instance_transform(i, Transform3D(Basis(), at[i][0]))
-		mm.set_instance_custom_data(i, Color(at[i][1], rng.randf(), 0, 0))
+		mm.set_instance_custom_data(i, Color(at[i][1], rng.randf(), at[i][2], 0))
 	mm.custom_aabb = AABB(Vector3(-5, 0, -5), Vector3(10, 1.5, 10))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm

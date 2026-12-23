@@ -495,7 +495,7 @@ func update_need(fort: Node) -> bool:
 			resting = not has_grain or (fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85)
 		"farm":
 			# nichts zu tun, solange alles wächst (oder das Getreide nicht abgeholt wird) – dann helfen die Bauern woanders
-			resting = not farming.field_has_work(fort)
+			resting = not farming.field_has_work()
 		"cattle", "pigsty", "henhouse", "sheepfold":
 			resting = animal_count() == 0
 		"quarry", "bakery", "sawmill", "charcoal", "mine", "smithy", "herbgarden", "ashcatcher":
@@ -603,7 +603,7 @@ func capacity(at_level := -1) -> int:
 func description(l := 1) -> String:
 	match kind:
 		"storehouse": return "+%d storage for wood and food" % (Config.storehouse_bonus * l)
-		"farm": return "%d fields (%d grid fields), %s – sow, grow, reap: %d grain per grid field" % [
+		"farm": return "%d fields (%d grid fields), %s – sow, wait about 2 days, then reap everything at once: %d grain per grid field" % [
 				plots.size(), cell_count(), _places(l), Config.field_yield]
 		"stall": return "Still empty – choose which animals should live here"
 		"cattle": return "Room for %d oxen/cows – a cow gives %d milk a day; surplus cattle are slaughtered (meat, hides)%s" % [
@@ -636,7 +636,8 @@ func description(l := 1) -> String:
 				stall_room(l), Config.wool_per_sheep]
 		"altar": return "The hero prays here once a day: madness −%d (kneel %d s). Keeps relics (each: madness −%d every morning)%s" % [
 				int(Config.altar_madness[clampi(l, 1, 3) - 1]), int(Config.pray_seconds), int(Config.relic_madness),
-				"" if l < 2 else ". Mood +%d for everyone, grief fades twice as fast, residents come to pray" % int(Config.church_mood + 2.0 * (l - 2))]
+				". Residents who hear the mushrooms pray here once a day: their madness −%d" % int(Config.altar_resident[clampi(l, 1, 3) - 1])
+				+ ("" if l < 2 else ". Mood +%d for everyone, grief fades twice as fast" % int(Config.church_mood + 2.0 * (l - 2)))]
 		"mine":
 			if l >= 2:
 				return "Bloomery: %s – with %d charcoal the ore is smelted straight into 1 iron (every %d s); without charcoal 1 iron ore every %d s" % [
@@ -655,7 +656,7 @@ func description(l := 1) -> String:
 						_places(l), Config.replant_wood, roundi(Config.tree_regrow)]
 			return "%s – fell trees up to %d m around the hut (only behind the wall)" % [_places(l), int(Config.hut_radius)]
 		"gatherer":
-			return "%s – %d mushroom beds at the hut, a new mushroom every %d s in each. Wild patches up to %d m away grow just as steadily" % [
+			return "%s – %d mushroom beds at the hut, a new mushroom every %d s in each. Steady, but little – and whoever eats almost nothing else goes mad. Wild patches up to %d m away grow just as steadily" % [
 					_places(l), bed_count(l), int(Config.mushroom_bed_seconds), int(Config.hut_radius)]
 		"workshop":
 			var bows := "%s, 1 bow each every %d s (%d wood) or %d arrows every %d s (1 wood)" % [_places(l),
@@ -778,10 +779,10 @@ func burial_text() -> String:
 
 
 ## Stelle, an der Bewohner arbeiten und der Hüter verbessern kann (vor dem Gebäude, Richtung Feuer).
-## Farm: die Bauern arbeiten auf einem Feld (ein reifes, sonst ein leeres Rasterfeld).
+## Farm: am ersten Beet (jeder Bauer hat sein eigenes, farming.spot).
 func work_spot() -> Vector3:
 	if is_field() and built and cell_count() > 0:
-		return global_position + farming._cell_local(farming._next_work_cell())
+		return global_position + farming._cell_local(0)
 	return staff.work_spot_front()
 
 
@@ -810,6 +811,7 @@ func _advance(dt: float) -> Dictionary:
 	var cat := skill_cat()
 	staff._roles_on = []
 	var mains := 0
+	var crew := []                 # Farm: [Bauer, Arbeitskraft]
 	for i in workers.size():
 		var w: Node3D = workers[i]
 		if BuildingData.is_outwork(kind) and not (is_instance_valid(w) and w.fight.is_on_watch()):
@@ -821,6 +823,7 @@ func _advance(dt: float) -> Dictionary:
 			if r.is_empty():
 				mains += 1
 				work += w.efficiency() * w.skill_factor(cat)
+				crew.append([w, w.efficiency() * w.skill_factor(cat)])
 			else:
 				staff._roles_on.append(r)
 				if r[1] == "learn":
@@ -831,7 +834,7 @@ func _advance(dt: float) -> Dictionary:
 		"cemetery":
 			_burial_work(dt * work)
 		"farm":
-			out["made"] = farming._field_work(dt * work)
+			out["made"] = farming._field_work(dt, crew)
 		"fisherhut":
 			out["made"] = _produce("fisch", dt * work, Config.fisherhut_seconds)
 			if out["made"] > 0:

@@ -62,6 +62,7 @@ static func _bake(poses: Array, base: Animation, sk: Skeleton3D) -> Animation:
 				a.track_remove_key(i, 0)
 			a.track_insert_key(i, 0.0, v)
 	a.length = LENGTH
+	a.loop_mode = Animation.LOOP_LINEAR
 	var moved := {}                 # … nur Rumpf und Arme bewegen sich
 	for b in ["spine_01", "spine_02", "spine_03", "neck_01", "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r",
 			"lowerarm_r", "hand_r"]:

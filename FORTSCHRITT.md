@@ -1,5 +1,24 @@
 # Aschen – Fortschritt
 
+**Abholzen wie in echt (23.12., Max: „der Baum wackelt nicht dann, wenn die Axt einschlägt“, „gesamter Ablauf, wie er in echt wäre“,
+„man steigt immer dort ein, wie der Baum gerade ist“):** Neue beidhändige Axthiebe aus Code (`look/axthieb.gd`); gearbeitet, gezittert
+und geklungen wird genau im Treffer-Bild (`forest.hit`), für Held und Bewohner (auch Feuerholz und Dolch). Ablauf je Baum (40 Holz wie
+bisher): Fallkerb (5), Fällschnitt von der Gegenseite (3), kippen, entasten vom Fuß zur Spitze (`Config.tree_limb` 10), Stamm von der
+Spitze her in 7 Stücke hacken (22), Stumpf (2). Der Zustand samt Fallrichtung und angefangenem Holz steckt im Baum und im Spielstand;
+`forest.work_at` sagt, wo und wie es weitergeht, Held und Bewohner gehen von selbst dorthin. Bewohner machen angefangene Bäume zuerst
+fertig und nehmen sich möglichst je einen eigenen. Der Ladekreis am Baum ist weg. Ertrag der Bewohner in der Simulation wie vorher (41–45
+statt 44 Holz in 800 s), der Held braucht wegen der Wege etwas länger. Offen: Bildrate am Handy, Klang.
+
+**Pilze gegen Getreide, Pilz-Wahn, Feldarbeit (23.12., Max):** Pilze sind sofort da und stetig, aber wenig; Getreide kommt erst zur Ernte,
+bringt dann mehr. Das Feld reift als Ganzes (`farming._phase`: säen → warten → mähen), dazwischen sind die Bauern frei. Gemessen
+(Simulation, Stufe 1): Sammlerhütte + Hain 21–23 Pilze/Tag (davon ~11 auch ohne Hütte), Farm + Kochstelle ~26 Brei/Tag (vorher 25 zu 18).
+`mushroom_bed_seconds` 60 → 90, `kitchen_porridge` 2 → 3, Brot 5 → 8, mit Mühle 7 → 10, `field_sow/harvest_seconds` 10/12.
+**Pilz-Wahn** je Bewohner (`resident.madness`, `digest`): +6 je Pilz, −12 je anderer Mahlzeit; Stufen 25/50/75 drücken die Stimmung um
+6/15/30. Nur Pilze: erste Stimmen Tag 4, halbes Dorf Tag 6, gezeichnet ab Tag 9, bis Tag 12 niemand verloren; gemischt: niemand. Wer
+Stimmen hört, meidet Pilze, wenn anderes da ist. **Altar** ab Stufe 1: Betroffene beten von selbst, einmal am Tag, −4/−8/−14.
+**Bewegungen** (`tools/figur/feld_backen.tscn` → `look/figur/feld.res`): mit der Sense mähen (der Bestand fällt mit), Garbe binden und auf den
+Armen einbringen, von Hand säen, knien und pflücken (der Pilz verschwindet beim Griff, `body.picked`). Jeder Bauer hat sein eigenes Beet.
+
 **Knöpfe im Stil „Glutlinie“ (23.12., Max' Wahl aus drei Entwürfen, Projektordner look/knoepfe/):** Alle Knöpfe sind weiche dunkle
 Bänder mit feiner Linie (`ui/glut_box.gd`, `UiStyle.dress`), gedrückt/gewählt steigt Glut auf, der wichtigste Knopf ist glutgefüllt.
 Menü-Reihe und die vier Knöpfe oben rechts haben Linien-Symbole (`assets/ui/symbole/`), dort untereinander (`place_corner`).

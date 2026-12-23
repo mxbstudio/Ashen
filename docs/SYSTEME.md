@@ -32,7 +32,7 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 | Denken im Dorf | `fortress/ledger.gd` (Bilanz), `council.gd` (Dorfrat), `pleas.gd` + `ui/request_card.gd` (Bitten) |
 | Waren | `goods.gd`; Händler `fortress/trader.gd`; Lager-Menü `ui/stock_panel.gd` |
 | Licht, Dunkelheit, Look | `light_system.gd`, `darkness.gd`, `day_night.gd`, `miniature.gd`, `ash_fall.gd`, `look/*`, `shaders/*` (Akku sparen: `Config.power_save`/`eco()`) |
-| Gebiet vor der Mauer | `zones/outland.gd` (große Karte: Auswürfeln, Pfade, Funde, Nachladen um den Helden, Spielstand), `look/wegmarken.gd` (Torschlucht, zehn Marken, Gebietstitel, Randschein), `zones/home_shrine.gd`, `zones/small_find.gd`; `forest.gd` (alle Bäume als Listen, gezeichnet nur rund um den Helden, Impostor `shaders/impostor.gdshader` aus `tools/impostor/`, Umriss `look/baum_umriss.gd` schreibt der Bäcker; Kippen und Liegen: `_fell`, `_state`; Boden `nadelteppich.gdshader`), `rock_node.gd`, `resource_node.gd`. Wer auswürfelt oder Wegmarken verschiebt: `Run.MAP_V` erhöhen. Bewohner arbeiten nur im Hain (`zones/zone_defs.gd`, `zones.gd`) und an Hütten |
+| Gebiet vor der Mauer | `zones/outland.gd` (große Karte: Auswürfeln, Pfade, Funde, Nachladen um den Helden, Spielstand), `look/wegmarken.gd` (Torschlucht, zehn Marken, Gebietstitel, Randschein), `zones/home_shrine.gd`, `zones/small_find.gd`; `forest.gd` (alle Bäume als Listen, gezeichnet nur rund um den Helden, Impostor `shaders/impostor.gdshader` aus `tools/impostor/`, Umriss `look/baum_umriss.gd` schreibt der Bäcker; Zustand eines Baums `step`, Arbeitsplatz `work_at`, Axttreffer `hit`, Axthiebe `look/axthieb.gd`; Boden `nadelteppich.gdshader`), `rock_node.gd`, `resource_node.gd`. Wer auswürfelt oder Wegmarken verschiebt: `Run.MAP_V` erhöhen. Bewohner arbeiten nur im Hain (`zones/zone_defs.gd`, `zones.gd`) und an Hütten |
 | Wucht/Effekte | `impact_fx.gd`, `damage_number.gd`, `loot_drop.gd`, `shield_dome.gd`, Asche-Skills `skills/ash_fx.gd` + `ash_dome.gd` (Shader `asche_*`; Bell Toll = `AshFx.slam`), Wabenfeld am Boden `hex_field.gd` (`waben.gdshader`, gemeinsame Uhr `HexField.clock`), ausgelöst über `cast_indicator.gd` |
 | UI allgemein | `hud.gd` (obere Leiste `_draw_topbar`, Lebensbogen links am Helden `_draw_player_bars`), `ui/ui_style.gd` (Knopf-Stil „Glutlinie“: `dress`, `icon_button`, `panel`; gezeichnet von `ui/glut_box.gd`), `ui/worker_panel.gd`, `ui/tuning_panel.gd` (Werte-Menü), `ui/sound_panel.gd`, `sfx.gd` |
 | Speichern | `save_game.gd` (Spielstand), `run.gd` (Erbe `user://aschen_erbe.json`) |
@@ -51,11 +51,13 @@ Aufruf von außen über das Feld des Besitzers, z. B. `fortress.construction.add
   Tiersuche).
 - **Bewohner** (`r.X`): `duty` (Freizeit-Pflicht, Bitten, Gedanken), `fight` (Bogen, Steg/Wache, Hilfe, Fischer-Wache,
   Heiler), `routine` (Freizeit-Wahl `_choose_act`, Essen, Schlafen, Sitzplatz, Nachtarbeit, Ansporn), `haul` (Tragen,
-  Träger des Helden, Bauen), `body` (Figur-Animation, Karren, Wachausrüstung).
+  Träger des Helden, Bauen), `body` (Figur-Animation, Karren, Garbe, Wachausrüstung).
+  Pilz-Wahn: `madness`/`digest` im Bewohner, Werte `shroom_*`, `altar_resident`. Feld-Bewegungen: `tools/figur/feld_backen.tscn`.
   Bleiben im Bewohner, weil Held/Gegner dieselbe Schnittstelle haben: `hit`, `take_damage`, `ally_*`, `_shield` usw.
 - **Gebäude** (`b.X`): `BuildingData` (statisch: Namen, Rezepte, Waren, Kosten, Bilddateien, Fläche/Waben), `modeler`
   (3D-Modell, Ausstattung, Ställe, Mühle), `signs` (Schild, Engpass-/Waren-Symbole), `staff` (Rollen, Arbeits- und
-  Sitzplätze), `farming` (Beete der Farm, Tiere im Stall). `update_label`, `set_hover`, `work_spot`, `drop_spot`
+  Sitzplätze), `farming` (Beete der Farm: Phase, Beet je Bauer, `FieldCrops` = Halme; Tiere im Stall), `beds` (Pilzbeete der
+  Sammlerhütte, `resource_node.gd`). `update_label`, `set_hover`, `work_spot`, `drop_spot`
   bleiben im Gebäude (gleiche Schnittstelle wie Hütte, Pfeilhaufen, Tor).
 
 ## Faustregeln

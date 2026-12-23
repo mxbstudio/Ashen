@@ -43,6 +43,8 @@ var traits: Array = []              # Eigenschaften, z. B. ["flink"]
 var mood := 60.0                    # Stimmung 0–100
 var bond_name := ""                 # mit wem verbunden ("" = niemand)
 var bond_kind := ""                 # "Geschwister" oder "Paar"
+var madness := 0.0                  # Pilz-Wahn 0–100 (23.12.): steigt mit Pilzen, sinkt mit anderem Essen und am Altar
+var prayed_day := 0                 # an diesem Tag hat er schon gebetet
 var grief := 0.0                    # s Trauer übrig
 var pride := 0.0                    # 24. Chat: Stolz (Stimmung +, klingt ab) – siehe accomplish()
 var pride_cd := 0.0                 # s bis Arbeit wieder Stolz bringt
@@ -55,6 +57,7 @@ var skills := {}                    # Können (Wunsch Max): Art -> Übungszeit i
 var age := 99999.0                  # s seit der Geburt (Kinder: < Config.child_grow)
 var house: Node3D = null            # eigenes Haus (oder null)
 var pantry := 0.0                   # Nahrung im eigenen Haus
+var pantry_veg := 0.0               # … davon Gemüse aus dem Garten (macht nicht wahnsinnig)
 var courtship := 0.0                # gemeinsame Zeit am Feuer mit einem möglichen Partner
 var pocket_ore := 0                # 22. Chat: Eisenerz aus den Grauen Klippen (wird mit der Ladung abgegeben)
 var activity := ""                  # was er gerade tut (für das Menü)
@@ -174,6 +177,8 @@ func setup_identity(d: Dictionary) -> void:
 	bond_name = d.get("bond", "")
 	bond_kind = d.get("bond_kind", "")
 	grief = float(d.get("grief", 0.0))
+	madness = float(d.get("madness", 0.0))
+	prayed_day = int(d.get("prayed", 0))
 	pride = float(d.get("pride", 0.0))
 	satiety = float(d.get("satiety", _rng.randf_range(45.0, 95.0)))   # verschieden satt -> essen nicht alle gleichzeitig
 	energy = float(d.get("energy", 100.0))
@@ -200,6 +205,7 @@ func setup_identity(d: Dictionary) -> void:
 		skills[str(k)] = float(sk[k])
 	age = float(d.get("age", 99999.0))
 	pantry = float(d.get("pantry", 0.0))
+	pantry_veg = float(d.get("pantry_veg", 0.0))
 	hp = float(d.get("hp", max_hp()))
 	_update_hp_bar()
 	routine._update_size()
@@ -208,11 +214,27 @@ func setup_identity(d: Dictionary) -> void:
 func identity() -> Dictionary:
 	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
 	return {"name": res_name, "wits": wits, "loyalty": loyalty, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
-			"grief": grief, "pride": pride, "hp": hp, "shift": shift_off, "satiety": satiety, "energy": energy, "overwork": routine.overwork, "meals": meals.duplicate(), "combat": combat, "age": age,
-			"pantry": pantry, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
+			"grief": grief, "madness": madness, "prayed": prayed_day, "pride": pride, "hp": hp, "shift": shift_off, "satiety": satiety, "energy": energy, "overwork": routine.overwork, "meals": meals.duplicate(), "combat": combat, "age": age,
+			"pantry": pantry, "pantry_veg": pantry_veg, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
 			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "wgear": wgear.keys(),
 			"dagger": [has_dagger, dagger_wood, dagger_stone],
 			"house": fort.huts.find(house) if fort and house else -1}
+
+
+const MAD := ["", "hears the mushrooms", "talks to the mushrooms", "lost to the mushrooms"]
+
+
+## Pilz-Wahn wie beim Helden: 0 klar, 1 ab 25, 2 ab 50, 3 ab 75.
+func mad_stage() -> int:
+	return clampi(int(madness / 25.0), 0, 3)
+
+
+## Gegessen: Pilze treiben in den Wahn, alles andere holt zurück.
+func digest(pilze: float, other: float) -> void:
+	var was := mad_stage()
+	madness = clampf(madness + pilze * Config.shroom_madness - other * Config.sane_food, 0.0, 100.0)
+	if mad_stage() > was:
+		_fort().life.went_mad(self)
 
 
 func has_trait(t: String) -> bool:
@@ -655,7 +677,9 @@ func _process(delta: float) -> void:
 	body._fig_step(delta)
 	var loaded: bool = cargo > 0 or (state == State.CARRY and _carry.get("got", 0) > 0)
 	var driving := body._has_cart() and (state == State.CARRY or (state == State.BACK and cargo > 0))
-	_load_mesh.visible = loaded and not driving
+	var sheaf: bool = loaded and not driving and state == State.CARRY and _carry["good"] == "getreide"
+	body.show_sheaf(sheaf)
+	_load_mesh.visible = loaded and not driving and not sheaf
 	if body._cart.visible != driving:
 		body._cart.visible = driving
 	body._cart_load_mesh.visible = driving and loaded
@@ -761,6 +785,7 @@ func _home(delta: float) -> void:
 	else:
 		if body._at_work_place():
 			rotation.y = lerp_angle(rotation.y, _work_face, minf(delta * 6.0, 1.0))
+			global_position = global_position.move_toward(Vector3(_target.x, global_position.y, _target.z), delta * 0.2)   # rückt beim Mähen nach
 		if _wait <= 0.0:
 			_pick_home_target()
 
@@ -807,7 +832,7 @@ func _work(delta: float) -> void:
 				return
 	var to := spot - global_position
 	to.y = 0
-	var reach: float = _node.reach() if wk() == "stone" and _node else 1.1
+	var reach: float = _node.reach() if wk() == "stone" and _node else 0.95
 	var fort := get_tree().get_first_node_in_group("fortress")
 	var tools: float = fort.crafting.tool_factor(wk()) / fort.crafting.tool_speed() if fort else 1.0
 	if wk() == "wood":
@@ -825,7 +850,10 @@ func _work(delta: float) -> void:
 		_step_towards(spot, _speed(), delta)
 		return
 	_gather_t += delta
-	if _gather_t >= Config.worker_gather_seconds / (efficiency() * skill_factor("sammeln")) * tools:
+	if wk() == "food":
+		face(spot, delta)
+	var need: float = Config.worker_gather_seconds / (efficiency() * skill_factor("sammeln")) * tools
+	if _gather_t >= need if wk() != "food" else body.picked(_gather_t, need):
 		_gather_t = 0.0
 		train("sammeln", Config.worker_gather_seconds)
 		var ok: bool = _node.take_one(false) if wk() == "stone" else _node.take_one()   # Stein: Klang im Takt der Hacke (_fig_step)
@@ -853,7 +881,7 @@ func chop(tree: int, tools: float, most: int, delta: float) -> int:
 	if to.length() > (0.4 if _chop_was.begins_with("Hieb") else 0.25):
 		_step_towards(w[0], _speed() * (0.8 if to.length() < 3.0 else 1.0), delta)
 		return 0
-	rotation.y = lerp_angle(rotation.y, atan2(w[1].x - global_position.x, w[1].z - global_position.z), minf(delta * 10.0, 1.0))
+	face(w[1], delta)
 	if w[2] == "":
 		return 0                      # der Baum fällt gerade
 	_chop = w[2]
@@ -1088,6 +1116,10 @@ func _step_towards(target: Vector3, speed: float, delta: float) -> bool:
 	return false
 
 
+func face(p: Vector3, delta: float) -> void:
+	rotation.y = lerp_angle(rotation.y, atan2(p.x - global_position.x, p.z - global_position.z), minf(delta * 6.0, 1.0))
+
+
 func _pick_home_target() -> void:
 	if job and is_instance_valid(job) and BuildingData.is_outwork(job.kind):
 		_target = _around(_fort().FIRE_POS, 2.2, 3.2)   # 22. Chat: Arbeit draußen – drinnen bummelt er am Feuer, nicht an der Mauer
@@ -1097,7 +1129,7 @@ func _pick_home_target() -> void:
 		_work_face = wp[1]
 	elif job:   # 50. Chat: fester Platz vor dem Gebäude, wo man ihn arbeiten sieht (Farm: am Beet)
 		var wp: Array = job.staff.work_place(maxi(job.workers.find(self), 0))
-		_target = wp[0] + (Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6)) if job.is_field() else Vector3.ZERO)
+		_target = wp[0]
 		_work_face = wp[1]
 	else:
 		_target = _around(_fort().FIRE_POS, 2.2, 3.2)
@@ -1135,6 +1167,8 @@ func _update_name_label() -> void:
 		var t := res_name
 		if grief > 0.0:
 			t += " (grieving)"
+		elif mad_stage() > 0:
+			t += " (%s)" % MAD[mad_stage()]
 		elif refuses():
 			t += " (afraid)"
 		_name_label.text = t

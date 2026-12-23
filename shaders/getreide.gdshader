@@ -1,5 +1,6 @@
 // Getreide der Farm (scripts/fortress/field_crops.gd): Büschel aus flachen Halmen, zur festen Kamera gedreht.
-// Reife je Beet in cells: -2 Stoppeln, -1 leer, 0…1 wächst (1 = reif). INSTANCE_CUSTOM = Beet, drei Zufallswerte.
+// Reife je Beet in cells: -2 Stoppeln, -1 leer, 0…1 wächst (1 = reif), 1…2 wird gemäht. INSTANCE_CUSTOM = Beet, Zufall,
+// Lage im Beet (0 innen … 1 außen).
 // UV = quer (-1…1) und Höhe am Halm (0…1), UV2.x = Zufall je Halm.
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
@@ -18,7 +19,7 @@ varying vec3 tone;
 void vertex() {
 	float g = cells[int(INSTANCE_CUSTOM.x + 0.5)];
 	float rnd = fract(UV2.x + INSTANCE_CUSTOM.y);
-	bool stubble = g < -1.5;
+	bool stubble = g < -1.5 || INSTANCE_CUSTOM.z < g - 1.0;
 	// nicht alles keimt und reift gleichzeitig
 	float a = clamp(g * 1.12 - rnd * 0.12, 0.0, 1.0);
 	float h = stubble ? 0.13 + 0.06 * rnd : (g < 0.0 ? 0.0 : height_m * (0.16 + 0.84 * smoothstep(0.04, 0.85, a)) * smoothstep(0.0, 0.03, a) * (0.65 + 0.5 * rnd));

@@ -166,6 +166,8 @@ func _choose_act() -> String:
 	if me.mood < Config.drive_mood_low + (15.0 if me.has_trait("aengstlich") else 0.0) or me.grief > 0.0:
 		var c := _cheer_act(f)   # Stimmung heben: Gesellschaft, Kirche, Wirtshaus
 		o.append([0.6, c, ("I still see %s's face." % me.mourns) if me.grief > 0.0 and me.mourns != "" else "My heart is heavy."])
+	if me.mad_stage() > 0 and me.prayed_day != f.day and f.life.altar_level() > 0:
+		o.append([0.55 + 0.1 * me.mad_stage(), "altar", "The mushrooms whisper. Only the altar is quiet."])
 	if me.bond_kind != "Partner":
 		o.append([0.2 if me.has_trait("fleissig") else 0.35, "social", "Some company by the fire."])
 	# eigener Garten am Haus (Wunsch Max): irgendwann anlegen, dann ab und zu Gemüse für den eigenen Vorrat ernten
@@ -220,7 +222,7 @@ func _cheer_act(f: Node3D) -> String:
 	var opts := ["social"]
 	if me.has_trait("aengstlich"):
 		opts.append("social")   # Ängstliche suchen vor allem Gesellschaft
-	if f.life.altar_level() >= 2:   # 19.12.: am Altar (ab Stufe 2) beten Bewohner, Trauernde besonders
+	if f.life.altar_level() >= 1:   # 23.12. (Max): Bewohner beten ab Stufe 1, Trauernde besonders
 		opts.append("altar")
 		if me.grief > 0.0:
 			opts.append_array(["altar", "altar"])
@@ -422,6 +424,9 @@ func _life_step(delta: float) -> void:
 			if n > 0.0:
 				me.pantry -= n
 				me.satiety = minf(me.satiety + n * Config.meal_satiety, 100.0)
+				var veg := minf(n, me.pantry_veg)   # erst das Gemüse aus dem Garten, dann die selbst gesammelten Pilze
+				me.pantry_veg -= veg
+				me.digest(n - veg, veg)
 			_after_act()
 		"sleep":
 			if not me._lying:
@@ -476,6 +481,7 @@ func _life_step(delta: float) -> void:
 				var got: float = me.house.harvest(floorf(Config.pantry_max - me.pantry))
 				if got > 0.0:
 					me.pantry += got
+					me.pantry_veg += got
 					me._number("+%d vegetables for home" % int(got), Color(0.6, 1, 0.5))
 				_after_act()
 		"practice":
@@ -514,6 +520,9 @@ func _life_step(delta: float) -> void:
 				if me._act != "tavern":
 					me.mood = minf(me.mood + Config.drive_church_mood, 100.0)
 					me.grief = maxf(me.grief - 30.0, 0.0)
+					if me.prayed_day != f.day and f.life.altar_level() > 0:
+						me.prayed_day = f.day
+						me.madness = maxf(me.madness - Config.altar_resident[f.life.altar_level() - 1], 0.0)
 				else:
 					me.mood = minf(me.mood + Config.drive_social_mood, 100.0)
 					if f.amount("bier") >= 1.0:   # ein Krug Bier (wie zum Essen)
@@ -587,11 +596,12 @@ func _eat(f: Node3D) -> void:
 	if me.satiety >= 95.0:
 		return
 	var got := 0.0
+	var pilze := 0.0
 	var ate := []
 	for _i in 6:
 		if me.satiety >= 95.0:
 			break
-		var id: String = f.life.pick_meal(me.meals)
+		var id: String = f.life.pick_meal(me.meals, me.mad_stage() > 0)   # wer schon Stimmen hört, meidet Pilze
 		if id == "":
 			break
 		var sat: float = per_food * Goods.satiety_of(id)
@@ -600,6 +610,8 @@ func _eat(f: Node3D) -> void:
 			break
 		f.add_good(id, -units)
 		got += units
+		if id == "pilze":
+			pilze += units
 		me.satiety = minf(me.satiety + units * sat, 100.0)
 		me.meals.append(id)
 		# 28. Chat (Wunsch Max): alle Speisen gleich – Abwechslung gibt einen kleinen Energie-Bonus
@@ -607,6 +619,7 @@ func _eat(f: Node3D) -> void:
 		ate.append(Goods.name_of(id))
 	while me.meals.size() > Config.diet_meals:
 		me.meals.pop_front()
+	me.digest(pilze, got - pilze)
 	if not ate.is_empty():
 		me.activity = "eats " + ", ".join(ate)
 	if got > 0.0 and not me.is_child() and f.amount("bier") >= 1.0:
@@ -685,10 +698,13 @@ func _forage_step(delta: float, f: Node3D) -> void:
 			_own = 0
 			_after_act()
 		return
+	if me._path.size() == 1 and me._flat(me.global_position, node.global_position) < 0.95:
+		me._path.clear()   # vor den Pilzen knien, nicht mitten darin
 	if not me._follow_path(delta, me._speed()):
 		return
 	me._act_t += delta
-	if me._act_t >= Config.worker_gather_seconds / (me.efficiency() * me.skill_factor("sammeln")) * f.crafting.tool_factor("food"):
+	me.face(node.global_position, delta)
+	if me.body.picked(me._act_t, Config.worker_gather_seconds / (me.efficiency() * me.skill_factor("sammeln")) * f.crafting.tool_factor("food")):
 		me._act_t = 0.0
 		me.train("sammeln", Config.worker_gather_seconds)
 		if node.take_one():

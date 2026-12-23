@@ -195,8 +195,8 @@ func work_at(i: int, who: Node3D) -> Array:
 		if other:
 			side = side.rotated(Vector3.UP, 1.0)
 		var stand := p + side * (0.3 * s + Axthieb.REACH - 0.1)
-		if standing(i) and Geometry3D.get_closest_point_to_segment(p, from, stand).distance_to(p) < 0.85:
-			stand = p + FRONT * 1.35                           # vorn um den Stamm herum
+		if standing(i) and Geometry3D.get_closest_point_to_segment(p, from, stand).distance_to(p) < 0.8:
+			return [p + FRONT * 1.6, p, ""]                    # erst vorn um den Stamm herum
 		return [stand, p + side * 0.3 * s + Vector3(0, Outline.CUT * s, 0), "Hieb_Seite" if standing(i) else "Hieb_Boden"]
 	var top := _height_of(i, PIECES)
 	var at := _on_log(i, lerpf(top * CROWN, top, st.z) if st.z < 1.0 else _height_of(i, ceili(st.w) - 1))

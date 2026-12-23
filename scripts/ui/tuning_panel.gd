@@ -58,6 +58,8 @@ const ENTRIES := [
 	["Goods"],
 	["Farm: growth until ripe (s)", "field_grow_seconds", 60, 1800, 60, ""],
 	["Farm: grain per grid field", "field_yield", 1, 8, 1, ""],
+	["Mushroom beds: s per mushroom", "mushroom_bed_seconds", 30, 300, 10, ""],
+	["Residents: madness per mushroom eaten", "shroom_madness", 0, 30, 1, ""],
 	["Cookfire: porridge per grain", "kitchen_porridge", 1, 4, 1, ""],
 	["Bakery: s per bake", "bakery_seconds", 5, 120, 5, ""],
 	["Bakery with mill: s per bake", "mill_bake_seconds", 5, 120, 5, ""],
