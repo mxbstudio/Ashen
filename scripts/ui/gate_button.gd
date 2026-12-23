@@ -35,7 +35,7 @@ func _process(_delta: float) -> void:
 	var ring: bool = player.is_alive() and not get_tree().paused and (siege.active or fortress.defense.bell_on)
 	if ring:
 		_bell.text = "All clear" if fortress.defense.bell_on else "Ring the alarm bell"
-		_bell.position = Vector2((get_viewport_rect().size.x - _bell.size.x) / 2.0, 190.0 + UiStyle.safe_top(get_viewport()))
+		_bell.position = Vector2((get_viewport_rect().size.x - _bell.size.x) / 2.0, maxf(190.0 + UiStyle.safe_top(get_viewport()), get_tree().get_first_node_in_group("hud").top_end + 8.0))
 	if _bell.visible != ring:
 		_bell.visible = ring
 	var show := false

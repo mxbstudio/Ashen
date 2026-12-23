@@ -1,5 +1,9 @@
 # Aschen – Fortschritt
 
+**Statistik der oberen Leiste und Trage am Helden (23.12., Max):** Antippen der Leiste zeigt acht Rohstoffe (`GOODS_SHOWN`: Holz, Essen,
+Stein, Bretter, Getreide, Werkzeug, Pfeile, Heilkräuter) mit Vorrat und +/− pro Tag; Glocken-Knopf, Belagerung und Bitten
+rutschen solange nach unten (`hud.top_end`). Was der Held trägt, steht mit Symbolen direkt unter dem Lebensbogen statt oben rechts.
+
 **Pilzzucht ab Stufe 1 (23.12., Max: „muss direkt losgehen und halbwegs kontinuierlich funktionieren“).** Die Sammlerhütte
 legt beim Bau eigene Beete im Hof an (`building._plant_beds`, `resource_node.gd`), 3 je Hütte, jede Stufe 2 mehr, gleich voll
 (5 Pilze). Danach wächst laufend Pilz für Pilz nach, je Stelle einer alle `mushroom_bed_seconds` 60 s; das gilt auch für wilde
