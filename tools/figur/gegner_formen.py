@@ -217,15 +217,17 @@ def painter(skin=ASH, dark=CHAR, char=.0, blood=None, wounds=None, cloth=CLOTH, 
             c = mix(c, EDGE, wear * .85)
             c = mix(c, A(.03, .025, .022), smooth(0, -.35, mid) * .9)
             col[i], rough[i], met[i] = c[i], (.62 - .28 * wear + .25 * rust)[i], (.75 - .6 * rust)[i]
-        for m, base in (("leder", LEATHER), ("stoff", cloth), ("umhang", cape), ("binde", A(.40, .35, .28)), ("haar", A(.055, .048, .045)),
+        for m, base in (("leder", LEATHER), ("stoff", cloth), ("umhang", cape), ("binde", A(.40, .35, .28)), ("haar", A(.055, .048, .045)), ("feder", A(.050, .046, .052)),
                         ("holz", A(.125, .092, .068)), ("seil", A(.185, .145, .10))):
             i = mat == m
             if i.any():
-                weave = noise(P * A(1, .15, 1), 230) - .5 if m in ("stoff", "umhang", "holz", "haar") else n3
+                weave = noise(P * A(1, .15, 1), 230) - .5 if m in ("stoff", "umhang", "holz", "haar", "feder") else n3
                 c = base * (1 + .35 * n1 + .22 * n2 + .55 * weave)[:, None]
                 c = mix(c, base * .30, smooth(.05, -.35, mid) * .9)
                 c = mix(c, base * 1.9 + .02, smooth(.1, .45, mid) * .5 + smooth(.15, .4, fine) * .35)
-                col[i], rough[i] = c[i], {"leder": .6, "haar": .35}.get(m, .92)
+                col[i], rough[i] = c[i], {"leder": .6, "haar": .35, "feder": .72}.get(m, .92)
+                if m == "feder" and callable(char):                                                              # verkohlte Spitzen glimmen
+                    glow[i] = smooth(.35, .9, char(P[i]) + n1[i] * .3) * smooth(.16, .02, cells(P[i], 34)) * ember
         i = mat == "stein"                                                                                       # Basalt: Kanten hell, oben Asche
         if i.any():
             c = A(.125, .125, .135) * (1 + .4 * n1 + .35 * n2 + .5 * n3)[:, None]
@@ -829,8 +831,116 @@ def wing():
     return o.mesh(), B, {}, painter(A(.34, .30, .33), char=lambda p: smooth(.45, 1.0, p[:, 0] - p[:, 2]) * .9, veins=1.2, torn=.40), 2600, "starr"
 
 
+def feather(o, at, d, side, l, w, t=.0055, ragged=.0):
+    """Feder: ab at in Richtung d, side = quer dazu, zur Spitze hin schmal, eingerissene Fahne."""
+    n = 9
+    r = np.random.default_rng(int(abs(at[0] * 977 + at[2] * 3331 + l * 7919) * 100))
+    x = np.linspace(0, 1, n)
+    b = w * np.interp(x, [0, .18, .6, .86, 1], [.30, .85, 1, .62, .02])
+    lo, hi = (b * (1 - ragged * r.random(n) * (np.arange(n) % 2)) for _ in range(2))
+    poly = [(a * l, q) for a, q in zip(x, lo)] + [(a * l - .012 * (k > 1), -q) for k, (a, q) in reversed(list(enumerate(zip(x, hi))))]
+    o.add("feder", slab(poly, at, d, side, t, .8))
+    if l > .3:                                                                                                   # Kiel; an kleinen Federn flimmert er nur
+        o.add("feder", tube([at, at + unit(d) * l * .55, at + unit(d) * l * .93], [.0085, .0065, .001], 6), k=.003)
+
+
+def crow():
+    """Aschkrähe: Leib in struppigen Federn, Rücken bis auf Wirbel und Rippen aufgerissen (Glut darin), nackter Schädel. Mitte = Ursprung, Blick +z."""
+    B = Bones(SRC, {})
+    o = Body(B, (-.24, -.40, -.78), (.24, .32, .62), .004)
+    r = np.random.default_rng(4)
+    o.add("feder", ell((0, 0, 0), (.115, .115, .23)), k=.02)
+    o.add("feder", ell((0, .03, .16), (.085, .085, .13)), k=.05)
+    o.carve("feder", ell((0, .115, -.02), (.062, .075, .155)), k=.015)                                          # aufgerissener Rücken
+    o.add("glut", ell((0, .03, -.02), (.055, .035, .14)))
+    for i, z in enumerate(np.linspace(.13, -.17, 8)):
+        o.add("knochen", ell((0, .098 - .012 * abs(i - 3), z), (.017, .016, .015)), k=.006)
+        o.add("knochen", tube([A(0, .11 - .012 * abs(i - 3), z), A(0, .155 - .012 * abs(i - 3), z - .035)], [.010, .001], 4))
+        if 0 < i < 7:
+            o.add("knochen", tube([A(0, .095, z), A(.045, .105, z - .008), A(.082, .066, z - .012)], [.008, .0085, .006], 7), m=True)
+    for z in np.linspace(.19, -.19, 6):                                                                         # Deckfedern, nach hinten gelegt
+        for a in np.linspace(40, 180, 6) + r.uniform(-8, 8, 6):
+            for s in (-1, 1):
+                q = np.radians(a) * s
+                rad = A(np.sin(q), np.cos(q), 0)
+                k = np.sqrt(max(.15, 1 - (z / .25) ** 2))
+                d = unit(A(0, 0, -1) + rad * r.uniform(.22, .55))
+                feather(o, rad * .100 * k + A(0, .008, z), d, np.cross(d, rad), r.uniform(.15, .22), .036, ragged=.4)
+    for a in np.arange(0, 360, 30):                                                                             # struppige Halskrause
+        rad = A(np.sin(np.radians(a)), np.cos(np.radians(a)), 0)
+        d = unit(A(0, 0, -.55) + rad * r.uniform(.7, 1.1))
+        feather(o, rad * .05 + A(0, .045, .215), d, np.cross(d, rad), r.uniform(.14, .20), .030, ragged=.5)
+    for i, a in enumerate((-30, -19, -9, 0, 9, 19, 30)):                                                        # Schwanz, gefächert und zerfetzt
+        d = A(np.sin(np.radians(a)), -.10, -np.cos(np.radians(a)))
+        feather(o, A(a * .0012, .01 + .005 * (i % 2), -.17), d, A(np.cos(np.radians(a)), 0, np.sin(np.radians(a))), .50 - .004 * abs(a) - .10 * (i in (1, 4)), .050, .0065, .4)
+    o.add("haut", tube([A(0, .04, .16), A(0, .075, .25), A(0, .085, .33)], [.052, .036, .034], 9), k=.01, bump=lambda p: .005 * np.sin(p[:, 2] * 210))
+    o.add("knochen", ell((0, .10, .365), (.049, .050, .066)), k=.01)                                            # Schädel
+    o.add("knochen", ell((0, .118, .405), (.036, .026, .045)), k=.015)
+    o.carve("knochen", ell((.043, .108, .388), (.021, .020, .024)), k=.004, m=True)
+    o.add("glut", ell((.031, .107, .388), (.015, .015, .017)), m=True)
+    o.add("horn", tube([A(0, .108, .40), A(0, .108, .49), A(0, .085, .565), A(0, .040, .60)], [.034, .025, .014, .001], 14), k=.008)   # Schnabel, offen
+    o.add("horn", tube([A(0, .068, .39), A(0, .045, .47), A(0, .022, .545)], [.025, .016, .001], 10), k=.006)
+    o.add("glut", ell((0, .078, .425), (.016, .012, .035)))
+    for q in np.linspace(.44, .54, 5):
+        o.add("zahn", tube([A(.014, .092, q), A(.013, .070, q + .004)], [.005, .001], 3), m=True)
+    for i in range(5):                                                                                          # Federstoppeln am Hinterkopf
+        d = unit(A((i - 2) * .22, .62, -.8))
+        feather(o, A((i - 2) * .016, .135, .345), d, A(1, 0, 0), .10 + .02 * (i % 2), .013, .005, .3)
+    o.add("haut", cap((.055, -.07, -.06), (.065, -.15, -.03), .030, .017), k=.02, m=True)                       # Beine und Fänge
+    o.add("horn", tube([A(.065, -.14, -.03), A(.068, -.22, -.055), A(.068, -.265, -.02)], [.013, .011, .013], 8), k=.004, m=True)
+    for x, z in ((-.035, .055), (.0, .075), (.035, .055), (.0, -.055)):
+        a = A(.068, -.265, -.02)
+        o.add("horn", tube([a, a + A(x * .7, .004, z * .8), a + A(x * 1.1, -.028, z * 1.2), a + A(x * 1.0, -.075, z * .95)], [.011, .011, .009, .001], 10), k=.004, m=True)
+    return o.mesh(), B, {}, crow_paint(lambda p: smooth(-.42, -.68, p[:, 2]), lambda p: np.maximum(ball(p, (0, .05, .56), .12), ball(p, (0, -.30, .02), .12))), 3600, "starr"
+
+
+def crow_paint(char, blood=None):
+    return painter(A(.30, .20, .18), char=char, blood=blood, veins=1., torn=.45, bone=A(.66, .59, .47))
+
+
+def crow_wing(outer):
+    """Krähenflügel links, Gelenk im Ursprung: innen Arm mit Armschwingen (bis x = .40), außen Hand mit gespreizten Schwungfedern."""
+    B = Bones(SRC, {})
+    o = Body(B, (-.10, -.10, -.66), (.86, .12, .22), .0042)
+    if outer:
+        o.add("feder", tube([A(0, 0, .02), A(.12, .004, .035), A(.23, 0, .0)], [.026, .022, .010], 9), k=.01)
+        o.add("horn", tube([A(.03, .01, .04), A(.055, .022, .095), A(.035, .010, .135)], [.013, .010, .001], 7), k=.004)
+        for i, a in enumerate((4, 17, 30, 44, 58, 72, 86)):
+            d = A(np.cos(np.radians(a)), .06 - .02 * i, -np.sin(np.radians(a)))
+            at = A(.21 - .032 * i, .010 - .0045 * i, .01 - .004 * i)
+            feather(o, at, d, A(np.sin(np.radians(a)), 0, np.cos(np.radians(a))), (.50, .58, .60, .55, .49, .43, .39)[i], .050, .0065, .45 if i != 3 else .7)
+        for i in range(7):                                                                                      # kurze Deckfedern
+            a = np.radians(15 + i * 12)
+            feather(o, A(.21 - .033 * i, .020, .02), A(np.cos(a), .03, -np.sin(a)), A(np.sin(a), 0, np.cos(a)), .22, .040, .006, .35)
+        return o.mesh(), B, {}, crow_paint(lambda p: smooth(.40, .72, np.hypot(p[:, 0], p[:, 2]))), 1700, "starr"
+    o.add("feder", tube([A(-.03, 0, 0), A(.17, .012, -.035), A(.40, 0, .02)], [.044, .030, .026], 12), k=.01)
+    o.add("knochen", tube([A(.05, .030, -.01), A(.18, .038, -.030), A(.36, .024, .015)], [.012, .010, .012], 9), k=.003)     # Knochen liegt oben frei
+    for row, (n, l, w, y, z) in enumerate(((8, .40, .050, -.006, -.01), (7, .24, .048, .012, .0), (6, .13, .042, .026, .015))):
+        for i in range(n):
+            x = -.03 + .45 * i / (n - 1)
+            a = np.radians(100 - 18 * i / n)
+            feather(o, A(x, y + .004 * (i % 2), z - .035 * np.sin(np.clip(x / .4, 0, 1) * np.pi)), A(np.cos(a), -.05 + .03 * row, -np.sin(a)), A(np.sin(a), 0, np.cos(a)),
+                    l * (1 - .22 * (i in (2, 6)) * (row == 0)), w, .0058, .45)
+    return o.mesh(), B, {}, crow_paint(lambda p: smooth(-.33, -.50, p[:, 2]) * .7), 1700, "starr"
+
+
+def crow_sack():
+    """Beute der Krähe: zugeschnürtes Bündel, hängt vom Ursprung."""
+    B = Bones(SRC, {})
+    o = Body(B, (-.16, -.32, -.16), (.16, .06, .16), .004)
+    fold = lambda p: .013 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 9 + 6 * noise(p, 7)) * smooth(-.24, -.08, p[:, 1]) + .022 * (noise(p, 18) - .5)
+    o.add("stoff", ell((.01, -.17, 0), (.095, .085, .082)), k=.0, bump=fold)
+    o.add("stoff", ell((-.035, -.19, .02), (.065, .062, .070)), k=.03, bump=fold)
+    o.add("stoff", cap((0, -.10, 0), (0, -.03, 0), .046, .018), k=.04, bump=fold)
+    o.add("stoff", cap((0, -.03, 0), (0, .02, 0), .018, .045), k=.01, bump=lambda p: .02 * (noise(p, 60) - .5))
+    for y in (-.045, -.033):
+        o.add("seil", tube([A(.026 * np.cos(a), y, .026 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 9)], [.007, .007], 14))
+    return o.mesh(), B, {}, painter(cloth=A(.27, .21, .15), blood=lambda p: ball(p, (.03, -.24, .05), .10)), 500, "starr"
+
+
 ALL = {"crawler": crawler, "wiedergaenger": restless, "schild": shield, "schleuderin": slinger, "brecher": breaker, "ramme": ram, "kette": link_chain, "boss": boss,
-       "koloss": colossus, "lichtfresser": eater, "fluegel": wing}
+       "koloss": colossus, "lichtfresser": eater, "fluegel": wing,
+       "kraehe": crow, "kraehe_arm": lambda: crow_wing(False), "kraehe_hand": lambda: crow_wing(True), "kraehe_sack": crow_sack}
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

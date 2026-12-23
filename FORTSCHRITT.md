@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Aschkrähe im Stil der neuen Gegner (23.12., Max: „Krähen an Gegner angleichen“; Freigabe offen):** Körper aus Formeln
+(`crow`, `crow_wing`, `crow_sack` in `gegner_formen.py`): aufgerissener Rücken mit Glut, nackter Schädel, verkohlte Federspitzen,
+Beutel als Beute. Flügel aus Arm und Hand, `crow._flap` schlägt, segelt und rüttelt beim Stehlen. Kein Randlicht (`EnemyBase.rim`),
+an Federn flimmert es. Augenkugeln leuchten nur noch im Dunkeln (auch beim Lichtfresser). Werte unverändert.
+
 **Dash-Nachbild repariert (23.12., Max: Fehlermeldung „source mesh must be a valid ArrayMesh“):** Seit den Kampfbewegungen (#528)
 griff der Dash statt des Heldenkörpers die Stabspur, das Nachbild blieb leer. Jetzt fest `Figur.body`. Das Nachbild friert nur noch
 die Knochen ein statt das ganze Netz neu zu rechnen (`ImpactFx.ghost`): 0,16 statt 9,5 ms im Container, dreimal je Dash.
