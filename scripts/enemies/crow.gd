@@ -112,7 +112,7 @@ func _think(delta: float) -> Vector3:
 				_state = State.OUT
 			return Vector3.ZERO
 		State.OUT:
-			var out := Vector3(_home.x, 0, minf(_home.z, -40.0) - 30.0)
+			var out := Vector3(_home.x, 0, minf(_home.z, -45.0) - 35.0)   # hinter der Grenze unten, sonst kreist sie ewig davor
 			if global_position.z < -75.0:
 				if _loot > 0:
 					get_tree().call_group("siege", "raider_escaped", self)
