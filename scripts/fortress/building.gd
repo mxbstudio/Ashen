@@ -625,7 +625,7 @@ func description(l := 1) -> String:
 			if l >= 2:
 				return "Tavern: %s cook porridge and brew ale (every third batch, while there are fewer than %d), residents eat here – 1 food satisfies +%d %%, mood +%d" % [
 						_places(l), int(Config.inn_beer_stock), roundi(Config.tavern_satiety_per_level * (l - 1) * 100), roundi(Config.tavern_mood * (l - 1))]
-			return "%s, 1 porridge each every %d s from 1 grain (raw grain isn't edible)" % [_places(l), int(Config.kitchen_seconds)]
+			return "%s, %d porridge each every %d s from 1 grain (raw grain isn't edible)" % [_places(l), Config.kitchen_porridge, int(Config.kitchen_seconds)]
 		"woodcutter":
 			if l >= 3:
 				return "Forester's Lodge: %s – fell trees and replant (1 sapling per %d wood, regrows in %d s)" % [
@@ -825,7 +825,7 @@ func _advance(dt: float) -> Dictionary:
 			if out["made"] > 0:
 				_turn += 1
 		"kitchen":
-			# Brei kochen: 1 Getreide (vom Träger gebracht) -> 1 Brei in den Abhol-Puffer.
+			# Brei kochen: 1 Getreide (vom Träger gebracht) -> kitchen_porridge Brei in den Abhol-Puffer.
 			# 19.12. (Max): das Wirtshaus (Stufe 2) braut auch – jeder dritte Gang wird Bier, solange wenig Bier da ist.
 			_timer += dt * work
 			while _timer >= Config.kitchen_seconds:
@@ -838,7 +838,7 @@ func _advance(dt: float) -> Dictionary:
 					break
 				_timer -= Config.kitchen_seconds
 				input["getreide"] -= need
-				output[o] = output.get(o, 0.0) + (Config.inn_brew_beer if brew else 1.0)
+				output[o] = output.get(o, 0.0) + (Config.inn_brew_beer if brew else float(Config.kitchen_porridge))
 				_turn = 0 if brew else _turn + 1
 				out["made"] += 1
 				update_label()
