@@ -34,7 +34,7 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 | Licht, Dunkelheit, Look | `light_system.gd`, `darkness.gd`, `day_night.gd`, `miniature.gd`, `ash_fall.gd`, `look/*`, `shaders/*` (Akku sparen: `Config.power_save`/`eco()`) |
 | Gebiet vor der Mauer | `zones/outland.gd` (große Karte: Auswürfeln, Pfade, Funde, Nachladen um den Helden, Spielstand), `look/wegmarken.gd` (Torschlucht, zehn Marken, Gebietstitel, Randschein), `zones/home_shrine.gd`, `zones/small_find.gd`; `forest.gd` (alle Bäume als Listen, gezeichnet nur rund um den Helden, Impostor `shaders/impostor.gdshader` aus `tools/impostor/`), `rock_node.gd`, `resource_node.gd`. Wer auswürfelt oder Wegmarken verschiebt: `Run.MAP_V` erhöhen. Bewohner arbeiten nur im Hain (`zones/zone_defs.gd`, `zones.gd`) und an Hütten |
 | Wucht/Effekte | `impact_fx.gd`, `damage_number.gd`, `loot_drop.gd`, `shield_dome.gd`, Asche-Skills `skills/ash_fx.gd` + `ash_dome.gd` (Shader `asche_*`; Bell Toll = `AshFx.slam`), Wabenfeld am Boden `hex_field.gd` (`waben.gdshader`, gemeinsame Uhr `HexField.clock`), ausgelöst über `cast_indicator.gd` |
-| UI allgemein | `hud.gd`, `ui/ui_style.gd`, `ui/worker_panel.gd`, `ui/tuning_panel.gd` (Werte-Menü), `ui/sound_panel.gd`, `sfx.gd` |
+| UI allgemein | `hud.gd` (obere Leiste `_draw_topbar`, Lebensbogen am Helden `_draw_player_bars`), `ui/ui_style.gd`, `ui/worker_panel.gd`, `ui/tuning_panel.gd` (Werte-Menü), `ui/sound_panel.gd`, `sfx.gd` |
 | Speichern | `save_game.gd` (Spielstand), `run.gd` (Erbe `user://aschen_erbe.json`) |
 | Zahlen | `config.gd` (alle Werte, im Werte-Menü einstellbar) |
 
