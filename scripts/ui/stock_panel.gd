@@ -35,17 +35,8 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 6)
 	scroll.add_child(_box)
-	var done := UiStyle.button("Done", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
-	done.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	done.offset_left = 24
-	done.offset_right = -24
-	UiStyle.keep_in_column(done, 24)
-	done.offset_top = -130
-	done.offset_bottom = -30
-	done.pressed.connect(close)
-	add_child(done)
-	_open_button = UiStyle.button("Storage" + UiStyle.key_hint("L"), Color(0.9, 0.8, 0.5), 18, Vector2(130, 54))
-	_open_button.add_to_group("touch_blockers")
+	UiStyle.done_button(self, "Done", close)
+	_open_button = UiStyle.icon_button("storage", "Storage" + UiStyle.key_hint("L"))
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
 	add_sibling.call_deferred(_open_button)

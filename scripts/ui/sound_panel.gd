@@ -55,31 +55,14 @@ func _ready() -> void:
 	_info = UiStyle.label("", 20, Color(0.8, 0.9, 1.0))
 	box.add_child(_info)
 	UiStyle.pass_touch(box)
-	var done := UiStyle.button("Next", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
-	done.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	done.offset_left = 24
-	done.offset_right = -24
-	UiStyle.keep_in_column(done, 24)
-	done.offset_top = -130
-	done.offset_bottom = -30
-	done.pressed.connect(close)
-	add_child(done)
-	_menu_button = UiStyle.button("Sounds", Color(0.7, 0.8, 0.7), 15, Vector2(76, 28))
-	_menu_button.add_to_group("touch_blockers")
+	UiStyle.done_button(self, "Next", close)
+	_menu_button = UiStyle.icon_button("sounds")
 	_menu_button.pressed.connect(open)
 	add_sibling.call_deferred(_menu_button)
 
 
 func _process(_delta: float) -> void:
-	if _menu_button.is_inside_tree():
-		var vp := get_viewport_rect().size
-		_menu_button.size = _menu_button.custom_minimum_size
-		# links neben „Werte“ (oben rechts)
-		_menu_button.position = Vector2(UiStyle.column(vp).end.x - _menu_button.size.x * 2.0 - 12.0,
-				1.0 + UiStyle.safe_top(get_viewport()))
-		var show := not get_tree().paused
-		if _menu_button.visible != show:
-			_menu_button.visible = show
+	UiStyle.place_corner(_menu_button, 0)
 
 
 func _sound_row(e: Array) -> Control:
@@ -129,8 +112,7 @@ func _refresh(key: String) -> void:
 	for i in buttons.size():
 		var col := ON if i == Sfx.picked(key) else OFF
 		var b: Button = buttons[i]
-		b.add_theme_stylebox_override("normal", UiStyle.box(Color(col, 0.55 if col == ON else 0.25), Color(col, 0.9), 3 if col == ON else 2))
-		b.add_theme_stylebox_override("hover", UiStyle.box(Color(col, 0.6), Color(col, 1.0), 3 if col == ON else 2, "hover"))
+		UiStyle.dress(b, col, col == ON)
 	if _gain_labels.has(key):
 		_gain_labels[key].text = "%+d dB" % roundi(Sfx.gain(key))
 

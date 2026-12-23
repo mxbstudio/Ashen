@@ -37,17 +37,8 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 8)
 	scroll.add_child(_box)
-	var done := UiStyle.button("Done", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
-	done.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	done.offset_left = 24
-	done.offset_right = -24
-	UiStyle.keep_in_column(done, 24)
-	done.offset_top = -130
-	done.offset_bottom = -30
-	done.pressed.connect(close)
-	add_child(done)
-	_open_button = UiStyle.button("Gear" + UiStyle.key_hint("K"), Color(0.75, 0.7, 1.0), 18, Vector2(130, 54))
-	_open_button.add_to_group("touch_blockers")
+	UiStyle.done_button(self, "Done", close)
+	_open_button = UiStyle.icon_button("gear", "Gear" + UiStyle.key_hint("K"))
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
 	add_sibling.call_deferred(_open_button)
@@ -252,7 +243,7 @@ func _rune_rows() -> void:
 		var why: String = fortress.crafting.word_blocker(wid)
 		var made := false
 		for o in fortress.crafting.gear_orders:
-			if o.get("word", "") == wid and o["made"]:
+			if o.get("word") == wid and o["made"]:
 				made = true
 		var head := "%s (%s): %s\n%s" % [w["name"], GearData.DEFS[w["slot"]]["name"], RuneData.word_runes_text(wid),
 				RuneData.fx_text(w["fx"])]

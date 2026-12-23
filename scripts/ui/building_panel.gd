@@ -525,7 +525,7 @@ func _footer() -> void:
 		var text := "Upgrade %s → %s (%s)\n%s" % [b.display_name(), _goal(nl), fortress.construction.improve_cost_text(b),
 				_gain(nl) if ok else
 				(why if why != "" else "Not enough wood – %d stay for the fire" % Config.fire_wood_reserve)]
-		up = UiStyle.button(text, Color(0.9, 0.6, 0.25), 19, Vector2(0, 96))
+		up = UiStyle.button(text, UiStyle.EMBER, 19, Vector2(0, 96), true)
 		up.disabled = not ok
 		up.pressed.connect(func(): fortress.construction.build(b); _rebuild())
 	else:

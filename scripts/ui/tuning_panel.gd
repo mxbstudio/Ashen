@@ -147,18 +147,9 @@ func _ready() -> void:
 	_box.add_child(reset)
 	UiStyle.pass_touch(_box)
 	# fester "Weiter"-Knopf unten
-	var done := UiStyle.button("Next", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
-	done.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	done.offset_left = 24
-	done.offset_right = -24
-	UiStyle.keep_in_column(done, 24)
-	done.offset_top = -130
-	done.offset_bottom = -30
-	done.pressed.connect(close)
-	add_child(done)
+	UiStyle.done_button(self, "Next", close)
 	# kleiner Knopf oben rechts zum Öffnen (über der Rohstoff-Leiste, dreizehnter Chat)
-	_menu_button = UiStyle.button("Values", Color(0.7, 0.7, 0.8), 15, Vector2(76, 28))
-	_menu_button.add_to_group("touch_blockers")
+	_menu_button = UiStyle.icon_button("values")
 	_menu_button.pressed.connect(open)
 	add_sibling.call_deferred(_menu_button)
 	# Klang-Menü (vierzehnter Chat) – eigener Knopf „Klänge“ links daneben
@@ -167,32 +158,18 @@ func _ready() -> void:
 	sounds.name = "Sounds"
 	sounds.touch_controls = touch_controls
 	add_sibling.call_deferred(sounds)
-	_save_button = UiStyle.button("Save", Color(0.6, 0.85, 1.0), 15, Vector2(76, 28))
-	_save_button.add_to_group("touch_blockers")
+	_save_button = UiStyle.icon_button("save")
 	_save_button.pressed.connect(func(): get_tree().call_group("save", "manual_save"))
 	add_sibling.call_deferred(_save_button)
-	_main_button = UiStyle.button("Menu", Color(1.0, 0.75, 0.5), 15, Vector2(76, 28))
-	_main_button.add_to_group("touch_blockers")
+	_main_button = UiStyle.icon_button("menu")
 	_main_button.pressed.connect(func(): get_tree().call_group("main_menu", "open_from_game"))
 	add_sibling.call_deferred(_main_button)
 
 
 func _process(_delta: float) -> void:
-	if _menu_button.is_inside_tree():
-		var vp := get_viewport_rect().size
-		_menu_button.size = _menu_button.custom_minimum_size
-		_menu_button.position = Vector2(UiStyle.column(vp).end.x - _menu_button.size.x - 6.0,
-				1.0 + UiStyle.safe_top(get_viewport()))   # oben rechts
-		var show := not get_tree().paused
-		if _menu_button.visible != show:
-			_menu_button.visible = show
-		var above := _menu_button
-		for b in [_save_button, _main_button]:   # untereinander unter „Values“
-			if b.is_inside_tree():
-				b.size = b.get_combined_minimum_size()
-				b.position = above.position + Vector2(above.size.x - b.size.x, above.size.y + 4.0)
-				b.visible = show
-				above = b
+	UiStyle.place_corner(_menu_button, 1)
+	UiStyle.place_corner(_save_button, 2)
+	UiStyle.place_corner(_main_button, 3)
 
 
 func _eco_text(b: Button) -> void:

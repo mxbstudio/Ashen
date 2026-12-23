@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d3yd1882oy57p"
-path="res://.godot/imported/knopf_normal.png-c8780fd14f7f72cc232b78b6ded0a42f.ctex"
+uid="uid://lf7i6u20olda"
+path="res://.godot/imported/gear.svg-3c368da647b5a8f6f9d1e8598bc4ce1a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/knopf_normal.png"
-dest_files=["res://.godot/imported/knopf_normal.png-c8780fd14f7f72cc232b78b6ded0a42f.ctex"]
+source_file="res://assets/ui/symbole/gear.svg"
+dest_files=["res://.godot/imported/gear.svg-3c368da647b5a8f6f9d1e8598bc4ce1a.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

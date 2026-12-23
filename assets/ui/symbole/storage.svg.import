@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ceomfw38liwpq"
-path="res://.godot/imported/knopf_gedrueckt.png-5a783ccc0dc51b7c585ae71c6f34aea6.ctex"
+uid="uid://lasbvy6l0ley"
+path="res://.godot/imported/storage.svg-456e43f3f958632b72c7604aa186a1c4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/knopf_gedrueckt.png"
-dest_files=["res://.godot/imported/knopf_gedrueckt.png-5a783ccc0dc51b7c585ae71c6f34aea6.ctex"]
+source_file="res://assets/ui/symbole/storage.svg"
+dest_files=["res://.godot/imported/storage.svg-456e43f3f958632b72c7604aa186a1c4.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

@@ -14,14 +14,14 @@ const BAR_H := 26.0
 const MARGIN := 16.0
 const TOPBAR_Y := 50.0     # beginnt unter der Build-Nummer/FPS-Zeile und den Knöpfen Sounds/Values
 const TOPBAR_H := 56.0
-const TOPBAR_RIGHT := 98.0 # rechts frei für „Save“ unter „Values“
+const TOPBAR_RIGHT := 66.0 # rechts frei für die Symbole (UiStyle.place_corner)
 const DETAIL_TIME := 8.0   # s, so lange bleiben die Einzelheiten nach dem Antippen offen
 const GOODS_SHOWN := ["holz", "food", "stein", "bretter", "getreide", "werkzeug", "pfeile", "heilkraeuter"]   # "food" = alles Essbare
 
 
 ## Obere Leiste (23.12., Max: weniger Symbole): Tagesuhr mit Tag und Phase, Holz, Essen in Tagen, Bewohner – sonst nichts.
 ## Pfeil neben Holz/Essen = Vorrat steigt oder fällt. Antippen (_tap) klappt Einzelheiten auf (_details, _draw_goods), alle übrigen Waren
-## stehen im Lager. Passt sie nicht zwischen linken Rand und „Save“, wird sie kleiner. Gibt die nächste freie Zeile zurück.
+## stehen im Lager. Passt sie nicht neben die Symbole oben rechts, wird sie kleiner. Gibt die nächste freie Zeile zurück.
 func _draw_topbar(font: Font) -> float:
 	var y := TOPBAR_Y + UiStyle.safe_top(get_viewport())
 	if fortress == null:
@@ -103,7 +103,7 @@ func _draw_topbar(font: Font) -> float:
 func _draw_goods(font: Font, y: float) -> float:
 	const CELL := Vector2(150.0, 54.0)
 	const COLS := 4
-	var left := clampf(_bar_rect.get_center().x - CELL.x * COLS / 2.0, 12.0, size.x - CELL.x * COLS - 12.0)
+	var left := clampf(_bar_rect.get_center().x - CELL.x * COLS / 2.0, 12.0, UiStyle.column(size).end.x - TOPBAR_RIGHT - CELL.x * COLS - 12.0)
 	_band(Rect2(left - 20.0, y, CELL.x * COLS + 40.0, CELL.y * ceilf(float(GOODS_SHOWN.size()) / COLS) + 6.0))
 	for i in GOODS_SHOWN.size():
 		var id: String = GOODS_SHOWN[i]
@@ -504,6 +504,8 @@ func _draw() -> void:
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.85, 0.5, 0.9))
 	_draw_pointers(font)
 	_draw_toasts(font, _draw_boss(font, _draw_siege(font)))   # von oben nach unten gestapelt, nie übereinander
+	if player.is_alive():   # Band unter den fünf Menü-Knöpfen (UiStyle.place_in_row)
+		_band(UiStyle.menu_row(size, 0).merge(UiStyle.menu_row(size, 4)))
 	_draw_skill_bar(font, player.skill_bar)
 	_draw_level(font)
 	_draw_found(font)
@@ -695,7 +697,7 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 				# Fortschritt des Casts als Bogen
 				draw_arc(c, rad * 0.7, -PI / 2.0, -PI / 2.0 + TAU * bar.fraction(), 40, Color(col.lightened(0.3), 0.9), 5.0)
 		else:
-			draw_style_box(UiStyle.box(Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.25)), r)
+			UiStyle.draw_knob(self, c, rad * 0.8, Color(1, 1, 1, 0.25))
 		if flash > 0.0:
 			draw_circle(c, rad * 0.7, Color(1, 1, 1, 0.6 * flash))
 		var tex := SkillData.icon(id, bar.branches.get(id, "")) if id != "" else null

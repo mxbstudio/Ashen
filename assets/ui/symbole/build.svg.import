@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnrw1bopcuiip"
-path="res://.godot/imported/knopf_gesperrt.png-dff2c51e2da5ed26a6c12aa52aa31144.ctex"
+uid="uid://3ropn5w3fkif"
+path="res://.godot/imported/build.svg-c44c887573f9177238a85934f7da696b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/knopf_gesperrt.png"
-dest_files=["res://.godot/imported/knopf_gesperrt.png-dff2c51e2da5ed26a6c12aa52aa31144.ctex"]
+source_file="res://assets/ui/symbole/build.svg"
+dest_files=["res://.godot/imported/build.svg-c44c887573f9177238a85934f7da696b.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

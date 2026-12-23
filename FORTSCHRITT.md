@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Knöpfe im Stil „Glutlinie“ (23.12., Max' Wahl aus drei Entwürfen, Projektordner look/knoepfe/):** Alle Knöpfe sind weiche dunkle
+Bänder mit feiner Linie (`ui/glut_box.gd`, `UiStyle.dress`), gedrückt/gewählt steigt Glut auf, der wichtigste Knopf ist glutgefüllt.
+Menü-Reihe und die vier Knöpfe oben rechts haben Linien-Symbole (`assets/ui/symbole/`), dort untereinander (`place_corner`).
+Dash/Attack und leere Skill-Felder sind feine Ringe. Die alten Midjourney-Steinknöpfe und ihre Werkzeuge sind gelöscht. Der
+Rahmen des Gebäude-Menüs und das Hauptmenü (Max' Bilder) bleiben.
+
 **Lebensbogen links, Knopf „Menu“ (23.12., Max):** Der Bogen steht jetzt wie eine Klammer links neben dem Helden (füllt sich von unten,
 Verstand-Linie außen), die Trage bleibt unter den Füßen. „Menu“ unter „Save“ führt ins Hauptmenü (`main_menu.open_from_game`):
 speichert automatisch, der Lauf wartet angehalten dahinter, „Continue“ macht genau dort weiter. In der Belagerung kann nicht
@@ -60,8 +66,7 @@ Sammlerhütte (18–22 Bewohner): 83–120 Nahrung statt 50–56, Bilanz deutlic
 Oben stehen nur noch Tagesuhr (Tag, Phase, Belagerung rot), Holz, Essen in Tagen und Bewohner (`hud.gd` `_draw_topbar`), mit Pfeil
 steigt/fällt; Antippen zeigt 8 s Feuerzeit, Bilanz, Zuzug, Wind. Andere Waren nur im Lager. „Carrying“ nur beim Tragen.
 Leben = roter Bogen am Boden um die Füße (`_draw_player_bars`), Schild weiß; dünner Außenbogen = Verstand (Glut), der Wahn frisst
-ihn von rechts violett. Zahl und Stufenname am Helden sowie `hero_bar_width` gestrichen. Offen (Entwurf, ohne Max' OK): runde Menü-Symbole,
-Sounds/Values/Save hinter einem Knopf, Touch-Knöpfe nur bei Touch.
+ihn von rechts violett. Zahl und Stufenname am Helden sowie `hero_bar_width` gestrichen. Offen (Entwurf, ohne Max' OK): Touch-Knöpfe nur bei Touch.
 Belagerung, Boss-Balken und Meldungen stapeln sich jetzt von oben nach unten (vorher übereinander), Angreiferzahl steht im Titel.
 
 **Dash-Nachbild repariert (23.12., Max: Fehlermeldung „source mesh must be a valid ArrayMesh“):** Seit den Kampfbewegungen (#528)

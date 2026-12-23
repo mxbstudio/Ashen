@@ -15,12 +15,7 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
 	custom_minimum_size = Vector2(460, 80)
 	add_theme_font_size_override("font_size", 22)
-	var col := Color(0.75, 0.55, 0.35)
-	add_theme_stylebox_override("normal", UiStyle.box(Color(col, 0.4), Color(col, 0.9)))
-	add_theme_stylebox_override("pressed", UiStyle.box(Color(col, 0.8), Color.WHITE, 3))
-	add_theme_stylebox_override("hover", UiStyle.box(Color(col, 0.5), Color(col, 1.0), 2, "hover"))
-	add_theme_stylebox_override("disabled", UiStyle.box(Color(0.25, 0.25, 0.25, 0.4), Color(0.5, 0.5, 0.5, 0.5)))
-	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	UiStyle.dress(self, Color(0.75, 0.55, 0.35))
 	pressed.connect(_on_pressed)
 	visible = false
 	_bell = UiStyle.button("", Color(1, 0.55, 0.35), 22, Vector2(330, 70))

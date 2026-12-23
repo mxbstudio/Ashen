@@ -66,13 +66,7 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 8)
 	scroll.add_child(_box)
-	var done := UiStyle.button("Done", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
-	done.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	UiStyle.keep_in_column(done, 24)
-	done.offset_top = -130
-	done.offset_bottom = -30
-	done.pressed.connect(close)
-	_menu.add_child(done)
+	UiStyle.done_button(_menu, "Done", close)
 	# --- Setzen: oben ein Hinweis, unten zwei Knöpfe; dazwischen sieht man das Lager ---
 	_place_ui = Control.new()
 	_place_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -80,7 +74,7 @@ func _ready() -> void:
 	_place_ui.visible = false
 	add_child(_place_ui)
 	var top := PanelContainer.new()
-	top.add_theme_stylebox_override("panel", UiStyle.box(Color(0, 0, 0, 0.75), Color(1, 0.8, 0.5, 0.5)))
+	top.add_theme_stylebox_override("panel", UiStyle.panel())
 	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	UiStyle.keep_in_column(top, 16)
 	top.offset_top = 330
@@ -89,7 +83,7 @@ func _ready() -> void:
 	_place_ui.add_child(top)
 	_info = UiStyle.label("", 24)
 	top.add_child(_info)
-	_ok_btn = UiStyle.button("Build here" + UiStyle.key_hint("Enter"), Color(0.4, 0.95, 0.45), 30, Vector2(0, 100))
+	_ok_btn = UiStyle.button("Build here" + UiStyle.key_hint("Enter"), UiStyle.EMBER, 30, Vector2(0, 100), true)
 	_ok_btn.pressed.connect(_confirm)
 	_back_btn = UiStyle.button("Back" + UiStyle.key_hint("Esc"), Color(0.9, 0.6, 0.45), 30, Vector2(0, 100))
 	_back_btn.pressed.connect(_back_to_list)
@@ -106,8 +100,7 @@ func _ready() -> void:
 		row.add_child(b)
 	_place_ui.add_child(row)
 	# Knopf zum Öffnen (oben links neben „Lager“)
-	_open_button = UiStyle.button("Build" + UiStyle.key_hint("N"), Color(0.95, 0.7, 0.35), 18, Vector2(130, 54))
-	_open_button.add_to_group("touch_blockers")
+	_open_button = UiStyle.icon_button("build", "Build" + UiStyle.key_hint("N"))
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
 	add_sibling.call_deferred(_open_button)

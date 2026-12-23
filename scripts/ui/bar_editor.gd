@@ -10,7 +10,6 @@ extends Control
 @export var player: Node3D
 @export var touch_controls: Control
 
-var _open_button: Button
 var _selected := -1
 var _box: VBoxContainer
 var _info: Label
@@ -39,20 +38,6 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 18)
 	scroll.add_child(_box)
-	# Knopf "Leiste" oben links unter der Festungsanzeige – überall erreichbar
-	_open_button = UiStyle.button("Bar" + UiStyle.key_hint("Q"), Color(1, 0.7, 0.3), 22, Vector2(130, 58))
-	_open_button.add_to_group("touch_blockers")
-	_open_button.pressed.connect(open)
-	_open_button.visible = false
-	add_sibling.call_deferred(_open_button)
-
-
-## Wichtig: Sichtbarkeit nur ändern, wenn nötig – sonst geht ein Fingertipp verloren.
-func _process(_delta: float) -> void:
-	var show := false   # der Knopf sitzt jetzt über der Skill-Leiste (bar_toggle.gd)
-	if _open_button.visible != show:
-		_open_button.visible = show
-	_open_button.position = Vector2(UiStyle.column(get_viewport_rect().size).position.x + 10, 272)
 
 
 func open() -> void:
@@ -85,7 +70,7 @@ func _rebuild() -> void:
 		var b := _card_button(id, Vector2(0, 200), str(i + 1))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if i == _selected:
-			b.add_theme_stylebox_override("normal", UiStyle.box(Color(1, 0.8, 0.4, 0.5), Color.WHITE, 5))
+			UiStyle.dress(b, UiStyle.EMBER, true)
 		b.pressed.connect(_on_slot.bind(i))
 		b.set_meta("draggable", true)
 		b.set_drag_forwarding(_drag.bind("slot", i), _can_drop.bind("slot", i), _drop.bind("slot", i))
@@ -112,7 +97,7 @@ func _rebuild() -> void:
 
 	_box.add_child(UiStyle.label("Stash  (drag skills here = remove)", 26, Color(1, 1, 1, 0.8)))
 	var stash_panel := PanelContainer.new()
-	stash_panel.add_theme_stylebox_override("panel", UiStyle.box(Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.2)))
+	stash_panel.add_theme_stylebox_override("panel", UiStyle.panel())
 	stash_panel.custom_minimum_size = Vector2(0, 110)
 	stash_panel.set_drag_forwarding(Callable(), _can_drop.bind("stash", -1), _drop.bind("stash", -1))
 	var stash_box := VBoxContainer.new()
@@ -143,7 +128,7 @@ func _rebuild() -> void:
 	clear.disabled = _selected == -1
 	clear.pressed.connect(_on_clear)
 	bottom.add_child(clear)
-	var done := UiStyle.button("Done", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
+	var done := UiStyle.button("Done", UiStyle.EMBER, 32, Vector2(0, 100), true)
 	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	done.pressed.connect(close)
 	bottom.add_child(done)

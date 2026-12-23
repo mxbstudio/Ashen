@@ -19,18 +19,14 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
 	custom_minimum_size = Vector2(360, 80)
 	add_theme_font_size_override("font_size", 24)
-	add_theme_stylebox_override("normal", UiStyle.box(Color(0.45, 0.7, 0.4, 0.4), Color(0.7, 0.95, 0.6)))
-	add_theme_stylebox_override("pressed", UiStyle.box(Color(0.45, 0.7, 0.4, 0.8), Color.WHITE, 3))
-	add_theme_stylebox_override("hover", UiStyle.box(Color(0.45, 0.7, 0.4, 0.5), Color(0.7, 0.95, 0.6), 2, "hover"))
-	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	UiStyle.dress(self, Color(0.7, 0.95, 0.6))
 	pressed.connect(_on_pressed)
 	visible = false
 	_porters = Button.new()
 	_porters.focus_mode = Control.FOCUS_NONE
 	_porters.custom_minimum_size = Vector2(220, 80)
 	_porters.add_theme_font_size_override("font_size", 20)
-	for st in ["normal", "pressed", "hover", "focus"]:
-		_porters.add_theme_stylebox_override(st, get_theme_stylebox(st))
+	UiStyle.dress(_porters, Color(0.7, 0.95, 0.6))
 	_porters.pressed.connect(_cycle_porters)
 	_porters.visible = false
 	_porters.add_to_group("touch_blockers")

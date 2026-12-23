@@ -3,12 +3,11 @@ class_name UiStyle
 extends RefCounted
 
 
-## Bedienung im Diablo-Look (47. Chat): Max' Midjourney-Knöpfe (docs/konzept/ki/ui/, zugeschnitten mit
-## tools/ui/zuschneiden.py) als 9-Slice-Rahmen für alle Knöpfe und Menüs, runde Rahmen je Skillart.
+## Knöpfe im Stil „Glutlinie“ (23.12., Max' Wahl, look/knoepfe/): glut_box.gd, dress(). Runde Rahmen je Skillart aus Max'
+## Midjourney-Bildern (docs/konzept/ki/ui/, zugeschnitten mit tools/ui/zuschneiden.py).
+const EMBER := Color(1.0, 0.6, 0.29)
+const BONE := Color(0.92, 0.88, 0.81)
 static var _tex := {}
-static var _box_cache := {}
-const STATES := ["normal", "hover", "gedrueckt", "gesperrt"]
-const KNOPF_ECKE := 30   # Eckbreite der Knopf-Bilder in px (= ECKE in zuschneiden.py)
 
 
 static func _bild(name: String) -> Texture2D:
@@ -17,11 +16,10 @@ static func _bild(name: String) -> Texture2D:
 	return _tex[name]
 
 
-## Runder Knopf (Dash, Angriff …), zum Zeichnen in _draw().
+## Runder Knopf (Dash, Angriff …), zum Zeichnen in _draw(): dunkle Scheibe mit feinem Ring.
 static func draw_knob(ci: CanvasItem, center: Vector2, radius: float, tint: Color) -> void:
-	var m := Color.WHITE.lerp(Color(tint, 1.0), 0.35)
-	m.a = clampf(tint.a * 1.4, 0.35, 1.0)
-	ci.draw_texture_rect(_bild("knopf_rund"), Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false, m)
+	ci.draw_circle(center, radius, Color(0.03, 0.035, 0.05, 0.62), true, -1.0, true)
+	ci.draw_arc(center, radius - 1.0, 0.0, TAU, 64, Color(Color(BONE).lerp(Color(tint, 1.0), 0.6), clampf(tint.a * 1.3, 0.3, 1.0)), 2.0, true)
 
 
 ## Runder Rahmen der Skillart (Angriff spitz, Modifikator mit Rauten, Aura Steinring, Segen Kapellenbogen).
@@ -53,50 +51,113 @@ static func draw_card(ci: CanvasItem, rect: Rect2) -> void:
 	ci.draw_texture_rect(_bild("karte"), rect, false)
 
 
-## Rahmen (Knopf oder Menü). col (Füllung) und border (Rahmen) tönen ihn nur leicht. Zustand: von selbst
-## „gedrueckt“ bei weißem Rahmen ab 3 px, „gesperrt“ bei grauem; „hover“ nur ausdrücklich.
-static func box(col: Color, border := Color(1, 1, 1, 0.25), width := 2, state := "") -> StyleBox:
-	var tint := Color(border, 1.0).lerp(Color(col, 1.0), 0.5)
-	if state == "":
-		state = "gedrueckt" if width >= 3 and border.s < 0.1 and border.v > 0.95 else \
-				("gesperrt" if tint.s < 0.15 and tint.v < 0.6 else "normal")
-	var key := [col, border, width, state]
-	if _box_cache.has(key):
-		return _box_cache[key]
-	var sb := StyleBoxTexture.new()
-	sb.texture = _bild("knopf_" + state)
-	sb.texture_margin_left = KNOPF_ECKE
-	sb.texture_margin_right = KNOPF_ECKE
-	sb.texture_margin_top = 16
-	sb.texture_margin_bottom = 16
-	sb.set_content_margin_all(12)
-	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
-	var m := Color(0.6, 0.6, 0.6) if state == "gesperrt" else Color.WHITE.lerp(tint, 0.25)
-	m.a = clampf(0.55 + col.a * 1.2, 0.6, 1.0)
-	sb.modulate_color = m
-	if _box_cache.size() > 500:   # die HUD zeichnet laufend; Cache nicht endlos wachsen lassen
-		_box_cache.clear()
-	_box_cache[key] = sb
+## Einen Knopf einkleiden. col tönt nur die Linie; on = gewählt/eingeschaltet (glimmt), main = wichtigster Knopf (Glut-Füllung).
+static func dress(b: Button, col: Color, on := false, main := false) -> void:
+	var line := Color(0.79, 0.73, 0.6).lerp(Color(col, 1.0), 0.5)
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		var sb := GlutBox.new()
+		sb.line = Color(line, 0.6)
+		if main:
+			sb.fill = Color(0.42, 0.17, 0.06, 0.92)
+			sb.line = EMBER
+			sb.line_h = 2.0
+		elif on:
+			sb.line = Color(1.0, 0.75, 0.5)
+			sb.line_h = 2.5
+			sb.glow = Color(EMBER, 0.32)
+		match st:
+			"hover":
+				sb.line = EMBER
+				sb.line_h = 2.5
+			"pressed":
+				sb.line = Color(1.0, 0.75, 0.5)
+				sb.line_h = 2.5
+				sb.glow = Color(EMBER, 0.42)
+			"disabled":
+				sb.fill = Color(0.09, 0.095, 0.11, 0.7)
+				sb.line = Color(line, 0.15)
+				sb.glow = Color.TRANSPARENT
+		b.add_theme_stylebox_override(st, sb)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_color_override("font_color", Color(1.0, 0.82, 0.62) if on or main else BONE)
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.86, 0.69))
+	b.add_theme_color_override("font_pressed_color", Color(1.0, 0.72, 0.43))
+	b.add_theme_color_override("font_disabled_color", Color(BONE, 0.35))
+
+
+## Fläche hinter Text (Karten, Hinweise): ruhig dunkel mit feiner Linie unten.
+static func panel() -> StyleBox:
+	var sb := GlutBox.new(16.0)
+	sb.fill = Color(0.055, 0.06, 0.075, 0.9)
+	sb.line = Color(0.79, 0.73, 0.6, 0.4)
+	sb.fade = Vector2.ZERO
 	return sb
 
 
-static func button(text: String, col: Color, font_size := 28, min_size := Vector2(0, 90)) -> Button:
+static func button(text: String, col: Color, font_size := 28, min_size := Vector2(0, 90), main := false) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = min_size
 	b.add_theme_font_size_override("font_size", font_size)
-	b.add_theme_stylebox_override("normal", box(Color(col, 0.35), Color(col, 0.8)))
-	b.add_theme_stylebox_override("hover", box(Color(col, 0.45), Color(col, 1.0), 2, "hover"))
-	b.add_theme_stylebox_override("pressed", box(Color(col, 0.7), Color.WHITE, 3))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	b.add_theme_stylebox_override("disabled", box(Color(0.25, 0.25, 0.25, 0.35), Color(0.5, 0.5, 0.5, 0.4)))
-	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.25))
-	b.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
-	b.add_theme_color_override("font_pressed_color", Color.WHITE)
-	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	dress(b, col, false, main)
 	b.focus_mode = Control.FOCUS_NONE
 	_juice(b)
 	return b
+
+
+## Knopf mit Linien-Symbol (assets/ui/symbole/): label "" = nur das Symbol auf weichem Dunkel (oben rechts), sonst Symbol über
+## dem Wort (Menü-Reihe, siehe place_in_row).
+static func icon_button(symbol: String, label := "") -> Button:
+	var b := button(label, BONE, 16, Vector2.ZERO)
+	iconize(b, symbol)
+	return b
+
+
+static func iconize(b: Button, symbol: String) -> void:
+	var alone := b.text == ""
+	b.icon = load("res://assets/ui/symbole/%s.svg" % symbol)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER if alone else VERTICAL_ALIGNMENT_TOP
+	b.add_theme_constant_override("icon_max_width", 30 if alone else 32)
+	b.add_theme_constant_override("h_separation", 2)
+	if not alone:
+		var tight := FontVariation.new()   # die Schrift hat viel Luft über und unter den Zeilen
+		tight.base_font = load("res://assets/ui/fonts/text.tres")
+		tight.spacing_top = -8
+		tight.spacing_bottom = -4
+		b.add_theme_font_override("font", tight)
+	b.add_theme_color_override("icon_normal_color", BONE)
+	b.add_theme_color_override("icon_hover_color", Color(1.0, 0.86, 0.69))
+	b.add_theme_color_override("icon_pressed_color", Color(1.0, 0.72, 0.43))
+	for st in ["normal", "hover", "pressed"]:
+		var sb: GlutBox = b.get_theme_stylebox(st)
+		sb.set_content_margin_all(6)
+		sb.fill = Color(0.03, 0.035, 0.05, 0.6 if alone else 0.0)
+		if st == "normal":
+			sb.line = Color.TRANSPARENT
+	b.add_to_group("touch_blockers")
+
+
+## Die Symbole oben rechts untereinander: 0 Sounds · 1 Values · 2 Save · 3 Menu. Unsichtbar, solange das Spiel steht.
+static func place_corner(b: Button, i: int) -> void:
+	if not b.is_inside_tree():
+		return
+	b.size = Vector2(54, 54)
+	b.position = Vector2(column(b.get_viewport_rect().size).end.x - 60.0, 4.0 + i * 58.0 + safe_top(b.get_viewport()))
+	var show := not b.get_tree().paused
+	if b.visible != show:   # nur bei Bedarf ändern, sonst geht ein Fingertipp verloren
+		b.visible = show
+
+
+## Großer Knopf unten, der ein Vollbild-Menü schließt.
+static func done_button(parent: Control, text: String, cb: Callable) -> void:
+	var b := button(text, EMBER, 32, Vector2(0, 100), true)
+	b.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	keep_in_column(b, 24)
+	b.offset_top = -130
+	b.offset_bottom = -30
+	b.pressed.connect(cb)
+	parent.add_child(b)
 
 
 ## 18.12. (Max, Reel „Make buttons juicy“): 1 Hover hebt minimal an (PC), 2 Drücken sinkt ein,
@@ -239,12 +300,11 @@ static func is_phone() -> bool:
 ## 0 Leiste umbauen · 1 Bewohner · 2 Lager · 3 Bauen · 4 Ausrüstung. Gibt Lage und Größe des Knopfs zurück.
 static func menu_row(vp: Vector2, i: int) -> Rect2:
 	var col := column(vp)
-	var gap := 6.0
 	var n := 5
-	var w := (col.size.x - 20.0 - gap * (n - 1)) / n
-	var h := 54.0
+	var w := (col.size.x - 20.0) / n   # lückenlos: die fünf Knöpfe stehen auf einem Band (hud.gd _draw)
+	var h := 72.0
 	var y := vp.y - 360.0 - 46.0 - 10.0 - h   # Skill-Leiste beginnt bei vp.y − 360, die EP-Leiste 46 darüber
-	return Rect2(col.position.x + 10.0 + i * (w + gap), y, w, h)
+	return Rect2(col.position.x + 10.0 + i * w, y, w, h)
 
 
 ## Einen Menü-Knopf an seinen Platz in der Reihe setzen.

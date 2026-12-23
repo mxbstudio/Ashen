@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ccmwkmqdtgr4n"
-path="res://.godot/imported/knopf_rund.png-c7183c5baad30e5f9f455a416c5fa1ab.ctex"
+uid="uid://m04eiwdrocel"
+path="res://.godot/imported/values.svg-8812d882d6d66b50f8d902ce6bf85fd5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/knopf_rund.png"
-dest_files=["res://.godot/imported/knopf_rund.png-c7183c5baad30e5f9f455a416c5fa1ab.ctex"]
+source_file="res://assets/ui/symbole/values.svg"
+dest_files=["res://.godot/imported/values.svg-8812d882d6d66b50f8d902ce6bf85fd5.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

@@ -37,18 +37,9 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 10)
 	scroll.add_child(_box)
-	var done := UiStyle.button("Done", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
-	done.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	done.offset_left = 24
-	done.offset_right = -24
-	UiStyle.keep_in_column(done, 24)
-	done.offset_top = -130
-	done.offset_bottom = -30
-	done.pressed.connect(close)
-	add_child(done)
+	UiStyle.done_button(self, "Done", close)
 	# Knopf "Bewohner" oben links neben "Leiste" – überall erreichbar
-	_open_button = UiStyle.button("Residents" + UiStyle.key_hint("B"), Color(0.6, 0.9, 0.7), 18, Vector2(130, 54))
-	_open_button.add_to_group("touch_blockers")
+	_open_button = UiStyle.icon_button("residents", "Residents" + UiStyle.key_hint("B"))
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
 	add_sibling.call_deferred(_open_button)
@@ -235,7 +226,7 @@ func _person_detail(r: Node3D) -> Control:
 	if not gear.is_empty():
 		lines.append(" · ".join(gear))
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", UiStyle.box(Color(0, 0, 0, 0.3), Color(1, 1, 1, 0.15)))
+	pc.add_theme_stylebox_override("panel", UiStyle.panel())
 	var l := _small("\n".join(lines), Color(1, 1, 1, 0.8))
 	pc.add_child(l)
 	return pc

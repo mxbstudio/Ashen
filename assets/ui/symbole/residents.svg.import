@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b37h6wt3pd1jv"
-path="res://.godot/imported/knopf_hover.png-3d9b7705031ad50dcdc528c3446d5f25.ctex"
+uid="uid://dsraprd1eq1an"
+path="res://.godot/imported/residents.svg-d29f13c44e778b38ee09fe3bb19eaf45.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/knopf_hover.png"
-dest_files=["res://.godot/imported/knopf_hover.png-3d9b7705031ad50dcdc528c3446d5f25.ctex"]
+source_file="res://assets/ui/symbole/residents.svg"
+dest_files=["res://.godot/imported/residents.svg-d29f13c44e778b38ee09fe3bb19eaf45.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false
