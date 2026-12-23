@@ -5,6 +5,14 @@ selbst, schneller kochen half in der Simulation kaum. Jetzt 1 Getreide → `Conf
 beim Kochen in der Freizeit), Brot 3 → 5, mit Mühle 4 → 7. Simulation Tag 9 mit je einer Kochstelle, Farm und
 Sammlerhütte (18–22 Bewohner): 83–120 Nahrung statt 50–56, Bilanz deutlich positiv.
 
+**Obere Leiste und Lebensbogen (23.12., Max: „weniger Symbole oben“, „Lebensleiste wie links oben“ = sein Midjourney-Bild):**
+Oben stehen nur noch Tagesuhr (Tag, Phase, Belagerung rot), Holz, Essen in Tagen und Bewohner (`hud.gd` `_draw_topbar`), mit Pfeil
+steigt/fällt; Antippen zeigt 8 s Feuerzeit, Bilanz, Zuzug, Wind. Andere Waren nur im Lager. „Carrying“ nur beim Tragen.
+Leben = roter Bogen am Boden um die Füße (`_draw_player_bars`), Schild weiß; dünner Außenbogen = Verstand (Glut), der Wahn frisst
+ihn von rechts violett. Zahl und Stufenname am Helden sowie `hero_bar_width` gestrichen. Offen (Entwurf, ohne Max' OK): runde Menü-Symbole,
+Sounds/Values/Save hinter einem Knopf, Touch-Knöpfe nur bei Touch.
+Belagerung, Boss-Balken und Meldungen stapeln sich jetzt von oben nach unten (vorher übereinander), Angreiferzahl steht im Titel.
+
 **Dash-Nachbild repariert (23.12., Max: Fehlermeldung „source mesh must be a valid ArrayMesh“):** Seit den Kampfbewegungen (#528)
 griff der Dash statt des Heldenkörpers die Stabspur, das Nachbild blieb leer. Jetzt fest `Figur.body`. Das Nachbild friert nur noch
 die Knochen ein statt das ganze Netz neu zu rechnen (`ImpactFx.ghost`): 0,16 statt 9,5 ms im Container, dreimal je Dash.
