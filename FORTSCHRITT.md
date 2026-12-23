@@ -5,6 +5,11 @@
 Beutel als Beute. Flügel aus Arm und Hand, `crow._flap` schlägt, segelt und rüttelt beim Stehlen. Kein Randlicht (`EnemyBase.rim`),
 an Federn flimmert es. Augenkugeln leuchten nur noch im Dunkeln (auch beim Lichtfresser). Werte unverändert.
 
+**Mehr Nahrung (23.12., Max: „recht wenig Nahrung“).** Engpass war die Kochstelle: ihr Koch trägt Getreide und Brei
+selbst, schneller kochen half in der Simulation kaum. Jetzt 1 Getreide → `Config.kitchen_porridge` 2 Brei (vorher 1, auch
+beim Kochen in der Freizeit), Brot 3 → 5, mit Mühle 4 → 7. Simulation Tag 9 mit je einer Kochstelle, Farm und
+Sammlerhütte (18–22 Bewohner): 83–120 Nahrung statt 50–56, Bilanz deutlich positiv.
+
 **Obere Leiste und Lebensbogen (23.12., Max: „weniger Symbole oben“, „Lebensleiste wie links oben“ = sein Midjourney-Bild):**
 Oben stehen nur noch Tagesuhr (Tag, Phase, Belagerung rot), Holz, Essen in Tagen und Bewohner (`hud.gd` `_draw_topbar`), mit Pfeil
 steigt/fällt; Antippen zeigt 8 s Feuerzeit, Bilanz, Zuzug, Wind. Andere Waren nur im Lager. „Carrying“ nur beim Tragen.
