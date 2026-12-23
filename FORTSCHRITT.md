@@ -1,9 +1,17 @@
 # Aschen – Fortschritt
 
-**Aschkrähe im Stil der neuen Gegner (23.12., Max: „Krähen an Gegner angleichen“; Freigabe offen):** Körper aus Formeln
+**Aschkrähe im Stil der neuen Gegner (23.12., Max: „Krähen an Gegner angleichen“; freigegeben):** Körper aus Formeln
 (`crow`, `crow_wing`, `crow_sack` in `gegner_formen.py`): aufgerissener Rücken mit Glut, nackter Schädel, verkohlte Federspitzen,
 Beutel als Beute. Flügel aus Arm und Hand, `crow._flap` schlägt, segelt und rüttelt beim Stehlen. Kein Randlicht (`EnemyBase.rim`),
 an Federn flimmert es. Augenkugeln leuchten nur noch im Dunkeln (auch beim Lichtfresser). Werte unverändert.
+
+**Obere Leiste und Lebensbogen (23.12., Max: „weniger Symbole oben“, „Lebensleiste wie links oben“ = sein Midjourney-Bild):**
+Oben stehen nur noch Tagesuhr (Tag, Phase, Belagerung rot), Holz, Essen in Tagen und Bewohner (`hud.gd` `_draw_topbar`), mit Pfeil
+steigt/fällt; Antippen zeigt 8 s Feuerzeit, Bilanz, Zuzug, Wind. Andere Waren nur im Lager. „Carrying“ nur beim Tragen.
+Leben = roter Bogen am Boden um die Füße (`_draw_player_bars`), Schild weiß; dünner Außenbogen = Verstand (Glut), der Wahn frisst
+ihn von rechts violett. Zahl und Stufenname am Helden sowie `hero_bar_width` gestrichen. Offen (Entwurf, ohne Max' OK): runde Menü-Symbole,
+Sounds/Values/Save hinter einem Knopf, Touch-Knöpfe nur bei Touch.
+Belagerung, Boss-Balken und Meldungen stapeln sich jetzt von oben nach unten (vorher übereinander), Angreiferzahl steht im Titel.
 
 **Dash-Nachbild repariert (23.12., Max: Fehlermeldung „source mesh must be a valid ArrayMesh“):** Seit den Kampfbewegungen (#528)
 griff der Dash statt des Heldenkörpers die Stabspur, das Nachbild blieb leer. Jetzt fest `Figur.body`. Das Nachbild friert nur noch
