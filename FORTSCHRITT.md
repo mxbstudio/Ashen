@@ -30,21 +30,21 @@ Ausholpose; im Laufen schlägt nur der Oberkörper. Stabspur `shaders/stab_spur.
 andersherum. Stehen/Laufen wechselt weich (`Figur._pace`). Schaden und Tempo unverändert. ~0,16 ms je Bild im Container.
 Clip: Projektordner look/smooth/.
 
-**Neue Gegner-Körper (22.12., Max: „viel zu unprofessionell … richtig nice modern und brutal“; Freigabe offen):** Alle acht Gegner sind
+**Neue Gegner-Körper (22.12., Max: „viel zu unprofessionell … richtig nice modern und brutal“; freigegeben 23.12.):** Alle acht Gegner sind
 eigene Figuren, komplett aus Formeln: `tools/figur/gegner_formen.py` (Baukasten `form.py`: Abstandsfelder → feines Netz → Spielnetz mit
 UV, Gewichten und gebackenen Texturen), dann `gegner_bauen.gd` → `assets/look/gegner/`. `Figur.enemy(art, glut, größe, rollen)`, starre
 Teile `EnemyBase.add_part`. Glut steckt in der Leuchttextur, ein Durchgang statt zwei. Fleck unter den Füßen (`ground_shadow`). Boss-Farbton
-je Stufe in `boss.gd TIERS`. Ranger-Gewand gelöscht. Ersetzt auch den alten Steinkoloss (Blender, `verlorener_c`): nach Freigabe
-`use_blender`/`_bm` und das alte Modell löschen. Werte, Tempo und Trefferflächen unverändert.
+je Stufe in `boss.gd TIERS`. Ranger-Gewand gelöscht. Ersetzt auch den alten Steinkoloss (Blender); der Weg
+über starre Blender-Teile ist gelöscht (`blender_model.gd` liefert nur noch die Kiste). Werte, Tempo und Trefferflächen unverändert.
 
-**Rammbock-Träger (22.12., Max: „wirre Konstruktion … viel zu viel Schaden, ohne Vorwarnung“; Freigabe offen):** Die Ramme hängt rechts an
+**Rammbock-Träger (22.12., Max: „wirre Konstruktion … viel zu viel Schaden, ohne Vorwarnung“; freigegeben 23.12.):** Die Ramme hängt rechts an
 vier Ketten an einem Gerüst auf seinem Buckel (`rig` in `gegner_formen.py`), links ein Gegengewicht; `Breaker.Carry` lässt sie pendeln und
 führt beide Hände per IK (`Figur.reach`, auch für den Stab des Helden). Gegen den Helden: 1,3 s Ausholen mit Warnstreifen am Boden
 (`breaker_windup`), Richtung steht ab Beginn fest, Schaden 11 statt 18 (`breaker_damage`), Pause 1,5 s. Vorher traf er sofort bei
 Berührung. Nebenbei behoben: im Lager brach `_physics_process` das Ausholen von Verlorenem, Schildträger, Wiedergänger und Nacht-Boss in jedem Bild ab, sie
 schlugen dort nie zu (`_raid_fights`).
 
-**Gegner-Bewegungen im selben Stil (22.12., Max: „danach auch Gegner“; Freigabe offen):** `tools/figur/gegner_backen.gd` rechnet
+**Gegner-Bewegungen im selben Stil (22.12., Max: „danach auch Gegner“; freigegeben 23.12.):** `tools/figur/gegner_backen.gd` rechnet
 Posen mit `Kampfkunst` und backt sie in `assets/look/figur/gegner_kunst.res` (kostet im Spiel nichts extra). Wiedergänger: beide
 Fäuste/Kralle, Kriecher: Sprung vor dem Biss, Schleuderin: Wurf mit Ausholen (Geschoss fliegt im Treffmoment), Schildträger:
 Schildstoß, Boss: Schwerthieb und Sprungschlag (Fläche). `Figur.enemy_act(rolle, zeit)`: `zeit` = Sekunden bis zum Treffer, nur das

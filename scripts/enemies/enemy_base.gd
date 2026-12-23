@@ -88,7 +88,6 @@ var _root_t := 0.0                 # gefesselt (Skills)
 var squad = null
 var squad_offset := Vector3.ZERO
 var _march_far := 0.0
-var _bm: BlenderModel = null       # 27. Chat: Blender-Modell statt Grundformen (use_blender())
 var _fig: Figur = null             # 16.12.: Figur mit Skelett (use_figure())
 var _sight: Node                   # enemy_sight.gd (sieht der Hüter ihn gerade?)
 
@@ -151,9 +150,7 @@ func is_alive() -> bool:
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
 	if amount >= 3.0 and not is_in_group("boss"):   # zuckt zurück (wer gerade ausholt, bleibt dabei)
-		if _bm:
-			_bm.hit()
-		elif _fig and is_alive() and not _fig.acting():
+		if _fig and is_alive() and not _fig.acting():
 			pose("hurt")
 	if not is_alive():
 		return
@@ -520,8 +517,6 @@ func _physics_process(delta: float) -> void:
 		var a := atan2(desired.x, desired.z)
 		model.rotation.y = lerp_angle(model.rotation.y, a, 1.0 - exp(-12.0 * delta))
 	_update_visuals(delta)
-	if _bm:
-		_bm.update(delta, Vector2(velocity.x, velocity.z).length(), maxf(speed, 0.5))
 	if _fig:
 		_fig_step(delta)
 
@@ -631,15 +626,6 @@ func _update_visuals(delta: float) -> void:
 
 # --- Hilfen zum Bauen ------------------------------------------------------
 
-## 27. Chat: Blender-Modell statt Grundformen. Materialien kommen in _mats (Treffer-/Brenn-Farben wirken weiter).
-func use_blender(file: String, scale := 1.0) -> bool:
-	_bm = BlenderModel.make(model, file, scale)
-	for m in _bm.mats:
-		_mats.append(m)
-		_base_colors.append(m.albedo_color)
-	return true
-
-
 ## 22.12. (Max: „modern und brutal“): eigener Körper mit Skelett (siehe Figur.enemy). Augen sitzen am Kopf.
 func use_figure(kind: String, glow: float, size := 1.0, roles := {}) -> void:
 	_fig = Figur.enemy(model, kind, glow, size, roles)
@@ -679,11 +665,9 @@ func _interrupt() -> void:
 	pass
 
 
-## Einmalige Bewegung: "attack", "smash", "windup", "throw" (Figur bzw. Blender-Modell), fertig nach `time` s.
+## Einmalige Bewegung: "attack", "smash", "windup", "throw", fertig nach `time` s.
 func pose(kind: String, time := 0.0) -> void:
-	if _bm:
-		_bm.action("attack" if kind == "throw" else kind, time if time > 0.0 else 0.45)
-	elif _fig:
+	if _fig:
 		_fig.enemy_act("attack" if kind == "smash" else kind, time)
 
 

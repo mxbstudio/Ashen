@@ -5,10 +5,10 @@ os.environ["SPIELMODELL"] = "1"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 from lib import *
-import lost, kiste
+import kiste
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "models")
 os.makedirs(OUT, exist_ok=True)
-for name, fn in (("verlorener_c", lost.lost_c), ("kiste_b", kiste.kiste_b)):
+for name, fn in (("kiste_b", kiste.kiste_b),):
     reset(); lib._mats.clear()
     root = fn()
     t = sum(sum(len(p.vertices) - 2 for p in c.data.polygons) for c in root.children)
