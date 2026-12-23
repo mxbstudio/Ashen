@@ -22,6 +22,7 @@ var skeleton: Skeleton3D
 var tree: AnimationTree
 var _act: AnimationNodeAnimation
 var grip: SkeletonModifier3D        # Held: linke Hand greift den Stab
+var body: MeshInstance3D          # sein Körper (Nachbild beim Dash)
 var art: Kampfkunst                 # Held: Angriffe aus Code
 var _pace := 0.0                   # geglättetes Tempo
 var _att := {}                     # Knochen → BoneAttachment3D
@@ -67,6 +68,7 @@ static func make(parent: Node3D, outfit := "ranger") -> Figur:
 ## Texturen aus allen Ansichten gebacken): tools/figur/waechter_backen.py, dann waechter_bauen.gd.
 func _look() -> void:
 	var p := _puppet()
+	body = p
 	var skin: Skin = preload("res://assets/look/figur/waechter_skin.res")
 	_cloth(skin)
 	p.mesh = preload("res://assets/look/figur/waechter.res")

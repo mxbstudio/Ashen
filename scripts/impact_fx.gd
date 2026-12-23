@@ -43,7 +43,7 @@ static func ghost(parent: Node, body: MeshInstance3D) -> void:
 	if Config.impact <= 0.0 or parent == null or body == null:
 		return
 	var g := MeshInstance3D.new()
-	g.mesh = body.bake_mesh_from_current_skeleton_pose()
+	g.mesh = body.mesh
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/ghost.gdshader")
@@ -51,6 +51,13 @@ static func ghost(parent: Node, body: MeshInstance3D) -> void:
 	g.material_override = m
 	parent.add_child(g)
 	g.global_transform = body.global_transform
+	var from := body.get_skin_reference().get_skeleton()   # Haltung einfrieren: nur die Knochen kopieren, nicht das Netz
+	var pose := RenderingServer.skeleton_create()
+	RenderingServer.skeleton_allocate_data(pose, RenderingServer.skeleton_get_bone_count(from))
+	for i in RenderingServer.skeleton_get_bone_count(from):
+		RenderingServer.skeleton_bone_set_transform(pose, i, RenderingServer.skeleton_bone_get_transform(from, i))
+	RenderingServer.instance_attach_skeleton(g.get_instance(), pose)
+	g.tree_exited.connect(RenderingServer.free_rid.bind(pose))
 	var tw := g.create_tween()
 	tw.tween_method(func(f: float) -> void: m.set_shader_parameter("fade", f), 1.0, 0.0, 0.35)
 	tw.tween_callback(g.queue_free)

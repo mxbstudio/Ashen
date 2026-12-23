@@ -1,5 +1,9 @@
 # Aschen – Fortschritt
 
+**Dash-Nachbild repariert (23.12., Max: Fehlermeldung „source mesh must be a valid ArrayMesh“):** Seit den Kampfbewegungen (#528)
+griff der Dash statt des Heldenkörpers die Stabspur, das Nachbild blieb leer. Jetzt fest `Figur.body`. Das Nachbild friert nur noch
+die Knochen ein statt das ganze Netz neu zu rechnen (`ImpactFx.ghost`): 0,16 statt 9,5 ms im Container, dreimal je Dash.
+
 **Blut (22.12., Max: „bring blutsplatter mit ins Spiel“).** `scripts/blood.gd` (`Blood.hit` bei Treffern, `Blood.burst` beim Tod):
 Tropfen und Schwaden fliegen in Schlagrichtung (`blut_tropfen.gdshader`, neu gemalt wie der Pinselschlag), Flecken und
 Lachen am Boden (`blut_fleck.gdshader`, Formen `assets/look/blut.png` aus `tools/look/blut_backen.py`), erst nass und

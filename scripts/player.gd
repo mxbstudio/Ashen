@@ -802,7 +802,7 @@ func _dash_step(delta: float) -> void:
 	_ghost_t -= delta
 	if _ghost_t <= 0.0 and fig:
 		_ghost_t = Config.dash_duration / 3.0
-		ImpactFx.ghost(get_parent(), fig.root.find_children("*", "MeshInstance3D", true, false)[0])
+		ImpactFx.ghost(get_parent(), fig.body)
 	if _dash_time <= 0.0:
 		_dash_juice = false
 		_skid_t = Config.dash_skid
