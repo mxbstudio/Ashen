@@ -47,6 +47,7 @@ var _prey_check := 0.0
 var _hunt_cd := 0.0
 
 var _knock := Vector3.ZERO
+var rim := true                    # Randlicht (enemy_sight); an dünnen Federn flimmert es nur
 var bleeds := 1.0                  # 22.12.: so viel Blut verliert er (0 = keins: Stein)
 var _wound := Vector3.ZERO         # Richtung des letzten Treffers (dorthin spritzt es)
 var _flash := 0.0
@@ -632,8 +633,6 @@ func use_figure(kind: String, glow: float, size := 1.0, roles := {}) -> void:
 	_mats.append(_fig.mat)
 	_base_colors.append(_fig.mat.albedo_color)
 	add_eyes(0.0, 0.0, 0.0, 0.032 * size)
-	for n in _eye_nodes:
-		n.visible = false   # leuchten nur im Dunkeln (enemy_sight), sonst glühen die eigenen Augen der Figur
 	ground_shadow(0.62 * size)
 
 
@@ -720,6 +719,7 @@ func add_eyes(height: float, forward: float, spread: float, size: float) -> void
 	s.rings = 3
 	for side in [-1, 1]:
 		_eye_nodes.append(add_mesh(s, m, Vector3(side * spread, height, forward)))
+		_eye_nodes[-1].visible = false   # leuchten nur im Dunkeln (enemy_sight), sonst glühen die Augen des Körpers
 
 
 func add_collision(radius: float, height: float) -> void:

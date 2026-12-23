@@ -1,5 +1,5 @@
 ## HUD (Anzeige am Bildschirm). Wächst mit jeder Etappe.
-## Oben: Rohstoff-Leiste (mit Bewohnern) und Statuszeile; rechts darunter Trage, Vorrat. Unten: Skill-Leiste mit Erfahrungsleiste darüber (über den Touch-Knöpfen).
+## Oben: Tagesuhr, Holz, Essen, Bewohner (_draw_topbar); rechts darunter Trage, Vorrat. Unten: Skill-Leiste mit Erfahrungsleiste darüber (über den Touch-Knöpfen).
 ## Roter Bildschirmrand bei Treffern, Todesbildschirm.
 extends Control
 
@@ -12,62 +12,122 @@ var _bell_flash := 0.0
 const BAR_W := 230.0
 const BAR_H := 26.0
 const MARGIN := 16.0
-const TOPBAR_H := 38.0     # Rohstoff-Leiste ganz oben (Wunsch Max, elfter Chat)
-const TOPBAR_Y := 37.0     # beginnt unter der Build-Nummer/FPS-Zeile und den Knöpfen Klänge/Werte (dreizehnter/56. Chat)
-const LINE_SHIFT := 4.0
-const TOPBAR_GOODS := ["holz", "bretter", "stein", "nahrung", "getreide", "eisen", "werkzeug", "pfeile", "speere", "boegen"]    # die Zeilen oben links rücken dafür je 4 px zusammen
+const TOPBAR_Y := 50.0     # beginnt unter der Build-Nummer/FPS-Zeile und den Knöpfen Sounds/Values
+const TOPBAR_H := 56.0
+const TOPBAR_RIGHT := 98.0 # rechts frei für „Save“ unter „Values“
+const DETAIL_TIME := 8.0   # s, so lange bleiben die Einzelheiten nach dem Antippen offen
 
 
-## Rohstoff-Leiste oben in der Mitte: je Gut sein Symbol (assets/ui/waren) und die Menge im Lager (19.12., Max: Symbole
-## statt Kürzel). Nur die wichtigsten Rohstoffe (TOPBAR_GOODS, ab ihrer Ausbaustufe), Essbares zusammen als „Nahrung“
-## (Brot). Ist die Leiste zu breit (Handy), wird sie bis 70 % kleiner, erst dann zweizeilig. Alles andere: Lager-Menü.
-func _draw_resource_bar(font: Font) -> float:
-	if fortress == null:
-		return TOPBAR_Y + UiStyle.safe_top(get_viewport())
-	var items := []   # [Symbol, Farbton, Zahl]
-	# Bewohner (dreizehnter Chat): Anzahl / Platz, das Symbol in der Farbe der Stimmung
-	var shown_res: int = fortress.residents.size()
-	if player.madness.lie_amount() > 0.0:
-		shown_res = maxi(0, shown_res + (1 if sin(_t * 2.3) > 0.0 else -2))   # der Wahn lügt
-	var mood_col: Color = ResidentData.mood_color(fortress.average_mood()) if fortress.residents.size() > 0 else Color(0.7, 0.7, 0.7)
-	items.append([_icon("mensch"), mood_col, "%d/%d" % [shown_res, fortress.residents_cap()]])
-	for id in TOPBAR_GOODS:
-		var n: int = int(fortress.food) if id == "nahrung" else int(fortress.amount(id))
-		if id != "nahrung" and n < 1 and not fortress.good_known(id):
-			continue   # gab es noch nie
-		items.append([_icon("brot" if id == "nahrung" else id), Color.WHITE, str(n)])
-	var col := UiStyle.column(size)
-	var max_w := col.size.x - 196.0   # 56. Chat (Max, Handy): rechts bleibt Platz für „Speichern“ unter „Werte“
-	var total := 0.0
-	for it in items:
-		total += _res_w(font, it[2], 1.0)
-	var k := clampf(max_w / total, 0.7, 1.0)
-	var box := 26.0 * k
-	var fs := int(round(19 * k))
-	var widths := []
-	for it in items:
-		widths.append(_res_w(font, it[2], k))
-	var rows := [[]]
-	var row_w := [0.0]
-	for i in items.size():
-		if row_w[-1] + widths[i] > max_w and not rows[-1].is_empty():
-			rows.append([])
-			row_w.append(0.0)
-		rows[-1].append(i)
-		row_w[-1] += widths[i]
+## Obere Leiste (23.12., Max: weniger Symbole): Tagesuhr mit Tag und Phase, Holz, Essen in Tagen, Bewohner – sonst nichts.
+## Pfeil neben Holz/Essen = Vorrat steigt oder fällt. Antippen (_tap) klappt Einzelheiten auf (_details), alle übrigen Waren
+## stehen im Lager. Passt sie nicht zwischen linken Rand und „Save“, wird sie kleiner. Gibt die nächste freie Zeile zurück.
+func _draw_topbar(font: Font) -> float:
 	var y := TOPBAR_Y + UiStyle.safe_top(get_viewport())
-	for r in rows.size():
-		var x: float = (size.x - row_w[r]) / 2.0
-		draw_style_box(UiStyle.box(Color(0, 0, 0, 0.45)), Rect2(x - 10.0, y - 6.0, row_w[r] + 12.0, box + 12.0))
-		for i in rows[r]:
-			var it: Array = items[i]
-			if it[0]:
-				draw_texture_rect(it[0], Rect2(x, y, box, box), false, it[1])
-			draw_string(font, Vector2(x + box + 3.0, y + box * 0.5 + fs * 0.36), it[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
-					Color(0.95, 0.92, 0.85, 0.95))
-			x += widths[i]
-		y += box + 6.0
+	if fortress == null:
+		return y
+	var blink := 0.5 + 0.5 * sin(_t * 8.0)
+	var bone := Color(0.95, 0.92, 0.85, 0.95)
+	var red := Color(1, 0.25, 0.15)
+	var left := int(fortress.phase_left())
+	var day := "Day %d/%d" % [fortress.day, Config.nights_to_win]
+	var sub := "%s %d:%02d" % [fortress.phase_name(), left / 60, left % 60]
+	var low_wood: bool = fortress.wood < 5
+	var per_day: float = fortress.residents.size() * Config.day_length / maxf(Config.food_seconds_per_person, 1.0)
+	var food_days: float = fortress.food / per_day if per_day > 0.0 else 99.0
+	var low_food: bool = fortress.food < 3 or food_days < 2.0
+	var people: int = fortress.residents.size()
+	var mood: Color = ResidentData.mood_color(fortress.average_mood()) if people > 0 else Color(0.7, 0.7, 0.7)
+	if player.madness.lie_amount() > 0.0:
+		people = maxi(0, people + (1 if sin(_t * 2.3) > 0.0 else -2))   # der Wahn lügt
+	var items := [   # [Symbol, Farbton, Text, Textfarbe, Bilanz]
+		[_icon("holz"), Color.WHITE, str(int(fortress.wood)), red.lerp(bone, blink) if low_wood else bone, _flow("holz")],
+		[_icon("brot"), Color.WHITE, "%d days" % int(food_days) if food_days >= 2.0 else ("1 day" if food_days >= 1.0 else "< 1 day"),
+				red.lerp(bone, blink) if low_food else bone, _flow("food")],
+		[_icon("mensch"), mood, "%d/%d" % [people, fortress.residents_cap()], bone, []]]
+	var w := func(t: String, fs: int) -> float: return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var head: float = 66.0 + maxf(w.call(day, 22), w.call(sub, 16))
+	var total := head + 14.0
+	for it in items:
+		total += 58.0 + w.call(it[2], 22) + (16.0 if not it[4].is_empty() else 0.0)
+	var col := UiStyle.column(size)
+	var room := col.size.x - TOPBAR_RIGHT - 16.0
+	var k := minf(room / total, 1.0)
+	var x := minf((size.x - total * k) / 2.0, col.end.x - TOPBAR_RIGHT - total * k)
+	_bar_rect = Rect2(x, y, total * k, TOPBAR_H * k)
+	_band(_bar_rect)
+	draw_set_transform(Vector2(x, y), 0.0, Vector2(k, k))
+	_draw_dial(Vector2(30, TOPBAR_H / 2.0), 25.0)
+	draw_string(font, Vector2(64, 25), day, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, bone)
+	draw_string(font, Vector2(64, 46), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.78, 0.74, 0.66))
+	var ix := head
+	for it in items:
+		draw_texture_rect(it[0], Rect2(ix + 20.0, 13, 30, 30), false, it[1])
+		draw_string(font, Vector2(ix + 54.0, 36), it[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, it[3])
+		ix += 58.0 + w.call(it[2], 22)
+		if not it[4].is_empty():
+			var up: bool = it[4][0] >= it[4][1]
+			var c := Vector2(ix + 7.0, 28)
+			var d := -5.0 if up else 5.0
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -d), c + Vector2(5, -d), c + Vector2(0, d)]),
+					Color(0.58, 0.66, 0.48) if up else Color(0.85, 0.36, 0.24))
+			ix += 16.0
+	draw_set_transform(Vector2.ZERO)
+	y = _bar_rect.end.y + 4.0
+	# darunter nur, was gerade wichtig ist – oder mehr, wenn die Leiste angetippt wurde (höchstens drei Zeilen, dann kommt der Glocken-Knopf)
+	var secs := int(fortress.wood_seconds_left())
+	var fire := "%d:%02d" % [secs / 60, secs % 60]
+	var soft := Color(0.88, 0.84, 0.76)
+	var lines := []
+	if low_wood or _details > 0.0:
+		var t := ("The fire dies in " if low_wood else "Fire ") + fire
+		if _details > 0.0 and fortress.ledger.ready():
+			t += " · per day: wood +%d/−%d, food +%d/−%d" % (items[0][4] + items[1][4])
+		lines.append([t, red.lerp(Color(1, 0.7, 0.35), blink) if low_wood else soft])
+	if not fortress.has_room() and fortress.residents.size() < Config.residents_max:
+		lines.append(["No room for newcomers – build or upgrade houses", Color(0.85, 0.9, 0.7, 0.9)])   # fünfzehnter Chat: Wohnplätze
+	elif _details > 0.0 and fortress.growth.next_troop_day() > 0:
+		lines.append(["Newcomers (%s) on day %d" % [fortress.growth.next_troop_name(), fortress.growth.next_troop_day()], soft])
+	if _details > 0.0 and siege != null and fortress.phase() != "work":   # 19.12. Wind der Nacht (abends schon als Vorschau)
+		lines.append(["Wind " + siege.wind_text(), Color(0.8, 0.7, 1.0)])
+	for l in lines:
+		var lw: float = minf(w.call(l[0], 17), room)
+		var lx := _bar_rect.get_center().x - lw / 2.0
+		_band(Rect2(lx - 24.0, y, lw + 48.0, 25.0))
+		draw_string(font, Vector2(lx, y + 18), l[0], HORIZONTAL_ALIGNMENT_LEFT, lw, 17, l[1])
+		y += 25.0
 	return y
+
+
+## Dunkler Streifen, der links und rechts weich ausläuft.
+func _band(r: Rect2) -> void:
+	var f := minf(28.0, r.size.x * 0.2)
+	var xs := [r.position.x - 8.0, r.position.x + f, r.end.x - f, r.end.x + 8.0]
+	for i in 3:
+		var a := Color(0.03, 0.035, 0.045, 0.0 if i == 0 else 0.72)
+		var b := Color(0.03, 0.035, 0.045, 0.0 if i == 2 else 0.72)
+		draw_polygon(PackedVector2Array([Vector2(xs[i], r.position.y), Vector2(xs[i + 1], r.position.y),
+				Vector2(xs[i + 1], r.end.y), Vector2(xs[i], r.end.y)]), PackedColorArray([a, b, b, a]))
+
+
+## Tagesuhr: der Ring ist der ganze Tag (warm = Tag, blau = Nacht), der helle Teil ist vergangen. Innen Sonne/Mond;
+## roter Punkt bzw. roter Mond = Belagerung heute Nacht.
+func _draw_dial(c: Vector2, r: float) -> void:
+	draw_circle(c, r, Color(0.03, 0.035, 0.045, 0.9))
+	var dusk: float = Config.work_share + Config.free_share
+	var now := clampf(fortress.day_time / Config.day_length, 0.0, 1.0)
+	for s in [[0.0, dusk, Color(0.88, 0.62, 0.3)], [dusk, 1.0, Color(0.5, 0.58, 0.85)]]:
+		draw_arc(c, r - 2.5, -PI / 2.0 + TAU * s[0], -PI / 2.0 + TAU * s[1], 32, Color(s[2], 0.25), 3.5, true)
+		if now > s[0]:
+			draw_arc(c, r - 2.5, -PI / 2.0 + TAU * s[0], -PI / 2.0 + TAU * minf(now, s[1]), 32, s[2], 3.5, true)
+	var n: float = Lights.night
+	var blood: bool = siege != null and (siege.siege_tonight() or siege.active)
+	if n < 0.5:
+		draw_circle(c, 8.5, Color(0.9, 0.66, 0.32, 1.0 - n), true, -1.0, true)
+		if blood:
+			draw_circle(c + Vector2(9, 8), 3.5, Color(0.85, 0.2, 0.14), true, -1.0, true)
+	else:
+		draw_circle(c, 10.0, Color(0.85, 0.26, 0.2, n) if blood else Color(0.8, 0.84, 0.95, n), true, -1.0, true)
+		draw_circle(c + Vector2(5, -3), 8.5, Color(0.03, 0.035, 0.045, n), true, -1.0, true)
 
 
 var _icons := {}
@@ -78,103 +138,15 @@ func _icon(id: String) -> Texture2D:
 	return _icons[id]
 
 
-## Breite eines Eintrags der Rohstoff-Leiste bei Größe k
-func _res_w(font: Font, text: String, k: float) -> float:
-	return 26.0 * k + 3.0 + font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(19 * k))).x + 12.0 * k
-
-
-## 19.12. (Max: „Essen pro Tag“): Bilanz aus dem Dorfgedächtnis, „ +12/-30 per day“ – rot, wenn mehr hinausgeht.
-## [] solange das Gedächtnis noch zu wenig weiß.
+## Bilanz pro Tag aus dem Dorfgedächtnis: [hinein, hinaus]; [] solange es noch zu wenig weiß.
 func _flow(id: String) -> Array:
 	var l: RefCounted = fortress.ledger
-	if not l.ready():
-		return []
-	var i: float = l.per_day_in(id)
-	var o: float = l.per_day_out(id)
-	return [" +%d/-%d per day" % [roundi(i), roundi(o)], Color(1, 0.4, 0.3) if i < o else Color(0.75, 0.9, 0.7, 0.85)]
+	return [roundi(l.per_day_in(id)), roundi(l.per_day_out(id))] if l.ready() else []
 
 
-## Statuszeile unter der Rohstoff-Leiste (ersetzt die alte Anzeige oben links, dreizehnter Chat):
-## Tag, Phase und Restzeit mit Sonne/Mond · Feuer · Essen (rot blinkend, wenn knapp) · Stufe.
-## Darunter klein nur, wenn es etwas zu sagen gibt: Fackel angegriffen/aus, nächster Trupp, was für die nächste Stufe fehlt.
-func _draw_status(font: Font, y: float) -> float:
-	if fortress == null:
-		return y
-	var blink := 0.5 + 0.5 * sin(_t * 8.0)
-	var parts := []   # [Text, Farbe]
-	var left := int(fortress.phase_left())
-	var pcol: Color = {"work": Color(1, 0.9, 0.6), "free": Color(0.6, 0.9, 1.0), "night": Color(0.7, 0.7, 1.0)}[fortress.phase()]
-	parts.append(["Day %d/%d · %s %d:%02d" % [fortress.day, Config.nights_to_win, fortress.phase_name(), left / 60, left % 60], pcol])
-	if siege != null and fortress.phase() != "work":   # 19.12. Wind der Nacht (abends schon als Vorschau)
-		parts.append(["Wind " + siege.wind_text(), Color(0.8, 0.7, 1.0)])
-	var secs := int(fortress.wood_seconds_left())
-	var wood_col := Color(1, 0.7, 0.35) if fortress.wood >= 5 else Color(1, 0.25, 0.15).lerp(Color(1, 0.7, 0.35), blink)
-	parts.append(["Fire %d:%02d" % [secs / 60, secs % 60], wood_col] + _flow("holz"))
-	var per_day: float = fortress.residents.size() * Config.day_length / maxf(Config.food_seconds_per_person, 1.0)
-	var food_days: float = fortress.food / per_day if per_day > 0.0 else 99.0
-	var low_food: bool = fortress.food < 3 or food_days < 2.0
-	var food_col := Color(0.6, 1, 0.85) if not low_food else Color(1, 0.25, 0.15).lerp(Color(0.6, 1, 0.85), blink)
-	parts.append(["Food %s" % ("%d days" % int(food_days) if food_days >= 2.0 else ("1 day" if food_days >= 1.0 else "< 1 day")), food_col]
-			+ _flow("food"))
-	var fs := 18
-	var sep := "  ·  "
-	var sep_w := 0.0
-	var total := 0.0
-	for attempt in 3:   # 19.12. (Max, Handy): zu breit → erst „/day“, dann kleinere Schrift (bis 13)
-		if attempt == 1:
-			for p in parts:
-				if p.size() > 2:
-					p[2] = p[2].replace(" per day", "/day")
-		sep_w = font.get_string_size(sep, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		total = 26.0   # Platz für Sonne/Mond
-		for p in parts:
-			total += font.get_string_size(p[0] + p[2] if p.size() > 2 else p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		total += sep_w * (parts.size() - 1)
-		if total <= size.x - 24.0:
-			break
-		if attempt == 1:
-			fs = maxi(int(fs * (size.x - 24.0) / total), 13)
-	var x := (size.x - total) / 2.0
-	draw_rect(Rect2(x - 8.0, y - 2.0, total + 16.0, 26.0), Color(0, 0, 0, 0.45))
-	# Sonne/Mond vorne
-	var icon := Vector2(x + 9.0, y + 11.0)
-	var n: float = Lights.night
-	var blood: bool = siege != null and (siege.siege_tonight() or siege.active)   # Belagerungsnacht: roter Mond
-	if n < 0.5:
-		draw_circle(icon, 8.0, Color(1.0, 0.82, 0.45, 1.0 - n))
-		if blood:
-			draw_circle(icon + Vector2(10, 6), 4.0, Color(0.9, 0.2, 0.15, 0.9))
-	else:
-		draw_circle(icon, 8.0, Color(0.95, 0.3, 0.25, n) if blood else Color(0.8, 0.84, 1.0, n))
-		draw_circle(icon + Vector2(4, -3), 7.0, Color(0.02, 0.02, 0.03, n))
-	x += 26.0
-	for i in parts.size():
-		if i > 0:
-			draw_string(font, Vector2(x, y + 18), sep, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.4))
-			x += sep_w
-		draw_string(font, Vector2(x, y + 18), parts[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, parts[i][1])
-		x += font.get_string_size(parts[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		if parts[i].size() > 2:   # Bilanz pro Tag (19.12.)
-			draw_string(font, Vector2(x, y + 18), parts[i][2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, parts[i][3])
-			x += font.get_string_size(parts[i][2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	y += 30.0
-	# zweite Zeile nur bei Bedarf
-	var hint := ""
-	var hcol := Color(0.85, 0.9, 0.7, 0.9)
-	var td: int = fortress.growth.next_troop_day()
-	if td > 0:
-		hint = "Wave %d (%s): day %d" % [fortress.growth.troops_arrived + 1, fortress.growth.next_troop_name(), td]
-	elif not fortress.has_room() and fortress.residents.size() < Config.residents_max:
-		hint = "No room for newcomers – build or upgrade houses"   # fünfzehnter Chat: Wohnplätze
-	if hint != "":
-		var hs := 16
-		var hw := minf(font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x, size.x - 40.0)
-		var hx := (size.x - hw) / 2.0
-		draw_rect(Rect2(hx - 8.0, y - 2.0, hw + 16.0, 22.0), Color(0, 0, 0, 0.4))
-		draw_string(font, Vector2(hx, y + 15), hint, HORIZONTAL_ALIGNMENT_LEFT, hw, hs, hcol)
-		y += 26.0
-	return y
-
+var _details := 0.0        # Restzeit der aufgeklappten Einzelheiten
+var _bar_rect := Rect2()
+var _tap := Button.new()   # unsichtbar über der Leiste
 var _t := 0.0
 var _slot_flash := {}      # Feld-Nummer -> Restzeit des Aufblitzens
 var _popups: Array = []    # [text, farbe, restzeit] – Skillname, der beim Auslösen aufsteigt
@@ -187,6 +159,13 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_to_group("hud")
+	_tap.flat = true
+	_tap.focus_mode = Control.FOCUS_NONE
+	_tap.add_to_group("touch_blockers")
+	for st in ["normal", "hover", "pressed"]:
+		_tap.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	_tap.pressed.connect(func(): _details = DETAIL_TIME if _details <= 0.0 else 0.0)
+	add_child(_tap)
 	if fortress:
 		fortress.message.connect(toast)
 		get_parent().add_child.call_deferred(preload("res://scripts/ui/request_card.gd").new())   # 19.12.: Bitten des Dorfs
@@ -459,6 +438,9 @@ func _on_skill_fired(id: String, slot: int) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_details = maxf(_details - delta, 0.0)
+	_tap.position = _bar_rect.position
+	_tap.size = _bar_rect.size
 	_level_step()
 	_bell_flash = maxf(_bell_flash - delta * 1.5, 0.0)
 	for k in _slot_flash.keys():
@@ -490,29 +472,25 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var col := UiStyle.column(size)
 	var x := col.end.x - BAR_W - MARGIN
-	var top := _draw_status(font, _draw_resource_bar(font))
-	var y := top - 4.0
-	_draw_player_bars(font)   # Leben, Wahn direkt an der Spielfigur
+	var y := _draw_topbar(font)
+	_draw_player_bars(font)   # Leben, Wahn als Bogen um die Füße
 	# Stufe und Erfahrung stehen jetzt direkt über der Skill-Leiste (Wunsch Max)
-	var load_txt := "Carrying %d/%d" % [player.carry_total(), Config.carry_capacity]
-	if player.carry_total() > 0:
+	if player.carry_total() > 0:   # nur, wenn er etwas trägt (23.12.)
 		var parts := []
 		for k in [["wood", "Wood"], ["food", "Food"], ["stone", "Stone"]]:
 			if player.carry[k[0]] > 0:
 				parts.append("%d %s" % [player.carry[k[0]], k[1]])
 		for g in player.goods:
 			parts.append("%d %s" % [player.goods[g], Goods.name_of(g)])
-		load_txt += ": " + ", ".join(parts)
-	draw_string(font, Vector2(x - 40, y + 22), load_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20,
-			Color(1, 0.85, 0.6, 0.9) if player.carry_total() < Config.carry_capacity else Color(1, 0.5, 0.3))
-	if not player.skill_bar.stash.is_empty():
+		draw_string(font, Vector2(x - 40, y + 22), "Carrying %d/%d: %s" % [player.carry_total(), Config.carry_capacity, ", ".join(parts)],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 20,
+				Color(1, 0.85, 0.6, 0.9) if player.carry_total() < Config.carry_capacity else Color(1, 0.5, 0.3))
 		y += 34.0
+	if not player.skill_bar.stash.is_empty():
 		draw_string(font, Vector2(x, y + 22), "Stash: %d skill(s)" % player.skill_bar.stash.size(),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.85, 0.5, 0.9))
 	_draw_pointers(font)
-	_draw_siege(font)
-	_draw_boss(font)
-	_draw_toasts(font)
+	_draw_toasts(font, _draw_boss(font, _draw_siege(font)))   # von oben nach unten gestapelt, nie übereinander
 	_draw_skill_bar(font, player.skill_bar)
 	_draw_level(font)
 	_draw_found(font)
@@ -522,7 +500,10 @@ func _draw() -> void:
 		_draw_death(font)
 
 
-## Leben (links) und Wahn (rechts) als schmale Balken direkt neben der Spielfigur.
+## Lebensbogen am Boden um die Füße (23.12., Max' Midjourney-Wahl): innen das Leben, von links gefüllt, Schild weiß
+## dahinter. Außen fein der klare Verstand als Glutlinie; der Wahn frisst sie von rechts violett auf.
+const ARC_FROM := PI * 1.08   # links, etwas über Fußhöhe …
+const ARC_TO := PI * 0.05     # … unten herum bis rechts
 func _draw_player_bars(font: Font) -> void:
 	if not player.is_alive():
 		return
@@ -530,64 +511,60 @@ func _draw_player_bars(font: Font) -> void:
 	if cam == null:
 		return
 	var feet := cam.unproject_position(player.global_position)
-	var head := cam.unproject_position(player.global_position + Vector3(0, 2.0, 0))
-	var h := maxf(feet.y - head.y, 60.0)
-	var top := head.y + h * 0.05
-	var bh := h * 0.85
-	var gap := maxf(h * 0.42, 34.0)
-	# Leben links
-	# 25. Chat: Schutzwall-Schild weiß oben auf dem Leben – wie zusätzliches Leben;
-	# übersteigen Leben + Schild das Maximum, wird der Balken auf die Summe gestaucht.
+	var h := maxf(feet.y - cam.unproject_position(player.global_position + Vector3(0, 2.0, 0)).y, 70.0)
+	var r := Vector2(0.66, 0.31) * h
+	var w := maxf(h * 0.05, 4.5)
+	# Leben + Schild: übersteigen sie zusammen das Maximum, wird der Bogen auf die Summe gestaucht (25. Chat)
 	var sh: float = player.shield_left()
 	var total: float = maxf(player.max_hp(), player.health + sh)
 	var hf: float = player.health / total
-	var hcol := Color(0.9, 0.22, 0.2)
+	var hcol := Color(0.72, 0.17, 0.15)
 	if player.health / player.max_hp() < 0.25:
-		hcol = hcol.lerp(Color(1, 0.6, 0.5), 0.5 + 0.5 * sin(_t * 9.0))
-	var bw: float = Config.hero_bar_width   # 25. Chat: schmaler (vorher 11)
-	var hr := Rect2(feet.x - gap - bw, top, bw, bh)
+		hcol = hcol.lerp(Color(1, 0.5, 0.4), 0.5 + 0.5 * sin(_t * 9.0))
 	var sm := _smooth_frac("hero", hf)
-	_vbar(hr, sm.x, hcol, sm.y, hf)
-	if _heal[1] >= 1.0:   # Heilung zählt neben der Leiste hoch
+	_arc(feet, r, -0.012, 1.012, w + 4.0, Color(0.36, 0.36, 0.38, 0.8))
+	_arc(feet, r, -0.006, 1.006, w + 2.0, Color(0.03, 0.035, 0.045))
+	if sm.y > sm.x:   # heller Rest nach Schaden
+		_arc(feet, r, sm.x, sm.y, w, Color(0.85, 0.68, 0.56, 0.8))
+	if hf > sm.x:     # Ziel beim Heilen
+		_arc(feet, r, sm.x, hf, w, Color(hcol, 0.35))
+	_arc(feet, r, 0.0, sm.x, w, hcol)
+	if sh > 0.0:
+		_arc(feet, r, hf, minf(hf + sh / total, 1.0), w, Color(0.88, 0.9, 0.92))
+	for k in [0.25, 0.5, 0.75]:
+		_arc(feet, r, k - 0.004, k + 0.004, w, Color(0.03, 0.035, 0.045, 0.75))
+	if _heal[1] >= 1.0:   # Heilung zählt am Ende des Bogens hoch
 		var ht := "+%d" % int(_heal[1])
 		var ha := clampf(_heal[2] / 0.4, 0.0, 1.0)
-		var hp_at := Vector2(hr.position.x - 12.0 - font.get_string_size(ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x,
-				hr.end.y - hr.size.y * sm.x + 8.0)
-		draw_string_outline(font, hp_at, ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(0, 0, 0, 0.75 * ha))
-		draw_string(font, hp_at, ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.72, 0.85, 0.5, ha))
-	if sh > 0.0:
-		var sf := clampf(sh / total, 0.0, 1.0 - hf)
-		draw_rect(Rect2(hr.position.x, hr.end.y - hr.size.y * (hf + sf), hr.size.x, hr.size.y * sf), Color(1, 1, 1, 0.95))
-	var hs := str(ceili(player.health)) + ("+%d" % ceili(sh) if sh >= 0.5 else "")
-	var hw := font.get_string_size(hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-	draw_string_outline(font, Vector2(feet.x - gap - bw / 2.0 - hw / 2.0, top - 6), hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.8))
-	draw_string(font, Vector2(feet.x - gap - bw / 2.0 - hw / 2.0, top - 6), hs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.6, 0.55))
-	# Wahn rechts (schmaler, violett, mit Stufen-Strichen); die Laterne zeigt ihr Öl selbst (lantern.gd)
+		var at := feet + Vector2(r.x + w * 3.0, 6.0)
+		draw_string_outline(font, at, ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(0, 0, 0, 0.75 * ha))
+		draw_string(font, at, ht, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.72, 0.85, 0.5, ha))
+	# Verstand / Wahn
 	var mad: Node = player.madness
-	var mcol := Color(0.6, 0.3, 0.95)
+	var mcol := Color(0.55, 0.36, 0.78)
 	if mad.value >= 75.0:
-		mcol = mcol.lerp(Color(1, 0.3, 0.8), 0.5 + 0.5 * sin(_t * 6.0))
-	var mr := Rect2(feet.x + gap, top, maxf(roundf(bw * 0.65), 2.0), bh)
-	_vbar(mr, mad.value / 100.0, mcol)
-	for k in [0.25, 0.5, 0.75]:
-		draw_line(Vector2(mr.position.x, mr.end.y - mr.size.y * k), Vector2(mr.end.x, mr.end.y - mr.size.y * k), Color(1, 1, 1, 0.35), 1.0)
-	if mad.stage() > 0:
-		var st: String = mad.stage_name()
-		draw_string_outline(font, Vector2(feet.x + gap - 4, top + bh + 18), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, 0.8))
-		draw_string(font, Vector2(feet.x + gap - 4, top + bh + 18), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.8, 0.55, 1.0))
+		mcol = mcol.lerp(Color(0.86, 0.6, 1.0), 0.5 + 0.5 * sin(_t * 6.0))
+	var clear: float = 1.0 - clampf(mad.value / 100.0, 0.0, 1.0)
+	var ro := r + Vector2(1.0, 1.0) * (w * 1.55 + 2.0)
+	var ow := maxf(w * 0.36, 2.0)
+	_arc(feet, ro, 0.0, 1.0, ow + 2.0, Color(0.03, 0.035, 0.045, 0.7))
+	_arc(feet, ro, 0.0, clear, ow, Color(0.86, 0.6, 0.31), Color(0.47, 0.43, 0.37))
+	_arc(feet, ro, clear, 1.0, ow + 0.6, mcol)
 
 
-## Senkrechter Balken, füllt sich von unten.
-## lag: heller Rest nach Schaden (bis dorthin), goal: Ziel beim Auffüllen (dünn vorgezeichnet). −1 = keins.
-func _vbar(r: Rect2, frac: float, col: Color, lag := -1.0, goal := -1.0) -> void:
-	frac = clampf(frac, 0.0, 1.0)
-	draw_rect(r.grow(2), Color(0, 0, 0, 0.55))
-	if lag > frac:
-		draw_rect(Rect2(r.position.x, r.end.y - r.size.y * lag, r.size.x, r.size.y * (lag - frac)), Color(1.0, 0.85, 0.7, 0.75))
-	if goal > frac:
-		draw_rect(Rect2(r.position.x, r.end.y - r.size.y * goal, r.size.x, r.size.y * (goal - frac)), Color(col, 0.35))
-	draw_rect(Rect2(r.position.x, r.end.y - r.size.y * frac, r.size.x, r.size.y * frac), col)
-	draw_rect(r.grow(2), Color(1, 1, 1, 0.3), false, 1.5)
+## Stück des Fußbogens von f0 bis f1 (0 = links, 1 = rechts); col2: Farbe am Ende des ganzen Bogens (Verlauf).
+func _arc(c: Vector2, r: Vector2, f0: float, f1: float, w: float, col: Color, col2 := col) -> void:
+	if f1 - f0 < 0.001:
+		return
+	var n := maxi(int(48.0 * (f1 - f0)), 2)
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	for i in n + 1:
+		var f := lerpf(f0, f1, float(i) / n)
+		var a := lerpf(ARC_FROM, ARC_TO, f)
+		pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y))
+		cols.append(col.lerp(col2, f))
+	draw_polyline_colors(pts, cols, w, true)
 
 
 ## Roter Rand, wenn der Hüter getroffen wird. 60. Chat: weich auslaufend, und unter 30 % Leben pocht er wie ein
@@ -759,8 +736,8 @@ func _draw_bar(font: Font, x: float, y: float, label: String, frac: float, col: 
 
 
 ## Festung oben links: Holz im Feuer (mit Restzeit), Nahrung, Bewohner.
-func _draw_toasts(font: Font) -> void:
-	var y := size.y * 0.17 + UiStyle.safe_top(get_viewport())   # 60. Chat: höher und kleiner, der Held bleibt frei
+func _draw_toasts(font: Font, top: float) -> void:
+	var y := maxf(size.y * 0.17 + UiStyle.safe_top(get_viewport()), top + 34.0)   # 60. Chat: höher und kleiner, der Held bleibt frei
 	for t in _toasts:
 		var a := clampf(t[1], 0.0, 1.0)
 		var txt: String = t[0]
@@ -775,19 +752,20 @@ func _draw_toasts(font: Font) -> void:
 		y += 36.0
 
 
-## Während der Belagerung: Torleben und verbleibende Angreifer (oben Mitte).
-func _draw_siege(font: Font) -> void:
+## Während der Belagerung: Torleben und verbleibende Angreifer (oben Mitte, unter dem Glocken-Knopf). Gibt die Unterkante zurück.
+func _draw_siege(font: Font) -> float:
 	if _bell_flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.85, 0.6, 0.35 * _bell_flash))
+	var y := 296.0 + UiStyle.safe_top(get_viewport())
 	if siege == null or not siege.active:
-		return
+		return y - 36.0
 	var gate: Node3D = siege.gate
 	var w := 360.0
 	var x := (size.x - w) / 2.0
-	var y := 380.0   # unter den Menü-Knöpfen (vorher 300 – überlappte sie)
-	var title := "FINAL SIEGE" if siege.is_final else "BELAGERUNG"
+	var title := "FINAL SIEGE" if siege.is_final else "SIEGE"
 	if siege.raiding:
 		title = "THE CAMP IS BREACHED"
+	title += " · %d attackers" % siege.attackers_left()
 	var ts := font.get_string_size(title, HORIZONTAL_ALIGNMENT_CENTER, -1, 28)
 	draw_string(font, Vector2((size.x - ts.x) / 2.0, y), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 28,
 			Color(1, 0.35, 0.25).lerp(Color(1, 0.8, 0.5), 0.5 + 0.5 * sin(_t * 5.0)))
@@ -797,24 +775,24 @@ func _draw_siege(font: Font) -> void:
 	else:
 		_draw_bar_at(font, x, y + 10, w, "%s  %d / %d" % [gate.level_name(), ceili(gate.hp), int(gate.max_hp())],
 				gate.hp / maxf(gate.max_hp(), 1.0), Color(0.75, 0.5, 0.3))
-	draw_string(font, Vector2(x, y + 82), "Attackers: %d" % siege.attackers_left(),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.8))
+	return y + 62.0
 
 
-## Lebensbalken des Bosses, sobald er kämpft.
-func _draw_boss(font: Font) -> void:
+## Lebensbalken des Bosses, sobald er kämpft, unter top. Gibt die Unterkante zurück.
+func _draw_boss(font: Font, top: float) -> float:
 	var boss: Node = null
 	for b in get_tree().get_nodes_in_group("boss"):
 		if b.is_engaged() and (boss == null or b.tier > boss.tier):   # Nacht-Boss vor dem Hauptmann
 			boss = b
 	if boss == null:
-		return
+		return top
 	var col := UiStyle.column(size)
 	var w := col.size.x - 80.0
-	var y := 480.0 if siege != null and siege.active else 380.0   # unter der Belagerungs-Anzeige
+	var y := top + 12.0
 	var sm := _smooth_frac(boss.get_instance_id(), boss.hp / boss.max_hp)   # füllt sich beim Auftauchen auf
 	_draw_bar_at(font, col.position.x + 40.0, y, w, boss.boss_name,
 			sm.x, Color(0.55, 0.2, 0.85) if boss.tier == 5 else Color(0.7, 0.15, 0.2), sm.y)
+	return y + 52.0
 
 
 func _draw_bar_at(font: Font, x: float, y: float, w: float, label: String, frac: float, col: Color, lag := -1.0) -> void:
