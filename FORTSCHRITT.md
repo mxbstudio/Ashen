@@ -5,6 +5,12 @@
 Reife (`cell_state`/`cell_t`): leer, Keim, halbhoch, Ähren, reif, Stoppeln bis zur neuen Saat. Beim Wachsen ändert sich nur
 der Shader-Wert `cells` (`getreide.gdshader`, Boden `acker.gdshader`). Battery Saver: weniger Büschel.
 
+**Geist des Ahnen (23.12., Max: „Fahler Geist“; Ahnenmasken Build 3 von 3):** In der Schicksalsnacht der getragenen Maske
+(gefallen: Nacht seines Todes, Sieg: jede Boss-Nacht) tritt er beim Helden aus der Asche und kämpft bis zum Morgen mit seinem
+Lieblings-Skill (Grundform, Karte I). `ancestor.gd` = Verhalten, `look/ahne.gd` = Aussehen. Schaden `Config.ancestor_damage`
+0,5 des Helden (wächst mit dessen höchster Angriffsstufe), alle `ancestor_interval` 1,9 s; Rache-Bonus gilt auch für ihn.
+Unverwundbar, Gegner beachten ihn nicht. Test: 4 Kriecher in 13 s teils bis ganz erledigt, je nach Skill.
+
 **Aschkrähe im Stil der neuen Gegner (23.12., Max: „Krähen an Gegner angleichen“; freigegeben):** Körper aus Formeln
 (`crow`, `crow_wing`, `crow_sack` in `gegner_formen.py`): aufgerissener Rücken mit Glut, nackter Schädel, verkohlte Federspitzen,
 Beutel als Beute. Flügel aus Arm und Hand, `crow._flap` schlägt, segelt und rüttelt beim Stehlen. Kein Randlicht (`EnemyBase.rim`),
@@ -167,7 +173,7 @@ Schicksalsnacht (gefallen: Nacht danach; Sieg: Boss-Nächte, `siege._night_step`
 (assets/ui/masken/, aus Max' Raster docs/konzept/ki/masken_raster.png; alte Masken fest nach id), darüber Risse (Sieg
 Gold, Niederlage dunkel + ausgebrochenes Stück), Kerben je Nacht, Segen-/Last-Zeichen, Old Wound je Gegnerart,
 Glutadern, Fluch- und Lage-Spuren. Zu sehen in der Gruft (Bild neben dem Knopf), vor dem Tor (Sprite3D) und im Gesicht
-des Erzfeinds (hängt an seinen Augen). Offen: Build 3 Geist des Ahnen.
+des Erzfeinds (hängt an seinen Augen). Build 3 siehe oben.
 
 **Feinschliff (20.12., Max):** Asche fällt beim Dash nicht mehr kurz schneller (Flocken-Kasten richtet sich nach
 `camera_width`, nicht nach dem Dash-Zoom-Kick). Dash-Klang startet 0,06 s in die Datei (`Sfx.play(…, from)`), knallt sofort.
