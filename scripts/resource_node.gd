@@ -16,27 +16,8 @@ var _player: Node3D
 func _ready() -> void:
 	add_to_group("resources")
 	amount = _full_amount()
-	_visual = Node3D.new()
+	_visual = Mushrooms.make(not get_parent() is Building)   # in den Beeten der Sammlerhütte andere als draußen
 	add_child(_visual)
-	# leuchtende Pilze
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.45, 0.85, 0.75)
-	var stem := StandardMaterial3D.new()
-	stem.albedo_color = Color(0.7, 0.7, 0.6)
-	for i in 5:
-		var a := TAU * i / 5.0
-		var p := Vector3(cos(a), 0, sin(a)) * 0.45
-		var cap := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.2 + 0.05 * (i % 2)
-		sm.height = 0.2
-		sm.radial_segments = 8
-		sm.rings = 3
-		cap.mesh = sm
-		cap.material_override = mat
-		cap.position = p + Vector3(0, 0.3, 0)
-		_visual.add_child(cap)
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.fixed_size = true
@@ -69,9 +50,9 @@ func take_one() -> bool:
 
 
 func _update() -> void:
-	var caps := _visual.get_child_count()   # so voll die Stelle ist, so viele Pilze stehen da
-	for i in caps:
-		_visual.get_child(i).visible = i < ceili(float(amount) * caps / _full_amount())
+	for i in Mushrooms.PARTS:   # so voll die Stelle ist, so viele Pilze stehen da
+		_visual.get_child(i).visible = i < ceili(float(amount) * Mushrooms.PARTS / _full_amount())
+	_visual.get_child(Mushrooms.PARTS).visible = amount > 0   # der Schein
 	_label.visible = amount > 0
 	_label.text = "Food %d" % amount
 

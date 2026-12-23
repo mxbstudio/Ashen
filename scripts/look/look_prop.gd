@@ -335,25 +335,9 @@ static func _mark(k: String, s: float) -> Node3D:
 		return p
 	var root := Node3D.new()
 	if k == "pilze":   # ein Büschel leuchtender Pilze
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA   # durchsichtig gezeichnet, damit es über der Dunkelheit liegt
-		mat.render_priority = OVER_DARK
-		mat.no_depth_test = true
-		mat.albedo_color = MUSHROOM
-		for i in 5:
-			var cap := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = (0.07 + 0.025 * (i % 3)) * s
-			sm.height = sm.radius
-			sm.radial_segments = 8
-			sm.rings = 3
-			sm.material = mat
-			cap.mesh = sm
-			var a := TAU * i / 5.0 + 0.7 * i
-			cap.position = Vector3(cos(a), 0.0, sin(a)) * 0.16 * s * (i % 2 + 0.4)
-			cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(cap)
+		var tuft := Mushrooms.tuft()
+		tuft.scale = Vector3.ONE * 0.36 * s
+		root.add_child(tuft)
 	var c: Color = MUSHROOM if k == "pilze" else GLOWS[k][0]
 	var halo := MeshInstance3D.new()   # weicher Schein (auch am Tag)
 	var hq := QuadMesh.new()
@@ -367,7 +351,7 @@ static func _mark(k: String, s: float) -> Node3D:
 	hm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	hm.render_priority = OVER_DARK
 	hm.no_depth_test = true   # das gemalte Bild weicht vom Modell ab (z. B. Ofen ohne eigene Form), sonst verdeckt
-	hm.albedo_color = Color(c, 0.6)
+	hm.albedo_color = Color(c, 0.2 if k == "pilze" else 0.6)
 	hq.material = hm
 	halo.mesh = hq
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

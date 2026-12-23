@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Düstere Pilze (23.12., Max' Wahl aus drei Entwürfen, Projektordner look/pilze/):** Die flachen türkisen Scheiben sind weg. In den Beeten
+der Sammlerhütte und in ihren Körben wachsen „Wundkappen“ (dunkle, aufgerissene Hüte, aus den Rissen glimmt es türkis), an wilden Stellen
+„Schädelbrut“ (graue Pilze um einen Schädel mit glimmenden Höhlen). Alles aus Code (`look/mushrooms.gd`, `shaders/pilz*.gdshader`), je drei
+Formen, einmal gebaut und geteilt (4–7 Tsd. Dreiecke je Stelle). Fünf Teile verschwinden beim Pflücken nacheinander; der Schädel bleibt
+auch an leeren Stellen liegen. Offen: Bildrate am Handy.
+
 **Abholzen wie in echt (23.12., Max: „der Baum wackelt nicht dann, wenn die Axt einschlägt“, „gesamter Ablauf, wie er in echt wäre“,
 „man steigt immer dort ein, wie der Baum gerade ist“):** Neue beidhändige Axthiebe aus Code (`look/axthieb.gd`); gearbeitet, gezittert
 und geklungen wird genau im Treffer-Bild (`forest.hit`), für Held und Bewohner (auch Feuerholz und Dolch). Ablauf je Baum (40 Holz wie
