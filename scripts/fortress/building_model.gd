@@ -310,6 +310,11 @@ func _build_farm(wall: Material, roof: Material) -> void:
 	for m in _plot_marks:
 		m.queue_free()
 	_plot_marks.clear()
+	if me.farming.crops:
+		me.farming.crops.queue_free()
+	me.farming.crops = FieldCrops.new(me.plots)
+	me.add_child(me.farming.crops)
+	me.farming.crops.update(me.farming.cell_state, me.farming.cell_t)
 	var stake := StandardMaterial3D.new()
 	stake.albedo_color = Color(0.45, 0.33, 0.2)
 	for s in me.plots:   # Pflöcke an den äußeren Ecken der Felder (20.12., Max: flache Acker-Keile und grüne Klötze raus)

@@ -6,6 +6,7 @@ extends RefCounted
 var fertilize := false             # 16.12.: Farm düngt jede Ernte mit 1 Asche aus dem Lager (+Config.ash_fertilize Getreide)
 var cell_state: Array = []
 var cell_t: Array = []
+var crops: FieldCrops              # sichtbares Getreide (building_model baut es je Stufe neu)
 var fed := true                    # stehen Tiere im Stall? (28. Chat: kein Heu mehr)
 var _acc := {}                     # angefangene Milch/Eier/Mist
 
@@ -130,6 +131,8 @@ func grow(dt: float) -> void:
 				ripened = true
 	if ripened:
 		me.update_label()
+	if crops:
+		crops.update(cell_state, cell_t)
 
 
 # --- Ställe (Etappe 7 der Mauer) ----------------------------------------
