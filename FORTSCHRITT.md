@@ -6,6 +6,7 @@ steigt/fällt; Antippen zeigt 8 s Feuerzeit, Bilanz, Zuzug, Wind. Andere Waren n
 Leben = roter Bogen am Boden um die Füße (`_draw_player_bars`), Schild weiß; dünner Außenbogen = Verstand (Glut), der Wahn frisst
 ihn von rechts violett. Zahl und Stufenname am Helden sowie `hero_bar_width` gestrichen. Offen (Entwurf, ohne Max' OK): runde Menü-Symbole,
 Sounds/Values/Save hinter einem Knopf, Touch-Knöpfe nur bei Touch.
+Belagerung, Boss-Balken und Meldungen stapeln sich jetzt von oben nach unten (vorher übereinander), Angreiferzahl steht im Titel.
 
 **Dash-Nachbild repariert (23.12., Max: Fehlermeldung „source mesh must be a valid ArrayMesh“):** Seit den Kampfbewegungen (#528)
 griff der Dash statt des Heldenkörpers die Stabspur, das Nachbild blieb leer. Jetzt fest `Figur.body`. Das Nachbild friert nur noch

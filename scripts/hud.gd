@@ -490,9 +490,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(x, y + 22), "Stash: %d skill(s)" % player.skill_bar.stash.size(),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.85, 0.5, 0.9))
 	_draw_pointers(font)
-	_draw_siege(font)
-	_draw_boss(font)
-	_draw_toasts(font)
+	_draw_toasts(font, _draw_boss(font, _draw_siege(font)))   # von oben nach unten gestapelt, nie übereinander
 	_draw_skill_bar(font, player.skill_bar)
 	_draw_level(font)
 	_draw_found(font)
@@ -738,8 +736,8 @@ func _draw_bar(font: Font, x: float, y: float, label: String, frac: float, col: 
 
 
 ## Festung oben links: Holz im Feuer (mit Restzeit), Nahrung, Bewohner.
-func _draw_toasts(font: Font) -> void:
-	var y := size.y * 0.17 + UiStyle.safe_top(get_viewport())   # 60. Chat: höher und kleiner, der Held bleibt frei
+func _draw_toasts(font: Font, top: float) -> void:
+	var y := maxf(size.y * 0.17 + UiStyle.safe_top(get_viewport()), top + 34.0)   # 60. Chat: höher und kleiner, der Held bleibt frei
 	for t in _toasts:
 		var a := clampf(t[1], 0.0, 1.0)
 		var txt: String = t[0]
@@ -754,19 +752,20 @@ func _draw_toasts(font: Font) -> void:
 		y += 36.0
 
 
-## Während der Belagerung: Torleben und verbleibende Angreifer (oben Mitte).
-func _draw_siege(font: Font) -> void:
+## Während der Belagerung: Torleben und verbleibende Angreifer (oben Mitte, unter dem Glocken-Knopf). Gibt die Unterkante zurück.
+func _draw_siege(font: Font) -> float:
 	if _bell_flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.85, 0.6, 0.35 * _bell_flash))
+	var y := 296.0 + UiStyle.safe_top(get_viewport())
 	if siege == null or not siege.active:
-		return
+		return y - 36.0
 	var gate: Node3D = siege.gate
 	var w := 360.0
 	var x := (size.x - w) / 2.0
-	var y := 380.0   # unter den Menü-Knöpfen (vorher 300 – überlappte sie)
 	var title := "FINAL SIEGE" if siege.is_final else "SIEGE"
 	if siege.raiding:
 		title = "THE CAMP IS BREACHED"
+	title += " · %d attackers" % siege.attackers_left()
 	var ts := font.get_string_size(title, HORIZONTAL_ALIGNMENT_CENTER, -1, 28)
 	draw_string(font, Vector2((size.x - ts.x) / 2.0, y), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 28,
 			Color(1, 0.35, 0.25).lerp(Color(1, 0.8, 0.5), 0.5 + 0.5 * sin(_t * 5.0)))
@@ -776,24 +775,24 @@ func _draw_siege(font: Font) -> void:
 	else:
 		_draw_bar_at(font, x, y + 10, w, "%s  %d / %d" % [gate.level_name(), ceili(gate.hp), int(gate.max_hp())],
 				gate.hp / maxf(gate.max_hp(), 1.0), Color(0.75, 0.5, 0.3))
-	draw_string(font, Vector2(x, y + 82), "Attackers: %d" % siege.attackers_left(),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.8))
+	return y + 62.0
 
 
-## Lebensbalken des Bosses, sobald er kämpft.
-func _draw_boss(font: Font) -> void:
+## Lebensbalken des Bosses, sobald er kämpft, unter top. Gibt die Unterkante zurück.
+func _draw_boss(font: Font, top: float) -> float:
 	var boss: Node = null
 	for b in get_tree().get_nodes_in_group("boss"):
 		if b.is_engaged() and (boss == null or b.tier > boss.tier):   # Nacht-Boss vor dem Hauptmann
 			boss = b
 	if boss == null:
-		return
+		return top
 	var col := UiStyle.column(size)
 	var w := col.size.x - 80.0
-	var y := 480.0 if siege != null and siege.active else 380.0   # unter der Belagerungs-Anzeige
+	var y := top + 12.0
 	var sm := _smooth_frac(boss.get_instance_id(), boss.hp / boss.max_hp)   # füllt sich beim Auftauchen auf
 	_draw_bar_at(font, col.position.x + 40.0, y, w, boss.boss_name,
 			sm.x, Color(0.55, 0.2, 0.85) if boss.tier == 5 else Color(0.7, 0.15, 0.2), sm.y)
+	return y + 52.0
 
 
 func _draw_bar_at(font: Font, x: float, y: float, w: float, label: String, frac: float, col: Color, lag := -1.0) -> void:
