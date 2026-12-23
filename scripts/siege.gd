@@ -160,6 +160,7 @@ func _night_step() -> void:
 		_fate_day = fortress.day
 		if Run.fate_night(fortress.day, boss_tier(fortress.day) > 0):   # 20.12.: der Ahne flüstert
 			get_tree().call_group("hud", "toast", "\u201c%s\u201d" % Run.whisper(Run.mask), 8.0)
+			Ancestor.appear(get_parent(), fortress)
 	if ph == "night" and _nemesis_day != fortress.day and not Run.nemesis.is_empty() \
 			and fortress.day >= Config.nemesis_night:
 		_nemesis_day = fortress.day

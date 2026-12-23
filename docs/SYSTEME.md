@@ -15,7 +15,7 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 - **Nacht ⇄ Dorf:** Belagerung aufs Tor (`siege.gd`, `fortress/gate.gd`: 5 Stufen, `Defense.GATE_COSTS/GATE_GAIN`, Stufe 3 Feuerpfeile,
   Stufe 5 Torhaus mit zweitem Steg), Wachen/Steg (`gate_nest.gd`, `fortress.defense.nest_posts`), Einbruch
   plündert, Tote → Trauer → Wiedergänger (`enemies/wiedergaenger.gd`, Friedhof verhindert es).
-- **Lauf-Rahmen:** `run.gd` (Herkunft, Lage, Glut-Grad/Flüche, Asche-Erbe, Ahnenmaske, Erzfeind) ändert Config-Werte
+- **Lauf-Rahmen:** `run.gd` (Herkunft, Lage, Glut-Grad/Flüche, Asche-Erbe, Ahnenmaske mit Geist `ancestor.gd`, Erzfeind) ändert Config-Werte
   aller Bereiche; Startfenster `ui/main_menu.gd`.
 
 ## Dateien je System

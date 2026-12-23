@@ -1,5 +1,5 @@
-// Geist des Ahnen (scripts/look/ahne.gd): die Heldenfigur aus loser Asche. Von unten her löst sie sich in Fetzen auf,
-// am Rand glimmt das Licht seiner Maske. `depth` = Vorlauf, der nur die Tiefe schreibt (sonst schimmern die Arme durch den Leib).
+// Geist des Ahnen (scripts/look/ahne.gd): die Heldenfigur aus loser, kalter Asche. Von unten her löst sie sich in Fetzen auf.
+// `depth` = Vorlauf, der nur die Tiefe schreibt (sonst schimmern die Arme durch den Leib).
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_always, shadows_disabled;
 
@@ -9,12 +9,11 @@ uniform sampler2D orm : filter_linear_mipmap;
 uniform sampler2D noise_tex : repeat_enable;
 uniform bool depth = false;
 uniform bool plain = false;       // Stab: Punktfarben statt Texturen
-uniform vec3 low = vec3(0.012, 0.012, 0.015);
-uniform vec3 high = vec3(0.34, 0.34, 0.36);
-uniform vec3 glow = vec3(1.0, 0.4, 0.12);
-uniform float rim_power = 0.5;
-uniform float cracks = 0.0;
-uniform float body = 0.9;
+uniform vec3 low = vec3(0.07, 0.09, 0.13);
+uniform vec3 high = vec3(0.95, 1.06, 1.2);
+uniform vec3 glow = vec3(0.55, 0.7, 1.0);
+uniform float rim_power = 0.8;
+uniform float body = 0.6;
 uniform float form = 1.0;         // 0 = verweht, 1 = da
 uniform float ground = 0.0;
 varying vec3 at;
@@ -51,9 +50,6 @@ void fragment() {
 		col += glow * rim * rim_power;
 		float edge = 1.0 - smoothstep(0.0, 0.05, keep);
 		col += glow * edge * edge * 0.55;
-		float line = texture(noise_tex, plain ? at.xy : UV * 2.3).r;
-		float where = smoothstep(0.42, 0.62, texture(noise_tex, UV * 0.9 + 0.3).r);
-		col += glow * cracks * where * (1.0 - smoothstep(0.0, 0.02, abs(line - 0.5))) * (0.65 + 0.35 * sin(TIME * 1.6 + h * 5.0));
 		ALBEDO = col;
 		ALPHA = body * smoothstep(0.0, 0.22, keep);
 	}

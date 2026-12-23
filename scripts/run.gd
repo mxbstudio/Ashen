@@ -353,12 +353,13 @@ static func mask_text(m: Dictionary) -> String:
 	var ut: String = u.get("text", "")
 	var t := "%s – %s\n%s – %s" % [b.get("name", ""), _scale_text(bt % sk if "%s" in bt else bt, m.get("p", 1.0)),
 			u.get("name", ""), _scale_text(ut % foe if "%s" in ut else ut, m.get("bp", 1.0))]
-	var legacy := []
+	var legacy := ["Watch of the Fathers – his shade fights beside you when a boss comes" if m.get("won", false)
+			else "Last Night – his shade fights beside you in night %d" % (int(m.get("night", 0)) + 1)]
 	if FOES.has(m.get("killer", "")):
 		legacy.append("Vengeance – %d %% more damage to %s" % [roundi(Config.mask_vengeance * 100), FOES[m["killer"]]])
 	if m.get("won", false) and not m.get("curses", []).is_empty():
 		legacy.append("Cursebreaker – %s only half as cruel" % ", ".join(m["curses"].map(func(id): return CURSES[id]["name"])))
-	return t + ("\n" + "  ·  ".join(legacy) if legacy else "")
+	return t + "\n" + "  ·  ".join(legacy)
 
 
 ## Zahlen im Text mit der Stärke der Maske mitwachsen lassen (alle Wirkungen sind linear)

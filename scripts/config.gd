@@ -217,6 +217,9 @@ var nemesis_power := 1.5           # Schaden ×
 var mask_per_night := 0.055        # 3 Nächte ≈ 0,57, 20 Nächte = 1,5
 var mask_per_glut := 0.1
 var mask_vengeance := 0.3          # so viel mehr Schaden gegen die Gegnerart, die den Ahnen tötete
+# Geist des Ahnen (23.12., Max): kämpft in seiner Schicksalsnacht mit (ancestor.gd)
+var ancestor_damage := 0.5         # Anteil am Schaden des Helden mit demselben Skill
+var ancestor_interval := 1.9       # s zwischen zwei Schlägen
 # Wind der Nacht (19.12., Max): jede Nacht weht ein Element stark, ein anderes schwach (siege.wind)
 var wind_strong := 1.3
 var wind_weak := 0.8

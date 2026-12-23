@@ -1,7 +1,9 @@
-## Aussehen des Ahnen-Geists: die Heldenfigur aus loser Asche mit seiner Maske im Gesicht (Run.mask, MaskArt).
+## Aussehen des Ahnen-Geists (23.12., Max wählte „fahler Geist“): die Heldenfigur aus loser, kalter Asche mit seiner
+## Maske im Gesicht (MaskArt). Verhalten: ancestor.gd.
 class_name AncestorFigure
 extends Node3D
 
+const GLOW := Color(0.55, 0.7, 1.0)
 const MASK_SIZE := 0.46           # m Höhe des Maskenbilds samt Rand
 
 var fig: Figur
@@ -9,7 +11,7 @@ var mats: Array[ShaderMaterial] = []
 var flakes: CPUParticles3D
 
 
-static func make(parent: Node3D, m: Dictionary, glow: Color) -> AncestorFigure:
+static func make(parent: Node3D, m: Dictionary) -> AncestorFigure:
 	var a := AncestorFigure.new()
 	parent.add_child(a)
 	a.fig = Figur.make(a)
@@ -18,16 +20,17 @@ static func make(parent: Node3D, m: Dictionary, glow: Color) -> AncestorFigure:
 		if mi is Kampfkunst.StaffTrail:
 			continue
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.material_override = a._ash(mi != a.fig.body, glow)
+		mi.material_override = a._ash(mi != a.fig.body)
 	var pic := MaskArt.texture(m).get_image()
 	pic.generate_mipmaps()   # im Spiel nur wenige Pixel groß
 	a._wear(ImageTexture.create_from_image(pic))
-	a.fig.art.trail.material_override.set_shader_parameter("hot_color", glow)
-	a._shed(glow)
+	a.fig.body.lod_bias = Config.eco(3.0, 1.0)
+	a.fig.art.trail.material_override.set_shader_parameter("hot_color", GLOW)
+	a._shed()
 	return a
 
 
-func _ash(plain: bool, glow: Color) -> ShaderMaterial:
+func _ash(plain: bool) -> ShaderMaterial:
 	var pre := AshFx.material(preload("res://shaders/ahne.gdshader"), -1)
 	var m := AshFx.material(preload("res://shaders/ahne.gdshader"))
 	for s: ShaderMaterial in [pre, m]:
@@ -35,7 +38,6 @@ func _ash(plain: bool, glow: Color) -> ShaderMaterial:
 		s.set_shader_parameter("farbe", preload("res://assets/look/figur/waechter_farbe.png"))
 		s.set_shader_parameter("relief", preload("res://assets/look/figur/waechter_normal.png"))
 		s.set_shader_parameter("orm", preload("res://assets/look/figur/waechter_orm.png"))
-		s.set_shader_parameter("glow", glow)
 		mats.append(s)
 	pre.set_shader_parameter("depth", true)
 	pre.next_pass = m
@@ -72,7 +74,7 @@ func _wear(tex: Texture2D) -> void:
 
 
 ## Aschefetzen lösen sich vom Leib und steigen auf
-func _shed(glow: Color) -> void:
+func _shed() -> void:
 	flakes = CPUParticles3D.new()
 	flakes.emitting = false
 	flakes.amount = Config.eco(46, 20)
@@ -93,7 +95,7 @@ func _shed(glow: Color) -> void:
 	q.material = ImpactFx.dot_material()
 	flakes.mesh = q
 	var g := Gradient.new()
-	g.set_color(0, Color(glow, 0.75))
+	g.set_color(0, Color(GLOW, 0.75))
 	g.add_point(0.25, Color(0.3, 0.29, 0.3, 0.6))
 	g.set_color(g.get_point_count() - 1, Color(0.15, 0.15, 0.16, 0.0))
 	flakes.color_ramp = g
@@ -101,6 +103,9 @@ func _shed(glow: Color) -> void:
 	flakes.emitting = true
 
 
-func set_all(key: String, v: Variant) -> void:
+## 0 = verweht, 1 = da; ground = Bodenhöhe unter ihm (die Beine lösen sich darüber auf)
+func set_form(k: float, ground: float) -> void:
 	for m in mats:
-		m.set_shader_parameter(key, v)
+		m.set_shader_parameter("form", k)
+		m.set_shader_parameter("ground", ground)
+	flakes.emitting = k > 0.3
