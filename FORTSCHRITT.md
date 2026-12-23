@@ -1,15 +1,15 @@
 # Aschen – Fortschritt
 
+**Sichtbares Getreide (23.12., Max: „Man sieht nicht, wie das Getreide wächst“; reif = fahles Stroh, seine Wahl).**
+`fortress/field_crops.gd` (`FieldCrops`, ein MultiMesh + ein Boden-Netz je Farm): Furchen und Halme je Beet nach der echten
+Reife (`cell_state`/`cell_t`): leer, Keim, halbhoch, Ähren, reif, Stoppeln bis zur neuen Saat. Beim Wachsen ändert sich nur
+der Shader-Wert `cells` (`getreide.gdshader`, Boden `acker.gdshader`). Battery Saver: weniger Büschel.
+
 **Geist des Ahnen (23.12., Max: „Fahler Geist“; Ahnenmasken Build 3 von 3):** In der Schicksalsnacht der getragenen Maske
 (gefallen: Nacht seines Todes, Sieg: jede Boss-Nacht) tritt er beim Helden aus der Asche und kämpft bis zum Morgen mit seinem
 Lieblings-Skill (Grundform, Karte I). `ancestor.gd` = Verhalten, `look/ahne.gd` = Aussehen. Schaden `Config.ancestor_damage`
 0,5 des Helden (wächst mit dessen höchster Angriffsstufe), alle `ancestor_interval` 1,9 s; Rache-Bonus gilt auch für ihn.
 Unverwundbar, Gegner beachten ihn nicht. Test: 4 Kriecher in 13 s teils bis ganz erledigt, je nach Skill.
-
-**Sichtbares Getreide (23.12., Max: „Man sieht nicht, wie das Getreide wächst“; reif = fahles Stroh, seine Wahl).**
-`fortress/field_crops.gd` (`FieldCrops`, ein MultiMesh + ein Boden-Netz je Farm): Furchen und Halme je Beet nach der echten
-Reife (`cell_state`/`cell_t`): leer, Keim, halbhoch, Ähren, reif, Stoppeln bis zur neuen Saat. Beim Wachsen ändert sich nur
-der Shader-Wert `cells` (`getreide.gdshader`, Boden `acker.gdshader`). Battery Saver: weniger Büschel.
 
 **Aschkrähe im Stil der neuen Gegner (23.12., Max: „Krähen an Gegner angleichen“; freigegeben):** Körper aus Formeln
 (`crow`, `crow_wing`, `crow_sack` in `gegner_formen.py`): aufgerissener Rücken mit Glut, nackter Schädel, verkohlte Federspitzen,
