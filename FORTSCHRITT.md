@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Neue Karte „Bastion“, Vorlage für Midjourney (24.12., noch nicht im Spiel, Projektordner look/karte_bastion/):** Zweite spielbare Karte:
+Basaltplateau mit leerem Hof als Baufläche (~975 m²), Kathedrale auf einer Terrasse, drei Angriffswege (Brücke, Waldstraße, Felssteig) durch drei Tore.
+In Blender per Skript gebaut (`werkzeug/karte.py`, `aufbau.py`), gerendert mit der Spielkamera (ortho, 45°/35,264°, 120 m Bildbreite,
+Bildmitte 3 m über dem Ursprung; Godot = x, z, −y). Tiefe, Masken und Laufkarte liegen in `daten/`. Nächster Schritt: Max malt das Bild
+(`prompts.md`), dann Projektion aufs Modell und Einbau als Kartenwahl.
+
 **Düstere Pilze (23.12., Max' Wahl aus drei Entwürfen, Projektordner look/pilze/):** Die flachen türkisen Scheiben sind weg. In den Beeten
 der Sammlerhütte und in ihren Körben wachsen „Wundkappen“ (dunkle, aufgerissene Hüte, aus den Rissen glimmt es türkis), an wilden Stellen
 „Schädelbrut“ (graue Pilze um einen Schädel mit glimmenden Höhlen). Alles aus Code (`look/mushrooms.gd`, `shaders/pilz*.gdshader`), je drei
