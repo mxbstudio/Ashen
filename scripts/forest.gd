@@ -27,14 +27,19 @@ var _pool: Array[CollisionShape3D] = []
 var _focus := Vector3.INF
 var _r := 0.0
 var _player: Node3D
-const VARIANTS := 4
-## 22.12.: Bäume als Impostor (shaders/impostor.gdshader) – je Wuchsart eine Zeile im Atlas, 8 Drehungen.
-## Die Zeile darunter ist der Stumpf.
-## Viereck aus tools/impostor/bake.gd (Ausgabe „rect = …“), gebacken mit Höhe 5,6.
-const IMPOSTOR_RECT := Vector4(0.000, 2.600, 3.943, 5.730)
+const Outline := preload("res://scripts/look/baum_umriss.gd")   # Umriss, Zellen und Schnittstellen aus dem Bäcker
+const VARIANTS := Outline.KINDS    # Baum i hat die Wuchsart i % VARIANTS
+const SIZE := 1.0 / 3.75           # Höhe aus der Karte (2,5–4,5) -> Maßstab des 12-m-Baums: 8 bis 15 m
 var _trees: Array[MultiMesh] = []  # je Wuchsart
 var _mats: Array[ShaderMaterial] = []   # je Wuchsart, zuletzt der Stumpf
 var _stumps: MultiMesh
+var _litter: MultiMesh             # Nadelteppich und Kronenschatten am Boden
+## 23.12. (Max: „realistisches Baumfällen“): nach Config.tree_fell Hieben kippt der Baum um und bleibt liegen; der Rest
+## des Holzes kommt aus dem liegenden Stamm. Ob ein Baum steht, sagt allein _wood (standing) – nichts extra im Spielstand.
+const FALL_END := 1.5              # rad – der Stumpf und die Äste halten den Stamm knapp über dem Boden
+var _fall := {}                    # kippender Baum -> [Winkel, Tempo]
+var _dir := {}                     # liegender Baum -> Fallrichtung
+var _shake := {}                   # angehackter Baum -> Restzeit des Zitterns
 
 
 func _ready() -> void:
@@ -69,6 +74,10 @@ func tree_pos(i: int) -> Vector3:
 ## _wood: > 0 Baum, 0 Stumpf, −1 halb ausgerupft, ≤ −2 weg (die Försterei kann dort neu pflanzen).
 func has_wood(i: int) -> bool:
 	return i >= 0 and i < _wood.size() and (_wood[i] > 0 or is_stump(i))
+
+
+func standing(i: int) -> bool:
+	return _wood[i] > Config.tree_wood - Config.tree_fell
 
 
 func is_stump(i: int) -> bool:
@@ -139,8 +148,13 @@ func take_one(i: int, sound := true) -> bool:
 	if sound:
 		Sfx.play_at("chop", _pos[i], 0.0, 0.12)   # 21. Chat
 	_show_label(i)
-	if _wood[i] <= 0:
-		_set_visual(i)   # bleibt als Stumpf stehen – bzw. der Stumpf wird kleiner / ist ausgerupft
+	if standing(i):
+		_shake[i] = 0.5
+	elif _wood[i] == Config.tree_wood - Config.tree_fell:
+		_fell(i)
+	if _slot.has(i):
+		ImpactFx.chips(get_parent(), _pos[i] + Vector3(0, 0.8, 0))
+		_set_visual(i)   # der Stamm wird kürzer, der Stumpf kleiner
 	if stump and _wood[i] <= -STUMP_WOOD and _labels.has(i):
 		_labels[i][0].text = "pulled up"
 	return true
@@ -219,7 +233,7 @@ func shadow_circles(at: Vector2, radius: float, out: Array) -> void:
 			if not _grid.has(key):
 				continue
 			for i in _grid[key]:
-				if _wood[i] <= 0 or _grow.has(i):
+				if not standing(i):
 					continue
 				out.append(Vector3(_pos[i].x, _pos[i].z, rad))
 
@@ -239,6 +253,7 @@ func _process(delta: float) -> void:
 		_focus = at
 		_r = r
 		_refresh_view()
+	_fall_step(delta)
 	# Von selbst (Wunsch Max, 4.12.): gefällte Bäume treiben langsam wieder aus
 	_wild_t -= delta
 	if _wild_t <= 0.0:
@@ -283,8 +298,8 @@ func _show_label(i: int) -> void:
 		l.outline_size = 8
 		l.modulate = Color(1, 0.85, 0.6, 0.9)
 		add_child(l)
-		l.global_position = _pos[i] + Vector3(0, minf(_height[i], 4.0) + 0.4, 0)
-	l.text = "Tree: %d wood" % _wood[i] if _wood[i] > 0 else ("felled" if _wood[i] == 0 else "Stump: %d wood" % (_wood[i] + STUMP_WOOD))
+		l.global_position = _pos[i] + Vector3(0, 2.6, 0)
+	l.text = ("Tree: %d wood" if standing(i) else "Log: %d wood") % _wood[i] if _wood[i] > 0 else ("felled" if _wood[i] == 0 else "Stump: %d wood" % (_wood[i] + STUMP_WOOD))
 	_labels[i] = [l, LABEL_TIME]
 
 
@@ -297,7 +312,7 @@ const HIDDEN := Transform3D(Vector3(0.001, 0, 0), Vector3(0, 0.001, 0), Vector3(
 
 ## Baum (Fuß im Ursprung): voll, als Setzling wachsend – oder weg, wenn nur der Stumpf steht.
 func _tree_transform(i: int) -> Transform3D:
-	var s := _height[i] * 0.2625
+	var s := _height[i] * SIZE
 	if _wood[i] <= 0 and _grow.has(i):
 		var k := clampf(1.0 - _grow[i] / maxf(Config.tree_regrow, 1.0), 0.0, 1.0)
 		s *= lerpf(0.15, 0.9, k)
@@ -308,18 +323,86 @@ func _tree_transform(i: int) -> Transform3D:
 
 ## Stumpf (halb ausgerupft: kleiner); ausgerupft oder mit Setzling: weg.
 func _stump_transform(i: int) -> Transform3D:
-	if _wood[i] > 0 or _grow.has(i) or _wood[i] <= -STUMP_WOOD:
+	if standing(i) or _grow.has(i) or _wood[i] <= -STUMP_WOOD:
 		return HIDDEN
-	var s := _height[i] * (0.18 if _wood[i] < 0 else 0.2625)
+	var s := _height[i] * SIZE * (0.65 if _wood[i] < 0 else 1.0)
 	return Transform3D(Basis(Vector3.UP, _yaw[i]).scaled(Vector3.ONE * s), _pos[i])
 
 
 func _set_visual(i: int) -> void:
 	if not _slot.has(i):
 		return   # gerade nicht im Bild
-	_shapes[i].set_deferred("disabled", _wood[i] <= 0)   # Stumpf, Setzling oder ausgerupft: man kommt durch (Max, 15.12.)
-	_trees[i % VARIANTS].set_instance_transform(_slot[i].x, _tree_transform(i))
+	_shapes[i].set_deferred("disabled", not standing(i))   # Stamm, Stumpf, Setzling: man kommt durch (Max, 15.12.)
+	var t := _tree_transform(i)
+	_trees[i % VARIANTS].set_instance_transform(_slot[i].x, t)
+	_trees[i % VARIANTS].set_instance_custom_data(_slot[i].x, _state(i))
 	_stumps.set_instance_transform(_slot[i].y, _stump_transform(i))
+	_stumps.set_instance_custom_data(_slot[i].y, Color(i % VARIANTS, 0, 0))
+	_litter.set_instance_transform(_slot[i].y, t.translated_local(Vector3(0, 0.04, 0)) if standing(i) else HIDDEN)
+
+
+## Kippwinkel, Fallrichtung, wie viel Stamm noch liegt, wie viele Nadeln noch dran sind (shaders/impostor.gdshader).
+func _state(i: int) -> Color:
+	if standing(i) or _wood[i] <= 0:
+		var s: float = _shake.get(i, 0.0)
+		return Color(0.012 * s * sin(s * 40.0), _yaw[i], 1, 1)
+	var left := float(_wood[i]) / (Config.tree_wood - Config.tree_fell)   # erst fallen die Nadeln, dann wird er kürzer
+	if _fall.has(i):
+		return Color(_fall[i][0], _fall_dir(i), 1, 1)
+	return Color(FALL_END, _fall_dir(i), minf(left / 0.7, 1.0), clampf((left - 0.6) / 0.4, 0.0, 1.0))
+
+
+## Er fällt schräg nach hinten links oder rechts (so bleibt er ganz im Bild), weg vom Helden und nicht auf ein Gebäude.
+func _fall_dir(i: int) -> float:
+	if not _dir.has(i):
+		var side := 1.0 if i % 2 == 0 else -1.0
+		if _player and _player.global_position.distance_to(_pos[i]) < 4.0:
+			side = 1.0 if (_pos[i] - _player.global_position).dot(Vector3(1, 0, -1)) >= 0.0 else -1.0
+		var c: RefCounted = get_tree().get_first_node_in_group("fortress").construction
+		for s in [side, -side]:
+			_dir[i] = (0.95 if s > 0.0 else -0.45) * PI + (fmod(_yaw[i], 1.0) - 0.5) * 0.9
+			var d := Vector3(sin(_dir[i]), 0, cos(_dir[i])) * _height[i] * SIZE
+			if not (c.on_building(_pos[i] + d * 4.0) or c.on_building(_pos[i] + d * 8.0)):
+				break
+	return _dir[i]
+
+
+func _fell(i: int) -> void:
+	_shake.erase(i)
+	_dir.erase(i)
+	if _slot.has(i):
+		_fall[i] = [0.045, 0.05]
+		Sfx.play_at("creak", _pos[i], 0.0, 0.1)
+
+
+## Kippen wie ein starrer Stab: erst zäh, dann immer schneller; beim Aufschlag federt er einmal nach.
+func _fall_step(delta: float) -> void:
+	for i in _shake.keys():
+		_shake[i] -= delta
+		if _shake[i] <= 0.0:
+			_shake.erase(i)
+		_set_visual(i)
+	for i in _fall.keys():
+		var f: Array = _fall[i]
+		f[1] += 2.1 * sin(f[0]) * delta
+		f[0] += f[1] * delta
+		if f[0] >= FALL_END:
+			f[0] = FALL_END
+			if f[1] > 0.5:
+				_crash(i)
+				f[1] *= -0.16
+			else:
+				_fall.erase(i)
+		_set_visual(i)
+
+
+func _crash(i: int) -> void:
+	var a := _fall_dir(i)
+	var s := _height[i] * SIZE
+	ImpactFx.timber(get_parent(), _pos[i], Vector3(sin(a), 0, cos(a)), (7.0 if i % VARIANTS == 2 else 11.0) * s)
+	Sfx.play_at("timber", _pos[i], 0.0, 0.1)
+	if _player and _player.global_position.distance_to(_pos[i]) < 16.0:
+		get_tree().call_group("camera", "impact", 0.5)
 
 
 ## Die Bäume rund um _focus den Plätzen der MultiMeshes und den Kollisionsformen zuteilen.
@@ -329,8 +412,9 @@ func _refresh_view() -> void:
 	var old := _shapes
 	_slot = {}
 	_shapes = {}
-	var lo := _cell(_focus - Vector3(_r, 0, _r))
-	var hi := _cell(_focus + Vector3(_r, 0, _r))
+	var mid := _focus + Vector3(7, 0, 7)   # zur Kamera hin weiter: hohe Kronen ragen von unten ins Bild
+	var lo := _cell(mid - Vector3(_r + 5.0, 0, _r + 5.0))
+	var hi := _cell(mid + Vector3(_r + 5.0, 0, _r + 5.0))
 	for cx in range(lo.x, hi.x + 1):
 		for cz in range(lo.y, hi.y + 1):
 			for i in _grid.get(Vector2i(cx, cz), []):
@@ -348,6 +432,8 @@ func _refresh_view() -> void:
 		if mm.instance_count < n[v]:
 			mm.instance_count = n[v] + 32
 		mm.visible_instance_count = n[v]
+	_litter.instance_count = _stumps.instance_count
+	_litter.visible_instance_count = n[VARIANTS]
 	for i in _slot:
 		if not _shapes.has(i):
 			_shapes[i] = _shape_at(_pos[i])
@@ -357,25 +443,57 @@ func _refresh_view() -> void:
 ## Alle Bäume einer Variante und alle Stümpfe je in einem Rutsch zeichnen (spart viel Leistung im Browser).
 ## Baum i gehört zur Variante i % VARIANTS, seinen Platz dort vergibt _refresh_view.
 func _build_multimesh() -> void:
-	var quad := QuadMesh.new()
-	quad.custom_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 8, 6))   # der Shader zeichnet das Viereck erst zur Kamera
 	for v in VARIANTS + 1:
+		var stump := v == VARIANTS
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/impostor.gdshader")
 		m.set_shader_parameter("col_tex", preload("res://assets/look/wald/baum_farbe.webp"))
 		m.set_shader_parameter("nrm_tex", preload("res://assets/look/wald/baum_normale.webp"))
 		m.set_shader_parameter("dep_tex", preload("res://assets/look/wald/baum_tiefe.webp"))
-		m.set_shader_parameter("rect", IMPOSTOR_RECT)
-		m.set_shader_parameter("rows", VARIANTS + 1.0)
-		m.set_shader_parameter("row", float(v))
+		m.set_shader_parameter("stump", stump)
+		m.set_shader_parameter("kind", float(v))
+		m.set_shader_parameter("kinds", float(VARIANTS))
+		m.set_shader_parameter("views", float(Outline.VIEWS))
+		m.set_shader_parameter("grid", Outline.GRID)
+		m.set_shader_parameter("rect", Outline.RECT)
+		m.set_shader_parameter("cuts", PackedVector2Array(Outline.CUTS))
+		m.set_shader_parameter("cut", Outline.CUT)
 		_mats.append(m)
-		_trees.append(_multimesh(quad, m))
+		_trees.append(_multimesh(_outline_mesh(v), m))
 	_stumps = _trees.pop_back()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(6.5, 6.5)
+	var lm := ShaderMaterial.new()
+	lm.shader = preload("res://shaders/nadelteppich.gdshader")
+	lm.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
+	_litter = _multimesh(pm, lm)
+
+
+## Flacher Umriss einer Wuchsart aus waagerechten Streifen (nur UV zählt, der Shader stellt ihn zur Kamera).
+## Der Stumpf nimmt aus jeder Zelle nur das Stück bis zum Schnitt.
+func _outline_mesh(v: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bands: Array = Outline.BANDS[v] if v < VARIANTS else [Vector2(0.28, 0.72)]
+	var rows: float = Outline.BANDS[0].size()
+	for b in bands.size():
+		if bands[b].x >= bands[b].y:
+			continue
+		var y0 := b / rows if v < VARIANTS else 0.5 + (Outline.RECT.y - Outline.CUT * 0.8165 - 0.4) / Outline.RECT.w
+		var y1 := (b + 1) / rows if v < VARIANTS else 1.0
+		for uv in [Vector2(bands[b].x, y0), Vector2(bands[b].y, y0), Vector2(bands[b].x, y1),
+				Vector2(bands[b].x, y1), Vector2(bands[b].y, y0), Vector2(bands[b].y, y1)]:
+			st.set_uv(uv)
+			st.add_vertex(Vector3(uv.x, uv.y, 0))
+	var m := st.commit()
+	m.custom_aabb = AABB(Vector3(-14, -1, -14), Vector3(28, 15, 28))   # auch umgekippt
+	return m
 
 
 func _multimesh(mesh: Mesh, mat: Material) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
 	mm.mesh = mesh
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
@@ -394,7 +512,7 @@ func _shape_at(p: Vector3) -> CollisionShape3D:
 	body.position = p
 	var shape := CollisionShape3D.new()
 	var cs := CylinderShape3D.new()
-	cs.radius = 0.35
+	cs.radius = 0.45
 	cs.height = 2.0
 	shape.shape = cs
 	shape.position.y = 1.0

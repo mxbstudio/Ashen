@@ -1,18 +1,21 @@
-## Impostor-Bäcker (22.12.): fotografiert Modelle aus dem Spielwinkel (Orthokamera wie camera_rig.gd) in VIEWS Drehungen.
-## Ergebnis: drei Atlanten (Farbe, Normale im Kamera-Raum, Tiefe zur Drehachse), je Modell eine Zeile, je Drehung
-## eine Spalte – gelesen von shaders/impostor.gdshader. Am Ende steht das Viereck (rect) für den Shader in der Ausgabe.
-## Quellen: "tree:<Wuchsart>:<seed>" (tools/impostor/tree_hd.gd + tree.gdshader, alles gerechnet) oder ein glTF-Pfad.
-## Danach tools/impostor/saum.py (verkleinern, Ränder auffüllen, WebP). Aufruf (braucht Bild, nicht --headless):
-## xvfb-run godot --path . --rendering-driver opengl3 -s tools/impostor/bake.gd -- <quelle,quelle,…> <ordner> [höhe]
-## Wald: tree:0:4,tree:1:1,tree:2:2,tree:3:3,tree:4:4 <ordner> 5.6
+## Impostor-Bäcker (22.12.): fotografiert die Kiefern (tree_hd.gd + tree.gdshader, alles gerechnet) aus dem Spielwinkel
+## (Orthokamera wie camera_rig.gd). Ergebnis: drei Atlanten (Farbe, Normale im Kamera-Raum, Tiefe + Glut) für
+## shaders/impostor.gdshader; Zellen: je Wuchsart VIEWS Drehungen, danach dieselben kahl. Dazu die Umrisse als Skript
+## (scripts/look/baum_umriss.gd). Danach tools/impostor/saum.py (verkleinern, Ränder auffüllen, WebP).
+## Aufruf (braucht Bild, nicht --headless):
+## xvfb-run godot --path . --rendering-driver opengl3 -s tools/impostor/bake.gd -- <ordner>
 extends SceneTree
 
+const Tree3D := preload("res://tools/impostor/tree_hd.gd")
 const PITCH := -35.264
 const YAW := 45.0
-const VIEWS := 8
-const PX_PER_M := 110.0
+const SEEDS := [4, 1, 2, 3]   # je Wuchsart
+const VIEWS := 3
+const COLS := 6
+const PX_PER_M := 78.0
 const OVERSAMPLE := 2      # doppelt so groß backen, saum.py verkleinert (feine Nadeln ohne Treppen)
-const DEPTH_RANGE := 5.0   # ± Meter vor/hinter der Drehachse (muss zu impostor.gdshader passen)
+const BANDS := 14          # Umriss: so viele waagerechte Streifen
+const CUT := 0.8           # m – hier wird gefällt (steht im Umriss-Skript)
 const PALETTE := {
 	"leaf_low": Color("46525a"), "leaf_high": Color("85734f"), "dry_low": Color("4e372f"), "dry_high": Color("9c4f26"),
 	"bark_dark": Color("302e33"), "bark_mid": Color("4c4845"), "bark_warm": Color("76604f"),
@@ -20,45 +23,27 @@ const PALETTE := {
 
 
 func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
-	_bake.call_deferred(args[0].split(","), args[1], float(args[2]) if args.size() > 2 else 4.0)
+	_bake.call_deferred(OS.get_cmdline_user_args()[0])
 
 
-func _bake(sources: PackedStringArray, out_dir: String, height: float) -> void:
+func _bake(out_dir: String) -> void:
 	var cam_basis := Basis.from_euler(Vector3(deg_to_rad(PITCH), deg_to_rad(YAW), 0))
-	var holders: Array[Node3D] = []
-	var umin := INF; var umax := -INF; var vmin := INF; var vmax := -INF
-	for src in sources:
-		var model := _load(src)
-		# Höhe auf `height` (Bäume: alle mit demselben Maß, damit die Wuchsarten verschieden hoch bleiben),
-		# Fuß auf y = 0, Stamm (Mitte der unteren 10 %) auf die Drehachse
-		var pts := _points(model, Transform3D.IDENTITY)
-		var lo := Vector3.INF
-		var hi := -Vector3.INF
-		for p in pts:
-			lo = lo.min(p)
-			hi = hi.max(p)
-		var foot := Vector3.ZERO
-		var nf := 0
-		for p in pts:
-			if p.y < lo.y + (hi.y - lo.y) * 0.1:
-				foot += p
-				nf += 1
-		foot = Vector3(foot.x / max(nf, 1), lo.y, foot.z / max(nf, 1))
-		var s := height / (preload("res://tools/impostor/tree_hd.gd").HEIGHT if model.has_meta("tri") else hi.y - lo.y)
-		model.scale = Vector3.ONE * s
-		model.position = -foot * s
-		for k in VIEWS:
-			var r := Basis(Vector3.UP, TAU * k / VIEWS)
-			for p in pts:
-				var w := r * ((p - foot) * s)
-				umin = min(umin, w.dot(cam_basis.x)); umax = max(umax, w.dot(cam_basis.x))
-				vmin = min(vmin, w.dot(cam_basis.y)); vmax = max(vmax, w.dot(cam_basis.y))
-		var holder := Node3D.new()
-		holder.add_child(model)
-		holder.visible = false
-		holders.append(holder)
-	var rect := Rect2(umin - 0.05, vmin - 0.05, umax - umin + 0.1, vmax - vmin + 0.1)
+	var trees: Array[MeshInstance3D] = []
+	var rect := Rect2()
+	for bare in [false, true]:
+		for kind in SEEDS.size():
+			var mi := MeshInstance3D.new()
+			mi.mesh = Tree3D.build(kind, SEEDS[kind], bare)
+			mi.visible = false
+			trees.append(mi)
+			var pts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			for k in VIEWS if not bare else 0:
+				var r := Basis(Vector3.UP, TAU * k / VIEWS)
+				var bx := cam_basis.x * r   # Bildachsen im Baum-Raum
+				var by := cam_basis.y * r
+				for i in range(0, pts.size(), 20):
+					rect = rect.expand(Vector2(pts[i].dot(bx), pts[i].dot(by)))
+	rect = rect.grow(0.1)
 	var cell := Vector2i(int(ceil(rect.size.x * PX_PER_M)), int(ceil(rect.size.y * PX_PER_M))) * OVERSAMPLE
 	var vp := SubViewport.new()
 	vp.size = cell
@@ -72,80 +57,82 @@ func _bake(sources: PackedStringArray, out_dir: String, height: float) -> void:
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.size = rect.size.y
 	cam.far = 200.0
-	var center := cam_basis.x * rect.get_center().x + cam_basis.y * rect.get_center().y
-	cam.transform = Transform3D(cam_basis, center + cam_basis.z * 50.0)   # Drehachse 50 m vor der Kamera
+	var mid := rect.get_center()
+	cam.transform = Transform3D(cam_basis, cam_basis.x * mid.x + cam_basis.y * mid.y + cam_basis.z * 50.0)
 	vp.add_child(cam)
-	var mats: Array[ShaderMaterial] = []
-	for h in holders:
-		vp.add_child(h)
-		mats.append_array(_bake_materials(h, -50.0))
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://tools/impostor/tree.gdshader")
+	for key in PALETTE:
+		mat.set_shader_parameter(key, PALETTE[key])
+	mat.set_shader_parameter("ref_z", -50.0)
+	mat.set_shader_parameter("ref_y", -mid.y)
+	for t in trees:
+		t.material_override = mat
+		vp.add_child(t)
 	DirAccess.make_dir_recursive_absolute(out_dir)
+	var n := trees.size() * VIEWS
+	var bands := []
+	var cuts := []
 	for mode in 3:
-		for m in mats:
-			m.set_shader_parameter("mode", mode)
-		var atlas := Image.create(cell.x * VIEWS, cell.y * holders.size(), false, Image.FORMAT_RGBA8)
-		for row in holders.size():
-			holders[row].visible = true
-			for k in VIEWS:
-				holders[row].rotation.y = TAU * k / VIEWS
-				for f in 3:
-					await process_frame
-				var img := vp.get_texture().get_image()
-				img.convert(Image.FORMAT_RGBA8)
-				atlas.blit_rect(img, Rect2i(Vector2i.ZERO, cell), Vector2i(k * cell.x, row * cell.y))
-			holders[row].visible = false
+		mat.set_shader_parameter("mode", mode)
+		var atlas := Image.create(cell.x * COLS, cell.y * ceili(float(n) / COLS), false, Image.FORMAT_RGBA8)
+		for c in n:
+			var t := trees[c / VIEWS]
+			t.visible = true
+			t.rotation.y = TAU * (c % VIEWS) / VIEWS
+			for f in 3:
+				await process_frame
+			var img := vp.get_texture().get_image()
+			img.convert(Image.FORMAT_RGBA8)
+			t.visible = false
+			atlas.blit_rect(img, Rect2i(Vector2i.ZERO, cell), Vector2i(c % COLS * cell.x, c / COLS * cell.y))
+			if mode == 0 and c < n / 2:
+				if c % VIEWS == 0:
+					bands.append([])
+				_outline(img, bands[-1])
+				cuts.append(_cut(img, rect))
 		atlas.save_png(out_dir.path_join(["col", "nrm", "dep"][mode] + ".png"))
-	print("rect = Vector4(%.3f, %.3f, %.3f, %.3f), Zelle %s, Raster %d x %d" % [rect.get_center().x, rect.get_center().y,
-			rect.size.x, rect.size.y, cell / OVERSAMPLE, VIEWS, holders.size()])
+	_write_outline(rect, cell, bands, cuts, ceili(float(n) / COLS))
+	print("Zelle ", cell / OVERSAMPLE)
 	quit()
 
 
-func _load(src: String) -> Node3D:
-	if src.begins_with("tree:"):
-		var mi := MeshInstance3D.new()
-		mi.mesh = preload("res://tools/impostor/tree_hd.gd").build(int(src.get_slice(":", 1)), int(src.get_slice(":", 2)))
-		mi.set_meta("tri", true)
-		return mi
-	var doc := GLTFDocument.new()
-	var state := GLTFState.new()
-	doc.append_from_file(src, state)
-	return doc.generate_scene(state)
+## Umriss über alle Drehungen: je Streifen links/rechts (0…1 in der Zelle). Spart leere Fläche beim Zeichnen.
+func _outline(img: Image, b: Array) -> void:
+	if b.is_empty():
+		b.resize(BANDS)
+		b.fill(Vector2(1, 0))
+	var h := img.get_height()
+	for i in BANDS:
+		var used := img.get_region(Rect2i(0, h * i / BANDS, img.get_width(), h / BANDS + 1)).get_used_rect()
+		if used.size.x > 0:
+			b[i] = Vector2(minf(b[i].x, float(used.position.x) / img.get_width()), maxf(b[i].y, float(used.end.x) / img.get_width()))
 
 
-## Je Oberfläche ein Bäcker-Material: Rinde und Nadeln gerechnet (tree:) oder die Texturen des glTF.
-func _bake_materials(n: Node, ref_z: float) -> Array[ShaderMaterial]:
-	var out: Array[ShaderMaterial] = []
-	if n is MeshInstance3D:
-		for si in n.mesh.get_surface_count():
-			var m := ShaderMaterial.new()
-			if n.has_meta("tri"):
-				m.shader = preload("res://tools/impostor/tree.gdshader")
-				for key in PALETTE:
-					m.set_shader_parameter(key, PALETTE[key])
-			else:
-				m.shader = preload("res://tools/impostor/bake.gdshader")
-				var src_m := n.get_active_material(si) as StandardMaterial3D
-				if src_m:
-					m.set_shader_parameter("albedo_tex", src_m.albedo_texture)
-					m.set_shader_parameter("normal_tex", src_m.normal_texture)
-					m.set_shader_parameter("arm_tex", src_m.ao_texture if src_m.ao_texture else src_m.roughness_texture)
-			m.set_shader_parameter("ref_z", ref_z)
-			m.set_shader_parameter("depth_range", DEPTH_RANGE)
-			n.set_surface_override_material(si, m)
-			out.append(m)
-	for c in n.get_children():
-		out.append_array(_bake_materials(c, ref_z))
-	return out
+## Stamm an der Schnittstelle: Mitte und Halbmesser (m).
+func _cut(img: Image, rect: Rect2) -> Vector2:
+	var y := int((rect.end.y - CUT * 0.8165) / rect.size.y * img.get_height())
+	var x0 := int(-rect.position.x / rect.size.x * img.get_width())
+	var a := x0
+	var b := x0
+	while img.get_pixel(a, y).a > 0.5:
+		a -= 1
+	while img.get_pixel(b, y).a > 0.5:
+		b += 1
+	var m := rect.size.x / img.get_width()
+	return Vector2((a + b) * 0.5 * m + rect.position.x, (b - a) * 0.5 * m)
 
 
-func _points(n: Node, xf: Transform3D) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	var t: Transform3D = xf * ((n as Node3D).transform if n is Node3D else Transform3D.IDENTITY)
-	if n is MeshInstance3D:
-		for si in n.mesh.get_surface_count():
-			var a: PackedVector3Array = n.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
-			for i in range(0, a.size(), 3):
-				out.append(t * a[i])
-	for c in n.get_children():
-		out.append_array(_points(c, t))
-	return out
+func _write_outline(rect: Rect2, cell: Vector2i, bands: Array, cuts: Array, rows: int) -> void:
+	var f := FileAccess.open("res://scripts/look/baum_umriss.gd", FileAccess.WRITE)
+	f.store_string("## Von tools/impostor/bake.gd geschrieben – nicht von Hand ändern.\n")
+	f.store_string("const RECT := Vector4(%.3f, %.3f, %.3f, %.3f)   # Zelle im Kamera-Raum: Mitte, Größe (m)\n" % [
+			rect.get_center().x, rect.get_center().y, rect.size.x, rect.size.y])
+	f.store_string("const VIEWS := %d\nconst GRID := Vector2(%d, %d)\nconst KINDS := %d\nconst CUT := %.2f   # m – Schnitthöhe\n" % [
+			VIEWS, COLS, rows, SEEDS.size(), CUT])
+	f.store_string("## Stamm am Schnitt je Wuchsart und Drehung: Mitte, Halbmesser (m)\nconst CUTS: Array[Vector2] = [%s]\n" %
+			", ".join(cuts.map(func(c: Vector2) -> String: return "Vector2(%.3f, %.3f)" % [c.x, c.y])))
+	f.store_string("## Je Wuchsart waagerechte Streifen von oben nach unten: links, rechts (0…1)\nconst BANDS := [\n")
+	for b in bands:
+		f.store_string("\t[%s],\n" % ", ".join(b.map(func(v: Vector2) -> String: return "Vector2(%.3f, %.3f)" % [v.x, v.y])))
+	f.store_string("]\n")

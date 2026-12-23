@@ -31,6 +31,8 @@ const SOUNDS := [
 	["call", "Call", "Bowyer calls “Bows ready!”", 1, -7.0],
 	# 21. Chat: neue Klänge (Splice; solange die Dateien fehlen, läuft der erzeugte Ersatz „Alt“)
 	["chop", "Chopping", "Felling trees (hero and residents)", 1, -10.0],
+	["creak", "Creaking trunk", "A felled tree starts to tip over", 1, -8.0],
+	["timber", "Tree crash", "A felled tree hits the ground", 1, -4.0],
 	["pick", "Pickaxe", "Mining stone (hero and residents)", 1, -14.0],
 	["hammer", "Hammering", "Construction site: building in progress", 1, -10.0],
 	["dig", "Shovel", "Gravedigger buries the dead", 1, -16.0],
@@ -125,6 +127,8 @@ func _ready() -> void:
 	_synth["ignite"] = _whoosh(0.5)
 	_synth["call"] = _arpeggio([587.0, 784.0, 587.0], 0.13)   # Ruf des Bogners
 	_synth["chop"] = _thump(0.09, 150.0, 0.6)
+	_synth["creak"] = _creak()
+	_synth["timber"] = _timber()
 	_synth["pick"] = _chirp(0.05, 2200.0, 1800.0)
 	_synth["hammer"] = _noise_hit(0.05, 0.35)
 	_synth["dig"] = _whoosh(0.22)
@@ -527,6 +531,47 @@ func _rumble() -> AudioStreamWAV:
 		lp += (randf_range(-1, 1) - lp) * 0.02   # stark gefiltertes Rauschen
 		var env := sin(PI * t / 2.2)
 		s[i] = (lp * 3.0 + sin(TAU * 45.0 * t) * 0.3) * env * 0.8
+	return _wav(s)
+
+
+## Knarren: Holzfasern reißen ruckweise, immer schneller, durch einen hölzernen Resonanzkörper.
+func _creak() -> AudioStreamWAV:
+	var n := int(RATE * 2.4)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var next := 0.0
+	var a := 0.0
+	var b := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var hit := 0.0
+		if t >= next:
+			hit = randf_range(0.4, 1.0)
+			next = t + lerpf(0.05, 0.008, t / 2.4) * randf_range(0.5, 1.6)
+		var f := 260.0 + 140.0 * sin(t * 2.3)   # Resonanz wandert
+		var w := TAU * f / RATE
+		var v := hit + 2.0 * 0.994 * cos(w) * a - 0.994 * 0.994 * b
+		b = a
+		a = v
+		s[i] = clampf(v * 0.12, -1.0, 1.0) * minf(t * 4.0, 1.0) * minf((2.4 - t) * 4.0, 1.0)
+	return _wav(s)
+
+
+## Aufschlag: tiefer Wumms, Rauschen der Äste und nachknackende Zweige.
+func _timber() -> AudioStreamWAV:
+	var n := int(RATE * 1.9)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var lp := 0.0
+	var crack := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		lp += (randf_range(-1, 1) - lp) * lerpf(0.35, 0.06, minf(t, 1.0))
+		if randf() < 18.0 / RATE * exp(-t * 1.6):
+			crack = randf_range(0.3, 0.8)
+		crack *= 0.992
+		s[i] = clampf(sin(TAU * (52.0 - 14.0 * t) * t) * exp(-t * 5.0) * 0.8 + lp * exp(-t * 3.0) * 1.3
+				+ randf_range(-1, 1) * crack * 0.35, -1.0, 1.0) * minf((1.9 - t) * 6.0, 1.0)
 	return _wav(s)
 
 

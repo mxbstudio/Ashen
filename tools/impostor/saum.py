@@ -35,4 +35,6 @@ for key, out in (("col", "farbe"), ("nrm", "normale"), ("dep", "tiefe")):
         img = Image.fromarray(np.dstack([rgb, np.where(alpha, 255, 0).astype(np.uint8)]), "RGBA")
     else:
         img = Image.fromarray(rgb, "RGB")
-    img.save(f"{dst}/{name}_{out}.webp", quality=92, method=6)
+        if key == "dep":
+            img = img.resize((img.width // 2, img.height // 2), Image.BOX)
+    img.save(f"{dst}/{name}_{out}.webp", quality=92 if key == "col" else 86, method=6)

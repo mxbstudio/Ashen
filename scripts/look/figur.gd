@@ -30,6 +30,7 @@ var skin_mat: StandardMaterial3D   # Haut der Bauern (Kopf, Unterarme), blinkt b
 var _work := ""                    # laufende Arbeits-Animation ("" = keine)
 var _tools := {}                   # Werkzeug in der rechten Hand: Name → Knoten (beim ersten Mal gebaut)
 var _tool := ""
+var staff: Node3D                  # Stab des Helden (weg, solange er Axt oder Hacke hält)
 var _lifted := {}                  # Fuß-Knochen → gerade angehoben (für foot_down)
 var _raised := false               # Werkzeug-Hand gerade oben (für tool_hit)
 var _sip_at := 0                   # sitzt am Tisch: ab und zu ein Bissen/Schluck (Consume, nur Oberkörper)
@@ -225,7 +226,7 @@ func _staff() -> void:
 	var iron := wood.duplicate() as StandardMaterial3D
 	iron.metallic = 0.55
 	iron.roughness = 0.42
-	var staff := Node3D.new()
+	staff = Node3D.new()
 	staff.transform = STAFF_XF
 	var lo: float = STAFF[0]
 	var hi: float = STAFF[1]
@@ -459,6 +460,8 @@ func update(speed: float) -> void:
 	tree.set("parameters/busy/blend_amount", b)
 	for t in _tools:   # Werkzeug nur beim Arbeiten in der Hand
 		_tools[t].visible = t == _tool and b > 0.5
+	if staff:
+		staff.visible = _tool == "" or b <= 0.5
 
 
 ## 54. Chat (Max: Schritt-Klang passte nicht zu den Schritten): true im Bild, in dem ein Fuß aufsetzt –

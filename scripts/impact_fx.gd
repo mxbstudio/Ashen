@@ -93,6 +93,27 @@ static func streaks(parent: Node, hero: Node3D, dir: Vector3) -> void:
 	tw.chain().tween_callback(root.queue_free)
 
 
+## Holzhacken: ein paar helle Späne am Schnitt.
+static func chips(parent: Node, pos: Vector3) -> void:
+	_burst(parent, pos, 7, 0.5, 3.2, 0.09, Color(0.4, 0.28, 0.17), Color(0.62, 0.45, 0.28), 4.0)
+
+
+## Baum schlägt auf (23.12.): Staub entlang des Stamms, wo die Krone landet dazu Nadeln und Glutasche.
+static func timber(parent: Node, foot: Vector3, dir: Vector3, length: float) -> void:
+	var across := dir.cross(Vector3.UP)
+	for k in 6:
+		var at := foot + dir * length * (k + 0.6) / 6.0
+		for s in [-1.0, 1.0]:
+			var p := _burst(parent, at + Vector3(0, 0.2, 0), 12, 1.5, 4.0, 0.8, Color(0.3, 0.27, 0.25), Color(0.46, 0.42, 0.38, 0.5), -0.15)
+			if p:
+				p.direction = across * s + Vector3(0, 0.35, 0)
+				p.spread = 40.0
+				p.damping_min = 3.0
+				p.damping_max = 5.0
+		if k > 1:
+			_burst(parent, at + Vector3(0, 0.6, 0), 14, 1.6, 3.4, 0.1, Color(0.16, 0.08, 0.05), Color(0.42, 0.2, 0.1), 1.4)
+
+
 ## Abbauen (18.12.): der Fels zerbricht in Brocken, die in Bögen davonfliegen, zweimal aufschlagen und versinken.
 static func chunks(parent: Node, pos: Vector3, r: float, ore: bool) -> void:
 	if Config.impact <= 0.0 or parent == null:

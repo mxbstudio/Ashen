@@ -324,6 +324,7 @@ var house_fine_boards := 6         # Wohnwabe: Bretter für jede Fachwerk-Stufe
 var gather_seconds := 1.2          # s pro Einheit, solange man neben der Fundstelle steht (v0.1: 0,6)
 var hero_build_rate := 2.0        # Held an der Baustelle (Knopf „Mitbauen“, 55. Chat): baut so schnell wie 2 Bewohner
 var gather_range := 2.0            # m
+var tree_fell := 8                 # so viele Hiebe, bis ein voller Baum umkippt; den Rest gibt der liegende Stamm
 var tree_wood := 40                # Holz pro Baum (Balancing 30.11., vorher 100) – jeder Baum ist fällbar, wächst aber nicht nach
 var rock_stone := 6                # Stein pro Felsen (vorher 10)
 var rock_regrow := 600.0           # s, bis ein abgebauter Felsen wieder da ist
@@ -889,7 +890,7 @@ var threat_range := 8.0            # m – kommt ein Gegner so nah auf einen Bew
 # Schatten „Weg 2“ (Wunsch Max, 16. Chat): Bäume, Felsen und Gebäude werfen Schatten in der Dunkelheit – dahinter ist
 # es so dunkel wie ohne Licht, und das zählt auch im Spiel (Gegner dort unsichtbar, Türme/Bewohner sehen sie nicht).
 var shadows := true                # Schatten an (false = Licht geht durch alles hindurch)
-var shadow_tree_r := 0.3           # m – so breit (Halbmesser) ist der Schatten eines Baums (Stamm unten 0,3 m)
+var shadow_tree_r := 0.38          # m – so breit (Halbmesser) ist der Schatten eines Baums (23.12.: echte Größe, vorher 0,3)
 var shadow_rock_k := 0.8           # Felsen: Schatten-Halbmesser = Felsgröße × das
 var shadow_building_k := 0.45      # Gebäude: Schatten-Halbmesser = kürzere Seite × das (als Kreis angenähert)
 var shadow_figure := 0.22          # m – 17.12. (Midjourney-Bild): Held und Bewohner werfen so breite Schatten vom Feuer weg (0 = keine; nur Bild)

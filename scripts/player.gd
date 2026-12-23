@@ -613,7 +613,12 @@ func _physics_process(delta: float) -> void:
 	if src != null:
 		heal(Config.fire_heal_per_second * delta)
 		unload()
+	_dig = ""
 	_gather(delta)
+	if fig and _pray_at == null:   # 23.12.: Der Held schwingt Axt oder Hacke
+		fig.work("TreeChopping" if _dig != "" else "", {"wood": "axt", "stone": "hacke"}.get(_dig, ""))
+		if _dig == "wood" and fig.tool_hit():
+			Sfx.play_at("chop", _dig_at, 0.0, 0.12)
 	if _pray_at:
 		_praying(delta)
 
@@ -686,6 +691,8 @@ func _physics_process(delta: float) -> void:
 		Sfx.play("step", 0.0, 0.15)
 
 	# Figur in Blickrichtung drehen
+	if _dig != "":
+		facing = Vector3(_dig_at.x - global_position.x, 0, _dig_at.z - global_position.z).normalized()
 	var target_angle := atan2(facing.x, facing.z)
 	model.rotation.y = lerp_angle(model.rotation.y, target_angle, 1.0 - exp(-40.0 * delta))
 	model.scale = model.scale.lerp(_dash_shape(), 0.5)
@@ -985,6 +992,10 @@ func _gather_target() -> Array:
 	return [node, tree]
 
 
+var _dig := ""                     # was der Held gerade abbaut (wood, stone)
+var _dig_at := Vector3.ZERO
+
+
 func _gather(delta: float) -> void:
 	if velocity.length() >= 0.1 and gather_on:
 		gather_on = false              # losgelaufen: Sammeln vorbei (neu bestätigen)
@@ -1038,10 +1049,13 @@ func _gather(delta: float) -> void:
 	var col: Color = {"wood": Color(1, 0.75, 0.45), "food": Color(0.5, 1, 0.85), "stone": Color(0.8, 0.8, 0.9)}[kind]
 	var spot: Vector3 = node.global_position if node else forest.tree_pos(tree)
 	var rr: float = (node.radius + 0.5) if node and node.is_in_group("rocks") else 1.0
+	if kind != "food":
+		_dig = kind
+		_dig_at = spot
 	_ring().show_at(spot, _gather_t / need, col, rr)
 	if _gather_t >= need:
 		_gather_t = 0.0
-		var ok: bool = node.take_one() if node else forest.take_one(tree)
+		var ok: bool = node.take_one() if node else forest.take_one(tree, false)
 		if ok:
 			carry[kind] += 1
 			Run.count("gathered")
