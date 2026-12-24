@@ -1,4 +1,4 @@
-## Glutrunen im Bild (24.12.): Runenstein aus Basalt und das Siegel, das sich in den Boden brennt.
+## Glutrunen im Bild (24.12.): die Steine aus Max' Midjourney-Bild, am Boden ihre glühenden Symbole und Siegel.
 ## Bilder: tools/runen/runen_backen.py.
 class_name RuneFx
 
@@ -8,7 +8,7 @@ static var _slab: ArrayMesh
 static var _seals := []
 
 
-## Runenstein, h m hoch, Vorderseite +z. Shader-Werte: fill (0…1 gefüllt), heat (0,6 ruhig … 2 weißglühend), light.
+## Runenstein, h m hoch, Vorderseite +z. Shader-Werte: fill (0…1 gefüllt), heat (0,6 ruhig … 2 weißglühend).
 static func stone(id: String, h: float) -> MeshInstance3D:
 	if _slab == null:   # fünf Lagen des Umrisses hintereinander: von vorn ein Stein mit dicker Bruchkante
 		var st := SurfaceTool.new()
@@ -34,6 +34,7 @@ static func picture(id: String, size: float, fill := 1.0, heat := 1.2, dim := 1.
 	r.custom_minimum_size = Vector2(size, size)
 	r.size = r.custom_minimum_size
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var m := _material(preload("res://shaders/rune_bild.gdshader"), id if id != "" else "stein", 0)
 	m.set_shader_parameter("blank", id == "")
 	m.set_shader_parameter("fill", fill)
@@ -43,13 +44,24 @@ static func picture(id: String, size: float, fill := 1.0, heat := 1.2, dim := 1.
 	return r
 
 
+## Glutsymbol der Rune id, das flach am Boden liegt; size = m Kantenlänge. Shader-Werte wie beim Stein.
+static func symbol(id: String, size: float) -> MeshInstance3D:
+	var q := PlaneMesh.new()
+	q.size = Vector2(1.0, 1.3) * size * 1.5   # Rand für den Schein; gestreckt, weil die Kamera schräg schaut
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = _material(preload("res://shaders/rune_symbol.gdshader"), id, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.rotation.y = PI / 4.0   # aufrecht für die Spielkamera
+	return mi
+
+
 ## Siegel der Rune id brennt sich bei `at` in den Boden (Halbmesser r) und verlischt nach `life` s.
 static func seal(parent: Node, at: Vector3, id: String, r: float, life := 1.6, power := 1.0) -> void:
 	var m := _material(preload("res://shaders/rune_siegel.gdshader"), id, 0)
 	m.set_shader_parameter("siegel", preload("res://assets/look/runen/siegel.png"))
 	m.set_shader_parameter("life", life)
 	m.set_shader_parameter("power", power)
-	m.set_shader_parameter("pale", 1.0 if id in ["docht", "morgen", "wacht"] else 0.0)
 	var q := PlaneMesh.new()
 	q.size = Vector2.ONE * r * 3.0   # der Ring liegt bei zwei Dritteln, Risse reichen weiter
 	var mi := AshFx.node(parent, q, m)

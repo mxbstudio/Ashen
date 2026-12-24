@@ -15,7 +15,7 @@ float zeichen(vec2 uv, out float order) {
 	if (min(min(p.x, p.y), min(1.0 - p.x, 1.0 - p.y)) < 0.02) {
 		return -0.2;
 	}
-	vec4 k = texture(kerbe, (p + vec2(mod(cell, 3.0), floor(cell / 3.0))) / 3.0);
+	vec4 k = texture(kerbe, feld(p));
 	order = k.a;
 	return (k.b - 0.5) / 3.2 / 2.05;
 }
@@ -45,14 +45,14 @@ void fragment() {
 	vec3 c = vec3(0.012, 0.010, 0.010) * charr + vec3(0.20, 0.17, 0.15) * edge * max(slope, 0.0) * on * 0.8;
 	float a = max(charr, edge * 0.55 * on);
 	float deep = smoothstep(-0.0015, 0.0085, d);
-	vec3 lava = schmelze(deep, hot, n) * step(0.02, deep) * smoothstep(0.02, 0.25, hot);
+	vec3 melt = lava(d * 2.05, hot, n, UV * 1.6) * step(0.02, deep) * smoothstep(0.02, 0.25, hot);
 	a = max(a, deep * on * 0.96);
-	c = mix(c, lava, clamp(deep * 1.4, 0.0, 1.0) * on) + schein(max(-d, 0.0) * 1.5, hot) * on * (0.5 + 0.9 * n) * 0.8 * smoothstep(0.0, 0.6, s.b);
+	c = mix(c, melt, clamp(deep * 1.4, 0.0, 1.0) * on) + schein(max(-d, 0.0) * 1.5, hot) * on * (0.5 + 0.9 * n) * 0.8 * smoothstep(0.0, 0.6, s.b);
 	// Risse
 	float ct = age - sweep * 0.8 - max(r - 0.66, 0.0) * 0.35;
 	float ch = smoothstep(0.0, 0.07, ct) * exp(-max(ct, 0.0) * 2.4 / life) * power;
 	float cr = smoothstep(0.12, 0.6, s.g);
-	c += glut(clamp(cr * ch * (0.7 + 0.7 * n), 0.0, 1.0)) * cr * 1.8 * step(0.02, ch) + mix(vec3(0.45, 0.07, 0.01), vec3(0.24, 0.21, 0.15), pale) * s.g * ch;
+	c += glut(clamp(cr * ch * (0.7 + 0.7 * n), 0.0, 1.0)) * cr * 1.8 * step(0.02, ch) + vec3(0.45, 0.07, 0.01) * s.g * ch;
 	a = max(a, cr * smoothstep(0.0, 0.07, ct) * 0.8);
 	ALBEDO = c * out_t;
 	ALPHA = a * out_t;

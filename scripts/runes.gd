@@ -8,6 +8,9 @@ const SaveGameScript := preload("res://scripts/save_game.gd")
 const JUMPS := 1                  # so oft springt eine Kette (Thorn) höchstens weiter
 const REACH := 8.0                # m, in denen ein Satz ohne eigenes Ziel einen Gegner sucht
 const SHARD := 0.36               # m Größe der Steine am Stab
+const ORBIT := 1.55               # m vom Helden kreisen ihre Symbole über den Boden
+const CALM := 6.0                 # m: so nah gilt ein Gegner als Kampf
+const SYMBOL := 0.85              # m Größe der Symbole
 const NOTES := {"glut": 0, "flink": 3, "stein": 5, "hall": 7, "dorn": 10, "docht": 12, "wacht": 15, "nacht": -2, "morgen": 17}
 
 var bag := {}                     # Rune -> Anzahl
@@ -24,6 +27,10 @@ var _whisper := 0.0
 var _own := false                 # gerade tötet der Satz selbst: löst „an enemy dies“ nicht aus
 var _t := 0.0
 var _shards: Array[MeshInstance3D] = [null, null, null]
+var _symbols: Array[MeshInstance3D] = [null, null, null]
+var _calm := 1.0                  # im Kampf glimmen die Symbole schwächer, damit Angriffe am Boden lesbar bleiben
+var _fight := false
+var _mid := Vector3.INF           # Mitte des Kreises, folgt dem Helden weich
 var _heat := [0.6, 0.6, 0.6]
 
 @onready var hero: Node3D = get_parent()
@@ -53,6 +60,7 @@ func put(i: int, id: String) -> void:
 	embers[i] = 0.0
 	if _shards[i]:
 		_shards[i].queue_free()
+		_symbols[i].queue_free()
 		_shards[i] = null
 
 
@@ -327,7 +335,7 @@ static func _pitch(id: String) -> float:
 	return pow(2.0, NOTES[id] / 12.0)
 
 
-# --- Bild: die Steine kreisen um den Kopf des Stabs ------------------------------------------------------
+# --- Bild: die Steine kreisen um den Kopf des Stabs, ihre Symbole über den Boden um den Helden ------------------------------------------------------
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -339,6 +347,13 @@ func _process(delta: float) -> void:
 	var staff: Node3D = hero.fig.staff if hero.fig else null
 	var shown: bool = staff != null and staff.is_visible_in_tree()
 	var stirs := RuneData.almost(slots) != ""
+	var here := hero.global_position
+	_mid = here if _mid.distance_to(here) > 3.0 else _mid.lerp(here, 1.0 - exp(-14.0 * delta))
+	if Engine.get_process_frames() % 12 == 0:
+		_fight = hero.combat.nearest_enemy(CALM) != null
+	_calm = move_toward(_calm, 0.45 if _fight else 1.0, delta * 1.6)
+	var set_n := 3 - slots.count("")
+	var nth := -1
 	for i in 3:
 		if slots[i] == "":
 			continue
@@ -346,22 +361,33 @@ func _process(delta: float) -> void:
 			_shards[i] = RuneFx.stone(slots[i], SHARD)
 			_shards[i].top_level = true
 			add_child(_shards[i])
+			_symbols[i] = RuneFx.symbol(slots[i], SYMBOL)
+			_symbols[i].top_level = true
+			add_child(_symbols[i])
 			_heat[i] = 0.6
+		nth += 1
+		var twin: bool = slots.count(slots[i]) > 1
+		_heat[i] = lerpf(_heat[i], (1.9 if twin else 1.3) if awake(i) else 0.6, 1.0 - exp(-3.5 * delta))
 		var s := _shards[i]
+		var g := _symbols[i]
+		for m: ShaderMaterial in [s.material_override, g.material_override]:
+			m.set_shader_parameter("fill", embers[i] / Config.rune_wake)
+			m.set_shader_parameter("heat", _heat[i])
+		if _heat[i] < 2.0:   # spricht die Rune, lodert ihr Symbol trotzdem voll auf
+			g.material_override.set_shader_parameter("heat", _heat[i] * _calm)
+		var out := Vector3.RIGHT.rotated(Vector3.UP, -_t * 0.55 - TAU * nth / set_n) * ORBIT
+		var shake := Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * (0.035 if stirs else 0.0)   # ein Runenwort ist nah
+		g.visible = hero.is_alive()
+		g.global_position = HexField.ground(Vector2(_mid.x + out.x + shake.x, _mid.z + out.z + shake.z)) + Vector3(0, 0.02, 0)
+		g.scale = Vector3.ONE * (1.0 + 0.14 * maxf(_heat[i] - 2.0, 0.0))
 		s.visible = shown
 		if not shown:
 			continue
-		var twin: bool = slots.count(slots[i]) > 1
-		_heat[i] = lerpf(_heat[i], (1.9 if twin else 1.3) if awake(i) else 0.6, 1.0 - exp(-3.5 * delta))
-		var m: ShaderMaterial = s.material_override
-		m.set_shader_parameter("fill", embers[i] / Config.rune_wake)
-		m.set_shader_parameter("heat", _heat[i])
 		var up := staff.global_basis.y.normalized()
 		var side := up.cross(Vector3.UP).normalized()
 		var a := _t * 1.1 + TAU * i / 3.0
 		var at: Vector3 = staff.global_transform * Vector3(0, 1.36, 0) + (side * cos(a) + side.cross(up) * sin(a)) * SHARD
-		if stirs:   # ein Runenwort ist nah: die Steine zittern
-			at += Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.035
+		at += shake
 		s.global_position = at if s.global_position.distance_to(at) > 4.0 else s.global_position.lerp(at, 1.0 - exp(-16.0 * delta))
 		var eye := get_viewport().get_camera_3d().global_basis
 		s.global_basis = eye.rotated(eye.y, 0.35 * sin(_t * 1.3 + i * 2.0)).rotated(eye.z, 0.16 * sin(_t * 1.7 + i)).scaled(

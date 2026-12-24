@@ -57,8 +57,8 @@ func _socket(i: int, locked: bool) -> Control:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.disabled = locked
 	var twin := id != "" and runes.slots.count(id) > 1
-	var pic := RuneFx.picture(id, 196, runes.embers[i] / Config.rune_wake, 2.0 if twin and runes.awake(i) else 1.2, 1.0 if id != "" else 0.55)
-	_place(b, pic, 24)
+	var pic := RuneFx.picture(id, 158, runes.embers[i] / Config.rune_wake, 2.0 if twin and runes.awake(i) else 1.2, 1.0 if id != "" else 0.55)
+	_place(b, pic, 46)
 	_place(b, _line(RuneData.PARTS[i], 20, GOLD if i == _pick else DIM), 10)
 	_place(b, _line(RuneData.name_of(id) if id != "" else "empty", 22, Color.WHITE if id != "" else DIM), 220)
 	b.pressed.connect(func() -> void:
@@ -94,7 +94,7 @@ func _pouch(locked: bool) -> void:
 		if not runes.bag.has(id):
 			continue
 		var b := UiStyle.button("", GOLD if id == _seen else Color(0.55, 0.52, 0.5), 18, Vector2(112, 138))
-		_place(b, RuneFx.picture(id, 96, 1.0, 0.8), 6)
+		_place(b, RuneFx.picture(id, 88, 1.0, 0.8), 10)
 		_place(b, _line("%s ×%d" % [RuneData.name_of(id), runes.bag[id]] if runes.bag[id] > 1 else RuneData.name_of(id), 18), 106)
 		b.pressed.connect(func() -> void:
 			_seen = id
@@ -140,7 +140,7 @@ func _codex() -> void:
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_theme_constant_override("separation", 0)
 		for id in d["runes"]:
-			row.add_child(RuneFx.picture(id if on else "", 60, 1.0, 1.0, 1.0 if on else 0.55))
+			row.add_child(RuneFx.picture(id if on else "", 52, 1.0, 1.0, 1.0 if on else 0.55))
 		var t := _text("%s\n%s" % [d["name"], d["text"]] if on else "? ? ?", 18, Color(1, 0.86, 0.68) if on else DIM)
 		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
