@@ -893,9 +893,9 @@ func hand_over(kind: String) -> int:
 	return n
 
 
-## Platz, den Waren in der Trage brauchen: Pfeile zählen im Bündel zu 10, alles andere je Stück.
+## Platz, den Waren in der Trage brauchen: Pfeile zählen im Bündel zu 10, Asche (Beute) gar nicht, alles andere je Stück.
 static func goods_units(g: String, n: int) -> int:
-	return ceili(n / 10.0) if g == "pfeile" else n
+	return ceili(n / 10.0) if g == "pfeile" else 0 if g == "asche" else n
 
 
 ## Sammeln nur auf Knopfdruck (Wunsch Max, 17. Chat – vorher automatisch beim Stehenbleiben, das störte den Kampf):
@@ -1213,7 +1213,7 @@ func _ring() -> Node3D:
 
 ## Am Feuer (und per Knopf im Vorratslager): Trage in die Festung abladen.
 func unload() -> void:
-	if carry_total() == 0:
+	if carry_total() == 0 and goods.is_empty():
 		return
 	var fort := get_tree().get_first_node_in_group("fortress")
 	if fort == null:
