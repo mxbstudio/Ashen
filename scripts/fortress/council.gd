@@ -2,7 +2,8 @@
 ## aus dem Dorfgedächtnis (fortress.ledger) und geht die Kette rückwärts – Essen fehlt, Getreide ist da → die Küche ist
 ## zu klein; Getreide fehlt → Farm; Holz fehlt → Holzfäller; alle Betten belegt → Wohnwabe. Daraus wird ein Vorschlag:
 ## ein Gebäude ausbauen oder neu bauen (mit Bauplatz-Wertung). 24.12. (Max): Er entscheidet auch über das Tor – die
-## erste Verstärkung von sich aus, jede weitere, wenn das Tor in der letzten Belagerung unter die Hälfte fiel – und baut
+## erste Verstärkung von sich aus, die zweite ab Config.council_gate_day, sonst, wenn das Tor in der letzten Belagerung
+## unter die Hälfte fiel (dann vor allem anderen) – und baut
 ## dafür, was die Stufe braucht (Zimmerei, Steinbruch, Köhlerei, Mine, Werkstatt). Sprecher ist der Vorsteher, der klügste Erwachsene.
 ## Vorsteher wird nur, wer Klugheit ≥ Config.council_wits hat (23.12., Max). Gibt es keinen, ruht der Rat (Meldung und
 ## Hinweis im Lager-Menü), bis ein kluger Neuankömmling oder ein erwachsenes Kind da ist.
@@ -70,6 +71,10 @@ func _plan() -> Dictionary:
 	var l: RefCounted = f.ledger
 	if not l.ready() or not f.construction.sites().is_empty():
 		return {}
+	if f.defense.gate_level() > 1:   # ein schwaches Tor geht vor allem anderen
+		var g2 := _gate()
+		if not g2.is_empty():
+			return g2
 	var eat: float = l.per_day_out("food")
 	if l.net("food") < 0.0:
 		if f.amount("getreide") >= f.residents.size() * 0.5:   # Getreide ist da: der Topf ist zu klein (sonst warten)
@@ -100,10 +105,11 @@ func _plan() -> Dictionary:
 	return _gate()
 
 
-## Soll das Tor stärker werden? Die erste Stufe immer, jede weitere erst, wenn es knapp wurde.
+## Soll das Tor stärker werden? Die erste Verstärkung immer, die zweite ab council_gate_day, sonst, wenn es knapp wurde.
 func wants_gate() -> bool:
 	var gate: Node3D = _fort().defense.gate_node()
-	return gate != null and gate.level < gate.MAX_LEVEL and (gate.level == 1 or gate.low < 0.5)
+	return gate != null and gate.level < gate.MAX_LEVEL and (gate.level == 1 or gate.low < 0.5 \
+			or gate.level == 2 and _fort().day >= Config.council_gate_day)
 
 
 ## Diese Ware liegt fürs Tor zurück (Schmiede und Rennofen fangen damit nichts Neues an)?
@@ -119,7 +125,7 @@ func _gate() -> Dictionary:
 		return {}
 	var gate: Node3D = f.defense.gate_node()
 	var why := "The gate nearly gave way last night. It must be stronger before they return." if gate.low < 0.5 \
-			else "That gate is only old wood. It won't hold what is coming."
+			else "That gate is only wood. It won't hold what is coming."
 	var next: int = gate.level + 1
 	var need: String = f.defense.GATE_NEEDS[next]
 	for n in [["charcoal", 1], ["mine", 2], ["workshop", 2]] if need == "smithy" else [[need, 1]]:   # Schmiede = Werkstatt ab Stufe 2, sie braucht Eisen

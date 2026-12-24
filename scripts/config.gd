@@ -17,7 +17,7 @@ var watch_shield_block := 0.2      # Schild: so viel weniger Schaden (Anteil)
 var watch_vest_hp := 25.0          # Lederwams: + Leben
 var watch_drop_chance := 0.6       # stirbt der Träger, bleibt jedes Teil mit dieser Chance liegen
 # Glutrunen (24.12.) – Texte in rune_data.gd, Wirkung in runes.gd
-var rune_damage := 1.8            # Schaden eines Satzes, gemessen am mittleren Treffer des Helden
+var rune_damage := 1.2            # Schaden eines Satzes, gemessen am mittleren Treffer des Helden
 var rune_wake := 12               # Glut (= Erfahrung toter Gegner), bis eine kalte Rune erwacht
 var rune_kills_first := 8         # die ersten drei Runen fallen nach je so vielen Gegnern …
 var rune_kills_day := 15          # … danach jeden Tag eine nach so vielen, dazu jeder Boss
@@ -27,7 +27,7 @@ var loot_boss_chance := 0.55      # … große Nacht-Bosse und der Hauptmann
 var loot_ash_boss := 10            # 24.12. (Max): Asche von Nacht-Bossen …
 var loot_ash_mini := 5             # … vom Rottenführer und vom Erzfeind
 var loot_ash_strong := 0.25        # Chance auf 1 Asche von Verlorenen und Brechern
-var loot_lost_talisman := 0.12     # 19.12. (Max): Verlorene lassen mit dieser Chance einen Talisman fallen
+var loot_lost_talisman := 0.04     # 19.12. (Max; 24.12. vorher 0,12): Verlorene lassen mit dieser Chance einen Talisman fallen
 var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
 var dash_duration := 0.21          # s (22.12.: 0,18 → 0,21 = 4,2 m statt 3,6 m)
@@ -56,12 +56,13 @@ var warden_hp := 5.0               # Grabwächter: Leben als Vielfaches des Schi
 var warden_block := 0.15           # … so viel Schaden kommt von vorn durch
 var anchor_relief := 0.1           # jedes brennende Ankerfeuer: so viel weniger Angreifer in jeder Belagerung
 var ember_oil := 2.0               # 24.12. Glutstrom: s Laternenlicht je Erfahrungspunkt erschlagener Gegner …
+var crypt_ember_oil := 1.0         # … und unten in der Gruft, damit das Öl dort zählt
 var ember_flare := 0.45            # … und so viel weiter leuchtet sie, wenn viel Glut auf einmal ankommt (Anteil)
 var lantern_refill_seconds := 3.0  # s am Feuer von leer bis voll
 var dark_damage_bonus := 0.5       # +50 % Gegnerschaden außerhalb des Lichts
 
 # --- Feuer & Festung -------------------------------------------------------
-var fire_wood_start := 20
+var fire_wood_start := 30           # 10 über fire_wood_reserve, damit der erste Bau sofort geht (24.12. vorher 20)
 var fire_seconds_per_wood := 20.0
 var fire_light_radius := 10.0      # m Lichtkreis des Feuers
 var fire_refill_range := 3.5       # m – so nah ran, um die Laterne aufzufüllen
@@ -72,7 +73,7 @@ var residents_start := 4          # Vorhut: 3 Arbeiter + Zimmermann (Etappe 5, v
 var survivor_interval := 120.0     # s – so oft findet ein Überlebender das Licht (+1 Bewohner) – erst wenn alle Trupps da sind
 var survivor_min_food := 3         # nur wenn mindestens so viel Nahrung da ist
 var vital_reserve := 5            # Nahrung: darunter darf nichts verbraucht werden (nur Essen)
-var fire_wood_reserve := 10       # 37. Chat (Max): Holz darunter bleibt fürs Feuer – niemand nimmt mehr welches (vorher 5)
+var fire_wood_reserve := 20       # 37. Chat (Max): Holz darunter bleibt fürs Feuer – niemand nimmt mehr welches (24.12. vorher 10)
 var wood_cap := 60                 # so viel Holz passt ohne Vorratslager ins Lager (Etappe 5, vorher 30)
 var food_cap := 400                 # Nahrung (Etappe 5: die Trupps bringen ~390 Getreide, vorher 25)
 var storehouse_bonus := 30         # Vorratslager: +30 auf Holz, Stein und Nahrung je Stufe
@@ -406,8 +407,8 @@ var watch_warning := 5.0           # s vor der Belagerung ruft die Wache (frühe
 var siege_size := 16               # Gegner in der ersten Belagerung (vorher 18, dafür jetzt jede Nacht)
 var siege_growth := 3              # (16.12.: 20 Nächte, vorher 2) jede weitere Belagerung: so viele mehr (15. Chat: 1 → 2, ersetzt die +3 je Ausbaustufe)
 var siege_size_max := 70           # mehr Angreifer bringt eine normale Belagerung nie (ab ca. Nacht 28)
-var final_siege_size := 90         # letzter Sturm in der letzten Nacht … (vorher 60)
-var final_siege_size_boss := 70    # … so groß, wenn der Hauptmann vorher besiegt wurde (vorher 42)
+var final_siege_size := 70         # letzter Sturm in der letzten Nacht … (24.12. vorher 90)
+var final_siege_size_boss := 55    # … so groß, wenn der Hauptmann vorher besiegt wurde (24.12. vorher 70)
 # Tor ausbauen (Etappe 10): Stufe 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor, 4 Eisentor – als Baustelle neben dem Tor
 var gate_health_2 := 400.0         # Torleben Bohlentor (Stufe 1: gate_health)
 var gate_health_3 := 700.0         # beschlagenes Tor
@@ -494,6 +495,7 @@ var crow_sturm_chance := 0.3       # in anderen Nächten (ab crow_night) kommt m
 var crow_light_scare := 0.5        # je Sekunde im Licht eines Feuers im Dorf: so wahrscheinlich drehen sie ab
 var xp_crow := 1
 var enemy_power_per_day := 0.06    # Gegner werden jeden Tag stärker: Leben und Schaden +6 % je Tag (Tag 10: ×1,54, Tag 30: ×2,74, Tag 50: ×3,94; vorher 0,08 bei 10 Nächten)
+var crypt_power_share := 0.5       # 24.12.: Gegner in der Gruft wachsen nur mit diesem Anteil davon
 
 # --- Zonen (v0.2) -----------------------------------------------------------
 var hex_radius := 1.1547          # m Ecken-Halbmesser der Waben drinnen und draußen: 2 m von Mitte zu Mitte (55. Chat, vorher 6)
@@ -553,8 +555,8 @@ var siege_boss_hp_step := 500.0    # Nacht 10: 900, 20: 1400, 30: 1900, 40: 2400
 var siege_boss_damage_step := 0.25 # Schaden × (1 + Schritt × Nummer): Nacht 10 ×1,25 … Nacht 40 ×2
 var siege_boss_gate_dps := 5.0     # Torschaden pro Sekunde (× Schaden-Faktor des Bosses; Torbrecher ×1,5)
 var siege_boss_engage := 7.0       # m – so nah muss der Held sein, damit der Boss vom Tor ablässt und ihn angreift
-var avatar_hp := 4000.0            # Avatar der Dunkelheit (Nacht 50)
-var avatar_damage := 2.5           # Schaden × (wie siege_boss_damage_step)
+var avatar_hp := 1500.0            # Avatar der Dunkelheit (letzte Nacht; 24.12. vorher 4000)
+var avatar_damage := 1.5           # Schaden × (wie siege_boss_damage_step; 24.12. vorher 2,5)
 var avatar_summon_interval := 12.0 # s – ruft so oft Kriecher aus der Dunkelheit
 
 # --- Skills (Cast-Zeiten in s) --------------------------------------------
@@ -808,6 +810,7 @@ var plea_wait := 25.0              # s wartet er auf eine Antwort (dann: vergess
 var plea_mood := 8.0               # erfüllte Bitte: Stimmung + (gebrochenes Versprechen: −die Hälfte)
 var plea_loyalty := 8.0            # erfüllte Bitte: Treue + (gebrochenes Versprechen: −¾)
 var plea_errand := 8               # Botengang: so viel Holz/Nahrung/Stein soll der Held bringen
+var council_gate_day := 8          # Dorfrat: ab diesem Tag will er das beschlagene Tor (Stufe 3) von sich aus
 var council_wits := 4              # Dorfrat: nur wer mindestens so klug ist, wird Vorsteher (sonst ruht der Rat)
 var duty_mood := 1.0               # kostet so viel Stimmung (viel weniger als Hunger)
 

@@ -122,12 +122,12 @@ func _draw_goods(font: Font, y: float) -> float:
 
 
 ## Dunkler Streifen, der links und rechts weich ausläuft.
-func _band(r: Rect2) -> void:
+func _band(r: Rect2, dark := 0.72) -> void:
 	var f := minf(28.0, r.size.x * 0.2)
 	var xs := [r.position.x - 8.0, r.position.x + f, r.end.x - f, r.end.x + 8.0]
 	for i in 3:
-		var a := Color(0.03, 0.035, 0.045, 0.0 if i == 0 else 0.72)
-		var b := Color(0.03, 0.035, 0.045, 0.0 if i == 2 else 0.72)
+		var a := Color(0.03, 0.035, 0.045, 0.0 if i == 0 else dark)
+		var b := Color(0.03, 0.035, 0.045, 0.0 if i == 2 else dark)
 		draw_polygon(PackedVector2Array([Vector2(xs[i], r.position.y), Vector2(xs[i + 1], r.position.y),
 				Vector2(xs[i + 1], r.end.y), Vector2(xs[i], r.end.y)]), PackedColorArray([a, b, b, a]))
 
@@ -299,7 +299,7 @@ func _draw_level(font: Font) -> void:
 	var txt := "Level %d" % _levels[0]
 	var fs := int(88 * punch)
 	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var at := Vector2((size.x - w) / 2.0, size.y * 0.36)
+	var at := Vector2((size.x - w) / 2.0, _big_y + 80.0)
 	draw_string_outline(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, Color(0.1, 0.03, 0.0, 0.85 * alpha))
 	draw_string(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.8, 0.45, alpha))
 
@@ -316,14 +316,14 @@ func combo_shown(combo_name: String) -> void:
 
 
 func _draw_combo() -> void:
-	if _combo_t <= 0.0:
+	if _combo_t <= 0.0 or not _intro.is_empty() or _lv_t >= 0.0:
 		return
 	var t := COMBO_TIME - _combo_t
 	var font: Font = preload("res://assets/ui/fonts/Ashen.otf")
-	var fs := int(76 * (1.0 + 0.5 * pow(clampf(1.0 - t / 0.16, 0.0, 1.0), 2.0)))
+	var fs := int(_fit(font, _combo_name, 76) * (1.0 + 0.5 * pow(clampf(1.0 - t / 0.16, 0.0, 1.0), 2.0)))
 	var a := clampf(_combo_t / 0.45, 0.0, 1.0)
 	var w := font.get_string_size(_combo_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var at := Vector2((size.x - w) / 2.0, size.y * 0.3 - 26.0 * (1.0 - a))
+	var at := Vector2((size.x - w) / 2.0, _big_y + 66.0 - 26.0 * (1.0 - a))
 	draw_string_outline(font, at, _combo_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 14, Color(0.06, 0.02, 0.0, 0.8 * a))
 	draw_string(font, at, _combo_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 			Color(1.0, 0.93, 0.82, a).lerp(Color(1.0, 0.52, 0.2, a), clampf(t / 0.5, 0.0, 1.0)))
@@ -418,16 +418,17 @@ func _draw_intro(font: Font) -> void:
 		return
 	var a := k * clampf((2.9 - t) / 0.45, 0.0, 1.0)
 	var ez := 1.0 - pow(1.0 - k, 3.0)
-	var y := size.y * 0.3
+	var y := _big_y
 	var shift := (1.0 - ez) * size.x * 0.12 + (t - 0.8) * 14.0   # gleitet herein und driftet langsam weiter
 	draw_rect(Rect2(0, y, size.x, 118), Color(0.02, 0.015, 0.012, 0.8 * a))
 	for e in [y, y + 118.0]:   # Glutkanten, zur Mitte hin heller
 		var w := size.x * 0.7 * ez
 		draw_rect(Rect2(size.x / 2.0 - w / 2.0 + shift * 0.3, e - 1.0, w, 2.0), Color(1.0, 0.45, 0.12, 0.75 * a))
 	var big: String = _intro[0]
-	var bw := font.get_string_size(big, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x
+	var fs := _fit(font, big, 60)
+	var bw := font.get_string_size(big, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var at := Vector2((size.x - bw) / 2.0 + shift, y + 66.0)
-	draw_string(font, at, big, HORIZONTAL_ALIGNMENT_LEFT, -1, 60, Color(0.95, 0.9, 0.82, a))
+	draw_string(font, at, big, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.95, 0.9, 0.82, a))
 	var small: String = str(_intro[1]).to_upper()
 	var sw := font.get_string_size(small, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	draw_string(font, Vector2((size.x - sw) / 2.0 - shift * 0.5, y + 100.0), small, HORIZONTAL_ALIGNMENT_LEFT, -1, 20,
@@ -443,26 +444,61 @@ func found(what: String, name_txt: String, col: Color) -> void:
 
 
 func _draw_found(font: Font) -> void:
-	if _found.is_empty():
+	if _found.is_empty() or _big():
 		return
 	var t: float = _found[3]
 	var a := clampf(t / 0.35, 0.0, 1.0) * clampf((3.2 - t) / 0.6, 0.0, 1.0)
 	var col: Color = _found[2]
-	var y := size.y * 0.3 + 10.0 * (1.0 - clampf(t / 0.5, 0.0, 1.0))   # sinkt kaum merklich an seinen Platz
+	var y := _big_y + 22.0 + 10.0 * (1.0 - clampf(t / 0.5, 0.0, 1.0))   # sinkt kaum merklich an seinen Platz
 	var small: String = str(_found[0]).to_upper()
 	var sw := font.get_string_size(small, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	draw_string(font, Vector2((size.x - sw) / 2.0, y), small, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.8, 0.76, 0.7, 0.8 * a))
 	var big: String = _found[1]
-	var bw := font.get_string_size(big, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+	var fs := _fit(font, big, 56)
+	var bw := font.get_string_size(big, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var at := Vector2((size.x - bw) / 2.0, y + 58.0)
-	draw_string_outline(font, at, big, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, 10, Color(0.05, 0.02, 0.01, 0.85 * a))
-	draw_string(font, at, big, HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color(col.lightened(0.5), a))
+	draw_string_outline(font, at, big, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, Color(0.05, 0.02, 0.01, 0.85 * a))
+	draw_string(font, at, big, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(col.lightened(0.5), a))
 	var lw := bw * 0.6 * clampf(t / 0.6, 0.0, 1.0)   # dünne Linie darunter wächst aus der Mitte
 	draw_line(Vector2(size.x / 2.0 - lw / 2.0, at.y + 16.0), Vector2(size.x / 2.0 + lw / 2.0, at.y + 16.0), Color(col, 0.6 * a), 2.0)
 
 
-func toast(text: String, duration := 2.5) -> void:
-	_toasts.append([text, duration])
+## Kampf (24.12., Max): Im oberen Viertel steht immer nur ein großer Schriftzug (Boss vor Stufe vor Combo vor Fund). Meldungen
+## warten, bis der Kampf vorbei ist (now = Antwort auf einen Knopf, sofort); kurze verfallen nach WAIT_MAX, lange (ab 6 s) nicht.
+const FIGHT_HOLD := 2.0   # s ohne sichtbaren Gegner, bis der Kampf als vorbei gilt
+const WAIT_MAX := 20.0
+var _fight_left := 0.0
+var _look_t := 0.0
+var _big_y := 0.0         # Oberkante für den großen Schriftzug, unter Leiste, Belagerung und Boss
+
+
+func _fight_step(delta: float) -> void:
+	_fight_left -= delta
+	_look_t -= delta
+	if _look_t <= 0.0:
+		_look_t = 0.25
+		if player.is_alive() and player.combat.enemy_near():
+			_fight_left = FIGHT_HOLD
+	UiStyle.fight = move_toward(UiStyle.fight, 1.0 if _fight_left > 0.0 else 0.0, delta * 4.0)
+
+
+## Schriftgröße, bei der txt zwischen die Symbole oben rechts und den linken Rand passt.
+func _fit(font: Font, txt: String, fs: int) -> int:
+	var room := UiStyle.column(size).size.x - 2.0 * TOPBAR_RIGHT - 16.0
+	return mini(fs, int(fs * room / font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x))
+
+
+## Steht gerade ein Schriftzug, der Vorrang vor einem Fund hat?
+func _big() -> bool:
+	return not _intro.is_empty() or _lv_t >= 0.0 or _combo_t > 0.0
+
+
+func _toast_on(t: Array) -> bool:
+	return t[2] or (_fight_left <= 0.0 and _found.is_empty() and not _big())
+
+
+func toast(text: String, duration := 2.5, now := false) -> void:
+	_toasts.append([text, duration, now, WAIT_MAX if duration < 6.0 else INF])
 	if _toasts.size() > 4:
 		_toasts.pop_front()
 
@@ -488,15 +524,17 @@ func _process(delta: float) -> void:
 		p[2] -= delta
 	_popups = _popups.filter(func(p): return p[2] > 0.0)
 	for t in _toasts:
-		t[1] -= delta
-	_toasts = _toasts.filter(func(t): return t[1] > 0.0)
+		t[1 if _toast_on(t) else 3] -= delta
+	_toasts = _toasts.filter(func(t): return t[1] > 0.0 and t[3] > 0.0)
 	_dt = delta
-	_heal_step(delta)
+	if player:
+		_fight_step(delta)
+		_heal_step(delta)
 	if not _intro.is_empty():
 		_intro[2] += delta
 		if _intro[2] > 3.3:
 			_intro = []
-	if not _found.is_empty():
+	if not _found.is_empty() and not _big():
 		_found[3] += delta
 		if _found[3] > 3.2:
 			_found = []
@@ -516,9 +554,11 @@ func _draw() -> void:
 		draw_string(font, Vector2(x, y + 22), "Stash: %d skill(s)" % player.skill_bar.stash.size(),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.85, 0.5, 0.9))
 	_draw_pointers(font)
-	_draw_toasts(font, _draw_boss(font, _draw_siege(font)))   # von oben nach unten gestapelt, nie übereinander
-	if player.is_alive():   # Band unter den fünf Menü-Knöpfen (UiStyle.place_in_row)
-		_band(UiStyle.menu_row(size, 0).merge(UiStyle.menu_row(size, 4)))
+	var top := _draw_boss(font, _draw_siege(font))   # von oben nach unten gestapelt, nie übereinander
+	_big_y = maxf(size.y * 0.14 + UiStyle.safe_top(get_viewport()), top + 20.0)
+	_draw_toasts(font, top)
+	if player.is_alive() and UiStyle.fight < 1.0:   # Band unter den fünf Menü-Knöpfen (UiStyle.place_in_row)
+		_band(UiStyle.menu_row(size, 0).merge(UiStyle.menu_row(size, 4)), 0.72 * (1.0 - UiStyle.fight))
 	_draw_skill_bar(font, player.skill_bar)
 	_draw_combo()
 	_draw_level(font)
@@ -666,7 +706,7 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 	var slot_h := 100.0
 	var total := n * slot_w + (n - 1) * gap
 	var x0 := (size.x - total) / 2.0
-	var y0 := size.y - 360.0
+	var y0 := UiStyle.bottom(size) - 360.0
 	var running: bool = bar.running
 
 	# Hintergrund
@@ -756,8 +796,8 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 			Vector2(mx, my + 2)]), mcol)
 	draw_line(Vector2(mx, y0), Vector2(mx, y0 + slot_h), Color(mcol, 0.8 if running else 0.2), 3.0)
 
-	# Skillname steigt beim Auslösen über der Leiste auf
-	for p in _popups:
+	# Skillname steigt beim Auslösen über der Leiste auf (dort steht sonst die Menü-Reihe)
+	for p in _popups if UiStyle.fight >= 1.0 else []:
 		var k: float = 1.0 - p[2] / POPUP_TIME
 		var txt: String = p[0]
 		var ps := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 34)
@@ -777,11 +817,18 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Queued: " + ", ".join(names),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.7, 0.75, 1.0))
 	elif not bar.active:
-		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Attack off – round button “Attack”%s" % UiStyle.key_hint("V"),
+		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Attack off" + (" – round button “Attack”" if UiStyle.is_phone() else ""),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.45))
 	elif not running or bar.waiting:
 		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Bar resting – no enemy in range",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.4))
+	if not UiStyle.is_phone():   # am Handy steht das auf den runden Knöpfen
+		var keys := "Attack: %s  [V]" % bar.mode_name()
+		if player.combat.ult_unlocked():
+			var cd: float = player.combat.ult_cooldown_left()
+			keys += "     Daybreak%s  [U]" % (" in %d s" % ceili(cd) if cd > 0.0 else "")
+		var kw := font.get_string_size(keys, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string(font, Vector2((size.x - kw) / 2.0, size.y - 10.0), keys, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.45))
 
 
 ## Zeichnet einen beschrifteten Balken.
@@ -804,7 +851,7 @@ func _draw_bar(font: Font, x: float, y: float, label: String, frac: float, col: 
 ## Festung oben links: Holz im Feuer (mit Restzeit), Nahrung, Bewohner.
 func _draw_toasts(font: Font, top: float) -> void:
 	var y := maxf(size.y * 0.17 + UiStyle.safe_top(get_viewport()), top + 34.0)   # 60. Chat: höher und kleiner, der Held bleibt frei
-	for t in _toasts:
+	for t in _toasts.filter(_toast_on):
 		var a := clampf(t[1], 0.0, 1.0)
 		var txt: String = t[0]
 		var fs := 21
@@ -824,7 +871,7 @@ func _draw_siege(font: Font) -> float:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 0.85, 0.6, 0.35 * _bell_flash))
 	var y := maxf(296.0 + UiStyle.safe_top(get_viewport()), top_end + 114.0)
 	if siege == null or not siege.active:
-		return y - 36.0
+		return y - 36.0 if fortress and fortress.defense.bell_on else top_end + 8.0
 	var gate: Node3D = siege.gate
 	var w := 360.0
 	var x := (size.x - w) / 2.0
@@ -850,10 +897,10 @@ func _draw_boss(font: Font, top: float) -> float:
 	for b in get_tree().get_nodes_in_group("boss"):
 		if b.is_engaged() and (boss == null or b.tier > boss.tier):   # Nacht-Boss vor dem Hauptmann
 			boss = b
-	if boss == null:
+	if boss == null or not _intro.is_empty():   # die Tafel nennt ihn schon
 		return top
 	var col := UiStyle.column(size)
-	var w := col.size.x - 80.0
+	var w := col.size.x - 40.0 - (TOPBAR_RIGHT + 16.0 if UiStyle.is_phone() else 40.0)   # Symbole oben rechts frei
 	var y := top + 12.0
 	var sm := _smooth_frac(boss.get_instance_id(), boss.hp / boss.max_hp)   # füllt sich beim Auftauchen auf
 	_draw_bar_at(font, col.position.x + 40.0, y, w, boss.boss_name,
@@ -895,7 +942,7 @@ func _draw_pointers(font: Font) -> void:
 func _pointer(font: Font, cam: Camera3D, world: Vector3, label: String, col: Color) -> void:
 	var p := cam.unproject_position(world)
 	var colr := UiStyle.column(size)
-	var inner := Rect2(Vector2(colr.position.x + 70, 230), Vector2(colr.size.x - 140, size.y - 230 - 420))
+	var inner := Rect2(Vector2(colr.position.x + 70, 230), Vector2(colr.size.x - 140, UiStyle.bottom(size) - 230 - 420))
 	if inner.grow(60).has_point(p):
 		return   # sichtbar genug, kein Pfeil nötig
 	var center := size / 2.0

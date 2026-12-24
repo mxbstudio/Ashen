@@ -57,18 +57,8 @@ func _build() -> void:
 	add_child(LookProp.model("3d/feuerstelle", load("res://assets/look/3d/feuerstelle.res"), 4.0,
 			Vector2(0.5, 0.5 + 0.6 * LookProp.CAM.y.y / 4.0)))
 	for i in 3:
-		var q := QuadMesh.new()
-		q.size = Vector2(1.7, 2.5) * [1.0, 0.72, 0.55][i]
-		q.center_offset.y = q.size.y * 0.5          # Fuß unten, damit die Flamme nach oben wächst
-		var flame_mat := ShaderMaterial.new()
-		flame_mat.shader = preload("res://shaders/look_flame.gdshader")
-		flame_mat.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
-		flame_mat.set_shader_parameter("seed", i * 0.37)
-		var flame := MeshInstance3D.new()
-		flame.mesh = q
-		flame.material_override = flame_mat
-		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		flame.position = Vector3([0.0, 0.3, -0.28][i], 0.12, [0.0, 0.1, 0.12][i]) + LookProp.CAM.z * 1.1   # vor das Bild
+		var flame := LookProp.flame(Vector2(1.7, 2.5) * [1.0, 0.72, 0.55][i],
+				Vector3([0.0, 0.3, -0.28][i], 0.12, [0.0, 0.1, 0.12][i]) + LookProp.CAM.z * 1.1, i * 0.37)   # vor das Bild
 		add_child(flame)
 		_flames.append(flame)
 

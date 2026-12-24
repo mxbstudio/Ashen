@@ -1,4 +1,4 @@
-## 40. Chat (Max' Idee): 3D-Modelle aus einfachen Formen für Häuser und Gebäude. Max übermalt die Ton-Vorlagen im
+## 40. Chat (Max' Idee): 3D-Modelle aus einfachen Formen für Gebäude (Wohnhäuser: aschenhaus.gd). Max übermalt die Ton-Vorlagen im
 ## Spielwinkel in Midjourney („Retexture“, gern 6 auf einer Übersicht), das Bild wird per look_prop-Shader von vorn
 ## zurück aufs Modell gelegt (LookProp.model). Tür/Vorderseite auf +z, rechte Seite +x (die Seiten, die die Kamera sieht).
 ## 41. Chat: jede Ausbaustufe einzeln (<name>_2, <name>_3, siehe STAGES), je Bild ein eigener Prompt.
@@ -7,18 +7,9 @@
 ## Bild assets/look/3d/<name>.png da ist, das Mesh assets/look/3d/<name>.res dazu.
 extends SceneTree
 
-# Name, Bildbreite W (m), Bildmitte C. Häuser: Länge (x), Tiefe (z), Dachhöhe, Kamin (y < 0 = keiner), Türversatz, Extra
-const HOUSES := [
-	[4.0, 3.0, 2.3, Vector3(-1.2, 1, -0.6), 0.0, "fass"],
-	[4.6, 3.0, 2.1, Vector3(1.4, 1, -0.6), -0.8, "schuppen"],
-	[3.6, 3.0, 2.6, Vector3(0, -1, 0), 0.3, "vordach"],
-	[4.2, 3.2, 2.3, Vector3(0.0, 1, -0.7), -1.0, "bank"],
-	[4.0, 2.8, 2.4, Vector3(-1.3, 1, 0.5), 0.6, "kisten"],
-	[4.4, 3.0, 2.2, Vector3(1.0, 1, 0.6), -0.4, "holz"],
-]
+# Name, Bildbreite W (m), Bildmitte C
 const STD := [8.0, Vector3(0.3, 2.4, 0.3)]
 const MODELS := {
-	"haus_1": STD, "haus_2": STD, "haus_3": STD, "haus_4": STD, "haus_5": STD, "haus_6": STD,
 	"brunnen": [5.0, Vector3(0, 1.2, 0)], "feuerstelle": [4.0, Vector3(0, 0.6, 0)],
 	"kochstelle": STD, "holzfaeller": STD, "sammler": STD, "vorratslager": STD, "truemmerhof": STD, "pilzkeller": STD,
 	"werkstatt": STD, "karrenschuppen": STD, "gasthaus": [9.0, Vector3(0.3, 2.8, 0.3)], "baeckerei": STD,
@@ -121,10 +112,7 @@ func _initialize() -> void:
 		_r = CSGCombiner3D.new()
 		_r.material_override = clay
 		main.add_child(_r)
-		if base.begins_with("haus_"):
-			_house(HOUSES[int(base.right(1)) - 1])
-		else:
-			call("_m_" + base)
+		call("_m_" + base)
 		if _lvl > 1 and STAGES.has(base):
 			_stage(STAGES[base])
 		for i in 10:
@@ -281,50 +269,6 @@ func _shed(c: Vector3, L: float, D: float, H: float) -> void:   # offener Schupp
 	_posts(c, L, D, H)
 	_box(c + Vector3(0, H + 0.15, 0), Vector3(L + 0.5, 0.1, D + 0.5)).rotation.x = 0.18
 
-
-func _house(v: Array) -> void:
-	var L: float = v[0]
-	var D: float = v[1]
-	var rh: float = v[2]
-	var ch: Vector3 = v[3]
-	var dx: float = v[4]
-	var x1 := L / 2.0
-	var z1 := D / 2.0
-	_body(Vector3.ZERO, L, D, 2.0, 0.0, dx)
-	if v[5] == "bank":
-		_box(Vector3(dx + 1.6, 1.65, z1), Vector3(0.7, 0.6, 0.2), true)   # zweites Fenster vorn
-	_roof(Vector3.ZERO, L, D, rh, 2.5, 0.45)
-	if ch.y > 0.0:
-		_chimney(Vector3(ch.x, 1.0, ch.z), 2.5 + rh * (1.0 - absf(ch.z) / (z1 + 0.45)) + 0.7)
-	match v[5]:
-		"fass":
-			_barrel(Vector3(dx + 1.3, 0, z1 + 0.55))
-			_woodpile(Vector3(x1 + 0.55, 0, 0.35), 3)
-		"schuppen":   # Anbau mit Pultdach am Giebel
-			_box(Vector3(x1 + 0.75, 0.9, -0.3), Vector3(1.5, 1.8, D - 0.8))
-			_lean(Vector3(x1 + 0.8, 0, -0.3), 1.9, D - 0.4, 2.05)
-			_barrel(Vector3(dx + 1.0, 0, z1 + 0.55))
-		"vordach":   # kleines Dach auf zwei Pfosten über der Tür
-			for k in [-0.7, 0.7]:
-				_box(Vector3(dx + k, 1.15, z1 + 0.9), Vector3(0.14, 2.3, 0.14))
-			_box(Vector3(dx, 2.4, z1 + 0.5), Vector3(1.9, 0.1, 1.2)).rotation.x = 0.3
-			_barrel(Vector3(dx - 1.3, 0, z1 + 0.5))
-		"bank":
-			_box(Vector3(dx + 1.6, 0.95, z1 + 0.5), Vector3(1.4, 0.12, 0.45))
-			for k in [-0.55, 0.55]:
-				_box(Vector3(dx + 1.6 + k, 0.7, z1 + 0.5), Vector3(0.12, 0.5, 0.4))
-			_woodpile(Vector3(x1 + 0.55, 0, -0.4), 2)
-		"kisten":
-			_crate(Vector3(dx - 1.3, 0, z1 + 0.6), 0.7)
-			_crate(Vector3(dx - 1.25, 0.7, z1 + 0.6), 0.5, 0.4)
-			_box(Vector3(x1 + 0.6, 0.3, 0.6), Vector3(0.6, 0.6, 0.9))
-		"holz":   # großer Holzstapel unter einem Brett am Giebel, Regentonne
-			_woodpile(Vector3(x1 + 0.55, 0, -0.2), 4)
-			_box(Vector3(x1 + 0.6, 1.05, -0.2), Vector3(0.7, 0.06, 1.4))
-			_barrel(Vector3(dx + 1.2, 0, z1 + 0.55), 1.1)
-
-
-# --- Gebäude (Grundfläche 3,4 × 3,0 m wie building.footprint, Dinge vorn bei z ≈ 1,9) ------------------------------
 
 func _m_brunnen() -> void:
 	_cyl(Vector3(0, 0.4, 0), 0.65, 0.8)

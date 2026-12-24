@@ -143,7 +143,7 @@ static func place_corner(b: Button, i: int) -> void:
 	if not b.is_inside_tree():
 		return
 	b.size = Vector2(54, 54)
-	b.position = Vector2(column(b.get_viewport_rect().size).end.x - 60.0, 4.0 + i * 58.0 + safe_top(b.get_viewport()))
+	b.position = Vector2(right_edge(b.get_viewport_rect().size) - 60.0, 4.0 + i * 58.0 + safe_top(b.get_viewport()))
 	var show := not b.get_tree().paused
 	if b.visible != show:   # nur bei Bedarf ändern, sonst geht ein Fingertipp verloren
 		b.visible = show
@@ -303,16 +303,32 @@ static func menu_row(vp: Vector2, i: int) -> Rect2:
 	var n := 5
 	var w := (col.size.x - 20.0) / n   # lückenlos: die fünf Knöpfe stehen auf einem Band (hud.gd _draw)
 	var h := 72.0
-	var y := vp.y - 360.0 - 46.0 - 10.0 - h   # Skill-Leiste beginnt bei vp.y − 360, die EP-Leiste 46 darüber
+	var y := bottom(vp) - 360.0 - 46.0 - 10.0 - h   # Skill-Leiste beginnt bei bottom − 360, die EP-Leiste 46 darüber
 	return Rect2(col.position.x + 10.0 + i * w, y, w, h)
 
 
-## Einen Menü-Knopf an seinen Platz in der Reihe setzen.
+## Unterkante für Leiste und Knöpfe darüber: am PC tiefer, dort liegen darunter keine Knöpfe für den Daumen.
+static func bottom(vp: Vector2) -> float:
+	return vp.y + (0.0 if is_phone() else 190.0)
+
+
+## Rechter Rand für kleine Knöpfe: am PC ganz außen, am Handy die Spalte.
+static func right_edge(vp: Vector2) -> float:
+	return column(vp).end.x if is_phone() else vp.x
+
+
+## 0 = ruhig, 1 = Kampf: dann verschwindet die Menü-Reihe (hud.gd blendet).
+static var fight := 0.0
+
+
+## Einen Menü-Knopf an seinen Platz in der Reihe setzen. Im Kampf blendet er aus und liegt außerhalb des Bilds, damit
+## dort kein Fingertipp verloren geht.
 static func place_in_row(b: Control, i: int) -> void:
 	var r := menu_row(b.get_viewport_rect().size, i)
 	b.custom_minimum_size = r.size
 	b.size = r.size
-	b.position = r.position
+	b.position = r.position + (Vector2(0, 9999) if fight >= 1.0 else Vector2.ZERO)
+	b.modulate.a = 1.0 - fight
 
 
 static func key_hint(key: String) -> String:

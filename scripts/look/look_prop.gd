@@ -192,11 +192,9 @@ static func _add_spots(root: Node3D, m: ShaderMaterial, key: String, mesh: Mesh,
 		g.visible = false
 		root.add_child(g)
 		if sp[0] == "l":   # das Glas leuchtet (die gemalte Laterne steht meist neben dem Modell auf dem Boden-Viereck)
-			var glass := MeshInstance3D.new()
-			glass.mesh = _glass_mesh()
+			var glass := lantern(0.8)
 			var d := Vector2(sp[1] + sp[3], sp[2] + sp[4]) * 0.5 - px
 			glass.position = CAM.x * d.x / 1024.0 * w + Vector3.UP * (-d.y / 1024.0 * w / CAM.y.y)
-			glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			g.add_child(glass)
 		glows.append(g)
 	var bb := mesh.get_aabb()
@@ -247,19 +245,75 @@ static func set_lit(root: Node3D, on: bool) -> void:
 			Lights.glows.erase(g)
 
 
-static var _glass: SphereMesh
-static func _glass_mesh() -> SphereMesh:
-	if _glass == null:
-		_glass = SphereMesh.new()
-		_glass.radius = 0.12
-		_glass.height = 0.24
-		_glass.radial_segments = 8
-		_glass.rings = 4
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color(1.0, 0.8, 0.45)
-		_glass.material = mat
-	return _glass
+## Flamme (look_flame.gdshader), Fuß im Ursprung; über scale lodert sie.
+static func flame(size: Vector2, at: Vector3, seed := 0.0) -> MeshInstance3D:
+	var q := QuadMesh.new()
+	q.size = size
+	q.center_offset.y = size.y * 0.5          # Fuß unten, damit die Flamme nach oben wächst
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/look_flame.gdshader")
+	m.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
+	m.set_shader_parameter("seed", seed)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = at
+	return mi
+
+
+## Brennende Laterne: Eisenkäfig mit Dach und Ring, dahinter Glas, das um die Flamme hell ist, dazu ein weicher Schein.
+## k = Größe (1 = 0,5 m hoch). Der Ursprung liegt in der Mitte des Glases.
+static var _lantern: ArrayMesh
+static func lantern(k := 1.0) -> Node3D:
+	if _lantern == null:
+		var iron := StandardMaterial3D.new()
+		iron.vertex_color_use_as_albedo = true
+		iron.roughness = 0.6
+		iron.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var glass := StandardMaterial3D.new()
+		glass.vertex_color_use_as_albedo = true
+		glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		const C := Holzbau.IRON
+		var turn := func(prof: Array, sides: int) -> ArrayMesh:
+			return Holzbau._surface(func(u: float, v: float) -> Array:
+				var p: Array = prof[roundi(v * (prof.size() - 1))]
+				return [Vector3(cos(u * TAU) * p[0], p[1], sin(u * TAU) * p[0]), p[2]], Vector2i(sides, prof.size() - 1))
+		var cage := SurfaceTool.new()
+		cage.begin(Mesh.PRIMITIVE_TRIANGLES)
+		cage.append_from(turn.call([[0.0, -0.17, C], [0.13, -0.17, C], [0.13, -0.13, C * 1.5], [0.1, -0.125, C]], 6), 0, Transform3D.IDENTITY)
+		cage.append_from(turn.call([[0.1, 0.13, C], [0.155, 0.12, C * 1.5], [0.06, 0.22, C], [0.05, 0.27, C], [0.02, 0.28, C], [0.02, 0.36, C]], 6), 0, Transform3D.IDENTITY)
+		for i in 6:
+			var a := TAU * i / 6.0
+			cage.append_from(turn.call([[0.011, -0.14, C], [0.011, 0.14, C]], 4), 0, Transform3D(Basis.IDENTITY, Vector3(cos(a), 0, sin(a)) * 0.108))
+		cage.set_material(iron)
+		_lantern = cage.commit()
+		var core := SurfaceTool.new()
+		core.append_from(turn.call([[0.09, -0.13, Color(0.75, 0.2, 0.03)], [0.095, -0.05, Color(1.0, 0.62, 0.22)], [0.095, 0.0, Color(1.0, 0.8, 0.45)],
+				[0.095, 0.06, Color(0.95, 0.42, 0.1)], [0.09, 0.13, Color(0.3, 0.06, 0.01)]], 6), 0, Transform3D.IDENTITY)
+		core.set_material(glass)
+		core.commit(_lantern)
+	var root := Node3D.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _lantern
+	mi.scale = Vector3.ONE * k
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	root.add_child(Wegmarken.glow(Vector3.ZERO, Color(1.0, 0.45, 0.14), 1.6 * k, 0.55))
+	return root
+
+
+## Laternenpfahl aus krummem Holz: Pfosten mit Arm, daran hängt die Laterne. at = Fuß.
+static func lamp_post(root: Node3D, at: Vector3) -> void:
+	var p := Node3D.new()
+	p.position = at
+	root.add_child(p)
+	Holzbau.pole(p, Vector3.ZERO, Vector3(0.05, 2.25, 0.0), 0.06)
+	Holzbau.pole(p, Vector3(-0.1, 2.02, 0.0), Vector3(0.48, 2.14, 0.0), 0.035)
+	MeshMerge.merge(p)
+	var l := lantern()
+	l.position = Vector3(0.42, 1.75, 0.0)
+	p.add_child(l)
 
 
 static func _tri_of(mesh: Mesh) -> TriangleMesh:

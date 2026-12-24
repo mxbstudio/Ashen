@@ -469,28 +469,13 @@ func _night_births() -> void:
 		fort.mood_shock(4.0)
 
 
-## Übungsplatz: zwei Holzpfähle mit Querbalken.
+## Übungsplatz (Holzbau.training) mit Schild.
 func _make_training_post() -> void:
 	var post := Node3D.new()
 	fort.add_child(post)
 	post.position = Fortress.TRAINING_POS
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.45, 0.33, 0.2)
-	for x in [-0.6, 0.6]:
-		var m := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.18, 1.6, 0.18)
-		m.mesh = bm
-		m.material_override = mat
-		m.position = Vector3(x, 0.8, 0)
-		post.add_child(m)
-	var bar := MeshInstance3D.new()
-	var bb := BoxMesh.new()
-	bb.size = Vector3(1.5, 0.15, 0.15)
-	bar.mesh = bb
-	bar.material_override = mat
-	bar.position = Vector3(0, 1.3, 0)
-	post.add_child(bar)
+	Holzbau.training(post)
+	MeshMerge.merge(post)
 	var l := Label3D.new()
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.fixed_size = true
@@ -499,7 +484,7 @@ func _make_training_post() -> void:
 	l.outline_size = 6
 	l.modulate = Color(1, 0.85, 0.65, 0.7)
 	l.text = "Training Ground"
-	l.position.y = 2.1
+	l.position.y = 2.5
 	post.add_child(l)
 
 

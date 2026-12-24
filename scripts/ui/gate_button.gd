@@ -52,7 +52,7 @@ func _process(_delta: float) -> void:
 	if show:
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size
-		position = Vector2((vp.x - size.x) / 2.0, vp.y - 780.0)   # über „Schnellreise“ (lag vorher genau darauf)
+		position = Vector2((vp.x - size.x) / 2.0, UiStyle.bottom(vp) - 780.0)   # über „Schnellreise“ (lag vorher genau darauf)
 	if visible != show:
 		visible = show
 

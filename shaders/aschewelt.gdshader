@@ -129,9 +129,9 @@ void fragment() {
 	float bare = gm.r * mix(0.55, 1.2, smoothstep(0.3, 0.7, texture(noise_tex, p * 0.13).g));   // Wege: Asche unregelmäßig weggetreten
 	float cover = mix(0.55, 1.0, smoothstep(0.08, 0.42, drift * 0.7 + grain * 0.3)) * (1.0 - bare * 0.92);
 	float cap = 0.0;    // Ascheschicht auf den Dächern (Kennfarbe Blau, aschenhaus.gdshader)
+	float fig = 0.0;    // Figur: keine Asche, dunkler als der Boden, damit sie sich abhebt
 	float foot = 0.0;   // an Wänden hochgewehte Asche
 	if (ground < 0.99) {
-		float fig = 0.0;
 		if (w.y < 2.4) {
 			for (int i = 0; i < figure_count; i++) {
 				fig = max(fig, smoothstep(0.95, 0.75, length(p - figures[i].xy)));
@@ -219,6 +219,7 @@ void fragment() {
 	vec3 thing = mix(vec3(ls), src, 0.62) * mix(1.05, 1.0, night);
 	thing = mix(thing, vec3(ls) * vec3(0.75, 0.72, 0.72), leaves * 0.8);
 	thing = thing * mix(1.0, 0.9, night) + vec3(0.150, 0.138, 0.135) * mix(1.0, clamp(ls / near, 0.25, 2.2), 0.7) * lit * (1.0 - ember) * (1.0 - 0.8 * wet) + src * fire * 0.3;
+	thing *= 1.0 - 0.5 * fig * (1.0 - ember) * smoothstep(0.05, 0.6, max(fire.r, 1.0 - night));
 	thing += ash * lit * leaves * smoothstep(0.02, 0.22, ls) * 0.30;
 	thing = mix(thing, src * vec3(2.4, 1.7, 1.2), ember);
 	// Schwelbrand: hier und da glimmt es noch in der Asche

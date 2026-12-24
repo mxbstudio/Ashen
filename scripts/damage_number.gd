@@ -11,10 +11,10 @@ func setup(amount: float, col: Color, small := false, big := false) -> void:
 	billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	no_depth_test = true
 	fixed_size = true
-	font_size = 30 if small else (52 if big else 34)   # Rufe wie „hilft!“ klein; 60. Chat: normale Treffer ruhiger
+	font_size = 22 if small else (38 if big else 26)   # Rufe wie „hilft!“ klein; 60. Chat: normale Treffer ruhiger
 	outline_size = 8 if small else 12
 	if big:
-		modulate = Color(1.0, 0.55, 0.2)
+		modulate = Color(1.0, 0.86, 0.68)
 		_px = 0.0016
 	pixel_size = _px * (1.8 if big else 1.0)
 	outline_modulate = Color(0, 0, 0, 0.9)

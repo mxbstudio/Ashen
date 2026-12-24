@@ -984,7 +984,7 @@ func _praying(delta: float) -> void:
 		_end_prayer()
 		if ort:
 			ort.stopped.call()
-		get_tree().call_group("hud", "toast", "Interrupted")
+		get_tree().call_group("hud", "toast", "Interrupted", 2.5, true)
 		return
 	var calm: float = 0.0 if ort else Config.altar_madness[clampi(_pray_at.level, 1, 3) - 1]
 	var secs := ort.seconds if ort else Config.pray_seconds

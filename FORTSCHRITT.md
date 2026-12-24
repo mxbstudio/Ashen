@@ -10,9 +10,26 @@ rauchendem Schlot. Gemessen im Container (Prozessor statt Grafikchip, Hochformat
 Bild, Full Glory 648/512 statt 408/509. Am Handy ungemessen. Offen: die übrigen Gebäude haben noch die gemalten Bilder (nur mit
 Asche auf Dach und Sockel); jede Art soll eine eigene Form im neuen Stil bekommen. Rückmeldung.
 
-**Grafik-Analyse von Build #563 (24.12., nur Analyse, nichts geändert):** Rangliste mit Bildern: https://claude.ai/artifact/1CKEpgMb2w4bwsYiSFbXQD
-1 Kampf freiräumen, 2 Text und Knöpfe im Kampf ordnen, 3 Held nachts herausheben, 4 Klötze ersetzen, 5 Menüs und Karten bebildern,
-6 Orange nur für Glut, 7 Dorf nachts und Boden (hängt am neuen Gesamt-Look), 8 Gruft. Max' Wahl offen.
+**Grafik-Verbesserungen 1 bis 4 (24.12., Max wählte „Punkte 1 bis 4“ aus der Analyse https://claude.ai/artifact/1CKEpgMb2w4bwsYiSFbXQD):**
+*Kampf frei:* Bäume vor dem Helden bis 5 m durchsichtig (`impostor.gdshader`), Treffer und Tod glühen (`HIT_GLOW`) statt weiß zu blitzen,
+Lebensbalken dünn und dunkelrot, Schadenszahlen kleiner und knochenfarben. *Text und Knöpfe* (`hud.gd`): ein großer Schriftzug zur
+gleichen Zeit im oberen Viertel (Boss vor Stufe vor Combo vor Fund). Meldungen warten bis 2 s nach dem Kampf, kurze verfallen nach 20 s,
+Antworten auf Knöpfe kommen sofort (`toast(…, now)`). Menü-Reihe im Kampf weg (`UiStyle.fight`), Tasten gehen weiter. Am PC keine
+Handy-Knöpfe, Leiste tiefer (`UiStyle.bottom`), Symbole und Zoom am Bildrand (`UiStyle.right_edge`). *Held nachts:* kaltes Randlicht auf der
+Rückseite, warmer Schein der Laterne auf der Kutte (`waechter.gdshader`), Schein ums Glas, dunklerer Boden unter ihm (`lantern.gd`).
+*Klötze ersetzt:* `LookProp.flame/lantern/lamp_post` (Tor, Angreifer-Fackeln, Dorflaternen), `look/holzbau.gd` (Aschefänger, Übungsplatz,
+Friedhof, Fässer, Gestelle, Zaun), Bruchkanten der Kiefern verkohlt (Atlas neu gebacken).
+Offen aus der Analyse: 5 Menüs und Karten bebildern, 6 Orange nur für Glut, 7 Dorf nachts und Boden (neuer Gesamt-Look), 8 Gruft.
+Bildrate am Handy ungemessen, Rückmeldung offen.
+
+**Balance nach dem Bot-Lauf (24.12., Max: „Alle elf“; Messung: https://claude.ai/artifact/BzKGEcWht2poFQv5mxZbG3):**
+Runen: `rune_damage` 1,8 → 1,2, Thorn-Kette springt nur noch 1- statt 6-mal weiter, Pyre Choir ohne ×1,5 und ohne wachsenden Kreis
+(+405 → +117 % Schaden). Letzte Nacht: `final_siege_size` 90 → 70 (nach besiegtem Hauptmann 70 → 55), Avatar 4000 → 1500 Leben, Schaden
+×2,5 → ×1,5. `fire_wood_reserve` 10 → 20, dafür `fire_wood_start` 20 → 30. Dorfrat: Tor Stufe 3 ab Tag 8 von sich aus (`council_gate_day`), ein schwaches Tor geht vor allem
+anderen. Talisman von Verlorenen 12 → 4 %. Gruft: Gegner wachsen nur halb so schnell (`crypt_power_share`), Glut gibt dort 1 statt 2 s Öl
+(`crypt_ember_oil`). Gemessen mit allem zusammen (4 Bot-Läufe, alle mit Pyre
+Choir): Nächte 2–19 70 von 72 gehalten, letzte Nacht 3 von 4 (vorher 0 von 16), Tor Stufe 3 an Tag 9–10 in allen vier. Offen: Max' Gefühl,
+ob die Nächte 8–18 jetzt zu ruhig sind.
 
 **Erste Gruft „The Ossuary“ (24.12., Max: „Ok, lass das machen. Aber das Portal sieht noch nicht professionell genug aus“):** Eingang ist
 ein Basalttor im Wald, 64 m genau nördlich vom Tor, einmal am Tag betretbar (nicht bei Glocke oder Belagerung). Drei Etagen, jedes Mal neu
@@ -32,7 +49,7 @@ Boss (`rune_kills_*`). Einsetzen im Gear-Menü (`ui/rune_panel.gd`), während de
 Look: gebackene Basaltsteine und Bodensiegel mit fließender Glut (`tools/runen/runen_backen.py`, `skills/rune_fx.gd`, `shaders/rune*`);
 Wick, Dawn und Watch leuchten knochenfahl. **Ersetzt** Prozent-Runen, verborgene Runen, Verschmelzen, Abrieb und Runenwörter beim Schmied;
 alte Spielstände bekommen ihre passenden Runen in den Beutel. Gemessen (9 feste Gegner, 60 s, bei `rune_damage` 1): zwei Runen +2 bis
-+9 %, drei +4 bis +36 %; danach auf 1,8 gestellt. Offen: Rüstung und Stiefel, Bildrate am Handy, Rückmeldung.
++9 %, drei +4 bis +36 %; jetzt 1,2 (Balance, oben). Offen: Rüstung und Stiefel, Bildrate am Handy, Rückmeldung.
 
 **Skill-Combos, die ersten drei (24.12., Max: „Jo geil!“; Entwurf https://claude.ai/artifact/6L4MAHMasUR7szddU397Ya):** Liegen zwei
 passende Angriffe hintereinander in der Leiste (`SkillData.COMBOS`), wird der zweite zur Combo (`skills/combo.gd`): Schlag 1 bleibt
@@ -66,7 +83,7 @@ langes Kleid, je Eigenschaft nur ein, zwei Alltagsmerkmale (Schürze, Wolldecke,
 Lederkragen statt Schulterplatte, Emberforged = angekohlter Kragen mit glimmendem Saum und Glutanhänger statt Brustpanzer. Werte unverändert.
 
 **Dorfrat entscheidet über Zimmerei und Tor (24.12., Max; Einbrüche bleiben, wie sie sind):** `council._gate`: Die erste Torverstärkung
-will der Rat immer (sobald eine Kochstelle steht, vor neuen Häusern), jede weitere, wenn das Tor in der letzten Belagerung unter die
+will der Rat immer (sobald eine Kochstelle steht, vor neuen Häusern), die zweite ab Tag 8, sonst, wenn das Tor in der letzten Belagerung unter die
 Hälfte fiel (`gate.low`, im Spielstand). Er baut dafür selbst, was fehlt (Holzfäller, Steinbruch, Zimmerei; für Stufe 3 Köhlerei, Mine 2,
 Werkstatt 2). Bis das Tor sein Eisen und seine Kohle hat, fangen Schmiede und Rennofen damit nichts anderes an (`council.saves`). Es gilt
 der Schalter im Lager-Menü: „Suggestions“ fragt, „Acts alone“ baut. Bot, 4 Läufe mit „Acts alone“: Stufe 2 an Tag 3–4 (vorher nie),
@@ -74,7 +91,7 @@ Stufe 3 an Tag 9–10 in drei Läufen; ab Nacht 6 fällt das Tor beim Bot weiter
 
 **Nacht-Look mit Glutstrom (24.12., Max: „Ja, alles einbauen“, Vergleich im Projektordner look/glutstrom/):** Getötete Gegner zerfallen zu
 Glut, die in den Helden jagt (`ember_stream.gd`, ein MultiMesh, höchstens 220 Körner). Bei der Ankunft zählt sie: Erfahrung in der Leiste,
-Öl für die Laterne (`Config.ember_oil` 2 s je Erfahrungspunkt) und Auflodern (`ember_flare` 0,45, nur im Bild: für Gegner und Sicht gilt
+Öl für die Laterne (`Config.ember_oil` 2 s je Erfahrungspunkt, in der Gruft 1 s) und Auflodern (`ember_flare` 0,45, nur im Bild: für Gegner und Sicht gilt
 weiter `get_light_radius`). Laternenlicht 2,4 → 5,5 und zur Kamera versetzt, Baumschatten löschen den Lichtkreis nicht mehr. Lagerfeuer aus
 drei weichen Flammenzungen. Bewohner mit Kapuzen und dunklerer Haut. Glut überstrahlt (`look_bloom`, nur Full Glory). Offen: Bildrate am Handy.
 

@@ -2,7 +2,7 @@
 extends Node3D
 
 const W := 1.0
-const H := 0.12
+const H := 0.05
 var _fill: MeshInstance3D
 var _bg: MeshInstance3D
 var _shield: MeshInstance3D   # 25. Chat: weißer Schild-Abschnitt (Schutzwall), erst bei Bedarf erzeugt
@@ -11,8 +11,8 @@ var _cam_right := Vector3(0.7071, 0, -0.7071)   # Iso-Kamera: "rechts" auf dem B
 
 func setup(width_scale: float) -> void:
 	scale = Vector3.ONE * width_scale
-	_bg = _quad(Color(0, 0, 0, 0.7), W + 0.06, H + 0.06)
-	_fill = _quad(Color(0.85, 0.2, 0.15), W, H)
+	_bg = _quad(Color(0, 0, 0, 0.7), W + 0.03, H + 0.03)
+	_fill = _quad(Color(0.5, 0.05, 0.04), W, H)
 	_fill.sorting_offset = 1.0
 	visible = false
 

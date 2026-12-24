@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 		if b.visible != show:   # nur bei Bedarf ändern, sonst geht ein Fingertipp verloren
 			b.visible = show
 	# rechter Rand, etwas über der Mitte (über dem Joystick-Bereich)
-	var right := UiStyle.column(size).end.x
+	var right := UiStyle.right_edge(size)
 	_plus.size = _plus.custom_minimum_size
 	_minus.size = _minus.custom_minimum_size
 	_plus.position = Vector2(right - 72 - 16, size.y * 0.30)

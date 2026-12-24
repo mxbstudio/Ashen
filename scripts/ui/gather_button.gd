@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 		text = ("Stop" if player.gather_on else player.ort_label() if _kind == "ort" else NAMES.get(_kind, "Gather")) + UiStyle.key_hint("C")
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size
-		position = Vector2((vp.x - size.x) / 2.0, vp.y - _free_row(vp))
+		position = Vector2((vp.x - size.x) / 2.0, UiStyle.bottom(vp) - _free_row(vp))
 	if visible != show:
 		visible = show
 	_porter_button(show)
@@ -65,7 +65,7 @@ func _porter_button(gather_shown: bool) -> void:
 		var vp := get_viewport_rect().size
 		_porters.size = _porters.custom_minimum_size
 		_porters.position = position + Vector2(size.x + 12, 0) if gather_shown \
-				else Vector2((vp.x - _porters.size.x) / 2.0, vp.y - _free_row(vp))
+				else Vector2((vp.x - _porters.size.x) / 2.0, UiStyle.bottom(vp) - _free_row(vp))
 	if _porters.visible != show:
 		_porters.visible = show
 
@@ -81,7 +81,7 @@ func _free_row(vp: Vector2) -> float:
 	for r in ROWS:
 		var taken := false
 		for c in get_parent().get_children():
-			if c != self and c != _porters and c is Button and c.visible and absf(c.position.y - (vp.y - r)) < 40.0 \
+			if c != self and c != _porters and c is Button and c.visible and absf(c.position.y - (UiStyle.bottom(vp) - r)) < 40.0 \
 					and absf(c.position.x + c.size.x / 2.0 - vp.x / 2.0) < 200.0:
 				taken = true
 				break
