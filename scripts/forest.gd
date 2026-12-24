@@ -95,11 +95,35 @@ func is_stump(i: int) -> bool:
 	return i >= 0 and i < _wood.size() and _wood[i] <= 0 and _wood[i] > -STUMP_WOOD and not _grow.has(i)
 
 
-## Nächster Baum mit Holz im Umkreis (oder -1): erst Bäume, sonst ein Stumpf zum Ausrupfen. Ein liegender Stamm zählt auf
-## ganzer Länge. Mit who (Bewohner) gehen angefangene Bäume vor, und jeder sucht sich möglichst seinen eigenen.
+## Nächster Baum oder Stumpf mit Holz im Umkreis (oder -1). Ein liegender Stamm zählt auf ganzer Länge.
+## Mit who (Bewohner) gehen angefangene Bäume vor, Stümpfe kommen zuletzt, und jeder sucht sich möglichst seinen eigenen Baum.
 func nearest(at: Vector3, radius: float, min_z := -INF, who: Node3D = null) -> int:
-	var t := _nearest(at, radius, min_z, false, who)
-	return t if t >= 0 else _nearest(at, radius, min_z, true, who)
+	var best := -1
+	var best_d := INF
+	var c := _cell(at)
+	var r := int(ceil(radius / CELL))
+	var found := _dir.keys()   # der Fuß eines liegenden Stamms kann weiter weg sein
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			found.append_array(_grid.get(Vector2i(c.x + dx, c.y + dz), []))
+	for i in found:
+		if not has_wood(i) or _pos[i].z < min_z:
+			continue
+		var stump := is_stump(i)
+		var p := _pos[i]
+		if who == null and not stump and not standing(i):
+			p = Geometry3D.get_closest_point_to_segment(at, p, _on_log(i, _height_of(i, ceili(step(i).w))))
+		var d := Vector2(p.x - at.x, p.z - at.z).length()
+		if d >= radius:
+			continue
+		if who:
+			d += (1000.0 if _taken(i, who) else 0.0) + (5000.0 if stump else 0.0)
+			if d < 1000.0 and (_wood[i] < Config.tree_wood or _part.has(i)):
+				d -= 500.0
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
 
 
 ## Erster Baum bzw. Stumpf mit Holz im Quadrat um at (halbe Kantenlänge half) – oder -1.
@@ -128,34 +152,6 @@ func clear_buildings() -> void:
 			_wood[i] = -STUMP_WOOD
 			_grow.erase(i)
 			_set_visual(i)
-
-
-func _nearest(at: Vector3, radius: float, min_z: float, stumps: bool, who: Node3D) -> int:
-	var best := -1
-	var best_d := INF
-	var c := _cell(at)
-	var r := int(ceil(radius / CELL))
-	var found := []
-	for dx in range(-r, r + 1):
-		for dz in range(-r, r + 1):
-			found.append_array(_grid.get(Vector2i(c.x + dx, c.y + dz), []))
-	if not stumps:
-		found.append_array(_dir.keys())   # der Fuß eines liegenden Stamms kann weiter weg sein
-	for i in found:
-		if (not is_stump(i) if stumps else _wood[i] <= 0) or _pos[i].z < min_z:
-			continue
-		var p := _pos[i]
-		if who == null and not stumps and not standing(i):
-			p = Geometry3D.get_closest_point_to_segment(at, p, _on_log(i, _height_of(i, ceili(step(i).w))))
-		var d := Vector2(p.x - at.x, p.z - at.z).length()
-		if d >= radius:
-			continue
-		if who:
-			d += 1000.0 if _taken(i, who) else (-500.0 if _wood[i] < Config.tree_wood or _part.has(i) else 0.0)
-		if d < best_d:
-			best_d = d
-			best = i
-	return best
 
 
 ## Arbeitet dort gerade jemand anderes?
@@ -228,7 +224,7 @@ func hit(i: int, who: Node3D, effort: float, most: int) -> int:
 		if _wood[i] == Config.tree_wood - Config.tree_fell:
 			_fell(i)
 	_part[i] = minf(_part[i], 0.99)
-	if _fall.has(i) or _wood[i] == 0 or not has_wood(i):
+	if _fall.has(i) or (got > 0 and _wood[i] == 0) or not has_wood(i):
 		_part.erase(i)
 	_shake[i] = SHAKE
 	_show_label(i, who)

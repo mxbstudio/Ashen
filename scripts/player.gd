@@ -825,8 +825,8 @@ func _gather_target() -> Array:
 				node = r
 				break
 	if node == null and forest:
-		if _dig_tree >= 0 and forest.has_wood(_dig_tree) and not forest.is_stump(_dig_tree):
-			tree = _dig_tree          # angefangen: dabei bleiben, auch wenn ein anderer näher steht
+		if _dig_tree >= 0 and forest.has_wood(_dig_tree):
+			tree = _dig_tree          # angefangen: dabei bleiben bis zum Stumpf, auch wenn ein anderer näher steht
 		else:
 			tree = forest.nearest(global_position, Config.gather_range)
 	return [node, tree]

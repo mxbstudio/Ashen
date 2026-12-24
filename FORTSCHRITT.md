@@ -1,5 +1,9 @@
 # Aschen – Fortschritt
 
+**Baumstumpf lässt sich wieder ausgraben (24.12., Max):** Ein Hieb bringt mit dem Startwerkzeug knapp unter 1 Holz, und am Stumpf wurde dieser
+Rest nach jedem Hieb gelöscht – er kam nie voran (Bewohner auch nicht). Dazu macht der Held jetzt nach dem Stamm mit dem Stumpf weiter
+und nimmt sonst das Nächste, ob Baum oder Stumpf (vorher ging jeder Baum in der Nähe vor).
+
 **Tor, Feuerstelle, Aschefänger, Friedhof gotisch (24.12.):** Damit ist nichts Gemaltes und kein Kasten mehr am Dorf. Tor: Stufe 1 Stämme und
 Bohlen, ab 2 steinerner Spitzbogen, 3 Zinnen und Geländer, 4 Eisenflügel mit Maßwerk, Banner und Steinfiguren, 5 Torhaus mit zwei Türmen und
 Oberdeck; aufgebrochen liegen die Flügel im Dorf. Friedhof: Gruftkapelle, Eisenzaun, Bogentor; Gräber (vier Formen) stehen je Stufe in einem
