@@ -70,7 +70,7 @@ func glow_radius() -> float:
 
 ## Glut erschlagener Gegner: Öl nachfüllen und auflodern (klingt in rund 3 s ab).
 func feed(embers: int) -> void:
-	fuel = minf(fuel + Config.ember_oil * embers, _max())
+	fuel = minf(fuel + (Config.crypt_ember_oil if Lights.below else Config.ember_oil) * embers, _max())
 	var before := _flare
 	_flare = minf(_flare + 0.09 * embers, 1.0)
 	if before < 0.5 and _flare >= 0.5 and owner:
