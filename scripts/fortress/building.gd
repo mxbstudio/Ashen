@@ -75,7 +75,9 @@ func my_recipe() -> Dictionary:
 		# 19.12. (Max): Rennofen ab Stufe 2 statt eigener Schmelze – mit Holzkohle wird aus dem Erz gleich Eisen.
 		# Liegt Erz im Lager (Herkunft, Händler, Held), wird das zuerst verhüttet, sonst das frisch gegrabene.
 		var coal: float = fort.amount("holzkohle") + input.get("holzkohle", 0.0)
-		if coal >= Config.smelter_coal:
+		var iron_done: bool = fort.council.saves("holzkohle") \
+				and fort.amount("eisen") >= Defense.GATE_COSTS[fort.defense.gate_level() + 1]["eisen"]   # Rest der Kohle fürs Tor
+		if coal >= Config.smelter_coal and not iron_done:
 			if fort.amount("eisenerz") + input.get("eisenerz", 0.0) >= Config.smelter_ore:
 				return {"in": {"eisenerz": Config.smelter_ore, "holzkohle": Config.smelter_coal}, "out": "eisen", "n": 1,
 						"secs": Config.smelter_seconds}
@@ -152,6 +154,8 @@ func forge_job(fort: Node) -> Dictionary:
 	var wg: String = fort.crafting.watch_next("smithy")
 	if wg != "":
 		return {"in": GearData.WATCH[wg]["in"], "out": wg, "n": 1, "secs": gsecs}
+	if fort.council.saves("eisen"):
+		return {}   # 24.12.: Speere und Werkzeug warten, bis das Tor sein Eisen hat
 	if fort.defense.spears_wanted() > 0:
 		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
 	var target: float = target_of("werkzeug", fort)

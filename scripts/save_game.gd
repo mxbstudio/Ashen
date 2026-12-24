@@ -175,7 +175,7 @@ func _collect() -> Dictionary:
 		"run": Run.save_data(),   # 16.12.: Herkunft, Glut-Grad, Flüche
 		"forest": get_tree().get_first_node_in_group("forest").save_data(),
 		"outland": get_tree().get_first_node_in_group("outland").save_data(),
-		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level,
+		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level, "gate_low": siege.gate.low,
 				"rain": siege.rain_day, "goal": Config.nights_to_win},
 		"boss_defeated": get_parent().boss_defeated,
 	}
@@ -242,6 +242,7 @@ func apply(d: Dictionary) -> void:
 	siege.rain_day = int(s.get("rain", 0))
 	Config.nights_to_win = int(s.get("goal", 50))   # 16.12.: Stände von vor dem 20-Nächte-Lauf spielen ihre 50 Nächte zu Ende
 	siege.gate.set_level(int(s.get("gate_level", 1)))   # Etappe 10: Tor ausgebaut
+	siege.gate.low = float(s.get("gate_low", 1.0))
 	if d.get("boss_defeated", false):
 		get_parent().boss_defeated = true
 		for b in get_tree().get_nodes_in_group("boss"):

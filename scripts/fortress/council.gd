@@ -1,7 +1,9 @@
 ## Dorfrat (19.12., Entwurf „Denkende Bewohner“ Schritt 3): Alle Config.council_interval s nimmt er den größten Engpass
 ## aus dem Dorfgedächtnis (fortress.ledger) und geht die Kette rückwärts – Essen fehlt, Getreide ist da → die Küche ist
 ## zu klein; Getreide fehlt → Farm; Holz fehlt → Holzfäller; alle Betten belegt → Wohnwabe. Daraus wird ein Vorschlag:
-## ein Gebäude ausbauen oder neu bauen (mit Bauplatz-Wertung). Sprecher ist der Vorsteher, der klügste Erwachsene.
+## ein Gebäude ausbauen oder neu bauen (mit Bauplatz-Wertung). 24.12. (Max): Er entscheidet auch über das Tor – die
+## erste Verstärkung von sich aus, jede weitere, wenn das Tor in der letzten Belagerung unter die Hälfte fiel – und baut
+## dafür, was die Stufe braucht (Zimmerei, Steinbruch, Köhlerei, Mine, Werkstatt). Sprecher ist der Vorsteher, der klügste Erwachsene.
 ## Vorsteher wird nur, wer Klugheit ≥ Config.council_wits hat (23.12., Max). Gibt es keinen, ruht der Rat (Meldung und
 ## Hinweis im Lager-Menü), bis ein kluger Neuankömmling oder ein erwachsenes Kind da ist.
 ## Schalter (Lager-Menü, Spielstand): Aus · Vorschläge (Standard, Max) · Selbst (baut, sobald das Material reicht).
@@ -82,13 +84,58 @@ func _plan() -> Dictionary:
 	if l.net("holz") < 0.0 and f.wood_seconds_left() < Config.day_length * 2.0:
 		return _grow("woodcutter", "We burn %d wood a day and bring in %d. The fire will starve before we do." % [
 				roundi(l.per_day_out("holz")), roundi(l.per_day_in("holz"))])
+	# Die erste Verstärkung ist billig und rettet die frühen Nächte: vor neuen Häusern, sobald gekocht wird
+	if f.defense.gate_level() == 1 and f.has_built("kitchen"):
+		var g := _gate()
+		if not g.is_empty():
+			return g
 	# Getreide stapelt sich, aber der Topf schafft zu wenig
 	if f.amount("getreide") >= f.residents.size() * 2.0 and l.per_day_in("brei") < f.residents.size() * 0.8:
 		return _grow("kitchen", "There's grain for weeks, but the pot gives only %d porridge a day. We are %d." % [
 				roundi(l.per_day_in("brei")), f.residents.size()])
 	if not f.has_room() and l.net("food") > 0.0:
-		return _grow("house", "Every bed is taken. There is food for more of us, but no roof.")
-	return {}
+		var p3 := _grow("house", "Every bed is taken. There is food for more of us, but no roof.")
+		if not p3.is_empty():
+			return p3
+	return _gate()
+
+
+## Soll das Tor stärker werden? Die erste Stufe immer, jede weitere erst, wenn es knapp wurde.
+func wants_gate() -> bool:
+	var gate: Node3D = _fort().defense.gate_node()
+	return gate != null and gate.level < gate.MAX_LEVEL and (gate.level == 1 or gate.low < 0.5)
+
+
+## Diese Ware liegt fürs Tor zurück (Schmiede und Rennofen fangen damit nichts Neues an)?
+func saves(good: String) -> bool:
+	return mode != Mode.OFF and elder_name != "" and wants_gate() \
+			and _fort().defense.GATE_COSTS[_fort().defense.gate_level() + 1].has(good)
+
+
+## Die nächste Torstufe – oder was ihr noch fehlt: erst das Gebäude, dann das Material.
+func _gate() -> Dictionary:
+	var f := _fort()
+	if not wants_gate():
+		return {}
+	var gate: Node3D = f.defense.gate_node()
+	var why := "The gate nearly gave way last night. It must be stronger before they return." if gate.low < 0.5 \
+			else "That gate is only old wood. It won't hold what is coming."
+	var next: int = gate.level + 1
+	var need: String = f.defense.GATE_NEEDS[next]
+	for n in [["charcoal", 1], ["mine", 2], ["workshop", 2]] if need == "smithy" else [[need, 1]]:   # Schmiede = Werkstatt ab Stufe 2, sie braucht Eisen
+		if f._level_of(n[0]) < n[1]:
+			var p := _grow(n[0], why)
+			if not p.is_empty():
+				p["why"] += " First we need this: %s." % BuildingData.NAMES[p["kind"]]
+			return p
+	var miss: Dictionary = f.cost_missing(f.defense.GATE_COSTS[next], true)
+	if not miss.is_empty():
+		return _lack("gatework", miss)
+	var key := "gate:%d" % next
+	if _declined.get(key, -9) >= f.day - 1:
+		return {}
+	return {"key": key, "kind": "gatework", "pos": f.defense.GATEWORK_POS, "why": why,
+			"ask": "Reinforce the gate: %s (%s)?" % [gate.level_name(next), BuildingData.cost_text(f.defense.GATE_COSTS[next])]}
 
 
 ## Diese Art ausbauen (wenn ein Gebäude es kann) oder neu bauen (bester freier Bauplatz). {} = geht gerade nicht:
@@ -115,7 +162,12 @@ func _grow(kind: String, why: String) -> Dictionary:
 	var have: int = f.buildings.filter(func(x): return x.kind == kind).size()
 	if have >= 1 + f.residents.size() / Config.council_per_kind:
 		return {}   # genug von dieser Art für so viele Bewohner
-	if _declined.get(key, -9) >= f.day - 1 or not f.growth.kind_unlocked(kind):
+	if _declined.get(key, -9) >= f.day - 1:
+		return {}
+	if not f.growth.kind_unlocked(kind):
+		for group in Growth.UNLOCKS.get(kind, []) + Growth._cost_needs(kind):   # erst das, was es freischaltet
+			if not group.any(func(k): return f.has_built(k)):
+				return _grow(group[0], why)
 		return {}
 	var miss: Dictionary = f.cost_missing(BuildingData.kind_cost(kind), true)
 	if not miss.is_empty():
@@ -181,6 +233,8 @@ func _carry_out(p: Dictionary, alone: bool) -> void:
 		if not is_instance_valid(p["b"]) or not f.construction.can_build(p["b"]):
 			return
 		f.construction.build(p["b"])
+	elif p["kind"] == "gatework":
+		f.defense.start_gate_upgrade()   # meldet sich selbst
 	else:
 		if f.construction.place_blocker(p["pos"], p["kind"]) != "":
 			return

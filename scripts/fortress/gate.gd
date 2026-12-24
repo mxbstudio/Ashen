@@ -9,6 +9,7 @@ var _flash := 0.0
 var _doors: Array[MeshInstance3D] = []
 var shape: CollisionShape3D        # zerbrochen: Gegner laufen durch (Einbruch ins Lager)
 var level := 1                     # 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor (Feuerpfeile), 4 Eisentor, 5 Torhaus (zweiter Steg)
+var low := 1.0                     # tiefster Stand (Anteil) in der letzten Belagerung – danach richtet sich der Dorfrat
 var _look: Node3D                  # 48. Chat: 3D-Modell mit Max' Midjourney-Bild (Tor + Schützensteg, je Stufe)
 
 const LEVEL_NAMES := ["", "Wooden Gate", "Plank Gate", "Studded Gate", "Iron Gate", "Gatehouse"]
@@ -58,6 +59,7 @@ func level_name(l := -1) -> String:
 func set_level(l: int) -> void:
 	level = clampi(l, 1, MAX_LEVEL)
 	hp = max_hp()
+	low = 1.0
 	_update_look()
 
 
@@ -116,6 +118,7 @@ func take_damage(amount: float) -> void:
 			and pl.global_position.distance_to(global_position) < Config.rune_gate_range:
 		amount *= maxf(1.0 - pl.rune_stat("gate_guard"), 0.3)   # Runen „Mauer“, „Torwacht“
 	hp = maxf(hp - amount, 0.0)
+	low = minf(low, hp / max_hp())
 	_flash = 0.1
 	if hp <= 0.0:
 		shape.set_deferred("disabled", true)

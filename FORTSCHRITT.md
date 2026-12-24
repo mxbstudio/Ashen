@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Dorfrat entscheidet über Zimmerei und Tor (24.12., Max; Einbrüche bleiben, wie sie sind):** `council._gate`: Die erste Torverstärkung
+will der Rat immer (sobald eine Kochstelle steht, vor neuen Häusern), jede weitere, wenn das Tor in der letzten Belagerung unter die
+Hälfte fiel (`gate.low`, im Spielstand). Er baut dafür selbst, was fehlt (Holzfäller, Steinbruch, Zimmerei; für Stufe 3 Köhlerei, Mine 2,
+Werkstatt 2). Bis das Tor sein Eisen und seine Kohle hat, fangen Schmiede und Rennofen damit nichts anderes an (`council.saves`). Es gilt
+der Schalter im Lager-Menü: „Suggestions“ fragt, „Acts alone“ baut. Bot, 4 Läufe mit „Acts alone“: Stufe 2 an Tag 3–4 (vorher nie),
+Stufe 3 an Tag 9–10 in drei Läufen; ab Nacht 6 fällt das Tor beim Bot weiter oft, mit Stufe 3 hielt es 2 von 3 Nächten.
+
 **Nacht-Look mit Glutstrom (24.12., Max: „Ja, alles einbauen“, Vergleich im Projektordner look/glutstrom/):** Getötete Gegner zerfallen zu
 Glut, die in den Helden jagt (`ember_stream.gd`, ein MultiMesh, höchstens 220 Körner). Bei der Ankunft zählt sie: Erfahrung in der Leiste,
 Öl für die Laterne (`Config.ember_oil` 2 s je Erfahrungspunkt) und Auflodern (`ember_flare` 0,45, nur im Bild: für Gegner und Sicht gilt
@@ -8,8 +15,8 @@ drei weichen Flammenzungen. Bewohner mit Kapuzen und dunklerer Haut. Glut übers
 
 **Fehler Kette (24.12.):** Starb der Gegner, während die Asche-Kette flog, warf das Spiel jedes Bild eine Fehlermeldung (102 je Kette,
 `ash_fx.chain`, jetzt `weakref`). **Balance-Messung mit Bot** (Projektordner werkzeuge/bot/): Mit Holztor (200) hält das Dorf Nacht 2–5
-etwa jede zweite Belagerung, ab Nacht 6 fiel das Tor in jeder gemessenen Nacht. Der Dorfrat baut von selbst keine Säge, darum
-bleibt das Tor ohne Zutun auf Stufe 1. Ein Tor mit 350 half nur wenig. Noch nichts geändert.
+etwa jede zweite Belagerung, ab Nacht 6 fiel das Tor in jeder gemessenen Nacht. Ein Tor mit 350 half nur
+wenig; gelöst über den Dorfrat (oben).
 
 **Düstere Pilze (23.12., Max' Wahl aus drei Entwürfen, Projektordner look/pilze/):** Die flachen türkisen Scheiben sind weg. In den Beeten
 der Sammlerhütte und in ihren Körben wachsen „Wundkappen“ (dunkle, aufgerissene Hüte, aus den Rissen glimmt es türkis), an wilden Stellen
