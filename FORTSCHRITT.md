@@ -1,5 +1,9 @@
 # Aschen – Fortschritt
 
+**Asche von Bossen und starken Gegnern (24.12., Max: „Ja“):** Nacht-Bosse lassen 10 Asche fallen, Rottenführer und Erzfeind 5 (immer),
+Verlorene und Brecher mit 25 % Chance 1 (`Config.loot_ash_*`, `RuneDrops._drop_ash`, `LootDrop` Art „ash“: glimmende Brocken mit kurzer
+Lichtsäule). Sie liegt in der Trage, ohne Platz zu brauchen, und muss heim ans Feuer. Bot (3 Läufe, erste Tage): etwa 1–2 Asche am Tag.
+
 **Formen im Lauf kaufen (24.12., Max: „etwas stark, wenn man direkt die halbe Map trifft“):** Legacy → Shapes schaltet mit Erbe-Asche nur
 noch frei, welche Form bis zu welcher Stufe es gibt (Preise wie bisher). Jeder Lauf beginnt mit den Grundformen auf Stufe I; Freigeschaltetes
 kauft man im Leisten-Menü („Buy shapes“ oder Form-Karte antippen) mit Asche aus dem Lager, nur für diesen Lauf (`skill_bar.run_forms`, im

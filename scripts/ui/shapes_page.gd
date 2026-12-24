@@ -171,7 +171,7 @@ func _tap(f: String) -> void:
 		_msg = SkillData.form_name(f) + ": " + o[0]
 		return
 	if _ash() < o[1]:
-		_msg = "Missing %d ash – %s" % [o[1] - _ash(), "ashcatchers gather it" if bar else "survive more nights"]
+		_msg = "Missing %d ash – %s" % [o[1] - _ash(), "ashcatchers and strong foes yield it" if bar else "survive more nights"]
 		return
 	if bar:
 		get_tree().get_first_node_in_group("fortress").add_good("asche", -o[1])
