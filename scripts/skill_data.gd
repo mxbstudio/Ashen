@@ -184,7 +184,7 @@ const TIER_COLORS := [Color(0, 0, 0, 0), Color(0.91, 0.71, 0.09), Color(0.88, 0.
 const TIER_DAMAGE := [0.0, 0.25, 0.5, 0.75, 1.0]
 ## Formen je Angriff (17.12., Max): die erste ist die Grundform, die hat jeder Skill von Anfang an (20.12.: jede Grundform
 ## ist eine Karte wie die übrigen, ohne eigene Reichweite). Die übrigen
-## passen zu diesem Skill, müssen aber erst in der Kampfschule gekauft werden (gekauft gilt für alle passenden Skills).
+## passen zu diesem Skill, müssen aber erst im Lauf mit Asche gekauft werden (gekauft gilt für alle passenden Skills).
 const SKILL_FORMS := {"sickle": ["cone", "ring", "line", "crescent", "wall", "charge", "star"],
 		"scythe": ["crescent", "cone", "ring", "outer", "trail"], "rift": ["line", "far", "ring", "wall", "trail", "charge"],
 		"bow": ["line", "cone", "ring", "far", "trident", "rain", "chain"],
@@ -195,7 +195,7 @@ const SKILL_FORMS := {"sickle": ["cone", "ring", "line", "crescent", "wall", "ch
 		"ashstorm": ["ring", "far", "ripple", "rain", "star", "trail"]}
 
 
-## Erlaubte Formen eines Angriffs: seine Grundform und die passenden, in der Kampfschule gekauften.
+## Erlaubte Formen eines Angriffs: seine Grundform und die passenden, in diesem Lauf gekauften.
 static func forms_for(id: String, bought: Array) -> Array:
 	if not SKILL_FORMS.has(id):
 		return []

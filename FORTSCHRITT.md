@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Asche von Bossen und starken Gegnern (24.12., Max: „Ja“):** Nacht-Bosse lassen 10 Asche fallen, Rottenführer und Erzfeind 5 (immer),
+Verlorene und Brecher mit 25 % Chance 1 (`Config.loot_ash_*`, `RuneDrops._drop_ash`, `LootDrop` Art „ash“: glimmende Brocken mit kurzer
+Lichtsäule). Sie liegt in der Trage, ohne Platz zu brauchen, und muss heim ans Feuer. Bot (3 Läufe, erste Tage): etwa 1–2 Asche am Tag.
+
+**Formen im Lauf kaufen (24.12., Max: „etwas stark, wenn man direkt die halbe Map trifft“):** Legacy → Shapes schaltet mit Erbe-Asche nur
+noch frei, welche Form bis zu welcher Stufe es gibt (Preise wie bisher). Jeder Lauf beginnt mit den Grundformen auf Stufe I; Freigeschaltetes
+kauft man im Leisten-Menü („Buy shapes“ oder Form-Karte antippen) mit Asche aus dem Lager, nur für diesen Lauf (`skill_bar.run_forms`, im
+Spielstand). `Config.run_form_price` 5/8/12, `run_raise_price` 12/24. Gemessen (Simulation): ein Aschefänger Stufe 1 bringt etwa 6 Asche am
+Tag. Ausgegebene Asche fehlt am Ende im Erbe. Alte Spielstände starten ohne gekaufte Formen, Freischaltungen bleiben.
 **Entwurf Glutrunen (24.12., Max: „spannendes Runensystem, ähnlich Diablo 2, aber unique“; wartet auf Max, nichts eingebaut):** Drei Runen
 je Teil ergeben einen Satz: Platz 1 WHEN (Auslöser), Platz 2 THEN (Wirkung), Platz 3 AND (Steigerung); das Teil bestimmt den Ort (Waffe
 beim Gegner, Rüstung um den Helden, Stiefel auf der Spur). Neun Runen, Runen erwachen durch Glut toter Gegner, geheime Runenwörter mit
