@@ -147,7 +147,7 @@ func _collect() -> Dictionary:
 			"xp": player.xp, "level": player.level, "carry": player.carry, "goods": player.goods,
 			"fuel": player.lantern.fuel,
 			"slots": Array(bar.slots), "stash": Array(bar.stash), "levels": bar.levels,
-			"branches": bar.branches, "forms": bar.forms, "madness": player.madness.value, "bar_on": bar.active,
+			"branches": bar.branches, "forms": bar.forms, "run_forms": bar.run_forms, "madness": player.madness.value, "bar_on": bar.active,
 			"talismans": Array(player.talismans), "equipped": Array(player.equipped),
 			"gear": player.gear.keys(),
 			"bonus": [player.bonus_hp, player.bonus_wick],
@@ -459,9 +459,10 @@ func _apply_player(p: Dictionary) -> void:
 			have[f] = maxi(int(have.get(f, 0)), flv)
 		e["forms"] = have
 		erbe_write(e)
-		bar.legacy_forms.clear()
-		for f in have:
-			bar.legacy_forms[f] = int(have[f])
+	bar.run_forms.clear()
+	var rf: Dictionary = p.get("run_forms", {})
+	for f in rf:
+		bar.run_forms[f] = int(rf[f])
 	bar.active = true   # die Leiste ist immer an (Knopf „Leiste an/aus“ entfernt)
 	player.madness.value = float(p.get("madness", 0.0))
 	# die „Umgekehrte Sanduhr“ ist jetzt das „Pendel“

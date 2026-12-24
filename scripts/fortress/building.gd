@@ -629,7 +629,7 @@ func description(l := 1) -> String:
 				_places(l), int(Config.fisherhut_seconds)]
 		"herbgarden": return "%s, %d healing herbs each every %d s%s" % [_places(l), Config.herbgarden_herbs, int(Config.herbgarden_seconds),
 				"; fruit trees: every second harvest is %d fruit" % Config.orchard_fruit if l >= 2 else ". Level 2: fruit trees (orchard)"]
-		"ashcatcher": return "%s, %d ash each every %d s – %d× during ash rain. Ash fertilizes fields or remains as a legacy at the end of the run" % [
+		"ashcatcher": return "%s, %d ash each every %d s – %d× during ash rain. Ash buys shapes for your attacks, fertilizes fields or remains as a legacy at the end of the run" % [
 				_places(l), Config.ashcatch_ash, int(Config.ashcatch_seconds), roundi(Config.rain_catch)]
 		"cemetery": return "Room for %d graves – grief fades faster, mourners visit the grave. 1 gravedigger: buries the dead (funeral) and tends the graves" % (Config.cemetery_graves * l)
 		"infirmary": return "%d healers: learn healing here, then heal residents and guards in the village (%d health every %d s)" % [

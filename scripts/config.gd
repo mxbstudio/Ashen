@@ -565,8 +565,10 @@ var bow_damage := 9.0
 var bow_range := 14.0              # m
 var form_far_range := 10.0         # m so weit zielt der „Ferne Kreis“ (56. Chat, Reichweiten-Formen)
 # Kampfschule (59. Chat, Wunsch Max): weitere Formen kaufen und Formen verstärken – nur Ware, kein Gold
-var legacy_form_price := [20, 35, 50]   # Asche: Form lernen (einfach / mittel / stark, SkillData.FORMS[f][1]), 20.12.
-var legacy_raise_price := [30, 60]      # Asche: auf Stufe II / III heben
+var legacy_form_price := [20, 35, 50]   # Erbe-Asche: Form freischalten (einfach / mittel / stark, SkillData.FORMS[f][1]), 20.12.
+var legacy_raise_price := [30, 60]      # Erbe-Asche: Stufe II / III freischalten
+var run_form_price := [5, 8, 12]        # Asche aus dem Lager: Form in diesem Lauf kaufen (24.12.; ein Aschefänger bringt etwa 6 am Tag)
+var run_raise_price := [12, 24]         # Asche aus dem Lager: in diesem Lauf auf Stufe II / III heben
 var trail_time := 3.0              # Spur: Waben der letzten so vielen s
 var chain_reach := 4.5             # m so weit springt sie zum nächsten Gegner
 var wall_knockback := 10.0         # Querriegel stößt zurück
