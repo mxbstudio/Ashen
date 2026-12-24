@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Nacht-Look mit Glutstrom (24.12., Max: „Ja, alles einbauen“, Vergleich im Projektordner look/glutstrom/):** Getötete Gegner zerfallen zu
+Glut, die in den Helden jagt (`ember_stream.gd`, ein MultiMesh, höchstens 220 Körner). Bei der Ankunft zählt sie: Erfahrung in der Leiste,
+Öl für die Laterne (`Config.ember_oil` 2 s je Erfahrungspunkt) und Auflodern (`ember_flare` 0,45, nur im Bild: für Gegner und Sicht gilt
+weiter `get_light_radius`). Laternenlicht 2,4 → 5,5 und zur Kamera versetzt, Baumschatten löschen den Lichtkreis nicht mehr. Lagerfeuer aus
+drei weichen Flammenzungen. Bewohner mit Kapuzen und dunklerer Haut. Glut überstrahlt (`look_bloom`, nur Full Glory). Offen: Bildrate am Handy.
+
 **Fehler Kette (24.12.):** Starb der Gegner, während die Asche-Kette flog, warf das Spiel jedes Bild eine Fehlermeldung (102 je Kette,
 `ash_fx.chain`, jetzt `weakref`). **Balance-Messung mit Bot** (Projektordner werkzeuge/bot/): Mit Holztor (200) hält das Dorf Nacht 2–5
 etwa jede zweite Belagerung, ab Nacht 6 fiel das Tor in jeder gemessenen Nacht. Der Dorfrat baut von selbst keine Säge, darum
