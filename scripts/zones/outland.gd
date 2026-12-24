@@ -84,7 +84,7 @@ static func trails() -> Array:
 				pts.append(Vector2(q.x, minf(q.y, -22.0)))
 			pts.append(b)
 			_trails.append(PackedVector2Array(World._smooth(pts, 3)))
-		_trails.append(PackedVector2Array(World._smooth([Vector2(0, -8), Vector2(0, -14), FORK, Vector2(Gruft.MOUTH.x, Gruft.MOUTH.z)], 3)))
+		_trails.append(PackedVector2Array([Vector2(0, -14), FORK, Vector2(Gruft.MOUTH.x, Gruft.MOUTH.z)]))
 	return _trails
 
 

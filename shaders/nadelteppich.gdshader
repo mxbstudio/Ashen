@@ -12,8 +12,8 @@ void fragment() {
 	float d = length(UV - 0.5) * 2.0;
 	float n = texture(noise_tex, wp * 0.09).r;
 	float fine = texture(noise_tex, wp * vec2(1.3, 0.7)).g;
-	float a = smoothstep(1.0, 0.0, d + (n - 0.5) * 0.7);
-	float needles = smoothstep(0.36, 0.76, fine);
+	float a = smoothstep(1.0, 0.15, d + (n - 0.5) * 0.7);
+	float needles = smoothstep(0.52, 0.62, fine);
 	// multipliziert: so hell wie die Asche darunter
-	ALBEDO = mix(vec3(1.0), mix(vec3(0.46, 0.46, 0.48), vec3(0.42, 0.34, 0.30), needles), a * mix(0.65, 0.85, needles));
+	ALBEDO = mix(vec3(1.0), mix(vec3(0.42, 0.43, 0.46), vec3(0.40, 0.27, 0.21), needles), a * mix(0.65, 0.85, needles));
 }

@@ -50,13 +50,13 @@ func _layer(m: Material, paint: Callable) -> void:
 	_root.add_child(n)
 
 
-## Fußabdruck: weiche Mulde (R), ringsum ein flacher Wall (G). Nicht ganz bis zur Erde, sonst wirken die Ränder gestanzt.
+## Fußabdruck: innen die Mulde (R), ringsum ein kleiner Wall (G).
 func _make_stamp() -> ImageTexture:
 	var img := Image.create(32, 32, false, Image.FORMAT_RGB8)
 	for y in 32:
 		for x in 32:
 			var d := Vector2(x - 15.5, y - 15.5).length() / 15.5
-			img.set_pixel(x, y, Color(0.6 * exp(-d * d * 7.0) * smoothstep(1.0, 0.7, d), 0.07 * smoothstep(0.3, 0.65, d) * smoothstep(1.0, 0.65, d), 0.0))
+			img.set_pixel(x, y, Color(smoothstep(0.62, 0.3, d), 0.14 * smoothstep(0.45, 0.68, d) * smoothstep(1.0, 0.72, d), 0.0))
 	return ImageTexture.create_from_image(img)
 
 
@@ -105,7 +105,7 @@ func _walk() -> void:
 		for i in n:
 			old[0] += dir * STEP
 			old[1] = not old[1]
-			_press(old[0] + dir.orthogonal() * (0.13 if old[1] else -0.13), dir.angle(), Vector2(0.36, 0.23), 1.0 if f == hero else 0.55)
+			_press(old[0] + dir.orthogonal() * (0.13 if old[1] else -0.13), dir.angle(), Vector2(0.24, 0.13), 1.0 if f == hero else 0.55)
 		seen[f] = old
 	_feet = seen
 
@@ -131,7 +131,8 @@ func figures() -> Array[Node3D]:
 
 func _draw_tracks(n: Node2D) -> void:
 	for t in Outland.trails():   # Pfade zu den Wegmarken: ausgetreten
-		_soft_line(n, t)
+		n.draw_polyline(t, Color(0.24, 0, 0), 3.4)
+		n.draw_polyline(t, Color(0.3, 0, 0), 1.7)
 	for b in get_tree().get_nodes_in_group("buildings"):   # Äcker: umgegrabene Erde statt Asche
 		if b.kind == "farm" and b.built and _inside(Vector2(b.global_position.x, b.global_position.z), 12.0):
 			n.draw_set_transform(Vector2(b.global_position.x, b.global_position.z))
@@ -146,23 +147,6 @@ func _draw_tracks(n: Node2D) -> void:
 			n.draw_set_transform(t[0], t[1])
 			n.draw_texture_rect(_stamp, Rect2(-t[2], t[2] * 2.0), false, Color(k, k, k) * 0.9 * t[4])
 	n.draw_set_transform(Vector2.ZERO)
-
-
-## Ausgetretener Pfad: in der Mitte am tiefsten, zu Rändern und Enden hin weich auslaufend.
-func _soft_line(n: Node2D, t: PackedVector2Array) -> void:
-	const PROFILE := [[-2.0, 0.0], [-1.3, 0.2], [-0.6, 0.68], [0.6, 0.68], [1.3, 0.2], [2.0, 0.0]]
-	var side := PackedVector2Array()
-	var last := t.size() - 1
-	for i in t.size():
-		side.append((t[mini(i + 1, last)] - t[maxi(i - 1, 0)]).normalized().orthogonal())
-	for i in last:
-		var from := minf(1.0, t[i].distance_to(t[0]) / 3.0) * minf(1.0, t[i].distance_to(t[last]) / 3.0)
-		var to := minf(1.0, t[i + 1].distance_to(t[0]) / 3.0) * minf(1.0, t[i + 1].distance_to(t[last]) / 3.0)
-		for k in PROFILE.size() - 1:
-			var a: Array = PROFILE[k]
-			var b: Array = PROFILE[k + 1]
-			n.draw_polygon([t[i] + side[i] * a[0], t[i] + side[i] * b[0], t[i + 1] + side[i + 1] * b[0], t[i + 1] + side[i + 1] * a[0]],
-					[Color(a[1] * from, 0, 0), Color(b[1] * from, 0, 0), Color(b[1] * to, 0, 0), Color(a[1] * to, 0, 0)])
 
 
 func _draw_ways(n: Node2D) -> void:

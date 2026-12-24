@@ -10,16 +10,12 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 #ifdef SPAR
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 const int FIRES = 7;
-uniform sampler2D ash_tex : repeat_enable, filter_linear_mipmap;               // R Verwehung, B Korn, A Risse
+uniform sampler2D ash_tex : repeat_enable, filter_linear_mipmap;               // R Verwehung, G Windrippen, B Korn, A Risse
 #else
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 const int FIRES = 16;
 uniform sampler2D ash_tex : repeat_enable, filter_linear_mipmap_anisotropic;
 #endif
-uniform sampler2D dune_tex : repeat_enable, filter_linear_mipmap;   // asche_duenen.png: RG Neigung, B Höhe (21 m)
-uniform sampler2D height_tex : filter_linear, repeat_disable;       // Bachbett (world.gd)
-uniform vec4 height_rect;
-uniform float bed_depth = 0.0;
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 uniform sampler2D light_map : filter_linear;    // light_map.gdshader
 uniform vec2 map_center;
@@ -76,13 +72,13 @@ vec3 ground_at(vec2 p) {
 	return textureLod(ground_map, vec2(dot(d, map_right) / ground_size.x + 0.5, 0.5 - dot(d, map_fwd) / ground_size.y), 0.0).rgb;
 }
 
-float pile(vec2 p) {              // was auf der Asche liegt oder in sie gedrückt ist
+float height(vec2 p) {
 	vec3 g = ground_at(p);
-	return g.g * 0.55 - g.r * 0.16;
-}
-
-float bed(vec2 p) {
-	return textureLod(height_tex, (p - height_rect.xy) / height_rect.zw, 0.0).r * bed_depth;
+	float h = texture(ash_tex, p / 21.0).r * 0.34 + texture(ash_tex, p / 9.0).g * 0.011 + g.g * 0.55 - g.r * 0.16;
+#ifndef SPAR
+	h += texture(ash_tex, p / 4.0).b * 0.006;
+#endif
+	return h;
 }
 
 void vertex() {
@@ -103,11 +99,6 @@ void fragment() {
 	vec3 gm = ground_at(p);
 
 	// ---- Fläche: Richtung aus der Tiefe, am Boden aus dem Höhenfeld der Asche
-	vec2 bank = vec2(0.0);   // Bachböschung: weich aus der Höhenkarte statt kantig aus den Dreiecken
-	if (w.y < 0.03) {
-		const vec2 e = vec2(0.5, 0.0);
-		bank = -vec2(bed(p + e) - bed(p - e), bed(p + e.yx) - bed(p - e.yx));
-	}
 	vec3 N;
 	float leaves = 0.0;
 	if (ground < 0.99) {
@@ -117,7 +108,6 @@ void fragment() {
 		vec3 d = w - world_at(SCREEN_UV - vec2(0.0, 5.0 * px.y), ip, iv);
 		N = normalize(cross(dot(r, r) < dot(l, l) ? r : l, dot(u, u) < dot(d, d) ? u : d));
 		N *= dot(N, v_dir) > 0.0 ? -1.0 : 1.0;
-		N = w.y < 0.0 ? normalize(vec3(-bank.x, 1.0, -bank.y)) : N;
 #ifndef SPAR
 		for (int i = 0; i < 8; i++) {   // Nadeln: viele Tiefensprünge ringsum
 			float a = float(i) * 2.4;
@@ -129,9 +119,8 @@ void fragment() {
 	}
 	vec3 ground_n = vec3(0.0, 1.0, 0.0);
 	if (ground > 0.01) {
-		const vec2 e = vec2(0.07, 0.0);
-		vec2 s = (texture(dune_tex, p / 21.0).rg - 0.5) * 0.8 + bank + vec2(pile(p + e) - pile(p - e), pile(p + e.yx) - pile(p - e.yx)) / 0.14;
-		ground_n = normalize(vec3(-s.x, 1.15, -s.y));
+		float h = height(p);
+		ground_n = normalize(vec3(h - height(p + vec2(0.05, 0.0)), 0.0575, h - height(p + vec2(0.0, 0.05))));
 	}
 
 	// ---- Wo liegt Asche?
@@ -221,10 +210,10 @@ void fragment() {
 	float wide = max(dot(around, vec3(0.3, 0.59, 0.11)), 0.0005);
 	float near = max(dot(pow(textureLod(screen_tex, SCREEN_UV, 3.5).rgb, vec3(2.2)), vec3(0.3, 0.59, 0.11)), 0.0004);
 #endif
-	float shade = mix(mix(0.55, 1.0, smoothstep(0.12, 0.8, ls / wide)), 1.0, smoothstep(0.0, 0.12, gm.r));   // echte Schatten (Bäume, Figuren) auf der Asche; auf Wegen nicht, sonst drückt deren Steinbild durch
+	float shade = mix(0.55, 1.0, smoothstep(0.12, 0.8, ls / wide));   // echte Schatten (Bäume, Figuren) auf der Asche
 	vec3 ash = mix(vec3(0.50, 0.485, 0.47), vec3(0.62, 0.61, 0.60), smoothstep(0.3, 0.8, texture(noise_tex, p * 0.03).r));
-	ash *= (0.90 + 0.12 * grain) * mix(0.86, 1.04, drift) * (1.0 + 0.35 * cap);
-	vec3 earth = vec3(0.150, 0.128, 0.112) * (0.75 + 0.5 * grain) * mix(1.0, clamp(ls / wide, 0.5, 1.6), 0.3);   // Weg, Acker: festgetretene Erde
+	ash *= (0.82 + 0.26 * grain) * mix(0.86, 1.04, drift) * (1.0 + 0.35 * cap);
+	vec3 earth = mix(vec3(0.055, 0.047, 0.043) * (0.6 + 0.9 * grain), mix(vec3(ls), src, 0.35) / wide * 0.07, smoothstep(0.3, 0.7, bare));   // Weg, Acker
 	vec3 floor_c = mix(earth, ash, cover) * lit * mix(1.0, shade, ground);
 	float ember = smoothstep(0.80, 0.93, (src.r - src.b) / max(src.r, 0.001)) * smoothstep(0.25, 0.6, src.r);   // Glut, nicht angeleuchtetes Holz
 	float cold_glow = smoothstep(0.75, 0.9, (src.g - src.r) / max(src.g, 0.001)) * smoothstep(0.2, 0.5, src.g);   // Pilze, Kräuter, Maskenaugen leuchten kalt

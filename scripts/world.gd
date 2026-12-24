@@ -68,8 +68,9 @@ func _make_ground() -> void:
 	_ground_mat = m
 	m.shader = preload("res://shaders/look_ground.gdshader")
 	m.set_shader_parameter("dirt_tex", preload("res://assets/look/boden_steine.jpg"))   # Poly Haven (CC0)
-	_make_height()
-	terrain(m)
+	m.set_shader_parameter("height_tex", _make_height())
+	m.set_shader_parameter("height_rect", Vector4(H_MIN.x, H_MIN.y, H_SIZE.x, H_SIZE.y))
+	m.set_shader_parameter("bed_depth", BED_DEPTH)
 	# 49. Chat: so breit wie das Lager (breiter als draußen); 15.12.: in Kacheln (FPS, siehe MeshMerge.tiled_plane)
 	MeshMerge.tiled_plane(self, Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - GROUND_MIN_Z),
 			Vector3(0, 0, (GROUND_MIN_Z + CAMP_MAX_Z) / 2.0), m, 16.0, 0.5)
@@ -86,7 +87,7 @@ static var _height: Image
 static var height_tex: ImageTexture    # auch für alles, was im Boden liegt (RuneFx)
 
 
-func _make_height() -> void:
+func _make_height() -> ImageTexture:
 	var w := int(H_SIZE.x / H_PX)
 	var h := int(H_SIZE.y / H_PX)
 	var dist := PackedFloat32Array()
@@ -114,13 +115,7 @@ func _make_height() -> void:
 		data[i] = int(sqrt(k) * 255.0) if k > 0.0 else 0
 	_height = Image.create_from_data(w, h, false, Image.FORMAT_R8, data)
 	height_tex = ImageTexture.create_from_image(_height)
-
-
-## Höhenkarte an einen Shader geben (Boden, Aschewelt, Runen im Boden).
-static func terrain(m: ShaderMaterial) -> void:
-	m.set_shader_parameter("height_tex", height_tex)
-	m.set_shader_parameter("height_rect", Vector4(H_MIN.x, H_MIN.y, H_SIZE.x, H_SIZE.y))
-	m.set_shader_parameter("bed_depth", BED_DEPTH)
+	return height_tex
 
 
 ## Bodenhöhe an dieser Stelle (0 = eben, negativ im Bachbett).
