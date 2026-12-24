@@ -38,6 +38,8 @@ var fire_heal_per_second := 10.0   # am Feuer heilt der Hüter langsam
 var lantern_burn_time := 180.0     # s volle Brenndauer
 var lantern_radius_max := 5.0      # m (fünfzehnter Chat, Max: „nicht so weit“ – vorher 8)
 var lantern_radius_min := 1.5      # m (vorher 2)
+var ember_oil := 2.0               # 24.12. Glutstrom: s Laternenlicht je Erfahrungspunkt erschlagener Gegner …
+var ember_flare := 0.45            # … und so viel weiter leuchtet sie, wenn viel Glut auf einmal ankommt (Anteil)
 var lantern_refill_seconds := 3.0  # s am Feuer von leer bis voll
 var dark_damage_bonus := 0.5       # +50 % Gegnerschaden außerhalb des Lichts
 
@@ -276,6 +278,7 @@ var render_auto := true          # 15.12. (FPS): bei unter 40 FPS die 3D-Welt bi
 var light_map_m := 0.15          # 15.12. (FPS): Meter je Punkt der Lichtkarte (Lichtkreise + Schatten); größer = mehr FPS, gröbere Schattenränder
 var look_grade := 1.0              # 60. Chat: düstere Farbabstufung (Farbe nur im Licht, kalte Schatten, Vignette; 0 = aus)
 var look_grain := 1.0              # 60. Chat: feine Filmkörnung (nur mit look_grade)
+var look_bloom := 1.0              # 24.12.: Glut und Feuer überstrahlen ihre Umgebung (nur Full Glory; 0 = aus)
 var light_fade := 1.0              # 16.12. (Max): Lichtränder und Sichtkreis laufen lang und weich aus (0 = kurz wie bis #423)
 var look_moonlight := 1.0         # 17.12. (Max, Midjourney-„Diablo 4“-Bild): Mondnacht – kaltes Mondlicht statt Schwarz, warmes Holz im Feuerschein (0 = aus)
 var look_haze := 1.0               # 17.12. (Max, Midjourney-Bild): Dunst in der Ferne (oben im Bild), 0 = aus

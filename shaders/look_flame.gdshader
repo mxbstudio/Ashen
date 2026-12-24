@@ -1,24 +1,37 @@
-// Look-Prototyp: gemalte Flamme auf einem Billboard (Rauschen steigt nach oben, harte Farbstufen).
+// Lagerfeuer (24.12. neu, vorher harte Farbstufen): Zungen aus zwei verbogenen Rauschlagen, die schneller steigen, je höher
+// sie kommen, und oben abreißen. Farbe nach Hitze: tiefrot, orange, nur innen am Fuß hellgelb. Billboard.
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float seed = 0.0;
 
 void vertex() {
-	// Billboard, behält aber die Skalierung der Node (fire.gd lässt die Flamme damit tanzen)
+	// behält die Skalierung der Node (fire.gd lässt die Flamme damit tanzen)
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * length(MODEL_MATRIX[0].xyz),
 			INV_VIEW_MATRIX[1] * length(MODEL_MATRIX[1].xyz), INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 }
 
 void fragment() {
 	float h = 1.0 - UV.y;                               // 0 unten, 1 oben
-	float n = texture(noise_tex, vec2(UV.x * 0.8 + seed, h * 0.6 - TIME * 0.9)).r;
-	float n2 = texture(noise_tex, vec2(UV.x * 1.7 - seed, h * 1.2 - TIME * 1.6)).r;
-	float f = 1.0 - abs(UV.x - 0.5) / mix(0.45, 0.04, h) - h * 0.35;
-	f -= (1.0 - smoothstep(0.0, 0.2, h)) * 0.7;          // runder Fuß
-	f += (n * 0.6 + n2 * 0.4 - 0.5) * 1.1 * (0.4 + h);
-	vec3 col = mix(vec3(0.8, 0.2, 0.03), vec3(1.0, 0.52, 0.1), step(0.35, f));
-	col = mix(col, vec3(1.0, 0.85, 0.45), step(0.62, f));
-	ALBEDO = col * step(0.1, f);
+	float x = UV.x - 0.5;
+	float t = TIME;
+	float sway = texture(noise_tex, vec2(seed + t * 0.13, h * 0.35 - t * 0.42)).r - 0.5;
+	x += sway * h * 0.75;
+	vec2 q = vec2(x * 0.75 + seed, h * 0.42 - t * 0.62);
+	float w = texture(noise_tex, q * 0.8 + 0.3).g - 0.5;
+	float n = texture(noise_tex, q + vec2(w * 0.35, 0.0)).r;
+	float n2 = texture(noise_tex, vec2(x * 2.1 - seed, h * 0.95 - t * 1.25) + w * 0.4).g;
+	float lick = n * 0.62 + n2 * 0.38;
+	float body = 1.0 - abs(x) / mix(0.40, 0.10, pow(h, 0.8));     // breiter Fuß, schmale Spitze
+	float f = body - h * 0.62 + (lick - 0.47) * (0.9 + 2.3 * h);
+	f *= smoothstep(0.0, 0.14, h + (0.5 - abs(x)) * 0.12);        // runder Fuß
+	f *= smoothstep(0.5, 0.38, abs(UV.x - 0.5)) * smoothstep(1.0, 0.85, h);
+	float heat = f - h * 0.18;
+	vec3 col = mix(vec3(0.22, 0.012, 0.0), vec3(0.86, 0.15, 0.012), smoothstep(0.02, 0.26, heat));
+	col = mix(col, vec3(1.0, 0.42, 0.06), smoothstep(0.24, 0.48, heat));
+	col = mix(col, vec3(1.0, 0.76, 0.34), smoothstep(0.5, 0.86, heat));
+	float a = smoothstep(0.02, 0.2, f);
+	ALBEDO = col * a;
+	ALPHA = a * 0.55;                                   // deckt den Hintergrund halb ab, der Rest leuchtet dazu
 }

@@ -34,6 +34,7 @@ func _process(_delta: float) -> void:
 			_mat.shader = sh
 		_mat.set_shader_parameter("grade", Config.look_grade)
 		_mat.set_shader_parameter("grain", Config.look_grain)
+		_mat.set_shader_parameter("bloom", Config.look_bloom)
 		_mat.set_shader_parameter("ash_world", Config.look_ashworld)
 		_mat.set_shader_parameter("moon", Config.look_moonlight)
 		var hz := Color(0.16, 0.17, 0.19).lerp(Color(0.09, 0.11, 0.145), Lights.night) * Config.look_haze   # kühl-grau am Tag (22.12.: vorher warm), kalt nachts

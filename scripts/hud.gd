@@ -203,32 +203,24 @@ func _ready() -> void:
 ## Bildrand in den Helden (miniature.gdshader „pull“), 3 Knall: Welle aus feinen weißen Wabenlinien und
 ## Asche-Druckwelle um den Helden, Rückstoß, 4 „Stufe N“ springt groß auf, 5 die Skillkarten klappen auf
 ## (levelup_panel). Läuft in echter Zeit.
-const EMBER_TIME := 0.7     # s Flug je Glutkorn
 const CHARGE_TIME := 0.8    # s volle Leiste lädt auf, Negativ zieht sich in den Helden
 const SHOW_TIME := 0.85     # s nach dem Knall bis zu den Karten
-var _embers: Array = []     # [start, knick, t, dauer, ep]
 var _inflight := 0          # EP, die noch als Glut fliegen (die Leiste zeigt sie erst bei Ankunft)
 var _levels: Array[int] = []   # erreichte Stufen, die noch gefeiert werden
 var _lv_t := -1.0           # >= 0: Aufstieg läuft, Sekunden seit Beginn der Aufladung
 var _xp_rect := Rect2()
 var _xp_glow := 0.0         # Leiste blitzt, wenn Glut ankommt
-var _tick_ms := 0
 var _real_ms := 0
 
 
-## Vom Gegner beim Tod: Glutkörner fliegen von pos (Welt) in die EP-Leiste.
-func xp_embers(pos: Vector3, amount: int) -> void:
-	var cam := get_viewport().get_camera_3d()
-	if cam == null or amount <= 0 or cam.is_position_behind(pos) or _xp_rect.size == Vector2.ZERO:
-		return
-	var p := cam.unproject_position(pos)
-	var n := clampi(int(amount / 3.0) + 2, 3, 8)
-	for i in n:
-		var a := p + Vector2(randf_range(-22.0, 22.0), randf_range(-22.0, 22.0))
-		var k := a + Vector2(randf_range(-170.0, 170.0), randf_range(-230.0, -70.0))   # erst hoch/zur Seite, dann zur Leiste
-		var ep := int(amount / float(n)) + (1 if i < amount % n else 0)
-		_embers.append([a, k, -0.035 * i, EMBER_TIME * randf_range(0.8, 1.25), ep])
+## Erfahrung, die noch als Glut zum Helden fliegt (ember_stream.gd): die Leiste zeigt sie erst bei der Ankunft.
+func xp_sent(amount: int) -> void:
 	_inflight += amount
+
+
+func xp_arrived(amount: int) -> void:
+	_inflight = maxi(_inflight - amount, 0)
+	_xp_glow = 1.0
 
 
 ## Angezeigte Stufe und Füllung der Leiste: ohne die EP, die noch fliegen; hält bei voller Leiste, bis gefeiert ist.
@@ -251,18 +243,6 @@ func _level_step() -> void:
 	var dt := minf((now - _real_ms) / 1000.0, 0.1)
 	_real_ms = now
 	_xp_glow = maxf(_xp_glow - dt * 3.0, 0.0)
-	var target := _xp_rect.position + Vector2(_xp_rect.size.x * _xp_shown().y, _xp_rect.size.y * 0.5)
-	for e in _embers:
-		e[2] += dt
-		if e[2] >= e[3]:
-			_inflight -= e[4]
-			_xp_glow = 1.0
-			if now - _tick_ms > 70:
-				_tick_ms = now
-				Sfx.play("pickup", -16.0, 0.25)
-	_embers = _embers.filter(func(e): return e[2] < e[3])
-	if _embers.is_empty():
-		_inflight = 0
 	if _lv_t < 0.0:
 		_levels = _levels.filter(func(l): return l <= player.level)   # nach Laden/Neustart
 		if not _levels.is_empty() and _xp_shown() == Vector2(_levels[0] - 1, 1.0):
@@ -301,19 +281,8 @@ func invert_pull() -> float:
 	return 1.3 * (1.0 - c * c)
 
 
-## Glut im Flug, Aufladen der Leiste, Lichtblitz und „Stufe N“ groß in der Mitte.
+## Aufladen der Leiste, Lichtblitz und „Stufe N“ groß in der Mitte.
 func _draw_level(font: Font) -> void:
-	for e in _embers:
-		var k: float = clampf(e[2] / e[3], 0.0, 1.0)
-		if e[2] < 0.0:
-			continue
-		var target := _xp_rect.position + Vector2(_xp_rect.size.x * _xp_shown().y, _xp_rect.size.y * 0.5)
-		var q := k * k   # langsam los, schnell in die Leiste
-		var a: Vector2 = e[0]
-		var b: Vector2 = e[1]
-		var pos := a.lerp(b, q).lerp(b.lerp(target, q), q)
-		draw_circle(pos, 15.0, Color(1.0, 0.45, 0.1, 0.22))
-		draw_circle(pos, 6.0, Color(1.0, 0.8, 0.4, 0.95))
 	if _lv_t < 0.0:
 		return
 	if _lv_t < CHARGE_TIME:   # Aufladen: Leiste glüht heller und pulsiert schneller

@@ -13,7 +13,9 @@ const WorldScript := preload("res://scripts/world.gd")
 ## 23.12.: Mähen, Säen, Pflücken, Jäten, Garbe tragen aus feld.res (tools/figur/feld_backen.gd), Axthiebe aus axthieb.gd.
 const WORK := ["TreeChopping", "Farm_Harvest", "Farm_PlantSeed", "Farm_Watering", "Chest_Open", "Fixing_Kneeling",
 		"Interact", "PickUp_Table", "Push", "Idle_Torch", "Sitting_Idle"]
-const SKIN := Color(0.62, 0.48, 0.38)
+const SKIN := Color(0.36, 0.27, 0.21)   # 24.12.: rußig, vorher rosa Puppenhaut
+## Lumpen der Bewohner (färben Gewand und Kapuze)
+const RAGS := [Color(0.62, 0.55, 0.47), Color(0.5, 0.5, 0.52), Color(0.56, 0.44, 0.35), Color(0.44, 0.47, 0.43), Color(0.5, 0.38, 0.36)]
 const UPPER := ["spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l",
 		"hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
 
@@ -333,7 +335,62 @@ func _peasant(outfit: String) -> void:
 	skin_mat = StandardMaterial3D.new()
 	skin_mat.albedo_color = SKIN
 	p.material_override = skin_mat
-	_dress("bauern.glb", outfit)
+	var rag: Color = RAGS.pick_random()
+	_dress("bauern.glb", outfit).albedo_color = rag
+	_hood(rag)
+
+
+## 24.12.: Kapuze (am Kopf) und Schulterkragen (am Rumpf) aus Formeln. Die Puppe hat weder Haar noch Gesicht, im
+## Schatten der Kapuze sieht man das nicht mehr.
+static var _hood_mesh: ArrayMesh
+static var _cowl_mesh: ArrayMesh
+func _hood(rag: Color) -> void:
+	if _hood_mesh == null:
+		# Bögen von der Öffnung (s = 0) bis zum Zipfel hinten (s = 1), jeder von Schulter zu Schulter über den Kopf
+		_hood_mesh = _sheet(12, 18, func(s: float, u: float) -> Array:
+			var a := (u * 2.0 - 1.0) * 2.35
+			var k := sqrt(1.0 - pow(s, 2.6))
+			var fold := 0.006 * sin(a * 7.0 + s * 9.0) * s + 0.004 * sin(a * 13.0)
+			var r := 0.118 * k + 0.012 + fold
+			var peak := maxf(cos(a), 0.0)
+			return [Vector3(sin(a) * r * (1.0 + 0.12 * smoothstep(1.4, 2.3, absf(a))), 0.125 + cos(a) * (r + 0.035 * k) - 0.05 * s + 0.02 * peak * (1.0 - s),
+					0.112 + 0.03 * peak - 0.3 * s - 0.02 * absf(a)), 0.55 + 0.45 * k + fold * 40.0])
+		# Kragen: Ringe vom Hals bis über die Schultern, unten ausgefranst
+		_cowl_mesh = _sheet(6, 28, func(s: float, u: float) -> Array:
+			var a := u * TAU
+			var fray := (0.02 * sin(a * 5.0) + 0.014 * sin(a * 11.0 + 1.0)) * s
+			var fold := 0.007 * sin(a * 9.0 + s * 4.0)
+			var wide := lerpf(0.095, 0.245, pow(s, 0.75)) + fold
+			return [Vector3(sin(a) * wide, 0.255 - 0.2 * s * s - 0.04 * s - fray - 0.035 * s * absf(sin(a)), cos(a) * lerpf(0.105, 0.175, s) + fold - 0.01),
+					0.6 + 0.4 * s + fold * 40.0])
+	var m := StandardMaterial3D.new()
+	m.albedo_color = rag * 0.3
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for part in [["Head", _hood_mesh], ["spine_03", _cowl_mesh]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = part[1]
+		mi.material_override = m
+		attach(part[0], mi)
+
+
+## Gitter aus shape(s, u) → [Ort, Helligkeit] mit s, u = 0 … 1.
+static func _sheet(ns: int, nu: int, shape: Callable) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in ns + 1:
+		for j in nu + 1:
+			var p: Array = shape.call(float(i) / ns, float(j) / nu)
+			st.set_color(Color.WHITE * p[1])
+			st.add_vertex(p[0])
+	for i in ns:
+		for j in nu:
+			var k := i * (nu + 1) + j
+			for v in [k, k + 1, k + nu + 1, k + 1, k + nu + 2, k + nu + 1]:
+				st.add_index(v)
+	st.generate_normals()
+	return st.commit()
 
 
 func _puppet() -> MeshInstance3D:

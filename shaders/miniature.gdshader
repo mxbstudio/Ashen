@@ -21,6 +21,7 @@ uniform float contrast = 1.1;
 // Schwarz (S-Kurve), Ecken dunkler, feine Körnung. 0 = Bild wie vorher.
 uniform float grade = 1.0;
 uniform float grain = 1.0;
+uniform float bloom = 1.0;       // Überstrahlen von Glut und Feuer (0 = aus)
 uniform float ash_world = 1.0;
 uniform vec3 haze = vec3(0.0); // 17.12. Dunst in der Ferne: oben verschwimmt das Bild in diese Farbe statt in Schwarz (0 = wie vorher)
 uniform float moon = 0.0;      // 17.12. Mondnacht: Holz und Dächer behalten im warmen Feuerschein ihre Farbe (Aschewelt nur im Dunkeln)
@@ -77,6 +78,14 @@ void fragment() {
 		}
 		col = sum / 9.0;
 	}
+#endif
+#ifndef SHARP
+	// 24.12. Überstrahlen: nur Glut und Feuer bluten in die Umgebung (grobe Mipmaps des Bildes, drei Zugriffe)
+	vec3 g1 = textureLod(screen_tex, uv, 3.0).rgb;
+	vec3 g2 = textureLod(screen_tex, uv, 4.5).rgb;
+	vec3 g3 = textureLod(screen_tex, uv, 6.0).rgb;
+	vec3 gl = g1 * smoothstep(0.25, 0.7, g1.r - g1.b) * 0.35 + g2 * smoothstep(0.14, 0.5, g2.r - g2.b) * 0.4 + g3 * smoothstep(0.08, 0.35, g3.r - g3.b) * 0.4;
+	col += gl * vec3(1.0, 0.62, 0.35) * bloom * (1.0 - col);
 #endif
 	// 22.12. Blut: tiefes Rot ist fast ohne Helligkeit und würde zu Schwarz entsättigt. Glut hat mehr Grün als Blau, Blut nicht.
 	vec3 raw = col;

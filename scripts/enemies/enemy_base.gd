@@ -361,7 +361,8 @@ func _die() -> void:
 		return   # Bekehrte geben keine EP
 	if player and player.has_method("gain_xp"):
 		player.gain_xp(xp)
-		get_tree().call_group("hud", "xp_embers", global_position + Vector3(0, _bar_height() * 0.5, 0), xp)
+		get_tree().call_group("hud", "xp_sent", xp)
+		EmberStream.release(player, global_position + Vector3(0, _bar_height() * 0.5, 0), xp, _wound)
 		player.combat.on_enemy_died(self, _burn_time > 0.0)
 	died.emit(self)
 

@@ -460,6 +460,24 @@ func gain_xp(amount: int) -> void:
 
 
 ## EP, die für die nächste Stufe nötig sind (lv: von dieser Stufe aus, 0 = jetzige).
+## Glut (ember_stream.gd) ist beim Helden angekommen: die Leiste füllt sich, die Laterne bekommt Öl und lodert auf.
+func gather_embers(amount: int) -> void:
+	lantern.feed(amount)
+	get_tree().call_group("hud", "xp_arrived", amount)
+
+
+## Ein einzelnes Korn schlägt ein: Klang steigt, je dichter die Glut kommt.
+var _ember_run := 0
+var _ember_ms := 0
+func ember_hit() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _ember_ms > 900:
+		_ember_run = 0
+	_ember_ms = now
+	_ember_run = mini(_ember_run + 1, 40)
+	Sfx.play("pickup", -15.0, 0.02, 0.0, 0.7 + 0.02 * _ember_run)
+
+
 func xp_for_next_level(lv := 0) -> int:
 	return Config.xp_first_level + Config.xp_level_step * ((lv if lv > 0 else level) - 1)
 

@@ -7,6 +7,8 @@ const FLAME := Color(1.0, 0.86, 0.52)   # volles Glas
 const EMBER := Color(0.75, 0.2, 0.04)   # letzter Rest
 const SOOT := Color(0.05, 0.045, 0.04)  # leer: dunkles, rußiges Glas
 
+const LIGHT_AT := Vector3(1.1, 2.9, 1.1)
+
 signal refilling_changed(active: bool)
 
 var fuel := 0.0                    # Sekunden Brenndauer übrig
@@ -15,16 +17,15 @@ var omen := false                  # Vorzeichen der Belagerung: Laterne zuckt mi
 var _light: OmniLight3D
 var _glow: MeshInstance3D
 var _t := 0.0
+var _flare := 0.0                  # 0 … 1: lodert auf, wenn Glut ankommt
 
 
 func _ready() -> void:
 	add_to_group("hero_lantern")   # Lichtkreis des Helden, siehe Lights.hero_can_see()
 	fuel = _max()
 	_light = OmniLight3D.new()
-	_light.light_color = Color(1.0, 0.72, 0.4)
-	_light.omni_attenuation = 0.6       # flacher Abfall -> klarer Lichtkreis
+	_light.omni_attenuation = 0.7       # heller Kern um den Helden, weicher Rand
 	_light.shadow_enabled = false       # spart Leistung
-	_light.position = Vector3(0, 2.4, 0)
 	add_child(_light)
 	# kleines leuchtendes Glas
 	_glow = MeshInstance3D.new()
@@ -62,6 +63,17 @@ func get_light_radius() -> float:
 	return lerpf(Config.lantern_radius_min, Config.lantern_radius_max, fraction()) * k
 
 
+## So weit scheint sie im Bild: mit dem Auflodern. Für Gegner und Sicht zählt get_light_radius(), sonst wichen Kriecher zurück.
+func glow_radius() -> float:
+	return get_light_radius() * (1.0 + Config.ember_flare * _flare)
+
+
+## Glut erschlagener Gegner: Öl nachfüllen und auflodern (klingt in rund 3 s ab).
+func feed(embers: int) -> void:
+	fuel = minf(fuel + Config.ember_oil * embers, _max())
+	_flare = minf(_flare + 0.09 * embers, 1.0)
+
+
 ## Brennstoff abziehen (z. B. später durch Lichtfresser oder Opferlicht).
 func drain(seconds: float) -> void:
 	fuel = maxf(fuel - seconds, 0.0)
@@ -69,6 +81,7 @@ func drain(seconds: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_flare = maxf(_flare - delta * 0.35, 0.0)
 	var source := Lights.lantern_refill_at(global_position)   # Feuer, Leuchtfeuer, Feuerstelle
 	var now_refilling := source != null and fuel < _max()
 	if source != null:
@@ -88,9 +101,12 @@ func _process(delta: float) -> void:
 	var f := fraction()
 	var flicker_amount := 0.04 + (0.25 if f < 0.2 else 0.0) + (0.3 * absf(sin(_t * 2.3)) if omen else 0.0)
 	var flicker := 1.0 + (sin(_t * 11.0) * 0.6 + sin(_t * 27.0) * 0.4) * flicker_amount
-	var r := get_light_radius()
-	_light.omni_range = r * 1.3 * flicker
-	_light.light_energy = lerpf(0.6, 1.6, f) * flicker
+	var r := glow_radius()
+	_light.light_color = Color(1.0, 0.72, 0.46).lerp(Color(1.0, 0.5, 0.2), _flare)
+	_light.omni_range = r * 1.5 * flicker
+	# zur Kamera hin versetzt, sonst ist die Seite, die man sieht, im eigenen Schatten
+	_light.global_position = global_position + LIGHT_AT
+	_light.light_energy = lerpf(1.6, 5.5, f) * (1.0 + 0.7 * _flare) * flicker
 	# Das Glas am Gürtel zeigt das Öl (statt einer Leiste): hell und groß → klein und glutrot → leer = aus.
 	# Beim Auffüllen pulsiert es, im Wahn lügt es manchmal.
 	var shown := f
@@ -98,7 +114,7 @@ func _process(delta: float) -> void:
 		shown = clampf(f + sin(_t * 3.7) * 0.35, 0.02, 1.0)
 	if refilling:
 		shown = minf(shown + 0.12 + 0.12 * sin(_t * 10.0), 1.0)
-	_glow.scale = Vector3.ONE * lerpf(0.55, 1.15, shown) * flicker
+	_glow.scale = Vector3.ONE * lerpf(0.55, 1.15, shown) * (1.0 + 0.5 * _flare) * flicker
 	var col := EMBER.lerp(FLAME, smoothstep(0.0, 0.6, shown)) * lerpf(0.6, 1.0, shown) * flicker
 	(_glow.material_override as StandardMaterial3D).albedo_color = col if shown > 0.0 else SOOT
 

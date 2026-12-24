@@ -82,7 +82,7 @@ func _process(_delta: float) -> void:
 		if not is_instance_valid(s):
 			continue
 		if s.is_in_group("hero_lantern"):
-			lamp_r = s.get_light_radius()   # die Laterne des Helden: runde Lichtquelle am Helden (Shader)
+			lamp_r = s.glow_radius()   # die Laterne des Helden: runde Lichtquelle am Helden (Shader)
 			lamp = s
 			continue
 		var r: float = s.get_light_radius()
