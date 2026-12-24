@@ -1,5 +1,9 @@
 # Aschen – Fortschritt
 
+**Entwurf Bewohner (24.12., wartet auf Max, noch nicht im Spiel; Bilder im Projektordner look/bewohner/):** Acht Körper aus Code, je
+Eigenschaft einer (`tools/figur/bewohner_formen.py`, danach `gegner_bauen.gd`, rund 1 Minute). Dazu Vorschlag zum Stärkerwerden in drei
+Stufen: Newcomer, Proven (Übung), Emberforged (Glut-Ritual). Offen: Mann/Frau je Typ, Swift/Diligent/Frugal, Kinder, Bildrate am Handy.
+
 **Nacht-Look mit Glutstrom (24.12., Max: „Ja, alles einbauen“, Vergleich im Projektordner look/glutstrom/):** Getötete Gegner zerfallen zu
 Glut, die in den Helden jagt (`ember_stream.gd`, ein MultiMesh, höchstens 220 Körner). Bei der Ankunft zählt sie: Erfahrung in der Leiste,
 Öl für die Laterne (`Config.ember_oil` 2 s je Erfahrungspunkt) und Auflodern (`ember_flare` 0,45, nur im Bild: für Gegner und Sicht gilt
