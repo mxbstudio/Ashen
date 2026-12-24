@@ -195,7 +195,7 @@ void fragment() {
 	float contact = 1.0 - 0.68 * smoothstep(0.08, 0.95, gm.g);    // dunkel am Fuß der Wände
 	fire *= mix(1.0, contact, 0.45);
 	amb *= mix(1.0, contact, 0.75 * max(ground, foot));
-	vec3 lit = amb + (fire + vec3(1.0, 0.24, 0.05) * edge_l * 0.9) * mix(0.8, 1.0, night);
+	vec3 lit = amb + (fire + vec3(1.0, 0.30, 0.10) * edge_l * 0.35) * mix(0.8, 1.0, night);
 
 	// ---- Stoffe
 #ifdef SPAR
@@ -241,8 +241,9 @@ void fragment() {
 	float inside = smoothstep(-0.25, 1.1, dist);
 	if (night > 0.02) {
 		vec3 dark = col * vec3(0.62, 0.78, 1.0) + vec3(0.010, 0.015, 0.026) * (0.35 + smoke * 1.6);
+		dark *= mix(0.82, 2.2, fig);   // Figuren bleiben im Dunkeln lesbar
 		dark = mix(dark, col, cold_glow);
-		dark += vec3(0.05, 0.080, 0.13) * (1.0 - ground) * cover * sky * 0.7;
+		dark += vec3(0.05, 0.080, 0.13) * (1.0 - ground) * cover * sky * 0.6;
 		dark *= 1.0 - siege * (0.12 + 0.10 * sin(TIME * 1.1 + smoke * 3.0));
 		dark *= mix(vec3(1.0), vec3(1.9, 0.62, 0.45), boss_night);
 		col = mix(col, mix(dark, col, inside), night);
@@ -254,8 +255,8 @@ void fragment() {
 			float veins = smoothstep(0.62, 0.95, texture(ash_tex, p / 3.4).a) * exp(-max(dk, 0.0) / 0.32) * step(0.0, dk);
 			float seam = exp(-pow(max(dk, 0.0) / 0.13, 1.2)) * smoothstep(-0.10, 0.02, dk);
 			float s = (0.22 + 0.85 * hot * hot) * pulse * smoothstep(0.01, 0.10, L) * on;
-			col += (vec3(1.0, 0.22, 0.04) * (seam * 0.55 + veins * 0.35) + vec3(1.0, 0.55, 0.20) * exp(-pow((dk - 0.012) / 0.028, 2.0)) * 0.75
-					+ vec3(0.85, 0.17, 0.03) * exp(-abs(dk) / 0.38) * 0.10) * s;
+			col += (vec3(1.0, 0.22, 0.04) * (seam * 0.17 + veins * 0.16) + vec3(1.0, 0.45, 0.16) * exp(-pow((dk - 0.012) / 0.028, 2.0)) * 0.10
+					+ vec3(0.85, 0.17, 0.03) * exp(-abs(dk) / 0.38) * 0.04) * s;
 		}
 		col += vec3(0.75, 0.20, 0.07) * exp(-abs(eL) / 0.10) * smoothstep(0.02, 0.12, La) * (0.008 + 0.018 * smoke) * (0.3 + hot) * night;
 		col += vec3(0.85, 0.32, 0.10) * La * La * smoke * 0.085 * night;
@@ -268,7 +269,7 @@ void fragment() {
 	col = mix(col, src * vec3(2.6, 1.45, 0.9), ember * (1.0 - ground));
 	col += (vec3(1.0, 0.24, 0.04) * crack * 0.85 + vec3(0.30, 0.05, 0.01) * 0.28) * smoulder
 			* (0.55 + 0.45 * sin(TIME * 0.9 + texture(noise_tex, p * 0.09).r * 14.0)) * mix(0.8, 0.5, night);
-	vec3 veil = mix(vec3(0.20, 0.215, 0.24), vec3(0.020, 0.030, 0.052) + vec3(0.165, 0.063, 0.019) * La, night);
+	vec3 veil = mix(vec3(0.20, 0.215, 0.24), vec3(0.017, 0.026, 0.045) + vec3(0.165, 0.063, 0.019) * La, night);
 	col = mix(col, veil, clamp((0.33 + smoke) * haze * exp(-max(w.y, 0.0) / 2.2) * mix(0.55, 1.0, smoothstep(-3.0, 15.0, ahead)), 0.0, 0.5) * (1.0 - ember));
 
 	// Wahnsinns-Sicht (16.12., Max): im Dunkeln lila Umrisse von allem, was über dem Boden steht

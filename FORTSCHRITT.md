@@ -1,5 +1,8 @@
 # Aschen – Fortschritt
 
+**Nacht ruhiger (24.12., Max: „orangener Rand nachts … dezenter … alles außerhalb etwas dunkler“):** `aschewelt.gdshader`: Glutsaum nur
+noch ein dünner dunkelroter Rand, außerhalb des Lichts rund 20 % dunkler. Figuren im Dunkeln dafür heller, Gegner bleiben erkennbar.
+
 **Alle Gebäude gotisch (24.12.):** Erst waren sie riesige Gegenstände (#569), Max: „Neee, die Gebäude sollen schon ernst sein. So sind
 sie zu albern. Mach sie düster, Gothic / Diablo Style. Aber halt irgendwie erkennbar, was es ist.“ Jetzt Bruchstein, Strebepfeiler,
 Spitzbögen, steile Schieferdächer mit Eisenkamm; den Zweck zeigen Bauform und Arbeitsgerät in echter Größe: Klosterküche mit Feuerbögen,
@@ -7,7 +10,7 @@ Schmiede mit offener Esse, Hospitalkapelle mit grüner Rosette, Zehntscheuer mit
 Pilzgewölbe, Blockhaus, Sägehalle, Glashaus, Minenportal mit Förderturm, Schachtöfen, Kreuzgang-Ruine als Festplatz, Schrein, Ställe mit
 Bogenreihe (Hühner: Taubenturm). 22 Arten, die meisten in 3 Stufen. Bausteine `tools/look/baukasten.gd`, Gebäude `aschenbau.gd [-- namen]`
 (alles in rund 10 s gebacken); Lichter, Rauch, Standfläche, Arbeitsplatz, Sitze stehen als `meta` am Mesh. Wohnhäuser: weniger Asche auf dem
-Dach. Noch alt: Tor und Feuerstelle (gemalt), Aschefänger und Friedhof (`holzbau.gd`). Offen: Bildrate am Handy, Rückmeldung.
+Dach. Noch alt: Tor und Feuerstelle (gemalt), Aschefänger und Friedhof (`holzbau.gd`). Max: „Gebäude sind ok.“ Offen: Bildrate am Handy.
 
 **Rote Fehler in der App behoben (24.12., Max' Handybild #568):** Beim Zurückkehren in die App suchte der Update-Knopf nach Updates,
 während Godot das Anhängen von Knoten sperrt. Folge: zwei rote Meldungen je Rückkehr, und die Suche lief dabei nie (nur beim Start). Jetzt
