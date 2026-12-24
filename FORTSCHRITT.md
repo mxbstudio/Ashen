@@ -9,6 +9,11 @@ Bogenreihe (Hühner: Taubenturm). 22 Arten, die meisten in 3 Stufen. Bausteine `
 (alles in rund 10 s gebacken); Lichter, Rauch, Standfläche, Arbeitsplatz, Sitze stehen als `meta` am Mesh. Wohnhäuser: weniger Asche auf dem
 Dach. Noch alt: Tor und Feuerstelle (gemalt), Aschefänger und Friedhof (`holzbau.gd`). Offen: Bildrate am Handy, Rückmeldung.
 
+**Rote Fehler in der App behoben (24.12., Max' Handybild #568):** Beim Zurückkehren in die App suchte der Update-Knopf nach Updates,
+während Godot das Anhängen von Knoten sperrt. Folge: zwei rote Meldungen je Rückkehr, und die Suche lief dabei nie (nur beim Start). Jetzt
+`call_deferred`. „Porters“ ist am schmalen Handy nicht mehr rechts abgeschnitten. Beim Holzhacken
+steht „Cutting up: 6 wood“ jetzt über dem Helden statt unter seinem Lebensbogen, „+1 Wood“ darüber.
+
 **Vierzehn neue Combos und das Leisten-Menü (24.12., Max: „mehr Combos … auch schwächere, aber coole. Auch utility oder
 Support/defensive“):** Jetzt 17. Alles Nötige steht je Combo in `SkillData.COMBOS` (Form, Reichweite, Schadensfarben, Kraft, Text), Bild und
 Wirkung in `skills/combo.gd`. Groß: Butcher's Wheel, Judgement, Harvest Moon, Ember Rosary, Firestorm. Klein (`minor`: 0,7 s Stille,

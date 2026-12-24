@@ -231,7 +231,7 @@ func hit(i: int, who: Node3D, effort: float, most: int) -> int:
 	if _fall.has(i) or _wood[i] == 0 or not has_wood(i):
 		_part.erase(i)
 	_shake[i] = SHAKE
-	_show_label(i)
+	_show_label(i, who)
 	Sfx.play_at("chop", at, 0.0, 0.12)
 	if _slot.has(i):
 		ImpactFx.chips(get_parent(), at)
@@ -419,7 +419,8 @@ func _process(delta: float) -> void:
 			_labels.erase(i)
 
 
-func _show_label(i: int) -> void:
+## Hackt der Held, steht die Schrift über ihm: am Baum läge sie oft unter seinem Lebensbogen.
+func _show_label(i: int, who: Node3D) -> void:
 	var l: Label3D
 	if _labels.has(i):
 		l = _labels[i][0]
@@ -432,11 +433,11 @@ func _show_label(i: int) -> void:
 		l.outline_size = 8
 		l.modulate = Color(1, 0.85, 0.6, 0.9)
 		add_child(l)
-		l.global_position = _pos[i] + Vector3(0, 2.6, 0)
 	if _wood[i] > 0:
 		l.text = "%s: %d wood" % ["Felling" if standing(i) else ("Limbing" if step(i).z < 1.0 else "Cutting up"), _wood[i]]
 	else:
 		l.text = "Stump: %d wood" % (_wood[i] + STUMP_WOOD) if _wood[i] > -STUMP_WOOD else "pulled up"
+	l.global_position = who.global_position + Vector3(0, 2.8, 0) if who == _player else _pos[i] + Vector3(0, 2.6, 0)
 	_labels[i] = [l, LABEL_TIME]
 
 
