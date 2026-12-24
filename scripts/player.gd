@@ -44,26 +44,20 @@ var _full_warned := false
 var gear := {}                     # Ausrüstung: Platz ("waffe", "torso", "schuhe") -> true, wenn das Teil angelegt ist (gear_data.gd)
 var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“, Herkunft
 var bonus_wick := 0.0              # Bonus-Karte „Langer Docht“
-# --- Runen (Wunsch Max, zehnter Chat) – siehe rune_data.gd, alles im Spielstand ---
-var runes := {}                    # Runenbeutel: Rune -> Anzahl
-var sockets := {}                  # Platz -> Array von {"id": Rune, "left": Belagerungen übrig (-1 = dauerhaft)}
-var words := {}                    # Platz -> Runenwort (dann keine einzelnen Runen in diesem Teil)
-var _rune_cache := {}
-var _rune_dirty := true
-var _rush_t := 0.0                 # Sturmschritt: nach einem Kill kurz schneller
+var runes := Runes.new()           # Glutrunen im Stab (24.12., runes.gd)
 var _stuck_t := 0.0                # Takt der Prüfung, ob er in einem Gebäude steckt
 var _push_t := 0.0                 # s, die er laufen will (_check_pocket)
 var _push_from := Vector3.ZERO
 var _push_n := 0                   # Sekunden in Folge ohne Vorankommen
 
 
-## Maximales Leben: Grundwert + Bonus-Karten + Rüstung + Runen.
+## Maximales Leben: Grundwert + Bonus-Karten + Rüstung.
 func max_hp() -> float:
-	return maxf(Config.player_max_health + bonus_hp + gear_hp() + rune_stat("hp"), 30.0)
+	return maxf(Config.player_max_health + bonus_hp + gear_hp(), 30.0)
 
 
 func lantern_max() -> float:
-	return Config.lantern_burn_time + bonus_wick + rune_stat("wick")
+	return Config.lantern_burn_time + bonus_wick
 
 
 ## Ausrüstung: Leben aus Helm, Kettenhemd und Beinschienen.
@@ -89,194 +83,8 @@ func equip_gear(slot: String) -> void:
 		return
 	var before := max_hp()
 	gear[slot] = true
-	_rune_dirty = true
 	health += max_hp() - before
 	get_tree().call_group("hud", "toast", "%s equipped: %s" % [GearData.DEFS[slot]["name"], GearData.effect_text(slot)])
-
-
-## ---------------------------------------------------------------- Runen
-## Summe einer Wirkung aus allen eingesetzten Runen und Runenwörtern (zwischengespeichert).
-func rune_stat(key: String) -> float:
-	if _rune_dirty:
-		_rune_cache = {}
-		for slot in sockets:
-			if not gear.has(slot):
-				continue
-			for e in sockets[slot]:
-				var d: Dictionary = RuneData.fx(e["id"], slot)
-				for k in d:
-					_rune_cache[k] = float(_rune_cache.get(k, 0.0)) + float(d[k])
-		for slot in words:
-			if not gear.has(slot):
-				continue
-			var d: Dictionary = RuneData.WORDS[words[slot]]["fx"]
-			for k in d:
-				_rune_cache[k] = float(_rune_cache.get(k, 0.0)) + float(d[k])
-		_rune_dirty = false
-	return float(_rune_cache.get(key, 0.0))
-
-
-## Leben bleibt anteilig gleich, wenn sich das maximale Leben durch Runen ändert.
-func _runes_changed() -> void:
-	var before := max_hp()
-	_rune_dirty = true
-	var after := max_hp()
-	if after > before:
-		health += after - before
-	health = minf(health, after)
-
-
-func rune_count(id: String) -> int:
-	return int(runes.get(id, 0))
-
-
-## Eine Rune finden (Beutel). source z. B. „einem Runenstein“.
-func add_rune(id: String, source := "", n := 1) -> void:
-	if not RuneData.DEFS.has(id):
-		return
-	runes[id] = rune_count(id) + n
-	if source != "":
-		get_tree().call_group("hud", "toast", "Rune found: %s (from %s)" % [RuneData.name_of(id), source], 4.0)
-		Sfx.play("pickup", 0.0, 0.0)
-
-
-func _take_rune(id: String, n := 1) -> bool:
-	if rune_count(id) < n:
-		return false
-	runes[id] = rune_count(id) - n
-	if runes[id] <= 0:
-		runes.erase(id)
-	return true
-
-
-func free_sockets(slot: String) -> int:
-	if not gear.has(slot) or words.has(slot):
-		return 0
-	return RuneData.SOCKETS[slot] - (sockets[slot] as Array).size() if sockets.has(slot) else RuneData.SOCKETS[slot]
-
-
-## Rune aus dem Beutel in ein Teil setzen.
-func socket_rune(slot: String, id: String) -> bool:
-	if free_sockets(slot) <= 0 or not _take_rune(id):
-		return false
-	if not sockets.has(slot):
-		sockets[slot] = []
-	sockets[slot].append({"id": id, "left": int(RuneData.DEFS[id].get("wear", -1))})
-	_runes_changed()
-	return true
-
-
-## Rune herausnehmen: normale zurück in den Beutel, verborgene zerfallen.
-func unsocket_rune(slot: String, idx: int) -> void:
-	if not sockets.has(slot) or idx < 0 or idx >= sockets[slot].size():
-		return
-	var e: Dictionary = sockets[slot][idx]
-	sockets[slot].remove_at(idx)
-	if sockets[slot].is_empty():
-		sockets.erase(slot)
-	if RuneData.is_hidden(e["id"]):
-		get_tree().call_group("hud", "toast", "The rune %s crumbles to dust." % RuneData.name_of(e["id"]))
-	else:
-		add_rune(e["id"])
-	_runes_changed()
-
-
-## Alle normalen Runen eines Teils zurück in den Beutel (vor dem Runenwort). Verborgene zerfallen.
-func clear_sockets(slot: String) -> void:
-	while sockets.has(slot):
-		unsocket_rune(slot, 0)
-
-
-## Hat der Held die Runen für dieses Runenwort (Beutel + Fassungen des Teils)?
-func can_make_word(wid: String) -> bool:
-	var w: Dictionary = RuneData.WORDS[wid]
-	if not gear.has(w["slot"]) or words.has(w["slot"]):
-		return false
-	var have := runes.duplicate()
-	for e in sockets.get(w["slot"], []):
-		have[e["id"]] = int(have.get(e["id"], 0)) + 1
-	var need := {}
-	for r in w["runes"]:
-		need[r] = int(need.get(r, 0)) + 1
-	for r in need:
-		if int(have.get(r, 0)) < need[r]:
-			return false
-	return true
-
-
-## Runen für ein bestelltes Runenwort aus dem Beutel nehmen (das Teil wird vorher geleert).
-func reserve_word(wid: String) -> bool:
-	if not can_make_word(wid):
-		return false
-	var w: Dictionary = RuneData.WORDS[wid]
-	clear_sockets(w["slot"])
-	for r in w["runes"]:
-		_take_rune(r)
-	return true
-
-
-## Bestellung zurückgenommen: Runen zurück in den Beutel.
-func return_word_runes(wid: String) -> void:
-	for r in RuneData.WORDS[wid]["runes"]:
-		add_rune(r)
-
-
-## Der Schmied hat das Runenwort eingeschmiedet.
-func apply_word(slot: String, wid: String) -> void:
-	words[slot] = wid
-	_runes_changed()
-	get_tree().call_group("hud", "toast", "Runeword “%s” forged: %s" % [RuneData.WORDS[wid]["name"],
-			RuneData.fx_text(RuneData.WORDS[wid]["fx"])], 5.0)
-
-
-## Verschmelzen: 3 gleiche normale Runen -> 1 der nächsten.
-func fuse_runes(id: String) -> bool:
-	var nxt := RuneData.next_of(id)
-	if nxt == "" or rune_count(id) < 3:
-		return false
-	_take_rune(id, 3)
-	add_rune(nxt)
-	return true
-
-
-## Nach jeder Belagerung: verborgene Runen in den Fassungen nutzen sich ab.
-func runes_wear() -> void:
-	var broke := []
-	for slot in sockets.keys():
-		for e in sockets[slot].duplicate():
-			if int(e["left"]) < 0:
-				continue
-			e["left"] = int(e["left"]) - 1
-			if e["left"] <= 0:
-				sockets[slot].erase(e)
-				broke.append(RuneData.name_of(e["id"]))
-		if sockets[slot].is_empty():
-			sockets.erase(slot)
-	if not broke.is_empty():
-		_runes_changed()
-		get_tree().call_group("hud", "toast", "Crumbled: rune %s" % ", ".join(broke), 5.0)
-
-
-## Erlittener Schaden: Anteil, der durch Runen wegfällt.
-func rune_armor() -> float:
-	var a := rune_stat("armor")
-	if madness and madness.value >= 25.0:
-		a += rune_stat("mad_armor")
-	if lantern and lantern.fuel <= 0.0:
-		a += rune_stat("dark_lantern_armor")
-	return a
-
-
-## Ein Gegner fällt: Runen-Wirkungen je Kill.
-func rune_on_kill() -> void:
-	if rune_stat("kill_heal") > 0.0:
-		heal(rune_stat("kill_heal"))
-	if rune_stat("kill_lantern") > 0.0:
-		lantern.fuel = minf(lantern.fuel + rune_stat("kill_lantern"), lantern_max())
-	if rune_stat("kill_calm") > 0.0:
-		madness.value = maxf(madness.value - rune_stat("kill_calm"), 0.0)
-	if rune_stat("rush") > 0.0:
-		_rush_t = 2.0
 
 
 func _ready() -> void:
@@ -287,6 +95,7 @@ func _ready() -> void:
 	madness = MadnessScript.new()
 	madness.name = "Madness"
 	add_child(madness)
+	add_child(runes)
 
 
 func is_alive() -> bool:
@@ -328,9 +137,6 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 	var foe := Run.foe_kind(_from)   # 19.12. Ahnengruft: Last „Old Wound“, Schaden je Gegnerart
 	if foe != "" and foe == Run.mask.get("foe", ""):
 		amount *= 1.0 + Run.mask_bonus("foe_dmg")
-	amount *= maxf(1.0 - rune_armor(), 0.25)   # Runen
-	if _from and rune_stat("thorns") > 0.0 and _from.has_method("take_damage") and _from.is_in_group("enemies"):
-		_from.take_damage(rune_stat("thorns"), self)   # Runen „Dorn“, „Aschenleib“
 	if _from:
 		DebugOverlay.watch("Last hit", "%s (%d)" % [_from.get_script().resource_path.get_file().get_basename(), int(amount)])
 	if foe != "":
@@ -353,6 +159,8 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 			Blood.burst(get_parent(), global_position + Vector3(0, 1.1, 0), away, 1.0)
 	if health <= 0.0:
 		_die()
+	elif _from and _from.is_in_group("enemies"):
+		runes.fire("stein", _from)
 
 
 # --- Segen (zwölfter Chat): Weckruf und Schutzwall wirken auch auf den Held ---
@@ -463,6 +271,7 @@ func gain_xp(amount: int) -> void:
 ## Glut (ember_stream.gd) ist beim Helden angekommen: die Leiste füllt sich, die Laterne bekommt Öl und lodert auf.
 func gather_embers(amount: int) -> void:
 	lantern.feed(amount)
+	runes.feed(amount)
 	get_tree().call_group("hud", "xp_arrived", amount)
 
 
@@ -621,10 +430,6 @@ func _physics_process(delta: float) -> void:
 		if dead_timer <= 0.0:
 			_respawn()
 		return
-	if rune_stat("regen") > 0.0 and health < max_hp():
-		heal(rune_stat("regen") * delta)   # Runen
-	if _rush_t > 0.0:
-		_rush_t -= delta
 
 	# Am Feuer: langsam heilen, Trage abladen (28. Chat: Tränke entfernt)
 	var src := Lights.refill_source_at(global_position)
@@ -669,8 +474,7 @@ func _physics_process(delta: float) -> void:
 		if _dash_juice:
 			_dash_step(delta)
 	else:
-		velocity = move * Config.player_speed * (1.0 + gear_bonus("speed") + rune_stat("speed") + (0.3 if _now() < _haste_until else 0.0)
-				+ (rune_stat("rush") if _rush_t > 0.0 else 0.0))   # Lederstiefel, Runen
+		velocity = move * Config.player_speed * (1.0 + gear_bonus("speed") + (0.3 if _now() < _haste_until else 0.0))   # Lederstiefel
 		if Config.road_hero:
 			if _road_fort == null:
 				_road_fort = get_tree().get_first_node_in_group("fortress")

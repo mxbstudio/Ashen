@@ -11,6 +11,8 @@ const ARC := 0.75                  # s Flug aus dem Boss
 const PICK_RANGE := 2.6            # m – so nah muss der Held kommen
 const PICK_AUTO := 20.0            # s – dann kommt der Fund von selbst
 const FLY := 0.4                   # s Flug zum Helden
+const RUNE := 0.9                  # m hoch ist ein Runenstein
+const FILL := [0.35, 1.3]          # s nach der Landung: Glut läuft in sein Zeichen, danach brennt sich das Siegel ein
 
 var col := Color.WHITE
 var title := ""
@@ -24,6 +26,8 @@ var _t := 0.0
 var _fly := -1.0
 var _item: Node3D
 var _beam: ShaderMaterial
+var _rune: MeshInstance3D
+var _rune_id := ""
 var _player: Node3D
 
 
@@ -57,7 +61,7 @@ func _ready() -> void:
 	_item = Node3D.new()
 	add_child(_item)
 	var m := StandardMaterial3D.new()
-	m.albedo_color = {"rune": Color(0.09, 0.08, 0.08), "talisman": Color(0.35, 0.25, 0.12)}.get(kind, Color.BLACK)
+	m.albedo_color = Color(0.35, 0.25, 0.12) if kind == "talisman" else Color.BLACK
 	m.metallic = 0.8 if kind == "talisman" else 0.0
 	m.roughness = 0.55
 	m.emission_enabled = true
@@ -100,23 +104,12 @@ func _ready() -> void:
 			c.position = Vector3.ZERO if i == 0 else Vector3(cos(i * 1.05), randf_range(-0.6, 0.6), sin(i * 1.05)) * 0.13
 			c.rotation = Vector3(randf(), randf(), randf()) * TAU
 			_item.add_child(c)
-	else:          # Rune: dunkle Steintafel mit glühender Kerbe
-		var b := BoxMesh.new()
-		b.size = Vector3(0.34, 0.5, 0.08)
-		g.mesh = b
-		var glyph := MeshInstance3D.new()
-		var gb := BoxMesh.new()
-		gb.size = Vector3(0.04, 0.32, 0.09)
-		glyph.mesh = gb
-		var gm := StandardMaterial3D.new()
-		gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		gm.albedo_color = col.lightened(0.3)
-		glyph.material_override = gm
-		_item.add_child(glyph)
-		var bar := glyph.duplicate()
-		bar.rotation.z = 0.9
-		bar.scale = Vector3(1, 0.6, 1)
-		_item.add_child(bar)
+	else:          # Rune (24.12.): Basaltstein, dessen Zeichen sich beim Schweben mit Glut füllt
+		_rune_id = info
+		_rune = RuneFx.stone(info, RUNE)
+		_rune.top_level = true
+		add_child(_rune)
+		info = ""
 	if g.mesh:
 		g.material_override = m
 		_item.add_child(g)
@@ -148,6 +141,8 @@ func _process(delta: float) -> void:
 		var k := _t / ARC
 		global_position = _from.lerp(_to + Vector3(0, 0.45, 0), k) + Vector3(0, 3.2 * 4.0 * k * (1.0 - k), 0)
 		_item.rotation = Vector3(k * 9.0, k * 6.0, 0)
+		if _rune:
+			_hold_rune(-1.0 + k)
 		return
 	if _t - delta < ARC:   # Landung
 		ImpactFx.dust(get_parent(), _to, Vector3.UP)
@@ -160,9 +155,18 @@ func _process(delta: float) -> void:
 	_item.rotation.z = lerp_angle(_item.rotation.z, 0.0, minf(delta * 6.0, 1.0))
 	_item.rotation.y += delta * 1.4
 	# 3 Lichtsäule wächst auf
-	_beam.set_shader_parameter("energy", clampf(since / 0.4, 0.0, 1.0))
+	var late: float = FILL[1] if _rune else 0.0
+	_beam.set_shader_parameter("energy", clampf((since - late) / 0.4, 0.0, 1.0))
+	if _rune:
+		if since >= late and since - delta < late:
+			RuneFx.seal(get_parent(), _to, _rune_id, 1.7, 3.5)
+			ImpactFx.sparks(get_parent(), global_position, 30)
+			Lights.cold_flash(_to, 5.0, AshFx.EMBER, 1.6)
+			Sfx.play("chime", 3.0, 0.0, 0.0, Runes._pitch(_rune_id))
+			Sfx.play_at("slam", _to, -6.0, 0.0)
+		_hold_rune(since)
 	# 5 einsammeln
-	if _player and (since > PICK_AUTO and kind != "mask" or _flat(_player.global_position).distance_to(_flat(global_position)) < PICK_RANGE):
+	if _player and since > late * 1.7 and (since > PICK_AUTO and kind != "mask" or _flat(_player.global_position).distance_to(_flat(global_position)) < PICK_RANGE):
 		_fly = 0.0
 		_from = global_position
 
@@ -173,6 +177,8 @@ func _fly_step(delta: float) -> void:
 	var target := _player.global_position + Vector3(0, 1.1, 0)
 	global_position = _from.lerp(target, k * k) + Vector3(0, 0.8 * sin(PI * k), 0)
 	_item.scale = Vector3.ONE * (1.0 - 0.6 * k)
+	if _rune:
+		_hold_rune(9.0, 1.0 - 0.6 * k)
 	_beam.set_shader_parameter("energy", 1.0 - k)
 	if k >= 1.0:
 		var name_txt: String = _grant.call()
@@ -184,6 +190,18 @@ func _fly_step(delta: float) -> void:
 			get_tree().call_group("hud", "found", title, name_txt, col)
 			Sfx.play("levelup", -6.0, 0.0)
 		queue_free()
+
+
+## Runenstein zur Kamera gedreht; since = s seit der Landung (< 0: er wirbelt noch)
+func _hold_rune(since: float, size := 1.0) -> void:
+	var eye := get_viewport().get_camera_3d().global_basis
+	var spin := maxf(-since, 0.0)
+	_rune.global_position = global_position + Vector3(0, 0.3, 0)
+	_rune.global_basis = eye.rotated(eye.y, spin * 7.0 + 0.3 * sin(_t * 1.3)).rotated(eye.z, spin * 2.0 + 0.04).scaled(
+			Vector3.ONE * RUNE * size)
+	var m: ShaderMaterial = _rune.material_override
+	m.set_shader_parameter("fill", clampf(inverse_lerp(FILL[0], FILL[1], since), 0.0, 1.0))
+	m.set_shader_parameter("heat", 0.9 + 1.1 * exp(-pow((since - FILL[1]) * 3.5, 2.0)))
 
 
 ## 4 Glutfunken steigen aus dem Fund auf, solange er liegt.

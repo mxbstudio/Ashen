@@ -38,19 +38,22 @@ static func dust(parent: Node, pos: Vector3, dir: Vector3) -> void:
 		p.damping_max = 9.0
 
 
-## Dash: Nachbild – die Figur in ihrer jetzigen Haltung als dunkler Schemen mit Glutrand, verblasst in 0,35 s.
-static func ghost(parent: Node, body: MeshInstance3D) -> void:
+## Nachbild (Dash, Runen) – die Figur in ihrer jetzigen Haltung als dunkler Schemen mit Glutrand, verblasst in `time` s.
+## at = andere Stelle, pale 1 = fahl wie Knochen.
+static func ghost(parent: Node, body: MeshInstance3D, at := Transform3D(), time := 0.35, pale := 0.0) -> void:
 	if Config.impact <= 0.0 or parent == null or body == null:
 		return
 	var g := MeshInstance3D.new()
 	g.mesh = body.mesh
+	g.lod_bias = body.lod_bias
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/ghost.gdshader")
-	m.render_priority = Material.RENDER_PRIORITY_MIN + 3
+	m.render_priority = AshFx.OVER_DARK + 2   # auch über den Siegeln
 	g.material_override = m
 	parent.add_child(g)
-	g.global_transform = body.global_transform
+	g.global_transform = body.global_transform if at == Transform3D() else at
+	m.set_shader_parameter("pale", pale)
 	var from := body.get_skin_reference().get_skeleton()   # Haltung einfrieren: nur die Knochen kopieren, nicht das Netz
 	var pose := RenderingServer.skeleton_create()
 	RenderingServer.skeleton_allocate_data(pose, RenderingServer.skeleton_get_bone_count(from))
@@ -59,7 +62,7 @@ static func ghost(parent: Node, body: MeshInstance3D) -> void:
 	RenderingServer.instance_attach_skeleton(g.get_instance(), pose)
 	g.tree_exited.connect(RenderingServer.free_rid.bind(pose))
 	var tw := g.create_tween()
-	tw.tween_method(func(f: float) -> void: m.set_shader_parameter("fade", f), 1.0, 0.0, 0.35)
+	tw.tween_method(func(f: float) -> void: m.set_shader_parameter("fade", f), 1.0, 0.0, time)
 	tw.tween_callback(g.queue_free)
 
 

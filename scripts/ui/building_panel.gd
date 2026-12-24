@@ -266,7 +266,7 @@ func _workshop() -> void:
 		var hero := []
 		for o in fortress.crafting.gear_orders:
 			if not o["made"]:
-				hero.append(GearData.DEFS[o["slot"]]["name"] if not o.has("word") else "Rune part")
+				hero.append(GearData.DEFS[o["slot"]]["name"])
 		if not hero.is_empty():
 			_box.add_child(_text("For the hero (takes priority): " + ", ".join(hero), 20, Color(1, 0.85, 0.5)))
 		for g in GearData.WATCH:

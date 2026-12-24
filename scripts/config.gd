@@ -16,16 +16,18 @@ var watch_helm_hp := 20.0          # Wachhelm: + Leben
 var watch_shield_block := 0.2      # Schild: so viel weniger Schaden (Anteil)
 var watch_vest_hp := 25.0          # Lederwams: + Leben
 var watch_drop_chance := 0.6       # stirbt der Träger, bleibt jedes Teil mit dieser Chance liegen
-# Runen (Wunsch Max, zehnter Chat) – Runen und Wirkungen in rune_data.gd
-var loot_mini_chance := 0.4       # 28. Chat: Rottenführer lässt mit dieser Chance eine Rune oder einen Talisman fallen
-var loot_boss_chance := 0.75      # … große Nacht-Bosse und der Hauptmann (19.12.: 0,5 → 0,75, Talismane öfter)
-var loot_talisman_share := 0.75    # 19.12.: so oft ist der Fund ein Talisman (sonst Rune), solange noch einer fehlt
+# Glutrunen (24.12.) – Texte in rune_data.gd, Wirkung in runes.gd
+var rune_damage := 1.8            # Schaden eines Satzes, gemessen am mittleren Treffer des Helden
+var rune_wake := 12               # Glut (= Erfahrung toter Gegner), bis eine kalte Rune erwacht
+var rune_kills_first := 8         # die ersten drei Runen fallen nach je so vielen Gegnern …
+var rune_kills_day := 15          # … danach jeden Tag eine nach so vielen, dazu jeder Boss
+# Talismane
+var loot_mini_chance := 0.3       # Rottenführer lässt mit dieser Chance einen Talisman fallen
+var loot_boss_chance := 0.55      # … große Nacht-Bosse und der Hauptmann
 var loot_ash_boss := 10            # 24.12. (Max): Asche von Nacht-Bossen …
 var loot_ash_mini := 5             # … vom Rottenführer und vom Erzfeind
 var loot_ash_strong := 0.25        # Chance auf 1 Asche von Verlorenen und Brechern
 var loot_lost_talisman := 0.12     # 19.12. (Max): Verlorene lassen mit dieser Chance einen Talisman fallen
-var rune_gate_range := 12.0        # m: „nahe am Tor“ für Mauer/Wacht/Torwacht
-var rune_ally_range := 10.0        # m: Verbündete in der Nähe (Hall, Hallruf)
 var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
 var dash_duration := 0.21          # s (22.12.: 0,18 → 0,21 = 4,2 m statt 3,6 m)

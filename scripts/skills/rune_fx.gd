@@ -1,0 +1,152 @@
+## Glutrunen im Bild (24.12.): Runenstein aus Basalt und das Siegel, das sich in den Boden brennt.
+## Bilder: tools/runen/runen_backen.py.
+class_name RuneFx
+
+const SEALS := 6                  # so viele Siegel höchstens zugleich, danach verlischt das älteste
+const CARVE := preload("res://assets/look/runen/kerbe.png")
+static var _slab: ArrayMesh
+static var _seals := []
+
+
+## Runenstein, h m hoch, Vorderseite +z. Shader-Werte: fill (0…1 gefüllt), heat (0,6 ruhig … 2 weißglühend), light.
+static func stone(id: String, h: float) -> MeshInstance3D:
+	if _slab == null:   # fünf Lagen des Umrisses hintereinander: von vorn ein Stein mit dicker Bruchkante
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 5:
+			for v: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+				st.set_color(Color(i / 4.0, 0, 0))
+				st.set_uv(v)
+				st.add_vertex(Vector3(v.x - 0.5, 0.5 - v.y, (i - 2) * 0.034) * (1.0 if i in [1, 2, 3] else 0.985))
+		_slab = st.commit()
+	var m := _material(preload("res://shaders/rune_stein.gdshader"), id, 2)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _slab
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.scale = Vector3.ONE * h
+	return mi
+
+
+## Derselbe Stein im Menü; id "" = leerer Stein.
+static func picture(id: String, size: float, fill := 1.0, heat := 1.2, dim := 1.0) -> ColorRect:
+	var r := ColorRect.new()
+	r.custom_minimum_size = Vector2(size, size)
+	r.size = r.custom_minimum_size
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := _material(preload("res://shaders/rune_bild.gdshader"), id if id != "" else "stein", 0)
+	m.set_shader_parameter("blank", id == "")
+	m.set_shader_parameter("fill", fill)
+	m.set_shader_parameter("heat", heat)
+	m.set_shader_parameter("dim", dim)
+	r.material = m
+	return r
+
+
+## Siegel der Rune id brennt sich bei `at` in den Boden (Halbmesser r) und verlischt nach `life` s.
+static func seal(parent: Node, at: Vector3, id: String, r: float, life := 1.6, power := 1.0) -> void:
+	var m := _material(preload("res://shaders/rune_siegel.gdshader"), id, 0)
+	m.set_shader_parameter("siegel", preload("res://assets/look/runen/siegel.png"))
+	m.set_shader_parameter("life", life)
+	m.set_shader_parameter("power", power)
+	m.set_shader_parameter("pale", 1.0 if id in ["docht", "morgen", "wacht"] else 0.0)
+	var q := PlaneMesh.new()
+	q.size = Vector2.ONE * r * 3.0   # der Ring liegt bei zwei Dritteln, Risse reichen weiter
+	var mi := AshFx.node(parent, q, m)
+	mi.global_position = HexField.ground(Vector2(at.x, at.z)) + Vector3(0, 0.05, 0)
+	mi.rotation.y = PI / 4.0   # aufrecht für die Spielkamera
+	AshFx._run(mi, m, "age", life, life)
+	_seals = _seals.filter(is_instance_valid)
+	_seals.append(mi)
+	if _seals.size() > SEALS:
+		_seals.pop_front().queue_free()
+
+
+## Feuerstoß: n Aschefahnen aus dem Boden, bei einem vollen Stoß dazu die Druckwelle
+static func fire(parent: Node, at: Vector3, r: float, n := 0) -> void:
+	var cells := []
+	for i in n if n > 0 else Config.eco(8, 5):
+		cells.append(at + Vector3.RIGHT.rotated(Vector3.UP, i * 2.4 + randf()) * r * sqrt(randf_range(0.0, 0.7)))
+	AshFx.plumes(parent, cells, cells.map(func(_c): return 2 if n > 0 else 4), HexField.clock("ring", {"cells": cells, "center": at, "dir": Vector3.RIGHT}), 0.0)
+	if n == 0:
+		AshFx.wave(parent, at, r, 0.0, 0.22)
+
+
+static func spikes(parent: Node, at: Vector3, r: float) -> void:
+	var list := []
+	var n: int = Config.eco(int(r * 7.0), int(r * 4.0))
+	for i in n:
+		var out := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+		var k := sqrt((i + 0.5) / n)   # innen hoch, außen klein und nach außen geneigt
+		var h := lerpf(1.9, 0.7, k) * randf_range(0.8, 1.2)
+		list.append([Vector3(at.x, -0.1, at.z) + out * r * k * 0.9, (Vector3.UP + out * k * 0.7).normalized(), h * 0.14, h, k * 0.16])
+	AshFx.spikes(parent, list, 1.1)
+	ImpactFx.dust(parent, at, Vector3.UP)
+
+
+static func pillar(parent: Node, at: Vector3, r: float) -> void:
+	var b := ImpactFx.beam(AshFx.BONE, 12.0, r * 0.7)
+	parent.add_child(b)
+	b.global_position = at + Vector3(0, 6.0, 0)
+	var m: ShaderMaterial = b.material_override
+	var tw := b.create_tween()
+	tw.tween_method(func(v: float) -> void: m.set_shader_parameter("energy", v), 1.3, 0.0, 0.8).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(b.queue_free)
+	AshFx.wave(parent, at, r * 3.2, 1.0, 0.18)
+
+
+## Strahlenkranz: fahle Splitter schießen flach nach außen
+static func sunburst(parent: Node, at: Vector3, r: float) -> void:
+	AshFx.wave(parent, at, r, 1.0, 0.2, 0.0, 0.8)
+	var list := []
+	var n: int = Config.eco(26, 14)
+	for i in n:
+		var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / n + randf_range(-0.06, 0.06))
+		var h := r * (0.75 if i % 2 else 0.45) * randf_range(0.85, 1.15)
+		list.append([Vector3(at.x, 0.1, at.z) + out * 0.35, (out + Vector3.UP * (0.12 if i % 2 else 0.5)).normalized(), h * 0.07, h, 0.03 * (i % 2)])
+	AshFx.spikes(parent, list, 0.5, 1.0)
+
+
+## Hauchdünner Schnitt durch einen Gegner; bleibt `hold` s stehen, dann reißt er auf.
+static func cut(parent: Node, e: Node3D, hold := 0.05) -> void:
+	var eye := e.get_viewport().get_camera_3d().global_basis
+	var m := AshFx.material(preload("res://shaders/combo_schnitt.gdshader"), 5)
+	var h: float = e._bar_height()
+	var q := QuadMesh.new()
+	q.size = Vector2(h * 1.5 + 0.7, 0.34)
+	var mi := AshFx.node(parent, q, m)
+	mi.global_transform = Transform3D(eye * Basis(Vector3.BACK, randf_range(-0.55, 0.55)), e.global_position + Vector3(0, h * 0.5, 0) + eye.z)
+	var t := mi.create_tween()
+	t.tween_method(func(v: float) -> void: m.set_shader_parameter("k", v), 0.0, 1.0, 0.12).set_delay(0.05 + randf() * 0.12)
+	t.tween_interval(maxf(hold, 0.0))
+	t.tween_method(func(v: float) -> void: m.set_shader_parameter("open", v), 0.0, 1.0, 0.22)
+	t.tween_callback(mi.queue_free)
+
+
+## Der Schatten des Helden steht neben dem Gegner und schneidet durch ihn.
+static func shadow(hero: Node3D, e: Node3D) -> void:
+	var side := Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
+	ImpactFx.ghost(hero.get_parent(), hero.fig.body, _beside(hero, e.global_position + side * (e.hit_radius + 0.7), -side), 0.6)
+	cut(hero.get_parent(), e)
+
+
+## Gefallener Wächter: fahle Gestalt auf dem Siegel, die sich `to` zuwendet
+static func guard(hero: Node3D, at: Vector3, to: Vector3) -> void:
+	var dir := to - at
+	ImpactFx.ghost(hero.get_parent(), hero.fig.body, _beside(hero, at, dir), 0.8, 1.0)
+
+
+## Lage der Heldenfigur, versetzt nach `at` mit Blick nach dir
+static func _beside(hero: Node3D, at: Vector3, dir: Vector3) -> Transform3D:
+	var turn := Basis(Vector3.UP, atan2(dir.x, dir.z) - hero.model.rotation.y)
+	var body: Transform3D = hero.fig.body.global_transform
+	return Transform3D(turn * body.basis, at + turn * (body.origin - hero.global_position))
+
+
+
+static func _material(shader: Shader, id: String, over: int) -> ShaderMaterial:
+	var m := AshFx.material(shader, over)
+	m.set_shader_parameter("kerbe", CARVE)
+	m.set_shader_parameter("stein", preload("res://assets/look/runen/stein.webp"))
+	m.set_shader_parameter("cell", float(RuneData.ORDER.find(id)))
+	return m

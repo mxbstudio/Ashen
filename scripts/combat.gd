@@ -207,7 +207,7 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, combo: Combo = nu
 		if r > 0 and r <= echoes and _br("echo", "a"):
 			rep_mult *= 0.6   # Nachhall
 		# Labung: der erste Treffer dieses Angriffs heilt (einmal pro Wiederholung)
-		var mend_amount: float = (Config.mend_heal + Config.mend_heal_per_level * (_lvl("mend") - 1)) * (1.0 + player.rune_stat("mend"))
+		var mend_amount: float = Config.mend_heal + Config.mend_heal_per_level * (_lvl("mend") - 1)
 		var ctx := {"heal": mend_amount * mods.count("mend"), "skill": id,
 				"burn": burn_dps, "burn_time": burn_time, "steal": steal, "splinter": mods.count("splinter"),
 				"combo": combo != null and r == 0, "mad": mad_box}
@@ -261,12 +261,12 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 			if not boss:
 				_combo(target, "Harvest")
 	amount *= 1.0 + player.gear_bonus("dmg")   # Schwert
-	amount *= _rune_mult(skill, boss)
 	if Run.mask.get("killer", "") != "" and Run.foe_kind(target) == Run.mask["killer"]:
 		amount *= 1.0 + Config.mask_vengeance   # 20.12. Maske: Rache am Töter
 	var dealt: float = minf(amount, target.hp)
 	var prey = target.get("_prey")
 	target.take_damage(amount, player)
+	player.runes.struck(target, amount, ctx)
 	if not target.is_alive():   # 19.12. Ahnengruft: Kills je Skill, Bewohner gerettet
 		Run.count("kills", 1.0, skill)
 		if prey != null and is_instance_valid(prey) and prey.is_in_group("residents"):
@@ -301,7 +301,7 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 		_splinter(target, amount, times)
 	# --- Zustände ---
 	if target.is_alive():
-		var burn: float = maxf(ctx.get("burn", 0.0), player.rune_stat("burn"))   # Runen „Glut“, „Wachfeuer“ …
+		var burn: float = ctx.get("burn", 0.0)
 		if burn > 0.0:
 			target.ignite(burn, ctx.get("burn_time", Config.ember_burn_time))
 		if skill == "bow" and _br("bow", "b"):
@@ -310,27 +310,6 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 		_lantern(1.0)
 	if skill == "scream" and _br("scream", "b"):
 		_lantern(2.0)
-
-
-## Runen: Schaden-Faktor für diesen Treffer.
-func _rune_mult(skill: String, boss: bool) -> float:
-	var m: float = 1.0 + player.rune_stat("dmg")
-	if boss:
-		m += player.rune_stat("boss")
-	if player.rune_stat("gate_dmg") > 0.0 and _flat_dist(player.global_position, Vector3(0, 0, -12.0)) < Config.rune_gate_range:
-		m += player.rune_stat("gate_dmg")
-	if player.madness.value >= 25.0:
-		m += player.rune_stat("mad_dmg")
-	if player.lantern.fuel <= 0.0:
-		m += player.rune_stat("dark_lantern_dmg")
-	if skill != "":
-		if SkillData.is_light(skill):
-			m += player.rune_stat("light")
-		if SkillData.is_dark(skill):
-			m += player.rune_stat("dark")
-		if SkillData.DEFS.has(skill) and SkillData.DEFS[skill].get("elem", "") == "Resonance":
-			m += player.rune_stat("klang")
-	return m
 
 
 func _heal(amount: float) -> void:
@@ -379,7 +358,7 @@ func on_enemy_died(e: Node3D, was_burning: bool) -> void:
 	player.skill_bar.on_kill()
 	if player.skill_bar.aura_on("knell") and _flat_dist(e.global_position, player.global_position) <= Config.knell_range:
 		call_deferred("_knell", e.global_position)   # Grabgeläut (20. Chat), verzögert: Ketten ohne Rekursion
-	player.rune_on_kill()
+	player.runes.on_kill(e)
 	RuneDrops.on_enemy_died(e)
 	if e.has_meta("nemesis"):
 		SpawnerScript.nemesis_slain(get_tree())

@@ -150,6 +150,8 @@ func is_alive() -> bool:
 
 
 func take_damage(amount: float, _from: Node3D = null) -> void:
+	if _from and _from.is_in_group("residents") and player and global_position.distance_to(player.global_position) < 10.0:
+		player.runes.fire.call_deferred("wacht", self)
 	if amount >= 3.0 and not is_in_group("boss"):   # zuckt zurück (wer gerade ausholt, bleibt dabei)
 		if _fig and is_alive() and not _fig.acting():
 			pose("hurt")

@@ -47,24 +47,19 @@ func gear_next(shop: String) -> String:
 	return o["slot"] if not o.is_empty() else ""
 
 
-## Werkstatt einer Bestellung: Runenwörter schmiedet immer der Schmied.
-func _order_shop(o: Dictionary) -> String:
-	return "smithy" if o.has("word") else GearData.DEFS[o["slot"]]["shop"]
-
-
 func _gear_next_order(shop: String) -> Dictionary:
 	for o in gear_orders:
-		if not o["made"] and _order_shop(o) == shop:
+		if not o["made"] and GearData.DEFS[o["slot"]]["shop"] == shop:
 			return o
 	return {}
 
 
-## Zutaten der nächsten Bestellung dieser Werkstatt (Teil oder Runenwort).
+## Zutaten der nächsten Bestellung dieser Werkstatt.
 func gear_next_in(shop: String) -> Dictionary:
 	var o := _gear_next_order(shop)
 	if o.is_empty():
 		return {}
-	return RuneData.WORD_COST if o.has("word") else GearData.DEFS[o["slot"]]["in"]
+	return GearData.DEFS[o["slot"]]["in"]
 
 
 ## Eine Werkstatt hat ein Teil fertig.
@@ -74,56 +69,9 @@ func gear_crafted(shop: String) -> void:
 		o["made"] = true
 
 
-## Runenwort beim Schmied bestellen (Wunsch Max, zehnter Chat). Die Runen werden gleich aus dem Beutel genommen.
-func word_blocker(wid: String) -> String:
-	var p := fort.get_tree().get_first_node_in_group("player")
-	var slot: String = RuneData.WORDS[wid]["slot"]
-	if p == null:
-		return "no hero"
-	if p.words.get(slot, "") == wid:
-		return "forged in"
-	for o in gear_orders:
-		if o.get("word", "") == wid:
-			return "ordered"
-	if not p.gear.has(slot):
-		return "equip %s first" % GearData.DEFS[slot]["name"]
-	if p.words.has(slot):
-		return "%s already bears a runeword" % GearData.DEFS[slot]["name"]
-	for o in gear_orders:
-		if o["slot"] == slot and o.has("word"):
-			return "another runeword ordered"
-	if not p.can_make_word(wid):
-		return "runes missing"
-	if not fort._has_built("smithy"):
-		return "upgrade the workshop to a smithy first"
-	return ""
-
-
-func order_word(wid: String) -> bool:
-	if word_blocker(wid) != "":
-		return false
-	var p := fort.get_tree().get_first_node_in_group("player")
-	if not p.reserve_word(wid):
-		return false
-	gear_orders.append({"slot": RuneData.WORDS[wid]["slot"], "made": false, "word": wid})
-	fort.message.emit("Ordered from the smith: runeword “%s” (%s + 2 iron + 1 charcoal)." % [RuneData.WORDS[wid]["name"],
-			RuneData.word_runes_text(wid)])
-	return true
-
-
-func cancel_word(wid: String) -> void:
-	for o in gear_orders:
-		if o.get("word", "") == wid and not o["made"]:
-			gear_orders.erase(o)
-			var p := fort.get_tree().get_first_node_in_group("player")
-			if p:
-				p.return_word_runes(wid)
-			return
-
-
 func gear_ordered(slot: String) -> bool:
 	for o in gear_orders:
-		if o["slot"] == slot and not o.has("word"):
+		if o["slot"] == slot:
 			return true
 	return false
 
@@ -155,7 +103,7 @@ func order_gear(slot: String) -> bool:
 ## Bestellung zurücknehmen (nur solange das Teil noch nicht gefertigt ist).
 func cancel_gear(slot: String) -> void:
 	for o in gear_orders:
-		if o["slot"] == slot and not o["made"] and not o.has("word"):
+		if o["slot"] == slot and not o["made"]:
 			gear_orders.erase(o)
 			return
 

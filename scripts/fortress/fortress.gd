@@ -788,10 +788,7 @@ func _goods_step(dt: float) -> void:
 			if o["made"] and pl:
 				add_good("ruestung", -1.0)
 				crafting.gear_orders.erase(o)
-				if o.has("word"):
-					pl.apply_word(o["slot"], o["word"])
-				else:
-					pl.equip_gear(o["slot"])
+				pl.equip_gear(o["slot"])
 				break
 
 

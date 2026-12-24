@@ -110,7 +110,6 @@ func current_cast_time() -> float:
 		t *= 0.75
 	if _talisman("wick"):
 		t *= 1.15
-	t *= maxf(1.0 - player.rune_stat("haste"), 0.5)   # Runen
 	if combo and combo.id() == id:
 		t = maxf(t, Config.combo_windup)
 	return t

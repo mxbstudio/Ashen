@@ -105,10 +105,10 @@ static func open_near(hero: Node3D) -> bool:
 	return is_instance_valid(_me) and _me.open_today() and hero.global_position.distance_to(MOUTH) < 70.0
 
 
-## Laternen-Stufe: geschliffenes Glas, Runen Wick und Dawn, Ankerfeuer, Segen „Torchbearer“.
+## Laternen-Stufe: geschliffenes Glas, wache Runen Wick und Dawn im Stab, Ankerfeuer, Segen „Torchbearer“.
 func grade() -> int:
 	var g: int = _fort.crafting.lantern_grade + int(anchor)
-	g += int(_hero.rune_stat("wick") > 0.0) + int(_hero.rune_stat("shine") > 0.0)
+	g += int(_hero.runes.has("docht")) + int(_hero.runes.has("morgen"))
 	return g + (Config.crypt_torch_grades if _hero.torch_light_mult() > 1.0 else 0)
 
 

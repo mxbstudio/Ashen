@@ -692,9 +692,6 @@ func _end(held: bool) -> void:
 		var loot: String = _loss_text()
 		get_tree().call_group("hud", "toast", ("The intruders are gone." if attackers_alive() + _escaped > 0 \
 				else "All intruders have been slain.") + (" Plundered: " + loot if loot != "" else ""))
-	var pl := get_tree().get_first_node_in_group("player")
-	if pl and pl.has_method("runes_wear"):
-		pl.runes_wear()   # verborgene Runen halten nur ein paar Belagerungen
 	siege_ended.emit(held, was_final)
 
 

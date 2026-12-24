@@ -3,12 +3,22 @@
 **Erste Gruft „The Ossuary“ (24.12., Max: „Ok, lass das machen. Aber das Portal sieht noch nicht professionell genug aus“):** Eingang ist
 ein Basalttor im Wald, 64 m genau nördlich vom Tor, einmal am Tag betretbar (nicht bei Glocke oder Belagerung). Drei Etagen, jedes Mal neu
 gewürfelt (`look/gruft_bau.gd`, Ablauf `zones/gruft.gd`). Dunkelheit = Etage; je fehlende Laternen-Stufe Lichtkreis ×0,8. Stufen: Start 1,
-Schwarzglas in der Werkstatt schleifen (`Config.lantern_glass` 4/6/9/13), Runen Wick/Dawn, Ankerfeuer je +1, Torchbearer +3. Glas liegt in
+Schwarzglas in der Werkstatt schleifen (`Config.lantern_glass` 4/6/9/13), wache Runen Wick/Dawn im Stab und Ankerfeuer je +1, Torchbearer +3. Glas liegt in
 Seitenkammern (1/1/2 Kammerfunde), der Grabwächter auf Etage 3 (nur von hinten verwundbar) lässt 3 fallen; er bewacht das Ankerfeuer
 (Laterne voll, Angreifer −10 %). Heimweg überall: Glutportal rufen (4 s knien, Treffer bricht ab, ⅓ Öl, bei der Glocke gratis). Beim Tod
 bleibt das Glas auf der Etage liegen. Unten wird nicht gespeichert. Portal neu: Riss zwischen Basaltklauen (`look/glutportal.gd`).
 **Alte Spielstände:** Dorf bleibt, die Außenwelt wird einmal neu ausgelegt (`Run.MAP_V` 3). Noch nicht drin: Portal vom Lagerfeuer zurück
 zum Ankerfeuer, Tiefe 2 und 3, gerettete Bewohner, seltene Runen. Bildrate am Handy ungemessen (rund 80–110k Dreiecke je Bild).
+
+**Glutrunen im Stab (24.12., Max: „Ok, passt. Aber optisch muss es noch professioneller und hochwertiger aussehen“):** Drei Runen im Stab
+ergeben einen Satz: WHEN (Auslöser), THEN (Wirkung), AND (Steigerung, darf fehlen). Neun Runen, 729 Sätze (`rune_data.gd`, `runes.gd`).
+Eingesetzte Runen sind kalt und erwachen durch die Glut toter Gegner (`Config.rune_wake` 12). Sechs geheime Runenwörter: passen zwei von
+drei, zittern die Steine; gefundene stehen im Kodex (Erbe „words“). Funde: die ersten drei nach je 8 Gegnern, dann eine am Tag, dazu jeder
+Boss (`rune_kills_*`). Einsetzen im Gear-Menü (`ui/rune_panel.gd`), während der Belagerung gesperrt. Braucht kein Ausrüstungsteil.
+Look: gebackene Basaltsteine und Bodensiegel mit fließender Glut (`tools/runen/runen_backen.py`, `skills/rune_fx.gd`, `shaders/rune*`);
+Wick, Dawn und Watch leuchten knochenfahl. **Ersetzt** Prozent-Runen, verborgene Runen, Verschmelzen, Abrieb und Runenwörter beim Schmied;
+alte Spielstände bekommen ihre passenden Runen in den Beutel. Gemessen (9 feste Gegner, 60 s, bei `rune_damage` 1): zwei Runen +2 bis
++9 %, drei +4 bis +36 %; danach auf 1,8 gestellt. Offen: Rüstung und Stiefel, Bildrate am Handy, Rückmeldung.
 
 **Skill-Combos, die ersten drei (24.12., Max: „Jo geil!“; Entwurf https://claude.ai/artifact/6L4MAHMasUR7szddU397Ya):** Liegen zwei
 passende Angriffe hintereinander in der Leiste (`SkillData.COMBOS`), wird der zweite zur Combo (`skills/combo.gd`): Schlag 1 bleibt
