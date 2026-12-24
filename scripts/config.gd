@@ -570,6 +570,8 @@ var form_windup_per_point := 0.1   # s Ausholzeit je Wabenpunkt darüber
 # Skill-Combos (24.12., skills/combo.gd; ersetzen den Schwung 1-2-3)
 var combo_every := 5.0             # s Abstand zwischen zwei Combos
 var combo_windup := 1.2            # s – so lange holt der zweite Schlag mindestens aus (Stille)
+var combo_minor_every := 3.0       # … nach einer kleinen Combo (SkillData.COMBOS „minor“)
+var combo_minor_windup := 0.7      # … Stille einer kleinen Combo
 var combo_hold := 4.0              # s – so lange wartet das Liegengebliebene auf den zweiten Schlag (Dash, Pause)
 var combo_damage := 3.0            # Schaden des zweiten Skills × (dazu SkillData.COMBOS „power“ und die Schadensfarbe der Wabe)
 var attack_damage := 1.28          # alle Angriffe ×: so viel gab vorher der Schwung im Schnitt

@@ -67,7 +67,7 @@ func skill_range(id: String) -> float:
 	var H := Hex.height()
 	var combo: Combo = player.skill_bar.combo
 	if combo and combo.id() == id:
-		return Combo.REACH[combo.key] * H + 0.5
+		return combo.reach()
 	match f:
 		"trail": return H * 2.5 + 0.5
 		"chain": return Config.bow_range
@@ -215,7 +215,7 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, combo: Combo = nu
 			var hurt: float = _form_damage(id) * rep_mult * Config.combo_damage * SkillData.COMBOS[combo.key]["power"]
 			combo.strike(func(e: Node3D, tier: int) -> void:
 				hit(e, hurt * SkillData.TIER_DAMAGE[tier], ctx)
-				if is_instance_valid(e) and e.is_alive():
+				if is_instance_valid(e) and e.is_alive() and not combo.touch(e):
 					_form_effect(id, e, player.global_position))
 			if id == "bell":
 				_detonate_seeds(player.global_position)
