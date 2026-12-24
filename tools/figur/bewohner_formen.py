@@ -36,7 +36,7 @@ def head(o, s=1.1, jaw=1.0, gaunt=0.0, nose=1.0, fat=0.0, brow=1.0):
         a(tube([h + A(sd * .008, .022, .086) * s, h + A(sd * .032, .030, .080) * s, h + A(sd * .056, .018, .052) * s], [.009 * s * brow, .0105 * s * brow, .007 * s * brow], 7), .008)
     o.carve("haut", e((.029, .004, .092), (.019, .0125, .022)), k=.008, m=True)
     a(e((.028, .003, .066), (.0135, .0125, .0125)), 0, True, "auge")
-    o.carve("haut", tube([h + A(-.018, -.060, .078) * s, h + A(0, -.061, .092) * s, h + A(.018, -.060, .078) * s], [.0018 * s, .0034 * s, .0018 * s], 7), k=.004)
+    o.carve("haut", tube([h + A(-.018, -.066, .078) * s, h + A(0, -.061, .092) * s, h + A(.018, -.066, .078) * s], [.0018 * s, .0034 * s, .0018 * s], 7), k=.004)
     a(e((0, -.069, .080), (.018, .006, .010)), .005)                                                       # Unterlippe
     a(e((.073, -.004, -.010), (.010, .024, .015), rot(0, 20)), .006, True)                                 # Ohr
     if gaunt:
@@ -68,11 +68,17 @@ def beard(o, l=.12, s=1.1, seed=2, n=30, wide=1.0):
         o.add("haar", tube([h + A(sd * .002, -.048, .101) * s, h + A(sd * .022, -.056, .092) * s, h + A(sd * .040, -.085, .070) * s], [.008, .010, .002], 8), "Head", k=.004)
 
 
-def crop(o, s=1.1, seed=4, t=.010, back=-.02):
-    """Kurzes, strubbeliges Haar als Kappe."""
-    h = top(o)
-    f = lambda p: np.minimum((p - h) @ unit(A(0, .75, -.66)) - back + .012 * (noise(p, 60) - .5), 1)
-    o.wrap("haar", "haut", lambda p: t + .010 * (noise(p * A(1, .3, 1), 120) - .3), lambda p: np.minimum(f(p), p[:, 1] - h[1] + .075))
+def crop(o, s=1.07, l=.10, seed=4, n=110):
+    """Struppiges Haar: Strähnen vom Wirbel aus, vorn kurz über der Stirn, hinten l lang."""
+    h, g = top(o), np.random.default_rng(seed)
+    o.wrap("haar", "haut", .008, lambda p: np.minimum((p - h) @ unit(A(0, .75, -.66)) - .012, p[:, 1] - h[1] + .06))
+    for i in range(n):
+        a = g.uniform(-np.pi, np.pi)
+        d, f = A(np.sin(a), 0, np.cos(a)), .5 + .5 * np.cos(a)
+        c = h + A(0, .012, -.018) * s
+        q = lambda k, y: c + A(d[0] * .080, 0, d[2] * .098) * s * k + A(0, y, 0) + g.normal(0, .006, 3)
+        end = (.052 - g.uniform(0, .028)) * f - (l * g.uniform(.55, 1.1) - .02) * (1 - f)
+        o.add("haar", tube([c + A(0, .086, -.01) * s, q(.62, .074), q(1.02, .034), q(1.05, end)], [.010, .013, .011, .002], 9), "Head", k=.003)
 
 
 def hood(o, tail=.22, wide=1.0, deep=.0, collar=1.13, r=.28):
@@ -90,25 +96,11 @@ def hood(o, tail=.22, wide=1.0, deep=.0, collar=1.13, r=.28):
 
 def shirt(o, y0=.98, sleeve=.70, t=.012, neck=1.50, mat="stoff", fold=.007):
     o.wrap(mat, "haut", lambda p: t + fold * np.sin(np.where(np.abs(p[:, 0]) > .26, p[:, 0] * 95, p[:, 1] * 55) + 9 * noise(p, 5)) * noise(p, 8) + smooth(sleeve - .06, sleeve, np.abs(p[:, 0])) * .006,
-           lambda p: np.minimum.reduce([p[:, 1] - y0, neck - p[:, 1], sleeve - np.abs(p[:, 0]) + .012 * noise(p, 30)]))
+           lambda p: np.minimum.reduce([p[:, 1] - y0, np.maximum(neck - p[:, 1], np.abs(p[:, 0]) - .095), sleeve - np.abs(p[:, 0]) + .012 * noise(p, 30)]))
 
 
-def trousers(o, y=.30, t=.013, mat="stoff"):
-    o.wrap(mat, "haut", lambda p: t + .007 * np.sin(p[:, 1] * 48 + 10 * noise(p, 5)) * noise(p, 8), lambda p: np.minimum.reduce([p[:, 1] - y - .02 * noise(p, 25), 1.04 - p[:, 1], .35 - np.abs(p[:, 0])]))
-
-
-def belt(o, y=1.02, w=.026, t=.026, tilt=.06, buckle=True):
-    o.wrap("leder", "haut", lambda p: t + .004 * smooth(.008, 0, np.abs(np.abs(p[:, 1] - y + p[:, 0] * tilt) - w + .008)), lambda p: np.minimum(w - np.abs(p[:, 1] - y + p[:, 0] * tilt), .3 - np.abs(p[:, 0])))
-    if buckle:
-        z = .118 + t
-        o.add("eisen", tube([(np.cos(a) * .026, y + np.sin(a) * .026, z) for a in np.linspace(0, 2 * np.pi, 9)], [.006] * 3, 16), "pelvis")
-
-
-def sash(o, y, r, c=-.02, squash=.9, w=.030, t=.020, mat="leder", tilt=0.):
-    """Breite Schärpe über dem Rockbund."""
-    lo, hi = A(-r - t * 2, y - w - .03, c - r - t * 2), A(r + t * 2, y + w + .03, c + r + t * 2)
-    f = lambda p: np.maximum(np.abs(np.hypot(p[..., 0], (p[..., 2] - c) / squash) - r + .008) - t, np.abs(p[..., 1] - y + tilt * p[..., 0]) - w) * .8
-    o.add(mat, (lo, hi, f), "pelvis", k=.004, bump=lambda p: .003 * np.sin(p[..., 1] * 230 + 4 * noise(p, 14)))
+def trousers(o, y=.30, t=.013, mat="hose"):
+    o.wrap(mat, "haut", lambda p: t + .005 * np.sin(p[:, 1] * 48 + 10 * noise(p, 5)) * noise(p, 8), lambda p: np.minimum.reduce([p[:, 1] - y - .02 * noise(p, 25), 1.04 - p[:, 1], .35 - np.abs(p[:, 0])]))
 
 
 def shoes(o, s=1.0, mat="leder"):
@@ -136,7 +128,7 @@ def folk(o, w, b=1., arm=1., leg=1., belly=1., chest=1., fs=1., hs=1.06, jaw=1.,
 def combed(o, s=1.03, seed=11):
     """Haar straff nach hinten gekämmt."""
     h, g = top(o), np.random.default_rng(seed)
-    crop(o, s, t=.012, back=-.035)
+    o.wrap("haar", "haut", .012, lambda p: np.minimum((p - h) @ unit(A(0, .75, -.66)) + .020, p[:, 1] - h[1] + .075))
     for i in range(46):
         a = g.uniform(-1.9, 1.9)
         q = lambda k, up: h + A(np.sin(a) * (.080 - .062 * k), up + np.cos(a) * (.078 - .05 * k), .055 - .165 * k)
@@ -158,18 +150,6 @@ def bun(o):
     o.add("haar", ell(h + A(0, .035, -.125), (.040, .038, .034)), "Head", k=.012, bump=lambda p: .004 * np.sin(np.arctan2(p[..., 0], p[..., 1] - h[1] - .035) * 7 + 60 * np.hypot(p[..., 0], p[..., 1] - h[1] - .035)))
 
 
-def loose(o, l=.26, n=34, seed=7, w=.009):
-    """Offenes Haar bis auf die Schultern."""
-    h, g = top(o), np.random.default_rng(seed)
-    crop(o, 1.03, t=.012, back=-.03)
-    for i in range(n):
-        a = g.uniform(1.05, 5.23)
-        d = A(np.sin(a), 0, np.cos(a))
-        ll = l * g.uniform(.65, 1.1)
-        o.add("haar", tube([h + d * .05 + A(0, .075, -.02), h + d * A(.088, 0, .100) + A(0, .0, -.015), h + d * A(.092, 0, .115) + A(0, -ll * .55, -.01), h + d * A(.080, 0, .120) + A(0, -ll, -.01)],
-                           [w, w * 1.25, w, .001], 11), "Head", k=.003)
-
-
 def scarf(o, back=-.020):
     """Kopftuch, hinten geknotet."""
     h = top(o)
@@ -184,45 +164,20 @@ def bracer(o, x0=.52, x1=.71, mat="leder", t=.012, turns=0):
            lambda p: np.minimum(np.abs(p[:, 0]) - x0, x1 - np.abs(p[:, 0])))
 
 
-def strap(o, n, w=.024, t=.022, mat="leder", y0=1.02, y1=1.58, at=.05):
-    n, c = unit(A(*n)), o.b.J["spine_02"] + A(0, at, 0)
-    twist = (lambda p: .005 * np.sin((p[:, 0] + p[:, 1] * 1.6 + p[:, 2]) * 210)) if mat == "seil" else lambda p: 0
-    o.wrap(mat, "haut", lambda p: t + twist(p), lambda p: np.minimum.reduce([w - np.abs((p - c) @ n), .20 - np.abs(p[:, 0]), p[:, 1] - y0, y1 - p[:, 1]]))
-
-
-def candle(o, at, l, r=.017, bone="spine_03", seed=0):
-    g = np.random.default_rng(seed)
-    at = A(*at)
-    o.add("wachs", cap(at - A(0, .02, 0), at + A(0, l, 0), r * 1.12, r), bone, k=.004)
-    for i in range(5):                                                                                      # Wachs läuft herab
-        a = g.uniform(0, 6.28)
-        d = A(np.sin(a), 0, np.cos(a)) * r
-        o.add("wachs", tube([at + d + A(0, l, 0), at + d * 1.12 + A(0, l * .5, 0), at + d * 1.2 - A(0, g.uniform(.0, .05), 0)], [.004, .006, .007], 7), bone, k=.005)
-    o.add("flamme", tube([at + A(0, l + .008, 0), at + A(0, l + .030, 0), at + A(.003, l + .066, 0)], [.006, .0125, .001], 8), bone)
-
-
-# --- Bemalung ---------------------------------------------------------------------------------------------------------------
 def dress(skin=SKIN, hair=A(.10, .075, .06), dirt=.6, **kw):
-    """painter der Gegner ohne Wunden, dazu Auge, Wachs, Flamme, Fell; Saum und Hände schmutzig."""
+    """painter der Gegner ohne Wunden, dazu Auge; Saum und Hände schmutzig."""
     base = painter(skin, torn=-1., veins=.12, **kw)
-    alias = {"auge": "horn", "wachs": "knochen", "flamme": "glut", "fell": "haar"}
     def paint(P, N, mat, cur):
-        col, rough, met, glow = base(P, N, np.array([alias.get(m, m) for m in mat]), cur)
+        col, rough, met, glow = base(P, N, np.where(mat == "auge", "horn", mat), cur)
         n1, n2 = fbm(P + 3, 11, 3), noise(P * A(1, .2, 1), 150) - .5
         i = mat == "haar"
         col[i] *= hair / A(.055, .048, .045); rough[i] = .72
-        i = mat == "fell"
-        col[i] = A(.15, .115, .09) * (1 + .5 * n1[i] + 1.1 * n2[i])[:, None]; rough[i] = .95
         i = mat == "auge"
         col[i] = A(.07, .055, .05); rough[i] = .16
-        i = mat == "wachs"
-        col[i] = A(.50, .42, .31) * (1 + .15 * n1[i])[:, None]; rough[i] = .45
-        i = mat == "flamme"
-        col[i] = A(.9, .5, .2); glow[i] = 1.
         i = np.isin(mat, ("stoff", "umhang", "leder"))
         col[i] *= (.62 + .22 * smooth(.5, 1.5, P[i, 1]) + .30 * n1[i])[:, None]
         mud = np.maximum(smooth(.42, .02, P[:, 1] + .10 * n1), smooth(.62, .80, np.abs(P[:, 0])) * .5) * dirt
-        mud = np.where(np.isin(mat, ("glut", "flamme", "eisen")), 0, mud)
+        mud = np.where(np.isin(mat, ("glut", "eisen")), 0, mud)
         col = col + (A(.075, .058, .046) - col) * (mud * .8)[:, None]
         return np.clip(col, 0, 1), rough, met, glow
     return paint
@@ -233,435 +188,216 @@ def start(st=None, lo=(-1.05, -.02, -.44), hi=(1.05, 1.96, .42), h=.0048):
     return Body(B, lo, hi, h), B, st or {}
 
 
-# --- Die Bewohner -----------------------------------------------------------------------------------------------------------
+# --- Die Bewohner: gewöhnliche Dorfleute; je Eigenschaft ein, zwei Alltagsmerkmale, nichts Heldenhaftes (Max, 24.12.) -------
+def villager(w, b=.92, arm=.90, leg=.94, belly=.95, chest=.92, hem=.70, r=.0, sleeve=.70, gown=False, narrow=.90, st=None, **kw):
+    """Schmale Schultern, Kittel und Hose (Mann) oder knöchellanges Kleid (Frau, gown), Strick oder Riemen, flache Schuhe."""
+    o, B, st = start({"upperarm_l": narrow, "upperarm_r": narrow, **(st or {})})
+    folk(o, w, b, arm, leg, belly, chest, **{"fs": .93, "hs": 1.09, "nose": 1.05, **kw})
+    long = w or gown
+    shirt(o, .98, sleeve, .014, 1.515)
+    o.add("stoff", ell(o.b.J["spine_02"] + A(0, .0, .005 + r * .5), A(.150, .30, .122) * b / .92 + r), k=.05,                       # locker statt körpernah
+          bump=lambda p: .010 * (noise(p * A(1, .25, 1), 26) - .5) + .004 * np.sin(np.arctan2(p[..., 0], p[..., 2]) * 14 + 5 * noise(p, 6)))
+    o.add("stoff", skirt(1.10, .15 if long else hem, .138 * b / .92 + r, (.215 if long else .185) + r, (0, -.02 + r * .6), .90, 9, .015, .035, .008, 1. + b * 9))
+    trousers(o, .16, .012)
+    boots(o, "leder", .17)
+    shoes(o, .95)
+    return o, B, st
+
+
+def cord(o, b=.92, r=0., mat="seil", y=1.075):
+    """Strick oder schmaler Riemen um den Kittel, Ende hängt herab."""
+    q = .148 * b / .92 + r
+    for i in range(2):
+        o.add(mat, tube([A(np.sin(a) * q, y + i * .017 + .006 * np.sin(a * 2 + i), (np.cos(a) * q * .90) - .02 + r * .6) for a in np.linspace(0, 2 * np.pi, 15)], [.0095] * 3, 28), "pelvis")
+    z = q * .9 - .01 + r * .6
+    o.add(mat, tube([A(.045, y, z), A(.052, y - .09, z + .018), A(.055, y - .17, z + .030)], [.008, .008, .010], 8), "pelvis")
+
+
+def apron(o, y1=.62, half=.105, bib=True, z=.150):
+    """Schürze: Latz vor der Brust, Bahn bis zum Knie."""
+    if bib:
+        o.wrap("schurz", "stoff", .010, lambda p: np.minimum.reduce([p[:, 1] - .98, 1.36 - p[:, 1], half - np.abs(p[:, 0]), p[:, 2] - .02]))
+        for sd in (1, -1):
+            o.wrap("schurz", "stoff", .009, lambda p: np.minimum.reduce([.011 - np.abs(p[:, 0] - sd * (.078 - .10 * (p[:, 1] - 1.35))), p[:, 1] - 1.34, 1.56 - p[:, 1]]))
+    o.add("schurz", cape(1.06, y1, half + .01, half + .045, [(y1, z + .055), (1.06, z)], .06, 3, .009, .02, .006, 2., 0, 1), None)
+
+
+def coif(o, mat="umhang"):
+    """Schlichte Leinenhaube."""
+    h = top(o)
+    o.wrap(mat, "haut", lambda p: .011 + .003 * noise(p, 26), lambda p: np.minimum((p - h) @ unit(A(0, .62, -.78)) - .004, p[:, 1] - h[1] + .085), "Head")
+
+
+def shawl(o, y=1.27, r=.215, seed=2.):
+    """Wolltuch um die Schultern."""
+    o.add("umhang", skirt(1.555, y, .078, r, (0, -.012), .82, 7, .016, .06, .010, seed), "spine_03")
+    o.add("umhang", tube([o.b.J["neck_01"] + A(np.sin(a) * .088, .030 - .022 * np.cos(a), np.cos(a) * .088 - .008) for a in np.linspace(0, 2 * np.pi, 13)], [.022, .026, .022], 24), "spine_03", k=.02)
+
+
+def done(o, B, st, *a, schurz="umhang", tris=5500, **kw):
+    """Fertig: Schürze malt wie schurz und schwingt unterhalb des Gürtels wie der Rock."""
+    base, sway = dress(*a, **{"metal": A(.16, .155, .15), **kw}), cloth_weights(1.04)
+    def cloth(v, mat, W, b):
+        body = W.copy()
+        W = sway(v, np.where((mat == "schurz") & (v[:, 1] < 1.0), "stoff", mat), W, b)
+        W[mat == "schurz"] = np.where((v[mat == "schurz", 1] < 1.0)[:, None], W[mat == "schurz"], body[mat == "schurz"])
+        return W
+    return o.part_legs().mesh(), B, st, lambda P, N, mat, cur: base(P, N, np.where(mat == "schurz", schurz, np.where(np.isin(mat, ("hose", "wams")), "stoff", mat)), cur), tris, cloth
+
+
 def ox(w):
-    """Strong: Lastträger. Breite nackte Arme, Fell auf den Schultern, Glatze und Bart, Seilrolle quer über der Brust."""
-    o, B, st = start({"clavicle_l": 1.0, "upperarm_l": 1.16, "upperarm_r": 1.16, "neck_01": 1.0})
-    J = B.J
-    folk(o, w, 1.26, 1.12, .96, 1.06, 1.05, 1.18, 1.08, 1.15, nose=1.2)
+    """Strong: kräftiger Knecht. Breiter gebaut, Ärmel hochgekrempelt, Lederweste."""
+    o, B, st = villager(w, 1.06, 1.02, .96, 1.0, 1.0, sleeve=.40, narrow=1.0, fs=1.04, hs=1.10, jaw=1.12, nose=1.2)
     if w:
-        combed(o, 1.05); braid(o, .30, .02)
+        combed(o, 1.05); bun(o)
     else:
-        beard(o, .15, 1.08, n=42, wide=1.1)
-    shirt(o, .98, .20, .012, 1.47, "leder", .004)
-    trousers(o, .34)
-    r = np.random.default_rng(6)                                                                            # Fell über Schultern und Nacken
-    for i in range(150):
-        a = r.uniform(-np.pi, np.pi); k = r.uniform(0, 1)
-        out = A(np.sin(a), 0, np.cos(a))
-        p = A(0, 1.545 - .055 * k, -.03) + out * A(.10 + .155 * k, 0, .095 + .075 * k)
-        if np.cos(a) > .72:
-            continue
-        l = r.uniform(.07, .13)
-        o.add("fell", tube([p, p + out * l * .55 + A(0, .012, 0), p + out * l * .85 - A(0, l * .8, 0)], [.024, .018, .001], 7), "spine_03", k=.006)
-    for i in range(3):
-        strap(o, (.80, .60 + i * .012, .0), .013, .024 + i * .007, "seil", at=.02 + i * .034)
-    belt(o, 1.02, .042, .030, .03)
-    bracer(o, .55, .76, "binde", .008, 28)
-    o.add("stoff", cape(1.0, .60, .11, .10, [(0, .16), (2, .15)], .03, 3, .010, .10, .008, 4., 0, 1), "pelvis")
-    boots(o, "leder", .38)
-    shoes(o)
-    return o.part_legs().mesh(), B, st, dress(A(.45, .325, .255), A(.17, .085, .045), cloth=A(.17, .145, .12)), 6500, cloth_weights(1.0)
-
-
-def kettle(o, h, s=1.):
-    """Eisenhut mit breiter Krempe und Kamm."""
-    c = h + A(0, .072, -.016)
-    o.add("eisen", cut(ell(c, A(.100, .105, .118) * s), (c, (0, -1, 0))), "Head")
-    o.add("eisen", (c - A(.21, .05, .22) * s, c + A(.21, .03, .22) * s, lambda p: np.maximum(np.abs(p[..., 1] - c[1] + .30 * np.maximum(np.hypot(p[..., 0], (p[..., 2] - c[2]) * .93) - .09 * s, 0)) - .0055,
-                     np.hypot(p[..., 0], (p[..., 2] - c[2]) * .93) - .185 * s) * .9), "Head", k=.008)
-    o.add("eisen", tube([c + A(np.sin(a) * .185, -.0285, np.cos(a) * .199) * s for a in np.linspace(0, 2 * np.pi, 17)], [.0075] * 3, 34), "Head", k=.004)
-    o.add("eisen", tube([c + A(*q) * s for q in ((0, .01, .118), (0, .082, .075), (0, .108, 0), (0, .082, -.08), (0, .01, -.12))], [.008] * 3, 16), "Head", k=.006)
+        crop(o, 1.07); beard(o, .05, 1.08, n=40)
+    o.wrap("leder", "stoff", .010, lambda p: np.minimum.reduce([p[:, 1] - 1.0, 1.50 - p[:, 1], .165 - np.abs(p[:, 0]), np.abs(p[:, 0]) - .035 + (p[:, 2] < 0) * 1.]))
+    cord(o, 1.06, mat="leder")
+    return done(o, B, st, A(.45, .325, .255), A(.15, .085, .05), cloth=A(.20, .165, .125))
 
 
 def veteran(w):
-    """Tough: alter Kriegsknecht. Breiter Eisenhut, Steppwams, Binde über dem Auge."""
-    o, B, st = start()
-    J = B.J
-    folk(o, w, 1.06, .92, fs=1.05, hs=1.08, jaw=1.12, gaunt=.6, nose=1.15)
-    if w:
-        loose(o, .20)
-    else:
-        beard(o, .045, 1.08, 9, 34)
-    h = top(o)
-    q = lambda p: .024 - .010 * smooth(.10, .0, np.abs(((np.where(np.abs(p[:, 0]) > .24, np.abs(p[:, 0]) * 17, np.arctan2(p[:, 0], p[:, 2] + .02) * 3.2)) % 1) - .5) * 2)
-    o.wrap("stoff", "haut", q, lambda p: np.minimum.reduce([p[:, 1] - .98, 1.535 - p[:, 1], .68 - np.abs(p[:, 0])]))
-    o.add("stoff", skirt(1.05, .66, .165, .235, (0, -.02), .86, 12, .010, .05, .012, .4, (0, 9)))
-    trousers(o, .30)
-    n = unit(A(.45, .88, .0))                                                                                # Augenbinde schräg
-    o.wrap("binde", "haut", lambda p: .006 + .003 * noise(p, 60), lambda p: np.minimum(.019 - np.abs((p - h - A(.0, .022, 0)) @ unit(A(-.35, 1, 0))), p[:, 1] - h[1] + .06))
-    o.add("binde", ell(h + A(.030, .008, .088), (.024, .018, .012)), "Head", k=.008)
-    kettle(o, h)
-    strap(o, (.72, -.69, 0), .022, .034, at=.06)
-    belt(o, 1.03, .028, .040, -.05)
-    bracer(o, .54, .73, "leder", .016)
-    o.add("leder", box((-.15, .95, .115), (.045, .05, .028), rot(0, -25)), "pelvis", k=.01)
-    boots(o, "leder", .46)
-    shoes(o)
-    return o.part_legs().mesh(), B, st, dress(A(.42, .32, .27), A(.26, .245, .23), cloth=A(.155, .135, .125), metal=A(.30, .30, .31)), 6500, cloth_weights(1.03)
-
-
-def preacher(w):
-    """Preacher: Kerzenträger. Bodenlange Kutte, tiefe Kapuze, brennende Kerzen auf beiden Schultern, Buch an der Kette."""
-    o, B, st = start({"neck_01": 1.06, "spine_02": 1.05, "spine_03": 1.05})
-    J = B.J
-    folk(o, w, .92, .95, belly=.95, hs=1.05, jaw=.95, gaunt=1., nose=1.2)
-    if w:
-        for sd in (1, -1):
-            strands(o, [top(o) + A(sd * .05, .03, .05), top(o) + A(sd * .072, -.05, .06), top(o) + A(sd * .062, -.16, .10), top(o) + A(sd * .055, -.30, .125)], 8, .007, 4 + sd, spread=.008)
-    else:
-        beard(o, .24, 1.05, 3, 40, .8)
-    o.add("stoff", skirt(1.14, .035, .128, .29, (0, -.02), .88, 10, .022, .05, .008, 1.3))
-    shirt(o, 1.02, .64, .016)
-    for sd in (1, -1):                                                                                       # weite Ärmel
-        a, b = J["lowerarm_l"] * A(sd, 1, 1), J["hand_l"] * A(sd, 1, 1)
-        o.add("stoff", hollow(cut(cap(a, b + A(sd * .05, -.035, 0), .050, .095), (b - A(sd * .02, 0, 0), (sd, 0, 0))), .006), "lowerarm_l" if sd > 0 else "lowerarm_r")
-    hood(o, .30, 1.0, .02, 1.22, .27)
-    h = top(o)
-    o.wrap("stola", "stoff", .010, lambda p: np.minimum.reduce([.034 + .012 * (1.1 - p[:, 1]) - np.abs(np.abs(p[:, 0]) - .058 - .03 * (1.1 - p[:, 1])), p[:, 1] - .30 - .07 * noise(p, 26), p[:, 2] - .03, 1.12 - p[:, 1]]))   # Stola
-    r = np.random.default_rng(5)
-    for sd in (1, -1):
-        o.add("eisen", ell(J["upperarm_l"] * A(sd, 1, 1) + A(-sd * .030, .098, .0), (.085, .010, .085)), "spine_03")
-        for i, (x, z, l) in enumerate(((.0, .0, .15), (.040, .030, .085), (-.040, .035, .105), (.035, -.040, .115), (-.035, -.040, .06))):
-            l = l * (1 if sd > 0 else (.6, 1.3, .8, .7, 1.7)[i])
-            candle(o, J["upperarm_l"] * A(sd, 1, 1) + A(-sd * .030 + x, .108, z), l, .0165 + .003 * (i == 0), seed=i + 5 * (sd > 0))
-    sash(o, 1.12, .137, squash=.88, w=.034)
-    b = A(-.165, .86, .175)                                                                                  # Buch
-    o.add("leder", box(b, (.062, .082, .026), rot(0, -28, 8), .008), "pelvis"); o.add("binde", box(b + A(.006, .0, -.002), (.063, .074, .019), rot(0, -28, 8)), "pelvis")
-    for y in (.06, -.06):
-        o.add("eisen", box(b + A(-.004, y, .003), (.064, .007, .029), rot(0, -28, 8)), "pelvis")
-    chain(o, [A(-.12, 1.05, .15), A(-.15, 1.0, .18), b + A(0, .08, .0)], "pelvis", 5, r=.013)
-    boots(o, "leder", .2)
-    shoes(o)
-    return o.part_legs().mesh(), B, st, stole(dress(A(.40, .33, .29), A(.36, .34, .32), cloth=A(.105, .095, .092), cape=A(.115, .10, .095))), 8500, cloth_weights(1.08)
-
-
-def stole(paint):
-    def f(P, N, mat, cur):
-        m = mat == "stola"
-        col, rough, met, glow = paint(P, N, np.where(m, "umhang", mat), cur)
-        col[m] = A(.21, .045, .035) * (.8 + .6 * noise(P[m], 40) + .5 * (noise(P[m] * A(1, .15, 1), 230) - .5))[:, None]
-        return col, rough, met, glow
-    return f
-
-
-def shrouded(w):
-    """Sickly: die Verbundene. Ausgemergelt, Kopf bis auf ein Auge in Binden, zerschlissene Decke um die Schultern."""
-    o, B, st = start({"neck_01": 1.05})
-    J = B.J
-    folk(o, w, .80, .84, .84, .80, .95, .90, 1.04, .9, 1., .9)
-    h = top(o)
-    strands(o, [h + A(-.05, .02, -.05), h + A(-.085, -.05, -.02), h + A(-.08, -.16, .05), h + A(-.07, -.27, .08)], 9, .007, 1)
-    strands(o, [h + A(.05, .02, -.07), h + A(.085, -.06, -.05), h + A(.09, -.17, .0), h + A(.08, -.25, .05)], 7, .007, 2)
-    turn = lambda p: ((p[:, 1] * 30 + p[:, 0] * 9 + 1.2 * noise(p, 9)) % 1)
-    o.wrap("binde", "haut", lambda p: .007 + .006 * turn(p),
-           lambda p: np.minimum.reduce([p[:, 1] - h[1] + .17, np.linalg.norm((p - h - A(-.032, .004, .10)) * A(1, 1.4, 1), axis=1) - .034, h[1] + .115 + .02 * noise(p, 20) - p[:, 1]]))
-    o.wrap("binde", "haut", lambda p: .006 + .005 * (((np.abs(p[:, 0]) + p[:, 2] * .5 + p[:, 1] * .35 + .03 * noise(p, 12)) * 26) % 1), lambda p: np.minimum(np.abs(p[:, 0]) - .40, .81 - np.abs(p[:, 0])))
-    o.wrap("binde", "haut", lambda p: .006 + .005 * (((p[:, 1] + p[:, 0] * .4) * 24) % 1), lambda p: .42 - p[:, 1] - .05 * noise(p, 20))
-    o.add("stoff", skirt(1.12, .16, .115, .225, (0, -.02), .9, 9, .020, .16, .007, 2.6))
-    shirt(o, 1.02, .42, .012)
-    o.add("umhang", skirt(1.555, .92, .085, .315, (.0, -.015), .80, 7, .034, .20, .010, 5.0, (14, 13)), None)      # Decke
-    o.add("umhang", tube([J["neck_01"] + A(np.sin(a) * .105, .045 - .035 * np.cos(a), np.cos(a) * .105 - .01) for a in np.linspace(0, 2 * np.pi, 13)], [.030, .036, .030], 24), "spine_03", k=.03,
-          bump=lambda p: .008 * np.sin(np.arctan2(p[..., 0], p[..., 2]) * 9))
-    sash(o, 1.10, .115, w=.026, mat="binde", tilt=.12)
-    hood(o, .10, 1.0, -.008, None)                                                                          # über den Kopf gezogen
-    blood = lambda p: np.maximum(ball(p, h + A(.035, .0, .09), .05), ball(p, J["lowerarm_l"] + A(.12, 0, 0), .07) * .9)
-    return o.part_legs().mesh(), B, st, dress(A(.50, .43, .37), A(.20, .17, .14), cloth=A(.16, .145, .13), cape=A(.185, .165, .14), blood=blood), 7000, cloth_weights(1.08)
-
-
-def huntress(w):
-    """Good Shot: Jägerin. Krähenfedern über einer Schulter, Köcher, langer Zopf, Tuch vor Mund und Nase."""
-    o, B, st = start()
-    J = B.J
-    folk(o, w, .94, .95, .98, .86, .98, .96, 1.05, .95)
-    h = top(o)
-    combed(o)
-    if w:
-        braid(o, .33, .012)
-    o.wrap("umhang", "haut", lambda p: .011 + .005 * np.sin(p[:, 1] * 120 + 8 * noise(p, 9)), lambda p: np.minimum.reduce([h[1] - .022 - p[:, 1] + (p[:, 2] - h[2]) * .12, p[:, 1] - J["neck_01"][1] - .03, .16 - np.abs(p[:, 0])]), "Head")
-    o.add("umhang", skirt(1.55, 1.37, .085, .185, (0, -.015), .85, 8, .014, .07, .008, 1.0), "spine_03")
-    shirt(o, .98, .60, .011)
-    o.wrap("leder", "haut", lambda p: .021 + .004 * smooth(.006, 0, np.abs(np.abs(p[:, 0]) - .035)), lambda p: np.minimum.reduce([p[:, 1] - .95, 1.46 - p[:, 1], .20 - np.abs(p[:, 0])]))
-    for a in np.linspace(-150, 150, 9):                                                                      # Schoß aus Lederlappen
-        R = rot(0, a)
-        c = A(0, .925, -.02) + R @ A(0, 0, .128)
-        o.add("leder", box(c, (.052, .110, .006), R @ rot(-13), .005), "pelvis")
-    trousers(o, .40, .010)
-    g = np.random.default_rng(8)                                                                             # Federmantel nur links
-    for row in range(5):
-        for i in range(10):
-            a = np.radians(-150 + i * 33 + g.uniform(-7, 7) + row * 15)
-            out = A(np.sin(a), 0, np.cos(a))
-            at = J["upperarm_l"] + A(.075 - .035 * (4 - row) + .01, .085 - .012 * row, .01) + out * A(.030, 0, .035 + .009 * row)
-            d = unit(out * A(.45, 0, .75) + A(.35 + .05 * row, -.75 - .07 * row, 0))
-            sd = unit(np.cross(d, unit(out + A(.2, .8, 0))))
-            l = g.uniform(.12, .19)
-            o.add("feder", slab([(0, -.010), (l * .45, -.027), (l * .85, -.016), (l, 0), (l * .85, .016), (l * .45, .027), (0, .010)], at, d, sd, .0055), "upperarm_l" if row > 1 else "clavicle_l")
-    q0, q1 = A(-.13, 1.52, -.20), A(.10, 1.08, -.165)                                                        # Köcher
-    ax = unit(q0 - q1)
-    o.add("leder", cut(cap(q1, q0 + ax * .06, .046, .058), (q0, ax)), "spine_03")
-    for t in (.12, .5, .93):
-        c = q1 + (q0 - q1) * t; u = unit(np.cross(ax, A(0, 0, 1))); w = np.cross(ax, u)
-        o.add("eisen" if t > .9 else "leder", tube([c + (u * np.cos(a) + w * np.sin(a)) * (.050 + .012 * t) for a in np.linspace(0, 2 * np.pi, 11)], [.007] * 3, 20), "spine_03")
-    for i in range(6):
-        d = (u * np.cos(i * 1.05) + w * np.sin(i * 1.05)) * (.030 if i else 0)
-        e = q0 + d + ax * g.uniform(.13, .18)
-        o.add("holz", cap(q0 + d - ax * .05, e, .0055), "spine_03")
-        for k in range(3):
-            f = np.cos(k * 2.09) * u + np.sin(k * 2.09) * w
-            o.add("feder", slab([(0, 0), (.02, .024), (.065, .022), (.075, 0)], e - ax * .075, ax, f, .004), "spine_03")
-    strap(o, (.78, .62, 0), .017, .030, at=.06)
-    sash(o, 1.02, .118, w=.026, tilt=.08)
-    bracer(o, .50, .72, "leder", .014)
-    boots(o, "leder", .52)
-    shoes(o)
-    return o.part_legs().mesh(), B, st, dress(A(.45, .345, .29), A(.085, .06, .05), cloth=A(.15, .145, .13), cape=A(.17, .055, .042)), 8000, cloth_weights(.98)
-
-
-def firekeeper(w):
-    """Firekeeper: trägt Glut im Eisenkorb auf dem Rücken. Kopftuch, bodenlange Lederschürze, verkohlte Unterarme mit Glutrissen."""
-    o, B, st = start(None, (-1.05, -.02, -.56))
-    J = B.J
-    folk(o, w, 1.02, 1.0, .95, .92, fs=1.03, hs=1.06)
-    h = top(o)
-    scarf(o)
-    if not w:
-        beard(o, .10, 1.06, 5, 38)
-    strands(o, [h + A(.066, .03, .045), h + A(.080, -.02, .046), h + A(.072, -.07, .050), h + A(.064, -.11, .05)], 5, .006, 4, spread=.006)
-    shirt(o, .98, .47, .013)
-    o.add("stoff", skirt(1.10, .10, .125, .245, (0, -.02), .9, 10, .020, .08, .007, .7))
-    o.wrap("leder", "haut", .026, lambda p: np.minimum.reduce([p[:, 1] - 1.0, 1.40 - p[:, 1], .125 - np.abs(p[:, 0]) - .25 * np.maximum(p[:, 1] - 1.25, 0), p[:, 2] - .02]))
-    o.wrap("schurz", "stoff", .012, lambda p: np.minimum.reduce([.115 + .10 * (1.08 - p[:, 1]) - np.abs(p[:, 0]), p[:, 1] - .24 - .03 * noise(p, 22), p[:, 2] - .01, 1.12 - p[:, 1]]))
-    strap(o, (.86, .5, 0), .014, .030, y0=1.3, at=.12); strap(o, (-.86, .5, 0), .014, .030, y0=1.3, at=.12)
-    sash(o, 1.08, .125, w=.028)
-    c = J["spine_03"] + A(0, -.02, -.285)                                                                    # Glutkorb
-    ring = lambda y, r, t=.0105: o.add("eisen", tube([c + A(np.sin(a) * r, y, np.cos(a) * r) for a in np.linspace(0, 2 * np.pi, 13)], [t] * 3, 24), "spine_03")
-    for y, r in ((-.20, .085), (-.05, .120), (.10, .125), (.21, .105)):
-        ring(y, r, .013 if y == .10 else .0105)
-    for a in np.arange(9) * 2 * np.pi / 9:
-        q = lambda r, y: c + A(np.sin(a) * r, y, np.cos(a) * r)
-        o.add("eisen", tube([q(.02, -.23), q(.085, -.20), q(.122, -.05), q(.127, .10), q(.105, .21), q(.03, .30)], [.0085] * 3, 18), "spine_03")
-    ring(.335, .028, .008)
-    o.add("eisen", ell(c + A(0, .30, 0), (.036, .014, .036)), "spine_03")
-    r = np.random.default_rng(3)
-    for i in range(44):
-        a, k = r.uniform(0, 6.28), r.uniform(0, 1) ** .5
-        o.add("glut" if i % 3 else "kohle", ell(c + A(np.sin(a) * .085 * k, r.uniform(-.19, .10), np.cos(a) * .085 * k), A(1, .8, 1) * r.uniform(.026, .042), rot(*r.uniform(0, 90, 3))), "spine_03")
-    o.add("holz", box(c + A(0, .02, .135), (.105, .20, .010)), "spine_03")
-    for sd in (1, -1):                                                                                       # Zange am Gürtel
-        o.add("eisen", tube([A(-.175, 1.04, .06), A(-.20 + sd * .012, .92, .075), A(-.21 - sd * .010, .80, .085), A(-.215 + sd * .008, .70, .09)], [.0075, .0085, .007, .006], 10), "pelvis")
-    boots(o, "leder", .35)
-    shoes(o)
-    pt = dress(A(.42, .315, .255), A(.23, .10, .05), cloth=A(.135, .115, .105), cape=A(.19, .075, .05), char=lambda p: smooth(.50, .70, np.abs(p[:, 0])), ember=1.)
-    def paint(P, N, mat, cur):
-        return pt(P, N, np.where(mat == "schurz", "leder", mat), cur)
-    def cloth(v, mat, W, b):
-        return cloth_weights(1.06)(v, np.where(mat == "schurz", "stoff", mat), W, b)
-    return o.part_legs().mesh(), B, st, paint, 9000, cloth
-
-
-def glutton(w):
-    """Glutton: Wanst über dem Gürtel, fleckige Schürze, Kessel auf dem Rücken, Kelle und Hackbeil am Gurt."""
-    o, B, st = start({"thigh_l": 1.12, "thigh_r": 1.12, "upperarm_l": 1.1, "upperarm_r": 1.1, "neck_01": .96}, (-1.05, -.02, -.52), (1.05, 1.92, .44))
-    J = B.J
-    folk(o, w, 1.21, 1.02, 1.0, 1.22, 1.05, 1.12, 1.08, 1.2, nose=1.3, fat=1.0)
-    o.add("haut", ell(J["spine_01"] + A(0, .035, .085), (.205, .200, .185)), k=.05)
-    o.add("haut", ell(J["spine_01"] + A(0, -.06, .095), (.195, .12, .165)), k=.05)
-    h = top(o)
-    if w:
-        scarf(o)
-    else:
-        beard(o, .035, 1.08, 12, 30, 1.25)
-        o.wrap("leder", "haut", lambda p: .012 + .003 * noise(p, 30), lambda p: np.minimum((p - h) @ unit(A(0, .90, -.43)) - .022, p[:, 1] - h[1] + .10), "Head")    # Lederkappe
-    shirt(o, .98, .44, .012, 1.47)
-    trousers(o, .26)
-    o.wrap("schurz", "haut", lambda p: .025 + .004 * np.sin(p[:, 0] * 60 + 6 * noise(p, 6)), lambda p: np.minimum.reduce([p[:, 1] - .95, 1.36 - p[:, 1], .185 - np.abs(p[:, 0]) - .35 * np.maximum(p[:, 1] - 1.2, 0), p[:, 2] + .01]))
-    o.add("schurz", cape(1.02, .42, .20, .19, [(0, .235), (.7, .255), (.98, .285), (1.1, .290)], .10, 4, .012, .06, .008, 2., 0, 1), None)
-    strap(o, (.92, .39, 0), .018, .028, at=.07); strap(o, (-.92, .39, 0), .018, .028, at=.07)
-    belt(o, 1.0, .026, .034, .0, False)
-    c = J["spine_03"] + A(0, -.05, -.275)                                                                    # Kessel, Öffnung nach hinten
-    R = rot(-80)
-    k = cut(ell(c, (.185, .175, .185), R), (c + A(0, .02, -.095), (0, .17, -1)))
-    o.add("eisen", (k[0], k[1], lambda p: np.maximum(k[2](p), -(np.linalg.norm((p - c) / A(.17, .17, .16), axis=-1) - 1) * .16)), "spine_03", bump=lambda p: fbm(p, 20, 2) * .002)
-    w = c + A(0, .017, -.098)
-    o.add("eisen", tube([w + A(np.sin(a) * .158, np.cos(a) * .156, .0 + .02 * np.cos(a)) for a in np.linspace(0, 2 * np.pi, 15)], [.012] * 3, 30), "spine_03", k=.004)
-    o.add("eisen", tube([w + A(-.165, 0, 0), w + A(-.13, .15, -.03), w + A(0, .215, -.035), w + A(.13, .15, -.03), w + A(.165, 0, 0)], [.0075] * 3, 18), "spine_03")
-    a = A(.235, 1.0, .09)                                                                                    # Kelle, Hackbeil
-    o.add("holz", tube([a, a + A(.02, -.12, .02), a + A(.03, -.22, .03)], [.009, .008, .008], 8), "pelvis")
-    o.add("eisen", hollow(cut(ell(a + A(.032, -.255, .055), (.040, .038, .040)), (a + A(0, -.245, 0), (0, 1, .2))), .004), "pelvis")
-    a = A(-.235, .99, .08)
-    o.add("holz", cap(a, a + A(-.012, -.10, .02), .013), "pelvis")
-    o.add("eisen", slab([(0, -.03), (.15, -.045), (.155, .05), (.0, .045)], a + A(-.014, -.10, .02), (-.08, -1, .12), (0, .1, 1), .006), "pelvis")
-    boots(o, "leder", .30)
-    shoes(o)
-    pt = dress(A(.47, .33, .265), A(.12, .075, .05), cloth=A(.19, .165, .135), cape=A(.13, .12, .105), blood=lambda p: np.maximum(ball(p, (.04, .82, .30), .17), ball(p, (-.08, 1.12, .28), .11)) * .85)
-    def paint(P, N, mat, cur):
-        m = mat == "schurz"
-        col, rough, met, glow = pt(P, N, np.where(m, "umhang", mat), cur)
-        i = m & (col[:, 0] < col[:, 1] * 4)
-        col[i] = A(.27, .235, .19) * (1 + .5 * fbm(P[i], 10, 4) + .4 * (noise(P[i] * A(1, .15, 1), 230) - .5))[:, None]
-        st = smooth(.05, .45, fbm(P * A(1, .6, 1) + 8, 8, 3)) * m                                          # Fett und Ruß
-        col = col + (A(.09, .055, .04) - col) * (st * .75)[:, None]
-        return col, rough, met, glow
-    def cloth(v, mat, W, b):
-        return cloth_weights(.99)(v, np.where((mat == "schurz") & (v[:, 1] < .95), "stoff", mat), W, b)
-    return o.part_legs().mesh(), B, st, paint, 8500, cloth
-
-
-def widow(w):
-    """Fearful: Trauernde unter schwarzem Schleier, hochgeschlossenes Kleid, Knochen-Amulette und Glöckchen gegen das Dunkel."""
-    o, B, st = start({"neck_01": 1.04})
-    J = B.J
-    folk(o, w, .85, .90, .87, .85, .95, .92, 1.03, .9, .5, .9)
-    h = top(o)
-    o.wrap("haar", "haut", .012, lambda p: (p - h) @ unit(A(0, .62, -.78)) - .012, "Head")
-    if not w:
-        beard(o, .07, 1.03, 8, 30)
-    shirt(o, 1.0, .70, .011, 1.555)
-    o.add("stoff", skirt(1.13, .02, .115, .315, (0, -.03), .95, 12, .020, .05, .007, 3.7))
-    o.add("stoff", skirt(1.10, .62, .125, .235, (0, -.02), .92, 9, .018, .12, .007, 1.7))
-    # Schleier: über den Kopf, seitlich und hinten bis zur Hüfte, vorn offen
-    o.add("umhang", hollow(cut(ell(h + A(0, .012, -.018), (.103, .130, .124)), (h + A(0, -.03, 0), (0, -1, -.1))), .006), "Head")
-    o.add("umhang", skirt(h[1] + .01, .84, .104, .285, (0, -.025), .92, 9, .024, .16, .007, 6.3, (0, 41)), None)
-    o.carve("umhang", ell(h + A(0, -.030, .100), (.070, .098, .085)), k=.012)
-    for i in range(11):                                                                                      # Dornenreif hält ihn
-        a = 2 * np.pi * i / 11
-        p = h + A(np.sin(a) * .100, .070 + .014 * np.cos(a), np.cos(a) * .118 - .018)
-        o.add("eisen", tube([p, p + A(np.sin(a) * .012, .030, np.cos(a) * .012)], [.008, .001], 4), "Head", k=.003)
-    o.add("eisen", tube([h + A(np.sin(a) * .102, .068 + .014 * np.cos(a), np.cos(a) * .120 - .018) for a in np.linspace(0, 2 * np.pi, 13)], [.0062] * 3, 26), "Head", k=.003)
-    r = np.random.default_rng(2)
-    for y, z, w in ((1.335, .125, .085), (1.235, .130, .105)):                                                # zwei Schnüre mit Amuletten
-        P = [A(-w, 1.47, .085), A(-w * .7, (1.47 + y) / 2 - .02, z + .005), A(0, y, z + .010), A(w * .7, (1.47 + y) / 2 - .02, z + .005), A(w, 1.47, .085)]
-        o.add("seil", tube(P, [.005] * 3, 18), "spine_03")
-        c = spline(P, 9)
-        for i in range(1, 8):
-            p = c[i] + A(0, -.022, .006)
-            if i % 3 == 1:
-                o.add("knochen", tube([p + A(0, .018, 0), p, p - A(.004, .042, 0)], [.008, .009, .001], 6), "spine_03")
-            elif i % 3 == 2:
-                o.add("knochen", ell(p, (.013, .016, .009)), "spine_03")
-            else:
-                o.add("eisen", ell(p, (.012, .014, .012)), "spine_03")
-    s = A(0, 1.195, .150)                                                                                     # Vogelschädel in der Mitte
-    o.add("knochen", ell(s, (.024, .024, .022)), "spine_02"); o.add("knochen", tube([s, s + A(0, -.035, .018), s + A(0, -.075, .012)], [.018, .011, .001], 7), "spine_02", k=.008)
-    o.carve("knochen", ell(s + A(.013, .002, .016), (.008, .008, .012)), m=True)
-    sash(o, 1.10, .116, squash=.93, w=.022)
-    for i, x in enumerate((-.10, -.05, .06, .115)):
-        l = (.16, .24, .20, .13)[i]
-        z = .135 - x * x * 2
-        o.add("seil", tube([A(x, 1.06, z), A(x * 1.1, 1.06 - l * .5, z + .03), A(x * 1.2, 1.06 - l, z + .055)], [.004] * 3, 7), "pelvis")
-        o.add("eisen" if i % 2 else "knochen", ell((x * 1.2, 1.045 - l, z + .058), (.015, .020, .015)), "pelvis")
-    boots(o, "leder", .2)
-    shoes(o)
-    return o.part_legs().mesh(), B, st, dress(A(.52, .43, .37), A(.075, .06, .055), cloth=A(.085, .078, .082), cape=A(.062, .058, .064), dirt=.8), 8000, veil
-
-
-def runner(w):
-    """Swift: Bote. Sehnig, kurzer Kittel, lange flatternde Schalenden, gewickelte Beine, Tasche mit Schriftrollen."""
-    o, B, st = start({"thigh_l": 1.0, "calf_l": 1.04, "calf_r": 1.04, "foot_l": 1.04, "foot_r": 1.04})
-    J = B.J
-    folk(o, w, .88, .92, 1.0, .82, .95, .95, 1.04, .9, .5)
-    h = top(o)
-    if w:
-        combed(o, 1.02, 5); braid(o, .20, .0, 6)
-    else:
-        crop(o, 1.05, back=-.03)
-    shirt(o, .98, .33, .012)
-    o.add("stoff", skirt(1.05, .74, .125, .185, (0, -.02), .90, 9, .014, .10, .008, 3.1, (0, 7)))
-    sash(o, 1.03, .126, w=.030, mat="umhang", tilt=-.10)
-    for q in (0, 1):                                                                                        # Schal, zweimal um den Hals
-        o.add("umhang", tube([J["neck_01"] + A(np.sin(a) * (.092 + q * .012), .050 - q * .038 + .012 * np.cos(a + q), np.cos(a) * (.098 + q * .014) - .004) for a in np.linspace(0, 2 * np.pi, 13)], [.024, .028, .024], 24),
-              "neck_01", k=.012, bump=lambda p: .005 * np.sin(np.arctan2(p[..., 0], p[..., 2]) * 11 + p[..., 1] * 90))
-    for x, l, sd in ((-.055, .62, 1.), (.045, .82, 4.)):                                                     # lange Enden über den Rücken
-        o.add("umhang", cape(1.52, 1.52 - l, .036, .062, [(1.52 - l, -.27), (1.2, -.20), (1.42, -.155), (1.52, -.095)], .010, 3, .014, .12, .007, sd, x, -1), None)
-    o.wrap("binde", "haut", lambda p: .006 + .005 * (((p[:, 1] + p[:, 0] * .4) * 22) % 1), lambda p: np.minimum(.56 - p[:, 1] - .03 * noise(p, 20), p[:, 1] - .09))
-    trousers(o, .50, .010)
-    bracer(o, .56, .72, "binde", .006, 26)
-    strap(o, (.80, .60, 0), .015, .026, at=.05)
-    b = A(-.185, .97, .02)                                                                                   # Tasche mit Rollen
-    o.add("leder", box(b, (.040, .085, .100), rot(0, 0, 6), .014), "pelvis", k=.006)
-    o.add("leder", box(b + A(-.010, .035, 0), (.040, .055, .104), rot(0, 0, 6), .012), "pelvis")
-    for z in (-.05, .0, .045):
-        o.add("binde", cap(b + A(.0, .06, z), b + A(-.01, .15 - abs(z) * .4, z * 1.2), .016), "pelvis")
-    shoes(o, .94)
-    return o.part_legs().mesh(), B, st, dress(A(.44, .335, .275), A(.13, .085, .055) if w else A(.10, .08, .065), cloth=A(.165, .15, .13), cape=A(.20, .05, .038)), 6500, runner_cloth
-
-
-def runner_cloth(v, mat, W, b):
-    """Schalenden folgen dem Rücken, nicht den Beinen."""
-    keep = (mat == "umhang") & (v[:, 1] > 1.40)
-    old = W[keep].copy()
-    W = cloth_weights(1.02)(v, mat, W, b)
-    W[keep] = old
-    return W
-
-
-def builder(w):
-    """Diligent: Handwerker. Balken und Bretter auf dem Rücken, hochgekrempelte Ärmel, Werkzeug rundum am Gürtel."""
-    o, B, st = start(None, (-1.05, -.02, -.44), (1.05, 2.06, .42))
-    J = B.J
-    folk(o, w, 1.02, 1.04, .97, .94, 1.0, 1.05)
+    """Tough: zäher Alter. Graues Haar, Binde über einem Auge, gestepptes Wams."""
+    o, B, st = villager(w, .95, .92, gaunt=.6, jaw=1.06, nose=1.15)
     h = top(o)
     if w:
         combed(o); bun(o)
     else:
-        crop(o, 1.06, back=-.015); beard(o, .06, 1.06, 6, 34)
-    o.wrap("leder", "haut", .013, lambda p: .013 - np.abs((p - h - A(0, .040, 0)) @ unit(A(0, 1, -.15))), "Head")   # Stirnband
-    shirt(o, .98, .40, .013)
-    for sd in (1, -1):                                                                                       # gekrempelte Ärmel
-        o.add("stoff", tube([A(sd * .405, 1.441 + np.cos(a) * .056, -.069 + np.sin(a) * .056) for a in np.linspace(0, 2 * np.pi, 11)], [.015] * 3, 18), "upperarm_l" if sd > 0 else "upperarm_r", k=.006)
-    trousers(o, .32)
-    o.wrap("leder", "haut", .026, lambda p: np.minimum.reduce([p[:, 1] - .98, 1.38 - p[:, 1], .130 - np.abs(p[:, 0]) - .2 * np.maximum(p[:, 1] - 1.2, 0), p[:, 2] - .02]))
-    o.add("leder", cape(1.02, .56, .135, .140, [(0, .165), (.8, .160), (1.02, .145)], .05, 3, .008, .03, .008, 2., 0, 1), "pelvis")
-    strap(o, (.92, .39, 0), .016, .030, at=.08); strap(o, (-.92, .39, 0), .016, .030, at=.08)
-    sash(o, 1.01, .140, w=.030, t=.022)
-    g = np.random.default_rng(12)
-    S = "spine_03"
-    bark = lambda p: .008 * (noise(p, 34) - .5)
-    for x, y0, y1, hw, hd, tl in ((-.10, 1.00, 1.86, .042, .014, 5), (-.01, .94, 1.96, .040, .016, -3), (.075, 1.02, 1.80, .036, .013, -8)):   # Bretter
-        c = A(x, (y0 + y1) / 2, -.185 - .02 * (x > 0))
-        o.add("holz", box(c, (hw, (y1 - y0) / 2, hd), rot(4, 0, tl), .004), S, bump=bark)
-    o.add("holz", tube([A(-.21, 1.10, -.235), A(.0, 1.46, -.245), A(.20, 1.84, -.24)], [.034, .032, .029], 9), S, bump=bark)
-    for y in (1.18, 1.42):                                                                                   # Verschnürung
-        o.add("seil", tube([A(-.165, y, -.165), A(-.10, y + .01, -.235), A(.0, y, -.262), A(.09, y + .01, -.235), A(.135, y, -.165)], [.010] * 3, 18), S, bump=lambda p: .003 * np.sin((p[..., 0] + p[..., 1] * 2) * 260))
-    a = A(-.185, 1.00, .045)                                                                                 # Hammer
-    o.add("holz", cap(a + A(0, .05, 0), a + A(-.015, -.20, .02), .011), "pelvis"); o.add("eisen", box(a + A(.0, .062, 0), (.020, .020, .052), rot(0, 0, 4)), "pelvis")
-    a = A(.190, .98, .02)                                                                                    # Säge
-    o.add("holz", box(a + A(0, .02, 0), (.011, .045, .030), rot(0, 0, -5), .008), "pelvis")
-    o.add("eisen", slab([(0, -.034), (.30, -.012), (.30, .012), (0, .038)], a + A(.004, -.02, 0), (.09, -1, 0), (0, 0, 1), .0045), "pelvis")
-    for x in (-.075, -.040, .060):                                                                           # Meißel vorn
-        o.add("holz", cap((x, 1.045, .140), (x, 1.085, .138), .010), "pelvis"); o.add("leder", cap((x, .95, .150), (x, 1.035, .142), .013), "pelvis")
-    boots(o, "leder", .36)
-    shoes(o)
-    return o.part_legs().mesh(), B, st, dress(A(.45, .335, .27), A(.19, .115, .07) if w else A(.13, .10, .08), cloth=A(.175, .16, .14)), 7500, cloth_weights(.98)
+        crop(o, 1.07); beard(o, .045, 1.08, 9, 34)
+    o.wrap("wams", "stoff", lambda p: .013 - .008 * smooth(.10, .0, np.abs((np.arctan2(p[:, 0], p[:, 2] + .02) * 3.2) % 1 - .5) * 2), lambda p: np.minimum.reduce([p[:, 1] - .98, 1.52 - p[:, 1], .20 - np.abs(p[:, 0])]))
+    o.wrap("binde", "haut", lambda p: .006 + .003 * noise(p, 60), lambda p: np.minimum(.015 - np.abs((p - h - A(.0, .022, 0)) @ unit(A(-.35, 1, 0))), p[:, 1] - h[1] + .06))
+    o.add("binde", ell(h + A(.030, .008, .088), (.022, .017, .010)), "Head", k=.008)
+    cord(o, .98, mat="leder")
+    return done(o, B, st, A(.42, .32, .27), A(.24, .225, .21), cloth=A(.15, .135, .125))
 
 
-def ascetic(w):
-    """Frugal: Asket. Geflickter Sack statt Kleid, Strick als Gürtel, Holzschale, Deckenrolle quer über dem Rücken, barfuß."""
-    o, B, st = start()
-    J = B.J
-    folk(o, w, .84, .88, .88, .80, .95, .94, 1.04, .92, .9)
+def preacher(w):
+    """Preacher: Laienbruder. Schlichte dunkle Kutte, Kapuze im Nacken, kleines Holzzeichen an der Schnur."""
+    o, B, st = villager(w, .90, gown=True, gaunt=.6)
     h = top(o)
     if w:
-        o.wrap("haar", "haut", lambda p: .005 + .004 * noise(p, 90), lambda p: np.minimum((p - h) @ unit(A(0, .78, -.62)) - .010, p[:, 1] - h[1] + .06), "Head")   # geschoren
+        coif(o)
     else:
-        beard(o, .19, 1.04, 13, 38, .9)
-        o.wrap("haar", "haut", .010, lambda p: np.minimum.reduce([.026 - np.abs((p - h)[:, 1] - .018), .05 - (p - h)[:, 2]]), "Head")                            # Haarkranz
-    o.add("stoff", skirt(1.12, .22, .118, .215, (0, -.02), .9, 8, .016, .14, .008, 1.9))
-    shirt(o, 1.0, .40, .016, 1.52)
-    o.roughen("stoff", lambda p: .0045 * (smooth(.10, .16, cells(p, 6.5, 9)) - .5))                            # Flicken
-    for i in range(3):                                                                                       # Strick
-        o.add("seil", tube([A(np.sin(a) * .118, 1.075 + i * .018 + .010 * np.sin(a * 2 + i), np.cos(a) * .108 - .02) for a in np.linspace(0, 2 * np.pi, 13)], [.0115] * 3, 26), "pelvis", bump=lambda p: .003 * np.sin((p[..., 0] + p[..., 1] * 2 + p[..., 2]) * 250))
-    for x, l in ((.045, .36), (.070, .28)):
-        o.add("seil", tube([A(x, 1.09, .095), A(x * 1.1, 1.09 - l * .5, .135), A(x * 1.2, 1.09 - l, .165)], [.010, .010, .014], 9), "pelvis")
-    o.add("holz", hollow(cut(ell((-.135, .96, .100), (.062, .050, .062)), ((-.135, .972, .100), (-.2, 1, .3))), .0045), "pelvis")    # Schale
-    c, ax = J["spine_03"] + A(0, .03, -.185), unit(A(1, .28, 0))                                             # Deckenrolle
-    o.add("umhang", cap(c - ax * .235, c + ax * .235, .070), "spine_03", bump=lambda p: .005 * np.sin(np.arctan2(p[..., 1] - c[1], p[..., 2] - c[2]) * 9 + 12 * noise(p, 7)))
+        o.wrap("haar", "haut", .011, lambda p: np.minimum.reduce([.030 - np.abs((p - h)[:, 1] - .016), .05 - (p - h)[:, 2]]), "Head")
+        beard(o, .08, 1.07, 3, 36, .9)
+    shawl(o, 1.38, .175, 3.)
+    o.add("umhang", ell(o.b.J["neck_01"] + A(0, .005, -.105), (.085, .070, .050)), "spine_03", k=.03)
+    P = [A(-.055, 1.50, .085), A(-.035, 1.38, .150), A(0, 1.30, .160), A(.035, 1.38, .150), A(.055, 1.50, .085)]
+    o.add("seil", tube(P, [.0045] * 3, 14), "spine_03")
+    for q in (A(.007, .034, .006), A(.022, .007, .006)):
+        o.add("holz", box(A(0, 1.265 + (q[0] > .01) * .010, .163), q), "spine_03")
+    cord(o, .92)
+    return done(o, B, st, A(.41, .335, .29), A(.30, .28, .26), cloth=A(.108, .098, .092), cape=A(.115, .10, .092))
+
+
+def sickly(w):
+    """Sickly: blass und schmal, Wolldecke um die Schultern, eine Hand verbunden."""
+    o, B, st = villager(w, .80, .82, .86, .84, .90, gaunt=1., fs=.88, hs=1.08)
+    if w:
+        combed(o); braid(o, .22)
+    else:
+        crop(o, 1.06, .16, 3)
+    shawl(o, 1.06, .275, 5.)
+    o.wrap("binde", "haut", lambda p: .006 + .004 * (((np.abs(p[:, 0]) + p[:, 2] * .5) * 26) % 1), lambda p: np.minimum(p[:, 0] - .66, .81 - p[:, 0]))
+    cord(o, .82)
+    return done(o, B, st, A(.50, .44, .39), A(.15, .125, .10), cloth=A(.19, .175, .14), cape=A(.165, .155, .145))
+
+
+def hunter(w):
+    """Good Shot: Fallensteller. Kurzer Schulterkragen, Armschutz, kleine Tasche am Gürtel."""
+    o, B, st = villager(w, .90, leg=.96, hem=.76)
+    if w:
+        combed(o); braid(o, .30)
+    else:
+        crop(o, 1.07, .13, 8); beard(o, .025, 1.07, 9, 26)
+    shawl(o, 1.35, .185, 1.)
+    bracer(o, .56, .70, "leder", .017)
+    o.add("leder", box((-.150, .985, .075), (.040, .050, .026), rot(0, -45), .010), "pelvis", k=.008)
+    cord(o, .92, mat="leder")
+    return done(o, B, st, A(.45, .345, .29), A(.10, .072, .055), cloth=A(.125, .14, .095), cape=A(.115, .11, .085))
+
+
+def firekeeper(w):
+    """Firekeeper: rußige Unterarme, Kopftuch, Lederschürze."""
+    o, B, st = villager(w, .93, sleeve=.45)
+    scarf(o)
+    if not w:
+        beard(o, .05, 1.07, 5, 34)
+    apron(o)
+    cord(o, .95, mat="leder", r=.012)
+    return done(o, B, st, A(.42, .315, .255), A(.17, .085, .05), schurz="leder", cloth=A(.15, .135, .12), cape=A(.135, .085, .065),
+                char=lambda p: smooth(.50, .72, np.abs(p[:, 0])) * .55, ember=0.)
+
+
+def glutton(w):
+    """Glutton: runder Bauch, Backen, fleckige Leinenschürze, Haube."""
+    o, B, st = villager(w, 1.02, .98, .98, 1.18, 1.0, r=.028, sleeve=.44, narrow=.98, fs=1.0, hs=1.10, jaw=1.15, nose=1.2, fat=.9)
+    o.add("haut", ell(o.b.J["spine_01"] + A(0, .02, .065), (.165, .165, .140)), k=.05)
+    shirt(o, .98, .30, .014, 1.515)
+    coif(o)
+    if not w:
+        beard(o, .03, 1.08, 12, 30, 1.2)
+    apron(o, .60, .125, z=.215)
+    cord(o, 1.02, .042)
+    return done(o, B, st, A(.47, .335, .27), A(.12, .08, .055), cloth=A(.165, .14, .12), cape=A(.235, .21, .175), tris=6000,
+                blood=lambda p: np.maximum(ball(p, (.04, .84, .25), .10), ball(p, (-.06, 1.12, .24), .07)) * .5)
+
+
+def fearful(w):
+    """Fearful: in sich gekehrt, dunkles Tuch über Kopf und Schultern, Knochenanhänger als Schutz."""
+    o, B, st = villager(w, .84, .86, gaunt=.4, fs=.9)
+    if w:
+        combed(o); hood(o, .02, 1.0, -.012, 1.30, .195)
+    else:
+        crop(o, 1.07, .15, 6); shawl(o, 1.30, .195, 6.)
+    o.add("seil", tube([A(-.045, 1.48, .100), A(0, 1.335, .160), A(.045, 1.48, .100)], [.0045] * 3, 12), "spine_03")
+    o.add("knochen", tube([A(0, 1.335, .162), A(0, 1.29, .168)], [.009, .003], 5), "spine_03")
+    cord(o, .85)
+    return done(o, B, st, A(.49, .405, .35), A(.09, .072, .06), cloth=A(.10, .105, .125), cape=A(.092, .086, .088))
+
+
+def runner(w):
+    """Swift: Bote. Sehnig, kurzer Kittel, gewickelte Waden, Umhängetasche."""
+    o, B, st = villager(w, .84, .86, .92, .86, .92, hem=.80)
+    if w:
+        combed(o, 1.05, 5); braid(o, .20, .0, 6)
+    else:
+        crop(o, 1.07)
+    o.wrap("binde", "haut", lambda p: .015 + .004 * (((p[:, 1] + p[:, 0] * .4) * 22) % 1), lambda p: np.minimum(.46 - p[:, 1], p[:, 1] - .10))
+    o.wrap("leder", "stoff", .007, lambda p: np.minimum.reduce([.011 - np.abs((p - o.b.J["spine_02"] - A(0, .05, 0)) @ A(.80, .60, 0)), .20 - np.abs(p[:, 0]), p[:, 1] - 1.05]))
+    o.add("leder", box((-.160, .965, .02), (.026, .070, .080), rot(0, 0, 6), .012), "pelvis", k=.006)
+    cord(o, .85, mat="leder")
+    return done(o, B, st, A(.44, .335, .275), A(.13, .085, .055), cloth=A(.195, .13, .095))
+
+
+def builder(w):
+    """Diligent: Handwerker. Aufgekrempelte Ärmel, Arbeitsschürze, Hammer am Gürtel."""
+    o, B, st = villager(w, .95, .95, sleeve=.40)
+    if w:
+        scarf(o)
+    else:
+        crop(o, 1.07); beard(o, .04, 1.07, 6, 34)
     for sd in (1, -1):
-        q = c + ax * sd * .13
-        o.add("seil", tube([q + A(0, np.cos(a) * .078, np.sin(a) * .078) for a in np.linspace(0, 2 * np.pi, 11)], [.0085] * 3, 18), "spine_03")
-    strap(o, (.86, .51, 0), .010, .026, "seil", at=.06)
-    return o.part_legs().mesh(), B, st, dress(A(.43, .33, .27), A(.24, .22, .20), cloth=A(.20, .175, .145), cape=A(.115, .105, .10), dirt=.9), 6500, cloth_weights(1.06)
+        o.wrap("stoff", "haut", .024, lambda p: .018 - np.abs(p[:, 0] - sd * .385))
+    apron(o, .74, .095)
+    a = A(-.170, 1.03, .045)
+    o.add("holz", cap(a + A(0, .04, 0), a + A(-.015, -.19, .02), .010), "pelvis"); o.add("eisen", box(a + A(.0, .050, 0), (.017, .017, .042), rot(0, 0, 4)), "pelvis")
+    cord(o, .97, mat="leder", r=.012)
+    return done(o, B, st, A(.45, .335, .27), A(.13, .095, .07), cloth=A(.15, .15, .15), cape=A(.22, .18, .13))
+
+
+def frugal(w):
+    """Frugal: geflickter Kittel, Strick, Holzschale am Gürtel, schmales Tuch um den Hals."""
+    o, B, st = villager(w, .86, .87, hem=.60, gaunt=.6)
+    if w:
+        coif(o)
+    else:
+        crop(o, 1.06); beard(o, .11, 1.06, 13, 36, .9)
+    o.roughen("stoff", lambda p: .004 * (smooth(.10, .16, cells(p, 6.5, 9)) - .5))
+    o.add("holz", hollow(cut(ell((-.135, .98, .090), (.050, .040, .050)), ((-.135, .990, .090), (-.2, 1, .3))), .0045), "pelvis")
+    cord(o, .87)
+    return done(o, B, st, A(.43, .33, .27), A(.20, .175, .15), cloth=A(.245, .22, .175), cape=A(.17, .155, .135), dirt=.9)
 
 
 def child(w):
@@ -682,50 +418,49 @@ def child(w):
     for q in (0, 1):
         o.add("seil", tube([A(np.sin(a) * .130, 1.10 + q * .020 + .008 * np.sin(a * 2 + q), np.cos(a) * .120 - .02) for a in np.linspace(0, 2 * np.pi, 13)], [.011] * 3, 26), "pelvis")
     if not w:
-        trousers(o, .34, .014)
+        trousers(o, .34, .014, "stoff")
     o.add("umhang", skirt(1.545, 1.33, .090, .215, (0, -.015), .85, 7, .018, .09, .010, 2.0), "spine_03")
-    return o.part_legs().mesh(), B, st, dress(A(.50, .385, .315), A(.21, .12, .065) if w else A(.14, .10, .07), cloth=A(.185, .16, .135), cape=A(.15, .07, .052), dirt=.75), 5000, cloth_weights(1.08)
-
-
-def veil(v, mat, W, b):
-    """Kleid wie sonst; der Schleier folgt oben dem Kopf, dann dem Rücken."""
-    keep = mat == "umhang"
-    W = cloth_weights(1.08)(v, mat, W, b)
-    y = v[keep, 1]
-    a, c = smooth(1.50, 1.60, y), smooth(1.10, .90, y)
-    w = np.zeros((keep.sum(), W.shape[1]))
-    w[:, b.idx["Head"]] = a; w[:, b.idx["spine_03"]] = (1 - a) * (1 - c); w[:, b.idx["pelvis"]] = (1 - a) * c
-    W[keep] = w
-    return W
+    return o.part_legs().mesh(), B, st, dress(A(.50, .385, .315), A(.21, .12, .065) if w else A(.14, .10, .07), cloth=A(.185, .16, .135), cape=A(.135, .10, .075), dirt=.75), 5000, cloth_weights(1.08)
 
 
 def rank(forged):
-    """Aufsatz für jeden Körper: Proven = eine geschmiedete Schulterplatte; Emberforged = beide mit Dornen und ein Brusteisen, durch
-    deren Risse die Glut bricht."""
-    o, B, st = start(None, (-.62, .95, -.36), (.62, 1.95, .36), .0042)
-    J = B.J
-    pauldron(o, 1.16 if forged else 1.04, 4 if forged else 3, .15 if forged else 0, m=forged, lift=.040, bone="clavicle_l")
-    c = J["spine_03"] + A(0, -.01, .125)
+    """Aufsatz für jeden Körper, bewusst schlicht: Proven = lederner Schulterkragen mit Schließe; Emberforged = derselbe Kragen
+    angekohlt, der Saum glimmt, auf der Brust ein Stück Glut in einer Eisenfassung."""
+    o, B, st = start(None, (-.36, 1.15, -.34), (.36, 1.70, .36), .0036)
+    o.add("leder", skirt(1.565, 1.375, .082, .222, (0, -.012), .84, 7, .010, .018, .009, 4.), "spine_03")
+    o.add("leder", tube([A(np.sin(a) * .090, 1.562 - .012 * np.cos(a), np.cos(a) * .084 - .012) for a in np.linspace(0, 2 * np.pi, 13)], [.013] * 3, 24), "spine_03", k=.008)
+    c = A(0, 1.335, .185) if forged else A(0, 1.500, .105)
     if forged:
-        o.add("eisen", ell(c, (.098, .125, .062)), "spine_03")
-        for k in range(3):
-            o.add("eisen", tube([c + A(np.sin(a) * (.100 - .012 * k), .055 - .055 * k, np.cos(a) * .064) for a in np.linspace(-1.5, 1.5, 9)], [.010] * 3, 16), "spine_03", k=.004)
         for sd in (1, -1):
-            chain(o, [c + A(sd * .075, .085, .035), c + A(sd * .125, .150, .010), J["upperarm_l"] * A(sd, 1, 1) + A(-sd * .02, .085, .085)], "spine_03", 5, r=.016)
-    base = dress(metal=A(.13, .13, .14) if forged else A(.30, .30, .31), dirt=0.)
+            chain(o, [A(sd * .060, 1.50, .110), A(sd * .040, 1.42, .165), c + A(sd * .014, .034, 0)], "spine_03", 6, r=.010)
+        o.add("glut", ell(c, (.024, .029, .016)), "spine_03", bump=lambda p: .004 * noise(p, 60))
+        o.add("eisen", tube([c + A(np.sin(a) * .030, np.cos(a) * .036, .002) for a in np.linspace(0, 2 * np.pi, 11)], [.0065] * 3, 20), "spine_03")
+    else:
+        o.add("eisen", ell(c, (.020, .016, .010)), "spine_03")
+    base = dress(cloth=A(.12, .085, .06), metal=A(.18, .175, .17), dirt=0.)
     def paint(P, N, mat, cur):
         col, rough, met, glow = base(P, N, mat, cur)
         if forged:
-            q = cells(P + .012 * np.stack([fbm(P + k, 30, 2) for k in range(3)], -1), 15)
-            w = np.clip(.45 + .95 * fbm(P, 8, 3) + .25 * (mat == "eisen") * ball(P, c, .13), 0, 1) * (mat == "eisen")
-            glow = smooth(.10 * w + 1e-4, .0, q) * smooth(.25, .6, w) * .8
-            col = col * (1 - .7 * smooth(.35, .05, q))[:, None]
+            m = mat == "leder"
+            edge = 1.405 + .035 * fbm(P, 14, 3)
+            col = col * (1 - .75 * m * smooth(.07, .0, P[:, 1] - edge))[:, None]
+            glow = np.maximum(glow, m * smooth(.012, .0, np.abs(P[:, 1] - edge + .012)) * smooth(-.15, .35, fbm(P + 7, 16, 3)) * .75)
         return col, rough, met, glow
-    return o.mesh(), B, st, paint, 3200 if forged else 900, None
+    return o.mesh(), B, st, paint, 1300 if forged else 1000, None
 
 
 # --- Wachausrüstung (Aufsatz für jeden Körper) -----------------------------------------------------------------------------
 IRON2 = dict(metal=A(.17, .17, .18), dirt=0.)
+
+
+def kettle(o, h, s=1.):
+    """Eisenhut mit breiter Krempe und Kamm."""
+    c = h + A(0, .072, -.016)
+    o.add("eisen", cut(ell(c, A(.100, .105, .118) * s), (c, (0, -1, 0))), "Head")
+    o.add("eisen", (c - A(.21, .05, .22) * s, c + A(.21, .03, .22) * s, lambda p: np.maximum(np.abs(p[..., 1] - c[1] + .30 * np.maximum(np.hypot(p[..., 0], (p[..., 2] - c[2]) * .93) - .09 * s, 0)) - .0055,
+                     np.hypot(p[..., 0], (p[..., 2] - c[2]) * .93) - .185 * s) * .9), "Head", k=.008)
+    o.add("eisen", tube([c + A(np.sin(a) * .185, -.0285, np.cos(a) * .199) * s for a in np.linspace(0, 2 * np.pi, 17)], [.0075] * 3, 34), "Head", k=.004)
+    o.add("eisen", tube([c + A(*q) * s for q in ((0, .01, .118), (0, .082, .075), (0, .108, 0), (0, .082, -.08), (0, .01, -.12))], [.008] * 3, 16), "Head", k=.006)
 
 
 def watch_helm():
@@ -768,8 +503,8 @@ def watch_vest():
     return o.mesh(), B, st, dress(cloth=A(.12, .085, .06), **IRON2), 1700, None
 
 
-KINDS = {"kraeftig": ox, "zaeh": veteran, "prediger": preacher, "kraenklich": shrouded, "schuetze": huntress, "feuerhueter": firekeeper,
-         "vielfrass": glutton, "aengstlich": widow, "flink": runner, "fleissig": builder, "genuegsam": ascetic, "kind": child}
+KINDS = {"kraeftig": ox, "zaeh": veteran, "prediger": preacher, "kraenklich": sickly, "schuetze": hunter, "feuerhueter": firekeeper,
+         "vielfrass": glutton, "aengstlich": fearful, "flink": runner, "fleissig": builder, "genuegsam": frugal, "kind": child}
 ALL = {f"{k}_{s}": (lambda f=f, s=s: f(s == "w")) for k, f in KINDS.items() for s in "mw"}
 ALL.update(proven=lambda: rank(False), emberforged=lambda: rank(True), wachhelm=watch_helm, schild=watch_shield, lederwams=watch_vest)
 

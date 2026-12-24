@@ -536,7 +536,7 @@ func _draw_player_bars(font: Font) -> void:
 	_arc(mid, ro, 0.0, 1.0, ow + 2.0, Color(0.03, 0.035, 0.045, 0.7))
 	_arc(mid, ro, 0.0, clear, ow, Color(0.86, 0.6, 0.31), Color(0.47, 0.43, 0.37))
 	_arc(mid, ro, clear, 1.0, ow + 0.6, mcol)
-	if player.carry_total() > 0:
+	if player.carry_total() > 0 or not player.goods.is_empty():
 		_draw_carry(font, feet + Vector2(0, h * 0.16))
 
 

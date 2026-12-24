@@ -14,7 +14,7 @@ const FLY := 0.4                   # s Flug zum Helden
 
 var col := Color.WHITE
 var title := ""
-var kind := "rune"                 # "rune", "talisman" oder "mask"
+var kind := "rune"                 # "rune", "talisman", "ash" oder "mask"
 var info := ""                     # Text über dem Fund (Maske: Segen und Last)
 var art: Texture2D                 # 20.12.: Bild der Maske (MaskArt)
 var _grant: Callable
@@ -86,6 +86,20 @@ func _ready() -> void:
 		gm.albedo_color = col.lightened(0.2)
 		gem.material_override = gm
 		_item.add_child(gem)
+	elif kind == "ash":   # Asche (24.12.): verkohlte Brocken um einen glimmenden Kern
+		var core := StandardMaterial3D.new()
+		core.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		core.albedo_color = col
+		m.emission_enabled = false
+		for i in 7:
+			var c := MeshInstance3D.new()
+			var b := BoxMesh.new()
+			b.size = Vector3.ONE * (0.15 if i == 0 else randf_range(0.1, 0.17))
+			c.mesh = b
+			c.material_override = core if i == 0 else m
+			c.position = Vector3.ZERO if i == 0 else Vector3(cos(i * 1.05), randf_range(-0.6, 0.6), sin(i * 1.05)) * 0.13
+			c.rotation = Vector3(randf(), randf(), randf()) * TAU
+			_item.add_child(c)
 	else:          # Rune: dunkle Steintafel mit glühender Kerbe
 		var b := BoxMesh.new()
 		b.size = Vector3(0.34, 0.5, 0.08)
@@ -106,7 +120,7 @@ func _ready() -> void:
 	if g.mesh:
 		g.material_override = m
 		_item.add_child(g)
-	var bm := ImpactFx.beam(col, 9.0, 0.2)   # Lichtsäule (leuchtet erst nach der Landung)
+	var bm := ImpactFx.beam(col, 2.5 if kind == "ash" else 9.0, 0.2)   # Lichtsäule (leuchtet erst nach der Landung)
 	_beam = bm.material_override
 	add_child(bm)
 	if info != "":
@@ -162,9 +176,13 @@ func _fly_step(delta: float) -> void:
 	_beam.set_shader_parameter("energy", 1.0 - k)
 	if k >= 1.0:
 		var name_txt: String = _grant.call()
-		get_tree().call_group("hud", "found", title, name_txt, col)
 		ImpactFx.sparks(get_parent(), target, 18)
-		Sfx.play("levelup", -6.0, 0.0)
+		if kind == "ash":   # kleine, häufige Beute: nur eine leise Meldung
+			get_tree().call_group("hud", "toast", name_txt)
+			Sfx.play("pickup")
+		else:
+			get_tree().call_group("hud", "found", title, name_txt, col)
+			Sfx.play("levelup", -6.0, 0.0)
 		queue_free()
 
 

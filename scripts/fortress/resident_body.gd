@@ -9,7 +9,7 @@ var _sheaf: MeshInstance3D          # Garbe auf den Armen (erst gebaut, wenn er 
 var _last_pos := Vector3.ZERO
 var _look := ""                     # Körper, den die Figur gerade trägt
 var _rank := 0                      # gezeigte Stufe (Resident.rank)
-var _badge: MeshInstance3D          # ihr Aufsatz (Schulterplatte, Brusteisen)
+var _badge: MeshInstance3D          # ihr Aufsatz (Kragen, Glutanhänger)
 
 var me: Resident
 
@@ -185,7 +185,7 @@ func _dress() -> void:
 		me.fig.mat.emission_energy_multiplier = GLOW
 		var id := absi(hash(me.res_name))   # gleiche Eigenschaft, trotzdem nicht derselbe: Größe und Ton des Stoffs
 		me.fig.root.scale = Vector3.ONE * (0.95 + 0.1 * (id % 11) / 10.0)
-		var tone := 0.82 + 0.36 * (id / 11 % 13) / 12.0
+		var tone := 1.05 + 0.4 * (id / 11 % 13) / 12.0
 		var warm := 0.06 * (id / 143 % 7 - 3) / 3.0
 		me.fig.mat.albedo_color = Color(tone + warm, tone, tone - warm)
 	if me.rank() == _rank:

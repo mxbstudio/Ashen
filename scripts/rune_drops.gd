@@ -3,16 +3,20 @@
 ## - Treffer: entweder ein noch nicht gefundener Talisman oder eine Rune (Rottenführer mittel, große Bosse selten)
 ## - 19.12. (Max): Talismane sind die eigentliche Beute – sie fallen öfter (Config.loot_talisman_share), und auch
 ##   Verlorene lassen mit Config.loot_lost_talisman einen noch nicht gefundenen Talisman fallen. Sonst nichts von normalen Gegnern.
+## - 24.12. (Max): Asche für die Formen-Karten: Bosse und Erzfeind immer (Config.loot_ash_boss/_mini), Verlorene und
+##   Brecher mit Config.loot_ash_strong. Sie liegt in der Trage (ohne Platz zu brauchen) und muss heim ins Lager.
 class_name RuneDrops
 extends RefCounted
 
 const LostScript := preload("res://scripts/enemies/lost.gd")
+const BreakerScript := preload("res://scripts/enemies/breaker.gd")
 
 
 static func on_enemy_died(e: Node3D) -> void:
 	var pl := e.get_tree().get_first_node_in_group("player")
 	if pl == null or not pl.has_method("add_rune"):
 		return
+	_drop_ash(e, pl)
 	if e.get_script() == LostScript:
 		if randf() < Config.loot_lost_talisman:
 			_drop_talisman(e, pl)
@@ -35,6 +39,20 @@ static func on_enemy_died(e: Node3D) -> void:
 			pl.add_rune(rid)
 			Sfx.play("pickup", 0.0, 0.0)
 			return RuneData.name_of(rid))
+
+
+static func _drop_ash(e: Node3D, pl: Node3D) -> void:
+	var n := 0
+	if e.has_meta("nemesis"):
+		n = Config.loot_ash_mini
+	elif e.is_in_group("boss"):
+		n = Config.loot_ash_mini if e.mini > 0 else Config.loot_ash_boss
+	elif e.get_script() in [LostScript, BreakerScript] and randf() < Config.loot_ash_strong:
+		n = 1
+	if n > 0:
+		LootDrop.drop(e.get_parent(), e.global_position, Color(1.0, 0.42, 0.12), "Ash", "ash", func() -> String:
+			pl.goods["asche"] = pl.goods.get("asche", 0) + n
+			return "+%d ash" % n)
 
 
 ## Einen noch nicht gefundenen Talisman fallen lassen. false = alle schon gefunden.

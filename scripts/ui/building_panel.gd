@@ -179,7 +179,7 @@ func _waiting() -> void:
 ## 16.12. (Max): Vorratslager – Trage abladen und Waren aus dem Lager holen.
 func _store() -> void:
 	_box.add_child(_section("Carrying %d/%d" % [player.carry_total(), Config.carry_capacity]))
-	if player.carry_total() > 0:
+	if player.carry_total() > 0 or not player.goods.is_empty():
 		var drop := UiStyle.button("Unload", Color(0.6, 0.9, 0.6), 22, Vector2(0, 62))
 		drop.pressed.connect(func(): player.unload(); _rebuild())
 		_box.add_child(drop)
