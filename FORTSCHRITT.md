@@ -77,7 +77,7 @@ ergeben einen Satz: WHEN (Auslöser), THEN (Wirkung), AND (Steigerung, darf fehl
 Eingesetzte Runen sind kalt und erwachen durch die Glut toter Gegner (`Config.rune_wake` 12). Sechs geheime Runenwörter: passen zwei von
 drei, schwanken die Symbole; gefundene stehen im Kodex (Erbe „words“). Funde: die ersten drei nach je 8 Gegnern, dann eine am Tag, dazu jeder
 Boss (`rune_kills_*`). Einsetzen im Gear-Menü (`ui/rune_panel.gd`), während der Belagerung gesperrt. Braucht kein Ausrüstungsteil.
-Look: neun Steine aus Max' Midjourney-Bild (`docs/konzept/ki/runen.webp`) in Beute und Menü, am Stab nichts. Haarfeine Glutsymbole ziehen
+Look (Max 24.12.: „Ja, einbauen“): neun Steine aus Max' Midjourney-Bild (`docs/konzept/ki/runen.webp`) in Beute und Menü, am Stab nichts. Haarfeine Glutsymbole ziehen
 um den Helden durch den Boden (`runes.gd` ORBIT/SYMBOL): kalt Aschespur, wach glimmend, spricht der Satz heller, nahe Gegner → schwächer.
 Symbole, Siegel und die Glutlinie `RuneFx.ripple` (statt der Druckwelle) liegen im Gelände: `shaders/rune_boden.gdshaderinc` folgt Bachbett und
 Ascherippen, Linien verschwinden stellenweise unter Asche. Bilder: `tools/runen/runen_backen.py`.
