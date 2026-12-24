@@ -322,15 +322,17 @@ static func chain(parent: Node, hero: Node3D, target: Node3D, end: Vector3) -> v
 	var m := material(preload("res://shaders/asche_dorn.gdshader"), 1)
 	m.set_shader_parameter("life", 0.5)
 	var mi := _multi_node(parent, mm, m)
+	var aim: WeakRef = weakref(target)   # der Gegner kann sterben, solange die Kette fliegt
 	var tw := mi.create_tween()
 	tw.tween_method(func(t: float) -> void:
 		m.set_shader_parameter("age", t + 0.12)   # Glieder sind gleich voll da
 		if not is_instance_valid(hero):
 			return
+		var prey: Node3D = aim.get_ref()
 		var a := hero.global_position + Vector3(0, 1.1, 0)
-		var goal := target.global_position if is_instance_valid(target) else end
+		var goal := prey.global_position if prey else end
 		var out := minf(t / HexField.SWEEP, 1.0)
-		var back := 0.0 if is_instance_valid(target) else smoothstep(HexField.SWEEP, 0.6, t)
+		var back := 0.0 if prey else smoothstep(HexField.SWEEP, 0.6, t)
 		var b := a.lerp(Vector3(goal.x, 0.8, goal.z), (1.0 - pow(1.0 - out, 2.0)) * (1.0 - back))
 		var way := b - a
 		var step := way / n

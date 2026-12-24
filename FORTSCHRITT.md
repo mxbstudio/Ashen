@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Fehler Kette (24.12.):** Starb der Gegner, während die Asche-Kette flog, warf das Spiel jedes Bild eine Fehlermeldung (102 je Kette,
+`ash_fx.chain`, jetzt `weakref`). **Balance-Messung mit Bot** (Projektordner werkzeuge/bot/): Mit Holztor (200) hält das Dorf Nacht 2–5
+etwa jede zweite Belagerung, ab Nacht 6 fiel das Tor in jeder gemessenen Nacht. Der Dorfrat baut von selbst keine Säge, darum
+bleibt das Tor ohne Zutun auf Stufe 1. Ein Tor mit 350 half nur wenig. Noch nichts geändert.
+
 **Düstere Pilze (23.12., Max' Wahl aus drei Entwürfen, Projektordner look/pilze/):** Die flachen türkisen Scheiben sind weg. In den Beeten
 der Sammlerhütte und in ihren Körben wachsen „Wundkappen“ (dunkle, aufgerissene Hüte, aus den Rissen glimmt es türkis), an wilden Stellen
 „Schädelbrut“ (graue Pilze um einen Schädel mit glimmenden Höhlen). Alles aus Code (`look/mushrooms.gd`, `shaders/pilz*.gdshader`), je drei
