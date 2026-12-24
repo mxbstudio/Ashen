@@ -1,5 +1,9 @@
 # Aschen – Fortschritt
 
+**Grafik-Analyse von Build #563 (24.12., nur Analyse, nichts geändert):** Rangliste mit Bildern: https://claude.ai/artifact/1CKEpgMb2w4bwsYiSFbXQD
+1 Kampf freiräumen, 2 Text und Knöpfe im Kampf ordnen, 3 Held nachts herausheben, 4 Klötze ersetzen, 5 Menüs und Karten bebildern,
+6 Orange nur für Glut, 7 Dorf nachts und Boden (hängt am neuen Gesamt-Look), 8 Gruft. Max' Wahl offen.
+
 **Erste Gruft „The Ossuary“ (24.12., Max: „Ok, lass das machen. Aber das Portal sieht noch nicht professionell genug aus“):** Eingang ist
 ein Basalttor im Wald, 64 m genau nördlich vom Tor, einmal am Tag betretbar (nicht bei Glocke oder Belagerung). Drei Etagen, jedes Mal neu
 gewürfelt (`look/gruft_bau.gd`, Ablauf `zones/gruft.gd`). Dunkelheit = Etage; je fehlende Laternen-Stufe Lichtkreis ×0,8. Stufen: Start 1,
