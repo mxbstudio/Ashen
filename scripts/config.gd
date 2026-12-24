@@ -554,11 +554,12 @@ var cast_bell := 1.6
 var cast_modifier := 0.2
 var form_windup_free := 3.0        # Wabenwert, bis zu dem eine Formen-Karte nichts kostet (20.12.)
 var form_windup_per_point := 0.1   # s Ausholzeit je Wabenpunkt darüber
-# Schwung (42. Chat): Angriffe ohne Pause zählen 1 → 2 → 3 (19.12.: Übergänge/Combo-Knopf gestrichen, Max)
-var momentum_damage := 0.15        # +15 % Schaden je Stufe über 1
-var momentum_haste := 0.1          # −10 % Ausholzeit je Stufe über 1
-var momentum_knockback := 5.0      # 3. Schlag: Rückstoß (stärker wirft Gegner aus der Reichweite)
-var momentum_stagger := 1.0        # s – 3. Schlag: erschüttert
+# Skill-Combos (24.12., skills/combo.gd; ersetzen den Schwung 1-2-3)
+var combo_every := 5.0             # s Abstand zwischen zwei Combos
+var combo_windup := 1.2            # s – so lange holt der zweite Schlag mindestens aus (Stille)
+var combo_hold := 4.0              # s – so lange wartet das Liegengebliebene auf den zweiten Schlag (Dash, Pause)
+var combo_damage := 3.0            # Schaden des zweiten Skills × (dazu SkillData.COMBOS „power“ und die Schadensfarbe der Wabe)
+var attack_damage := 1.28          # alle Angriffe ×: so viel gab vorher der Schwung im Schnitt
 
 # --- Skills (Wirkung) -----------------------------------------------------
 var combat_range := 14.0           # m – nur wenn ein Gegner so nah ist, läuft die Leiste

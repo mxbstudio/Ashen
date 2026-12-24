@@ -10,9 +10,9 @@
 ## - Die Leiste läuft, sobald ein Angriff der Leiste einen Gegner in Reichweite hat (+2 m). Mit dem Knopf
 ##   „Leiste: AN/AUS“ (Taste R) lässt sie sich ganz abschalten.
 ## - Ein Dash unterbricht den aktuellen Cast (Fortschritt geht verloren).
-## - Kette (42. Chat, Max: Skills gehen fließend ineinander über): Jedes Feld holt mit seiner Animation aus, der
-##   Treffmoment fällt aufs Ende der Ausholzeit. Modifikatoren unterbrechen nicht. Schwung: Angriffe ohne Pause zählen 1 → 2 → 3 → 1 …,
-##   jede Stufe holt schneller aus und trifft härter, der 3. erschüttert. Dash oder Pause (kein Gegner) bricht ab.
+## - Jedes Feld holt mit seiner Animation aus, der Treffmoment fällt aufs Ende der Ausholzeit.
+## - Combos (24.12.): passen zwei Angriffe hintereinander zusammen (SkillData.COMBOS), wird der zweite zur Combo
+##   (skills/combo.gd), höchstens alle Config.combo_every s. Ein Dash bricht nur das Ausholen ab, die Combo bleibt geladen.
 extends Node
 
 signal skill_fired(id: String, slot: int)
@@ -38,7 +38,8 @@ var _attack_count := 0             # Glockenseil: jeder 3. Angriff doppelt
 var _pdir := 1                     # Pendel: aktuelle Laufrichtung (+1 rechts, −1 zurück)
 var _last_index := -1              # zuletzt ausgelöstes Feld (für den Spiegel)
 var _haste_next := []              # Hast (20. Chat): Ausholen-Faktoren für die nächsten Angriffe/Segen
-var momentum := 0                  # Schwung: Stufe des letzten Angriffs (0 = keine Kette)
+var combo: Combo                   # geladen: der nächste Angriff wird zur Combo
+var combo_wait := 0.0              # s, bis die nächste Combo laden kann
 
 @onready var player: Node3D = get_parent()
 
@@ -105,12 +106,13 @@ func current_cast_time() -> float:
 			t = t * Config.haste_slow_share if has_branch("haste", "a") else 0.12   # Hast: sofort (Eile: halb)
 		elif not _haste_next.is_empty():
 			t *= _haste_next[0]
-		t *= 1.0 - Config.momentum_haste * (next_momentum() - 1)   # Schwung: schneller ausholen
 	if _talisman("haste"):
 		t *= 0.75
 	if _talisman("wick"):
 		t *= 1.15
 	t *= maxf(1.0 - player.rune_stat("haste"), 0.5)   # Runen
+	if combo and combo.id() == id:
+		t = maxf(t, Config.combo_windup)
 	return t
 
 
@@ -146,16 +148,20 @@ func mode_name() -> String:
 
 func interrupt() -> void:
 	progress = 0.0
-	_break_chain()
 
 
-func _break_chain() -> void:
-	momentum = 0
-
-
-## Stufe, die der nächste Angriff in der Schwung-Kette hat (1–3).
-func next_momentum() -> int:
-	return momentum % 3 + 1
+## Combo, die Feld i mit dem nächsten Angriff rechts davon ergibt: [Schlüssel, Feld] oder []. Modifikatoren, Auren und leere
+## Felder dazwischen zählen nicht; mit dem Pendel auf dem Rückweg nach links.
+func combo_at(i: int, dir := 1) -> Array:
+	var j := i + dir
+	while j >= 0 and j < slots.size():
+		if SkillData.is_attack(slots[j]):
+			var k := SkillData.combo_of(slots[i], slots[j])
+			return [k, j] if k != "" else []
+		if SkillData.is_support(slots[j]):
+			return []
+		j += dir
+	return []
 
 
 ## Totenglocke: ein getöteter Gegner lädt den laufenden Cast auf.
@@ -166,11 +172,11 @@ func on_kill() -> void:
 
 func _physics_process(delta: float) -> void:
 	player.combat.aura_step(delta)
+	combo_wait = maxf(combo_wait - delta, 0.0)
 	running = active and has_attack() and player.is_alive() and (always or player.combat.enemy_near())
 	if not running:
 		progress = 0.0
 		waiting = false
-		_break_chain()
 		return
 	index = clampi(index, 0, slots.size() - 1)
 	# leere Slots (mit dem Leeren Kelch nicht) und Auren überspringen
@@ -181,7 +187,6 @@ func _physics_process(delta: float) -> void:
 	# Die Leiste lädt, sobald irgendein Angriff der Leiste einen Gegner in Reichweite hat (+ etwas Puffer).
 	waiting = not always and not player.combat.bar_in_range()
 	if waiting:
-		_break_chain()
 		return
 	if progress == 0.0 and (SkillData.is_attack(slots[index]) or SkillData.is_support(slots[index])):
 		player.anim_windup(slots[index], current_cast_time())   # Animation holt aus
@@ -250,8 +255,18 @@ func _fire_attack(id: String, mult: float) -> void:
 	_use_haste(mods)
 	_attack_count += 1
 	var extra := 1 if _talisman("bellrope") and _attack_count % 3 == 0 else 0
-	momentum = next_momentum()
-	player.combat.perform(id, mods, mult * (1.0 + Config.momentum_damage * (momentum - 1)), extra, momentum == 3)
+	var landing: Combo = combo if combo and combo.id() == id else null
+	if landing and not player.combat.in_range(id):   # niemand da: nicht verschenken, normaler Schlag
+		landing.lapse()
+		landing = null
+	player.combat.perform(id, mods, mult, extra, landing)
+	if landing:
+		combo = null
+		combo_wait = Config.combo_every
+	if combo == null and combo_wait <= 0.0:
+		var next := combo_at(index, direction())
+		if not next.is_empty():
+			combo = Combo.begin(next[0], player)
 
 
 ## Segen: Echo, Opferlicht und Schwur wirken mit (werden verbraucht), andere Modifikatoren warten auf den nächsten Angriff.
@@ -416,7 +431,8 @@ func _reset_cycle() -> void:
 	_haste_next.clear()
 	round_bonus = 0.0
 	_oath_pending = 0.0
-	_break_chain()
+	if combo:
+		combo.lapse()
 
 
 func reset_cycle() -> void:

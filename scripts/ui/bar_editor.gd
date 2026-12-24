@@ -149,7 +149,7 @@ func _info_text() -> String:
 	var id: String = player.skill_bar.slots[_selected]
 	var head := "Slot %d selected.\n" % (_selected + 1)
 	if id != "":
-		head += "Level %d · " % player.skill_bar.level_of(id) + UiStyle.skill_text(id).replace("\n", " · ") + "\n"
+		head += "Level %d · " % player.skill_bar.level_of(id) + UiStyle.skill_text(id).replace("\n", " · ") + SkillData.combo_text(id) + "\n"
 		var b: String = player.skill_bar.branches.get(id, "")
 		if b != "":
 			head += "Branch %s: %s\n" % [SkillData.BRANCHES[id][b][0], SkillData.BRANCHES[id][b][1]]

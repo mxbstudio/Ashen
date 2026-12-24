@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Skill-Combos, die ersten drei (24.12., Max: „Jo geil!“; Entwurf https://claude.ai/artifact/6L4MAHMasUR7szddU397Ya):** Liegen zwei
+passende Angriffe hintereinander in der Leiste (`SkillData.COMBOS`), wird der zweite zur Combo (`skills/combo.gd`): Schlag 1 bleibt
+liegen, 1,2 s Stille (Rand dunkel, Bild rückt heran, drei Töne), Einschlag mit Name. Ohne Knopf, Dash oder Zeitlupe, höchstens alle 5 s.
+Reap → Arrow = **Ash Crescent** (Bahn, 6 Waben), Bell → Reap = **Silent Cut** (2 Ringe, hält fest), Ember → Bell = **Pyre Bell**
+(3 Ringe). Modifikatoren und Auren dazwischen stören nicht. Dash: Combo bleibt 4 s geladen. Glutfaden zwischen den Feldern zeigt matt
+„passt“, glühend „geladen“. Der Schwung 1-2-3 ist gestrichen; was er im Schnitt gab, steckt in `Config.attack_damage` 1,28. Gemessen an
+neun festen Gegnern über 60 s: mit Combo rund ein Viertel bis ein Drittel mehr Schaden als ohne. Shatter und Kindle gelten für normale
+Schläge weiter. Offen: Bildrate am Handy, Rückmeldung; danach die anderen fünf Combos und eine Seite „Combos“.
+
 **Asche von Bossen und starken Gegnern (24.12., Max: „Ja“):** Nacht-Bosse lassen 10 Asche fallen, Rottenführer und Erzfeind 5 (immer),
 Verlorene und Brecher mit 25 % Chance 1 (`Config.loot_ash_*`, `RuneDrops._drop_ash`, `LootDrop` Art „ash“: glimmende Brocken mit kurzer
 Lichtsäule). Sie liegt in der Trage, ohne Platz zu brauchen, und muss heim ans Feuer. Bot (3 Läufe, erste Tage): etwa 1–2 Asche am Tag.
@@ -18,12 +27,15 @@ nicht herstellbar.
 
 **Unterschiedliche Bewohner, die stärker werden (24.12., Max: „Ja, alle acht einbauen“, „Übung, dann Glut-Ritual“; Entwürfe im
 Projektordner look/bewohner/):** Die erste Eigenschaft bestimmt den Körper: elf Arten als Mann und Frau, dazu Junge und Mädchen, alle aus
-Formeln (`tools/figur/bewohner_formen.py`, 5000–6500 Dreiecke); der Name streut Größe und Stoffton. Der alte Einheitsbauer ist gelöscht.
-Stufen (`Resident.rank`): Newcomer → **Proven**, sobald ein Können Stufe 3 erreicht (`Config.proven_*`: Leben ×1,25, Schulterplatte) →
+Formeln (`tools/figur/bewohner_formen.py`, um 5500 Dreiecke); der Name streut Größe und Stoffton. Der alte Einheitsbauer ist gelöscht.
+Stufen (`Resident.rank`): Newcomer → **Proven**, sobald ein Können Stufe 3 erreicht (`Config.proven_*`: Leben ×1,25, Aufsatz am Körper) →
 **Emberforged** im Glut-Ritual (Residents-Menü, „Forge in embers“): Er geht ans Lagerfeuer, der Held muss dabeistehen und gibt 75 %
 der Erfahrung, die sein nächstes Level kostet (`forge_share`). Leben und Schaden ×2, Arbeit ×1,5, höchstens drei zugleich, ihr Tod ist
 endgültig. Wachhelm, Schild und Lederwams (auch am Boden liegend) sind jetzt richtige Stücke statt Grundkörper. Gemessen am Feuer mit
 acht Bewohnern: 90 statt 180 Zeichenaufrufe, 202k statt 258k Dreiecke; Bildrate am Handy ungemessen.
+**Nachgebessert (Max: „sehen mir zu sehr nach Helden aus … halbwegs normale Bewohner“):** schmale Schultern, lockerer Kittel und Hose oder
+langes Kleid, je Eigenschaft nur ein, zwei Alltagsmerkmale (Schürze, Wolldecke, Tasche, Augenbinde …) und ein eigener Stoffton. Proven =
+Lederkragen statt Schulterplatte, Emberforged = angekohlter Kragen mit glimmendem Saum und Glutanhänger statt Brustpanzer. Werte unverändert.
 
 **Dorfrat entscheidet über Zimmerei und Tor (24.12., Max; Einbrüche bleiben, wie sie sind):** `council._gate`: Die erste Torverstärkung
 will der Rat immer (sobald eine Kochstelle steht, vor neuen Häusern), jede weitere, wenn das Tor in der letzten Belagerung unter die

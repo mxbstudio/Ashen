@@ -339,7 +339,7 @@ func wear(path: String) -> void:
 	p.material_override = mat
 
 
-## Bewohner: Aufsatz auf den Körper (Schulterplatte, Brusteisen), folgt demselben Skelett.
+## Bewohner: Aufsatz auf den Körper (Kragen, Glutanhänger), folgt demselben Skelett.
 func adorn(path: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = load("res://assets/look/%s.res" % path)

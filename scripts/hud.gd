@@ -270,7 +270,7 @@ func _level_burst() -> void:
 		var away: Vector3 = e.global_position - p
 		away.y = 0.0
 		if away.length() < 6.0:
-			e.knockback(away.normalized() * Config.momentum_knockback * 1.6)
+			e.knockback(away.normalized() * 8.0)
 
 
 ## Rand des Negativs beim Aufladen (Anteil der Bildhöhe ab dem Helden; 2 = aus): zieht sich immer schneller in ihn hinein.
@@ -302,6 +302,49 @@ func _draw_level(font: Font) -> void:
 	var at := Vector2((size.x - w) / 2.0, size.y * 0.36)
 	draw_string_outline(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 10, Color(0.1, 0.03, 0.0, 0.85 * alpha))
 	draw_string(font, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.8, 0.45, alpha))
+
+
+## Name der Combo beim Einschlag (skills/combo.gd): springt auf, steht kurz, verglüht nach oben.
+const COMBO_TIME := 1.3
+var _combo_name := ""
+var _combo_t := 0.0
+
+
+func combo_shown(combo_name: String) -> void:
+	_combo_name = combo_name
+	_combo_t = COMBO_TIME
+
+
+func _draw_combo() -> void:
+	if _combo_t <= 0.0:
+		return
+	var t := COMBO_TIME - _combo_t
+	var font: Font = preload("res://assets/ui/fonts/Ashen.otf")
+	var fs := int(76 * (1.0 + 0.5 * pow(clampf(1.0 - t / 0.16, 0.0, 1.0), 2.0)))
+	var a := clampf(_combo_t / 0.45, 0.0, 1.0)
+	var w := font.get_string_size(_combo_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var at := Vector2((size.x - w) / 2.0, size.y * 0.3 - 26.0 * (1.0 - a))
+	draw_string_outline(font, at, _combo_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 14, Color(0.06, 0.02, 0.0, 0.8 * a))
+	draw_string(font, at, _combo_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+			Color(1.0, 0.93, 0.82, a).lerp(Color(1.0, 0.52, 0.2, a), clampf(t / 0.5, 0.0, 1.0)))
+
+
+## Glutfaden zwischen zwei Feldern, die zusammen eine Combo ergeben: matt = passt, glühend = geladen, mit einem Funken,
+## der beim Ausholen zum zweiten Feld läuft.
+func _draw_combo_thread(bar: Node, a: Vector2, b: Vector2, loaded: bool, k: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 17:
+		var u := i / 16.0
+		pts.append(a.lerp(b, u) + Vector2(0, 26.0 * 4.0 * u * (1.0 - u) + (2.5 * sin(_t * 5.0 + u * 9.0) if loaded else 0.0)))
+	var ready_k := 1.0 - 0.6 * clampf(bar.combo_wait / Config.combo_every, 0.0, 1.0)
+	if loaded:
+		draw_polyline(pts, Color(1.0, 0.4, 0.1, 0.22 + 0.2 * k), 16.0, true)
+		draw_polyline(pts, Color(1.0, 0.66, 0.3, 0.95), 4.0, true)
+		var s := pts[clampi(roundi(k * 16.0), 0, 16)]
+		draw_circle(s, 12.0, Color(1.0, 0.5, 0.15, 0.4))
+		draw_circle(s, 5.0, Color(1.0, 0.95, 0.85))
+	else:
+		draw_polyline(pts, Color(0.85, 0.36, 0.14, 0.6 * ready_k), 3.0, true)
 
 
 ## Wird aufgerufen, sobald ein Skill ausgelöst wird (Feld war voll).
@@ -436,6 +479,7 @@ func _process(delta: float) -> void:
 	_tap.size = _bar_rect.size
 	_level_step()
 	_bell_flash = maxf(_bell_flash - delta * 1.5, 0.0)
+	_combo_t = maxf(_combo_t - delta, 0.0)
 	for k in _slot_flash.keys():
 		_slot_flash[k] -= delta
 		if _slot_flash[k] <= 0.0:
@@ -476,6 +520,7 @@ func _draw() -> void:
 	if player.is_alive():   # Band unter den fünf Menü-Knöpfen (UiStyle.place_in_row)
 		_band(UiStyle.menu_row(size, 0).merge(UiStyle.menu_row(size, 4)))
 	_draw_skill_bar(font, player.skill_bar)
+	_draw_combo()
 	_draw_level(font)
 	_draw_found(font)
 	_draw_intro(font)
@@ -694,6 +739,15 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 			draw_string(font, r.position + Vector2((slot_w - cs.x) / 2.0, slot_h - 14), ct,
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.5))
 
+	for i in n:   # Combos: Glutfaden von Feld zu Feld
+		var next: Array = bar.combo_at(i)
+		if next.is_empty():
+			continue
+		var low := Vector2(x0 + slot_w * 0.5, y0 + slot_h * 0.5 + slot_h * 0.56)
+		var loaded: bool = bar.combo != null and bar.combo.key == next[0]
+		_draw_combo_thread(bar, low + Vector2(i * (slot_w + gap), 0), low + Vector2(next[1] * (slot_w + gap), 0), loaded,
+				bar.fraction() if loaded and bar.index == next[1] else 0.0)
+
 	# Marker: Dreieck über der Leiste
 	var mx: float = x0 + bar.index * (slot_w + gap) + slot_w * (bar.fraction() if running else 0.0)
 	var my := y0 - 14.0
@@ -712,9 +766,6 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 		draw_string(font, Vector2((size.x - ps.x) / 2.0, y0 - 70 - k * 50), txt,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(p[1].lightened(0.3), 1.0 - k))
 
-	if bar.momentum > 0:   # Schwung-Kette (42. Chat)
-		draw_string(font, Vector2(x0, y0 - 22), "Momentum " + "●".repeat(bar.momentum) + "○".repeat(3 - bar.momentum),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.75, 0.35))
 	# vorgemerkte Modifikatoren anzeigen
 	if bar.round_bonus > 0.0:
 		draw_string(font, Vector2(x0 + total - 170, y0 - 22), "Oath +%d %%" % roundi(bar.round_bonus * 100),
