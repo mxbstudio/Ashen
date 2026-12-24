@@ -9,6 +9,7 @@
 ##   höchstens Config.path_budget Suchen – fürs Handy.
 extends Node3D
 
+const SHADER := preload("res://shaders/paths.gdshader")
 const REFRESH := 2.0               # s – Abnutzung, Sperrflächen und Bild so oft nachziehen
 const CACHE_MAX := 700
 const DX := [1, -1, 0, 0, 1, 1, -1, -1]
@@ -34,6 +35,7 @@ var outside := false               # 23. Chat: zweites Raster vor der Mauer – 
 var _img: Image
 var _tex: ImageTexture
 var _mat: ShaderMaterial
+static var _shine: Shader          # beim Setzen: durchsichtig über der Dunkelheit
 var _dirty := true
 var _refresh_t := 0.0
 var _cache := {}
@@ -98,8 +100,8 @@ func setup(f: Node3D, out := false) -> void:
 func _make_mesh() -> void:
 	var mat := ShaderMaterial.new()
 	_mat = mat
-	mat.shader = preload("res://shaders/paths.gdshader")
-	mat.render_priority = Material.RENDER_PRIORITY_MIN   # vor der Dunkelheits-Maske zeichnen (die liegt bei MIN + 1)
+	mat.shader = SHADER
+	add_to_group("ways")   # ash_map.gd: auf Wegen liegt keine Asche
 	mat.set_shader_parameter("map", _tex)
 	mat.set_shader_parameter("dirt_tex", preload("res://assets/look/pfad.png"))       # 39. Chat: Max' Bilder
 	mat.set_shader_parameter("stone_tex", preload("res://assets/look/steinweg.png"))
@@ -112,7 +114,11 @@ func _make_mesh() -> void:
 ## Beim Bauen (Baumenü: Setzen) Wege hervorheben – über der Dunkelheit, damit man sie sieht. 60. Chat: dazu das
 ## Viertel der Gebäudeart hell markieren (Construction.DISTRICTS, [] = keins).
 func set_highlight(on: bool, district := []) -> void:
-	_mat.render_priority = 1 if on else Material.RENDER_PRIORITY_MIN
+	if on and _shine == null:
+		_shine = Shader.new()
+		_shine.code = "#define HIGHLIGHT\n" + SHADER.code
+	_mat.shader = _shine if on else SHADER
+	_mat.render_priority = 1 if on else 0
 	_mat.set_shader_parameter("highlight", 1.0 if on else 0.0)
 	var r: Array = district[1] if on and not district.is_empty() else [0, 0, 0, 0]
 	_mat.set_shader_parameter("zone", Vector4(r[0], r[1], r[2], r[3]))

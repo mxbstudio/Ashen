@@ -287,7 +287,6 @@ func _process(delta: float) -> void:
 	_r = r
 	_stream_nodes()
 	_stream_ground()
-	_show_trails()
 
 
 func _stream_nodes() -> void:
@@ -375,25 +374,6 @@ func _stream_ground() -> void:
 			g.position = Vector3((cx + 0.5) * TILE, -0.01, (cz + 0.5) * TILE)   # unter dem festen Boden, wo sie sich überlappen
 			add_child(g)
 			_tiles[c] = g
-
-
-## Die nächsten Pfadstücke an den Boden-Shader: dort ist die Erde ausgetreten.
-func _show_trails() -> void:
-	var f := Vector2(_focus.x, _focus.z)
-	var near := []
-	for t in trails():
-		for i in t.size() - 1:
-			var d := Geometry2D.get_closest_point_to_segment(f, t[i], t[i + 1]).distance_to(f)
-			if d < _r:
-				near.append([d, Vector4(t[i].x, t[i].y, t[i + 1].x, t[i + 1].y)])
-	near.sort_custom(func(a, b): return a[0] < b[0])
-	near.resize(mini(near.size(), 12))
-	_ground.set_shader_parameter("trail_count", near.size())
-	if not near.is_empty():
-		var buf: Array[Vector4] = []
-		for i in 12:
-			buf.append(near[i][1] if i < near.size() else Vector4.ZERO)
-		_ground.set_shader_parameter("trail", buf)
 
 
 # --- Speicherstand -------------------------------------------------------------------------------------------------

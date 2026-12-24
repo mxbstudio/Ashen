@@ -1,6 +1,6 @@
-## Dunkelheits-Maske (Wunsch Max, dreizehnter Chat): legt shaders/darkness.gdshader über das 3D-Bild und gibt ihm
-## jedes Bild die Lichtquellen (die 48 nächsten zur Kamera), den Nacht-Anteil und die Stelle des Helden.
-## An/aus im Werte-Menü (Config.darkness).
+## Licht und Dunkelheit: ein bildfüllendes Rechteck über dem 3D-Bild bekommt jedes Bild die Lichtquellen (die 48 nächsten
+## zur Kamera), die Lichtkarte und den Nacht-Anteil. Oben malt es die Aschewelt (shaders/aschewelt.gdshader, 24.12.: das
+## Licht brennt Löcher in die Nacht), in der Gruft nur Finsternis (shaders/darkness.gdshader).
 extends MeshInstance3D
 
 const MAX_LIGHTS := 48
@@ -9,7 +9,11 @@ const MAX_OCC_PER_LIGHT := 16
 const MAX_COLD := 8          # kalte Lichtflecken im Shader (20. Chat)
 
 var player: Node3D
-var _mat: ShaderMaterial
+var _mat: ShaderMaterial              # Gruft
+var _ash_mat: ShaderMaterial          # Aschewelt
+var _ash_soft: Shader
+var _ash_eco: Shader                  # Battery Saver: ohne Feinheiten und Mipmaps
+var _ground: AshMap
 var _map: SubViewport               # Lichtkarte (15.12., FPS): Lichtkreise und Schatten in kleiner Auflösung
 var _map_mat: ShaderMaterial
 var _buf: Array[Vector4] = []
@@ -21,7 +25,6 @@ var _boss_shown := 0.0
 # Baustein 5 (19. Chat): angezeigter Lichtkreis je Quelle – neue Lichter breiten sich aus, erlöschende werden verschluckt.
 # Quelle -> [angezeigter Radius, Stelle x/z, Art]. Nur Bild: die Spiel-Logik nimmt weiter den echten Radius.
 var _shown := {}
-var _fort: Node = null
 var _siege: Node = null
 var _cold: Array[Vector4] = []
 var _cold_col: Array[Vector4] = []
@@ -37,7 +40,16 @@ func _ready() -> void:
 	_mat.shader = load("res://shaders/darkness.gdshader")
 	_mat.set_shader_parameter("noise_tex", load("res://shaders/smoke_noise.png"))   # Rauch und Ranken (19. Chat)
 	_mat.render_priority = Material.RENDER_PRIORITY_MIN + 1   # vor Schrift, Flammen und Augen zeichnen (nur die Wege am Boden davor, 17. Chat)
-	material_override = _mat
+	_ash_mat = ShaderMaterial.new()
+	_ash_soft = load("res://shaders/aschewelt.gdshader")
+	_ash_eco = Shader.new()
+	_ash_eco.code = "#define SPAR\n" + _ash_soft.code
+	_ash_mat.set_shader_parameter("ash_tex", preload("res://assets/look/asche.png"))
+	_ash_mat.set_shader_parameter("noise_tex", preload("res://assets/look/rausch.png"))
+	_ash_mat.render_priority = _mat.render_priority
+	_ground = AshMap.new()
+	add_child(_ground)
+	_ash_mat.set_shader_parameter("ground_map", _ground.get_texture())
 	_map = SubViewport.new()
 	_map.disable_3d = true
 	_map.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -51,6 +63,7 @@ func _ready() -> void:
 	_map.add_child(rect)
 	add_child(_map)
 	_mat.set_shader_parameter("light_map", _map.get_texture())
+	_ash_mat.set_shader_parameter("light_map", _map.get_texture())
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 16384.0   # nie wegschneiden (die Ecken setzt der Shader)
 	_buf.resize(MAX_LIGHTS)
@@ -64,14 +77,11 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	visible = Config.darkness
-	if not visible:
-		return   # Asche hängt als Kind mit dran und verschwindet mit
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	global_position = cam.global_position + (-cam.global_transform.basis.z) * 2.0   # immer vor der Kamera
-	_place_map(cam)
+	_place_map(cam, _delta)
 	var focus: Vector3 = player.global_position if is_instance_valid(player) else cam.global_position
 	var list := []
 	var lamp_r := 0.0
@@ -150,47 +160,26 @@ func _process(_delta: float) -> void:
 				src = src + _figures(list[i][1], per - src.size())
 			used = _put_occ(src, used, per)
 			_light_occ[i] = Vector2(start, used - start)
-	_mat.set_shader_parameter("lights", _buf)   # nur noch für den Lichtschein um Flammen
 	_map_mat.set_shader_parameter("lights", _buf)
 	_map_mat.set_shader_parameter("light_count", n)
 	_map_mat.set_shader_parameter("occ", _occ)
 	_map_mat.set_shader_parameter("light_occ", _light_occ)
 	_map_mat.set_shader_parameter("lamp_occ", lamp_occ)
 	_map_mat.set_shader_parameter("shadow_soft", Config.shadow_soft)
-	_mat.set_shader_parameter("night", Lights.night)
 	_map_mat.set_shader_parameter("night", Lights.night)
 	_map_mat.set_shader_parameter("hero", focus)
 	_map_mat.set_shader_parameter("lamp_r", lamp_r)
 	_map_mat.set_shader_parameter("day_sight", Config.day_sight)
 	_map_mat.set_shader_parameter("day_glow", Config.day_glow)
 	_update_day_omni()
-	var rd := 0.8 if Config.readable else 1.0   # 39. Chat: lesbar = Dunkelheit ein Fünftel schwächer
-	_mat.set_shader_parameter("night_dark", 1.0 if Lights.below else Config.darkness_night * rd)
-	_mat.set_shader_parameter("day_dark", Config.darkness_day * rd)
-	_mat.set_shader_parameter("village_dark", Config.darkness_village * rd)
-	_mat.set_shader_parameter("brightness", clampf(Config.brightness, 0.0, 1.0))
-	_mat.set_shader_parameter("village_sight", 1.0 if Config.village_sight else 0.0)
-	# Dunkelheits-Look (19. Chat)
-	_mat.set_shader_parameter("look_smoke", 1.0 if Config.look_smoke else 0.0)
-	_mat.set_shader_parameter("look_colors", 1.0 if Config.look_colors else 0.0)
-	_mat.set_shader_parameter("moonlight", 0.0 if Lights.below else Config.look_moonlight)
 	_map_mat.set_shader_parameter("fade", Config.light_fade)
 	var mad := 0.0
 	if is_instance_valid(player) and player.get("madness") != null:
 		mad = clampf(player.madness.value / 100.0, 0.0, 1.0)
 	_mad_shown = move_toward(_mad_shown, mad, _delta * 0.2)
 	_map_mat.set_shader_parameter("madness", _mad_shown)
-	_mat.set_shader_parameter("madness", _mad_shown)
-	# Teil 2 (19. Chat): Nebel, Lichtschein, Nacht reagiert, Mond, aschiger Tag
-	_mat.set_shader_parameter("look_halo", 1.0 if Config.look_halo else 0.0)
-	_mat.set_shader_parameter("halo_count", mini(mini(Config.look_halos, Config.eco(MAX_LIGHTS, 4)), n) if Config.look_halo else 0)
-	_mat.set_shader_parameter("look_react", 1.0 if react else 0.0)
-	_mat.set_shader_parameter("look_moon", 1.0 if Config.look_moon and not Lights.below else 0.0)
-	_mat.set_shader_parameter("look_day", 1.0 if Config.look_day else 0.0)
 	if _siege == null or not is_instance_valid(_siege):
 		_siege = get_tree().get_first_node_in_group("siege")
-	if _fort == null or not is_instance_valid(_fort):
-		_fort = get_tree().get_first_node_in_group("fortress")
 	var sg := 0.0
 	var bs := 0.0
 	if _siege:
@@ -198,18 +187,53 @@ func _process(_delta: float) -> void:
 		bs = 1.0 if _siege.has_boss() else 0.0
 	_siege_shown = move_toward(_siege_shown, sg, _delta * 0.25)
 	_boss_shown = move_toward(_boss_shown, bs, _delta * 0.15)
-	_mat.set_shader_parameter("siege", _siege_shown)
-	_mat.set_shader_parameter("boss_night", _boss_shown)
-	_update_cold(focus)
+	var mat := _mat if Lights.below else _ash_mat
+	if material_override != mat:
+		material_override = mat
+	mat.set_shader_parameter("madness", _mad_shown)
+	_update_cold(focus, mat)
+	if Lights.below:
+		_mat.set_shader_parameter("lights", _buf)   # nur für den Lichtschein um Flammen
+		_mat.set_shader_parameter("halo_count", mini(mini(Config.look_halos, Config.eco(MAX_LIGHTS, 4)), n))
+		_mat.set_shader_parameter("brightness", clampf(Config.brightness, 0.0, 1.0))
+	else:
+		_update_ash(lamp, lamp_r, n)
 	# Asche (20. Chat): dieselben Lichter (die nächsten zum Helden)
 	if ash:
 		var lp := Vector2(lamp.global_position.x, lamp.global_position.z) if lamp else Vector2.ZERO
 		ash.update(_buf, n, focus, lp, lamp_r, _spark_sources(list, n))
 
 
+## Aschewelt: Lichter (die Laterne des Helden zuerst), Figuren, Aschekarte und Stimmung der Nacht.
+func _update_ash(lamp: Node3D, lamp_r: float, n: int) -> void:
+	var eco := _ash_eco if Config.power_save else _ash_soft
+	if _ash_mat.shader != eco:
+		_ash_mat.shader = eco
+	var fires := _buf.duplicate()
+	if lamp and lamp_r > 0.0:
+		fires.push_front(Vector4(lamp.global_position.x, lamp.global_position.z, lamp_r, 1.0))
+		n += 1
+	fires.resize(MAX_LIGHTS)
+	_ash_mat.set_shader_parameter("lights", fires)
+	_ash_mat.set_shader_parameter("light_count", mini(n, MAX_LIGHTS))
+	var who := PackedVector4Array()
+	for f in _ground.figures().slice(0, Config.eco(24, 10)):
+		who.append(Vector4(f.global_position.x, f.global_position.z, 0.0, 0.0))
+	_ash_mat.set_shader_parameter("figure_count", who.size())
+	who.resize(24)
+	_ash_mat.set_shader_parameter("figures", who)
+	_ash_mat.set_shader_parameter("ground_center", _ground.center)
+	_ash_mat.set_shader_parameter("ground_size", _ground.extent)
+	_ash_mat.set_shader_parameter("night", Lights.night)
+	_ash_mat.set_shader_parameter("moon", 1.0 + (0.96 - Config.darkness_night) * 2.5 + (Config.brightness - 0.45) * 1.5)
+	_ash_mat.set_shader_parameter("haze", Config.look_haze * 0.3)
+	_ash_mat.set_shader_parameter("siege", _siege_shown)
+	_ash_mat.set_shader_parameter("boss_night", _boss_shown)
+
+
 ## Lichtkarte über den sichtbaren Boden legen: Achsen wie das Bild (rechts, von der Kamera weg), Config.light_map_m
 ## Meter je Punkt. Nach hinten etwas mehr Rand, weil hohe Wände oben im Bild am Boden weiter hinten stehen.
-func _place_map(cam: Camera3D) -> void:
+func _place_map(cam: Camera3D, delta: float) -> void:
 	var vp := get_viewport().get_visible_rect().size
 	var h := cam.size if cam.keep_aspect == Camera3D.KEEP_HEIGHT else cam.size * vp.y / vp.x
 	var w := h * vp.x / vp.y
@@ -229,11 +253,13 @@ func _place_map(cam: Camera3D) -> void:
 	var dir := -b.z
 	var g := cp + dir * (-cp.y / minf(dir.y, -0.001))   # Bildmitte am Boden
 	var c := Vector2(g.x, g.z) + fwd * (ahead - back) * 0.5
-	for m in [_mat, _map_mat]:
+	for m in [_mat, _ash_mat, _map_mat]:
 		m.set_shader_parameter("map_center", c)
 		m.set_shader_parameter("map_right", right)
 		m.set_shader_parameter("map_fwd", fwd)
 		m.set_shader_parameter("map_size", size)
+	if not Lights.below:
+		_ground.follow(c, right, fwd, size, delta)
 
 
 ## Art der Lichtquelle für die Lichtfarbe im Shader (19. Chat): 0 Feuer, 1 Fackel, 2 Torfeuer, 3 Laterne, 4 Leuchtfeuer.
@@ -283,7 +309,7 @@ func _put_occ(src: Array, used: int, per: int) -> int:
 
 ## Kaltes Licht (20. Chat, nur Bild – die Sicht-Regeln bleiben): Kirche, Runen am Boden und
 ## Segen leuchten kalt-bläulich bzw. in ihrer Farbe in die Dunkelheit. Die nächsten MAX_COLD zum Helden gehen an den Shader.
-func _update_cold(focus: Vector3) -> void:
+func _update_cold(focus: Vector3, mat: ShaderMaterial) -> void:
 	var on: bool = Config.look_cold
 	var list := []
 	if on:
@@ -314,9 +340,9 @@ func _update_cold(focus: Vector3) -> void:
 		else:
 			_cold[i] = Vector4.ZERO
 			_cold_col[i] = Vector4.ZERO
-	_mat.set_shader_parameter("cold", _cold)
-	_mat.set_shader_parameter("cold_col", _cold_col)
-	_mat.set_shader_parameter("cold_count", n)
+	mat.set_shader_parameter("cold", _cold)
+	mat.set_shader_parameter("cold_col", _cold_col)
+	mat.set_shader_parameter("cold_count", n)
 
 
 ## Flammen für die Funken (20. Chat): die nächsten brennenden Feuer, Fackeln, Torfeuer, Leuchtfeuer (keine Laternen,

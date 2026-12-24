@@ -73,8 +73,7 @@ static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85
 
 
 ## 40. Chat (Max' Idee): echtes 3D-Modell, das Bild (übermalte Ton-Vorlage, tools/look/haus_3d.gd) wird von vorn
-## darauf gelegt. Ein flaches Viereck darunter zeigt den gemalten Boden ums Modell, weich auslaufend, mit Kontaktschatten
-## (43. Chat, Max: „noch nicht smooth genug auf dem Boden“, shaders/look_plate.gdshader).
+## darauf gelegt. Den Übergang zum Boden (Ascheverwehung, Schatten) macht die Aschekarte (ash_map.gd).
 ## w/anchor wie beim Rendern der Vorlage. flip spiegelt Modell und Bild (x ↔ z: Tür nach +x statt +z).
 static func model(file: String, mesh: Mesh, w: float, anchor: Vector2, flip := false, tint := Color(0.85, 0.85, 0.85)) -> Node3D:
 	var key := "m|%s|%s|%s" % [file, flip, tint]
@@ -107,32 +106,47 @@ static func model(file: String, mesh: Mesh, w: float, anchor: Vector2, flip := f
 	root.set_meta("seats", SEATS.get(file.get_file(), []).map(func(st): return _pair(root, st, w, anchor)))
 	if WORK.has(file.get_file()):
 		root.set_meta("work", _pair(root, WORK[file.get_file()], w, anchor))
-	var pm: ShaderMaterial = _mats.get(key + "|p")
-	if pm == null:   # Boden ums Modell: weich auslaufend + Kontaktschatten (look_plate)
-		pm = ShaderMaterial.new()
-		pm.shader = preload("res://shaders/look_plate.gdshader")
-		for u in ["tex", "width_m", "anchor", "cam_right", "cam_up", "flip", "tint"]:
-			pm.set_shader_parameter(u, m.get_shader_parameter(u))
-		pm.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
-		var bb := mesh.get_aabb()
-		pm.set_shader_parameter("foot_c", Vector2(bb.get_center().x, bb.get_center().z))
-		pm.set_shader_parameter("foot_h", Vector2(bb.size.x, bb.size.z) * 0.5)
-		_mats[key + "|p"] = pm
-	var q := PlaneMesh.new()
-	q.size = Vector2.ONE * w * 1.1
-	var g := MeshInstance3D.new()
-	g.mesh = q
-	g.material_override = pm
-	g.position.y = 0.03
-	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(g)
+	return root
+
+
+## Wohnhaus der Aschewelt n = 1 … 8 (tools/look/aschenhaus.gd), Tür nach +z oder gespiegelt nach +x. Meta wie bei model():
+## Glut in Fugen und Fenstern (set_lit) und der Lichtschein vor der Tür.
+static func ash_house(n: int, flip: bool, smoke: bool) -> Node3D:
+	if not _mats.has("asche|lit"):
+		for k in [["asche", 0.25], ["asche|lit", 1.0]]:
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://shaders/aschenhaus.gdshader")
+			m.set_shader_parameter("ash_tex", preload("res://assets/look/asche.png"))
+			m.set_shader_parameter("glow", k[1])
+			_mats[k[0]] = m
+	var root := Node3D.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = load("res://assets/look/3d/aschenhaus_%d.res" % n)
+	mi.material_override = _mats["asche"]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # Schatten liegt in der Aschekarte
+	if flip:
+		mi.basis = Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0))
+	root.add_child(mi)
+	var door := Node3D.new()
+	door.position = mi.basis * Vector3(0, 0, 2.1)
+	door.set_meta("glow_r", 2.6)
+	door.visible = false
+	root.add_child(door)
+	if smoke:
+		var s := _mark("rauch", 0.7)
+		s.position = mi.basis * Vector3(0.52, mi.mesh.get_aabb().end.y + 0.1, -0.58)
+		root.add_child(s)
+	root.set_meta("lit_mats", [_mats["asche"], _mats["asche|lit"]])
+	var glows: Array[Node3D] = [door]
+	root.set_meta("glows", glows)
+	root.set_meta("lit_r", 3.0)
 	return root
 
 
 ## Felsbrocken (39. Chat): eins der 6 Bilder, an der Stelle fest ausgewürfelt (gleich nach Laden). r = Halbmesser.
 static func rock(pos: Vector3, r: float, ore := false) -> Node3D:
 	var n := posmod(int(floorf(pos.x * 7.0 + pos.z * 13.0)), 6) + 1
-	return make("7_felsbrocken_%d" % n, r * 2.3, n % 2 == 0, Color(1.0, 0.66, 0.5) if ore else Color(0.85, 0.85, 0.85))
+	return make("7_felsbrocken_%d" % n, r * 2.3, n % 2 == 0, Color(1.0, 0.66, 0.5) if ore else Color(0.85, 0.85, 0.85), false)   # Schatten liegt in der Aschekarte
 
 
 ## 45. Chat (Max: Laternen und Fenster nachts an, wenn jemand drin ist): zweites Material mit leuchtenden Stellen
@@ -265,13 +279,20 @@ const SMOKE := {"rauch": [Color(0.62, 0.6, 0.56, 0.5), 1.0, 4.0, 0.7, 8, false],
 		"dunst": [Color(0.55, 0.6, 0.18, 0.4), 1.8, 5.0, 0.12, 8, false],
 		"funken": [Color(1.0, 0.62, 0.22, 1.0), 0.1, 1.3, 2.2, 14, true],
 		"pollen": [Color(0.5, 1.0, 0.55, 1.0), 0.2, 4.0, 0.25, 20, true]}
-## Rauch vor der Dunkelheit zeichnen (wird nachts mit abgedunkelt), Leuchtendes danach (liegt im Dunkeln obenauf)
-const UNDER_DARK := Material.RENDER_PRIORITY_MIN
+## Alles liegt über der Dunkelheit (aschewelt.gdshader kennt nur Undurchsichtiges); der Rauch wird nachts mit dunkler (dim_smoke)
 const OVER_DARK := Material.RENDER_PRIORITY_MIN + 3
 ## Leuchten: [Farbe, Größe] (Glut, Kräuterschein); Pilze wie die Nahrungsstellen draußen (resource_node.gd)
 const GLOWS := {"glut": [Color(1.0, 0.45, 0.12), 1.3], "kraut": [Color(0.3, 1.0, 0.45), 1.1]}
 const MUSHROOM := Color(0.45, 0.85, 0.75)
 static var _soft: GradientTexture2D
+static var _smoke: Array[WeakRef] = []
+
+
+## Rauch nach der Tageszeit (day_night.gd): nachts fast so dunkel wie die Luft.
+static func dim_smoke(night: float) -> void:
+	_smoke = _smoke.filter(func(r): return r.get_ref() != null)
+	for r in _smoke:
+		r.get_ref().albedo_color = Color.WHITE.lerp(Color(0.13, 0.15, 0.2), night)
 
 
 static func _add_marks(root: Node3D, mesh: Mesh, w: float, anchor: Vector2, marks: Array) -> void:
@@ -307,9 +328,11 @@ static func _mark(k: String, s: float) -> Node3D:
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # unter gespiegelten Gebäuden zeigt die Rückseite zur Kamera
 		mat.albedo_texture = _soft
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.render_priority = OVER_DARK if d[5] else UNDER_DARK
+		mat.render_priority = OVER_DARK
 		if d[5]:
 			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		else:
+			_smoke.append(weakref(mat))
 		q.material = mat
 		p.mesh = q
 		p.amount = maxi(d[4] / Config.eco(1, 2), 1)

@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://74xyqeuw5aoh"
-path="res://.godot/imported/boden_erde.jpg-73923493e592c59358061add200a6113.ctex"
+uid="uid://dpyh14etpxbdh"
+path="res://.godot/imported/rausch.png-f32e9e199876e3900143e0fb1a31a646.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/look/boden_erde.jpg"
-dest_files=["res://.godot/imported/boden_erde.jpg-73923493e592c59358061add200a6113.ctex"]
+source_file="res://assets/look/rausch.png"
+dest_files=["res://.godot/imported/rausch.png-f32e9e199876e3900143e0fb1a31a646.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -31,10 +31,10 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=true
+process/fix_alpha_border=false
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

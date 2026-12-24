@@ -69,7 +69,7 @@ func _ready() -> void:
 	_air_mat = _material(preload("res://shaders/blut_tropfen.gdshader"), Material.RENDER_PRIORITY_MIN + 3)   # über der Dunkelheit
 	_air_mat.set_shader_parameter("gravity", GRAVITY)
 	_air = _multi(QuadMesh.new(), Config.eco(400, 200), _air_mat)
-	_floor_mat = _material(preload("res://shaders/blut_fleck.gdshader"), Material.RENDER_PRIORITY_MIN)   # davor, wie die Wege
+	_floor_mat = _material(preload("res://shaders/blut_fleck.gdshader"), Material.RENDER_PRIORITY_MIN + 2)   # auf die fertige Asche
 	_floor_mat.set_shader_parameter("shape_tex", preload("res://assets/look/blut.png"))
 	var q := PlaneMesh.new()
 	q.size = Vector2.ONE
@@ -81,7 +81,6 @@ func _process(delta: float) -> void:
 	_now += delta
 	_air_mat.set_shader_parameter("now", _now)
 	_floor_mat.set_shader_parameter("now", _now)
-	_floor_mat.set_shader_parameter("glow", Lights.by_time(0.3, 1.0))
 
 
 func _material(shader: Shader, priority: int) -> ShaderMaterial:

@@ -1,6 +1,6 @@
 // Boden unter einer Kiefer (23.12.): Schatten der Krone und ein Teppich aus abgefallenen Nadeln. Ein Viereck je Baum.
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_mul, fog_disabled, depth_draw_never, cull_disabled, shadows_disabled;
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 
@@ -14,8 +14,6 @@ void fragment() {
 	float fine = texture(noise_tex, wp * vec2(1.3, 0.7)).g;
 	float a = smoothstep(1.0, 0.15, d + (n - 0.5) * 0.7);
 	float needles = smoothstep(0.52, 0.62, fine);
-	ALBEDO = mix(vec3(0.012, 0.012, 0.014), vec3(0.10, 0.045, 0.022), needles * 0.7);
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.0;
-	ALPHA = a * mix(0.45, 0.7, needles);
+	// multipliziert: so hell wie die Asche darunter
+	ALBEDO = mix(vec3(1.0), mix(vec3(0.42, 0.43, 0.46), vec3(0.40, 0.27, 0.21), needles), a * mix(0.65, 0.85, needles));
 }

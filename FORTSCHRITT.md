@@ -1,5 +1,15 @@
 # Aschen – Fortschritt
 
+**Aschewelt, der eigene Look (24.12., Max: „Ja, bauen“ zu Fassung 3; Entwürfe im Projektordner look/brennende_nacht/):** Das Licht brennt
+Löcher in die Nacht (glühende Brandkante am Rand jedes Lichts), der Boden ist weiche Asche mit Verwehungen, Schwelbrand und echten Spuren
+von Held, Bewohnern und Gegnern (nach 30 s zugeweht). Ein Shader (`aschewelt.gdshader`) beleuchtet das fertige Bild neu und ersetzt über
+Tage die alte Dunkelheit samt Reglern (Moonlit night, Ash world, Wet ground); die Gruft behält ihre Finsternis (`darkness.gdshader`).
+Bodenkarte: `ash_map.gd` (Spuren, Wege, Äcker, Asche an Wänden, Hausschatten). Blut und Nadeln werden auf die Asche multipliziert.
+Wohnhäuser neu aus Code (`tools/look/aschenhaus.gd`, rund 6.000 Dreiecke): verkohltes Holz, Schindeldach unter Asche; ausgebaut mit
+rauchendem Schlot. Gemessen im Container (Prozessor statt Grafikchip, Hochformat, Nacht, Dorf/Wald): Battery Saver 245/260 statt 268/282 ms je
+Bild, Full Glory 648/512 statt 408/509. Am Handy ungemessen. Offen: die übrigen Gebäude haben noch die gemalten Bilder (nur mit
+Asche auf Dach und Sockel); jede Art soll eine eigene Form im neuen Stil bekommen. Rückmeldung.
+
 **Grafik-Analyse von Build #563 (24.12., nur Analyse, nichts geändert):** Rangliste mit Bildern: https://claude.ai/artifact/1CKEpgMb2w4bwsYiSFbXQD
 1 Kampf freiräumen, 2 Text und Knöpfe im Kampf ordnen, 3 Held nachts herausheben, 4 Klötze ersetzen, 5 Menüs und Karten bebildern,
 6 Orange nur für Glut, 7 Dorf nachts und Boden (hängt am neuen Gesamt-Look), 8 Gruft. Max' Wahl offen.

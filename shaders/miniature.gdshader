@@ -22,12 +22,12 @@ uniform float contrast = 1.1;
 uniform float grade = 1.0;
 uniform float grain = 1.0;
 uniform float bloom = 1.0;       // Überstrahlen von Glut und Feuer (0 = aus)
-uniform float ash_world = 1.0;
+uniform float ash_world = 0.0;   // Gruft: matte Farben werden grau, nur Glut, Blut und Magie bleiben farbig
 uniform vec3 haze = vec3(0.0); // 17.12. Dunst in der Ferne: oben verschwimmt das Bild in diese Farbe statt in Schwarz (0 = wie vorher)
-uniform float moon = 0.0;      // 17.12. Mondnacht: Holz und Dächer behalten im warmen Feuerschein ihre Farbe (Aschewelt nur im Dunkeln)
+uniform float moon = 1.0;        // Schatten kalt blaugrau statt satt blau (Gruft: 0)
 // 16.12. (Max) Wahnsinn kippt das Bild ins Negativ, verschmiert und doppelt – auch am Tag (0 … 1)
 uniform float pull = 2.0;      // 16.12. (Max) Stufenaufstieg: Negativ außerhalb dieses Rands, zieht sich in den Helden (2 = aus)
-uniform float madness = 0.0;   // 15.12. (Max) Aschewelt: matte Farben werden grau, nur Glut, Blut und Magie bleiben farbig
+uniform float madness = 0.0;
 
 // 15.12. (Max: diagonaler Flacker-Streifen am Handy): Zufall ohne sin() – sin() großer Zahlen (Bildpunkt × 311) rechnen
 // Handy-Grafikchips ungenau, dann wird die Körnung entlang schräger Linien gleich und flackert als Streifen.
@@ -80,6 +80,17 @@ void fragment() {
 	}
 #endif
 #ifndef SHARP
+	// 24.12. (Max: alles weicher): Treppenkanten glätten, dann ein weicher Filmschein über dem ganzen Bild
+	vec3 smooth_c = vec3(0.0);
+	vec3 veil = vec3(0.0);
+	for (int i = 0; i < 8; i++) {
+		float a = float(i) * 0.785 + 0.3;
+		vec2 o = vec2(cos(a), sin(a)) * px;
+		smooth_c += texture(screen_tex, uv + o * 0.75).rgb / 8.0;
+		veil += (textureLod(screen_tex, uv + o * 7.0, 2.5).rgb * 0.55 + textureLod(screen_tex, uv + o * 26.0, 4.5).rgb * 0.45) / 8.0;
+	}
+	col = mix(col, smooth_c, 0.62 * (1.0 - b));
+	col = mix(col, 1.0 - (1.0 - col) * (1.0 - veil * 0.55), 0.55);
 	// 24.12. Überstrahlen: nur Glut und Feuer bluten in die Umgebung (grobe Mipmaps des Bildes, drei Zugriffe)
 	vec3 g1 = textureLod(screen_tex, uv, 3.0).rgb;
 	vec3 g2 = textureLod(screen_tex, uv, 4.5).rgb;
@@ -97,10 +108,9 @@ void fragment() {
 	if (ash_world > 0.0) {
 		float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
 		float keep = smoothstep(0.18, 0.42, sat) * smoothstep(0.12, 0.35, max(col.r, max(col.g, col.b)));
-		keep = max(keep, moon * lit * smoothstep(0.0, 0.08, col.r - col.b));   // warm angeleuchtet = Farbe bleibt
 		col = mix(col, mix(vec3(l) * vec3(0.97, 0.98, 1.02), col, keep), ash_world);
 	}
-	col = mix(col, vec3(l) * vec3(0.72, 0.86, 1.18), moon * (1.0 - lit) * 0.8);   // Mondnacht: Schatten kalt blaugrau
+	col = mix(col, vec3(l) * vec3(0.72, 0.86, 1.18), moon * (1.0 - lit) * 0.8);
 	col = (col - 0.5) * contrast + 0.5;
 	col *= mix(vec3(1.0), mix(vec3(0.78, 0.86, 1.04), vec3(1.07, 0.98, 0.86), lit), grade);   // kalt … warm
 	col = clamp(col, 0.0, 1.0);

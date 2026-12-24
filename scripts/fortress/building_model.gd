@@ -48,12 +48,12 @@ func _look_model() -> void:
 		me._house.add_child(body)
 
 
-## Bodenfläche unter Baustellen (20. Chat: beleuchtet wie der Boden, unter der Dunkelheit).
+## Bodenfläche unter Baustellen (20. Chat: beleuchtet wie der Boden, über der Dunkelheit).
 static func mat_plot() -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.albedo_color = Color(0.85, 0.65, 0.4, 0.28)
-	mat.render_priority = Material.RENDER_PRIORITY_MIN
+	mat.render_priority = LookProp.OVER_DARK
 	return mat
 
 
@@ -385,7 +385,6 @@ func _build_well(wall: Material, roof: Material) -> void:
 	_add_prism(Vector3(1.6, 0.5, 1.0), Vector3(0, 1.85, 0), roof)
 	var gravel := StandardMaterial3D.new()
 	gravel.albedo_color = Color(0.36, 0.33, 0.29)
-	gravel.render_priority = Material.RENDER_PRIORITY_MIN
 	var plaza := MeshInstance3D.new()
 	var pc := CylinderMesh.new()
 	pc.top_radius = Config.home_ring - 1.2

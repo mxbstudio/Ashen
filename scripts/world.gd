@@ -62,28 +62,12 @@ static func is_inside(p: Vector3) -> bool:
 
 
 ## 38. Chat: Boden im neuen Look – eine Fläche über Außengebiet und Lager (gleich breit), ein Shader
-## (shaders/look_ground.gdshader): Foto-Erde (40. Chat), abgetretene Erde ums Feuer, Schotter am Klippenfuß, draußen dunkler.
+## (shaders/look_ground.gdshader); die Asche darauf malt aschewelt.gdshader.
 func _make_ground() -> void:
 	var m := ShaderMaterial.new()
 	_ground_mat = m
 	m.shader = preload("res://shaders/look_ground.gdshader")
-	# 40. Chat (Max: Diablo-Look, „Erde + Steine“): Foto-Texturen von Poly Haven (CC0) mit Relief statt gemaltem Gras
-	m.set_shader_parameter("grass_tex", preload("res://assets/look/boden_erde.jpg"))
-	m.set_shader_parameter("grass_nrm", preload("res://assets/look/boden_erde_nrm.jpg"))
-	m.set_shader_parameter("dirt_tex", preload("res://assets/look/boden_steine.jpg"))
-	m.set_shader_parameter("dirt_nrm", preload("res://assets/look/boden_steine_nrm.jpg"))
-	m.set_shader_parameter("tile_m", 6.0)
-	m.set_shader_parameter("nrm_depth", 2.0)
-	m.set_shader_parameter("grass_sat", 0.8)
-	m.set_shader_parameter("grass_tint", Color(0.85, 0.85, 0.85))
-	m.set_shader_parameter("dirt_sat", 0.8)
-	m.set_shader_parameter("dirt_dim", 0.8)
-	m.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
-	m.set_shader_parameter("wall_z", WALL_Z)
-	m.set_shader_parameter("wall_half", WALL_THICK / 2.0)
-	m.set_shader_parameter("worn_pos", Vector2(FIRE_POS.x, FIRE_POS.z))
-	m.set_shader_parameter("worn_r", 13.0)
-	m.set_shader_parameter("out_dim", 0.85)   # 22.12.: 0,75 → 0,85 (Tag draußen lesbarer)
+	m.set_shader_parameter("dirt_tex", preload("res://assets/look/boden_steine.jpg"))   # Poly Haven (CC0)
 	m.set_shader_parameter("height_tex", _make_height())
 	m.set_shader_parameter("height_rect", Vector4(H_MIN.x, H_MIN.y, H_SIZE.x, H_SIZE.y))
 	m.set_shader_parameter("bed_depth", BED_DEPTH)
@@ -249,7 +233,6 @@ func _mesh_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> Me
 ## 37. Chat: Ist der Held draußen, verdeckte die 100-m-Klippe fast das ganze Bild (die Kamera schaut von Süden) –
 ## dann wird sie auf WALL_CUT abgeschnitten. Wo sie ihn noch verdeckt, bekommt sie ein Loch (Config.wall_fade_*).
 func _process(delta: float) -> void:
-	_ground_mat.set_shader_parameter("wetness", Config.look_wet)   # 17.12. Regler „Wet ground“ wirkt sofort
 	if Lights.below:
 		return
 	if _player == null or not is_instance_valid(_player):
@@ -304,7 +287,6 @@ func _make_water() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/water.gdshader")
 	mat.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
-	mat.render_priority = Material.RENDER_PRIORITY_MIN   # vor der Dunkelheits-Maske zeichnen (wie die Wege)
 	_stream_band(_smooth(_stream_out(), 4), ZoneDefs.STREAM_OUT_HALF * 2.0 + 0.4, mat)
 	_stream_band(_stream_in(), STREAM_HALF * 2.0 + 0.4, mat)
 	_bank_stones(_smooth(_stream_out(), 4), ZoneDefs.STREAM_OUT_HALF + 0.2)

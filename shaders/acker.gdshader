@@ -1,7 +1,7 @@
 // Umgegrabene Erde unter dem Getreide (scripts/fortress/field_crops.gd): Furchen mit weichem, ausgefranstem Rand.
 // UV2 = Richtung des Felds von der Hofmitte.
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, specular_disabled, shadows_disabled;
+render_mode blend_mix, specular_disabled, shadows_disabled;
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float t0;
@@ -29,6 +29,7 @@ void fragment() {
 	ALBEDO = soil * (0.35 + 0.95 * crest) * (0.6 + 0.8 * n2);
 	vec3 nw = normalize(vec3(d.x * sin(ph) * 0.6, 1.0, d.y * sin(ph) * 0.6));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
-	ALPHA = smoothstep(-0.05, 0.45, edge) * 0.9;
+	ALPHA = smoothstep(-0.05, 0.45, edge);
+	ALPHA_SCISSOR_THRESHOLD = 0.4;   // undurchsichtig, sonst fehlt der Acker in aschewelt.gdshader
 	ROUGHNESS = 1.0;
 }

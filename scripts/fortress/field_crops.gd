@@ -110,7 +110,6 @@ func _soil(plots: Array) -> MeshInstance3D:
 			st.add_vertex(v)
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/acker.gdshader")
-	m.render_priority = Material.RENDER_PRIORITY_MIN
 	m.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
 	m.set_shader_parameter("t0", Config.farm_yard)
 	m.set_shader_parameter("t1", Config.yard_reach)

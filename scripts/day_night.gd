@@ -44,6 +44,7 @@ func _process(delta: float) -> void:
 	if _lit_t <= 0.0:
 		_lit_t = 0.5
 		_update_lit()
+		LookProp.dim_smoke(_shown)
 
 
 ## 45. Chat (Max): Fenster, Laternen und Feuer der Gebäude leuchten, wenn es dunkel ist und jemand drin ist – also ein
@@ -82,12 +83,11 @@ func _apply(n: float) -> void:
 	if environment:
 		var amb := DAY_AMBIENT.lerp(NIGHT_AMBIENT, n)
 		environment.ambient_light_color = amb.lerp(amb * DUSK_TINT * 1.4, dusk * 0.5)
-		var moon := Config.look_moonlight   # 17.12. Mondnacht: mehr kaltes Grund- und Mondlicht
-		environment.ambient_light_energy = lerpf(DAY_AMBIENT_ENERGY, NIGHT_AMBIENT_ENERGY * (1.0 + 0.6 * moon), n) * (READABLE_LIGHT if r else 1.0)
+		environment.ambient_light_energy = lerpf(DAY_AMBIENT_ENERGY, NIGHT_AMBIENT_ENERGY * 1.6, n) * (READABLE_LIGHT if r else 1.0)
 		environment.background_color = DAY_BG.lerp(NIGHT_BG, n).lerp(Color(0.09, 0.04, 0.03), dusk * 0.6)
 	if sky_light:
 		sky_light.light_color = DAY_SUN.lerp(NIGHT_MOON, n).lerp(Color(1.0, 0.55, 0.35), dusk * 0.6)
-		sky_light.light_energy = lerpf(DAY_SUN_ENERGY, NIGHT_MOON_ENERGY * (3.0 if r else 1.0) * (1.0 + 7.0 * Config.look_moonlight), n) * (1.25 if r else 1.0)
+		sky_light.light_energy = lerpf(DAY_SUN_ENERGY, NIGHT_MOON_ENERGY * (3.0 if r else 1.0) * 8.0, n) * (1.25 if r else 1.0)
 
 
 ## 56. Chat (Max): Nachts hat jedes Gebäude drinnen eine Laterne außen an einem Pfahl, damit man es sieht – auch wenn

@@ -80,6 +80,17 @@ func unregister_occluder(node: Node3D) -> void:
 		_occ_grid[c].erase(node)
 
 
+## Felsen und Gebäude im Umkreis r um p (für die Aschekarte, ash_map.gd).
+func occluders_around(p: Vector2, r: float) -> Array:
+	var out := []
+	var a := _occ_key(Vector3(p.x - r, 0, p.y - r))
+	var b := _occ_key(Vector3(p.x + r, 0, p.y + r))
+	for x in range(a.x, b.x + 1):
+		for z in range(a.y, b.y + 1):
+			out.append_array(_occ_grid.get(Vector2i(x, z), []).filter(is_instance_valid))
+	return out
+
+
 func _occ_key(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / OCC_CELL), floori(p.z / OCC_CELL))
 
@@ -188,7 +199,7 @@ func can_see(pos: Vector3, viewer: Vector3) -> bool:
 ## Steht der Held selbst im Licht? 0 … 1 (19. Chat, Max: „den schwarzen Schleier soll man nur sehen, wenn er im Dunkeln
 ## ist“). Licht fremder Quellen (Feuer, Fackeln, Laternen … – nicht die eigene Laterne) oder Tageslicht. Dann gilt das
 ## Blickfeld nicht: er sieht rundum, was hell ist (Bild und Logik gleich). Einmal pro Bild gerechnet.
-# Bis zu diesem Nacht-Anteil sieht der Held rundum bei Tageslicht (vorher aus Config.darkness_day 0,6 abgeleitet; 22.12. fest,
+# Bis zu diesem Nacht-Anteil sieht der Held rundum bei Tageslicht (früher aus der Tagesdunkelheit abgeleitet; 22.12. fest,
 # damit der hellere Tag im Bild die Dämmerung im Spiel nicht verlängert)
 const DAY_SIGHT_NIGHT := 0.625
 var _hl_frame := -1

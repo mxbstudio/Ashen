@@ -610,6 +610,7 @@ func _build_multimesh() -> void:
 	var lm := ShaderMaterial.new()
 	lm.shader = preload("res://shaders/nadelteppich.gdshader")
 	lm.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
+	lm.render_priority = Material.RENDER_PRIORITY_MIN + 2   # auf die fertige Asche
 	_litter = _multimesh(pm, lm)
 
 

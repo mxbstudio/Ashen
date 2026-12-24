@@ -1,35 +1,15 @@
-// Dunkelheits-Maske (Wunsch Max, dreizehnter Chat): Außerhalb der Lichtkreise wird es fast schwarz.
+// Finsternis der Gruft (über Tage malt aschewelt.gdshader): außerhalb der Lichtkreise fast schwarz, mit quellendem Rauch.
 // Ein bildschirmfüllendes Rechteck liest für jeden Bildpunkt die Tiefe, rechnet daraus die Stelle in der Welt aus und
-// liest dort aus der Lichtkarte (shaders/light_map.gdshader), wie hell es ist. Dazu Rauch, Lichtfarben und Saum.
-// Wird als erstes durchsichtiges Objekt gezeichnet (render_priority ganz unten): Schrift, Flammen und die Augen
-// der Gegner (durchsichtiges Material) liegen danach darüber und werden nicht verdunkelt.
+// liest dort aus der Lichtkarte (shaders/light_map.gdshader), wie hell es ist. Schrift, Flammen und Augen liegen danach darüber.
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, blend_premul_alpha, fog_disabled;
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform vec4 lights[48];          // x, z, Radius, Art (0 Feuer, 1 Fackel, 2 Torfeuer, 3 Laterne, 4 Leuchtfeuer)
-uniform float night = 1.0;        // 0 = Tag, 1 = Nacht
-uniform float night_dark = 0.96;  // so dunkel wird es nachts außerhalb des Lichts
-uniform float day_dark = 0.8;     // so dunkel wird es am Tag hinter der Sichtweite
-uniform float village_dark = 0.55;// höchstens so dunkel im Dorf hinter der Mauer
-uniform float brightness = 0.0;   // 33. Chat: hellt die Dunkelheit überall auf (0 = wie vorher, 1 = ganz weg)
-uniform float wall_z = -12.0;
-uniform float village_sight = 1.0;   // 16. Chat: 1 = im Dorf gelten Sicht und Dunkelheit wie draußen
-// Dunkelheits-Look (19. Chat, Wunsch Max: rauchig-braun-schwarz, nur Optik): lebende Schwaden, Ranken am Lichtrand,
-// Lichtfarben je Lichtart. Die Asche ist seit dem 20. Chat eigenes 3D (shaders/ash.gdshader). Die Sicht-Regeln im Spiel bleiben unverändert (Lights.can_see …).
+uniform float brightness = 0.0;   // hellt die Dunkelheit überall auf (1 = ganz weg)
 uniform vec3 dark_color = vec3(0.016, 0.010, 0.006);   // Ruß-Schwarz
 uniform vec3 smoke_color = vec3(0.11, 0.078, 0.052);  // brauner Rauch in der Finsternis
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;   // R/G weiches Rauschen, B Kamm-Rauschen (Ranken)
-uniform float look_smoke = 1.0;   // Baustein 1a: lebende Schwaden in der Dunkelheit (0 = aus)
-uniform float look_colors = 1.0;  // Baustein 2: Lichtfarben (Kern gold, Mitte orange, Rand tiefrot)
-// Teil 2 (19. Chat): Bausteine 4–7, ebenfalls nur Bild
-uniform float look_halo = 1.0;    // Baustein 4: Lichtschein um Flammen (Bodennebel auf Wunsch Max wieder entfernt)
-uniform float look_react = 1.0;   // Baustein 5: Nacht reagiert (Belagerung dichter/pulsierend, Boss-Nacht rötlich)
-uniform float look_moon = 1.0;    // Baustein 6: Mondflecken ziehen übers Land
-uniform float moonlight = 0.0;  // 17.12. (Max, Midjourney-Bild): Mondnacht – Finsternis kalt-blau und durchscheinend, Umrisse lesbar
-uniform float look_day = 1.0;     // Baustein 7: aschiger Tag mit Morgennebel
-uniform float siege = 0.0;        // 0 … 1: Belagerung läuft (gleitet weich)
-uniform float boss_night = 0.0;   // 0 … 1: Boss oder Rottenführer in dieser Belagerung
 uniform int halo_count = 0;       // Lichtschein nur für die nächsten Lichter (Leistung)
 // Lichtkarte (15.12., FPS): Lichtkreise, Schatten und Ranken kommen fertig aus shaders/light_map.gdshader
 uniform sampler2D light_map : filter_linear;
@@ -43,7 +23,7 @@ uniform vec4 cold_col[8];
 uniform int cold_count = 0;
 // Wahnsinns-Sicht (16.12., Max): je wahnsinniger, desto klarer sieht man im Dunkeln lila Umrisse aller Dinge
 uniform float madness = 0.0;      // 0 … 1 (gleitet weich)
-uniform vec3 mad_color : source_color = vec3(0.62, 0.28, 1.0);  // wie weich der Schattenrand ist (wird nach hinten weicher)
+uniform vec3 mad_color : source_color = vec3(0.62, 0.28, 1.0);
 
 // Farben je Lichtart: Mitte (orange) – Kern und Rand werden daraus gemischt
 vec3 light_mid(int k) {
@@ -87,45 +67,15 @@ void fragment() {
 	float kind_f = lm.b * 4.0;
 	bool has_light = lm.a > 0.5;
 
-	float strength = mix(day_dark, night_dark, night);
-	// Baustein 5: bei einer Belagerung wird die Finsternis dichter und atmet langsam
-	float pulse = 0.5 + 0.5 * sin(t * 1.1 + smoke * 3.0);
-	strength = min(1.0, strength + siege * look_react * night * (0.012 + 0.018 * pulse));
-	float in_village = smoothstep(wall_z - 1.0, wall_z + 2.0, world.z) * (1.0 - village_sight);
-	strength = mix(strength, min(strength, village_dark), in_village);
-	if (depth >= 0.99999) {
-		strength = max(strength, 0.6);   // Hintergrund
-	}
-	float a = strength * (1.0 - light) * mix(mix(0.8, 1.0, smoke), mix(0.86, 1.0, smoke), look_smoke);
+	float a = (1.0 - light) * mix(0.86, 1.0, smoke);
 
 	// Farbe der Finsternis: Ruß-Schwarz mit braunen Schwaden, die quellen (19. Chat). Bleibt so dunkel wie vorher –
 	// nur die Farbe der Dunkelheit selbst bewegt sich, darunter wird nichts sichtbar.
-	float swirl = smoothstep(0.38, 0.8, smoke) * look_smoke * mix(0.4, 1.0, night);   // am Tag nur ein Hauch
-	float puff = smoothstep(0.55, 0.85, n2) * look_smoke * mix(0.4, 1.0, night);   // hellere Rauchballen, die durchziehen
-	vec3 dark_c = dark_color;
-	vec3 smoke_c = smoke_color;
-	// Baustein 5: Boss-Nacht – die Finsternis färbt sich rötlich; Belagerung – der Rauch zieht schneller
-	float red = boss_night * look_react * night;
-	dark_c = mix(dark_c, vec3(0.03, 0.004, 0.003), red);
-	smoke_c = mix(smoke_c, vec3(0.16, 0.03, 0.02), red * 0.8);
-	vec3 dcol = mix(dark_c, smoke_c, swirl * 0.75 + puff * 0.35);
-	// Baustein 6: Mondflecken – durch Lücken in den Wolken fällt kaltes, fahles Licht und wandert langsam übers Land.
-	// Man erkennt darin Umrisse von Boden, Bäumen, Mauer – Gegner bleiben trotzdem unsichtbar (Sicht-Regeln unverändert).
-	if (look_moon > 0.0 && night > 0.3) {
-		float cl = texture(noise_tex, pa * 0.011 + vec2(t * 0.0045, t * 0.0021)).r;
-		float moon = smoothstep(0.66, 0.78, cl) * smoothstep(0.3, 0.8, night) * look_moon * (1.0 - siege * 0.5);
-		a = mix(a, min(a, 0.84), moon);
-		dcol = mix(dcol, vec3(0.05, 0.055, 0.07), moon * 0.7);
-	}
-	// 17.12. Mondnacht: kaltes Mondlicht überall – Dächer, Wege, Klippen bleiben als blaugraue Umrisse lesbar.
-	// Gegner verstecken sich trotzdem (enemy_sight blendet sie aus), es ist nur Bild.
-	float mn = moonlight * smoothstep(0.3, 0.8, night) * (1.0 - red * 0.6);
-	a = mix(a, min(a, 0.55), mn);
-	dcol = mix(dcol, vec3(0.03, 0.045, 0.075), mn * 0.9);
-	// Baustein 7: aschiger Tag – statt Braun-Schwarz liegt ein kühler, grauer Ascheschleier über dem Land (22.12.: vorher gelbgrau)
-	dcol = mix(dcol, vec3(0.1, 0.11, 0.125), (1.0 - night) * 0.6 * look_day);
+	float swirl = smoothstep(0.38, 0.8, smoke);
+	float puff = smoothstep(0.55, 0.85, n2);   // hellere Rauchballen, die durchziehen
+	vec3 dcol = mix(dark_color, smoke_color, swirl * 0.75 + puff * 0.35);
 	// Schwaden am Rand des Lichts: Rauch, der hineinkriecht
-	float edge = smoothstep(0.0, 0.25, light) * (1.0 - smoothstep(0.25, 0.9, light)) * night;
+	float edge = smoothstep(0.0, 0.25, light) * (1.0 - smoothstep(0.25, 0.9, light));
 	float wisp = smoothstep(0.45, 0.8, n2);
 	dcol = mix(dcol, smoke_color * 1.3, edge * wisp * 0.6);
 	// Ranken sind tiefschwarz mit einem glimmenden Saum
@@ -151,7 +101,7 @@ void fragment() {
 		}
 		cc /= max(cv, 0.001) * 1.0 + 0.0001;
 		cc = min(cc, vec3(1.0));
-		float k = cv * mix(0.3, 1.0, night);
+		float k = cv;
 		float lift = k * 0.75 * a;                              // nur im Dunkeln spürbar
 		a -= lift;
 		dcol = mix(dcol, cc * 0.07, k * 0.6);
@@ -164,22 +114,22 @@ void fragment() {
 	// über dem beleuchteten Boden (dunkelt etwas ab und gibt Farbe dazu).
 	float tint_k = 0.0;
 	vec3 tint = vec3(0.0);
-	if (look_colors > 0.0 && has_light) {
+	if (has_light) {
 		vec3 mid = mix(light_mid(int(kind_f)), light_mid(int(kind_f) + 1), fract(kind_f));
 		vec3 edge_c = mix(vec3(0.45, 0.12, 0.04), mid * 0.5, 0.3);   // tiefrot, nicht blutig
 		vec3 core_c = mix(mid, vec3(1.0, 0.93, 0.75), 0.65);
 		tint = mix(edge_c, mid, smoothstep(0.12, 0.55, light));
 		tint = mix(tint, core_c, smoothstep(0.6, 0.97, light));
 		float amount = smoothstep(0.0, 0.2, light) * (0.3 - 0.15 * smoothstep(0.55, 1.0, light));
-		tint_k = amount * mix(0.25, 1.0, night) * look_colors;
+		tint_k = amount;
 		// Saum: ganz außen glimmt es tiefrot
-		float rim = smoothstep(0.02, 0.18, light) * (1.0 - smoothstep(0.18, 0.4, light)) * night;
-		add += vec3(0.06, 0.012, 0.004) * rim * look_colors;
+		float rim = smoothstep(0.02, 0.18, light) * (1.0 - smoothstep(0.18, 0.4, light));
+		add += vec3(0.06, 0.012, 0.004) * rim;
 		// Ranken-Saum: die Finger glimmen an den Kanten
-		add += vec3(0.12, 0.03, 0.01) * tend * (1.0 - tend) * 4.0 * look_colors * light;
+		add += vec3(0.12, 0.03, 0.01) * tend * (1.0 - tend) * 4.0 * light;
 	}
 
-	if (look_halo > 0.0 && halo_count > 0) {
+	if (halo_count > 0) {
 		// Lichtschein um Flammen: weicher Glanz in Bildschirm-Nähe der Flamme (die nächsten Lichter)
 		float aspect = VIEWPORT_SIZE.x / VIEWPORT_SIZE.y;
 		vec3 halo = vec3(0.0);
@@ -200,7 +150,7 @@ void fragment() {
 			k = k >= 10 ? k - 10 : k;
 			halo += light_mid(k) * h;
 		}
-		glow = halo * 0.16 * mix(0.2, 1.0, night) * look_halo;
+		glow = halo * 0.16;
 	}
 
 	// zusammensetzen (vormultipliziertes Alpha): Dunkelheit deckt a ab, der Rest wird eingefärbt, dazu Licht-Zugaben
