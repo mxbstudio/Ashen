@@ -117,9 +117,9 @@ static func faces_x(k: String, p: Vector3) -> bool:
 const YARD_KINDS := ["farm", "house", "woodcutter"]
 
 
-## Modelldatei (assets/look/3d) einer Art auf Stufe l.
+## Modelldatei (assets/look/3d) einer Art auf Stufe l. Brunnen, Fischerhütte und der Stall ohne Tierart haben nur eine Form.
 static func look_file(k: String, l: int) -> String:
-	return LOOK_3D[k] + ("_%d" % l if l > 1 else "")
+	return LOOK_3D[k] + ("_%d" % l if l > 1 and not k in ["house", "fisherhut", "stall"] else "")
 
 
 ## Fläche [x0, z0, x1, z1], die das Gebäude bei p auf Stufe 3 braucht (das Modell; so passt der Ausbau immer).

@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Alle Gebäude in eigener Form (24.12., Max: „die anderen Gebäude auch so anpassen … etwas verrückt und erkennbar, was es ist“):**
+Jedes Gebäude ist sein Werkzeug oder seine Ware: Riesenkessel, Hackklotz mit Riesenaxt, Pilz, Truhe, Ofen (ab 2 mit Windmühle),
+Pestmaske, Rippen-Gewächshaus, Hammer und Amboss, Sägeblatt, Schlund mit Zähnen, Meiler, Weidenriese, Glutring, Tierschädel auf den Ställen,
+Hütte auf Hühnerbeinen, Heuhaufen, Spitzhacke in der Basaltwand, gekipptes Boot. 22 Arten, die meisten in 3 Stufen (links Anbau, vorn Hof).
+Gebacken mit `tools/look/aschenbau.gd [namen]`; Lichter, Rauch, Standfläche, Arbeitsplatz, Sitze stehen als `meta` am Mesh,
+`leuchtstellen.gd` und die alten Klotz-Modelle sind weg, Modellordner 56 → rund 9 MB. Noch alt: Tor und Feuerstelle (gemalt),
+Aschefänger und Friedhof (`holzbau.gd`). Offen: Bildrate am Handy, Rückmeldung.
+
 **Vierzehn neue Combos und das Leisten-Menü (24.12., Max: „mehr Combos … auch schwächere, aber coole. Auch utility oder
 Support/defensive“):** Jetzt 17. Alles Nötige steht je Combo in `SkillData.COMBOS` (Form, Reichweite, Schadensfarben, Kraft, Text), Bild und
 Wirkung in `skills/combo.gd`. Groß: Butcher's Wheel, Judgement, Harvest Moon, Ember Rosary, Firestorm. Klein (`minor`: 0,7 s Stille,
@@ -16,8 +24,7 @@ Tage die alte Dunkelheit samt Reglern (Moonlit night, Ash world, Wet ground); di
 Bodenkarte: `ash_map.gd` (Spuren, Wege, Äcker, Asche an Wänden, Hausschatten). Blut und Nadeln werden auf die Asche multipliziert.
 Wohnhäuser neu aus Code (`tools/look/aschenhaus.gd`, rund 6.000 Dreiecke): verkohltes Holz, Schindeldach unter Asche; ausgebaut mit
 rauchendem Schlot. Gemessen im Container (Prozessor statt Grafikchip, Hochformat, Nacht, Dorf/Wald): Battery Saver 245/260 statt 268/282 ms je
-Bild, Full Glory 648/512 statt 408/509. Am Handy ungemessen. Offen: die übrigen Gebäude haben noch die gemalten Bilder (nur mit
-Asche auf Dach und Sockel); jede Art soll eine eigene Form im neuen Stil bekommen. Rückmeldung.
+Bild, Full Glory 648/512 statt 408/509. Am Handy ungemessen. Offen: Rückmeldung.
 
 **Grafik-Verbesserungen 1 bis 4 (24.12., Max wählte „Punkte 1 bis 4“ aus der Analyse https://claude.ai/artifact/1CKEpgMb2w4bwsYiSFbXQD):**
 *Kampf frei:* Bäume vor dem Helden bis 5 m durchsichtig (`impostor.gdshader`), Treffer und Tod glühen (`HIT_GLOW`) statt weiß zu blitzen,

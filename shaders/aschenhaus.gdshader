@@ -23,7 +23,7 @@ void fragment() {
 	float flicker = 0.8 + 0.2 * sin(TIME * 2.1 + at.x * 3.0 + at.y * 2.0);
 	ALBEDO = mix(c, vec3(0.02), step(0.01, COLOR.a));
 	float heat = smoothstep(0.2, 0.8, texture(ash_tex, q * 0.9).b * 0.6 + texture(ash_tex, q * 0.4).r * 0.4);   // Kruste und heiße Stellen
-	vec3 tone = COLOR.rgb * vec3(1.0, COLOR.g < COLOR.r ? mix(0.75, 1.45, heat) : 1.0, 1.0);
+	vec3 tone = COLOR.rgb * vec3(1.0, COLOR.g < COLOR.r ? mix(0.7, 1.08, heat) : 1.0, 1.0);
 	EMISSION = tone * COLOR.a * (0.35 + 1.1 * heat) * 1.8 * flicker * (COLOR.a > 0.95 ? glow : 1.0);
 	if (COLOR.b > 0.95) {
 		ALBEDO = vec3(0.0);
