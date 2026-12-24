@@ -588,7 +588,6 @@ static func mouth(parent: Node3D, at: Vector3) -> void:
 		b._add(dark, stone_mat("socket"), e[1])
 	b.skulls(Vector3(-2.0, 0, 1.9), 6)
 	b.skulls(Vector3(2.4, 0, 2.0), 4)
-	g.add_child(Wegmarken.glow(Vector3(0, 0.35, -1.9), Color(0.9, 0.2, 0.04), 3.4, 0.4))
 	var wide := BoxShape3D.new()
 	wide.size = Vector3(8.6, 4.0, 4.2)
 	b._block(wide, Vector2(0, -1.5))
