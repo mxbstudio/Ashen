@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Entwurf Dungeons (24.12., Max: „mach einen Entwurf für Dungeons. Sowohl optisch als auch inhaltlich“; wartet auf Max, nichts im Spiel):**
+Drei Tiefen mit je drei Etagen (The Ossuary, The Drowned Nave, The Maw). Jede Etage hat Dunkelheit 1–9, die Laterne Stufe 1–9; je fehlende
+Stufe Lichtkreis −20 %. Stufen aus Schwarzglas (Werkstatt), Runen, Ankerfeuer; zweiter Weg: Wahn ab 50. Glutportal zum Lagerfeuer bei der
+Glocke (4 s, Treffer bricht ab), am nächsten Tag zurück zum letzten Ankerfeuer. Zuerst nur eine Gruft bauen. Bilder, Clip und Seite im
+Projektordner look/dungeons/, Probe-Szene und Shader in werkzeuge/dungeons/.
+
 **Formen im Lauf kaufen (24.12., Max: „etwas stark, wenn man direkt die halbe Map trifft“):** Legacy → Shapes schaltet mit Erbe-Asche nur
 noch frei, welche Form bis zu welcher Stufe es gibt (Preise wie bisher). Jeder Lauf beginnt mit den Grundformen auf Stufe I; Freigeschaltetes
 kauft man im Leisten-Menü („Buy shapes“ oder Form-Karte antippen) mit Asche aus dem Lager, nur für diesen Lauf (`skill_bar.run_forms`, im
