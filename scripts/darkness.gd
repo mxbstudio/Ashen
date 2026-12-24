@@ -3,6 +3,7 @@
 ## Licht brennt Löcher in die Nacht), in der Gruft nur Finsternis (shaders/darkness.gdshader).
 extends MeshInstance3D
 
+const WorldScript := preload("res://scripts/world.gd")
 const MAX_LIGHTS := 48
 const MAX_OCC := 96          # Schattenwerfer insgesamt im Shader (16. Chat)
 const MAX_OCC_PER_LIGHT := 16
@@ -45,7 +46,9 @@ func _ready() -> void:
 	_ash_eco = Shader.new()
 	_ash_eco.code = "#define SPAR\n" + _ash_soft.code
 	_ash_mat.set_shader_parameter("ash_tex", preload("res://assets/look/asche.png"))
+	_ash_mat.set_shader_parameter("dune_tex", preload("res://assets/look/asche_duenen.png"))
 	_ash_mat.set_shader_parameter("noise_tex", preload("res://assets/look/rausch.png"))
+	WorldScript.terrain.call_deferred(_ash_mat)   # die Höhenkarte entsteht erst mit der Welt
 	_ash_mat.render_priority = _mat.render_priority
 	_ground = AshMap.new()
 	add_child(_ground)

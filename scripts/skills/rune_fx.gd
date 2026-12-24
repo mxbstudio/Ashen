@@ -165,7 +165,7 @@ static func _beside(hero: Node3D, at: Vector3, dir: Vector3) -> Transform3D:
 
 
 
-## Fläche im Boden: legt sich im Shader auf das Gelände und die Rippen der Asche (rune_boden.gdshaderinc)
+## Fläche im Boden: legt sich im Shader auf das Gelände und die Wellen der Asche (rune_boden.gdshaderinc)
 static func _floor(shader: Shader, id: String, size: float, over: int) -> MeshInstance3D:
 	var q := PlaneMesh.new()
 	q.size = Vector2.ONE * size
@@ -174,10 +174,9 @@ static func _floor(shader: Shader, id: String, size: float, over: int) -> MeshIn
 	var m := _material(shader, id, over)
 	m.set_shader_parameter("size", size)
 	m.set_shader_parameter("ash_tex", preload("res://assets/look/asche.png"))
+	m.set_shader_parameter("dune_tex", preload("res://assets/look/asche_duenen.png"))
 	if WorldScript.height_tex:
-		m.set_shader_parameter("height_tex", WorldScript.height_tex)
-		m.set_shader_parameter("height_rect", Vector4(WorldScript.H_MIN.x, WorldScript.H_MIN.y, WorldScript.H_SIZE.x, WorldScript.H_SIZE.y))
-		m.set_shader_parameter("bed_depth", WorldScript.BED_DEPTH)
+		WorldScript.terrain(m)
 	var mi := MeshInstance3D.new()
 	mi.mesh = q
 	mi.material_override = m
