@@ -65,6 +65,9 @@ func has_line_of_sight(e: Node3D) -> bool:
 func skill_range(id: String) -> float:
 	var f := form(id)
 	var H := Hex.height()
+	var combo: Combo = player.skill_bar.combo
+	if combo and combo.id() == id:
+		return Combo.REACH[combo.key] * H + 0.5
 	match f:
 		"trail": return H * 2.5 + 0.5
 		"chain": return Config.bow_range
@@ -106,12 +109,12 @@ func _tal(id: String) -> bool:
 
 ## Einen Angriff ausführen. mods = vorgemerkte Modifikatoren, mult = zusätzlicher Faktor (Spiegel),
 ## extra = zusätzliche Wiederholungen (Glockenseil).
-## finisher: 3. Schlag der Schwung-Kette – Getroffene werden zurückgeworfen und erschüttert.
-func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false) -> void:
+## combo: dieser Schlag ist die Combo – er trifft deren Waben mit deren Bild (skills/combo.gd), Wiederholungen schlagen normal.
+func perform(id: String, mods: Array, mult := 1.0, extra := 0, combo: Combo = null) -> void:
 	var echoes := mods.count("echo") * (2 if _br("echo", "b") else 1)
 	var repeats := 1 + echoes + extra
 	# Schaden wächst mit der Stufe des Angriffs
-	var dmg_mult := mult * (1.0 + Config.skill_damage_per_level * (_lvl(id) - 1))
+	var dmg_mult := mult * Config.attack_damage * (1.0 + Config.skill_damage_per_level * (_lvl(id) - 1))
 	var mad := 0.0   # 16.12. (Max): Wahnsinn ändert sich erst, wenn der Angriff etwas trifft (siehe hit)
 	for i in mods.count("sacrifice"):
 		dmg_mult *= Config.sacrifice_multiplier + Config.sacrifice_per_level * (_lvl("sacrifice") - 1)
@@ -207,7 +210,16 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, finisher := false
 		var mend_amount: float = (Config.mend_heal + Config.mend_heal_per_level * (_lvl("mend") - 1)) * (1.0 + player.rune_stat("mend"))
 		var ctx := {"heal": mend_amount * mods.count("mend"), "skill": id,
 				"burn": burn_dps, "burn_time": burn_time, "steal": steal, "splinter": mods.count("splinter"),
-				"finisher": finisher and r == 0, "mad": mad_box}
+				"combo": combo != null and r == 0, "mad": mad_box}
+		if ctx["combo"]:
+			var hurt: float = _form_damage(id) * rep_mult * Config.combo_damage * SkillData.COMBOS[combo.key]["power"]
+			combo.strike(func(e: Node3D, tier: int) -> void:
+				hit(e, hurt * SkillData.TIER_DAMAGE[tier], ctx)
+				if is_instance_valid(e) and e.is_alive():
+					_form_effect(id, e, player.global_position))
+			if id == "bell":
+				_detonate_seeds(player.global_position)
+			continue
 		Sfx.play("swing" if id in ["sickle", "bell", "rift", "purge"] else "shoot")
 		_form_strike(id, form(id), rep_mult, ctx)
 
@@ -224,10 +236,11 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	var boss: bool = target.is_in_group("boss")
 	last_target = target
 	# --- Kombos ---
-	if skill == "sickle" and target.is_staggered():
+	var combo: bool = ctx.get("combo", false)   # Combo-Schläge haben ihren Bonus schon (Config.combo_damage)
+	if skill == "sickle" and not combo and target.is_staggered():
 		amount *= Config.combo_shatter
 		_combo(target, "Shatter!")
-	if skill == "bell" and target.is_burning():
+	if skill == "bell" and not combo and target.is_burning():
 		var burst: float = target.burn_left() * Config.combo_kindle
 		target.extinguish()
 		amount += burst
@@ -293,14 +306,6 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 			target.ignite(burn, ctx.get("burn_time", Config.ember_burn_time))
 		if skill == "bow" and _br("bow", "b"):
 			target.mark(Config.mark_time)
-		if ctx.get("finisher", false):   # Schwung, 3. Schlag
-			target.stagger(Config.momentum_stagger)
-			var away: Vector3 = target.global_position - player.global_position
-			away.y = 0.0
-			target.knockback((away.normalized() if away.length() > 0.1 else player.facing) * Config.momentum_knockback)
-			if not ctx.get("finisher_shown", false):
-				ctx["finisher_shown"] = true
-				_combo(target, "Momentum!")
 	if (skill == "bell" and _br("bell", "b")) or (skill == "lance" and _br("lance", "a")):
 		_lantern(1.0)
 	if skill == "scream" and _br("scream", "b"):
@@ -447,6 +452,9 @@ func form_area(id: String) -> Dictionary:
 	var target := nearest_enemy(skill_range(id))
 	var to: Vector3 = (target.global_position - h0) if target else player.facing
 	to.y = 0.0
+	var combo: Combo = player.skill_bar.combo
+	if combo and combo.id() == id:
+		return combo.area(h0, snap_dir(to))
 	return _pattern_area(id, form(id), h0, snap_dir(to))
 
 
@@ -659,20 +667,25 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary, back := f
 		to.y = 0.0
 		var goal: Vector3 = player.global_position + to.normalized() * maxf(to.length() - 1.4, 0.0)
 		player.create_tween().tween_property(player, "global_position", Vector3(goal.x, player.global_position.y, goal.z), 0.18)
-	if id == "bell":   # Glutsaat: der Glockenschlag zündet alle Samen in der Nähe auf einmal
-		var n := 0
-		for sd in get_tree().get_nodes_in_group("ember_seeds"):
-			if is_instance_valid(sd) and _flat_dist(sd.global_position, center) <= 12.0:
-				sd.call_deferred("detonate")
-				n += 1
-		if n >= 2:
-			_combo(player, "Ember Chain!")
+	if id == "bell":
+		_detonate_seeds(center)
 	if id == "scythe" and _br("scythe", "a") and not back:   # Rückschwung
 		await get_tree().create_timer(0.3).timeout
 		if is_instance_valid(player) and player.is_alive():
 			var c := ctx.duplicate()
 			c["heal"] = 0.0
 			_form_strike(id, f, mult * 0.6, c, true)
+
+
+## Glutsaat: der Glockenschlag zündet alle Samen in der Nähe auf einmal.
+func _detonate_seeds(center: Vector3) -> void:
+	var n := 0
+	for sd in get_tree().get_nodes_in_group("ember_seeds"):
+		if is_instance_valid(sd) and _flat_dist(sd.global_position, center) <= 12.0:
+			sd.call_deferred("detonate")
+			n += 1
+	if n >= 2:
+		_combo(player, "Ember Chain!")
 
 
 ## Bodenfeld und Effekt des Schlags, beide auf derselben Uhr (HexField.clock).

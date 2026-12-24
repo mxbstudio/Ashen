@@ -1,10 +1,23 @@
 # Aschen – Fortschritt
 
-**Entwurf Dungeons (24.12., Max: „mach einen Entwurf für Dungeons. Sowohl optisch als auch inhaltlich“; wartet auf Max, nichts im Spiel):**
-Drei Tiefen mit je drei Etagen (The Ossuary, The Drowned Nave, The Maw). Jede Etage hat Dunkelheit 1–9, die Laterne Stufe 1–9; je fehlende
-Stufe Lichtkreis −20 %. Stufen aus Schwarzglas (Werkstatt), Runen, Ankerfeuer; zweiter Weg: Wahn ab 50. Glutportal zum Lagerfeuer bei der
-Glocke (4 s, Treffer bricht ab), am nächsten Tag zurück zum letzten Ankerfeuer. Zuerst nur eine Gruft bauen. Bilder, Clip und Seite im
-Projektordner look/dungeons/, Probe-Szene und Shader in werkzeuge/dungeons/.
+**Erste Gruft „The Ossuary“ (24.12., Max: „Ok, lass das machen. Aber das Portal sieht noch nicht professionell genug aus“):** Eingang ist
+ein Basalttor im Wald, 64 m genau nördlich vom Tor, einmal am Tag betretbar (nicht bei Glocke oder Belagerung). Drei Etagen, jedes Mal neu
+gewürfelt (`look/gruft_bau.gd`, Ablauf `zones/gruft.gd`). Dunkelheit = Etage; je fehlende Laternen-Stufe Lichtkreis ×0,8. Stufen: Start 1,
+Schwarzglas in der Werkstatt schleifen (`Config.lantern_glass` 4/6/9/13), Runen Wick/Dawn, Ankerfeuer je +1, Torchbearer +3. Glas liegt in
+Seitenkammern (1/1/2 Kammerfunde), der Grabwächter auf Etage 3 (nur von hinten verwundbar) lässt 3 fallen; er bewacht das Ankerfeuer
+(Laterne voll, Angreifer −10 %). Heimweg überall: Glutportal rufen (4 s knien, Treffer bricht ab, ⅓ Öl, bei der Glocke gratis). Beim Tod
+bleibt das Glas auf der Etage liegen. Unten wird nicht gespeichert. Portal neu: Riss zwischen Basaltklauen (`look/glutportal.gd`).
+**Alte Spielstände:** Dorf bleibt, die Außenwelt wird einmal neu ausgelegt (`Run.MAP_V` 3). Noch nicht drin: Portal vom Lagerfeuer zurück
+zum Ankerfeuer, Tiefe 2 und 3, gerettete Bewohner, seltene Runen. Bildrate am Handy ungemessen (rund 80–110k Dreiecke je Bild).
+
+**Skill-Combos, die ersten drei (24.12., Max: „Jo geil!“; Entwurf https://claude.ai/artifact/6L4MAHMasUR7szddU397Ya):** Liegen zwei
+passende Angriffe hintereinander in der Leiste (`SkillData.COMBOS`), wird der zweite zur Combo (`skills/combo.gd`): Schlag 1 bleibt
+liegen, 1,2 s Stille (Rand dunkel, Bild rückt heran, drei Töne), Einschlag mit Name. Ohne Knopf, Dash oder Zeitlupe, höchstens alle 5 s.
+Reap → Arrow = **Ash Crescent** (Bahn, 6 Waben), Bell → Reap = **Silent Cut** (2 Ringe, hält fest), Ember → Bell = **Pyre Bell**
+(3 Ringe). Modifikatoren und Auren dazwischen stören nicht. Dash: Combo bleibt 4 s geladen. Glutfaden zwischen den Feldern zeigt matt
+„passt“, glühend „geladen“. Der Schwung 1-2-3 ist gestrichen; was er im Schnitt gab, steckt in `Config.attack_damage` 1,28. Gemessen an
+neun festen Gegnern über 60 s: mit Combo rund ein Viertel bis ein Drittel mehr Schaden als ohne. Shatter und Kindle gelten für normale
+Schläge weiter. Offen: Bildrate am Handy, Rückmeldung; danach die anderen fünf Combos und eine Seite „Combos“.
 
 **Asche von Bossen und starken Gegnern (24.12., Max: „Ja“):** Nacht-Bosse lassen 10 Asche fallen, Rottenführer und Erzfeind 5 (immer),
 Verlorene und Brecher mit 25 % Chance 1 (`Config.loot_ash_*`, `RuneDrops._drop_ash`, `LootDrop` Art „ash“: glimmende Brocken mit kurzer

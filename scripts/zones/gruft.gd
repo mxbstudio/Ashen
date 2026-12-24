@@ -63,6 +63,7 @@ func _ready() -> void:
 	_hero.respawned.connect(_leave)
 	GruftBau.mouth(self, MOUTH)
 	var way := _ort(self, MOUTH + Vector3(1.1, 0, 1.1), "Descend into " + NAME, 0.0, func(_h): _go_down())
+	way.reach = 3.2
 	way.usable = func() -> bool: return open_today() and not _alarm()
 	_rift = _ort(self, Vector3.ZERO, "Call the rift home", Config.rift_seconds, func(_h): _rift_open())
 	_rift.reach = INF

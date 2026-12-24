@@ -64,6 +64,8 @@ const SOUNDS := [
 	["choir", "Choir", "Daybreak (Ultimate)", 1, -8.0],
 	["anvil", "Anvil", "the smithy at work", 1, -14.0],
 	["rooster", "Rooster", "day breaks", 1, -16.0],
+	["chime", "Combo notes", "three rising notes before a combo lands", 1, -11.0],
+	["toll", "Combo strike", "a combo lands", 1, -4.0],
 	["howl", "Howl", "now and then at night, far off in the dark", 1, -20.0],
 ]
 const LOOPS := ["wind", "stream", "crackle", "musicday", "musicnight", "drums"]   # laufen als Schleife
@@ -154,6 +156,8 @@ func _ready() -> void:
 	_synth["chain"] = _noise_hit(0.1, 0.4)
 	_synth["blast"] = _whoosh(0.5)
 	_synth["choir"] = _arpeggio([523.0, 659.0, 784.0, 1047.0])
+	_synth["chime"] = _strike_tone(146.83, 1.0, 4.5)
+	_synth["toll"] = _strike_tone(73.42, 2.4, 2.0)
 	_synth["anvil"] = _chirp(0.05, 2200.0, 1800.0)
 	for e in SOUNDS:
 		if not _synth.has(e[0]):
@@ -519,6 +523,19 @@ func _bell() -> AudioStreamWAV:
 			v += sin(TAU * p[0] * t) * p[1] * exp(-t * p[2])
 		s[i] = v * 0.35 * minf(t * 200.0, 1.0)
 	return _wav(s)
+
+## Dunkler Glockenton der Combos (24.12.): f Hz, decay = wie schnell er verklingt.
+func _strike_tone(f: float, dur: float, decay: float) -> AudioStreamWAV:
+	var s := PackedFloat32Array()
+	s.resize(int(RATE * dur))
+	for i in s.size():
+		var t := float(i) / RATE
+		var v := sin(TAU * f * t) + 0.45 * sin(TAU * f * 2.01 * t) * exp(-t * 3.0) + 0.25 * sin(TAU * f * 2.76 * t) * exp(-t * 5.0)
+		if f < 100.0:   # Wucht darunter
+			v += 0.9 * sin(TAU * f * 0.5 * t + 3.0 * exp(-t * 9.0))
+		s[i] = v * 0.4 * exp(-t * decay) * minf(t * 120.0, 1.0)
+	return _wav(s)
+
 
 ## Tiefes Grollen (Vorzeichen).
 func _rumble() -> AudioStreamWAV:
