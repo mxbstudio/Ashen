@@ -216,12 +216,15 @@ void fragment() {
 	vec3 earth = mix(vec3(0.055, 0.047, 0.043) * (0.6 + 0.9 * grain), mix(vec3(ls), src, 0.35) / wide * 0.07, smoothstep(0.3, 0.7, bare));   // Weg, Acker
 	vec3 floor_c = mix(earth, ash, cover) * lit * mix(1.0, shade, ground);
 	float ember = smoothstep(0.80, 0.93, (src.r - src.b) / max(src.r, 0.001)) * smoothstep(0.25, 0.6, src.r);   // Glut, nicht angeleuchtetes Holz
+	float cold_glow = smoothstep(0.75, 0.9, (src.g - src.r) / max(src.g, 0.001)) * smoothstep(0.2, 0.5, src.g);   // Pilze, Kräuter, Maskenaugen leuchten kalt
 	vec3 thing = mix(vec3(ls), src, 0.62) * mix(1.05, 1.0, night);
 	thing = mix(thing, vec3(ls) * vec3(0.75, 0.72, 0.72), leaves * 0.8);
 	thing = thing * mix(1.0, 0.9, night) + vec3(0.150, 0.138, 0.135) * mix(1.0, clamp(ls / near, 0.25, 2.2), 0.7) * lit * (1.0 - ember) * (1.0 - 0.8 * wet) + src * fire * 0.3;
+	thing += vec3(0.034, 0.050, 0.078) * (0.25 + sky) * clamp(ls / near, 0.35, 1.8) * moon * night * step(0.05, gm.g) * (1.0 - fig) * (1.0 - ember);   // Mond auf Gebäuden: die Form bleibt lesbar
 	thing *= 1.0 - 0.5 * fig * (1.0 - ember) * smoothstep(0.05, 0.6, max(fire.r, 1.0 - night));
 	thing += ash * lit * leaves * smoothstep(0.02, 0.22, ls) * 0.30;
 	thing = mix(thing, src * vec3(2.4, 1.7, 1.2), ember);
+	thing = mix(thing, src * 1.3, cold_glow);
 	// Schwelbrand: hier und da glimmt es noch in der Asche
 	float smoulder = smoothstep(0.60, 0.78, textureLod(noise_tex, p * 0.037 + 0.41, 3.0).g) * ground * (1.0 - bare);
 	float crack = smoulder > 0.0 ? smoothstep(0.60, 0.98, texture(ash_tex, p / 5.2 + 0.3).a) : 0.0;
@@ -238,6 +241,7 @@ void fragment() {
 	float inside = smoothstep(-0.25, 1.1, dist);
 	if (night > 0.02) {
 		vec3 dark = col * vec3(0.62, 0.78, 1.0) + vec3(0.010, 0.015, 0.026) * (0.35 + smoke * 1.6);
+		dark = mix(dark, col, cold_glow);
 		dark += vec3(0.05, 0.080, 0.13) * (1.0 - ground) * cover * sky * 0.7;
 		dark *= 1.0 - siege * (0.12 + 0.10 * sin(TIME * 1.1 + smoke * 3.0));
 		dark *= mix(vec3(1.0), vec3(1.9, 0.62, 0.45), boss_night);

@@ -1,5 +1,5 @@
-## 3D-Modell eines Gebäudes (aus building.gd ausgelagert, 20.12.): Haus aus Klötzen oder Max' Bild (LOOK_3D),
-## Baustelle, Felder, Ställe, Brunnen, Mühle, Ausstattung der Wabe je Stufe. me = das Gebäude.
+## 3D-Modell eines Gebäudes (aus building.gd ausgelagert, 20.12.): Haus der Aschewelt (LOOK_3D),
+## Baustelle, Felder, Kollision, Ausstattung der Wabe je Stufe. me = das Gebäude.
 class_name BuildingModel
 extends RefCounted
 
@@ -14,38 +14,6 @@ var me: Building
 
 func _init(host: Building) -> void:
 	me = host
-
-
-func _look_model() -> void:
-	for c in me._house.get_children():   # Klötze weg, Kollision, Licht und Felder ("keep") bleiben
-		if not (c.has_meta("keep") or c is CollisionObject3D or c is Light3D) \
-				and c.find_children("*", "CollisionObject3D", true, false).is_empty() \
-				and c.find_children("*", "Light3D", true, false).is_empty():
-			c.free()
-	me._sails = null
-	var l := 1 if me.kind == "house" else clampi(me.level, 1, Building.MAX_LEVEL)   # Wohnwabe: Stufen = mehr Häuser, Brunnen bleibt
-	var file := BuildingData.look_file(me.kind, l)
-	if me.is_stall() and l == 1:
-		file = "rinderstall"   # 16.12. (Max): Stufe 1 ist für alle Ställe der Rinderstall
-	var sz: Array = BuildingData.LOOK_SIZE.get(me.kind, [8.0, Vector3(0.3, 2.4, 0.3)])
-	var w: float = sz[0] + (2.0 if l > 1 and me.kind != "altar" else 0.0)
-	var c: Vector3 = sz[1]
-	var flip := BuildingData.faces_x(me.kind, me.global_position)
-	me.look = LookProp.model("3d/" + file, load("res://assets/look/3d/%s.res" % file), w,
-			Vector2(0.5 - c.dot(LookProp.CAM.x) / w, 0.5 + c.dot(LookProp.CAM.y) / w), flip)
-	me._house.add_child(me.look)
-	if l > 1 and not me.is_stall():   # Anbau links (bzw. hinten, wenn gespiegelt) ist fest
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(2.0, 3.0, 2.4)
-		shape.shape = box
-		var p := Vector3(-2.7, 1.5, -0.5)
-		shape.position = Vector3(p.z, p.y, p.x) if flip else p
-		if flip:
-			box.size = Vector3(box.size.z, box.size.y, box.size.x)
-		var body := StaticBody3D.new()
-		body.add_child(shape)
-		me._house.add_child(body)
 
 
 ## Bodenfläche unter Baustellen (20. Chat: beleuchtet wie der Boden, über der Dunkelheit).
@@ -122,58 +90,6 @@ func _make_site() -> void:
 	me._bar._fill.material_override.albedo_color = Color(0.95, 0.75, 0.35)
 
 
-## Vordere Dachfläche (zur Kamera hin) des Modells: [Mitte in Gebäude-Koordinaten] oder [].
-## Einmal je Modell gerechnet (Meta am Modell).
-func _roof_spot() -> Array:
-	if me.look.has_meta("roof"):
-		return me.look.get_meta("roof")
-	var res := []
-	var mi := me.look.get_child(0) as MeshInstance3D
-	if mi and mi.mesh is ArrayMesh:
-		var tr := Transform3D()
-		var n: Node = mi
-		while n != me and n is Node3D:
-			tr = (n as Node3D).transform * tr
-			n = n.get_parent()
-		var cam := LookProp.CAM.z
-		var top := (tr * mi.mesh.get_aabb()).end.y
-		var groups := {}   # gerundete Normale → [Fläche, Schwerpunkt·Fläche]
-		for si in mi.mesh.get_surface_count():
-			var arr := mi.mesh.surface_get_arrays(si)
-			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
-			var cnt := idx.size() if not idx.is_empty() else v.size()
-			for i in range(0, cnt - 2, 3):
-				var p0 := tr * v[idx[i] if not idx.is_empty() else i]
-				var p1 := tr * v[idx[i + 1] if not idx.is_empty() else i + 1]
-				var p2 := tr * v[idx[i + 2] if not idx.is_empty() else i + 2]
-				var c := (p1 - p0).cross(p2 - p0)
-				var area := c.length() * 0.5
-				if area < 0.01:
-					continue
-				var nn := c.normalized()
-				if nn.y < 0.0:
-					nn = -nn
-				var mid := (p0 + p1 + p2) / 3.0
-				if nn.y < 0.3 or nn.y > 0.995 or nn.dot(cam) < 0.2 or mid.y < top * 0.5:
-					continue
-				var key := (nn * 10.0).round()
-				var g: Array = groups.get(key, [0.0, Vector3.ZERO])
-				g[0] += area
-				g[1] += mid * area
-				groups[key] = g
-		var best := -1.0
-		for key in groups:
-			var g: Array = groups[key]
-			var sc: float = g[0] * (key as Vector3).normalized().dot(cam)
-			if sc > best:
-				best = sc
-				var nn := (key as Vector3).normalized()
-				res = [g[1] / g[0] + nn * 0.12]
-	me.look.set_meta("roof", res)
-	return res
-
-
 func _make_herd() -> void:
 	if not me.is_stall():
 		return
@@ -185,8 +101,13 @@ func _make_herd() -> void:
 	me._herd.set_animals(me.animals)
 
 
-## Das Gebäude (neu) aufbauen: Haupthaus, was die Stufe mitbringt (Wirtshaus, Schmiede, Mühle) und die Ausstattung der
-## Wabe (34. Chat, Max: „die Gebäude sollen die Wabe mit ihren Stufen immer weiter ausfüllen und schön machen“).
+## Stall: halbe Breite und Tiefe des Pferchs vor dem Stall (wächst mit der Stufe).
+func pen_size() -> Vector2:
+	var l := clampi(me.level, 1, Building.MAX_LEVEL)
+	return [Vector2(1.8, 1.8), Vector2(2.6, 2.6), Vector2(3.3, 3.3)][l - 1]
+
+
+## Das Gebäude (neu) aufbauen: Modell der Stufe, Kollision und was sonst zur Wabe gehört.
 func _build_house() -> void:
 	me._plot.visible = false
 	if me._house:
@@ -194,119 +115,69 @@ func _build_house() -> void:
 	me._sails = null
 	me._house = Node3D.new()
 	me.add_child(me._house)
-	_build_main()
-	if me.kind == "workshop" and me.level >= 2:
-		_make_forge()   # 23. Chat: aus der Werkstatt wird eine Schmiede
-	if me.kind == "bakery" and me.level >= 2:
-		_make_mill()    # 29. Chat: Mühle an der Bäckerei
-	_build_deco()
 	if BuildingData.LOOK_3D.has(me.kind):
-		_look_model()
+		_build_look()
+	elif me.kind == "ashcatcher":
+		Holzbau.ash_catcher(me._house)
+	elif me.kind == "cemetery":
+		_build_cemetery()
+	if me.kind == "farm":
+		_build_fields()
+	_build_bodies()
+	_build_deco()
 	me.staff._build_seats()
 	MeshMerge.merge(me._house)
 
 
-func _build_main() -> void:
-	var wall := StandardMaterial3D.new()
-	wall.albedo_color = Color(0.32, 0.27, 0.22)
-	var roof := StandardMaterial3D.new()
-	roof.albedo_color = Color(0.2, 0.15, 0.12)
-	if me.is_stall():
-		_build_stall(wall, roof)
-		return
-	if me.kind == "fisherhut":
-		_build_fisherhut(wall, roof)
-	elif me.kind == "farm":
-		_build_farm(wall, roof)
-	elif me.kind == "charcoal":
-		_build_charcoal(wall)
-	elif me.kind == "mine":
-		_build_mine(wall, roof)
-	elif me.kind == "quarry":
-		_build_quarry(wall)
-	elif me.kind == "herbgarden":
-		_build_herbgarden(wall)
-	elif me.kind == "ashcatcher":
-		Holzbau.ash_catcher(me._house)
-	elif me.kind == "festground":
-		_build_festground(wall)
-	elif me.kind == "cemetery":
-		_build_cemetery()
-	elif me.kind == "infirmary":
-		_build_infirmary(wall, roof)
-	elif me.kind == "house":
-		_build_well(wall, roof)
-		return
+func _build_look() -> void:
+	# Wohnwabe: Stufen = mehr Häuser, der Brunnen bleibt
+	var file := BuildingData.look_file(me.kind, 1 if me.kind == "house" else clampi(me.level, 1, Building.MAX_LEVEL))
+	me.look = LookProp.building(file, BuildingData.faces_x(me.kind, me.global_position))
+	me._house.add_child(me.look)
+	var mi: MeshInstance3D = me.look.get_child(0)
+	if mi.mesh.has_meta("fluegel"):   # Windmühle der Bäckerei
+		var hub := Node3D.new()
+		hub.transform = Transform3D(mi.basis, mi.basis * (mi.mesh.get_meta("fluegel") as Vector3))
+		me.look.add_child(hub)
+		me._sails = LookProp.building("fluegel")
+		hub.add_child(me._sails)
+
+
+## Feste Körper: Haupthaus (Stall: der Schuppen hinten, Wohnwabe: der Brunnen) und ab Stufe 2 der Anbau links.
+func _build_bodies() -> void:
+	if me.kind == "house":
+		var well := CylinderShape3D.new()
+		well.radius = 0.65
+		well.height = 1.4
+		_body(well, Vector3(0, 0.7, 0))
+	elif me.is_stall():
+		_body(_box(Vector3(3.4, 2.0, 1.4)), Vector3(0, 1.0, -1.2))
 	else:
-		_add_box(Vector3(3.4, 2.0, 3.0), Vector3(0, 1.0, 0), wall)
-		_add_box(Vector3(3.8, 0.3, 3.4), Vector3(0, 2.2, 0), roof)
-		if me.kind == "bakery" or me.kind == "smithy":
-			# Backofen (Kuppel aus Stein) bzw. Esse mit Glut und Amboss, dazu ein Schornstein
-			var stone := StandardMaterial3D.new()
-			stone.albedo_color = Color(0.55, 0.52, 0.5)
-			var ember := StandardMaterial3D.new()
-			ember.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			ember.albedo_color = Color(1.0, 0.45, 0.12)
-			_add_box(Vector3(0.45, 1.4, 0.45), Vector3(1.1, 2.9, -0.8), stone)
-			if me.kind == "bakery":
-				var dome := MeshInstance3D.new()
-				var sm := SphereMesh.new()
-				sm.radius = 0.75
-				sm.height = 1.1
-				dome.mesh = sm
-				dome.material_override = stone
-				dome.position = Vector3(0, 0.3, 1.95)
-				me._house.add_child(dome)
-				_add_box(Vector3(0.4, 0.3, 0.1), Vector3(0, 0.3, 2.68), ember)
-				var bread := StandardMaterial3D.new()
-				bread.albedo_color = Color(0.75, 0.5, 0.25)
-				for i in 3:
-					_add_box(Vector3(0.3, 0.15, 0.2), Vector3(-1.3 + i * 0.35, 0.55, 1.8), bread)
-				_add_box(Vector3(1.2, 0.08, 0.5), Vector3(-0.95, 0.45, 1.8), wall)   # Brett mit Broten
-			else:
-				_add_box(Vector3(1.0, 0.7, 0.8), Vector3(-0.6, 0.35, 1.9), stone)   # Esse
-				_add_box(Vector3(0.6, 0.08, 0.5), Vector3(-0.6, 0.72, 1.9), ember)
-				var iron := StandardMaterial3D.new()
-				iron.albedo_color = Color(0.2, 0.2, 0.22)
-				_add_box(Vector3(0.25, 0.45, 0.25), Vector3(0.7, 0.22, 1.9), wall)   # Klotz
-				_add_box(Vector3(0.6, 0.15, 0.25), Vector3(0.7, 0.52, 1.9), iron)    # Amboss
-		if me.kind == "sawmill":
-			# Sägebock mit Stamm und ein Stapel Bretter
-			var logs := StandardMaterial3D.new()
-			logs.albedo_color = Color(0.5, 0.32, 0.18)
-			var planks := StandardMaterial3D.new()
-			planks.albedo_color = Color(0.75, 0.56, 0.32)
-			_add_box(Vector3(0.15, 0.6, 0.15), Vector3(-1.2, 0.3, 1.9), logs)
-			_add_box(Vector3(0.15, 0.6, 0.15), Vector3(0.2, 0.3, 1.9), logs)
-			_add_box(Vector3(1.8, 0.3, 0.3), Vector3(-0.5, 0.75, 1.9), logs)
-			for i in 4:
-				_add_box(Vector3(1.2, 0.06, 0.4), Vector3(1.1, 0.04 + i * 0.07, 2.0), planks)
-	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
+		# 32. Chat: kein schmaler Spalt zur Mauer, in dem der Held festhängt
+		var gap: float = WorldScript.wall_gap(me.global_position.z - 1.5)
+		_body(_box(Vector3(3.4, 3.0, 3.0 + gap)), Vector3(0, 1.5, -gap / 2.0))
+		if me.level > 1 and is_instance_valid(me.look):
+			var flip: bool = me.look.get_meta("flip")
+			_body(_box(Vector3(2.4, 3.0, 2.0) if flip else Vector3(2.0, 3.0, 2.4)), Vector3(-0.5, 1.5, -2.7) if flip else Vector3(-2.7, 1.5, -0.5))
+
+
+static func _box(size: Vector3) -> BoxShape3D:
 	var box := BoxShape3D.new()
-	box.size = Vector3(3.4, 3, 3.0)
-	shape.shape = box
-	shape.position.y = 1.5
-	# 32. Chat: kein schmaler Spalt zur Mauer, in dem der Held festhängt
-	var gap: float = WorldScript.wall_gap(me.global_position.z - box.size.z / 2.0)
-	box.size.z += gap
-	shape.position.z -= gap / 2.0
-	body.add_child(shape)
+	box.size = size
+	return box
+
+
+func _body(shape: Shape3D, pos: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	cs.position = pos
+	var body := StaticBody3D.new()
+	body.add_child(cs)
 	me._house.add_child(body)
 
 
-## Farm (29. Chat): Hof mit Scheunendach und Garbenstapel, ringsum die Felder (Pflöcke an den Ecken; was wächst,
-## steht im Schild). Über die Felder kann man laufen (keine Kollision), der Hof ist fest.
-func _build_farm(wall: Material, roof: Material) -> void:
-	_add_box(Vector3(3.4, 2.2, 3.0), Vector3(0, 1.1, 0), wall)
-	_add_box(Vector3(3.8, 0.4, 3.4), Vector3(0, 2.4, 0), roof)
-	_add_box(Vector3(2.6, 0.45, 2.4), Vector3(0, 2.8, 0), roof)
-	var sheaf := StandardMaterial3D.new()
-	sheaf.albedo_color = Color(0.85, 0.7, 0.3)
-	var front := (me.staff.work_spot_front() - me.global_position).normalized() * 1.85
-	var side := front.cross(Vector3.UP).normalized()
-	for i in 3:
-		_add_box(Vector3(0.35, 0.6, 0.35), front + side * (-0.6 + i * 0.6) + Vector3(0, 0.3, 0), sheaf)
+## Farm: ringsum die Felder mit Pflöcken an den äußeren Ecken (20.12., Max: flache Acker-Keile raus). Man kann hindurchlaufen.
+func _build_fields() -> void:
 	for m in _plot_marks:
 		m.queue_free()
 	_plot_marks.clear()
@@ -315,96 +186,12 @@ func _build_farm(wall: Material, roof: Material) -> void:
 	me.farming.crops = FieldCrops.new(me.plots)
 	me.add_child(me.farming.crops)
 	me.farming.crops.update(me.farming.cell_state, me.farming.cell_t)
-	var stake := StandardMaterial3D.new()
-	stake.albedo_color = Color(0.45, 0.33, 0.2)
-	for s in me.plots:   # Pflöcke an den äußeren Ecken der Felder (20.12., Max: flache Acker-Keile und grüne Klötze raus)
+	for s in me.plots:
 		var a := deg_to_rad(30.0 + 60.0 * s)
-		var d := Vector3(cos(a), 0, sin(a))
-		var t1 := Config.yard_reach
+		var d := Vector3(cos(a), 0, sin(a)) * Config.yard_reach
 		for k in [-1, 1]:
-			_add_box(Vector3(0.1, 0.6, 0.1), d * t1 + Vector3(-d.z, 0, d.x) * t1 * tan(PI / 6.0) * k + Vector3(0, 0.3, 0),
-					stake).set_meta("keep", true)
-
-
-## 23. Chat: Aus der Werkstatt wird eine Schmiede – Esse mit Glut, Amboss und Schornstein.
-func _make_forge() -> void:
-	if me._house == null:
-		return
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = Color(0.55, 0.52, 0.5)
-	var ember := StandardMaterial3D.new()
-	ember.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ember.albedo_color = Color(1.0, 0.45, 0.12)
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.2, 0.2, 0.22)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.45, 0.3, 0.18)
-	_add_box(Vector3(0.45, 1.4, 0.45), Vector3(1.1, 2.9, -0.8), stone)       # Schornstein
-	_add_box(Vector3(1.0, 0.7, 0.8), Vector3(-0.6, 0.35, 1.9), stone)        # Esse
-	_add_box(Vector3(0.6, 0.08, 0.5), Vector3(-0.6, 0.72, 1.9), ember)
-	_add_box(Vector3(0.25, 0.45, 0.25), Vector3(0.7, 0.22, 1.9), wood)       # Klotz
-	_add_box(Vector3(0.6, 0.15, 0.25), Vector3(0.7, 0.52, 1.9), iron)        # Amboss
-
-
-func _add_prism(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var pm := PrismMesh.new()
-	pm.size = size
-	m.mesh = pm
-	m.material_override = mat
-	m.position = pos
-	me._house.add_child(m)
-	return m
-
-
-## Stall: halbe Breite und Tiefe des Pferchs vor dem Stall (wächst mit der Stufe).
-func pen_size() -> Vector2:
-	var l := clampi(me.level, 1, Building.MAX_LEVEL)
-	return [Vector2(1.8, 1.8), Vector2(2.6, 2.6), Vector2(3.3, 3.3)][l - 1]
-
-
-## Wohnwabe: Platz mit Brunnen in der Mitte (die Häuser ringsum sind eigene Knoten, fortress.life.add_homes).
-func _build_well(wall: Material, roof: Material) -> void:
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = Color(0.5, 0.49, 0.47)
-	var water := StandardMaterial3D.new()
-	water.albedo_color = Color(0.12, 0.2, 0.26)
-	var ring := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.6
-	cm.bottom_radius = 0.65
-	cm.height = 0.7
-	cm.radial_segments = 10
-	ring.mesh = cm
-	ring.material_override = stone
-	ring.position.y = 0.35
-	me._house.add_child(ring)
-	_add_box(Vector3(0.8, 0.05, 0.8), Vector3(0, 0.68, 0), water)
-	for sx in [-1, 1]:
-		_add_box(Vector3(0.12, 1.6, 0.12), Vector3(sx * 0.6, 0.8, 0), wall)
-	_add_prism(Vector3(1.6, 0.5, 1.0), Vector3(0, 1.85, 0), roof)
-	var gravel := StandardMaterial3D.new()
-	gravel.albedo_color = Color(0.36, 0.33, 0.29)
-	var plaza := MeshInstance3D.new()
-	var pc := CylinderMesh.new()
-	pc.top_radius = Config.home_ring - 1.2
-	pc.bottom_radius = pc.top_radius
-	pc.height = 0.02
-	pc.radial_segments = 12
-	plaza.mesh = pc
-	plaza.material_override = gravel
-	plaza.position.y = 0.012
-	plaza.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	me._house.add_child(plaza)
-	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	var cs := CylinderShape3D.new()
-	cs.radius = 0.65
-	cs.height = 1.4
-	shape.shape = cs
-	shape.position.y = 0.7
-	body.add_child(shape)
-	me._house.add_child(body)
+			var p: Vector3 = d + Vector3(-d.z, 0, d.x) * tan(PI / 6.0) * k
+			Holzbau.pole(me._house, p, p + Vector3(0.04, 0.65, 0.0), 0.05)
 
 
 # --- Ausstattung der Wabe je Stufe (34. Chat) -------------------------------------------------------------
@@ -493,134 +280,6 @@ func _prop(kind_p: String, p: Vector3, a: float) -> void:
 			Holzbau.bench(me._house, at)
 
 
-func _add_box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	m.mesh = bm
-	m.material_override = mat
-	m.position = pos
-	me._house.add_child(m)
-	return m
-
-
-## Stall: Holzschuppen hinten, eingezäunter Pferch vorn (dort laufen die Tiere).
-func _build_stall(wall: Material, roof: Material) -> void:
-	var h := 1.7 if me.kind != "henhouse" else 1.3
-	_add_box(Vector3(3.4, h, 1.4), Vector3(0, h / 2.0, -1.2), wall)
-	_add_box(Vector3(3.8, 0.25, 1.8), Vector3(0, h + 0.12, -1.2), roof)
-	if me.kind == "henhouse":
-		var perch := StandardMaterial3D.new()
-		perch.albedo_color = Color(0.55, 0.4, 0.25)
-		_add_box(Vector3(0.6, 0.5, 0.06), Vector3(0.8, 0.25, -0.48), perch)   # Hühnerleiter
-	var fence := StandardMaterial3D.new()
-	fence.albedo_color = Color(0.48, 0.36, 0.22)
-	var pw := pen_size()             # 34. Chat: jede Stufe ein größerer Pferch
-	for sx in [-1, 1]:
-		_add_box(Vector3(0.08, 0.6, pw.y + 0.3), Vector3(sx * pw.x, 0.3, (pw.y - 0.3) / 2.0), fence)
-	_add_box(Vector3(pw.x * 2.0, 0.6, 0.08), Vector3(0, 0.3, pw.y), fence)
-	if pw.x > 1.9:
-		for sx in [-1, 1]:
-			_add_box(Vector3(pw.x - 1.7, 0.6, 0.08), Vector3(sx * (pw.x + 1.7) / 2.0, 0.3, -0.45), fence)
-	var straw := StandardMaterial3D.new()
-	straw.albedo_color = Color(0.45, 0.4, 0.25) if me.kind != "pigsty" else Color(0.35, 0.27, 0.18)
-	_add_box(Vector3(pw.x * 2.0 - 0.1, 0.04, pw.y + 0.3), Vector3(0, 0.02, (pw.y - 0.3) / 2.0), straw)
-	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(3.4, 2.0, 1.4)
-	shape.shape = box
-	shape.position = Vector3(0, 1.0, -1.2)
-	body.add_child(shape)
-	me._house.add_child(body)
-
-
-## Köhlerei: rauchender Kohlenmeiler (Erdhügel), Holzstapel und ein kleiner Unterstand.
-func _build_charcoal(wall: Material) -> void:
-	var earth := StandardMaterial3D.new()
-	earth.albedo_color = Color(0.18, 0.16, 0.14)
-	var mound := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 1.3
-	sm.height = 1.6
-	mound.mesh = sm
-	mound.material_override = earth
-	mound.position = Vector3(-0.3, 0.1, 0.2)
-	me._house.add_child(mound)
-	var smoke := StandardMaterial3D.new()
-	smoke.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	smoke.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	smoke.albedo_color = Color(0.6, 0.6, 0.6, 0.35)
-	for i in 3:
-		_add_box(Vector3(0.3 + i * 0.15, 0.3, 0.3 + i * 0.15), Vector3(-0.3 + i * 0.1, 1.1 + i * 0.45, 0.2), smoke)
-	var logs := StandardMaterial3D.new()
-	logs.albedo_color = Color(0.5, 0.32, 0.18)
-	for i in 3:
-		_add_box(Vector3(0.22, 0.22, 1.4), Vector3(1.3, 0.12 + i * 0.22, 0.2), logs)
-	_add_box(Vector3(0.8, 0.1, 0.8), Vector3(1.3, 1.4, -1.2), wall)
-	for sx in [-1, 1]:
-		_add_box(Vector3(0.08, 1.4, 0.08), Vector3(1.3 + sx * 0.35, 0.7, -1.2), wall)
-
-
-## Eisenmine: Stolleneingang mit Holzrahmen (zur Mauer hin, in den Fels), Erzhaufen und eine Lore.
-func _build_mine(wall: Material, roof: Material) -> void:
-	var rock := StandardMaterial3D.new()
-	rock.albedo_color = Color(0.4, 0.38, 0.37)
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.05, 0.05, 0.06)
-	var ore := StandardMaterial3D.new()
-	ore.albedo_color = Color(0.5, 0.35, 0.3)
-	_add_box(Vector3(3.4, 1.8, 1.6), Vector3(0, 0.9, -1.0), rock)
-	_add_box(Vector3(1.2, 1.3, 0.1), Vector3(0, 0.65, -0.15), dark)          # Stolleneingang
-	for sx in [-1, 1]:
-		_add_box(Vector3(0.18, 1.5, 0.18), Vector3(sx * 0.7, 0.75, -0.1), wall)
-	_add_box(Vector3(1.7, 0.18, 0.22), Vector3(0, 1.5, -0.1), wall)
-	_add_box(Vector3(1.0, 0.45, 0.8), Vector3(-1.0, 0.22, 1.0), ore)          # Erzhaufen
-	_add_box(Vector3(0.7, 0.4, 0.5), Vector3(0.9, 0.35, 0.9), roof)           # Lore
-	_add_box(Vector3(0.05, 0.03, 2.0), Vector3(0.75, 0.02, 0.6), wall)
-	_add_box(Vector3(0.05, 0.03, 2.0), Vector3(1.05, 0.02, 0.6), wall)
-
-
-## Steinbruch: Felswand an der Mauer, gehauene Blöcke, ein Mühlstein.
-func _build_quarry(wall: Material) -> void:
-	var rock := StandardMaterial3D.new()
-	rock.albedo_color = Color(0.5, 0.48, 0.46)
-	_add_box(Vector3(3.6, 2.2, 1.4), Vector3(0, 1.1, -1.1), rock)
-	_add_box(Vector3(2.4, 1.2, 0.8), Vector3(-0.4, 0.6, -0.2), rock)
-	for i in 3:
-		_add_box(Vector3(0.6, 0.4, 0.5), Vector3(-1.2 + i * 0.75, 0.2, 1.1), rock)
-	var ms := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.55
-	cm.bottom_radius = 0.55
-	cm.height = 0.25
-	ms.mesh = cm
-	ms.material_override = rock
-	ms.rotation.x = PI / 2.0
-	ms.position = Vector3(1.3, 0.55, 0.6)
-	me._house.add_child(ms)
-	_add_box(Vector3(0.15, 1.4, 0.15), Vector3(1.6, 0.7, -0.3), wall)   # Hebebaum
-
-
-## Kräutergarten: Beete mit Kräutern (Klötze, bis das Bild geladen ist).
-func _build_herbgarden(wall: Material) -> void:
-	var soil := StandardMaterial3D.new()
-	soil.albedo_color = Color(0.3, 0.22, 0.15)
-	var herb := StandardMaterial3D.new()
-	herb.albedo_color = Color(0.4, 0.75, 0.4)
-	var bloom := StandardMaterial3D.new()
-	bloom.albedo_color = Color(0.75, 0.6, 0.95)
-	for row in 3:
-		var z := -1.1 + row * 1.1
-		_add_box(Vector3(3.0, 0.12, 0.7), Vector3(0, 0.06, z), soil)
-		for i in 5:
-			_add_box(Vector3(0.3, 0.35, 0.3), Vector3(-1.2 + i * 0.6, 0.28, z), herb if (i + row) % 3 else bloom)
-	for sz in [-1, 1]:
-		_add_box(Vector3(3.6, 0.3, 0.06), Vector3(0, 0.15, sz * 1.75), wall)
-	for sx in [-1, 1]:
-		_add_box(Vector3(0.06, 0.3, 3.5), Vector3(sx * 1.8, 0.15, 0), wall)
-
-
 ## Friedhof (elfter Chat): niedriger Zaun mit Tor, Kreuz in der Mitte. Die Grabsteine setzt die Festung (_update_graves).
 func _build_cemetery() -> void:
 	for side in [-1.9, 1.9]:
@@ -628,104 +287,3 @@ func _build_cemetery() -> void:
 		Holzbau.fence(me._house, Vector3(side, 0, -1.9), Vector3(side, 0, 1.9))
 	Holzbau.pole(me._house, Vector3(0, 0, -1.5), Vector3(0.05, 1.45, -1.5), 0.08)
 	Holzbau.pole(me._house, Vector3(-0.38, 1.02, -1.5), Vector3(0.42, 1.08, -1.5), 0.06)
-
-
-func _build_infirmary(wall: Material, roof: Material) -> void:
-	var plaster := StandardMaterial3D.new()
-	plaster.albedo_color = Color(0.55, 0.52, 0.46)
-	_add_box(Vector3(3.0, 1.8, 2.6), Vector3(0, 0.9, -0.3), plaster)
-	_add_box(Vector3(3.4, 0.3, 3.0), Vector3(0, 1.95, -0.3), roof)
-	_add_box(Vector3(2.2, 0.3, 2.0), Vector3(0, 2.25, -0.3), roof)
-	var herb := StandardMaterial3D.new()
-	herb.albedo_color = Color(0.3, 0.45, 0.22)
-	for i in 4:
-		_add_box(Vector3(0.14, 0.35, 0.14), Vector3(-0.9 + i * 0.6, 1.55, 1.05), herb)   # Kräuterbündel
-	var linen := StandardMaterial3D.new()
-	linen.albedo_color = Color(0.75, 0.72, 0.62)
-	_add_box(Vector3(0.7, 0.35, 1.5), Vector3(-0.9, 0.3, 1.8), wall)                 # Liege
-	_add_box(Vector3(0.6, 0.06, 1.3), Vector3(-0.9, 0.5, 1.8), linen)
-	_add_box(Vector3(0.55, 0.45, 0.55), Vector3(1.0, 0.23, 1.6), wall)               # Bottich
-
-
-## Festplatz (Stufe 8): Maibaum mit Wimpeln, Tische mit Bänken.
-func _build_festground(wall: Material) -> void:
-	_add_box(Vector3(0.18, 3.2, 0.18), Vector3(0, 1.6, 0), wall)                # Maibaum
-	var colors := [Color(0.9, 0.25, 0.2), Color(0.95, 0.8, 0.25), Color(0.3, 0.55, 0.9), Color(0.4, 0.75, 0.35)]
-	for i in 8:
-		var m := StandardMaterial3D.new()
-		m.albedo_color = colors[i % 4]
-		var a := i * TAU / 8.0
-		_add_box(Vector3(0.22, 0.28, 0.03), Vector3(cos(a) * 0.45, 2.7 - (i % 2) * 0.25, sin(a) * 0.45), m)
-	var wreath := StandardMaterial3D.new()
-	wreath.albedo_color = Color(0.3, 0.55, 0.25)
-	_add_box(Vector3(0.7, 0.12, 0.7), Vector3(0, 2.95, 0), wreath)
-	for sx in [-1, 1]:
-		_add_box(Vector3(0.6, 0.08, 1.8), Vector3(sx * 1.2, 0.55, 0), wall)     # Tisch
-		for leg in [-0.7, 0.7]:
-			_add_box(Vector3(0.08, 0.5, 0.08), Vector3(sx * 1.2, 0.27, leg), wall)
-		_add_box(Vector3(0.25, 0.06, 1.8), Vector3(sx * 1.65, 0.32, 0), wall)    # Bank
-
-
-## Bäckerei mit Mühle (29. Chat): runder Mühlturm neben dem Haus, oben vier Flügel, die sich drehen.
-func _make_mill() -> void:
-	if me._house == null:
-		return
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = Color(0.6, 0.57, 0.52)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.45, 0.32, 0.2)
-	var cloth := StandardMaterial3D.new()
-	cloth.albedo_color = Color(0.78, 0.74, 0.64)
-	var tower := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.65
-	cm.bottom_radius = 0.9
-	cm.height = 5.2
-	tower.mesh = cm
-	tower.material_override = stone
-	tower.position = Vector3(-1.2, 2.6, -1.0)
-	me._house.add_child(tower)
-	var cap := MeshInstance3D.new()
-	var cc := CylinderMesh.new()
-	cc.top_radius = 0.05
-	cc.bottom_radius = 0.8
-	cc.height = 0.9
-	cap.mesh = cc
-	cap.material_override = wood
-	cap.position = Vector3(-1.2, 5.65, -1.0)
-	me._house.add_child(cap)
-	me._sails = Node3D.new()
-	me._sails.position = Vector3(-1.2, 4.8, -0.25)  # Nabe an der Turmseite, Flügel über dem Dach
-	me._house.add_child(me._sails)
-	for i in 4:
-		var arm := Node3D.new()
-		arm.rotation.z = i * PI / 2.0
-		me._sails.add_child(arm)
-		for part in [[Vector3(0.1, 1.9, 0.08), Vector3(0, 1.0, 0), wood], [Vector3(0.5, 1.5, 0.03), Vector3(0.3, 1.15, 0), cloth]]:
-			var m := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = part[0]
-			m.mesh = bm
-			m.material_override = part[2]
-			m.position = part[1]
-			arm.add_child(m)
-	var sack := StandardMaterial3D.new()
-	sack.albedo_color = Color(0.85, 0.82, 0.72)
-	for i in 2:
-		_add_box(Vector3(0.4, 0.5, 0.35), Vector3(1.4 - i * 0.5, 0.25, 1.9), sack)   # Mehlsäcke
-
-
-## Fischerhütte: kleine Hütte mit Steg zum Bach (nach Osten), Netz und Reuse.
-func _build_fisherhut(wall: Material, roof: Material) -> void:
-	_add_box(Vector3(1.8, 1.4, 1.6), Vector3(-0.3, 0.7, 0), wall)
-	_add_box(Vector3(2.2, 0.25, 2.0), Vector3(-0.3, 1.55, 0), roof)
-	_add_box(Vector3(1.4, 0.2, 1.4), Vector3(-0.3, 1.8, 0), roof)
-	var plank := StandardMaterial3D.new()
-	plank.albedo_color = Color(0.45, 0.33, 0.22)
-	_add_box(Vector3(1.8, 0.1, 0.7), Vector3(1.4, 0.15, 0.3), plank)   # Steg
-	for z in [0.0, 0.6]:
-		_add_box(Vector3(0.1, 0.5, 0.1), Vector3(2.2, 0.15, z), plank)
-	var net := StandardMaterial3D.new()
-	net.albedo_color = Color(0.6, 0.58, 0.5)
-	_add_box(Vector3(0.05, 0.9, 1.0), Vector3(0.75, 0.6, -0.7), net)    # Netz zum Trocknen
-	_add_box(Vector3(0.5, 0.35, 0.5), Vector3(0.9, 0.18, 0.95), plank)  # Fischkorb

@@ -103,14 +103,14 @@ func _sync_label() -> void:
 
 
 ## Beschriftung über dem Gebäude (Wunsch Max, zwölfter Chat): erste Zeile = Name in Weiß, der Rest kleiner darunter.
-## Bei gemalten Modellen steht der Name gerade (zur Kamera) mitten auf der vorderen Dachfläche (_roof_spot); 61. Chat lag
-## er flach auf dem Dach, 16.12. wollte Max ihn wieder gerade.
+## Bei Gebäuden mit Modell steht der Name gerade (zur Kamera) mitten auf dem Haupthaus.
 func _set_label(t: String, y: float) -> void:
 	var cut := t.find("\n")
 	me._label.text = t if cut < 0 else t.substr(0, cut)
 	me._sub.text = "" if cut < 0 else t.substr(cut + 1)
-	var spot: Array = me.modeler._roof_spot() if me.built and is_instance_valid(me.look) else []
-	me._label.position = spot[0] if not spot.is_empty() else Vector3(0, y, 0)
+	if me.built and is_instance_valid(me.look):
+		y = (me.look.get_child(0) as MeshInstance3D).mesh.get_aabb().end.y * 0.62
+	me._label.position = Vector3(0, y, 0)
 	_show_wares()
 	_show_lack()
 

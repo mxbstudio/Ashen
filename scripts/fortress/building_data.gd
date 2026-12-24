@@ -9,7 +9,7 @@ const STALL_OF := {"ochse": "cattle", "kuh": "cattle", "schwein": "pigsty", "huh
 
 
 ## 16.12. (Max): Im Baumenü gibt es nur noch „Stall“ (kind "stall"); fertig gebaut wählt man im Gebäude-Menü die Tiere,
-## dann wird er zu einem dieser Ställe. Stufe 1 sieht für alle aus wie der Rinderstall, ab Stufe 2 das eigene Bild.
+## dann wird er zu einem dieser Ställe.
 const STALLS := ["henhouse", "pigsty", "sheepfold", "cattle"]
 
 const NAMES := {"farm": "Farm", "house": "Houses",
@@ -97,25 +97,16 @@ static func kind_inputs(k: String) -> Array:
 	return out
 
 
-## 41. Chat: Gebäude mit Max' übermaltem Bild je Stufe (tools/look/modelle_3d.gd → assets/look/3d/<name>[_<stufe>]).
-## Das Bild bringt Anbau und Ausstattung der Stufe selbst mit: die Klötze (Haus, Anbauten, Deko ringsum) werden gebaut
-## wie bisher (Kollision, Licht, Felder bleiben) und dann gegen das Modell getauscht. Wie bei den Wohnhäusern lässt sich
-## das Bild nicht drehen: Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt (Ställe
-## nicht, ihr Grundriss ist nicht quadratisch).
-const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gatherer": "sammler",
-		"storehouse": "vorratslager",
+## Gebäude mit Modell je Stufe (tools/look/aschenbau.gd → assets/look/3d/<name>[_<stufe>]). Das Modell bringt Anbau und
+## Vorplatz der Stufe selbst mit. Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt.
+const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gatherer": "sammler", "storehouse": "vorratslager",
 		"bakery": "baeckerei", "infirmary": "heilerstube", "herbgarden": "kraeutergarten", "workshop": "werkstatt",
-		"sawmill": "zimmerei", "mine": "eisenmine", "charcoal": "koehlerei",
-		"festground": "festplatz",
-		"sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
-		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "stall": "rinderstall", "altar": "altar"}
+		"sawmill": "zimmerei", "mine": "eisenmine", "charcoal": "koehlerei", "festground": "festplatz",
+		"stall": "stall", "sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
+		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "altar": "altar", "fisherhut": "fischerhuette"}
 
 
-## Bildbreite (m) und -mitte wie MODELS in modelle_3d.gd (sonst 8 m, Mitte (0,3; 2,4; 0,3)); Stufen 2–3 sind 2 m breiter.
-const LOOK_SIZE := {"house": [5.0, Vector3(0, 1.2, 0)], "altar": [5.0, Vector3(0, 1.2, 0)]}   # Altar: alle Stufen 5 m
-
-
-## Zeigt das Bild gespiegelt nach +x (statt +z)? Je nachdem, was näher zum Feuer zeigt. Ställe nie (ihr
+## Zeigt das Modell gespiegelt nach +x (statt +z)? Je nachdem, was näher zum Feuer zeigt. Ställe nie (ihr
 ## Grundriss ist nicht quadratisch), der Steinbruch auch nicht (55. Chat, Max: die Felswand gehört hinten an die Klippe).
 static func faces_x(k: String, p: Vector3) -> bool:
 	return -p.x > -p.z and not k in STALLS and not k in ["stall", "quarry"]
@@ -126,15 +117,12 @@ static func faces_x(k: String, p: Vector3) -> bool:
 const YARD_KINDS := ["farm", "house", "woodcutter"]
 
 
-## Bilddatei (assets/look/3d) einer Art auf Stufe l. 19.12.: Kräutergarten ab Stufe 2 als Kräuter- und Obstgarten
-## (eine eigene Datei kraeutergarten_3 gibt es nicht – plot_rect lud sie und brachte die App zum Absturz).
+## Modelldatei (assets/look/3d) einer Art auf Stufe l.
 static func look_file(k: String, l: int) -> String:
-	if k == "herbgarden" and l > 1:
-		return "obstgarten_%d" % l
 	return LOOK_3D[k] + ("_%d" % l if l > 1 else "")
 
 
-## Fläche [x0, z0, x1, z1], die das Gebäude bei p auf Stufe 3 braucht (das gemalte Modell; so passt der Ausbau immer).
+## Fläche [x0, z0, x1, z1], die das Gebäude bei p auf Stufe 3 braucht (das Modell; so passt der Ausbau immer).
 ## Draußen (Wachturm, Fischerhütte) das Standardhaus.
 static func plot_rect(k: String, p: Vector3) -> Array:
 	var bb := AABB(Vector3(-1.7, 0, -1.5), Vector3(3.4, 1, 3.0))   # ohne Bild: das Standardhaus

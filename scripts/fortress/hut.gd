@@ -177,7 +177,7 @@ func _build_visual() -> void:
 	_house = Node3D.new()
 	add_child(_house)
 	var n := posmod(int(floorf(position.x * 7.0 + position.z * 13.0)), 4)   # 4 Varianten, fest je Platz
-	look = LookProp.ash_house(n + (5 if fine else 1), face.x > face.z, fine)
+	look = LookProp.building("aschenhaus_%d" % (n + (5 if fine else 1)), face.x > face.z)
 	look.rotation.y = (n - 1.5) * 0.05
 	_house.add_child(look)
 	# Max: „man kann durchlaufen“ – fester Körper für den Helden, so groß wie der Sockel

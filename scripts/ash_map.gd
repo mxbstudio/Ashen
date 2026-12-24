@@ -157,7 +157,10 @@ func _draw_ways(n: Node2D) -> void:
 func _draw_bodies(n: Node2D) -> void:
 	for b in get_tree().get_nodes_in_group("buildings"):
 		if b.built and b.shadow_radius() > 0.0:
-			_body(n, b.global_position, b.footprint() * 0.5, 2.2)
+			var foot := [b.footprint() * 0.5, 2.2]
+			if is_instance_valid(b.look):
+				foot = b.look.get_child(0).mesh.get_meta("fuss", foot)
+			_body(n, b.global_position, foot[0], foot[1])
 	for h in get_tree().get_nodes_in_group("huts"):
 		_body(n, h.global_position, h.half_size(), 2.6)
 	var reach := extent.length() * 0.5

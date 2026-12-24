@@ -140,11 +140,11 @@ const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChoppin
 
 ## Arbeitsplatz Nr. i draußen vor der Seite, die zur Kamera zeigt (Modell-Vorderseite +z, gespiegelt +x), damit
 ## man den Arbeiter sieht statt ihn hinter dem Gebäude zu verlieren. [Stelle, Blickwinkel, weg vom Haus]; Farm: am Beet.
-## Der Erste steht am Arbeitsplatz, der im Bild markiert ist (leuchtstellen.gd WORK), falls es einen gibt.
+## Der Erste steht am Arbeitsplatz, den das Modell mitbringt (Meta „arbeit“), falls es einen gibt.
 func work_place(i: int) -> Array:
 	if me.is_field() and me.built and me.cell_count() > 0 and i < me.workers.size() and _role(i).is_empty():
 		return me.farming.spot(me.workers[i])
-	if i == 0 and is_instance_valid(me.look) and me.look.has_meta("work"):   # 52. Chat: der gemalte Arbeitsplatz
+	if i == 0 and is_instance_valid(me.look) and me.look.has_meta("work"):   
 		var pr: Array = me.look.get_meta("work")
 		var p: Vector3 = pr[0].global_position
 		var d: Vector3 = pr[1].global_position - p
@@ -158,7 +158,7 @@ func work_place(i: int) -> Array:
 		var bb: AABB = me.look.global_transform * (me.look.get_child(0) as MeshInstance3D).get_aabb()
 		lo = Vector2(bb.position.x, bb.position.z)
 		hi = Vector2(bb.end.x, bb.end.z)
-		flip = absf(me.look.global_basis.x.z) > 0.5
+		flip = me.look.get_meta("flip")
 	var side: float = [0.0, -1.5, 1.5, -3.0, 3.0][i % 5]
 	var f := me.get_parent()
 	for front_x in ([flip, not flip]):   # erst vor der Tür, sonst an der anderen Kameraseite
@@ -171,11 +171,11 @@ func work_place(i: int) -> Array:
 	return [work_spot_front(), 0.0, Vector3.BACK]
 
 
-var seats: Array = []              # 52. Chat: Wirtshaus – Sitzplätze an den gemalten Tischen [Stelle, Blickwinkel]
+var seats: Array = []              # 52. Chat: Wirtshaus – Sitzplätze an den Tischen [Stelle, Blickwinkel]
 var _seated := {}                  # Platz-Nr. → Bewohner
 
 
-## Wirtshaus: Plätze auf den gemalten Bänken (leuchtstellen.gd SEATS) – Gäste setzen sich zum Essen und Trinken.
+## Wirtshaus: Plätze auf den Bänken des Modells (Meta „sitze“) – Gäste setzen sich zum Essen und Trinken.
 func _build_seats() -> void:
 	seats.clear()
 	_seated.clear()

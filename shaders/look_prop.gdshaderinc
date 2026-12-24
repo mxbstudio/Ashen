@@ -11,17 +11,9 @@ uniform float flatten = 0.6;            // 0 = Licht folgt den Proxy-Flächen, 1
 uniform float lift = 0.0;              // Abstand Proxy-Mitte → Fuß
 uniform vec3 tint = vec3(0.85);         // gemalte Farbe dämpfen/tönen, das Licht kommt aus Godot
 uniform float flip = 1.0;
-uniform bool mirrored = false;         // 40. Chat: gespiegeltes 3D-Modell – Flächen gelten als Rückseiten, Normale zurückdrehen
 uniform float sat = 0.8;                // weniger satt als die KI-Bilder, passend zum Boden
 uniform float foot_dark = 0.45;         // Fuß abdunkeln (Kontakt zum Boden) …
 uniform float foot_h = 0.6;             // … bis zu dieser Höhe (m)
-// 45. Chat: Fenster, Laternen und Feuer im Bild leuchten (nachts, wenn jemand drin ist; scripts/look/leuchtstellen.gd)
-uniform vec2 spot_c[8];                 // Mitte der Stelle im Bild (0…1)
-uniform vec4 spots[8];                  // Bild → Stelle (-1…1): Zeilen der umgekehrten Kantenmatrix (Fenster schräg wie die Wand)
-uniform float spot_lamp[8];             // 0 = Fenster (nur das dunkle Glas), 1 = Laterne/Feuer (die ganze Stelle), 2 = rundes Fenster
-uniform int spot_count = 0;
-uniform float glow = 0.0;               // 0 = aus, sonst Stärke
-uniform vec3 glow_col = vec3(1.0, 0.62, 0.28);
 #ifdef OVER
 uniform float moon_lift = 0.0;          // Wegmarken: nachts schwach selbst hell (Mondsilhouette)
 #endif
@@ -85,23 +77,6 @@ void fragment() {
 	EMISSION += ALBEDO * moon_lift;
 #endif
 	vec3 soft = normalize(cross(cam_right, cam_up) + vec3(0.0, 0.8, 0.0));   // zur Kamera und nach oben
-	vec3 n = mirrored ? -NORMAL : NORMAL;
-	NORMAL = normalize(mix(n, (VIEW_MATRIX * vec4(soft, 0.0)).xyz, flatten));
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(soft, 0.0)).xyz, flatten));
 	ROUGHNESS = 1.0;
-	if (glow > 0.0) {
-		float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
-		float g = 0.0;
-		for (int i = 0; i < 8; i++) {
-			if (i >= spot_count) break;
-			vec2 r = uv - spot_c[i];
-			vec2 q = abs(vec2(dot(spots[i].xy, r), dot(spots[i].zw, r)));
-			bool lamp = abs(spot_lamp[i] - 1.0) < 0.5;
-			float d = spot_lamp[i] > 0.5 ? length(q) : max(q.x, q.y);
-			float w = clamp((1.0 - d) * 4.0, 0.0, 1.0) * (lamp ? 0.6 + 0.4 * clamp(lum * 2.0, 0.0, 1.0) : clamp((0.42 - lum) / 0.3, 0.0, 1.0));
-			// ganz leichtes Flackern, jede Stelle für sich (Max, 15.12.)
-			float fl = 0.9 + 0.06 * sin(TIME * 5.3 + float(i) * 2.7) + 0.04 * sin(TIME * 12.1 + float(i) * 4.1);
-			g = max(g, max(w, clamp(1.0 - d / 2.5, 0.0, 1.0) * 0.2) * fl);   // dazu ein schwacher Schein ringsum
-		}
-		EMISSION += glow_col * g * glow;
-	}
 }

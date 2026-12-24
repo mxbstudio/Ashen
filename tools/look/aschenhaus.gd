@@ -6,6 +6,8 @@ extends SceneTree
 const CAM := Vector3(0.577, 0.577, 0.577)
 var st: SurfaceTool
 var r := RandomNumberGenerator.new()
+var at := Transform3D()    # Lage des Teils, das gerade gebaut wird
+var meta := {}             # Lichter, Rauch, Arbeitsplatz … (LookProp.building)
 const HOLZ := Color(0.050, 0.044, 0.042, 0.0)
 const STEIN := Color(0.105, 0.108, 0.118, 0.0)
 const DACH := Color(0.060, 0.058, 0.062, 0.0)
@@ -18,6 +20,7 @@ func box(t: Transform3D, s: Vector3, c: Color, taper := 1.0) -> void:
 	for f in [[4,5,6,7],[3,2,1,0],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]:
 		quad(v[f[0]], v[f[1]], v[f[2]], v[f[3]], c)
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+	a = at * a; b = at * b; c = at * c; d = at * d
 	var n := (c - a).cross(b - a).normalized()
 	if n.dot(CAM) < -0.12:
 		return
@@ -33,7 +36,7 @@ func hexp(p: Vector3, rad: float, h: float, c: Color) -> void:
 		var ha := Vector3.UP * (h + tilt * cos(a)); var hb := Vector3.UP * (h + tilt * cos(b))
 		quad(pb, pa, pa + ha, pb + hb, c)
 		for q in [p + Vector3.UP * h, pb + hb, pa + ha]:
-			st.set_color(c); st.set_normal(Vector3.UP); st.add_vertex(q)
+			st.set_color(c); st.set_normal(at.basis.y); st.add_vertex(at * q)
 func ry(x: float, hb: float, hr: float) -> float:   # Dachlinie: unten flach auslaufend, oben sehr steil
 	var t := clampf(1.0 - absf(x) / hb, 0.0, 1.0); return hr * (0.35 * t + 0.65 * t * t)
 func bauen(seed_: int, w: float, d: float, hw: float, hr: float, offen := false, anbau := false, schlot := true) -> ArrayMesh:
@@ -108,8 +111,9 @@ func _koerper(o: Vector3, w: float, d: float, hw: float, hr: float, offen: bool,
 	for sx in [-1, 1]:
 		for sz in [-1, 1]: box(Transform3D(Basis(), o + Vector3(sx * hx, hw * 0.55, sz * hz)), Vector3(0.24, hw * 1.1, 0.24), col(HOLZ))
 	for sz in [-1, 1]: box(Transform3D(Basis(), o + Vector3(0, hw + 0.05, sz * (hz + 0.05))), Vector3(w + 0.7, 0.2, 0.2), col(HOLZ))
-	# Dach: Schindelreihen auf der geschwungenen Linie, First haengt leicht durch
-	var L := d + 1.0; var n := int(hr * 6.0) + 6
+	dach(o, d, hw, hr, hb)
+func dach(o: Vector3, d: float, hw: float, hr: float, hb: float) -> void:   # Schindelreihen auf der geschwungenen Linie, First haengt leicht durch
+	var L := d + 1.0; var n := int(hr * 6.0) + 6; var z := 0.0
 	for s in [-1.0, 1.0]:
 		for i in n:
 			var x0 := hb * (1.0 - float(i) / n); var x1 := hb * (1.0 - float(i + 1.7) / n)
@@ -167,13 +171,22 @@ func kappe(o: Vector3, d: float, hw: float, hr: float, hb: float) -> void:
 		for j in nz: quad(P.call(i, j), P.call(i + 1, j), P.call(i + 1, j + 1), P.call(i, j + 1), Color(0.6, 0.6, 1.0, 0.0))
 
 
-func _init() -> void:
+func sichern(m: ArrayMesh, name: String) -> void:
+	for k in meta:
+		m.set_meta(k, meta[k])
+	meta = {}
+	ResourceSaver.save(m, "res://assets/look/3d/%s.res" % name, ResourceSaver.FLAG_COMPRESS)
+	print("%-16s %6d Dreiecke  %s" % [name, m.surface_get_array_index_len(0) / 3, m.get_aabb()])
+
+
+func _initialize() -> void:
 	for i in 8:
 		var fine := i >= 4
 		var k := i % 4
 		var m := bauen(20 + i, 2.5 + 0.12 * (k % 3), 2.8 + 0.15 * (k % 2), 1.5 if not fine else 1.7,
 				[2.6, 3.1, 2.9, 3.4][k] + (0.5 if fine else 0.0), false, false, fine)
-		var f := "res://assets/look/3d/aschenhaus_%d.res" % (i + 1)
-		ResourceSaver.save(m, f, ResourceSaver.FLAG_COMPRESS)
-		print(f, " ", m.surface_get_array_index_len(0) / 3, " Dreiecke")
+		meta["lichter"] = [[Vector3(0, 0, 2.1), 2.6]]
+		if fine:
+			meta["zeichen"] = [["rauch", Vector3(0.52, m.get_aabb().end.y + 0.1, -0.58), 0.7]]
+		sichern(m, "aschenhaus_%d" % (i + 1))
 	quit()
