@@ -43,7 +43,9 @@ func _process(delta: float) -> void:
 		text = ("Stop" if player.gather_on else player.ort_label() if _kind == "ort" else NAMES.get(_kind, "Gather")) + UiStyle.key_hint("C")
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size
-		position = Vector2((vp.x - size.x) / 2.0, UiStyle.bottom(vp) - _free_row(vp))
+		# Mittig – am schmalen Handy so weit links, dass „Porters“ daneben noch ganz ins Bild passt
+		var pair := size.x + 12.0 + _porters.custom_minimum_size.x
+		position = Vector2(minf((vp.x - size.x) / 2.0, vp.x - pair - 16.0), UiStyle.bottom(vp) - _free_row(vp))
 	if visible != show:
 		visible = show
 	_porter_button(show)

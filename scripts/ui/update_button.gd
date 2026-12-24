@@ -27,7 +27,7 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED and is_node_ready():
-		_check()
+		_check.call_deferred()   # während der Meldung sperrt Godot add_child
 
 
 func _check() -> void:
