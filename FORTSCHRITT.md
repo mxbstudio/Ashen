@@ -1,9 +1,13 @@
 # Aschen – Fortschritt
 
-**Entwurf Skill-Combos (24.12., wartet auf Max; nichts im Spiel):** Zwei passende Skills nebeneinander in der Leiste → der zweite Schlag
-wird zur Combo (ohne Knopf, ohne Dash, ohne Zeitlupe). Ablauf: Schlag 1 bleibt liegen, rund 1 s Stille, Einschlag; höchstens alle 5 s.
-Ersetzt dann Schwung 1-2-3, Shatter und Kindle. Acht Combos im Dokument https://claude.ai/artifact/6L4MAHMasUR7szddU397Ya, drei als
-Clip: Projektordner look/combos/drei_combos.mp4, Probe-Szene werkzeuge/combos/.
+**Skill-Combos, die ersten drei (24.12., Max: „Jo geil!“; Entwurf https://claude.ai/artifact/6L4MAHMasUR7szddU397Ya):** Liegen zwei
+passende Angriffe hintereinander in der Leiste (`SkillData.COMBOS`), wird der zweite zur Combo (`skills/combo.gd`): Schlag 1 bleibt
+liegen, 1,2 s Stille (Rand dunkel, Bild rückt heran, drei Töne), Einschlag mit Name. Ohne Knopf, Dash oder Zeitlupe, höchstens alle 5 s.
+Reap → Arrow = **Ash Crescent** (Bahn, 6 Waben), Bell → Reap = **Silent Cut** (2 Ringe, hält fest), Ember → Bell = **Pyre Bell**
+(3 Ringe). Modifikatoren und Auren dazwischen stören nicht. Dash: Combo bleibt 4 s geladen. Glutfaden zwischen den Feldern zeigt matt
+„passt“, glühend „geladen“. Der Schwung 1-2-3 ist gestrichen; was er im Schnitt gab, steckt in `Config.attack_damage` 1,28. Gemessen an
+neun festen Gegnern über 60 s: mit Combo rund ein Viertel bis ein Drittel mehr Schaden als ohne. Shatter und Kindle gelten für normale
+Schläge weiter. Offen: Bildrate am Handy, Rückmeldung; danach die anderen fünf Combos und eine Seite „Combos“.
 
 **Formen im Lauf kaufen (24.12., Max: „etwas stark, wenn man direkt die halbe Map trifft“):** Legacy → Shapes schaltet mit Erbe-Asche nur
 noch frei, welche Form bis zu welcher Stufe es gibt (Preise wie bisher). Jeder Lauf beginnt mit den Grundformen auf Stufe I; Freigeschaltetes

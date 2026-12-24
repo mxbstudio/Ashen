@@ -92,6 +92,12 @@ const DEFS := {
 const ULTIMATE := {"name": "Daybreak",
 		"desc": "For 5 s it becomes bright as day around you: all enemies inside are revealed and flee in terror"}
 
+## Combos (24.12.): liegt „to“ in der Leiste direkt hinter „from“ (Modifikatoren und Auren dazwischen stören nicht), wird
+## sein Schlag zur Combo (skills/combo.gd).
+const COMBOS := {"crescent": {"name": "Ash Crescent", "from": "sickle", "to": "bow", "power": 0.9},
+		"silent": {"name": "Silent Cut", "from": "bell", "to": "sickle", "power": 0.65},
+		"pyre": {"name": "Pyre Bell", "from": "ember", "to": "bell", "power": 1.1}}
+
 ## Abzweigungen ab Stufe 3: [Name, Regel]
 const BRANCHES := {
 	"sickle": {"a": ["Long Cut", "Shape one level larger (beyond III: +25 % damage), −15 % damage"],
@@ -308,6 +314,23 @@ static func color(id: String) -> Color:
 	if is_modifier(id):
 		return Color(0.55, 0.6, 1.0)
 	return Color(0.4, 0.4, 0.4)
+
+
+## Combo aus zwei aufeinanderfolgenden Angriffen, "" = keine.
+static func combo_of(from: String, to: String) -> String:
+	for k in COMBOS:
+		if COMBOS[k]["from"] == from and COMBOS[k]["to"] == to:
+			return k
+	return ""
+
+
+## „Combo: Reap → Arrow = Ash Crescent“ für jede Combo mit diesem Skill, je eine Zeile.
+static func combo_text(id: String) -> String:
+	var out := ""
+	for c: Dictionary in COMBOS.values():
+		if id in [c["from"], c["to"]]:
+			out += "\nCombo: %s → %s = %s" % [short_name(c["from"]), short_name(c["to"]), c["name"]]
+	return out
 
 
 const ROMAN := ["", "I", "II", "III", "IV", "V", "VI"]
