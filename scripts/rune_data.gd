@@ -24,7 +24,7 @@ const TIER_NAMES := ["", "common", "uncommon", "rare", "hidden"]
 const TIER_COLORS := [Color.WHITE, Color(0.85, 0.85, 0.8), Color(0.55, 0.85, 1.0), Color(1.0, 0.8, 0.35), Color(0.8, 0.5, 1.0)]
 
 ## Reihenfolge der normalen Runen (häufig → selten). Verschmelzen: 3× eine Rune → 1× die nächste.
-const ORDER := ["asch", "flink", "docht", "stein", "dorn", "glut", "wacht", "hall", "quell", "morgen", "nacht", "mauer"]
+const ORDER := ["glut", "flink", "stein", "hall", "dorn", "docht", "wacht", "nacht", "morgen"]
 const HIDDEN := ["fluester", "riss", "leere", "sonne", "finster"]
 
 ## glyph: Striche im Feld 0..1 (x nach rechts, y nach unten) – eigene Zeichen, im Code gezeichnet.
