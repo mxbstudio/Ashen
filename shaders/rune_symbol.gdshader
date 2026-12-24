@@ -1,20 +1,16 @@
-// Glutsymbol, das um den Helden über den Boden kreist (runes.gd): kalt nur ein verkohlter Umriss, mit fill läuft Glut hinein.
+// Glutsymbol, das um den Helden über den Boden kreist (runes.gd): kalt nur eine feine Aschespur, mit fill zieht die Glut hinein.
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "rune.gdshaderinc"
+uniform sampler2D symbol : filter_linear_mipmap_anisotropic, repeat_disable;
 
 void fragment() {
-	vec2 p = (UV - 0.5) * 1.5 + 0.5;   // Rand für den Schein
-	float edge = min(min(p.x, p.y), min(1.0 - p.x, 1.0 - p.y));
-	vec4 k = texture(kerbe, feld(clamp(p, 0.01, 0.99)));
-	float d = (k.b - 0.5) / 3.2 + min(edge, 0.0);
-	float n = texture(noise_tex, UV * 1.3 + vec2(TIME * 0.05, -TIME * 0.09)).r;
-	float lit = fill > 0.0 ? smoothstep(-0.03, 0.03, fill * 1.06 - k.a - 0.03) : 0.0;
-	float deep = smoothstep(-0.003, 0.012, d);
-	float rim = smoothstep(-0.006, 0.0, d) * (1.0 - smoothstep(0.004, 0.014, d));
-	float h = heat * (0.85 + 0.3 * n);
-	vec3 cold = vec3(0.012, 0.010, 0.010) + vec3(0.16, 0.022, 0.004) * rim;   // glimmender Saum
-	float far = 1.0 - smoothstep(0.30, 0.49, length(UV - 0.5));
-	ALBEDO = deep * mix(cold, lava(d, h, n, UV), lit) + schein(max(-d, 0.0), h) * lit * far * (1.0 - deep) * 0.8;
-	ALPHA = max(deep * mix(0.75, 0.97, lit), 0.45 * far * smoothstep(-0.06, 0.0, d));
+	vec3 s = texture(symbol, feld(UV)).rgb;
+	float n = texture(noise_tex, UV * 0.45 + vec2(TIME * 0.022, -TIME * 0.035)).r;
+	float order = 0.82 - UV.y * 0.95 + UV.x * 0.10 + (n - 0.5) * 0.25;   // füllt sich von unten, mit weicher Front
+	float lit = smoothstep(0.0, 0.30, fill * 1.45 - order);
+	float seen = smoothstep(0.0, 0.5, heat);
+	vec3 cold = s.r * vec3(0.10, 0.030, 0.014);
+	ALBEDO = (cold * (1.0 - lit) + zeichen_glut(s, heat, n) * lit) * seen;
+	ALPHA = clamp(s.r * 0.85 + s.g * 0.30 + s.b * 0.22, 0.0, 0.92) * seen;
 }

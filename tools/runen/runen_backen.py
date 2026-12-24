@@ -2,18 +2,22 @@
 python3 tools/runen/runen_backen.py  ->  assets/look/runen/   (3x3 Felder, Reihenfolge RuneData.ORDER)
 Vorlage: docs/konzept/ki/runen.webp (Max' Midjourney-Bild, 24.12.), daraus die Steine; die Symbole sind ihren Motiven nachgezeichnet.
 stein.webp   Farbe, A = Umriss des Steins
-kerbe.png    R was am Stein glüht, G davon schon im Bild glühend, B Abstand zum Symbol (0,5 = Rand, heller = innen), A Schreibrichtung
+kerbe.png    R was am Stein glüht, G davon schon im Bild glühend, B Füllrichtung
+symbol.png   R feiner Strich, G enger Schein, B weiter Schein
 siegel.png   R Abstand zur Ringkerbe, G Bodenrisse, B verkohlter Fleck, A Umlauf 0..1"""
 import os
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy.interpolate import splprep, splev
 from scipy.ndimage import (gaussian_filter as blur, distance_transform_edt as edt, label, binary_fill_holes, binary_opening,
                            binary_closing)
 
 ROOT = os.path.join(os.path.dirname(__file__), "../..")
 OUT = os.path.join(ROOT, "assets/look/runen")
 CELL = 256
-N = 1024      # Zeichenfläche der Symbole
+SIGN = 384    # Feld eines Symbols, samt Rand für den Schein
+PAD = 1.5     # so viel größer als das Symbol ist sein Feld
+N = 1536      # Zeichenfläche der Symbole
 SCRIPT = [    # Zeichen der Inschrift im Siegelring: Striche im Feld 0..1
     [[0.5, 0.0, 0.15, 0.5], [0.15, 0.5, 0.5, 1.0], [0.5, 1.0, 0.85, 0.5], [0.85, 0.5, 0.5, 0.0]],
     [[0.2, 1.0, 0.5, 0.0], [0.5, 0.0, 0.8, 1.0], [0.35, 0.5, 0.8, 0.5]],
@@ -27,7 +31,7 @@ SCRIPT = [    # Zeichen der Inschrift im Siegelring: Striche im Feld 0..1
 ]
 
 
-def noise(rng, size, n=N, octaves=5):
+def noise(rng, size, n, octaves=5):
     """Wolkenrauschen, Mittel 0, Streuung 1; size = größte Flecken in Bildanteilen. Kachelt."""
     out = np.zeros((n, n))
     for o in range(octaves):
@@ -132,134 +136,141 @@ def stone(sheet, ground, i):
     return np.dstack([rgb, a]), np.maximum(lit, more) * a, lit * a
 
 
-# --- Symbole: Flächen und Striche auf einer Zeichenfläche −1..1 (y nach unten) ---------------------------
+# --- Symbole: feine Pinselstriche auf einer Zeichenfläche −1..1 (y nach unten) ----------------------------
 
 class Pen:
     def __init__(self):
         self.im = Image.new("L", (N, N), 0)
         self.d = ImageDraw.Draw(self.im)
 
-    def px(self, p):
-        return [((x * 0.92 + 1) * N / 2, (y * 0.92 + 1) * N / 2) for x, y in p]
+    def fill(self, p):
+        self.d.polygon([tuple((np.array(q) / PAD * 0.92 + 1) * N / 2) for q in p], fill=255)
 
-    def fill(self, p, on=1):
-        self.d.polygon(self.px(p), fill=255 * on)
-
-    def line(self, p, w0, w1=None, on=1):
-        """Strich mit laufender Breite (Halbmaß w0 -> w1), Enden angeschnitten"""
-        w1 = w0 if w1 is None else w1
+    def line(self, p, w, peak=0.5, thin=0.12):
+        """Geschwungener Strich durch die Punkte p: läuft an beiden Enden fein aus, am breitesten (Halbmaß w) bei peak"""
         p = np.array(p, float)
-        t = np.gradient(p, axis=0)
-        t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-9
-        n = np.stack([-t[:, 1], t[:, 0]], 1) * np.linspace(w0, w1, len(p))[:, None]
-        self.fill(np.concatenate([p + n, (p - n)[::-1]]), on)
+        if len(p) < 30:
+            u = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+            p = np.stack(splev(np.linspace(0, 1, 90), splprep(p.T, u=u / u[-1], s=0, k=min(3, len(p) - 1))[0]), 1)
+        k = np.linspace(0, 1, len(p))
+        k = np.where(k < peak, k / max(peak, 1e-6), (1 - k) / max(1 - peak, 1e-6))
+        n = np.gradient(p, axis=0)
+        n = np.stack([-n[:, 1], n[:, 0]], 1) / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
+        n *= (w * (thin + (1 - thin) * np.sin(np.clip(k, 0, 1) * np.pi / 2) ** 1.5))[:, None]
+        self.fill(np.concatenate([p + n, (p - n)[::-1]]))
 
-    def arc(self, c, r, a0, a1, w0, w1=None, sy=1.0):
-        a = np.radians(np.linspace(a0, a1, 60))
-        self.line(np.stack([c[0] + np.cos(a) * r, c[1] + np.sin(a) * r * sy], 1), w0, w1)
+    def arc(self, c, r, a0, a1, w, peak=0.5, thin=0.12):
+        a = np.radians(np.linspace(a0, a1, 160))
+        self.line(np.stack([c[0] + np.cos(a) * r, c[1] + np.sin(a) * r], 1), w, peak, thin)
 
-    def dot(self, c, r, on=1):
+    def dot(self, c, r):
         a = np.linspace(0, 2 * np.pi, 60)
-        self.fill(np.stack([c[0] + np.cos(a) * r, c[1] + np.sin(a) * r], 1), on)
+        self.fill(np.stack([c[0] + np.cos(a) * r, c[1] + np.sin(a) * r], 1))
 
-
-def curve(a, b, c, n=40):
-    t = np.linspace(0, 1, n)[:, None]
-    return (1 - t) ** 2 * np.array(a) + 2 * t * (1 - t) * np.array(b) + t * t * np.array(c)
-
-
-def flame(p, c, h):
-    x, y = c
-    p.fill(np.concatenate([curve((x, y + h * 0.5), (x - h * 0.62, y + h * 0.25), (x - h * 0.08, y - h * 0.62)),
-                           curve((x - h * 0.08, y - h * 0.62), (x + h * 0.62, y + h * 0.12), (x, y + h * 0.5))]))
+    def spark(self, c, r, s=0.13):
+        """vierzackiger Funke mit eingezogenen Seiten"""
+        a = np.linspace(0, 2 * np.pi, 160)
+        q = r / (np.abs(np.cos(a)) ** 0.5 + np.abs(np.sin(a)) ** 0.5) ** 2 * (1 + s)
+        self.fill(np.stack([c[0] + np.cos(a) * q * 0.8, c[1] + np.sin(a) * q], 1))
 
 
 def draw(i):
     p = Pen()
-    if i == 0:      # Ember: gesprungene Raute mit brennendem Kern
-        for a, b in (((0, -.98), (.98, 0)), ((.98, 0), (0, .98)), ((0, .98), (-.98, 0)), ((-.98, 0), (0, -.98))):
-            a, b = np.array(a), np.array(b)
-            p.line([a + (b - a) * k for k in np.linspace(0.05, 0.93, 20)], .085, .045)
-        p.dot((0, 0), .27)
+    turn = lambda q, a: [(x * np.cos(a) - y * np.sin(a), x * np.sin(a) + y * np.cos(a)) for x, y in q]
+    HAIR, BODY = 0.010, 0.027
+    if i == 0:      # Ember: Raute aus vier Schwüngen, die sich an den Spitzen kreuzen, darin die Flamme
         for k in range(4):
-            c, s = np.cos(k * np.pi / 2), np.sin(k * np.pi / 2)
-            p.line([(c * r, s * r) for r in np.linspace(.36, .68, 8)], .05, .012)
-    elif i == 1:    # Swift: schmale Klinge im Flug, zwei Schweife
-        r = lambda q: [((x - y) * .72, (x + y) * .72) for x, y in q]   # 45 Grad gekippt
-        p.fill(r(np.concatenate([curve((0, -1.32), (-.36, -.55), (-.27, .40)), [(0, .22)], curve((.27, .40), (.36, -.55), (0, -1.32))])))
-        p.line(r([(0, -1.05), (0, .0), (0, .34)]), .012, .05, 0)
-        p.line(r([(0, .42), (0, .85), (0, 1.25)]), .075, .006)
+            a = k * np.pi / 2
+            p.line(turn([(-.09, -1.04), (.40, -.42), (1.04, .09)], a), BODY, .45)
+            p.line(turn([(.0, -.72), (.24, -.24), (.72, .0)], a), HAIR)
+        p.line([(.02, .34), (-.17, .10), (-.05, -.13), (.05, -.38)], BODY, .35)
+        p.line([(.02, .34), (.18, .12), (.10, -.06)], BODY * .8, .35)
+    elif i == 1:    # Swift: gebogene Klinge aus zwei Schwüngen, dahinter der Luftzug
+        p.line([(-.62, .86), (-.10, .42), (.36, -.16), (.66, -1.0)], BODY * 1.15, .55)
+        p.line([(-.30, .92), (.28, .52), (.62, -.10), (.66, -1.0)], BODY * .8, .4)
+        p.line([(-.36, .80), (.12, .42), (.46, -.14), (.60, -.66)], HAIR)
+        for x, y, l, w in ((-.70, .42, .95, .020), (-.78, .10, .80, .015), (-.70, -.24, .55, .012)):
+            p.line([(x, y), (x + l * .45, y - l * .36), (x + l * .78, y - l * .92)], w, .7)
+    elif i == 2:    # Stone: sechs Kanten, die übereinander hinausschießen, innerer Kristall
+        for k in range(6):
+            a = k * np.pi / 3
+            p.line(turn([(-.62, -.80), (0, -.82), (.56, -.80)], a), BODY, .4)
+            p.line(turn([(-.27, -.44), (0, -.455), (.27, -.44)], a), HAIR * 1.2)
+            if k % 2:
+                p.line(turn([(0, -.10), (0, -.30), (0, -.70)], a), HAIR * 1.3, .2)
+        p.spark((0, 0), .17)
+    elif i == 3:    # Echo: drei fallende Kettenringe in den offenen Flanken einer Glocke, außen verklingt der Schlag
+        p.line([(0, -1.06), (0, -.85), (0, -.68)], HAIR * 1.3, .9)
+        for y, r, w in ((-.36, .31, BODY), (.20, .22, BODY * .8), (.61, .155, BODY * .65)):
+            p.arc((0, y), r, 100, 445, w, .5, .25)
+        p.line([(0, .80), (0, .90), (0, 1.06)], HAIR * 1.4, .2)
         for s in (-1, 1):
-            p.line(r([(s * .30, .58), (s * .30, .8), (s * .27, 1.05)]), .055, .006)
-    elif i == 2:    # Stone: schwere Platte, darin ein Kern
-        q = [(np.cos(a) * .97, np.sin(a) * .97) for a in np.radians(np.arange(0, 361, 60))]
-        p.fill(q)
-        p.fill([(x * .80, y * .80) for x, y in q], 0)
-        for k in (1, 3, 5):
-            a = np.radians(k * 60 - 30 + 60)
-            p.line([(np.cos(a) * r, np.sin(a) * r) for r in np.linspace(.32, 1.1, 8)], .035, .035, 0)
-        p.fill([(x * .52, y * .52) for x, y in q])
-        p.dot((0, 0), .16, 0)
-    elif i == 3:    # Echo: Glocke, Klang
-        p.fill(np.concatenate([curve((0, -.80), (-.42, -.80), (-.44, -.15)), curve((-.44, -.15), (-.46, .25), (-.72, .52)),
-                               curve((.72, .52), (.46, .25), (.44, -.15)), curve((.44, -.15), (.42, -.80), (0, -.80))]))
-        p.fill([(-.8, .33), (.8, .33), (.8, .40), (-.8, .40)], 0)
-        p.arc((0, -.88), .10, 180, 360, .04)
-        p.dot((0, .72), .13)
-        for s in (0, 180):
-            p.arc((0, -.1), .92, s - 26, s + 26, .012, .012)
-            p.arc((0, -.1), .92, s - 22, s + 22, .038)
-    elif i == 4:    # Thorn: Dornenkranz
-        for ph in (0, np.pi):
-            a = np.linspace(0, 2 * np.pi, 300)
-            r = .62 + .065 * np.sin(a * 5 + ph)
-            p.line(np.stack([np.cos(a) * r, np.sin(a) * r], 1), .048)
-        for k in range(11):
-            a = 2 * np.pi * k / 11 + .1
-            b = a + (.24 if k % 2 else -.24)
-            p.line([(np.cos(a) * .64, np.sin(a) * .64), (np.cos(b) * (1.0 if k % 2 else .92), np.sin(b) * (1.0 if k % 2 else .92))], .075, .004)
-    elif i == 5:    # Wick: Kerze zwischen Knochen
-        flame(p, (0, -.52), .62)
-        p.fill([(-.17, -.08), (.15, -.14), (.17, .82), (.03, .74), (-.06, .95), (-.18, .78)])
+            p.line([(s * .20, -.80), (s * .47, -.42), (s * .56, .28), (s * .98, .80)], BODY * .9, .6)
+            p.line([(s * .44, -.74), (s * .66, -.30), (s * .75, .20), (s * 1.06, .56)], .017, .5)
+            p.line([(s * .70, -.62), (s * .86, -.24), (s * .94, .12)], .011, .5)
+    elif i == 4:    # Thorn: drei verschlungene Ranken mit gebogenen Dornen
+        a = np.linspace(0, 2 * np.pi, 500)
+        for ph, w in ((0, .022), (2.1, .016), (4.2, .011)):
+            r = .64 + .062 * np.sin(a * 7 + ph * 2) + .018 * np.sin(a * 3 + ph)
+            p.line(np.stack([np.cos(a) * r, np.sin(a) * r], 1), w, .5, .45)
+        for k in range(13):
+            b = 2 * np.pi * k / 13
+            s = 1 if k % 3 else -1
+            l = (1.06, .93, .99)[k % 3]
+            p.line([(np.cos(b + s * o) * r, np.sin(b + s * o) * r) for o, r in ((0, .62), (.05, .78), (.20, l))], .027, .12, .05)
+            if k % 2:
+                p.line([(np.cos(b + o) * r, np.sin(b + o) * r) for o, r in ((.2, .64), (.25, .54), (.36, .44))], .016, .12, .05)
+    elif i == 5:    # Wick: schlanke Flamme über dem Docht, tropfendes Wachs, seitlich zwei Knochen
+        p.line([(0, -.18), (-.22, -.42), (-.07, -.72), (.03, -1.08)], BODY, .35)
+        p.line([(0, -.18), (.20, -.38), (.13, -.60), (.03, -1.08)], BODY * .75, .3)
+        p.line([(0, -.42), (.01, -.28), (0, -.02)], HAIR * 1.3, .5)
+        p.line([(-.17, .02), (0, .07), (.17, .0)], HAIR * 1.4)
+        p.line([(-.17, .0), (-.155, .45), (-.18, .98)], BODY * .7, .3)
+        p.line([(.17, -.02), (.16, .30), (.175, .74)], BODY * .7, .3)
+        p.line([(.03, .16), (.02, .36), (.03, .60)], HAIR * 1.3, .8)
         for s in (-1, 1):
-            p.line(curve((s * .60, -.62), (s * .44, .1), (s * .62, .68)), .055)
-            for y in (-.70, .76):
-                p.dot((s * .54, y), .095)
-                p.dot((s * .72, y), .095)
-    elif i == 6:    # Watch: Grabstein mit Schwert
-        a = np.radians(np.linspace(180, 360, 50))
-        o = np.concatenate([[(-.70, .95)], np.stack([np.cos(a) * .70, np.sin(a) * .68 - .28], 1), [(.70, .95)]])
-        p.fill(o)
-        p.fill([(x * .84, (y + .02) * .87) for x, y in o], 0)
-        p.line([(0, -.62), (0, -.2), (0, .70)], .10, .015)
-        p.line([(-.36, -.24), (.36, -.24)], .065)
-        p.dot((0, -.64), .13)
-    elif i == 7:    # Night: Mondsichel
-        p.dot((-.06, 0), .94)
-        p.dot((.33, -.10), .76, 0)
-        p.fill([(.42, -.34), (.50, -.12), (.72, -.04), (.50, .04), (.42, .26), (.34, .04), (.12, -.04), (.34, -.12)])
-    else:           # Dawn: zackige Sonne
-        p.dot((0, 0), .34)
-        for k in range(12):
-            a = 2 * np.pi * k / 12 - np.pi / 2
-            l = 1.0 if k % 3 == 0 else (.72 if k % 3 == 1 else .80)
-            t = np.linspace(0, 1, 30)
-            r = .40 + (l - .40) * t
-            w = a + .10 * np.sin(t * np.pi * 2) * t
-            p.line(np.stack([np.cos(w) * r, np.sin(w) * r], 1), .085, .004)
-    return np.asarray(p.im) > 127
+            p.line([(s * .66, -.66), (s * .52, .0), (s * .66, .70)], BODY * .7, .5, .35)
+            for y in (-1, 1):
+                p.line([(s * .655, y * .62), (s * .66, y * .78), (s * .80, y * .84)], .024, .4)
+                p.line([(s * .655, y * .62), (s * .60, y * .78), (s * .47, y * .82)], .024, .4)
+    elif i == 6:    # Watch: Spitzbogen, darin das gesenkte Schwert
+        for s in (-1, 1):
+            p.line([(s * .62, .98), (s * .64, .10), (s * .44, -.56), (s * -.05, -1.05)], BODY, .4)
+            p.line([(s * .50, .86), (s * .51, .12), (s * .35, -.44), (0, -.83)], HAIR, .5)
+            p.line([(s * .86, 1.0), (s * .55, .97), (s * .26, .99)], HAIR * 1.4)
+            p.line([(0, -.20), (s * .16, -.19), (s * .31, -.29)], .024, .2)
+        p.line([(0, -.24), (0, .20), (0, .96)], BODY * 1.1, .12)
+        p.line([(0, -.24), (0, -.34), (0, -.46)], .020, .5, .6)
+        p.dot((0, -.52), .042)
+    elif i == 7:    # Night: Sichel aus zwei Schwüngen, Schraffur im Schatten, fallende Tropfen
+        p.arc((-.04, 0), .94, 52, 312, BODY * 1.2, .5)
+        p.arc((.20, -.03), .74, 60, 306, HAIR * 1.6, .5)
+        for k in range(9):
+            a = np.radians(118 + k * 15.5)
+            o, q = np.array([-.04 + np.cos(a) * .88, np.sin(a) * .88]), np.array([.20 + np.cos(a + .1) * .80, -.03 + np.sin(a + .1) * .80])
+            p.line([o, (o + q) / 2 + [.0, .02], o + (q - o) * (.9 if k % 2 else .55)], .011, .1)
+        p.arc((-.04, 0), .94, -40, 44, .010)
+        for k, q in enumerate((.050, .036, .026, .018)):
+            p.dot((.34 + k * .035, -.34 + k * .23), q)
+    else:           # Dawn: offener Ring, gewundene Strahlen, jeder dritte lang
+        p.arc((0, 0), .33, -70, 262, BODY * .8, .5, .2)
+        p.arc((0, 0), .22, 110, 420, HAIR, .5)
+        for k in range(18):
+            a = 2 * np.pi * k / 18 - np.pi / 2
+            l = (1.06, .70, .82)[k % 3]
+            f = np.linspace(0, 1, 40)
+            r, w = .42 + (l - .42) * f, a + .13 * np.sin(f * np.pi * 1.7) * (0.4 + f * .5)
+            p.line(np.stack([np.cos(w) * r, np.sin(w) * r], 1), (.030, .014, .021)[k % 3], .22, .05)
+    return np.asarray(p.im) / 255.0
 
 
 def symbol(i):
-    """Abstand zum Rand (Bildanteil, innen > 0) mit ausgebrochener Kante, dazu die Schreibrichtung"""
-    rng = np.random.default_rng(60 + i)
+    """Strich, enger und weiter Schein. Alles weich vorgerechnet, damit im Spiel keine Kante flimmert."""
     m = draw(i)
-    d = (edt(m) - edt(~m)) / N + noise(rng, 0.02, N, 3) * 0.0016 + np.minimum(noise(rng, 0.05, N, 3) + 1.4, 0) * 0.01
-    y, x = np.mgrid[0:N, 0:N] / N * 2 - 1
-    order = np.clip(0.5 - y * 0.42 + x * 0.08, 0, 1)   # füllt sich von unten
-    k = N // CELL
-    box = lambda a: a.reshape(CELL, k, CELL, k).mean((1, 3))
-    return np.clip(0.5 + box(d) * 3.2, 0, 1), 1 - box(1 - order)
+    k = N // SIGN
+    m = m.reshape(SIGN, k, SIGN, k).mean((1, 3))
+    near, far = blur(m, SIGN * 0.011), blur(m, SIGN * 0.040)
+    return np.dstack([blur(m, 0.5), near / 0.55, far / 0.32])
 
 
 def seal():
@@ -312,7 +323,7 @@ def seal():
 
 
 def save(a, name, **kw):
-    im = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
+    im = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
     im.save(os.path.join(OUT, name), **kw)
 
 
@@ -323,11 +334,13 @@ if __name__ == "__main__":
     with Pool() as pool:
         ring = pool.apply_async(seal)
         syms = pool.map(symbol, range(9))
-        A, B = np.zeros((CELL * 3, CELL * 3, 4)), np.zeros((CELL * 3, CELL * 3, 4))
-        for i, (sdf, order) in enumerate(syms):
+        A, B = np.zeros((CELL * 3, CELL * 3, 4)), np.zeros((CELL * 3, CELL * 3, 3))
+        y, x = np.mgrid[0:CELL, 0:CELL] / CELL * 2 - 1
+        for i in range(9):
             c = np.s_[i // 3 * CELL:(i // 3 + 1) * CELL, i % 3 * CELL:(i % 3 + 1) * CELL]
             A[c], glow, lit = stone(sheet, ground, i)
-            B[c] = np.dstack([glow, lit, sdf, order])
+            B[c] = np.dstack([glow, lit, np.clip(0.5 - y * 0.42 + x * 0.08, 0, 1)])   # füllt sich von unten
         save(A, "stein.webp", quality=92, exact=True, alpha_quality=100)
         save(B, "kerbe.png")
+        save(np.concatenate([np.concatenate(syms[k:k + 3], 1) for k in (0, 3, 6)]), "symbol.png")
         save(ring.get(), "siegel.png")

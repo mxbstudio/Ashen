@@ -47,10 +47,10 @@ static func picture(id: String, size: float, fill := 1.0, heat := 1.2, dim := 1.
 ## Glutsymbol der Rune id, das flach am Boden liegt; size = m Kantenlänge. Shader-Werte wie beim Stein.
 static func symbol(id: String, size: float) -> MeshInstance3D:
 	var q := PlaneMesh.new()
-	q.size = Vector2(1.0, 1.3) * size * 1.5   # Rand für den Schein; gestreckt, weil die Kamera schräg schaut
+	q.size = Vector2(1.0, 1.3) * size * 1.5   # das Feld im Bild hat Rand für den Schein; gestreckt, weil die Kamera schräg schaut
 	var mi := MeshInstance3D.new()
 	mi.mesh = q
-	mi.material_override = _material(preload("res://shaders/rune_symbol.gdshader"), id, 0)
+	mi.material_override = _material(preload("res://shaders/rune_symbol.gdshader"), id, 1)   # über den Siegeln
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.rotation.y = PI / 4.0   # aufrecht für die Spielkamera
 	return mi
@@ -159,6 +159,7 @@ static func _beside(hero: Node3D, at: Vector3, dir: Vector3) -> Transform3D:
 static func _material(shader: Shader, id: String, over: int) -> ShaderMaterial:
 	var m := AshFx.material(shader, over)
 	m.set_shader_parameter("kerbe", CARVE)
+	m.set_shader_parameter("symbol", preload("res://assets/look/runen/symbol.png"))
 	m.set_shader_parameter("stein", preload("res://assets/look/runen/stein.webp"))
 	m.set_shader_parameter("cell", float(RuneData.ORDER.find(id)))
 	return m

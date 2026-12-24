@@ -77,7 +77,8 @@ ergeben einen Satz: WHEN (Auslöser), THEN (Wirkung), AND (Steigerung, darf fehl
 Eingesetzte Runen sind kalt und erwachen durch die Glut toter Gegner (`Config.rune_wake` 12). Sechs geheime Runenwörter: passen zwei von
 drei, zittern die Steine; gefundene stehen im Kodex (Erbe „words“). Funde: die ersten drei nach je 8 Gegnern, dann eine am Tag, dazu jeder
 Boss (`rune_kills_*`). Einsetzen im Gear-Menü (`ui/rune_panel.gd`), während der Belagerung gesperrt. Braucht kein Ausrüstungsteil.
-Look: neun Steine aus Max' Midjourney-Bild (`docs/konzept/ki/runen.webp`) an Stab, Beute und im Menü; am Boden nur glutfarbene Symbole,
+Look: neun Steine aus Max' Midjourney-Bild (`docs/konzept/ki/runen.webp`) an Stab, Beute und im Menü; am Boden nur glutfarbene Symbole
+(feine Pinselstriche mit weichem Schein, `symbol.png`),
 die um den Helden kreisen (`runes.gd` ORBIT/SYMBOL): kalt verkohlt, wach glühend, spricht der Satz lodern sie, nahe Gegner → schwächer.
 Dieselben Symbole stehen in den Siegeln (`tools/runen/runen_backen.py`, `skills/rune_fx.gd`, `shaders/rune*`). **Ersetzt** Prozent-Runen, verborgene Runen, Verschmelzen, Abrieb und Runenwörter beim Schmied;
 alte Spielstände bekommen ihre passenden Runen in den Beutel. Gemessen (9 feste Gegner, 60 s, bei `rune_damage` 1): zwei Runen +2 bis
