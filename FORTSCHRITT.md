@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Entwurf Glutrunen (24.12., Max: „spannendes Runensystem, ähnlich Diablo 2, aber unique“; wartet auf Max, nichts eingebaut):** Drei Runen
+je Teil ergeben einen Satz: Platz 1 WHEN (Auslöser), Platz 2 THEN (Wirkung), Platz 3 AND (Steigerung); das Teil bestimmt den Ort (Waffe
+beim Gegner, Rüstung um den Helden, Stiefel auf der Spur). Neun Runen, Runen erwachen durch Glut toter Gegner, geheime Runenwörter mit
+Kodex im Erbe. Ersetzt die Prozent-Runen, Verschmelzen, Abrieb und Wort-Bestellung. Bilder/Film: Projektordner look/runen/, Probe-Code
+werkzeuge/runen/. Befund am Ist-Stand: Runen der Stufe 1 und die verborgenen fallen nirgends mehr, dadurch sind 10 von 13 Runenwörtern
+nicht herstellbar.
+
 **Unterschiedliche Bewohner, die stärker werden (24.12., Max: „Ja, alle acht einbauen“, „Übung, dann Glut-Ritual“; Entwürfe im
 Projektordner look/bewohner/):** Die erste Eigenschaft bestimmt den Körper: elf Arten als Mann und Frau, dazu Junge und Mädchen, alle aus
 Formeln (`tools/figur/bewohner_formen.py`, 5000–6500 Dreiecke); der Name streut Größe und Stoffton. Der alte Einheitsbauer ist gelöscht.
