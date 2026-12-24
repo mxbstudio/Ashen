@@ -5,7 +5,7 @@ will der Rat immer (sobald eine Kochstelle steht, vor neuen Häusern), jede weit
 Hälfte fiel (`gate.low`, im Spielstand). Er baut dafür selbst, was fehlt (Holzfäller, Steinbruch, Zimmerei; für Stufe 3 Köhlerei, Mine 2,
 Werkstatt 2). Bis das Tor sein Eisen und seine Kohle hat, fangen Schmiede und Rennofen damit nichts anderes an (`council.saves`). Es gilt
 der Schalter im Lager-Menü: „Suggestions“ fragt, „Acts alone“ baut. Bot, 4 Läufe mit „Acts alone“: Stufe 2 an Tag 3–4 (vorher nie),
-Stufe 3 an Tag 9–10 in drei Läufen; ab Nacht 6 fällt das Tor beim Bot weiter oft, mit Stufe 3 hielt es 2 von 3 Nächten.
+Stufe 3 an Tag 9–10 in drei Läufen; ab Nacht 6 fällt das Tor beim Bot weiter oft, mit Stufe 3 hielt es 3 von 5 Nächten.
 
 **Nacht-Look mit Glutstrom (24.12., Max: „Ja, alles einbauen“, Vergleich im Projektordner look/glutstrom/):** Getötete Gegner zerfallen zu
 Glut, die in den Helden jagt (`ember_stream.gd`, ein MultiMesh, höchstens 220 Körner). Bei der Ankunft zählt sie: Erfahrung in der Leiste,
