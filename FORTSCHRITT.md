@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Entwurf Skill-Combos (24.12., wartet auf Max; nichts im Spiel):** Zwei passende Skills nebeneinander in der Leiste → der zweite Schlag
+wird zur Combo (ohne Knopf, ohne Dash, ohne Zeitlupe). Ablauf: Schlag 1 bleibt liegen, rund 1 s Stille, Einschlag; höchstens alle 5 s.
+Ersetzt dann Schwung 1-2-3, Shatter und Kindle. Acht Combos im Dokument https://claude.ai/artifact/6L4MAHMasUR7szddU397Ya, drei als
+Clip: Projektordner look/combos/drei_combos.mp4, Probe-Szene werkzeuge/combos/.
+
 **Unterschiedliche Bewohner, die stärker werden (24.12., Max: „Ja, alle acht einbauen“, „Übung, dann Glut-Ritual“; Entwürfe im
 Projektordner look/bewohner/):** Die erste Eigenschaft bestimmt den Körper: elf Arten als Mann und Frau, dazu Junge und Mädchen, alle aus
 Formeln (`tools/figur/bewohner_formen.py`, 5000–6500 Dreiecke); der Name streut Größe und Stoffton. Der alte Einheitsbauer ist gelöscht.
