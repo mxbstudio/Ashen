@@ -32,18 +32,7 @@ func _ready() -> void:
 	stick.material_override = wm
 	stick.position.y = -0.55
 	add_child(stick)
-	_flame = MeshInstance3D.new()
-	var fm := SphereMesh.new()
-	fm.radius = 0.14
-	fm.height = 0.4
-	fm.radial_segments = 6
-	fm.rings = 3
-	_flame.mesh = fm
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.55, 0.15)
-	_flame.material_override = m
-	_flame.position.y = 0.12
+	_flame = LookProp.flame(Vector2(0.5, 0.85), Vector3(0, -0.12, 0), randf())
 	add_child(_flame)
 	Lights.register(self)
 

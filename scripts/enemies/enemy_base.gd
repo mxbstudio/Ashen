@@ -51,6 +51,7 @@ var rim := true                    # Randlicht (enemy_sight); an dünnen Federn 
 var bleeds := 1.0                  # 22.12.: so viel Blut verliert er (0 = keins: Stein)
 var _wound := Vector3.ZERO         # Richtung des letzten Treffers (dorthin spritzt es)
 var _flash := 0.0
+const HIT_GLOW := Color(1.0, 0.42, 0.12)   # Treffer glühen kurz auf statt weiß zu blitzen (24.12.)
 const FLASH_TIME := 0.08           # 17.12. (Reel „punchy hits“): grell aufleuchten, auch im Dunkeln
 const SQUASH_TIME := 0.14
 var _squash := 0.0                 # 17.12.: federt beim Treffer kurz zusammen (Restzeit)
@@ -438,7 +439,7 @@ func _physics_process(delta: float) -> void:
 		# 17.12. (Probe „platzen“): in den ersten ~85 ms kurz anschwellen, dann zerfallen
 		model.scale = _base_scale * (1.0 + 0.16 * sin(PI * minf(k / 0.12, 1.0)))
 		for i in _base_emission.size():   # Todesblitz klingt mit dem Anschwellen ab
-			_mats[i].emission = _base_emission[i].lerp(Color.WHITE, maxf(1.0 - k / 0.15, 0.0))
+			_mats[i].emission = _base_emission[i].lerp(HIT_GLOW, 0.7 * maxf(1.0 - k / 0.15, 0.0))
 		for i in _mats.size():
 			var glow := Color(1.0, 0.45, 0.1).lerp(Color(0.42, 0.4, 0.38), minf(k * 3.0, 1.0))   # glüht kurz auf, dann grau
 			var c: Color = _base_colors[i].lerp(glow, minf(k * 4.0, 1.0))
@@ -599,11 +600,11 @@ func _update_visuals(delta: float) -> void:
 		model.scale = _squash_scale(sin(PI * (1.0 - _squash / SQUASH_TIME)), _squash_k)
 	var f := maxf(_flash, 0.0) / FLASH_TIME
 	for i in _base_emission.size():
-		_mats[i].emission = _base_emission[i].lerp(Color.WHITE, f)
+		_mats[i].emission = _base_emission[i].lerp(HIT_GLOW, f * 0.7)
 	var burn := _burn_time > 0.0
 	for i in _mats.size():
 		if white:
-			_mats[i].albedo_color = Color.WHITE
+			_mats[i].albedo_color = _base_colors[i].lerp(Color(1.0, 0.8, 0.6), 0.45)
 		elif burn:
 			_mats[i].albedo_color = _base_colors[i].lerp(Color(1, 0.4, 0.05), 0.5 + 0.2 * sin(_burn_time * 20.0))
 		elif _mark_t > 0.0:

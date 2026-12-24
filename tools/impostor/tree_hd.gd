@@ -174,7 +174,7 @@ static func _tuft(p: Vector3, d: Vector3, size: float, k: Dictionary) -> void:
 			_st.add_vertex(q)
 
 
-## Zackige Bruchkante aus hellem Holz.
+## Zackige Bruchkante, verkohlt.
 static func _splinters(p: Vector3, d: Vector3, r: float, n: int, l: float) -> void:
 	var side := d.cross(Vector3(0.3, 0.1, 1.0)).normalized()
 	var up := side.cross(d)

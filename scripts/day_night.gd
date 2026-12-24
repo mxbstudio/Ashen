@@ -101,23 +101,7 @@ func _night_lamp(b: Node3D, on: bool) -> void:
 			return
 		lamp = Node3D.new()
 		lamp.set_meta("glow_r", 3.0)
-		var pole := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.04
-		cm.bottom_radius = 0.06
-		cm.height = 1.7
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.12, 0.1, 0.09)
-		cm.material = mat
-		pole.mesh = cm
-		pole.position.y = 0.85
-		lamp.add_child(pole)
-		var glass := MeshInstance3D.new()
-		glass.mesh = LookProp._glass_mesh()
-		glass.scale = Vector3.ONE * 1.3
-		glass.position.y = 1.75
-		glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		lamp.add_child(glass)
+		LookProp.lamp_post(lamp, Vector3.ZERO)
 		b.get_parent().add_child(lamp)
 		b.set_meta("night_lamp", lamp)
 		b.tree_exiting.connect(lamp.queue_free)

@@ -465,19 +465,8 @@ class Bowl extends Node3D:
 			c.position = Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * 0.13 * sqrt(k) + Vector3(0, 1.15, 0)
 			add_child(c)
 		for i in 3:
-			var q := QuadMesh.new()
-			q.size = Vector2(1.15, 1.75) * [1.0, 0.72, 0.55][i]
-			q.center_offset.y = q.size.y * 0.5
-			var m := ShaderMaterial.new()
-			m.shader = preload("res://shaders/look_flame.gdshader")
-			m.set_shader_parameter("noise_tex", NOISE)
-			m.set_shader_parameter("seed", i * 0.37)
-			var f := MeshInstance3D.new()
-			f.mesh = q
-			f.material_override = m
-			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			f.position = Vector3([0.0, 0.18, -0.18][i], 1.08, [0.0, 0.05, 0.1][i])
-			add_child(f)
+			add_child(LookProp.flame(Vector2(1.15, 1.75) * [1.0, 0.72, 0.55][i],
+					Vector3([0.0, 0.18, -0.18][i], 1.08, [0.0, 0.05, 0.1][i]), i * 0.37))
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.5, 0.2)
 		l.omni_range = 11.0

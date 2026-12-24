@@ -1,8 +1,16 @@
 # Aschen – Fortschritt
 
-**Grafik-Analyse von Build #563 (24.12., nur Analyse, nichts geändert):** Rangliste mit Bildern: https://claude.ai/artifact/1CKEpgMb2w4bwsYiSFbXQD
-1 Kampf freiräumen, 2 Text und Knöpfe im Kampf ordnen, 3 Held nachts herausheben, 4 Klötze ersetzen, 5 Menüs und Karten bebildern,
-6 Orange nur für Glut, 7 Dorf nachts und Boden (hängt am neuen Gesamt-Look), 8 Gruft. Max' Wahl offen.
+**Grafik-Verbesserungen 1 bis 4 (24.12., Max wählte „Punkte 1 bis 4“ aus der Analyse https://claude.ai/artifact/1CKEpgMb2w4bwsYiSFbXQD):**
+*Kampf frei:* Bäume vor dem Helden bis 5 m durchsichtig (`impostor.gdshader`), Treffer und Tod glühen (`HIT_GLOW`) statt weiß zu blitzen,
+Lebensbalken dünn und dunkelrot, Schadenszahlen kleiner und knochenfarben. *Text und Knöpfe* (`hud.gd`): ein großer Schriftzug zur
+gleichen Zeit im oberen Viertel (Boss vor Stufe vor Combo vor Fund). Meldungen warten bis 2 s nach dem Kampf, kurze verfallen nach 20 s,
+Antworten auf Knöpfe kommen sofort (`toast(…, now)`). Menü-Reihe im Kampf weg (`UiStyle.fight`), Tasten gehen weiter. Am PC keine
+Handy-Knöpfe, Leiste tiefer (`UiStyle.bottom`), Symbole und Zoom am Bildrand (`UiStyle.right_edge`). *Held nachts:* kaltes Randlicht auf der
+Rückseite, warmer Schein der Laterne auf der Kutte (`waechter.gdshader`), Schein ums Glas, dunklerer Boden unter ihm (`lantern.gd`).
+*Klötze ersetzt:* `LookProp.flame/lantern/lamp_post` (Tor, Angreifer-Fackeln, Dorflaternen), `look/holzbau.gd` (Aschefänger, Übungsplatz,
+Friedhof, Fässer, Gestelle, Zaun), Bruchkanten der Kiefern verkohlt (Atlas neu gebacken).
+Offen aus der Analyse: 5 Menüs und Karten bebildern, 6 Orange nur für Glut, 7 Dorf nachts und Boden (neuer Gesamt-Look), 8 Gruft.
+Bildrate am Handy ungemessen, Rückmeldung offen.
 
 **Erste Gruft „The Ossuary“ (24.12., Max: „Ok, lass das machen. Aber das Portal sieht noch nicht professionell genug aus“):** Eingang ist
 ein Basalttor im Wald, 64 m genau nördlich vom Tor, einmal am Tag betretbar (nicht bei Glocke oder Belagerung). Drei Etagen, jedes Mal neu

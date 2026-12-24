@@ -227,11 +227,11 @@ func _build_main() -> void:
 	elif me.kind == "herbgarden":
 		_build_herbgarden(wall)
 	elif me.kind == "ashcatcher":
-		_build_ashcatcher(wall)
+		Holzbau.ash_catcher(me._house)
 	elif me.kind == "festground":
 		_build_festground(wall)
 	elif me.kind == "cemetery":
-		_build_cemetery(wall)
+		_build_cemetery()
 	elif me.kind == "infirmary":
 		_build_infirmary(wall, roof)
 	elif me.kind == "house":
@@ -412,22 +412,7 @@ func _build_well(wall: Material, roof: Material) -> void:
 ## Was rund um das Haupthaus dazukommt: je Stufe 2 Stücke mehr (Stufe 2: 2, Stufe 3: 4), dazu ab Stufe 3 ein
 ## niedriger Zaun am Wabenrand (offen zur Vorderseite) und eine Laterne. Die Stücke stehen auf festen Plätzen
 ## Richtung der Wabenecken; Plätze vor dem Haus, in der Mauer, außerhalb des Lagers oder im Haupthaus bleiben frei.
-const DECO := {
-	"woodcutter": ["logs", "stump", "logs", "shed"], "gatherer": ["baskets", "mushbed", "mushbed", "shed"],
-	"storehouse": ["crates", "barrels", "sacks", "crates"], "kitchen": ["barrels", "woodpile", "sacks", "bench"],
-	"sawmill": ["boards", "logs", "boards", "shed"],
-	"charcoal": ["woodpile", "coal", "logs", "shed"], "mine": ["ore", "cart", "ore", "boards"],
-	"quarry": ["stones", "stones", "cart", "boards"],
-	"workshop": ["boards", "crates", "barrels", "rack"], "bakery": ["sacks", "woodpile", "sacks", "bench"],
-	"cattle": ["hay", "trough", "hay", "shed"], "pigsty": ["trough", "mud", "hay", "shed"],
-	"henhouse": ["hay", "coop", "trough", "coop"], "sheepfold": ["hay", "trough", "hay", "shed"],
-	"herbgarden": ["bed", "bed", "bed", "baskets"], "ashcatcher": ["barrels", "rack", "barrels", "shed"], "cemetery": ["tree", "bench", "tree", "bed"],
-	"festground": ["bench", "barrels", "bench", "tree"],
-	"infirmary": ["bed", "bench", "rack", "barrels"],
-	"farm": [], "house": [], "altar": [],
-
-
-}
+const DECO := {"ashcatcher": ["barrels", "rack", "barrels", "shed"], "cemetery": ["tree", "bench", "tree", "bench"]}
 
 const DECO_ANGLES := [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
 
@@ -454,7 +439,7 @@ func _deco_slots() -> Array:
 
 
 func _build_deco() -> void:
-	if me.level < 2 or not DECO.has(me.kind) or BuildingData.LOOK_3D.has(me.kind) or not me.get_parent() is Fortress:
+	if me.level < 2 or not DECO.has(me.kind) or not me.get_parent() is Fortress:
 		return
 	var list: Array = DECO[me.kind]
 	var n := mini(2 * (me.level - 1), list.size())
@@ -463,23 +448,15 @@ func _build_deco() -> void:
 	for i in mini(n, slots.size()):
 		var p: Vector3 = Hex.spot(c, slots[i], Config.deco_ring) - me.global_position
 		_prop(list[i], p, deg_to_rad(slots[i]))
-	if me.level >= 3 and me.kind != "farm" and me.kind != "house":
+	if me.level >= 3:
 		_fence(c)
-		var post := StandardMaterial3D.new()
-		post.albedo_color = Color(0.3, 0.22, 0.15)
-		var glow := StandardMaterial3D.new()
-		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.albedo_color = Color(1.0, 0.72, 0.35)
 		var lp := (me.staff.work_spot_front() - me.global_position).normalized() * 2.2
 		lp += Vector3(-lp.z, 0, lp.x).normalized() * 1.6
-		_add_box(Vector3(0.1, 1.8, 0.1), lp + Vector3(0, 0.9, 0), post)
-		_add_box(Vector3(0.24, 0.3, 0.24), lp + Vector3(0, 1.85, 0), glow)
+		LookProp.lamp_post(me._house, lp)
 
 
 ## Niedriger Zaun innen am Wabenrand (Stufe 3) – nicht zur Vorderseite, nicht an der Mauer.
 func _fence(c: Vector3) -> void:
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.42, 0.31, 0.2)
 	var fr := me.staff.work_spot_front() - me.global_position
 	var front := atan2(fr.z, fr.x)
 	var inset := Config.yard_reach - 0.1
@@ -497,133 +474,24 @@ func _fence(c: Vector3) -> void:
 			continue
 		if not me.get_parent().construction.is_free_ground(mid, 0.5):
 			continue
-		var m := mid - me.global_position
-		var rail := _add_box(Vector3(half * 2.0, 0.08, 0.06), m + Vector3(0, 0.45, 0), wood)
-		rail.rotation.y = -a + PI / 2.0
-		var rail2 := _add_box(Vector3(half * 2.0, 0.08, 0.06), m + Vector3(0, 0.22, 0), wood)
-		rail2.rotation.y = rail.rotation.y
-		for k in 4:
-			_add_box(Vector3(0.09, 0.6, 0.09), (p0 - me.global_position).lerp(p1 - me.global_position, k / 3.0) + Vector3(0, 0.3, 0), wood)
+		Holzbau.fence(me._house, p0 - me.global_position, p1 - me.global_position)
 
 
 ## Ein Stück Ausstattung an der Stelle p (relativ), zur Wabenmitte gedreht (a = Richtung von der Mitte, Bogenmaß).
 func _prop(kind_p: String, p: Vector3, a: float) -> void:
-	var rot := -a + PI / 2.0
-	var mats := _prop_mats()
-	var parts := []                  # [Größe, Lage (gedreht), Material]
+	var at := Transform3D(Basis(Vector3.UP, -a + PI / 2.0), p)
 	match kind_p:
-		"logs", "woodpile":
-			for i in 3:
-				parts.append([Vector3(1.4, 0.24, 0.24), Vector3(0, 0.12 + i * 0.22, (i % 2) * 0.1), mats["log"]])
-			if kind_p == "woodpile":
-				parts.append([Vector3(1.4, 0.24, 0.24), Vector3(0, 0.12, 0.3), mats["log"]])
-		"stump":
-			parts.append([Vector3(0.5, 0.45, 0.5), Vector3(0, 0.22, 0), mats["log"]])
-			parts.append([Vector3(0.08, 0.6, 0.08), Vector3(0.1, 0.6, 0), mats["dark"]])
-			parts.append([Vector3(0.35, 0.18, 0.06), Vector3(0.1, 0.85, 0), mats["iron"]])
-		"boards":
-			for i in 5:
-				parts.append([Vector3(1.5, 0.06, 0.45), Vector3(0, 0.04 + i * 0.07, 0), mats["plank"]])
-		"stones", "ore":
-			var m: Material = mats["stone"] if kind_p == "stones" else mats["ore"]
-			parts.append([Vector3(0.6, 0.45, 0.55), Vector3(-0.35, 0.22, 0), m])
-			parts.append([Vector3(0.55, 0.4, 0.5), Vector3(0.35, 0.2, 0.05), m])
-			parts.append([Vector3(0.5, 0.35, 0.45), Vector3(0, 0.62, 0), m])
-		"coal":
-			parts.append([Vector3(1.0, 0.35, 0.8), Vector3(0, 0.17, 0), mats["coal"]])
-			parts.append([Vector3(0.6, 0.25, 0.5), Vector3(0, 0.45, 0), mats["coal"]])
-		"crates":
-			parts.append([Vector3(0.7, 0.6, 0.7), Vector3(-0.4, 0.3, 0), mats["plank"]])
-			parts.append([Vector3(0.6, 0.5, 0.6), Vector3(0.4, 0.25, 0.1), mats["plank"]])
-			parts.append([Vector3(0.55, 0.45, 0.55), Vector3(-0.35, 0.83, 0), mats["plank"]])
 		"barrels":
-			for i in 3:
-				parts.append([Vector3(0.5, 0.7, 0.5), Vector3(-0.6 + i * 0.6, 0.35, (i % 2) * 0.25), mats["barrel"]])
-		"sacks", "baskets":
-			var m2: Material = mats["sack"] if kind_p == "sacks" else mats["basket"]
-			for i in 3:
-				parts.append([Vector3(0.45, 0.5, 0.4), Vector3(-0.5 + i * 0.5, 0.25, (i % 2) * 0.2), m2])
+			for q in [Vector3(-0.55, 0, 0), Vector3(0.1, 0, 0.3), Vector3(0.6, 0, -0.15)]:
+				Holzbau.barrel(me._house, at * Transform3D(Basis.IDENTITY, q))
+		"rack":
+			Holzbau.rack(me._house, at)
 		"shed":
-			for sx in [-1, 1]:
-				for sz in [-1, 1]:
-					parts.append([Vector3(0.1, 1.5, 0.1), Vector3(sx * 0.7, 0.75, sz * 0.55), mats["log"]])
-			parts.append([Vector3(1.7, 0.12, 1.4), Vector3(0, 1.55, 0), mats["roof"]])
-			parts.append([Vector3(1.2, 0.5, 0.8), Vector3(0, 0.25, 0), mats["log"]])
+			Holzbau.shed(me._house, at)
 		"tree":
-			parts.append([Vector3(0.2, 1.4, 0.2), Vector3(0, 0.7, 0), mats["log"]])
-			parts.append([Vector3(1.1, 0.9, 1.1), Vector3(0, 1.7, 0), mats["leaf"]])
-			parts.append([Vector3(0.7, 0.6, 0.7), Vector3(0, 2.3, 0), mats["leaf"]])
-		"bed", "mushbed":
-			parts.append([Vector3(1.5, 0.12, 0.9), Vector3(0, 0.06, 0), mats["soil"]])
-			for i in 3:
-				parts.append([Vector3(0.3, 0.3, 0.3), Vector3(-0.5 + i * 0.5, 0.25, 0), mats["glow" if kind_p == "mushbed" else "herb"]])
+			Holzbau.dead_tree(me._house, at)
 		"bench":
-			parts.append([Vector3(1.4, 0.08, 0.6), Vector3(0, 0.7, 0), mats["plank"]])
-			parts.append([Vector3(0.1, 0.7, 0.1), Vector3(0, 0.35, 0), mats["log"]])
-			for s in [-1, 1]:
-				parts.append([Vector3(1.4, 0.07, 0.25), Vector3(0, 0.4, s * 0.55), mats["plank"]])
-		"cart":
-			parts.append([Vector3(1.4, 0.4, 0.8), Vector3(0, 0.55, 0), mats["plank"]])
-			for s in [-1, 1]:
-				parts.append([Vector3(0.5, 0.5, 0.08), Vector3(0, 0.3, s * 0.45), mats["dark"]])
-			parts.append([Vector3(0.8, 0.06, 0.06), Vector3(1.0, 0.5, 0), mats["log"]])
-		"hay":
-			parts.append([Vector3(0.9, 0.5, 0.6), Vector3(-0.3, 0.25, 0), mats["hay"]])
-			parts.append([Vector3(0.9, 0.5, 0.6), Vector3(0.4, 0.25, 0.1), mats["hay"]])
-			parts.append([Vector3(0.9, 0.5, 0.6), Vector3(0, 0.75, 0.05), mats["hay"]])
-		"trough":
-			parts.append([Vector3(1.4, 0.35, 0.5), Vector3(0, 0.18, 0), mats["log"]])
-			parts.append([Vector3(1.2, 0.03, 0.35), Vector3(0, 0.34, 0), mats["water"]])
-		"mud":
-			parts.append([Vector3(1.6, 0.03, 1.1), Vector3(0, 0.015, 0), mats["mud"]])
-		"coop":
-			parts.append([Vector3(0.8, 0.6, 0.6), Vector3(0, 0.45, 0), mats["log"]])
-			parts.append([Vector3(1.0, 0.1, 0.8), Vector3(0, 0.8, 0), mats["roof"]])
-			parts.append([Vector3(0.08, 0.3, 0.08), Vector3(0, 0.15, 0), mats["dark"]])
-		"rack", "hides":
-			for s in [-1, 1]:
-				parts.append([Vector3(0.08, 1.3, 0.08), Vector3(s * 0.65, 0.65, 0), mats["log"]])
-			parts.append([Vector3(1.4, 0.07, 0.07), Vector3(0, 1.25, 0), mats["log"]])
-			parts.append([Vector3(0.5, 0.7, 0.04), Vector3(-0.3, 0.85, 0), mats["hide"]])
-			parts.append([Vector3(0.45, 0.6, 0.04), Vector3(0.32, 0.9, 0), mats["hide" if kind_p == "hides" else "plank"]])
-		"target":
-			parts.append([Vector3(0.75, 0.75, 0.1), Vector3(0, 0.85, 0), mats["sack"]])
-			parts.append([Vector3(0.35, 0.35, 0.12), Vector3(0, 0.85, 0), mats["red"]])
-			parts.append([Vector3(0.08, 0.6, 0.08), Vector3(0, 0.3, 0.1), mats["log"]])
-		"reeds":
-			for i in 5:
-				parts.append([Vector3(0.06, 0.9 + (i % 3) * 0.2, 0.06), Vector3(-0.4 + i * 0.2, 0.5, (i % 2) * 0.2), mats["herb"]])
-		"boat":
-			parts.append([Vector3(1.4, 0.25, 0.55), Vector3(0, 0.13, 0), mats["plank"]])
-			parts.append([Vector3(1.0, 0.05, 0.4), Vector3(0, 0.27, 0), mats["dark"]])
-	var basis := Basis(Vector3.UP, rot)
-	for pt in parts:
-		var m3 := _add_box(pt[0], p + basis * pt[1], pt[2])
-		m3.rotation.y = rot
-
-
-static var _pmats := {}
-
-
-## Gemeinsame Materialien der Ausstattung (einmal für alle Gebäude).
-static func _prop_mats() -> Dictionary:
-	if not _pmats.is_empty():
-		return _pmats
-	var out := _pmats
-	var cols := {"log": Color(0.45, 0.3, 0.18), "dark": Color(0.22, 0.17, 0.12), "iron": Color(0.3, 0.3, 0.32),
-			"plank": Color(0.66, 0.5, 0.3), "stone": Color(0.52, 0.5, 0.47), "ore": Color(0.5, 0.32, 0.24),
-			"coal": Color(0.1, 0.1, 0.1), "barrel": Color(0.5, 0.32, 0.17), "sack": Color(0.75, 0.7, 0.56),
-			"basket": Color(0.6, 0.46, 0.25), "roof": Color(0.2, 0.15, 0.12), "leaf": Color(0.22, 0.4, 0.2),
-			"soil": Color(0.3, 0.22, 0.14), "herb": Color(0.35, 0.6, 0.3), "glow": Color(0.5, 0.9, 0.8),
-			"hay": Color(0.78, 0.66, 0.32), "water": Color(0.15, 0.3, 0.4), "mud": Color(0.28, 0.2, 0.13),
-			"hide": Color(0.6, 0.42, 0.28), "red": Color(0.7, 0.2, 0.15)}
-	for k in cols:
-		var m := StandardMaterial3D.new()
-		m.albedo_color = cols[k]
-		if k == "glow":
-			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		out[k] = m
-	return out
+			Holzbau.bench(me._house, at)
 
 
 func _add_box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
@@ -754,40 +622,13 @@ func _build_herbgarden(wall: Material) -> void:
 		_add_box(Vector3(0.06, 0.3, 3.5), Vector3(sx * 1.8, 0.15, 0), wall)
 
 
-## Aschefänger (16.12., Idee Max): vier Pfosten, zwei schräg gespannte Lederbahnen, die zur Urne in der Mitte laufen.
-func _build_ashcatcher(wall: Material) -> void:
-	var hide := StandardMaterial3D.new()
-	hide.albedo_color = Color(0.38, 0.3, 0.24)
-	var ash := StandardMaterial3D.new()
-	ash.albedo_color = Color(0.45, 0.43, 0.41)
-	var urn := StandardMaterial3D.new()
-	urn.albedo_color = Color(0.3, 0.22, 0.18)
-	for sx in [-1, 1]:
-		for sz in [-1, 1]:
-			_add_box(Vector3(0.14, 2.4, 0.14), Vector3(sx * 1.6, 1.2, sz * 1.4), wall)
-		var sheet := _add_box(Vector3(1.6, 0.05, 2.8), Vector3(sx * 0.85, 1.55, 0), hide)   # fällt zur Mitte hin ab
-		sheet.rotation.z = sx * 0.45
-		var dust := _add_box(Vector3(1.2, 0.03, 2.4), Vector3(sx * 0.85, 1.6, 0), ash)
-		dust.rotation.z = sx * 0.45
-	var pot := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.45
-	cm.bottom_radius = 0.35
-	cm.height = 0.9
-	pot.mesh = cm
-	pot.material_override = urn
-	pot.position = Vector3(0, 0.45, 0)
-	me._house.add_child(pot)
-	_add_box(Vector3(0.7, 0.05, 0.7), Vector3(0, 0.91, 0), ash)
-
-
 ## Friedhof (elfter Chat): niedriger Zaun mit Tor, Kreuz in der Mitte. Die Grabsteine setzt die Festung (_update_graves).
-func _build_cemetery(wall: Material) -> void:
-	for side in [-1, 1]:
-		_add_box(Vector3(3.8, 0.5, 0.1), Vector3(0, 0.25, side * 1.9), wall)    # Zaun vorn/hinten
-		_add_box(Vector3(0.1, 0.5, 3.8), Vector3(side * 1.9, 0.25, 0), wall)    # Zaun links/rechts
-	_add_box(Vector3(0.12, 1.3, 0.12), Vector3(0, 0.65, -1.5), wall)           # Kreuz
-	_add_box(Vector3(0.6, 0.1, 0.1), Vector3(0, 1.0, -1.5), wall)
+func _build_cemetery() -> void:
+	for side in [-1.9, 1.9]:
+		Holzbau.fence(me._house, Vector3(-1.9, 0, side), Vector3(1.9, 0, side))
+		Holzbau.fence(me._house, Vector3(side, 0, -1.9), Vector3(side, 0, 1.9))
+	Holzbau.pole(me._house, Vector3(0, 0, -1.5), Vector3(0.05, 1.45, -1.5), 0.08)
+	Holzbau.pole(me._house, Vector3(-0.38, 1.02, -1.5), Vector3(0.42, 1.08, -1.5), 0.06)
 
 
 func _build_infirmary(wall: Material, roof: Material) -> void:

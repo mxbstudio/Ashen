@@ -37,33 +37,34 @@ func button_center(action: String) -> Vector2:
 	return Vector2.ZERO
 
 
-## Runde Knöpfe rechts unten (28. Chat: Trank-Knöpfe entfernt).
+## Runde Knöpfe rechts unten – nur am Handy, am PC gibt es Tasten (hud.gd zeigt dort Angriff und Daybreak als Zeile).
 func actions() -> Array:
+	if not UiStyle.is_phone():
+		return []
+	return ["dash", "auto", "ult"] if _has_ult() else ["dash", "auto"]
+
+
+func _has_ult() -> bool:
 	var pl := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
-	var out := ["dash", "auto"]
-	if pl != null and pl.combat.ult_unlocked():
-		out.append("ult")
-	return out
+	return pl != null and pl.combat.ult_unlocked()
 
 
-var _n_actions := -1
+var _had_ult := true       # beim Laden keine Meldung
 var _check_t := 0.0
 
 
-## Trank-Knopf erscheint, sobald es einen Alchemisten gibt – dann einmal neu zeichnen.
+## Neuer Knopf „Daybreak“: melden und neu zeichnen.
 func _process(delta: float) -> void:
 	_check_t -= delta
 	if _check_t > 0.0:
 		return
 	_check_t = 0.5
-	var n := actions().size()
-	if n != _n_actions:
-		if n > _n_actions and _n_actions >= 0 and actions().has("ult"):
-			get_tree().call_group("hud", "toast", "New: Daybreak – round button on the right below zoom (key U)", 6.0)
-		_n_actions = n
-		queue_redraw()
-	elif actions().has("ult"):
-		queue_redraw()   # Abklingzeit anzeigen
+	var ult := _has_ult()
+	if ult and not _had_ult:
+		get_tree().call_group("hud", "toast", "New: Daybreak – " + ("round button on the right below zoom" if UiStyle.is_phone() else "press U"), 6.0)
+	if ult or _had_ult:
+		queue_redraw()   # Knopf neu oder Abklingzeit
+	_had_ult = ult
 
 
 func button_radius(action: String) -> float:
@@ -134,7 +135,7 @@ func toggle_auto() -> void:
 		return
 	var m: String = pl.skill_bar.cycle_mode()
 	get_tree().call_group("hud", "toast", {"Normal": "Attack: normal (only with enemies)",
-			"Hold": "Attack: continuous", "Off": "Attack: off"}[m])   # 23. Chat: „Leiste“ → „Angriff“
+			"Hold": "Attack: continuous", "Off": "Attack: off"}[m], 2.5, true)   # 23. Chat: „Leiste“ → „Angriff“
 	queue_redraw()
 
 
@@ -206,7 +207,7 @@ func _draw() -> void:
 		draw_circle(_joy_center, r, Color(1, 1, 1, 0.12))
 		draw_arc(_joy_center, r, 0, TAU, 48, Color(1, 0.8, 0.5, 0.5), 3.0)
 		draw_circle(_joy_center + _joy_vec * r, r * 0.42, Color(1, 0.8, 0.5, 0.55))
-	else:
+	elif UiStyle.is_phone():
 		# Hinweis, wo der Joystick ist
 		var c := Vector2(UiStyle.column(size).position.x + 40 + r, size.y - 40 - r)
 		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, 0.12), 2.0)
@@ -241,12 +242,6 @@ func _draw() -> void:
 		else:
 			draw_string(font, c + Vector2(-ts.x / 2.0, ts.y / 4.0), label,
 					HORIZONTAL_ALIGNMENT_CENTER, -1, fs, Color(1, 1, 1, 0.85))
-		var hint := UiStyle.key_hint({"dash": "Space", "auto": "V", "ult": "U"}[action]).strip_edges()
-		if hint != "":
-			var hs := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_CENTER, -1, 16)
-			var hy := (br + 18.0) if action != "dash" else (ts.y / 4.0 + 24)
-			draw_string(font, c + Vector2(-hs.x / 2.0, hy), hint,
-					HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(1, 1, 1, 0.5))
 
 
 func _auto_mode() -> String:

@@ -127,7 +127,7 @@ void fragment() {
 	bool bare = grain >= mix(smoothstep(clear_r.x, clear_r.y, near), 1.0, down);
 	// Was direkt vor ihm steht, wird gerastert durchsichtig (der Fuß bleibt, er hält auf)
 	if (in_front > 0.5 && !stump && !lying) {
-		float keep = mix(0.1, 1.0, smoothstep(1.0, 1.9, near));
+		float keep = mix(0.1, 1.0, smoothstep(3.6, 5.2, near));
 		if (grain > mix(1.0, keep, smoothstep(0.8, 2.2, h))) discard;
 	}
 

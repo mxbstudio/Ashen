@@ -6,6 +6,7 @@ extends Node3D
 
 var _lights: Array[OmniLight3D] = []
 var _flames: Array[MeshInstance3D] = []
+var _lamp: Node3D
 var _fort: Node
 var _t := 0.0
 
@@ -20,27 +21,21 @@ func _ready() -> void:
 	stone.albedo_color = Color(0.33, 0.31, 0.29)
 	var iron := StandardMaterial3D.new()
 	iron.albedo_color = Color(0.16, 0.15, 0.15)
-	var fm := StandardMaterial3D.new()
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.albedo_color = Color(1, 0.6, 0.2)
 	for side in [-1, 1]:
 		# Feuerschale draußen vor dem Tor
 		_part(_cyl(0.4, 0.2, 0.9), stone, Vector3(side * 3.6, 0.45, -FRONT))
-		_flames.append(_part(_cyl(0.0, 0.3, 0.7), fm, Vector3(side * 3.6, 1.25, -FRONT)))
+		_flame(Vector2(0.9, 1.5), Vector3(side * 3.6, 0.8, -FRONT))
 		# Wandfackeln an den Tortürmen, außen und innen: Halter + Flamme in 3,6 m Höhe
 		for face in [-1, 1]:
 			var z: float = face * (TOWER_Z + 0.25)
 			_part(_box(Vector3(0.12, 0.7, 0.35)), iron, Vector3(side * (TOWER_X - 0.6), 3.3, z))
 			_part(_cyl(0.16, 0.08, 0.3), iron, Vector3(side * (TOWER_X - 0.6), 3.7, z + face * 0.15))
-			_flames.append(_part(_cyl(0.0, 0.17, 0.5), fm, Vector3(side * (TOWER_X - 0.6), 4.1, z + face * 0.15)))
+			_flame(Vector2(0.5, 0.95), Vector3(side * (TOWER_X - 0.6), 3.75, z + face * 0.15))
 	# Laterne im Torbogen (hängt an einer Kette unter dem Bogen in 6,5 m Höhe)
 	_part(_box(Vector3(0.05, 1.2, 0.05)), iron, Vector3(0, 5.9, 0))
-	_part(_box(Vector3(0.5, 0.08, 0.5)), iron, Vector3(0, 5.3, 0))
-	var glass := StandardMaterial3D.new()
-	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glass.albedo_color = Color(1, 0.78, 0.42)
-	_flames.append(_part(_box(Vector3(0.36, 0.5, 0.36)), glass, Vector3(0, 4.98, 0)))
-	_part(_box(Vector3(0.5, 0.08, 0.5)), iron, Vector3(0, 4.69, 0))
+	_lamp = LookProp.lantern(1.9)
+	_lamp.position = Vector3(0, 4.75, 0)
+	add_child(_lamp)
 	# echtes Licht auf beiden Seiten des Tors (die Mauer selbst wirft kein Licht hindurch)
 	for z in [-FRONT, FRONT * 0.6]:
 		var l := OmniLight3D.new()
@@ -52,6 +47,11 @@ func _ready() -> void:
 		_lights.append(l)
 	MeshMerge.merge(self, _flames)   # 31. Chat (FPS): Schalen und Halter zu einem Mesh
 	Lights.register(self)
+
+
+func _flame(size: Vector2, at: Vector3) -> void:
+	_flames.append(LookProp.flame(size, at, _flames.size() * 0.37))
+	add_child(_flames[-1])
 
 
 func _part(mesh: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
@@ -101,6 +101,7 @@ func _process(delta: float) -> void:
 	var r := get_light_radius()
 	for l in _lights:
 		l.visible = r > 0.0
+	_lamp.visible = r > 0.0
 	for f in _flames:
 		f.visible = r > 0.0
 	if r > 0.0:

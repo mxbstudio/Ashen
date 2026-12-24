@@ -70,7 +70,7 @@ void fragment() {
 		col *= 0.75 + 0.5 * stroke;
 		col += bark_warm * 0.18 * smoothstep(0.08, 0.14, pl.x) * smoothstep(0.26, 0.14, pl.x) * (1.0 - thin);   // helle Plattenkante
 		col = mix(bark_dark * 0.5, col, groove);
-		col = mix(col, mix(bark_mid, vec3(0.75, 0.6, 0.45), 0.6) * (0.6 + 0.6 * stroke), COLOR.b);
+		col = mix(col, bark_dark * (0.35 + 0.5 * stroke), COLOR.b);
 		col *= mix(0.92, 1.0, smoothstep(0.0, 0.12, COLOR.g));   // Ruß am Fuß
 		// Glut in den Rillen (abgebrochener Baum): unten am Stamm und an der Bruchstelle
 		glow = ember * (1.0 - smoothstep(0.02, 0.12, pl.x)) * smoothstep(0.35, 0.7, noise(vec2(UV.x * 6.283, UV.y * 1.3)))
