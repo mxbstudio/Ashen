@@ -84,6 +84,7 @@ const H_SIZE := Vector2(CAMP_HALF_X * 2.0, CAMP_MAX_Z - GROUND_MIN_Z)
 const H_PX := 0.5
 const BED_DEPTH := 0.8
 static var _height: Image
+static var height_tex: ImageTexture    # auch für alles, was im Boden liegt (RuneFx)
 
 
 func _make_height() -> ImageTexture:
@@ -113,7 +114,8 @@ func _make_height() -> ImageTexture:
 		var k := 1.0 - smoothstep(0.55, 2.4, dist[i])
 		data[i] = int(sqrt(k) * 255.0) if k > 0.0 else 0
 	_height = Image.create_from_data(w, h, false, Image.FORMAT_R8, data)
-	return ImageTexture.create_from_image(_height)
+	height_tex = ImageTexture.create_from_image(_height)
+	return height_tex
 
 
 ## Bodenhöhe an dieser Stelle (0 = eben, negativ im Bachbett).

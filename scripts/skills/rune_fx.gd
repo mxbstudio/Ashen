@@ -2,6 +2,7 @@
 ## Bilder: tools/runen/runen_backen.py.
 class_name RuneFx
 
+const WorldScript := preload("res://scripts/world.gd")
 const SEALS := 6                  # so viele Siegel höchstens zugleich, danach verlischt das älteste
 const CARVE := preload("res://assets/look/runen/kerbe.png")
 static var _slab: ArrayMesh
@@ -44,28 +45,20 @@ static func picture(id: String, size: float, fill := 1.0, heat := 1.2, dim := 1.
 	return r
 
 
-## Glutsymbol der Rune id, das flach am Boden liegt; size = m Kantenlänge. Shader-Werte wie beim Stein.
+## Glutsymbol der Rune id im Boden; size = m Kantenlänge. Shader-Werte wie beim Stein.
 static func symbol(id: String, size: float) -> MeshInstance3D:
-	var q := PlaneMesh.new()
-	q.size = Vector2(1.0, 1.3) * size * 1.5   # das Feld im Bild hat Rand für den Schein; gestreckt, weil die Kamera schräg schaut
-	var mi := MeshInstance3D.new()
-	mi.mesh = q
-	mi.material_override = _material(preload("res://shaders/rune_symbol.gdshader"), id, 1)   # über den Siegeln
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.rotation.y = PI / 4.0   # aufrecht für die Spielkamera
-	return mi
+	return _floor(preload("res://shaders/rune_symbol.gdshader"), id, size * 1.5, 1)   # das Feld im Bild hat Rand; über den Siegeln
 
 
-## Siegel der Rune id brennt sich bei `at` in den Boden (Halbmesser r) und verlischt nach `life` s.
+## Siegel der Rune id glimmt bei `at` im Boden auf (Halbmesser r) und verlischt nach `life` s.
 static func seal(parent: Node, at: Vector3, id: String, r: float, life := 1.6, power := 1.0) -> void:
-	var m := _material(preload("res://shaders/rune_siegel.gdshader"), id, 0)
+	var mi := _floor(preload("res://shaders/rune_siegel.gdshader"), id, r * 3.0, 0)   # der Ring liegt bei zwei Dritteln, Risse reichen weiter
+	var m: ShaderMaterial = mi.material_override
 	m.set_shader_parameter("siegel", preload("res://assets/look/runen/siegel.png"))
 	m.set_shader_parameter("life", life)
 	m.set_shader_parameter("power", power)
-	var q := PlaneMesh.new()
-	q.size = Vector2.ONE * r * 3.0   # der Ring liegt bei zwei Dritteln, Risse reichen weiter
-	var mi := AshFx.node(parent, q, m)
-	mi.global_position = HexField.ground(Vector2(at.x, at.z)) + Vector3(0, 0.05, 0)
+	parent.add_child(mi)
+	mi.global_position = Vector3(at.x, 0.06, at.z)
 	mi.rotation.y = PI / 4.0   # aufrecht für die Spielkamera
 	AshFx._run(mi, m, "age", life, life)
 	_seals = _seals.filter(is_instance_valid)
@@ -74,14 +67,30 @@ static func seal(parent: Node, at: Vector3, id: String, r: float, life := 1.6, p
 		_seals.pop_front().queue_free()
 
 
-## Feuerstoß: n Aschefahnen aus dem Boden, bei einem vollen Stoß dazu die Druckwelle
+## Der Schlag läuft als feine Glutlinie bis `r` durch den Boden.
+static func ripple(parent: Node, at: Vector3, r: float, delay := 0.0, power := 1.5) -> void:
+	var life := 0.7 + r * 0.08
+	var mi := _floor(preload("res://shaders/rune_welle.gdshader"), "glut", r * 2.3, 0)
+	var m: ShaderMaterial = mi.material_override
+	m.set_shader_parameter("radius", r)
+	m.set_shader_parameter("life", life)
+	m.set_shader_parameter("heat", power)
+	m.set_shader_parameter("age", 0.0)
+	parent.add_child(mi)
+	mi.global_position = Vector3(at.x, 0.06, at.z)
+	var tw := mi.create_tween()
+	tw.tween_method(func(v: float) -> void: m.set_shader_parameter("age", v), 0.0, life, life).set_delay(delay)
+	tw.tween_callback(mi.queue_free)
+
+
+## Feuerstoß: n Aschefahnen aus dem Boden, bei einem vollen Stoß dazu die Glutlinie im Boden
 static func fire(parent: Node, at: Vector3, r: float, n := 0) -> void:
 	var cells := []
 	for i in n if n > 0 else Config.eco(8, 5):
 		cells.append(at + Vector3.RIGHT.rotated(Vector3.UP, i * 2.4 + randf()) * r * sqrt(randf_range(0.0, 0.7)))
 	AshFx.plumes(parent, cells, cells.map(func(_c): return 2 if n > 0 else 4), HexField.clock("ring", {"cells": cells, "center": at, "dir": Vector3.RIGHT}), 0.0)
 	if n == 0:
-		AshFx.wave(parent, at, r, 0.0, 0.22)
+		ripple(parent, at, r)
 
 
 static func spikes(parent: Node, at: Vector3, r: float) -> void:
@@ -104,12 +113,12 @@ static func pillar(parent: Node, at: Vector3, r: float) -> void:
 	var tw := b.create_tween()
 	tw.tween_method(func(v: float) -> void: m.set_shader_parameter("energy", v), 1.3, 0.0, 0.8).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(b.queue_free)
-	AshFx.wave(parent, at, r * 3.2, 1.0, 0.18)
+	ripple(parent, at, r * 3.2)
 
 
 ## Strahlenkranz: fahle Splitter schießen flach nach außen
 static func sunburst(parent: Node, at: Vector3, r: float) -> void:
-	AshFx.wave(parent, at, r, 1.0, 0.2, 0.0, 0.8)
+	ripple(parent, at, r)
 	var list := []
 	var n: int = Config.eco(26, 14)
 	for i in n:
@@ -154,6 +163,27 @@ static func _beside(hero: Node3D, at: Vector3, dir: Vector3) -> Transform3D:
 	var body: Transform3D = hero.fig.body.global_transform
 	return Transform3D(turn * body.basis, at + turn * (body.origin - hero.global_position))
 
+
+
+## Fläche im Boden: legt sich im Shader auf das Gelände und die Rippen der Asche (rune_boden.gdshaderinc)
+static func _floor(shader: Shader, id: String, size: float, over: int) -> MeshInstance3D:
+	var q := PlaneMesh.new()
+	q.size = Vector2.ONE * size
+	q.subdivide_width = int(size * 3.0)
+	q.subdivide_depth = q.subdivide_width
+	var m := _material(shader, id, over)
+	m.set_shader_parameter("size", size)
+	m.set_shader_parameter("ash_tex", preload("res://assets/look/asche.png"))
+	if WorldScript.height_tex:
+		m.set_shader_parameter("height_tex", WorldScript.height_tex)
+		m.set_shader_parameter("height_rect", Vector4(WorldScript.H_MIN.x, WorldScript.H_MIN.y, WorldScript.H_SIZE.x, WorldScript.H_SIZE.y))
+		m.set_shader_parameter("bed_depth", WorldScript.BED_DEPTH)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 1.0
+	return mi
 
 
 static func _material(shader: Shader, id: String, over: int) -> ShaderMaterial:

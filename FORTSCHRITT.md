@@ -75,12 +75,13 @@ zum Ankerfeuer, Tiefe 2 und 3, gerettete Bewohner, seltene Runen. Bildrate am Ha
 **Glutrunen im Stab (24.12., Max: „Ok, passt. Aber optisch muss es noch professioneller und hochwertiger aussehen“):** Drei Runen im Stab
 ergeben einen Satz: WHEN (Auslöser), THEN (Wirkung), AND (Steigerung, darf fehlen). Neun Runen, 729 Sätze (`rune_data.gd`, `runes.gd`).
 Eingesetzte Runen sind kalt und erwachen durch die Glut toter Gegner (`Config.rune_wake` 12). Sechs geheime Runenwörter: passen zwei von
-drei, zittern die Steine; gefundene stehen im Kodex (Erbe „words“). Funde: die ersten drei nach je 8 Gegnern, dann eine am Tag, dazu jeder
+drei, schwanken die Symbole; gefundene stehen im Kodex (Erbe „words“). Funde: die ersten drei nach je 8 Gegnern, dann eine am Tag, dazu jeder
 Boss (`rune_kills_*`). Einsetzen im Gear-Menü (`ui/rune_panel.gd`), während der Belagerung gesperrt. Braucht kein Ausrüstungsteil.
-Look: neun Steine aus Max' Midjourney-Bild (`docs/konzept/ki/runen.webp`) an Stab, Beute und im Menü; am Boden nur glutfarbene Symbole
-(feine Pinselstriche mit weichem Schein, `symbol.png`),
-die um den Helden kreisen (`runes.gd` ORBIT/SYMBOL): kalt verkohlt, wach glühend, spricht der Satz lodern sie, nahe Gegner → schwächer.
-Dieselben Symbole stehen in den Siegeln (`tools/runen/runen_backen.py`, `skills/rune_fx.gd`, `shaders/rune*`). **Ersetzt** Prozent-Runen, verborgene Runen, Verschmelzen, Abrieb und Runenwörter beim Schmied;
+Look: neun Steine aus Max' Midjourney-Bild (`docs/konzept/ki/runen.webp`) in Beute und Menü, am Stab nichts. Haarfeine Glutsymbole ziehen
+um den Helden durch den Boden (`runes.gd` ORBIT/SYMBOL): kalt Aschespur, wach glimmend, spricht der Satz heller, nahe Gegner → schwächer.
+Symbole, Siegel und die Glutlinie `RuneFx.ripple` (statt der Druckwelle) liegen im Gelände: `shaders/rune_boden.gdshaderinc` folgt Bachbett und
+Ascherippen, Linien verschwinden stellenweise unter Asche. Bilder: `tools/runen/runen_backen.py`.
+**Ersetzt** Prozent-Runen, verborgene Runen, Verschmelzen, Abrieb und Runenwörter beim Schmied;
 alte Spielstände bekommen ihre passenden Runen in den Beutel. Gemessen (9 feste Gegner, 60 s, bei `rune_damage` 1): zwei Runen +2 bis
 +9 %, drei +4 bis +36 %; jetzt 1,2 (Balance, oben). Offen: Rüstung und Stiefel, Bildrate am Handy, Rückmeldung.
 

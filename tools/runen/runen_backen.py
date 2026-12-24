@@ -177,7 +177,7 @@ class Pen:
 def draw(i):
     p = Pen()
     turn = lambda q, a: [(x * np.cos(a) - y * np.sin(a), x * np.sin(a) + y * np.cos(a)) for x, y in q]
-    HAIR, BODY = 0.010, 0.027
+    HAIR, BODY = 0.0055, 0.0115
     if i == 0:      # Ember: Raute aus vier Schwüngen, die sich an den Spitzen kreuzen, darin die Flamme
         for k in range(4):
             a = k * np.pi / 2
@@ -189,7 +189,7 @@ def draw(i):
         p.line([(-.62, .86), (-.10, .42), (.36, -.16), (.66, -1.0)], BODY * 1.15, .55)
         p.line([(-.30, .92), (.28, .52), (.62, -.10), (.66, -1.0)], BODY * .8, .4)
         p.line([(-.36, .80), (.12, .42), (.46, -.14), (.60, -.66)], HAIR)
-        for x, y, l, w in ((-.70, .42, .95, .020), (-.78, .10, .80, .015), (-.70, -.24, .55, .012)):
+        for x, y, l, w in ((-.70, .42, .95, .009), (-.78, .10, .80, .007), (-.70, -.24, .55, .0055)):
             p.line([(x, y), (x + l * .45, y - l * .36), (x + l * .78, y - l * .92)], w, .7)
     elif i == 2:    # Stone: sechs Kanten, die übereinander hinausschießen, innerer Kristall
         for k in range(6):
@@ -198,7 +198,7 @@ def draw(i):
             p.line(turn([(-.27, -.44), (0, -.455), (.27, -.44)], a), HAIR * 1.2)
             if k % 2:
                 p.line(turn([(0, -.10), (0, -.30), (0, -.70)], a), HAIR * 1.3, .2)
-        p.spark((0, 0), .17)
+        p.spark((0, 0), .11)
     elif i == 3:    # Echo: drei fallende Kettenringe in den offenen Flanken einer Glocke, außen verklingt der Schlag
         p.line([(0, -1.06), (0, -.85), (0, -.68)], HAIR * 1.3, .9)
         for y, r, w in ((-.36, .31, BODY), (.20, .22, BODY * .8), (.61, .155, BODY * .65)):
@@ -206,20 +206,20 @@ def draw(i):
         p.line([(0, .80), (0, .90), (0, 1.06)], HAIR * 1.4, .2)
         for s in (-1, 1):
             p.line([(s * .20, -.80), (s * .47, -.42), (s * .56, .28), (s * .98, .80)], BODY * .9, .6)
-            p.line([(s * .44, -.74), (s * .66, -.30), (s * .75, .20), (s * 1.06, .56)], .017, .5)
-            p.line([(s * .70, -.62), (s * .86, -.24), (s * .94, .12)], .011, .5)
+            p.line([(s * .44, -.74), (s * .66, -.30), (s * .75, .20), (s * 1.06, .56)], .008, .5)
+            p.line([(s * .70, -.62), (s * .86, -.24), (s * .94, .12)], .0055, .5)
     elif i == 4:    # Thorn: drei verschlungene Ranken mit gebogenen Dornen
         a = np.linspace(0, 2 * np.pi, 500)
-        for ph, w in ((0, .022), (2.1, .016), (4.2, .011)):
+        for ph, w in ((0, .0095), (2.1, .0075), (4.2, .0055)):
             r = .64 + .062 * np.sin(a * 7 + ph * 2) + .018 * np.sin(a * 3 + ph)
             p.line(np.stack([np.cos(a) * r, np.sin(a) * r], 1), w, .5, .45)
         for k in range(13):
             b = 2 * np.pi * k / 13
             s = 1 if k % 3 else -1
             l = (1.06, .93, .99)[k % 3]
-            p.line([(np.cos(b + s * o) * r, np.sin(b + s * o) * r) for o, r in ((0, .62), (.05, .78), (.20, l))], .027, .12, .05)
+            p.line([(np.cos(b + s * o) * r, np.sin(b + s * o) * r) for o, r in ((0, .62), (.05, .78), (.20, l))], .0125, .12, .05)
             if k % 2:
-                p.line([(np.cos(b + o) * r, np.sin(b + o) * r) for o, r in ((.2, .64), (.25, .54), (.36, .44))], .016, .12, .05)
+                p.line([(np.cos(b + o) * r, np.sin(b + o) * r) for o, r in ((.2, .64), (.25, .54), (.36, .44))], .008, .12, .05)
     elif i == 5:    # Wick: schlanke Flamme über dem Docht, tropfendes Wachs, seitlich zwei Knochen
         p.line([(0, -.18), (-.22, -.42), (-.07, -.72), (.03, -1.08)], BODY, .35)
         p.line([(0, -.18), (.20, -.38), (.13, -.60), (.03, -1.08)], BODY * .75, .3)
@@ -231,26 +231,26 @@ def draw(i):
         for s in (-1, 1):
             p.line([(s * .66, -.66), (s * .52, .0), (s * .66, .70)], BODY * .7, .5, .35)
             for y in (-1, 1):
-                p.line([(s * .655, y * .62), (s * .66, y * .78), (s * .80, y * .84)], .024, .4)
-                p.line([(s * .655, y * .62), (s * .60, y * .78), (s * .47, y * .82)], .024, .4)
+                p.line([(s * .655, y * .62), (s * .66, y * .78), (s * .80, y * .84)], .0105, .4)
+                p.line([(s * .655, y * .62), (s * .60, y * .78), (s * .47, y * .82)], .0105, .4)
     elif i == 6:    # Watch: Spitzbogen, darin das gesenkte Schwert
         for s in (-1, 1):
             p.line([(s * .62, .98), (s * .64, .10), (s * .44, -.56), (s * -.05, -1.05)], BODY, .4)
             p.line([(s * .50, .86), (s * .51, .12), (s * .35, -.44), (0, -.83)], HAIR, .5)
             p.line([(s * .86, 1.0), (s * .55, .97), (s * .26, .99)], HAIR * 1.4)
-            p.line([(0, -.20), (s * .16, -.19), (s * .31, -.29)], .024, .2)
+            p.line([(0, -.20), (s * .16, -.19), (s * .31, -.29)], .0105, .2)
         p.line([(0, -.24), (0, .20), (0, .96)], BODY * 1.1, .12)
-        p.line([(0, -.24), (0, -.34), (0, -.46)], .020, .5, .6)
-        p.dot((0, -.52), .042)
+        p.line([(0, -.24), (0, -.34), (0, -.46)], .009, .5, .6)
+        p.dot((0, -.52), .024)
     elif i == 7:    # Night: Sichel aus zwei Schwüngen, Schraffur im Schatten, fallende Tropfen
         p.arc((-.04, 0), .94, 52, 312, BODY * 1.2, .5)
         p.arc((.20, -.03), .74, 60, 306, HAIR * 1.6, .5)
         for k in range(9):
             a = np.radians(118 + k * 15.5)
             o, q = np.array([-.04 + np.cos(a) * .88, np.sin(a) * .88]), np.array([.20 + np.cos(a + .1) * .80, -.03 + np.sin(a + .1) * .80])
-            p.line([o, (o + q) / 2 + [.0, .02], o + (q - o) * (.9 if k % 2 else .55)], .011, .1)
-        p.arc((-.04, 0), .94, -40, 44, .010)
-        for k, q in enumerate((.050, .036, .026, .018)):
+            p.line([o, (o + q) / 2 + [.0, .02], o + (q - o) * (.9 if k % 2 else .55)], .0055, .1)
+        p.arc((-.04, 0), .94, -40, 44, .0055)
+        for k, q in enumerate((.026, .020, .015, .011)):
             p.dot((.34 + k * .035, -.34 + k * .23), q)
     else:           # Dawn: offener Ring, gewundene Strahlen, jeder dritte lang
         p.arc((0, 0), .33, -70, 262, BODY * .8, .5, .2)
@@ -260,7 +260,7 @@ def draw(i):
             l = (1.06, .70, .82)[k % 3]
             f = np.linspace(0, 1, 40)
             r, w = .42 + (l - .42) * f, a + .13 * np.sin(f * np.pi * 1.7) * (0.4 + f * .5)
-            p.line(np.stack([np.cos(w) * r, np.sin(w) * r], 1), (.030, .014, .021)[k % 3], .22, .05)
+            p.line(np.stack([np.cos(w) * r, np.sin(w) * r], 1), (.0125, .0065, .009)[k % 3], .22, .05)
     return np.asarray(p.im) / 255.0
 
 
@@ -269,8 +269,8 @@ def symbol(i):
     m = draw(i)
     k = N // SIGN
     m = m.reshape(SIGN, k, SIGN, k).mean((1, 3))
-    near, far = blur(m, SIGN * 0.011), blur(m, SIGN * 0.040)
-    return np.dstack([blur(m, 0.5), near / 0.55, far / 0.32])
+    near, far = blur(m, SIGN * 0.009), blur(m, SIGN * 0.034)
+    return np.dstack([blur(m, 0.35) * 1.15, near / 0.28, far / 0.13])
 
 
 def seal():
@@ -283,8 +283,8 @@ def seal():
     d = np.full((n, n), -9.0)
     # zwei geschlagene Ringe, Breite schwankt, stellenweise abgerissen
     gap = noise(rng, 0.22, n, 3)
-    for rad, w, cut in ((0.655, 0.0095, 1.25), (0.50, 0.0062, 0.7), (0.672 + 0.012, 0.0035, 0.2)):
-        d = np.maximum(d, w * (1 + 0.35 * noise(rng, 0.08, n, 3)) - np.abs(r - rad) - np.clip(gap * (1 if w > 0.007 else -1) - cut, 0, 1) * 0.06)
+    for rad, w, cut in ((0.655, 0.0026, 1.25), (0.50, 0.0018, 0.7), (0.684, 0.0013, 0.2)):
+        d = np.maximum(d, w * (1 + 0.35 * noise(rng, 0.08, n, 3)) - np.abs(r - rad) - np.clip(gap * (1 if w > 0.002 else -1) - cut, 0, 1) * 0.06)
     # Inschrift zwischen den Ringen: 26 Zeichen, unterschiedlich groß
     m = 26
     for k in range(m):
@@ -294,9 +294,9 @@ def seal():
         dx, dy = x - np.cos(th) * 0.578, y - np.sin(th) * 0.578
         u = (-np.sin(th) * dx + np.cos(th) * dy) / s / 0.72
         v = -(np.cos(th) * dx + np.sin(th) * dy) / s
-        q, _ = strokes(g, u, v, 0.075, rng)
+        q, _ = strokes(g, u, v, 0.017, rng)
         d = np.maximum(d, q * s)
-    d += noise(rng, 0.012, n, 3) * 0.0011
+    d += noise(rng, 0.012, n, 3) * 0.0003
     # Risse: verästelte Grate, vom Ring nach außen dünner
     wx = noise(rng, 0.16, n) * 0.05
     wy = noise(rng, 0.16, n) * 0.05
@@ -310,16 +310,12 @@ def seal():
         best = np.where(new, dd, best)
     ridge = sec - best
     keep = np.clip(noise(rng, 0.14, n, 3) * 0.55 + 0.45, 0, 1)
-    crack = np.clip(1 - ridge / (0.004 + 0.011 * keep), 0, 1) * keep * (blur(ridge, 5) > 0.008)
+    crack = np.clip(1 - ridge / (0.0025 + 0.0035 * keep), 0, 1) * keep * (blur(ridge, 5) > 0.008)
     fall = np.clip((r - 0.40) / 0.2, 0, 1) * np.clip((0.99 - r) / 0.28, 0, 1)
     crack *= fall
     ray = noise(rng, 0.03, n, 4)
     char = np.clip((0.80 + 0.055 * noise(rng, 0.09, n, 4) + 0.02 * ray - r) / 0.24, 0, 1)
-    out = np.dstack([np.clip(0.5 + d * 7.0, 0, 1), crack ** 0.8, char, a])
-    s = out.reshape(512, 2, 512, 2, 4)
-    o = s.mean((1, 3))
-    o[..., 3] = s[:, 0, :, 0, 3]
-    return o
+    return np.dstack([np.clip(0.5 + d * 14.0, 0, 1), crack ** 0.8, char, a])
 
 
 def save(a, name, **kw):

@@ -9,12 +9,11 @@ vec2 feld(vec2 uv) {
 	return (uv + vec2(mod(cell, 3.0), floor(cell / 3.0))) / 3.0;
 }
 
-// Glühendes Symbol: s = Bild symbol.png (Strich, enger, weiter Schein), h 0 kalt … 1 heiß … 2 weißglühend, n = Rauschen.
-// Der Strich trägt helle Glut, die langsam durch ihn zieht; alles Weiche kommt aus dem Schein.
+// Glimmende Linie im Boden: s = Strich, enger, weiter Schein; h 0 kalt … 1 wach … 2 lodert, n = Rauschen (Glut zieht langsam hindurch).
 vec3 zeichen_glut(vec3 s, float h, float n) {
-	float k = h * mix(0.55, 1.35, smoothstep(0.25, 0.75, n));
-	return s.r * glut(clamp(0.40 + 0.27 * k + 0.10 * s.g * k, 0.0, 1.0)) * (0.7 + 0.45 * k)
-		+ vec3(0.75, 0.15, 0.022) * s.g * s.g * k * 0.42 + vec3(0.50, 0.075, 0.012) * s.b * k * 0.30;
+	float k = h * mix(0.45, 1.25, smoothstep(0.25, 0.75, n));
+	vec3 line = mix(vec3(0.20, 0.026, 0.006), vec3(0.92, 0.27, 0.06), smoothstep(0.1, 1.5, k)) + vec3(0.1, 0.35, 0.2) * smoothstep(1.5, 2.6, k);
+	return s.r * line * min(k * 1.6, 1.0) + vec3(0.42, 0.065, 0.010) * s.g * k * 0.26 + vec3(0.30, 0.042, 0.007) * s.b * k * 0.10;
 }
 
 // Runenstein von vorn (rune_stein in der Welt, rune_bild im Menü): kalt sind die Adern verkohlt, mit fill glühen sie auf
