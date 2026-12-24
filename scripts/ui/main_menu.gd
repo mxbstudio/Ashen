@@ -509,8 +509,8 @@ func _legacy_screen() -> void:
 	_box.add_child(UiStyle.label("%d ash · %d runs · best: %d nights" % [ash, int(e.get("runs", 0)), int(e.get("best", 0))],
 			24, Color(0.85, 0.82, 0.78)))
 	_box.add_child(UiStyle.label("Every run leaves ash behind: per night survived, for victory and from your storage. "
-			+ "Spend it on shapes for your attacks, new people and new lands – they stay for every run.", 19, Color(1, 1, 1, 0.6)))
-	var shapes := UiStyle.button("Shapes – range cards for your attacks (%d of %d learned)" % [
+			+ "Spend it on new people, new lands and shapes you can then buy during every run.", 19, Color(1, 1, 1, 0.6)))
+	var shapes := UiStyle.button("Shapes – range cards for your attacks (%d of %d unlocked)" % [
 			Array(e.get("forms", {}).keys()).size(), SkillData.FORMS.size()], Color(0.85, 0.75, 0.5), 22, Vector2(0, 74))
 	shapes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	shapes.pressed.connect(func(): _shapes.visible = true; _shapes.refresh())

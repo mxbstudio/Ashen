@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Formen im Lauf kaufen (24.12., Max: „etwas stark, wenn man direkt die halbe Map trifft“):** Legacy → Shapes schaltet mit Erbe-Asche nur
+noch frei, welche Form bis zu welcher Stufe es gibt (Preise wie bisher). Jeder Lauf beginnt mit den Grundformen auf Stufe I; Freigeschaltetes
+kauft man im Leisten-Menü („Buy shapes“ oder Form-Karte antippen) mit Asche aus dem Lager, nur für diesen Lauf (`skill_bar.run_forms`, im
+Spielstand). `Config.run_form_price` 5/8/12, `run_raise_price` 12/24. Gemessen (Simulation): ein Aschefänger Stufe 1 bringt etwa 6 Asche am
+Tag. Ausgegebene Asche fehlt am Ende im Erbe. Alte Spielstände starten ohne gekaufte Formen, Freischaltungen bleiben.
+
 **Unterschiedliche Bewohner, die stärker werden (24.12., Max: „Ja, alle acht einbauen“, „Übung, dann Glut-Ritual“; Entwürfe im
 Projektordner look/bewohner/):** Die erste Eigenschaft bestimmt den Körper: elf Arten als Mann und Frau, dazu Junge und Mädchen, alle aus
 Formeln (`tools/figur/bewohner_formen.py`, 5000–6500 Dreiecke); der Name streut Größe und Stoffton. Der alte Einheitsbauer ist gelöscht.

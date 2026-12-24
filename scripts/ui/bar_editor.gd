@@ -13,6 +13,7 @@ extends Control
 var _selected := -1
 var _box: VBoxContainer
 var _info: Label
+var _shapes: Control   # Formen mit Asche aus dem Lager kaufen (24.12.)
 
 
 func _ready() -> void:
@@ -38,6 +39,10 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 18)
 	scroll.add_child(_box)
+	_shapes = preload("res://scripts/ui/shapes_page.gd").new()
+	_shapes.visible = false
+	add_child(_shapes)
+	_shapes.closed.connect(_rebuild)
 
 
 func open() -> void:
@@ -50,6 +55,7 @@ func open() -> void:
 
 func close() -> void:
 	visible = false
+	_shapes.visible = false
 	get_tree().paused = false
 
 
@@ -78,10 +84,8 @@ func _rebuild() -> void:
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_child(b)
 		if SkillData.SKILL_FORMS.has(id):   # 56. Chat: Reichweiten-Form, Antippen wechselt
-			var more: bool = SkillData.forms_for(id, bar.legacy_forms.keys()).size() > 1
 			var fo: String = bar.form_of(id)
 			var f := UiStyle.button("", Color(0.75, 0.8, 0.9), 18, Vector2(0, 180))   # 16.12.: Karte der Form
-			f.disabled = not more
 			var flv: int = bar.player.combat.form_level(id)
 			var card := FormCard.make(fo, flv, Vector2.ZERO, "+%.1f s wind-up" % SkillData.form_windup(fo, flv))
 			card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
@@ -90,6 +94,9 @@ func _rebuild() -> void:
 			col.add_child(f)
 		row.add_child(col)
 	_box.add_child(row)
+	var shop := UiStyle.button("Buy shapes · %d ash in storage" % int(get_tree().get_first_node_in_group("fortress").amount("asche")), UiStyle.EMBER, 26, Vector2(0, 84))
+	shop.pressed.connect(_open_shapes)
+	_box.add_child(shop)
 
 	_info = UiStyle.label(_info_text(), 24, Color(1, 0.9, 0.7))
 	_info.custom_minimum_size = Vector2(0, 120)
@@ -148,11 +155,21 @@ func _info_text() -> String:
 			head += "Branch %s: %s\n" % [SkillData.BRANCHES[id][b][0], SkillData.BRANCHES[id][b][1]]
 		if SkillData.SKILL_FORMS.has(id):
 			head += "Shape: %s · possible: %s\n" % [SkillData.form_name(player.skill_bar.form_of(id)),
-					", ".join(SkillData.forms_for(id, player.skill_bar.legacy_forms.keys()).map(func(f): return SkillData.form_name(f)))]
+					", ".join(SkillData.forms_for(id, player.skill_bar.run_forms.keys()).map(func(f): return SkillData.form_name(f)))]
 	return head + "Now: tap another slot (swap) or a skill from the stash."
 
 
+func _open_shapes() -> void:
+	_shapes.bar = player.skill_bar
+	_shapes.visible = true
+	_shapes.refresh()
+
+
+## Form-Karte unter einem Skill: nächste gekaufte Form, ohne Auswahl zum Kaufen.
 func _on_form(id: String) -> void:
+	if SkillData.forms_for(id, player.skill_bar.run_forms.keys()).size() < 2:
+		_open_shapes()
+		return
 	player.skill_bar.cycle_form(id)
 	_rebuild()
 

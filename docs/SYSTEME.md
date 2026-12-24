@@ -7,7 +7,8 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 - **Held ⇄ Dorf:** Held sammelt (Trage, `player`), Träger folgen ihm und nehmen die volle Trage ab (`fortress.transport._porter_step`,
   `resident.haul._follow_step`), spornt Arbeiter an,
   erfüllt Bitten (`fortress/pleas.gd`). Dorf liefert Ausrüstung (Schmiede, `gear_data.gd`), Wachen/Bögen.
-  Formen-Karten kauft man mit Erbe-Asche im Hauptmenü (Legacy → Shapes, `ui/shapes_page.gd`, Erbe "forms"). Talismane = Hauptbeute (`rune_drops.gd`: Bosse, Verlorene).
+  Formen-Karten schaltet Erbe-Asche im Hauptmenü frei (Legacy → Shapes, Erbe "forms"), gekauft werden sie je Lauf mit Asche aus dem Lager
+  (Leisten-Menü, `skill_bar.run_forms`; beides `ui/shapes_page.gd`). Talismane = Hauptbeute (`rune_drops.gd`: Bosse, Verlorene).
 - **Held ⇄ Licht/Wahn:** Laterne (`lantern.gd`; Glut toter Gegner füllt sie: `enemy_base._die` → `ember_stream.gd` → `player.gather_embers`), Wahnsinn (`madness.gd`), Beten am Altar (`player.pray`).
 - **Dorf → Licht:** Holz hält das Lagerfeuer (`fire.gd`, `fortress.wood_seconds_left`), Altar + Reliquien (`relics.gd`).
 - **Licht → Nacht:** Kriecher meiden feste Lichter (`light_system.gd` = `Lights`). Draußen gibt es keine festen Lichter mehr
