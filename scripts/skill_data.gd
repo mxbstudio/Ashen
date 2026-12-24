@@ -93,10 +93,45 @@ const ULTIMATE := {"name": "Daybreak",
 		"desc": "For 5 s it becomes bright as day around you: all enemies inside are revealed and flee in terror"}
 
 ## Combos (24.12.): liegt „to“ in der Leiste direkt hinter „from“ (Modifikatoren und Auren dazwischen stören nicht), wird
-## sein Schlag zur Combo (skills/combo.gd).
-const COMBOS := {"crescent": {"name": "Ash Crescent", "from": "sickle", "to": "bow", "power": 0.9},
-		"silent": {"name": "Silent Cut", "from": "bell", "to": "sickle", "power": 0.65},
-		"pyre": {"name": "Pyre Bell", "from": "ember", "to": "bell", "power": 1.1}}
+## sein Schlag zur Combo (skills/combo.gd). shape: ring (um den Helden), lane (Bahn, drei breit), fan (nach vorn), group (auf
+## die dichteste Gruppe), marks (unter bis zu acht Gegnern). tiers: Schadensfarbe je Ring ab der Mitte, bei lane [Mitte, Seiten],
+## power: × Config.combo_damage. minor: kleine Combo – kürzere Stille, weniger Wucht, dafür Schutz, Heilung oder Kontrolle.
+const COMBOS := {
+	"crescent": {"name": "Ash Crescent", "from": "sickle", "to": "bow", "power": 0.9, "shape": "lane", "reach": 6, "tiers": [3, 2],
+			"text": "The sickle of ash tears loose and mows down the lane"},
+	"silent": {"name": "Silent Cut", "from": "bell", "to": "sickle", "power": 0.65, "shape": "ring", "reach": 2, "tiers": [3, 3],
+			"text": "Holds everyone around you, then one cut fells them all"},
+	"pyre": {"name": "Pyre Bell", "from": "ember", "to": "bell", "power": 1.0, "shape": "ring", "reach": 3, "tiers": [3, 2, 2],
+			"text": "Drinks the flames and bursts out as a ring of fire"},
+	"wheel": {"name": "Butcher's Wheel", "from": "hook", "to": "sickle", "power": 1.0, "shape": "ring", "reach": 2, "tiers": [3, 3],
+			"text": "Chains drag them in, the blade spins through them"},
+	"judgement": {"name": "Judgement", "from": "bind", "to": "bow", "power": 0.5, "shape": "marks", "reach": 6, "tiers": [4],
+			"text": "Blades of light hang over up to 8 enemies and fall as one"},
+	"harvest": {"name": "Harvest Moon", "from": "scream", "to": "scythe", "power": 0.55, "shape": "ring", "reach": 3, "tiers": [2, 3, 3],
+			"text": "One vast pale swing. Every enemy hit gives you life"},
+	"rosary": {"name": "Ember Rosary", "from": "seeds", "to": "bell", "power": 1.0, "shape": "ring", "reach": 2, "tiers": [2, 3],
+			"text": "Beads of ember circle you and burst one after another"},
+	"firestorm": {"name": "Firestorm", "from": "ashstorm", "to": "ember", "power": 1.5, "shape": "group", "reach": 2, "tiers": [4, 3, 2],
+			"text": "The sky breaks open above the densest group"},
+	"gravetoll": {"name": "Grave Toll", "from": "hook", "to": "bell", "power": 0.35, "shape": "ring", "reach": 4, "tiers": [1, 1, 1, 1],
+			"minor": true, "text": "Chains pull in everyone near. They stay staggered"},
+	"bastion": {"name": "Bastion", "from": "ward", "to": "bell", "power": 0.2, "shape": "ring", "reach": 2, "tiers": [2, 2],
+			"minor": true, "text": "Shields you and all allies near, throws enemies back"},
+	"mercy": {"name": "Pale Mercy", "from": "lay", "to": "purge", "power": 0.25, "shape": "ring", "reach": 3, "tiers": [2, 2, 1],
+			"minor": true, "text": "A pale dawn heals you and all allies near"},
+	"dread": {"name": "Dread Cry", "from": "sickle", "to": "rally", "power": 0.0, "shape": "ring", "reach": 3, "tiers": [1, 1, 1],
+			"minor": true, "text": "Enemies around you flee in terror while your allies rally"},
+	"beacon": {"name": "Beacon", "from": "torchbearer", "to": "lance", "power": 0.3, "shape": "lane", "reach": 6, "tiers": [3, 2],
+			"minor": true, "text": "Fills your lantern and marks everyone in the light"},
+	"parting": {"name": "Parting Cut", "from": "bow", "to": "sickle", "power": 0.5, "shape": "fan", "reach": 2, "tiers": [2, 2],
+			"minor": true, "text": "Throws enemies back, you run faster for 3 s"},
+	"thorns": {"name": "Grave Thorns", "from": "sickle", "to": "bell", "power": 0.5, "shape": "ring", "reach": 2, "tiers": [2, 2],
+			"minor": true, "text": "Thorns break from the ground and hold everyone fast"},
+	"cauterize": {"name": "Cauterize", "from": "ember", "to": "sickle", "power": 0.6, "shape": "fan", "reach": 2, "tiers": [3, 2],
+			"minor": true, "text": "Every burning enemy you cut closes your wounds"},
+	"flare": {"name": "Falling Star", "from": "bow", "to": "ember", "power": 0.5, "shape": "group", "reach": 1, "tiers": [3, 2],
+			"minor": true, "text": "A star falls on the group. Those hit take more damage for a while"},
+}
 
 ## Abzweigungen ab Stufe 3: [Name, Regel]
 const BRANCHES := {
@@ -316,7 +351,7 @@ static func color(id: String) -> Color:
 	return Color(0.4, 0.4, 0.4)
 
 
-## Combo aus zwei aufeinanderfolgenden Angriffen, "" = keine.
+## Combo aus zwei aufeinanderfolgenden Skills, "" = keine.
 static func combo_of(from: String, to: String) -> String:
 	for k in COMBOS:
 		if COMBOS[k]["from"] == from and COMBOS[k]["to"] == to:
@@ -324,12 +359,12 @@ static func combo_of(from: String, to: String) -> String:
 	return ""
 
 
-## „Combo: Reap → Arrow = Ash Crescent“ für jede Combo mit diesem Skill, je eine Zeile.
-static func combo_text(id: String) -> String:
+## Für die Skillkarte: welche Combos der Skill mit denen ergibt, die man schon hat (owned), je eine Zeile, höchstens zwei.
+static func combo_text(id: String, owned: Callable) -> String:
 	var out := ""
 	for c: Dictionary in COMBOS.values():
-		if id in [c["from"], c["to"]]:
-			out += "\nCombo: %s → %s = %s" % [short_name(c["from"]), short_name(c["to"]), c["name"]]
+		if (c["from"] == id and owned.call(c["to"]) or c["to"] == id and owned.call(c["from"])) and out.count("\n") < 2:
+			out += "\n%s → %s = %s" % [short_name(c["from"]), short_name(c["to"]), c["name"]]
 	return out
 
 

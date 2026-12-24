@@ -307,11 +307,13 @@ func _draw_level(font: Font) -> void:
 ## Name der Combo beim Einschlag (skills/combo.gd): springt auf, steht kurz, verglüht nach oben.
 const COMBO_TIME := 1.3
 var _combo_name := ""
+var _combo_size := 76
 var _combo_t := 0.0
 
 
-func combo_shown(combo_name: String) -> void:
+func combo_shown(combo_name: String, minor: bool) -> void:
 	_combo_name = combo_name
+	_combo_size = 50 if minor else 76
 	_combo_t = COMBO_TIME
 
 
@@ -320,31 +322,13 @@ func _draw_combo() -> void:
 		return
 	var t := COMBO_TIME - _combo_t
 	var font: Font = preload("res://assets/ui/fonts/Ashen.otf")
-	var fs := int(_fit(font, _combo_name, 76) * (1.0 + 0.5 * pow(clampf(1.0 - t / 0.16, 0.0, 1.0), 2.0)))
+	var fs := int(_fit(font, _combo_name, _combo_size) * (1.0 + 0.5 * pow(clampf(1.0 - t / 0.16, 0.0, 1.0), 2.0)))
 	var a := clampf(_combo_t / 0.45, 0.0, 1.0)
 	var w := font.get_string_size(_combo_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var at := Vector2((size.x - w) / 2.0, _big_y + 66.0 - 26.0 * (1.0 - a))
 	draw_string_outline(font, at, _combo_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 14, Color(0.06, 0.02, 0.0, 0.8 * a))
 	draw_string(font, at, _combo_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 			Color(1.0, 0.93, 0.82, a).lerp(Color(1.0, 0.52, 0.2, a), clampf(t / 0.5, 0.0, 1.0)))
-
-
-## Glutfaden zwischen zwei Feldern, die zusammen eine Combo ergeben: matt = passt, glühend = geladen, mit einem Funken,
-## der beim Ausholen zum zweiten Feld läuft.
-func _draw_combo_thread(bar: Node, a: Vector2, b: Vector2, loaded: bool, k: float) -> void:
-	var pts := PackedVector2Array()
-	for i in 17:
-		var u := i / 16.0
-		pts.append(a.lerp(b, u) + Vector2(0, 26.0 * 4.0 * u * (1.0 - u) + (2.5 * sin(_t * 5.0 + u * 9.0) if loaded else 0.0)))
-	var ready_k := 1.0 - 0.6 * clampf(bar.combo_wait / Config.combo_every, 0.0, 1.0)
-	if loaded:
-		draw_polyline(pts, Color(1.0, 0.4, 0.1, 0.22 + 0.2 * k), 16.0, true)
-		draw_polyline(pts, Color(1.0, 0.66, 0.3, 0.95), 4.0, true)
-		var s := pts[clampi(roundi(k * 16.0), 0, 16)]
-		draw_circle(s, 12.0, Color(1.0, 0.5, 0.15, 0.4))
-		draw_circle(s, 5.0, Color(1.0, 0.95, 0.85))
-	else:
-		draw_polyline(pts, Color(0.85, 0.36, 0.14, 0.6 * ready_k), 3.0, true)
 
 
 ## Wird aufgerufen, sobald ein Skill ausgelöst wird (Feld war voll).
@@ -785,8 +769,9 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 			continue
 		var low := Vector2(x0 + slot_w * 0.5, y0 + slot_h * 0.5 + slot_h * 0.56)
 		var loaded: bool = bar.combo != null and bar.combo.key == next[0]
-		_draw_combo_thread(bar, low + Vector2(i * (slot_w + gap), 0), low + Vector2(next[1] * (slot_w + gap), 0), loaded,
-				bar.fraction() if loaded and bar.index == next[1] else 0.0)
+		UiStyle.draw_thread(self, low + Vector2(i * (slot_w + gap), 0), low + Vector2(next[1] * (slot_w + gap), 0), 26.0,
+				0.6 - 0.36 * clampf(bar.combo_wait / Config.combo_every, 0.0, 1.0), loaded,
+				bar.fraction() if loaded and bar.index == next[1] else 0.0, _t)
 
 	# Marker: Dreieck über der Leiste
 	var mx: float = x0 + bar.index * (slot_w + gap) + slot_w * (bar.fraction() if running else 0.0)

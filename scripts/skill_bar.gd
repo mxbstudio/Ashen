@@ -111,7 +111,7 @@ func current_cast_time() -> float:
 	if _talisman("wick"):
 		t *= 1.15
 	if combo and combo.id() == id:
-		t = maxf(t, Config.combo_windup)
+		t = maxf(t, Config.combo_minor_windup if combo.minor() else Config.combo_windup)
 	return t
 
 
@@ -149,16 +149,14 @@ func interrupt() -> void:
 	progress = 0.0
 
 
-## Combo, die Feld i mit dem nächsten Angriff rechts davon ergibt: [Schlüssel, Feld] oder []. Modifikatoren, Auren und leere
+## Combo, die Feld i mit dem nächsten Angriff oder Segen rechts davon ergibt: [Schlüssel, Feld] oder []. Modifikatoren, Auren und leere
 ## Felder dazwischen zählen nicht; mit dem Pendel auf dem Rückweg nach links.
 func combo_at(i: int, dir := 1) -> Array:
 	var j := i + dir
 	while j >= 0 and j < slots.size():
-		if SkillData.is_attack(slots[j]):
+		if SkillData.is_attack(slots[j]) or SkillData.is_support(slots[j]):
 			var k := SkillData.combo_of(slots[i], slots[j])
 			return [k, j] if k != "" else []
-		if SkillData.is_support(slots[j]):
-			return []
 		j += dir
 	return []
 
@@ -254,14 +252,26 @@ func _fire_attack(id: String, mult: float) -> void:
 	_use_haste(mods)
 	_attack_count += 1
 	var extra := 1 if _talisman("bellrope") and _attack_count % 3 == 0 else 0
-	var landing: Combo = combo if combo and combo.id() == id else null
-	if landing and not player.combat.in_range(id):   # niemand da: nicht verschenken, normaler Schlag
-		landing.lapse()
-		landing = null
+	var landing := _landing(id)
 	player.combat.perform(id, mods, mult, extra, landing)
+	_combo_step(landing)
+
+
+## Combo, die mit diesem Schlag einschlägt. Ist niemand da, wird sie nicht verschenkt: normaler Schlag.
+func _landing(id: String) -> Combo:
+	if combo == null or combo.id() != id:
+		return null
+	if player.combat.in_range(id):
+		return combo
+	combo.lapse()
+	return null
+
+
+## Nach jedem Angriff und Segen: eingeschlagene Combo freigeben, sonst mit dem nächsten Feld die nächste laden.
+func _combo_step(landing: Combo) -> void:
 	if landing:
 		combo = null
-		combo_wait = Config.combo_every
+		combo_wait = Config.combo_minor_every if landing.minor() else Config.combo_every
 	if combo == null and combo_wait <= 0.0:
 		var next := combo_at(index, direction())
 		if not next.is_empty():
@@ -278,6 +288,10 @@ func _fire_support(id: String, mult: float) -> void:
 		pending_mods.erase(m)
 	_use_haste(used)
 	player.combat.support(id, used, mult)
+	var landing := _landing(id)
+	if landing:   # der Segen wirkt wie immer, dazu schlägt die Combo ein (ohne Schaden)
+		landing.strike(func(e: Node3D, _tier: int) -> void: landing.touch(e))
+	_combo_step(landing)
 
 
 ## Hast verbraucht (20. Chat): danach ggf. weitere schnellere Angriffe vormerken, „Flinke Füße“ = schneller laufen.

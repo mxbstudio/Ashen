@@ -339,8 +339,7 @@ static func key_hint(key: String) -> String:
 ## über die schmale Leiste). Ein normales Antippen löst den Knopf weiter aus. Nach jedem Neuaufbau aufrufen.
 static func pass_touch(root: Node) -> void:
 	for b in root.find_children("*", "BaseButton", true, false):
-		if not b.has_meta("draggable"):   # ziehbare Knöpfe (Skills) behalten den Finger für sich
-			b.mouse_filter = Control.MOUSE_FILTER_PASS
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
 
 
 static func label(text: String, font_size := 26, col := Color(1, 1, 1, 0.9)) -> Label:
@@ -352,6 +351,23 @@ static func label(text: String, font_size := 26, col := Color(1, 1, 1, 0.9)) -> 
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+## Glutfaden zwischen zwei Feldern, die eine Combo ergeben (HUD, Leisten-Menü): matt = passt, glühend = geladen, mit einem
+## Funken bei k (0 … 1), der beim Ausholen zum zweiten Feld läuft. sag: so weit hängt er durch (< 0: Bogen nach oben).
+static func draw_thread(on: CanvasItem, a: Vector2, b: Vector2, sag: float, alpha: float, loaded := false, k := 0.0, t := 0.0) -> void:
+	var pts := PackedVector2Array()
+	for i in 17:
+		var u := i / 16.0
+		pts.append(a.lerp(b, u) + Vector2(0, sag * 4.0 * u * (1.0 - u) + (2.5 * sin(t * 5.0 + u * 9.0) if loaded else 0.0)))
+	if not loaded:
+		on.draw_polyline(pts, Color(0.85, 0.36, 0.14, alpha), 3.0, true)
+		return
+	on.draw_polyline(pts, Color(1.0, 0.4, 0.1, 0.22 + 0.2 * k), 16.0, true)
+	on.draw_polyline(pts, Color(1.0, 0.66, 0.3, 0.95), 4.0, true)
+	var s := pts[clampi(roundi(k * 16.0), 0, 16)]
+	on.draw_circle(s, 12.0, Color(1.0, 0.5, 0.15, 0.4))
+	on.draw_circle(s, 5.0, Color(1.0, 0.95, 0.85))
 
 
 ## Kurzbeschreibung eines Skills für Karten/Details.

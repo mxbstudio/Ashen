@@ -112,7 +112,7 @@ func _card(id: String) -> Button:
 		col = Color(0.6, 0.9, 0.6)
 	elif id.begins_with("new:"):
 		var sid := id.substr(4)
-		text = ("DARK: " if SkillData.is_dark(sid) else ("LIGHT: " if SkillData.is_light(sid) else "NEW: ")) + UiStyle.skill_text(sid) + SkillData.combo_text(sid)
+		text = ("DARK: " if SkillData.is_dark(sid) else ("LIGHT: " if SkillData.is_light(sid) else "NEW: ")) + UiStyle.skill_text(sid) + SkillData.combo_text(sid, player.skill_bar.owns)
 		col = SkillData.color(sid)
 	else:
 		var sid := id.substr(3)

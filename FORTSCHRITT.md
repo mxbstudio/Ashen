@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Vierzehn neue Combos und das Leisten-Menü (24.12., Max: „mehr Combos … auch schwächere, aber coole. Auch utility oder
+Support/defensive“):** Jetzt 17. Alles Nötige steht je Combo in `SkillData.COMBOS` (Form, Reichweite, Schadensfarben, Kraft, Text), Bild und
+Wirkung in `skills/combo.gd`. Groß: Butcher's Wheel, Judgement, Harvest Moon, Ember Rosary, Firestorm. Klein (`minor`: 0,7 s Stille,
+3 s Abstand, leiser): Grave Toll, Bastion, Pale Mercy, Dread Cry, Beacon, Parting Cut, Grave Thorns, Cauterize, Falling Star. Auch Segen
+können eine Combo beginnen oder beenden. Gemessen (9 feste Gegner, 30 s, gegen dieselbe Leiste ohne Combo): große +25 bis +38 %, kleine
++13 bis +32 %; Bastion, Mercy, Beacon mehr, aber von sehr wenig. Mit Pyre Choir (sterbliche Gegner, 45 s) kein Aufschaukeln.
+Leisten-Menü: Wischen scrollt jetzt auch über den Karten, zum Ziehen 0,2 s halten; „Clear slot“ und „Done“ stehen fest unten; Glutfaden mit
+Name über den Feldern; Liste aller Combos. Offen: Bildrate am Handy, Rückmeldung.
+
 **Aschewelt, der eigene Look (24.12., Max: „Ja, bauen“ zu Fassung 3; Entwürfe im Projektordner look/brennende_nacht/):** Das Licht brennt
 Löcher in die Nacht (glühende Brandkante am Rand jedes Lichts), der Boden ist weiche Asche mit Verwehungen, Schwelbrand und echten Spuren
 von Held, Bewohnern und Gegnern (nach 30 s zugeweht). Ein Shader (`aschewelt.gdshader`) beleuchtet das fertige Bild neu und ersetzt über
@@ -58,7 +67,7 @@ Reap → Arrow = **Ash Crescent** (Bahn, 6 Waben), Bell → Reap = **Silent Cut*
 (3 Ringe). Modifikatoren und Auren dazwischen stören nicht. Dash: Combo bleibt 4 s geladen. Glutfaden zwischen den Feldern zeigt matt
 „passt“, glühend „geladen“. Der Schwung 1-2-3 ist gestrichen; was er im Schnitt gab, steckt in `Config.attack_damage` 1,28. Gemessen an
 neun festen Gegnern über 60 s: mit Combo rund ein Viertel bis ein Drittel mehr Schaden als ohne. Shatter und Kindle gelten für normale
-Schläge weiter. Offen: Bildrate am Handy, Rückmeldung; danach die anderen fünf Combos und eine Seite „Combos“.
+Schläge weiter. Offen: Bildrate am Handy, Rückmeldung.
 
 **Asche von Bossen und starken Gegnern (24.12., Max: „Ja“):** Nacht-Bosse lassen 10 Asche fallen, Rottenführer und Erzfeind 5 (immer),
 Verlorene und Brecher mit 25 % Chance 1 (`Config.loot_ash_*`, `RuneDrops._drop_ash`, `LootDrop` Art „ash“: glimmende Brocken mit kurzer
