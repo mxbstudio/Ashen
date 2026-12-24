@@ -30,7 +30,7 @@ const DEFS := {
 }
 
 const WORDS := {
-	"pyre": {"name": "Pyre Choir", "runes": ["glut", "hall", "dorn"], "text": "every kill rings a louder bell"},
+	"pyre": {"name": "Pyre Choir", "runes": ["glut", "hall", "dorn"], "text": "every kill rings a wide bell"},
 	"steps": {"name": "Thousand Steps", "runes": ["flink", "nacht", "flink"], "text": "your shadow strikes five, a kill readies your dash"},
 	"grave": {"name": "Basalt Grave", "runes": ["stein", "stein", "stein"], "text": "a whole field of spikes holds them fast"},
 	"candle": {"name": "Last Candle", "runes": ["docht", "morgen", "docht"], "text": "the sunburst calms your mind"},

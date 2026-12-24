@@ -5,7 +5,7 @@ class_name Runes
 extends Node
 
 const SaveGameScript := preload("res://scripts/save_game.gd")
-const JUMPS := 6                  # so oft springt eine Kette (Thorn) höchstens weiter
+const JUMPS := 1                  # so oft springt eine Kette (Thorn) höchstens weiter
 const REACH := 8.0                # m, in denen ein Satz ohne eigenes Ziel einen Gegner sucht
 const SHARD := 0.36               # m Größe der Steine am Stab
 const NOTES := {"glut": 0, "flink": 3, "stein": 5, "hall": 7, "dorn": 10, "docht": 12, "wacht": 15, "nacht": -2, "morgen": 17}
@@ -164,12 +164,10 @@ func _speak(at: Vector3, jump := 0) -> void:
 	var size := 1.0
 	var p: float = _avg * Config.rune_damage * (1.0 + 0.3 * (_said().size() - _kinds()))
 	if w != "":
-		p *= 1.5
 		size = 1.8 if w == "grave" else 1.25
-	if w == "pyre":
-		size += 0.12 * jump
-	else:
-		p *= pow(0.9, jump)
+		if w != "pyre":   # spricht bei jedem Tod, das ist stark genug
+			p *= 1.5
+	p *= pow(0.9, jump)
 	if boost == "nacht":
 		p *= 2.0
 		hero.madness.add(2.0)

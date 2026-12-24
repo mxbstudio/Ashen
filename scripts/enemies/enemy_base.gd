@@ -108,7 +108,7 @@ func _ready() -> void:
 		m.emission_enabled = true
 		m.emission = _base_emission[-1]
 	if not is_in_group("boss"):
-		power = power_on_day(_current_day())
+		power = power_on_day(_current_day(), Config.crypt_power_share if has_meta("gruft") else 1.0)
 		max_hp *= power
 	max_hp *= hp_scale
 	hp = max_hp
@@ -122,9 +122,9 @@ func _ready() -> void:
 	add_child(_sight)
 
 
-## Stärke der Gegner an Tag `day`: Leben und Schaden × (1 + enemy_power_per_day × (Tag − 1)).
-static func power_on_day(day: int) -> float:
-	return 1.0 + Config.enemy_power_per_day * maxf(day - 1, 0)
+## Stärke der Gegner an Tag `day`: Leben und Schaden × (1 + enemy_power_per_day × (Tag − 1)); `share` = Anteil am Zuwachs.
+static func power_on_day(day: int, share: float) -> float:
+	return 1.0 + Config.enemy_power_per_day * share * maxf(day - 1, 0)
 
 
 func _current_day() -> int:
