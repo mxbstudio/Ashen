@@ -2,7 +2,8 @@
 
 **Rote Fehler in der App behoben (24.12., Max' Handybild #568):** Beim Zurückkehren in die App suchte der Update-Knopf nach Updates,
 während Godot das Anhängen von Knoten sperrt. Folge: zwei rote Meldungen je Rückkehr, und die Suche lief dabei nie (nur beim Start). Jetzt
-`call_deferred`. „Porters“ ist am schmalen Handy nicht mehr rechts abgeschnitten. Offen: „Cutting up“ liegt unter dem Lebensbogen.
+`call_deferred`. „Porters“ ist am schmalen Handy nicht mehr rechts abgeschnitten. Beim Holzhacken
+steht „Cutting up: 6 wood“ jetzt über dem Helden statt unter seinem Lebensbogen, „+1 Wood“ darüber.
 
 **Alle Gebäude in eigener Form (24.12., Max: „die anderen Gebäude auch so anpassen … etwas verrückt und erkennbar, was es ist“):**
 Jedes Gebäude ist sein Werkzeug oder seine Ware: Riesenkessel, Hackklotz mit Riesenaxt, Pilz, Truhe, Ofen (ab 2 mit Windmühle),

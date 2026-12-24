@@ -920,7 +920,7 @@ func _gathered(kind: String, n: int) -> void:
 	num.setup(n, GATHER_COLOR[kind])
 	num.text = "+%d %s" % [n, {"wood": "Wood", "food": "Food", "stone": "Stone"}[kind]]
 	get_parent().add_child(num)
-	num.global_position = global_position + Vector3(0, 2.4, 0)
+	num.global_position = global_position + Vector3(0, 3.5 if kind == "wood" else 2.4, 0)   # Holz: über der Schrift vom Baum
 
 
 ## Holz machen (23.12.): Er geht von selbst zu der Stelle, an der der Baum gerade ist, und haut zu. Gearbeitet wird mit jedem
