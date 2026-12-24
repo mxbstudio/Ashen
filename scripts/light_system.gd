@@ -5,6 +5,7 @@ extends Node
 
 var _sources: Array[Node3D] = []
 var night := 0.0   # Nacht-Anteil 0 (Tag) … 1 (Nacht), gesetzt von scripts/day_night.gd
+var below := false   # der Held ist in der Gruft (zones/gruft.gd): dort ist immer Nacht
 var _rim: ShaderMaterial
 
 
@@ -235,11 +236,12 @@ func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 
 
 ## Liegt die Stelle im Kreis der Heldenlaterne? Schatten zählen hier nicht (19.12., Max: wie bei Diablo).
-## Auch bei leerer Laterne sieht der Held Gegner bis Config.sight_min_radius (19.12., Max: „nervt, wenn man sie nicht sieht“).
+## Auch bei leerer Laterne sieht der Held Gegner bis Config.sight_min_radius (19.12., Max: „nervt, wenn man sie nicht sieht“),
+## außer in der Gruft: dort ist die Laterne die Grenze.
 func in_hero_lantern(pos: Vector3) -> bool:
 	var lamp := get_tree().get_first_node_in_group("hero_lantern")
 	return lamp != null and Vector2(pos.x - lamp.global_position.x, pos.z - lamp.global_position.z).length() \
-		< maxf(lamp.get_light_radius(), Config.sight_min_radius)
+		< maxf(lamp.get_light_radius(), 0.0 if below else Config.sight_min_radius)
 
 
 ## Liegt die Stelle innerhalb irgendeines Lichtkreises?

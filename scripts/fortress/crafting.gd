@@ -209,6 +209,32 @@ func tool_factor(kind: String) -> float:
 	return 1.0 / (1.0 + Config.tool_speed_per_level * tools.get(kind, 0)) / (1.25 if kind == "wood" and has_tech("double_axe") else 1.0)
 
 
+# --- Laterne schleifen (24.12., Gruft): Schwarzglas aus der Tiefe macht das Laternenglas stärker -------------------
+var lantern_grade := 1
+
+
+func lantern_blocker() -> String:
+	if lantern_grade > Config.lantern_glass.size():
+		return "highest grade"
+	return fort.missing_text(lantern_cost())
+
+
+func lantern_cost() -> Dictionary:
+	var c := {"schwarzglas": Config.lantern_glass[lantern_grade - 1]}
+	if lantern_grade >= 3:
+		c["eisen"] = 2
+	return c
+
+
+func grind_lantern() -> void:
+	if lantern_blocker() != "":
+		return
+	fort.construction._pay(lantern_cost())
+	lantern_grade += 1
+	Sfx.play("anvil", 0.0, 0.0)
+	fort.message.emit("Lantern grade %d: it reaches further into the dark below" % lantern_grade)
+
+
 # --- Techniken (59. Chat, Wunsch Max, Vorbild Age of Empires 2) -------------------------------------------
 ## Einmal kaufen, gilt dann fürs ganze Dorf. Gekauft im Gebäude-Menü des Gebäudes (ab der Stufe).
 ## [Name, Gebäude, ab Stufe, Kosten, Wirkung]

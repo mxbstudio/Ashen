@@ -32,7 +32,7 @@ func alive_count() -> int:
 
 
 func _process(delta: float) -> void:
-	if not enabled or player == null:
+	if not enabled or player == null or Lights.below:
 		return
 	_timer -= delta
 	if _timer > 0.0:

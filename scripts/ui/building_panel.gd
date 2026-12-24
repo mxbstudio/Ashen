@@ -295,6 +295,19 @@ func _workshop() -> void:
 
 ## Werkzeuge (vorher im Bewohner-Menü): schneller abbauen – höchstens bis zur Stufe der Werkstatt.
 func _tools() -> void:
+	var cr: Crafting = fortress.crafting
+	_box.add_child(_section("Hero's lantern · grade %d" % cr.lantern_grade))
+	if cr.lantern_grade <= Config.lantern_glass.size():
+		var why := cr.lantern_blocker()
+		var cost := ", ".join(cr.lantern_cost().keys().map(func(g): return "%d %s" % [cr.lantern_cost()[g], Goods.name_of(g)]))
+		var lamp := UiStyle.button("Grind the glass → grade %d · %s%s" % [cr.lantern_grade + 1, cost, "" if why == "" else " (%s)" % why],
+				Color(1.0, 0.6, 0.3), 19, Vector2(0, 64))
+		lamp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lamp.disabled = why != ""
+		lamp.pressed.connect(func(): cr.grind_lantern(); _rebuild())
+		_box.add_child(lamp)
+	_box.add_child(_text("Black glass lies in The Ossuary, a crypt north of the gate. Each grade holds off one more level of darkness down there.",
+			17, Color(1, 1, 1, 0.5)))
 	_box.add_child(_section("Improve tools"))
 	for kind in ["wood", "stone", "food"]:
 		var lvl: int = fortress.crafting.tools[kind]

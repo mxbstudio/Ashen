@@ -84,7 +84,7 @@ static func trails() -> Array:
 				pts.append(Vector2(q.x, minf(q.y, -22.0)))
 			pts.append(b)
 			_trails.append(PackedVector2Array(World._smooth(pts, 3)))
-		_trails.append(PackedVector2Array([Vector2(0, -14), FORK]))
+		_trails.append(PackedVector2Array([Vector2(0, -14), FORK, Vector2(Gruft.MOUTH.x, Gruft.MOUTH.z)]))
 	return _trails
 
 
@@ -115,6 +115,8 @@ func plan() -> Array:
 			for i in 7:
 				var a := TAU * i / 7.0
 				_spec({"k": "rock", "p": m[2] + Vector3(cos(a), 0, sin(a)) * 7.0, "r": 0.9, "ore": true})
+	for d in [0.0, 5.0, 10.0]:   # auch zur Kamera hin, sonst verdecken Bäume den Eingang
+		_clear(Vector2(Gruft.MOUTH.x + d, Gruft.MOUTH.z + d), 8.0)
 	_plan_finds(rng)
 	var lg: Dictionary = Run.LAGEN.get(Run.lage, Run.LAGEN["bach"])
 	var dense := FastNoiseLite.new()   # Dickichte und Lichtungen wechseln sich ab
@@ -160,6 +162,7 @@ func _plan_finds(rng: RandomNumberGenerator) -> void:
 			z -= FIND_WOODS
 		x += FIND_WOODS
 	var taken: Array[Vector2] = [CENTER]
+	taken.append(Vector2(Gruft.MOUTH.x, Gruft.MOUTH.z))
 	for m in Wegmarken.MARKS:
 		taken.append(Vector2(m[2].x, m[2].z))
 	for s in spots:
@@ -270,6 +273,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if Lights.below:
+		return
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player")
 		if _player == null:

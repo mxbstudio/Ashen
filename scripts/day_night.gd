@@ -38,7 +38,7 @@ func _process(delta: float) -> void:
 		_shown = target
 	else:
 		_shown = move_toward(_shown, target, delta * 0.5)   # höchstens ganz Tag → Nacht in 2 s
-	Lights.night = target
+	Lights.night = 1.0 if Lights.below else target
 	_apply(_shown)
 	_lit_t -= delta
 	if _lit_t <= 0.0:
@@ -71,6 +71,14 @@ func _apply(n: float) -> void:
 	# 39. Chat (Max: „lesbarer“): mehr Grundlicht, nachts kühl-blau statt fast schwarz; Randlicht an den Figuren
 	var r: bool = Config.readable
 	Lights.set_rim(Config.readable_rim * (1.0 + 0.4 * n) if r else 0.0)
+	if sky_light:
+		sky_light.visible = not Lights.below
+	if Lights.below:
+		Lights.set_rim(1.5)
+		environment.ambient_light_color = Gruft.AMBIENT
+		environment.ambient_light_energy = 1.5
+		environment.background_color = Color.BLACK
+		return
 	if environment:
 		var amb := DAY_AMBIENT.lerp(NIGHT_AMBIENT, n)
 		environment.ambient_light_color = amb.lerp(amb * DUSK_TINT * 1.4, dusk * 0.5)

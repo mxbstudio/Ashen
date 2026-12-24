@@ -60,6 +60,8 @@ func get_light_radius() -> float:
 		k += p.rune_stat("shine")   # Rune „Morgen“
 	if p and p.has_method("torch_light_mult"):
 		k *= p.torch_light_mult()   # Fackelträger (20. Chat)
+	if Lights.below:
+		k *= Gruft.light_factor()   # Laternen-Stufe gegen die Dunkelheit der Etage
 	return lerpf(Config.lantern_radius_min, Config.lantern_radius_max, fraction()) * k
 
 
@@ -103,10 +105,12 @@ func _process(delta: float) -> void:
 	var flicker := 1.0 + (sin(_t * 11.0) * 0.6 + sin(_t * 27.0) * 0.4) * flicker_amount
 	var r := glow_radius()
 	_light.light_color = Color(1.0, 0.72, 0.46).lerp(Color(1.0, 0.5, 0.2), _flare)
-	_light.omni_range = r * 1.5 * flicker
+	_light.omni_range = r * (2.2 if Lights.below else 1.5) * flicker
 	# zur Kamera hin versetzt, sonst ist die Seite, die man sieht, im eigenen Schatten
-	_light.global_position = global_position + LIGHT_AT
-	_light.light_energy = lerpf(1.6, 5.5, f) * (1.0 + 0.7 * _flare) * flicker
+	_light.global_position = global_position + LIGHT_AT * (1.25 if Lights.below else 1.0)
+	_light.light_energy = lerpf(1.6, 5.5, f) * (1.0 + 0.7 * _flare) * flicker * (2.6 if Lights.below else 1.0)   # Gruft: dunkler Stein, kein Mond
+	_light.omni_attenuation = 0.55 if Lights.below else 0.7
+	_light.light_specular = 0.0 if Lights.below else 0.5   # nasser Stein: sonst nur ein greller Streifen
 	# Das Glas am Gürtel zeigt das Öl (statt einer Leiste): hell und groß → klein und glutrot → leer = aus.
 	# Beim Auffüllen pulsiert es, im Wahn lügt es manchmal.
 	var shown := f

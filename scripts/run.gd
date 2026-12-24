@@ -79,7 +79,7 @@ const NAMES := ["Edric", "Osric", "Aldous", "Wulfric", "Godwin", "Anselm", "Bert
 static var origin := ""            # "" = alter Spielstand ohne Herkunft
 static var lage := "bach"
 static var world_seed := 0         # 0 = fester Wald wie früher (alte Spielstände)
-const MAP_V := 2                   # 22.12.: große Karte (outland.gd); ältere Stände: Dorf bleibt, draußen wird neu angelegt
+const MAP_V := 3                   # 22.12.: große Karte (outland.gd); 24.12.: Eingang der Gruft; ältere Stände: Dorf bleibt, draußen wird neu angelegt
 static var pending := ""           # nach dem Neuladen der Szene: "start" (neuer Lauf) oder "load" (Spielstand)
 static var glut := 0
 static var curses: Array = []

@@ -38,7 +38,7 @@ func release_porter() -> void:
 
 func _follow_step(delta: float) -> void:
 	var p := me.get_tree().get_first_node_in_group("player") as Node3D
-	if p == null or not p.is_alive():
+	if p == null or not p.is_alive() or Lights.below:
 		me._go_home()
 		return
 	var to := Vector3(p.global_position.x - me.global_position.x, 0, p.global_position.z - me.global_position.z)

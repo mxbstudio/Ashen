@@ -254,6 +254,7 @@ func _start() -> void:
 				maxi(Config.siege_size_max, Config.siege_size))
 		if rain_day == fortress.day:
 			_to_spawn = roundi(_to_spawn * (1.0 + Config.rain_more))
+	_to_spawn = roundi(_to_spawn * get_tree().get_first_node_in_group("gruft").siege_factor())
 	_boss_tier = boss_tier(fortress.day)
 	_mini = mini_boss(count, fortress.day)
 	_setup_extras()
@@ -264,7 +265,7 @@ func _start() -> void:
 	spawner.enabled = false
 	# herumstreifende Gegner weit weg vom Hüter ziehen sich zurück – die Dunkelheit sammelt sich zum Sturm
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if not e.is_in_group("boss") and e.siege_gate == null and e.global_position.distance_to(player.global_position) > 20.0:
+		if not e.is_in_group("boss") and not e.has_meta("gruft") and e.siege_gate == null and e.global_position.distance_to(player.global_position) > 20.0:
 			e.queue_free()
 	get_tree().call_group("hud", "bell")
 	Sfx.play("bell", 2.0, 0.0)

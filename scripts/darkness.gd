@@ -165,7 +165,7 @@ func _process(_delta: float) -> void:
 	_map_mat.set_shader_parameter("day_glow", Config.day_glow)
 	_update_day_omni()
 	var rd := 0.8 if Config.readable else 1.0   # 39. Chat: lesbar = Dunkelheit ein Fünftel schwächer
-	_mat.set_shader_parameter("night_dark", Config.darkness_night * rd)
+	_mat.set_shader_parameter("night_dark", 1.0 if Lights.below else Config.darkness_night * rd)
 	_mat.set_shader_parameter("day_dark", Config.darkness_day * rd)
 	_mat.set_shader_parameter("village_dark", Config.darkness_village * rd)
 	_mat.set_shader_parameter("brightness", clampf(Config.brightness, 0.0, 1.0))
@@ -173,7 +173,7 @@ func _process(_delta: float) -> void:
 	# Dunkelheits-Look (19. Chat)
 	_mat.set_shader_parameter("look_smoke", 1.0 if Config.look_smoke else 0.0)
 	_mat.set_shader_parameter("look_colors", 1.0 if Config.look_colors else 0.0)
-	_mat.set_shader_parameter("moonlight", Config.look_moonlight)
+	_mat.set_shader_parameter("moonlight", 0.0 if Lights.below else Config.look_moonlight)
 	_map_mat.set_shader_parameter("fade", Config.light_fade)
 	var mad := 0.0
 	if is_instance_valid(player) and player.get("madness") != null:
@@ -185,7 +185,7 @@ func _process(_delta: float) -> void:
 	_mat.set_shader_parameter("look_halo", 1.0 if Config.look_halo else 0.0)
 	_mat.set_shader_parameter("halo_count", mini(mini(Config.look_halos, Config.eco(MAX_LIGHTS, 4)), n) if Config.look_halo else 0)
 	_mat.set_shader_parameter("look_react", 1.0 if react else 0.0)
-	_mat.set_shader_parameter("look_moon", 1.0 if Config.look_moon else 0.0)
+	_mat.set_shader_parameter("look_moon", 1.0 if Config.look_moon and not Lights.below else 0.0)
 	_mat.set_shader_parameter("look_day", 1.0 if Config.look_day else 0.0)
 	if _siege == null or not is_instance_valid(_siege):
 		_siege = get_tree().get_first_node_in_group("siege")

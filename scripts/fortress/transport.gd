@@ -63,7 +63,7 @@ func _porter_step() -> void:
 	while have.size() > porters_wanted:
 		have.pop_back().haul.release_porter()
 	var p := fort.get_tree().get_first_node_in_group("player") as Node3D
-	while have.size() < porters_wanted and p != null:
+	while have.size() < porters_wanted and p != null and not Lights.below:
 		var best: Node3D = null
 		for r in fort.residents:
 			if r.is_free() and r.haul.can_carry() and not r.has_zone_job() \

@@ -35,6 +35,7 @@ const DEFS := {
 	"haeute": {"name": "Hides", "group": "Crafts", "stage": 6, "color": Color(0.6, 0.45, 0.35)},
 	"leder": {"name": "Leather", "group": "Crafts", "stage": 6, "color": Color(0.5, 0.3, 0.18)},
 	"asche": {"name": "Ash", "group": "Crafts", "stage": 1, "color": Color(0.42, 0.4, 0.38)},   # 16.12. Aschefänger: Dünger oder Erbe
+	"schwarzglas": {"name": "Black Glass", "group": "Crafts", "stage": 1, "color": Color(0.24, 0.2, 0.3)},   # 24.12.: nur aus der Gruft, für die Laterne
 	# Waffen & Versorgung
 	"boegen": {"name": "Bows", "group": "Arms & Supplies", "stage": 1, "color": Color(0.55, 0.35, 0.18)},
 	"ruestung": {"name": "Gear", "group": "Arms & Supplies", "stage": 5, "color": Color(0.5, 0.52, 0.58)},   # für den Held

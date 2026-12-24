@@ -23,6 +23,9 @@ func _ready() -> void:
 	dn.sky_light = $Moon
 	add_child(dn)
 	_spawn_boss()
+	var crypt := Gruft.new()
+	crypt.name = "Gruft"
+	add_child(crypt)
 	var dark := MeshInstance3D.new()   # Dunkelheits-Maske (dreizehnter Chat)
 	dark.set_script(load("res://scripts/darkness.gd"))
 	dark.player = player

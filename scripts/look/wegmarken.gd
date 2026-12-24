@@ -57,6 +57,7 @@ var _body := StaticBody3D.new()
 var shrines: Array[HomeShrine] = []
 var _mats: Array[ShaderMaterial] = []
 var _titled := {}                  # Index -> true, solange der Held in der Nähe war
+var _edge_layer := CanvasLayer.new()
 var _edge: ShaderMaterial
 var _player: Node3D
 var _fort: Node
@@ -98,19 +99,21 @@ func _ready() -> void:
 	for k in SPEARS:
 		var a := TAU * k / SPEARS + 0.3
 		prop(self, "spear", SPEAR_W, arena + Vector3(cos(a), 0, sin(a)) * SPEAR_R, k % 2 == 1)
-	var cl := CanvasLayer.new()
-	cl.layer = 0
+	_edge_layer.layer = 0
 	var rect := ColorRect.new()
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_edge = ShaderMaterial.new()
 	_edge.shader = preload("res://shaders/randschein.gdshader")
 	rect.material = _edge
-	cl.add_child(rect)
-	add_child(cl)
+	_edge_layer.add_child(rect)
+	add_child(_edge_layer)
 
 
 func _process(_delta: float) -> void:
+	_edge_layer.visible = not Lights.below
+	if Lights.below:
+		return
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player")
 		_fort = get_tree().get_first_node_in_group("fortress")

@@ -380,6 +380,8 @@ func _process(delta: float) -> void:
 	for mm in _mats:
 		mm.set_shader_parameter("hero", at)
 	var r := Outland.view_radius(self)
+	if Lights.below:
+		return
 	if at.distance_to(_focus) > Outland.STEP or absf(r - _r) > 1.0:
 		_focus = at
 		_r = r

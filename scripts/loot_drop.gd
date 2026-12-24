@@ -14,7 +14,7 @@ const FLY := 0.4                   # s Flug zum Helden
 
 var col := Color.WHITE
 var title := ""
-var kind := "rune"                 # "rune", "talisman", "ash" oder "mask"
+var kind := "rune"                 # "rune", "talisman", "ash", "glass" oder "mask"
 var info := ""                     # Text über dem Fund (Maske: Segen und Last)
 var art: Texture2D                 # 20.12.: Bild der Maske (MaskArt)
 var _grant: Callable
@@ -86,7 +86,7 @@ func _ready() -> void:
 		gm.albedo_color = col.lightened(0.2)
 		gem.material_override = gm
 		_item.add_child(gem)
-	elif kind == "ash":   # Asche (24.12.): verkohlte Brocken um einen glimmenden Kern
+	elif kind in ["ash", "glass"]:   # Asche, Schwarzglas (24.12.): verkohlte Brocken um einen glimmenden Kern
 		var core := StandardMaterial3D.new()
 		core.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		core.albedo_color = col
@@ -120,7 +120,7 @@ func _ready() -> void:
 	if g.mesh:
 		g.material_override = m
 		_item.add_child(g)
-	var bm := ImpactFx.beam(col, 2.5 if kind == "ash" else 9.0, 0.2)   # Lichtsäule (leuchtet erst nach der Landung)
+	var bm := ImpactFx.beam(col, 2.5 if kind in ["ash", "glass"] else 9.0, 0.2)   # Lichtsäule (leuchtet erst nach der Landung)
 	_beam = bm.material_override
 	add_child(bm)
 	if info != "":
@@ -177,7 +177,7 @@ func _fly_step(delta: float) -> void:
 	if k >= 1.0:
 		var name_txt: String = _grant.call()
 		ImpactFx.sparks(get_parent(), target, 18)
-		if kind == "ash":   # kleine, häufige Beute: nur eine leise Meldung
+		if kind in ["ash", "glass"]:   # kleine, häufige Beute: nur eine leise Meldung
 			get_tree().call_group("hud", "toast", name_txt)
 			Sfx.play("pickup")
 		else:

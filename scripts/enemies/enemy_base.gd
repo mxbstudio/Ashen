@@ -364,6 +364,8 @@ func _die() -> void:
 		get_tree().call_group("hud", "xp_sent", xp)
 		EmberStream.release(player, global_position + Vector3(0, _bar_height() * 0.5, 0), xp, _wound)
 		player.combat.on_enemy_died(self, _burn_time > 0.0)
+	if Lights.below:
+		get_tree().call_group("gruft", "ember", global_position)   # seine Glut bleibt am Boden liegen und leuchtet
 	died.emit(self)
 
 

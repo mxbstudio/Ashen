@@ -702,7 +702,7 @@ func _physics_process(delta: float) -> void:
 			_push_n = _push_n + 1 if global_position.distance_to(_push_from) < 0.5 else 0
 			if _push_n == 1:
 				_check_pocket()
-			elif _push_n >= 3 and respawn_point:   # Notausgang (Max, 20.12.): 3 s fest -> ans Lagerfeuer
+			elif _push_n >= 3 and respawn_point and not Lights.below:   # Notausgang (Max, 20.12.): 3 s fest -> ans Lagerfeuer
 				_push_n = 0
 				global_position = respawn_point.global_position + Vector3(0, 0, 2.5)
 				get_tree().call_group("hud", "toast", "Stuck – back at the fire", 3.0)
@@ -893,9 +893,9 @@ func hand_over(kind: String) -> int:
 	return n
 
 
-## Platz, den Waren in der Trage brauchen: Pfeile zählen im Bündel zu 10, Asche (Beute) gar nicht, alles andere je Stück.
+## Platz, den Waren in der Trage brauchen: Pfeile zählen im Bündel zu 10, Asche und Schwarzglas (Beute) gar nicht, alles andere je Stück.
 static func goods_units(g: String, n: int) -> int:
-	return ceili(n / 10.0) if g == "pfeile" else 0 if g == "asche" else n
+	return ceili(n / 10.0) if g == "pfeile" else 0 if g in ["asche", "schwarzglas"] else n
 
 
 ## Sammeln nur auf Knopfdruck (Wunsch Max, 17. Chat – vorher automatisch beim Stehenbleiben, das störte den Kampf):
@@ -915,17 +915,26 @@ func gather_kind() -> String:
 	var t := _gather_target()
 	if t[0] != null:
 		return "stone" if t[0].is_in_group("rocks") else t[0].kind
-	if _shrine() != null:
-		return "home"
+	_ort = _find_ort()
+	if _ort != null:
+		return "ort"
 	return "wood" if t[1] >= 0 else ""
 
 
-## Heimweg-Schrein in Reichweite, der heute noch glüht (oder null).
-func _shrine() -> HomeShrine:
-	for s in get_tree().get_nodes_in_group("shrines"):
-		if s.global_position.distance_to(global_position) < HomeShrine.RANGE and _pray_at == null and s.ready_now():
-			return s
-	return null
+var _ort: Ort = null
+
+func ort_label() -> String:
+	return _ort.label if is_instance_valid(_ort) else ""
+
+
+## Stelle zum Niederknien in Reichweite (Schrein, Treppe, Riss …) oder null.
+func _find_ort() -> Ort:
+	var best: Ort = null
+	if _pray_at == null:
+		for s: Ort in get_tree().get_nodes_in_group("shrines"):
+			if s.global_position.distance_to(global_position) < s.reach and (best == null or s.reach < best.reach) and s.ready_now():
+				best = s
+	return best
 
 
 ## Knopf „Sammeln“ gedrückt: an/aus.
@@ -938,8 +947,8 @@ func toggle_gather() -> void:
 	if site != null:
 		_unload_at_site(site)
 		gather_on = site.has_site_work()
-	elif gather_kind() == "home":
-		pray(_shrine())
+	elif gather_kind() == "ort":
+		pray(_ort)
 	elif gather_kind() != "":
 		gather_on = true
 		_full_warned = false
@@ -1142,49 +1151,56 @@ var _gather_ring: Node3D = null
 # --- Beten am Holzaltar (18.12., Max) ------------------------------------------------------------------------------
 var _pray_at: Node3D = null        # Altar, an dem der Held gerade kniet
 var _pray_t := 0.0
-var _pray_hp := 0.0                # Leben beim Hinknien (Heimweg-Schrein: ein Treffer bricht ab)
+var _pray_hp := 0.0                # Leben beim Hinknien (Ort: ein Treffer bricht ab)
 
 
 ## Knopf im Gebäude-Menü: knien, der Wahnsinn sinkt gleichmäßig über Config.pray_seconds (Max: smooth).
 ## Weglaufen bricht ab – was bis dahin gesunken ist, bleibt, das Gebet des Tages ist aber verbraucht.
-## 22.12.: am Heimweg-Schrein (HomeShrine) trägt ihn die Glut ans Lagerfeuer.
+## 24.12.: an einem Ort (Schrein, Treppe, Riss …) geschieht danach, was der Ort vorgibt.
 func pray(altar: Node3D) -> void:
+	if altar is Ort and altar.seconds <= 0.0:
+		altar.done.call(self)
+		return
 	_pray_at = altar
 	_pray_t = 0.0
 	_pray_hp = health
-	altar.prayed_day = get_tree().get_first_node_in_group("fortress").day
+	if altar is Ort:
+		altar.begun.call()
+	else:
+		altar.prayed_day = get_tree().get_first_node_in_group("fortress").day
 	if fig:
 		fig.work("Fixing_Kneeling")
 	Sfx.play("choir", -8.0)
 
 
 func _praying(delta: float) -> void:
-	var home := _pray_at is HomeShrine
+	var ort := _pray_at as Ort
 	if Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.05 or not is_instance_valid(_pray_at) \
-			or (home and health < _pray_hp):
-		if home:
-			_pray_at.prayed_day = -1
+			or (ort and health < _pray_hp):
 		_end_prayer()
-		get_tree().call_group("hud", "toast", "Prayer interrupted")
+		if ort:
+			ort.stopped.call()
+		get_tree().call_group("hud", "toast", "Interrupted")
 		return
-	var calm: float = 0.0 if home else Config.altar_madness[clampi(_pray_at.level, 1, 3) - 1]
-	var dt := minf(delta, Config.pray_seconds - _pray_t)
+	var calm: float = 0.0 if ort else Config.altar_madness[clampi(_pray_at.level, 1, 3) - 1]
+	var secs := ort.seconds if ort else Config.pray_seconds
+	var dt := minf(delta, secs - _pray_t)
 	_pray_t += dt
-	madness.add(-calm * dt / Config.pray_seconds)
-	_ring().show_at(_pray_at.global_position, _pray_t / Config.pray_seconds, Color(0.75, 0.55, 1.0), 2.5)
-	if _pray_t < Config.pray_seconds:
+	madness.add(-calm * dt / secs)
+	_ring().show_at(_pray_at.global_position, _pray_t / secs, Color(1.0, 0.5, 0.2) if ort else Color(0.75, 0.55, 1.0), 2.5)
+	if _pray_t < secs:
 		return
 	Sfx.play("bell", -6.0)
-	if home:
+	if ort:
 		_end_prayer()
-		_go_home()
+		ort.done.call(self)
 		return
 	get_tree().call_group("hud", "toast", "Your mind clears – madness −%d" % int(calm))
 	_end_prayer()
 
 
 ## Heimweg-Schrein: der Held (samt Trage) und die Träger, die ihm folgen, stehen am Lagerfeuer.
-func _go_home() -> void:
+func go_home() -> void:
 	var fire := respawn_point.global_position + Vector3(0, 0, 2.5)
 	for r in get_tree().get_nodes_in_group("residents"):
 		if r.haul.porter and r.global_position.distance_to(global_position) < 20.0:

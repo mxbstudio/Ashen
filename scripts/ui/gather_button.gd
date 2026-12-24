@@ -6,8 +6,7 @@ extends Button
 @export var player: Node3D
 
 const ROWS := [580.0, 680.0, 780.0, 880.0]   # Abstand vom unteren Rand, wie die anderen Kontext-Knöpfe
-const NAMES := {"drop": "Unload materials", "build": "Help build", "wood": "Chop wood", "food": "Gather food", "stone": "Mine stone",
-		"home": "Kneel – return to the fire"}
+const NAMES := {"drop": "Unload materials", "build": "Help build", "wood": "Chop wood", "food": "Gather food", "stone": "Mine stone"}
 
 var _check_t := 0.0
 var _kind := ""
@@ -41,7 +40,7 @@ func _process(delta: float) -> void:
 		_kind = player.gather_kind() if player.is_alive() else ""
 	var show: bool = _kind != "" and not get_tree().paused
 	if show:
-		text = ("Stop" if player.gather_on else NAMES.get(_kind, "Gather")) + UiStyle.key_hint("C")
+		text = ("Stop" if player.gather_on else player.ort_label() if _kind == "ort" else NAMES.get(_kind, "Gather")) + UiStyle.key_hint("C")
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size
 		position = Vector2((vp.x - size.x) / 2.0, vp.y - _free_row(vp))
@@ -58,7 +57,7 @@ func _fort() -> Node3D:
 func _porter_button(gather_shown: bool) -> void:
 	var f := _fort()
 	var want: int = f.transport.porters_wanted if f else 0
-	var show: bool = (gather_shown or want > 0) and player.is_alive() and not get_tree().paused
+	var show: bool = (gather_shown or want > 0) and not Lights.below and player.is_alive() and not get_tree().paused
 	if show:
 		var on: int = f.transport.porters_on()
 		_porters.text = "Porters %d/%d%s" % [on, want, UiStyle.key_hint("G")] \

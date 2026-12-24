@@ -58,6 +58,8 @@ func blocker() -> String:
 		return "Can't save right now"
 	if siege.active:
 		return "No saving during a siege"
+	if Lights.below:
+		return "Not below the earth"
 	if not player.is_alive():
 		return "Not until the hero lives again"
 	return "" if fortress.is_fire_burning() else "Not until the campfire burns"
@@ -161,7 +163,7 @@ func _collect() -> Dictionary:
 			"feast": [fortress.life.feast_planned, fortress.life.feast_t, fortress.life.feast_cool, fortress.life.feasts_held], "gear_orders": fortress.crafting.gear_orders.duplicate(true), "watch_orders": fortress.crafting.watch_orders.duplicate(),
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.life.graves, "burials": fortress.life.burials, "restless": fortress.life.restless, "away": fortress.livestock.away, "tools": fortress.crafting.tools,
-			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.crafting.techs.keys(), "porters": fortress.transport.porters_wanted, "relics": fortress.relics.save_data(), "council": fortress.council.save_data(),
+			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.crafting.techs.keys(), "lantern": fortress.crafting.lantern_grade, "porters": fortress.transport.porters_wanted, "relics": fortress.relics.save_data(), "council": fortress.council.save_data(),
 			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # Häuser entstehen mit den Wohnwaben
 			"buildings": [],
 			"paths": fortress.paths.save_data(),   # 34. Chat: Abnutzung im Dorf (Trampelpfade, Kies)
@@ -174,6 +176,7 @@ func _collect() -> Dictionary:
 		},
 		"run": Run.save_data(),   # 16.12.: Herkunft, Glut-Grad, Flüche
 		"forest": get_tree().get_first_node_in_group("forest").save_data(),
+		"gruft": get_tree().get_first_node_in_group("gruft").save_data(),
 		"outland": get_tree().get_first_node_in_group("outland").save_data(),
 		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level, "gate_low": siege.gate.low,
 				"rain": siege.rain_day, "goal": Config.nights_to_win},
@@ -250,6 +253,7 @@ func apply(d: Dictionary) -> void:
 
 
 func _apply_world(d: Dictionary) -> void:
+	get_tree().get_first_node_in_group("gruft").load_data(d.get("gruft", {}))
 	var same: bool = int(d.get("run", {}).get("map", 0)) == Run.MAP_V   # sonst: Stand von vor der großen Karte
 	get_tree().get_first_node_in_group("forest").load_data(d.get("forest", {}), same)
 	if same:
@@ -309,6 +313,7 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.day = int(f.get("day", 1))
 	fortress.trader.load_data(f.get("trader", []))
 	fortress.relics.load_data(f.get("relics", []))
+	fortress.crafting.lantern_grade = int(f.get("lantern", 1))
 	fortress.crafting.techs.clear()
 	for t in f.get("techs", []):
 		if Crafting.TECHS.has(str(t)):

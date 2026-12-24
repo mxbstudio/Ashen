@@ -1,9 +1,7 @@
 ## Heimweg-Schrein an jeder Wegmarke (22.12., Max): einmal am Tag kniet der Held hier nieder und steht am Lagerfeuer
 ## (player.pray, Knopf „Kneel“ in ui/gather_button.gd). Weggehen oder ein Treffer bricht ab und verbraucht nichts.
 class_name HomeShrine
-extends Node3D
-
-const RANGE := 2.6
+extends Ort
 
 var prayed_day := -1
 var _ember: Node3D
@@ -11,7 +9,13 @@ var _fort: Node
 
 
 func _ready() -> void:
-	add_to_group("shrines")
+	super._ready()
+	label = "Kneel – return to the fire"
+	seconds = Config.pray_seconds
+	usable = func() -> bool: return _today() != prayed_day
+	begun = func() -> void: prayed_day = _today()
+	stopped = func() -> void: prayed_day = -1
+	done = func(hero: Node3D) -> void: hero.go_home()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(position.x * 7.0 + position.z)
 	var st := SurfaceTool.new()
@@ -45,7 +49,7 @@ func _process(_delta: float) -> void:
 	_ember.visible = ready_now()   # heute schon benutzt: die Glut ist erloschen
 
 
-func ready_now() -> bool:
+func _today() -> int:
 	if _fort == null:
 		_fort = get_tree().get_first_node_in_group("fortress")
-	return _fort != null and _fort.day != prayed_day
+	return _fort.day if _fort else prayed_day
