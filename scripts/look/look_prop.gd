@@ -67,32 +67,6 @@ static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85
 	return root
 
 
-## Tor und Feuerstelle: echtes 3D-Modell, das Bild (übermalte Ton-Vorlage, tools/look/modelle_3d.gd) wird von vorn
-## darauf gelegt. Den Übergang zum Boden (Ascheverwehung, Schatten) macht die Aschekarte (ash_map.gd).
-## w/anchor wie beim Rendern der Vorlage.
-static func model(file: String, mesh: Mesh, w: float, anchor: Vector2) -> Node3D:
-	var m: ShaderMaterial = _mats.get("m|" + file)
-	if m == null:
-		m = ShaderMaterial.new()
-		m.shader = preload("res://shaders/look_prop.gdshader")
-		m.set_shader_parameter("tex", load("res://assets/look/%s.png" % file))
-		m.set_shader_parameter("width_m", w)
-		m.set_shader_parameter("anchor", anchor)
-		m.set_shader_parameter("cam_right", CAM.x)
-		m.set_shader_parameter("cam_up", CAM.y)
-		m.set_shader_parameter("tint", Vector3(0.85, 0.85, 0.85))
-		m.set_shader_parameter("flatten", 0.0)   # Licht folgt den echten Flächen (sonst leuchtet das Haus von hinten mit)
-		m.set_shader_parameter("tufts", 0.0)
-		m.set_shader_parameter("foot_dark", 0.2)
-		_mats["m|" + file] = m
-	var root := Node3D.new()
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = m
-	root.add_child(mi)
-	return root
-
-
 ## Gebäude der Aschewelt (tools/look/aschenhaus.gd, aschenbau.gd), Tür nach +z oder gespiegelt nach +x (flip). Was dazugehört,
 ## steht als Meta am Mesh: Lichter (nur wenn jemand da ist, set_lit), Erkennungszeichen (laufen immer), Arbeitsplatz und
 ## Sitzplätze als Punkte unter root.

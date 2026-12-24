@@ -117,14 +117,9 @@ func _build_house() -> void:
 	me.add_child(me._house)
 	if BuildingData.LOOK_3D.has(me.kind):
 		_build_look()
-	elif me.kind == "ashcatcher":
-		Holzbau.ash_catcher(me._house)
-	elif me.kind == "cemetery":
-		_build_cemetery()
 	if me.kind == "farm":
 		_build_fields()
 	_build_bodies()
-	_build_deco()
 	me.staff._build_seats()
 	MeshMerge.merge(me._house)
 
@@ -193,96 +188,3 @@ func _build_fields() -> void:
 			Holzbau.pole(me._house, p, p + Vector3(0.04, 0.65, 0.0), 0.05)
 
 
-# --- Ausstattung der Wabe je Stufe (34. Chat) -------------------------------------------------------------
-## Was rund um das Haupthaus dazukommt: je Stufe 2 Stücke mehr (Stufe 2: 2, Stufe 3: 4), dazu ab Stufe 3 ein
-## niedriger Zaun am Wabenrand (offen zur Vorderseite) und eine Laterne. Die Stücke stehen auf festen Plätzen
-## Richtung der Wabenecken; Plätze vor dem Haus, in der Mauer, außerhalb des Lagers oder im Haupthaus bleiben frei.
-const DECO := {"ashcatcher": ["barrels", "rack", "barrels", "shed"], "cemetery": ["tree", "bench", "tree", "bench"]}
-
-const DECO_ANGLES := [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
-
-
-## Freie Plätze für die Ausstattung (Winkel in Grad), vom Hauseingang aus gesehen erst die Seiten, dann hinten.
-func _deco_slots() -> Array:
-	var c := me.global_position
-	var fr := me.staff.work_spot_front() - me.global_position
-	var front := rad_to_deg(atan2(fr.z, fr.x))
-	var hs := me.footprint() / 2.0 + Vector2(0.9, 0.9)
-	var out := []
-	for a in DECO_ANGLES:
-		var p := Hex.spot(c, a, Config.deco_ring)
-		var o := p - me.global_position
-		if absf(angle_difference(deg_to_rad(a), deg_to_rad(front))) < deg_to_rad(40.0):
-			continue                   # vor dem Haus bleibt frei (Arbeitsplatz, Eingang)
-		if absf(o.x) < hs.x and absf(o.z) < hs.y:
-			continue                   # im Haupthaus
-		if not Hex.on_side(c, p, 1.0) or not me.get_parent().construction.is_free_ground(p, 0.8):
-			continue
-		out.append(a)
-	out.sort_custom(func(x, y): return absf(angle_difference(deg_to_rad(x), deg_to_rad(front))) > absf(angle_difference(deg_to_rad(y), deg_to_rad(front))))
-	return out
-
-
-func _build_deco() -> void:
-	if me.level < 2 or not DECO.has(me.kind) or not me.get_parent() is Fortress:
-		return
-	var list: Array = DECO[me.kind]
-	var n := mini(2 * (me.level - 1), list.size())
-	var slots := _deco_slots()
-	var c := me.global_position
-	for i in mini(n, slots.size()):
-		var p: Vector3 = Hex.spot(c, slots[i], Config.deco_ring) - me.global_position
-		_prop(list[i], p, deg_to_rad(slots[i]))
-	if me.level >= 3:
-		_fence(c)
-		var lp := (me.staff.work_spot_front() - me.global_position).normalized() * 2.2
-		lp += Vector3(-lp.z, 0, lp.x).normalized() * 1.6
-		LookProp.lamp_post(me._house, lp)
-
-
-## Niedriger Zaun innen am Wabenrand (Stufe 3) – nicht zur Vorderseite, nicht an der Mauer.
-func _fence(c: Vector3) -> void:
-	var fr := me.staff.work_spot_front() - me.global_position
-	var front := atan2(fr.z, fr.x)
-	var inset := Config.yard_reach - 0.1
-	for i in 6:
-		var a := deg_to_rad(30.0 + 60.0 * i)
-		if absf(angle_difference(a, front)) < deg_to_rad(35.0):
-			continue
-		var d := Vector3(cos(a), 0, sin(a))
-		var t := Vector3(-d.z, 0, d.x)
-		var half := inset * tan(PI / 6.0) * 0.8
-		var mid := c + d * inset
-		var p0 := mid - t * half
-		var p1 := mid + t * half
-		if not Hex.on_side(c, p0, 0.5) or not Hex.on_side(c, p1, 0.5):
-			continue
-		if not me.get_parent().construction.is_free_ground(mid, 0.5):
-			continue
-		Holzbau.fence(me._house, p0 - me.global_position, p1 - me.global_position)
-
-
-## Ein Stück Ausstattung an der Stelle p (relativ), zur Wabenmitte gedreht (a = Richtung von der Mitte, Bogenmaß).
-func _prop(kind_p: String, p: Vector3, a: float) -> void:
-	var at := Transform3D(Basis(Vector3.UP, -a + PI / 2.0), p)
-	match kind_p:
-		"barrels":
-			for q in [Vector3(-0.55, 0, 0), Vector3(0.1, 0, 0.3), Vector3(0.6, 0, -0.15)]:
-				Holzbau.barrel(me._house, at * Transform3D(Basis.IDENTITY, q))
-		"rack":
-			Holzbau.rack(me._house, at)
-		"shed":
-			Holzbau.shed(me._house, at)
-		"tree":
-			Holzbau.dead_tree(me._house, at)
-		"bench":
-			Holzbau.bench(me._house, at)
-
-
-## Friedhof (elfter Chat): niedriger Zaun mit Tor, Kreuz in der Mitte. Die Grabsteine setzt die Festung (_update_graves).
-func _build_cemetery() -> void:
-	for side in [-1.9, 1.9]:
-		Holzbau.fence(me._house, Vector3(-1.9, 0, side), Vector3(1.9, 0, side))
-		Holzbau.fence(me._house, Vector3(side, 0, -1.9), Vector3(side, 0, 1.9))
-	Holzbau.pole(me._house, Vector3(0, 0, -1.5), Vector3(0.05, 1.45, -1.5), 0.08)
-	Holzbau.pole(me._house, Vector3(-0.38, 1.02, -1.5), Vector3(0.42, 1.08, -1.5), 0.06)

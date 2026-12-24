@@ -82,16 +82,7 @@ func _update_graves() -> void:
 		var g := Node3D.new()
 		fort.add_child(g)
 		g.position = Vector3(-13.6 + (i % 3) * 0.8, 0, -9.8 + (i / 3) * 0.9)   # 34. Chat: Randwabe links vom Tor
-		var m := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.5, 0.7, 0.18)
-		m.mesh = bm
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.4, 0.38, 0.4)
-		m.material_override = mat
-		m.position.y = 0.35
-		m.rotation.y = PI / 2.0
-		g.add_child(m)
+		g.add_child(LookProp.building("grabstein" + ["", "_2", "_3", "", "_4", "_2"][i * 5 % 6]))
 		var l := Label3D.new()
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.fixed_size = true
@@ -99,11 +90,13 @@ func _update_graves() -> void:
 		l.font_size = 24
 		l.outline_size = 6
 		l.modulate = Color(0.8, 0.8, 0.85, 0.75)
-		l.position.y = 1.0
+		l.position.y = 1.25
 		g.add_child(l)
 		_grave_nodes.append(g)
+	var turn := Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0)) if cem and BuildingData.faces_x("cemetery", cem.global_position) else Basis()
 	for i in _grave_nodes.size():
 		_grave_nodes[i].position = _grave_pos(i, cem)
+		(_grave_nodes[i].get_child(0) as Node3D).basis = turn
 	for i in _grave_nodes.size():
 		var idx := graves.size() - _grave_nodes.size() + i   # die jüngsten Gräber zeigen
 		(_grave_nodes[i].get_child(1) as Label3D).text = "† " + str(graves[idx][0])
@@ -117,12 +110,17 @@ func _cemetery() -> Node3D:
 	return null
 
 
-## Platz des i-ten Grabsteins: auf dem Friedhof (4 nebeneinander) – ohne Friedhof an der Westmauer.
+## Platz des i-ten Grabsteins: auf dem Friedhof je Stufe 12 (Modell „friedhof“: Mitte, links, vorn) – ohne Friedhof an der Westmauer.
 func _grave_pos(i: int, cem: Node3D) -> Vector3:
 	if cem != null and i < Config.cemetery_graves * cem.level:
-		var rows: int = 3 * cem.level
-		var p: Vector3 = cem.global_position - fort.global_position
-		return p + Vector3(-1.2 + (i % 4) * 0.8, 0, -0.9 + (i / 4) * (2.6 / maxf(rows, 1)))
+		var p := Vector3(-1.35 + (i % 4) * 0.9, 0, -0.3 + (i / 4) * 0.72)
+		if i >= 24:
+			p = Vector3(-3.2 + (i % 6) * 0.95, 0, 2.15 + (i / 6 - 4) * 0.7)
+		elif i >= 12:
+			p = Vector3(-3.2 + (i % 2) * 0.75, 0, -1.2 + (i / 2 - 6) * 0.58)
+		if BuildingData.faces_x("cemetery", cem.global_position):
+			p = Vector3(p.z, 0, p.x)
+		return cem.global_position - fort.global_position + p
 	return Vector3(-12.0 + (i % 3) * 0.9, 0, -7.6 + (i / 3) * 1.2)   # 34. Chat: Kern-Wabe links hinter dem Tor
 
 

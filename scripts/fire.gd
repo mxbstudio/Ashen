@@ -52,10 +52,7 @@ func _build() -> void:
 	body.add_child(shape)
 	add_child(body)
 
-	# Feuerstelle: 3D-Modell mit Max' gemaltem Bild (41. Chat, Bild 4 m breit, Mitte 0,6 m hoch), drei Zungen
-	# aus shaders/look_flame.gdshader
-	add_child(LookProp.model("3d/feuerstelle", load("res://assets/look/3d/feuerstelle.res"), 4.0,
-			Vector2(0.5, 0.5 + 0.6 * LookProp.CAM.y.y / 4.0)))
+	add_child(LookProp.building("feuerstelle"))   # drei Zungen aus shaders/look_flame.gdshader davor
 	for i in 3:
 		var flame := LookProp.flame(Vector2(1.7, 2.5) * [1.0, 0.72, 0.55][i],
 				Vector3([0.0, 0.3, -0.28][i], 0.12, [0.0, 0.1, 0.12][i]) + LookProp.CAM.z * 1.1, i * 0.37)   # vor das Bild

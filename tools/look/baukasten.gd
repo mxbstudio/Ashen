@@ -189,7 +189,7 @@ func steinring(o: Vector3, ra: float, h: float, n: int, dicke := 0.2) -> void:
 
 func kerze(p: Vector3, h: float) -> void:
 	rund(p, [Vector2(0.055, 0), Vector2(0.05, h), Vector2(0, h + 0.01)], 6, BEIN * 0.9, 0.1)
-	rund(p + UP * h, [Vector2(0.0, 0), Vector2(0.035, 0.05), Vector2(0.0, 0.16)], 5, Color(1.0, 0.5, 0.12, 0.9), 0.0)
+	rund(p + UP * h, [Vector2(0.0, 0), Vector2(0.035, 0.05), Vector2(0.0, 0.16)], 5, Color(1.0, 0.36, 0.07, 0.9), 0.0)
 
 func tisch(o: Vector3, l: float, sitze := true) -> void:   # langer Tisch entlang x mit zwei Bänken
 	kiste(o + UP * 0.62, v(l, 0.09, 0.62), col(HELL)); kiste(o + v(0, 0.34, 0.62), v(l, 0.07, 0.26), col(HELL * 0.8)); kiste(o + v(0, 0.34, -0.62), v(l, 0.07, 0.26), col(HELL * 0.8))

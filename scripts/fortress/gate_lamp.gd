@@ -11,33 +11,16 @@ var _fort: Node
 var _t := 0.0
 
 
-const FRONT := 3.6      # m – so weit vor der Mauermitte stehen die Feuerschalen (draußen)
-const TOWER_X := 4.6    # m – Mitte der Tortürme (world.gd: halbes Tor + 1,6)
-const TOWER_Z := 2.5    # m – Vorder-/Rückseite der Tortürme (halbe Mauerdicke + 1)
-
-
 func _ready() -> void:
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = Color(0.33, 0.31, 0.29)
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.16, 0.15, 0.15)
-	for side in [-1, 1]:
-		# Feuerschale draußen vor dem Tor
-		_part(_cyl(0.4, 0.2, 0.9), stone, Vector3(side * 3.6, 0.45, -FRONT))
-		_flame(Vector2(0.9, 1.5), Vector3(side * 3.6, 0.8, -FRONT))
-		# Wandfackeln an den Tortürmen, außen und innen: Halter + Flamme in 3,6 m Höhe
-		for face in [-1, 1]:
-			var z: float = face * (TOWER_Z + 0.25)
-			_part(_box(Vector3(0.12, 0.7, 0.35)), iron, Vector3(side * (TOWER_X - 0.6), 3.3, z))
-			_part(_cyl(0.16, 0.08, 0.3), iron, Vector3(side * (TOWER_X - 0.6), 3.7, z + face * 0.15))
-			_flame(Vector2(0.5, 0.95), Vector3(side * (TOWER_X - 0.6), 3.75, z + face * 0.15))
-	# Laterne im Torbogen (hängt an einer Kette unter dem Bogen in 6,5 m Höhe)
-	_part(_box(Vector3(0.05, 1.2, 0.05)), iron, Vector3(0, 5.9, 0))
+	for side in [-1, 1]:   # Körbe und Halter gehören zum Tor-Modell
+		_flame(Vector2(0.9, 1.5), Vector3(side * 3.6, 0.8, -3.6))
+		for z in [-2.9, 2.9]:
+			_flame(Vector2(0.5, 0.95), Vector3(side * 4.0, 3.55, z))
 	_lamp = LookProp.lantern(1.9)
-	_lamp.position = Vector3(0, 4.75, 0)
+	_lamp.position = Vector3(0, 4.75, 0.35)
 	add_child(_lamp)
 	# echtes Licht auf beiden Seiten des Tors (die Mauer selbst wirft kein Licht hindurch)
-	for z in [-FRONT, FRONT * 0.6]:
+	for z in [-3.6, 2.2]:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1, 0.62, 0.32)
 		l.omni_attenuation = 0.7
@@ -45,38 +28,12 @@ func _ready() -> void:
 		l.position = Vector3(0, 3.5, z)
 		add_child(l)
 		_lights.append(l)
-	MeshMerge.merge(self, _flames)   # 31. Chat (FPS): Schalen und Halter zu einem Mesh
 	Lights.register(self)
 
 
 func _flame(size: Vector2, at: Vector3) -> void:
 	_flames.append(LookProp.flame(size, at, _flames.size() * 0.37))
 	add_child(_flames[-1])
-
-
-func _part(mesh: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = pos
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	return mi
-
-
-func _cyl(top: float, bottom: float, h: float) -> CylinderMesh:
-	var cm := CylinderMesh.new()
-	cm.top_radius = top
-	cm.bottom_radius = bottom
-	cm.height = h
-	cm.radial_segments = 6
-	return cm
-
-
-func _box(size: Vector3) -> BoxMesh:
-	var bm := BoxMesh.new()
-	bm.size = size
-	return bm
 
 
 func _exit_tree() -> void:

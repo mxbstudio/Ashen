@@ -7,6 +7,8 @@ render_mode cull_disabled;
 uniform sampler2D ash_tex : repeat_enable, filter_linear_mipmap;
 uniform float glow = 0.25;        // Glut: jemand ist zu Hause (LookProp.set_lit)
 
+uniform float flash = 0.0;        // Treffer am Tor (gate.gd)
+
 varying vec3 at;
 varying vec3 dir;
 
@@ -21,7 +23,7 @@ void fragment() {
 	float crack = texture(ash_tex, q * vec2(0.55, 0.35)).a;
 	vec3 c = COLOR.rgb * 2.3 * (0.35 + 1.35 * fibre) * (1.0 - 0.6 * smoothstep(0.55, 0.9, crack));
 	float flicker = 0.8 + 0.2 * sin(TIME * 2.1 + at.x * 3.0 + at.y * 2.0);
-	ALBEDO = mix(c, vec3(0.02), step(0.01, COLOR.a));
+	ALBEDO = mix(c, vec3(0.02), step(0.01, COLOR.a)) + flash;
 	float heat = smoothstep(0.2, 0.8, texture(ash_tex, q * 0.9).b * 0.6 + texture(ash_tex, q * 0.4).r * 0.4);   // Kruste und heiße Stellen
 	vec3 tone = COLOR.rgb * vec3(1.0, COLOR.g < COLOR.r ? mix(0.7, 1.08, heat) : 1.0, 1.0);
 	EMISSION = tone * COLOR.a * (0.35 + 1.1 * heat) * 1.8 * flicker * (COLOR.a > 0.95 ? glow : 1.0);

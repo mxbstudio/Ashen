@@ -506,7 +506,182 @@ func fisch(p: Vector3) -> void: rund(p, [Vector2(0.01, 0), Vector2(0.03, -0.06),
 func korbfisch(p: Vector3) -> void: rund(p, [Vector2(0.26, 0), Vector2(0.35, 0.34), Vector2(0.28, 0.33)], 10, STROH * 0.55, 0.4); for i in 4: rohr([p + v(rnd(-.12, .12), 0.28, rnd(-.12, .12)), p + v(rnd(-.26, .26), 0.52, rnd(-.26, .26))], 0.06, 0.015, KLINGE * 0.7, 5)
 
 
-const ARTEN := {"kochstelle": 3, "holzfaeller": 3, "sammler": 3, "vorratslager": 3, "baeckerei": 3, "fluegel": 1, "heilerstube": 3,
+# --- Tor (gate.gd): Mitte am Boden, +z = Dorfseite. Öffnung 5,2 m, Steg 6,8 m und Oberdeck 8,4 m hoch (gate_nest.gd) ---
+const TOR_W := 5.2
+const TOR_H := 6.15
+const SCHNEE := Color(0.6, 0.6, 1.0, 0.0)
+
+func tor(l: int) -> void:
+	torbau(l)
+	for s in [-1, 1]: torfluegel(l, s)
+	if l > 1: riegel(2.5, l)
+	if l > 3: riegel(4.0, l)
+
+func tor_offen(l: int) -> void:   # aufgebrochen: Flügel liegen im Dorf, Splitter in den Angeln
+	torbau(l)
+	for s in [-1, 1]:
+		at = Transform3D(dreh(1.5, s * 0.16, 0) * Basis(UP, PI), v(s * 0.12, 0.2 + 0.1 * s, 0.7 + s * 0.35)); torfluegel(l, -s); at = Transform3D()
+		for i in 5: kiste(v(s * (2.5 - i * 0.12), rnd(0.4, 5.0), -0.1), v(rnd(0.12, 0.3), rnd(0.4, 1.1), 0.1), col(HOLZ), dreh(0, 0, rnd(-0.3, 0.3)), 0.2)
+
+func bogenhoehe(x: float) -> float:   # Höhe des Torbogens an der Stelle x
+	return TOR_H - 0.866 * TOR_W + sqrt(maxf(TOR_W * TOR_W - pow(absf(x) + TOR_W * 0.5, 2), 0.0))
+
+func torfluegel(l: int, s: int) -> void:
+	var n := 7 if l == 1 else 9; var b := TOR_W * 0.5 / n
+	var c := EISEN * 0.9 if l > 3 else HOLZ * (1.9 if l == 1 else 1.6)
+	for i in n:
+		var x := (i + 0.5) * b; var h := bogenhoehe(x) - (rnd(0.25, 0.8) if l == 1 else 0.05)
+		kiste(v(s * x, h * 0.5 + 0.06, -0.1), v(b - (0.05 if l == 1 else 0.015), h, 0.16), col(c, 0.35), dreh(0, 0, rnd(-0.012, 0.012) if l == 1 else 0.0))
+		if l == 1: kiste(v(s * x, h + 0.2, -0.1), v(b - 0.05, 0.34, 0.16), col(c, 0.3), Basis(), 0.1)
+	var m := s * TOR_W * 0.25
+	if l < 3:
+		for y in [0.6, 3.9] if l == 1 else [0.6, 2.2, 3.8]: kiste(v(m, y, 0.05), v(TOR_W * 0.47, 0.26, 0.14), col(HOLZ * 1.3), dreh(0, 0, rnd(-0.02, 0.02)))
+		kiste(v(m, 2.25, 0.03), v(0.22, 3.9, 0.1), col(HOLZ * 1.3), dreh(0, 0, -s * 0.6))
+	for y in [0.45, 2.0, 3.55, 4.6] if l > 1 else []:   # Eisenbänder mit Spitzen und Nägeln
+		var w := minf(TOR_W * 0.5, sqrt(TOR_W * TOR_W - pow(maxf(y + 0.15 - TOR_H + 0.866 * TOR_W, 0.0), 2)) - TOR_W * 0.5) - 0.12
+		kiste(v(s * (w * 0.5 + 0.06), y, 0.03 if l > 2 else 0.12), v(w, 0.16 if l == 2 else 0.26, 0.06), EISEN * 1.2)
+		if l > 2: for i in int(w / 0.3): kiste(v(s * (i * 0.3 + 0.25), y, 0.12), v(0.08, 0.1, 0.08), EISEN * 1.5, Z_AUF, 0.1)
+	if l > 3:   # Blendmaßwerk und Dornen auf dem Eisen
+		for q in [[0.62, 2.85], [1.85, 2.45]]: gewaende(v(s * q[0], 0.75, 0.02), 0.85, q[1], Basis(), 0.08, 0.08, EISEN * 1.25)
+		for y in [1.25, 2.8]: for x in [0.62, 1.85]: rund(v(s * x, y, 0.0), [Vector2(0.17, 0), Vector2(0.13, 0.09), Vector2(0.05, 0.14), Vector2(0, 0.3)], 6, EISEN * 1.2, 0.1, Z_AUF)
+	rund(v(s * 0.24, 1.5, 0.1), [Vector2(0.11, -0.02), Vector2(0.15, 0.0), Vector2(0.11, 0.02), Vector2(0.11, -0.02)], 10, EISEN * 1.2, 0.1, Z_AUF)
+
+func riegel(y: float, l: int) -> void:
+	kiste(v(0, y, 0.34), v(4.7, 0.3, 0.24), col(HOLZ * 1.7) if l < 5 else EISEN * 1.2, dreh(0, 0, 0.01))
+	for x in [-1.9, -0.55, 0.55, 1.9]: kiste(v(x, y - 0.12, 0.3), v(0.13, 0.42, 0.42), EISEN * 1.3)
+
+func torbau(l: int) -> void:
+	if l == 1:   # krumme Stämme, Spitzbogen aus Knaggen
+		for s in [-1, 1]:
+			krumm(v(s * 2.95, 0, 0), v(s * 2.9, 6.6, 0), 0.27); krumm(v(s * 3.1, 0, 0.75), v(s * 2.95, 3.4, 0.15), 0.14)
+			rohr([v(s * 2.8, 2.6, 0.12), v(s * 2.35, 4.4, 0.12), v(s * 1.4, 5.7, 0.12), v(0, 6.5, 0.12)], 0.17, 0.14, HOLZ * 1.2, 6, 0.25, 0.08)
+			for y in [1.1, 3.2]: rund(v(s * 2.93, y, 0), [Vector2(0.31, 0), Vector2(0.31, 0.14)], 8, EISEN, 0.1)
+	else:
+		var y := 0.0; var tief := 0.8 + 0.1 * l
+		while y < 6.5:
+			var rh := minf(0.37, 6.5 - y); var ym := y + rh * 0.5; var hs := TOR_H - 0.866 * TOR_W
+			var hw := TOR_W * 0.5 if ym < hs else maxf(sqrt(maxf(TOR_W * TOR_W - pow(ym - hs, 2), 0.0)) - TOR_W * 0.5, 0.0)
+			for s in [-1, 1]:
+				var x := hw
+				kiste(v(s * (hw + 3.3) * 0.5, ym, 0), v(3.3 - hw, rh, tief - 0.12), QUADER * 0.35)
+				while x < 3.28:
+					var bw := minf(rnd(0.4, 0.75), 3.3 - x)
+					if 3.3 - x - bw < 0.2: bw = 3.3 - x
+					kiste(v(s * (x + bw * 0.5), ym, 0), v(bw - 0.025, rh - 0.025, tief + rnd(0.0, 0.1)), col(QUADER, 0.28)); x += bw
+			y += rh
+		gewaende(v(0, 0, tief * 0.5 + 0.04), TOR_W, TOR_H, Basis(), 0.26, 0.24)
+		if l > 2: gewaende(v(0, 0, tief * 0.5 - 0.02), TOR_W + 0.5, TOR_H + 0.3, Basis(), 0.2, 0.42, WERK * 0.8)
+		for s in [-1, 1]: strebe(v(s * 3.35, 0, tief * 0.5 - 0.05), 5.4 if l > 2 else 3.6)
+	var deep: float = [1.2, 1.8, 2.6][mini(l, 3) - 1]; var vorn := -1.4 + deep
+	steg(6.8, 6.6, -1.4, vorn, l)
+	if l == 1:
+		for x in [-3.0, -1.5, 0.0, 1.5, 3.0]: krumm(v(x, 6.7, -1.32), v(x + rnd(-.05, .05), 7.95, -1.36), 0.075)
+		for h in [7.3, 7.8]: kiste(v(0, h, -1.32), v(6.5, 0.13, 0.07), col(HOLZ * 1.6), dreh(0, 0, 0.012))
+	else: zinnen(6.8, 6.6, l)
+	if l > 2:
+		for h in [7.1, 7.4]: kiste(v(0, h, vorn - 0.08), v(6.4, 0.035, 0.035), EISEN)
+		for i in 27: rohr([v(-3.2 + i * 0.246, 6.8, vorn - 0.08), v(-3.2 + i * 0.246, 7.52, vorn - 0.08)], 0.022, 0.008, EISEN, 4)
+		fass(v(2.75, 6.8, 0.55), 0.24, 0.6); for i in 5: rohr([v(2.75 + rnd(-.1, .1), 7.2, 0.55 + rnd(-.1, .1)), v(2.75 + rnd(-.2, .2), 7.95, 0.55 + rnd(-.2, .2))], 0.018, 0.018, HELL, 4)
+	if l > 3:
+		for s in [-1, 1]:
+			fiale(v(s * 3.2, 6.75, vorn - 0.05), 1.15); banner(v(s * 3.0, 6.45, vorn + 0.02), 0.62, 2.3)
+			if l == 4: pfeiler(v(s * 3.4, 0, 1.75), 2.1); trauernde(v(s * 3.4, 2.3, 1.75), 1.15, -s)
+	if l > 4:   # Torhaus: zwei Türme, darüber das Oberdeck auf einer Bogenreihe
+		for s in [-1, 1]:
+			var o := v(s * 3.95, 0, 1.35); achteck(o, 0.7, 8.9); helm(o + UP * 8.9, 0.76, 3.0)
+			for y in [3.9, 7.3]: for b in [Basis(), R90, Basis(UP, PI / 4)]: bogenfenster(o + UP * y + b.z * 0.68, 0.26, 0.9, b, Color(1.0, 0.36, 0.07, 0.8))
+		steg(8.4, 7.0, -1.4, 0.15, l); zinnen(8.4, 7.0, l)
+		for x in [-3.0, -1.5, 0.0, 1.5, 3.0]: for z in [-1.2, 0.0]: kiste(v(x, 7.5, z), v(0.15, 1.4, 0.15), col(WERK * 0.9)); kiste(v(x, 8.1, z), v(0.32, 0.12, 0.28), col(WERK))
+	kiste(v(0, 5.75, 0.35), v(0.05, 1.3, 0.05), EISEN)   # Kette der Laterne (gate_lamp.gd)
+	for h in range(1, 13): kiste(v(-2.85, h * 0.54, 0.95), v(0.06, 0.06, 0.55), EISEN * 1.4 if l > 2 else col(HELL))   # Leiter
+	for z in [0.68, 1.22]: kiste(v(-2.85, 3.5, z), v(0.09, 7.0, 0.08), EISEN if l > 2 else col(HELL * 0.8))
+	for s in [-1, 1]:   # Feuer außen, Fackeln an beiden Seiten (Flammen: gate_lamp.gd)
+		feuerkorb(v(s * 3.6, 0, -3.6), 0.85)
+		for z in [-2.9, 2.9]: rohr([v(s * 4.0, 0, z), v(s * 4.0, 3.45, z)], 0.05, 0.04, EISEN, 6); rund(v(s * 4.0, 3.4, z), [Vector2(0.05, 0), Vector2(0.2, 0.28), Vector2(0.17, 0.3)], 6, EISEN * 1.3); kiste(v(s * 4.0, 0.08, z), v(0.4, 0.16, 0.4), col(WERK * 0.7))
+
+func steg(y: float, w: float, z0: float, z1: float, l: int) -> void:   # begehbare Fläche, Oberkante y
+	var n := int(w / (0.3 if l == 1 else 0.82)); var m := (z0 + z1) * 0.5
+	for i in n: kiste(v((i + 0.5) / n * w - w * 0.5, y - 0.1, m), v(w / n - 0.02, 0.2, z1 - z0 + (rnd(-0.12, 0.12) if l == 1 else 0.0)), col(HOLZ * 1.8 if l == 1 else WERK * 0.75, 0.3))
+	for z in [z0 + 0.12, z1 - 0.12]: kiste(v(0, y - 0.31, z), v(w, 0.24, 0.24), col(HOLZ if l == 1 else WERK, 0.1))
+	if l > 1: for i in 9: kiste(v(-w * 0.46 + i * w * 0.115, y - 0.56, z1 - 0.2), v(0.2, 0.3, 0.3), col(WERK * 0.85), dreh(PI, 0, 0), 0.5)   # Konsolen
+	for i in 5: verwehung(v(rnd(-0.45, 0.45) * w, y, z0 + rnd(0.15, 0.45)), rnd(0.4, 0.8), 0.24)
+
+func zinnen(y: float, w: float, l: int) -> void:   # Brustwehr zur Feindseite
+	kiste(v(0, y + 0.45, -1.34), v(w, 0.9, 0.1), QUADER * 0.35); wand(v(0, y, -1.3), w, 0.9); kiste(v(0, y + 0.94, -1.33), v(w + 0.1, 0.1, 0.34), col(WERK))
+	if l > 2: for i in 6:
+		var x := -w * 0.5 + (i + 0.5) * w / 6.0; wand(v(x, y + 0.98, -1.3), 0.62, 0.42); kiste(v(x, y + 1.55, -1.33), v(0.74, 0.34, 0.36), col(WERK), Basis(), 0.12)
+
+func verwehung(p: Vector3, a: float, t: float, h := 0.09) -> void:   # flacher Aschehaufen
+	rund(p, [Vector2(1, -0.02), Vector2(0.75, 0.55), Vector2(0.4, 0.9), Vector2(0, 1)], 10, SCHNEE, 0.0, Basis().scaled(v(a, h, t)))
+
+func feuerkorb(o: Vector3, k: float) -> void:   # Steinsockel mit eiserner Krallenschale
+	kiste(o + UP * 0.1, v(0.85, 0.2, 0.85) * k, col(WERK * 0.75)); kiste(o + UP * 0.42 * k, v(0.5, 0.6, 0.5) * k, col(QUADER), Basis(), 0.75); kiste(o + UP * 0.74 * k, v(0.62, 0.1, 0.62) * k, col(WERK))
+	rund(o + UP * 0.78 * k, [Vector2(0.16, 0), Vector2(0.42, 0.22), Vector2(0.46, 0.34), Vector2(0.38, 0.3)].map(func(q): return q * k), 8, EISEN * 1.2); glutbett(o + UP * 1.02 * k, 0.38 * k, 14)
+	for i in 6: var d := v(cos(i * PI / 3), 0, sin(i * PI / 3)) * k; rohr([o + d * 0.42 + UP * 0.95 * k, o + d * 0.62 + UP * 1.2 * k, o + d * 0.5 + UP * 1.5 * k], 0.04 * k, 0.01, EISEN * 1.3, 5)
+
+## Das Feuer der Festung (fire.gd): achteckiger Steinring, Eisenkrallen, Scheite.
+func feuerstelle(_l: int) -> void:
+	rund(Vector3.ZERO, [Vector2(1.62, 0), Vector2(1.6, 0.1), Vector2(1.3, 0.1), Vector2(1.28, 0.2), Vector2(0.7, 0.2)], 8, WERK * 0.75, 0.2, Basis(UP, PI / 8))
+	for i in 16: var b := Basis(UP, (i + 0.5) * TAU / 16); for y in 2: kiste(b * v(0, 0.3 + y * 0.19, 1.0 - 0.03 * y), v(0.38, 0.18, 0.28), col(QUADER * 1.2, 0.3), b * dreh(0, rnd(-.05, .05), 0))
+	for i in 8:
+		var b := Basis(UP, (i + 0.5) * PI / 4)
+		kiste(b * v(0, 0.42, 1.06), v(0.26, 0.6, 0.34), col(WERK), b); kiste(b * v(0, 0.84, 1.06), v(0.24, 0.3, 0.3), col(WERK), b, 0.1)
+		if i % 2 == 0: rohr([b * v(0, 0.6, 1.2), b * v(0, 1.15, 1.32), b * v(0, 1.6, 1.12), b * v(0, 1.85, 0.8)], 0.07, 0.012, EISEN * 1.2, 6)
+	glutbett(UP * 0.3, 0.86, 46)
+	for i in 7: var a := i * TAU / 7; stamm(v(cos(a) * 0.72, 0.3, sin(a) * 0.72), v(cos(a + 0.4) * 0.12, 1.15, sin(a + 0.4) * 0.12), 0.1, HOLZ * 0.8)
+
+## Aschefänger: eisernes Becken auf vier Steinpfeilern fängt die Asche, ein Rohr führt sie in den Steintrog.
+func aschefaenger(l: int) -> void:
+	kiste(UP * 0.08, v(3.5, 0.16, 3.3), col(WERK * 0.7)); kiste(UP * 0.22, v(3.0, 0.14, 2.8), col(WERK * 0.8))
+	for x in [-1, 1]:
+		for z in [-1, 1]:
+			var p := v(x * 1.15, 0.28, z * 1.05); kiste(p + UP * 1.1, v(0.36, 2.2, 0.36), col(QUADER * 1.1)); eck(p, 2.2, 0.3); kiste(p + UP * 2.24, v(0.56, 0.14, 0.56), col(WERK)); fiale(p + UP * 2.3, 1.1)
+	for b in [Basis(), R90, Basis(UP, PI), Basis(UP, -PI / 2)]: gewaende(b * v(0, 0, 1.05 if absf(b.x.x) > 0.5 else 1.15) + UP * 0.28, 1.75, 2.15, b, 0.2, 0.26)
+	rund(UP * 1.7, [Vector2(0.16, -0.7), Vector2(0.16, 0), Vector2(0.4, 0.3), Vector2(1.0, 0.82), Vector2(1.28, 1.0), Vector2(1.34, 1.12), Vector2(1.2, 1.12), Vector2(1.05, 0.95)], 12, EISEN * 1.25, 0.15)
+	verwehung(UP * 2.62, 1.12, 1.12, 0.32)
+	for i in 12: var b := Basis(UP, i * TAU / 12); rohr([b * v(0, 2.75, 1.28), b * v(0, 3.05, 1.45), b * v(0, 3.4 + 0.15 * (i % 2), 1.36)], 0.05, 0.01, EISEN * 1.3, 5)
+	achteck(UP * 0.28, 0.5, 0.62); scheibe(UP * 0.92, 0.42, 10, HOLZ * 0.2); verwehung(UP * 0.9, 0.42, 0.42, 0.22); rohr([UP * 1.7, UP * 0.95], 0.05, 0.09, SCHNEE, 6, 0.0)
+	krug(v(1.2, 0.28, 1.65), 0.42); krug(v(0.72, 0.16, 1.85), 0.34); krug(v(1.6, 0.16, 1.3), 0.3); verwehung(v(-0.9, 0.16, 1.75), 0.45, 0.3, 0.24); kerze(v(-1.5, 0.28, 1.6), 0.2); kerze(v(-1.3, 0.28, 1.68), 0.13)
+	arbeit(0.1, 2.3, 0, 0); licht(0, 1.9)
+	if l > 1:   # Urnenkammer
+		quer(v(-2.65, 0, -0.6), func(): haus(Vector3.ZERO, 1.6, 1.6, 1.4, 1.3)); bogenfenster(v(-2.65, 0.5, 0.2), 0.5, 0.95); licht(-2.65, 1.2, 1.8)
+		for i in 3: krug(v(-3.1 + i * 0.5, 0, 0.75 + 0.15 * (i % 2)), 0.36 + 0.05 * i)
+	if l > 2:
+		hof(); laterne(v(-1.6, 1.6, 0.9), 0.9); verwehung(v(2.7, 0, 2.5), 0.75, 0.55, 0.5); krug(v(-2.9, 0, 2.3), 0.5); krug(v(-2.4, 0, 2.6), 0.4); trauernde(v(2.75, 0, 0.9), 1.0, 1)
+
+## Friedhof: Gruftkapelle hinten, davor die Gräber (Plätze: village_life.gd _grave_pos), ringsum Eisenzaun.
+func friedhof(l: int) -> void:
+	haus(v(0, 0, -1.5), 1.45, 1.0, 1.25, 1.35); portal(v(0, 0, -1.0), 0.55, 1.05); rosette(v(0, 1.62, -1.0), 0.2)
+	trauernde(v(1.35, 0.3, -1.25), 0.95, -1); kiste(v(1.35, 0.15, -1.25), v(0.62, 0.3, 0.62), col(WERK * 0.8)); totbaum(v(-1.45, 0, -1.6), 1.0)
+	kerze(v(0.55, 0, -0.72), 0.2); kerze(v(0.7, 0, -0.8), 0.12); kerze(v(-0.6, 0, -0.75), 0.16)
+	var links := -1.95 if l == 1 else -3.65; var vorn := 1.95 if l < 3 else 3.55
+	gitter(v(1.95, 0, -1.95), v(1.95, 0, vorn)); gitter(v(1.95, 0, vorn), v(0.65, 0, vorn)); gitter(v(-0.65, 0, vorn), v(links, 0, vorn)); gitter(v(links, 0, vorn), v(links, 0, -1.95))
+	freibogen(v(0, 0, vorn), 0.95, 2.0); laterne(v(0, 1.75, vorn), 0.8, 2.2); licht(0, -0.4, 1.6); arbeit(0, vorn + 0.6, 0, 0)
+	if l > 1: totbaum(v(-3.3, 0, -1.75), 0.8)
+	if l > 2: for s in [-1, 1]: kiste(v(s * 0.95 - 0.0, 0.2, vorn + 0.42), v(0.5, 0.4, 0.5), col(WERK * 0.8)); trauernde(v(s * 0.95, 0.4, vorn + 0.42), 0.85, -s)
+
+func totbaum(o: Vector3, k: float) -> void:
+	var c := HOLZ * 1.2; rohr([o, o + v(0.08, 0.8, 0) * k, o + v(-0.05, 1.6, 0.08) * k, o + v(0.1, 2.3, 0) * k], 0.17 * k, 0.07 * k, c, 7, 0.3, 0.12)
+	for i in 9:
+		var a := i * 2.4 + rnd(-.3, .3); var h := rnd(1.0, 2.25); var p := o + UP * h * k; var d := v(cos(a), 0, sin(a)) * k; var g := rnd(0.55, 1.0)
+		rohr([p, p + d * 0.4 * g + UP * 0.25 * k, p + d * 0.75 * g + UP * 0.3 * k, p + d * g + UP * 0.65 * k], 0.06 * k, 0.012, c, 5, 0.3, 0.1)
+		rohr([p + d * 0.6 * g + UP * 0.28 * k, p + d.rotated(UP, 0.6) * 0.95 * g + UP * 0.35 * k], 0.03 * k, 0.008, c, 4)
+
+func grabstein(l: int) -> void:   # vier Formen: Spitzbogen, Kreuz, Obelisk, gebrochen
+	var c := WERK * rnd(0.85, 1.1); var b := dreh(rnd(-0.08, 0.04), rnd(-0.1, 0.1), rnd(-0.09, 0.09)); kiste(v(0, 0.06, 0), v(0.6, 0.14, 0.32), col(c * 0.8))
+	if l == 1 or l == 4:
+		var u := umriss(0.46, 0.8 if l == 1 else 0.6)
+		for z in [-0.07, 0.07]: feld(b * v(0, 0.08, z), 0.46, 0.8 if l == 1 else 0.6, b, col(c, 0.1))
+		for i in u.size() - 1: var p: Vector2 = u[i]; var q: Vector2 = u[i + 1]; flaeche(b * v(p.x, p.y + 0.08, -0.07), b * v(q.x, q.y + 0.08, -0.07), b * v(q.x, q.y + 0.08, 0.07), b * v(p.x, p.y + 0.08, 0.07), col(c * 1.25, 0.1), b * v((p + q).x, 0.6, 0))
+		for y in [0.3, 0.38]: kiste(b * v(0, y, 0.075), v(0.28, 0.025, 0.01), c * 0.4, b)
+		if l == 4: kiste(v(0.42, 0.05, 0.25), v(0.24, 0.1, 0.3), col(c), dreh(0.3, 0.6, 0.2))
+	elif l == 2: kiste(b * v(0, 0.5, 0), v(0.13, 0.9, 0.12), col(c), b); kiste(b * v(0, 0.66, 0), v(0.46, 0.13, 0.12), col(c), b); rund(b * v(0, 0.66, 0), [Vector2(0.14, -0.04), Vector2(0.19, -0.04), Vector2(0.19, 0.04), Vector2(0.14, 0.04)], 10, c, 0.1, b * Z_AUF)
+	else: kiste(b * v(0, 0.3, 0), v(0.3, 0.36, 0.26), col(c), b); kiste(b * v(0, 0.75, 0), v(0.24, 0.6, 0.22), col(c), b, 0.4); kiste(b * v(0, 1.09, 0), v(0.1, 0.1, 0.1), col(c), b, 0.1)
+	verwehung(v(0, 0.0, 0.34), 0.27, 0.24, 0.12)
+	if l < 3: kerze(v(0.24, 0.02, 0.24), 0.13)
+
+const ARTEN := {"tor": 5, "tor_offen": 5, "feuerstelle": 1, "aschefaenger": 3, "friedhof": 3, "grabstein": 4,
+		"kochstelle": 3, "holzfaeller": 3, "sammler": 3, "vorratslager": 3, "baeckerei": 3, "fluegel": 1, "heilerstube": 3,
 		"kraeutergarten": 3, "werkstatt": 3, "zimmerei": 3, "eisenmine": 3, "koehlerei": 3, "festplatz": 3, "altar": 3, "stall": 1,
 		"rinderstall": 3, "schafstall": 3, "schweinestall": 3, "huehnerstall": 3, "hof": 3, "steinbruch": 3, "brunnen": 1, "fischerhuette": 1}
 

@@ -103,7 +103,8 @@ const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gathere
 		"bakery": "baeckerei", "infirmary": "heilerstube", "herbgarden": "kraeutergarten", "workshop": "werkstatt",
 		"sawmill": "zimmerei", "mine": "eisenmine", "charcoal": "koehlerei", "festground": "festplatz",
 		"stall": "stall", "sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
-		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "altar": "altar", "fisherhut": "fischerhuette"}
+		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "altar": "altar", "fisherhut": "fischerhuette",
+		"ashcatcher": "aschefaenger", "cemetery": "friedhof"}
 
 
 ## Zeigt das Modell gespiegelt nach +x (statt +z)? Je nachdem, was näher zum Feuer zeigt. Ställe nie (ihr

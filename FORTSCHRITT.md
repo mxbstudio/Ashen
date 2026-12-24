@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Tor, Feuerstelle, Aschefänger, Friedhof gotisch (24.12.):** Damit ist nichts Gemaltes und kein Kasten mehr am Dorf. Tor: Stufe 1 Stämme und
+Bohlen, ab 2 steinerner Spitzbogen, 3 Zinnen und Geländer, 4 Eisenflügel mit Maßwerk, Banner und Steinfiguren, 5 Torhaus mit zwei Türmen und
+Oberdeck; aufgebrochen liegen die Flügel im Dorf. Friedhof: Gruftkapelle, Eisenzaun, Bogentor; Gräber (vier Formen) stehen je Stufe in einem
+eigenen Feld (Mitte, links, vorn) statt immer enger. Aschefänger: Eisenbecken auf vier Pfeilern. Alles in `aschenbau.gd`. Gestrichen:
+`modelle_3d.gd`, `LookProp.model`, gemalte Tor-Bilder, alte Hof-Ausstattung (`DECO`), Zaun/Fässer/Bank in `holzbau.gd`.
+
 **Nacht ruhiger (24.12., Max: „orangener Rand nachts … dezenter … alles außerhalb etwas dunkler“):** `aschewelt.gdshader`: Glutsaum nur
 noch ein dünner dunkelroter Rand, außerhalb des Lichts rund 20 % dunkler. Figuren im Dunkeln dafür heller, Gegner bleiben erkennbar.
 
@@ -10,7 +16,7 @@ Schmiede mit offener Esse, Hospitalkapelle mit grüner Rosette, Zehntscheuer mit
 Pilzgewölbe, Blockhaus, Sägehalle, Glashaus, Minenportal mit Förderturm, Schachtöfen, Kreuzgang-Ruine als Festplatz, Schrein, Ställe mit
 Bogenreihe (Hühner: Taubenturm). 22 Arten, die meisten in 3 Stufen. Bausteine `tools/look/baukasten.gd`, Gebäude `aschenbau.gd [-- namen]`
 (alles in rund 10 s gebacken); Lichter, Rauch, Standfläche, Arbeitsplatz, Sitze stehen als `meta` am Mesh. Wohnhäuser: weniger Asche auf dem
-Dach. Noch alt: Tor und Feuerstelle (gemalt), Aschefänger und Friedhof (`holzbau.gd`). Max: „Gebäude sind ok.“ Offen: Bildrate am Handy.
+Dach. Max: „Gebäude sind ok.“ Offen: Bildrate am Handy.
 
 **Rote Fehler in der App behoben (24.12., Max' Handybild #568):** Beim Zurückkehren in die App suchte der Update-Knopf nach Updates,
 während Godot das Anhängen von Knoten sperrt. Folge: zwei rote Meldungen je Rückkehr, und die Suche lief dabei nie (nur beim Start). Jetzt
@@ -556,7 +562,7 @@ Skill-Zeichen (Midjourney-Bild fehlt), Schleuderer zielen nie auf den Helden, nu
 um 25/35/50 je Stufe (Weglaufen bricht ab, Gesunkenes bleibt, Gebet verbraucht) (`Config.altar_madness`), **1 Gebet pro Tag auf jeder Stufe** (Max), `prayed_day` im Spielstand.
 Ab Stufe 3 beten Bewohner dort wie im Kloster (Stimmung + Trauer, `fortress.altar_level`). Bild: Max' Midjourney-Blatt
 (`docs/konzept/ki/3d/altar_stufen.png`, `freistellen.py altar_stufen=altar,altar_2,altar_3`), alle Stufen 5 m breit.
-Neu in `modelle_3d.gd`: `_canvas` = dünne Leinwand zur Kamera, zeigt nur Gemaltes (Laternen, Gebetsbänder).
+Neu in `modelle_3d.gd` (inzwischen gelöscht): `_canvas` = dünne Leinwand zur Kamera, zeigt nur Gemaltes (Laternen, Gebetsbänder).
 
 **Bauen nur mit Material im Lager (18.12.)** (Max: Eisenmine ließ sich ohne Bretter anfangen). Neue Bausteine
 `fortress.cost_missing` / `missing_text` (Holz: Feuerreserve bleibt; bei Baustellen zählt, was offene Baustellen noch
