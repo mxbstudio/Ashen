@@ -360,7 +360,7 @@ def plate(o, y0, y1, xmax, lames, t=.022, bone=None, off=0.):
     o.wrap("eisen", "haut", th, lambda p: np.minimum.reduce([p[:, 1] - y0, y1 - p[:, 1], xmax - np.abs(p[:, 0])]), bone)
 
 
-def pauldron(o, s=1.0, n=3, spike=0., m=True, lift=.0):
+def pauldron(o, s=1.0, n=3, spike=0., m=True, lift=.0, bone="upperarm_l"):
     """Schulterplatte aus n Schienen, wahlweise mit Dornen."""
     sh = o.b.J["upperarm_l"]
     for i in range(n):
@@ -368,12 +368,12 @@ def pauldron(o, s=1.0, n=3, spike=0., m=True, lift=.0):
         R = rot(0, 0, -14 - 15 * i)
         r = A(.105 - i * .006, .088 - i * .005, .115 - i * .008) * s
         nrm = R @ A(0, -1, 0)
-        o.add("eisen", cut(ell(c, r, R), (c + A(0, -.008, 0) * s, nrm)), "upperarm_l", m=m, bump=lambda p: fbm(p, 18, 2) * .002)
-        o.add("eisen", tube([c + R @ (A(np.sin(a) * r[0], -.006, np.cos(a) * r[2])) for a in np.linspace(-.35, np.pi + .35, 11)], [.0085 * s] * 3, 20), "upperarm_l", m=m)
+        o.add("eisen", cut(ell(c, r, R), (c + A(0, -.008, 0) * s, nrm)), bone, m=m, bump=lambda p: fbm(p, 18, 2) * .002)
+        o.add("eisen", tube([c + R @ (A(np.sin(a) * r[0], -.006, np.cos(a) * r[2])) for a in np.linspace(-.35, np.pi + .35, 11)], [.0085 * s] * 3, 20), bone, m=m)
     if spike:
         for x, z, l in ((.0, .0, 1.), (-.035, .062, .72), (-.035, -.062, .72), (.055, .03, .6), (.055, -.03, .6)):
             a = sh + A(x, .085 + lift - abs(z) * .3 - max(x, 0) * .5, z) * s
-            o.add("eisen", tube([a, a + A(.03 + x, .55, z * 1.5) * spike * l * .5, a + A(.10 + x * 2, 1., z * 3) * spike * l], [.024 * s, .015 * s, .001], 9), "upperarm_l", k=.006, m=m)
+            o.add("eisen", tube([a, a + A(.03 + x, .55, z * 1.5) * spike * l * .5, a + A(.10 + x * 2, 1., z * 3) * spike * l], [.024 * s, .015 * s, .001], 9), bone, k=.006, m=m)
 
 
 def chain(o, pts, bone, n, mat="eisen", r=.016):

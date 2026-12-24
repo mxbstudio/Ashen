@@ -293,6 +293,13 @@ var skill_xp_base := 90.0          # s Übung für Stufe 1; Stufe n braucht base
 var skill_bonus := 0.1             # je Stufe so viel schneller (+10 %)
 var skill_max := 5
 var carry_skill_speed := 0.04      # 16. Chat: Übung im Tragen macht nur so viel schneller je Stufe (vorher 10 %, Träger waren bis +50 % schneller)
+var proven_level := 3              # 24.12.: ab dieser Stufe in irgendeinem Können ist ein Bewohner Proven
+var proven_hp := 1.25              # … und hat so viel mehr Leben
+var forge_share := 0.75            # Glut-Ritual: kostet diesen Anteil der Erfahrung, die der Held für seine nächste Stufe braucht
+var forge_max := 3                 # so viele Emberforged zugleich
+var forged_hp := 2.0               # Emberforged: × Leben (statt proven_hp) …
+var forged_damage := 2.0           # … × Schaden …
+var forged_work := 1.5             # … × Arbeitstempo
 var trait_fast := 1.15             # 16. Chat: Eigenschaft „Flink“ läuft so viel schneller (vorher 1,3)
 var combat_xp_per_shot := 3.0      # Kampf-Übung je Schuss (wie 3 s Training am Übungsplatz)
 # --- Eigener Garten am Haus (Wunsch Max, ersetzt den Hausgarten als Gebäude) ---

@@ -45,7 +45,7 @@ func _ready() -> void:
 	var who := Node3D.new()
 	who.position = Vector3(-0.5, 0, 1.7)   # vor dem Karren
 	add_child(who)
-	Figur.make(who, "Male_Peasant")
+	Figur.make(who, "flink_m")
 
 
 func _box(size: Vector3, pos: Vector3, mat: Material) -> void:

@@ -87,10 +87,10 @@ func _life_decide() -> void:
 		if recalled and me.is_exposed():
 			_end_life()
 			me._go_home()
-		elif phase == "work" and not me.is_child() and not me._act in ["eat", "plea"] and not recalled and not me.duty._duty_busy() \
+		elif phase == "work" and not me.is_child() and not me._act in ["eat", "plea", "forge"] and not recalled and not me.duty._duty_busy() \
 				and not (me._act.begins_with("duty") and me.duty._jobless()):
 			_end_life()
-		elif phase == "night" and not me._act in ["sleep", "eat", "duty_wood", "plea"] and not me.duty._duty_busy():
+		elif phase == "night" and not me._act in ["sleep", "eat", "duty_wood", "plea", "forge"] and not me.duty._duty_busy():
 			_start_act(_choose_act())
 		return
 	if me.state == Resident.State.HOME:
@@ -449,6 +449,8 @@ func _life_step(delta: float) -> void:
 				_forage_step(delta, f)
 		"duty_wood":
 			me.duty._duty_wood_step(delta)
+		"forge":
+			me.duty._forge_step(delta, f)
 		"plea":
 			me.duty._plea_step(delta, f)
 		"duty_cook":

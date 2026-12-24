@@ -53,6 +53,7 @@ var satiety := 80.0                 # Sättigung 0–100 (sinkt, Essen füllt au
 var energy := 100.0                 # Kraft 0–100 (sinkt im Wachsein, Schlaf füllt auf)
 var combat := 0.0                   # Kampf-Stufe 0–5 (Training am Übungsplatz, Schießen von Turm und Mauer)
 var meals: Array = []               # letzte Mahlzeiten (Sorten) – für die Abwechslung (neunter Chat)
+var forged := false                # 24.12.: im Glut-Ritual geschmiedet (Emberforged)
 var skills := {}                    # Können (Wunsch Max): Art -> Übungszeit in s, siehe SKILLS / skill_level()
 var age := 99999.0                  # s seit der Geburt (Kinder: < Config.child_grow)
 var house: Node3D = null            # eigenes Haus (oder null)
@@ -131,7 +132,6 @@ func _ready() -> void:
 	_bow_mesh.rotation.z = 0.35
 	_bow_mesh.visible = false
 	add_child(_bow_mesh)
-	body._build_wgear_meshes()
 	_hp_bar = Node3D.new()
 	_hp_bar.set_script(HpBar)
 	add_child(_hp_bar)
@@ -199,6 +199,7 @@ func setup_identity(d: Dictionary) -> void:
 	dagger_stone = int(dg[2])
 	meals = Array(d.get("meals", [])).map(func(x): return str(x))
 	combat = float(d.get("combat", 0.0))
+	forged = bool(d.get("forged", false))
 	skills = {}
 	var sk: Dictionary = d.get("skills", {})
 	for k in sk:
@@ -215,7 +216,7 @@ func identity() -> Dictionary:
 	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
 	return {"name": res_name, "wits": wits, "loyalty": loyalty, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
 			"grief": grief, "madness": madness, "prayed": prayed_day, "pride": pride, "hp": hp, "shift": shift_off, "satiety": satiety, "energy": energy, "overwork": routine.overwork, "meals": meals.duplicate(), "combat": combat, "age": age,
-			"pantry": pantry, "pantry_veg": pantry_veg, "skills": skills.duplicate(), "pocket_arrows": pocket_arrows,
+			"pantry": pantry, "pantry_veg": pantry_veg, "skills": skills.duplicate(), "forged": forged, "pocket_arrows": pocket_arrows,
 			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "wgear": wgear.keys(),
 			"dagger": [has_dagger, dagger_wood, dagger_stone],
 			"house": fort.huts.find(house) if fort and house else -1}
@@ -248,6 +249,7 @@ func max_hp() -> float:
 	if has_trait("kraenklich"):
 		m *= 0.75
 	m *= 1.0 + 0.1 * floorf(combat)   # Kampftraining macht zäher
+	m *= [1.0, 1.0, Config.proven_hp, Config.forged_hp][rank()]
 	if is_child():
 		m *= 0.5
 	if wgear.has("wachhelm"):
@@ -270,6 +272,8 @@ func efficiency() -> float:
 		e *= 1.25
 	if energy < 25.0:
 		e *= 0.6   # übermüdet
+	if forged:
+		e *= Config.forged_work
 	if routine._overtime:
 		e *= Config.overtime_speed   # 18.12.: Nachtarbeit im Dunkeln
 	if spurred():
@@ -299,6 +303,17 @@ func skill_level(cat: String) -> int:
 	while n < Config.skill_max and xp >= Config.skill_xp_base * (n + 1) * (n + 2) / 2.0:
 		n += 1
 	return n
+
+
+## 24.12. (Max: Bewohner sollen stärker werden, und man sieht es ihnen an): 1 Newcomer, 2 Proven (durch Übung),
+## 3 Emberforged (Glut-Ritual, routine.start_forge).
+const RANKS := ["", "Newcomer", "Proven", "Emberforged"]
+
+
+func rank() -> int:
+	if forged:
+		return 3
+	return 2 if not is_child() and SKILLS.keys().any(func(k): return skill_level(k) >= Config.proven_level) else 1
 
 
 ## Tempo-Faktor durch Übung (1 = ungeübt).
@@ -382,7 +397,7 @@ func carry_cap() -> int:
 
 ## Weigert er sich gerade hinauszugehen? (Ängstlich bei schlechter Stimmung)
 func refuses() -> bool:
-	return has_trait("aengstlich") and mood < 40.0 and loyalty < 70.0   # 19.12.: wer dem Hüter treu ist, geht trotzdem
+	return not forged and has_trait("aengstlich") and mood < 40.0 and loyalty < 70.0   # 19.12.: wer dem Hüter treu ist, geht trotzdem
 
 
 ## Kurzbeschreibung für Menüs: "Hanna (Flink, Zäh)"
@@ -1283,7 +1298,7 @@ func is_child() -> bool:
 
 
 func combat_factor() -> float:
-	return (1.0 + 0.2 * floorf(combat)) * (1.0 + _rally_dmg if _rally_t > 0.0 else 1.0) * (0.9 + loyalty / 500.0)   # Treue ±10 %
+	return (1.0 + 0.2 * floorf(combat)) * (Config.forged_damage if forged else 1.0) * (1.0 + _rally_dmg if _rally_t > 0.0 else 1.0) * (0.9 + loyalty / 500.0)   # Treue ±10 %
 
 
 ## Angriffstempo (Wunsch Max): ungeübt langsam (× attack_slow_start auf die Pause zwischen zwei Angriffen),

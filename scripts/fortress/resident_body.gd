@@ -7,6 +7,9 @@ var _wgear_meshes := {}
 var _cart: Node3D                   # Karren seines Gebäudes (nur beim Tragen sichtbar, 15.12.)
 var _sheaf: MeshInstance3D          # Garbe auf den Armen (erst gebaut, wenn er Getreide trägt)
 var _last_pos := Vector3.ZERO
+var _look := ""                     # Körper, den die Figur gerade trägt
+var _rank := 0                      # gezeigte Stufe (Resident.rank)
+var _badge: MeshInstance3D          # ihr Aufsatz (Schulterplatte, Brusteisen)
 
 var me: Resident
 
@@ -173,20 +176,45 @@ func wgear_text() -> String:
 const TOOL_SOUND := {"axt": "chop", "hacke": "pick"}
 
 
-## Figur beim ersten Bild bauen (erst dann steht der Name fest: Frau oder Mann), dann Tempo an die Animation geben.
+## Kinder werden erwachsen, Geübte Proven, Geschmiedete Emberforged: Körper und Aufsatz nachziehen.
+func _dress() -> void:
+	var look := ResidentData.look(me.res_name, me.traits, me.is_child())
+	if look != _look:
+		_look = look
+		me.fig.wear("bewohner/" + look)
+		me.fig.mat.emission_energy_multiplier = GLOW
+		var id := absi(hash(me.res_name))   # gleiche Eigenschaft, trotzdem nicht derselbe: Größe und Ton des Stoffs
+		me.fig.root.scale = Vector3.ONE * (0.95 + 0.1 * (id % 11) / 10.0)
+		var tone := 0.82 + 0.36 * (id / 11 % 13) / 12.0
+		var warm := 0.06 * (id / 143 % 7 - 3) / 3.0
+		me.fig.mat.albedo_color = Color(tone + warm, tone, tone - warm)
+	if me.rank() == _rank:
+		return
+	if _rank == 1 and me.rank() == 2:
+		me._fort().message.emit("%s is Proven. By the campfire you can forge the Proven in embers (Residents menu)" % me.res_name)
+	_rank = me.rank()
+	if _badge:
+		_badge.queue_free()
+		_badge = null
+	if _rank >= 2:
+		_badge = me.fig.adorn("bewohner/" + ("emberforged" if _rank == 3 else "proven"))
+		_badge.material_override.emission_energy_multiplier = GLOW
+		_badge.material_overlay = Lights.rim_material()
+
+
+const GLOW := 3.0   # Leuchten von Kerzen, Glutkorb und Glutrissen
+
+
+## Figur beim ersten Bild bauen (erst dann stehen Name und Eigenschaften fest), dann Tempo an die Animation geben.
 func _fig_step(delta: float) -> void:
 	if me.fig == null:
-		me.fig = Figur.make(me, "Female_Peasant" if ResidentData.is_woman(me.res_name) else "Male_Peasant")
+		me.fig = Figur.make(me, ResidentData.look(me.res_name, me.traits, me.is_child()))
 		for mi: MeshInstance3D in me.fig.root.find_children("*", "MeshInstance3D", true, false):
 			mi.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
-		for g in [["wachhelm", "Head", Vector3(0, 0.12, 0)], ["schild", "lowerarm_l", Vector3(0, 0.12, 0)],
-				["lederwams", "spine_02", Vector3(0, 0.05, 0)]]:
-			var m: Node3D = _wgear_meshes[g[0]]
-			me.remove_child(m)
-			m.transform = Transform3D(Basis(), g[2])
-			me.fig.attach(g[1], m)
+		_show_wgear()
 		_last_pos = me.global_position
-	me.fig.skin_mat.albedo_color = Color(1, 0.6, 0.55) if me._flash > 0.0 else Figur.SKIN
+	_dress()
+	me.fig.mat.emission = Color(0.16, 0.03, 0.02) if me._flash > 0.0 else Color.BLACK
 	var w := _work_anim()
 	me.visible = not (w[0] != "" and me.state == Resident.State.HOME and me.job.staff.inside_work(me))   # 52. Chat: arbeitet drinnen
 	me.fig.work(w[0], w[1])
@@ -244,50 +272,13 @@ func _at_work_place() -> bool:
 			and not BuildingData.is_outwork(me.job.kind) and Vector2(me._target.x - me.global_position.x, me._target.z - me.global_position.z).length() < 0.3
 
 
-func _build_wgear_meshes() -> void:
-	var helm := MeshInstance3D.new()
-	var hs := SphereMesh.new()
-	hs.radius = 0.2
-	hs.height = 0.2
-	hs.is_hemisphere = true
-	helm.mesh = hs
-	var hm := StandardMaterial3D.new()
-	hm.albedo_color = Color(0.6, 0.62, 0.66)
-	hm.metallic = 0.6
-	helm.material_override = hm
-	helm.position.y = 1.4
-	me.add_child(helm)
-	_wgear_meshes["wachhelm"] = helm
-	var sh := MeshInstance3D.new()
-	var sc := CylinderMesh.new()
-	sc.top_radius = 0.26
-	sc.bottom_radius = 0.26
-	sc.height = 0.05
-	sc.radial_segments = 10
-	sh.mesh = sc
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(0.6, 0.45, 0.28)
-	sh.material_override = sm
-	sh.position = Vector3(-0.33, 0.85, 0.05)
-	sh.rotation.z = PI / 2.0
-	me.add_child(sh)
-	_wgear_meshes["schild"] = sh
-	var vest := MeshInstance3D.new()
-	var vc := CylinderMesh.new()
-	vc.top_radius = 0.3
-	vc.bottom_radius = 0.31
-	vc.height = 0.45
-	vc.radial_segments = 8
-	vest.mesh = vc
-	var vm := StandardMaterial3D.new()
-	vm.albedo_color = Color(0.45, 0.3, 0.2)
-	vest.material_override = vm
-	vest.position.y = 0.85
-	me.add_child(vest)
-	_wgear_meshes["lederwams"] = vest
-	_show_wgear()
-
-
+## Getragene Wachausrüstung zeigen (Aufsätze auf demselben Skelett).
 func _show_wgear() -> void:
-	for g in _wgear_meshes:
-		_wgear_meshes[g].visible = me.wgear.has(g)
+	if me.fig == null:
+		return   # die Figur entsteht erst beim ersten Bild und ruft dann selbst
+	for g in GearData.WATCH:
+		if me.wgear.has(g) and not _wgear_meshes.has(g):
+			_wgear_meshes[g] = me.fig.adorn("bewohner/" + g)
+			_wgear_meshes[g].material_overlay = Lights.rim_material()
+		if _wgear_meshes.has(g):
+			_wgear_meshes[g].visible = me.wgear.has(g)

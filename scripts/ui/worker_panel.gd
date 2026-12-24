@@ -122,6 +122,8 @@ func _people() -> Control:
 		col.add_child(_person_row(r))
 		if _detail == r.res_name:
 			col.add_child(_person_detail(r))
+			if r.rank() == 2:
+				col.add_child(_forge_button(r))
 	for a in fortress.livestock.away:
 		var what: String = "searching " + Livestock.SEARCH_NAMES[a[2]] if a.size() > 2 else "out in the darkness"
 		col.add_child(_small("%s – %s …" % [a[0].get("name", "?"), what], Color(0.7, 0.7, 0.85)))
@@ -149,7 +151,8 @@ func _person_row(r: Node3D) -> Control:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
 	var mc: Color = ResidentData.mood_color(r.mood)
-	_cell(row, r.res_name + (" (child)" if r.is_child() else ""), 1.1, Color(1, 0.95, 0.85))
+	_cell(row, r.res_name + (" (child)" if r.is_child() else (" · " + r.RANKS[r.rank()] if r.rank() > 1 else "")), 1.4,
+			Color(1, 0.55, 0.25) if r.forged else Color(1, 0.95, 0.85))
 	var work: String = ("now: " + r.activity) if r.state == 9 and r.activity != "" 			else ("–" if r.is_child() else _job_text(r))
 	_cell(row, work, 1.4, Color(1, 1, 1, 0.75))
 	_cell(row, _state_text(r), 1.2, Color(1, 0.6, 0.5) if r.satiety < 25.0 or r.refuses() else Color(1, 1, 1, 0.75))
@@ -198,6 +201,13 @@ func _person_detail(r: Node3D) -> Control:
 		traits.append("%s (%s)" % [ResidentData.trait_name(t), ResidentData.trait_desc(t)])
 	if not traits.is_empty():
 		lines.append(", ".join(traits))
+	if r.forged:
+		lines.append("Emberforged: %d× health, %d× damage, works %d %% faster, knows no fear" % [Config.forged_hp, Config.forged_damage,
+				roundi((Config.forged_work - 1.0) * 100)])
+	elif r.rank() == 2:
+		lines.append("Proven: +%d %% health. Can be forged in embers" % roundi((Config.proven_hp - 1.0) * 100))
+	elif not r.is_child():
+		lines.append("Newcomer: becomes Proven at level %d in any skill" % Config.proven_level)
 	var more := ["Energy %d %%" % roundi(r.energy)]
 	if r.shift_text() != "":
 		more.append(r.shift_text())   # 52. Chat: Frühaufsteher, Langschläfer, Nachtschicht
@@ -234,6 +244,16 @@ func _person_detail(r: Node3D) -> Control:
 	var l := _small("\n".join(lines), Color(1, 1, 1, 0.8))
 	pc.add_child(l)
 	return pc
+
+
+## Glut-Ritual: Der Held gibt am Lagerfeuer Erfahrung her, der Bewohner wird Emberforged.
+func _forge_button(r: Node3D) -> Control:
+	var block: String = r.duty.forge_block()
+	var b := UiStyle.button("Forge in embers (%d of your experience)" % r.duty.forge_cost() + ("" if block == "" else "\n" + block),
+			Color(1, 0.5, 0.2), 22, Vector2(0, 70))
+	b.disabled = block != ""
+	b.pressed.connect(func(): close(); r.duty.start_forge())
+	return b
 
 
 func _small(text: String, c: Color, size := 19) -> Label:

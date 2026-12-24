@@ -242,6 +242,7 @@ func _update_omen() -> void:
 
 func _start() -> void:
 	active = true
+	gate.low = 1.0
 	fire.omen = false
 	is_final = is_final_night()
 	last_night = fortress.day

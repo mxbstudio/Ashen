@@ -13,9 +13,6 @@ const WorldScript := preload("res://scripts/world.gd")
 ## 23.12.: Mähen, Säen, Pflücken, Jäten, Garbe tragen aus feld.res (tools/figur/feld_backen.gd), Axthiebe aus axthieb.gd.
 const WORK := ["TreeChopping", "Farm_Harvest", "Farm_PlantSeed", "Farm_Watering", "Chest_Open", "Fixing_Kneeling",
 		"Interact", "PickUp_Table", "Push", "Idle_Torch", "Sitting_Idle"]
-const SKIN := Color(0.36, 0.27, 0.21)   # 24.12.: rußig, vorher rosa Puppenhaut
-## Lumpen der Bewohner (färben Gewand und Kapuze)
-const RAGS := [Color(0.62, 0.55, 0.47), Color(0.5, 0.5, 0.52), Color(0.56, 0.44, 0.35), Color(0.44, 0.47, 0.43), Color(0.5, 0.38, 0.36)]
 const UPPER := ["spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l",
 		"hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
 
@@ -29,7 +26,6 @@ var body: MeshInstance3D          # sein Körper (Nachbild beim Dash)
 var art: Kampfkunst                 # Held: Angriffe aus Code
 var _pace := 0.0                   # geglättetes Tempo
 var _att := {}                     # Knochen → BoneAttachment3D
-var skin_mat: StandardMaterial3D   # Haut der Bauern (Kopf, Unterarme), blinkt bei Treffern
 var _work := ""                    # laufende Arbeits-Animation ("" = keine)
 var _tools := {}                   # Werkzeug in der rechten Hand: Name → Knoten (beim ersten Mal gebaut)
 var _tool := ""
@@ -39,11 +35,10 @@ var _raised := false               # Werkzeug-Hand gerade oben (für tool_hit)
 var _work_pos := 0.0               # Stelle in der Arbeits-Animation (für passed)
 var _carrying := false             # trägt eine Garbe
 var _sip_at := 0                   # sitzt am Tisch: ab und zu ein Bissen/Schluck (Consume, nur Oberkörper)
-static var _bare: ArrayMesh        # nur Kopf und Unterarme der Puppe (einmal gebaut, für alle Bauern)
 
 
-## outfit: "ranger" (Held) oder "Male_Peasant" / "Female_Peasant" (Bewohner).
-static func make(parent: Node3D, outfit := "ranger") -> Figur:
+## look: "" = der Held, sonst ein Bewohner aus assets/look/bewohner (z. B. "zaeh_m", siehe ResidentData.look).
+static func make(parent: Node3D, look := "") -> Figur:
 	var f := Figur.new()
 	f.root = (load("res://assets/look/figur/puppe.glb") as PackedScene).instantiate()
 	parent.add_child(f.root)
@@ -66,11 +61,11 @@ static func make(parent: Node3D, outfit := "ranger") -> Figur:
 	var field: AnimationLibrary = load("res://assets/look/figur/feld.res")
 	for n in field.get_animation_list():
 		lib.add_animation(n, field.get_animation(n))
-	f._build_tree("Polearm_Idle" if outfit == "ranger" else "Idle")   # Held in Stab-Kampfhaltung
-	if outfit == "ranger":
+	f._build_tree("Polearm_Idle" if look == "" else "Idle")   # Held in Stab-Kampfhaltung
+	if look == "":
 		f._look()
 	else:
-		f._peasant(outfit)
+		f.wear("bewohner/" + look)
 	return f
 
 
@@ -326,123 +321,33 @@ class Grip extends SkeletonModifier3D:
 		Figur.reach(sk, "_l", sk.get_bone_global_pose(sk.find_bone("hand_r")) * STAFF_XF * Vector3(0, STAFF_GRIP, 0))
 
 
-## Bewohner: Bauernkleidung, dazu Kopf und Unterarme der Puppe in Hautfarbe (dem Gewand fehlen sie).
-func _peasant(outfit: String) -> void:
-	var p := _puppet()
-	if _bare == null:
-		_bare = _bare_mesh(p)
-	p.mesh = _bare
-	skin_mat = StandardMaterial3D.new()
-	skin_mat.albedo_color = SKIN
-	p.material_override = skin_mat
-	var rag: Color = RAGS.pick_random()
-	_dress("bauern.glb", outfit).albedo_color = rag
-	_hood(rag)
-
-
-## 24.12.: Kapuze (am Kopf) und Schulterkragen (am Rumpf) aus Formeln. Die Puppe hat weder Haar noch Gesicht, im
-## Schatten der Kapuze sieht man das nicht mehr.
-static var _hood_mesh: ArrayMesh
-static var _cowl_mesh: ArrayMesh
-func _hood(rag: Color) -> void:
-	if _hood_mesh == null:
-		# Bögen von der Öffnung (s = 0) bis zum Zipfel hinten (s = 1), jeder von Schulter zu Schulter über den Kopf
-		_hood_mesh = _sheet(12, 18, func(s: float, u: float) -> Array:
-			var a := (u * 2.0 - 1.0) * 2.35
-			var k := sqrt(1.0 - pow(s, 2.6))
-			var fold := 0.006 * sin(a * 7.0 + s * 9.0) * s + 0.004 * sin(a * 13.0)
-			var r := 0.118 * k + 0.012 + fold
-			var peak := maxf(cos(a), 0.0)
-			return [Vector3(sin(a) * r * (1.0 + 0.12 * smoothstep(1.4, 2.3, absf(a))), 0.125 + cos(a) * (r + 0.035 * k) - 0.05 * s + 0.02 * peak * (1.0 - s),
-					0.112 + 0.03 * peak - 0.3 * s - 0.02 * absf(a)), 0.55 + 0.45 * k + fold * 40.0])
-		# Kragen: Ringe vom Hals bis über die Schultern, unten ausgefranst
-		_cowl_mesh = _sheet(6, 28, func(s: float, u: float) -> Array:
-			var a := u * TAU
-			var fray := (0.02 * sin(a * 5.0) + 0.014 * sin(a * 11.0 + 1.0)) * s
-			var fold := 0.007 * sin(a * 9.0 + s * 4.0)
-			var wide := lerpf(0.095, 0.245, pow(s, 0.75)) + fold
-			return [Vector3(sin(a) * wide, 0.255 - 0.2 * s * s - 0.04 * s - fray - 0.035 * s * absf(sin(a)), cos(a) * lerpf(0.105, 0.175, s) + fold - 0.01),
-					0.6 + 0.4 * s + fold * 40.0])
-	var m := StandardMaterial3D.new()
-	m.albedo_color = rag * 0.3
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 1.0
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for part in [["Head", _hood_mesh], ["spine_03", _cowl_mesh]]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = part[1]
-		mi.material_override = m
-		attach(part[0], mi)
-
-
-## Gitter aus shape(s, u) → [Ort, Helligkeit] mit s, u = 0 … 1.
-static func _sheet(ns: int, nu: int, shape: Callable) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in ns + 1:
-		for j in nu + 1:
-			var p: Array = shape.call(float(i) / ns, float(j) / nu)
-			st.set_color(Color.WHITE * p[1])
-			st.add_vertex(p[0])
-	for i in ns:
-		for j in nu:
-			var k := i * (nu + 1) + j
-			for v in [k, k + 1, k + nu + 1, k + 1, k + nu + 2, k + nu + 1]:
-				st.add_index(v)
-	st.generate_normals()
-	return st.commit()
-
-
 func _puppet() -> MeshInstance3D:
 	return root.find_children("*", "MeshInstance3D", true, false)[0]
 
 
-## Kleidung aus `file` (nur Teile, deren Name mit `prefix` beginnt) aufs Skelett der Puppe hängen. Gibt ihr Material.
-func _dress(file: String, prefix: String) -> StandardMaterial3D:
-	var src := (load("res://assets/look/figur/" + file) as PackedScene).instantiate()
-	var cloth: StandardMaterial3D
-	for mi: MeshInstance3D in src.find_children(prefix + "*", "MeshInstance3D", true, false):
-		if cloth == null:
-			cloth = mi.mesh.surface_get_material(0).duplicate()
-		mi.owner = null
-		mi.reparent(skeleton, false)
-		mi.skeleton = NodePath("..")
-		mi.material_override = cloth
-	src.free()
-	return cloth
+## Körper aus Formeln anziehen (assets/look/<gegner|bewohner>/, gebaut von tools/figur/), manche Knochen länger (Meta „knochen“).
+func wear(path: String) -> void:
+	var p := _puppet()
+	p.mesh = load("res://assets/look/%s.res" % path)
+	p.skin = load("res://assets/look/%s_skin.res" % path)
+	var longer: Dictionary = p.mesh.get_meta("knochen")
+	for b: String in longer:
+		var i := skeleton.find_bone(b)
+		skeleton.set_bone_rest(i, Transform3D(skeleton.get_bone_rest(i).basis, longer[b]))
+		skeleton.reset_bone_pose(i)
+	mat = baked(path)
+	p.material_override = mat
 
 
-## Aus der Puppe nur die Dreiecke behalten, die vor allem an Hals, Kopf, Unterarm, Hand oder Fingern hängen.
-static func _bare_mesh(p: MeshInstance3D) -> ArrayMesh:
-	var a := p.mesh.surface_get_arrays(0)
-	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
-	var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
-	var per := bones.size() / (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-	var keep := {}
-	for i in p.skin.get_bind_count():
-		var n := str(p.skin.get_bind_name(i))
-		if n in ["neck_01", "Head"] or n.begins_with("lowerarm") or n.begins_with("hand") \
-				or n.contains("_0") and not n.begins_with("spine"):
-			keep[i] = true
-	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var out := PackedInt32Array()
-	for t in range(0, idx.size(), 3):
-		var ok := true
-		for k in 3:
-			var v := idx[t + k]
-			var best := 0
-			for j in per:
-				if w[v * per + j] > w[v * per + best]:
-					best = j
-			if not keep.has(bones[v * per + best]):
-				ok = false
-				break
-		if ok:
-			out.append_array([idx[t], idx[t + 1], idx[t + 2]])
-	a[Mesh.ARRAY_INDEX] = out
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return m
+## Bewohner: Aufsatz auf den Körper (Schulterplatte, Brusteisen), folgt demselben Skelett.
+func adorn(path: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = load("res://assets/look/%s.res" % path)
+	mi.skin = load("res://assets/look/%s_skin.res" % path)
+	mi.material_override = baked(path)
+	skeleton.add_child(mi)
+	mi.skeleton = NodePath("..")
+	return mi
 
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, rot_x: float, mat: Material) -> void:
@@ -736,7 +641,7 @@ const ENEMY_HIT := 0.8   # s bis zum Treffer in den Kampfbewegungen (tools/figur
 static var _enemy_lib: AnimationLibrary
 
 var roles := {}
-var mat: StandardMaterial3D                # für Treffer-/Brenn-Farben und den Zerfall (EnemyBase._mats)
+var mat: StandardMaterial3D                # Körper aus Formeln: für Treffer-/Brenn-Farben und den Zerfall (EnemyBase._mats)
 var glow := 0.0
 var _loco := ""
 var _act_left := 0.0                       # s, die die einmalige Bewegung noch läuft
@@ -755,17 +660,9 @@ static func enemy(parent: Node3D, kind: String, glow: float, size := 1.0, role_o
 	f.roles = ENEMY_ROLES.duplicate()
 	f.roles.merge(role_over, true)
 	f.glow = glow
-	var p := f._puppet()
-	p.mesh = load("res://assets/look/gegner/%s.res" % kind)
-	p.skin = load("res://assets/look/gegner/%s_skin.res" % kind)
-	var longer: Dictionary = p.mesh.get_meta("knochen")
-	for b: String in longer:
-		var i := f.skeleton.find_bone(b)
-		f.skeleton.set_bone_rest(i, Transform3D(f.skeleton.get_bone_rest(i).basis, longer[b]))
-		f.skeleton.reset_bone_pose(i)
-	f.mat = enemy_material(kind)
+	f.wear("gegner/" + kind)
 	f.set_glow(1.0)
-	p.material_override = f.mat
+	var p := f._puppet()
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.lod_bias = 0.35   # so viele auf einmal: aus der Spielkamera reicht die ausgedünnte Fassung
 	f._loco = f.roles["idle"]
@@ -774,10 +671,10 @@ static func enemy(parent: Node3D, kind: String, glow: float, size := 1.0, role_o
 	return f
 
 
-## Gebackene Texturen einer Gegner-Art. emission bleibt frei fürs Aufblitzen, die Glut kommt aus der Textur dazu.
-static func enemy_material(kind: String) -> StandardMaterial3D:
+## Gebackene Texturen eines Körpers. emission bleibt frei fürs Aufblitzen, die Glut kommt aus der Textur dazu.
+static func baked(path: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	var tex := func(t: String) -> Texture2D: return load("res://assets/look/gegner/%s_%s.png" % [kind, t])
+	var tex := func(t: String) -> Texture2D: return load("res://assets/look/%s_%s.png" % [path, t])
 	m.albedo_texture = tex.call("farbe")
 	m.normal_enabled = true
 	m.normal_texture = tex.call("normal")

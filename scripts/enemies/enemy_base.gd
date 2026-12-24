@@ -690,7 +690,7 @@ func make_mat(col: Color) -> StandardMaterial3D:
 
 ## Starres Teil aus assets/look/gegner (Ramme, Lichtfresser).
 func add_part(kind: String, pos: Vector3, parent: Node3D = null) -> MeshInstance3D:
-	var m := Figur.enemy_material(kind)
+	var m := Figur.baked("gegner/" + kind)
 	m.emission_energy_multiplier = 1.8
 	_mats.append(m)
 	_base_colors.append(m.albedo_color)

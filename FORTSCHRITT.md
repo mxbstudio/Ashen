@@ -1,8 +1,20 @@
 # Aschen – Fortschritt
 
-**Entwurf Bewohner (24.12., wartet auf Max, noch nicht im Spiel; Bilder im Projektordner look/bewohner/):** Acht Körper aus Code, je
-Eigenschaft einer (`tools/figur/bewohner_formen.py`, danach `gegner_bauen.gd`, rund 1 Minute). Dazu Vorschlag zum Stärkerwerden in drei
-Stufen: Newcomer, Proven (Übung), Emberforged (Glut-Ritual). Offen: Mann/Frau je Typ, Swift/Diligent/Frugal, Kinder, Bildrate am Handy.
+**Unterschiedliche Bewohner, die stärker werden (24.12., Max: „Ja, alle acht einbauen“, „Übung, dann Glut-Ritual“; Entwürfe im
+Projektordner look/bewohner/):** Die erste Eigenschaft bestimmt den Körper: elf Arten als Mann und Frau, dazu Junge und Mädchen, alle aus
+Formeln (`tools/figur/bewohner_formen.py`, 5000–6500 Dreiecke); der Name streut Größe und Stoffton. Der alte Einheitsbauer ist gelöscht.
+Stufen (`Resident.rank`): Newcomer → **Proven**, sobald ein Können Stufe 3 erreicht (`Config.proven_*`: Leben ×1,25, Schulterplatte) →
+**Emberforged** im Glut-Ritual (Residents-Menü, „Forge in embers“): Er geht ans Lagerfeuer, der Held muss dabeistehen und gibt 75 %
+der Erfahrung, die sein nächstes Level kostet (`forge_share`). Leben und Schaden ×2, Arbeit ×1,5, höchstens drei zugleich, ihr Tod ist
+endgültig. Wachhelm, Schild und Lederwams (auch am Boden liegend) sind jetzt richtige Stücke statt Grundkörper. Gemessen am Feuer mit
+acht Bewohnern: 90 statt 180 Zeichenaufrufe, 202k statt 258k Dreiecke; Bildrate am Handy ungemessen.
+
+**Dorfrat entscheidet über Zimmerei und Tor (24.12., Max; Einbrüche bleiben, wie sie sind):** `council._gate`: Die erste Torverstärkung
+will der Rat immer (sobald eine Kochstelle steht, vor neuen Häusern), jede weitere, wenn das Tor in der letzten Belagerung unter die
+Hälfte fiel (`gate.low`, im Spielstand). Er baut dafür selbst, was fehlt (Holzfäller, Steinbruch, Zimmerei; für Stufe 3 Köhlerei, Mine 2,
+Werkstatt 2). Bis das Tor sein Eisen und seine Kohle hat, fangen Schmiede und Rennofen damit nichts anderes an (`council.saves`). Es gilt
+der Schalter im Lager-Menü: „Suggestions“ fragt, „Acts alone“ baut. Bot, 4 Läufe mit „Acts alone“: Stufe 2 an Tag 3–4 (vorher nie),
+Stufe 3 an Tag 9–10 in drei Läufen; ab Nacht 6 fällt das Tor beim Bot weiter oft, mit Stufe 3 hielt es 3 von 5 Nächten.
 
 **Nacht-Look mit Glutstrom (24.12., Max: „Ja, alles einbauen“, Vergleich im Projektordner look/glutstrom/):** Getötete Gegner zerfallen zu
 Glut, die in den Helden jagt (`ember_stream.gd`, ein MultiMesh, höchstens 220 Körner). Bei der Ankunft zählt sie: Erfahrung in der Leiste,
@@ -12,8 +24,8 @@ drei weichen Flammenzungen. Bewohner mit Kapuzen und dunklerer Haut. Glut übers
 
 **Fehler Kette (24.12.):** Starb der Gegner, während die Asche-Kette flog, warf das Spiel jedes Bild eine Fehlermeldung (102 je Kette,
 `ash_fx.chain`, jetzt `weakref`). **Balance-Messung mit Bot** (Projektordner werkzeuge/bot/): Mit Holztor (200) hält das Dorf Nacht 2–5
-etwa jede zweite Belagerung, ab Nacht 6 fiel das Tor in jeder gemessenen Nacht. Der Dorfrat baut von selbst keine Säge, darum
-bleibt das Tor ohne Zutun auf Stufe 1. Ein Tor mit 350 half nur wenig. Noch nichts geändert.
+etwa jede zweite Belagerung, ab Nacht 6 fiel das Tor in jeder gemessenen Nacht. Ein Tor mit 350 half nur
+wenig; gelöst über den Dorfrat (oben).
 
 **Düstere Pilze (23.12., Max' Wahl aus drei Entwürfen, Projektordner look/pilze/):** Die flachen türkisen Scheiben sind weg. In den Beeten
 der Sammlerhütte und in ihren Körben wachsen „Wundkappen“ (dunkle, aufgerissene Hüte, aus den Rissen glimmt es türkis), an wilden Stellen

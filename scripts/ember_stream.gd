@@ -8,12 +8,13 @@ const MAX := 220
 const HANG := 0.38                 # s, bis sie den Helden anpeilt
 const PER_XP := 4                  # Körner je Erfahrungspunkt (dazu 8, höchstens 34 je Gegner)
 
-var _grains: Array = []            # [Ort, Tempo, Alter, Abflug, Erfahrung, Größe]
+var _grains: Array = []            # [Ort, Tempo, Alter, Abflug, Erfahrung, Größe, Ziel]
 var _hero: Node3D
 
 
-## Aus pos bricht Glut im Wert von xp und fliegt zum Helden. away = Schlagrichtung.
-static func release(hero: Node3D, pos: Vector3, xp: int, away := Vector3.ZERO) -> void:
+## Aus pos bricht Glut im Wert von xp und fliegt zum Helden. away = Schlagrichtung. to = anderes Ziel (Glut-Ritual: ein
+## Bewohner; dort zählt sie nicht als Erfahrung).
+static func release(hero: Node3D, pos: Vector3, xp: int, away := Vector3.ZERO, to: Node3D = hero) -> void:
 	var s: EmberStream = hero.get_parent().get_node_or_null("EmberStream")
 	if s == null:
 		s = EmberStream.new()
@@ -23,13 +24,14 @@ static func release(hero: Node3D, pos: Vector3, xp: int, away := Vector3.ZERO) -
 	var n: int = clampi(xp * PER_XP + 8, 8, 34) / Config.eco(1, 2)
 	n = mini(n, MAX - s._grains.size())
 	if n <= 0:
-		hero.gather_embers(xp)
+		if to == hero:
+			hero.gather_embers(xp)
 		return
 	for i in n:
 		var a := randf() * TAU
 		var v := Vector3(cos(a), randf_range(0.7, 2.1), sin(a)) * randf_range(1.6, 4.2) + away.normalized() * 2.0
 		s._grains.append([pos + Vector3(cos(a), randf_range(-0.6, 0.6), sin(a)) * 0.25, v, 0.0,
-				HANG + 0.03 * i + randf() * 0.2, xp / n + (1 if i < xp % n else 0), randf_range(0.6, 1.4)])
+				HANG + 0.03 * i + randf() * 0.2, xp / n + (1 if i < xp % n else 0), randf_range(0.6, 1.4), to])
 
 
 func _ready() -> void:
@@ -50,7 +52,6 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var goal := _hero.global_position + Vector3(0, 1.0, 0)
 	var eye := get_viewport().get_camera_3d().global_basis
 	var got := 0
 	var left: Array = []
@@ -60,10 +61,13 @@ func _process(delta: float) -> void:
 		if t < 0.0:
 			g[1] = g[1] * exp(-3.2 * delta) + Vector3(0, -1.2 * delta, 0)
 		else:   # Sog: immer schneller, im Bogen (das Querstück klingt ab)
-			var to: Vector3 = goal - g[0]
+			if not is_instance_valid(g[6]):
+				continue
+			var to: Vector3 = g[6].global_position + Vector3(0, 1.0, 0) - g[0]
 			var pull := 5.0 + 38.0 * t
 			if to.length() < 0.45 + pull * delta or t > 2.5:
-				got += g[4]
+				if g[6] == _hero:
+					got += g[4]
 				_hero.ember_hit()
 				continue
 			g[1] = (g[1] as Vector3).lerp(to.normalized() * pull, 1.0 - exp(-(3.0 + 14.0 * t) * delta))

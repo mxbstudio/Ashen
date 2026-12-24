@@ -13,29 +13,11 @@ func _ready() -> void:
 	add_to_group("gear_drops")
 	var g: String = output.keys()[0] if not output.is_empty() else "wachhelm"
 	var m := MeshInstance3D.new()
-	var mat := StandardMaterial3D.new()
-	if g == "schild":
-		var cy := CylinderMesh.new()
-		cy.top_radius = 0.28
-		cy.bottom_radius = 0.28
-		cy.height = 0.05
-		m.mesh = cy
-		mat.albedo_color = Color(0.6, 0.45, 0.28)
-	elif g == "lederwams":
-		var bx := BoxMesh.new()
-		bx.size = Vector3(0.5, 0.08, 0.4)
-		m.mesh = bx
-		mat.albedo_color = Color(0.45, 0.3, 0.2)
-	else:
-		var sp := SphereMesh.new()
-		sp.radius = 0.2
-		sp.height = 0.2
-		sp.is_hemisphere = true
-		m.mesh = sp
-		mat.albedo_color = Color(0.6, 0.62, 0.66)
-		mat.metallic = 0.6
-	m.material_override = mat
-	m.position.y = 0.05
+	m.mesh = load("res://assets/look/bewohner/%s.res" % g)
+	m.material_override = Figur.baked("bewohner/" + g)
+	var box := m.mesh.get_aabb()   # steht im Netz an seinem Platz am Körper: Mitte über den Boden holen, Wams hinlegen
+	m.basis = Basis(Vector3.RIGHT, PI / 2.0 if g == "lederwams" else 0.0)
+	m.position = Vector3(0, 0.12, 0) - m.basis * box.get_center()
 	add_child(m)
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED

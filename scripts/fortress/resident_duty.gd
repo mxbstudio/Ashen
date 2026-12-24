@@ -46,14 +46,19 @@ func thought_text() -> String:
 # --- Bitten an den Hüter (19.12., fortress/pleas.gd) ----------------------------------------------------------------
 
 func start_plea(why: String) -> void:
+	_called("plea", "wants to speak with the Keeper", why)
+
+
+## Lässt alles stehen und folgt dem Ruf (Bitte an den Hüter, Glut-Ritual).
+func _called(act: String, doing: String, why: String) -> void:
 	if me.state == Resident.State.LIFE:
 		me._stand_up()
 	elif me.state in [Resident.State.WORK, Resident.State.HOME]:
 		me.rotation.z = 0.0
 	me.state = Resident.State.LIFE
-	me._act = "plea"
+	me._act = act
 	me._act_t = 0.0
-	me.activity = "wants to speak with the Keeper"
+	me.activity = doing
 	me.thought = why
 	me._path.clear()
 
@@ -79,6 +84,76 @@ func _plea_step(delta: float, f: Node3D) -> void:
 		return
 	me.rotation.y = lerp_angle(me.rotation.y, atan2(to.x, to.z), minf(delta * 6.0, 1.0))
 	f.pleas.on_arrived()
+
+
+# --- Glut-Ritual (24.12.): Der Held opfert am Lagerfeuer Glut, ein Proven wird Emberforged ------------------------------
+
+func forge_cost() -> int:
+	return ceili(me.get_tree().get_first_node_in_group("player").xp_for_next_level() * Config.forge_share)
+
+
+## Was dem Ritual gerade im Weg steht ("" = nichts).
+func forge_block() -> String:
+	var f := me._fort()
+	var h := me.get_tree().get_first_node_in_group("player")
+	if f.residents.filter(func(r): return r.forged).size() >= Config.forge_max:
+		return "only %d can bear the embers at once" % Config.forge_max
+	if not f.is_fire_burning():
+		return "the campfire is out"
+	if Vector2(h.global_position.x - f.FIRE_POS.x, h.global_position.z - f.FIRE_POS.z).length() > FORGE_RANGE:
+		return "stand by the campfire"
+	if h.xp < forge_cost():
+		return "you have %d of %d experience" % [h.xp, forge_cost()]
+	if me.is_exposed() or me.haul.porter or me._fleeing or not me.state in [Resident.State.HOME, Resident.State.LIFE] or _duty_busy():
+		return "%s is busy, try again in a moment" % me.res_name
+	return ""
+
+
+const FORGE_RANGE := 6.0
+const FORGE_WAIT := 20.0    # s wartet er am Feuer auf den Hüter
+const FORGE_TIME := 1.5     # s, bis die Glut in ihm steckt
+
+
+func start_forge() -> void:
+	_called("forge", "steps up to the fire", "The embers. They are calling.")
+	me._path_to(me._around(me._fort().FIRE_POS, 2.2, 2.6))
+
+
+## Zum Feuer gehen, dort strömt die Glut des Helden in ihn. Bezahlt wird erst in diesem Moment.
+func _forge_step(delta: float, f: Node3D) -> void:
+	if _forging < 0.0 and not me._follow_path(delta, me._speed() * 1.3):
+		return
+	var h := me.get_tree().get_first_node_in_group("player")
+	me.rotation.y = lerp_angle(me.rotation.y, atan2(h.global_position.x - me.global_position.x, h.global_position.z - me.global_position.z), minf(delta * 6.0, 1.0))
+	me._act_t += delta
+	if _forging < 0.0:
+		if forge_block() == "":
+			var cost := forge_cost()
+			h.xp -= cost
+			_forging = FORGE_TIME
+			for i in 3:
+				EmberStream.release(h, h.global_position + Vector3(0, 1.0, 0), cost, Vector3.ZERO, me)
+			Sfx.play_at("ignite", me.global_position)
+		elif me._act_t > FORGE_WAIT:
+			me.routine._after_act()
+		return
+	_forging -= delta
+	if _forging > 0.0:
+		return
+	_forging = -1.0
+	me.forged = true
+	me.hp = me.max_hp()
+	me._update_hp_bar()
+	keeper_bond(20.0, 30.0)
+	AshFx.wave(me.get_parent(), me.global_position, 5.0)
+	ImpactFx.sparks(me.get_parent(), me.global_position + Vector3(0, 1.2, 0), 40)
+	Sfx.play_at("slam", me.global_position)
+	h.camera_rig.impact(0.5)
+	f.message.emit("%s is Emberforged. The fire burns in them now" % me.res_name)
+	me.routine._after_act()
+
+
+var _forging := -1.0        # s bis zum Ende des Rituals (< 0 = läuft nicht)
 
 
 ## Stimmung und Treue nach einer Bitte (Max: der Held bekommt nichts).

@@ -9,7 +9,12 @@ const NAMES := ["Edith", "Jory", "Maud", "Tobin", "Gwen", "Anselm", "Wynne", "Co
 const WOMEN := ["Edith", "Maud", "Gwen", "Wynne", "Isolde", "Lettice", "Agnes", "Freya", "Elsa", "Martha", "Bridget",
 		"Hilda", "Odelia", "Rose", "Ivy", "Ottilie", "Joan", "Thea"]
 
-## 42. Chat: Frau oder Mann (für die Kleidung), „Hanna II“ zählt wie „Hanna“.
+## 24.12.: Körper in assets/look/bewohner – die erste Eigenschaft bestimmt ihn, dazu Mann oder Frau; Kinder haben einen eigenen.
+static func look(n: String, traits: Array, child: bool) -> String:
+	return ("kind" if child else (str(traits[0]) if not traits.is_empty() and TRAITS.has(traits[0]) else "flink")) + ("_w" if is_woman(n) else "_m")
+
+
+## 42. Chat: Frau oder Mann (für den Körper), „Hanna II“ zählt wie „Hanna“.
 static func is_woman(n: String) -> bool:
 	return n.get_slice(" ", 0) in WOMEN
 

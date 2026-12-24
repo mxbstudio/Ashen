@@ -1,11 +1,11 @@
-## Gegner-Figuren, Schritt 2 (22.12.): packt die Ausgabe von gegner_formen.py (quelle/gegner/<name>.bin/.json) in
-## assets/look/gegner/<name>.res (Mesh mit LODs, Meta „knochen“: Knochen → Ruhe-Position) + <name>_skin.res. Aufruf:
+## Gegner- und Bewohner-Figuren, Schritt 2 (22.12.): packt die Ausgabe von gegner_formen.py und bewohner_formen.py
+## (quelle/<gegner|bewohner>/<name>.bin/.json) in assets/look/<gegner|bewohner>/<name>.res (Mesh mit LODs, Meta „knochen“: Knochen → Ruhe-Position) + <name>_skin.res. Aufruf:
 ##   godot --headless --path . -s tools/figur/gegner_bauen.gd            alle
 ##   godot --headless --path . -s tools/figur/gegner_bauen.gd -- puppe   nur quelle/puppe.json für Schritt 1 schreiben
 extends SceneTree
 
-const SRC := "res://tools/figur/quelle/gegner/"
-const OUT := "res://assets/look/gegner/"
+const SRC := "res://tools/figur/quelle/%s/"
+const OUT := "res://assets/look/%s/"
 
 
 func _init() -> void:
@@ -14,18 +14,21 @@ func _init() -> void:
 	if "puppe" in OS.get_cmdline_user_args():
 		_puppet(sk, pup.find_children("*", "MeshInstance3D", true, false)[0])
 	else:
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-		for f in DirAccess.get_files_at(SRC):
-			if f.ends_with(".json"):
-				_build(f.get_basename(), sk)
+		for kind in ["gegner", "bewohner"]:
+			if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(SRC % kind)):
+				continue   # nur die andere Gruppe neu gebaut
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT % kind))
+			for f in DirAccess.get_files_at(SRC % kind):
+				if f.ends_with(".json"):
+					_build(SRC % kind + f.get_basename(), OUT % kind + f.get_basename(), sk)
 	pup.free()
 	quit()
 
 
-func _build(n: String, sk: Skeleton3D) -> void:
-	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SRC + n + ".json"))
+func _build(from: String, to: String, sk: Skeleton3D) -> void:
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(from + ".json"))
 	var count := int(info["punkte"])
-	var file := FileAccess.open(SRC + n + ".bin", FileAccess.READ)
+	var file := FileAccess.open(from + ".bin", FileAccess.READ)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = file.get_buffer(count * 12).to_vector3_array()
@@ -45,9 +48,9 @@ func _build(n: String, sk: Skeleton3D) -> void:
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr)
 	im.generate_lods(25.0, 60.0, [])
 	var mesh := im.get_mesh()
-	print(n, ": Punkte ", count, ", Dreiecke ", info["dreiecke"], ", LODs ", range(im.get_surface_lod_count(0)).map(func(i): return im.get_surface_lod_indices(0, i).size() / 3))
+	print(to.get_file(), ": Punkte ", count, ", Dreiecke ", info["dreiecke"], ", LODs ", range(im.get_surface_lod_count(0)).map(func(i): return im.get_surface_lod_indices(0, i).size() / 3))
 	if not info["skelett"]:
-		ResourceSaver.save(mesh, OUT + n + ".res", ResourceSaver.FLAG_COMPRESS)
+		ResourceSaver.save(mesh, to + ".res", ResourceSaver.FLAG_COMPRESS)
 		return
 	var skin := Skin.new()
 	var rest := {}                # nur Knochen, deren Länge von der Puppe abweicht
@@ -59,8 +62,8 @@ func _build(n: String, sk: Skeleton3D) -> void:
 		if info["stretch"].has(b):
 			rest[b] = sk.get_bone_rest(id).origin * float(info["stretch"][b])
 	mesh.set_meta("knochen", rest)
-	ResourceSaver.save(mesh, OUT + n + ".res", ResourceSaver.FLAG_COMPRESS)
-	ResourceSaver.save(skin, OUT + n + "_skin.res")
+	ResourceSaver.save(mesh, to + ".res", ResourceSaver.FLAG_COMPRESS)
+	ResourceSaver.save(skin, to + "_skin.res")
 
 
 func _puppet(sk: Skeleton3D, mi: MeshInstance3D) -> void:
