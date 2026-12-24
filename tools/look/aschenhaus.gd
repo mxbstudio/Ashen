@@ -7,6 +7,7 @@ const CAM := Vector3(0.577, 0.577, 0.577)
 var st: SurfaceTool
 var r := RandomNumberGenerator.new()
 var at := Transform3D()    # Lage des Teils, das gerade gebaut wird
+var asche := 0.30          # wie weit die Ascheschicht das Dach bedeckt
 var meta := {}             # Lichter, Rauch, Arbeitsplatz … (LookProp.building)
 const HOLZ := Color(0.050, 0.044, 0.042, 0.0)
 const STEIN := Color(0.105, 0.108, 0.118, 0.0)
@@ -164,7 +165,7 @@ func kappe(o: Vector3, d: float, hw: float, hr: float, hb: float) -> void:
 		if absf(x) < 0.12: n = Vector3.UP
 		var k := no.get_noise_2d((absf(x) * 1.0 + y * 0.9) * 1.1 + 7.0 * signf(x), z * 1.1) * 1.5
 		var first := smoothstep(0.80, 1.0, t) * 0.55; var traufe := smoothstep(0.42, 0.0, t) * 0.75
-		var th := smoothstep(-0.05, 0.75, k * 0.8 + 0.30 + first + traufe) * (0.13 + 0.10 * traufe + 0.05 * first)
+		var th := smoothstep(-0.05, 0.75, k * 0.8 + asche + first + traufe) * (0.13 + 0.10 * traufe + 0.05 * first)
 		var rand := smoothstep(0.0, 0.10, 0.5 - absf(float(j) / nz - 0.5)) * smoothstep(0.0, 0.05, 1.0 - absf(u))
 		return o + Vector3(x, y + 0.03, z) + n * (th * 1.35 * rand - 0.035 * (1.0 - rand * 0.0) + 0.05)
 	for i in nx:
@@ -180,6 +181,7 @@ func sichern(m: ArrayMesh, name: String) -> void:
 
 
 func _initialize() -> void:
+	asche = 0.05
 	for i in 8:
 		var fine := i >= 4
 		var k := i % 4

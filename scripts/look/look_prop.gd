@@ -231,7 +231,7 @@ static func lamp_post(root: Node3D, at: Vector3) -> void:
 const SMOKE := {"rauch": [Color(0.62, 0.6, 0.56, 0.5), 1.0, 4.0, 0.7, 8, false],
 		"qualm": [Color(0.4, 0.38, 0.36, 0.85), 1.6, 5.0, 0.8, 12, false],
 		"dampf": [Color(0.85, 0.85, 0.85, 0.5), 0.8, 2.5, 0.9, 8, false],
-		"dunst": [Color(0.55, 0.6, 0.18, 0.4), 1.8, 5.0, 0.12, 8, false],
+		"dunst": [Color(0.42, 0.42, 0.26, 0.35), 1.8, 5.0, 0.12, 8, false],
 		"funken": [Color(1.0, 0.62, 0.22, 1.0), 0.1, 1.3, 2.2, 14, true],
 		"pollen": [Color(0.5, 1.0, 0.55, 1.0), 0.2, 4.0, 0.25, 20, true],
 		"sporen": [Color(0.35, 1.0, 0.85, 1.0), 0.12, 5.0, 0.15, 14, true],

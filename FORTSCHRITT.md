@@ -1,12 +1,13 @@
 # Aschen – Fortschritt
 
-**Alle Gebäude in eigener Form (24.12., Max: „die anderen Gebäude auch so anpassen … etwas verrückt und erkennbar, was es ist“):**
-Jedes Gebäude ist sein Werkzeug oder seine Ware: Riesenkessel, Hackklotz mit Riesenaxt, Pilz, Truhe, Ofen (ab 2 mit Windmühle),
-Pestmaske, Rippen-Gewächshaus, Hammer und Amboss, Sägeblatt, Schlund mit Zähnen, Meiler, Weidenriese, Glutring, Tierschädel auf den Ställen,
-Hütte auf Hühnerbeinen, Heuhaufen, Spitzhacke in der Basaltwand, gekipptes Boot. 22 Arten, die meisten in 3 Stufen (links Anbau, vorn Hof).
-Gebacken mit `tools/look/aschenbau.gd [namen]`; Lichter, Rauch, Standfläche, Arbeitsplatz, Sitze stehen als `meta` am Mesh,
-`leuchtstellen.gd` und die alten Klotz-Modelle sind weg, Modellordner 56 → rund 9 MB. Noch alt: Tor und Feuerstelle (gemalt),
-Aschefänger und Friedhof (`holzbau.gd`). Offen: Bildrate am Handy, Rückmeldung.
+**Alle Gebäude gotisch (24.12.):** Erst waren sie riesige Gegenstände (#569), Max: „Neee, die Gebäude sollen schon ernst sein. So sind
+sie zu albern. Mach sie düster, Gothic / Diablo Style. Aber halt irgendwie erkennbar, was es ist.“ Jetzt Bruchstein, Strebepfeiler,
+Spitzbögen, steile Schieferdächer mit Eisenkamm; den Zweck zeigen Bauform und Arbeitsgerät in echter Größe: Klosterküche mit Feuerbögen,
+Schmiede mit offener Esse, Hospitalkapelle mit grüner Rosette, Zehntscheuer mit Kran, Backhaus mit Kuppelofen und Turmmühle, Fachwerk über
+Pilzgewölbe, Blockhaus, Sägehalle, Glashaus, Minenportal mit Förderturm, Schachtöfen, Kreuzgang-Ruine als Festplatz, Schrein, Ställe mit
+Bogenreihe (Hühner: Taubenturm). 22 Arten, die meisten in 3 Stufen. Bausteine `tools/look/baukasten.gd`, Gebäude `aschenbau.gd [-- namen]`
+(alles in rund 10 s gebacken); Lichter, Rauch, Standfläche, Arbeitsplatz, Sitze stehen als `meta` am Mesh. Wohnhäuser: weniger Asche auf dem
+Dach. Noch alt: Tor und Feuerstelle (gemalt), Aschefänger und Friedhof (`holzbau.gd`). Offen: Bildrate am Handy, Rückmeldung.
 
 **Vierzehn neue Combos und das Leisten-Menü (24.12., Max: „mehr Combos … auch schwächere, aber coole. Auch utility oder
 Support/defensive“):** Jetzt 17. Alles Nötige steht je Combo in `SkillData.COMBOS` (Form, Reichweite, Schadensfarben, Kraft, Text), Bild und
