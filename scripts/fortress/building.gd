@@ -666,7 +666,7 @@ func description(l := 1) -> String:
 			var bows := "%s, 1 bow each every %d s (%d wood) or %d arrows every %d s (1 wood)" % [_places(l),
 				int(Config.bow_craft_seconds), Config.bow_wood_cost, Config.arrows_per_wood, int(Config.arrow_craft_seconds)]
 			if l >= 2:
-				return "Smithy: " + bows + " – plus tools (1 iron + %d charcoal), spears, lanterns, gear for hero and guards, runewords" % Config.smithy_coal
+				return "Smithy: " + bows + " – plus tools (1 iron + %d charcoal), spears, lanterns, gear for hero and guards" % Config.smithy_coal
 			return bows
 	return ""
 

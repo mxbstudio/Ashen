@@ -1,5 +1,15 @@
 # Aschen – Fortschritt
 
+**Glutrunen im Stab (24.12., Max: „Ok, passt. Aber optisch muss es noch professioneller und hochwertiger aussehen“):** Drei Runen im Stab
+ergeben einen Satz: WHEN (Auslöser), THEN (Wirkung), AND (Steigerung, darf fehlen). Neun Runen, 729 Sätze (`rune_data.gd`, `runes.gd`).
+Eingesetzte Runen sind kalt und erwachen durch die Glut toter Gegner (`Config.rune_wake` 12). Sechs geheime Runenwörter: passen zwei von
+drei, zittern die Steine; gefundene stehen im Kodex (Erbe „words“). Funde: die ersten drei nach je 8 Gegnern, dann eine am Tag, dazu jeder
+Boss (`rune_kills_*`). Einsetzen im Gear-Menü (`ui/rune_panel.gd`), während der Belagerung gesperrt. Braucht kein Ausrüstungsteil.
+Look: gebackene Basaltsteine und Bodensiegel mit fließender Glut (`tools/runen/runen_backen.py`, `skills/rune_fx.gd`, `shaders/rune*`);
+Wick, Dawn und Watch leuchten knochenfahl. **Ersetzt** Prozent-Runen, verborgene Runen, Verschmelzen, Abrieb und Runenwörter beim Schmied;
+alte Spielstände bekommen ihre passenden Runen in den Beutel. Gemessen (9 feste Gegner, 60 s, bei `rune_damage` 1): zwei Runen +2 bis
++9 %, drei +4 bis +36 %; danach auf 1,8 gestellt. Offen: Rüstung und Stiefel, Bildrate am Handy, Rückmeldung.
+
 **Skill-Combos, die ersten drei (24.12., Max: „Jo geil!“; Entwurf https://claude.ai/artifact/6L4MAHMasUR7szddU397Ya):** Liegen zwei
 passende Angriffe hintereinander in der Leiste (`SkillData.COMBOS`), wird der zweite zur Combo (`skills/combo.gd`): Schlag 1 bleibt
 liegen, 1,2 s Stille (Rand dunkel, Bild rückt heran, drei Töne), Einschlag mit Name. Ohne Knopf, Dash oder Zeitlupe, höchstens alle 5 s.
@@ -18,12 +28,6 @@ noch frei, welche Form bis zu welcher Stufe es gibt (Preise wie bisher). Jeder L
 kauft man im Leisten-Menü („Buy shapes“ oder Form-Karte antippen) mit Asche aus dem Lager, nur für diesen Lauf (`skill_bar.run_forms`, im
 Spielstand). `Config.run_form_price` 5/8/12, `run_raise_price` 12/24. Gemessen (Simulation): ein Aschefänger Stufe 1 bringt etwa 6 Asche am
 Tag. Ausgegebene Asche fehlt am Ende im Erbe. Alte Spielstände starten ohne gekaufte Formen, Freischaltungen bleiben.
-**Entwurf Glutrunen (24.12., Max: „spannendes Runensystem, ähnlich Diablo 2, aber unique“; wartet auf Max, nichts eingebaut):** Drei Runen
-je Teil ergeben einen Satz: Platz 1 WHEN (Auslöser), Platz 2 THEN (Wirkung), Platz 3 AND (Steigerung); das Teil bestimmt den Ort (Waffe
-beim Gegner, Rüstung um den Helden, Stiefel auf der Spur). Neun Runen, Runen erwachen durch Glut toter Gegner, geheime Runenwörter mit
-Kodex im Erbe. Ersetzt die Prozent-Runen, Verschmelzen, Abrieb und Wort-Bestellung. Bilder/Film: Projektordner look/runen/, Probe-Code
-werkzeuge/runen/. Befund am Ist-Stand: Runen der Stufe 1 und die verborgenen fallen nirgends mehr, dadurch sind 10 von 13 Runenwörtern
-nicht herstellbar.
 
 **Unterschiedliche Bewohner, die stärker werden (24.12., Max: „Ja, alle acht einbauen“, „Übung, dann Glut-Ritual“; Entwürfe im
 Projektordner look/bewohner/):** Die erste Eigenschaft bestimmt den Körper: elf Arten als Mann und Frau, dazu Junge und Mädchen, alle aus

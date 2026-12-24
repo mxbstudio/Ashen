@@ -56,8 +56,6 @@ func fraction() -> float:
 func get_light_radius() -> float:
 	var p: Node = owner   # der Held (Laterne hängt am Modell)
 	var k := 1.0
-	if p and p.has_method("rune_stat"):
-		k += p.rune_stat("shine")   # Rune „Morgen“
 	if p and p.has_method("torch_light_mult"):
 		k *= p.torch_light_mult()   # Fackelträger (20. Chat)
 	return lerpf(Config.lantern_radius_min, Config.lantern_radius_max, fraction()) * k
@@ -71,7 +69,10 @@ func glow_radius() -> float:
 ## Glut erschlagener Gegner: Öl nachfüllen und auflodern (klingt in rund 3 s ab).
 func feed(embers: int) -> void:
 	fuel = minf(fuel + Config.ember_oil * embers, _max())
+	var before := _flare
 	_flare = minf(_flare + 0.09 * embers, 1.0)
+	if before < 0.5 and _flare >= 0.5 and owner:
+		owner.runes.fire("docht")
 
 
 ## Brennstoff abziehen (z. B. später durch Lichtfresser oder Opferlicht).
@@ -90,8 +91,6 @@ func _process(delta: float) -> void:
 	else:
 		var player := get_tree().get_first_node_in_group("player")
 		var rate := 0.7 if player and player.has_talisman("wick") else 1.0   # Stiller Docht
-		if player and player.has_method("rune_stat"):
-			rate *= maxf(1.0 - player.rune_stat("lantern_slow"), 0.3)   # Rune „Sonne“
 		fuel = maxf(fuel - delta * rate, 0.0)
 	if now_refilling != refilling:
 		refilling = now_refilling
@@ -121,7 +120,7 @@ func _process(delta: float) -> void:
 	DebugOverlay.watch("Lantern", "%d s · radius %.1f m%s" % [int(fuel), r, " · refilling" if refilling else ""])
 
 
-## Brenndauer: Grundwert + Bonus-Karte + Runen (beim Held, siehe player.lantern_max()).
+## Brenndauer: Grundwert + Bonus-Karte (beim Held, siehe player.lantern_max()).
 func _max() -> float:
 	var p := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
 	return p.lantern_max() if p and p.has_method("lantern_max") else Config.lantern_burn_time

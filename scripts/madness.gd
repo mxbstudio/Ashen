@@ -30,8 +30,6 @@ func _ready() -> void:
 func add(amount: float) -> void:
 	if amount > 0.0 and player.has_talisman("madstone"):
 		amount *= 2.0
-	if amount > 0.0 and player.has_method("rune_stat"):
-		amount *= maxf(1.0 - player.rune_stat("calm"), 0.2)   # Runen „Glut“, „Morgenrot“
 	var before := value
 	value = clampf(value + amount, 0.0, 100.0)
 	if value != before:

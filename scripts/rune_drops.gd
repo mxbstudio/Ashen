@@ -1,44 +1,50 @@
-## Beute (28. Chat, Wunsch Max): Runen und Talismane von Bossen; 19.12.: Talismane öfter, auch von Verlorenen.
-## - Rottenführer (kleiner Boss): Config.loot_mini_chance (40 %) · Nacht-Bosse und Hauptmann: Config.loot_boss_chance (75 %)
-## - Treffer: entweder ein noch nicht gefundener Talisman oder eine Rune (Rottenführer mittel, große Bosse selten)
-## - 19.12. (Max): Talismane sind die eigentliche Beute – sie fallen öfter (Config.loot_talisman_share), und auch
-##   Verlorene lassen mit Config.loot_lost_talisman einen noch nicht gefundenen Talisman fallen. Sonst nichts von normalen Gegnern.
-## - 24.12. (Max): Asche für die Formen-Karten: Bosse und Erzfeind immer (Config.loot_ash_boss/_mini), Verlorene und
+## Beute (28. Chat, Wunsch Max): Runen, Talismane und Asche von Gegnern.
+## - Runen (24.12.): die ersten drei nach je Config.rune_kills_first Gegnern (alle verschieden, Auslöser, die jeder sofort
+##   hat), danach eine am Tag nach Config.rune_kills_day Gegnern, dazu eine von jedem Boss (lieber eine, die noch fehlt).
+## - Talismane (19.12.): Rottenführer Config.loot_mini_chance, Nacht-Bosse und Hauptmann loot_boss_chance, Verlorene
+##   loot_lost_talisman – solange noch einer fehlt.
+## - Asche (24.12.) für die Formen-Karten: Bosse und Erzfeind immer (Config.loot_ash_boss/_mini), Verlorene und
 ##   Brecher mit Config.loot_ash_strong. Sie liegt in der Trage (ohne Platz zu brauchen) und muss heim ins Lager.
 class_name RuneDrops
 extends RefCounted
 
 const LostScript := preload("res://scripts/enemies/lost.gd")
 const BreakerScript := preload("res://scripts/enemies/breaker.gd")
+const FIRST := ["glut", "hall", "dorn", "stein", "flink"]
 
 
 static func on_enemy_died(e: Node3D) -> void:
 	var pl := e.get_tree().get_first_node_in_group("player")
-	if pl == null or not pl.has_method("add_rune"):
+	if pl == null:
 		return
 	_drop_ash(e, pl)
-	if e.get_script() == LostScript:
-		if randf() < Config.loot_lost_talisman:
-			_drop_talisman(e, pl)
-		return
-	if not e.is_in_group("boss"):
-		return
-	var mini := int(e.get("mini")) if e.get("mini") != null else 0
-	if randf() >= (Config.loot_mini_chance if mini > 0 else Config.loot_boss_chance):
-		return
-	var from := "the Pack Leader" if mini > 0 else (
-			"the Captain" if int(e.get("tier")) == 0 else str(e.get("boss_name")).replace("The ", "the ").replace("The ", "the "))
-	var at := e.global_position
-	# 18.12. (Max, Video): der Fund fliegt aus dem Boss, schwebt im Licht seiner Seltenheit und wird eingesammelt (LootDrop)
-	if randf() < Config.loot_talisman_share and _drop_talisman(e, pl):
-		pass
-	else:
-		var rid := RuneData.random_of_tier(2 if mini > 0 else 3)
-		LootDrop.drop(e.get_parent(), at, Color(0.72, 0.8, 0.95) if mini > 0 else Color(0.85, 0.12, 0.08),
-				"Rune" if mini > 0 else "Rare Rune", "rune", func() -> String:
-			pl.add_rune(rid)
-			Sfx.play("pickup", 0.0, 0.0)
-			return RuneData.name_of(rid))
+	var boss := e.is_in_group("boss")
+	var r: Runes = pl.runes
+	var day: int = e.get_tree().get_first_node_in_group("fortress").day
+	if boss or r.found < 3 and r.kills >= Config.rune_kills_first or r.last_day < day and r.kills >= Config.rune_kills_day:
+		if not boss:
+			r.kills = 0
+			r.last_day = day
+		_drop_rune(e, r)
+	var talisman: float = Config.loot_lost_talisman if e.get_script() == LostScript else 0.0
+	if boss:
+		talisman = Config.loot_mini_chance if e.mini > 0 else Config.loot_boss_chance
+	if randf() < talisman:
+		_drop_talisman(e, pl)
+
+
+static func _drop_rune(e: Node3D, r: Runes) -> void:
+	var fresh := func(id): return not r.bag.has(id) and not r.slots.has(id)
+	var pool: Array = FIRST if r.found < 3 else RuneData.ORDER
+	if (r.found < 3 or e.is_in_group("boss")) and pool.any(fresh):
+		pool = pool.filter(fresh)
+	r.found += 1
+	var id: String = pool.pick_random()
+	LootDrop.drop(e.get_parent(), e.global_position, AshFx.EMBER, "Rune", "rune", func() -> String:
+		r.add(id)
+		if r.slots.has(""):
+			r.get_tree().call_group("hud", "toast", "Set it into your staff: Gear", 5.0)
+		return RuneData.name_of(id), id)
 
 
 static func _drop_ash(e: Node3D, pl: Node3D) -> void:

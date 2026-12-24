@@ -1305,10 +1305,6 @@ func combat_factor() -> float:
 ## mit jeder Kampf-Übung schneller, bei Stufe 5 normal. Gleitend, nicht nur ganze Stufen.
 func attack_interval_factor() -> float:
 	var f := lerpf(Config.attack_slow_start, 1.0, clampf(combat / maxf(Config.combat_max, 1.0), 0.0, 1.0))
-	var pl := get_tree().get_first_node_in_group("player")
-	if pl and pl.has_method("rune_stat") and pl.rune_stat("ally") > 0.0 and pl.is_alive() \
-			and pl.global_position.distance_to(global_position) < Config.rune_ally_range:
-		f /= 1.0 + pl.rune_stat("ally")   # Runen „Hall“, „Hallruf“
 	if _rally_t > 0.0:
 		f /= 1.0 + _rally_haste   # Weckruf
 	return f

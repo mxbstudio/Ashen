@@ -24,7 +24,8 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 |---|---|
 | Held, Steuerung, Dash | `player.gd`, `touch_controls.gd`, `camera_rig.gd`, Figur `look/figur.gd`, seine Angriffs-Bewegungen (und gebacken die der Gegner: `tools/figur/gegner_backen.gd`) `look/kampfkunst.gd` (Posen, IK, Stabspur `stab_spur.gdshader`; `struck` = Treffmoment) |
 | Skills, Leiste | `skill_data.gd` (DEFS, BRANCHES, FORMS, SKILL_FORMS: erste = Grundkarte), `skill_bar.gd`, `combat.gd` (jeder Angriff = `_form_strike` über die Waben seiner Karte, `form_patterns.gd` aus `tools/formen/muster.py`), `skills/*`, Combos: `SkillData.COMBOS` + `skills/combo.gd` (geladen in `skill_bar.combo`, Shader `combo_*`), `ui/levelup_panel.gd`, `ui/bar_editor.gd` |
-| Ausrüstung (3 Plätze), Runen, Talismane | `gear_data.gd`, `rune_data.gd`, `rune_drops.gd`, `talisman_data.gd`, `ui/talent_panel.gd` (= Ausrüstungs-Menü) |
+| Ausrüstung (3 Plätze), Talismane | `gear_data.gd`, `talisman_data.gd`, `ui/talent_panel.gd` (= Ausrüstungs-Menü), Funde `rune_drops.gd` |
+| Glutrunen im Stab | `rune_data.gd` (Texte, Runenwörter), `runes.gd` (Kind des Helden: Fassungen, Erwachen, Auslöser `fire(…)`, Wirkungen, Steine am Stab), `skills/rune_fx.gd` (Stein, Siegel, Effekte; Bilder aus `tools/runen/runen_backen.py`), `ui/rune_panel.gd` |
 | Gegner, Sicht | `enemies/*` (`enemy_base.gd` Grundlage), `enemy_spawner.gd`, `spawn_rift.gd`, `enemies/enemy_sight.gd`, Blut `blood.gd`; Körper `assets/look/gegner/` aus `tools/figur/gegner_formen.py` + `gegner_bauen.gd` |
 | Belagerung, Tor | `siege.gd`, `enemies/squad.gd`, `fortress/gate*.gd` |
 | Dorf-Kern | `fortress/fortress.gd` (Lager/Waren, Feuer, Bewohner hinzu/weg, Uhr und Tag/Nacht-Phasen, `advance`) – Teilsysteme siehe unten |

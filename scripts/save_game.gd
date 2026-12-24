@@ -151,7 +151,7 @@ func _collect() -> Dictionary:
 			"talismans": Array(player.talismans), "equipped": Array(player.equipped),
 			"gear": player.gear.keys(),
 			"bonus": [player.bonus_hp, player.bonus_wick],
-			"runes": player.runes.duplicate(), "sockets": player.sockets.duplicate(true), "words": player.words.duplicate(),
+			"runes": player.runes.save_data(),
 		},
 		"fort": {
 			"stock": fortress.stock.duplicate(), "tool_wear": fortress.crafting.tool_wear,
@@ -287,11 +287,8 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.life.feasts_held = int(fe[3])
 	fortress.crafting.gear_orders = []
 	for o in f.get("gear_orders", []):
-		if o is Dictionary and GearData.DEFS.has(str(o.get("slot", ""))):
-			var go := {"slot": str(o["slot"]), "made": bool(o.get("made", false))}
-			if o.has("word") and RuneData.WORDS.has(str(o["word"])):
-				go["word"] = str(o["word"])
-			fortress.crafting.gear_orders.append(go)
+		if o is Dictionary and GearData.DEFS.has(str(o.get("slot", ""))) and not o.has("word"):   # "word": bis 24.12. Runenwörter
+			fortress.crafting.gear_orders.append({"slot": str(o["slot"]), "made": bool(o.get("made", false))})
 	_apply_buildings(f.get("buildings", []))
 	get_tree().get_first_node_in_group("forest").clear_buildings()
 	fortress.paths.load_data(f.get("paths", {}))
@@ -409,29 +406,7 @@ func _apply_player(p: Dictionary) -> void:
 	for s in p.get("gear", []):
 		if GearData.DEFS.has(str(s)):
 			player.gear[str(s)] = true
-	# Runen (zehnter Chat)
-	player.runes = {}
-	var ru: Dictionary = p.get("runes", {})
-	for k in ru:
-		if RuneData.DEFS.has(str(k)) and int(ru[k]) > 0:
-			player.runes[str(k)] = int(ru[k])
-	player.sockets = {}
-	var so: Dictionary = p.get("sockets", {})
-	for k in so:
-		if not RuneData.SOCKETS.has(str(k)):
-			continue
-		var arr := []
-		for e in so[k]:
-			if e is Dictionary and RuneData.DEFS.has(str(e.get("id", ""))) and arr.size() < RuneData.SOCKETS[str(k)]:
-				arr.append({"id": str(e["id"]), "left": int(e.get("left", -1))})
-		if not arr.is_empty():
-			player.sockets[str(k)] = arr
-	player.words = {}
-	var wo: Dictionary = p.get("words", {})
-	for k in wo:
-		if RuneData.WORDS.has(str(wo[k])):
-			player.words[RuneData.WORDS[str(wo[k])]["slot"]] = str(wo[k])   # 19.12.: Plätze zusammengelegt
-	player._rune_dirty = true
+	player.runes.load_data(p.get("runes", {}), p.get("sockets", {}))
 	var bo: Array = p.get("bonus", [0.0, 0.0, 0])
 	player.bonus_hp = float(bo[0])
 	player.bonus_wick = float(bo[1])

@@ -1,7 +1,7 @@
 ## Ausrüstungsplätze des Helden (Wunsch Max, achter Chat; 19.12. verschlankt auf drei): Waffe, Rüstung, Stiefel.
 ## Je Platz ein Teil, das man im Menü „Talente“ bei der passenden Werkstatt bestellt. Die Werkstatt fertigt
 ## bestellte Teile vor ihrer üblichen Ware; liegt das Teil im Lager, legt der Held es an.
-## Runen (später) sollen in diese Teile eingesetzt werden – siehe FORTSCHRITT „Für eine spätere Etappe gemerkt“.
+## Glutrunen sitzen im Stab (runes.gd), nicht in diesen Teilen.
 class_name GearData
 extends RefCounted
 
