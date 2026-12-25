@@ -36,5 +36,8 @@ static func put(root: Node3D, color: Color, on: bool, rim := true) -> void:
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		if m.material_override is BaseMaterial3D and m.material_override.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
 			continue   # Schein der Laterne
-		var r := rim and not m.material_override is ShaderMaterial   # der Held hat sein Randlicht im Körper (waechter.gdshader)
+		var own := m.material_override as ShaderMaterial
+		if own and own.render_priority != 0:
+			continue   # Effekte wie die Spur des Stabs (AshFx)
+		var r := rim and own == null   # der Held hat sein Randlicht im Körper (waechter.gdshader)
 		m.material_overlay = material(color, r) if on else (Lights.rim_material() if r else null)

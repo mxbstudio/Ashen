@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Feste Bäume, Umriss für Verdeckte (25.12., Max: „Bäume werden zu transparent … deutlich erkennbare Umrisse“, dann „Ja, so einbauen“):**
+Stämme vor dem Helden werden nicht mehr weggerastert. Verdeckte Teile des Helden bekommen einen goldenen, die von Gegnern einen roten
+Umriss (`look/umriss.gd`, `umriss.gdshader`, Stencil), nur wenn ein Baum (`forest.hides`) oder beim Helden auch ein Gebäude davor steht.
+Tiefe der Bäume verlustfrei und feiner (+0,9 MB): keine Blöcke mehr auf der Rinde. Wurzeln draußen ohne Bodenasche. Rechenzeit je Bild im
+Container rund 7 % mehr (fünf Gegner hinter Bäumen). Offen: Bildrate am Handy.
+
 **Update-Symbol unter „Menu“ (25.12., Max: „kein Update Button“, „unten mit zu den drei Punkten … optisch angepasst“):** Fünftes Symbol
 oben rechts, im Hauptmenü ganz oben. Immer da (nur App): Antippen sucht von Hand und sagt „Latest“ oder „No connection“, glühend mit
 Build-Nummer = Update bereit. Vorher schwieg die Suche bei jedem Fehler und wartete dann 10 min; gefragt wird jetzt `update.json` im
