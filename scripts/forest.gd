@@ -30,7 +30,7 @@ var _player: Node3D
 const Rinde := preload("res://scripts/look/baum_umriss.gd")   # Umriss, Zellen und Schnittstellen aus dem Bäcker
 static var Outline: GDScript = load("res://scripts/look/baum_umriss_tusche.gd") if Tusche.on else Rinde   # V2: gemalte Bäume
 const VARIANTS := Rinde.KINDS    # Baum i hat die Wuchsart i % VARIANTS
-static var SIZE := (1.35 if Tusche.on else 1.0) / 3.75   # V2: wenige, dafür mächtige Stämme. Höhe aus der Karte (2,5–4,5) -> Maßstab des 12-m-Baums: 8 bis 15 m
+const SIZE := 1.0 / 3.75           # Höhe aus der Karte (2,5–4,5) -> Maßstab des 12-m-Baums: 8 bis 15 m
 var _trees: Array[MultiMesh] = []  # je Wuchsart
 var _mats: Array[ShaderMaterial] = []   # je Wuchsart, zuletzt der Stumpf
 var _stumps: MultiMesh
@@ -65,18 +65,13 @@ func setup(trees: Array) -> void:
 		_pos.append(t[0])
 		_height.append(t[1])
 		_yaw.append(t[2])
-		_wood.append(_start(i))
+		_wood.append(Config.tree_wood)
 		var c := _cell(t[0])
 		if not _grid.has(c):
 			_grid[c] = []
 		_grid[c].append(i)
 	_base = _pos.size()
 	_build_multimesh()
-
-
-## Holz am Anfang. V2 (Max: wie im Vorbild): draußen steht nur jeder dritte Baum, im Hain jeder zweite; die übrigen Plätze sind frei (Försterei kann dort pflanzen).
-func _start(i: int) -> int:
-	return -STUMP_WOOD if Tusche.on and i % (3 if _pos[i].z < -12.0 else 2) else Config.tree_wood
 
 
 func count() -> int:
@@ -699,7 +694,7 @@ func _shape_at(p: Vector3) -> CollisionShape3D:
 func save_data() -> Dictionary:
 	var cut := {}
 	for i in _wood.size():
-		if _wood[i] != (_start(i) if i < _base else Config.tree_wood):
+		if _wood[i] != Config.tree_wood:
 			cut[str(i)] = _wood[i]
 	var g := {}
 	for i in _grow:

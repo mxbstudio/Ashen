@@ -31,11 +31,6 @@ void fragment() {
 	vec3 col = mix(vec3(0.22, 0.012, 0.0), vec3(0.86, 0.15, 0.012), smoothstep(0.02, 0.26, heat));
 	col = mix(col, vec3(1.0, 0.42, 0.06), smoothstep(0.24, 0.48, heat));
 	col = mix(col, vec3(1.0, 0.76, 0.34), smoothstep(0.5, 0.86, heat));
-#ifdef TUSCHE      // Ashen V2: rote Glut wie im Vorbild, nur der Kern ist hell
-	col = mix(vec3(0.20, 0.008, 0.008), vec3(0.80, 0.075, 0.035), smoothstep(0.02, 0.26, heat));
-	col = mix(col, vec3(1.0, 0.17, 0.065), smoothstep(0.24, 0.52, heat));
-	col = mix(col, vec3(1.0, 0.52, 0.24), smoothstep(0.55, 0.90, heat));
-#endif
 	float a = smoothstep(0.02, 0.2, f);
 	ALBEDO = col * a;
 	ALPHA = a * 0.55;                                   // deckt den Hintergrund halb ab, der Rest leuchtet dazu

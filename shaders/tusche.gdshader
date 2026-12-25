@@ -149,19 +149,12 @@ void fragment() {
 			float keep = smoothstep(4.0, 8.0, fire_d + (wob2 - 0.5) * 3.0);
 			f = mix(f, st.rgb, step(keep * 1.05 + 0.04, st.a));
 		}
-		shade = 1.0 - 0.52 * smoothstep(0.15, 0.85, gm.b + (wob - 0.5) * 0.35);
+		shade = 1.0 - 0.52 * smoothstep(0.30, 0.42, gm.b + (wob - 0.5) * 0.10);
 		shade *= 1.0 - 0.45 * smoothstep(0.35, 0.75, gm.g + (wob - 0.5) * 0.2);     // dunkel am Fuß der Wände
 		c = mix(c, f, ground);
 		line *= 1.0 - 0.3 * ground;
 	}
 	c = mix(c, vec3(0.115, 0.175, 0.19) + 0.10 * step(0.63, rausch(vec2(g.x * 0.05, g.y * 0.02 + TIME * 0.02), 1)), wet);
-
-	// ---- Alles in die Farben des Vorbilds: Dinge nachtblau bis moosgrau, nur rotes Laub behält seinen Ton
-	float ly = dot(c, vec3(0.3, 0.55, 0.15));
-	vec3 pal = mix(vec3(0.060, 0.075, 0.105), vec3(0.175, 0.245, 0.285), smoothstep(0.02, 0.28, ly));
-	pal = mix(pal, vec3(0.33, 0.43, 0.42), smoothstep(0.25, 0.70, ly));
-	float rost = smoothstep(0.05, 0.16, c.r - c.b);
-	c = mix(c, pal, (1.0 - ground) * (1.0 - below) * mix(0.66, 0.2, rost));
 
 	// ---- Licht
 	float L = light_at(p);
@@ -173,7 +166,7 @@ void fragment() {
 		vec4 q = lights[i];
 		vec2 dv = q.xy - p;
 		float dd = length(dv);
-		float R = q.z * (i == 0 ? 2.6 : 1.35);
+		float R = q.z * 1.25;
 		if (dd > R) {
 			continue;
 		}
@@ -181,8 +174,8 @@ void fragment() {
 		vec3 to = normalize(vec3(dv.x, 1.3 - min(w.y, 2.2), dv.y) + vec3(0.0, 0.35 + 0.10 * dd, 0.0));
 		fire += att * mix(1.0, clamp(dot(N, to) * 0.95 + 0.22, 0.0, 1.0), 1.0 - ground) * (q.w > 2.5 && q.w < 3.5 && i > 0 ? 0.75 : 1.0);
 	}
-	fire *= smoothstep(0.02, 0.45, L + 0.35 * smoothstep(14.0, 4.0, length(p - hero.xz))) * mix(0.8, 1.0, night);
-	float warm = min(fire * 1.4, 1.45) * mix(1.0, 0.8, 1.0 - shade);
+	fire *= smoothstep(0.02, 0.45, L) * mix(0.45, 1.0, night);
+	float warm = min(fire * 1.5, 1.75) * mix(1.0, 0.8, 1.0 - shade);
 	float steps = floor(warm * 5.0 + (wob - 0.5) * 0.9 + 0.5) / 5.0;     // flache Stufen, von Hand gezogen
 	warm = max(mix(warm, steps, 0.35), 0.0);
 	float open = mix(1.0, 0.66, night) * moon;
@@ -193,25 +186,20 @@ void fragment() {
 	sky *= mix(vec3(1.0), vec3(1.25, 0.62, 0.60), boss_night);
 	sky *= 1.0 - siege * 0.12;
 	sky *= mix(1.0, 0.36 + 0.70 * L, below);
-	// Außerhalb des Scheins fällt der Boden in kühles Moos, Laub glimmt nur in einzelnen Flecken
-	float fleck = smoothstep(0.46, 0.56, rausch(g * 0.031, 0) + (wob - 0.5) * 0.12);
 	float y = dot(c, vec3(0.3, 0.55, 0.15));
-	c = mix(c, y * vec3(0.80, 1.07, 1.05), ground * (1.0 - below) * (1.0 - smoothstep(0.03, 0.3, warm)) * mix(0.9, 0.15, fleck));
 	vec3 red = mix(vec3(1.10, 0.27, 0.23), vec3(2.05, 0.52, 0.375), smoothstep(0.10, 0.95, warm)) * warm;
 	red = mix(red, vec3(2.25, 0.78, 0.50) * warm, smoothstep(1.0, 1.6, warm));
 	vec3 lit = (c * vec3(0.62, 0.35, 0.35) + y * vec3(0.40, 0.62, 0.62) + 0.012) * red;
-	lit *= 1.0 - 0.72 * fig * (1.0 - ground) * (1.0 - below);      // Figuren stehen dunkel vor dem roten Schein
 	vec3 col = c * sky * (1.0 - 0.62 * min(warm, 1.0)) + lit;
 	vec3 ink = mix(vec3(0.030, 0.044, 0.058), vec3(0.13, 0.020, 0.028), min(warm * 1.1, 1.0));
-	float hot = dot(src, vec3(0.3, 0.55, 0.15));      // Feuer rot wie im Vorbild, nur der Kern hell
-	col = mix(col, mix(vec3(0.62, 0.10, 0.085), vec3(1.0, 0.47, 0.31), smoothstep(0.25, 0.75, hot)), ember);
-	col = mix(col, src * vec3(0.55, 0.72, 0.74), cold_glow);
+	col = mix(col, src * vec3(1.0, 0.95, 0.9), ember);
+	col = mix(col, src, cold_glow);
 	col = mix(col, ink, clamp(line, 0.0, 1.0) * (1.0 - ember * 0.75) * 0.92);
 
 	// ---- Dunst: in der Ferne, in der Schlucht des Bachs und in treibenden Bänken
 	float ahead = dot(p - hero.xz, map_fwd) + w.y * 0.35;
 	float n = rausch(g * vec2(0.010, 0.016) + vec2(TIME * 0.0032, TIME * 0.0008), 2) * 0.6 + rausch(g * vec2(0.026, 0.044) + vec2(TIME * 0.006, w.y * 0.03), 0) * 0.4;
-	float far = 1.0 - exp(-pow(max(ahead - 0.16 * reach, 0.0) / (0.50 * reach), 1.4) * (0.75 + 0.6 * n));
+	float far = 1.0 - exp(-pow(max(ahead - 0.30 * reach, 0.0) / (0.62 * reach), 1.5) * (0.75 + 0.6 * n));
 	float bank = smoothstep(0.55, 0.80, n) * smoothstep(3.2, 0.0, w.y) * 0.22 * smoothstep(4.0, 11.0, length(p - hero.xz));
 	float m = (1.0 - (1.0 - far * 0.88) * (1.0 - bank)) * (1.0 - 0.5 * below);
 	vec3 mist = mix(vec3(0.255, 0.392, 0.392), vec3(0.120, 0.205, 0.222), night) * mix(vec3(1.0), vec3(1.5, 0.55, 0.55), boss_night);
@@ -233,6 +221,5 @@ void fragment() {
 	}
 	vec2 q = (SCREEN_UV - 0.5) * vec2(1.0, 0.92);
 	col *= 1.0 - smoothstep(0.34, 0.80, length(q)) * 0.42;
-	col *= mix(vec3(1.0), vec3(0.42, 0.50, 0.62), smoothstep(0.30, 0.75, length(vec2(q.x, max(q.y, 0.0) * 1.1))) * smoothstep(-0.1, 0.4, q.y) * (1.0 - below));   // vordere Ecken nachtblau
 	ALBEDO = max(col, 0.0);
 }

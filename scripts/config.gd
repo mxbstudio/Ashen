@@ -964,7 +964,7 @@ var _originals := {}               # Werte genau wie in dieser Datei
 func _ready() -> void:
 	Tusche.setup(get_tree())
 	if Tusche.on:
-		camera_width = Tusche.width()
+		camera_width = Tusche.WIDTH
 	# Startwerte merken, damit ein Neustart alles zurücksetzen kann
 	for prop in get_property_list():
 		if prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not prop["name"].begins_with("_"):

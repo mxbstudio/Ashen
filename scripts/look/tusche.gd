@@ -7,7 +7,7 @@ const MARK := "user://v2_an"
 static var on := "--v2" in OS.get_cmdline_user_args() or not OS.has_feature("web") and FileAccess.file_exists(MARK)
 
 ## Shader, die in V2 mit „#define TUSCHE“ laufen: flache Farben statt Foto-Texturen
-const FLAT := ["aschenhaus", "look_ground", "basalt", "impostor", "paths", "nadelteppich", "look_prop", "waechter", "rundholz", "look_flame"]
+const FLAT := ["aschenhaus", "look_ground", "basalt", "impostor", "paths", "nadelteppich", "look_prop", "waechter", "rundholz"]
 ## Kamera: flacher als in der alten Fassung und mit Tiefe (Blick wie in Max' Vorbild). Die lange Bildseite spannt LONG Grad auf; der Abstand folgt daraus,
 ## damit beim Helden so viele Meter ins Bild passen wie camera.size sagt (damit rechnet der Rest des Spiels weiter).
 const PITCH := -29.0
@@ -18,7 +18,7 @@ static var yaw := 0.0 if on else 45.0
 static var right := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(yaw))
 static var front := Vector3.BACK.rotated(Vector3.UP, deg_to_rad(yaw))
 static var label := 1.0           # Schriften mit fester Größe: Maß der Linse, siehe lens()
-const WIDTH := 26.0               # m im Bild (alte Fassung 14): der Held ist klein in einem großen Wald; Hochformat 22, sonst wird er am Handy zu klein
+const WIDTH := 19.0               # m im Bild (alte Fassung 14): mehr Platz um den Helden
 const STARTED := "user://v2_gestartet"
 const OWN := ["user://mauer_spielstand.json", "user://aschen_erbe.json", "user://einstellungen.json"]
 static var _shaders: Array[Shader] = []
@@ -43,11 +43,6 @@ static func setup(tree: SceneTree) -> void:
 		s.code = "#define TUSCHE\n" + s.code.replace("blend_mul, fog_disabled, depth_draw_never", "fog_disabled")
 		s.set_default_texture_parameter("striche_tex", load("res://assets/look/tusche/striche.png"))
 		_shaders.append(s)
-
-
-static func width() -> float:
-	var s := DisplayServer.window_get_size()
-	return WIDTH if s.x > s.y else WIDTH * 0.85
 
 
 ## V2 führt eigene Dateien, damit sich die beiden Dörfer nicht überschreiben.

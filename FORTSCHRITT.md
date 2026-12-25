@@ -1,5 +1,8 @@
 # Aschen – Fortschritt
 
+**Entwurf „Stimmung des Vorbilds“ für V2 abgelehnt (25.12., Max: „Es sieht nicht so geil wie auf dem Bild aus. Wir lassen die alte Version“):**
+Zurückgenommen, V2 bleibt auf Stand #582. Weiter geht es am alten Ashen.
+
 **Ashen V2: die Landschaft ist jetzt das Bild (25.12., Max: „Ich hätte es echt gerne so wie auf den Bildern. Also dass man sich in den
 Bildern bewegt, aber das Spiel wie Ashen ist“):** Das Vorbild ist in rund 30 Stücke zerschnitten (Ruine mit glühender Tür, Altarhügel,
 Mooshänge, Stämme, Felsen, Büsche) und als gemalte Kulisse um das Dorf und in den Wald gestellt; Klippe und Schlucht sind in V2 weg.
