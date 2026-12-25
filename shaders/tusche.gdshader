@@ -81,7 +81,11 @@ void fragment() {
 	vec2 g = vec2(dot(p, map_right), dot(p, map_fwd));    // Bildachsen am Boden, m
 	vec3 src = texture(screen_tex, SCREEN_UV).rgb;
 	float ground = smoothstep(0.10, 0.04, w.y) * smoothstep(-0.14, -0.06, w.y);
-	float wet = smoothstep(-0.20, -0.42, w.y);
+	float wet = smoothstep(-0.20, -0.42, w.y) * smoothstep(-1.2, -1.0, w.y);
+	float inland = max(step(p.y, -12.0), step(abs(p.x), 66.2) * step(p.y, 76.2));   // hinter der Lagergrenze liegt nur Fels
+	inland *= 1.0 - step(abs(p.y + 12.0), 1.4) * step(3.2, abs(p.x));     // Fuß der Klippe
+	ground *= max(inland, below);
+	wet *= max(inland, below);
 	vec3 gm = ground_at(p) * (1.0 - below);
 
 	// ---- Tusche: Die Tiefe im Bild ist auf jeder Fläche eine Ebene, jede Abweichung davon ist eine Kante. Die Feder zittert.
@@ -206,6 +210,8 @@ void fragment() {
 	mist *= 1.0 - 0.6 * below;
 	mist = mix(mist, vec3(0.50, 0.16, 0.13), 0.6 * L * L * night);
 	col = mix(col, mist, m * (1.0 - 0.6 * ember) * smoothstep(0.0, 0.3, haze));
+
+	col = mix(col, mist * (0.9 + 0.35 * n), (1.0 - smoothstep(-13.0, -1.0, w.y)) * (1.0 - below));     // Schlucht am Kartenrand (look/riesen.gd)
 
 	// Wahnsinns-Sicht: im Dunkeln lila Umrisse von allem, was über dem Boden steht
 	float mk = smoothstep(0.15, 0.75, madness) * mix(0.3, 1.0 - smoothstep(0.0, 0.4, L), night);

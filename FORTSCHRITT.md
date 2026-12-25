@@ -1,8 +1,15 @@
 # Aschen – Fortschritt
 
+**Ashen V2 im Blick von Max' Vorbild (25.12., Max: „Die erste Perspektive finde ich am besten. Baue das Spiel mal so um … Erweitere das
+Bild nach unten in die Länge, bis genug Gebäude Platz hätten“):** Kamera wie im Bild (29° Neigung, lange Linse 18°, 19 m breit, Drehung 0°
+statt 45°): Tor oben in der Mitte, das Dorf zieht sich nach unten, Häuser schauen zur Kamera. Aus dem Bild selbst: Boden, Weg und Rinde
+(`tools/look/bild_teile.py`), auf alle Bäume und neue Riesenstämme gelegt (`look/riesen.gd`). Neben und unter dem Lager Schlucht statt
+Wald (nur Bild, Baufläche gleich). Draußen sinkt die Klippe tiefer ab, hinter dem Tor hat der Held seinen Umriss. Altes Ashen gleich. Offen:
+Bildrate am Handy, Rechte am Vorbild (Teile davon stecken jetzt im öffentlichen Spiel), Menüs und Wegmarken noch im alten Stil.
+
 **Ashen V2 im Tusche-Stil, neben dem alten (25.12., Max: „lass ein Ashen im alten Stil und mach eins komplett im neuen Stil“):**
 Derselbe Spielcode, zwei Bilder: Tuschelinien, flache kalte Farben, rotes Licht, petrolfarbener Dunst, gezeichneter Boden, rotes Laub und
-Büsche, kahle Bäume, Kamera steiler (46°) und mit Tiefe, 17 statt 14 m im Bild; auch die Gruft. Klippe am Tor draußen massiv und tiefer
+Büsche, kahle Bäume, Kamera mit Tiefe; auch die Gruft. Klippe am Tor draußen massiv und tiefer
 abgeschnitten statt gerastertem Loch (Max: „in der Mauer neben dem Tor … noch eine Lücke“). Web: eigene Seite `/v2/`; App: Knopf oben links
 im Hauptmenü („New look: V2“ / „Classic look“), startet neu. V2 übernimmt beim ersten Start Dorf, Erbe und Einstellungen, danach getrennte
 Stände (`*_v2.json`). Altes Ashen unverändert bis auf den Knopf. Tempo im Container je nach Ort ähnlich (−40 bis +20 %). Offen: Bildrate am

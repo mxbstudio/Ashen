@@ -586,7 +586,7 @@ func _behind() -> bool:
 	if get_tree().get_first_node_in_group("forest").hides(global_position):
 		return true
 	var c: RefCounted = get_tree().get_first_node_in_group("fortress").construction
-	return range(1, 7).any(func(k: int) -> bool: return c.on_building(global_position + Vector3(1, 0, 1) * k))
+	return range(1, 7).any(func(k: int) -> bool: return c.on_building(global_position + Tusche.front * k * 1.4))
 
 
 ## Der Stab trifft (22.12.): Sprungschlag bricht den Boden auf, der Wirbel fegt Asche weg.

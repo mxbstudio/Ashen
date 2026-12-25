@@ -19,7 +19,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
-	rotation.y = PI / 4.0            # zur Kamera
+	rotation.y = deg_to_rad(Tusche.yaw)            # zur Kamera
 	if not bare:
 		_build_claws()
 	_mat = ShaderMaterial.new()

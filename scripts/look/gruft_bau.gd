@@ -258,9 +258,9 @@ func _tile(st: SurfaceTool, t: Vector2i) -> void:
 func _wall(st: SurfaceTool, c: Vector2, ring: int) -> void:
 	var h := rng.randf_range(2.6, 4.6) + ring * 0.9
 	for i in range(1, 13):
-		var p := c - Vector2(0.707, 0.707) * i * 0.75
+		var p := c - Vector2(Tusche.front.x, Tusche.front.z) * i * 0.75
 		if inside(p) or _hole.has_point(p):
-			h = minf(h, maxf((i * 0.75 - 1.2) / 1.41, 0.0) + rng.randf_range(0.05, 0.3))
+			h = minf(h, maxf((i * 0.75 - 1.2) * (0.5 if Tusche.on else 0.707), 0.0) + rng.randf_range(0.05, 0.3))
 			break
 	_post(st, c + Vector2(rng.randf_range(-0.2, 0.2), rng.randf_range(-0.2, 0.2)), S * 1.08, h)
 	if h > 1.5:
@@ -458,7 +458,7 @@ func skulls(p: Vector3, n: int) -> void:
 	eye.rings = 4
 	var parts := {"bone": SurfaceTool.new(), "socket": SurfaceTool.new()}
 	for i in n:
-		var g := Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), PI / 4 + rng.randf_range(-1.0, 1.0), rng.randf_range(-0.5, 0.5))),
+		var g := Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), deg_to_rad(Tusche.yaw) + rng.randf_range(-1.0, 1.0), rng.randf_range(-0.5, 0.5))),
 				p + Vector3(rng.randf_range(-0.7, 0.7), 0.09 + 0.12 * int(i > n * 0.6), rng.randf_range(-0.5, 0.5)))
 		parts["bone"].append_from(head, 0, g * Transform3D(Basis.from_scale(Vector3(0.9, 1, 1.15)), Vector3(0, 0.05, -0.03)))
 		parts["bone"].append_from(jaw, 0, g * Transform3D(Basis(), Vector3(0, -0.06, 0.09)))
@@ -624,7 +624,7 @@ func _stairs(p: Vector3) -> void:
 static func mouth(parent: Node3D, at: Vector3) -> void:
 	var g := Node3D.new()
 	g.position = at
-	g.rotation.y = PI / 4.0            # zur Kamera
+	g.rotation.y = deg_to_rad(Tusche.yaw)            # zur Kamera
 	parent.add_child(g)
 	var b := GruftBau._bare(g)
 	var st := SurfaceTool.new()

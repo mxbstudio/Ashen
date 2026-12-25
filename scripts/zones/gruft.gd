@@ -359,7 +359,7 @@ func _rift_begin() -> void:
 	var here := _hero.global_position - DEEP
 	var best := here
 	for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, PI]:
-		var p := here + Vector3(-0.707, 0, -0.707).rotated(Vector3.UP, a) * 2.9
+		var p := here + (-Tusche.front).rotated(Vector3.UP, a) * 2.9
 		if _bau.inside(Vector2(p.x, p.z)):
 			best = p
 			break

@@ -30,7 +30,7 @@ func _ready() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = Basalt.material()
-	mi.rotation.y = PI / 4.0   # Schale zur Kamera
+	mi.rotation.y = deg_to_rad(Tusche.yaw)   # Schale zur Kamera
 	add_child(mi)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()

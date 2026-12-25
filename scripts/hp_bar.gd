@@ -6,7 +6,7 @@ const H := 0.05
 var _fill: MeshInstance3D
 var _bg: MeshInstance3D
 var _shield: MeshInstance3D   # 25. Chat: weißer Schild-Abschnitt (Schutzwall), erst bei Bedarf erzeugt
-var _cam_right := Vector3(0.7071, 0, -0.7071)   # Iso-Kamera: "rechts" auf dem Bildschirm
+var _cam_right := Tusche.right   # Iso-Kamera: "rechts" auf dem Bildschirm
 
 
 func setup(width_scale: float) -> void:

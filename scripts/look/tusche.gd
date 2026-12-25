@@ -8,12 +8,17 @@ static var on := "--v2" in OS.get_cmdline_user_args() or not OS.has_feature("web
 
 ## Shader, die in V2 mit „#define TUSCHE“ laufen: flache Farben statt Foto-Texturen
 const FLAT := ["aschenhaus", "look_ground", "basalt", "impostor", "paths", "nadelteppich", "look_prop", "waechter"]
-## Kamera: steiler als in der alten Fassung und mit Tiefe. Die lange Bildseite spannt LONG Grad auf; der Abstand folgt daraus,
+## Kamera: flacher als in der alten Fassung und mit Tiefe (Blick wie in Max' Vorbild). Die lange Bildseite spannt LONG Grad auf; der Abstand folgt daraus,
 ## damit beim Helden so viele Meter ins Bild passen wie camera.size sagt (damit rechnet der Rest des Spiels weiter).
-const PITCH := -46.0
-const LONG := 34.0
+const PITCH := -29.0
+const LONG := 18.0
+## V2 schaut gerade auf das Tor: Es steht oben in der Mitte und das Dorf zieht sich im Bild nach unten. Drehung in Grad, dazu die
+## Richtungen am Boden: im Bild nach rechts und zur Kamera hin (sie dreht sich nie).
+static var yaw := 0.0 if on else 45.0
+static var right := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(yaw))
+static var front := Vector3.BACK.rotated(Vector3.UP, deg_to_rad(yaw))
 static var label := 1.0           # Schriften mit fester Größe: Maß der Linse, siehe lens()
-const WIDTH := 17.0               # m im Bild (alte Fassung 14): mehr Platz um den Helden
+const WIDTH := 19.0               # m im Bild (alte Fassung 14): mehr Platz um den Helden
 const STARTED := "user://v2_gestartet"
 const OWN := ["user://mauer_spielstand.json", "user://aschen_erbe.json", "user://einstellungen.json"]
 static var _shaders: Array[Shader] = []
@@ -37,6 +42,7 @@ static func setup(tree: SceneTree) -> void:
 		var s: Shader = load("res://shaders/%s.gdshader" % n)
 		s.code = "#define TUSCHE\n" + s.code.replace("blend_mul, fog_disabled, depth_draw_never", "fog_disabled")
 		s.set_default_texture_parameter("striche_tex", load("res://assets/look/tusche/striche.png"))
+		s.set_default_texture_parameter("rinde_tex", load("res://assets/look/tusche/rinde.webp"))
 		_shaders.append(s)
 
 
@@ -57,6 +63,11 @@ static func swap() -> bool:
 	return OS.create_instance([]) != -1
 
 
+## So weit dreht sich ein Gebäude zur Dorfmitte (höchstens 24°).
+static func turn(at: Vector3) -> float:
+	return -clampf(at.x / 12.0, -1.0, 1.0) * deg_to_rad(24.0) if on else 0.0
+
+
 static func dress(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("boden_tex", load("res://assets/look/tusche/boden.webp"))
 	m.set_shader_parameter("weg_tex", load("res://assets/look/tusche/weg.webp"))
@@ -68,8 +79,8 @@ static func lens(cam: Camera3D, long_side: float) -> void:
 	cam.fov = rad_to_deg(atan(half)) * 2.0
 	var dist := cam.size * 0.5 / half
 	cam.position = cam.basis.z * dist + Vector3.UP * 0.8
-	cam.near = maxf(dist - 28.0, 3.0)
-	cam.far = dist + 90.0
+	cam.near = maxf(dist - 75.0, 3.0)
+	cam.far = dist + 170.0
 	var k := half if cam.keep_aspect == Camera3D.KEEP_HEIGHT else half * long_side
 	if not is_equal_approx(k, label):   # Handy gedreht
 		label = k
@@ -117,6 +128,19 @@ static func undergrowth(forest: Node3D, trees: Array, pos: Array) -> void:
 			var s := 0.75 + (h / 628 % 100) / 140.0
 			at.append(Transform3D(Basis(Vector3.UP, a * 3.0).scaled(Vector3(s, s * (0.8 + 0.3 * sin(a)), s)), pos[i] + Vector3(cos(a), 0.0, sin(a)) * (0.9 + 0.5 * s)))
 			col.append(BUSH[0 if h % 7 < 3 else 1 if h % 7 < 5 else 2])
+	var f := forest.get_tree().get_first_node_in_group("fortress")
+	var mid: Vector3 = forest._focus
+	for x in range(-11, 12) if mid.z > -10.0 else []:       # freie Fläche im Lager: einzelne Büsche, wo nichts gebaut ist
+		for z in range(1, 13):
+			var h := hash(x * 57 + z * 911)
+			var p := Vector3(x * 5.8 + (h % 40) / 10.0 - 2.0, 0, z * 5.8 + (h / 40 % 40) / 10.0 - 2.0)
+			if h / 1600 % 5 > 1 or p.distance_to(mid) > forest._r or absf(p.x) > 63.0 or p.z > 73.0 or absf(p.x) < 5.0 or absf(p.x - 41.0) < 4.0 \
+					or Vector2(p.x, p.z - 5.0).length() < 15.0 or f and f.construction.on_building(p):
+				continue
+			for k in 1 + h % 3:
+				var s := 0.8 + (h / (7 + k) % 100) / 150.0
+				at.append(Transform3D(Basis(Vector3.UP, float(h % 628 + k)).scaled(Vector3.ONE * s), p + Vector3(k * 1.1, 0, (k % 2) * 0.6)))
+				col.append(BUSH[(h / 3 + k / 2) % 3])
 	if _bushes.instance_count < at.size():
 		_bushes.instance_count = at.size() + 32
 	_bushes.visible_instance_count = at.size()

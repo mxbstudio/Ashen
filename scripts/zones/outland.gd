@@ -66,7 +66,7 @@ static func view_radius(from: Node) -> float:
 	var big: float = Config.camera_width * maxf(vp.x, vp.y) / minf(vp.x, vp.y)
 	var h := Config.camera_width if vp.x > vp.y else big
 	var w := big if vp.x > vp.y else Config.camera_width
-	return Vector2(w, h / 0.577).length() * 0.5 + 8.0 + STEP
+	return Vector2(w, h / (sin(deg_to_rad(-Tusche.PITCH)) if Tusche.on else 0.577)).length() * 0.5 + 8.0 + STEP
 
 
 static func trails() -> Array:
@@ -365,13 +365,16 @@ func _stream_ground() -> void:
 			var c := Vector2i(cx, cz)
 			var fixed: bool = cx * TILE >= -World.CAMP_HALF_X and (cx + 1) * TILE <= World.CAMP_HALF_X \
 					and cz * TILE >= World.GROUND_MIN_Z
-			if _tiles.has(c) or fixed or (cz * TILE >= World.WALL_Z and absf((cx + 0.5) * TILE) < World.CAMP_HALF_X):
+			if _tiles.has(c) or fixed or (cz * TILE >= World.WALL_Z and (Tusche.on or absf((cx + 0.5) * TILE) < World.CAMP_HALF_X)):   # V2: neben dem Lager ist Schlucht
 				continue
 			var g := MeshInstance3D.new()
 			g.mesh = _tile
 			g.material_override = _ground
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			g.position = Vector3((cx + 0.5) * TILE, -0.01, (cz + 0.5) * TILE)   # unter dem festen Boden, wo sie sich überlappen
+			if Tusche.on and (cz + 1) * TILE > World.WALL_Z:
+				g.scale.z = (World.WALL_Z - cz * TILE) / TILE
+				g.position.z = (World.WALL_Z + cz * TILE) / 2.0
 			add_child(g)
 			_tiles[c] = g
 

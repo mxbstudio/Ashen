@@ -14,6 +14,7 @@ uniform sampler2D nrm_tex : filter_linear_mipmap;
 uniform sampler2D dep_tex : filter_nearest;  // R Tiefe zur Baumachse in Stufen, B Rest dazwischen, G Glut
 #ifdef TUSCHE
 uniform sampler2D striche_tex : repeat_enable, filter_linear_mipmap;
+uniform sampler2D rinde_tex : repeat_enable, filter_linear_mipmap;   // aus Max' Vorbild (tools/look/bild_teile.py)
 #endif
 uniform bool stump = false;
 uniform float kind = 0.0;
@@ -125,7 +126,12 @@ void fragment() {
 	// Kronen rund um den Helden sind kahl: Man sieht ihn, die Gegner und den Boden (Max, 23.12.: Bäume so groß wie echt).
 	// Beim Umkippen rauschen die Nadeln ins Bild.
 #ifdef TUSCHE
-	bool bare = true;   // V2: toter Wald wie im Vorbild
+	bool bare = true;   // V2: toter Wald wie im Vorbild: hohe nackte Stämme, Äste erst oben und nie vor dem Helden
+	if (!stump) {
+		vec2 sp = spine[int(cell + 0.5) * 9 + int(clamp((h - cut) / (top - cut), 0.0, 0.99) * 8.0)];
+		float low = mix(0.50, 1.3, smoothstep(clear_r.y, clear_r.x, near + 0.8 * fract(x * 3.1))) * top;
+		if (h > cut && abs(local.x - sp.x) > sp.y * 1.15 && h - 0.6 * abs(x) < low && (!lying || state.z <= 0.0)) discard;
+	}
 #else
 	float down = smoothstep(0.15, 0.9, state.x);
 	bool bare = grain >= mix(smoothstep(clear_r.x, clear_r.y, near), 1.0, down);
@@ -163,10 +169,12 @@ void fragment() {
 	}
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 #ifdef TUSCHE
-	if (wood.r <= 0.0 && !disc) {   // Rinde: flacher Ton mit senkrechten Strichen
-		float pen = texture(striche_tex, vec2(x * 0.42, h * 0.10) + cell * 0.23).g;
+	if (wood.r <= 0.0 && !disc) {   // Rinde aus dem Bild
+		vec2 s = mix(spine[int(cell + 0.5) * 9 + int(clamp((h - cut) / (top - cut), 0.0, 0.99) * 8.0)], cut_i, step(h, cut));
+		float q = clamp((local.x - s.x) / max(s.y, 0.02), -1.0, 1.0);   // quer über den Stamm, −1 … 1
+		vec3 bark = textureGrad(rinde_tex, vec2((2.5 + 0.34 * q) / 4.0, -h * 0.30 + cell * 0.23), vec2(dFdx(local.x), 0.0), vec2(0.0, dFdy(local.y) * 0.3)).rgb;
 		float tone = dot(col.rgb, vec3(0.33));
-		ALBEDO = pow(vec3(0.33, 0.30, 0.31) * (0.8 + 0.45 * smoothstep(0.01, 0.10, tone)) * (1.0 - 0.7 * pen), vec3(2.2)) * 1.9;
+		ALBEDO = pow(bark * 1.15 * (0.8 + 0.45 * smoothstep(0.01, 0.10, tone)), vec3(2.2)) * 1.9;
 	}
 #endif
 	EMISSION = vec3(1.0, 0.36, 0.08) * dg.g * (0.55 + 0.3 * sin(TIME * 1.3 + cell)) * (disc ? 0.0 : 1.0);

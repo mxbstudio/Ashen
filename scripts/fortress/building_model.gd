@@ -126,7 +126,7 @@ func _build_house() -> void:
 
 func _build_look() -> void:
 	var file := BuildingData.look_file(me.kind, clampi(me.level, 1, Building.MAX_LEVEL))
-	me.look = LookProp.building(file, BuildingData.faces_x(me.kind, me.global_position))
+	me.look = LookProp.building(file, BuildingData.faces_x(me.kind, me.global_position), Tusche.turn(me.global_position) if not me.kind in BuildingData.STALLS + ["stall", "quarry", "farm", "cemetery"] else 0.0)
 	me._house.add_child(me.look)
 	var mi: MeshInstance3D = me.look.get_child(0)
 	if mi.mesh.has_meta("fluegel"):   # Windmühle der Bäckerei

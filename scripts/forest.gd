@@ -41,14 +41,14 @@ const NOTCH := 0.62                # Anteil von Config.tree_fell für den Fallke
 const CROWN := 0.3                 # Anteil der Stammhöhe, ab dem Äste sitzen
 const PIECES := 7                  # in so viele Stücke wird der Stamm gehackt
 const FALL_END := 1.5              # rad – der Stumpf und die Äste halten den Stamm knapp über dem Boden
-const RIGHT := Vector3(0.7071, 0, -0.7071)   # im Bild nach rechts bzw. zur Kamera hin (sie dreht sich nie)
-const FRONT := Vector3(0.7071, 0, 0.7071)
+static var RIGHT := Tusche.right   # im Bild nach rechts bzw. zur Kamera hin (sie dreht sich nie)
+static var FRONT := Tusche.front
 var _part := {}                    # angefangenes Holz (0…1)
 var _dir := {}                     # angehackter Baum -> Fallrichtung
 var _fall := {}                    # kippender Baum -> [Winkel, Tempo]
 var _tilt := {}                    # liegender Stamm, der sich gerade setzt -> Winkel
 const SHAKE := 0.5                 # s
-const VIEW := Basis(Vector3(0.70711, 0, -0.70711), Vector3(-0.40825, 0.8165, -0.40825), Vector3(0.57735, 0.57735, 0.57735))   # Spielkamera
+static var VIEW := LookProp.CAM
 var _shake := {}                   # getroffener Baum -> Restzeit des Zitterns
 var _hands := {}                   # Baum -> [wer daran arbeitet, wann zuletzt (ms)]
 
@@ -368,6 +368,8 @@ func shadow_circles(at: Vector2, radius: float, out: Array) -> void:
 ## Steht im Bild ein Baum vor dieser Stelle? (scripts/look/umriss.gd) Die Kamera schaut entlang -FRONT schräg nach unten:
 ## ein Baum der Höhe h verdeckt, was bis zu 1,4 h hinter ihm liegt.
 func hides(p: Vector3) -> bool:
+	if Tusche.on and Riesen.hides(p):
+		return true
 	var c := {}
 	for k in 6:
 		var m := _cell(p + FRONT * k * CELL)
@@ -379,7 +381,7 @@ func hides(p: Vector3) -> bool:
 			var d := _pos[i] - p
 			var s := _height[i] * SIZE
 			var away := d.dot(FRONT)
-			if standing(i) and away > 0.2 and away < 17.0 * s and absf(d.dot(RIGHT)) < 3.0 * s:
+			if standing(i) and away > 0.2 and away < (22.0 if Tusche.on else 17.0) * s and absf(d.dot(RIGHT)) < 3.0 * s:
 				return true
 	return false
 
@@ -568,7 +570,7 @@ func _refresh_view() -> void:
 	var old := _shapes
 	_slot = {}
 	_shapes = {}
-	var mid := _focus + Vector3(7, 0, 7)   # zur Kamera hin weiter: hohe Kronen ragen von unten ins Bild
+	var mid := _focus + FRONT * (14.0 if Tusche.on else 9.9)   # zur Kamera hin weiter: hohe Kronen ragen von unten ins Bild
 	var lo := _cell(mid - Vector3(_r + 5.0, 0, _r + 5.0))
 	var hi := _cell(mid + Vector3(_r + 5.0, 0, _r + 5.0))
 	for cx in range(lo.x, hi.x + 1):
@@ -596,6 +598,7 @@ func _refresh_view() -> void:
 		_set_visual(i)
 	if Tusche.on:
 		Tusche.undergrowth(self, _slot.keys(), _pos)
+		Riesen.wood(self, _slot.keys(), _pos)
 
 
 ## Alle Bäume einer Variante und alle Stümpfe je in einem Rutsch zeichnen (spart viel Leistung im Browser).

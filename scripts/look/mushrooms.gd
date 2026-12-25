@@ -112,7 +112,7 @@ static func _build(wild: bool, v: int) -> Array:
 		var st := _begin()
 		for j in (4 if wild else 3):
 			if wild:
-				var k := rng.randf_range(0.4, 1.0) * (0.6 if out.dot(Vector3(1, 0, 1)) > 0.5 else 1.0)   # vorn niedrig: das Gesicht bleibt frei
+				var k := rng.randf_range(0.4, 1.0) * (0.6 if out.dot(Tusche.front) > 0.35 else 1.0)   # vorn niedrig: das Gesicht bleibt frei
 				var at := out * 0.36 + Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
 				_hat(st, Transform3D(Basis(side, -rng.randf_range(0.15, 0.4)), at), 0.36 * k, 0.17 * k, out * 0.6, rng, ASH)
 			else:   # ein großer, zwei kleine

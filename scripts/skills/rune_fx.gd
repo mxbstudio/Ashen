@@ -59,7 +59,7 @@ static func seal(parent: Node, at: Vector3, id: String, r: float, life := 1.6, p
 	m.set_shader_parameter("power", power)
 	parent.add_child(mi)
 	mi.global_position = Vector3(at.x, 0.06, at.z)
-	mi.rotation.y = PI / 4.0   # aufrecht für die Spielkamera
+	mi.rotation.y = deg_to_rad(Tusche.yaw)   # aufrecht für die Spielkamera
 	AshFx._run(mi, m, "age", life, life)
 	_seals = _seals.filter(is_instance_valid)
 	_seals.append(mi)
