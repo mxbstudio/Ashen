@@ -12,10 +12,6 @@ render_mode skip_vertex_transform, cull_disabled, depth_draw_opaque;
 uniform sampler2D col_tex : source_color, filter_linear_mipmap;
 uniform sampler2D nrm_tex : filter_linear_mipmap;
 uniform sampler2D dep_tex : filter_nearest;  // R Tiefe zur Baumachse in Stufen, B Rest dazwischen, G Glut
-#ifdef TUSCHE
-uniform sampler2D striche_tex : repeat_enable, filter_linear_mipmap;
-uniform sampler2D rinde_tex : repeat_enable, filter_linear_mipmap;   // aus Max' Vorbild (tools/look/bild_teile.py)
-#endif
 uniform bool stump = false;
 uniform float kind = 0.0;
 uniform float kinds = 4.0;
@@ -126,12 +122,13 @@ void fragment() {
 	// Kronen rund um den Helden sind kahl: Man sieht ihn, die Gegner und den Boden (Max, 23.12.: Bäume so groß wie echt).
 	// Beim Umkippen rauschen die Nadeln ins Bild.
 #ifdef TUSCHE
-	bool bare = true;   // V2: toter Wald wie im Vorbild: hohe nackte Stämme, Äste erst oben und nie vor dem Helden
-	if (!stump) {
-		vec2 sp = spine[int(cell + 0.5) * 9 + int(clamp((h - cut) / (top - cut), 0.0, 0.99) * 8.0)];
-		float low = mix(0.50, 1.3, smoothstep(clear_r.y, clear_r.x, near + 0.8 * fract(x * 3.1))) * top;
-		if (h > cut && abs(local.x - sp.x) > sp.y * 1.15 && h - 0.6 * abs(x) < low && (!lying || state.z <= 0.0)) discard;
-	}
+	bool bare = false;   // V2: gemalter toter Wald, Äste nie vor dem Helden
+	vec2 sp = spine[int(cell + 0.5) * 9 + int(clamp((h - cut) / (top - cut), 0.0, 0.99) * 8.0)];
+	if (stump || h < cut) sp = cut_i;
+	float q3 = (local.x - sp.x) / max(sp.y, 0.02);   // quer über den Stamm, −1 … 1
+	float low = mix(0.0, 1.0, smoothstep(clear_r.y, clear_r.x, near + 0.8 * fract(x * 3.1))) * top;
+	if (h > cut && abs(q3) > 1.2 && (stem || (!lying && h - 0.6 * abs(x) < low))) discard;
+	stem = false;
 #else
 	float down = smoothstep(0.15, 0.9, state.x);
 	bool bare = grain >= mix(smoothstep(clear_r.x, clear_r.y, near), 1.0, down);
@@ -147,6 +144,12 @@ void fragment() {
 	vec2 gx = dFdx(UV) / grid;
 	vec2 gy = dFdy(UV) / grid;
 	vec4 col = textureGrad(col_tex, uv, gx, gy);
+#ifdef TUSCHE
+	vec3 n = vec3(clamp(q3, -0.95, 0.95) * step(abs(q3), 1.2), 0.0, 0.0);
+	n.z = sqrt(1.0 - n.x * n.x);
+	vec3 dg = vec3(0.0);
+	float res = n.z * sp.y;
+#else
 	vec3 n = textureGrad(nrm_tex, uv, gx, gy).rgb * 2.0 - 1.0;
 	// Von Hand gefiltert: Die Grafikkarte mittelt nur in 8 Bit, das gäbe wieder Stufen auf der Rinde
 	vec2 tx = uv * vec2(textureSize(dep_tex, 0)) - 0.5;
@@ -155,6 +158,7 @@ void fragment() {
 	vec3 dg = mix(mix(texelFetch(dep_tex, at, 0).rgb, texelFetch(dep_tex, at + ivec2(1, 0), 0).rgb, f.x),
 			mix(texelFetch(dep_tex, at + ivec2(0, 1), 0).rgb, texelFetch(dep_tex, at + ivec2(1, 1), 0).rgb, f.x), f.y);
 	float res = ((dg.r * 255.0 + dg.b) / 254.0 * 2.0 - 1.0) * depth_range;
+#endif
 	ALBEDO = col.rgb;
 	ALPHA = col.a;
 	if (disc) {   // Jahresringe, zum Rand Rinde
@@ -168,15 +172,6 @@ void fragment() {
 		ALBEDO = wood;
 	}
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
-#ifdef TUSCHE
-	if (wood.r <= 0.0 && !disc) {   // Rinde aus dem Bild
-		vec2 s = mix(spine[int(cell + 0.5) * 9 + int(clamp((h - cut) / (top - cut), 0.0, 0.99) * 8.0)], cut_i, step(h, cut));
-		float q = clamp((local.x - s.x) / max(s.y, 0.02), -1.0, 1.0);   // quer über den Stamm, −1 … 1
-		vec3 bark = textureGrad(rinde_tex, vec2((2.5 + 0.34 * q) / 4.0, -h * 0.30 + cell * 0.23), vec2(dFdx(local.x), 0.0), vec2(0.0, dFdy(local.y) * 0.3)).rgb;
-		float tone = dot(col.rgb, vec3(0.33));
-		ALBEDO = pow(bark * 1.15 * (0.8 + 0.45 * smoothstep(0.01, 0.10, tone)), vec3(2.2)) * 1.9;
-	}
-#endif
 	EMISSION = vec3(1.0, 0.36, 0.08) * dg.g * (0.55 + 0.3 * sin(TIME * 1.3 + cell)) * (disc ? 0.0 : 1.0);
 	// Normale mit der Achse drehen
 	vec2 t = normalize(axis.xy);

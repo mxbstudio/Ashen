@@ -29,6 +29,7 @@ var _rock_mat := StandardMaterial3D.new()
 var _wall_mat: ShaderMaterial
 var _ground_mat: ShaderMaterial
 var _wall_cut := WALL_HEIGHT       # gerade sichtbare Höhe der Klippe
+var _away := 0.0                    # V2: 1 = Held draußen, gemalte Mauer weg
 var _player: Node3D
 
 
@@ -185,7 +186,7 @@ func _make_great_wall() -> void:
 	_wall_mat = Basalt.material()
 	_wall_mat.set_shader_parameter("dark_from", 25.0)   # nach oben verschwindet die Klippe im Dunkel
 	_wall_mat.set_shader_parameter("dark_to", 90.0)
-	for side in [-1.0, 1.0]:
+	for side in [-1.0, 1.0] if not Tusche.on else []:   # V2: gemalte Mauer (look/riesen.gd)
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var x0 := half_gate if side > 0 else -WALL_REACH
@@ -212,8 +213,8 @@ func _make_great_wall() -> void:
 			var rim: PackedVector2Array = all[i][0]
 			var covered := []
 			for j in all[i][1]:
-				covered.append(not Tusche.on and j >= 0 and hs[j] >= hs[i] + 1.5)
-			Basalt.column(st, rim, hs[i], rng, covered, Tusche.on)
+				covered.append(j >= 0 and hs[j] >= hs[i] + 1.5)
+			Basalt.column(st, rim, hs[i], rng, covered)
 		var mesh := st.commit()
 		for k in WALL_REPEAT:
 			var mi := MeshInstance3D.new()
@@ -245,13 +246,14 @@ func _process(delta: float) -> void:
 			return
 	var p := _player.global_position
 	var out := p.z < WALL_Z
-	var cut := WALL_CUT if not Tusche.on else clampf((WALL_Z - WALL_THICK / 2.0 - p.z) * 0.55, 1.2, WALL_CUT)   # V2: tiefer statt Loch
-	_wall_cut = move_toward(_wall_cut, cut if out else WALL_HEIGHT + 1.0, delta * 150.0)
-	_wall_mat.set_shader_parameter("cut_y", _wall_cut)
 	if Tusche.on:
-		Riesen.mat.set_shader_parameter("cut_y", _wall_cut)
+		_away = move_toward(_away, 1.0 if out else 0.0, delta * 4.0)
+		Riesen.mat.set_shader_parameter("weg", _away)
+		return
+	_wall_cut = move_toward(_wall_cut, WALL_CUT if out else WALL_HEIGHT + 1.0, delta * 150.0)
+	_wall_mat.set_shader_parameter("cut_y", _wall_cut)
 	_wall_mat.set_shader_parameter("hero_pos", p)
-	_wall_mat.set_shader_parameter("hole_r", Config.wall_fade_width if out and not Tusche.on else 0.0)
+	_wall_mat.set_shader_parameter("hole_r", Config.wall_fade_width if out else 0.0)
 	_wall_mat.set_shader_parameter("hole_alpha", Config.wall_fade_alpha)
 
 

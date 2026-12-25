@@ -12,7 +12,7 @@ const int FIRES = 7;
 #else
 const int FIRES = 16;
 #endif
-uniform sampler2D boden_tex : repeat_enable, filter_linear_mipmap;      // 24 m
+uniform sampler2D boden_tex : repeat_enable, filter_linear_mipmap;      // 48 m
 uniform sampler2D weg_tex : repeat_enable, filter_linear_mipmap;        // 12 m
 uniform sampler2D stein_tex : repeat_enable, filter_linear_mipmap;      // 8 m, Alpha: Stein
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
@@ -82,10 +82,6 @@ void fragment() {
 	vec3 src = texture(screen_tex, SCREEN_UV).rgb;
 	float ground = smoothstep(0.10, 0.04, w.y) * smoothstep(-0.14, -0.06, w.y);
 	float wet = smoothstep(-0.20, -0.42, w.y) * smoothstep(-1.2, -1.0, w.y);
-	float inland = max(step(p.y, -12.0), step(abs(p.x), 66.2) * step(p.y, 76.2));   // hinter der Lagergrenze liegt nur Fels
-	inland *= 1.0 - step(abs(p.y + 12.0), 1.4) * step(3.2, abs(p.x));     // Fuß der Klippe
-	ground *= max(inland, below);
-	wet *= max(inland, below);
 	vec3 gm = ground_at(p) * (1.0 - below);
 
 	// ---- Tusche: Die Tiefe im Bild ist auf jeder Fläche eine Ebene, jede Abweichung davon ist eine Kante. Die Feder zittert.
@@ -138,12 +134,12 @@ void fragment() {
 	} else if (ground > 0.01) {
 		// Zwei gegeneinander verschobene Lagen desselben Blatts, getrennt entlang einer gezeichneten Grenze: keine Wiederholung
 		float side = rausch(g * 0.013, 1) + (wob - 0.5) * 0.06;
-		vec3 a = texture(boden_tex, vec2(g.x, -g.y) / 24.0).rgb;
-		vec3 b = texture(boden_tex, vec2(-g.x, -g.y) / 24.0 + vec2(0.37, 0.61)).rgb;
+		vec3 a = texture(boden_tex, vec2(g.x, -g.y) / 48.0).rgb;
+		vec3 b = texture(boden_tex, vec2(-g.x, -g.y) / 48.0 + vec2(0.37, 0.61)).rgb;
 		vec3 f = mix(a, b, smoothstep(0.495, 0.505, side));
-		float bare = gm.r + (wob - 0.5) * 0.35 + (rausch(g * 0.06, 2) - 0.5) * 0.25;
+		float bare = gm.r + (wob - 0.5) * 0.35 + (rausch(g * 0.06, 2) - 0.5) * 0.3 + (rausch(g * 0.22, 0) - 0.5) * 0.5;   // ausgefranst, der Rand läuft nie gerade
 		vec3 erde = texture(weg_tex, vec2(g.x, -g.y) / 12.0).rgb;
-		f = mix(f, erde, smoothstep(0.30, 0.34, bare));
+		f = mix(f, erde, 0.85 * smoothstep(0.26, 0.40, bare));
 		f *= 1.0 - 0.55 * smoothstep(0.035, 0.012, abs(bare - 0.32)) * step(0.4, wob2);     // Linie am Wegrand
 		float leaf = smoothstep(0.08, 0.16, src.r - src.b);      // Laub unter den Bäumen (nadelteppich.gdshader)
 		f = mix(f, vec3(0.455, 0.240, 0.215) * (0.35 + 1.55 * dot(f, vec3(0.33))) * mix(0.86, 1.08, step(0.42, src.r)), leaf);
@@ -211,7 +207,8 @@ void fragment() {
 	mist = mix(mist, vec3(0.50, 0.16, 0.13), 0.6 * L * L * night);
 	col = mix(col, mist, m * (1.0 - 0.6 * ember) * smoothstep(0.0, 0.3, haze));
 
-	col = mix(col, mist * (0.9 + 0.35 * n), (1.0 - smoothstep(-13.0, -1.0, w.y)) * (1.0 - below));     // Schlucht am Kartenrand (look/riesen.gd)
+	float past = max(abs(p.x) - 67.0, p.y - 77.0) * step(-12.0, p.y);     // hinter der Lagergrenze versinkt der Wald im Dunst
+	col = mix(col, mist * (0.9 + 0.35 * n), smoothstep(0.0, 26.0, past) * 0.75 * (1.0 - below));
 
 	// Wahnsinns-Sicht: im Dunkeln lila Umrisse von allem, was über dem Boden steht
 	float mk = smoothstep(0.15, 0.75, madness) * mix(0.3, 1.0 - smoothstep(0.0, 0.4, L), night);

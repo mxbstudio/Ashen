@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Ashen V2: die Landschaft ist jetzt das Bild (25.12., Max: „Ich hätte es echt gerne so wie auf den Bildern. Also dass man sich in den
+Bildern bewegt, aber das Spiel wie Ashen ist“):** Das Vorbild ist in rund 30 Stücke zerschnitten (Ruine mit glühender Tür, Altarhügel,
+Mooshänge, Stämme, Felsen, Büsche) und als gemalte Kulisse um das Dorf und in den Wald gestellt; Klippe und Schlucht sind in V2 weg.
+Zwölf gemalte Bäume, fällbar wie bisher. Boden neu aus großen Bildstücken, Kachel 48 m. Die Mauer löst sich auf, wenn der Held draußen ist.
+Technik: `docs/SYSTEME.md` Zeile „Ashen V2“. Altes Ashen gleich. Grenzen: gleiche Motive wiederholen sich, neue brauchen neue Bilder; Häuser,
+Wegmarken und Menüs noch eigene Modelle. Offen: Bildrate am Handy, Rechte am Vorbild, erweitertes Bild + Gebäudebogen von Max.
+
 **Ashen V2 im Blick von Max' Vorbild (25.12., Max: „Die erste Perspektive finde ich am besten. Baue das Spiel mal so um … Erweitere das
 Bild nach unten in die Länge, bis genug Gebäude Platz hätten“):** Kamera wie im Bild (29° Neigung, lange Linse 18°, 19 m breit, Drehung 0°
 statt 45°): Tor oben in der Mitte, das Dorf zieht sich nach unten, Häuser schauen zur Kamera. Aus dem Bild selbst: Boden, Weg und Rinde

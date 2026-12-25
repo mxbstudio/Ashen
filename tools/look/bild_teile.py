@@ -1,8 +1,8 @@
-"""Bildteile für Ashen V2 aus Max' Vorbild (liegt nicht im Repo, sondern in den Projektdateien: look/begehbar/seite/original.webp): Rinde und Boden, nahtlos weitergezogen.
-Erst tools/look/tusche_boden.py (legt fest, wo Moos, Laub und Weg liegen), dann dieses Skript: Es malt die Flächen mit Stücken aus
-dem Bild nach (Bild-Quilting, Nähte mit kleinstem Fehler). Überschreibt boden.webp und weg.webp, schreibt rinde.webp
+"""Bildteile für Ashen V2 aus Max' Vorbild (liegt nicht im Repo, sondern in den Projektdateien: look/begehbar/seite/original.webp): Rinde und Weg, nahtlos weitergezogen (Boden, Bäume, Landschaft: tools/look/bild/).
+Erst tools/look/tusche_boden.py (legt den Weg an), dann dieses Skript: Es malt die Flächen mit Stücken aus
+dem Bild nach (Bild-Quilting, Nähte mit kleinstem Fehler). Überschreibt weg.webp, schreibt rinde.webp neben BILD
 (4 Bahnen zu je 192 px, linke bis rechte Stammkante). Neues Bild: PFLASTERFREI (freier Boden) und STAMM (Kanten) neu eintragen.
-Aufruf: python3 tools/look/bild_teile.py boden|weg|rinde BILD"""
+Aufruf: python3 tools/look/bild_teile.py weg|rinde BILD"""
 import cv2, sys
 import numpy as np
 rng=np.random.default_rng(7);OUT="assets/look/tusche/";O=cv2.imread(sys.argv[2]).astype(np.float32)
@@ -58,7 +58,7 @@ def boden(name,px_m,P,OV):
     ruhig=weich(alt,N/400);ziel=cv2.resize(ruhig,(N//2,N//2),interpolation=cv2.INTER_AREA);r=kachel(ziel,a,m,P,OV,3500,1.6)
     r=np.pad(r,((8,8),(8,8),(0,0)),mode='wrap');r=cv2.resize(r,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC)[16:-16,16:-16]
     # je Fläche die Farbe der Karte, die Zeichnung aus dem Bild
-    d=ruhig[...,2]-ruhig[...,0];k=np.digitize(d,[6]) if name=='boden.webp' else np.zeros(d.shape,int);neu=np.zeros_like(r)
+    d=ruhig[...,2]-ruhig[...,0];k=np.zeros(d.shape,int);neu=np.zeros_like(r)
     for c in (1,0):   # Sprenkel weg
         _,l,st,_=cv2.connectedComponentsWithStats((k==c).astype(np.uint8));k[(st[:,4]<N*N/1500)[l]&(k==c)]=1-c
     for c in range(k.max()+1):
@@ -76,7 +76,7 @@ def rinde():
         ov=L//5;s=cv2.GaussianBlur(schnitt(((a[:ov]-a[L-ov:])**2).sum(-1).T).T,(5,5),0)[...,None];a=np.r_[a[L-ov:]*(1-s)+a[:ov]*s,a[ov:L-ov]]
         a=np.where((a[...,2:]>a[...,1:2]*2.1)&(a[...,2:]>110),cv2.medianBlur(a.clip(0,255).astype(np.uint8),31),a).astype(np.float32);z=np.array([57,55,60.]);g=a.mean((0,1));a=a*(.35*z.mean()/g.mean()+.65*z/g)
         a=cv2.resize(a,(192,1024),interpolation=cv2.INTER_CUBIC);B.append(a+(a-cv2.GaussianBlur(a,(0,0),2))*.6);print('Bahn',j,'Höhe je Breite',round((L-ov)/192,2))
-    cv2.imwrite(OUT+'rinde.webp',np.clip(np.hstack(B),0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,90])
+    cv2.imwrite(sys.argv[2].rsplit('/',1)[0]+'/rinde.webp',np.clip(np.hstack(B),0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,90])
 
 
-{'boden':lambda:boden('boden.webp',42.7,84,28),'weg':lambda:boden('weg.webp',42.7,84,28),'rinde':rinde}[sys.argv[1]]()
+{'weg':lambda:boden('weg.webp',42.7,84,28),'rinde':rinde}[sys.argv[1]]()

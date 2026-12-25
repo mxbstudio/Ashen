@@ -27,8 +27,9 @@ var _pool: Array[CollisionShape3D] = []
 var _focus := Vector3.INF
 var _r := 0.0
 var _player: Node3D
-const Outline := preload("res://scripts/look/baum_umriss.gd")   # Umriss, Zellen und Schnittstellen aus dem Bäcker
-const VARIANTS := Outline.KINDS    # Baum i hat die Wuchsart i % VARIANTS
+const Rinde := preload("res://scripts/look/baum_umriss.gd")   # Umriss, Zellen und Schnittstellen aus dem Bäcker
+static var Outline: GDScript = load("res://scripts/look/baum_umriss_tusche.gd") if Tusche.on else Rinde   # V2: gemalte Bäume
+const VARIANTS := Rinde.KINDS    # Baum i hat die Wuchsart i % VARIANTS
 const SIZE := 1.0 / 3.75           # Höhe aus der Karte (2,5–4,5) -> Maßstab des 12-m-Baums: 8 bis 15 m
 var _trees: Array[MultiMesh] = []  # je Wuchsart
 var _mats: Array[ShaderMaterial] = []   # je Wuchsart, zuletzt der Stumpf
@@ -243,27 +244,27 @@ func hit(i: int, who: Node3D, effort: float, most: int) -> int:
 
 
 ## Höhe am Stamm (m im Bild-Maßstab) nach k der PIECES Stücke.
-func _height_of(i: int, k: float) -> float:
-	return lerpf(Outline.CUT, Outline.TOPS[i % VARIANTS], k / PIECES)
+func _height_of(i: int, k: float, o := Outline) -> float:
+	return lerpf(o.CUT, o.TOPS[i % VARIANTS], k / PIECES)
 
 
 ## Stammlinie: Mitte (seitlich im Bild) und Halbmesser auf Höhe h, wie im Atlas.
-func _spine(i: int, h: float) -> Vector2:
-	var t := inverse_lerp(Outline.CUT, Outline.TOPS[i % VARIANTS], h) * (Outline.SPINE_N - 1)
-	var k := clampi(int(t), 0, Outline.SPINE_N - 2)
-	var from := (i % VARIANTS * Outline.VIEWS + posmod(roundi(_yaw[i] / TAU * Outline.VIEWS), Outline.VIEWS)) * Outline.SPINE_N + k
-	return Outline.SPINE[from].lerp(Outline.SPINE[from + 1], clampf(t - k, 0.0, 1.0))
+func _spine(i: int, h: float, o := Outline) -> Vector2:
+	var t: float = inverse_lerp(o.CUT, o.TOPS[i % VARIANTS], h) * (o.SPINE_N - 1)
+	var k := clampi(int(t), 0, o.SPINE_N - 2)
+	var from: int = (i % VARIANTS * o.VIEWS + posmod(roundi(_yaw[i] / TAU * o.VIEWS), o.VIEWS)) * o.SPINE_N + k
+	return o.SPINE[from].lerp(o.SPINE[from + 1], clampf(t - k, 0.0, 1.0))
 
 
 ## Wo im Atlas die Rinde des k-ten Stücks liegt (shaders/rundholz.gdshader: strip).
 func _bark(i: int, k: int) -> Vector4:
-	var view := posmod(roundi(_yaw[i] / TAU * Outline.VIEWS), Outline.VIEWS)
+	var view := posmod(roundi(_yaw[i] / TAU * Rinde.VIEWS), Rinde.VIEWS)
 	var kind := i % VARIANTS
-	var mid := _spine(i, _height_of(i, k - 0.5))
-	var u: float = (mid.x - Outline.RECT.x) / Outline.RECT.z + 0.5 - Outline.STRIPS[kind * Outline.VIEWS + view]
+	var mid := _spine(i, _height_of(i, k - 0.5, Rinde), Rinde)
+	var u: float = (mid.x - Rinde.RECT.x) / Rinde.RECT.z + 0.5 - Rinde.STRIPS[kind * Rinde.VIEWS + view]
 	var v := [k - 1.0, float(k)].map(func(n: float) -> float:
-		return (kind + 0.5 - (_height_of(i, n) * 0.8165 - Outline.RECT.y) / Outline.RECT.w) / Outline.GRID.y)
-	return Vector4((Outline.GRID.x - 1.0 + float(view) / Outline.VIEWS + u) / Outline.GRID.x, mid.y / Outline.RECT.z / Outline.GRID.x, v[0], v[1])
+		return (kind + 0.5 - (_height_of(i, n, Rinde) * 0.8165 - Rinde.RECT.y) / Rinde.RECT.w) / Rinde.GRID.y)
+	return Vector4((Rinde.GRID.x - 1.0 + float(view) / Rinde.VIEWS + u) / Rinde.GRID.x, mid.y / Rinde.RECT.z / Rinde.GRID.x, v[0], v[1])
 
 
 ## Punkt am liegenden Stamm auf Höhe h (rechnet wie shaders/impostor.gdshader).
@@ -597,7 +598,7 @@ func _refresh_view() -> void:
 			_shapes[i] = _shape_at(_pos[i])
 		_set_visual(i)
 	if Tusche.on:
-		Tusche.undergrowth(self, _slot.keys(), _pos)
+		Riesen.undergrowth(self, _slot.keys(), _pos)
 		Riesen.wood(self, _slot.keys(), _pos)
 
 
@@ -608,7 +609,7 @@ func _build_multimesh() -> void:
 		var stump := v == VARIANTS
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/impostor.gdshader")
-		m.set_shader_parameter("col_tex", preload("res://assets/look/wald/baum_farbe.webp"))
+		m.set_shader_parameter("col_tex", load("res://assets/look/tusche/baeume.webp") if Tusche.on else preload("res://assets/look/wald/baum_farbe.webp"))
 		m.set_shader_parameter("nrm_tex", preload("res://assets/look/wald/baum_normale.webp"))
 		m.set_shader_parameter("dep_tex", preload("res://assets/look/wald/baum_tiefe.webp"))
 		m.set_shader_parameter("stump", stump)
@@ -645,7 +646,7 @@ func _outline_mesh(v: int) -> ArrayMesh:
 	for b in bands.size():
 		if bands[b].x >= bands[b].y:
 			continue
-		var y0 := b / rows if v < VARIANTS else 0.5 + (Outline.RECT.y - Outline.CUT * 0.8165 - 0.4) / Outline.RECT.w
+		var y0: float = b / rows if v < VARIANTS else 0.5 + (Outline.RECT.y - Outline.CUT * 0.8165 - 0.4) / Outline.RECT.w
 		var y1 := (b + 1) / rows if v < VARIANTS else 1.0
 		for uv in [Vector2(bands[b].x, y0), Vector2(bands[b].y, y0), Vector2(bands[b].x, y1),
 				Vector2(bands[b].x, y1), Vector2(bands[b].y, y0), Vector2(bands[b].y, y1)]:

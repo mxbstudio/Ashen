@@ -14,6 +14,9 @@ void fragment() {
 		float a = abs(fract(UV.x * 2.0) * 2.0 - 1.0) * 2.0 - 1.0;   // vorn und hinten dieselbe Rinde, ohne Naht
 		ALBEDO = textureLod(col_tex, vec2(strip.x + strip.y * a * 0.8, mix(strip.w, strip.z, UV.y * 2.0)), 0.0).rgb;
 	}
+#ifdef TUSCHE
+	ALBEDO *= vec3(0.34, 0.33, 0.36);     // Ashen V2: so dunkel wie die gemalten Stämme
+#endif
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.2;
 }

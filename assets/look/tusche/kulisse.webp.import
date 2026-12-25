@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bfy4as574toc"
-path="res://.godot/imported/rinde.webp-3f199eb420b7b5220f45fb1d569f8d48.ctex"
+uid="uid://blgyns84a0fm3"
+path="res://.godot/imported/kulisse.webp-12714bf97a3ef1968e1768b5f5441060.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/look/tusche/rinde.webp"
-dest_files=["res://.godot/imported/rinde.webp-3f199eb420b7b5220f45fb1d569f8d48.ctex"]
+source_file="res://assets/look/tusche/kulisse.webp"
+dest_files=["res://.godot/imported/kulisse.webp-12714bf97a3ef1968e1768b5f5441060.ctex"]
 
 [params]
 

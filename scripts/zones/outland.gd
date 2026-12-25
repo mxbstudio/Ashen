@@ -364,17 +364,14 @@ func _stream_ground() -> void:
 		for cz in range(lo.y, hi.y + 1):
 			var c := Vector2i(cx, cz)
 			var fixed: bool = cx * TILE >= -World.CAMP_HALF_X and (cx + 1) * TILE <= World.CAMP_HALF_X \
-					and cz * TILE >= World.GROUND_MIN_Z
-			if _tiles.has(c) or fixed or (cz * TILE >= World.WALL_Z and (Tusche.on or absf((cx + 0.5) * TILE) < World.CAMP_HALF_X)):   # V2: neben dem Lager ist Schlucht
+					and cz * TILE >= World.GROUND_MIN_Z and (not Tusche.on or (cz + 1) * TILE <= World.CAMP_MAX_Z)
+			if _tiles.has(c) or fixed or (cz * TILE >= World.WALL_Z and absf((cx + 0.5) * TILE) < World.CAMP_HALF_X and (not Tusche.on or (cz + 1) * TILE <= World.CAMP_MAX_Z)):
 				continue
 			var g := MeshInstance3D.new()
 			g.mesh = _tile
 			g.material_override = _ground
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			g.position = Vector3((cx + 0.5) * TILE, -0.01, (cz + 0.5) * TILE)   # unter dem festen Boden, wo sie sich überlappen
-			if Tusche.on and (cz + 1) * TILE > World.WALL_Z:
-				g.scale.z = (World.WALL_Z - cz * TILE) / TILE
-				g.position.z = (World.WALL_Z + cz * TILE) / 2.0
 			add_child(g)
 			_tiles[c] = g
 
