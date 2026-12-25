@@ -21,7 +21,6 @@ uniform float contrast = 1.1;
 // Schwarz (S-Kurve), Ecken dunkler, feine Körnung. 0 = Bild wie vorher.
 uniform float grade = 1.0;
 uniform float grain = 1.0;
-uniform float film = 1.0;        // weicher Filmschein über dem ganzen Bild (V2: 0)
 uniform float bloom = 1.0;       // Überstrahlen von Glut und Feuer (0 = aus)
 uniform float ash_world = 0.0;   // Gruft: matte Farben werden grau, nur Glut, Blut und Magie bleiben farbig
 uniform vec3 haze = vec3(0.0); // 17.12. Dunst in der Ferne: oben verschwimmt das Bild in diese Farbe statt in Schwarz (0 = wie vorher)
@@ -91,7 +90,7 @@ void fragment() {
 		veil += (textureLod(screen_tex, uv + o * 7.0, 2.5).rgb * 0.55 + textureLod(screen_tex, uv + o * 26.0, 4.5).rgb * 0.45) / 8.0;
 	}
 	col = mix(col, smooth_c, 0.62 * (1.0 - b));
-	col = mix(col, 1.0 - (1.0 - col) * (1.0 - veil * 0.55), 0.55 * film);
+	col = mix(col, 1.0 - (1.0 - col) * (1.0 - veil * 0.55), 0.55);
 	// 24.12. Überstrahlen: nur Glut und Feuer bluten in die Umgebung (grobe Mipmaps des Bildes, drei Zugriffe)
 	vec3 g1 = textureLod(screen_tex, uv, 3.0).rgb;
 	vec3 g2 = textureLod(screen_tex, uv, 4.5).rgb;

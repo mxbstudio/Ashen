@@ -65,11 +65,6 @@ jobs:
           mv build/web/index.pck build/web/index-$N.pck
           sed -i -e "s/GODOT_CONFIG = {/GODOT_CONFIG = {\"mainPack\":\"index-$N.pck\",/" \
             -e "s/\"index.pck\":/\"index-$N.pck\":/" build/web/index.html
-          # Ashen V2 (look/tusche.gd): eigene Seite /v2/ mit denselben Dateien, nur mit Startwert --v2
-          mkdir build/web/v2
-          sed -e 's/<head>/<head><base href="..\/">/' -e 's/"args":\[\]/"args":["--","--v2"]/' -e 's/<title>[^<]*/<title>Ashen V2/' \
-            build/web/index.html > build/web/v2/index.html
-          grep -q '<base href="../">' build/web/v2/index.html && grep -q '"--v2"' build/web/v2/index.html
           # tools/web/sw.js räumt den Zwischenspeicher aus Build #368 weg (hing am Handy)
           cp tools/web/sw.js build/web/sw.js
           touch build/web/.nojekyll

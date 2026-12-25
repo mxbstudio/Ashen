@@ -1,10 +1,11 @@
-## Isometrische Kamera: orthografisch, schräg von oben (45° gedreht, ~35° geneigt; Ashen V2: Tusche.yaw/PITCH).
+## Isometrische Kamera: orthografisch, schräg von oben (45° gedreht, ~35° geneigt).
 ## Folgt sanft dem Ziel (dem Hüter).
 extends Node3D
 
 @export var target: Node3D
 
 const PITCH_DEG := -35.264   # klassischer Iso-Winkel
+const YAW_DEG := 45.0
 const DISTANCE := 160.0    # 37. Chat: weit zurück, sonst schneidet die nahe Bildebene die 100-m-Klippe ab
 
 var camera: Camera3D
@@ -16,11 +17,9 @@ func _ready() -> void:
 	_update_size()
 	camera.near = 1.0
 	camera.far = 330.0
-	camera.rotation_degrees = Vector3(Tusche.PITCH if Tusche.on else PITCH_DEG, Tusche.yaw, 0)
+	camera.rotation_degrees = Vector3(PITCH_DEG, YAW_DEG, 0)
 	# Kamera entlang ihrer Blickrichtung nach hinten versetzen
 	camera.position = camera.transform.basis.z * DISTANCE
-	if Tusche.on:
-		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	add_child(camera)
 	camera.current = true
 	add_to_group("camera")
@@ -88,8 +87,6 @@ func _update_size() -> void:
 		camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	_kick = maxf(_kick - get_process_delta_time() * 4.0, 0.0)
 	camera.size = Config.camera_width * (1.0 + 0.05 * _kick * _kick) * (1.0 - 0.07 * lean)   # Dash: kurz heraus
-	if Tusche.on:
-		Tusche.lens(camera, maxf(vp.x, vp.y) / minf(vp.x, vp.y))
 
 
 ## Wandelt eine Bildschirm-Richtung (x rechts, y unten) in eine Bodenrichtung um.

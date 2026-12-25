@@ -110,7 +110,7 @@ const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gathere
 ## Zeigt das Modell gespiegelt nach +x (statt +z)? Je nachdem, was näher zum Feuer zeigt. Ställe nie (ihr
 ## Grundriss ist nicht quadratisch), der Steinbruch auch nicht (55. Chat, Max: die Felswand gehört hinten an die Klippe).
 static func faces_x(k: String, p: Vector3) -> bool:
-	return not Tusche.on and -p.x > -p.z and not k in STALLS and not k in ["stall", "quarry"]
+	return -p.x > -p.z and not k in STALLS and not k in ["stall", "quarry"]
 
 
 # --- Platz im Dorf (55. Chat, Max: kleine Waben, ein Gebäude belegt mehrere) ---------------------------------

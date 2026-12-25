@@ -86,8 +86,8 @@ func _process(delta: float) -> void:
 	var want := Vector2(vp.x / 2.0, vp.y * TOP * 0.55)
 	var d := cam.unproject_position(b.global_position) - want
 	var mpp: float = cam.size / (vp.x if cam.keep_aspect == Camera3D.KEEP_WIDTH else vp.y)   # Meter je Bildpunkt
-	var move: Vector3 = camera_rig.screen_to_ground(Vector2(d.x, d.y / sin(-cam.rotation.x)).normalized()) \
-			* Vector2(d.x * mpp, d.y * mpp / sin(-cam.rotation.x)).length()
+	var move: Vector3 = camera_rig.screen_to_ground(Vector2(d.x, d.y / sin(deg_to_rad(35.264))).normalized()) \
+			* Vector2(d.x * mpp, d.y * mpp / sin(deg_to_rad(35.264))).length()
 	camera_rig.global_position += move * (1.0 - exp(-10.0 * delta))
 
 

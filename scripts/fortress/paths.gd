@@ -116,7 +116,7 @@ func _make_mesh() -> void:
 func set_highlight(on: bool, district := []) -> void:
 	if on and _shine == null:
 		_shine = Shader.new()
-		_shine.code = "#define HIGHLIGHT\n" + _mat.shader.code   # nicht SHADER.code: das friert Godot beim Übersetzen ein, V2 fehlt dann
+		_shine.code = "#define HIGHLIGHT\n" + SHADER.code
 	_mat.shader = _shine if on else SHADER
 	_mat.render_priority = 1 if on else 0
 	_mat.set_shader_parameter("highlight", 1.0 if on else 0.0)

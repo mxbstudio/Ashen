@@ -80,13 +80,6 @@ func _apply(n: float) -> void:
 		environment.ambient_light_energy = 1.5
 		environment.background_color = Color.BLACK
 		return
-	if Tusche.on:   # das Licht der Tageszeit malt tusche.gdshader, hier nur Form: zwei Töne ohne Farbe
-		Lights.set_rim(0.0)
-		environment.ambient_light_color = Color.WHITE
-		environment.ambient_light_energy = 0.42
-		sky_light.light_color = Color.WHITE
-		sky_light.light_energy = 0.66
-		return
 	if environment:
 		var amb := DAY_AMBIENT.lerp(NIGHT_AMBIENT, n)
 		environment.ambient_light_color = amb.lerp(amb * DUSK_TINT * 1.4, dusk * 0.5)

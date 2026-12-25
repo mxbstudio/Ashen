@@ -1,29 +1,10 @@
 # Aschen – Fortschritt
 
-**Entwurf „Stimmung des Vorbilds“ für V2 abgelehnt (25.12., Max: „Es sieht nicht so geil wie auf dem Bild aus. Wir lassen die alte Version“):**
-Zurückgenommen, V2 bleibt auf Stand #582. Weiter geht es am alten Ashen.
-
-**Ashen V2: die Landschaft ist jetzt das Bild (25.12., Max: „Ich hätte es echt gerne so wie auf den Bildern. Also dass man sich in den
-Bildern bewegt, aber das Spiel wie Ashen ist“):** Das Vorbild ist in rund 30 Stücke zerschnitten (Ruine mit glühender Tür, Altarhügel,
-Mooshänge, Stämme, Felsen, Büsche) und als gemalte Kulisse um das Dorf und in den Wald gestellt; Klippe und Schlucht sind in V2 weg.
-Zwölf gemalte Bäume, fällbar wie bisher. Boden neu aus großen Bildstücken, Kachel 48 m. Die Mauer löst sich auf, wenn der Held draußen ist.
-Technik: `docs/SYSTEME.md` Zeile „Ashen V2“. Altes Ashen gleich. Grenzen: gleiche Motive wiederholen sich, neue brauchen neue Bilder; Häuser,
-Wegmarken und Menüs noch eigene Modelle. Offen: Bildrate am Handy, Rechte am Vorbild, erweitertes Bild + Gebäudebogen von Max.
-
-**Ashen V2 im Blick von Max' Vorbild (25.12., Max: „Die erste Perspektive finde ich am besten. Baue das Spiel mal so um … Erweitere das
-Bild nach unten in die Länge, bis genug Gebäude Platz hätten“):** Kamera wie im Bild (29° Neigung, lange Linse 18°, 19 m breit, Drehung 0°
-statt 45°): Tor oben in der Mitte, das Dorf zieht sich nach unten, Häuser schauen zur Kamera. Aus dem Bild selbst: Boden, Weg und Rinde
-(`tools/look/bild_teile.py`), auf alle Bäume und neue Riesenstämme gelegt (`look/riesen.gd`). Neben und unter dem Lager Schlucht statt
-Wald (nur Bild, Baufläche gleich). Draußen sinkt die Klippe tiefer ab, hinter dem Tor hat der Held seinen Umriss. Altes Ashen gleich. Offen:
-Bildrate am Handy, Rechte am Vorbild (Teile davon stecken jetzt im öffentlichen Spiel), Menüs und Wegmarken noch im alten Stil.
-
-**Ashen V2 im Tusche-Stil, neben dem alten (25.12., Max: „lass ein Ashen im alten Stil und mach eins komplett im neuen Stil“):**
-Derselbe Spielcode, zwei Bilder: Tuschelinien, flache kalte Farben, rotes Licht, petrolfarbener Dunst, gezeichneter Boden, rotes Laub und
-Büsche, kahle Bäume, Kamera mit Tiefe; auch die Gruft. Klippe am Tor draußen massiv und tiefer
-abgeschnitten statt gerastertem Loch (Max: „in der Mauer neben dem Tor … noch eine Lücke“). Web: eigene Seite `/v2/`; App: Knopf oben links
-im Hauptmenü („New look: V2“ / „Classic look“), startet neu. V2 übernimmt beim ersten Start Dorf, Erbe und Einstellungen, danach getrennte
-Stände (`*_v2.json`). Altes Ashen unverändert bis auf den Knopf. Tempo im Container je nach Ort ähnlich (−40 bis +20 %). Offen: Bildrate am
-Handy, Rückmeldung. Schwach: gemalte Wegmarken und Menüs noch im alten Stil.
+**Ashen V2 wieder ausgebaut (25.12., Max: „Es sieht nicht so geil wie auf dem Bild aus. Wir lassen die alte Version“, „Ja, raus damit“):**
+Der Versuch, das ganze Spiel in den Stil von Max' gemaltem Waldbild zu bringen (#580 bis #582 und ein Entwurf), ist beendet: Seite `/v2/`,
+Knopf im Hauptmenü, Shader, Bilder und Werkzeuge sind weg, das Spiel steht wieder genau auf dem Stand von #579. Der alte Spielstand war
+immer getrennt und bleibt. Code aufgehoben: Commit `0678c0b` und Projektdateien `look/ashen_v2/code`. Erfahrung: Das Bild lebt davon, dass
+jeder Fleck für einen festen Blick gemalt ist; mit freiem Bauen und Laufen ist das nicht zu erreichen.
 
 **Feste Bäume, Umriss für Verdeckte (25.12., Max: „Bäume werden zu transparent … deutlich erkennbare Umrisse“, dann „Ja, so einbauen“):**
 Stämme vor dem Helden werden nicht mehr weggerastert. Verdeckte Teile des Helden bekommen einen goldenen, die von Gegnern einen roten

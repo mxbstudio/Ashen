@@ -37,7 +37,6 @@ var _edges: Array = []
 var _embers: CPUParticles2D
 var _info: Label                   # Spielstand ganz unten
 var _plates: Array = []            # die drei Knöpfe in den Rahmen
-var _swap: Button                  # oben links: altes Ashen ⇄ V2 (look/tusche.gd)
 var _running := false              # aus dem Spiel geöffnet: der Lauf wartet angehalten dahinter
 var _result_box: PanelContainer
 var _result: VBoxContainer         # Ergebnis nach Sieg/Niederlage
@@ -97,9 +96,6 @@ func _ready() -> void:
 		var b := _button()
 		_art.add_child(b)
 		_plates.append(b)
-	_swap = UiStyle.button("Classic look" if Tusche.on else "New look: V2", UiStyle.BONE, 24, Vector2(200, 60))
-	_swap.pressed.connect(func(): _swap.text = "…" if Tusche.swap() else "Close and reopen Ashen")
-	add_child(_swap)
 	_result_box = PanelContainer.new()   # Ergebnis auf dunklem Grund über dem Runenkreis
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.02, 0.01, 0.01, 0.75)
@@ -202,7 +198,6 @@ func _layout() -> void:
 		_edges[i].visible = vp.x > w
 		_edges[i].size = Vector2(w * 0.14, vp.y)
 		_edges[i].position = Vector2(0.0 if i == 0 else w * 0.86, 0)
-	_swap.position = Vector2(8, 30 + UiStyle.safe_top(get_viewport()))
 	_embers.position = Vector2(704, 2120) * k
 	_embers.emission_rect_extents = Vector2(260, 40) * k
 	_embers.scale = Vector2.ONE * maxf(k * 1.6, 0.4)
@@ -289,7 +284,7 @@ func _clear() -> void:
 func _set_sub(on: bool) -> void:
 	_dim.visible = on
 	_scroll.visible = on
-	for c in [_info, _swap] + _plates:
+	for c in [_info] + _plates:
 		c.visible = not on
 	_result_box.visible = not on and not _end.is_empty()
 

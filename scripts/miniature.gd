@@ -35,7 +35,6 @@ func _process(_delta: float) -> void:
 		_mat.set_shader_parameter("grade", 0.65 if Lights.below else Config.look_grade)
 		_mat.set_shader_parameter("grain", Config.look_grain * (0.25 if Lights.below else 1.0))
 		_mat.set_shader_parameter("bloom", Config.look_bloom)
-		_mat.set_shader_parameter("film", 1.0)
 		_mat.set_shader_parameter("ash_world", 1.0 if Lights.below else 0.0)
 		_mat.set_shader_parameter("moon", 0.0 if Lights.below else 1.0)
 		var hz := Color(0.16, 0.17, 0.19).lerp(Color(0.09, 0.11, 0.145), Lights.night) * (0.0 if Lights.below else Config.look_haze * 0.3)   # kühl-grau am Tag (22.12.: vorher warm), kalt nachts
@@ -46,11 +45,6 @@ func _process(_delta: float) -> void:
 		_mat.set_shader_parameter("inner", maxf(Config.miniature_inner, 0.25) if r else Config.miniature_inner)
 		_mat.set_shader_parameter("soft", Config.miniature_soft)
 		_mat.set_shader_parameter("darkness", Config.miniature_dark * (0.3 if r else 1.0) * mini)
-		if Tusche.on:   # Farben und Rand macht tusche.gdshader
-			for k in ["grade", "moon", "blur", "darkness", "film", "ash_world"]:
-				_mat.set_shader_parameter(k, 0.0)
-			_mat.set_shader_parameter("saturation", 1.0)
-			_mat.set_shader_parameter("contrast", 1.0)
 		# Wabern nur mit Wahnsinn (Wunsch Max): ab 20 langsam stärker, bei 100 voll
 		var p := get_tree().get_first_node_in_group("player")
 		var m: float = p.madness.value if p and p.get("madness") else 0.0

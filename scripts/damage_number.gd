@@ -16,7 +16,6 @@ func setup(amount: float, col: Color, small := false, big := false) -> void:
 	if big:
 		modulate = Color(1.0, 0.86, 0.68)
 		_px = 0.0016
-	_px *= Tusche.label
 	pixel_size = _px * (1.8 if big else 1.0)
 	outline_modulate = Color(0, 0, 0, 0.9)
 

@@ -3,8 +3,8 @@
 ## Verdeckung und Licht. Gibt einen Knoten am Fuß zurück; skaliert man ihn, schrumpft das Bild mit.
 class_name LookProp
 
-## Kamerawinkel wie camera_rig (PITCH_DEG, Tusche.yaw) – die Bilder sind in genau diesem Winkel gemalt.
-static var CAM := Basis.from_euler(Vector3(deg_to_rad(-35.264), deg_to_rad(Tusche.yaw), 0.0))
+## Kamerawinkel wie camera_rig (PITCH_DEG, YAW_DEG) – die Bilder sind in genau diesem Winkel gemalt.
+static var CAM := Basis.from_euler(Vector3(deg_to_rad(-35.264), deg_to_rad(45.0), 0.0))
 static var _mats := {}
 
 
@@ -70,8 +70,7 @@ static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85
 ## Gebäude der Aschewelt (tools/look/aschenhaus.gd, aschenbau.gd), Tür nach +z oder gespiegelt nach +x (flip). Was dazugehört,
 ## steht als Meta am Mesh: Lichter (nur wenn jemand da ist, set_lit), Erkennungszeichen (laufen immer), Arbeitsplatz und
 ## Sitzplätze als Punkte unter root.
-## turn (nur Ashen V2, Bogenmaß): leicht zur Dorfmitte gedreht, sonst sähe man von vorn nur flache Fassaden.
-static func building(file: String, flip := false, turn := 0.0) -> Node3D:
+static func building(file: String, flip := false) -> Node3D:
 	if not _mats.has("asche|lit"):
 		for k in [["asche", 0.25], ["asche|lit", 1.0]]:
 			var m := ShaderMaterial.new()
@@ -84,7 +83,6 @@ static func building(file: String, flip := false, turn := 0.0) -> Node3D:
 	mi.mesh = load("res://assets/look/3d/%s.res" % file)
 	mi.material_override = _mats["asche"]
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # Schatten liegt in der Aschekarte
-	mi.rotation.y = turn
 	if flip:
 		mi.basis = Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0))
 	root.add_child(mi)

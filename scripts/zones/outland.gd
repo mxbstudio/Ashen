@@ -66,7 +66,7 @@ static func view_radius(from: Node) -> float:
 	var big: float = Config.camera_width * maxf(vp.x, vp.y) / minf(vp.x, vp.y)
 	var h := Config.camera_width if vp.x > vp.y else big
 	var w := big if vp.x > vp.y else Config.camera_width
-	return Vector2(w, h / (sin(deg_to_rad(-Tusche.PITCH)) if Tusche.on else 0.577)).length() * 0.5 + 8.0 + STEP
+	return Vector2(w, h / 0.577).length() * 0.5 + 8.0 + STEP
 
 
 static func trails() -> Array:
@@ -364,8 +364,8 @@ func _stream_ground() -> void:
 		for cz in range(lo.y, hi.y + 1):
 			var c := Vector2i(cx, cz)
 			var fixed: bool = cx * TILE >= -World.CAMP_HALF_X and (cx + 1) * TILE <= World.CAMP_HALF_X \
-					and cz * TILE >= World.GROUND_MIN_Z and (not Tusche.on or (cz + 1) * TILE <= World.CAMP_MAX_Z)
-			if _tiles.has(c) or fixed or (cz * TILE >= World.WALL_Z and absf((cx + 0.5) * TILE) < World.CAMP_HALF_X and (not Tusche.on or (cz + 1) * TILE <= World.CAMP_MAX_Z)):
+					and cz * TILE >= World.GROUND_MIN_Z
+			if _tiles.has(c) or fixed or (cz * TILE >= World.WALL_Z and absf((cx + 0.5) * TILE) < World.CAMP_HALF_X):
 				continue
 			var g := MeshInstance3D.new()
 			g.mesh = _tile

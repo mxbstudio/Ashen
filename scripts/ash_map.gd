@@ -173,7 +173,7 @@ func _draw_bodies(n: Node2D) -> void:
 		var trees := []
 		forest.shadow_circles(center, reach, trees)
 		for t in trees:
-			_body(n, Vector3(t.x, 0, t.y), Vector2(0.2, 0.2), 5.0 if Tusche.on else 0.0, 0.45)
+			_body(n, Vector3(t.x, 0, t.y), Vector2(0.2, 0.2), 0.0, 0.45)
 
 
 func _body(n: Node2D, p: Vector3, half: Vector2, height: float, drift := 1.0) -> void:

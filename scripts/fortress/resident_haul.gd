@@ -221,7 +221,7 @@ func start_build(site: Node3D) -> void:
 	me._path.clear()
 	var h: Vector2 = site.footprint()
 	# eine Stelle am Rand der Baustelle, zur Kamera hin (50. Chat: man sieht ihn hämmern)
-	var side := Tusche.front.rotated(Vector3.UP, me._rng.randf_range(-0.9, 0.9))
+	var side := Vector3(1, 0, 1).normalized().rotated(Vector3.UP, me._rng.randf_range(-0.9, 0.9))
 	var r := absf(side.x) * h.x / 2.0 + absf(side.z) * h.y / 2.0 + 0.45
 	me._path.append(site.global_position + side * r)
 

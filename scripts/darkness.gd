@@ -41,9 +41,7 @@ func _ready() -> void:
 	_mat.set_shader_parameter("noise_tex", load("res://shaders/smoke_noise.png"))   # Rauch und Ranken (19. Chat)
 	_mat.render_priority = Material.RENDER_PRIORITY_MIN + 1   # vor Schrift, Flammen und Augen zeichnen (nur die Wege am Boden davor, 17. Chat)
 	_ash_mat = ShaderMaterial.new()
-	_ash_soft = load("res://shaders/tusche.gdshader" if Tusche.on else "res://shaders/aschewelt.gdshader")
-	if Tusche.on:
-		Tusche.dress(_ash_mat)
+	_ash_soft = load("res://shaders/aschewelt.gdshader")
 	_ash_eco = Shader.new()
 	_ash_eco.code = "#define SPAR\n" + _ash_soft.code
 	_ash_mat.set_shader_parameter("ash_tex", preload("res://assets/look/asche.png"))
@@ -189,12 +187,12 @@ func _process(_delta: float) -> void:
 		bs = 1.0 if _siege.has_boss() else 0.0
 	_siege_shown = move_toward(_siege_shown, sg, _delta * 0.25)
 	_boss_shown = move_toward(_boss_shown, bs, _delta * 0.15)
-	var mat := _mat if Lights.below and not Tusche.on else _ash_mat
+	var mat := _mat if Lights.below else _ash_mat
 	if material_override != mat:
 		material_override = mat
 	mat.set_shader_parameter("madness", _mad_shown)
 	_update_cold(focus, mat)
-	if mat == _mat:
+	if Lights.below:
 		_mat.set_shader_parameter("lights", _buf)   # nur für den Lichtschein um Flammen
 		_mat.set_shader_parameter("halo_count", mini(mini(Config.look_halos, Config.eco(MAX_LIGHTS, 4)), n))
 		_mat.set_shader_parameter("brightness", clampf(Config.brightness, 0.0, 1.0))
@@ -226,10 +224,7 @@ func _update_ash(lamp: Node3D, lamp_r: float, n: int) -> void:
 	_ash_mat.set_shader_parameter("figures", who)
 	_ash_mat.set_shader_parameter("ground_center", _ground.center)
 	_ash_mat.set_shader_parameter("ground_size", _ground.extent)
-	if Tusche.on:   # dieselbe Zeichnung auch in der Gruft
-		_ash_mat.set_shader_parameter("below", float(Lights.below))
-	_ash_mat.set_shader_parameter("night", maxf(Lights.night, float(Lights.below)))
-	_ash_mat.set_shader_parameter("hero", player.global_position if is_instance_valid(player) else global_position)
+	_ash_mat.set_shader_parameter("night", Lights.night)
 	_ash_mat.set_shader_parameter("moon", 1.0 + (0.96 - Config.darkness_night) * 2.5 + (Config.brightness - 0.45) * 1.5)
 	_ash_mat.set_shader_parameter("haze", Config.look_haze * 0.3)
 	_ash_mat.set_shader_parameter("siege", _siege_shown)
@@ -248,21 +243,16 @@ func _place_map(cam: Camera3D, delta: float) -> void:
 	var depth := h / sin(deg_to_rad(-cam.rotation_degrees.x))   # sichtbare Bodentiefe
 	var back := 3.0
 	var ahead := 12.0
-	var mid := cam.global_position - b.z * (cam.global_position.y / b.z.y)   # Bildmitte am Boden
-	if Tusche.on:   # mit Tiefe: oben reicht das Bild weiter als unten und ist dort breiter
-		var top := Tusche.ground(cam, Vector2(vp.x, 0.0)) - mid
-		var low := Tusche.ground(cam, Vector2(vp.x, vp.y)) - mid
-		_ash_mat.set_shader_parameter("reach", Vector2(top.x, top.z).dot(fwd))
-		w = Vector2(top.x, top.z).dot(right) * 2.0
-		ahead += Vector2(top.x, top.z).dot(fwd) - depth * 0.5
-		back -= Vector2(low.x, low.z).dot(fwd) + depth * 0.5
 	var size := Vector2(w + 6.0, depth + back + ahead)
 	var mpp: float = maxf(Config.light_map_m, 0.05) * Config.eco(1.0, 1.7)   # Akku sparen: Lichtkarte gröber
 	var res := Vector2i((size / mpp / 16.0).ceil()) * 16   # in 16er-Schritten (Zoom)
 	if _map.size != res:
 		_map.size = res
 	size = Vector2(res) * mpp
-	var c := Vector2(mid.x, mid.z) + fwd * (ahead - back) * 0.5
+	var cp := cam.global_position
+	var dir := -b.z
+	var g := cp + dir * (-cp.y / minf(dir.y, -0.001))   # Bildmitte am Boden
+	var c := Vector2(g.x, g.z) + fwd * (ahead - back) * 0.5
 	for m in [_mat, _ash_mat, _map_mat]:
 		m.set_shader_parameter("map_center", c)
 		m.set_shader_parameter("map_right", right)

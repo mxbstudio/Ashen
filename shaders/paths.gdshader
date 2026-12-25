@@ -30,9 +30,6 @@ float mask(vec2 p) {
 }
 
 void vertex() {
-#if defined(TUSCHE) && !defined(HIGHLIGHT)
-	VERTEX = vec3(0.0);   // nichts zu sehen: malt tusche.gdshader aus der Aschekarte
-#endif
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -63,10 +60,6 @@ void fragment() {
 	ALBEDO *= 1.0 - 0.35 * smoothstep(0.3, 0.55, mk) * (1.0 - smoothstep(0.6, 0.95, mk));   // Schatten an der Innenkante
 	ALPHA = max(road, trample);   // 38. Chat: voll deckend, sonst geht der Pfad im Ocker-Gras unter
 	EMISSION = ALBEDO * road * highlight * 0.9;
-#ifdef TUSCHE
-	EMISSION = dot(ALBEDO, vec3(0.3, 0.59, 0.11)) * vec3(0.75, 0.95, 0.95) * road;   // V2: kaltes Grau, ohne das warme Licht
-	ALBEDO = vec3(0.0);
-#endif
 	vec2 zi = min(wpos.xz - zone.xy, zone.zw - wpos.xz);
 	float zk = (zone.z > zone.x) ? smoothstep(0.0, 1.5, min(zi.x, zi.y)) * highlight : 0.0;
 	vec3 zc = vec3(1.0, 0.85, 0.5);

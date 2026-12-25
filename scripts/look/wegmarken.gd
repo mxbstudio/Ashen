@@ -70,13 +70,10 @@ func _ready() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for r in RIDGES:
 		_ridge(st, r)
-	if Tusche.on:
-		Riesen.row(self, _low)
-	else:
-		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
-		mi.material_override = Basalt.material()
-		add_child(mi)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = Basalt.material()
+	add_child(mi)
 	for m in MARKS:
 		prop(self, m[3], m[5], m[2])
 		var sh := HomeShrine.new()
@@ -210,9 +207,6 @@ static func glow(pos: Vector3, col: Color, size: float, strength: float) -> Mesh
 	return mi
 
 
-var _low: Array[Vector3] = []      # V2: hier stehen gemalte Felsen und Büsche statt der Säulen
-
-
 ## Grat der Torschlucht aus Basaltsäulen (am Tor niedrig, draußen höher).
 func _ridge(st: SurfaceTool, pts: Array) -> void:
 	for i in pts.size() - 1:
@@ -230,9 +224,5 @@ func _ridge(st: SurfaceTool, pts: Array) -> void:
 				for e in 6:
 					var ang := off + TAU * e / 6.0
 					rim.append(c + Vector2(cos(ang), sin(ang)) * r * _rng.randf_range(0.85, 1.1))
-				if Tusche.on:
-					if j % 3 == 0 and k == 0:
-						_low.append(Vector3(c.x, 0, c.y))
-				else:
-					Basalt.column(st, rim, _rng.randf_range(0.9, 1.7) + out * _rng.randf_range(0.6, 1.6), _rng)
+				Basalt.column(st, rim, _rng.randf_range(0.9, 1.7) + out * _rng.randf_range(0.6, 1.6), _rng)
 				_solid(Vector3(c.x, 0, c.y), r * 0.9)

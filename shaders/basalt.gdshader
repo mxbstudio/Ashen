@@ -10,9 +10,6 @@ render_mode cull_disabled;
 
 uniform sampler2D side_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D top_tex : source_color, filter_linear_mipmap, repeat_enable;
-#ifdef TUSCHE
-uniform sampler2D striche_tex : repeat_enable, filter_linear_mipmap;
-#endif
 uniform float side_m = 4.5;     // so viele Meter breit ist die Seiten-Textur
 uniform float top_m = 5.0;
 uniform float ink_m = 0.07;     // Breite der Tusche-Kante in Metern
@@ -67,11 +64,6 @@ void fragment() {
 			c *= mix(0.55, 1.0, smoothstep(0.0, 6.0, wpos.y));   // unten dunkler (Geröll, Feuchte)
 		}
 		c *= tint * COLOR.g;
-#ifdef TUSCHE
-		vec2 q = UV2.y > 0.5 ? wpos.xz : vec2(UV.x, wpos.y);
-		c = pow((UV2.y > 0.5 ? vec3(0.36, 0.45, 0.46) : vec3(0.255, 0.31, 0.36)) * COLOR.g, vec3(2.2)) * 1.9;
-		c *= 1.0 - 0.7 * texture(striche_tex, q * 0.13).r;
-#endif
 		c *= 1.0 - 0.8 * smoothstep(dark_from, dark_to, wpos.y);
 		e = min(e, (cut_y - wpos.y) * 0.6);   // Tusche-Linie an der Schnittkante
 		float ink = 1.0 - smoothstep(ink_m * 0.5, ink_m * 1.5, e);

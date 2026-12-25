@@ -29,7 +29,6 @@ var _rock_mat := StandardMaterial3D.new()
 var _wall_mat: ShaderMaterial
 var _ground_mat: ShaderMaterial
 var _wall_cut := WALL_HEIGHT       # gerade sichtbare Höhe der Klippe
-var _away := 0.0                    # V2: 1 = Held draußen, gemalte Mauer weg
 var _player: Node3D
 
 
@@ -40,8 +39,6 @@ func _ready() -> void:
 	_make_bounds()
 	_make_great_wall()
 	_make_water()
-	if Tusche.on:
-		Riesen.edge(self)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = Run.world_seed
 	var out := Outland.new()   # Wald, Felsen, Funde, Wegmarken vor der Mauer
@@ -186,7 +183,7 @@ func _make_great_wall() -> void:
 	_wall_mat = Basalt.material()
 	_wall_mat.set_shader_parameter("dark_from", 25.0)   # nach oben verschwindet die Klippe im Dunkel
 	_wall_mat.set_shader_parameter("dark_to", 90.0)
-	for side in [-1.0, 1.0] if not Tusche.on else []:   # V2: gemalte Mauer (look/riesen.gd)
+	for side in [-1.0, 1.0]:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var x0 := half_gate if side > 0 else -WALL_REACH
@@ -246,10 +243,6 @@ func _process(delta: float) -> void:
 			return
 	var p := _player.global_position
 	var out := p.z < WALL_Z
-	if Tusche.on:
-		_away = move_toward(_away, 1.0 if out else 0.0, delta * 4.0)
-		Riesen.mat.set_shader_parameter("weg", _away)
-		return
 	_wall_cut = move_toward(_wall_cut, WALL_CUT if out else WALL_HEIGHT + 1.0, delta * 150.0)
 	_wall_mat.set_shader_parameter("cut_y", _wall_cut)
 	_wall_mat.set_shader_parameter("hero_pos", p)
