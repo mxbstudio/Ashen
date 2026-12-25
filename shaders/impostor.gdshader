@@ -11,7 +11,7 @@ render_mode skip_vertex_transform, cull_disabled, depth_draw_opaque;
 
 uniform sampler2D col_tex : source_color, filter_linear_mipmap;
 uniform sampler2D nrm_tex : filter_linear_mipmap;
-uniform sampler2D dep_tex : filter_linear;   // R Tiefe zur Baumachse, G Glut
+uniform sampler2D dep_tex : filter_nearest;  // R Tiefe zur Baumachse in Stufen, B Rest dazwischen, G Glut
 uniform bool stump = false;
 uniform float kind = 0.0;
 uniform float kinds = 4.0;
@@ -33,7 +33,6 @@ const float UP = 0.81650;          // Kamera-Neigung 35,264°: Höhe -> Bild
 const float TOWARDS = 0.57735;     // Höhe -> zur Kamera hin
 
 varying flat vec3 hero_v;           // Brust des Helden im Kamera-Raum
-varying flat float in_front;        // Baum steht näher an der Kamera als der Held
 varying flat float cell;            // Zelle im Atlas (belaubt)
 varying flat vec2 cut_i;
 varying flat vec4 state;
@@ -71,7 +70,6 @@ void vertex() {
 	VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz
 			+ (up * hinge + axis * (local.y / UP - hinge) + vec3(side * u, 0.0)) * scale_s;
 	hero_v = (VIEW_MATRIX * vec4(hero + vec3(0.0, 1.0, 0.0), 1.0)).xyz;
-	in_front = step((VIEW_MATRIX * vec4(hero, 1.0)).z, (VIEW_MATRIX * vec4(w, 1.0)).z);
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 1.0, 0.0);
@@ -125,12 +123,6 @@ void fragment() {
 	// Beim Umkippen rauschen die Nadeln ins Bild.
 	float down = smoothstep(0.15, 0.9, state.x);
 	bool bare = grain >= mix(smoothstep(clear_r.x, clear_r.y, near), 1.0, down);
-	// Was direkt vor ihm steht, wird gerastert durchsichtig (der Fuß bleibt, er hält auf)
-	if (in_front > 0.5 && !stump && !lying) {
-		float keep = mix(0.0, 1.0, smoothstep(3.6, 5.2, near));
-		if (grain > mix(1.0, keep, smoothstep(0.8, 2.2, h))) discard;
-	}
-
 	float cols = grid.x - 1.0;
 	float c = cell + (bare ? kinds * views : 0.0);
 	vec2 uv = (vec2(mod(c, cols), floor(c / cols)) + UV) / grid;
@@ -143,8 +135,13 @@ void fragment() {
 	vec2 gy = dFdy(UV) / grid;
 	vec4 col = textureGrad(col_tex, uv, gx, gy);
 	vec3 n = textureGrad(nrm_tex, uv, gx, gy).rgb * 2.0 - 1.0;
-	vec2 dg = textureLod(dep_tex, uv, 0.0).rg;
-	float res = (dg.r * 2.0 - 1.0) * depth_range;
+	// Von Hand gefiltert: Die Grafikkarte mittelt nur in 8 Bit, das gäbe wieder Stufen auf der Rinde
+	vec2 tx = uv * vec2(textureSize(dep_tex, 0)) - 0.5;
+	ivec2 at = ivec2(floor(tx));
+	vec2 f = fract(tx);
+	vec3 dg = mix(mix(texelFetch(dep_tex, at, 0).rgb, texelFetch(dep_tex, at + ivec2(1, 0), 0).rgb, f.x),
+			mix(texelFetch(dep_tex, at + ivec2(0, 1), 0).rgb, texelFetch(dep_tex, at + ivec2(1, 1), 0).rgb, f.x), f.y);
+	float res = ((dg.r * 255.0 + dg.b) / 254.0 * 2.0 - 1.0) * depth_range;
 	ALBEDO = col.rgb;
 	ALPHA = col.a;
 	if (disc) {   // Jahresringe, zum Rand Rinde

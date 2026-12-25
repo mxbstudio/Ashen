@@ -563,14 +563,30 @@ func _fig_step(spd: float) -> void:
 			model.get_node(n).visible = false
 		fig = Figur.make(model)
 		fig.art.struck.connect(_struck)
-		for mi: MeshInstance3D in fig.root.find_children("*", "MeshInstance3D", true, false):
-			if not mi.material_override is ShaderMaterial:   # sein Körper hat eigenes Randlicht (waechter.gdshader)
-				mi.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
+		Umriss.put(fig.root, Umriss.HERO, false)
 		var glow: MeshInstance3D = lantern.get("_glow")
 		if glow:
 			glow.get_parent().remove_child(glow)
 			fig.hang_lantern(glow)
+	_hide_t -= get_physics_process_delta_time()
+	if _hide_t <= 0.0:
+		_hide_t = 0.15
+		var now := _behind()
+		if now != _hidden:
+			_hidden = now
+			Umriss.put(fig.root, Umriss.HERO, now)
 	fig.update(spd)
+
+
+var _hidden := false               # ein Baum oder Gebäude steht davor: Umriss (look/umriss.gd)
+var _hide_t := 0.0
+
+
+func _behind() -> bool:
+	if get_tree().get_first_node_in_group("forest").hides(global_position):
+		return true
+	var c: RefCounted = get_tree().get_first_node_in_group("fortress").construction
+	return range(1, 7).any(func(k: int) -> bool: return c.on_building(global_position + Vector3(1, 0, 1) * k))
 
 
 ## Der Stab trifft (22.12.): Sprungschlag bricht den Boden auf, der Wirbel fegt Asche weg.

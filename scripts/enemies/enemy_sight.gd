@@ -17,9 +17,11 @@ static var _front_mats := {}       # Material -> Kopie, die nach der Dunkelheits
 
 var seen := Seen.FULL
 var _ghost := false                # nur wegen eines Treffers sichtbar (über der Dunkelheit gezeichnet)
+var _hidden := false               # ein Baum steht davor: Umriss (look/umriss.gd)
 var _t := 0.0
 var _phase := randf() * 3.0
 @onready var enemy: Node3D = get_parent()
+@onready var _forest: Node3D = get_tree().get_first_node_in_group("forest")
 
 
 func _ready() -> void:
@@ -38,8 +40,10 @@ func _process(delta: float) -> void:
 		or now == Seen.FULL and Lights.in_hero_lantern(enemy.global_position) and Lights.light_level(enemy.global_position) <= 0.0
 	if ghost:
 		now = Seen.FULL
-	if now != seen or ghost != _ghost:
+	var hidden: bool = now == Seen.FULL and _forest != null and _forest.hides(enemy.global_position)
+	if now != seen or ghost != _ghost or hidden != _hidden:
 		seen = now
+		_hidden = hidden
 		_ghost = ghost
 		_apply()
 	elif seen != Seen.FULL:
@@ -79,8 +83,7 @@ func _apply() -> void:
 			c.visible = seen == (Seen.EYES if eye else Seen.FULL)
 	for m in enemy.model.find_children("*", "MeshInstance3D", true, false):
 		_front(m, _ghost)
-		if enemy.rim:
-			m.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
+	Umriss.put(enemy.model, Umriss.ENEMY, _hidden, enemy.rim)
 	for e in enemy._eye_nodes:
 		e.scale = Vector3.ONE * (2.2 if seen == Seen.EYES else 1.0)   # im Dunkeln größer, damit man sie am Handy erkennt
 	if seen != Seen.FULL:

@@ -141,7 +141,8 @@ void fragment() {
 		float at_house = step(0.05, gm.g);
 		cap = smoothstep(0.10, 0.30, src.b - max(src.r, src.g));
 		foot = smoothstep(gm.g * 0.9 + 0.12, gm.g * 0.9 - 0.12, w.y + rough * 0.16) * at_house * (1.0 - ground) * (1.0 - fig);
-		float up = smoothstep(0.12, 0.60, N.y + rough * 0.35) * (1.0 - leaves) * max(at_house, 1.0 - smoothstep(0.9, 1.4, w.y));
+		float up = smoothstep(mix(0.72, 0.12, at_house), mix(0.98, 0.60, at_house), N.y + rough * 0.35) * (1.0 - leaves) * max(at_house, 1.0 - smoothstep(0.9, 1.4, w.y));
+		// (draußen nur, wo es flach ist: Wurzeln in Bodenfarbe sahen durchsichtig aus)
 		up *= mix(0.30, 0.95, smoothstep(0.42, 0.60, texture(noise_tex, (p + w.y * 0.6) * 0.14).b));   // auf Dächern in Flecken
 		up = max(max(up, foot) * (1.0 - fig), cap);
 		up = mix(up, 1.0 - wet, step(w.y, 0.0));   // Böschung

@@ -365,6 +365,25 @@ func shadow_circles(at: Vector2, radius: float, out: Array) -> void:
 				out.append(Vector3(_pos[i].x, _pos[i].z, rad))
 
 
+## Steht im Bild ein Baum vor dieser Stelle? (scripts/look/umriss.gd) Die Kamera schaut entlang -FRONT schräg nach unten:
+## ein Baum der Höhe h verdeckt, was bis zu 1,4 h hinter ihm liegt.
+func hides(p: Vector3) -> bool:
+	var c := {}
+	for k in 6:
+		var m := _cell(p + FRONT * k * CELL)
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				c[m + Vector2i(dx, dz)] = true
+	for key in c:
+		for i in _grid.get(key, []):
+			var d := _pos[i] - p
+			var s := _height[i] * SIZE
+			var away := d.dot(FRONT)
+			if standing(i) and away > 0.2 and away < 17.0 * s and absf(d.dot(RIGHT)) < 3.0 * s:
+				return true
+	return false
+
+
 func growing() -> int:
 	return _grow.size()
 

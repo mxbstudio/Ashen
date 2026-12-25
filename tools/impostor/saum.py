@@ -30,11 +30,18 @@ for key, out in (("col", "farbe"), ("nrm", "normale"), ("dep", "tiefe")):
         new = (~have) & (cnt > 0)
         rgb[new] = acc[new] / cnt[new][:, None]
         have |= new
+    if key == "dep":   # halbe Größe, wieder Stufe (R) und Rest (B, 4 mm). Verlustfrei: Die Aschewelt rechnet daraus Flächen,
+        # Bildkompression sähe man als Blöcke auf der Rinde
+        d = rgb[..., 0] + rgb[..., 2] / 255.0
+        d = d[: d.shape[0] // 2 * 2, : d.shape[1] // 2 * 2].reshape(d.shape[0] // 2, 2, d.shape[1] // 2, 2).mean((1, 3))
+        d = np.round(d * 8.0) / 8.0
+        glow = np.array(Image.fromarray(rgb[..., 1].astype(np.uint8)).resize(d.shape[::-1], Image.BOX))
+        Image.fromarray(np.dstack([np.floor(d), glow, (d % 1.0) * 255.0]).astype(np.uint8), "RGB").save(
+            f"{dst}/{name}_{out}.webp", lossless=True, method=6)
+        continue
     rgb = rgb.astype(np.uint8)
     if key == "col":
         img = Image.fromarray(np.dstack([rgb, np.where(alpha, 255, 0).astype(np.uint8)]), "RGBA")
     else:
         img = Image.fromarray(rgb, "RGB")
-        if key == "dep":
-            img = img.resize((img.width // 2, img.height // 2), Image.BOX)
     img.save(f"{dst}/{name}_{out}.webp", quality=92 if key == "col" else 86, method=6)

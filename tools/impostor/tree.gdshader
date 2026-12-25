@@ -86,5 +86,8 @@ void fragment() {
 	col *= 0.85 + 0.75 * smoothstep(0.35, 0.95, dot(n, normalize(vec3(0.7, 0.6, 0.3))));   // gemalte Lichtkante rechts oben
 	if (mode == 0) ALBEDO = col;
 	else if (mode == 1) ALBEDO = n * 0.5 + 0.5;
-	else ALBEDO = vec3(clamp((VERTEX.z - ref_z - (VERTEX.y - ref_y) * 0.70711) / depth_range * 0.5 + 0.5, 0.0, 1.0), glow, 0.0);
+	else {   // R ganze Stufen, B Rest dazwischen: zusammen fein genug für glatte Flächen, auch gemittelt und gefiltert
+		float d = clamp((VERTEX.z - ref_z - (VERTEX.y - ref_y) * 0.70711) / depth_range * 0.5 + 0.5, 0.0, 1.0) * 254.0;
+		ALBEDO = vec3(floor(d) / 255.0, glow, fract(d));
+	}
 }
