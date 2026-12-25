@@ -14,7 +14,7 @@ static func material() -> ShaderMaterial:
 ## Eine Säule mit Umriss rim (Ecken nach steigendem Winkel in x/z) und Höhe h; der Kopf ist schräg abgebrochen.
 ## covered[k] = true: Die Seite rim[k] → rim[k+1] verdeckt eine höhere Nachbarsäule – sie wird weggelassen.
 static func column(st: SurfaceTool, rim: PackedVector2Array, h: float, rng: RandomNumberGenerator,
-		covered: Array = []) -> void:
+		covered: Array = [], cap := false) -> void:
 	var c := Vector2.ZERO
 	for p in rim:
 		c += p
@@ -51,6 +51,13 @@ static func column(st: SurfaceTool, rim: PackedVector2Array, h: float, rng: Rand
 			st.set_uv(Vector2.ZERO)
 			st.set_uv2(Vector2(v[1], 1))
 			st.add_vertex(v[0])
+		if cap:   # zweiter Kopf für die abgeschnittene Mauer, die Höhe setzt basalt.gdshader
+			for v in [[c, inner], [pa, 0.0], [pb, 0.0]]:
+				st.set_normal(Vector3.UP)
+				st.set_color(Color(1, bright, 0))
+				st.set_uv(Vector2(h, 0))
+				st.set_uv2(Vector2(v[1], 1))
+				st.add_vertex(Vector3(v[0].x, 0, v[0].y))
 
 
 ## Punkte mit wechselndem Abstand (Poisson-Scheiben nach Bridson): spacing(p) gibt den Mindestabstand an der Stelle p.

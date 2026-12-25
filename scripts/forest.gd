@@ -594,6 +594,8 @@ func _refresh_view() -> void:
 		if not _shapes.has(i):
 			_shapes[i] = _shape_at(_pos[i])
 		_set_visual(i)
+	if Tusche.on:
+		Tusche.undergrowth(self, _slot.keys(), _pos)
 
 
 ## Alle Bäume einer Variante und alle Stümpfe je in einem Rutsch zeichnen (spart viel Leistung im Browser).

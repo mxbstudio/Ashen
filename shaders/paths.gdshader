@@ -30,6 +30,9 @@ float mask(vec2 p) {
 }
 
 void vertex() {
+#if defined(TUSCHE) && !defined(HIGHLIGHT)
+	VERTEX = vec3(0.0);   // nichts zu sehen: malt tusche.gdshader aus der Aschekarte
+#endif
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

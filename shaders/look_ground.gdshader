@@ -27,6 +27,9 @@ void fragment() {
 	vec2 o = vec2(0.4, 0.0);
 	vec2 h = vec2(bed(p + o) - bed(p - o), bed(p + o.yx) - bed(p - o.yx)) * bed_depth / 0.8;
 	NORMAL = normalize((VIEW_MATRIX * vec4(-h.x, 1.0, -h.y, 0.0)).xyz);
+#ifdef TUSCHE
+	e = vec3(0.21) * (1.0 - 0.6 * smoothstep(0.05, 0.6, bk));   // Farbe malt tusche.gdshader
+#endif
 	ALBEDO = e;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

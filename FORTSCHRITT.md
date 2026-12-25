@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Ashen V2 im Tusche-Stil, neben dem alten (25.12., Max: „lass ein Ashen im alten Stil und mach eins komplett im neuen Stil“):**
+Derselbe Spielcode, zwei Bilder: Tuschelinien, flache kalte Farben, rotes Licht, petrolfarbener Dunst, gezeichneter Boden, rotes Laub und
+Büsche, kahle Bäume, Kamera steiler (46°) und mit Tiefe, 17 statt 14 m im Bild; auch die Gruft. Klippe am Tor draußen massiv und tiefer
+abgeschnitten statt gerastertem Loch (Max: „in der Mauer neben dem Tor … noch eine Lücke“). Web: eigene Seite `/v2/`; App: Knopf oben links
+im Hauptmenü („New look: V2“ / „Classic look“), startet neu. V2 übernimmt beim ersten Start Dorf, Erbe und Einstellungen, danach getrennte
+Stände (`*_v2.json`). Altes Ashen unverändert bis auf den Knopf. Tempo im Container je nach Ort ähnlich (−40 bis +20 %). Offen: Bildrate am
+Handy, Rückmeldung. Schwach: gemalte Wegmarken und Menüs noch im alten Stil.
+
 **Feste Bäume, Umriss für Verdeckte (25.12., Max: „Bäume werden zu transparent … deutlich erkennbare Umrisse“, dann „Ja, so einbauen“):**
 Stämme vor dem Helden werden nicht mehr weggerastert. Verdeckte Teile des Helden bekommen einen goldenen, die von Gegnern einen roten
 Umriss (`look/umriss.gd`, `umriss.gdshader`, Stencil), nur wenn ein Baum (`forest.hides`) oder beim Helden auch ein Gebäude davor steht.

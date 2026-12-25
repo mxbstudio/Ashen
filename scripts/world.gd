@@ -210,8 +210,8 @@ func _make_great_wall() -> void:
 			var rim: PackedVector2Array = all[i][0]
 			var covered := []
 			for j in all[i][1]:
-				covered.append(j >= 0 and hs[j] >= hs[i] + 1.5)
-			Basalt.column(st, rim, hs[i], rng, covered)
+				covered.append(not Tusche.on and j >= 0 and hs[j] >= hs[i] + 1.5)
+			Basalt.column(st, rim, hs[i], rng, covered, Tusche.on)
 		var mesh := st.commit()
 		for k in WALL_REPEAT:
 			var mi := MeshInstance3D.new()
@@ -243,10 +243,11 @@ func _process(delta: float) -> void:
 			return
 	var p := _player.global_position
 	var out := p.z < WALL_Z
-	_wall_cut = move_toward(_wall_cut, WALL_CUT if out else WALL_HEIGHT + 1.0, delta * 150.0)
+	var cut := WALL_CUT if not Tusche.on else clampf((WALL_Z - WALL_THICK / 2.0 - p.z) * 1.4, 2.2, WALL_CUT)   # V2: tiefer statt Loch
+	_wall_cut = move_toward(_wall_cut, cut if out else WALL_HEIGHT + 1.0, delta * 150.0)
 	_wall_mat.set_shader_parameter("cut_y", _wall_cut)
 	_wall_mat.set_shader_parameter("hero_pos", p)
-	_wall_mat.set_shader_parameter("hole_r", Config.wall_fade_width if out else 0.0)
+	_wall_mat.set_shader_parameter("hole_r", Config.wall_fade_width if out and not Tusche.on else 0.0)
 	_wall_mat.set_shader_parameter("hole_alpha", Config.wall_fade_alpha)
 
 

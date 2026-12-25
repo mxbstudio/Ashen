@@ -12,6 +12,9 @@ render_mode skip_vertex_transform, cull_disabled, depth_draw_opaque;
 uniform sampler2D col_tex : source_color, filter_linear_mipmap;
 uniform sampler2D nrm_tex : filter_linear_mipmap;
 uniform sampler2D dep_tex : filter_nearest;  // R Tiefe zur Baumachse in Stufen, B Rest dazwischen, G Glut
+#ifdef TUSCHE
+uniform sampler2D striche_tex : repeat_enable, filter_linear_mipmap;
+#endif
 uniform bool stump = false;
 uniform float kind = 0.0;
 uniform float kinds = 4.0;
@@ -121,8 +124,12 @@ void fragment() {
 
 	// Kronen rund um den Helden sind kahl: Man sieht ihn, die Gegner und den Boden (Max, 23.12.: Bäume so groß wie echt).
 	// Beim Umkippen rauschen die Nadeln ins Bild.
+#ifdef TUSCHE
+	bool bare = true;   // V2: toter Wald wie im Vorbild
+#else
 	float down = smoothstep(0.15, 0.9, state.x);
 	bool bare = grain >= mix(smoothstep(clear_r.x, clear_r.y, near), 1.0, down);
+#endif
 	float cols = grid.x - 1.0;
 	float c = cell + (bare ? kinds * views : 0.0);
 	vec2 uv = (vec2(mod(c, cols), floor(c / cols)) + UV) / grid;
@@ -155,6 +162,13 @@ void fragment() {
 		ALBEDO = wood;
 	}
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
+#ifdef TUSCHE
+	if (wood.r <= 0.0 && !disc) {   // Rinde: flacher Ton mit senkrechten Strichen
+		float pen = texture(striche_tex, vec2(x * 0.42, h * 0.10) + cell * 0.23).g;
+		float tone = dot(col.rgb, vec3(0.33));
+		ALBEDO = pow(vec3(0.33, 0.30, 0.31) * (0.8 + 0.45 * smoothstep(0.01, 0.10, tone)) * (1.0 - 0.7 * pen), vec3(2.2)) * 1.9;
+	}
+#endif
 	EMISSION = vec3(1.0, 0.36, 0.08) * dg.g * (0.55 + 0.3 * sin(TIME * 1.3 + cell)) * (disc ? 0.0 : 1.0);
 	// Normale mit der Achse drehen
 	vec2 t = normalize(axis.xy);

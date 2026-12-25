@@ -952,7 +952,7 @@ var button_radius := 80.0
 
 
 # --- Speicherstand ------------------------------------------------------------
-const SETTINGS_PATH := "user://einstellungen.json"
+var _settings_path := Tusche.file("user://einstellungen.json")
 ## Wird diese Zahl erhöht, werden die im Browser gemerkten Werte einmal verworfen (Lautstärke bleibt).
 ## 2: Max hatte aus Versehen Werte verstellt (30.11.). 3: Balancing 30.11. (die neuen Standardwerte sollen greifen).
 ## 4: Tilt-Shift-Optik (1.12.) – „scharfe Mitte“ ist jetzt die Höhe des scharfen Streifens.
@@ -962,6 +962,9 @@ var _originals := {}               # Werte genau wie in dieser Datei
 
 
 func _ready() -> void:
+	Tusche.setup(get_tree())
+	if Tusche.on:
+		camera_width = Tusche.WIDTH
 	# Startwerte merken, damit ein Neustart alles zurücksetzen kann
 	for prop in get_property_list():
 		if prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not prop["name"].begins_with("_"):
@@ -991,7 +994,7 @@ func save_settings(extra := {}) -> void:
 	for k in _originals:
 		if get(k) != _originals[k]:
 			changed[k] = get(k)
-	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	var f := FileAccess.open(_settings_path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(changed))
 		f.close()
@@ -999,9 +1002,9 @@ func save_settings(extra := {}) -> void:
 
 ## Gemerkte Werte laden (beim Start). Gibt alle gelesenen Einträge zurück (z. B. "sfx" für die Lautstärke).
 func _load_settings() -> Dictionary:
-	if not FileAccess.file_exists(SETTINGS_PATH):
+	if not FileAccess.file_exists(_settings_path):
 		return {}
-	var f := FileAccess.open(SETTINGS_PATH, FileAccess.READ)
+	var f := FileAccess.open(_settings_path, FileAccess.READ)
 	if f == null:
 		return {}
 	var d = JSON.parse_string(f.get_as_text())
