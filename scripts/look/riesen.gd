@@ -104,7 +104,7 @@ static func put(mm: MultiMesh, i: int, part: String, at: Vector3, s := 1.0, mirr
 	mm.set_instance_color(i, Color(1.0 if mirrored else 0.0, 1.0 if wall else 0.0, mist, 1.0 if t[1].z * s - at.y > 0.3 else 0.0))
 
 
-## Riesen im Wald: neben jedem 23. Baum, nie an Pfaden oder Wegmarken. Fest je Baum, gezeichnet nur rund um den Helden.
+## Riesen im Wald: neben jedem 7. Baum, nie an Pfaden oder Wegmarken. Fest je Baum, gezeichnet nur rund um den Helden.
 static var _wood_mm: MultiMesh
 
 
@@ -115,7 +115,7 @@ static func wood(forest: Node3D, trees: Array, pos: PackedVector3Array) -> void:
 		forest.add_child(_body)
 	var now := []
 	for i in trees:
-		if i % 23 == 3 and pos[i].z < -26.0:
+		if i % 21 == 3 and pos[i].z < -26.0:
 			if not _spots.has(i):
 				_spots[i] = _spot(i, pos[i])
 			if not _spots[i].is_empty():
