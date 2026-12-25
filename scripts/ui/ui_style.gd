@@ -138,7 +138,7 @@ static func iconize(b: Button, symbol: String) -> void:
 	b.add_to_group("touch_blockers")
 
 
-## Die Symbole oben rechts untereinander: 0 Sounds · 1 Values · 2 Save · 3 Menu. Unsichtbar, solange das Spiel steht.
+## Die Symbole oben rechts untereinander: 0 Sounds · 1 Values · 2 Save · 3 Menu · 4 Update (nur App). Unsichtbar, solange das Spiel steht.
 static func place_corner(b: Button, i: int) -> void:
 	if not b.is_inside_tree():
 		return

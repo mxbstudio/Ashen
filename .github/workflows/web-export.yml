@@ -181,6 +181,11 @@ jobs:
           gh release view android >/dev/null 2>&1 || gh release create android --title "Aschen für Android" \
             --notes "Immer der neueste Build. APK herunterladen und installieren (Installieren aus unbekannten Quellen erlauben)." --prerelease
           gh release upload android "build/android/$PCK" build/android/Aschen.apk --clobber
+          # Zuletzt der Wegweiser für den Update-Knopf (scripts/ui/update_button.gd)
+          printf '{"build":%s,"shell":"%s","name":"%s","size":%s,"sha256":"%s"}\n' "${{ github.run_number }}" \
+            "$(sed -n 2p build_info.txt)" "$PCK" "$(stat -c %s "build/android/$PCK")" \
+            "$(sha256sum "build/android/$PCK" | cut -d' ' -f1)" | tee build/android/update.json
+          gh release upload android build/android/update.json --clobber
           gh release edit android --notes "Build #${{ github.run_number }} – APK herunterladen und installieren (Installieren aus unbekannten Quellen erlauben)."
           # ältere Spieldaten aufräumen
           gh release view android --json assets --jq '.assets[].name' | grep '\.pck$' | grep -vFx "$PCK" \

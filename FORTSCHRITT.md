@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Update-Symbol unter „Menu“ (25.12., Max: „kein Update Button“, „unten mit zu den drei Punkten … optisch angepasst“):** Fünftes Symbol
+oben rechts, im Hauptmenü ganz oben. Immer da (nur App): Antippen sucht von Hand und sagt „Latest“ oder „No connection“, glühend mit
+Build-Nummer = Update bereit. Vorher schwieg die Suche bei jedem Fehler und wartete dann 10 min; gefragt wird jetzt `update.json` im
+Release statt der GitHub-Schnittstelle (die erlaubt nur 60 Abfragen je Stunde und Internet-Adresse, im Mobilfunk mit vielen geteilt).
+Keine Neuinstallation nötig. Offen: Bestätigung am Handy.
+
 **Gruft übersichtlicher (25.12., Max: „etwas unübersichtlich. Die Kristalle sieht man kaum“):** Boden hell wie Knochenstaub, Wände dunkel,
 fahle Kante am Rand des Wegs, auch außerhalb der Laterne schwach zu sehen (`shaders/gruft_pfad.gdshader`). Schwarzglas mannshoch, mit
 glühenden Kanten und Lichtsäule (`shaders/schwarzglas.gdshader`). Treppe mit glühenden Stufenkanten, Lichtsäule und, wo Platz ist,
