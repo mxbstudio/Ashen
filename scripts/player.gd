@@ -731,6 +731,11 @@ func ort_label() -> String:
 	return _ort.label if is_instance_valid(_ort) else ""
 
 
+## Steht er an etwas Bestimmtem (Glas, Treppe …)? Der Heimweg-Riss geht überall und zählt nicht.
+func at_ort() -> bool:
+	return is_instance_valid(_ort) and _ort.reach < INF
+
+
 ## Stelle zum Niederknien in Reichweite (Schrein, Treppe, Riss …) oder null.
 func _find_ort() -> Ort:
 	var best: Ort = null

@@ -3,8 +3,9 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
 uniform vec4 col : source_color = vec4(1.0, 0.5, 0.2, 1.0);
 uniform float strength = 1.0;
+uniform float upright = 0.0;   // 1 = steht senkrecht (Lichtsäule), statt sich zur Kamera zu neigen
 void vertex() {
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], mix(INV_VIEW_MATRIX[1], vec4(0.0, 1.0, 0.0, 0.0), upright), INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 }
 void fragment() {
 	float r = length(UV - 0.5) * 2.0;

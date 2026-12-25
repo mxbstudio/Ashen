@@ -916,12 +916,26 @@ func _draw_pointers(font: Font) -> void:
 		for e in siege._enemies:
 			if is_instance_valid(e) and e.is_alive():
 				_pointer(font, cam, e.global_position, "Attackers", Color(1, 0.3, 0.3))
-	if player.global_position.z > -11.0 or Lights.below:
+	if Lights.below:
+		var g: Gruft = get_tree().get_first_node_in_group("gruft")
+		for m in g.marks():
+			_sign_or_pointer(font, cam, m[4].global_position + m[5], m[3], m[2])
+		return
+	if player.global_position.z > -11.0:
 		return
 	if Gruft.open_near(player):
 		_pointer(font, cam, Gruft.MOUTH, "The Ossuary", Color(1, 0.5, 0.25))
 	_pointer(font, cam, Vector3(0, 0, -12), "Gate", Color(1, 0.7, 0.3))
 
+
+## Ziel in der Gruft: Name darüber, solange es im Bild ist, sonst ein Pfeil am Rand.
+func _sign_or_pointer(font: Font, cam: Camera3D, world: Vector3, label: String, col: Color) -> void:
+	_pointer(font, cam, world, label, col)
+	var p := cam.unproject_position(world + Vector3(0, 2.9, 0))
+	var at := p - Vector2(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x / 2.0, 14)
+	draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 8, Color(0, 0, 0, 0.8))
+	draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col)
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-9, -6), p + Vector2(9, -6), p + Vector2(0, 5)]), col)
 
 
 func _pointer(font: Font, cam: Camera3D, world: Vector3, label: String, col: Color) -> void:

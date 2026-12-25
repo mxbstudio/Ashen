@@ -10,6 +10,8 @@ const NAMES := {"drop": "Unload materials", "build": "Help build", "wood": "Chop
 
 var _check_t := 0.0
 var _kind := ""
+var _big := false                  # an einer Stelle (Glas, Treppe …): großer, glühender Knopf
+var _t := 0.0
 var _porters: Button               # 18.12. (Max): „Porters 0–3“ rechts daneben – freie Bewohner folgen dem Helden
 
 
@@ -39,13 +41,21 @@ func _process(delta: float) -> void:
 		_check_t = 0.15                # die Suche nach Bäumen/Felsen nicht in jedem Bild
 		_kind = player.gather_kind() if player.is_alive() else ""
 	var show: bool = _kind != "" and not get_tree().paused
+	var big: bool = _kind == "ort" and player.at_ort() and not player.gather_on
+	if _big != big:
+		_big = big
+		custom_minimum_size = Vector2(460, 104) if big else Vector2(360, 80)
+		add_theme_font_size_override("font_size", 32 if big else 24)
+		UiStyle.dress(self, Color(0.7, 0.95, 0.6), false, big)
+	_t += delta
+	self_modulate = Color.WHITE * (1.12 + 0.18 * sin(_t * 4.0)) if big else Color.WHITE
 	if show:
 		text = ("Stop" if player.gather_on else player.ort_label() if _kind == "ort" else NAMES.get(_kind, "Gather")) + UiStyle.key_hint("C")
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size
 		# Mittig – am schmalen Handy so weit links, dass „Porters“ daneben noch ganz ins Bild passt
 		var pair := size.x + 12.0 + _porters.custom_minimum_size.x
-		position = Vector2(minf((vp.x - size.x) / 2.0, vp.x - pair - 16.0), UiStyle.bottom(vp) - _free_row(vp))
+		position = Vector2(minf((vp.x - size.x) / 2.0, vp.x - pair - 16.0), UiStyle.bottom(vp) - _free_row(vp) + 80.0 - size.y)
 	if visible != show:
 		visible = show
 	_porter_button(show)

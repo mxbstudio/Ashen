@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Gruft übersichtlicher (25.12., Max: „etwas unübersichtlich. Die Kristalle sieht man kaum“):** Boden hell wie Knochenstaub, Wände dunkel,
+fahle Kante am Rand des Wegs, auch außerhalb der Laterne schwach zu sehen (`shaders/gruft_pfad.gdshader`). Schwarzglas mannshoch, mit
+glühenden Kanten und Lichtsäule (`shaders/schwarzglas.gdshader`). Treppe mit glühenden Stufenkanten, Lichtsäule und, wo Platz ist,
+Glutschalen. Entdeckte Ziele tragen ein Schild, außerhalb des Bilds zeigt ein Pfeil hin. Steht der Held an Glas, Treppe oder Ankerfeuer, wird
+der Knopf groß und glüht; vorher sah er aus wie „Call the rift home“. Durchsichtige Karte um den Helden (`ui/gruft_karte.gd`, Knopf über
+dem Zoom oder M, Wahl wird gemerkt): zeigt nur Entdecktes (`crypt_sight` 7 Platten), offene Kante = dort geht es weiter. Rückmeldung offen.
+
 **Baumstumpf lässt sich wieder ausgraben (24.12., Max):** Ein Hieb bringt mit dem Startwerkzeug knapp unter 1 Holz, und am Stumpf wurde dieser
 Rest nach jedem Hieb gelöscht – er kam nie voran (Bewohner auch nicht). Dazu macht der Held jetzt nach dem Stamm mit dem Stumpf weiter
 und nimmt sonst das Nächste, ob Baum oder Stumpf (vorher ging jeder Baum in der Nähe vor).

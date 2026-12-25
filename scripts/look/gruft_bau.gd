@@ -18,6 +18,10 @@ var floor_mat: ShaderMaterial
 var glow_mat: ShaderMaterial       # Glut in den Fugen (für das Portal)
 var stairs_at := Vector3.ZERO      # davor steht der Held, um hinabzusteigen
 
+var path_mat: ShaderMaterial       # Boden im Dunkeln lesbar, helle Kante an der Wand
+var floor_tiles := {}              # begehbare Platten (Vector2i)
+var seen := {}                     # davon schon entdeckt (Karte)
+
 var _shapes: Array = []            # ["r", Mitte, halbe Größe] · ["c", Mitte, Halbmesser] · ["l", von, bis, halbe Breite]
 var _hole := Rect2()               # Treppenschacht: weder Boden noch Wand
 var _kinds: Array = []
@@ -133,10 +137,11 @@ func _build_ground() -> void:
 			var c := _ctr(t)
 			if inside(c) and not _hole.has_point(c):
 				tiles[t] = 0
+	floor_tiles = tiles.duplicate()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for t in tiles:
-		_tile(st, _ctr(t))
+		_tile(st, t)
 	var ground := MeshInstance3D.new()
 	ground.mesh = st.commit()
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -145,11 +150,17 @@ func _build_ground() -> void:
 	floor_mat.set_shader_parameter("top_tex", preload("res://assets/look/basalt_kopf.png"))
 	floor_mat.set_shader_parameter("nrm_tex", preload("res://assets/look/boden_steine_nrm.jpg"))
 	floor_mat.set_shader_parameter("noise_tex", NOISE)
-	floor_mat.set_shader_parameter("gain", 1.9)
+	floor_mat.set_shader_parameter("gain", 2.7)
+	floor_mat.set_shader_parameter("tint", Color(1.06, 1.0, 0.92))   # Knochenstaub: der Weg ist hell, die Wand schwarz
 	glow_mat = ShaderMaterial.new()
 	glow_mat.shader = preload("res://shaders/gruft_glut.gdshader")
 	glow_mat.set_shader_parameter("noise_tex", NOISE)
 	glow_mat.render_priority = 4
+	path_mat = ShaderMaterial.new()
+	path_mat.shader = preload("res://shaders/gruft_pfad.gdshader")
+	path_mat.set_shader_parameter("noise_tex", NOISE)
+	path_mat.render_priority = 3
+	floor_mat.next_pass = path_mat
 	ground.material_override = floor_mat
 	root.add_child(ground)
 	# Wand: Ring um Ring nach außen
@@ -180,20 +191,60 @@ func _build_ground() -> void:
 	root.add_child(wall)
 
 
-func _tile(st: SurfaceTool, c: Vector2) -> void:
+## Ecke k einer Platte; die Seite von Ecke k zu k + 1 grenzt an _around(t)[SIDE[k]].
+static func corner(k: int) -> Vector2:
+	return Vector2.from_angle(TAU * k / 6.0 + PI / 6.0) * S
+
+
+const SIDE := [4, 5, 1, 3, 2, 0]
+
+
+## Begehbare Platte unter p (sonst die nächste daneben).
+func tile_at(p: Vector2) -> Vector2i:
+	var best := Vector2i.ZERO
+	var near := INF
+	var row := roundi(p.y / (S * 1.5))
+	for y in [row - 1, row, row + 1]:
+		var t := Vector2i(roundi(p.x / (S * sqrt(3.0)) - 0.5 * (y & 1)), y)
+		var d := _ctr(t).distance_to(p)
+		if d < near and floor_tiles.has(t):
+			near = d
+			best = t
+	return best
+
+
+## Was der Held von at aus erlaufen könnte (so viele Platten weit), kommt auf die Karte. Wände halten auf.
+func explore(at: Vector2, steps: int) -> void:
+	var edge := [tile_at(at)]
+	var reached := {edge[0]: true}
+	for i in steps:
+		var next := []
+		for t in edge:
+			for n in _around(t):
+				if floor_tiles.has(n) and not reached.has(n):
+					reached[n] = true
+					next.append(n)
+		edge = next
+	seen.merge(reached)
+
+
+func _tile(st: SurfaceTool, t: Vector2i) -> void:
+	var c := _ctr(t)
+	var around := _around(t)
 	var y := rng.randf_range(-0.05, 0.03) - (0.1 if rng.randf() < 0.05 else 0.0)
 	var col := Color(rng.randf_range(0.7, 1.12), rng.randf(), rng.randf())
 	var tilt := Vector2(rng.randf_range(-0.025, 0.025), rng.randf_range(-0.025, 0.025))
 	st.set_tangent(Plane(1, 0, 0, 1))
 	for k in 6:
-		var a := Vector2.from_angle(TAU * k / 6.0 + PI / 6.0) * S * 0.985
-		var b := Vector2.from_angle(TAU * (k + 1) / 6.0 + PI / 6.0) * S * 0.985
+		var a := corner(k) * 0.985
+		var b := corner(k + 1) * 0.985
+		var wall := 0.0 if floor_tiles.has(around[SIDE[k]]) else 1.0
 		var va := Vector3(c.x + a.x, y + a.dot(tilt), c.y + a.y)
 		var vb := Vector3(c.x + b.x, y + b.dot(tilt), c.y + b.y)
 		st.set_color(col)
 		st.set_normal(Vector3.UP)
-		for v in [[Vector3(c.x, y, c.y), S * 0.85], [va, 0.0], [vb, 0.0]]:
-			st.set_uv(Vector2(v[1], 0))
+		for v in [[Vector3(c.x, y, c.y), S * 0.85, 0.0], [va, 0.0, wall], [vb, 0.0, wall]]:
+			st.set_uv(Vector2(v[1], v[2]))
 			st.add_vertex(v[0])
 		st.set_color(Color(col.r * 0.5, col.g, col.b))
 		st.set_normal(Vector3(b.y - a.y, 0, a.x - b.x).normalized())
@@ -336,14 +387,17 @@ static func stone_mat(kind: String) -> Material:
 	var m: Material
 	if kind in ["wall", "pillar"]:
 		m = Basalt.material()
-		m.set_shader_parameter("tint", Color(1.45, 1.47, 1.55))
+		m.set_shader_parameter("tint", Color(0.95, 0.98, 1.08) if kind == "wall" else Color(1.35, 1.36, 1.42))
 		m.set_shader_parameter("side_m", 4.5 if kind == "wall" else 2.6)
+	elif kind == "glass":
+		m = ShaderMaterial.new()
+		m.shader = preload("res://shaders/schwarzglas.gdshader")
 	else:
 		m = StandardMaterial3D.new()
 		m.albedo_color = {"slab": Color(0.62, 0.62, 0.64), "lintel": Color(0.4, 0.42, 0.46), "bone": Color(0.95, 0.88, 0.8), "iron": Color(0.07, 0.065, 0.06),
-				"socket": Color(0.01, 0.01, 0.01), "coal": Color(0.03, 0.025, 0.022), "glass": Color(0.035, 0.03, 0.045)}[kind]
+				"socket": Color(0.01, 0.01, 0.01), "coal": Color(0.03, 0.025, 0.022)}[kind]
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.roughness = {"iron": 0.5, "glass": 0.12}.get(kind, 0.8)
+		m.roughness = 0.5 if kind == "iron" else 0.8
 		if kind in ["slab", "bone", "lintel"]:
 			m.albedo_texture = preload("res://assets/look/basalt_kopf.png")
 			m.normal_enabled = true
@@ -351,10 +405,6 @@ static func stone_mat(kind: String) -> Material:
 			m.uv1_triplanar = true
 			m.uv1_world_triplanar = true
 			m.uv1_scale = Vector3.ONE * 0.45
-		elif kind == "glass":   # die Kanten fangen ein kaltes Glimmen
-			m.rim_enabled = true
-			m.emission_enabled = true
-			m.emission = Color(0.085, 0.08, 0.17)
 		elif kind == "coal":
 			m.emission_enabled = true
 			m.emission = Color(0.9, 0.2, 0.03) * 0.7
@@ -488,7 +538,7 @@ class Bowl extends Node3D:
 		Lights.unregister(self)
 
 
-## Schwarzglas: glatte, dunkle Splitter, die aus dem Boden ragen.
+## Schwarzglas: mannshohe, dunkle Splitter, die aus dem Boden ragen, mit kaltem Lichtstrahl.
 func glass(p: Vector3) -> Node3D:
 	var g := Node3D.new()
 	g.position = p
@@ -496,20 +546,30 @@ func glass(p: Vector3) -> Node3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
-	for k in 7:
-		var lean := Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * (0.0 if k == 0 else 0.3)
-		var tip := lean * 2.1 + Vector3(0, 1.25 if k == 0 else rng.randf_range(0.45, 0.9), 0)
-		var r := 0.2 if k == 0 else 0.13
+	for k in 10:
+		var lean := Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * (0.0 if k == 0 else 0.34 + 0.02 * k)
+		var tip := lean * 2.2 + Vector3(0, 2.1 if k == 0 else rng.randf_range(0.6, 1.5), 0)
+		var r := 0.32 if k == 0 else 0.2
 		for i in 4:
 			var a := lean + Vector3(cos(TAU * i / 4.0), 0, sin(TAU * i / 4.0)) * r
 			var b := lean + Vector3(cos(TAU * (i + 1) / 4.0), 0, sin(TAU * (i + 1) / 4.0)) * r
-			for v in [a, tip, b]:
-				st.add_vertex(v)
+			for v in [[a, Vector2(0, 0)], [tip, Vector2(1, 0)], [b, Vector2(0, 1)]]:
+				st.set_uv(v[1])
+				st.add_vertex(v[0])
 	st.generate_normals()
 	_add(st.commit(), stone_mat("glass"), Vector3.ZERO, Vector3.ZERO, g)
-	g.add_child(Wegmarken.glow(Vector3(0, 0.6, 0), Color(0.55, 0.58, 1.0), 2.4, 0.32))
-	_shine(g, 2.4, Color(0.5, 0.55, 1.0), 0.55)
+	g.add_child(Wegmarken.glow(Vector3(0, 0.5, 0), Color(0.45, 0.5, 1.0), 4.4, 0.4))
+	beam(g, Vector3.ZERO, Color(0.5, 0.56, 1.0), 0.45)
+	_shine(g, 3.4, Color(0.5, 0.55, 1.0), 0.8)
 	return g
+
+
+## Lichtsäule über einem Ziel, von weitem zu sehen.
+static func beam(on: Node3D, at: Vector3, col: Color, strength: float) -> void:
+	var b := Wegmarken.glow(at + Vector3(0, 2.6, 0), col, 1.0, strength)
+	(b.mesh as QuadMesh).size = Vector2(1.7, 11.0)
+	(b.material_override as ShaderMaterial).set_shader_parameter("upright", 1.0)
+	on.add_child(b)
 
 
 ## Schwacher Schein über der Dunkelheit (darkness._update_cold): zeigt ein Ziel von weitem, zählt nicht als Licht.
@@ -520,18 +580,37 @@ static func _shine(n: Node3D, r: float, col: Color, k: float) -> void:
 	n.add_to_group("wegmarke")
 
 
+## Glühendes, über der Dunkelheit gezeichnet.
+static func _ember_mat(k: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_color = Color(1.0, 0.4, 0.12) * k
+	return m
+
+
 ## Treppe hinab in den Schacht (nach hinten, −z).
 func _stairs(p: Vector3) -> void:
 	for i in 9:
 		var b := BoxMesh.new()
 		b.size = Vector3(3.1, 0.5, 0.5)
 		var m: StandardMaterial3D = stone_mat("slab").duplicate()
-		m.albedo_color = Color(0.95, 0.95, 0.98) * pow(0.8, i)
-		_add(b, m, p + Vector3(0, -0.24 - i * 0.17, 0.1 - i * 0.46))
+		m.albedo_color = Color(0.95, 0.95, 0.98) * pow(0.72, i) * 0.6
+		var at := p + Vector3(0, -0.24 - i * 0.22, 0.1 - i * 0.46)
+		_add(b, m, at)
+		var lip := BoxMesh.new()   # glühende Stufenkante (hinten: von vorn verdeckt sie die Stufe darüber), nach unten heller
+		lip.size = Vector3(2.9, 0.03, 0.045)
+		_add(lip, _ember_mat(0.3 + 0.06 * i), at + Vector3(0, 0.26, -0.2))
+	for x in [-1.0, 1.0]:   # zwei Glutschalen links und rechts der Treppe
+		var at := Vector2(p.x + 2.35 * x, p.z + 2.5)
+		if inside(at):
+			bowl(Vector3(at.x, 0, at.y), true)
+	beam(root, p + Vector3(0, 0, -1.2), Color(1.0, 0.6, 0.3), 0.4)
 	var l := OmniLight3D.new()   # Glut von unten: so findet man die Treppe
 	l.light_color = Color(1.0, 0.5, 0.22)
 	l.omni_range = 6.0
-	l.light_energy = 3.0
+	l.light_energy = 0.5
 	l.light_specular = 0.0
 	l.position = p + Vector3(0.6, 1.4, -2.0)
 	root.add_child(l)

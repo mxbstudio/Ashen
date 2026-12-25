@@ -47,6 +47,8 @@ var lantern_radius_min := 1.5      # m (vorher 2)
 var crypt_dark_step := 0.8         # je fehlende Stufe schrumpft der Lichtkreis auf diesen Anteil
 var crypt_light_bonus := 0.25      # m mehr Lichtkreis je überzählige Stufe
 var crypt_torch_grades := 3        # so viele Stufen zählt der Segen „Torchbearer“, solange er brennt
+var crypt_map := true              # Karte der Gruft um den Helden (Knopf oder Taste M)
+var crypt_sight := 7               # so viele Bodenplatten weit entdeckt er sie
 var crypt_ember_time := 10.0       # s leuchtet die Glut eines Erschlagenen am Boden …
 var crypt_ember_radius := 2.2      # … so weit (m)
 var lantern_glass := [4, 6, 9, 13] # Schwarzglas für Laternen-Stufe 2 … 5 (ab Stufe 4 dazu 2 Eisen)
@@ -1051,6 +1053,7 @@ func _setup_input() -> void:
 	_bind("gather", [KEY_C])          # Sammeln an/aus (17. Chat: nicht mehr automatisch)
 	_bind("porters", [KEY_G])         # Träger: 0 → 1 → 2 → 3 → 0 (18.12.)
 	_bind("gate_upgrade", [KEY_T])    # Tor verstärken (vorher auch F – lag mit der Schnellreise auf einem Platz)
+	_bind("crypt_map", [KEY_M])       # Karte der Gruft
 	_bind("menu_bar", [KEY_Q])        # Menü „Leiste“ (Wunsch Max; vorher L)
 	_bind("menu_people", [KEY_B])     # Menü „Bewohner"
 	_bind("menu_stock", [KEY_L])      # Menü „Lager“ (Etappe 2 der Mauer)

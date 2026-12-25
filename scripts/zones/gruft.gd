@@ -16,6 +16,8 @@ const NAME := "The Ossuary"
 const FLOORS := 3
 const GLASS := Color(0.62, 0.62, 0.95)
 const WARDEN := preload("res://scripts/enemies/grabwaechter.gd")
+const KARTE := preload("res://scripts/ui/gruft_karte.gd")
+const EMBER := Color(1.0, 0.55, 0.25)
 const FOES := {"crawler": preload("res://scripts/enemies/crawler.gd"), "lost": preload("res://scripts/enemies/lost.gd"),
 	"slinger": preload("res://scripts/enemies/slinger.gd"), "shieldbearer": preload("res://scripts/enemies/shieldbearer.gd"),
 	"lighteater": preload("res://scripts/enemies/lighteater.gd")}
@@ -50,6 +52,7 @@ var _veil: ColorRect
 var _busy := false                 # Bild wird gerade schwarz
 var _warned := false
 var _wake_t := 0.0
+var _marks: Array = []             # Ziele der Etage: [Stelle (Vector2), Art, Farbe, Text, Ort, Schild-Versatz]
 
 
 func _ready() -> void:
@@ -78,6 +81,9 @@ func _ready() -> void:
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cl.add_child(_veil)
 	add_child(cl)
+	var map := KARTE.new()
+	map.gruft = self
+	get_parent().get_node("UI").add_child.call_deferred(map)
 
 
 func _ort(parent: Node3D, at: Vector3, text: String, secs: float, what: Callable) -> Ort:
@@ -173,7 +179,9 @@ func _build_floor(n: int) -> void:
 				preload("res://assets/ui/waren/schwarzglas.svg"))
 		_lost = [0, 0]
 	if n < FLOORS:
-		_ort(_deep, _bau.stairs_at, "Descend – floor %d" % (n + 1), 0.0, func(_h): _go_down()).reach = 3.2
+		var down := _ort(_deep, _bau.stairs_at, "Descend – floor %d" % (n + 1), 0.0, func(_h): _go_down())
+		down.reach = 3.2
+		_mark(down, "stairs", EMBER, "Floor %d" % (n + 1), Vector3(0, 0, -2.4))
 	else:
 		_last_room(_bau.rooms[_bau.main - 1])
 	var short := n - grade()
@@ -204,6 +212,7 @@ func _glass(at: Vector2, n: int) -> void:
 	var p := Vector3(at.x, 0, at.y)
 	var look := _bau.glass(p)
 	var o := _ort(_deep, p, "Break the black glass", 1.2, func(_h): pass)
+	_mark(o, "glass", Color(0.66, 0.7, 1.0), "Black Glass")
 	o.done = func(_h) -> void:
 		get_tree().call_group("hud", "toast", _take(n))
 		Sfx.play_at("pick", look.global_position)
@@ -232,6 +241,31 @@ func _last_room(at: Vector2) -> void:
 		Sfx.play("choir", -8.0)
 		get_tree().call_group("hud", "found", "The anchor fire burns", "%d %% fewer attackers each siege" % roundi(Config.anchor_relief * 100), Color(1.0, 0.6, 0.3)))
 	o.usable = func() -> bool: return not anchor and not is_instance_valid(_warden)
+	_mark(o, "fire", EMBER, "Anchor fire", Vector3(0, 0, -0.8))
+
+
+# --- Karte und Schilder (ui/gruft_karte.gd, hud._draw_pointers) -------------------------------------------------------
+
+func plan() -> GruftBau:
+	return _bau
+
+
+func hero_at() -> Vector3:
+	return _hero.global_position
+
+
+func hero_on_plan() -> Vector2:
+	return Vector2(_hero.global_position.x - DEEP.x, _hero.global_position.z - DEEP.z)
+
+
+## off: Das Schild hängt so weit neben der Stelle zum Benutzen.
+func _mark(o: Ort, kind: String, col: Color, text: String, off := Vector3.ZERO) -> void:
+	_marks.append([Vector2(o.position.x, o.position.z), kind, col, text, o, off])
+
+
+## Entdeckte Ziele, die es noch gibt.
+func marks() -> Array:
+	return _marks.filter(func(m): return is_instance_valid(m[4]) and not m[4].is_queued_for_deletion() and _bau.seen.has(_bau.tile_at(m[0])))
 
 
 # --- Unten ---------------------------------------------------------------------------------------------------------
@@ -243,10 +277,12 @@ func _process(delta: float) -> void:
 	if _wake_t <= 0.0:
 		_wake_t = 0.25
 		_wake()
+		_bau.explore(hero_on_plan(), Config.crypt_sight)
 		if not _warned and _alarm():
 			_warned = true
 			Sfx.play("bell", 0.0, 0.0)
 			get_tree().call_group("hud", "toast", "The bell tolls above. Call the rift – it asks no oil now.", 7.0)
+	_bau.path_mat.set_shader_parameter("hero", _hero.global_position - DEEP)
 	for e in _embers.duplicate():
 		if not e.burn(delta):
 			_embers.erase(e)
@@ -330,7 +366,7 @@ func _rift_begin() -> void:
 	_portal = Glutportal.new()
 	_portal.position = best
 	_bau.glow_mat.set_shader_parameter("spot", best)
-	_bau.floor_mat.next_pass = _bau.glow_mat
+	_bau.path_mat.next_pass = _bau.glow_mat
 	_portal.floor_glow = _bau.glow_mat
 	_deep.add_child(_portal)
 	_rift.global_position = _portal.global_position
@@ -399,6 +435,7 @@ func _clear() -> void:
 		_grow.kill()
 	_embers.clear()
 	_foes.clear()
+	_marks.clear()
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.has_meta("gruft"):
 			e.queue_free()
