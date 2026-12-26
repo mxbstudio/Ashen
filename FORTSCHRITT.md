@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Weicher Lichtrand „Mondlicht“ (26.12., Max: „ganz ganz weich … hochprofessionell und modern“, aus drei Entwürfen C gewählt):** Der
+orangene Glutsaum zwischen Lichtkreis und Dunkel ist ganz weg. Feuerlicht verliert zum Rand hin seine Farbe und läuft in kühles Mondlicht
+aus (`aschewelt.gdshader`), die Nacht ist rund ums Licht etwas heller, in Bossnächten rötlich. Der Dorfweg endet am Tor nicht mehr mit einer
+geraden Kante (`ash_map_weg.gdshader`). Offen: Bildrate am Handy (es wird weniger gerechnet als vorher).
+
 **Gegner ab Tag 8 stärker (26.12., Balance-Lauf #587, Max: „Ja, so einbauen“):** `enemy_late_per_day` 0,10: nach Tag 7 kommen je Tag 10
 Punkte Leben und Schaden dazu (Nacht 19: × 3,3 statt × 2,1). Vorher hielt das Tor in Nacht 8 bis 19 im Mittel bei 91 bis 100 %, damit bei
 66 bis 74 % (nur zwei Läufe, einer davon in Nacht 20 verloren). Offen: Spielgefühl, die sechs Wege einzeln gemessen.

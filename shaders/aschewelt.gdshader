@@ -1,4 +1,4 @@
-// Aschewelt (24.12., Max): das Licht brennt Löcher in die Nacht, der Boden ist dicke, weiche Asche. Ein bildfüllendes
+// Aschewelt (24.12., Max): warmes Feuerlicht läuft weich in kaltes Mondlicht aus, der Boden ist dicke, weiche Asche. Ein bildfüllendes
 // Rechteck (darkness.gd) liest das fertige Bild und die Tiefe, rechnet daraus die Stelle in der Welt aus und beleuchtet
 // sie neu: Asche als Höhenfeld mit Verwehungen und Spuren (ash_map.gd), Feuer von der Seite, kaltes Mond-/Taglicht.
 // Alles, was vor dem Rechteck durchsichtig gezeichnet wird, fehlt im Bild: Wege, Bach und Acker sind deshalb „scissor“,
@@ -39,7 +39,6 @@ uniform float madness = 0.0;
 uniform float siege = 0.0;
 uniform float boss_night = 0.0;
 
-const float EDGE = 0.22;          // Lichtwert, ab dem die Nacht weggebrannt ist
 const vec3 SKY = vec3(-0.697, 0.486, 0.528);    // zum Mond / zur Sonne
 
 varying flat vec3 v_dir;
@@ -56,15 +55,6 @@ vec3 linear_screen(vec2 uv) {
 float light_at(vec2 p) {
 	vec2 d = p - map_center;
 	return textureLod(light_map, vec2(dot(d, map_right) / map_size.x + 0.5, 0.5 - dot(d, map_fwd) / map_size.y), 0.0).r;
-}
-
-float burn(float l, vec2 p) {     // > 0: das Licht hat die Nacht weggebrannt
-	if (l < 0.002) {
-		return -EDGE;
-	}
-	vec2 w = texture(noise_tex, p * 0.02 + TIME * 0.0006).rg - 0.5;
-	float n = (texture(noise_tex, p * 0.031 + w * 0.12).r - 0.5) * 0.24 + (texture(noise_tex, p * 0.11 + w * 0.2).g - 0.5) * 0.05;
-	return l + n * smoothstep(0.0, 0.10, l) * (1.0 - smoothstep(0.5, 0.85, l)) - EDGE;
 }
 
 vec3 ground_at(vec2 p) {
@@ -157,10 +147,6 @@ void fragment() {
 
 	// ---- Licht
 	float L = light_at(p);
-	float eL = burn(L, p);
-	vec2 grad = vec2(burn(light_at(p + vec2(0.3, 0.0)), p + vec2(0.3, 0.0)), burn(light_at(p + vec2(0.0, 0.3)), p + vec2(0.0, 0.3)));
-	grad = (grad - eL) / 0.3;
-	float dist = eL / max(length(grad), 0.045);   // Meter bis zur Brandkante (innen +)
 	vec3 fire = vec3(0.0);
 	for (int i = 0; i < FIRES; i++) {
 		if (i >= light_count) {
@@ -179,9 +165,10 @@ void fragment() {
 		float nl = max(dot(N, normalize(vec3(dv.x, 1.15 + 0.12 * dd - min(w.y, 1.0) * 0.6, dv.y))) * 0.68 + 0.32, 0.0);
 		vec3 c = mix(vec3(1.0, 0.36, 0.15), vec3(1.0, 0.50, 0.24), smoothstep(0.05, 0.55, att));
 		c = mix(c, vec3(1.0, 0.68, 0.42), smoothstep(0.55, 1.0, att));
+		c = mix(vec3(0.36, 0.46, 0.62), c, smoothstep(0.0, 0.42, att));   // zum Rand hin verliert das Feuer seine Farbe
 		fire += c * att * nl * nl * (kind > 2.5 && kind < 3.5 ? 0.85 : 1.9);
 	}
-	fire *= smoothstep(0.0, 0.45, L);
+	fire *= smoothstep(0.0, 0.60, L);
 	float sky = pow(max(dot(N, SKY) * 0.72 + 0.28, 0.0), 1.4) * (1.0 - 0.78 * gm.b * ground);
 	vec3 amb = mix(vec3(0.16, 0.19, 0.235) + vec3(0.54, 0.55, 0.55) * sky,
 			(vec3(0.034, 0.050, 0.080) + vec3(0.085, 0.130, 0.205) * sky) * moon, night);
@@ -189,14 +176,10 @@ void fragment() {
 	for (int i = 0; i < cold_count; i++) {   // Altar, Runen, Wegmarken, Segen
 		amb += cold_col[i].rgb * cold[i].w * pow(1.0 - smoothstep(0.0, cold[i].z, length(p - cold[i].xy)), 2.0) * mix(0.15, 0.55, night);
 	}
-	float hot = smoothstep(0.32, 0.68, texture(noise_tex, p * 0.06 + TIME * 0.004).b);
-	float pulse = 0.75 + 0.25 * sin(TIME * 1.3 + texture(noise_tex, p * 0.05).r * 12.0);
-	vec2 to_edge = -grad / max(length(grad), 0.001) * sign(dist);
-	float edge_l = exp(-abs(dist) / 0.55) * max(dot(N, normalize(vec3(to_edge.x, 0.55, to_edge.y))), 0.0) * (0.25 + hot) * pulse * night;
 	float contact = 1.0 - 0.68 * smoothstep(0.08, 0.95, gm.g);    // dunkel am Fuß der Wände
 	fire *= mix(1.0, contact, 0.45);
 	amb *= mix(1.0, contact, 0.75 * max(ground, foot));
-	vec3 lit = amb + (fire + vec3(1.0, 0.30, 0.10) * edge_l * 0.35) * mix(0.8, 1.0, night);
+	vec3 lit = amb + fire * mix(0.8, 1.0, night);
 
 	// ---- Stoffe
 #ifdef SPAR
@@ -232,35 +215,25 @@ void fragment() {
 	floor_c *= 1.0 - smoulder * (0.45 + 0.4 * crack);
 	vec3 col = mix(thing, floor_c, mix(cover, 1.0, ground) * (1.0 - ember * (1.0 - ground)));
 
-	// ---- Nacht: draußen kaltes Mondlicht, am Rand des Lichts frisst sich die Glut durch
+	// ---- Nacht: draußen kaltes Mondlicht, das Feuer läuft weich darin aus
 	vec2 pa = p + v_dir.xz * ((1.4 - w.y) / min(v_dir.y, -0.01));   // Rauch hängt auf 1,4 m
 	vec2 wr = texture(noise_tex, pa * 0.012 + vec2(TIME * 0.0012, -TIME * 0.0008)).rg - 0.5;
 	float smoke = texture(noise_tex, pa * 0.022 + wr * 0.35 + vec2(TIME * 0.0022, TIME * 0.0012)).b * 0.7
 			+ texture(noise_tex, pa * 0.06 + wr * 0.6 - vec2(TIME * 0.004, 0.0)).b * 0.3;
 	smoke = smoothstep(0.30, 0.85, smoke);
 	float La = light_at(pa);
-	float inside = smoothstep(-0.25, 1.1, dist);
+	float inside = smoothstep(0.0, 0.60, L);
 	if (night > 0.02) {
 		vec3 dark = col * vec3(0.62, 0.78, 1.0) + vec3(0.010, 0.015, 0.026) * (0.35 + smoke * 1.6);
 		dark *= mix(0.82, 2.2, fig);   // Figuren bleiben im Dunkeln lesbar
 		dark = mix(dark, col, cold_glow);
 		dark += vec3(0.05, 0.080, 0.13) * (1.0 - ground) * cover * sky * 0.6;
 		dark *= 1.0 - siege * (0.12 + 0.10 * sin(TIME * 1.1 + smoke * 3.0));
-		dark *= mix(vec3(1.0), vec3(1.9, 0.62, 0.45), boss_night);
+		vec3 mood = mix(vec3(1.0), vec3(1.9, 0.62, 0.45), boss_night);
+		dark *= mood;
 		col = mix(col, mix(dark, col, inside), night);
-		// Kruste, Glutsaum, heller Faden
-		if (abs(dist) < 2.0) {
-			float on = (ground + (1.0 - ground) * smoothstep(0.9, 0.1, w.y) * 0.25) * night;
-			float dk = dist + (texture(ash_tex, p / 1.7).b - 0.5) * 0.10 + (texture(ash_tex, p / 3.1).a - 0.4) * 0.10;
-			col *= 1.0 - smoothstep(0.75, 0.0, dk) * smoothstep(-0.12, 0.05, dk) * on * 0.6;
-			float veins = smoothstep(0.62, 0.95, texture(ash_tex, p / 3.4).a) * exp(-max(dk, 0.0) / 0.32) * step(0.0, dk);
-			float seam = exp(-pow(max(dk, 0.0) / 0.13, 1.2)) * smoothstep(-0.10, 0.02, dk);
-			float s = (0.22 + 0.85 * hot * hot) * pulse * smoothstep(0.01, 0.10, L) * on;
-			col += (vec3(1.0, 0.22, 0.04) * (seam * 0.17 + veins * 0.16) + vec3(1.0, 0.45, 0.16) * exp(-pow((dk - 0.012) / 0.028, 2.0)) * 0.10
-					+ vec3(0.85, 0.17, 0.03) * exp(-abs(dk) / 0.38) * 0.04) * s;
-		}
-		col += vec3(0.75, 0.20, 0.07) * exp(-abs(eL) / 0.10) * smoothstep(0.02, 0.12, La) * (0.008 + 0.018 * smoke) * (0.3 + hot) * night;
-		col += vec3(0.85, 0.32, 0.10) * La * La * smoke * 0.085 * night;
+		col += vec3(0.060, 0.088, 0.135) * smoothstep(0.0, 0.50, L) * (1.0 - smoothstep(0.25, 0.90, L)) * (0.25 + 0.75 * sky) * mood * night;   // Mondsaum um das Licht
+		col += vec3(0.80, 0.42, 0.22) * La * La * smoke * 0.07 * night;
 	}
 	float ahead = dot(p - map_center, map_fwd);
 	if (night < 0.98) {   // kalter Aschetag: Bodennebel in Schichten, fern heller
@@ -270,7 +243,7 @@ void fragment() {
 	col = mix(col, src * vec3(2.6, 1.45, 0.9), ember * (1.0 - ground));
 	col += (vec3(1.0, 0.24, 0.04) * crack * 0.85 + vec3(0.30, 0.05, 0.01) * 0.28) * smoulder
 			* (0.55 + 0.45 * sin(TIME * 0.9 + texture(noise_tex, p * 0.09).r * 14.0)) * mix(0.8, 0.5, night);
-	vec3 veil = mix(vec3(0.20, 0.215, 0.24), vec3(0.017, 0.026, 0.045) + vec3(0.165, 0.063, 0.019) * La, night);
+	vec3 veil = mix(vec3(0.20, 0.215, 0.24), vec3(0.017, 0.026, 0.045) + vec3(0.090, 0.066, 0.055) * La, night);
 	col = mix(col, veil, clamp((0.33 + smoke) * haze * exp(-max(w.y, 0.0) / 2.2) * mix(0.55, 1.0, smoothstep(-3.0, 15.0, ahead)), 0.0, 0.5) * (1.0 - ember));
 
 	// Wahnsinns-Sicht (16.12., Max): im Dunkeln lila Umrisse von allem, was über dem Boden steht
