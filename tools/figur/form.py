@@ -414,7 +414,7 @@ def export(name, hi, bones, paint, tris, stretch, out, pics, cloth=None, half=2)
     with open(f"{out}/{name}.bin", "wb") as o:
         for a, ty in ((V, "f4"), (N, "f4"), (T, "f4"), (uv, "f4"), (top, "i4"), (w4, "f4"), (F[:, ::-1], "i4")):
             o.write(a.astype(ty).tobytes())
-    json.dump({"skelett": cloth != "starr", "punkte": len(V), "dreiecke": len(F), "knochen": bones.names, "stretch": stretch, "pos": bones.pos.tolist()}, open(f"{out}/{name}.json", "w"))
+    json.dump({"skelett": cloth != "starr", "punkte": len(V), "dreiecke": len(F), "knochen": bones.names, "eltern": getattr(bones, "par", None), "stretch": stretch, "pos": bones.pos.tolist()}, open(f"{out}/{name}.json", "w"))
     print(name, "fein", len(hi["f"]), "Spiel", len(F), "Punkte", len(V), "Füllung %.2f" % (S.mean()), flush=True)
 
 
