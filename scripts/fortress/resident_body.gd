@@ -10,6 +10,7 @@ var _last_pos := Vector3.ZERO
 var _look := ""                     # Körper, den die Figur gerade trägt
 var _rank := 0                      # gezeigte Stufe (Resident.rank)
 var _badge: MeshInstance3D          # ihr Aufsatz (Kragen, Glutanhänger)
+var _umriss: Umriss                 # Randlicht + Umriss, wenn er verdeckt steht
 
 var me: Resident
 
@@ -199,7 +200,7 @@ func _dress() -> void:
 	if _rank >= 2:
 		_badge = me.fig.adorn("bewohner/" + ("emberforged" if _rank == 3 else "proven"))
 		_badge.material_override.emission_energy_multiplier = GLOW
-		_badge.material_overlay = Lights.rim_material()
+		_umriss.refresh()
 
 
 const GLOW := 3.0   # Leuchten von Kerzen, Glutkorb und Glutrissen
@@ -209,8 +210,7 @@ const GLOW := 3.0   # Leuchten von Kerzen, Glutkorb und Glutrissen
 func _fig_step(delta: float) -> void:
 	if me.fig == null:
 		me.fig = Figur.make(me, ResidentData.look(me.res_name, me.traits, me.is_child()))
-		for mi: MeshInstance3D in me.fig.root.find_children("*", "MeshInstance3D", true, false):
-			mi.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
+		_umriss = Umriss.add(me.fig.root, Umriss.FOLK)
 		_show_wgear()
 		_last_pos = me.global_position
 	_dress()
@@ -279,6 +279,6 @@ func _show_wgear() -> void:
 	for g in GearData.WATCH:
 		if me.wgear.has(g) and not _wgear_meshes.has(g):
 			_wgear_meshes[g] = me.fig.adorn("bewohner/" + g)
-			_wgear_meshes[g].material_overlay = Lights.rim_material()
+			_umriss.refresh()
 		if _wgear_meshes.has(g):
 			_wgear_meshes[g].visible = me.wgear.has(g)

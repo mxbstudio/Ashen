@@ -25,7 +25,10 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 v = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, textureLod(depth_tex, SCREEN_UV, 0.0).r) * 2.0 - 1.0, 1.0);
+	ivec2 q = ivec2(FRAGCOORD.xy);   // das Nächste von vier Bildpunkten: vor dem Helden ist die Mauer gerastert (basalt.gdshader)
+	float d = max(max(texelFetch(depth_tex, q, 0).r, texelFetch(depth_tex, q + ivec2(1, 0), 0).r),
+			max(texelFetch(depth_tex, q + ivec2(0, 1), 0).r, texelFetch(depth_tex, q + ivec2(1, 1), 0).r));
+	vec4 v = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, d) * 2.0 - 1.0, 1.0);
 	float front = v.z / v.w - VERTEX.z;   // m: so weit steht etwas davor
 	ALBEDO = color;
 #ifdef LINE

@@ -1,11 +1,64 @@
 ## Umriss für Figuren, die hinter etwas stehen (25.12., Max: Bäume sollen nicht mehr durchsichtig werden).
 ## Hängt als material_overlay an allen Teilen der Figur, zusammen mit ihrem Randlicht (Lights.rim_material).
+## Held und Bewohner tragen ihn als Knoten (add), er schaltet sich selbst; bei Gegnern entscheidet enemy_sight.gd.
 class_name Umriss
+extends Node
+
+const WorldScript := preload("res://scripts/world.gd")
 
 const HERO := Color(1.0, 0.72, 0.38)
 const ENEMY := Color(1.0, 0.13, 0.05)
+const FOLK := Color(0.5, 0.58, 0.62)     # Bewohner: fahl, damit das Dorf nicht leuchtet
+const WALL_BACK := 9.0                   # m – so weit hinter Mauer und Tor verdecken sie Figuren (world.gd WALL_CUT)
+const CHECK := 0.15
 const OVER := Material.RENDER_PRIORITY_MIN + 4   # nach Aschewelt, Nadeln und Schein
 static var _mats := {}
+static var _forest: Node3D
+static var _fort: Node3D
+
+var _color: Color
+var _on := false
+var _t := 0.0
+
+
+static func add(root: Node3D, color: Color) -> Umriss:
+	var u := Umriss.new()
+	u._color = color
+	u._t = randf() * CHECK
+	root.add_child(u)
+	u.refresh()
+	return u
+
+
+## Nach neuen Teilen an der Figur (Abzeichen, Rüstung) aufrufen.
+func refresh() -> void:
+	put(get_parent(), _color, _on)
+
+
+func _process(delta: float) -> void:
+	_t -= delta
+	if _t > 0.0:
+		return
+	_t = CHECK
+	var now := hidden(get_parent().global_position)
+	if now != _on:
+		_on = now
+		refresh()
+
+
+## Steht im Bild ein Baum, ein Gebäude, die Mauer oder das Tor vor dieser Stelle?
+static func hidden(p: Vector3) -> bool:
+	if not is_instance_valid(_forest):
+		_forest = Lights.get_tree().get_first_node_in_group("forest")
+		_fort = Lights.get_tree().get_first_node_in_group("fortress")
+	if _forest == null or _fort == null:
+		return false
+	if absf(p.z - WorldScript.WALL_Z + WALL_BACK / 2.0) < WALL_BACK / 2.0 + 1.5 or _forest.hides(p):
+		return true
+	for k in range(1, 7):
+		if _fort.construction.on_building(p + Vector3(k, 0, k)):
+			return true
+	return false
 
 
 static func material(color: Color, rim: bool) -> ShaderMaterial:

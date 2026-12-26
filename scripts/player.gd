@@ -452,7 +452,7 @@ func _physics_process(delta: float) -> void:
 		facing = move.normalized()
 	elif _walk_to != Vector3.INF and _dash_time <= 0.0:   # beim Holzmachen zur nächsten Stelle am Baum
 		var way := _flat(_walk_to) - _flat(global_position)
-		move = Vector3(way.x, 0, way.y).normalized() * minf(0.5, way.length() / (Config.player_speed * delta))
+		move = Vector3(way.x, 0, way.y).normalized()
 		facing = move.normalized()
 	elif _pray_at:
 		var d := _flat(_pray_at.global_position) - _flat(global_position)
@@ -486,8 +486,10 @@ func _physics_process(delta: float) -> void:
 			var k := maxf(_skid_t, 0.0) / Config.dash_skid
 			velocity = velocity * (1.0 - k) + _dash_dir * Config.dash_speed * 0.3 * k
 
+	if _walk_to != Vector3.INF and _dash_time <= 0.0 and input.length() <= 0.05:   # nicht über die Stelle hinauslaufen
+		velocity = velocity.limit_length(_flat(_walk_to).distance_to(_flat(global_position)) / delta)
 	var mask := collision_mask
-	if _walk_to != Vector3.INF and _walk_t > 0.3:
+	if _dig == "wood" and (_walk_to == Vector3.INF or _walk_t > 0.3):   # am Stamm schieben ihn die Nachbarbäume nicht weg
 		collision_mask = 0
 	move_and_slide()
 	collision_mask = mask
@@ -495,9 +497,10 @@ func _physics_process(delta: float) -> void:
 	_stuck_t -= delta
 	if _stuck_t <= 0.0:
 		_stuck_t = 0.5
-		unstick()
+		if _dig != "wood":           # beim Holzmachen darf er zwischen den Stämmen stehen (sonst schöbe es ihn immer wieder weg)
+			unstick()
 	# will er laufen, kommt aber 1 s lang keine 0,5 m voran (auch wenn er zittert): eingeschlossen? (20.12.)
-	if move.length() > 0.3 and _dash_time <= 0.0:
+	if move.length() > 0.3 and _dash_time <= 0.0 and _walk_to == Vector3.INF:
 		if _push_t == 0.0:
 			_push_from = global_position
 		_push_t += delta
@@ -563,30 +566,12 @@ func _fig_step(spd: float) -> void:
 			model.get_node(n).visible = false
 		fig = Figur.make(model)
 		fig.art.struck.connect(_struck)
-		Umriss.put(fig.root, Umriss.HERO, false)
+		Umriss.add(fig.root, Umriss.HERO)
 		var glow: MeshInstance3D = lantern.get("_glow")
 		if glow:
 			glow.get_parent().remove_child(glow)
 			fig.hang_lantern(glow)
-	_hide_t -= get_physics_process_delta_time()
-	if _hide_t <= 0.0:
-		_hide_t = 0.15
-		var now := _behind()
-		if now != _hidden:
-			_hidden = now
-			Umriss.put(fig.root, Umriss.HERO, now)
 	fig.update(spd)
-
-
-var _hidden := false               # ein Baum oder Gebäude steht davor: Umriss (look/umriss.gd)
-var _hide_t := 0.0
-
-
-func _behind() -> bool:
-	if get_tree().get_first_node_in_group("forest").hides(global_position):
-		return true
-	var c: RefCounted = get_tree().get_first_node_in_group("fortress").construction
-	return range(1, 7).any(func(k: int) -> bool: return c.on_building(global_position + Vector3(1, 0, 1) * k))
 
 
 ## Der Stab trifft (22.12.): Sprungschlag bricht den Boden auf, der Wirbel fegt Asche weg.
@@ -955,11 +940,13 @@ func _chop_tree(forest: Node3D, tree: int, need: float, delta: float) -> void:
 	_swing = w[2]
 	if far < _walk_best - 0.05 or far > _walk_best + 0.5:
 		_walk_best = far
-		_walk_t = 0.0
+		_walk_t = minf(_walk_t, 0.31)   # drängt er sich schon durch, bleibt es dabei, bis er da ist
 	if far > (0.4 if working else 0.12) and _walk_t < 2.5:
 		_walk_t += delta
 		_walk_to = w[0]
 		_swing = ""
+	elif far <= 0.4:
+		_walk_t = 0.0
 	_ring().hide_ring()   # wie weit er ist, sieht man am Baum selbst
 	if _swing == "":
 		return
