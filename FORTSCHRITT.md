@@ -15,10 +15,10 @@ die Schmiede, sobald `council_iron` Eisen liegt. Bestehende Dörfer bleiben, wie
 (3) Zehn Nachtarten, zufällig (`night_data.gd`, `siege.night_type`: folgt aus dem Lauf-Zufall, keine der letzten drei kommt gleich wieder,
 Boss-Nächte bleiben die gewohnte Mischung). Abends steht der Name groß im Bild, hält das Tor, gibt es die Beute der Nacht.
 Gemessen (Testspieler, 2 Läufe bis Nacht 19 mit den Endwerten, Vergleich 4 Läufe #589 bis Nacht 14): alle 36 Nächte gehalten, Tor meist unberührt, in
-einem Lauf fünfmal knapp (tiefster Stand 6 %). Schwert ab Tag 4, Rüstung ab Tag 6 (vorher in 14 Tagen nie). Treffer je Gegner bis Tag 9
+einem Lauf viermal unter 70 % (tiefster Stand 6 %). Schwert ab Tag 4, Rüstung ab Tag 6 (vorher in 14 Tagen nie). Treffer je Gegner bis Tag 9
 rund 2 (vorher 2,2 bis 3,2), ab Tag 10 rund 3,4 (vorher 2,8 bis 4,3). Schmiede trägt 16 statt rund 46 % der Zeit. Alle zehn Nachtarten einzeln geprüft.
 Fehler behoben (alt): Beim Fortsetzen eines Spielstands brach das Laden der Welt ab, Wald, Funde draußen und Gruft fingen neu an
-(`main_menu._continue` lief vor `main.gd`). Offen: Nacht 20 mit den Endwerten, Bildrate am Handy bei über 100 Gegnern je Nacht, Spielgefühl.
+(`main_menu._continue` lief vor `main.gd`). Nacht 20: einer der zwei Läufe gewann, einer verlor. Offen: Bildrate am Handy bei über 100 Gegnern je Nacht, Spielgefühl.
 
 **Schmiede steht nicht mehr still, Eisen fließt wieder (26.12., Max: „kaum Eisen“, „Upgrades mega schwer zu bekommen“):** Zwei Fehler. (1) Eine
 Bestellung, der Leder, Stoff oder Bretter fehlten, hielt alles andere auf: keine Speere, Helme, Werkzeuge, und die Schmiede zog dafür Eisen an
