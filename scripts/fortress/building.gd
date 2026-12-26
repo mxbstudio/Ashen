@@ -66,7 +66,7 @@ var signs := BuildingSigns.new(self)        # Schild über dem Gebäude, Engpass
 var staff := BuildingStaff.new(self)        # Rollen, Arbeits- und Sitzplätze
 var farming := BuildingFarming.new(self)    # Beete der Farm, Tiere im Stall
 
-## Rezept dieses Gebäudes gerade jetzt (Schmiede: Bestellungen gehen vor).
+## Rezept dieses Gebäudes gerade jetzt (Schmiede: siehe forge_job).
 func my_recipe() -> Dictionary:
 	if has_mill():
 		# 29. Chat: Bäckerei mit Mühle – die Mühle mahlt Getreide zu Mehl (am Gebäude), gebacken wird aus Mehl
@@ -85,19 +85,6 @@ func my_recipe() -> Dictionary:
 						"secs": Config.smelter_seconds}
 			return {"in": {"holzkohle": Config.smelter_coal}, "out": "eisen", "n": 1,
 					"secs": Config.smelter_seconds + Config.mine_seconds * Config.smelter_ore}
-	if kind == "smithy" and fort is Fortress:   # 23. Chat: die Gerberei macht nur noch Leder
-		# Ausrüstung für den Held (bestellt im Menü „Talente“) geht vor
-		var slot: String = fort.crafting.gear_next(self)
-		if slot != "":
-			return {"in": GearData.DEFS[slot]["in"], "out": "ruestung", "slot": slot, "n": 1,
-					"secs": BuildingData.recipe(kind)["secs"] * Config.gear_craft_factor}
-		# 15. Chat: bestellte Ausrüstung für Patrouillen und Wachen
-		var wg: String = fort.crafting.watch_next(self)
-		if wg != "":
-			return {"in": GearData.WATCH[wg]["in"], "out": wg, "n": 1, "secs": BuildingData.recipe(kind)["secs"] * Config.gear_craft_factor}
-	if kind == "smithy" and fort is Fortress and fort.defense.spears_wanted() > 0:
-		# Etappe 10: Speere für die Wachen, solange genug Werkzeug im Lager liegt
-		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
 	if kind == "ashcatcher" and fort and fort.ash_rain():
 		return {"in": {}, "out": "asche", "n": roundi(Config.ashcatch_ash * Config.rain_catch), "secs": Config.ashcatch_seconds}
 	return BuildingData.recipe(kind)
@@ -138,7 +125,7 @@ func has_forge() -> bool:
 
 
 ## Was schmiedet die Schmiede (Werkstatt ab Stufe 2) gerade? {} = nichts nötig – dann Bögen und Pfeile.
-## Reihenfolge: bestellte Ausrüstung des Helden, Ausrüstung für Wachen, Laternen, Speere, Werkzeug.
+## Reihenfolge: bestellte Ausrüstung des Helden, Speere, Helme und Schilde der Wachen, Werkzeug.
 func forge_job(fort: Node) -> Dictionary:
 	if not has_forge() or not fort is Fortress:
 		return {}
@@ -146,13 +133,14 @@ func forge_job(fort: Node) -> Dictionary:
 	var slot: String = fort.crafting.gear_next(self)
 	if slot != "":
 		return {"in": GearData.DEFS[slot]["in"], "out": "ruestung", "slot": slot, "n": 1, "secs": gsecs}
-	var wg: String = fort.crafting.watch_next(self)
-	if wg != "":
-		return {"in": GearData.WATCH[wg]["in"], "out": wg, "n": 1, "secs": gsecs}
 	if fort.council.saves("eisen"):
 		return {}   # 24.12.: Speere und Werkzeug warten, bis das Tor sein Eisen hat
-	if fort.defense.spears_wanted() > 0:
-		return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
+	if fort.amount("werkzeug") >= Config.smithy_spears_from_tools:
+		if fort.defense.guards_need("speere", self) > 0:
+			return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}
+		var wg: String = fort.crafting.watch_next(self)
+		if wg != "":
+			return {"in": GearData.WATCH[wg]["in"], "out": wg, "n": 1, "secs": gsecs}
 	var target: float = target_of("werkzeug", fort)
 	if fort.amount("werkzeug") + output.get("werkzeug", 0.0) < (target if not resting else target - 1.0):
 		return BuildingData.recipe("smithy")
@@ -939,7 +927,6 @@ func _craft(amount: float, rr := {}) -> int:
 			get_parent().crafting.gear_crafted(r["slot"])   # Ausrüstung: dieses Teil ist fertig
 			break
 		if GearData.WATCH.has(o):
-			get_parent().crafting.watch_crafted(o)     # Patrouillen-Ausrüstung: Bestellung erledigt
 			break
 	if made > 0:
 		update_label()

@@ -292,7 +292,7 @@ func _desc(kind: String) -> String:
 		"woodcutter": return "2 woodcutters: fell trees up to %d m around the hut – best by the grove" % int(Config.hut_radius)
 		"gatherer": return "2 gatherers: tend %d mushroom beds at the hut from the start, each level adds %d. By the grove they pick the wild patches too. Food right away, but little – and nothing but mushrooms drives people mad" % [
 				Config.mushroom_beds, Config.mushroom_beds_level]
-		"storehouse": return "+%d space for wood, food and stone" % Config.storehouse_bonus
+		"storehouse": return "a second stockpile: everyone nearby brings and fetches goods here · +%d space for wood, food and stone" % Config.storehouse_bonus
 		"workshop": return "1 job: bows (needs wood)"
 		"fisherhut": return "Out by the brook (east edge): %d fishers catch fish by day – but unprotected" % Config.fisherhut_places
 	return ""

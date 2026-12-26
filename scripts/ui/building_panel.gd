@@ -269,18 +269,16 @@ func _workshop() -> void:
 				hero.append(GearData.DEFS[o["slot"]]["name"])
 		if not hero.is_empty():
 			_box.add_child(_text("For the hero (takes priority): " + ", ".join(hero), 20, Color(1, 0.85, 0.5)))
-		for g in GearData.WATCH:
-			var d: Dictionary = GearData.WATCH[g]
-			var n := int(fortress.crafting.watch_orders.get(g, 0))
-			_stepper("%s for guards: %s\nin storage %d · worn %d · %s" % [d["name"], GearData.watch_effect_text(g),
-					int(fortress.amount(g)), fortress.crafting.watch_worn(g), GearData.watch_cost_text(g)], str(n), n > 0, n < 20,
-					func(s): fortress.crafting.order_watch(g, s))
-		var auto := []
-		if fortress.defense.spears_wanted() > 0:
-			auto.append("%d spears for the guards" % fortress.defense.spears_wanted())
-		if not auto.is_empty():
-			_box.add_child(_text("On its own: " + ", ".join(auto), 19, Color(0.8, 0.85, 0.95)))
 		_box.add_child(_text("You order gear for the hero in the “Gear” menu.", 17, Color(1, 1, 1, 0.5)))
+		_box.add_child(_section("Arming the guards (on its own, in this order)"))
+		var posts: int = fortress.defense.guard_slots()
+		for g in ["speere"] + GearData.WATCH.keys():
+			var have: int = posts - fortress.defense.guards_need(g, b)
+			_box.add_child(_text("Spear: a guard needs one · 1 Iron + 1 Wood\n%d of %d guards" % [have, posts] if g == "speere"
+					else "%s: %s · %s\n%d of %d guards" % [GearData.WATCH[g]["name"], GearData.watch_effect_text(g),
+					GearData.watch_cost_text(g), have, posts], 20, Color(0.6, 0.9, 0.6) if have >= posts else Color(0.8, 0.85, 0.95)))
+		if fortress.amount("werkzeug") < Config.smithy_spears_from_tools:
+			_box.add_child(_text("Starts once %d tools are in storage." % Config.smithy_spears_from_tools, 17, Color(1, 0.85, 0.5)))
 	_box.add_child(_section("Keep stock (when there are no orders)"))
 	var goods := ["pfeile", "werkzeug"] if b.has_forge() else ["pfeile"]
 	for g in goods:

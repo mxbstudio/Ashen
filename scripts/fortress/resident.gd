@@ -782,7 +782,7 @@ func _home(delta: float) -> void:
 		haul.start_follow()
 		return
 	if _wait <= 0.0 and _wants_arrow_trip() and not is_exposed():
-		_path_to(_fort().stockpile.drop_spot(_rng))
+		_path_to(_fort().store_near(global_position).drop_spot(_rng))
 		state = State.BACK   # bringt die Pfeile zum Lagerplatz, dann zurück
 		activity = "brings %d arrows to storage" % pocket_arrows
 		return
@@ -969,8 +969,8 @@ func _go_home() -> void:
 		_path.append(GATE_OUT)
 		_path.append(GATE_IN)
 	var fort := _fort()
-	if cargo > 0 and fort and fort.stockpile:
-		_path.append(fort.stockpile.drop_spot(_rng))   # mit Ladung zuerst zum Lagerplatz
+	if cargo > 0 and fort:
+		_path.append(fort.store_near(global_position if _path.is_empty() else GATE_IN).drop_spot(_rng))   # mit Ladung zuerst zum Lager
 		return
 	var a := _rng.randf_range(-PI * 0.8, -PI * 0.2)   # Seite des Feuers zum Tor hin
 	_path.append(fort.FIRE_POS + Vector3(cos(a), 0, sin(a)) * 3.0 if fort else Vector3.ZERO)
@@ -1084,7 +1084,7 @@ func _drop_pocket_arrows() -> void:
 	if pocket_arrows <= 0:
 		return
 	var f0 := _fort()
-	if f0 and f0.stockpile and _flat(global_position, f0.stockpile.global_position) < 4.0:
+	if f0 and _flat(global_position, f0.store_near(global_position).global_position) < 4.0:
 		f0.add_good("pfeile", float(pocket_arrows))
 		_number("%d arrows handed in" % pocket_arrows, Color(1, 0.9, 0.7))
 		pocket_arrows = 0
@@ -1093,7 +1093,7 @@ func _drop_pocket_arrows() -> void:
 ## Volle Tasche: extra zum Lagerplatz.
 func _wants_arrow_trip() -> bool:
 	var f0 := _fort()
-	return pocket_arrows >= Config.arrow_return_at and f0 != null and f0.stockpile != null and not is_child()
+	return pocket_arrows >= Config.arrow_return_at and f0 != null and not is_child()
 
 
 func _take_pocket_arrows() -> void:

@@ -20,12 +20,7 @@ signal siege_ended(held: bool, final: bool)
 const ArrowScript := preload("res://scripts/arrow.gd")
 const WorldScript := preload("res://scripts/world.gd")
 const Crawler := preload("res://scripts/enemies/crawler.gd")
-const LightEater := preload("res://scripts/enemies/lighteater.gd")
-const Lost := preload("res://scripts/enemies/lost.gd")
 const BossScript := preload("res://scripts/enemies/boss.gd")
-const Slinger := preload("res://scripts/enemies/slinger.gd")
-const Breaker := preload("res://scripts/enemies/breaker.gd")
-const Shield := preload("res://scripts/enemies/shieldbearer.gd")
 const Crow := preload("res://scripts/enemies/crow.gd")
 const SquadScript := preload("res://scripts/enemies/squad.gd")
 const TorchScript := preload("res://scripts/enemies/enemy_torch.gd")
@@ -46,6 +41,8 @@ var _to_spawn := 0
 var _spawn_t := 0.0
 var _enemies: Array[Node3D] = []
 var _defense_t := 0.0
+var night_id := "march"            # Art dieser Belagerungsnacht (NightData)
+var _night: Dictionary = NightData.DEFS["march"]
 var raiding := false               # Tor gefallen: Angreifer sind im Lager
 var raid_left := 0.0               # s, bis sie mit der Beute abziehen
 var _escaped := 0                  # so viele sind mit Beute entkommen
@@ -136,6 +133,22 @@ func wind(n: int) -> Array:
 	return [WIND_ELEMS[strong], WIND_ELEMS[weak]]
 
 
+## 26.12. (Max: Nächte zufällig, mehr als drei Arten): Art der Nacht n (NightData). Folgt wie der Wind aus dem Lauf-Zufall;
+## keine der letzten drei Arten kommt gleich wieder. Die erste Nacht und die Boss-Nächte bringen die gewohnte Mischung.
+func night_type(n: int) -> String:
+	if n <= Config.siege_first_night or boss_tier(n) > 0:
+		return "march"
+	var last := ["march"]
+	for i in range(Config.siege_first_night + 1, n + 1):
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([Run.world_seed, "night", i])
+		var pool: Array = NightData.DEFS.keys().filter(func(id): return NightData.DEFS[id]["from"] <= i and not id in last)
+		last.append("march" if boss_tier(i) > 0 else pool[r.randi() % pool.size()])
+		if last.size() > 3:
+			last.pop_front()
+	return last[-1]
+
+
 ## Schaden-Faktor für ein Element (nur nachts)
 func wind_factor(elem: String) -> float:
 	if fortress.phase() != "night":
@@ -154,6 +167,10 @@ func _night_step() -> void:
 	var ph: String = fortress.phase()
 	if ph != "work" and _wind_told != fortress.day:
 		_wind_told = fortress.day
+		if siege_tonight() and boss_tier(fortress.day) == 0:
+			var id := night_type(fortress.day)
+			get_tree().call_group("hud", "found", "Tonight", NightData.DEFS[id]["name"], Color(0.86, 0.36, 0.24))
+			get_tree().call_group("hud", "toast", NightData.DEFS[id]["text"], 6.0)
 		var w := wind(fortress.day)
 		get_tree().call_group("hud", "toast", "Tonight the wind of %s blows strong – %s wanes." % [w[0], w[1]], 6.0)
 	if ph == "night" and _fate_day != fortress.day:
@@ -254,9 +271,11 @@ func _start() -> void:
 				maxi(Config.siege_size_max, Config.siege_size))
 		if rain_day == fortress.day:
 			_to_spawn = roundi(_to_spawn * (1.0 + Config.rain_more))
-	_to_spawn = roundi(_to_spawn * get_tree().get_first_node_in_group("gruft").siege_factor())
+	night_id = night_type(fortress.day)
+	_night = NightData.DEFS[night_id]
+	_to_spawn = roundi(_to_spawn * _night["size"] * get_tree().get_first_node_in_group("gruft").siege_factor())
 	_boss_tier = boss_tier(fortress.day)
-	_mini = mini_boss(count, fortress.day)
+	_mini = maxi(count / Config.miniboss_every, 1) if _night.has("leader") else mini_boss(count, fortress.day)
 	_setup_extras()
 	_boss_t = 9.0 if _boss_tier > 0 or _mini > 0 else -1.0   # der Boss kommt nach den ersten Gruppen
 	_spawn_t = 0.0
@@ -270,7 +289,7 @@ func _start() -> void:
 	get_tree().call_group("hud", "bell")
 	Sfx.play("bell", 2.0, 0.0)
 	get_tree().call_group("hud", "toast",
-			"The bell tolls – final siege!" if is_final else "The bell tolls – siege!")
+			"The bell tolls – final siege!" if is_final else "The bell tolls – %s!" % _night["name"])
 	siege_started.emit(is_final)
 
 
@@ -286,12 +305,12 @@ func _spawn_step(delta: float) -> void:
 		return
 	# Platz: nur Angreifer zählen (nicht der Hauptmann, nicht herumstreifende Gegner) – sonst konnte der
 	# letzte Angreifer nie erscheinen und die Anzeige blieb bei „1 Angreifer“ stehen.
-	var room := Config.max_enemies - attackers_alive()
+	var room := maxi(Config.siege_column_max, Config.max_enemies) - attackers_alive()   # 26.12.: Nachschub, bis der Zug wieder voll ist
 	if Config.siege_squads and Config.siege_column and not raiding and not _column_done:
-		# 27. Chat (Max): ein langer Belagerungszug – alle (so viele wie gleichzeitig dürfen) in einer Kolonne,
-		# schmal und tief, manche mit Fackeln. Wer danach noch kommt, rückt wie bisher in Trupps nach.
+		# 27. Chat (Max): ein langer Belagerungszug, schmal und tief, manche mit Fackeln. 26.12.: der Rest kommt in Trupps
+		# von den Seiten – so kann der Held nicht alles allein im Zug abfangen, Wachen und Bögen zählen.
 		var cap := maxi(Config.siege_column_max, Config.max_enemies)
-		var n := mini(_to_spawn, cap - attackers_alive())
+		var n := mini(ceili(_to_spawn * Config.siege_column_share), cap - attackers_alive())
 		if n < mini(3, _to_spawn):
 			_spawn_t = 1.0
 			return
@@ -356,7 +375,7 @@ func _new_squad(column := false):
 		sq.goal = g + Vector3(0, 0, -2.0)
 		sq.charge_dist = Config.siege_charge_dist
 		return sq
-	sq.center = _dark_spot(_column_pick if Config.siege_column else _front_pick)   # 27. Chat: Nachschub auf demselben Weg
+	sq.center = _dark_spot(_front_pick)
 	sq.goal = g + Vector3(0, 0, -2.0)
 	sq.charge_dist = Config.siege_charge_dist
 	if Config.siege_column:
@@ -436,8 +455,9 @@ func _setup_extras() -> void:
 	_crow_flocks = 0
 	if d >= Config.crow_night and _boss_tier == 0 and _rng.randf() < Config.crow_sturm_chance:
 		_crow_flocks = 1
+	_crow_flocks = _night.get("crows", _crow_flocks)
 	_crow_t = 6.0
-	print("Siege %d (night %d): %d attackers, crows %d" % [count, d, _to_spawn, _crow_flocks])
+	print("Siege %d (night %d, %s): %d attackers, crows %d" % [count, d, night_id, _to_spawn, _crow_flocks])
 
 
 func _make(script: Script) -> EnemyBase:
@@ -445,46 +465,40 @@ func _make(script: Script) -> EnemyBase:
 	e.player = player
 	e.siege_gate = gate
 	e.raider = raiding
+	e.hp_scale = _night.get("hp", 1.0)
 	return e
 
 
 func _place(e: EnemyBase, pos: Vector3) -> void:
 	spawner.add_child(e)
+	e.speed *= _night.get("speed", 1.0)
+	e.power *= _night.get("power", 1.0)
+	e.xp *= _night.get("xp", 1)
 	e.global_position = pos
 	if _open_squad != null:   # 24. Chat: in den Trupp
 		_open_squad.add(e)
 		e.global_position = _open_squad.center
 	_enemies.append(e)
-	_to_spawn -= e.weight
+	_to_spawn = maxi(_to_spawn - e.weight, 0)
 
 
 func _front_pos(z0 := -34.0, z1 := -28.0) -> Vector3:
 	return Vector3(_rng.randf_range(-8, 8), 0, _rng.randf_range(z0, z1))
 
 
-## Gewohnte Mischung fürs Tor – mit den neuen Gegnern, sobald ihre Nacht gekommen ist.
-func _sturm_script() -> Script:
-	var d: int = fortress.day
-	var table := [[Crawler, 0.6], [LightEater, 0.2], [Lost, 0.2]]
-	if d >= Config.slinger_night:
-		table.append([Slinger, 0.1])
-	if d >= Config.breaker_night and _to_spawn >= Config.breaker_weight:
-		table.append([Breaker, 0.05])
-	if d >= Config.shield_night:
-		table.append([Shield, 0.08])
-	var total := 0.0
-	for t in table:
-		total += t[1]
-	var r := _rng.randf() * total
-	for t in table:
-		r -= t[1]
+## Wer als Nächster kommt: gewürfelt aus der Mischung dieser Nacht.
+func _pick_script() -> Script:
+	var mix := NightData.mix(night_id, fortress.day)
+	var r: float = _rng.randf() * mix.values().reduce(func(a, b): return a + b)
+	for script in mix:
+		r -= mix[script]
 		if r < 0.0:
-			return t[0]
+			return script
 	return Crawler
 
 
 func _spawn_one() -> void:
-	_place(_make(_sturm_script()), _front_pos())
+	_place(_make(_pick_script()), _front_pos())
 
 
 ## Läuft neben dem Spawnen: Krähenschwärme.
@@ -492,16 +506,17 @@ func _extras_step(delta: float) -> void:
 	if _crow_flocks > 0:
 		_crow_t -= delta
 		if _crow_t <= 0.0:
-			_crow_t = 25.0
-			_crow_flocks -= 1
+			_crow_t = 12.0 if _night.has("crows") else 25.0
 			_spawn_crows()
 
 
 func _spawn_crows() -> void:
-	var room := Config.max_enemies + Config.crow_flock - attackers_alive()
+	var room := Config.siege_column_max - attackers_alive()
 	var n := mini(Config.crow_flock, room)
 	if n <= 0:
+		_crow_t = 2.0   # kein Platz: gleich noch einmal
 		return
+	_crow_flocks -= 1
 	var c := Vector3(_rng.randf_range(-20, 20), 0, _rng.randf_range(-45, -38))
 	for i in n:
 		var e: EnemyBase = Crow.new()
@@ -687,6 +702,9 @@ func _end(held: bool) -> void:
 	if was_final and held:
 		won = true
 	if held:
+		if _night.has("spoils") and not was_final:
+			fortress.add_good(_night["spoils"][0], NightData.spoils(night_id, fortress.day))
+			get_tree().call_group("hud", "found", "Spoils of the night", NightData.spoils_text(night_id, fortress.day), Color(0.85, 0.7, 0.45))
 		var lost := _loss_text()
 		get_tree().call_group("hud", "toast", "Siege survived!" + (" Plundered: " + lost if lost != "" else ""))
 	elif was_raid:

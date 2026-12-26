@@ -9,7 +9,7 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
   Körper + Gang `look/maultier.gd` aus `tools/figur/maultier_formen.py` + `maultier_bauen.gd`; Gruppe `prey` = was Gegner jagen), spornt Arbeiter an,
   erfüllt Bitten (`fortress/pleas.gd`). Dorf liefert Ausrüstung (Schmiede, `gear_data.gd`), Wachen/Bögen.
   Formen-Karten schaltet Erbe-Asche im Hauptmenü frei (Legacy → Shapes, Erbe "forms"), gekauft werden sie je Lauf mit Asche aus dem Lager
-  (Leisten-Menü, `skill_bar.run_forms`; beides `ui/shapes_page.gd`). Talismane = Hauptbeute (`rune_drops.gd`: Bosse, Verlorene; dort auch Asche von Bossen, Verlorenen, Brechern).
+  (Leisten-Menü, `skill_bar.run_forms`; beides `ui/shapes_page.gd`). Talismane = Hauptbeute (`rune_drops.gd`: Bosse, Verlorene; dort auch Asche und Eisen von Bossen, Verlorenen, Brechern, Schildträgern).
 - **Vierte Stufe** (26.12.): Wege in `building_data.gd` PATHS, Wahl `ui/building_panel.gd _paths` → `construction.ascend` → `building.ascend`
   (wächst, dann `improve`); fertige Wege in `fortress.ways`, abfragen mit `fort.way("altar_b")`. Wirkungen: `building_staff.take_in` +
   `resident.fall_sick` (Mercy Ward), `enemy_spawner.raise` + Gruppe `converts` (Risen), `lantern.gd`/`madness.gd`/`fortress.gd` (Dawn, Black),
@@ -18,6 +18,7 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 - **Dorf → Licht:** Holz hält das Lagerfeuer (`fire.gd`, `fortress.wood_seconds_left`), Altar + Reliquien (`relics.gd`).
 - **Licht → Nacht:** Kriecher meiden feste Lichter (`light_system.gd` = `Lights`). Draußen gibt es keine festen Lichter mehr
   (Fackelpfähle/Feuerstellen gestrichen) – nur die Heldenlaterne.
+- **Nachtarten** (26.12.): `night_data.gd` (Mischung, Zahl, Beute je Art), Auswahl zufällig `siege.night_type`.
 - **Nacht ⇄ Dorf:** Belagerung aufs Tor (`siege.gd`, `fortress/gate.gd`: 5 Stufen, `Defense.GATE_COSTS/GATE_GAIN`, Stufe 3 Feuerpfeile,
   Stufe 5 Torhaus mit zweitem Steg), Wachen/Steg (`gate_nest.gd`, `fortress.defense.nest_posts`), Einbruch
   plündert, Tote → Trauer → Wiedergänger (`enemies/wiedergaenger.gd`, Friedhof verhindert es).
@@ -52,11 +53,11 @@ Je eigene Datei in `scripts/fortress/`, eine `RefCounted`-Klasse mit Verweis auf
 Aufruf von außen über das Feld des Besitzers, z. B. `fortress.construction.add_site(…)`, `r.haul.start_carry(q)`,
 `b.staff.work_place(i)`; Konstanten/statische Funktionen über den Klassennamen (`BuildingData.NAMES`, `Defense.GATE_COSTS`).
 `Fortress`, `Resident`, `Building` haben `class_name` (keine Preload-Konstanten mehr nötig).
-- **Festung** (`fortress.X`): `transport` (Lager-Raum, Aufträge, wer trägt, Träger des Helden), `construction` (Ausbau,
+- **Festung** (`fortress.X`): `transport` (Lager-Raum, Aufträge, wer trägt, Träger des Helden; Lagerplatz und Vorratslager: `fortress.store_near`), `construction` (Ausbau,
   Baugebiet/Straßen/Viertel, Bauplatz prüfen, Baustellen, Umbau, Umgehen fester Häuser `avoid`), `labor` (Arbeit verteilen,
   Fundzonen, Freizeit-Pflicht, Eile), `life` (`VillageLife`: Stimmung, Gräber, Fest, Mahlzeiten, Häuser, Paare, Kinder),
   `growth` (Freischalten, Baumenü-Gruppen, Trupps), `defense` (Pfeile/Bögen, Tor ausbauen, Steg, Wachen, Glocke,
-  Belagerung), `crafting` (Werkzeug, Ausrüstung bestellen, Techniken, Karren), `livestock` (Herde, Ställe, Schlachten,
+  Belagerung), `crafting` (Werkzeug, Ausrüstung des Helden bestellen, der Wachen von selbst, Techniken, Karren), `livestock` (Herde, Ställe, Schlachten,
   Tiersuche).
 - **Bewohner** (`r.X`): `duty` (Freizeit-Pflicht, Bitten, Gedanken), `fight` (Bogen, Steg/Wache, Hilfe, Fischer-Wache,
   Heiler), `routine` (Freizeit-Wahl `_choose_act`, Essen, Schlafen, Sitzplatz, Nachtarbeit, Ansporn), `haul` (Tragen,

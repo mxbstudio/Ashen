@@ -8,7 +8,7 @@ var player_max_health := 100.0
 # --- Rüstung des Helden (Wunsch Max, 2.12.; Talente im 28. Chat entfernt) ---
 # Ausrüstung des Helden (Wunsch Max, achter Chat) – Zutaten je Teil in gear_data.gd
 var gear_armor_hp := 70.0          # Rüstung: maximales Leben (19.12.: Helm + Kettenhemd + Beinschienen in einem)
-var gear_sword_damage := 0.2       # Schwert (Waffe): mehr Schaden (Anteil)
+var gear_sword_damage := 0.3       # Schwert (Waffe): mehr Schaden (Anteil)
 var gear_boots_speed := 0.1        # Lederstiefel: schneller laufen (Anteil)
 var gear_craft_factor := 2.0       # ein Ausrüstungsteil dauert so viel länger als die übliche Ware der Werkstatt
 # Ausrüstung für Patrouillen und Wachen (15. Chat, ersetzt die +50 % Leben der Patrouillen)
@@ -24,6 +24,10 @@ var rune_kills_day := 15          # … danach jeden Tag eine nach so vielen, da
 # Talismane
 var loot_mini_chance := 0.3       # Rottenführer lässt mit dieser Chance einen Talisman fallen
 var loot_boss_chance := 0.55      # … große Nacht-Bosse und der Hauptmann
+var loot_iron_boss := 4            # 26.12. (Max): Eisen von Bossen …
+var loot_iron_breaker := 2         # … von Brechern …
+var loot_iron_shield := 1          # … und von Schildträgern
+var loot_iron_lost := 0.2          # Chance auf 1 Eisen von Verlorenen
 var loot_ash_boss := 10            # 24.12. (Max): Asche von Nacht-Bossen …
 var loot_ash_mini := 5             # … vom Rottenführer und vom Erzfeind
 var loot_ash_strong := 0.25        # Chance auf 1 Asche von Verlorenen und Brechern
@@ -351,7 +355,7 @@ var survivor_inn_bonus := 0.5      # Wirtshaus: Überlebende kommen je Stufe um 
 var site_carry_prio := 1.8         # Vorrang für Baumaterial (vorher 1,2 – Baustellen warteten zu lange)
 var bow_craft_seconds := 60.0      # s pro Bogen und Bewohner in der Werkstatt
 var bow_wood_cost := 4             # Holz pro Bogen
-var resident_bow_damage := 5.0     # Bewohner mit Bogen: Schaden pro Pfeil
+var resident_bow_damage := 8.0     # Bewohner mit Bogen: Schaden pro Pfeil
 var resident_bow_interval := 2.5   # s zwischen zwei Schüssen (neunter Chat: langsamer, vorher 1,8)
 var resident_bow_range := 10.0     # m
 # Pfeile (Wunsch Max, neunter Chat): Turm, Mauer-Schützen und Bewohner draußen verbrauchen 1 Pfeil je Schuss
@@ -430,11 +434,11 @@ var siege_warning := 30.0          # s Vorzeichen (vor Beginn der Nachtruhe)
 var gate_health := 200.0
 var slow_factor := 0.45            # verlangsamte Gegner (Aschesturm u. a.) laufen nur so schnell
 var watch_warning := 5.0           # s vor der Belagerung ruft die Wache (früher: Hund)
-var siege_size := 16               # Gegner in der ersten Belagerung (vorher 18, dafür jetzt jede Nacht)
-var siege_growth := 3              # (16.12.: 20 Nächte, vorher 2) jede weitere Belagerung: so viele mehr (15. Chat: 1 → 2, ersetzt die +3 je Ausbaustufe)
-var siege_size_max := 70           # mehr Angreifer bringt eine normale Belagerung nie (ab ca. Nacht 28)
-var final_siege_size := 70         # letzter Sturm in der letzten Nacht … (24.12. vorher 90)
-var final_siege_size_boss := 55    # … so groß, wenn der Hauptmann vorher besiegt wurde (24.12. vorher 70)
+var siege_size := 18               # Gegner in der ersten Belagerung (26.12. vorher 16)
+var siege_growth := 7              # jede weitere Belagerung: so viele mehr (26.12. vorher 3: Held und Wachen sind stärker)
+var siege_size_max := 140          # mehr Angreifer bringt eine normale Belagerung nie (gleichzeitig: siege_column_max, max_enemies)
+var final_siege_size := 100        # letzter Sturm in der letzten Nacht … (24.12. vorher 90)
+var final_siege_size_boss := 80    # … so groß, wenn der Hauptmann vorher besiegt wurde (24.12. vorher 70)
 # Tor ausbauen (Etappe 10): Stufe 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor, 4 Eisentor – als Baustelle neben dem Tor
 var gate_health_2 := 400.0         # Torleben Bohlentor (Stufe 1: gate_health)
 var gate_health_3 := 700.0         # beschlagenes Tor
@@ -443,7 +447,7 @@ var gate_health_5 := 1300.0        # Torhaus mit zweitem Steg (19.12.)
 var gate_power_share := 0.5        # Torschaden wächst nur zur Hälfte mit der Gegnerstärke (Tag 30: ×1,87 statt ×2,74)
 # Wachen (Etappe 10): Bewohner mit Speeren aus dem Lager stehen bei Belagerungen innen am Tor und stechen zu
 var guard_posts := 4               # Plätze am Tor (+ 2 je Torstufe über 1)
-var guard_damage := 4.0            # Schaden je Stich (× Kampftraining)
+var guard_damage := 10.0           # Schaden je Stich (× Kampftraining; 26.12. vorher 4)
 var guard_interval := 2.0          # s zwischen zwei Stichen einer Wache
 var guard_reach := 4.5             # m – so weit reicht der Speer (durchs Tor)
 var smithy_spears_from_tools := 4  # Schmiede: liegen so viele Werkzeuge im Lager, schmiedet sie Speere, solange Wachen keinen haben
@@ -452,13 +456,14 @@ var siege_batch_interval := 3.0    # s zwischen zwei Gruppen (nur noch ohne Trup
 # 24. Chat (Wunsch Max): Die Angreifer kommen als Trupp aus dem Dunkeln (etwa vom Bildschirmrand) aufs Tor zu
 var siege_squads := true           # aus = wie vorher: Gruppen erscheinen direkt vor dem Tor
 var siege_squad_size := 6          # so viele Angreifer je Trupp (Schwarm: + die Hälfte)
-var siege_squad_interval := 8.0    # s zwischen zwei Trupps (Schwarm: halb so lang)
+var siege_squad_interval := 6.0    # s zwischen zwei Trupps (Schwarm: halb so lang)
 var siege_march_dist := 36.0       # m vom Tor – hier sammelt sich ein Trupp (im Dunkeln)
 var siege_march_spread := 35.0     # Grad – so weit seitlich vom Tor kann ein Trupp herkommen
 var siege_march_speed := 0.85      # Marschtempo × Tempo des langsamsten im Trupp
 var siege_charge_dist := 12.0      # m vor dem Tor lösen sich die Reihen und alle stürmen los (auch sobald einer getroffen wird)
 var siege_column := true           # 27. Chat (Max): ein langer Belagerungszug statt vieler kleiner Trupps (aus = Trupps)
 var siege_column_max := 40         # so viele Angreifer gleichzeitig im Zug (sonst max_enemies; Leistung am Handy!)
+var siege_column_share := 0.6      # so viele der Angreifer kommen im Zug, der Rest in Trupps von den Seiten (siege_march_spread)
 var siege_column_width := 2        # Angreifer je Reihe im Zug
 var siege_column_gap := 2.4         # m Lücke zwischen zwei Reihen im Zug (27. Chat: länger gezogen, vorher 1,2)
 var siege_column_spread := 0.0    # Grad – so weit seitlich vom Tor kann der Zug herkommen
@@ -471,7 +476,7 @@ var siege_mark_left := 3           # 23. Chat: so wenige Angreifer übrig -> sie
 var gate_dps_crawler := 2.4        # Schaden pro Sekunde am Tor (Balancing 30.11.: ×1,5)
 var gate_dps_lighteater := 1.5
 var gate_dps_lost := 7.5
-var resident_defense_damage := 2.0 # Bewohner schießen von der Mauer (pro Pfeil)
+var resident_defense_damage := 4.0 # Bewohner schießen von der Mauer (pro Pfeil)
 var resident_defense_interval := 5.0 # s pro Bewohner-Schuss (geteilt durch Anzahl Bewohner; neunter Chat: vorher 3,5)
 var siege_player_engage := 3.0     # m – so nah muss der Held sein, damit Belagerer ihn angreifen
 # Einbruch (Balancing 30.11.): fällt das Tor, dringen die Angreifer ins Lager ein
@@ -521,8 +526,8 @@ var crow_sturm_chance := 0.3       # in anderen Nächten (ab crow_night) kommt m
 var crow_light_scare := 0.5        # je Sekunde im Licht eines Feuers im Dorf: so wahrscheinlich drehen sie ab
 var xp_crow := 1
 var enemy_power_per_day := 0.06    # Gegner werden jeden Tag stärker: Leben und Schaden +6 % je Tag (Tag 10: ×1,54, Tag 30: ×2,74, Tag 50: ×3,94; vorher 0,08 bei 10 Nächten)
-var enemy_late_from := 7          # 26.12.: ab dem Tag danach kommen je Tag noch enemy_late_per_day dazu (sonst sind Nacht 8 bis 19 Routine)
-var enemy_late_per_day := 0.10
+var enemy_late_from := 5          # 26.12.: ab dem Tag danach kommen je Tag noch enemy_late_per_day dazu (sonst sind Nacht 8 bis 19 Routine)
+var enemy_late_per_day := 0.15     # (26.12. erst 0,10 ab Tag 7: gegen den stärkeren Helden zu leicht)
 var crypt_power_share := 0.5       # 24.12.: Gegner in der Gruft wachsen nur mit diesem Anteil davon
 
 # --- Zonen (v0.2) -----------------------------------------------------------
@@ -683,7 +688,7 @@ var xp_lost := 5
 
 # --- Stufenaufstieg --------------------------------------------------------
 var xp_first_level := 8            # EP für Stufe 2
-var xp_level_step := 6             # jede weitere Stufe braucht so viel mehr
+var xp_level_step := 9             # jede weitere Stufe braucht so viel mehr
 # Neue Skills (20. Chat, Wunsch Max) – Werte zum Einstellen
 var cast_hook := 0.9
 var hook_damage := 7.0
@@ -773,15 +778,15 @@ var madness_day_factor := 0.75     # Wahnsinn draußen im Dunkeln steigt am Tag 
 var madness_night_factor := 1.5    # … und nachts schneller
 
 # --- Eigenes Leben der Bewohner (v0.4) ----------------------------------------------
-var day_length := 300.0            # s – ein Tag: Arbeitszeit, Freizeit, Nachtruhe
-# 33. Chat (Max): 3 min hell, 2 min Nacht – hell bis zur Mitte der Abenddämmerung, dunkel bis zur Mitte der Morgendämmerung
-var work_share := 0.55             # Anteil Arbeitszeit am Tag (165 s; vorher 0,7)
-var free_share := 0.15             # Anteil Freizeit (45 s; vorher 0,2 – der Rest, 90 s, ist Nachtruhe)
-# 52. Chat (Max): Tag 3 min, Nacht 2 min – Freizeit 15 s in der Abenddämmerung, 30 s im Dunkeln
+var day_length := 360.0            # s – ein Tag: Arbeitszeit, Freizeit, Nachtruhe (26.12., Max: Tage zu kurz, vorher 300)
+# 4 min hell, 2 min Nacht – hell bis zur Mitte der Abenddämmerung, dunkel bis zur Mitte der Morgendämmerung
+var work_share := 0.625            # Anteil Arbeitszeit am Tag (225 s; vorher 165)
+var free_share := 0.125            # Anteil Freizeit (45 s; der Rest, 90 s, ist Nachtruhe)
+# Freizeit 15 s in der Abenddämmerung, 30 s im Dunkeln
 var shift_spread := 15.0           # jeder fängt bis zu so viele s früher oder später an (und hört so viel früher/später auf)
 var baker_early := 20.0            # Bäcker fangen immer so viele s früher an
-var night_shift_offset := 135.0    # Nachtschicht: Arbeit 2:15–5:00 (Dämmerung bis Morgen), Freizeit morgens, Schlaf mittags
-var dusk_share := 0.1              # Abenddämmerung ab Feierabend (30 s, halb dunkel bei 3:00, ganz ab 3:15)
+var night_shift_offset := 195.0    # Nachtschicht: Arbeit 3:15–7:00 (Dämmerung bis Morgen), Freizeit morgens, Schlaf mittags
+var dusk_share := 0.1              # Abenddämmerung ab Feierabend (36 s, ganz dunkel ab 4:21)
 # Energie (Wunsch Max 30.11.): sinkt im Wachsein, bei 15 % macht der Bewohner Pause, Schlaf füllt sie ganz auf
 var energy_awake_seconds := 180.0  # s Arbeit, bis die Energie von 100 auf 0 sinkt (sinkt nur beim Arbeiten, Kämpfen, Tragen …)
 var energy_break_at := 15.0        # darunter macht er eine Pause …
@@ -817,7 +822,7 @@ var drive_practice_time := 20.0    # s Üben an der Arbeitsstelle (nur lernen, n
 var pantry_max := 2                # so viel Nahrung passt in den eigenen Vorrat (Max: nicht zu viel bunkern; zuerst 6)
 var train_seconds_per_level := 120.0 # s Training für eine Kampf-Stufe
 var combat_max := 5
-var attack_slow_start := 2.5       # Bewohner ohne Kampf-Übung greifen so viel langsamer an (×); mit Stufe 5 normal
+var attack_slow_start := 1.6       # Bewohner ohne Kampf-Übung greifen so viel langsamer an (×); mit Stufe 5 normal
 var courtship_needed := 25.0       # s gemeinsame Zeit am Feuer, bis zwei ein Paar werden
 var child_chance := 0.45           # pro Nacht für ein Paar mit Haus (vorher 0,35 – Max: mehr Bewohner)
 var child_grow := 600.0            # s bis ein Kind erwachsen ist (2 Tage)
@@ -840,6 +845,8 @@ var plea_wait := 25.0              # s wartet er auf eine Antwort (dann: vergess
 var plea_mood := 8.0               # erfüllte Bitte: Stimmung + (gebrochenes Versprechen: −die Hälfte)
 var plea_loyalty := 8.0            # erfüllte Bitte: Treue + (gebrochenes Versprechen: −¾)
 var plea_errand := 8               # Botengang: so viel Holz/Nahrung/Stein soll der Held bringen
+var council_store_dist := 18.0     # Dorfrat: stehen drei Werkstätten weiter vom nächsten Lager, will er ein Vorratslager
+var council_iron := 5              # Dorfrat: ab so viel Eisen im Lager will er Köhlerei und Schmiede
 var council_gate_day := 8          # Dorfrat: ab diesem Tag will er das beschlagene Tor (Stufe 3) von sich aus
 var council_wits := 4              # Dorfrat: nur wer mindestens so klug ist, wird Vorsteher (sonst ruht der Rat)
 var duty_mood := 1.0               # kostet so viel Stimmung (viel weniger als Hunger)

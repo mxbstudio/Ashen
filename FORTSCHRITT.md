@@ -1,12 +1,31 @@
 # Aschen – Fortschritt
 
+**Jede Nacht macht dich stärker, in drei Schritten (26.12., Max: „man fühlt sich so schwach“, „immer das gleiche“; zum Vorschlag: „Nächte …
+random … gerne auch mehr als nur drei Optionen. Der Rest ist gut“):**
+(1) Stärke: Verlorene (`loot_iron_lost`), Schildträger, Brecher und Bosse lassen Eisen fallen (`rune_drops._drop_iron`, braucht keinen Platz
+in der Trage). Eine der drei Karten verbessert immer einen Skill aus der Leiste. Schwert und Rüstung brauchen nur Eisen + Kohle, Schwert
++ 30 %. Die Schmiede braucht keine Mine mehr vorher (`improve_blocker`). Schmiede rüstet die Wachen von selbst aus (Speere, dann Helm, Schild, Wams; `defense.guards_need`), Bestellknöpfe weg. Wachen,
+Bögen und Steine treffen härter (`guard_damage` 4 → 10). Arbeitstag 225 statt 165 s, Nacht gleich. Dagegen: mehr Gegner
+(`siege_size` 18, `siege_growth` 7, höchstens 140, gleichzeitig weiter höchstens 40), 60 % im Zug (`siege_column_share`), der Rest in Trupps von
+den Seiten; stärker schon ab Tag 6 (`enemy_late_from` 5, `enemy_late_per_day` 0,15); Stufen brauchen mehr Erfahrung (`xp_level_step` 9);
+Torstufe 4 und 5 kosten mehr Eisen (18 und 32).
+(2) Kurze Wege: jedes Vorratslager ist ein zweiter Lagerplatz (`fortress.store_near`; der Vorrat bleibt einer). Der Dorfrat baut nah am Lager
+und an Partnern (`council.best_spot`, `_partners`), will ein Vorratslager, wenn drei Werkstätten weiter als `council_store_dist` laufen, und
+die Schmiede, sobald `council_iron` Eisen liegt. Bestehende Dörfer bleiben, wie sie sind. Platzsuche 8 statt bis 370 ms (kein Ruckeln).
+(3) Zehn Nachtarten, zufällig (`night_data.gd`, `siege.night_type`: folgt aus dem Lauf-Zufall, keine der letzten drei kommt gleich wieder,
+Boss-Nächte bleiben die gewohnte Mischung). Abends steht der Name groß im Bild, hält das Tor, gibt es die Beute der Nacht.
+Gemessen (Testspieler, 2 Läufe bis Nacht 19 mit den Endwerten, Vergleich 4 Läufe #589 bis Nacht 14): alle 36 Nächte gehalten, Tor meist unberührt, in
+einem Lauf fünfmal knapp (tiefster Stand 6 %). Schwert ab Tag 4, Rüstung ab Tag 6 (vorher in 14 Tagen nie). Treffer je Gegner bis Tag 9
+rund 2 (vorher 2,2 bis 3,2), ab Tag 10 rund 3,4 (vorher 2,8 bis 4,3). Schmiede trägt 16 statt rund 46 % der Zeit. Alle zehn Nachtarten einzeln geprüft.
+Fehler behoben (alt): Beim Fortsetzen eines Spielstands brach das Laden der Welt ab, Wald, Funde draußen und Gruft fingen neu an
+(`main_menu._continue` lief vor `main.gd`). Offen: Nacht 20 mit den Endwerten, Bildrate am Handy bei über 100 Gegnern je Nacht, Spielgefühl.
+
 **Schmiede steht nicht mehr still, Eisen fließt wieder (26.12., Max: „kaum Eisen“, „Upgrades mega schwer zu bekommen“):** Zwei Fehler. (1) Eine
 Bestellung, der Leder, Stoff oder Bretter fehlten, hielt alles andere auf: keine Speere, Helme, Werkzeuge, und die Schmiede zog dafür Eisen an
 sich. Jetzt wird sie übersprungen, bis alles da ist (`crafting.lacks`), das Menü „Gear“ sagt, worauf sie wartet. (2) Die Bewohner trugen Leder
 und Stoff auf, die für eine bestellte Rüstung im Lager lagen (`crafting.on_order` hält sie jetzt zurück). Ausrüstung lagert nur noch Eisen für
 ein Stück an der Schmiede statt für zwei. Nachgestellt: vorher in 4 Tagen nichts geschmiedet bei 14 Eisen im Lager, jetzt 3 bis 4 Speere und 1
-Helm; mit Leder und Stoff war das Kettenhemd vorher auch nach 4 Tagen nicht fertig, jetzt nach 1 bis 2. Offen: Vorschlag zu Spielspaß und
-Heldenstärke (wartet auf Max).
+Helm; mit Leder und Stoff war das Kettenhemd vorher auch nach 4 Tagen nicht fertig, jetzt nach 1 bis 2. 
 
 **Weicher Lichtrand „Mondlicht“ (26.12., Max: „ganz ganz weich … hochprofessionell und modern“, aus drei Entwürfen C gewählt):** Der
 orangene Glutsaum zwischen Lichtkreis und Dunkel ist ganz weg. Feuerlicht verliert zum Rand hin seine Farbe und läuft in kühles Mondlicht

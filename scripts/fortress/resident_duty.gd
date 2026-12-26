@@ -223,7 +223,7 @@ func _duty_cook_step(delta: float, f: Node3D) -> void:
 func _duty_to_stock() -> void:
 	me.rotation.z = 0.0
 	_duty_phase = 2
-	me._path_to(me._fort().stockpile.drop_spot(me._rng))
+	me._path_to(me._fort().store_near(me.global_position).drop_spot(me._rng))
 
 
 func _duty_deliver(delta: float) -> void:

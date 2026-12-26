@@ -94,6 +94,17 @@ func _plan() -> Dictionary:
 		var g := _gate()
 		if not g.is_empty():
 			return g
+	# 26.12.: drei Werkstätten laufen weit bis zum nächsten Lager – ein Vorratslager zwischen sie
+	if _far_shops().size() >= 3:
+		var s := _new("storehouse", "Half the day we carry things across the village. We need a storehouse out there.")
+		if not s.is_empty():
+			return s
+	# 26.12.: Eisen von Gegnern liegt da, und niemand kann es schmieden
+	if f.amount("eisen") >= Config.council_iron and not f._has_built("smithy"):
+		var i := _grow("workshop" if f.has_built("charcoal") else "charcoal",
+				"Iron lies in our stores and no one can work it. We need coal and a smithy.")
+		if not i.is_empty():
+			return i
 	# Getreide stapelt sich, aber der Topf schafft zu wenig
 	if f.amount("getreide") >= f.residents.size() * 2.0 and l.per_day_in("brei") < f.residents.size() * 0.8:
 		return _grow("kitchen", "There's grain for weeks, but the pot gives only %d porridge a day. We are %d." % [
@@ -128,7 +139,7 @@ func _gate() -> Dictionary:
 			else "That gate is only wood. It won't hold what is coming."
 	var next: int = gate.level + 1
 	var need: String = f.defense.GATE_NEEDS[next]
-	for n in [["charcoal", 1], ["mine", 2], ["workshop", 2]] if need == "smithy" else [[need, 1]]:   # Schmiede = Werkstatt ab Stufe 2, sie braucht Eisen
+	for n in [["charcoal", 1], ["workshop", 2], ["mine", 2]] if need == "smithy" else [[need, 1]]:   # Schmiede = Werkstatt ab Stufe 2; die Mine liefert ihr Eisen nach
 		if f._level_of(n[0]) < n[1]:
 			var p := _grow(n[0], why)
 			if not p.is_empty():
@@ -148,7 +159,6 @@ func _gate() -> Dictionary:
 ## Material fehlt (dann wartet der Rat, statt etwas anderes zu bauen) oder ein vorhandenes ist noch nicht voll besetzt.
 func _grow(kind: String, why: String) -> Dictionary:
 	var f := _fort()
-	var key := ""
 	for b in f.buildings:
 		if b.kind != kind or not b.built:
 			continue
@@ -158,13 +168,19 @@ func _grow(kind: String, why: String) -> Dictionary:
 			if b.can_improve() and f.construction.improve_blocker(b) == f.missing_text(f.construction.improve_cost(b)):
 				return _lack(kind, f.cost_missing(f.construction.improve_cost(b)))   # Ausbau geht, sobald das Material da ist
 			continue
-		key = "up:%s:%d" % [b.name, b.level]
+		var key := "up:%s:%d" % [b.name, b.level]
 		if _declined.get(key, -9) >= f.day - 1:
 			return {}
 		var nm: String = BuildingData.NAMES[kind]
 		return {"key": key, "kind": kind, "b": b, "why": why,
 				"ask": "Upgrade: %s (%s)?" % [nm, f.construction.improve_cost_text(b)]}
-	key = "new:" + kind
+	return _new(kind, why)
+
+
+## Neues Gebäude dieser Art am besten freien Platz – oder erst das, was es freischaltet bzw. ihm fehlt.
+func _new(kind: String, why: String) -> Dictionary:
+	var f := _fort()
+	var key := "new:" + kind
 	var have: int = f.buildings.filter(func(x): return x.kind == kind).size()
 	if have >= 1 + f.residents.size() / Config.council_per_kind:
 		return {}   # genug von dieser Art für so viele Bewohner
@@ -195,27 +211,52 @@ func _lack(kind: String, miss: Dictionary) -> Dictionary:
 	return {}
 
 
-## Bauplatz-Wertung: freie Waben im Viertel der Art (60. Chat), nah an dem, was sie braucht, und an einer Straße.
+## Gebäude mit Arbeitern, die weiter als Config.council_store_dist vom nächsten Lager stehen.
+func _far_shops() -> Array:
+	return _fort().buildings.filter(func(b): return b.built and b.needs_worker() \
+			and b.global_position.distance_to(_fort().store_near(b.global_position).global_position) > Config.council_store_dist)
+
+
+## Gebäude, mit denen eine Art Waren tauscht (26.12.): Mine, Köhlerei und Schmiede kommen so nebeneinander.
+func _partners(kind: String) -> Array:
+	var extra: Dictionary = {"mine": ["holzkohle"], "workshop": ["eisen", "holzkohle"]}
+	var needs := func(k): return BuildingData.kind_inputs(k) + extra.get(k, [])
+	var swap := func(a, b): return BuildingData.kind_outputs(a).any(func(g): return g in needs.call(b))
+	return _fort().buildings.filter(func(b): return b.kind != kind and (swap.call(b.kind, kind) or swap.call(kind, b.kind)))
+
+
+## Bauplatz-Wertung: freie Waben im Viertel der Art (60. Chat), nah am Lager und an ihren Partnern, und an einer Straße.
 func best_spot(kind: String) -> Vector3:
 	var f := _fort()
 	var d: Array = Construction.district_of(kind)
-	var r: Array = d[1] if not d.is_empty() else [-40, -10.5, 40, 30]
-	var anchor := Vector3((r[0] + r[2]) / 2.0, 0, (r[1] + r[3]) / 2.0)
+	var r: Array = d[1] if not d.is_empty() else [-64, -10.5, 40, 74]
+	var near := []                    # diese Stellen soll er nah haben
+	var store := false                # … und das nächste Lager
 	match kind:
-		"kitchen", "house": anchor = f.FIRE_POS + Vector3(-8, 0, 6)
-		"woodcutter", "gatherer": anchor = Zones.center(get_tree(), "hain")
-		"farm": anchor = Vector3(-10, 0, 34)
-		"quarry": anchor = Vector3(20, 0, Hex.WALL_IN)
-	var list: Array = Hex.centers_in(r[0], maxf(r[1], Hex.WALL_IN), r[2], r[3])
-	list.sort_custom(func(a, b): return _spot_cost(a, anchor) < _spot_cost(b, anchor))
-	for i in mini(list.size(), 400):
-		if f.construction.place_blocker(list[i], kind) == "":
-			return list[i]
+		"kitchen", "house", "infirmary": near = [f.FIRE_POS + Vector3(-8, 0, 6)]
+		"woodcutter", "gatherer": near = [Zones.center(get_tree(), "hain")]
+		"farm": near = [Vector3(-10, 0, 34)]
+		"altar", "cemetery": near = [Vector3((r[0] + r[2]) / 2.0, 0, (r[1] + r[3]) / 2.0)]
+		"storehouse": near = _far_shops().map(func(b): return b.position)
+		_:
+			near = _partners(kind).map(func(b): return b.position)
+			store = true
+	var list: Array = Hex.centers_in(r[0], maxf(r[1], Hex.WALL_IN), r[2], r[3]).filter(
+			func(c): return f.construction.hex_owner(c) == null and Construction.core_reason(c) == "")
+	# ein neues Vorratslager zählt nur für die, denen es den Weg verkürzt
+	var now: Array = near.map(func(p): return p.distance_to(f.store_near(p).position) if kind == "storehouse" else INF)
+	var cost := {}
+	for c in list:
+		cost[c] = 0.6 * minf(Construction.street_dist(c.x, c.z), 12.0)
+		var way: float = c.distance_to(f.store_near(c).position) if store else 0.0
+		for i in near.size():
+			way += minf(c.distance_to(near[i]), now[i])
+		cost[c] += way / maxi(near.size() + int(store), 1)
+	list.sort_custom(func(a, b): return cost[a] < cost[b])
+	for c in list.slice(0, 400):
+		if f.construction.place_blocker(c, kind) == "":
+			return c
 	return Vector3.INF
-
-
-func _spot_cost(c: Vector3, anchor: Vector3) -> float:
-	return c.distance_to(anchor) + 0.6 * minf(Construction.street_dist(c.x, c.z), 12.0)
 
 
 ## Ja (Tipp auf dem Vorschlag) – oder im Modus „Selbst“ ohne Rückfrage.

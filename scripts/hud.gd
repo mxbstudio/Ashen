@@ -88,7 +88,7 @@ func _draw_topbar(font: Font) -> float:
 	elif _details > 0.0 and fortress.growth.next_troop_day() > 0:
 		lines.append(["Newcomers (%s) on day %d" % [fortress.growth.next_troop_name(), fortress.growth.next_troop_day()], soft])
 	if _details > 0.0 and siege != null and fortress.phase() != "work":   # 19.12. Wind der Nacht (abends schon als Vorschau)
-		lines.append(["Wind " + siege.wind_text(), Color(0.8, 0.7, 1.0)])
+		lines.append(["%s · Wind %s" % [NightData.DEFS[siege.night_type(fortress.day)]["name"], siege.wind_text()], Color(0.8, 0.7, 1.0)])
 	for l in lines:
 		var lw: float = minf(w.call(l[0], 17), room)
 		var lx := _bar_rect.get_center().x - lw / 2.0

@@ -321,7 +321,7 @@ func _start_act(a: String) -> void:
 			me.activity = "Food is running short – cooking porridge"
 			me.duty._duty_phase = 0
 			me.duty._duty_made = 0
-			me._path_to(f.stockpile.drop_spot(me._rng))
+			me._path_to(f.store_near(me.global_position).drop_spot(me._rng))
 		"dagger":
 			_own = 0
 			if me.dagger_wood < 1:
@@ -369,7 +369,7 @@ func _start_act(a: String) -> void:
 			me._path_to(me.job.work_spot() + Vector3(me._rng.randf_range(-0.8, 0.8), 0, me._rng.randf_range(-0.8, 0.8)))
 		"arrows":
 			me.activity = "brings %d arrows to storage" % me.pocket_arrows
-			me._path_to(f.stockpile.drop_spot(me._rng))
+			me._path_to(f.store_near(me.global_position).drop_spot(me._rng))
 		"grave":
 			me.activity = "visits the grave of %s" % me.mourns
 			var gp: Vector3 = f.life.grave_of(me.mourns)

@@ -144,7 +144,7 @@ func _ready() -> void:
 	_data = save_game.read()
 	if Run.pending == "load" and not _data.is_empty():
 		Run.pending = ""
-		_continue()
+		_continue.call_deferred()   # erst wenn main.gd fertig ist: die Gruft entsteht dort (26.12., sonst brach das Laden der Welt ab)
 		return
 	if _data.is_empty():
 		save_game.delete_save()   # kaputter oder alter Stand -> weg damit

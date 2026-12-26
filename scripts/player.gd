@@ -706,9 +706,9 @@ func hand_over(kind: String) -> int:
 	return n
 
 
-## Platz, den Waren in der Trage brauchen: Pfeile zählen im Bündel zu 10, Asche und Schwarzglas (Beute) gar nicht, alles andere je Stück.
+## Platz, den Waren in der Trage brauchen: Pfeile zählen im Bündel zu 10, Beute (Asche, Schwarzglas, Eisen) gar nicht, alles andere je Stück.
 static func goods_units(g: String, n: int) -> int:
-	return ceili(n / 10.0) if g == "pfeile" else 0 if g in ["asche", "schwarzglas", "herz"] else n
+	return ceili(n / 10.0) if g == "pfeile" else 0 if g in ["asche", "schwarzglas", "herz", "eisen"] else n
 
 
 ## Sammeln nur auf Knopfdruck (Wunsch Max, 17. Chat – vorher automatisch beim Stehenbleiben, das störte den Kampf):

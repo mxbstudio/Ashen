@@ -136,7 +136,7 @@ const GATEWORK_POS := Vector3(4.6, 0, -9.0)   # Baustelle der Torverstärkung (i
 ## Material je neuer Torstufe
 ## 19.12.: Stufe 3 bringt die Feuerpfeile (vorher Technik der Wachstube), Stufe 5 den zweiten Steg; Steinwerk ist in den Stufen aufgegangen.
 const GATE_COSTS := {2: {"holz": 8, "stein": 6}, 3: {"bretter": 10, "eisen": 4, "holzkohle": 6},
-		4: {"eisen": 8, "stein": 10, "bretter": 6}, 5: {"bretter": 14, "stein": 16, "eisen": 6}}
+		4: {"eisen": 18, "stein": 16, "bretter": 10}, 5: {"bretter": 24, "stein": 30, "eisen": 32}}
 
 
 func gate_node() -> Node3D:
@@ -222,11 +222,10 @@ func guard_count() -> int:
 	return mini(guard_slots(), int(fort.amount("speere")))
 
 
-## Die Schmiede schmiedet Speere statt Werkzeug, solange Wachen ohne Speer sind und genug Werkzeug da ist.
-func spears_wanted() -> int:
-	if guard_slots() <= 0 or fort.amount("werkzeug") < Config.smithy_spears_from_tools:
-		return 0
-	return maxi(guard_slots() - int(fort.amount("speere")), 0)
+## So viele Teile g (Speer, Helm, Schild, Wams) fehlen den Wachen noch, b = die Schmiede (was dort fertig liegt, zählt mit).
+func guards_need(g: String, b: Node3D) -> int:
+	var worn: int = fort.residents.filter(func(r): return r.wgear.has(g)).size()
+	return maxi(guard_slots() - worn - int(fort.amount(g) + b.output.get(g, 0.0)), 0)
 
 
 func guard_posts_pos() -> Array:

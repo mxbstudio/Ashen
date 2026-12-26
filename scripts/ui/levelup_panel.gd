@@ -80,6 +80,7 @@ func _pop_in(row: Control) -> void:
 
 
 ## 3 verschiedene Angebote: "new:<id>" (neuer Skill) oder "up:<id>" (Verbesserung); sonst Boni.
+## Eins davon verbessert immer einen Skill aus der Leiste (26.12., Max: „man fühlt sich so schwach“).
 func _pick_options() -> Array[String]:
 	var pool: Array[String] = []
 	var bar: Node = player.skill_bar
@@ -92,10 +93,11 @@ func _pick_options() -> Array[String]:
 		elif bar.level_of(id) < Config.max_skill_level:
 			pool.append("up:" + id)
 	pool.shuffle()
-	var out: Array[String] = []
+	var out: Array[String] = pool.filter(func(id): return id.begins_with("up:") and bar.slots.has(id.substr(3))).slice(0, 1)
 	for id in pool:
-		if out.size() < 3:
+		if out.size() < 3 and not out.has(id):
 			out.append(id)
+	out.shuffle()
 	var boni := BONI.keys()
 	boni.shuffle()
 	for b in boni:

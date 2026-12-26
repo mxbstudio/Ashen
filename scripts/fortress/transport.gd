@@ -229,11 +229,10 @@ func _near_need(c: Node3D, g: String) -> float:
 	return 0.0
 
 
-## Weg von p zum Abnehmer c (Luftlinie, Mitte zu Mitte), wenn c näher liegt als der Lagerplatz – sonst INF.
+## Weg von p zum Abnehmer c (Luftlinie, Mitte zu Mitte), wenn c näher liegt als das nächste Lager – sonst INF.
 func _direct_dist(p: Vector3, c: Node3D) -> float:
 	var d := Vector2(p.x - c.global_position.x, p.z - c.global_position.z).length()
-	var ds := Vector2(p.x - fort.stockpile.global_position.x, p.z - fort.stockpile.global_position.z).length()
-	return d if d < ds else INF
+	return d if d * d < Fortress._flat_sq(p, fort.store_near(p).global_position) else INF
 
 
 ## Für das Baumenü: welche gebauten Nachbarn würden diese Gebäudeart an dieser Stelle direkt beliefern
@@ -248,10 +247,9 @@ func near_partners_text(kind: String, r: Array) -> String:
 			continue
 		var cn: String = BuildingData.NAMES.get(c.kind, c.kind)
 		var cp: Vector3 = c.global_position
-		var d := Vector2(p.x - cp.x, p.z - cp.z).length()
-		var s := fort.stockpile.global_position
-		var from_ok := d < Vector2(cp.x - s.x, cp.z - s.z).length()   # c liefert hierher statt ins Lager
-		var to_ok := d < Vector2(p.x - s.x, p.z - s.z).length()       # das neue Gebäude liefert zu c
+		var d := Fortress._flat_sq(p, cp)
+		var from_ok := d < Fortress._flat_sq(cp, fort.store_near(cp).global_position)   # c liefert hierher statt ins Lager
+		var to_ok := d < Fortress._flat_sq(p, fort.store_near(p).global_position)       # das neue Gebäude liefert zu c
 		for g in BuildingData.kind_outputs(c.kind):
 			if from_ok and g in ins:
 				var t := "%s from %s" % [Goods.name_of(g), cn]
@@ -288,7 +286,7 @@ func _find_carrier(q: Dictionary) -> Node3D:
 		return null
 	var b = q["from"]
 	var dst = q["to"]
-	var src: Vector3 = b.global_position
+	var src: Vector3 = (fort.store_near(dst.global_position) if b == fort.stockpile else b).global_position
 	if b != fort.stockpile and b.get("resting") != null:
 		# Ware eines Gebäudes: einer seiner Arbeiter; steht es still (oder ist niemand da), ein anderer (_resting_carrier)
 		var w := _nearest_carrier(b.workers, src)

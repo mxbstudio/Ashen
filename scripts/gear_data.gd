@@ -9,13 +9,13 @@ const SLOTS := ["waffe", "torso", "schuhe"]
 const SLOT_NAMES := {"waffe": "Weapon", "torso": "Armor", "schuhe": "Boots"}
 ## Je Platz: Name des Teils, Werkstatt, Zutaten, Wirkung (hp = Leben, dmg = Schaden-Anteil, speed = Laufgeschwindigkeit-Anteil). Die Zahlen stehen in config.gd (gear_…), damit sie im Werte-Menü einstellbar sind.
 const DEFS := {
-	"waffe": {"name": "Sword", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 2, "leder": 1}, "effect": "dmg"},
-	"torso": {"name": "Mail Armor", "shop": "smithy", "in": {"eisen": 6, "holzkohle": 2, "stoff": 2, "leder": 1}, "effect": "hp"},
+	"waffe": {"name": "Sword", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 2}, "effect": "dmg"},
+	"torso": {"name": "Mail Armor", "shop": "smithy", "in": {"eisen": 5, "holzkohle": 2}, "effect": "hp"},
 	"schuhe": {"name": "Leather Boots", "shop": "smithy", "in": {"leder": 3}, "effect": "speed"},
 }
 const SHOP_NAMES := {"smithy": "Smithy"}   # 23. Chat: alles kommt aus der Schmiede (Werkstatt ab Stufe 2)
-## Ausrüstung für die Wachen am Tor (Wunsch Max, 15. Chat): Ware im Lager, bestellt im Menü „Talente →
-## Ausrüstung & Runen“.
+## Ausrüstung für die Wachen am Tor (Wunsch Max, 15. Chat): Ware im Lager. Die Schmiede fertigt sie seit 26.12. von
+## selbst, in dieser Reihenfolge, sobald jede Wache einen Speer hat (defense.guards_need).
 const WATCH := {
 	"wachhelm": {"name": "Watch Helm", "shop": "smithy", "in": {"eisen": 2, "holzkohle": 1}},
 	"schild": {"name": "Shield", "shop": "smithy", "in": {"bretter": 3, "eisen": 1}},

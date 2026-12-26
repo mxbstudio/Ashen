@@ -625,6 +625,20 @@ func add_mule(pos: Vector3) -> void:
 	mule.global_position = pos
 
 
+## Lager in der Nähe von p (26.12., Max: kurze Wege): der Lagerplatz oder ein Vorratslager. Der Vorrat ist überall
+## derselbe, nur der Weg wird kürzer.
+func store_near(p: Vector3) -> Node3D:
+	var best := stockpile
+	for b in buildings:
+		if b.built and b.kind == "storehouse" and _flat_sq(b.global_position, p) < _flat_sq(best.global_position, p):
+			best = b
+	return best
+
+
+static func _flat_sq(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length_squared()
+
+
 ## 57. Chat (Gebäude-Menü, Wunsch Max): Knopf „Abholen“ – der Held packt, was am Gebäude wartet, in seine Trage
 ## (so viel hineinpasst) und lädt es am Feuer ins Lager ab. Holz und Stein liegen dann wie gesammelt in der Trage (auch
 ## für Baustellen). Ein Träger, der schon unterwegs ist, findet nichts mehr und sucht sich etwas anderes. Gut -> Menge.

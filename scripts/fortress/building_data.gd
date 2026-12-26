@@ -144,13 +144,19 @@ static func look_file(k: String, l: int, path := "") -> String:
 
 ## Fläche [x0, z0, x1, z1], die das Gebäude bei p auf Stufe 3 braucht (das Modell; so passt der Ausbau immer).
 ## Draußen (Wachturm, Fischerhütte) das Standardhaus.
+static var _plots := {}
+
+
 static func plot_rect(k: String, p: Vector3) -> Array:
-	var bb := AABB(Vector3(-1.7, 0, -1.5), Vector3(3.4, 1, 3.0))   # ohne Bild: das Standardhaus
-	if LOOK_3D.has(k) and not k in YARD_KINDS and not is_outwork(k):   # draußen gibt es keinen Ausbau
-		var arts: Array = STALLS if k == "stall" or STALLS.has(k) else [k]   # Stall: Platz für jede Tierart
-		bb = (load("res://assets/look/3d/%s.res" % look_file(arts[0], 3)) as Mesh).get_aabb()
-		for a in arts.slice(1):
-			bb = bb.merge((load("res://assets/look/3d/%s.res" % look_file(a, 3)) as Mesh).get_aabb())
+	if not _plots.has(k):
+		var box := AABB(Vector3(-1.7, 0, -1.5), Vector3(3.4, 1, 3.0))   # ohne Bild: das Standardhaus
+		if LOOK_3D.has(k) and not k in YARD_KINDS and not is_outwork(k):   # draußen gibt es keinen Ausbau
+			var arts: Array = STALLS if k == "stall" or STALLS.has(k) else [k]   # Stall: Platz für jede Tierart
+			box = (load("res://assets/look/3d/%s.res" % look_file(arts[0], 3)) as Mesh).get_aabb()
+			for a in arts.slice(1):
+				box = box.merge((load("res://assets/look/3d/%s.res" % look_file(a, 3)) as Mesh).get_aabb())
+		_plots[k] = box
+	var bb: AABB = _plots[k]
 	if faces_x(k, p):
 		bb = AABB(Vector3(bb.position.z, 0, bb.position.x), Vector3(bb.size.z, 1, bb.size.x))
 	return [p.x + bb.position.x, p.z + bb.position.z, p.x + bb.end.x, p.z + bb.end.z]

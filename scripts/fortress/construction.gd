@@ -88,8 +88,6 @@ func improve_blocker(b: Node3D) -> String:
 		return "Timber framing needs: Carpentry (planks)"
 	if b.kind == "woodcutter" and b.level == 2 and not fort._has_built("sawmill"):
 		return "Forester's Lodge needs: Carpentry"
-	if b.kind == "workshop" and b.level == 1 and fort._level_of("mine") < 2:
-		return "Smithy needs: Iron Mine with Bloomery (level 2)"
 	return fort.missing_text(improve_cost(b))
 
 
@@ -177,7 +175,7 @@ const STREETS := [[Vector2(0, -10.5), Vector2(0, 26)], [Vector2(-64, 26), Vector
 const DISTRICTS := [
 	["Housing", [-64, -10.5, 0, 26], "west of the main street", ["house", "kitchen", "infirmary"]],
 	["Crafts", [0, -10.5, 40, 26], "east of the main street", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
-			"sawmill", "charcoal", "smithy", "storehouse"]],
+			"sawmill", "charcoal", "smithy"]],
 	["Farmsteads", [-32, 26, 40, 74], "south of the cross street", ["farm", "stall", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
 			"herbgarden", "ashcatcher"]],
 	["Monastery", [-64, 26, -32, 74], "in the southwest", ["altar", "cemetery"]],

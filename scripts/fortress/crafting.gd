@@ -8,7 +8,6 @@ const GearDropScript := preload("res://scripts/fortress/gear_drop.gd")
 var tool_wear := 0.0               # angesammelte Abnutzung; bei 1,0 zerbricht ein Werkzeug
 var tools := {"wood": 0, "stone": 0, "food": 0}   # Werkzeug-Stufen: Axt, Spitzhacke, Sammelkorb
 var gear_orders: Array = []        # bestellte Ausrüstung für den Held (noch nicht angelegt), siehe gear_next()
-var watch_orders := {}             # 15. Chat: bestellte Ausrüstung für Patrouillen/Wachen (Ware -> Anzahl)
 
 var fort: Fortress   # die Festung
 
@@ -50,19 +49,18 @@ func gear_next(b: Node3D) -> String:
 
 ## Was hält eine Bestellung in Schmiede b auf? Auf Eisen und Kohle wartet sie. Fehlt etwas anderes (Leder, Stoff, Bretter),
 ## kommt erst die nächste dran – sonst hielt sie das ganze Eisen fest und die Schmiede stand still (26.12.).
-func lacks(need: Dictionary, b: Node3D) -> Array:
+## spare: nur was die Bestellungen des Helden übrig lassen.
+func lacks(need: Dictionary, b: Node3D, spare := false) -> Array:
 	return need.keys().filter(func(g): return not g in ["eisen", "holzkohle"] \
-			and fort.amount(g) + b.input.get(g, 0.0) + b.incoming.get(g, 0.0) < need[g])
+			and fort.amount(g) - (on_order(g) if spare else 0) + b.input.get(g, 0.0) + b.incoming.get(g, 0.0) < need[g])
 
 
-## So viel von Ware g steckt in offenen Bestellungen (Held und Wachen).
+## So viel von Ware g steckt in offenen Bestellungen des Helden.
 func on_order(g: String) -> int:
 	var n := 0
 	for o in gear_orders:
 		if not o["made"]:
 			n += GearData.DEFS[o["slot"]]["in"].get(g, 0)
-	for w in watch_orders:
-		n += GearData.WATCH[w]["in"].get(g, 0) * int(watch_orders[w])
 	return n
 
 
@@ -112,33 +110,13 @@ func cancel_gear(slot: String) -> void:
 			return
 
 
-# --- Ausrüstung für Patrouillen und Wachen (Wunsch Max, 15. Chat) ------------------------------------
-## Nächstes bestelltes Teil, das Schmiede b fertigen kann ("" = keins).
+# --- Ausrüstung für die Wachen (Wunsch Max, 15. Chat; 26.12. von selbst statt auf Bestellung) -------------------
+## Nächstes Teil, das einer Wache fehlt und das Schmiede b fertigen kann ("" = keins).
 func watch_next(b: Node3D) -> String:
 	for g in GearData.WATCH:
-		if int(watch_orders.get(g, 0)) > 0 and lacks(GearData.WATCH[g]["in"], b).is_empty():
+		if fort.defense.guards_need(g, b) > 0 and lacks(GearData.WATCH[g]["in"], b, true).is_empty():
 			return g
 	return ""
-
-
-func watch_crafted(g: String) -> void:
-	watch_orders[g] = maxi(int(watch_orders.get(g, 0)) - 1, 0)
-
-
-## Bestellung ändern (+1 / −1). Gibt false zurück, wenn es nicht geht.
-func order_watch(g: String, delta: int) -> bool:
-	var n := int(watch_orders.get(g, 0)) + delta
-	if n < 0 or n > 20:
-		return false
-	if delta > 0 and not fort._has_built(GearData.WATCH[g]["shop"]):
-		return false
-	watch_orders[g] = n
-	return true
-
-
-## So viele Teile dieser Art tragen Bewohner gerade.
-func watch_worn(g: String) -> int:
-	return fort.residents.filter(func(r): return r.wgear.has(g)).size()
 
 
 func add_gear_drop(pos: Vector3, g: String) -> Node3D:

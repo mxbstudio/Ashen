@@ -4,6 +4,8 @@
 ## - Talismane (19.12.): Rottenführer Config.loot_mini_chance, Nacht-Bosse und Hauptmann loot_boss_chance, Verlorene
 ##   loot_lost_talisman – solange noch einer fehlt.
 ## - Ember Heart (26.12.): jeder Nacht-Boss, für die vierte Stufe eines Gebäudes (BuildingData.PATHS).
+## - Eisen (26.12., Max: „kaum Eisen im Lager“): Brecher, Schildträger und Bosse immer, Verlorene mit
+##   Config.loot_iron_lost. Wie die Asche: braucht keinen Platz, muss heim ins Lager.
 ## - Asche (24.12.) für die Formen-Karten: Bosse und Erzfeind immer (Config.loot_ash_boss/_mini), Verlorene und
 ##   Brecher mit Config.loot_ash_strong. Sie liegt in der Trage (ohne Platz zu brauchen) und muss heim ins Lager.
 class_name RuneDrops
@@ -11,6 +13,7 @@ extends RefCounted
 
 const LostScript := preload("res://scripts/enemies/lost.gd")
 const BreakerScript := preload("res://scripts/enemies/breaker.gd")
+const ShieldScript := preload("res://scripts/enemies/shieldbearer.gd")
 const FIRST := ["glut", "hall", "dorn", "stein", "flink"]
 
 
@@ -19,6 +22,7 @@ static func on_enemy_died(e: Node3D) -> void:
 	if pl == null:
 		return
 	_drop_ash(e, pl)
+	_drop_iron(e, pl)
 	var boss := e.is_in_group("boss")
 	var r: Runes = pl.runes
 	var day: int = e.get_tree().get_first_node_in_group("fortress").day
@@ -61,10 +65,26 @@ static func _drop_ash(e: Node3D, pl: Node3D) -> void:
 		n = Config.loot_ash_mini if e.mini > 0 else Config.loot_ash_boss
 	elif e.get_script() in [LostScript, BreakerScript] and randf() < Config.loot_ash_strong:
 		n = 1
+	_drop_good(e, pl, "asche", n, "ash", Color(1.0, 0.42, 0.12))
+
+
+static func _drop_iron(e: Node3D, pl: Node3D) -> void:
+	var n := 0
+	match e.get_script():
+		BreakerScript: n = Config.loot_iron_breaker
+		ShieldScript: n = Config.loot_iron_shield
+		LostScript: n = int(randf() < Config.loot_iron_lost)
+	if e.is_in_group("boss"):
+		n = Config.loot_iron_boss
+	_drop_good(e, pl, "eisen", n, "iron", Color(0.55, 0.68, 0.85))
+
+
+## n Stück einer Ware fallen lassen, die ohne Platz zu brauchen in die Trage wandert.
+static func _drop_good(e: Node3D, pl: Node3D, g: String, n: int, kind: String, col: Color) -> void:
 	if n > 0:
-		LootDrop.drop(e.get_parent(), e.global_position, Color(1.0, 0.42, 0.12), "Ash", "ash", func() -> String:
-			pl.goods["asche"] = pl.goods.get("asche", 0) + n
-			return "+%d ash" % n)
+		LootDrop.drop(e.get_parent(), e.global_position, col, kind, kind, func() -> String:
+			pl.goods[g] = pl.goods.get(g, 0) + n
+			return "+%d %s" % [n, kind])
 
 
 ## Einen noch nicht gefundenen Talisman fallen lassen. false = alle schon gefunden.

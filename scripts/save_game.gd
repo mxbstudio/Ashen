@@ -160,7 +160,7 @@ func _collect() -> Dictionary:
 			"bows": fortress.defense.bows_total(),
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
 			"survivor": fortress._survivor_acc, "troops": fortress.growth.troops_arrived, "unlocked": fortress.growth.unlocked.keys(), "seen_goods": fortress.seen_goods.keys(), "herd": fortress.livestock.herd, "sheep_came": fortress.livestock.sheep_came,
-			"feast": [fortress.life.feast_planned, fortress.life.feast_t, fortress.life.feast_cool, fortress.life.feasts_held], "gear_orders": fortress.crafting.gear_orders.duplicate(true), "watch_orders": fortress.crafting.watch_orders.duplicate(),
+			"feast": [fortress.life.feast_planned, fortress.life.feast_t, fortress.life.feast_cool, fortress.life.feasts_held], "gear_orders": fortress.crafting.gear_orders.duplicate(true),
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.life.graves, "burials": fortress.life.burials, "restless": fortress.life.restless, "away": fortress.livestock.away, "tools": fortress.crafting.tools,
 			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.crafting.techs.keys(), "lantern": fortress.crafting.lantern_grade, "porters": fortress.transport.porters_wanted, "mule": fortress.mule.save_data() if is_instance_valid(fortress.mule) else {}, "relics": fortress.relics.save_data(), "council": fortress.council.save_data(),
@@ -352,10 +352,6 @@ func _apply_fortress(f: Dictionary) -> void:
 	for e in f.get("gear_drops", []):
 		if GearData.WATCH.has(str(e[2])):
 			fortress.crafting.add_gear_drop(Vector3(float(e[0]), 0, float(e[1])), str(e[2]))
-	fortress.crafting.watch_orders.clear()
-	var wo: Dictionary = f.get("watch_orders", {})
-	for k in wo:
-		fortress.crafting.watch_orders[str(k)] = int(wo[k])
 	for e in f.get("arrow_piles", []):
 		if float(e[2]) >= 1.0:
 			fortress.defense.add_arrow_pile(Vector3(float(e[0]), 0, float(e[1])), float(e[2]))

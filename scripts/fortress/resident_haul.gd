@@ -111,7 +111,7 @@ func start_carry(q: Dictionary) -> void:
 	me.state = Resident.State.CARRY
 	me._stand_up()
 	me.activity = "fetching %d %s" % [q["n"], Goods.name_of(q["good"])]
-	_route(_spot_of(src))
+	_route(_spot_of(src, dst))
 
 
 ## Weg zu einem Ziel – liegt es auf der anderen Seite der Mauer (Pfeilhaufen draußen), geht es durchs Tor.
@@ -127,7 +127,10 @@ func _route(to: Vector3) -> void:
 	me._path.append(to)
 
 
-func _spot_of(n: Node3D) -> Vector3:
+## Wo er bei n steht. Ist n der Lagerplatz, geht er zum Lager, das other am nächsten liegt.
+func _spot_of(n: Node3D, other: Node3D) -> Vector3:
+	if n == me._fort().stockpile:
+		n = me._fort().store_near(other.global_position)
 	if n.has_method("drop_spot"):
 		return n.drop_spot(me._rng)
 	if n.has_method("work_spot"):
@@ -169,7 +172,7 @@ func _carry_step(delta: float) -> void:
 		me._load_mat.albedo_color = Goods.color_of(g)
 		me._carry["phase"] = 1
 		me.activity = "bringing %d %s" % [got, Goods.name_of(g)]
-		_route(_spot_of(dst))
+		_route(_spot_of(dst, me))
 		return
 	# abliefern
 	var n: int = me._carry["got"]
