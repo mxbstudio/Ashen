@@ -4,8 +4,8 @@
 Technik „Pack Frame“ (Werkstatt, 10 Holz + 8 Bretter): Trage 12 statt 6, sichtbar am Rücken samt Scheiten. Fehlt einer Baustelle Material,
 gehen zwei statt einem los (`site_carriers`); ihr Schild sagt, was fehlt („needs 4 Wood“). Fehler behoben: war das Lager übervoll, gab
 Abladen Ware daraus zurück in die Trage. Packtier (`fortress/pack_mule.gd`): blindes Maultier, folgt draußen, trägt 24, hört Gegner auf 17 m
-(Ohren, Glocke), lädt im Dorf selbst an Baustellen und im Lager ab, kann sterben (Last bleibt liegen). Fertig und getestet, aber noch nicht
-kaufbar: wartet auf Max' Ja zum Aussehen (dann `_mule()` im Stall-Menü). Danach vierte Gebäudestufe.
+(Ohren, Glocke), lädt im Dorf selbst an Baustellen und im Lager ab, kann sterben (Last bleibt liegen). Kaufbar im
+Stall ab Stufe 2 (20 Bretter + 10 Getreide), Aussehen von Max freigegeben („Ja, so einbauen“). Danach vierte Gebäudestufe.
 
 **Umrisse auch für Bewohner, an Mauer und Tor; Holzfällen (26.12., Max):** Bewohner bekommen einen fahlen, stahlgrauen Umriss, wenn etwas
 vor ihnen steht (`Umriss.hidden`: Baum, Gebäude, bis 9 m hinter Mauer und Tor), Held und Gegner jetzt auch an Mauer und Tor. Die zwei

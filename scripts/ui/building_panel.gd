@@ -350,6 +350,7 @@ func _animals() -> void:
 	_box.add_child(_section("Animals %d of %d places" % [b.animal_count(), b.stall_room()]))
 	_box.add_child(_text(", ".join(parts) if not parts.is_empty() else "no animals in the stall", 20,
 			Color(1, 1, 1, 0.9) if not parts.is_empty() else Color(1, 0.7, 0.5)))
+	_mule()
 	_toggle("Breed", b.breed, func(): b.breed = not b.breed)
 	if b.kind != "henhouse":
 		# 60. Chat: von „alle“ ließ sich nicht herunterschalten (Minus-Knopf gesperrt). Unterste Stufe = Zuchtbestand.
