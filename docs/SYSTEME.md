@@ -10,6 +10,10 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
   erfüllt Bitten (`fortress/pleas.gd`). Dorf liefert Ausrüstung (Schmiede, `gear_data.gd`), Wachen/Bögen.
   Formen-Karten schaltet Erbe-Asche im Hauptmenü frei (Legacy → Shapes, Erbe "forms"), gekauft werden sie je Lauf mit Asche aus dem Lager
   (Leisten-Menü, `skill_bar.run_forms`; beides `ui/shapes_page.gd`). Talismane = Hauptbeute (`rune_drops.gd`: Bosse, Verlorene; dort auch Asche von Bossen, Verlorenen, Brechern).
+- **Vierte Stufe** (26.12.): Wege in `building_data.gd` PATHS, Wahl `ui/building_panel.gd _paths` → `construction.ascend` → `building.ascend`
+  (wächst, dann `improve`); fertige Wege in `fortress.ways`, abfragen mit `fort.way("altar_b")`. Wirkungen: `building_staff.take_in` +
+  `resident.fall_sick` (Mercy Ward), `enemy_spawner.raise` + Gruppe `converts` (Risen), `lantern.gd`/`madness.gd`/`fortress.gd` (Dawn, Black),
+  `defense._post_iron` + `resident_fight.iron` (Iron Guard), `defense.kindle` + `combat.gd` (Arsenal). Modelle `tools/look/aschenbau.gd` `_4a/_4b`.
 - **Held ⇄ Licht/Wahn:** Laterne (`lantern.gd`; Glut toter Gegner füllt sie: `enemy_base._die` → `ember_stream.gd` → `player.gather_embers`), Wahnsinn (`madness.gd`), Beten am Altar (`player.pray`).
 - **Dorf → Licht:** Holz hält das Lagerfeuer (`fire.gd`, `fortress.wood_seconds_left`), Altar + Reliquien (`relics.gd`).
 - **Licht → Nacht:** Kriecher meiden feste Lichter (`light_system.gd` = `Lights`). Draußen gibt es keine festen Lichter mehr

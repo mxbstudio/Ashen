@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Vierte Gebäudestufe mit endgültiger Wahl (26.12., Max: „eine vierte Stufe … wo man sich für eine Sache entscheiden muss“, „Ja, alle
+sechs so einbauen“):** Infirmary, Altar und Smithy gehen auf Stufe 3 einen von zwei Wegen (`BuildingData.PATHS`, Gebäude-Menü, zweimal
+tippen). Kosten `path_cost`: 1 Ember Heart (Boss der Nacht 7 und 14, also höchstens zwei Wege vor Nacht 20) + 30 Bretter + 30 Stein. Das
+neue Haus wächst 14 s aus dem Boden (`building.ascend`). Mercy Ward: 3 Tote je Tag überleben schwer verletzt und liegen einen Tag im Bett.
+House of the Risen: Tote kämpfen bis zum Morgen weiter, Trauer × 1,5. Chapel of Dawn: Wahnsinn sinkt nachts, Laterne + 25 %. Black
+Chapel: + 1 % Schaden je 2 Wahnsinn, kein Gebet mehr. Iron Guard: die zwei besten Kämpfer in Rüstung vor dem Tor (− 70 % Schaden, Hieb × 3).
+Ember Arsenal: Pfeile zünden an, Brennende zerplatzen beim Tod. Werte in `config.gd` (path_/ward_/risen_/dawn_/black_/iron_/arsenal_).
+Geprüft: 30 Logiktests, Speichern, Bilder. Offen: Balance über 20 Nächte, Bildrate am Handy.
+
 **Mehr tragen, schneller bauen (26.12., Max: „mehr tragen … ein Esel … schnelleres Bauen“, Karte „Erst Lasttier, dann vierte Stufe“):**
 Technik „Pack Frame“ (Werkstatt, 10 Holz + 8 Bretter): Trage 12 statt 6, sichtbar am Rücken samt Scheiten. Fehlt einer Baustelle Material,
 gehen zwei statt einem los (`site_carriers`); ihr Schild sagt, was fehlt („needs 4 Wood“). Fehler behoben: war das Lager übervoll, gab

@@ -584,7 +584,7 @@ func _paths() -> void:
 		var sure: bool = _way == b.kind + w and why == ""
 		var btn := UiStyle.button("%s\n%s\n%s" % [BuildingData.PATHS[b.kind][w][0], BuildingData.path_text(b.kind, w),
 				"Tap again: there is no way back" if sure else BuildingData.cost_text(Config.path_cost) if why == "" else why],
-				UiStyle.EMBER if sure else Color(0.95, 0.8, 0.55) if w == "a" else Color(0.8, 0.45, 0.4), 19, Vector2(0, 118))
+				UiStyle.EMBER if sure else Color(0.95, 0.8, 0.55) if w == "a" else Color(0.8, 0.45, 0.4), 19, Vector2(0, 118), sure)
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.disabled = why != ""
 		btn.pressed.connect(func():

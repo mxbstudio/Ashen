@@ -214,6 +214,7 @@ func _fig_step(delta: float) -> void:
 		_umriss = Umriss.add(me.fig.root, Umriss.FOLK)
 		_show_wgear()
 		_last_pos = me.global_position
+	_umriss.off = me.sick > 0.0
 	_dress()
 	if _plate == null and me.fight.iron:
 		_plate = me.fig.adorn("bewohner/eisenwache")

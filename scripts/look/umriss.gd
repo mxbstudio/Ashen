@@ -17,6 +17,7 @@ static var _forest: Node3D
 static var _fort: Node3D
 
 var _color: Color
+var off := false                         # Figur liegt im Haus: kein Umriss durchs Dach
 var _on := false
 var _t := 0.0
 
@@ -40,7 +41,7 @@ func _process(delta: float) -> void:
 	if _t > 0.0:
 		return
 	_t = CHECK
-	var now := hidden(get_parent().global_position)
+	var now := not off and hidden(get_parent().global_position)
 	if now != _on:
 		_on = now
 		refresh()
