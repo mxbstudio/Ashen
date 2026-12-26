@@ -25,6 +25,9 @@ func _ready() -> void:
 	f.livestock.herd["kuh"] = 3
 	f.livestock.house_animals()
 	f.crafting.order_gear("torso")
+	f.crafting.techs["pack_frame"] = true
+	f.add_mule(Vector3(2, 0, 4))
+	f.mule.cargo["wood"] = 5
 	for i in 400:   # gut ein Tag (Zeitraffer über advance)
 		f.advance(1.0)
 		if i % 20 == 0:

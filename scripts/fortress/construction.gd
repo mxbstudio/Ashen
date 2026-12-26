@@ -420,7 +420,7 @@ func sites() -> Array:
 	return fort.buildings.filter(func(b): return not b.built)
 
 
-## Wie viele Hände brauchen die Baustellen gerade im Lager? (Bauleute + ein Träger, wenn Material fehlt)
+## Wie viele Hände brauchen die Baustellen gerade im Lager? (Bauleute + Träger, wenn Material fehlt)
 func site_hands_needed() -> int:
 	var n := 0
 	var carry := false
@@ -431,7 +431,7 @@ func site_hands_needed() -> int:
 			n += maxi(Config.builders_per_site - b.builders.size(), 0)
 		if not b.materials_complete() and _site_can_get(b):
 			carry = true
-	n += 1 if carry else 0
+	n += Config.site_carriers if carry else 0
 	if fort.labor.rush != "":
 		return mini(n, 1)               # Eile: sammeln geht vor, einer bleibt für die Baustellen
 	return n

@@ -43,6 +43,7 @@ var growth := Growth.new(self)              # Gebäude freischalten, Trupps der 
 var defense := Defense.new(self)            # Pfeile, Bögen, Tor ausbauen, Steg, Wachen, Sturmglocke, Belagerung
 var crafting := Crafting.new(self)          # Werkzeug, Ausrüstung bestellen, Techniken, Karren
 var livestock := Livestock.new(self)        # Vieh, Ställe, Schlachten, Tiersuche
+var mule: PackMule                 # Packtier des Helden (26.12.) oder null
 var _transport_t := 0.0
 
 var wood: float:                   # Holz im Feuer/Lager
@@ -604,13 +605,20 @@ func remove_resident(victim: Node3D, reason: String, death := false, keep_bond :
 	message.emit(reason)
 
 
+func add_mule(pos: Vector3) -> void:
+	mule = PackMule.new()
+	mule.fort = self
+	add_child(mule)
+	mule.global_position = pos
+
+
 ## 57. Chat (Gebäude-Menü, Wunsch Max): Knopf „Abholen“ – der Held packt, was am Gebäude wartet, in seine Trage
 ## (so viel hineinpasst) und lädt es am Feuer ins Lager ab. Holz und Stein liegen dann wie gesammelt in der Trage (auch
 ## für Baustellen). Ein Träger, der schon unterwegs ist, findet nichts mehr und sucht sich etwas anderes. Gut -> Menge.
 func pick_up_from(b: Node3D, p: Node3D) -> Dictionary:
 	var got := {}
 	for g in b.output:
-		var room: int = Config.carry_capacity - p.carry_total()
+		var room: int = p.capacity() - p.carry_total()
 		var fits: int = room
 		if g == "pfeile":   # Pfeile im Bündel zu 10; ein angefangenes Bündel wird aufgefüllt
 			fits = room * 10 + (10 - int(p.goods.get(g, 0)) % 10) % 10
@@ -632,7 +640,7 @@ func pick_up_from(b: Node3D, p: Node3D) -> Dictionary:
 ## 16.12. (Max): Im Vorratslager holt der Held Waren aus dem Lager in die Trage (Holz und Stein für Baustellen wie
 ## gesammelt; die Reserve fürs Feuer bleibt). Gibt zurück, wie viel er genommen hat.
 func take_out(g: String, p: Node3D) -> int:
-	var room: int = Config.carry_capacity - p.carry_total()
+	var room: int = p.capacity() - p.carry_total()
 	var have: int = spendable("wood") if g == "holz" else int(amount(g))
 	var n := mini(have, room * 10 if g == "pfeile" else room)   # Pfeile im Bündel zu 10
 	if n <= 0:
@@ -649,9 +657,9 @@ func take_out(g: String, p: Node3D) -> int:
 ## Ladung (Trage des Hüters oder eines Bewohners) abgeben. Was über die Lagergrenze geht, bleibt in der Trage.
 func deposit(carry: Dictionary) -> Dictionary:
 	var gave := {"wood": 0, "food": 0, "stone": 0}
-	var w := mini(carry.get("wood", 0), int(wood_cap() - wood))
-	var f := mini(carry.get("food", 0), int(food_cap() - food))
-	var st := mini(carry.get("stone", 0), int(stone_cap() - stone))
+	var w := mini(carry.get("wood", 0), maxi(int(wood_cap() - wood), 0))
+	var f := mini(carry.get("food", 0), maxi(int(food_cap() - food), 0))
+	var st := mini(carry.get("stone", 0), maxi(int(stone_cap() - stone), 0))
 	wood += w
 	food += f
 	stone += st

@@ -575,6 +575,8 @@ func _fig_step(spd: float) -> void:
 		if now != _hidden:
 			_hidden = now
 			Umriss.put(fig.root, Umriss.HERO, now)
+		if capacity() > Config.carry_capacity:
+			fig.back_frame(carry_total() > 0)
 	fig.update(spd)
 
 
@@ -682,6 +684,12 @@ func face_nearest_enemy() -> void:
 			facing = to.normalized()
 
 
+## So viel passt in die Trage; das Rückengestell (Technik) verdoppelt sie.
+func capacity() -> int:
+	var fort := get_tree().get_first_node_in_group("fortress")
+	return Config.frame_capacity if fort and fort.crafting.has_tech("pack_frame") else Config.carry_capacity
+
+
 func carry_total() -> int:
 	var n: int = carry["wood"] + carry["food"] + carry["stone"]
 	for g in goods:
@@ -692,7 +700,7 @@ func carry_total() -> int:
 ## Träger (18.12.; 19.12. Max: erst wenn die Trage voll ist, dann der ganze Schwung): Was ein Träger jetzt abnimmt –
 ## Holz, Essen, Stein, soweit im Lager Platz ist. Leer = noch nicht voll bzw. nichts abzugeben.
 func porter_load() -> Array:
-	if carry_total() < Config.carry_capacity:
+	if carry_total() < capacity():
 		return []
 	var fort := get_tree().get_first_node_in_group("fortress")
 	var out := []
@@ -898,13 +906,13 @@ func _gather(delta: float) -> void:
 		gather_on = false
 		_ring().hide_ring()
 		return
-	if carry_total() >= Config.carry_capacity:
+	if carry_total() >= capacity():
 		_ring().hide_ring()
 		var fort0 := get_tree().get_first_node_in_group("fortress")
-		if fort0 and fort0.transport.porters_on() > 0 and not porter_load().is_empty():
+		if fort0 and ((fort0.transport.porters_on() > 0 and not porter_load().is_empty()) or (is_instance_valid(fort0.mule) and fort0.mule.serves(self))):
 			return   # 18.12.: ein Träger kommt gleich und nimmt es ab – weitersammeln
 		gather_on = false
-		get_tree().call_group("hud", "toast", "Hands full (%d)" % Config.carry_capacity)
+		get_tree().call_group("hud", "toast", "Hands full (%d)" % capacity())
 		return
 	if skill_bar.running and not skill_bar.waiting and (not skill_bar.always or combat.enemy_near()):
 		# 16. Chat (Max): nicht gleichzeitig schießen und sammeln – solange die Leiste kämpft, ruht das Sammeln
@@ -965,7 +973,7 @@ func _chop_tree(forest: Node3D, tree: int, need: float, delta: float) -> void:
 		return
 	_gather_t += delta / need
 	if fig and fig.tool_hit():
-		var got: int = forest.hit(tree, self, _gather_t, Config.carry_capacity - carry_total())
+		var got: int = forest.hit(tree, self, _gather_t, capacity() - carry_total())
 		_gather_t = 0.0
 		if got > 0:
 			_gathered("wood", got)

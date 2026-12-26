@@ -619,6 +619,20 @@ func _part(parent: Node3D, mesh: Mesh, pos: Vector3, rot: Vector3, mat: Material
 	parent.add_child(mi)
 
 
+## Rückengestell (26.12., Technik „Pack Frame“): starr am Rücken, mit Scheiten, sobald etwas in der Trage liegt.
+var _frame: Array[MeshInstance3D] = []
+func back_frame(loaded: bool) -> void:
+	if _frame.is_empty():
+		for n in ["trage", "trage_holz"]:
+			var mi := MeshInstance3D.new()
+			mi.mesh = load("res://assets/look/maultier/%s.res" % n)
+			mi.material_override = baked("maultier/" + n)
+			mi.transform = skeleton.get_bone_global_rest(skeleton.find_bone("spine_03")).affine_inverse() * Transform3D(Basis(), Vector3(0, -0.03, 0.055))
+			attach("spine_03", mi)
+			_frame.append(mi)
+	_frame[1].visible = loaded
+
+
 ## Etwas an einen Knochen hängen (Klinge, Laternenglas).
 func attach(bone: String, node: Node3D) -> void:
 	if not _att.has(bone):

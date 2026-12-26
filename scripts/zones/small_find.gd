@@ -33,7 +33,7 @@ func _process(_delta: float) -> void:
 		ambush = false
 		get_tree().call_group("spawner", "spawn_miscast", global_position)
 	var n := _left
-	while n > 0 and _player.carry_total() + _player.goods_units(loot[0], n) > Config.carry_capacity:
+	while n > 0 and _player.carry_total() + _player.goods_units(loot[0], n) > _player.capacity():
 		n -= 1
 	if n > 0:
 		_left -= n

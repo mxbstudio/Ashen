@@ -109,6 +109,7 @@ var body := ResidentBody.new(self)          # Figur-Animation, Karren, Wachausr�
 
 func _ready() -> void:
 	add_to_group("residents")
+	add_to_group("prey")
 	_rng.randomize()
 	hp = Config.resident_hp
 	# Ladung auf dem Rücken (nur sichtbar, wenn er etwas trägt)

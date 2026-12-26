@@ -287,7 +287,7 @@ func _light_kind(s: Node3D) -> float:
 func _figures(l: Vector4, n: int) -> Array:
 	var out := []
 	var lp := Vector2(l.x, l.y)
-	for f in get_tree().get_nodes_in_group("residents") + get_tree().get_nodes_in_group("player"):
+	for f in get_tree().get_nodes_in_group("prey") + get_tree().get_nodes_in_group("player"):
 		var fp := Vector2(f.global_position.x, f.global_position.z)
 		var d := fp.distance_to(lp)
 		if d > Config.shadow_figure + 0.3 and d < l.z * 0.9:

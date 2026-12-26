@@ -853,7 +853,7 @@ func _update_prey(delta: float) -> bool:
 		var best_d := Config.resident_hunt_range
 		if player_available():
 			best_d = minf(best_d, flat_to_player().length())
-		for r in get_tree().get_nodes_in_group("residents"):
+		for r in get_tree().get_nodes_in_group("prey"):
 			if not r.is_alive() or not r.is_exposed():
 				continue
 			if shuns(r.global_position):
@@ -946,7 +946,7 @@ func _raid_think(delta: float) -> Vector3:
 		_raid_target = fort.stockpile
 		if hunts_residents:
 			var best_d := Config.raid_hunt_range
-			for r in get_tree().get_nodes_in_group("residents"):
+			for r in get_tree().get_nodes_in_group("prey"):
 				if not r.is_alive() or r.global_position.z < wall_z or r.is_sheltered():
 					continue
 				# Kriecher scheuen das Licht auch im Lager: wer am Feuer oder an einer Fackel ist, ist vor ihnen sicher

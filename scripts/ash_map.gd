@@ -122,7 +122,7 @@ func _press(p: Vector2, angle: float, half: Vector2, depth: float) -> void:
 ## Alle Figuren im Bild, der Held zuerst.
 func figures() -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	for g in ["player", "residents", "enemies"]:
+	for g in ["player", "prey", "enemies"]:
 		for f in get_tree().get_nodes_in_group(g):
 			if f.is_visible_in_tree() and _inside(Vector2(f.global_position.x, f.global_position.z), 0.0):
 				out.append(f)

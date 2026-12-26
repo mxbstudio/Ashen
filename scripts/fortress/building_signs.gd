@@ -21,8 +21,10 @@ func update_label() -> void:
 		if not me.materials_complete():
 			var parts := []
 			for g in c:
-				parts.append("%s %d/%d" % [Goods.name_of(g), int(me.input.get(g, 0.0)), c[g]])
-			t += "\n" + " · ".join(parts)
+				var miss := ceili(c[g] - me.input.get(g, 0.0))   # 26.12.: nur, was fehlt
+				if miss > 0:
+					parts.append("%d %s" % [miss, Goods.name_of(g)])
+			t += "\nneeds " + ", ".join(parts)
 		_set_label(t, 3.2)
 		if me._bar:
 			me._bar.set_fraction(maxf(me.site_fraction(), 0.002))

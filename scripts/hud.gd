@@ -605,7 +605,7 @@ func _draw_player_bars(font: Font) -> void:
 	_arc(mid, ro, 0.0, 1.0, ow + 2.0, Color(0.03, 0.035, 0.045, 0.7))
 	_arc(mid, ro, 0.0, clear, ow, Color(0.86, 0.6, 0.31), Color(0.47, 0.43, 0.37))
 	_arc(mid, ro, clear, 1.0, ow + 0.6, mcol)
-	if player.carry_total() > 0 or not player.goods.is_empty():
+	if player.carry_total() > 0 or not player.goods.is_empty() or (is_instance_valid(fortress.mule) and fortress.mule.total() > 0):
 		_draw_carry(font, feet + Vector2(0, h * 0.16))
 
 
@@ -621,7 +621,10 @@ func _draw_carry(font: Font, top: Vector2) -> void:
 		if load[g] > 0:
 			parts.append([_icon(g), str(load[g])])
 	var n: int = player.carry_total()
-	parts.append([null, "%d/%d" % [n, Config.carry_capacity]])
+	parts.append([null, "%d/%d" % [n, player.capacity()]])
+	var mule = fortress.mule
+	if is_instance_valid(mule) and mule.is_alive() and mule.total() > 0:
+		parts.append([null, "Mule %d/%d" % [mule.total(), Config.mule_capacity]])
 	var total := 0.0
 	for p in parts:
 		total += (30.0 if p[0] else 0.0) + font.get_string_size(p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 12.0
@@ -631,7 +634,7 @@ func _draw_carry(font: Font, top: Vector2) -> void:
 		if p[0]:
 			draw_texture_rect(p[0], Rect2(x, top.y + 3.0, 26, 26), false)
 			x += 30.0
-		var c := Color(0.95, 0.92, 0.85) if p[0] else (Color(0.72, 0.68, 0.6) if n < Config.carry_capacity else Color(1, 0.5, 0.3))
+		var c := Color(0.95, 0.92, 0.85) if p[0] else (Color(0.72, 0.68, 0.6) if n < player.capacity() else Color(1, 0.5, 0.3))
 		draw_string(font, Vector2(x, top.y + 23.0), p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, c)
 		x += font.get_string_size(p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 12.0
 

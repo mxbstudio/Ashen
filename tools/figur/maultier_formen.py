@@ -1,6 +1,6 @@
 """Das Packtier (26.12., Max: „so realistisch es geht, mit irgendeiner Besonderheit“): blindes Maultier aus Formeln (form.py).
 Nur der Schädel kommt von einer Vorlage: „horse_head“ von Poly Haven (CC0), eine Hälfte gespiegelt, Ohren und Mähne neu.
-Aufruf: python tools/figur/maultier_formen.py <horse_head.gltf>   (dazu trimesh), danach maultier_bauen.gd."""
+Aufruf: python tools/figur/maultier_formen.py <horse_head.gltf> [trage]   (dazu trimesh), danach maultier_bauen.gd."""
 import os, sys
 import trimesh
 from form import *
@@ -254,6 +254,37 @@ def sack_load():
     return o
 
 
+def back_frame():
+    """Rückengestell des Helden (Technik „Pack Frame“), im Raum seiner Ruhehaltung: Stangen, Sprossen, Trageboden, Riemen."""
+    o = Body(Quad(), (-.30, .88, -.62), (.30, 1.86, .16), .0045)
+    grain = lambda p: .004 * fbm(p * A(1, .25, 1), 50, 2)
+    for s in (1, -1):
+        o.add("holz", tube([A(s * .175, .95, -.30), A(s * .165, 1.35, -.275), A(s * .135, 1.76, -.33)], [.017, .013], 14), "chest", bump=grain)
+        o.add("holz", tube([A(s * .15, .985, -.28), A(s * .145, .97, -.42), A(s * .13, 1.0, -.53)], [.014, .010], 9), "chest", bump=grain)
+        o.add("leder", tube([A(s * .10, 1.60, -.29), A(s * .125, 1.60, -.10), A(s * .13, 1.52, .06), A(s * .15, 1.36, .10), A(s * .19, 1.20, -.04), A(s * .17, 1.10, -.28)], [.015, .015], 26), "chest")
+    for y, w, z in ((1.02, .20, -.298), (1.24, .19, -.280), (1.46, .18, -.288), (1.68, .165, -.318)):
+        o.add("holz", tube([A(-w, y, z), A(0, y + .012, z - .012), A(w, y, z)], [.012, .012], 8), "chest", bump=grain)
+        for s in (1, -1):
+            o.add("seil", ell((s * (w - .025), y, z), (.022, .024, .024)), "chest", bump=lambda p: .003 * np.sin(p[:, 1] * 420))
+    for x in (-.09, 0, .09):
+        o.add("holz", cap((x, .985, -.29), (x, .985, -.50), .010), "chest", bump=grain)
+    return o
+
+
+def back_wood():
+    """Last auf dem Rückengestell: Scheite längs, zweimal verschnürt."""
+    o = Body(Quad(), (-.34, .96, -.64), (.34, 1.92, -.22), .0045)
+    r = np.random.default_rng(8)
+    for z, xs in ((-.355, (-.115, -.035, .045, .125)), (-.435, (-.08, .0, .08)), (-.50, (-.04, .045))):
+        for i, x in enumerate(xs):
+            k = r.uniform(.036, .044); a, b = A(x, 1.02, z), A(x + r.uniform(-.03, .03), r.uniform(1.62, 1.86), z + r.uniform(-.01, .015))
+            log = cut(tube([a, (a + b) / 2 + A(r.uniform(-.01, .01), 0, 0), b], [k, k * .92], 7), (a + A(0, .02, 0), (0, -1, 0)), (b - A(0, .03, 0), (r.uniform(-.25, .25), 1, .1)))
+            o.add("rinde", log, "chest", bump=lambda p, i=i: .009 * (np.abs(fbm(p * A(1, .18, 1) + i, 34, 3)) - .3))
+    for y in (1.20, 1.50):
+        o.add("seil", tube([A(np.cos(a) * .185, y, -.42 + np.sin(a) * .135) for a in np.linspace(0, 2 * np.pi, 13)], [.010, .010], 36), "chest", bump=lambda p: .003 * np.sin((p[:, 0] + p[:, 1] + p[:, 2]) * 300))
+    return o
+
+
 def flow(p):
     """Haarstrich: am Rumpf nach hinten unten, am Hals vom Kamm hinab, an den Beinen abwärts, am Kopf von der Nase hinauf."""
     leg = smooth(.86, .70, p[:, 1])[:, None]
@@ -312,7 +343,7 @@ def paint(p, n, mat, cur):
             continue
         c = base * (1 + .35 * n1 + .25 * n2 + .45 * n3)[:, None]
         if m == "rinde":                                                                           # Schnittflächen hell mit Ringen
-            end = smooth(.75, .9, np.abs(n[:, 2]))
+            end = smooth(.75, .9, np.abs(n[:, 2 if np.ptp(p[:, 2]) > .8 else 1]))
             c = mix(c, A(.36, .26, .165) * (1 + .5 * n3 + .3 * n1)[:, None], end)
         c = mix(c, base * .25, smooth(.05, -.35, cur[:, 1]) * .85 + smooth(.0, -.3, cur[:, 0]) * .4)
         c = mix(c, base * 1.7 + .02, smooth(.10, .45, cur[:, 0]) * .55)
@@ -415,6 +446,10 @@ def part(o, *mats):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True); os.makedirs(TEX, exist_ok=True)
     B = Quad()
+    if "trage" in sys.argv:                                                                        # nur das Rückengestell
+        for name, l in (("trage", back_frame()), ("trage_holz", back_wood())):
+            export(name, l.mesh(), B, paint, 1800, {}, OUT, TEX, "starr", 2)
+        sys.exit()
     o = Body(B, (-.56, -.02, -.98), (.56, 1.90, 1.42), .0062)
     body(o, sys.argv[1])
     gear(o)
@@ -436,5 +471,5 @@ if __name__ == "__main__":
     hair(hi, B, "haar")
     tuft_atlas(TEX + "/haar.png")
     export("packzeug", gr, B, paint, 11000, {}, OUT, TEX, rigid, 1)
-    for name, l in (("last_holz", wood_load()), ("last_sack", sack_load())):
+    for name, l in (("last_holz", wood_load()), ("last_sack", sack_load()), ("trage", back_frame()), ("trage_holz", back_wood())):
         export(name, l.mesh(), B, paint, 2200, {}, OUT, TEX, "starr", 2)

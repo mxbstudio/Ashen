@@ -153,10 +153,10 @@ func _waiting() -> void:
 			parts.append("%d %s" % [int(b.output[g]), Goods.name_of(g)])
 	if parts.is_empty():
 		return
-	var room: int = Config.carry_capacity - player.carry_total()
+	var room: int = player.capacity() - player.carry_total()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	var l := _text("Ready: %s\nCarrying %d/%d" % [", ".join(parts), player.carry_total(), Config.carry_capacity],
+	var l := _text("Ready: %s\nCarrying %d/%d" % [", ".join(parts), player.carry_total(), player.capacity()],
 			20, Color(1, 0.9, 0.6))
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
@@ -178,12 +178,12 @@ func _waiting() -> void:
 
 ## 16.12. (Max): Vorratslager – Trage abladen und Waren aus dem Lager holen.
 func _store() -> void:
-	_box.add_child(_section("Carrying %d/%d" % [player.carry_total(), Config.carry_capacity]))
+	_box.add_child(_section("Carrying %d/%d" % [player.carry_total(), player.capacity()]))
 	if player.carry_total() > 0 or not player.goods.is_empty():
 		var drop := UiStyle.button("Unload", Color(0.6, 0.9, 0.6), 22, Vector2(0, 62))
 		drop.pressed.connect(func(): player.unload(); _rebuild())
 		_box.add_child(drop)
-	if player.carry_total() >= Config.carry_capacity:
+	if player.carry_total() >= player.capacity():
 		return
 	_box.add_child(_text("Take (to carry):", 19, Color(1, 0.9, 0.6)))
 	var grid := GridContainer.new()
@@ -372,6 +372,18 @@ func _animals() -> void:
 		btn.disabled = why != ""
 		btn.pressed.connect(func(): fortress.livestock.send_search(b.kind); _rebuild())
 		_box.add_child(btn)
+
+
+## Packtier (26.12.): eins für den Helden, ab Stall Stufe 2.
+func _mule() -> void:
+	var mule := fortress.mule as PackMule
+	if is_instance_valid(mule) and mule.is_alive():
+		_box.add_child(_text("✓ Pack mule – carries %d/%d" % [mule.total(), Config.mule_capacity], 20, Color(0.62, 0.9, 0.62)))
+	elif b.level < 2:
+		_box.add_child(_text("Pack mule – from level 2", 19, Color(1, 1, 1, 0.4)))
+	else:
+		_buy("Pack mule: follows you outside and carries %d\nIt is blind, but it hears enemies in the dark" % Config.mule_capacity,
+				Config.mule_cost, func(): fortress.add_mule(b.global_position + Vector3(0, 0, 3)))
 
 
 ## Holzaltar (18.12.): der Held betet einmal am Tag.

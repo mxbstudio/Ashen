@@ -34,6 +34,13 @@ var dash_duration := 0.21          # s (22.12.: 0,18 → 0,21 = 4,2 m statt 3,6 
 var dash_cooldown := 0.6           # s bis zum nächsten Dash
 var dash_skid := 0.12              # s Ausrutschen nach dem Dash (18.12., Video)
 var carry_capacity := 6            # Trage: Einheiten (v0.1: 15 – sammeln sollen jetzt die Bewohner)
+var frame_capacity := 12           # … mit dem Rückengestell (Technik „Pack Frame“, 26.12.)
+var mule_capacity := 24            # Packtier (26.12., fortress/pack_mule.gd): Last,
+var mule_hp := 140.0               # Leben,
+var mule_heal := 3.0               # Heilung im Dorf (je s),
+var mule_speed := 7.0              # Trab (m/s; schneller als der Held, damit es aufholt),
+var mule_hears := 17.0             # Hörweite für Gegner (m)
+var mule_cost := {"bretter": 20, "getreide": 10}
 var death_time_loss := 60.0        # s, die beim Tod vergehen
 var respawn_delay := 2.5           # s Todesbildschirm, bevor er am Feuer erscheint
 var respawn_protection := 3.0      # s unverwundbar nach dem Wiedererscheinen
@@ -380,6 +387,7 @@ var carrier_load := 6              # so viel trägt einer auf einmal (Etappe 3; 
 var carrier_speed := 2.6           # Träger: Tempo m/s
 # --- Bauen (Etappe 4 der Mauer) ---
 var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
+var site_carriers := 2             # freie Hände fürs Material, wenn einer Baustelle etwas fehlt (26.12.: 1 → 2)
 var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
 # Kleiner Wachturm draußen vor der Mauer (Wunsch Max, 4.12.): Baustelle, 1 Turmwache, Fackel oben
 # 22. Chat (Wunsch Max, „C“): Arbeit vor der Mauer – Fischerhütte und Lehmstich am Bach draußen, Erz in den Grauen Klippen,
