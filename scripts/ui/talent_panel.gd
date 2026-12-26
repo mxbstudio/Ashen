@@ -95,7 +95,12 @@ func _gear_rows() -> void:
 			text = "✓ " + head
 			col = Color(0.6, 0.9, 0.6)
 		elif why == "ordered":
-			text = "%s\nordered from the %s – tap to cancel" % [head, GearData.SHOP_NAMES[d["shop"]]]
+			var no := []
+			for b in fortress.buildings:
+				if b.has_forge():
+					no = fortress.crafting.lacks(d["in"], b).map(Goods.name_of)
+			text = "%s\nordered from the %s%s – tap to cancel" % [head, GearData.SHOP_NAMES[d["shop"]],
+					"" if no.is_empty() else ", waits for " + " and ".join(no)]
 			col = Color(1, 0.85, 0.5)
 		elif why != "":
 			text = "%s\n%s · %s" % [head, GearData.cost_text(slot), why]

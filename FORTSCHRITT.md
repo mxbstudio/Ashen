@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Schmiede steht nicht mehr still, Eisen fließt wieder (26.12., Max: „kaum Eisen“, „Upgrades mega schwer zu bekommen“):** Zwei Fehler. (1) Eine
+Bestellung, der Leder, Stoff oder Bretter fehlten, hielt alles andere auf: keine Speere, Helme, Werkzeuge, und die Schmiede zog dafür Eisen an
+sich. Jetzt wird sie übersprungen, bis alles da ist (`crafting.lacks`), das Menü „Gear“ sagt, worauf sie wartet. (2) Die Bewohner trugen Leder
+und Stoff auf, die für eine bestellte Rüstung im Lager lagen (`crafting.on_order` hält sie jetzt zurück). Ausrüstung lagert nur noch Eisen für
+ein Stück an der Schmiede statt für zwei. Nachgestellt: vorher in 4 Tagen nichts geschmiedet bei 14 Eisen im Lager, jetzt 3 bis 4 Speere und 1
+Helm; mit Leder und Stoff war das Kettenhemd vorher auch nach 4 Tagen nicht fertig, jetzt nach 1 bis 2. Offen: Vorschlag zu Spielspaß und
+Heldenstärke (wartet auf Max).
+
 **Weicher Lichtrand „Mondlicht“ (26.12., Max: „ganz ganz weich … hochprofessionell und modern“, aus drei Entwürfen C gewählt):** Der
 orangene Glutsaum zwischen Lichtkreis und Dunkel ist ganz weg. Feuerlicht verliert zum Rand hin seine Farbe und läuft in kühles Mondlicht
 aus (`aschewelt.gdshader`), die Nacht ist rund ums Licht etwas heller, in Bossnächten rötlich. Der Dorfweg endet am Tor nicht mehr mit einer

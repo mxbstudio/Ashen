@@ -87,13 +87,13 @@ func my_recipe() -> Dictionary:
 					"secs": Config.smelter_seconds + Config.mine_seconds * Config.smelter_ore}
 	if kind == "smithy" and fort is Fortress:   # 23. Chat: die Gerberei macht nur noch Leder
 		# Ausrüstung für den Held (bestellt im Menü „Talente“) geht vor
-		var gin: Dictionary = fort.crafting.gear_next_in(kind)
-		if not gin.is_empty() and not _lacks_own_output(fort, gin):
-			return {"in": gin, "out": "ruestung", "n": 1,
+		var slot: String = fort.crafting.gear_next(self)
+		if slot != "":
+			return {"in": GearData.DEFS[slot]["in"], "out": "ruestung", "slot": slot, "n": 1,
 					"secs": BuildingData.recipe(kind)["secs"] * Config.gear_craft_factor}
 		# 15. Chat: bestellte Ausrüstung für Patrouillen und Wachen
-		var wg: String = fort.crafting.watch_next(kind)
-		if wg != "" and not _lacks_own_output(fort, GearData.WATCH[wg]["in"]):
+		var wg: String = fort.crafting.watch_next(self)
+		if wg != "":
 			return {"in": GearData.WATCH[wg]["in"], "out": wg, "n": 1, "secs": BuildingData.recipe(kind)["secs"] * Config.gear_craft_factor}
 	if kind == "smithy" and fort is Fortress and fort.defense.spears_wanted() > 0:
 		# Etappe 10: Speere für die Wachen, solange genug Werkzeug im Lager liegt
@@ -101,13 +101,6 @@ func my_recipe() -> Dictionary:
 	if kind == "ashcatcher" and fort and fort.ash_rain():
 		return {"in": {}, "out": "asche", "n": roundi(Config.ashcatch_ash * Config.rain_catch), "secs": Config.ashcatch_seconds}
 	return BuildingData.recipe(kind)
-
-
-## Fehler (16. Chat, Max: „Gerberei: Leder fehlt“): Braucht eine Bestellung genau die Ware, die diese Werkstatt selbst
-## herstellt (Gerberei: Leder für Stiefel/Handschuhe/Lederwams), und ist davon nicht genug da, macht sie zuerst diese Ware.
-func _lacks_own_output(fort: Node, need: Dictionary) -> bool:
-	var own: String = BuildingData.recipe(kind).get("out", "")
-	return own != "" and need.has(own) and fort.amount(own) + input.get(own, 0.0) + incoming.get(own, 0.0) < need[own]
 
 
 func is_crafter() -> bool:
@@ -150,10 +143,10 @@ func forge_job(fort: Node) -> Dictionary:
 	if not has_forge() or not fort is Fortress:
 		return {}
 	var gsecs: float = Config.smithy_seconds * Config.gear_craft_factor
-	var gin: Dictionary = fort.crafting.gear_next_in("smithy")
-	if not gin.is_empty():
-		return {"in": gin, "out": "ruestung", "n": 1, "secs": gsecs}
-	var wg: String = fort.crafting.watch_next("smithy")
+	var slot: String = fort.crafting.gear_next(self)
+	if slot != "":
+		return {"in": GearData.DEFS[slot]["in"], "out": "ruestung", "slot": slot, "n": 1, "secs": gsecs}
+	var wg: String = fort.crafting.watch_next(self)
 	if wg != "":
 		return {"in": GearData.WATCH[wg]["in"], "out": wg, "n": 1, "secs": gsecs}
 	if fort.council.saves("eisen"):
@@ -943,7 +936,7 @@ func _craft(amount: float, rr := {}) -> int:
 		if has_forge():
 			Sfx.play_at("anvil", global_position, 0.0, 0.1)   # 25. Chat: ein Stück ist fertig geschmiedet
 		if o == "ruestung":
-			get_parent().crafting.gear_crafted("smithy" if has_forge() else kind)   # Ausrüstung: dieses Teil ist fertig
+			get_parent().crafting.gear_crafted(r["slot"])   # Ausrüstung: dieses Teil ist fertig
 			break
 		if GearData.WATCH.has(o):
 			get_parent().crafting.watch_crafted(o)     # Patrouillen-Ausrüstung: Bestellung erledigt
@@ -1032,7 +1025,8 @@ func input_need(g: String) -> float:
 			return 0.0
 		var fj := forge_job(get_parent())
 		var per: float = fj.get("in", {}).get(g, 0)
-		var need := maxf(per * 2.0 - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)   # Vorrat für 2 Aufträge
+		var jobs := 2.0 if fj.get("out", "") in ["speere", "werkzeug"] else 1.0   # Ausrüstung: nur für dieses eine Stück
+		var need := maxf(per * jobs - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)
 		if g == "holz":
 			need = maxf(need, input_wanted())
 		return need

@@ -799,7 +799,7 @@ func _goods_step(dt: float) -> void:
 	for g in ["stoff", "leder"]:
 		var per: float = Config.cloth_per_resident if g == "stoff" else Config.leather_per_resident
 		var need := residents.size() * per * f
-		if amount(g) >= need and need > 0.0:
+		if amount(g) - crafting.on_order(g) >= need and need > 0.0:   # 26.12.: was bestellte Ausrüstung braucht, tragen sie nicht auf
 			add_good(g, -need)
 			clothed[g] = true
 		else:

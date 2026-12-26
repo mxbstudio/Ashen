@@ -39,34 +39,38 @@ func tool_speed() -> float:
 	return 1.0 if fort.amount("werkzeug") > 0.0 else Config.no_tool_speed
 
 
-## Ausrüstung für den Held (Wunsch Max, achter Chat): bestellte Teile in der Reihenfolge der Bestellung.
-## Jede Bestellung: {"slot": "torso", "made": false}. Die Werkstatt fertigt das erste offene Teil, das sie kann;
-## ist es fertig, wird es ins Lager getragen (Ware „Ausrüstung“) und der Held legt es an.
-func gear_next(shop: String) -> String:
-	var o := _gear_next_order(shop)
-	return o["slot"] if not o.is_empty() else ""
-
-
-func _gear_next_order(shop: String) -> Dictionary:
+## Ausrüstung für den Held (Wunsch Max, achter Chat): das erste bestellte Teil, das Schmiede b fertigen kann ("" = keins).
+## Jede Bestellung: {"slot": "torso", "made": false}; ist sie fertig, kommt sie ins Lager und der Held legt sie an.
+func gear_next(b: Node3D) -> String:
 	for o in gear_orders:
-		if not o["made"] and GearData.DEFS[o["slot"]]["shop"] == shop:
-			return o
-	return {}
+		if not o["made"] and lacks(GearData.DEFS[o["slot"]]["in"], b).is_empty():
+			return o["slot"]
+	return ""
 
 
-## Zutaten der nächsten Bestellung dieser Werkstatt.
-func gear_next_in(shop: String) -> Dictionary:
-	var o := _gear_next_order(shop)
-	if o.is_empty():
-		return {}
-	return GearData.DEFS[o["slot"]]["in"]
+## Was hält eine Bestellung in Schmiede b auf? Auf Eisen und Kohle wartet sie. Fehlt etwas anderes (Leder, Stoff, Bretter),
+## kommt erst die nächste dran – sonst hielt sie das ganze Eisen fest und die Schmiede stand still (26.12.).
+func lacks(need: Dictionary, b: Node3D) -> Array:
+	return need.keys().filter(func(g): return not g in ["eisen", "holzkohle"] \
+			and fort.amount(g) + b.input.get(g, 0.0) + b.incoming.get(g, 0.0) < need[g])
 
 
-## Eine Werkstatt hat ein Teil fertig.
-func gear_crafted(shop: String) -> void:
-	var o := _gear_next_order(shop)
-	if not o.is_empty():
-		o["made"] = true
+## So viel von Ware g steckt in offenen Bestellungen (Held und Wachen).
+func on_order(g: String) -> int:
+	var n := 0
+	for o in gear_orders:
+		if not o["made"]:
+			n += GearData.DEFS[o["slot"]]["in"].get(g, 0)
+	for w in watch_orders:
+		n += GearData.WATCH[w]["in"].get(g, 0) * int(watch_orders[w])
+	return n
+
+
+## Eine Werkstatt hat dieses Teil fertig.
+func gear_crafted(slot: String) -> void:
+	for o in gear_orders:
+		if o["slot"] == slot:
+			o["made"] = true
 
 
 func gear_ordered(slot: String) -> bool:
@@ -109,10 +113,10 @@ func cancel_gear(slot: String) -> void:
 
 
 # --- Ausrüstung für Patrouillen und Wachen (Wunsch Max, 15. Chat) ------------------------------------
-## Nächstes bestelltes Teil dieser Werkstatt ("" = keins).
-func watch_next(shop: String) -> String:
+## Nächstes bestelltes Teil, das Schmiede b fertigen kann ("" = keins).
+func watch_next(b: Node3D) -> String:
 	for g in GearData.WATCH:
-		if GearData.WATCH[g]["shop"] == shop and int(watch_orders.get(g, 0)) > 0:
+		if int(watch_orders.get(g, 0)) > 0 and lacks(GearData.WATCH[g]["in"], b).is_empty():
 			return g
 	return ""
 
