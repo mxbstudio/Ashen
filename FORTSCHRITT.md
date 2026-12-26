@@ -1,5 +1,20 @@
 # Aschen – Fortschritt
 
+**Mehr tragen, schneller bauen (26.12., Max: „mehr tragen … ein Esel … schnelleres Bauen“, Karte „Erst Lasttier, dann vierte Stufe“):**
+Technik „Pack Frame“ (Werkstatt, 10 Holz + 8 Bretter): Trage 12 statt 6, sichtbar am Rücken samt Scheiten. Fehlt einer Baustelle Material,
+gehen zwei statt einem los (`site_carriers`); ihr Schild sagt, was fehlt („needs 4 Wood“). Fehler behoben: war das Lager übervoll, gab
+Abladen Ware daraus zurück in die Trage. Packtier (`fortress/pack_mule.gd`): blindes Maultier, folgt draußen, trägt 24, hört Gegner auf 17 m
+(Ohren, Glocke), lädt im Dorf selbst an Baustellen und im Lager ab, kann sterben (Last bleibt liegen). Fertig und getestet, aber noch nicht
+kaufbar: wartet auf Max' Ja zum Aussehen (dann `_mule()` im Stall-Menü). Danach vierte Gebäudestufe.
+
+**Umrisse auch für Bewohner, an Mauer und Tor; Holzfällen (26.12., Max):** Bewohner bekommen einen fahlen, stahlgrauen Umriss, wenn etwas
+vor ihnen steht (`Umriss.hidden`: Baum, Gebäude, bis 9 m hinter Mauer und Tor), Held und Gegner jetzt auch an Mauer und Tor. Die zwei
+Basaltgrate direkt vor dem Tor sind weg; die übrigen Grate, Bäume und Funde stehen unverändert (kein neues `MAP_V`). Bäume fallen zu der
+Seite, von der man kommt; liegt dort ein Gebäude, Fels oder die Mauer, zur nächsten freien Richtung (`forest._free_dir`), Stämme aus alten
+Ständen drehen sich beim Weiterarbeiten heraus. Der Held geht beim Holzmachen normal schnell (vorher halb, 6 statt 3 m/s), Bewohner auch.
+Mitgefunden: Zwischen dichten Bäumen schob ihn der Nachbarstamm immer wieder von seiner Stelle weg. Geprüft: 22 Bäume ganz gefällt, 11
+davon mit zwei Häusern daneben, alle fertig nach rund 1 min (vorher blieb er neben Häusern meist hängen). Offen: Bildrate am Handy.
+
 **Ashen V2 wieder ausgebaut (25.12., Max: „Es sieht nicht so geil wie auf dem Bild aus. Wir lassen die alte Version“, „Ja, raus damit“):**
 Der Versuch, das ganze Spiel in den Stil von Max' gemaltem Waldbild zu bringen (#580 bis #582 und ein Entwurf), ist beendet: Seite `/v2/`,
 Knopf im Hauptmenü, Shader, Bilder und Werkzeuge sind weg, das Spiel steht wieder genau auf dem Stand von #579. Der alte Spielstand war

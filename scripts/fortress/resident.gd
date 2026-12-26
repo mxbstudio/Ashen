@@ -895,7 +895,7 @@ func chop(tree: int, tools: float, most: int, delta: float) -> int:
 	to.y = 0
 	_chop = "geht"
 	if to.length() > (0.4 if _chop_was.begins_with("Hieb") else 0.25):
-		_step_towards(w[0], _speed() * (0.8 if to.length() < 3.0 else 1.0), delta)
+		_step_towards(w[0], _speed(), delta)
 		return 0
 	face(w[1], delta)
 	if w[2] == "":

@@ -126,17 +126,6 @@ func nearest(at: Vector3, radius: float, min_z := -INF, who: Node3D = null) -> i
 	return best
 
 
-## Erster Baum bzw. Stumpf mit Holz im Quadrat um at (halbe Kantenlänge half) – oder -1.
-func wood_in_square(at: Vector3, half: float) -> int:
-	var c := _cell(at)
-	for dx in range(-1, 2):
-		for dz in range(-1, 2):
-			for i in _grid.get(Vector2i(c.x + dx, c.y + dz), []):
-				if has_wood(i) and absf(_pos[i].x - at.x) < half and absf(_pos[i].z - at.z) < half:
-					return i
-	return -1
-
-
 ## Auf dem Platz eines Gebäudes wächst nichts nach.
 func _blocked(i: int) -> bool:
 	var f := get_tree().get_first_node_in_group("fortress")
@@ -177,11 +166,17 @@ func work_at(i: int, who: Node3D) -> Array:
 	if _fall.has(i):
 		return [from, p, ""]
 	var other := _taken(i, who)
+	if not _hands.has(i) or Time.get_ticks_msec() - _hands[i][1] > 1000:   # hier fängt gerade jemand (wieder) an
+		if step(i).x == 0.0 and _wood[i] > 0:
+			_dir.erase(i)   # noch heil: er fällt zu der Seite, von der man kommt
+			_fall_dir(i, from)
+		elif not standing(i) and _wood[i] > 0 and not _clear(i, _fall_dir(i), 1.0):
+			_dir.erase(i)   # liegt in einem Gebäude (ältere Stände, später gebaut)
+			_fall_dir(i)
+			_set_visual(i)
 	if not other:
 		_hands[i] = [who.get_instance_id(), Time.get_ticks_msec()]
 	var st := step(i)
-	if st.x == 0.0 and _wood[i] > 0:
-		_dir.erase(i)   # noch heil: er fällt zu der Seite, von der man kommt
 	if standing(i) or _wood[i] <= 0:
 		var side := RIGHT * signf(Vector3(sin(_fall_dir(i, from)), 0, cos(_fall_dir(i, from))).dot(RIGHT))
 		if not standing(i):
@@ -504,20 +499,45 @@ func _state(i: int) -> Color:
 	return Color(_angle(i) + jolt * 0.5, _fall_dir(i), st.z, st.w)
 
 
-## Er fällt schräg nach hinten links oder rechts (so bleibt er ganz im Bild): zu der Seite, von der man ihn anschlägt,
-## aber nicht auf ein Gebäude. Der letzte Schnitt kommt von der anderen Seite – er kippt also vom Fäller weg.
+## Er fällt schräg nach hinten links oder rechts (so bleibt er ganz im Bild): zu der Seite, von der man kommt. Liegt dort
+## ein Gebäude, ein Fels oder die Mauer im Weg, dreht er sich zur nächsten freien Richtung (26.12., Max: man kam nicht
+## mehr an den Stamm); ist nirgends Platz, dorthin, wo wenigstens der Anfang frei liegt.
 func _fall_dir(i: int, from := Vector3.INF) -> float:
 	if not _dir.has(i):
 		var side := 1.0 if i % 2 == 0 else -1.0
 		if from != Vector3.INF:
 			side = 1.0 if (from - _pos[i]).dot(RIGHT) >= 0.0 else -1.0
-		var c: RefCounted = get_tree().get_first_node_in_group("fortress").construction
-		for s in [side, -side]:
-			_dir[i] = (0.95 if s > 0.0 else -0.45) * PI + (fmod(_yaw[i], 1.0) - 0.5) * 0.9
-			var d := Vector3(sin(_dir[i]), 0, cos(_dir[i])) * _height[i] * SIZE
-			if not (c.on_building(_pos[i] + d * 4.0) or c.on_building(_pos[i] + d * 8.0)):
-				break
+		_dir[i] = _free_dir(i, side)
 	return _dir[i]
+
+
+func _free_dir(i: int, side: float) -> float:
+	var jitter := (fmod(_yaw[i], 1.0) - 0.5) * 0.9
+	var ways := [0.95 * PI + jitter, -0.45 * PI + jitter]
+	if side < 0.0:
+		ways.reverse()
+	for part in [1.0, 0.6, 0.3]:
+		for turn in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]:
+			for way in ways:
+				if _clear(i, way + turn, part):
+					return way + turn
+	return ways[0]
+
+
+## Ist der Boden frei, auf dem der Stamm (part = Anteil seiner Länge) liegen würde, samt Platz für den Holzfäller?
+func _clear(i: int, dir: float, part: float) -> bool:
+	var long: float = Outline.TOPS[i % VARIANTS] * _height[i] * SIZE * part
+	var box := BoxShape3D.new()
+	box.size = Vector3(3.0, 1.0, long)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = box
+	var turned := Basis(Vector3.UP, dir)
+	q.transform = Transform3D(turned, _pos[i] + turned.z * (long / 2.0 + 0.5) + Vector3.UP)
+	q.collision_mask = 1 | 16   # auch das Tor
+	for hit in get_world_3d().direct_space_state.intersect_shape(q):
+		if hit["collider"] is StaticBody3D and hit["collider"].get_parent() != self:   # Bäume stören nicht
+			return false
+	return true
 
 
 func _fell(i: int) -> void:

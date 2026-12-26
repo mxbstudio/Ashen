@@ -43,11 +43,10 @@ const DAY_TINT := 0.75              # Bildhelligkeit tags (die Welt liegt tags u
 const NIGHT_TINT := 0.6             # … und nachts (nur Mond und Laterne)
 const MOON_LIFT := 0.7              # nachts schwach selbst hell, damit die Silhouette lesbar bleibt
 
-## Torschlucht: Grate als Linien (x, z); zwischen dem 1. und 2. sowie dem 3. und 4. liegt je ein Schleichpfad.
+## Torschlucht: Grate als Linien (x, z), erst dort, wo die Mauer sie nicht mehr verdeckt (26.12., Max: direkt am Tor
+## sah man sie nicht und lief nur dagegen).
 const RIDGES := [
-	[Vector2(-3.6, -13.6), Vector2(-4.6, -17), Vector2(-5.6, -20.4)],
 	[Vector2(-7.2, -24.6), Vector2(-9.5, -27.5), Vector2(-12.5, -31.0), Vector2(-16, -33.5)],
-	[Vector2(3.6, -13.6), Vector2(4.6, -17), Vector2(5.8, -21.2), Vector2(6.8, -23.0)],
 	[Vector2(8.8, -26.8), Vector2(10.6, -29), Vector2(13.0, -31.5), Vector2(16.5, -33.8)],
 ]
 const RIDGE_CLEAR := 2.2           # so nah an einem Grat wächst nichts

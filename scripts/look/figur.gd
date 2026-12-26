@@ -630,6 +630,9 @@ func back_frame(loaded: bool) -> void:
 			mi.transform = skeleton.get_bone_global_rest(skeleton.find_bone("spine_03")).affine_inverse() * Transform3D(Basis(), Vector3(0, -0.03, 0.055))
 			attach("spine_03", mi)
 			_frame.append(mi)
+		for u in root.get_children():
+			if u is Umriss:
+				u.refresh()
 	_frame[1].visible = loaded
 
 

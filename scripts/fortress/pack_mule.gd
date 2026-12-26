@@ -26,6 +26,7 @@ var _gone := 0.0                   # s, seit es tot und leer ist
 func _ready() -> void:
 	add_to_group("prey")
 	add_child(body)
+	Umriss.add(body, Umriss.FOLK)
 	_bar.set_script(HpBar)
 	add_child(_bar)
 	_bar.setup(1.0)
