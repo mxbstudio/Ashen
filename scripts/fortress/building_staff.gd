@@ -186,6 +186,31 @@ func _build_seats() -> void:
 		seats.append([Vector3(pr[0].global_position.x, 0, pr[0].global_position.z), atan2(d.x, d.z)])
 
 
+## Mercy Ward: bis zu Config.ward_saves Sterbende am Tag überleben hier.
+var _saved := [0, 0]               # [Tag, Zahl]
+
+func take_in(r: Resident) -> bool:
+	var f := me.get_parent() as Fortress
+	if _saved[0] != f.day:
+		_saved = [f.day, 0]
+	if _saved[1] >= Config.ward_saves:
+		return false
+	_saved[1] += 1
+	r.fall_sick(Config.day_length * Config.ward_share)
+	f.message.emit("%s was dying. The Mercy Ward holds on (%d of %d today)" % [r.res_name, _saved[1], Config.ward_saves])
+	return true
+
+
+## Freies Krankenbett [Fußende, Kopfende]; sind alle belegt, das letzte.
+func free_bed() -> Array:
+	var out := []
+	for pr in me.look.get_meta("beds"):
+		out = pr.map(func(n): return n.global_position)
+		if not me.get_parent().residents.any(func(r): return r._sickbed == out):
+			break
+	return out
+
+
 ## Freien Platz am Tisch nehmen (Nr., −1 = alles voll).
 func take_seat(r: Node3D) -> int:
 	for i in seats.size():

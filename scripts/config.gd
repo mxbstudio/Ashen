@@ -267,6 +267,23 @@ var shroom_madness := 6.0          # je gegessenem Pilz (~1 am Tag) …
 var sane_food := 12.0              # … und so viel weniger je anderer Mahlzeit
 var shroom_mood := [0.0, 6.0, 15.0, 30.0]   # so viel schlechter ist die Stimmung je Wahnstufe (25 / 50 / 75)
 var altar_resident := [4.0, 8.0, 14.0]      # so viel nimmt ein Gebet einem Bewohner, je Altar-Stufe (höchstens eins am Tag)
+# Vierte Stufe (26.12., Max: „wo man sich für eine Sache entscheiden muss“): BuildingData.PATHS, endgültig für den Lauf
+var path_cost := {"herz": 1, "bretter": 30, "stein": 30}   # ein Ember Heart je Nacht-Boss (rune_drops.gd)
+var path_seconds := 14.0           # so lange wächst der Bau
+var ward_saves := 3                # Mercy Ward: so viele Tote am Tag überleben …
+var ward_share := 1.0              # … und liegen so viele Tage im Bett
+var risen_hp := 130.0              # House of the Risen: Leben und …
+var risen_power := 1.6             # … Schlagkraft eines Auferstandenen
+var risen_grief := 1.5             # so viel stärker trauert das Dorf
+var dawn_calm := 0.15              # Chapel of Dawn: Wahnsinn je s in der Nacht weniger (Held und Dorf)
+var dawn_light := 1.25             # … und so viel weiter reicht die Laterne
+var black_damage := 0.005          # Black Chapel: mehr Schaden je Punkt Wahnsinn
+var iron_guards := 2               # Iron Guard: so viele stehen vor dem Tor,
+var iron_block := 0.7              # schlucken so viel vom Schaden
+var iron_damage := 3.0             # und schlagen so viel härter als eine Wache
+var arsenal_burn := 3.0            # Ember Arsenal: Pfeile des Dorfs brennen (Schaden je s) …
+var arsenal_blast := 12.0          # … und wer brennend stirbt, platzt
+var arsenal_radius := 3.0
 var pray_seconds := 3.0             # so lange kniet der Held (Weglaufen bricht ab)
 # Friedhof (elfter Chat, Wunsch Max): ab Ausbaustufe 2, Gräber ziehen hierher, Trauernde besuchen das Grab
 var cost_cemetery := 6              # Holz

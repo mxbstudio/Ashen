@@ -180,6 +180,7 @@ func setup_identity(d: Dictionary) -> void:
 	grief = float(d.get("grief", 0.0))
 	madness = float(d.get("madness", 0.0))
 	prayed_day = int(d.get("prayed", 0))
+	sick = float(d.get("sick", 0.0))
 	pride = float(d.get("pride", 0.0))
 	satiety = float(d.get("satiety", _rng.randf_range(45.0, 95.0)))   # verschieden satt -> essen nicht alle gleichzeitig
 	energy = float(d.get("energy", 100.0))
@@ -216,7 +217,7 @@ func setup_identity(d: Dictionary) -> void:
 func identity() -> Dictionary:
 	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
 	return {"name": res_name, "wits": wits, "loyalty": loyalty, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
-			"grief": grief, "madness": madness, "prayed": prayed_day, "pride": pride, "hp": hp, "shift": shift_off, "satiety": satiety, "energy": energy, "overwork": routine.overwork, "meals": meals.duplicate(), "combat": combat, "age": age,
+			"grief": grief, "madness": madness, "prayed": prayed_day, "sick": sick, "pride": pride, "hp": hp, "shift": shift_off, "satiety": satiety, "energy": energy, "overwork": routine.overwork, "meals": meals.duplicate(), "combat": combat, "age": age,
 			"pantry": pantry, "pantry_veg": pantry_veg, "skills": skills.duplicate(), "forged": forged, "pocket_arrows": pocket_arrows,
 			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "wgear": wgear.keys(),
 			"dagger": [has_dagger, dagger_wood, dagger_stone],
@@ -413,6 +414,8 @@ func has_zone_job() -> bool:
 
 ## Frei = von Max in kein Gebäude eingeteilt (selbstständige Helfer zählen als frei).
 func is_free() -> bool:
+	if sick > 0.0:
+		return false
 	return job == null and not haul.porter and (not has_zone_job() or auto_job) and not is_child()
 
 
@@ -441,6 +444,8 @@ func is_exposed() -> bool:
 
 ## Schläft er sicher hinter Türen (im Haus)? Dann kommen Eindringlinge nicht an ihn heran.
 func is_sheltered() -> bool:
+	if sick > 0.0:
+		return true
 	return _act == "sleep" and _lying and house != null
 
 
@@ -501,6 +506,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	var hero := get_tree().get_first_node_in_group("player")
 	if hero and hero.has_method("torch_cover"):
 		amount *= 1.0 - hero.torch_cover(global_position)   # Fackelträger (20. Chat)
+	if fight.iron:
+		amount *= 1.0 - Config.iron_block
 	if wgear.has("schild"):
 		amount *= 1.0 - Config.watch_shield_block   # 15. Chat: Schild
 	if _shield > 0.0:   # Schutzwall fängt zuerst ab
@@ -538,8 +545,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	# Hilfe (zehnter Chat): Bewohner in der Nähe kommen dazu
 	if _from != null and is_instance_valid(_from) and _from.is_in_group("enemies"):
 		fight._call_help(_from)
-	if state == State.HELP and hp > max_hp() * Config.help_flee_hp:
-		return   # wer hilft, kämpft weiter, bis er selbst schwer verletzt ist
+	if (state == State.HELP or fight.iron) and hp > max_hp() * Config.help_flee_hp:
+		return   # wer hilft oder in Eisen steht, kämpft weiter, bis er selbst schwer verletzt ist
 	# Angegriffen (Wunsch Max, achter Chat): jeder flieht ins Dorf – weg vom Angreifer, nach hinten ins Lager
 	# (draußen erst durchs Tor). Wachen und Schützen auf dem Turm halten ihren Platz.
 	if _from != null and is_instance_valid(_from) and not fight.is_guard() and state != State.DEFEND:
@@ -691,6 +698,9 @@ func _process(delta: float) -> void:
 	_flash -= delta
 	_scared_t -= delta
 	body._fig_step(delta)
+	if sick > 0.0:
+		_sick_step(delta)
+		return
 	var loaded: bool = cargo > 0 or (state == State.CARRY and _carry.get("got", 0) > 0)
 	var driving := body._has_cart() and (state == State.CARRY or (state == State.BACK and cargo > 0))
 	var sheaf: bool = loaded and not driving and state == State.CARRY and _carry["good"] == "getreide"
@@ -994,6 +1004,7 @@ func _arrive_home() -> void:
 func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	if is_instance_valid(target) and target.is_alive():
 		target.take_damage(amount, self)
+		_fort().defense.kindle(target)
 		if ctx.has("burn") and target.is_alive():   # Brandpfeile vom Schützensteg
 			target.ignite(ctx["burn"], Config.ember_burn_time)
 
@@ -1415,6 +1426,8 @@ func shift_text() -> String:
 
 ## Hat er gerade Arbeitszeit (nach seinem eigenen Tagesablauf)?
 func on_shift() -> bool:
+	if sick > 0.0:
+		return false
 	var f := _fort()
 	return f == null or _ph() == "work"
 
@@ -1436,6 +1449,49 @@ func _path_to(target: Vector3) -> void:
 func _around(center: Vector3, r0: float, r1: float) -> Vector3:
 	var a := _rng.randf() * TAU
 	return center + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(r0, r1)
+
+
+## Mercy Ward (26.12.): überlebt schwer verletzt und liegt dort so viele Sekunden im Bett.
+var sick := 0.0
+var _sickbed: Array = []           # [Fußende, Kopfende]
+
+func fall_sick(secs: float) -> void:
+	haul.drop_carry()
+	if on_break:
+		_end_break(false)
+	if state == State.LIFE:
+		routine._end_life()
+	if state == State.BUILD:
+		haul._stop_build()
+	fight.stop_defend()
+	_stand_up()
+	_path.clear()
+	state = State.HOME
+	_fleeing = false
+	hp = 1.0
+	sick = secs
+
+
+func _sick_step(delta: float) -> void:
+	var ward: Building = _fort().way("infirmary_a")
+	sick -= delta
+	if sick <= 0.0 or ward == null:
+		sick = 0.0
+		_stand_up()
+		if not _sickbed.is_empty():
+			global_position = ward.work_spot() if ward else _sickbed[0]
+		_sickbed = []
+		hp = maxf(hp, max_hp() * 0.6)
+		_update_hp_bar()
+		_go_home()
+		return
+	if _sickbed.is_empty():   # auch nach dem Laden
+		_sickbed = ward.staff.free_bed()
+		_lie_down()
+	activity = "lies in the Mercy Ward"
+	var d: Vector3 = _sickbed[0] - _sickbed[1]
+	global_position = _sickbed[0]
+	rotation.y = atan2(d.x, d.z)
 
 
 func _lie_down() -> void:

@@ -84,6 +84,8 @@ func get_light_radius() -> float:
 		k *= p.torch_light_mult()   # Fackelträger (20. Chat)
 	if Lights.below:
 		k *= Gruft.light_factor()   # Laternen-Stufe gegen die Dunkelheit der Etage
+	if p and p.has_method("way") and p.way("altar_a"):
+		k *= Config.dawn_light   # Chapel of Dawn
 	return lerpf(Config.lantern_radius_min, Config.lantern_radius_max, fraction()) * k
 
 

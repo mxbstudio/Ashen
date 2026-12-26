@@ -289,13 +289,40 @@ func _bell_step(dt: float) -> void:
 
 # --- Belagerung: Bewohner auf den Schützensteg über dem Tor (37. Chat; 39. Chat: Wachturm im Dorf gestrichen) ---
 
+## Ember Arsenal: die Pfeile des Dorfs brennen.
+func kindle(e: Node3D) -> void:
+	if fort.way("workshop_b") and e.is_alive():
+		e.ignite(Config.arsenal_burn, Config.ember_burn_time)
+
+
+## Iron Guard: die besten Kämpfer in schwerer Rüstung, draußen vor dem Tor.
+func _post_iron() -> void:
+	for r in fort.residents:
+		if r.fight.iron and r.state != 8:
+			r.fight.stop_defend()   # geflohen oder verletzt heim: der Platz wird neu besetzt
+	var free: Array = fort.residents.filter(func(r): return r.state in [0, 9] and r.sick <= 0.0 and r.hp >= r.max_hp() * 0.4 and not r.is_child())
+	free.sort_custom(func(a, b): return a.combat > b.combat)
+	for i in Config.iron_guards:
+		var post: Vector3 = gate_node().global_position + Vector3((i - (Config.iron_guards - 1) * 0.5) * 3.2, 0, -2.6)
+		if free.is_empty() or fort.residents.any(func(r): return r.fight.iron and r.fight._post == post):
+			continue
+		var r: Resident = free.pop_front()
+		if r.state == 9:
+			r.routine._end_life()
+		r.fight.iron = true
+		r.add_to_group("iron")
+		r.fight.defend(gate_node(), post)
+
+
 ## Wer gerade in der Festung ist (und nicht schwer verletzt), steigt auf einen freien Platz.
 func update_defense() -> void:
+	if fort.way("workshop_a") and gate_node() != null:
+		_post_iron()
 	# Wachen zuerst ans Tor (mit Speeren aus dem Lager)
 	var gposts := guard_posts_pos()
 	var gtaken := 0
 	for r in fort.residents:
-		if r.state == 8 and r.fight.is_guard():
+		if r.state == 8 and r.fight.is_guard() and not r.fight.iron:
 			gtaken += 1
 	var spare := int(fort.amount("speere"))   # Speere im Lager
 	for r in fort.residents:

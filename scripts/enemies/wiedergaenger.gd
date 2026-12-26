@@ -50,6 +50,8 @@ func _bar_height() -> float:
 
 func _die() -> void:
 	super._die()
+	if is_converted():
+		return   # vom House of the Risen: er wird Asche, niemand findet Trost
 	var f := get_tree().get_first_node_in_group("fortress")
 	if f:
 		f.life.restless_rest(res_name)

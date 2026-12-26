@@ -30,8 +30,8 @@ func update_label() -> void:
 			me._bar.set_fraction(maxf(me.site_fraction(), 0.002))
 			me._bar.visible = me.progress > 0.0   # Balken erst, wenn gebaut wird
 		return
-	var t := me.display_name() + (" (Lv. %d)" % me.level if me.level > 1 and not me.is_inn() and not me.has_forge() and not me.has_mill() else "") \
-			+ (" (Lv. %d)" % (me.level - 1) if me.has_forge() and me.level > 2 else "") \
+	var t := me.display_name() + (" (Lv. %d)" % me.level if me.level > 1 and me.path == "" and not me.is_inn() and not me.has_forge() and not me.has_mill() else "") \
+			+ (" (Lv. %d)" % (me.level - 1) if me.has_forge() and me.level > 2 and me.path == "" else "") \
 			+ (" (Lv. %d)" % me.inn_level() if me.inn_level() > 1 else "")
 	if me.needs_worker() and me.resting:
 		t += "\n(resting – %s)" % me.rest_reason()

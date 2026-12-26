@@ -184,7 +184,7 @@ func _collect() -> Dictionary:
 	}
 	# Gebäude und Baustellen (Etappe 4: frei gesetzt, deshalb mit Art und Lage)
 	for b in fortress.buildings:
-		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level,
+		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level if b.path == "" else b.max_level(), "path": b.path,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
 				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "fertilize": b.farming.fertilize, "prayed": b.prayed_day,
 				"night": b.night_work, "prio": b.priority})
@@ -374,6 +374,7 @@ func _apply_buildings(list: Array) -> void:
 			kind = "herbgarden"   # 19.12.: der Obstgarten ist Stufe 2 des Kräutergartens
 			lvl = maxi(lvl, 1)
 		var b: Node3D = fortress.construction.add_site(kind, Vector3(float(e["x"]), 0, float(e["z"])))
+		b.path = str(e.get("path", ""))
 		for i in mini(lvl, b.max_level()):
 			b.improve()
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()

@@ -3,6 +3,7 @@
 ##   hat), danach eine am Tag nach Config.rune_kills_day Gegnern, dazu eine von jedem Boss (lieber eine, die noch fehlt).
 ## - Talismane (19.12.): Rottenführer Config.loot_mini_chance, Nacht-Bosse und Hauptmann loot_boss_chance, Verlorene
 ##   loot_lost_talisman – solange noch einer fehlt.
+## - Ember Heart (26.12.): jeder Nacht-Boss, für die vierte Stufe eines Gebäudes (BuildingData.PATHS).
 ## - Asche (24.12.) für die Formen-Karten: Bosse und Erzfeind immer (Config.loot_ash_boss/_mini), Verlorene und
 ##   Brecher mit Config.loot_ash_strong. Sie liegt in der Trage (ohne Platz zu brauchen) und muss heim ins Lager.
 class_name RuneDrops
@@ -29,6 +30,11 @@ static func on_enemy_died(e: Node3D) -> void:
 	var talisman: float = Config.loot_lost_talisman if e.get_script() == LostScript else 0.0
 	if boss:
 		talisman = Config.loot_mini_chance if e.mini > 0 else Config.loot_boss_chance
+		if e.mini == 0:
+			LootDrop.drop(e.get_parent(), e.global_position, Goods.color_of("herz"), "Ember Heart", "heart", func() -> String:
+				pl.goods["herz"] = pl.goods.get("herz", 0) + 1
+				pl.get_tree().call_group("hud", "toast", "Carry it home: it raises one building to level 4", 6.0)
+				return "Ember Heart")
 	if randf() < talisman:
 		_drop_talisman(e, pl)
 

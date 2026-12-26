@@ -362,6 +362,8 @@ func on_enemy_died(e: Node3D, was_burning: bool) -> void:
 	RuneDrops.on_enemy_died(e)
 	if e.has_meta("nemesis"):
 		SpawnerScript.nemesis_slain(get_tree())
+	if was_burning and player.way("workshop_b"):   # Ember Arsenal: verzögert, Ketten ohne Rekursion
+		call_deferred("_explode", e.global_position, Config.arsenal_radius, Config.arsenal_blast, e, Config.arsenal_burn)
 	if was_burning and _br("ember", "b"):
 		_combo(e, "Spark Death!")
 		_explode(e.global_position, 3.0, 8.0 * (1.0 + Config.skill_damage_per_level * (_lvl("ember") - 1)),

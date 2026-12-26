@@ -549,13 +549,15 @@ func advance(dt: float) -> void:
 func kill_resident(reason: String, victim: Node3D = null) -> void:
 	if residents.is_empty():
 		return
-	Run.count("dead")   # 19.12. Ahnengruft
 	if victim == null or not residents.has(victim):
 		victim = residents[-1]
 		for r in residents:
 			if r.job == null and not r.has_zone_job() and not r.is_child():
 				victim = r
 				break
+	if way("infirmary_a") and way("infirmary_a").staff.take_in(victim):
+		return   # Mercy Ward: überlebt schwer verletzt
+	Run.count("dead")   # 19.12. Ahnengruft
 	if "%s" in reason:
 		reason = reason % victim.res_name
 	else:
@@ -566,6 +568,10 @@ func kill_resident(reason: String, victim: Node3D = null) -> void:
 	if life.burials.size() > 6:
 		life.burials.pop_front()
 	life._update_graves()
+	if way("infirmary_b") and not victim.is_child():   # House of the Risen: steht sofort auf und kämpft bis zum Morgen
+		life.burials.erase(victim.res_name)
+		life.restless.erase(victim.res_name)
+		get_tree().get_first_node_in_group("spawner").raise(victim.res_name, victim.global_position)
 	remove_resident(victim, reason, true)
 
 
@@ -582,7 +588,7 @@ func remove_resident(victim: Node3D, reason: String, death := false, keep_bond :
 		for r in residents:
 			if r == victim:
 				continue
-			r.mood = maxf(r.mood - Config.mood_on_death, 0.0)
+			r.mood = maxf(r.mood - Config.mood_on_death * (Config.risen_grief if way("infirmary_b") else 1.0), 0.0)
 			if r.bond_name == victim.res_name:
 				r.grief = Config.grief_time
 				r.mourns = victim.res_name   # für den Grabbesuch (Friedhof)
@@ -603,6 +609,13 @@ func remove_resident(victim: Node3D, reason: String, death := false, keep_bond :
 	if death:
 		resident_died.emit(reason)
 	message.emit(reason)
+
+
+## Vierte Stufe (26.12.): Gebäude auf diesem Weg ("altar_a" …) oder null.
+var ways := {}
+
+func way(id: String) -> Building:
+	return ways.get(id)
 
 
 func add_mule(pos: Vector3) -> void:
@@ -739,6 +752,7 @@ func _clock_step(dt: float) -> void:
 				Sfx.play("rooster", 0.0, 0.05)   # 25. Chat
 				trader.morning(day)
 				relics.morning()
+				get_tree().call_group("converts", "crumble")
 				livestock._morning_searches()
 				get_tree().call_group("save", "save_soon")   # 44. Chat (Max): jeden Morgen nach der Belagerung speichern
 			"free":
@@ -757,6 +771,10 @@ func _needs_step(dt: float) -> void:
 	var tired := 100.0 / maxf(Config.energy_awake_seconds, 1.0)
 	for r in residents.duplicate():
 		r.age += dt
+		if way("altar_a"):
+			r.madness = maxf(r.madness - Config.dawn_calm * night() * dt, 0.0)
+		if r.sick > 0.0:
+			continue   # im Krankenbett wird er gefüttert
 		r.satiety = maxf(r.satiety - drain * r.appetite() * dt, 0.0)
 		if r.is_working():   # Wunsch Max: Energie sinkt nur, wenn er etwas tut
 			r.energy = maxf(r.energy - tired * dt, 0.0)

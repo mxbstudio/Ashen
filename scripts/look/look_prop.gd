@@ -99,7 +99,8 @@ static func building(file: String, flip := false) -> Node3D:
 		glows.append(g)
 	for mk in mi.mesh.get_meta("zeichen", []):
 		spot.call(mk[1], _mark(mk[0], mk[2]))
-	root.set_meta("seats", mi.mesh.get_meta("sitze", []).map(func(st): return st.map(spot)))
+	for q in [["seats", "sitze"], ["beds", "betten"]]:
+		root.set_meta(q[0], mi.mesh.get_meta(q[1], []).map(func(st): return st.map(spot)))
 	if mi.mesh.has_meta("arbeit"):
 		root.set_meta("work", mi.mesh.get_meta("arbeit").map(spot))
 	root.set_meta("lit_mats", [_mats["asche"], _mats["asche|lit"]])
@@ -212,8 +213,8 @@ const SMOKE := {"rauch": [Color(0.62, 0.6, 0.56, 0.5), 1.0, 4.0, 0.7, 8, false],
 		"spaene": [Color(0.75, 0.55, 0.32, 1.0), 0.12, 0.9, 1.4, 8, false]}
 ## Alles liegt über der Dunkelheit (aschewelt.gdshader kennt nur Undurchsichtiges); der Rauch wird nachts mit dunkler (dim_smoke)
 const OVER_DARK := Material.RENDER_PRIORITY_MIN + 3
-## Leuchten: [Farbe, Größe] (Glut, Kräuterschein); Pilze wie die Nahrungsstellen draußen (resource_node.gd)
-const GLOWS := {"glut": [Color(1.0, 0.45, 0.12), 1.3], "kraut": [Color(0.3, 1.0, 0.45), 1.1]}
+## Leuchten: [Farbe, Größe] (Glut, Kräuterschein, Wahnsinn); Pilze wie die Nahrungsstellen draußen (resource_node.gd)
+const GLOWS := {"glut": [Color(1.0, 0.45, 0.12), 1.3], "kraut": [Color(0.3, 1.0, 0.45), 1.1], "wahn": [Color(0.42, 0.14, 1.0), 1.3]}
 const MUSHROOM := Color(0.45, 0.85, 0.75)
 static var _soft: GradientTexture2D
 static var _smoke: Array[WeakRef] = []

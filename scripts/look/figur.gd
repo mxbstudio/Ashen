@@ -508,6 +508,8 @@ func _make_tool(tool: String) -> Node3D:
 		return _seed_bag(t)
 	if tool == "sense":
 		return _scythe(t, wood, iron)
+	if tool == "klinge":
+		return _greatsword(t, wood, iron)
 	var l: float = {"hammer": 0.45, "fackel": 0.55, "axt": 1.0}.get(tool, 0.7)
 	var back := 0.38 if tool == "axt" else 0.15   # so weit steht der Stiel hinten über (Axt: Platz für die zweite Hand)
 	var top := l - back - 0.02
@@ -559,6 +561,31 @@ func _make_tool(tool: String) -> Node3D:
 			lt.position = Vector3(0, 0.06, top + 0.3)
 			t.add_child(lt)
 	attach("hand_l" if tool == "fackel" else "hand_r", t)   # die Fackel hält er links hoch (Idle_Torch)
+	return t
+
+
+## Zweihänder der Iron Guard: breite, dunkle Klinge mit Hohlkehle, gerade Parierstange.
+func _greatsword(t: Node3D, wood: Material, iron: Material) -> Node3D:
+	iron.albedo_color = Color(0.2, 0.2, 0.215)
+	iron.metallic = 0.55
+	iron.roughness = 0.42
+	_part(t, _cyl(0.02, 0.022, 0.42), Vector3(0, 0.06, -0.12), Vector3(PI / 2.0, 0, 0), wood)
+	_part(t, _cyl(0.0, 0.045, 0.07), Vector3(0, 0.06, -0.35), Vector3(PI / 2.0, 0, 0), iron)
+	var guard := BoxMesh.new()
+	guard.size = Vector3(0.035, 0.36, 0.045)
+	_part(t, guard, Vector3(0, 0.06, 0.11), Vector3.ZERO, iron)
+	for w in [[0.1, 0.014], [0.03, 0.026]]:   # Klinge, darauf der Grat
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var ring := func(z: float, k: float) -> Array: return [Vector3(0, w[0] * 0.5 * k, z), Vector3(w[1] * 0.5, 0, z), Vector3(0, -w[0] * 0.5 * k, z), Vector3(-w[1] * 0.5, 0, z)]
+		var rows := [ring.call(0.0, 1.0), ring.call(1.05, 0.8), ring.call(1.28, 0.02)]
+		for i in 2:
+			for k in 4:
+				for v in [rows[i][k], rows[i + 1][k], rows[i][(k + 1) % 4], rows[i][(k + 1) % 4], rows[i + 1][k], rows[i + 1][(k + 1) % 4]]:
+					st.add_vertex(v)
+		st.generate_normals()
+		_part(t, st.commit(), Vector3(0, 0.06, 0.12), Vector3.ZERO, iron)
+	attach("hand_r", t)
 	return t
 
 

@@ -20,6 +20,8 @@ var wanted := 0                    # so viele sollen hier arbeiten (Einteilen-Me
 var resting := false               # wird gerade nicht gebraucht (Lager voll / genug Bögen) -> Arbeiter helfen woanders
 var limits := {}                   # 57. Chat, Gebäude-Menü: Gut -> Grenze („Fällen bis 80“), fehlt = aus (Lager voll)
 var breed := true                  # Stall: Junge bekommen (Gebäude-Menü)
+var path := ""                     # 26.12.: gewählter Weg der vierten Stufe ("a"/"b", BuildingData.PATHS)
+var _rise: Node3D                  # die vierte Stufe wächst gerade aus dem Boden
 var prayed_day := 0                # 18.12.: Holzaltar – an diesem Tag hat der Held schon gebetet
 var night_work := false            # 18.12. (Max): Nachtarbeit – wer noch Kraft hat, arbeitet nach Feierabend weiter
 var priority := false              # 18.12.: Vorrang – Arbeiter und Material zuerst hierher
@@ -123,9 +125,9 @@ func house_count(l := -1) -> int:
 	return v + 1 if kind == "house" and v > 0 else 0
 
 
-## Höchste Stufe: Wohnwabe Config.house_levels, sonst MAX_LEVEL.
+## Höchste Stufe: Wohnwabe Config.house_levels, sonst MAX_LEVEL, mit Wegen (BuildingData.PATHS) eine mehr.
 func max_level() -> int:
-	return Config.house_levels if kind == "house" else MAX_LEVEL
+	return Config.house_levels if kind == "house" else MAX_LEVEL + int(BuildingData.PATHS.has(kind))
 
 
 ## Wohnwabe: Lage (Welt) und Blickrichtung des i-ten Hauses – im Kreis um den Brunnen, abwechselnd gegenüber.
@@ -183,6 +185,8 @@ func _forge_ready(r: Dictionary) -> bool:
 
 
 func display_name() -> String:
+	if level > MAX_LEVEL and path != "":
+		return BuildingData.PATHS[kind][path][0]
 	if is_inn():
 		return "Tavern"
 	if has_forge():
@@ -467,7 +471,7 @@ func add_work(amount: float) -> bool:
 func can_improve() -> bool:
 	if BuildingData.is_outwork(kind) or kind == "gatework" or kind == "stall":   # Stall: erst die Tiere wählen
 		return false   # 23. Chat: Fischerhütte, Erzgrube haben feste Plätze – Verbessern brachte nichts
-	return level < max_level()   # 34. Chat (Max): jedes Gebäude im Dorf hat Stufen und füllt damit seine Wabe
+	return level < max_level() and _rise == null   # 34. Chat (Max): jedes Gebäude im Dorf hat Stufen und füllt damit seine Wabe
 
 
 func needs_worker() -> bool:
@@ -587,7 +591,7 @@ func wanted_workers() -> int:
 
 
 func capacity(at_level := -1) -> int:
-	var l := level if at_level < 0 else at_level
+	var l := mini(level if at_level < 0 else at_level, MAX_LEVEL)   # die vierte Stufe bringt eine Wirkung, keine Plätze
 	if l <= 0 or not needs_worker():
 		return 0
 	if kind == "woodcutter" or kind == "gatherer":
@@ -605,6 +609,8 @@ func capacity(at_level := -1) -> int:
 
 ## Beschreibung der Stufe l (für den Bau-/Verbessern-Knopf).
 func description(l := 1) -> String:
+	if l > MAX_LEVEL and path != "":
+		return BuildingData.path_text(kind, path)
 	match kind:
 		"storehouse": return "+%d storage for wood and food" % (Config.storehouse_bonus * l)
 		"farm": return "%d fields (%d grid fields), %s – sow, wait about 2 days, then reap everything at once: %d grain per grid field" % [
@@ -742,6 +748,8 @@ func improve() -> void:
 		builders.clear()
 	level += 1
 	built = true
+	if level > MAX_LEVEL and path != "" and get_parent() is Fortress:
+		get_parent().ways[kind + "_" + path] = self
 	Sfx.play_at("gate", global_position, 0.0, 0.0)
 	if is_field():
 		_set_plots()
@@ -1053,7 +1061,40 @@ func drop_spot(rng: RandomNumberGenerator) -> Vector3:
 	return staff.work_spot_front() + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6))
 
 
+## Vierte Stufe: das neue Haus schiebt sich aus dem Boden durch das alte, am Ende schlägt die Glocke.
+func ascend(way: String) -> void:
+	path = way
+	_rise = LookProp.building(BuildingData.look_file(kind, MAX_LEVEL + 1, path), look.get_meta("flip"))
+	add_child(_rise)
+	_timer_rise = 0.0
+
+
+var _timer_rise := 0.0
+
+
+func _rise_step(delta: float) -> void:
+	var was := _timer_rise
+	_timer_rise += delta
+	var k := minf(_timer_rise / Config.path_seconds, 1.0)
+	_rise.position = Vector3(sin(_timer_rise * 37.0) * 0.025, -7.0 * (1.0 - k) * (1.0 - k * 0.4), 0)
+	if floorf(was / 0.45) != floorf(_timer_rise / 0.45):
+		var a := randf() * TAU
+		ImpactFx.dust(get_parent(), global_position + Vector3(cos(a), 0, sin(a)) * randf_range(1.5, 3.0), Vector3.UP)
+		get_tree().call_group("camera", "impact", 0.05)
+		Sfx.play_at("slam", global_position, -14.0, 0.2)
+	if k < 1.0:
+		return
+	_rise.queue_free()
+	_rise = null
+	improve()
+	Sfx.play("bell")
+	Lights.cold_flash(global_position, 7.0, AshFx.EMBER, 2.0)
+	get_parent().message.emit("%s stands. There is no way back" % display_name())
+
+
 func _process(delta: float) -> void:
+	if _rise:
+		_rise_step(delta)
 	if _sails:
 		_sails.rotation.z -= delta * (0.9 if not workers.is_empty() and not resting else 0.25)   # Mühle: dreht sich
 

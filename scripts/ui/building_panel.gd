@@ -133,7 +133,7 @@ func _rebuild() -> void:
 
 ## Zustand: arbeitet / ruht – Grund / baut gerade aus.
 func _state() -> Array:
-	if b.has_site_work():
+	if b.has_site_work() or b._rise:
 		return ["being upgraded", Color(1, 0.85, 0.5)]
 	if b.resting:
 		return ["resting – %s" % b.rest_reason(), Color(1, 0.75, 0.5)]
@@ -391,6 +391,8 @@ func _mule() -> void:
 func _pray() -> void:
 	if not b.built:
 		return
+	if b.level > Building.MAX_LEVEL and b.path == "b":
+		return   # Black Chapel: beruhigt den Helden nicht mehr
 	var done: bool = b.prayed_day >= fortress.day
 	var btn := UiStyle.button("Prayed today – come back tomorrow" if done else "Pray: madness −%d\nkneel %d s (moving breaks the prayer)" % [
 			int(Config.altar_madness[clampi(b.level, 1, 3) - 1]), int(Config.pray_seconds)], Color(0.8, 0.7, 1.0), 20, Vector2(0, 76))
@@ -544,7 +546,11 @@ func _graves() -> void:
 
 func _footer() -> void:
 	var up: Button
-	if b.can_improve():
+	if b.level == Building.MAX_LEVEL and b.can_improve() and BuildingData.PATHS.has(b.kind):
+		_paths()
+		up = UiStyle.button("Two paths to level 4: choose above", Color(0.5, 0.5, 0.5), 20, Vector2(0, 60))
+		up.disabled = true
+	elif b.can_improve():
 		var ok: bool = fortress.construction.can_build(b)
 		var why: String = fortress.construction.improve_blocker(b)
 		var nl: int = b.level + 1
@@ -564,6 +570,32 @@ func _footer() -> void:
 	var done := UiStyle.button("Close" + UiStyle.key_hint("E"), Color(0.6, 0.7, 0.8), 22, Vector2(0, 54))
 	done.pressed.connect(close)
 	_foot.add_child(done)
+
+
+## Vierte Stufe: zwei Wege, einer davon für den Rest des Laufs. Der erste Tipp wählt aus, erst der zweite baut.
+var _way := ""
+
+func _paths() -> void:
+	_box.add_child(_section("Level 4: choose one path"))
+	_box.add_child(_text("The choice is final. Bosses of night %d and %d carry an Ember Heart (you have %d)" % [Config.boss_night_every,
+			Config.boss_night_every * 2, int(fortress.amount("herz"))], 18, Color(1, 1, 1, 0.6)))
+	var why: String = fortress.missing_text(Config.path_cost)
+	for w: String in ["a", "b"]:
+		var sure: bool = _way == b.kind + w and why == ""
+		var btn := UiStyle.button("%s\n%s\n%s" % [BuildingData.PATHS[b.kind][w][0], BuildingData.path_text(b.kind, w),
+				"Tap again: there is no way back" if sure else BuildingData.cost_text(Config.path_cost) if why == "" else why],
+				UiStyle.EMBER if sure else Color(0.95, 0.8, 0.55) if w == "a" else Color(0.8, 0.45, 0.4), 19, Vector2(0, 118))
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.disabled = why != ""
+		btn.pressed.connect(func():
+			if _way == b.kind + w:
+				_way = ""
+				fortress.construction.ascend(b, w)
+				close()
+			else:
+				_way = b.kind + w
+				_rebuild())
+		_box.add_child(btn)
 
 
 ## Was der Ausbau bringt: neue Rolle, sonst mehr Plätze, sonst die Beschreibung der Stufe.

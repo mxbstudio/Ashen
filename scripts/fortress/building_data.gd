@@ -3,6 +3,23 @@
 class_name BuildingData
 extends RefCounted
 
+## Vierte Stufe (26.12.): je Gebäude zwei Wege, a hell, b dunkel (Aussehen: tools/look/aschenbau.gd, <art>_4a/_4b).
+## Wirkung über Fortress.way("altar_a") usw.
+const PATHS := {
+	"infirmary": {"a": ["Mercy Ward", "Up to %d people a day survive their death and spend a day in bed"],
+		"b": ["House of the Risen", "The fallen rise at once and fight for you until morning. Then they are ash, and the village grieves harder"]},
+	"altar": {"a": ["Chapel of Dawn", "At night madness fades for everyone, and your lantern reaches %d %% further"],
+		"b": ["Black Chapel", "+1 %% damage for every %d madness. The altar no longer calms you"]},
+	"workshop": {"a": ["Iron Guard", "%d residents in heavy plate hold the ground outside the gate during sieges"],
+		"b": ["Ember Arsenal", "The village shoots burning arrows. Whatever dies burning bursts and sets the next ones alight"]}}
+
+
+static func path_text(kind: String, way: String) -> String:
+	var n: Variant = {"infirmary_a": Config.ward_saves, "altar_a": roundi((Config.dawn_light - 1.0) * 100),
+			"altar_b": roundi(0.01 / Config.black_damage), "workshop_a": Config.iron_guards}.get(kind + "_" + way)
+	var t: String = PATHS[kind][way][1]
+	return t % n if n != null else t
+
 
 ## Welche Tiere in welchen Stall gehören
 const STALL_OF := {"ochse": "cattle", "kuh": "cattle", "schwein": "pigsty", "huhn": "henhouse", "schaf": "sheepfold"}
@@ -119,7 +136,9 @@ const YARD_KINDS := ["farm", "house", "woodcutter"]
 
 
 ## Modelldatei (assets/look/3d) einer Art auf Stufe l. Brunnen, Fischerhütte und der Stall ohne Tierart haben nur eine Form.
-static func look_file(k: String, l: int) -> String:
+static func look_file(k: String, l: int, path := "") -> String:
+	if l > Building.MAX_LEVEL:
+		return LOOK_3D[k] + "_4" + path
 	return LOOK_3D[k] + ("_%d" % l if l > 1 and not k in ["house", "fisherhut", "stall"] else "")
 
 

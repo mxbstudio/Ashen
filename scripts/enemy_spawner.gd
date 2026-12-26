@@ -91,6 +91,21 @@ func spawn_restless(dead: String) -> void:
 		e.rise())
 
 
+## House of the Risen (26.12.): der Gefallene steht auf, wo er lag, und kämpft bis zum Morgen für das Dorf (crumble).
+func raise(dead: String, pos: Vector3) -> void:
+	var e: EnemyBase = Restless.new()
+	e.res_name = dead
+	e.player = player
+	add_child(e)
+	e.global_position = Vector3(pos.x, 0, pos.z)
+	e.max_hp = Config.risen_hp
+	e.hp = e.max_hp
+	e.power = Config.risen_power
+	e.convert(INF, false)
+	ImpactFx.ash(self, e.global_position, 1.6)
+	Lights.cold_flash(e.global_position, 3.0, AshFx.EMBER, 1.5)
+
+
 ## 19.12. Patzer (combat.perform): ein Glutriss reißt ein paar Schritte neben dem Helden auf, Kriecher steigen heraus.
 func spawn_miscast(pos: Vector3) -> void:
 	var a := _rng.randf() * TAU

@@ -6,6 +6,7 @@ extends RefCounted
 var _help_target: Node3D = null     # Gegner, gegen den er einem anderen Bewohner hilft
 var _help_t := 0.0
 var _hit_cd := 0.0
+var iron := false                   # Iron Guard: schwere Rüstung, steht vor dem Tor (defense._post_iron)
 var _shoot_cd := 0.0
 
 var me: Resident
@@ -70,6 +71,8 @@ func is_guard() -> bool:
 
 
 func stop_defend() -> void:
+	iron = false
+	me.remove_from_group("iron")
 	if me.state != Resident.State.DEFEND:
 		return
 	me.body.wgear_return()   # 15. Chat: Wache vorbei – Ausrüstung zurück ins Lager
@@ -94,6 +97,10 @@ func _defend_step(delta: float) -> void:
 			on_post = true
 		return
 	me.global_position = _post
+	if iron:   # wendet sich dem zu, den er schlägt
+		_stab_t = maxf(_stab_t - delta, 0.0)
+		me.rotation.y = lerp_angle(me.rotation.y, _aim, 1.0 - exp(-10.0 * delta))
+		return
 	me.rotation.y = 0.0 if on_nest() else PI   # nach Norden (Steg: aus der Schlucht hinaus)
 	if is_guard():
 		_spear_anim(delta)
@@ -103,8 +110,16 @@ var _stab_t := 0.0
 
 
 ## Die Wache hat zugestochen (vom Siege-Skript aufgerufen): kurz nach vorn stoßen.
-func stab() -> void:
-	_stab_t = 0.25
+func stab(at: Vector3) -> void:
+	_stab_t = Axthieb.LENGTH if iron else 0.25
+	_aim = atan2(at.x - me.global_position.x, at.z - me.global_position.z)
+
+
+var _aim := PI
+
+
+func is_swinging() -> bool:
+	return iron and _stab_t > 0.0
 
 
 var _spear: MeshInstance3D

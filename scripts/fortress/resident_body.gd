@@ -10,6 +10,7 @@ var _last_pos := Vector3.ZERO
 var _look := ""                     # Körper, den die Figur gerade trägt
 var _rank := 0                      # gezeigte Stufe (Resident.rank)
 var _badge: MeshInstance3D          # ihr Aufsatz (Kragen, Glutanhänger)
+var _plate: MeshInstance3D          # Rüstung der Iron Guard
 var _umriss: Umriss                 # Randlicht + Umriss, wenn er verdeckt steht
 
 var me: Resident
@@ -214,6 +215,11 @@ func _fig_step(delta: float) -> void:
 		_show_wgear()
 		_last_pos = me.global_position
 	_dress()
+	if _plate == null and me.fight.iron:
+		_plate = me.fig.adorn("bewohner/eisenwache")
+		_umriss.refresh()
+	if _plate:
+		_plate.visible = me.fight.iron
 	me.fig.mat.emission = Color(0.16, 0.03, 0.02) if me._flash > 0.0 else Color.BLACK
 	var w := _work_anim()
 	me.visible = not (w[0] != "" and me.state == Resident.State.HOME and me.job.staff.inside_work(me))   # 52. Chat: arbeitet drinnen
@@ -233,8 +239,10 @@ func _fig_step(delta: float) -> void:
 
 ## 50. Chat (Max: Arbeiter sieht man am Gebäude arbeiten): welche Arbeits-Animation gerade läuft [Animation, Werkzeug].
 func _work_anim() -> Array:
-	if me.on_break or me._fleeing:
+	if me.on_break or me._fleeing or me.sick > 0.0:
 		return ["", ""]
+	if me.fight.iron:
+		return ["Hieb_Seite" if me.fight.is_swinging() else "", "klinge"]
 	if me._chop != "":
 		return [me._chop if me._chop.begins_with("Hieb") else "", "axt"]
 	match me.state:

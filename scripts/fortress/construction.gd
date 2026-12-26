@@ -29,6 +29,8 @@ func can_build(b: Node3D) -> bool:
 func improve_cost(b: Node3D) -> Dictionary:
 	var d := {}
 	var nl: int = b.level + 1
+	if nl > Building.MAX_LEVEL and BuildingData.PATHS.has(b.kind):
+		return Config.path_cost
 	if b.kind == "house":
 		d["holz"] = Config.cost_house_level
 		if nl >= 3:
@@ -76,6 +78,8 @@ func improve_cost_text(b: Node3D) -> String:
 ## Warum kann dieses Gebäude (noch) nicht verbessert werden? "" = es geht.
 ## Kochstelle → Wirtshaus erst ab Ausbaustufe 2 (Wunsch Max).
 func improve_blocker(b: Node3D) -> String:
+	if b.level == Building.MAX_LEVEL and BuildingData.PATHS.has(b.kind):
+		return "choose its path here"   # nur im Gebäude-Menü (ascend), nie nebenbei
 	if b.kind == "kitchen" and b.level == 1 and not fort._has_built("farm"):
 		return "Tavern needs: Farm"
 	if b.kind == "bakery" and b.level == 1 and not fort._has_built("sawmill"):
@@ -87,6 +91,14 @@ func improve_blocker(b: Node3D) -> String:
 	if b.kind == "workshop" and b.level == 1 and fort._level_of("mine") < 2:
 		return "Smithy needs: Iron Mine with Bloomery (level 2)"
 	return fort.missing_text(improve_cost(b))
+
+
+## Vierte Stufe: einen der zwei Wege gehen (Gebäude-Menü).
+func ascend(b: Node3D, way: String) -> void:
+	for g in Config.path_cost:
+		fort.add_good(g, -float(Config.path_cost[g]))
+	Run.count("built")
+	b.ascend(way)
 
 
 ## Eine Stufe verbessern (sofort, bezahlt mit Holz aus dem Lager).
@@ -408,6 +420,7 @@ func cancel_site(b: Node3D) -> void:
 ## Gebäude bzw. Baustelle ganz entfernen.
 func _drop_building(b: Node3D) -> void:
 	fort.buildings.erase(b)
+	fort.ways.erase(b.kind + "_" + b.path)
 	for r in fort.residents:
 		r.haul.leave_site(b)
 	if fort.paths:

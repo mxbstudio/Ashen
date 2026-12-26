@@ -611,9 +611,9 @@ func _guard_step(delta: float) -> void:
 			_guard_cd[g] = 0.3
 			continue
 		_guard_cd[g] = Config.guard_interval * g.attack_interval_factor() * randf_range(0.85, 1.15)
-		var dmg: float = Config.guard_damage * g.combat_factor()
+		var dmg: float = Config.guard_damage * g.combat_factor() * (Config.iron_damage if g.fight.iron else 1.0)
 		g.train("kampf", Config.combat_xp_per_shot)
-		g.fight.stab()
+		g.fight.stab(best.global_position)
 		best.take_damage(dmg, null)
 		Sfx.play_at("hit", g.global_position, -12.0)
 
@@ -627,6 +627,7 @@ func forget_enemy(e: Node3D) -> void:
 func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 	if is_instance_valid(target) and target.is_alive():
 		target.take_damage(amount, null)
+		fortress.defense.kindle(target)
 
 
 func _check_end() -> void:

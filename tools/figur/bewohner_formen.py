@@ -503,10 +503,60 @@ def watch_vest():
     return o.mesh(), B, st, dress(cloth=A(.12, .085, .06), **IRON2), 1700, None
 
 
+def iron_guard():
+    """Rüstung der Iron Guard: geschlossener Helm mit Sehschlitz und Grat, geschichtete Schultern, Harnisch, Tassetten, Schienen
+    an Armen und Beinen, zerrissener dunkelroter Waffenrock. Schwarzer Stahl mit blanken Kanten."""
+    o, B, st = start(None, (-.92, .0, -.36), (.92, 2.02, .36), .0046)
+    J, h = B.J, top(o)
+    trunk(o, 1.20, 1.14, 1.05)
+    o.wrap("eisen", "haut", lambda p: .040 + .006 * smooth(.035, 0, np.abs(p[:, 0])), lambda p: np.minimum.reduce([p[:, 1] - 1.10, 1.50 - p[:, 1], .19 - np.abs(p[:, 0])]))   # Harnisch mit Grat
+    o.f["eisen"] = np.maximum(o.f["eisen"], -.012 - o.f["haut"])
+    del o.f["haut"], o.w["haut"]
+    for i, y in enumerate((1.11, 1.055, 1.0)):                                                                                    # Bauchreifen
+        o.add("eisen", skirt(y + .035, y - .03, .165 + i * .008, .178 + i * .010, (0, 0), .80, 0, 0., 0., .009, 1.), "spine_01")
+    o.add("eisen", skirt(1.575, 1.44, .092, .150, (0, -.012), .86, 0, 0., 0., .012, 1.), "spine_03")                              # Kragen
+    e = lambda t: ell(h + A(0, -.012, .004), A(.112, .158, .132) + t)
+    o.add("eisen", hollow(cut(e(0.), (h + A(0, -.150, 0), (0, -1, 0))), .008), "Head", bump=lambda p: .010 * smooth(.012, 0, np.abs(p[..., 0])) * (p[..., 2] > 0) + .008 * smooth(.010, 0, np.abs(p[..., 1] - h[1] - .055)))
+    o.add("eisen", tube([h + A(0, .02, .145), h + A(0, .125, .085), h + A(0, .158, 0), h + A(0, .115, -.10), h + A(0, .02, -.140)], [.007, .012, .014, .012, .006], 16), "Head", k=.008)
+    for sd in (1, -1):
+        o.carve("eisen", box(h + A(sd * .044, .022, .125), (.030, .0075, .05)))                                                    # Sehschlitz
+        for q in range(4):
+            o.carve("eisen", box(h + A(sd * (.022 + .017 * q), -.065 - .010 * q, .125), (.0035, .016, .05)))                      # Luftlöcher
+    sh, el, ha = J["upperarm_l"], J["lowerarm_l"], J["hand_l"]
+    for i, t in enumerate((.02, .24, .44)):                                                                                       # Schulterplatten
+        c = sh + (el - sh) * t + A(0, .020 - .008 * i, 0)
+        r = .112 - .014 * i
+        o.add("eisen", hollow(cut(ell(c, (.085, r, r + .008), rot(z=-14)), (c - A(0, .035, 0), (0, -1, 0))), .009), "upperarm_l", m=True)
+    o.add("eisen", tube([sh + A(-.035, .095, .06), sh + A(-.03, .165, .02), sh + A(-.035, .150, -.06)], [.012, .016, .010], 9), "upperarm_l", m=True, k=.01)
+    for a, b, bone, r0, r1 in ((el + (ha - el) * .10, el + (ha - el) * .86, "lowerarm_l", .060, .050),):
+        o.add("eisen", cap(a, b, r0, r1), bone, m=True, bump=lambda p: .005 * smooth(.008, 0, np.abs((np.abs(p[..., 0]) * 12) % 1 - .5) / 12))
+    o.add("eisen", ell(el, (.062, .066, .070)), "lowerarm_l", m=True)
+    o.add("eisen", ell(ha + A(.055, 0, .005), (.068, .034, .056)), "hand_l", m=True, k=.012)
+    kn, ft, th = J["calf_l"], J["foot_l"], J["thigh_l"]
+    o.add("eisen", cap(th + (kn - th) * .30, th + (kn - th) * .86, .092, .078), "thigh_l", m=True)
+    o.add("eisen", ell(kn + A(0, .0, .022), (.070, .072, .068)), "calf_l", m=True, k=.01)
+    o.add("eisen", cap(kn + (ft - kn) * .16, kn + (ft - kn) * .88, .070, .058), "calf_l", m=True, bump=lambda p: .008 * smooth(.012, 0, np.abs(np.abs(p[..., 0]) - ft[0])) * (p[..., 2] > 0))
+    o.add("eisen", ell(ft + A(.004, -.030, .070), (.054, .048, .125)), "foot_l", m=True, k=.01)
+    for sd in (1, -1):                                                                                                            # Tassetten
+        o.add("eisen", box((sd * .120, .880, .125), (.062, .100, .010), rot(x=-9, y=sd * 24), .008), "thigh_l" if sd > 0 else "thigh_r", bump=lambda p: .006 * smooth(.008, 0, np.abs((p[..., 1] * 15) % 1 - .5) / 15))
+    o.add("umhang", box((0, .76, .158), (.068, .25, .006), rot(x=-3), .004), "pelvis", bump=lambda p: .010 * np.sin(p[..., 0] * 90 + 4 * noise(p, 7)))
+    o.add("umhang", box((0, .72, -.150), (.105, .29, .006), rot(x=3), .004), "pelvis", bump=lambda p: .010 * np.sin(p[..., 0] * 80 + 4 * noise(p, 7)))
+    for a in np.linspace(0, 2 * np.pi, 25)[:-1]:                                                                                  # Nieten am Gürtel
+        o.add("eisen", ell((np.sin(a) * .192, 1.0, np.cos(a) * .155), (.008, .008, .008)), "spine_01")
+    o.part_legs()
+    base = dress(cloth=A(.12, .085, .06), metal=A(.125, .125, .135), dirt=.25)
+    def paint(P, N, mat, cur):
+        col, rough, met, glow = base(P, N, mat, cur)
+        m = mat == "umhang"
+        col = np.where(m[:, None], A(.16, .022, .018) * (.7 + .5 * noise(P, 22))[:, None] * (1 - .6 * smooth(.75, .5, P[:, 1]))[:, None], col)
+        return np.clip(col, 0, 1), rough, met, glow
+    return o.mesh(), B, st, paint, 5200, None
+
+
 KINDS = {"kraeftig": ox, "zaeh": veteran, "prediger": preacher, "kraenklich": sickly, "schuetze": hunter, "feuerhueter": firekeeper,
          "vielfrass": glutton, "aengstlich": fearful, "flink": runner, "fleissig": builder, "genuegsam": frugal, "kind": child}
 ALL = {f"{k}_{s}": (lambda f=f, s=s: f(s == "w")) for k, f in KINDS.items() for s in "mw"}
-ALL.update(proven=lambda: rank(False), emberforged=lambda: rank(True), wachhelm=watch_helm, schild=watch_shield, lederwams=watch_vest)
+ALL.update(proven=lambda: rank(False), emberforged=lambda: rank(True), wachhelm=watch_helm, schild=watch_shield, lederwams=watch_vest, eisenwache=iron_guard)
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

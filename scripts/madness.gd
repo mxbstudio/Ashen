@@ -46,7 +46,7 @@ func stage_name() -> String:
 
 
 func damage_bonus() -> float:
-	return Config.madness_damage_per_stage * stage()
+	return Config.madness_damage_per_stage * stage() + (value * Config.black_damage if player.way("altar_b") else 0.0)
 
 
 ## Lügt die Anzeige gerade? 0 = nein, sonst Stärke (für hud.gd).
@@ -58,6 +58,8 @@ func _process(delta: float) -> void:
 	if get_tree().paused or not player.is_alive():
 		return
 	_update_value(delta)
+	if player.way("altar_a"):
+		add(-Config.dawn_calm * Lights.by_time(0.0, 1.0) * delta)   # Chapel of Dawn: nur nachts
 	var st := stage()
 	if st != _last_stage:
 		if st > _last_stage:

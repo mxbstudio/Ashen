@@ -619,7 +619,7 @@ func _update_visuals(delta: float) -> void:
 			_mats[i].albedo_color = _base_colors[i]
 	# Augen: im Dunkeln grell rot (= stärker), im Licht matter
 	if _convert_t > 0.0:
-		var glow := Color(0.55, 0.95, 0.85)
+		var glow := Color(1.0, 0.3, 0.1) if is_inf(_convert_t) else Color(0.55, 0.95, 0.85)   # Auferstandene glimmen
 		for i in _mats.size():
 			if not white:
 				_mats[i].albedo_color = _base_colors[i].lerp(glow, 0.55)
@@ -1047,6 +1047,12 @@ func convert(duration: float, blast: bool) -> void:
 	num.global_position = global_position + Vector3(0, _bar_height() + 0.5, 0)
 
 
+## Am Morgen zerfallen die Auferstandenen (House of the Risen); wer auf Zeit bekehrt ist, bleibt.
+func crumble() -> void:
+	if is_inf(_convert_t):
+		_convert_t = 0.001
+
+
 func _end_convert() -> void:
 	remove_from_group("converts")
 	if _convert_blast:
@@ -1109,11 +1115,11 @@ func _convert_think(delta: float) -> Vector3:
 func _update_convert_prey(delta: float) -> bool:
 	if hunt_damage <= 0.0:
 		return false
-	if _prey != null and is_instance_valid(_prey) and _prey.is_in_group("converts") and _prey.is_alive() \
+	if _prey != null and is_instance_valid(_prey) and (_prey.is_in_group("converts") or _prey.is_in_group("iron")) and _prey.is_alive() \
 			and global_position.distance_to(_prey.global_position) < Config.convert_aggro + 2.0:
 		_hunt_cd -= delta
 		return true
-	var conv := get_tree().get_nodes_in_group("converts")
+	var conv := get_tree().get_nodes_in_group("converts") + get_tree().get_nodes_in_group("iron")
 	if conv.is_empty():
 		return false
 	for c in conv:

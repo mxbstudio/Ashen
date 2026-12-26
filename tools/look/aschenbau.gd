@@ -5,7 +5,7 @@ extends "res://tools/look/baukasten.gd"
 ## Vorn ist +z, die Kamera sieht +x und +z. Haupthaus in x ±1,9, z ±2; Stufe 2 baut links an (x bis −3,5), Stufe 3 füllt
 ## den Vorplatz (z bis 3,5). Meta: lichter [[Bodenpunkt, Radius]] (an, wenn jemand da ist), zeichen [[Art, Ort, Größe]]
 ## (immer), fuss [halbe Grundfläche, Höhe] (Schatten, wenn anders als das Standardhaus), arbeit [Stelle, Blickziel],
-## sitze [[Sitz, Tisch] …], fluegel (Nabe der Mühle).
+## sitze [[Sitz, Tisch] …], betten [[Fußende, Kopfende] …], fluegel (Nabe der Mühle).
 const R90 := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))   # schaut nach +x
 
 
@@ -356,11 +356,11 @@ func feuerschale(o: Vector3) -> void:
 	rund(o + UP * 0.75, [Vector2(0.12, 0), Vector2(0.3, 0.12), Vector2(0.34, 0.24), Vector2(0.27, 0.2)], 9, EISEN); glutbett(o + UP * 0.9, 0.24, 8); zeichen("flamme", o + UP * 0.95, 0.5); zeichen("glut", o + UP * 1.0, 0.9)
 
 ## Altar: gotischer Schrein auf Stufen, trauernde Steinfiguren, Glut im Bogen, Kerzen.
-func altar(l: int) -> void:
+func altar(l: int, kern := Color(1.0, 0.31, 0.05, 0.75)) -> void:
 	meta["fuss"] = [Vector2(1.0, 0.5), 0.6]
 	for k in 3: kiste(v(0, 0.08 + k * 0.16, -0.1 - k * 0.12), v(3.0 - k * 0.5, 0.17, 2.7 - k * 0.5), col(WERK * (0.62 + 0.1 * k), 0.1))
 	at = Transform3D(Basis(), v(0, 0.48, -0.75)); freibogen(Vector3.ZERO, 0.95, 2.7); feld(v(0, 0, -0.12), 0.95, 2.7, Basis(), HOLZ * 0.5)
-	gewaende(v(0, 0.75, -0.05), 0.42, 1.35, Basis(), 0.1, 0.14); feld(v(0, 0.75, 0.0), 0.42, 1.35, Basis(), Color(1.0, 0.31, 0.05, 0.75)); fiale(v(0, 2.85, 0), 1.3)
+	gewaende(v(0, 0.75, -0.05), 0.42, 1.35, Basis(), 0.1, 0.14); feld(v(0, 0.75, 0.0), 0.42, 1.35, Basis(), kern); fiale(v(0, 2.85, 0), 1.3)
 	for s in [-1, 1]: trauernde(v(s * 1.02, 0, 0.1), 1.0, -s)
 	at = Transform3D(); kiste(v(0, 0.78, 0.05), v(1.25, 0.6, 0.55), col(QUADER)); kiste(v(0, 1.1, 0.05), v(1.45, 0.1, 0.7), col(WERK)); kiste(v(0, 1.0, 0.36), v(0.42, 0.35, 0.02), col(ROT * 0.6))
 	rund(v(0, 1.15, 0.05), [Vector2(0.1, 0), Vector2(0.24, 0.12), Vector2(0.2, 0.12)], 9, EISEN); zeichen("flamme", v(0, 1.25, 0.05), 0.35); zeichen("glut", v(0, 1.6, 0.3), 1.6)
@@ -680,6 +680,171 @@ func grabstein(l: int) -> void:   # vier Formen: Spitzbogen, Kreuz, Obelisk, geb
 	verwehung(v(0, 0.0, 0.34), 0.27, 0.24, 0.12)
 	if l < 3: kerze(v(0.24, 0.02, 0.24), 0.13)
 
+# --- Vierte Stufe: a = heller Weg, b = dunkler Weg (BuildingData.PATHS) ---------------------------------------------
+const MORGEN := Color(1.0, 0.60, 0.24, 0.8)     # Morgenlicht
+const GLUTGLAS := Color(1.0, 0.15, 0.04, 0.85)
+const WAHN := Color(0.56, 0.06, 0.64, 0.7)      # Lila gehört dem Wahnsinn; viel Blau hielte aschewelt.gdshader für Asche
+
+## Mercy Ward: Laternenturm über dem First, Krankenlaube mit drei Betten an der Seite.
+func heilerstube_4a() -> void:
+	heilerstube(3)
+	achteck(v(0.25, 3.3, -1.15), 0.72, 2.9)
+	for i in 3: bogenfenster(v(0.25, 4.2, -1.15) + Basis(UP, i * PI / 4).z * 0.70, 0.40, 1.55, Basis(UP, i * PI / 4), Color(1.0, 0.62, 0.22, 1.0))
+	for i in 8: fiale(v(0.25, 6.15, -1.15) + Basis(UP, (i + 0.5) * PI / 4) * v(0, 0, 0.80), 0.75)
+	helm(v(0.25, 6.2, -1.15), 0.72, 2.9, 0.05); zeichen("glut", v(0.25, 5.2, -0.4), 1.5)
+	quer(v(2.35, 0, -0.5), func(): pultdach(Vector3.ZERO, 2.9, 1.3, 1.85, 2.35))
+	for z in [-1.45, -0.5, 0.45]: freibogen(v(3.0, 0, z), 0.62, 1.75, R90, false)
+	for z in [-1.45, -0.5, 0.45]: bett(v(2.3, 0, z))
+	laterne(v(3.15, 1.75, -0.98), 0.8, 2.4); laterne(v(3.15, 1.75, 0.92), 0.8, 2.4); licht(0.25, 2.2, 3.4)
+
+func bett(o: Vector3) -> void:   # Krankenbett, Kopf zur Wand; belegt wird es im Spiel (betten: Fußende, Kopfende)
+	kiste(o + UP * 0.24, v(1.65, 0.12, 0.66), col(HOLZ * 1.3)); for x in [-0.8, 0.8]: kiste(o + v(x, 0.26, 0), v(0.07, 0.52, 0.7), col(HOLZ))
+	kiste(o + v(0, 0.32, 0), v(1.55, 0.08, 0.58), col(LEINEN * 0.8)); kiste(o + v(-0.62, 0.38, 0), v(0.28, 0.09, 0.46), col(LEINEN))
+	kiste(o + v(0.42, 0.37, 0), v(0.66, 0.05, 0.62), col(ROT * 0.55, 0.2)); meta.get_or_add("betten", []).append([o + v(0.78, 0.4, 0), o + v(-0.78, 0.4, 0)])
+
+## House of the Risen: rotes Glas, zwei Schlote, Eingehüllte am Galgen, Glutgrube mit Händen.
+func heilerstube_4b() -> void:
+	heilerstube(3)
+	rosette(v(0.25, 2.65, 1.23), 0.44, Basis(), GLUTGLAS)
+	for i in 3: var b := Basis(UP, i * PI / 4); bogenfenster(v(-1.25, 2.55, 0.55) + b.z * 0.63, 0.26, 0.76, b, GLUTGLAS)
+	kamin(v(0.9, 2.2, -1.35), 0.8, 3.6, "rauch", true); kamin(v(-0.45, 2.6, -1.6), 0.6, 2.5, "rauch", true)
+	stamm(v(2.95, 0, 0.55), v(2.95, 4.3, 0.55), 0.13, HOLZ * 1.3); stamm(v(2.95, 4.05, -0.45), v(2.95, 4.05, 3.2), 0.1, HOLZ * 1.3); rohr([v(2.95, 2.9, 0.55), v(2.95, 4.0, 1.7)], 0.07, 0.07, HOLZ * 1.3); spitze(v(2.95, 4.25, 0.55), 0.9)
+	for q in [[1.35, 2.55, 0.5], [2.15, 2.2, 1.0], [2.95, 2.65, 0.2]]: gehenkter(v(2.95, q[1], q[0]), 4.0 - q[1], q[2])
+	steinring(v(0.55, 0, 2.45), 0.92, 0.34, 15, 0.19); glutbett(v(0.55, 0.05, 2.45), 0.80, 34); zeichen("glut", v(0.55, 0.4, 2.45), 1.5); zeichen("flamme", v(0.5, 0.15, 2.3), 0.4)
+	for a in [0.5, 1.2, 2.4, 3.3]: hand(v(0.55 + cos(a) * 0.62, 0.1, 2.45 + sin(a) * 0.62), a, 1.0)
+	banner(v(1.0, 2.45, 1.45), 0.45, 1.5); banner(v(-0.5, 2.45, 1.45), 0.45, 1.5); licht(0.55, 2.5, 3.2); licht(2.4, 1.6, 2.0)
+
+func gehenkter(p: Vector3, kette: float, w: float) -> void:   # im Leichentuch, an den Schultern aufgehängt, Kopf auf der Brust; p = Schulterhöhe
+	var alt := at; at = at * Transform3D(Basis(UP, w).scaled(v(0.92, 1, 0.92)), p); var c := LEINEN * 0.72
+	for s in [-1, 1]: rohr([v(s * 0.13, -0.02, 0), v(0, 0.35, 0), v(0, kette, 0)], 0.014, 0.014, EISEN, 4)
+	var flach := at; at = at * Transform3D(Basis().scaled(v(1, 1, 0.6)), Vector3.ZERO)
+	rund(UP * -1.42, [Vector2(0.02, -0.12), Vector2(0.07, 0.02), Vector2(0.085, 0.12), Vector2(0.12, 0.45), Vector2(0.17, 0.75), Vector2(0.155, 0.95), Vector2(0.23, 1.28), Vector2(0.2, 1.38), Vector2(0.08, 1.46), Vector2(0, 1.47)], 11, c, 0.3)
+	for y in [-1.22, -0.92, -0.5, -0.24]: rund(UP * y, [Vector2(0.10 + 0.115 * smoothstep(-1.3, -0.2, y), -0.012), Vector2(0.115 + 0.115 * smoothstep(-1.3, -0.2, y), 0), Vector2(0.10 + 0.115 * smoothstep(-1.3, -0.2, y), 0.014)], 11, LEDER * 0.6, 0.2, dreh(0.12 * sin(y * 40.0), 0, 0.14 * cos(y * 30.0)))
+	at = flach; rund(v(0, 0.0, 0.09), [Vector2(0, -0.08), Vector2(0.085, -0.02), Vector2(0.115, 0.1), Vector2(0.08, 0.2), Vector2(0, 0.23)], 9, c * 0.9, 0.25, dreh(0.55, 0, 0.12))
+	for i in 5: kiste(v(rnd(-0.1, 0.1), -1.45 - rnd(0, 0.12), rnd(-0.03, 0.05)), v(0.04, rnd(0.2, 0.42), 0.012), col(c * 0.8, 0.3), dreh(0, rnd(-1, 1), rnd(-0.12, 0.12)), 0.4)   # Fetzen
+	at = alt
+
+func hand(o: Vector3, a: float, k: float) -> void:   # verbrannter Arm greift aus der Glut
+	var d := v(cos(a), 0, sin(a)); var q := v(-d.z, 0, d.x); var h := o + (d * 0.16 + UP * 0.52) * k; var c := HOLZ * 0.7
+	rohr([o, o + (d * 0.02 + UP * 0.3) * k, h], 0.055 * k, 0.034 * k, c, 6); kiste(h + (d * 0.03 + UP * 0.03) * k, v(0.09, 0.05, 0.1) * k, c, Basis(UP, -a))
+	for i in 4: var w := (i - 1.5) * 0.028; rohr([h + (d * 0.05 + q * w) * k, h + (d * 0.12 + q * w * 1.7 + UP * 0.08) * k, h + (d * 0.2 + q * w * 2.1 + UP * 0.02) * k], 0.014 * k, 0.007 * k, c, 4)
+
+## Chapel of Dawn: Chorwand mit Fenstern voll Morgenlicht, davor stehen nur noch die Rippen des Gewölbes.
+func altar_4a() -> void:
+	altar(3)
+	wand(v(0, 0, -1.75), 3.9, 3.3); wand(v(0, 0, -1.9), 3.9, 3.3, Basis(UP, PI)); kiste(v(0, 1.65, -1.83), v(3.8, 3.3, 0.1), QUADER * 0.3)
+	var gi := func(y: float) -> float: return 1.0 - y / 2.9
+	for s in [0, 1]: wand(v(0, 3.3, -1.75 - s * 0.15), 3.9, 2.8, Basis(UP, s * PI), QUADER, gi)
+	kiste(v(0, 3.3, -1.75), v(4.1, 0.14, 0.4), col(WERK))
+	for s in [-1, 1]:
+		bogenfenster(v(s * 1.25, 0.9, -1.72), 0.62, 2.15, Basis(), MORGEN)
+		for i in 9: kiste(v(s * (1.95 - i * 0.22), 3.45 + i * 0.32, -1.8), v(0.42, 0.13, 0.42), col(WERK, 0.12), dreh(0, 0, s * -0.96)); if i % 2: kiste(v(s * (2.05 - i * 0.22), 3.68 + i * 0.32, -1.8), v(0.12, 0.3, 0.12), col(WERK), Basis(), 0.2)
+		achteck(v(s * 2.15, 0, -1.8), 0.34, 4.4); helm(v(s * 2.15, 4.4, -1.8), 0.36, 1.7, 0.04)
+	rosette(v(0, 4.05, -1.72), 0.62, Basis(), MORGEN); fiale(v(0, 6.0, -1.8), 1.2)
+	for z in [0.15, 1.45]:   # Gewölberippen
+		for s in [-1, 1]:
+			pfeiler(v(s * 2.2, 0, z), 2.1); var b := bogen(v(s * 2.2, 2.2, z), v(0, 4.45, z), v(s * 0.5, 0.05, 0), 9)
+			for i in b.size() - 1: var e: Vector3 = b[i + 1] - b[i]; kiste((b[i] + b[i + 1]) * 0.5, v(e.length() * 1.04, 0.17, 0.2), col(WERK, 0.18), dreh(0, 0, atan2(e.y, e.x)))
+		rund(v(0, 4.33, z), [Vector2(0, 0), Vector2(0.2, 0.08), Vector2(0.2, 0.2), Vector2(0, 0.3)], 8, WERK)
+	kiste(v(0, 4.45, -0.15), v(0.15, 0.15, 3.3), col(WERK)); rohr([v(0, 4.4, 0.15), v(0, 3.75, 0.15)], 0.015, 0.015, EISEN, 4); laterne(v(0, 3.8, 0.15), 1.1, 3.4)
+	zeichen("glut", v(0, 3.6, -1.2), 2.0); for s in [-1, 1]: licht(s * 1.25, -0.6, 2.4)
+
+## Black Chapel: eine Krone aus schwarzen Dornen bricht hinter dem Altar aus dem Boden, im Spalt glüht der Wahnsinn.
+func altar_4b() -> void:
+	altar(3, WAHN)
+	var schwarz := QUADER * 0.5; var alt := at
+	for q in [[-2.9, -0.9, 3.8, 0.3], [-2.2, -1.6, 5.4, 0.42], [-1.15, -2.0, 7.0, 0.5], [1.15, -2.0, 7.3, 0.5], [2.2, -1.6, 5.7, 0.42], [2.9, -0.9, 4.1, 0.3]]:
+		var b := bogen(v(q[0], -0.1, q[1]), v(q[0] * 0.55, q[2], q[1] + 0.7), v(q[0] * 0.26, 0, -0.1), 9); rohr(b, q[3], 0.02, schwarz, 6, 0.3, 0.12)
+		for i in 7:   # Ader voll Wahnsinn auf der Vorderseite
+			var ra: float = q[3] * (1.0 - (i + 0.5) / 9.0); var e: Vector3 = b[i + 1] - b[i]
+			kiste((b[i] + b[i + 1]) * 0.5 + v(0.6, 0, 0.75).normalized() * ra * 1.02, v(ra * 0.34 + 0.03, e.length() * rnd(0.75, 1.0), ra * 0.4), WAHN, Basis(UP, 0.7) * dreh(0, 0, atan2(-e.x, e.y) + rnd(-0.12, 0.12)), 0.5)
+		for i in range(2, 8):   # Nebendornen
+			var d := v(signf(q[0]) * rnd(0.3, 0.6), rnd(0.3, 0.6), rnd(-0.1, 0.4)); rohr([b[i], b[i] + d * 0.6, b[i] + d * 0.8 + UP * 0.35], q[3] * (0.45 - i * 0.04), 0.008, schwarz, 5)
+		for i in 7: var w := rnd(0, TAU); hexp(v(q[0], -0.1, q[1]) + v(cos(w), 0, sin(w)) * rnd(0.3, 0.6), rnd(0.12, 0.24), rnd(0.25, 0.9), col(schwarz * 1.5))
+	rohr([v(0, 0, -1.9), v(-0.08, 3.0, -1.85), v(0.06, 5.6, -1.75), v(0, 8.2, -1.4)], 0.8, 0.03, schwarz, 7, 0.2, 0.08)
+	at = Transform3D(Basis(UP, 0.5), v(0.14, 5.45, -1.25))   # Spalt wie ein Auge, über dem Bogen
+	for t in [0.0, PI]: kiste(dreh(0, 0, t) * v(0, 0.6, 0), v(0.34, 1.2, 0.06), WAHN, dreh(0, 0, t), 0.04); kiste(dreh(0, 0, t) * v(0, 0.42, 0.03), v(0.1, 0.84, 0.05), schwarz * 0.3, dreh(0, 0, t), 0.05)
+	at = alt; zeichen("wahn", v(0.2, 5.45, -1.0), 2.2); zeichen("wahn", v(0, 1.9, -0.5), 1.6)
+	for s in [-1, 1]:   # Ketten vom Dorn zu den Trauernden
+		rohr(bogen(v(s * 1.2, 3.6, -1.6), v(s * 2.6, 1.75, -0.45), v(0, -0.55, 0.1), 12), 0.028, 0.028, EISEN * 0.8, 4)
+	for i in 26:   # Gebein am Fuß
+		var w := rnd(0.15, PI - 0.15); var q := rnd(1.55, 2.0); var o := v(cos(w) * q, 0.07, sin(w) * q * 0.85)
+		if i % 3 == 0:
+			rund(o, [Vector2(0, -0.08), Vector2(0.095, 0), Vector2(0.1, 0.08), Vector2(0, 0.16)], 8, BEIN * 0.6)
+			for t in [-1, 1]: kiste(o + v(t * 0.035, 0.03, 0.09), v(0.035, 0.04, 0.02), HOLZ * 0.2)
+		else: rohr([o, o + v(rnd(-0.3, 0.3), rnd(0, 0.08), rnd(-0.3, 0.3))], 0.028, 0.022, BEIN * 0.55, 5)
+	licht(0, 1.4, 3.0)
+
+## Iron Guard: Wehrturm mit Zinnen und Wachfeuer, Fallgitter, zwei schwere Rüstungen warten auf ihre Träger.
+func werkstatt_4a() -> void:
+	werkstatt(3)
+	var o := v(-1.55, 0, -1.1); achteck(o, 1.0, 5.4)
+	for i in 3: var b := Basis(UP, i * PI / 4); for y in [2.9, 4.1]: bogenfenster(o + b.z * 1.0 + UP * y, 0.2, 0.8, b)
+	rund(o + UP * 5.2, [Vector2(1.08, 0), Vector2(1.42, 0.4), Vector2(1.42, 0.62), Vector2(0.9, 0.62)], 8, WERK, 0.12, Basis(UP, PI / 8)); scheibe(o + UP * 5.83, 1.35, 8, QUADER * 0.5)
+	for i in 8:
+		var b := Basis(UP, i * PI / 4); kiste(o + UP * 5.95 + b.z * 1.24, v(1.0, 0.28, 0.2), col(WERK * 0.8, 0.15), b)
+		for s in [-1, 1]: kiste(o + UP * 6.25 + b * v(s * 0.33, 0, 1.24), v(0.3, 0.5, 0.22), col(WERK * 0.9, 0.15), b); kiste(o + UP * 6.53 + b * v(s * 0.33, 0, 1.24), v(0.36, 0.09, 0.3), col(WERK), b)
+	at = Transform3D(Basis(), o + UP * 5.85); feuerschale(Vector3.ZERO); at = Transform3D(); zeichen("glut", o + UP * 6.9, 1.4)
+	banner(o + v(0, 4.95, 1.18), 0.6, 1.9)
+	for i in 5: kiste(v(-0.1 + (i - 2) * 0.27, 1.85, 1.2), v(0.055, 0.8, 0.055), EISEN * 1.3); kiste(v(-0.1 + (i - 2) * 0.27, 1.38, 1.2), v(0.07, 0.2, 0.07), EISEN * 1.5, dreh(PI, 0, 0), 0.05)   # Fallgitter, hochgezogen
+	for y in [1.62, 1.95]: kiste(v(-0.1, y, 1.2), v(1.25, 0.05, 0.05), EISEN * 1.3)
+	schildwappen(v(-0.1, 3.05, 1.62), 0.95)
+	
+	for x in [0.2, -1.75]:
+		ruestung(v(x, 0, 3.4), 0.4); zeichen("glut", v(x, 0.5, 4.1), 0.9)
+		for i in 7: kerze(v(x + rnd(-0.5, 0.5), 0, 4.0 + rnd(-0.06, 0.2)), rnd(0.1, 0.3))
+	laterne(v(-1.25, 1.75, 1.35), 0.8, 2.0)
+
+func schildwappen(p: Vector3, k: float) -> void:   # großer Eisenschild an der Wand, zwei Klingen gekreuzt
+	for s in [-1, 1]: kiste(p + v(0, 0, 0.02), v(0.1, 1.9, 0.03) * k, KLINGE, dreh(0, 0, s * 0.8), 0.6); kiste(p + v(s * 0.56, -0.54, 0.03) * k, v(0.34, 0.07, 0.07) * k, EISEN * 1.4, dreh(0, 0, s * 0.8))
+	for q in [[0.0, 1.0, EISEN * 1.5], [0.04, 0.82, EISEN * 0.7]]:
+		var u := umriss(0.72 * q[1] * k, 1.0 * q[1] * k); var b := dreh(0, 0, PI); var m := p + v(0, 0.46 * q[1] * k, 0.08 + q[0])
+		for i in 7: flaeche(m + b * v(u[i].x, u[i].y, 0), m + b * v(-u[i].x, u[i].y, 0), m + b * v(-u[i + 1].x, u[i + 1].y, 0), m + b * v(u[i + 1].x, u[i + 1].y, 0), q[2], Vector3.BACK)
+	kiste(p + v(0, 0.05 * k, 0.14), v(0.07, 0.78, 0.04) * k, KLINGE); kiste(p + v(0, 0.17 * k, 0.14), v(0.42, 0.07, 0.04) * k, KLINGE)
+
+func ruestung(o: Vector3, w: float) -> void:   # schwere Rüstung auf dem Ständer, Hände auf dem Zweihänder
+	var alt := at; at = at * Transform3D(Basis(UP, w).scaled(Vector3.ONE * 1.25), o + UP * 0.4); var e := EISEN * 1.45; var d := EISEN * 0.8
+	kiste(UP * -0.12, v(0.85, 0.42, 0.85), col(WERK * 0.8), Basis(), 0.9)
+	for s in [-1, 1]:
+		rund(v(s * 0.13, 0.1, 0), [Vector2(0.1, 0), Vector2(0.075, 0.1), Vector2(0.095, 0.38), Vector2(0.07, 0.45), Vector2(0.115, 0.52), Vector2(0.12, 0.82)], 8, e, 0.15); kiste(v(s * 0.13, 0.14, 0.09), v(0.13, 0.09, 0.24), d)
+		for k in 3: rund(v(s * (0.31 + k * 0.03), 1.42 - k * 0.075, 0), [Vector2(0.17 - k * 0.015, -0.05), Vector2(0.15 - k * 0.015, 0.04), Vector2(0.05, 0.1)], 9, e * (1.1 - k * 0.12), 0.1, dreh(0, 0, s * -0.35))
+		kiste(v(s * 0.36, 1.56, 0), v(0.05, 0.24, 0.05), e, dreh(0, 0, s * -0.4), 0.05)
+		rohr([v(s * 0.36, 1.3, 0.02), v(s * 0.38, 1.05, 0.12), v(s * 0.05, 1.0, 0.34)], 0.075, 0.06, e, 7)
+	var f := at; at = at * Transform3D(Basis().scaled(v(1, 1, 0.72)), Vector3.ZERO)
+	rund(UP * 0.72, [Vector2(0.31, -0.12), Vector2(0.24, 0.1), Vector2(0.2, 0.24), Vector2(0.27, 0.5), Vector2(0.27, 0.68), Vector2(0.12, 0.8), Vector2(0, 0.8)], 10, e, 0.12); rund(UP * 0.94, [Vector2(0.23, -0.03), Vector2(0.235, 0.03)], 10, LEDER); at = f
+	rund(UP * 1.5, [Vector2(0.12, 0), Vector2(0.135, 0.12), Vector2(0.125, 0.24), Vector2(0.06, 0.34), Vector2(0, 0.36)], 8, e * 1.1, 0.1); kiste(v(0, 1.66, 0.125), v(0.2, 0.028, 0.03), HOLZ * 0.1); kiste(v(0, 1.62, 0.135), v(0.025, 0.24, 0.02), KLINGE * 0.8)
+	for i in 5: kiste(v((i - 2) * 0.09, 0.62, 0.17), v(0.088, rnd(0.45, 0.6), 0.02), col(ROT * 0.4, 0.2), dreh(0.05, 0, rnd(-0.04, 0.04)))   # Waffenrock
+	kiste(v(0, 0.52, 0.37), v(0.1, 0.86, 0.03), KLINGE * 1.2, dreh(PI, 0, 0), 0.5); kiste(v(0, 0.96, 0.37), v(0.4, 0.05, 0.06), e); kiste(v(0, 1.08, 0.37), v(0.04, 0.24, 0.04), LEDER); rund(v(0, 1.2, 0.37), [Vector2(0, 0), Vector2(0.05, 0.04), Vector2(0, 0.09)], 6, e)
+	at = alt
+
+## Ember Arsenal: Hochofen mit glühenden Rissen, flüssige Glut läuft durch Rinnen in Klingenformen.
+func werkstatt_4b() -> void:
+	werkstatt(3)
+	var o := v(-1.35, 0, -1.0); var pr := [Vector2(1.25, 0), Vector2(1.2, 1.4), Vector2(0.95, 3.0), Vector2(0.72, 4.4), Vector2(0.78, 5.2), Vector2(0.92, 5.6)]
+	rund(o, pr + [Vector2(0.7, 5.6), Vector2(0.62, 5.3)], 12, QUADER * 0.8, 0.45); scheibe(o + UP * 5.35, 0.66, 12, Color(1.0, 0.3, 0.05, 0.8))
+	var breit := func(y: float) -> float:
+		for i in pr.size() - 1: if y <= pr[i + 1].y: return remap(y, pr[i].y, pr[i + 1].y, pr[i].x, pr[i + 1].x)
+		return 0.9
+	for y in [2.35, 3.1, 3.85, 4.6]: rund(o + UP * y, [Vector2(breit.call(y) + 0.06, -0.08), Vector2(breit.call(y + 0.1) + 0.07, 0.08)], 12, EISEN, 0.15); for i in 12: var a := (i + 0.5) * TAU / 12; kiste(o + v(cos(a) * (breit.call(y) + 0.07), y, sin(a) * (breit.call(y) + 0.07)), Vector3.ONE * 0.07, EISEN * 1.4, Basis(UP, -a))
+	for a in [0.12, 0.75, 1.35]:   # Risse, in denen es glüht
+		var y := rnd(2.5, 2.9); var w: float = a
+		for k in 9: var h := rnd(0.2, 0.34); var q: float = breit.call(y + h * 0.5) + 0.0; kiste(o + v(cos(w) * q, y + h * 0.5, sin(w) * q), v(0.1, h * 1.15, 0.055 - k * 0.004), Color(1.0, 0.24, 0.03, 0.9 - k * 0.05), Basis(UP, -w) * dreh(rnd(-0.5, 0.5), 0, 0.12)); y += h * 0.92; w += rnd(-0.07, 0.07)
+	for i in 6: var a := i * TAU / 6 + 0.26; rohr([o + v(cos(a) * 0.95, 5.5, sin(a) * 0.95), o + v(cos(a) * 1.15, 5.95, sin(a) * 1.15), o + v(cos(a) * 0.92, 6.5, sin(a) * 0.92)], 0.075, 0.012, EISEN, 5)
+	zeichen("rauch", o + UP * 5.9, 1.2); zeichen("flamme", o + v(0.1, 5.35, 0.1), 0.8); zeichen("glut", o + UP * 5.9, 2.0); zeichen("funken", o + UP * 5.9, 0.7)
+	rinne([v(-0.75, 0, 1.25), v(-0.75, 0, 2.95), v(-3.1, 0, 2.95)])
+	for x in [-1.2, -1.8, -2.4, -3.0]: form(v(x, 0, 3.5))
+	for i in 9: kiste(v(-0.1, 4.45 + 0.05 * (i % 2), -1.5 + i * 0.29), v(0.03, rnd(0.5, 0.75), 0.09), KLINGE * 0.8, dreh(rnd(-0.25, 0.25), 0, rnd(-0.2, 0.2)), 0.05)   # Klingen auf dem First
+	licht(-0.2, 2.6, 3.0); zeichen("glut", v(-1.8, 0.3, 3.2), 1.3)
+
+func rinne(p: Array) -> void:   # steinerne Rinne mit flüssiger Glut
+	for i in p.size() - 1:
+		var l: float = p[i].distance_to(p[i + 1]); var b := Basis(UP, atan2(-(p[i + 1] - p[i]).z, (p[i + 1] - p[i]).x)); var m: Vector3 = (p[i] + p[i + 1]) * 0.5
+		kiste(m + UP * 0.07, v(l + 0.12, 0.08, 0.17), Color(1.0, 0.30, 0.04, 0.9), b)
+		for s in [-1, 1]: for k in int(l / 0.3): kiste(m + b * v((k + 0.5) * 0.3 - l * 0.5, 0.09, s * 0.15), v(0.28, rnd(0.16, 0.22), 0.13), col(QUADER * 0.8, 0.3), b)
+
+func form(o: Vector3) -> void:   # Gussform mit glühender Klinge
+	kiste(o + UP * 0.08, v(0.42, 0.16, 0.95), col(QUADER * 0.7, 0.2)); kiste(o + v(0, 0.165, -0.08), v(0.085, 0.02, 0.6), Color(1.0, 0.36, 0.06, 0.85)); kiste(o + v(0, 0.165, 0.24), v(0.25, 0.02, 0.05), Color(1.0, 0.36, 0.06, 0.7)); kiste(o + v(0, 0.165, 0.34), v(0.04, 0.02, 0.2), Color(1.0, 0.3, 0.05, 0.5))
+
 const ARTEN := {"tor": 5, "tor_offen": 5, "feuerstelle": 1, "aschefaenger": 3, "friedhof": 3, "grabstein": 4,
 		"kochstelle": 3, "holzfaeller": 3, "sammler": 3, "vorratslager": 3, "baeckerei": 3, "fluegel": 1, "heilerstube": 3,
 		"kraeutergarten": 3, "werkstatt": 3, "zimmerei": 3, "eisenmine": 3, "koehlerei": 3, "festplatz": 3, "altar": 3, "stall": 1,
@@ -689,8 +854,9 @@ func _initialize() -> void:
 	var nur := OS.get_cmdline_user_args()
 	for art in ARTEN:
 		if not nur.is_empty() and not art in nur: continue
-		for l in range(1, ARTEN[art] + 1):
+		var stufen := range(1, ARTEN[art] + 1).map(func(l): return ["_%d" % l if l > 1 else "", ("hofgebaeude" if art == "hof" else art), [l]])
+		for w in ["_4a", "_4b"]: if has_method(art + w): stufen.append([w, art + w, []])
+		for q in stufen:
 			r.seed = hash(art); at = Transform3D(); meta = {}; st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			call("hofgebaeude" if art == "hof" else art, l)
-			st.index(); sichern(st.commit(null, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES), art + ("_%d" % l if l > 1 else ""))
+			callv(q[1], q[2]); st.index(); sichern(st.commit(null, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES), art + q[0])
 	quit()
