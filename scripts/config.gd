@@ -521,6 +521,8 @@ var crow_sturm_chance := 0.3       # in anderen Nächten (ab crow_night) kommt m
 var crow_light_scare := 0.5        # je Sekunde im Licht eines Feuers im Dorf: so wahrscheinlich drehen sie ab
 var xp_crow := 1
 var enemy_power_per_day := 0.06    # Gegner werden jeden Tag stärker: Leben und Schaden +6 % je Tag (Tag 10: ×1,54, Tag 30: ×2,74, Tag 50: ×3,94; vorher 0,08 bei 10 Nächten)
+var enemy_late_from := 7          # 26.12.: ab dem Tag danach kommen je Tag noch enemy_late_per_day dazu (sonst sind Nacht 8 bis 19 Routine)
+var enemy_late_per_day := 0.10
 var crypt_power_share := 0.5       # 24.12.: Gegner in der Gruft wachsen nur mit diesem Anteil davon
 
 # --- Zonen (v0.2) -----------------------------------------------------------

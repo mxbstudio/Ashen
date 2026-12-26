@@ -122,9 +122,11 @@ func _ready() -> void:
 	add_child(_sight)
 
 
-## Stärke der Gegner an Tag `day`: Leben und Schaden × (1 + enemy_power_per_day × (Tag − 1)); `share` = Anteil am Zuwachs.
+## Stärke der Gegner an Tag `day`: Leben und Schaden × (1 + enemy_power_per_day × (Tag − 1)), nach Tag enemy_late_from steiler;
+## `share` = Anteil am Zuwachs.
 static func power_on_day(day: int, share: float) -> float:
-	return 1.0 + Config.enemy_power_per_day * share * maxf(day - 1, 0)
+	return 1.0 + share * (Config.enemy_power_per_day * maxf(day - 1, 0)
+			+ Config.enemy_late_per_day * maxf(day - Config.enemy_late_from, 0))
 
 
 func _current_day() -> int:
