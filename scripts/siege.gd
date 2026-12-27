@@ -698,9 +698,6 @@ func _end(held: bool) -> void:
 	if was_final and held:
 		won = true
 	if held:
-		if _night.has("spoils") and not was_final:
-			fortress.add_good(_night["spoils"][0], NightData.spoils(night_id, fortress.day))
-			get_tree().call_group("hud", "found", "Spoils of the night", NightData.spoils_text(night_id, fortress.day), Color(0.85, 0.7, 0.45))
 		var lost := _loss_text()
 		get_tree().call_group("hud", "toast", "Siege survived!" + (" Plundered: " + lost if lost != "" else ""))
 	elif was_raid:

@@ -14,9 +14,18 @@ const FLY := 0.4                   # s Flug zum Helden
 const RUNE := 0.9                  # m hoch ist ein Runenstein
 const FILL := [0.35, 1.3]          # s nach der Landung: Glut läuft in sein Zeichen, danach brennt sich das Siegel ein
 
+## Kleine Beute aus Brocken: [Farbe, Glanz, Form eines Brockens, Kern glüht]
+const CHUNKS := {
+	"asche": [Color.BLACK, 0.0, Vector3.ONE, true], "glass": [Color.BLACK, 0.0, Vector3.ONE, true],
+	"eisen": [Color(0.5, 0.52, 0.56), 0.7, Vector3.ONE, true],
+	"holz": [Color(0.2, 0.13, 0.08), 0.0, Vector3(0.6, 0.6, 3.2), false],     # Splitter der Ramme
+	"stoff": [Color(0.24, 0.2, 0.17), 0.0, Vector3(2.4, 0.2, 1.7), false],    # Lumpen
+	"leder": [Color(0.2, 0.1, 0.08), 0.0, Vector3(2.8, 0.15, 1.4), false],    # Flughaut
+}
+
 var col := Color.WHITE
 var title := ""
-var kind := "rune"                 # "rune", "talisman", "ash", "iron", "glass", "heart" oder "mask"
+var kind := "rune"                 # "rune", "talisman", "glass", "heart", "mask" oder eine Ware (CHUNKS)
 var info := ""                     # Text über dem Fund (Maske: Segen und Last)
 var art: Texture2D                 # 20.12.: Bild der Maske (MaskArt)
 var _grant: Callable
@@ -90,10 +99,10 @@ func _ready() -> void:
 		gm.albedo_color = col.lightened(0.2)
 		gem.material_override = gm
 		_item.add_child(gem)
-	elif kind in ["ash", "iron", "glass", "heart"]:   # Asche, Schwarzglas (24.12.): verkohlte Brocken um einen glimmenden Kern
-		if kind == "iron":   # Eisen (26.12.): blanke Brocken
-			m.albedo_color = Color(0.5, 0.52, 0.56)
-			m.metallic = 0.7
+	elif CHUNKS.has(kind) or kind == "heart":   # Asche, Schwarzglas (24.12.): verkohlte Brocken um einen glimmenden Kern
+		var look: Array = CHUNKS.get(kind, CHUNKS["asche"])
+		m.albedo_color = look[0]
+		m.metallic = look[1]
 		var core := StandardMaterial3D.new()
 		core.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		core.albedo_color = col
@@ -101,9 +110,9 @@ func _ready() -> void:
 		for i in 7:
 			var c := MeshInstance3D.new()
 			var b := BoxMesh.new()
-			b.size = Vector3.ONE * (0.15 if i == 0 else randf_range(0.1, 0.17))
+			b.size = look[2] * (0.15 if i == 0 else randf_range(0.1, 0.17))
 			c.mesh = b
-			c.material_override = core if i == 0 else m
+			c.material_override = core if i == 0 and look[3] else m
 			if kind == "heart":
 				c.scale = Vector3.ONE * (2.3 if i == 0 else 1.25)
 			c.position = Vector3.ZERO if i == 0 else Vector3(cos(i * 1.05), randf_range(-0.6, 0.6), sin(i * 1.05)) * 0.13
@@ -118,7 +127,7 @@ func _ready() -> void:
 	if g.mesh:
 		g.material_override = m
 		_item.add_child(g)
-	var bm := ImpactFx.beam(col, 2.5 if kind in ["ash", "iron", "glass"] else 9.0, 0.2)   # Lichtsäule (leuchtet erst nach der Landung)
+	var bm := ImpactFx.beam(col, 2.5 if CHUNKS.has(kind) else 9.0, 0.2)   # Lichtsäule (leuchtet erst nach der Landung)
 	_beam = bm.material_override
 	add_child(bm)
 	if info != "":
@@ -188,7 +197,7 @@ func _fly_step(delta: float) -> void:
 	if k >= 1.0:
 		var name_txt: String = _grant.call()
 		ImpactFx.sparks(get_parent(), target, 18)
-		if kind in ["ash", "iron", "glass"]:   # kleine, häufige Beute: nur eine leise Meldung
+		if CHUNKS.has(kind):   # kleine, häufige Beute: nur eine leise Meldung
 			get_tree().call_group("hud", "toast", name_txt)
 			Sfx.play("pickup")
 		else:

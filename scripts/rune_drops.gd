@@ -1,19 +1,18 @@
-## Beute (28. Chat, Wunsch Max): Runen, Talismane und Asche von Gegnern.
+## Beute (28. Chat, Wunsch Max). 27.12. (Max): Es fällt nur, was zum Gegner passt (_goods); Kriecher und Krähen tragen nichts.
 ## - Runen (24.12.): die ersten drei nach je Config.rune_kills_first Gegnern (alle verschieden, Auslöser, die jeder sofort
 ##   hat), danach eine am Tag nach Config.rune_kills_day Gegnern, dazu eine von jedem Boss (lieber eine, die noch fehlt).
 ## - Talismane (19.12.): Rottenführer Config.loot_mini_chance, Nacht-Bosse und Hauptmann loot_boss_chance, Verlorene
 ##   loot_lost_talisman – solange noch einer fehlt.
 ## - Ember Heart (26.12.): jeder Nacht-Boss, für die vierte Stufe eines Gebäudes (BuildingData.PATHS).
-## - Eisen (26.12., Max: „kaum Eisen im Lager“): Brecher, Schildträger und Bosse immer, Verlorene mit
-##   Config.loot_iron_lost. Wie die Asche: braucht keinen Platz, muss heim ins Lager.
-## - Asche (24.12.) für die Formen-Karten: Bosse und Erzfeind immer (Config.loot_ash_boss/_mini), Verlorene und
-##   Brecher mit Config.loot_ash_strong. Sie liegt in der Trage (ohne Platz zu brauchen) und muss heim ins Lager.
+## - Waren (_goods): Eisen und Asche brauchen keinen Platz in der Trage, alles muss heim ins Lager.
 class_name RuneDrops
 extends RefCounted
 
 const LostScript := preload("res://scripts/enemies/lost.gd")
 const BreakerScript := preload("res://scripts/enemies/breaker.gd")
 const ShieldScript := preload("res://scripts/enemies/shieldbearer.gd")
+const SlingerScript := preload("res://scripts/enemies/slinger.gd")
+const EaterScript := preload("res://scripts/enemies/lighteater.gd")
 const FIRST := ["glut", "hall", "dorn", "stein", "flink"]
 
 
@@ -21,12 +20,15 @@ static func on_enemy_died(e: Node3D) -> void:
 	var pl := e.get_tree().get_first_node_in_group("player")
 	if pl == null:
 		return
-	_drop_ash(e, pl)
-	_drop_iron(e, pl)
+	var goods := _goods(e)
+	for g in goods:
+		if goods[g] > 0:
+			_drop_good(e, pl, g, goods[g])
 	var boss := e.is_in_group("boss")
 	var r: Runes = pl.runes
 	var day: int = e.get_tree().get_first_node_in_group("fortress").day
-	if boss or r.found < 3 and r.kills >= Config.rune_kills_first or r.last_day < day and r.kills >= Config.rune_kills_day:
+	var bearer: bool = e.get_script() in [LostScript, SlingerScript, ShieldScript, BreakerScript]   # wer eine Rune tragen könnte
+	if boss or bearer and (r.found < 3 and r.kills >= Config.rune_kills_first or r.last_day < day and r.kills >= Config.rune_kills_day):
 		if not boss:
 			r.kills = 0
 			r.last_day = day
@@ -57,34 +59,34 @@ static func _drop_rune(e: Node3D, r: Runes) -> void:
 		return RuneData.name_of(id), id)
 
 
-static func _drop_ash(e: Node3D, pl: Node3D) -> void:
-	var n := 0
-	if e.has_meta("nemesis"):
-		n = Config.loot_ash_mini
-	elif e.is_in_group("boss"):
-		n = Config.loot_ash_mini if e.mini > 0 else Config.loot_ash_boss
-	elif e.get_script() in [LostScript, BreakerScript] and randf() < Config.loot_ash_strong:
-		n = 1
-	_drop_good(e, pl, "asche", n, "ash", Color(1.0, 0.42, 0.12))
-
-
-static func _drop_iron(e: Node3D, pl: Node3D) -> void:
-	var n := 0
+## Was dieser Gegner an Waren bei sich hat: Ware → Menge (0 = diesmal nicht).
+static func _goods(e: Node3D) -> Dictionary:
+	var out := {}
 	match e.get_script():
-		BreakerScript: n = Config.loot_iron_breaker
-		ShieldScript: n = Config.loot_iron_shield
-		LostScript: n = int(randf() < Config.loot_iron_lost)
+		LostScript: out = {"asche": _maybe(Config.loot_ash_strong), "eisen": _maybe(Config.loot_iron_lost), "stoff": _maybe(Config.loot_scraps)}
+		SlingerScript: out = {"asche": _maybe(Config.loot_ash_strong)}   # aus dem Korb mit den Ascheklumpen
+		EaterScript: out = {"leder": _maybe(Config.loot_scraps)}
+		ShieldScript: out = {"eisen": Config.loot_iron_shield}
+		BreakerScript: out = {"holz": Config.loot_wood_breaker, "eisen": Config.loot_iron_breaker}
 	if e.is_in_group("boss"):
-		n = Config.loot_iron_boss
-	_drop_good(e, pl, "eisen", n, "iron", Color(0.55, 0.68, 0.85))
+		out = {"asche": Config.loot_ash_mini if e.mini > 0 else Config.loot_ash_boss, "eisen": Config.loot_iron_boss}
+	if e.has_meta("nemesis"):
+		out["asche"] = Config.loot_ash_mini
+	return out
 
 
-## n Stück einer Ware fallen lassen, die ohne Platz zu brauchen in die Trage wandert.
-static func _drop_good(e: Node3D, pl: Node3D, g: String, n: int, kind: String, col: Color) -> void:
-	if n > 0:
-		LootDrop.drop(e.get_parent(), e.global_position, col, kind, kind, func() -> String:
+static func _maybe(chance: float) -> int:
+	return int(randf() < chance)
+
+
+static func _drop_good(e: Node3D, pl: Node3D, g: String, n: int) -> void:
+	var col: Color = {"asche": Color(1.0, 0.42, 0.12), "eisen": Color(0.55, 0.68, 0.85)}.get(g, Goods.color_of(g))
+	LootDrop.drop(e.get_parent(), e.global_position, col, Goods.name_of(g), g, func() -> String:
+		if g == "holz":
+			pl.carry["wood"] += n
+		else:
 			pl.goods[g] = pl.goods.get(g, 0) + n
-			return "+%d %s" % [n, kind])
+		return "+%d %s" % [n, Goods.name_of(g)])
 
 
 ## Einen noch nicht gefundenen Talisman fallen lassen. false = alle schon gefunden.
