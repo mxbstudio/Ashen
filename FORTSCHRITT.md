@@ -1,10 +1,17 @@
 # Aschen – Fortschritt
 
+**Deutlich weniger Beute, Häute statt Leder (27.12., Max: „Reduziere den loot nochmal ordentlich“, „statt Leder-Drops lieber Häute“):** Gemessen
+gut halb so viel: Eisen, Asche, Stoff, Holz, Häute je Gegner seltener (`loot_*`), Talismane seltener, Runen von einfachen Gegnern nur alle
+`rune_days` 2 Tage. Lichtfresser lassen Häute fallen; die Gerbgrube (Rinder- und Schweinestall ab Stufe 2) macht jetzt auch Häute aus dem Lager
+zu Leder (`building_farming._stall_work`). Damit Ausrüstung nicht wieder zu lange dauert, kostet das Schwert 2 statt 3 und die Rüstung 3
+statt 5 Eisen. Vier Testläufe bis Tag 10: Schwert zu Nacht 4 bis 5, Rüstung zu Nacht 5 bis 6 (wie vorher), alle Nächte 2 bis 9 gehalten. Ohne die
+Preissenkung war beides 1 bis 2 Tage später und 4 von 21 Nächten verloren. Helme und Schilde der Wachen kommen etwa 1 bis 2 Tage später.
+
 **Beute passt zum Gegner (27.12., Max: „soll nur dann was droppen, wenn es zum Gegner passt“):** Die pauschale Beute am Morgen ist weg. Was fällt,
-steht je Gegner in `rune_drops._goods`: Verlorene Lumpen (Stoff) und Asche, Schleuderer Asche, Lichtfresser Leder (Flughaut), Schildträger
+steht je Gegner in `rune_drops._goods`: Verlorene Lumpen (Stoff) und Asche, Schleuderer Asche, Lichtfresser Häute, Schildträger
 Eisen, Brecher Holz und Eisen, Bosse wie bisher. Kriecher, Krähen und wiedergekehrte Bewohner nichts. Runen nur noch von Gegnern mit Händen und Ausrüstung
-(Verlorene, Schleuderer, Schildträger, Brecher) und Bossen. Werte `loot_wood_breaker` 2, `loot_scraps` 0,15. Geprüft mit je 100 Gegnern.
-Eisenmengen je Gegner unverändert, **Max überlegt noch, woher Eisen kommen soll.**
+(Verlorene, Schleuderer, Schildträger, Brecher) und Bossen. Geprüft mit je 100 Gegnern.
+**Max überlegt noch, woher Eisen kommen soll.**
 
 **Held hackt direkt Holz, Nächte ohne Ankündigung (27.12., Max: „Manchmal sammelt der Held food, bevor er Holz hackt“, „es braucht keine
 Ankündigung, was für eine Art Angriff kommt“):** Pilze in Reichweite gingen immer vor, auch mitten beim Hacken, wenn er am Baum weiterging.

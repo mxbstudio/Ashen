@@ -228,6 +228,15 @@ func _stall_work(amount: float) -> void:
 				var o: String = "leder" if g == "haeute" and me.level >= 2 else g
 				me.output[o] = me.output.get(o, 0.0) + got[g] + me.staff.helper("slaughter")   # 56. Chat: Schlachter
 				changed = true
+	# 27.12.: die Gerbgrube nimmt auch Häute aus dem Lager (von Lichtfressern, vom Schlachten im Dorf, vom Händler)
+	if me.level >= 2 and me.kind in ["cattle", "pigsty"] and fort is Fortress and fort.amount("haeute") >= 1.0 \
+			and me.output.get("leder", 0.0) < Building.OUTPUT_MAX:
+		_acc["gerben"] = _acc.get("gerben", 0.0) + amount
+		if _acc["gerben"] >= Config.butcher_seconds:
+			_acc["gerben"] = 0.0
+			fort.add_good("haeute", -1)
+			me.output["leder"] = me.output.get("leder", 0.0) + 1.0
+			changed = true
 	if changed:
 		me.update_label()
 
