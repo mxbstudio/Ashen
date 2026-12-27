@@ -323,17 +323,18 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.council.load_data(f.get("council", {}))
 	fortress._last_phase = fortress.phase()
 	var hg: Array = f.get("hut_gardens", [])
-	for i in mini(hg.size(), fortress.huts.size()):
+	var homes := _homes(hg.size())
+	for i in homes.size():
 		if bool(hg[i][0]):
-			fortress.huts[i].veg = float(hg[i][1])
-			fortress.huts[i].make_garden()
+			homes[i].veg = maxf(homes[i].veg, float(hg[i][1]))
+			homes[i].make_garden()
 	for h in fortress.huts:
 		h.residents.clear()
 	for i in mini(list.size(), fortress.residents.size()):
 		var hi := int(list[i].get("house", -1))
-		if hi >= 0 and hi < fortress.huts.size():
-			fortress.residents[i].house = fortress.huts[hi]
-			fortress.huts[hi].move_in(fortress.residents[i])
+		if hi >= 0 and hi < homes.size():
+			fortress.residents[i].house = homes[hi]
+			homes[hi].move_in(fortress.residents[i])
 	for h in fortress.huts:
 		h.update_label()
 	fortress.life.graves = f.get("graves", [])
@@ -356,6 +357,18 @@ func _apply_fortress(f: Dictionary) -> void:
 		if float(e[2]) >= 1.0:
 			fortress.defense.add_arrow_pile(Vector3(float(e[0]), 0, float(e[1])), float(e[2]))
 	fortress.labor._assign_jobs()
+
+
+## Die n gespeicherten Häuser. Bis 27.12. standen in einer Wohnwabe bis zu sechs einzelne Häuser, heute drei mit Geschossen.
+func _homes(n: int) -> Array:
+	if n == fortress.huts.size():
+		return fortress.huts
+	var out := []
+	for b in fortress.buildings:
+		var mine: Array = fortress.huts.filter(func(h): return h.get_meta("wabe", null) == b)
+		for i in b.house_count() if not mine.is_empty() else 0:
+			out.append(mine[i % mine.size()])
+	return out if out.size() == n else []
 
 
 func _apply_buildings(list: Array) -> void:

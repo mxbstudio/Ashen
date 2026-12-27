@@ -1,4 +1,4 @@
-// Gebäude der Aschewelt (tools/look/aschenhaus.gd, aschenbau.gd): verkohltes Holz, Schindeln und Basalt aus der Vertexfarbe, Glut
+// Gebäude der Aschewelt (tools/look/grundform.gd, aschenbau.gd): verkohltes Holz, Schindeln und Basalt aus der Vertexfarbe, Glut
 // hinter Fugen und Fenstern (COLOR.a: 1 = nur wenn jemand da ist, darunter immer). Reines Blau ist die Ascheschicht auf dem Dach: aschewelt.gdshader erkennt daran,
 // wo Asche liegt.
 shader_type spatial;

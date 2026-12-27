@@ -76,8 +76,8 @@ static func recipe(k: String) -> Dictionary:
 	return {}
 
 
-## Wohnwabe (34. Chat, Max): Häuser im Kreis um einen Platz mit Brunnen. Stufe 1 = 2 Häuser, jede weitere Stufe
-## eins mehr (bis 6), je Config.hut_places Bewohner. Ab Stufe 4 werden die Häuser Fachwerkhäuser (Stimmung +).
+## Wohnwabe (34. Chat; 27.12. enger): Stufe 1 = 2 Häuser am Brunnen, Stufe 2 das dritte, danach je Stufe ein Geschoss mehr.
+## Jedes Geschoss hat Platz für Config.hut_places Bewohner. Ab Stufe 4 Fachwerk (Stimmung +).
 ## Die Häuser selbst sind hut.gd-Knoten der Festung (fortress.huts), angelegt von fortress.life.add_homes().
 static func is_house(k: String) -> bool:
 	return k == "house"
@@ -114,8 +114,7 @@ static func kind_inputs(k: String) -> Array:
 	return out
 
 
-## Gebäude mit Modell je Stufe (tools/look/aschenbau.gd → assets/look/3d/<name>[_<stufe>]). Das Modell bringt Anbau und
-## Vorplatz der Stufe selbst mit. Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt.
+## Gebäude mit Modell je Stufe (tools/look/aschenbau.gd → assets/look/3d/<name>[_flach][_<stufe>]). Front nach +z, gespiegelt nach +x, je nachdem, was näher zum Feuer zeigt.
 const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gatherer": "sammler", "storehouse": "vorratslager",
 		"bakery": "baeckerei", "infirmary": "heilerstube", "herbgarden": "kraeutergarten", "workshop": "werkstatt",
 		"sawmill": "zimmerei", "mine": "eisenmine", "charcoal": "koehlerei", "festground": "festplatz",
@@ -130,31 +129,59 @@ static func faces_x(k: String, p: Vector3) -> bool:
 	return -p.x > -p.z and not k in STALLS and not k in ["stall", "quarry"]
 
 
-# --- Platz im Dorf (55. Chat, Max: kleine Waben, ein Gebäude belegt mehrere) ---------------------------------
-## Höfe als Kreis (yard_reach): Farm-Felder, Wohnhäuser um den Brunnen, Försterei-Bäume.
-const YARD_KINDS := ["farm", "house", "woodcutter"]
+# --- Platz im Dorf (27.12., Max: „uriger und verflochtener“) ------------------------------------------------------
+## Schmale Häuser: Mauern 3,4 × 3 m, ausgebaut wird nach oben. Diese Arten gibt es ab Stufe 2 hoch und niedrig (tall).
+const LOW := ["kitchen", "woodcutter", "gatherer", "storehouse", "bakery", "infirmary", "workshop", "sawmill"]
+## Diese Arten brauchen ihren Hof oder Anbau weiter.
+const WIDE := ["farm", "mine", "quarry", "cemetery", "festground", "fisherhut", "gatework", "stall"] + STALLS
+const LANE := 1.6                  # m – so breit bleibt jede Gasse mindestens
+
+## Wohnwabe: drei Häuser im Winkel um den Brunnen, offen zur Kamera. Je Haus [Lage, Blick, Garten]
+## vom Brunnen aus; ab der dritten Stufe
+## bekommt eins nach dem anderen ein Geschoss dazu (house_count).
+const HOMES := [[Vector3(-3.8, 0, -3.6), Vector3.BACK, Vector3(2.1, 0, 2.2)], [Vector3(1.2, 0, -3.8), Vector3.BACK, Vector3(2.2, 0, -0.5)],
+		[Vector3(-4.0, 0, 1.2), Vector3.RIGHT, Vector3(-0.5, 0, 2.3)]]
+
+
+static func is_slim(k: String) -> bool:
+	return not k in WIDE
+
+
+## Hohe oder niedrige Form? Zur Kamera hin vor dem Feuer stehen die niedrigen Häuser, damit man die Dorfmitte sieht.
+static func tall(p: Vector3) -> bool:
+	var d := p - Fortress.FIRE_POS
+	var front := (d.x + d.z) * 0.7071
+	return front < 1.5 or front > 16.0 or absf(d.x - d.z) * 0.7071 > 13.0
 
 
 ## Modelldatei (assets/look/3d) einer Art auf Stufe l. Brunnen, Fischerhütte und der Stall ohne Tierart haben nur eine Form.
-static func look_file(k: String, l: int, path := "") -> String:
+static func look_file(k: String, l: int, path := "", high := true) -> String:
 	if l > Building.MAX_LEVEL:
 		return LOOK_3D[k] + "_4" + path
-	return LOOK_3D[k] + ("_%d" % l if l > 1 and not k in ["house", "fisherhut", "stall"] else "")
+	if l <= 1 or k in ["house", "fisherhut", "stall"]:
+		return LOOK_3D[k]
+	return LOOK_3D[k] + ("_%d" if high or not k in LOW else "_flach_%d") % l
 
 
-## Fläche [x0, z0, x1, z1], die das Gebäude bei p auf Stufe 3 braucht (das Modell; so passt der Ausbau immer).
-## Draußen (Wachturm, Fischerhütte) das Standardhaus.
+## Fläche [x0, z0, x1, z1], die das Gebäude bei p auf jeder Stufe und in jeder Form höchstens braucht.
+## Draußen (Fischerhütte) das Standardhaus.
 static var _plots := {}
 
 
 static func plot_rect(k: String, p: Vector3) -> Array:
+	if k == "house":
+		return [p.x - 5.6, p.z - 5.5, p.x + 3.1, p.z + 3.1]
 	if not _plots.has(k):
 		var box := AABB(Vector3(-1.7, 0, -1.5), Vector3(3.4, 1, 3.0))   # ohne Bild: das Standardhaus
-		if LOOK_3D.has(k) and not k in YARD_KINDS and not is_outwork(k):   # draußen gibt es keinen Ausbau
-			var arts: Array = STALLS if k == "stall" or STALLS.has(k) else [k]   # Stall: Platz für jede Tierart
-			box = (load("res://assets/look/3d/%s.res" % look_file(arts[0], 3)) as Mesh).get_aabb()
-			for a in arts.slice(1):
-				box = box.merge((load("res://assets/look/3d/%s.res" % look_file(a, 3)) as Mesh).get_aabb())
+		if LOOK_3D.has(k) and k != "farm" and not is_outwork(k):   # draußen gibt es keinen Ausbau
+			var files: Array = (STALLS if k == "stall" or STALLS.has(k) else [k]).map(func(a): return look_file(a, 3))   # Stall: Platz für jede Tierart
+			if k in LOW:
+				files.append(look_file(k, 3, "", false))
+			for w in PATHS.get(k, {}):
+				files.append(look_file(k, 4, w))
+			box = (load("res://assets/look/3d/%s.res" % files[0]) as Mesh).get_aabb()
+			for a in files.slice(1):
+				box = box.merge((load("res://assets/look/3d/%s.res" % a) as Mesh).get_aabb())
 		_plots[k] = box
 	var bb: AABB = _plots[k]
 	if faces_x(k, p):
@@ -162,14 +189,23 @@ static func plot_rect(k: String, p: Vector3) -> Array:
 	return [p.x + bb.position.x, p.z + bb.position.z, p.x + bb.end.x, p.z + bb.end.z]
 
 
-## Die kleinen Waben, die ein Gebäude dieser Art bei p belegt.
+## Die kleinen Waben, die ein Gebäude dieser Art bei p belegt (Farm: Kreis bis zum Rand der Felder).
 static func plot_hexes(k: String, p: Vector3) -> Array:
-	if k in YARD_KINDS:
-		var r := Config.home_ring + 2.2 if k == "house" else Config.yard_reach + 0.3   # Wohnhäuser: mit Garten dahinter
+	if k == "farm":
+		var r := Config.yard_reach + 0.3
 		return Hex.centers_in(p.x - r, p.z - r, p.x + r, p.z + r).filter(
 				func(c): return Vector2(c.x - p.x, c.z - p.z).length() <= r)
 	var a := plot_rect(k, p)
-	return Hex.centers_in(a[0] - 0.4, a[1] - 0.4, a[2] + 0.4, a[3] + 0.4)
+	var m := -0.1 if is_slim(k) else 0.4
+	return Hex.centers_in(a[0] - m, a[1] - m, a[2] + m, a[3] + m)
+
+
+## Mauern eines Gebäudes bei p als [x0, z0, x1, z1]; bei der Wohnwabe die drei Häuser.
+static func walls(k: String, p: Vector3) -> Array:
+	var boxes := HOMES.map(func(h): return [p + h[0], h[1] == Vector3.RIGHT]) if k == "house" else [[p, faces_x(k, p)]]
+	return boxes.map(func(b):
+		var h := Vector2(1.5, 1.7) if b[1] else Vector2(1.7, 1.5)
+		return [b[0].x - h.x, b[0].z - h.y, b[0].x + h.x, b[0].z + h.y])
 
 
 static func base_cost(kind: String) -> int:

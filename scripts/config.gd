@@ -119,11 +119,10 @@ var house_levels := 5             # Wohnwabe: Stufen (Stufe 1 = 2 Häuser, je St
 var house_fine_level := 4         # ab dieser Stufe Fachwerkhäuser (braucht Bretter, Stimmung + timber_mood)
 var cost_house := 10              # Wohnwabe: Holz für Stufe 1 (Brunnen + 2 Häuser)
 var cost_house_level := 6         # Holz je weitere Stufe (ab Stufe 3 + 3 Stein, ab Fachwerk + 6 Bretter)
-var home_ring := 3.9              # m von der Mitte der Wohnhäuser zu den Häusern (der Platz mit Brunnen liegt innen)
 var farm_yard := 2.3              # m Hof der Farm (innen), die Felder-Keile reichen bis yard_reach
 var yard_reach := 4.45            # m so weit reichen Farm-Felder, Zaun und Baumplätze der Försterei (wie die alte große Wabe)
 var hex_cross_cost := 1.8         # Wegsuche: quer über Waben mit Gebäude kostet so viel mehr (Bewohner nehmen die Wege dazwischen)
-var street_clear := 3.0           # m um die Mitte der Dorfstraßen wird nicht gebaut (60. Chat; Straße 4 m breit)
+var street_clear := 1.7           # m um die Mitte der Dorfwege wird nicht gebaut (Lanes.STREETS, Weg gut 2 m breit)
 var label_near := 9.0             # m – so nah am Helden zeigen Gebäude ihren Namen (60. Chat)
 var fire_clear := 4.0             # m um die Mitte des Lagerfeuers bleiben frei (Feuerstelle 1,4 m + gut 2,5 m, 55. Chat)
 var residents_max := 120           # Sicherheitsgrenze für die Leistung am Handy (getestet: 120 Träger, Ø 67 FPS)

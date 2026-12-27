@@ -1,16 +1,16 @@
-## Ein Haus der Wohnwabe (34. Chat, Max): steht im Kreis um den Brunnen, Tür und Fenster zum Platz, der Garten
-## liegt dahinter zum Weg hin. Bis zu Config.hut_places Erwachsene wohnen hier (Kinder dazu): sie schlafen besser,
-## haben einen eigenen Nahrungsvorrat, und Paare bekommen hier Kinder. Ab Stufe Config.house_fine_level der Wabe
-## ist es ein Fachwerkhaus (Stimmung +). Angelegt von fortress.life.add_homes().
+## Ein Haus der Wohnwabe (34. Chat, 27.12. enger): drei stehen im Winkel um den Brunnen (BuildingData.HOMES), später wächst
+## eins nach dem anderen um ein Geschoss (floors). Je Geschoss wohnen bis zu Config.hut_places Erwachsene hier (Kinder dazu):
+## sie schlafen besser, haben einen eigenen Nahrungsvorrat, und Paare bekommen hier Kinder. Ab Stufe Config.house_fine_level
+## der Wabe ist es ein Fachwerkhaus (Stimmung +). Angelegt von fortress.life.add_homes().
 extends Node3D
-
-const W := 3.8                     # Maß des Hauses (m) für Tür, Bett und Garten
 
 var built := true
 var residents: Array = []          # wer hier wohnt (Erwachsene, Kinder)
 var face := Vector3.FORWARD        # Blick zum Platz (Weltrichtung)
 var fine := false                  # Fachwerkhaus
-# --- eigener Garten (Wunsch Max): Wer hier wohnt, legt irgendwann hinter dem Haus einen Garten an.
+var floors := 1                    # Geschosse
+var garden_at := Vector3.ZERO      # Platz des Gartens, vom Haus aus
+# --- eigener Garten (Wunsch Max): Wer hier wohnt, legt irgendwann im Hof einen Garten an.
 # Darin wächst langsam Gemüse, das die Bewohner in ihrer Freizeit für den eigenen Vorrat ernten.
 var garden := false
 var veg := 0.0                     # reifes Gemüse im Garten
@@ -39,25 +39,29 @@ func _ready() -> void:
 
 ## Hier schläft man (vor der Tür, am Platz).
 func bed_pos() -> Vector3:
-	return global_position + face * W * 0.42
+	return global_position + face * 2.0
 
 
 ## Halbe Grundfläche (x, z) in Weltrichtung.
 func half_size() -> Vector2:
-	return Vector2(1.45, 1.3) if face.x > face.z else Vector2(1.3, 1.45)
+	return Vector2(1.5, 1.7) if face.x > face.z else Vector2(1.7, 1.5)
 
 
-## Mitte des Gartens: hinter dem Haus.
 func garden_pos() -> Vector3:
-	return global_position - face * W * 0.6
+	return global_position + garden_at
 
 
-## Fachwerk an/aus (Ausbau der Wabe).
-func set_fine(on: bool) -> void:
-	if on == fine:
-		return
-	fine = on
-	_build_visual()
+## Wohnplätze für Erwachsene.
+func places() -> int:
+	return floors * Config.hut_places
+
+
+## Ausbau der Wabe: ein Geschoss mehr.
+func raise(n: int) -> void:
+	if n != floors:
+		floors = n
+		_build_visual()
+		update_label()
 
 
 ## Garten anlegen (ein Bewohner hat ihn in seiner Freizeit gebaut).
@@ -92,8 +96,7 @@ func _build_garden_visual() -> void:
 		return
 	_garden_node = Node3D.new()
 	add_child(_garden_node)
-	_garden_node.position = -face * W * 0.6
-	_garden_node.rotation.y = atan2(face.x, face.z)
+	_garden_node.position = garden_at
 	var soil := StandardMaterial3D.new()
 	soil.albedo_color = Color(0.32, 0.24, 0.15)
 	var fence := StandardMaterial3D.new()
@@ -163,22 +166,23 @@ func update_label() -> void:
 		if is_instance_valid(r) and not r.is_child():
 			names.append(r.res_name)
 	_label.text = ("House of " + ", ".join(names) if not names.is_empty() else "empty house") \
-			+ " (%d/%d)" % [names.size(), Config.hut_places]
+			+ " (%d/%d)" % [names.size(), places()]
 	if garden:
 		_label.text += " · garden"
 
 
-## 24.12. (Max: Aschewelt): verkohltes Bohlenhaus mit steilem Schindeldach (tools/look/aschenhaus.gd), leicht gedreht. Die Tür
-## zeigt nach links vorn (+z) oder gespiegelt nach rechts vorn (+x), je nachdem, was näher am Blick zum Platz liegt.
-## Ausgebaut = höheres Dach mit rauchendem Basaltschlot.
+## Modell (tools/look/aschenbau.gd): drei niedrige Häuser, mit zweitem Geschoss vier hohe – das breite steht zur Kamera hin
+## (BuildingData.tall). Die Tür zeigt nach links vorn (+z) oder gespiegelt nach rechts vorn (+x).
 func _build_visual() -> void:
 	if _house:
 		_house.queue_free()
 	_house = Node3D.new()
 	add_child(_house)
-	var n := posmod(int(floorf(position.x * 7.0 + position.z * 13.0)), 4)   # 4 Varianten, fest je Platz
-	look = LookProp.building("aschenhaus_%d" % (n + (5 if fine else 1)), face.x > face.z)
-	look.rotation.y = (n - 1.5) * 0.05
+	var n := posmod(int(floorf(position.x * 7.0 + position.z * 13.0)), 3)   # fest je Platz
+	var file := 1 + n
+	if floors > 1:
+		file = 5 + n if BuildingData.tall(position) else 4
+	look = LookProp.building("wohnhaus_%d" % file if file > 1 else "wohnhaus", face.x > face.z)
 	_house.add_child(look)
 	# Max: „man kann durchlaufen“ – fester Körper für den Helden, so groß wie der Sockel
 	var box := BoxShape3D.new()

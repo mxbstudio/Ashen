@@ -56,6 +56,8 @@ func _update_lit() -> void:
 		for r in get_tree().get_nodes_in_group("residents"):
 			if r._path.is_empty():
 				here.append(r.global_position)
+	for l in get_tree().get_nodes_in_group("way_lamps"):   # Laternen am Weg und über den Gassen
+		LookProp.set_lit(l, Lights.night > 0.35)
 	for b in get_tree().get_nodes_in_group("buildings"):
 		_night_lamp(b, Lights.night > 0.35)
 	for b in get_tree().get_nodes_in_group("buildings") + get_tree().get_nodes_in_group("huts"):

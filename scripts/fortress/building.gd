@@ -99,7 +99,7 @@ func has_mill() -> bool:
 	return kind == "bakery" and level >= 2
 
 
-## Zahl der Häuser einer Wohnwabe auf Stufe l.
+## Zahl der Wohnungen einer Wohnwabe auf Stufe l (3 Häuser, danach wächst eins nach dem anderen um ein Geschoss).
 func house_count(l := -1) -> int:
 	var v := level if l < 0 else l
 	return v + 1 if kind == "house" and v > 0 else 0
@@ -108,14 +108,6 @@ func house_count(l := -1) -> int:
 ## Höchste Stufe: Wohnwabe Config.house_levels, sonst MAX_LEVEL, mit Wegen (BuildingData.PATHS) eine mehr.
 func max_level() -> int:
 	return Config.house_levels if kind == "house" else MAX_LEVEL + int(BuildingData.PATHS.has(kind))
-
-
-## Wohnwabe: Lage (Welt) und Blickrichtung des i-ten Hauses – im Kreis um den Brunnen, abwechselnd gegenüber.
-const HOME_ANGLES := [90.0, 270.0, 30.0, 210.0, 150.0, 330.0]
-
-
-func home_spot(i: int) -> Vector3:
-	return Hex.spot(global_position, HOME_ANGLES[i % HOME_ANGLES.size()], Config.home_ring)
 
 
 ## 23. Chat (Wunsch Max): Die Werkstatt wird ab Stufe 2 zur Schmiede – dort entsteht alles an Waffen, Rüstung
@@ -342,10 +334,11 @@ func _yard_spots() -> Array:
 		hi = Vector2(bb.end.x, bb.end.z)
 	var pts := []
 	for k in 18:
-		var p := Hex.spot(c, 20.0 * k + (10.0 if k % 2 else 0.0), 4.3 if k % 2 else 3.5)
+		var p := Hex.spot(c, 20.0 * k + (10.0 if k % 2 else 0.0), 4.0 if k % 2 else 3.0)
 		if p.x > lo.x - 0.3 and p.x < hi.x + 0.3 and p.z > lo.y + 0.8:
 			continue                   # im Haus oder davor
-		if Hex.on_side(c, p, 1.0) and f.construction.is_free_ground(p, 0.6) \
+		var o: Node3D = f.construction.hex_owner(Hex.center(p))
+		if (o == null or o == self) and Lanes.dist(p.x, p.z) > 1.2 and Hex.on_side(c, p, 1.0) and f.construction.is_free_ground(p, 0.6) \
 				and pts.all(func(q): return q.distance_to(p) > 1.4):
 			pts.append(p)
 	return pts
@@ -634,7 +627,7 @@ func description(l := 1) -> String:
 				return "Bloomery: %s – with %d charcoal the ore is smelted straight into 1 iron (every %d s); without charcoal 1 iron ore every %d s" % [
 						_places(l), Config.smelter_coal, int(Config.smelter_seconds + Config.mine_seconds * Config.smelter_ore), int(Config.mine_seconds)]
 			return "%s, 1 iron ore each every %d s (from the rock below the wall). Level 2: Bloomery (iron)" % [_places(l), int(Config.mine_seconds)]
-		"house": return "%d houses in a ring around a well, %d residents each%s" % [house_count(l), Config.hut_places,
+		"house": return "%d homes around a well, %d residents each%s" % [house_count(l), Config.hut_places,
 				" – timber-framed: nicer living (mood +%d)" % int(Config.timber_mood) if l >= Config.house_fine_level else ""]
 		"kitchen":
 			if l >= 2:

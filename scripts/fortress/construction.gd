@@ -3,13 +3,13 @@
 class_name Construction
 extends RefCounted
 
-const HutScript := preload("res://scripts/fortress/hut.gd")
-
 var fort: Fortress   # die Festung
+var lanes: Lanes     # Wege, Laternen, Brücken über den Gassen
 
 
 func _init(host: Fortress) -> void:
 	fort = host
+	lanes = Lanes.new(host)
 
 
 ## Darf dieser Bewohner gerade bauen bzw. Baumaterial tragen? Nur Freie (nicht: Zonen-Arbeiter draußen).
@@ -122,7 +122,7 @@ func build(b: Node3D) -> void:
 		fort.message.emit("The Workshop is now a Smithy: tools, weapons and armor are made here (−%d wood, %s)" % [
 				c, BuildingData.cost_text(extra)])
 	elif b.kind == "house":
-		fort.message.emit("Houses at level %d: now %d houses%s (%s)" % [b.level, b.house_count(),
+		fort.message.emit("Houses at level %d: now %d homes%s (%s)" % [b.level, b.house_count(),
 				", all timber-framed" if b.level == Config.house_fine_level else "", improve_cost_text_paid(c, extra)])
 	elif b.kind == "bakery" and b.level == 2:
 		fort.message.emit("The Bakery now has a mill: grain → flour → bread, faster and more (%s)" % improve_cost_text_paid(c, extra))
@@ -158,39 +158,24 @@ const NATURE_AREAS := [
 
 
 ## Kern des Dorfs – hier baut niemand (55. Chat, Max: Gebäude bis 2–3 m ans Feuer): rund ums Lagerfeuer
-## (Config.fire_clear), der Weg vom Feuer zum Tor, rechts neben dem Tor Lagerplatz und Torverstärkung, links der
+## (Config.fire_clear), die Lichtung vor dem Tor (Lanes.CLEARING), rechts neben dem Tor Lagerplatz und Torverstärkung, links der
 ## Übungsplatz. [Mitte, Halbmesser, Grund]
 const CORE_AREAS := [[Fortress.STOCKPILE_POS, 3.5, "this is the stockpile"], [Defense.GATEWORK_POS, 2.8, "this is the gate square"],
 		[Fortress.TRAINING_POS, 3.5, "this is the training ground"]]
 
 
-## 60. Chat (Max): feste Dorfstraßen – vom Tor übers Feuer bis vor den Hain, davor die Querstraße, und an beiden
-## Seiten des Hains entlang nach Süden. Darauf baut niemand (Config.street_clear), sie verblassen nicht und man
-## geht dort so schnell wie auf Kies (paths.gd). Linien auf geraden Metern, damit sie genau 2 Wegfelder breit sind.
-const STREETS := [[Vector2(0, -10.5), Vector2(0, 26)], [Vector2(-64, 26), Vector2(38, 26)],
-		[Vector2(-32, 26), Vector2(-32, 74)], [Vector2(32, 26), Vector2(32, 74)]]
-
-
 ## Viertel (60. Chat, nur als Anzeige beim Setzen): Name, Fläche [x0, z0, x1, z1], Lage in Worten, Gebäudearten.
 const DISTRICTS := [
-	["Housing", [-64, -10.5, 0, 26], "west of the main street", ["house", "kitchen", "infirmary"]],
-	["Crafts", [0, -10.5, 40, 26], "east of the main street", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
+	["Housing", [-64, -10.5, 0, 26], "west of the gate path", ["house", "kitchen", "infirmary"]],
+	["Crafts", [0, -10.5, 40, 26], "east of the gate path", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
 			"sawmill", "charcoal", "smithy"]],
-	["Farmsteads", [-32, 26, 40, 74], "south of the cross street", ["farm", "stall", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
+	["Farmsteads", [-32, 26, 40, 74], "south of the cross path", ["farm", "stall", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
 			"herbgarden", "ashcatcher"]],
 	["Monastery", [-64, 26, -32, 74], "in the southwest", ["altar", "cemetery"]],
 
 
 ]
 var placing := ""                  # 60. Chat: Gebäudeart, die gerade im Baumenü gesetzt wird ("" = keine)
-
-
-## Abstand der Stelle (x, z) zur nächsten Dorfstraße.
-static func street_dist(x: float, z: float) -> float:
-	var best := INF
-	for s in STREETS:
-		best = minf(best, Geometry2D.get_closest_point_to_segment(Vector2(x, z), s[0], s[1]).distance_to(Vector2(x, z)))
-	return best
 
 
 ## Viertel einer Gebäudeart ([] = passt überall).
@@ -206,7 +191,8 @@ func blocked_areas() -> Array:
 	var out: Array = NATURE_AREAS.duplicate()
 	for h in fort.huts:
 		var p: Vector3 = h.position
-		out.append([p.x - 1.0, p.z - 1.0, p.x + 1.0, p.z + 1.0])
+		var s: Vector2 = h.half_size()
+		out.append([p.x - s.x, p.z - s.y, p.x + s.x, p.z + s.y])
 	for b in fort.buildings:
 		out.append(b.rect())
 	return out
@@ -231,11 +217,37 @@ func is_free_ground(p: Vector3, m := 0.0) -> bool:
 static func core_reason(c: Vector3) -> String:
 	if Vector2(c.x - Fortress.FIRE_POS.x, c.z - Fortress.FIRE_POS.z).length() < Config.fire_clear:
 		return "too close to the campfire"
-	if street_dist(c.x, c.z) < Config.street_clear:
-		return "a village street runs here"
+	if Lanes.dist(c.x, c.z) < Config.street_clear:
+		return "a village path runs here"
 	for a in CORE_AREAS:
 		if Vector2(c.x - a[0].x, c.z - a[0].z).length() < a[1]:
 			return a[2]
+	if Vector2(c.x, c.z).distance_to(Lanes.CLEARING) < Lanes.CLEARING_R:
+		return "the clearing at the gate stays open"
+	return ""
+
+
+## Würde ein Haus bei p im Bild den Weg vom Tor zum Feuer oder das Feuer selbst verdecken?
+static func _hides_way(p: Vector3) -> bool:
+	for i in 13:
+		var d := p - Vector3(0, 0, -10.0).lerp(Fortress.FIRE_POS, i / 12.0)
+		var front := (d.x + d.z) * 0.7071
+		if front > 0.0 and front < 9.0 and absf(d.x - d.z) * 0.7071 < (3.8 if i == 12 else 2.6):
+			return true
+	return false
+
+
+## Bleibt zwischen den Häusern überall eine Gasse zum Durchlaufen (und kein Haus auf Pilzbeeten)? "" = ja.
+func _lane_blocker(kind: String, p: Vector3) -> String:
+	var mine := BuildingData.walls(kind, p)
+	for b in fort.buildings:
+		if b.kind != "gatework" and not BuildingData.is_outwork(b.kind):
+			for w in BuildingData.walls(b.kind, b.position):
+				if mine.any(func(m): return maxf(maxf(m[0] - w[2], w[0] - m[2]), maxf(m[1] - w[3], w[1] - m[3])) < BuildingData.LANE):
+					return "leave a lane to: %s" % b.display_name()
+		for q in b.beds:
+			if mine.any(func(m): return _inside(q.position + b.position, [m[0] - 0.6, m[1] - 0.6, m[2] + 0.6, m[3] + 0.6])):
+				return "mushroom beds grow here"
 	return ""
 
 
@@ -291,8 +303,9 @@ func _update_solid() -> void:
 	for h in fort.huts:
 		if h.built:
 			var p: Vector3 = h.position
-			var e := HutScript.W * 0.3
-			_solid.append([p.x - e - m, p.z - e - m, p.x + e + m, p.z + e + m])
+			var s: Vector2 = h.half_size()
+			_solid.append([p.x - s.x - m, p.z - s.y - m, p.x + s.x + m, p.z + s.y + m])
+	lanes.link_houses()
 
 
 static func _inside(p: Vector3, r: Array) -> bool:
@@ -374,8 +387,7 @@ func place_blocker(p: Vector3, kind := "") -> String:
 		return _outwork_blocker(p, kind)
 	if not Hex.is_inside(p) or p.z < Hex.WALL_IN:
 		return "only in the village behind the wall"
-	# 55. Chat: das Gebäude belegt mehrere kleine Waben (Max: Plätze dürfen aneinanderstoßen, man läuft über das
-	# Gelände – fest sind nur die Häuser selbst)
+	# 55. Chat: das Gebäude belegt mehrere kleine Waben (Plätze dürfen aneinanderstoßen, fest sind nur die Mauern)
 	for c in BuildingData.plot_hexes(kind, p):
 		var why := core_reason(c)
 		if why != "":
@@ -387,7 +399,9 @@ func place_blocker(p: Vector3, kind := "") -> String:
 			return "already here: %s" % o.display_name()
 	if (kind == "mine" or kind == "quarry") and BuildingData.plot_rect(kind, p)[1] > Hex.WALL_IN + 1.0:
 		return "%s must be right at the wall (in the rock below)" % ("the mine" if kind == "mine" else "the quarry")
-	return ""
+	if BuildingData.is_slim(kind) and _hides_way(p):
+		return "this would hide the way from the gate to the fire"
+	return _lane_blocker(kind, p)
 
 
 ## Baustelle anlegen (Material bringen die Träger).
@@ -402,6 +416,7 @@ func add_site(kind: String, pos: Vector3) -> Node3D:
 	if fort.paths:
 		fort.paths.hex_dirty = true       # 34. Chat: Waben belegt – Wegsuche nimmt die Wege dazwischen
 	_used_dirty = true
+	fort.get_tree().call_group("forest", "clear_buildings")   # was auf dem Platz steht, wird gerodet
 	return b
 
 

@@ -105,6 +105,7 @@ func _ready() -> void:
 	paths.name = "Paths"
 	add_child(paths)
 	paths.setup(self)
+	construction.lanes.lay()
 	paths_out = PathsScript.new()
 	paths_out.name = "PathsOutside"
 	add_child(paths_out)
@@ -450,7 +451,7 @@ func _hover_step() -> void:
 						break
 				if hit == null:
 					for h in huts:
-						if h.built and Vector2(p.x - h.position.x, p.z - h.position.z).length() < 1.3:
+						if h.built and Vector2(p.x - h.position.x, p.z - h.position.z).length() < 1.6:
 							hit = h
 							break
 				if hit:
@@ -833,10 +834,10 @@ func _goods_step(dt: float) -> void:
 
 
 ## Wohnplätze (fünfzehnter Chat, ersetzen die Höchstzahl je Ausbaustufe): am Lagerfeuer und in den Häusern der
-## Wohnwaben (je Config.hut_places). Seit 19.12. brauchen auch Kinder einen Platz. Überlebende und Kinder kommen nur,
+## Wohnwaben (je Geschoss Config.hut_places). Seit 19.12. brauchen auch Kinder einen Platz. Überlebende und Kinder kommen nur,
 ## wenn ein Platz frei ist; die Trupps kommen trotzdem. Dazu eine Sicherheitsgrenze für die Leistung am Handy (Config.residents_max).
 func places() -> int:
-	return Config.fire_places + huts.size() * Config.hut_places   # 34. Chat: Häuser der Wohnwaben
+	return huts.reduce(func(n, h): return n + h.places(), Config.fire_places)
 
 
 ## Anzeige oben „Pop 12/16“.

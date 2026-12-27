@@ -126,21 +126,25 @@ func nearest(at: Vector3, radius: float, min_z := -INF, who: Node3D = null) -> i
 	return best
 
 
-## Auf dem Platz eines Gebäudes wächst nichts nach.
+## Auf dem Platz eines Gebäudes und im Bild davor wächst nichts nach.
 func _blocked(i: int) -> bool:
 	var f := get_tree().get_first_node_in_group("fortress")
-	return f != null and f.construction.on_building(_pos[i])
+	return f != null and (f.construction.on_building(_pos[i]) or (i < _base and _before_house(f, _pos[i])))
 
 
-## 55. Chat: Der Hain ist näher ans Feuer gerückt – Bäume, die in einem älteren Spielstand jetzt auf dem Platz eines
-## Gebäudes stünden, sind weg.
+## Bäume im Dorf, die auf dem Platz eines Gebäudes stehen oder es im Bild verdecken, sind weg (neuer Bau, Spielstand).
 func clear_buildings() -> void:
-	var f := get_tree().get_first_node_in_group("fortress")
-	for i in _base:
-		if _pos[i].z > 0.0 and _wood[i] > -STUMP_WOOD and f.construction.on_building(_pos[i]):
+	for i in _pos.size():
+		if _pos[i].z > Zones.CAMP_MIN_Z and _wood[i] > -STUMP_WOOD and _blocked(i):
 			_wood[i] = -STUMP_WOOD
 			_grow.erase(i)
 			_set_visual(i)
+
+
+func _before_house(f: Fortress, p: Vector3) -> bool:
+	return p.z < ZoneDefs.GROVE_MIN_Z and f.buildings.any(func(b):
+		var d: Vector3 = p - b.position
+		return d.dot(FRONT) > 0.0 and d.dot(FRONT) < 9.0 and absf(d.dot(RIGHT)) < 2.6)
 
 
 ## Arbeitet dort gerade jemand anderes?
@@ -311,8 +315,9 @@ func plant_near(at: Vector3, radius: float, speed := 1.0) -> bool:
 ## Plätze, die es schon gibt (Spielstand), bleiben, wie sie sind.
 func add_spots(points: Array) -> void:
 	var added := []
+	var f := get_tree().get_first_node_in_group("fortress")
 	for p in points:
-		if _spot_at(p) >= 0:
+		if _spot_at(p) >= 0 or Lanes.in_view(p) or _before_house(f, p):
 			continue
 		added.append(_add_tree(p, randf_range(3.0, 4.5), randf() * TAU))
 	if added.is_empty():
@@ -728,16 +733,18 @@ func load_data(d: Dictionary, same: bool) -> void:
 	for e in d.get("extra", []):
 		var i := _add_tree(Vector3(float(e[0]), 0, float(e[1])), float(e[2]), float(e[3]))
 		_wood[i] = Config.tree_wood
-	if same and int(d.get("base", 0)) == _base:
+	var old := int(d.get("base", 0))
+	var at := func(k): return int(k) + (_base - old if int(k) >= old else 0)   # 27.12.: am Ende kamen die Bäume im Dorf dazu
+	if same and old > 0:
 		for k in d.get("cut", {}):
-			_wood[int(k)] = int(d["cut"][k])
+			_wood[at.call(k)] = int(d["cut"][k])
 		for k in d.get("dir", {}):
-			_dir[int(k)] = float(d["dir"][k])
+			_dir[at.call(k)] = float(d["dir"][k])
 		for k in d.get("part", {}):
-			_part[int(k)] = float(d["part"][k])
+			_part[at.call(k)] = float(d["part"][k])
 		for i in _wood.size():
 			if _wood[i] > 0 and not standing(i):
 				_fall_dir(i)   # ältere Stände kennen die Richtung nicht
 		for k in d.get("grow", {}):
-			_grow[int(k)] = float(d["grow"][k])
+			_grow[at.call(k)] = float(d["grow"][k])
 	_refresh_view()

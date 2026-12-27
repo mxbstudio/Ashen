@@ -610,7 +610,7 @@ func _goal(nl: int) -> String:
 		"kitchen": return "Tavern" if nl == 2 else "Tavern level %d" % (nl - 1)
 		"workshop": return "Smithy" if nl == 2 else "Smithy level %d" % (nl - 1)
 		"bakery": if nl == 2: return "Mill"
-		"house": return "%d houses%s" % [b.house_count(nl), " timber-framed" if nl >= Config.house_fine_level else ""]
+		"house": return "%d homes%s" % [b.house_count(nl), " timber-framed" if nl >= Config.house_fine_level else ""]
 	return "Level %d" % nl
 
 

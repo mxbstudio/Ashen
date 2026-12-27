@@ -247,7 +247,7 @@ func best_spot(kind: String) -> Vector3:
 	var now: Array = near.map(func(p): return p.distance_to(f.store_near(p).position) if kind == "storehouse" else INF)
 	var cost := {}
 	for c in list:
-		cost[c] = 0.6 * minf(Construction.street_dist(c.x, c.z), 12.0)
+		cost[c] = 0.6 * minf(Lanes.dist(c.x, c.z), 12.0)
 		var way: float = c.distance_to(f.store_near(c).position) if store else 0.0
 		for i in near.size():
 			way += minf(c.distance_to(near[i]), now[i])

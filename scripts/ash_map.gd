@@ -133,6 +133,11 @@ func _draw_tracks(n: Node2D) -> void:
 	for t in Outland.trails():   # Pfade zu den Wegmarken: ausgetreten
 		n.draw_polyline(t, Color(0.24, 0, 0), 3.4)
 		n.draw_polyline(t, Color(0.3, 0, 0), 1.7)
+	for w in Lanes.ways():       # Dorfwege: in der Mitte ausgetreten, zum Rand weich
+		for i in 12:
+			n.draw_polyline(w, Color(0.08, 0, 0), 2.7 - i * 0.2, true)
+	for i in 14:                 # die Lichtung vor dem Tor
+		n.draw_circle(Vector2(0.5, -8.0), 8.0 - i * 0.45, Color(0.02, 0, 0))
 	for b in get_tree().get_nodes_in_group("buildings"):   # Äcker: umgegrabene Erde statt Asche
 		if b.kind == "farm" and b.built and _inside(Vector2(b.global_position.x, b.global_position.z), 12.0):
 			n.draw_set_transform(Vector2(b.global_position.x, b.global_position.z))

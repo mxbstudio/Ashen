@@ -271,7 +271,7 @@ func _desc(kind: String) -> String:
 	match kind:
 		"kitchen": return "1 job: cooks grain into porridge (raw grain isn't edible). With a farm nearby, upgrades to a Tavern"
 		"farm": return "Farmstead in a whole hex, fields around it as wedges: level 1 = 2, each level 2 more (up to 6). Farmers sow, the field ripens for 2 days, then the whole harvest comes in at once – %d grain per bed. Yields far more than mushrooms, but needs a Cookfire" % Config.field_yield
-		"house": return "Housing hex: a well and 2 houses for %d residents each – each level one more house (up to 6), from level %d timber-framed (mood +%d). Needs a whole hex" % [
+		"house": return "A court with a well and 2 homes for %d residents each – every level adds one more: a third house, then upper floors (up to 6 homes). From level %d timber-framed (mood +%d)" % [
 				Config.hut_places, Config.house_fine_level, int(Config.timber_mood)]
 		"stall": return "Once built, you choose the animals: chickens (%d places, eggs), pigs (%d, meat, hides), sheep (%d, cloth) or cattle (%d, milk, meat, hides)" % [
 				Config.stall_hens, Config.stall_pigs, Config.stall_sheep, Config.stall_cattle]
@@ -463,15 +463,15 @@ func _make_helpers() -> void:
 			g.position.y = 0.035
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_ghost.add_child(g)
-	var house := MeshInstance3D.new()
-	var hb := BoxMesh.new()
-	hb.size = Vector3(1.4, 1.6, 1.4) if _placing == "house" \
-			else Vector3(3.4, 2.0, 3.0)
-	house.mesh = hb
-	house.material_override = _ghost_mat
-	house.position.y = hb.size.y / 2.0
-	house.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ghost.add_child(house)
+	for w in BuildingData.walls(_placing, _pos):   # die Mauern
+		var house := MeshInstance3D.new()
+		var hb := BoxMesh.new()
+		hb.size = Vector3(w[2] - w[0], 2.0, w[3] - w[1])
+		house.mesh = hb
+		house.material_override = _ghost_mat
+		house.position = Vector3((w[0] + w[2]) / 2.0 - _pos.x, 1.0, (w[1] + w[3]) / 2.0 - _pos.z)
+		house.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ghost.add_child(house)
 
 
 ## 55. Chat: die kleinen Waben im Umkreis von 14 m um den Bauplatz – Umriss hell, besetzt oder gesperrt rot, der Platz

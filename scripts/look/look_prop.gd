@@ -67,7 +67,7 @@ static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85
 	return root
 
 
-## Gebäude der Aschewelt (tools/look/aschenhaus.gd, aschenbau.gd), Tür nach +z oder gespiegelt nach +x (flip). Was dazugehört,
+## Gebäude der Aschewelt (tools/look/aschenbau.gd), Tür nach +z oder gespiegelt nach +x (flip). Was dazugehört,
 ## steht als Meta am Mesh: Lichter (nur wenn jemand da ist, set_lit), Erkennungszeichen (laufen immer), Arbeitsplatz und
 ## Sitzplätze als Punkte unter root.
 static func building(file: String, flip := false) -> Node3D:

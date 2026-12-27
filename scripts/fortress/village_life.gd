@@ -337,23 +337,23 @@ func children_of(r: Node3D) -> int:
 	return n
 
 
-## Bauplatz für diesen Bewohner (sein reservierter, sonst ein freier – der wird reserviert).
-## Wohnwabe (34. Chat): fehlende Häuser im Kreis um den Brunnen anlegen, ab Stufe Config.house_fine_level Fachwerk.
+## Wohnwabe: fehlende Häuser am Brunnen anlegen, danach Geschosse; ab Stufe Config.house_fine_level Fachwerk.
 func add_homes(b: Node3D) -> void:
 	var mine := fort.huts.filter(func(h): return h.get_meta("wabe", null) == b)
-	for i in range(mine.size(), b.house_count()):
+	var spots := BuildingData.HOMES
+	for i in range(mine.size(), mini(b.house_count(), spots.size())):
 		var h := Node3D.new()
 		h.set_script(HutScript)
-		var p: Vector3 = b.home_spot(i)
-		h.face = (b.global_position - p).normalized()
-		h.fine = b.level >= Config.house_fine_level
+		h.face = spots[i][1]
+		h.garden_at = spots[i][2] - spots[i][0]
+		h.position = b.position + spots[i][0]
 		h.set_meta("wabe", b)
 		fort.add_child(h)
-		h.global_position = p
 		fort.huts.append(h)
 		mine.append(h)
-	for h in mine:
-		h.set_fine(b.level >= Config.house_fine_level)
+	for i in mine.size():
+		mine[i].fine = b.level >= Config.house_fine_level
+		mine[i].raise((b.house_count() + spots.size() - 1 - i) / spots.size())
 	fort.construction._update_solid()
 	_fill_homes()
 
@@ -368,14 +368,14 @@ func _fill_homes() -> void:
 		var need := 2 if p != null and p.house == null and not p.is_child() else 1
 		var best: Node3D = null
 		for h in fort.huts:
-			if Config.hut_places - h.adults() < need:
+			if h.places() - h.adults() < need:
 				continue
 			if p != null and p.house == h:
 				best = h
 				break
 			if best == null or h.adults() > best.adults():
 				best = h                 # lieber zu anderen dazu als allein in ein leeres Haus
-		if best == null and p != null and p.house != null and Config.hut_places - p.house.adults() >= 1:
+		if best == null and p != null and p.house != null and p.house.places() - p.house.adults() >= 1:
 			best = p.house               # zum Partner
 		if best == null:
 			continue

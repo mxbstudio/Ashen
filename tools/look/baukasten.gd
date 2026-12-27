@@ -1,4 +1,4 @@
-extends "res://tools/look/aschenhaus.gd"
+extends "res://tools/look/grundform.gd"
 ## Baukasten der Aschewelt für aschenbau.gd: Holz, Hausrat und Gotik (24.12., Max: „düster, Gothic / Diablo Style“).
 ## Vertexfarbe A: 1 = Fenster (glüht, wenn jemand da ist), 0,2–0,9 = glüht immer.
 const HELL := Color(0.150, 0.112, 0.080, 0.0)
@@ -17,6 +17,7 @@ const KRAUT := Color(0.06, 0.62, 0.24, 0.45)
 const UP := Vector3.UP
 const X_AUF := Basis(Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, -1))     # Drehkörper liegt entlang x
 const Z_AUF := Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0))     # Drehkörper zeigt nach +z
+const R90 := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0))   # schaut nach +x
 const QUADER := Color(0.098, 0.096, 0.100, 0.0)     # Bruchstein
 const WERK := Color(0.158, 0.152, 0.148, 0.0)       # behauener Stein
 const GLAS := Color(0.05, 0.80, 0.30, 0.85)         # grünes Kirchenglas
@@ -394,3 +395,79 @@ func kessel(o: Vector3, k := 1.0) -> void:   # Kessel am Dreibein über dem Feue
 	rohr([o + UP * 1.5 * k, o + UP * 0.95 * k], 0.02, 0.02, EISEN, 4); steinring(o, 0.5 * k, 0.2, 9, 0.12); glutbett(o + UP * 0.05, 0.4 * k, 12)
 	rund(o + UP * 0.45 * k, [Vector2(0.1, 0), Vector2(0.32, 0.1), Vector2(0.38, 0.28), Vector2(0.3, 0.48), Vector2(0.36, 0.53), Vector2(0.28, 0.5)].map(func(q): return q * k), 12, EISEN * 0.8); scheibe(o + UP * 0.9 * k, 0.29 * k, 10, LEDER)
 	zeichen("flamme", o + v(0.1, 0.1, 0.25) * k, 0.4 * k); zeichen("dampf", o + UP * 1.1 * k, 0.6 * k); zeichen("glut", o + UP * 0.4 * k, 1.1 * k)
+
+func gitterfenster(p: Vector3, w: float, h: float, b := Basis()) -> void:
+	kiste(p, v(w, h, 0.06), LICHT, b)
+	for i in 4: kiste(p + b * v((i / 3.0 - 0.5) * w, 0, 0.04), v(0.035 if i in [1, 2] else 0.08, h + 0.08, 0.06), col(HOLZ), b)
+	for i in 4: kiste(p + b * v(0, (i / 3.0 - 0.5) * h, 0.04), v(w + 0.1, 0.035 if i in [1, 2] else 0.08, 0.06), col(HOLZ), b)
+
+# --- Enges Dorf (27.12.): Kern höchstens 3,5 × 3,3 m, ausgebaut wird nach oben --------------------------------------
+func giebel(o: Vector3, w: float, z: float, h: float, hr: float, hb: float, c := HOLZ * 1.3) -> void:
+	for s in [-1, 1]:
+		var n := int(w / 0.25)
+		for i in n:
+			var x := (i + 0.5) * w / n - w * 0.5; var hh := ry(absf(x), hb, hr) - 0.05
+			if hh > 0.08: kiste(o + v(x, h + hh * 0.5, s * z), v(w / n - 0.015, hh, 0.08), col(c, 0.4))
+	var m := hr * 0.22
+	gitterfenster(o + v(0, h + m + 0.2, z + 0.07), 0.42, 0.55)
+
+func satteldach(o: Vector3, w: float, d: float, h: float, hr: float, laengs := false) -> void:   # laengs: First entlang x
+	var f := func():
+		asche = rnd(-0.2, 0.0); var ww := d if laengs else w; var dd := w if laengs else d
+		dach(Vector3.ZERO, dd - 0.45, h, hr, ww * 0.5 + 0.28); firstkamm(UP * (h + hr + 0.08), dd + 0.35)
+		giebel(Vector3.ZERO, ww - 0.1, dd * 0.5 - 0.06, h, hr, ww * 0.5 + 0.28)
+	var alt := at; at = at * Transform3D(Basis(UP, PI / 2) if laengs else Basis(), o); f.call(); at = alt
+
+func stock(o: Vector3, w: float, d: float, h: float, vorn := 2, seite := 2, licht_ := 0.7) -> void:   # Fachwerkgeschoss, kragt auf Knaggen aus
+	fachwerk(o, w, d, h)
+	for q in [[Basis(), w, d, vorn], [R90, d, w, seite]]:
+		var b: Basis = q[0]
+		for k in 4: kiste(o + b * v((k / 3.0 - 0.5) * (q[1] - 0.3), -0.18, q[2] * 0.5 - 0.12), v(0.13, 0.52, 0.13), col(HOLZ), b * dreh(0.75, 0, 0))
+		for k in q[3]:
+			var p := o + b * v(((k + 0.5) / q[3] - 0.5) * (q[1] - 0.2), h * 0.52, q[2] * 0.5 + 0.03)
+			if r.randf() < licht_: gitterfenster(p, 0.44, 0.62, b)
+			else:
+				kiste(p, v(0.5, 0.68, 0.05), HOLZ * 0.4, b); for s in [-1, 1]: kiste(p + b * v(s * 0.13, 0, 0.05), v(0.24, 0.7, 0.05), col(HOLZ * 1.5), b * dreh(0, s * 0.05, 0))
+			if r.randf() < 0.35: kiste(p + b * v(0, -0.42, 0.14), v(0.6, 0.14, 0.2), col(HOLZ * 1.2), b)
+
+func erker(p: Vector3, w: float, h: float, b := Basis()) -> void:   # Erker mit Spitzdach
+	kiste(p + b * v(0, h * 0.5, 0.22), v(w, h, 0.46), PUTZ * 0.9, b)
+	for s in [-1, 1]: kiste(p + b * v(s * w * 0.5, h * 0.5, 0.45), v(0.1, h, 0.1), col(HOLZ), b)
+	for y in [0.0, h]: kiste(p + b * v(0, y, 0.24), v(w + 0.18, 0.12, 0.56), col(HOLZ), b)
+	gitterfenster(p + b * v(0, h * 0.55, 0.47), w * 0.62, h * 0.55, b)
+	kiste(p + b * v(0, -0.3, 0.16), v(w * 0.8, 0.5, 0.36), col(HOLZ), b * dreh(PI, 0, 0), 0.25)
+	kiste(p + b * v(0, h + 0.42, 0.2), v(w + 0.4, 0.8, 0.75), col(DACH), b, 0.06); kiste(p + b * v(0, h + 0.45, 0.2), v(w + 0.42, 0.72, 0.77), Color(0.6, 0.6, 1.0, 0.0), b * dreh(0, 0, 0.0), 0.05)
+
+func treppe(o: Vector3, h: float, l: float) -> void:   # Außentreppe an der rechten Wand, steigt nach hinten (-z)
+	var n := int(h / 0.22)
+	for i in n: kiste(o + v(0.32, (i + 1) * h / n - 0.05, -i * l / n), v(0.66, 0.08, l / n + 0.08), col(HELL * 0.8))
+	for x in [0.62]: rohr([o + v(x, 0.05, 0.1), o + v(x, h, -l)], 0.06, 0.06, HOLZ, 5); rohr([o + v(x, 0.9, 0.1), o + v(x, h + 0.85, -l)], 0.035, 0.035, HOLZ, 5)
+	for i in 4: krumm(o + v(0.62, 0, -l * i / 3.2), o + v(0.62, h * i / 3.2 + 0.85, -l * i / 3.2), 0.05, HOLZ, 0.02)
+	kiste(o + v(0.34, h, -l - 0.32), v(0.72, 0.1, 0.75), col(HELL * 0.8))
+
+func turmchen(o: Vector3, ra: float, h: float, hd: float, glas := LICHT) -> void:
+	achteck(o, ra, h)
+	for i in 3: var b := Basis(UP, i * PI / 4); for y in [h * 0.3, h - 1.0]: bogenfenster(o + UP * y + b.z * ra * 0.98, 0.22, 0.62, b, glas)
+	helm(o + UP * h, ra * 1.05, hd, 0.08)
+
+func traufe(p: Vector3, w: float, t: float, b := Basis()) -> void:   # kleines Vordach
+	for i in 3: var k := int(w / 0.24); for q in k: kiste(p + b * v((q + 0.5) * w / k - w * 0.5, -i * t * 0.24, (i + 0.5) * t * 0.33), v(w / k - 0.015, 0.05, t * 0.42), col(DACH * 1.1, 0.4), b * dreh(0.6, 0, 0))
+	for s in [-1, 1]: rohr([p + b * v(s * w * 0.42, -0.9, 0.02), p + b * v(s * w * 0.42, -t * 0.62, t * 0.8)], 0.045, 0.045, HOLZ, 5)
+
+func gaube(p: Vector3) -> void:   # Dachgaube, schaut nach +x
+	kiste(p + v(-0.35, 0.3, 0), v(0.9, 0.7, 0.8), PUTZ * 0.8); gitterfenster(p + v(0.12, 0.3, 0), 0.4, 0.45, R90)
+	for s in [-1, 1]: kiste(p + v(-0.3, 0.82, s * 0.25), v(1.25, 0.07, 0.72), col(DACH, 0.4), dreh(s * 0.75, 0, 0))
+
+func zwerchgiebel(o: Vector3, w: float) -> void:   # Quergiebel über der Traufe
+	at = at * Transform3D(Basis(), o); stock(Vector3.ZERO, w - 0.1, 1.7, 0.75, 1, 0, 1.0); satteldach(Vector3.ZERO, w, 1.8, 0.75, 1.0); at = at * Transform3D(Basis(), -o)
+
+## Alles über dem Erdgeschoss (Oberkante h), gibt die Traufhöhe zurück. hoch: je Stufe ein auskragendes Geschoss mehr.
+## Sonst (Häuser zur Kamera hin): Stufe 2 ein Quergiebel, Stufe 3 dazu ein halbes Geschoss.
+func aufbau(w: float, d: float, h: float, hr: float, l: int, hoch: bool, laengs := true, licht_ := 0.7) -> float:
+	for i in (l - 1 if hoch else int(l > 2)):
+		var g := 1.35 if hoch else 0.95; stock(v(0, h + 0.05, 0.05 + i * 0.03), w, d, g, 3, 2, licht_); h += g + 0.05; w += 0.12; d += 0.08
+	satteldach(v(0, 0, 0.05), w, d, h, hr, laengs)
+	if not hoch and l > 1:
+		if laengs: zwerchgiebel(v(-0.7, h, 0.75), 1.4)
+		else: gaube(v(w * 0.5 - 0.45, h + 0.35, 0.1))
+	return h

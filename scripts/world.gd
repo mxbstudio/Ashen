@@ -45,7 +45,7 @@ func _ready() -> void:
 	var forest := Node3D.new()
 	forest.set_script(ForestScript)
 	add_child(forest)
-	forest.setup(_back_grove(rng) + out.plan())
+	forest.setup(_back_grove(rng) + out.plan() + _camp_trees())   # die Reihenfolge steht im Spielstand
 	out.setup(_ground_mat, BACK_FOOD)
 	add_child(out)
 	for q in [Vector3(45.0, 0, -93.2), Vector3(46.6, 0, -94.0), Vector3(47.9, 0, -92.6)]:   # Quelle des Bachs
@@ -273,6 +273,24 @@ func _back_grove(rng: RandomNumberGenerator) -> Array:
 			if not near_food:
 				out.append([p, rng.randf_range(2.5, 4.5), rng.randf() * TAU])
 		x += 3.0
+	return out
+
+
+## Der Wald reicht bis ans Dorf (27.12., Max: nicht nur hinter dem anderen Weg): lichte Gruppen, frei bleiben die Lichtung am
+## Tor, das Feuer und die Wege samt dem, was ein Baum vor ihnen verdecken würde.
+func _camp_trees() -> Array:
+	var out := []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = Run.world_seed + 27
+	var noise := FastNoiseLite.new()
+	noise.seed = 4
+	noise.frequency = 0.07
+	for ix in 21:
+		for iz in 11:
+			var p := Vector3(-38.0 + ix * 3.7 + rng.randf_range(-1.1, 1.1), 0, -8.0 + iz * 3.7 + rng.randf_range(-1.1, 1.1))
+			if noise.get_noise_2d(p.x, p.z) > -0.12 and p.x < 37.0 and p.z < 30.0 and p.distance_to(Vector3(0, 0, -9)) > 13.0 \
+					and p.distance_to(FIRE_POS) > 11.0 and p.distance_to(SOLE_POS) > 4.0 and not Lanes.in_view(p):
+				out.append([p, rng.randf_range(2.6, 4.4), rng.randf() * TAU])
 	return out
 
 
