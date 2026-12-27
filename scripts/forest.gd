@@ -27,6 +27,7 @@ var _pool: Array[CollisionShape3D] = []
 var _focus := Vector3.INF
 var _r := 0.0
 var _player: Node3D
+var _open_at := Vector3.INF         # Bauplatz, der gerade gesetzt wird: rundum kahl statt um den Helden (INF = keiner)
 const Outline := preload("res://scripts/look/baum_umriss.gd")   # Umriss, Zellen und Schnittstellen aus dem Bäcker
 const VARIANTS := Outline.KINDS    # Baum i hat die Wuchsart i % VARIANTS
 const SIZE := 1.0 / 3.75           # Höhe aus der Karte (2,5–4,5) -> Maßstab des 12-m-Baums: 8 bis 15 m
@@ -384,6 +385,14 @@ func hides(p: Vector3) -> bool:
 	return false
 
 
+## Beim Setzen eines Gebäudes (Baumenü) den Blick auf den Bauplatz freigeben.
+func open_view(p: Vector3) -> void:
+	_open_at = p
+	for mm in _mats:
+		mm.set_shader_parameter("hero", p)   # im Baumenü steht das Spiel still
+		mm.set_shader_parameter("clear_r", Vector2(4.5, 7.5) if p == Vector3.INF else Vector2(9.0, 12.0))
+
+
 func growing() -> int:
 	return _grow.size()
 
@@ -393,7 +402,7 @@ func _process(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player")
 	var at := _player.global_position if _player else Vector3.ZERO
 	for mm in _mats:
-		mm.set_shader_parameter("hero", at)
+		mm.set_shader_parameter("hero", at if _open_at == Vector3.INF else _open_at)
 	var r := Outland.view_radius(self)
 	if Lights.below:
 		return

@@ -359,6 +359,7 @@ func _start_placing(kind: String) -> void:
 func _end_placing() -> void:
 	_placing = ""
 	fortress.construction.placing = ""
+	get_tree().call_group("forest", "open_view", Vector3.INF)
 	_touch_index = -1
 	fortress.paths.set_highlight(false)
 	fortress.paths_out.set_highlight(false)
@@ -421,6 +422,7 @@ func _snap(p: Vector3) -> Vector3:
 func _set_pos(p: Vector3) -> void:
 	_free_pos = _clamp_area(p)
 	_pos = _snap(_free_pos)
+	get_tree().call_group("forest", "open_view", _pos)
 	if _ghost:
 		_ghost.position = _pos + Vector3(0, 0.02, 0)
 	var why: String = fortress.construction.place_blocker(_pos, _placing)

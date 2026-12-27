@@ -1,5 +1,16 @@
 # Aschen – Fortschritt
 
+**Enges, verwinkeltes Dorf (27.12., Max: „Gebäude brauchen zu viel Platz … uriger und verflochtener“, „Weg im Lager zu eintönig und groß“,
+„Lichtung vor dem Tor“; Entwurf: „Ja, alles zusammen“):** Alle Häuser neu und schmal (Mauern 3,4 × 3 m), ausgebaut wird nach oben. Acht Arten
+gibt es ab Stufe 2 hoch und niedrig: vor dem Feuer zur Kamera hin niedrig, sonst hoch (`BuildingData.tall`, folgt aus der Lage, nichts im Spielstand).
+Wohnhäuser: drei im Winkel um den Brunnen, ab Stufe 3 wächst eins nach dem anderen um ein Geschoss (gleich viele Plätze wie vorher). Gassen
+mindestens 1,6 m (`BuildingData.LANE`), dahinein Brücken, Bögen, Leinen (`fortress/lanes.gd`). Neue Bauregeln: Lichtung am Tor 11 m, kein Haus vor
+dem Weg Tor–Feuer. Straßen ersetzt durch schmale gewundene Wege mit Platten und Laternen. Rund 75 statt 35 Bäume im Lager, bis ans Dorf; was auf dem
+Bauplatz steht oder das Haus verdeckt, wird gerodet. Beim Setzen sind Bäume um den Bauplatz kahl. Wegsuche auf 1-m-Feldern mit
+`AStarGrid2D` (0,15 ms je Suche). Alte Spielstände: Gebäude bleiben, wo sie stehen; die sechs Häuser einer Wabe werden drei mit
+Geschossen, alle behalten ihr Haus. Geprüft: alle Arten bis Stufe 3, Speichern, alter Stand, 88 Wege, 4 Tage Simulation (Holz 52 statt 49 je Tag).
+Farm, Stall, Mine, Steinbruch, Friedhof brauchen weiter ihren Hof. Offen: Bildrate am Handy, Spielgefühl.
+
 **Deutlich weniger Beute, Häute statt Leder (27.12., Max: „Reduziere den loot nochmal ordentlich“, „statt Leder-Drops lieber Häute“):** Gemessen
 gut halb so viel: Eisen, Asche, Stoff, Holz, Häute je Gegner seltener (`loot_*`), Talismane seltener, Runen von einfachen Gegnern nur alle
 `rune_days` 2 Tage. Lichtfresser lassen Häute fallen; die Gerbgrube (Rinder- und Schweinestall ab Stufe 2) macht jetzt auch Häute aus dem Lager
