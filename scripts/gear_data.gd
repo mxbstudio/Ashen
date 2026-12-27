@@ -9,8 +9,8 @@ const SLOTS := ["waffe", "torso", "schuhe"]
 const SLOT_NAMES := {"waffe": "Weapon", "torso": "Armor", "schuhe": "Boots"}
 ## Je Platz: Name des Teils, Werkstatt, Zutaten, Wirkung (hp = Leben, dmg = Schaden-Anteil, speed = Laufgeschwindigkeit-Anteil). Die Zahlen stehen in config.gd (gear_…), damit sie im Werte-Menü einstellbar sind.
 const DEFS := {
-	"waffe": {"name": "Sword", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 2}, "effect": "dmg"},
-	"torso": {"name": "Mail Armor", "shop": "smithy", "in": {"eisen": 5, "holzkohle": 2}, "effect": "hp"},
+	"waffe": {"name": "Sword", "shop": "smithy", "in": {"eisen": 2, "holzkohle": 2}, "effect": "dmg"},
+	"torso": {"name": "Mail Armor", "shop": "smithy", "in": {"eisen": 3, "holzkohle": 2}, "effect": "hp"},
 	"schuhe": {"name": "Leather Boots", "shop": "smithy", "in": {"leder": 3}, "effect": "speed"},
 }
 const SHOP_NAMES := {"smithy": "Smithy"}   # 23. Chat: alles kommt aus der Schmiede (Werkstatt ab Stufe 2)

@@ -1,6 +1,6 @@
 ## Beute (28. Chat, Wunsch Max). 27.12. (Max): Es fällt nur, was zum Gegner passt (_goods); Kriecher und Krähen tragen nichts.
 ## - Runen (24.12.): die ersten drei nach je Config.rune_kills_first Gegnern (alle verschieden, Auslöser, die jeder sofort
-##   hat), danach eine am Tag nach Config.rune_kills_day Gegnern, dazu eine von jedem Boss (lieber eine, die noch fehlt).
+##   hat), danach alle Config.rune_days Tage eine nach Config.rune_kills_day Gegnern, dazu eine von jedem Boss (lieber eine, die noch fehlt).
 ## - Talismane (19.12.): Rottenführer Config.loot_mini_chance, Nacht-Bosse und Hauptmann loot_boss_chance, Verlorene
 ##   loot_lost_talisman – solange noch einer fehlt.
 ## - Ember Heart (26.12.): jeder Nacht-Boss, für die vierte Stufe eines Gebäudes (BuildingData.PATHS).
@@ -28,7 +28,7 @@ static func on_enemy_died(e: Node3D) -> void:
 	var r: Runes = pl.runes
 	var day: int = e.get_tree().get_first_node_in_group("fortress").day
 	var bearer: bool = e.get_script() in [LostScript, SlingerScript, ShieldScript, BreakerScript]   # wer eine Rune tragen könnte
-	if boss or bearer and (r.found < 3 and r.kills >= Config.rune_kills_first or r.last_day < day and r.kills >= Config.rune_kills_day):
+	if boss or bearer and (r.found < 3 and r.kills >= Config.rune_kills_first or r.last_day + Config.rune_days <= day and r.kills >= Config.rune_kills_day):
 		if not boss:
 			r.kills = 0
 			r.last_day = day
@@ -65,9 +65,9 @@ static func _goods(e: Node3D) -> Dictionary:
 	match e.get_script():
 		LostScript: out = {"asche": _maybe(Config.loot_ash_strong), "eisen": _maybe(Config.loot_iron_lost), "stoff": _maybe(Config.loot_scraps)}
 		SlingerScript: out = {"asche": _maybe(Config.loot_ash_strong)}   # aus dem Korb mit den Ascheklumpen
-		EaterScript: out = {"leder": _maybe(Config.loot_scraps)}
-		ShieldScript: out = {"eisen": Config.loot_iron_shield}
-		BreakerScript: out = {"holz": Config.loot_wood_breaker, "eisen": Config.loot_iron_breaker}
+		EaterScript: out = {"haeute": _maybe(Config.loot_scraps)}
+		ShieldScript: out = {"eisen": _maybe(Config.loot_iron_shield)}
+		BreakerScript: out = {"holz": 2 * _maybe(Config.loot_wood_breaker), "eisen": Config.loot_iron_breaker}
 	if e.is_in_group("boss"):
 		out = {"asche": Config.loot_ash_mini if e.mini > 0 else Config.loot_ash_boss, "eisen": Config.loot_iron_boss}
 	if e.has_meta("nemesis"):

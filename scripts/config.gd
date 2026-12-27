@@ -20,20 +20,21 @@ var watch_drop_chance := 0.6       # stirbt der Träger, bleibt jedes Teil mit d
 var rune_damage := 1.2            # Schaden eines Satzes, gemessen am mittleren Treffer des Helden
 var rune_wake := 12               # Glut (= Erfahrung toter Gegner), bis eine kalte Rune erwacht
 var rune_kills_first := 8         # die ersten drei Runen fallen nach je so vielen Gegnern …
-var rune_kills_day := 15          # … danach jeden Tag eine nach so vielen, dazu jeder Boss
+var rune_kills_day := 15          # … danach eine nach so vielen, dazu jeder Boss
+var rune_days := 2                # … aber höchstens alle so viele Tage (27.12., Max: deutlich weniger Beute; vorher jeden)
 # Talismane
-var loot_mini_chance := 0.3       # Rottenführer lässt mit dieser Chance einen Talisman fallen
-var loot_boss_chance := 0.55      # … große Nacht-Bosse und der Hauptmann
-var loot_iron_boss := 4            # 26.12. (Max): Eisen von Bossen …
-var loot_iron_breaker := 2         # … von Brechern …
-var loot_iron_shield := 1          # … und von Schildträgern
-var loot_iron_lost := 0.2          # Chance auf 1 Eisen von Verlorenen
-var loot_ash_boss := 10            # 24.12. (Max): Asche von Nacht-Bossen …
-var loot_ash_mini := 5             # … vom Rottenführer und vom Erzfeind
-var loot_ash_strong := 0.25        # Chance auf 1 Asche von Verlorenen und Schleuderern
-var loot_wood_breaker := 2         # 27.12. (Max: Beute passt zum Gegner): Holz aus der Ramme eines Brechers
-var loot_scraps := 0.15            # Chance auf 1 Stoff von Verlorenen (Lumpen) und 1 Leder von Lichtfressern (Flughaut)
-var loot_lost_talisman := 0.04     # 19.12. (Max; 24.12. vorher 0,12): Verlorene lassen mit dieser Chance einen Talisman fallen
+var loot_mini_chance := 0.2       # Rottenführer lässt mit dieser Chance einen Talisman fallen
+var loot_boss_chance := 0.4      # … große Nacht-Bosse und der Hauptmann
+var loot_iron_boss := 3            # 26.12. (Max): Eisen von Bossen …
+var loot_iron_breaker := 1         # … von Brechern …
+var loot_iron_shield := 0.4        # Chance auf 1 Eisen von Schildträgern …
+var loot_iron_lost := 0.1          # … und von Verlorenen
+var loot_ash_boss := 6            # 24.12. (Max): Asche von Nacht-Bossen …
+var loot_ash_mini := 3             # … vom Rottenführer und vom Erzfeind
+var loot_ash_strong := 0.1        # Chance auf 1 Asche von Verlorenen und Schleuderern
+var loot_wood_breaker := 0.4       # 27.12. (Max: Beute passt zum Gegner): Chance auf 2 Holz aus der Ramme eines Brechers
+var loot_scraps := 0.06            # Chance auf 1 Stoff von Verlorenen (Lumpen) und 1 Haut von Lichtfressern
+var loot_lost_talisman := 0.02     # 19.12. (Max; 24.12. vorher 0,12): Verlorene lassen mit dieser Chance einen Talisman fallen
 var player_speed := 6.0            # m/s Laufgeschwindigkeit
 var dash_speed := 20.0             # m/s während des Dashs
 var dash_duration := 0.21          # s (22.12.: 0,18 → 0,21 = 4,2 m statt 3,6 m)
