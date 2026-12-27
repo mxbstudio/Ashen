@@ -18,7 +18,7 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 - **Dorf → Licht:** Holz hält das Lagerfeuer (`fire.gd`, `fortress.wood_seconds_left`), Altar + Reliquien (`relics.gd`).
 - **Licht → Nacht:** Kriecher meiden feste Lichter (`light_system.gd` = `Lights`). Draußen gibt es keine festen Lichter mehr
   (Fackelpfähle/Feuerstellen gestrichen) – nur die Heldenlaterne.
-- **Nachtarten** (26.12.): `night_data.gd` (Mischung, Zahl, Beute je Art), Auswahl zufällig `siege.night_type`.
+- **Nachtarten** (26.12.): `night_data.gd` (Mischung, Zahl, Beute je Art), Auswahl zufällig `siege.night_type`, ohne Ankündigung.
 - **Nacht ⇄ Dorf:** Belagerung aufs Tor (`siege.gd`, `fortress/gate.gd`: 5 Stufen, `Defense.GATE_COSTS/GATE_GAIN`, Stufe 3 Feuerpfeile,
   Stufe 5 Torhaus mit zweitem Steg), Wachen/Steg (`gate_nest.gd`, `fortress.defense.nest_posts`), Einbruch
   plündert, Tote → Trauer → Wiedergänger (`enemies/wiedergaenger.gd`, Friedhof verhindert es).

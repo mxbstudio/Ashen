@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Held hackt direkt Holz, Nächte ohne Ankündigung (27.12., Max: „Manchmal sammelt der Held food, bevor er Holz hackt“, „es braucht keine
+Ankündigung, was für eine Art Angriff kommt“):** Pilze in Reichweite gingen immer vor, auch mitten beim Hacken, wenn er am Baum weiterging.
+Jetzt bleibt er am angefangenen Baum bis zum Stumpf, sonst gilt Stein, Holz, Pilze (`player._gather_target`). Eine Baustelle daneben
+unterbricht das Hacken auch nicht mehr. Nachgestellt vorher/nachher. Namen und Texte der Nachtarten sind ganz gestrichen, Beute am Morgen und Wind bleiben.
+
 **Jede Nacht macht dich stärker, in drei Schritten (26.12., Max: „man fühlt sich so schwach“, „immer das gleiche“; zum Vorschlag: „Nächte …
 random … gerne auch mehr als nur drei Optionen. Der Rest ist gut“):**
 (1) Stärke: Verlorene (`loot_iron_lost`), Schildträger, Brecher und Bosse lassen Eisen fallen (`rune_drops._drop_iron`, braucht keinen Platz
@@ -13,7 +18,7 @@ Torstufe 4 und 5 kosten mehr Eisen (18 und 32).
 und an Partnern (`council.best_spot`, `_partners`), will ein Vorratslager, wenn drei Werkstätten weiter als `council_store_dist` laufen, und
 die Schmiede, sobald `council_iron` Eisen liegt. Bestehende Dörfer bleiben, wie sie sind. Platzsuche 8 statt bis 370 ms (kein Ruckeln).
 (3) Zehn Nachtarten, zufällig (`night_data.gd`, `siege.night_type`: folgt aus dem Lauf-Zufall, keine der letzten drei kommt gleich wieder,
-Boss-Nächte bleiben die gewohnte Mischung). Abends steht der Name groß im Bild, hält das Tor, gibt es die Beute der Nacht.
+Boss-Nächte bleiben die gewohnte Mischung). Hält das Tor, gibt es die Beute der Nacht.
 Gemessen (Testspieler, 2 Läufe bis Nacht 19 mit den Endwerten, Vergleich 4 Läufe #589 bis Nacht 14): alle 36 Nächte gehalten, Tor meist unberührt, in
 einem Lauf viermal unter 70 % (tiefster Stand 6 %). Schwert ab Tag 4, Rüstung ab Tag 6 (vorher in 14 Tagen nie). Treffer je Gegner bis Tag 9
 rund 2 (vorher 2,2 bis 3,2), ab Tag 10 rund 3,4 (vorher 2,8 bis 4,3). Schmiede trägt 16 statt rund 46 % der Zeit. Alle zehn Nachtarten einzeln geprüft.

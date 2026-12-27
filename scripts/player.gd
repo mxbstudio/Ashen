@@ -825,25 +825,21 @@ func _unload_at_site(b: Node3D) -> void:
 	get_tree().call_group("hud", "toast", "Delivered to the site: " + ", ".join(parts))
 
 
+## [Stein oder Pilze, Baum]. Ein angefangener Baum bleibt es bis zum Stumpf, auch wenn der Held dabei an etwas anderem
+## vorbeikommt. Sonst Stein, dann Holz, dann Pilze (Max, 27.12.: nicht erst Nahrung sammeln, wenn er Holz hacken soll).
 func _gather_target() -> Array:
-	var node: Node3D = null
-	var tree := -1
 	var forest := get_tree().get_first_node_in_group("forest")
-	for r in get_tree().get_nodes_in_group("resources"):
-		if r.is_available() and _flat(r.global_position).distance_to(_flat(global_position)) < Config.gather_range:
-			node = r
-			break
-	if node == null:
-		for r in get_tree().get_nodes_in_group("rocks"):
-			if r.is_available() and _flat(r.global_position).distance_to(_flat(global_position)) < r.reach():
-				node = r
-				break
-	if node == null and forest:
-		if _dig_tree >= 0 and forest.has_wood(_dig_tree):
-			tree = _dig_tree          # angefangen: dabei bleiben bis zum Stumpf, auch wenn ein anderer näher steht
-		else:
-			tree = forest.nearest(global_position, Config.gather_range)
-	return [node, tree]
+	if forest and _dig_tree >= 0 and forest.has_wood(_dig_tree):
+		return [null, _dig_tree]
+	for r in get_tree().get_nodes_in_group("rocks"):
+		if r.is_available() and _flat(r.global_position).distance_to(_flat(global_position)) < r.reach():
+			return [r, -1]
+	var tree: int = forest.nearest(global_position, Config.gather_range) if forest else -1
+	if tree < 0:
+		for r in get_tree().get_nodes_in_group("resources"):
+			if r.is_available() and _flat(r.global_position).distance_to(_flat(global_position)) < Config.gather_range:
+				return [r, -1]
+	return [null, tree]
 
 
 var _dig := ""                     # was der Held gerade abbaut (wood, stone)
@@ -865,7 +861,7 @@ func _gather(delta: float) -> void:
 		_dig_tree = -1
 		_ring().hide_ring()
 		return
-	var site := _build_target()
+	var site := _build_target() if _dig_tree < 0 else null
 	if site != null:
 		_gather_key = ""
 		if skill_bar.running and not skill_bar.waiting and (not skill_bar.always or combat.enemy_near()):

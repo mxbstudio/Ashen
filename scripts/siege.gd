@@ -167,10 +167,6 @@ func _night_step() -> void:
 	var ph: String = fortress.phase()
 	if ph != "work" and _wind_told != fortress.day:
 		_wind_told = fortress.day
-		if siege_tonight() and boss_tier(fortress.day) == 0:
-			var id := night_type(fortress.day)
-			get_tree().call_group("hud", "found", "Tonight", NightData.DEFS[id]["name"], Color(0.86, 0.36, 0.24))
-			get_tree().call_group("hud", "toast", NightData.DEFS[id]["text"], 6.0)
 		var w := wind(fortress.day)
 		get_tree().call_group("hud", "toast", "Tonight the wind of %s blows strong – %s wanes." % [w[0], w[1]], 6.0)
 	if ph == "night" and _fate_day != fortress.day:
@@ -289,7 +285,7 @@ func _start() -> void:
 	get_tree().call_group("hud", "bell")
 	Sfx.play("bell", 2.0, 0.0)
 	get_tree().call_group("hud", "toast",
-			"The bell tolls – final siege!" if is_final else "The bell tolls – %s!" % _night["name"])
+			"The bell tolls – final siege!" if is_final else "The bell tolls – siege!")
 	siege_started.emit(is_final)
 
 
