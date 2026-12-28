@@ -1,6 +1,6 @@
 ## Arten von Belagerungsnächten (26.12., Max: „immer das Gleiche“; zufällig, ohne Auswahl). Welche kommt: siege.night_type.
 ## from = ab dieser Nacht, size = Zahl der Angreifer ×, mix = wer kommt (Anteile; ohne mix die gewohnte Mischung),
-## hp/speed/power/xp = Leben, Tempo, Schaden, Erfahrung ×, crows = Krähenschwärme, leader = ein Rottenführer führt sie an.
+## hp/speed/power/xp = Leben, Tempo, Schaden, Erfahrung ×, crows = Krähenschwärme, horde = Hunderte zugleich (horde.gd), leader = ein Rottenführer führt sie an.
 ## Sie werden nicht angekündigt, Beute kommt nur von den Gegnern selbst (Max, 27.12.; rune_drops.gd).
 class_name NightData
 extends RefCounted
@@ -14,7 +14,7 @@ const Shield := preload("res://scripts/enemies/shieldbearer.gd")
 
 const DEFS := {
 	"march": {"from": 2, "size": 1.0},
-	"swarm": {"from": 3, "size": 1.7, "hp": 0.55, "speed": 1.15, "mix": {Crawler: 1.0}},
+	"swarm": {"from": 3, "size": 6.0, "hp": 0.35, "horde": true, "mix": {Crawler: 1.0}},
 	"lost": {"from": 3, "size": 0.75, "mix": {Lost: 0.45, Crawler: 0.45, LightEater: 0.1}},
 	"crows": {"from": 4, "size": 0.6, "crows": 4},
 	"shields": {"from": 5, "size": 0.75, "mix": {Shield: 0.45, Crawler: 0.55}},

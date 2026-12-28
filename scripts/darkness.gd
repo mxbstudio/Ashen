@@ -63,7 +63,6 @@ func _ready() -> void:
 	_map.add_child(rect)
 	add_child(_map)
 	_mat.set_shader_parameter("light_map", _map.get_texture())
-	_ash_mat.set_shader_parameter("light_map", _map.get_texture())
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 16384.0   # nie wegschneiden (die Ecken setzt der Shader)
 	_buf.resize(MAX_LIGHTS)
@@ -224,8 +223,10 @@ func _update_ash(lamp: Node3D, lamp_r: float, n: int) -> void:
 	_ash_mat.set_shader_parameter("figures", who)
 	_ash_mat.set_shader_parameter("ground_center", _ground.center)
 	_ash_mat.set_shader_parameter("ground_size", _ground.extent)
-	_ash_mat.set_shader_parameter("night", Lights.night)
-	_ash_mat.set_shader_parameter("moon", 1.0 + (0.96 - Config.darkness_night) * 2.5 + (Config.brightness - 0.45) * 1.5)
+	for m in [_ash_mat] + Lights.mapped:
+		m.set_shader_parameter("night", Lights.night)
+		m.set_shader_parameter("moon", 1.0 + (0.96 - Config.darkness_night) * 2.5 + (Config.brightness - 0.45) * 1.5)
+		m.set_shader_parameter("light_map", _map.get_texture())
 	_ash_mat.set_shader_parameter("haze", Config.look_haze * 0.3)
 	_ash_mat.set_shader_parameter("siege", _siege_shown)
 	_ash_mat.set_shader_parameter("boss_night", _boss_shown)
@@ -253,7 +254,7 @@ func _place_map(cam: Camera3D, delta: float) -> void:
 	var dir := -b.z
 	var g := cp + dir * (-cp.y / minf(dir.y, -0.001))   # Bildmitte am Boden
 	var c := Vector2(g.x, g.z) + fwd * (ahead - back) * 0.5
-	for m in [_mat, _ash_mat, _map_mat]:
+	for m in [_mat, _ash_mat, _map_mat] + Lights.mapped:
 		m.set_shader_parameter("map_center", c)
 		m.set_shader_parameter("map_right", right)
 		m.set_shader_parameter("map_fwd", fwd)

@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 		_drop()
 		return
 	var model: Node3D = holder.get("model")
-	var a: float = model.rotation.y if model else 0.0
+	var a: float = model.rotation.y if model else holder.yaw
 	var right := Vector3(cos(a), 0, -sin(a))
 	var fwd := Vector3(sin(a), 0, cos(a))
 	var k: float = model.scale.x if model else 1.0

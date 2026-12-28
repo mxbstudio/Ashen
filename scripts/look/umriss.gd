@@ -41,7 +41,7 @@ func _process(delta: float) -> void:
 	if _t > 0.0:
 		return
 	_t = CHECK
-	var now := not off and hidden(get_parent().global_position)
+	var now := not off and (hidden(get_parent().global_position) or _color == HERO and Horde.pressed)
 	if now != _on:
 		_on = now
 		refresh()

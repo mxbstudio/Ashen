@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Horde (28.12., Max: „so ne richtige Horde fände ich mega nice“, „Mach das mal mit der Schwarmtechnik“):** Die Schwarm-Nacht bringt jetzt bis zu
+`horde_max` 300 Kriecher zugleich (vorher 40), je Nacht sechsmal so viele wie sonst (Nacht 3: 150, Nacht 10: 444). Sie kommen in Wellen (erste
+`horde_first` 60 %): sammeln sich fünf Sekunden im Dunkeln (rote Augen, ein paar Fackeln), brechen mit Hornstoß los, umringen den Helden, klettern am Tor übereinander und
+zerfallen im Morgengrauen zu Asche. Ausgleich: wenig Leben (0,35), nur jeder vierte gibt Erfahrung (`horde_xp`), höchstens fünf springen den
+Helden zugleich an (`horde_biters`), vier schaden dem Tor (`horde_gate`), nach einem Torbruch kommen 14 herein (`horde_raiders`). Rechenzeit für 300:
+rund 2 ms je Bild (alte Bauart: gut 10), zwei Zeichenaufrufe.
+Zum Ausprobieren im Werte-Menü (Siege): „Horde every night“ und „Horde: Crawlers per wave“. Bei Flächentreffern zeigen nur die ersten 12 (Handy 7)
+Gegner je Bild Zahl, Funken und Blut. Offen: Bildrate am Handy.
+
 **Enges, verwinkeltes Dorf (27.12., Max: „Gebäude brauchen zu viel Platz … uriger und verflochtener“, „Weg im Lager zu eintönig und groß“,
 „Lichtung vor dem Tor“; Entwurf: „Ja, alles zusammen“):** Alle Häuser neu und schmal (Mauern 3,4 × 3 m), ausgebaut wird nach oben. Acht Arten
 gibt es ab Stufe 2 hoch und niedrig: vor dem Feuer zur Kamera hin niedrig, sonst hoch (`BuildingData.tall`, folgt aus der Lage, nichts im Spielstand).

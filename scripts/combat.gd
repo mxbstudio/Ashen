@@ -758,6 +758,7 @@ func aura_step(delta: float) -> void:
 	var t := Config.convert_time + Config.convert_time_per_level * (_lvl("convert") - 1)
 	if _br("convert", "a"):
 		t *= 2.0
+	best = best.embody()
 	best.convert(t, _br("convert", "b"))
 	_converts.append(best)
 	best.convert_ended.connect(_on_convert_ended, CONNECT_ONE_SHOT)

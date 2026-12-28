@@ -24,6 +24,9 @@ func set_rim(strength: float) -> void:
 	for m in rims:
 		m.set_shader_parameter("strength", strength)
 
+## Materialien, die ihr Licht selbst aus der Lichtkarte holen (Horde: schwarm.gdshader); darkness.gd füttert sie.
+var mapped: Array[ShaderMaterial] = []
+
 # Schatten „Weg 2“ (16. Chat): Schattenwerfer als Kreise am Boden (x, z, Halbmesser).
 # Felsen und Gebäude melden sich an (Raster, stehen still, Methode shadow_radius()), die Bäume fragt der Wald selbst ab
 # (forest.gd: shadow_circles). Je Lichtquelle wird die Liste der Schattenwerfer einmal pro Bild gebaut und von der

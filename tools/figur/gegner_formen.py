@@ -938,7 +938,12 @@ def crow_sack():
     return o.mesh(), B, {}, painter(cloth=A(.27, .21, .15), blood=lambda p: ball(p, (.03, -.24, .05), .10)), 500, "starr"
 
 
-ALL = {"crawler": crawler, "wiedergaenger": restless, "schild": shield, "schleuderin": slinger, "brecher": breaker, "ramme": ram, "kette": link_chain, "boss": boss,
+def horde():
+    """Kriecher für die Horde (look/schwarm.gd): derselbe Körper, grob, weil Hunderte zugleich im Bild sind."""
+    return *crawler()[:4], 1100, None
+
+
+ALL = {"crawler": crawler, "horde": horde, "wiedergaenger": restless, "schild": shield, "schleuderin": slinger, "brecher": breaker, "ramme": ram, "kette": link_chain, "boss": boss,
        "koloss": colossus, "lichtfresser": eater, "fluegel": wing,
        "kraehe": crow, "kraehe_arm": lambda: crow_wing(False), "kraehe_hand": lambda: crow_wing(True), "kraehe_sack": crow_sack}
 
@@ -947,4 +952,4 @@ if __name__ == "__main__":
     os.makedirs(TEX, exist_ok=True)
     for name in sys.argv[1:] or ALL:
         hi, B, st, paint, tris, cloth = ALL[name]()
-        export(name, hi, B, paint, tris, st, OUT, TEX, cloth, 1 if name == "boss" else 2)
+        export(name, hi, B, paint, tris, st, OUT, TEX, cloth, {"boss": 1, "horde": 4}.get(name, 2))

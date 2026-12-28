@@ -26,11 +26,10 @@ func _defend(delta: float) -> void:
 	var best: Node3D = null
 	var best_d: float = Config.resident_bow_range if me._fort() == null else me._fort().defense.shot_range(Config.resident_bow_range)
 	for e in me.get_tree().get_nodes_in_group("enemies"):
-		if e.is_alive() and Lights.can_see(e.global_position, me.global_position) and e.threatens(me.global_position):   # nur, was man sieht und was etwas vorhat
-			var d := me.global_position.distance_to(e.global_position)
-			if d < best_d:
-				best_d = d
-				best = e
+		var d := me.global_position.distance_to(e.global_position)
+		if d < best_d and e.is_alive() and Lights.can_see(e.global_position, me.global_position) and e.threatens(me.global_position):   # nur, was man sieht und was etwas vorhat
+			best_d = d
+			best = e
 	if best == null:
 		return
 	_shoot_cd = Config.resident_bow_interval * me.attack_interval_factor()

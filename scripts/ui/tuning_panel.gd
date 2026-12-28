@@ -72,6 +72,8 @@ const ENTRIES := [
 	["Increase per siege", "siege_growth", 0, 20, 1, ""],
 	["Enemies stronger per day (+)", "enemy_power_per_day", 0.0, 0.3, 0.01, "0,08 = +8 %"],
 	["Max enemies at once", "max_enemies", 4, 30, 2, "Performance!"],
+	["Horde: Crawlers per wave", "horde_max", 50, 500, 50, "Performance! From the next horde night"],
+	["Horde every night on (1) / off (0)", "horde_always", 0, 1, 1, "to try it out; not on boss nights"],
 	["Gate health", "gate_health", 50, 600, 25, "from the next repair"],
 	["Nights until victory", "nights_to_win", 2, 60, 1, ""],
 	["Boss every … nights", "boss_night_every", 0, 25, 1, "0 = none"],

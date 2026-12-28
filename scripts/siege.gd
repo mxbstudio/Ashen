@@ -60,6 +60,8 @@ var _squads: Array = []            # 24. Chat: Trupps, die gerade anrücken (sie
 var _horn_ms := -100000              # 25. Chat: letztes Kriegshorn
 var _column_done := false          # 27. Chat: der lange Zug dieser Belagerung ist schon aufgebrochen
 var _open_squad = null             # … dieser nimmt gerade neue Angreifer auf
+var _horde: Horde = null           # 28.12.: die Schwarm-Nacht (enemies/horde.gd) …
+var _wave := 0                     # … so viele ihrer Welle müssen noch erscheinen
 
 
 func _ready() -> void:
@@ -136,6 +138,8 @@ func wind(n: int) -> Array:
 ## 26.12. (Max: Nächte zufällig, mehr als drei Arten): Art der Nacht n (NightData). Folgt wie der Wind aus dem Lauf-Zufall;
 ## keine der letzten drei Arten kommt gleich wieder. Die erste Nacht und die Boss-Nächte bringen die gewohnte Mischung.
 func night_type(n: int) -> String:
+	if Config.horde_always and boss_tier(n) == 0:
+		return "swarm"
 	if n <= Config.siege_first_night or boss_tier(n) > 0:
 		return "march"
 	var last := ["march"]
@@ -228,9 +232,7 @@ func _mark_last() -> void:
 func dawn_retreat() -> void:
 	if not active:
 		return
-	for e in _enemies:
-		if is_instance_valid(e) and e.is_alive():
-			e.queue_free()
+	_dismiss()
 	_crow_flocks = 0
 	_squads.clear()
 	get_tree().call_group("hud", "toast", "Daybreak – the rest withdraw into the darkness.")
@@ -274,7 +276,15 @@ func _start() -> void:
 	_mini = maxi(count / Config.miniboss_every, 1) if _night.has("leader") else mini_boss(count, fortress.day)
 	_setup_extras()
 	_boss_t = 9.0 if _boss_tier > 0 or _mini > 0 else -1.0   # der Boss kommt nach den ersten Gruppen
-	_spawn_t = 0.0
+	_spawn_t = Config.horde_muster
+	if _night.has("horde"):
+		_horde = Horde.new()
+		spawner.add_child(_horde)
+		_horde.setup(gate, player)
+		_wave = mini(Config.horde_max, ceili(_to_spawn * Config.horde_first))
+		Sfx.play("howl", 6.0, 0.05)
+	else:
+		_spawn_t = 0.0
 	_column_done = false
 	_enemies.clear()
 	spawner.enabled = false
@@ -294,10 +304,11 @@ func _spawn_step(delta: float) -> void:
 		_boss_t -= delta
 		if _boss_t < 0.0:
 			_spawn_boss()
-	if _to_spawn <= 0:
-		return
 	_spawn_t -= delta
-	if _spawn_t > 0.0:
+	if _horde and not raiding:
+		_horde_step()
+		return
+	if _to_spawn <= 0 or _spawn_t > 0.0:
 		return
 	# Platz: nur Angreifer zählen (nicht der Hauptmann, nicht herumstreifende Gegner) – sonst konnte der
 	# letzte Angreifer nie erscheinen und die Anzeige blieb bei „1 Angreifer“ stehen.
@@ -358,6 +369,31 @@ func _spawn_step(delta: float) -> void:
 		_spawn_one()
 
 
+## Die Horde kommt in Wellen: Jede sammelt sich im Dunkeln vor dem Tor, dann bricht sie los. Ist sie fast erschlagen, sammelt sich die nächste.
+func _horde_step() -> void:
+	if _horde.waiting and _spawn_t <= 0.0:
+		_horde.charge()
+		Sfx.play("horn", 2.0, 0.03)
+		Sfx.play("roar", -2.0, 0.05)
+		get_tree().call_group("camera", "impact", 0.5)
+	if _wave <= 0 and _to_spawn > 0 and not _horde.waiting and _horde.count() < Config.horde_next:
+		_wave = mini(Config.horde_max, _to_spawn)
+		_spawn_t = Config.horde_muster
+		Sfx.play("howl", 6.0, 0.05)
+	for i in mini(_wave, 4):
+		var a := _rng.randf_range(-0.9, 0.9)
+		var p: Vector3 = gate.global_position + Vector3(sin(a), 0, -cos(a)) * _rng.randf_range(16.0, 38.0)
+		p.y = 0.0
+		if not _horde.open_at(p) or p.distance_to(player.global_position) < Config.spawn_min_distance or Lights.is_lit(p):
+			continue
+		var e := _make(Horde.Member)
+		_place(e, p)
+		_horde.add(e, p)
+		_wave -= 1
+		if _rng.randf() < 0.03:
+			_give_torch(e)
+
+
 ## 24. Chat: neuer Trupp – Sammelplatz weit draußen im Dunkeln, Marschziel das Tor.
 func _new_squad(column := false):
 	var sq = SquadScript.new()
@@ -402,11 +438,14 @@ func _give_torches(members: Array) -> void:
 	var k := _rng.randi_range(0, every - 1)
 	for e in members:
 		k += 1
-		if k % every != 0 or not is_instance_valid(e):
-			continue
-		var t := TorchScript.new()
-		t.setup(e, e._bar_height() * 0.62, -1.0 if _rng.randf() < 0.5 else 1.0)
-		e.get_parent().add_child(t)
+		if k % every == 0 and is_instance_valid(e):
+			_give_torch(e)
+
+
+func _give_torch(e: Node3D) -> void:
+	var t := TorchScript.new()
+	t.setup(e, e._bar_height() * 0.62, -1.0 if _rng.randf() < 0.5 else 1.0)
+	e.get_parent().add_child(t)
 
 
 ## Sucht mit pick (liefert einen Vorschlag) eine Stelle draußen, die nicht im Licht und nicht beim Helden liegt.
@@ -423,6 +462,8 @@ func _dark_spot(pick: Callable) -> Vector3:
 
 ## 25. Chat: Mitte des nächsten anrückenden Trupps (für die Marschtrommel) – null, wenn keiner marschiert.
 func marching_center(from: Vector3):
+	if _horde and not raiding:
+		return gate.global_position + Vector3(0, 0, -14)
 	var best = null
 	var bd := INF
 	for sq in _squads:
@@ -667,6 +708,14 @@ func _on_gate_broken() -> void:
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive() and not e.flying:
 			e.raider = true
+	if _horde:
+		_break_in.call_deferred()   # das Tor fiel mitten in ihrer Rechnung
+
+
+func _break_in() -> void:
+	for e in _horde.break_in(Config.horde_raiders):
+		e.raider = true
+		_enemies.append(e)
 
 
 ## Ein Eindringling ist mit seiner Beute durchs Tor entkommen.
@@ -676,10 +725,16 @@ func raider_escaped(_e: Node3D) -> void:
 
 ## Die Zeit des Einbruchs ist um: wer noch lebt, zieht mit seiner Beute ab.
 func _raid_over() -> void:
+	_dismiss()
+	_end(false)
+
+
+func _dismiss() -> void:
+	if _horde:
+		_horde.finish()
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
 			e.queue_free()
-	_end(false)
 
 
 func _end(held: bool) -> void:
@@ -691,6 +746,9 @@ func _end(held: bool) -> void:
 	_to_spawn = 0
 	_boss_t = -1.0
 	_squads.clear()
+	if _horde:
+		_horde.finish()
+		_horde = null
 	spawner.enabled = true
 	gate.repair_full()
 	_omen_announced = false

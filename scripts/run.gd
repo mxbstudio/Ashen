@@ -301,7 +301,7 @@ static func foe_kind(from: Node) -> String:
 		return ""
 	if from.is_in_group("boss"):
 		return "boss"
-	var k: String = from.get_script().resource_path.get_file().get_basename()
+	var k: String = from.get_script().resource_path.get_file().get_basename().trim_prefix("horde_")
 	return k if FOES.has(k) else ""
 
 

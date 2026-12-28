@@ -474,6 +474,17 @@ var siege_torch_radius := 4.0      # m Lichtkreis einer Fackel
 var siege_torch_burn := 8.0        # s – so lange brennt eine fallen gelassene Fackel noch
 var siege_march_max := 45.0        # s – spätestens dann stürmt ein Trupp los (falls er irgendwo festhängt)
 var siege_night_hold := 90.0       # 23. Chat: so viele s hält die Nacht höchstens an, solange belagert wird – danach ziehen sich die Übrigen zurück
+# Horde (28.12., Max): die Schwarm-Nacht (NightData „swarm“), siehe enemies/horde.gd
+var horde_max := 300               # so viele kommen höchstens in einer Welle …
+var horde_first := 0.6             # … und dieser Anteil der Nacht in der ersten
+var horde_next := 25               # sind nur noch so viele übrig, sammelt sich die nächste Welle
+var horde_always := false          # zum Ausprobieren (Werte-Menü): jede Nacht ohne Boss ist eine Horden-Nacht
+var horde_muster := 5.0            # s – so lange sammeln sie sich im Dunkeln, dann bricht die Welle los
+var horde_xp := 0.25               # so oft gibt einer Erfahrung (xp 1)
+var horde_aggro := 9.0             # m – so nah am Helden lassen sie vom Tor ab
+var horde_biters := 5              # so viele springen den Helden höchstens zugleich an
+var horde_gate := 4                # so viele schaden dem Tor zugleich (die anderen drängeln nur)
+var horde_raiders := 14            # fällt das Tor, brechen so viele ins Lager ein
 var siege_mark_left := 3           # 23. Chat: so wenige Angreifer übrig -> sie sind markiert (auch im Dunkeln sichtbar, roter Pfeil)
 var gate_dps_crawler := 2.4        # Schaden pro Sekunde am Tor (Balancing 30.11.: ×1,5)
 var gate_dps_lighteater := 1.5

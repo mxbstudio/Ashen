@@ -48,6 +48,7 @@ var _hunt_cd := 0.0
 
 var _knock := Vector3.ZERO
 var rim := true                    # Randlicht (enemy_sight); an dünnen Federn flimmert es nur
+var shake := 0.3                   # Kamerastoß bei seinem Tod
 var bleeds := 1.0                  # 22.12.: so viel Blut verliert er (0 = keins: Stein)
 var _wound := Vector3.ZERO         # Richtung des letzten Treffers (dorthin spritzt es)
 var _flash := 0.0
@@ -176,22 +177,41 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	provoke()
 	hp -= amount
 	_flash = FLASH_TIME
+	_shown = _effect_free()
 	if _from and is_instance_valid(_from):
 		_wound = global_position - _from.global_position
-		if hp > 0.0:
+		if hp > 0.0 and _shown:
 			Blood.hit(get_parent(), _chest(), _wound, clampf(amount / max_hp * 2.0, 0.15, 1.0) * bleeds, _seen())
 	Sfx.play_at("hit", global_position, -6.0)
 	var heavy := amount >= max_hp * 0.25   # 60. Chat (Wucht): schwere Treffer größer, mit Stoß
 	if _from and _from.is_in_group("player"):
 		_feel_hit(_from, heavy)
-	var num := Label3D.new()
-	num.set_script(DamageNumber)
-	num.setup(amount, Color(1, 0.9, 0.6), false, heavy)
-	get_parent().add_child(num)
-	num.global_position = global_position + Vector3(randf_range(-0.3, 0.3), _bar_height() + 0.4, 0)
-	_hp_bar.set_fraction(hp / max_hp)
+	if _shown:
+		var num := Label3D.new()
+		num.set_script(DamageNumber)
+		num.setup(amount, Color(1, 0.9, 0.6), false, heavy)
+		get_parent().add_child(num)
+		num.global_position = global_position + Vector3(randf_range(-0.3, 0.3), _bar_height() + 0.4, 0)
+	_show_hp()
 	if hp <= 0.0:
 		_die()
+
+
+## 28.12. (Horde): Trifft ein Schlag Dutzende auf einmal, zeigen nur die ersten je Bild Zahl, Funken und Blut.
+static var _fx_frame := -1
+static var _fx_count := 0
+var _shown := true                 # der letzte Treffer war einer davon
+
+static func _effect_free() -> bool:
+	if Engine.get_process_frames() != _fx_frame:
+		_fx_frame = Engine.get_process_frames()
+		_fx_count = 0
+	_fx_count += 1
+	return _fx_count <= Config.eco(12, 7)
+
+
+func _show_hp() -> void:
+	_hp_bar.set_fraction(hp / max_hp)
 
 
 ## 60. Chat (Wucht): Treffer des Helden – Glutfunken, kleiner Rückstoß, bei schweren Treffern Kamerastoß.
@@ -200,8 +220,9 @@ func _feel_hit(from: Node3D, heavy: bool) -> void:
 	away.y = 0.0
 	if not is_in_group("boss") and away.length() > 0.05:
 		knockback(away.normalized() * Config.impact * (2.5 if heavy else 1.2))
-	ImpactFx.sparks(get_parent(), global_position + Vector3(0, _bar_height() * 0.6, 0) - away.normalized() * hit_radius,
-			10 if heavy else 5)
+	if _shown:
+		ImpactFx.sparks(get_parent(), global_position + Vector3(0, _bar_height() * 0.6, 0) - away.normalized() * hit_radius,
+				10 if heavy else 5)
 	_squash = SQUASH_TIME
 	_squash_k = (1.6 if heavy else 1.0) * minf(Config.impact, 1.5)
 	if heavy:
@@ -344,23 +365,15 @@ func _die() -> void:
 	remove_from_group("enemies")
 	collision_layer = 0
 	collision_mask = 0
-	_hp_bar.visible = false
 	Sfx.play_at("dust", global_position, 4.0, 0.15)   # 25. Chat: zerfällt zu Asche
 	Sfx.play_at("hit", global_position, -4.0, 0.0)   # 60. Chat: dumpfer Schlag darunter
-	# 60. Chat (Wucht): zerfällt zu Asche statt zu schrumpfen – eigene Farben (nicht die Sicht-Kopien), blendet
-	# den Körper von glühend über grau bis weg; Ascheflocken steigen auf; kurzer Stopp und Kamerastoß.
-	for m in model.find_children("*", "MeshInstance3D", true, false):
-		SightScript._front(m, false)
-	if _fig:
-		_fig.enemy_act("die", DISSOLVE_TIME * 1.6)   # sackt zusammen, während er zu Asche zerfällt
-	for m in _mats:
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-		m.vertex_color_use_as_albedo = false   # sonst bleibt der dunkle Blender-Schmutz und die Glut ist nicht zu sehen
-	ImpactFx.ash(get_parent(), global_position + Vector3(0, _bar_height() * 0.5, 0), clampf(hit_radius * 2.0, 0.8, 3.0))
-	if hp <= 0.0:
+	_crumble()
+	if _shown:
+		ImpactFx.ash(get_parent(), global_position + Vector3(0, _bar_height() * 0.5, 0), clampf(hit_radius * 2.0, 0.8, 3.0))
+	if hp <= 0.0 and _shown:
 		Blood.burst(get_parent(), _chest(), _wound, clampf(hit_radius * 1.9, 0.75, 1.9) * bleeds, _seen())
 	var boss := is_in_group("boss")
-	get_tree().call_group("camera", "impact", 0.6 if boss else 0.3)
+	get_tree().call_group("camera", "impact", 0.6 if boss else shake)
 	if _convert_t > 0.0:
 		_end_convert()
 		return   # Bekehrte geben keine EP
@@ -372,6 +385,19 @@ func _die() -> void:
 	if Lights.below:
 		get_tree().call_group("gruft", "ember", global_position)   # seine Glut bleibt am Boden liegen und leuchtet
 	died.emit(self)
+
+
+## 60. Chat (Wucht): zerfällt zu Asche statt zu schrumpfen – eigene Farben (nicht die Sicht-Kopien), blendet
+## den Körper von glühend über grau bis weg; Ascheflocken steigen auf; kurzer Stopp und Kamerastoß.
+func _crumble() -> void:
+	_hp_bar.visible = false
+	for m in model.find_children("*", "MeshInstance3D", true, false):
+		SightScript._front(m, false)
+	if _fig:
+		_fig.enemy_act("die", DISSOLVE_TIME * 1.6)   # sackt zusammen, während er zu Asche zerfällt
+	for m in _mats:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		m.vertex_color_use_as_albedo = false   # sonst bleibt der dunkle Blender-Schmutz und die Glut ist nicht zu sehen
 
 
 ## Steht dieser Gegner gerade im Dunkeln? Dann teilt er mehr Schaden aus.
@@ -875,10 +901,15 @@ func _hunt_think(_delta: float) -> Vector3:
 		return v.normalized() * speed
 	if _hunt_cd <= 0.0 and not shuns(_prey.global_position):
 		_hunt_cd = hunt_interval
-		var amount := hunt_damage * power * Config.resident_damage_factor * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night) * (1.0 + Config.dark_damage_bonus if in_darkness() else 1.0)
-		_prey.take_damage(amount, self)
+		_maul(_prey)
 		pose("smash")
 	return Vector3.ZERO
+
+
+## Schlag gegen einen Bewohner (oder Bekehrten).
+func _maul(who: Node3D) -> void:
+	who.take_damage(hunt_damage * power * Config.resident_damage_factor * Lights.by_time(Config.enemy_damage_day, Config.enemy_damage_night)
+			* (1.0 + Config.dark_damage_bonus if in_darkness() else 1.0), self)
 
 
 
@@ -1019,6 +1050,11 @@ var _shield_t := 0.0
 var _shield_thorns := 0.0
 
 
+## Wer hier bekehrt wird (die Horde macht daraus erst einen richtigen Kriecher, siehe horde_crawler.gd).
+func embody() -> EnemyBase:
+	return self
+
+
 func is_converted() -> bool:
 	return _convert_t > 0.0
 
@@ -1036,7 +1072,7 @@ func convert(duration: float, blast: bool) -> void:
 	_stagger_t = 0.0
 	_mark_t = 0.0
 	hp = max_hp
-	_hp_bar.set_fraction(1.0)
+	_show_hp()
 	model.rotation.x = 0.0
 	if has_method("_set_sucking"):
 		call("_set_sucking", false)
@@ -1148,7 +1184,7 @@ func ally_heal(amount: float) -> void:
 	if not is_alive():
 		return
 	hp = minf(hp + amount, max_hp)
-	_hp_bar.set_fraction(hp / max_hp)
+	_show_hp()
 
 
 func ally_shield(amount: float, t: float, thorns: float) -> void:
