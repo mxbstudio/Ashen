@@ -202,7 +202,7 @@ func _speak(at: Vector3, jump := 0) -> void:
 		"wacht":
 			for a in hero.combat.allies(8.0, true):
 				a.ally_shield(_avg * 0.8, 4.0, 0.0)
-		"morgen": hero.combat._heal(4.0)
+		"morgen": hero.combat._heal(4.0 * hero.vital())
 	if w == "candle":
 		hero.madness.add(-3.0)
 	elif w == "steps" and not fallen.is_empty():
