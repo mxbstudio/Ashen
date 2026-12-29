@@ -105,6 +105,7 @@ void fragment() {
 			leaves += step(0.16, length(world_at(SCREEN_UV + o, ip, iv) - world_at(SCREEN_UV + o + 1.5 * px, ip, iv))) * 0.125;
 		}
 		leaves = smoothstep(0.02, 0.14, leaves);
+		N = normalize(mix(N, vec3(0.3, 0.7, 0.55), leaves * 0.75));   // Nadeln: ruhige Fläche, die Form kommt aus dem gebackenen Licht
 #endif
 	}
 	vec3 ground_n = vec3(0.0, 1.0, 0.0);
@@ -202,8 +203,8 @@ void fragment() {
 	float ember = smoothstep(0.80, 0.93, (src.r - src.b) / max(src.r, 0.001)) * smoothstep(0.25, 0.6, src.r);   // Glut, nicht angeleuchtetes Holz
 	float cold_glow = smoothstep(0.75, 0.9, (src.g - src.r) / max(src.g, 0.001)) * smoothstep(0.2, 0.5, src.g);   // Pilze, Kräuter, Maskenaugen leuchten kalt
 	vec3 thing = mix(vec3(ls), src, 0.62) * mix(1.05, 1.0, night);
-	thing = mix(thing, vec3(ls) * vec3(0.75, 0.72, 0.72), leaves * 0.8);
-	thing = thing * mix(1.0, 0.9, night) + vec3(0.150, 0.138, 0.135) * mix(1.0, clamp(ls / near, 0.25, 2.2), 0.7) * lit * (1.0 - ember) * (1.0 - 0.8 * wet) + src * fire * 0.3;
+	thing = mix(thing, vec3(ls) * vec3(0.75, 0.72, 0.72), leaves * 0.35);
+	thing = thing * mix(1.0, 0.9, night) + vec3(0.150, 0.138, 0.135) * mix(1.0, mix(clamp(ls / near, 0.25, 2.2), clamp(sqrt(ls) * 4.6 + 0.04, 0.1, 1.9), leaves), mix(0.7, 1.0, leaves)) * lit * (1.0 - ember) * (1.0 - 0.8 * wet) + src * fire * 0.3;
 	thing += vec3(0.034, 0.050, 0.078) * (0.25 + sky) * clamp(ls / near, 0.35, 1.8) * moon * night * step(0.05, gm.g) * (1.0 - fig) * (1.0 - ember);   // Mond auf Gebäuden: die Form bleibt lesbar
 	thing *= 1.0 - 0.5 * fig * (1.0 - ember) * smoothstep(0.05, 0.6, max(fire.r, 1.0 - night));
 	thing += ash * lit * leaves * smoothstep(0.02, 0.22, ls) * 0.30;

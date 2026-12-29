@@ -29,7 +29,8 @@ var _r := 0.0
 var _player: Node3D
 var _open_at := Vector3.INF         # Bauplatz, der gerade gesetzt wird: rundum kahl statt um den Helden (INF = keiner)
 const Outline := preload("res://scripts/look/baum_umriss.gd")   # Umriss, Zellen und Schnittstellen aus dem Bäcker
-const VARIANTS := Outline.KINDS    # Baum i hat die Wuchsart i % VARIANTS
+static var PROBE := range(6).map(func(k): return load("res://scripts/look/probe_umriss_%d.gd" % k)) if OS.get_environment("ALT") == "" else []
+static var VARIANTS: int = 6 if PROBE else 4    # Baum i hat die Wuchsart i % VARIANTS
 const SIZE := 1.0 / 3.75           # Höhe aus der Karte (2,5–4,5) -> Maßstab des 12-m-Baums: 8 bis 15 m
 var _trees: Array[MultiMesh] = []  # je Wuchsart
 var _mats: Array[ShaderMaterial] = []   # je Wuchsart, zuletzt der Stumpf
@@ -499,7 +500,7 @@ func _set_visual(i: int) -> void:
 	_trees[i % VARIANTS].set_instance_transform(_slot[i].x, t)
 	_trees[i % VARIANTS].set_instance_custom_data(_slot[i].x, _state(i))
 	_stumps.set_instance_transform(_slot[i].y, _stump_transform(i))
-	_stumps.set_instance_custom_data(_slot[i].y, Color(i % VARIANTS, 0, 0))
+	_stumps.set_instance_custom_data(_slot[i].y, Color(i % 4, 0, 0))
 	_litter.set_instance_transform(_slot[i].y, t.translated_local(Vector3(0, 0.04, 0)) if standing(i) else HIDDEN)
 
 
@@ -640,18 +641,25 @@ func _build_multimesh() -> void:
 		m.set_shader_parameter("col_tex", preload("res://assets/look/wald/baum_farbe.webp"))
 		m.set_shader_parameter("nrm_tex", preload("res://assets/look/wald/baum_normale.webp"))
 		m.set_shader_parameter("dep_tex", preload("res://assets/look/wald/baum_tiefe.webp"))
+		var o = Outline
+		if PROBE and not stump:
+			o = PROBE[v]
+			m.set_shader_parameter("col_tex", load("res://assets/look/wald/probe%d_farbe.webp" % v))
+			m.set_shader_parameter("nrm_tex", load("res://assets/look/wald/probe%d_normale.webp" % v))
+			m.set_shader_parameter("dep_tex", load("res://assets/look/wald/probe%d_tiefe.webp" % v))
+			m.set_shader_parameter("depth_range", 5.0)
 		m.set_shader_parameter("stump", stump)
-		m.set_shader_parameter("kind", float(v))
-		m.set_shader_parameter("kinds", float(VARIANTS))
-		m.set_shader_parameter("views", float(Outline.VIEWS))
-		m.set_shader_parameter("grid", Outline.GRID)
-		m.set_shader_parameter("rect", Outline.RECT)
-		m.set_shader_parameter("cuts", PackedVector2Array(Outline.CUTS))
-		m.set_shader_parameter("cut", Outline.CUT)
-		m.set_shader_parameter("top", Outline.TOPS[v % VARIANTS])
+		m.set_shader_parameter("kind", 0.0 if PROBE else float(v))
+		m.set_shader_parameter("kinds", float(o.KINDS))
+		m.set_shader_parameter("views", float(o.VIEWS))
+		m.set_shader_parameter("grid", o.GRID)
+		m.set_shader_parameter("rect", o.RECT)
+		m.set_shader_parameter("cuts", PackedVector2Array(o.CUTS))
+		m.set_shader_parameter("cut", o.CUT)
+		m.set_shader_parameter("top", o.TOPS[0 if PROBE and not stump else v % 4])
 		m.set_shader_parameter("pieces", float(PIECES))
-		m.set_shader_parameter("spine", PackedVector2Array(Outline.SPINE))
-		m.set_shader_parameter("strips", PackedFloat32Array(Outline.STRIPS))
+		m.set_shader_parameter("spine", PackedVector2Array(o.SPINE))
+		m.set_shader_parameter("strips", PackedFloat32Array(o.STRIPS))
 		_mats.append(m)
 		_trees.append(_multimesh(_outline_mesh(v), m))
 	_stumps = _trees.pop_back()
@@ -669,7 +677,7 @@ func _build_multimesh() -> void:
 func _outline_mesh(v: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var bands: Array = Outline.BANDS[v] if v < VARIANTS else [Vector2(0.28, 0.72)]
+	var bands: Array = (PROBE[v].BANDS[0] if PROBE else Outline.BANDS[v]) if v < VARIANTS else [Vector2(0.28, 0.72)]
 	var rows: float = Outline.BANDS[0].size()
 	for b in bands.size():
 		if bands[b].x >= bands[b].y:
