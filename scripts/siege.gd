@@ -38,6 +38,8 @@ var last_night := 0                # in dieser Nacht (= Tag) gab es zuletzt eine
 var is_final := false
 var count := 0                     # wie viele Belagerungen schon waren
 var _to_spawn := 0
+var _elites := 0                    # so viele Runenträger kommen noch …
+var _elite_gap := 0                 # … verteilt: der nächste, sobald nur noch _elites × so viele Angreifer fehlen
 var _spawn_t := 0.0
 var _enemies: Array[Node3D] = []
 var _defense_t := 0.0
@@ -274,6 +276,8 @@ func _start() -> void:
 	_to_spawn = roundi(_to_spawn * _night["size"] * get_tree().get_first_node_in_group("gruft").siege_factor())
 	_boss_tier = boss_tier(fortress.day)
 	_mini = maxi(count / Config.miniboss_every, 1) if _night.has("leader") else mini_boss(count, fortress.day)
+	_elites = 0 if _night.has("horde") or fortress.day < Config.elite_night else 1 + (fortress.day - Config.elite_night) / Config.elite_every
+	_elite_gap = _to_spawn / (_elites + 1)
 	_setup_extras()
 	_boss_t = 9.0 if _boss_tier > 0 or _mini > 0 else -1.0   # der Boss kommt nach den ersten Gruppen
 	_spawn_t = Config.horde_muster
@@ -535,6 +539,13 @@ func _pick_script() -> Script:
 
 
 func _spawn_one() -> void:
+	if _elites > 0 and _to_spawn <= _elites * _elite_gap:
+		_elites -= 1
+		var id: String = Elite.POWERS.keys()[_rng.randi() % Elite.POWERS.size()]
+		var e := _make(NightData.Shield if id in ["wacht", "nacht"] else NightData.Lost)
+		_place(e, _front_pos())
+		Elite.make(e, id)
+		return
 	_place(_make(_pick_script()), _front_pos())
 
 
@@ -698,6 +709,7 @@ func _on_gate_broken() -> void:
 	Run.count("gate")   # 19.12. Ahnengruft
 	_escaped = 0
 	raid_left = Config.raid_time
+	_elites = 0
 	_to_spawn = mini(_to_spawn, Config.raid_extra)   # ein paar strömen noch nach
 	for sq in _squads:
 		sq.charge()

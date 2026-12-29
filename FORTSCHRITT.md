@@ -8,6 +8,14 @@ Sparmodus. Holz je Art (`forest.WOOD`): 60, 40, 60, 40, 24, 16, im Schnitt wie b
 7,5; `forest.CLEAR`). Stammdicke zählt für Kollision und Standplatz beim Fällen. Geprüft: alle Arten ganz gefällt, Speichern, Holz der Bewohner (27 statt 24 in 400 s),
 Browser. Rechenzeit im Test: + 5 %, im Sparmodus + 9 %; Download + 3,4 MB. Offen: Bildrate am Handy, Rückmeldung.
 
+**Runenträger (29.12., Max: „Ja, so einbauen“ zum Entwurf Elitegegner nach Diablo 4):** `enemies/elite.gd`. Ab Nacht 4 kommt ein Verlorener oder Schildträger
+mit einer Glutrune, alle 4 Nächte einer mehr (`elite_night`, `elite_every`; nicht in der Horde), über den Angriff verteilt. 4× Leben, 1,3× Größe, 1,25× Schaden,
+5× Glut. Die Rune schwebt über ihm, lädt sichtbar auf und bestimmt seine Kraft, immer mit Siegel am Boden als Vorwarnung: Cinderbound (Glutwelle, hindurchdashen),
+Thornbound (Dornen unter dem Helden), Stonebound (Kette zieht heran), Wardbound (Kuppeln schützen die anderen), Nightbound (ruft Kriecher). Nicht bekehrbar.
+Beute: Der erste jeder Nacht lässt genau seine Rune fallen, bei den anderen zerspringt sie. Einfache Gegner geben nur noch die ersten drei Runen (sonst wäre der Stab
+bis Nacht 4 leer). Drei Testläufe über 20 Nächte: alle gewonnen, kein Tod, der Held verliert ab Nacht 9 rund doppelt so viel Leben wie vorher; Träger stehen
+meist 15 bis 30 s; 21 bis 24 Runen je Lauf (vorher 18 bis 19). Bildrate am Handy ungemessen.
+
 **Wachen und Schützen am Tor sterben nicht, solange es steht (29.12., Max: „Erst, wenn das Tor kaputt ist“):** Wer als Wache am Tor, in Eisen davor
 oder als Schütze auf dem Steg steht, wird noch verletzt, fällt aber nie unter die Hälfte seines Lebens (`gate_guard_floor`) und bleibt auf seinem Platz.
 Fällt das Tor, gilt das nicht mehr (`resident_fight.behind_gate`). Geprüft: 5 schwere Treffer je Mann, vorher tot, jetzt 50 %; nach Torbruch sterblich.
@@ -24,7 +32,7 @@ Testläufe: Bot vorher 18 Tode, Nacht 19 und 20 verloren (ein ganzer Lauf); jetz
 Schluss), wehrlos stehend 3,6 bis 5,4 s. Das Tor steht ab Nacht 8 meist bei 100 %: für einen sicheren Spieler eher zu leicht, Max soll es fühlen.
 Offen: Ein vierter Lauf stürzte an Tag 14 einmal in der Engine ab (Pfeiltreffer, `arrow.gd` 45, Code dort unverändert), Ursache unbekannt.
 Vorbild Diablo 4: Leben wächst mit der Stufe, Heilung in Anteilen vom Höchstleben, einfache Gegner fallen in 1 bis 3 Treffern, Starke in 3 bis 6.
-Nicht übernommen: Rüstungswerte in Prozent, Tränke (im 28. Chat gestrichen), Elitegegner mit Zusatzkräften (Vorschlag an Max).
+Nicht übernommen: Rüstungswerte in Prozent, Tränke (im 28. Chat gestrichen).
 
 **Horde (28.12., Max: „so ne richtige Horde fände ich mega nice“, „Mach das mal mit der Schwarmtechnik“):** Die Schwarm-Nacht bringt jetzt bis zu
 `horde_max` 300 Kriecher zugleich (vorher 40), je Nacht sechsmal so viele wie sonst (Nacht 3: 150, Nacht 10: 444). Sie kommen in Wellen (erste

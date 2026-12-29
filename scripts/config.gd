@@ -25,9 +25,7 @@ var watch_drop_chance := 0.6       # stirbt der Träger, bleibt jedes Teil mit d
 # Glutrunen (24.12.) – Texte in rune_data.gd, Wirkung in runes.gd
 var rune_damage := 1.2            # Schaden eines Satzes, gemessen am mittleren Treffer des Helden
 var rune_wake := 12               # Glut (= Erfahrung toter Gegner), bis eine kalte Rune erwacht
-var rune_kills_first := 8         # die ersten drei Runen fallen nach je so vielen Gegnern …
-var rune_kills_day := 15          # … danach eine nach so vielen, dazu jeder Boss
-var rune_days := 2                # … aber höchstens alle so viele Tage (27.12., Max: deutlich weniger Beute; vorher jeden)
+var rune_kills_first := 8         # die ersten drei Runen fallen nach je so vielen Gegnern, danach nur Runenträger und Bosse
 # Talismane
 var loot_mini_chance := 0.2       # Rottenführer lässt mit dieser Chance einen Talisman fallen
 var loot_boss_chance := 0.4      # … große Nacht-Bosse und der Hauptmann
@@ -549,6 +547,15 @@ var enemy_power_per_day := 0.06    # Gegner werden jeden Tag stärker: Leben und
 var enemy_late_from := 5          # 26.12.: ab dem Tag danach kommen je Tag noch enemy_late_per_day dazu (sonst sind Nacht 8 bis 19 Routine)
 var enemy_late_per_day := 0.15     # (26.12. erst 0,10 ab Tag 7: gegen den stärkeren Helden zu leicht)
 var enemy_life_share := 0.45       # 29.12.: ihr Leben wächst nur mit diesem Anteil davon (Tag 10: ×1,6, Tag 20: ×2,5), der Schaden voll
+# Runenträger (enemies/elite.gd)
+var elite_night := 4                # ab dieser Nacht einer …
+var elite_every := 4                # … und alle so viele Nächte einer mehr (nicht in der Horde)
+var elite_hp := 4.0                # Leben ×
+var elite_power := 1.25            # Schaden ×
+var elite_size := 1.3
+var elite_xp := 5                  # Glut ×
+var elite_damage := 14.0           # Schaden seiner Zusatzkraft (× Tagesstärke)
+var elite_wave_speed := 6.5        # m/s der Glutwelle
 var crypt_power_share := 0.5       # 24.12.: Gegner in der Gruft wachsen nur mit diesem Anteil davon
 
 # --- Zonen (v0.2) -----------------------------------------------------------

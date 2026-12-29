@@ -217,6 +217,8 @@ var _torch_until := 0.0
 var _torch_bonus := 0.0
 var _guard_until := 0.0
 var _guard_full := false
+var _drag := Vector3.ZERO           # so schnell reißt ihn eine Kette mit (m/s), noch _drag_t s
+var _drag_t := 0.0
 var _invuln_until := 0.0
 var _burst := 0.0                  # Anteil des Höchstlebens, den er eben verloren hat (Config.burst_cap)
 var _haste_until := 0.0
@@ -248,6 +250,12 @@ func torch_cover(pos: Vector3) -> float:
 func ally_guard(t: float, full: bool) -> void:
 	_guard_until = _now() + t
 	_guard_full = full
+
+
+## Kette eines Runenträgers reißt ihn nach `to` (elite.gd).
+func drag_to(to: Vector3) -> void:
+	_drag = (to - global_position) / 0.25
+	_drag_t = 0.25
 
 
 func haste_run(t: float) -> void:
@@ -502,6 +510,9 @@ func _physics_process(delta: float) -> void:
 
 	if _walk_to != Vector3.INF and _dash_time <= 0.0 and input.length() <= 0.05:   # nicht über die Stelle hinauslaufen
 		velocity = velocity.limit_length(_flat(_walk_to).distance_to(_flat(global_position)) / delta)
+	if _drag_t > 0.0 and not is_dashing():
+		_drag_t -= delta
+		velocity = _drag
 	var mask := collision_mask
 	if _dig == "wood" and (_walk_to == Vector3.INF or _walk_t > 0.3):   # am Stamm schieben ihn die Nachbarbäume nicht weg
 		collision_mask = 0

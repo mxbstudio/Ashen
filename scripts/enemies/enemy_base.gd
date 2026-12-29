@@ -86,6 +86,7 @@ var hp_scale := 1.0                # Leben × (Schwarm: schwächere Kriecher) �
 var weight := 1                    # zählt als so viele Angreifer (Brecher 3)
 var flying := false                # Krähen: fliegen über Mauer und Fallen hinweg
 var _slow_t := 0.0                 # verlangsamt (Skills)
+var casting := 0.0                 # s, die ein Runenträger für seine Zusatzkraft stehen bleibt (elite.gd)
 var _root_t := 0.0                 # gefesselt (Skills)
 # 24. Chat: Trupp (siehe squad.gd) – marschiert in Reih und Glied heran, bis der Trupp losstürmt (dann null)
 var squad = null
@@ -169,14 +170,14 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	if _convert_t > 0.0:
 		if _from == null or not is_instance_valid(_from) or not _from.is_in_group("enemies"):
 			return   # Bekehrte verletzen nur noch Gegner
-		if _shield > 0.0:
-			var a := minf(_shield, amount)
-			_shield -= a
-			amount -= a
-			if _shield_thorns > 0.0:
-				_from.take_damage(a * _shield_thorns, self)
-			if amount <= 0.0:
-				return
+	if _shield > 0.0:   # Segen auf Bekehrten, Aschekuppel eines Runenträgers (elite.gd)
+		var a := minf(_shield, amount)
+		_shield -= a
+		amount -= a
+		if _shield_thorns > 0.0 and _from:
+			_from.take_damage(a * _shield_thorns, self)
+		if amount <= 0.0:
+			return
 	if _mark_t > 0.0:
 		amount *= 1.0 + Config.mark_bonus
 	provoke()
@@ -501,14 +502,14 @@ func _physics_process(delta: float) -> void:
 	_provoked_t -= delta
 	_slow_t -= delta
 	_root_t -= delta
+	_shield_t -= delta
+	if _shield_t <= 0.0:
+		_shield = 0.0
 	var desired: Vector3
 	var thinking := false
 	if _convert_t > 0.0:
 		_convert_t -= delta
 		_rally_t -= delta
-		_shield_t -= delta
-		if _shield_t <= 0.0:
-			_shield = 0.0
 		if _convert_t <= 0.0:
 			_convert_t = 0.001
 			_die()   # zerfällt zu Asche
@@ -545,7 +546,8 @@ func _physics_process(delta: float) -> void:
 		desired *= Config.stagger_slow
 	if _slow_t > 0.0:
 		desired *= Config.slow_factor
-	if _root_t > 0.0:
+	casting -= delta
+	if _root_t > 0.0 or casting > 0.0:
 		desired = Vector3.ZERO
 	desired = _detour(desired, delta)
 	velocity = desired + _knock

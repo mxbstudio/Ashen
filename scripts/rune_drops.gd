@@ -1,6 +1,7 @@
 ## Beute (28. Chat, Wunsch Max). 27.12. (Max): Es fällt nur, was zum Gegner passt (_goods); Kriecher und Krähen tragen nichts.
 ## - Runen (24.12.): die ersten drei nach je Config.rune_kills_first Gegnern (alle verschieden, Auslöser, die jeder sofort
-##   hat), danach alle Config.rune_days Tage eine nach Config.rune_kills_day Gegnern, dazu eine von jedem Boss (lieber eine, die noch fehlt).
+##   hat), danach nur noch vom ersten Runenträger jeder Nacht (elite.gd, genau seine; bei den anderen zerspringt sie) und von
+##   jedem Boss (lieber eine, die noch fehlt).
 ## - Talismane (19.12.): Rottenführer Config.loot_mini_chance, Nacht-Bosse und Hauptmann loot_boss_chance, Verlorene
 ##   loot_lost_talisman – solange noch einer fehlt.
 ## - Ember Heart (26.12.): jeder Nacht-Boss, für die vierte Stufe eines Gebäudes (BuildingData.PATHS).
@@ -28,10 +29,13 @@ static func on_enemy_died(e: Node3D) -> void:
 	var r: Runes = pl.runes
 	var day: int = e.get_tree().get_first_node_in_group("fortress").day
 	var bearer: bool = e.get_script() in [LostScript, SlingerScript, ShieldScript, BreakerScript]   # wer eine Rune tragen könnte
-	if boss or bearer and (r.found < 3 and r.kills >= Config.rune_kills_first or r.last_day + Config.rune_days <= day and r.kills >= Config.rune_kills_day):
-		if not boss:
-			r.kills = 0
+	var elite := e.get_node_or_null("Elite") as Elite
+	if elite:
+		if r.last_day < day:
 			r.last_day = day
+			_drop_rune(e, r, elite.rune)
+	elif boss or bearer and r.found < 3 and r.kills >= Config.rune_kills_first:
+		r.kills = 0
 		_drop_rune(e, r)
 	var talisman: float = Config.loot_lost_talisman if e.get_script() == LostScript else 0.0
 	if boss:
@@ -45,13 +49,14 @@ static func on_enemy_died(e: Node3D) -> void:
 		_drop_talisman(e, pl)
 
 
-static func _drop_rune(e: Node3D, r: Runes) -> void:
+static func _drop_rune(e: Node3D, r: Runes, id := "") -> void:
 	var fresh := func(id): return not r.bag.has(id) and not r.slots.has(id)
 	var pool: Array = FIRST if r.found < 3 else RuneData.ORDER
 	if (r.found < 3 or e.is_in_group("boss")) and pool.any(fresh):
 		pool = pool.filter(fresh)
 	r.found += 1
-	var id: String = pool.pick_random()
+	if id == "":
+		id = pool.pick_random()
 	LootDrop.drop(e.get_parent(), e.global_position, AshFx.EMBER, "Rune", "rune", func() -> String:
 		r.add(id)
 		if r.slots.has(""):

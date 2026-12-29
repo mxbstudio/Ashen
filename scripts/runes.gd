@@ -17,7 +17,7 @@ var slots := ["", "", ""]
 var embers := [0.0, 0.0, 0.0]     # gesammelte Glut je Fassung, wach ab Config.rune_wake
 var found := 0
 var kills := 0                    # seit dem letzten Fund (RuneDrops)
-var last_day := 0                 # Tag des letzten Funds von einfachen Gegnern
+var last_day := 0                 # Tag des letzten Funds von einem Runenträger
 
 var _avg := 12.0
 var _strikes := 0
