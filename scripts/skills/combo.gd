@@ -226,7 +226,7 @@ func touch(e: Node3D) -> bool:
 func _drink(e: Node3D, amount: float, most: int) -> void:
 	if _healed < most:
 		_healed += 1
-		hero.combat._heal(amount)
+		hero.combat._heal(amount * hero.vital())
 		EmberStream.release(hero, e.global_position + Vector3(0, 0.7, 0), 0)
 
 
@@ -574,11 +574,11 @@ func _small(a: Dictionary, deal: Callable) -> void:
 	match key:
 		"bastion":
 			for f in hero.combat.allies(Config.ward_radius, true):
-				f.ally_shield(Config.ward_amount * 0.6, Config.ward_time, 0.0)
+				f.ally_shield(Config.ward_amount * 0.6 * (hero.vital() if f == hero else 1.0), Config.ward_time, 0.0)
 				AshDome.on(f, Config.ward_time)
 			AshFx.wave(get_parent(), o, clock["hi"], pale, 0.3, 0.0, 1.6)
 		"mercy":
-			hero.combat._heal(6.0)
+			hero.combat._heal(6.0 * hero.vital())
 			for f in hero.combat.allies(Config.lay_radius, false):
 				f.ally_heal(Config.lay_heal * 0.6)
 				Lights.cold_flash(f.global_position, 2.5, AshFx.BONE, 1.0)

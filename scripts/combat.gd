@@ -279,7 +279,7 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	var h: float = ctx.get("heal", 0.0)
 	if h > 0.0:
 		var give := h * 0.25 if _br("mend", "a") else h   # Max: 40 % war zu stark
-		_heal(give)
+		_heal(give * player.vital())
 		if not _br("mend", "a"):
 			ctx["heal"] = 0.0
 	if skill == "rift" and _br("rift", "b"):
@@ -293,7 +293,7 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 				if a.ally_missing() > 0.5:
 					a.ally_heal(dealt * st * 0.5)
 	if skill == "scythe" and _br("scythe", "b"):
-		_heal(2.0)
+		_heal(2.0 * player.vital())
 	# Splitter (20. Chat): der erste Treffer springt auf weitere Gegner über
 	if int(ctx.get("splinter", 0)) > 0 and not ctx.get("is_splinter", false):
 		var times := int(ctx["splinter"])
@@ -903,11 +903,11 @@ func _ward(k: float) -> void:
 	if _br("ward", "b"):
 		for a in list:
 			if _flat_dist(a.global_position, best.global_position) <= 4.0:
-				a.ally_shield(amount * 0.5, Config.ward_time, thorns)
+				a.ally_shield(amount * 0.5 * (player.vital() if a == player else 1.0), Config.ward_time, thorns)
 				AshDome.on(a, Config.ward_time)
 		Lights.cold_flash(best.global_position, 4.0, Color(0.5, 0.65, 1.0), 2.0)
 	else:
-		best.ally_shield(amount, Config.ward_time, thorns)
+		best.ally_shield(amount * (player.vital() if best == player else 1.0), Config.ward_time, thorns)
 		AshDome.on(best, Config.ward_time)
 		Lights.cold_flash(best.global_position, 2.5, Color(0.5, 0.65, 1.0), 2.0)
 
@@ -917,7 +917,7 @@ func _dome(k: float) -> void:
 	var lv := _lvl("dome") - 1
 	var wide := _br("dome", "b")
 	var amount := (Config.dome_amount + Config.dome_per_level * lv) * k * (0.7 if wide else 1.0)
-	player.light_dome(amount, Config.dome_time + lv, (Config.dome_radius + Config.dome_radius_per_level * lv) * (1.5 if wide else 1.0), _br("dome", "a"))
+	player.light_dome(amount * player.vital(), Config.dome_time + lv, (Config.dome_radius + Config.dome_radius_per_level * lv) * (1.5 if wide else 1.0), _br("dome", "a"))
 	Lights.cold_flash(player.global_position, 3.0, Color(1.0, 1.0, 0.95), 1.2)
 
 

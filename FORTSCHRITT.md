@@ -1,5 +1,23 @@
 # Aschen – Fortschritt
 
+**Wachen und Schützen am Tor sterben nicht, solange es steht (29.12., Max: „Erst, wenn das Tor kaputt ist“):** Wer als Wache am Tor, in Eisen davor
+oder als Schütze auf dem Steg steht, wird noch verletzt, fällt aber nie unter die Hälfte seines Lebens (`gate_guard_floor`) und bleibt auf seinem Platz.
+Fällt das Tor, gilt das nicht mehr (`resident_fight.behind_gate`). Geprüft: 5 schwere Treffer je Mann, vorher tot, jetzt 50 %; nach Torbruch sterblich.
+
+**Balancing nach Vorbild Diablo 4 (29.12., Max: „man stirbt sofort“, „einige Gegner halten zu viel aus“, „viel davon abschauen“):** Ursache
+gemessen: Das Heldenleben wuchs kaum (100, mit Rüstung 170), der Gegnerschaden bis Tag 20 auf gut das Vierfache; wehrlos vor dem Tor war man in der
+Horde Nacht 10 nach 0,5 s tot, Nacht 18 nach 0,2 s. Verlorene, Schildträger und Brecher brauchten spät 14, 15 und 25 Heldentreffer.
+Jetzt: +5 Leben je Stufe (`hero_life_per_level`); alle Treffer zusammen nehmen auf einmal höchstens 35 % des Lebens (`burst_cap`, Bosse 60 %, je Sekunde
+werden 18 % wieder frei), also mindestens gut 3,5 s bis zum Tod; ankommende Glut heilt (`ember_heal` 0,6 % je Erfahrungspunkt); feste
+Heilungen, Schilde und das Feuer wachsen mit dem Höchstleben (`player.vital`). Gegnerleben: Verlorene 55 statt 80, Schildträger 50 statt 70,
+Brecher 110 statt 150, und es wächst nur zu 45 % mit (`enemy_life_share`), ihr Schaden voll. Dafür mehr Angreifer (`siege_growth` 9 statt 7) und mehr
+Torschaden (`gate_power_share` 0,8 statt 0,5).
+Testläufe: Bot vorher 18 Tode, Nacht 19 und 20 verloren (ein ganzer Lauf); jetzt kein Tod in drei Läufen (zwei gewonnen, einer kurz vor
+Schluss), wehrlos stehend 3,6 bis 5,4 s. Das Tor steht ab Nacht 8 meist bei 100 %: für einen sicheren Spieler eher zu leicht, Max soll es fühlen.
+Offen: Ein vierter Lauf stürzte an Tag 14 einmal in der Engine ab (Pfeiltreffer, `arrow.gd` 45, Code dort unverändert), Ursache unbekannt.
+Vorbild Diablo 4: Leben wächst mit der Stufe, Heilung in Anteilen vom Höchstleben, einfache Gegner fallen in 1 bis 3 Treffern, Starke in 3 bis 6.
+Nicht übernommen: Rüstungswerte in Prozent, Tränke (im 28. Chat gestrichen), Elitegegner mit Zusatzkräften (Vorschlag an Max).
+
 **Horde (28.12., Max: „so ne richtige Horde fände ich mega nice“, „Mach das mal mit der Schwarmtechnik“):** Die Schwarm-Nacht bringt jetzt bis zu
 `horde_max` 300 Kriecher zugleich (vorher 40), je Nacht sechsmal so viele wie sonst (Nacht 3: 150, Nacht 10: 444). Sie kommen in Wellen (erste
 `horde_first` 60 %): sammeln sich fünf Sekunden im Dunkeln (rote Augen, ein paar Fackeln), brechen mit Hornstoß los, umringen den Helden, klettern am Tor übereinander und

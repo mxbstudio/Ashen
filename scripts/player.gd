@@ -51,9 +51,14 @@ var _push_from := Vector3.ZERO
 var _push_n := 0                   # Sekunden in Folge ohne Vorankommen
 
 
-## Maximales Leben: Grundwert + Bonus-Karten + Rüstung.
+## Maximales Leben: Grundwert + Stufe + Bonus-Karten + Rüstung.
 func max_hp() -> float:
-	return maxf(Config.player_max_health + bonus_hp + gear_hp(), 30.0)
+	return maxf(Config.player_max_health + Config.hero_life_per_level * (level - 1) + bonus_hp + gear_hp(), 30.0)
+
+
+## Feste Heilungen und Schilde gelten für das Anfangsleben und wachsen mit dem Höchstleben mit.
+func vital() -> float:
+	return max_hp() / Config.player_max_health
 
 
 func lantern_max() -> float:
@@ -137,6 +142,10 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 	var foe := Run.foe_kind(_from)   # 19.12. Ahnengruft: Last „Old Wound“, Schaden je Gegnerart
 	if foe != "" and foe == Run.mask.get("foe", ""):
 		amount *= 1.0 + Run.mask_bonus("foe_dmg")
+	# Kein plötzlicher Tod: alle Treffer zusammen nehmen auf einmal höchstens burst_cap (29.12.)
+	var cap := Config.burst_cap_boss if _from and _from.is_in_group("boss") else Config.burst_cap
+	amount = minf(amount, maxf(max_hp() * (cap - _burst), 1.0))
+	_burst += amount / max_hp()
 	if _from:
 		DebugOverlay.watch("Last hit", "%s (%d)" % [_from.get_script().resource_path.get_file().get_basename(), int(amount)])
 	if foe != "":
@@ -209,6 +218,7 @@ var _torch_bonus := 0.0
 var _guard_until := 0.0
 var _guard_full := false
 var _invuln_until := 0.0
+var _burst := 0.0                  # Anteil des Höchstlebens, den er eben verloren hat (Config.burst_cap)
 var _haste_until := 0.0
 
 
@@ -264,13 +274,15 @@ func gain_xp(amount: int) -> void:
 	while xp >= xp_for_next_level():
 		xp -= xp_for_next_level()
 		level += 1
+		health += Config.hero_life_per_level
 		leveled_up.emit(level)   # gefeiert wird erst, wenn die Glut in der Leiste ankommt (hud)
 
 
 ## EP, die für die nächste Stufe nötig sind (lv: von dieser Stufe aus, 0 = jetzige).
-## Glut (ember_stream.gd) ist beim Helden angekommen: die Leiste füllt sich, die Laterne bekommt Öl und lodert auf.
+## Glut (ember_stream.gd) ist beim Helden angekommen: die Leiste füllt sich, sie heilt ihn, die Laterne bekommt Öl und lodert auf.
 func gather_embers(amount: int) -> void:
 	lantern.feed(amount)
+	heal(max_hp() * Config.ember_heal * amount)
 	runes.feed(amount)
 	get_tree().call_group("hud", "xp_arrived", amount)
 
@@ -400,6 +412,7 @@ func _check_pocket() -> void:
 
 func _die() -> void:
 	health = 0.0
+	_burst = 0.0
 	dead_timer = Config.respawn_delay
 	Sfx.play("death", 0.0, 0.0)
 	model.visible = false
@@ -422,6 +435,7 @@ func _respawn() -> void:
 func _physics_process(delta: float) -> void:
 	_dash_cd = maxf(_dash_cd - delta, 0.0)
 	hurt_flash = maxf(hurt_flash - delta, 0.0)
+	_burst = maxf(_burst - Config.burst_refill * delta, 0.0)
 	if protect_timer > 0.0:
 		protect_timer -= delta
 		model.visible = fmod(protect_timer, 0.2) > 0.1 or protect_timer <= 0.0   # blinkt
@@ -434,7 +448,7 @@ func _physics_process(delta: float) -> void:
 	# Am Feuer: langsam heilen, Trage abladen (28. Chat: Tränke entfernt)
 	var src := Lights.refill_source_at(global_position)
 	if src != null:
-		heal(Config.fire_heal_per_second * delta)
+		heal(Config.fire_heal_per_second * vital() * delta)
 		unload()
 	_dig = ""
 	_gather(delta)

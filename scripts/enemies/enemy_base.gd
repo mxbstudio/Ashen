@@ -110,7 +110,7 @@ func _ready() -> void:
 		m.emission = _base_emission[-1]
 	if not is_in_group("boss"):
 		power = power_on_day(_current_day(), Config.crypt_power_share if has_meta("gruft") else 1.0)
-		max_hp *= power
+		max_hp *= life_at(power)
 	max_hp *= hp_scale
 	hp = max_hp
 	_hp_bar = Node3D.new()
@@ -128,6 +128,11 @@ func _ready() -> void:
 static func power_on_day(day: int, share: float) -> float:
 	return 1.0 + share * (Config.enemy_power_per_day * maxf(day - 1, 0)
 			+ Config.enemy_late_per_day * maxf(day - Config.enemy_late_from, 0))
+
+
+## Leben wächst langsamer als der Schaden (29.12.): sonst werden starke Gegner spät zu zäh.
+static func life_at(strength: float) -> float:
+	return 1.0 + (strength - 1.0) * Config.enemy_life_share
 
 
 func _current_day() -> int:

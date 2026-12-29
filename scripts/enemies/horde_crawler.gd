@@ -37,7 +37,7 @@ func _ready() -> void:
 	phase = randf() * 88.0
 	bite_cd = randf_range(0.0, Config.crawler_attack_pause.x)
 	power = power_on_day(_current_day(), 1.0)
-	max_hp = Config.hp_crawler * power * hp_scale
+	max_hp = Config.hp_crawler * life_at(power) * hp_scale
 	hp = max_hp
 
 

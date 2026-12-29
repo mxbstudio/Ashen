@@ -520,7 +520,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		if amount <= 0.0:
 			_number("blocked", Color(0.55, 0.8, 1.0))
 			return
-	hp -= amount
+	hp = maxf(hp - amount, minf(hp, max_hp() * Config.gate_guard_floor) if fight.behind_gate() else 0.0)
 	if now < _guard_until and hp < max_hp() * 0.2:   # Letzter Wall: unverwundbar statt sterben
 		hp = max_hp() if _guard_full else maxf(hp, 1.0)
 		_guard_until = 0.0
@@ -547,6 +547,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		fight._call_help(_from)
 	if (state == State.HELP or fight.iron) and hp > max_hp() * Config.help_flee_hp:
 		return   # wer hilft oder in Eisen steht, kämpft weiter, bis er selbst schwer verletzt ist
+	if fight.behind_gate():
+		return   # hält seinen Platz, solange das Tor steht
 	# Angegriffen (Wunsch Max, achter Chat): jeder flieht ins Dorf – weg vom Angreifer, nach hinten ins Lager
 	# (draußen erst durchs Tor). Wachen und Schützen auf dem Turm halten ihren Platz.
 	if _from != null and is_instance_valid(_from) and not fight.is_guard() and state != State.DEFEND:

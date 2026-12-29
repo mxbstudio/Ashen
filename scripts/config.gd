@@ -5,6 +5,12 @@ extends Node
 
 # --- Hüter -----------------------------------------------------------------
 var player_max_health := 100.0
+# 29.12. (Max: „man stirbt sofort“, Vorbild Diablo 4): Leben wächst mit der Stufe, Glut heilt, nichts tötet auf einen Schlag
+var hero_life_per_level := 5.0    # so viel mehr Leben je Heldenstufe
+var ember_heal := 0.006           # Anteil des Höchstlebens je Erfahrungspunkt, wenn die Glut eines Gegners ankommt
+var burst_cap := 0.35             # so viel seines Höchstlebens verliert er höchstens auf einmal, egal wie viele zuschlagen …
+var burst_cap_boss := 0.6         # … durch Schläge von Bossen …
+var burst_refill := 0.18          # … und so viel davon wird je Sekunde wieder frei
 # --- Rüstung des Helden (Wunsch Max, 2.12.; Talente im 28. Chat entfernt) ---
 # Ausrüstung des Helden (Wunsch Max, achter Chat) – Zutaten je Teil in gear_data.gd
 var gear_armor_hp := 70.0          # Rüstung: maximales Leben (19.12.: Helm + Kettenhemd + Beinschienen in einem)
@@ -51,7 +57,7 @@ var mule_cost := {"bretter": 20, "getreide": 10}
 var death_time_loss := 60.0        # s, die beim Tod vergehen
 var respawn_delay := 2.5           # s Todesbildschirm, bevor er am Feuer erscheint
 var respawn_protection := 3.0      # s unverwundbar nach dem Wiedererscheinen
-var fire_heal_per_second := 10.0   # am Feuer heilt der Hüter langsam
+var fire_heal_per_second := 10.0   # am Feuer heilt der Hüter langsam (je 100 Höchstleben)
 
 # --- Laterne ---------------------------------------------------------------
 var lantern_burn_time := 180.0     # s volle Brenndauer
@@ -437,7 +443,7 @@ var gate_health := 200.0
 var slow_factor := 0.45            # verlangsamte Gegner (Aschesturm u. a.) laufen nur so schnell
 var watch_warning := 5.0           # s vor der Belagerung ruft die Wache (früher: Hund)
 var siege_size := 18               # Gegner in der ersten Belagerung (26.12. vorher 16)
-var siege_growth := 7              # jede weitere Belagerung: so viele mehr (26.12. vorher 3: Held und Wachen sind stärker)
+var siege_growth := 9              # jede weitere Belagerung: so viele mehr (26.12. vorher 3: Held und Wachen sind stärker)
 var siege_size_max := 140          # mehr Angreifer bringt eine normale Belagerung nie (gleichzeitig: siege_column_max, max_enemies)
 var final_siege_size := 100        # letzter Sturm in der letzten Nacht … (24.12. vorher 90)
 var final_siege_size_boss := 80    # … so groß, wenn der Hauptmann vorher besiegt wurde (24.12. vorher 70)
@@ -446,7 +452,8 @@ var gate_health_2 := 400.0         # Torleben Bohlentor (Stufe 1: gate_health)
 var gate_health_3 := 700.0         # beschlagenes Tor
 var gate_health_4 := 1000.0        # Eisentor
 var gate_health_5 := 1300.0        # Torhaus mit zweitem Steg (19.12.)
-var gate_power_share := 0.5        # Torschaden wächst nur zur Hälfte mit der Gegnerstärke (Tag 30: ×1,87 statt ×2,74)
+var gate_guard_floor := 0.5         # 29.12. (Max): solange das Tor steht, fällt das Leben seiner Wachen und Schützen nie unter diesen Anteil
+var gate_power_share := 0.8        # Torschaden wächst nur mit diesem Anteil der Gegnerstärke (29.12. vorher 0,5: sonst steht das Tor spät immer bei 100 %)
 # Wachen (Etappe 10): Bewohner mit Speeren aus dem Lager stehen bei Belagerungen innen am Tor und stechen zu
 var guard_posts := 4               # Plätze am Tor (+ 2 je Torstufe über 1)
 var guard_damage := 10.0           # Schaden je Stich (× Kampftraining; 26.12. vorher 4)
@@ -514,7 +521,7 @@ var slinger_flee_range := 7.0      # m – kommt der Held näher, läuft er weg
 var xp_slinger := 2
 # Brecher: langsam, viel Leben, Ramme – nur das Tor zählt (zählt als 3 Angreifer)
 var breaker_night := 9
-var hp_breaker := 150.0
+var hp_breaker := 110.0       # 29.12. vorher 150: brauchte 10 Treffer
 var breaker_speed := 1.3
 var gate_dps_breaker := 15.0
 var breaker_weight := 3
@@ -523,7 +530,7 @@ var breaker_damage := 11.0         # Rammstoß gegen den Helden (vorher lost_dam
 var breaker_windup := 1.3          # s Vorwarnung (Warnstreifen am Boden)
 # Schildträger: Schild nach vorn, Pfeile von vorn machen kaum Schaden
 var shield_night := 12
-var hp_shield := 70.0
+var hp_shield := 50.0         # 29.12. vorher 70
 var shield_speed := 1.9
 var shield_damage := 14.0
 var shield_block_ranged := 0.25    # so viel Schaden kommt von vorn durch (Pfeile, Speer)
@@ -541,6 +548,7 @@ var xp_crow := 1
 var enemy_power_per_day := 0.06    # Gegner werden jeden Tag stärker: Leben und Schaden +6 % je Tag (Tag 10: ×1,54, Tag 30: ×2,74, Tag 50: ×3,94; vorher 0,08 bei 10 Nächten)
 var enemy_late_from := 5          # 26.12.: ab dem Tag danach kommen je Tag noch enemy_late_per_day dazu (sonst sind Nacht 8 bis 19 Routine)
 var enemy_late_per_day := 0.15     # (26.12. erst 0,10 ab Tag 7: gegen den stärkeren Helden zu leicht)
+var enemy_life_share := 0.45       # 29.12.: ihr Leben wächst nur mit diesem Anteil davon (Tag 10: ×1,6, Tag 20: ×2,5), der Schaden voll
 var crypt_power_share := 0.5       # 24.12.: Gegner in der Gruft wachsen nur mit diesem Anteil davon
 
 # --- Zonen (v0.2) -----------------------------------------------------------
@@ -666,7 +674,7 @@ var sacrifice_lantern_cost := 4.0  # Opferlicht: kostet so viele Sekunden Latern
 # --- Gegner ----------------------------------------------------------------
 var hp_crawler := 10.0
 var hp_lighteater := 20.0
-var hp_lost := 80.0
+var hp_lost := 55.0            # 29.12. vorher 80: brauchte 5 bis 6 Treffer, jetzt 3 bis 4
 var hp_restless := 50.0           # 16.12.: Wiedergänger (unbestatteter Bewohner, kämpft wie ein Verlorener)
 var hp_boss := 800.0
 
