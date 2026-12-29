@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Häuser im richtigen Maßstab (29.12., Max: „proportional noch nicht ganz korrekt“; Entwurf: „Ja, so einbauen“):** Die Leute sind 1,85 m groß,
+Haustüren waren aber nur 1,25 bis 1,6 m und Geschosse 1,35 m hoch. Jetzt: Türen rund 2 m, Erdgeschoss ab 2,3 m (Schweinestall 1,85 m), größere Fenster; Stufe 2 bekommt
+einen Kniestock, Stufe 3 ein volles Obergeschoss mit Gaube statt zwei Zwergengeschossen (`baukasten.gd` `geschoss`). Grundflächen, Bauplätze und Wege gleich.
+Stufe 1 ist rund 0,5 m höher, Stufe 3 etwa wie vorher; Häuser verdecken im Testdorf 34 statt 31 % des Bodens. Offen: Rückmeldung.
+
 **Sechs neue Nadelbäume (29.12., Max: „dichte Nadelbäume … hochprofessionell und urig“; Entwurf: „Ja, alle sechs einbauen“):** Urfichte,
 Lanzentanne, Wettertanne (mehrere Wipfel), Witwenfichte (halb tot, Flechten), Krummkiefer und Jungfichte ersetzen die Asche-Kiefern überall. Gebaut in
 `tools/impostor/nadelbaum.gd`: jede Nadel einzeln, das Licht zwischen den Astlagen wird beim Backen ausgerechnet. Je Art ein eigener Atlas
