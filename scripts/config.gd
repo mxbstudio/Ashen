@@ -452,6 +452,7 @@ var gate_health_2 := 400.0         # Torleben Bohlentor (Stufe 1: gate_health)
 var gate_health_3 := 700.0         # beschlagenes Tor
 var gate_health_4 := 1000.0        # Eisentor
 var gate_health_5 := 1300.0        # Torhaus mit zweitem Steg (19.12.)
+var gate_guard_floor := 0.5         # 29.12. (Max): solange das Tor steht, fällt das Leben seiner Wachen und Schützen nie unter diesen Anteil
 var gate_power_share := 0.8        # Torschaden wächst nur mit diesem Anteil der Gegnerstärke (29.12. vorher 0,5: sonst steht das Tor spät immer bei 100 %)
 # Wachen (Etappe 10): Bewohner mit Speeren aus dem Lager stehen bei Belagerungen innen am Tor und stechen zu
 var guard_posts := 4               # Plätze am Tor (+ 2 je Torstufe über 1)

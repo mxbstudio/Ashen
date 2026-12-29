@@ -69,6 +69,11 @@ func is_guard() -> bool:
 	return me.state == Resident.State.DEFEND and is_instance_valid(_post_tower) and _post_tower.is_in_group("gate")
 
 
+## Wache am Tor oder Schütze auf dem Steg: stirbt nicht, solange das Tor steht (29.12., Max).
+func behind_gate() -> bool:
+	return me.state == Resident.State.DEFEND and me._fort().defense.gate_node().is_intact()
+
+
 func stop_defend() -> void:
 	iron = false
 	me.remove_from_group("iron")

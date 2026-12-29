@@ -1,5 +1,9 @@
 # Aschen – Fortschritt
 
+**Wachen und Schützen am Tor sterben nicht, solange es steht (29.12., Max: „Erst, wenn das Tor kaputt ist“):** Wer als Wache am Tor, in Eisen davor
+oder als Schütze auf dem Steg steht, wird noch verletzt, fällt aber nie unter die Hälfte seines Lebens (`gate_guard_floor`) und bleibt auf seinem Platz.
+Fällt das Tor, gilt das nicht mehr (`resident_fight.behind_gate`). Geprüft: 5 schwere Treffer je Mann, vorher tot, jetzt 50 %; nach Torbruch sterblich.
+
 **Balancing nach Vorbild Diablo 4 (29.12., Max: „man stirbt sofort“, „einige Gegner halten zu viel aus“, „viel davon abschauen“):** Ursache
 gemessen: Das Heldenleben wuchs kaum (100, mit Rüstung 170), der Gegnerschaden bis Tag 20 auf gut das Vierfache; wehrlos vor dem Tor war man in der
 Horde Nacht 10 nach 0,5 s tot, Nacht 18 nach 0,2 s. Verlorene, Schildträger und Brecher brauchten spät 14, 15 und 25 Heldentreffer.
