@@ -747,8 +747,8 @@ func aura_step(delta: float) -> void:
 	var best: Node3D = null
 	var best_d := Config.convert_radius
 	for e in enemies():
-		if e.is_in_group("boss") or not e.has_method("convert"):
-			continue   # Bosse und Rottenführer widerstehen, die Übungspuppe auch
+		if e.is_in_group("boss") or e.has_node("Elite") or not e.has_method("convert"):
+			continue   # Bosse, Rottenführer und Runenträger widerstehen, die Übungspuppe auch
 		var d := _flat_dist(e.global_position, player.global_position)
 		if d < best_d:
 			best_d = d

@@ -73,6 +73,7 @@ const ENTRIES := [
 	["Enemies stronger per day (+)", "enemy_power_per_day", 0.0, 0.3, 0.01, "0,08 = +8 %"],
 	["Enemy life: share of that growth", "enemy_life_share", 0.0, 1.0, 0.1, "damage always grows fully"],
 	["Max enemies at once", "max_enemies", 4, 30, 2, "Performance!"],
+	["Rune bearers from night", "elite_night", 2, 20, 1, "enemies with a rune and its power; not on horde nights"],
 	["Horde: Crawlers per wave", "horde_max", 50, 500, 50, "Performance! From the next horde night"],
 	["Horde every night on (1) / off (0)", "horde_always", 0, 1, 1, "to try it out; not on boss nights"],
 	["Gate health", "gate_health", 50, 600, 25, "from the next repair"],
