@@ -16,9 +16,9 @@ def halb(img):
     return np.clip(rgb, 0, 255), a[..., 3]
 
 
-alpha = halb(Image.open(f"{src}/col.png"))[1] > 110
+alpha = halb(Image.open(f"{src}/{name}_col.png"))[1] > 110
 for key, out in (("col", "farbe"), ("nrm", "normale"), ("dep", "tiefe")):
-    rgb = halb(Image.open(f"{src}/{key}.png"))[0]
+    rgb = halb(Image.open(f"{src}/{name}_{key}.png"))[0]
     have = alpha.copy()
     for _ in range(16):
         acc = np.zeros_like(rgb)
@@ -35,8 +35,7 @@ for key, out in (("col", "farbe"), ("nrm", "normale"), ("dep", "tiefe")):
         d = rgb[..., 0] + rgb[..., 2] / 255.0
         d = d[: d.shape[0] // 2 * 2, : d.shape[1] // 2 * 2].reshape(d.shape[0] // 2, 2, d.shape[1] // 2, 2).mean((1, 3))
         d = np.round(d * 8.0) / 8.0
-        glow = np.array(Image.fromarray(rgb[..., 1].astype(np.uint8)).resize(d.shape[::-1], Image.BOX))
-        Image.fromarray(np.dstack([np.floor(d), glow, (d % 1.0) * 255.0]).astype(np.uint8), "RGB").save(
+        Image.fromarray(np.dstack([np.floor(d), np.zeros_like(d), (d % 1.0) * 255.0]).astype(np.uint8), "RGB").save(
             f"{dst}/{name}_{out}.webp", lossless=True, method=6)
         continue
     rgb = rgb.astype(np.uint8)

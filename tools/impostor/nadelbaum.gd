@@ -32,14 +32,16 @@ static var _uv2 := PackedVector2Array()
 static var _rng := RandomNumberGenerator.new()
 static var _leaf := RandomNumberGenerator.new()   # eigene Würfel: der kahle Baum hat genau dieselben Äste
 static var _bare := false
+static var _stripped := false                      # entastet: statt der Äste nur Stummel mit hellem Holz
 static var _k: Dictionary
 static var trunk := []                            # zuletzt gebauter Stamm: [Punkte, Halbmesser]
 
 
-static func build(kind: int, seed_v: int, bare: bool) -> ArrayMesh:
+static func build(kind: int, seed_v: int, bare: bool, stripped := false) -> ArrayMesh:
 	_rng.seed = seed_v
 	_leaf.seed = seed_v
 	_bare = bare
+	_stripped = stripped
 	_k = KINDS[kind]
 	_v.clear()
 	_n.clear()
@@ -55,12 +57,15 @@ static func build(kind: int, seed_v: int, bare: bool) -> ArrayMesh:
 		_pads(az)
 	else:
 		_crown(trunk, _k["from"], _k["wide"], _k["form"], az)
+	var mark := _v.size()
 	for i in tops:   # Kandelaber: mehrere Wipfel wachsen aus der alten Bruchstelle, jeder wie eine eigene Fichte
 		var a := az + TAU * (i + _rng.randf_range(-0.2, 0.2)) / tops
 		var at: Vector3 = trunk[0][-1 - i * 5]
 		var out := Vector3(cos(a), 0, sin(a))
 		var up := _stem(at, (out * (0.45 if i == 0 else 2.6) + Vector3.UP * 0.7).normalized(), [6.6, 5.6, 4.2][i], 0.3 - i * 0.04, 0.08, false)
 		_crown(up, 0.2, [1.75, 1.35, 1.15][i], 0.75, a)
+	if stripped:
+		_drop(mark)
 	if tops:
 		_splinters(trunk[0][-1], Vector3.UP, trunk[1][-1], 15, 1.0)
 	_shade()
@@ -130,7 +135,9 @@ static func _crown(stem: Array, from: float, wide: float, form: float, az: float
 			var a := _rng.randf() * TAU
 			var idx := int(t * segs)
 			var d := Vector3(cos(a), _rng.randf_range(-0.35, 0.2), sin(a)).normalized()
+			var mark := _v.size()
 			_dead_limb(pts[idx], d, _rng.randf_range(0.3, 1.5) + rads[idx], 0.045)
+			_chop(mark, pts[idx], d, rads[idx], 0.045)
 	while y < long * 0.985:
 		var t := y / long
 		var u := (t - from) / (1.0 - from)   # 0 = Kronenansatz, 1 = Wipfel
@@ -143,6 +150,7 @@ static func _crown(stem: Array, from: float, wide: float, form: float, az: float
 		for i in ring:
 			var a := turn + TAU * (i + _rng.randf_range(-0.3, 0.3)) / ring
 			var l := reach * _rng.randf_range(0.68, 1.12)
+			var mark := _v.size()
 			var gone := _rng.randf() < float(_k["gaps"])
 			var side := 0.5 + 0.5 * cos(a - az)   # 1 = Wetterseite
 			var p: Vector3 = pts[idx].lerp(pts[idx + 1], _rng.randf())
@@ -151,8 +159,12 @@ static func _crown(stem: Array, from: float, wide: float, form: float, az: float
 				_dead_limb(p, Vector3(cos(a), rise * 0.6, sin(a)).normalized(), l * _rng.randf_range(0.35, 0.9), minf(rads[idx] * 0.5, 0.075))
 			else:
 				_bough(p, a, l, rise, 1.0 - u)
+			_chop(mark, p, Vector3(cos(a), rise * 0.6, sin(a)).normalized(), rads[idx], minf(rads[idx] * 0.4, 0.05))
 		y += float(_k["rows"]) * lerpf(1.0, 0.55, u) * _rng.randf_range(0.8, 1.2)
+	var top := _v.size()
 	_twig(pts[-3], (pts[-1] - pts[-3]).normalized(), 0.75, 0.0, 0.0)
+	if _stripped:
+		_drop(top)
 
 
 ## Lebender Ast: hängt durch und hebt die Spitze; Zweige als Fächer zu beiden Seiten, daran der Behang.
@@ -256,6 +268,26 @@ static func _dead_limb(p: Vector3, d: Vector3, length: float, r: float, depth :=
 			_beard(pts[_rng.randi_range(2, segs)], _rng.randf_range(0.25, 1.0) * (1.0 - depth * 0.25))
 
 
+## Entastet: Der Ast hat nur mitgewürfelt (alles andere bleibt gleich), übrig ist ein kurzer Stummel.
+static func _chop(mark: int, p: Vector3, d: Vector3, trunk_r: float, r: float) -> void:
+	if not _stripped:
+		return
+	_drop(mark)
+	var end := p + d * (trunk_r + 0.05)
+	var dice := _rng.state
+	_tube([p, end], [r * 1.2, r * 1.1], 8)
+	_splinters(end, d, r * 1.1, 6, 0.03)
+	_rng.state = dice
+
+
+static func _drop(mark: int) -> void:
+	_v.resize(mark)
+	_n.resize(mark)
+	_c.resize(mark)
+	_uv.resize(mark)
+	_uv2.resize(mark)
+
+
 ## Krummkiefer: wenige knorrige Äste, jeder trägt flache, dichte Nadelpolster in Etagen.
 static func _pads(az: float) -> void:
 	var pts: Array = trunk[0]
@@ -267,6 +299,8 @@ static func _pads(az: float) -> void:
 		var a := az + PI + i * 2.5 + _rng.randf_range(-0.3, 0.3)
 		var l := lerpf(_k["wide"], 0.7, pow(t, 1.4)) * _rng.randf_range(0.8, 1.15)
 		var d := Vector3(cos(a), 0.35, sin(a)).normalized()
+		var mark := _v.size()
+		var out := d
 		var arm := [pts[idx]]
 		var ar := []
 		for j in 14:
@@ -279,7 +313,12 @@ static func _pads(az: float) -> void:
 			for s in 9:
 				var b := s * TAU / 9.0 + _rng.randf_range(-0.4, 0.4)
 				_bough(arm[j], b, _rng.randf_range(0.45, 0.8), _rng.randf_range(0.05, 0.4), 0.0)
-	_dead_limb(pts[int(segs * 0.3)], Vector3(cos(az), 0.4, sin(az)).normalized(), 2.0, 0.08)
+		_chop(mark, pts[idx], out, rads[idx], ar[0])
+	var stub := _v.size()
+	var low := int(segs * 0.3)
+	var to := Vector3(cos(az), 0.4, sin(az)).normalized()
+	_dead_limb(pts[low], to, 2.0, 0.08)
+	_chop(stub, pts[low], to, rads[low], 0.08)
 
 
 ## Bartflechte: ausgefranster Schleier aus dünnen Fäden, hängt senkrecht.

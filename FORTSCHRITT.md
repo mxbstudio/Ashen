@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Sechs neue Nadelbäume (29.12., Max: „dichte Nadelbäume … hochprofessionell und urig“; Entwurf: „Ja, alle sechs einbauen“):** Urfichte,
+Lanzentanne, Wettertanne (mehrere Wipfel), Witwenfichte (halb tot, Flechten), Krummkiefer und Jungfichte ersetzen die Asche-Kiefern überall. Gebaut in
+`tools/impostor/nadelbaum.gd`: jede Nadel einzeln, das Licht zwischen den Astlagen wird beim Backen ausgerechnet. Je Art ein eigener Atlas
+(`assets/look/wald/baum0…5_*.webp`), Umrisse in `look/baum_umriss.gd`. Die Aschewelt beleuchtet Nadeln jetzt als ruhige Fläche statt als graues Rauschen, auch im
+Sparmodus. Holz je Art (`forest.WOOD`): 60, 40, 60, 40, 24, 16, im Schnitt wie bisher 40. Kreis kahler Kronen um den Helden 5,5 bis 8,5 m (vorher 4,5 bis
+7,5; `forest.CLEAR`). Stammdicke zählt für Kollision und Standplatz beim Fällen. Geprüft: alle Arten ganz gefällt, Speichern, Holz der Bewohner (27 statt 24 in 400 s),
+Browser. Rechenzeit im Test: + 5 %, im Sparmodus + 9 %; Download + 3,4 MB. Offen: Bildrate am Handy, Rückmeldung.
+
 **Wachen und Schützen am Tor sterben nicht, solange es steht (29.12., Max: „Erst, wenn das Tor kaputt ist“):** Wer als Wache am Tor, in Eisen davor
 oder als Schütze auf dem Steg steht, wird noch verletzt, fällt aber nie unter die Hälfte seines Lebens (`gate_guard_floor`) und bleibt auf seinem Platz.
 Fällt das Tor, gilt das nicht mehr (`resident_fight.behind_gate`). Geprüft: 5 schwere Treffer je Mann, vorher tot, jetzt 50 %; nach Torbruch sterblich.

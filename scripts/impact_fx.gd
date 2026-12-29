@@ -117,12 +117,12 @@ static func twigs(parent: Node, pos: Vector3) -> void:
 
 
 ## Ein Stück Stamm ist durchgehackt: es fällt zu Boden, rollt ein Stück zur Seite und bleibt kurz liegen.
-static func log_piece(parent: Node, a: Vector3, b: Vector3, r: float, out: Vector3, strip: Vector4) -> void:
+static func log_piece(parent: Node, a: Vector3, b: Vector3, r: float, out: Vector3, bark: Texture2D, strip: Vector4) -> void:
 	if Config.impact <= 0.0:
 		return
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/rundholz.gdshader")
-	m.set_shader_parameter("col_tex", preload("res://assets/look/wald/baum_farbe.webp"))
+	m.set_shader_parameter("col_tex", bark)
 	m.set_shader_parameter("strip", strip)
 	var l := _log(a.distance_to(b), maxf(r, 0.05), 12, m)
 	parent.add_child(l)

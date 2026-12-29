@@ -21,7 +21,7 @@ var _grid := {}                    # Vector2i -> Array[int]
 var _base := 0                     # so viele Bäume kommen aus der Karte; dahinter die Plätze der Förstereien
 var _labels := {}                  # Baum -> [Label3D, Restzeit]
 ## 22.12. (große Karte, ~11 000 Bäume): gezeichnet und mit Kollision versehen werden nur die Bäume rund um den Helden.
-var _slot := {}                    # Baum -> Platz im MultiMesh seiner Wuchsart
+var _slot := {}                    # Baum -> Platz im MultiMesh seiner Art (Baum und Stumpf), Platz des Nadelteppichs
 var _shapes := {}                  # Baum -> CollisionShape3D; nur stehende Bäume halten auf
 var _pool: Array[CollisionShape3D] = []
 var _focus := Vector3.INF
@@ -29,18 +29,20 @@ var _r := 0.0
 var _player: Node3D
 var _open_at := Vector3.INF         # Bauplatz, der gerade gesetzt wird: rundum kahl statt um den Helden (INF = keiner)
 const Outline := preload("res://scripts/look/baum_umriss.gd")   # Umriss, Zellen und Schnittstellen aus dem Bäcker
-static var PROBE := range(6).map(func(k): return load("res://scripts/look/probe_umriss_%d.gd" % k)) if OS.get_environment("ALT") == "" else []
-static var VARIANTS: int = 6 if PROBE else 4    # Baum i hat die Wuchsart i % VARIANTS
-const SIZE := 1.0 / 3.75           # Höhe aus der Karte (2,5–4,5) -> Maßstab des 12-m-Baums: 8 bis 15 m
-var _trees: Array[MultiMesh] = []  # je Wuchsart
-var _mats: Array[ShaderMaterial] = []   # je Wuchsart, zuletzt der Stumpf
-var _stumps: MultiMesh
+const KINDS := 6                   # Baum i hat die Art i % KINDS: Urfichte, Lanzentanne, Wettertanne, Witwenfichte, Krummkiefer, Jungfichte
+const WOOD := [1.5, 1.0, 1.5, 1.0, 0.6, 0.4]   # Holz je Art, mal Config.tree_wood (im Schnitt 1)
+static var TEX := range(KINDS).map(func(v: int) -> Array: return ["farbe", "normale", "tiefe"].map(func(t: String) -> Texture2D:
+	return load("res://assets/look/wald/baum%d_%s.webp" % [v, t])))
+const SIZE := 1.0 / 3.75           # Höhe aus der Karte (2,5–4,5) -> Maßstab: die großen Arten 9 bis 17 m, die kleinen 3 bis 6 m
+var _trees: Array[MultiMesh] = []  # je Art
+var _stumps: Array[MultiMesh] = []
+var _mats: Array[ShaderMaterial] = []
 var _litter: MultiMesh             # Nadelteppich und Kronenschatten am Boden
 ## 23.12. (Max: „der gesamte Ablauf, wie er in echt wäre“): Fallkerb auf der Seite, zu der er fallen soll, Fällschnitt von
 ## der anderen, er kippt, wird vom Fuß zur Spitze entastet und von der Spitze her in Stücke gehackt; übrig bleibt der Stumpf.
 ## Wie weit ein Baum ist, sagen allein _wood und _part (step) – wer weitermacht, setzt genau dort an (work_at, hit).
 const NOTCH := 0.62                # Anteil von Config.tree_fell für den Fallkerb, der Rest ist der Fällschnitt
-const CROWN := 0.3                 # Anteil der Stammhöhe, ab dem Äste sitzen
+const CROWN := 0.12                # Anteil der Stammhöhe, ab dem Äste sitzen
 const PIECES := 7                  # in so viele Stücke wird der Stamm gehackt
 const FALL_END := 1.5              # rad – der Stumpf und die Äste halten den Stamm knapp über dem Boden
 const RIGHT := Vector3(0.7071, 0, -0.7071)   # im Bild nach rechts bzw. zur Kamera hin (sie dreht sich nie)
@@ -49,6 +51,7 @@ var _part := {}                    # angefangenes Holz (0…1)
 var _dir := {}                     # angehackter Baum -> Fallrichtung
 var _fall := {}                    # kippender Baum -> [Winkel, Tempo]
 var _tilt := {}                    # liegender Stamm, der sich gerade setzt -> Winkel
+const CLEAR := Vector2(5.5, 8.5)   # m um den Helden im Bild: innen kahl, außen volle Kronen
 const SHAKE := 0.5                 # s
 const VIEW := Basis(Vector3(0.70711, 0, -0.70711), Vector3(-0.40825, 0.8165, -0.40825), Vector3(0.57735, 0.57735, 0.57735))   # Spielkamera
 var _shake := {}                   # getroffener Baum -> Restzeit des Zitterns
@@ -66,7 +69,7 @@ func setup(trees: Array) -> void:
 		_pos.append(t[0])
 		_height.append(t[1])
 		_yaw.append(t[2])
-		_wood.append(Config.tree_wood)
+		_wood.append(_share(i, Config.tree_wood))
 		var c := _cell(t[0])
 		if not _grid.has(c):
 			_grid[c] = []
@@ -90,7 +93,22 @@ func has_wood(i: int) -> bool:
 
 
 func standing(i: int) -> bool:
-	return _wood[i] > Config.tree_wood - Config.tree_fell
+	return _wood[i] > _share(i, Config.tree_wood) - _share(i, Config.tree_fell)
+
+
+## Holzmenge aus Config, umgerechnet auf die Art des Baums.
+func _share(i: int, amount: int) -> int:
+	return roundi(amount * WOOD[i % KINDS])
+
+
+## Mitte und Halbmesser des Stamms am Schnitt (m).
+func _cut(i: int) -> Vector2:
+	return _spine(i, Outline.CUT) * _height[i] * SIZE
+
+
+## Welche der gebackenen Drehungen man sieht (rechnet wie shaders/impostor.gdshader).
+func _view(i: int) -> int:
+	return posmod(roundi(_yaw[i] / TAU * Outline.VIEWS), Outline.VIEWS)
 
 
 func is_stump(i: int) -> bool:
@@ -120,7 +138,7 @@ func nearest(at: Vector3, radius: float, min_z := -INF, who: Node3D = null) -> i
 			continue
 		if who:
 			d += (1000.0 if _taken(i, who) else 0.0) + (5000.0 if stump else 0.0)
-			if d < 1000.0 and (_wood[i] < Config.tree_wood or _part.has(i)):
+			if d < 1000.0 and (_wood[i] < _share(i, Config.tree_wood) or _part.has(i)):
 				d -= 500.0
 		if d < best_d:
 			best_d = d
@@ -156,12 +174,15 @@ func _taken(i: int, who: Node3D) -> bool:
 
 ## Fortschritt: x = Fallkerb, y = Fällschnitt, z = entastet (je 0…1), w = so viele Stücke Stamm liegen noch (0…PIECES).
 func step(i: int) -> Vector4:
-	var done := Config.tree_wood - _wood[i] + float(_part.get(i, 0.0))
-	var notch := Config.tree_fell * NOTCH
-	var limbed := done - Config.tree_fell
-	var trunk := float(Config.tree_wood - Config.tree_fell - Config.tree_limb)
-	return Vector4(clampf(done / notch, 0.0, 1.0), clampf((done - notch) / (Config.tree_fell - notch), 0.0, 1.0),
-			clampf(limbed / Config.tree_limb, 0.0, 1.0), clampf((trunk - limbed + Config.tree_limb) / trunk, 0.0, 1.0) * PIECES)
+	var full := _share(i, Config.tree_wood)
+	var fell := _share(i, Config.tree_fell)
+	var limb := float(_share(i, Config.tree_limb))
+	var done := full - _wood[i] + float(_part.get(i, 0.0))
+	var notch := fell * NOTCH
+	var limbed := done - fell
+	var trunk := full - fell - limb
+	return Vector4(clampf(done / notch, 0.0, 1.0), clampf((done - notch) / (fell - notch), 0.0, 1.0),
+			clampf(limbed / limb, 0.0, 1.0), clampf((trunk - limbed + limb) / trunk, 0.0, 1.0) * PIECES)
 
 
 ## Wo jetzt gearbeitet wird: [Standplatz, Stelle für die Axt, Axthieb ("" = der Baum fällt gerade, warten)].
@@ -184,6 +205,7 @@ func work_at(i: int, who: Node3D) -> Array:
 		_hands[i] = [who.get_instance_id(), Time.get_ticks_msec()]
 	var st := step(i)
 	if standing(i) or _wood[i] <= 0:
+		var thick := _cut(i).y * 0.8
 		var side := RIGHT * signf(Vector3(sin(_fall_dir(i, from)), 0, cos(_fall_dir(i, from))).dot(RIGHT))
 		if not standing(i):
 			side = (from - p).slide(Vector3.UP).normalized()   # Stumpf: von da, wo er steht
@@ -191,10 +213,10 @@ func work_at(i: int, who: Node3D) -> Array:
 			side = -side
 		if other:
 			side = side.rotated(Vector3.UP, 1.0)
-		var stand := p + side * (0.3 * s + Axthieb.REACH - 0.1)
-		if standing(i) and Geometry3D.get_closest_point_to_segment(p, from, stand).distance_to(p) < 0.8:
-			return [p + FRONT * 1.6, p, ""]                    # erst vorn um den Stamm herum
-		return [stand, p + side * 0.3 * s + Vector3(0, Outline.CUT * s, 0), "Hieb_Seite" if standing(i) else "Hieb_Boden"]
+		var stand := p + side * (thick + Axthieb.REACH - 0.1)
+		if standing(i) and Geometry3D.get_closest_point_to_segment(p, from, stand).distance_to(p) < thick + 0.5:
+			return [p + FRONT * (thick + 1.3), p, ""]                    # erst vorn um den Stamm herum
+		return [stand, p + side * thick + Vector3(0, Outline.CUT * s, 0), "Hieb_Seite" if standing(i) else "Hieb_Boden"]
 	var top := _height_of(i, PIECES)
 	var at := _on_log(i, lerpf(top * CROWN, top, st.z) if st.z < 1.0 else _height_of(i, ceili(st.w) - 1))
 	var out := Vector3(cos(_fall_dir(i)), 0, -sin(_dir[i]))
@@ -222,7 +244,7 @@ func hit(i: int, who: Node3D, effort: float, most: int) -> int:
 		_part[i] -= 1.0
 		_wood[i] -= 1
 		got += 1
-		if _wood[i] == Config.tree_wood - Config.tree_fell:
+		if _wood[i] == _share(i, Config.tree_wood) - _share(i, Config.tree_fell):
 			_fell(i)
 	_part[i] = minf(_part[i], 0.99)
 	if _fall.has(i) or (got > 0 and _wood[i] == 0) or not has_wood(i):
@@ -235,7 +257,7 @@ func hit(i: int, who: Node3D, effort: float, most: int) -> int:
 		if lying and st.z < 1.0:
 			ImpactFx.twigs(get_parent(), at)
 		for k in range(before, ceili(step(i).w), -1) if lying else []:   # ein Stück Stamm ist durch
-			ImpactFx.log_piece(get_parent(), ends[k - 1], ends[k], _spine(i, _height_of(i, k - 0.5)).y * _height[i] * SIZE, FRONT, _bark(i, k))
+			ImpactFx.log_piece(get_parent(), ends[k - 1], ends[k], _spine(i, _height_of(i, k - 0.5)).y * _height[i] * SIZE, FRONT, TEX[i % KINDS][0], _bark(i, k))
 		_set_visual(i)
 	if _wood[i] <= 0:
 		_dir.erase(i)
@@ -245,26 +267,21 @@ func hit(i: int, who: Node3D, effort: float, most: int) -> int:
 
 ## Höhe am Stamm (m im Bild-Maßstab) nach k der PIECES Stücke.
 func _height_of(i: int, k: float) -> float:
-	return lerpf(Outline.CUT, Outline.TOPS[i % VARIANTS], k / PIECES)
+	return lerpf(Outline.CUT, Outline.TOPS[i % KINDS], k / PIECES)
 
 
 ## Stammlinie: Mitte (seitlich im Bild) und Halbmesser auf Höhe h, wie im Atlas.
 func _spine(i: int, h: float) -> Vector2:
-	var t := inverse_lerp(Outline.CUT, Outline.TOPS[i % VARIANTS], h) * (Outline.SPINE_N - 1)
+	var t := inverse_lerp(Outline.CUT, Outline.TOPS[i % KINDS], h) * (Outline.SPINE_N - 1)
 	var k := clampi(int(t), 0, Outline.SPINE_N - 2)
-	var from := (i % VARIANTS * Outline.VIEWS + posmod(roundi(_yaw[i] / TAU * Outline.VIEWS), Outline.VIEWS)) * Outline.SPINE_N + k
-	return Outline.SPINE[from].lerp(Outline.SPINE[from + 1], clampf(t - k, 0.0, 1.0))
+	var line: Array = Outline.SPINE[i % KINDS]
+	var from := _view(i) * Outline.SPINE_N + k
+	return line[from].lerp(line[from + 1], clampf(t - k, 0.0, 1.0))
 
 
 ## Wo im Atlas die Rinde des k-ten Stücks liegt (shaders/rundholz.gdshader: strip).
 func _bark(i: int, k: int) -> Vector4:
-	var view := posmod(roundi(_yaw[i] / TAU * Outline.VIEWS), Outline.VIEWS)
-	var kind := i % VARIANTS
-	var mid := _spine(i, _height_of(i, k - 0.5))
-	var u: float = (mid.x - Outline.RECT.x) / Outline.RECT.z + 0.5 - Outline.STRIPS[kind * Outline.VIEWS + view]
-	var v := [k - 1.0, float(k)].map(func(n: float) -> float:
-		return (kind + 0.5 - (_height_of(i, n) * 0.8165 - Outline.RECT.y) / Outline.RECT.w) / Outline.GRID.y)
-	return Vector4((Outline.GRID.x - 1.0 + float(view) / Outline.VIEWS + u) / Outline.GRID.x, mid.y / Outline.RECT.z / Outline.GRID.x, v[0], v[1])
+	return Outline.bark(i % KINDS, _view(i), _spine(i, _height_of(i, k - 0.5)), _height_of(i, k - 1), _height_of(i, k))
 
 
 ## Punkt am liegenden Stamm auf Höhe h (rechnet wie shaders/impostor.gdshader).
@@ -368,7 +385,7 @@ func shadow_circles(at: Vector2, radius: float, out: Array) -> void:
 
 
 ## Steht im Bild ein Baum vor dieser Stelle? (scripts/look/umriss.gd) Die Kamera schaut entlang -FRONT schräg nach unten:
-## ein Baum der Höhe h verdeckt, was bis zu 1,4 h hinter ihm liegt.
+## ein Baum verdeckt, was hinter ihm unter seinem Bild liegt.
 func hides(p: Vector3) -> bool:
 	var c := {}
 	for k in 6:
@@ -379,9 +396,9 @@ func hides(p: Vector3) -> bool:
 	for key in c:
 		for i in _grid.get(key, []):
 			var d := _pos[i] - p
-			var s := _height[i] * SIZE
+			var size: Vector4 = Outline.RECTS[i % KINDS] * _height[i] * SIZE
 			var away := d.dot(FRONT)
-			if standing(i) and away > 0.2 and away < 17.0 * s and absf(d.dot(RIGHT)) < 3.0 * s:
+			if standing(i) and away > 0.2 and away < 1.73 * (size.y + size.w * 0.5) and absf(d.dot(RIGHT)) < size.z * 0.5:
 				return true
 	return false
 
@@ -391,7 +408,7 @@ func open_view(p: Vector3) -> void:
 	_open_at = p
 	for mm in _mats:
 		mm.set_shader_parameter("hero", p)   # im Baumenü steht das Spiel still
-		mm.set_shader_parameter("clear_r", Vector2(4.5, 7.5) if p == Vector3.INF else Vector2(9.0, 12.0))
+		mm.set_shader_parameter("clear_r", CLEAR if p == Vector3.INF else Vector2(9.0, 12.0))
 
 
 func growing() -> int:
@@ -431,7 +448,7 @@ func _process(delta: float) -> void:
 			_grow[i] -= delta
 			if _grow[i] <= 0.0:
 				_grow.erase(i)
-				_wood[i] = Config.tree_wood
+				_wood[i] = _share(i, Config.tree_wood)
 				_part.erase(i)
 				_set_visual(i)
 			elif redraw:
@@ -497,11 +514,11 @@ func _set_visual(i: int) -> void:
 		return   # gerade nicht im Bild
 	_shapes[i].set_deferred("disabled", not standing(i))   # Stamm, Stumpf, Setzling: man kommt durch (Max, 15.12.)
 	var t := _tree_transform(i)
-	_trees[i % VARIANTS].set_instance_transform(_slot[i].x, t)
-	_trees[i % VARIANTS].set_instance_custom_data(_slot[i].x, _state(i))
-	_stumps.set_instance_transform(_slot[i].y, _stump_transform(i))
-	_stumps.set_instance_custom_data(_slot[i].y, Color(i % 4, 0, 0))
-	_litter.set_instance_transform(_slot[i].y, t.translated_local(Vector3(0, 0.04, 0)) if standing(i) else HIDDEN)
+	_trees[i % KINDS].set_instance_transform(_slot[i].x, t)
+	_trees[i % KINDS].set_instance_custom_data(_slot[i].x, _state(i))
+	_stumps[i % KINDS].set_instance_transform(_slot[i].x, _stump_transform(i))
+	_litter.set_instance_transform(_slot[i].y, t.translated_local(Vector3(0, 0.04, 0)).scaled_local(
+			Vector3.ONE * Outline.RECTS[i % KINDS].z) if standing(i) else HIDDEN)
 
 
 ## Kippwinkel, Fallrichtung, dann stehend: Fallkerb, Fällschnitt – liegend: entastet, Stücke (shaders/impostor.gdshader).
@@ -541,7 +558,7 @@ func _free_dir(i: int, side: float) -> float:
 
 ## Ist der Boden frei, auf dem der Stamm (part = Anteil seiner Länge) liegen würde, samt Platz für den Holzfäller?
 func _clear(i: int, dir: float, part: float) -> bool:
-	var long: float = Outline.TOPS[i % VARIANTS] * _height[i] * SIZE * part
+	var long: float = Outline.TOPS[i % KINDS] * _height[i] * SIZE * part
 	var box := BoxShape3D.new()
 	box.size = Vector3(3.0, 1.0, long)
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -590,7 +607,7 @@ func _fall_step(delta: float) -> void:
 func _crash(i: int) -> void:
 	var a := _fall_dir(i)
 	var s := _height[i] * SIZE
-	ImpactFx.timber(get_parent(), _pos[i], Vector3(sin(a), 0, cos(a)), (7.0 if i % VARIANTS == 2 else 11.0) * s)
+	ImpactFx.timber(get_parent(), _pos[i], Vector3(sin(a), 0, cos(a)), Outline.TOPS[i % KINDS] * s)
 	Sfx.play_at("timber", _pos[i], 0.0, 0.1)
 	if _player and _player.global_position.distance_to(_pos[i]) < 16.0:
 		get_tree().call_group("camera", "impact", 0.5)
@@ -599,7 +616,7 @@ func _crash(i: int) -> void:
 ## Die Bäume rund um _focus den Plätzen der MultiMeshes und den Kollisionsformen zuteilen.
 func _refresh_view() -> void:
 	var n := PackedInt32Array()
-	n.resize(VARIANTS + 1)
+	n.resize(KINDS + 1)
 	var old := _shapes
 	_slot = {}
 	_shapes = {}
@@ -609,62 +626,47 @@ func _refresh_view() -> void:
 	for cx in range(lo.x, hi.x + 1):
 		for cz in range(lo.y, hi.y + 1):
 			for i in _grid.get(Vector2i(cx, cz), []):
-				_slot[i] = Vector2i(n[i % VARIANTS], n[VARIANTS])
-				n[i % VARIANTS] += 1
-				n[VARIANTS] += 1
+				_slot[i] = Vector2i(n[i % KINDS], n[KINDS])
+				n[i % KINDS] += 1
+				n[KINDS] += 1
 				if old.has(i):
 					_shapes[i] = old[i]
 					old.erase(i)
 	for i in old:
 		old[i].set_deferred("disabled", true)
 		_pool.append(old[i])
-	for v in VARIANTS + 1:
-		var mm := _stumps if v == VARIANTS else _trees[v]
-		if mm.instance_count < n[v]:
-			mm.instance_count = n[v] + 32
-		mm.visible_instance_count = n[v]
-	_litter.instance_count = _stumps.instance_count
-	_litter.visible_instance_count = n[VARIANTS]
+	for v in KINDS + 1:
+		for mm: MultiMesh in [_trees[v], _stumps[v]] if v < KINDS else [_litter]:
+			if mm.instance_count < n[v]:
+				mm.instance_count = n[v] + 32
+			mm.visible_instance_count = n[v]
 	for i in _slot:
 		if not _shapes.has(i):
-			_shapes[i] = _shape_at(_pos[i])
+			_shapes[i] = _shape_at(i)
 		_set_visual(i)
 
 
-## Alle Bäume einer Variante und alle Stümpfe je in einem Rutsch zeichnen (spart viel Leistung im Browser).
-## Baum i gehört zur Variante i % VARIANTS, seinen Platz dort vergibt _refresh_view.
+## Alle Bäume einer Art und alle ihre Stümpfe je in einem Rutsch zeichnen (spart viel Leistung im Browser).
 func _build_multimesh() -> void:
-	for v in VARIANTS + 1:
-		var stump := v == VARIANTS
-		var m := ShaderMaterial.new()
-		m.shader = preload("res://shaders/impostor.gdshader")
-		m.set_shader_parameter("col_tex", preload("res://assets/look/wald/baum_farbe.webp"))
-		m.set_shader_parameter("nrm_tex", preload("res://assets/look/wald/baum_normale.webp"))
-		m.set_shader_parameter("dep_tex", preload("res://assets/look/wald/baum_tiefe.webp"))
-		var o = Outline
-		if PROBE and not stump:
-			o = PROBE[v]
-			m.set_shader_parameter("col_tex", load("res://assets/look/wald/probe%d_farbe.webp" % v))
-			m.set_shader_parameter("nrm_tex", load("res://assets/look/wald/probe%d_normale.webp" % v))
-			m.set_shader_parameter("dep_tex", load("res://assets/look/wald/probe%d_tiefe.webp" % v))
-			m.set_shader_parameter("depth_range", 5.0)
-		m.set_shader_parameter("stump", stump)
-		m.set_shader_parameter("kind", 0.0 if PROBE else float(v))
-		m.set_shader_parameter("kinds", float(o.KINDS))
-		m.set_shader_parameter("views", float(o.VIEWS))
-		m.set_shader_parameter("grid", o.GRID)
-		m.set_shader_parameter("rect", o.RECT)
-		m.set_shader_parameter("cuts", PackedVector2Array(o.CUTS))
-		m.set_shader_parameter("cut", o.CUT)
-		m.set_shader_parameter("top", o.TOPS[0 if PROBE and not stump else v % 4])
-		m.set_shader_parameter("pieces", float(PIECES))
-		m.set_shader_parameter("spine", PackedVector2Array(o.SPINE))
-		m.set_shader_parameter("strips", PackedFloat32Array(o.STRIPS))
-		_mats.append(m)
-		_trees.append(_multimesh(_outline_mesh(v), m))
-	_stumps = _trees.pop_back()
+	for v in KINDS:
+		for stump in [false, true]:
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://shaders/impostor.gdshader")
+			m.set_shader_parameter("col_tex", TEX[v][0])
+			m.set_shader_parameter("nrm_tex", TEX[v][1])
+			m.set_shader_parameter("dep_tex", TEX[v][2])
+			m.set_shader_parameter("stump", stump)
+			m.set_shader_parameter("rect", Outline.RECTS[v])
+			m.set_shader_parameter("cut", Outline.CUT)
+			m.set_shader_parameter("top", Outline.TOPS[v])
+			m.set_shader_parameter("pieces", float(PIECES))
+			m.set_shader_parameter("spine", PackedVector2Array(Outline.SPINE[v]))
+			m.set_shader_parameter("strips", PackedFloat32Array(Outline.STRIPS[v]))
+			m.set_shader_parameter("clear_r", CLEAR)
+			_mats.append(m)
+			(_stumps if stump else _trees).append(_multimesh(_outline_mesh(v, stump), m))
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(6.5, 6.5)
+	pm.size = Vector2.ONE   # _set_visual: so breit wie die Krone
 	var lm := ShaderMaterial.new()
 	lm.shader = preload("res://shaders/nadelteppich.gdshader")
 	lm.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
@@ -672,24 +674,24 @@ func _build_multimesh() -> void:
 	_litter = _multimesh(pm, lm)
 
 
-## Flacher Umriss einer Wuchsart aus waagerechten Streifen (nur UV zählt, der Shader stellt ihn zur Kamera).
+## Flacher Umriss einer Art aus waagerechten Streifen (nur UV zählt, der Shader stellt ihn zur Kamera).
 ## Der Stumpf nimmt aus jeder Zelle nur das Stück bis zum Schnitt.
-func _outline_mesh(v: int) -> ArrayMesh:
+func _outline_mesh(v: int, stump: bool) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var bands: Array = (PROBE[v].BANDS[0] if PROBE else Outline.BANDS[v]) if v < VARIANTS else [Vector2(0.28, 0.72)]
-	var rows: float = Outline.BANDS[0].size()
+	var rect: Vector4 = Outline.RECTS[v]
+	var bands: Array = [Vector2(0, 1)] if stump else Outline.BANDS[v]
 	for b in bands.size():
 		if bands[b].x >= bands[b].y:
 			continue
-		var y0 := b / rows if v < VARIANTS else 0.5 + (Outline.RECT.y - Outline.CUT * 0.8165 - 0.4) / Outline.RECT.w
-		var y1 := (b + 1) / rows if v < VARIANTS else 1.0
+		var y0 := 0.5 + (rect.y - Outline.CUT * 0.8165 - 0.4) / rect.w if stump else float(b) / bands.size()
+		var y1 := float(b + 1) / bands.size()
 		for uv in [Vector2(bands[b].x, y0), Vector2(bands[b].y, y0), Vector2(bands[b].x, y1),
 				Vector2(bands[b].x, y1), Vector2(bands[b].y, y0), Vector2(bands[b].y, y1)]:
 			st.set_uv(uv)
 			st.add_vertex(Vector3(uv.x, uv.y, 0))
 	var m := st.commit()
-	m.custom_aabb = AABB(Vector3(-14, -1, -14), Vector3(28, 15, 28))   # auch umgekippt
+	m.custom_aabb = AABB(Vector3(-16, -1, -16), Vector3(32, 18, 32))   # auch umgekippt
 	return m
 
 
@@ -706,16 +708,19 @@ func _multimesh(mesh: Mesh, mat: Material) -> MultiMesh:
 	return mm
 
 
-func _shape_at(p: Vector3) -> CollisionShape3D:
+func _shape_at(i: int) -> CollisionShape3D:
+	var p := _pos[i]
+	var thick := clampf(_cut(i).y, 0.3, 0.9)
 	if not _pool.is_empty():
 		var old: CollisionShape3D = _pool.pop_back()
 		old.get_parent().position = p
+		old.shape.radius = thick
 		return old
 	var body := StaticBody3D.new()
 	body.position = p
 	var shape := CollisionShape3D.new()
 	var cs := CylinderShape3D.new()
-	cs.radius = 0.45
+	cs.radius = thick
 	cs.height = 2.0
 	shape.shape = cs
 	shape.position.y = 1.0
@@ -730,7 +735,7 @@ func _shape_at(p: Vector3) -> CollisionShape3D:
 func save_data() -> Dictionary:
 	var cut := {}
 	for i in _wood.size():
-		if _wood[i] != Config.tree_wood:
+		if _wood[i] != _share(i, Config.tree_wood):
 			cut[str(i)] = _wood[i]
 	var g := {}
 	for i in _grow:
@@ -740,7 +745,7 @@ func save_data() -> Dictionary:
 		extra.append([_pos[i].x, _pos[i].z, _height[i], _yaw[i]])
 	var dirs := {}
 	for i in _dir:
-		if _wood[i] < Config.tree_wood or _part.has(i):
+		if _wood[i] < _share(i, Config.tree_wood) or _part.has(i):
 			dirs[str(i)] = snappedf(_dir[i], 0.001)
 	return {"cut": cut, "grow": g, "extra": extra, "base": _base, "dir": dirs, "part": _part}
 
@@ -749,12 +754,12 @@ func save_data() -> Dictionary:
 func load_data(d: Dictionary, same: bool) -> void:
 	for e in d.get("extra", []):
 		var i := _add_tree(Vector3(float(e[0]), 0, float(e[1])), float(e[2]), float(e[3]))
-		_wood[i] = Config.tree_wood
+		_wood[i] = _share(i, Config.tree_wood)
 	var old := int(d.get("base", 0))
 	var at := func(k): return int(k) + (_base - old if int(k) >= old else 0)   # 27.12.: am Ende kamen die Bäume im Dorf dazu
 	if same and old > 0:
 		for k in d.get("cut", {}):
-			_wood[at.call(k)] = int(d["cut"][k])
+			_wood[at.call(k)] = mini(int(d["cut"][k]), _share(at.call(k), Config.tree_wood))
 		for k in d.get("dir", {}):
 			_dir[at.call(k)] = float(d["dir"][k])
 		for k in d.get("part", {}):

@@ -98,15 +98,17 @@ void fragment() {
 		vec3 d = w - world_at(SCREEN_UV - vec2(0.0, 5.0 * px.y), ip, iv);
 		N = normalize(cross(dot(r, r) < dot(l, l) ? r : l, dot(u, u) < dot(d, d) ? u : d));
 		N *= dot(N, v_dir) > 0.0 ? -1.0 : 1.0;
-#ifndef SPAR
+#ifdef SPAR
+		leaves = smoothstep(0.12, 0.40, min(length(r - l), length(u - d)));   // Nadeln: zerklüftet in beiden Richtungen
+#else
 		for (int i = 0; i < 8; i++) {   // Nadeln: viele Tiefensprünge ringsum
 			float a = float(i) * 2.4;
 			vec2 o = vec2(cos(a), sin(a)) * (2.0 + float(i)) * px;
 			leaves += step(0.16, length(world_at(SCREEN_UV + o, ip, iv) - world_at(SCREEN_UV + o + 1.5 * px, ip, iv))) * 0.125;
 		}
 		leaves = smoothstep(0.02, 0.14, leaves);
-		N = normalize(mix(N, vec3(0.3, 0.7, 0.55), leaves * 0.75));   // Nadeln: ruhige Fläche, die Form kommt aus dem gebackenen Licht
 #endif
+		N = normalize(mix(N, vec3(0.3, 0.7, 0.55), leaves * 0.75));   // ruhige Fläche, die Form kommt aus dem gebackenen Licht
 	}
 	vec3 ground_n = vec3(0.0, 1.0, 0.0);
 	if (ground > 0.01) {

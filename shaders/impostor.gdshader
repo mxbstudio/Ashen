@@ -1,32 +1,28 @@
 // Festwinkel-Impostor (22.12., Video „Octahedral Impostor“): flacher Umriss zur festen Spielkamera statt eines Modells.
-// Bilder aus dem Atlas (tools/impostor/bake.gd): je Wuchsart (kind) `views` Drehungen, in der zweiten Hälfte dieselben
+// Bilder aus dem Atlas (tools/impostor/bake.gd): je Baumart ein Atlas: `views` Drehungen, darunter dieselben
 // Bäume kahl; letzte Spalte: entastete Stämme als Streifen. Normale -> Laternen/Mond beleuchten mit Relief; Tiefe -> Figuren verschwinden richtig hinter Stamm und
 // Ästen. Funktioniert, weil die Kamera nie dreht (camera_rig.gd, orthogonal).
 // 23.12.: Bäume kippen beim Fällen um (forest.gd). Das Bild wird dabei entlang der gekippten Baumachse gelegt.
 // INSTANCE_CUSTOM Baum:   x Kippwinkel (> 0,04 = gefällt), y Fallrichtung; stehend z Fallkerb, w Fällschnitt (0…1);
 //                         liegend z entastet (0…1), w so viele Stücke Stamm liegen noch (Bruchteil = Kerbe am nächsten)
-// INSTANCE_CUSTOM Stumpf: x Wuchsart
 shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled, depth_draw_opaque;
 
 uniform sampler2D col_tex : source_color, filter_linear_mipmap;
 uniform sampler2D nrm_tex : filter_linear_mipmap;
-uniform sampler2D dep_tex : filter_nearest;  // R Tiefe zur Baumachse in Stufen, B Rest dazwischen, G Glut
+uniform sampler2D dep_tex : filter_nearest;  // R Tiefe zur Baumachse in Stufen, B Rest dazwischen
 uniform bool stump = false;
-uniform float kind = 0.0;
-uniform float kinds = 4.0;
-uniform float views = 3.0;
-uniform vec2 grid = vec2(7.0, 4.0);
+const float views = 3.0;           // Drehungen; darunter dieselben kahl
+const vec2 grid = vec2(4.0, 2.0);
 uniform vec4 rect = vec4(0.0);     // Zelle im Kamera-Raum: Mitte u, v, Breite, Höhe (Meter)
-uniform vec2 cuts[12];             // Stamm am Schnitt: Mitte, Halbmesser
 uniform float cut = 0.8;           // m Schnitthöhe
 uniform float top = 12.0;          // m Stammhöhe
 uniform float pieces = 7.0;
-uniform vec2 spine[108];           // Stammlinie je Zelle, 9 Punkte von cut bis top: Mitte, Halbmesser
-uniform float strips[12];          // linker Rand des Stamm-Streifens in der Zelle
-uniform float depth_range = 4.0;   // wie tree.gdshader
+uniform vec2 spine[27];           // Stammlinie je Zelle, 9 Punkte von cut bis top: Mitte, Halbmesser
+uniform float strips[3];          // linker Rand des Stamm-Streifens in der Zelle
+uniform float depth_range = 5.0;   // wie tree.gdshader
 uniform vec3 hero = vec3(0.0);     // Fuß des Helden (forest.gd)
-uniform vec2 clear_r = vec2(4.5, 7.5);   // m um den Helden im Bild: innen kahl, außen volle Kronen
+uniform vec2 clear_r = vec2(5.5, 8.5);   // forest.gd CLEAR
 uniform float wind = 0.007;        // Meter Ausschlag je Meter Höhe
 
 const float UP = 0.81650;          // Kamera-Neigung 35,264°: Höhe -> Bild
@@ -47,10 +43,9 @@ void vertex() {
 	vec3 xa = MODEL_MATRIX[0].xyz;
 	vec3 w = MODEL_MATRIX[3].xyz;
 	scale_s = length(xa);
-	float k = stump ? INSTANCE_CUSTOM.x : kind;
 	state = stump ? vec4(0.0, 0.0, 1.0, 1.0) : INSTANCE_CUSTOM;
-	cell = k * views + mod(round(atan(-xa.z, xa.x) / (6.2831853 / views)), views);
-	cut_i = cuts[int(cell + 0.5)];
+	cell = mod(round(atan(-xa.z, xa.x) / (6.2831853 / views)), views);
+	cut_i = spine[int(cell + 0.5) * 9] * vec2(1.0, 1.08);   // die Rinde steht etwas über
 	strip = strips[int(cell + 0.5)];
 	float left = ceil(state.w - 0.001);   // so viele Stücke hängen noch zusammen
 	float at = clamp((left - 1.0) / pieces, 0.0, 0.999) * 8.0;
@@ -88,7 +83,7 @@ void fragment() {
 	float dy = (local.y - cut * UP) / TOWARDS;
 	bool disc = stump && x * x + dy * dy < r * r;
 	if (stump && !disc && h > cut - sqrt(max(r * r - x * x, 0.0)) * TOWARDS / UP) discard;
-	bool stem = false;                      // entastet
+	bool stem = stump;                      // entastet
 	vec3 wood = vec3(0.0);                  // frisches Holz: Farbe, 0 = keins
 	if (lying) {
 		float end = mix(cut, top, ceil(state.w - 0.001) / pieces);
@@ -96,7 +91,7 @@ void fragment() {
 		if (state.w < pieces && h > end) discard;
 		if (h < cut + jag + 0.12 || (state.w < pieces && h > end - 0.07)) wood = vec3(0.4, 0.31, 0.22);
 		// entasten: vom Fuß zur Spitze; Äste wachsen schräg nach oben, darum folgt die Grenze ihnen
-		stem = h - 0.6 * abs(x) - 0.35 * fract(x * 5.3) < mix(0.25, 1.1, state.z) * top || state.z >= 1.0;
+		stem = h - 0.6 * abs(x) - 0.35 * fract(x * 5.3) < mix(0.05, 1.1, state.z) * (rect.y + rect.w * 0.5) / UP || state.z >= 1.0;
 		stem = stem && state.z > 0.0;
 		// Kerbe von oben, bis das Stück durch ist
 		float deep = ceil(state.w - 0.001) - state.w;
@@ -123,17 +118,16 @@ void fragment() {
 	// Beim Umkippen rauschen die Nadeln ins Bild.
 	float down = smoothstep(0.15, 0.9, state.x);
 	bool bare = grain >= mix(smoothstep(clear_r.x, clear_r.y, near), 1.0, down);
-	float cols = grid.x - 1.0;
-	float c = cell + (bare ? kinds * views : 0.0);
-	vec2 uv = (vec2(mod(c, cols), floor(c / cols)) + UV) / grid;
+	vec2 uv = (vec2(cell, bare ? 1.0 : 0.0) + UV) / grid;
 	if (stem) {
 		float u = UV.x - strip;
-		if (u < 0.002 || u > 1.0 / views - 0.002) discard;
-		uv = vec2(cols + u + mod(cell, views) / views, floor(cell / views) + UV.y) / grid;
+		if (u < 0.002 || u > 0.498) discard;
+		uv = vec2(views + mod(cell, 2.0) * 0.5 + u, floor(cell / 2.0) + UV.y) / grid;
 	}
 	vec2 gx = dFdx(UV) / grid;
 	vec2 gy = dFdy(UV) / grid;
 	vec4 col = textureGrad(col_tex, uv, gx, gy);
+	if (col.a < 0.5 && !disc) discard;      // zwischen den Zweigen: der Rest der Rechnung entfällt
 	vec3 n = textureGrad(nrm_tex, uv, gx, gy).rgb * 2.0 - 1.0;
 	// Von Hand gefiltert: Die Grafikkarte mittelt nur in 8 Bit, das gäbe wieder Stufen auf der Rinde
 	vec2 tx = uv * vec2(textureSize(dep_tex, 0)) - 0.5;
@@ -155,7 +149,6 @@ void fragment() {
 		ALBEDO = wood;
 	}
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
-	EMISSION = vec3(1.0, 0.36, 0.08) * dg.g * (0.55 + 0.3 * sin(TIME * 1.3 + cell)) * (disc ? 0.0 : 1.0);
 	// Normale mit der Achse drehen
 	vec2 t = normalize(axis.xy);
 	NORMAL = normalize(vec3(vec2(t.y, -t.x) * n.x + t * n.y, n.z));

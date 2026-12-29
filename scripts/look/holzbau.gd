@@ -10,16 +10,13 @@ static var _bark: ShaderMaterial
 static var _paint: StandardMaterial3D
 
 
-## Rinde aus dem Baum-Atlas: ein gerades Stück des ersten entasteten Stamms.
+## Rinde aus dem Baum-Atlas: ein Stück vom entasteten Stamm der Urfichte.
 static func bark() -> ShaderMaterial:
 	if _bark == null:
 		_bark = ShaderMaterial.new()
 		_bark.shader = preload("res://shaders/rundholz.gdshader")
-		_bark.set_shader_parameter("col_tex", preload("res://assets/look/wald/baum_farbe.webp"))
-		var at := func(h: float) -> float: return (0.5 - (h * 0.8165 - Outline.RECT.y) / Outline.RECT.w) / Outline.GRID.y
-		var u: float = (0.14 - Outline.RECT.x) / Outline.RECT.z + 0.5 - Outline.STRIPS[0]
-		_bark.set_shader_parameter("strip", Vector4((Outline.GRID.x - 1.0 + u) / Outline.GRID.x,
-				0.2 / Outline.RECT.z / Outline.GRID.x, at.call(2.2), at.call(4.4)))
+		_bark.set_shader_parameter("col_tex", preload("res://assets/look/wald/baum0_farbe.webp"))
+		_bark.set_shader_parameter("strip", Outline.bark(0, 0, Outline.SPINE[0][2], 2.2, 4.4))
 	return _bark
 
 
