@@ -10,12 +10,12 @@ extends "res://tools/look/baukasten.gd"
 
 ## Werkstatt: Schmiede mit offenem Spitzbogen, dahinter die Esse, hoher Schlot.
 func werkstatt(l: int, hoch := true) -> void:
-	mauer(Vector3.ZERO, 3.0, 2.8, 2.05); portal(v(-0.35, 0, 1.4), 1.5, 1.95, Basis(), false, Color(1.0, 0.30, 0.05, 0.42)); kiste(v(-0.35, 0.4, 1.5), v(1.0, 0.45, 0.2), col(QUADER)); kiste(v(-0.35, 0.65, 1.5), v(0.86, 0.08, 0.2), Color(1.0, 0.33, 0.06, 0.9))
-	var h := aufbau(3.25, 3.0, 2.05, 2.1, l, hoch, not hoch)
-	kamin(v(1.3, 0, -0.75), 0.8, h + (2.5 if hoch else 2.0), "rauch", true); bogenfenster(v(1.5, 0.7, 0.55), 0.42, 0.95, R90, Color(1.0, 0.3, 0.05, 0.4)); strebe(v(1.5, 0, 1.2), 1.75, R90)
+	mauer(Vector3.ZERO, 3.0, 2.8, 2.45); portal(v(-0.35, 0, 1.4), 1.6, 2.3, Basis(), false, Color(1.0, 0.30, 0.05, 0.42)); kiste(v(-0.35, 0.4, 1.5), v(1.0, 0.45, 0.2), col(QUADER)); kiste(v(-0.35, 0.65, 1.5), v(0.86, 0.08, 0.2), Color(1.0, 0.33, 0.06, 0.9))
+	var h := aufbau(3.25, 3.0, 2.45, 2.1, l, hoch, not hoch)
+	kamin(v(1.3, 0, -0.75), 0.8, h + (2.5 if hoch else 2.0), "rauch", true); bogenfenster(v(1.5, 0.85, 0.55), 0.45, 1.15, R90, Color(1.0, 0.3, 0.05, 0.4)); strebe(v(1.5, 0, 1.2), 2.1, R90)
 	amboss(v(0.75, 0, 1.9), 0.5); zeichen("funken", v(0.75, 0.9, 1.9), 0.5); zeichen("glut", v(-0.35, 0.9, 1.7), 1.4); licht(-0.3, 2.2, 3.0); arbeit(0.25, 2.5, 0.75, 1.9)
 	if l == 1: fass(v(-1.4, 0, 1.7), 0.27, 0.62)
-	if l > 1: klingen(v(0.98, 1.1, 1.5)); laterne(v(-1.35, 1.8, 1.75), 0.85)
+	if l > 1: klingen(v(1.02, 1.3, 1.5)); laterne(v(-1.35, 2.1, 1.75), 0.85)
 	if l > 2: holzkiste(v(-1.45, 0, 1.75), 0.5, 0.3); banner(v(-0.35, h - 0.35, 1.78), 0.45, 0.9)
 
 func klingen(p: Vector3) -> void:   # Waffen hängen an der Wand
@@ -24,19 +24,19 @@ func klingen(p: Vector3) -> void:   # Waffen hängen an der Wand
 
 ## Heilerstube: Hospitalkapelle mit Rosette und Glockenturm; grünes Kräuterlicht. Wächst als Steinbau in die Höhe.
 func heilerstube(l: int, hoch := true, tuerx := 0.35) -> void:
-	var h: float = [2.1, 3.0, 3.9][l - 1] if hoch else [2.1, 2.1, 2.7][l - 1]
-	mauer(v(0.15, 0, 0), 2.7, 2.8, h); portal(v(tuerx, 0, 1.4), 0.8, 1.6); rosette(v(0.35, h + 0.45 if h < 2.8 else h - 0.75, 1.4), 0.4, Basis(), GLAS)
+	var h: float = [2.6, 3.5, 4.4][l - 1] if hoch else [2.4, 2.4, 2.75][l - 1]
+	mauer(v(0.15, 0, 0), 2.7, 2.8, h); portal(v(tuerx, 0, 1.4), 0.9, 2.05); rosette(v(0.35, h + 0.45 if h < 2.8 else h - 0.72, 1.4), 0.4, Basis(), GLAS)
 	for z in [-0.75, 0.55]:
-		bogenfenster(v(1.5, 0.6, z), 0.36, 1.0, R90)
-		if h > 2.9: bogenfenster(v(1.5, 2.1 if h < 3.5 else 2.4, z), 0.36, 0.85, R90, GLAS)
+		bogenfenster(v(1.5, 0.85, z), 0.42, 1.25, R90)
+		if h > 2.9: bogenfenster(v(1.5, 2.45 if h < 4.0 else 2.75, z), 0.42, h - 2.7 if h < 4.0 else 1.2, R90, GLAS)
 	for z in [-1.35, -0.1, 1.25]: strebe(v(1.5, 0, z), h - 0.5, R90, true)
-	satteldach(v(0.15, 0, 0), 2.7, 2.8, h, 2.4 if hoch else 1.9); turmchen(v(-1.15, 0, 0.95), 0.6, h + (1.5 if hoch else 1.0), 2.2, GLAS)
+	satteldach(v(0.15, 0, 0), 2.7, 2.8, h, 2.4 if hoch else 1.9); turmchen(v(-1.15, 0, 0.95), 0.6, h + (1.3 if hoch else 1.0), 2.2, GLAS)
 	zeichen("kraut", v(-1.15, h + 0.9, 1.4), 0.8); licht(tuerx, 2.1); licht(2.2, 0, 2.0); arbeit(tuerx - 0.7, 2.4, tuerx, 1.4)
 	if not hoch and l > 1: gaube(v(1.05, h + 0.35, 0.1))
 	krug(v(1.15, 0, 1.75), 0.4); kerze(v(tuerx - 0.6, 0.14, 1.75), 0.2)
 	if l > 1:   # Kräuter trocknen über der Tür
-		rohr([v(-0.55, 1.95, 1.72), v(1.3, 1.95, 1.72)], 0.025, 0.025, HOLZ, 4); for i in 5: rohr([v(-0.35 + i * 0.36, 1.93, 1.75), v(-0.35 + i * 0.36, 1.58, 1.78)], 0.07, 0.02, Color(0.07, 0.13, 0.06, 0), 5)
-	if l > 2: laterne(v(-0.45, 1.85, 1.75), 0.85); krug(v(1.5, 0, 1.6), 0.3)
+		rohr([v(-0.55, 2.5, 1.72), v(1.3, 2.5, 1.72)], 0.025, 0.025, HOLZ, 4); for i in 5: rohr([v(-0.35 + i * 0.36, 2.48, 1.75), v(-0.35 + i * 0.36, 2.13, 1.78)], 0.07, 0.02, Color(0.07, 0.13, 0.06, 0), 5)
+	if l > 2: laterne(v(-0.45, 2.1, 1.75), 0.85); krug(v(1.5, 0, 1.6), 0.3)
 
 func krug(o: Vector3, k: float) -> void: rund(o, [Vector2(0.3, 0), Vector2(0.5, 0.45), Vector2(0.42, 0.85), Vector2(0.22, 1.05), Vector2(0.3, 1.2), Vector2(0.2, 1.18)].map(func(p): return p * k), 10, LEDER * 1.2, 0.15)
 
@@ -53,12 +53,12 @@ func eisenmine(l: int) -> void:
 		var a := i * 2.39996; var q := 0.22 * sqrt(i); var p := v(cos(a) * q * 0.95, 0, -0.75 + sin(a) * q * 0.7)
 		if absf(p.x) < 0.95 and p.z > -0.55: continue
 		hexp(p, 0.25, maxf(0.25, (3.1 - 0.55 * q * q) * rnd(0.82, 1.12)), col(STEIN * 0.8, 0.3))
-	mauer(v(0, 0, -0.35), 2.1, 0.9, 2.1); portal(v(0, 0, 0.1), 1.15, 1.85, Basis(), false, Color(0.012, 0.010, 0.010, 0.0))
+	mauer(v(0, 0, -0.35), 2.1, 0.9, 2.35); portal(v(0, 0, 0.1), 1.2, 2.1, Basis(), false, Color(0.012, 0.010, 0.010, 0.0))
 	feld(v(0, 0.02, 0.2), 0.8, 0.75, Basis(), Color(1.0, 0.25, 0.04, 0.22))
-	kiste(v(0, 2.32, -0.1), v(2.5, 0.2, 0.9), col(WERK)); for s in [-1, 1]: fiale(v(s * 1.0, 2.4, 0.0), 1.1); strebe(v(s * 1.0, 0, 0.08), 1.9)
+	kiste(v(0, 2.57, -0.1), v(2.5, 0.2, 0.9), col(WERK)); for s in [-1, 1]: fiale(v(s * 1.0, 2.65, 0.0), 1.1); strebe(v(s * 1.0, 0, 0.08), 2.15)
 	# Stützwerk im Portal
-	for s in [-1, 1]: krumm(v(s * 0.5, 0, 0.42), v(s * 0.46, 1.35, 0.42), 0.08, HOLZ, 0.02)
-	kiste(v(0, 1.4, 0.42), v(1.3, 0.16, 0.18), col(HOLZ)); laterne(v(0.3, 1.32, 0.5), 0.6, 2.4)
+	for s in [-1, 1]: krumm(v(s * 0.5, 0, 0.42), v(s * 0.46, 1.8, 0.42), 0.08, HOLZ, 0.02)
+	kiste(v(0, 1.85, 0.42), v(1.3, 0.16, 0.18), col(HOLZ)); laterne(v(0.3, 1.77, 0.5), 0.6, 2.4)
 	# Förderturm
 	for s in [-1, 1]: krumm(v(s * 0.85, 2.0, -1.7), v(s * 0.2, 5.0, -1.05), 0.12, HOLZ, 0.02); krumm(v(s * 0.8, 2.2, -0.35), v(s * 0.2, 5.0, -0.95), 0.12, HOLZ, 0.02)
 	for y in [3.0, 3.9]: for z in [-1.0]: kiste(v(0, y, z), v(1.7 - (y - 2.0) * 0.42, 0.11, 0.6), col(HOLZ))
@@ -67,7 +67,7 @@ func eisenmine(l: int) -> void:
 	gleis(v(0, 0, 0.6), 2.0); lore(v(0, 0, 1.6)); arbeit(1.3, 1.9, 0.5, 0.2); zeichen("glut", v(0, 0.5, 0.5), 0.6)
 	erzhaufen(v(1.75, 0, 1.0), 0.75)
 	if l > 1:
-		quer(v(-2.55, 0, -0.9), func(): haus(Vector3.ZERO, 1.7, 1.6, 1.4, 1.2)); portal(v(-2.55, 0, -0.05), 0.6, 1.15); licht(-2.55, 0.8, 1.8); erzhaufen(v(-2.5, 0, 1.4), 0.8); erzhaufen(v(2.8, 0, -0.5), 0.7)
+		quer(v(-2.55, 0, -0.9), func(): haus(Vector3.ZERO, 1.7, 1.6, 2.2, 1.2)); portal(v(-2.55, 0, -0.05), 0.8, 1.95); licht(-2.55, 0.8, 1.8); erzhaufen(v(-2.5, 0, 1.4), 0.8); erzhaufen(v(2.8, 0, -0.5), 0.7)
 	if l > 2:
 		hof(); at = Transform3D(Basis(UP, 0.7), v(2.3, 0, 2.2)); lore(Vector3.ZERO); at = Transform3D(); erzhaufen(v(-2.3, 0, 2.7), 0.7); fass(v(1.3, 0, 2.9), 0.3, 0.75); holzkiste(v(-3.1, 0, 2.2), 0.6, 0.3)
 
@@ -89,14 +89,14 @@ func lore(o: Vector3) -> void:
 ## Kochstelle: Küche mit offenen Feuerbögen und achteckiger Rauchhaube; ab Stufe 2 die Schankstube darüber.
 func kochstelle(l: int, hoch := true) -> void:
 	var glut := Color(1.0, 0.31, 0.05, 0.38)
-	mauer(Vector3.ZERO, 3.1, 2.8, 1.9); for x in [-0.8, 0.75]: portal(v(x, 0, 1.4), 0.95, 1.55, Basis(), false, glut)
-	portal(v(1.55, 0, 0.1), 0.95, 1.55, R90, false, glut)
-	var h := aufbau(3.35, 3.0, 1.9, 1.9, l, hoch, true, 0.9)
+	mauer(Vector3.ZERO, 3.1, 2.8, 2.4); for x in [-0.8, 0.75]: portal(v(x, 0, 1.4), 1.0, 2.05, Basis(), false, glut)
+	portal(v(1.55, 0, 0.1), 1.0, 2.05, R90, false, glut)
+	var h := aufbau(3.35, 3.0, 2.4, 1.9, l, hoch, true, 0.9)
 	var o := v(0.75 if not hoch and l > 1 else -0.75, h + 0.1, -0.35); achteck(o, 0.6, 1.9)
 	for i in 3: var b := Basis(UP, i * PI / 4); bogenfenster(o + UP * 1.05 + b.z * 0.6, 0.22, 0.6, b, Color(1.0, 0.30, 0.05, 0.4))
 	helm(o + UP * 1.9, 0.63, 1.3, 0.06); zeichen("rauch", o + UP * 3.1, 1.0); zeichen("glut", v(-0.8, 0.7, 1.8), 1.2); licht(0, 2.2, 3.2); licht(2.3, 0.2, 2.2)
 	fass(v(-1.45, 0, 1.8), 0.27, 0.65); arbeit(0.05, 2.5, 0.05, 1.5)
-	if l > 1: schild(v(-0.05, 1.55, 1.7)); laterne(v(1.4, 1.75, 1.85), 0.85); tisch(v(-0.2, 0, 2.75), 1.7)
+	if l > 1: schild(v(-0.05, 2.05, 1.7)); laterne(v(1.4, 2.1, 1.85), 0.85); tisch(v(-0.2, 0, 2.75), 1.7)
 	else: kessel(v(0.8, 0, 2.05), 0.7)
 	if l > 2: fass(v(1.95, 0, -0.9), 0.27, 0.65); banner(v(1.35, h - 0.3, 1.85), 0.4, 0.8)
 
@@ -115,13 +115,13 @@ func blockhaus(o: Vector3, w: float, d: float, h: float, hr: float, oben := fals
 	if not oben: asche = -0.05; dach(o, d - 0.3, h, hr, hb)
 
 func holzfaeller(l: int, hoch := true) -> void:
-	blockhaus(v(-0.15, 0, -0.05), 2.7, 2.6, 1.85, 2.2, l > 1); tuer(v(-0.15, 0.3, 1.4), 0.8, 1.4); kiste(v(-0.15, 0.12, 1.65), v(1.3, 0.24, 0.5), col(WERK * 0.8)); gitterfenster(v(1.35, 1.2, -0.05), 0.6, 0.5, R90)
-	var h := 1.85; var alt := at; at = Transform3D(Basis(), v(-0.15, 0, -0.05))
-	if l > 1: h = aufbau(2.95, 2.85, 2.0, 2.0, l, hoch, false)
-	at = Transform3D(Basis(), v(-0.15, h + 0.5 if l == 1 else 2.3, 1.45 if l == 1 else 1.62)); geweih(); at = alt
+	blockhaus(v(-0.15, 0, -0.05), 2.7, 2.6, 2.4, 2.1, l > 1); tuer(v(-0.15, 0.3, 1.4), 0.85, 1.95); kiste(v(-0.15, 0.12, 1.65), v(1.3, 0.24, 0.5), col(WERK * 0.8)); gitterfenster(v(1.35, 1.5, -0.05), 0.65, 0.75, R90)
+	var h := 2.4; var alt := at; at = Transform3D(Basis(), v(-0.15, 0, -0.05))
+	if l > 1: h = aufbau(2.95, 2.85, 2.55, 2.0, l, hoch, false)
+	at = Transform3D(Basis(), v(-0.15, h + 0.5 if l == 1 else 2.8, 1.45 if l == 1 else 1.62)); geweih(); at = alt
 	kamin(v(-0.8, h - 0.3, -0.75), 0.55, 2.6); licht(0, 2.1); licht(2.1, -0.3, 1.6); stapel(v(1.75, 0, -0.4), 3 + int(l > 2), 1.5, 0.14); hackklotz(v(-1.35, 0, 1.8)); arbeit(-0.75, 2.5, -1.35, 1.8)
 	for i in 7: kiste(v(-1.5 + rnd(-.35, .7), 0.06, 2.0 + rnd(-.2, .2)), v(0.1, 0.1, 0.36), col(SCHNITT * 0.7, 0.3), dreh(0, rnd(0, 3), 0))
-	if l > 2: stapel(v(0.95, 0, 1.75), 3, 0.7, 0.13); laterne(v(-0.95, 1.9, 1.75), 0.85)
+	if l > 2: stapel(v(0.95, 0, 1.75), 3, 0.7, 0.13); laterne(v(-0.95, 2.2, 1.75), 0.85)
 
 func geweih() -> void:
 	rund(Vector3.ZERO, [Vector2(0.05, -0.28), Vector2(0.09, -0.1), Vector2(0.12, 0.08), Vector2(0, 0.14)], 7, BEIN)
@@ -134,16 +134,11 @@ func hackklotz(o: Vector3) -> void:
 ## Sammler: Fachwerkhaus über einem Gewölbekeller, in dem die Leuchtpilze wachsen; oben Galerien zum Trocknen.
 func sammler(l: int, hoch := true) -> void:
 	var gruen := PILZ * Color(0.9, 0.8, 0.8, 1.0)
-	mauer(Vector3.ZERO, 2.9, 2.7, 1.55); portal(v(-0.4, 0, 1.35), 1.2, 1.35, Basis(), false, gruen); portal(v(1.45, 0, 0), 1.0, 1.25, R90, false, gruen)
-	var h := 1.6
-	if hoch and l > 1:
-		stock(v(0, 1.6, 0.05), 3.15, 2.95, 1.35, 3, 2); h = 3.0; galerie(3.0)
-		if l > 2: stock(v(-0.1, 3.0, 0), 2.6, 2.5, 1.3, 2, 2); h = 4.35
-		satteldach(v(-0.1 if l > 2 else 0.0, 0, 0), 2.6 if l > 2 else 3.0, 2.5, h, 2.0)
-	else: h = aufbau(3.15, 2.95, 1.55, 2.0, l, hoch); if l > 1: galerie(1.6)
+	mauer(Vector3.ZERO, 2.9, 2.7, 2.2); portal(v(-0.4, 0, 1.35), 1.2, 1.9, Basis(), false, gruen); portal(v(1.45, 0, 0), 1.1, 1.85, R90, false, gruen)
+	var h := aufbau(3.15, 2.95, 2.2, 2.0, l, hoch, not hoch); if l > 1: galerie(2.25)
 	kamin(v(-0.8, h - 0.2, -0.6), 0.45, 2.4); licht(0.3, 2.0); licht(2.1, 0, 2.0); for p in [[v(-0.4, 0, 1.75), 1.0], [v(1.85, 0, 0.3), 0.9], [v(-1.5, 0, 1.6), 0.7]]: zeichen("pilze", p[0], p[1])
 	zeichen("sporen", v(0, 0.8, 1.6), 1.0); korb(v(0.85, 0, 1.7)); arbeit(0.4, 2.4, -0.4, 1.4)
-	if l > 2: laterne(v(-1.35, 1.45, 1.7), 0.8); korb(v(1.25, 0, 1.75))
+	if l > 2: laterne(v(-1.35, 1.95, 1.7), 0.8); korb(v(1.25, 0, 1.75))
 
 func galerie(y: float) -> void:   # Trockengalerie mit aufgefädelten Pilzen
 	for i in 6: krumm(v(-1.4 + i * 0.58, y, 1.75), v(-1.4 + i * 0.58, y + 0.95, 1.75), 0.04, HOLZ, 0.02)
@@ -155,29 +150,28 @@ func korb(p: Vector3) -> void:
 
 ## Lager: schmaler Kornspeicher mit Ladetoren übereinander und Kranbalken am Giebel.
 func vorratslager(l: int, hoch := true) -> void:
-	mauer(Vector3.ZERO, 2.8, 2.9, 2.05); portal(v(0, 0, 1.45), 1.2, 1.7); for z in [-1.1, 1.15]: strebe(v(1.4, 0, z), 1.85, R90)
-	var n := l - 1 if hoch else int(l > 2); var h := aufbau(3.05, 3.1, 2.05, 2.1, l, hoch, false, 0.3)
-	for i in n: portal(v(0, 2.2 + i * 1.45, 1.68 + i * 0.06), 0.8, 1.05 if hoch else 0.8, Basis(), true)
-	if n == 0: portal(v(0, 2.2, 1.55), 0.75, 0.95, Basis(), true)
-	var k := h + 1.05; kiste(v(0, k, 2.0), v(0.15, 0.15, 1.4), col(HOLZ)); rohr([v(0, k, 2.55), v(0, 1.9 + 0.5 * n, 2.55)], 0.03, 0.03, HELL, 4); holzkiste(v(0, 1.3 + 0.5 * n, 2.55), 0.6, 0.5)
+	mauer(Vector3.ZERO, 2.8, 2.9, 2.5); portal(v(0, 0, 1.45), 1.3, 2.15); for z in [-1.1, 1.15]: strebe(v(1.4, 0, z), 2.2, R90)
+	var g := geschoss(l, hoch); var n := int(g > 1.5); var h := aufbau(3.05, 3.1, 2.5, 2.1, l, hoch, false, 0.3)
+	portal(v(0, 2.62, 1.68 if g > 0.0 else 1.55), 0.95 if n else 0.75, 1.7 if n else 0.92)
+	var k := h + 1.05; kiste(v(0, k, 2.0), v(0.15, 0.15, 1.4), col(HOLZ)); rohr([v(0, k, 2.55), v(0, 2.3 + 0.5 * n, 2.55)], 0.03, 0.03, HELL, 4); holzkiste(v(0, 1.7 + 0.5 * n, 2.55), 0.6, 0.5)
 	fass(v(1.05, 0, 1.8), 0.28, 0.7); sack(v(-1.0, 0, 1.8), 0.5); licht(0, 2.2); arbeit(-0.4, 2.6, -1.0, 1.8)
-	if l > 1: sack(v(-1.4, 0, 1.65), 0.45); laterne(v(0.85, 1.85, 1.75), 0.8); holzkiste(v(1.5, 0, 1.7), 0.45, 0.4)
+	if l > 1: sack(v(-1.4, 0, 1.65), 0.45); laterne(v(1.0, 2.15, 1.75), 0.8); holzkiste(v(1.5, 0, 1.7), 0.45, 0.4)
 	if l > 2: holzkiste(v(-1.35, 0.42, 1.68), 0.42, 0.2); fass(v(1.9, 0, 0.0), 0.28, 0.7); fass(v(1.9, 0, -0.55), 0.26, 0.65)
 
 ## Bäckerei: Steinhaus mit Kuppelofen; ab Stufe 2 sitzt die Windmühle auf dem Dach (Flügel drehen sich).
 func baeckerei(l: int, hoch := true) -> void:
 	var o := v(0.65, 0, 1.0); var pr := [Vector2(0.95, 0.75), Vector2(0.8, 1.2), Vector2(0.5, 1.5), Vector2(0, 1.6)]
-	mauer(Vector3.ZERO, 2.9, 2.7, 1.95); portal(v(-0.85, 0, 1.35), 0.7, 1.4); aschehaube(o, pr, 0.07, 0.75); rund(o, [Vector2(0.95, 0)] + pr, 12, QUADER, 0.35)
+	mauer(Vector3.ZERO, 2.9, 2.7, 2.4); portal(v(-0.85, 0, 1.35), 0.85, 2.0); aschehaube(o, pr, 0.07, 0.75); rund(o, [Vector2(0.95, 0)] + pr, 12, QUADER, 0.35)
 	portal(o + v(0, 0.3, 0.86), 0.55, 0.65, Basis(), false, Color(1.0, 0.33, 0.05, 0.85)); kiste(o + v(0, 0.15, 1.0), v(1.1, 0.3, 0.35), col(WERK * 0.85)); for i in 3: laib(o + v(-0.35 + i * 0.33, 0.31, 1.08))
 	zeichen("glut", o + v(0, 0.7, 1.2), 1.2); zeichen("flamme", o + v(0, 0.36, 0.95), 0.35); licht(0.6, 2.4, 2.6); arbeit(-0.1, 2.5, 0.65, 1.9)
 	if l == 1:
-		aufbau(3.1, 2.8, 1.95, 2.0, 1, hoch); kamin(v(-0.9, 1.9, -0.6), 0.6, 2.7); sack(v(-1.5, 0, 1.55), 0.45); return
-	var h := 2.0
-	for i in (l - 1 if hoch else l - 2): var g := 1.35 if hoch and i == 0 else 0.95; stock(v(0, h, 0), 3.1 + i * 0.12, 2.8 + i * 0.1, g, 2, 2); h += g + 0.05
+		aufbau(3.1, 2.8, 2.4, 2.0, 1, hoch); kamin(v(-0.9, 2.3, -0.6), 0.6, 2.7); sack(v(-1.5, 0, 1.55), 0.45); return
+	var h := 2.45; var g := geschoss(l, hoch)
+	if g > 0.0: stock(v(0, h, 0), 3.15, 2.85, g, 2, 2); h += g + 0.05
 	kiste(v(0, h + 0.05, 0), v(3.4, 0.14, 3.1), col(HOLZ)); h += 0.1; for q in [[v(-1.55, h, 1.42), v(1.55, h, 1.42)], [v(1.55, h, 1.42), v(1.55, h, -1.35)]]: zaun(q[0], q[1])
 	rund(v(0, h, 0), [Vector2(1.1, 0), Vector2(0.78, 2.3)], 10, HOLZ * 1.4, 0.4); schindeln(v(0, h, 0), [Vector2(1.14, 0), Vector2(0.82, 2.3)], DACH * 1.2, 0.3, 0.28); helm(v(0, h + 2.25, 0), 0.8, 1.6, 0.07)
 	rohr([v(0, h + 1.9, 0.5), v(0, h + 1.9, 1.5)], 0.1, 0.08, EISEN); meta["fluegel"] = v(0, h + 1.9, 1.5); bogenfenster(v(0.62, h + 0.7, 0.62), 0.24, 0.55, Basis(UP, PI / 4))
-	kamin(v(1.35, 0, -0.9), 0.5, h + 1.1); laterne(v(-1.35, 1.75, 1.7), 0.8); sack(v(-1.5, 0, 1.55), 0.45)
+	kamin(v(1.35, 0, -0.9), 0.5, h + 1.1); laterne(v(-1.4, 2.15, 1.7), 0.8); sack(v(-1.5, 0, 1.55), 0.45)
 	if l > 2: sack(v(-1.75, 0, 1.2), 0.45); gitterfenster(v(-0.55, h + 0.5, 1.02), 0.3, 0.4)
 
 func laib(p: Vector3) -> void: rund(p, [Vector2(0, 0), Vector2(0.17, 0.04), Vector2(0.19, 0.1), Vector2(0.1, 0.18), Vector2(0, 0.2)], 9, BROT * 0.8, 0.15)
@@ -205,13 +199,13 @@ func glashaus(o: Vector3, w: float, d: float, h: float) -> void:
 
 ## Kräutergarten: gotisches Glashaus aus Eisenbögen, das mit jeder Stufe auf einem höheren Gewölbe steht. Ab Stufe 2 Obstbäume.
 func kraeutergarten(l: int) -> void:
-	var y: float = [0.0, 1.3, 2.3][l - 1]; meta["fuss"] = [Vector2(1.6, 1.5), 0.5 + y]
+	var y: float = [0.0, 2.1, 2.6][l - 1]; meta["fuss"] = [Vector2(1.6, 1.5), 0.5 + y]
 	if l > 1:
-		mauer(v(-0.15, 0, -0.2), 3.0, 2.9, y); kiste(v(-0.15, y + 0.03, -0.2), v(3.3, 0.12, 3.2), col(WERK)); portal(v(-0.65, 0, 1.25), 1.1, y - 0.1, Basis(), false, KRAUT * Color(0.5, 0.5, 0.5, 0.8)); bogenfenster(v(0.75, 0.2, 1.25), 0.36, y - 0.4); licht(-0.65, 2.0)
-		obstbaum(v(1.65, 0, 1.45), 0.85); if l > 2: obstbaum(v(-1.75, 0, 1.6), 0.75); for z in [-0.8, 0.4]: bogenfenster(v(1.35, 0.6, z), 0.36, 1.1, R90, GLAS)
+		mauer(v(-0.15, 0, -0.2), 3.0, 2.9, y); kiste(v(-0.15, y + 0.03, -0.2), v(3.3, 0.12, 3.2), col(WERK)); portal(v(-0.65, 0, 1.25), 1.1, y - 0.1, Basis(), false, KRAUT * Color(0.5, 0.5, 0.5, 0.8)); bogenfenster(v(0.75, 0.7, 1.25), 0.42, y - 1.0); licht(-0.65, 2.0)
+		obstbaum(v(1.65, 0, 1.45), 0.85); if l > 2: obstbaum(v(-1.75, 0, 1.6), 0.75); for z in [-0.8, 0.4]: bogenfenster(v(1.35, 0.8, z), 0.42, 1.3, R90, GLAS)
 	glashaus(v(-0.15, y, -0.2), 2.6, 2.7, 2.5); for x in [-0.65, 0.65]: beet(v(x - 0.15, y + 0.25, -0.2), 0.8, 2.1)
 	zeichen("pollen", v(-0.15, y + 1.0, 0), 0.8); zeichen("kraut", v(-0.15, y + 1.0, 0.5), 1.0); arbeit(-0.15, 2.3, 0.4, 1.2); krug(v(0.35, 0, 1.75), 0.4); krug(v(0.75, 0, 1.7), 0.3)
-	if l > 2: laterne(v(0.05, 1.9, 1.6), 0.8)
+	if l > 2: laterne(v(0.1, 2.1, 1.6), 0.8)
 
 func obstbaum(o: Vector3, k: float) -> void:
 	steinring(o, 0.42, 0.16, 9, 0.12)
@@ -224,18 +218,18 @@ func obstbaum(o: Vector3, k: float) -> void:
 
 ## Zimmerei: offene Sägehalle auf Steinpfeilern, Stamm auf dem Schlitten vor dem Sägeblatt; darüber die Bretterböden.
 func zimmerei(l: int, hoch := true) -> void:
-	for x in [-1.45, 1.45]: for z in [-1.3, 1.3]: pfeilerstumpf(v(x, 0, z), 0.75); krumm(v(x, 0.7, z), v(x, 2.2, z), 0.14, HOLZ, 0.02)
-	wand(v(0, 0, -1.35), 2.9, 2.1); kiste(v(0, 2.2, 0), v(3.3, 0.2, 3.0), col(HOLZ)); for z in [-1.3, 1.3]: for s in [-1, 1]: kiste(v(s * 1.1, 1.9, z), v(0.11, 0.85, 0.11), col(HOLZ), dreh(0, 0, s * 0.8))
-	var h := 2.3
-	for n in (l - 1 if hoch else int(l > 2)):
-		var g := 1.35 if hoch else 0.95; var w := 3.3 + n * 0.12; kiste(v(0, h + g * 0.5, 0), v(w - 0.1, g, 2.9), HOLZ * 0.6)
+	for x in [-1.45, 1.45]: for z in [-1.3, 1.3]: pfeilerstumpf(v(x, 0, z), 0.75); krumm(v(x, 0.7, z), v(x, 2.45, z), 0.14, HOLZ, 0.02)
+	wand(v(0, 0, -1.35), 2.9, 2.35); kiste(v(0, 2.45, 0), v(3.3, 0.2, 3.0), col(HOLZ)); for z in [-1.3, 1.3]: for s in [-1, 1]: kiste(v(s * 1.1, 2.15, z), v(0.11, 0.85, 0.11), col(HOLZ), dreh(0, 0, s * 0.8))
+	var h := 2.55; var g := geschoss(l, hoch)
+	if g > 0.0:
+		var w := 3.3; kiste(v(0, h + g * 0.5, 0), v(w - 0.1, g, 2.9), HOLZ * 0.6)
 		for q in [[Basis(), w, 1.5], [R90, 3.0, w * 0.5]]: for i in 12: kiste(q[0] * v(((i + 0.5) / 12 - 0.5) * q[1], 0, q[2]) + UP * (h + g * 0.5), v(q[1] / 12 - 0.02, g + rnd(0, .08), 0.07), col(HOLZ * 1.8, 0.45), q[0])
-		for x in [-0.7, 0.7]: gitterfenster(v(x, h + g * 0.52, 1.57), 0.5, g * 0.42)
-		gitterfenster(v(w * 0.5 + 0.07, h + g * 0.52, 0), 0.5, g * 0.42, R90); h += g + 0.08
+		for x in [-0.7, 0.7]: gitterfenster(v(x, h + g * 0.52, 1.57), 0.55, g * 0.45)
+		gitterfenster(v(w * 0.5 + 0.07, h + g * 0.52, 0), 0.55, g * 0.45, R90); h += g + 0.08
 	satteldach(Vector3.ZERO, 3.3, 3.0, h, 1.9, hoch or l < 3)
 	if not hoch and l == 2: zwerchgiebel(v(0.7, h, 0.55), 1.4)
 	stamm(v(-1.5, 0.75, 1.0), v(0.35, 0.75, 1.0), 0.25, HOLZ * 1.5); kiste(v(0.95, 0.62, 1.0), v(1.0, 0.28, 0.4), col(SCHNITT * 0.8)); blatt(v(0.5, 0.75, 1.0), 0.6, 20, Z_AUF); for x in [-1.1, 0.0, 1.1]: kiste(v(x, 0.25, 1.0), v(0.14, 0.5, 0.6), col(HOLZ))
-	zeichen("spaene", v(0.6, 0.9, 1.2), 1.0); bretter(v(-0.5, 0, -0.5), 4 + l, 1.3); bretter(v(0.8, 0, -0.5), 2 + l, 1.1); licht(0, 1.6, 2.8); laterne(v(-1.45, 1.95, 1.6), 0.85); arbeit(-0.4, 2.1, -0.4, 1.0)
+	zeichen("spaene", v(0.6, 0.9, 1.2), 1.0); bretter(v(-0.5, 0, -0.5), 4 + l, 1.3); bretter(v(0.8, 0, -0.5), 2 + l, 1.1); licht(0, 1.6, 2.8); laterne(v(-1.45, 2.2, 1.6), 0.85); arbeit(-0.4, 2.1, -0.4, 1.0)
 	if l > 1: stapel(v(1.95, 0, 0), 3, 1.7, 0.14)
 
 func pfeilerstumpf(p: Vector3, h: float) -> void: kiste(p + UP * h * 0.5, v(0.42, h, 0.42), col(QUADER * 1.1), Basis(), 0.85); kiste(p + UP * h, v(0.46, 0.1, 0.46), col(WERK)); kiste(p + UP * 0.1, v(0.55, 0.2, 0.55), col(WERK * 0.8))
@@ -322,25 +316,25 @@ func pferch(l: int) -> void:
 
 func stallbau(h: float, hr: float, bogen_n: int) -> void:   # Bruchsteinstall mit Bogenreihe, First quer
 	quer(v(0, 0, -1.25), func(): haus(Vector3.ZERO, 1.35, 3.3, h, hr))
-	for i in bogen_n: portal(v((i - (bogen_n - 1) * 0.5) * 3.1 / bogen_n, 0, -0.57), 2.0 / bogen_n, h * 0.78, Basis(), false, HOLZ * 0.12)
-	bogenfenster(v(1.65, h * 0.35, -1.25), 0.34, 0.75, R90); licht(0, 0.3, 2.4); laterne(v(0.0, h * 0.98, -0.3), 0.6, 1.6); arbeit(0.0, 0.4, -0.6, -0.8)
+	for i in bogen_n: portal(v((i - (bogen_n - 1) * 0.5) * 3.1 / bogen_n, 0, -0.57), 2.0 / bogen_n, h * 0.84, Basis(), false, HOLZ * 0.12)
+	bogenfenster(v(1.65, h * 0.35, -1.25), 0.38, 0.85, R90); licht(0, 0.3, 2.4); laterne(v(0.0, h * 0.98, -0.3), 0.6, 1.6); arbeit(0.0, 0.4, -0.6, -0.8)
 
 func heu(o: Vector3, k: float) -> void:
 	rund(o + UP * k * 0.5 + v(-k * 0.45, 0, 0), [Vector2(0, 0), Vector2(k * 0.5, 0.001), Vector2(k * 0.52, k * 0.45), Vector2(k * 0.5, k * 0.9), Vector2(k * 0.25, k * 0.91), Vector2(0, k * 0.9)], 14, STROH * 0.7, 0.35, Basis(Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, -1)))
 
 func trog(o: Vector3, w: float) -> void: kiste(o + UP * 0.2, v(w, 0.4, 0.5), col(WERK * 0.8)); kiste(o + UP * 0.4, v(w - 0.16, 0.02, 0.34), HOLZ * 0.3); kiste(o + UP * 0.42, v(w - 0.3, 0.03, 0.26), col(STROH * 0.5))
 
-func stall(_l: int) -> void: stallbau(1.6, 1.4, 3); pferch(1); heu(v(1.1, 0, 0.6), 0.7)
+func stall(_l: int) -> void: stallbau(2.2, 1.35, 3); pferch(1); heu(v(1.1, 0, 0.6), 0.7)
 
 func rinderstall(l: int) -> void:   # hoher Stall, Heuraufe, Milchkannen, Rinderschädel am Giebel
-	stallbau(1.85, 1.6, 2); pferch(l); trog(v(-0.9, 0, 0.9), 1.2)
-	at = Transform3D(R90.scaled(Vector3.ONE * 0.7), v(1.78, 2.35, -1.25)); rund(Vector3.ZERO, [Vector2(0.09, -0.5), Vector2(0.14, -0.3), Vector2(0.2, 0.0), Vector2(0.22, 0.2), Vector2(0, 0.35)], 8, BEIN * 0.85); for s in [-1, 1]: rohr([v(s * 0.15, 0.2, 0), v(s * 0.55, 0.25, 0.05), v(s * 0.75, 0.6, 0.1)], 0.07, 0.01, BEIN * 0.7, 6); kiste(v(s * 0.1, 0.02, 0.17), v(0.09, 0.09, 0.05), HOLZ * 0.2)
+	stallbau(2.4, 1.5, 2); pferch(l); trog(v(-0.9, 0, 0.9), 1.2)
+	at = Transform3D(R90.scaled(Vector3.ONE * 0.7), v(1.78, 2.9, -1.25)); rund(Vector3.ZERO, [Vector2(0.09, -0.5), Vector2(0.14, -0.3), Vector2(0.2, 0.0), Vector2(0.22, 0.2), Vector2(0, 0.35)], 8, BEIN * 0.85); for s in [-1, 1]: rohr([v(s * 0.15, 0.2, 0), v(s * 0.55, 0.25, 0.05), v(s * 0.75, 0.6, 0.1)], 0.07, 0.01, BEIN * 0.7, 6); kiste(v(s * 0.1, 0.02, 0.17), v(0.09, 0.09, 0.05), HOLZ * 0.2)
 	at = Transform3D()
 	for i in l: heu(v([1.1, -1.7, 2.3][i], 0, [0.5, 1.6, 2.2][i]), 0.8)
 	for i in l + 1: rund(v(1.5 - i * 0.32, 0, -0.1 + 0.1 * (i % 2)), [Vector2(0.14, 0), Vector2(0.15, 0.3), Vector2(0.08, 0.42), Vector2(0.11, 0.5), Vector2(0, 0.51)], 8, EISEN * 1.6)
 
 func schafstall(l: int) -> void:   # langer niedriger Stall, Vliese auf der Stange, Wollsäcke
-	stallbau(1.35, 1.5, 4); pferch(l); trog(v(0.9, 0, 0.9), 1.0)
+	stallbau(2.15, 1.35, 3); pferch(l); trog(v(0.9, 0, 0.9), 1.0)
 	for n in l:
 		var o := v([-1.0, 1.9, -2.2][n], 0, [0.6, 1.6, 2.2][n]); for s in [-1, 1]: krumm(o + v(s * 0.65, 0, 0), o + v(s * 0.65, 1.15, 0), 0.05)
 		rohr([o + v(-0.75, 1.1, 0), o + v(0.75, 1.1, 0)], 0.04, 0.04, HOLZ, 5); for k in 2: vlies(o + v(-0.32 + k * 0.64, 1.14, 0.02))
@@ -349,31 +343,31 @@ func schafstall(l: int) -> void:   # langer niedriger Stall, Vliese auf der Stan
 func vlies(p: Vector3) -> void: for y in 4: for x in 3: rund(p + v((x - 1) * 0.17 + rnd(-.03, .03), -0.14 - y * 0.16, 0.05), [Vector2(0, -0.1), Vector2(0.12, 0), Vector2(0.1, 0.12), Vector2(0, 0.17)], 6, BEIN * 0.75, 0.2)
 
 func schweinestall(l: int) -> void:   # gedrungener Koben, Schlammloch, Futterfässer
-	stallbau(1.15, 1.15, 3); pferch(l); trog(v(-1.0, 0, 0.35), 1.1)
+	stallbau(1.85, 1.1, 3); pferch(l); trog(v(-1.0, 0, 0.35), 1.1)
 	scheibe(v(0.55, 0.02, 1.0), 0.75, 12, LEDER * 0.16); steinring(v(0.55, 0, 1.0), 0.8, 0.09, 16, 0.1); zeichen("dunst", v(0.55, 0.2, 1.0), 0.45)
 	for i in l: fass(v([1.5, -2.1, 2.7][i], 0, [0.0, 0.9, 1.9][i]), 0.28, 0.7); if i: trog(v([0, 1.9, -2.2][i], 0, [0, 0.4, 2.4][i]), 1.0)
 
 func huehnerstall(l: int) -> void:   # runder Taubenturm mit Einfluglöchern, Leiter und Nestern
-	achteck(v(0.55, 0, -1.0), 0.95, 2.5); helm(v(0.55, 2.5, -1.0), 1.0, 2.1); tuer(v(0.55, 0, 0.0), 0.5, 1.05)
-	for i in 3: var b := Basis(UP, i * PI / 4); for y in [1.35, 1.85]: for x in [-0.2, 0.2]: feld(v(0.55, y, -1.0) + b * v(x, 0, 1.09), 0.2, 0.32, b, HOLZ * 0.12); kiste(v(0.55, y - 0.04, -1.0) + b * v(x, 0, 1.14), v(0.28, 0.05, 0.2), col(WERK), b)
+	achteck(v(0.55, 0, -1.0), 0.95, 3.2); helm(v(0.55, 3.2, -1.0), 1.0, 1.9); tuer(v(0.55, 0, 0.0), 0.65, 1.85)
+	for i in 3: var b := Basis(UP, i * PI / 4); for y in [2.25, 2.7]: for x in [-0.2, 0.2]: feld(v(0.55, y, -1.0) + b * v(x, 0, 1.09), 0.2, 0.32, b, HOLZ * 0.12); kiste(v(0.55, y - 0.04, -1.0) + b * v(x, 0, 1.14), v(0.28, 0.05, 0.2), col(WERK), b)
 	quer(v(-1.05, 0, -1.2), func(): haus(Vector3.ZERO, 1.2, 1.3, 1.0, 0.95)); feld(v(-1.05, 0.05, -0.5), 0.4, 0.55, Basis(), HOLZ * 0.12)
 	kiste(v(-1.05, 0.16, -0.05), v(0.42, 0.05, 1.0), col(HELL), dreh(0.28, 0, 0)); for i in 4: kiste(v(-1.05, 0.08 + i * 0.075, 0.28 - i * 0.24), v(0.42, 0.04, 0.05), HOLZ)
-	pferch(l); licht(0.4, 0.6, 2.2); laterne(v(0.95, 1.5, 0.05), 0.6, 1.4); arbeit(0.2, 0.9, 0.6, 0.0)
+	pferch(l); licht(0.4, 0.6, 2.2); laterne(v(1.05, 2.0, 0.05), 0.6, 1.4); arbeit(0.2, 0.9, 0.6, 0.0)
 	for i in l + 1: nest(v([1.2, -0.9, 1.9, -2.3][i], 0, [0.9, 1.1, 1.9, 2.2][i]))
 
 func nest(o: Vector3) -> void: rund(o, [Vector2(0.36, 0), Vector2(0.4, 0.14), Vector2(0.26, 0.2), Vector2(0.18, 0.08), Vector2(0, 0.07)], 11, STROH * 0.7, 0.45); for i in 3: rund(o + v(cos(i * 2.1) * 0.09, 0.08, sin(i * 2.1) * 0.09), [Vector2(0, 0), Vector2(0.075, 0.07), Vector2(0.05, 0.17), Vector2(0, 0.2)], 6, BEIN, 0.05)
 
 ## Farm: Bauernhaus aus Fachwerk über Bruchstein, Heuboden im Giebel, Heuballen, Vogelscheuche.
 func hofgebaeude(l: int) -> void:
-	mauer(v(0, 0, -0.4), 2.9, 2.8, 1.35); fachwerk(v(0, 1.35, -0.4), 3.1, 3.0, 0.85); asche = -0.12; dach(v(0, 0, -0.4), 2.6, 2.15, 2.6, 2.0); firstkamm(v(0, 4.85, -0.4), 3.4)
-	for i in 12: var x := -1.4 + i * 0.255; var hh := ry(absf(x), 2.0, 2.6) - 0.05; if hh > 0.1: kiste(v(x, 2.2 + hh * 0.5, 1.08), v(0.24, hh, 0.08), col(HOLZ * 1.3, 0.4))
-	kiste(v(0, 2.7, 1.12), v(0.8, 0.8, 0.06), HOLZ * 0.15); for i in 9: rund(v(rnd(-.33, .33), 2.3 + rnd(0, .3), 1.12), [Vector2(0, 0), Vector2(0.17, 0.1), Vector2(0, 0.25)], 6, STROH * 0.75, 0.4)   # Heuluke
-	kiste(v(0, 3.55, 1.45), v(0.12, 0.12, 0.9), col(HOLZ)); rohr([v(0, 3.5, 1.8), v(0, 2.5, 1.8)], 0.02, 0.02, HELL, 4)
-	portal(v(0, 0, 1.0), 1.15, 1.35); for z in [-1.1, 0.3]: gitterfenster(v(1.6, 1.75, z), 0.45, 0.45, R90)
-	bogenfenster(v(1.45, 0.35, -0.4), 0.42, 0.75, R90); kamin(v(-0.9, 2.0, -1.2), 0.55, 2.9)
+	mauer(v(0, 0, -0.4), 2.9, 2.8, 2.2); fachwerk(v(0, 2.2, -0.4), 3.1, 3.0, 0.7); asche = -0.12; dach(v(0, 0, -0.4), 2.6, 2.85, 2.3, 2.0); firstkamm(v(0, 5.25, -0.4), 3.4)
+	for i in 12: var x := -1.4 + i * 0.255; var hh := ry(absf(x), 2.0, 2.3) - 0.05; if hh > 0.1: kiste(v(x, 2.9 + hh * 0.5, 1.08), v(0.24, hh, 0.08), col(HOLZ * 1.3, 0.4))
+	kiste(v(0, 3.35, 1.12), v(0.8, 0.8, 0.06), HOLZ * 0.15); for i in 9: rund(v(rnd(-.33, .33), 2.95 + rnd(0, .3), 1.12), [Vector2(0, 0), Vector2(0.17, 0.1), Vector2(0, 0.25)], 6, STROH * 0.75, 0.4)   # Heuluke
+	kiste(v(0, 4.15, 1.45), v(0.12, 0.12, 0.9), col(HOLZ)); rohr([v(0, 4.1, 1.8), v(0, 3.1, 1.8)], 0.02, 0.02, HELL, 4)
+	portal(v(0, 0, 1.0), 1.2, 2.0);
+	bogenfenster(v(1.45, 0.8, -0.4), 0.45, 1.05, R90); kamin(v(-0.9, 2.6, -1.2), 0.55, 2.9)
 	licht(0, 2.1); licht(2.1, -0.2, 1.6); arbeit(-1.3, 2.3, -0.8, 1.6); heu(v(1.75, 0, 1.55), 0.7); heu(v(-1.6, 0, 1.5), 0.65); gabel(v(1.45, 0, 1.95))
 	if l > 1:
-		quer(v(-2.6, 0, -0.9), func(): haus(Vector3.ZERO, 1.6, 1.6, 1.3, 1.3)); portal(v(-2.6, 0, -0.1), 0.85, 1.1, Basis(), false, HOLZ * 0.12); heu(v(-2.9, 0, 1.2), 0.7); heu(v(2.6, 0, -0.7), 0.8); heu(v(2.7, 0, 0.3), 0.7); karren(v(-2.2, 0, 1.9))
+		quer(v(-2.6, 0, -0.9), func(): haus(Vector3.ZERO, 1.6, 1.6, 2.1, 1.2)); portal(v(-2.6, 0, -0.1), 0.9, 1.85, Basis(), false, HOLZ * 0.12); heu(v(-2.9, 0, 1.2), 0.7); heu(v(2.6, 0, -0.7), 0.8); heu(v(2.7, 0, 0.3), 0.7); karren(v(-2.2, 0, 1.9))
 	if l > 2: hof(); scheuche(v(2.6, 0, 2.5)); garbe(v(1.5, 0, 2.9)); for i in 3: garbe(v(-3.1 + i * 0.6, 0, 2.9))
 
 func gabel(p: Vector3) -> void:   # Mistgabel, lehnt
@@ -425,11 +419,11 @@ func brunnen(_l: int) -> void:
 func fischerhuette(_l: int) -> void:
 	kiste(v(-0.5, 0.55, -0.2), v(2.5, 0.12, 2.9), HOLZ); for i in 9: kiste(v(-1.6 + i * 0.275, 0.63, -0.1), v(0.255, 0.07, 3.1), col(HELL * 0.7, 0.4))
 	for x in [-1.6, 0.6]: for z in [-1.4, 0.0, 1.3]: krumm(v(x, 0, z), v(x, 0.9 if z > 1 else 0.6, z), 0.11)
-	at = Transform3D(Basis(), v(-0.5, 0.62, -0.6)); kiste(v(0, 0.75, 0), v(1.8, 1.5, 1.7), HOLZ * 0.5)
-	for i in 8: for s in [0, 1]: var b := Basis(UP, s * PI / 2); kiste(b * v(-0.84 + i * 0.24, 0.75, 0.9 if s == 0 else 0.94), v(0.225, 1.5, 0.08), col(HOLZ * 1.4, 0.4), b)
-	for i in 8: var x := -0.84 + i * 0.24; var hh := ry(absf(x), 1.25, 1.9) - 0.05; if hh > 0.1: kiste(v(x, 1.5 + hh * 0.5, 0.9), v(0.225, hh, 0.08), col(HOLZ * 1.4, 0.4))
-	asche = -0.12; dach(Vector3.ZERO, 1.5, 1.5, 1.9, 1.25); firstkamm(UP * 3.5, 2.2); tuer(v(-0.1, 0, 0.95), 0.6, 1.2); gitterfenster(v(0.98, 0.9, 0.0), 0.45, 0.45, R90); at = Transform3D()
-	laterne(v(0.55, 1.75, 0.75), 0.7); licht(-0.5, 1.7)
+	at = Transform3D(Basis(), v(-0.5, 0.62, -0.6)); kiste(v(0, 1.05, 0), v(1.8, 2.1, 1.7), HOLZ * 0.5)
+	for i in 8: for s in [0, 1]: var b := Basis(UP, s * PI / 2); kiste(b * v(-0.84 + i * 0.24, 1.05, 0.9 if s == 0 else 0.94), v(0.225, 2.1, 0.08), col(HOLZ * 1.4, 0.4), b)
+	for i in 8: var x := -0.84 + i * 0.24; var hh := ry(absf(x), 1.25, 1.7) - 0.05; if hh > 0.1: kiste(v(x, 2.1 + hh * 0.5, 0.9), v(0.225, hh, 0.08), col(HOLZ * 1.4, 0.4))
+	asche = -0.12; dach(Vector3.ZERO, 1.5, 2.1, 1.7, 1.25); firstkamm(UP * 3.9, 2.2); tuer(v(-0.1, 0, 0.95), 0.75, 1.85); gitterfenster(v(0.98, 1.3, 0.0), 0.5, 0.65, R90); at = Transform3D()
+	laterne(v(0.3, 2.5, 0.75), 0.7); licht(-0.5, 1.7)
 	for i in 4: kiste(v(-0.6, 0.12 + i * 0.14, 1.95 - i * 0.12), v(0.8, 0.05, 0.16), col(HELL * 0.7))
 	for z in [-0.9, 0.7]: krumm(v(1.55, 0, z), v(1.55, 1.75, z), 0.06)
 	rohr([v(1.55, 1.7, -1.05), v(1.55, 1.7, 0.85)], 0.04, 0.04, HOLZ, 5); for i in 5: fisch(v(1.55, 1.62, -0.7 + i * 0.32))
@@ -572,9 +566,9 @@ func feuerstelle(_l: int) -> void:
 ## Aschefänger: eisernes Becken auf vier Steinpfeilern fängt die Asche, ein Rohr führt sie in den Steintrog.
 func aschefaenger(l: int) -> void:
 	if l > 1:   # Urnenkammer: ein Gewölbe trägt das Becken
-		var y: float = [1.35, 2.3][l - 2]; mauer(Vector3.ZERO, 3.3, 3.1, y); portal(v(-0.5, 0, 1.55), 0.9, y - 0.12); bogenfenster(v(0.8, 0.25, 1.55), 0.4, y - 0.5); bogenfenster(v(1.65, 0.25, 0), 0.5, y - 0.5, R90)
+		var y: float = [2.15, 2.6][l - 2]; mauer(Vector3.ZERO, 3.3, 3.1, y); portal(v(-0.5, 0, 1.55), 0.9, y - 0.12); bogenfenster(v(0.8, 0.75, 1.55), 0.42, y - 1.05); bogenfenster(v(1.65, 0.75, 0), 0.5, y - 1.05, R90)
 		for i in l + 1: krug(v(-1.75 + 0.35 * i, 0, 1.95 + 0.1 * (i % 2)), 0.3 + 0.04 * i)
-		if l > 2: laterne(v(0.25, 1.9, 1.8), 0.85)
+		if l > 2: laterne(v(0.25, 2.1, 1.8), 0.85)
 		at = Transform3D(Basis(), UP * y)
 	kiste(UP * 0.08, v(3.5, 0.16, 3.3), col(WERK * 0.7)); kiste(UP * 0.22, v(3.0, 0.14, 2.8), col(WERK * 0.8))
 	for x in [-1, 1]:
@@ -590,12 +584,12 @@ func aschefaenger(l: int) -> void:
 
 ## Friedhof: Gruftkapelle hinten, davor die Gräber (Plätze: village_life.gd _grave_pos), ringsum Eisenzaun.
 func friedhof(l: int) -> void:
-	haus(v(0, 0, -1.5), 1.45, 1.0, 1.25, 1.35); portal(v(0, 0, -1.0), 0.55, 1.05); rosette(v(0, 1.62, -1.0), 0.2)
+	haus(v(0, 0, -1.5), 1.45, 1.0, 1.95, 1.3); portal(v(0, 0, -1.0), 0.7, 1.7); rosette(v(0, 2.32, -1.0), 0.2)
 	trauernde(v(1.35, 0.3, -1.25), 0.95, -1); kiste(v(1.35, 0.15, -1.25), v(0.62, 0.3, 0.62), col(WERK * 0.8)); totbaum(v(-1.45, 0, -1.6), 1.0)
 	kerze(v(0.55, 0, -0.72), 0.2); kerze(v(0.7, 0, -0.8), 0.12); kerze(v(-0.6, 0, -0.75), 0.16)
 	var links := -1.95 if l == 1 else -3.65; var vorn := 1.95 if l < 3 else 3.55
 	gitter(v(1.95, 0, -1.95), v(1.95, 0, vorn)); gitter(v(1.95, 0, vorn), v(0.65, 0, vorn)); gitter(v(-0.65, 0, vorn), v(links, 0, vorn)); gitter(v(links, 0, vorn), v(links, 0, -1.95))
-	freibogen(v(0, 0, vorn), 0.95, 2.0); laterne(v(0, 1.75, vorn), 0.8, 2.2); licht(0, -0.4, 1.6); arbeit(0, vorn + 0.6, 0, 0)
+	freibogen(v(0, 0, vorn), 1.05, 2.3); laterne(v(0, 2.05, vorn), 0.8, 2.2); licht(0, -0.4, 1.6); arbeit(0, vorn + 0.6, 0, 0)
 	if l > 1: totbaum(v(-3.3, 0, -1.75), 0.8)
 	if l > 2: for s in [-1, 1]: kiste(v(s * 0.95 - 0.0, 0.2, vorn + 0.42), v(0.5, 0.4, 0.5), col(WERK * 0.8)); trauernde(v(s * 0.95, 0.4, vorn + 0.42), 0.85, -s)
 
@@ -623,41 +617,42 @@ func grabstein(l: int) -> void:   # vier Formen: Spitzbogen, Kreuz, Obelisk, geb
 func wohnhaus(n: int) -> void: call("wohnhaus_%d" % n)
 
 func wohnhaus_1() -> void:   # Kate mit Gaube und Anbau
-	mauer(v(-0.25, 0, 0), 2.8, 2.6, 1.55); satteldach(v(-0.25, 0, 0), 2.8, 2.6, 1.6, 2.0, true); at = Transform3D(Basis(), v(-0.6, 0, 0.6)); stock(UP * 1.6, 1.2, 1.5, 0.8, 1, 0, 1.0); satteldach(Vector3.ZERO, 1.2, 1.7, 2.35, 0.9); at = Transform3D()
-	portal(v(0.45, 0, 1.3), 0.7, 1.25); bogenfenster(v(-0.75, 0.55, 1.3), 0.34, 0.7); pultdach(v(1.5, 0, -0.35), 0.9, 1.7, 1.15, 1.6); stapel(v(1.5, 0, -0.35), 3, 1.1, 0.13); kamin(v(-1.2, 2.0, -0.5), 0.45, 1.9); laterne(v(0.95, 1.5, 1.6), 0.8); fass(v(-1.4, 0, 1.55), 0.24, 0.6); licht(0.3, 1.9, 2.8)
+	mauer(v(-0.25, 0, 0), 2.8, 2.6, 2.3); satteldach(v(-0.25, 0, 0), 2.8, 2.6, 2.35, 1.9, true); at = Transform3D(Basis(), v(-0.6, 0, 0.6)); stock(UP * 2.35, 1.2, 1.5, 0.8, 1, 0, 1.0); satteldach(Vector3.ZERO, 1.2, 1.7, 3.1, 0.9); at = Transform3D()
+	portal(v(0.45, 0, 1.3), 0.8, 1.95); bogenfenster(v(-0.75, 0.8, 1.3), 0.42, 1.0); pultdach(v(1.5, 0, -0.35), 0.9, 1.7, 1.5, 1.95); stapel(v(1.5, 0, -0.35), 3, 1.1, 0.13); kamin(v(-1.2, 2.7, -0.5), 0.45, 1.9); laterne(v(1.05, 2.0, 1.6), 0.8); fass(v(-1.4, 0, 1.55), 0.24, 0.6); licht(0.3, 1.9, 2.8)
 
 func wohnhaus_2() -> void:   # Eckhaus, zwei Giebel über Eck
-	mauer(v(-0.5, 0, -0.1), 2.2, 2.6, 1.6); mauer(v(0.75, 0, -0.5), 1.7, 1.8, 1.6); satteldach(v(-0.5, 0, -0.1), 2.2, 2.6, 1.62, 2.2); satteldach(v(0.55, 0, -0.5), 2.1, 1.8, 1.6, 1.6, true)
-	portal(v(-0.5, 0, 1.2), 0.7, 1.25); bogenfenster(v(0.95, 0.55, 0.4), 0.34, 0.7); bogenfenster(v(1.6, 0.55, -0.5), 0.34, 0.7, R90); kamin(v(0.35, 1.8, -0.9), 0.5, 2.3); laterne(v(-1.05, 1.5, 1.5), 0.8); fass(v(0.55, 0, 0.75), 0.24, 0.6); zaun(v(0.7, 0, 1.5), v(1.65, 0, 1.5)); licht(-0.4, 1.9, 2.6)
+	mauer(v(-0.5, 0, -0.1), 2.2, 2.6, 2.3); mauer(v(0.75, 0, -0.5), 1.7, 1.8, 2.3); satteldach(v(-0.5, 0, -0.1), 2.2, 2.6, 2.32, 2.1); satteldach(v(0.55, 0, -0.5), 2.1, 1.8, 2.3, 1.5, true)
+	portal(v(-0.5, 0, 1.2), 0.8, 1.95); bogenfenster(v(0.95, 0.8, 0.4), 0.42, 1.0); bogenfenster(v(1.6, 0.8, -0.5), 0.42, 1.0, R90); kamin(v(0.35, 2.4, -0.9), 0.5, 2.3); laterne(v(-1.2, 2.0, 1.5), 0.8); fass(v(0.55, 0, 0.75), 0.24, 0.6); zaun(v(0.7, 0, 1.5), v(1.65, 0, 1.5)); licht(-0.4, 1.9, 2.6)
 
 func wohnhaus_3() -> void:   # gedrungen, Giebel nach vorn, Vordach
-	mauer(v(-0.1, 0, 0), 2.7, 2.7, 1.65); satteldach(v(-0.1, 0, 0), 2.8, 2.8, 1.68, 2.3); portal(v(-0.5, 0, 1.35), 0.7, 1.25); traufe(v(-0.5, 1.85, 1.4), 1.1, 0.6); bogenfenster(v(0.7, 0.55, 1.35), 0.34, 0.7)
-	for z in [-0.7, 0.5]: bogenfenster(v(1.25, 0.55, z), 0.34, 0.7, R90)
-	kamin(v(0.55, 1.9, -0.7), 0.5, 2.3); stapel(v(1.6, 0, 0.0), 3, 1.0, 0.13); laterne(v(0.15, 1.5, 1.6), 0.8); sack(v(1.2, 0, 1.6), 0.4); licht(-0.4, 1.9, 2.8)
+	mauer(v(-0.1, 0, 0), 2.7, 2.7, 2.35); satteldach(v(-0.1, 0, 0), 2.8, 2.8, 2.38, 2.1); portal(v(-0.5, 0, 1.35), 0.8, 1.95); traufe(v(-0.5, 2.5, 1.4), 1.1, 0.6); bogenfenster(v(0.7, 0.8, 1.35), 0.42, 1.0)
+	for z in [-0.7, 0.5]: bogenfenster(v(1.25, 0.8, z), 0.42, 1.0, R90)
+	kamin(v(0.55, 2.5, -0.7), 0.5, 2.3); stapel(v(1.6, 0, 0.0), 3, 1.0, 0.13); laterne(v(0.2, 2.0, 1.6), 0.8); sack(v(1.2, 0, 1.6), 0.4); licht(-0.4, 1.9, 2.8)
 
 func wohnhaus_4() -> void:   # breit, Quergiebel und Außentreppe
-	mauer(Vector3.ZERO, 3.3, 2.5, 1.8); portal(v(0.75, 0, 1.25), 0.75, 1.4); for x in [-1.1, -0.3]: bogenfenster(v(x, 0.65, 1.25), 0.32, 0.75)
-	stock(v(-0.05, 1.85, 0.1), 3.6, 2.75, 1.35, 3, 0); satteldach(v(-0.05, 0, 0.1), 3.6, 2.75, 3.18, 1.7, true)
-	at = Transform3D(Basis(), v(-0.75, 0, 0.55)); satteldach(Vector3.ZERO, 1.5, 2.3, 3.1, 1.35); at = Transform3D()
-	treppe(v(1.65, 0, 1.1), 1.85, 1.5); kamin(v(1.0, 3.0, -0.6), 0.5, 2.3); laterne(v(1.35, 1.65, 1.6), 0.85); stapel(v(-1.0, 0, 1.6), 3, 0.6, 0.12); licht(0.5, 2.0, 2.8)
+	mauer(Vector3.ZERO, 3.3, 2.5, 2.35); portal(v(0.75, 0, 1.25), 0.85, 2.0); for x in [-1.1, -0.3]: bogenfenster(v(x, 0.8, 1.25), 0.4, 1.05)
+	stock(v(-0.05, 2.4, 0.1), 3.6, 2.75, 1.1, 3, 0); satteldach(v(-0.05, 0, 0.1), 3.6, 2.75, 3.48, 1.65, true)
+	at = Transform3D(Basis(), v(-0.75, 0, 0.55)); satteldach(Vector3.ZERO, 1.5, 2.3, 3.4, 1.35); at = Transform3D()
+	treppe(v(1.65, 0, 1.1), 2.4, 1.6); kamin(v(1.0, 3.3, -0.6), 0.5, 2.3); laterne(v(1.4, 2.05, 1.6), 0.85); stapel(v(-1.0, 0, 1.6), 3, 0.6, 0.12); licht(0.5, 2.0, 2.8)
 
-func wohnhaus_5() -> void:   # schmal, drei Geschosse
-	mauer(v(0, 0, 0), 2.7, 2.6, 1.9); portal(v(-0.5, 0, 1.3), 0.7, 1.45); bogenfenster(v(0.7, 0.7, 1.3), 0.34, 0.75); bogenfenster(v(1.35, 0.7, 0.4), 0.34, 0.75, R90)
-	stock(v(0.06, 1.95, 0.08), 3.0, 2.9, 1.45); stock(v(0.0, 3.45, 0.14), 3.3, 3.1, 1.3, 3, 2); satteldach(v(0, 0, 0.14), 3.3, 3.1, 4.72, 2.0)
-	erker(v(1.55, 2.2, -0.35), 0.9, 1.1, R90); kamin(v(-0.8, 4.4, -0.7), 0.5, 2.5); laterne(v(-1.05, 1.75, 1.65), 0.85); fass(v(1.05, 0, 1.6), 0.25, 0.6); licht(-0.5, 2.0); licht(2.0, 0, 2.0)
+func wohnhaus_5() -> void:   # schmal, volles Geschoss, Erker und Gaube
+	mauer(v(0, 0, 0), 2.7, 2.6, 2.45); portal(v(-0.5, 0, 1.3), 0.85, 2.0); bogenfenster(v(0.72, 0.85, 1.3), 0.42, 1.1); bogenfenster(v(1.35, 0.85, 0.4), 0.42, 1.1, R90)
+	stock(v(0.0, 2.5, 0.12), 3.2, 3.05, 2.0, 3, 2); satteldach(v(0, 0, 0.12), 3.25, 3.1, 4.5, 2.4); gaube(v(1.2, 4.9, 0.3))
+	erker(v(1.58, 2.85, -0.4), 1.0, 1.35, R90); kamin(v(-0.8, 4.4, -0.7), 0.5, 2.5); laterne(v(-1.2, 2.15, 1.65), 0.85); fass(v(1.05, 0, 1.6), 0.25, 0.6); licht(-0.5, 2.0); licht(2.0, 0, 2.0)
 
 func wohnhaus_6() -> void:   # Eckhaus mit rundem Treppenturm
-	mauer(v(-0.2, 0, -0.1), 2.7, 2.6, 1.9); portal(v(-0.6, 0, 1.2), 0.7, 1.4); stock(v(-0.25, 1.95, -0.08), 3.0, 2.8, 1.5, 2, 2)
-	satteldach(v(-0.25, 0, -0.08), 3.0, 2.8, 3.42, 2.2, true); turmchen(v(1.15, 0, 1.0), 0.62, 4.3, 2.0)
-	kamin(v(-0.9, 3.6, -0.7), 0.5, 2.3); laterne(v(-1.15, 1.65, 1.5), 0.85); traufe(v(-0.6, 1.95, 1.3), 1.2, 0.6); licht(-0.5, 1.9); licht(1.9, 1.4, 2.0)
+	mauer(v(-0.2, 0, -0.1), 2.7, 2.6, 2.4); portal(v(-0.6, 0, 1.2), 0.8, 1.95); stock(v(-0.25, 2.45, -0.08), 3.0, 2.8, 1.9, 2, 2)
+	satteldach(v(-0.25, 0, -0.08), 3.0, 2.8, 4.32, 2.0, true); turmchen(v(1.15, 0, 1.0), 0.62, 5.0, 2.0)
+	kamin(v(-0.9, 4.4, -0.7), 0.5, 2.1); laterne(v(-1.25, 2.05, 1.5), 0.85); traufe(v(-0.6, 2.5, 1.3), 1.2, 0.6); licht(-0.5, 1.9); licht(1.9, 1.4, 2.0)
 
 func wohnhaus_7() -> void:   # zwei Häuser, ineinander verkeilt
-	mauer(v(-0.55, 0, 0), 2.1, 2.7, 1.8); stock(v(-0.55, 1.85, 0.08), 2.35, 2.95, 1.4, 2, 0); satteldach(v(-0.55, 0, 0.08), 2.35, 2.95, 3.22, 2.0)
-	mauer(v(0.95, 0, -0.45), 1.5, 1.9, 1.5); at = Transform3D(Basis(UP, 0.06), v(0.95, 0, -0.42)); stock(UP * 1.55, 1.75, 2.15, 1.35, 1, 2); stock(UP * 2.95, 1.95, 2.35, 1.2, 1, 2); satteldach(Vector3.ZERO, 1.95, 2.35, 4.12, 1.6, true); at = Transform3D()
-	portal(v(-0.55, 0, 1.35), 0.7, 1.4); tuer(v(1.0, 0, 0.55), 0.6, 1.2); laterne(v(0.15, 1.6, 1.6), 0.85); kamin(v(-1.1, 3.2, -0.6), 0.45, 2.3); fass(v(0.45, 0, 1.0), 0.24, 0.6); licht(-0.5, 2.0); licht(1.5, 0.9, 2.0)
+	mauer(v(-0.55, 0, 0), 2.1, 2.7, 2.35); stock(v(-0.55, 2.4, 0.08), 2.35, 2.95, 1.1, 2, 0); satteldach(v(-0.55, 0, 0.08), 2.35, 2.95, 3.48, 2.0)
+	mauer(v(0.95, 0, -0.45), 1.5, 1.9, 2.3); at = Transform3D(Basis(UP, 0.06), v(0.95, 0, -0.42)); stock(UP * 2.35, 1.9, 2.3, 2.0, 1, 2); satteldach(Vector3.ZERO, 1.95, 2.35, 4.33, 1.6, true); at = Transform3D()
+	portal(v(-0.55, 0, 1.35), 0.8, 1.95); tuer(v(1.0, 0, 0.55), 0.7, 1.85); laterne(v(0.2, 2.05, 1.6), 0.85); kamin(v(-1.1, 3.5, -0.6), 0.45, 2.3); fass(v(0.45, 0, 1.0), 0.24, 0.6); licht(-0.5, 2.0); licht(1.5, 0.9, 2.0)
 
 # --- Was die Häuser verbindet (construction.gd _update_links), und der Wegrand ----------------------------------------
-func bruecke(_l: int) -> void:   # überdachter Gang über der Gasse, entlang x, 2,6 m lang, Boden auf 2,3 m
+func bruecke(_l: int) -> void:   # überdachter Gang über der Gasse, entlang x, 2,6 m lang, Boden auf 2,5 m wie das Obergeschoss
+	at = Transform3D(Basis(), UP * 0.2)
 	kiste(v(0, 2.35, 0), v(3.0, 0.14, 1.0), col(HOLZ)); for s in [-1, 1]: rohr(bogen(v(-1.4, 1.75, s * 0.42), v(1.4, 1.75, s * 0.42), UP * 0.5), 0.08, 0.08, HOLZ, 6)
 	for s in [-1, 1]: for i in 11: kiste(v(-1.25 + i * 0.25, 2.8, s * 0.5), v(0.23, 0.8, 0.06), col(HOLZ * 1.7, 0.45))
 	for i in 5: for s in [-1, 1]: kiste(v(-1.3 + i * 0.65, 3.3, s * 0.5), v(0.09, 0.9, 0.09), col(HOLZ))
@@ -690,13 +685,13 @@ const WAHN := Color(0.56, 0.06, 0.64, 0.7)      # Lila gehört dem Wahnsinn; vie
 ## Mercy Ward: Laternenturm über dem First, Krankenlaube mit drei Betten an der Seite.
 func heilerstube_4a() -> void:
 	heilerstube(3, true, -0.35)
-	var o := v(0.45, 4.9, -0.45); achteck(o, 0.72, 2.6)
+	var o := v(0.45, 5.3, -0.45); achteck(o, 0.72, 2.6)
 	for i in 3: bogenfenster(o + UP * 0.75 + Basis(UP, i * PI / 4).z * 0.70, 0.40, 1.45, Basis(UP, i * PI / 4), Color(1.0, 0.62, 0.22, 1.0))
 	for i in 8: fiale(o + UP * 2.55 + Basis(UP, (i + 0.5) * PI / 4) * v(0, 0, 0.80), 0.75)
 	helm(o + UP * 2.6, 0.72, 2.6, 0.05); zeichen("glut", o + v(0, 1.6, 0.8), 1.5)
-	pultdach(v(0.75, 0, 2.0), 2.6, 0.95, 2.05, 2.4)
+	pultdach(v(0.75, 0, 2.0), 2.6, 0.95, 2.2, 2.7)
 	for x in [0.35, 1.05, 1.75]: at = Transform3D(Basis(UP, -PI / 2), v(x, 0, 2.4)); bett(Vector3.ZERO); at = Transform3D(); meta.get_or_add("betten", []).append([v(x, 0.4, 3.18), v(x, 0.4, 1.62)])
-	laterne(v(-0.35, 1.95, 2.45), 0.8, 2.4); laterne(v(1.9, 1.95, 2.45), 0.8, 2.4)
+	laterne(v(-0.35, 2.1, 2.45), 0.8, 2.4); laterne(v(1.9, 2.1, 2.45), 0.8, 2.4)
 
 func bett(o: Vector3) -> void:   # Krankenbett, Kopf nach -x
 	kiste(o + UP * 0.24, v(1.65, 0.12, 0.66), col(HOLZ * 1.3)); for x in [-0.8, 0.8]: kiste(o + v(x, 0.26, 0), v(0.07, 0.52, 0.7), col(HOLZ))
@@ -706,9 +701,9 @@ func bett(o: Vector3) -> void:   # Krankenbett, Kopf nach -x
 ## House of the Risen: rotes Glas, zwei Schlote, Eingehüllte am Galgen, Glutgrube mit Händen.
 func heilerstube_4b() -> void:
 	heilerstube(3)
-	rosette(v(0.35, 3.15, 1.43), 0.44, Basis(), GLUTGLAS)
-	for i in 3: var b := Basis(UP, i * PI / 4); bogenfenster(v(-1.15, 4.4, 0.95) + b.z * 0.62, 0.26, 0.76, b, GLUTGLAS)
-	kamin(v(0.95, 4.2, -0.9), 0.75, 3.4, "rauch", true); kamin(v(-0.45, 4.4, -1.0), 0.55, 2.6, "rauch", true)
+	rosette(v(0.35, 3.68, 1.43), 0.44, Basis(), GLUTGLAS)
+	for i in 3: var b := Basis(UP, i * PI / 4); bogenfenster(v(-1.15, 4.7, 0.95) + b.z * 0.62, 0.26, 0.76, b, GLUTGLAS)
+	kamin(v(0.95, 4.6, -0.9), 0.75, 3.4, "rauch", true); kamin(v(-0.45, 4.8, -1.0), 0.55, 2.6, "rauch", true)
 	stamm(v(2.0, 0, 1.95), v(2.0, 4.1, 1.95), 0.12, HOLZ * 1.3); stamm(v(2.3, 3.85, 1.95), v(-0.6, 3.85, 1.95), 0.1, HOLZ * 1.3); rohr([v(2.0, 2.8, 1.95), v(1.0, 3.8, 1.95)], 0.07, 0.07, HOLZ * 1.3); spitze(v(2.0, 4.05, 1.95), 0.9)
 	for q in [[-0.25, 2.5, 0.5], [0.6, 2.85, 1.0], [1.4, 2.4, 0.2]]: gehenkter(v(q[0], q[1], 1.95), 3.85 - q[1], q[2])
 	steinring(v(1.35, 0, 2.35), 0.62, 0.3, 12, 0.17); glutbett(v(1.35, 0.05, 2.35), 0.55, 24); zeichen("glut", v(1.35, 0.4, 2.35), 1.4); zeichen("flamme", v(1.3, 0.15, 2.25), 0.4)
@@ -787,8 +782,8 @@ func werkstatt_4a() -> void:
 		for s in [-1, 1]: kiste(o + UP * 6.25 + b * v(s * 0.33, 0, 1.24), v(0.3, 0.5, 0.22), col(WERK * 0.9, 0.15), b); kiste(o + UP * 6.53 + b * v(s * 0.33, 0, 1.24), v(0.36, 0.09, 0.3), col(WERK), b)
 	at = Transform3D(Basis(), o + UP * 5.85); feuerschale(Vector3.ZERO); at = Transform3D(); zeichen("glut", o + UP * 6.9, 1.4)
 	banner(o + v(0, 4.95, 1.18), 0.6, 1.9)
-	for i in 5: kiste(v(-0.35 + (i - 2) * 0.27, 1.6, 1.62), v(0.055, 0.7, 0.055), EISEN * 1.3); kiste(v(-0.35 + (i - 2) * 0.27, 1.18, 1.62), v(0.07, 0.2, 0.07), EISEN * 1.5, dreh(PI, 0, 0), 0.05)   # Fallgitter, hochgezogen
-	for y in [1.4, 1.72]: kiste(v(-0.35, y, 1.62), v(1.25, 0.05, 0.05), EISEN * 1.3)
+	for i in 5: kiste(v(-0.35 + (i - 2) * 0.27, 1.95, 1.62), v(0.055, 0.7, 0.055), EISEN * 1.3); kiste(v(-0.35 + (i - 2) * 0.27, 1.53, 1.62), v(0.07, 0.2, 0.07), EISEN * 1.5, dreh(PI, 0, 0), 0.05)   # Fallgitter, hochgezogen
+	for y in [1.75, 2.07]: kiste(v(-0.35, y, 1.62), v(1.25, 0.05, 0.05), EISEN * 1.3)
 	schildwappen(v(0.05, 4.35, 1.75), 0.8)
 	for x in [-1.5, 1.6]:
 		ruestung(v(x, 0, 2.15), 0.4); zeichen("glut", v(x, 0.5, 2.7), 0.9); for i in 5: kerze(v(x + rnd(-0.4, 0.4), 0, 2.7 + rnd(-0.06, 0.1)), rnd(0.1, 0.3))

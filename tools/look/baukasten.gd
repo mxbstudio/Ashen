@@ -409,7 +409,7 @@ func giebel(o: Vector3, w: float, z: float, h: float, hr: float, hb: float, c :=
 			var x := (i + 0.5) * w / n - w * 0.5; var hh := ry(absf(x), hb, hr) - 0.05
 			if hh > 0.08: kiste(o + v(x, h + hh * 0.5, s * z), v(w / n - 0.015, hh, 0.08), col(c, 0.4))
 	var m := hr * 0.22
-	gitterfenster(o + v(0, h + m + 0.2, z + 0.07), 0.42, 0.55)
+	gitterfenster(o + v(0, h + m + 0.28, z + 0.07), 0.52, 0.74)
 
 func satteldach(o: Vector3, w: float, d: float, h: float, hr: float, laengs := false) -> void:   # laengs: First entlang x
 	var f := func():
@@ -419,16 +419,16 @@ func satteldach(o: Vector3, w: float, d: float, h: float, hr: float, laengs := f
 	var alt := at; at = at * Transform3D(Basis(UP, PI / 2) if laengs else Basis(), o); f.call(); at = alt
 
 func stock(o: Vector3, w: float, d: float, h: float, vorn := 2, seite := 2, licht_ := 0.7) -> void:   # Fachwerkgeschoss, kragt auf Knaggen aus
-	fachwerk(o, w, d, h)
+	fachwerk(o, w, d, h); var fh := minf(h * 0.55, 1.0); var fw := maxf(fh * 0.62, 0.42)
 	for q in [[Basis(), w, d, vorn], [R90, d, w, seite]]:
 		var b: Basis = q[0]
 		for k in 4: kiste(o + b * v((k / 3.0 - 0.5) * (q[1] - 0.3), -0.18, q[2] * 0.5 - 0.12), v(0.13, 0.52, 0.13), col(HOLZ), b * dreh(0.75, 0, 0))
 		for k in q[3]:
 			var p := o + b * v(((k + 0.5) / q[3] - 0.5) * (q[1] - 0.2), h * 0.52, q[2] * 0.5 + 0.03)
-			if r.randf() < licht_: gitterfenster(p, 0.44, 0.62, b)
+			if r.randf() < licht_: gitterfenster(p, fw, fh, b)
 			else:
-				kiste(p, v(0.5, 0.68, 0.05), HOLZ * 0.4, b); for s in [-1, 1]: kiste(p + b * v(s * 0.13, 0, 0.05), v(0.24, 0.7, 0.05), col(HOLZ * 1.5), b * dreh(0, s * 0.05, 0))
-			if r.randf() < 0.35: kiste(p + b * v(0, -0.42, 0.14), v(0.6, 0.14, 0.2), col(HOLZ * 1.2), b)
+				kiste(p, v(fw + 0.06, fh + 0.06, 0.05), HOLZ * 0.4, b); for s in [-1, 1]: kiste(p + b * v(s * fw * 0.27, 0, 0.05), v(fw * 0.52, fh + 0.08, 0.05), col(HOLZ * 1.5), b * dreh(0, s * 0.05, 0))
+			if r.randf() < 0.35: kiste(p + b * v(0, -fh * 0.5 - 0.11, 0.14), v(fw + 0.16, 0.14, 0.2), col(HOLZ * 1.2), b)
 
 func erker(p: Vector3, w: float, h: float, b := Basis()) -> void:   # Erker mit Spitzdach
 	kiste(p + b * v(0, h * 0.5, 0.22), v(w, h, 0.46), PUTZ * 0.9, b)
@@ -459,15 +459,19 @@ func gaube(p: Vector3) -> void:   # Dachgaube, schaut nach +x
 	for s in [-1, 1]: kiste(p + v(-0.3, 0.82, s * 0.25), v(1.25, 0.07, 0.72), col(DACH, 0.4), dreh(s * 0.75, 0, 0))
 
 func zwerchgiebel(o: Vector3, w: float) -> void:   # Quergiebel über der Traufe
-	at = at * Transform3D(Basis(), o); stock(Vector3.ZERO, w - 0.1, 1.7, 0.75, 1, 0, 1.0); satteldach(Vector3.ZERO, w, 1.8, 0.75, 1.0); at = at * Transform3D(Basis(), -o)
+	at = at * Transform3D(Basis(), o); stock(Vector3.ZERO, w - 0.1, 1.7, 0.85, 1, 0, 1.0); satteldach(Vector3.ZERO, w, 1.8, 0.85, 0.95); at = at * Transform3D(Basis(), -o)
 
-## Alles über dem Erdgeschoss (Oberkante h), gibt die Traufhöhe zurück. hoch: je Stufe ein auskragendes Geschoss mehr.
-## Sonst (Häuser zur Kamera hin): Stufe 2 ein Quergiebel, Stufe 3 dazu ein halbes Geschoss.
+## Maße (29.12., Max: Proportionen): Menschen sind 1,85 m groß → Türen ab 1,95 m, Erdgeschoss ab 2,3 m, volles Geschoss 2 m.
+## Geschoss über dem Erdgeschoss: 0 = keins, sonst Kniestock (1,05 m) oder volles Geschoss (2 m, nur Stufe 3 der hohen Form).
+func geschoss(l: int, hoch: bool) -> float:
+	return (2.0 if l > 2 else 1.05) if hoch and l > 1 else (0.95 if l > 2 else 0.0)
+
+## Alles über dem Erdgeschoss (Oberkante h), gibt die Traufhöhe zurück. Hoch: Stufe 2 Kniestock, Stufe 3 volles Geschoss
+## mit Gaube. Sonst (Häuser zur Kamera hin): Stufe 2 ein Quergiebel, Stufe 3 dazu der Kniestock.
 func aufbau(w: float, d: float, h: float, hr: float, l: int, hoch: bool, laengs := true, licht_ := 0.7) -> float:
-	for i in (l - 1 if hoch else int(l > 2)):
-		var g := 1.35 if hoch else 0.95; stock(v(0, h + 0.05, 0.05 + i * 0.03), w, d, g, 3, 2, licht_); h += g + 0.05; w += 0.12; d += 0.08
+	var g := geschoss(l, hoch)
+	if g > 0.0: stock(v(0, h + 0.05, 0.05), w, d, g, 3, 2, licht_); h += g + 0.05; w += 0.12; d += 0.08
 	satteldach(v(0, 0, 0.05), w, d, h, hr, laengs)
-	if not hoch and l > 1:
-		if laengs: zwerchgiebel(v(-0.7, h, 0.75), 1.4)
-		else: gaube(v(w * 0.5 - 0.45, h + 0.35, 0.1))
+	if laengs and not hoch and l > 1: zwerchgiebel(v(-0.7, h, 0.75), 1.4)
+	if not laengs and l > (2 if hoch else 1): gaube(v(w * 0.5 - 0.45, h + 0.35, 0.1))
 	return h
