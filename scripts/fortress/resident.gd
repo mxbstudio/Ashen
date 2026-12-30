@@ -1193,21 +1193,16 @@ func _swap_load_mesh() -> void:
 	_load_mesh.position = Vector3(0, 0.85, -0.3)
 
 
+## 30.12. (Max: Dorf übersichtlicher): Namen nur noch bei denen, die etwas haben (Trauer, Wahn, Angst), nah am Helden.
 func _update_name_label() -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	var near: bool = player != null and global_position.distance_to(player.global_position) < 6.5
-	var show := near or _flash > 0.0
+	var state: String = "grieving" if grief > 0.0 else MAD[mad_stage()] if mad_stage() > 0 else "afraid" if refuses() else ""
+	var show := near and state != "" or _flash > 0.0
 	if _name_label.visible != show:
 		_name_label.visible = show
 	if show:
-		var t := res_name
-		if grief > 0.0:
-			t += " (grieving)"
-		elif mad_stage() > 0:
-			t += " (%s)" % MAD[mad_stage()]
-		elif refuses():
-			t += " (afraid)"
-		_name_label.text = t
+		_name_label.text = res_name + (" (%s)" % state if state != "" else "")
 		_name_label.modulate = ResidentData.mood_color(mood)
 
 

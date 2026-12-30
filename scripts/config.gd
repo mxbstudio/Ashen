@@ -123,7 +123,8 @@ var farm_yard := 2.3              # m Hof der Farm (innen), ringsum wächst Getr
 var yard_reach := 4.45            # m so weit reichen Getreide der Farm und Baumplätze der Försterei (wie die alte große Wabe)
 var hex_cross_cost := 1.8         # Wegsuche: quer über Waben mit Gebäude kostet so viel mehr (Bewohner nehmen die Wege dazwischen)
 var street_clear := 1.7           # m um die Mitte des Dorfwegs wird nicht gebaut (Lanes.STREETS, Weg gut 2 m breit)
-var label_near := 9.0             # m – so nah am Helden zeigen Gebäude ihren Namen (60. Chat)
+var label_near := 9.0             # m – so nah am Helden zeigt das nächste Gebäude seinen Namen (ui/village_signs.gd)
+var village_view := 24.0          # m Bildbreite: Ab hier wird aus dem Herauszoomen der Dorfblick
 var fire_clear := 4.0             # m um die Mitte des Lagerfeuers bleiben frei (Feuerstelle 1,4 m + gut 2,5 m, 55. Chat)
 var residents_max := 120           # Sicherheitsgrenze für die Leistung am Handy (getestet: 120 Träger, Ø 67 FPS)
 # --- Stufe 2: Farm (29. Chat, ersetzt Getreidefeld + Scheune; kein Saatgut mehr) ---
@@ -408,6 +409,7 @@ var cart_factor := 2.0             # … und seine Arbeiter tragen damit so viel
 var carrier_load := 6              # so viel trägt einer auf einmal (Etappe 3; 39. Chat: 4 → 6, die Arbeiter tragen selbst)
 var carrier_speed := 2.6           # Träger: Tempo m/s
 # --- Bauen (Etappe 4 der Mauer) ---
+var move_share := 0.5             # Gebäude versetzen: so viel davon dauert der Wiederaufbau
 var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
 var site_carriers := 2             # freie Hände fürs Material, wenn einer Baustelle etwas fehlt (26.12.: 1 → 2)
 var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle

@@ -48,6 +48,8 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 | Orte zum Knien/Benutzen | `zones/ort.gd` (Klasse `Ort`, Gruppe „shrines“: Beschriftung, Reichweite, Dauer, `begun`/`stopped`/`done`); genutzt von Schrein, Gruft, Portal; Bedienung in `player.gd` |
 | Wucht/Effekte | `impact_fx.gd`, `damage_number.gd`, `loot_drop.gd`, `shield_dome.gd`, Asche-Skills `skills/ash_fx.gd` + `ash_dome.gd` (Shader `asche_*`; Bell Toll = `AshFx.slam`), Wabenfeld am Boden `hex_field.gd` (`waben.gdshader`, gemeinsame Uhr `HexField.clock`), ausgelöst über `cast_indicator.gd` |
 | UI allgemein | `hud.gd` (Kampf: ein Schriftzug zur Zeit `_big_y`, wartende Meldungen `_toast_on`, Menü-Reihe aus `UiStyle.fight`; obere Leiste `_draw_topbar`, Lebensbogen links am Helden `_draw_player_bars`), `ui/ui_style.gd` (Knopf-Stil „Glutlinie“: `dress`, `icon_button`, `panel`; gezeichnet von `ui/glut_box.gd`), `ui/worker_panel.gd`, `ui/tuning_panel.gd` (Werte-Menü), `ui/sound_panel.gd`, `sfx.gd` |
+| Zeichen im Dorf, Dorfblick | `ui/village_signs.gd` (Zeichen, Ausweichen, Namen, Engpässe, Tippen; Bild und Aufgabe je Art in `BuildingData.SIGNS`), Zoomgrenze im Lager in `ui/zoom_buttons.gd` |
+| Gebäude versetzen | `build_panel.move` (Vorschau) → `construction.move` → `building.take_down`, Bewohner bauen wie an einer Baustelle, `construction.site_work` → `building.settle`; Zustand „level > 0 und nicht built“ |
 | Speichern | `save_game.gd` (Spielstand), `run.gd` (Erbe `user://aschen_erbe.json`) |
 | Zahlen | `config.gd` (alle Werte, im Werte-Menü einstellbar) |
 

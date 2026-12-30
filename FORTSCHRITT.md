@@ -1,5 +1,15 @@
 # Aschen – Fortschritt
 
+**Dorf übersichtlicher (30.12., Max: „Ich kenne mich irgendwann gar nicht mehr richtig aus“; Entwurf: „Alle drei“):** Drei Teile. (1) Zeichen statt
+Namen: Jedes Gebäude außer den Wohnhäusern trägt ein rundes Zeichen, Ringfarbe = Food / Crafts / Care and faith; einen Namen hat nur das nächste
+Gebäude, Bewohner nur noch bei Trauer, Wahn oder Angst. Fehlt eine Zutat, glüht das Zeichen rot und zeigt sie (ersetzt die roten Waren über dem
+Dach). (2) Dorfblick: im Lager über 24 m hinaus herauszoomen (jetzt bis 40 statt 32 m), dann alle Namen, Entferntes am Bildrand mit Spitze,
+Engpässe oben als Zeile, Tippen öffnet das Menü (Abholen, Beten und Werkbank nur vor Ort). (3) „Move“ im Gebäude-Menü versetzt
+Fertiges kostenlos: Stufe, Vorrat, Arbeiter und Beete bleiben, Bewohner bauen es in halber Bauzeit wieder auf (`move_share` 0.5); nachts baut
+niemand, dann steht es bis zum Morgen still. Nicht versetzbar: Tor und Festplatz. Neu: `ui/village_signs.gd`, `BuildingData.SIGNS`, `construction.move`,
+`building.take_down/settle`, `village_view` 24. Geprüft: zehn Gebäudearten versetzt, mittendrin gespeichert und geladen, 19 Zeichen angetippt.
+Offen: Bildrate am Handy im Dorfblick, Rückmeldung.
+
 **Ställe bekommen verlässlich Tiere (30.12., Max: „Viele haben einfach keine Tiere … findet aber auch immer welche“):** Nachgestellt: vier neue Ställe
 standen nach 6 Tagen alle leer. Ein leerer Stall „ruht“ und gibt seine Arbeiter ab, die Morgensuche brauchte aber zwei Arbeiter; und der erste Stall einer Art
 nahm alle Tiere. Jetzt zieht für jeden Stall ohne Zuchtpaar von selbst jemand los (`livestock.pair_searches`), bringt es sicher mit (Rinder: Kuh und Ochse) und

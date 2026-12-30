@@ -162,6 +162,15 @@ func open() -> void:
 	_show_list()
 
 
+## Fertiges Gebäude versetzen (Knopf „Move“ im Gebäude-Menü): dieselbe Vorschau wie beim Setzen, startet am alten Platz.
+func move(b: Building) -> void:
+	touch_controls.reset()
+	get_tree().paused = true
+	visible = true
+	fortress.construction.set_moving(b)
+	_start_placing(b.kind)
+
+
 func close() -> void:
 	_end_placing()
 	visible = false
@@ -322,6 +331,8 @@ func _site_row(s: Node3D) -> Control:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
+	if s.level > 0:
+		return row                 # wird versetzt
 	var x := UiStyle.button("Abandon", Color(1, 0.5, 0.4), 20, Vector2(140, 70))
 	x.pressed.connect(func():
 		fortress.construction.cancel_site(s)
@@ -355,18 +366,23 @@ func _start_placing(kind: String) -> void:
 	_make_helpers()
 	touch_controls.visible = false   # Joystick und Knöpfe stören beim Setzen
 	var p: Vector3 = player.global_position + player.facing * 4.0
-	if BuildingData.AT_WALL.has(kind):
+	var old: Building = fortress.construction.moving
+	if old:
+		p = old.position
+	elif BuildingData.AT_WALL.has(kind):
 		p.z = Construction.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
 	elif BuildingData.is_outwork(kind):
 		p = ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)
-	_turned = false
+	_turned = old != null and BuildingData.is_slim(kind) and old.faces != BuildingData.faces_x(kind, p)
+	_ok_btn.text = ("Move here" if old else "Build here") + UiStyle.key_hint("Enter")
 	_turn_btn.visible = BuildingData.is_slim(kind)
-	_set_pos(_find_free_near(p))
+	_set_pos(p if old else _find_free_near(p))
 	if camera_rig:
-		camera_rig.global_position = player.global_position
+		camera_rig.global_position = p if old else player.global_position
 
 
 func _end_placing() -> void:
+	fortress.construction.set_moving(null)
 	_placing = ""
 	fortress.construction.placing = ""
 	get_tree().call_group("hud", "queue_redraw")
@@ -385,11 +401,21 @@ func _end_placing() -> void:
 
 
 func _back_to_list() -> void:
-	_show_list()
+	if fortress.construction.moving:
+		close()
+	else:
+		_show_list()
 
 
 func _confirm() -> void:
 	if _placing == "" or fortress.construction.place_blocker(_pos, _placing, _faces) != "":
+		return
+	var old: Building = fortress.construction.moving
+	if old:
+		if _pos != old.position or _faces != old.faces:
+			fortress.construction.move(old, _pos, _faces)
+			Sfx.play("pickup", -4.0)
+		close()
 		return
 	var b: Node3D = fortress.construction.add_site(_placing, _pos, _faces)
 	Sfx.play("pickup", -4.0)
@@ -437,6 +463,9 @@ func _set_pos(p: Vector3) -> void:
 	var at: Array = fortress.construction.place(_placing, _free_pos, _turned)
 	_pos = at[0]
 	_faces = at[1]
+	var old: Building = fortress.construction.moving
+	if old and _faces == old.faces and _free_pos.distance_to(old.position) < 0.9:
+		_pos = old.position        # sein alter Platz gilt immer, auch wenn es heute anders einrasten würde
 	get_tree().call_group("forest", "open_view", _pos)
 	if _ghost:
 		var w := BuildingData.walls(_pos, _faces)
@@ -453,7 +482,7 @@ func _set_pos(p: Vector3) -> void:
 	if _hex_view:
 		_draw_hexes()
 	var title: String = BuildingData.NAMES[_placing]
-	_info.text = "%s – %s\n%s" % [title, BuildingData.cost_text(_cost_of(_placing)),
+	_info.text = "%s – %s\n%s" % [title, "costs nothing, residents rebuild it here" if fortress.construction.moving else BuildingData.cost_text(_cost_of(_placing)),
 			("There's room here. Drag or tap a hex to move." if _in_village()
 			else "There's room here. Drag or tap to move.") if ok else "Not here: %s" % why]
 	var joins: String = fortress.construction.quarter.joins(_placing, _pos, _faces) if ok else ""

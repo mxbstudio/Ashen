@@ -187,7 +187,7 @@ func _collect() -> Dictionary:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level if b.path == "" else b.max_level(), "path": b.path, "fx": b.faces,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
 				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "prayed": b.prayed_day,
-				"night": b.night_work, "prio": b.priority})
+				"moved": b.level > 0 and not b.built, "night": b.night_work, "prio": b.priority})
 		if not b.beds.is_empty():
 			d["fort"]["buildings"].back()["beds"] = b.beds.map(func(x): return x.state())
 		if b.is_field():
@@ -401,6 +401,8 @@ func _apply_buildings(saved: Array) -> void:
 		b.path = str(e.get("path", ""))
 		for i in mini(lvl, b.max_level()):
 			b.improve()
+		if e.get("moved", false):
+			b.take_down()              # wurde beim Speichern gerade versetzt
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()
 		b.progress = float(e.get("progress", 0.0))
 		for k in e.get("limits", {}):

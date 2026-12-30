@@ -6,6 +6,7 @@ extends Control
 
 const MIN_W := 8.0
 const MAX_W := 32.0
+const VILLAGE_W := 40.0       # im Dorf: Dorfblick (village_signs.gd)
 const STEP := 1.15            # pro Knopfdruck / Mausrad-Raste
 
 @export var touch_controls: Control
@@ -46,14 +47,21 @@ func zoom_by(factor: float) -> void:
 
 
 func set_width(w: float) -> void:
-	w = clampf(w, MIN_W, MAX_W)
+	w = clampf(w, MIN_W, _max_w())
 	if absf(w - Config.camera_width) < 0.01:
 		return
 	Config.camera_width = w
 	_save_t = 1.0
 
 
+func _max_w() -> float:
+	var hero := get_tree().get_first_node_in_group("player") as Node3D
+	return VILLAGE_W if hero and Hex.is_inside(hero.global_position) else MAX_W
+
+
 func _process(delta: float) -> void:
+	if Config.camera_width > _max_w():
+		set_width(MAX_W)          # draußen reicht die Karte nicht so weit
 	var player := get_tree().get_first_node_in_group("player")
 	var show: bool = not get_tree().paused and (player == null or not player.has_method("is_alive") or player.is_alive())
 	for b in [_plus, _minus]:
@@ -66,7 +74,7 @@ func _process(delta: float) -> void:
 	_plus.position = Vector2(right - 72 - 16, size.y * 0.30)
 	_minus.position = Vector2(right - 72 - 16, size.y * 0.30 + 84)
 	_plus.disabled = Config.camera_width <= MIN_W + 0.01
-	_minus.disabled = Config.camera_width >= MAX_W - 0.01
+	_minus.disabled = Config.camera_width >= _max_w() - 0.01
 	if _save_t > 0.0:
 		_save_t -= delta
 		if _save_t <= 0.0:

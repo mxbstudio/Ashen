@@ -28,7 +28,7 @@ func _init(host: Fortress) -> void:
 
 ## Alle Gebäude im Dorf als [Mauern, Tür nach +x, Gebäude, wächst mit].
 func plots() -> Array:
-	return fort.buildings.filter(func(b): return b.kind != "gatework" and Hex.is_inside(b.position)).map(
+	return fort.buildings.filter(func(b): return b.kind != "gatework" and b != fort.construction.moving and Hex.is_inside(b.position)).map(
 			func(b): return [BuildingData.walls(b.position, b.faces), b.faces, b, b.kind in BuildingData.JOINS])
 
 

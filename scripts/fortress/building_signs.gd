@@ -1,5 +1,5 @@
 ## Schild über einem Gebäude (aus building.gd ausgelagert, 20.12.): Name, Stufe, was es tut oder warum es ruht,
-## nur nah am Helden/unter der Maus; Engpass-Zeichen und Waren-Symbole über dem Dach. me = das Gebäude.
+## nur nah am Helden/unter der Maus; Waren-Symbole davor. me = das Gebäude.
 class_name BuildingSigns
 extends RefCounted
 
@@ -12,7 +12,7 @@ func _init(host: Building) -> void:
 
 func update_label() -> void:
 	if not me.built:
-		var t := "Construction site: %s" % me.display_name()
+		var t := ("Rebuilding: %s" if me.level > 0 else "Construction site: %s") % me.display_name()
 		var c := me.build_cost()
 		if me.progress > 0.0:
 			t += "\nunder construction – %d %%" % roundi(me.site_fraction() * 100.0)
@@ -89,7 +89,7 @@ func set_hover(on: bool) -> void:
 	_sync_label()
 
 
-## 60. Chat: Name zeigen (nah am Helden, beim Bauen, Baustelle) – fortress._label_step.
+## Name zeigen (nächstes Gebäude am Helden, Baustelle) – entscheidet ui/village_signs.gd, das auch die Zeichen malt.
 func show_name(on: bool) -> void:
 	if on != _named:
 		_named = on
@@ -116,50 +116,16 @@ func _set_label(t: String, y: float) -> void:
 		y = (me.look.get_child(0) as MeshInstance3D).mesh.get_aabb().end.y * 0.62
 	me._label.position = Vector3(0, y, 0)
 	_show_wares()
-	_show_lack()
-
-
-## 18.12. (Max: Wirtschaft effektiver): Engpass – fehlt eine Zutat, steht ihr Symbol rot über dem Dach, immer sichtbar.
-var _lack: Node3D
-
-
-func _show_lack() -> void:
-	var gs := me.lacking.filter(func(g): return ResourceLoader.exists(WARE_ICON % g))
-	if _lack == null:
-		if gs.is_empty():
-			return
-		_lack = Node3D.new()
-		me.add_child(_lack)
-	for c in _lack.get_children():
-		c.free()
-	_lack.position = me._label.position + Vector3(0, 1.3, 0)
-	for i in gs.size():
-		var at := LookProp.CAM.x * (i - (gs.size() - 1) / 2.0) * 1.6
-		var icon := Sprite3D.new()
-		icon.texture = load(WARE_ICON % gs[i])
-		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		icon.fixed_size = true
-		icon.pixel_size = 0.0013
-		icon.no_depth_test = true
-		icon.modulate = Color(1, 0.35, 0.25)
-		icon.position = at
-		_lack.add_child(icon)
-		var x := Label3D.new()
-		x.text = "!"
-		x.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		x.fixed_size = true
-		x.pixel_size = 0.0011
-		x.font_size = 40
-		x.outline_size = 10
-		x.no_depth_test = true
-		x.modulate = Color(1, 0.3, 0.2)
-		x.position = at + LookProp.CAM.x * 0.45 + Vector3(0, 0.25, 0)
-		_lack.add_child(x)
 
 
 ## 16.12. (Max): Was am Gebäude zum Abholen bereitliegt – Symbol je Ware (assets/ui/waren, game-icons.net) mit Anzahl,
 ## vor dem Gebäude zur Kamera hin. Höchstens 3 Waren; Zahl orange, wenn nichts mehr hinpasst.
 var _wares: Node3D
+
+
+func show_wares(on: bool) -> void:   # im Dorfblick aus
+	if _wares:
+		_wares.visible = on
 
 
 func _show_wares() -> void:

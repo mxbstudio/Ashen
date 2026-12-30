@@ -35,6 +35,8 @@ func _ready() -> void:
 		f.advance(1.0)
 		if i % 20 == 0:
 			await get_tree().process_frame
+	var mv: Building = f.buildings.filter(f.construction.can_move)[0]   # 30.12.: mitten im Versetzen gespeichert
+	f.construction.move(mv, mv.position, not mv.faces)
 	var save: Node = get_tree().get_first_node_in_group("save")
 	var d1: Dictionary = JSON.parse_string(JSON.stringify(save._collect()))
 	m.queue_free()
@@ -56,7 +58,7 @@ func _ready() -> void:
 	if names.call(d1) != names.call(d2):
 		print("UNTERSCHIED Bewohner")
 		bad += 1
-	var blds := func(d): return d["fort"]["buildings"].map(func(b): return "%s/%d" % [b["kind"], b["level"]])
+	var blds := func(d): return d["fort"]["buildings"].map(func(b): return "%s/%d%s" % [b["kind"], b["level"], "/moved" if b["moved"] else ""])
 	if blds.call(d1) != blds.call(d2):
 		print("UNTERSCHIED Gebäude: ", blds.call(d1), " -> ", blds.call(d2))
 		bad += 1

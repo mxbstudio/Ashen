@@ -234,7 +234,7 @@ static func _hides_way(p: Vector3) -> bool:
 ## Wächst dort, wo die Mauern hinkommen, ein Pilzbeet?
 func _on_beds(p: Vector3, fx: bool) -> bool:
 	var w := BuildingData.walls(p, fx).grow(0.6)
-	return fort.buildings.any(func(b): return b.beds.any(func(q): return w.has_point(Vector2(q.position.x + b.position.x, q.position.z + b.position.z))))
+	return fort.buildings.any(func(b): return b != moving and b.beds.any(func(q): return w.has_point(Vector2(q.position.x + b.position.x, q.position.z + b.position.z))))
 
 
 ## 55. Chat: welche kleine Wabe welches Gebäude (oder welche Baustelle) belegt – Schlüssel Hex.key.
@@ -248,7 +248,7 @@ func hex_owner(c: Vector3) -> Node3D:
 		_used_dirty = false
 		_used.clear()
 		for b in fort.buildings:
-			if b.kind != "gatework" and Hex.is_inside(b.position):
+			if b.kind != "gatework" and b != moving and Hex.is_inside(b.position):
 				for h in BuildingData.plot_hexes(b.kind, b.position, b.faces):
 					_used[Hex.key(h)] = b
 	return _used.get(Hex.key(c))
@@ -370,7 +370,7 @@ func _brook_blocker(p: Vector3) -> String:
 	if d < 2.0:
 		return "too close to the water"
 	for b in fort.buildings:
-		if BuildingData.is_outwork(b.kind) and b.position.distance_to(p) < Config.outwork_gap:
+		if BuildingData.is_outwork(b.kind) and b != moving and b.position.distance_to(p) < Config.outwork_gap:
 			return "too close to %s" % b.display_name()
 	return ""
 
@@ -395,6 +395,8 @@ const FELL_FIRST := "fell the trees on this spot first"
 
 
 func place_blocker(p: Vector3, kind: String, fx: bool) -> String:
+	if moving:
+		return _ground_blocker(p, kind, fx)   # steht schon, kostet nichts
 	if not fort.growth.kind_unlocked(kind):
 		return fort.growth.kind_needs_text(kind)
 	var miss := fort.missing_text(BuildingData.kind_cost(kind), true)
@@ -450,9 +452,41 @@ func add_site(kind: String, pos: Vector3, faces: Variant = null) -> Node3D:
 	return b
 
 
+# --- Versetzen (30.12., Max: „Ich kenne mich irgendwann gar nicht mehr aus“) ----------------------------------------
+var moving: Building               # wird gerade im Baumenü versetzt: Sein alter Platz zählt als frei
+
+
+func set_moving(b: Building) -> void:
+	moving = b
+	_used_dirty = true
+
+
+func can_move(b: Building) -> bool:
+	return b.built and b._rise == null and not b.kind in ["gatework", "festground"]
+
+
+## Fertiges Gebäude abbauen; am neuen Platz bauen es freie Bewohner in kurzer Zeit wieder auf (Building.settle).
+func move(b: Building, pos: Vector3, faces: bool) -> void:
+	set_moving(null)
+	for r in fort.residents:
+		if r._carry.get("from") == b or r._carry.get("to") == b:
+			r.haul.drop_carry()        # was er trägt, kommt ins Lager
+			r.haul._after_carry()
+		if r.routine._seat_b == b:
+			r._stand_up()
+	b.position = pos
+	b.faces = faces
+	_used_dirty = true
+	b.take_down()
+	fort.paths.hex_dirty = true
+	fort.get_tree().call_group("forest", "clear_buildings")
+	fort.labor._assign_jobs()
+	fort.message.emit("%s is being moved – level and stock stay" % b.display_name())
+
+
 ## Baustelle aufgeben: das schon gebrachte Material kommt zurück ins Lager.
 func cancel_site(b: Node3D) -> void:
-	if b.built or not fort.buildings.has(b):
+	if b.built or b.level > 0 or not fort.buildings.has(b):
 		return
 	for g in b.input:
 		fort.add_good(g, b.input[g])
@@ -534,16 +568,27 @@ func site_work(b: Node3D, amount: float) -> void:
 	if b.kind == "gatework":
 		fort.defense._finish_gatework(b)
 		return
-	Run.count("built")
-	b.improve()
+	var again: bool = b.level > 0
+	if again:
+		b.settle()
+		var crew: Array[Node3D] = []   # seine Leute kommen zurück, auch wenn sie inzwischen woanders helfen
+		for r in fort.residents:
+			if b.last_workers.has(r):
+				crew.append(r)
+				for o in fort.buildings:
+					o.workers.erase(r)
+		b.set_workers(crew)
+	else:
+		Run.count("built")
+		b.improve()
+		b.wanted = b.capacity()
 	if b.kind == "cemetery":
 		fort.life._update_graves()   # die Gräber ziehen auf den Friedhof
-	b.wanted = b.capacity()
 	if b.is_stall():
 		fort.livestock.house_animals()
 	fort.labor._assign_jobs()
 	Sfx.play_at("gate", b.global_position, 0.0, 0.0)
-	fort.message.emit("%s finished" % b.display_name() + (" – choose the animals in the building menu" if b.kind == "stall" else ""))
+	fort.message.emit("%s %s" % [b.display_name(), "stands again" if again else "finished"] + (" – choose the animals in the building menu" if b.kind == "stall" else ""))
 
 
 ## 16.12. (Max): Der fertige Stall bekommt seine Tierart (Gebäude-Menü).

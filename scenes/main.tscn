@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://scripts/ui/build_panel.gd" id="40"]
 [ext_resource type="Script" path="res://scripts/ui/stock_panel.gd" id="29"]
 [ext_resource type="Script" path="res://scripts/ui/zoom_buttons.gd" id="41"]
+[ext_resource type="Script" path="res://scripts/ui/village_signs.gd" id="45"]
 [ext_resource type="Script" path="res://scripts/ui/gate_button.gd" id="42"]
 [ext_resource type="Script" path="res://scripts/ui/talent_panel.gd" id="43"]
 [ext_resource type="Script" path="res://scripts/ui/gather_button.gd" id="44"]
@@ -204,6 +205,17 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("41")
 touch_controls = NodePath("../TouchControls")
+
+[node name="VillageSigns" type="Control" parent="UI" node_paths=PackedStringArray("player", "fortress")]
+z_index = -1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("45")
+player = NodePath("../../Player")
+fortress = NodePath("../../Fortress")
 
 [node name="Menu" type="CanvasLayer" parent="."]
 layer = 5
