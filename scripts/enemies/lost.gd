@@ -9,7 +9,6 @@ enum State { WALK, WINDUP, RECOVER }
 var _state := State.WALK
 var _t := 0.0
 var _warn: MeshInstance3D
-var _warn_mat: StandardMaterial3D
 var _strike_pos := Vector3.ZERO
 
 
@@ -26,22 +25,7 @@ func _build() -> void:
 	hunt_interval = 2.5
 	_body()
 	add_collision(0.75, 2.6)
-	# Vorwarnung: roter Kreis am Boden, wo der Schlag landet
-	_warn = MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 1.0
-	disc.bottom_radius = 1.0
-	disc.height = 0.02
-	disc.radial_segments = 24
-	_warn.mesh = disc
-	_warn_mat = StandardMaterial3D.new()
-	_warn_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_warn_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_warn_mat.albedo_color = Color(1, 0.1, 0.05, 0.35)
-	_warn.material_override = _warn_mat
-	_warn.top_level = true
-	_warn.visible = false
-	add_child(_warn)
+	_warn = make_warning()
 
 
 ## Aussehen: Koloss aus Basaltbrocken mit Glut in den Fugen; Schildträger und Wiedergänger überschreiben das.
@@ -85,8 +69,7 @@ func _think(delta: float) -> Vector3:
 			_t -= delta
 			var k := 1.0 - _t / Config.lost_windup
 			_warn.global_position = _strike_pos + Vector3(0, 0.03, 0)
-			_warn.scale = Vector3.ONE * (0.4 + 0.8 * k) * 1.1
-			_warn_mat.albedo_color.a = 0.2 + 0.4 * k
+			show_warning(_warn, 1.3, k)
 			model.rotation.x = -0.25 * k   # holt aus (lehnt sich zurück)
 			if _t <= 0.0:
 				_warn.visible = false

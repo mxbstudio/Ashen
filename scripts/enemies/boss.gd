@@ -47,7 +47,6 @@ var _state := State.IDLE
 var _t := 0.0
 var _area_cd := 3.0
 var _warn: MeshInstance3D
-var _warn_mat: StandardMaterial3D
 var _strike_pos := Vector3.ZERO
 var _strike_radius := 1.0
 var _strike_damage := 0.0
@@ -104,21 +103,7 @@ func _build() -> void:
 		glow.shadow_enabled = false
 		glow.position = Vector3(0, 4.0, 0)
 		add_child(glow)
-	_warn = MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 1.0
-	disc.bottom_radius = 1.0
-	disc.height = 0.02
-	disc.radial_segments = 32
-	_warn.mesh = disc
-	_warn_mat = StandardMaterial3D.new()
-	_warn_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_warn_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_warn_mat.albedo_color = Color(1, 0.1, 0.05, 0.35)
-	_warn.material_override = _warn_mat
-	_warn.top_level = true
-	_warn.visible = false
-	add_child(_warn)
+	_warn = make_warning()
 
 
 func _bar_height() -> float:
@@ -242,8 +227,7 @@ func _think(delta: float) -> Vector3:
 			_t -= delta
 			var k := 1.0 - _t / _windup
 			_warn.global_position = _strike_pos + Vector3(0, 0.04, 0)
-			_warn.scale = Vector3(_strike_radius, 1, _strike_radius) * (0.3 + 0.7 * k)
-			_warn_mat.albedo_color.a = 0.2 + 0.45 * k
+			show_warning(_warn, _strike_radius, k)
 			model.rotation.x = -0.2 * k
 			if _t <= 0.0:
 				_strike()

@@ -1001,6 +1001,10 @@ var sight_min_radius := 6.0        # m – so nah sieht man Gegner immer, auch o
 # --- Kamera ----------------------------------------------------------------
 var camera_width := 14.0           # wie viele Meter waagerecht ins Bild passen (Hochformat)
 var ui_scale_pc := 0.7            # Bedienung am PC (nicht am Handy) so groß (Wunsch Max 2.12.: Knöpfe und Leiste waren zu groß)
+var strike_wait := 0.6            # s – so lange wartet ein ausgeholter Schlag, bis jemand im Feld steht
+var hit_stop := 0.055              # s – so lange steht ein Gegner, den der Held trifft (schwer: × 1,7)
+var hit_push := 3.6                # Rückstoß eines Treffers (Kriecher rund 0,4 m, schwer: × 1,4 Tempo)
+var kill_fling := 9.0              # m/s – so schnell fliegt ein erschlagener Kriecher weg
 var impact := 1.0                 # 60. Chat: Wucht – Kamerastoß, Funken (0 = aus, 2 = doppelt)
 var blood := 1.0                  # 22.12. (Max): Blut bei Treffern und Tod (0 = aus, 2 = doppelt)
 var camera_follow := 0.0           # 0 = Kamera klebt direkt am Hüter; >0 = weiches Folgen

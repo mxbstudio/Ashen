@@ -51,6 +51,9 @@ var rim := true                    # Randlicht (enemy_sight); an dünnen Federn 
 var shake := 0.3                   # Kamerastoß bei seinem Tod
 var bleeds := 1.0                  # 22.12.: so viel Blut verliert er (0 = keins: Stein)
 var _wound := Vector3.ZERO         # Richtung des letzten Treffers (dorthin spritzt es)
+var _stop := 0.0                   # s Trefferstopp: nur dieser Gegner steht, die Welt läuft weiter
+var _fling := Vector3.ZERO         # Flug beim Tod (m/s)
+static var tally := false          # dieser Schlag zählt seinen Schaden selbst zusammen (HitTally): keine Einzelzahlen
 var _flash := 0.0
 const HIT_GLOW := Color(1.0, 0.42, 0.12)   # Treffer glühen kurz auf statt weiß zu blitzen (24.12.)
 const FLASH_TIME := 0.08           # 17.12. (Reel „punchy hits“): grell aufleuchten, auch im Dunkeln
@@ -192,7 +195,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	var heavy := amount >= max_hp * 0.25   # 60. Chat (Wucht): schwere Treffer größer, mit Stoß
 	if _from and _from.is_in_group("player"):
 		_feel_hit(_from, heavy)
-	if _shown:
+	if _shown and not tally:
 		var num := Label3D.new()
 		num.set_script(DamageNumber)
 		num.setup(amount, Color(1, 0.9, 0.6), false, heavy)
@@ -224,10 +227,15 @@ func _show_hp() -> void:
 func _feel_hit(from: Node3D, heavy: bool) -> void:
 	var away := global_position - from.global_position
 	away.y = 0.0
-	if not is_in_group("boss") and away.length() > 0.05:
-		knockback(away.normalized() * Config.impact * (2.5 if heavy else 1.2))
+	away = away.normalized()
+	if not is_in_group("boss"):
+		var light := 0.5 / maxf(hit_radius, 0.4)   # Kolosse rücken kaum, Kriecher fliegen
+		knockback(away * Config.impact * light * (Config.hit_push * (1.4 if heavy else 1.0)))
+		_stop = Config.hit_stop * (1.7 if heavy else 1.0) * minf(Config.impact, 1.5)
+		if hp <= 0.0:
+			_fling = away * Config.kill_fling * light * minf(Config.impact, 1.5)
 	if _shown:
-		ImpactFx.sparks(get_parent(), global_position + Vector3(0, _bar_height() * 0.6, 0) - away.normalized() * hit_radius,
+		ImpactFx.sparks(get_parent(), global_position + Vector3(0, _bar_height() * 0.6, 0) - away * hit_radius,
 				10 if heavy else 5)
 	_squash = SQUASH_TIME
 	_squash_k = (1.6 if heavy else 1.0) * minf(Config.impact, 1.5)
@@ -467,8 +475,19 @@ func _physics_process(delta: float) -> void:
 	if _rise > 0.0:
 		_rise_step(delta)
 		return
+	if _stop > 0.0:   # Trefferstopp: steht einen Moment in der Trefferhaltung, dann reißt es ihn weg
+		_stop -= delta
+		if _dying < 0.0:
+			_update_visuals(0.0)
+		else:
+			for i in _base_emission.size():
+				_mats[i].emission = _base_emission[i].lerp(HIT_GLOW, 0.8)
+		return
 	if _dying >= 0.0:
 		_dying -= delta
+		if _fling != Vector3.ZERO:
+			global_position += _fling * delta
+			_fling *= exp(-4.5 * delta)
 		var k := 1.0 - maxf(_dying, 0.0) / DISSOLVE_TIME   # 0 → 1
 		# 17.12. (Probe „platzen“): in den ersten ~85 ms kurz anschwellen, dann zerfallen
 		model.scale = _base_scale * (1.0 + 0.16 * sin(PI * minf(k / 0.12, 1.0)))
@@ -718,6 +737,25 @@ func _fig_step(delta: float) -> void:
 		var h := _fig.head_transform()
 		for i in _eye_nodes.size():
 			_eye_nodes[i].global_position = h * Vector3(0.036 * (-1.0 if i == 0 else 1.0), 0.1, 0.1)
+
+
+## Vorwarnung am Boden, wo ein schwerer Schlag landet (Verlorener, Boss): erst unsichtbar, dann show_warning().
+func make_warning() -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = PlaneMesh.new()
+	mi.material_override = AshFx.material(preload("res://shaders/warnung.gdshader"), -1)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.top_level = true
+	mi.visible = false
+	add_child(mi)
+	return mi
+
+
+## k = 0 … 1 bis zum Treffer; der Rand zeigt von Anfang an die wahre Gefahr.
+func show_warning(mi: MeshInstance3D, radius: float, k: float) -> void:
+	mi.scale = Vector3(radius, 1.0, radius) * 1.08 / 0.96
+	mi.material_override.set_shader_parameter("k", k)
+	mi.material_override.set_shader_parameter("radius", radius)
 
 
 func make_mat(col: Color) -> StandardMaterial3D:
