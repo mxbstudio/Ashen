@@ -119,7 +119,7 @@ const LINES := {
 		"devout": ["A new flame.|small", "The ash gave one back."],
 		"wry": ["It has my nose. Sorry, {n}.", "Loudest one in the village.|small"]},
 	"home": {
-		"fact": ["I have a door now.|house", "Rain on a roof. My roof.|house", "I slept behind walls.|house", "There is a hook for my coat.|house", "I hung a lantern by the bed.|house", "The first night, I couldn't sleep. Too quiet.|house",
+		"fact": ["I have a door now.|house", "Rain on a roof. My roof.|house", "I slept behind walls.|house", "There is a hook for my coat.|house", "I hung a lantern by the bed.|house", "The first night, I couldn't sleep. Too quiet.|old",
 			"I put my boots under a bed.|house", "My own key. I keep it on a string.|house", "The wind stays outside now.|house", "I know which plank creaks.|house",
 			"There is a shelf, and nothing on it. It's mine.|house"],
 		"all": ["I had forgotten what that is.", "I keep touching the wood.", "It almost feels like staying.", "I lock it twice.", "Someone lived in worse and called it a castle.", "Ask me in winter."],

@@ -8,7 +8,8 @@ erzählt es zu Hause; Trauernde meiden einen Tag lang den Todesort; wer dem Hüt
 gleichzeitig, danach 25 bis 45 s Ruhe, nie im Kampf: rund 500 Bausteine (Tatsache + Reaktion nach Charakter), jeder nur, wenn er stimmt, kein Satz zweimal je
 Lauf. **Beistand:** er selbst (merkt sich, was half), Angehörige (gehen hin, bringen Essen, springen am nächsten Tag ein; kann misslingen), für Einsame Prediger und Ruhige, und der Held: 6 s
 bei ihm bleiben oder im Bewohner-Menü den Rest des Tages freigeben. Höchstens ein Drittel des Dorfs ist zugleich „am Ende“. Behoben: Nachtarbeit senkte die
-Stimmung nie (jetzt Stress); neue Arbeit riss Bewohner aus der Freizeit; Neue bekamen Namen von Toten. Alte Spielstände laufen weiter. @@MESS@@
+Stimmung nie (jetzt Stress); neue Arbeit riss Bewohner aus der Freizeit; Neue bekamen Namen von Toten. Alte Spielstände laufen weiter. Gemessen (Testspieler, vier Läufe): alle vier
+gewonnen, 75 von 76 Nächten gehalten; 249 Sprüche, kein Satz doppelt; Stimmung am Ende 71 bis 94 statt 78 bis 99, Dorf 54 bis 78 statt 70 bis 78 Bewohner.
 Offen: Rückmeldung. Etappe 2: bleibende Prägung (Furchtlose, Zerbrochene), Zögern vor dem Wiedergänger eines Freundes, Aufhalten am Tor. Etappe 3: Freunde und Rivalen, Gerede.
 
 **Dorf übersichtlicher (30.12., Max: „Ich kenne mich irgendwann gar nicht mehr richtig aus“; Entwurf: „Alle drei“):** Drei Teile. (1) Zeichen statt
