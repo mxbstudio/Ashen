@@ -874,6 +874,7 @@ var plea_errand := 8               # Botengang: so viel Holz/Nahrung/Stein soll 
 var council_store_dist := 18.0     # Dorfrat: stehen drei Werkstätten weiter vom nächsten Lager, will er ein Vorratslager
 var council_iron := 5              # Dorfrat: ab so viel Eisen im Lager will er Köhlerei und Schmiede
 var council_gate_day := 8          # Dorfrat: ab diesem Tag will er das beschlagene Tor (Stufe 3) von sich aus
+var council_clear_days := 3        # Dorfrat: so viele Tage dürfen die Bäume auf einem Bauplatz brauchen, sonst gibt er ihn auf
 var council_wits := 4              # Dorfrat: nur wer mindestens so klug ist, wird Vorsteher (sonst ruht der Rat)
 var duty_mood := 1.0               # kostet so viel Stimmung (viel weniger als Hunger)
 

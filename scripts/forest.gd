@@ -153,14 +153,29 @@ func _blocked(i: int) -> bool:
 	return f != null and (f.construction.on_building(_pos[i]) or (i < _base and _before_house(f, _pos[i])))
 
 
-## Steht oder liegt auf dieser Wabe ein Baum? (30.12., Max: erst fällen, dann bauen; Stümpfe räumt der Bau weg)
-func tree_on(c: Vector3) -> bool:
-	for dx in [-1, 1]:
-		for dz in [-1, 1]:
-			for i in _grid.get(_cell(c + Vector3(dx, 0, dz) * Hex.radius()), []):
-				if _wood[i] > 0 and _pos[i].distance_to(c) < Hex.radius() and Hex.key(Hex.center(_pos[i])) == Hex.key(c):
-					return true
-	return false
+## Welche Bäume stehen oder liegen auf diesen Waben? (30.12., Max: erst fällen, dann bauen; Stümpfe räumt der Bau weg)
+func trees_on(plot: Array) -> Array:
+	var out := {}
+	for c in plot:
+		for dx in [-1, 1]:
+			for dz in [-1, 1]:
+				for i in _grid.get(_cell(c + Vector3(dx, 0, dz) * Hex.radius()), []):
+					if _wood[i] > 0 and _pos[i].distance_to(c) < Hex.radius() and Hex.key(Hex.center(_pos[i])) == Hex.key(c):
+						out[i] = true
+	return out.keys()
+
+
+var marked := []                   # Bäume auf einem Bauplatz des Dorfrats: Bewohner, die Holz machen, fällen sie zuerst
+
+
+## Der nächste freie Baum davon (-1 = keiner).
+func nearest_marked(who: Node3D) -> int:
+	var best := -1
+	for i in marked:
+		if _wood[i] > 0 and not _taken(i, who) and (best < 0
+				or who.global_position.distance_to(_pos[i]) < who.global_position.distance_to(_pos[best])):
+			best = i
+	return best
 
 
 ## Auf dem Platz eines Gebäudes bleibt kein Baum und kein Stumpf (neuer Bau, Spielstand). loaded: Stände, deren Bäume im

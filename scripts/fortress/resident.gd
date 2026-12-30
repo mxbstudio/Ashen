@@ -826,7 +826,8 @@ func _work(delta: float) -> void:
 	var forest := get_tree().get_first_node_in_group("forest")
 	var spot := Vector3.INF
 	if wk() == "wood":
-		if forest == null or not Zones.tree_in_zone(get_tree(), wz(), _tree):   # Baum muss in SEINER Zone stehen
+		if forest == null or not Zones.tree_in_zone(get_tree(), wz(), _tree) \
+				or cargo == 0 and not forest.marked.has(_tree) and forest.nearest_marked(self) >= 0:   # Baum muss in SEINER Zone stehen; Bauplatz geht vor
 			# nur Bäume, die sicher im Licht der Zone (bzw. im Hain) stehen
 			_tree = Zones.nearest_tree(get_tree(), wz(), 0.0, self)
 		if _tree >= 0:
@@ -952,6 +953,12 @@ func _go_out() -> void:
 	state = State.OUT
 	_fleeing = false
 	_path.clear()
+	var forest := get_tree().get_first_node_in_group("forest")
+	var m: int = forest.nearest_marked(self) if wk() == "wood" and not is_exposed() else -1
+	if m >= 0:   # Bauplatz des Dorfrats: gleich hin, nicht erst zum Hain
+		_tree = m
+		_path.append(forest.tree_pos(m).move_toward(global_position, 2.0))
+		return
 	if wz() == "hain":
 		if is_exposed():   # von draußen erst durchs Tor herein
 			_path.append(GATE_OUT)

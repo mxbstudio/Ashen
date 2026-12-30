@@ -526,7 +526,7 @@ func _draw_hexes() -> void:
 func _hex_busy(c: Vector3) -> bool:
 	if _in_village():
 		return fortress.construction.hex_owner(c) != null or Construction.core_reason(c) != "" or not fortress.construction.is_free_ground(c, 0.0) \
-				or get_tree().get_first_node_in_group("forest").tree_on(c)
+				or get_tree().get_first_node_in_group("forest").trees_on([c]) != []
 	for b in fortress.buildings:
 		if BuildingData.is_outwork(b.kind):
 			var a: Array = b.rect()

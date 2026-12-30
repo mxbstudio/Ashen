@@ -460,7 +460,8 @@ func update_need(fort: Node) -> bool:
 	lacking.clear()
 	match kind:
 		"woodcutter":
-			resting = fort.wood >= fort.wood_cap() - 1 if not resting else fort.wood >= fort.wood_cap() * 0.85
+			resting = (fort.wood >= fort.wood_cap() - 1 if not resting else fort.wood >= fort.wood_cap() * 0.85) \
+					and get_tree().get_first_node_in_group("forest").marked.is_empty()   # der Dorfrat braucht einen Bauplatz frei
 		"gatherer":
 			resting = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
 		"workshop":

@@ -391,6 +391,9 @@ func _outside_blocker(p: Vector3) -> String:
 
 
 ## Darf hier ein neues Gebäude stehen (fx = Tür nach +x)? "" = ja, sonst der Grund.
+const FELL_FIRST := "fell the trees on this spot first"
+
+
 func place_blocker(p: Vector3, kind: String, fx: bool) -> String:
 	if not fort.growth.kind_unlocked(kind):
 		return fort.growth.kind_needs_text(kind)
@@ -424,8 +427,8 @@ func _ground_blocker(p: Vector3, kind: String, fx: bool) -> String:
 	if _on_beds(p, fx):
 		return "mushroom beds grow here"
 	var lane := quarter.blocker(kind, p, fx)
-	if lane == "" and plot.any(fort.get_tree().get_first_node_in_group("forest").tree_on):
-		return "fell the trees on this spot first"
+	if lane == "" and not fort.get_tree().get_first_node_in_group("forest").trees_on(plot).is_empty():
+		return FELL_FIRST
 	return lane
 
 

@@ -62,6 +62,10 @@ static func nearest_tree(tree: SceneTree, zone_id: String, slack := 0.0, who: No
 	var forest := tree.get_first_node_in_group("forest")
 	if forest == null or zone_id == "":
 		return -1
+	if who:
+		var m: int = forest.nearest_marked(who)
+		if m >= 0:
+			return m
 	if zone_id == "hain":
 		return forest.nearest(ZoneDefs.GROVE["center"], 32.0 + slack, ZoneDefs.GROVE_MIN_Z, who)
 	return forest.nearest(center(tree, zone_id), Config.hut_radius + slack, CAMP_MIN_Z, who)
@@ -72,6 +76,8 @@ static func tree_in_zone(tree: SceneTree, zone_id: String, i: int) -> bool:
 	var forest := tree.get_first_node_in_group("forest")
 	if forest == null or not forest.has_wood(i):
 		return false
+	if forest.marked.has(i) and not forest.is_stump(i):
+		return true
 	var p: Vector3 = forest.tree_pos(i)
 	if zone_id == "hain":
 		return p.z >= ZoneDefs.GROVE_MIN_Z

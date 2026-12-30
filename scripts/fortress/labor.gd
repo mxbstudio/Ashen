@@ -116,6 +116,8 @@ func helpers() -> Dictionary:
 ## Wie dringend braucht das Lager gerade Holz, Nahrung, Stein? (0 = gar nicht, >1 = dringend)
 func needs() -> Dictionary:
 	var w := 2.0 if fort.wood_seconds_left() < 180.0 else 1.0 - fort.wood / fort.wood_cap()
+	if not fort.get_tree().get_first_node_in_group("forest").marked.is_empty():
+		w = maxf(w, 1.0)               # der Dorfrat braucht einen Bauplatz frei
 	var days := fort.food_days()
 	var f := 2.0 if days < 2.0 else clampf(1.0 - days / 20.0, 0.0, 1.0)   # Etappe 5: nach Tagen, nicht nach Lagergrenze
 	var st := 0.6 * (1.0 - fort.stone / fort.stone_cap())

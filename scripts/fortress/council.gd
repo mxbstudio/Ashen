@@ -15,6 +15,7 @@ const MODE_NAMES := ["Off", "Suggestions", "Acts alone"]
 
 var mode := Mode.SUGGEST
 var proposal := {}                 # {key, kind, b (Ausbau) oder pos (Neubau), why, ask}
+var clearing := {}                 # beschlossener Neubau {kind, pos, faces, day}, auf dessen Platz erst Bäume fallen müssen
 var elder_name := ""               # Vorsteher
 var _declined := {}                # key -> Tag, an dem er abgelehnt wurde (erst am übernächsten Tag wieder)
 var _vacant := false                # es gab beim letzten Blick keinen klugen Bewohner
@@ -32,6 +33,7 @@ func step(dt: float) -> void:
 		return
 	_t = 0.0
 	_update_elder()
+	_clear_step()
 	var p := {} if mode == Mode.OFF or elder_name == "" else _plan()
 	if mode == Mode.SELF and not p.is_empty():
 		_carry_out(p, true)
@@ -69,7 +71,7 @@ func _update_elder() -> void:
 func _plan() -> Dictionary:
 	var f := _fort()
 	var l: RefCounted = f.ledger
-	if not l.ready() or not f.construction.sites().is_empty():
+	if not l.ready() or not f.construction.sites().is_empty() or not clearing.is_empty():
 		return {}
 	if f.defense.gate_level() > 1:   # ein schwaches Tor geht vor allem anderen
 		var g2 := _gate()
@@ -206,8 +208,35 @@ func _new(kind: String, why: String) -> Dictionary:
 	if at.is_empty():
 		return {}
 	var nm2: String = BuildingData.NAMES[kind]
+	var trees := _trees_at(kind, at[0], at[1]).size()
 	return {"key": key, "kind": kind, "pos": at[0], "faces": at[1], "why": why,
-			"ask": "New building: %s (%s)?" % [nm2, BuildingData.cost_text(BuildingData.kind_cost(kind))]}
+			"ask": "New building: %s (%s)?" % [nm2, BuildingData.cost_text(BuildingData.kind_cost(kind))]
+			+ (" We fell %d tree%s there first." % [trees, "" if trees == 1 else "s"] if trees > 0 else "")}
+
+
+func _trees_at(kind: String, pos: Vector3, fx: bool) -> Array:
+	return get_tree().get_first_node_in_group("forest").trees_on(BuildingData.plot_hexes(kind, pos, fx))
+
+
+## Bäume auf dem beschlossenen Bauplatz: anzeichnen, bis sie gefällt sind, dann entsteht die Baustelle.
+## Geht es dort nicht mehr oder dauert es länger als Config.council_clear_days, gibt er den Platz auf.
+func _clear_step() -> void:
+	var forest := get_tree().get_first_node_in_group("forest")
+	forest.marked = []
+	if clearing.is_empty():
+		return
+	var f := _fort()
+	var why: String = f.construction._ground_blocker(clearing["pos"], clearing["kind"], clearing["faces"])
+	if mode == Mode.OFF or why != "" and why != Construction.FELL_FIRST or f.day > clearing["day"] + Config.council_clear_days:
+		_declined["new:" + clearing["kind"]] = f.day
+		clearing = {}
+	elif why != "":
+		forest.marked = _trees_at(clearing["kind"], clearing["pos"], clearing["faces"])
+	elif f.construction.place_blocker(clearing["pos"], clearing["kind"], clearing["faces"]) == "":   # sonst fehlt noch Material
+		f.construction.add_site(clearing["kind"], clearing["pos"], clearing["faces"])
+		f.message.emit("The trees are down. Construction site: %s" % BuildingData.NAMES[clearing["kind"]])
+		clearing = {}
+	_show_marker()
 
 
 ## Material fehlt: wartet – außer es fehlt Stein bzw. Bretter und niemand stellt sie her (dann Steinbruch, Zimmerei).
@@ -234,7 +263,7 @@ func _partners(kind: String) -> Array:
 
 
 ## Bauplatz-Wertung: freie Waben im Viertel der Art (60. Chat), nah am Lager und an ihren Partnern, und an einer Straße.
-## Gibt [Lage, Tür nach +x] zurück, [] = kein Platz.
+## Ist nirgends ein Platz ohne Bäume frei, der beste mit Bäumen (30.12.). Gibt [Lage, Tür nach +x] zurück, [] = kein Platz.
 func best_spot(kind: String) -> Array:
 	var f := _fort()
 	var d: Array = Construction.district_of(kind)
@@ -262,11 +291,19 @@ func best_spot(kind: String) -> Array:
 			way += minf(c.distance_to(near[i]), now[i])
 		cost[c] += way / maxi(near.size() + int(store), 1)
 	list.sort_custom(func(a, b): return cost[a] < cost[b])
+	var wooded := []
+	var least := INF
 	for c in list.slice(0, 400):
 		var at: Array = f.construction.place(kind, c)
-		if f.construction.place_blocker(at[0], kind, at[1]) == "":
+		var why2: String = f.construction.place_blocker(at[0], kind, at[1])
+		if why2 == "":
 			return at
-	return []
+		if why2 == Construction.FELL_FIRST and cost[c] < least:
+			var all: float = cost[c] + 2.0 * _trees_at(kind, at[0], at[1]).size()
+			if all < least:
+				least = all
+				wooded = at
+	return wooded
 
 
 ## Ja (Tipp auf dem Vorschlag) – oder im Modus „Selbst“ ohne Rückfrage.
@@ -293,7 +330,12 @@ func _carry_out(p: Dictionary, alone: bool) -> void:
 	elif p["kind"] == "gatework":
 		f.defense.start_gate_upgrade()   # meldet sich selbst
 	else:
-		if f.construction.place_blocker(p["pos"], p["kind"], p["faces"]) != "":
+		var why: String = f.construction.place_blocker(p["pos"], p["kind"], p["faces"])
+		if why == Construction.FELL_FIRST:
+			clearing = {"kind": p["kind"], "pos": p["pos"], "faces": p["faces"], "day": f.day}
+			f.message.emit("The council clears a building site: %s. Trees there are felled first." % BuildingData.NAMES[p["kind"]])
+			_clear_step()
+		if why != "":
 			return
 		f.construction.add_site(p["kind"], p["pos"], p["faces"])
 		f.message.emit("%s has marked out a building site: %s." % [elder_name, BuildingData.NAMES[p["kind"]]] if alone
@@ -326,19 +368,26 @@ func _show_marker() -> void:
 		lb.position.y = 2.6
 		_marker.add_child(lb)
 		_fort().add_child(_marker)
-	_marker.visible = not proposal.is_empty()
-	if proposal.is_empty():
+	var p := proposal if clearing.is_empty() else clearing
+	_marker.visible = not p.is_empty()
+	if p.is_empty():
 		return
-	_marker.global_position = proposal["b"].global_position if proposal.has("b") else proposal["pos"]
-	(_marker.get_child(1) as Label3D).text = "Council: " + BuildingData.NAMES[proposal["kind"]] + "?"
+	_marker.global_position = p["b"].global_position if p.has("b") else p["pos"]
+	(_marker.get_child(1) as Label3D).text = "Council: " + BuildingData.NAMES[p["kind"]] + ("?" if clearing.is_empty() else ", felling trees")
 
 
 func save_data() -> Dictionary:
-	return {"mode": mode}
+	var c := clearing.duplicate()
+	if not c.is_empty():
+		c["pos"] = [c["pos"].x, c["pos"].z]
+	return {"mode": mode, "clearing": c}
 
 
 func load_data(d: Dictionary) -> void:
 	mode = int(d.get("mode", Mode.SUGGEST)) as Mode
+	clearing = d.get("clearing", {}).duplicate()
+	if not clearing.is_empty():
+		clearing["pos"] = Vector3(clearing["pos"][0], 0, clearing["pos"][1])
 	elder_name = ""   # die Bewohner sind neu geladen: gleich neu bestimmen, ohne Meldung
 	_vacant = false
 	_t = Config.council_interval

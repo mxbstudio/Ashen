@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Dorfrat lässt Bäume auf dem Bauplatz fällen (30.12.):** Seit „erst fällen, dann bauen“ fand der Rat an der Mauer keinen Platz für den Steinbruch und
+blieb hängen. Gibt es keinen Platz ohne Bäume, nimmt er jetzt den besten mit wenigen (`council.best_spot`), sagt im Vorschlag, wie viele fallen müssen, und
+zeichnet sie an (`forest.marked`, `council.clearing`, im Spielstand). Wer Holz macht, fällt sie zuerst; dann entsteht die Baustelle. Nach 3 Tagen ohne Erfolg
+gibt er den Platz auf (`council_clear_days`). Geprüft: drei Testdörfer, Platz nach rund einem Arbeitstag frei, danach Köhlerei und Rennofen von selbst.
+
 **Eisenerz staut sich nicht mehr (30.12., Max: „60 Iron ore aber 0 Iron“):** Nachgestellt: Eisen entsteht nur in der Mine ab Stufe 2 und nur mit
 Holzkohle; fehlte eins davon, lief das Erz auf 60 voll und das Schild sagte nur „storage full“. Jetzt: (1) 1 statt 2 Holzkohle je Eisen (`smelter_coal`), sie war der
 Engpass. (2) Die Köhlerei bringt Kohle sofort und direkt zum Rennofen, auch wenn er ruht. (3) Ohne Kohle gräbt er nur bis 20 Erz weiter (`ore_stock`) und
@@ -7,7 +12,8 @@ zeigt das rote Kohle-Zeichen; das Schild nennt den Grund (Stufe 2 fehlt, Kohle f
 liegen; vorher schmolz er nach 4 Eisen gar nichts mehr, bis das Tor gebaut war. (5) Der Dorfrat schlägt ab 20 Erz Köhlerei bzw. Rennofen vor, auch wenn die Mine ruht
 (vorher blockierte das den Ausbau). (6) Grenze im Menü der Mine ab Stufe 2 zählt Eisen statt Erz. Werkstätten zeigen „Wood missing“, wenn nur noch
 die Reserve fürs Feuer da ist. Gemessen in 4 Tagen: rund 22 statt 13 Eisen (Köhlerei Stufe 1), 24 statt 19 (Stufe 2), ohne Erz im Lager 16 statt 8. Eisen von Gegnern
-unverändert. Offen: Rückmeldung; der Rat findet keinen Platz für einen Steinbruch, solange an der Mauer überall Bäume stehen.
+unverändert. Offen: Rückmeldung.
+
 **Düngen mit Asche gestrichen (30.12., Max: „hinfällig, wenn es eh Asche regnet“):** Knopf der Farm, Wert `ash_fertilize` und Feld im Spielstand
 sind weg. Der Ertrag bleibt 3 Getreide je Beet (gedüngt waren es 4, der Schalter war anfangs aus). Asche kauft weiter Formen und bleibt als Erbe.
 
