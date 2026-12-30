@@ -32,14 +32,16 @@ func _init_cells() -> void:
 		cell_t[i] = 0.0
 
 
-## Mitte eines Beets (relativ zur Hofmitte): je Keil zwei Reihen mit je zwei Beeten.
+## Richtung eines Beets von der Hofmitte: immer zwei hintereinander, rings ums Haus. Es beginnt neben der Tür, der Weg
+## davor wächst erst mit der letzten Stufe zu (gespiegelt wie das Haus).
+func bed_angle(i: int) -> float:
+	var a := deg_to_rad(-30.0 + 30.0 * (i / 2))
+	return PI / 2.0 - a if BuildingData.faces_x(me.kind, me.global_position) else a
+
+
+## Mitte eines Beets (relativ zur Hofmitte).
 func _cell_local(i: int) -> Vector3:
-	var s: int = me.plots[clampi(i / Building.PLOT_CELLS, 0, me.plots.size() - 1)]
-	var j := i % Building.PLOT_CELLS
-	var a := deg_to_rad(30.0 + 60.0 * s)
-	var d := Vector3(cos(a), 0, sin(a))
-	var t: float = [Config.farm_yard + 0.75, Config.farm_yard + 1.75][j / 2]
-	return d * t + Vector3(-d.z, 0, d.x) * t * 0.3 * (-1.0 if j % 2 == 0 else 1.0)
+	return Vector3.RIGHT.rotated(Vector3.DOWN, bed_angle(i)) * (Config.farm_yard + (0.55 if i % 2 == 0 else 1.6))
 
 
 func _count_cells(st: int) -> int:
@@ -95,9 +97,8 @@ func _cell_of(w: Node3D) -> int:
 func spot(w: Node3D) -> Array:
 	var c := _cell_of(w)
 	var p := _cell_local(maxi(c, 0))
-	var s: int = me.plots[maxi(c, 0) / Building.PLOT_CELLS]
-	var d := Vector3(cos(deg_to_rad(30.0 + 60.0 * s)), 0, sin(deg_to_rad(30.0 + 60.0 * s)))
-	return [me.global_position + p + d * (lerpf(-0.95, -0.05, minf(_done(w) / REAPED, 1.0))), atan2(d.x, d.z)]
+	var d := p.normalized()
+	return [me.global_position + p + d * (lerpf(-0.9, 0.0, minf(_done(w) / REAPED, 1.0))), atan2(d.x, d.z)]
 
 
 ## Wie weit ist sein Beet (0…1)?

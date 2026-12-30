@@ -34,7 +34,6 @@ var _touch_index := -1
 var _touch_start := Vector2.ZERO
 var _touch_last := Vector2.INF     # letzte Fingerstelle beim Ziehen
 var _moved := false
-var _plot_mat := StandardMaterial3D.new()
 var _grid_mat := StandardMaterial3D.new()   # Umriss der Waben bzw. Rasterlinien
 var _busy_mat := StandardMaterial3D.new()   # besetzt / gesperrt
 var _hex_view: MeshInstance3D               # 55. Chat: die kleinen Waben rund um den Bauplatz
@@ -104,7 +103,7 @@ func _ready() -> void:
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
 	add_sibling.call_deferred(_open_button)
-	for m in [_ghost_mat, _plate_mat, _plot_mat, _grid_mat, _busy_mat]:
+	for m in [_ghost_mat, _plate_mat, _grid_mat, _busy_mat]:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.no_depth_test = m == _plate_mat
@@ -270,7 +269,7 @@ func _cost_of(kind: String) -> Dictionary:
 func _desc(kind: String) -> String:
 	match kind:
 		"kitchen": return "1 job: cooks grain into porridge (raw grain isn't edible). With a farm nearby, upgrades to a Tavern"
-		"farm": return "Farmstead in a whole hex, fields around it as wedges: level 1 = 2, each level 2 more (up to 6). Farmers sow, the field ripens for 2 days, then the whole harvest comes in at once – %d grain per bed. Yields far more than mushrooms, but needs a Cookfire" % Config.field_yield
+		"farm": return "Farmstead with grain growing all around it: %d beds, each level %d more. Farmers sow, the grain ripens for 2 days, then the whole harvest comes in at once – %d grain per bed. Yields far more than mushrooms, but needs a Cookfire" % [Building.BEDS, Building.BEDS, Config.field_yield]
 		"house": return "A court with a well and 2 homes for %d residents each – every level adds one more: a third house, then upper floors (up to 6 homes). From level %d timber-framed (mood +%d)" % [
 				Config.hut_places, Config.house_fine_level, int(Config.timber_mood)]
 		"stall": return "Once built, you choose the animals: chickens (%d places, eggs), pigs (%d, meat, hides), sheep (%d, cloth) or cattle (%d, milk, meat, hides)" % [
@@ -294,7 +293,8 @@ func _desc(kind: String) -> String:
 				Config.mushroom_beds, Config.mushroom_beds_level]
 		"storehouse": return "a second stockpile: everyone nearby brings and fetches goods here · +%d space for wood, food and stone" % Config.storehouse_bonus
 		"workshop": return "1 job: bows (needs wood)"
-		"fisherhut": return "Out by the brook (east edge): %d fishers catch fish by day – but unprotected" % Config.fisherhut_places
+		"fisherhut": return "By the brook (east edge): %d fishers catch fish by day. Safe in the village, or outside: unprotected, but %d %% more fish" % [
+				Config.fisherhut_places, roundi((1.0 / Config.fisherhut_camp - 1.0) * 100.0)]
 	return ""
 
 
@@ -349,7 +349,7 @@ func _start_placing(kind: String) -> void:
 	if BuildingData.AT_WALL.has(kind):
 		p.z = Construction.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
 	elif BuildingData.is_outwork(kind):
-		p = Vector3(43, 0, -24) if player.global_position.z > -17.0 or player.global_position.x < 30.0 else ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)
+		p = ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)
 	_free_pos = _find_free_near(p)
 	_set_pos(_free_pos)
 	if camera_rig:
@@ -390,9 +390,8 @@ func _confirm() -> void:
 ## Nächste freie Stelle um p (höchstens 40 m weit): im Dorf die nächste passende Wabe, draußen spiralförmig auf
 ## dem Raster.
 func _find_free_near(p: Vector3) -> Vector3:
-	var r := 40.0 if _in_village() else 24.0   # draußen prüft jede Wabe auch Bäume und Felsen (teurer)
-	var mn: Vector2 = fortress.construction.area_min(_placing)
-	var list: Array = Hex.centers_in(p.x - r, maxf(p.z - r, Hex.WALL_IN if _in_village() else mn.y), p.x + r, p.z + r)
+	var r := 40.0 if _in_village(p) else 24.0   # draußen prüft jede Wabe auch Bäume und Felsen (teurer)
+	var list: Array = Hex.centers_in(p.x - r, maxf(p.z - r, Hex.WALL_IN if _in_village(p) else Construction.OUTPOST_MIN.y), p.x + r, p.z + r)
 	list.sort_custom(func(a, b): return a.distance_to(p) < b.distance_to(p))
 	for c in list:
 		if fortress.construction.place_blocker(c, _placing) == "":
@@ -400,19 +399,19 @@ func _find_free_near(p: Vector3) -> Vector3:
 	return _snap(_clamp_area(p))
 
 
-## Wird im Dorf gebaut (sonst draußen vor der Mauer)?
-func _in_village() -> bool:
-	return not BuildingData.is_outwork(_placing)
+## Wird im Dorf gebaut (sonst draußen vor der Mauer, das kann nur die Fischerhütte)?
+func _in_village(p := _pos) -> bool:
+	return Hex.is_inside(p) or not BuildingData.is_outwork(_placing)
 
 
 func _clamp_area(p: Vector3) -> Vector3:
 	var h := Vector2.ONE * Building.SIZE / 2.0
-	var mn: Vector2 = fortress.construction.area_min(_placing)
-	var mx: Vector2 = fortress.construction.area_max(_placing)
-	if _in_village():
-		h = Vector2.ZERO
-		mn.y = Hex.WALL_IN + 0.2
-	return Vector3(clampf(p.x, mn.x + h.x, mx.x - h.x), 0, clampf(p.z, mn.y + h.y, mx.y - h.y))
+	var mn := Construction.OUTPOST_MIN + h
+	var mx := Construction.OUTPOST_MAX - h
+	if _in_village(p):
+		mn = Vector2(Construction.BUILD_MIN.x, Hex.WALL_IN + 0.2)
+		mx = Construction.BUILD_MAX
+	return Vector3(clampf(p.x, mn.x, mx.x), 0, clampf(p.z, mn.y, mx.y))
 
 
 func _snap(p: Vector3) -> Vector3:
@@ -447,7 +446,7 @@ func _set_pos(p: Vector3) -> void:
 		_info.text += "\nTip: fits better in the %s quarter (%s, highlighted)." % [d[0], d[2]]
 
 
-## Die Waben rund um den Bauplatz (_draw_hexes) und die Vorschau (das Haus bzw. die Felder der Farm).
+## Die Waben rund um den Bauplatz (_draw_hexes) und die Vorschau (die Mauern).
 func _make_helpers() -> void:
 	_helpers = Node3D.new()
 	fortress.add_child(_helpers)
@@ -456,15 +455,6 @@ func _make_helpers() -> void:
 	_helpers.add_child(_hex_view)
 	_ghost = Node3D.new()
 	_helpers.add_child(_ghost)
-	if _placing == "farm":
-		_plot_mat.albedo_color = Color(0.95, 0.8, 0.35, 0.35)
-		for s in Building.PLOT_ORDER.slice(0, 2):
-			var g := MeshInstance3D.new()
-			g.mesh = BuildingModel.wedge_mesh(s)
-			g.material_override = _plot_mat
-			g.position.y = 0.035
-			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_ghost.add_child(g)
 	for w in BuildingData.walls(_placing, _pos):   # die Mauern
 		var house := MeshInstance3D.new()
 		var hb := BoxMesh.new()
@@ -476,7 +466,7 @@ func _make_helpers() -> void:
 		_ghost.add_child(house)
 
 
-## 55. Chat: die kleinen Waben im Umkreis von 14 m um den Bauplatz – Umriss hell, besetzt oder gesperrt rot, der Platz
+## 55. Chat: die kleinen Waben im Umkreis von 14 m um den Bauplatz – Umriss hell, besetzt, gesperrt oder mit Baum rot, der Platz
 ## des neuen Gebäudes grün (bzw. rot, wenn es dort nicht geht). Draußen gilt als besetzt, was andere Gebäude belegen.
 func _draw_hexes() -> void:
 	var z0 := Hex.WALL_IN if _in_village() else _pos.z - 14.0
@@ -514,7 +504,8 @@ func _draw_hexes() -> void:
 
 func _hex_busy(c: Vector3) -> bool:
 	if _in_village():
-		return fortress.construction.hex_owner(c) != null or Construction.core_reason(c) != "" or not fortress.construction.is_free_ground(c, 0.0)
+		return fortress.construction.hex_owner(c) != null or Construction.core_reason(c) != "" or not fortress.construction.is_free_ground(c, 0.0) \
+				or get_tree().get_first_node_in_group("forest").tree_on(c)
 	for b in fortress.buildings:
 		if BuildingData.is_outwork(b.kind):
 			var a: Array = b.rect()

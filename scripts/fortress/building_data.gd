@@ -44,11 +44,11 @@ const NAMES := {"farm": "Farm", "house": "Houses",
 		"fisherhut": "Fisher's Hut", "altar": "Wooden Altar"}
 
 
-## 22. Chat: Arbeitsstellen draußen am Bach – die Arbeiter gehen bei Tag hinaus (wie die Turmwachen).
-const OUTWORK := ["fisherhut"]   # draußen am Bach
+## 22. Chat: Arbeitsstellen am Bach – die Arbeiter gehen bei Tag ans Wasser (wie die Turmwachen), im Lager oder draußen.
+const OUTWORK := ["fisherhut"]
 
 
-## Steht draußen vor der Mauer (Fischerhütte)?
+## Arbeitet man dort am Bach (Fischerhütte)?
 static func is_outwork(k: String) -> bool:
 	return OUTWORK.has(k)
 
@@ -128,9 +128,9 @@ const AT_WALL := ["mine", "quarry"]
 
 
 ## Zeigt das Modell gespiegelt nach +x (statt +z)? Je nachdem, was näher zum Feuer zeigt. Ställe nie (ihr
-## Grundriss ist nicht quadratisch), Gebäude an der Mauer auch nicht (AT_WALL).
+## Grundriss ist nicht quadratisch), Gebäude an der Mauer (AT_WALL) und am Bach auch nicht.
 static func faces_x(k: String, p: Vector3) -> bool:
-	return -p.x > -p.z and not k in STALLS + AT_WALL and k != "stall"
+	return -p.x > -p.z and not k in STALLS + AT_WALL + OUTWORK and k != "stall"
 
 
 # --- Platz im Dorf (27.12., Max: „uriger und verflochtener“) ------------------------------------------------------
@@ -168,7 +168,6 @@ static func look_file(k: String, l: int, path := "", high := true) -> String:
 
 
 ## Fläche [x0, z0, x1, z1], die das Gebäude bei p auf jeder Stufe und in jeder Form höchstens braucht.
-## Draußen (Fischerhütte) das Standardhaus.
 static var _plots := {}
 
 
@@ -177,7 +176,7 @@ static func plot_rect(k: String, p: Vector3) -> Array:
 		return [p.x - 5.6, p.z - 5.5, p.x + 3.1, p.z + 3.1]
 	if not _plots.has(k):
 		var box := AABB(Vector3(-1.7, 0, -1.5), Vector3(3.4, 1, 3.0))   # ohne Bild: das Standardhaus
-		if LOOK_3D.has(k) and k != "farm" and not is_outwork(k):   # draußen gibt es keinen Ausbau
+		if LOOK_3D.has(k) and k != "farm":
 			var files: Array = (STALLS if k == "stall" or STALLS.has(k) else [k]).map(func(a): return look_file(a, 3))   # Stall: Platz für jede Tierart
 			if k in LOW:
 				files.append(look_file(k, 3, "", false))
@@ -193,14 +192,14 @@ static func plot_rect(k: String, p: Vector3) -> Array:
 	return [p.x + bb.position.x, p.z + bb.position.z, p.x + bb.end.x, p.z + bb.end.z]
 
 
-## Die kleinen Waben, die ein Gebäude dieser Art bei p belegt (Farm: Kreis bis zum Rand der Felder).
+## Die kleinen Waben, die ein Gebäude dieser Art bei p belegt (Farm: Kreis bis zum Rand des Getreides).
 static func plot_hexes(k: String, p: Vector3) -> Array:
 	if k == "farm":
 		var r := Config.yard_reach + 0.3
 		return Hex.centers_in(p.x - r, p.z - r, p.x + r, p.z + r).filter(
 				func(c): return Vector2(c.x - p.x, c.z - p.z).length() <= r)
 	var a := plot_rect(k, p)
-	var m := -0.1 if is_slim(k) else 0.4
+	var m := -0.1 if is_slim(k) or k in AT_WALL else 0.4
 	return Hex.centers_in(a[0] - m, a[1] - m, a[2] + m, a[3] + m)
 
 

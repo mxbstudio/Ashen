@@ -18,6 +18,7 @@ var _grow := {}                    # Försterei: Setzling -> Sekunden, bis er wi
 var _grow_vis := 0.0
 var _wild_t := 0.0                 # Takt für das Nachwachsen von selbst
 var _grid := {}                    # Vector2i -> Array[int]
+var _moved := false                # Spielstand von vor einer Änderung der Karte (andere Zahl an Bäumen)
 var _base := 0                     # so viele Bäume kommen aus der Karte; dahinter die Plätze der Förstereien
 var _labels := {}                  # Baum -> [Label3D, Restzeit]
 ## 22.12. (große Karte, ~11 000 Bäume): gezeichnet und mit Kollision versehen werden nur die Bäume rund um den Helden.
@@ -152,10 +153,23 @@ func _blocked(i: int) -> bool:
 	return f != null and (f.construction.on_building(_pos[i]) or (i < _base and _before_house(f, _pos[i])))
 
 
-## Bäume im Dorf, die auf dem Platz eines Gebäudes stehen oder es im Bild verdecken, sind weg (neuer Bau, Spielstand).
-func clear_buildings() -> void:
+## Steht oder liegt auf dieser Wabe ein Baum? (30.12., Max: erst fällen, dann bauen; Stümpfe räumt der Bau weg)
+func tree_on(c: Vector3) -> bool:
+	for dx in [-1, 1]:
+		for dz in [-1, 1]:
+			for i in _grid.get(_cell(c + Vector3(dx, 0, dz) * Hex.radius()), []):
+				if _wood[i] > 0 and _pos[i].distance_to(c) < Hex.radius() and Hex.key(Hex.center(_pos[i])) == Hex.key(c):
+					return true
+	return false
+
+
+## Auf dem Platz eines Gebäudes bleibt kein Baum und kein Stumpf (neuer Bau, Spielstand). loaded: Stände, deren Bäume im
+## Dorf noch anders standen, bekommen auch vor den Häusern keine neuen.
+func clear_buildings(loaded := false) -> void:
+	var f := get_tree().get_first_node_in_group("fortress")
 	for i in _pos.size():
-		if _pos[i].z > Zones.CAMP_MIN_Z and _wood[i] > -STUMP_WOOD and _blocked(i):
+		if _pos[i].z > Zones.CAMP_MIN_Z and _wood[i] > -STUMP_WOOD and (f.construction.on_building(_pos[i])
+				or (loaded and _moved and i < _base and _before_house(f, _pos[i]))):
 			_wood[i] = -STUMP_WOOD
 			_grow.erase(i)
 			_set_visual(i)
@@ -757,6 +771,7 @@ func load_data(d: Dictionary, same: bool) -> void:
 		_wood[i] = _share(i, Config.tree_wood)
 	var old := int(d.get("base", 0))
 	var at := func(k): return int(k) + (_base - old if int(k) >= old else 0)   # 27.12.: am Ende kamen die Bäume im Dorf dazu
+	_moved = old != _base
 	if same and old > 0:
 		for k in d.get("cut", {}):
 			_wood[at.call(k)] = mini(int(d["cut"][k]), _share(at.call(k), Config.tree_wood))
