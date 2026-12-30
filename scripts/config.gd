@@ -236,7 +236,6 @@ var cost_herbgarden := 6           # Kräutergarten: Holz
 var cost_ashcatcher := 15          # Holz
 var ashcatch_seconds := 45.0       # s Arbeit je Leerung …
 var ashcatch_ash := 1              # … so viel Asche (im Ascheregen × rain_catch)
-var ash_fertilize := 1             # Farm „mit Asche düngen“: 1 Asche je Ernte → so viel Getreide mehr je Rasterfeld
 # Ascheregen (16.12.): an manchen Belagerungs-Tagen fällt dichte Asche – mehr Beute für den Fänger, mehr Angreifer
 var rain_first := 3                # frühestens an diesem Tag
 var rain_chance := 0.25            # Chance je Belagerungs-Tag (nicht Boss-Nächte, nicht die letzte)

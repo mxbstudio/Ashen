@@ -6,8 +6,10 @@ Engpass. (2) Die Köhlerei bringt Kohle sofort und direkt zum Rennofen, auch wen
 zeigt das rote Kohle-Zeichen; das Schild nennt den Grund (Stufe 2 fehlt, Kohle fehlt, Kohle liegt fürs Tor zurück). (4) Fürs Tor bleibt nur noch dessen eigene Kohle
 liegen; vorher schmolz er nach 4 Eisen gar nichts mehr, bis das Tor gebaut war. (5) Der Dorfrat schlägt ab 20 Erz Köhlerei bzw. Rennofen vor, auch wenn die Mine ruht
 (vorher blockierte das den Ausbau). (6) Grenze im Menü der Mine ab Stufe 2 zählt Eisen statt Erz. Werkstätten zeigen „Wood missing“, wenn nur noch
-die Reserve fürs Feuer da ist. Gemessen in 4 Tagen: 21 statt 13 Eisen (Köhlerei Stufe 1), 24 statt 19 (Stufe 2), ohne Erz im Lager 17 statt 8. Eisen von Gegnern
+die Reserve fürs Feuer da ist. Gemessen in 4 Tagen: rund 22 statt 13 Eisen (Köhlerei Stufe 1), 24 statt 19 (Stufe 2), ohne Erz im Lager 16 statt 8. Eisen von Gegnern
 unverändert. Offen: Rückmeldung; der Rat findet keinen Platz für einen Steinbruch, solange an der Mauer überall Bäume stehen.
+**Düngen mit Asche gestrichen (30.12., Max: „hinfällig, wenn es eh Asche regnet“):** Knopf der Farm, Wert `ash_fertilize` und Feld im Spielstand
+sind weg. Der Ertrag bleibt 3 Getreide je Beet (gedüngt waren es 4, der Schalter war anfangs aus). Asche kauft weiter Formen und bleibt als Erbe.
 
 **Gebäude wachsen zusammen (30.12., Max: „fließender aneinander bauen … neue Formen … Durchgänge … Höfe“; Entwurf: „Ja, mit einzelnen Wohnhäusern“):**
 `fortress/quarter.gd`, alles folgt nur aus der Lage, im Spielstand steht nur die Türseite (`fx`). Beim Setzen rasten Häuser Wand an Wand oder mit 2,5 m Durchgang

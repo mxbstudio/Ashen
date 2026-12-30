@@ -186,7 +186,7 @@ func _collect() -> Dictionary:
 	for b in fortress.buildings:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level if b.path == "" else b.max_level(), "path": b.path, "fx": b.faces,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
-				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "fertilize": b.farming.fertilize, "prayed": b.prayed_day,
+				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "prayed": b.prayed_day,
 				"night": b.night_work, "prio": b.priority})
 		if not b.beds.is_empty():
 			d["fort"]["buildings"].back()["beds"] = b.beds.map(func(x): return x.state())
@@ -406,7 +406,6 @@ func _apply_buildings(saved: Array) -> void:
 		b.breed = bool(e.get("breed", true))
 		b.keep = int(e.get("keep", 0))
 		b.cart = bool(e.get("cart", false))
-		b.farming.fertilize = bool(e.get("fertilize", false))
 		b.prayed_day = int(e.get("prayed", 0))
 		b.night_work = bool(e.get("night", false))
 		b.priority = bool(e.get("prio", false))
