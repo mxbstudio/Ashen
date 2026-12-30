@@ -1,9 +1,8 @@
-## Felder und Ställe (aus building.gd ausgelagert, 20.12.): Beete der Farm säen, wachsen lassen, ernten, düngen;
+## Felder und Ställe (aus building.gd ausgelagert, 20.12.): Beete der Farm säen, wachsen lassen, ernten;
 ## Tiere im Stall versorgen, Milch/Eier/Wolle, Nachwuchs. me = das Gebäude.
 class_name BuildingFarming
 extends RefCounted
 
-var fertilize := false             # 16.12.: Farm düngt jede Ernte mit 1 Asche aus dem Lager (+Config.ash_fertilize Getreide)
 var cell_state: Array = []
 var cell_t: Array = []
 var _at := {}                      # Bauer -> [Beet, Arbeitssekunden daran]
@@ -158,9 +157,6 @@ func _send(w: Node3D) -> void:
 func _reap() -> void:
 	var fort := me.get_parent()
 	var y: int = Config.field_yield + (1 if fort.crafting.has_tech("heavy_plough") else 0)   # Technik schwerer Pflug
-	if fertilize and fort.amount("asche") >= 1.0:   # 16.12.: mit Asche gedüngt
-		fort.add_good("asche", -1.0)
-		y += Config.ash_fertilize
 	me.output["getreide"] = me.output.get("getreide", 0.0) + y + me.staff._bonus(y)
 
 
