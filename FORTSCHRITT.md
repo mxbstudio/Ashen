@@ -1,5 +1,16 @@
 # Aschen – Fortschritt
 
+**Bewohner mit Bewusstsein, Etappe 1 (30.12., Max: „mehr Bewusstsein … Dopamin/Serotonin/Endorphin“; Entwurf: „Ja, so bauen“):** Jeder Bewohner hat vier
+Botenstoffe (Antrieb, innere Ruhe, Rausch, Stress), daraus wird die Stimmung berechnet. An Freuden gewöhnt man sich (Bier, Wirtshaus, gehaltene Nacht), Rausch im Kampf
+betäubt und kostet danach Antrieb. Dazu höchstens fünf Erinnerungen (gerettet, Versprechen gehalten oder gebrochen, Tod, Wunde, Hunger, Einbruch …): Sie heben
+oder drücken die Ruhe und ergeben die Meinung über den Hüter (ersetzt die Treue). Wer gerettet wurde, meldet sich zuerst als Wache; wer umsonst wartete, bittet nicht mehr und
+erzählt es zu Hause; Trauernde meiden einen Tag lang den Todesort; wer dem Hüter nichts mehr glaubt, dreht ihm am Feuer den Rücken zu. **Sprüche** nur über den Köpfen, höchstens einer
+gleichzeitig, danach 25 bis 45 s Ruhe, nie im Kampf: rund 500 Bausteine (Tatsache + Reaktion nach Charakter), jeder nur, wenn er stimmt, kein Satz zweimal je
+Lauf. **Beistand:** er selbst (merkt sich, was half), Angehörige (gehen hin, bringen Essen, springen am nächsten Tag ein; kann misslingen), für Einsame Prediger und Ruhige, und der Held: 6 s
+bei ihm bleiben oder im Bewohner-Menü den Rest des Tages freigeben. Höchstens ein Drittel des Dorfs ist zugleich „am Ende“. Behoben: Nachtarbeit senkte die
+Stimmung nie (jetzt Stress); neue Arbeit riss Bewohner aus der Freizeit; Neue bekamen Namen von Toten. Alte Spielstände laufen weiter. @@MESS@@
+Offen: Rückmeldung. Etappe 2: bleibende Prägung (Furchtlose, Zerbrochene), Zögern vor dem Wiedergänger eines Freundes, Aufhalten am Tor. Etappe 3: Freunde und Rivalen, Gerede.
+
 **Ställe bekommen verlässlich Tiere (30.12., Max: „Viele haben einfach keine Tiere … findet aber auch immer welche“):** Nachgestellt: vier neue Ställe
 standen nach 6 Tagen alle leer. Ein leerer Stall „ruht“ und gibt seine Arbeiter ab, die Morgensuche brauchte aber zwei Arbeiter; und der erste Stall einer Art
 nahm alle Tiere. Jetzt zieht für jeden Stall ohne Zuchtpaar von selbst jemand los (`livestock.pair_searches`), bringt es sicher mit (Rinder: Kuh und Ochse) und

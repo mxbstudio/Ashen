@@ -41,6 +41,7 @@ var labor := Labor.new(self)                # Arbeit verteilen, Fundzonen, Freiz
 var life := VillageLife.new(self)           # Stimmung, Gräber, Fest, Mahlzeiten, Häuser, Paare, Kinder
 var growth := Growth.new(self)              # Gebäude freischalten, Trupps der Karawane
 var defense := Defense.new(self)            # Pfeile, Bögen, Tor ausbauen, Steg, Wachen, Sturmglocke, Belagerung
+var musings := Musings.new(self)            # 30.12.: Sprüche über den Köpfen
 var crafting := Crafting.new(self)          # Werkzeug, Ausrüstung bestellen, Techniken, Karren
 var livestock := Livestock.new(self)        # Vieh, Ställe, Schlachten, Tiersuche
 var mule: PackMule                 # Packtier des Helden (26.12.) oder null
@@ -146,11 +147,12 @@ func new_identity(extra_traits := []) -> Dictionary:
 	var taken := residents.map(func(r): return r.res_name)
 	for a in livestock.away:
 		taken.append(a[0].get("name", ""))
+	taken.append_array(life.graves.map(func(g): return g[0]))   # um die Toten trauern andere noch
 	var t: Array = ResidentData.roll_traits(_rng)
 	for e in extra_traits:
 		if not t.has(e):
 			t.append(e)
-	return {"name": ResidentData.pick_name(_rng, taken), "traits": t, "mood": Config.mood_start}
+	return {"name": ResidentData.pick_name(_rng, taken), "traits": t}
 
 
 func bond(a: Node3D, b: Node3D, kind: String) -> void:
@@ -175,10 +177,18 @@ func trait_count(t: String) -> int:
 	return n
 
 
-## Stimmung aller ändern (Schock), z. B. +10 nach einer gehaltenen Belagerung.
-func mood_shock(amount: float) -> void:
+## Etwas trifft alle: Freude, z. B. +10 nach einer gehaltenen Belagerung (what: daran gewöhnt man sich), oder ein Schreck.
+func mood_shock(amount: float, what := "") -> void:
 	for r in residents:
-		r.mood = clampf(r.mood + amount, 0.0, 100.0)
+		if amount > 0.0:
+			r.mind.joy(amount, what)
+		else:
+			r.mind.fear(-amount)
+
+
+func under_siege() -> bool:
+	var sg := get_tree().get_first_node_in_group("siege")
+	return sg != null and sg.active
 
 
 func average_mood() -> float:
@@ -514,6 +524,7 @@ func advance(dt: float) -> void:
 	ledger.step(dt)
 	council.step(dt)
 	pleas.step(dt)
+	musings.step(dt)
 	_needs_step(dt)
 	_goods_step(dt)
 	life._mood_step(dt)
@@ -585,11 +596,13 @@ func remove_resident(victim: Node3D, reason: String, death := false, keep_bond :
 		for r in residents:
 			if r == victim:
 				continue
-			r.mood = maxf(r.mood - Config.mood_on_death * (Config.risen_grief if way("infirmary_b") else 1.0), 0.0)
+			r.mind.fear(Config.mood_on_death * (Config.risen_grief if way("infirmary_b") else 1.0))
+			r.mind.mourn(victim, life.close_to(r, victim))
 			if r.bond_name == victim.res_name:
 				r.grief = Config.grief_time
 				r.mourns = victim.res_name   # für den Grabbesuch (Friedhof)
-				r.mood = maxf(r.mood - 30.0, 0.0)
+				r.mind.hurt(20.0)
+				r.mind.fear(10.0)
 				message.emit("%s mourns %s." % [r.res_name, victim.res_name])
 	if victim.house:
 		victim.house.move_out(victim)
@@ -752,6 +765,8 @@ func _clock_step(dt: float) -> void:
 	while day_time >= Config.day_length:
 		day_time -= Config.day_length
 		day += 1
+		for r in residents:
+			r.mind.new_day()
 	var p := phase()
 	growth._troops_step(p)
 	if p != _last_phase:

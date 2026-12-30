@@ -4,11 +4,11 @@
 ## Dach für ein Paar, ein Botengang (der Held bringt Holz/Nahrung/Stein ins Lager), oder – bei Einfältigen öfter – nur
 ## ein paar Worte. Die Karte (ui/request_card.gd) hält das Spiel nicht an. Keine Belohnung für den Held (Max): erfüllte
 ## Bitten heben Stimmung und Treue des Bewohners, abgelehnte oder vergessene senken sie ein wenig. Versprechen sind nicht
-## im Spielstand.
+## im Spielstand. 30.12.: Gehaltene und gebrochene Versprechen merkt er sich (resident_mind.gd).
 ## Wahn (19.12., Max: „je wahnsinniger, desto paranoider lesen sich die Bitten“): ab Wahnstufe 1 hört der Hüter die Bitten
 ## durch seinen Wahn – andere Gespräche (TALK nach Stufe), eine flüsternde innere Stimme unter jeder Bitte (VOICE), und ab
 ## Stufe 2 kommen Verdächtigungen gegen andere Bewohner, die es so nie gab (_suspicion). Wer verdächtigt und beobachtet
-## wird, verliert Stimmung und Treue; wer dem Wahn widerspricht, gewinnt Treue.
+## wird, vergisst das nicht; wer dem Wahn widerspricht, gewinnt Treue.
 ## Rat auf „Acts alone“ (20.12., Max): keine Bitten mehr – die Bewohner fragen nichts, sie handeln. Holz/Essen-Vorrang
 ## ruft der Vorsteher dann selbst aus (_act_alone).
 extends Node
@@ -217,7 +217,8 @@ func _suspicion(r: Node3D, stage: int) -> Array:
 func _can_ask(r: Node3D, hp: Vector3) -> bool:
 	return not r.is_child() and r.is_alive() and not r.haul.porter and not r.is_exposed() and r.state in [0, 9] \
 			and not r._act in ["eat", "sleep"] and not r.duty._duty_busy() and not r.on_break \
-			and r.global_position.distance_to(hp) < Config.plea_range
+			and r.global_position.distance_to(hp) < Config.plea_range \
+			and not (r.mind.has_memory("broken") and r.loyalty < 50.0)   # 30.12.: wer umsonst gewartet hat, fragt nicht mehr
 
 
 ## Was könnte der Held von draußen holen? [Gut, Satz, Menge] oder [].
@@ -275,10 +276,12 @@ func answer(what: String) -> void:
 			f.council.decline()
 		"comfort":
 			r.grief *= 0.5
-			r.duty.keeper_bond(Config.plea_mood, Config.plea_loyalty)
+			r.mind.relax(Config.plea_mood)
+			r.mind.remember("spoke", r.mourns)
 			r.thought = "The Keeper spoke for %s. It helped." % r.mourns
 		"promise_house":
 			promises.append({"who": r, "kind": "house", "until": f.day + 2})
+			r.mind.joy(Config.promise_hope)   # Vorfreude: umso tiefer der Fall, wenn nichts kommt
 			r.thought = "The Keeper promised us a roof."
 		"talk_warm":
 			r.duty.keeper_bond(3.0, 2.0)
@@ -302,13 +305,16 @@ func answer(what: String) -> void:
 				var name := what.substr(14)
 				for o in f.residents:
 					if o.res_name == name:
-						o.duty.keeper_bond(-Config.plea_mood * 2.0, -Config.plea_loyalty * 2.0)
+						o.mind.hurt(Config.plea_mood)
+						o.mind.fear(Config.plea_mood)
+						o.mind.remember("watched")
 						o.thought = "They watch me now. On the Keeper's word."
 				r.duty.keeper_bond(1.0, 1.0)
 				f.message.emit("%s is watched from now on." % name)
 			elif what.begins_with("errand:"):
 				var p := what.split(":")
 				promises.append({"who": r, "kind": "errand", "good": p[1], "left": int(p[2]), "until": f.day + 2})
+				r.mind.joy(Config.promise_hope)
 				r.thought = "The Keeper will bring %s %s." % [p[2], p[1]]
 	_end("answered")
 
@@ -342,12 +348,17 @@ func _check_promises() -> void:
 			continue
 		var kept: bool = r.house != null if p["kind"] == "house" else p["left"] <= 0
 		if kept:
-			r.duty.keeper_bond(Config.plea_mood, Config.plea_loyalty)
+			r.mind.joy(Config.plea_mood)
+			r.mind.remember("kept")
 			r.thought = "The Keeper kept their word."
 			f.message.emit("%s: \"You kept your word, Keeper.\"" % r.res_name)
 			promises.erase(p)
 		elif f.day > p["until"]:
-			r.duty.keeper_bond(-Config.plea_mood * 0.5, -Config.plea_loyalty * 0.75)
+			r.mind.hurt(Config.plea_mood * 1.5)   # mehr als eine erfüllte Bitte bringt: Er hat darauf gebaut
+			r.mind.remember("broken")
+			for o in f.residents:   # er erzählt es zu Hause
+				if o != r and f.life.close_to(o, r):
+					o.duty.keeper_bond(0.0, -Config.plea_loyalty * 0.5)
 			r.thought = "Promises are cheap behind these walls."
 			f.message.emit("%s waited in vain for the Keeper." % r.res_name)
 			promises.erase(p)

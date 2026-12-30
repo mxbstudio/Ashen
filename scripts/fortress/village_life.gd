@@ -54,11 +54,14 @@ func mood_target() -> float:
 func _mood_step(dt: float) -> void:
 	var target := mood_target()
 	for r in fort.residents:
-		var own := target - (30.0 if r.grief > 0.0 else 0.0) + personal_mood(r)
-		r.mood = move_toward(r.mood, own, Config.mood_rate * dt)
+		r.mind.step(dt, target - (30.0 if r.grief > 0.0 else 0.0) + personal_mood(r) + r.mind.weight())
 		r.grief = maxf(r.grief - dt * grief_rate(), 0.0)   # Kirche und Friedhof: Trost
-		r.pride = maxf(r.pride - Config.pride_decay * dt, 0.0)   # 24. Chat: Stolz klingt ab
-		r.pride_cd -= dt
+	# Am Ende seiner Kraft (halbes Tempo): die Unglücklichsten, aber höchstens ein Drittel des Dorfs zugleich
+	var low := fort.residents.filter(func(r): return r.mood < 25.0)
+	low.sort_custom(func(a, b): return a.mood < b.mood)
+	low.resize(mini(low.size(), ceili(fort.residents.size() / 3.0)))
+	for r in fort.residents:
+		r.mind.spent = low.has(r)
 	# Verzweifelte verlassen vielleicht die Festung (einmal pro Minute würfeln)
 	_desert_acc += dt
 	while _desert_acc >= 60.0:
@@ -153,7 +156,7 @@ func _comfort(text: String) -> void:
 	for r in fort.residents:
 		if r.grief > 0.0:
 			r.grief = maxf(r.grief - Config.burial_grief, 0.0)
-		r.mood = minf(r.mood + Config.burial_mood, 100.0)
+		r.mind.relax(Config.burial_mood)
 	fort.message.emit(text)
 
 
@@ -242,7 +245,7 @@ func _feast_step(dt: float) -> void:
 	feasts_held += 1
 	feast_t = Config.feast_days * Config.day_length
 	feast_cool = Config.feast_cooldown_days * Config.day_length
-	fort.mood_shock(Config.feast_mood * 0.5)   # sofort spürbar, der Rest kommt über mood_target()
+	fort.mood_shock(Config.feast_mood * 0.5, "feast")   # sofort spürbar, der Rest kommt über mood_target()
 	Sfx.play_at("gate", festground_pos(), 0.0, 0.0)
 	fort.message.emit("Village feast! Everyone celebrates at the Feast Ground – mood +%d for %s days." % [int(Config.feast_mood),
 			str(Config.feast_days)])
@@ -306,7 +309,6 @@ func went_mad(r: Node3D) -> void:
 func personal_mood(r: Node3D) -> float:
 	var m := 0.0
 	m -= Config.shroom_mood[r.mad_stage()]   # 23.12.: Pilz-Wahn
-	m += r.pride   # 24. Chat: Stolz (besser geworden, etwas geschafft)
 	if r.satiety < 25.0:
 		m -= 15.0
 	if r.energy < 25.0:
@@ -324,6 +326,44 @@ func personal_mood(r: Node3D) -> float:
 	if children_of(r) > 0:
 		m += 4.0
 	return m
+
+
+# --- Beistand (30.12.) --------------------------------------------------------------------------------------------
+
+## Gehören sie zusammen (Geschwister, Partner, gleiches Haus)?
+func close_to(a: Resident, b: Resident) -> bool:
+	return a.bond_name == b.res_name or (a.house != null and a.house == b.house)
+
+
+func can_be_comforted(o: Resident) -> bool:
+	return o.is_alive() and not o.is_exposed() and not o._lying and o.sick <= 0.0 and not o._fleeing \
+			and o.state in [Resident.State.HOME, Resident.State.LIFE]
+
+
+## Zu wem geht r jetzt, um ihn zu trösten? Angehörige zuerst, dann wer ihm selbst einmal beistand. Wer niemanden hat,
+## zu dem kommen Prediger und Ruhige. Einer je Leidendem, höchstens einmal am Tag. null = niemand.
+func to_comfort(r: Resident) -> Resident:
+	if r.is_child() or r.mind.suffers() or fort.under_siege():
+		return null
+	var best: Resident = null
+	var top := 0.0
+	for o in fort.residents:
+		if o == r or o.is_child() or not o.mind.suffers() or o.mind.visited == fort.day or not can_be_comforted(o):
+			continue
+		if o.mind.is_helped() and o.mind.helper != r:
+			continue
+		var v := 0.0
+		if close_to(r, o):
+			v = 3.0
+		elif r.mind.has_memory("comforted", o.res_name):
+			v = 2.0
+		elif not fort.residents.any(func(x): return x != o and not x.is_child() and close_to(x, o)) \
+				and (r.has_trait("prediger") or r.mind.calm > Config.calm_helper):
+			v = 1.0
+		if v > top:
+			top = v
+			best = o
+	return best
 
 
 func children_of(r: Node3D) -> int:
@@ -380,6 +420,7 @@ func _fill_homes() -> void:
 func _move_into(r: Node3D, h: Node3D) -> void:
 	r.house = h
 	h.move_in(r)
+	r.mind.remember("home")
 
 
 func training_spot() -> Vector3:
@@ -408,8 +449,9 @@ func courtship_tick(r: Node3D, dt: float) -> void:
 			_court.erase(key)
 			fort.bond(r, o, "Partner")
 			fort.message.emit("%s and %s are now a couple." % [r.res_name, o.res_name])
-			r.mood = minf(r.mood + 15.0, 100.0)
-			o.mood = minf(o.mood + 15.0, 100.0)
+			for x in [r, o]:
+				x.mind.joy(15.0)
+				x.mind.remember("love", x.bond_name)
 			# zusammenziehen: wer ein Haus hat, nimmt den anderen auf
 			var h: Node3D = r.house if r.house else o.house
 			if h:
@@ -451,7 +493,9 @@ func _night_births() -> void:
 		r.house.move_in(c)
 		Sfx.play_at("levelup", r.house.global_position, -6.0, 0.0)
 		fort.message.emit("%s and %s have had a child: %s" % [r.res_name, p.res_name, c.res_name])
-		fort.mood_shock(4.0)
+		fort.mood_shock(4.0, "birth")
+		for x in [r, p]:
+			x.mind.remember("child", c.res_name)
 
 
 ## Übungsplatz (Holzbau.training) mit Schild.

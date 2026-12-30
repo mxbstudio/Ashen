@@ -819,7 +819,7 @@ var energy_break_rate := 2.5       # so viel Energie pro s bringt die Pause (15 
 # 18.12. (Max): Nachtarbeit je Gebäude – wer zum Feierabend noch Kraft hat, arbeitet weiter, bis er müde ist
 var overtime_min_energy := 40.0    # so viel Energie braucht er zum Feierabend (aufgehört wird bei energy_break_at)
 var overtime_speed := 0.75         # im Dunkeln arbeitet es sich langsamer
-var overtime_mood := 12.0          # Stimmung − so viel nach einer ganzen Nacht (klingt je Tag um die Hälfte ab)
+var overtime_mood := 12.0          # Stimmung − so viel nach einer ganzen Nacht (als Stress)
 var meal_satiety := 34.0           # so viel Sättigung (0–100) bringt 1 Nahrung; verbraucht wird wie früher 1 Nahrung / food_seconds_per_person
 var hungry_below := 25.0           # darunter MUSS gegessen werden – sofort, auch mitten in der Arbeit (Wirtshaus, sonst Lager)
 var starving_below := 25.0         # (gleich wie hungry_below)
@@ -866,8 +866,8 @@ var plea_range := 25.0             # nur Bewohner in so vielen m um den Held kom
 var plea_enemy_range := 16.0       # kein Gegner so nah am Held
 var plea_walk := 30.0              # s, um zum Held zu gehen (sonst gibt er auf)
 var plea_wait := 25.0              # s wartet er auf eine Antwort (dann: vergessen, −2 Stimmung und Treue)
-var plea_mood := 8.0               # erfüllte Bitte: Stimmung + (gebrochenes Versprechen: −die Hälfte)
-var plea_loyalty := 8.0            # erfüllte Bitte: Treue + (gebrochenes Versprechen: −¾)
+var plea_mood := 8.0               # erfüllte Bitte: Stimmung + (gebrochenes Versprechen: −das 1,5-Fache)
+var plea_loyalty := 8.0            # bricht der Hüter sein Wort, verliert er bei den Angehörigen halb so viel Meinung
 var plea_errand := 8               # Botengang: so viel Holz/Nahrung/Stein soll der Held bringen
 var council_store_dist := 18.0     # Dorfrat: stehen drei Werkstätten weiter vom nächsten Lager, will er ein Vorratslager
 var council_iron := 5              # Dorfrat: ab so viel Eisen im Lager will er Köhlerei und Schmiede
@@ -943,12 +943,41 @@ var dome_radius_per_level := 0.35  # … Gegner werden hinausgestoßen. Wächst 
 
 # --- Bewohner mit Eigenleben (v0.3) ----------------------------------------------
 var mood_start := 60.0             # Stimmung 0–100
-var mood_rate := 0.1               # so schnell (pro s) nähert sich die Stimmung ihrem Zielwert
-var mood_on_death := 12.0          # stirbt jemand, sinkt die Stimmung aller
-# 24. Chat (Wunsch Max): Stolz – wer besser wird oder etwas geschafft hat, ist ein klein wenig zufriedener.
-# Zählt zur eigenen Stimmung (wie „Haus +6“), wächst je Erfolg und klingt langsam wieder ab.
-var pride_max := 5.0               # höchstens so viel Stimmung durch Stolz
-var pride_decay := 0.012           # so viel Stolz verfliegt pro Sekunde (5 Punkte in ~7 min)
+var mood_rate := 0.1               # so schnell (pro s) nähert sich die innere Ruhe ihrem Zielwert
+var mood_on_death := 12.0          # stirbt jemand, sinkt die Stimmung aller (als Stress)
+# Bewusstsein (30.12., resident_mind.gd): Antrieb, Ruhe, Rausch, Stress, Erinnerungen
+var drive_half := 150.0            # s, bis Freude oder Enttäuschung halb verflogen ist
+var rush_half := 45.0              # s, bis der Rausch halb verflogen ist
+var rush_debt := 0.5               # so viel Antrieb kostet er danach (Kater)
+var rush_painless := 50.0          # ab so viel Rausch spürt er keine Angst: hält länger stand
+var stress_half := 240.0           # s, bis Stress halb abgebaut ist (im Schlaf und bei innerer Ruhe schneller)
+var stress_sleep := 0.002          # Schlafqualität − je Punkt Stress
+var habit_step := 0.35             # Gewöhnung je Mal (Bier, Wirtshaus, gehaltene Nacht) …
+var habit_loss := 0.8              # … so viel Freude geht bei voller Gewöhnung verloren
+var habit_half := 1.5              # … Tage, bis sie halb verflogen ist
+var trust_max := 25.0              # Meinung über den Hüter: höchstens so viel aus Kleinigkeiten (Antworten auf Bitten)
+var trust_half := 4.0              # … Tage, bis das halb verblasst ist
+var memory_max := 5                # so viele Erinnerungen behält ein Bewohner
+var save_window := 8.0             # s: erschlägt der Hüter seinen Angreifer so schnell, war das eine Rettung …
+var save_below := 0.6              # … wenn der Bewohner höchstens so viel Leben hatte
+var shun_days := 1                 # so viele Tage meidet er den Ort, an dem ein Angehöriger starb …
+var shun_range := 16.0             # … in diesem Umkreis (m)
+var shun_keeper := 30.0            # Meinung darunter: dreht dem Hüter den Rücken zu
+var sit_time := 6.0                # s, die der Hüter bei einem Leidenden bleibt, bis es ihm hilft (einmal am Tag) …
+var sit_range := 3.5               # … so nah (m)
+var sit_relief := 10.0             # … Stimmung +
+var promise_hope := 4.0            # Vorfreude auf ein Versprechen
+var comfort_time := 9.0            # s Beistand durch Angehörige
+var comfort_walk := 30.0           # s sucht er ihn höchstens
+var comfort_relief := 12.0         # so viel Stimmung bringt das (× 0,6–1,6 nach der Ruhe des Helfers) …
+var comfort_cost := 0.25           # … dieser Anteil geht als Stress auf den Helfer über
+var calm_helper := 65.0            # innere Ruhe, ab der jemand auch Einsame tröstet
+var quarrel_stress := 4.0          # misslingt es, streiten sie: Stimmung − für beide
+var cover_work := 1.25             # wer für einen Erschöpften einspringt, arbeitet so viel schneller
+var musing_pause := 25.0           # Sprüche über den Köpfen: so viele s Ruhe nach jedem (bis × 1,8)
+var musing_range := 13.0           # … nur in diesem Umkreis um den Helden
+var musing_again := 2              # … dieselbe Erinnerung oder derselbe Zustand frühestens nach so vielen Tagen
+# 24. Chat (Wunsch Max): Stolz – wer besser wird oder etwas geschafft hat, bekommt Antrieb (Stimmung +, verfliegt).
 var pride_skill := 2.0             # neue Stufe in einer Fertigkeit (Bauen, Holz, Kampf …)
 var pride_work := 0.5              # Arbeit geschafft: Ware hergestellt, Ladung abgeliefert …
 var pride_work_cooldown := 30.0    # … höchstens alle so viele s einmal (sonst stiege es bei schnellen Arbeiten zu schnell)

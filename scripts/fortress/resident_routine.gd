@@ -21,10 +21,9 @@ func _init(host: Resident) -> void:
 # --- Nachtarbeit (18.12., Max) ---------------------------------------------------------------------------------------
 ## Hat sein Gebäude „Night work“ an und hat er zum Feierabend noch Config.overtime_min_energy, arbeitet er weiter
 ## (_ph() bleibt "work"), bis die Energie unter Config.energy_break_at fällt – dann geht er schlafen (keine Pause).
-## Preis: overwork senkt die Stimmung (fortress.life.personal_mood), Fleißige halb, Ängstliche doppelt so stark.
+## Preis: Stress, Fleißige halb, Ängstliche doppelt so stark.
 var _overtime := false
 var _ot_ready := false             # Feierabend noch nicht geprüft (wird jeden Arbeitstag wieder scharf)
-var overwork := 0.0                # Stimmung − so viel (klingt ab)
 
 
 func _overtime_step(f: Node3D) -> void:
@@ -39,11 +38,9 @@ func _overtime_step(f: Node3D) -> void:
 		_overtime = ok and me.energy >= Config.overtime_min_energy
 	elif _overtime and (not ok or me.energy < Config.energy_break_at + 3.0):   # vor der Pause: lieber schlafen
 		_overtime = false
-	var gain := 0.0
-	if _overtime:
-		gain = Config.overtime_mood / (Config.day_length * (1.0 - Config.work_share)) \
-				* (0.5 if me.has_trait("fleissig") else (2.0 if me.has_trait("aengstlich") else 1.0))
-	overwork = maxf(overwork + (gain - Config.overtime_mood * 0.5 / Config.day_length) * 0.5, 0.0)   # alle 0,5 s
+	if _overtime:   # alle 0,5 s
+		me.mind.fear(0.5 * Config.overtime_mood / (Config.day_length * (1.0 - Config.work_share)) \
+				* (0.5 if me.has_trait("fleissig") else (2.0 if me.has_trait("aengstlich") else 1.0)))
 
 
 # --- Ansporn (18.12.): kommt der Held an einem Arbeitenden vorbei, zeigt er kurz „+20 %“ -----------------------------
@@ -163,7 +160,10 @@ func _choose_act() -> String:
 		o.append([0.7, "arrows", "These arrows belong in the stores."])
 	if me.energy < Config.drive_tired and me.satiety >= 30.0:
 		o.append([0.65 + (Config.drive_tired - me.energy) / 100.0, "sleep", "My bones ache. A short rest."])
-	if me.mood < Config.drive_mood_low + (15.0 if me.has_trait("aengstlich") else 0.0) or me.grief > 0.0:
+	var needy: Resident = f.life.to_comfort(me)
+	if needy != null:   # 30.12.: Angehörige zuerst, für Einsame die Prediger und Ruhigen
+		o.append([0.85 if f.life.close_to(me, needy) else 0.6, "comfort", "%s is not well. I'll go over." % needy.res_name])
+	if me.mood < Config.drive_mood_low + (15.0 if me.has_trait("aengstlich") else 0.0) or me.grief > 0.0 or me.mind.stress > 40.0:
 		var c := _cheer_act(f)   # Stimmung heben: Gesellschaft, Kirche, Wirtshaus
 		o.append([0.6, c, ("I still see %s's face." % me.mourns) if me.grief > 0.0 and me.mourns != "" else "My heart is heavy."])
 	if me.mad_stage() > 0 and me.prayed_day != f.day and f.life.altar_level() > 0:
@@ -217,20 +217,16 @@ func practice_cat() -> String:
 	return cat
 
 
-## Schlechte Stimmung oder Trauer: Kirche (Trost), Wirtshaus oder Gesellschaft am Feuer.
+## Schlechte Stimmung oder Trauer: was ihm bisher am besten geholfen hat (Altar, Wirtshaus, Gesellschaft am Feuer).
 func _cheer_act(f: Node3D) -> String:
 	var opts := ["social"]
-	if me.has_trait("aengstlich"):
-		opts.append("social")   # Ängstliche suchen vor allem Gesellschaft
-	if f.life.altar_level() >= 1:   # 23.12. (Max): Bewohner beten ab Stufe 1, Trauernde besonders
+	if f.life.altar_level() >= 1:   # 23.12. (Max): Bewohner beten ab Stufe 1
 		opts.append("altar")
-		if me.grief > 0.0:
-			opts.append_array(["altar", "altar"])
 	if f.life.eat_place()["tavern"] > 0:
 		opts.append("tavern")
 	if me.grief > 0.0 and me.mourns != "" and f.life._cemetery() != null and f.life.grave_of(me.mourns) != Vector3.INF:
 		return "grave"   # Friedhof: Trauernde besuchen das Grab
-	return opts[me._rng.randi() % opts.size()]
+	return me.mind.best_relief(opts)
 
 
 ## Schlafqualität jetzt (Werte von Max): Ort + satt/hungrig, Kleidung, Paar im eigenen Haus, Belagerung.
@@ -252,7 +248,7 @@ func sleep_quality() -> float:
 			q -= Config.sleep_siege_malus
 	if me.house and me.bond_kind == "Partner" and me.house.residents.any(func(x): return is_instance_valid(x) and x.res_name == me.bond_name):
 		q += Config.sleep_couple_bonus
-	return clampf(q, 0.1, 1.15)
+	return clampf(q - me.mind.stress * Config.stress_sleep, 0.1, 1.15)   # 30.12.: wer angespannt ist, schläft schlecht
 
 
 ## Für das Menü „Bewohner“: „hat gut geschlafen (Haus)“.
@@ -388,6 +384,16 @@ func _start_act(a: String) -> void:
 		"social":
 			me.activity = "sits by the fire"
 			me._path_to(me._around(fire, 2.2, 3.2))
+		"comfort":
+			_own_target = f.life.to_comfort(me)
+			if _own_target == null:
+				_start_act("social")
+				return
+			_own_target.mind.helper = me
+			_told = false
+			_walk_t = 0.0
+			me.activity = "goes to comfort %s" % _own_target.res_name
+			me._path_to(_own_target.global_position)
 		"play":
 			me.activity = "playing"
 			me._path_to(me._around(fire, 2.0, 4.5))
@@ -509,7 +515,7 @@ func _life_step(delta: float) -> void:
 			me._act_t += delta
 			if me._act_t > 12.0:
 				me.grief = maxf(me.grief - Config.grave_visit_grief, 0.0)
-				me.mood = minf(me.mood + Config.grave_visit_mood, 100.0)
+				me.mind.soothe("grave", Config.grave_visit_mood)
 				if me.grief <= 0.0:
 					me.mourns = ""
 				_after_act()
@@ -520,16 +526,16 @@ func _life_step(delta: float) -> void:
 			me._act_t += delta
 			if me._act_t > (12.0 if me._act == "tavern" else 15.0):
 				if me._act != "tavern":
-					me.mood = minf(me.mood + Config.drive_church_mood, 100.0)
+					me.mind.soothe("altar", Config.drive_church_mood)
 					me.grief = maxf(me.grief - 30.0, 0.0)
 					if me.prayed_day != f.day and f.life.altar_level() > 0:
 						me.prayed_day = f.day
 						me.madness = maxf(me.madness - Config.altar_resident[f.life.altar_level() - 1], 0.0)
 				else:
-					me.mood = minf(me.mood + Config.drive_social_mood, 100.0)
+					me.mind.soothe("tavern", Config.drive_social_mood)
 					if f.amount("bier") >= 1.0:   # ein Krug Bier (wie zum Essen)
 						f.add_good("bier", -1.0)
-						me.mood = minf(me.mood + Config.beer_mood, 100.0)
+						me.mind.joy(Config.beer_mood, "bier")
 				_after_act()
 		"train":
 			if not me._follow_path(delta, me._speed()):
@@ -553,19 +559,76 @@ func _life_step(delta: float) -> void:
 			f.life.courtship_tick(me, delta)
 			if me._act_t > 15.0 or not f.life.feast_active():
 				me.position.y = 0.0
+				me.mind.remember("feast")
 				_after_act()
+		"comfort":
+			_comfort_step(delta, f)
 		"social", "play":
 			if not me._follow_path(delta, me._speed() * (1.2 if me._act == "play" else 1.0)):
 				return
 			me._act_t += delta
 			if me._act == "social":
 				f.life.courtship_tick(me, delta)
+				_gaze(delta, f)
 			if me._act_t > (20.0 if me._act == "social" else 8.0):
 				if me._act == "social":
-					me.mood = minf(me.mood + Config.drive_social_mood, 100.0)   # Gesellschaft tut gut
+					me.mind.soothe("social", Config.drive_social_mood)   # Gesellschaft tut gut
 				_after_act()
 		_:
 			_after_act()
+
+
+## Beistand (30.12.): geht zu dem, dem es schlecht geht (auch mit ans Grab oder an den Altar), bleibt bei ihm und tröstet.
+var _told := false                 # hat dabei schon etwas gesagt
+
+
+func _comfort_step(delta: float, f: Fortress) -> void:
+	var o := _own_target as Resident if is_instance_valid(_own_target) else null
+	if o == null or not f.life.can_be_comforted(o) or f.under_siege() or _walk_t > Config.comfort_walk:
+		_comfort_end(o)
+		return
+	var to := o.global_position - me.global_position
+	to.y = 0.0
+	if to.length() > 1.7:
+		_walk_t += delta
+		_repath -= delta
+		if _repath <= 0.0 or me._path.is_empty():
+			_repath = 0.8
+			me._path_to(o.global_position - to.normalized() * 1.2)
+		me._follow_path(delta, me._speed() * 1.1)
+		return
+	me._path.clear()
+	me.face(o.global_position, delta)
+	if o._path.is_empty():
+		o.face(me.global_position, delta)
+	me.activity = "comforts %s" % o.res_name
+	me._act_t += delta
+	if not _told and me._act_t > 1.0:
+		_told = f.musings.say(me, "comforting", {"who": o.res_name})
+	if me._act_t >= Config.comfort_time:
+		if not me.mind.comfort(o):
+			f.musings.say(me, "failing", {"who": o.res_name})
+		_comfort_end(o)
+
+
+func _comfort_end(o: Resident) -> void:
+	if o != null and o.mind.helper == me:
+		o.mind.helper = null
+	_after_act()
+
+
+var _walk_t := 0.0
+var _repath := 0.0
+
+
+## Am Feuer sieht man ihm an, was ihn bewegt: Angespannte schauen in der Dämmerung zum Wald, wer dem Hüter nichts mehr
+## glaubt, dreht ihm den Rücken zu.
+func _gaze(delta: float, f: Fortress) -> void:
+	var h := me.get_tree().get_first_node_in_group("player") as Node3D
+	if h != null and me.loyalty < Config.shun_keeper and h.global_position.distance_to(me.global_position) < 5.0:
+		me.face(me.global_position * 2.0 - h.global_position, delta)
+	elif me.mind.stress > 40.0 and f.phase() != "work":
+		me.face(me.global_position + Vector3(0, 0, -5), delta)
 
 
 func _after_act() -> void:
@@ -624,17 +687,20 @@ func _eat(f: Node3D) -> void:
 	me.digest(pilze, got - pilze)
 	if not ate.is_empty():
 		me.activity = "eats " + ", ".join(ate)
-	if got > 0.0 and not me.is_child() and f.amount("bier") >= 1.0:
+	if got > 0.0 and not me.is_child() and f.amount("bier") < 1.0:
+		me.mind.miss("bier", Config.beer_mood * 0.5)
+	elif got > 0.0 and not me.is_child():
 		# Etappe 8: ein Krug Bier zum Essen hebt die Stimmung (zählt auch als Nahrung)
 		f.add_good("bier", -1.0)
 		me.satiety = minf(me.satiety + per_food * 0.5, 100.0)
-		me.mood = minf(me.mood + Config.beer_mood, 100.0)
+		me.mind.joy(Config.beer_mood, "bier")
 	if got <= 0.0:
 		me._number("nothing to eat …", Color(1, 0.5, 0.4))
+		me.mind.remember("hunger")
 	elif _eat_tavern > 0:
-		me.mood = minf(me.mood + Config.tavern_mood * _eat_tavern + _eat_mood, 100.0)
+		me.mind.joy(Config.tavern_mood * _eat_tavern + _eat_mood, "tavern")
 	else:
-		me.mood = maxf(me.mood - 3.0, 0.0)   # am Lager schnell etwas hinunterschlingen – nicht befriedigend
+		me.mind.hurt(3.0)   # am Lager schnell etwas hinunterschlingen – nicht befriedigend
 
 
 ## Freizeit-Projekt Dolch (Wunsch Max, zehnter Chat): Holz und Stein besorgt er sich selbst (nicht aus dem Lager),

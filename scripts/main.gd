@@ -105,7 +105,7 @@ func _on_boss_defeated() -> void:
 
 func _on_siege_ended(held: bool, final: bool) -> void:
 	if held:
-		fortress.mood_shock(10.0)   # gehalten: die Bewohner schöpfen Mut
+		fortress.mood_shock(10.0, "held")   # gehalten: die Bewohner schöpfen Mut
 	if final and held:
 		main_menu.show_end("The fire burns on",
 				"%d nights survived – the gate held.\nVictory!" % Config.nights_to_win, true)

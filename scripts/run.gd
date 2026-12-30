@@ -170,7 +170,7 @@ static func apply_start(fortress: Node, player: Node) -> void:
 static func _apply_hero(mods: Array, fortress: Node, player: Node) -> void:
 	for m in mods:
 		for r in fortress.residents:
-			r.mood = clampf(r.mood + m.get("mood", 0.0), 0.0, 100.0)
+			r.mind.calm = clampf(r.mind.calm + m.get("mood", 0.0), 0.0, 100.0)
 		player.bonus_hp += m.get("hp", 0.0)
 		player.madness.add(m.get("madness", 0.0))
 

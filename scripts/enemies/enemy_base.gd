@@ -200,6 +200,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		num.global_position = global_position + Vector3(randf_range(-0.3, 0.3), _bar_height() + 0.4, 0)
 	_show_hp()
 	if hp <= 0.0:
+		if _from and _from.is_in_group("player"):
+			get_tree().call_group("residents", "keeper_killed", self)
 		_die()
 
 

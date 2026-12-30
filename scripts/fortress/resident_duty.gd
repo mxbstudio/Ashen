@@ -38,6 +38,8 @@ func thought_text() -> String:
 		return "A breath, then back to it."
 	if me.routine._overtime:
 		return "One more hour. The village needs it."
+	if me.mind.suffers():
+		return "Everything is heavy today."
 	if me.job != null or me.has_zone_job():
 		return "Work keeps the dark at bay."
 	return "Idle hands. Something must need doing." if me.wits >= 4 else "Nothing to do. Good."
@@ -144,7 +146,8 @@ func _forge_step(delta: float, f: Node3D) -> void:
 	me.forged = true
 	me.hp = me.max_hp()
 	me._update_hp_bar()
-	keeper_bond(20.0, 30.0)
+	me.mind.joy(20.0)
+	me.mind.remember("forged")
 	AshFx.wave(me.get_parent(), me.global_position, 5.0)
 	ImpactFx.sparks(me.get_parent(), me.global_position + Vector3(0, 1.2, 0), 40)
 	Sfx.play_at("slam", me.global_position)
@@ -158,8 +161,11 @@ var _forging := -1.0        # s bis zum Ende des Rituals (< 0 = läuft nicht)
 
 ## Stimmung und Treue nach einer Bitte (Max: der Held bekommt nichts).
 func keeper_bond(mood_d: float, loyal_d: float) -> void:
-	me.mood = clampf(me.mood + mood_d, 0.0, 100.0)
-	me.loyalty = clampf(me.loyalty + loyal_d, 0.0, 100.0)
+	if mood_d > 0.0:
+		me.mind.joy(mood_d)
+	else:
+		me.mind.hurt(-mood_d)
+	me.mind.trust = clampf(me.mind.trust + loyal_d, -Config.trust_max, Config.trust_max)
 
 
 ## Ohne feste Arbeit (kein Gebäude, keine eingeteilte Zone, kein Träger)?
@@ -234,7 +240,7 @@ func _duty_deliver(delta: float) -> void:
 	var n := _duty_made if me._act == "duty_cook" else me.routine._own
 	_duty_drop()
 	me._number("+%d %s" % [n, what], Color(1, 0.75, 0.45) if me._act == "duty_wood" else Color(0.5, 1, 0.85))
-	me.mood = maxf(me.mood - Config.duty_mood, 0.0)
+	me.mind.hurt(Config.duty_mood)
 	me.accomplish(Config.pride_free)
 	me.routine._after_act()
 

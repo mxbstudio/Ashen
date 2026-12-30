@@ -124,6 +124,8 @@ func _people() -> Control:
 			col.add_child(_person_detail(r))
 			if r.rank() == 2:
 				col.add_child(_forge_button(r))
+			if not r.is_child() and r.mind.rest_day < fortress.day and fortress.phase(r.shift()) == "work":
+				col.add_child(_rest_button(r))
 	for a in fortress.livestock.away:
 		var what: String = "searching " + Livestock.SEARCH_NAMES[a[2]] if a.size() > 2 else "out in the darkness"
 		col.add_child(_small("%s – %s …" % [a[0].get("name", "?"), what], Color(0.7, 0.7, 0.85)))
@@ -133,8 +135,9 @@ func _people() -> Control:
 	col.add_child(_small("Daily routine: work – free time – night's rest, each a bit earlier or later; in the Tavern and "
 			+ "Charcoal Pit, one takes the night shift from 2 workers on. In their free time they eat, look after their own "
 			+ "house, train and sit by the fire – couples form, and couples with a house have children. Mood "
-			+ "up: fed, rested, house, partner, children, safe fire, preacher; down: hunger, fatigue, "
-			+ "the dead, the hero's madness.", Color(1, 1, 1, 0.5), 18))
+			+ "up: fed, rested, house, partner, children, safe fire, preacher, something achieved; down: hunger, fatigue, "
+			+ "fear, the dead, the hero's madness. They remember what you do: whom you save, which promises you keep. "
+			+ "Family and friends look after those who suffer, and so can you: stay close to them for a moment.", Color(1, 1, 1, 0.5), 18))
 	return col
 
 
@@ -220,13 +223,21 @@ func _person_detail(r: Node3D) -> Control:
 				(" (+%d energy per meal)" % roundi(r.diet_bonus() * Config.diet_energy)) if r.diet_bonus() > 0 else ""])
 	if r.madness >= 5.0:
 		more.append("Madness %d (too many mushrooms)" % roundi(r.madness))
-	if r.pride >= 0.5:
-		more.append("proud (+%d)" % roundi(r.pride))   # 24. Chat: besser geworden / etwas geschafft
+	if r.mind.feel_text() != "":
+		more.append(r.mind.feel_text())
 	if r.bond_name != "":
 		more.append("%s: %s" % [r.bond_kind, r.bond_name])
-	if r.loyalty >= 70.0 or r.loyalty <= 30.0:   # 19.12.: Treue aus Bitten an den Hüter
-		more.append("loyal to the Keeper" if r.loyalty >= 70.0 else "distrusts the Keeper")
 	lines.append(" · ".join(more))
+	if r.mind.opinion_text() != "" and not r.is_child():
+		lines.append(r.mind.opinion_text())
+	if r.mind.memory_text() != "":
+		lines.append(r.mind.memory_text())
+	if r.mind.cover_day == fortress.day:
+		lines.append("Works for %s today, who needs rest" % r.mind.cover_for)
+	elif r.mind.rest_day == fortress.day:
+		lines.append("Has the day off")
+	if r.mind.suffers() and not r.is_child():
+		lines.append("%s is with them" % r.mind.helper.res_name if r.mind.is_helped() else "Needs someone. Stay close for a moment, or give them a day of rest")
 	var gear := []
 	if not r.wgear.is_empty():
 		gear.append("carries: " + r.body.wgear_text())
@@ -253,6 +264,13 @@ func _forge_button(r: Node3D) -> Control:
 			Color(1, 0.5, 0.2), 22, Vector2(0, 70))
 	b.disabled = block != ""
 	b.pressed.connect(func(): close(); r.duty.start_forge())
+	return b
+
+
+## 30.12.: freier Tag. Der Bewohner arbeitet heute nicht mehr und erholt sich.
+func _rest_button(r: Resident) -> Control:
+	var b := UiStyle.button("Give %s the rest of the day off\nno work until tomorrow, calms and is remembered" % r.res_name, Color(0.75, 0.85, 0.7), 22, Vector2(0, 70))
+	b.pressed.connect(func(): r.mind.give_rest(); _rebuild())
 	return b
 
 

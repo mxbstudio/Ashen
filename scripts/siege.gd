@@ -715,6 +715,8 @@ func _on_gate_broken() -> void:
 		sq.charge()
 	_squads.clear()
 	fortress.mood_shock(-8.0)
+	for r in fortress.residents:
+		r.mind.remember("breach")
 	get_tree().call_group("hud", "toast", "The gate has fallen – they're breaking into the camp!")
 	Sfx.play("bell", 0.0, 0.0)
 	for e in _enemies:

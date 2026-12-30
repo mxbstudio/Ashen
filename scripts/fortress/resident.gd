@@ -40,14 +40,14 @@ var has_bow := false                # trägt einen Bogen (verteilt von der Festu
 var auto_job := false               # Zonen-Arbeit selbst gewählt (zählt weiter als "frei")
 var res_name := ""                  # Name (v0.3)
 var traits: Array = []              # Eigenschaften, z. B. ["flink"]
-var mood := 60.0                    # Stimmung 0–100
+var mind := ResidentMind.new(self)  # 30.12.: Botenstoffe, Erinnerungen, Meinung über den Hüter (resident_mind.gd)
+var mood: float:                    # Stimmung 0–100, berechnet aus den Botenstoffen
+	get: return mind.mood()
 var bond_name := ""                 # mit wem verbunden ("" = niemand)
 var bond_kind := ""                 # "Geschwister" oder "Paar"
 var madness := 0.0                  # Pilz-Wahn 0–100 (23.12.): steigt mit Pilzen, sinkt mit anderem Essen und am Altar
 var prayed_day := 0                 # an diesem Tag hat er schon gebetet
 var grief := 0.0                    # s Trauer übrig
-var pride := 0.0                    # 24. Chat: Stolz (Stimmung +, klingt ab) – siehe accomplish()
-var pride_cd := 0.0                 # s bis Arbeit wieder Stolz bringt
 # --- eigenes Leben (v0.4) ---
 var satiety := 80.0                 # Sättigung 0–100 (sinkt, Essen füllt auf)
 var energy := 100.0                 # Kraft 0–100 (sinkt im Wachsein, Schlaf füllt auf)
@@ -172,19 +172,16 @@ func _ready() -> void:
 func setup_identity(d: Dictionary) -> void:
 	res_name = d.get("name", "Nameless")
 	wits = int(d.get("wits", ResidentData.roll_wits(_rng)))
-	loyalty = float(d.get("loyalty", 50.0))
 	traits = Array(d.get("traits", []))
-	mood = float(d.get("mood", Config.mood_start))
+	mind.load_from(d)
 	bond_name = d.get("bond", "")
 	bond_kind = d.get("bond_kind", "")
 	grief = float(d.get("grief", 0.0))
 	madness = float(d.get("madness", 0.0))
 	prayed_day = int(d.get("prayed", 0))
 	sick = float(d.get("sick", 0.0))
-	pride = float(d.get("pride", 0.0))
 	satiety = float(d.get("satiety", _rng.randf_range(45.0, 95.0)))   # verschieden satt -> essen nicht alle gleichzeitig
 	energy = float(d.get("energy", 100.0))
-	routine.overwork = float(d.get("overwork", 0.0))
 	shift_off = float(d.get("shift", _rng.randf_range(-Config.shift_spread, Config.shift_spread)))
 	sleep_q = float(d.get("sleep_q", -1.0))
 	mourns = str(d.get("mourns", ""))
@@ -216,8 +213,8 @@ func setup_identity(d: Dictionary) -> void:
 
 func identity() -> Dictionary:
 	var fort := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
-	return {"name": res_name, "wits": wits, "loyalty": loyalty, "traits": traits, "mood": mood, "bond": bond_name, "bond_kind": bond_kind,
-			"grief": grief, "madness": madness, "prayed": prayed_day, "sick": sick, "pride": pride, "hp": hp, "shift": shift_off, "satiety": satiety, "energy": energy, "overwork": routine.overwork, "meals": meals.duplicate(), "combat": combat, "age": age,
+	return {"name": res_name, "wits": wits, "traits": traits, "mind": mind.store(), "bond": bond_name, "bond_kind": bond_kind,
+			"grief": grief, "madness": madness, "prayed": prayed_day, "sick": sick, "hp": hp, "shift": shift_off, "satiety": satiety, "energy": energy, "meals": meals.duplicate(), "combat": combat, "age": age,
 			"pantry": pantry, "pantry_veg": pantry_veg, "skills": skills.duplicate(), "forged": forged, "pocket_arrows": pocket_arrows,
 			"sleep_q": sleep_q, "sleep_place": sleep_place, "mourns": mourns, "wgear": wgear.keys(),
 			"dagger": [has_dagger, dagger_wood, dagger_stone],
@@ -238,6 +235,11 @@ func digest(pilze: float, other: float) -> void:
 	madness = clampf(madness + pilze * Config.shroom_madness - other * Config.sane_food, 0.0, 100.0)
 	if mad_stage() > was:
 		_fort().life.went_mad(self)
+
+
+## Der Hüter hat e erschlagen (enemy_base.gd).
+func keeper_killed(e: Node3D) -> void:
+	mind.keeper_killed(e)
 
 
 func has_trait(t: String) -> bool:
@@ -266,8 +268,10 @@ func efficiency() -> float:
 	var e := 1.0
 	if mood >= 75.0:
 		e = 1.15
-	elif mood < 25.0:
+	elif mind.spent:
 		e = 0.5
+	if mind.cover_day == _fort().day:
+		e *= Config.cover_work   # 30.12.: springt für einen Erschöpften ein
 	if grief > 0.0:
 		e *= 0.6
 	if has_trait("fleissig"):
@@ -343,17 +347,12 @@ func train(cat: String, sec: float) -> void:
 		accomplish(Config.pride_skill)   # 24. Chat: besser werden macht ein klein wenig stolz
 
 
-## 24. Chat (Wunsch Max): etwas geschafft (Arbeit oder Freizeit) bzw. besser geworden -> Stolz, die eigene
-## Stimmung steigt ein klein wenig (höchstens Config.pride_max, klingt langsam ab). work = gewöhnliche Arbeit,
-## die oft vorkommt: zählt höchstens alle Config.pride_work_cooldown s.
+## 24. Chat (Wunsch Max): etwas geschafft (Arbeit oder Freizeit) bzw. besser geworden -> Stolz, gibt Antrieb.
+## work = gewöhnliche Arbeit, die oft vorkommt: zählt höchstens alle Config.pride_work_cooldown s.
 func accomplish(amount: float, work := false) -> void:
 	if is_child() or amount <= 0.0:
 		return
-	if work:
-		if pride_cd > 0.0:
-			return
-		pride_cd = Config.pride_work_cooldown
-	pride = minf(pride + amount, Config.pride_max)
+	mind.accomplish(amount, work)
 
 
 ## Kurz für Menüs: "Bauen 2, Holz 1" (nur geübte Arten).
@@ -382,7 +381,10 @@ func _speed() -> float:
 ## Tagesabschnitt dieses Bewohners; bei Sturmglocke (fortress.defense.bell_on) Nachtruhe – alle gehen heim.
 func _ph() -> String:
 	var f := _fort()
-	return "night" if f.defense.bell_on else ("work" if routine._overtime else f.phase(shift()))
+	if f.defense.bell_on:
+		return "night"
+	var p: String = "work" if routine._overtime else f.phase(shift())
+	return "free" if p == "work" and mind.rest_day == f.day else p   # 30.12.: freier Tag
 
 
 ## Schubkarre (Technik): schneller unterwegs.
@@ -458,7 +460,7 @@ func can_work() -> bool:
 	if _alt_zone != "" and not Zones.is_lit(get_tree(), _alt_zone):
 		_alt_zone = ""   # Ausweich-Zone ist dunkel geworden: wieder die eigene Arbeit
 		_alt_kind = ""
-	return has_zone_job() and Zones.is_lit(get_tree(), wz()) and not Zones.recalled(get_tree()) and not refuses() \
+	return has_zone_job() and Zones.is_lit(get_tree(), wz()) and not Zones.recalled(get_tree()) and not refuses() and not mind.shuns(wz()) \
 			and on_shift() and not is_child() and _scared_t <= 0.0 \
 			and not (job and is_instance_valid(job) and job.hut_kind() != "" and job.staff.role_index(self) >= 2)   # 56. Chat: Helfer bleiben an der Hütte
 
@@ -490,8 +492,7 @@ func set_zone_job(id: String, kind: String, auto := false) -> void:
 	_alt_kind = ""
 	_node = null
 	_tree = -1
-	if state != State.HOME and state != State.DEFEND and state != State.CARRY \
-			and state != State.BUILD:
+	if not state in [State.HOME, State.DEFEND, State.CARRY, State.BUILD, State.LIFE]:   # 30.12.: neue Arbeit stört die Freizeit nicht
 		_go_home()
 
 
@@ -536,7 +537,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	else:
 		Blood.hit(get_parent(), global_position + Vector3(0, 1.0, 0), away, clampf(amount / max_hp(), 0.1, 0.8), seen)
 	_update_hp_bar()
-	mood = maxf(mood - (4.0 if has_trait("aengstlich") else 2.0), 0.0)
+	mind.attacked_by(_from, clampf(amount / max_hp(), 0.0, 1.0))
 	if hp <= 0.0:
 		var fort := get_tree().get_first_node_in_group("fortress")
 		if fort:
@@ -545,7 +546,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	# Hilfe (zehnter Chat): Bewohner in der Nähe kommen dazu
 	if _from != null and is_instance_valid(_from) and _from.is_in_group("enemies"):
 		fight._call_help(_from)
-	if (state == State.HELP or fight.iron) and hp > max_hp() * Config.help_flee_hp:
+	if (state == State.HELP or fight.iron) and hp > max_hp() * Config.help_flee_hp * mind.nerve():
 		return   # wer hilft oder in Eisen steht, kämpft weiter, bis er selbst schwer verletzt ist
 	if fight.behind_gate():
 		return   # hält seinen Platz, solange das Tor steht
@@ -1196,7 +1197,8 @@ func _swap_load_mesh() -> void:
 func _update_name_label() -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	var near: bool = player != null and global_position.distance_to(player.global_position) < 6.5
-	var show := near or _flash > 0.0
+	var word := get_tree().get_first_node_in_group("sprueche")   # spricht jemand, treten die anderen Namen zurück
+	var show := (near and (word == null or word.get_parent() == self)) or _flash > 0.0
 	if _name_label.visible != show:
 		_name_label.visible = show
 	if show:
@@ -1211,22 +1213,34 @@ func _update_name_label() -> void:
 		_name_label.modulate = ResidentData.mood_color(mood)
 
 
-## Ruft etwas (Sprechblase über dem Kopf, 3 s, auch von Weitem sichtbar).
+## Sagt etwas: Worte über dem Kopf, ploppen auf und verwehen nach ein paar s. Es spricht höchstens einer.
 func shout(text: String) -> void:
+	get_tree().call_group("sprueche", "queue_free")
 	var l := Label3D.new()
+	l.add_to_group("sprueche")
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.fixed_size = true
 	l.no_depth_test = true
-	l.pixel_size = 0.001
-	l.font_size = 32
-	l.outline_size = 10
-	l.modulate = Color(1, 0.95, 0.7)
-	l.text = "“%s”" % text
-	l.position.y = 2.7
+	l.render_priority = 20
+	l.outline_render_priority = 19
+	l.pixel_size = 0.0009
+	l.font_size = 40
+	l.outline_size = 14
+	l.line_spacing = -4.0
+	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	l.offset.y = 30.0   # über dem Namensschild
+	l.position.y = 2.5
+	l.modulate = Color(0.93, 0.88, 0.79)
+	l.outline_modulate = Color(0.02, 0.015, 0.01, 0.9)
+	l.text = text
 	add_child(l)
 	var tw := l.create_tween()
-	tw.tween_property(l, "position:y", 3.2, 3.0)
-	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.0).set_delay(2.0)
+	l.scale = Vector3.ONE * 0.6
+	tw.tween_property(l, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(clampf(1.6 + text.length() * 0.04, 2.6, 4.2))
+	tw.tween_property(l, "modulate:a", 0.0, 0.7)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.7)
+	tw.parallel().tween_property(l, "position:y", 2.75, 0.7)
 	tw.tween_callback(l.queue_free)
 
 
@@ -1288,7 +1302,8 @@ var _act := ""                      # aktuelle Freizeit-Tätigkeit
 var _act_t := 0.0
 var _life_tick := 0.0
 var wits := 3                      # 19.12.: Klugheit 1–5 (unsichtbar, Max) – wie gut er wählt und wie weit er vorausschaut
-var loyalty := 50.0                # 19.12.: Treue zum Hüter 0–100 (erfüllte Bitten +, vergessene −): flieht seltener, kämpft besser
+var loyalty: float:                # 19.12.: Treue zum Hüter 0–100 = seine Meinung aus Erinnerungen: flieht seltener, kämpft besser
+	get: return mind.opinion()
 var thought := ""                  # was er gerade denkt (Bewohner-Menü), aus dem echten Grund seiner Wahl
 var _lying := false
 var _hunger_bar: Node3D

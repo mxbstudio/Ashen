@@ -52,8 +52,9 @@ static func trait_desc(t: String) -> String:
 ## Ein Name, der in der Festung noch nicht vergeben ist.
 static func pick_name(rng: RandomNumberGenerator, taken: Array) -> String:
 	var free := NAMES.filter(func(n): return not taken.has(n))
-	if free.is_empty():
-		return NAMES[rng.randi() % NAMES.size()] + " II"
+	for n in [" II", " III", " IV", " V"]:
+		if free.is_empty():
+			free = NAMES.map(func(x): return x + n).filter(func(x): return not taken.has(x))
 	return free[rng.randi() % free.size()]
 
 

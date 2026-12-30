@@ -163,7 +163,7 @@ func _collect() -> Dictionary:
 			"feast": [fortress.life.feast_planned, fortress.life.feast_t, fortress.life.feast_cool, fortress.life.feasts_held], "gear_orders": fortress.crafting.gear_orders.duplicate(true), "armor_wish": fortress.crafting.wish,
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.life.graves, "burials": fortress.life.burials, "restless": fortress.life.restless, "away": fortress.livestock.away, "tools": fortress.crafting.tools,
-			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.crafting.techs.keys(), "lantern": fortress.crafting.lantern_grade, "porters": fortress.transport.porters_wanted, "mule": fortress.mule.save_data() if is_instance_valid(fortress.mule) else {}, "relics": fortress.relics.save_data(), "council": fortress.council.save_data(),
+			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.crafting.techs.keys(), "lantern": fortress.crafting.lantern_grade, "porters": fortress.transport.porters_wanted, "mule": fortress.mule.save_data() if is_instance_valid(fortress.mule) else {}, "relics": fortress.relics.save_data(), "council": fortress.council.save_data(), "musings": fortress.musings.save_data(),
 			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # je Wohnhaus
 			"buildings": [],
 			"paths": fortress.paths.save_data(),   # 34. Chat: Abnutzung im Dorf (Trampelpfade, Kies)
@@ -343,6 +343,7 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.life.burials = f.get("burials", [])
 	fortress.life.restless = f.get("restless", {})
 	fortress.life.update_graves()
+	fortress.musings.load_data(f.get("musings", []))
 	fortress.livestock.away = f.get("away", []).filter(func(a): return a is Array and a.size() > 2)   # 19.12.: nur noch Tiersuche
 	var tl: Dictionary = f.get("tools", {})
 	for k in fortress.crafting.tools:

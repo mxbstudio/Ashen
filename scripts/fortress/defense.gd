@@ -324,7 +324,9 @@ func update_defense() -> void:
 		if r.state == 8 and r.fight.is_guard() and not r.fight.iron:
 			gtaken += 1
 	var spare := int(fort.amount("speere"))   # Speere im Lager
-	for r in fort.residents:
+	var keen := fort.residents.duplicate()   # 30.12.: wen der Hüter rettete oder wer ihm vertraut, meldet sich zuerst
+	keen.sort_custom(func(a, b): return a.loyalty > b.loyalty)
+	for r in keen:
 		if gtaken >= gposts.size():
 			break
 		if r.state in [0, 9] and r.hp >= r.max_hp() * 0.4 and not r.is_child():
