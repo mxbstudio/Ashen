@@ -677,6 +677,36 @@ func pflaster(l: int) -> void:   # versunkene Platten, dazwischen Lücken
 func pfahl(_l: int) -> void:   # Laterne am krummen Pfahl, Wegrand
 	steinring(Vector3.ZERO, 0.22, 0.22, 6, 0.11); krumm(Vector3.ZERO, v(0.05, 2.3, 0), 0.08); rohr([v(0.05, 2.15, 0), v(0.3, 2.35, 0.1), v(0.5, 2.25, 0.15)], 0.045, 0.03, HOLZ, 5); laterne(v(0.5, 2.22, 0.15), 0.95, 3.0)
 
+# --- Zusammengewachsene Häuser: Teile, die von selbst zwischen Nachbarn entstehen ---------------------------------------
+func torhaus(l: int) -> void:   # Durchgang: füllt eine Lücke von 2,4 m, unten offen, oben eine Stube; Weg entlang z
+	var w := 2.5; var h := 2.55
+	for s in [-1, 1]: kiste(v(s * 1.08, h * 0.5, 0), v(0.34, h, 2.9), QUADER * 0.5); wand(v(s * 1.08, 0, 1.45), 0.34, h)
+	for z in [1.42, -1.42]: gewaende(v(0, 0, z), 1.75, 2.35, Basis(), 0.22, 0.36); wand(v(0, 2.42, z), w, 0.3)
+	for i in 5: kiste(v(0, 2.42, -1.2 + i * 0.6), v(2.1, 0.16, 0.16), col(HOLZ))
+	laterne(v(0, 2.3, 0.9), 0.95, 3.2)
+	var g: float = [1.05, 2.0][l - 1]
+	stock(v(0, h + 0.1, 0.05), w + 0.1, 3.05, g, 2, 0, 1.0); satteldach(v(0, 0, 0.05), w + 0.3, 3.1, h + 0.1 + g, 1.9, true)
+	banner(v(0.0, h + 0.05, 1.75), 0.5, 0.7)
+
+func eckturm(l: int) -> void:   # Treppenturm in der Ecke, wo zwei Zeilen zusammenstoßen
+	turmchen(Vector3.ZERO, 0.92, [4.6, 6.4][l - 1], 2.9); for y in [1.3, 3.0]: bogenfenster(v(0.62, y, 0.62) * v(1.0, 1, 1.0), 0.28, 0.8, Basis(UP, PI / 4))
+	laterne(v(0.95, 2.2, 0.95), 0.8)
+
+func hofmauer(l: int) -> void:   # niedrige Mauer mit Bogentor, schließt den Hof zur Kamera hin; Weg entlang z
+	if l == 1: freibogen(Vector3.ZERO, 1.7, 2.7); laterne(v(0, 2.45, 0.1), 0.95, 3.0)
+	else:
+		wand(v(0, 0, 0.08), 1.7, 1.15); kiste(v(0, 0.57, 0), v(1.7, 1.15, 0.2), QUADER * 0.4); kiste(v(0, 1.2, 0), v(1.8, 0.12, 0.42), col(WERK, 0.12))
+		for i in 6: rohr([v(-0.7 + i * 0.28, 1.2, 0), v(-0.7 + i * 0.28, 1.7 + 0.1 * (i % 2), 0)], 0.026, 0.008, EISEN * 0.7, 4)
+
+func hofbaum(_l: int) -> void:   # kahler Baum im Steinring, Laternen in den Ästen
+	steinring(Vector3.ZERO, 0.85, 0.38, 14, 0.17); scheibe(UP * 0.25, 0.8, 12, HOLZ)
+	rohr([Vector3.ZERO, v(0.12, 1.1, 0.05), v(-0.05, 2.1, 0), v(0.1, 3.0, 0.1)], 0.24, 0.12, HOLZ * 1.6, 8, 0.25, 0.12)
+	for i in 9:
+		var a := i * 2.4; var y := 1.5 + i * 0.18; var d := v(cos(a), 0, sin(a)); var e := v(0, y, 0) + d * rnd(0.9, 1.5) + UP * rnd(0.5, 1.0)
+		rohr(bogen(v(0.02, y, 0.02), e, UP * -0.15, 4), 0.09, 0.02, HOLZ * 1.6, 5, 0.25, 0.1)
+		for k in 3: rohr([e.lerp(v(0, y, 0), k * 0.25), e.lerp(v(0, y, 0), k * 0.25) + v(rnd(-0.5, 0.5), rnd(0.3, 0.7), rnd(-0.5, 0.5))], 0.03, 0.006, HOLZ * 1.6, 4)
+		if i in [2, 5, 7]: laterne(e + UP * -0.05, 0.6, 2.0)
+
 # --- Vierte Stufe: a = heller Weg, b = dunkler Weg (BuildingData.PATHS) ---------------------------------------------
 const MORGEN := Color(1.0, 0.60, 0.24, 0.8)     # Morgenlicht
 const GLUTGLAS := Color(1.0, 0.15, 0.04, 0.85)
@@ -842,7 +872,7 @@ const ARTEN := {"tor": 5, "tor_offen": 5, "feuerstelle": 1, "aschefaenger": 3, "
 		"kochstelle": 3, "holzfaeller": 3, "sammler": 3, "vorratslager": 3, "baeckerei": 3, "fluegel": 1, "heilerstube": 3,
 		"kraeutergarten": 3, "werkstatt": 3, "zimmerei": 3, "eisenmine": 3, "koehlerei": 3, "festplatz": 3, "altar": 3, "stall": 1,
 		"rinderstall": 3, "schafstall": 3, "schweinestall": 3, "huehnerstall": 3, "hof": 3, "steinbruch": 3, "brunnen": 1, "fischerhuette": 1,
-		"wohnhaus": 7, "bruecke": 1, "schwibbogen": 1, "leine": 1, "pflaster": 3, "pfahl": 1}
+		"wohnhaus": 7, "bruecke": 1, "schwibbogen": 1, "leine": 1, "pflaster": 3, "pfahl": 1, "torhaus": 2, "eckturm": 2, "hofmauer": 2, "hofbaum": 1}
 
 func _initialize() -> void:
 	var nur := OS.get_cmdline_user_args()
