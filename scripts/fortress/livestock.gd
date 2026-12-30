@@ -178,7 +178,7 @@ func slaughter(sp: String) -> bool:
 
 
 ## Tiere suchen (Max, 57. Chat): ein Arbeiter des Stalls (sonst ein freier Bewohner) zieht los und bringt Tiere
-## für diesen Stall mit. Je Stallart nur eine Suche zugleich.
+## für diesen Stall mit. Je Stallart eine Suche zugleich, bei fehlenden Zuchtpaaren eine je Stall.
 ## 30.12. (Max): Fehlt einem Stall das Zuchtpaar, zieht von selbst jemand los und bringt es sicher mit (pair_searches).
 const SEARCH_FINDS := {"henhouse": ["huhn", 2, 3], "pigsty": ["schwein", 1, 2], "sheepfold": ["schaf", 2, 2],
 		"cattle": ["rind", 1, 1]}
@@ -192,6 +192,10 @@ func searching(stall: String) -> String:
 		if a.size() > 2 and a[2] == stall:
 			return a[0].get("name", "?")
 	return ""
+
+
+func _out(stall: String) -> int:
+	return away.filter(func(a): return a[2] == stall).size()
 
 
 func _searcher(stall: String) -> Node3D:
@@ -210,7 +214,7 @@ func _searcher(stall: String) -> Node3D:
 func search_blocked(stall: String) -> String:
 	if not fort._has_built(stall):
 		return "no stall"
-	if searching(stall) != "":
+	if searching(stall) != "" and _out(stall) >= pairs_missing(stall):
 		return "%s is already searching" % searching(stall)
 	if fort.phase() != "work":
 		return "only during work time"
@@ -240,11 +244,12 @@ func back_tomorrow() -> bool:
 	return search_chance() < 0.5
 
 
-## Ställe ohne Zuchtpaar: von selbst jemanden losschicken, höchstens jeden vierten Bewohner zugleich.
+## Ställe ohne Zuchtpaar: von selbst jemanden losschicken, höchstens das halbe Dorf zugleich.
 func pair_searches() -> void:
 	for stall in PAIR:
-		if away.size() < maxi(fort.residents.size() / 4, 1) and pairs_missing(stall) > 0:
-			send_search(stall)
+		for i in pairs_missing(stall) - _out(stall):
+			if away.size() < fort.residents.size():
+				send_search(stall)
 
 
 ## Max (16.12.): Hat ein Stall zwei Arbeiter, zieht der zweite jeden Morgen von selbst los – außer der Stall ist voll.
