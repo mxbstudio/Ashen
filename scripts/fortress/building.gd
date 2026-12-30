@@ -46,13 +46,10 @@ var _label: Label3D               # Name (weiß) – darunter _sub mit den Einze
 var _sub: Label3D
 var _house: Node3D
 var _plot: MeshInstance3D
-# --- Farm (34. Chat: Felder als Keile der Wabe): Hof in der Mitte, ringsum je Stufe 2 Keile mehr (bis 6).
-# plots = Seiten 0–5 (Richtung 30° + 60° × s, 1 = Süden); je Keil PLOT_CELLS Beete.
+# --- Farm: Hof in der Mitte, das Getreide wächst frei darum herum (30.12.), je Stufe BEDS Beete mehr (farming.bed_angle).
 # Jedes Beet: 0 = leer (wird gesät), 1 = wächst (cell_t Sekunden), 2 = reif (wartet auf Ernte).
 # Kein Saatgut: die Farm behält selbst, was sie zum Säen braucht, und liefert Getreide direkt.
-var plots: Array = []
-const PLOT_ORDER := [1, 4, 0, 3, 2, 5]
-const PLOT_CELLS := 4              # Beete je Keil
+const BEDS := 8
 var _sails: Node3D                 # Bäckerei mit Mühle: Flügel drehen sich
 # --- Ställe (Etappe 7 der Mauer): Tiere wohnen hier und geben Milch, Eier, Stoff, Fleisch und Häute.
 var animals := {}                  # Art -> Anzahl, die hier wohnen (verteilt die Festung, siehe fortress.livestock.house_animals())
@@ -249,15 +246,9 @@ func animal_count() -> int:
 	return n
 
 
-## Anzahl der Beete aller Felder der Farm.
+## Anzahl der Beete der Farm (Baustelle: die der Stufe 1).
 func cell_count() -> int:
-	return plots.size() * PLOT_CELLS
-
-
-## Farm: die Keile dieser Stufe (Baustelle: die der Stufe 1).
-func _set_plots() -> void:
-	plots = PLOT_ORDER.slice(0, 2 * maxi(level, 1))
-	farming._init_cells()
+	return BEDS * maxi(level, 1)
 
 
 ## Grundfläche in m (x, z): Brunnen der Wohnwabe, sonst das Standardhaus.
@@ -401,7 +392,7 @@ func site_fraction() -> float:
 	return clampf(progress / maxf(site_seconds(), 1.0), 0.0, 1.0)
 
 
-## Arbeit bis zur Fertigstellung (s): Farm = Hof + Felder umgraben je Rasterfeld, sonst Config.build_seconds.
+## Arbeit bis zur Fertigstellung (s): Farm = Hof + umgraben je Beet, sonst Config.build_seconds.
 func site_seconds() -> float:
 	if is_field():
 		return Config.build_seconds + Config.field_plow_seconds * cell_count()
@@ -587,8 +578,8 @@ func description(l := 1) -> String:
 		return BuildingData.path_text(kind, path)
 	match kind:
 		"storehouse": return "+%d storage for wood and food" % (Config.storehouse_bonus * l)
-		"farm": return "%d fields (%d grid fields), %s – sow, wait about 2 days, then reap everything at once: %d grain per grid field" % [
-				plots.size(), cell_count(), _places(l), Config.field_yield]
+		"farm": return "grain around the farmhouse (%d beds), %s – sow, wait about 2 days, then reap everything at once: %d grain per bed" % [
+				BEDS * l, _places(l), Config.field_yield]
 		"stall": return "Still empty – choose which animals should live here"
 		"cattle": return "Room for %d oxen/cows – a cow gives %d milk a day; surplus cattle are slaughtered (meat, hides)%s" % [
 				stall_room(l), int(Config.milk_per_cow), "; tanning pit: hides become leather right here" if l >= 2 else ""]
@@ -605,8 +596,8 @@ func description(l := 1) -> String:
 		"sawmill", "charcoal", "smithy":
 			return "%s, %s each every %d s" % [_places(l), BuildingData.recipe_text(kind), int(BuildingData.recipe(kind)["secs"])]
 		"quarry": return "%s, 1 stone each every %d s" % [_places(l), int(Config.quarry_seconds)]
-		"fisherhut": return "out by the brook: %s, 1 fish each every %d s – only by day, for whoever is outside" % [
-				_places(l), int(Config.fisherhut_seconds)]
+		"fisherhut": return "by the brook: %s, 1 fish each every %d s – only by day" % [_places(l),
+				roundi(Config.fisherhut_seconds / (Config.fisherhut_camp if Hex.is_inside(position) else 1.0))]
 		"herbgarden": return "%s, %d healing herbs each every %d s%s" % [_places(l), Config.herbgarden_herbs, int(Config.herbgarden_seconds),
 				"; fruit trees: every second harvest is %d fruit" % Config.orchard_fruit if l >= 2 else ". Level 2: fruit trees (orchard)"]
 		"ashcatcher": return "%s, %d ash each every %d s – %d× during ash rain. Ash buys shapes for your attacks, fertilizes fields or remains as a legacy at the end of the run" % [
@@ -663,9 +654,7 @@ func _ready() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = footprint() + Vector2(0.6, 0.6)
 	if is_field():
-		_set_plots()
-		if not built:
-			modeler._make_plot_marks(BuildingModel.mat_plot())
+		farming._init_cells()
 	_plot.mesh = pm
 	_plot.material_override = BuildingModel.mat_plot()
 	_plot.position.y = 0.02
@@ -726,7 +715,7 @@ func improve() -> void:
 		get_parent().ways[kind + "_" + path] = self
 	Sfx.play_at("gate", global_position, 0.0, 0.0)
 	if is_field():
-		_set_plots()
+		farming._init_cells()
 	modeler._build_house()   # 34. Chat: jede Stufe baut die Wabe neu auf – mit allem, was dazukommt
 	modeler._make_herd()
 	if kind == "house" and get_parent() is Fortress:
@@ -801,7 +790,7 @@ func _advance(dt: float) -> Dictionary:
 	for i in workers.size():
 		var w: Node3D = workers[i]
 		if BuildingData.is_outwork(kind) and not (is_instance_valid(w) and w.fight.is_on_watch()):
-			continue   # 22. Chat: draußen zählt nur, wer wirklich draußen am Bach steht
+			continue   # 22. Chat: es zählt nur, wer wirklich am Bach steht
 		if is_instance_valid(w) and not w.haul.is_carrying() and not w.on_break and w.on_shift():   # wer trägt, Pause oder frei hat, arbeitet nicht
 			# 56. Chat: die ersten (Platz 1–2) machen die Hauptarbeit, die übrigen ihre Helfer-Rolle (wirkt über helper()).
 			# Fehlt einer der Ersten (Pause, Nachtschicht …), rückt der Nächste in die Hauptarbeit nach.
@@ -822,7 +811,7 @@ func _advance(dt: float) -> Dictionary:
 		"farm":
 			out["made"] = farming._field_work(dt, crew)
 		"fisherhut":
-			out["made"] = _produce("fisch", dt * work, Config.fisherhut_seconds)
+			out["made"] = _produce("fisch", dt * work * (Config.fisherhut_camp if Hex.is_inside(position) else 1.0), Config.fisherhut_seconds)
 			if out["made"] > 0:
 				Sfx.play_at("splash", global_position + Vector3(1.5, 0, 0), 0.0, 0.12)
 		"cattle", "pigsty", "henhouse", "sheepfold":   # 32. Chat: Schafstall fehlte hier seit dem 28. Chat (kein Stoff)
@@ -964,10 +953,10 @@ func _produce(good: String, amount: float, secs: float) -> int:
 	return made
 
 
-## So viel darf am Gebäude liegen, bevor es wartet. Farm: die Ernte eines ganzen Felds (mindestens).
+## So viel darf am Gebäude liegen, bevor es wartet. Farm: die Ernte von vier Beeten (mindestens).
 func output_cap() -> float:
 	if is_field():
-		return maxf(OUTPUT_MAX, float(PLOT_CELLS * Config.field_yield))
+		return maxf(OUTPUT_MAX, 4.0 * Config.field_yield)
 	return OUTPUT_MAX
 
 
@@ -1097,7 +1086,7 @@ func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 # --- Arbeit vor der Mauer (22. Chat) -------------------------------------------------------------------
 
 
-## Wo stehen die Fischer draußen? Nebeneinander am Steg.
+## Wo stehen die Fischer? Nebeneinander am Steg.
 func outwork_spot(r: Node3D) -> Vector3:
 	var i := maxi(workers.find(r), 0)
 	return Vector3(1.6 + 0.4 * i, 0, 0.3 - 0.6 * i)

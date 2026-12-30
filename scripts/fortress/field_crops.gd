@@ -1,11 +1,10 @@
-## Sichtbares Getreide der Farm (23.12., Max: „Man sieht nicht, wie das Getreide wächst“): Ackerfurchen und Halme je
-## Beet, die mit der echten Reife (BuildingFarming.cell_state/cell_t) wachsen. Ein MultiMesh und ein Boden-Netz je
+## Sichtbares Getreide der Farm (23.12., Max: „Man sieht nicht, wie das Getreide wächst“): Halme, die
+## frei um den Hof stehen (30.12.) und mit der echten Reife (BuildingFarming.cell_state/cell_t) wachsen. Ein MultiMesh je
 ## Farm; beim Wachsen ändert sich nur ein Shader-Wert je Beet (shaders/getreide.gdshader).
 class_name FieldCrops
 extends Node3D
 
-const ROW := 0.25                  # m zwischen den Reihen (= Furchen)
-const STEP := 0.17                 # m zwischen den Büscheln
+const STEP := 0.2                  # m zwischen den Büscheln
 const STALKS := 4                  # Halme je Büschel
 const HEIGHTS := [0.0, 0.35, 0.62, 0.8, 1.0]
 const MAX_CELLS := 24              # wie cells[] im Shader
@@ -17,11 +16,10 @@ var _cut := {}                     # Beet -> true: abgeerntet, noch nicht neu ge
 var _last: Array = []
 
 
-func _init(plots: Array) -> void:
+func _init(farm: Building) -> void:
 	_mat.shader = preload("res://shaders/getreide.gdshader")
 	_mat.set_shader_parameter("cam_right", LookProp.CAM.x)
-	add_child(_soil(plots))
-	add_child(_stalks(plots))
+	add_child(_stalks(farm))
 
 
 ## reap = Beet -> Anteil, der schon gemäht ist (im Shader 1 + Anteil).
@@ -41,30 +39,28 @@ func update(state: Array, time: Array, reap := {}) -> void:
 	_mat.set_shader_parameter("cells", v)
 
 
-func _stalks(plots: Array) -> MultiMeshInstance3D:
+## Büschel ohne Reihen und ohne gerade Kanten: Rauschen macht Rand und Dichte ungleichmäßig, jedes gehört zum nächsten Beet.
+func _stalks(farm: Building) -> MultiMeshInstance3D:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var step: float = Config.eco(STEP, STEP * 1.8)
+	rng.seed = hash(farm.position)
+	var noise := FastNoiseLite.new()
+	noise.seed = rng.randi() % 1000
+	noise.frequency = 0.45
+	var beds := range(farm.cell_count()).map(func(i): return farm.farming._cell_local(i))
+	var step: float = Config.eco(STEP, STEP * 1.35)
 	var at: Array = []             # [Ort, Beet, wie weit außen im Beet (0…1)]
-	var mid: float = (Config.farm_yard + Config.yard_reach) * 0.5
-	for k in plots.size():
-		var a := deg_to_rad(30.0 + 60.0 * plots[k])
-		var d := Vector3(cos(a), 0, sin(a))
-		var side := Vector3(-d.z, 0, d.x)
-		var t := ceilf((Config.farm_yard + 0.15) / ROW) * ROW
-		while t < Config.yard_reach - 0.1:
-			var row := 0 if t < mid else 1
-			var l := 0.06
-			while l < t * tan(PI / 6.0) - 0.05:
-				for sg in 2:
-					var rim := minf(t - Config.farm_yard, minf(Config.yard_reach - t, t * tan(PI / 6.0) - l))
-					if rng.randf() > 0.55 + rim * 1.4:   # zum Rand hin lückig
-						continue
-					at.append([d * (t + rng.randf_range(-0.06, 0.06)) + side * (l + rng.randf_range(-0.05, 0.05)) * (sg * 2 - 1),
-							k * Building.PLOT_CELLS + row * 2 + sg,
-							(t - (mid if row == 1 else Config.farm_yard)) / (mid - Config.farm_yard)])
-				l += step
-			t += ROW
+	var n := ceili(Config.yard_reach / step)
+	for ix in range(-n, n + 1):
+		for iz in range(-n, n + 1):
+			var p := Vector3(ix + rng.randf_range(-0.5, 0.5), 0, iz + rng.randf_range(-0.5, 0.5)) * step
+			var r := p.length()
+			var near := 0
+			for i in beds.size():
+				if p.distance_squared_to(beds[i]) < p.distance_squared_to(beds[near]):
+					near = i
+			var rim := minf(minf(r - Config.farm_yard, Config.yard_reach - 0.25 + noise.get_noise_2d(p.z, p.x) * 1.4 - r), 1.0 - p.distance_to(beds[near]))
+			if rng.randf() < 0.45 + rim * 1.3 + noise.get_noise_2d(p.x, p.z) * 1.6 and rim > -0.25:
+				at.append([p, near, clampf((r - beds[near].length()) / 1.1 + 0.5, 0.0, 1.0)])
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -97,25 +93,3 @@ static func _clump_mesh() -> ArrayMesh:
 				st.add_vertex(foot)
 	_clump = st.commit()
 	return _clump
-
-
-func _soil(plots: Array) -> MeshInstance3D:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for s in plots:
-		var a := deg_to_rad(30.0 + 60.0 * s)
-		for v in BuildingModel.wedge_mesh(s).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-			st.set_uv2(Vector2(cos(a), sin(a)))
-			st.set_normal(Vector3.UP)
-			st.add_vertex(v)
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/acker.gdshader")
-	m.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
-	m.set_shader_parameter("t0", Config.farm_yard)
-	m.set_shader_parameter("t1", Config.yard_reach)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = m
-	mi.position.y = 0.05
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi

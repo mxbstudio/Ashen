@@ -294,7 +294,7 @@ func _apply_fortress(f: Dictionary) -> void:
 		if o is Dictionary and GearData.DEFS.has(str(o.get("slot", ""))) and not o.has("word"):   # "word": bis 24.12. Runenwörter
 			fortress.crafting.gear_orders.append({"slot": str(o["slot"]), "made": bool(o.get("made", false))})
 	_apply_buildings(f.get("buildings", []))
-	get_tree().get_first_node_in_group("forest").clear_buildings()
+	get_tree().get_first_node_in_group("forest").clear_buildings(true)
 	fortress.paths.load_data(f.get("paths", {}))
 	fortress.paths_out.load_data(f.get("paths_out", {}))
 	fortress.livestock.house_animals()

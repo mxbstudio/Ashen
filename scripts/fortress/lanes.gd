@@ -1,19 +1,13 @@
-## Wege und Gassen im Dorf (27.12., Max: der Weg war „zu eintönig und groß“): schmale, gewundene Trampelpfade mit Platten
-## und Laternen am Rand, dazu Brücken, Bögen und Leinen zwischen Häusern, die eng beieinander stehen. fort = die Festung.
+## Der Dorfweg (30.12., Max: „nur noch einen Weg, der gerade aufs Tor zuläuft“): ein schmaler Pfad mit Platten und Laternen
+## am Rand vom Hain über das Feuer zum Tor, dazu Brücken, Bögen und Leinen zwischen Häusern, die eng beieinander stehen. fort = die Festung.
 class_name Lanes
 extends RefCounted
 
 ## Mittellinien (x, z). Darauf baut niemand (Config.street_clear), man geht dort so schnell wie auf Kies (paths.gd),
 ## gezeichnet werden sie in der Aschekarte (ash_map.gd).
-const STREETS := [[Vector2(0, -10.5), Vector2(-0.8, -5), Vector2(0.6, -1), Vector2(-0.5, 2.5)],
-		[Vector2(-1.5, 8), Vector2(-1, 12), Vector2(1.8, 17), Vector2(1, 23), Vector2(-2, 29), Vector2(0, 38)],
-		[Vector2(3, 5.5), Vector2(9, 3.6), Vector2(15, 4.6), Vector2(21, 2.5), Vector2(29, 5), Vector2(33, 14), Vector2(31, 28),
-			Vector2(34, 45), Vector2(32, 62), Vector2(33, 74)],
-		[Vector2(-3, 5), Vector2(-9, 6.6), Vector2(-15, 4.4), Vector2(-22, 6.5), Vector2(-30, 4), Vector2(-33, 14), Vector2(-31, 28),
-			Vector2(-34, 45), Vector2(-32, 62), Vector2(-33, 74)],
-		[Vector2(-31, 28), Vector2(-22, 26.5), Vector2(-12, 28.8), Vector2(-2, 29), Vector2(9, 27.2), Vector2(20, 29.2), Vector2(31, 28)]]
-const LANTERNS := [Vector3(-2.6, 0, -7), Vector3(3.2, 0, -4.5), Vector3(-3.4, 0, 9), Vector3(9.5, 0, 5.4), Vector3(-15, 0, 6.1),
-		Vector3(3.2, 0, 19), Vector3(22, 0, 4.2), Vector3(-27, 0, 7), Vector3(-0.6, 0, 27), Vector3(-29, 0, 27), Vector3(29.4, 0, 26.6)]
+const STREETS := [[Vector2(0, -10.5), Vector2(0, 2.5)], [Vector2(0, 8), Vector2(0, 38)]]
+const LANTERNS := [Vector3(-1.4, 0, -7), Vector3(1.4, 0, -2.5), Vector3(-1.4, 0, 10), Vector3(1.4, 0, 15.5), Vector3(-1.4, 0, 21),
+		Vector3(1.4, 0, 26.5)]
 const CLEARING := Vector2(0, -10.5)   # Lichtung vor dem Tor …
 const CLEARING_R := 11.0              # … hier steht kein Haus
 
@@ -67,7 +61,7 @@ func lay() -> void:
 			while left < len:
 				var p: Vector2 = w[i].lerp(w[i + 1], left / len)
 				left += 1.5
-				if rng.randf() > (0.8 if p.y < 30.0 else 0.4):
+				if rng.randf() > 0.85:
 					continue
 				var slab: MeshInstance3D = LookProp.building(["pflaster", "pflaster_2", "pflaster_3"][rng.randi() % 3]).get_child(0)
 				slab.get_parent().free.call_deferred()

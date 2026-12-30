@@ -147,10 +147,11 @@ const BUILD_MIN := Vector2(-64, -10)   # Baugebiet hinter der Mauer (x, z; 49. C
 const BUILD_MAX := Vector2(64, 74)     # … bis zum Südrand (49. Chat: 30 m tiefer, vorher z = 44)
 
 
+const BROOK := [39.6, -10.5, 42.4, 77.0]   # der Bach an der Ostseite (Etappe 9, world.STREAM_X)
 ## Natur im Lager: hier wird nichts gebaut (x0, z0, x1, z1)
 const NATURE_AREAS := [
 	[-29.5, 31.0, 29.5, 42.0],     # der Hain im Lager (55. Chat: 35 m näher ans Feuer)
-	[39.6, -10.5, 42.4, 77.0],     # der Bach an der Ostseite (Etappe 9, world.STREAM_X)
+	BROOK,
 	[-42.8, 2.2, -39.2, 5.8],      # die Solequelle an der Westseite (world.SOLE_POS)
 
 
@@ -169,7 +170,7 @@ const DISTRICTS := [
 	["Housing", [-64, -10.5, 0, 26], "west of the gate path", ["house", "kitchen", "infirmary"]],
 	["Crafts", [0, -10.5, 40, 26], "east of the gate path", ["woodcutter", "gatherer", "quarry", "mine", "workshop",
 			"sawmill", "charcoal", "smithy"]],
-	["Farmsteads", [-32, 26, 40, 74], "south of the cross path", ["farm", "stall", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
+	["Farmsteads", [-32, 26, 40, 74], "south of the fire", ["farm", "stall", "cattle", "pigsty", "henhouse", "sheepfold", "bakery",
 			"herbgarden", "ashcatcher"]],
 	["Monastery", [-64, 26, -32, 74], "in the southwest", ["altar", "cemetery"]],
 
@@ -241,7 +242,7 @@ static func _hides_way(p: Vector3) -> bool:
 func _lane_blocker(kind: String, p: Vector3) -> String:
 	var mine := BuildingData.walls(kind, p)
 	for b in fort.buildings:
-		if b.kind != "gatework" and not BuildingData.is_outwork(b.kind):
+		if b.kind != "gatework" and Hex.is_inside(b.position):
 			for w in BuildingData.walls(b.kind, b.position):
 				if mine.any(func(m): return maxf(maxf(m[0] - w[2], w[0] - m[2]), maxf(m[1] - w[3], w[1] - m[3])) < BuildingData.LANE):
 					return "leave a lane to: %s" % b.display_name()
@@ -262,7 +263,7 @@ func hex_owner(c: Vector3) -> Node3D:
 		_used_dirty = false
 		_used.clear()
 		for b in fort.buildings:
-			if b.kind != "gatework" and not BuildingData.is_outwork(b.kind):
+			if b.kind != "gatework" and Hex.is_inside(b.position):
 				for h in BuildingData.plot_hexes(b.kind, b.position):
 					_used[Hex.key(h)] = b
 	return _used.get(Hex.key(c))
@@ -278,10 +279,10 @@ func on_building(p: Vector3) -> bool:
 
 
 ## Wo ein Gebäude bei p steht: mitten auf einer (kleinen) Wabe, drinnen wie draußen (55. Chat). Mine und Steinbruch
-## gleiten an der Mauer entlang: zweite Wabenreihe, jede zweite Spalte (nur dort passen sie).
+## gleiten an der Mauer entlang, in halben Metern: so passen sie Wand an Wand (30.12.).
 func place_pos(kind: String, p: Vector3) -> Vector3:
 	if BuildingData.AT_WALL.has(kind):
-		return Vector3(snappedf(p.x, Hex.radius() * 3.0), 0, Hex.WALL_IN + Hex.height() * 1.5)
+		return Vector3(snappedf(p.x, 0.5), 0, Hex.WALL_IN + Hex.height() * 1.5)
 	return Hex.center(p)
 
 
@@ -340,34 +341,29 @@ func avoid(from: Vector3, target: Vector3, step: Vector3) -> Vector3:
 	return step
 
 
-## Baugebiet für diese Gebäudeart: die Fischerhütte steht draußen vor der Mauer, alles andere im Lager.
+## Baugebiet draußen vor der Mauer (nur Fischerhütte), alles andere steht im Lager.
 const OUTPOST_MIN := Vector2(-45, -110)   # 21. Chat: größere Karte (vorher (-28, -70) … (28, -17))
 const OUTPOST_MAX := Vector2(45, -17)
 
 
-func area_min(kind: String) -> Vector2:
-	return OUTPOST_MIN if BuildingData.is_outwork(kind) else BUILD_MIN
-
-
-func area_max(kind: String) -> Vector2:
-	return OUTPOST_MAX if BuildingData.is_outwork(kind) else BUILD_MAX
-
-
-## 22. Chat: Fischerhütte – draußen, direkt am Bach (der Bach kommt vom Ostrand, ZoneDefs.STREAM_OUT).
-func _outwork_blocker(p: Vector3, kind: String) -> String:
-	if not fort.growth.kind_unlocked(kind):
-		return fort.growth.kind_needs_text(kind)
-	if p.x < OUTPOST_MIN.x or p.x > OUTPOST_MAX.x or p.z < OUTPOST_MIN.y or p.z > OUTPOST_MAX.y:
-		return "only outside the wall (not too far away)"
-	var d := ZoneDefs.stream_out_dist(p)
-	if d > 3.6:
-		return "must be right by the brook (outside, east edge)"
+## Fischerhütte: direkt am Bach, am Westufer – im Lager (30.12., Max) oder draußen vor der Mauer.
+func _brook_blocker(p: Vector3) -> String:
+	var bank := ZoneDefs.stream_nearest(p)
+	var d := bank.distance_to(p)
+	if d > 3.6 or p.x > bank.x:
+		return "must be right by the brook (east edge, near bank)"
 	if d < 2.0:
 		return "too close to the water"
 	for b in fort.buildings:
-		if BuildingData.is_outwork(b.kind) \
-				and Vector2(b.position.x - p.x, b.position.z - p.z).length() < Config.outwork_gap:
+		if BuildingData.is_outwork(b.kind) and b.position.distance_to(p) < Config.outwork_gap:
 			return "too close to %s" % b.display_name()
+	return ""
+
+
+## Draußen vor der Mauer: im Gebiet, und nichts steht im Weg.
+func _outside_blocker(p: Vector3) -> String:
+	if p.x < OUTPOST_MIN.x or p.x > OUTPOST_MAX.x or p.z < OUTPOST_MIN.y or p.z > OUTPOST_MAX.y:
+		return "too close to the wall or too far away"
 	var q := PhysicsShapeQueryParameters3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(2.6, 2.0, 2.4)
@@ -386,8 +382,11 @@ func place_blocker(p: Vector3, kind := "") -> String:
 	var miss := fort.missing_text(BuildingData.kind_cost(kind), true) if kind != "" else ""
 	if miss != "":
 		return miss
-	if BuildingData.is_outwork(kind):
-		return _outwork_blocker(p, kind)
+	var by_brook := BuildingData.is_outwork(kind)
+	if by_brook:
+		var wet := _brook_blocker(p)
+		if wet != "" or not Hex.is_inside(p):
+			return wet if wet != "" else _outside_blocker(p)
 	if not Hex.is_inside(p) or p.z < Hex.WALL_IN:
 		return "only in the village behind the wall"
 	# 55. Chat: das Gebäude belegt mehrere kleine Waben (Plätze dürfen aneinanderstoßen, fest sind nur die Mauern)
@@ -395,7 +394,7 @@ func place_blocker(p: Vector3, kind := "") -> String:
 		var why := core_reason(c)
 		if why != "":
 			return why
-		if c.z < Hex.WALL_IN + 0.5 or not is_free_ground(c, 0.0):
+		if c.z < Hex.WALL_IN + 0.5 or not is_free_ground(c, 0.0) and not (by_brook and c.x > BROOK[0]):
 			return "no room here (wall, camp edge, grove or brook)"
 		var o := hex_owner(c)
 		if o != null:
@@ -404,7 +403,10 @@ func place_blocker(p: Vector3, kind := "") -> String:
 		return "%s must be right at the wall (in the rock below)" % ("the mine" if kind == "mine" else "the quarry")
 	if BuildingData.is_slim(kind) and _hides_way(p):
 		return "this would hide the way from the gate to the fire"
-	return _lane_blocker(kind, p)
+	var lane := _lane_blocker(kind, p)
+	if lane == "" and BuildingData.plot_hexes(kind, p).any(fort.get_tree().get_first_node_in_group("forest").tree_on):
+		return "fell the trees on this spot first"
+	return lane
 
 
 ## Baustelle anlegen (Material bringen die Träger).
@@ -419,7 +421,7 @@ func add_site(kind: String, pos: Vector3) -> Node3D:
 	if fort.paths:
 		fort.paths.hex_dirty = true       # 34. Chat: Waben belegt – Wegsuche nimmt die Wege dazwischen
 	_used_dirty = true
-	fort.get_tree().call_group("forest", "clear_buildings")   # was auf dem Platz steht, wird gerodet
+	fort.get_tree().call_group("forest", "clear_buildings")   # Stümpfe und Setzlinge auf dem Platz sind weg
 	return b
 
 

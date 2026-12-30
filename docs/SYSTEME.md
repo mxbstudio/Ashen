@@ -56,7 +56,7 @@ Aufruf von außen über das Feld des Besitzers, z. B. `fortress.construction.add
 `b.staff.work_place(i)`; Konstanten/statische Funktionen über den Klassennamen (`BuildingData.NAMES`, `Defense.GATE_COSTS`).
 `Fortress`, `Resident`, `Building` haben `class_name` (keine Preload-Konstanten mehr nötig).
 - **Festung** (`fortress.X`): `transport` (Lager-Raum, Aufträge, wer trägt, Träger des Helden; Lagerplatz und Vorratslager: `fortress.store_near`), `construction` (Ausbau,
-  Baugebiet/Viertel, Bauplatz prüfen (Gasse `BuildingData.LANE`, freie Sicht Tor–Feuer), `lanes.gd` = Dorfwege, Laternen, Brücken über den Gassen, Baustellen, Umbau, Umgehen fester Häuser `avoid`), `labor` (Arbeit verteilen,
+  Baugebiet/Viertel, Bauplatz prüfen (Gasse `BuildingData.LANE`, freie Sicht Tor–Feuer), `lanes.gd` = der Dorfweg, Laternen, Brücken über den Gassen, Baustellen, Umbau, Umgehen fester Häuser `avoid`), `labor` (Arbeit verteilen,
   Fundzonen, Freizeit-Pflicht, Eile), `life` (`VillageLife`: Stimmung, Gräber, Fest, Mahlzeiten, Häuser, Paare, Kinder),
   `growth` (Freischalten, Baumenü-Gruppen, Trupps), `defense` (Pfeile/Bögen, Tor ausbauen, Steg, Wachen, Glocke,
   Belagerung), `crafting` (Werkzeug, Ausrüstung des Helden bestellen, der Wachen von selbst, Techniken, Karren), `livestock` (Herde, Ställe, Schlachten,

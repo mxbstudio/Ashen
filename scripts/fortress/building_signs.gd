@@ -43,7 +43,7 @@ func update_label() -> void:
 		if me.burial_text() != "":
 			t += "\n" + me.burial_text()
 	if me.is_field():
-		t = "%s (%d %s)" % [me.display_name(), me.plots.size(), "field" if me.plots.size() == 1 else "fields"] \
+		t = "%s (%d beds)" % [me.display_name(), me.cell_count()] \
 				+ t.substr(me.display_name().length())
 		var parts := []
 		if me.farming._ripe_cells() > 0:

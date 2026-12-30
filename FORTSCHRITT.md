@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Bauen und Wege im Lager (30.12., Wunschliste Max):** Farm ohne trapezförmige Felder: Das Getreide wächst ohne Reihen und Kanten rings um den Hof
+(`field_crops.gd`, `farming.bed_angle`), 8 Beete je Stufe wie vorher, an Baustelle und Vorschau keine Feldflächen mehr. Erst fällen, dann bauen: Steht
+oder liegt auf dem Bauplatz ein Baum, geht es nicht (`forest.tree_on`, im Baumenü rot); Stümpfe räumt der Bau weg. Bäume vor Häusern verschwinden nicht mehr
+von selbst, wachsen dort nur nicht nach. Ein einziger, gerader Weg vom Hain über das Feuer zum Tor (`Lanes.STREETS`), dafür rund 45 Bäume mehr im Lager. Mine und
+Steinbruch passen Wand an Wand (7 statt 10,4 m Abstand). Fischerhütte auch im Lager am Westufer; dort sicher, fängt aber langsamer (`fisherhut_camp`
+0,7, meine Wahl, damit draußen einen Sinn behält). Geprüft: Stand aus #602 geladen, Speichertest, 4 Tage Simulation (Holz 41 statt 39 je Tag). Offen: Rückmeldung.
+
 **Eisenmine dreht sich nicht mehr weg (30.12., Max: „manchmal 90° verdreht und lässt sich nicht platzieren“):** Westlich des Tors drehte sich die Mine zum
 Feuer und passte dort nirgends hin. Mine und Steinbruch (`BuildingData.AT_WALL`) stehen jetzt immer mit dem Rücken an der Mauer und rasten beim Setzen dort ein,
 egal wohin man tippt (`construction.place_pos`). Freie Plätze für die Mine: 23 statt 10. Geprüft: ganze Mauer abgefahren, Ausbau bis Stufe 3.

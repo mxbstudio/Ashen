@@ -123,16 +123,16 @@ var house_levels := 5             # Wohnwabe: Stufen (Stufe 1 = 2 Häuser, je St
 var house_fine_level := 4         # ab dieser Stufe Fachwerkhäuser (braucht Bretter, Stimmung + timber_mood)
 var cost_house := 10              # Wohnwabe: Holz für Stufe 1 (Brunnen + 2 Häuser)
 var cost_house_level := 6         # Holz je weitere Stufe (ab Stufe 3 + 3 Stein, ab Fachwerk + 6 Bretter)
-var farm_yard := 2.3              # m Hof der Farm (innen), die Felder-Keile reichen bis yard_reach
-var yard_reach := 4.45            # m so weit reichen Farm-Felder, Zaun und Baumplätze der Försterei (wie die alte große Wabe)
+var farm_yard := 2.3              # m Hof der Farm (innen), ringsum wächst Getreide bis yard_reach
+var yard_reach := 4.45            # m so weit reichen Getreide der Farm und Baumplätze der Försterei (wie die alte große Wabe)
 var hex_cross_cost := 1.8         # Wegsuche: quer über Waben mit Gebäude kostet so viel mehr (Bewohner nehmen die Wege dazwischen)
-var street_clear := 1.7           # m um die Mitte der Dorfwege wird nicht gebaut (Lanes.STREETS, Weg gut 2 m breit)
+var street_clear := 1.7           # m um die Mitte des Dorfwegs wird nicht gebaut (Lanes.STREETS, Weg gut 2 m breit)
 var label_near := 9.0             # m – so nah am Helden zeigen Gebäude ihren Namen (60. Chat)
 var fire_clear := 4.0             # m um die Mitte des Lagerfeuers bleiben frei (Feuerstelle 1,4 m + gut 2,5 m, 55. Chat)
 var residents_max := 120           # Sicherheitsgrenze für die Leistung am Handy (getestet: 120 Träger, Ø 67 FPS)
 # --- Stufe 2: Farm (29. Chat, ersetzt Getreidefeld + Scheune; kein Saatgut mehr) ---
 var cost_farm := 12                # Farm: Holz (Hof, Zäune, Pflöcke) – legt bis zu 8 Felder (je 2 × 2 Rasterfelder) an
-var field_cells_per_farmer := 8    # je so viele Rasterfelder ein Bauer (8 Felder = 32 Rasterfelder = 4 Bauern)
+var field_cells_per_farmer := 8    # je so viele Rasterfelder ein Bauer (24 Beete = 3 Bauern)
 var field_plow_seconds := 5.0      # s Arbeit je Rasterfeld beim Anlegen (umgraben, ohne Pflug), dazu der Hof
 var field_sow_seconds := 10.0      # s Arbeit je Rasterfeld beim Säen
 var field_grow_seconds := 600.0    # s, bis gesätes Getreide reif ist (2 Tage, wächst auch nachts)
@@ -423,7 +423,8 @@ var cost_fisherhut := 8            # Holz
 var cost_fisherhut_stone := 2
 var fisherhut_places := 2
 var fisherhut_seconds := 15.0      # s je Fisch und Arbeiter (Fischteich im Dorf: 2 Fisch alle 40 s)
-var outwork_gap := 6.0             # m Mindestabstand zu anderen Gebäuden draußen
+var fisherhut_camp := 0.7         # im Lager (sicher) fangen sie so viel langsamer als draußen
+var outwork_gap := 6.0             # m Mindestabstand zwischen Fischerhütten
 var ore_chance := 0.35             # Graue Klippen: je abgebautem Stein so wahrscheinlich 1 Eisenerz dazu
 var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Balancing 30.11. wieder 3)
 var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (vorher 120)

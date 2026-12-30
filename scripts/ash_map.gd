@@ -133,19 +133,18 @@ func _draw_tracks(n: Node2D) -> void:
 	for t in Outland.trails():   # Pfade zu den Wegmarken: ausgetreten
 		n.draw_polyline(t, Color(0.24, 0, 0), 3.4)
 		n.draw_polyline(t, Color(0.3, 0, 0), 1.7)
-	for w in Lanes.ways():       # Dorfwege: in der Mitte ausgetreten, zum Rand weich
+	for w in Lanes.ways():       # Dorfweg: in der Mitte ausgetreten, zum Rand weich
 		for i in 12:
 			n.draw_polyline(w, Color(0.08, 0, 0), 2.7 - i * 0.2, true)
 	for i in 14:                 # die Lichtung vor dem Tor
 		n.draw_circle(Vector2(0.5, -8.0), 8.0 - i * 0.45, Color(0.02, 0, 0))
-	for b in get_tree().get_nodes_in_group("buildings"):   # Äcker: umgegrabene Erde statt Asche
+	for b in get_tree().get_nodes_in_group("buildings"):   # wo Getreide wächst, ist die Asche weich aufgelockert
 		if b.kind == "farm" and b.built and _inside(Vector2(b.global_position.x, b.global_position.z), 12.0):
 			n.draw_set_transform(Vector2(b.global_position.x, b.global_position.z))
-			for s in b.plots:
-				var d := Vector2.from_angle(deg_to_rad(30.0 + 60.0 * s))
-				var t := d.orthogonal() * tan(PI / 6.0)
-				n.draw_colored_polygon(PackedVector2Array([(d - t) * Config.farm_yard, (d - t) * Config.yard_reach,
-						(d + t) * Config.yard_reach, (d + t) * Config.farm_yard]), Color(0.9, 0, 0))
+			for i in b.cell_count():
+				var p: Vector3 = b.farming._cell_local(i)
+				for k in 6:
+					n.draw_circle(Vector2(p.x, p.z), 1.15 - k * 0.17, Color(0.07, 0, 0))
 	for t in _tracks:
 		var k: float = 1.0 - (_now - t[3]) / FILL
 		if k > 0.0 and _inside(t[0], 1.0):

@@ -2,7 +2,7 @@
 ## - 34. Chat (Max: „sollen sich langsam entwickeln, wenn sie genutzt werden“): wo Bewohner oft laufen, nutzt
 ##   sich der Boden ab – erst ein Trampelpfad (bis +5 %), bei viel Betrieb Kies (+10 %). Ungenutzt verblasst beides
 ##   wieder. 39. Chat (Max): auch vor der Mauer, Wege malen im Baumenü ist gestrichen.
-## - 27.12.: die festen Dorfwege (Lanes.STREETS) und Gassen von 1,6 m – deshalb sucht die Wegsuche auf 1-m-Feldern.
+## - 27.12.: der feste Dorfweg (Lanes.STREETS) und Gassen von 1,6 m – deshalb sucht die Wegsuche auf 1-m-Feldern.
 ## - Wegsuche: Bewohner suchen sich beim Losgehen einen Weg über das Raster (A*): Wege nehmen sie, wenn es sich
 ##   lohnt, um Häuser gehen sie herum. Ergebnisse werden gemerkt (gleiche Gänge kosten nichts mehr) und je Bild
 ##   höchstens Config.path_budget Suchen – fürs Handy.
@@ -174,7 +174,7 @@ func refresh(dt: float) -> void:
 	if outside:
 		# 23. Chat: draußen – nur die Gebäude vor der Mauer sperren
 		for b in fort.buildings:
-			if BuildingData.is_outwork(b.kind):
+			if not Hex.is_inside(b.position):
 				_mark(cov, b.rect())
 	else:
 		for a in fort.construction.blocked_areas():

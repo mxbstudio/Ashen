@@ -95,7 +95,7 @@ func _apply(n: float) -> void:
 ## 56. Chat (Max): Nachts hat jedes Gebäude drinnen eine Laterne außen an einem Pfahl, damit man es sieht – auch wenn
 ## niemand drin ist. Steht an der Ecke zur Kamera hin.
 func _night_lamp(b: Node3D, on: bool) -> void:
-	if not b.built or b.kind == "gatework" or BuildingData.is_outwork(b.kind):
+	if not b.built or b.kind == "gatework" or not Hex.is_inside(b.position):
 		return
 	var lamp: Node3D = b.get_meta("night_lamp") if b.has_meta("night_lamp") else null
 	if lamp == null:
