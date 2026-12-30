@@ -449,11 +449,6 @@ func _hover_step() -> void:
 					if p.x >= r[0] and p.x <= r[2] and p.z >= r[1] and p.z <= r[3]:
 						hit = b
 						break
-				if hit == null:
-					for h in huts:
-						if h.built and Vector2(p.x - h.position.x, p.z - h.position.z).length() < 1.6:
-							hit = h
-							break
 				if hit:
 					break
 	if hit == _hovered:
@@ -833,8 +828,8 @@ func _goods_step(dt: float) -> void:
 				break
 
 
-## Wohnplätze (fünfzehnter Chat, ersetzen die Höchstzahl je Ausbaustufe): am Lagerfeuer und in den Häusern der
-## Wohnwaben (je Geschoss Config.hut_places). Seit 19.12. brauchen auch Kinder einen Platz. Überlebende und Kinder kommen nur,
+## Wohnplätze (fünfzehnter Chat, ersetzen die Höchstzahl je Ausbaustufe): am Lagerfeuer und in den Wohnhäusern
+## (je Geschoss Config.hut_places). Seit 19.12. brauchen auch Kinder einen Platz. Überlebende und Kinder kommen nur,
 ## wenn ein Platz frei ist; die Trupps kommen trotzdem. Dazu eine Sicherheitsgrenze für die Leistung am Handy (Config.residents_max).
 func places() -> int:
 	return huts.reduce(func(n, h): return n + h.places(), Config.fire_places)

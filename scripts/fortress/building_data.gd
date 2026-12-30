@@ -29,7 +29,7 @@ const STALL_OF := {"ochse": "cattle", "kuh": "cattle", "schwein": "pigsty", "huh
 ## dann wird er zu einem dieser Ställe.
 const STALLS := ["henhouse", "pigsty", "sheepfold", "cattle"]
 
-const NAMES := {"farm": "Farm", "house": "Houses",
+const NAMES := {"farm": "Farm", "house": "House",
 		"kitchen": "Cookfire", "woodcutter": "Woodcutter's Hut", "gatherer": "Gatherer's Hut",
 		"storehouse": "Storehouse",
 		"stall": "Stall", "cattle": "Cattle Barn", "pigsty": "Pigsty", "henhouse": "Henhouse", "sheepfold": "Sheepfold",
@@ -76,9 +76,8 @@ static func recipe(k: String) -> Dictionary:
 	return {}
 
 
-## Wohnwabe (34. Chat; 27.12. enger): Stufe 1 = 2 Häuser am Brunnen, Stufe 2 das dritte, danach je Stufe ein Geschoss mehr.
-## Jedes Geschoss hat Platz für Config.hut_places Bewohner. Ab Stufe 4 Fachwerk (Stimmung +).
-## Die Häuser selbst sind hut.gd-Knoten der Festung (fortress.huts), angelegt von fortress.life.add_homes().
+## Wohnhaus (30.12., Max: einzeln setzbar): Stufe 2 ein Geschoss mehr, Stufe 3 Fachwerk (Stimmung +). Je Geschoss Platz für
+## Config.hut_places Bewohner. Wer darin wohnt, merkt sich hut.gd (fortress.huts), angelegt von fortress.life.open_home().
 static func is_house(k: String) -> bool:
 	return k == "house"
 
@@ -119,7 +118,7 @@ const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gathere
 		"bakery": "baeckerei", "infirmary": "heilerstube", "herbgarden": "kraeutergarten", "workshop": "werkstatt",
 		"sawmill": "zimmerei", "mine": "eisenmine", "charcoal": "koehlerei", "festground": "festplatz",
 		"stall": "stall", "sheepfold": "schafstall", "pigsty": "schweinestall", "cattle": "rinderstall", "henhouse": "huehnerstall",
-		"farm": "hof", "quarry": "steinbruch", "house": "brunnen", "altar": "altar", "fisherhut": "fischerhuette",
+		"farm": "hof", "quarry": "steinbruch", "house": "wohnhaus", "altar": "altar", "fisherhut": "fischerhuette",
 		"ashcatcher": "aschefaenger", "cemetery": "friedhof"}
 
 
@@ -127,7 +126,7 @@ const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gathere
 const AT_WALL := ["mine", "quarry"]
 
 
-## Zeigt das Modell gespiegelt nach +x (statt +z)? Je nachdem, was näher zum Feuer zeigt. Ställe nie (ihr
+## Zeigt das Modell von sich aus gespiegelt nach +x (statt +z)? Je nachdem, was näher zum Feuer zeigt (gedreht: Building.faces). Ställe nie (ihr
 ## Grundriss ist nicht quadratisch), Gebäude an der Mauer (AT_WALL) und am Bach auch nicht.
 static func faces_x(k: String, p: Vector3) -> bool:
 	return -p.x > -p.z and not k in STALLS + AT_WALL + OUTWORK and k != "stall"
@@ -139,12 +138,8 @@ const LOW := ["kitchen", "woodcutter", "gatherer", "storehouse", "bakery", "infi
 ## Diese Arten brauchen ihren Hof oder Anbau weiter.
 const WIDE := ["farm", "mine", "quarry", "cemetery", "festground", "fisherhut", "gatework", "stall"] + STALLS
 const LANE := 1.6                  # m – so breit bleibt jede Gasse mindestens
-
-## Wohnwabe: drei Häuser im Winkel um den Brunnen, offen zur Kamera. Je Haus [Lage, Blick, Garten]
-## vom Brunnen aus; ab der dritten Stufe
-## bekommt eins nach dem anderen ein Geschoss dazu (house_count).
-const HOMES := [[Vector3(-3.8, 0, -3.6), Vector3.BACK, Vector3(2.1, 0, 2.2)], [Vector3(1.2, 0, -3.8), Vector3.BACK, Vector3(2.2, 0, -0.5)],
-		[Vector3(-4.0, 0, 1.2), Vector3.RIGHT, Vector3(-0.5, 0, 2.3)]]
+## Diese Häuser dürfen Wand an Wand stehen und wachsen dann zusammen (quarter.gd).
+const JOINS := LOW + ["house"]
 
 
 static func is_slim(k: String) -> bool:
@@ -158,11 +153,14 @@ static func tall(p: Vector3) -> bool:
 	return front < 1.5 or front > 16.0 or absf(d.x - d.z) * 0.7071 > 13.0
 
 
-## Modelldatei (assets/look/3d) einer Art auf Stufe l. Brunnen, Fischerhütte und der Stall ohne Tierart haben nur eine Form.
-static func look_file(k: String, l: int, path := "", high := true) -> String:
+## Modelldatei (assets/look/3d) einer Art auf Stufe l. Fischerhütte und der Stall ohne Tierart haben nur eine Form, Wohnhäuser
+## je Platz eine andere (variant 0 bis 2): drei niedrige, mit zweitem Geschoss drei hohe und ein breites zur Kamera hin.
+static func look_file(k: String, l: int, path := "", high := true, variant := 0) -> String:
+	if k == "house":
+		return "wohnhaus" + (["", "_2", "_3"][variant] if l <= 1 else "_%d" % (5 + variant) if high else "_4")
 	if l > Building.MAX_LEVEL:
 		return LOOK_3D[k] + "_4" + path
-	if l <= 1 or k in ["house", "fisherhut", "stall"]:
+	if l <= 1 or k in ["fisherhut", "stall"]:
 		return LOOK_3D[k]
 	return LOOK_3D[k] + ("_%d" if high or not k in LOW else "_flach_%d") % l
 
@@ -171,9 +169,7 @@ static func look_file(k: String, l: int, path := "", high := true) -> String:
 static var _plots := {}
 
 
-static func plot_rect(k: String, p: Vector3) -> Array:
-	if k == "house":
-		return [p.x - 5.6, p.z - 5.5, p.x + 3.1, p.z + 3.1]
+static func plot_rect(k: String, p: Vector3, fx: bool) -> Array:
 	if not _plots.has(k):
 		var box := AABB(Vector3(-1.7, 0, -1.5), Vector3(3.4, 1, 3.0))   # ohne Bild: das Standardhaus
 		if LOOK_3D.has(k) and k != "farm":
@@ -187,28 +183,26 @@ static func plot_rect(k: String, p: Vector3) -> Array:
 				box = box.merge((load("res://assets/look/3d/%s.res" % a) as Mesh).get_aabb())
 		_plots[k] = box
 	var bb: AABB = _plots[k]
-	if faces_x(k, p):
+	if fx:
 		bb = AABB(Vector3(bb.position.z, 0, bb.position.x), Vector3(bb.size.z, 1, bb.size.x))
 	return [p.x + bb.position.x, p.z + bb.position.z, p.x + bb.end.x, p.z + bb.end.z]
 
 
 ## Die kleinen Waben, die ein Gebäude dieser Art bei p belegt (Farm: Kreis bis zum Rand des Getreides).
-static func plot_hexes(k: String, p: Vector3) -> Array:
+static func plot_hexes(k: String, p: Vector3, fx: bool) -> Array:
 	if k == "farm":
 		var r := Config.yard_reach + 0.3
 		return Hex.centers_in(p.x - r, p.z - r, p.x + r, p.z + r).filter(
 				func(c): return Vector2(c.x - p.x, c.z - p.z).length() <= r)
-	var a := plot_rect(k, p)
+	var a := plot_rect(k, p, fx)
 	var m := -0.1 if is_slim(k) or k in AT_WALL else 0.4
 	return Hex.centers_in(a[0] - m, a[1] - m, a[2] + m, a[3] + m)
 
 
-## Mauern eines Gebäudes bei p als [x0, z0, x1, z1]; bei der Wohnwabe die drei Häuser.
-static func walls(k: String, p: Vector3) -> Array:
-	var boxes := HOMES.map(func(h): return [p + h[0], h[1] == Vector3.RIGHT]) if k == "house" else [[p, faces_x(k, p)]]
-	return boxes.map(func(b):
-		var h := Vector2(1.5, 1.7) if b[1] else Vector2(1.7, 1.5)
-		return [b[0].x - h.x, b[0].z - h.y, b[0].x + h.x, b[0].z + h.y])
+## Mauern eines Gebäudes bei p (x, z), fx = Tür nach +x.
+static func walls(p: Vector3, fx: bool) -> Rect2:
+	var h := Vector2(1.5, 1.7) if fx else Vector2(1.7, 1.5)
+	return Rect2(Vector2(p.x, p.z) - h, h * 2.0)
 
 
 static func base_cost(kind: String) -> int:

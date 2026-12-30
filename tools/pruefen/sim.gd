@@ -54,9 +54,10 @@ func _place(kind: String, near: Vector3) -> bool:
 	list.sort_custom(func(a, b): return a.distance_to(near) < b.distance_to(near))
 	var why := ""
 	for c in list:
-		why = f.construction.place_blocker(c, kind)
+		var at: Array = f.construction.place(kind, c)
+		why = f.construction.place_blocker(at[0], kind, at[1])
 		if why == "":
-			f.construction.add_site(kind, c)
+			f.construction.add_site(kind, at[0], at[1])
 			print("  PLACE %s at %s (t=%.0f, D%d)" % [kind, c, t, f.day])
 			return true
 		if "wood" in why or "stone" in why or "needs" in why or "level" in why:

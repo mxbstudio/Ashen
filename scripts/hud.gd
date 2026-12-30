@@ -543,7 +543,8 @@ func _draw() -> void:
 	_draw_toasts(font, top)
 	if player.is_alive() and UiStyle.fight < 1.0:   # Band unter den fünf Menü-Knöpfen (UiStyle.place_in_row)
 		_band(UiStyle.menu_row(size, 0).merge(UiStyle.menu_row(size, 4)), 0.72 * (1.0 - UiStyle.fight))
-	_draw_skill_bar(font, player.skill_bar)
+	if fortress.construction.placing == "":   # sonst liegen dort die Knöpfe zum Setzen
+		_draw_skill_bar(font, player.skill_bar)
 	_draw_combo()
 	_draw_level(font)
 	_draw_found(font)

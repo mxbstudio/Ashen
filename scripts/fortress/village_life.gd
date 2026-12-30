@@ -3,7 +3,6 @@
 class_name VillageLife
 extends RefCounted
 
-const HutScript := preload("res://scripts/fortress/hut.gd")
 
 var graves: Array = []             # [Name, Todesursache] – Gräber an der Westmauer
 var burials: Array = []            # 21. Chat: Namen der Toten, die der Totengräber noch bestatten muss
@@ -93,7 +92,7 @@ func _update_graves() -> void:
 		l.position.y = 1.25
 		g.add_child(l)
 		_grave_nodes.append(g)
-	var turn := Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0)) if cem and BuildingData.faces_x("cemetery", cem.global_position) else Basis()
+	var turn := Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0)) if cem and cem.faces else Basis()
 	for i in _grave_nodes.size():
 		_grave_nodes[i].position = _grave_pos(i, cem)
 		(_grave_nodes[i].get_child(0) as Node3D).basis = turn
@@ -118,7 +117,7 @@ func _grave_pos(i: int, cem: Node3D) -> Vector3:
 			p = Vector3(-3.2 + (i % 6) * 0.95, 0, 2.15 + (i / 6 - 4) * 0.7)
 		elif i >= 12:
 			p = Vector3(-3.2 + (i % 2) * 0.75, 0, -1.2 + (i / 2 - 6) * 0.58)
-		if BuildingData.faces_x("cemetery", cem.global_position):
+		if cem.faces:
 			p = Vector3(p.z, 0, p.x)
 		return cem.global_position - fort.global_position + p
 	return Vector3(-12.0 + (i % 3) * 0.9, 0, -7.6 + (i / 3) * 1.2)   # 34. Chat: Kern-Wabe links hinter dem Tor
@@ -337,24 +336,12 @@ func children_of(r: Node3D) -> int:
 	return n
 
 
-## Wohnwabe: fehlende Häuser am Brunnen anlegen, danach Geschosse; ab Stufe Config.house_fine_level Fachwerk.
-func add_homes(b: Node3D) -> void:
-	var mine := fort.huts.filter(func(h): return h.get_meta("wabe", null) == b)
-	var spots := BuildingData.HOMES
-	for i in range(mine.size(), mini(b.house_count(), spots.size())):
-		var h := Node3D.new()
-		h.set_script(HutScript)
-		h.face = spots[i][1]
-		h.garden_at = spots[i][2] - spots[i][0]
-		h.position = b.position + spots[i][0]
-		h.set_meta("wabe", b)
-		fort.add_child(h)
-		fort.huts.append(h)
-		mine.append(h)
-	for i in mine.size():
-		mine[i].fine = b.level >= Config.house_fine_level
-		mine[i].raise((b.house_count() + spots.size() - 1 - i) / spots.size())
-	fort.construction._update_solid()
+## Das Wohnhaus b ist fertig oder höher: wer noch kein Zuhause hat, zieht ein.
+func open_home(b: Building) -> void:
+	if b.home == null:
+		b.home = Hut.new()
+		b.add_child(b.home)
+		fort.huts.append(b.home)
 	_fill_homes()
 
 

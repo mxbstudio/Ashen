@@ -15,9 +15,9 @@ func _ready() -> void:
 		f.add_good(g, 300)
 	var x := -20.0
 	for k in KINDS:
-		var p := f.construction.place_pos(k, Vector3(x, 0, 40.0))
+		var at := f.construction.place(k, Vector3(x, 0, 40.0))
 		x += 9.0
-		var b: Building = f.construction.add_site(k, p)
+		var b: Building = f.construction.add_site(k, at[0], at[1])
 		b.improve()
 		b.improve()
 		if k == "stall":

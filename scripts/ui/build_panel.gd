@@ -23,11 +23,16 @@ var _placing := ""                 # Gebäudeart, die gerade gesetzt wird ("" = 
 var _place_ui: Control
 var _info: Label
 var _ok_btn: Button
+var _turn_btn: Button
 var _back_btn: Button
 var _helpers: Node3D               # Raster, Sperrflächen, Vorschau (nur beim Setzen)
-var _ghost: Node3D
+var _ghost: MeshInstance3D
+var _ghost_door: MeshInstance3D
+var _faces := false                # Tür nach +x
+var _turned := false               # … auf Wunsch gedreht
 var _ghost_mat := StandardMaterial3D.new()
 var _plate_mat := StandardMaterial3D.new()
+var _door_mat := StandardMaterial3D.new()
 var _pos := Vector3.ZERO           # Mitte der Vorschau (auf dem Raster)
 var _free_pos := Vector3.ZERO      # ungerundete Position beim Ziehen
 var _touch_index := -1
@@ -90,10 +95,12 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 16)
 	row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	UiStyle.keep_in_column(row, 24)
+	_turn_btn = UiStyle.button("Turn" + UiStyle.key_hint("R"), Color(0.8, 0.8, 0.85), 30, Vector2(0, 100))
+	_turn_btn.pressed.connect(_turn)
 	row.offset_top = -150
 	row.offset_bottom = -40
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for b in [_back_btn, _ok_btn]:
+	for b in [_back_btn, _turn_btn, _ok_btn]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_to_group("touch_blockers")
 		row.add_child(b)
@@ -103,12 +110,13 @@ func _ready() -> void:
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
 	add_sibling.call_deferred(_open_button)
-	for m in [_ghost_mat, _plate_mat, _grid_mat, _busy_mat]:
+	for m in [_ghost_mat, _door_mat, _plate_mat, _grid_mat, _busy_mat]:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.no_depth_test = m == _plate_mat
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_grid_mat.albedo_color = Color(1, 0.95, 0.8, 0.22)
+	_door_mat.albedo_color = Color(0.05, 0.04, 0.03, 0.9)
 	_busy_mat.albedo_color = Color(1, 0.3, 0.25, 0.16)
 
 
@@ -270,8 +278,8 @@ func _desc(kind: String) -> String:
 	match kind:
 		"kitchen": return "1 job: cooks grain into porridge (raw grain isn't edible). With a farm nearby, upgrades to a Tavern"
 		"farm": return "Farmstead with grain growing all around it: %d beds, each level %d more. Farmers sow, the grain ripens for 2 days, then the whole harvest comes in at once – %d grain per bed. Yields far more than mushrooms, but needs a Cookfire" % [Building.BEDS, Building.BEDS, Config.field_yield]
-		"house": return "A court with a well and 2 homes for %d residents each – every level adds one more: a third house, then upper floors (up to 6 homes). From level %d timber-framed (mood +%d)" % [
-				Config.hut_places, Config.house_fine_level, int(Config.timber_mood)]
+		"house": return "Home for %d residents, with an upper floor for %d. Level 3 is timber-framed (mood +%d). Houses built wall to wall grow together" % [
+				Config.hut_places, Config.hut_places * 2, int(Config.timber_mood)]
 		"stall": return "Once built, you choose the animals: chickens (%d places, eggs), pigs (%d, meat, hides), sheep (%d, cloth) or cattle (%d, milk, meat, hides)" % [
 				Config.stall_hens, Config.stall_pigs, Config.stall_sheep, Config.stall_cattle]
 		"bakery": return "With a hand mill: %s (needs firewood). Upgrade with a mill (needs Carpentry): grain → flour → more bread, faster" % BuildingData.recipe_text(kind)
@@ -339,6 +347,7 @@ func _note(t: String) -> Label:
 func _start_placing(kind: String) -> void:
 	_placing = kind
 	fortress.construction.placing = kind
+	get_tree().call_group("hud", "queue_redraw")
 	fortress.paths.set_highlight(true, Construction.district_of(kind))
 	fortress.paths_out.set_highlight(true)
 	_menu.visible = false
@@ -350,8 +359,9 @@ func _start_placing(kind: String) -> void:
 		p.z = Construction.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
 	elif BuildingData.is_outwork(kind):
 		p = ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)
-	_free_pos = _find_free_near(p)
-	_set_pos(_free_pos)
+	_turned = false
+	_turn_btn.visible = BuildingData.is_slim(kind)
+	_set_pos(_find_free_near(p))
 	if camera_rig:
 		camera_rig.global_position = player.global_position
 
@@ -359,6 +369,7 @@ func _start_placing(kind: String) -> void:
 func _end_placing() -> void:
 	_placing = ""
 	fortress.construction.placing = ""
+	get_tree().call_group("hud", "queue_redraw")
 	get_tree().call_group("forest", "open_view", Vector3.INF)
 	_touch_index = -1
 	fortress.paths.set_highlight(false)
@@ -378,9 +389,9 @@ func _back_to_list() -> void:
 
 
 func _confirm() -> void:
-	if _placing == "" or fortress.construction.place_blocker(_pos, _placing) != "":
+	if _placing == "" or fortress.construction.place_blocker(_pos, _placing, _faces) != "":
 		return
-	var b: Node3D = fortress.construction.add_site(_placing, _pos)
+	var b: Node3D = fortress.construction.add_site(_placing, _pos, _faces)
 	Sfx.play("pickup", -4.0)
 	get_tree().call_group("hud", "toast", "Site %s placed – builders are fetching %s" % [b.display_name(),
 			BuildingData.cost_text(b.build_cost())])
@@ -394,9 +405,10 @@ func _find_free_near(p: Vector3) -> Vector3:
 	var list: Array = Hex.centers_in(p.x - r, maxf(p.z - r, Hex.WALL_IN if _in_village(p) else Construction.OUTPOST_MIN.y), p.x + r, p.z + r)
 	list.sort_custom(func(a, b): return a.distance_to(p) < b.distance_to(p))
 	for c in list:
-		if fortress.construction.place_blocker(c, _placing) == "":
-			return c
-	return _snap(_clamp_area(p))
+		var at: Array = fortress.construction.place(_placing, c)
+		if fortress.construction.place_blocker(at[0], _placing, at[1]) == "":
+			return at[0]
+	return _clamp_area(p)
 
 
 ## Wird im Dorf gebaut (sonst draußen vor der Mauer, das kann nur die Fischerhütte)?
@@ -414,17 +426,25 @@ func _clamp_area(p: Vector3) -> Vector3:
 	return Vector3(clampf(p.x, mn.x, mx.x), 0, clampf(p.z, mn.y, mx.y))
 
 
-func _snap(p: Vector3) -> Vector3:
-	return fortress.construction.place_pos(_placing, p)
+## Tür zur anderen Seite (Häuser wachsen mit ihren Nachbarn zusammen, die Tür muss frei bleiben).
+func _turn() -> void:
+	_turned = not _turned
+	_set_pos(_free_pos)
 
 
 func _set_pos(p: Vector3) -> void:
 	_free_pos = _clamp_area(p)
-	_pos = _snap(_free_pos)
+	var at: Array = fortress.construction.place(_placing, _free_pos, _turned)
+	_pos = at[0]
+	_faces = at[1]
 	get_tree().call_group("forest", "open_view", _pos)
 	if _ghost:
-		_ghost.position = _pos + Vector3(0, 0.02, 0)
-	var why: String = fortress.construction.place_blocker(_pos, _placing)
+		var w := BuildingData.walls(_pos, _faces)
+		(_ghost.mesh as BoxMesh).size = Vector3(w.size.x, 2.0, w.size.y)
+		_ghost.position = Vector3(_pos.x, 1.02, _pos.z)
+		_ghost_door.position = Vector3(w.size.x / 2.0, -0.1, 0) if _faces else Vector3(0, -0.1, w.size.y / 2.0)
+		_ghost_door.rotation.y = PI / 2.0 if _faces else 0.0
+	var why: String = fortress.construction.place_blocker(_pos, _placing, _faces)
 	var ok := why == ""
 	var col := Color(0.35, 1.0, 0.45) if ok else Color(1.0, 0.35, 0.3)
 	_ghost_mat.albedo_color = Color(col, 0.45)
@@ -436,6 +456,9 @@ func _set_pos(p: Vector3) -> void:
 	_info.text = "%s – %s\n%s" % [title, BuildingData.cost_text(_cost_of(_placing)),
 			("There's room here. Drag or tap a hex to move." if _in_village()
 			else "There's room here. Drag or tap to move.") if ok else "Not here: %s" % why]
+	var joins: String = fortress.construction.quarter.joins(_placing, _pos, _faces) if ok else ""
+	if joins != "":
+		_info.text += "\nWall to wall with: " + joins
 	# Nachbarn (Wunsch Max): wer würde hier direkt beliefern bzw. beliefert werden?
 	var near: String = fortress.transport.near_partners_text(_placing, [_pos.x - 2.0, _pos.z - 2.0, _pos.x + 2.0, _pos.z + 2.0])
 	if near != "":
@@ -453,17 +476,15 @@ func _make_helpers() -> void:
 	_hex_view = MeshInstance3D.new()
 	_hex_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_helpers.add_child(_hex_view)
-	_ghost = Node3D.new()
-	_helpers.add_child(_ghost)
-	for w in BuildingData.walls(_placing, _pos):   # die Mauern
-		var house := MeshInstance3D.new()
-		var hb := BoxMesh.new()
-		hb.size = Vector3(w[2] - w[0], 2.0, w[3] - w[1])
-		house.mesh = hb
-		house.material_override = _ghost_mat
-		house.position = Vector3((w[0] + w[2]) / 2.0 - _pos.x, 1.0, (w[1] + w[3]) / 2.0 - _pos.z)
-		house.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_ghost.add_child(house)
+	_ghost = MeshInstance3D.new()        # die Mauern …
+	_ghost_door = MeshInstance3D.new()   # … und die Tür
+	for part in [[_ghost, Vector3.ONE, _helpers], [_ghost_door, Vector3(1.1, 1.8, 0.12), _ghost]]:
+		var box := BoxMesh.new()
+		box.size = part[1]
+		part[0].mesh = box
+		part[0].material_override = _ghost_mat if part[0] == _ghost else _door_mat
+		part[0].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part[2].add_child(part[0])
 
 
 ## 55. Chat: die kleinen Waben im Umkreis von 14 m um den Bauplatz – Umriss hell, besetzt, gesperrt oder mit Baum rot, der Platz
@@ -474,7 +495,7 @@ func _draw_hexes() -> void:
 			_pos.z + 14.0 if _in_village() else minf(_pos.z + 14.0, Hex.WALL_OUT)).filter(
 			func(c): return c.distance_to(_pos) < 14.0)
 	var mine := {}
-	for c in BuildingData.plot_hexes(_placing, _pos):
+	for c in BuildingData.plot_hexes(_placing, _pos, _faces):
 		mine[Hex.key(c)] = c
 	var lines := PackedVector3Array()
 	var busy := PackedVector3Array()
@@ -572,6 +593,9 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_accept"):
 		_confirm()
 		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_R and _turn_btn.visible:
+		_turn()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
 		_back_to_list()
 		get_viewport().set_input_as_handled()
@@ -588,5 +612,5 @@ func _input(event: InputEvent) -> void:
 		if dir != Vector2.ZERO:
 			# die Kamera schaut schräg (45°) aufs Raster: rechts/links = x, hoch/runter = z (im Dorf: eine Wabe weiter)
 			var step := Vector3(dir.x * 1.5 * Hex.radius(), 0, dir.y * Hex.height())
-			_set_pos(_pos + step)
+			_set_pos(_free_pos + step)
 			get_viewport().set_input_as_handled()

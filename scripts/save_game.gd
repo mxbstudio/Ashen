@@ -164,7 +164,7 @@ func _collect() -> Dictionary:
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.life.graves, "burials": fortress.life.burials, "restless": fortress.life.restless, "away": fortress.livestock.away, "tools": fortress.crafting.tools,
 			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.crafting.techs.keys(), "lantern": fortress.crafting.lantern_grade, "porters": fortress.transport.porters_wanted, "mule": fortress.mule.save_data() if is_instance_valid(fortress.mule) else {}, "relics": fortress.relics.save_data(), "council": fortress.council.save_data(),
-			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # Häuser entstehen mit den Wohnwaben
+			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # je Wohnhaus
 			"buildings": [],
 			"paths": fortress.paths.save_data(),   # 34. Chat: Abnutzung im Dorf (Trampelpfade, Kies)
 			"paths_out": fortress.paths_out.save_data(),   # 23. Chat: Wege vor der Mauer
@@ -184,7 +184,7 @@ func _collect() -> Dictionary:
 	}
 	# Gebäude und Baustellen (Etappe 4: frei gesetzt, deshalb mit Art und Lage)
 	for b in fortress.buildings:
-		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level if b.path == "" else b.max_level(), "path": b.path,
+		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level if b.path == "" else b.max_level(), "path": b.path, "fx": b.faces,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
 				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "fertilize": b.farming.fertilize, "prayed": b.prayed_day,
 				"night": b.night_work, "prio": b.priority})
@@ -359,19 +359,32 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.labor._assign_jobs()
 
 
-## Die n gespeicherten Häuser. Bis 27.12. standen in einer Wohnwabe bis zu sechs einzelne Häuser, heute drei mit Geschossen.
+## Die n gespeicherten Häuser (alte Wohnwaben hatten bis zu sechs, die auf weniger Häuser mit Geschossen verteilt sind).
 func _homes(n: int) -> Array:
-	if n == fortress.huts.size():
-		return fortress.huts
-	var out := []
-	for b in fortress.buildings:
-		var mine: Array = fortress.huts.filter(func(h): return h.get_meta("wabe", null) == b)
-		for i in b.house_count() if not mine.is_empty() else 0:
-			out.append(mine[i % mine.size()])
-	return out if out.size() == n else []
+	return range(n if not fortress.huts.is_empty() else 0).map(func(i): return fortress.huts[i * fortress.huts.size() / n])
 
 
-func _apply_buildings(list: Array) -> void:
+## Bis 30.12. waren zwei, dann drei Häuser um einen Brunnen ein Gebäude (Wohnwabe, fünf Stufen, je Stufe ein Geschoss mehr).
+const OLD_COURT := [[Vector3(-3.8, 0, -3.6), false], [Vector3(1.2, 0, -3.8), false], [Vector3(-4.0, 0, 1.2), true]]
+
+
+## Daraus werden einzelne Wohnhäuser an denselben Stellen.
+static func _split_court(e: Dictionary) -> Array:
+	var lvl := int(e["level"])
+	return range(mini(lvl + 1, 3) if lvl > 0 else 1).map(func(i):
+		var d := e.duplicate(true)
+		d["x"] = float(e["x"]) + OLD_COURT[i][0].x
+		d["z"] = float(e["z"]) + OLD_COURT[i][0].z
+		d["fx"] = OLD_COURT[i][1]
+		var floors: int = (lvl + 3 - i) / 3 if lvl > 0 else 0
+		d["level"] = 3 if floors == 2 and lvl > 3 else floors
+		return d)
+
+
+func _apply_buildings(saved: Array) -> void:
+	var list := []
+	for e in saved:
+		list.append_array(_split_court(e) if e["kind"] == "house" and not e.has("fx") else [e])
 	for e in list:
 		var kind := str(e["kind"])
 		if kind in GONE_KINDS:
@@ -382,7 +395,7 @@ func _apply_buildings(list: Array) -> void:
 		if kind == "orchard":
 			kind = "herbgarden"   # 19.12.: der Obstgarten ist Stufe 2 des Kräutergartens
 			lvl = maxi(lvl, 1)
-		var b: Node3D = fortress.construction.add_site(kind, Vector3(float(e["x"]), 0, float(e["z"])))
+		var b: Node3D = fortress.construction.add_site(kind, Vector3(float(e["x"]), 0, float(e["z"])), e.get("fx"))
 		b.path = str(e.get("path", ""))
 		for i in mini(lvl, b.max_level()):
 			b.improve()

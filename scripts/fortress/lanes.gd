@@ -1,5 +1,5 @@
 ## Der Dorfweg (30.12., Max: „nur noch einen Weg, der gerade aufs Tor zuläuft“): ein schmaler Pfad mit Platten und Laternen
-## am Rand vom Hain über das Feuer zum Tor, dazu Brücken, Bögen und Leinen zwischen Häusern, die eng beieinander stehen. fort = die Festung.
+## am Rand vom Hain über das Feuer zum Tor. fort = die Festung.
 class_name Lanes
 extends RefCounted
 
@@ -15,8 +15,6 @@ static var _ways: Array = []       # PackedVector2Array je Weg
 static var _dist := {}             # Stelle -> Abstand (die Wabenmitten werden immer wieder gefragt)
 
 var fort: Fortress
-var _links: Node3D
-var _links_for := 0                # Prüfsumme der Häuser, für die sie stehen
 
 
 func _init(host: Fortress) -> void:
@@ -63,71 +61,32 @@ func lay() -> void:
 				left += 1.5
 				if rng.randf() > 0.85:
 					continue
-				var slab: MeshInstance3D = LookProp.building(["pflaster", "pflaster_2", "pflaster_3"][rng.randi() % 3]).get_child(0)
-				slab.get_parent().free.call_deferred()
-				slab.get_parent().remove_child(slab)
-				slab.position = Vector3(p.x + rng.randf_range(-0.3, 0.3), 0.04, p.y + rng.randf_range(-0.3, 0.3))
-				slab.rotation.y = rng.randf() * TAU
 				var cell := Vector2i((p / 20.0).floor())
 				if not parts.has(cell):
 					parts[cell] = Node3D.new()
 					fort.add_child(parts[cell])
-				parts[cell].add_child(slab)
+				slab(parts[cell], p + Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3)), rng.randi() % 99)
 			left -= len
 	for c in parts:
 		MeshMerge.merge(parts[c])
 	for p in LANTERNS:
-		_lit(fort, "pfahl").position = p
+		lit(fort, "pfahl").position = p
 
 
 ## Leuchtet nachts immer (day_night.gd).
-func _lit(parent: Node3D, file: String) -> Node3D:
+static func lit(parent: Node3D, file: String) -> Node3D:
 	var l := LookProp.building(file)
 	l.add_to_group("way_lamps")
 	parent.add_child(l)
 	return l
 
 
-## Verbindungen über den Gassen: wo sich zwei Mauern auf Gassenbreite gegenüberstehen. Neu nur, wenn sich ein Haus ändert.
-func link_houses() -> void:
-	var walls := []                 # [x0, z0, x1, z1, Höhe, Art]
-	for b in fort.buildings:
-		if b.built and b.kind != "house" and BuildingData.is_slim(b.kind):
-			walls.append(BuildingData.walls(b.kind, b.position)[0] + [_height(b), b.kind])
-	for h in fort.huts:
-		var s: Vector2 = h.half_size()
-		walls.append([h.position.x - s.x, h.position.z - s.y, h.position.x + s.x, h.position.z + s.y, _height(h), "house"])
-	if hash(walls) == _links_for:
-		return
-	_links_for = hash(walls)
-	if _links:
-		_links.queue_free()
-	_links = Node3D.new()
-	fort.add_child(_links)
-	for i in walls.size():
-		for j in range(i + 1, walls.size()):
-			for k in 2:                 # 0 = nebeneinander (x), 1 = hintereinander (z)
-				var a: Array = walls[i]
-				var b: Array = walls[j]
-				if a[k] > b[k]:
-					a = walls[j]
-					b = walls[i]
-				var gap: float = b[k] - a[k + 2]
-				var lo := maxf(a[1 - k], b[1 - k])
-				var hi := minf(a[3 - k], b[3 - k])
-				if gap > 1.2 and gap < 2.9 and hi - lo > 1.4:
-					_link(k, (a[k + 2] + b[k]) / 2.0, (lo + hi) / 2.0, gap, minf(a[4], b[4]), a[5] in ["charcoal", "sawmill"] or b[5] in ["charcoal", "sawmill"])
-
-
-func _link(k: int, mid: float, side: float, gap: float, low: float, simple: bool) -> void:
-	var p := Vector3(side, 0, mid) if k == 1 else Vector3(mid, 0, side)
-	var kinds := ["leine", "schwibbogen", "bruecke"]
-	var n := posmod(int(floorf(p.x * 7.0 + p.z * 13.0)), 3 if k == 0 and low > 5.4 else 2)
-	var l := _lit(_links, kinds[0 if simple else n])
-	l.position = p
-	l.rotation.y = k * PI / 2.0
-	l.scale.x = clampf((gap + 1.1) / 2.9, 0.8, 1.35)
-
-
-static func _height(b: Node3D) -> float:
-	return b.look.get_child(0).mesh.get_aabb().end.y if is_instance_valid(b.look) else 3.0
+## Versunkene Bodenplatten bei p, seed bestimmt Form und Drehung.
+static func slab(parent: Node3D, p: Vector2, seed: int) -> void:
+	var look := LookProp.building(["pflaster", "pflaster_2", "pflaster_3"][posmod(seed, 3)])
+	var mi: MeshInstance3D = look.get_child(0)
+	look.remove_child(mi)
+	look.free()
+	mi.position = Vector3(p.x, 0.04, p.y)
+	mi.rotation.y = seed * 2.4
+	parent.add_child(mi)

@@ -360,10 +360,10 @@ func _start_act(a: String) -> void:
 				me._path_to(me.house.bed_pos() if me.house else me._around(fire, 2.5, 3.5))
 		"garden_build":
 			me.activity = "plants a garden by the house"
-			me._path_to(me.house.garden_pos())
+			me._path_to(me.house.bed_pos())
 		"garden":
 			me.activity = "harvests vegetables from own garden"
-			me._path_to(me.house.garden_pos())
+			me._path_to(me.house.bed_pos())
 		"practice":
 			me.activity = "practices voluntarily: %s (level %d)" % [Resident.SKILLS[practice_cat()], me.skill_level(practice_cat())]
 			me._path_to(me.job.work_spot() + Vector3(me._rng.randf_range(-0.8, 0.8), 0, me._rng.randf_range(-0.8, 0.8)))

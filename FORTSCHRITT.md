@@ -1,5 +1,16 @@
 # Aschen – Fortschritt
 
+**Gebäude wachsen zusammen (30.12., Max: „fließender aneinander bauen … neue Formen … Durchgänge … Höfe“; Entwurf: „Ja, mit einzelnen Wohnhäusern“):**
+`fortress/quarter.gd`, alles folgt nur aus der Lage, im Spielstand steht nur die Türseite (`fx`). Beim Setzen rasten Häuser Wand an Wand oder mit 2,5 m Durchgang
+ein (`construction.place`), Knopf „Turn“ (R) dreht die Tür. Wand an Wand = Dächer am Nachbarn abgeschnitten; Lücke bis 3,1 m = Torhaus (zeigt eine Tür hinein: Bogen oder
+Leine); verdeckt ein Haus die Tür der Ecke, wird ein Treppenturm der Eingang; von drei Seiten umbaut ab 14 m² = Hof mit Platten, Brunnen oder Baum, Mauer mit Bogentor.
+Regeln: jede Tür bleibt frei (2,5 m davor), Kochstelle und Heilerstube nie zugebaut, kein Hof ohne Ausgang, sonst Gasse ab 1,6 m. Es wachsen mit: `BuildingData.JOINS`
+(Wohnhaus, Kochstelle, Holzfäller, Sammler, Vorratslager, Bäckerei, Heilerstube, Werkstatt, Zimmerei). Wohnhäuser einzeln statt als Gruppe am Brunnen: 5 Holz für 4 Plätze,
+Stufe 2 (4 Holz, 2 Stein) 8 Plätze, Stufe 3 (3 Holz, 1 Stein, 4 Bretter) Fachwerk; drei ausgebaute kosten so viel wie vorher die Gruppe. Alte Gruppen werden beim Laden
+zu einzelnen Häusern an denselben Stellen, gleich viele Plätze (`save_game._split_court`). Dorfrat baut ebenfalls angrenzend. Geprüft: Hof aus neun Häusern, 27 wild und
+30 vom Rat gesetzte Häuser (jede Tür erreichbar), alter Stand, Speichertest, Bautest. Rechenzeit im Container: ein Schnitt rund 17 ms, je Haus auf eigene Bilder verteilt. Offen:
+Bildrate am Handy, Rückmeldung.
+
 **Bauen und Wege im Lager (30.12., Wunschliste Max):** Farm ohne trapezförmige Felder: Das Getreide wächst ohne Reihen und Kanten rings um den Hof
 (`field_crops.gd`, `farming.bed_angle`), 8 Beete je Stufe wie vorher, an Baustelle und Vorschau keine Feldflächen mehr. Erst fällen, dann bauen: Steht
 oder liegt auf dem Bauplatz ein Baum, geht es nicht (`forest.tree_on`, im Baumenü rot); Stümpfe räumt der Bau weg. Bäume vor Häusern verschwinden nicht mehr

@@ -1,6 +1,6 @@
 ## Dorfrat (19.12., Entwurf „Denkende Bewohner“ Schritt 3): Alle Config.council_interval s nimmt er den größten Engpass
 ## aus dem Dorfgedächtnis (fortress.ledger) und geht die Kette rückwärts – Essen fehlt, Getreide ist da → die Küche ist
-## zu klein; Getreide fehlt → Farm; Holz fehlt → Holzfäller; alle Betten belegt → Wohnwabe. Daraus wird ein Vorschlag:
+## zu klein; Getreide fehlt → Farm; Holz fehlt → Holzfäller; alle Betten belegt → Wohnhaus. Daraus wird ein Vorschlag:
 ## ein Gebäude ausbauen oder neu bauen (mit Bauplatz-Wertung). 24.12. (Max): Er entscheidet auch über das Tor – die
 ## erste Verstärkung von sich aus, die zweite ab Config.council_gate_day, sonst, wenn das Tor in der letzten Belagerung
 ## unter die Hälfte fiel (dann vor allem anderen) – und baut
@@ -182,7 +182,7 @@ func _new(kind: String, why: String) -> Dictionary:
 	var f := _fort()
 	var key := "new:" + kind
 	var have: int = f.buildings.filter(func(x): return x.kind == kind).size()
-	if have >= 1 + f.residents.size() / Config.council_per_kind:
+	if have >= 1 + f.residents.size() * (3 if kind == "house" else 1) / Config.council_per_kind:
 		return {}   # genug von dieser Art für so viele Bewohner
 	if _declined.get(key, -9) >= f.day - 1:
 		return {}
@@ -194,11 +194,11 @@ func _new(kind: String, why: String) -> Dictionary:
 	var miss: Dictionary = f.cost_missing(BuildingData.kind_cost(kind), true)
 	if not miss.is_empty():
 		return _lack(kind, miss)
-	var pos := best_spot(kind)
-	if pos == Vector3.INF:
+	var at := best_spot(kind)
+	if at.is_empty():
 		return {}
 	var nm2: String = BuildingData.NAMES[kind]
-	return {"key": key, "kind": kind, "pos": pos, "why": why,
+	return {"key": key, "kind": kind, "pos": at[0], "faces": at[1], "why": why,
 			"ask": "New building: %s (%s)?" % [nm2, BuildingData.cost_text(BuildingData.kind_cost(kind))]}
 
 
@@ -226,7 +226,8 @@ func _partners(kind: String) -> Array:
 
 
 ## Bauplatz-Wertung: freie Waben im Viertel der Art (60. Chat), nah am Lager und an ihren Partnern, und an einer Straße.
-func best_spot(kind: String) -> Vector3:
+## Gibt [Lage, Tür nach +x] zurück, [] = kein Platz.
+func best_spot(kind: String) -> Array:
 	var f := _fort()
 	var d: Array = Construction.district_of(kind)
 	var r: Array = d[1] if not d.is_empty() else [-64, -10.5, 40, 74]
@@ -254,9 +255,10 @@ func best_spot(kind: String) -> Vector3:
 		cost[c] += way / maxi(near.size() + int(store), 1)
 	list.sort_custom(func(a, b): return cost[a] < cost[b])
 	for c in list.slice(0, 400):
-		if f.construction.place_blocker(c, kind) == "":
-			return c
-	return Vector3.INF
+		var at: Array = f.construction.place(kind, c)
+		if f.construction.place_blocker(at[0], kind, at[1]) == "":
+			return at
+	return []
 
 
 ## Ja (Tipp auf dem Vorschlag) – oder im Modus „Selbst“ ohne Rückfrage.
@@ -283,9 +285,9 @@ func _carry_out(p: Dictionary, alone: bool) -> void:
 	elif p["kind"] == "gatework":
 		f.defense.start_gate_upgrade()   # meldet sich selbst
 	else:
-		if f.construction.place_blocker(p["pos"], p["kind"]) != "":
+		if f.construction.place_blocker(p["pos"], p["kind"], p["faces"]) != "":
 			return
-		f.construction.add_site(p["kind"], p["pos"])
+		f.construction.add_site(p["kind"], p["pos"], p["faces"])
 		f.message.emit("%s has marked out a building site: %s." % [elder_name, BuildingData.NAMES[p["kind"]]] if alone
 				else "Construction site: %s" % BuildingData.NAMES[p["kind"]])
 

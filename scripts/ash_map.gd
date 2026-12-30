@@ -165,8 +165,6 @@ func _draw_bodies(n: Node2D) -> void:
 			if is_instance_valid(b.look):
 				foot = b.look.get_child(0).mesh.get_meta("fuss", foot)
 			_body(n, b.global_position, foot[0], foot[1])
-	for h in get_tree().get_nodes_in_group("huts"):
-		_body(n, h.global_position, h.half_size(), 2.6)
 	var reach := extent.length() * 0.5
 	for r in Lights.occluders_around(center, reach):
 		if not r.is_in_group("buildings"):

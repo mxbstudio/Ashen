@@ -36,7 +36,7 @@ func _init_cells() -> void:
 ## davor wächst erst mit der letzten Stufe zu (gespiegelt wie das Haus).
 func bed_angle(i: int) -> float:
 	var a := deg_to_rad(-30.0 + 30.0 * (i / 2))
-	return PI / 2.0 - a if BuildingData.faces_x(me.kind, me.global_position) else a
+	return PI / 2.0 - a if me.faces else a
 
 
 ## Mitte eines Beets (relativ zur Hofmitte).

@@ -42,6 +42,8 @@ func update_label() -> void:
 			t += "\n%d/%d residents" % [me.workers.size(), me.capacity()]
 		if me.burial_text() != "":
 			t += "\n" + me.burial_text()
+	if me.home:
+		t += "\n" + me.home.text()
 	if me.is_field():
 		t = "%s (%d beds)" % [me.display_name(), me.cell_count()] \
 				+ t.substr(me.display_name().length())

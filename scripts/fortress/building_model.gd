@@ -91,8 +91,9 @@ func _build_house() -> void:
 
 
 func _build_look() -> void:
-	var file := BuildingData.look_file(me.kind, clampi(me.level, 1, Building.MAX_LEVEL + int(me.path != "")), me.path, BuildingData.tall(me.global_position))
-	me.look = LookProp.building(file, BuildingData.faces_x(me.kind, me.global_position))
+	var file := BuildingData.look_file(me.kind, clampi(me.level, 1, Building.MAX_LEVEL + int(me.path != "")), me.path, BuildingData.tall(me.global_position),
+			posmod(int(floorf(me.position.x * 7.0 + me.position.z * 13.0)), 3))   # Wohnhaus: fest je Platz
+	me.look = LookProp.building(file, me.faces)
 	me._house.add_child(me.look)
 	var mi: MeshInstance3D = me.look.get_child(0)
 	if mi.mesh.has_meta("fluegel"):   # Windmühle der Bäckerei
@@ -103,19 +104,15 @@ func _build_look() -> void:
 		hub.add_child(me._sails)
 
 
-## Feste Körper: Haupthaus (Stall: der Schuppen hinten, Wohnwabe: der Brunnen) und bei Mine, Steinbruch und Farm ab Stufe 2 der Anbau links.
+## Feste Körper: Haupthaus (Stall: der Schuppen hinten) und bei Mine, Steinbruch und Farm ab Stufe 2 der Anbau links.
 func _build_bodies() -> void:
-	if me.kind == "house":
-		var well := CylinderShape3D.new()
-		well.radius = 0.65
-		well.height = 1.4
-		_body(well, Vector3(0, 0.7, 0))
-	elif me.is_stall():
+	if me.is_stall():
 		_body(_box(Vector3(3.4, 2.0, 1.4)), Vector3(0, 1.0, -1.2))
 	else:
 		# 32. Chat: kein schmaler Spalt zur Mauer, in dem der Held festhängt
 		var gap: float = WorldScript.wall_gap(me.global_position.z - 1.5)
-		_body(_box(Vector3(3.4, 3.0, 3.0 + gap)), Vector3(0, 1.5, -gap / 2.0))
+		var fp := me.footprint()
+		_body(_box(Vector3(fp.x, 3.0, fp.y + gap)), Vector3(0, 1.5, -gap / 2.0))
 		if me.level > 1 and is_instance_valid(me.look) and not BuildingData.is_slim(me.kind):
 			var flip: bool = me.look.get_meta("flip")
 			_body(_box(Vector3(2.4, 3.0, 2.0) if flip else Vector3(2.0, 3.0, 2.4)), Vector3(-0.5, 1.5, -2.7) if flip else Vector3(-2.7, 1.5, -0.5))

@@ -96,15 +96,9 @@ func has_mill() -> bool:
 	return kind == "bakery" and level >= 2
 
 
-## Zahl der Wohnungen einer Wohnwabe auf Stufe l (3 Häuser, danach wächst eins nach dem anderen um ein Geschoss).
-func house_count(l := -1) -> int:
-	var v := level if l < 0 else l
-	return v + 1 if kind == "house" and v > 0 else 0
-
-
-## Höchste Stufe: Wohnwabe Config.house_levels, sonst MAX_LEVEL, mit Wegen (BuildingData.PATHS) eine mehr.
+## Höchste Stufe: MAX_LEVEL, mit Wegen (BuildingData.PATHS) eine mehr.
 func max_level() -> int:
-	return Config.house_levels if kind == "house" else MAX_LEVEL + int(BuildingData.PATHS.has(kind))
+	return MAX_LEVEL + int(BuildingData.PATHS.has(kind))
 
 
 ## 23. Chat (Wunsch Max): Die Werkstatt wird ab Stufe 2 zur Schmiede – dort entsteht alles an Waffen, Rüstung
@@ -202,6 +196,10 @@ func skill_cat() -> String:
 	return ""
 
 
+var faces := false                 # Tür nach +x (statt +z)
+var door := Vector3.ZERO           # davor steht man (quarter.gd, nur Häuser, die zusammenwachsen)
+var tower := Vector2.INF           # Ecke des Treppenturms, durch den man hineingeht, weil ein Nachbar die Tür verdeckt
+var home: Hut                      # Wohnhaus: wer hier wohnt
 var look: Node3D   # das Modell (Leuchtstellen an/aus: day_night.gd)
 
 
@@ -251,11 +249,9 @@ func cell_count() -> int:
 	return BEDS * maxi(level, 1)
 
 
-## Grundfläche in m (x, z): Brunnen der Wohnwabe, sonst das Standardhaus.
+## Grundfläche in m (x, z).
 func footprint() -> Vector2:
-	if kind == "house":
-		return Vector2(1.4, 1.4)       # der Brunnen in der Mitte (die Häuser sind eigene Knoten)
-	return Vector2(3.4, 3.0)
+	return Vector2(3.0, 3.4) if faces and BuildingData.is_slim(kind) else Vector2(3.4, 3.0)
 
 
 ## Gesperrte Fläche (x0, z0, x1, z1) – Lage relativ zur Festung.
@@ -618,8 +614,8 @@ func description(l := 1) -> String:
 				return "Bloomery: %s – with %d charcoal the ore is smelted straight into 1 iron (every %d s); without charcoal 1 iron ore every %d s" % [
 						_places(l), Config.smelter_coal, int(Config.smelter_seconds + Config.mine_seconds * Config.smelter_ore), int(Config.mine_seconds)]
 			return "%s, 1 iron ore each every %d s (from the rock below the wall). Level 2: Bloomery (iron)" % [_places(l), int(Config.mine_seconds)]
-		"house": return "%d homes around a well, %d residents each%s" % [house_count(l), Config.hut_places,
-				" – timber-framed: nicer living (mood +%d)" % int(Config.timber_mood) if l >= Config.house_fine_level else ""]
+		"house": return "Home for %d residents%s" % [Config.hut_places * mini(l, 2),
+				" – timber-framed: nicer living (mood +%d)" % int(Config.timber_mood) if l >= MAX_LEVEL else ""]
 		"kitchen":
 			if l >= 2:
 				return "Tavern: %s cook porridge and brew ale (every third batch, while there are fewer than %d), residents eat here – 1 food satisfies +%d %%, mood +%d" % [
@@ -718,8 +714,10 @@ func improve() -> void:
 		farming._init_cells()
 	modeler._build_house()   # 34. Chat: jede Stufe baut die Wabe neu auf – mit allem, was dazukommt
 	modeler._make_herd()
-	if kind == "house" and get_parent() is Fortress:
-		get_parent().life.add_homes(self)
+	if get_parent() is Fortress:
+		get_parent().construction._update_solid()   # gleich mit den Nachbarn zusammenwachsen
+		if kind == "house":
+			get_parent().life.open_home(self)
 	if replants():
 		_plant_grove()
 	if kind == "gatherer":

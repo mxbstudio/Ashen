@@ -523,11 +523,9 @@ func _feast() -> void:
 
 func _dwellers() -> void:
 	var names := []
-	for h in fortress.huts:
-		if h.get_meta("wabe", null) == b:
-			for r in h.residents:
-				if is_instance_valid(r):
-					names.append(r.res_name + (" (child)" if r.is_child() else ""))
+	for r in b.home.residents if b.home else []:
+		if is_instance_valid(r):
+			names.append(r.res_name + (" (child)" if r.is_child() else ""))
 	_box.add_child(_section("%d live here" % names.size()))
 	_box.add_child(_text(", ".join(names) if not names.is_empty() else "nobody yet", 20))
 
@@ -610,7 +608,7 @@ func _goal(nl: int) -> String:
 		"kitchen": return "Tavern" if nl == 2 else "Tavern level %d" % (nl - 1)
 		"workshop": return "Smithy" if nl == 2 else "Smithy level %d" % (nl - 1)
 		"bakery": if nl == 2: return "Mill"
-		"house": return "%d homes%s" % [b.house_count(nl), " timber-framed" if nl >= Config.house_fine_level else ""]
+		"house": return "Upper floor" if nl == 2 else "Timber framing"
 	return "Level %d" % nl
 
 

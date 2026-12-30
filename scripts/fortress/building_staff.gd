@@ -144,7 +144,7 @@ const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChoppin
 func work_place(i: int) -> Array:
 	if me.is_field() and me.built and me.cell_count() > 0 and i < me.workers.size() and _role(i).is_empty():
 		return me.farming.spot(me.workers[i])
-	if i == 0 and is_instance_valid(me.look) and me.look.has_meta("work"):   
+	if i == 0 and is_instance_valid(me.look) and me.look.has_meta("work") and me.tower == Vector2.INF:
 		var pr: Array = me.look.get_meta("work")
 		var p: Vector3 = pr[0].global_position
 		var d: Vector3 = pr[1].global_position - p
@@ -245,8 +245,10 @@ func _free_for_work(f: Node3D, p: Vector3) -> bool:
 	return true
 
 
-## Vor dem Gebäude, Richtung Feuer.
+## Vor der Tür, sonst vor dem Gebäude Richtung Feuer.
 func work_spot_front() -> Vector3:
+	if me.kind in BuildingData.JOINS and Hex.is_inside(me.position):
+		return me.get_parent().global_position + me.door
 	var to_center := -me.global_position
 	to_center.y = 0
 	var d := to_center.normalized()

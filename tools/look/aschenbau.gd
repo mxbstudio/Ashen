@@ -407,7 +407,7 @@ func saeule(o: Vector3, h: float) -> void: rund(o, [Vector2(0.32, 0), Vector2(0.
 func bloecke(o: Vector3, n: int) -> void:
 	for i in n: kiste(o + v([0.0, 0.62, 0.3, -0.45, 0.5, 0.05][i], [0.21, 0.21, 0.62, 0.2, 0.2, 1.0][i], [0.0, 0.1, 0.05, 0.4, 0.55, 0.05][i]), v(0.6, 0.41, 0.48) * rnd(0.88, 1.0), col(WERK * 1.05, 0.2), dreh(0, rnd(-.25, .25), 0))
 
-## Brunnen der Wohnwabe: achteckige Brüstung, Steinpfeiler, Turmhelm.
+## Brunnen im Hof: achteckige Brüstung, Steinpfeiler, Turmhelm.
 func brunnen(_l: int) -> void:
 	kiste(v(0, 0.05, 0.05), v(1.7, 0.1, 1.7), col(WERK * 0.7)); achteck(v(0, 0.08, 0.05), 0.55, 0.62); scheibe(v(0, 0.71, 0.05), 0.42, 10, HOLZ * 0.12)
 	for x in [-1, 1]: for z in [-1, 1]: kiste(v(x * 0.52, 0.95, 0.05 + z * 0.52), v(0.16, 1.75, 0.16), col(WERK * 0.9)); kiste(v(x * 0.52, 1.72, 0.05 + z * 0.52), v(0.26, 0.1, 0.26), col(WERK))
@@ -651,14 +651,6 @@ func wohnhaus_7() -> void:   # zwei Häuser, ineinander verkeilt
 	portal(v(-0.55, 0, 1.35), 0.8, 1.95); tuer(v(1.0, 0, 0.55), 0.7, 1.85); laterne(v(0.2, 2.05, 1.6), 0.85); kamin(v(-1.1, 3.5, -0.6), 0.45, 2.3); fass(v(0.45, 0, 1.0), 0.24, 0.6); licht(-0.5, 2.0); licht(1.5, 0.9, 2.0)
 
 # --- Was die Häuser verbindet (construction.gd _update_links), und der Wegrand ----------------------------------------
-func bruecke(_l: int) -> void:   # überdachter Gang über der Gasse, entlang x, 2,6 m lang, Boden auf 2,5 m wie das Obergeschoss
-	at = Transform3D(Basis(), UP * 0.2)
-	kiste(v(0, 2.35, 0), v(3.0, 0.14, 1.0), col(HOLZ)); for s in [-1, 1]: rohr(bogen(v(-1.4, 1.75, s * 0.42), v(1.4, 1.75, s * 0.42), UP * 0.5), 0.08, 0.08, HOLZ, 6)
-	for s in [-1, 1]: for i in 11: kiste(v(-1.25 + i * 0.25, 2.8, s * 0.5), v(0.23, 0.8, 0.06), col(HOLZ * 1.7, 0.45))
-	for i in 5: for s in [-1, 1]: kiste(v(-1.3 + i * 0.65, 3.3, s * 0.5), v(0.09, 0.9, 0.09), col(HOLZ))
-	for i in 4: kiste(v(-0.97 + i * 0.65, 3.4, 0.45), v(0.5, 0.42, 0.04), LICHT if i in [1, 2] else HOLZ * 0.5)
-	quer(Vector3.ZERO, func(): asche = 0.0; dach(Vector3.ZERO, 2.1, 3.7, 0.85, 0.75)); laterne(v(0, 2.25, 0.45), 0.8, 2.4)
-
 func schwibbogen(_l: int) -> void:   # steinerner Strebebogen von Haus zu Haus
 	for k in 9: var a := PI * (k + 0.5) / 9; kiste(v(cos(a) * 1.25, 2.2 + sin(a) * 0.75, 0), v(0.3, 0.5, 0.45), col(WERK, 0.2), dreh(0, 0, a - PI / 2) * dreh(0, 0, 0))
 	kiste(v(0, 3.2, 0), v(2.9, 0.22, 0.5), col(QUADER * 1.2)); for i in 4: kiste(v(-1.0 + i * 0.68, 3.42, 0), v(0.34, 0.26, 0.4), col(WERK), Basis(), 0.7)
@@ -689,7 +681,8 @@ func torhaus(l: int) -> void:   # Durchgang: füllt eine Lücke von 2,4 m, unten
 	banner(v(0.0, h + 0.05, 1.75), 0.5, 0.7)
 
 func eckturm(l: int) -> void:   # Treppenturm in der Ecke, wo zwei Zeilen zusammenstoßen
-	turmchen(Vector3.ZERO, 0.92, [4.6, 6.4][l - 1], 2.9); for y in [1.3, 3.0]: bogenfenster(v(0.62, y, 0.62) * v(1.0, 1, 1.0), 0.28, 0.8, Basis(UP, PI / 4))
+	turmchen(Vector3.ZERO, 0.92, [4.6, 6.4][l - 1], 2.9); var b := Basis(UP, PI / 4); bogenfenster(v(0.62, 3.0, 0.62), 0.28, 0.8, b)
+	tuer(v(0.67, 0, 0.67), 0.8, 1.95, b); traufe(v(0.7, 2.75, 0.7), 1.2, 0.6, b)
 	laterne(v(0.95, 2.2, 0.95), 0.8)
 
 func hofmauer(l: int) -> void:   # niedrige Mauer mit Bogentor, schließt den Hof zur Kamera hin; Weg entlang z
@@ -872,7 +865,7 @@ const ARTEN := {"tor": 5, "tor_offen": 5, "feuerstelle": 1, "aschefaenger": 3, "
 		"kochstelle": 3, "holzfaeller": 3, "sammler": 3, "vorratslager": 3, "baeckerei": 3, "fluegel": 1, "heilerstube": 3,
 		"kraeutergarten": 3, "werkstatt": 3, "zimmerei": 3, "eisenmine": 3, "koehlerei": 3, "festplatz": 3, "altar": 3, "stall": 1,
 		"rinderstall": 3, "schafstall": 3, "schweinestall": 3, "huehnerstall": 3, "hof": 3, "steinbruch": 3, "brunnen": 1, "fischerhuette": 1,
-		"wohnhaus": 7, "bruecke": 1, "schwibbogen": 1, "leine": 1, "pflaster": 3, "pfahl": 1, "torhaus": 2, "eckturm": 2, "hofmauer": 2, "hofbaum": 1}
+		"wohnhaus": 7, "schwibbogen": 1, "leine": 1, "pflaster": 3, "pfahl": 1, "torhaus": 2, "eckturm": 2, "hofmauer": 2, "hofbaum": 1}
 
 func _initialize() -> void:
 	var nur := OS.get_cmdline_user_args()

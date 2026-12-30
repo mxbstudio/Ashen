@@ -118,11 +118,9 @@ var mushroom_bed_seconds := 90.0   # s je nachwachsendem Pilz, laufend und je St
 var mushroom_farm_yield := 5       # Pilzzucht: so viel Nahrung je Stelle (sonst food_per_node = 3)
 var hut_radius := 16.0             # m – so weit gehen Holzfäller/Sammler von ihrer Hütte weg (nur hinter der Mauer)
 var fire_places := 6               # Wohnplätze am Lagerfeuer (15. Chat: Bewohner nach Wohnplätzen statt Ausbaustufe)
-var hut_places := 4                # Wohnplätze je Haus der Wohnwabe (34. Chat, vorher 2 je eigenem Haus; Kinder kommen dazu)
-var house_levels := 5             # Wohnwabe: Stufen (Stufe 1 = 2 Häuser, je Stufe eins mehr)
-var house_fine_level := 4         # ab dieser Stufe Fachwerkhäuser (braucht Bretter, Stimmung + timber_mood)
-var cost_house := 10              # Wohnwabe: Holz für Stufe 1 (Brunnen + 2 Häuser)
-var cost_house_level := 6         # Holz je weitere Stufe (ab Stufe 3 + 3 Stein, ab Fachwerk + 6 Bretter)
+var hut_places := 4                # Wohnplätze je Geschoss eines Wohnhauses (Stufe 1 ein Geschoss, danach zwei; Kinder kommen dazu)
+var cost_house := 5               # Wohnhaus: Holz für Stufe 1 (30.12. einzeln, vorher 10 für zwei Häuser am Brunnen)
+var cost_house_up := [{"holz": 4, "stein": 2}, {"holz": 3, "stein": 1, "bretter": 4}]   # Wohnhaus: Ausbau auf Stufe 2 und 3
 var farm_yard := 2.3              # m Hof der Farm (innen), ringsum wächst Getreide bis yard_reach
 var yard_reach := 4.45            # m so weit reichen Getreide der Farm und Baumplätze der Försterei (wie die alte große Wabe)
 var hex_cross_cost := 1.8         # Wegsuche: quer über Waben mit Gebäude kostet so viel mehr (Bewohner nehmen die Wege dazwischen)
@@ -182,7 +180,7 @@ var smelter_coal := 2
 var smithy_seconds := 45.0         # Schmiede: s je 1 Eisen + 1 Holzkohle -> 1 Werkzeug
 var smithy_coal := 1
 var tools_target := 10             # Schmiede ruht, wenn so viel Werkzeug im Lager liegt (+1 je 5 Bewohner)
-var timber_mood := 5.0             # Stimmung für die, die in einem Fachwerkhaus wohnen (Wohnwabe ab house_fine_level)
+var timber_mood := 5.0             # Stimmung für die, die in einem Fachwerkhaus wohnen (Wohnhaus Stufe 3)
 var cost_sawmill := 10             # Zimmerei: Holz (+ Stein)
 var cost_sawmill_stone := 2
 var cost_charcoal := 6             # Köhlerei: Holz (+ Stein)
@@ -388,8 +386,7 @@ var stone_throw_damage := 0.5      # ohne Pfeile: Steinwurf macht so viel vom Sc
 var stone_throw_range := 0.6       # … und reicht so weit wie ein Schuss (Anteil)
 
 # Gebäude-Stufen (v0.2): Stufe 2 und 3 kosten so viel Holz
-var upgrade3_stone := 3            # 34. Chat: Stufe 3 (und Wohnwabe ab Stufe 3) kostet zusätzlich so viel Stein
-var house_fine_boards := 6         # Wohnwabe: Bretter für jede Fachwerk-Stufe
+var upgrade3_stone := 3            # 34. Chat: Stufe 3 kostet zusätzlich so viel Stein
 
 # --- Sammeln ----------------------------------------------------------------
 var gather_seconds := 1.2          # s pro Einheit, solange man neben der Fundstelle steht (v0.1: 0,6)

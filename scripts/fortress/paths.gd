@@ -212,13 +212,13 @@ func refresh(dt: float) -> void:
 	_dirty = true
 
 
-## Dorf (55. Chat): über den Hof von Farm, Stall und Wohnhäusern wird die Wegsuche teurer – so laufen die Bewohner außen herum.
+## Dorf (55. Chat): über den Hof von Farm und Stall wird die Wegsuche teurer – so laufen die Bewohner außen herum.
 ## Zwischen den schmalen Häusern führen die Gassen durch.
 func _hex_pen() -> void:
 	hex_dirty = false
 	for i in w * h:
 		var o: Node3D = fort.construction.hex_owner(Hex.center(center_of(i)))
-		pen[i] = Config.hex_cross_cost if o != null and (o.kind == "house" or not BuildingData.is_slim(o.kind)) else 1.0
+		pen[i] = Config.hex_cross_cost if o != null and not BuildingData.is_slim(o.kind) else 1.0
 		_weigh(i)
 	_cache.clear()
 

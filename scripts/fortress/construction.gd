@@ -4,12 +4,14 @@ class_name Construction
 extends RefCounted
 
 var fort: Fortress   # die Festung
-var lanes: Lanes     # Wege, Laternen, Brücken über den Gassen
+var lanes: Lanes     # Dorfweg, Laternen
+var quarter: Quarter # zusammengewachsene Häuser, Torhäuser, Höfe
 
 
 func _init(host: Fortress) -> void:
 	fort = host
 	lanes = Lanes.new(host)
+	quarter = Quarter.new(host)
 
 
 ## Darf dieser Bewohner gerade bauen bzw. Baumaterial tragen? Nur Freie (nicht: Zonen-Arbeiter draußen).
@@ -23,8 +25,8 @@ func can_build(b: Node3D) -> bool:
 	return b.built and b.can_improve() and improve_blocker(b) == ""
 
 
-## 34. Chat: Was der nächste Ausbau kostet. Stufe 2 = Baukosten, Stufe 3 = 1,5 × Baukosten + Stein. Wohnwabe: je Stufe
-## Config.cost_house_level Holz, ab Stufe 3 + Stein, Fachwerk + Bretter. Dazu (Stufe 2) Werkstatt → Schmiede und
+## 34. Chat: Was der nächste Ausbau kostet. Stufe 2 = Baukosten, Stufe 3 = 1,5 × Baukosten + Stein. Wohnhaus:
+## Config.cost_house_up. Dazu (Stufe 2) Werkstatt → Schmiede und
 ## Bäckerei → Mühle: Stein + Bretter.
 func improve_cost(b: Node3D) -> Dictionary:
 	var d := {}
@@ -32,12 +34,7 @@ func improve_cost(b: Node3D) -> Dictionary:
 	if nl > Building.MAX_LEVEL and BuildingData.PATHS.has(b.kind):
 		return Config.path_cost
 	if b.kind == "house":
-		d["holz"] = Config.cost_house_level
-		if nl >= 3:
-			d["stein"] = Config.upgrade3_stone
-		if nl >= Config.house_fine_level:
-			d["bretter"] = Config.house_fine_boards
-		return d
+		return Config.cost_house_up[nl - 2]
 	var base: Dictionary = BuildingData.kind_cost(b.kind)
 	for g in base:
 		d[g] = ceili(base[g] * (1.5 if nl >= 3 else 1.0))
@@ -84,7 +81,7 @@ func improve_blocker(b: Node3D) -> String:
 		return "Tavern needs: Farm"
 	if b.kind == "bakery" and b.level == 1 and not fort._has_built("sawmill"):
 		return "Mill needs: Carpentry"
-	if b.kind == "house" and b.level + 1 >= Config.house_fine_level and not fort._has_built("sawmill"):
+	if b.kind == "house" and b.level == 2 and not fort._has_built("sawmill"):
 		return "Timber framing needs: Carpentry (planks)"
 	if b.kind == "woodcutter" and b.level == 2 and not fort._has_built("sawmill"):
 		return "Forester's Lodge needs: Carpentry"
@@ -122,8 +119,8 @@ func build(b: Node3D) -> void:
 		fort.message.emit("The Workshop is now a Smithy: tools, weapons and armor are made here (−%d wood, %s)" % [
 				c, BuildingData.cost_text(extra)])
 	elif b.kind == "house":
-		fort.message.emit("Houses at level %d: now %d homes%s (%s)" % [b.level, b.house_count(),
-				", all timber-framed" if b.level == Config.house_fine_level else "", improve_cost_text_paid(c, extra)])
+		fort.message.emit("The house %s (%s)" % ["has an upper floor: room for %d" % b.home.places() if b.level == 2 else "is timber-framed now",
+				improve_cost_text_paid(c, extra)])
 	elif b.kind == "bakery" and b.level == 2:
 		fort.message.emit("The Bakery now has a mill: grain → flour → bread, faster and more (%s)" % improve_cost_text_paid(c, extra))
 	else:
@@ -187,13 +184,9 @@ static func district_of(kind: String) -> Array:
 	return []
 
 
-## Alle gesperrten Flächen: Natur, Häuser der Wohnwaben, Gebäude und Baustellen (Haupthaus).
+## Alle gesperrten Flächen: Natur, Gebäude und Baustellen (Haupthaus).
 func blocked_areas() -> Array:
 	var out: Array = NATURE_AREAS.duplicate()
-	for h in fort.huts:
-		var p: Vector3 = h.position
-		var s: Vector2 = h.half_size()
-		out.append([p.x - s.x, p.z - s.y, p.x + s.x, p.z + s.y])
 	for b in fort.buildings:
 		out.append(b.rect())
 	return out
@@ -238,18 +231,10 @@ static func _hides_way(p: Vector3) -> bool:
 	return false
 
 
-## Bleibt zwischen den Häusern überall eine Gasse zum Durchlaufen (und kein Haus auf Pilzbeeten)? "" = ja.
-func _lane_blocker(kind: String, p: Vector3) -> String:
-	var mine := BuildingData.walls(kind, p)
-	for b in fort.buildings:
-		if b.kind != "gatework" and Hex.is_inside(b.position):
-			for w in BuildingData.walls(b.kind, b.position):
-				if mine.any(func(m): return maxf(maxf(m[0] - w[2], w[0] - m[2]), maxf(m[1] - w[3], w[1] - m[3])) < BuildingData.LANE):
-					return "leave a lane to: %s" % b.display_name()
-		for q in b.beds:
-			if mine.any(func(m): return _inside(q.position + b.position, [m[0] - 0.6, m[1] - 0.6, m[2] + 0.6, m[3] + 0.6])):
-				return "mushroom beds grow here"
-	return ""
+## Wächst dort, wo die Mauern hinkommen, ein Pilzbeet?
+func _on_beds(p: Vector3, fx: bool) -> bool:
+	var w := BuildingData.walls(p, fx).grow(0.6)
+	return fort.buildings.any(func(b): return b.beds.any(func(q): return w.has_point(Vector2(q.position.x + b.position.x, q.position.z + b.position.z))))
 
 
 ## 55. Chat: welche kleine Wabe welches Gebäude (oder welche Baustelle) belegt – Schlüssel Hex.key.
@@ -264,7 +249,7 @@ func hex_owner(c: Vector3) -> Node3D:
 		_used.clear()
 		for b in fort.buildings:
 			if b.kind != "gatework" and Hex.is_inside(b.position):
-				for h in BuildingData.plot_hexes(b.kind, b.position):
+				for h in BuildingData.plot_hexes(b.kind, b.position, b.faces):
 					_used[Hex.key(h)] = b
 	return _used.get(Hex.key(c))
 
@@ -286,9 +271,42 @@ func place_pos(kind: String, p: Vector3) -> Vector3:
 	return Hex.center(p)
 
 
+## Platz und Blickrichtung eines neuen Gebäudes an der Stelle p als [Lage, Tür nach +x]. Häuser rasten Wand an Wand oder mit
+## einem Durchgang an ihren Nachbarn ein (Quarter); turned: Tür lieber zur anderen Seite.
+func place(kind: String, p: Vector3, turned := false) -> Array:
+	var c := place_pos(kind, p)
+	var fx := BuildingData.faces_x(kind, c) != (turned and BuildingData.is_slim(kind))
+	if not kind in BuildingData.JOINS:
+		return [c, fx]
+	for f in [fx, not fx]:
+		var h := BuildingData.walls(Vector3.ZERO, f).size / 2.0
+		var spots := [[c.distance_to(p) + 0.6, c]]
+		for o in quarter.plots():
+			var r: Rect2 = o[0].grow_individual(h.x, h.y, h.x, h.y)   # Mitte auf dem Rand = Wand an Wand
+			if not o[3] or not r.grow(Quarter.GATE + 2.0).has_point(Vector2(p.x, p.z)):
+				continue
+			for g in [0.0, Quarter.GATE]:
+				for k in 2:
+					var at := [o[0].position[1 - k] + h[1 - k], o[0].end[1 - k] - h[1 - k]]     # vorn oder hinten bündig
+					if g == 0.0:
+						at.append_array([r.position[1 - k] + Quarter.CORNER, r.end[1 - k] - Quarter.CORNER])   # nur über Eck
+					for e in [r.position[k] - g, r.end[k] + g]:
+						for q in at:
+							var v := Vector2()
+							v[k] = e
+							v[1 - k] = q
+							spots.append([v.distance_to(Vector2(p.x, p.z)), Vector3(v.x, 0, v.y)])
+		spots = spots.filter(func(x): return x[0] < 2.6)
+		spots.sort_custom(func(a, b): return a[0] < b[0])
+		for x in spots:
+			if _ground_blocker(x[1], kind, f) == "":
+				return [x[1], f]
+	return [c, fx]
+
+
 ## Darf an diesem Haus ein Garten angelegt werden? (gebaut, noch keiner, und die Fläche daneben ist frei)
 func garden_allowed(h: Node3D) -> bool:
-	return h != null and not h.garden   # 34. Chat: jedes Haus der Wohnwabe hat seinen Gartenplatz dahinter
+	return h != null and not h.garden and h.get_parent().tower == Vector2.INF   # neben der Tür
 
 
 # --- Feste Gebäude (Wunsch Max): Bewohner laufen nicht mehr hindurch ----------------------
@@ -304,12 +322,9 @@ func _update_solid() -> void:
 		var fp: Vector2 = b.footprint() / 2.0
 		var p: Vector3 = b.position
 		_solid.append([p.x - fp.x - m, p.z - fp.y - m, p.x + fp.x + m, p.z + fp.y + m])
-	for h in fort.huts:
-		if h.built:
-			var p: Vector3 = h.position
-			var s: Vector2 = h.half_size()
-			_solid.append([p.x - s.x - m, p.z - s.y - m, p.x + s.x + m, p.z + s.y + m])
-	lanes.link_houses()
+	for w in quarter.walls:
+		_solid.append([w[0] - m, w[1] - m, w[2] + m, w[3] + m])
+	quarter.refresh()
 
 
 static func _inside(p: Vector3, r: Array) -> bool:
@@ -375,13 +390,15 @@ func _outside_blocker(p: Vector3) -> String:
 	return ""
 
 
-## Darf hier ein neues Gebäude stehen? "" = ja, sonst der Grund. half = halbe Größe (Feld), sonst 2 × 2 Rasterfelder.
-func place_blocker(p: Vector3, kind := "") -> String:
-	if kind != "" and not fort.growth.kind_unlocked(kind):
+## Darf hier ein neues Gebäude stehen (fx = Tür nach +x)? "" = ja, sonst der Grund.
+func place_blocker(p: Vector3, kind: String, fx: bool) -> String:
+	if not fort.growth.kind_unlocked(kind):
 		return fort.growth.kind_needs_text(kind)
-	var miss := fort.missing_text(BuildingData.kind_cost(kind), true) if kind != "" else ""
-	if miss != "":
-		return miss
+	var miss := fort.missing_text(BuildingData.kind_cost(kind), true)
+	return miss if miss != "" else _ground_blocker(p, kind, fx)
+
+
+func _ground_blocker(p: Vector3, kind: String, fx: bool) -> String:
 	var by_brook := BuildingData.is_outwork(kind)
 	if by_brook:
 		var wet := _brook_blocker(p)
@@ -390,37 +407,42 @@ func place_blocker(p: Vector3, kind := "") -> String:
 	if not Hex.is_inside(p) or p.z < Hex.WALL_IN:
 		return "only in the village behind the wall"
 	# 55. Chat: das Gebäude belegt mehrere kleine Waben (Plätze dürfen aneinanderstoßen, fest sind nur die Mauern)
-	for c in BuildingData.plot_hexes(kind, p):
+	var plot := BuildingData.plot_hexes(kind, p, fx)
+	for c in plot:
 		var why := core_reason(c)
 		if why != "":
 			return why
 		if c.z < Hex.WALL_IN + 0.5 or not is_free_ground(c, 0.0) and not (by_brook and c.x > BROOK[0]):
 			return "no room here (wall, camp edge, grove or brook)"
 		var o := hex_owner(c)
-		if o != null:
+		if o != null and not (BuildingData.is_slim(kind) and BuildingData.is_slim(o.kind)):   # schmale Häuser: quarter.gd
 			return "already here: %s" % o.display_name()
-	if BuildingData.AT_WALL.has(kind) and BuildingData.plot_rect(kind, p)[1] > Hex.WALL_IN + 1.0:
+	if BuildingData.AT_WALL.has(kind) and BuildingData.plot_rect(kind, p, fx)[1] > Hex.WALL_IN + 1.0:
 		return "%s must be right at the wall (in the rock below)" % ("the mine" if kind == "mine" else "the quarry")
 	if BuildingData.is_slim(kind) and _hides_way(p):
 		return "this would hide the way from the gate to the fire"
-	var lane := _lane_blocker(kind, p)
-	if lane == "" and BuildingData.plot_hexes(kind, p).any(fort.get_tree().get_first_node_in_group("forest").tree_on):
+	if _on_beds(p, fx):
+		return "mushroom beds grow here"
+	var lane := quarter.blocker(kind, p, fx)
+	if lane == "" and plot.any(fort.get_tree().get_first_node_in_group("forest").tree_on):
 		return "fell the trees on this spot first"
 	return lane
 
 
-## Baustelle anlegen (Material bringen die Träger).
-func add_site(kind: String, pos: Vector3) -> Node3D:
+## Baustelle anlegen (Material bringen die Träger). faces: Tür nach +x, ohne Angabe wie BuildingData.faces_x.
+func add_site(kind: String, pos: Vector3, faces: Variant = null) -> Node3D:
 	var b := Node3D.new()
 	b.set_script(Building)
 	b.kind = kind
 	b.name = "%s_%d" % [kind, Time.get_ticks_usec() % 1000000]
 	b.position = pos
+	b.faces = BuildingData.faces_x(kind, pos) if faces == null else faces
 	fort.add_child(b)
 	fort.buildings.append(b)
 	if fort.paths:
 		fort.paths.hex_dirty = true       # 34. Chat: Waben belegt – Wegsuche nimmt die Wege dazwischen
 	_used_dirty = true
+	quarter.refresh()
 	fort.get_tree().call_group("forest", "clear_buildings")   # Stümpfe und Setzlinge auf dem Platz sind weg
 	return b
 
@@ -548,7 +570,7 @@ func convert_blocker(to: String, lvl := 1) -> String:
 	if not fort.growth.kind_unlocked(to):
 		return "%s %s" % [BuildingData.NAMES[to], fort.growth.kind_needs_text(to)]
 	if to == "festground":
-		for h in BuildingData.plot_hexes(to, FEST_POS):
+		for h in BuildingData.plot_hexes(to, FEST_POS, BuildingData.faces_x(to, FEST_POS)):
 			if hex_owner(h) != null:
 				return "Already next to the fire: %s" % hex_owner(h).display_name()
 	return fort.missing_text(convert_cost(to, lvl))
