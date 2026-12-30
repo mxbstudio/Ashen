@@ -208,7 +208,7 @@ func add_gear_drop(pos: Vector3, g: String) -> Node3D:
 # --- Werkzeuge -------------------------------------------------------------------
 
 const TOOL_NAMES := {"wood": "Axe", "stone": "Pickaxe", "food": "Gathering Basket"}
-const TOOL_VERBS := {"wood": "Chop wood", "stone": "Stone Knapping", "food": "Gather food"}
+const TOOL_VERBS := {"wood": "Chop wood", "stone": "Mine stone", "food": "Gather food"}
 
 
 ## Faktor auf die Abbau-Zeit (1 = ohne Werkzeug, kleiner = schneller).
