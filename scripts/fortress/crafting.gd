@@ -3,6 +3,7 @@
 class_name Crafting
 extends RefCounted
 
+const SaveGameScript := preload("res://scripts/save_game.gd")
 const GearDropScript := preload("res://scripts/fortress/gear_drop.gd")
 
 var tool_wear := 0.0               # angesammelte Abnutzung; bei 1,0 zerbricht ein Werkzeug
@@ -39,7 +40,7 @@ func tool_speed() -> float:
 
 
 ## Ausrüstung für den Held (Wunsch Max, achter Chat): das erste bestellte Teil, das Schmiede b fertigen kann ("" = keins).
-## Jede Bestellung: {"slot": "torso", "made": false}; ist sie fertig, kommt sie ins Lager und der Held legt sie an.
+## Jede Bestellung: {"slot": "waffe", "made": false}; ist sie fertig, kommt sie ins Lager und der Held legt sie an.
 func gear_next(b: Node3D) -> String:
 	for o in gear_orders:
 		if not o["made"] and lacks(GearData.DEFS[o["slot"]]["in"], b).is_empty():
@@ -55,9 +56,9 @@ func lacks(need: Dictionary, b: Node3D, spare := false) -> Array:
 			and fort.amount(g) - (on_order(g) if spare else 0) + b.input.get(g, 0.0) + b.incoming.get(g, 0.0) < need[g])
 
 
-## So viel von Ware g steckt in offenen Bestellungen des Helden.
+## So viel von Ware g steckt in offenen Bestellungen des Helden und im vorgemerkten Rüstungsteil.
 func on_order(g: String) -> int:
-	var n := 0
+	var n: int = armor_missing(wish).get(g, 0) if not wish.is_empty() else 0
 	for o in gear_orders:
 		if not o["made"]:
 			n += GearData.DEFS[o["slot"]]["in"].get(g, 0)
@@ -87,8 +88,7 @@ func gear_blocker(slot: String) -> String:
 		return "equipped"
 	if gear_ordered(slot):
 		return "ordered"
-	var shop: String = GearData.DEFS[slot]["shop"]
-	if not fort._has_built(shop):
+	if not fort._has_built("smithy"):
 		return "upgrade the workshop to a smithy first"
 	return ""
 
@@ -97,8 +97,7 @@ func order_gear(slot: String) -> bool:
 	if gear_blocker(slot) != "":
 		return false
 	gear_orders.append({"slot": slot, "made": false})
-	fort.message.emit("Ordered from the %s: %s (%s)." % [GearData.SHOP_NAMES[GearData.DEFS[slot]["shop"]],
-			GearData.DEFS[slot]["name"], GearData.cost_text(slot)])
+	fort.message.emit("Ordered from the Smithy: %s (%s)." % [GearData.DEFS[slot]["name"], GearData.cost_text(slot)])
 	return true
 
 
@@ -108,6 +107,84 @@ func cancel_gear(slot: String) -> void:
 		if o["slot"] == slot and not o["made"]:
 			gear_orders.erase(o)
 			return
+
+
+# --- Rüstung des Helden (30.12., armor_data.gd): selbst gemacht an der Werkbank ------------------------------------
+var wish := {}                     # vorgemerktes Teil {"zone", "lin", "sh"}: die Schmiede lässt sein Material liegen
+var _wish_ready := false
+
+
+func _hero() -> Node3D:
+	return fort.get_tree().get_first_node_in_group("player")
+
+
+## Was das Umbauen kostet (> 0) oder zurückgibt (< 0): Material des alten Teils kommt ganz zurück.
+## Fehlt Leder, tun es Häute, eine für eins (Leder gibt es erst mit der Gerbgrube).
+func armor_missing(p: Dictionary) -> Dictionary:
+	var c := ArmorData.parts(p["zone"], p)
+	var old := ArmorData.parts(p["zone"], _hero().armor.get(p["zone"], {}))
+	for g in old:
+		c[g] = c.get(g, 0) - old[g]
+	var short := ceili(c.get("leder", 0) - fort.amount("leder"))
+	if short > 0 and c["leder"] > 0:
+		short = mini(short, c["leder"])
+		c["leder"] -= short
+		c["haeute"] = c.get("haeute", 0) + short
+	for g in c.keys():
+		if c[g] == 0:
+			c.erase(g)
+	return c
+
+
+func can_make(p: Dictionary) -> bool:
+	var c := armor_missing(p)
+	return c.keys().all(func(g): return fort.amount(g) >= c[g])
+
+
+## Teil bezahlen und anlegen. Dieselben Stoffe noch einmal bearbeitet: die bessere Güte bleibt.
+func make_armor(p: Dictionary, q: int) -> void:
+	var zone: String = p["zone"]
+	var old: Dictionary = _hero().armor.get(zone, {})
+	if old.get("lin") == p["lin"] and old.get("sh") == p["sh"]:
+		q = maxi(q, old["q"])
+	fort.construction._pay(armor_missing(p))
+	_hero().wear_armor(zone, {"lin": p["lin"], "sh": p["sh"], "q": q})
+	if wish.get("zone") == zone:
+		wish = {}
+
+
+## Braucht das vorgemerkte Teil diese Ware?
+func wish_needs(g: String) -> bool:
+	return not wish.is_empty() and armor_missing(wish).get(g, 0) > 0
+
+
+func set_wish(p: Dictionary) -> void:
+	wish = p
+	_wish_ready = false
+
+
+## Solange ein Teil vorgemerkt ist, geht Eisen weder in Speere noch in Werkzeug. Sagt einmal Bescheid, wenn alles da ist.
+func wish_step() -> void:
+	if not wish.is_empty() and not _wish_ready and can_make(wish):
+		_wish_ready = true
+		fort.message.emit("Everything for your %s %s is in storage – the smithy is waiting for you." % [
+				ArmorData.SHELLS[wish["sh"]]["name"].to_lower(), ArmorData.ZONES[wish["zone"]]["name"].to_lower()])
+
+
+## Machweisen, die der Schmied dem Helden abgeschaut hat (bleiben im Erbe): solche Teile gelingen ihm sauber.
+static func smith_knows() -> Array:
+	return SaveGameScript.erbe().get("smith", [])
+
+
+## Der Held hat ein Teil mindestens sauber gemacht. true = der Schmied lernt es gerade.
+static func teach_smith(sh: String) -> bool:
+	var e: Dictionary = SaveGameScript.erbe()
+	var known: Array = e.get("smith", [])
+	if sh in known:
+		return false
+	e["smith"] = known + [sh]
+	SaveGameScript.erbe_write(e)
+	return true
 
 
 # --- Ausrüstung für die Wachen (Wunsch Max, 15. Chat; 26.12. von selbst statt auf Bestellung) -------------------

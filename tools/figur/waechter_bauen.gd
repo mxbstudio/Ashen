@@ -3,29 +3,14 @@
 ##   godot --headless --path . -s tools/figur/waechter_bauen.gd
 extends SceneTree
 
-const SRC := "res://tools/figur/quelle/waechter_teile"
+const SRC := "res://tools/figur/quelle/"
 
 
 func _init() -> void:
-	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SRC + ".json"))
-	var n := int(info["punkte"])
-	var file := FileAccess.open(SRC + ".bin", FileAccess.READ)
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = file.get_buffer(n * 12).to_vector3_array()
-	arr[Mesh.ARRAY_NORMAL] = file.get_buffer(n * 12).to_vector3_array()
-	var tan := PackedFloat32Array()   # Binormale ist immer cross(N, T): w = 1
-	for t in file.get_buffer(n * 12).to_vector3_array():
-		tan.append_array([t.x, t.y, t.z, 1.0])
-	arr[Mesh.ARRAY_TANGENT] = tan
-	arr[Mesh.ARRAY_TEX_UV] = file.get_buffer(n * 8).to_vector2_array()
-	arr[Mesh.ARRAY_BONES] = file.get_buffer(n * 16).to_int32_array()
-	arr[Mesh.ARRAY_WEIGHTS] = file.get_buffer(n * 16).to_float32_array()
-	arr[Mesh.ARRAY_INDEX] = file.get_buffer(int(info["dreiecke"]) * 12).to_int32_array()
-	var im := ImporterMesh.new()
-	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr)
-	im.generate_lods(25.0, 60.0, [])
-	ResourceSaver.save(im.get_mesh(), "res://assets/look/figur/waechter.res", ResourceSaver.FLAG_COMPRESS)
+	var info := _pack("waechter_teile", "figur/waechter")
+	for f in DirAccess.get_files_at(SRC + "ruestung"):   # Rüstung (ruestung/backen.py): dieselben Knochen
+		if f.ends_with(".json"):
+			_pack("ruestung/" + f.get_basename(), "ruestung/" + f.get_basename())
 
 	var pup := (load("res://assets/look/figur/puppe.glb") as PackedScene).instantiate()
 	var sk: Skeleton3D = pup.find_children("*", "Skeleton3D", true, false)[0]
@@ -43,9 +28,32 @@ func _init() -> void:
 			pose = Transform3D(Basis(x, y, x.cross(y)), _v(j[k], 0))
 		skin.add_named_bind(b, pose.affine_inverse())
 	ResourceSaver.save(skin, "res://assets/look/figur/waechter_skin.res")
-	print("Punkte ", n, ", Dreiecke ", info["dreiecke"], ", Knochen ", skin.get_bind_count())
 	pup.free()
 	quit()
+
+
+func _pack(from: String, to: String) -> Dictionary:
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SRC + from + ".json"))
+	var n := int(info["punkte"])
+	var file := FileAccess.open(SRC + from + ".bin", FileAccess.READ)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = file.get_buffer(n * 12).to_vector3_array()
+	arr[Mesh.ARRAY_NORMAL] = file.get_buffer(n * 12).to_vector3_array()
+	var tan := PackedFloat32Array()   # Binormale ist immer cross(N, T): w = 1
+	for t in file.get_buffer(n * 12).to_vector3_array():
+		tan.append_array([t.x, t.y, t.z, 1.0])
+	arr[Mesh.ARRAY_TANGENT] = tan
+	arr[Mesh.ARRAY_TEX_UV] = file.get_buffer(n * 8).to_vector2_array()
+	arr[Mesh.ARRAY_BONES] = file.get_buffer(n * 16).to_int32_array()
+	arr[Mesh.ARRAY_WEIGHTS] = file.get_buffer(n * 16).to_float32_array()
+	arr[Mesh.ARRAY_INDEX] = file.get_buffer(int(info["dreiecke"]) * 12).to_int32_array()
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr)
+	im.generate_lods(25.0, 60.0, [])
+	ResourceSaver.save(im.get_mesh(), "res://assets/look/%s.res" % to, ResourceSaver.FLAG_COMPRESS)
+	print(to, ": Punkte ", n, ", Dreiecke ", info["dreiecke"])
+	return info
 
 
 func _v(a: Array, i: int) -> Vector3:

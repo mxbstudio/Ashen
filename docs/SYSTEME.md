@@ -7,7 +7,7 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 - **Held ⇄ Dorf:** Held sammelt (Trage, `player`), Träger folgen ihm und nehmen die volle Trage ab (`fortress.transport._porter_step`,
   `resident.haul._follow_step`), Rückengestell (Technik `pack_frame`, `player.capacity()`, `figur.back_frame`) und Packtier (`fortress/pack_mule.gd`,
   Körper + Gang `look/maultier.gd` aus `tools/figur/maultier_formen.py` + `maultier_bauen.gd`; Gruppe `prey` = was Gegner jagen), spornt Arbeiter an,
-  erfüllt Bitten (`fortress/pleas.gd`). Dorf liefert Ausrüstung (Schmiede, `gear_data.gd`), Wachen/Bögen.
+  erfüllt Bitten (`fortress/pleas.gd`). Dorf liefert Ausrüstung (Schmiede: Schwert `gear_data.gd`, Rüstung an der Werkbank), Wachen/Bögen.
   Formen-Karten schaltet Erbe-Asche im Hauptmenü frei (Legacy → Shapes, Erbe "forms"), gekauft werden sie je Lauf mit Asche aus dem Lager
   (Leisten-Menü, `skill_bar.run_forms`; beides `ui/shapes_page.gd`). Talismane = Hauptbeute (`rune_drops.gd`: Bosse, Verlorene; dort auch Asche und Eisen von Bossen, Verlorenen, Brechern, Schildträgern).
 - **Vierte Stufe** (26.12.): Wege in `building_data.gd` PATHS, Wahl `ui/building_panel.gd _paths` → `construction.ascend` → `building.ascend`
@@ -30,7 +30,8 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 |---|---|
 | Held, Steuerung, Dash | `player.gd`, `touch_controls.gd`, `camera_rig.gd`, Figur `look/figur.gd`, seine Angriffs-Bewegungen (und gebacken die der Gegner: `tools/figur/gegner_backen.gd`) `look/kampfkunst.gd` (Posen, IK, Stabspur `stab_spur.gdshader`; `struck` = Treffmoment) |
 | Skills, Leiste | `skill_data.gd` (DEFS, BRANCHES, FORMS, SKILL_FORMS: erste = Grundkarte), `skill_bar.gd`, `combat.gd` (jeder Angriff = `_form_strike` über die Waben seiner Karte, `form_patterns.gd` aus `tools/formen/muster.py`), `skills/*`, Combos: `SkillData.COMBOS` + `skills/combo.gd` (geladen in `skill_bar.combo`, Shader `combo_*`), `ui/levelup_panel.gd`, `ui/bar_editor.gd` |
-| Ausrüstung (3 Plätze), Talismane | `gear_data.gd`, `talisman_data.gd`, `ui/talent_panel.gd` (= Ausrüstungs-Menü), Funde `rune_drops.gd` |
+| Schwert, Talismane | `gear_data.gd`, `talisman_data.gd`, `ui/talent_panel.gd` (= Ausrüstungs-Menü), Funde `rune_drops.gd` |
+| Rüstung des Helden | `armor_data.gd` (Zonen, Futter, Schalen, Werte), `ui/armor_bench.gd` (Werkbank mit den Handgriffen `_<handgriff>_start/down/move/up/tick/draw/over`, geöffnet aus `building_panel._workshop`), `fortress/crafting.gd` (Kosten, Anlegen, vormerken `wish`, Können des Schmieds im Erbe „smith“), `player.armor` + `armor_sum`; am Helden `figur.wear_armor`, Netze und Oberflächen `assets/look/ruestung/` aus `tools/figur/ruestung/backen.py` + `tools/figur/waechter_bauen.gd`, Bilder der Werkbank `assets/ui/werkbank/` |
 | Glutrunen im Stab | `rune_data.gd` (Texte, Runenwörter), `runes.gd` (Kind des Helden: Fassungen, Erwachen, Auslöser `fire(…)`, Wirkungen, kreisende Symbole im Boden), `skills/rune_fx.gd` (Stein, Symbol, Siegel, Glutlinie, Effekte; Bodenlage `shaders/rune_boden.gdshaderinc`; Bilder aus `tools/runen/runen_backen.py`), `ui/rune_panel.gd` |
 | Gegner, Sicht | `enemies/*` (`enemy_base.gd` Grundlage), `enemy_spawner.gd`, `spawn_rift.gd`, `enemies/enemy_sight.gd`, Blut `blood.gd`; Körper `assets/look/gegner/` aus `tools/figur/gegner_formen.py` + `gegner_bauen.gd` |
 | Runenträger (Elite) | `enemies/elite.gd` (hängt als Kind an Verlorenem oder Schildträger: Glutrune, Zusatzkraft, Vorwarnung), Auftauchen `siege._spawn_one`, Rune `rune_drops.gd`, Werte `elite_*` |
@@ -59,7 +60,7 @@ Aufruf von außen über das Feld des Besitzers, z. B. `fortress.construction.add
   Baugebiet/Viertel, Bauplatz prüfen (Gasse `BuildingData.LANE`, freie Sicht Tor–Feuer), `lanes.gd` = der Dorfweg, Laternen, `quarter.gd` = zusammengewachsene Häuser: Einrasten prüfen, Türen, Schnitt am Nachbarn, Torhaus, Treppenturm, Höfe, Baustellen, Umbau, Umgehen fester Häuser `avoid`), `labor` (Arbeit verteilen,
   Fundzonen, Freizeit-Pflicht, Eile), `life` (`VillageLife`: Stimmung, Gräber, Fest, Mahlzeiten, Häuser, Paare, Kinder),
   `growth` (Freischalten, Baumenü-Gruppen, Trupps), `defense` (Pfeile/Bögen, Tor ausbauen, Steg, Wachen, Glocke,
-  Belagerung), `crafting` (Werkzeug, Ausrüstung des Helden bestellen, der Wachen von selbst, Techniken, Karren), `livestock` (Herde, Ställe, Schlachten,
+  Belagerung), `crafting` (Werkzeug, Schwert und Rüstung des Helden, Ausrüstung der Wachen von selbst, Techniken, Karren), `livestock` (Herde, Ställe, Schlachten,
   Tiersuche).
 - **Bewohner** (`r.X`): `duty` (Freizeit-Pflicht, Bitten, Gedanken), `fight` (Bogen, Steg/Wache, Hilfe, Fischer-Wache,
   Heiler), `routine` (Freizeit-Wahl `_choose_act`, Essen, Schlafen, Sitzplatz, Nachtarbeit, Ansporn), `haul` (Tragen,

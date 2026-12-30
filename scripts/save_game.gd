@@ -151,7 +151,7 @@ func _collect() -> Dictionary:
 			"slots": Array(bar.slots), "stash": Array(bar.stash), "levels": bar.levels,
 			"branches": bar.branches, "forms": bar.forms, "run_forms": bar.run_forms, "madness": player.madness.value, "bar_on": bar.active,
 			"talismans": Array(player.talismans), "equipped": Array(player.equipped),
-			"gear": player.gear.keys(),
+			"gear": player.gear.keys(), "armor": player.armor,
 			"bonus": [player.bonus_hp, player.bonus_wick],
 			"runes": player.runes.save_data(),
 		},
@@ -160,7 +160,7 @@ func _collect() -> Dictionary:
 			"bows": fortress.defense.bows_total(),
 			"burn": fortress._burn_acc, "eat": fortress._eat_acc, "starve": fortress._starve_acc,
 			"survivor": fortress._survivor_acc, "troops": fortress.growth.troops_arrived, "unlocked": fortress.growth.unlocked.keys(), "seen_goods": fortress.seen_goods.keys(), "herd": fortress.livestock.herd, "sheep_came": fortress.livestock.sheep_came,
-			"feast": [fortress.life.feast_planned, fortress.life.feast_t, fortress.life.feast_cool, fortress.life.feasts_held], "gear_orders": fortress.crafting.gear_orders.duplicate(true),
+			"feast": [fortress.life.feast_planned, fortress.life.feast_t, fortress.life.feast_cool, fortress.life.feasts_held], "gear_orders": fortress.crafting.gear_orders.duplicate(true), "armor_wish": fortress.crafting.wish,
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.life.graves, "burials": fortress.life.burials, "restless": fortress.life.restless, "away": fortress.livestock.away, "tools": fortress.crafting.tools,
 			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.crafting.techs.keys(), "lantern": fortress.crafting.lantern_grade, "porters": fortress.transport.porters_wanted, "mule": fortress.mule.save_data() if is_instance_valid(fortress.mule) else {}, "relics": fortress.relics.save_data(), "council": fortress.council.save_data(),
@@ -289,6 +289,8 @@ func _apply_fortress(f: Dictionary) -> void:
 	fortress.life.feast_t = float(fe[1])
 	fortress.life.feast_cool = float(fe[2])
 	fortress.life.feasts_held = int(fe[3])
+	var wish: Dictionary = f.get("armor_wish", {})
+	fortress.crafting.set_wish(wish if ArmorData.ZONES.has(wish.get("zone", "")) else {})
 	fortress.crafting.gear_orders = []
 	for o in f.get("gear_orders", []):
 		if o is Dictionary and GearData.DEFS.has(str(o.get("slot", ""))) and not o.has("word"):   # "word": bis 24.12. Runenwörter
@@ -436,6 +438,7 @@ func _apply_player(p: Dictionary) -> void:
 	for s in p.get("gear", []):
 		if GearData.DEFS.has(str(s)):
 			player.gear[str(s)] = true
+	player.set_armor(ArmorData.load_data(p.get("armor", {}), p.get("gear", [])))
 	player.runes.load_data(p.get("runes", {}), p.get("sockets", {}))
 	var bo: Array = p.get("bonus", [0.0, 0.0, 0])
 	player.bonus_hp = float(bo[0])

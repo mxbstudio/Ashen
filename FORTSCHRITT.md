@@ -1,5 +1,16 @@
 # Aschen – Fortschritt
 
+**Rüstung selbst machen (30.12., Max: „zur Schmiede gehen und dort seine eigene Rüstung herstellen“; Entwurf: „Ja, so einbauen“):** Schmiede
+(Werkstatt ab Stufe 2) → „Armor bench“. Vier Teile (Chest, Shoulders, Bracer, Boots), jedes aus Futter (Stoff = mehr Glutheilung, Häute = mehr Leben) und
+Schale (Leder, Kette, Lamellen, Platte). Drei Handgriffe je Teil: Futter nähen; Leder ziehen, Ringe schließen, Platten schnüren oder Blech treiben; anlegen. Güte
+Rough/Clean/Masterwork = ×1/1,1/1,2, nichts misslingt. „Let the smith do it“ überspringt die Handgriffe: rough, oder clean, wenn der Held die Machweise einmal
+sauber gezeigt hat (bleibt im Erbe). Trägt der halbe Körper eine Schale, wirkt ihre Eigenheit (Leder: Dash 15 % früher; Kette: −15 % von kleinen Gegnern; Lamellen:
+erster Treffer nach 8 s −40 %; Platte: −25 % von schweren Gegnern, aber langsamer). Umbauen gibt das alte Material ganz zurück, bezahlt wird erst beim Anlegen, „Save up for
+it“ lässt Eisen, Leder und Futter liegen. Fehlt Leder, zählen Häute eins zu eins. Die Teile sind am Helden zu sehen. Alte Mail Armor wird Kette an Brust, Schultern
+und Armschiene, alte Stiefel werden Lederstiefel. Werte: `armor_data.gd` (`gear_armor_hp`, `gear_boots_speed` gestrichen). Eisen-Drops unverändert.
+Gemessen (Testspieler, 20 Nächte): erstes Teil Tag 5 bis 8, alles angelegt Tag 5 bis 15 (alte Rüstung Tag 6 bis 9), Nächte 2 bis 18 in fünf Läufen alle gehalten,
+kein Tod. Bevor Häute zählten, fehlte tagelang Leder. Offen: Bildrate am Handy, Rückmeldung; der Knopf soll später in den Reiter „Forge“ des neuen Gebäudemenüs.
+
 **Dorfrat lässt Bäume auf dem Bauplatz fällen (30.12.):** Seit „erst fällen, dann bauen“ fand der Rat an der Mauer keinen Platz für den Steinbruch und
 blieb hängen. Gibt es keinen Platz ohne Bäume, nimmt er jetzt den besten mit wenigen (`council.best_spot`), sagt im Vorschlag, wie viele fallen müssen, und
 zeichnet sie an (`forest.marked`, `council.clearing`, im Spielstand). Wer Holz macht, fällt sie zuerst; dann entsteht die Baustelle. Nach 3 Tagen ohne Erfolg

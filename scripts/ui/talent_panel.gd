@@ -1,4 +1,4 @@
-## Ausrüstung (Wunsch Max, 2.12.): oben die Glutrunen im Stab (rune_panel.gd), darunter drei Teile aus der Schmiede.
+## Ausrüstung (Wunsch Max, 2.12.): oben die Glutrunen im Stab (rune_panel.gd), darunter Schwert und Rüstung.
 ## Knopf „Gear“ oben (Taste K). Pausiert das Spiel, solange es offen ist.
 extends Control
 
@@ -79,44 +79,33 @@ func _rebuild() -> void:
 	UiStyle.pass_touch(_box)
 
 
-## Ausrüstung (Wunsch Max, achter Chat): sechs Plätze, je ein Teil bei der passenden Werkstatt bestellen.
-## Die Werkstatt fertigt es vor ihrer üblichen Ware, dann wird es ins Lager getragen und der Held legt es an.
+## Schwert: hier bestellen, die Schmiede fertigt es vor ihrer üblichen Ware, dann wird es ins Lager getragen und der Held
+## legt es an. Rüstung: nur die Übersicht, gemacht wird sie an der Werkbank in der Schmiede.
 func _gear_rows() -> void:
-	var h := UiStyle.label("Gear (%d/%d)" % [player.gear.size(), GearData.SLOTS.size()], 30, Color(1, 0.75, 0.4))
-	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_box.add_child(h)
-	for slot in GearData.SLOTS:
+	_box.add_child(_left("Gear", 30, Color(1, 0.75, 0.4)))
+	for slot in GearData.DEFS:
 		var d: Dictionary = GearData.DEFS[slot]
 		var why: String = fortress.crafting.gear_blocker(slot)
-		var head := "%s: %s – %s" % [GearData.SLOT_NAMES[slot], d["name"], GearData.effect_text(slot)]
+		var head := "%s – %s" % [d["name"], GearData.effect_text()]
 		var text: String
 		var col := Color(0.7, 0.75, 0.85)
+		var made: bool = fortress.crafting.gear_orders.any(func(o): return o["slot"] == slot and o["made"])
 		if why == "equipped":
 			text = "✓ " + head
 			col = Color(0.6, 0.9, 0.6)
+		elif made:
+			text = "%s\ndone – being taken to storage" % head
 		elif why == "ordered":
-			var no := []
-			for b in fortress.buildings:
-				if b.has_forge():
-					no = fortress.crafting.lacks(d["in"], b).map(Goods.name_of)
-			text = "%s\nordered from the %s%s – tap to cancel" % [head, GearData.SHOP_NAMES[d["shop"]],
-					"" if no.is_empty() else ", waits for " + " and ".join(no)]
+			text = "%s\nordered from the Smithy – tap to cancel" % head
 			col = Color(1, 0.85, 0.5)
 		elif why != "":
 			text = "%s\n%s · %s" % [head, GearData.cost_text(slot), why]
 			col = Color(0.5, 0.5, 0.55)
 		else:
-			text = "%s\norder from the %s: %s" % [head, GearData.SHOP_NAMES[d["shop"]], GearData.cost_text(slot)]
+			text = "%s\norder from the Smithy: %s" % [head, GearData.cost_text(slot)]
 		var b := UiStyle.button(text, col, 21, Vector2(0, 84))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = why != "" and why != "ordered"
-		var made := false
-		for o in fortress.crafting.gear_orders:
-			if o["slot"] == slot and o["made"]:
-				made = true
-		if made:
-			b.text = "%s\ndone – being taken to storage" % head
-			b.disabled = true
+		b.disabled = made or (why != "" and why != "ordered")
 		b.pressed.connect(func():
 			if fortress.crafting.gear_ordered(slot):
 				fortress.crafting.cancel_gear(slot)
@@ -124,6 +113,23 @@ func _gear_rows() -> void:
 				fortress.crafting.order_gear(slot)
 			_rebuild())
 		_box.add_child(b)
-	_box.add_child(UiStyle.label("The workshop makes ordered pieces before its usual goods. Once a piece is in storage, "
-			+ "the hero puts it on.", 20, Color(1, 1, 1, 0.55)))
+	_box.add_child(_left("Armor", 30, Color(1, 0.75, 0.4)))
+	for z in ArmorData.ZONES:
+		var p: Dictionary = player.armor.get(z, {})
+		_box.add_child(_left("%s: %s" % [ArmorData.ZONES[z]["name"], "nothing yet" if p.is_empty() else "%s, %s, lined with %s" % [
+				ArmorData.SHELLS[p["sh"]]["name"], ArmorData.QUALITY[p["q"]].to_lower(), ArmorData.LININGS[p["lin"]]["name"].to_lower()]],
+				22, Color(0.5, 0.5, 0.55) if p.is_empty() else Color(0.85, 0.82, 0.75)))
+	var a: Dictionary = player.armor_sum
+	if not player.armor.is_empty():
+		_box.add_child(_left("+%d health, %+d %% speed, %+d %% ember healing" % [roundi(a["hp"]), roundi(a["speed"] * 100),
+				roundi(a["heal"] * 100)], 22, Color(0.6, 0.9, 0.6)))
+	for t in a["traits"]:
+		_box.add_child(_left(ArmorData.SHELLS[t]["trait"], 22, Color(0.6, 0.9, 0.6)))
+	_box.add_child(_left("You make armor yourself: walk to the Smithy (Workshop from level 2) and open the armor bench.",
+			20, Color(1, 1, 1, 0.55)))
 
+
+func _left(text: String, font_size: int, col: Color) -> Label:
+	var l := UiStyle.label(text, font_size, col)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return l

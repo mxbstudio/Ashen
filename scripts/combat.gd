@@ -260,7 +260,8 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 			amount = target.hp   # Ernte
 			if not boss:
 				_combo(target, "Harvest")
-	amount *= 1.0 + player.gear_bonus("dmg")   # Schwert
+	if player.gear.has("waffe"):
+		amount *= 1.0 + Config.gear_sword_damage
 	if Run.mask.get("killer", "") != "" and Run.foe_kind(target) == Run.mask["killer"]:
 		amount *= 1.0 + Config.mask_vengeance   # 20.12. Maske: Rache am Töter
 	var dealt: float = minf(amount, target.hp)

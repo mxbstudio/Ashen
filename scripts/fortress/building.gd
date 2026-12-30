@@ -127,8 +127,9 @@ func forge_job(fort: Node) -> Dictionary:
 	var slot: String = fort.crafting.gear_next(self)
 	if slot != "":
 		return {"in": GearData.DEFS[slot]["in"], "out": "ruestung", "slot": slot, "n": 1, "secs": gsecs}
-	if fort.council.saves("eisen"):
-		return {}   # 24.12.: Speere und Werkzeug warten, bis das Tor sein Eisen hat
+	if fort.council.saves("eisen") or (fort.crafting.wish_needs("eisen")
+			and fort.amount("eisen") < fort.crafting.on_order("eisen") + 2):
+		return {}   # Speere und Werkzeug warten, bis das Tor oder die Rüstung des Helden ihr Eisen haben
 	if fort.amount("werkzeug") >= Config.smithy_spears_from_tools:
 		if fort.defense.guards_need("speere", self) > 0:
 			return {"in": {"eisen": 1, "holz": 1}, "out": "speere", "n": 1, "secs": Config.smithy_seconds}

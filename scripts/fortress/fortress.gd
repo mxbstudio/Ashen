@@ -817,6 +817,7 @@ func _goods_step(dt: float) -> void:
 
 
 	life._feast_step(dt)
+	crafting.wish_step()
 	# Ausrüstung: liegt ein fertiges Teil im Lager, legt der Held es an
 	if amount("ruestung") >= 1.0:
 		var pl := get_tree().get_first_node_in_group("player")

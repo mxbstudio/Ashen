@@ -222,11 +222,11 @@ func _stall_work(amount: float) -> void:
 			var got: Dictionary = fort.livestock.butcher_one(me.kind)
 			for g in got:
 				# 19.12. (Max): Gerbgrube ab Stufe 2 – die Häute werden gleich am Stall zu Leder (statt eigener Gerberei)
-				var o: String = "leder" if g == "haeute" and me.level >= 2 else g
+				var o: String = "leder" if g == "haeute" and me.level >= 2 and not fort.crafting.wish_needs(g) else g
 				me.output[o] = me.output.get(o, 0.0) + got[g] + me.staff.helper("slaughter")   # 56. Chat: Schlachter
 				changed = true
 	# 27.12.: die Gerbgrube nimmt auch Häute aus dem Lager (von Lichtfressern, vom Schlachten im Dorf, vom Händler)
-	if me.level >= 2 and me.kind in ["cattle", "pigsty"] and fort is Fortress and fort.amount("haeute") >= 1.0 \
+	if me.level >= 2 and me.kind in ["cattle", "pigsty"] and fort is Fortress and fort.amount("haeute") - fort.crafting.on_order("haeute") >= 1.0 \
 			and me.output.get("leder", 0.0) < Building.OUTPUT_MAX:
 		_acc["gerben"] = _acc.get("gerben", 0.0) + amount
 		if _acc["gerben"] >= Config.butcher_seconds:

@@ -12,10 +12,8 @@ var burst_cap := 0.35             # so viel seines Höchstlebens verliert er hö
 var burst_cap_boss := 0.6         # … durch Schläge von Bossen …
 var burst_refill := 0.18          # … und so viel davon wird je Sekunde wieder frei
 # --- Rüstung des Helden (Wunsch Max, 2.12.; Talente im 28. Chat entfernt) ---
-# Ausrüstung des Helden (Wunsch Max, achter Chat) – Zutaten je Teil in gear_data.gd
-var gear_armor_hp := 70.0          # Rüstung: maximales Leben (19.12.: Helm + Kettenhemd + Beinschienen in einem)
+# Schwert des Helden (gear_data.gd); seine Rüstung steht in armor_data.gd
 var gear_sword_damage := 0.3       # Schwert (Waffe): mehr Schaden (Anteil)
-var gear_boots_speed := 0.1        # Lederstiefel: schneller laufen (Anteil)
 var gear_craft_factor := 2.0       # ein Ausrüstungsteil dauert so viel länger als die übliche Ware der Werkstatt
 # Ausrüstung für Patrouillen und Wachen (15. Chat, ersetzt die +50 % Leben der Patrouillen)
 var watch_helm_hp := 20.0          # Wachhelm: + Leben

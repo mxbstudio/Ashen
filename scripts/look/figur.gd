@@ -350,6 +350,36 @@ func adorn(path: String) -> MeshInstance3D:
 	return mi
 
 
+## Rüstung des Helden (armor_data.gd): je Zone das Netz ihrer Schale.
+var _armor := {}
+func wear_armor(armor: Dictionary) -> void:
+	for z in _armor:
+		_armor[z].queue_free()
+	_armor.clear()
+	for z in armor:
+		var mi := MeshInstance3D.new()
+		mi.mesh = load("res://assets/look/ruestung/%s_%s.res" % [z, armor[z]["sh"]])
+		mi.skin = body.skin
+		mi.material_override = _armor_mat(armor[z]["sh"])
+		skeleton.add_child(mi)
+		mi.skeleton = NodePath("..")
+		_armor[z] = mi
+
+
+## Je Schale ein Bogen für alle Zonen, im selben Licht wie der Held.
+var armor_mats := {}
+func _armor_mat(shell: String) -> ShaderMaterial:
+	if not armor_mats.has(shell):
+		var m := body.material_override.duplicate() as ShaderMaterial
+		for k in ["farbe", "relief", "orm"]:
+			m.set_shader_parameter(k, load("res://assets/look/ruestung/%s_%s.png" % [shell, {"relief": "normal"}.get(k, k)]))
+		m.set_shader_parameter("steel", 1.0)
+		m.set_shader_parameter("bright", {"leather": 0.62, "lamellar": 0.72, "plate": 0.9}.get(shell, 1.1))
+		Lights.rims.append(m)
+		armor_mats[shell] = m
+	return armor_mats[shell]
+
+
 func _box(parent: Node3D, size: Vector3, pos: Vector3, rot_x: float, mat: Material) -> void:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()

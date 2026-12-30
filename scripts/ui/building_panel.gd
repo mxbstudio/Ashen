@@ -263,6 +263,11 @@ func _limit() -> void:
 
 func _workshop() -> void:
 	if b.has_forge():
+		var bench := UiStyle.button("Armor bench: make your own armor", Color(1.0, 0.6, 0.3), 24, Vector2(0, 84), true)
+		bench.pressed.connect(func():
+			close()
+			ArmorBench.open(self, player, fortress))
+		_box.add_child(bench)
 		_box.add_child(_section("Orders"))
 		var hero := []
 		for o in fortress.crafting.gear_orders:
@@ -270,7 +275,6 @@ func _workshop() -> void:
 				hero.append(GearData.DEFS[o["slot"]]["name"])
 		if not hero.is_empty():
 			_box.add_child(_text("For the hero (takes priority): " + ", ".join(hero), 20, Color(1, 0.85, 0.5)))
-		_box.add_child(_text("You order gear for the hero in the “Gear” menu.", 17, Color(1, 1, 1, 0.5)))
 		_box.add_child(_section("Arming the guards (on its own, in this order)"))
 		var posts: int = fortress.defense.guard_slots()
 		for g in ["speere"] + GearData.WATCH.keys():

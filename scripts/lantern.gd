@@ -150,9 +150,9 @@ func _process(delta: float) -> void:
 	var warm := smoothstep(0.0, 0.5, shown) * (1.0 if Lights.below else lerpf(0.15, 1.0, Lights.night)) * flicker
 	_halo.set_shader_parameter("strength", 0.9 * warm)
 	if owner and owner.fig:
-		var robe: ShaderMaterial = owner.fig.body.material_override
-		robe.set_shader_parameter("lamp", _glow.global_position)
-		robe.set_shader_parameter("lamp_on", (2.2 if Lights.below else 0.6) * warm)   # oben beleuchtet ihn schon die Aschewelt
+		for robe: ShaderMaterial in [owner.fig.body.material_override] + owner.fig.armor_mats.values():
+			robe.set_shader_parameter("lamp", _glow.global_position)
+			robe.set_shader_parameter("lamp_on", (2.2 if Lights.below else 0.6) * warm)   # oben beleuchtet ihn schon die Aschewelt
 
 	DebugOverlay.watch("Lantern", "%d s · radius %.1f m%s" % [int(fuel), r, " · refilling" if refilling else ""])
 

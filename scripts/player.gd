@@ -15,6 +15,7 @@ signal leveled_up(level: int)
 @onready var skill_bar: Node = $SkillBar
 
 const MadnessScript := preload("res://scripts/madness.gd")
+var _umriss: Umriss
 var fig: Figur = null              # 42. Chat: Held mit Skelett (Quaternius-Puppe), siehe figur.gd
 var _road_fort: Node3D = null       # 23. Chat: für das Tempo auf Wegen
 var madness: Node                  # Wahnsinn (v0.3), siehe madness.gd
@@ -40,8 +41,11 @@ var carry := {"wood": 0, "food": 0, "stone": 0}   # Inhalt der Trage
 var goods := {}                    # 57. Chat: übrige Waren in der Trage (am Gebäude abgeholt), Gut -> Menge
 var _gather_t := 0.0
 var _full_warned := false
-# --- Rüstung (Wunsch Max, 2.12.) – im Spielstand. 28. Chat: Talentbaum entfernt ---
-var gear := {}                     # Ausrüstung: Platz ("waffe", "torso", "schuhe") -> true, wenn das Teil angelegt ist (gear_data.gd)
+# --- Ausrüstung (im Spielstand) ---
+var gear := {}                     # „waffe“ -> true, wenn das Schwert angelegt ist (gear_data.gd)
+var armor := {}                    # Rüstung: Zone -> {"lin", "sh", "q"} (armor_data.gd), ändern nur über wear_armor / set_armor
+var armor_sum := ArmorData.sum({})
+var _hit_at := -99.0               # Lamellen: Zeitpunkt des letzten Treffers
 var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“, Herkunft
 var bonus_wick := 0.0              # Bonus-Karte „Langer Docht“
 var runes := Runes.new()           # Glutrunen im Stab (24.12., runes.gd)
@@ -53,7 +57,7 @@ var _push_n := 0                   # Sekunden in Folge ohne Vorankommen
 
 ## Maximales Leben: Grundwert + Stufe + Bonus-Karten + Rüstung.
 func max_hp() -> float:
-	return maxf(Config.player_max_health + Config.hero_life_per_level * (level - 1) + bonus_hp + gear_hp(), 30.0)
+	return maxf(Config.player_max_health + Config.hero_life_per_level * (level - 1) + bonus_hp + armor_sum["hp"], 30.0)
 
 
 ## Feste Heilungen und Schilde gelten für das Anfangsleben und wachsen mit dem Höchstleben mit.
@@ -65,31 +69,43 @@ func lantern_max() -> float:
 	return Config.lantern_burn_time + bonus_wick
 
 
-## Ausrüstung: Leben aus Helm, Kettenhemd und Beinschienen.
-func gear_hp() -> float:
-	var h := 0.0
-	for s in gear:
-		if GearData.DEFS[s]["effect"] == "hp":
-			h += GearData.value(s)
-	return h
-
-
-## Wirkung eines Teils, wenn es angelegt ist (sonst 0) – für Schaden, Angriffszeit, Tempo.
-func gear_bonus(effect: String) -> float:
-	for s in gear:
-		if GearData.DEFS[s]["effect"] == effect:
-			return GearData.value(s)
-	return 0.0
-
-
-## Ein Ausrüstungsteil aus der Werkstatt anlegen.
+## Das fertige Schwert anlegen.
 func equip_gear(slot: String) -> void:
-	if gear.has(slot) or not GearData.DEFS.has(slot):
-		return
-	var before := max_hp()
 	gear[slot] = true
-	health += max_hp() - before
-	get_tree().call_group("hud", "toast", "%s equipped: %s" % [GearData.DEFS[slot]["name"], GearData.effect_text(slot)])
+	get_tree().call_group("hud", "toast", "%s equipped: %s" % [GearData.DEFS[slot]["name"], GearData.effect_text()])
+
+
+## Ein Rüstungsteil anlegen (Werkbank): mehr Höchstleben kommt sofort dazu.
+func wear_armor(zone: String, piece: Dictionary) -> void:
+	var before := max_hp()
+	var a := armor.duplicate()
+	a[zone] = piece
+	set_armor(a)
+	health = clampf(health + max_hp() - before, 1.0, max_hp())
+
+
+func set_armor(a: Dictionary) -> void:
+	armor = a
+	armor_sum = ArmorData.sum(a)
+	if fig:
+		fig.wear_armor(a)
+		_umriss.refresh()
+
+
+func armor_trait(shell: String) -> bool:
+	return shell in armor_sum["traits"]
+
+
+## Eigenheiten der Schalen gegen einen Treffer.
+func _armor_block(amount: float, foe: String) -> float:
+	if armor_trait("mail") and foe in ArmorData.SMALL:
+		amount *= 0.85
+	if armor_trait("plate") and foe in ArmorData.HEAVY:
+		amount *= 0.75
+	if armor_trait("lamellar") and _now() - _hit_at >= 8.0:
+		amount *= 0.6
+	_hit_at = _now()
+	return amount
 
 
 func _ready() -> void:
@@ -142,6 +158,7 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 	var foe := Run.foe_kind(_from)   # 19.12. Ahnengruft: Last „Old Wound“, Schaden je Gegnerart
 	if foe != "" and foe == Run.mask.get("foe", ""):
 		amount *= 1.0 + Run.mask_bonus("foe_dmg")
+	amount = _armor_block(amount, foe)
 	# Kein plötzlicher Tod: alle Treffer zusammen nehmen auf einmal höchstens burst_cap (29.12.)
 	var cap := Config.burst_cap_boss if _from and _from.is_in_group("boss") else Config.burst_cap
 	amount = minf(amount, maxf(max_hp() * (cap - _burst), 1.0))
@@ -290,7 +307,7 @@ func gain_xp(amount: int) -> void:
 ## Glut (ember_stream.gd) ist beim Helden angekommen: die Leiste füllt sich, sie heilt ihn, die Laterne bekommt Öl und lodert auf.
 func gather_embers(amount: int) -> void:
 	lantern.feed(amount)
-	heal(max_hp() * Config.ember_heal * amount)
+	heal(max_hp() * Config.ember_heal * (1.0 + armor_sum["heal"]) * amount)
 	runes.feed(amount)
 	get_tree().call_group("hud", "xp_arrived", amount)
 
@@ -496,7 +513,7 @@ func _physics_process(delta: float) -> void:
 		if _dash_juice:
 			_dash_step(delta)
 	else:
-		velocity = move * Config.player_speed * (1.0 + gear_bonus("speed") + (0.3 if _now() < _haste_until else 0.0))   # Lederstiefel
+		velocity = move * Config.player_speed * (1.0 + armor_sum["speed"] + (0.3 if _now() < _haste_until else 0.0))
 		if Config.road_hero:
 			if _road_fort == null:
 				_road_fort = get_tree().get_first_node_in_group("fortress")
@@ -591,7 +608,8 @@ func _fig_step(spd: float) -> void:
 			model.get_node(n).visible = false
 		fig = Figur.make(model)
 		fig.art.struck.connect(_struck)
-		Umriss.add(fig.root, Umriss.HERO)
+		fig.wear_armor(armor)
+		_umriss = Umriss.add(fig.root, Umriss.HERO)
 		var glow: MeshInstance3D = lantern.get("_glow")
 		if glow:
 			glow.get_parent().remove_child(glow)
@@ -645,7 +663,7 @@ func try_dash() -> void:
 		fig.art.stop()
 	facing = _dash_dir
 	_dash_time = Config.dash_duration
-	_dash_cd = Config.dash_cooldown
+	_dash_cd = Config.dash_cooldown * (0.85 if armor_trait("leather") else 1.0)
 	_dash_juice = true
 	_dash_age = 0.0
 	_ghost_t = 0.0

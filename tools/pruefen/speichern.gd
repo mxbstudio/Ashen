@@ -24,7 +24,10 @@ func _ready() -> void:
 			f.construction.choose_stall(b, "cattle")
 	f.livestock.herd["kuh"] = 3
 	f.livestock.house_animals()
-	f.crafting.order_gear("torso")
+	f.crafting.order_gear("waffe")
+	f.add_good("leder", 20)
+	f.crafting.make_armor({"zone": "chest", "lin": "stoff", "sh": "mail"}, 2)
+	f.crafting.set_wish({"zone": "boots", "lin": "haeute", "sh": "leather"})
 	f.crafting.techs["pack_frame"] = true
 	f.add_mule(Vector3(2, 0, 4))
 	f.mule.cargo["wood"] = 5
