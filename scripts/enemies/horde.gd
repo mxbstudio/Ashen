@@ -213,6 +213,9 @@ func _physics_process(delta: float) -> void:
 		var m := _all[i]
 		if m.hp <= 0.0:
 			continue
+		if m._stop > 0.0:
+			m._stop -= delta
+			continue
 		if (i + _tick) % THINK == 0:
 			_think(m, i, g, delta * THINK)
 			if m.hp <= 0.0:
@@ -231,7 +234,12 @@ func _physics_process(delta: float) -> void:
 		m.at.y = minf(m.at.y, g.y - 0.3)
 		m.global_position = Vector3(m.at.x, m.lift, m.at.y)
 	for m in _dying_now:
+		if m._stop > 0.0:
+			m._stop -= delta
+			continue
 		m._dying -= delta
+		m.at += Vector2(m._fling.x, m._fling.z) * delta
+		m._fling *= exp(-4.5 * delta)
 	if _tick % 12 == 0:
 		for m in _dying_now:
 			if m._dying <= 0.0:

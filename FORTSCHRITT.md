@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Angriffe klarer und wuchtiger (30.12., Max: „noch professionelleren Touch … Clean, übersichtlich, dopamin-triggernd“; Probe: „Alles einbauen“):**
+Treffer landen jetzt, wenn die Klinge beim Gegner ankommt, nicht alle im selben Bild (`combat._deal`). Der Getroffene bleibt kurz stehen (`hit_stop`), der Hieb steckt
+mit (`Kampfkunst.hold`, keine Zeitlupe), dann Rückstoß (`hit_push`); Tote fliegen weg (`kill_fling`). Ab drei Treffern eine hochzählende Summe statt vieler Zahlen (`hit_tally.gd`),
+dazu steigt der Ton je Treffer (`NOTES`). Gerichtete Hiebe zielen dorthin, wo sie am meisten treffen (`_best_dir`). Steht niemand im Feld, bleibt der ausgeholte Schlag höchstens
+0,6 s stehen (`strike_wait`, nicht bei „Hold“). Schmale helle Schneide, ruhige Waben, Vorwarnung schwerer Schläge als feiner roter Ring (`warnung.gdshader`). Kette und Rolle
+zeigen weiter Einzelzahlen. Gemessen (12 Gegner, 40 s): Reaping Strike + Light Arrow +12 % Schaden, Scythe + Bell Toll −4 %; bei zwei Gegnern am Rand der Reichweite gehen dort 9 von 21
+Schlägen ins Leere statt 20 von 22. Offen: Klang und Bildrate am Handy, Rückmeldung.
+
 **Ställe bekommen verlässlich Tiere (30.12., Max: „Viele haben einfach keine Tiere … findet aber auch immer welche“):** Nachgestellt: vier neue Ställe
 standen nach 6 Tagen alle leer. Ein leerer Stall „ruht“ und gibt seine Arbeiter ab, die Morgensuche brauchte aber zwei Arbeiter; und der erste Stall einer Art
 nahm alle Tiere. Jetzt zieht für jeden Stall ohne Zuchtpaar von selbst jemand los (`livestock.pair_searches`), bringt es sicher mit (Rinder: Kuh und Ochse) und

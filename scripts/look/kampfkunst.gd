@@ -105,6 +105,9 @@ var weight := 0.0           # Anteil dieser Posen an der Figur
 var trail: StaffTrail
 var _now := 0.0
 var _keys := []             # laufende Bewegung: [Zeit, Hochzahl, Pose]; vorn steht die Pose, aus der sie kommt
+var _hold := 0.0            # s Trefferstopp, die noch laufen
+var _still := 0.0           # s, die er noch in der Ausholpose verharrt
+var _lag := 0.0             # so weit (s) hinkt die Bewegung danach hinterher
 var _spin := false
 var _hit_at := INF
 var move := ""              # laufende Bewegung (Schlüssel in MOVES)
@@ -133,7 +136,22 @@ func windup(id: String, time: float) -> void:
 	var wait := 0.0
 	if not _keys.is_empty() and _hit_at < INF:
 		wait = clampf(_hit_at + REST - _now, 0.0, time * REST_SHARE)
-	_next = [_now + wait, id, _now + time]
+	_next = [_now + wait, id, _now + time + _lag]
+
+
+## Trefferstopp: der Hieb bleibt `time` s im Gegner stecken, danach holt die Bewegung die Zeit wieder auf.
+func hold(time: float) -> void:
+	_hold = maxf(_hold, time)
+
+
+## s zwischen Ausholpose und Treffer der laufenden Bewegung.
+func lead() -> float:
+	return _hit_at - _keys[1][0] if _open and _keys.size() > 1 else 0.1
+
+
+## In der Ausholpose verharren (jeden Takt neu rufen), bis jemand in Reichweite kommt.
+func wait(time: float) -> void:
+	_still = time
 
 
 ## Dash, Treffer oder Pause: sofort loslassen.
@@ -197,7 +215,17 @@ func _pose(t: float) -> Dictionary:
 
 func _process_modification_with_delta(delta: float) -> void:
 	var before := _now
-	_now += delta
+	var step := delta
+	if _hold > 0.0:
+		_hold -= delta
+		step = delta * 0.1
+	elif _lag > 0.0:
+		step = delta + minf(_lag, delta * 0.6)
+	_lag += delta - step
+	if _still > 0.0:
+		_still -= delta
+		step = 0.0
+	_now += step
 	if not _next.is_empty() and _now >= _next[0]:
 		_begin()
 	if _keys.is_empty():
@@ -227,7 +255,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		var b := _body(_pose(t))
 		var grip: Vector3 = b["grip"] + _off.lerp(off, k)
 		var xf := _world.interpolate_with(world, k)
-		trail.add(xf * (grip + b["dir"] * TIP * 0.3), xf * (grip + b["dir"] * (TIP + 0.04)), t, weight)
+		trail.add(xf * (grip + b["dir"] * TIP * 0.62), xf * (grip + b["dir"] * (TIP + 0.04)), t, weight)
 	_off = off
 	_world = world
 	trail.draw(_now)

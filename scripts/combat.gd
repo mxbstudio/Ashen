@@ -91,6 +91,12 @@ func bar_in_range() -> bool:
 	return best > 0.0 and nearest_enemy(best + Config.bar_range_margin) != null
 
 
+## Träfe der Angriff gerade jemanden?
+func reaches(id: String) -> bool:
+	var area := form_area(id)
+	return not _in_cells(area["cells"], area["tiers"], false).is_empty()
+
+
 func enemy_near() -> bool:
 	return nearest_enemy(Config.combat_range) != null
 
@@ -213,8 +219,10 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, combo: Combo = nu
 				"combo": combo != null and r == 0, "mad": mad_box}
 		if ctx["combo"]:
 			var hurt: float = _form_damage(id) * rep_mult * Config.combo_damage * SkillData.COMBOS[combo.key]["power"]
+			var sum := HitTally.new()
+			player.get_parent().add_child(sum)
 			combo.strike(func(e: Node3D, tier: int) -> void:
-				hit(e, hurt * SkillData.TIER_DAMAGE[tier], ctx)
+				_hit_into(sum, e, hurt * SkillData.TIER_DAMAGE[tier], ctx)
 				if is_instance_valid(e) and e.is_alive() and not combo.touch(e):
 					_form_effect(id, e, player.global_position))
 			if id == "bell":
@@ -437,7 +445,39 @@ func form_area(id: String) -> Dictionary:
 	var combo: Combo = player.skill_bar.combo
 	if combo and combo.id() == id:
 		return combo.area(h0, snap_dir(to))
-	return _pattern_area(id, form(id), h0, snap_dir(to))
+	var f := form(id)
+	return _pattern_area(id, f, h0, _best_dir(id, f, h0, snap_dir(to)) if f in AIMED else snap_dir(to))
+
+
+const AIMED := ["line", "cone", "crescent", "trident", "wall"]   # Formen mit einer Richtung
+var _aim := {}                     # zuletzt gewählte Richtung: {"id", "at" (ms), "dir"}
+
+## Richtung, in der die Form am meisten austeilt (vorher: immer zum nächsten Gegner, auch wenn die Meute woanders stand).
+## Höchstens alle 0,15 s neu und nur bei klar besserem Ziel, damit das Feld beim Ausholen nicht springt.
+func _best_dir(id: String, f: String, h0: Vector3, near: Vector3) -> Vector3:
+	var now := Time.get_ticks_msec()
+	if _aim.get("id", "") == id and now - _aim["at"] < 150:
+		return _aim["dir"]
+	var list := nearest_enemies(skill_range(id) + 1.0, 40)
+	var best := near
+	var most := 0.0
+	var old: Vector3 = _aim["dir"] if _aim.get("id", "") == id and now - _aim["at"] < 600 else near
+	for i in 6:
+		var dir := snap_dir(near.rotated(Vector3.UP, i * PI / 3.0))
+		var a := _pattern_area(id, f, h0, dir)
+		var worth := 1.25 if dir.dot(old) > 0.99 else 1.0
+		var sum := 0.0
+		for e in list:
+			var t := 0
+			for k in a["cells"].size():
+				if _flat_dist(e.global_position, a["cells"][k]) <= Hex.height() * 0.5 + e.hit_radius * 0.5:
+					t = maxi(t, a["tiers"][k])
+			sum += minf(SkillData.TIER_DAMAGE[t] * _form_damage(id) * Config.attack_damage, e.hp)
+		if sum * worth > most:
+			most = sum * worth
+			best = dir
+	_aim = {"id": id, "at": now, "dir": best}
+	return best
 
 
 ## Richtung auf eine der sechs Wabenseiten gerastet
@@ -554,8 +594,7 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary, back := f
 		player.facing = area["dir"]
 	if f == "ring" and SkillData.KIND.get(id, "") == "F":
 		player.hop()   # Fernkampf rundum: hochspringen und von oben schießen
-	if f != "charge":
-		_strike_fx(id, f, area)
+	var clock := {} if f == "charge" else _strike_fx(id, f, area)
 	match id:
 		"ashstorm":   # der Sturm entsteht dort
 			ctx["at"] = center
@@ -616,7 +655,7 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary, back := f
 		return
 	if f == "charge":   # erst vorstürmen, dann der Aufprall
 		var run: float = player.charge(area["dir"], (area["rings"] - 2) * H) + 0.02
-		_strike_fx(id, f, area, run + 0.06)
+		clock = _strike_fx(id, f, area, run + 0.06)
 		await get_tree().create_timer(run).timeout
 		if not is_instance_valid(player) or not player.is_alive():
 			return
@@ -635,14 +674,9 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary, back := f
 			AshFx.chain(player.get_parent(), player, e, e.global_position)
 		if hits.is_empty():
 			AshFx.chain(player.get_parent(), player, null, origin + area["dir"] * area["rings"] * H)
-	for e in hits:
-		hit(e, dmg * SkillData.TIER_DAMAGE[hits[e]], ctx)
-		if is_instance_valid(e) and e.is_alive():
-			_form_effect(id, e, origin)
-			if f == "wall":
-				var away: Vector3 = e.global_position - origin
-				away.y = 0.0
-				e.knockback(away.normalized() * Config.wall_knockback * (0.3 if e.is_in_group("boss") else 1.0))
+	if f == "charge":
+		clock["sweep"] = 0.0   # er ist schon da: alle zugleich
+	_deal(id, f, hits, dmg, ctx, origin, clock)
 	if id == "hook" and _br("hook", "a") and not hits.is_empty():   # Enterhaken: der Held fliegt zum nächsten Getroffenen
 		var near: Node3D = hits.keys().reduce(func(a, b): return a if _flat_dist(a.global_position, origin) <= _flat_dist(b.global_position, origin) else b)
 		var to: Vector3 = near.global_position - player.global_position
@@ -670,8 +704,60 @@ func _detonate_seeds(center: Vector3) -> void:
 		_combo(player, "Ember Chain!")
 
 
+const NOTES := [0.5, 0.595, 0.667, 0.749, 0.891, 1.0]   # d f g a c d, wie die Töne der Combos
+
+## Treffer im Takt der Klinge: jeder wird getroffen, wenn die Front bei ihm ankommt (HexField.arrive), nicht alle auf
+## einmal. Der erste hält den Helden kurz fest; ab drei Getroffenen zählt eine einzige Zahl den Schaden hoch.
+func _deal(id: String, f: String, hits: Dictionary, dmg: float, ctx: Dictionary, origin: Vector3, clock: Dictionary) -> void:
+	var due := []   # [s bis zum Treffer, Gegner]
+	for e in hits:
+		due.append([HexField.arrive(clock, e.global_position) - clock["hit"], e])
+	due.sort_custom(func(a, b): return a[0] < b[0])
+	var sum: HitTally = HitTally.new() if due.size() >= 3 else null
+	if sum:
+		player.get_parent().add_child(sum)
+	var t := 0.0
+	var note := 0
+	var rung := -1.0
+	for i in due.size():
+		while t < due[i][0]:
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+		var e: Node3D = due[i][1]
+		if not is_instance_valid(player) or not player.is_alive():
+			return
+		if not is_instance_valid(e) or not e.is_alive():
+			continue
+		if i == 0 and player.fig:
+			player.fig.art.hold(Config.hit_stop * (1.7 if id in ["bell", "scythe"] else 1.0))
+		_hit_into(sum, e, dmg * SkillData.TIER_DAMAGE[hits[e]], ctx)
+		if sum and t - rung >= 0.05:   # jeder Treffer einen Ton höher, leise unter dem Schlag
+			rung = t
+			Sfx.play("chime", -9.0, 0.0, 0.0, NOTES[mini(note, NOTES.size() - 1)])
+			note += 1
+		if is_instance_valid(e) and e.is_alive():
+			_form_effect(id, e, origin)
+			if f == "wall":
+				var away: Vector3 = e.global_position - origin
+				away.y = 0.0
+				e.knockback(away.normalized() * Config.wall_knockback * (0.3 if e.is_in_group("boss") else 1.0))
+
+
+## Treffer, dessen Schaden in die gemeinsame Zahl des Schlags läuft (sum = null: eigene Zahl).
+func _hit_into(sum: HitTally, e: Node3D, amount: float, ctx: Dictionary) -> void:
+	if not is_instance_valid(sum) or not is_instance_valid(e) or not e.is_alive():
+		hit(e, amount, ctx)
+		return
+	var before: float = e.hp
+	var at: Vector3 = e.global_position + Vector3(0, e._bar_height(), 0)
+	EnemyBase.tally = true
+	hit(e, amount, ctx)
+	EnemyBase.tally = false
+	sum.add(before - e.hp, at)
+
+
 ## Bodenfeld und Effekt des Schlags, beide auf derselben Uhr (HexField.clock).
-func _strike_fx(id: String, f: String, area: Dictionary, sweep := 0.0) -> void:
+func _strike_fx(id: String, f: String, area: Dictionary, sweep := 0.0) -> Dictionary:
 	var clock := AshFx.clock(id, f, area)
 	if sweep > 0.0:
 		clock["sweep"] = sweep
@@ -684,6 +770,7 @@ func _strike_fx(id: String, f: String, area: Dictionary, sweep := 0.0) -> void:
 		AshFx.strike(player.get_parent(), player, id, f, area, clock)
 	if SkillData.KIND.get(id, "") == "R" and f in ["ring", "star", "ripple", "outer"] and id != "ashstorm":
 		Sfx.play({"bell": "slam", "scream": "omen"}.get(id, "ignite"), -4.0, 0.2)
+	return clock
 
 
 ## Was der Skill mit jedem Getroffenen macht (außer Schaden).

@@ -96,9 +96,9 @@ static func _rays(cells: Array, origin: Vector3) -> Array:
 
 ## Hieb: Aschesichel, deren Schneide dem Umriss der Waben folgt. Dicht über dem Boden, damit sie auf dem Feld liegt.
 static func slash(parent: Node, cells: Array, c: Dictionary) -> void:
-	var total := 0.6   # s
+	var total := 0.46   # s
 	var full: bool = absf(c["hi"] - c["lo"]) > 6.2
-	var edge := _outline(cells, c)
+	var edge := _outline(cells, c, 11)
 	var reach: float = edge.max()
 	var mesh := _grid(48, 1, func(u: float, v: float) -> Vector3:
 		var a := lerpf(c["lo"], c["hi"], u)
@@ -178,7 +178,7 @@ static func _dab(list: Array, foot: Vector3, v: Vector3, l: Array, late: float) 
 
 
 ## Halbmesser des Feldes je Richtung (49 Werte von lo bis hi), geglättet.
-static func _outline(cells: Array, c: Dictionary) -> Array:
+static func _outline(cells: Array, c: Dictionary, soft := 4) -> Array:
 	var raw := []
 	var half := Hex.height() * 0.5
 	for i in 49:
@@ -195,9 +195,9 @@ static func _outline(cells: Array, c: Dictionary) -> Array:
 	raw = raw.map(func(r: float) -> float: return maxf(r, most * 0.7))
 	return range(49).map(func(i: int) -> float:
 		var sum := 0.0
-		for j in range(-4, 5):
+		for j in range(-soft, soft + 1):
 			sum += raw[clampi(i + j, 0, 48)]
-		return sum / 9.0)
+		return sum / (2.0 * soft + 1.0))
 
 
 ## Strahl von der Hand des Helden bis `end` am Boden. Mit Kranz: dahinter öffnen sich verkohlte Dornen.
