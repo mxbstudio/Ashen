@@ -105,6 +105,14 @@ func _plan() -> Dictionary:
 				"Iron lies in our stores and no one can work it. We need coal and a smithy.")
 		if not i.is_empty():
 			return i
+	# 30.12.: Erz stapelt sich – es fehlt der Rennofen (Mine Stufe 2) oder die Köhlerei, die mit ihm mithält
+	var mine: int = f._level_of("mine")
+	var pit: int = f._level_of("charcoal")
+	if f.amount("eisenerz") >= Config.ore_stock and mine > 0 and (mine < 2 or pit < mine):
+		var o := _grow("mine" if mine < 2 and pit > 0 else "charcoal", "Iron ore lies in heaps and no iron comes of it. We need %s."
+				% ("a bloomery at the mine" if mine < 2 and pit > 0 else "more charcoal"))
+		if not o.is_empty():
+			return o
 	# Getreide stapelt sich, aber der Topf schafft zu wenig
 	if f.amount("getreide") >= f.residents.size() * 2.0 and l.per_day_in("brei") < f.residents.size() * 0.8:
 		return _grow("kitchen", "There's grain for weeks, but the pot gives only %d porridge a day. We are %d." % [
@@ -162,7 +170,7 @@ func _grow(kind: String, why: String) -> Dictionary:
 	for b in f.buildings:
 		if b.kind != kind or not b.built:
 			continue
-		if b.needs_worker() and b.workers.size() < b.capacity():
+		if b.needs_worker() and (b.wanted_workers() if b.resting else b.workers.size()) < b.capacity():
 			return {}   # erst die vorhandenen Plätze besetzen
 		if not f.construction.can_build(b):
 			if b.can_improve() and f.construction.improve_blocker(b) == f.missing_text(f.construction.improve_cost(b)):

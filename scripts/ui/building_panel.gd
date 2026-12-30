@@ -139,6 +139,8 @@ func _state() -> Array:
 		return ["resting – %s" % b.rest_reason(), Color(1, 0.75, 0.5)]
 	if b.needs_worker() and b.workers.is_empty():
 		return ["nobody works here", Color(1, 0.6, 0.5)]
+	if b.coal_short():
+		return ["digging ore – no charcoal to smelt it", Color(1, 0.75, 0.5)]
 	return ["working" if b.needs_worker() else "", Color(0.62, 0.9, 0.62)]
 
 

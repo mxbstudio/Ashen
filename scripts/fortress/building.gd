@@ -73,10 +73,7 @@ func my_recipe() -> Dictionary:
 	if kind == "mine" and level >= 2 and fort and fort.has_method("amount"):
 		# 19.12. (Max): Rennofen ab Stufe 2 statt eigener Schmelze – mit Holzkohle wird aus dem Erz gleich Eisen.
 		# Liegt Erz im Lager (Herkunft, Händler, Held), wird das zuerst verhüttet, sonst das frisch gegrabene.
-		var coal: float = fort.amount("holzkohle") + input.get("holzkohle", 0.0)
-		var iron_done: bool = fort.council.saves("holzkohle") \
-				and fort.amount("eisen") >= Defense.GATE_COSTS[fort.defense.gate_level() + 1]["eisen"]   # Rest der Kohle fürs Tor
-		if coal >= Config.smelter_coal and not iron_done:
+		if maxf(fort.amount("holzkohle") - _coal_kept(fort), 0.0) + input.get("holzkohle", 0.0) >= Config.smelter_coal:
 			if fort.amount("eisenerz") + input.get("eisenerz", 0.0) >= Config.smelter_ore:
 				return {"in": {"eisenerz": Config.smelter_ore, "holzkohle": Config.smelter_coal}, "out": "eisen", "n": 1,
 						"secs": Config.smelter_seconds}
@@ -85,6 +82,20 @@ func my_recipe() -> Dictionary:
 	if kind == "ashcatcher" and fort and fort.ash_rain():
 		return {"in": {}, "out": "asche", "n": roundi(Config.ashcatch_ash * Config.rain_catch), "secs": Config.ashcatch_seconds}
 	return BuildingData.recipe(kind)
+
+
+## So viel Holzkohle im Lager lässt der Rennofen liegen: Hat das Tor sein Eisen, die, die es selbst noch braucht.
+func _coal_kept(fort: Node) -> float:
+	if not fort.council.saves("holzkohle"):
+		return 0.0
+	var gate: Dictionary = Defense.GATE_COSTS[fort.defense.gate_level() + 1]
+	return gate["holzkohle"] if fort.amount("eisen") >= gate["eisen"] else 0.0
+
+
+## Rennofen ohne Holzkohle: Er gräbt nur noch Erz, bis Config.ore_stock im Lager liegt, dann ruht er.
+func coal_short() -> bool:
+	return kind == "mine" and level >= 2 and my_recipe()["out"] == "eisenerz" \
+			and input.get("holzkohle", 0.0) + incoming.get("holzkohle", 0.0) < Config.smelter_coal
 
 
 func is_crafter() -> bool:
@@ -479,7 +490,7 @@ func update_need(fort: Node) -> bool:
 	_limit_hit = hit and not resting   # nur, wenn nichts anderes es ruhen lässt
 	resting = resting or hit
 	if not resting:
-		lacking.clear()
+		lacking.assign(["holzkohle"] if coal_short() else [])
 	if resting != was or lacking != was_lack:
 		update_label()
 	return resting != was
@@ -489,6 +500,8 @@ func update_need(fort: Node) -> bool:
 func limit_good() -> String:
 	if kind == "workshop" or kind == "smithy" or kind == "pigsty":
 		return ""
+	if kind == "mine" and level >= 2:
+		return "eisen"
 	var o := BuildingData.kind_outputs(kind)
 	return o[0] if not o.is_empty() else ""
 
@@ -529,8 +542,12 @@ func _craft_rest(fort: Node) -> String:
 					+ input.get("mehl", 0.0) < r["in"][g]:
 				missing.append("getreide")
 			continue
-		if fort.amount(g) + input.get(g, 0.0) + incoming.get(g, 0.0) < r["in"][g]:
+		var stock: float = fort.spendable("wood") if g == "holz" else fort.amount(g)   # die Reserve fürs Feuer rührt niemand an
+		if stock + input.get(g, 0.0) + incoming.get(g, 0.0) < r["in"][g]:
 			missing.append(g)
+	if coal_short() and fort.amount("eisenerz") >= Config.ore_stock:
+		lacking.assign(["holzkohle"])
+		return "charcoal is kept for the gate" if fort.amount("holzkohle") >= Config.smelter_coal else "Charcoal missing"
 	if not missing.is_empty() and (not r.get("any", false) or missing.size() == r["in"].size()):
 		lacking.assign(missing)
 		return "%s missing" % " and ".join(missing.map(func(g): return Goods.name_of(g)))
@@ -544,7 +561,7 @@ func _craft_rest(fort: Node) -> String:
 		full = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
 		return "food storage full" if full else ""
 	full = fort.transport.room_for(o) < r["n"] if not resting else fort.transport.room_for(o) < Config.good_cap * 0.15
-	return ("storage full (%s)" % Goods.name_of(o)) if full else ""
+	return ("storage full (%s)%s" % [Goods.name_of(o), " – level 2 smelts it into iron" if kind == "mine" and level == 1 else ""]) if full else ""
 
 
 func wanted_workers() -> int:
@@ -979,6 +996,8 @@ func input_goods() -> Array:
 			if not ks.has(g):
 				ks.append(g)
 		return ks
+	if kind == "mine" and level >= 2:
+		return ["eisenerz", "holzkohle"]
 	if is_crafter():
 		return my_recipe()["in"].keys()
 	var g := input_good()
@@ -999,6 +1018,12 @@ func input_need(g: String) -> float:
 		return need
 	if not is_crafter():
 		return input_wanted() if g == input_good() else 0.0
+	if kind == "mine" and g == "holzkohle":   # auch wenn er gerade ohne Kohle ruht: der Köhler bringt sie ihm
+		if not built or wanted == 0 or _limit_hit:
+			return 0.0
+		var kept := _coal_kept(get_parent())
+		var left: float = maxf(Config.smelter_coal * 3.0 - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)
+		return left if kept == 0.0 else clampf(get_parent().amount(g) - kept, 0.0, left)
 	if not built or resting or workers.is_empty():
 		return 0.0
 	if has_mill() and g == "getreide":   # Getreide für die Mühle: Vorrat für 3 Backgänge (Mehl zählt mit)

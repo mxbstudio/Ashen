@@ -119,7 +119,7 @@ func transport_requests() -> Array:
 			if n < 1.0:
 				continue
 			var prio := 1.0 + n / 10.0
-			var urgent: bool = (g == "holz" and fire_low) or (Goods.is_food(g) and food_low) or g == "ruestung"
+			var urgent: bool = (g == "holz" and fire_low) or (Goods.is_food(g) and food_low) or g == "ruestung" or _coal_wanted(g)
 			if g == "ruestung":
 				prio += 3.0   # Rüstung für den Held: gleich ins Lager, dort legt er sie an
 			if (g == "holz" and fort.labor.rush == "holz") or (Goods.is_food(g) and fort.labor.rush == "nahrung"):
@@ -209,7 +209,7 @@ func _near_requests(fire_low: bool) -> Array:
 				continue
 			var n := int(minf(minf(have, best_need), fort.crafting.carry_load(b)))
 			# erst eine volle Ladung (oder so viel, wie gebraucht wird) abwarten, wie beim Lager
-			if n < mini(fort.crafting.carry_load(b), int(best_need)) and not (tidy or b.resting) \
+			if n < mini(fort.crafting.carry_load(b), int(best_need)) and not (tidy or b.resting or _coal_wanted(g)) \
 					and b.output.get(g, 0.0) < b.output_cap():
 				continue
 			if not out_used.has(b):
@@ -220,6 +220,11 @@ func _near_requests(fire_low: bool) -> Array:
 			in_given[best][g] = in_given[best].get(g, 0.0) + n
 			reqs.append({"from": b, "to": best, "good": g, "n": n, "prio": 2.0, "near": true})
 	return [reqs, out_used, in_given]
+
+
+## Wartet ein Rennofen auf Holzkohle? Dann geht sie sofort los, statt auf eine volle Ladung zu warten.
+func _coal_wanted(g: String) -> bool:
+	return g == "holzkohle" and fort.buildings.any(func(b): return b.lacking.has(g))
 
 
 ## So viel will dieses Gebäude von dem Gut haben (0 = braucht es nicht).
