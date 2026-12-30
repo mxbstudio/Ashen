@@ -1,5 +1,8 @@
 # Aschen – Fortschritt
 
+**Düngen mit Asche gestrichen (30.12., Max: „hinfällig, wenn es eh Asche regnet“):** Knopf der Farm, Wert `ash_fertilize` und Feld im Spielstand
+sind weg. Der Ertrag bleibt 3 Getreide je Beet (gedüngt waren es 4, der Schalter war anfangs aus). Asche kauft weiter Formen und bleibt als Erbe.
+
 **Gebäude wachsen zusammen (30.12., Max: „fließender aneinander bauen … neue Formen … Durchgänge … Höfe“; Entwurf: „Ja, mit einzelnen Wohnhäusern“):**
 `fortress/quarter.gd`, alles folgt nur aus der Lage, im Spielstand steht nur die Türseite (`fx`). Beim Setzen rasten Häuser Wand an Wand oder mit 2,5 m Durchgang
 ein (`construction.place`), Knopf „Turn“ (R) dreht die Tür. Wand an Wand = Dächer am Nachbarn abgeschnitten; Lücke bis 3,1 m = Torhaus (zeigt eine Tür hinein: Bogen oder
