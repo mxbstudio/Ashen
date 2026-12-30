@@ -37,23 +37,23 @@ void fragment() {
 		float fine = texture(noise_tex, wp * 0.41 + 0.3).r;
 		float crack = 1.0 - smoothstep(0.0, 0.05, abs(n * 0.6 + fine * 0.4 - 0.5));
 		float rag = e + (fine - 0.5) * 0.10;
-		float line = mix(0.22 * (1.0 - smoothstep(0.0, 0.05, e)), 1.0 - smoothstep(0.02, 0.11, rag), UV.y);
+		float line = mix(0.10 * (1.0 - smoothstep(0.0, 0.04, e)), 1.0 - smoothstep(0.015, 0.065, rag), UV.y);
 		float halo = UV.y * exp(-e * 3.5);
 		vec3 tier = COLOR.rgb;
 		float tier_heat = 0.55 + 0.45 * smoothstep(0.0, 1.0, tier.b * 1.4 + (1.0 - tier.g));   // mehr Schaden: heißer
 		// Ausholen: die Glut kriecht mit dem Laden nach außen und atmet
 		float lit = smoothstep(0.0, 0.35, charge * 1.35 - k);
 		float wind = lit * (0.35 + 0.65 * charge * charge) * (1.0 - smoothstep(0.0, 0.10, s));
-		float heat = wind * (line * 0.75 + halo * 0.16 + crack * 0.30 * charge);
+		float heat = wind * (line * 0.72 + halo * 0.22);
 		// Schlag: helle Front, dahinter kühlt der Boden ab
 		float on = smoothstep(-0.05, 0.02, s);
-		float front = smoothstep(-0.07, 0.0, s) * exp(-max(s, 0.0) * 15.0);
-		float cool = on * exp(-max(s, 0.0) * 4.2);
-		heat = max(heat, front * (0.45 + 0.6 * fine) * tier_heat);
-		heat = max(heat, cool * (crack * 0.75 + line * 0.8 + 0.30 * fine + halo * 0.2) * tier_heat);
+		float front = smoothstep(-0.07, 0.0, s) * exp(-max(s, 0.0) * 22.0);
+		float cool = on * exp(-max(s, 0.0) * 6.0);
+		heat = max(heat, front * (0.20 + 0.45 * fine + crack * 0.4) * tier_heat);
+		heat = max(heat, cool * (crack * 0.55 + line * 0.6 + halo * 0.15) * tier_heat);
 		vec3 hot = glut(clamp(heat, 0.0, 1.0));
 		hot = mix(hot, tier * tier * (heat * 1.5) + hot * 0.25, 0.55 * (1.0 - smoothstep(0.75, 1.0, heat)));   // Schadensfarbe bleibt lesbar
-		float scorch = on * 0.5 * (1.0 - smoothstep(0.15, 0.85, s)) * smoothstep(0.3, 0.6, n * 0.5 + fine * 0.5);
+		float scorch = on * 0.32 * (1.0 - smoothstep(0.15, 0.85, s)) * smoothstep(0.3, 0.6, n * 0.5 + fine * 0.5);
 		float a = smoothstep(0.02, 0.45, heat);
 		ALBEDO = hot;
 		ALPHA = clamp(max(a, scorch), 0.0, 0.95) * fade;

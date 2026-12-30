@@ -11,6 +11,24 @@ bei ihm bleiben oder im Bewohner-Menü den Rest des Tages freigeben. Höchstens 
 Stimmung nie (jetzt Stress); neue Arbeit riss Bewohner aus der Freizeit; Neue bekamen Namen von Toten. Alte Spielstände laufen weiter. @@MESS@@
 Offen: Rückmeldung. Etappe 2: bleibende Prägung (Furchtlose, Zerbrochene), Zögern vor dem Wiedergänger eines Freundes, Aufhalten am Tor. Etappe 3: Freunde und Rivalen, Gerede.
 
+**Dorf übersichtlicher (30.12., Max: „Ich kenne mich irgendwann gar nicht mehr richtig aus“; Entwurf: „Alle drei“):** Drei Teile. (1) Zeichen statt
+Namen: Jedes Gebäude außer den Wohnhäusern trägt ein rundes Zeichen, Ringfarbe = Food / Crafts / Care and faith; einen Namen hat nur das nächste
+Gebäude, Bewohner nur noch bei Trauer, Wahn oder Angst. Fehlt eine Zutat, glüht das Zeichen rot und zeigt sie (ersetzt die roten Waren über dem
+Dach). (2) Dorfblick: im Lager über 24 m hinaus herauszoomen (jetzt bis 40 statt 32 m), dann alle Namen, Entferntes am Bildrand mit Spitze,
+Engpässe oben als Zeile, Tippen öffnet das Menü (Abholen, Beten und Werkbank nur vor Ort). (3) „Move“ im Gebäude-Menü versetzt
+Fertiges kostenlos: Stufe, Vorrat, Arbeiter und Beete bleiben, Bewohner bauen es in halber Bauzeit wieder auf (`move_share` 0.5); nachts baut
+niemand, dann steht es bis zum Morgen still. Nicht versetzbar: Tor und Festplatz. Neu: `ui/village_signs.gd`, `BuildingData.SIGNS`, `construction.move`,
+`building.take_down/settle`, `village_view` 24. Geprüft: zehn Gebäudearten versetzt, mittendrin gespeichert und geladen, 19 Zeichen angetippt.
+Offen: Bildrate am Handy im Dorfblick, Rückmeldung.
+
+**Angriffe klarer und wuchtiger (30.12., Max: „noch professionelleren Touch … Clean, übersichtlich, dopamin-triggernd“; Probe: „Alles einbauen“):**
+Treffer landen jetzt, wenn die Klinge beim Gegner ankommt, nicht alle im selben Bild (`combat._deal`). Der Getroffene bleibt kurz stehen (`hit_stop`), der Hieb steckt
+mit (`Kampfkunst.hold`, keine Zeitlupe), dann Rückstoß (`hit_push`); Tote fliegen weg (`kill_fling`). Ab drei Treffern eine hochzählende Summe statt vieler Zahlen (`hit_tally.gd`),
+dazu steigt der Ton je Treffer (`NOTES`). Gerichtete Hiebe zielen dorthin, wo sie am meisten treffen (`_best_dir`). Steht niemand im Feld, bleibt der ausgeholte Schlag höchstens
+0,6 s stehen (`strike_wait`, nicht bei „Hold“). Schmale helle Schneide, ruhige Waben, Vorwarnung schwerer Schläge als feiner roter Ring (`warnung.gdshader`). Kette und Rolle
+zeigen weiter Einzelzahlen. Gemessen (12 Gegner, 40 s): Reaping Strike + Light Arrow +12 % Schaden, Scythe + Bell Toll −4 %; bei zwei Gegnern am Rand der Reichweite gehen dort 9 von 21
+Schlägen ins Leere statt 20 von 22. Offen: Klang und Bildrate am Handy, Rückmeldung.
+
 **Ställe bekommen verlässlich Tiere (30.12., Max: „Viele haben einfach keine Tiere … findet aber auch immer welche“):** Nachgestellt: vier neue Ställe
 standen nach 6 Tagen alle leer. Ein leerer Stall „ruht“ und gibt seine Arbeiter ab, die Morgensuche brauchte aber zwei Arbeiter; und der erste Stall einer Art
 nahm alle Tiere. Jetzt zieht für jeden Stall ohne Zuchtpaar von selbst jemand los (`livestock.pair_searches`), bringt es sicher mit (Rinder: Kuh und Ochse) und

@@ -207,11 +207,18 @@ func _state() -> Array:
 	return ["working" if b.needs_worker() else "", Color(0.75, 0.78, 0.72)]
 
 
+## Steht der Held da? Aus dem Dorfblick geöffnet geht nur, was seine Hände nicht braucht.
+func _here() -> bool:
+	return player.global_position.distance_to(b.global_position) < 8.0
+
+
 # --- Abholen ---------------------------------------------------------------------------------------------------
 
 ## Was am Gebäude bereitliegt – Knopf „Abholen“ packt es in die Trage des Helden; am Feuer lädt er es ins
 ## Lager ab (Wunsch Max).
 func _waiting() -> void:
+	if not _here():
+		return
 	var parts := []
 	for g in b.output:
 		if b.output[g] >= 1.0:
@@ -242,6 +249,8 @@ func _waiting() -> void:
 
 ## 16.12. (Max): Vorratslager – Trage abladen und Waren aus dem Lager holen.
 func _store() -> void:
+	if not _here():
+		return
 	_box.add_child(_section("Carrying %d/%d" % [player.carry_total(), player.capacity()]))
 	if player.carry_total() > 0 or not player.goods.is_empty():
 		var drop := UiStyle.button("Unload", Color(0.6, 0.9, 0.6), 22, Vector2(0, 62))
@@ -314,12 +323,15 @@ func _limit() -> void:
 # --- Werkstatt / Schmiede ---------------------------------------------------------------------------------------
 
 func _workshop() -> void:
-	if b.has_forge():
+	if b.has_forge() and not _here():
+		_box.add_child(_text("Armor bench: come here to forge", 20, Color(1, 1, 1, 0.6)))
+	elif b.has_forge():
 		var bench := _offer("ruestung", "Armor bench", "Make your own armor by hand", {}, "", true)
 		bench.pressed.connect(func():
 			close()
 			ArmorBench.open(self, player, fortress))
 		_box.add_child(bench)
+	if b.has_forge():
 		var hero := []
 		for o in fortress.crafting.gear_orders:
 			if not o["made"]:
@@ -438,7 +450,7 @@ func _mule() -> void:
 
 ## Holzaltar (18.12.): der Held betet einmal am Tag.
 func _pray() -> void:
-	if not b.built:
+	if not b.built or not _here():
 		return
 	if b.level > Building.MAX_LEVEL and b.path == "b":
 		return   # Black Chapel: beruhigt den Helden nicht mehr
@@ -543,6 +555,11 @@ func _footer() -> void:
 	var done := UiStyle.button("Close" + UiStyle.key_hint("E"), UiStyle.BONE, 21, Vector2(150, 92))
 	done.pressed.connect(close)
 	row.add_child(done)
+	if fortress.construction.can_move(b):
+		var mv := UiStyle.button("Move", UiStyle.BONE, 21, Vector2(110, 92 if b.can_improve() else 62))
+		var it := b                # close() leert b
+		mv.pressed.connect(func(): close(); get_node("../Build").move(it))
+		row.add_child(mv)
 	if not b.can_improve():
 		done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		done.custom_minimum_size.y = 62

@@ -44,6 +44,17 @@ const NAMES := {"farm": "Farm", "house": "House",
 		"fisherhut": "Fisher's Hut", "altar": "Wooden Altar"}
 
 
+## Zeichen im Dorf (ui/village_signs.gd): Bild und Aufgabe (0 Nahrung, 1 Handwerk, 2 Heilung und Glaube). Wohnhäuser haben keins.
+const SIGNS := {"kitchen": ["waren/brei", 0], "farm": ["waren/getreide", 0], "gatherer": ["waren/pilze", 0], "bakery": ["waren/brot", 0],
+		"fisherhut": ["waren/fisch", 0], "stall": ["symbole/breed", 0], "cattle": ["waren/milch", 0], "pigsty": ["waren/fleisch", 0],
+		"henhouse": ["waren/eier", 0], "sheepfold": ["waren/stoff", 0], "festground": ["waren/bier", 0],
+		"woodcutter": ["waren/holz", 1], "workshop": ["waren/boegen", 1], "smithy": ["waren/werkzeug", 1], "storehouse": ["symbole/storage", 1],
+		"quarry": ["waren/stein", 1], "sawmill": ["waren/bretter", 1], "charcoal": ["waren/holzkohle", 1], "mine": ["waren/eisenerz", 1],
+		"ashcatcher": ["waren/asche", 1], "infirmary": ["waren/heilkraeuter", 2], "herbgarden": ["waren/obst", 2],
+		"altar": ["symbole/altar", 2], "cemetery": ["symbole/grave", 2]}
+const SIGN_COLORS := [["Food", Color(0.86, 0.67, 0.36)], ["Crafts", Color(0.78, 0.36, 0.25)], ["Care and faith", Color(0.45, 0.68, 0.6)]]
+
+
 ## 22. Chat: Arbeitsstellen am Bach – die Arbeiter gehen bei Tag ans Wasser (wie die Turmwachen), im Lager oder draußen.
 const OUTWORK := ["fisherhut"]
 

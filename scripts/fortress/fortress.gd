@@ -414,29 +414,12 @@ func _chatter_step(dt: float) -> void:
 func _process(delta: float) -> void:
 	if not UiStyle.is_phone():
 		_hover_step()
-	_label_t -= delta
-	if _label_t <= 0.0:
-		_label_t = 0.25
-		_label_step()
 	if _fire_dead:
 		return
 	_tick += delta
 	if _tick >= 1.0:
 		_tick -= 1.0
 		advance(1.0)
-
-
-## 60. Chat (Max: weniger Schrift): Namen über den Gebäuden nur nah am Helden, beim Bauen, über Baustellen und
-## unter der Maus.
-var _label_t := 0.0
-
-
-func _label_step() -> void:
-	var pl := get_tree().get_first_node_in_group("player") as Node3D
-	for b in buildings:
-		var near: bool = pl != null and Vector2(b.global_position.x - pl.global_position.x,
-				b.global_position.z - pl.global_position.z).length() < Config.label_near
-		b.signs.show_name(not b.built or construction.placing != "" or near)
 
 
 ## 30. Chat (Max): Am PC zeigen Gebäude ihre Einzelheiten und Häuser der Bewohner ihre Namen erst, wenn die Maus

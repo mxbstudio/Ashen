@@ -78,7 +78,7 @@ func register_occluder(node: Node3D) -> void:
 
 
 func unregister_occluder(node: Node3D) -> void:
-	var c = node.get_meta("occ_cell", null)
+	var c: Variant = node.get_meta("occ_cell") if node.has_meta("occ_cell") else null
 	if c != null and _occ_grid.has(c):
 		_occ_grid[c].erase(node)
 

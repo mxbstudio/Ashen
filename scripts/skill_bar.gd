@@ -38,6 +38,7 @@ var _attack_count := 0             # Glockenseil: jeder 3. Angriff doppelt
 var _pdir := 1                     # Pendel: aktuelle Laufrichtung (+1 rechts, −1 zurück)
 var _last_index := -1              # zuletzt ausgelöstes Feld (für den Spiegel)
 var _haste_next := []              # Hast (20. Chat): Ausholen-Faktoren für die nächsten Angriffe/Segen
+var _held := 0.0                   # s, die der Schlag schon auf einen Gegner im Feld wartet
 var combo: Combo                   # geladen: der nächste Angriff wird zur Combo
 var combo_wait := 0.0              # s, bis die nächste Combo laden kann
 
@@ -187,6 +188,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if progress == 0.0 and (SkillData.is_attack(slots[index]) or SkillData.is_support(slots[index])):
 		player.anim_windup(slots[index], current_cast_time())   # Animation holt aus
+	if _holds_back(delta):
+		return
 	progress += delta
 	if progress >= current_cast_time():
 		progress = 0.0
@@ -196,6 +199,21 @@ func _physics_process(delta: float) -> void:
 		else:
 			_execute(id)
 		_advance_index()
+
+
+## Ausgeholt, aber niemand steht im Feld: höchstens Config.strike_wait s in der Ausholpose bleiben, statt in die Luft zu schlagen.
+func _holds_back(delta: float) -> bool:
+	if always or not SkillData.is_attack(slots[index]):
+		return false
+	var art: Kampfkunst = player.fig.art if player.fig else null
+	var gate := current_cast_time() - (art.lead() if art else 0.1)
+	if progress >= gate or progress + delta < gate or _held >= Config.strike_wait or player.combat.reaches(slots[index]):
+		_held = 0.0
+		return false
+	_held += delta
+	if art:
+		art.wait(delta * 1.5)
+	return true
 
 
 ## Zum nächsten Feld (in Laufrichtung). Beim Rundenwechsel greift ein vorgemerkter Schwur.

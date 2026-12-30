@@ -373,6 +373,8 @@ func _plant_beds() -> void:
 
 ## Material für die Baustelle: Gut -> Menge.
 func build_cost() -> Dictionary:
+	if level > 0 and not built:
+		return {}                  # wird versetzt: alles Material ist schon da
 	if kind == "gatework":   # Etappe 10: Material für die nächste Torstufe
 		var fort := get_parent()
 		var l: int = fort.defense.gate_level() + 1 if fort is Fortress else 2
@@ -402,6 +404,8 @@ func site_fraction() -> float:
 
 ## Arbeit bis zur Fertigstellung (s): Farm = Hof + umgraben je Beet, sonst Config.build_seconds.
 func site_seconds() -> float:
+	if level > 0:
+		return Config.build_seconds * Config.move_share   # versetzt: nur wieder aufbauen
 	if is_field():
 		return Config.build_seconds + Config.field_plow_seconds * cell_count()
 	return Config.build_seconds
@@ -569,7 +573,7 @@ func _craft_rest(fort: Node) -> String:
 
 
 func wanted_workers() -> int:
-	return mini(wanted, capacity())
+	return mini(wanted, capacity()) if built else 0
 
 
 func capacity(at_level := -1) -> int:
@@ -715,17 +719,9 @@ func set_hover(on: bool) -> void:
 ## Bauen bzw. eine Stufe verbessern (Kosten zieht die Festung ab).
 func improve() -> void:
 	if level == 0:
-		if _site:
-			_site.queue_free()
-			_bar.queue_free()
-			_site = null
-			_bar = null
 		input.clear()
 		incoming.clear()
-		for w in builders:
-			if is_instance_valid(w) and w.has_method("accomplish"):
-				w.accomplish(Config.pride_built)   # 24. Chat: geschafft – die Baustelle steht
-		builders.clear()
+		_clear_site()
 	level += 1
 	built = true
 	if level > MAX_LEVEL and path != "" and get_parent() is Fortress:
@@ -743,6 +739,76 @@ func improve() -> void:
 		_plant_grove()
 	if kind == "gatherer":
 		_plant_beds()
+	update_label()
+
+
+func _clear_site() -> void:
+	if _site:
+		_site.queue_free()
+		_bar.queue_free()
+		_site = null
+		_bar = null
+	for w in builders:
+		if is_instance_valid(w) and w.has_method("accomplish"):
+			w.accomplish(Config.pride_built)   # 24. Chat: geschafft – die Baustelle steht
+	builders.clear()
+
+
+## 30.12. (Max): versetzen. Das Haus wird abgebaut und steht hier (position, faces) als Baustelle, bis es wieder aufgebaut
+## ist (settle). Stufe, Vorrat, Bewohner, Beete und Einstellungen bleiben.
+func take_down() -> void:
+	built = false
+	progress = 0.0
+	resting = false
+	lacking.clear()
+	last_workers = workers.duplicate()
+	Lights.unregister_occluder(self)
+	Lights.register_occluder(self)
+	if has_meta("night_lamp"):
+		var lamp: Node3D = get_meta("night_lamp")
+		Lights.glows.erase(lamp)
+		tree_exiting.disconnect(lamp.queue_free)
+		lamp.queue_free()
+		remove_meta("night_lamp")
+	if is_instance_valid(look):
+		LookProp.set_lit(look, false)
+	(_plot.mesh as PlaneMesh).size = footprint() + Vector2(0.6, 0.6)
+	modeler._build_house()         # steht kurz am neuen Platz, damit Beete und Garten ihre Stelle finden
+	if not beds.is_empty():
+		var spots := _yard_spots()
+		while beds.size() > spots.size():
+			beds.pop_back().queue_free()   # so viel Platz ist hier nicht; der nächste Ausbau legt neue an
+		for i in beds.size():
+			beds[i].global_position = spots[i * spots.size() / beds.size()]
+	if home:
+		home.place_garden()
+	_house.queue_free()
+	_house = null
+	look = null
+	_sails = null
+	if _herd:
+		_herd.visible = false
+	if farming.crops:
+		farming.crops.visible = false
+	_plot.visible = true
+	modeler._make_site()
+	get_parent().construction._update_solid()
+	update_label()
+
+
+## Versetztes Gebäude steht wieder.
+func settle() -> void:
+	_clear_site()
+	built = true
+	progress = 0.0
+	Sfx.play_at("gate", global_position, 0.0, 0.0)
+	modeler._build_house()
+	modeler._make_herd()
+	if _herd:
+		_herd.visible = true
+	get_parent().construction._update_solid()
+	if replants():
+		_plant_grove()
 	update_label()
 
 

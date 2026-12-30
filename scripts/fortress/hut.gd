@@ -57,11 +57,17 @@ func harvest(n: float) -> float:
 	return got
 
 
+## Der Garten liegt neben der Tür (auch nach dem Versetzen).
+func place_garden() -> void:
+	if _garden_node:
+		_garden_node.position = Vector3(1.95, 0, 1.2) if get_parent().faces else Vector3(1.2, 0, 1.95)
+		_garden_node.rotation.y = PI / 2.0 if get_parent().faces else 0.0
+
+
 func _build_garden_visual() -> void:
 	_garden_node = Node3D.new()
 	add_child(_garden_node)
-	_garden_node.position = Vector3(1.95, 0, 1.2) if get_parent().faces else Vector3(1.2, 0, 1.95)
-	_garden_node.rotation.y = PI / 2.0 if get_parent().faces else 0.0
+	place_garden()
 	_garden_node.scale = Vector3.ONE * 0.75
 	var soil := StandardMaterial3D.new()
 	soil.albedo_color = Color(0.32, 0.24, 0.15)
