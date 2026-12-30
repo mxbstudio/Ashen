@@ -5,12 +5,14 @@
 class_name Musings
 extends RefCounted
 
+const REST := 70   # so viele andere Bausteine (rund 40 Sprüche) liegen zwischen zwei gleichen
 const NUMBERS := ["", "", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"]
 
 var said := {}                     # ganze Sätze dieses Laufs (hash)
 var used := {}                     # Baustein (hash) → laufende Nummer der letzten Verwendung
 var _n := 0
 var _cool := 20.0
+var _last := []                    # die letzten drei Anlässe: Was gerade dran war, tritt zurück
 var _mood_told := {}               # "Name|Zustand" → Tag
 var _rng := RandomNumberGenerator.new()
 
@@ -35,8 +37,11 @@ func step(dt: float) -> void:
 		if r._act == "comfort" and r.state == Resident.State.LIFE:
 			return   # gleich spricht der Tröstende
 		var a := _reason(r)
-		if not a.is_empty() and a["v"] + _rng.randf() * 0.3 > top:
-			top = a["v"]
+		if a.is_empty():
+			continue
+		var v: float = a["v"] + _rng.randf() * 0.3 - 0.35 * _last.count(a["kind"])
+		if v > top:
+			top = v
 			best = r
 			why = a
 	if best == null:
@@ -56,6 +61,9 @@ func say(r: Resident, kind: String, m := {}) -> bool:
 	if t == "":
 		return false
 	r.shout(t)
+	_last.append(kind)
+	if _last.size() > 3:
+		_last.pop_front()
 	_cool = _rng.randf_range(Config.musing_pause, Config.musing_pause * 1.8)
 	return true
 
@@ -102,7 +110,7 @@ func _reason(r: Resident) -> Dictionary:
 		state = "dusk"
 	elif i.at_peace() and fort.phase() == "free":
 		state = "peace"
-	elif i.drive > 68.0:
+	elif i.drive > Config.driven_at:
 		state = "driven"
 	if state != "" and fort.day - _mood_told.get(r.res_name + "|" + state, -9) >= Config.musing_again \
 			and out.get("v", 0.0) < 0.55:
@@ -114,19 +122,22 @@ func compose(r: Resident, kind: String, m := {}) -> String:
 	var set: Dictionary = MusingData.LINES[kind]
 	var who: String = m.get("who", "")
 	var d: int = fort.day - int(m.get("day", fort.day))
-	var facts: Array = set["fact"].filter(func(x): return _true(x, r, who, d))
-	var common: Array = set["all"].filter(func(x): return _true(x, r, who, d))
+	var fits := func(x): return _true(x, r, who, d) and _n - used.get(hash(x), -999) > REST   # was neulich erst zu hören war, ruht
+	var facts: Array = set["fact"].filter(fits)
+	var common: Array = set["all"].filter(fits)
 	var voice := ""
 	for t in r.traits:
 		if MusingData.VOICE.has(t):
 			voice = MusingData.VOICE[t]
 			break
-	var own: Array = set.get(voice, []).filter(func(x): return _true(x, r, who, d))
+	var own: Array = set.get(voice, []).filter(fits)
+	if facts.is_empty() and (not m.is_empty() or common.is_empty()):
+		return ""   # lieber schweigen als sich wiederholen
 	for i in 12:
 		var x := _rng.randf()
 		var parts := []
-		if x > 0.2 or facts.is_empty():
-			parts.append(_pick(own if not own.is_empty() and _rng.randf() < 0.65 else common))
+		if (x > 0.2 or facts.is_empty()) and not (own.is_empty() and common.is_empty()):
+			parts.append(_pick(own if common.is_empty() or (not own.is_empty() and _rng.randf() < 0.65) else common))
 		if not facts.is_empty() and (x < 0.85 or not m.is_empty()):   # über Erlebtes nie ohne die Tatsache
 			parts.push_front(_pick(facts))
 		var text: String = "\n".join(parts).format({"n": who, "p": m.get("place", "gate")})

@@ -21,7 +21,7 @@ func _init(host: Resident) -> void:
 # --- Nachtarbeit (18.12., Max) ---------------------------------------------------------------------------------------
 ## Hat sein Gebäude „Night work“ an und hat er zum Feierabend noch Config.overtime_min_energy, arbeitet er weiter
 ## (_ph() bleibt "work"), bis die Energie unter Config.energy_break_at fällt – dann geht er schlafen (keine Pause).
-## Preis: Stress, Fleißige halb, Ängstliche doppelt so stark.
+## Preis: Stress, Fleißige halb.
 var _overtime := false
 var _ot_ready := false             # Feierabend noch nicht geprüft (wird jeden Arbeitstag wieder scharf)
 
@@ -39,8 +39,7 @@ func _overtime_step(f: Node3D) -> void:
 	elif _overtime and (not ok or me.energy < Config.energy_break_at + 3.0):   # vor der Pause: lieber schlafen
 		_overtime = false
 	if _overtime:   # alle 0,5 s
-		me.mind.fear(0.5 * Config.overtime_mood / (Config.day_length * (1.0 - Config.work_share)) \
-				* (0.5 if me.has_trait("fleissig") else (2.0 if me.has_trait("aengstlich") else 1.0)))
+		me.mind.fear(0.5 * Config.overtime_mood / (Config.day_length * (1.0 - Config.work_share)) * (0.5 if me.has_trait("fleissig") else 1.0))
 
 
 # --- Ansporn (18.12.): kommt der Held an einem Arbeitenden vorbei, zeigt er kurz „+20 %“ -----------------------------
@@ -87,7 +86,7 @@ func _life_decide() -> void:
 		elif phase == "work" and not me.is_child() and not me._act in ["eat", "plea", "forge"] and not recalled and not me.duty._duty_busy() \
 				and not (me._act.begins_with("duty") and me.duty._jobless()):
 			_end_life()
-		elif phase == "night" and not me._act in ["sleep", "eat", "duty_wood", "plea", "forge"] and not me.duty._duty_busy():
+		elif phase == "night" and not me._act in ["sleep", "eat", "duty_wood", "plea", "forge", "comfort"] and not me.duty._duty_busy():
 			_start_act(_choose_act())
 		return
 	if me.state == Resident.State.HOME:
@@ -148,6 +147,9 @@ func _choose_act() -> String:
 	var chore: Array = f.labor.duty_for(me)   # Feuer und Essen knapp – erst das Dorf, dann das Vergnügen
 	if not chore.is_empty():
 		o.append([0.5 + 0.45 * chore[1] + (0.08 if me.has_trait("fleissig") else 0.0), chore[0], chore[2]])
+	var needy: Resident = f.life.to_comfort(me)
+	if needy != null:   # 30.12.: Angehörige zuerst, für Einsame die Prediger und Ruhigen
+		o.append([0.9 if f.life.close_to(me, needy) else 0.6, "comfort", "%s is not well. I'll go over." % needy.res_name])
 	if night:
 		return _best(o, "sleep", "Night has come. Sleep, while the fire holds.")
 	if f.life.feast_active():
@@ -160,9 +162,6 @@ func _choose_act() -> String:
 		o.append([0.7, "arrows", "These arrows belong in the stores."])
 	if me.energy < Config.drive_tired and me.satiety >= 30.0:
 		o.append([0.65 + (Config.drive_tired - me.energy) / 100.0, "sleep", "My bones ache. A short rest."])
-	var needy: Resident = f.life.to_comfort(me)
-	if needy != null:   # 30.12.: Angehörige zuerst, für Einsame die Prediger und Ruhigen
-		o.append([0.85 if f.life.close_to(me, needy) else 0.6, "comfort", "%s is not well. I'll go over." % needy.res_name])
 	if me.mood < Config.drive_mood_low + (15.0 if me.has_trait("aengstlich") else 0.0) or me.grief > 0.0 or me.mind.stress > 40.0:
 		var c := _cheer_act(f)   # Stimmung heben: Gesellschaft, Kirche, Wirtshaus
 		o.append([0.6, c, ("I still see %s's face." % me.mourns) if me.grief > 0.0 and me.mourns != "" else "My heart is heavy."])
@@ -584,7 +583,7 @@ var _told := false                 # hat dabei schon etwas gesagt
 
 func _comfort_step(delta: float, f: Fortress) -> void:
 	var o := _own_target as Resident if is_instance_valid(_own_target) else null
-	if o == null or not f.life.can_be_comforted(o) or f.under_siege() or _walk_t > Config.comfort_walk:
+	if o == null or not f.life.can_be_comforted(o, me) or f.under_siege() or _walk_t > Config.comfort_walk:
 		_comfort_end(o)
 		return
 	var to := o.global_position - me.global_position
@@ -599,11 +598,11 @@ func _comfort_step(delta: float, f: Fortress) -> void:
 		return
 	me._path.clear()
 	me.face(o.global_position, delta)
-	if o._path.is_empty():
+	if o._path.is_empty() and not o._lying:
 		o.face(me.global_position, delta)
 	me.activity = "comforts %s" % o.res_name
 	me._act_t += delta
-	if not _told and me._act_t > 1.0:
+	if not _told and me._act_t > 1.0 and not o._lying:
 		_told = f.musings.say(me, "comforting", {"who": o.res_name})
 	if me._act_t >= Config.comfort_time:
 		if not me.mind.comfort(o):

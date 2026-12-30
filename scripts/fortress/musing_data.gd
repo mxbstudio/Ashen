@@ -119,12 +119,18 @@ const LINES := {
 		"devout": ["A new flame.|small", "The ash gave one back."],
 		"wry": ["It has my nose. Sorry, {n}.", "Loudest one in the village.|small"]},
 	"home": {
-		"fact": ["I have a door now.|house", "Rain on a roof. My roof.|house", "I slept behind walls.|house", "There is a hook for my coat.|house", "I hung a lantern by the bed.|house"],
-		"all": ["I had forgotten what that is.", "I keep touching the wood.", "It almost feels like staying.", "I lock it twice."],
+		"fact": ["I have a door now.|house", "Rain on a roof. My roof.|house", "I slept behind walls.|house", "There is a hook for my coat.|house", "I hung a lantern by the bed.|house", "The first night, I couldn't sleep. Too quiet.|house",
+			"I put my boots under a bed.|house", "My own key. I keep it on a string.|house", "The wind stays outside now.|house", "I know which plank creaks.|house",
+			"There is a shelf, and nothing on it. It's mine.|house"],
+		"all": ["I had forgotten what that is.", "I keep touching the wood.", "It almost feels like staying.", "I lock it twice.", "Someone lived in worse and called it a castle.", "Ask me in winter."],
 		"afraid": ["Nothing can stand over me now.", "I still check under the bed."],
-		"hard": ["Worth every splinter.", "I'll fix the hinge myself."],
+		"hard": ["Worth every splinter.", "I'll fix the hinge myself.", "It will stand longer than I do."],
 		"devout": ["A hearth is a small altar.", "I blessed the doorstep."],
 		"wry": ["It leaks. I love it.", "Four walls, three of them straight."]},
+	"bow": {
+		"fact": ["A bow is ready!", "Bow's ready. Who wants it?", "Another one for the wall!", "Done! Come and get it!", "This one pulls true.", "Fresh string. Mind your fingers.",
+			"One more, before the dark."],
+		"all": ["Aim low. They crawl.", "Don't snap it.", "Bring it back in one piece.", "Yew, or close enough.", "It wants a steady hand."]},
 	"feast": {
 		"fact": ["We danced.", "Someone sang, and nobody stopped it.", "I laughed until it hurt.", "{d} nights since the feast.", "For one evening, no one counted the dead."],
 		"all": ["Did that really happen?", "My feet still hurt.", "I'd like that again. Not too soon.", "The dark must have heard us."],

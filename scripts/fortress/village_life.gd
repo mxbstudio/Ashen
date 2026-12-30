@@ -335,8 +335,9 @@ func close_to(a: Resident, b: Resident) -> bool:
 	return a.bond_name == b.res_name or (a.house != null and a.house == b.house)
 
 
-func can_be_comforted(o: Resident) -> bool:
-	return o.is_alive() and not o.is_exposed() and not o._lying and o.sick <= 0.0 and not o._fleeing \
+## Kann r gerade zu ihm? Auch nachts ans Bett, aber nur im eigenen Haus oder am Feuer.
+func can_be_comforted(o: Resident, r: Resident) -> bool:
+	return o.is_alive() and not o.is_exposed() and (not o._lying or o.house == null or o.house == r.house) and o.sick <= 0.0 and not o._fleeing \
 			and o.state in [Resident.State.HOME, Resident.State.LIFE]
 
 
@@ -348,7 +349,7 @@ func to_comfort(r: Resident) -> Resident:
 	var best: Resident = null
 	var top := 0.0
 	for o in fort.residents:
-		if o == r or o.is_child() or not o.mind.suffers() or o.mind.visited == fort.day or not can_be_comforted(o):
+		if o == r or o.is_child() or not o.mind.suffers() or o.mind.visited == fort.day or not can_be_comforted(o, r):
 			continue
 		if o.mind.is_helped() and o.mind.helper != r:
 			continue

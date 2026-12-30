@@ -263,6 +263,7 @@ func _start() -> void:
 	fire.omen = false
 	is_final = is_final_night()
 	last_night = fortress.day
+	fortress.mood_shock(-Config.siege_fear)
 	count += 1
 	if is_final:
 		_to_spawn = Config.final_siege_size_boss if get_parent().get("boss_defeated") else Config.final_siege_size

@@ -67,7 +67,7 @@ func feel_text() -> String:
 		return "on edge"
 	if drive < 32.0:
 		return "hollow"
-	if drive > 68.0:
+	if drive > Config.driven_at:
 		return "driven"
 	return "at peace" if at_peace() else ""
 
@@ -111,8 +111,9 @@ func relax(n: float) -> void:
 	calm = minf(calm + n - s * 0.5, 100.0)
 
 
+## Schreck und Druck machen Stress, Ängstlichen mehr.
 func fear(n: float) -> void:
-	stress = minf(stress + n * 2.0, 100.0)
+	stress = minf(stress + n * (3.0 if me.has_trait("aengstlich") else 2.0), 100.0)
 
 
 func rouse(n: float) -> void:
@@ -300,7 +301,7 @@ func give_rest() -> void:
 # --- Rettung ----------------------------------------------------------------------------------------------------------
 
 func attacked_by(e: Node3D, share: float) -> void:
-	fear(4.0 if me.has_trait("aengstlich") else 2.0)
+	fear(2.5)
 	rouse(share * 100.0)
 	if is_instance_valid(e) and e.is_in_group("enemies"):
 		_threat = e

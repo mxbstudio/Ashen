@@ -88,8 +88,6 @@ func armed_count() -> int:
 
 ## Der Bogner ruft, wenn ein Bogen fertig ist.
 func _bowyer_call(workshop: Node3D) -> void:
-	var calls := ["A bow is ready!", "Bow's ready – who wants it?", "Another one for the wall!", "Done! Come and get it!"]
-	var text: String = calls[fort._rng.randi() % calls.size()]
 	var bowyer: Node3D = null
 	for w in workshop.workers:
 		if is_instance_valid(w):
@@ -97,11 +95,11 @@ func _bowyer_call(workshop: Node3D) -> void:
 			break
 	var where: Vector3 = bowyer.global_position if bowyer else workshop.global_position
 	if bowyer:
-		bowyer.shout(text)
+		fort.musings.say(bowyer, "bow")
 	Sfx.play_at("call", where, 0.0, 0.05)
 	# Meldung nur, wenn der Hüter den Ruf hören kann (draußen hört man ihn nicht)
 	if Sfx.audible(where):
-		fort.message.emit("%s (bowyer): “%s”" % [bowyer.res_name, text] if bowyer else "Workshop: “%s”" % text)
+		fort.message.emit("%s has finished a bow" % (bowyer.res_name if bowyer else "The workshop"))
 
 
 ## Bögen verteilen: Bögen im Lager gehen automatisch an Bewohner ohne Bogen –

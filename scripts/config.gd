@@ -948,11 +948,13 @@ var mood_start := 60.0             # Stimmung 0–100
 var mood_rate := 0.1               # so schnell (pro s) nähert sich die innere Ruhe ihrem Zielwert
 var mood_on_death := 12.0          # stirbt jemand, sinkt die Stimmung aller (als Stress)
 # Bewusstsein (30.12., resident_mind.gd): Antrieb, Ruhe, Rausch, Stress, Erinnerungen
-var drive_half := 150.0            # s, bis Freude oder Enttäuschung halb verflogen ist
+var drive_half := 200.0            # s, bis Freude oder Enttäuschung halb verflogen ist
 var rush_half := 45.0              # s, bis der Rausch halb verflogen ist
 var rush_debt := 0.5               # so viel Antrieb kostet er danach (Kater)
 var rush_painless := 50.0          # ab so viel Rausch spürt er keine Angst: hält länger stand
-var stress_half := 240.0           # s, bis Stress halb abgebaut ist (im Schlaf und bei innerer Ruhe schneller)
+var siege_fear := 6.0              # eine Belagerung beginnt: Stress für alle (Stimmung −)
+var driven_at := 76.0              # ab so viel Antrieb sagt und zeigt er, dass es läuft
+var stress_half := 360.0           # s, bis Stress halb abgebaut ist (im Schlaf und bei innerer Ruhe schneller)
 var stress_sleep := 0.002          # Schlafqualität − je Punkt Stress
 var habit_step := 0.35             # Gewöhnung je Mal (Bier, Wirtshaus, gehaltene Nacht) …
 var habit_loss := 0.8              # … so viel Freude geht bei voller Gewöhnung verloren
