@@ -123,10 +123,14 @@ const LOOK_3D := {"kitchen": "kochstelle", "woodcutter": "holzfaeller", "gathere
 		"ashcatcher": "aschefaenger", "cemetery": "friedhof"}
 
 
+## Diese Arten stehen immer mit dem Rücken an der Mauer (30.12.): nie gedreht, beim Setzen rasten sie dort ein.
+const AT_WALL := ["mine", "quarry"]
+
+
 ## Zeigt das Modell gespiegelt nach +x (statt +z)? Je nachdem, was näher zum Feuer zeigt. Ställe nie (ihr
-## Grundriss ist nicht quadratisch), der Steinbruch auch nicht (55. Chat, Max: die Felswand gehört hinten an die Klippe).
+## Grundriss ist nicht quadratisch), Gebäude an der Mauer auch nicht (AT_WALL).
 static func faces_x(k: String, p: Vector3) -> bool:
-	return -p.x > -p.z and not k in STALLS and not k in ["stall", "quarry"]
+	return -p.x > -p.z and not k in STALLS + AT_WALL and k != "stall"
 
 
 # --- Platz im Dorf (27.12., Max: „uriger und verflochtener“) ------------------------------------------------------

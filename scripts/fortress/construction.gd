@@ -277,8 +277,11 @@ func on_building(p: Vector3) -> bool:
 	return o.kind != "woodcutter" or (p.x > a[0] and p.x < a[2] and p.z > a[1] and p.z < a[3])
 
 
-## Wo ein Gebäude bei p steht: mitten auf einer (kleinen) Wabe, drinnen wie draußen (55. Chat).
-func place_pos(_kind: String, p: Vector3) -> Vector3:
+## Wo ein Gebäude bei p steht: mitten auf einer (kleinen) Wabe, drinnen wie draußen (55. Chat). Mine und Steinbruch
+## gleiten an der Mauer entlang: zweite Wabenreihe, jede zweite Spalte (nur dort passen sie).
+func place_pos(kind: String, p: Vector3) -> Vector3:
+	if BuildingData.AT_WALL.has(kind):
+		return Vector3(snappedf(p.x, Hex.radius() * 3.0), 0, Hex.WALL_IN + Hex.height() * 1.5)
 	return Hex.center(p)
 
 
@@ -397,7 +400,7 @@ func place_blocker(p: Vector3, kind := "") -> String:
 		var o := hex_owner(c)
 		if o != null:
 			return "already here: %s" % o.display_name()
-	if (kind == "mine" or kind == "quarry") and BuildingData.plot_rect(kind, p)[1] > Hex.WALL_IN + 1.0:
+	if BuildingData.AT_WALL.has(kind) and BuildingData.plot_rect(kind, p)[1] > Hex.WALL_IN + 1.0:
 		return "%s must be right at the wall (in the rock below)" % ("the mine" if kind == "mine" else "the quarry")
 	if BuildingData.is_slim(kind) and _hides_way(p):
 		return "this would hide the way from the gate to the fire"

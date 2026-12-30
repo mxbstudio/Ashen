@@ -346,7 +346,7 @@ func _start_placing(kind: String) -> void:
 	_make_helpers()
 	touch_controls.visible = false   # Joystick und Knöpfe stören beim Setzen
 	var p: Vector3 = player.global_position + player.facing * 4.0
-	if kind == "mine" or kind == "quarry":
+	if BuildingData.AT_WALL.has(kind):
 		p.z = Construction.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
 	elif BuildingData.is_outwork(kind):
 		p = Vector3(43, 0, -24) if player.global_position.z > -17.0 or player.global_position.x < 30.0 else ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)

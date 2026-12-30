@@ -1,5 +1,9 @@
 # Aschen – Fortschritt
 
+**Eisenmine dreht sich nicht mehr weg (30.12., Max: „manchmal 90° verdreht und lässt sich nicht platzieren“):** Westlich des Tors drehte sich die Mine zum
+Feuer und passte dort nirgends hin. Mine und Steinbruch (`BuildingData.AT_WALL`) stehen jetzt immer mit dem Rücken an der Mauer und rasten beim Setzen dort ein,
+egal wohin man tippt (`construction.place_pos`). Freie Plätze für die Mine: 23 statt 10. Geprüft: ganze Mauer abgefahren, Ausbau bis Stufe 3.
+
 **Häuser im richtigen Maßstab (29.12., Max: „proportional noch nicht ganz korrekt“; Entwurf: „Ja, so einbauen“):** Die Leute sind 1,85 m groß,
 Haustüren waren aber nur 1,25 bis 1,6 m und Geschosse 1,35 m hoch. Jetzt: Türen rund 2 m, Erdgeschoss ab 2,3 m (Schweinestall 1,85 m), größere Fenster; Stufe 2 bekommt
 einen Kniestock, Stufe 3 ein volles Obergeschoss mit Gaube statt zwei Zwergengeschossen (`baukasten.gd` `geschoss`). Grundflächen, Bauplätze und Wege gleich.
