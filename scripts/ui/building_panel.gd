@@ -412,12 +412,14 @@ func _animals() -> void:
 			_box.add_child(btn)
 	if Livestock.SEARCH_NAMES.has(b.kind):   # 57. Chat: ein Arbeiter zieht los und bringt Tiere mit
 		var why: String = fortress.livestock.search_blocked(b.kind)
-		var btn := _offer("map", "Search for %s" % Livestock.SEARCH_NAMES[b.kind], "%d %% chance, back by dusk" % roundi(
-				fortress.livestock.search_chance() * 100) if why == "" else why, {})
+		var btn := _offer("map", "Search for %s" % Livestock.SEARCH_NAMES[b.kind], why if why != ""
+				else "Finds a pair for sure, back %s" % ("tomorrow evening" if fortress.livestock.back_tomorrow() else "by dusk")
+				if fortress.livestock.pairs_missing(b.kind) > 0
+				else "%d %% chance, back by dusk" % roundi(fortress.livestock.search_chance() * 100), {})
 		btn.disabled = why != ""
 		btn.pressed.connect(func(): fortress.livestock.send_search(b.kind); _rebuild())
 		_box.add_child(btn)
-		_hint("The earlier in the day, the better the chance. From 2 workers on, one searches on their own every morning.")
+		_hint("A stall without a breeding pair sends someone on its own, and they always find one. After that: the earlier in the day, the better the chance. From 2 workers on, one searches on their own every morning.")
 
 
 ## Packtier (26.12.): eins für den Helden, ab Stall Stufe 2.

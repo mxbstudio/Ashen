@@ -507,6 +507,7 @@ func advance(dt: float) -> void:
 			labor._assign_jobs()
 		labor._auto_jobs()
 		livestock.house_animals()
+		livestock.pair_searches()
 		growth._unlock_step()
 		life._fill_homes()
 	_clock_step(dt)

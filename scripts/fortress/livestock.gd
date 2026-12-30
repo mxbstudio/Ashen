@@ -3,7 +3,7 @@
 class_name Livestock
 extends RefCounted
 
-var away: Array = []               # Bewohner, die Tiere suchen: [Identität, Erfolgschance, Stallart]
+var away: Array = []               # Bewohner, die Tiere suchen: [Identität, Erfolgschance, Stallart, Tag der Rückkehr]
 var herd := {}                     # Etappe 7: alle Tiere des Dorfs, Art -> Anzahl (in Ställen oder grasen frei im Hain)
 var sheep_came := false            # Etappe 9: der Hirte mit den Schafen ist da (kommt, wenn der erste Schafstall steht)
 var _loose_herd: Node3D            # sichtbare Tiere ohne Stall (im Hain)
@@ -17,13 +17,15 @@ func _init(host: Fortress) -> void:
 	fort = host
 
 
-# --- Unterwegs: Tiersuche (59. Chat, Max) – Eintrag [Identität, Erfolgschance, Stallart] ---------------------
+# --- Unterwegs: Tiersuche (59. Chat, Max) (Einträge siehe away) ---------------------------------------
 
 ## Zur Abenddämmerung kommt der Suchende zurück.
 func _away_step(_dt: float) -> void:
 	if fort.phase() == "work":
 		return
 	for a in away.duplicate():
+		if a.size() > 3 and fort.day < a[3]:
+			continue
 		away.erase(a)
 		_search_back(a[0], a[2], a[1])
 
@@ -49,7 +51,8 @@ func herd_total() -> int:
 	return n
 
 
-## Tiere auf die Ställe verteilen (Kühe vor Ochsen, damit es Milch gibt). Der Rest grast im Hain.
+## Tiere auf die Ställe verteilen (Kühe vor Ochsen, damit es Milch gibt): erst jedem Stall ein Zuchtpaar, dann auffüllen
+## (30.12.; vorher nahm der erste Stall alle, der zweite blieb leer). Der Rest grast im Hain.
 func house_animals() -> void:
 	if not sheep_came and fort._has_built("sheepfold"):
 		# Etappe 9: Kein Trupp hat Schafe – ein Hirte hört vom Lager und bringt seine Herde
@@ -57,25 +60,45 @@ func house_animals() -> void:
 		herd["schaf"] = herd.get("schaf", 0) + Config.sheep_arrive
 		fort.message.emit("A shepherd has heard of the sheepfold and brings %d sheep through the gate." % Config.sheep_arrive)
 	var left := herd.duplicate()
-	for b in fort.buildings:
-		if not b.is_stall() or not b.built:
-			continue
-		var room: int = b.stall_room()
-		var a := {}
-		var order: Array = {"cattle": ["kuh", "ochse"], "pigsty": ["schwein"], "henhouse": ["huhn"], "sheepfold": ["schaf"]}[b.kind]
-		for sp in order:
-			var n := mini(int(left.get(sp, 0)), room)
-			if n > 0:
-				a[sp] = n
-				left[sp] = left[sp] - n
-				room -= n
-		b.farming.set_animals(a)
+	var stalls := fort.buildings.filter(func(b): return b.is_stall() and b.built)
+	var put := stalls.map(func(_b): return {})
+	for pair in [true, false]:
+		for i in stalls.size():
+			for sp in PAIR[stalls[i].kind]:
+				var room: int = stalls[i].stall_room()
+				for x in put[i]:
+					room -= put[i][x]
+				var n := mini(int(left.get(sp, 0)), mini(room, PAIR[stalls[i].kind][sp] if pair else room))
+				if n > 0:
+					put[i][sp] = put[i].get(sp, 0) + n
+					left[sp] -= n
+	for i in stalls.size():
+		stalls[i].farming.set_animals(put[i])
 	var loose := {}
 	for sp in left:
 		if left[sp] > 0:
 			loose[sp] = left[sp]
 	if _loose_herd:
 		_loose_herd.set_animals(loose)
+
+
+## Ein Zuchtpaar je Stallart.
+const PAIR := {"cattle": {"kuh": 1, "ochse": 1}, "pigsty": {"schwein": 2}, "henhouse": {"huhn": 2}, "sheepfold": {"schaf": 2}}
+
+
+## Was dem Stall b zum Zuchtpaar fehlt: Art -> Anzahl.
+func _pair_gap(b: Node3D) -> Dictionary:
+	var gap := {}
+	for sp in PAIR[b.kind]:
+		var n: int = PAIR[b.kind][sp] - b.animals.get(sp, 0)
+		if n > 0:
+			gap[sp] = n
+	return gap
+
+
+## So viele Ställe dieser Art haben noch kein Zuchtpaar.
+func pairs_missing(stall: String) -> int:
+	return fort.buildings.filter(func(b): return b.kind == stall and b.built and not _pair_gap(b).is_empty()).size()
 
 
 ## Tiere, die gerade in einem Stall stehen: Art -> Anzahl.
@@ -155,7 +178,8 @@ func slaughter(sp: String) -> bool:
 
 
 ## Tiere suchen (Max, 57. Chat): ein Arbeiter des Stalls (sonst ein freier Bewohner) zieht los und bringt Tiere
-## für diesen Stall mit. Je Stallart nur eine Suche zugleich. Eintrag in away: [Identität, Restzeit, Stallart].
+## für diesen Stall mit. Je Stallart nur eine Suche zugleich.
+## 30.12. (Max): Fehlt einem Stall das Zuchtpaar, zieht von selbst jemand los und bringt es sicher mit (pair_searches).
 const SEARCH_FINDS := {"henhouse": ["huhn", 2, 3], "pigsty": ["schwein", 1, 2], "sheepfold": ["schaf", 2, 2],
 		"cattle": ["rind", 1, 1]}
 
@@ -177,9 +201,9 @@ func _searcher(stall: String) -> Node3D:
 				if is_instance_valid(w) and fort.residents.has(w):
 					return w
 	for r in fort.residents:
-		if r.job == null and not r.is_child():
+		if r.job == null and not r.is_child() and r.sick <= 0.0 and not r.fight.is_guard():
 			return r
-	return null
+	return fort.labor._spare_worker(false) if pairs_missing(stall) > 0 else null
 
 
 ## Warum gerade keiner suchen kann ("" = es geht).
@@ -200,9 +224,27 @@ func send_search(stall: String, r: Node3D = null) -> void:
 		return
 	if r == null:
 		r = _searcher(stall)
-	away.append([r.identity(), search_chance(), stall])
-	fort.remove_resident(r, "%s sets out to search for %s." % [r.res_name, SEARCH_NAMES[stall]], false, true)
+	var sure := pairs_missing(stall) > 0
+	away.append([r.identity(), 1.0 if sure else search_chance(), stall, fort.day + (1 if sure and back_tomorrow() else 0)])
+	var job: Node3D = r.job
+	var places: int = job.wanted if job else 0
+	fort.remove_resident(r, "%s sets out to search for %s%s." % [r.res_name, SEARCH_NAMES[stall],
+			" – back tomorrow evening" if sure and back_tomorrow() else ""], false, true)
+	if job:
+		job.wanted = places   # sein Platz bleibt offen (remove_resident streicht ihn)
 	fort.labor._assign_jobs()
+
+
+## Eine Suche nach einem Zuchtpaar dauert einen Arbeitstag: Wer erst spät loszieht, bleibt bis zum nächsten Abend weg.
+func back_tomorrow() -> bool:
+	return search_chance() < 0.5
+
+
+## Ställe ohne Zuchtpaar: von selbst jemanden losschicken, höchstens jeden vierten Bewohner zugleich.
+func pair_searches() -> void:
+	for stall in PAIR:
+		if away.size() < maxi(fort.residents.size() / 4, 1) and pairs_missing(stall) > 0:
+			send_search(stall)
 
 
 ## Max (16.12.): Hat ein Stall zwei Arbeiter, zieht der zweite jeden Morgen von selbst los – außer der Stall ist voll.
@@ -227,14 +269,23 @@ func _search_back(id: Dictionary, stall: String, chance: float) -> void:
 	if fort._rng.randf() >= chance:
 		fort.message.emit("%s is back, but found no %s." % [r.res_name, SEARCH_NAMES[stall]])
 		return
-	var sp: String = f[0]
-	if sp == "rind":
-		sp = "kuh" if herd.get("kuh", 0) == 0 or fort._rng.randf() < 0.5 else "ochse"
-	var n := fort._rng.randi_range(f[1], f[2])
-	herd[sp] = herd.get(sp, 0) + n
+	house_animals()
+	var got := {}
+	for b in fort.buildings:
+		if b.kind == stall and b.built and got.is_empty() and not _pair_gap(b).is_empty():
+			got = _pair_gap(b) if stall == "cattle" else PAIR[stall]
+	if got.is_empty():
+		var sp: String = f[0]
+		if sp == "rind":
+			sp = "kuh" if fort._rng.randf() < 0.5 else "ochse"
+		got[sp] = fort._rng.randi_range(f[1], f[2])
+	var parts := []
+	for sp in got:
+		herd[sp] = herd.get(sp, 0) + got[sp]
+		parts.append("%d %s" % [got[sp], animal_name(sp, got[sp])])
 	house_animals()
 	Sfx.play_at("gate", Vector3(0, 0, -9.5), 0.0, 0.0)
-	fort.message.emit("%s is back and brings %d %s!" % [r.res_name, n, animal_name(sp, n)])
+	fort.message.emit("%s is back and brings %s!" % [r.res_name, " and ".join(parts)])
 
 
 ## Lager-Menü: das letzte Zuchtpaar bleibt (Rinder: 1 Kuh + 1 Ochse, sonst 2 Tiere).

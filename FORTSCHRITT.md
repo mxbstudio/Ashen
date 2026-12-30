@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Ställe bekommen verlässlich Tiere (30.12., Max: „Viele haben einfach keine Tiere … findet aber auch immer welche“):** Nachgestellt: vier neue Ställe
+standen nach 6 Tagen alle leer. Ein leerer Stall „ruht“ und gibt seine Arbeiter ab, die Morgensuche brauchte aber zwei Arbeiter; und der erste Stall einer Art
+nahm alle Tiere. Jetzt zieht für jeden Stall ohne Zuchtpaar von selbst jemand los (`livestock.pair_searches`), bringt es sicher mit (Rinder: Kuh und Ochse) und
+ist einen Arbeitstag weg; wer erst nach der halben Arbeitszeit geht, kommt am nächsten Abend zurück. Je Tierart eine Suche zugleich, höchstens jeder vierte
+Bewohner. Hat niemand frei, geht einer aus dem unwichtigsten Gebäude. Jeder Stall bekommt erst ein Paar, dann wird aufgefüllt. Wer sucht, verliert seinen Arbeitsplatz
+nicht mehr. Weitere Tiere: Nachwuchs, Händler oder Suche mit Chance wie bisher. Geprüft: drei Testdörfer über 6 Tage, Speichern und Laden. Offen: Rückmeldung.
+
 **Gebäudemenüs aufgeräumt (30.12., Max: „die ganzen Knöpfe … unübersichtlich“; Entwurf: „Das Menü ist nice“):** `ui/building_panel.gd` hat Reiter
 statt einer langen Liste: Work, Eigenes der Art (Forge/Bows, Animals, Relics) und Improve mit der Zahl der bezahlbaren Verbesserungen. Käufe sind gleiche
 Zeilen mit Preis als Symbol, Fehlendes rot (`_offer`, `_buy`); Schalter glimmen, wenn sie an sind (`_switches`); Erklärungen nur mit „?“ (`_hint`). Das Blatt ist

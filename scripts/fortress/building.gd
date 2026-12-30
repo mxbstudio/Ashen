@@ -527,7 +527,9 @@ func rest_reason() -> String:
 		"woodcutter": return "wood storage full"
 		"gatherer": return "food storage full"
 		"farm": return "grain is ready" if farming._ripe_cells() > 0 else "grain is growing"
-		"cattle", "pigsty", "henhouse", "sheepfold": return "no animals"
+		"cattle", "pigsty", "henhouse", "sheepfold":
+			var who: String = get_parent().livestock.searching(kind)
+			return "no animals" if who == "" else "%s is out searching for %s" % [who, Livestock.SEARCH_NAMES[kind]]
 	if is_crafter():
 		return _rest_why
 	return ""

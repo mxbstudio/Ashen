@@ -74,7 +74,8 @@ func _assign_jobs() -> void:
 
 
 ## Vorrang: ein Arbeiter aus einem Gebäude ohne Vorrang (das unwichtigste zuerst, Küche und Backhaus zuletzt).
-func _spare_worker() -> Node3D:
+## take = false: nur nachsehen, wer es wäre.
+func _spare_worker(take := true) -> Node3D:
 	var order := ["ashcatcher", "fisherhut", "cemetery", "infirmary", "workshop", "herbgarden",
 			"quarry", "sheepfold", "sawmill", "charcoal", "mine", "smithy", "gatherer",
 			"woodcutter", "pigsty", "henhouse", "cattle", "farm", "bakery", "kitchen"]
@@ -83,7 +84,8 @@ func _spare_worker() -> Node3D:
 			if b.kind == kind and not b.priority and not b.workers.is_empty():
 				var list: Array[Node3D] = b.workers.duplicate()
 				var w: Node3D = list.pop_back()
-				b.set_workers(list)
+				if take:
+					b.set_workers(list)
 				return w
 	return null
 
