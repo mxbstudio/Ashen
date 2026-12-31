@@ -94,6 +94,7 @@ func ascend(b: Node3D, way: String) -> void:
 		fort.add_good(g, -float(Config.path_cost[g]))
 	Run.count("built")
 	b.ascend(way)
+	fort.hearth.fire("kette", b.work_spot())
 
 
 ## Eine Stufe verbessern (sofort, bezahlt mit Holz aus dem Lager).
@@ -107,6 +108,7 @@ func build(b: Node3D) -> void:
 		fort.add_good(g, -float(extra[g]))
 	Run.count("built")   # 19.12. Ahnengruft (Bauen und Ausbauen)
 	b.improve()
+	fort.hearth.fire("kette", b.work_spot())
 	if b.kind == "cemetery":
 		fort.life._update_graves()   # die Gräber ziehen auf den Friedhof
 	b.wanted = b.capacity()   # neue Plätze: freie Bewohner rücken automatisch nach
@@ -607,6 +609,7 @@ func site_work(b: Node3D, amount: float) -> void:
 	if b.is_stall():
 		fort.livestock.house_animals()
 	fort.labor._assign_jobs()
+	fort.hearth.fire("kette", b.work_spot())
 	Sfx.play_at("gate", b.global_position, 0.0, 0.0)
 	fort.message.emit("%s %s" % [b.display_name(), "stands again" if again else "finished"] + (" – choose the animals in the building menu" if b.kind == "stall" else ""))
 

@@ -1,5 +1,15 @@
 # Aschen – Fortschritt
 
+**Sechs neue Glutrunen für Stab und Feuer (31.12., Max' Steine-Bild; Wahl: „Erst Dorffeuer, dann neue Runen“):** Bone (Asche der Gefallenen, zerspringende Tote,
+am Feuer schleppen je 30 Erschlagene Waren bis zum Morgen), Maw (zieht zusammen, macht satt), Chain (Schaden teilen, Häuser verbinden), Hush (verbirgt, Nebel vorm Tor), Hoard (Beute, Knappes heranschaffen) und Oath
+(bei wenig Leben, Pfeile, Schwur der Wachen). Jede Rune passt an alle drei Stellen von Stab und Feuer. **Je Lauf liegen 10 von 15 Runen in der Welt**: Ember, Swift, Stone, Echo
+und Thorn immer, fünf ausgelost (`RuneData.roll`, Reiter der Runen zeigt sie); ein alter Spielstand behält alle 15. Acht neue Runenwörter (Stab: Open Grave, Iron Choir, Held Breath,
+Two Fires; Feuer: The Dead Shift, The Long Table, One Roof, Lost in the Ash) und das Geheimnis The Covenant: Oath als AND an beiden Orten, dann weckt jeder Satz den anderen
+(höchstens alle 15 s, ohne Kettenreaktion). Runenträger tragen die neuen Runen ebenfalls, aber mit den fünf bekannten Zusatzkräften. Asche aus dem Feuer höchstens 6 am Tag (`rune_ash_day`).
+Geprüft: alle 3.600 Sätze an Stab und Feuer ohne Fehler, jede Wirkung einzeln nachgemessen, Speichern und alter Stand; Testspieler 3 × 14 Nächte mit den neuen Runen: 37 von 39 gehalten, kein Lauf verloren. Das Feuer spricht je Tag: Hush 1×,
+Maw 3×, Bone 2 bis 4×.
+Offen: Rückmeldung, Handy-Bildrate.
+
 **Close immer unten rechts (31.12., Max: „bei jedem Gebäude/Menü/sonst was“):** Ein Knopf für alles, 190 × 92, `UiStyle.close_button` (in einer Reihe immer der
 letzte), `foot` (Fußleiste der Vollbild-Menüs), `corner_close` (freie Fläche). Heißt überall „Close“ (vorher Done/Next/Close), einen Schritt zurück „Back“. Gilt für
 Residents, Storage, Build, Gear, Bar, Feuer, Sounds, Values, alle Gebäude, Bauplatz, Shapes, Armor bench, New Run/Legacy/Hand On, Chronik und Messkarte. Neue Menüs
@@ -71,8 +81,7 @@ Bild: Symbole ums Feuer, Glutlinie durch die Gassen zum Ort, dort das Siegel; in
 teilen sich Stab und Feuer (`rune_sockets.gd`). Gemessen (Testspieler, je 20 Nächte): ohne Runen im Feuer, mit Basalt Crown und mit „hauler, workshop, dread“ alle
 Nächte gehalten; tiefster Stand des Tors ab Nacht 9: 65 % ohne, 100 % mit Basalt Crown (fing 4 bis 131 Schaden je Nacht ab). Das Dorf wuchs mit Runen nicht schneller. Alte Spielstände
 laufen weiter.
-Offen: Rückmeldung. **Als Nächstes:** sechs neue Runen für Stab und Feuer (Bone, Maw, Chain, Hush, Hoard, Oath), sobald Max' Midjourney-Bild der Steine da ist
-(Prompt: https://claude.ai/artifact/5DXpJnLZXkLbpmvbqx5BtB).
+Offen: Rückmeldung.
 
 **Chronik am Laufende (31.12., Max: „Ja, alles einbauen“):** Endet ein Lauf (Feuer aus oder übergeben), erscheint statt des Ergebnis-Kastens eine Seite:
 Foto des besten Augenblicks, Palisade (ein Pfahl je Nacht, so hoch wie der tiefste Stand des Tors, rot = gefallen, Kreuze = Tote), wer das Tor hielt,

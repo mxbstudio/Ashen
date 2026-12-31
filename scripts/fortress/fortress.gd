@@ -782,6 +782,8 @@ func _clock_step(dt: float) -> void:
 				trader.evening()
 			"night":
 				message.emit("Night's rest – the darkness grows stronger")
+				hearth.slain = 0
+				hearth.fire("stille", hearth.middle())
 				life._restless_rise()
 				life._night_births()
 				livestock._night_breeding()
@@ -797,7 +799,7 @@ func _needs_step(dt: float) -> void:
 			r.madness = maxf(r.madness - Config.dawn_calm * night() * dt, 0.0)
 		if r.sick > 0.0:
 			continue   # im Krankenbett wird er gefüttert
-		r.satiety = maxf(r.satiety - drain * r.appetite() * dt, 0.0)
+		r.satiety = maxf(r.satiety - (drain * r.appetite() * dt if hearth.sated <= 0.0 else 0.0), 0.0)
 		if r.is_working():   # Wunsch Max: Energie sinkt nur, wenn er etwas tut
 			r.energy = maxf(r.energy - tired * dt, 0.0)
 		if r.satiety <= 0.0:

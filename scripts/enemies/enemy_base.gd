@@ -210,6 +210,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 			get_tree().call_group("residents", "keeper_killed", self)
 		elif _from and _from.is_in_group("residents") and _from.state == Resident.State.DEFEND:
 			_from._fort().hearth.fire("wacht", _from.global_position)
+		get_tree().call_group("hearth", "slay")
 		_die()
 
 
@@ -451,7 +452,7 @@ func flat_to_player() -> Vector3:
 
 
 func player_available() -> bool:
-	return is_instance_valid(player) and player.is_alive()
+	return is_instance_valid(player) and player.is_alive() and (player.runes.hidden <= 0.0 or is_in_group("boss"))   # Hush
 
 
 ## Erscheinen (18.12.): aus dem Boden steigen (gestreckt), dann glühen die Augen auf.

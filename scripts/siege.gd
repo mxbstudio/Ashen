@@ -676,8 +676,9 @@ func _pick_script() -> Script:
 func _spawn_one() -> void:
 	if _elites > 0 and _to_spawn <= _elites * _elite_gap:
 		_elites -= 1
-		var id: String = Elite.POWERS.keys()[_rng.randi() % Elite.POWERS.size()]
-		var e := _make(NightData.Shield if id in ["wacht", "nacht"] else NightData.Lost)
+		var pool: Array = player.runes.pool.filter(func(r): return Elite.POWERS.has(r))
+		var id: String = pool[_rng.randi() % pool.size()]
+		var e := _make(NightData.Shield if Elite.POWERS[id][4] in ["wacht", "nacht"] else NightData.Lost)
 		_place(e, _front_pos())
 		Elite.make(e, id)
 		return

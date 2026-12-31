@@ -5,7 +5,8 @@ class_name RuneSockets
 extends Node
 
 const SaveGameScript := preload("res://scripts/save_game.gd")
-const NOTES := {"glut": 0, "flink": 3, "stein": 5, "hall": 7, "dorn": 10, "docht": 12, "wacht": 15, "nacht": -2, "morgen": 17}
+const NOTES := {"glut": 0, "flink": 3, "stein": 5, "hall": 7, "dorn": 10, "docht": 12, "wacht": 15, "nacht": -2, "morgen": 17,
+		"knochen": -5, "schlund": -9, "kette": 2, "stille": 14, "hort": 8, "schwur": -7}
 
 var place := "say"                 # Ort: "say" = Stab, "hearth" = Dorffeuer (Texte und Wörter in RuneData)
 var symbol_size := 1.10           # m Größe der Symbole
@@ -14,6 +15,7 @@ var slots := ["", "", ""]
 var embers := [0.0, 0.0, 0.0]     # gesammelte Glut je Fassung, wach ab Config.rune_wake
 
 var _t := 0.0
+var _oath_at := 0.0               # The Covenant: ab dann ruft dieser Satz wieder den am anderen Ort
 var _symbols: Array[MeshInstance3D] = [null, null, null]
 var _heat := [0.6, 0.6, 0.6]
 var _glow := [0.0, 0.0, 0.0]      # Glut und Füllung der Symbole laufen ihrem Ziel weich nach
@@ -78,6 +80,32 @@ func _wake(i: int) -> void:
 		_reveal(word())
 	elif awake(0) and awake(1):
 		get_tree().call_group("hud", "toast", RuneData.sentence(_said(), place), 5.0)
+	if sworn():
+		_reveal("covenant")
+
+
+## The Covenant (Geheimnis): Oath steckt als AND im Stab und am Dorffeuer.
+func sworn() -> bool:
+	return awake(2) and slots[2] == "schwur" and _other().awake(2) and _other().slots[2] == "schwur"
+
+
+## Der Satz hat gesprochen: Unter dem Covenant weckt er den am anderen Ort (der ruft nicht zurück).
+func _call() -> void:
+	if _t < _oath_at or not sworn():
+		return
+	var o := _other()
+	_oath_at = _t + 15.0
+	o._oath_at = o._t + 1.0
+	o.answer()
+
+
+func _other() -> RuneSockets:
+	return null
+
+
+## Der andere Satz ruft: sprechen, ohne dass der eigene Auslöser geschah.
+func answer() -> void:
+	pass
 
 
 ## Steckt diese Rune hier wach?
@@ -110,7 +138,7 @@ func _reveal(w: String) -> void:
 		known.append(w)
 		e["words"] = known
 		SaveGameScript.erbe_write(e)
-	RuneFx.seal(_world(), middle(), slots[1], 2.6, 3.4)
+	RuneFx.seal(_world(), middle(), slots[1] if w != "covenant" else "schwur", 2.6, 3.4)
 	RuneFx.ripple(_world(), middle(), 5.0)
 	Lights.cold_flash(middle(), 7.0, AshFx.EMBER, 0.9)
 	get_tree().call_group("camera", "impact", 0.4)

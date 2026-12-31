@@ -156,7 +156,13 @@ func _insert(id: String) -> void:
 
 
 func _codex() -> void:
-	var words := RuneData.words(runes.place)
+	var pool: Array = runes.get_tree().get_first_node_in_group("player").runes.pool
+	add_child(_text("Ten runes lie in this world:" if pool.size() == 10 else "Runes in this world:", 20, DIM))
+	var all := HFlowContainer.new()
+	for id in pool:
+		all.add_child(RuneFx.picture(id, 58, 1.0, 0.8))
+	add_child(all)
+	var words := RuneData.words(runes.place) + ["covenant"]
 	var known := Runes.known_words().filter(func(w): return words.has(w))
 	add_child(_line("Runewords  %d/%d" % [known.size(), words.size()], 26, GOLD))
 	var grid := GridContainer.new()
@@ -169,9 +175,10 @@ func _codex() -> void:
 		var row := HBoxContainer.new()
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_theme_constant_override("separation", 0)
+		var here: bool = d["runes"].all(func(id): return id == "" or pool.has(id))
 		for id in d["runes"]:
-			row.add_child(RuneFx.picture(id if on else "", 52, 1.0, 1.0, 1.0 if on else 0.55))
-		var t := _text("%s\n%s" % [d["name"], d["text"]] if on else "? ? ?", 18, Color(1, 0.86, 0.68) if on else DIM)
+			row.add_child(RuneFx.picture(id if on else "", 52, 1.0, 1.0, 1.0 if on and here else 0.55))
+		var t := _text("%s\n%s" % [d["name"], d["text"] if here else "not in this world"] if on else "? ? ?", 18, Color(1, 0.86, 0.68) if on and here else DIM)
 		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(t)

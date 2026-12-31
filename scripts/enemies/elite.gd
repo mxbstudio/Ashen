@@ -4,13 +4,19 @@
 class_name Elite
 extends Node3D
 
-## Rune -> [Beiname, s zwischen zwei Einsätzen, s Vorwarnung, Halbmesser (m)]
+## Rune -> [Beiname, s zwischen zwei Einsätzen, s Vorwarnung, Halbmesser (m), Kraft]. Nur Runen dieses Laufs tauchen auf.
 const POWERS := {
-	"glut": ["Cinderbound", 6.0, 1.0, 6.5],    # Glutwelle läuft von ihm weg: hindurchdashen
-	"dorn": ["Thornbound", 5.0, 1.1, 2.4],     # Dornen brechen aus, wo der Held steht: weggehen
-	"stein": ["Stonebound", 7.0, 0.9, 11.0],   # Kette reißt den Helden heran: dashen
-	"wacht": ["Wardbound", 8.0, 0.8, 6.0],     # Aschekuppeln schützen alle um ihn, ihn selbst nicht: ihn zuerst erschlagen
-	"nacht": ["Nightbound", 9.0, 1.0, 3.5],    # ruft Kriecher aus Glutrissen
+	"glut": ["Cinderbound", 6.0, 1.0, 6.5, "glut"],    # Glutwelle läuft von ihm weg: hindurchdashen
+	"dorn": ["Thornbound", 5.0, 1.1, 2.4, "dorn"],     # Dornen brechen aus, wo der Held steht: weggehen
+	"stein": ["Stonebound", 7.0, 0.9, 11.0, "stein"],   # Kette reißt den Helden heran: dashen
+	"wacht": ["Wardbound", 8.0, 0.8, 6.0, "wacht"],     # Aschekuppeln schützen alle um ihn, ihn selbst nicht: ihn zuerst erschlagen
+	"nacht": ["Nightbound", 9.0, 1.0, 3.5, "nacht"],    # ruft Kriecher aus Glutrissen
+	"knochen": ["Bonebound", 9.0, 1.0, 3.5, "nacht"],
+	"schlund": ["Mawbound", 6.0, 0.9, 9.0, "stein"],
+	"kette": ["Chainbound", 7.0, 0.9, 11.0, "stein"],
+	"stille": ["Hushbound", 5.0, 1.1, 2.4, "dorn"],
+	"hort": ["Hoardbound", 6.0, 1.0, 6.5, "glut"],
+	"schwur": ["Oathbound", 8.0, 0.8, 6.0, "wacht"],
 }
 
 var rune := "glut"
@@ -87,8 +93,8 @@ func _physics_process(delta: float) -> void:
 		_t = POWERS[rune][1]
 		_cast = POWERS[rune][2]
 		_e.casting = _cast   # bleibt stehen
-		_at = _e.player.global_position if rune == "dorn" else _e.global_position
-		RuneFx.seal(_e.get_parent(), _at, rune, POWERS[rune][3] if rune == "dorn" else 2.6, _cast + 0.5, 1.6)
+		_at = _e.player.global_position if POWERS[rune][4] == "dorn" else _e.global_position
+		RuneFx.seal(_e.get_parent(), _at, rune, POWERS[rune][3] if POWERS[rune][4] == "dorn" else 2.6, _cast + 0.5, 1.6)
 		Sfx.play_at("omen", _at, -6.0, 0.1)
 
 
@@ -96,7 +102,7 @@ func _release() -> void:
 	var world := _e.get_parent()
 	var r: float = POWERS[rune][3]
 	Sfx.play_at("slam", _at, -6.0, 0.1)
-	match rune:
+	match POWERS[rune][4]:
 		"glut":
 			_wave = 0.5
 			_wave_from = _e.global_position

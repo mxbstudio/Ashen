@@ -263,7 +263,7 @@ func _fallen(m: Member) -> bool:
 func _find_prey() -> void:
 	_prey.clear()
 	pressed = _all.filter(func(m): return m.at.distance_squared_to(Vector2(_hero.global_position.x, _hero.global_position.z)) < 9.0).size() > 5
-	if is_instance_valid(_hero) and _hero.is_alive() and _hero.global_position.z < _gate.global_position.z:
+	if is_instance_valid(_hero) and _hero.is_alive() and _hero.runes.hidden <= 0.0 and _hero.global_position.z < _gate.global_position.z:
 		_prey.append([_hero, Vector2(_hero.global_position.x, _hero.global_position.z), Config.horde_aggro])
 	for group in ["prey", "converts", "iron"]:
 		for r in get_tree().get_nodes_in_group(group):

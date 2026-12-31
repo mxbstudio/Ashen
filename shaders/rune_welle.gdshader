@@ -5,6 +5,7 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 uniform float age = 0.0;
 uniform float life = 0.9;
 uniform float radius = 4.0;
+uniform bool inward = false;
 uniform float size = 8.0;     // m Kantenlänge des Netzes
 
 void vertex() {
@@ -19,6 +20,7 @@ void fragment() {
 	float r = length(q) + (n - 0.5) * 0.45;
 	float k = age / life;
 	float front = radius * (1.0 - pow(1.0 - min(k, 1.0), 2.6));
+	front = inward ? radius - front : front;
 	float px = max(fwidth(r), 0.001);
 	vec3 s = vec3(0.0);
 	for (int i = 0; i < 3; i++) {

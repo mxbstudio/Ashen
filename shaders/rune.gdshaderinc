@@ -6,7 +6,7 @@ uniform float fill = 1.0;     // so weit ist die Rune mit Glut gefüllt
 uniform float heat = 0.6;     // 0,6 ruhig, 1,3 wach, 2 weißglühend
 
 vec2 feld(vec2 uv) {
-	return (uv + vec2(mod(cell, 3.0), floor(cell / 3.0))) / 3.0;
+	return (uv + vec2(mod(cell, 3.0), floor(cell / 3.0))) / vec2(3.0, 5.0);
 }
 
 // Glimmende Linie im Boden: s = Strich, enger, weiter Schein; h 0 kalt … 1 wach … 2 lodert, n = Rauschen (Glut zieht langsam hindurch).

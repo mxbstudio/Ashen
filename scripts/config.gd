@@ -25,6 +25,7 @@ var rune_damage := 1.2            # Schaden eines Satzes, gemessen am mittleren 
 var rune_wake := 12               # Glut (= Erfahrung toter Gegner), bis eine kalte Rune erwacht
 var hearth_ash := 8               # Asche je „the hearth is fed with ash“ (hearth_runes.gd); erwachen kostet rune_wake Asche je Rune
 var hearth_war := 8               # so oft je Nacht hilft das Dorffeuer dem Tor
+var rune_ash_day := 6             # so viel Asche bringen Runen (Hoard) höchstens am Tag, Stab und Dorffeuer zusammen
 var rune_kills_first := 8         # die ersten drei Runen fallen nach je so vielen Gegnern, danach nur Runenträger und Bosse
 # Talismane
 var loot_mini_chance := 0.2       # Rottenführer lässt mit dieser Chance einen Talisman fallen

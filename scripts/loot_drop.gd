@@ -196,6 +196,7 @@ func _fly_step(delta: float) -> void:
 	_beam.set_shader_parameter("energy", 1.0 - k)
 	if k >= 1.0:
 		var name_txt: String = _grant.call()
+		_player.runes.gathered()
 		ImpactFx.sparks(get_parent(), target, 18)
 		if CHUNKS.has(kind):   # kleine, häufige Beute: nur eine leise Meldung
 			get_tree().call_group("hud", "toast", name_txt)

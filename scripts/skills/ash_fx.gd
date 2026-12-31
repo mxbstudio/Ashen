@@ -308,16 +308,7 @@ static func wave(parent: Node, pos: Vector3, radius: float, p := 0.0, sweep := 0
 
 ## Kette aus verkohlten Gliedern: schießt vom Helden zu `target` (Gegner, sonst Punkt `end`) und reißt ihn zurück.
 static func chain(parent: Node, hero: Node3D, target: Node3D, end: Vector3) -> void:
-	if _link == null:
-		_link = TorusMesh.new()
-		_link.inner_radius = 0.07
-		_link.outer_radius = 0.14
-		_link.rings = 10
-		_link.ring_segments = 5
-	var n := clampi(int(hero.global_position.distance_to(end) / 0.27), 4, 44)
-	var mm := _multi(_link, n)
-	for i in n:
-		mm.set_instance_custom_data(i, Color(0, randf(), 0, 0))
+	var mm := links(clampi(int(hero.global_position.distance_to(end) / 0.27), 4, 44))
 	mm.custom_aabb = AABB(hero.global_position - Vector3(30, 1, 30), Vector3(60, 8, 60))
 	var m := material(preload("res://shaders/asche_dorn.gdshader"), 1)
 	m.set_shader_parameter("life", 0.5)
@@ -334,15 +325,34 @@ static func chain(parent: Node, hero: Node3D, target: Node3D, end: Vector3) -> v
 		var out := minf(t / HexField.SWEEP, 1.0)
 		var back := 0.0 if prey else smoothstep(HexField.SWEEP, 0.6, t)
 		var b := a.lerp(Vector3(goal.x, 0.8, goal.z), (1.0 - pow(1.0 - out, 2.0)) * (1.0 - back))
-		var way := b - a
-		var step := way / n
-		var look := Basis.IDENTITY if way.length() < 0.05 else Basis.looking_at(way, Vector3.UP)
-		for i in n:
-			var f := (i + 0.5) / n
-			var slack := Vector3(0, -sin(f * PI) * 0.35 * (1.0 - out), 0) + look.x * sin(f * 12.0 - t * 30.0) * 0.12 * (1.0 - out)
-			var turn := look * Basis(Vector3.BACK, PI * 0.5 * (i % 2)) * Basis.from_scale(Vector3(1, 1, clampf(step.length() / 0.2, 0.2, 1.7)))
-			mm.set_instance_transform(i, Transform3D(turn, a + way * f + slack)), 0.0, 0.9, 0.9)
+		lay_links(mm, a, b, 0.35 * (1.0 - out), 0.12 * (1.0 - out), t * 30.0), 0.0, 0.9, 0.9)
 	tw.tween_callback(mi.queue_free)
+
+
+## n Kettenglieder …
+static func links(n: int) -> MultiMesh:
+	if _link == null:
+		_link = TorusMesh.new()
+		_link.inner_radius = 0.07
+		_link.outer_radius = 0.14
+		_link.rings = 10
+		_link.ring_segments = 5
+	var mm := _multi(_link, n)
+	for i in n:
+		mm.set_instance_custom_data(i, Color(0, randf(), 0, 0))
+	return mm
+
+
+## … von a nach b gelegt: sag m Durchhang, wave m Schlängeln
+static func lay_links(mm: MultiMesh, a: Vector3, b: Vector3, sag: float, wave: float, phase := 0.0) -> void:
+	var n := mm.instance_count
+	var way := b - a
+	var look := Basis.IDENTITY if way.length() < 0.05 else Basis.looking_at(way, Vector3.UP)
+	for i in n:
+		var f := (i + 0.5) / n
+		var slack := Vector3(0, -sin(f * PI) * sag, 0) + look.x * sin(f * 12.0 - phase) * wave
+		var turn := look * Basis(Vector3.BACK, PI * 0.5 * (i % 2)) * Basis.from_scale(Vector3(1, 1, clampf(way.length() / n / 0.2, 0.2, 1.7)))
+		mm.set_instance_transform(i, Transform3D(turn, a + way * f + slack))
 
 
 static func _multi(mesh: Mesh, n: int) -> MultiMesh:

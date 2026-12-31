@@ -67,8 +67,8 @@ static func seal(parent: Node, at: Vector3, id: String, r: float, life := 1.6, p
 		_seals.pop_front().queue_free()
 
 
-## Der Schlag läuft als feine Glutlinie bis `r` durch den Boden.
-static func ripple(parent: Node, at: Vector3, r: float, delay := 0.0, power := 1.5) -> void:
+## Der Schlag läuft als feine Glutlinie bis `r` durch den Boden (inward: von dort zur Mitte).
+static func ripple(parent: Node, at: Vector3, r: float, delay := 0.0, power := 1.5, inward := false) -> void:
 	var life := 0.7 + r * 0.08
 	var mi := _floor(preload("res://shaders/rune_welle.gdshader"), "glut", r * 2.3, 0)
 	var m: ShaderMaterial = mi.material_override
@@ -76,6 +76,7 @@ static func ripple(parent: Node, at: Vector3, r: float, delay := 0.0, power := 1
 	m.set_shader_parameter("life", life)
 	m.set_shader_parameter("heat", power)
 	m.set_shader_parameter("age", 0.0)
+	m.set_shader_parameter("inward", inward)
 	parent.add_child(mi)
 	mi.global_position = Vector3(at.x, 0.06, at.z)
 	var tw := mi.create_tween()
@@ -145,6 +146,96 @@ static func basalt(parent: Node, at: Vector3, w: float) -> void:
 	AshFx.spikes(parent, list, 4.0)
 	for s in [-1.0, 1.0]:
 		ImpactFx.dust(parent, at + Vector3(0, 0, s), Vector3.UP)
+
+
+## Bone: Die Asche eines Gefallenen glüht auf und zerspringt, Rippen brechen im Kreis r heraus.
+static func burst(parent: Node, at: Vector3, r: float) -> void:
+	seal(parent, at, "knochen", r * 0.6, 1.4, 1.4)
+	Lights.cold_flash(at, r * 1.6, AshFx.EMBER, 0.5)
+	ImpactFx.sparks(parent, at + Vector3(0, 0.4, 0), 14)
+	ImpactFx.ash(parent, at + Vector3(0, 0.6, 0), 1.6)
+	var list := []
+	var n: int = Config.eco(14, 9)
+	for i in n:
+		var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / n + randf_range(-0.15, 0.15))
+		var h := r * randf_range(0.55, 0.85)
+		list.append([Vector3(at.x, -0.05, at.z) + out * 0.3, (out + Vector3.UP * randf_range(0.5, 1.3)).normalized(), h * 0.06, h, 0.02 * (i % 3)])
+	AshFx.spikes(parent, list, 0.6)
+
+
+## Maw: Zähne wachsen im Kreis r und neigen sich nach innen, von `from` m her zieht es den Boden zusammen.
+static func maw(parent: Node, at: Vector3, from: float, r: float) -> void:
+	ripple(parent, at, from, 0.0, 1.5, true)
+	var list := []
+	var n: int = Config.eco(22, 14)
+	for i in n:
+		var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / n + randf_range(-0.08, 0.08))
+		var h := (1.9 if i % 2 else 1.25) * randf_range(0.85, 1.15)
+		list.append([Vector3(at.x, -0.1, at.z) + out * r * (1.0 if i % 2 else 0.8), (Vector3.UP - out * 0.95).normalized(), h * 0.11, h, 0.12 + 0.05 * (i % 2)])
+	AshFx.spikes(parent, list, 0.8, 0.7)
+
+
+## Schwere Kette zwischen a und b (Körper, h m über dem Boden), hält `secs` s oder bis einer fällt.
+static func bind(parent: Node, a: Node3D, b: Node3D, secs: float, h := 0.8) -> void:
+	var n := clampi(int(a.global_position.distance_to(b.global_position) / 0.27), 4, 40)
+	var m := AshFx.material(preload("res://shaders/asche_dorn.gdshader"), 1)
+	m.set_shader_parameter("life", secs)
+	var mm := AshFx.links(n)
+	var mi := AshFx._multi_node(parent, mm, m)
+	mm.custom_aabb = AABB(a.global_position - Vector3(30, 1, 30), Vector3(60, 8, 60))
+	var ends := [weakref(a), weakref(b)]
+	var tw := mi.create_tween()
+	tw.tween_method(func(t: float) -> void:
+		m.set_shader_parameter("age", t + 0.12)
+		var p: Node3D = ends[0].get_ref()
+		var q: Node3D = ends[1].get_ref()
+		if p == null or q == null:
+			mi.queue_free()
+			return
+		AshFx.lay_links(mm, p.global_position + Vector3(0, h, 0), q.global_position + Vector3(0, h, 0), 0.35, 0.0), 0.0, secs + 0.5, secs + 0.5)
+	tw.tween_callback(mi.queue_free)
+
+
+## Asche- und Nebelschleier: weiche Schwaden im Quader `size` um `at` (Ort am parent), `secs` s lang, `big` m groß
+static func veil(parent: Node3D, at: Vector3, size: Vector3, secs: float, n: int, big: float) -> void:
+	var p := CPUParticles3D.new()
+	p.amount = maxi(n / Config.eco(1, 2), 1)
+	p.lifetime = 1.8
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = size
+	p.direction = Vector3(1, 0.15, 0)
+	p.spread = 180.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.15
+	p.initial_velocity_max = 0.5
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.3
+	var fade := Gradient.new()
+	fade.set_color(0, Color(0.46, 0.48, 0.53, 0.0))
+	fade.add_point(0.3, Color(0.44, 0.46, 0.51, 0.34))
+	fade.set_color(fade.get_point_count() - 1, Color(0.34, 0.35, 0.4, 0.0))
+	p.color_ramp = fade
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * big
+	q.material = ImpactFx.dot_material()
+	p.mesh = q
+	parent.add_child(p)
+	p.position = at
+	var tw := p.create_tween()
+	tw.tween_interval(secs)
+	tw.tween_callback(func() -> void: p.emitting = false)
+	tw.tween_interval(p.lifetime)
+	tw.tween_callback(p.queue_free)
+
+
+## Oath: Brandpfeile stürzen bei `at` in den Kreis r.
+static func arrows(parent: Node, at: Vector3, r: float) -> void:
+	var cells := []
+	for i in 7:
+		cells.append(at + Vector3.RIGHT.rotated(Vector3.UP, i * 2.4 + randf()) * r * sqrt((i + 0.4) / 7.0))
+	AshFx.meteors(parent, cells, HexField.clock("rain", {"cells": cells, "center": at, "dir": Vector3.RIGHT}), 0.0)
+	ripple(parent, at, r, 0.45)
 
 
 static func pillar(parent: Node, at: Vector3, r: float) -> void:

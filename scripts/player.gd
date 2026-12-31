@@ -168,6 +168,8 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 	if foe != "":
 		Run.count("hurt", minf(amount, health), foe)
 		Run.stats["last_foe"] = foe   # 20.12.: Töter der Maske (Rache)
+	if health >= max_hp() * 0.5 and health - amount < max_hp() * 0.5:
+		get_tree().get_first_node_in_group("fortress").hearth.fire("schwur", HearthRunes.GATE)
 	health -= amount
 	if _now() < _guard_until and health < max_hp() * 0.2:   # Letzter Wall (20. Chat)
 		health = max_hp() if _guard_full else maxf(health, 1.0)
@@ -972,6 +974,7 @@ const GATHER_COLOR := {"wood": Color(1, 0.75, 0.45), "food": Color(0.5, 1, 0.85)
 func _gathered(kind: String, n: int) -> void:
 	carry[kind] += n
 	Run.count("gathered", n)
+	runes.gathered()
 	var num := Label3D.new()
 	num.set_script(preload("res://scripts/damage_number.gd"))
 	num.setup(n, GATHER_COLOR[kind])
@@ -1125,6 +1128,7 @@ func unload() -> void:
 		if goods[g] <= 0:
 			goods.erase(g)
 	if not parts.is_empty():
+		fort.hearth.fire("hort", fort.stockpile.global_position)
 		get_tree().call_group("hud", "toast", "Unloaded: " + ", ".join(parts))
 	elif carry_total() > 0 and not _full_warned:
 		_full_warned = true

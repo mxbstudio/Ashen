@@ -693,6 +693,8 @@ func _eat(f: Node3D) -> void:
 		f.add_good("bier", -1.0)
 		me.satiety = minf(me.satiety + per_food * 0.5, 100.0)
 		me.mind.joy(Config.beer_mood, "bier")
+	if got > 0.0:
+		f.hearth.fire("schlund", me.global_position)
 	if got <= 0.0:
 		me._number("nothing to eat …", Color(1, 0.5, 0.4))
 		me.mind.remember("hunger")

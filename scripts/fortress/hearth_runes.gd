@@ -5,16 +5,22 @@
 class_name HearthRunes
 extends RuneSockets
 
-const WAR := ["stein", "dorn", "docht", "wacht"]
+const WAR := ["stein", "dorn", "docht", "wacht", "stille", "schwur"]
 const PLACES := [2.7, 0.75, -1.05]   # Winkel der drei Symbole ums Feuer
 const GATE := Vector3(0, 0, -9.4)     # innen vor dem Tor: hier endet die Glutlinie
 const FRONT := Vector3(0, 0, -14.0)   # draußen davor: hier stehen die Angreifer
+const DEAR := {"bretter": 2, "holzkohle": 2, "stoff": 3, "leder": 3, "eisenerz": 3, "heilkraeuter": 3, "eisen": 5}   # so viel mehr wert als Holz
 const HEARD := 24.0                  # m: so nah sieht und hört der Held das Feuer sprechen
 
 var open := false                 # Fassungen offen?
 var flare := 0.0                  # s: das Feuer lodert, ohne Holz zu verbrauchen
 var glow := false                 # bis zum Morgen: größerer Lichtkreis, halber Holzverbrauch
 var blaze := 0.0                  # s: alle Fenster leuchten
+var haunt := 0.0                  # Bone: so emsig schleppen die Erschlagenen bis zum Morgen (0 = sie ruhen)
+var slain := 0                    # erschlagene Angreifer seit Einbruch der Nacht
+var sated := 0.0                  # Maw: s, in denen niemand hungriger wird
+var fog := 0.0                    # Hush: s, in denen Nebel vor dem Tor liegt …
+var lurking := 0.0                # … und die Stärke, mit der der Satz zur nächsten Belagerung wiederkommt
 var waiting: Array = []           # Stärken der Hilfe, die noch aufs Tor wartet
 var war_left := 0                 # so oft hilft es heute Nacht noch
 var spoke := 0                    # seit dem Morgen, für den Bericht …
@@ -28,6 +34,8 @@ var _guard_dmg := 0.0
 var _guard_next := 0.0
 var _shell_t := 0.0               # s, bis der Basalt am Tor zerfällt
 var _gate_hp := 0.0
+var _haunt_t := 0.0
+var _shades: Array = []           # aus dem Spielstand: Schatten an den Werkbänken [x, z, s, Kraft]
 var _bell := false
 var _raid := false
 
@@ -44,6 +52,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	add_to_group("hearth")
 	bag = hero.runes.bag   # ein Beutel für Stab und Feuer
 	gate.blocked.connect(func(n: float) -> void:
 		held += n
@@ -92,7 +101,35 @@ func fire(id: String, at: Vector3) -> void:
 	if slots[0] != id or not awake(0) or not awake(1) or _t < _ready_at or not fort.is_fire_burning():
 		return
 	_ready_at = _t + RuneData.DEFS[id]["rest"]
-	var might: float = RuneData.DEFS[id]["might"] * twins() * (2.0 if _boost() == "nacht" else 1.0)
+	_rouse(at, RuneData.DEFS[id]["might"])
+
+
+## Bone: Ein Angreifer ist gefallen.
+func slay() -> void:
+	slain += 1
+	if slain % 30 == 0:
+		fire("knochen", fort.stockpile.global_position)
+
+
+## The Covenant: Der Stab hat gesprochen.
+func answer() -> void:
+	if fort.is_fire_burning():
+		_rouse(middle(), 0.7)
+
+
+func _other() -> RuneSockets:
+	return hero.runes
+
+
+func _rouse(at: Vector3, might: float) -> void:
+	might *= twins()
+	match _boost():
+		"nacht": might *= 2.0
+		"knochen": might *= 1.0 + 0.1 * minf(slain * 0.1, 10.0)
+		"schlund":
+			if fort.food >= 20.0:
+				fort.food -= 8.0
+				might *= 2.0
 	if slots[1] in WAR and not _attacked():
 		if waiting.size() < 3:
 			waiting.append(might)
@@ -110,6 +147,7 @@ func morning() -> void:
 	spoke = 0
 	held = 0.0
 	glow = false
+	haunt = 0.0
 	war_left = Config.hearth_war
 	fire("morgen", middle())
 
@@ -147,6 +185,17 @@ func _speak(at: Vector3, might: float) -> void:
 			var houses := _houses(at, func(b): return b.built).slice(1, 3)
 			for b in houses:
 				_later(0.5, func() -> void: _then(b.work_spot(), might * 0.5, 1.0))
+		"kette":
+			for b in _block(at).slice(1, 5):
+				_later(0.5, func() -> void: _then(b.work_spot(), might * 0.4, 1.0))
+		"stille": lurking = maxf(lurking, might * 0.7)
+		"hort":
+			var n: int = hero.runes.spare_ash(ceili(might))
+			if n > 0:
+				fort.add_good("asche", n)
+		"schwur":
+			if hero.is_alive():
+				hero.combat._heal(10.0 * sqrt(might) * hero.vital())
 		"hall": _later(60.0, func() -> void: _then(at, might * 0.7, 1.0))
 		"dorn":
 			for i in 2:
@@ -164,6 +213,7 @@ func _speak(at: Vector3, might: float) -> void:
 				if r.global_position.distance_to(middle()) < 12.0:
 					r.mind.relax(5.0 * might)
 	_then(at, might, long)
+	_call()
 
 
 ## Die Wirkung. at = Ort des Auslösers, long = Vielfaches der Dauer (was keine Dauer hat, wird die Hälfte stärker).
@@ -214,15 +264,116 @@ func _then(at: Vector3, might: float, long: float) -> void:
 			if b == null:
 				return
 			to = b.work_spot()
-			b.shade = 90.0 * sqrt(might) * long
-			b.shade_power = 1.5 * sqrt(might)
+			_aid(b, Config.day_length * 3.0 if word() == "shift" else 90.0 * sqrt(might) * long, 1.5 * sqrt(might))
 		"morgen":
 			to = at
 			var hurt := fort.residents.filter(func(r): return r.is_alive() and (r.sick > 0.0 or r.hp < r.max_hp() * 0.9))
 			hurt.sort_custom(func(a, b): return a.hp / a.max_hp() < b.hp / b.max_hp())
-			for r in hurt.slice(0, ceili(3.0 * once)):
+			for r in hurt if word() == "table" else hurt.slice(0, ceili(3.0 * once)):
 				r.mend(0.6)
+			if word() == "table":
+				for r in fort.residents:
+					r.mind.relax(8.0)
+		"knochen":
+			to = fort.stockpile.global_position
+			haunt = maxf(haunt, once)
+		"schlund":
+			to = middle()
+			sated = maxf(sated, 60.0 * might * long)
+		"kette":
+			var bench := func(b): return b.built and b.has_craft()
+			var block: Array = _block(at).filter(bench) if word() == "roof" else []
+			if block.size() < 2:
+				block = _houses(at, bench).slice(0, 2)
+			if block.size() < 2:
+				return
+			to = block[0].work_spot()
+			for i in block.size():
+				_aid(block[i], Config.day_length if word() == "roof" else 100.0 * sqrt(might) * long, sqrt(might))
+				if i > 0 and _seen(to):
+					RuneFx.bind(_world(), block[i - 1], block[i], 5.0, 5.2)
+		"stille":
+			var secs := 10.0 * sqrt(might) * long * (2.5 if word() == "lost" else 1.0)
+			if _seen(GATE) and fog <= 0.0:
+				RuneFx.veil(_world(), FRONT + Vector3(0, 0.9, 0), Vector3(6.5, 0.7, 4.0), secs, 70, 4.2)
+			fog = maxf(fog, secs)
+		"hort":
+			var g := _scarcest()
+			to = fort.stockpile.global_position
+			fort.add_good(g, minf(ceilf(5.0 * once / float(DEAR.get(g, 1))), fort.transport.room_for(g)))
+			if _seen(to):
+				ImpactFx.ash(_world(), to + Vector3(0, 0.8, 0), 1.4)
+		"schwur":
+			for r in fort.residents:
+				if r.state == Resident.State.DEFEND:
+					r.ally_rally(0.7 * sqrt(might), 0.3, 0.0, 25.0 * sqrt(might) * long, "Oath")
 	_show(id, to)
+
+
+## Ein Paar Hände mehr an dieser Werkbank: `secs` s lang, so stark wie `power` Arbeiter
+func _aid(b: Building, secs: float, power: float) -> void:
+	b.shade = maxf(b.shade, secs)
+	b.shade_power = maxf(b.shade_power, power) if b.shade > secs else power
+
+
+## Der Häuserblock, der Wand an Wand mit dem Haus bei `at` steht, dieses zuerst
+func _block(at: Vector3) -> Array:
+	var all: Array = fort.construction.quarter.plots()
+	all.sort_custom(func(a, b): return a[2].global_position.distance_squared_to(at) < b[2].global_position.distance_squared_to(at))
+	var out := all.slice(0, 1)
+	for a in out:   # wächst, während wir hindurchgehen
+		for b in all:
+			if b not in out and Quarter._joined(a[0], b[0]):
+				out.append(b)
+	return out.map(func(p): return p[2]).filter(func(b): return b.built)
+
+
+## Was dem Dorf am meisten fehlt: die Zutat, auf die eine Werkstatt wartet, sonst der kleinste Vorrat.
+func _scarcest() -> String:
+	for b in fort.buildings:
+		if b.built and not b.lacking.is_empty():
+			return b.lacking[0]
+	var known: Array = ["holz", "stein", "getreide"] + DEAR.keys().filter(func(g): return fort.seen_goods.has(g))
+	known.sort_custom(func(a, b): return fort.amount(a) * DEAR.get(a, 1) < fort.amount(b) * DEAR.get(b, 1))
+	return known[0]
+
+
+## Bone: Die Erschlagenen tragen fort, was an den Häusern liegt.
+func _haul(dt: float) -> void:
+	_haunt_t -= dt
+	if haunt <= 0.0 or _haunt_t > 0.0:
+		return
+	_haunt_t = 6.0
+	var best: Building = null
+	var good := ""
+	var most := 0.99
+	for b in fort.buildings:
+		for g in b.output:
+			var n := minf(b.output_free(g), fort.transport.room_for(g))
+			if b.built and n > most:
+				most = n
+				best = b
+				good = g
+	if best == null:
+		return
+	var n := floorf(minf(most, ceilf(2.0 * haunt)))
+	best.output[good] -= n
+	best.update_label()
+	fort.add_good(good, n)
+	for at: Vector3 in [best.work_spot(), fort.stockpile.global_position + Vector3(1.2, 0, 1.0)]:
+		if _seen(at):
+			RuneFx.guard(hero, at, fort.stockpile.global_position)
+
+
+## Hush: Im Nebel verlieren sie das Tor und taumeln zurück.
+func _stray(dt: float) -> void:
+	fog = maxf(fog - dt, 0.0)
+	if fog <= 0.0:
+		return
+	for e in _near(8.0):
+		if not e.is_in_group("boss") and randf() < 0.4 * dt:
+			e.slow(3.0)
+			e.knockback(Vector3(randf_range(-8.0, 8.0), 0, -randf_range(13.0, 21.0)))
 
 
 ## Dornen brechen vor dem Tor aus dem Boden.
@@ -282,13 +433,22 @@ func light() -> float:
 
 ## Jede Sekunde aus fortress.advance (auch beim Zeitsprung)
 func step(dt: float) -> void:
+	for s in _shades:
+		var b: Building = _houses(Vector3(s[0], 0, s[1]), func(b): return b.has_craft()).front()
+		if b:
+			b.shade = s[2]
+			b.shade_power = s[3]
+	_shades = []
+	_haul(dt)
+	_stray(dt)
+	sated = maxf(sated - dt, 0.0)
 	flare = maxf(flare - dt, 0.0)
 	blaze = maxf(blaze - dt, 0.0)
 	_shell_t -= dt
 	if _shell_t <= 0.0:
 		gate.shell = 0.0
 	for b in fort.buildings:
-		if b.shade > 0.0 and _seen(b.work_spot()):   # der Schatten flackert an der Werkbank
+		if b.shade > 0.0 and _seen(b.work_spot()) and not b.workers.any(func(w): return is_instance_valid(w) and w.on_shift()):   # der Schatten flackert an der Werkbank
 			RuneFx.guard(hero, b.work_spot(), b.global_position, 0.0)
 	if not open and not hero.runes.slots.has(""):
 		open = true
@@ -302,8 +462,16 @@ func _process(delta: float) -> void:
 	_draw_symbols(delta)
 	if gate.hp < _gate_hp:
 		fire("stein", GATE)
+		hero.runes.fire("schwur")
 	_gate_hp = gate.hp
 	if fort.defense.bell_on and not _bell or siege.active and not _raid:
+		if lurking > 0.0 and slots[1] != "":
+			var might := lurking
+			lurking = 0.0
+			if slots[1] in WAR:
+				waiting.append(might)
+			else:
+				_then(middle(), might, 1.0)
 		fire("hall", middle())
 	_bell = fort.defense.bell_on
 	_raid = siege.active
@@ -363,7 +531,8 @@ func _sound(vol: float) -> void:
 
 func save_data() -> Dictionary:
 	return sockets_data().merged({"open": open, "flare": flare, "glow": glow, "waiting": waiting, "war": war_left,
-			"spoke": spoke, "held": held})
+			"spoke": spoke, "held": held, "haunt": haunt, "slain": slain, "sated": sated, "lurking": lurking,
+			"shades": fort.buildings.filter(func(b): return b.shade > 0.0).map(func(b): return [b.position.x, b.position.z, b.shade, b.shade_power])})
 
 
 func load_data(d: Dictionary) -> void:
@@ -375,3 +544,8 @@ func load_data(d: Dictionary) -> void:
 	war_left = int(d.get("war", Config.hearth_war))
 	spoke = int(d.get("spoke", 0))
 	held = float(d.get("held", 0.0))
+	haunt = float(d.get("haunt", 0.0))
+	slain = int(d.get("slain", 0))
+	sated = float(d.get("sated", 0.0))
+	lurking = float(d.get("lurking", 0.0))
+	_shades = d.get("shades", [])

@@ -1,6 +1,7 @@
 """Runensteine, Symbole und Siegelring backen. Braucht numpy, scipy, pillow.
-python3 tools/runen/runen_backen.py  ->  assets/look/runen/   (3x3 Felder, Reihenfolge RuneData.ORDER)
-Vorlage: docs/konzept/ki/runen.webp (Max' Midjourney-Bild, 24.12.), daraus die Steine; die Symbole sind ihren Motiven nachgezeichnet.
+python3 tools/runen/runen_backen.py  ->  assets/look/runen/   (3x5 Felder, Reihenfolge RuneData.ORDER)
+Vorlagen: docs/konzept/ki/runen.webp (24.12., neun) und runen2.webp (31.12., sechs), Max' Midjourney-Bilder; daraus die Steine, die
+Symbole sind ihren Motiven nachgezeichnet.
 stein.webp   Farbe, A = Umriss des Steins
 kerbe.png    R was am Stein glüht, G davon schon im Bild glühend, B Füllrichtung
 symbol.png   R feiner Strich, G enger Schein, B weiter Schein
@@ -136,6 +137,30 @@ def stone(sheet, ground, i):
     return np.dstack([rgb, a]), np.maximum(lit, more) * a, lit * a
 
 
+def stone2(sheet, i):
+    """Stein i (9 bis 14) aus dem zweiten Bild: Der Grund ist schwarz, die Umrisse sind klar."""
+    h = 215
+    cy, cx = (222, 668)[(i - 9) // 3], (250, 674, 1093)[(i - 9) % 3]
+    im = sheet[max(cy - h, 0):cy + h, cx - h:cx + h]
+    m = blur(im.max(2), 1.0) > 0.055
+    if i != 11:   # durch die Kettenglieder sieht man hindurch
+        m = binary_fill_holes(binary_closing(m, iterations=3))
+    lab, _ = label(m)
+    n = np.bincount(lab.ravel())
+    m = (n > 60)[lab] & (lab > 0)
+    yy, xx = np.nonzero(m)
+    side = max(np.ptp(yy), np.ptp(xx)) + 8
+    y0, x0 = (yy.min() + yy.max() - side) // 2 + h, (xx.min() + xx.max() - side) // 2 + h
+    fit = lambda a: np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).resize((CELL, CELL), Image.LANCZOS)) / 255.0
+    rgb = fit(np.pad(im, ((h, h), (h, h), (0, 0)))[y0:y0 + side, x0:x0 + side])
+    a = fit(blur(np.pad(m, h)[y0:y0 + side, x0:x0 + side].astype(float), 0.7))
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    lit = np.clip((r - 0.40) / 0.25, 0, 1) * np.clip((r - b - 0.28) / 0.2, 0, 1) * np.clip((0.68 - g / (r + 1e-3)) / 0.12, 0, 1)   # Knochen und Rost nicht
+    if i > 12:    # Glut und Flamme brennen bis ins Gelbe
+        lit = np.maximum(lit, ember(rgb))
+    return np.dstack([rgb, a]), lit * a, lit * a
+
+
 # --- Symbole: feine Pinselstriche auf einer Zeichenfläche −1..1 (y nach unten) ----------------------------
 
 class Pen:
@@ -177,7 +202,7 @@ class Pen:
 def draw(i):
     p = Pen()
     turn = lambda q, a: [(x * np.cos(a) - y * np.sin(a), x * np.sin(a) + y * np.cos(a)) for x, y in q]
-    HAIR, BODY = 0.0055, 0.0115
+    HAIR, BODY = H, W = 0.0055, 0.0115
     if i == 0:      # Ember: Raute aus vier Schwüngen, die sich an den Spitzen kreuzen, darin die Flamme
         for k in range(4):
             a = k * np.pi / 2
@@ -252,7 +277,7 @@ def draw(i):
         p.arc((-.04, 0), .94, -40, 44, .0055)
         for k, q in enumerate((.026, .020, .015, .011)):
             p.dot((.34 + k * .035, -.34 + k * .23), q)
-    else:           # Dawn: offener Ring, gewundene Strahlen, jeder dritte lang
+    elif i == 8:    # Dawn: offener Ring, gewundene Strahlen, jeder dritte lang
         p.arc((0, 0), .33, -70, 262, BODY * .8, .5, .2)
         p.arc((0, 0), .22, 110, 420, HAIR, .5)
         for k in range(18):
@@ -261,6 +286,62 @@ def draw(i):
             f = np.linspace(0, 1, 40)
             r, w = .42 + (l - .42) * f, a + .13 * np.sin(f * np.pi * 1.7) * (0.4 + f * .5)
             p.line(np.stack([np.cos(w) * r, np.sin(w) * r], 1), (.0125, .0065, .009)[k % 3], .22, .05)
+    elif i == 9:   # Bone: Brustkorb, unten gebrochen
+        p.line([(0,-1.04),(.02,-.4),(-.02,.2),(0,.74)],W,.4)
+        for k,(y,w,d) in enumerate(((-.74,.40,.34),(-.46,.60,.46),(-.16,.72,.52),(.16,.70,.50),(.42,.54,.40))):
+            for s in(-1,1):
+                if s==1 and k==3:
+                    p.line([(.04,y),(.30,y+.02),(.50,y+.12)],W*.9,.3); p.line([(.66,y+.24),(.68,y+.40),(.56,y+.58)],W*.8,.3); continue
+                p.line([(s*.04,y),(s*w*.70,y+.03),(s*w,y+d*.45),(s*w*.80,y+d)],W*(1.1-.06*k),.35,.05)
+                p.line([(s*.05,y+.06),(s*w*.62,y+.10),(s*w*.86,y+d*.42)],H,.4)
+        p.line([(-.20,1.06),(0,.90),(.22,1.08)],W*.8,.5); p.spark((0,.86),.07)
+    elif i == 10:   # Maw: Schlund, gebogene Zähne nach innen
+        p.arc((0,0),.98,-60,215,W,.5); p.arc((0,0),.90,20,300,H,.5)
+        for k in range(11):
+            a=2*np.pi*k/11+.2; f=np.linspace(0,1,40); L=(.52,.36,.44)[k%3]
+            r=.95-L*f; w=a+.62*f**1.6
+            p.line(np.stack([np.cos(w)*r,np.sin(w)*r],1),.017,.10,.04)
+            r=.95-L*.7*f; w=a+.10+.55*f**1.3
+            p.line(np.stack([np.cos(w)*r,np.sin(w)*r],1),H,.2,.05)
+        f=np.linspace(0,1,120); w=f*7.6; r=.30*(1-f)+.02
+        p.line(np.stack([np.cos(w)*r,np.sin(w)*r],1),W*.8,.3)
+    elif i == 11:   # Chain: zwei schwere Glieder, das dritte gerissen
+        t=np.linspace(0,2*np.pi,220)
+        def link(c,a,rx,ry,w,lo=0,hi=1):
+            q=t[int(lo*219):int(hi*219)+1]; x,y=np.cos(q)*rx,np.sin(q)*ry
+            x=np.sign(x)*np.abs(x)**.8*rx**.2
+            p.line(np.stack([c[0]+x*np.cos(a)-y*np.sin(a),c[1]+x*np.sin(a)+y*np.cos(a)],1),w,.5,.5)
+        a=-.78
+        link((-.42,.42),a,.44,.25,W); link((-.42,.42),a,.34,.155,H,.05,.9)
+        link((.06,-.06),a,.44,.25,W*.95); link((.06,-.06),a,.34,.155,H,.1,.95)
+        link((.54,-.54),a,.44,.25,W*.9,.16,.80)
+        for q in((.94,-.60,1.04,-.42),(.72,-.98,.60,-1.08),(.98,-.92,1.08,-1.02)): p.line([(q[0],q[1]),((q[0]+q[2])/2+.01,(q[1]+q[3])/2),(q[2],q[3])],.009,.3)
+        p.line([(-1.0,.72),(-.86,.92),(-.66,1.02)],H*1.3); p.line([(-1.06,.88),(-.98,1.0),(-.86,1.08)],H)
+    elif i == 12:   # Hush: geschlossenes Lid mit Wimpern, darüber der Schleier
+        p.line([(-1.0,-.12),(-.5,.24),(0,.35),(.5,.24),(1.0,-.12)],W*1.25,.5)
+        p.line([(-.84,-.12),(-.4,.12),(0,.19),(.4,.12),(.84,-.12)],H,.5)
+        for k in range(9):
+            x=-.80+k*.2; y=.35-.45*abs(x)**1.7; l=(.40,.26)[k%2]*(1.15-.4*abs(x))
+            p.line([(x,y+.02),(x*1.10,y+l*.55),(x*1.24,y+l)],.012 if k%2==0 else .008,.12,.05)
+        for y,w,q in((-.40,.80,W*.8),(-.62,.60,H*1.3),(-.82,.40,H)): p.line([(-w,y+.24*w),(-w*.5,y-.10),(0,y-.17),(w*.5,y-.10),(w,y+.24*w)],q,.5)
+        p.line([(0,.80),(.02,.92),(0,1.08)],H*1.5,.3)
+    elif i == 13:   # Hoard: zwei Hände halten Glut
+        for s in(-1,1):
+            p.line([(s*.98,-.24),(s*.86,.34),(s*.42,.70),(0,.76)],W*1.1,.45)
+            p.line([(s*.80,-.32),(s*.68,.22),(s*.34,.50),(s*.02,.56)],H*1.2,.45)
+            p.line([(s*.86,-.30),(s*.60,-.08),(s*.36,.20)],W*.7,.3); p.line([(s*.92,-.10),(s*.66,.10),(s*.44,.30)],H,.3)
+            p.line([(s*.20,.78),(s*.26,.92),(s*.22,1.08)],W*.7,.3)
+        p.spark((0,.10),.25); p.spark((-.26,-.24),.15); p.spark((.27,-.30),.17); p.spark((.02,-.60),.12)
+        p.dot((-.20,-.74),.018); p.dot((.18,-.92),.014); p.dot((-.04,-1.02),.010)
+    else:          # Oath: oben die Flamme des Hüters, unten das Haus, ein Faden bindet beide
+        p.line([(0,-.24),(-.26,-.48),(-.10,-.76),(.04,-1.08)],W,.35); p.line([(0,-.24),(.24,-.44),(.16,-.66),(.04,-1.08)],W*.8,.3)
+        f=np.linspace(0,1,120)
+        for s in(-1,1): p.line(np.stack([s*.17*np.sin(f*np.pi*2.0)*(.6+.4*np.cos(f*3)),-.22+f*.56],1),W*.7,.5,.3)
+        p.line([(-.70,.66),(-.32,.46),(0,.30)],W,.6); p.line([(.70,.66),(.32,.46),(0,.30)],W,.6)
+        for s in(-1,1): p.line([(s*.52,.60),(s*.51,.84),(s*.53,1.04)],W*.8,.3)
+        p.line([(-.60,1.04),(0,1.02),(.60,1.05)],H*1.4)
+        p.line([(-.12,1.02),(-.12,.80),(0,.68),(.12,.80),(.12,1.02)],H*1.4,.5)
+        p.arc((0,-.06),.92,118,205,W*.8,.4); p.arc((0,-.06),.92,-25,62,W*.8,.6); p.arc((0,-.06),1.0,-14,40,H); p.arc((0,-.06),1.0,140,194,H)
     return np.asarray(p.im) / 255.0
 
 
@@ -326,17 +407,18 @@ def save(a, name, **kw):
 if __name__ == "__main__":
     from multiprocessing import Pool
     sheet = np.asarray(Image.open(os.path.join(ROOT, "docs/konzept/ki/runen.webp")).convert("RGB")) / 255.0
+    more = np.asarray(Image.open(os.path.join(ROOT, "docs/konzept/ki/runen2.webp")).convert("RGB")) / 255.0
     ground = backdrop(sheet)
     with Pool() as pool:
         ring = pool.apply_async(seal)
-        syms = pool.map(symbol, range(9))
-        A, B = np.zeros((CELL * 3, CELL * 3, 4)), np.zeros((CELL * 3, CELL * 3, 3))
+        syms = pool.map(symbol, range(15))
+        A, B = np.zeros((CELL * 5, CELL * 3, 4)), np.zeros((CELL * 5, CELL * 3, 3))
         y, x = np.mgrid[0:CELL, 0:CELL] / CELL * 2 - 1
-        for i in range(9):
+        for i in range(15):
             c = np.s_[i // 3 * CELL:(i // 3 + 1) * CELL, i % 3 * CELL:(i % 3 + 1) * CELL]
-            A[c], glow, lit = stone(sheet, ground, i)
+            A[c], glow, lit = stone(sheet, ground, i) if i < 9 else stone2(more, i)
             B[c] = np.dstack([glow, lit, np.clip(0.5 - y * 0.42 + x * 0.08, 0, 1)])   # füllt sich von unten
         save(A, "stein.webp", quality=92, exact=True, alpha_quality=100)
         save(B, "kerbe.png")
-        save(np.concatenate([np.concatenate(syms[k:k + 3], 1) for k in (0, 3, 6)]), "symbol.png")
+        save(np.concatenate([np.concatenate(syms[k:k + 3], 1) for k in range(0, 15, 3)]), "symbol.png")
         save(ring.get(), "siegel.png")

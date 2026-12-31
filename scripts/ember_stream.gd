@@ -70,7 +70,7 @@ func _process(delta: float) -> void:
 			if to.length() < 0.45 + pull * delta or t > 2.5:
 				if g[6] == _hero:
 					got += g[4]
-				if not g[6].is_in_group("thief"):
+				if not g[6].is_in_group("thief") and not g[6].is_in_group("enemies"):
 					_hero.ember_hit()
 				continue
 			g[1] = (g[1] as Vector3).lerp(to.normalized() * pull, 1.0 - exp(-(3.0 + 14.0 * t) * delta))

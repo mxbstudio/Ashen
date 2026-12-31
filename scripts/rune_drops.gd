@@ -1,7 +1,7 @@
 ## Beute (28. Chat, Wunsch Max). 27.12. (Max): Es fällt nur, was zum Gegner passt (_goods); Kriecher und Krähen tragen nichts.
 ## - Runen (24.12.): die ersten drei nach je Config.rune_kills_first Gegnern (alle verschieden, Auslöser, die jeder sofort
 ##   hat), danach nur noch vom ersten Runenträger jeder Nacht (elite.gd, genau seine; bei den anderen zerspringt sie) und von
-##   jedem Boss (lieber eine, die noch fehlt).
+##   jedem Boss (lieber eine, die noch fehlt). In jedem Lauf gibt es nur zehn der fünfzehn (Runes.pool).
 ## - Talismane (19.12.): Rottenführer Config.loot_mini_chance, Nacht-Bosse und Hauptmann loot_boss_chance, Verlorene
 ##   loot_lost_talisman – solange noch einer fehlt.
 ## - Ember Heart (26.12.): jeder Nacht-Boss, für die vierte Stufe eines Gebäudes (BuildingData.PATHS).
@@ -14,7 +14,6 @@ const BreakerScript := preload("res://scripts/enemies/breaker.gd")
 const ShieldScript := preload("res://scripts/enemies/shieldbearer.gd")
 const SlingerScript := preload("res://scripts/enemies/slinger.gd")
 const EaterScript := preload("res://scripts/enemies/lighteater.gd")
-const FIRST := ["glut", "hall", "dorn", "stein", "flink"]
 
 
 static func on_enemy_died(e: Node3D) -> void:
@@ -51,7 +50,7 @@ static func on_enemy_died(e: Node3D) -> void:
 
 static func _drop_rune(e: Node3D, r: Runes, id := "") -> void:
 	var fresh := func(id): return not r.bag.has(id) and not r.slots.has(id)
-	var pool: Array = FIRST if r.found < 3 else RuneData.ORDER
+	var pool: Array = RuneData.ALWAYS if r.found < 3 else r.pool
 	if (r.found < 3 or e.is_in_group("boss")) and pool.any(fresh):
 		pool = pool.filter(fresh)
 	r.found += 1
