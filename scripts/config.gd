@@ -577,6 +577,18 @@ var turn_chance := 0.5             # … folgt so oft eine zweite Nachtart (nich
 var turn_left := 25                # sobald höchstens so viele der ersten übrig sind …
 var turn_gate := 0.8               # … und das Tor nie unter diesen Anteil fiel
 var turn_size := 0.5               # Zahl ihrer Angreifer ×
+# The Gravecaller (enemies/gravecaller.gd): steht weit draußen, nimmt sich die Glut der Gefallenen und ruft jeden einmal zurück
+var gravecaller_from := 8          # ab dieser Nacht …
+var gravecaller_chance := 0.35     # … kommt er so oft (nicht in Boss-Nächten, nicht in Bonereach)
+var gravecaller_after := 18.0      # s nach dem Läuten
+var gravecaller_dist := 27.0       # m vor dem Tor, dazu 12 bis 18 m seitlich
+var hp_gravecaller := 550.0
+var xp_gravecaller := 12
+var gravecaller_wait := 2.5        # s, bis ein Gefallener aufsteht …
+var gravecaller_life := 0.6        # … mit diesem Anteil seines Lebens
+var gravecaller_reach := 9.0       # m – näher, und Hände greifen aus dem Boden
+var gravecaller_grasp := 1.5       # m Halbmesser
+var gravecaller_pause := 1.6       # s zwischen zwei Griffen
 # Runenträger (enemies/elite.gd)
 var elite_night := 4                # ab dieser Nacht einer …
 var elite_every := 4                # … und alle so viele Nächte einer mehr (nicht in der Horde)

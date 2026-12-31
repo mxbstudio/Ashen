@@ -13,7 +13,7 @@ var _hero: Node3D
 
 
 ## Aus pos bricht Glut im Wert von xp und fliegt zum Helden. away = Schlagrichtung. to = anderes Ziel (Glut-Ritual: ein
-## Bewohner; dort zählt sie nicht als Erfahrung).
+## Bewohner; The Gravecaller: feiner und weniger, damit sie ihn nicht verdeckt; dort zählt sie nicht als Erfahrung).
 static func release(hero: Node3D, pos: Vector3, xp: int, away := Vector3.ZERO, to: Node3D = hero) -> void:
 	var s: EmberStream = hero.get_parent().get_node_or_null("EmberStream")
 	if s == null:
@@ -22,6 +22,8 @@ static func release(hero: Node3D, pos: Vector3, xp: int, away := Vector3.ZERO, t
 		s._hero = hero
 		hero.get_parent().add_child(s)
 	var n: int = clampi(xp * PER_XP + 8, 8, 34) / Config.eco(1, 2)
+	if to.is_in_group("thief"):
+		n = ceili(n / 3.0)
 	n = mini(n, MAX - s._grains.size())
 	if n <= 0:
 		if to == hero:
@@ -31,7 +33,7 @@ static func release(hero: Node3D, pos: Vector3, xp: int, away := Vector3.ZERO, t
 		var a := randf() * TAU
 		var v := Vector3(cos(a), randf_range(0.7, 2.1), sin(a)) * randf_range(1.6, 4.2) + away.normalized() * 2.0
 		s._grains.append([pos + Vector3(cos(a), randf_range(-0.6, 0.6), sin(a)) * 0.25, v, 0.0,
-				HANG + 0.03 * i + randf() * 0.2, xp / n + (1 if i < xp % n else 0), randf_range(0.6, 1.4), to])
+				HANG + 0.03 * i + randf() * 0.2, xp / n + (1 if i < xp % n else 0), randf_range(0.6, 1.4) * (0.5 if to.is_in_group("thief") else 1.0), to])
 
 
 func _ready() -> void:
@@ -68,7 +70,8 @@ func _process(delta: float) -> void:
 			if to.length() < 0.45 + pull * delta or t > 2.5:
 				if g[6] == _hero:
 					got += g[4]
-				_hero.ember_hit()
+				if not g[6].is_in_group("thief"):
+					_hero.ember_hit()
 				continue
 			g[1] = (g[1] as Vector3).lerp(to.normalized() * pull, 1.0 - exp(-(3.0 + 14.0 * t) * delta))
 		g[0] += g[1] * delta

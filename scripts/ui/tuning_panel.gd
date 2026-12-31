@@ -74,6 +74,7 @@ const ENTRIES := [
 	["Enemy life: share of that growth", "enemy_life_share", 0.0, 1.0, 0.1, "damage always grows fully"],
 	["The darkness learns: at most (+)", "dread_max", 0.0, 4.0, 0.25, "0 = never adapts to the village; from night 6"],
 	["A second wave turns the night: chance", "turn_chance", 0, 1, 0.05, "from night 8, only if the gate held well"],
+	["The Gravecaller comes: chance", "gravecaller_chance", 0, 1, 0.05, "from night 8, never with a boss"],
 	["Breach: residents who may die", "raid_deaths", 0, 1, 0.05, "share of the village, the rest barricade themselves"],
 	["Max enemies at once", "max_enemies", 4, 30, 2, "Performance!"],
 	["Rune bearers from night", "elite_night", 2, 20, 1, "enemies with a rune and its power; not on horde nights"],
