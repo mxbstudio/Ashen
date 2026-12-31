@@ -14,6 +14,11 @@ static func look(n: String, traits: Array, child: bool) -> String:
 	return ("kind" if child else (str(traits[0]) if not traits.is_empty() and TRAITS.has(traits[0]) else "flink")) + ("_w" if is_woman(n) else "_m")
 
 
+## Gesicht im Bewohner-Menü (assets/ui/koepfe): je Körper zwei, der Name entscheidet, welches.
+static func portrait(n: String, traits: Array, child: bool) -> String:
+	return "koepfe/" + look(n, traits, child) + ("2" if n.hash() % 2 else "")
+
+
 ## 42. Chat: Frau oder Mann (für den Körper), „Hanna II“ zählt wie „Hanna“.
 static func is_woman(n: String) -> bool:
 	return n.get_slice(" ", 0) in WOMEN

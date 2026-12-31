@@ -22,18 +22,15 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	add_to_group("touch_blockers")
-	var bg := ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.82)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	UiStyle.backdrop(self)
 	_box = VBoxContainer.new()
 	_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_box.offset_left = 36
 	_box.offset_right = -36
 	UiStyle.keep_in_column(_box, 36)
-	_box.offset_top = 210
+	_box.offset_top = 96
 	_box.offset_bottom = -60
-	_box.add_theme_constant_override("separation", 22)
+	_box.add_theme_constant_override("separation", 12)
 	add_child(_box)
 	add_to_group("levelup")
 
@@ -140,29 +137,38 @@ func _card(id: String) -> Button:
 	return b
 
 
-## Reihe für die Karten zur Auswahl, mittig.
-func _row() -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
+## Die Angebote untereinander.
+func _row() -> VBoxContainer:
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
 	_box.add_child(row)
 	return row
 
 
-## Große Skillkarte zum Antippen (Max, 16.12.), darunter klein, was sie kann.
+## Ein Angebot: links die Karte, rechts Name und was sie kann.
 func _card_button(card: SkillCard, text: String, col: Color) -> Button:
-	var b := UiStyle.button("", col, 18, Vector2(0, 680))
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h := minf(372.0, (get_viewport_rect().size.y - 330.0) / 3.0 - 16.0)
+	var b := UiStyle.button("", col, 18, Vector2(0, h))
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	row.add_theme_constant_override("separation", 22)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.custom_minimum_size = Vector2((h - 16.0) / 1.4, 0)
+	row.add_child(card)
 	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 6)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.custom_minimum_size = Vector2(0, 390)
-	v.add_child(card)
-	var l := UiStyle.label(text, 19, Color(1, 1, 1, 0.75))
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(l)
-	b.add_child(v)
+	var name: String = SkillData.DEFS[card.id]["name"] if card.id != "" else card.title
+	if card.branch != "" :
+		name = SkillData.branch_name(card.id, card.branch)
+	for t in [[name, 30, Color(1, 0.86, 0.66)]] + Array(text.split("\n")).map(func(q): return [q, 20, Color(UiStyle.BONE, 0.8)]):
+		var l := UiStyle.label(t[0], t[1], t[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		v.add_child(l)
+	row.add_child(v)
+	b.add_child(row)
 	return b
 
 
