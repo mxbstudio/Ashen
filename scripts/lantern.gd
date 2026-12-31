@@ -3,9 +3,12 @@
 ## Am Feuer (später auch am Leuchtfeuer) füllt sie sich wieder auf.
 extends Node3D
 
-const FLAME := Color(1.0, 0.86, 0.52)   # volles Glas
+const FLAME := Color(1.0, 0.9, 0.74)    # volles Glas
 const EMBER := Color(0.75, 0.2, 0.04)   # letzter Rest
 const SOOT := Color(0.05, 0.045, 0.04)  # leer: dunkles, rußiges Glas
+
+const TALLOW := Color(1.0, 0.84, 0.66)  # Schein: fahles Talglicht, orange erst durch Glut (ember_light)
+const GLOW := Color(1.0, 0.45, 0.14)
 
 const LIGHT_AT := Vector3(1.1, 2.9, 1.1)
 
@@ -41,7 +44,7 @@ func _ready() -> void:
 	_glow.material_override = mat
 	_glow.position = Vector3(0.35, 1.0, 0.25)
 	add_child(_glow)
-	var halo := Wegmarken.glow(Vector3.ZERO, Color(1.0, 0.45, 0.14), 1.5, 0.0)
+	var halo := Wegmarken.glow(Vector3.ZERO, TALLOW, 1.5, 0.0)
 	_halo = halo.material_override
 	_glow.add_child(halo)
 	# Boden unter dem Helden etwas dunkler: er hebt sich ab und steht fest
@@ -94,6 +97,11 @@ func glow_radius() -> float:
 	return get_light_radius() * (1.0 + Config.ember_flare * _flare)
 
 
+## So orange ist ihr Licht gerade (0 … 1): nur von Glut, die in sie strömt.
+func ember_light() -> float:
+	return smoothstep(0.0, 0.5, _flare)
+
+
 ## Glut erschlagener Gegner: Öl nachfüllen und auflodern (klingt in rund 3 s ab).
 func feed(embers: int) -> void:
 	fuel = minf(fuel + (Config.crypt_ember_oil if Lights.below else Config.ember_oil) * embers, _max())
@@ -129,7 +137,8 @@ func _process(delta: float) -> void:
 	var flicker_amount := 0.04 + (0.25 if f < 0.2 else 0.0) + (0.3 * absf(sin(_t * 2.3)) if omen else 0.0)
 	var flicker := 1.0 + (sin(_t * 11.0) * 0.6 + sin(_t * 27.0) * 0.4) * flicker_amount
 	var r := glow_radius()
-	_light.light_color = Color(1.0, 0.72, 0.46).lerp(Color(1.0, 0.5, 0.2), _flare)
+	var tint := TALLOW.lerp(GLOW, ember_light())
+	_light.light_color = tint
 	_light.omni_range = r * (2.2 if Lights.below else 1.5) * flicker
 	# zur Kamera hin versetzt, sonst ist die Seite, die man sieht, im eigenen Schatten
 	_light.global_position = global_position + LIGHT_AT * (1.25 if Lights.below else 1.0)
@@ -149,9 +158,11 @@ func _process(delta: float) -> void:
 	# Schein und warmes Licht auf der Kutte: nachts und in der Gruft voll, am Tag kaum
 	var warm := smoothstep(0.0, 0.5, shown) * (1.0 if Lights.below else lerpf(0.15, 1.0, Lights.night)) * flicker
 	_halo.set_shader_parameter("strength", 0.9 * warm)
+	_halo.set_shader_parameter("col", tint)
 	if owner and owner.fig:
 		for robe: ShaderMaterial in [owner.fig.body.material_override] + owner.fig.armor_mats.values():
 			robe.set_shader_parameter("lamp", _glow.global_position)
+			robe.set_shader_parameter("lamp_col", Vector3(tint.r, tint.g, tint.b))
 			robe.set_shader_parameter("lamp_on", (2.2 if Lights.below else 0.6) * warm)   # oben beleuchtet ihn schon die Aschewelt
 
 	DebugOverlay.watch("Lantern", "%d s · radius %.1f m%s" % [int(fuel), r, " · refilling" if refilling else ""])
