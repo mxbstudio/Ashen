@@ -33,7 +33,8 @@ const ROOMS := [
 	["vigil", "nave", "ashfall", "gibbets", "guard", "well", "span"],
 	["nave", "gibbets", "guard", "well", "span"],
 ]
-const WAKE := 9.0                  # m: so nah erwachen die Gegner eines Raums
+const WAKE := 9.0                  # m: so nah erwachen die Gegner eines Raums …
+const WAKE_STONE := 3.4            # … und die Statuen, die keine sind
 
 static var _me: Gruft
 
@@ -203,7 +204,9 @@ func _pack(room: int, kinds: Array) -> void:
 		if i < floor_no:
 			var e := _foe(FOES["shieldbearer"], Vector2(sleep[i].x, sleep[i].z))
 			e.model.rotation.y = sleep[i].y
-			e.set_meta("wake", 3.4)
+			e.model.visible = false          # steckt in einer Hülle aus Stein und ist noch kein Ziel
+			e.remove_from_group("enemies")
+			e.set_meta("shell", GruftRaum.statue(_bau, "ritter", Vector2(sleep[i].x, sleep[i].z), PI / 2.0 - sleep[i].y, "statue", 1.25, 0.0))
 	if not sleep.is_empty():
 		return
 	for i in kinds.size():
@@ -311,10 +314,25 @@ func _process(delta: float) -> void:
 ## Gegner schlafen, bis der Held nah ist oder sie getroffen werden (spart auch Rechenzeit).
 func _wake() -> void:
 	_foes = _foes.filter(func(e) -> bool:
-		if is_instance_valid(e) and (e.hp < e.max_hp or e.global_position.distance_to(_hero.global_position) < e.get_meta("wake", WAKE)):
+		if is_instance_valid(e) and (e.hp < e.max_hp or e.global_position.distance_to(_hero.global_position) < (WAKE_STONE if e.has_meta("shell") else WAKE)):
+			if e.has_meta("shell"):
+				_break_shell(e)
 			e.set_physics_process(true)
 			return false
 		return is_instance_valid(e))
+
+
+## Eine Statue war keine: Der Stein platzt ab.
+func _break_shell(e: EnemyBase) -> void:
+	e.get_meta("shell").queue_free()
+	e.remove_meta("shell")
+	e.model.visible = true
+	e.add_to_group("enemies")
+	ImpactFx.chunks(_deep, e.global_position + Vector3(0, 1.0, 0), 0.7, false)
+	ImpactFx.ash(_deep, e.global_position + Vector3(0, 1.0, 0), 1.2)
+	Sfx.play_at("slam", e.global_position)
+	Sfx.play_at("chain", e.global_position)
+	get_tree().call_group("camera", "impact", 0.25)
 
 
 ## Glut eines Erschlagenen bleibt liegen und leuchtet (enemy_base._die).
@@ -447,6 +465,9 @@ func _clear() -> void:
 	if _grow:
 		_grow.kill()
 	_embers.clear()
+	for e in _foes:
+		if is_instance_valid(e):
+			e.queue_free()
 	_foes.clear()
 	_marks.clear()
 	for e in get_tree().get_nodes_in_group("enemies"):

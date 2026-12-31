@@ -9,6 +9,9 @@ const EMBER := Color(1.0, 0.42, 0.13)
 const BACK := Vector2(-0.7071, -0.7071)      # von der Kamera weg
 
 
+const SOUND := "res://sounds/gruft_%s.ogg"   # gerechnet von tools/klang/gruft_klang.py
+
+
 static func shape(b: GruftBau, i: int) -> void:
 	var m := b.rooms[i]
 	var s := b._shapes
@@ -75,6 +78,8 @@ static func furnish(b: GruftBau, i: int) -> void:
 			_ashfall(b, i, m)
 		"guard":
 			_guard(b, i, m)
+	if ResourceLoader.exists(SOUND % b.kinds[i]):
+		b.root.add_child(Voice.new(b.kinds[i], m))
 
 
 # --- The Well: Glut aus der Tiefe ---------------------------------------------------------------------------------
@@ -318,7 +323,7 @@ class Censer extends Node3D:
 
 	func _process(delta: float) -> void:
 		_t += delta
-		rotation = Vector3(sin(_t * 1.05) * 0.13, 0, cos(_t * 1.05) * 0.085)
+		rotation = Vector3(sin(_t * 1.05) * 0.085, 0, cos(_t * 1.05) * 0.13)   # ächzt an den Umkehrpunkten (gruft_klang.py)
 
 
 # --- The Ashfall: die Decke ist eingestürzt, Mond und Asche fallen herein -------------------------------------------
@@ -377,21 +382,24 @@ static func _guard(b: GruftBau, i: int, m: Vector2) -> void:
 		if spots.size() > 4:
 			b.sleepers[i].append(spots.pop_at(b.rng.randi() % spots.size()))
 	for s in spots:
-		statue(b, "ritter", Vector2(s.x, s.z), PI / 2.0 - s.y, "statue", 1.4, 0.75)
+		statue(b, "ritter", Vector2(s.x, s.z), PI / 2.0 - s.y, "statue", 1.25, 0.7)
 	light(b, Vector3(m.x, 0, m.y), MOON, 3.2, 9.5, 2.2, 0.0, 8.2, 0.8)
 
 
 # --- Bausteine ------------------------------------------------------------------------------------------------------
 
-## Gebackene Figur aus Stein (tools/look/gruft_statuen.gd). look = Blickrichtung als Winkel am Boden.
-static func statue(b: GruftBau, file: String, p: Vector2, look: float, mat: String, size: float, solid: float) -> void:
+## Gebackene Figur aus Stein (tools/look/gruft_statuen.gd). look = Blickrichtung als Winkel am Boden, solid = 0: nur Hülle.
+static func statue(b: GruftBau, file: String, p: Vector2, look: float, mat: String, size: float, solid: float) -> Node3D:
 	var mi := b._add(load("res://assets/look/gruft/%s.res" % file), GruftBau.stone_mat(mat), Vector3(p.x, 0, p.y), Vector3(0, PI / 2.0 - look, 0))
 	mi.scale = Vector3.ONE * size
+	if solid == 0.0:
+		return mi
 	var c := CylinderShape3D.new()
 	c.radius = solid
 	c.height = 4.0
 	b._block(c, p)
 	Lights.register_occluder(GruftBau._Shade.make(b.root, p, 0.35 * size))
+	return mi
 
 
 ## Eisenkette zwischen zwei Punkten: Glieder abwechselnd hochkant und flach. w = Breite eines Glieds.
@@ -470,6 +478,31 @@ class Glow extends Node3D:
 
 	func get_light_radius() -> float:
 		return _lit
+
+
+## Klang des Raums: eine Schleife, die man schon im Gang davor hört.
+class Voice extends AudioStreamPlayer3D:
+	const RANGE := 17.0
+	var _age := 0.0
+
+	func _init(kind: String, m: Vector2) -> void:
+		stream = load(GruftRaum.SOUND % kind)
+		(stream as AudioStreamOggVorbis).loop = true
+		position = Vector3(m.x, 1.5, m.y)
+		unit_size = 7.0
+		max_distance = RANGE
+		attenuation_model = ATTENUATION_INVERSE_DISTANCE
+		panning_strength = 0.6
+
+	func _process(delta: float) -> void:
+		_age += delta
+		volume_db = Sfx.volume_db + 8.0
+		var near := get_viewport().get_camera_3d() != null and Sfx.ear().distance_to(global_position) < RANGE
+		if near != playing:   # ferne Räume kosten nichts
+			if near:
+				play(fmod(_age, stream.get_length()))
+			else:
+				stop()
 
 
 ## Teilchen im Raum: up = Funken steigen aus der Tiefe, sonst rieselt fahle Asche von der Decke.
