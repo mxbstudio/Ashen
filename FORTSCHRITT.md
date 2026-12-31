@@ -7,6 +7,7 @@ peitscht beim Aufprall durch, der Stamm dreht sich vom Stumpf, der Fuß springt 
 Größe. Der Splice-Klang ächzt genau so lange, wie der Baum fällt. Mitgefunden: Staub und Nadeln waren im neuen Look unsichtbar
 (Farbe wie der Boden); alle Teilchen lagen anfangs kurz als schwarzer Fleck am Ursprung (`billboard_keep_scale`); Schnittkante jetzt
 gerissene Fasern statt oranger Zacken. Offen: Bildrate am Handy.
+
 **Späte Nächte mit echter Gefahr (31.12., Max: „Alle vier Bausteine“; drei davon drin, der Gravecaller folgt nach Max' Bild):**
 **Die Dunkelheit lernt** (`siege._learn`, ab Nacht 6): Blieb das Tor fast heil, kommt die nächste Nacht stärker, nach einem Einbruch schwächer (`dread` 0 bis 2,5 in
 Schritten von 0,25, wirkt auf Zahl, Leben, Schaden, Truppabstand; steht im Spielstand, wird nie angezeigt). **Die Nacht kippt** (ab Nacht 8, 50 %): Hielt das Tor über
