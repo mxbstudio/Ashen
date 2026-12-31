@@ -53,10 +53,7 @@ func _ready() -> void:
 	_menu.mouse_filter = Control.MOUSE_FILTER_STOP
 	_menu.add_to_group("touch_blockers")
 	add_child(_menu)
-	var bg := ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.9)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_menu.add_child(bg)
+	UiStyle.backdrop(_menu)
 	var scroll := ScrollContainer.new()
 	_scroll = scroll
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -188,83 +185,66 @@ func _show_list() -> void:
 func _rebuild() -> void:
 	for c in _box.get_children():
 		c.queue_free()
-	_box.add_child(UiStyle.label("Build", 40, Color(1, 0.85, 0.5)))
-	_box.add_child(UiStyle.label("Pick a building and place it on the grid in the camp. The materials must be in storage: "
-			+ "free residents fetch them from the stockpile and build (only during work hours).",
-			20, Color(1, 1, 1, 0.6)))
-	_box.add_child(UiStyle.label("In storage: %d wood (%d for the fire) · %d stone" % [int(fortress.wood),
-			mini(int(fortress.wood), Config.fire_wood_reserve), int(fortress.stone)], 22, Color(1, 0.9, 0.6)))
-	# Fünfzehnter Chat: keine Ausbaustufen mehr – Gruppen, darin erst das Baubare, dann grau „braucht: …“
-	var cols := [Color(0.95, 0.7, 0.35), Color(0.6, 0.85, 0.5), Color(0.95, 0.6, 0.45), Color(0.85, 0.85, 0.4),
-			Color(0.65, 0.75, 0.95), Color(0.85, 0.65, 0.9)]
-	for gi in Growth.BUILD_GROUPS.size():
-		var group: Array = Growth.BUILD_GROUPS[gi]
-		_box.add_child(_section(group[0]))
-		var locked := []
-		for kind in group[1]:
-			if not fortress.growth.kind_unlocked(kind):
-				locked.append(kind)
-				continue
-			var c := _cost_of(kind)
-			var miss: String = fortress.missing_text(c, true)   # 18.12. (Max): erst bauen, wenn das Material da ist
-			if miss != "":
-				_box.add_child(_entry(BuildingData.NAMES[kind], "%s – %s · %s" % [BuildingData.cost_text(c), miss, _desc(kind)],
-						Color(0.42, 0.42, 0.42), func(): pass, _counts(kind), true))
-				continue
-			_box.add_child(_entry(BuildingData.NAMES[kind], "%s – %s" % [BuildingData.cost_text(c), _desc(kind)],
-					cols[gi % cols.size()], _start_placing.bind(kind), _counts(kind)))
-		for kind in locked:
-			_box.add_child(_entry(BuildingData.NAMES[kind], "%s · %s" % [fortress.growth.kind_needs_text(kind), _desc(kind)],
-					Color(0.42, 0.42, 0.42), func(): pass, Vector2i(-1, 0), true))
+	_box.add_child(UiStyle.label("Build", 44, Color(1, 0.85, 0.6)))
+	for group in Growth.BUILD_GROUPS:
+		_box.add_child(UiStyle.section(group[0]))
+		var locked: Array = group[1].filter(func(k): return not fortress.growth.kind_unlocked(k))
+		for kind in group[1].filter(func(k): return not k in locked) + locked:
+			_box.add_child(_entry(kind, kind in locked))
 	var list: Array = fortress.construction.sites()
 	if not list.is_empty():
-		_box.add_child(_section("Construction sites"))
+		_box.add_child(UiStyle.section("Construction sites"))
 		for s in list:
 			_box.add_child(_site_row(s))
 	UiStyle.pass_touch(_box)
 
 
-## Knopf im Baumenü (Wunsch Max, zwölfter Chat): Name hell, darunter Kosten und Beschreibung kleiner und
-## gedämpfter, alles linksbündig. Rechts ein Zähler, wie oft es das Gebäude schon gibt (counts = [gebaut, im Bau]).
-func _entry(title: String, text: String, col: Color, on_press: Callable, counts := Vector2i(-1, 0), grey := false) -> Control:
-	var wrap := MarginContainer.new()      # Knopf und Beschriftung liegen übereinander, gleich groß
-	var btn := UiStyle.button("", col, 18, Vector2(0, 84))
-	btn.pressed.connect(on_press)
-	wrap.add_child(btn)
-	var pad := MarginContainer.new()
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["left", "right"]:
-		pad.add_theme_constant_override("margin_" + side, 16)
-	for side in ["top", "bottom"]:
-		pad.add_theme_constant_override("margin_" + side, 9)
-	wrap.add_child(pad)
+## Ein Gebäude: links sein Bild, rechts Name, was es bringt und der Preis in Waren (rot = fehlt), oben rechts, wie oft es steht.
+func _entry(kind: String, locked: bool) -> Control:
+	var c := _cost_of(kind)
+	var can: bool = not locked and fortress.missing_text(c, true) == ""   # 18.12. (Max): erst bauen, wenn das Material da ist
+	var btn := UiStyle.button("", UiStyle.EMBER if can else Color(0.4, 0.4, 0.42), 18, Vector2(0, 156))
+	if can:
+		btn.pressed.connect(_start_placing.bind(kind))
+	btn.clip_contents = true
 	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_right = -16
+	row.offset_bottom = -2
+	row.add_theme_constant_override("separation", 4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 12)
-	pad.add_child(row)
-	var col_box := VBoxContainer.new()
-	col_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col_box.add_theme_constant_override("separation", 2)
-	row.add_child(col_box)
-	var t := UiStyle.label(title, 23, Color(1, 1, 1, 0.45) if grey else Color(1, 0.97, 0.88))
+	btn.add_child(row)
+	row.add_child(UiStyle.picture("gebaeude/" + BuildingData.look_file(kind, 2, "", true, 1), Vector2(236, 0), 0.35, 1.15 if can else 0.42))
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 3)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(v)
+	var n := _counts(kind)
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(head)
+	var t := UiStyle.label(BuildingData.NAMES[kind], 25, Color(1, 0.9, 0.74) if can else Color(UiStyle.BONE, 0.45))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	col_box.add_child(t)
-	var d := UiStyle.label(text, 17, Color(1, 0.8, 0.6, 0.6) if grey else Color(1, 1, 1, 0.62))
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	if n != Vector2i.ZERO:
+		var q := UiStyle.label("%d×%s" % [n.x, " +%d" % n.y if n.y else ""], 22, Color(UiStyle.BONE, 0.7))
+		q.autowrap_mode = TextServer.AUTOWRAP_OFF
+		head.add_child(q)
+	var d := UiStyle.label(_desc(kind), 17, Color(UiStyle.BONE, 0.66 if can else 0.34))
 	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	col_box.add_child(d)
-	if counts.x >= 0:
-		var n := VBoxContainer.new()
-		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		n.alignment = BoxContainer.ALIGNMENT_CENTER
-		n.custom_minimum_size.x = 64
-		var big := UiStyle.label("%d×" % counts.x, 30, Color(1, 0.95, 0.75) if counts.x > 0 else Color(1, 1, 1, 0.3))
-		n.add_child(big)
-		var small := UiStyle.label("built" if counts.y == 0 else "+%d under construction" % counts.y, 14,
-				Color(1, 1, 1, 0.5) if counts.y == 0 else Color(1, 0.8, 0.45, 0.9))
-		n.add_child(small)
-		row.add_child(n)
-	return wrap
+	d.max_lines_visible = 2
+	d.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+	v.add_child(d)
+	if locked:
+		var l := UiStyle.label(fortress.growth.kind_needs_text(kind), 18, Color(0.86, 0.5, 0.3, 0.85))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		v.add_child(l)
+	else:
+		v.add_child(UiStyle.price(c, fortress.amount, 1.0 if can else 0.6))
+	return btn
 
 
 ## Wie oft gibt es das schon? (Wunsch Max, elfter Chat) – [gebaut, im Bau].

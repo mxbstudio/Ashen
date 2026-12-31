@@ -46,9 +46,93 @@ static func sheet() -> StyleBox:
 	return sb
 
 
-## Hochformat-Karte mit Goldrand (Form- und Skillkarten, 17.12.) – füllt rect ganz aus.
-static func draw_card(ci: CanvasItem, rect: Rect2) -> void:
-	ci.draw_texture_rect(_bild("karte"), rect, false)
+## Gemaltes Bild (tools/ui/bilder/): karten/<skill>, gebaeude/<modell>, waren_bild/<ware>, koepfe/<figur>. Ohne Bild: null.
+static func art(path: String) -> Texture2D:
+	if not _tex.has(path):
+		var p := "res://assets/ui/%s.webp" % path
+		_tex[path] = load(p) if ResourceLoader.exists(p) else null
+	return _tex[path]
+
+
+## Hochformat-Karte (Form- und Skillkarten): Bild, unten abgedunkelt für den Namen, darüber der Goldrand – füllt rect ganz aus.
+static func draw_card(ci: CanvasItem, rect: Rect2, image := "karten/leer") -> void:
+	var inner := rect.grow(-rect.size.x * 0.022)
+	ci.draw_texture_rect(art(image if art(image) else "karten/leer"), inner, false)
+	var y := inner.position.y + inner.size.y * 0.62
+	var dark := Color(0.012, 0.012, 0.016, 0.9)
+	ci.draw_polygon([Vector2(inner.position.x, y), Vector2(inner.end.x, y), inner.end, Vector2(inner.position.x, inner.end.y)],
+			[Color(dark, 0.0), Color(dark, 0.0), dark, dark])
+	ci.draw_texture_rect(_bild("karte_rahmen"), rect, false)
+
+
+## Hintergrund der Vollbild-Menüs: dunkler Rauch, Glut am unteren Rand.
+static func backdrop(parent: Control) -> void:
+	var t := TextureRect.new()
+	t.texture = art("menue_grund")
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	t.modulate = Color(1, 1, 1, 0.97)
+	t.set_anchors_preset(Control.PRESET_FULL_RECT)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(t)
+
+
+## Gemaltes Bild als Teil eines Menüs. fade: Anteil, über den es rechts ausläuft.
+static func picture(path: String, size: Vector2, fade := 0.0, dim := 1.0, zoom := 1.0) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = size
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func() -> void:
+		var tex := art(path)
+		if tex == null:
+			return
+		var ts := tex.get_size()
+		var k := maxf(c.size.x / ts.x, c.size.y / ts.y) * zoom
+		var uv := c.size / (ts * k)
+		var u0 := (Vector2.ONE - uv) / 2.0
+		var full := Color(dim, dim, dim)
+		for part in [[0.0, 1.0 - fade, full, full], [1.0 - fade, 1.0, full, Color(full, 0.0)]]:
+			if part[1] > part[0]:
+				var a: float = part[0]
+				var b: float = part[1]
+				c.draw_polygon([Vector2(a, 0) * c.size, Vector2(b, 0) * c.size, Vector2(b, 1) * c.size, Vector2(a, 1) * c.size],
+						[part[2], part[3], part[3], part[2]],
+						[u0 + Vector2(a, 0) * uv, u0 + Vector2(b, 0) * uv, u0 + Vector2(b, 1) * uv, u0 + Vector2(a, 1) * uv], tex))
+	return c
+
+
+## Preis in Bildern: je Ware Bild und Zahl, rot, was fehlt.
+static func price(cost: Dictionary, have: Callable, dim := 1.0) -> Control:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 4)
+	for g in cost:
+		row.add_child(picture("waren_bild/" + g, Vector2(38, 38), 0.0, dim * 1.7, 1.15))
+		var l := label(str(cost[g]), 22, Color(BONE, dim) if have.call(g) >= cost[g] else Color(0.86, 0.3, 0.18))
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		l.custom_minimum_size.x = 34
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(l)
+	return row
+
+
+## Überschrift eines Abschnitts: knochenfarben, dahinter eine auslaufende Glutlinie.
+static func section(text: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	var l := label(text, 26, Color(0.96, 0.78, 0.56))
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(l)
+	var line := Control.new()
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.draw.connect(func() -> void:
+		var y := line.size.y / 2.0
+		line.draw_polygon([Vector2(0, y), Vector2(line.size.x, y), Vector2(line.size.x, y + 1.5), Vector2(0, y + 1.5)],
+				[Color(EMBER, 0.6), Color(EMBER, 0.0), Color(EMBER, 0.0), Color(EMBER, 0.6)]))
+	row.add_child(line)
+	return row
 
 
 ## Einen Knopf einkleiden. col tönt nur die Linie; on = gewählt/eingeschaltet (glimmt), main = wichtigster Knopf (Glut-Füllung).

@@ -18,10 +18,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_to_group("touch_blockers")
 	visible = false
-	var bg := ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.9)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	UiStyle.backdrop(self)
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scroll.offset_left = 24
@@ -65,7 +62,7 @@ func close() -> void:
 func _rebuild() -> void:
 	for c in _box.get_children():
 		c.queue_free()
-	_box.add_child(UiStyle.label("Storage", 40, Color(1, 0.85, 0.5)))
+	_box.add_child(UiStyle.label("Storage", 44, Color(1, 0.85, 0.6)))
 	_council()
 	_trader()
 	for g in Goods.GROUPS:
@@ -79,11 +76,14 @@ func _rebuild() -> void:
 			rows.append([id, n])
 		if rows.is_empty():
 			continue
-		var h := UiStyle.label(g, 30, Color(1, 0.75, 0.4))
-		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_box.add_child(h)
+		_box.add_child(UiStyle.section(g))
+		var grid := GridContainer.new()
+		grid.columns = 5
+		grid.add_theme_constant_override("h_separation", 10)
+		grid.add_theme_constant_override("v_separation", 10)
+		_box.add_child(grid)
 		for r in rows:
-			_box.add_child(_row(r[0], r[1]))
+			grid.add_child(_tile(r[0], r[1]))
 	_animal_rows()
 	# Etappe 9: Vielfalt, Kleidung, Kirche – was die Stimmung hebt
 	var mood := ["Variety on average %.1f/%d (from %d kinds a little more energy)" % [
@@ -171,24 +171,26 @@ func _animal_rows() -> void:
 	_box.add_child(UiStyle.label("Slaughter, breeding and searching for animals: “open” in front of the stall.", 20, Color(1, 1, 1, 0.55)))
 
 
-func _row(id: String, n: float) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	var dot := ColorRect.new()
-	dot.color = Goods.color_of(id)
-	dot.custom_minimum_size = Vector2(22, 22)
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(dot)
-	var name := UiStyle.label(Goods.name_of(id) + _note(id), 24)
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name)
-	var col := Color(1, 0.9, 0.6) if n > 0.0 else Color(1, 1, 1, 0.35)
-	var val := UiStyle.label(_amount_text(id, n), 26, col)
-	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	val.custom_minimum_size = Vector2(150, 0)
-	row.add_child(val)
-	return row
+## Eine Ware als Feld: Bild, Menge groß unten rechts, darunter der Name. Holz und Stein mit Füllstand, Leeres blass.
+func _tile(id: String, n: float) -> Control:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 0)
+	var p := UiStyle.picture("waren_bild/" + id, Vector2(0, 126), 0.0, 1.1 if n > 0.0 else 0.32)
+	v.add_child(p)
+	var full: float = {"holz": n / maxf(fortress.wood_cap(), 1.0), "stein": n / maxf(fortress.stone_cap(), 1.0)}.get(id, 0.0)
+	p.draw.connect(func() -> void:
+		var r := Rect2(Vector2.ZERO, p.size)
+		p.draw_rect(r, Color(0.79, 0.66, 0.5, 0.28 if n > 0.0 else 0.1), false, 1.0)
+		if full > 0.0:
+			p.draw_rect(Rect2(0, r.size.y - 4, r.size.x * minf(full, 1.0), 4), UiStyle.EMBER)
+		if n > 0.0:
+			var f := p.get_theme_default_font()
+			var at := Vector2(0, r.size.y - 12)
+			p.draw_string_outline(f, at, str(int(n)), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 8, 28, 8, Color(0, 0, 0, 0.85))
+			p.draw_string(f, at, str(int(n)), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 8, 28, Color(1, 0.93, 0.8)))
+	v.add_child(UiStyle.label(Goods.name_of(id), 17, Color(UiStyle.BONE, 0.85 if n > 0.0 else 0.35)))
+	return v
 
 
 func _amount_text(id: String, n: float) -> String:
