@@ -8,6 +8,7 @@ var _mat: ShaderMaterial
 var _flash := 0.0
 var shape: CollisionShape3D        # zerbrochen: Gegner laufen durch (Einbruch ins Lager)
 var level := 1                     # 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor (Feuerpfeile), 4 Eisentor, 5 Torhaus (zweiter Steg)
+var brace := 0.0                   # First Night: tiefer als dieser Anteil fällt es nicht
 var low := 1.0                     # tiefster Stand (Anteil) in der letzten Belagerung – danach richtet sich der Dorfrat
 var _look: Node3D                  # Tor + Schützensteg, je Stufe ein Modell
 
@@ -74,7 +75,7 @@ func is_intact() -> bool:
 func take_damage(amount: float) -> void:
 	if hp <= 0.0:
 		return
-	hp = maxf(hp - amount, 0.0)
+	hp = maxf(hp - amount, brace * max_hp())
 	low = minf(low, hp / max_hp())
 	_flash = 0.1
 	if hp <= 0.0:

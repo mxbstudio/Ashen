@@ -13,6 +13,9 @@ extends Node
 enum Mode { OFF, SUGGEST, SELF }
 const MODE_NAMES := ["Off", "Suggestions", "Acts alone"]
 
+const FIRST := [["kitchen", "There is grain, and no one can eat it raw. We need a fire to cook on."],
+	["woodcutter", "The fire ate through the woodpile overnight. Someone has to cut more, every day."]]
+
 var mode := Mode.SUGGEST
 var proposal := {}                 # {key, kind, b (Ausbau) oder pos (Neubau), why, ask}
 var clearing := {}                 # beschlossener Neubau {kind, pos, faces, day}, auf dessen Platz erst Bäume fallen müssen
@@ -71,7 +74,14 @@ func _update_elder() -> void:
 func _plan() -> Dictionary:
 	var f := _fort()
 	var l: RefCounted = f.ledger
-	if not l.ready() or not f.construction.sites().is_empty() or not clearing.is_empty():
+	if not f.construction.sites().is_empty() or not clearing.is_empty():
+		return {}
+	for s in FIRST:   # 31.12.: die ersten Schritte sagt das Dorf, nicht eine Meldung beim Start
+		if not f.has_built(s[0]):
+			var p := _new(s[0], s[1])
+			if not p.is_empty():
+				return p
+	if not l.ready():
 		return {}
 	if f.defense.gate_level() > 1:   # ein schwaches Tor geht vor allem anderen
 		var g2 := _gate()

@@ -11,6 +11,7 @@ var _flames: Array[MeshInstance3D] = []
 var _ring: MeshInstance3D
 var _t := 0.0
 var omen := false
+var strength := 1.0                   # First Night: 1 = es brennt, darunter glimmt nur noch ein Rest
 var _fort: Node
 
 
@@ -31,7 +32,7 @@ func get_light_radius() -> float:
 	if not _fort.is_fire_burning():
 		return 0.0
 	# unter 5 Holz schrumpft der Lichtkreis
-	return light_radius * lerpf(0.55, 1.0, clampf(_fort.wood / 5.0, 0.0, 1.0))
+	return light_radius * strength * lerpf(0.55, 1.0, clampf(_fort.wood / 5.0, 0.0, 1.0))
 
 
 func can_refill_at(pos: Vector3) -> bool:

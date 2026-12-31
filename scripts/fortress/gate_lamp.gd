@@ -41,7 +41,7 @@ func _exit_tree() -> void:
 
 
 func get_light_radius() -> float:
-	if _fort and not _fort.is_fire_burning():
+	if _fort and not _fort.is_fire_burning() or not FirstNight.lit_at(global_position):
 		return 0.0
 	return Config.gate_light_radius
 

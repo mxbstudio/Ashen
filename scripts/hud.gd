@@ -245,6 +245,8 @@ func _level_step() -> void:
 	_real_ms = now
 	_xp_glow = maxf(_xp_glow - dt * 3.0, 0.0)
 	if _lv_t < 0.0:
+		if not FirstNight.shows("level"):
+			return   # gefeiert wird erst am brennenden Feuer
 		_levels = _levels.filter(func(l): return l <= player.level)   # nach Laden/Neustart
 		if not _levels.is_empty() and _xp_shown() == Vector2(_levels[0] - 1, 1.0):
 			_lv_t = 0.0
@@ -483,6 +485,8 @@ func _toast_on(t: Array) -> bool:
 
 
 func toast(text: String, duration := 2.5, now := false) -> void:
+	if not now and not FirstNight.shows("top"):
+		return
 	_toasts.append([text, duration, now, WAIT_MAX if duration < 6.0 else INF])
 	if _toasts.size() > 4:
 		_toasts.pop_front()
@@ -532,7 +536,7 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var col := UiStyle.column(size)
 	var x := col.end.x - BAR_W - MARGIN
-	var y := _draw_topbar(font)
+	var y := _draw_topbar(font) if FirstNight.shows("top") else 0.0
 	_draw_player_bars(font)   # Leben, Wahn als Bogen links neben dem Helden
 	# Stufe und Erfahrung stehen jetzt direkt über der Skill-Leiste (Wunsch Max)
 	if not player.skill_bar.stash.is_empty():
@@ -542,9 +546,11 @@ func _draw() -> void:
 	var top := _draw_boss(font, _draw_siege(font))   # von oben nach unten gestapelt, nie übereinander
 	_big_y = maxf(size.y * 0.14 + UiStyle.safe_top(get_viewport()), top + 20.0)
 	_draw_toasts(font, top)
-	if player.is_alive() and UiStyle.fight < 1.0:   # Band unter den fünf Menü-Knöpfen (UiStyle.place_in_row)
-		_band(UiStyle.menu_row(size, 0).merge(UiStyle.menu_row(size, 4)), 0.72 * (1.0 - UiStyle.fight))
-	if fortress.construction.placing == "":   # sonst liegen dort die Knöpfe zum Setzen
+	if player.is_alive() and UiStyle.fight < 1.0:   # Band unter den Menü-Knöpfen (UiStyle.place_in_row)
+		var row := range(5).filter(FirstNight.row)
+		if not row.is_empty():
+			_band(UiStyle.menu_row(size, row[0]).merge(UiStyle.menu_row(size, row[-1])), 0.72 * (1.0 - UiStyle.fight))
+	if fortress.construction.placing == "" and FirstNight.shows("skills"):   # sonst liegen dort die Knöpfe zum Setzen
 		_draw_skill_bar(font, player.skill_bar)
 	_draw_combo()
 	_draw_level(font)
@@ -677,8 +683,9 @@ func _draw_hurt(v: float) -> void:
 
 func _draw_death(font: Font) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.7))
-	var lines := ["The light leaves you …", "%d seconds pass." % int(Config.death_time_loss),
-			"You wake by the fire."]
+	var lines := ["The light leaves you …"]
+	if not FirstNight.on():
+		lines += ["%d seconds pass." % int(Config.death_time_loss), "You wake by the fire."]
 	for i in lines.size():
 		var fs := 40 if i == 0 else 28
 		var ts := font.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
@@ -809,10 +816,10 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 	elif not bar.active:
 		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Attack off" + (" – round button “Attack”" if UiStyle.is_phone() else ""),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.45))
-	elif not running or bar.waiting:
+	elif (not running or bar.waiting) and not FirstNight.on():
 		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Bar resting – no enemy in range",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.4))
-	if not UiStyle.is_phone():   # am Handy steht das auf den runden Knöpfen
+	if not UiStyle.is_phone() and not FirstNight.on():   # am Handy steht das auf den runden Knöpfen
 		var keys := "Attack: %s  [V]" % bar.mode_name()
 		if player.combat.ult_unlocked():
 			var cd: float = player.combat.ult_cooldown_left()
@@ -927,6 +934,8 @@ func _draw_pointers(font: Font) -> void:
 			_sign_or_pointer(font, cam, m[4].global_position + m[5], m[3], m[2])
 		return
 	if player.global_position.z > -11.0:
+		return
+	if FirstNight.on():   # dort zeigen die Hinweise den Weg
 		return
 	if Gruft.open_near(player):
 		_pointer(font, cam, Gruft.MOUTH, "The Ossuary", Color(1, 0.5, 0.25))

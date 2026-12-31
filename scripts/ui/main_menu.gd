@@ -137,8 +137,10 @@ func _ready() -> void:
 	if Run.pending == "start":
 		Run.pending = ""
 		Run.apply_start(save_game.fortress, save_game.player)
-		owner.intro()
-		get_tree().create_timer(0.5).timeout.connect(func(): get_tree().call_group("hud", "toast", Run.summary(), 6.0))
+		if Run.first:
+			owner.add_child.call_deferred(FirstNight.new())
+		else:
+			get_tree().create_timer(0.5).timeout.connect(func(): get_tree().call_group("hud", "toast", Run.summary(), 6.0))
 		_close()
 		return
 	_data = save_game.read()
@@ -306,7 +308,7 @@ func _main() -> void:
 		_info.text += "\na new run deletes the saved game"
 	if _running and save_game.blocker() != "":
 		_info.text = "“Continue” resumes your run right here,\nclosing the game takes you back to %s" % (
-				"just before the siege" if save_game.siege.active else "the last save")
+				"the last save" if not save_game.siege.active or FirstNight.on() else "just before the siege")
 	if _end.is_empty() and not _running and OS.has_feature("web"):
 		_show_load_time(_info)
 	_layout.call_deferred()
@@ -394,6 +396,9 @@ var _mask_id := 0.0                # 19.12.: gewählte Totenmaske aus der Ahneng
 
 func _new_run() -> void:
 	var e := _erbe()
+	if int(e.get("runs", 0)) == 0 and not e.get("first_night", false):
+		_first_night()   # der allererste Lauf: nichts zu wählen
+		return
 	var open: Array = (OPEN + Array(e.get("open", []))).filter(func(id): return Run.ORIGINS.has(id))
 	open.shuffle()
 	_offer = open.slice(0, 3)
@@ -461,6 +466,9 @@ func _run_screen() -> void:
 	var go := UiStyle.button("Through the Gate", Color(0.5, 0.9, 0.5), 34, Vector2(0, 110))
 	go.pressed.connect(_start_run)
 	_box.add_child(go)
+	var first := UiStyle.button("The First Night\nalone from the crypt, carry the fire home, hold the gate", Color(0.8, 0.8, 0.8), 21, Vector2(0, 80))
+	first.pressed.connect(_first_night)
+	_box.add_child(first)
 	var back := UiStyle.button("‹ Back", Color(0.7, 0.7, 0.75), 22, Vector2(0, 64))
 	back.pressed.connect(_main)
 	_box.add_child(back)
@@ -567,6 +575,16 @@ func _unlock(id: String, defs: Dictionary) -> void:
 	save_game.erbe_write(e)
 	Sfx.play("pickup")
 	_legacy_screen()
+
+
+## The First Night (31.12.): fester Lauf, dieselbe Welt. Der Spielstand davor bleibt, bis am ersten Morgen gespeichert wird.
+func _first_night() -> void:
+	Config.reset()
+	Run.begin("bauern", "bach", 0, [])
+	Run.world_seed = FirstNight.SEED
+	Run.first = true
+	Run.pending = "start"
+	get_tree().reload_current_scene()
 
 
 func _start_run() -> void:

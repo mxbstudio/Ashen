@@ -34,7 +34,7 @@ static func on_enemy_died(e: Node3D) -> void:
 		if r.last_day < day:
 			r.last_day = day
 			_drop_rune(e, r, elite.rune)
-	elif boss or bearer and r.found < 3 and r.kills >= Config.rune_kills_first:
+	elif boss or bearer and r.found < 3 and r.kills >= Config.rune_kills_first and not FirstNight.on():
 		r.kills = 0
 		_drop_rune(e, r)
 	var talisman: float = Config.loot_lost_talisman if e.get_script() == LostScript else 0.0

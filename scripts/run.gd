@@ -83,6 +83,7 @@ const MAP_V := 3                   # 22.12.: große Karte (outland.gd); 24.12.: 
 static var pending := ""           # nach dem Neuladen der Szene: "start" (neuer Lauf) oder "load" (Spielstand)
 static var glut := 0
 static var curses: Array = []
+static var first := false           # begann mit der ersten Nacht: Knöpfe kommen nach und nach (FirstNight.row)
 static var stats := {}              # Messwerte dieses Laufs (Ahnengruft)
 static var mask := {}               # getragene Totenmaske ({} = keine)
 static var offered := {}            # 19.12. (Max): Maske, die vor dem Tor liegt, bis der Held sie aufhebt
@@ -92,6 +93,7 @@ static var nemesis := {}            # Maske, die der Erzfeind in diesem Lauf tr�
 ## Neuer Lauf: Werte merken und Config anpassen (Config wurde beim Neustart zurückgesetzt).
 static func begin(o: String, l: String, g: int, c: Array, m := {}, foe := {}) -> void:
 	origin = o
+	first = false
 	stats = {}
 	mask = {}
 	offered = m
@@ -236,7 +238,7 @@ static func erbe_factor() -> float:
 
 static func save_data() -> Dictionary:
 	return {"origin": origin, "lage": lage, "seed": world_seed, "map": MAP_V, "glut": glut, "curses": curses, "stats": stats,
-			"mask": mask, "offered": offered, "nemesis": nemesis}
+			"mask": mask, "offered": offered, "nemesis": nemesis, "first": first}
 
 
 static func load_data(d: Dictionary) -> void:
@@ -249,6 +251,7 @@ static func load_data(d: Dictionary) -> void:
 	mask = d.get("mask", {})
 	offered = d.get("offered", {})
 	nemesis = d.get("nemesis", {})
+	first = d.get("first", false)
 	apply_config()
 
 

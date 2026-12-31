@@ -765,6 +765,9 @@ var gather_on := false
 ## Was liegt in Reichweite? "" = nichts, sonst "drop"/"build" (Baustelle: Material abladen bzw. mitbauen), "wood",
 ## "food" oder "stone".
 func gather_kind() -> String:
+	if FirstNight.on():
+		_ort = _find_ort()
+		return "ort" if _ort else ""
 	var site := _build_target()
 	if site != null:
 		return "drop" if _site_gift(site) > 0 else "build"
@@ -793,7 +796,7 @@ func _find_ort() -> Ort:
 	var best: Ort = null
 	if _pray_at == null:
 		for s: Ort in get_tree().get_nodes_in_group("shrines"):
-			if s.global_position.distance_to(global_position) < s.reach and (best == null or s.reach < best.reach) and s.ready_now():
+			if s.global_position.distance_to(global_position) < s.reach and (best == null or s.reach < best.reach) and s.ready_now() and FirstNight.allows(s):
 				best = s
 	return best
 
@@ -1028,7 +1031,7 @@ func pray(altar: Node3D) -> void:
 	else:
 		altar.prayed_day = get_tree().get_first_node_in_group("fortress").day
 	if fig:
-		fig.work("Fixing_Kneeling")
+		fig.work(altar.move if altar is Ort else "Fixing_Kneeling")
 	Sfx.play("choir", -8.0)
 
 

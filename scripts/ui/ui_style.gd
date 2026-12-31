@@ -144,7 +144,7 @@ static func place_corner(b: Button, i: int) -> void:
 		return
 	b.size = Vector2(54, 54)
 	b.position = Vector2(right_edge(b.get_viewport_rect().size) - 60.0, 4.0 + i * 58.0 + safe_top(b.get_viewport()))
-	var show := not b.get_tree().paused
+	var show := not b.get_tree().paused and (i >= 3 or not FirstNight.on())   # erste Nacht: nur „Menu“
 	if b.visible != show:   # nur bei Bedarf ändern, sonst geht ein Fingertipp verloren
 		b.visible = show
 
@@ -327,7 +327,7 @@ static func place_in_row(b: Control, i: int) -> void:
 	var r := menu_row(b.get_viewport_rect().size, i)
 	b.custom_minimum_size = r.size
 	b.size = r.size
-	b.position = r.position + (Vector2(0, 9999) if fight >= 1.0 else Vector2.ZERO)
+	b.position = r.position + (Vector2(0, 9999) if fight >= 1.0 or not FirstNight.row(i) else Vector2.ZERO)
 	b.modulate.a = 1.0 - fight
 
 
