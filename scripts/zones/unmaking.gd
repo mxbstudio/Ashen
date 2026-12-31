@@ -51,6 +51,7 @@ var _ways := {}                    # Marke -> je Gitterpunkt der Abstand zu ihre
 var _fort: Fortress
 var _hero: Node3D
 var _ash: CPUParticles3D
+var _ruin := Ruin.new()
 var _look := 0.0
 
 
@@ -59,17 +60,23 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = Run.world_seed + 3112
-	order = _shuffled(OUTER, rng)
-	if order.find("pyre") < 3:     # der Captain bleibt erst einmal erreichbar
-		order.erase("pyre")
-		order.insert(rng.randi_range(3, 5), "pyre")
-	order += _shuffled(INNER, rng)
-	_ash = _rising_ash()
+	order = roll()
+	_ash = rising_ash()
 	add_child(_ash)
+	add_child(_ruin)
 	_survey()
 	_redraw()
+
+
+## Reihenfolge dieses Laufs
+static func roll() -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = Run.world_seed + 3112
+	var out := _shuffled(OUTER, rng)
+	if out.find("pyre") < 3:       # der Captain bleibt erst einmal erreichbar
+		out.erase("pyre")
+		out.insert(rng.randi_range(3, 5), "pyre")
+	return out + _shuffled(INNER, rng)
 
 
 static func _shuffled(list: Array, rng: RandomNumberGenerator) -> Array:
@@ -127,7 +134,7 @@ func next() -> String:
 
 
 func lamp_count() -> int:
-	return 2 if get_tree().current_scene.get("boss_defeated") else 1
+	return 1 + int(get_tree().current_scene.boss_defeated) + int(_ruin.beaten)
 
 
 func can_hold(key: String) -> bool:
@@ -181,11 +188,13 @@ static func spare(who: Resident) -> bool:
 
 ## Jeden Morgen (fortress._clock_step): was in der Nacht fiel, ist fort; Gaben; Ansage.
 func morning(day: int) -> void:
-	if falling != "" or falls(day - 1):
-		var key := falling if falling != "" else next()
-		falling = ""
+	var key := falling if falling != "" else next() if falls(day - 1) else ""
+	falling = ""
+	if key != "":
 		lost.append(key)
+	if _ruin.morning(day) or key != "" or _ruin.falls(day):
 		_redraw()
+	if key != "":
 		Sfx.play("toll", -4.0)
 		get_tree().call_group("hud", "toast", "%s is gone." % title(key), 5.0)
 	var got := []
@@ -213,7 +222,7 @@ func _process(delta: float) -> void:
 	if _fort.phase() == "night" and falling == "" and falls(_fort.day):
 		falling = next()
 		Sfx.play("omen", -4.0)
-	if falling != "":
+	if falling != "" or _ruin.falls(_fort.day):
 		_t = clampf(1.0 - _fort.phase_left() / (Config.day_length * (1.0 - Config.work_share - Config.free_share)), 0.0, 1.0) \
 				if _fort.phase() == "night" else 0.0
 	_look -= delta
@@ -271,23 +280,31 @@ func _survey() -> void:
 			d.fill(99.0)
 		else:
 			d = _ways[t[0]].duplicate()
-		var way: PackedVector2Array = trails[i]
-		for j in way.size() - 1:
-			var lo := Vector2i(((way[j].min(way[j + 1]) - FROM) / CELL).floor()) - Vector2i(4, 4)
-			var hi := Vector2i(((way[j].max(way[j + 1]) - FROM) / CELL).ceil()) + Vector2i(4, 4)
-			for z in range(maxi(lo.y, 0), mini(hi.y, SIZE.y - 1) + 1):
-				for x in range(maxi(lo.x, 0), mini(hi.x, SIZE.x - 1) + 1):
-					var p := _at(x, z)
-					var k := z * SIZE.x + x
-					d[k] = minf(d[k], p.distance_to(Geometry2D.get_closest_point_to_segment(p, way[j], way[j + 1])))
-		_ways[t[1]] = d
+		_ways[t[1]] = _along(trails[i], d)
+	var none := PackedFloat32Array()
+	none.resize(_noise.size())
+	none.fill(99.0)
+	_ways["ruin"] = _along(Ruin.way(), none)
 
 
-func _bake(gone: Array) -> PackedFloat32Array:
+## Abstand zu diesem Weg in d eintragen.
+func _along(way: PackedVector2Array, d: PackedFloat32Array) -> PackedFloat32Array:
+	for j in way.size() - 1:
+		var lo := Vector2i(((way[j].min(way[j + 1]) - FROM) / CELL).floor()) - Vector2i(4, 4)
+		var hi := Vector2i(((way[j].max(way[j + 1]) - FROM) / CELL).ceil()) + Vector2i(4, 4)
+		for z in range(maxi(lo.y, 0), mini(hi.y, SIZE.y - 1) + 1):
+			for x in range(maxi(lo.x, 0), mini(hi.x, SIZE.x - 1) + 1):
+				var p := _at(x, z)
+				var k := z * SIZE.x + x
+				d[k] = minf(d[k], p.distance_to(Geometry2D.get_closest_point_to_segment(p, way[j], way[j + 1])))
+	return d
+
+
+func _bake(gone: Array, ruin: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(_noise.size())
 	out.fill(-FAR)
-	if gone.is_empty():
+	if gone.is_empty() and ruin != Ruin.Ground.GONE:
 		return out
 	var here := PackedVector2Array()
 	var away := PackedVector2Array()
@@ -298,6 +315,12 @@ func _bake(gone: Array) -> PackedFloat32Array:
 		else:
 			here.append(Vector2(m[2].x, m[2].z))
 			ways.append(_ways[m[3]])
+	var site := Ruin.site()
+	if ruin == Ruin.Ground.HERE:
+		here.append(site)
+		ways.append(_ways["ruin"])
+	elif ruin == Ruin.Ground.GONE:
+		away.append(site)
 	for z in SIZE.y:
 		for x in SIZE.x:
 			var p := _at(x, z)
@@ -323,15 +346,18 @@ func _bake(gone: Array) -> PackedFloat32Array:
 			e += _noise[i]
 			for w in ways:
 				e = minf(e, w[i] - PATH_HALF + _noise[i] * 0.15)
+			if ruin == Ruin.Ground.HERE:
+				e = minf(e, p.distance_to(site) - Ruin.LAND + _noise[i] * 0.2)
 			out[i] = clampf(e, -FAR, FAR)
 	return out
 
 
 func _redraw() -> void:
 	_t = 0.0
-	_now = _bake(lost)
+	_now = _bake(lost, _ruin.ground)
 	var k := falling if falling != "" else next()
-	_then = _bake(lost + [k]) if k != "" else _now
+	var sinks := _fort != null and _ruin.falls(_fort.day)
+	_then = _bake(lost + ([k] if k != "" and (falling != "" or not sinks or falls(_fort.day)) else []), Ruin.Ground.GONE if sinks else _ruin.ground) if k != "" or sinks else _now
 	var raw := PackedByteArray()
 	raw.resize(_now.size() * 4)
 	for i in _now.size():
@@ -348,7 +374,7 @@ func show_in(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("unmake_map", field)
 	m.set_shader_parameter("unmake_area", Vector4(FROM.x, FROM.y, CELL * SIZE.x, CELL * SIZE.y))
 	m.set_shader_parameter("unmake_t", _t)
-	m.set_shader_parameter("unmake_near", 1.0 if _fort and falls(_fort.day) else 0.0)
+	m.set_shader_parameter("unmake_near", 1.0 if _fort and (falls(_fort.day) or _ruin.falls(_fort.day)) else 0.0)
 
 
 # --- Asche am Rand -----------------------------------------------------------------------------------------------
@@ -367,7 +393,7 @@ func _edge_ash() -> void:
 		_ash.global_position = spots.pick_random()
 
 
-func _rising_ash() -> CPUParticles3D:
+static func rising_ash() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.emitting = false
 	p.amount = Config.eco(220, 90)
@@ -397,7 +423,7 @@ func _rising_ash() -> CPUParticles3D:
 # --- Speicherstand -----------------------------------------------------------------------------------------------
 
 func save_data() -> Dictionary:
-	return {"order": order, "lost": lost, "lamps": lamps, "owed": owed, "falling": falling, "start": _start, "spared": _spared}
+	return {"order": order, "lost": lost, "lamps": lamps, "owed": owed, "falling": falling, "start": _start, "spared": _spared, "ruin": _ruin.save_data()}
 
 
 func load_data(d: Dictionary) -> void:
@@ -409,4 +435,5 @@ func load_data(d: Dictionary) -> void:
 		owed = int(d["owed"])
 		falling = d["falling"]
 		_spared = int(d["spared"])
+		_ruin.load_data(d.get("ruin", {}))
 		_redraw()

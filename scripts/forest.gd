@@ -200,9 +200,20 @@ func clear_buildings(loaded := false) -> void:
 	for i in _pos.size():
 		if _pos[i].z > Zones.CAMP_MIN_Z and _wood[i] > -STUMP_WOOD and (f.construction.on_building(_pos[i])
 				or (loaded and _moved and i < _base and _before_house(f, _pos[i]))):
-			_wood[i] = -STUMP_WOOD
-			_grow.erase(i)
-			_set_visual(i)
+			_remove(i)
+
+
+## Wo test zutrifft, steht kein Baum mehr (Ruine, zones/ruin.gd).
+func clear(test: Callable) -> void:
+	for i in _pos.size():
+		if _wood[i] > -STUMP_WOOD and test.call(_pos[i]):
+			_remove(i)
+
+
+func _remove(i: int) -> void:
+	_wood[i] = -STUMP_WOOD
+	_grow.erase(i)
+	_set_visual(i)
 
 
 func _before_house(f: Fortress, p: Vector3) -> bool:

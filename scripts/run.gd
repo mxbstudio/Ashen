@@ -95,6 +95,7 @@ static var stats := {}              # Messwerte dieses Laufs (Ahnengruft)
 static var mask := {}               # getragene Totenmaske ({} = keine)
 static var offered := {}            # 19.12. (Max): Maske, die vor dem Tor liegt, bis der Held sie aufhebt
 static var nemesis := {}            # Maske, die der Erzfeind in diesem Lauf trägt ({} = keiner)
+static var rival := {}              # der beste Lauf, er wartet in der Ruine (zones/ruin.gd)
 
 
 ## Neuer Lauf: Werte merken und Config anpassen (Config wurde beim Neustart zurückgesetzt).
@@ -105,7 +106,8 @@ static func begin(o: String, l: String, g: int, c: Array, m := {}, foe := {}, la
 	Chronicle.book = Chronicle.fresh(last)
 	mask = {}
 	offered = m
-	nemesis = foe
+	rival = Ruin.best()
+	nemesis = {} if foe.get("id") == rival["mask"]["id"] else foe   # er wartet schon in seiner Ruine
 	lage = l
 	world_seed = randi() % 100000 + 1
 	glut = g
@@ -284,7 +286,7 @@ static func erbe_factor() -> float:
 
 static func save_data() -> Dictionary:
 	return {"origin": origin, "lage": lage, "seed": world_seed, "map": MAP_V, "glut": glut, "curses": curses, "late": late, "stats": stats,
-			"mask": mask, "offered": offered, "nemesis": nemesis, "first": first, "log": Chronicle.book}
+			"mask": mask, "offered": offered, "nemesis": nemesis, "rival": rival, "first": first, "log": Chronicle.book}
 
 
 static func load_data(d: Dictionary) -> void:
@@ -299,6 +301,7 @@ static func load_data(d: Dictionary) -> void:
 	mask = d.get("mask", {})
 	offered = d.get("offered", {})
 	nemesis = d.get("nemesis", {})
+	rival = d.get("rival", Ruin.best())
 	first = d.get("first", false)
 	apply_config()
 

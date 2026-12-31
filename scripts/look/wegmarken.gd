@@ -162,7 +162,7 @@ func _edges(p: Vector3) -> void:
 	var size := get_viewport().get_visible_rect().size
 	var list := []
 	if cam and Config.look_cold:
-		for m in MARKS:
+		for m in MARKS + Ruin.mark():
 			var d: float = Vector2(p.x - m[2].x, p.z - m[2].z).length()
 			if d > EDGE_RANGE or cam.is_position_behind(m[2]) or Unmaking.lost_at(m[2]) > 0.0:
 				continue

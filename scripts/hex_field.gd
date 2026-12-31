@@ -78,6 +78,11 @@ func charge(f: float) -> void:
 	_mat.set_shader_parameter("charge", f)
 
 
+## Angriff eines Gegners: blutroter Umriss, sofort ganz da.
+func set_foe() -> void:
+	_mat.set_shader_parameter("foe", 1.0)
+
+
 func strike() -> void:
 	_t = 0.0
 	_fade = 1.0

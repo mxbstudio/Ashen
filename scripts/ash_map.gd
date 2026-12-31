@@ -130,7 +130,7 @@ func figures() -> Array[Node3D]:
 
 
 func _draw_tracks(n: Node2D) -> void:
-	for t in Outland.trails():   # Pfade zu den Wegmarken: ausgetreten
+	for t in Outland.trails() + ([Ruin.way()] if Ruin.standing() else []):   # Pfade zu den Wegmarken: ausgetreten
 		n.draw_polyline(t, Color(0.24, 0, 0), 3.4)
 		n.draw_polyline(t, Color(0.3, 0, 0), 1.7)
 	for w in Lanes.ways():       # Dorfweg: in der Mitte ausgetreten, zum Rand weich

@@ -601,6 +601,17 @@ var unmake_madness := 12.0         # … und Wahnsinn
 var gift_watch := 1.2              # The Fallen Watch: Reichweite der Schützen ×
 var gift_sisters := 0.7            # The Three Sisters: Wahnsinn draußen ×
 var gift_pyre := 0.8               # The Captain's Pyre: Leben der Bosse vor dem Tor ×
+# Ruine und Hüter aus dem besten Lauf (zones/ruin.gd, enemies/keeper.gd)
+var ruin_until := 18               # nach dieser Nacht holt das Nichts die Ruine
+var keeper_hp := 700.0             # Leben des Hüters in Nacht 5 …
+var keeper_hp_day := 90.0          # … und so viel mehr je Nacht danach
+var keeper_damage := 32.0          # Schaden seiner Skills (volle Wabe) in Nacht 5 …
+var keeper_power_day := 0.05       # … und dieser Anteil mehr je Nacht danach
+var keeper_windup := 1.0           # s Vorwarnung (Nahkampf kürzer, Rundum und große Karten länger)
+var keeper_pause := 0.8            # s zwischen zwei Angriffen
+var keeper_speed := 3.6
+var keeper_leash := 25.0           # m vom Feuer: weiter weg folgt er nicht und heilt
+var hp_shade := 45.0               # Geister seiner Wachen (ab Nacht 15)
 # Runenträger (enemies/elite.gd)
 var elite_night := 4                # ab dieser Nacht einer …
 var elite_every := 4                # … und alle so viele Nächte einer mehr (nicht in der Horde)

@@ -100,7 +100,7 @@ static func _front(m: MeshInstance3D, on: bool) -> void:
 	if not on:
 		var orig: Array = m.get_meta("rv")
 		m.material_override = orig[0]
-		for i in n:
+		for i in mini(n, orig.size() - 1):   # die Spur eines Stabes hat mal eine Fläche, mal keine
 			m.set_surface_override_material(i, orig[i + 1])
 		m.remove_meta("rv")
 		return

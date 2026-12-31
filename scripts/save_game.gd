@@ -118,12 +118,14 @@ func credit_run(handed: bool) -> Dictionary:
 	crypt.append(m)
 	e["crypt"] = crypt.slice(maxi(crypt.size() - Config.crypt_size, 0))
 	var score := nights * (1.0 + Config.glut_bonus * Run.glut)
-	if score >= float(e.get("keeper", {}).get("score", 0.0)):
+	var best := score >= float(e.get("keeper", {}).get("score", 0.0))
+	if best:
 		e["keeper"] = _keeper(score, m)
 	erbe_write(e)
 	var run := Chronicle.page(handed, nights, fortress.residents.map(func(r): return {"name": r.res_name, "traits": r.traits, "mind": r.mind.memories}), m)
 	run["gain"] = gain
 	run["longest"] = nights > old
+	run["keeper"] = best
 	Chronicle.keep(run, e["crypt"])
 	return run
 

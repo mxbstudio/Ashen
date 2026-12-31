@@ -328,7 +328,8 @@ func renew(test: Callable) -> void:
 
 
 func _wanted(i: int, slack: float) -> bool:
-	return _specs[i].get("keep", false) or _specs[i]["p"].distance_to(_focus) < _r + slack and Unmaking.lost_at(_specs[i]["p"]) < 0.0
+	return _specs[i].get("keep", false) or _specs[i]["p"].distance_to(_focus) < _r + slack and Unmaking.lost_at(_specs[i]["p"]) < 0.0 \
+			and not Ruin.covers(_specs[i]["p"])
 
 
 func _load(i: int) -> void:

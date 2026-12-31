@@ -333,7 +333,7 @@ func show_end(handed: bool) -> void:
 	_main()
 	_show(true)
 	_chronicle.open(run, [["New Run", _new_run, true], ["Menu", _main, false]], "+%d ash for your legacy%s%s" % [run["gain"],
-			"" if handed else ", half of your storage lost", " · your longest yet" if run["longest"] else ""], true)
+			"" if handed else ", half of your storage lost", (" · your longest yet" if run["longest"] else "") + (". Your village will wait in the ash" if run["keeper"] else "")], true)
 
 
 ## Knopf „Menu“ im Spiel (23.12., Max): speichern, falls es gerade geht; der Lauf bleibt angehalten hinter dem Menü,
@@ -464,6 +464,7 @@ func _run_screen() -> void:
 	_crypt(Array(e.get("crypt", [])))
 	_box.add_child(UiStyle.label("The run lasts as long as the fire burns. A boss comes every %d nights, the Avatar of Darkness every %d." % [
 			Config.boss_night_every, Config.avatar_every], 18, Color(1, 1, 1, 0.55)))
+	_box.add_child(UiStyle.label("In a ruin out there waits: %s" % Ruin.title(Ruin.best()), 22, Ruin.COLD))
 	var go := UiStyle.button("Through the Gate", Color(0.5, 0.9, 0.5), 34, Vector2(0, 110))
 	go.pressed.connect(_start_run)
 	_box.add_child(go)

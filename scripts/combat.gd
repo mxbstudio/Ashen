@@ -276,6 +276,8 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	var dealt: float = minf(amount, target.hp)
 	var prey = target.get("_prey")
 	target.take_damage(amount, player)
+	if target is Keeper:
+		target.hits[skill] = target.hits.get(skill, 0.0) + dealt
 	player.runes.struck(target, amount, ctx)
 	if not target.is_alive():   # 19.12. Ahnengruft: Kills je Skill, Bewohner gerettet
 		Run.count("kills", 1.0, skill)

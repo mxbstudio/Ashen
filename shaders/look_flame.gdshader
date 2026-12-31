@@ -5,6 +5,7 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, fog_d
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float seed = 0.0;
+uniform float cold = 0.0;     // 1: fahlblaue Flamme (Ruine des Hüters)
 
 void vertex() {
 	// behält die Skalierung der Node (fire.gd lässt die Flamme damit tanzen)
@@ -31,6 +32,7 @@ void fragment() {
 	vec3 col = mix(vec3(0.22, 0.012, 0.0), vec3(0.86, 0.15, 0.012), smoothstep(0.02, 0.26, heat));
 	col = mix(col, vec3(1.0, 0.42, 0.06), smoothstep(0.24, 0.48, heat));
 	col = mix(col, vec3(1.0, 0.76, 0.34), smoothstep(0.5, 0.86, heat));
+	col = mix(col, vec3(col.r * 0.42, col.r * 0.62, col.r) * (0.75 + col.g * 0.5), cold);
 	float a = smoothstep(0.02, 0.2, f);
 	ALBEDO = col * a;
 	ALPHA = a * 0.55;                                   // deckt den Hintergrund halb ab, der Rest leuchtet dazu

@@ -21,9 +21,7 @@ static func make(parent: Node3D, m: Dictionary) -> AncestorFigure:
 			continue
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.material_override = a._ash(mi != a.fig.body)
-	var pic := MaskArt.texture(m).get_image()
-	pic.generate_mipmaps()   # im Spiel nur wenige Pixel groß
-	a._wear(ImageTexture.create_from_image(pic))
+	a.mats.append(wear(a.fig, m))
 	a.fig.body.lod_bias = Config.eco(3.0, 1.0)
 	a.fig.art.trail.material_override.set_shader_parameter("hot_color", GLOW)
 	a._shed()
@@ -44,8 +42,11 @@ func _ash(plain: bool) -> ShaderMaterial:
 	return pre
 
 
-## Gewölbte Schale vor dem Gesicht
-func _wear(tex: Texture2D) -> void:
+## Totenmaske m als gewölbte Schale vor dem Gesicht (auch enemies/keeper.gd)
+static func wear(on: Figur, face: Dictionary) -> ShaderMaterial:
+	var pic := MaskArt.texture(face).get_image()
+	pic.generate_mipmaps()   # im Spiel nur wenige Pixel groß
+	var tex := ImageTexture.create_from_image(pic)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var half := Vector2(MASK_SIZE * tex.get_width() / tex.get_height(), MASK_SIZE) * 0.5
@@ -69,8 +70,8 @@ func _wear(tex: Texture2D) -> void:
 	var m := AshFx.material(preload("res://shaders/ahne_maske.gdshader"), 1)
 	m.set_shader_parameter("bild", tex)
 	mi.material_override = m
-	mats.append(m)
-	fig.attach("Head", mi)
+	on.attach("Head", mi)
+	return m
 
 
 ## Aschefetzen lösen sich vom Leib und steigen auf

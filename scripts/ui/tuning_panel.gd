@@ -78,6 +78,8 @@ const ENTRIES := [
 	["Breach: residents who may die", "raid_deaths", 0, 1, 0.05, "share of the village, the rest barricade themselves"],
 	["The world is unmade: from night", "unmake_from", 0, 20, 1, "0 = never; a place falls every other night"],
 	["The world is unmade: every … nights", "unmake_every", 1, 10, 1, ""],
+	["The Keeper in the ruin: health on night 5", "keeper_hp", 100, 3000, 50, "+100 per night"],
+	["The Keeper in the ruin: damage", "keeper_damage", 4, 80, 2, ""],
 	["Max enemies at once", "max_enemies", 4, 30, 2, "Performance!"],
 	["Rune bearers from night", "elite_night", 2, 20, 1, "enemies with a rune and its power; not on horde nights"],
 	["Horde: Crawlers per wave", "horde_max", 50, 500, 50, "Performance! From the next horde night"],

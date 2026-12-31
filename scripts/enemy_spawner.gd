@@ -167,8 +167,8 @@ func _find_spawn_point() -> Vector3:
 			continue
 		if Lights.fixed_source_at(p, Config.spawn_light_margin) != null:
 			continue
-		if p.distance_to(Outland.BOSS_POS) < 14.0:
-			continue   # nicht in der Boss-Arena
+		if p.distance_to(Outland.BOSS_POS) < 14.0 or Ruin.covers(p):
+			continue   # nicht in der Boss-Arena, nicht in der Ruine
 		return p
 	return Vector3.INF
 

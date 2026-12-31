@@ -8,6 +8,7 @@ render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabl
 uniform float t = -1.0;        // s seit dem Schlag, < 0: holt noch aus
 uniform float charge = 0.0;    // 0 … 1 Ausholen
 uniform float fade = 1.0;
+uniform float foe = 0.0;       // 1: Angriff eines Gegners – Umriss blutrot und sofort ganz da, wie warnung.gdshader
 uniform bool lines = false;    // nur feine weiße Linien (Stufenaufstieg)
 uniform vec2 origin;
 uniform vec2 dir = vec2(1.0, 0.0);
@@ -55,6 +56,15 @@ void fragment() {
 		hot = mix(hot, tier * tier * (heat * 1.5) + hot * 0.25, 0.55 * (1.0 - smoothstep(0.75, 1.0, heat)));   // Schadensfarbe bleibt lesbar
 		float scorch = on * 0.32 * (1.0 - smoothstep(0.15, 0.85, s)) * smoothstep(0.3, 0.6, n * 0.5 + fine * 0.5);
 		float a = smoothstep(0.02, 0.45, heat);
+		if (foe > 0.0) {
+			float near = smoothstep(0.75, 1.0, charge);
+			float rim = UV.y * (1.0 - smoothstep(0.03, 0.09, e));
+			float wave = k < charge ? exp(-(charge - k) * 6.0) : 0.0;
+			float before = (1.0 - smoothstep(-0.02, 0.05, s)) * smoothstep(0.0, 0.12, charge);
+			vec3 red = mix(vec3(0.42, 0.012, 0.03), vec3(1.0, 0.16, 0.14), max(rim * 0.75, near * wave));
+			hot = mix(hot, red, before);
+			a = mix(a, clamp(rim * (0.7 + 0.3 * near) + 0.10 + 0.05 * fine + 0.5 * wave * charge, 0.0, 0.9), before);
+		}
 		ALBEDO = hot;
 		ALPHA = clamp(max(a, scorch), 0.0, 0.95) * fade;
 	}

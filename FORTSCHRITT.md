@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Ruine und Hüter, Teil 2 der verschwindenden Welt (31.12., Max: „Der beste letzte Lauf soll immer der Feind sein“):** Am Morgen nach dem ersten verlorenen Ort liegt am Rand der Welt das Dorf des
+besten Laufs (Nächte × Glut-Bonus) eingestürzt in der Asche, je Lauf woanders, gut 250 m Weg vom Tor. An seinem kalten Feuer kniet der **Hüter** (z. B. „Osric, Keeper of 14 Nights“) mit der Totenmaske, Rüstung
+und den Skills, Karten und Runen dieses Laufs. Bis Nacht 9 nutzt er zwei Skills, bis 14 vier und eine Rune, danach alle und die Geister seiner Wachen. Jeder Angriff zeigt seine Waben vorher blutrot; er zielt dorthin,
+wohin der Held läuft. Flucht oder Tod: Er kniet sich hin und heilt. **Beute:** dritte Laterne, ein Ort zurück, eine von 2/3/4 seiner Kräfte zur Wahl; die fehlt ihm im nächsten Lauf, die Lücke füllt der Skill, der ihn
+am härtesten traf. Nach Nacht 18 holt das Nichts die Ruine. Ohne eigenen Lauf wartet „The First Keeper“; Läufe von vor #637 bekommen ein gewürfeltes Dorf. Kein Erzfeind, wenn er derselbe wäre. Karte am Dorffeuer und
+New Run zeigen, wer wartet. Werte `keeper_*`, `ruin_until`, `hp_shade`. Geprüft: alle Regeln, Speichern, alter Stand, jeder Skill und jede Karte einmal; Testkämpfe Nacht 6/12/16 mit rund 45/50/85 s: Wer meist ausweicht, gewinnt;
+wer selten ausweicht, fällt ab Nacht 12 oft nach 4 bis 5 Treffern. Bild in der Ruine nicht teurer als Wald (Rechnung ohne Grafikkarte). Klänge sind vorhandene, keine neuen. Offen: Rückmeldung, Handy-Bildrate, ganzer Lauf mit Hüter.
+
 **Die Welt verschwindet, Teil 1 (31.12., Max: „Beides, Welt zuerst“, Entwurf https://claude.ai/artifact/PYY3sAY2ijzDmKPEQCXih2):** Ab Nacht 4 fällt jede zweite Nacht eine der zehn Wegmarken
 mit ihrem ganzen Gebiet ins Nichts, die äußeren zuerst, je Lauf in anderer Reihenfolge (The Captain's Pyre frühestens als vierte). Der Boden bricht in Schollen, Bäume zerfallen, dahinter ist nichts;
 110 m ums Tor und der Weg zu jedem stehenden Ort bleiben. Wer über den Rand tritt, steht am Feuer: −25 % Leben (nie tödlich), +12 Wahnsinn. **Laterne** am Eisenhaken neben jeder Marke hält den Ort (eine von
@@ -7,7 +15,7 @@ Anfang an, eine zweite vom Captain), nimmt dem Dorffeuer 1 m und gibt eine Gabe 
 Eine gehaltene Avatar-Nacht gibt drei Orte zurück. **Aschekarte** im Menü am Dorffeuer (ab Tag 3): was noch steht, was als Nächstes fällt, Flamme heimrufen, Orte zurückholen. Alte Spielstände: erster Fall
 nach zwei Tagen Vorlauf. Werte `unmake_*`, `gift_*`. **Vorarbeit für Teil 2:** Das Dorf des besten Laufs (Nächte × Glut-Bonus) mit Skills, Runen und Rüstung liegt ab jetzt im Erbe (`keeper`).
 Geprüft: jede Regel und jede Gabe einzeln, Speichern und alter Stand, dazu die Uhr weitergedreht, bis alle zehn Orte fort sind; Testspieler 2 Läufe, Nächte 2 bis 10 mit vier gefallenen Orten: 18 von 18 gehalten. Am Rand kostet das Bild rund 2 % mehr (Rechnung ohne Grafikkarte).
-Offen: Rückmeldung, Handy-Bildrate am Rand. **Nächster Schritt: Teil 2**, Ruine und Hüter aus dem besten Lauf, dritte Laterne von ihm (Entwurf im selben Doc, Probe in look/verschwindende_welt/).
+Offen: Rückmeldung, Handy-Bildrate am Rand.
 
 **Sechs neue Glutrunen für Stab und Feuer (31.12., Max' Steine-Bild; Wahl: „Erst Dorffeuer, dann neue Runen“):** Bone (Asche der Gefallenen, zerspringende Tote,
 am Feuer schleppen je 30 Erschlagene Waren bis zum Morgen), Maw (zieht zusammen, macht satt), Chain (Schaden teilen, Häuser verbinden), Hush (verbirgt, Nebel vorm Tor), Hoard (Beute, Knappes heranschaffen) und Oath

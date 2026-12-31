@@ -64,6 +64,56 @@ func _open_next() -> void:
 	_pop_in(row)
 
 
+## Der Hüter des besten Laufs ist gefallen (zones/ruin.gd): eine seiner Kräfte wählen. list: "skill:<id>", "rune:<id>", "talisman:<id>" oder Boni.
+func open_spoils(who: String, list: Array, take: Callable) -> void:
+	touch_controls.reset()
+	get_tree().paused = true
+	visible = true
+	for c in _box.get_children():
+		c.queue_free()
+	_box.add_child(UiStyle.label(who, 42, Ruin.COLD))
+	_box.add_child(UiStyle.label("Take one of his powers. He will not have it next time.", 26, Color(1, 1, 1, 0.7)))
+	var row := _row()
+	for what in list:
+		var b := _spoil(what, maxi(list.size(), 3))
+		b.pressed.connect(func() -> void:
+			take.call(what)
+			if BONI.has(what):
+				_choose(what)
+			else:
+				_open_next())
+		row.add_child(b)
+	_pop_in(row)
+
+
+func _spoil(what: String, n: int) -> Button:
+	if BONI.has(what):
+		return _card(what)
+	var id := what.get_slice(":", 1)
+	var card: SkillCard
+	var text := ""
+	match what.get_slice(":", 0):
+		"skill":
+			var lv: int = Ruin.it.gain(id)
+			var br: String = player.skill_bar.branches.get(id, Run.rival["hero"]["branches"].get(id, "a") if lv > 2 and SkillData.BRANCHES.has(id) else "")
+			card = SkillCard.make(id, lv, br, Vector2.ZERO, "" if player.skill_bar.owns(id) else "NEW")
+			var rule: String = "\n" + SkillData.BRANCHES[id][br][1] if br != "" else ""
+			text = "%s, level %d%s\n%s" % [SkillData.type_name(id), lv, rule, SkillData.DEFS[id]["desc"]]
+		"rune":
+			card = SkillCard.make("", 1, "", Vector2.ZERO)
+			card.title = RuneData.name_of(id)
+			text = "Rune from his staff\nWhen %s\nThen %s" % [RuneData.DEFS[id]["say"][0], RuneData.DEFS[id]["say"][1]]
+		"talisman":
+			card = SkillCard.make("", 1, "", Vector2.ZERO)
+			card.title = TalismanData.name_of(id)
+			text = "Talisman\n" + TalismanData.desc_of(id)
+	var b := _card_button(card, text, Ruin.COLD, n)
+	if what.begins_with("rune:"):   # der Stein statt der leeren Karte
+		card.add_sibling(RuneFx.picture(id, card.custom_minimum_size.x))
+		card.queue_free()
+	return b
+
+
 ## Karten klappen nacheinander auf (16.12., Reel „Level-ups juicy“): klein und blass → mit Überschwung groß.
 func _pop_in(row: Control) -> void:
 	for i in row.get_child_count():
@@ -146,8 +196,8 @@ func _row() -> VBoxContainer:
 
 
 ## Ein Angebot: links die Karte, rechts Name und was sie kann.
-func _card_button(card: SkillCard, text: String, col: Color) -> Button:
-	var h := minf(372.0, (get_viewport_rect().size.y - 330.0) / 3.0 - 16.0)
+func _card_button(card: SkillCard, text: String, col: Color, n := 3) -> Button:
+	var h := minf(372.0, (get_viewport_rect().size.y - 330.0) / n - 16.0)
 	var b := UiStyle.button("", col, 18, Vector2(0, h))
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)

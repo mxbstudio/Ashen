@@ -6,6 +6,7 @@ extends VBoxContainer
 
 const AREA := Rect2(-440, -432, 880, 446)
 const PIC := 78.0
+const RUIN := "ruin"           # die Ruine des besten Laufs (zones/ruin.gd) steht mit auf der Karte
 
 var _pick := ""
 var _map := ColorRect.new()
@@ -32,6 +33,8 @@ func _ready() -> void:
 	_map.resized.connect(func() -> void: _map.custom_minimum_size.y = _map.size.x * AREA.size.y / AREA.size.x)
 	for w in Wegmarken.MARKS:
 		_pics[w[3]] = load("res://assets/look/wegmarken/%s.png" % w[3])
+	if Ruin.standing():
+		_pics[RUIN] = MaskArt.texture(Run.rival["mask"])
 	_text.add_theme_constant_override("separation", 10)
 	add_child(_text)
 	_pick = Unmaking.it.next()
@@ -48,6 +51,10 @@ func _refresh() -> void:
 	if u.owed > 0:
 		_line("The dark owes you %s. Choose what comes home." % ("one place" if u.owed == 1 else Run.number(u.owed) + " places"), 24, UiStyle.EMBER)
 	if _pick == "":
+		return
+	if _pick == RUIN:
+		_ruin_text(day)
+		UiStyle.pass_touch(_text)
 		return
 	_line(Unmaking.title(_pick), 32, UiStyle.BONE)
 	_line(Unmaking.GIFTS[_pick][0], 24, Color(0.86, 0.83, 0.77))
@@ -74,6 +81,19 @@ func _refresh() -> void:
 	UiStyle.pass_touch(_text)
 
 
+func _ruin_text(day: int) -> void:
+	_line(Ruin.title(), 32, UiStyle.BONE)
+	if Ruin.it.beaten:
+		_line("His fire is out. What he carried still lies in the ash." if not Ruin.it.taken else "His fire is out, and he is at rest.", 24, Color(0.86, 0.83, 0.77))
+	else:
+		var names := Ruin.kit(Ruin.strength(day)).map(func(id): return SkillData.DEFS[id]["name"])
+		_line("He fights with %s. Whoever lays him to rest takes his lantern, one lost place and one of his powers." % " and ".join(
+				[", ".join(names.slice(0, -1)), names[-1]] if names.size() > 1 else names), 24, Color(0.86, 0.83, 0.77))
+	var left := Ruin.it.last() - day
+	_line("The dark takes the ruin tonight." if left == 0 else "The dark takes the ruin in the night of day %d.%s" % [Ruin.it.last(),
+			"" if Ruin.it.beaten or day >= 15 else " He grows stronger as your nights go by."], 21, Color(1, 1, 1, 0.55))
+
+
 func _line(t: String, px: int, col: Color) -> void:
 	var l := UiStyle.label(t, px, col)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -96,7 +116,7 @@ func _tap(e: InputEvent) -> void:
 	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
 		return
 	var best := PIC * 1.1
-	for m in Wegmarken.MARKS:
+	for m in Wegmarken.MARKS + _ruin():
 		var d := _at(Vector2(m[2].x, m[2].z)).distance_to(e.position)
 		if d < best:
 			best = d
@@ -114,7 +134,9 @@ func _draw_places(on: Control) -> void:
 	for s in [-1.0, 1.0]:   # das Tor
 		on.draw_rect(Rect2(gate + Vector2(s * 11.0 - 5.0, -20.0), Vector2(10, 24)), Color(0.72, 0.69, 0.63))
 	on.draw_rect(Rect2(gate + Vector2(-11, -16), Vector2(22, 5)), Color(0.72, 0.69, 0.63))
-	for m in Wegmarken.MARKS:
+	if Ruin.standing():
+		on.draw_polyline(PackedVector2Array(Array(Ruin.way()).map(_at)), Color(0.05, 0.05, 0.055, 0.75), 3.0, true)
+	for m in Wegmarken.MARKS + _ruin():
 		var k: String = m[3]
 		var p := _at(Vector2(m[2].x, m[2].z))
 		p.x = clampf(p.x, PIC * 0.5, on.size.x - PIC * 0.5)
@@ -124,10 +146,17 @@ func _draw_places(on: Control) -> void:
 		if held:   # Laternenschein
 			for r in 14:
 				on.draw_circle(p, PIC * (0.8 - r * 0.05), Color(1.0, 0.8, 0.58, 0.035), true, -1.0, true)
+		if k == RUIN and not Ruin.it.beaten:   # sein kaltes Feuer
+			for r in 10:
+				on.draw_circle(p, PIC * (0.7 - r * 0.05), Color(Ruin.COLD, 0.03), true, -1.0, true)
 		var col := Color(0.2, 0.21, 0.24) if k in u.lost else Color(1.6, 1.5, 1.35) if held else Color(1.25, 1.25, 1.25)
 		on.draw_texture_rect(tex, Rect2(p - box * Vector2(0.5, 0.62), box), false, col)
 		if k == _pick:
 			on.draw_arc(p, PIC * 0.62, 0.0, TAU, 48, Color(UiStyle.BONE, 0.8), 2.0, true)
+
+
+func _ruin() -> Array:
+	return [["", "", Ruin.at(), RUIN]] if Ruin.standing() else []
 
 
 ## Führt über diesen Weg noch einer zu einem Ort?

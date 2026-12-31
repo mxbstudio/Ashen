@@ -206,6 +206,7 @@ static func _moment(m: Dictionary) -> String:
 		"gate": return "Night %d. The gate held with %d percent left." % [m["n"], maxi(roundi(m["low"] * 100), 1)]
 		"boss": return "Night %d. %s fell before the gate." % [m["n"], m["boss"]]
 		"storm": return "Night %d. %d fell in four seconds." % [m["n"], m["kills"]]
+		"keeper": return "Night %d. %s was laid to rest at his cold fire." % [m["n"], m["who"]]
 		"saved": return "Night %d. %s was as good as dead. You came." % [m["n"], m["who"]]
 	return ""
 
