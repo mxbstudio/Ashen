@@ -1,7 +1,7 @@
 # Aschen – Fortschritt
 
 **Endgame-Builds: Gerüst und die ersten drei (31.12., Max: „10 unique endgame-builds, sowohl für den Helden als auch für das Dorf“, Wahl: „Frei, erst drei Builds“, Entwurf https://claude.ai/artifact/KGwAxeRraSNWBpf1bkJdZb):**
-Nichts Altes verschwindet. Ein Build hat **neun Teile** (Skill, Combo, Gebäude, Stabrunen, Talisman, Feuerrunen, Klinge, Rüstung, letzte Grenze); jedes wirkt allein und mischt sich frei. Neuer Reiter **Builds** im Menü am Dorffeuer:
+Nichts Altes verschwindet. Ein Build hat **neun Teile** (Skill, Combo, Gebäude, Stabrunen, Talisman, Feuerrunen, Klinge, Rüstung, letzte Grenze); jedes wirkt allein und mischt sich frei. Neuer Abschnitt „What the fire could make of you“ im Menü am Dorffeuer:
 was schon da ist, wie man an den Rest kommt, ein freiwilliges **Ziel** (jederzeit änderbar; lenkt eine von drei Karten, die Runenträger und ab Nacht 8 den Talisman eines Bosses) und die **Vision**: 20 s als voller Build in einem Saal, ohne Folgen.
 **The Endless Pyre:** Tod trägt das Feuer weiter (Soot Lung, The Unquenched, Ember Arsenal). **The Second Harvest:** Erschlagene stehen auf, schützen den Helden und mähen rundum, morgens tragen sie Holz und Stein heim (Grave Dirt, The Gleaner,
 House of the Risen). **The Thousand Cuts:** Jeder Dash lässt eine Linie stehen, ein Atemzug Stillstand, und alle schneiden zugleich (Ash Thread, The Needle, neuer Weg The Runners' Yard fürs Lagerhaus, Swiftbound/Echobound tragen Runen). Klingen: Schwert unter Gear für 1 Ember Heart + 60 Asche umschmieden.
