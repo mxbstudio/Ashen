@@ -1,5 +1,8 @@
 # Aschen – Fortschritt
 
+**Update-Knopf im Hauptmenü reagiert wieder (31.12., Max: „Man kann den Update Button im Menü nicht drücken“):** Er wurde dort in jedem Bild
+kurz aus- und wieder eingeblendet, das verschluckte jeden Tipp (seit #578; im Spiel ging er). Jetzt mit echten Fingertipps geprüft.
+
 **Bäume fallen lebendig um (31.12., Max: „Die Bäume fallen sehr statisch um“):** Erst reißen die letzten Fasern (ruckweises Neigen mit
 Spänen und rieselnden Nadeln), dann kippt er, große Bäume langsam (gut 3 s), kleine schnell. Die Krone hängt im Fahrtwind zurück und
 peitscht beim Aufprall durch, der Stamm dreht sich vom Stumpf, der Fuß springt hoch, die Äste federn nach (`forest.Sturz`, Biegung im

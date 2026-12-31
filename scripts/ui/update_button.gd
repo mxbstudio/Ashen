@@ -114,12 +114,10 @@ func _place() -> void:
 	var in_menu := menu != null and menu.visible
 	_button.text = _long if in_menu else _short
 	_button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER if _button.text == "" else VERTICAL_ALIGNMENT_TOP
-	UiStyle.place_corner(_button, 0 if in_menu else 4)
+	UiStyle.place_corner(_button, 0 if in_menu else 4, in_menu)   # nie aus- und wieder einblenden: das verschluckt den Tipp
 	if _button.text != "":
 		_button.size.y = 66.0
 		_button.position.x += 54.0 - _button.size.x   # ein langes Wort wächst nach links
-	if in_menu:
-		_button.visible = true
 
 
 func _download() -> void:

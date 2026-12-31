@@ -230,13 +230,14 @@ static func iconize(b: Button, symbol: String) -> void:
 	b.add_to_group("touch_blockers")
 
 
-## Die Symbole oben rechts untereinander: 0 Sounds · 1 Values · 2 Save · 3 Menu · 4 Update (nur App). Unsichtbar, solange das Spiel steht.
-static func place_corner(b: Button, i: int) -> void:
+## Die Symbole oben rechts untereinander: 0 Sounds · 1 Values · 2 Save · 3 Menu · 4 Update (nur App). Unsichtbar, solange das Spiel
+## steht (außer always).
+static func place_corner(b: Button, i: int, always := false) -> void:
 	if not b.is_inside_tree():
 		return
 	b.size = Vector2(54, 54)
 	b.position = Vector2(right_edge(b.get_viewport_rect().size) - 60.0, 4.0 + i * 58.0 + safe_top(b.get_viewport()))
-	var show := not b.get_tree().paused and (i >= 3 or not FirstNight.on())   # erste Nacht: nur „Menu“
+	var show := always or not b.get_tree().paused and (i >= 3 or not FirstNight.on())   # erste Nacht: nur „Menu“
 	if b.visible != show:   # nur bei Bedarf ändern, sonst geht ein Fingertipp verloren
 		b.visible = show
 
