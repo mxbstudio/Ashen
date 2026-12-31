@@ -208,6 +208,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	if hp <= 0.0:
 		if _from and _from.is_in_group("player"):
 			get_tree().call_group("residents", "keeper_killed", self)
+		elif _from and _from.is_in_group("residents") and _from.state == Resident.State.DEFEND:
+			_from._fort().hearth.fire("wacht", _from.global_position)
 		_die()
 
 
