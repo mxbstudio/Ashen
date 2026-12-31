@@ -7,6 +7,7 @@ extends Node3D
 var _lights: Array[OmniLight3D] = []
 var _flames: Array[MeshInstance3D] = []
 var _lamp: Node3D
+var _soot := StandardMaterial3D.new()
 var _fort: Node
 var _t := 0.0
 
@@ -16,6 +17,7 @@ func _ready() -> void:
 		_flame(Vector2(0.9, 1.5), Vector3(side * 3.6, 0.8, -3.6))
 		for z in [-2.9, 2.9]:
 			_flame(Vector2(0.5, 0.95), Vector3(side * 4.0, 3.55, z))
+	_soot.albedo_color = Color(0.05, 0.045, 0.04)
 	_lamp = LookProp.lantern(1.9)
 	_lamp.position = Vector3(0, 4.75, 0.35)
 	add_child(_lamp)
@@ -59,12 +61,15 @@ func _process(delta: float) -> void:
 	for l in _lights:
 		l.visible = r > 0.0
 	_lamp.visible = r > 0.0
+	var dark := Lights.night < 0.35   # am Tag aus: rußiges Glas, kein Schein
+	_lamp.get_child(1).visible = not dark
+	(_lamp.get_child(0) as MeshInstance3D).set_surface_override_material(1, _soot if dark else null)
 	for f in _flames:
 		f.visible = r > 0.0
 	if r > 0.0:
 		var flick := sin(_t * 9.0) * 0.08 + sin(_t * 17.0) * 0.05
 		for l in _lights:
 			l.omni_range = r * 1.1
-			l.light_energy = 2.0 * (1.0 + flick)
+			l.light_energy = lerpf(0.7, 2.0, Lights.night) * (1.0 + flick)
 		for f in _flames:
 			f.scale.y = 1.0 + flick * 2.0

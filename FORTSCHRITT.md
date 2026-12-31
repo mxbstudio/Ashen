@@ -7,9 +7,24 @@ der Eindringlinge es aus (höchstens 2,5 % je Sekunde, also mindestens 40 s), de
 Sekunde. (3) **„Hand On the Fire“** im Menü, bei Tag ab Tag 2: freiwillig aufhören, die ganze Asche zählt (höchstens 10 je Nacht), nach Nacht 20 gilt die Maske als gewonnen. Rekord oben neben
 dem Tag. (4) **Bonereach** (kostenlos wählbarer Ort): kein Baum, Mine fertig, Haus und Vorratslager halb fertig. Erschlagene bleiben liegen und sind Brennstoff und Baumaterial („Bone“ statt „Wood“);
 der Held und freie Bewohner holen sie herein. Wer beim Läuten noch draußen liegt, steht wieder auf (höchstens 35 % der Angreifer dieser Nacht, `remains_rise`); The Bone Lord (Nacht 7) weckt
-alle 12 s bis zu fünf. Behoben: Der Dorfrat wartete dort auf einen Holzfäller und baute nie das Tor aus; ein Skript-Fehler, wenn ein Gegner mitten im Hieb verschwand.
-@@MESS@@
+alle 12 s bis zu fünf. Behoben: Der Dorfrat wartete dort auf einen Holzfäller und baute nie das Tor aus.
+Gemessen (Testspieler): Bonereach, drei Läufe bis Nacht 9/10: 24 von 27 Nächten gehalten, die Verluste alle in den ersten fünf Nächten, Vorrat 70 bis 140 Knochen.
+Normaler Ort: Nächte 2 bis 18 gehalten, 19 und 20 gebrochen, das Feuer hielt, danach Nacht 21 wieder gehalten (Lauf bis Nacht 22). Unverteidigt ist das Feuer nach rund 50 s aus.
 Offen: Rückmeldung, Kampagne selbst (Karte, Mitnehmen, weitere Orte) laut Entwurf.
+
+**Orange nur für Glut (31.12., Max: „Ja, so einbauen“):** Orange sind in der Welt nur noch Feuer, Öfen, Glut und Treffer. Laternen und bewohnte Fenster leuchten
+fahl wie Talg, die Torlaterne ist am Tag aus. Die Laterne des Helden wird erst orange, wenn Glut in sie strömt (`lantern.ember_light`, Lichtart 5 in
+`aschewelt.gdshader`; Öfen und Feuerschalen in Häusern = Art 6). Holz fast farblos, rote Bodenflecken weg (nachts glimmen nur feine Risse), Pfeile „Gate“ und
+„The Ossuary“ knochenfarben. Warme Bildfläche: Dorf nachts 10,7 → 5,6 %, Tor am Tag 4,3 → 1,0 %. Menüs und der goldene Umriss unverändert. Offen: Rückmeldung.
+
+**Sieben Gruft-Räume mit eigener Form, Stimmung und eigenem Klang (31.12., Max: „Einbauen, mit eigenem Klang je Raum“):** Sie ersetzen die acht alten,
+die sich nur in kleinen Dingen unterschieden. The Well (Rundgang um einen Glutschacht), The Span (Stege an Ketten über dem Nichts), The Nave
+(Säulenschiff, Mondstrahlen, steinerner Riese), The Vigil (Kerzenaltar, versteinerte Beter), The Gibbets (Käfige, schwingende Glutschale), The Ashfall
+(eingestürzte Decke, Asche), The Silent Guard (Ritterstatuen; je Etage 1 bis 3 davon sind echte Schildträger, der Stein platzt ab 3,4 m ab, `WAKE_STONE`;
+vorher sind sie kein Ziel). Je Etage kein Raum doppelt; Etage 1 ohne Schacht und Stege, Etage 3 ohne Kerzen und Aschefall (`Gruft.ROOMS`). Klänge selbst
+gerechnet, Grundton D, schon im Gang davor zu hören (17 m); unten Musik 7 dB und Wind 14 dB leiser, kein Heulen. Boden und Wand je Raum ein Netz (höchstens
+acht Lichter je Netz). Nebenbei: Flammenschein nicht mehr durch Wände, rote Flecken an den Wänden schwächer. Geprüft: 81 Grundrisse, jeder Raum erreichbar;
+Erwachen der Statuen; Zeichenaufrufe etwa wie vorher. Offen: Rückmeldung, Lautstärke am Handy, Bildrate am Handy.
 
 **Bildrate am Handy messen (31.12., Max: „Mach alles“):** Knopf „Measure frame rate“ oben im Werte-Menü, standardmäßig aus (`perf_card`). An: Jede
 Belagerung wird von der Glocke bis zum Ende gemessen, danach zeigt eine Karte Mittelwert, langsamstes 1 %, Anteil pünktlicher Bilder, Hänger, Verlauf mit
@@ -327,7 +342,7 @@ Handy-Knöpfe, Leiste tiefer (`UiStyle.bottom`), Symbole und Zoom am Bildrand (`
 Rückseite, warmer Schein der Laterne auf der Kutte (`waechter.gdshader`), Schein ums Glas, dunklerer Boden unter ihm (`lantern.gd`).
 *Klötze ersetzt:* `LookProp.flame/lantern/lamp_post` (Tor, Angreifer-Fackeln, Dorflaternen), `look/holzbau.gd` (Aschefänger, Übungsplatz,
 Friedhof, Fässer, Gestelle, Zaun), Bruchkanten der Kiefern verkohlt (Atlas neu gebacken).
-Offen aus der Analyse: 5 Menüs und Karten bebildern, 6 Orange nur für Glut, 7 Dorf nachts und Boden (neuer Gesamt-Look), 8 Gruft.
+Offen aus der Analyse: 5 Menüs und Karten bebildern, 6 Orange nur für Glut, 7 Dorf nachts und Boden (neuer Gesamt-Look).
 Bildrate am Handy ungemessen, Rückmeldung offen.
 
 **Balance nach dem Bot-Lauf (24.12., Max: „Alle elf“; Messung: https://claude.ai/artifact/BzKGEcWht2poFQv5mxZbG3):**
