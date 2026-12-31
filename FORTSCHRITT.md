@@ -5,6 +5,15 @@ fahl wie Talg, die Torlaterne ist am Tag aus. Die Laterne des Helden wird erst o
 `aschewelt.gdshader`; Öfen und Feuerschalen in Häusern = Art 6). Holz fast farblos, rote Bodenflecken weg (nachts glimmen nur feine Risse), Pfeile „Gate“ und
 „The Ossuary“ knochenfarben. Warme Bildfläche: Dorf nachts 10,7 → 5,6 %, Tor am Tag 4,3 → 1,0 %. Menüs und der goldene Umriss unverändert. Offen: Rückmeldung.
 
+**Sieben Gruft-Räume mit eigener Form, Stimmung und eigenem Klang (31.12., Max: „Einbauen, mit eigenem Klang je Raum“):** Sie ersetzen die acht alten,
+die sich nur in kleinen Dingen unterschieden. The Well (Rundgang um einen Glutschacht), The Span (Stege an Ketten über dem Nichts), The Nave
+(Säulenschiff, Mondstrahlen, steinerner Riese), The Vigil (Kerzenaltar, versteinerte Beter), The Gibbets (Käfige, schwingende Glutschale), The Ashfall
+(eingestürzte Decke, Asche), The Silent Guard (Ritterstatuen; je Etage 1 bis 3 davon sind echte Schildträger, der Stein platzt ab 3,4 m ab, `WAKE_STONE`;
+vorher sind sie kein Ziel). Je Etage kein Raum doppelt; Etage 1 ohne Schacht und Stege, Etage 3 ohne Kerzen und Aschefall (`Gruft.ROOMS`). Klänge selbst
+gerechnet, Grundton D, schon im Gang davor zu hören (17 m); unten Musik 7 dB und Wind 14 dB leiser, kein Heulen. Boden und Wand je Raum ein Netz (höchstens
+acht Lichter je Netz). Nebenbei: Flammenschein nicht mehr durch Wände, rote Flecken an den Wänden schwächer. Geprüft: 81 Grundrisse, jeder Raum erreichbar;
+Erwachen der Statuen; Zeichenaufrufe etwa wie vorher. Offen: Rückmeldung, Lautstärke am Handy, Bildrate am Handy.
+
 **Bildrate am Handy messen (31.12., Max: „Mach alles“):** Knopf „Measure frame rate“ oben im Werte-Menü, standardmäßig aus (`perf_card`). An: Jede
 Belagerung wird von der Glocke bis zum Ende gemessen, danach zeigt eine Karte Mittelwert, langsamstes 1 %, Anteil pünktlicher Bilder, Hänger, Verlauf mit
 Gegnerzahl, schlechteste Sekunde (Rechenzeit, Zeichenaufrufe, 3D-Auflösung) und das Gerät (`ui/perf_card.gd`). Pausen zählen nicht. **Behoben:** Im Battery
@@ -321,7 +330,7 @@ Handy-Knöpfe, Leiste tiefer (`UiStyle.bottom`), Symbole und Zoom am Bildrand (`
 Rückseite, warmer Schein der Laterne auf der Kutte (`waechter.gdshader`), Schein ums Glas, dunklerer Boden unter ihm (`lantern.gd`).
 *Klötze ersetzt:* `LookProp.flame/lantern/lamp_post` (Tor, Angreifer-Fackeln, Dorflaternen), `look/holzbau.gd` (Aschefänger, Übungsplatz,
 Friedhof, Fässer, Gestelle, Zaun), Bruchkanten der Kiefern verkohlt (Atlas neu gebacken).
-Offen aus der Analyse: 5 Menüs und Karten bebildern, 6 Orange nur für Glut, 7 Dorf nachts und Boden (neuer Gesamt-Look), 8 Gruft.
+Offen aus der Analyse: 5 Menüs und Karten bebildern, 6 Orange nur für Glut, 7 Dorf nachts und Boden (neuer Gesamt-Look).
 Bildrate am Handy ungemessen, Rückmeldung offen.
 
 **Balance nach dem Bot-Lauf (24.12., Max: „Alle elf“; Messung: https://claude.ai/artifact/BzKGEcWht2poFQv5mxZbG3):**
