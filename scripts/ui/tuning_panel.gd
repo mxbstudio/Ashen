@@ -129,13 +129,8 @@ func _ready() -> void:
 	scroll.add_child(_box)
 	_box.add_child(UiStyle.label("Adjust Values", 40, Color(1, 0.8, 0.45)))
 	_box.add_child(UiStyle.label("Change with − / +, then “Next” and try it out.", 22, Color(1, 1, 1, 0.6)))
-	var eco := UiStyle.button("", Color(1.0, 0.75, 0.4), 26, Vector2(0, 80))   # 21.12. Akku sparen / volle Pracht
-	eco.pressed.connect(func():
-		Config.power_save = not Config.power_save
-		Config.keep_as_default("power_save")
-		_eco_text(eco))
-	_eco_text(eco)
-	_box.add_child(eco)
+	_switch("power_save", "Graphics: Battery Saver  (30 FPS, cooler phone)", "Graphics: Full Glory  (all effects, warmer phone)")   # 21.12.
+	_switch("perf_card", "Measure frame rate: On  (card after each siege)", "Measure frame rate: Off")   # 31.12.
 	for e in ENTRIES:
 		if e.size() == 1:
 			var h := UiStyle.label(e[0], 30, Color(1, 0.75, 0.4))
@@ -178,9 +173,14 @@ func _process(_delta: float) -> void:
 	UiStyle.place_corner(_main_button, 3)
 
 
-func _eco_text(b: Button) -> void:
-	b.text = "Graphics: Battery Saver  (30 FPS, cooler phone)" if Config.power_save \
-			else "Graphics: Full Glory  (all effects, warmer phone)"
+## Breiter Knopf, der einen Wert an- und ausschaltet.
+func _switch(key: String, on: String, off: String) -> void:
+	var b := UiStyle.button(on if Config.get(key) else off, Color(1.0, 0.75, 0.4), 26, Vector2(0, 80))
+	b.pressed.connect(func():
+		Config.set(key, not Config.get(key))
+		Config.keep_as_default(key)
+		b.text = on if Config.get(key) else off)
+	_box.add_child(b)
 
 
 func _row(e: Array) -> Control:

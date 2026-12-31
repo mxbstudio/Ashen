@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Bildrate am Handy messen (31.12., Max: „Mach alles“):** Knopf „Measure frame rate“ oben im Werte-Menü, standardmäßig aus (`perf_card`). An: Jede
+Belagerung wird von der Glocke bis zum Ende gemessen, danach zeigt eine Karte Mittelwert, langsamstes 1 %, Anteil pünktlicher Bilder, Hänger, Verlauf mit
+Gegnerzahl, schlechteste Sekunde (Rechenzeit, Zeichenaufrufe, 3D-Auflösung) und das Gerät (`ui/perf_card.gd`). Pausen zählen nicht. **Behoben:** Im Battery
+Saver (höchstens 30 FPS) hielt die automatische Auflösung das Spiel immer für zu langsam (Grenze 40 FPS) und zeichnete die 3D-Welt nach wenigen Sekunden nur noch
+mit 38 statt 75 %. Jetzt gelten dort 25 und 28 FPS; nach jedem Rückschritt wartet sie doppelt so lange. Geprüft: gleiche Szene bei 30 FPS vorher
+38 %, jetzt 75 %. Offen: Max' Screenshot nach einer Horde, Wärme am Handy.
+
 **Bewohner mit Bewusstsein, Etappe 1 (30.12., Max: „mehr Bewusstsein … Dopamin/Serotonin/Endorphin“; Entwurf: „Ja, so bauen“):** Jeder Bewohner hat vier
 Botenstoffe (Antrieb, innere Ruhe, Rausch, Stress), daraus wird die Stimmung berechnet. An Freuden gewöhnt man sich (Bier, Wirtshaus, gehaltene Nacht), Rausch im Kampf
 betäubt und kostet danach Antrieb. Dazu höchstens fünf Erinnerungen (gerettet, Versprechen gehalten oder gebrochen, Tod, Wunde, Hunger, Einbruch …): Sie heben
