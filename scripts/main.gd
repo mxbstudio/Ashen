@@ -102,11 +102,14 @@ func _on_boss_defeated() -> void:
 	boss_defeated = true
 	get_tree().call_group("hud", "toast", "The Captain has fallen …")
 	get_tree().call_group("hud", "toast", "The Avatar's first storm will be weaker.")
+	get_tree().call_group("hud", "toast", "Among the ashes, a lantern still burns. You can hold a second place.", 6.0)
 
 
 func _on_siege_ended(held: bool, avatar: bool) -> void:
 	if held:
 		fortress.mood_shock(10.0, "held")   # gehalten: die Bewohner schöpfen Mut
+	if avatar and held:
+		Unmaking.it.avatar_broken()
 	if avatar:
 		get_tree().call_group("hud", "toast", ("The Avatar is broken. He will gather himself until night %d." if held
 				else "The Avatar withdraws. He will return on night %d.") % (fortress.day + Config.avatar_every), 8.0)

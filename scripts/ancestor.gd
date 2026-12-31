@@ -14,6 +14,7 @@ const WINDUP := 0.55
 var player: Node3D
 var fortress: Node
 var skill := "sickle"
+var mask := {}
 var _look: AncestorFigure
 var _form := 0.0
 var _side := 1.0
@@ -30,12 +31,13 @@ static func appear(parent: Node, fort: Node) -> void:
 	a.add_to_group("ancestor")
 	a.player = hero
 	a.fortress = fort
-	a.skill = Run.mask.get("skill", "sickle")
+	a.mask = Run.mask if not Run.mask.is_empty() else {"id": 1.0 + Run.world_seed % 997, "skill": Run._top("kills")}   # von den Stelen (unmaking.gd): ein Namenloser
+	a.skill = a.mask.get("skill", "sickle")
 	a.skill = SWAP.get(a.skill, a.skill)
 	if not SkillData.SKILL_FORMS.has(a.skill):
 		a.skill = "sickle"
 	parent.add_child(a)
-	a._look = AncestorFigure.make(a, Run.mask)
+	a._look = AncestorFigure.make(a, a.mask)
 	a._place()
 
 
@@ -126,7 +128,7 @@ func _strike() -> void:
 	var hits: Dictionary = combat._in_cells(area["cells"], area["tiers"], true)
 	for e: Node3D in hits:
 		var dmg: float = combat._form_damage(skill) * _strength() * SkillData.TIER_DAMAGE[hits[e]]
-		if Run.foe_kind(e) == Run.mask.get("killer", "-"):
+		if Run.foe_kind(e) == mask.get("killer", "-"):
 			dmg *= 1.0 + Config.mask_vengeance
 		e.take_damage(dmg, self)
 		if _alive(e):

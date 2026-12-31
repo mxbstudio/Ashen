@@ -45,7 +45,50 @@ uniform float dawn = 0.0;         // Moment „erster Sonnenstrahl“: 0 = aus, 
 
 const vec3 SKY = vec3(-0.697, 0.486, 0.528);    // zum Mond / zur Sonne
 
+// Die Welt verschwindet (zones/unmaking.gd): Meter hinter dem Rand der Welt, R = jetzt, G = nach dem nächsten Fall
+uniform sampler2D unmake_map : filter_linear;
+uniform vec4 unmake_area;         // Ecke (x, z) und Größe
+uniform float unmake_t = 0.0;     // so weit ist der Rand heute Nacht schon
+uniform float unmake_near = 0.0;  // 1 = heute Nacht fällt ein Ort: dort reißt der Boden schon
+
 varying flat vec3 v_dir;
+
+vec2 hash2(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));   // ohne sin(), das flackert am Handy
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.xx + q.yz) * q.zy);
+}
+
+float lost_at(vec2 p) {
+	vec2 e = textureLod(unmake_map, (p - unmake_area.xy) / unmake_area.zw + 0.5 / vec2(textureSize(unmake_map, 0)), 0.0).rg;
+	return max(mix(e.r, e.g, unmake_t), mix(-120.0, min(e.g * 0.25 - 14.0, -8.0), unmake_near));
+}
+
+// Scholle bei p: x > 0 = sie fehlt, y = Abstand zur Fuge
+vec2 plate(vec2 p) {
+	p += (textureLod(noise_tex, p * 0.09, 0.0).rg - 0.5) * 2.2;
+	vec2 g = p / 2.6;
+	vec2 c = floor(g);
+	vec2 f = g - c;
+	float d1 = 9.0;
+	float d2 = 9.0;
+	vec2 id = c;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 o = vec2(float(x), float(y));
+			vec2 r = o + hash2(c + o) * 0.9 - f;
+			float d = dot(r, r);
+			if (d < d1) {
+				d2 = d1;
+				d1 = d;
+				id = c + o;
+			} else if (d < d2) {
+				d2 = d;
+			}
+		}
+	}
+	return vec2(lost_at((id + 0.5) * 2.6) + (hash2(id + 7.3).x - 0.5) * 7.0, sqrt(d2) - sqrt(d1));
+}
 
 vec3 world_at(vec2 uv, mat4 ip, mat4 iv) {
 	vec4 v = ip * vec4(vec3(uv, textureLod(depth_tex, uv, 0.0).r) * 2.0 - 1.0, 1.0);
@@ -282,6 +325,39 @@ void fragment() {
 		}
 		float line = smoothstep(0.12, 0.4, dz) * mk * (0.85 + 0.15 * sin(TIME * 2.3 + smoke * 6.0));
 		col = mix(col, vec3(0.44, 0.09, 1.3), max(line, 0.06 * mk * smoothstep(0.2, 0.6, w.y)));
+	}
+	float edge = lost_at(p);
+	if (edge > -26.0) {   // Rand der Welt: Der Boden zerfällt in Schollen, dahinter ist nichts
+		vec2 fw = normalize(v_dir.xz);
+		if (ground > 0.5) {
+			vec2 q = plate(p);
+			float k = smoothstep(-22.0, 0.0, edge);
+			col *= 1.0 - 0.75 * k * (1.0 - smoothstep(0.02, 0.05 + 0.16 * k, q.y));
+			col += vec3(0.035, 0.050, 0.078) * k * nt * smoothstep(0.0, 0.3, q.y);   // nachts fangen die Schollen Mondlicht
+			col *= mix(1.0, 0.72 + 0.5 * hash2(floor(vec2(q.x * 9.0))).x, k * 0.6);
+			if (q.x > 0.0) {
+				vec3 side = vec3(0.0);
+#ifdef SPAR
+				const int STEPS = 6;
+#else
+				const int STEPS = 12;
+#endif
+				for (int i = 1; i <= STEPS; i++) {   // Bruchkante der Scholle dahinter
+					float h = float(i) * 1.92 / float(STEPS);
+					if (plate(p + fw * h).x <= 0.0) {
+						float tex = texture(ash_tex, vec2(dot(p, vec2(-fw.y, fw.x)) * 0.35, h * 0.25)).b;
+						side = mix(vec3(0.050, 0.066, 0.098), vec3(0.105, 0.112, 0.125), 1.0 - nt) * (0.35 + 1.3 * tex) * pow(1.0 - h / 1.95, 1.6);
+						break;
+					}
+				}
+				col = side;
+			}
+		} else {   // was darauf steht, verliert von oben her seine Form
+			float n = texture(noise_tex, vec2(dot(p, vec2(-fw.y, fw.x)) * 0.11, w.y * 0.13 - TIME * 0.02)).g;
+			float gone = smoothstep(-0.12, 0.12, edge * 0.085 + 0.55 + w.y * 0.07 - n * 1.5);
+			col = mix(col, vec3(0.0), max(max(smoothstep(-16.0, 2.0, edge) * 0.72, gone), smoothstep(2.0, 9.0, edge)));
+		}
+		col = mix(col, vec3(0.0), smoothstep(-1.0, 26.0, edge) * 0.9);
 	}
 	col *= 1.12;
 	ALBEDO = clamp((col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14), 0.0, 1.0);   // Filmkurve

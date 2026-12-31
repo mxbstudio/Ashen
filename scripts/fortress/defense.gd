@@ -22,7 +22,7 @@ func has_arrows() -> bool:
 
 ## Reichweite eines Schützen: ohne Pfeile kürzer (Steinwurf).
 func shot_range(r: float) -> float:
-	return (r if has_arrows() else r * Config.stone_throw_range) * (1.25 if fort.crafting.has_tech("fletching") else 1.0)
+	return (r if has_arrows() else r * Config.stone_throw_range) * (1.25 if fort.crafting.has_tech("fletching") else 1.0) * (Config.gift_watch if Unmaking.holds("watch") else 1.0)
 
 
 ## Ein Bewohner (oder der Turm) schießt: verbraucht 1 Pfeil – ohne Pfeile fliegt ein Stein.

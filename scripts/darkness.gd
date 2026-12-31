@@ -222,6 +222,7 @@ func _update_ash(lamp: Node3D, lamp_r: float, n: int) -> void:
 	_ash_mat.set_shader_parameter("figure_count", who.size())
 	who.resize(24)
 	_ash_mat.set_shader_parameter("figures", who)
+	Unmaking.it.show_in(_ash_mat)
 	_ash_mat.set_shader_parameter("ground_center", _ground.center)
 	_ash_mat.set_shader_parameter("ground_size", _ground.extent)
 	for m in [_ash_mat] + Lights.mapped:
@@ -321,6 +322,8 @@ func _update_cold(focus: Vector3, mat: ShaderMaterial) -> void:
 			if b.get("kind") == "altar" and b.built and b.level >= 3:
 				list.append([b.global_position, 5.0, Color(0.45, 0.6, 1.0), 0.55 + 0.05 * sin(t * 0.7)])
 		for w in get_tree().get_nodes_in_group("wegmarke"):   # 21.12.: Schein der Wegmarken (Wegmarken.gd)
+			if not w.is_visible_in_tree():
+				continue   # vom Rand der Welt verschluckt
 			list.append([w.global_position, w.get_meta("r"), w.get_meta("col"), w.get_meta("k") * (0.9 + 0.1 * sin(t * 1.3 + w.position.x))])
 		var keep := []
 		for f in Lights.cold_flashes:

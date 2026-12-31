@@ -590,6 +590,17 @@ var gravecaller_life := 0.6        # … mit diesem Anteil seines Lebens
 var gravecaller_reach := 9.0       # m – näher, und Hände greifen aus dem Boden
 var gravecaller_grasp := 1.5       # m Halbmesser
 var gravecaller_pause := 1.6       # s zwischen zwei Griffen
+# Die Welt verschwindet (zones/unmaking.gd)
+var unmake_from := 4               # ab dieser Nacht fällt ein Ort (0 = nie) …
+var unmake_every := 2              # … und dann alle so viele Nächte einer
+var unmake_safe := 110.0           # m ums Tor, die immer bleiben
+var unmake_back := 3               # Orte, die eine überstandene Nacht des Avatars zurückgibt
+var unmake_lantern := 7.0          # Lichtkreis der Laterne an einem Ort (m)
+var unmake_hurt := 0.25            # tritt der Held über den Rand: Anteil seines Lebens (nie tödlich) …
+var unmake_madness := 12.0         # … und Wahnsinn
+var gift_watch := 1.2              # The Fallen Watch: Reichweite der Schützen ×
+var gift_sisters := 0.7            # The Three Sisters: Wahnsinn draußen ×
+var gift_pyre := 0.8               # The Captain's Pyre: Leben der Bosse vor dem Tor ×
 # Runenträger (enemies/elite.gd)
 var elite_night := 4                # ab dieser Nacht einer …
 var elite_every := 4                # … und alle so viele Nächte einer mehr (nicht in der Horde)

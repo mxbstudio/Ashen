@@ -726,6 +726,11 @@ func _crash(i: int) -> void:
 		get_tree().call_group("camera", "impact", clampf(long / 14.0, 0.35, 0.9) * smoothstep(18.0, 3.0, near.distance_to(_player.global_position)))
 
 
+## Beim nächsten Bild neu auswählen, welche Bäume zu sehen sind (Rand der Welt, unmaking.gd).
+func refresh() -> void:
+	_focus = Vector3.INF
+
+
 ## Die Bäume rund um _focus den Plätzen der MultiMeshes und den Kollisionsformen zuteilen.
 func _refresh_view() -> void:
 	var n := PackedInt32Array()
@@ -739,6 +744,8 @@ func _refresh_view() -> void:
 	for cx in range(lo.x, hi.x + 1):
 		for cz in range(lo.y, hi.y + 1):
 			for i in _grid.get(Vector2i(cx, cz), []):
+				if Unmaking.lost_at(_pos[i]) > 6.0:
+					continue
 				_slot[i] = Vector2i(n[i % KINDS], n[KINDS])
 				n[i % KINDS] += 1
 				n[KINDS] += 1

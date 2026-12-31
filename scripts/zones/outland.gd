@@ -256,6 +256,7 @@ func setup(ground: ShaderMaterial, grove_food: Array) -> void:
 
 func _ready() -> void:
 	add_to_group("outland")
+	add_child(Unmaking.new())
 	marks = Wegmarken.new()
 	add_child(marks)
 	for i in 14:   # Steinkreis um die Boss-Arena
@@ -315,8 +316,19 @@ func _stream_nodes() -> void:
 					_load(i)
 
 
+## Wo test zutrifft, liegt alles wieder da wie am ersten Tag (unmaking.gd).
+func renew(test: Callable) -> void:
+	for i in _specs.size():
+		if (_state.has(i) or _nodes.has(i)) and not _specs[i].get("keep", false) and test.call(_specs[i]["p"]):
+			_state.erase(i)
+			if _nodes.has(i):
+				_nodes[i].queue_free()
+				_nodes.erase(i)
+	_focus = Vector3.INF
+
+
 func _wanted(i: int, slack: float) -> bool:
-	return _specs[i].get("keep", false) or _specs[i]["p"].distance_to(_focus) < _r + slack
+	return _specs[i].get("keep", false) or _specs[i]["p"].distance_to(_focus) < _r + slack and Unmaking.lost_at(_specs[i]["p"]) < 0.0
 
 
 func _load(i: int) -> void:
@@ -337,7 +349,7 @@ func _load(i: int) -> void:
 			marks.prop(n, d["img"][0], d["img"][1], Vector3.ZERO, d["flip"])
 		_:
 			n = SmallFind.new()
-			n.loot = d["loot"]
+			n.loot = [d["loot"][0], d["loot"][1] * (2 if Unmaking.harvest_at(d["p"]) else 1)]
 			n.ambush = d["ambush"]
 			marks.prop(n, FINDS[d["k"]][1], FINDS[d["k"]][2], Vector3.ZERO)
 	n.position = d["p"]
@@ -403,10 +415,12 @@ func save_data() -> Dictionary:
 		var st: Array = _nodes[i].state()
 		if not st.is_empty():
 			out[str(i)] = [st, 0.0]
-	return {"found": out, "shrines": marks.shrines.map(func(s): return s.prayed_day)}
+	return {"found": out, "shrines": marks.shrines.map(func(s): return s.prayed_day),
+			"unmake": Unmaking.it.save_data()}
 
 
 func load_data(d: Dictionary) -> void:
+	Unmaking.it.load_data(d.get("unmake", {}))
 	for k in d.get("found", {}):
 		var i := int(k)
 		if i < _specs.size():

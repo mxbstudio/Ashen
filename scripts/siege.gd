@@ -187,6 +187,8 @@ func _night_step() -> void:
 		if Run.fate_night(fortress.day, boss_tier(fortress.day) > 0):   # 20.12.: der Ahne flüstert
 			get_tree().call_group("hud", "toast", "\u201c%s\u201d" % Run.whisper(Run.mask), 8.0)
 			Ancestor.appear(get_parent(), fortress)
+		elif Unmaking.holds("stelae"):   # Weinende Stelen: jede Nacht einer
+			Ancestor.appear(get_parent(), fortress)
 	if ph == "night" and _nemesis_day != fortress.day and not Run.nemesis.is_empty() \
 			and fortress.day >= Config.nemesis_night:
 		_nemesis_day = fortress.day
@@ -379,7 +381,7 @@ func _turn_step() -> void:
 	_foes += more
 	_elites = 0
 	_mini = 0
-	_crow_flocks += _night.get("crows", 0)
+	_crow_flocks += 0 if Unmaking.holds("crowtree") else _night.get("crows", 0)
 	_muster()
 
 
@@ -629,7 +631,7 @@ func _setup_extras() -> void:
 	_crow_flocks = 0
 	if d >= Config.crow_night and _boss_tier == 0 and _rng.randf() < Config.crow_sturm_chance:
 		_crow_flocks = 1
-	_crow_flocks = _night.get("crows", _crow_flocks)
+	_crow_flocks = 0 if Unmaking.holds("crowtree") else _night.get("crows", _crow_flocks)
 	_crow_t = 6.0
 	print("Siege %d (night %d, %s): %d attackers, crows %d" % [count, d, night_id, _to_spawn, _crow_flocks])
 
@@ -719,6 +721,8 @@ func _spawn_boss() -> void:
 	var b: EnemyBase = BossScript.new()
 	b.configure(maxi(_boss_tier, 1), _mini if _boss_tier == 0 else 0, fortress.day)
 	b.player = player
+	if Unmaking.holds("pyre"):
+		b.hp_scale *= Config.gift_pyre
 	b.siege_gate = gate
 	b.raider = raiding
 	spawner.add_child(b)

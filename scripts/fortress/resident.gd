@@ -525,6 +525,9 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 			return
 	hp = maxf(hp - amount, minf(hp, max_hp() * Config.gate_guard_floor) if fight.behind_gate() \
 			else float(get_tree().get_first_node_in_group("siege").barricaded()))   # Einbruch: ab raid_deaths stirbt keiner mehr
+	if hp <= 0.0 and Unmaking.spare(self):
+		hp = max_hp() * 0.4
+		_guard_until = now + 4.0
 	if now < _guard_until and hp < max_hp() * 0.2:   # Letzter Wall: unverwundbar statt sterben
 		hp = max_hp() if _guard_full else maxf(hp, 1.0)
 		_guard_until = 0.0

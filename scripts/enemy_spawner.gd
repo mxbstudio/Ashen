@@ -157,7 +157,7 @@ func _find_spawn_point() -> Vector3:
 	for attempt in 30:   # 24. Chat: mehr Versuche (größerer Abstand zum Licht)
 		var d := Vector2.from_angle(_rng.randf() * TAU) * SPAWN_FAR * sqrt(_rng.randf())
 		var p := _around() + Vector3(d.x, 0, d.y)
-		if not Outland.is_outside(p, 6.0):
+		if not Outland.is_outside(p, 6.0) or Unmaking.lost_at(p) > -4.0:
 			continue
 		if absf(p.x) < 8.0 and p.z > -24.0:
 			continue   # nicht direkt vor dem Tor

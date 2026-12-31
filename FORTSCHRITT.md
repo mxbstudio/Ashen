@@ -1,5 +1,14 @@
 # Aschen – Fortschritt
 
+**Die Welt verschwindet, Teil 1 (31.12., Max: „Beides, Welt zuerst“, Entwurf https://claude.ai/artifact/PYY3sAY2ijzDmKPEQCXih2):** Ab Nacht 4 fällt jede zweite Nacht eine der zehn Wegmarken
+mit ihrem ganzen Gebiet ins Nichts, die äußeren zuerst, je Lauf in anderer Reihenfolge (The Captain's Pyre frühestens als vierte). Der Boden bricht in Schollen, Bäume zerfallen, dahinter ist nichts;
+110 m ums Tor und der Weg zu jedem stehenden Ort bleiben. Wer über den Rand tritt, steht am Feuer: −25 % Leben (nie tödlich), +12 Wahnsinn. **Laterne** am Eisenhaken neben jeder Marke hält den Ort (eine von
+Anfang an, eine zweite vom Captain), nimmt dem Dorffeuer 1 m und gibt eine Gabe (`Unmaking.GIFTS`; kein Eisen, das entscheidet Max noch). Am letzten Tag eines Ortes liegt dort alles neu und doppelt.
+Eine gehaltene Avatar-Nacht gibt drei Orte zurück. **Aschekarte** im Menü am Dorffeuer (ab Tag 3): was noch steht, was als Nächstes fällt, Flamme heimrufen, Orte zurückholen. Alte Spielstände: erster Fall
+nach zwei Tagen Vorlauf. Werte `unmake_*`, `gift_*`. **Vorarbeit für Teil 2:** Das Dorf des besten Laufs (Nächte × Glut-Bonus) mit Skills, Runen und Rüstung liegt ab jetzt im Erbe (`keeper`).
+Geprüft: jede Regel und jede Gabe einzeln, Speichern und alter Stand, dazu die Uhr weitergedreht, bis alle zehn Orte fort sind; Testspieler 2 Läufe, Nächte 2 bis 7 mit zwei gefallenen Orten: 12 von 12 gehalten. Am Rand kostet das Bild rund 2 % mehr (Rechnung ohne Grafikkarte).
+Offen: Rückmeldung, Handy-Bildrate am Rand. **Nächster Schritt: Teil 2**, Ruine und Hüter aus dem besten Lauf, dritte Laterne von ihm (Entwurf im selben Doc, Probe in look/verschwindende_welt/).
+
 **Sechs neue Glutrunen für Stab und Feuer (31.12., Max' Steine-Bild; Wahl: „Erst Dorffeuer, dann neue Runen“):** Bone (Asche der Gefallenen, zerspringende Tote,
 am Feuer schleppen je 30 Erschlagene Waren bis zum Morgen), Maw (zieht zusammen, macht satt), Chain (Schaden teilen, Häuser verbinden), Hush (verbirgt, Nebel vorm Tor), Hoard (Beute, Knappes heranschaffen) und Oath
 (bei wenig Leben, Pfeile, Schwur der Wachen). Jede Rune passt an alle drei Stellen von Stab und Feuer. **Je Lauf liegen 10 von 15 Runen in der Welt**: Ember, Swift, Stone, Echo

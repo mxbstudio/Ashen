@@ -1066,7 +1066,7 @@ func _praying(delta: float) -> void:
 
 
 ## Heimweg-Schrein: der Held (samt Trage) und die Träger, die ihm folgen, stehen am Lagerfeuer.
-func go_home() -> void:
+func go_home(said := "The embers carried you home") -> void:
 	var fire := respawn_point.global_position + Vector3(0, 0, 2.5)
 	for r in get_tree().get_nodes_in_group("residents"):
 		if r.haul.porter and r.global_position.distance_to(global_position) < 20.0:
@@ -1075,7 +1075,7 @@ func go_home() -> void:
 	global_position = fire
 	velocity = Vector3.ZERO
 	ImpactFx.dust(get_parent(), fire, Vector3.UP)
-	get_tree().call_group("hud", "toast", "The embers carried you home")
+	get_tree().call_group("hud", "toast", said, 4.0)
 
 
 ## Vierte Stufe (Fortress.way) oder null.

@@ -64,12 +64,12 @@ func _process(_delta: float) -> void:
 					_target = b
 					break
 	_fire = _target == null and player.is_alive() and not get_tree().paused \
-			and (fortress.hearth.open or fortress.growth.kind_unlocked("festground") and not fortress._has_built("festground")) \
+			and (fortress.hearth.open or Unmaking.it.known() or fortress.growth.kind_unlocked("festground") and not fortress._has_built("festground")) \
 			and Vector2(fortress.FIRE_POS.x - player.global_position.x, fortress.FIRE_POS.z - player.global_position.z).length() < 3.0
 	var show := _target != null or _fire
 	if _fire:
 		var asleep: bool = fortress.hearth.lacking() > 0
-		text = "Open the hearth%s%s" % [UiStyle.key_hint("E"), "\nits runes need ash to awaken" if asleep else ""]
+		text = "Open the hearth%s%s" % [UiStyle.key_hint("E"), "\nthe dark gives back what it took" if Unmaking.it.owed > 0 else "\nits runes need ash to awaken" if asleep else ""]
 	elif _target:
 		var state := ""
 		if _target.has_site_work():

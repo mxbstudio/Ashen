@@ -15,6 +15,7 @@ uniform float sat = 0.8;                // weniger satt als die KI-Bilder, passe
 uniform float foot_dark = 0.45;         // Fuß abdunkeln (Kontakt zum Boden) …
 uniform float foot_h = 0.6;             // … bis zu dieser Höhe (m)
 #ifdef OVER
+uniform float gone = 0.0;               // Wegmarken: 1 = vom Rand der Welt verschluckt (unmaking.gd)
 uniform float moon_lift = 0.0;          // Wegmarken: nachts schwach selbst hell (Mondsilhouette)
 #endif
 uniform float tufts = 0.16;             // Grasbüschel vor der Unterkante: unten ausgefranst bis zu dieser Höhe (m)               // -1 = Bild gespiegelt (39. Chat: Hütten-Tür nach links oder rechts)
@@ -46,6 +47,7 @@ void fragment() {
 	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) c.a = 0.0;
 	if (c.a < 0.5) discard;
 #ifdef OVER
+	if (hash2(floor(uv * vec2(110.0, 110.0 * aspect))).x < gone * 1.7 - uv.y * 0.7) discard;   // zerfällt von oben zu Asche
 	ALPHA = 1.0;
 #endif
 	vec3 wp = rel + NODE_POSITION_WORLD;

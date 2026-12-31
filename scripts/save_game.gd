@@ -117,12 +117,25 @@ func credit_run(handed: bool) -> Dictionary:
 	var m := Run.make_mask(won, nights, not handed)
 	crypt.append(m)
 	e["crypt"] = crypt.slice(maxi(crypt.size() - Config.crypt_size, 0))
+	var score := nights * (1.0 + Config.glut_bonus * Run.glut)
+	if score >= float(e.get("keeper", {}).get("score", 0.0)):
+		e["keeper"] = _keeper(score, m)
 	erbe_write(e)
 	var run := Chronicle.page(handed, nights, fortress.residents.map(func(r): return {"name": r.res_name, "traits": r.traits, "mind": r.mind.memories}), m)
 	run["gain"] = gain
 	run["longest"] = nights > old
 	Chronicle.keep(run, e["crypt"])
 	return run
+
+
+## 31.12.: Der beste Lauf bleibt im Erbe, mit Dorf und Kraft des Helden – daraus wird die Ruine mit seinem Hüter.
+func _keeper(score: float, m: Dictionary) -> Dictionary:
+	var d := _collect()
+	var hero := {}
+	for k in ["level", "slots", "levels", "branches", "forms", "run_forms", "armor", "gear", "runes", "talismans", "equipped"]:
+		hero[k] = d["player"][k]
+	return {"score": score, "mask": m, "gate": siege.gate.level, "hero": hero,
+			"buildings": d["fort"]["buildings"].filter(func(b): return b["level"] > 0).map(func(b): return [b["kind"], b["x"], b["z"], b["level"], b["path"], b["fx"]])}
 
 
 static func erbe_write(e: Dictionary) -> void:

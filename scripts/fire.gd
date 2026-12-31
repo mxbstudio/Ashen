@@ -29,9 +29,9 @@ func _exit_tree() -> void:
 	Lights.unregister(self)
 
 
-## Lichtkreis bei vollem Leben und genug Holz.
+## Lichtkreis bei vollem Leben und genug Holz; jede Laterne draußen an einem Ort (unmaking.gd) nimmt ihm einen Meter.
 func full_radius() -> float:
-	return Config.fire_light_radius + (Config.fire_grow * mini((_fort.day - 1) / Config.fire_grow_every, 10) if _fort else 0.0)
+	return Config.fire_light_radius + (Config.fire_grow * mini((_fort.day - 1) / Config.fire_grow_every, 10) - Unmaking.it.lamps.size() if _fort else 0.0)
 
 
 func get_light_radius() -> float:

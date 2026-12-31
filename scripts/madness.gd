@@ -107,6 +107,8 @@ func _update_value(delta: float) -> void:
 		rate += Config.madness_empty_rate
 	elif f < 0.3:
 		rate += Config.madness_low_lantern_rate
+	if Unmaking.holds("sisters"):
+		rate *= Config.gift_sisters
 	add(rate * Lights.by_time(Config.madness_day_factor, Config.madness_night_factor) * delta)
 
 

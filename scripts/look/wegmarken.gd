@@ -55,6 +55,8 @@ var _rng := RandomNumberGenerator.new()
 var _body := StaticBody3D.new()
 var shrines: Array[HomeShrine] = []
 var _mats: Array[ShaderMaterial] = []
+var _places: Array[Node3D] = []     # alles, was zu einer Marke gehört; verschwindet mit ihr (unmaking.gd)
+var _own := {}                     # Material -> Nummer der Marke
 var _titled := {}                  # Index -> true, solange der Held in der Nähe war
 var _edge_layer := CanvasLayer.new()
 var _edge: ShaderMaterial
@@ -74,10 +76,17 @@ func _ready() -> void:
 	mi.material_override = Basalt.material()
 	add_child(mi)
 	for m in MARKS:
-		prop(self, m[3], m[5], m[2])
+		var place := Node3D.new()
+		add_child(place)
+		_places.append(place)
+		_own[prop(place, m[3], m[5], m[2])] = _places.size() - 1
+		var hook := HoldLantern.new()
+		hook.key = m[3]
+		hook.position = m[2] + (Vector3(4.0, 0, 12.5) if m[3] == "pyre" else Vector3(-3.0, 0, 5.2))
+		place.add_child(hook)
 		var sh := HomeShrine.new()
 		sh.position = m[2] + (Vector3(10.5, 0, 10.5) if m[3] == "pyre" else Vector3(5.2, 0, 2.2))
-		add_child(sh)
+		place.add_child(sh)
 		shrines.append(sh)
 		for sd in m[6]:
 			_solid(m[2] + Vector3(sd[0].x, 0, sd[0].y), sd[1])
@@ -87,17 +96,17 @@ func _ready() -> void:
 		n.set_meta("col", m[4])
 		n.set_meta("k", 0.7)
 		n.add_to_group("wegmarke")
-		add_child(n)
+		place.add_child(n)
 	var stones: Vector3 = MARKS[3][2]
 	for k in 6:
 		var a := TAU * k / 6.0
 		_solid(stones + Vector3(cos(a), 0, sin(a)) * STONES_R, 0.45)
-		add_child(glow(stones + Vector3(cos(a + 0.5), 0, sin(a + 0.5)) * 2.0 + Vector3(0, 0.5 + k * 0.12, 0), BOG, 1.5, 0.45))   # Irrlichter
+		_places[3].add_child(glow(stones + Vector3(cos(a + 0.5), 0, sin(a + 0.5)) * 2.0 + Vector3(0, 0.5 + k * 0.12, 0), BOG, 1.5, 0.45))   # Irrlichter
 	var arena: Vector3 = MARKS[9][2]
-	add_child(glow(arena + Vector3(0, 0.5, 0), BLOOD.lightened(0.3), 3.5, 0.6))   # Glut im Scheiterhaufen
+	_places[9].add_child(glow(arena + Vector3(0, 0.5, 0), BLOOD.lightened(0.3), 3.5, 0.6))   # Glut im Scheiterhaufen
 	for k in SPEARS:
 		var a := TAU * k / SPEARS + 0.3
-		prop(self, "spear", SPEAR_W, arena + Vector3(cos(a), 0, sin(a)) * SPEAR_R, k % 2 == 1)
+		_own[prop(_places[9], "spear", SPEAR_W, arena + Vector3(cos(a), 0, sin(a)) * SPEAR_R, k % 2 == 1)] = 9
 	_edge_layer.layer = 0
 	var rect := ColorRect.new()
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -121,18 +130,26 @@ func _process(_delta: float) -> void:
 	var p := _player.global_position
 	# Über der Maske gezeichnet: selbst so dunkel wie die Welt ringsum (tags halb, nachts Mondsilhouette)
 	var night: float = _fort.night() if _fort else 1.0
+	for i in _places.size():
+		_places[i].visible = _gone(i) < 1.0
 	for m in _mats:
 		m.set_shader_parameter("tint", Vector3.ONE * lerpf(DAY_TINT, NIGHT_TINT, night))
 		m.set_shader_parameter("moon_lift", MOON_LIFT * night)
+		m.set_shader_parameter("gone", _gone(_own[m]) if _own.has(m) else 0.0)
 	_titles(p)
 	_edges(p)
+
+
+## 0 … 1: Der Rand der Welt hat die Marke verschluckt.
+func _gone(i: int) -> float:
+	return smoothstep(-9.0, 3.0, Unmaking.lost_at(MARKS[i][2]))
 
 
 ## Gebietstitel: einmal je Besuch, groß der Name der Wegmarke, klein die Zone.
 func _titles(p: Vector3) -> void:
 	for i in MARKS.size():
 		var d := Vector2(p.x - MARKS[i][2].x, p.z - MARKS[i][2].z).length()
-		if d < TITLE_R and not _titled.has(i):
+		if d < TITLE_R and not _titled.has(i) and _places[i].visible:
 			_titled[i] = true
 			get_tree().call_group("hud", "found", MARKS[i][1], MARKS[i][0], MARKS[i][4])
 		elif d > TITLE_RESET:
@@ -147,7 +164,7 @@ func _edges(p: Vector3) -> void:
 	if cam and Config.look_cold:
 		for m in MARKS:
 			var d: float = Vector2(p.x - m[2].x, p.z - m[2].z).length()
-			if d > EDGE_RANGE or cam.is_position_behind(m[2]):
+			if d > EDGE_RANGE or cam.is_position_behind(m[2]) or Unmaking.lost_at(m[2]) > 0.0:
 				continue
 			var sp := cam.unproject_position(m[2] + Vector3(0, 1.5, 0)) / size
 			if sp.x > 0.0 and sp.x < 1.0 and sp.y > 0.0 and sp.y < 1.0:
@@ -171,13 +188,14 @@ func _edges(p: Vector3) -> void:
 # --- Bausteine -----------------------------------------------------------------------------------------------
 
 ## Gemaltes Bild über der Dunkelheit (auch für die kleinen Funde, outland.gd).
-func prop(parent: Node3D, file: String, w: float, pos: Vector3, flip := false) -> void:
+func prop(parent: Node3D, file: String, w: float, pos: Vector3, flip := false) -> ShaderMaterial:
 	var n := LookProp.make("wegmarken/" + file, w, flip, Color(0.85, 0.85, 0.85), true, true)
 	n.position = pos
 	parent.add_child(n)
 	var m: ShaderMaterial = (n.get_child(0) as MeshInstance3D).material_override
 	if not m in _mats:
 		_mats.append(m)
+	return m
 
 
 func _solid(pos: Vector3, r: float) -> void:
