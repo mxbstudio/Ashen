@@ -118,6 +118,8 @@ func _rows() -> void:
 				fortress.crafting.order_gear(slot)
 			_rebuild())
 		_box.add_child(b)
+	if player.gear.has("waffe") and player.builds.fort().day > Config.boss_night_every:
+		_blades(player.builds)
 	_box.add_child(_left("Armor", 30, Color(1, 0.75, 0.4)))
 	for z in ArmorData.ZONES:
 		var p: Dictionary = player.armor.get(z, {})
@@ -132,6 +134,28 @@ func _rows() -> void:
 		_box.add_child(_left(ArmorData.SHELLS[t]["trait"], 22, Color(0.6, 0.9, 0.6)))
 	_box.add_child(_left("You make armor yourself: walk to the Smithy (Workshop from level 2) and open the armor bench.",
 			20, Color(1, 1, 1, 0.55)))
+
+
+## Das Schwert umschmieden (Endgame-Builds): Jede Klinge ist danach seine, außerhalb der Belagerung wechselt er frei.
+func _blades(b: Builds) -> void:
+	_box.add_child(_left("Reforge the sword", 24, Color(1, 0.75, 0.4)))
+	var why: String = fortress.missing_text(Config.blade_cost)
+	var busy: bool = get_tree().get_first_node_in_group("siege").active
+	for id in BuildData.DEFS:
+		var d: Array = BuildData.DEFS[id]["blade"]
+		var own: bool = b.blades.has(id)
+		var on: bool = b.blade == id
+		var btn := UiStyle.button("%s%s\n%s%s" % ["✓ " if on else "", d[0], d[1], "" if on else "\nTap to carry it" if own else "\n" + (why if why != "" else BuildingData.cost_text(Config.blade_cost))],
+				Color(0.6, 0.9, 0.6) if on else Color(0.95, 0.8, 0.55) if own or why == "" else Color(0.5, 0.5, 0.55), 20, Vector2(0, 104))
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.disabled = on or busy or not own and why != ""
+		btn.pressed.connect(func():
+			if own:
+				b.blade = id
+			else:
+				b.reforge(id)
+			_rebuild())
+		_box.add_child(btn)
 
 
 func _left(text: String, font_size: int, col: Color) -> Label:

@@ -775,6 +775,7 @@ func _clock_step(dt: float) -> void:
 				relics.morning()
 				hearth.morning()
 				Unmaking.it.morning(day)
+				hearth.hero.builds.powers["harvest"].dawn()
 				get_tree().call_group("converts", "crumble")
 				livestock._morning_searches()
 				get_tree().call_group("save", "save_soon")   # 44. Chat (Max): jeden Morgen nach der Belagerung speichern

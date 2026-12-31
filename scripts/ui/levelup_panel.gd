@@ -127,20 +127,30 @@ func _pop_in(row: Control) -> void:
 
 
 ## 3 verschiedene Angebote: "new:<id>" (neuer Skill) oder "up:<id>" (Verbesserung); sonst Boni.
-## Eins davon verbessert immer einen Skill aus der Leiste (26.12., Max: „man fühlt sich so schwach“).
+## Eins davon verbessert immer einen Skill aus der Leiste (26.12., Max: „man fühlt sich so schwach“), eins führt zum Ziel
+## (builds.gd). Ist die Leiste ausgelernt, vertiefen Karten Talisman und Klinge eines Builds ("deep:<Teil>").
 func _pick_options() -> Array[String]:
 	var pool: Array[String] = []
 	var bar: Node = player.skill_bar
 	var dark_ok: bool = player.madness.value >= Config.madness_dark_offer
 	for id in SkillData.DEFS:
-		if SkillData.is_dark(id) and not dark_ok and not bar.owns(id):
+		if SkillData.is_dark(id) and not dark_ok and not bar.owns(id) and not id in player.builds.goal_skills():
 			continue   # dunkle Skills nur bei Wahnsinn
 		if not bar.owns(id):
 			pool.append("new:" + id)
 		elif bar.level_of(id) < Config.max_skill_level:
 			pool.append("up:" + id)
 	pool.shuffle()
+	if player.builds.goal != "":   # Skills des Ziels zuerst verbessern
+		var fits := func(id): return id.substr(3) in player.builds.goal_skills()
+		pool = pool.filter(fits) + pool.filter(func(id): return not fits.call(id))
 	var out: Array[String] = pool.filter(func(id): return id.begins_with("up:") and bar.slots.has(id.substr(3))).slice(0, 1)
+	for k in player.builds.deepenable().slice(0, 2):
+		out.append("deep:" + k)
+	for id in player.builds.goal_skills():   # eine Karte passt zum Ziel (builds.gd), neue Skills in der Reihenfolge des Builds
+		if not bar.owns(id):
+			out.append("new:" + id)
+			break
 	for id in pool:
 		if out.size() < 3 and not out.has(id):
 			out.append(id)
@@ -159,6 +169,10 @@ func _card(id: String) -> Button:
 	if BONI.has(id):
 		text = "%s\nBonus\n%s" % [BONI[id]["name"], BONI[id]["desc"]]
 		col = Color(0.6, 0.9, 0.6)
+	elif id.begins_with("deep:"):
+		var k := id.substr(5)
+		text = "%s\nDeeper, %d of %d\n%s" % [Builds.title(k), player.builds.deep.get(k, 0) + 1, Config.deep_max, BuildData.RISE[k.get_slice(":", 0)]]
+		col = Color(1.0, 0.62, 0.3)
 	elif id.begins_with("new:"):
 		var sid := id.substr(4)
 		text = ("DARK: " if SkillData.is_dark(sid) else ("LIGHT: " if SkillData.is_light(sid) else "NEW: ")) + UiStyle.skill_text(sid) + SkillData.combo_text(sid, player.skill_bar.owns)
@@ -176,9 +190,9 @@ func _card(id: String) -> Button:
 	var sid := id.substr(id.find(":") + 1)
 	var bar: Node = player.skill_bar
 	var card: SkillCard
-	if BONI.has(id):
+	if BONI.has(id) or id.begins_with("deep:"):
 		card = SkillCard.make("", 1, "", Vector2.ZERO)
-		card.title = BONI[id]["name"]
+		card.title = text.get_slice("\n", 0)
 	else:
 		card = SkillCard.make(sid, bar.level_of(sid) + 1 if bar.owns(sid) else 1, bar.branches.get(sid, ""), Vector2.ZERO,
 				text.get_slice(":", 0) if id.begins_with("new:") else "")
@@ -231,7 +245,9 @@ func _choose(id: String) -> void:
 			player.bonus_wick += 20.0
 			player.lantern.fuel += 20.0
 		_:
-			if id.begins_with("up:"):
+			if id.begins_with("deep:"):
+				player.builds.deep[id.substr(5)] = player.builds.deep.get(id.substr(5), 0) + 1
+			elif id.begins_with("up:"):
 				var sid := id.substr(3)
 				if player.skill_bar.needs_branch(sid):
 					_show_branches(sid)

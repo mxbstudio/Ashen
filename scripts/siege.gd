@@ -300,7 +300,7 @@ func _start() -> void:
 		_to_spawn = roundi(_to_spawn * (1.0 + Config.rain_more))
 	night_id = night_type(fortress.day)
 	_night = NightData.DEFS[night_id]
-	_to_spawn = roundi(_to_spawn * _night["size"] * get_tree().get_first_node_in_group("gruft").siege_factor() * (1.0 + dread * Config.dread_size))
+	_to_spawn = roundi(_to_spawn * _night["size"] * get_tree().get_first_node_in_group("gruft").siege_factor() * _more())
 	_turn = _second_type(fortress.day)
 	_call_t = Config.gravecaller_after if _is_called(fortress.day) else -1.0
 	_caller = null
@@ -330,6 +330,11 @@ func _start() -> void:
 	Sfx.play("bell", 2.0, 0.0)
 	get_tree().call_group("hud", "toast",
 			"The bell tolls – the Avatar's storm!" if _boss_tier == 5 else "The bell tolls – siege!")
+
+
+## „Die Dunkelheit lernt“ bringt mehr Angreifer; ein Schwarm ist schon einer und wächst nur halb so stark.
+func _more() -> float:
+	return 1.0 + dread * Config.dread_size * (0.5 if _night.has("horde") else 1.0)
 
 
 func _usual_size() -> int:
@@ -376,7 +381,7 @@ func _turn_step() -> void:
 	night_id = _turn
 	_turn = ""
 	_night = NightData.DEFS[night_id]
-	var more := roundi(_usual_size() * _night["size"] * Config.turn_size * (1.0 + dread * Config.dread_size))
+	var more := roundi(_usual_size() * _night["size"] * Config.turn_size * _more())
 	_to_spawn += more
 	_foes += more
 	_elites = 0
@@ -409,9 +414,9 @@ func _call_step(delta: float) -> void:
 	if not _fallen.is_empty() and _fallen[0][2] <= 0.0 and attackers_alive() < Config.siege_column_max:
 		var f: Array = _fallen.pop_front()
 		var e: EnemyBase = f[0].new()
-		e.hp_scale = Config.gravecaller_life * (1.0 + dread * Config.enemy_life_share)
+		e.hp_scale = Config.gravecaller_life * (1.0 + dread * Config.dread_tough * Config.enemy_life_share)
 		_stand(e, f[1])
-		e.power *= 1.0 + dread
+		e.power *= 1.0 + dread * Config.dread_tough
 		e.xp = 0
 		_caller.beckon()
 
@@ -641,14 +646,14 @@ func _make(script: Script) -> EnemyBase:
 	e.player = player
 	e.siege_gate = gate
 	e.raider = raiding
-	e.hp_scale = _night.get("hp", 1.0) * (1.0 + dread * Config.enemy_life_share)
+	e.hp_scale = _night.get("hp", 1.0) * (1.0 + dread * Config.dread_tough * Config.enemy_life_share)
 	return e
 
 
 func _place(e: EnemyBase, pos: Vector3) -> void:
 	spawner.add_child(e)
 	e.speed *= _night.get("speed", 1.0)
-	e.power *= _night.get("power", 1.0) * (1.0 + dread)
+	e.power *= _night.get("power", 1.0) * (1.0 + dread * Config.dread_tough)
 	e.xp *= _night.get("xp", 1)
 	e.global_position = pos
 	if not e is Horde.Member:
@@ -678,7 +683,9 @@ func _pick_script() -> Script:
 func _spawn_one() -> void:
 	if _elites > 0 and _to_spawn <= _elites * _elite_gap:
 		_elites -= 1
-		var pool: Array = player.runes.pool.filter(func(r): return Elite.POWERS.has(r))
+		var pool: Array = player.builds.missing_runes().filter(func(r): return Elite.POWERS.has(r))   # was seinem Ziel fehlt, zuerst
+		if pool.is_empty():
+			pool = player.runes.pool.filter(func(r): return Elite.POWERS.has(r))
 		var id: String = pool[_rng.randi() % pool.size()]
 		var e := _make(NightData.Shield if Elite.POWERS[id][4] in ["wacht", "nacht"] else NightData.Lost)
 		_place(e, _front_pos())
@@ -827,6 +834,8 @@ func _defend(delta: float) -> void:
 			var d: float = e.global_position.distance_to(shooter.global_position)
 			if nest:
 				d = Vector2(e.global_position.x - shooter.global_position.x, e.global_position.z - shooter.global_position.z).length()
+			if d < best_d + 5.0:   # Ember Arsenal: lieber neben einen Brennenden
+				d -= player.builds.powers["pyre"].heat(e)
 			if d < best_d:
 				best_d = d
 				best = e

@@ -529,7 +529,7 @@ func _life_step(delta: float) -> void:
 					me.grief = maxf(me.grief - 30.0, 0.0)
 					if me.prayed_day != f.day and f.life.altar_level() > 0:
 						me.prayed_day = f.day
-						me.madness = maxf(me.madness - Config.altar_resident[f.life.altar_level() - 1], 0.0)
+						me.madness = maxf(me.madness - Config.altar_resident[mini(f.life.altar_level(), 3) - 1], 0.0)
 				else:
 					me.mind.soothe("tavern", Config.drive_social_mood)
 					if f.amount("bier") >= 1.0:   # ein Krug Bier (wie zum Essen)

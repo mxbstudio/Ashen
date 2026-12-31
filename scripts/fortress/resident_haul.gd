@@ -186,6 +186,7 @@ func _carry_step(delta: float) -> void:
 	me._carry = {}
 	if fort:
 		fort.hearth.fire("flink", me.global_position)
+		fort.hearth.hero.builds.powers["cuts"].hauled()
 	_after_carry()
 
 

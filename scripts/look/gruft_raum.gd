@@ -20,6 +20,8 @@ static func shape(b: GruftBau, i: int) -> void:
 			s.append(["c", m, 5.6])
 		"arena":
 			s.append(["c", m, 7.0])
+		"field":       # Saal der Vision (zones/vision.gd)
+			s.append(["c", m, 12.0])
 		"well":        # Rundgang um einen Schacht
 			s.append(["c", m, 7.0])
 			b._pits.append([m, 3.3, i, false])
@@ -64,6 +66,13 @@ static func furnish(b: GruftBau, i: int) -> void:
 			for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 				b.pillar(m + q * 4.6, rng.randf_range(2.0, 4.8) if q.x + q.y < 1 else 0.7)
 			b.skulls(Vector3(m.x - 5.2, 0, m.y + 1.4), 7)
+		"field":
+			for k in 9:
+				b.pillar(m + Vector2.from_angle(TAU * (k + 0.5) / 9.0) * 11.2, rng.randf_range(1.0, 5.2))
+			for a in [-PI * 0.75, -PI * 0.25, PI * 0.25, PI * 0.75]:
+				var p := m + Vector2.from_angle(a) * 9.6
+				b.bowl(Vector3(p.x, 0, p.y), true)
+			light(b, Vector3(m.x, 0, m.y), MOON, 7.0, 20.0, 2.2, 13.0)
 		"well":
 			_well(b, m)
 		"span":

@@ -205,7 +205,9 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		get_parent().add_child(num)
 		num.global_position = global_position + Vector3(randf_range(-0.3, 0.3), _bar_height() + 0.4, 0)
 	_show_hp()
-	if hp <= 0.0:
+	if hp <= 0.0 and has_meta("dream"):   # nur eine Vision (zones/vision.gd)
+		_die()
+	elif hp <= 0.0:
 		if _from and _from.is_in_group("player"):
 			get_tree().call_group("residents", "keeper_killed", self)
 		elif _from and _from.is_in_group("residents") and _from.state == Resident.State.DEFEND:
@@ -267,7 +269,7 @@ func _squash_scale(s: float, k: float) -> Vector3:
 
 ## In Brand setzen (Glutwurf): Schaden über Zeit.
 func ignite(dps: float, duration: float) -> void:
-	_burn_dps = maxf(_burn_dps, dps)
+	_burn_dps = maxf(_burn_dps if _burn_time > 0.0 else 0.0, dps)
 	_burn_time = maxf(_burn_time, duration)
 
 
@@ -283,7 +285,7 @@ func is_burning() -> bool:
 
 ## Restlicher Brandschaden (für die Kombo „Entfachen“).
 func burn_left() -> float:
-	return _burn_dps * maxf(_burn_time, 0.0)
+	return _burn_dps * clampf(_burn_time, 0.0, 10.0)   # wer brennt, bis er fällt, zählt wie 10 s
 
 
 func extinguish() -> void:
@@ -1113,6 +1115,7 @@ func _raid_move(target: Vector3, delta: float) -> Vector3:
 var _convert_t := 0.0
 var _convert_blast := false
 var _convert_target: Node3D = null
+var reap := 0.0                    # m: als Diener mit The Gleaner trifft jeder Schlag auch alle um sein Ziel (builds/harvest.gd)
 var _convert_check := 0.0
 var _convert_cd := 0.0
 var _rally_t := 0.0
@@ -1159,9 +1162,9 @@ func convert(duration: float, blast: bool) -> void:
 	num.global_position = global_position + Vector3(0, _bar_height() + 0.5, 0)
 
 
-## Am Morgen zerfallen die Auferstandenen (House of the Risen); wer auf Zeit bekehrt ist, bleibt.
+## Am Morgen zerfallen die Auferstandenen (House of the Risen); wer auf Zeit bekehrt ist oder bleiben darf (builds/harvest.gd), nicht.
 func crumble() -> void:
-	if is_inf(_convert_t):
+	if is_inf(_convert_t) and not has_meta("stays"):
 		_convert_t = 0.001
 
 
@@ -1217,7 +1220,12 @@ func _convert_think(delta: float) -> Vector3:
 	if _convert_cd <= 0.0:
 		_convert_cd = Config.convert_interval / (1.0 + _rally_haste if _rally_t > 0.0 else 1.0)
 		var dmg := hunt_damage * power * Config.convert_damage * (1.0 + _rally_dmg if _rally_t > 0.0 else 1.0)
+		var at := _convert_target.global_position
 		_convert_target.take_damage(dmg, self)
+		if reap > 0.0:
+			for e in player.runes._near(at, reap):
+				e.take_damage(dmg, self)
+			AshFx.wave(get_parent(), at, reap)
 		model.rotation.x = 0.25
 		get_tree().create_timer(0.12).timeout.connect(func(): if is_instance_valid(self): model.rotation.x = 0.0)
 	return Vector3.ZERO

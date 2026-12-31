@@ -7,6 +7,8 @@ extends Node3D
 ## Rune -> [Beiname, s zwischen zwei Einsätzen, s Vorwarnung, Halbmesser (m), Kraft]. Nur Runen dieses Laufs tauchen auf.
 const POWERS := {
 	"glut": ["Cinderbound", 6.0, 1.0, 6.5, "glut"],    # Glutwelle läuft von ihm weg: hindurchdashen
+	"flink": ["Swiftbound", 5.0, 0.8, 9.0, "stein"],
+	"hall": ["Echobound", 5.0, 1.0, 8.0, "glut"],
 	"dorn": ["Thornbound", 5.0, 1.1, 2.4, "dorn"],     # Dornen brechen aus, wo der Held steht: weggehen
 	"stein": ["Stonebound", 7.0, 0.9, 11.0, "stein"],   # Kette reißt den Helden heran: dashen
 	"wacht": ["Wardbound", 8.0, 0.8, 6.0, "wacht"],     # Aschekuppeln schützen alle um ihn, ihn selbst nicht: ihn zuerst erschlagen

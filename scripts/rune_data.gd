@@ -56,7 +56,7 @@ const WORDS := {
 	"choir": {"name": "Iron Choir", "runes": ["kette", "hall", "kette"], "text": "the bell tolls in every chained enemy"},
 	"breath": {"name": "Held Breath", "runes": ["stille", "nacht", "stille"], "text": "your shadow strikes five, and no one sees you"},
 	"fires": {"name": "Two Fires", "runes": ["schwur", "docht", "schwur"], "text": "one pillar falls where you stand, one at the gate"},
-	"eternal": {"name": "Eternal Hearth", "at": "hearth", "runes": ["glut", "glut", "glut"], "text": "the fire needs no wood for a whole day"},
+	"eternal": {"name": "Eternal Hearth", "at": "hearth", "runes": ["glut", "glut", "glut"], "text": "the fire needs no wood for a whole day, and embers rain on whoever stands before the gate"},
 	"crown": {"name": "Basalt Crown", "at": "hearth", "runes": ["stein", "stein", "hall"], "text": "the basalt bursts and hurls attackers back"},
 	"shift": {"name": "The Dead Shift", "at": "hearth", "runes": ["knochen", "nacht", "knochen"], "text": "the shadow keeps to its bench for three days"},
 	"table": {"name": "The Long Table", "at": "hearth", "runes": ["schlund", "morgen", "schlund"], "text": "one meal mends and comforts the whole village"},

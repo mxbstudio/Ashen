@@ -226,6 +226,8 @@ func _then(at: Vector3, might: float, long: float) -> void:
 	match id:
 		"glut":
 			to = middle()
+			if word() == "eternal" and _attacked():   # The Endless Pyre
+				hero.builds.powers["pyre"].rain(sqrt(might))
 			flare = maxf(flare, Config.day_length if word() == "eternal" else 60.0 * might * long)
 		"flink":
 			to = at

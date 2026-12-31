@@ -26,7 +26,7 @@ func _defend(delta: float) -> void:
 	var best: Node3D = null
 	var best_d: float = Config.resident_bow_range if me._fort() == null else me._fort().defense.shot_range(Config.resident_bow_range)
 	for e in me.get_tree().get_nodes_in_group("enemies"):
-		var d := me.global_position.distance_to(e.global_position)
+		var d: float = me.global_position.distance_to(e.global_position) - me._fort().hearth.hero.builds.powers["pyre"].heat(e)
 		if d < best_d and e.is_alive() and Lights.can_see(e.global_position, me.global_position) and e.threatens(me.global_position):   # nur, was man sieht und was etwas vorhat
 			best_d = d
 			best = e

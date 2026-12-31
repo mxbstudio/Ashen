@@ -110,6 +110,8 @@ func _on_siege_ended(held: bool, avatar: bool) -> void:
 		fortress.mood_shock(10.0, "held")   # gehalten: die Bewohner schöpfen Mut
 	if avatar and held:
 		Unmaking.it.avatar_broken()
+		fortress.hearth.hero.builds.grace += 2
+		get_tree().call_group("hud", "toast", "Two of your limits can fall now. Go to the village fire.", 8.0)
 	if avatar:
 		get_tree().call_group("hud", "toast", ("The Avatar is broken. He will gather himself until night %d." if held
 				else "The Avatar withdraws. He will return on night %d.") % (fortress.day + Config.avatar_every), 8.0)

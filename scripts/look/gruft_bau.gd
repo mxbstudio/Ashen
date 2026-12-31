@@ -82,7 +82,7 @@ func _plan(main_rooms: int, side_rooms: int, stairs: bool, kinds_of: Array) -> v
 		bag.erase(last)
 	for i in cells.size():
 		rooms.append(Vector2(cells[i]) * CELL)
-		kinds.append("ring" if i == 0 else last if i == main - 1 else bag.pop_back())
+		kinds.append(kinds_of[0] if main == 1 else "ring" if i == 0 else last if i == main - 1 else bag.pop_back())
 	for i in cells.size():
 		GruftRaum.shape(self, i)
 	for l in _links:

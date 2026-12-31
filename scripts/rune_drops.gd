@@ -4,6 +4,8 @@
 ##   jedem Boss (lieber eine, die noch fehlt). In jedem Lauf gibt es nur zehn der fünfzehn (Runes.pool).
 ## - Talismane (19.12.): Rottenführer Config.loot_mini_chance, Nacht-Bosse und Hauptmann loot_boss_chance, Verlorene
 ##   loot_lost_talisman – solange noch einer fehlt.
+##   Hat der Held ein Ziel (builds.gd), trägt ab Config.build_charm_night der nächste Boss sicher dessen Talisman, und Runen des Ziels
+##   kommen zuerst.
 ## - Ember Heart (26.12.): jeder Nacht-Boss, für die vierte Stufe eines Gebäudes (BuildingData.PATHS).
 ## - Waren (_goods): Eisen und Asche brauchen keinen Platz in der Trage, alles muss heim ins Lager.
 class_name RuneDrops
@@ -44,8 +46,9 @@ static func on_enemy_died(e: Node3D) -> void:
 				pl.goods["herz"] = pl.goods.get("herz", 0) + 1
 				pl.get_tree().call_group("hud", "toast", "Carry it home: it raises one building to level 4", 6.0)
 				return "Ember Heart")
-	if randf() < talisman:
-		_drop_talisman(e, pl)
+	var sure: String = pl.builds.goal_charm(day) if boss else ""   # Talisman seines Ziels
+	if sure != "" or randf() < talisman:
+		_drop_talisman(e, pl, sure)
 
 
 static func _drop_rune(e: Node3D, r: Runes, id := "") -> void:
@@ -54,8 +57,9 @@ static func _drop_rune(e: Node3D, r: Runes, id := "") -> void:
 	if (r.found < 3 or e.is_in_group("boss")) and pool.any(fresh):
 		pool = pool.filter(fresh)
 	r.found += 1
+	var want: Array = e.get_tree().get_first_node_in_group("player").builds.missing_runes() if r.found > 3 else []
 	if id == "":
-		id = pool.pick_random()
+		id = want[0] if not want.is_empty() else pool.pick_random()
 	LootDrop.drop(e.get_parent(), e.global_position, AshFx.EMBER, "Rune", "rune", func() -> String:
 		r.add(id)
 		if r.slots.has(""):
@@ -94,11 +98,13 @@ static func _drop_good(e: Node3D, pl: Node3D, g: String, n: int) -> void:
 
 
 ## Einen noch nicht gefundenen Talisman fallen lassen. false = alle schon gefunden.
-static func _drop_talisman(e: Node3D, pl: Node3D) -> bool:
-	var open := TalismanData.DEFS.keys().filter(func(id): return not pl.talismans.has(id))
+static func _drop_talisman(e: Node3D, pl: Node3D, tid := "") -> bool:
+	var day: int = e.get_tree().get_first_node_in_group("fortress").day
+	var open := TalismanData.DEFS.keys().filter(func(id): return not pl.talismans.has(id) and (day >= Config.build_charm_night or not TalismanData.DEFS[id].has("late")))
 	if open.is_empty():
 		return false
-	var tid: String = open[randi() % open.size()]
+	if tid == "":
+		tid = open[randi() % open.size()]
 	LootDrop.drop(e.get_parent(), e.global_position, Color(1.0, 0.68, 0.28), "Talisman", "talisman", func() -> String:
 		pl.gain_talisman(tid)
 		return TalismanData.name_of(tid))

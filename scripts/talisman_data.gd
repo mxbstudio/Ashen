@@ -31,6 +31,13 @@ const DEFS := {
 			"desc": "Madness also drops at the gate fires"},
 	"madstone": {"name": "Madstone",
 			"desc": "Dark skills +50 % damage, but madness rises twice as fast"},
+	# Endgame-Builds (builds/build_data.gd): liegen erst ab Config.build_charm_night irgendwo
+	"sootlung": {"name": "Soot Lung", "late": true,
+			"desc": "Whatever dies burning sets the four nearest enemies alight"},
+	"gravedirt": {"name": "Grave Dirt", "late": true,
+			"desc": "Two slain enemies may rise and serve you. At dawn your risen haul wood and stone, and two of them stay"},
+	"ashthread": {"name": "Ash Thread", "late": true,
+			"desc": "Your dashes leave up to three lines. Stand still for a breath and they all cut at once. A dash through three enemies, or a cut that hits, readies your dash"},
 }
 
 

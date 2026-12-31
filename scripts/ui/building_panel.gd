@@ -567,7 +567,7 @@ func _upgrade() -> Button:
 	var nl: int = b.level + 1
 	var up: Button
 	if _path_open():
-		up = _offer("", "Level 4", "Choose one of two paths", {}, "", true)
+		up = _offer("", "Level 4", "Choose one of two paths" if BuildingData.PATHS[b.kind].size() > 1 else BuildingData.PATHS[b.kind]["a"][0], {}, "", true)
 		up.pressed.connect(func(): _tab = 99; _rebuild())   # letzte Seite: Improve
 	else:
 		var cost: Dictionary = fortress.construction.improve_cost(b)
@@ -583,11 +583,11 @@ func _upgrade() -> Button:
 var _way := ""
 
 func _paths() -> void:
-	_box.add_child(_section("Level 4: choose one path"))
+	_box.add_child(_section("Level 4: choose one path" if BuildingData.PATHS[b.kind].size() > 1 else "Level 4"))
 	_box.add_child(_text("The choice is final. The boss of every %dth night carries an Ember Heart (you have %d)" % [Config.boss_night_every,
 			int(fortress.amount("herz"))], 18, Color(1, 1, 1, 0.6)))
 	var why: String = fortress.missing_text(Config.path_cost)
-	for w: String in ["a", "b"]:
+	for w: String in BuildingData.PATHS[b.kind]:
 		var sure: bool = _way == b.kind + w and why == ""
 		var btn := UiStyle.button("%s\n%s\n%s" % [BuildingData.PATHS[b.kind][w][0], BuildingData.path_text(b.kind, w),
 				"Tap again: there is no way back" if sure else BuildingData.cost_text(Config.path_cost) if why == "" else why],

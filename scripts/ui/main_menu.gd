@@ -421,6 +421,9 @@ func _run_screen() -> void:
 	_box.add_child(UiStyle.label("New Run", 52, Color(1, 0.7, 0.35)))
 	_box.add_child(UiStyle.label("Legacy: %d ash · %d runs · best: %d nights" % [ash, int(e.get("runs", 0)),
 			int(e.get("best", 0))], 22, Color(0.8, 0.8, 0.78)))
+	var seals: Array = e.get("builds", []).filter(func(b): return BuildData.DEFS.has(b))
+	if not seals.is_empty():   # ganze Endgame-Builds früherer Läufe (builds.gd)
+		_box.add_child(UiStyle.label("Sealed in the crypt: " + ", ".join(seals.map(func(b): return BuildData.DEFS[b]["name"])), 20, Color(1.0, 0.62, 0.3)))
 	_box.add_child(UiStyle.label("Who comes through the gate with you?", 28, Color(1, 0.85, 0.6)))
 	for id in _offer:
 		var o: Dictionary = Run.ORIGINS[id]

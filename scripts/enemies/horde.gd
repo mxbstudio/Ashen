@@ -117,7 +117,7 @@ func open_at(p: Vector3) -> bool:
 func break_in(n: int) -> Array:
 	var g := Vector2(_gate.global_position.x, _gate.global_position.z)
 	_all.sort_custom(func(a, b): return a.at.distance_squared_to(g) < b.at.distance_squared_to(g))
-	return _all.slice(0, n).map(func(m): return m.embody())
+	return _all.filter(func(m): return m.is_alive()).slice(0, n).map(func(m): return m.embody())   # Tote räumt erst das nächste Bild weg
 
 
 ## Belagerung vorbei: Wer noch lebt, wird zu Asche, einer nach dem anderen. Danach räumt sie sich selbst weg.

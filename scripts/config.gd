@@ -285,6 +285,16 @@ var shroom_mood := [0.0, 6.0, 15.0, 30.0]   # so viel schlechter ist die Stimmun
 var altar_resident := [4.0, 8.0, 14.0]      # so viel nimmt ein Gebet einem Bewohner, je Altar-Stufe (höchstens eins am Tag)
 # Vierte Stufe (26.12., Max: „wo man sich für eine Sache entscheiden muss“): BuildingData.PATHS, endgültig für den Lauf
 var path_cost := {"herz": 1, "bretter": 30, "stein": 30}   # ein Ember Heart je Nacht-Boss (rune_drops.gd)
+# Endgame-Builds (31.12., builds/): Klinge umschmieden, Grenze heben, Vertiefungen
+var blade_cost := {"herz": 1, "asche": 60}
+var limit_ash := 50               # je Grenze, zwei je Avatar
+var bar_lift := 0.25               # Grenze der Leiste gehoben: mehr Schaden (für freie Mischungen)
+var deep_max := 5                 # so oft lässt sich ein Talisman oder eine Klinge vertiefen
+var build_charm_night := 8         # ab dieser Nacht liegen die Talismane der Builds in der Welt
+var forever := 600.0               # s: „brennt, bis er fällt“
+var cut_damage := 1.4              # Schnittlinie, × mittlerer Treffer
+var risen_load := 3                # Holz oder Stein, das ein Auferstandener am Morgen bringt
+var yard_arrows := 1               # The Runners' Yard: Pfeile alle 5 s während eines Angriffs
 var path_seconds := 14.0           # so lange wächst der Bau
 var ward_saves := 3                # Mercy Ward: so viele Tote am Tag überleben …
 var ward_share := 1.0              # … und liegen so viele Tage im Bett
@@ -571,8 +581,9 @@ var enemy_life_share := 0.45       # 29.12.: ihr Leben wächst nur mit diesem An
 # 31.12. Späte Nächte mit echter Gefahr (siege.dread, siege._turn_step)
 var dread_from := 6                # „Die Dunkelheit lernt“: ab dieser Nacht passt sie sich dem Dorf an
 var dread_step := 0.25             # blieb das Tor über 85 %: so viel stärker; über 60 %: 0,4 davon; unter 30 %: so viel schwächer, nach einem Einbruch dreimal
-var dread_max := 2.5               # höchstens; Schaden × (1 + dread), Leben mit enemy_life_share davon …
-var dread_size := 0.3              # … und Zahl der Angreifer mit diesem Anteil
+var dread_max := 2.5               # höchstens
+var dread_size := 0.6              # davon mehr Angreifer (31.12.: mehr statt zähere, vorher 0,3) …
+var dread_tough := 0.5             # … und mehr Schaden, Leben mit enemy_life_share davon (vorher 1,0)
 var turn_from := 8                 # „Die Nacht kippt“: ab dieser Nacht …
 var turn_chance := 0.5             # … folgt so oft eine zweite Nachtart (nicht in Boss-Nächten)
 var turn_left := 25                # sobald höchstens so viele der ersten übrig sind …

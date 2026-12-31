@@ -145,6 +145,8 @@ func perform(id: String, mods: Array, mult := 1.0, extra := 0, combo: Combo = nu
 	dmg_mult *= 1.0 + player.skill_bar.round_bonus
 	dmg_mult *= 1.0 + player.rally_bonus()   # Weckruf
 	dmg_mult *= 1.0 + player.madness.damage_bonus()
+	if player.builds.lifted.has("bar"):
+		dmg_mult *= 1.0 + Config.bar_lift
 	if _tal("ashheart") and player.lantern.fraction() < 0.3:
 		dmg_mult *= 1.4
 	if SkillData.is_light(id):
@@ -279,6 +281,7 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	if target is Keeper:
 		target.hits[skill] = target.hits.get(skill, 0.0) + dealt
 	player.runes.struck(target, amount, ctx)
+	player.builds.struck(target)
 	if not target.is_alive():   # 19.12. Ahnengruft: Kills je Skill, Bewohner gerettet
 		Run.count("kills", 1.0, skill)
 		Chronicle.keeper_slew(get_tree().get_first_node_in_group("fortress").day)
@@ -372,10 +375,12 @@ func on_enemy_died(e: Node3D, was_burning: bool) -> void:
 	if player.skill_bar.aura_on("knell") and _flat_dist(e.global_position, player.global_position) <= Config.knell_range:
 		call_deferred("_knell", e.global_position)   # Grabgeläut (20. Chat), verzögert: Ketten ohne Rekursion
 	player.runes.on_kill(e)
-	RuneDrops.on_enemy_died(e)
+	player.builds.on_kill(e, was_burning)
+	if not e.has_meta("dream"):
+		RuneDrops.on_enemy_died(e)
 	if e.has_meta("nemesis"):
 		SpawnerScript.nemesis_slain(get_tree())
-	if was_burning and player.way("workshop_b"):   # Ember Arsenal: verzögert, Ketten ohne Rekursion
+	if was_burning and player.builds.house("pyre"):   # Ember Arsenal: verzögert, Ketten ohne Rekursion
 		call_deferred("_explode", e.global_position, Config.arsenal_radius, Config.arsenal_blast, e, Config.arsenal_burn)
 	if was_burning and _br("ember", "b"):
 		_combo(e, "Spark Death!")

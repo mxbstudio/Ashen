@@ -860,6 +860,25 @@ func rinne(p: Array) -> void:   # steinerne Rinne mit flüssiger Glut
 func form(o: Vector3) -> void:   # Gussform mit glühender Klinge
 	kiste(o + UP * 0.08, v(0.42, 0.16, 0.95), col(QUADER * 0.7, 0.2)); kiste(o + v(0, 0.165, -0.08), v(0.085, 0.02, 0.6), Color(1.0, 0.36, 0.06, 0.85)); kiste(o + v(0, 0.165, 0.24), v(0.25, 0.02, 0.05), Color(1.0, 0.36, 0.06, 0.7)); kiste(o + v(0, 0.165, 0.34), v(0.04, 0.02, 0.2), Color(1.0, 0.3, 0.05, 0.5))
 
+## The Runners' Yard: Ausguck über dem First, Lastseile hinab zu den Pfosten, offene Laderampe mit Pfeilfässern.
+func vorratslager_4a() -> void:
+	vorratslager(3)
+	var o := v(0, 6.2, -0.55); kiste(o, v(1.75, 0.16, 1.75), col(HOLZ * 1.3)); kiste(o + UP * -0.7, v(1.1, 1.4, 1.1), col(HOLZ * 0.8))
+	for x in [-0.72, 0.72]: for z in [-0.72, 0.72]: krumm(o + v(x, 0, z), o + v(x, 1.75, z), 0.075, HOLZ, 0.02)
+	for q in [[v(-0.8, 0.08, 0.8), v(0.8, 0.08, 0.8)], [v(0.8, 0.08, 0.8), v(0.8, 0.08, -0.8)]]: zaun(o + q[0], o + q[1])
+	helm(o + UP * 1.72, 1.12, 2.3, 0.06); laterne(o + v(0, 1.6, 0.1), 1.1, 3.0); banner(o + v(0.0, -0.05, 0.92), 0.62, 1.9)
+	rohr([o + v(0.55, 1.0, 0.75), o + v(0.75, 0.98, 1.0), o + v(0.95, 1.16, 1.22), o + v(1.0, 1.42, 1.32)], 0.04, 0.13, BEIN, 7)   # Horn des Ausrufers
+	for s in [-1, 1]:   # Lastseile: Beutel gleiten vom Ausguck in den Hof
+		var a := o + v(s * 0.72, 1.45, 0.72); var e := v(s * 1.85, 2.35, 2.35); stamm(v(e.x, 0, e.z), e + UP * 0.15, 0.1, HOLZ * 1.2); steinring(v(e.x, 0, e.z), 0.2, 0.14, 6, 0.1)
+		rohr(bogen(a, e, UP * -0.35, 6), 0.022, 0.022, HELL, 4)
+		for k in [0.3, 0.55, 0.8]:
+			var m: Vector3 = a.lerp(e, k) + UP * -0.35 * sin(k * PI); rohr([m, m + UP * -0.22], 0.012, 0.012, HELL, 3); rund(m + UP * -0.56, [Vector2(0, 0), Vector2(0.15, 0.06), Vector2(0.13, 0.24), Vector2(0.04, 0.34)], 7, LEDER * 1.2, 0.25)
+		laterne(e + v(0, 0.02, 0.12), 0.75, 2.2)
+	pultdach(v(0.95, 0, 2.0), 1.7, 0.95, 2.1, 2.6)
+	for x in [0.55, 1.3]:   # Pfeile für das Tor
+		fass(v(x, 0, 2.15), 0.26, 0.6); for i in 9: var d := v(rnd(-.16, .16), 0, rnd(-.16, .16)); rohr([v(x, 0.4, 2.15) + d, v(x, 1.15 + rnd(0, .1), 2.15) + d * 1.5], 0.012, 0.012, HELL * 1.4, 3); kiste(v(x, 1.12, 2.15) + d * 1.5, v(0.05, 0.14, 0.012), col(BEIN * 0.8), Basis(UP, rnd(0, 3)))
+	karren(v(-1.15, 0, 2.55)); sack(v(-0.35, 0, 2.2), 0.5)
+
 const FLACH := ["kochstelle", "holzfaeller", "sammler", "vorratslager", "baeckerei", "heilerstube", "werkstatt", "zimmerei"]   # ab Stufe 2 auch niedrig (BuildingData.LOW)
 const ARTEN := {"tor": 5, "tor_offen": 5, "feuerstelle": 1, "aschefaenger": 3, "friedhof": 3, "grabstein": 4,
 		"kochstelle": 3, "holzfaeller": 3, "sammler": 3, "vorratslager": 3, "baeckerei": 3, "fluegel": 1, "heilerstube": 3,

@@ -176,7 +176,7 @@ func _collect() -> Dictionary:
 			"talismans": Array(player.talismans), "equipped": Array(player.equipped),
 			"gear": player.gear.keys(), "armor": player.armor,
 			"bonus": [player.bonus_hp, player.bonus_wick],
-			"runes": player.runes.save_data(),
+			"runes": player.runes.save_data(), "builds": player.builds.save_data(),
 		},
 		"fort": {
 			"stock": fortress.stock.duplicate(), "tool_wear": fortress.crafting.tool_wear,
@@ -471,6 +471,7 @@ func _apply_player(p: Dictionary) -> void:
 			player.gear[str(s)] = true
 	player.set_armor(ArmorData.load_data(p.get("armor", {}), p.get("gear", [])))
 	player.runes.load_data(p.get("runes", {}), p.get("sockets", {}))
+	player.builds.load_data(p.get("builds", {}))
 	var bo: Array = p.get("bonus", [0.0, 0.0, 0])
 	player.bonus_hp = float(bo[0])
 	player.bonus_wick = float(bo[1])

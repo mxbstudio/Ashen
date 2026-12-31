@@ -49,6 +49,7 @@ var _hit_at := -99.0               # Lamellen: Zeitpunkt des letzten Treffers
 var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“, Herkunft
 var bonus_wick := 0.0              # Bonus-Karte „Langer Docht“
 var runes := Runes.new()           # Glutrunen im Stab (24.12., runes.gd)
+var builds := Builds.new()         # Endgame-Builds (31.12., builds/builds.gd)
 var _stuck_t := 0.0                # Takt der Prüfung, ob er in einem Gebäude steckt
 var _push_t := 0.0                 # s, die er laufen will (_check_pocket)
 var _push_from := Vector3.ZERO
@@ -117,6 +118,7 @@ func _ready() -> void:
 	madness.name = "Madness"
 	add_child(madness)
 	add_child(runes)
+	add_child(builds)
 
 
 func is_alive() -> bool:
@@ -158,7 +160,9 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 	var foe := Run.foe_kind(_from)   # 19.12. Ahnengruft: Last „Old Wound“, Schaden je Gegnerart
 	if foe != "" and foe == Run.mask.get("foe", ""):
 		amount *= 1.0 + Run.mask_bonus("foe_dmg")
-	amount = _armor_block(amount, foe)
+	amount = builds.guard(_armor_block(amount, foe))
+	if amount <= 0.0:
+		return
 	# Kein plötzlicher Tod: alle Treffer zusammen nehmen auf einmal höchstens burst_cap (29.12.)
 	var cap := Config.burst_cap_boss if _from and _from.is_in_group("boss") else Config.burst_cap
 	amount = minf(amount, maxf(max_hp() * (cap - _burst), 1.0))

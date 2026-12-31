@@ -127,6 +127,8 @@ func is_engaged() -> bool:
 func _die() -> void:
 	_interrupt()
 	super._die()
+	if is_converted():
+		return   # diente dem Helden (builds/harvest.gd)
 	if tier > 0:
 		get_tree().call_group("hud", "toast", "%s has fallen!" % boss_name, 4.0)
 		Sfx.play("bell", 0.0, 0.0)

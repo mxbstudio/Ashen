@@ -7,11 +7,12 @@ extends RefCounted
 ## Wirkung über Fortress.way("altar_a") usw.
 const PATHS := {
 	"infirmary": {"a": ["Mercy Ward", "Up to %d people a day survive their death and spend a day in bed"],
-		"b": ["House of the Risen", "The fallen rise at once and fight for you until morning. Then they are ash, and the village grieves harder"]},
+		"b": ["House of the Risen", "The fallen rise at once and fight for you until morning, and so do two of the enemies you slay. Then they are ash, and the village grieves harder"]},
 	"altar": {"a": ["Chapel of Dawn", "At night madness fades for everyone, and your lantern reaches %d %% further"],
 		"b": ["Black Chapel", "+1 %% damage for every %d madness. The altar no longer calms you"]},
 	"workshop": {"a": ["Iron Guard", "%d residents in heavy plate hold the ground outside the gate during sieges"],
-		"b": ["Ember Arsenal", "The village shoots burning arrows. Whatever dies burning bursts and sets the next ones alight"]}}
+		"b": ["Ember Arsenal", "The village shoots burning arrows. Whatever dies burning bursts and sets the next ones alight"]},
+	"storehouse": {"a": ["The Runners' Yard", "Every load your people set down readies your dash, and your dash leaves a line that cuts when you stand still. During sieges runners bring arrows to the gate"]}}
 
 
 static func path_text(kind: String, way: String) -> String:
