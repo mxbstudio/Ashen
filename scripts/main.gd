@@ -40,10 +40,13 @@ func _ready() -> void:
 func intro() -> void:
 	get_tree().call_group("hud", "toast", "The passage in the wall has gone unguarded for centuries.", 6.0)
 	get_tree().call_group("hud", "toast", "Keep the fire burning, defend the gate.", 6.0)
-	get_tree().call_group("hud", "toast", "Survive the onslaught (%d nights)." % Config.nights_to_win, 6.0)
+	get_tree().call_group("hud", "toast", "They come every night. On night %d the Avatar of Darkness leads them." % Config.avatar_every, 6.0)
 	get_tree().call_group("hud", "toast", "The vanguard is here – the main host follows on day %d, the stragglers on day %d." % [
 			Config.troop2_day, Config.troop3_day], 7.0)
-	get_tree().call_group("hud", "toast", "Build via “Build” – first a Cookfire (grain → porridge), then a Woodcutter's Hut by the grove.", 7.0)
+	if Run.treeless():
+		get_tree().call_group("hud", "toast", "No tree grows here. The fire eats the dead: carry them in before the bell tolls, or they rise.", 9.0)
+	get_tree().call_group("hud", "toast", "Build via “Build” – first a Cookfire (grain → porridge)%s." % ("" if Run.treeless()
+			else ", then a Woodcutter's Hut by the grove"), 7.0)
 
 
 ## 31. Chat (FPS): die 3D-Welt in geringerer Auflösung zeichnen (Werte-Menü „Grafik: Auflösung 3D“) – Bedienung und
@@ -103,19 +106,17 @@ func _on_player_died() -> void:
 func _on_boss_defeated() -> void:
 	boss_defeated = true
 	get_tree().call_group("hud", "toast", "The Captain has fallen …")
-	get_tree().call_group("hud", "toast", "The final storm will be weaker.")
+	get_tree().call_group("hud", "toast", "The Avatar's first storm will be weaker.")
 
 
-func _on_siege_ended(held: bool, final: bool) -> void:
+func _on_siege_ended(held: bool, avatar: bool) -> void:
 	if held:
 		fortress.mood_shock(10.0, "held")   # gehalten: die Bewohner schöpfen Mut
-	if final and held:
-		main_menu.show_end("The fire burns on",
-				"%d nights survived – the gate held.\nVictory!" % Config.nights_to_win, true)
-	elif final:
-		get_tree().call_group("hud", "toast", "The gate has fallen – they will return tomorrow night!")
+	if avatar:
+		get_tree().call_group("hud", "toast", ("The Avatar is broken. He will gather himself until night %d." if held
+				else "The Avatar withdraws. He will return on night %d.") % (fortress.day + Config.avatar_every), 8.0)
 
 
 func _on_fire_out() -> void:
 	main_menu.show_end("The fire has gone out",
-			"The darkness has swallowed the camp.\nThe passage is lost.")
+			"The darkness has swallowed the camp.\nThe passage is lost.", false)

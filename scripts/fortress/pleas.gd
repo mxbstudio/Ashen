@@ -154,8 +154,8 @@ func _pick() -> Dictionary:
 	wise.sort_custom(func(a, b): return a.wits > b.wits)
 	if wise[0].wits >= 3:
 		if f.wood_seconds_left() < Config.day_length - f.day_time + Config.duty_fire_margin:
-			opts.append([0.85, wise[0], "warn_wood", "The fire won't last the night, Keeper. Let wood come first today.",
-					"Someone has to tell the Keeper about the fire.", [["Wood first", "rush:holz"], ["We'll manage", "no"]]])
+			opts.append([0.85, wise[0], "warn_wood", "The fire won't last the night, Keeper. Let %s come first today." % Goods.name_of("holz").to_lower(),
+					"Someone has to tell the Keeper about the fire.", [["%s first" % Goods.name_of("holz"), "rush:holz"], ["We'll manage", "no"]]])
 		elif f.food_days() < Config.duty_food_days * 0.75:
 			opts.append([0.8, wise[0], "warn_food", "The stores are nearly empty. Let food come first today, Keeper.",
 					"Someone has to tell the Keeper about the stores.", [["Food first", "rush:nahrung"], ["We'll manage", "no"]]])
@@ -227,7 +227,8 @@ func _errand_need() -> Array:
 	if f.stone < Config.plea_errand * 1.5:
 		return ["stone", "We have no stone left for the walls. Bring %d from the cliffs, Keeper?" % Config.plea_errand, Config.plea_errand]
 	if f.wood_seconds_left() < Config.day_length * 1.5:
-		return ["wood", "The woodpile is low. Could you bring %d from the forest, Keeper?" % Config.plea_errand, Config.plea_errand]
+		return ["wood", ("The fire is hungry. Could you carry %d of the dead inside, Keeper?" if Run.treeless()
+				else "The woodpile is low. Could you bring %d from the forest, Keeper?") % Config.plea_errand, Config.plea_errand]
 	if f.food_days() < 2.5:
 		return ["food", "There's little left to eat. Bring %d from outside, Keeper?" % Config.plea_errand, Config.plea_errand]
 	return []

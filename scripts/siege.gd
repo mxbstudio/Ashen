@@ -1,4 +1,4 @@
-## Belagerungen kommen nachts: ab Nacht 2 jede Nacht (Balancing 30.11., vorher 2, 4, 6, 8) und immer in der letzten Nacht (Config.nights_to_win).
+## Belagerungen kommen nachts: ab Nacht 2 jede Nacht (Balancing 30.11., vorher 2, 4, 6, 8), ohne Ende (31.12.).
 ## Ablauf:
 ##   1. Warnung: Die Wache ruft Config.watch_warning (5 s) vor der Nachtruhe (Wunsch Max,
 ##      achter Chat – ersetzt das unruhige Flackern und Grollen). 
@@ -6,16 +6,14 @@
 ##   2. Mit der Nachtruhe läutet die Glocke: Gegner erscheinen vor dem Tor und schlagen darauf ein.
 ##   3. Bewohner steigen auf den Wachturm und schießen von dort (ohne Turm: niemand). Der Hüter kann draußen mitkämpfen.
 ##   4. Ende: alle Angreifer tot -> überstanden. Tor fällt -> Einbruch (Balancing 30.11.): die Angreifer dringen
-##      ins Lager ein, jagen Bewohner und plündern den Lagerplatz, bis sie erschlagen sind oder nach
+##      ins Lager ein, jagen Bewohner, plündern und treten das Feuer aus (fire.gd), bis sie erschlagen sind oder nach
 ##      Config.raid_time Sekunden mit ihrer Beute abziehen.
-## Hält das Tor in der letzten Nacht, ist das Spiel gewonnen. Fällt es, kommen sie in der nächsten Nacht wieder.
-## Wer vorher den Hauptmann besiegt, hat es im letzten Sturm leichter.
-## Boss-Nächte (Wunsch Max 2.12.): alle Config.boss_night_every Nächte (10, 20, 30, 40) kommt ein Nacht-Boss mit,
-## in der letzten Nacht (50) der Avatar der Dunkelheit (siehe enemies/boss.gd). Die Belagerung endet erst, wenn auch er fällt.
+## Der Lauf endet erst, wenn das Feuer ausgeht. Wer den Hauptmann besiegt, hat es im Sturm des Avatars leichter.
+## Boss-Nächte (Wunsch Max 2.12.): alle Config.boss_night_every Nächte kommt einer der vier Nacht-Bosse mit (reihum), alle
+## Config.avatar_every Nächte der Avatar der Dunkelheit (enemies/boss.gd). Die Belagerung endet erst, wenn auch er fällt.
 extends Node
 
-signal siege_started(final: bool)
-signal siege_ended(held: bool, final: bool)
+signal siege_ended(held: bool, avatar: bool)
 
 const ArrowScript := preload("res://scripts/arrow.gd")
 const WorldScript := preload("res://scripts/world.gd")
@@ -33,9 +31,7 @@ const TorchScript := preload("res://scripts/enemies/enemy_torch.gd")
 @export var player: Node3D
 
 var active := false
-var won := false                   # letzter Sturm gehalten
 var last_night := 0                # in dieser Nacht (= Tag) gab es zuletzt eine Belagerung
-var is_final := false
 var count := 0                     # wie viele Belagerungen schon waren
 var _to_spawn := 0
 var _elites := 0                    # so viele Runenträger kommen noch …
@@ -63,6 +59,8 @@ var _horn_ms := -100000              # 25. Chat: letztes Kriegshorn
 var _column_done := false          # 27. Chat: der lange Zug dieser Belagerung ist schon aufgebrochen
 var _open_squad = null             # … dieser nimmt gerade neue Angreifer auf
 var _horde: Horde = null           # 28.12.: die Schwarm-Nacht (enemies/horde.gd) …
+var _risers: Array = []            # Bonereach: [Haufen, so viele davon] – die lagen schon beim Läuten draußen und stehen auf
+var _riser_t := 0.0
 var _wave := 0                     # … so viele ihrer Welle müssen noch erscheinen
 
 
@@ -72,34 +70,33 @@ func _ready() -> void:
 	gate.broken.connect(_on_gate_broken)
 
 
-## Kommt in Nacht n eine Belagerung? Die letzte Nacht (und jede danach, falls das Tor fiel) immer.
+## Kommt in Nacht n eine Belagerung?
 func is_siege_night(n: int) -> bool:
-	if n >= Config.nights_to_win:
-		return true
-	return n >= Config.siege_first_night and (n - Config.siege_first_night) % maxi(Config.siege_every, 1) == 0
+	return boss_tier(n) == 5 or n >= Config.siege_first_night and (n - Config.siege_first_night) % maxi(Config.siege_every, 1) == 0
 
 
 ## Kommt heute Nacht noch eine Belagerung?
 func siege_tonight() -> bool:
-	return not won and is_siege_night(fortress.day) and last_night < fortress.day
+	return is_siege_night(fortress.day) and last_night < fortress.day
 
 
-func is_final_night() -> bool:
-	return fortress.day >= Config.nights_to_win
+## Tobt gerade der Sturm des Avatars?
+func avatar_storm() -> bool:
+	return active and _boss_tier == 5
 
 
-## Welcher Boss kommt in Nacht n? 0 = keiner, 1–4 = Nacht-Bosse, 5 = Avatar der Dunkelheit (letzte Nacht).
 ## Kommt in dieser Belagerung ein Boss oder Rottenführer? (für den Dunkelheits-Look: Boss-Nacht rötlich, 19. Chat)
 func has_boss() -> bool:
 	return active and (_boss_tier > 0 or _mini > 0)
 
 
+## Welcher Boss kommt in Nacht n? 0 = keiner, 1–4 = Nacht-Bosse reihum, 5 = Avatar der Dunkelheit.
 func boss_tier(n: int) -> int:
-	if n >= Config.nights_to_win:
+	if n > 0 and n % Config.avatar_every == 0:
 		return 5
 	if Config.boss_night_every <= 0 or n % Config.boss_night_every != 0:
 		return 0
-	return clampi(n / Config.boss_night_every, 1, 4)
+	return posmod(n / Config.boss_night_every - 1 + Run.LAGEN.get(Run.lage, {}).get("boss", 0), 4) + 1
 
 
 ## Kommt bei der n-ten Belagerung (in Nacht night) ein kleiner Boss? Gibt seine Nummer zurück (0 = nein).
@@ -197,9 +194,11 @@ func _process(delta: float) -> void:
 	if fortress.day != _announced_day:
 		_announced_day = fortress.day
 		# Keine Morgen-Meldung mehr für normale Belagerungen, Rottenführer und Nacht-Bosse (Wunsch Max, zehnter Chat):
-		# „wer es verpennt, ist selbst schuld“ – gewarnt wird nur noch vom Hund kurz vorher. Nur die letzte Nacht wird angesagt.
-		if siege_tonight() and is_final_night():
-			get_tree().call_group("hud", "toast", "The last night – the Avatar of Darkness comes!", 6.0)
+		# „wer es verpennt, ist selbst schuld“ – gewarnt wird nur noch vom Hund kurz vorher. Nur der Avatar wird angesagt.
+		_milestones()
+		if boss_tier(fortress.day) == 5:
+			get_tree().call_group("hud", "toast", "Tonight the Avatar of Darkness comes!" if fortress.day == Config.avatar_every
+					else "Tonight the Avatar of Darkness returns – stronger than before!", 7.0)
 		elif siege_tonight() and fortress.day >= Config.rain_first and boss_tier(fortress.day) == 0 \
 				and _rng.randf() < Config.rain_chance:
 			rain_day = fortress.day
@@ -213,11 +212,26 @@ func _process(delta: float) -> void:
 			return
 	if active:
 		_spawn_step(delta)
+		_riser_step(delta)
 		_squad_step(delta)
 		_extras_step(delta)
 		_defend(delta)
 		_mark_last()
 		_check_end()
+
+
+## 31.12. (endloser Lauf): Jeden Morgen – neuer Rekord, größeres Feuer, neuer Fluch. Wie viele Flüche schon dazukamen, steht
+## in Run.late: so holt auch ein geladener Stand genau die fehlenden nach.
+func _milestones() -> void:
+	var held: int = fortress.day - 1
+	if held > 1 and held == int(get_tree().get_first_node_in_group("save").erbe().get("best", 0)) + 1:
+		get_tree().call_group("hud", "toast", "No fire of yours has ever burned this long.", 6.0)
+	if held > 0 and held % Config.fire_grow_every == 0:
+		get_tree().call_group("hud", "toast", "%s nights it has burned – the fire's light reaches further." % Run.number(held, true), 7.0)
+	while fortress.day >= Config.curse_from + Config.curse_every * Run.late:
+		var id := Run.late_curse()
+		if id != "":
+			get_tree().call_group("hud", "toast", "A curse settles over the passage: %s – %s." % [Run.CURSES[id]["name"], Run.CURSES[id]["text"]], 9.0)
 
 
 ## 23. Chat: Sind nur noch wenige Angreifer übrig (und keiner kommt mehr nach), sind sie markiert:
@@ -261,21 +275,18 @@ func _start() -> void:
 	active = true
 	gate.low = 1.0
 	fire.omen = false
-	is_final = is_final_night()
 	last_night = fortress.day
 	fortress.mood_shock(-Config.siege_fear)
 	count += 1
-	if is_final:
-		_to_spawn = Config.final_siege_size_boss if get_parent().get("boss_defeated") else Config.final_siege_size
-	else:
-		_to_spawn = mini(Config.siege_size + Config.siege_growth * (count - 1),
-				maxi(Config.siege_size_max, Config.siege_size))
-		if rain_day == fortress.day:
-			_to_spawn = roundi(_to_spawn * (1.0 + Config.rain_more))
+	_boss_tier = boss_tier(fortress.day)
+	_to_spawn = mini(Config.siege_size + Config.siege_growth * (count - 1), maxi(Config.siege_size_max, Config.siege_size))
+	if _boss_tier == 5 and fortress.day == Config.avatar_every:   # sein erstes Kommen: feste Größe
+		_to_spawn = Config.avatar_siege_size_boss if get_parent().get("boss_defeated") else Config.avatar_siege_size
+	elif rain_day == fortress.day:
+		_to_spawn = roundi(_to_spawn * (1.0 + Config.rain_more))
 	night_id = night_type(fortress.day)
 	_night = NightData.DEFS[night_id]
 	_to_spawn = roundi(_to_spawn * _night["size"] * get_tree().get_first_node_in_group("gruft").siege_factor())
-	_boss_tier = boss_tier(fortress.day)
 	_mini = maxi(count / Config.miniboss_every, 1) if _night.has("leader") else mini_boss(count, fortress.day)
 	_elites = 0 if _night.has("horde") or fortress.day < Config.elite_night else 1 + (fortress.day - Config.elite_night) / Config.elite_every
 	_elite_gap = _to_spawn / (_elites + 1)
@@ -292,6 +303,14 @@ func _start() -> void:
 		_spawn_t = 0.0
 	_column_done = false
 	_enemies.clear()
+	_risers.clear()
+	var rise := ceili(_to_spawn * Config.remains_rise)
+	for r: Remains in get_tree().get_nodes_in_group("remains").filter(_lies_near):
+		if rise > 0:
+			_risers.append([r, mini(r.count(), rise)])
+			rise -= r.count()
+	if not _risers.is_empty():
+		get_tree().call_group("hud", "toast", "The dead you left outside are rising.", 5.0)
 	spawner.enabled = false
 	# herumstreifende Gegner weit weg vom Hüter ziehen sich zurück – die Dunkelheit sammelt sich zum Sturm
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -300,8 +319,7 @@ func _start() -> void:
 	get_tree().call_group("hud", "bell")
 	Sfx.play("bell", 2.0, 0.0)
 	get_tree().call_group("hud", "toast",
-			"The bell tolls – final siege!" if is_final else "The bell tolls – siege!")
-	siege_started.emit(is_final)
+			"The bell tolls – the Avatar's storm!" if _boss_tier == 5 else "The bell tolls – siege!")
 
 
 func _spawn_step(delta: float) -> void:
@@ -582,7 +600,7 @@ func _loss_text() -> String:
 
 func _spawn_boss() -> void:
 	var b: EnemyBase = BossScript.new()
-	b.configure(maxi(_boss_tier, 1), _mini if _boss_tier == 0 else 0)
+	b.configure(maxi(_boss_tier, 1), _mini if _boss_tier == 0 else 0, fortress.day)
 	b.player = player
 	b.siege_gate = gate
 	b.raider = raiding
@@ -610,6 +628,50 @@ func summon(pos: Vector3, n: int) -> void:
 		var a := _rng.randf() * TAU
 		e.global_position = pos + Vector3(cos(a), 0, sin(a)) * 3.0
 		_enemies.append(e)
+
+
+## Bonereach: einer nach dem anderen erhebt sich, wo er lag (solange Platz ist).
+func _riser_step(delta: float) -> void:
+	_riser_t -= delta
+	if _riser_t > 0.0 or _risers.is_empty() or attackers_alive() >= Config.siege_column_max:
+		return
+	_riser_t = Config.remains_wake
+	_risers[0][1] -= 1
+	if _risers[0][1] < 0 or not is_instance_valid(_risers[0][0]) or not _raise(_risers[0][0]):
+		_risers.pop_front()
+
+
+## Liegt der Haufen draußen in der Nähe des Tors?
+func _lies_near(r: Remains) -> bool:
+	return not Remains.is_inside(r.global_position) and r.global_position.distance_to(gate.global_position) < Config.remains_reach
+
+
+func _raise(heap: Remains) -> bool:
+	var d := heap.rise_one()
+	if d.is_empty():
+		return false
+	var e: EnemyBase = spawner.BEARER_SCRIPTS.get(d[0], spawner.Restless).new()
+	e.player = player
+	e.siege_gate = gate
+	e.raider = raiding
+	spawner.add_child(e)
+	e.global_position = d[1]
+	e.rise()
+	Lights.cold_flash(d[1], 2.0, Color(0.6, 0.72, 1.0), 1.2)
+	_enemies.append(e)
+	return true
+
+
+## The Bone Lord weckt, was rings um ihn liegt – auch die eben erst Erschlagenen.
+func wake(pos: Vector3) -> void:
+	var heaps := get_tree().get_nodes_in_group("remains").filter(func(r): return r.global_position.distance_to(pos) < Config.remains_reach)
+	heaps.sort_custom(func(a, b): return a.global_position.distance_squared_to(pos) < b.global_position.distance_squared_to(pos))
+	var n := mini(Config.bonelord_wakes, Config.siege_column_max + 4 - attackers_alive()) if active else 0
+	for r in heaps:
+		while n > 0 and _raise(r):
+			n -= 1
+	if not heaps.is_empty():
+		ImpactFx.shockwave(get_parent(), pos, 2.0)
 
 
 ## Bewohner steigen auf den Wachturm und schießen von oben (nicht mehr unsichtbar „von der Mauer“).
@@ -695,7 +757,7 @@ func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 
 
 func _check_end() -> void:
-	if _to_spawn > 0 or _boss_t >= 0.0 or _crow_flocks > 0:
+	if _to_spawn > 0 or _boss_t >= 0.0 or _crow_flocks > 0 or not _risers.is_empty():
 		return
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
@@ -711,6 +773,7 @@ func _on_gate_broken() -> void:
 	_escaped = 0
 	raid_left = Config.raid_time
 	_elites = 0
+	_risers.clear()
 	_to_spawn = mini(_to_spawn, Config.raid_extra)   # ein paar strömen noch nach
 	for sq in _squads:
 		sq.charge()
@@ -718,7 +781,7 @@ func _on_gate_broken() -> void:
 	fortress.mood_shock(-8.0)
 	for r in fortress.residents:
 		r.mind.remember("breach")
-	get_tree().call_group("hud", "toast", "The gate has fallen – they're breaking into the camp!")
+	get_tree().call_group("hud", "toast", "The gate has fallen – they come to tread out the fire!")
 	Sfx.play("bell", 0.0, 0.0)
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive() and not e.flying:
@@ -754,12 +817,14 @@ func _dismiss() -> void:
 
 func _end(held: bool) -> void:
 	var was_raid := raiding
+	var avatar := avatar_storm()
 	raiding = false
 	active = false
 	fortress.defense.end_defense()   # alle steigen vom Turm
 	_guard_cd.clear()
 	_to_spawn = 0
 	_boss_t = -1.0
+	_risers.clear()
 	_squads.clear()
 	if _horde:
 		_horde.finish()
@@ -767,9 +832,6 @@ func _end(held: bool) -> void:
 	spawner.enabled = true
 	gate.repair_full()
 	_omen_announced = false
-	var was_final := is_final
-	if was_final and held:
-		won = true
 	if held:
 		var lost := _loss_text()
 		get_tree().call_group("hud", "toast", "Siege survived!" + (" Plundered: " + lost if lost != "" else ""))
@@ -777,7 +839,7 @@ func _end(held: bool) -> void:
 		var loot: String = _loss_text()
 		get_tree().call_group("hud", "toast", ("The intruders are gone." if attackers_alive() + _escaped > 0 \
 				else "All intruders have been slain.") + (" Plundered: " + loot if loot != "" else ""))
-	siege_ended.emit(held, was_final)
+	siege_ended.emit(held, avatar)
 
 
 ## Angreifer, die gerade leben (ohne die noch nicht erschienenen).
@@ -791,7 +853,7 @@ func attackers_alive() -> int:
 
 ## Lebende Angreifer (für das HUD).
 func attackers_left() -> int:
-	var n := _to_spawn + (1 if _boss_t >= 0.0 else 0)
+	var n: int = _to_spawn + (1 if _boss_t >= 0.0 else 0) + _risers.reduce(func(a, r): return a + r[1], 0)
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
 			n += 1

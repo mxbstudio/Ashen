@@ -161,6 +161,11 @@ func transport_requests() -> Array:
 			var na := int(minf(floorf(p.output_free("pfeile")), Config.arrow_carry))
 			if na >= 1:
 				reqs.append({"from": p, "to": fort.stockpile, "good": "pfeile", "n": na, "prio": 1.7})
+		for p: Remains in fort.get_tree().get_nodes_in_group("remains"):   # Bonereach: die Toten hereinholen, die nächsten zuerst
+			var nd := int(minf(minf(p.output_free("holz"), room_for("holz")), fort.crafting.carry_load()))
+			var far := p.global_position.distance_to(Vector3(0, 0, -12))
+			if nd >= 1 and far < Config.remains_reach:
+				reqs.append({"from": p, "to": fort.stockpile, "good": "holz", "n": nd, "prio": 2.4 - far / 100.0 + (3.0 if fire_low else 0.0)})
 		# Ausrüstung von Gefallenen (15. Chat)
 		for p in fort.get_tree().get_nodes_in_group("gear_drops"):
 			if p.is_queued_for_deletion() or p.good() == "" or p.output_free(p.good()) < 1.0:
@@ -281,7 +286,7 @@ func _pending_pickup(g: String) -> float:
 ## Wer trägt? 39. Chat (Max): keine freien Träger mehr für die Gebäude – ihre Arbeiter bringen die Ware selbst zum
 ## Lagerplatz (sobald eine volle Ladung bereitliegt) und holen ihre Zutaten selbst (meist gleich auf dem Rückweg:
 ## gewählt wird der Arbeiter, der der Abholstelle am nächsten ist). Freie Bewohner tragen nur noch Baumaterial
-## (sie sind die Bauleute), Pfeile und Ausrüstung von Gefallenen.
+## (sie sind die Bauleute), Pfeile, Ausrüstung von Gefallenen und in Bonereach die Toten; wird dort das Feuer knapp, holt sie jeder.
 func _find_carrier(q: Dictionary) -> Node3D:
 	if q.get("near", false):
 		# Nachbarn (Wunsch Max): der Arbeiter des Abnehmers holt es sich selbst, sonst bringt es einer des Lieferanten
@@ -303,8 +308,9 @@ func _find_carrier(q: Dictionary) -> Node3D:
 	# Baumaterial, Pfeile, Ausrüstung: freie Bewohner
 	var best: Node3D = null
 	var best_d := INF
+	var all_hands: bool = b is Remains and fort.wood_seconds_left() < 180.0
 	for r in fort.residents:
-		if not r.haul.can_carry() or not r.is_free() or r.has_zone_job():
+		if not r.haul.can_carry() or not all_hands and (not r.is_free() or r.has_zone_job()):
 			continue
 		var d: float = r.global_position.distance_squared_to(src)
 		if d < best_d:

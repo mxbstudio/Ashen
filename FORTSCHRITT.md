@@ -13,6 +13,18 @@ laufen weiter.
 Offen: Rückmeldung. **Als Nächstes:** sechs neue Runen für Stab und Feuer (Bone, Maw, Chain, Hush, Hoard, Oath), sobald Max' Midjourney-Bild der Steine da ist
 (Prompt: https://claude.ai/artifact/5DXpJnLZXkLbpmvbqx5BtB).
 
+**Endloser Modus und Bonereach (31.12., Max: „Mach den freien Modus dann aber unendlich lang“; Wahl: „Endlos und Bonereach zusammen“):**
+(1) **Kein Ende mehr.** Der Avatar kommt in Nacht 20 und dann alle 20 Nächte, die vier Nacht-Bosse reihum alle 7 (Leben und Kraft wachsen mit der Nacht). Ab Nacht 30 legt sich
+alle 10 Nächte ein Fluch auf den Pass, bis alle sechs wirken; alle 10 Nächte reicht das Licht des Feuers 1,5 m weiter. (2) **Das Feuer hat Leben.** Fällt das Tor, treten zwei Drittel
+der Eindringlinge es aus (höchstens 2,5 % je Sekunde, also mindestens 40 s), der Rest plündert; geht es aus, ist der Lauf vorbei und die halbe Lager-Asche verloren. Bei Tag heilt es 0,3 % je
+Sekunde. (3) **„Hand On the Fire“** im Menü, bei Tag ab Tag 2: freiwillig aufhören, die ganze Asche zählt (höchstens 10 je Nacht), nach Nacht 20 gilt die Maske als gewonnen. Rekord oben neben
+dem Tag. (4) **Bonereach** (kostenlos wählbarer Ort): kein Baum, Mine fertig, Haus und Vorratslager halb fertig. Erschlagene bleiben liegen und sind Brennstoff und Baumaterial („Bone“ statt „Wood“);
+der Held und freie Bewohner holen sie herein. Wer beim Läuten noch draußen liegt, steht wieder auf (höchstens 35 % der Angreifer dieser Nacht, `remains_rise`); The Bone Lord (Nacht 7) weckt
+alle 12 s bis zu fünf. Behoben: Der Dorfrat wartete dort auf einen Holzfäller und baute nie das Tor aus.
+Gemessen (Testspieler): Bonereach, drei Läufe bis Nacht 9/10: 24 von 27 Nächten gehalten, die Verluste alle in den ersten fünf Nächten, Vorrat 70 bis 140 Knochen.
+Normaler Ort: Nächte 2 bis 18 gehalten, 19 und 20 gebrochen, das Feuer hielt, danach Nacht 21 wieder gehalten (Lauf bis Nacht 22). Unverteidigt ist das Feuer nach rund 50 s aus.
+Offen: Rückmeldung, Kampagne selbst (Karte, Mitnehmen, weitere Orte) laut Entwurf.
+
 **Orange nur für Glut (31.12., Max: „Ja, so einbauen“):** Orange sind in der Welt nur noch Feuer, Öfen, Glut und Treffer. Laternen und bewohnte Fenster leuchten
 fahl wie Talg, die Torlaterne ist am Tag aus. Die Laterne des Helden wird erst orange, wenn Glut in sie strömt (`lantern.ember_light`, Lichtart 5 in
 `aschewelt.gdshader`; Öfen und Feuerschalen in Häusern = Art 6). Holz fast farblos, rote Bodenflecken weg (nachts glimmen nur feine Risse), Pfeile „Gate“ und
