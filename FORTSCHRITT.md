@@ -9,7 +9,7 @@ eine Erinnerung nur Zeilen mit Platzhaltern hatte (`chronicle._quote`). Offen: R
 **Klang auf den Punkt (31.12., Max: „Der Dash und das Holzhacken sind ordentlich delayed“, „Dash smoother und leiser“):** Gemessen: Der Axtklang startet
 höchstens ein Bild nach dem Treffer, die Datei hat keinen Vorlauf, im Browser liegen 3 ms zwischen Auslösen und Start (der 180-ms-Puffer gilt nur für die
 Musik). Der Rest kommt aus dem Tonweg des Handys und den Bluetooth-Kopfhörern. Behoben: sieben Klänge hatten Vorlauf in der Datei (Treffer, Hieb, Schuss, Glutstoß,
-Kette, Schrei, Schleuder, 35 bis 340 ms). Der Dash hat einen eigenen Klang (`dash`, weicher Luftzug, rund 6 dB leiser, im Klang-Menü einstellbar).
+Kette, Schrei, Schleuder, 35 bis 340 ms). Der Dash hat einen eigenen Klang (`dash`, Umhang-Dash aus Splice, nachdem der selbst geformte Luftzug Max nicht gefiel; rund 7 dB leiser als früher, im Klang-Menü einstellbar).
 Offen: Rückmeldung, Vergleich ohne Bluetooth; mögliche Hilfe: Ausgleich, der vorhersehbare Klänge wie Axthiebe früher startet.
 
 **The Gravecaller (31.12., Max' Bild, „Ja, so einbauen“):** Ab Nacht 8 kommt in 35 % der Nächte (nie mit Boss, nicht in Bonereach) 18 s nach dem Läuten ein Rufer, 27 m vor dem
