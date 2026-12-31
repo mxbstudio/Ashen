@@ -27,6 +27,12 @@ const PACKS := [
 	[["crawler", "crawler", "crawler", "slinger"], ["lost", "lost"], ["shieldbearer", "crawler", "crawler"], ["lighteater", "crawler", "crawler"]],
 	[["shieldbearer", "slinger", "slinger"], ["lost", "lost", "crawler", "crawler"], ["shieldbearer", "lost", "lighteater"]],
 ]
+## Räume je Etage (look/gruft_raum.gd): oben fällt noch Mondlicht herein, unten kommt das Licht aus der Tiefe
+const ROOMS := [
+	["vigil", "nave", "ashfall", "gibbets", "guard"],
+	["vigil", "nave", "ashfall", "gibbets", "guard", "well", "span"],
+	["nave", "gibbets", "guard", "well", "span"],
+]
 const WAKE := 9.0                  # m: so nah erwachen die Gegner eines Raums
 
 static var _me: Gruft
@@ -164,17 +170,17 @@ func _build_floor(n: int) -> void:
 	_deep = Node3D.new()
 	_deep.position = DEEP
 	add_child(_deep)
-	_bau = GruftBau.new(_deep, [4, 4, 5][n - 1], 2, n < FLOORS)
+	_bau = GruftBau.new(_deep, [4, 4, 5][n - 1], 2, n < FLOORS, ROOMS[n - 1])
 	var start := _bau.rooms[0]
 	_hero.global_position = DEEP + Vector3(start.x + 0.8, 0, start.y + 1.2)
 	_hero.velocity = Vector3.ZERO
 	for i in range(1, _bau.rooms.size()):
 		if n < FLOORS or i != _bau.main - 1:
-			_pack(_bau.rooms[i], PACKS[n - 1][randi() % PACKS[n - 1].size()])
+			_pack(i, PACKS[n - 1][randi() % PACKS[n - 1].size()])
 	for i in range(_bau.main, _bau.rooms.size()):   # Seitenräume lohnen sich
-		_glass(_bau.rooms[i], [1, 1, 2][n - 1])
+		_glass(GruftRaum.spot(_bau, i), [1, 1, 2][n - 1])
 	if _lost[0] == n and _lost[1] > 0:
-		var fell := _bau.rooms[1]
+		var fell := GruftRaum.spot(_bau, 1)
 		LootDrop.place(_deep, Vector3(fell.x, 0, fell.y) + DEEP, GLASS, "Black Glass", "mask", "you fell here", _take.bind(_lost[1]),
 				preload("res://assets/ui/waren/schwarzglas.svg"))
 		_lost = [0, 0]
@@ -191,10 +197,17 @@ func _build_floor(n: int) -> void:
 	Sfx.play("omen", -8.0)
 
 
-func _pack(at: Vector2, kinds: Array) -> void:
+func _pack(room: int, kinds: Array) -> void:
+	var sleep: Array = _bau.sleepers.get(room, [])   # Wachsaal: statt eines Rudels stehen Lebende zwischen den Statuen
+	for i in sleep.size():
+		if i < floor_no:
+			var e := _foe(FOES["shieldbearer"], Vector2(sleep[i].x, sleep[i].z))
+			e.model.rotation.y = sleep[i].y
+			e.set_meta("wake", 3.4)
+	if not sleep.is_empty():
+		return
 	for i in kinds.size():
-		var a := TAU * (i + 0.25) / kinds.size()
-		_foe(FOES[kinds[i]], at + Vector2.from_angle(a) * (0.0 if kinds.size() == 1 else 1.7))
+		_foe(FOES[kinds[i]], GruftRaum.spot(_bau, room, i, kinds.size()))
 
 
 func _foe(script: Script, at: Vector2) -> EnemyBase:
@@ -298,7 +311,7 @@ func _process(delta: float) -> void:
 ## Gegner schlafen, bis der Held nah ist oder sie getroffen werden (spart auch Rechenzeit).
 func _wake() -> void:
 	_foes = _foes.filter(func(e) -> bool:
-		if is_instance_valid(e) and (e.hp < e.max_hp or e.global_position.distance_to(_hero.global_position) < WAKE):
+		if is_instance_valid(e) and (e.hp < e.max_hp or e.global_position.distance_to(_hero.global_position) < e.get_meta("wake", WAKE)):
 			e.set_physics_process(true)
 			return false
 		return is_instance_valid(e))
