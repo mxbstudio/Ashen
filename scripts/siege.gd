@@ -45,6 +45,7 @@ var night_id := "march"            # Art dieser Belagerungsnacht (NightData)
 var _night: Dictionary = NightData.DEFS["march"]
 var raiding := false               # Tor gefallen: Angreifer sind im Lager
 var raid_left := 0.0               # s, bis sie mit der Beute abziehen
+var ram := false                   # First Night: zuletzt kommt noch ein Rammbock-Träger
 var _escaped := 0                  # so viele sind mit Beute entkommen
 var _omen_announced := false
 var _announced_day := 1            # für die Morgen-Meldung „Heute Nacht: Belagerung!“
@@ -279,7 +280,8 @@ func _start() -> void:
 	fire.omen = false
 	last_night = fortress.day
 	fortress.mood_shock(-Config.siege_fear)
-	count += 1
+	if not FirstNight.on():   # zählt nicht mit: neun Angreifer, die zweite Nacht bleibt wie immer
+		count += 1
 	_boss_tier = boss_tier(fortress.day)
 	_to_spawn = mini(Config.siege_size + Config.siege_growth * (count - 1), maxi(Config.siege_size_max, Config.siege_size))
 	if _boss_tier == 5 and fortress.day == Config.avatar_every:   # sein erstes Kommen: feste Größe
@@ -768,6 +770,10 @@ func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 func _check_end() -> void:
 	if _to_spawn > 0 or _boss_t >= 0.0 or _crow_flocks > 0 or not _risers.is_empty():
 		return
+	if ram and attackers_alive() <= 3:
+		ram = false
+		_place(_make(NightData.Breaker), _front_pos())
+		Sfx.play("horn", 0.0, 0.03)
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
 			return

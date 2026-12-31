@@ -56,6 +56,8 @@ func manual_save() -> void:
 func blocker() -> String:
 	if not enabled or finished:
 		return "Can't save right now"
+	if FirstNight.on():
+		return "Not before dawn"
 	if siege.active:
 		return "No saving during a siege"
 	if Lights.below:

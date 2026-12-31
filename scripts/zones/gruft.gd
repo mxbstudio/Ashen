@@ -106,7 +106,7 @@ func _ort(parent: Node3D, at: Vector3, text: String, secs: float, what: Callable
 # --- Regeln, die andere fragen -----------------------------------------------------------------------------------
 
 func open_today() -> bool:
-	return _fort.day != _day
+	return _fort.day != _day and not FirstNight.on()
 
 
 func _alarm() -> bool:

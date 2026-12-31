@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size
 		# Mittig – am schmalen Handy so weit links, dass „Porters“ daneben noch ganz ins Bild passt
-		var pair := size.x + 12.0 + _porters.custom_minimum_size.x
+		var pair := size.x + (0.0 if _alone() else 12.0 + _porters.custom_minimum_size.x)
 		position = Vector2(minf((vp.x - size.x) / 2.0, vp.x - pair - 16.0), UiStyle.bottom(vp) - _free_row(vp) + 80.0 - size.y)
 	if visible != show:
 		visible = show
@@ -65,11 +65,16 @@ func _fort() -> Node3D:
 	return get_tree().get_first_node_in_group("fortress")
 
 
+## Kein Träger folgt ihm in die Gruft oder durch die erste Nacht.
+func _alone() -> bool:
+	return Lights.below or FirstNight.on()
+
+
 ## Neben dem Sammel-Knopf – oder allein an seinem Platz, solange Träger unterwegs sind.
 func _porter_button(gather_shown: bool) -> void:
 	var f := _fort()
 	var want: int = f.transport.porters_wanted if f else 0
-	var show: bool = (gather_shown or want > 0) and not Lights.below and player.is_alive() and not get_tree().paused
+	var show: bool = (gather_shown or want > 0) and not _alone() and player.is_alive() and not get_tree().paused
 	if show:
 		var on: int = f.transport.porters_on()
 		_porters.text = "Porters %d/%d%s" % [on, want, UiStyle.key_hint("G")] \

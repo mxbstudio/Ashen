@@ -55,6 +55,7 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 | Zeichen im Dorf, Dorfblick | `ui/village_signs.gd` (Zeichen, Ausweichen, Namen, Engpässe, Tippen; Bild und Aufgabe je Art in `BuildingData.SIGNS`), Zoomgrenze im Lager in `ui/zoom_buttons.gd` |
 | Gebäude versetzen | `build_panel.move` (Vorschau) → `construction.move` → `building.take_down`, Bewohner bauen wie an einer Baustelle, `construction.site_work` → `building.settle`; Zustand „level > 0 und nicht built“ |
 | Speichern | `save_game.gd` (Spielstand), `run.gd` (Erbe `user://aschen_erbe.json`) |
+| Geführte erste Nacht | `first_night.gd` (`FirstNight`: Schritte, Gegner, Dorf aufwecken, innere Klasse `Hint` = Wort am Ort). Was die Oberfläche zeigt, fragt überall `FirstNight.on() / shows(teil) / row(i)`, wo gekniet werden darf `allows(ort)`, welche Lichter schon brennen `lit_at(pos)`. Start: `main_menu._first_night` (allererster Lauf oder Knopf), `Run.first` im Spielstand, `first_night` im Erbe. Erste Bitten danach: `Council.FIRST` |
 | Chronik am Laufende | `chronicle.gd` (Mitschrift `Chronicle.book` im Spielstand über `Run.save_data`, Foto, Texte, Archiv `user://chronik/<Masken-Id>.json`), `ui/chronicle_page.gd` (gezeichnete Seite 1080×1920 = Bild zum Teilen, Shader `chronik_*`), `ui/chronicle_screen.gd` (Knöpfe, Teilen). Aufrufe: `siege.chronicle`, `combat`, `fortress.kill_resident`, `resident_mind`. Was nicht aufs Foto soll: Gruppe `no_photo` |
 | Zahlen | `config.gd` (alle Werte, im Werte-Menü einstellbar) |
 

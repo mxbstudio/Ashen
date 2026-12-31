@@ -36,19 +36,6 @@ func _ready() -> void:
 	get_tree().create_timer(5.0).timeout.connect(Boot.confirm)   # Update läuft (boot.gd)
 
 
-## Kurzer Ziel-Hinweis beim Start eines neuen Laufs (vom Hauptmenü, 17.12.: nicht mehr beim Weiterspielen).
-func intro() -> void:
-	get_tree().call_group("hud", "toast", "The passage in the wall has gone unguarded for centuries.", 6.0)
-	get_tree().call_group("hud", "toast", "Keep the fire burning, defend the gate.", 6.0)
-	get_tree().call_group("hud", "toast", "They come every night. On night %d the Avatar of Darkness leads them." % Config.avatar_every, 6.0)
-	get_tree().call_group("hud", "toast", "The vanguard is here – the main host follows on day %d, the stragglers on day %d." % [
-			Config.troop2_day, Config.troop3_day], 7.0)
-	if Run.treeless():
-		get_tree().call_group("hud", "toast", "No tree grows here. The fire eats the dead: carry them in before the bell tolls, or they rise.", 9.0)
-	get_tree().call_group("hud", "toast", "Build via “Build” – first a Cookfire (grain → porridge)%s." % ("" if Run.treeless()
-			else ", then a Woodcutter's Hut by the grove"), 7.0)
-
-
 ## 31. Chat (FPS): die 3D-Welt in geringerer Auflösung zeichnen (Werte-Menü „Grafik: Auflösung 3D“) – Bedienung und
 ## Schrift bleiben scharf. Spart vor allem bei großen Bildschirmen (die Dunkelheit wird für jeden Bildpunkt gerechnet).
 ## 15.12.: „Auflösung automatisch“ – unter 40 FPS (2 s lang) eine Stufe gröber, bis 60 % der eingestellten Auflösung;
@@ -97,6 +84,8 @@ func _spawn_boss() -> void:
 
 
 func _on_player_died() -> void:
+	if FirstNight.on():
+		return
 	# Beim Tod vergeht Zeit: die Festung verbraucht weiter Holz und Nahrung,
 	# und die nächste Belagerung rückt näher.
 	fortress.advance(Config.death_time_loss)

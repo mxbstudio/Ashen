@@ -1,12 +1,12 @@
 # Aschen – Fortschritt
 
-**Chronik am Laufende (31.12., Max: „Ja, alles einbauen“):** Endet ein Lauf (Feuer aus oder übergeben), erscheint statt des Ergebnis-Kastens eine Seite:
-Foto des besten Augenblicks, Palisade (ein Pfahl je Nacht, so hoch wie der tiefste Stand des Tors, rot = gefallen, Kreuze = Tote), wer das Tor hielt,
-wer fiel, ein Satz eines Überlebenden aus seinen Erinnerungen, die neue Totenmaske. `chronicle.gd` schreibt im Spielstand mit; bester Augenblick = viele
-Kills in 4 s, Boss, knapp gehaltenes Tor oder gerettetes Leben; höchstens drei Fotos je Lauf (`TIERS`), die Art des letzten Laufs zählt weniger. **Teilen:** Browser
-= Teilen-Menü des Geräts, sonst Bild speichern; App = Galerie (Pictures/Ashen) und Teilen-Menü, ab Android 10. **Archiv:** „Read the chronicle“ an jeder Maske in
-der Ahnengruft, verschwindet mit ihr. Geprüft: beide Enden im Spiel, Hoch- und Querformat, Speichern, alter Spielstand, Teilen im Browser. Offen: Teilen in der App
-und Ruckeln beim Foto am Handy ungetestet, Rückmeldung.
+**Geführte erste Nacht (31.12., Max: „Ja, so einbauen“):** Der allererste Lauf beginnt mit „The First Night“ (`first_night.gd`), später jederzeit unter „New Run“ zu
+spielen. Der Held kommt allein aus der Gruft, schlägt Kriecher, weicht einem Verlorenen aus (Dash), nimmt dessen lebendige Glut, trägt sie heim, entzündet das fast tote Feuer
+(das Licht läuft durchs Dorf), richtet das Tor auf und hält es gegen neun Angreifer und einen Rammbock-Träger; am Morgen kommen zwei Fremde. Höchstens drei Wörter je Hinweis,
+am Ort selbst; Leiste, Meldungen und Knöpfe erscheinen erst, wenn man sie braucht (Menü-Reihe vollständig ab Tag 3). Nicht verlierbar: Das Tor fällt nicht unter 25 %, der Tod kostet
+nichts. „Skip“ oben links. Gespeichert wird erst am Morgen, bis dahin bleibt ein alter Spielstand. Die Nacht zählt nicht als Belagerung, Nacht 2 bleibt bei 18 Angreifern.
+Mitgift: 15 Holz, 14 Brei, 2 Bögen. Danach bittet der Rat in allen Läufen zuerst um Cookfire und Woodcutter. Die fünf Meldungen beim Start sind gestrichen (Bonereach behält eine).
+Geprüft: Testspieler braucht rund 80 bis 100 s; Tod und Überspringen in mehreren Schritten, Speichern, Laden, normaler Start. Offen: Rückmeldung, ein echter Neuling, Handy.
 
 **Runen am Dorffeuer (31.12., Max: „Baue auch welche für das Dorf mit ein“; Entwurf: „Erst Dorffeuer, dann neue Runen“):** Die neun Glutrunen sprechen am
 Dorffeuer einen zweiten Satz mit eigener Bedeutung, z. B. „When the gate is struck, basalt grows over the gate and it tolls again a minute later“ (alle Texte:
@@ -20,6 +20,14 @@ Nächte gehalten; tiefster Stand des Tors ab Nacht 9: 65 % ohne, 100 % mit Basal
 laufen weiter.
 Offen: Rückmeldung. **Als Nächstes:** sechs neue Runen für Stab und Feuer (Bone, Maw, Chain, Hush, Hoard, Oath), sobald Max' Midjourney-Bild der Steine da ist
 (Prompt: https://claude.ai/artifact/5DXpJnLZXkLbpmvbqx5BtB).
+
+**Chronik am Laufende (31.12., Max: „Ja, alles einbauen“):** Endet ein Lauf (Feuer aus oder übergeben), erscheint statt des Ergebnis-Kastens eine Seite:
+Foto des besten Augenblicks, Palisade (ein Pfahl je Nacht, so hoch wie der tiefste Stand des Tors, rot = gefallen, Kreuze = Tote), wer das Tor hielt,
+wer fiel, ein Satz eines Überlebenden aus seinen Erinnerungen, die neue Totenmaske. `chronicle.gd` schreibt im Spielstand mit; bester Augenblick = viele
+Kills in 4 s, Boss, knapp gehaltenes Tor oder gerettetes Leben; höchstens drei Fotos je Lauf (`TIERS`), die Art des letzten Laufs zählt weniger. **Teilen:** Browser
+= Teilen-Menü des Geräts, sonst Bild speichern; App = Galerie (Pictures/Ashen) und Teilen-Menü, ab Android 10. **Archiv:** „Read the chronicle“ an jeder Maske in
+der Ahnengruft, verschwindet mit ihr. Geprüft: beide Enden im Spiel, Hoch- und Querformat, Speichern, alter Spielstand, Teilen im Browser. Offen: Teilen in der App
+und Ruckeln beim Foto am Handy ungetestet, Rückmeldung.
 
 **Endloser Modus und Bonereach (31.12., Max: „Mach den freien Modus dann aber unendlich lang“; Wahl: „Endlos und Bonereach zusammen“):**
 (1) **Kein Ende mehr.** Der Avatar kommt in Nacht 20 und dann alle 20 Nächte, die vier Nacht-Bosse reihum alle 7 (Leben und Kraft wachsen mit der Nacht). Ab Nacht 30 legt sich

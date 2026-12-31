@@ -12,6 +12,7 @@ var _flames: Array[MeshInstance3D] = []
 var _ring: MeshInstance3D
 var _t := 0.0
 var omen := false
+var strength := 1.0                   # First Night: 1 = es brennt, darunter glimmt nur noch ein Rest
 var life := 100.0                     # Prozent
 var _room := 0.0                      # so viel können sie ihm gerade nehmen (höchstens Config.fire_tread_max je Sekunde)
 var _hit := 0.0                       # 1 = eben getreten: duckt sich
@@ -39,7 +40,7 @@ func get_light_radius() -> float:
 	if not _fort.is_fire_burning():
 		return 0.0
 	# unter 5 Holz schrumpft der Lichtkreis, ebenso wenn es ausgetreten wird
-	return full_radius() * _fort.hearth.light() * lerpf(0.55, 1.0, minf(clampf(_fort.wood / 5.0, 0.0, 1.0), life / 100.0))
+	return full_radius() * strength * _fort.hearth.light() * lerpf(0.55, 1.0, minf(clampf(_fort.wood / 5.0, 0.0, 1.0), life / 100.0))
 
 
 ## Ein Eindringling tritt hinein.
