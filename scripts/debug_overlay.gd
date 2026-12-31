@@ -17,6 +17,7 @@ var _error_count := 0
 var _rotate_dismissed := false     # „Trotzdem spielen“ gedrückt
 var _details := false
 var _build := "local"
+var _perf: Control                 # Messkarte für die Bildrate (ui/perf_card.gd)
 var _alive_t := 3.0                # Web: alle 5 s „lebe noch“ + Stand in den Browser schreiben (Absturz-Suche, 19. Chat)
 var _last_error := ""
 var _crash_shown := false
@@ -29,6 +30,12 @@ func _ready() -> void:
 	_build = _read_build_info()
 	_build_ui()
 	add_child(preload("res://scripts/ui/update_button.gd").new())
+	_perf = preload("res://scripts/ui/perf_card.gd").new()
+	add_child(_perf)
+
+
+func build() -> String:
+	return _build
 
 
 ## Merkt sich einen Wert, der in der Anzeige erscheinen soll.
@@ -145,8 +152,8 @@ func _process(_delta: float) -> void:
 				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
 		for k in _watched:
 			txt += "\n%s: %s" % [k, str(_watched[k])]
-	elif _watched.has("Performance test"):
-		txt += " · Test " + str(_watched["Performance test"])   # immer zu sehen (in derselben Zeile)
+	elif _perf.measuring():
+		txt += " · measuring"
 	_info.text = txt
 
 	for e in _error_lines:
