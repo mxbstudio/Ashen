@@ -7,7 +7,9 @@ zum Feast Ground), derselbe Beutel wie der Stab, in der Belagerung gesperrt. Erw
 werfen (`hearth_ash`). Seltene Auslöser wirken stark, häufige schwach (`might`, danach eingestellt: Träger 5× am Tag, neue Leute 2 bis 3×, Wachen 1 bis 3×, Tor 1 bis
 4× je Nacht, Glocke und Morgen 1×). Hilfe fürs Tor wartet, bis dort gekämpft wird, höchstens 8× je Nacht (`hearth_war`). Zwei Runenwörter: Eternal Hearth, Basalt Crown.
 Bild: Symbole ums Feuer, Glutlinie durch die Gassen zum Ort, dort das Siegel; in der Ferne ein leiser Glockenton, morgens ein Bericht. Beutel, Fassungen und Erwachen
-teilen sich Stab und Feuer (`rune_sockets.gd`). MESSUNG
+teilen sich Stab und Feuer (`rune_sockets.gd`). Gemessen (Testspieler, je 20 Nächte): ohne Runen im Feuer, mit Basalt Crown und mit „hauler, workshop, dread“ alle
+Nächte gehalten; tiefster Stand des Tors ab Nacht 9: 65 % ohne, 100 % mit Basalt Crown (fing 4 bis 131 Schaden je Nacht ab). Das Dorf wuchs mit Runen nicht schneller. Alte Spielstände
+laufen weiter.
 Offen: Rückmeldung. **Als Nächstes:** sechs neue Runen für Stab und Feuer (Bone, Maw, Chain, Hush, Hoard, Oath), sobald Max' Midjourney-Bild der Steine da ist
 (Prompt: https://claude.ai/artifact/5DXpJnLZXkLbpmvbqx5BtB).
 
