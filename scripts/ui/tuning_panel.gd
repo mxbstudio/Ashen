@@ -132,7 +132,7 @@ func _ready() -> void:
 	_box.add_theme_constant_override("separation", 10)
 	scroll.add_child(_box)
 	_box.add_child(UiStyle.label("Adjust Values", 40, Color(1, 0.8, 0.45)))
-	_box.add_child(UiStyle.label("Change with − / +, then “Next” and try it out.", 22, Color(1, 1, 1, 0.6)))
+	_box.add_child(UiStyle.label("Change with − / +, then “Close” and try it out.", 22, Color(1, 1, 1, 0.6)))
 	_switch("power_save", "Graphics: Battery Saver  (30 FPS, cooler phone)", "Graphics: Full Glory  (all effects, warmer phone)")   # 21.12.
 	_switch("perf_card", "Measure frame rate: On  (card after each siege)", "Measure frame rate: Off")   # 31.12.
 	for e in ENTRIES:
@@ -151,8 +151,7 @@ func _ready() -> void:
 	reset.pressed.connect(_reset_all)
 	_box.add_child(reset)
 	UiStyle.pass_touch(_box)
-	# fester "Weiter"-Knopf unten
-	UiStyle.done_button(self, "Next", close)
+	UiStyle.foot(self, close)
 	# kleiner Knopf oben rechts zum Öffnen (über der Rohstoff-Leiste, dreizehnter Chat)
 	_menu_button = UiStyle.icon_button("values")
 	_menu_button.pressed.connect(open)

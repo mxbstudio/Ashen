@@ -29,14 +29,7 @@ func _ready() -> void:
 	var sb: GlutBox = UiStyle.panel()
 	sb.fill.a = 0.96
 	add_theme_stylebox_override("panel", sb)
-	var b := UiStyle.button("Close", UiStyle.EMBER, 24, Vector2(0, 64))
-	b.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	b.offset_left = 20
-	b.offset_right = -20
-	b.offset_top = -76
-	b.offset_bottom = -12
-	b.pressed.connect(func(): _secs.clear())
-	add_child(b)
+	UiStyle.corner_close(self, func(): _secs.clear(), 12)
 
 
 func measuring() -> bool:

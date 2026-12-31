@@ -552,18 +552,18 @@ func _path_open() -> bool:
 func _footer() -> void:
 	var row := _row(10)
 	_main.add_child(row)
-	var done := UiStyle.button("Close" + UiStyle.key_hint("E"), UiStyle.BONE, 21, Vector2(150, 92))
-	done.pressed.connect(close)
-	row.add_child(done)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	if b.can_improve():
+		row.add_child(_upgrade())
 	if fortress.construction.can_move(b):
-		var mv := UiStyle.button("Move", UiStyle.BONE, 21, Vector2(110, 92 if b.can_improve() else 62))
+		var mv := UiStyle.button("Move", UiStyle.BONE, 21, Vector2(96, 0))
 		var it := b                # close() leert b
 		mv.pressed.connect(func(): close(); get_node("../Build").move(it))
 		row.add_child(mv)
-	if not b.can_improve():
-		done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		done.custom_minimum_size.y = 62
-		return
+	row.add_child(UiStyle.close_button(close, "Close" + UiStyle.key_hint("E")))
+
+
+func _upgrade() -> Button:
 	var nl: int = b.level + 1
 	var up: Button
 	if _path_open():
@@ -576,7 +576,7 @@ func _footer() -> void:
 		up.disabled = not fortress.construction.can_build(b)
 		up.pressed.connect(func(): fortress.construction.build(b); _rebuild())
 	up.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(up)
+	return up
 
 
 ## Vierte Stufe: zwei Wege, einer davon für den Rest des Laufs. Der erste Tipp wählt aus, erst der zweite baut.

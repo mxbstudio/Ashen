@@ -242,15 +242,41 @@ static func place_corner(b: Button, i: int, always := false) -> void:
 		b.visible = show
 
 
-## Großer Knopf unten, der ein Vollbild-Menü schließt.
-static func done_button(parent: Control, text: String, cb: Callable) -> void:
-	var b := button(text, EMBER, 32, Vector2(0, 100), true)
-	b.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	keep_in_column(b, 24)
-	b.offset_top = -130
-	b.offset_bottom = -30
+## Knopf zum Schließen („Close“) oder einen Schritt zurück („Back“): überall gleich groß und immer unten rechts (31.12., Max).
+## In einer Knopfreihe immer der letzte. main = glutgefüllt, nur wo kein wichtigerer Knopf daneben steht.
+const CLOSE := Vector2(190, 92)
+static func close_button(cb: Callable, text := "Close", main := false) -> Button:
+	var b := button(text, EMBER if main else BONE, 26, CLOSE, main)
 	b.pressed.connect(cb)
+	return b
+
+
+## Derselbe Knopf frei in der Ecke einer Fläche, die keine Knopfreihe hat.
+static func corner_close(parent: Control, cb: Callable, margin: float) -> Button:
+	var b := close_button(cb)
+	b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	b.offset_left = -margin - CLOSE.x
+	b.offset_top = -margin - CLOSE.y
+	b.offset_right = -margin
+	b.offset_bottom = -margin
 	parent.add_child(b)
+	return b
+
+
+## Fußleiste eines Vollbild-Menüs, rechtsbündig. Mit cb steht der Knopf zum Schließen gleich darin.
+static func foot(parent: Control, cb := Callable(), text := "Close") -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 16)
+	row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	keep_in_column(row, 24)
+	row.offset_top = -30 - CLOSE.y
+	row.offset_bottom = -30
+	parent.add_child(row)
+	if cb:
+		row.add_child(close_button(cb, text, true))
+	return row
 
 
 ## 18.12. (Max, Reel „Make buttons juicy“): 1 Hover hebt minimal an (PC), 2 Drücken sinkt ein,

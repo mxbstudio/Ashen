@@ -55,7 +55,7 @@ func _ready() -> void:
 	_info = UiStyle.label("", 20, Color(0.8, 0.9, 1.0))
 	box.add_child(_info)
 	UiStyle.pass_touch(box)
-	UiStyle.done_button(self, "Next", close)
+	UiStyle.foot(self, close)
 	_menu_button = UiStyle.icon_button("sounds")
 	_menu_button.pressed.connect(open)
 	add_sibling.call_deferred(_menu_button)

@@ -34,7 +34,7 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 10)
 	scroll.add_child(_box)
-	UiStyle.done_button(self, "Done", close)
+	UiStyle.foot(self, close)
 	# Knopf "Bewohner" oben links neben "Leiste" – überall erreichbar
 	_open_button = UiStyle.icon_button("residents", "Residents" + UiStyle.key_hint("B"))
 	_open_button.pressed.connect(open)

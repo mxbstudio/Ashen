@@ -15,7 +15,7 @@ var _selected := -1
 const HOLD := 220                     # ms halten, bis sich eine Karte am Handy ziehen lässt
 
 var _box: VBoxContainer
-var _foot: HBoxContainer              # „Clear slot“ und „Done“, immer sichtbar unter der Liste
+var _foot: HBoxContainer              # „Clear slot“ und „Close“, immer sichtbar unter der Liste
 var _all_combos := false              # Liste zeigt auch Combos, für die noch Skills fehlen
 var _held := 0                        # ms, seit wann der Finger auf einer Karte liegt
 var _info: Label
@@ -43,13 +43,7 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 18)
 	scroll.add_child(_box)
-	_foot = HBoxContainer.new()
-	_foot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_foot.offset_top = -134
-	_foot.offset_bottom = -30
-	UiStyle.keep_in_column(_foot, 30)
-	_foot.add_theme_constant_override("separation", 16)
-	add_child(_foot)
+	_foot = UiStyle.foot(self)
 	_shapes = preload("res://scripts/ui/shapes_page.gd").new()
 	_shapes.visible = false
 	add_child(_shapes)
@@ -140,15 +134,12 @@ func _rebuild() -> void:
 	_box.add_child(stash_panel)
 
 	_box.add_child(_talisman_section())
-	var clear := UiStyle.button("Clear slot", Color(0.7, 0.7, 0.7), 28, Vector2(0, 100))
+	var clear := UiStyle.button("Clear slot", Color(0.7, 0.7, 0.7), 26, Vector2.ZERO)
 	clear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	clear.disabled = _selected == -1
 	clear.pressed.connect(_on_clear)
 	_foot.add_child(clear)
-	var done := UiStyle.button("Done", UiStyle.EMBER, 32, Vector2(0, 100), true)
-	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	done.pressed.connect(close)
-	_foot.add_child(done)
+	_foot.add_child(UiStyle.close_button(close, "Close", true))
 	UiStyle.pass_touch(_box)
 
 

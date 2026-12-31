@@ -32,7 +32,7 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 6)
 	scroll.add_child(_box)
-	UiStyle.done_button(self, "Done", close)
+	UiStyle.foot(self, close)
 	_open_button = UiStyle.icon_button("storage", "Storage" + UiStyle.key_hint("L"))
 	_open_button.pressed.connect(open)
 	_open_button.visible = false

@@ -42,6 +42,7 @@ var _dim: ColorRect                # Unterseiten: Bild abgedunkelt
 var _scroll: ScrollContainer
 var _box: VBoxContainer
 var _shapes: Control               # Legacy → Shapes (shapes_page.gd)
+var _foot: Control                 # „Back“ der Unterseiten
 var _chronicle: Control            # Chronik am Laufende und je Totenmaske (chronicle_screen.gd)
 
 
@@ -110,7 +111,10 @@ func _ready() -> void:
 	_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_box.add_theme_constant_override("separation", 22)
+	_scroll.offset_bottom = -150
 	_scroll.add_child(_box)
+	_foot = UiStyle.foot(self, func(): _main(), "Back")
+	_skin(_foot)
 	_shapes = preload("res://scripts/ui/shapes_page.gd").new()   # 20.12.: Formen-Karten mit Erbe-Asche (Legacy)
 	_shapes.visible = false
 	add_child(_shapes)
@@ -271,6 +275,7 @@ func _clear() -> void:
 func _set_sub(on: bool) -> void:
 	_dim.visible = on
 	_scroll.visible = on
+	_foot.visible = on
 	for c in [_info] + _plates:
 		c.visible = not on
 	_chronicle.visible = false
@@ -312,9 +317,6 @@ func _hand_on_screen() -> void:
 	var go := UiStyle.button("Hand it on", Color(1, 0.6, 0.3), 34, Vector2(0, 110))
 	go.pressed.connect(func(): _close(); show_end(true))
 	_box.add_child(go)
-	var back := UiStyle.button("‹ Back", Color(0.7, 0.7, 0.75), 22, Vector2(0, 64))
-	back.pressed.connect(_main)
-	_box.add_child(back)
 	_skin(_box)
 	UiStyle.pass_touch(_box)
 
@@ -468,9 +470,6 @@ func _run_screen() -> void:
 	var first := UiStyle.button("The First Night\nalone from the crypt, carry the fire home, hold the gate", Color(0.8, 0.8, 0.8), 21, Vector2(0, 80))
 	first.pressed.connect(_first_night)
 	_box.add_child(first)
-	var back := UiStyle.button("‹ Back", Color(0.7, 0.7, 0.75), 22, Vector2(0, 64))
-	back.pressed.connect(_main)
-	_box.add_child(back)
 	_skin(_box)
 	UiStyle.pass_touch(_box)
 
@@ -534,9 +533,6 @@ func _legacy_screen() -> void:
 	_locked(Run.ORIGINS, open, ash)
 	_box.add_child(UiStyle.label("Camps", 28, Color(1, 0.85, 0.6)))
 	_locked(Run.LAGEN, open, ash)
-	var back := UiStyle.button("‹ Back", Color(0.7, 0.7, 0.75), 22, Vector2(0, 64))
-	back.pressed.connect(_main)
-	_box.add_child(back)
 	_skin(_box)
 	UiStyle.pass_touch(_box)
 

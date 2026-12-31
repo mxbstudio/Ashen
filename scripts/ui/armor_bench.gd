@@ -133,12 +133,18 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Knopf oben rechts: aus einem Handgriff zurück zur Auswahl (kostet nichts), aus der Auswahl zurück ins Dorf.
+## Knopf unten rechts: aus einem Handgriff zurück zur Auswahl (kostet nichts), ist das Teil fertig, gleich zum nächsten leeren;
+## aus der Auswahl zurück ins Dorf.
 func _on_leave() -> void:
 	if job.is_empty():
 		close()
-	else:
-		_end_job()
+		return
+	if job["on"] == job["sh"]:
+		for z in ["chest", "shoulders", "bracer", "boots"]:
+			if not hero.armor.has(z):
+				zone = z
+				break
+	_end_job()
 
 
 # --- Aufbau -------------------------------------------------------------------------------------------
@@ -195,9 +201,6 @@ func _build_hero() -> void:
 	_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stats.add_theme_constant_override("separation", 2)
 	_hero.add_child(_stats)
-	_leave = UiStyle.button("Done", UiStyle.EMBER, 26, Vector2(140, 72))
-	_leave.pressed.connect(_on_leave)
-	_hero.add_child(_leave)
 
 
 func _picture(parent: Control, n: String, r: Rect2) -> TextureRect:
@@ -264,7 +267,8 @@ func _build_bench() -> void:
 		c.offset_left = 24
 		c.offset_right = -24
 		c.offset_top = 18
-		c.offset_bottom = -22
+		c.offset_bottom = -24
+	_leave = UiStyle.corner_close(_bench, _on_leave, 24)
 	_ghost = TextureRect.new()
 	_ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -283,7 +287,7 @@ func _layout() -> void:
 		_bench.position = Vector2(size.x - w, 0)
 		_bench.size = Vector2(w, size.y)
 	else:
-		var h := maxf(590.0, size.y * 0.49)
+		var h := maxf(720.0, size.y * 0.54)
 		_hero.size = Vector2(size.x, size.y - h)
 		_bench.position = Vector2(0, size.y - h)
 		_bench.size = Vector2(size.x, h)
@@ -291,7 +295,6 @@ func _layout() -> void:
 	(_hero.get_node("Title") as Control).position = Vector2(m, m * 0.6 + top)
 	_stats.position = Vector2(m, m * 0.6 + top + 70)
 	_stats.size.x = _hero.size.x * 0.4
-	_leave.position = Vector2(_hero.size.x - m - 140, m * 0.6 + top)
 	_look(false)
 	_fit()
 
@@ -432,7 +435,7 @@ func _refresh() -> void:
 	_menu.add_child(_line("Worn on half the body: " + d["trait"].left(1).to_lower() + d["trait"].substr(1) + ".", 23, EMBER, true))
 	_menu.add_child(_actions(worn, same))
 	_show_dark(_menu)
-	_leave.text = "Done"
+	_leave.text = "Close"
 	_dress()
 
 
@@ -508,11 +511,12 @@ func _card(d: Dictionary, on: bool, pic: String, choose: Callable) -> Button:
 	return b
 
 
-## Unten: selbst machen (mit Preis), daneben der Schmied; fehlt Material: vormerken.
-func _actions(worn: Dictionary, same: bool) -> HBoxContainer:
+## Unten: selbst machen (mit Preis), darunter der Schmied (rechts daneben sitzt „Close“); fehlt Material: vormerken.
+func _actions(worn: Dictionary, same: bool) -> VBoxContainer:
 	var cr: Crafting = fort.crafting
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	col.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END if size.x > size.y else Control.SIZE_FILL
 	var cost := cr.armor_missing(_want())
 	var ok := cr.can_make(_want())
 	var saved: bool = cr.wish == _want()
@@ -524,8 +528,6 @@ func _actions(worn: Dictionary, same: bool) -> HBoxContainer:
 		text = "Being saved for you" if saved else "Save up for it"
 	var go := UiStyle.button("", UiStyle.EMBER, 30, Vector2(0, 92), ok)
 	go.disabled = siege
-	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	go.size_flags_stretch_ratio = 1.5
 	var h := _full(HBoxContainer.new(), go) as HBoxContainer
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 14)
@@ -539,7 +541,7 @@ func _actions(worn: Dictionary, same: bool) -> HBoxContainer:
 			return
 		cr.set_wish({} if saved else _want())
 		_refresh())
-	row.add_child(go)
+	col.add_child(go)
 	var by := UiStyle.button("Let the smith do it" + ("" if pick["sh"] in Crafting.smith_knows() else " (rough)") if ok or siege
 			else "The smith keeps iron and leather back until you have enough" if saved else "The smith can keep the material back for you",
 			UiStyle.BONE, 25 if ok or siege else 21, Vector2(0, 92))
@@ -551,8 +553,14 @@ func _actions(worn: Dictionary, same: bool) -> HBoxContainer:
 		Sfx.play("anvil")
 		_flare(zone)
 		_refresh())
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
 	row.add_child(by)
-	return row
+	var free := Control.new()
+	free.custom_minimum_size = UiStyle.CLOSE
+	row.add_child(free)
+	col.add_child(row)
+	return col
 
 
 # --- Handgriffe ----------------------------------------------------------------------------------------
@@ -625,8 +633,8 @@ func _fit() -> void:
 	if job.is_empty():
 		return
 	var tall: float = 430.0 if job["zone"] == "shoulders" and not job["k"] in ["mail", "lamellar"] else 600.0
-	_scale = minf((_bench.size.y - 150.0) / tall, _bench.size.x / 500.0)
-	_off = _bench.size / 2.0 + Vector2(0, 34) - PIECE / 2.0 * _scale
+	_scale = minf((_bench.size.y - 240.0) / tall, _bench.size.x / 500.0)
+	_off = _bench.size / 2.0 + Vector2(0, -11) - PIECE / 2.0 * _scale
 
 
 func _cv_input(e: InputEvent) -> void:
@@ -714,16 +722,7 @@ func _attach() -> void:
 	_res.add_child(UiStyle.label("%s, %s. %s" % [ArmorData.ZONES[job["zone"]]["name"], ArmorData.SHELLS[job["sh"]]["name"].to_lower(), PRAISE[q]], 31))
 	if q > 0 and Crafting.teach_smith(job["sh"]):
 		_res.add_child(UiStyle.label("The smith has learned %s from you." % ArmorData.SHELLS[job["sh"]]["name"].to_lower(), 28, EMBER))
-	var ok := UiStyle.button("Good", UiStyle.EMBER, 32, Vector2(240, 88), true)
-	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	ok.pressed.connect(func() -> void:
-		_end_job()
-		for z in ["chest", "shoulders", "bracer", "boots"]:   # gleich zum nächsten leeren Teil
-			if not hero.armor.has(z):
-				zone = z
-				_refresh()
-				break)
-	_res.add_child(ok)
+	_leave.text = "Good"
 	_show_dark(_res)
 	Sfx.play("levelup" if q == 2 else "shimmer")
 	if q == 2:

@@ -225,6 +225,8 @@ static func _quote(folk: Array) -> Array:
 						voice = MusingData.VOICE[t]
 						break
 				var own: Array = MusingData.LINES[k].get(voice, MusingData.LINES[k]["all"]).filter(ok)
+				if facts.is_empty() or own.is_empty():   # nur Zeilen mit Platzhaltern: nächste Erinnerung
+					continue
 				var i := absi(hash(r["name"]))
 				return [("%s %s" % [facts[i % facts.size()], own[i / 7 % own.size()]]).format({"n": m["who"], "p": m["place"]}),
 						"%s, who %s on night %d" % [r["name"], ResidentMind.KINDS[k][4].format({"n": m["who"]}), m["day"]]]

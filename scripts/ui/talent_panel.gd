@@ -38,7 +38,7 @@ func _ready() -> void:
 	_runes.runes = _sockets()
 	all.add_child(_runes)
 	all.add_child(_box)
-	UiStyle.done_button(self, "Done", close)
+	UiStyle.foot(self, close)
 	_make_button()
 
 

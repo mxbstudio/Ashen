@@ -14,7 +14,6 @@ const SIZE := Vector2(1342, 3008)
 const CARDS := [Rect2(81, 877, 540, 778), Rect2(714, 877, 540, 778), Rect2(81, 1741, 540, 778), Rect2(714, 1741, 540, 778)]
 const PREV := Rect2(300, 2570, 260, 110)
 const NEXT := Rect2(782, 2570, 260, 110)
-const BACK := Rect2(40, 420, 400, 110)
 const GOLD := Color(0.96, 0.7, 0.45)
 const DIM := Color(0.85, 0.75, 0.65, 0.75)
 
@@ -38,6 +37,7 @@ func _ready() -> void:
 		c.bare = true
 		add_child(c)
 		_cards.append(c)
+	UiStyle.foot(self, func(): visible = false; closed.emit(), "Back")
 	get_viewport().size_changed.connect(refresh)
 
 
@@ -152,7 +152,7 @@ func _draw() -> void:
 		var r: Rect2 = CARDS[i]
 		draw_string(font, _at(Vector2(r.position.x - 20, r.end.y + 50)), line, HORIZONTAL_ALIGNMENT_CENTER,
 				(r.size.x + 40) * _s, fs.call(26), col)
-	# Blättern, Zurück
+	# Blättern
 	var pages := (forms.size() + 3) / 4
 	draw_string(font, _at(Vector2(PREV.end.x, 2640)), "%d / %d" % [page + 1, pages], HORIZONTAL_ALIGNMENT_CENTER,
 			(NEXT.position.x - PREV.end.x) * _s, fs.call(40), GOLD)
@@ -160,7 +160,6 @@ func _draw() -> void:
 			fs.call(36), GOLD if page > 0 else DIM * Color(1, 1, 1, 0.4))
 	draw_string(font, _at(NEXT.position + Vector2(0, 75)), "NEXT ›", HORIZONTAL_ALIGNMENT_CENTER, NEXT.size.x * _s,
 			fs.call(36), GOLD if page < pages - 1 else DIM * Color(1, 1, 1, 0.4))
-	draw_string(font, _at(BACK.position + Vector2(20, 70)), "‹ SKILL BAR" if bar else "‹ LEGACY", HORIZONTAL_ALIGNMENT_LEFT, -1, fs.call(34), GOLD)
 
 
 ## Karte angetippt: kaufen, sonst sagen, was fehlt.
@@ -193,11 +192,7 @@ func _gui_input(e: InputEvent) -> void:
 		return
 	accept_event()
 	var p: Vector2 = e.position
-	if _rect(BACK).has_point(p):
-		visible = false
-		closed.emit()
-		return
-	elif _rect(PREV).has_point(p) and page > 0:
+	if _rect(PREV).has_point(p) and page > 0:
 		page -= 1
 		_msg = ""
 		Sfx.play("pickup")

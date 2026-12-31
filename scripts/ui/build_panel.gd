@@ -68,7 +68,7 @@ func _ready() -> void:
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 8)
 	scroll.add_child(_box)
-	UiStyle.done_button(_menu, "Done", close)
+	UiStyle.foot(_menu, close)
 	# --- Setzen: oben ein Hinweis, unten zwei Knöpfe; dazwischen sieht man das Lager ---
 	_place_ui = Control.new()
 	_place_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -89,24 +89,16 @@ func _ready() -> void:
 	_about = UiStyle.label("", 18, Color(UiStyle.BONE, 0.65))
 	texts.add_child(_info)
 	texts.add_child(_about)
-	_ok_btn = UiStyle.button("Build here" + UiStyle.key_hint("Enter"), UiStyle.EMBER, 30, Vector2(0, 100), true)
+	_ok_btn = UiStyle.button("Build here" + UiStyle.key_hint("Enter"), UiStyle.EMBER, 26, Vector2.ZERO, true)
 	_ok_btn.pressed.connect(_confirm)
-	_back_btn = UiStyle.button("Back" + UiStyle.key_hint("Esc"), Color(0.9, 0.6, 0.45), 30, Vector2(0, 100))
-	_back_btn.pressed.connect(_back_to_list)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	UiStyle.keep_in_column(row, 24)
-	_turn_btn = UiStyle.button("Turn" + UiStyle.key_hint("R"), Color(0.8, 0.8, 0.85), 30, Vector2(0, 100))
+	_back_btn = UiStyle.close_button(_back_to_list, "Back" + UiStyle.key_hint("Esc"))
+	var row := UiStyle.foot(_place_ui)
+	_turn_btn = UiStyle.button("Turn" + UiStyle.key_hint("R"), Color(0.8, 0.8, 0.85), 26, Vector2(130, 0))
 	_turn_btn.pressed.connect(_turn)
-	row.offset_top = -150
-	row.offset_bottom = -40
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for b in [_back_btn, _turn_btn, _ok_btn]:
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ok_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for b in [_turn_btn, _ok_btn, _back_btn]:
 		b.add_to_group("touch_blockers")
 		row.add_child(b)
-	_place_ui.add_child(row)
 	# Knopf zum Öffnen (oben links neben „Lager“)
 	_open_button = UiStyle.icon_button("build", "Build" + UiStyle.key_hint("N"))
 	_open_button.pressed.connect(open)

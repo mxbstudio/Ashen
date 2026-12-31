@@ -82,7 +82,7 @@ func _layout() -> void:
 		var w := minf(size.x * 0.24, 320.0)
 		_page.position = Vector2((size.x - pw - w - 40.0) * 0.5, top + h * 0.01)
 		_bar.size = Vector2(w, 76.0 * _bar.get_child_count())
-		_bar.position = Vector2(_page.position.x + pw + 40.0, (size.y - _bar.size.y) * 0.5)
+		_bar.position = Vector2(_page.position.x + pw + 40.0, size.y - _bar.size.y - 30.0)
 		_note.position = _bar.position - Vector2(0, 70)
 		_note.size = Vector2(w, 56)
 

@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Close immer unten rechts (31.12., Max: „bei jedem Gebäude/Menü/sonst was“):** Ein Knopf für alles, 190 × 92, `UiStyle.close_button` (in einer Reihe immer der
+letzte), `foot` (Fußleiste der Vollbild-Menüs), `corner_close` (freie Fläche). Heißt überall „Close“ (vorher Done/Next/Close), einen Schritt zurück „Back“. Gilt für
+Residents, Storage, Build, Gear, Bar, Feuer, Sounds, Values, alle Gebäude, Bauplatz, Shapes, Armor bench, New Run/Legacy/Hand On, Chronik und Messkarte. Neue Menüs
+nehmen dieselben Bausteine. In der Werkbank ist die Bank dafür etwas höher, „Let the smith do it“ steht unter „Make it“. Mitgefunden: Die Chronik blieb schwarz, wenn
+eine Erinnerung nur Zeilen mit Platzhaltern hatte (`chronicle._quote`). Offen: Rückmeldung.
+
 **Klang auf den Punkt (31.12., Max: „Der Dash und das Holzhacken sind ordentlich delayed“, „Dash smoother und leiser“):** Gemessen: Der Axtklang startet
 höchstens ein Bild nach dem Treffer, die Datei hat keinen Vorlauf, im Browser liegen 3 ms zwischen Auslösen und Start (der 180-ms-Puffer gilt nur für die
 Musik). Der Rest kommt aus dem Tonweg des Handys und den Bluetooth-Kopfhörern. Behoben: sieben Klänge hatten Vorlauf in der Datei (Treffer, Hieb, Schuss, Glutstoß,
