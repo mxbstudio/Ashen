@@ -169,6 +169,7 @@ func _ready() -> void:
 	add_child(_ambient)
 	for k in MUSIC:
 		var mp := AudioStreamPlayer.new()
+		mp.playback_type = AudioServer.PLAYBACK_TYPE_STREAM   # im Browser: als „Sample“ ruckelt der Start und die Lagen laufen versetzt
 		add_child(mp)
 		_loop_players[k] = mp
 	for k in ["stream", "crackle"]:
@@ -451,7 +452,7 @@ func note(i: int) -> float:
 
 ## Die Musik schweigt t Sekunden (Atemholen vor einem großen Moment); danach steht die Spannung sofort auf `then`.
 func hush(t: float, then := -1.0) -> void:
-	_hush = t
+	_hush = t - AudioServer.get_output_latency()   # Musik läuft durch den Mischpuffer, Einzelklänge im Browser nicht
 	if then >= 0.0:
 		tension = then
 		_bar = -1

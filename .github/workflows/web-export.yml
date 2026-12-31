@@ -56,6 +56,8 @@ jobs:
         run: |
           set -e
           mkdir -p build/web
+          # Musik läuft im Browser als Strom: größerer Puffer gegen Knacken bei kurzen Rucklern. Nur hier, sonst bräuchte die App eine neue APK
+          printf '\n[audio]\n\ndriver/output_latency.web=180\n' >> project.godot
           ~/godot-cache/godot --headless --path . --import || true
           ~/godot-cache/godot --headless --path . --export-release "Web" build/web/index.html
           test -f build/web/index.wasm
