@@ -719,10 +719,11 @@ func _on_gate_broken() -> void:
 	for r in fortress.residents:
 		r.mind.remember("breach")
 	get_tree().call_group("hud", "toast", "The gate has fallen – they're breaking into the camp!")
-	Sfx.play("bell", 0.0, 0.0)
+	get_tree().call_group("moments", "gate_falls", gate)
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive() and not e.flying:
 			e.raider = true
+			e.root(Moments.GATE_HOLD)
 	if _horde:
 		_break_in.call_deferred()   # das Tor fiel mitten in ihrer Rechnung
 
@@ -730,6 +731,7 @@ func _on_gate_broken() -> void:
 func _break_in() -> void:
 	for e in _horde.break_in(Config.horde_raiders):
 		e.raider = true
+		e.root(Moments.GATE_HOLD)
 		_enemies.append(e)
 
 

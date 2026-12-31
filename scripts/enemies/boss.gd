@@ -145,9 +145,7 @@ func _raid_think(delta: float) -> Vector3:
 	return super._raid_think(delta)
 
 
-## 18.12. (Max, Reel „Make bosses juicy“): Auftritt, sobald der Held ihm zum ersten Mal nahe kommt – Licht zieht sich
-## zusammen (hud), Stampfen mit Aschewelle und schwerem Kamerastoß, Brüllen mit zweiter Welle, Namenstafel mit Rang,
-## die Lebensleiste füllt sich (hud). Nichts friert ein.
+## Auftritt, sobald der Held ihm zum ersten Mal nahe kommt: moments.gd.
 const RANKS := {0: "Warden of the Old Pass", 1: "First Lord of Night", 2: "Second Lord of Night",
 		3: "Third Lord of Night", 4: "Fourth Lord of Night", 5: "The End of All Light"}
 
@@ -156,18 +154,7 @@ func _intro() -> void:
 	if _engaged_once:
 		return
 	_engaged_once = true
-	get_tree().call_group("hud", "boss_intro", boss_name, "Herald of the Horde" if mini > 0 else RANKS[tier])
-	var p := global_position
-	ImpactFx.shockwave(get_parent(), p + Vector3(0, 0.2, 0), 0.8)
-	ImpactFx.dust(get_parent(), p, Vector3.UP)
-	Sfx.play("slam", 0.0, 0.0)
-	get_tree().call_group("camera", "impact", 0.9)
-	var tw := create_tween()   # hängt am Boss: stirbt er vorher, fällt das Brüllen weg
-	tw.tween_interval(0.45)
-	tw.tween_callback(func() -> void:
-		Sfx.play("roar", 2.0, 0.0)
-		ImpactFx.shockwave(get_parent(), global_position + Vector3(0, 0.3, 0), 1.0)
-		get_tree().call_group("camera", "impact", 0.6))
+	get_tree().call_group("moments", "boss", self, "Herald of the Horde" if mini > 0 else RANKS[tier])
 
 
 func _process(delta: float) -> void:

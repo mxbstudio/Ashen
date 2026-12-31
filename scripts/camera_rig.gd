@@ -34,17 +34,35 @@ func _process(delta: float) -> void:
 	if target:
 		# auf dem Turm: Blick über die Mauer nach Norden (Turmhöhe ausgleichen)
 		var goal: Vector3 = target.global_position - Vector3(0, target.global_position.y, 0)
+		if _look > 0.0:   # großer Moment (moments.gd): der Blick gleitet ein Stück hinüber, der Held bleibt im Bild
+			goal = goal.lerp(_look_at, smoothstep(0.0, 1.0, _look) * _look_share)
 		if Config.camera_follow <= 0.0 or global_position.distance_to(goal) > 30.0:   # Heimweg, Wiederkehr: Schnitt
 			global_position = goal
 		else:
 			var w := 1.0 - exp(-Config.camera_follow * delta)
 			global_position = global_position.lerp(goal, w)
-	_shake_step()
+	_look = move_toward(_look, 1.0 if _look_t > 0.0 else 0.0, delta * 1.6)
+	_look_t -= delta
+	_shake_step(delta)
+
+
+var _look := 0.0                   # 0 beim Helden … 1 ganz beim Moment
+var _look_t := 0.0                 # s, die der Blick noch bleibt – läuft immer ab, kann also nicht hängen bleiben
+var _look_at := Vector3.ZERO
+var _look_share := 0.5
+var _look_zoom := 0.0
+
+
+## Großer Moment: für t Sekunden zum Ort at schauen (share = wie weit, zoom > 0 näher, < 0 weiter weg).
+func look(at: Vector3, t: float, share := 0.5, zoom := 0.0) -> void:
+	_look_at = Vector3(at.x, 0.0, at.z)
+	_look_t = t
+	_look_share = share
+	_look_zoom = zoom
 
 
 # --- Wucht (60. Chat): Kamerastoß. Trefferstopp (Zeitlupe) 17.12. ganz gestrichen (Max: blieb hängen) ------------
 var _trauma := 0.0                 # 0 … 1, klingt ab; Ausschlag wächst mit trauma²
-var _last_ms := 0
 
 
 ## Treffer spürbar machen: trauma = Kamerastoß (0 … 1). Stärke über Config.impact.
@@ -64,16 +82,13 @@ func kick() -> void:
 		_kick = 1.0
 
 
-## Bild ruckt kurz und klingt ab (echte Zeit).
-func _shake_step() -> void:
-	var now := Time.get_ticks_msec()
-	var dt := minf((now - _last_ms) / 1000.0, 0.1)
-	_last_ms = now
+## Bild ruckt kurz und klingt ab.
+func _shake_step(dt: float) -> void:
 	if _trauma <= 0.0:
 		return
 	_trauma = maxf(_trauma - dt * 2.2, 0.0)
 	var a := _trauma * _trauma * 0.45   # m
-	var t := now / 1000.0
+	var t := Time.get_ticks_msec() / 1000.0
 	camera.h_offset = a * sin(t * 47.0) * cos(t * 13.0)
 	camera.v_offset = a * sin(t * 59.0 + 1.3)
 
@@ -86,7 +101,8 @@ func _update_size() -> void:
 	else:
 		camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	_kick = maxf(_kick - get_process_delta_time() * 4.0, 0.0)
-	camera.size = Config.camera_width * (1.0 + 0.05 * _kick * _kick) * (1.0 - 0.07 * lean)   # Dash: kurz heraus
+	camera.size = Config.camera_width * (1.0 + 0.05 * _kick * _kick) * (1.0 - 0.07 * lean) \
+			* (1.0 - _look_zoom * smoothstep(0.0, 1.0, _look))   # Dash: kurz heraus
 
 
 ## Wandelt eine Bildschirm-Richtung (x rechts, y unten) in eine Bodenrichtung um.

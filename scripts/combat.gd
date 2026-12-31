@@ -704,8 +704,6 @@ func _detonate_seeds(center: Vector3) -> void:
 		_combo(player, "Ember Chain!")
 
 
-const NOTES := [0.5, 0.595, 0.667, 0.749, 0.891, 1.0]   # d f g a c d, wie die Töne der Combos
-
 ## Treffer im Takt der Klinge: jeder wird getroffen, wenn die Front bei ihm ankommt (HexField.arrive), nicht alle auf
 ## einmal. Der erste hält den Helden kurz fest; ab drei Getroffenen zählt eine einzige Zahl den Schaden hoch.
 func _deal(id: String, f: String, hits: Dictionary, dmg: float, ctx: Dictionary, origin: Vector3, clock: Dictionary) -> void:
@@ -733,7 +731,7 @@ func _deal(id: String, f: String, hits: Dictionary, dmg: float, ctx: Dictionary,
 		_hit_into(sum, e, dmg * SkillData.TIER_DAMAGE[hits[e]], ctx)
 		if sum and t - rung >= 0.05:   # jeder Treffer einen Ton höher, leise unter dem Schlag
 			rung = t
-			Sfx.play("chime", -9.0, 0.0, 0.0, NOTES[mini(note, NOTES.size() - 1)])
+			Sfx.play("chime", -9.0, 0.0, 0.0, Sfx.note(mini(note, 6)))
 			note += 1
 		if is_instance_valid(e) and e.is_alive():
 			_form_effect(id, e, origin)

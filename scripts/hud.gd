@@ -181,6 +181,10 @@ const POPUP_TIME := 0.7
 
 
 func _ready() -> void:
+	_front.set_anchors_preset(PRESET_FULL_RECT)
+	_front.mouse_filter = MOUSE_FILTER_IGNORE
+	_front.draw.connect(_draw_intro)
+	add_child(_front)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_to_group("hud")
@@ -387,17 +391,22 @@ var _intro: Array = []             # [Name, Rang, Sekunden]
 
 
 func boss_intro(name_txt: String, rank: String) -> void:
-	_intro = [name_txt, rank, 0.0]
+	_intro = [name_txt, rank, 0.35 - Moments.BOSS_HIT]   # die Tafel schlägt mit dem Klang ein
 
 
-func _draw_intro(font: Font) -> void:
+## Eigene Lage, damit sie in großen Momenten stehen bleibt, wenn alles andere ausgeblendet ist (moments.gd).
+var _front := Control.new()
+
+
+func _draw_intro() -> void:
+	var font := get_theme_default_font()
 	if _intro.is_empty():
 		return
 	var t: float = _intro[2]
-	var dark := clampf(t / 0.4, 0.0, 1.0) * clampf((3.2 - t) / 0.6, 0.0, 1.0)
+	var dark := clampf((t + Moments.BOSS_HIT - 0.35) / 1.2, 0.0, 1.0) * clampf((3.2 - t) / 0.6, 0.0, 1.0)
 	for i in 10:   # Rand wird schwarz, von außen nach innen
 		var g := (10 - i) * minf(size.x, size.y) * 0.022
-		draw_rect(Rect2(Vector2.ZERO, size).grow(-i * minf(size.x, size.y) * 0.022), Color(0, 0, 0, 0.09 * dark), false, g)
+		_front.draw_rect(Rect2(Vector2.ZERO, size).grow(-i * minf(size.x, size.y) * 0.022), Color(0, 0, 0, 0.09 * dark), false, g)
 	var k := clampf((t - 0.45) / 0.35, 0.0, 1.0)
 	if k <= 0.0:
 		return
@@ -405,18 +414,18 @@ func _draw_intro(font: Font) -> void:
 	var ez := 1.0 - pow(1.0 - k, 3.0)
 	var y := _big_y
 	var shift := (1.0 - ez) * size.x * 0.12 + (t - 0.8) * 14.0   # gleitet herein und driftet langsam weiter
-	draw_rect(Rect2(0, y, size.x, 118), Color(0.02, 0.015, 0.012, 0.8 * a))
+	_front.draw_rect(Rect2(0, y, size.x, 118), Color(0.02, 0.015, 0.012, 0.8 * a))
 	for e in [y, y + 118.0]:   # Glutkanten, zur Mitte hin heller
 		var w := size.x * 0.7 * ez
-		draw_rect(Rect2(size.x / 2.0 - w / 2.0 + shift * 0.3, e - 1.0, w, 2.0), Color(1.0, 0.45, 0.12, 0.75 * a))
+		_front.draw_rect(Rect2(size.x / 2.0 - w / 2.0 + shift * 0.3, e - 1.0, w, 2.0), Color(1.0, 0.45, 0.12, 0.75 * a))
 	var big: String = _intro[0]
 	var fs := _fit(font, big, 60)
 	var bw := font.get_string_size(big, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var at := Vector2((size.x - bw) / 2.0 + shift, y + 66.0)
-	draw_string(font, at, big, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.95, 0.9, 0.82, a))
+	_front.draw_string(font, at, big, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.95, 0.9, 0.82, a))
 	var small: String = str(_intro[1]).to_upper()
 	var sw := font.get_string_size(small, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	draw_string(font, Vector2((size.x - sw) / 2.0 - shift * 0.5, y + 100.0), small, HORIZONTAL_ALIGNMENT_LEFT, -1, 20,
+	_front.draw_string(font, Vector2((size.x - sw) / 2.0 - shift * 0.5, y + 100.0), small, HORIZONTAL_ALIGNMENT_LEFT, -1, 20,
 			Color(1.0, 0.5, 0.2, 0.9 * a))
 
 
@@ -524,6 +533,7 @@ func _process(delta: float) -> void:
 		if _found[3] > 3.2:
 			_found = []
 	queue_redraw()
+	_front.queue_redraw()
 
 
 func _draw() -> void:
@@ -549,7 +559,6 @@ func _draw() -> void:
 	_draw_combo()
 	_draw_level(font)
 	_draw_found(font)
-	_draw_intro(font)
 	_draw_hurt(player.hurt_flash)
 	if not player.is_alive():
 		_draw_death(font)

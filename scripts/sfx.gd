@@ -54,7 +54,13 @@ const SOUNDS := [
 	["musicnight", "Music (night)", "grim music at night and during sieges (Old = off)", 1, -22.0],
 	# 25. Chat: 16 neue Klänge (Splice; Kandidat 1 = Claudes Favorit nach Beschreibung). „Alt“ = still bzw. erzeugt.
 	["horn", "War horn", "a war band sets out for the siege", 1, -8.0],
-	["drums", "War drum", "Loop while a war band approaches (Old = off)", 1, -10.0],
+	# 31.12.: Lagen über Max' „The Wall“ (f-Moll, 85 BPM, gleich lang) – wachsen mit der Horde, siehe _music_step
+	["musicpulse", "Music: pulse", "First layer: enemies near, siege begins (Old = off)", 1, -13.0],
+	["musicmarch", "Music: march", "Second layer: a horde at the gate, a war band approaching (Old = off)", 1, -13.0],
+	["musicstorm", "Music: storm", "Third layer: boss, great horde, fallen gate (Old = off)", 1, -12.0],
+	["stingboss", "Moment: boss", "A boss steps out of the dark", 1, -3.0],
+	["stinggate", "Moment: gate", "The gate falls", 1, -3.0],
+	["stingdawn", "Moment: dawn", "First light after a held night", 1, -5.0],
 	["dust", "To ash", "Enemy dies and crumbles", 1, -18.0],
 	["sling", "Sling", "Slinger hurls a stone", 1, -14.0],
 	["roar", "Boss roar", "Boss appears, boss summons Crawlers", 1, -4.0],
@@ -68,7 +74,8 @@ const SOUNDS := [
 	["toll", "Combo strike", "a combo lands", 1, -4.0],
 	["howl", "Howl", "now and then at night, far off in the dark", 1, -20.0],
 ]
-const LOOPS := ["wind", "stream", "crackle", "musicday", "musicnight", "drums"]   # laufen als Schleife
+const MUSIC := ["musicday", "musicnight", "musicpulse", "musicmarch", "musicstorm"]   # laufen auf den Taktschlag gleich
+const LOOPS := ["wind", "stream", "crackle"] + MUSIC   # laufen als Schleife
 
 var volume_db := -6.0
 var _streams := {}
@@ -156,15 +163,15 @@ func _ready() -> void:
 	_synth["chain"] = _noise_hit(0.1, 0.4)
 	_synth["blast"] = _whoosh(0.5)
 	_synth["choir"] = _arpeggio([523.0, 659.0, 784.0, 1047.0])
-	_synth["chime"] = _strike_tone(146.83, 1.0, 4.5)
-	_synth["toll"] = _strike_tone(73.42, 2.4, 2.0)
+	_synth["chime"] = _strike_tone(KEY_F, 1.0, 4.5)
+	_synth["toll"] = _strike_tone(KEY_F * 0.5, 2.4, 2.0)
 	_synth["anvil"] = _chirp(0.05, 2200.0, 1800.0)
 	for e in SOUNDS:
 		if not _synth.has(e[0]):
 			_synth[e[0]] = _silence()
 	_ambient = AudioStreamPlayer.new()
 	add_child(_ambient)
-	for k in ["musicday", "musicnight", "drums"]:
+	for k in MUSIC:
 		var mp := AudioStreamPlayer.new()
 		add_child(mp)
 		_loop_players[k] = mp
@@ -408,34 +415,111 @@ func _loop_to(key: String, goal: float, delta: float, rate := 8.0) -> void:
 	p.volume_db = move_toward(p.volume_db, goal, delta * rate)
 
 
-## 27. Chat: Tag- und Nachtmusik sind dasselbe Stück (Max' „The Wall“, nachts dumpfer) – die einsetzende Musik
-## beginnt an der Stelle, an der die andere gerade ist. So wird die Musik beim Überblenden nur dumpfer/klarer.
-func _music_sync(key: String) -> float:
-	var other := {"musicday": "musicnight", "musicnight": "musicday"}.get(key, "") as String
-	if other == "" or not _loop_players.has(other):
-		return 0.0
-	var op = _loop_players[other]
-	if op.playing and op.stream and op.stream.get_length() > 0.0 and is_equal_approx(op.stream.get_length(), _loop_players[key].stream.get_length()):
-		return op.get_playback_position()
+# --- Musik (27. Chat: Max' „The Wall“, nachts dumpfer; 31.12.: wächst mit der Gefahr) -------------------------------
+## Alle Musik-Dateien sind gleich lang und laufen auf derselben Stelle. Drei Lagen (Puls, Marsch, Sturm) kommen je nach
+## tension dazu – immer erst auf der nächsten Takt-Eins. Klänge mit Ton (chime, toll) stehen in derselben Tonart; note()
+## gibt die Stufen des Akkords, der gerade läuft.
+const KEY_F := 173.3               # Hz: f, wie „The Wall“ gestimmt (13 Cent tief)
+const BEAT := 60.0 / 85.0          # s
+const BEAT_0 := 0.079              # s bis zum ersten Schlag
+const DOMINANT := [20, 32, 60, 72] # Takte, an denen das Stück f-Moll für vier Takte verlässt (C – C – b – C)
+const STEPS := {"f": [0, 3, 5, 7, 10, 12], "c": [-1, 2, 5, 7, 11, 14], "b": [0, 2, 5, 8, 12, 14]}   # Halbtöne über f
+const LAYERS := {"musicpulse": [0.1, 0.3], "musicmarch": [0.4, 0.6], "musicstorm": [0.75, 0.95]}   # ab / voll bei tension
+var tension := 0.0                 # 0 ruhig … 1 Sturm
+var _layer := {"musicpulse": 0.0, "musicmarch": 0.0, "musicstorm": 0.0}   # Stärke seit der letzten Takt-Eins
+var _bar := -1
+var _hush := 0.0                   # s, die die Musik noch schweigt (moments.gd)
+
+
+## Stelle im Stück (s).
+func music_pos() -> float:
+	for k in ["musicday", "musicnight"]:
+		if _loop_players[k].playing:
+			return _loop_players[k].get_playback_position()
 	return 0.0
 
 
-## 22. Chat: Musik (Tag/Nacht überblendet), Bach und Feuerknistern als Schleifen.
+## Tonhöhe der i-ten Stufe im laufenden Akkord, für play("chime", …, pitch).
+func note(i: int) -> float:
+	var bar := int((music_pos() - BEAT_0) / (BEAT * 4.0))
+	var chord := "f"
+	for d in DOMINANT:
+		if bar >= d and bar < d + 4:
+			chord = "b" if bar == d + 2 else "c"
+	var st: Array = STEPS[chord]
+	return pow(2.0, (st[i % 6] + 12 * (i / 6)) / 12.0)
+
+
+## Die Musik schweigt t Sekunden (Atemholen vor einem großen Moment); danach steht die Spannung sofort auf `then`.
+func hush(t: float, then := -1.0) -> void:
+	_hush = t
+	if then >= 0.0:
+		tension = then
+		_bar = -1
+
+
+func _music_sync(key: String) -> float:
+	return music_pos() if key in MUSIC else 0.0
+
+
+## Wie groß ist die Gefahr? Angreifer in Hörweite, das Tor, ein Boss, ein anrückender Trupp; draußen am Tag nur Gegner.
+func _danger(pp: Vector3, siege: Node) -> float:
+	if Lights.below:
+		return 0.3
+	var near := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.is_alive() and e.global_position.distance_to(pp) < 24.0:
+			near += 1
+	var d := clampf(near / 14.0, 0.0, 1.0) * 0.6 if near > 2 else 0.0
+	if siege == null:
+		return d
+	if siege.warning_active():
+		d = maxf(d, 0.15)
+	if siege.active:
+		d = maxf(d, 0.3) + 0.25 * (1.0 - siege.gate.hp / siege.gate.max_hp())
+		if siege.marching_center(pp) != null:
+			d = maxf(d, 0.5)
+	for b in get_tree().get_nodes_in_group("boss"):
+		if b.is_engaged() and b.global_position.distance_to(pp) < 24.0:
+			d = maxf(d, 0.9)
+	return 1.0 if siege.raiding else minf(d, 1.0)
+
+
+func _music_step(delta: float, pp: Vector3) -> void:
+	var siege := get_tree().get_first_node_in_group("siege")
+	_hush -= delta
+	var quiet := _hush > 0.0
+	_danger_t -= delta
+	if _danger_t <= 0.0:
+		_danger_t = 0.25
+		_danger_goal = _danger(pp, siege)
+	if not quiet:   # steigt schnell, sinkt langsam
+		tension = move_toward(tension, _danger_goal, delta * (0.3 if _danger_goal > tension else 0.06))
+	var bar := int((music_pos() - BEAT_0) / (BEAT * 4.0))
+	if bar != _bar:
+		_bar = bar
+		for k in _layer:
+			_layer[k] = clampf(inverse_lerp(LAYERS[k][0], LAYERS[k][1], tension), 0.0, 1.0)
+	var dark: bool = Lights.night > 0.5 or (siege != null and siege.active)
+	var rate := 60.0 if quiet else 6.0
+	var low := -58.0 if quiet else -60.0   # beim Schweigen weiterlaufen, sonst reißt der Takt ab
+	_loop_to("musicday", volume_db + _gain["musicday"] if not dark and not quiet else (low if not dark else -60.0), delta, rate)
+	_loop_to("musicnight", volume_db + _gain["musicnight"] + 8.0 * tension if dark and not quiet else (low if dark else -60.0), delta, rate)
+	for k in _layer:
+		var on: float = _layer[k]
+		_loop_to(k, volume_db + _gain[k] - 14.0 * (1.0 - on) if on > 0.0 and not quiet else (low if on > 0.0 else -60.0), delta,
+				60.0 if quiet or on > 0.0 else 12.0)
+
+
+var _danger_t := 0.0
+var _danger_goal := 0.0
+
+
+## 22. Chat: Musik, Bach und Feuerknistern als Schleifen.
 func _loops_step(delta: float, player: Node3D) -> void:
 	var pp := player.global_position
-	# Musik: nachts oder bei einer Belagerung die düstere, sonst die ruhige
-	var siege := get_tree().get_first_node_in_group("siege")
-	var dark: bool = Lights.night > 0.5 or (siege != null and siege.get("active") == true)
 	var base := volume_db
-	_loop_to("musicday", base + _gain.get("musicday", 0.0) if not dark else -60.0, delta, 6.0)
-	_loop_to("musicnight", base + _gain.get("musicnight", 0.0) if dark else -60.0, delta, 6.0)
-	# 25. Chat: Marschtrommel, solange ein Trupp anrückt – leiser, je weiter er weg ist
-	var march = siege.marching_center(pp) if siege != null and siege.has_method("marching_center") else null
-	if march != null:
-		var dd: float = (march as Vector3).distance_to(pp)
-		_loop_to("drums", base + _gain.get("drums", 0.0) - clampf((dd - 12.0) * 0.35, 0.0, 14.0), delta, 10.0)
-	else:
-		_loop_to("drums", -60.0, delta, 5.0)
+	_music_step(delta, pp)
 	# 25. Chat: fernes Heulen ab und zu, nachts (im Dorf gedämpft)
 	_howl_t -= delta
 	if _howl_t <= 0.0:
