@@ -1,5 +1,16 @@
 # Aschen – Fortschritt
 
+**Endloser Modus und Bonereach (31.12., Max: „Mach den freien Modus dann aber unendlich lang“; Wahl: „Endlos und Bonereach zusammen“):**
+(1) **Kein Ende mehr.** Der Avatar kommt in Nacht 20 und dann alle 20 Nächte, die vier Nacht-Bosse reihum alle 7 (Leben und Kraft wachsen mit der Nacht). Ab Nacht 30 legt sich
+alle 10 Nächte ein Fluch auf den Pass, bis alle sechs wirken; alle 10 Nächte reicht das Licht des Feuers 1,5 m weiter. (2) **Das Feuer hat Leben.** Fällt das Tor, treten zwei Drittel
+der Eindringlinge es aus (höchstens 2,5 % je Sekunde, also mindestens 40 s), der Rest plündert; geht es aus, ist der Lauf vorbei und die halbe Lager-Asche verloren. Bei Tag heilt es 0,3 % je
+Sekunde. (3) **„Hand On the Fire“** im Menü, bei Tag ab Tag 2: freiwillig aufhören, die ganze Asche zählt (höchstens 10 je Nacht), nach Nacht 20 gilt die Maske als gewonnen. Rekord oben neben
+dem Tag. (4) **Bonereach** (kostenlos wählbarer Ort): kein Baum, Mine fertig, Haus und Vorratslager halb fertig. Erschlagene bleiben liegen und sind Brennstoff und Baumaterial („Bone“ statt „Wood“);
+der Held und freie Bewohner holen sie herein. Wer beim Läuten noch draußen liegt, steht wieder auf (höchstens 35 % der Angreifer dieser Nacht, `remains_rise`); The Bone Lord (Nacht 7) weckt
+alle 12 s bis zu fünf. Behoben: Der Dorfrat wartete dort auf einen Holzfäller und baute nie das Tor aus; ein Skript-Fehler, wenn ein Gegner mitten im Hieb verschwand.
+@@MESS@@
+Offen: Rückmeldung, Kampagne selbst (Karte, Mitnehmen, weitere Orte) laut Entwurf.
+
 **Bildrate am Handy messen (31.12., Max: „Mach alles“):** Knopf „Measure frame rate“ oben im Werte-Menü, standardmäßig aus (`perf_card`). An: Jede
 Belagerung wird von der Glocke bis zum Ende gemessen, danach zeigt eine Karte Mittelwert, langsamstes 1 %, Anteil pünktlicher Bilder, Hänger, Verlauf mit
 Gegnerzahl, schlechteste Sekunde (Rechenzeit, Zeichenaufrufe, 3D-Auflösung) und das Gerät (`ui/perf_card.gd`). Pausen zählen nicht. **Behoben:** Im Battery

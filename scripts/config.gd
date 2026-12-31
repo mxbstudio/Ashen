@@ -435,8 +435,9 @@ var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (v
 
 # Bonereach (remains.gd): die Gefallenen sind Brennstoff
 var remains_fuel := 2.0            # Brennstoff je Kriecher, größere mehr (Remains.BODIES)
-var remains_start := 14            # so viele liegen zu Beginn vor dem Tor
+var remains_start := 12            # so viele liegen zu Beginn vor dem Tor
 var remains_reach := 48.0          # m ums Tor: so weit gehen Bewohner sie holen, und so weit draußen stehen sie wieder auf
+var remains_rise := 0.35           # höchstens so viele stehen beim Läuten auf, gemessen an den Angreifern der Nacht
 var remains_wake := 0.4            # s zwischen zweien, die sich erheben
 var bonelord_wake := 12.0          # s – so oft weckt The Bone Lord …
 var bonelord_wakes := 5            # … so viele auf einmal

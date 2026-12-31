@@ -23,7 +23,7 @@ void fragment() {
 	float halo = textureLod(tex, uv, 4.5).a * (1.0 - smoothstep(0.42, 0.55, max(abs(uv.x - 0.5), abs(uv.y - 0.5))));
 	vec2 wp = (rel + NODE_POSITION_WORLD).xz;
 	float ash = smoothstep(0.52, 0.72, texture(noise_tex, wp * 0.55).r * 0.6 + texture(noise_tex, wp * 2.1).g * 0.4);
-	vec3 body = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, 0.8) * 1.15 + 0.03;
+	vec3 body = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, 0.85) * 1.4 + 0.03;
 	body = mix(body, vec3(0.75), ash * 0.6);
 	ALBEDO = mix(vec3(1.0 - 0.55 * halo), min(body, vec3(1.0)), smoothstep(0.3, 0.7, c.a));
 }

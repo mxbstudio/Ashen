@@ -31,7 +31,6 @@ func _ready() -> void:
 	var C2 = Config
 	if not sieges:
 		C2.siege_first_night = 9999
-	C2.nights_to_win = 999
 	f = get_tree().current_scene.get_node("Fortress")
 	var pl = get_tree().current_scene.get_node("Player")
 	pl.process_mode = Node.PROCESS_MODE_DISABLED

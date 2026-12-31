@@ -197,9 +197,8 @@ func _new(kind: String, why: String) -> Dictionary:
 	if _declined.get(key, -9) >= f.day - 1:
 		return {}
 	if not f.growth.kind_unlocked(kind):
-		for group in Growth.UNLOCKS.get(kind, []) + Growth._cost_needs(kind):   # erst das, was es freischaltet
-			if not group.any(func(k): return f.has_built(k)):
-				return _grow(group[0], why)
+		for group in f.growth.missing_groups(kind):   # erst das, was es freischaltet
+			return _grow(group[0], why)
 		return {}
 	var miss: Dictionary = f.cost_missing(BuildingData.kind_cost(kind), true)
 	if not miss.is_empty():

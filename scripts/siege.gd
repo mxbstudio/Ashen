@@ -303,7 +303,12 @@ func _start() -> void:
 		_spawn_t = 0.0
 	_column_done = false
 	_enemies.clear()
-	_risers = get_tree().get_nodes_in_group("remains").filter(_lies_near).map(func(r): return [r, r.count()])
+	_risers.clear()
+	var rise := ceili(_to_spawn * Config.remains_rise)
+	for r: Remains in get_tree().get_nodes_in_group("remains").filter(_lies_near):
+		if rise > 0:
+			_risers.append([r, mini(r.count(), rise)])
+			rise -= r.count()
 	if not _risers.is_empty():
 		get_tree().call_group("hud", "toast", "The dead you left outside are rising.", 5.0)
 	spawner.enabled = false
