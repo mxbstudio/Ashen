@@ -10,6 +10,7 @@ var _cam_right := Vector3(0.7071, 0, -0.7071)   # Iso-Kamera: "rechts" auf dem B
 
 
 func setup(width_scale: float) -> void:
+	add_to_group("no_photo")
 	scale = Vector3.ONE * width_scale
 	_bg = _quad(Color(0, 0, 0, 0.7), W + 0.03, H + 0.03)
 	_fill = _quad(Color(0.5, 0.05, 0.04), W, H)

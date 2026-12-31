@@ -316,6 +316,7 @@ func keeper_killed(e: Node3D) -> void:
 		_threat_t = 0.0
 		if not memories.any(func(m): return m["kind"] == "saved" and m["day"] == me._fort().day):
 			remember("saved")
+			Chronicle.moment("saved", 1.0 + 2.0 * (1.0 - me.hp / me.max_hp()), {"n": me._fort().day, "who": me.res_name, "hp": me.hp / me.max_hp()})
 			relax(4.0)
 
 

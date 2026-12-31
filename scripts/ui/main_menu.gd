@@ -1,8 +1,8 @@
 ## Hauptmenü (17.12., Max): hier landet man beim Start, nach Sieg/Niederlage und über „Menu“ im Spiel. Bild = Max' Midjourney-Startmenü
 ## (assets/ui/menue/menue.jpg, Original und Ebenen in docs/konzept/ki/ui/hauptmenue/): Feuer flackert und der Runenkreis
 ## pulsiert per Shader, Glut steigt auf. Titel ist im Bild; Schrift in den Rahmen unten: „Continue“, „New Run“, „Legacy“.
-## Nach dem Ende steht das Ergebnis über dem Kreis. Aus einem laufenden Tag heraus steht statt „New Run“ hier „Hand On the Fire“
-## (31.12., Aufhören ohne Niederlage). „New Run“ (Herkunft, Lage, Glut-Grad) und „Legacy“ (mit Erbe-Asche
+## Nach dem Ende liegt die Chronik des Laufs darüber (chronicle_screen.gd). Aus einem laufenden Tag heraus steht statt „New Run“
+## hier „Hand On the Fire“ (31.12., Aufhören ohne Niederlage). „New Run“ (Herkunft, Lage, Glut-Grad) und „Legacy“ (mit Erbe-Asche
 ## freischalten) öffnen sich über dem abgedunkelten Bild. Erst nach der Wahl wird automatisch gespeichert.
 extends Control
 
@@ -31,7 +31,6 @@ const TEXT := Color(0.96, 0.86, 0.72)
 const EMBER := Color(1, 0.5, 0.2)
 
 var _data := {}
-var _end := {}                     # Ergebnis des gerade beendeten Laufs: title, text, handed, nights
 var _art: Control                  # Bild (mittig, so hoch wie der Bildschirm), darin Schrift und Knöpfe
 var _image: TextureRect
 var _edges: Array = []
@@ -39,12 +38,11 @@ var _embers: CPUParticles2D
 var _info: Label                   # Spielstand ganz unten
 var _plates: Array = []            # die drei Knöpfe in den Rahmen
 var _running := false              # aus dem Spiel geöffnet: der Lauf wartet angehalten dahinter
-var _result_box: PanelContainer
-var _result: VBoxContainer         # Ergebnis nach Sieg/Niederlage
 var _dim: ColorRect                # Unterseiten: Bild abgedunkelt
 var _scroll: ScrollContainer
 var _box: VBoxContainer
 var _shapes: Control               # Legacy → Shapes (shapes_page.gd)
+var _chronicle: Control            # Chronik am Laufende und je Totenmaske (chronicle_screen.gd)
 
 
 func _ready() -> void:
@@ -97,20 +95,6 @@ func _ready() -> void:
 		var b := _button()
 		_art.add_child(b)
 		_plates.append(b)
-	_result_box = PanelContainer.new()   # Ergebnis auf dunklem Grund über dem Runenkreis
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.02, 0.01, 0.01, 0.75)
-	sb.border_color = Color(EMBER, 0.4)
-	sb.border_width_top = 1
-	sb.border_width_bottom = 1
-	sb.set_content_margin_all(14)
-	_result_box.add_theme_stylebox_override("panel", sb)
-	_result_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_art.add_child(_result_box)
-	_result = VBoxContainer.new()
-	_result.mouse_filter = Control.MOUSE_FILTER_IGNORE   # der Kasten darf nie Finger abfangen
-	_result.add_theme_constant_override("separation", 4)
-	_result_box.add_child(_result)
 	_dim = ColorRect.new()
 	_dim.color = Color(0, 0, 0, 0.8)
 	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -131,6 +115,8 @@ func _ready() -> void:
 	_shapes.visible = false
 	add_child(_shapes)
 	_shapes.closed.connect(_legacy_screen)
+	_chronicle = preload("res://scripts/ui/chronicle_screen.gd").new()
+	add_child(_chronicle)
 	resized.connect(_layout)
 	_show(true)
 	_fade_in()
@@ -212,11 +198,6 @@ func _layout() -> void:
 	for i in 3:
 		_place(_plates[i], PLATES[i], k)
 		_plates[i].add_theme_font_size_override("font_size", int(60 * k))
-	_result.get_children().map(func(c): c.add_theme_font_size_override("font_size", maxi(int(c.get_meta("px") * k), 11)))
-	await get_tree().process_frame   # umgebrochene Texte kennen ihre Höhe erst nach der Breite
-	_place(_result_box, Rect2(300, 560, 810, 0), k)
-	_result_box.custom_minimum_size.x = 810 * k
-	_result_box.reset_size()   # Höhe neu aus dem Text (sonst blieb sie von einem schmalen ersten Durchlauf riesig)
 
 
 func _place(c: Control, r: Rect2, k: float) -> void:
@@ -292,18 +273,11 @@ func _set_sub(on: bool) -> void:
 	_scroll.visible = on
 	for c in [_info] + _plates:
 		c.visible = not on
-	_result_box.visible = not on and not _end.is_empty()
+	_chronicle.visible = false
 
 
 func _main() -> void:
 	_set_sub(false)
-	for c in _result.get_children():
-		c.queue_free()
-	if not _end.is_empty():   # Ergebnis des Laufs, der gerade zu Ende ging
-		_result.add_child(_line("%s NIGHTS" % Run.number(_end["nights"]).to_upper(),
-				Color(1, 0.8, 0.4) if _end["handed"] else Color(1, 0.35, 0.25), 54))
-		_result.add_child(_line(_end["title"], TEXT, 64))
-		_result.add_child(_line(_end["text"], Color(1, 1, 1, 0.8), 34))
 	_set_plate(0, "Continue", _continue, _running or not _data.is_empty())
 	if _running and _may_hand_on():
 		_set_plate(1, "Hand On the Fire", _hand_on_screen)
@@ -316,15 +290,9 @@ func _main() -> void:
 	if _running and save_game.blocker() != "":
 		_info.text = "“Continue” resumes your run right here,\nclosing the game takes you back to %s" % (
 				"the last save" if not save_game.siege.active or FirstNight.on() else "just before the siege")
-	if _end.is_empty() and not _running and OS.has_feature("web"):
+	if not _running and OS.has_feature("web"):
 		_show_load_time(_info)
 	_layout.call_deferred()
-
-
-func _line(text: String, col: Color, px: int) -> Label:
-	var l := UiStyle.label(text, 16, col)
-	l.set_meta("px", px)
-	return l
 
 
 ## Aufhören ohne Niederlage: bei Tag, nach der ersten überstandenen Nacht.
@@ -342,7 +310,7 @@ func _hand_on_screen() -> void:
 			+ ("You have outlived the Avatar: your mask rests in the crypt as a Father's." if nights >= Config.avatar_every
 			else "Outlive night %d first, and your mask rests in the crypt as a Father's." % Config.avatar_every), 20, Color(1, 1, 1, 0.65)))
 	var go := UiStyle.button("Hand it on", Color(1, 0.6, 0.3), 34, Vector2(0, 110))
-	go.pressed.connect(func(): _close(); show_end("The fire is handed on", "It burns on without you.", true))
+	go.pressed.connect(func(): _close(); show_end(true))
 	_box.add_child(go)
 	var back := UiStyle.button("‹ Back", Color(0.7, 0.7, 0.75), 22, Vector2(0, 64))
 	back.pressed.connect(_main)
@@ -351,19 +319,19 @@ func _hand_on_screen() -> void:
 	UiStyle.pass_touch(_box)
 
 
-## Der Lauf ist vorbei (main.gd: Feuer aus; oben: übergeben): Erbe gutschreiben, Spielstand löschen, Ergebnis zeigen.
-func show_end(title: String, text: String, handed: bool) -> void:
-	if visible:
+## Der Lauf ist vorbei (main.gd: Feuer aus; oben: übergeben): Erbe gutschreiben, Spielstand löschen, die Chronik zeigen.
+func show_end(handed: bool) -> void:
+	if visible or save_game.finished:
 		return
-	touch_controls.reset()
-	if not save_game.finished:
-		text += "\n" + save_game.credit_run(handed)   # 16.12.: Asche-Erbe
 	save_game.game_finished()
-	_end = {"title": title, "text": text, "handed": handed, "nights": save_game.fortress.day - 1}
+	touch_controls.reset()
+	await Chronicle.finish()   # das Foto braucht die Welt noch
+	var run: Dictionary = save_game.credit_run(handed)
 	_data = {}
 	_main()
 	_show(true)
-	_fade_in()
+	_chronicle.open(run, [["New Run", _new_run, true], ["Menu", _main, false]], "+%d ash for your legacy%s%s" % [run["gain"],
+			"" if handed else ", half of your storage lost", " · your longest yet" if run["longest"] else ""], true)
 
 
 ## Knopf „Menu“ im Spiel (23.12., Max): speichern, falls es gerade geht; der Lauf bleibt angehalten hinter dem Menü,
@@ -535,7 +503,14 @@ func _crypt(crypt: Array) -> void:
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(pic)
-		row.add_child(b)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_child(b)
+		if FileAccess.file_exists(Chronicle.path(m)):
+			var c := UiStyle.button("Read the chronicle", UiStyle.EMBER, 18, Vector2(0, 56))
+			c.pressed.connect(func(): _chronicle.open(Chronicle.read(m), [["Back", _chronicle.hide, true]]))
+			col.add_child(c)
+		row.add_child(col)
 		_box.add_child(row)
 
 
@@ -630,7 +605,7 @@ func _start_run() -> void:
 			worn = m
 		elif m.get("held", false) and foe.is_empty():
 			foe = m
-	Run.begin(_pick, _lage, _glut, _curse_order.slice(0, _glut), worn, foe)
+	Run.begin(_pick, _lage, _glut, _curse_order.slice(0, _glut), worn, foe, _erbe().get("moment", ""))
 	Run.pending = "start"   # Welt mit der neuen Lage bauen, danach geht es in _ready weiter
 	get_tree().reload_current_scene()
 
