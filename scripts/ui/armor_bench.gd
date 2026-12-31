@@ -704,7 +704,7 @@ func _attach() -> void:
 	Sfx.play("hammer")
 	for i in 3:
 		await get_tree().create_timer(0.16).timeout
-		Sfx.play("anvil", -6.0, 0.02, 0.0, 1.3 + i * 0.12)
+		Sfx.play("anvil", -6.0, 0.02, 1.3 + i * 0.12)
 	await get_tree().create_timer(0.3).timeout
 	if not is_same(job, mine):
 		return
@@ -837,12 +837,12 @@ func _sew_move(p: Vector2) -> void:
 		_s["off"] += absf(p.x - _on_piece(u, _s["v"]).x)
 		_s["n"] += 1
 		if floori(v * 13.0) > floori(_s["v"] * 13.0):
-			Sfx.play("pick", -9.0, 0.1, 0.0, 1.8)
+			Sfx.play("pick", -9.0, 0.1, 1.8)
 		_s["v"] = v
 	if _s["v"] >= 0.97:
 		_s["line"] += 1
 		_s["v"] = 0.0
-		Sfx.play("pickup", 0.0, 0.0, 0.0, 1.0 + _s["line"] * 0.12)
+		Sfx.play("pickup", 0.0, 0.0, 1.0 + _s["line"] * 0.12)
 		if _s["line"] == 3:
 			_finish(1.0 - maxf(0.0, _s["off"] / _s["n"] - 7.0) / 26.0)
 
@@ -972,7 +972,7 @@ func _mail_move(p: Vector2) -> void:
 		if not q["shut"] and q["r"] == _s["row"] and p.distance_to(q["at"]) < RING:
 			q["shut"] = true
 			q["t"] = 0.0
-			Sfx.play("chain", -4.0, 0.03, 0.0, 1.1 + q["c"] * 0.06)
+			Sfx.play("chain", -4.0, 0.03, 1.1 + q["c"] * 0.06)
 			_spark(q["at"] + Vector2(RING * 0.7, 0), 5, 0.4, Color(1.0, 0.78, 0.55))
 	if _s["rings"].all(func(q): return q["shut"] or q["r"] != _s["row"]):
 		_s["row"] += 1
@@ -1035,9 +1035,9 @@ func _lamellar_down(_p: Vector2) -> void:
 func _lamellar_move(p: Vector2) -> void:
 	while _s["n"] < 20 and p.distance_to(_s["holes"][_s["n"]]) < 36.0:
 		_s["n"] += 1
-		Sfx.play("pick", -8.0, 0.02, 0.0, 0.8 + _s["n"] * 0.02)
+		Sfx.play("pick", -8.0, 0.02, 0.8 + _s["n"] * 0.02)
 		if _s["n"] % 5 == 0:
-			Sfx.play("chain", -8.0, 0.05, 0.0, 0.8)
+			Sfx.play("chain", -8.0, 0.05, 0.8)
 	if _s["n"] == 20:
 		Sfx.play("hammer")
 		_finish(1.0 - maxf(0.0, _s["pulls"] - 1) * 0.16, 0.8)

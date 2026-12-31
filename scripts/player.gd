@@ -321,7 +321,7 @@ func ember_hit() -> void:
 		_ember_run = 0
 	_ember_ms = now
 	_ember_run = mini(_ember_run + 1, 40)
-	Sfx.play("pickup", -15.0, 0.02, 0.0, 0.7 + 0.02 * _ember_run)
+	Sfx.play("pickup", -15.0, 0.02, 0.7 + 0.02 * _ember_run)
 
 
 func xp_for_next_level(lv := 0) -> int:
@@ -673,7 +673,7 @@ func try_dash() -> void:
 	ImpactFx.streaks(get_parent(), self, _dash_dir)
 	if camera_rig:
 		camera_rig.kick()
-	Sfx.play("swing", -4.0, 0.2, 0.06)
+	Sfx.play("dash")
 	dashed.emit()
 
 

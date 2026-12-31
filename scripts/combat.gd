@@ -732,7 +732,7 @@ func _deal(id: String, f: String, hits: Dictionary, dmg: float, ctx: Dictionary,
 		_hit_into(sum, e, dmg * SkillData.TIER_DAMAGE[hits[e]], ctx)
 		if sum and t - rung >= 0.05:   # jeder Treffer einen Ton höher, leise unter dem Schlag
 			rung = t
-			Sfx.play("chime", -9.0, 0.0, 0.0, Sfx.note(mini(note, 6)))
+			Sfx.play("chime", -9.0, 0.0, Sfx.note(mini(note, 6)))
 			note += 1
 		if is_instance_valid(e) and e.is_alive():
 			_form_effect(id, e, origin)

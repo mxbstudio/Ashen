@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**Klang auf den Punkt (31.12., Max: „Der Dash und das Holzhacken sind ordentlich delayed“, „Dash smoother und leiser“):** Gemessen: Der Axtklang startet
+höchstens ein Bild nach dem Treffer, die Datei hat keinen Vorlauf, im Browser liegen 3 ms zwischen Auslösen und Start (der 180-ms-Puffer gilt nur für die
+Musik). Der Rest kommt aus dem Tonweg des Handys und den Bluetooth-Kopfhörern. Behoben: sieben Klänge hatten Vorlauf in der Datei (Treffer, Hieb, Schuss, Glutstoß,
+Kette, Schrei, Schleuder, 35 bis 340 ms). Der Dash hat einen eigenen Klang (`dash`, weicher Luftzug, rund 6 dB leiser, im Klang-Menü einstellbar).
+Offen: Rückmeldung, Vergleich ohne Bluetooth; mögliche Hilfe: Ausgleich, der vorhersehbare Klänge wie Axthiebe früher startet.
+
 **Update-Knopf im Hauptmenü reagiert wieder (31.12., Max: „Man kann den Update Button im Menü nicht drücken“):** Er wurde dort in jedem Bild
 kurz aus- und wieder eingeblendet, das verschluckte jeden Tipp (seit #578; im Spiel ging er). Jetzt mit echten Fingertipps geprüft.
 

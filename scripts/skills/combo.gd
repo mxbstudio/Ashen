@@ -110,7 +110,7 @@ func _process(delta: float) -> void:
 	if casting:
 		_left = Config.combo_hold
 		while _note < (2 if minor() else NOTES.size()) and f >= NOTES[_note]:
-			Sfx.play("chime", 0.0, 0.0, 0.0, Sfx.note([0, 1, 3][_note]))
+			Sfx.play("chime", 0.0, 0.0, Sfx.note([0, 1, 3][_note]))
 			_note += 1
 		if key == "silent":
 			_hold(0.3)
@@ -242,7 +242,7 @@ func _boom(trauma: float) -> void:
 	get_tree().call_group("camera", "impact", trauma)
 	get_tree().call_group("hud", "combo_shown", SkillData.COMBOS[key]["name"], minor())
 	Sfx.play("slam", -4.0 if minor() else 4.0, 0.0)
-	Sfx.play("toll", -7.0 if minor() else 0.0, 0.0, 0.0, 1.5 if minor() else 1.0)
+	Sfx.play("toll", -7.0 if minor() else 0.0, 0.0, 1.5 if minor() else 1.0)
 
 
 func _wait(t: float) -> void:
@@ -330,7 +330,7 @@ func _silent(a: Dictionary, deal: Callable) -> void:
 	var clock := HexField.clock("ring", a)
 	clock["hit"] = CUT_HOLD
 	hero.get_node("CastRing").strike(id(), a, clock)
-	Sfx.play("swing", 2.0, 0.0, 0.0, 1.35)
+	Sfx.play("swing", 2.0, 0.0, 1.35)
 	_hold(CUT_HOLD + 0.2)
 	var ring := AshFx.material(preload("res://shaders/combo_sichel.gdshader"), 3)
 	ring.set_shader_parameter("born", 2.0)
@@ -381,7 +381,7 @@ func _spin(a: Dictionary, deal: Callable) -> void:
 	clock["sweep"] = 0.28 if wheel else 0.5
 	var turns := 2.0 if wheel else 1.0
 	_boom(0.7 if wheel else 0.9)
-	Sfx.play("swing", 4.0, 0.0, 0.0, 1.1 if wheel else 0.7)
+	Sfx.play("swing", 4.0, 0.0, 1.1 if wheel else 0.7)
 	hero.get_node("CastRing").strike(id(), a, clock)
 	AshFx.plumes(get_parent(), a["cells"], a["tiers"], clock, 0.0 if wheel else 1.0)
 	for i in range(0, a["cells"].size(), 6):
@@ -454,7 +454,7 @@ func _judgement(a: Dictionary, deal: Callable) -> void:
 	clock["step"] = 0.0
 	clock["hit"] = FALL
 	hero.get_node("CastRing").strike(id(), a, clock)
-	Sfx.play("shoot", 3.0, 0.0, 0.0, 0.8)
+	Sfx.play("shoot", 3.0, 0.0, 0.8)
 	var tw := create_tween().set_parallel()
 	for e in _swords:
 		var mi: MeshInstance3D = _swords[e][0]
@@ -548,7 +548,7 @@ func _gravetoll(a: Dictionary, deal: Callable) -> void:
 	clock["hit"] = 0.36
 	hero.get_node("CastRing").strike(id(), a, clock)
 	_pull(a, 8)
-	Sfx.play("swing", 0.0, 0.0, 0.0, 0.7)
+	Sfx.play("swing", 0.0, 0.0, 0.7)
 	get_tree().create_timer(clock["hit"], false).timeout.connect(_boom.bind(0.9))
 	AshFx.slam(get_parent(), a["cells"].filter(func(c: Vector3) -> bool: return c.distance_to(a["center"]) < Hex.height() * 1.2), clock, 0.0)
 	await _sweep(a, clock, deal)

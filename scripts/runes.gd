@@ -80,7 +80,7 @@ func _speak(at: Vector3, jump := 0) -> void:
 	for i in 3:
 		if awake(i):
 			_heat[i] = 3.2 - 0.3 * i
-	Sfx.play("chime", 0.0, 0.0, 0.0, pitch(id) * pow(2.0, jump / 6.0))
+	Sfx.play("chime", 0.0, 0.0, pitch(id) * pow(2.0, jump / 6.0))
 	var fallen := _then(id, at, p, size)
 	match boost:
 		"flink":

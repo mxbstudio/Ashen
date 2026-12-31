@@ -67,7 +67,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 	_bar.set_fraction(maxf(hp, 0.0) / Config.mule_hp)
 	if hp <= 0.0:
 		_path.clear()
-		Sfx.play("bell", -9.0, 0.0, 0.0, 1.7)
+		Sfx.play("bell", -9.0, 0.0, 1.7)
 		fort.message.emit("Your mule is dead" + (" – its load lies beside it" if total() > 0 else ""))
 
 
@@ -184,7 +184,7 @@ func _listen() -> void:
 			_heard = e.global_position
 	if _heard != Vector3.INF:
 		if _quiet <= 0.0:
-			Sfx.play("bell", -13.0, 0.05, 0.0, 2.4)
+			Sfx.play("bell", -13.0, 0.05, 2.4)
 		_quiet = 8.0   # erst nach 8 s Stille warnt es neu
 
 

@@ -176,7 +176,7 @@ func _process(delta: float) -> void:
 			RuneFx.seal(get_parent(), _to, _rune_id, 1.7, 3.5)
 			ImpactFx.sparks(get_parent(), global_position, 30)
 			Lights.cold_flash(_to, 5.0, AshFx.EMBER, 1.6)
-			Sfx.play("chime", 3.0, 0.0, 0.0, Runes.pitch(_rune_id))
+			Sfx.play("chime", 3.0, 0.0, Runes.pitch(_rune_id))
 			Sfx.play_at("slam", _to, -6.0, 0.0)
 		_hold_rune(since)
 	# 5 einsammeln

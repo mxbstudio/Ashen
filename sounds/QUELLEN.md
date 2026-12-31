@@ -126,3 +126,7 @@ die Musik, Momente −15 LUFS, Einzelklänge mono −16 LUFS, Räume mono 32 kHz
 | gruft_gibbets | BRS_Lift_Chain_Rattles_Mvs_Shrt_1 | `1a96ab70-76d4-4f87-a182-853574d27027` |
 | gruft_ashfall | ESM_PG_cave_stone_debris_falling | `9e6063c4-689a-4362-8a41-b57e17d6a8e0` |
 | gruft_guard | ESM_Undead_Vocal_Hard_Slow_Breathing | `3a5c3e75-be57-440b-9ab4-29f55b5c11ea` |
+
+**31.12.2026 (Max: „Dash und Holzhacken sind delayed“, „Dash smoother und leiser“):** Vorlauf vorn abgeschnitten (hit 35 ms, swing und shoot 45,
+blast 260, chain 300, scream 330, sling 340), der Schlag kommt jetzt sofort. **Neue Klänge immer ohne Vorlauf ablegen** (−6 dB nach höchstens rund 60 ms).
+`dash_1.ogg` ist aus der schon gekauften Aufnahme ESM_SNLS_wind_dark_full_neutral_swells_03 geformt.

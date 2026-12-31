@@ -72,7 +72,7 @@ func lacking() -> int:
 
 func _wake(i: int) -> void:
 	_heat[i] = 3.4
-	Sfx.play("chime", 3.0, 0.0, 0.0, pitch(slots[i]))
+	Sfx.play("chime", 3.0, 0.0, pitch(slots[i]))
 	ImpactFx.sparks(_world(), _symbols[i].global_position if _symbols[i] else middle(), 8)
 	if word() != "":
 		_reveal(word())

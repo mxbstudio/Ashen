@@ -150,7 +150,7 @@ func _insert(id: String) -> void:
 	if runes.slots[_pick] != "" and runes.slots.has(""):
 		_pick = runes.slots.find("")
 	runes.put(_pick, id)
-	Sfx.play("chime", 0.0, 0.0, 0.0, Runes.pitch(id))
+	Sfx.play("chime", 0.0, 0.0, Runes.pitch(id))
 	if runes.slots.has(""):
 		_pick = runes.slots.find("")
 

@@ -20,6 +20,7 @@ const SOUNDS := [
 	["omen", "Rumble", "Omens, madness, boss call, skill “Rift”", 1, -4.0],
 	["hit", "Hit", "A blow strikes an enemy", 1, -12.0],
 	["swing", "Swing", "Hero's sword/sickle strike", 1, -12.0],
+	["dash", "Dash", "Hero's dash: a soft rush of air", 1, -27.0],
 	["shoot", "Shot", "Arrow from hero and residents", 1, -14.0],
 	["hurt", "Pain", "Hero is hit", 1, -7.0],
 	["slam", "Impact", "heavy blow (boss, Lost, skill)", 1, -6.0],
@@ -126,6 +127,7 @@ func _ready() -> void:
 	_synth["omen"] = _rumble()
 	_synth["hit"] = _noise_hit(0.07, 0.5)
 	_synth["swing"] = _whoosh(0.16)
+	_synth["dash"] = _whoosh(0.3)
 	_synth["shoot"] = _twang()
 	_synth["hurt"] = _thump(0.18, 110.0, 0.9)
 	_synth["slam"] = _thump(0.4, 60.0, 1.0)
@@ -283,9 +285,9 @@ func choices_text() -> String:
 	return "\n".join(lines)
 
 
-## Klang abspielen. pitch_var = zufällige Tonhöhen-Schwankung (klingt natürlicher). from = s, die vorn übersprungen
-## werden (20.12.: der Dash-Wusch schwillt erst nach 0,08 s an – so knallt er gleich beim Losspurten).
-func play(name: String, volume := 0.0, pitch_var := 0.08, from := 0.0, pitch := 1.0) -> void:
+## Klang abspielen. pitch_var = zufällige Tonhöhen-Schwankung (klingt natürlicher). Kein Vorlauf in den Dateien:
+## Der Klang muss sofort da sein (sounds/QUELLEN.md).
+func play(name: String, volume := 0.0, pitch_var := 0.08, pitch := 1.0) -> void:
 	if not _streams.has(name):
 		return
 	var now := Time.get_ticks_msec()
@@ -297,7 +299,7 @@ func play(name: String, volume := 0.0, pitch_var := 0.08, from := 0.0, pitch := 
 	p.stream = _streams[name]
 	p.volume_db = volume_db + volume + _gain.get(name, 0.0)
 	p.pitch_scale = pitch + randf_range(-pitch_var, pitch_var)
-	p.play(from if _pick.get(name, 0) > 0 else 0.0)   # nur bei der Splice-Datei, der erzeugte Ersatz ist kurz
+	p.play()
 
 
 ## Ohr am Hüter, ausgerichtet wie die Kamera (links/rechts wie auf dem Bildschirm).

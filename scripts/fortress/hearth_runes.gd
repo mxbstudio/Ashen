@@ -354,7 +354,7 @@ func _show(id: String, to: Vector3) -> void:
 ## In der Ferne nur ein leiser Glockenton.
 func _sound(vol: float) -> void:
 	if _seen(middle()):
-		Sfx.play("chime", vol, 0.0, 0.0, pitch(slots[1]) * 0.5)
+		Sfx.play("chime", vol, 0.0, pitch(slots[1]) * 0.5)
 	elif not Lights.below:
 		Sfx.play("toll", -20.0, 0.02)
 
