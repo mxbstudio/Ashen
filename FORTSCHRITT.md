@@ -7,6 +7,12 @@ peitscht beim Aufprall durch, der Stamm dreht sich vom Stumpf, der Fuß springt 
 Größe. Der Splice-Klang ächzt genau so lange, wie der Baum fällt. Mitgefunden: Staub und Nadeln waren im neuen Look unsichtbar
 (Farbe wie der Boden); alle Teilchen lagen anfangs kurz als schwarzer Fleck am Ursprung (`billboard_keep_scale`); Schnittkante jetzt
 gerissene Fasern statt oranger Zacken. Offen: Bildrate am Handy.
+**Späte Nächte mit echter Gefahr (31.12., Max: „Alle vier Bausteine“; drei davon drin, der Gravecaller folgt nach Max' Bild):**
+**Die Dunkelheit lernt** (`siege._learn`, ab Nacht 6): Blieb das Tor fast heil, kommt die nächste Nacht stärker, nach einem Einbruch schwächer (`dread` 0 bis 2,5 in
+Schritten von 0,25, wirkt auf Zahl, Leben, Schaden, Truppabstand; steht im Spielstand, wird nie angezeigt). **Die Nacht kippt** (ab Nacht 8, 50 %): Hielt das Tor über
+80 %, folgt auf die erste Nachtart eine zweite, halb so groß. **Einbruch** kostet höchstens ein Fünftel der Bewohner (`raid_deaths`), der Rest verbarrikadiert sich.
+Alle Werte im Werte-Menü unter „Belagerung“. Gemessen (Testspieler, 3 Läufe, 40 Nächte ab Nacht 8): 8 Nächte Tor unberührt (vorher 32 von 48), 7 knapp gehalten (unter 50 %),
+4 Einbrüche, danach immer wieder gehalten; kein Lauf verloren. Offen: Rückmeldung, Handy-Bildrate (weiter bis rund 40 Angreifer gleichzeitig).
 
 **Musik wächst mit der Horde, große Momente, Splice-Klänge (31.12., Max: „nimm splice dafür. Auch für die anderen neuen Sounds“, Wahl: „Alles einbauen“):**
 Über „The Wall“ legen sich nachts drei Lagen: Puls, Marsch, Sturm (`musicpulse/march/storm`, genauso lang wie die Musik, f-Moll, 85 BPM). `Sfx.tension` steigt mit

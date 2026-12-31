@@ -446,9 +446,9 @@ func is_exposed() -> bool:
 	return global_position.z < -12.3
 
 
-## Schläft er sicher hinter Türen (im Haus)? Dann kommen Eindringlinge nicht an ihn heran.
+## Schläft er sicher hinter Türen (im Haus) oder hat er sich verbarrikadiert? Dann kommen Eindringlinge nicht an ihn heran.
 func is_sheltered() -> bool:
-	if sick > 0.0:
+	if sick > 0.0 or get_tree().get_first_node_in_group("siege").barricaded():
 		return true
 	return _act == "sleep" and _lying and house != null
 
@@ -523,7 +523,8 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		if amount <= 0.0:
 			_number("blocked", Color(0.55, 0.8, 1.0))
 			return
-	hp = maxf(hp - amount, minf(hp, max_hp() * Config.gate_guard_floor) if fight.behind_gate() else 0.0)
+	hp = maxf(hp - amount, minf(hp, max_hp() * Config.gate_guard_floor) if fight.behind_gate() \
+			else float(get_tree().get_first_node_in_group("siege").barricaded()))   # Einbruch: ab raid_deaths stirbt keiner mehr
 	if now < _guard_until and hp < max_hp() * 0.2:   # Letzter Wall: unverwundbar statt sterben
 		hp = max_hp() if _guard_full else maxf(hp, 1.0)
 		_guard_until = 0.0

@@ -19,6 +19,8 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 - **Licht → Nacht:** Kriecher meiden feste Lichter (`light_system.gd` = `Lights`). Draußen gibt es keine festen Lichter mehr
   (Fackelpfähle/Feuerstellen gestrichen) – nur die Heldenlaterne.
 - **Nachtarten** (26.12.): `night_data.gd` (Mischung und Zahl je Art), Auswahl zufällig `siege.night_type`, ohne Ankündigung. Beute je Gegner: `rune_drops._goods`.
+- **Späte Nächte** (31.12., `siege.gd`, Werte `dread_*`, `turn_*`, `raid_deaths`): `_learn` = „Die Dunkelheit lernt“ (`dread` nach jeder Belagerung aus `gate.low`, im Spielstand; wirkt auf Zahl, Leben, Schaden,
+  Truppabstand, nie angezeigt), `_second_type`/`_turn_step` = „Die Nacht kippt“ (zweite Nachtart), `barricaded` = Grenze der Toten je Einbruch.
 - **Nacht ⇄ Dorf:** Belagerung aufs Tor (`siege.gd`, `fortress/gate.gd`: 5 Stufen, `Defense.GATE_COSTS/GATE_GAIN`, Stufe 3 Feuerpfeile,
   Stufe 5 Torhaus mit zweitem Steg), Wachen/Steg (`gate_nest.gd`, `fortress.defense.nest_posts`), Einbruch
   plündert, Tote → Trauer → Wiedergänger (`enemies/wiedergaenger.gd`, Friedhof verhindert es).
