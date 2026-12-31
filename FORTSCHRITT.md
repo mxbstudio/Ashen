@@ -1,5 +1,13 @@
 # Aschen – Fortschritt
 
+**Bäume fallen lebendig um (31.12., Max: „Die Bäume fallen sehr statisch um“):** Erst reißen die letzten Fasern (ruckweises Neigen mit
+Spänen und rieselnden Nadeln), dann kippt er, große Bäume langsam (gut 3 s), kleine schnell. Die Krone hängt im Fahrtwind zurück und
+peitscht beim Aufprall durch, der Stamm dreht sich vom Stumpf, der Fuß springt hoch, die Äste federn nach (`forest.Sturz`, Biegung im
+`impostor.gdshader`). Beim Aufschlag rollt eine Aschewolke weg, Nadeln und Zweige fliegen, Nachbarbäume zittern, die Kamera stößt je nach
+Größe. Der Splice-Klang ächzt genau so lange, wie der Baum fällt. Mitgefunden: Staub und Nadeln waren im neuen Look unsichtbar
+(Farbe wie der Boden); alle Teilchen lagen anfangs kurz als schwarzer Fleck am Ursprung (`billboard_keep_scale`); Schnittkante jetzt
+gerissene Fasern statt oranger Zacken. Offen: Bildrate am Handy.
+
 **Musik wächst mit der Horde, große Momente, Splice-Klänge (31.12., Max: „nimm splice dafür. Auch für die anderen neuen Sounds“, Wahl: „Alles einbauen“):**
 Über „The Wall“ legen sich nachts drei Lagen: Puls, Marsch, Sturm (`musicpulse/march/storm`, genauso lang wie die Musik, f-Moll, 85 BPM). `Sfx.tension` steigt mit
 Gegnern am Tor, Horde und Boss, eine Lage setzt immer auf der nächsten Takt-Eins ein. Die alte Marschtrommel (75 BPM) ist gestrichen. Combo-Töne folgen dem laufenden Akkord

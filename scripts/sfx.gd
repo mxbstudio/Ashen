@@ -337,7 +337,7 @@ func audible(pos: Vector3, loud_range := 24.0) -> bool:
 
 
 ## Klang an einem Ort in der Welt abspielen.
-func play_at(name: String, pos: Vector3, volume := 0.0, pitch_var := 0.08) -> void:
+func play_at(name: String, pos: Vector3, volume := 0.0, pitch_var := 0.08, pitch := 1.0) -> void:
 	if not _streams.has(name):
 		return
 	var player := get_tree().get_first_node_in_group("player") as Node3D
@@ -355,7 +355,7 @@ func play_at(name: String, pos: Vector3, volume := 0.0, pitch_var := 0.08) -> vo
 	if player and _inside(pos) != _inside(player.global_position):
 		damp = WALL_DAMP
 	p.volume_db = volume_db + volume + _gain.get(name, 0.0) + 4.0 - damp
-	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
+	p.pitch_scale = pitch * (1.0 + randf_range(-pitch_var, pitch_var))
 	p.global_position = pos + Vector3(0, 1.0, 0)
 	p.play()
 

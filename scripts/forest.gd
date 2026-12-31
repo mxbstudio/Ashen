@@ -50,7 +50,22 @@ const RIGHT := Vector3(0.7071, 0, -0.7071)   # im Bild nach rechts bzw. zur Kame
 const FRONT := Vector3(0.7071, 0, 0.7071)
 var _part := {}                    # angefangenes Holz (0…1)
 var _dir := {}                     # angehackter Baum -> Fallrichtung
-var _fall := {}                    # kippender Baum -> [Winkel, Tempo]
+var _fall := {}                    # kippender Baum -> Sturz
+
+
+## Ein Baum, der gerade umfällt (31.12., Max: „sehr statisch“).
+class Sturz:
+	var angle := 0.045
+	var speed := 0.0
+	var bend := 0.0                # Krone gegen den Stamm versetzt, Anteil der Höhe (+ = in Fallrichtung)
+	var whip := 0.0                # Tempo davon
+	var hop := 0.0                 # m – der Fuß springt beim Aufprall vom Stumpf
+	var hop_v := 0.0
+	var creak := 1.0               # s – so lange hält ihn der letzte Rest Holz
+	var snap := 0.0                # s bis zur nächsten reißenden Faser
+	var full := 0.0                # 0…1 – die um den Helden kahle Krone (CLEAR) ist wieder dicht
+	var drift := 0.0               # s bis zum nächsten Schwall Nadeln
+	var landed := false
 var _tilt := {}                    # liegender Stamm, der sich gerade setzt -> Winkel
 const CLEAR := Vector2(5.5, 8.5)   # m um den Helden im Bild: innen kahl, außen volle Kronen
 const SHAKE := 0.5                 # s
@@ -324,7 +339,7 @@ func _on_log(i: int, h: float) -> Vector3:
 
 
 func _angle(i: int) -> float:
-	return _fall[i][0] if _fall.has(i) else _tilt.get(i, _rest(i))
+	return _fall[i].angle if _fall.has(i) else _tilt.get(i, _rest(i))
 
 
 ## So liegt der Stamm: erst halten ihn die Äste oben, entastet sinkt die Spitze auf den Boden.
@@ -527,7 +542,7 @@ func _tree_transform(i: int) -> Transform3D:
 		s *= lerpf(0.15, 0.9, k)
 	elif _wood[i] <= 0:
 		return HIDDEN
-	return Transform3D(Basis(Vector3.UP, _yaw[i]).scaled(Vector3.ONE * s), _pos[i])
+	return Transform3D(Basis(Vector3.UP, _yaw[i]).scaled(Vector3.ONE * s), _pos[i] + Vector3.UP * (_fall[i].hop if _fall.has(i) else 0.0))
 
 
 ## Stumpf (halb ausgerupft: kleiner); ausgerupft oder mit Setzling: weg.
@@ -557,6 +572,9 @@ func _state(i: int) -> Color:
 	var jolt := 0.016 * pow(left / SHAKE, 2.0) * sin((SHAKE - left) * 42.0)   # der Hieb fährt durch den Stamm
 	if standing(i) or _wood[i] <= 0:
 		return Color(jolt if standing(i) else 0.0, _dir.get(i, 0.0), st.x if standing(i) else 0.0, st.y if standing(i) else 0.0)
+	if _fall.has(i):
+		var f: Sturz = _fall[i]   # der Stamm ist noch ganz: z Biegung, w -1 … -9 Krone wieder dicht; er dreht sich vom Stumpf
+		return Color(f.angle, _fall_dir(i) + (0.22 if i % 2 else -0.22) * (1.0 - smoothstep(0.1, 1.2, f.angle)), f.bend, -1.0 - 8.0 * f.full)
 	return Color(_angle(i) + jolt * 0.5, _fall_dir(i), st.z, st.w)
 
 
@@ -603,11 +621,23 @@ func _clear(i: int, dir: float, part: float) -> bool:
 
 func _fell(i: int) -> void:
 	if _slot.has(i):
-		_fall[i] = [0.045, 0.05]
-		Sfx.play_at("creak", _pos[i], 0.0, 0.1)
+		var f := Sturz.new()
+		f.creak = clampf(_long(i) * 0.08, 0.4, 1.0)
+		_fall[i] = f
+		var takes := f.creak + 3.15 / sqrt(_topple(i))   # s bis zum Aufschlag, so lange ächzt er (Aufnahme: 2,7 s)
+		Sfx.play_at("creak", _pos[i], 0.0, 0.03, 2.7 / takes)
 
 
-## Kippen wie ein starrer Stab: erst zäh, dann immer schneller; beim Aufschlag federt er einmal nach.
+func _long(i: int) -> float:
+	return Outline.TOPS[i % KINDS] * _height[i] * SIZE
+
+
+## Wie schnell er kippt: große Bäume langsam, kleine schnell.
+func _topple(i: int) -> float:
+	return clampf(26.0 / _long(i), 1.8, 4.0)
+
+
+## Zittern und Nachsacken der Bäume, dazu alle, die gerade fallen.
 func _fall_step(delta: float) -> void:
 	for i in _shake.keys():
 		_shake[i] -= delta
@@ -620,26 +650,80 @@ func _fall_step(delta: float) -> void:
 			_tilt.erase(i)
 		_set_visual(i)
 	for i in _fall.keys():
-		var f: Array = _fall[i]
-		f[1] += 2.1 * sin(f[0]) * delta
-		f[0] += f[1] * delta
-		if f[0] >= FALL_END:
-			f[0] = FALL_END
-			if f[1] > 0.5:
-				_crash(i)
-				f[1] *= -0.16
-			else:
-				_fall.erase(i)
+		for k in 2:   # halbe Schritte: die Biegung schwingt schnell
+			_fall_one(i, _fall[i], delta * 0.5)
+		var f: Sturz = _fall[i]
+		if f.landed and absf(f.speed) + absf(f.whip) + f.hop < 0.02:
+			_fall.erase(i)
 		_set_visual(i)
+
+
+## Erst reißen die letzten Fasern (ruckweises Neigen), dann kippt er wie ein Stab. Die Krone
+## hängt im Fahrtwind zurück, peitscht beim Aufprall durch, der Fuß springt vom Stumpf, die Äste federn den Stamm ab.
+func _fall_one(i: int, f: Sturz, delta: float) -> void:
+	var pull := 0.0
+	f.full = minf(f.full + delta / 0.4, 1.0)
+	if f.creak > 0.0:
+		f.creak -= delta
+		f.snap -= delta
+		if f.snap <= 0.0:
+			f.snap = randf_range(0.2, 0.42)
+			f.speed += randf_range(0.09, 0.15)
+			f.whip -= 0.12
+			_shed(i, f, 10)
+			ImpactFx.chips(get_parent(), _pos[i] + Vector3.UP * Outline.CUT * _height[i] * SIZE)
+			Sfx.play_at("chop", _pos[i], -7.0, 0.35)
+		pull = -5.0 * f.speed
+	elif not f.landed or f.angle < FALL_END:
+		pull = _topple(i) * sin(f.angle)
+		if not f.landed:
+			f.drift -= delta
+			if f.drift <= 0.0:
+				f.drift = 0.12
+				_shed(i, f, ceili(f.speed * 14.0))
+	f.speed += pull * delta
+	f.angle += f.speed * delta
+	if f.angle >= FALL_END:
+		f.angle = FALL_END
+		if f.speed > 0.25:
+			if not f.landed:
+				_crash(i)
+				f.landed = true
+				f.hop_v = f.speed * 1.5
+			f.whip += f.speed * 0.8
+			f.speed *= -0.2
+		else:
+			f.speed = 0.0
+	var lag := 0.0 if f.landed else 0.05 * pull + 0.07 * f.speed * f.speed
+	f.whip += (-90.0 * (f.bend + lag) - 5.0 * f.whip) * delta
+	f.bend = clampf(f.bend + f.whip * delta, -0.24, 0.1)
+	if f.landed:
+		f.hop_v -= 9.8 * delta
+		f.hop += f.hop_v * delta
+		if f.hop <= 0.0:
+			f.hop = 0.0
+			f.hop_v = -f.hop_v * 0.3 if f.hop_v < -0.8 else 0.0
+
+
+## Nadeln rieseln aus der Krone, während er sich neigt.
+func _shed(i: int, f: Sturz, n: int) -> void:
+	var d := _fall_dir(i)
+	var up := Vector3(sin(d) * sin(f.angle), cos(f.angle), cos(d) * sin(f.angle))
+	ImpactFx.needles(get_parent(), _pos[i] + up * _long(i) * randf_range(0.45, 0.85), n)
 
 
 func _crash(i: int) -> void:
 	var a := _fall_dir(i)
-	var s := _height[i] * SIZE
-	ImpactFx.timber(get_parent(), _pos[i], Vector3(sin(a), 0, cos(a)), Outline.TOPS[i % KINDS] * s)
+	var dir := Vector3(sin(a), 0, cos(a))
+	var long := _long(i)
+	ImpactFx.timber(get_parent(), _pos[i], dir, long)
 	Sfx.play_at("timber", _pos[i], 0.0, 0.1)
-	if _player and _player.global_position.distance_to(_pos[i]) < 16.0:
-		get_tree().call_group("camera", "impact", 0.5)
+	for j in _slot:   # der Boden bebt: die Nachbarn zittern mit
+		if standing(j) and _pos[j].distance_to(_pos[i] + dir * long * 0.5) < long * 0.6:
+			_shake[j] = SHAKE
+	if _player:
+		var near := Geometry3D.get_closest_point_to_segment(_player.global_position, _pos[i], _pos[i] + dir * long)
+		get_tree().call_group("camera", "impact", clampf(long / 14.0, 0.35, 0.9) * smoothstep(18.0, 3.0, near.distance_to(_player.global_position)))
 
 
 ## Die Bäume rund um _focus den Plätzen der MultiMeshes und den Kollisionsformen zuteilen.

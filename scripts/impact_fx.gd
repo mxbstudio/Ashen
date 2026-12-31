@@ -170,20 +170,40 @@ static func _toss(n: Node3D, from: Vector3, way: Vector3, hop: float, ground: fl
 	tw.tween_callback(n.queue_free)
 
 
-## Baum schlägt auf (23.12.): Staub entlang des Stamms, wo die Krone landet dazu Nadeln und Glutasche.
+## Nadeln rieseln aus einer Krone.
+static func needles(parent: Node, pos: Vector3, n: int) -> void:
+	var p := _burst(parent, pos, n, 2.0, 1.8, 0.16, NEEDLE, NEEDLE, 0.7)
+	if p:
+		p.explosiveness = 0.3
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = 1.6
+
+
+const NEEDLE := Color(0.05, 0.055, 0.05)
+
+
+## Baum schlägt auf (23.12., 31.12.): Der Stamm drückt die Asche zu beiden Seiten weg, aus der Krone platzen Nadeln und
+## Zweige; feine Asche hängt noch eine Weile in der Luft.
 static func timber(parent: Node, foot: Vector3, dir: Vector3, length: float) -> void:
 	var across := dir.cross(Vector3.UP)
-	for k in 6:
-		var at := foot + dir * length * (k + 0.6) / 6.0
+	var big := clampf(length / 12.0, 0.5, 1.3)
+	var ash := Color(0.72, 0.72, 0.74).lerp(Color(0.16, 0.18, 0.23), Lights.night)   # leuchtet nicht: so hell wie der Boden
+	for k in 7:
+		var at := foot + dir * length * (k + 0.6) / 7.0
 		for s in [-1.0, 1.0]:
-			var p := _burst(parent, at + Vector3(0, 0.2, 0), 12, 1.5, 4.0, 0.8, Color(0.3, 0.27, 0.25), Color(0.46, 0.42, 0.38, 0.5), -0.15)
+			var p := _burst(parent, at + across * s * 0.4 + Vector3(0, 0.8 * big, 0), 16, 2.0, 7.0 * big, 1.5 * big, ash, Color(ash, 0.3), -0.12)
 			if p:
-				p.direction = across * s + Vector3(0, 0.35, 0)
-				p.spread = 40.0
-				p.damping_min = 3.0
-				p.damping_max = 5.0
+				p.direction = across * s + Vector3(0, 0.45, 0)
+				p.spread = 34.0
+				p.damping_min = 4.0
+				p.damping_max = 7.0
 		if k > 1:
-			_burst(parent, at + Vector3(0, 0.6, 0), 14, 1.6, 3.4, 0.1, Color(0.16, 0.08, 0.05), Color(0.42, 0.2, 0.1), 1.4)
+			_burst(parent, at + Vector3(0, 0.6, 0), ceili(22 * big), 1.3, 8.0 * big, 0.12 + 0.03 * big, NEEDLE, NEEDLE, 2.6)
+			twigs(parent, at + Vector3(0, 0.6, 0))
+	var haze := _burst(parent, foot + dir * length * 0.6 + Vector3(0, 2.0 * big, 0), 30, 4.5, 1.4, 3.0 * big, ash, Color(ash, 0.1), -0.03)
+	if haze:
+		haze.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		haze.emission_box_extents = Vector3(length * 0.35, 0.3, length * 0.35)
 
 
 ## Das Tor birst (31.12.): Bohlen fliegen ins Lager, Staub rollt nach, Glutfunken stieben hinterher.
@@ -363,6 +383,7 @@ static func dot_material() -> StandardMaterial3D:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.vertex_color_use_as_albedo = true
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.billboard_keep_scale = true   # sonst liegen noch nicht gestartete Teilchen als schwarzer Fleck am Ursprung
 		m.render_priority = Material.RENDER_PRIORITY_MIN + 3
 		var dot := GradientTexture2D.new()   # runder, weicher Punkt statt Quadrat
 		dot.width = 32

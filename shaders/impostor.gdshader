@@ -4,6 +4,7 @@
 // Ästen. Funktioniert, weil die Kamera nie dreht (camera_rig.gd, orthogonal).
 // 23.12.: Bäume kippen beim Fällen um (forest.gd). Das Bild wird dabei entlang der gekippten Baumachse gelegt.
 // INSTANCE_CUSTOM Baum:   x Kippwinkel (> 0,04 = gefällt), y Fallrichtung; stehend z Fallkerb, w Fällschnitt (0…1);
+//                         fallend (w < 0) z Biegung der Krone, w -1…-9 Krone wieder dicht;
 //                         liegend z entastet (0…1), w so viele Stücke Stamm liegen noch (Bruchteil = Kerbe am nächsten)
 shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled, depth_draw_opaque;
@@ -33,6 +34,7 @@ varying flat float cell;            // Zelle im Atlas (belaubt)
 varying flat vec2 cut_i;
 varying flat vec4 state;
 varying flat vec3 axis;             // Baumachse im Kamera-Raum
+varying flat float down;             // 0…1 gefällt: Krone auch am Helden dicht
 varying flat float scale_s;
 varying flat vec3 kerf;              // Kerbe im liegenden Stamm: Höhe, Mitte, Halbmesser
 varying flat float strip;
@@ -44,6 +46,13 @@ void vertex() {
 	vec3 w = MODEL_MATRIX[3].xyz;
 	scale_s = length(xa);
 	state = stump ? vec4(0.0, 0.0, 1.0, 1.0) : INSTANCE_CUSTOM;
+	down = step(0.04, state.x);
+	float bend = 0.0;
+	if (state.w < 0.0) {
+		bend = state.z;
+		down = clamp((-state.w - 1.0) / 8.0, 0.0, 1.0);
+		state.zw = vec2(0.0, pieces);
+	}
 	cell = mod(round(atan(-xa.z, xa.x) / (6.2831853 / views)), views);
 	cut_i = spine[int(cell + 0.5) * 9] * vec2(1.0, 1.08);   // die Rinde steht etwas über
 	strip = strips[int(cell + 0.5)];
@@ -62,8 +71,10 @@ void vertex() {
 	float gust = sin(TIME * 0.7 + w.x * 0.11 + w.z * 0.07) + 0.4 * sin(TIME * 1.9 + w.x * 0.5 - w.z * 0.4);
 	float u = local.x + max(local.y, 0.0) * wind * gust * max(cos(state.x), 0.0);
 	vec2 side = normalize(vec2(axis.y, -axis.x));
+	float high = max(local.y / UP - hinge, 0.0);
+	vec3 whip = (to * cos(state.x) - up * sin(state.x)) * bend * high * high / top;   // die Krone hängt nach
 	VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz
-			+ (up * hinge + axis * (local.y / UP - hinge) + vec3(side * u, 0.0)) * scale_s;
+			+ (up * hinge + axis * (local.y / UP - hinge) + whip + vec3(side * u, 0.0)) * scale_s;
 	hero_v = (VIEW_MATRIX * vec4(hero + vec3(0.0, 1.0, 0.0), 1.0)).xyz;
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	TANGENT = vec3(1.0, 0.0, 0.0);
@@ -76,7 +87,7 @@ void fragment() {
 	float h = local.y / UP;                 // Meter am Stamm entlang
 	float near = length(VERTEX.xy - hero_v.xy);
 	float x = local.x - cut_i.x;
-	float jag = 0.10 * abs(fract(x * 7.0) * 2.0 - 1.0) + 0.05 * fract(x * 17.0);   // zackige Bruchkante
+	float jag = 0.22 * fract(sin(floor(x * 24.0) * 12.9898) * 43758.5) + 0.05 * abs(fract(x * 24.0) - 0.5);   // gerissene Fasern
 
 	// Schnittfläche des Stumpfs: helle Scheibe von schräg oben
 	float r = cut_i.y;
@@ -89,7 +100,7 @@ void fragment() {
 		float end = mix(cut, top, ceil(state.w - 0.001) / pieces);
 		if (h < cut + jag) discard;
 		if (state.w < pieces && h > end) discard;
-		if (h < cut + jag + 0.12 || (state.w < pieces && h > end - 0.07)) wood = vec3(0.4, 0.31, 0.22);
+		if ((h < cut + jag + 0.12 && abs(x) < cut_i.y) || (state.w < pieces && h > end - 0.07)) wood = vec3(0.3, 0.235, 0.17) * (0.7 + 0.6 * fract(floor(x * 24.0) * 0.37));
 		// entasten: vom Fuß zur Spitze; Äste wachsen schräg nach oben, darum folgt die Grenze ihnen
 		stem = h - 0.6 * abs(x) - 0.35 * fract(x * 5.3) < mix(0.05, 1.1, state.z) * (rect.y + rect.w * 0.5) / UP || state.z >= 1.0;
 		stem = stem && state.z > 0.0;
@@ -115,8 +126,7 @@ void fragment() {
 	}
 
 	// Kronen rund um den Helden sind kahl: Man sieht ihn, die Gegner und den Boden (Max, 23.12.: Bäume so groß wie echt).
-	// Beim Umkippen rauschen die Nadeln ins Bild.
-	float down = smoothstep(0.15, 0.9, state.x);
+	// Fällt der Baum, ist seine Krone gleich wieder dicht.
 	bool bare = grain >= mix(smoothstep(clear_r.x, clear_r.y, near), 1.0, down);
 	vec2 uv = (vec2(cell, bare ? 1.0 : 0.0) + UV) / grid;
 	if (stem) {
