@@ -1,5 +1,26 @@
 # Aschen – Fortschritt
 
+**Geführte erste Nacht (31.12., Max: „Ja, so einbauen“):** Der allererste Lauf beginnt mit „The First Night“ (`first_night.gd`), später jederzeit unter „New Run“ zu
+spielen. Der Held kommt allein aus der Gruft, schlägt Kriecher, weicht einem Verlorenen aus (Dash), nimmt dessen lebendige Glut, trägt sie heim, entzündet das fast tote Feuer
+(das Licht läuft durchs Dorf), richtet das Tor auf und hält es gegen neun Angreifer und einen Rammbock-Träger; am Morgen kommen zwei Fremde. Höchstens drei Wörter je Hinweis,
+am Ort selbst; Leiste, Meldungen und Knöpfe erscheinen erst, wenn man sie braucht (Menü-Reihe vollständig ab Tag 3). Nicht verlierbar: Das Tor fällt nicht unter 25 %, der Tod kostet
+nichts. „Skip“ oben links. Gespeichert wird erst am Morgen, bis dahin bleibt ein alter Spielstand. Die Nacht zählt nicht als Belagerung, Nacht 2 bleibt bei 18 Angreifern.
+Mitgift: 15 Holz, 14 Brei, 2 Bögen. Danach bittet der Rat in allen Läufen zuerst um Cookfire und Woodcutter. Die fünf Meldungen beim Start sind gestrichen (Bonereach behält eine).
+Geprüft: Testspieler braucht rund 80 bis 100 s; Tod und Überspringen in mehreren Schritten, Speichern, Laden, normaler Start. Offen: Rückmeldung, ein echter Neuling, Handy.
+
+**Runen am Dorffeuer (31.12., Max: „Baue auch welche für das Dorf mit ein“; Entwurf: „Erst Dorffeuer, dann neue Runen“):** Die neun Glutrunen sprechen am
+Dorffeuer einen zweiten Satz mit eigener Bedeutung, z. B. „When the gate is struck, basalt grows over the gate and it tolls again a minute later“ (alle Texte:
+`rune_data.gd`, „hearth“). Die drei Fassungen öffnen sich, sobald der Stab voll ist; gesetzt wird am Feuer („Open the hearth“, dort jetzt auch der Ausbau
+zum Feast Ground), derselbe Beutel wie der Stab, in der Belagerung gesperrt. Erwachen kostet 12 Asche je Rune aus dem Lager; Ember als Auslöser: 8 Asche ins Feuer
+werfen (`hearth_ash`). Seltene Auslöser wirken stark, häufige schwach (`might`, danach eingestellt: Träger 5× am Tag, neue Leute 2 bis 3×, Wachen 1 bis 3×, Tor 1 bis
+4× je Nacht, Glocke und Morgen 1×). Hilfe fürs Tor wartet, bis dort gekämpft wird, höchstens 8× je Nacht (`hearth_war`). Zwei Runenwörter: Eternal Hearth, Basalt Crown.
+Bild: Symbole ums Feuer, Glutlinie durch die Gassen zum Ort, dort das Siegel; in der Ferne ein leiser Glockenton, morgens ein Bericht. Beutel, Fassungen und Erwachen
+teilen sich Stab und Feuer (`rune_sockets.gd`). Gemessen (Testspieler, je 20 Nächte): ohne Runen im Feuer, mit Basalt Crown und mit „hauler, workshop, dread“ alle
+Nächte gehalten; tiefster Stand des Tors ab Nacht 9: 65 % ohne, 100 % mit Basalt Crown (fing 4 bis 131 Schaden je Nacht ab). Das Dorf wuchs mit Runen nicht schneller. Alte Spielstände
+laufen weiter.
+Offen: Rückmeldung. **Als Nächstes:** sechs neue Runen für Stab und Feuer (Bone, Maw, Chain, Hush, Hoard, Oath), sobald Max' Midjourney-Bild der Steine da ist
+(Prompt: https://claude.ai/artifact/5DXpJnLZXkLbpmvbqx5BtB).
+
 **Chronik am Laufende (31.12., Max: „Ja, alles einbauen“):** Endet ein Lauf (Feuer aus oder übergeben), erscheint statt des Ergebnis-Kastens eine Seite:
 Foto des besten Augenblicks, Palisade (ein Pfahl je Nacht, so hoch wie der tiefste Stand des Tors, rot = gefallen, Kreuze = Tote), wer das Tor hielt,
 wer fiel, ein Satz eines Überlebenden aus seinen Erinnerungen, die neue Totenmaske. `chronicle.gd` schreibt im Spielstand mit; bester Augenblick = viele

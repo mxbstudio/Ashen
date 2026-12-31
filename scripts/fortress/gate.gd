@@ -2,6 +2,7 @@
 extends StaticBody3D
 
 signal broken
+signal blocked(amount: float)      # der Basalt hat etwas abgefangen
 
 var hp := 0.0
 var _mat: ShaderMaterial
@@ -10,6 +11,7 @@ var shape: CollisionShape3D        # zerbrochen: Gegner laufen durch (Einbruch i
 var level := 1                     # 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor (Feuerpfeile), 4 Eisentor, 5 Torhaus (zweiter Steg)
 var brace := 0.0                   # First Night: tiefer als dieser Anteil fällt es nicht
 var low := 1.0                     # tiefster Stand (Anteil) in der letzten Belagerung – danach richtet sich der Dorfrat
+var shell := 0.0                   # Basalt aus dem Dorffeuer (hearth_runes.gd): fängt Schläge ab, bis er bricht
 var _look: Node3D                  # Tor + Schützensteg, je Stufe ein Modell
 
 const LEVEL_NAMES := ["", "Wooden Gate", "Plank Gate", "Studded Gate", "Iron Gate", "Gatehouse"]
@@ -75,9 +77,14 @@ func is_intact() -> bool:
 func take_damage(amount: float) -> void:
 	if hp <= 0.0:
 		return
+	_flash = 0.1
+	var held := minf(shell, amount)
+	shell -= held
+	amount -= held
+	if held > 0.0:
+		blocked.emit(held)
 	hp = maxf(hp - amount, brace * max_hp())
 	low = minf(low, hp / max_hp())
-	_flash = 0.1
 	if hp <= 0.0:
 		shape.set_deferred("disabled", true)
 		_update_look()

@@ -7,8 +7,10 @@ extends Button
 @export var fortress: Node3D
 
 var _target: Node3D = null
-var _fire := false                 # 16.12. (Max): steht am Lagerfeuer – Knopf baut es zum Festplatz aus
+var _fire := false                 # steht am Dorffeuer – Knopf öffnet dessen Menü (Runen, Festplatz)
 var _panel: Control                # das Gebäude-Menü
+var _hearth: Control               # das Menü am Dorffeuer
+const HearthScript := preload("res://scripts/ui/hearth_panel.gd")
 const PanelScript := preload("res://scripts/ui/building_panel.gd")
 
 
@@ -27,6 +29,11 @@ func _ready() -> void:
 	_panel.camera_rig = get_node("../../CameraRig")
 	_panel.touch_controls = get_node("../TouchControls")
 	add_sibling.call_deferred(_panel)
+	_hearth = HearthScript.new()
+	_hearth.player = player
+	_hearth.fortress = fortress
+	_hearth.touch_controls = _panel.touch_controls
+	add_sibling.call_deferred(_hearth)
 
 
 ## Steht der Hüter vor dem Gebäude – oder (56. Chat, Max) in einer Wabe seines Baufelds und schaut zum Gebäude hin,
@@ -56,18 +63,14 @@ func _process(_delta: float) -> void:
 				if b.built and b.kind != "gatework" and _near(b):
 					_target = b
 					break
-	# 16.12.: am Lagerfeuer (sobald der Festplatz freigeschaltet ist und noch keiner steht): zum Festplatz ausbauen
-	_fire = _target == null and player.is_alive() and not get_tree().paused and fortress.growth.kind_unlocked("festground") \
-			and not fortress._has_built("festground") \
+	_fire = _target == null and player.is_alive() and not get_tree().paused \
+			and (fortress.hearth.open or fortress.growth.kind_unlocked("festground") and not fortress._has_built("festground")) \
 			and Vector2(fortress.FIRE_POS.x - player.global_position.x, fortress.FIRE_POS.z - player.global_position.z).length() < 3.0
 	var show := _target != null or _fire
 	if _fire:
-		var why: String = fortress.construction.convert_blocker("festground")
-		text = "Upgrade the campfire to a Feast Ground%s\n%s" % [UiStyle.key_hint("E"),
-				why if why != "" else BuildingData.cost_text(fortress.construction.convert_cost("festground"))]
-		disabled = why != ""
+		var asleep: bool = fortress.hearth.lacking() > 0
+		text = "Open the hearth%s%s" % [UiStyle.key_hint("E"), "\nits runes need ash to awaken" if asleep else ""]
 	elif _target:
-		disabled = false
 		var state := ""
 		if _target.has_site_work():
 			state = "being upgraded"
@@ -86,6 +89,6 @@ func _process(_delta: float) -> void:
 
 func _on_pressed() -> void:
 	if _fire:
-		fortress.construction.fire_to_fest()
+		_hearth.open()
 	elif _target:
 		_panel.open(_target)

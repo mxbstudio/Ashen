@@ -622,7 +622,7 @@ func choose_stall(b: Node3D, k: String) -> void:
 
 # --- Umbauen statt neu bauen (16.12., Max): Kräutergarten → Obstgarten, Lagerfeuer → Festplatz ---------------
 const FEST_POS := Fortress.FIRE_POS + Vector3(-4.0, 0, 4.0)   # der Festplatz liegt links neben dem Feuer (in Spielsicht)
-const CONVERT_HINT := {"festground": " (upgrade at the campfire)"}
+const CONVERT_HINT := {"festground": " (upgrade at the hearth)"}
 
 
 ## Was der Umbau kostet: die Baukosten der neuen Art, je Stufe einmal.

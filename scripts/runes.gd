@@ -1,131 +1,30 @@
-## Glutrunen des Helden (24.12.): Beutel, die drei Fassungen im Stab und der Satz, den sie sprechen (Texte: RuneData).
-## Eine Rune ist kalt, wenn sie eingesetzt wird, und erwacht durch die Glut toter Gegner (feed). Der Satz spricht, sobald
-## WHEN und THEN wach sind; AND kommt dazu, wenn es wacht. Schaden misst sich am mittleren Treffer des Helden (_avg).
+## Glutrunen des Helden (24.12.): was der Satz im Stab auslöst und bewirkt (Texte: RuneData; Beutel, Fassungen und Erwachen
+## durch die Glut toter Gegner: RuneSockets). Schaden misst sich am mittleren Treffer des Helden (avg).
 class_name Runes
-extends Node
+extends RuneSockets
 
-const SaveGameScript := preload("res://scripts/save_game.gd")
 const JUMPS := 1                  # so oft springt eine Kette (Thorn) höchstens weiter
 const REACH := 8.0                # m, in denen ein Satz ohne eigenes Ziel einen Gegner sucht
 const ORBIT := 1.70               # m vom Helden kreisen ihre Symbole über den Boden
 const CALM := 6.0                 # m: so nah gilt ein Gegner als Kampf
-const SYMBOL := 1.10              # m Größe der Symbole
-const NOTES := {"glut": 0, "flink": 3, "stein": 5, "hall": 7, "dorn": 10, "docht": 12, "wacht": 15, "nacht": -2, "morgen": 17}
 
-var bag := {}                     # Rune -> Anzahl
-var slots := ["", "", ""]
-var embers := [0.0, 0.0, 0.0]     # gesammelte Glut je Fassung, wach ab Config.rune_wake
 var found := 0
 var kills := 0                    # seit dem letzten Fund (RuneDrops)
 var last_day := 0                 # Tag des letzten Funds von einem Runenträger
 
-var _avg := 12.0
+var avg := 12.0
 var _strikes := 0
 var _ready_at := 0.0              # Spielzeit, ab der der Satz wieder sprechen darf
 var _whisper := 0.0
 var _own := false                 # gerade tötet der Satz selbst: löst „an enemy dies“ nicht aus
-var _t := 0.0
-var _symbols: Array[MeshInstance3D] = [null, null, null]
-var _glow := [0.0, 0.0, 0.0]      # Glut und Füllung der Symbole laufen ihrem Ziel weich nach
-var _full := [0.0, 0.0, 0.0]
-var _calm := 1.0                  # im Kampf glimmen die Symbole schwächer, damit Angriffe am Boden lesbar bleiben
 var _fight := false
 var _mid := Vector3.INF           # Mitte des Kreises, folgt dem Helden weich
-var _heat := [0.6, 0.6, 0.6]
 
 @onready var hero: Node3D = get_parent()
 
 
 func _ready() -> void:
 	hero.dashed.connect(func() -> void: fire("flink"))
-
-
-# --- Beutel und Fassungen ---------------------------------------------------------------------------
-
-func add(id: String, n := 1) -> void:
-	bag[id] = int(bag.get(id, 0)) + n
-
-
-## Rune in Fassung i setzen ("" = nur herausnehmen). Sie ist danach kalt.
-func put(i: int, id: String) -> void:
-	if slots[i] == id or id != "" and int(bag.get(id, 0)) <= 0:
-		return
-	if slots[i] != "":
-		add(slots[i])
-	if id != "":
-		bag[id] -= 1
-		if bag[id] <= 0:
-			bag.erase(id)
-	slots[i] = id
-	embers[i] = 0.0
-	if _symbols[i]:
-		_symbols[i].queue_free()
-		_symbols[i] = null
-
-
-func awake(i: int) -> bool:
-	return slots[i] != "" and embers[i] >= Config.rune_wake
-
-
-## Glut toter Gegner: füllt die Fassungen der Reihe nach.
-func feed(amount: float) -> void:
-	for i in 3:
-		if slots[i] == "" or awake(i):
-			continue
-		var take := minf(amount, Config.rune_wake - embers[i])
-		embers[i] += take
-		amount -= take
-		_heat[i] = maxf(_heat[i], 1.0)
-		if awake(i):
-			_wake(i)
-		if amount <= 0.0:
-			return
-
-
-func _wake(i: int) -> void:
-	_heat[i] = 3.4
-	Sfx.play("chime", 3.0, 0.0, 0.0, _pitch(slots[i]))
-	ImpactFx.sparks(hero.get_parent(), _symbols[i].global_position if _symbols[i] else hero.global_position, 8)
-	if word() != "":
-		_reveal(word())
-	elif awake(0) and awake(1):
-		get_tree().call_group("hud", "toast", RuneData.sentence(_said()), 5.0)
-
-
-## Steckt diese Rune wach im Stab?
-func has(id: String) -> bool:
-	return id in _said()
-
-
-## Was wach ist, der Rest ""
-func _said() -> Array:
-	return range(3).map(func(i): return slots[i] if awake(i) else "")
-
-
-func word() -> String:
-	return RuneData.word_of(_said())
-
-
-## Ein Runenwort erwacht: beim ersten Mal wandert es in den Kodex (Erbe).
-func _reveal(w: String) -> void:
-	var e: Dictionary = SaveGameScript.erbe()
-	var known: Array = e.get("words", [])
-	if not known.has(w):
-		known.append(w)
-		e["words"] = known
-		SaveGameScript.erbe_write(e)
-	RuneFx.seal(hero.get_parent(), hero.global_position, slots[1], 2.6, 3.4)
-	RuneFx.ripple(hero.get_parent(), hero.global_position, 5.0)
-	Lights.cold_flash(hero.global_position, 7.0, AshFx.EMBER, 0.9)
-	get_tree().call_group("camera", "impact", 0.4)
-	get_tree().call_group("hud", "found", "Runeword", RuneData.WORDS[w]["name"], AshFx.EMBER)
-	Sfx.play("toll", 3.0, 0.0)
-	for i in 3:
-		_heat[i] = 3.4
-
-
-static func known_words() -> Array:
-	return SaveGameScript.erbe().get("words", [])
 
 
 # --- WHEN -------------------------------------------------------------------------------------------
@@ -144,7 +43,7 @@ func fire(id: String, foe: Node3D = null) -> void:
 
 ## Ein Angriff des Helden hat getroffen (combat.hit).
 func struck(foe: Node3D, amount: float, ctx: Dictionary) -> void:
-	_avg = lerpf(_avg, amount, 0.08)
+	avg = lerpf(avg, amount, 0.08)
 	if not ctx.has("rune"):   # je Angriff nur einmal zählen, egal wie viele er trifft
 		ctx["rune"] = true
 		_strikes += 1
@@ -169,7 +68,7 @@ func _speak(at: Vector3, jump := 0) -> void:
 	var w := word()
 	var boost: String = slots[2] if awake(2) else ""
 	var size := 1.0
-	var p: float = _avg * Config.rune_damage * (1.0 + 0.3 * (_said().size() - _kinds()))
+	var p: float = avg * Config.rune_damage * twins()
 	if w != "":
 		size = 1.8 if w == "grave" else 1.25
 		if w != "pyre":   # spricht bei jedem Tod, das ist stark genug
@@ -181,7 +80,7 @@ func _speak(at: Vector3, jump := 0) -> void:
 	for i in 3:
 		if awake(i):
 			_heat[i] = 3.2 - 0.3 * i
-	Sfx.play("chime", 0.0, 0.0, 0.0, _pitch(id) * pow(2.0, jump / 6.0))
+	Sfx.play("chime", 0.0, 0.0, 0.0, pitch(id) * pow(2.0, jump / 6.0))
 	var fallen := _then(id, at, p, size)
 	match boost:
 		"flink":
@@ -201,7 +100,7 @@ func _speak(at: Vector3, jump := 0) -> void:
 		"docht": hero.combat._lantern(6.0 if w == "candle" else 2.0)
 		"wacht":
 			for a in hero.combat.allies(8.0, true):
-				a.ally_shield(_avg * 0.8, 4.0, 0.0)
+				a.ally_shield(avg * 0.8, 4.0, 0.0)
 		"morgen": hero.combat._heal(4.0 * hero.vital())
 	if w == "candle":
 		hero.madness.add(-3.0)
@@ -323,17 +222,6 @@ func _guard(at: Vector3, p: float, r: float) -> void:
 		await get_tree().create_timer(0.55, false).timeout
 
 
-func _kinds() -> int:
-	var k := {}
-	for i in 3:
-		k[slots[i] if awake(i) else str(i)] = true
-	return k.size()
-
-
-static func _pitch(id: String) -> float:
-	return pow(2.0, NOTES[id] / 12.0)
-
-
 # --- Bild: die Symbole ziehen durch den Boden um den Helden -----------------------------------------
 
 func _process(delta: float) -> void:
@@ -343,50 +231,36 @@ func _process(delta: float) -> void:
 		if _whisper > 6.0 - hero.madness.stage():
 			_whisper = 0.0
 			fire("nacht")
-	var stirs := RuneData.almost(slots) != ""
 	var here := hero.global_position
 	_mid = here if _mid.distance_to(here) > 3.0 else _mid.lerp(here, 1.0 - exp(-10.0 * delta))
 	if Engine.get_process_frames() % 12 == 0:
 		_fight = hero.combat.nearest_enemy(CALM) != null
 	_calm = move_toward(_calm, 0.6 if _fight else 1.0, delta)
-	var set_n := 3 - slots.count("")
-	var nth := -1
-	for i in 3:
-		if slots[i] == "":
-			continue
-		if _symbols[i] == null:
-			_symbols[i] = RuneFx.symbol(slots[i], SYMBOL)
-			_symbols[i].top_level = true
-			add_child(_symbols[i])
-			_heat[i] = 0.6
-			_glow[i] = 0.0   # blendet weich ein
-			_full[i] = 0.0
-		nth += 1
-		var twin: bool = slots.count(slots[i]) > 1
-		_heat[i] = lerpf(_heat[i], (1.5 if twin else 1.0) if awake(i) else 0.6, 1.0 - exp(-3.5 * delta))
-		_full[i] = lerpf(_full[i], embers[i] / Config.rune_wake, 1.0 - exp(-4.0 * delta))
-		_glow[i] = lerpf(_glow[i], minf(_heat[i], 2.4) * (_calm if _heat[i] < 2.0 else 1.0), 1.0 - exp(-7.0 * delta))
-		var g := _symbols[i]
-		g.material_override.set_shader_parameter("fill", _full[i])
-		g.material_override.set_shader_parameter("heat", _glow[i])
-		var a := _t * 0.36 + TAU * nth / set_n
-		var out := Vector3(cos(a), 0, sin(a)) * (ORBIT + (0.07 * sin(_t * 5.0 + i * 2.1) if stirs else 0.0))   # schwankt: ein Runenwort ist nah
-		g.visible = hero.is_alive()
-		g.global_position = Vector3(_mid.x + out.x, 0.07, _mid.z + out.z)
-		g.rotation.y = atan2(out.x, out.z)   # dreht sich mit dem Kreis, Kopf zum Helden
+	_draw_symbols(delta)
+
+
+func middle() -> Vector3:
+	return hero.global_position
+
+
+## Dreht sich mit dem Kreis, Kopf zum Helden.
+func _lay(g: MeshInstance3D, _i: int, nth: int, n: int, sway: float) -> void:
+	var a := _t * 0.36 + TAU * nth / n
+	var out := Vector3(cos(a), 0, sin(a)) * (ORBIT + sway)
+	g.visible = hero.is_alive()
+	g.global_position = Vector3(_mid.x + out.x, 0.07, _mid.z + out.z)
+	g.rotation.y = atan2(out.x, out.z)
 
 
 # --- Spielstand -------------------------------------------------------------------------------------
 
 func save_data() -> Dictionary:
-	return {"bag": bag, "slots": slots, "embers": embers, "found": found, "kills": kills, "day": last_day}
+	return sockets_data().merged({"bag": bag, "found": found, "kills": kills, "day": last_day})
 
 
 ## old = Fassungen aus Spielständen vor dem 24.12.; dort war d selbst der Beutel. Ihre Runen kommen in den neuen Beutel.
 func load_data(d: Dictionary, old: Dictionary) -> void:
-	for i in 3:
-		put(i, "")
-	bag = {}
+	bag.clear()   # derselbe Beutel gehört auch dem Dorffeuer
 	var b: Dictionary = d.get("bag", d if not d.has("slots") else {})
 	for id in b:
 		if RuneData.DEFS.has(id):
@@ -395,12 +269,7 @@ func load_data(d: Dictionary, old: Dictionary) -> void:
 		for e in part:
 			if RuneData.DEFS.has(e["id"]):
 				add(e["id"])
-	var s: Array = d.get("slots", slots)
-	for i in 3:
-		if RuneData.DEFS.has(s[i]):
-			add(s[i])
-			put(i, s[i])
-			embers[i] = float(d["embers"][i])
+	load_sockets(d)
 	found = int(d.get("found", 0))
 	kills = int(d.get("kills", 0))
 	last_day = int(d.get("day", 0))

@@ -40,7 +40,7 @@ func get_light_radius() -> float:
 	if not _fort.is_fire_burning():
 		return 0.0
 	# unter 5 Holz schrumpft der Lichtkreis, ebenso wenn es ausgetreten wird
-	return full_radius() * strength * lerpf(0.55, 1.0, minf(clampf(_fort.wood / 5.0, 0.0, 1.0), life / 100.0))
+	return full_radius() * strength * _fort.hearth.light() * lerpf(0.55, 1.0, minf(clampf(_fort.wood / 5.0, 0.0, 1.0), life / 100.0))
 
 
 ## Ein Eindringling tritt hinein.
