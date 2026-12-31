@@ -30,7 +30,7 @@ uniform vec2 ground_size;
 uniform vec4 lights[48];          // x, z, Radius, Art (3 Laterne/Fenster, 5 Held, 6 Glut im Haus, +10 = erlöschend); [0] = Laterne des Helden
 uniform float flare = 0.0;        // Laterne des Helden lodert von Glut auf (lantern.gd)
 uniform int light_count = 0;
-uniform vec4 figures[24];         // x, z der Figuren: auf ihnen liegt keine Asche
+uniform vec4 figures[24];         // x, z und Höhe der Figuren: auf ihnen liegt keine Asche
 uniform int figure_count = 0;
 uniform vec4 cold[8];             // kaltes Licht: x, z, Radius, Stärke
 uniform vec4 cold_col[8];
@@ -141,10 +141,8 @@ void fragment() {
 	float fig = 0.0;    // Figur: keine Asche, dunkler als der Boden, damit sie sich abhebt
 	float foot = 0.0;   // an Wänden hochgewehte Asche
 	if (ground < 0.99) {
-		if (w.y < 2.4) {
-			for (int i = 0; i < figure_count; i++) {
-				fig = max(fig, smoothstep(0.95, 0.75, length(p - figures[i].xy)));
-			}
+		for (int i = 0; i < figure_count; i++) {
+			fig = max(fig, smoothstep(0.95, 0.75, length(p - figures[i].xy)) * step(w.y, figures[i].z));
 		}
 		float rough = texture(ash_tex, (p + w.y) / 2.6).b - 0.5;
 		float at_house = step(0.05, gm.g);

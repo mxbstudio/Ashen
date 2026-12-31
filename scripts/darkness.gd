@@ -218,7 +218,7 @@ func _update_ash(lamp: Node3D, lamp_r: float, n: int) -> void:
 	_ash_mat.set_shader_parameter("light_count", mini(n, MAX_LIGHTS))
 	var who := PackedVector4Array()
 	for f in _ground.figures().slice(0, Config.eco(24, 10)):
-		who.append(Vector4(f.global_position.x, f.global_position.z, 0.0, 0.0))
+		who.append(Vector4(f.global_position.x, f.global_position.z, f.get_meta("tall", 2.4), 0.0))
 	_ash_mat.set_shader_parameter("figure_count", who.size())
 	who.resize(24)
 	_ash_mat.set_shader_parameter("figures", who)

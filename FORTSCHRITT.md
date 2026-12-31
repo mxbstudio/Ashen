@@ -1,5 +1,11 @@
 # Aschen – Fortschritt
 
+**The Gravecaller (31.12., Max' Bild, „Ja, so einbauen“):** Ab Nacht 8 kommt in 35 % der Nächte (nie mit Boss, nicht in Bonereach) 18 s nach dem Läuten ein Rufer, 27 m vor dem
+Tor. Er zieht die Glut der Gefallenen in seine Kugel und ruft jeden einmal mit 60 % Leben zurück; sein Tod gibt alles heraus, am Morgen geht er damit. Wer näher als 9 m kommt, nach dem
+greift er aus dem Boden. Werte `gravecaller_*`. **Figur:** Max' Bild selbst, in Lagen zerlegt, mit Tiefe versehen und im Shader bewegt (Federn, laufende Stoffwellen), Tod = leeres Gewand,
+das zu Asche zerfällt. Er blickt immer zur Kamera und hat keine Rückseite. Geprüft: Nächte 10 und 18 mit ihm gehalten (Tor tiefster Stand 100 % und 54 %), davor 8 Nächte: sechsmal
+erschlagen nach 16 bis 71 s. Offen: Rückmeldung, Handy-Bildrate.
+
 **Update-Knopf im Hauptmenü reagiert wieder (31.12., Max: „Man kann den Update Button im Menü nicht drücken“):** Er wurde dort in jedem Bild
 kurz aus- und wieder eingeblendet, das verschluckte jeden Tipp (seit #578; im Spiel ging er). Jetzt mit echten Fingertipps geprüft.
 
@@ -11,7 +17,7 @@ Größe. Der Splice-Klang ächzt genau so lange, wie der Baum fällt. Mitgefunde
 (Farbe wie der Boden); alle Teilchen lagen anfangs kurz als schwarzer Fleck am Ursprung (`billboard_keep_scale`); Schnittkante jetzt
 gerissene Fasern statt oranger Zacken. Offen: Bildrate am Handy.
 
-**Späte Nächte mit echter Gefahr (31.12., Max: „Alle vier Bausteine“; drei davon drin, der Gravecaller folgt nach Max' Bild):**
+**Späte Nächte mit echter Gefahr (31.12., Max: „Alle vier Bausteine“; der vierte ist The Gravecaller, oben):**
 **Die Dunkelheit lernt** (`siege._learn`, ab Nacht 6): Blieb das Tor fast heil, kommt die nächste Nacht stärker, nach einem Einbruch schwächer (`dread` 0 bis 2,5 in
 Schritten von 0,25, wirkt auf Zahl, Leben, Schaden, Truppabstand; steht im Spielstand, wird nie angezeigt). **Die Nacht kippt** (ab Nacht 8, 50 %): Hielt das Tor über
 80 %, folgt auf die erste Nachtart eine zweite, halb so groß. **Einbruch** kostet höchstens ein Fünftel der Bewohner (`raid_deaths`), der Rest verbarrikadiert sich.

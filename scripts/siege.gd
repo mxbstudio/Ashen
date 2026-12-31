@@ -16,6 +16,7 @@ extends Node
 signal siege_ended(held: bool, avatar: bool)
 
 const ArrowScript := preload("res://scripts/arrow.gd")
+const Gravecaller := preload("res://scripts/enemies/gravecaller.gd")
 const WorldScript := preload("res://scripts/world.gd")
 const Crawler := preload("res://scripts/enemies/crawler.gd")
 const BossScript := preload("res://scripts/enemies/boss.gd")
@@ -49,6 +50,9 @@ var ram := false                   # First Night: zuletzt kommt noch ein Rammboc
 var _spared := 0                   # … und so viele Bewohner überleben den Einbruch sicher
 var dread := 0.0                   # wie viel stärker die Dunkelheit wurde, weil das Tor zu leicht hielt (0 – Config.dread_max; im Spielstand)
 var _turn := ""                    # diese Nachtart folgt noch, wenn die erste fast geschlagen ist
+var _caller: EnemyBase = null      # The Gravecaller (enemies/gravecaller.gd), solange er da ist …
+var _call_t := -1.0                # … kommt nach so vielen Sekunden (−1 = nicht mehr)
+var _fallen: Array = []            # die er zurückruft: [Skript, Ort, s bis dahin]
 var _escaped := 0                  # so viele sind mit Beute entkommen
 var _omen_announced := false
 var _announced_day := 1            # für die Morgen-Meldung „Heute Nacht: Belagerung!“
@@ -219,6 +223,7 @@ func _process(delta: float) -> void:
 	if active:
 		_spawn_step(delta)
 		_riser_step(delta)
+		_call_step(delta)
 		_squad_step(delta)
 		_extras_step(delta)
 		_defend(delta)
@@ -295,6 +300,9 @@ func _start() -> void:
 	_night = NightData.DEFS[night_id]
 	_to_spawn = roundi(_to_spawn * _night["size"] * get_tree().get_first_node_in_group("gruft").siege_factor() * (1.0 + dread * Config.dread_size))
 	_turn = _second_type(fortress.day)
+	_call_t = Config.gravecaller_after if _is_called(fortress.day) else -1.0
+	_caller = null
+	_fallen.clear()
 	_mini = mini_boss(count, fortress.day)
 	_foes = _to_spawn
 	_boss_name = ""
@@ -373,6 +381,58 @@ func _turn_step() -> void:
 	_mini = 0
 	_crow_flocks += _night.get("crows", 0)
 	_muster()
+
+
+## Kommt in Nacht n The Gravecaller? In Bonereach weckt schon The Bone Lord die Toten.
+func _is_called(n: int) -> bool:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([Run.world_seed, "caller", n])
+	return n >= Config.gravecaller_from and boss_tier(n) == 0 and not Run.treeless() and r.randf() < Config.gravecaller_chance
+
+
+func _call_step(delta: float) -> void:
+	if _call_t >= 0.0:
+		_call_t -= delta
+		if _call_t < 0.0 and not raiding:
+			_caller = Gravecaller.new()
+			_caller.player = player
+			_caller.siege_gate = gate
+			spawner.add_child(_caller)
+			_caller.global_position = _dark_spot(_caller_pick)
+			_enemies.append(_caller)
+	if thief() == null:
+		_fallen.clear()
+	for f in _fallen:
+		f[2] -= delta
+	if not _fallen.is_empty() and _fallen[0][2] <= 0.0 and attackers_alive() < Config.siege_column_max:
+		var f: Array = _fallen.pop_front()
+		var e: EnemyBase = f[0].new()
+		e.hp_scale = Config.gravecaller_life * (1.0 + dread * Config.enemy_life_share)
+		_stand(e, f[1])
+		e.power *= 1.0 + dread
+		e.xp = 0
+		_caller.beckon()
+
+
+## Weit draußen vor dem Tor, aber nie hinter einem Baum: Man soll ihn sehen.
+func _caller_pick() -> Vector3:
+	var p: Vector3
+	for i in 12:
+		p = gate.global_position * Vector3(1, 0, 1) + Vector3(_rng.randf_range(9.0, 18.0) * (1 if _rng.randf() < 0.5 else -1), 0, -Config.gravecaller_dist * _rng.randf_range(0.85, 1.1))
+		if not Umriss.hidden(p):
+			break
+	return p
+
+
+## Wer sich gerade die Glut der Gefallenen nimmt (null = niemand, sie gehört dem Helden).
+func thief() -> EnemyBase:
+	return _caller if is_instance_valid(_caller) and _caller.is_alive() else null
+
+
+## Ein Angreifer fiel: Lebt The Gravecaller, steht er einmal wieder auf.
+func _on_fallen(e: EnemyBase) -> void:
+	if thief() != null:
+		_fallen.append([e.get_script(), e.global_position, Config.gravecaller_wait])
 
 
 func _spawn_step(delta: float) -> void:
@@ -589,6 +649,8 @@ func _place(e: EnemyBase, pos: Vector3) -> void:
 	e.power *= _night.get("power", 1.0) * (1.0 + dread)
 	e.xp *= _night.get("xp", 1)
 	e.global_position = pos
+	if not e is Horde.Member:
+		e.died.connect(_on_fallen)
 	if _open_squad != null:   # 24. Chat: in den Trupp
 		_open_squad.add(e)
 		e.global_position = _open_squad.center
@@ -705,16 +767,20 @@ func _raise(heap: Remains) -> bool:
 	var d := heap.rise_one()
 	if d.is_empty():
 		return false
-	var e: EnemyBase = spawner.BEARER_SCRIPTS.get(d[0], spawner.Restless).new()
+	_stand(spawner.BEARER_SCRIPTS.get(d[0], spawner.Restless).new(), d[1])
+	return true
+
+
+## Ein Toter erhebt sich.
+func _stand(e: EnemyBase, pos: Vector3) -> void:
 	e.player = player
 	e.siege_gate = gate
 	e.raider = raiding
 	spawner.add_child(e)
-	e.global_position = d[1]
+	e.global_position = pos
 	e.rise()
-	Lights.cold_flash(d[1], 2.0, Color(0.6, 0.72, 1.0), 1.2)
+	Lights.cold_flash(pos, 2.0, Color(0.6, 0.72, 1.0), 1.2)
 	_enemies.append(e)
-	return true
 
 
 ## The Bone Lord weckt, was rings um ihn liegt – auch die eben erst Erschlagenen.
@@ -832,6 +898,8 @@ func _on_gate_broken() -> void:
 	if not active:
 		return
 	raiding = true
+	if thief() != null:   # er hat, was er wollte, und geht mit der geraubten Glut
+		_caller.queue_free()
 	Run.count("gate")   # 19.12. Ahnengruft
 	_escaped = 0
 	raid_left = Config.raid_time
@@ -942,7 +1010,7 @@ func attackers_alive() -> int:
 
 ## Lebende Angreifer (für das HUD).
 func attackers_left() -> int:
-	var n: int = _to_spawn + (1 if _boss_t >= 0.0 else 0) + _risers.reduce(func(a, r): return a + r[1], 0)
+	var n: int = _to_spawn + _fallen.size() + (1 if _boss_t >= 0.0 else 0) + _risers.reduce(func(a, r): return a + r[1], 0)
 	for e in _enemies:
 		if is_instance_valid(e) and e.is_alive():
 			n += 1
