@@ -723,7 +723,7 @@ func _deal(id: String, f: String, hits: Dictionary, dmg: float, ctx: Dictionary,
 		while t < due[i][0]:
 			await get_tree().physics_frame
 			t += get_physics_process_delta_time()
-		var e: Node3D = due[i][1]
+		var e = due[i][1]   # ohne Typ: kann inzwischen tot und freigegeben sein
 		if not is_instance_valid(player) or not player.is_alive():
 			return
 		if not is_instance_valid(e) or not e.is_alive():

@@ -183,7 +183,8 @@ func _process(delta: float) -> void:
 				_hint.word = ""
 		EMBER:
 			if _t > HINT_WAIT:
-				_hint.show_at("Take it", func(): return _ember._to)
+				var at: Vector3 = _ember._to   # sie ist weg, bevor das Wort verblasst
+				_hint.show_at("Take it", func(): return at)
 		CARRY:
 			var home: float = _hero.global_position.distance_to(_fire.global_position)
 			if home < 14.0:

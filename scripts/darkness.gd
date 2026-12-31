@@ -138,7 +138,7 @@ func _process(_delta: float) -> void:
 			var p := g.global_position
 			var ph := float(g.get_instance_id() % 97)   # leichtes Flackern, jedes Licht für sich (15.12.)
 			var r: float = g.get_meta("glow_r") * (1.0 + 0.04 * sin(t * 5.3 + ph) + 0.025 * sin(t * 12.1 + ph * 1.7))
-			list.append([Vector2(p.x - focus.x, p.z - focus.z).length() - r, Vector4(p.x, p.z, r, 3.0), null])
+			list.append([Vector2(p.x - focus.x, p.z - focus.z).length() - r, Vector4(p.x, p.z, r, g.get_meta("glow_kind", 3.0)), null])
 	list.sort_custom(func(a, b): return a[0] < b[0])   # die nächsten zuerst – nur sie zeigen Schatten
 	var n := mini(list.size(), MAX_LIGHTS)
 	# Schatten (16. Chat): die Laterne des Helden zuerst, dann die nächsten Lichter – dieselben Listen wie in der Logik
@@ -210,7 +210,8 @@ func _update_ash(lamp: Node3D, lamp_r: float, n: int) -> void:
 		_ash_mat.shader = eco
 	var fires := _buf.duplicate()
 	if lamp and lamp_r > 0.0:
-		fires.push_front(Vector4(lamp.global_position.x, lamp.global_position.z, lamp_r, 1.0))
+		fires.push_front(Vector4(lamp.global_position.x, lamp.global_position.z, lamp_r, 5.0))
+		_ash_mat.set_shader_parameter("flare", lamp.ember_light())
 		n += 1
 	fires.resize(MAX_LIGHTS)
 	_ash_mat.set_shader_parameter("lights", fires)

@@ -95,19 +95,17 @@ func _on_player_died() -> void:
 func _on_boss_defeated() -> void:
 	boss_defeated = true
 	get_tree().call_group("hud", "toast", "The Captain has fallen …")
-	get_tree().call_group("hud", "toast", "The final storm will be weaker.")
+	get_tree().call_group("hud", "toast", "The Avatar's first storm will be weaker.")
 
 
-func _on_siege_ended(held: bool, final: bool) -> void:
+func _on_siege_ended(held: bool, avatar: bool) -> void:
 	if held:
 		fortress.mood_shock(10.0, "held")   # gehalten: die Bewohner schöpfen Mut
-	if final and held:
-		main_menu.show_end("The fire burns on",
-				"%d nights survived – the gate held.\nVictory!" % Config.nights_to_win, true)
-	elif final:
-		get_tree().call_group("hud", "toast", "The gate has fallen – they will return tomorrow night!")
+	if avatar:
+		get_tree().call_group("hud", "toast", ("The Avatar is broken. He will gather himself until night %d." if held
+				else "The Avatar withdraws. He will return on night %d.") % (fortress.day + Config.avatar_every), 8.0)
 
 
 func _on_fire_out() -> void:
 	main_menu.show_end("The fire has gone out",
-			"The darkness has swallowed the camp.\nThe passage is lost.")
+			"The darkness has swallowed the camp.\nThe passage is lost.", false)

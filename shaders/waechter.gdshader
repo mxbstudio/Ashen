@@ -11,6 +11,7 @@ uniform float bright = 1.2;
 uniform float strength = 0.0;     // Randlicht, siehe Lights.set_rim
 uniform vec3 lamp = vec3(0.0);    // Laterne am Gürtel (Welt), scheint warm auf die Kutte (lantern.gd)
 uniform float lamp_on = 0.0;
+uniform vec3 lamp_col = vec3(1.0);
 uniform float ember = 1.6;        // wie stark der verbrannte Saum glimmt
 uniform float steel = 0.0;
 
@@ -27,7 +28,7 @@ void fragment() {
 	EMISSION = vec3(1.0, 0.28, 0.05) * m.b * m.b * ember * puls * (1.0 - steel);
 	vec3 to = (VIEW_MATRIX * vec4(lamp, 1.0)).xyz - VERTEX;
 	float d = length(to);
-	EMISSION += ALBEDO * vec3(1.0, 0.45, 0.15) * lamp_on * clamp(dot(NORMAL, to / d) * 0.65 + 0.35, 0.0, 1.0) / (1.0 + d * d * 5.0);
+	EMISSION += ALBEDO * lamp_col * lamp_on * clamp(dot(NORMAL, to / d) * 0.65 + 0.35, 0.0, 1.0) / (1.0 + d * d * 5.0);
 	// kaltes Randlicht, kräftig auf der Rückseite (oben links, der Laterne gegenüber)
 	float rand = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6) * smoothstep(-0.15, 0.1, dot(NORMAL, VIEW));
 	float back = smoothstep(-0.1, 0.8, dot(NORMAL, vec3(-0.62, 0.78, 0.0)));

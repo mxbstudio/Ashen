@@ -243,6 +243,8 @@ func _physics_process(delta: float) -> void:
 	if _tick % 12 == 0:
 		for m in _dying_now:
 			if m._dying <= 0.0:
+				if Run.treeless() and randi() % 6 == 0:   # Bonereach: die übrigen zertreten die Nachkommenden
+					Remains.lay(get_parent(), m.global_position, "crawler")
 				m.queue_free()
 		_dying_now = _dying_now.filter(func(m): return m._dying > 0.0)
 		if _ending and _dying_now.is_empty():

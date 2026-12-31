@@ -954,16 +954,17 @@ func _gather(delta: float) -> void:
 		return
 	_gather_t += delta
 	# Ladekreis um das, was gerade abgebaut wird
-	if kind != "food":
+	if kind == "stone":
 		_dig = kind
 		_dig_at = node.global_position
 		_swing = "TreeChopping"
 	_ring().show_at(node.global_position, _gather_t / need, GATHER_COLOR[kind], (node.radius + 0.5) if kind == "stone" else 1.0)
 	if _gather_t >= need:
 		_gather_t = 0.0
-		if node.take_one():
-			_gathered(kind, 1)
-			if kind == "food":
+		var got: int = node.take(capacity() - carry_total()) if node is Remains else int(node.take_one())
+		if got > 0:
+			_gathered(kind, got)
+			if kind != "stone":
 				Sfx.play("pickup", -6.0)   # Stein: Spitzhacke kommt aus rock_node (21. Chat)
 
 
@@ -974,7 +975,7 @@ func _gathered(kind: String, n: int) -> void:
 	var num := Label3D.new()
 	num.set_script(preload("res://scripts/damage_number.gd"))
 	num.setup(n, GATHER_COLOR[kind])
-	num.text = "+%d %s" % [n, {"wood": "Wood", "food": "Food", "stone": "Stone"}[kind]]
+	num.text = "+%d %s" % [n, {"wood": Goods.name_of("holz"), "food": "Food", "stone": "Stone"}[kind]]
 	get_parent().add_child(num)
 	num.global_position = global_position + Vector3(0, 3.5 if kind == "wood" else 2.4, 0)   # Holz: über der Schrift vom Baum
 
@@ -1110,7 +1111,7 @@ func unload() -> void:
 		fort.pleas.hero_brought(k, gave[k])   # 19.12.: Botengang für einen Bewohner
 	var parts := []
 	if gave["wood"] > 0:
-		parts.append("+%d wood" % gave["wood"])
+		parts.append("+%d %s" % [gave["wood"], Goods.name_of("holz").to_lower()])
 	if gave["food"] > 0:
 		parts.append("+%d food" % gave["food"])
 	if gave["stone"] > 0:

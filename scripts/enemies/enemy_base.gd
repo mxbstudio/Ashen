@@ -28,6 +28,7 @@ var _gate_slot := 0.0              # wo am Tor (seitlich) er angreift
 var raider := false
 var _raid_target: Node3D = null
 var _raid_check := 0.0
+var _plunders := randf() < 0.34     # raubt lieber den Lagerplatz aus, statt das Feuer auszutreten
 var _raid_cd := 0.0
 var _raid_best := INF
 var _raid_stuck := 0.0
@@ -65,6 +66,8 @@ var _base_emission: Array[Color] = []   # eigene Glut der Blender-Modelle bleibt
 var _dying := -1.0
 var _rise := -1.0                  # > 0: steigt gerade aus dem Boden (Restzeit), steht still
 const DISSOLVE_TIME := 0.7         # 60. Chat: Zerfall zu Asche
+const FALL_TIME := 1.0             # Bonereach: so lange sackt er zusammen, dann liegt er da (remains.gd)
+var _stays := false                # … bleibt liegen, statt zu zerfallen
 const RISE_UP := 0.55              # 18.12.: so lange steigt er aus dem Boden (SpawnRift) …
 const RISE_TIME := 0.95            # … danach glühen die Augen auf, dann erst geht er los
 var _mats: Array[StandardMaterial3D] = []
@@ -377,14 +380,16 @@ func frighten(t: float) -> void:
 
 
 func _die() -> void:
-	_dying = DISSOLVE_TIME
+	_stays = Run.treeless() and not Lights.below and _convert_t <= 0.0 and Remains.BODIES.has(Run.foe_kind(self))
+	_dying = FALL_TIME if _stays else DISSOLVE_TIME
 	remove_from_group("enemies")
 	collision_layer = 0
 	collision_mask = 0
-	Sfx.play_at("dust", global_position, 4.0, 0.15)   # 25. Chat: zerfällt zu Asche
+	if not _stays:
+		Sfx.play_at("dust", global_position, 4.0, 0.15)   # 25. Chat: zerfällt zu Asche
 	Sfx.play_at("hit", global_position, -4.0, 0.0)   # 60. Chat: dumpfer Schlag darunter
 	_crumble()
-	if _shown:
+	if _shown and not _stays:
 		ImpactFx.ash(get_parent(), global_position + Vector3(0, _bar_height() * 0.5, 0), clampf(hit_radius * 2.0, 0.8, 3.0))
 	if hp <= 0.0 and _shown:
 		Blood.burst(get_parent(), _chest(), _wound, clampf(hit_radius * 1.9, 0.75, 1.9) * bleeds, _seen())
@@ -410,7 +415,9 @@ func _crumble() -> void:
 	for m in model.find_children("*", "MeshInstance3D", true, false):
 		SightScript._front(m, false)
 	if _fig:
-		_fig.enemy_act("die", DISSOLVE_TIME * 1.6)   # sackt zusammen, während er zu Asche zerfällt
+		_fig.enemy_act("die", FALL_TIME if _stays else DISSOLVE_TIME * 1.6)   # sackt zusammen, während er zu Asche zerfällt
+	if _stays:
+		return
 	for m in _mats:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 		m.vertex_color_use_as_albedo = false   # sonst bleibt der dunkle Blender-Schmutz und die Glut ist nicht zu sehen
@@ -490,6 +497,16 @@ func _physics_process(delta: float) -> void:
 		if _fling != Vector3.ZERO:
 			global_position += _fling * delta
 			_fling *= exp(-4.5 * delta)
+		if _stays:
+			for i in _base_emission.size():
+				_mats[i].emission = _base_emission[i].lerp(HIT_GLOW, 0.7 * maxf(1.0 - (FALL_TIME - _dying) / 0.15, 0.0))
+			if _fig:
+				_fig.set_glow(maxf(_dying / FALL_TIME, 0.0))
+				_fig.anim.advance(delta)
+			if _dying <= 0.0:
+				Remains.lay(get_parent(), global_position, Run.foe_kind(self), model.global_rotation.y)
+				queue_free()
+			return
 		var k := 1.0 - maxf(_dying, 0.0) / DISSOLVE_TIME   # 0 → 1
 		# 17.12. (Probe „platzen“): in den ersten ~85 ms kurz anschwellen, dann zerfallen
 		model.scale = _base_scale * (1.0 + 0.16 * sin(PI * minf(k / 0.12, 1.0)))
@@ -992,8 +1009,8 @@ func _raid_fights() -> bool:
 	return player_available() and flat_to_player().length() < Config.siege_player_engage
 
 
-## Durchs zerbrochene Tor ins Lager, dann den nächsten wachen Bewohner jagen (Kriecher, Verlorene) oder
-## den Lagerplatz plündern (Lichtfresser, oder wenn kein Bewohner in der Nähe ist). Wer im Haus oder
+## Durchs zerbrochene Tor ins Lager, dann den nächsten wachen Bewohner jagen (Kriecher, Verlorene). Ist keiner in der Nähe,
+## treten zwei von drei das Feuer aus (31.12.), der dritte plündert den Lagerplatz. Wer im Haus oder
 ## Unterstand schläft, ist sicher – und vor Kriechern auch, wer im Licht des Feuers oder einer Fackel steht. Hat ein Eindringling genug geraubt, flieht er damit durchs Tor.
 func _raid_think(delta: float) -> Vector3:
 	# steht der Hüter direkt daneben, wehrt er sich gegen ihn (eigenes Verhalten der Gegnerart)
@@ -1023,7 +1040,7 @@ func _raid_think(delta: float) -> Vector3:
 	_raid_check -= delta
 	if _raid_check <= 0.0 or _raid_target == null or not is_instance_valid(_raid_target):
 		_raid_check = 0.5
-		_raid_target = fort.stockpile
+		_raid_target = fort.stockpile if _plunders and not is_in_group("boss") else fort.fire
 		if hunts_residents:
 			var best_d := Config.raid_hunt_range
 			for r in get_tree().get_nodes_in_group("prey"):
@@ -1040,7 +1057,7 @@ func _raid_think(delta: float) -> Vector3:
 		return Vector3.ZERO
 	var v := _raid_target.global_position - p
 	v.y = 0
-	var reach := 0.9 + hit_radius + (1.2 if _raid_target == fort.stockpile else 0.0)
+	var reach := 0.9 + hit_radius + (0.0 if _raid_target.is_in_group("prey") else 1.2)
 	if v.length() > reach:
 		return _raid_move(_raid_target.global_position, delta)
 	if _raid_cd <= 0.0:
@@ -1048,6 +1065,9 @@ func _raid_think(delta: float) -> Vector3:
 			_raid_cd = Config.raid_plunder_seconds
 			_loot += fort.plunder(1)
 			Sfx.play_at("gate", p, -10.0)
+		elif _raid_target == fort.fire:
+			_raid_cd = Config.raid_plunder_seconds
+			_raid_target.tread(Config.fire_tread * (3.0 if is_in_group("boss") else 1.0))
 		elif _raid_target.is_alive():
 			_raid_cd = hunt_interval
 			var amount := hunt_damage * power * Config.resident_damage_factor * Config.raid_damage_factor \
