@@ -20,10 +20,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_to_group("touch_blockers")
 	visible = false
-	var bg := ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.9)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	UiStyle.backdrop(self)
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scroll.offset_left = 24
@@ -57,7 +54,7 @@ func open() -> void:
 	touch_controls.reset()
 	get_tree().paused = true
 	visible = true
-	_list_open = false
+	_list_open = true
 	_detail = ""
 	_rebuild()
 
@@ -72,15 +69,15 @@ func _rebuild() -> void:
 		c.queue_free()
 	var total: int = fortress.residents.size()
 	var free: int = fortress.labor.free_count()
-	_box.add_child(UiStyle.label("Residents", 40, Color(0.7, 1, 0.8)))
+	_box.add_child(UiStyle.label("Residents", 44, Color(1, 0.85, 0.6)))
 	_box.add_child(UiStyle.label("Residents: %d · free: %d" % [total, free], 28,
-			Color(0.6, 1, 0.6) if free > 0 else Color(1, 0.9, 0.7)))
+			UiStyle.BONE))
 	var h: Dictionary = fortress.labor.helpers()
 	if not h.is_empty():
 		var parts := []
 		for k in h:
 			parts.append("%d %s" % [h[k], {"wood": "Wood", "food": "Food", "stone": "Stone"}[k]])
-		_box.add_child(UiStyle.label("of whom helping on their own: " + ", ".join(parts), 22, Color(0.7, 0.95, 0.7)))
+		_box.add_child(UiStyle.label("of whom helping on their own: " + ", ".join(parts), 20, Color(UiStyle.BONE, 0.6)))
 	# 19.12. (Max): reine Liste – wer, was er denkt, wo er arbeitet. Besetzen geht im Menü des Gebäudes.
 	_box.add_child(UiStyle.label("Who works where is set in each building's menu. Free residents help wherever storage "
 			+ "needs something.", 20, Color(1, 1, 1, 0.6)))
@@ -93,7 +90,7 @@ func _rebuild() -> void:
 func _bow_row() -> Control:
 	var l := UiStyle.label("Bows: %d made, %d of %d residents carry one – %s" % [fortress.defense.bows_total(),
 			fortress.defense.armed_count(), fortress.residents.size(),
-			"Workshop is making more" if _has_workshop() else "Build a workshop to make bows"], 22, Color(0.9, 0.8, 1.0))
+			"Workshop is making more" if _has_workshop() else "Build a workshop to make bows"], 20, Color(UiStyle.BONE, 0.6))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	return l
 
@@ -141,26 +138,44 @@ func _people() -> Control:
 	return col
 
 
-## Eine Zeile: Name | Arbeit | Zustand | Stimmung (Farbe nach Stimmung). Die ganze Zeile ist ein Knopf.
+## Eine Zeile: Bild, Name und Rang, darunter Arbeit und Zustand, rechts die Stimmung als Wort mit Linie. Die ganze Zeile ist ein Knopf.
 func _person_row(r: Node3D) -> Control:
 	var is_open: bool = _detail == r.res_name
-	var b := UiStyle.button("", Color(1, 1, 1) if is_open else Color(0.55, 0.55, 0.6), 20, Vector2(0, 58))
+	var b := UiStyle.button("", Color(1, 1, 1) if is_open else Color(0.55, 0.55, 0.6), 20, Vector2(0, 124))
+	b.clip_contents = true
 	b.pressed.connect(func(): _detail = "" if is_open else r.res_name; _rebuild())
 	var row := HBoxContainer.new()
-	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 18
-	row.offset_right = -18
-	row.add_theme_constant_override("separation", 10)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_right = -16
+	row.offset_bottom = -2
+	row.add_theme_constant_override("separation", 14)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
-	var mc: Color = ResidentData.mood_color(r.mood)
-	_cell(row, r.res_name + (" (child)" if r.is_child() else (" · " + r.RANKS[r.rank()] if r.rank() > 1 else "")), 1.4,
-			Color(1, 0.55, 0.25) if r.forged else Color(1, 0.95, 0.85))
-	var work: String = ("now: " + r.activity) if r.state == 9 and r.activity != "" 			else ("–" if r.is_child() else _job_text(r))
-	_cell(row, work, 1.4, Color(1, 1, 1, 0.75))
-	_cell(row, _state_text(r), 1.2, Color(1, 0.6, 0.5) if r.satiety < 25.0 or r.refuses() else Color(1, 1, 1, 0.75))
-	var m := _cell(row, "%s %d" % [ResidentData.mood_word(r.mood), roundi(r.mood)], 0.8, mc)
+	row.add_child(UiStyle.picture(ResidentData.portrait(r.res_name, r.traits, r.is_child()), Vector2(142, 0), 0.25, 1.2))
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_stretch_ratio = 2.6
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(v)
+	var work: String = ("now: " + r.activity) if r.state == 9 and r.activity != "" else ("child" if r.is_child() else _job_text(r))
+	var needs: bool = r.satiety < 25.0 or r.refuses()
+	for t in [[r.res_name + (" · " + r.RANKS[r.rank()] if r.rank() > 1 else ""), 25, UiStyle.EMBER if r.forged else Color(1, 0.9, 0.74)],
+			[work + " · " + _state_text(r), 18, Color(0.9, 0.42, 0.24) if needs else Color(UiStyle.BONE, 0.65)]]:
+		var l := UiStyle.label(t[0], t[1], t[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(l)
+	var m := _cell(row, ResidentData.mood_word(r.mood), 1.0, Color(UiStyle.BONE, 0.8))
+	m.add_theme_font_size_override("font_size", 18)
 	m.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	m.draw.connect(func() -> void:
+		var y := m.size.y * 0.5 + 20.0
+		m.draw_rect(Rect2(0, y, m.size.x, 2), Color(UiStyle.BONE, 0.15))
+		var w: float = m.size.x * clampf(r.mood / 100.0, 0.0, 1.0)
+		m.draw_rect(Rect2(0, y, w, 2), UiStyle.EMBER if r.mood >= 35.0 else Color(0.7, 0.12, 0.08)))
 	return b
 
 

@@ -1,5 +1,21 @@
 # Aschen – Fortschritt
 
+**Musik wächst mit der Horde, große Momente, Splice-Klänge (31.12., Max: „nimm splice dafür. Auch für die anderen neuen Sounds“, Wahl: „Alles einbauen“):**
+Über „The Wall“ legen sich nachts drei Lagen: Puls, Marsch, Sturm (`musicpulse/march/storm`, genauso lang wie die Musik, f-Moll, 85 BPM). `Sfx.tension` steigt mit
+Gegnern am Tor, Horde und Boss, eine Lage setzt immer auf der nächsten Takt-Eins ein. Die alte Marschtrommel (75 BPM) ist gestrichen. Combo-Töne folgen dem laufenden Akkord
+(`Sfx.note`), vorher d-Moll gegen f-Moll. **Drei Momente** (`moments.gd`): Boss (Schlag nach 1,9 s), Fall des Tors (Horde stockt 1,6 s, Sturm nach 3,4 s), erster Sonnenstrahl nach
+gehaltener Nacht. Die Zeit läuft weiter, der Held bleibt lenkbar und ist kurz unverwundbar, die Oberfläche blendet 2 bis 5 s aus. **Klänge:** Lagen, Momente, Baumfällen (`creak`, `timber`),
+Combo-Töne (`chime`, `toll`) und alle sieben Gruft-Räume bestehen jetzt aus Splice-Aufnahmen (`sounds/QUELLEN.md`), die gerechneten Fassungen sind entfernt.
+Offen: Rückmeldung zum Klang, Handy-Bildrate; ändert sich die Länge des Baumfalls (heute 2,5 s), muss `creak` mitwachsen.
+
+**Menüs bebildert (31.12., Max: „Die alten Skills finde ich besser. Sonst passt es“, „Die alten Ressourcensymbole finde ich auch besser“):** Skill-Karten und Waren
+behalten ihre bisherigen Symbole. Neu: Residents zeigt 48 Gesichter (`assets/ui/koepfe`: je Eigenschaft und Geschlecht zwei, der Name entscheidet, `ResidentData.portrait`),
+Build ein Bild je Gebäude und den Preis in Symbolen, Storage Felder mit Menge und Füllstand, Level-up die Karten untereinander mit Text rechts, dahinter
+überall Rauch und Glut (`UiStyle.backdrop`). Build kürzt die Beschreibung auf zwei Zeilen, beim Setzen steht sie ganz. Das Ember Heart bekam ein eigenes Symbol. Bausteine in `ui_style.gd`:
+`art`, `picture`, `icon`, `price`, `section`. Kommt ein Gebäude oder eine Eigenschaft dazu oder ändert sich ein Hausmodell, muss das Bild neu gerendert werden
+(Werkzeuge im Projektordner `look/menue_bilder/werkzeug`, Blender, nur CC0-Quellen: MakeHuman, Poly Haven, ambientCG). Geprüft: alle Bilder vorhanden, Hoch- und Querformat,
+Kaufen im Gebäude-Menü. Offen: Rückmeldung, Handy; das Porträt zeigt nicht genau die Figur im Dorf, Gesichter können doppelt vorkommen.
+
 **Geführte erste Nacht (31.12., Max: „Ja, so einbauen“):** Der allererste Lauf beginnt mit „The First Night“ (`first_night.gd`), später jederzeit unter „New Run“ zu
 spielen. Der Held kommt allein aus der Gruft, schlägt Kriecher, weicht einem Verlorenen aus (Dash), nimmt dessen lebendige Glut, trägt sie heim, entzündet das fast tote Feuer
 (das Licht läuft durchs Dorf), richtet das Tor auf und hält es gegen neun Angreifer und einen Rammbock-Träger; am Morgen kommen zwei Fremde. Höchstens drei Wörter je Hinweis,
