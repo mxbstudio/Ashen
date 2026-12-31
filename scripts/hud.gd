@@ -929,8 +929,8 @@ func _draw_pointers(font: Font) -> void:
 	if player.global_position.z > -11.0:
 		return
 	if Gruft.open_near(player):
-		_pointer(font, cam, Gruft.MOUTH, "The Ossuary", Color(1, 0.5, 0.25))
-	_pointer(font, cam, Vector3(0, 0, -12), "Gate", Color(1, 0.7, 0.3))
+		_pointer(font, cam, Gruft.MOUTH, "The Ossuary", UiStyle.BONE)
+	_pointer(font, cam, Vector3(0, 0, -12), "Gate", UiStyle.BONE)
 
 
 ## Ziel in der Gruft: Name darüber, solange es im Bild ist, sonst ein Pfeil am Rand.

@@ -95,6 +95,8 @@ static func building(file: String, flip := false) -> Node3D:
 	for l in mi.mesh.get_meta("lichter", []):
 		var g: Node3D = spot.call(l[0])
 		g.set_meta("glow_r", l[1])
+		if mi.mesh.get_meta("zeichen", []).any(func(mk): return mk[0] in ["glut", "flamme"]):
+			g.set_meta("glow_kind", 6.0)   # Ofen, Esse, Feuerschale: Glut statt Talglicht
 		g.visible = false
 		glows.append(g)
 	for mk in mi.mesh.get_meta("zeichen", []):
@@ -174,8 +176,8 @@ static func lantern(k := 1.0) -> Node3D:
 		cage.set_material(iron)
 		_lantern = cage.commit()
 		var core := SurfaceTool.new()
-		core.append_from(turn.call([[0.09, -0.13, Color(0.75, 0.2, 0.03)], [0.095, -0.05, Color(1.0, 0.62, 0.22)], [0.095, 0.0, Color(1.0, 0.8, 0.45)],
-				[0.095, 0.06, Color(0.95, 0.42, 0.1)], [0.09, 0.13, Color(0.3, 0.06, 0.01)]], 6), 0, Transform3D.IDENTITY)
+		core.append_from(turn.call([[0.09, -0.13, Color(0.5, 0.36, 0.2)], [0.095, -0.05, Color(1.0, 0.82, 0.58)], [0.095, 0.0, Color(1.0, 0.93, 0.8)],
+				[0.095, 0.06, Color(0.8, 0.6, 0.38)], [0.09, 0.13, Color(0.2, 0.14, 0.08)]], 6), 0, Transform3D.IDENTITY)
 		core.set_material(glass)
 		core.commit(_lantern)
 	var root := Node3D.new()
@@ -184,7 +186,7 @@ static func lantern(k := 1.0) -> Node3D:
 	mi.scale = Vector3.ONE * k
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
-	root.add_child(Wegmarken.glow(Vector3.ZERO, Color(1.0, 0.45, 0.14), 1.6 * k, 0.55))
+	root.add_child(Wegmarken.glow(Vector3.ZERO, Color(1.0, 0.8, 0.58), 1.6 * k, 0.4))
 	return root
 
 
