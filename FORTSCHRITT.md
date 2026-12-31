@@ -6,7 +6,7 @@ mit ihrem ganzen Gebiet ins Nichts, die äußeren zuerst, je Lauf in anderer Rei
 Anfang an, eine zweite vom Captain), nimmt dem Dorffeuer 1 m und gibt eine Gabe (`Unmaking.GIFTS`; kein Eisen, das entscheidet Max noch). Am letzten Tag eines Ortes liegt dort alles neu und doppelt.
 Eine gehaltene Avatar-Nacht gibt drei Orte zurück. **Aschekarte** im Menü am Dorffeuer (ab Tag 3): was noch steht, was als Nächstes fällt, Flamme heimrufen, Orte zurückholen. Alte Spielstände: erster Fall
 nach zwei Tagen Vorlauf. Werte `unmake_*`, `gift_*`. **Vorarbeit für Teil 2:** Das Dorf des besten Laufs (Nächte × Glut-Bonus) mit Skills, Runen und Rüstung liegt ab jetzt im Erbe (`keeper`).
-Geprüft: jede Regel und jede Gabe einzeln, Speichern und alter Stand, dazu die Uhr weitergedreht, bis alle zehn Orte fort sind; Testspieler 2 Läufe, Nächte 2 bis 7 mit zwei gefallenen Orten: 12 von 12 gehalten. Am Rand kostet das Bild rund 2 % mehr (Rechnung ohne Grafikkarte).
+Geprüft: jede Regel und jede Gabe einzeln, Speichern und alter Stand, dazu die Uhr weitergedreht, bis alle zehn Orte fort sind; Testspieler 2 Läufe, Nächte 2 bis 10 mit vier gefallenen Orten: 18 von 18 gehalten. Am Rand kostet das Bild rund 2 % mehr (Rechnung ohne Grafikkarte).
 Offen: Rückmeldung, Handy-Bildrate am Rand. **Nächster Schritt: Teil 2**, Ruine und Hüter aus dem besten Lauf, dritte Laterne von ihm (Entwurf im selben Doc, Probe in look/verschwindende_welt/).
 
 **Sechs neue Glutrunen für Stab und Feuer (31.12., Max' Steine-Bild; Wahl: „Erst Dorffeuer, dann neue Runen“):** Bone (Asche der Gefallenen, zerspringende Tote,
