@@ -61,6 +61,8 @@ func _mood_step(dt: float) -> void:
 	low.sort_custom(func(a, b): return a.mood < b.mood)
 	low.resize(mini(low.size(), ceili(fort.residents.size() / 3.0)))
 	for r in fort.residents:
+		if low.has(r) and not r.mind.spent:
+			fort.hearth.fire("nacht", r.global_position)
 		r.mind.spent = low.has(r)
 	# Verzweifelte verlassen vielleicht die Festung (einmal pro Minute würfeln)
 	_desert_acc += dt

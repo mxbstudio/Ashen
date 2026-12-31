@@ -23,6 +23,8 @@ var watch_drop_chance := 0.6       # stirbt der Träger, bleibt jedes Teil mit d
 # Glutrunen (24.12.) – Texte in rune_data.gd, Wirkung in runes.gd
 var rune_damage := 1.2            # Schaden eines Satzes, gemessen am mittleren Treffer des Helden
 var rune_wake := 12               # Glut (= Erfahrung toter Gegner), bis eine kalte Rune erwacht
+var hearth_ash := 8               # Asche je „the hearth is fed with ash“ (hearth_runes.gd); erwachen kostet rune_wake Asche je Rune
+var hearth_war := 8               # so oft je Nacht hilft das Dorffeuer dem Tor
 var rune_kills_first := 8         # die ersten drei Runen fallen nach je so vielen Gegnern, danach nur Runenträger und Bosse
 # Talismane
 var loot_mini_chance := 0.2       # Rottenführer lässt mit dieser Chance einen Talisman fallen

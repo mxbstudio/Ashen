@@ -31,7 +31,7 @@ func get_light_radius() -> float:
 	if not _fort.is_fire_burning():
 		return 0.0
 	# unter 5 Holz schrumpft der Lichtkreis
-	return light_radius * lerpf(0.55, 1.0, clampf(_fort.wood / 5.0, 0.0, 1.0))
+	return light_radius * _fort.hearth.light() * lerpf(0.55, 1.0, clampf(_fort.wood / 5.0, 0.0, 1.0))
 
 
 func can_refill_at(pos: Vector3) -> bool:

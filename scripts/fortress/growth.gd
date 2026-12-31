@@ -170,6 +170,7 @@ func _troop_arrives(i: int) -> void:
 			fort.add_good(g, n)
 			parts.append("%d %s" % [n, Goods.name_of(g)])
 	fort.labor._assign_jobs()
+	fort.hearth.fire("docht", Vector3(0, 0, -9.5))
 	Sfx.play_at("gate", Vector3(0, 0, -9.5), 0.0, 0.0)
 	fort.message.emit("Wave %d (%s) has arrived: %s" % [i + 1, t["name"], ", ".join(names)])
 	if not parts.is_empty():

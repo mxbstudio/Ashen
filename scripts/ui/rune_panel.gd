@@ -1,4 +1,5 @@
 ## Glutrunen im Ausrüstungs-Menü (24.12.): drei Fassungen, darunter der Satz, den sie sprechen, der Beutel und der Kodex.
+## Am Dorffeuer (hearth_panel.gd) dieselbe Ansicht für hearth_runes.gd: dort kostet das Erwachen Asche.
 ## Fassung antippen = wählen, Rune im Beutel antippen = einsetzen (gewählte Fassung, sonst die erste leere).
 class_name RunePanel
 extends VBoxContainer
@@ -6,7 +7,7 @@ extends VBoxContainer
 const GOLD := Color(1, 0.75, 0.4)
 const DIM := Color(1, 1, 1, 0.5)
 
-var runes: Runes
+var runes: RuneSockets
 var _pick := 0
 var _seen := ""                   # Rune, deren drei Texte unten stehen
 
@@ -19,7 +20,11 @@ func refresh() -> void:
 	for c in get_children():
 		c.queue_free()
 	var locked: bool = get_tree().get_first_node_in_group("siege").active
-	add_child(_line("Runes in your staff", 30, GOLD))
+	var hearth := runes as HearthRunes
+	add_child(_line("Runes in the hearth" if hearth else "Runes in your staff", 30, GOLD))
+	if hearth and not hearth.open:
+		add_child(_text("The stones around the fire are silent. They open once all three sockets of your staff are filled.", 22, DIM))
+		return
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	for i in 3:
@@ -30,8 +35,10 @@ func refresh() -> void:
 	add_child(says)
 	if locked:
 		add_child(_text("The runes hold fast while the gate is under siege.", 20, DIM))
-	elif RuneData.almost(runes.slots) != "":
+	elif RuneData.almost(runes.slots, runes.place) != "":
 		add_child(_text("The stones tremble. Something stirs …", 21, Color(1, 0.5, 0.2)))
+	if hearth:
+		_ash(hearth)
 	_pouch(locked)
 	_codex()
 	UiStyle.pass_touch(self)
@@ -41,14 +48,36 @@ func _says() -> String:
 	var s := runes.slots
 	if s == ["", "", ""]:
 		return "Three runes speak a sentence: when, then, and."
-	var w := RuneData.word_of(s)
-	var t := RuneData.sentence(s)
+	var w := RuneData.word_of(s, runes.place)
+	var t := RuneData.sentence(s, runes.place)
 	if w != "" and Runes.known_words().has(w):
 		t = "%s. %s Here %s." % [RuneData.WORDS[w]["name"], t, RuneData.WORDS[w]["text"]]
 	for i in 3:
 		if s[i] != "" and not runes.awake(i):
-			return t + "\nCold runes awaken through the embers of the slain."
+			return t + ("\nCold runes awaken through burning ash." if runes is HearthRunes else "\nCold runes awaken through the embers of the slain.")
 	return t
+
+
+## Dorffeuer: Runen mit Asche wecken, Ember mit Asche auslösen, und was noch aufs Tor wartet.
+func _ash(h: HearthRunes) -> void:
+	var have := int(h.fort.amount("asche"))
+	if h.lacking() > 0:
+		_action("Awaken the runes\n%d ash (in storage: %d)" % [h.lacking(), have], have > 0, h.awaken)
+	elif h.slots[0] == "glut":
+		var why := h.ash_blocker()
+		_action("Feed the hearth\n" + (why if why != "" else "%d ash (in storage: %d)" % [Config.hearth_ash, have]), why == "", h.burn_ash)
+	if h.slots[1] in HearthRunes.WAR:
+		add_child(_text("Help for the gate waits until the gate is attacked, up to three at a time and %d a night. Waiting: %d" % [
+				Config.hearth_war, h.waiting.size()], 20, DIM))
+
+
+func _action(text: String, on: bool, what: Callable) -> void:
+	var b := UiStyle.button(text, GOLD, 22, Vector2(0, 84))
+	b.disabled = not on
+	b.pressed.connect(func() -> void:
+		what.call()
+		refresh())
+	add_child(b)
 
 
 func _socket(i: int, locked: bool) -> Control:
@@ -104,7 +133,7 @@ func _pouch(locked: bool) -> void:
 		grid.add_child(b)
 	add_child(grid)
 	if _seen != "":
-		var say: Array = RuneData.DEFS[_seen]["say"]
+		var say: Array = RuneData.DEFS[_seen][runes.place]
 		var lines := GridContainer.new()
 		lines.columns = 2
 		lines.add_theme_constant_override("h_separation", 18)
@@ -121,19 +150,20 @@ func _insert(id: String) -> void:
 	if runes.slots[_pick] != "" and runes.slots.has(""):
 		_pick = runes.slots.find("")
 	runes.put(_pick, id)
-	Sfx.play("chime", 0.0, 0.0, 0.0, Runes._pitch(id))
+	Sfx.play("chime", 0.0, 0.0, 0.0, Runes.pitch(id))
 	if runes.slots.has(""):
 		_pick = runes.slots.find("")
 
 
 func _codex() -> void:
-	var known := Runes.known_words()
-	add_child(_line("Runewords  %d/%d" % [known.size(), RuneData.WORDS.size()], 26, GOLD))
+	var words := RuneData.words(runes.place)
+	var known := Runes.known_words().filter(func(w): return words.has(w))
+	add_child(_line("Runewords  %d/%d" % [known.size(), words.size()], 26, GOLD))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 20)
 	add_child(grid)
-	for w in RuneData.WORDS:
+	for w in words:
 		var d: Dictionary = RuneData.WORDS[w]
 		var on := known.has(w)
 		var row := HBoxContainer.new()
