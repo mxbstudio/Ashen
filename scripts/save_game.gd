@@ -92,17 +92,17 @@ static func erbe() -> Dictionary:
 	return d if d is Dictionary else {"asche": 0, "runs": 0, "best": 0}
 
 
-## Laufende (auch Niederlage): Nächte, Sieg und die Asche im Lager werden gutgeschrieben. Gibt die Zeile für den
-## Ende-Bildschirm zurück.
-func credit_run(won: bool) -> String:
+## Laufende (auch Niederlage): Nächte, Sieg und die Asche im Lager werden gutgeschrieben, die Chronik kommt zur neuen Maske.
+## Gibt die Chronik (Chronicle.page) mit "gain" = Asche fürs Erbe zurück.
+func credit_run(won: bool) -> Dictionary:
 	var nights: int = Config.nights_to_win if won else maxi(fortress.day - 1, 0)
-	var ash := int(fortress.amount("asche"))
-	var base: int = nights * Config.erbe_per_night + (Config.erbe_win if won else 0) + ash
+	var base: int = nights * Config.erbe_per_night + (Config.erbe_win if won else 0) + int(fortress.amount("asche"))
 	var gain := roundi(base * Run.erbe_factor())
 	var e := erbe()
 	e["asche"] = int(e.get("asche", 0)) + gain
 	e["runs"] = int(e.get("runs", 0)) + 1
 	e["best"] = maxi(int(e.get("best", 0)), nights)
+	e["moment"] = Chronicle.book["best"].get("kind", "")
 	# 19.12. Ahnengruft: neue Totenmaske; die getragene kehrt nur nach einem Sieg zurück (sonst zerfällt sie)
 	var crypt: Array = e.get("crypt", [])
 	if won and not Run.mask.is_empty():
@@ -111,10 +111,10 @@ func credit_run(won: bool) -> String:
 	crypt.append(m)
 	e["crypt"] = crypt.slice(maxi(crypt.size() - Config.crypt_size, 0))
 	erbe_write(e)
-	return "%s's death mask rests in the crypt%s:\n%s\n\n" % [Run.mask_title(m), " – until you slay the %s that bears it" %
-			Run.FOES[m.get("bearer", "lost")].trim_suffix("s") if m.get("held", false) else "", Run.mask_text(m)] + "Legacy: +%d ash (%d nights × %d%s, %d from storage%s) – now %d" % [gain, nights, Config.erbe_per_night,
-			" + %d victory" % Config.erbe_win if won else "", ash,
-			", Ember %d: +%d %%" % [Run.glut, roundi(Config.glut_bonus * Run.glut * 100)] if Run.glut > 0 else "", e["asche"]]
+	var run := Chronicle.page(won, nights, fortress.residents.map(func(r): return {"name": r.res_name, "traits": r.traits, "mind": r.mind.memories}), m)
+	run["gain"] = gain
+	Chronicle.keep(run, e["crypt"])
+	return run
 
 
 static func erbe_write(e: Dictionary) -> void:

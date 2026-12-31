@@ -17,6 +17,7 @@ var _cells_t := 0.0        # nur alle 0,1 s neu berechnen
 
 
 func _ready() -> void:
+	add_to_group("no_photo")
 	mesh = _imesh
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

@@ -90,10 +90,10 @@ static var nemesis := {}            # Maske, die der Erzfeind in diesem Lauf trÃ
 
 
 ## Neuer Lauf: Werte merken und Config anpassen (Config wurde beim Neustart zurÃ¼ckgesetzt).
-static func begin(o: String, l: String, g: int, c: Array, m := {}, foe := {}) -> void:
+static func begin(o: String, l: String, g: int, c: Array, m := {}, foe := {}, last := "") -> void:
 	origin = o
 	stats = {}
-	Chronicle.log = Chronicle.fresh()
+	Chronicle.book = Chronicle.fresh(last)
 	mask = {}
 	offered = m
 	nemesis = foe
@@ -237,7 +237,7 @@ static func erbe_factor() -> float:
 
 static func save_data() -> Dictionary:
 	return {"origin": origin, "lage": lage, "seed": world_seed, "map": MAP_V, "glut": glut, "curses": curses, "stats": stats,
-			"mask": mask, "offered": offered, "nemesis": nemesis, "log": Chronicle.log}
+			"mask": mask, "offered": offered, "nemesis": nemesis, "log": Chronicle.book}
 
 
 static func load_data(d: Dictionary) -> void:
@@ -247,7 +247,7 @@ static func load_data(d: Dictionary) -> void:
 	glut = int(d.get("glut", 0))
 	curses = Array(d.get("curses", []))
 	stats = d.get("stats", {})
-	Chronicle.log = Chronicle.fresh().merged(d.get("log", {}), true)
+	Chronicle.book = Chronicle.fresh().merged(d.get("log", {}), true)
 	mask = d.get("mask", {})
 	offered = d.get("offered", {})
 	nemesis = d.get("nemesis", {})

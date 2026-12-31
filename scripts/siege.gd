@@ -761,6 +761,11 @@ func _dismiss() -> void:
 			e.queue_free()
 
 
+## Diese Nacht in die Chronik (auch, wenn mitten in der Belagerung das Feuer erlischt: main.gd).
+func chronicle(held: bool) -> void:
+	Chronicle.night(fortress.day, night_id, held, _foes, gate.low if held else 0.0, _boss_name, _boss_tier > 0)
+
+
 func _end(held: bool) -> void:
 	var was_raid := raiding
 	raiding = false
@@ -786,7 +791,7 @@ func _end(held: bool) -> void:
 		var loot: String = _loss_text()
 		get_tree().call_group("hud", "toast", ("The intruders are gone." if attackers_alive() + _escaped > 0 \
 				else "All intruders have been slain.") + (" Plundered: " + loot if loot != "" else ""))
-	Chronicle.night(fortress.day, night_id, held, _foes, gate.low if held else 0.0, _boss_name, _boss_tier > 0)
+	chronicle(held)
 	siege_ended.emit(held, was_final)
 
 

@@ -22,7 +22,6 @@ var spent := false                 # am Ende seiner Kraft: arbeitet nur halb (li
 var _debt := 0.0                   # Kater: so viel Antrieb kostet der Rausch noch
 var _work_cd := 0.0                # s, bis Arbeit wieder Antrieb gibt
 var _threat: Node3D = null         # wer ihn zuletzt verletzt hat …
-var foe := ""                      # Art des letzten Angreifers (Chronik)
 var _threat_t := 0.0               # … gilt noch so viele s (stirbt er in der Zeit durch den Hüter, war das eine Rettung)
 var _sat := 0.0                    # s, die der Hüter heute schon bei ihm sitzt
 var _sat_day := 0
@@ -306,7 +305,6 @@ func attacked_by(e: Node3D, share: float) -> void:
 	rouse(share * 100.0)
 	if is_instance_valid(e) and e.is_in_group("enemies"):
 		_threat = e
-		foe = Run.foe_kind(e)
 		_threat_t = Config.save_window
 	if me.hp > 0.0 and me.hp < me.max_hp() * 0.4 and not memories.any(func(m): return m["kind"] == "wound" and m["day"] == me._fort().day):
 		remember("wound")

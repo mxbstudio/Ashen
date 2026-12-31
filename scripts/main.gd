@@ -110,12 +110,12 @@ func _on_siege_ended(held: bool, final: bool) -> void:
 	if held:
 		fortress.mood_shock(10.0, "held")   # gehalten: die Bewohner schöpfen Mut
 	if final and held:
-		main_menu.show_end("The fire burns on",
-				"%d nights survived – the gate held.\nVictory!" % Config.nights_to_win, true)
+		main_menu.show_end(true)
 	elif final:
 		get_tree().call_group("hud", "toast", "The gate has fallen – they will return tomorrow night!")
 
 
 func _on_fire_out() -> void:
-	main_menu.show_end("The fire has gone out",
-			"The darkness has swallowed the camp.\nThe passage is lost.")
+	if siege.active:
+		siege.chronicle(false)
+	main_menu.show_end(false)

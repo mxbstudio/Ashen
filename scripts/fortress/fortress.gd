@@ -549,7 +549,7 @@ func kill_resident(reason: String, victim: Node3D = null) -> void:
 	if way("infirmary_a") and way("infirmary_a").staff.take_in(victim):
 		return   # Mercy Ward: überlebt schwer verletzt
 	Run.count("dead")   # 19.12. Ahnengruft
-	Chronicle.fell(victim, day, musings.place_at(victim.global_position), "hunger" if "starved" in reason else "slain", victim.mind.foe)
+	Chronicle.fell(victim, day, musings.place_at(victim.global_position), "hunger" if "starved" in reason else "slain")
 	if "%s" in reason:
 		reason = reason % victim.res_name
 	else:
