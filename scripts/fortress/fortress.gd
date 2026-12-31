@@ -30,6 +30,7 @@ const TRAINING_POS := Vector3(-9.5, 0, -7.9)   # Übungsplatz: Randwabe links ne
 var stock := {}
 var ledger := LedgerScript.new()   # 19.12.: Dorfgedächtnis – was pro Tag ins Lager kommt und hinausgeht
 var stockpile: Node3D              # der Lagerplatz (Etappe 3)
+var fire: Node3D                   # das Lagerfeuer (fire.gd meldet sich selbst)
 var trader: Node3D                 # der Händler (59. Chat), steht neben dem Lagerplatz, wenn er da ist
 var relics: Node3D                 # Reliquien draußen / im Kloster (59. Chat)
 var council: Node                  # 19.12.: Dorfrat (council.gd)
@@ -335,6 +336,13 @@ func _level_of(kind: String) -> int:
 	return 0
 
 
+## Das Feuer geht aus – kein Holz mehr oder ausgetreten (fire.gd). Damit endet der Lauf.
+func quench() -> void:
+	if not _fire_dead:
+		_fire_dead = true
+		fire_out.emit()
+
+
 func is_fire_burning() -> bool:
 	return not _fire_dead
 
@@ -518,8 +526,7 @@ func advance(dt: float) -> void:
 		wood -= 1.0
 	if wood <= 0.0:
 		wood = 0.0
-		_fire_dead = true
-		fire_out.emit()
+		quench()
 		return
 	# Essen: jeder Bewohner isst selbst (am Feuer oder zu Hause), siehe resident.gd – Hunger in _needs_step
 	# Überlebende finden das Licht
@@ -741,8 +748,8 @@ func _clock_step(dt: float) -> void:
 	var sg := get_tree().get_first_node_in_group("siege")
 	if sg and sg.get("active") and day_time + dt >= Config.day_length - 0.5 and phase() == "night":
 		_night_hold += dt
-		if _night_hold < Config.siege_night_hold or sg.get("is_final"):
-			return   # die letzte Nacht endet erst, wenn der letzte Sturm vorbei ist
+		if _night_hold < Config.siege_night_hold or sg.avatar_storm():
+			return   # die Nacht des Avatars endet erst, wenn sein Sturm vorbei ist
 		sg.dawn_retreat()
 	_night_hold = 0.0
 	day_time += dt

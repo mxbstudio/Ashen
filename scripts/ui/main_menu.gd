@@ -1,7 +1,8 @@
 ## Hauptmenü (17.12., Max): hier landet man beim Start, nach Sieg/Niederlage und über „Menu“ im Spiel. Bild = Max' Midjourney-Startmenü
 ## (assets/ui/menue/menue.jpg, Original und Ebenen in docs/konzept/ki/ui/hauptmenue/): Feuer flackert und der Runenkreis
 ## pulsiert per Shader, Glut steigt auf. Titel ist im Bild; Schrift in den Rahmen unten: „Continue“, „New Run“, „Legacy“.
-## Nach dem Ende liegt die Chronik des Laufs darüber (chronicle_screen.gd). „New Run“ (Herkunft, Lage, Glut-Grad) und „Legacy“ (mit Erbe-Asche
+## Nach dem Ende liegt die Chronik des Laufs darüber (chronicle_screen.gd). Aus einem laufenden Tag heraus steht statt „New Run“
+## hier „Hand On the Fire“ (31.12., Aufhören ohne Niederlage). „New Run“ (Herkunft, Lage, Glut-Grad) und „Legacy“ (mit Erbe-Asche
 ## freischalten) öffnen sich über dem abgedunkelten Bild. Erst nach der Wahl wird automatisch gespeichert.
 extends Control
 
@@ -273,7 +274,10 @@ func _set_sub(on: bool) -> void:
 func _main() -> void:
 	_set_sub(false)
 	_set_plate(0, "Continue", _continue, _running or not _data.is_empty())
-	_set_plate(1, "New Run", _new_run)
+	if _running and _may_hand_on():
+		_set_plate(1, "Hand On the Fire", _hand_on_screen)
+	else:
+		_set_plate(1, "New Run", _new_run)
 	_set_plate(2, "Legacy", _legacy_screen)
 	_info.text = save_game.summary(_data) if not _data.is_empty() else ""
 	if _info.text != "":
@@ -286,18 +290,43 @@ func _main() -> void:
 	_layout.call_deferred()
 
 
-## Sieg oder Niederlage (main.gd): Erbe gutschreiben, Spielstand löschen, die Chronik des Laufs zeigen.
-func show_end(won: bool) -> void:
+## Aufhören ohne Niederlage: bei Tag, nach der ersten überstandenen Nacht.
+func _may_hand_on() -> bool:
+	return save_game.fortress.day > 1 and save_game.fortress.phase() == "work" and save_game.blocker() == ""
+
+
+func _hand_on_screen() -> void:
+	_clear()
+	var nights: int = save_game.fortress.day - 1
+	_box.add_child(UiStyle.label("Hand On the Fire", 52, Color(1, 0.7, 0.35)))
+	_box.add_child(UiStyle.label("%s nights you kept it. Another Keeper takes your place, and this run ends here." % Run.number(nights, true),
+			24, Color(0.85, 0.82, 0.78)))
+	_box.add_child(UiStyle.label("All your ash goes to your legacy. If the fire is trodden out, half of what lies in storage is lost.\n\n"
+			+ ("You have outlived the Avatar: your mask rests in the crypt as a Father's." if nights >= Config.avatar_every
+			else "Outlive night %d first, and your mask rests in the crypt as a Father's." % Config.avatar_every), 20, Color(1, 1, 1, 0.65)))
+	var go := UiStyle.button("Hand it on", Color(1, 0.6, 0.3), 34, Vector2(0, 110))
+	go.pressed.connect(func(): _close(); show_end(true))
+	_box.add_child(go)
+	var back := UiStyle.button("‹ Back", Color(0.7, 0.7, 0.75), 22, Vector2(0, 64))
+	back.pressed.connect(_main)
+	_box.add_child(back)
+	_skin(_box)
+	UiStyle.pass_touch(_box)
+
+
+## Der Lauf ist vorbei (main.gd: Feuer aus; oben: übergeben): Erbe gutschreiben, Spielstand löschen, die Chronik zeigen.
+func show_end(handed: bool) -> void:
 	if visible or save_game.finished:
 		return
 	save_game.game_finished()
 	touch_controls.reset()
 	await Chronicle.finish()   # das Foto braucht die Welt noch
-	var run: Dictionary = save_game.credit_run(won)
+	var run: Dictionary = save_game.credit_run(handed)
 	_data = {}
 	_main()
 	_show(true)
-	_chronicle.open(run, [["New Run", _new_run, true], ["Menu", _main, false]], "+%d ash for your legacy" % run["gain"], true)
+	_chronicle.open(run, [["New Run", _new_run, true], ["Menu", _main, false]], "+%d ash for your legacy%s%s" % [run["gain"],
+			"" if handed else ", half of your storage lost", " · your longest yet" if run["longest"] else ""], true)
 
 
 ## Knopf „Menu“ im Spiel (23.12., Max): speichern, falls es gerade geht; der Lauf bleibt angehalten hinter dem Menü,
@@ -350,7 +379,7 @@ func _show(on: bool) -> void:
 
 # --- Neuer Lauf (16.12., Wiederspielwert): Herkunft, Glut-Grad, Erbe ---------------------------------------------
 
-const OPEN := ["bauern", "koehler", "fluechtlinge", "bach"]   # von Anfang an offen (Herkünfte, Lage), der Rest kostet Erbe-Asche
+const OPEN := ["bauern", "koehler", "fluechtlinge", "bach", "bonereach"]   # von Anfang an offen (Herkünfte, Lage), der Rest kostet Erbe-Asche
 var _offer: Array = []             # diese Herkünfte stehen zur Wahl (3 zufällige der offenen)
 var _pick := ""
 var _glut := 0
@@ -423,8 +452,8 @@ func _run_screen() -> void:
 		lines.append("%s: %s" % [c["name"], c["text"]])
 	_box.add_child(UiStyle.label("\n".join(lines) if _glut > 0 else "no curses", 20, Color(1, 0.6, 0.45, 0.9)))
 	_crypt(Array(e.get("crypt", [])))
-	_box.add_child(UiStyle.label("%d nights – a boss comes on nights %d and %d, the Avatar on the last." % [
-			Config.nights_to_win, Config.boss_night_every, Config.boss_night_every * 2], 18, Color(1, 1, 1, 0.55)))
+	_box.add_child(UiStyle.label("The run lasts as long as the fire burns. A boss comes every %d nights, the Avatar of Darkness every %d." % [
+			Config.boss_night_every, Config.avatar_every], 18, Color(1, 1, 1, 0.55)))
 	var go := UiStyle.button("Through the Gate", Color(0.5, 0.9, 0.5), 34, Vector2(0, 110))
 	go.pressed.connect(_start_run)
 	_box.add_child(go)
@@ -440,13 +469,13 @@ func _crypt(crypt: Array) -> void:
 	if crypt.is_empty():
 		return
 	_box.add_child(UiStyle.label("Ancestral Crypt – which mask waits at the gate?", 28, Color(1, 0.85, 0.6)))
-	_box.add_child(UiStyle.label("It lies outside the gate: pick it up to wear it. A worn mask crumbles to ash – unless you win.",
+	_box.add_child(UiStyle.label("It lies outside the gate: pick it up to wear it. A worn mask crumbles to ash – unless you outlive night %d and hand on the fire." % Config.avatar_every + "",
 			18, Color(1, 1, 1, 0.55)))
 	for m in crypt:
 		var held: bool = m.get("held", false)
 		var on: bool = not held and m["id"] == _mask_id
 		var b := UiStyle.button("%s%s · %s\n%s" % ["▶ " if on else "", Run.mask_title(m),
-				("held all %d nights" if m.get("won", false) else "fell after %d nights") % int(m.get("night", 0)),
+				("held %d nights" if m.get("won", false) else "fell after %d nights" if m.has("killer") else "left after %d nights") % int(m.get("night", 0)),
 				"borne by a %s in the dark – slay it to take the mask back" % Run.FOES[m.get("bearer", "lost")].trim_suffix("s")
 				if held else Run.mask_text(m)],
 				Color(0.55, 0.95, 0.55) if on else (Color(0.55, 0.5, 0.5) if held else Color(0.8, 0.8, 0.8)), 19, Vector2(0, 96))
@@ -482,7 +511,7 @@ func _legacy_screen() -> void:
 	_box.add_child(UiStyle.label("Legacy", 52, Color(1, 0.7, 0.35)))
 	_box.add_child(UiStyle.label("%d ash · %d runs · best: %d nights" % [ash, int(e.get("runs", 0)), int(e.get("best", 0))],
 			24, Color(0.85, 0.82, 0.78)))
-	_box.add_child(UiStyle.label("Every run leaves ash behind: per night survived, for victory and from your storage. "
+	_box.add_child(UiStyle.label("Every run leaves ash behind: per night survived, for every night of the Avatar and from your storage. "
 			+ "Spend it on new people, new lands and shapes you can then buy during every run.", 19, Color(1, 1, 1, 0.6)))
 	var shapes := UiStyle.button("Shapes – range cards for your attacks (%d of %d unlocked)" % [
 			Array(e.get("forms", {}).keys()).size(), SkillData.FORMS.size()], Color(0.85, 0.75, 0.5), 22, Vector2(0, 74))
@@ -555,7 +584,7 @@ func _start_run() -> void:
 			worn = m
 		elif m.get("held", false) and foe.is_empty():
 			foe = m
-	Run.begin(_pick, _lage, _glut, _curse_order.slice(0, _glut), worn, foe)
+	Run.begin(_pick, _lage, _glut, _curse_order.slice(0, _glut), worn, foe, _erbe().get("moment", ""))
 	Run.pending = "start"   # Welt mit der neuen Lage bauen, danach geht es in _ready weiter
 	get_tree().reload_current_scene()
 

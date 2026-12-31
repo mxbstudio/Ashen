@@ -149,14 +149,14 @@ static func read(mask: Dictionary) -> Dictionary:
 const VOICES := ["saved", "blame", "forged", "dead", "broken", "kept", "spoke", "sat", "breach", "child", "love", "comforted", "wound", "rest", "home", "feast"]
 
 
-## Alles für die Seite, fertig in Worten. folk = Überlebende: {name, traits, mind: Erinnerungen}.
-static func page(won: bool, held: int, folk: Array, mask: Dictionary) -> Dictionary:
+## Alles für die Seite, fertig in Worten. handed = das Feuer übergeben, sonst ging es aus; folk = Überlebende: {name, traits, mind: Erinnerungen}.
+static func page(handed: bool, held: int, folk: Array, mask: Dictionary) -> Dictionary:
 	var dead: Array = book["dead"]
 	var nights: Array = book["nights"].map(func(n): return n.merged({"dead": dead.filter(func(x): return int(x["n"]) == int(n["n"])).size()}))
-	var out := {"won": won, "goal": Config.nights_to_win, "first": Config.siege_first_night, "nights": nights, "mask": mask,
-		"photo": book["photo"], "title": "%s night%s" % [_word(held), "" if held == 1 else "s"],
+	var out := {"won": handed, "goal": Config.avatar_every, "first": Config.siege_first_night, "nights": nights, "mask": mask,
+		"photo": book["photo"], "title": "%s night%s" % [Run.number(held, true) if held > 0 else "No", "" if held == 1 else "s"],
 		"sub": "%s, %s. %s" % [Run.ORIGINS.get(Run.origin, {"name": "Strangers"})["name"], Run.LAGEN[Run.lage]["name"].to_lower(),
-				"The fire burns on." if won else "Then the fire went out."]}
+				"The fire burns on." if handed else "Then the fire went out."]}
 	out["moment"] = _moment(book["best"])
 	# Wer das Tor hielt
 	var top := ""
@@ -169,12 +169,12 @@ static func page(won: bool, held: int, folk: Array, mask: Dictionary) -> Diction
 		var h: Array = book["hold"][top]
 		var end: Array = dead.filter(func(x): return x["name"] == top)
 		out["holder"] = [top, "%d slain, the first on night %d. %s" % [h[0], h[1],
-				"Fell on night %d." % end[0]["n"] if not end.is_empty() else ("Still standing." if won else "Stood to the end.")]]
+				"Fell on night %d." % end[0]["n"] if not end.is_empty() else ("Still standing." if handed else "Stood to the end.")]]
 	# Wer fiel: wer jemanden zurückließ, zuerst
 	var alive := folk.map(func(r): return r["name"])
 	var list := dead.duplicate()
 	list.sort_custom(func(a, b): return _weight(a, alive) > _weight(b, alive))
-	out["dead_title"] = "Did not see the morning" if not dead.is_empty() else ("No one died" if won else "The last night")
+	out["dead_title"] = "Did not see the morning" if not dead.is_empty() else ("No one died" if handed else "The last night")
 	if list.size() > 8:   # eine Nacht, die das Dorf brach: erst die Zahlen, dann ein paar Namen
 		var by := {}
 		for x in dead:
@@ -192,15 +192,9 @@ static func page(won: bool, held: int, folk: Array, mask: Dictionary) -> Diction
 	if list.size() > 4 and list.size() <= 8:
 		out["dead"].append(["", "and %d more" % (list.size() - 3)])
 	elif list.is_empty():
-		out["dead"] = [["", "All %d saw the morning." % folk.size()]] if won else [["", "The dark took all %d at once." % folk.size()]]
+		out["dead"] = [["", "All %d saw the morning." % folk.size()]] if handed else [["", "The dark took all %d at once." % folk.size()]]
 	out["quote"] = _quote(folk)
 	return out
-
-
-static func _word(n: int) -> String:
-	if n <= 20 or n > 99:
-		return "No" if n == 0 else (str(n) if n > 99 else Run.NUMBERS[n])
-	return ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"][n / 10 - 2] + ("-" + Run.NUMBERS[n % 10] if n % 10 else "")
 
 
 static func _weight(x: Dictionary, alive: Array) -> float:

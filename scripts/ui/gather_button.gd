@@ -50,7 +50,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	self_modulate = Color.WHITE * (1.12 + 0.18 * sin(_t * 4.0)) if big else Color.WHITE
 	if show:
-		text = ("Stop" if player.gather_on else player.ort_label() if _kind == "ort" else NAMES.get(_kind, "Gather")) + UiStyle.key_hint("C")
+		text = ("Stop" if player.gather_on else player.ort_label() if _kind == "ort" else "Take the dead" if _kind == "wood" and Run.treeless() else NAMES.get(_kind, "Gather")) + UiStyle.key_hint("C")
 		var vp := get_viewport_rect().size
 		size = custom_minimum_size
 		# Mittig – am schmalen Handy so weit links, dass „Porters“ daneben noch ganz ins Bild passt

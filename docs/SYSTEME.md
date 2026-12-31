@@ -1,6 +1,6 @@
 # Aschen – Systemkarte (für neue Chats: erst das hier lesen, dann gezielt die Dateien)
 
-Stand 20.12. (nach Verschlanken Runde 2 und Aufteilen der drei großen Dorf-Dateien). Ein Lauf = `Config.nights_to_win` 20 Nächte × `day_length` 300 s ≈ 100 min.
+Stand 20.12. (nach Verschlanken Runde 2 und Aufteilen der drei großen Dorf-Dateien). Ein Lauf ist endlos (seit 31.12.): Er endet, wenn das Feuer ausgetreten wird oder Max es im Menü übergibt; ein Tag = `day_length` 300 s.
 Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 
 ## Die vier Bereiche und wie sie zusammenhängen
@@ -15,7 +15,7 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
   `resident.fall_sick` (Mercy Ward), `enemy_spawner.raise` + Gruppe `converts` (Risen), `lantern.gd`/`madness.gd`/`fortress.gd` (Dawn, Black),
   `defense._post_iron` + `resident_fight.iron` (Iron Guard), `defense.kindle` + `combat.gd` (Arsenal). Modelle `tools/look/aschenbau.gd` `_4a/_4b`.
 - **Held ⇄ Licht/Wahn:** Laterne (`lantern.gd`; Glut toter Gegner füllt sie und heilt ihn: `enemy_base._die` → `ember_stream.gd` → `player.gather_embers`), Wahnsinn (`madness.gd`), Beten am Altar (`player.pray`).
-- **Dorf → Licht:** Holz hält das Lagerfeuer (`fire.gd`, `fortress.wood_seconds_left`), Altar + Reliquien (`relics.gd`).
+- **Dorf → Licht:** Holz hält das Lagerfeuer (`fire.gd`, `fortress.wood_seconds_left`); es hat Leben (`fire.life`), nach einem Torbruch treten Eindringlinge es aus (`enemy_base._plunders` → `fire.tread` → `fortress.quench`), Altar + Reliquien (`relics.gd`).
 - **Licht → Nacht:** Kriecher meiden feste Lichter (`light_system.gd` = `Lights`). Draußen gibt es keine festen Lichter mehr
   (Fackelpfähle/Feuerstellen gestrichen) – nur die Heldenlaterne.
 - **Nachtarten** (26.12.): `night_data.gd` (Mischung und Zahl je Art), Auswahl zufällig `siege.night_type`, ohne Ankündigung. Beute je Gegner: `rune_drops._goods`.
@@ -36,6 +36,8 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 | Gegner, Sicht | `enemies/*` (`enemy_base.gd` Grundlage), `enemy_spawner.gd`, `spawn_rift.gd`, `enemies/enemy_sight.gd`, Blut `blood.gd`; Körper `assets/look/gegner/` aus `tools/figur/gegner_formen.py` + `gegner_bauen.gd` |
 | Runenträger (Elite) | `enemies/elite.gd` (hängt als Kind an Verlorenem oder Schildträger: Glutrune, Zusatzkraft, Vorwarnung), Auftauchen `siege._spawn_one`, Rune `rune_drops.gd`, Werte `elite_*` |
 | Belagerung, Tor | `siege.gd`, `enemies/squad.gd`, `fortress/gate*.gd` |
+| Endloser Lauf | `siege.boss_tier` (Bosse reihum alle 7, Avatar alle `avatar_every` 20 Nächte), `siege._milestones` (Rekord, größerer Feuerkreis, ab `curse_from` 30 späte Flüche über `Run.late_curse`), `save_game.credit_run(handed)`, `ui/main_menu._hand_on_screen` („Hand On the Fire“) |
+| Bonereach (Ort ohne Bäume) | `Run.LAGEN["bonereach"]`, `Run.treeless()`; `remains.gd` (Gefallene bleiben als Haufen liegen, Ware „holz“ heißt dort „Bone“; Held und Träger holen sie), `siege._riser_step` (wer beim Läuten draußen liegt, steht auf), `siege.wake` (Bone Lord), `shaders/tote.gdshader`, Bilder aus `tools/look/tote_malen.tscn` |
 | Horde (Schwarm-Nacht) | `enemies/horde.gd` (rechnet und zeichnet Hunderte Kriecher: Wegfeld zum Tor, Gedränge, Bisse, zwei MultiMeshes), `enemies/horde_crawler.gd` (für Skills, Pfeile, Wachen ein normaler `EnemyBase`, aber ohne Körper; `embody()` macht einen richtigen Kriecher daraus: Bekehren, Einbruch ins Lager), `shaders/schwarm.gdshader` (holt sein Licht aus der Lichtkarte, `Lights.mapped`), Körper + gebackene Bewegungen `assets/look/gegner/horde*` aus `gegner_formen.py horde` → `gegner_bauen.gd` → `horde_backen.tscn`; Aufstellung `siege._horde_step`, Werte `horde_*` |
 | Dorf-Kern | `fortress/fortress.gd` (Lager/Waren, Feuer, Bewohner hinzu/weg, Uhr und Tag/Nacht-Phasen, `advance`) – Teilsysteme siehe unten |
 | Gebäude | `fortress/building.gd` (Stufen, Baustelle, Bedarf, Herstellen) – Teilsysteme siehe unten, `ui/build_panel.gd`, `ui/building_panel.gd` (Menü je Gebäude: Reiter `_page`, Kaufzeilen `_buy`, Schalter `_switches`, Hilfe `_hint`) |
@@ -53,6 +55,7 @@ Whiteboard mit Bewertung: https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL
 | Zeichen im Dorf, Dorfblick | `ui/village_signs.gd` (Zeichen, Ausweichen, Namen, Engpässe, Tippen; Bild und Aufgabe je Art in `BuildingData.SIGNS`), Zoomgrenze im Lager in `ui/zoom_buttons.gd` |
 | Gebäude versetzen | `build_panel.move` (Vorschau) → `construction.move` → `building.take_down`, Bewohner bauen wie an einer Baustelle, `construction.site_work` → `building.settle`; Zustand „level > 0 und nicht built“ |
 | Speichern | `save_game.gd` (Spielstand), `run.gd` (Erbe `user://aschen_erbe.json`) |
+| Chronik am Laufende | `chronicle.gd` (Mitschrift `Chronicle.book` im Spielstand über `Run.save_data`, Foto, Texte, Archiv `user://chronik/<Masken-Id>.json`), `ui/chronicle_page.gd` (gezeichnete Seite 1080×1920 = Bild zum Teilen, Shader `chronik_*`), `ui/chronicle_screen.gd` (Knöpfe, Teilen). Aufrufe: `siege.chronicle`, `combat`, `fortress.kill_resident`, `resident_mind`. Was nicht aufs Foto soll: Gruppe `no_photo` |
 | Zahlen | `config.gd` (alle Werte, im Werte-Menü einstellbar) |
 
 ## Teilsysteme der drei großen Dorf-Dateien (20.12. aufgeteilt)

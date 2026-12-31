@@ -31,6 +31,12 @@ const LAGEN := {
 		"goods": {"stein": 15}, "config": {"quarry_seconds": 0.7, "mine_seconds": 0.75}, "skip": 0.5, "rock": 0.4, "price": 50},
 	"wald": {"name": "Dead Wood", "text": "dense forest, wood aplenty, hardly any rocks",
 		"goods": {"holz": 25}, "config": {"tree_regrow": 0.6}, "skip": 0.08, "rock": 0.03, "price": 50},
+	# 31.12. (Max, Ort der Kampagne „The Last Road“): kein Baum, das Feuer brennt mit den Erschlagenen (remains.gd). "ruins" =
+	# [Gebäude, ungefährer Platz, steht schon] einer verlassenen Mine und halber Häuser; "boss" verschiebt die Reihe der Bosse.
+	"bonereach": {"name": "Bonereach", "text": "not a single tree, much stone and ore – the fire eats the dead. Whoever you leave lying outside rises again at the next bell",
+		"goods": {"holz": 15, "stein": 25, "eisenerz": 10, "bretter": 6, "werkzeug": 2}, "config": {"quarry_seconds": 0.75, "mine_seconds": 0.75},
+		"treeless": true, "skip": 0.3, "rock": 0.2, "boss": 2, "price": 0,
+		"ruins": [["mine", Vector3(22, 0, -4), true], ["house", Vector3(-10, 0, 8), false], ["storehouse", Vector3(12, 0, 4), false]]},
 }
 
 ## Waffen (für "weapons": Faktor auf diese Waren der Trupps)
@@ -83,6 +89,7 @@ const MAP_V := 3                   # 22.12.: große Karte (outland.gd); 24.12.: 
 static var pending := ""           # nach dem Neuladen der Szene: "start" (neuer Lauf) oder "load" (Spielstand)
 static var glut := 0
 static var curses: Array = []
+static var late := 0               # 31.12.: so viele Flüche kamen im endlosen Lauf schon dazu (siege._milestones)
 static var stats := {}              # Messwerte dieses Laufs (Ahnengruft)
 static var mask := {}               # getragene Totenmaske ({} = keine)
 static var offered := {}            # 19.12. (Max): Maske, die vor dem Tor liegt, bis der Held sie aufhebt
@@ -101,7 +108,13 @@ static func begin(o: String, l: String, g: int, c: Array, m := {}, foe := {}, la
 	world_seed = randi() % 100000 + 1
 	glut = g
 	curses = c.duplicate()
+	late = 0
 	apply_config()
+
+
+## Bonereach: kein Baum weit und breit, Brennstoff und Baustoff sind die Gefallenen.
+static func treeless() -> bool:
+	return LAGEN.get(lage, {}).get("treeless", false)
 
 
 ## Herkunft, Lage und Flüche (alles, was Werte ändert)
@@ -119,15 +132,31 @@ static func _mask_mods() -> Array:
 		return []
 	var mods := [_scaled(BOONS.get(mask.get("boon", ""), {}), mask.get("p", 1.0)),
 			_scaled(BURDENS.get(mask.get("burden", ""), {}), mask.get("bp", 1.0))]
-	if mask.get("won", false):
-		for id in curses:
-			if id in mask.get("curses", []):
-				var half := {}
-				for k in CURSES[id].get("config", {}):
-					var c: float = CURSES[id]["config"][k]
-					half[k] = (1.0 + (c - 1.0) * 0.5) / c
-				mods.append({"config": half})
+	for id in curses:
+		mods.append(_broken(id))
 	return mods
+
+
+## Fluchbrecher: nimmt die halbe Wirkung eines Fluchs zurück, den der Ahne der getragenen Maske überstanden hat.
+static func _broken(id: String) -> Dictionary:
+	var half := {}
+	if mask.get("won", false) and id in mask.get("curses", []):
+		for k in CURSES[id].get("config", {}):
+			var c: float = CURSES[id]["config"][k]
+			half[k] = (1.0 + (c - 1.0) * 0.5) / c
+	return {"config": half}
+
+
+## Endloser Lauf: ein weiterer Fluch, der noch nicht wirkt (aus dem Lauf-Zufall; "" = es gibt keinen mehr).
+static func late_curse() -> String:
+	late += 1
+	var rest := CURSES.keys().filter(func(id): return not id in curses)
+	if rest.is_empty():
+		return ""
+	var id: String = rest[hash([world_seed, "curse", late]) % rest.size()]
+	curses.append(id)
+	apply_config([CURSES[id], _broken(id)])
+	return id
 
 
 static func _scaled(def: Dictionary, f: float) -> Dictionary:
@@ -166,6 +195,22 @@ static func apply_start(fortress: Node, player: Node) -> void:
 	_apply_hero(_mods(), fortress, player)
 	player.health = player.max_hp()
 	place_mask(fortress)
+	_lay_out(fortress)
+
+
+## Was der Ort von selbst mitbringt (Bonereach): Ruinen im Lager und seine letzte Wache, die noch vor dem Tor liegt – der erste
+## Brennstoff, und die ersten, die aufstehen.
+static func _lay_out(fortress: Node) -> void:
+	await fortress.get_tree().process_frame   # beim Start baut die Szene noch ihre Kinder auf
+	for r in LAGEN[lage].get("ruins", []):
+		fortress.construction.add_ruin(r[0], r[1], r[2])
+	if not treeless():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed
+	for i in Config.remains_start:
+		Remains.lay(fortress.get_parent(), Vector3(rng.randf_range(-11, 11), 0, rng.randf_range(-38, -24)),
+				"wiedergaenger" if i % 4 else "shieldbearer", rng.randf() * TAU)
 
 
 static func _apply_hero(mods: Array, fortress: Node, player: Node) -> void:
@@ -236,7 +281,7 @@ static func erbe_factor() -> float:
 
 
 static func save_data() -> Dictionary:
-	return {"origin": origin, "lage": lage, "seed": world_seed, "map": MAP_V, "glut": glut, "curses": curses, "stats": stats,
+	return {"origin": origin, "lage": lage, "seed": world_seed, "map": MAP_V, "glut": glut, "curses": curses, "late": late, "stats": stats,
 			"mask": mask, "offered": offered, "nemesis": nemesis, "log": Chronicle.book}
 
 
@@ -246,6 +291,7 @@ static func load_data(d: Dictionary) -> void:
 	world_seed = int(d.get("seed", 0))
 	glut = int(d.get("glut", 0))
 	curses = Array(d.get("curses", []))
+	late = int(d.get("late", 0))
 	stats = d.get("stats", {})
 	Chronicle.book = Chronicle.fresh().merged(d.get("log", {}), true)
 	mask = d.get("mask", {})
@@ -259,7 +305,9 @@ static func summary() -> String:
 		return ""
 	var t: String = "%s · %s" % [ORIGINS[origin]["name"], LAGEN[lage]["name"]]
 	if glut > 0:
-		t += " · Ember %d: %s" % [glut, ", ".join(curses.map(func(id): return CURSES[id]["name"]))]
+		t += " · Ember %d" % glut
+	if not curses.is_empty():
+		t += " · " + ", ".join(curses.map(func(id): return CURSES[id]["name"]))
 	if not mask.is_empty():
 		t += " · %s's Mask" % mask["name"]
 	return t
@@ -308,8 +356,9 @@ static func foe_kind(from: Node) -> String:
 
 
 ## Am Laufende: Totenmaske aus den Messwerten. Segen = höchster Anteil am Bezugswert unter den guten Werten,
-## Last = höchster unter den schlechten (bei Gleichstand zufällig).
-static func make_mask(won: bool, nights: int) -> Dictionary:
+## Last = höchster unter den schlechten (bei Gleichstand zufällig). won = die erste Avatar-Nacht überstanden und das Feuer
+## übergeben, fell = das Feuer ging aus.
+static func make_mask(won: bool, nights: int, fell: bool) -> Dictionary:
 	var n := float(maxi(nights, 1))
 	var pick := func(defs: Dictionary) -> String:
 		var best := ""
@@ -324,18 +373,18 @@ static func make_mask(won: bool, nights: int) -> Dictionary:
 		"night": nights, "boon": pick.call(BOONS), "burden": pick.call(BURDENS), "skill": _top("kills"),
 		"foe": _top("hurt"), "origin": origin, "lage": lage, "glut": glut, "curses": curses.duplicate()}
 	# 20.12. (Max): Segen wächst mit Nächten und Glut, Last mit dem, wie schlimm es lief
-	m["p"] = snappedf((0.4 + Config.mask_per_night * nights) * (1.0 + Config.mask_per_glut * glut), 0.01)
+	m["p"] = snappedf((0.4 + Config.mask_per_night * mini(nights, Config.avatar_every)) * (1.0 + Config.mask_per_glut * glut), 0.01)
 	var b: Dictionary = BURDENS[m["burden"]]
 	m["bp"] = snappedf(clampf(0.5 + 0.5 * _stat(m["burden"]) / (b["ref"] * n), 0.5, 1.5), 0.01)
 	if m["skill"] == "":
 		m["skill"] = "sickle"
-	if not won:
+	if fell:
 		m["killer"] = str(stats.get("last_foe", ""))   # Rache: wer den letzten Treffer setzte
 		if m["killer"] != "" and m["killer"] != "boss":
 			m["foe"] = m["killer"]
 	if m["foe"] == "" or m["foe"] == "boss":
 		m["foe"] = "crawler"
-	if not won:
+	if fell:
 		m["held"] = true   # ein Erzfeind trägt sie, bis man ihn im nächsten Lauf erschlägt
 		m["bearer"] = m["foe"] if m["foe"] in BEARERS else "lost"
 	return m
@@ -376,22 +425,31 @@ static func _scale_text(t: String, f: float) -> String:
 
 
 ## 20.12. (Max): die Stimme des Ahnen – eine Zeile aus seinem Lauf (beim Aufheben und in seiner Schicksalsnacht)
-const NUMBERS := ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
-	"thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
+const NUMBERS := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+	"thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+const TENS := ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+## Zahl als Wort (ab 100 als Ziffern).
+static func number(n: int, start := false) -> String:
+	var t: String = str(n) if n > 99 else NUMBERS[n] if n < 20 else TENS[n / 10 - 2] + ("-" + NUMBERS[n % 10] if n % 10 else "")
+	return t.left(1).to_upper() + t.substr(1) if start else t
+
+
 static func whisper(m: Dictionary) -> String:
-	var n: int = clampi(int(m.get("night", 0)), 0, 20)
+	var n := int(m.get("night", 0))
 	var who: String = ORIGINS.get(m.get("origin", ""), {}).get("name", "")
 	var foe: String = FOES.get(m.get("killer", m.get("foe", "")), "the dark")
 	var lines: Array
 	if m.get("won", false):
-		lines = ["Twenty nights the fire burned. Keep it burning.", "I buried more than I saved. Do better.",
+		lines = ["%s nights the fire burned. Keep it burning." % number(n, true), "I buried more than I saved. Do better.",
 			"The bosses fall like anything else. Slowly.", "We came as %s. Not all of us left." % (who if who else "strangers")]
 		if not m.get("curses", []).is_empty():
 			lines.append("%s could not break us. It will not break you." % CURSES[m["curses"][0]]["name"])
+	elif not m.has("killer"):   # hat sein Feuer übergeben
+		lines = ["%s nights I held. Then I walked." % number(n, true), "I gave the fire away before it could die. Be braver."]
 	else:
-		var next: String = NUMBERS[mini(n + 1, 20)]
+		var next := number(n + 1)
 		lines = ["Night %s. The %s came through. I was alone." % [next, foe],
-			"%s nights I held. Then the %s." % [NUMBERS[n].capitalize() if n > 0 else "No", foe],
+			"%s nights I held. Then the %s." % [number(n, true), foe],
 			"Watch for the %s on night %s. They remember me." % [foe, next],
 			"Do not let the fire die the way I did."]
 		if who:
