@@ -312,6 +312,10 @@ func _process(delta: float) -> void:
 		_listener.make_current()
 
 
+func ear() -> Vector3:
+	return _listener.global_position
+
+
 ## Im Lager hinter der Mauer? (Mauer bei z = −12, sie läuft über die ganze Breite)
 static func _inside(p: Vector3) -> bool:
 	return p.z > -12.0
@@ -372,7 +376,7 @@ func _ambient_step(delta: float, player: Node3D) -> void:
 	if not _ambient.playing:
 		_ambient.play()
 	var night: float = Lights.night
-	var goal: float = volume_db + _gain.get("wind", 0.0) + lerpf(-10.0, 0.0, night) - (6.0 if _inside(player.global_position) else 0.0)
+	var goal: float = volume_db + _gain.get("wind", 0.0) + lerpf(-10.0, 0.0, night) - (6.0 if _inside(player.global_position) else 0.0) - (14.0 if Lights.below else 0.0)
 	_ambient.volume_db = move_toward(_ambient.volume_db, goal, delta * 8.0)
 
 
@@ -427,8 +431,9 @@ func _loops_step(delta: float, player: Node3D) -> void:
 	var siege := get_tree().get_first_node_in_group("siege")
 	var dark: bool = Lights.night > 0.5 or (siege != null and siege.get("active") == true)
 	var base := volume_db
-	_loop_to("musicday", base + _gain.get("musicday", 0.0) if not dark else -60.0, delta, 6.0)
-	_loop_to("musicnight", base + _gain.get("musicnight", 0.0) if dark else -60.0, delta, 6.0)
+	var quiet := 7.0 if Lights.below else 0.0   # in der Gruft haben die Räume ihren eigenen Klang (gruft_raum.gd)
+	_loop_to("musicday", base + _gain.get("musicday", 0.0) - quiet if not dark else -60.0, delta, 6.0)
+	_loop_to("musicnight", base + _gain.get("musicnight", 0.0) - quiet if dark else -60.0, delta, 6.0)
 	# 25. Chat: Marschtrommel, solange ein Trupp anrückt – leiser, je weiter er weg ist
 	var march = siege.marching_center(pp) if siege != null and siege.has_method("marching_center") else null
 	if march != null:
@@ -440,7 +445,7 @@ func _loops_step(delta: float, player: Node3D) -> void:
 	_howl_t -= delta
 	if _howl_t <= 0.0:
 		_howl_t = randf_range(40.0, 90.0)
-		if Lights.night > 0.6:
+		if Lights.night > 0.6 and not Lights.below:
 			play("howl", -6.0 if _inside(pp) else 0.0, 0.12)
 	# Bach: Player an den nächsten Punkt des Bachs (drinnen und draußen)
 	var sp: Vector3 = ZoneDefs.stream_nearest(pp)

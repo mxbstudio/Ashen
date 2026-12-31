@@ -23,6 +23,8 @@ var watch_drop_chance := 0.6       # stirbt der Träger, bleibt jedes Teil mit d
 # Glutrunen (24.12.) – Texte in rune_data.gd, Wirkung in runes.gd
 var rune_damage := 1.2            # Schaden eines Satzes, gemessen am mittleren Treffer des Helden
 var rune_wake := 12               # Glut (= Erfahrung toter Gegner), bis eine kalte Rune erwacht
+var hearth_ash := 8               # Asche je „the hearth is fed with ash“ (hearth_runes.gd); erwachen kostet rune_wake Asche je Rune
+var hearth_war := 8               # so oft je Nacht hilft das Dorffeuer dem Tor
 var rune_kills_first := 8         # die ersten drei Runen fallen nach je so vielen Gegnern, danach nur Runenträger und Bosse
 # Talismane
 var loot_mini_chance := 0.2       # Rottenführer lässt mit dieser Chance einen Talisman fallen
@@ -83,6 +85,11 @@ var dark_damage_bonus := 0.5       # +50 % Gegnerschaden außerhalb des Lichts
 var fire_wood_start := 30           # 10 über fire_wood_reserve, damit der erste Bau sofort geht (24.12. vorher 20)
 var fire_seconds_per_wood := 20.0
 var fire_light_radius := 10.0      # m Lichtkreis des Feuers
+var fire_grow := 1.5               # m weiter …
+var fire_grow_every := 10          # … alle so viele überstandenen Nächte
+var fire_tread := 1.0              # % seines Lebens je Tritt eines Eindringlings (alle raid_plunder_seconds, Bosse × 3)
+var fire_tread_max := 2.5          # % je Sekunde, mehr nehmen auch viele zusammen nicht: 40 s ungestört bis es aus ist
+var fire_heal := 0.3               # % je Sekunde zurück, außer nachts
 var fire_refill_range := 3.5       # m – so nah ran, um die Laterne aufzufüllen
 var range_ring_alpha := 0.06       # Deckkraft der Radius-Kreise um Feuer/Fackeln/Türme (23. Chat: 0,35/0,25 → 0,06; 0 = aus)
 var food_start := 25               # Getreide der Vorhut (Etappe 5: Getreide muss erst zu Brei gekocht werden)
@@ -243,7 +250,8 @@ var rain_more := 0.3               # so viel mehr Angreifer in der Nacht
 var rain_flakes := 2.5             # so viel mehr Ascheflocken im Bild
 # Asche-Erbe (16.12.): bleibt über die Läufe (user://aschen_erbe.json)
 var erbe_per_night := 5            # je überstandene Nacht
-var erbe_win := 50                 # Sieg
+var erbe_win := 50                 # je überstandene Avatar-Nacht
+var erbe_ash_per_night := 10       # so viel Asche aus dem Lager zählt höchstens je Nacht (ging das Feuer aus: nur die Hälfte)
 var glut_bonus := 0.2              # je Glut-Grad (= Fluch) so viel mehr Erbe
 # Ahnengruft (19.12., Max): am Laufende eine Totenmaske mit Segen und Last (Run.make_mask), 1 Maske beim Start
 var crypt_size := 10               # so viele Masken fasst die Gruft (die älteste fällt heraus)
@@ -325,6 +333,7 @@ var render_scale := 1.0          # 31. Chat (FPS): Anteil der Auflösung, in der
 var power_save := OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("android") \
 		or OS.has_feature("ios")   # 21.12. (Max, Handy wird warm): „Battery Saver“ – siehe eco(); am Handy Standard an
 var render_auto := true          # 15.12. (FPS): bei unter 40 FPS die 3D-Welt bis auf 60 % gröber zeichnen, bei Luft zurück
+var perf_card := false           # 31.12.: nach jeder Belagerung eine Karte mit der gemessenen Bildrate (ui/perf_card.gd)
 var light_map_m := 0.15          # 15.12. (FPS): Meter je Punkt der Lichtkarte (Lichtkreise + Schatten); größer = mehr FPS, gröbere Schattenränder
 var look_grade := 0.2              # 60. Chat: düstere Farbabstufung (Farbe nur im Licht, kalte Schatten, Vignette; 0 = aus)
 var look_grain := 1.0              # 60. Chat: feine Filmkörnung (nur mit look_grade)
@@ -426,14 +435,26 @@ var ore_chance := 0.35             # Graue Klippen: je abgebautem Stein so wahrs
 var food_per_node := 3            # Nahrung pro Pilzstelle (v0.1: 3, dann 5; Balancing 30.11. wieder 3)
 var resource_regrow := 200.0       # s, bis eine leere Pilzstelle nachwächst (vorher 120)
 
+# Bonereach (remains.gd): die Gefallenen sind Brennstoff
+var remains_fuel := 2.0            # Brennstoff je Kriecher, größere mehr (Remains.BODIES)
+var remains_start := 12            # so viele liegen zu Beginn vor dem Tor
+var remains_reach := 48.0          # m ums Tor: so weit gehen Bewohner sie holen, und so weit draußen stehen sie wieder auf
+var remains_rise := 0.35           # höchstens so viele stehen beim Läuten auf, gemessen an den Angreifern der Nacht
+var remains_wake := 0.4            # s zwischen zweien, die sich erheben
+var bonelord_wake := 12.0          # s – so oft weckt The Bone Lord …
+var bonelord_wakes := 5            # … so viele auf einmal
+
 # --- Trupps (Etappe 5 der Mauer): die Karawane kommt in drei Trupps ---
 var troop2_day := 3                # (16.12.: 20-Nächte-Lauf, vorher 4) Trupp 2 „Hauptzug“ (Ochsenkarren) kommt am Morgen dieses Tages
 var troop3_day := 6                # (16.12., vorher 8) Trupp 3 „Nachzügler“ (langsam wegen Vieh)
 
 # --- Belagerung ------------------------------------------------------------
-var nights_to_win := 20           # Ziel: so viele Nächte überleben (16.12. Wiederspielwert: ein Lauf = 20, vorher 50) – in der letzten kommt der Avatar der Dunkelheit
+# 31.12. (Max: „Mach den freien Modus dann aber unendlich lang“): ein Lauf endet erst, wenn das Feuer ausgeht.
+var avatar_every := 20            # alle so viele Nächte kommt der Avatar der Dunkelheit, jedes Mal stärker
+var curse_from := 30               # ab diesem Morgen …
+var curse_every := 10              # … und dann alle so viele Tage legt sich ein weiterer Fluch über den Lauf
 var siege_first_night := 2         # erste Belagerung in dieser Nacht (keine lange Schonfrist – Max) …
-var siege_every := 1               # … danach jede Nacht (Balancing 30.11., vorher jede 2.) und immer in der letzten Nacht
+var siege_every := 1               # … danach jede Nacht (Balancing 30.11., vorher jede 2.)
 var siege_warning := 30.0          # s Vorzeichen (vor Beginn der Nachtruhe)
 var gate_health := 200.0
 var slow_factor := 0.45            # verlangsamte Gegner (Aschesturm u. a.) laufen nur so schnell
@@ -441,8 +462,8 @@ var watch_warning := 5.0           # s vor der Belagerung ruft die Wache (frühe
 var siege_size := 18               # Gegner in der ersten Belagerung (26.12. vorher 16)
 var siege_growth := 9              # jede weitere Belagerung: so viele mehr (26.12. vorher 3: Held und Wachen sind stärker)
 var siege_size_max := 140          # mehr Angreifer bringt eine normale Belagerung nie (gleichzeitig: siege_column_max, max_enemies)
-var final_siege_size := 100        # letzter Sturm in der letzten Nacht … (24.12. vorher 90)
-var final_siege_size_boss := 80    # … so groß, wenn der Hauptmann vorher besiegt wurde (24.12. vorher 70)
+var avatar_siege_size := 100       # Sturm des Avatars, mindestens … (24.12. vorher 90)
+var avatar_siege_size_boss := 80   # … so groß, wenn der Hauptmann vorher besiegt wurde (24.12. vorher 70)
 # Tor ausbauen (Etappe 10): Stufe 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor, 4 Eisentor – als Baustelle neben dem Tor
 var gate_health_2 := 400.0         # Torleben Bohlentor (Stufe 1: gate_health)
 var gate_health_3 := 700.0         # beschlagenes Tor
@@ -602,7 +623,8 @@ var boss_area_interval := 6.0      # s zwischen zwei Flächenangriffen
 var xp_boss := 40
 var resident_flee_time := 25.0     # s: angegriffene Bewohner bleiben so lange im Dorf, bevor sie wieder hinausgehen
 # Nacht-Bosse (Wunsch Max 2.12.): alle boss_night_every Nächte kommt mit der Belagerung ein Boss ans Tor,
-# in der letzten Nacht der Avatar der Dunkelheit. Leben: siege_boss_hp + siege_boss_hp_step × (Nummer − 1).
+# alle avatar_every Nächte stattdessen der Avatar der Dunkelheit. Leben: siege_boss_hp + siege_boss_hp_step × (Nummer − 1),
+# höchstens Nummer 4; nach der ersten Avatar-Nacht wachsen alle Bosse so schnell weiter wie ihr Gefolge (boss.gd).
 var boss_night_every := 7         # 16.12.: Nacht 7 und 14 (vorher 10)
 # Kleiner Boss (Wunsch Max, achter Chat): jede miniboss_every-te Belagerung (ohne großen Boss) kommt der Rottenführer.
 var miniboss_every := 5
@@ -610,11 +632,11 @@ var miniboss_hp := 400.0           # Leben des ersten …
 var miniboss_hp_step := 150.0      # … und so viel mehr je weiterem (5.: 400, 10.: 550, 15.: 700 …)
 var miniboss_damage_step := 0.1    # Schaden × (1 + Schritt × Nummer)
 var siege_boss_hp := 900.0
-var siege_boss_hp_step := 500.0    # Nacht 10: 900, 20: 1400, 30: 1900, 40: 2400
-var siege_boss_damage_step := 0.25 # Schaden × (1 + Schritt × Nummer): Nacht 10 ×1,25 … Nacht 40 ×2
+var siege_boss_hp_step := 500.0    # Nacht 7: 900, 14: 1400, 21: 1900, ab 28: 2400
+var siege_boss_damage_step := 0.25 # Schaden × (1 + Schritt × Nummer): Nacht 7 ×1,25 … ab Nacht 28 ×2
 var siege_boss_gate_dps := 5.0     # Torschaden pro Sekunde (× Schaden-Faktor des Bosses; Torbrecher ×1,5)
 var siege_boss_engage := 7.0       # m – so nah muss der Held sein, damit der Boss vom Tor ablässt und ihn angreift
-var avatar_hp := 1500.0            # Avatar der Dunkelheit (letzte Nacht; 24.12. vorher 4000)
+var avatar_hp := 1500.0            # Avatar der Dunkelheit bei seinem ersten Kommen, beim zweiten doppelt … (24.12. vorher 4000)
 var avatar_damage := 1.5           # Schaden × (wie siege_boss_damage_step; 24.12. vorher 2,5)
 var avatar_summon_interval := 12.0 # s – ruft so oft Kriecher aus der Dunkelheit
 

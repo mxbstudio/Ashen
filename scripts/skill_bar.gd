@@ -419,11 +419,14 @@ func add_slot() -> void:
 
 
 ## Neuen Skill bekommen: kommt in den Vorrat – einsetzen kann man ihn selbst (Menü „Leiste“).
-## Gibt false zurück (er liegt nie direkt in der Leiste).
+## In der ersten Nacht gibt es das Menü noch nicht, da rückt er gleich in ein leeres Feld (dann true).
 func add_skill(id: String) -> bool:
 	levels[id] = 1
 	stash.append(id)
-	return false
+	if not FirstNight.on() or not "" in slots:
+		return false
+	put_from_stash(slots.find(""), stash.size() - 1)
+	return true
 
 
 ## Feld mit einem Skill aus dem Vorrat belegen (der alte wandert in den Vorrat).

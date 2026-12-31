@@ -73,7 +73,7 @@ const LEGACY := {"wood": "holz", "food": "pilze", "stone": "stein"}
 
 
 static func name_of(id: String) -> String:
-	return DEFS.get(id, {}).get("name", id)
+	return "Bone" if id == "holz" and Run.treeless() else DEFS.get(id, {}).get("name", id)
 
 
 static func is_food(id: String) -> bool:

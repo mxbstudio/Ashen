@@ -184,6 +184,8 @@ func _carry_step(delta: float) -> void:
 		fort.add_good(g, n)
 	me._number("+%d %s" % [n, Goods.name_of(g)], Goods.color_of(g).lightened(0.3))
 	me._carry = {}
+	if fort:
+		fort.hearth.fire("flink", me.global_position)
 	_after_carry()
 
 

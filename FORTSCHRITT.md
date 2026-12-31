@@ -1,5 +1,75 @@
 # Aschen – Fortschritt
 
+**Menüs bebildert (31.12., Max: „Die alten Skills finde ich besser. Sonst passt es“, „Die alten Ressourcensymbole finde ich auch besser“):** Skill-Karten und Waren
+behalten ihre bisherigen Symbole. Neu: Residents zeigt 48 Gesichter (`assets/ui/koepfe`: je Eigenschaft und Geschlecht zwei, der Name entscheidet, `ResidentData.portrait`),
+Build ein Bild je Gebäude und den Preis in Symbolen, Storage Felder mit Menge und Füllstand, Level-up die Karten untereinander mit Text rechts, dahinter
+überall Rauch und Glut (`UiStyle.backdrop`). Build kürzt die Beschreibung auf zwei Zeilen, beim Setzen steht sie ganz. Das Ember Heart bekam ein eigenes Symbol. Bausteine in `ui_style.gd`:
+`art`, `picture`, `icon`, `price`, `section`. Kommt ein Gebäude oder eine Eigenschaft dazu oder ändert sich ein Hausmodell, muss das Bild neu gerendert werden
+(Werkzeuge im Projektordner `look/menue_bilder/werkzeug`, Blender, nur CC0-Quellen: MakeHuman, Poly Haven, ambientCG). Geprüft: alle Bilder vorhanden, Hoch- und Querformat,
+Kaufen im Gebäude-Menü. Offen: Rückmeldung, Handy; das Porträt zeigt nicht genau die Figur im Dorf, Gesichter können doppelt vorkommen.
+
+**Geführte erste Nacht (31.12., Max: „Ja, so einbauen“):** Der allererste Lauf beginnt mit „The First Night“ (`first_night.gd`), später jederzeit unter „New Run“ zu
+spielen. Der Held kommt allein aus der Gruft, schlägt Kriecher, weicht einem Verlorenen aus (Dash), nimmt dessen lebendige Glut, trägt sie heim, entzündet das fast tote Feuer
+(das Licht läuft durchs Dorf), richtet das Tor auf und hält es gegen neun Angreifer und einen Rammbock-Träger; am Morgen kommen zwei Fremde. Höchstens drei Wörter je Hinweis,
+am Ort selbst; Leiste, Meldungen und Knöpfe erscheinen erst, wenn man sie braucht (Menü-Reihe vollständig ab Tag 3). Nicht verlierbar: Das Tor fällt nicht unter 25 %, der Tod kostet
+nichts. „Skip“ oben links. Gespeichert wird erst am Morgen, bis dahin bleibt ein alter Spielstand. Die Nacht zählt nicht als Belagerung, Nacht 2 bleibt bei 18 Angreifern.
+Mitgift: 15 Holz, 14 Brei, 2 Bögen. Danach bittet der Rat in allen Läufen zuerst um Cookfire und Woodcutter. Die fünf Meldungen beim Start sind gestrichen (Bonereach behält eine).
+Geprüft: Testspieler braucht rund 80 bis 100 s; Tod und Überspringen in mehreren Schritten, Speichern, Laden, normaler Start. Offen: Rückmeldung, ein echter Neuling, Handy.
+
+**Runen am Dorffeuer (31.12., Max: „Baue auch welche für das Dorf mit ein“; Entwurf: „Erst Dorffeuer, dann neue Runen“):** Die neun Glutrunen sprechen am
+Dorffeuer einen zweiten Satz mit eigener Bedeutung, z. B. „When the gate is struck, basalt grows over the gate and it tolls again a minute later“ (alle Texte:
+`rune_data.gd`, „hearth“). Die drei Fassungen öffnen sich, sobald der Stab voll ist; gesetzt wird am Feuer („Open the hearth“, dort jetzt auch der Ausbau
+zum Feast Ground), derselbe Beutel wie der Stab, in der Belagerung gesperrt. Erwachen kostet 12 Asche je Rune aus dem Lager; Ember als Auslöser: 8 Asche ins Feuer
+werfen (`hearth_ash`). Seltene Auslöser wirken stark, häufige schwach (`might`, danach eingestellt: Träger 5× am Tag, neue Leute 2 bis 3×, Wachen 1 bis 3×, Tor 1 bis
+4× je Nacht, Glocke und Morgen 1×). Hilfe fürs Tor wartet, bis dort gekämpft wird, höchstens 8× je Nacht (`hearth_war`). Zwei Runenwörter: Eternal Hearth, Basalt Crown.
+Bild: Symbole ums Feuer, Glutlinie durch die Gassen zum Ort, dort das Siegel; in der Ferne ein leiser Glockenton, morgens ein Bericht. Beutel, Fassungen und Erwachen
+teilen sich Stab und Feuer (`rune_sockets.gd`). Gemessen (Testspieler, je 20 Nächte): ohne Runen im Feuer, mit Basalt Crown und mit „hauler, workshop, dread“ alle
+Nächte gehalten; tiefster Stand des Tors ab Nacht 9: 65 % ohne, 100 % mit Basalt Crown (fing 4 bis 131 Schaden je Nacht ab). Das Dorf wuchs mit Runen nicht schneller. Alte Spielstände
+laufen weiter.
+Offen: Rückmeldung. **Als Nächstes:** sechs neue Runen für Stab und Feuer (Bone, Maw, Chain, Hush, Hoard, Oath), sobald Max' Midjourney-Bild der Steine da ist
+(Prompt: https://claude.ai/artifact/5DXpJnLZXkLbpmvbqx5BtB).
+
+**Chronik am Laufende (31.12., Max: „Ja, alles einbauen“):** Endet ein Lauf (Feuer aus oder übergeben), erscheint statt des Ergebnis-Kastens eine Seite:
+Foto des besten Augenblicks, Palisade (ein Pfahl je Nacht, so hoch wie der tiefste Stand des Tors, rot = gefallen, Kreuze = Tote), wer das Tor hielt,
+wer fiel, ein Satz eines Überlebenden aus seinen Erinnerungen, die neue Totenmaske. `chronicle.gd` schreibt im Spielstand mit; bester Augenblick = viele
+Kills in 4 s, Boss, knapp gehaltenes Tor oder gerettetes Leben; höchstens drei Fotos je Lauf (`TIERS`), die Art des letzten Laufs zählt weniger. **Teilen:** Browser
+= Teilen-Menü des Geräts, sonst Bild speichern; App = Galerie (Pictures/Ashen) und Teilen-Menü, ab Android 10. **Archiv:** „Read the chronicle“ an jeder Maske in
+der Ahnengruft, verschwindet mit ihr. Geprüft: beide Enden im Spiel, Hoch- und Querformat, Speichern, alter Spielstand, Teilen im Browser. Offen: Teilen in der App
+und Ruckeln beim Foto am Handy ungetestet, Rückmeldung.
+
+**Endloser Modus und Bonereach (31.12., Max: „Mach den freien Modus dann aber unendlich lang“; Wahl: „Endlos und Bonereach zusammen“):**
+(1) **Kein Ende mehr.** Der Avatar kommt in Nacht 20 und dann alle 20 Nächte, die vier Nacht-Bosse reihum alle 7 (Leben und Kraft wachsen mit der Nacht). Ab Nacht 30 legt sich
+alle 10 Nächte ein Fluch auf den Pass, bis alle sechs wirken; alle 10 Nächte reicht das Licht des Feuers 1,5 m weiter. (2) **Das Feuer hat Leben.** Fällt das Tor, treten zwei Drittel
+der Eindringlinge es aus (höchstens 2,5 % je Sekunde, also mindestens 40 s), der Rest plündert; geht es aus, ist der Lauf vorbei und die halbe Lager-Asche verloren. Bei Tag heilt es 0,3 % je
+Sekunde. (3) **„Hand On the Fire“** im Menü, bei Tag ab Tag 2: freiwillig aufhören, die ganze Asche zählt (höchstens 10 je Nacht), nach Nacht 20 gilt die Maske als gewonnen. Rekord oben neben
+dem Tag. (4) **Bonereach** (kostenlos wählbarer Ort): kein Baum, Mine fertig, Haus und Vorratslager halb fertig. Erschlagene bleiben liegen und sind Brennstoff und Baumaterial („Bone“ statt „Wood“);
+der Held und freie Bewohner holen sie herein. Wer beim Läuten noch draußen liegt, steht wieder auf (höchstens 35 % der Angreifer dieser Nacht, `remains_rise`); The Bone Lord (Nacht 7) weckt
+alle 12 s bis zu fünf. Behoben: Der Dorfrat wartete dort auf einen Holzfäller und baute nie das Tor aus.
+Gemessen (Testspieler): Bonereach, drei Läufe bis Nacht 9/10: 24 von 27 Nächten gehalten, die Verluste alle in den ersten fünf Nächten, Vorrat 70 bis 140 Knochen.
+Normaler Ort: Nächte 2 bis 18 gehalten, 19 und 20 gebrochen, das Feuer hielt, danach Nacht 21 wieder gehalten (Lauf bis Nacht 22). Unverteidigt ist das Feuer nach rund 50 s aus.
+Offen: Rückmeldung, Kampagne selbst (Karte, Mitnehmen, weitere Orte) laut Entwurf.
+
+**Orange nur für Glut (31.12., Max: „Ja, so einbauen“):** Orange sind in der Welt nur noch Feuer, Öfen, Glut und Treffer. Laternen und bewohnte Fenster leuchten
+fahl wie Talg, die Torlaterne ist am Tag aus. Die Laterne des Helden wird erst orange, wenn Glut in sie strömt (`lantern.ember_light`, Lichtart 5 in
+`aschewelt.gdshader`; Öfen und Feuerschalen in Häusern = Art 6). Holz fast farblos, rote Bodenflecken weg (nachts glimmen nur feine Risse), Pfeile „Gate“ und
+„The Ossuary“ knochenfarben. Warme Bildfläche: Dorf nachts 10,7 → 5,6 %, Tor am Tag 4,3 → 1,0 %. Menüs und der goldene Umriss unverändert. Offen: Rückmeldung.
+
+**Sieben Gruft-Räume mit eigener Form, Stimmung und eigenem Klang (31.12., Max: „Einbauen, mit eigenem Klang je Raum“):** Sie ersetzen die acht alten,
+die sich nur in kleinen Dingen unterschieden. The Well (Rundgang um einen Glutschacht), The Span (Stege an Ketten über dem Nichts), The Nave
+(Säulenschiff, Mondstrahlen, steinerner Riese), The Vigil (Kerzenaltar, versteinerte Beter), The Gibbets (Käfige, schwingende Glutschale), The Ashfall
+(eingestürzte Decke, Asche), The Silent Guard (Ritterstatuen; je Etage 1 bis 3 davon sind echte Schildträger, der Stein platzt ab 3,4 m ab, `WAKE_STONE`;
+vorher sind sie kein Ziel). Je Etage kein Raum doppelt; Etage 1 ohne Schacht und Stege, Etage 3 ohne Kerzen und Aschefall (`Gruft.ROOMS`). Klänge selbst
+gerechnet, Grundton D, schon im Gang davor zu hören (17 m); unten Musik 7 dB und Wind 14 dB leiser, kein Heulen. Boden und Wand je Raum ein Netz (höchstens
+acht Lichter je Netz). Nebenbei: Flammenschein nicht mehr durch Wände, rote Flecken an den Wänden schwächer. Geprüft: 81 Grundrisse, jeder Raum erreichbar;
+Erwachen der Statuen; Zeichenaufrufe etwa wie vorher. Offen: Rückmeldung, Lautstärke am Handy, Bildrate am Handy.
+
+**Bildrate am Handy messen (31.12., Max: „Mach alles“):** Knopf „Measure frame rate“ oben im Werte-Menü, standardmäßig aus (`perf_card`). An: Jede
+Belagerung wird von der Glocke bis zum Ende gemessen, danach zeigt eine Karte Mittelwert, langsamstes 1 %, Anteil pünktlicher Bilder, Hänger, Verlauf mit
+Gegnerzahl, schlechteste Sekunde (Rechenzeit, Zeichenaufrufe, 3D-Auflösung) und das Gerät (`ui/perf_card.gd`). Pausen zählen nicht. **Behoben:** Im Battery
+Saver (höchstens 30 FPS) hielt die automatische Auflösung das Spiel immer für zu langsam (Grenze 40 FPS) und zeichnete die 3D-Welt nach wenigen Sekunden nur noch
+mit 38 statt 75 %. Jetzt gelten dort 25 und 28 FPS; nach jedem Rückschritt wartet sie doppelt so lange. Geprüft: gleiche Szene bei 30 FPS vorher
+38 %, jetzt 75 %. Offen: Max' Screenshot nach einer Horde, Wärme am Handy.
+
 **Bewohner mit Bewusstsein, Etappe 1 (30.12., Max: „mehr Bewusstsein … Dopamin/Serotonin/Endorphin“; Entwurf: „Ja, so bauen“):** Jeder Bewohner hat vier
 Botenstoffe (Antrieb, innere Ruhe, Rausch, Stress), daraus wird die Stimmung berechnet. An Freuden gewöhnt man sich (Bier, Wirtshaus, gehaltene Nacht), Rausch im Kampf
 betäubt und kostet danach Antrieb. Dazu höchstens fünf Erinnerungen (gerettet, Versprechen gehalten oder gebrochen, Tod, Wunde, Hunger, Einbruch …): Sie heben
@@ -309,7 +379,7 @@ Handy-Knöpfe, Leiste tiefer (`UiStyle.bottom`), Symbole und Zoom am Bildrand (`
 Rückseite, warmer Schein der Laterne auf der Kutte (`waechter.gdshader`), Schein ums Glas, dunklerer Boden unter ihm (`lantern.gd`).
 *Klötze ersetzt:* `LookProp.flame/lantern/lamp_post` (Tor, Angreifer-Fackeln, Dorflaternen), `look/holzbau.gd` (Aschefänger, Übungsplatz,
 Friedhof, Fässer, Gestelle, Zaun), Bruchkanten der Kiefern verkohlt (Atlas neu gebacken).
-Offen aus der Analyse: 5 Menüs und Karten bebildern, 6 Orange nur für Glut, 7 Dorf nachts und Boden (neuer Gesamt-Look), 8 Gruft.
+Offen aus der Analyse: 5 Menüs und Karten bebildern, 6 Orange nur für Glut, 7 Dorf nachts und Boden (neuer Gesamt-Look).
 Bildrate am Handy ungemessen, Rückmeldung offen.
 
 **Balance nach dem Bot-Lauf (24.12., Max: „Alle elf“; Messung: https://claude.ai/artifact/BzKGEcWht2poFQv5mxZbG3):**

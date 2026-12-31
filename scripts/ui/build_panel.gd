@@ -22,6 +22,7 @@ var _scroll_goal := -1.0           # Mausrad: Ziel, zu dem die Liste weich gleit
 var _placing := ""                 # Gebäudeart, die gerade gesetzt wird ("" = Liste)
 var _place_ui: Control
 var _info: Label
+var _about: Label                  # was das Gebäude bringt, ungekürzt
 var _ok_btn: Button
 var _turn_btn: Button
 var _back_btn: Button
@@ -82,8 +83,12 @@ func _ready() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_STOP
 	top.add_to_group("touch_blockers")
 	_place_ui.add_child(top)
+	var texts := VBoxContainer.new()
+	top.add_child(texts)
 	_info = UiStyle.label("", 24)
-	top.add_child(_info)
+	_about = UiStyle.label("", 18, Color(UiStyle.BONE, 0.65))
+	texts.add_child(_info)
+	texts.add_child(_about)
 	_ok_btn = UiStyle.button("Build here" + UiStyle.key_hint("Enter"), UiStyle.EMBER, 30, Vector2(0, 100), true)
 	_ok_btn.pressed.connect(_confirm)
 	_back_btn = UiStyle.button("Back" + UiStyle.key_hint("Esc"), Color(0.9, 0.6, 0.45), 30, Vector2(0, 100))
@@ -321,18 +326,6 @@ func _site_row(s: Node3D) -> Control:
 	return row
 
 
-func _section(t: String) -> Label:
-	var h := UiStyle.label(t, 28, Color(1, 0.75, 0.4))
-	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	return h
-
-
-func _note(t: String) -> Label:
-	var l := UiStyle.label(t, 22, Color(1, 1, 1, 0.55))
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	return l
-
-
 # --- Setzen -----------------------------------------------------------------------
 
 func _start_placing(kind: String) -> void:
@@ -353,6 +346,8 @@ func _start_placing(kind: String) -> void:
 		p.z = Construction.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
 	elif BuildingData.is_outwork(kind):
 		p = ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)
+	_about.visible = old == null
+	_about.text = _desc(kind)
 	_turned = old != null and BuildingData.is_slim(kind) and old.faces != BuildingData.faces_x(kind, p)
 	_ok_btn.text = ("Move here" if old else "Build here") + UiStyle.key_hint("Enter")
 	_turn_btn.visible = BuildingData.is_slim(kind)

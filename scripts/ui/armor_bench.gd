@@ -475,13 +475,7 @@ func _chip(g: String, text: String, col := UiStyle.BONE) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_theme_constant_override("separation", 4)
-	var i := TextureRect.new()
-	i.texture = load("res://assets/ui/waren/%s.svg" % g)
-	i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	i.custom_minimum_size = Vector2(32, 32)
-	i.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(i)
+	h.add_child(UiStyle.icon(g, 32))
 	h.add_child(_line(text, 27, col))
 	return h
 

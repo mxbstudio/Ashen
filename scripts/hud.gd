@@ -30,7 +30,8 @@ func _draw_topbar(font: Font) -> float:
 	var bone := Color(0.95, 0.92, 0.85, 0.95)
 	var red := Color(1, 0.25, 0.15)
 	var left := int(fortress.phase_left())
-	var day := "Day %d/%d" % [fortress.day, Config.nights_to_win]
+	var day := "Day %d" % fortress.day
+	var best := "best %d" % _best if _best > 0 else ""   # Rekord (Nächte) aus dem Erbe
 	var sub := "%s %d:%02d" % [fortress.phase_name(), left / 60, left % 60]
 	var low_wood: bool = fortress.wood < 5
 	var per_day: float = fortress.residents.size() * Config.day_length / maxf(Config.food_seconds_per_person, 1.0)
@@ -46,7 +47,7 @@ func _draw_topbar(font: Font) -> float:
 				red.lerp(bone, blink) if low_food else bone, _flow("food")],
 		[_icon("mensch"), mood, "%d/%d" % [people, fortress.residents_cap()], bone, []]]
 	var w := func(t: String, fs: int) -> float: return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var head: float = 66.0 + maxf(w.call(day, 22), w.call(sub, 16))
+	var head: float = 66.0 + maxf(w.call(day, 22) + (8.0 + w.call(best, 14) if best else 0.0), w.call(sub, 16))
 	var total := head + 14.0
 	for it in items:
 		total += 58.0 + w.call(it[2], 22) + (16.0 if not it[4].is_empty() else 0.0)
@@ -59,6 +60,8 @@ func _draw_topbar(font: Font) -> float:
 	draw_set_transform(Vector2(x, y), 0.0, Vector2(k, k))
 	_draw_dial(Vector2(30, TOPBAR_H / 2.0), 25.0)
 	draw_string(font, Vector2(64, 25), day, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, bone)
+	draw_string(font, Vector2(72.0 + w.call(day, 22), 25), best, HORIZONTAL_ALIGNMENT_LEFT, -1, 14,
+			Color(1, 0.72, 0.38) if fortress.day - 1 > _best else Color(0.66, 0.6, 0.5))
 	draw_string(font, Vector2(64, 46), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.78, 0.74, 0.66))
 	var ix := head
 	for it in items:
@@ -83,6 +86,8 @@ func _draw_topbar(font: Font) -> float:
 	var lines := []
 	if low_wood or _details > 0.0:
 		lines.append([("The fire dies in " if low_wood else "The fire burns for ") + fire, red.lerp(Color(1, 0.7, 0.35), blink) if low_wood else soft])
+	if fortress.fire and fortress.fire.life < 99.5 and not siege.raiding:
+		lines.append(["The fire is wounded – %d %%" % int(fortress.fire.life), Color(1, 0.7, 0.4)])
 	if not fortress.has_room() and fortress.residents.size() < Config.residents_max:
 		lines.append(["No room for newcomers – build or upgrade houses", Color(0.85, 0.9, 0.7, 0.9)])   # fünfzehnter Chat: Wohnplätze
 	elif _details > 0.0 and fortress.growth.next_troop_day() > 0:
@@ -157,7 +162,7 @@ func _draw_dial(c: Vector2, r: float) -> void:
 var _icons := {}
 func _icon(id: String) -> Texture2D:
 	if not _icons.has(id):
-		var path: String = "res://assets/ui/waren/%s.svg" % id
+		var path: String = "res://assets/ui/waren/%s.svg" % ("knochen" if id == "holz" and Run.treeless() else id)
 		_icons[id] = load(path) if ResourceLoader.exists(path) else null
 	return _icons[id]
 
@@ -168,6 +173,7 @@ func _flow(id: String) -> Array:
 	return [roundi(l.per_day_in(id)), roundi(l.per_day_out(id))] if l.ready() else []
 
 
+var _best := int(preload("res://scripts/save_game.gd").erbe().get("best", 0))   # längster Lauf (Nächte)
 var _details := 0.0        # Restzeit der aufgeklappten Einzelheiten
 var _bar_rect := Rect2()
 var top_end := 0.0          # Unterkante der oberen Leiste samt Einzelheiten (gate_button.gd, request_card.gd)
@@ -245,6 +251,8 @@ func _level_step() -> void:
 	_real_ms = now
 	_xp_glow = maxf(_xp_glow - dt * 3.0, 0.0)
 	if _lv_t < 0.0:
+		if not FirstNight.shows("level"):
+			return   # gefeiert wird erst am brennenden Feuer
 		_levels = _levels.filter(func(l): return l <= player.level)   # nach Laden/Neustart
 		if not _levels.is_empty() and _xp_shown() == Vector2(_levels[0] - 1, 1.0):
 			_lv_t = 0.0
@@ -483,6 +491,8 @@ func _toast_on(t: Array) -> bool:
 
 
 func toast(text: String, duration := 2.5, now := false) -> void:
+	if not now and not FirstNight.shows("top"):
+		return
 	_toasts.append([text, duration, now, WAIT_MAX if duration < 6.0 else INF])
 	if _toasts.size() > 4:
 		_toasts.pop_front()
@@ -532,7 +542,7 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var col := UiStyle.column(size)
 	var x := col.end.x - BAR_W - MARGIN
-	var y := _draw_topbar(font)
+	var y := _draw_topbar(font) if FirstNight.shows("top") else 0.0
 	_draw_player_bars(font)   # Leben, Wahn als Bogen links neben dem Helden
 	# Stufe und Erfahrung stehen jetzt direkt über der Skill-Leiste (Wunsch Max)
 	if not player.skill_bar.stash.is_empty():
@@ -542,9 +552,11 @@ func _draw() -> void:
 	var top := _draw_boss(font, _draw_siege(font))   # von oben nach unten gestapelt, nie übereinander
 	_big_y = maxf(size.y * 0.14 + UiStyle.safe_top(get_viewport()), top + 20.0)
 	_draw_toasts(font, top)
-	if player.is_alive() and UiStyle.fight < 1.0:   # Band unter den fünf Menü-Knöpfen (UiStyle.place_in_row)
-		_band(UiStyle.menu_row(size, 0).merge(UiStyle.menu_row(size, 4)), 0.72 * (1.0 - UiStyle.fight))
-	if fortress.construction.placing == "":   # sonst liegen dort die Knöpfe zum Setzen
+	if player.is_alive() and UiStyle.fight < 1.0:   # Band unter den Menü-Knöpfen (UiStyle.place_in_row)
+		var row := range(5).filter(FirstNight.row)
+		if not row.is_empty():
+			_band(UiStyle.menu_row(size, row[0]).merge(UiStyle.menu_row(size, row[-1])), 0.72 * (1.0 - UiStyle.fight))
+	if fortress.construction.placing == "" and FirstNight.shows("skills"):   # sonst liegen dort die Knöpfe zum Setzen
 		_draw_skill_bar(font, player.skill_bar)
 	_draw_combo()
 	_draw_level(font)
@@ -677,8 +689,9 @@ func _draw_hurt(v: float) -> void:
 
 func _draw_death(font: Font) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.7))
-	var lines := ["The light leaves you …", "%d seconds pass." % int(Config.death_time_loss),
-			"You wake by the fire."]
+	var lines := ["The light leaves you …"]
+	if not FirstNight.on():
+		lines += ["%d seconds pass." % int(Config.death_time_loss), "You wake by the fire."]
 	for i in lines.size():
 		var fs := 40 if i == 0 else 28
 		var ts := font.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
@@ -809,10 +822,10 @@ func _draw_skill_bar(font: Font, bar: Node) -> void:
 	elif not bar.active:
 		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Attack off" + (" – round button “Attack”" if UiStyle.is_phone() else ""),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.45))
-	elif not running or bar.waiting:
+	elif (not running or bar.waiting) and not FirstNight.on():
 		draw_string(font, Vector2(x0, y0 + slot_h + 34), "Bar resting – no enemy in range",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.4))
-	if not UiStyle.is_phone():   # am Handy steht das auf den runden Knöpfen
+	if not UiStyle.is_phone() and not FirstNight.on():   # am Handy steht das auf den runden Knöpfen
 		var keys := "Attack: %s  [V]" % bar.mode_name()
 		if player.combat.ult_unlocked():
 			var cd: float = player.combat.ult_cooldown_left()
@@ -865,7 +878,7 @@ func _draw_siege(font: Font) -> float:
 	var gate: Node3D = siege.gate
 	var w := 360.0
 	var x := (size.x - w) / 2.0
-	var title := "FINAL SIEGE" if siege.is_final else "SIEGE"
+	var title := "THE AVATAR'S STORM" if siege.avatar_storm() else "SIEGE"
 	if siege.raiding:
 		title = "THE CAMP IS BREACHED"
 	title += " · %d attackers" % siege.attackers_left()
@@ -875,6 +888,11 @@ func _draw_siege(font: Font) -> float:
 	if siege.raiding:
 		_draw_bar_at(font, x, y + 10, w, "They retreat in %d s" % ceili(siege.raid_left),
 				siege.raid_left / maxf(Config.raid_time, 1.0), Color(0.8, 0.25, 0.2))
+		var life: float = fortress.fire.life / 100.0   # 31.12.: geht es aus, ist der Lauf vorbei
+		var sm := _smooth_frac("fire", life)
+		y += 54.0
+		_draw_bar_at(font, x, y + 10, w, "The fire  %d %%" % ceili(life * 100.0), sm.x,
+				Color(1, 0.5, 0.15).lerp(Color(1, 0.15, 0.08), (0.5 + 0.5 * sin(_t * 9.0)) * (1.0 - life)), sm.y)
 	else:
 		_draw_bar_at(font, x, y + 10, w, "%s  %d / %d" % [gate.level_name(), ceili(gate.hp), int(gate.max_hp())],
 				gate.hp / maxf(gate.max_hp(), 1.0), Color(0.75, 0.5, 0.3))
@@ -928,9 +946,14 @@ func _draw_pointers(font: Font) -> void:
 		return
 	if player.global_position.z > -11.0:
 		return
+	if FirstNight.on():   # dort zeigen die Hinweise den Weg
+		return
+	if siege and siege.raiding:
+		_pointer(font, cam, fortress.fire.global_position, "The fire", Color(1, 0.35, 0.15))
+		return
 	if Gruft.open_near(player):
-		_pointer(font, cam, Gruft.MOUTH, "The Ossuary", Color(1, 0.5, 0.25))
-	_pointer(font, cam, Vector3(0, 0, -12), "Gate", Color(1, 0.7, 0.3))
+		_pointer(font, cam, Gruft.MOUTH, "The Ossuary", UiStyle.BONE)
+	_pointer(font, cam, Vector3(0, 0, -12), "Gate", UiStyle.BONE)
 
 
 ## Ziel in der Gruft: Name darüber, solange es im Bild ist, sonst ein Pfeil am Rand.

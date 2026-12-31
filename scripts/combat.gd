@@ -278,6 +278,7 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	player.runes.struck(target, amount, ctx)
 	if not target.is_alive():   # 19.12. Ahnengruft: Kills je Skill, Bewohner gerettet
 		Run.count("kills", 1.0, skill)
+		Chronicle.keeper_slew(get_tree().get_first_node_in_group("fortress").day)
 		if prey != null and is_instance_valid(prey) and prey.is_in_group("residents"):
 			Run.count("saved")
 	var mad: Dictionary = ctx.get("mad", {})
@@ -723,7 +724,7 @@ func _deal(id: String, f: String, hits: Dictionary, dmg: float, ctx: Dictionary,
 		while t < due[i][0]:
 			await get_tree().physics_frame
 			t += get_physics_process_delta_time()
-		var e: Node3D = due[i][1]
+		var e = due[i][1]   # ohne Typ: kann inzwischen tot und freigegeben sein
 		if not is_instance_valid(player) or not player.is_alive():
 			return
 		if not is_instance_valid(e) or not e.is_alive():

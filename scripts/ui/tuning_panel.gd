@@ -77,7 +77,8 @@ const ENTRIES := [
 	["Horde: Crawlers per wave", "horde_max", 50, 500, 50, "Performance! From the next horde night"],
 	["Horde every night on (1) / off (0)", "horde_always", 0, 1, 1, "to try it out; not on boss nights"],
 	["Gate health", "gate_health", 50, 600, 25, "from the next repair"],
-	["Nights until victory", "nights_to_win", 2, 60, 1, ""],
+	["Avatar every … nights", "avatar_every", 2, 60, 1, ""],
+	["Fire: % lost per second when trodden", "fire_tread_max", 0, 10, 0.5, "with 4 or more intruders in it"],
 	["Boss every … nights", "boss_night_every", 0, 25, 1, "0 = none"],
 	["Ash rain: chance per day", "rain_chance", 0, 1, 0.05, "from day 3, not on boss nights"],
 	["Ash rain: more attackers", "rain_more", 0, 1, 0.05, "0,3 = +30 %"],
@@ -128,13 +129,8 @@ func _ready() -> void:
 	scroll.add_child(_box)
 	_box.add_child(UiStyle.label("Adjust Values", 40, Color(1, 0.8, 0.45)))
 	_box.add_child(UiStyle.label("Change with − / +, then “Next” and try it out.", 22, Color(1, 1, 1, 0.6)))
-	var eco := UiStyle.button("", Color(1.0, 0.75, 0.4), 26, Vector2(0, 80))   # 21.12. Akku sparen / volle Pracht
-	eco.pressed.connect(func():
-		Config.power_save = not Config.power_save
-		Config.keep_as_default("power_save")
-		_eco_text(eco))
-	_eco_text(eco)
-	_box.add_child(eco)
+	_switch("power_save", "Graphics: Battery Saver  (30 FPS, cooler phone)", "Graphics: Full Glory  (all effects, warmer phone)")   # 21.12.
+	_switch("perf_card", "Measure frame rate: On  (card after each siege)", "Measure frame rate: Off")   # 31.12.
 	for e in ENTRIES:
 		if e.size() == 1:
 			var h := UiStyle.label(e[0], 30, Color(1, 0.75, 0.4))
@@ -177,9 +173,14 @@ func _process(_delta: float) -> void:
 	UiStyle.place_corner(_main_button, 3)
 
 
-func _eco_text(b: Button) -> void:
-	b.text = "Graphics: Battery Saver  (30 FPS, cooler phone)" if Config.power_save \
-			else "Graphics: Full Glory  (all effects, warmer phone)"
+## Breiter Knopf, der einen Wert an- und ausschaltet.
+func _switch(key: String, on: String, off: String) -> void:
+	var b := UiStyle.button(on if Config.get(key) else off, Color(1.0, 0.75, 0.4), 26, Vector2(0, 80))
+	b.pressed.connect(func():
+		Config.set(key, not Config.get(key))
+		Config.keep_as_default(key)
+		b.text = on if Config.get(key) else off)
+	_box.add_child(b)
 
 
 func _row(e: Array) -> Control:

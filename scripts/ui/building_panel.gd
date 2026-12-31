@@ -347,7 +347,7 @@ func _workshop() -> void:
 			var have: int = posts - fortress.defense.guards_need(g, b)
 			var cell := _row(6)
 			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cell.add_child(_icon(g, 36))
+			cell.add_child(UiStyle.icon(g, 36))
 			var n := _text("%d/%d" % [have, posts], 21, Color(0.62, 0.9, 0.62) if have >= posts else UiStyle.BONE)
 			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			cell.add_child(n)
@@ -360,7 +360,7 @@ func _workshop() -> void:
 		_stepper(Goods.name_of(g), "%d in storage" % int(fortress.amount(g)), str(v), v > 0, true,
 				func(s): b.limits[g] = maxi(v + s * step, 0), g)
 	var row := _row(10)
-	row.add_child(_icon("boegen", 36))
+	row.add_child(UiStyle.icon("boegen", 36))
 	var l := _text("%d of %d residents carry a bow" % [fortress.defense.armed_count(), fortress.residents.size()], 20)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
@@ -584,8 +584,8 @@ var _way := ""
 
 func _paths() -> void:
 	_box.add_child(_section("Level 4: choose one path"))
-	_box.add_child(_text("The choice is final. Bosses of night %d and %d carry an Ember Heart (you have %d)" % [Config.boss_night_every,
-			Config.boss_night_every * 2, int(fortress.amount("herz"))], 18, Color(1, 1, 1, 0.6)))
+	_box.add_child(_text("The choice is final. The boss of every %dth night carries an Ember Heart (you have %d)" % [Config.boss_night_every,
+			int(fortress.amount("herz"))], 18, Color(1, 1, 1, 0.6)))
 	var why: String = fortress.missing_text(Config.path_cost)
 	for w: String in ["a", "b"]:
 		var sure: bool = _way == b.kind + w and why == ""
@@ -655,18 +655,6 @@ func _row(gap: int) -> HBoxContainer:
 	return row
 
 
-## Symbol: Ware (waren/) oder Linien-Symbol (symbole/).
-func _icon(id: String, px: int) -> TextureRect:
-	var t := TextureRect.new()
-	var ware: String = BuildingSigns.WARE_ICON % id
-	t.texture = load(ware if ResourceLoader.exists(ware) else "res://assets/ui/symbole/%s.svg" % id)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	t.custom_minimum_size = Vector2(px, px)
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return t
-
-
 ## Knopf „Symbol · Name und Wirkung · Preis“; was fehlt, steht rot. lock: Grund statt Preis („from level 2“).
 func _offer(icon: String, title: String, effect: String, cost: Dictionary, lock := "", main := false) -> Button:
 	var btn := UiStyle.button("", UiStyle.BONE, 20, Vector2(0, 92 if main else 78), main)
@@ -676,7 +664,7 @@ func _offer(icon: String, title: String, effect: String, cost: Dictionary, lock 
 	row.offset_right = -16
 	btn.add_child(row)
 	if icon != "":
-		row.add_child(_icon(icon, 40))
+		row.add_child(UiStyle.icon(icon, 40))
 	var mid := VBoxContainer.new()
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -694,7 +682,7 @@ func _offer(icon: String, title: String, effect: String, cost: Dictionary, lock 
 		var miss: Dictionary = fortress.cost_missing(cost)
 		for g in cost:
 			var c := _row(3)
-			c.add_child(_icon(g, 28))
+			c.add_child(UiStyle.icon(g, 28))
 			c.add_child(_fixed(str(cost[g]), 21, Color(1.0, 0.45, 0.38) if miss.has(g) else UiStyle.BONE))
 			row.add_child(c)
 	return btn
@@ -720,7 +708,7 @@ func _buy(icon: String, title: String, effect: String, cost: Dictionary, f: Call
 ## Zeile „Symbol · Name, darunter Zustand · [−] Wert [+]“; f bekommt −1 oder +1, danach wird neu aufgebaut.
 func _stepper(title: String, sub: String, value: String, can_minus: bool, can_plus: bool, f: Callable, icon: String) -> void:
 	var row := _row(8)
-	row.add_child(_icon(icon, 36))
+	row.add_child(UiStyle.icon(icon, 36))
 	var mid := VBoxContainer.new()
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER

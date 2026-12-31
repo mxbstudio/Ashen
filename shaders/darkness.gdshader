@@ -124,7 +124,7 @@ void fragment() {
 		tint_k = amount;
 		// Saum: ganz außen glimmt es tiefrot
 		float rim = smoothstep(0.02, 0.18, light) * (1.0 - smoothstep(0.18, 0.4, light));
-		add += vec3(0.06, 0.012, 0.004) * rim;
+		add += vec3(0.02, 0.004, 0.001) * rim;
 		// Ranken-Saum: die Finger glimmen an den Kanten
 		add += vec3(0.12, 0.03, 0.01) * tend * (1.0 - tend) * 4.0 * light;
 	}
@@ -138,7 +138,8 @@ void fragment() {
 				break;
 			}
 			vec4 l = lights[i];
-			vec4 c = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(l.x, 1.4, l.y, 1.0));
+			vec4 at = VIEW_MATRIX * vec4(l.x, 1.4, l.y, 1.0);
+			vec4 c = PROJECTION_MATRIX * at;
 			if (c.w <= 0.1) {
 				continue;
 			}
@@ -148,7 +149,7 @@ void fragment() {
 			float h = exp(-dot(dv, dv) / max(size * size, 0.00001));
 			int k = int(l.w + 0.5);
 			k = k >= 10 ? k - 10 : k;
-			halo += light_mid(k) * h;
+			halo += light_mid(k) * h * smoothstep(2.2, 0.9, view.z - at.z);   // nicht vor einer Wand, die die Flamme verdeckt
 		}
 		glow = halo * 0.16;
 	}

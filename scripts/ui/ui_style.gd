@@ -46,7 +46,7 @@ static func sheet() -> StyleBox:
 	return sb
 
 
-## Gemaltes Bild (tools/ui/bilder/): karten/<skill>, gebaeude/<modell>, waren_bild/<ware>, koepfe/<figur>. Ohne Bild: null.
+## Gemaltes Bild aus 3D-Modellen: gebaeude/<modell>, koepfe/<figur>. Ohne Bild: null.
 static func art(path: String) -> Texture2D:
 	if not _tex.has(path):
 		var p := "res://assets/ui/%s.webp" % path
@@ -54,15 +54,9 @@ static func art(path: String) -> Texture2D:
 	return _tex[path]
 
 
-## Hochformat-Karte (Form- und Skillkarten): Bild, unten abgedunkelt für den Namen, darüber der Goldrand – füllt rect ganz aus.
-static func draw_card(ci: CanvasItem, rect: Rect2, image := "karten/leer") -> void:
-	var inner := rect.grow(-rect.size.x * 0.022)
-	ci.draw_texture_rect(art(image if art(image) else "karten/leer"), inner, false)
-	var y := inner.position.y + inner.size.y * 0.62
-	var dark := Color(0.012, 0.012, 0.016, 0.9)
-	ci.draw_polygon([Vector2(inner.position.x, y), Vector2(inner.end.x, y), inner.end, Vector2(inner.position.x, inner.end.y)],
-			[Color(dark, 0.0), Color(dark, 0.0), dark, dark])
-	ci.draw_texture_rect(_bild("karte_rahmen"), rect, false)
+## Hochformat-Karte mit Goldrand (Form- und Skillkarten, 17.12.) – füllt rect ganz aus.
+static func draw_card(ci: CanvasItem, rect: Rect2) -> void:
+	ci.draw_texture_rect(_bild("karte"), rect, false)
 
 
 ## Hintergrund der Vollbild-Menüs: dunkler Rauch, Glut am unteren Rand.
@@ -101,13 +95,27 @@ static func picture(path: String, size: Vector2, fade := 0.0, dim := 1.0, zoom :
 	return c
 
 
-## Preis in Bildern: je Ware Bild und Zahl, rot, was fehlt.
+## Symbol: Ware (waren/) oder Linien-Symbol (symbole/). Ohne Bäume heißt Holz „Bone“.
+static func icon(id: String, px: int) -> TextureRect:
+	var t := TextureRect.new()
+	var ware := "res://assets/ui/waren/%s.svg" % ("knochen" if id == "holz" and Run.treeless() else id)
+	t.texture = load(ware if ResourceLoader.exists(ware) else "res://assets/ui/symbole/%s.svg" % id)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.custom_minimum_size = Vector2(px, px)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+## Preis in Bildern: je Ware Symbol und Zahl, rot, was fehlt.
 static func price(cost: Dictionary, have: Callable, dim := 1.0) -> Control:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 4)
 	for g in cost:
-		row.add_child(picture("waren_bild/" + g, Vector2(38, 38), 0.0, dim * 1.7, 1.15))
+		var i := icon(g, 30)
+		i.modulate.a = dim
+		row.add_child(i)
 		var l := label(str(cost[g]), 22, Color(BONE, dim) if have.call(g) >= cost[g] else Color(0.86, 0.3, 0.18))
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		l.custom_minimum_size.x = 34
@@ -228,7 +236,7 @@ static func place_corner(b: Button, i: int) -> void:
 		return
 	b.size = Vector2(54, 54)
 	b.position = Vector2(right_edge(b.get_viewport_rect().size) - 60.0, 4.0 + i * 58.0 + safe_top(b.get_viewport()))
-	var show := not b.get_tree().paused
+	var show := not b.get_tree().paused and (i >= 3 or not FirstNight.on())   # erste Nacht: nur „Menu“
 	if b.visible != show:   # nur bei Bedarf ändern, sonst geht ein Fingertipp verloren
 		b.visible = show
 
@@ -411,7 +419,7 @@ static func place_in_row(b: Control, i: int) -> void:
 	var r := menu_row(b.get_viewport_rect().size, i)
 	b.custom_minimum_size = r.size
 	b.size = r.size
-	b.position = r.position + (Vector2(0, 9999) if fight >= 1.0 else Vector2.ZERO)
+	b.position = r.position + (Vector2(0, 9999) if fight >= 1.0 or not FirstNight.row(i) else Vector2.ZERO)
 	b.modulate.a = 1.0 - fight
 
 

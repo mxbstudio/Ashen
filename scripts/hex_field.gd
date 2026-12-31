@@ -90,6 +90,7 @@ func release() -> void:
 
 ## Stufenaufstieg: nur feine weiße Linien.
 func lines() -> void:
+	add_to_group("no_photo")
 	_mat.set_shader_parameter("lines", true)
 	strike()
 

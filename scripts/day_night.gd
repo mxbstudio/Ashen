@@ -56,8 +56,9 @@ func _update_lit() -> void:
 		for r in get_tree().get_nodes_in_group("residents"):
 			if r._path.is_empty():
 				here.append(r.global_position)
+	var blaze: bool = get_tree().get_first_node_in_group("fortress").hearth.blaze > 0.0
 	for l in get_tree().get_nodes_in_group("way_lamps"):   # Laternen am Weg und über den Gassen
-		LookProp.set_lit(l, Lights.night > 0.35)
+		LookProp.set_lit(l, Lights.night > 0.35 and FirstNight.lit_at(l.global_position))
 	for b in get_tree().get_nodes_in_group("buildings"):
 		_night_lamp(b, Lights.night > 0.35)
 	for b in get_tree().get_nodes_in_group("buildings"):
@@ -66,7 +67,7 @@ func _update_lit() -> void:
 			continue
 		var c: Vector3 = look.global_position
 		var rr: float = look.get_meta("lit_r") * look.global_basis.x.length()
-		LookProp.set_lit(look, here.any(func(p): return Vector2(p.x - c.x, p.z - c.z).length() < rr))
+		LookProp.set_lit(look, blaze or here.any(func(p): return Vector2(p.x - c.x, p.z - c.z).length() < rr))
 
 
 func _apply(n: float) -> void:

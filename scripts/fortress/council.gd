@@ -13,6 +13,9 @@ extends Node
 enum Mode { OFF, SUGGEST, SELF }
 const MODE_NAMES := ["Off", "Suggestions", "Acts alone"]
 
+const FIRST := [["kitchen", "There is grain, and no one can eat it raw. We need a fire to cook on."],
+	["woodcutter", "The fire ate through the woodpile overnight. Someone has to cut more, every day."]]
+
 var mode := Mode.SUGGEST
 var proposal := {}                 # {key, kind, b (Ausbau) oder pos (Neubau), why, ask}
 var clearing := {}                 # beschlossener Neubau {kind, pos, faces, day}, auf dessen Platz erst Bäume fallen müssen
@@ -71,7 +74,14 @@ func _update_elder() -> void:
 func _plan() -> Dictionary:
 	var f := _fort()
 	var l: RefCounted = f.ledger
-	if not l.ready() or not f.construction.sites().is_empty() or not clearing.is_empty():
+	if not f.construction.sites().is_empty() or not clearing.is_empty():
+		return {}
+	for s in FIRST:   # 31.12.: die ersten Schritte sagt das Dorf, nicht eine Meldung beim Start
+		if not f.has_built(s[0]):
+			var p := _new(s[0], s[1])
+			if not p.is_empty():
+				return p
+	if not l.ready():
 		return {}
 	if f.defense.gate_level() > 1:   # ein schwaches Tor geht vor allem anderen
 		var g2 := _gate()
@@ -88,7 +98,7 @@ func _plan() -> Dictionary:
 		return _grow("gatherer", "We eat %d a day and bring in %d. We need more hands in the grove." % [roundi(eat),
 				roundi(l.per_day_in("food"))])
 	# Holz: nur wenn der Vorrat schwindet (Bauen kostet auch Holz – das allein ist kein Engpass)
-	if l.net("holz") < 0.0 and f.wood_seconds_left() < Config.day_length * 2.0:
+	if not Run.treeless() and l.net("holz") < 0.0 and f.wood_seconds_left() < Config.day_length * 2.0:
 		return _grow("woodcutter", "We burn %d wood a day and bring in %d. The fire will starve before we do." % [
 				roundi(l.per_day_out("holz")), roundi(l.per_day_in("holz"))])
 	# Die erste Verstärkung ist billig und rettet die frühen Nächte: vor neuen Häusern, sobald gekocht wird
@@ -197,9 +207,8 @@ func _new(kind: String, why: String) -> Dictionary:
 	if _declined.get(key, -9) >= f.day - 1:
 		return {}
 	if not f.growth.kind_unlocked(kind):
-		for group in Growth.UNLOCKS.get(kind, []) + Growth._cost_needs(kind):   # erst das, was es freischaltet
-			if not group.any(func(k): return f.has_built(k)):
-				return _grow(group[0], why)
+		for group in f.growth.missing_groups(kind):   # erst das, was es freischaltet
+			return _grow(group[0], why)
 		return {}
 	var miss: Dictionary = f.cost_missing(BuildingData.kind_cost(kind), true)
 	if not miss.is_empty():
