@@ -189,7 +189,7 @@ func _collect() -> Dictionary:
 		"gruft": get_tree().get_first_node_in_group("gruft").save_data(),
 		"outland": get_tree().get_first_node_in_group("outland").save_data(),
 		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level, "gate_low": siege.gate.low,
-				"rain": siege.rain_day, "fire": fortress.fire.life},
+				"rain": siege.rain_day, "dread": siege.dread, "fire": fortress.fire.life},
 		"boss_defeated": get_parent().boss_defeated,
 	}
 	# Gebäude und Baustellen (Etappe 4: frei gesetzt, deshalb mit Art und Lage)
@@ -253,6 +253,7 @@ func apply(d: Dictionary) -> void:
 	siege.count = int(s.get("count", 0))
 	siege.last_night = int(s.get("last_night", 0))
 	siege.rain_day = int(s.get("rain", 0))
+	siege.dread = float(s.get("dread", 0.0))
 	siege.fire.life = float(s.get("fire", 100.0))
 	siege.gate.set_level(int(s.get("gate_level", 1)))   # Etappe 10: Tor ausgebaut
 	siege.gate.low = float(s.get("gate_low", 1.0))

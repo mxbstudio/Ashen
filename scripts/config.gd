@@ -521,6 +521,7 @@ var raid_time := 60.0              # s, dann ziehen die Übrigen mit ihrer Beute
 var raid_extra := 6                # so viele noch nicht erschienene Angreifer strömen höchstens noch nach
 var raid_plunder_seconds := 1.5    # s je geraubter Ware (Einbruch ins Lager)
 var raid_loot := 4                 # so viele Waren schleppt ein Eindringling vom Lagerplatz weg, dann flieht er damit
+var raid_deaths := 0.2             # höchstens dieser Anteil der Bewohner stirbt je Einbruch, dann verbarrikadieren sich die anderen
 var raid_hunt_range := 14.0        # m – so weit suchen Eindringlinge im Lager nach Bewohnern
 var raid_damage_factor := 0.75     # Schaden der Eindringlinge an Bewohnern im Lager (× zum Schaden draußen)
 # --- Neue Gegner und Angriffsformen (18. Chat, Wunsch Max: abwechslungsreichere Belagerungen, kein Untergraben) ---
@@ -566,6 +567,28 @@ var enemy_power_per_day := 0.06    # Gegner werden jeden Tag stärker: Leben und
 var enemy_late_from := 5          # 26.12.: ab dem Tag danach kommen je Tag noch enemy_late_per_day dazu (sonst sind Nacht 8 bis 19 Routine)
 var enemy_late_per_day := 0.15     # (26.12. erst 0,10 ab Tag 7: gegen den stärkeren Helden zu leicht)
 var enemy_life_share := 0.45       # 29.12.: ihr Leben wächst nur mit diesem Anteil davon (Tag 10: ×1,6, Tag 20: ×2,5), der Schaden voll
+# 31.12. Späte Nächte mit echter Gefahr (siege.dread, siege._turn_step)
+var dread_from := 6                # „Die Dunkelheit lernt“: ab dieser Nacht passt sie sich dem Dorf an
+var dread_step := 0.25             # blieb das Tor über 85 %: so viel stärker; über 60 %: 0,4 davon; unter 30 %: so viel schwächer, nach einem Einbruch dreimal
+var dread_max := 2.5               # höchstens; Schaden × (1 + dread), Leben mit enemy_life_share davon …
+var dread_size := 0.3              # … und Zahl der Angreifer mit diesem Anteil
+var turn_from := 8                 # „Die Nacht kippt“: ab dieser Nacht …
+var turn_chance := 0.5             # … folgt so oft eine zweite Nachtart (nicht in Boss-Nächten)
+var turn_left := 25                # sobald höchstens so viele der ersten übrig sind …
+var turn_gate := 0.8               # … und das Tor nie unter diesen Anteil fiel
+var turn_size := 0.5               # Zahl ihrer Angreifer ×
+# The Gravecaller (enemies/gravecaller.gd): steht weit draußen, nimmt sich die Glut der Gefallenen und ruft jeden einmal zurück
+var gravecaller_from := 8          # ab dieser Nacht …
+var gravecaller_chance := 0.35     # … kommt er so oft (nicht in Boss-Nächten, nicht in Bonereach)
+var gravecaller_after := 12.0      # s nach dem Läuten
+var gravecaller_dist := 27.0       # m vor dem Tor, dazu 12 bis 18 m seitlich
+var hp_gravecaller := 270.0
+var xp_gravecaller := 12
+var gravecaller_wait := 2.5        # s, bis ein Gefallener aufsteht …
+var gravecaller_life := 0.6        # … mit diesem Anteil seines Lebens
+var gravecaller_reach := 9.0       # m – näher, und Hände greifen aus dem Boden
+var gravecaller_grasp := 1.5       # m Halbmesser
+var gravecaller_pause := 1.6       # s zwischen zwei Griffen
 # Runenträger (enemies/elite.gd)
 var elite_night := 4                # ab dieser Nacht einer …
 var elite_every := 4                # … und alle so viele Nächte einer mehr (nicht in der Horde)

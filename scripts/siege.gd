@@ -46,6 +46,9 @@ var _night: Dictionary = NightData.DEFS["march"]
 var raiding := false               # Tor gefallen: Angreifer sind im Lager
 var raid_left := 0.0               # s, bis sie mit der Beute abziehen
 var ram := false                   # First Night: zuletzt kommt noch ein Rammbock-Träger
+var _spared := 0                   # … und so viele Bewohner überleben den Einbruch sicher
+var dread := 0.0                   # wie viel stärker die Dunkelheit wurde, weil das Tor zu leicht hielt (0 – Config.dread_max; im Spielstand)
+var _turn := ""                    # diese Nachtart folgt noch, wenn die erste fast geschlagen ist
 var _escaped := 0                  # so viele sind mit Beute entkommen
 var _omen_announced := false
 var _announced_day := 1            # für die Morgen-Meldung „Heute Nacht: Belagerung!“
@@ -283,31 +286,22 @@ func _start() -> void:
 	if not FirstNight.on():   # zählt nicht mit: neun Angreifer, die zweite Nacht bleibt wie immer
 		count += 1
 	_boss_tier = boss_tier(fortress.day)
-	_to_spawn = mini(Config.siege_size + Config.siege_growth * (count - 1), maxi(Config.siege_size_max, Config.siege_size))
+	_to_spawn = _usual_size()
 	if _boss_tier == 5 and fortress.day == Config.avatar_every:   # sein erstes Kommen: feste Größe
 		_to_spawn = Config.avatar_siege_size_boss if get_parent().get("boss_defeated") else Config.avatar_siege_size
 	elif rain_day == fortress.day:
 		_to_spawn = roundi(_to_spawn * (1.0 + Config.rain_more))
 	night_id = night_type(fortress.day)
 	_night = NightData.DEFS[night_id]
-	_to_spawn = roundi(_to_spawn * _night["size"] * get_tree().get_first_node_in_group("gruft").siege_factor())
-	_mini = maxi(count / Config.miniboss_every, 1) if _night.has("leader") else mini_boss(count, fortress.day)
+	_to_spawn = roundi(_to_spawn * _night["size"] * get_tree().get_first_node_in_group("gruft").siege_factor() * (1.0 + dread * Config.dread_size))
+	_turn = _second_type(fortress.day)
+	_mini = mini_boss(count, fortress.day)
 	_foes = _to_spawn
 	_boss_name = ""
 	_elites = 0 if _night.has("horde") or fortress.day < Config.elite_night else 1 + (fortress.day - Config.elite_night) / Config.elite_every
 	_elite_gap = _to_spawn / (_elites + 1)
 	_setup_extras()
-	_boss_t = 9.0 if _boss_tier > 0 or _mini > 0 else -1.0   # der Boss kommt nach den ersten Gruppen
-	_spawn_t = Config.horde_muster
-	if _night.has("horde"):
-		_horde = Horde.new()
-		spawner.add_child(_horde)
-		_horde.setup(gate, player)
-		_wave = mini(Config.horde_max, ceili(_to_spawn * Config.horde_first))
-		Sfx.play("howl", 6.0, 0.05)
-	else:
-		_spawn_t = 0.0
-	_column_done = false
+	_muster()
 	_enemies.clear()
 	_risers.clear()
 	var rise := ceili(_to_spawn * Config.remains_rise)
@@ -328,7 +322,61 @@ func _start() -> void:
 			"The bell tolls – the Avatar's storm!" if _boss_tier == 5 else "The bell tolls – siege!")
 
 
+func _usual_size() -> int:
+	return mini(Config.siege_size + Config.siege_growth * (count - 1), maxi(Config.siege_size_max, Config.siege_size))
+
+
+## Die Angreifer der Nachtart _night sammeln sich.
+func _muster() -> void:
+	if _night.has("leader"):
+		_mini = maxi(count / Config.miniboss_every, 1)
+	_boss_t = 9.0 if _boss_tier > 0 or _mini > 0 else -1.0   # der Boss kommt nach den ersten Gruppen
+	_column_done = false
+	_spawn_t = 0.0
+	if _night.has("horde"):
+		_horde = Horde.new()
+		spawner.add_child(_horde)
+		_horde.setup(gate, player)
+		_wave = mini(Config.horde_max, ceili(_to_spawn * Config.horde_first))
+		_spawn_t = Config.horde_muster
+		Sfx.play("howl", 6.0, 0.05)
+
+
+## 31.12. „Die Nacht kippt“: welche Nachtart in Nacht n noch nachkommt ("" = keine). Steht mit dem Lauf fest.
+func _second_type(n: int) -> String:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([Run.world_seed, "turn", n])
+	if n < Config.turn_from or boss_tier(n) > 0 or r.randf() >= Config.turn_chance:
+		return ""
+	var pool: Array = NightData.DEFS.keys().filter(func(id): return id != "march" and id != night_id and NightData.DEFS[id]["from"] <= n)
+	return pool[r.randi() % pool.size()]
+
+
+## Die erste Welle ist fast geschlagen, und das Tor steht noch gut da: Die zweite rückt an.
+func _turn_step() -> void:
+	if _turn == "" or raiding or _boss_t >= 0.0 or attackers_left() > mini(Config.turn_left, _foes / 3):
+		return
+	if gate.low < Config.turn_gate:
+		_turn = ""
+		return
+	if _horde:   # der Rest des Schwarms kämpft als einzelne Kriecher weiter
+		_enemies.append_array(_horde.break_in(_horde.count()))
+		_horde.finish()
+		_horde = null
+	night_id = _turn
+	_turn = ""
+	_night = NightData.DEFS[night_id]
+	var more := roundi(_usual_size() * _night["size"] * Config.turn_size * (1.0 + dread * Config.dread_size))
+	_to_spawn += more
+	_foes += more
+	_elites = 0
+	_mini = 0
+	_crow_flocks += _night.get("crows", 0)
+	_muster()
+
+
 func _spawn_step(delta: float) -> void:
+	_turn_step()
 	if _boss_t >= 0.0:
 		_boss_t -= delta
 		if _boss_t < 0.0:
@@ -351,7 +399,7 @@ func _spawn_step(delta: float) -> void:
 			_spawn_t = 1.0
 			return
 		_column_done = true
-		_spawn_t = Config.siege_squad_interval * 2.0
+		_spawn_t = Config.siege_squad_interval * 2.0 / (1.0 + 2.0 * dread)
 		_open_squad = _new_squad(true)
 		for i in n:
 			if _to_spawn <= 0:
@@ -373,7 +421,7 @@ func _spawn_step(delta: float) -> void:
 		if n < mini(3, _to_spawn):
 			_spawn_t = 1.0   # warten, bis Platz für einen richtigen Trupp ist (kein Grüppchen aus 1–2)
 			return
-		_spawn_t = Config.siege_squad_interval
+		_spawn_t = Config.siege_squad_interval / (1.0 + dread)
 		_open_squad = _new_squad()
 		for i in n:
 			if _to_spawn <= 0:
@@ -531,14 +579,14 @@ func _make(script: Script) -> EnemyBase:
 	e.player = player
 	e.siege_gate = gate
 	e.raider = raiding
-	e.hp_scale = _night.get("hp", 1.0)
+	e.hp_scale = _night.get("hp", 1.0) * (1.0 + dread * Config.enemy_life_share)
 	return e
 
 
 func _place(e: EnemyBase, pos: Vector3) -> void:
 	spawner.add_child(e)
 	e.speed *= _night.get("speed", 1.0)
-	e.power *= _night.get("power", 1.0)
+	e.power *= _night.get("power", 1.0) * (1.0 + dread)
 	e.xp *= _night.get("xp", 1)
 	e.global_position = pos
 	if _open_squad != null:   # 24. Chat: in den Trupp
@@ -787,6 +835,7 @@ func _on_gate_broken() -> void:
 	Run.count("gate")   # 19.12. Ahnengruft
 	_escaped = 0
 	raid_left = Config.raid_time
+	_spared = fortress.residents.size() - ceili(fortress.residents.size() * Config.raid_deaths)
 	_elites = 0
 	_risers.clear()
 	_to_spawn = mini(_to_spawn, Config.raid_extra)   # ein paar strömen noch nach
@@ -811,6 +860,11 @@ func _break_in() -> void:
 		_enemies.append(e)
 
 
+## Einbruch: So viele sind schon tot, dass sich die anderen verbarrikadieren. Ab da stirbt keiner mehr.
+func barricaded() -> bool:
+	return raiding and fortress.residents.size() <= _spared
+
+
 ## Ein Eindringling ist mit seiner Beute durchs Tor entkommen.
 func raider_escaped(_e: Node3D) -> void:
 	_escaped += 1
@@ -832,10 +886,22 @@ func _dismiss() -> void:
 
 ## Diese Nacht in die Chronik (auch, wenn mitten in der Belagerung das Feuer erlischt: main.gd).
 func chronicle(held: bool) -> void:
-	Chronicle.night(fortress.day, night_id, held, _foes, gate.low if held else 0.0, _boss_name, _boss_tier > 0)
+	Chronicle.night(fortress.day, night_type(fortress.day), held, _foes, gate.low if held else 0.0, _boss_name, _boss_tier > 0)
+
+
+## 31.12. „Die Dunkelheit lernt“: Hielt das Tor mühelos, kommt sie stärker wieder; war es knapp oder fiel es, lässt sie nach.
+## Eine feste Stärke passt nie: dieselbe Nacht zerbricht ein Dorf und lässt ein anderes unberührt.
+func _learn(held: bool) -> void:
+	if fortress.day < Config.dread_from:
+		return
+	var k := -3.0
+	if held:
+		k = 1.0 if gate.low > 0.85 else (0.4 if gate.low > 0.6 else (0.0 if gate.low > 0.3 else -1.0))
+	dread = clampf(dread + k * Config.dread_step, 0.0, Config.dread_max)
 
 
 func _end(held: bool) -> void:
+	_learn(held)
 	var was_raid := raiding
 	var avatar := avatar_storm()
 	raiding = false
