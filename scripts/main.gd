@@ -49,21 +49,24 @@ func intro() -> void:
 ## 31. Chat (FPS): die 3D-Welt in geringerer Auflösung zeichnen (Werte-Menü „Grafik: Auflösung 3D“) – Bedienung und
 ## Schrift bleiben scharf. Spart vor allem bei großen Bildschirmen (die Dunkelheit wird für jeden Bildpunkt gerechnet).
 ## 15.12.: „Auflösung automatisch“ – unter 40 FPS (2 s lang) eine Stufe gröber, bis 60 % der eingestellten Auflösung;
-## über 55 FPS (4 s lang) wieder eine Stufe feiner.
+## über 55 FPS (4 s lang) wieder eine Stufe feiner. 31.12.: im Battery Saver (höchstens 30 FPS) gelten 25 und 28, sonst
+## fiele das Bild dort immer auf die gröbste Stufe. Nach jedem Rückschritt wartet es doppelt so lange, damit es nicht pendelt.
 var _auto_k := 1.0
 var _slow_t := 0.0
 var _fast_t := 0.0
+var _patience := 4.0
 
 
 func _process(delta: float) -> void:
 	if Config.render_auto:
 		var fps := Engine.get_frames_per_second()
-		_slow_t = _slow_t + delta if fps < 40 else 0.0
-		_fast_t = _fast_t + delta if fps > 55 else 0.0
-		if _slow_t > 2.0 and _auto_k > 0.6:
+		_slow_t = _slow_t + delta if fps < Config.eco(40, 25) else 0.0
+		_fast_t = _fast_t + delta if fps > Config.eco(55, 28) else 0.0
+		if _slow_t > 2.0 and _auto_k > 0.65:   # Stufen 1,0 … 0,6
 			_auto_k -= 0.1
+			_patience = minf(_patience * 2.0, 60.0)
 			_slow_t = 0.0
-		elif _fast_t > 4.0 and _auto_k < 1.0:
+		elif _fast_t > _patience and _auto_k < 0.95:
 			_auto_k += 0.1
 			_fast_t = 0.0
 	else:

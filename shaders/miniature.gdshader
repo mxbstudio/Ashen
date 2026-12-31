@@ -112,7 +112,7 @@ void fragment() {
 	}
 	col = mix(col, vec3(l) * vec3(0.72, 0.86, 1.18), moon * (1.0 - lit) * 0.8);
 	col = (col - 0.5) * contrast + 0.5;
-	col *= mix(vec3(1.0), mix(vec3(0.78, 0.86, 1.04), vec3(1.07, 0.98, 0.86), lit), grade);   // kalt … warm
+	col *= mix(vec3(1.0), mix(vec3(0.78, 0.86, 1.04), vec3(1.02, 1.0, 0.95), lit), grade);   // kalt … warm
 	col = clamp(col, 0.0, 1.0);
 	col = mix(col, col * col * (3.0 - 2.0 * col), 0.3 * grade);   // S-Kurve: Schwarz tiefer, Licht kräftiger
 	col = mix(col, raw * vec3(0.95, 0.7, 0.7), blood);

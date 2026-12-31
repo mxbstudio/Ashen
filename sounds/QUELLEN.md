@@ -78,3 +78,5 @@ noch hier (`<klang>_1.ogg`), die anderen sind gelöscht.
 | `rooster_1.ogg` (früher Kandidat 2) | FF_ES_foley_rooster_morning.wav | Field & Foley | `c6805f0c-c264-4951-a4b6-b9b34fa7bb7c` |
 | `howl_1.ogg` (früher Kandidat 3) | FF_HFFX_sfx_creature_howl_brown.wav | Field & Foley | `d335c158-224d-493a-a674-5df9348a2cd6` |
 | `whisper_1.ogg` (früher Kandidat 3) | Soundiron_Sick2_Ambience_Evp_11.wav | Soundiron | `df935e15-8250-4945-9f7a-abd7c1d5cc3d` |
+
+Raumklänge der Gruft (`gruft_*.ogg`, 31.12.): selbst gerechnet mit `tools/klang/gruft_klang.py`, keine fremde Quelle.

@@ -26,6 +26,9 @@ void fragment() {
 	ALBEDO = mix(c, vec3(0.02), step(0.01, COLOR.a)) + flash;
 	float heat = smoothstep(0.2, 0.8, texture(ash_tex, q * 0.9).b * 0.6 + texture(ash_tex, q * 0.4).r * 0.4);   // Kruste und heiße Stellen
 	vec3 tone = COLOR.rgb * vec3(1.0, COLOR.g < COLOR.r ? mix(0.7, 1.08, heat) : 1.0, 1.0);
+	if (COLOR.a > 0.95 && COLOR.r > COLOR.b) {
+		tone = vec3(0.62, 0.45, 0.27);   // bewohnte Fenster: Talglicht, Orange bleibt den Öfen
+	}
 	EMISSION = tone * COLOR.a * (0.35 + 1.1 * heat) * 1.8 * flicker * (COLOR.a > 0.95 ? glow : 1.0);
 	if (COLOR.b > 0.95) {
 		ALBEDO = vec3(0.0);

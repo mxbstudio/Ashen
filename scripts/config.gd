@@ -325,6 +325,7 @@ var render_scale := 1.0          # 31. Chat (FPS): Anteil der Auflösung, in der
 var power_save := OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("android") \
 		or OS.has_feature("ios")   # 21.12. (Max, Handy wird warm): „Battery Saver“ – siehe eco(); am Handy Standard an
 var render_auto := true          # 15.12. (FPS): bei unter 40 FPS die 3D-Welt bis auf 60 % gröber zeichnen, bei Luft zurück
+var perf_card := false           # 31.12.: nach jeder Belagerung eine Karte mit der gemessenen Bildrate (ui/perf_card.gd)
 var light_map_m := 0.15          # 15.12. (FPS): Meter je Punkt der Lichtkarte (Lichtkreise + Schatten); größer = mehr FPS, gröbere Schattenränder
 var look_grade := 0.2              # 60. Chat: düstere Farbabstufung (Farbe nur im Licht, kalte Schatten, Vignette; 0 = aus)
 var look_grain := 1.0              # 60. Chat: feine Filmkörnung (nur mit look_grade)
