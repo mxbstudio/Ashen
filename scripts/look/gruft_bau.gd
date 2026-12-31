@@ -1,4 +1,4 @@
-## Baut eine Etage der Gruft (24.12.): Räume aus acht Bausteinen, entlang eines gewürfelten Wegs verbunden, Boden aus
+## Baut eine Etage der Gruft (24.12.): Räume (Formen und Einrichtung: gruft_raum.gd) an einem gewürfelten Weg, Boden aus
 ## Sechseck-Platten, Wände aus Basaltsäulen. Jede Wandsäule ist nur so hoch, dass sie keinen Boden hinter sich verdeckt.
 ## Nur Bauen; was darin geschieht, steht in zones/gruft.gd. Alle Orte relativ zu root.
 class_name GruftBau
@@ -8,13 +8,14 @@ const S := 0.78                    # Halbmesser einer Bodenplatte (m)
 const CELL := 15.5                 # Abstand der Raummitten
 const DEPTH := 3                   # Wand: so viele Säulenreihen
 const NOISE := preload("res://shaders/smoke_noise.png")
-const KINDS := ["pillars", "coffins", "round", "heap", "gallery", "cross", "rubble", "ring"]
 
 var root: Node3D
 var rng := RandomNumberGenerator.new()
 var rooms: Array[Vector2] = []     # Mitten; 0 = Ankunft, main - 1 = letzter Raum des Wegs, danach Seitenräume
 var main := 0
-var floor_mat: ShaderMaterial
+var floor_mats: Array[ShaderMaterial] = []   # je Raum
+var kinds: Array = []              # Raumart je Raum (gruft_raum.gd)
+var sleepers := {}                 # Raum → [Vector3(x, Blickrichtung, z)]: Plätze für Gegner, die reglos zwischen Statuen stehen
 var glow_mat: ShaderMaterial       # Glut in den Fugen (für das Portal)
 var stairs_at := Vector3.ZERO      # davor steht der Held, um hinabzusteigen
 
@@ -24,13 +25,15 @@ var seen := {}                     # davon schon entdeckt (Karte)
 
 var _shapes: Array = []            # ["r", Mitte, halbe Größe] · ["c", Mitte, Halbmesser] · ["l", von, bis, halbe Breite]
 var _hole := Rect2()               # Treppenschacht: weder Boden noch Wand
-var _kinds: Array = []
+var _pits: Array = []              # [Mitte, Halbmesser, Raum, Stege?]: Schächte; über Stege-Schächte führen Gänge und "p"-Formen
+var _links: Array = []             # [Raum, Raum]
 var _solid: StaticBody3D
 
 static var _mats := {}
 
 
-func _init(parent: Node3D, main_rooms: int, side_rooms: int, stairs: bool) -> void:
+## kinds_of: Räume, die auf dieser Etage vorkommen (mindestens so viele, wie gebraucht werden).
+func _init(parent: Node3D, main_rooms: int, side_rooms: int, stairs: bool, kinds_of: Array = []) -> void:
 	root = parent
 	rng.randomize()
 	main = main_rooms
@@ -38,27 +41,26 @@ func _init(parent: Node3D, main_rooms: int, side_rooms: int, stairs: bool) -> vo
 	root.add_child(_solid)
 	if main_rooms == 0:
 		return   # nur einzelne Stücke (mouth)
-	_plan(main_rooms, side_rooms, stairs)
+	_plan(main_rooms, side_rooms, stairs, kinds_of)
 	_build_ground()
 	for i in rooms.size():
-		_furnish(i)
+		GruftRaum.furnish(self, i)
 	if stairs:
 		_stairs(Vector3(_hole.get_center().x, 0, _hole.end.y))
 
 
 # --- Grundriss -------------------------------------------------------------------------------------------------
 
-func _plan(main_rooms: int, side_rooms: int, stairs: bool) -> void:
+func _plan(main_rooms: int, side_rooms: int, stairs: bool, kinds_of: Array) -> void:
 	var cells: Array[Vector2i] = [Vector2i.ZERO]
-	var links := []
 	const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 	while cells.size() < main_rooms:
 		var free := DIRS.filter(func(d): return not cells.has(cells[-1] + d))
 		if free.is_empty():   # im Kreis gelaufen: noch einmal
 			cells = [Vector2i.ZERO]
-			links.clear()
+			_links.clear()
 			continue
-		links.append([cells.size() - 1, cells.size()])
+		_links.append([cells.size() - 1, cells.size()])
 		cells.append(cells[-1] + free[rng.randi() % free.size()])
 	var tries := 0
 	while cells.size() < main_rooms + side_rooms and tries < 60:
@@ -66,30 +68,25 @@ func _plan(main_rooms: int, side_rooms: int, stairs: bool) -> void:
 		var at := rng.randi_range(0, main_rooms - 2)
 		var c := cells[at] + DIRS[rng.randi() % 4]
 		if not cells.has(c):
-			links.append([at, cells.size()])
+			_links.append([at, cells.size()])
 			cells.append(c)
-	var bag := KINDS.duplicate()
+	var bag := kinds_of.duplicate()
+	for i in range(bag.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var k = bag[i]
+		bag[i] = bag[j]
+		bag[j] = k
+	var last := "arena"
+	if stairs:   # der Raum mit der Treppe braucht eine freie Rückwand
+		last = bag.filter(func(k): return GruftRaum.WITH_STAIRS.has(k))[0]
+		bag.erase(last)
 	for i in cells.size():
 		rooms.append(Vector2(cells[i]) * CELL)
-		if bag.is_empty():
-			bag = KINDS.duplicate()
-		var kind: String = "ring" if i == 0 else "arena" if i == main - 1 and not stairs else bag.pop_at(rng.randi() % bag.size())
-		_kinds.append(kind)
-		var m := rooms[i]
-		match kind:
-			"round", "ring":
-				_shapes.append(["c", m, 5.6])
-			"arena":
-				_shapes.append(["c", m, 7.0])
-			"gallery":
-				_shapes.append(["r", m, Vector2(6.0, 3.6) if rng.randf() < 0.5 else Vector2(3.6, 6.0)])
-			"cross":
-				_shapes.append(["r", m, Vector2(6.2, 2.9)])
-				_shapes.append(["r", m, Vector2(2.9, 6.2)])
-			_:
-				_shapes.append(["r", m, Vector2(rng.randf_range(4.9, 5.9), rng.randf_range(4.9, 5.9))])
-	for l in links:
-		_shapes.append(["l", rooms[l[0]], rooms[l[1]], rng.randf_range(1.5, 2.1)])
+		kinds.append("ring" if i == 0 else last if i == main - 1 else bag.pop_back())
+	for i in cells.size():
+		GruftRaum.shape(self, i)
+	for l in _links:
+		_shapes.append(["l", rooms[l[0]], rooms[l[1]], rng.randf_range(1.5, 2.1) if not "span" in [kinds[l[0]], kinds[l[1]]] else 2.1])
 	if stairs:   # Schacht an der Rückwand des letzten Raums, nach hinten hinab
 		var e := rooms[main - 1]
 		var x := e.x + (0.0 if not cells.has(cells[main - 1] + Vector2i(0, -1)) else 4.0)
@@ -99,8 +96,19 @@ func _plan(main_rooms: int, side_rooms: int, stairs: bool) -> void:
 
 
 func inside(p: Vector2) -> bool:
+	var pit := pit_at(p)
+	if not pit.is_empty() and not pit[3]:
+		return false
 	for s in _shapes:
+		if not pit.is_empty() and not s[0] in ["l", "p"]:
+			continue
 		match s[0]:
+			"p":           # Steinplatte über einem Schacht
+				if p.distance_to(s[1]) < s[2]:
+					return true
+			"d":           # auf der Spitze stehendes Viereck: im Bild liegt es gerade
+				if absf(p.x - s[1].x) + absf(p.y - s[1].y) < s[2]:
+					return true
 			"c":
 				var d: Vector2 = p - s[1]
 				if d.length() < s[2] + 0.5 * sin(d.angle() * 5.0 + s[1].x):
@@ -112,6 +120,26 @@ func inside(p: Vector2) -> bool:
 				if Geometry2D.get_closest_point_to_segment(p, s[1], s[2]).distance_to(p) < s[3]:
 					return true
 	return false
+
+
+func pit_at(p: Vector2) -> Array:
+	for e in _pits:
+		if p.distance_to(e[0]) < e[1]:
+			return e
+	return []
+
+
+func room_at(p: Vector2) -> int:
+	var best := 0
+	for i in rooms.size():
+		if p.distance_squared_to(rooms[i]) < p.distance_squared_to(rooms[best]):
+			best = i
+	return best
+
+
+## Führt von Raum i ein Gang in Richtung d (Einheitsvektor)?
+func leads(i: int, d: Vector2) -> bool:
+	return _links.any(func(l): return i in l and rooms[i].direction_to(rooms[l[1] if l[0] == i else l[0]]).dot(d) > 0.9)
 
 
 static func _ctr(t: Vector2i) -> Vector2:
@@ -138,20 +166,6 @@ func _build_ground() -> void:
 			if inside(c) and not _hole.has_point(c):
 				tiles[t] = 0
 	floor_tiles = tiles.duplicate()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for t in tiles:
-		_tile(st, t)
-	var ground := MeshInstance3D.new()
-	ground.mesh = st.commit()
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	floor_mat = ShaderMaterial.new()
-	floor_mat.shader = preload("res://shaders/gruft_boden.gdshader")
-	floor_mat.set_shader_parameter("top_tex", preload("res://assets/look/basalt_kopf.png"))
-	floor_mat.set_shader_parameter("nrm_tex", preload("res://assets/look/boden_steine_nrm.jpg"))
-	floor_mat.set_shader_parameter("noise_tex", NOISE)
-	floor_mat.set_shader_parameter("gain", 2.7)
-	floor_mat.set_shader_parameter("tint", Color(1.06, 1.0, 0.92))   # Knochenstaub: der Weg ist hell, die Wand schwarz
 	glow_mat = ShaderMaterial.new()
 	glow_mat.shader = preload("res://shaders/gruft_glut.gdshader")
 	glow_mat.set_shader_parameter("noise_tex", NOISE)
@@ -160,12 +174,24 @@ func _build_ground() -> void:
 	path_mat.shader = preload("res://shaders/gruft_pfad.gdshader")
 	path_mat.set_shader_parameter("noise_tex", NOISE)
 	path_mat.render_priority = 3
-	floor_mat.next_pass = path_mat
-	ground.material_override = floor_mat
-	root.add_child(ground)
+	# Boden und Wand je Raum ein Netz: So trifft jedes nur seine eigenen Lichter, und was nicht im Bild ist, fällt weg.
+	var grounds := _tools()
+	for t in floor_tiles:
+		_tile(grounds[room_at(_ctr(t))], t)
+	for i in rooms.size():
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/gruft_boden.gdshader")
+		m.set_shader_parameter("top_tex", preload("res://assets/look/basalt_kopf.png"))
+		m.set_shader_parameter("nrm_tex", preload("res://assets/look/boden_steine_nrm.jpg"))
+		m.set_shader_parameter("noise_tex", NOISE)
+		m.set_shader_parameter("gain", 2.7)
+		m.set_shader_parameter("tint", Color(1.06, 1.0, 0.92))   # Knochenstaub: der Weg ist hell, die Wand schwarz
+		m.next_pass = path_mat
+		floor_mats.append(m)
+		_add(grounds[i].commit(), m, Vector3.ZERO)
 	# Wand: Ring um Ring nach außen
-	var back := SurfaceTool.new()
-	back.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var walls := _tools()
+	var shafts := {}               # Schacht → Wand darunter
 	var post := CylinderShape3D.new()
 	post.radius = S * 1.05
 	post.height = 5.0
@@ -181,14 +207,27 @@ func _build_ground() -> void:
 				var c := _ctr(n)
 				if ring == 1:
 					_block(post, c)
-				if not _hole.grow(0.2).has_point(c):
-					_wall(back, c, ring)
+				var pit := pit_at(c)
+				if not pit.is_empty():
+					if ring == 1 and (pit[3] or (c - pit[0]).dot(GruftRaum.BACK) > 0.9):   # die Platte davor steht auf einer Säule in die Tiefe (die Seite zur Kamera sieht man nie)
+						_post(shafts.get_or_add(pit, _tool()), _ctr(t), S * 1.0, 8.6 + rng.randf_range(-0.25, 0.1))
+				elif not _hole.grow(0.2).has_point(c):
+					_wall(walls[room_at(c)], c, ring)
 		edge = next
-	var wall := MeshInstance3D.new()
-	wall.mesh = back.commit()
-	wall.material_override = stone_mat("wall")
-	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(wall)
+	for w in walls:
+		_add(w.commit(), stone_mat("wall"), Vector3.ZERO)
+	for pit in shafts:
+		GruftRaum.shaft(self, pit, shafts[pit].commit())
+
+
+static func _tool() -> SurfaceTool:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return st
+
+
+func _tools() -> Array:
+	return rooms.map(func(_r): return _tool())
 
 
 ## Ecke k einer Platte; die Seite von Ecke k zu k + 1 grenzt an _around(t)[SIDE[k]].
@@ -249,7 +288,7 @@ func _tile(st: SurfaceTool, t: Vector2i) -> void:
 		st.set_color(Color(col.r * 0.5, col.g, col.b))
 		st.set_normal(Vector3(b.y - a.y, 0, a.x - b.x).normalized())
 		st.set_uv(Vector2(0.2, 0))
-		var down := Vector3(0, -0.5, 0)
+		var down := Vector3(0, -1.1, 0)
 		for v in [va, va + down, vb, vb, va + down, vb + down]:
 			st.add_vertex(v)
 
@@ -259,7 +298,7 @@ func _wall(st: SurfaceTool, c: Vector2, ring: int) -> void:
 	var h := rng.randf_range(2.6, 4.6) + ring * 0.9
 	for i in range(1, 13):
 		var p := c - Vector2(0.707, 0.707) * i * 0.75
-		if inside(p) or _hole.has_point(p):
+		if inside(p) or _hole.has_point(p) or not pit_at(p).is_empty():
 			h = minf(h, maxf((i * 0.75 - 1.2) / 1.41, 0.0) + rng.randf_range(0.05, 0.3))
 			break
 	_post(st, c + Vector2(rng.randf_range(-0.2, 0.2), rng.randf_range(-0.2, 0.2)), S * 1.08, h)
@@ -284,46 +323,6 @@ func _block(shape: Shape3D, c: Vector2, yaw := 0.0) -> void:
 
 
 # --- Einrichtung -----------------------------------------------------------------------------------------------
-
-## Die Achsen durch die Raummitte bleiben frei, dort laufen die Gänge.
-func _furnish(i: int) -> void:
-	var m := rooms[i]
-	var quarters := [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
-	match _kinds[i]:
-		"ring":
-			for k in 8:
-				var a := TAU * (k + 0.5) / 8.0
-				rubble(m + Vector2.from_angle(a) * 4.7, 0.35, 3)
-			bowl(Vector3(m.x - 2.6, 0, m.y - 2.6), true)
-		"arena":
-			for q in quarters:
-				pillar(m + q * 4.6, rng.randf_range(2.0, 4.8) if q.x + q.y < 1 else 0.7)
-			skulls(Vector3(m.x - 5.2, 0, m.y + 1.4), 7)
-		"pillars":
-			for q in quarters:
-				pillar(m + q * 3.3, rng.randf_range(3.4, 5.0) if q.x + q.y < 1 else rng.randf_range(0.5, 1.1))
-		"coffins":
-			for q in quarters:
-				coffin(Vector3(m.x + q.x * 3.4, 0, m.y + q.y * 3.1), rng.randf_range(-0.12, 0.12), 0.7 if rng.randf() < 0.4 else 0.0)
-		"round":
-			pillar(m + Vector2(-3.4, -2.6), 4.6)
-			coffin(Vector3(m.x + 3.2, 0, m.y + 2.6), rng.randf() * TAU, 0.6)
-			skulls(Vector3(m.x - 2.8, 0, m.y + 3.2), 6)
-		"heap":
-			for q in quarters:
-				skulls(Vector3(m.x + q.x * 3.6, 0, m.y + q.y * 3.4), rng.randi_range(4, 9))
-			pillar(m + Vector2(3.6, -3.6), 4.2)
-		"gallery":
-			for k in [-1.0, 1.0]:
-				coffin(Vector3(m.x + 2.4 * k, 0, m.y - 2.3 * k), rng.randf_range(-0.2, 0.2), 0.0 if k < 0 else 0.8)
-		"cross":
-			skulls(Vector3(m.x - 4.6, 0, m.y + 1.8), 5)
-			rubble(m + Vector2(4.4, -1.9), 0.4, 6)
-		"rubble":
-			for q in quarters:
-				rubble(m + q * 3.4, 0.45, 9)
-			skulls(Vector3(m.x + 1.8, 0, m.y - 4.0), 4)
-
 
 func pillar(p: Vector2, h: float) -> void:
 	var st := SurfaceTool.new()
@@ -394,17 +393,20 @@ static func stone_mat(kind: String) -> Material:
 		m.shader = preload("res://shaders/schwarzglas.gdshader")
 	else:
 		m = StandardMaterial3D.new()
-		m.albedo_color = {"slab": Color(0.62, 0.62, 0.64), "lintel": Color(0.4, 0.42, 0.46), "bone": Color(0.95, 0.88, 0.8), "iron": Color(0.07, 0.065, 0.06),
-				"socket": Color(0.01, 0.01, 0.01), "coal": Color(0.03, 0.025, 0.022)}[kind]
+		m.albedo_color = {"slab": Color(0.62, 0.62, 0.64), "lintel": Color(0.4, 0.42, 0.46), "bone": Color(0.95, 0.88, 0.8), "iron": Color(0.07, 0.065, 0.06), "chain": Color(0.11, 0.1, 0.095),
+				"socket": Color(0.01, 0.01, 0.01), "ash": Color(0.62, 0.62, 0.63), "statue": Color(1.0, 1.0, 1.04), "wax": Color(0.6, 0.52, 0.42), "coal": Color(0.03, 0.025, 0.022)}[kind]
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.roughness = 0.5 if kind == "iron" else 0.8
-		if kind in ["slab", "bone", "lintel"]:
+		if kind in ["slab", "bone", "lintel", "ash", "statue"]:
 			m.albedo_texture = preload("res://assets/look/basalt_kopf.png")
 			m.normal_enabled = true
 			m.normal_texture = preload("res://assets/look/boden_steine_nrm.jpg")
 			m.uv1_triplanar = true
 			m.uv1_world_triplanar = true
 			m.uv1_scale = Vector3.ONE * 0.45
+		elif kind == "chain":   # verliert sich nach oben (Farbe je Glied)
+			m.vertex_color_use_as_albedo = true
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
 		elif kind == "coal":
 			m.emission_enabled = true
 			m.emission = Color(0.9, 0.2, 0.03) * 0.7

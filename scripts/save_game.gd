@@ -56,6 +56,8 @@ func manual_save() -> void:
 func blocker() -> String:
 	if not enabled or finished:
 		return "Can't save right now"
+	if FirstNight.on():
+		return "Not before dawn"
 	if siege.active:
 		return "No saving during a siege"
 	if Lights.below:
@@ -92,29 +94,35 @@ static func erbe() -> Dictionary:
 	return d if d is Dictionary else {"asche": 0, "runs": 0, "best": 0}
 
 
-## Laufende (auch Niederlage): Nächte, Sieg und die Asche im Lager werden gutgeschrieben. Gibt die Zeile für den
-## Ende-Bildschirm zurück.
-func credit_run(won: bool) -> String:
-	var nights: int = Config.nights_to_win if won else maxi(fortress.day - 1, 0)
-	var ash := int(fortress.amount("asche"))
-	var base: int = nights * Config.erbe_per_night + (Config.erbe_win if won else 0) + ash
+## Laufende: Nächte, Avatar-Nächte und die Asche im Lager werden gutgeschrieben, die Chronik kommt zur neuen Maske. handed = das
+## Feuer übergeben (31.12.), sonst ging es aus – dann ist die Hälfte der Asche verloren. Gibt die Chronik (Chronicle.page) mit
+## "gain" = Asche fürs Erbe und "longest" = längster Lauf bisher zurück.
+func credit_run(handed: bool) -> Dictionary:
+	var nights: int = maxi(fortress.day - 1, 0)
+	var won := handed and nights >= Config.avatar_every
+	var storms: int = nights / Config.avatar_every * Config.erbe_win
+	var ash := roundi(minf(fortress.amount("asche"), nights * Config.erbe_ash_per_night) * (1.0 if handed else 0.5))
+	var base: int = nights * Config.erbe_per_night + storms + ash
 	var gain := roundi(base * Run.erbe_factor())
 	var e := erbe()
 	e["asche"] = int(e.get("asche", 0)) + gain
 	e["runs"] = int(e.get("runs", 0)) + 1
+	var old := int(e.get("best", 0))
 	e["best"] = maxi(int(e.get("best", 0)), nights)
-	# 19.12. Ahnengruft: neue Totenmaske; die getragene kehrt nur nach einem Sieg zurück (sonst zerfällt sie)
+	e["moment"] = Chronicle.book["best"].get("kind", "")
+	# 19.12. Ahnengruft: neue Totenmaske; die getragene kehrt nur zurück, wenn der Avatar überstanden und das Feuer übergeben ist
 	var crypt: Array = e.get("crypt", [])
 	if won and not Run.mask.is_empty():
 		crypt.append(Run.mask)
-	var m := Run.make_mask(won, nights)
+	var m := Run.make_mask(won, nights, not handed)
 	crypt.append(m)
 	e["crypt"] = crypt.slice(maxi(crypt.size() - Config.crypt_size, 0))
 	erbe_write(e)
-	return "%s's death mask rests in the crypt%s:\n%s\n\n" % [Run.mask_title(m), " – until you slay the %s that bears it" %
-			Run.FOES[m.get("bearer", "lost")].trim_suffix("s") if m.get("held", false) else "", Run.mask_text(m)] + "Legacy: +%d ash (%d nights × %d%s, %d from storage%s) – now %d" % [gain, nights, Config.erbe_per_night,
-			" + %d victory" % Config.erbe_win if won else "", ash,
-			", Ember %d: +%d %%" % [Run.glut, roundi(Config.glut_bonus * Run.glut * 100)] if Run.glut > 0 else "", e["asche"]]
+	var run := Chronicle.page(handed, nights, fortress.residents.map(func(r): return {"name": r.res_name, "traits": r.traits, "mind": r.mind.memories}), m)
+	run["gain"] = gain
+	run["longest"] = nights > old
+	Chronicle.keep(run, e["crypt"])
+	return run
 
 
 static func erbe_write(e: Dictionary) -> void:
@@ -163,7 +171,7 @@ func _collect() -> Dictionary:
 			"feast": [fortress.life.feast_planned, fortress.life.feast_t, fortress.life.feast_cool, fortress.life.feasts_held], "gear_orders": fortress.crafting.gear_orders.duplicate(true), "armor_wish": fortress.crafting.wish,
 			"residents": fortress.residents.map(func(r): return r.identity()),
 			"graves": fortress.life.graves, "burials": fortress.life.burials, "restless": fortress.life.restless, "away": fortress.livestock.away, "tools": fortress.crafting.tools,
-			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.crafting.techs.keys(), "lantern": fortress.crafting.lantern_grade, "porters": fortress.transport.porters_wanted, "mule": fortress.mule.save_data() if is_instance_valid(fortress.mule) else {}, "relics": fortress.relics.save_data(), "council": fortress.council.save_data(), "musings": fortress.musings.save_data(),
+			"day": fortress.day, "day_time": fortress.day_time, "trader": fortress.trader.save_data(), "techs": fortress.crafting.techs.keys(), "lantern": fortress.crafting.lantern_grade, "porters": fortress.transport.porters_wanted, "mule": fortress.mule.save_data() if is_instance_valid(fortress.mule) else {}, "relics": fortress.relics.save_data(), "council": fortress.council.save_data(), "hearth": fortress.hearth.save_data(), "musings": fortress.musings.save_data(),
 			"hut_gardens": fortress.huts.map(func(h): return [h.garden, h.veg]),   # je Wohnhaus
 			"buildings": [],
 			"paths": fortress.paths.save_data(),   # 34. Chat: Abnutzung im Dorf (Trampelpfade, Kies)
@@ -171,6 +179,8 @@ func _collect() -> Dictionary:
 			# Pfeile (neunter Chat): liegen gebliebene Pfeile
 			"gear_drops": get_tree().get_nodes_in_group("gear_drops").filter(func(p): return not p.is_queued_for_deletion() and p.good() != "").map(
 					func(p): return [p.global_position.x, p.global_position.z, p.good()]),
+			"remains": get_tree().get_nodes_in_group("remains").filter(func(p): return not p.is_queued_for_deletion()).reduce(
+					func(a, p): return a + p.save_data(), []),   # Bonereach: die Toten
 			"arrow_piles": get_tree().get_nodes_in_group("arrow_piles").filter(func(p): return not p.is_queued_for_deletion()).map(
 					func(p): return [p.global_position.x, p.global_position.z, p.output.get("pfeile", 0.0)]),
 		},
@@ -179,7 +189,7 @@ func _collect() -> Dictionary:
 		"gruft": get_tree().get_first_node_in_group("gruft").save_data(),
 		"outland": get_tree().get_first_node_in_group("outland").save_data(),
 		"siege": {"count": siege.count, "last_night": siege.last_night, "gate_level": siege.gate.level, "gate_low": siege.gate.low,
-				"rain": siege.rain_day, "goal": Config.nights_to_win},
+				"rain": siege.rain_day, "fire": fortress.fire.life},
 		"boss_defeated": get_parent().boss_defeated,
 	}
 	# Gebäude und Baustellen (Etappe 4: frei gesetzt, deshalb mit Art und Lage)
@@ -243,7 +253,7 @@ func apply(d: Dictionary) -> void:
 	siege.count = int(s.get("count", 0))
 	siege.last_night = int(s.get("last_night", 0))
 	siege.rain_day = int(s.get("rain", 0))
-	Config.nights_to_win = int(s.get("goal", 50))   # 16.12.: Stände von vor dem 20-Nächte-Lauf spielen ihre 50 Nächte zu Ende
+	siege.fire.life = float(s.get("fire", 100.0))
 	siege.gate.set_level(int(s.get("gate_level", 1)))   # Etappe 10: Tor ausgebaut
 	siege.gate.low = float(s.get("gate_low", 1.0))
 	if d.get("boss_defeated", false):
@@ -323,6 +333,7 @@ func _apply_fortress(f: Dictionary) -> void:
 		fortress.add_mule(Vector3.ZERO)
 		fortress.mule.load_data(f["mule"])
 	fortress.council.load_data(f.get("council", {}))
+	fortress.hearth.load_data(f.get("hearth", {}))
 	fortress._last_phase = fortress.phase()
 	var hg: Array = f.get("hut_gardens", [])
 	var homes := _homes(hg.size())
@@ -353,6 +364,7 @@ func _apply_fortress(f: Dictionary) -> void:
 		p.queue_free()
 	for p in get_tree().get_nodes_in_group("gear_drops"):
 		p.queue_free()
+	Remains.load_all(get_parent(), f.get("remains", []))
 	for e in f.get("gear_drops", []):
 		if GearData.WATCH.has(str(e[2])):
 			fortress.crafting.add_gear_drop(Vector3(float(e[0]), 0, float(e[1])), str(e[2]))

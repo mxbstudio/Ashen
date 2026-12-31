@@ -282,6 +282,8 @@ func efficiency() -> float:
 		e *= Config.forged_work
 	if routine._overtime:
 		e *= Config.overtime_speed   # 18.12.: Nachtarbeit im Dunkeln
+	if _rally_t > 0.0:
+		e *= 1.0 + _rally_haste
 	if spurred():
 		e *= 1.0 + Config.hero_spur  # 18.12.: Ansporn – der Held ist in der Nähe
 	return e
@@ -538,6 +540,7 @@ func take_damage(amount: float, _from: Node3D = null) -> void:
 		Blood.hit(get_parent(), global_position + Vector3(0, 1.0, 0), away, clampf(amount / max_hp(), 0.1, 0.8), seen)
 	_update_hp_bar()
 	mind.attacked_by(_from, clampf(amount / max_hp(), 0.0, 1.0))
+	_fort().hearth.fire("dorn", global_position)
 	if hp <= 0.0:
 		var fort := get_tree().get_first_node_in_group("fortress")
 		if fort:
@@ -1015,6 +1018,8 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	if is_instance_valid(target) and target.is_alive():
 		target.take_damage(amount, self)
 		_fort().defense.kindle(target)
+		if not target.is_alive():
+			Chronicle.slew(res_name, _fort().day)
 		if ctx.has("burn") and target.is_alive():   # Brandpfeile vom Schützensteg
 			target.ignite(ctx["burn"], Config.ember_burn_time)
 
@@ -1351,12 +1356,12 @@ var _shield_t := 0.0
 var _shield_thorns := 0.0
 
 
-func ally_rally(dmg: float, haste: float, spd: float, t: float) -> void:
+func ally_rally(dmg: float, haste: float, spd: float, t: float, word := "Rally!") -> void:
 	_rally_t = t
 	_rally_dmg = dmg
 	_rally_haste = haste
 	_rally_spd = spd
-	_number("Rally!", Color(1, 0.8, 0.35))
+	_number(word, Color(1, 0.8, 0.35))
 
 
 var _guard_until := 0.0              # Letzter Wall (20. Chat)
@@ -1383,6 +1388,14 @@ func ally_heal(amount: float) -> void:
 	Run.count("saved", 0.25)   # 19.12. Ahnengruft: vom Helden geheilt (4× = ein Geretteter)
 	_update_hp_bar()
 	_number("+%d" % roundi(h), Color(0.4, 1, 0.5))
+
+
+## Das Dorffeuer heilt ihn (hearth_runes.gd) und kürzt sein Krankenlager.
+func mend(share: float) -> void:
+	sick = maxf(sick - 120.0 * share, 0.01) if sick > 0.0 else 0.0
+	hp = minf(hp + max_hp() * share, max_hp())
+	_update_hp_bar()
+	_number("mended", Color(0.4, 1, 0.5))
 
 
 func ally_shield(amount: float, t: float, thorns: float) -> void:

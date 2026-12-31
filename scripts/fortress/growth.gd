@@ -76,17 +76,20 @@ const TROOPS := [
 
 ## Was fehlt noch, damit diese Art baubar wird? Liste von Texten wie „Zimmerei“ oder „Rinderstall oder Schweinestall“.
 func kind_needs(kind: String) -> Array:
+	if kind == "woodcutter" and Run.treeless():
+		return ["trees"]
 	var out := []
-	for group in UNLOCKS.get(kind, []) + _cost_needs(kind):
-		var ok := false
-		for k in group:
-			if fort._has_built(k):
-				ok = true
-				break
+	for group in missing_groups(kind):
 		var t := " or ".join(group.map(func(k): return BuildingData.NAMES.get(k, k)))
-		if not ok and not out.has(t):   # Freischaltung und Baukosten nennen oft dasselbe Gebäude
+		if not out.has(t):   # Freischaltung und Baukosten nennen oft dasselbe Gebäude
 			out.append(t)
 	return out
+
+
+## Die noch offenen Bedingungen: je eine Liste von Gebäuden, von denen eines stehen muss. Ohne Bäume zählt der Holzfäller als erfüllt.
+func missing_groups(kind: String) -> Array:
+	return (UNLOCKS.get(kind, []) + _cost_needs(kind)).filter(func(group):
+		return not group.any(func(k): return fort._has_built(k) or k == "woodcutter" and Run.treeless()))
 
 
 ## 16.12. (Max): Für jede Ware der Baukosten muss das Gebäude stehen, das sie herstellt (Bretter → Zimmerei,
@@ -170,6 +173,7 @@ func _troop_arrives(i: int) -> void:
 			fort.add_good(g, n)
 			parts.append("%d %s" % [n, Goods.name_of(g)])
 	fort.labor._assign_jobs()
+	fort.hearth.fire("docht", Vector3(0, 0, -9.5))
 	Sfx.play_at("gate", Vector3(0, 0, -9.5), 0.0, 0.0)
 	fort.message.emit("Wave %d (%s) has arrived: %s" % [i + 1, t["name"], ", ".join(names)])
 	if not parts.is_empty():

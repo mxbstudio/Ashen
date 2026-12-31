@@ -42,6 +42,8 @@ var _site: Node3D                  # Gerüst und Bretterstapel der Baustelle
 var _bar: Node3D                   # Fortschrittsbalken
 const OUTPUT_MAX := 8.0            # mehr passt nicht neben das Gebäude – dann wird nicht weiter hergestellt
 var _timer := 0.0
+var shade := 0.0                   # s: so lange arbeitet ein Schatten aus dem Dorffeuer hier (hearth_runes.gd) …
+var shade_power := 1.0             # … mit so viel Arbeitskraft
 var _label: Label3D               # Name (weiß) – darunter _sub mit den Einzelheiten (kleiner, gedämpft)
 var _sub: Label3D
 var _house: Node3D
@@ -851,6 +853,18 @@ func set_workers(list: Array[Node3D]) -> void:
 	update_label()
 
 
+## Stellt es Durchgang für Durchgang etwas her (Werkstätten, Kochstelle)?
+func has_craft() -> bool:
+	return kind in ["kitchen", "workshop"] or is_crafter()
+
+
+## Das Dorffeuer schließt die Arbeit hier sofort ab: so viele Durchgänge, soweit Zutaten und Platz reichen.
+func hurry(rounds: float) -> void:
+	var secs: float = Config.kitchen_seconds if kind == "kitchen" \
+			else Config.arrow_craft_seconds if kind == "workshop" else my_recipe()["secs"]
+	_timer += secs * rounds
+
+
 ## Läuft pro Sekunde in der Festung (auch beim "Zeitsprung" nach dem Tod).
 ## Jeder Bewohner hier arbeitet für sich. Gibt zurück, was produziert wurde: {"wood": n, "food": n}
 func advance(dt: float) -> Dictionary:
@@ -864,10 +878,11 @@ func advance(dt: float) -> Dictionary:
 
 func _advance(dt: float) -> Dictionary:
 	var out := {"made": 0, "bows": 0}
-	if not built or workers.is_empty():
+	if not built or workers.is_empty() and shade <= 0.0:
 		staff._roles_on = []
 		return out
-	var work := 0.0                # Arbeitskraft: jeder Bewohner nach Stimmung, Fleiß und Übung
+	var work := shade_power if shade > 0.0 else 0.0   # Arbeitskraft: jeder Bewohner nach Stimmung, Fleiß und Übung
+	shade -= dt * Config.work_share
 	var cat := skill_cat()
 	staff._roles_on = []
 	var mains := 0

@@ -9,6 +9,7 @@ var _sharp: Shader                # 15.12. (FPS): nur Farbabstufung, ohne Mipmap
 
 
 func _ready() -> void:
+	add_to_group("grade")
 	layer = 0                      # über der 3D-Welt, unter der Bedienung (UI liegt auf Ebene 1)
 	_rect = ColorRect.new()
 	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -20,6 +21,11 @@ func _ready() -> void:
 	_mat.shader = _soft
 	_rect.material = _mat
 	add_child(_rect)
+
+
+## Foto der Chronik: ohne das Negativ des Stufenaufstiegs (nur dieses eine Bild, _process setzt es wieder).
+func calm() -> void:
+	_mat.set_shader_parameter("pull", 2.0)
 
 
 func _process(_delta: float) -> void:

@@ -136,8 +136,6 @@ func _ready() -> void:
 	_synth["ignite"] = _whoosh(0.5)
 	_synth["call"] = _arpeggio([587.0, 784.0, 587.0], 0.13)   # Ruf des Bogners
 	_synth["chop"] = _thump(0.09, 150.0, 0.6)
-	_synth["creak"] = _creak()
-	_synth["timber"] = _timber()
 	_synth["pick"] = _chirp(0.05, 2200.0, 1800.0)
 	_synth["hammer"] = _noise_hit(0.05, 0.35)
 	_synth["dig"] = _whoosh(0.22)
@@ -163,8 +161,6 @@ func _ready() -> void:
 	_synth["chain"] = _noise_hit(0.1, 0.4)
 	_synth["blast"] = _whoosh(0.5)
 	_synth["choir"] = _arpeggio([523.0, 659.0, 784.0, 1047.0])
-	_synth["chime"] = _strike_tone(KEY_F, 1.0, 4.5)
-	_synth["toll"] = _strike_tone(KEY_F * 0.5, 2.4, 2.0)
 	_synth["anvil"] = _chirp(0.05, 2200.0, 1800.0)
 	for e in SOUNDS:
 		if not _synth.has(e[0]):
@@ -319,6 +315,10 @@ func _process(delta: float) -> void:
 		_listener.make_current()
 
 
+func ear() -> Vector3:
+	return _listener.global_position
+
+
 ## Im Lager hinter der Mauer? (Mauer bei z = −12, sie läuft über die ganze Breite)
 static func _inside(p: Vector3) -> bool:
 	return p.z > -12.0
@@ -379,7 +379,7 @@ func _ambient_step(delta: float, player: Node3D) -> void:
 	if not _ambient.playing:
 		_ambient.play()
 	var night: float = Lights.night
-	var goal: float = volume_db + _gain.get("wind", 0.0) + lerpf(-10.0, 0.0, night) - (6.0 if _inside(player.global_position) else 0.0)
+	var goal: float = volume_db + _gain.get("wind", 0.0) + lerpf(-10.0, 0.0, night) - (6.0 if _inside(player.global_position) else 0.0) - (14.0 if Lights.below else 0.0)
 	_ambient.volume_db = move_toward(_ambient.volume_db, goal, delta * 8.0)
 
 
@@ -419,7 +419,6 @@ func _loop_to(key: String, goal: float, delta: float, rate := 8.0) -> void:
 ## Alle Musik-Dateien sind gleich lang und laufen auf derselben Stelle. Drei Lagen (Puls, Marsch, Sturm) kommen je nach
 ## tension dazu – immer erst auf der nächsten Takt-Eins. Klänge mit Ton (chime, toll) stehen in derselben Tonart; note()
 ## gibt die Stufen des Akkords, der gerade läuft.
-const KEY_F := 173.3               # Hz: f, wie „The Wall“ gestimmt (13 Cent tief)
 const BEAT := 60.0 / 85.0          # s
 const BEAT_0 := 0.079              # s bis zum ersten Schlag
 const DOMINANT := [20, 32, 60, 72] # Takte, an denen das Stück f-Moll für vier Takte verlässt (C – C – b – C)
@@ -502,12 +501,13 @@ func _music_step(delta: float, pp: Vector3) -> void:
 			_layer[k] = clampf(inverse_lerp(LAYERS[k][0], LAYERS[k][1], tension), 0.0, 1.0)
 	var dark: bool = Lights.night > 0.5 or (siege != null and siege.active)
 	var rate := 60.0 if quiet else 6.0
+	var deep := 7.0 if Lights.below else 0.0   # in der Gruft haben die Räume ihren eigenen Klang (gruft_raum.gd)
 	var low := -58.0 if quiet else -60.0   # beim Schweigen weiterlaufen, sonst reißt der Takt ab
-	_loop_to("musicday", volume_db + _gain["musicday"] if not dark and not quiet else (low if not dark else -60.0), delta, rate)
-	_loop_to("musicnight", volume_db + _gain["musicnight"] + 8.0 * tension if dark and not quiet else (low if dark else -60.0), delta, rate)
+	_loop_to("musicday", volume_db + _gain["musicday"] - deep if not dark and not quiet else (low if not dark else -60.0), delta, rate)
+	_loop_to("musicnight", volume_db + _gain["musicnight"] + 8.0 * tension - deep if dark and not quiet else (low if dark else -60.0), delta, rate)
 	for k in _layer:
 		var on: float = _layer[k]
-		_loop_to(k, volume_db + _gain[k] - 14.0 * (1.0 - on) if on > 0.0 and not quiet else (low if on > 0.0 else -60.0), delta,
+		_loop_to(k, volume_db + _gain[k] - 14.0 * (1.0 - on) - deep if on > 0.0 and not quiet else (low if on > 0.0 else -60.0), delta,
 				60.0 if quiet or on > 0.0 else 12.0)
 
 
@@ -524,7 +524,7 @@ func _loops_step(delta: float, player: Node3D) -> void:
 	_howl_t -= delta
 	if _howl_t <= 0.0:
 		_howl_t = randf_range(40.0, 90.0)
-		if Lights.night > 0.6:
+		if Lights.night > 0.6 and not Lights.below:
 			play("howl", -6.0 if _inside(pp) else 0.0, 0.12)
 	# Bach: Player an den nächsten Punkt des Bachs (drinnen und draußen)
 	var sp: Vector3 = ZoneDefs.stream_nearest(pp)
@@ -608,18 +608,6 @@ func _bell() -> AudioStreamWAV:
 		s[i] = v * 0.35 * minf(t * 200.0, 1.0)
 	return _wav(s)
 
-## Dunkler Glockenton der Combos (24.12.): f Hz, decay = wie schnell er verklingt.
-func _strike_tone(f: float, dur: float, decay: float) -> AudioStreamWAV:
-	var s := PackedFloat32Array()
-	s.resize(int(RATE * dur))
-	for i in s.size():
-		var t := float(i) / RATE
-		var v := sin(TAU * f * t) + 0.45 * sin(TAU * f * 2.01 * t) * exp(-t * 3.0) + 0.25 * sin(TAU * f * 2.76 * t) * exp(-t * 5.0)
-		if f < 100.0:   # Wucht darunter
-			v += 0.9 * sin(TAU * f * 0.5 * t + 3.0 * exp(-t * 9.0))
-		s[i] = v * 0.4 * exp(-t * decay) * minf(t * 120.0, 1.0)
-	return _wav(s)
-
 
 ## Tiefes Grollen (Vorzeichen).
 func _rumble() -> AudioStreamWAV:
@@ -632,47 +620,6 @@ func _rumble() -> AudioStreamWAV:
 		lp += (randf_range(-1, 1) - lp) * 0.02   # stark gefiltertes Rauschen
 		var env := sin(PI * t / 2.2)
 		s[i] = (lp * 3.0 + sin(TAU * 45.0 * t) * 0.3) * env * 0.8
-	return _wav(s)
-
-
-## Knarren: Holzfasern reißen ruckweise, immer schneller, durch einen hölzernen Resonanzkörper.
-func _creak() -> AudioStreamWAV:
-	var n := int(RATE * 2.4)
-	var s := PackedFloat32Array()
-	s.resize(n)
-	var next := 0.0
-	var a := 0.0
-	var b := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		var hit := 0.0
-		if t >= next:
-			hit = randf_range(0.4, 1.0)
-			next = t + lerpf(0.05, 0.008, t / 2.4) * randf_range(0.5, 1.6)
-		var f := 260.0 + 140.0 * sin(t * 2.3)   # Resonanz wandert
-		var w := TAU * f / RATE
-		var v := hit + 2.0 * 0.994 * cos(w) * a - 0.994 * 0.994 * b
-		b = a
-		a = v
-		s[i] = clampf(v * 0.12, -1.0, 1.0) * minf(t * 4.0, 1.0) * minf((2.4 - t) * 4.0, 1.0)
-	return _wav(s)
-
-
-## Aufschlag: tiefer Wumms, Rauschen der Äste und nachknackende Zweige.
-func _timber() -> AudioStreamWAV:
-	var n := int(RATE * 1.9)
-	var s := PackedFloat32Array()
-	s.resize(n)
-	var lp := 0.0
-	var crack := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		lp += (randf_range(-1, 1) - lp) * lerpf(0.35, 0.06, minf(t, 1.0))
-		if randf() < 18.0 / RATE * exp(-t * 1.6):
-			crack = randf_range(0.3, 0.8)
-		crack *= 0.992
-		s[i] = clampf(sin(TAU * (52.0 - 14.0 * t) * t) * exp(-t * 5.0) * 0.8 + lp * exp(-t * 3.0) * 1.3
-				+ randf_range(-1, 1) * crack * 0.35, -1.0, 1.0) * minf((1.9 - t) * 6.0, 1.0)
 	return _wav(s)
 
 

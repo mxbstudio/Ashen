@@ -4,7 +4,7 @@
 ## Wartet in seiner Arena. Entfernt sich der Hüter zu weit (oder stirbt), kehrt er zurück und heilt.
 ##
 ## Nacht-Bosse (Wunsch Max 2.12.): Mit `configure(tier)` wird daraus ein Boss, der mit der Belagerung ans Tor kommt
-## (tier 1–4 in den Nächten 10/20/30/40, tier 5 = Avatar der Dunkelheit in der letzten Nacht). Er schlägt aufs Tor ein,
+## (tier 1–4 reihum alle 7 Nächte, tier 5 = Avatar der Dunkelheit alle 20 Nächte, jedes Mal stärker). Er schlägt aufs Tor ein,
 ## bis der Held näher als Config.siege_boss_engage kommt – dann kämpft er gegen ihn. Fällt das Tor, dringt er mit ein.
 extends EnemyBase
 
@@ -30,7 +30,8 @@ var _engaged_once := false         # Auftritt (18.12.) schon gezeigt
 
 
 ## Vor dem Hinzufügen aufrufen: macht aus dem Hauptmann einen Nacht-Boss (1–4) oder den Avatar (5).
-func configure(t: int, mini_nr := 0) -> void:
+func configure(t: int, mini_nr := 0, n := 1) -> void:
+	night = n
 	tier = clampi(t, 1, 5)
 	boss_name = TIERS[tier][0]
 	mini = mini_nr
@@ -38,6 +39,7 @@ func configure(t: int, mini_nr := 0) -> void:
 		boss_name = "The Pack Leader"
 
 
+var night := 1                     # Nacht, in der er kommt
 var mini := 0                      # > 0: kleiner Boss (jede 5. Belagerung), die wievielte er ist
 
 enum State { IDLE, CHASE, MELEE, AREA, RECOVER }
@@ -64,13 +66,14 @@ func _build() -> void:
 		_k = d[2]
 		speed *= d[3]
 		_area_every = d[4]
-		_summon_every = Config.avatar_summon_interval if tier == 5 else d[5]
+		_summon_every = Config.avatar_summon_interval if tier == 5 else Config.bonelord_wake if tier == 3 and Run.treeless() else d[5]
 		if tier == 5:
-			max_hp = Config.avatar_hp
+			max_hp = Config.avatar_hp * maxi(night / Config.avatar_every, 1)
 			power = Config.avatar_damage
 		else:
-			max_hp = Config.siege_boss_hp + Config.siege_boss_hp_step * (tier - 1)
-			power = 1.0 + Config.siege_boss_damage_step * tier
+			var nr := clampi(night / Config.boss_night_every, 1, 4)
+			max_hp = Config.siege_boss_hp + Config.siege_boss_hp_step * (nr - 1)
+			power = 1.0 + Config.siege_boss_damage_step * nr
 		gate_dps = Config.siege_boss_gate_dps * (1.5 if tier == 1 else 1.0)
 		if mini > 0:
 			# kleiner Boss (Wunsch Max, achter Chat): kleiner, schwächer, ruft niemanden, rostrot
@@ -80,6 +83,11 @@ func _build() -> void:
 			max_hp = Config.miniboss_hp + Config.miniboss_hp_step * (mini - 1)
 			power = 1.0 + Config.miniboss_damage_step * mini
 			gate_dps = Config.siege_boss_gate_dps * 0.6
+		if night > Config.avatar_every:   # danach wachsen Bosse so schnell wie ihr Gefolge
+			var now := power_on_day(night, 1.0)
+			var then := power_on_day(Config.avatar_every, 1.0)
+			max_hp *= life_at(now) / life_at(then)
+			power *= now / then
 		hunts_residents = true
 		hunt_damage = Config.boss_melee_damage * 0.6
 		xp = Config.xp_boss * (1 + tier) if mini == 0 else Config.xp_boss
@@ -167,7 +175,10 @@ func _process(delta: float) -> void:
 	if _summon_t <= 0.0:
 		_summon_t = _summon_every
 		var n := 3 if tier == 5 else 2
-		get_tree().call_group("siege", "summon", global_position, n)
+		if tier == 3:   # The Bone Lord ruft niemanden, er weckt, was liegt
+			get_tree().call_group("siege", "wake", global_position)
+		else:
+			get_tree().call_group("siege", "summon", global_position, n)
 		Sfx.play_at("roar", global_position, 0.0, 0.1)   # 25. Chat (vorher Grollen)
 
 

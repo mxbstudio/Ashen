@@ -13,7 +13,7 @@ var _runes: RunePanel
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_to_group("touch_blockers")
 	visible = false
@@ -38,10 +38,18 @@ func _ready() -> void:
 	all.add_theme_constant_override("separation", 26)
 	scroll.add_child(all)
 	_runes = RunePanel.new()
-	_runes.runes = player.runes
+	_runes.runes = _sockets()
 	all.add_child(_runes)
 	all.add_child(_box)
 	UiStyle.done_button(self, "Done", close)
+	_make_button()
+
+
+func _sockets() -> RuneSockets:
+	return player.runes
+
+
+func _make_button() -> void:
 	_open_button = UiStyle.icon_button("gear", "Gear" + UiStyle.key_hint("K"))
 	_open_button.pressed.connect(open)
 	_open_button.visible = false
@@ -75,13 +83,13 @@ func close() -> void:
 func _rebuild() -> void:
 	for c in _box.get_children():
 		c.queue_free()
-	_gear_rows()
+	_rows()
 	UiStyle.pass_touch(_box)
 
 
 ## Schwert: hier bestellen, die Schmiede fertigt es vor ihrer üblichen Ware, dann wird es ins Lager getragen und der Held
 ## legt es an. Rüstung: nur die Übersicht, gemacht wird sie an der Werkbank in der Schmiede.
-func _gear_rows() -> void:
+func _rows() -> void:
 	_box.add_child(_left("Gear", 30, Color(1, 0.75, 0.4)))
 	for slot in GearData.DEFS:
 		var d: Dictionary = GearData.DEFS[slot]

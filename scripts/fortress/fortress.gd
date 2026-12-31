@@ -30,9 +30,11 @@ const TRAINING_POS := Vector3(-9.5, 0, -7.9)   # Übungsplatz: Randwabe links ne
 var stock := {}
 var ledger := LedgerScript.new()   # 19.12.: Dorfgedächtnis – was pro Tag ins Lager kommt und hinausgeht
 var stockpile: Node3D              # der Lagerplatz (Etappe 3)
+var fire: Node3D                   # das Lagerfeuer (fire.gd meldet sich selbst)
 var trader: Node3D                 # der Händler (59. Chat), steht neben dem Lagerplatz, wenn er da ist
 var relics: Node3D                 # Reliquien draußen / im Kloster (59. Chat)
 var council: Node                  # 19.12.: Dorfrat (council.gd)
+var hearth := HearthRunes.new()    # 31.12.: Glutrunen am Dorffeuer (hearth_runes.gd)
 var pleas: Node                    # 19.12.: Bitten an den Hüter (pleas.gd)
 ## Teilsysteme (20.12. aus dieser Datei ausgelagert, je eigene Datei in scripts/fortress/):
 var transport := Transport.new(self)        # Lagerplatz-Raum, Transportaufträge, wer trägt, Träger des Helden
@@ -101,6 +103,7 @@ func _ready() -> void:
 	add_child(council)
 	pleas = PleasScript.new()
 	add_child(pleas)
+	add_child(hearth)
 	_rng.randomize()
 	paths = PathsScript.new()       # Wege im Dorf (34. Chat: auf den Wabenkanten)
 	paths.name = "Paths"
@@ -335,18 +338,25 @@ func _level_of(kind: String) -> int:
 	return 0
 
 
+## Das Feuer geht aus – kein Holz mehr oder ausgetreten (fire.gd). Damit endet der Lauf.
+func quench() -> void:
+	if not _fire_dead:
+		_fire_dead = true
+		fire_out.emit()
+
+
 func is_fire_burning() -> bool:
 	return not _fire_dead
 
 
 ## Wie lange reicht das Holz noch (Sekunden, genau – das angebrannte Scheit zählt mit)?
 func wood_seconds_left() -> float:
-	return maxf(wood * Config.fire_seconds_per_wood - _burn_acc, 0.0) / fire_burn_factor()
+	return maxf(wood * Config.fire_seconds_per_wood - _burn_acc, 0.0) / maxf(fire_burn_factor(), 0.01)
 
 
 ## Feuerhüter sparen Holz.
 func fire_burn_factor() -> float:
-	return 0.9 if trait_count("feuerhueter") > 0 else 1.0
+	return (0.9 if trait_count("feuerhueter") > 0 else 1.0) * hearth.wood_use()
 
 
 ## Wie viel darf von Holz/Nahrung verbraucht werden? Unter Config.fire_wood_reserve bzw. vital_reserve bleibt alles
@@ -466,7 +476,7 @@ func advance(dt: float) -> void:
 			b.farming.grow(dt)                   # Getreide wächst auch nachts
 		if b.is_stall():
 			b.farming.stall_tick(dt)             # Tiere geben rund um die Uhr
-		if not b.workers.any(func(w): return is_instance_valid(w) and w.on_shift()):
+		if b.shade <= 0.0 and not b.workers.any(func(w): return is_instance_valid(w) and w.on_shift()):
 			continue
 		# Gebäude arbeiten nur, solange jemand Arbeitszeit hat (52. Chat: jeder nach seinem Tagesablauf, Nachtschicht),
 		# dafür entsprechend schneller – pro Tag liefern sie so viel wie früher
@@ -507,6 +517,7 @@ func advance(dt: float) -> void:
 	ledger.step(dt)
 	council.step(dt)
 	pleas.step(dt)
+	hearth.step(dt)
 	musings.step(dt)
 	_needs_step(dt)
 	_goods_step(dt)
@@ -518,8 +529,7 @@ func advance(dt: float) -> void:
 		wood -= 1.0
 	if wood <= 0.0:
 		wood = 0.0
-		_fire_dead = true
-		fire_out.emit()
+		quench()
 		return
 	# Essen: jeder Bewohner isst selbst (am Feuer oder zu Hause), siehe resident.gd – Hunger in _needs_step
 	# Überlebende finden das Licht
@@ -531,6 +541,7 @@ func advance(dt: float) -> void:
 			labor._assign_jobs()
 			Sfx.play_at("pickup", Vector3(0, 0, -9.5), 0.0, 0.0)
 			message.emit("%s found the light (+1 resident)" % nr.title())
+			hearth.fire("docht", nr.global_position)
 	# Tiersuche: zurückkehren
 	livestock._away_step(dt)
 	defense._bell_step(dt)
@@ -549,6 +560,7 @@ func kill_resident(reason: String, victim: Node3D = null) -> void:
 	if way("infirmary_a") and way("infirmary_a").staff.take_in(victim):
 		return   # Mercy Ward: überlebt schwer verletzt
 	Run.count("dead")   # 19.12. Ahnengruft
+	Chronicle.fell(victim, day, musings.place_at(victim.global_position), "hunger" if "starved" in reason else "slain")
 	if "%s" in reason:
 		reason = reason % victim.res_name
 	else:
@@ -740,8 +752,8 @@ func _clock_step(dt: float) -> void:
 	var sg := get_tree().get_first_node_in_group("siege")
 	if sg and sg.get("active") and day_time + dt >= Config.day_length - 0.5 and phase() == "night":
 		_night_hold += dt
-		if _night_hold < Config.siege_night_hold or sg.get("is_final"):
-			return   # die letzte Nacht endet erst, wenn der letzte Sturm vorbei ist
+		if _night_hold < Config.siege_night_hold or sg.avatar_storm():
+			return   # die Nacht des Avatars endet erst, wenn sein Sturm vorbei ist
 		sg.dawn_retreat()
 	_night_hold = 0.0
 	day_time += dt
@@ -761,6 +773,7 @@ func _clock_step(dt: float) -> void:
 				Sfx.play("rooster", 0.0, 0.05)   # 25. Chat
 				trader.morning(day)
 				relics.morning()
+				hearth.morning()
 				get_tree().call_group("converts", "crumble")
 				livestock._morning_searches()
 				get_tree().call_group("save", "save_soon")   # 44. Chat (Max): jeden Morgen nach der Belagerung speichern

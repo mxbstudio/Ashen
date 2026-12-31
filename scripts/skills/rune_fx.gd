@@ -83,6 +83,33 @@ static func ripple(parent: Node, at: Vector3, r: float, delay := 0.0, power := 1
 	tw.tween_callback(mi.queue_free)
 
 
+## Glutlinie durch den Boden entlang pts (Dorffeuer). Gibt zurück, nach wie vielen s sie am Ziel ist.
+static func vein(parent: Node, pts: PackedVector3Array) -> float:
+	var c := Curve3D.new()   # weiche Ecken
+	for i in pts.size():
+		var t := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]) * 0.18
+		c.add_point(Vector3(pts[i].x, 0.065, pts[i].z), -t.limit_length(1.5), t.limit_length(1.5))
+	var long := c.get_baked_length()
+	var n := maxi(int(long / 0.7), 2)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in n + 1:
+		var a := c.sample_baked(long * i / n)
+		var side := (c.sample_baked(minf(long * i / n + 0.3, long)) - c.sample_baked(maxf(long * i / n - 0.3, 0.0))).cross(Vector3.UP).normalized()
+		for k in [-1.1, 1.1]:
+			st.set_uv(Vector2(k, long * i / n))
+			st.add_vertex(a + side * k)
+	var m := _ground(preload("res://shaders/rune_ader.gdshader"), "glut", 1)
+	var mi := AshFx.node(parent, st.commit(), m)
+	var secs := 0.25 + long / 26.0
+	var tw := mi.create_tween()
+	tw.tween_method(func(v: float) -> void: m.set_shader_parameter("head", v), 0.0, long + 1.0, secs)
+	tw.tween_interval(0.9)
+	tw.tween_method(func(v: float) -> void: m.set_shader_parameter("fade", v), 1.0, 0.0, 1.3)
+	tw.tween_callback(mi.queue_free)
+	return secs
+
+
 ## Feuerstoß: n Aschefahnen aus dem Boden, bei einem vollen Stoß dazu die Glutlinie im Boden
 static func fire(parent: Node, at: Vector3, r: float, n := 0) -> void:
 	var cells := []
@@ -103,6 +130,21 @@ static func spikes(parent: Node, at: Vector3, r: float) -> void:
 		list.append([Vector3(at.x, -0.1, at.z) + out * r * k * 0.9, (Vector3.UP + out * k * 0.7).normalized(), h * 0.14, h, k * 0.16])
 	AshFx.spikes(parent, list, 1.1)
 	ImpactFx.dust(parent, at, Vector3.UP)
+
+
+## Basalt wächst zu beiden Seiten des Tors hoch (Dorffeuer), w m nach links und rechts
+static func basalt(parent: Node, at: Vector3, w: float) -> void:
+	var list := []
+	var n: int = Config.eco(34, 20)
+	for i in n:
+		var x := lerpf(-w, w, float(i / 2) / (n / 2 - 1)) + randf_range(-0.12, 0.12)
+		var side := 1.0 if i % 2 else -1.0
+		var h := randf_range(1.3, 2.6)
+		list.append([Vector3(at.x + x, -0.1, at.z + side * randf_range(0.6, 0.95)), Vector3(randf_range(-0.12, 0.12), 1.0, -side * 0.18).normalized(),
+				h * 0.13, h, absf(x) * 0.08])
+	AshFx.spikes(parent, list, 4.0)
+	for s in [-1.0, 1.0]:
+		ImpactFx.dust(parent, at + Vector3(0, 0, s), Vector3.UP)
 
 
 static func pillar(parent: Node, at: Vector3, r: float) -> void:
@@ -151,10 +193,10 @@ static func shadow(hero: Node3D, e: Node3D) -> void:
 	cut(hero.get_parent(), e)
 
 
-## Gefallener Wächter: fahle Gestalt auf dem Siegel, die sich `to` zuwendet
-static func guard(hero: Node3D, at: Vector3, to: Vector3) -> void:
+## Gefallener Wächter: fahle Gestalt (pale 0 = dunkler Schatten) bei `at`, die sich `to` zuwendet
+static func guard(hero: Node3D, at: Vector3, to: Vector3, pale := 1.0) -> void:
 	var dir := to - at
-	ImpactFx.ghost(hero.get_parent(), hero.fig.body, _beside(hero, at, dir), 0.8, 1.0)
+	ImpactFx.ghost(hero.get_parent(), hero.fig.body, _beside(hero, at, dir), 0.8, pale)
 
 
 ## Lage der Heldenfigur, versetzt nach `at` mit Blick nach dir
@@ -171,19 +213,25 @@ static func _floor(shader: Shader, id: String, size: float, over: int) -> MeshIn
 	q.size = Vector2.ONE * size
 	q.subdivide_width = int(size * 3.0)
 	q.subdivide_depth = q.subdivide_width
-	var m := _material(shader, id, over)
+	var m := _ground(shader, id, over)
 	m.set_shader_parameter("size", size)
-	m.set_shader_parameter("ash_tex", preload("res://assets/look/asche.png"))
-	if WorldScript.height_tex:
-		m.set_shader_parameter("height_tex", WorldScript.height_tex)
-		m.set_shader_parameter("height_rect", Vector4(WorldScript.H_MIN.x, WorldScript.H_MIN.y, WorldScript.H_SIZE.x, WorldScript.H_SIZE.y))
-		m.set_shader_parameter("bed_depth", WorldScript.BED_DEPTH)
 	var mi := MeshInstance3D.new()
 	mi.mesh = q
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.extra_cull_margin = 1.0
 	return mi
+
+
+## Material, das auf dem Gelände liegt
+static func _ground(shader: Shader, id: String, over: int) -> ShaderMaterial:
+	var m := _material(shader, id, over)
+	m.set_shader_parameter("ash_tex", preload("res://assets/look/asche.png"))
+	if WorldScript.height_tex:
+		m.set_shader_parameter("height_tex", WorldScript.height_tex)
+		m.set_shader_parameter("height_rect", Vector4(WorldScript.H_MIN.x, WorldScript.H_MIN.y, WorldScript.H_SIZE.x, WorldScript.H_SIZE.y))
+		m.set_shader_parameter("bed_depth", WorldScript.BED_DEPTH)
+	return m
 
 
 static func _material(shader: Shader, id: String, over: int) -> ShaderMaterial:
