@@ -420,7 +420,7 @@ static func place_in_row(b: Control, i: int) -> void:
 	b.custom_minimum_size = r.size
 	b.size = r.size
 	b.position = r.position + (Vector2(0, 9999) if fight >= 1.0 or not FirstNight.row(i) else Vector2.ZERO)
-	b.modulate.a = 1.0 - fight
+	b.modulate.a = (1.0 - fight) * (1.0 - Moments.veil)
 
 
 static func key_hint(key: String) -> String:

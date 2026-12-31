@@ -22,6 +22,12 @@ func _ready() -> void:
 	dn.environment = $WorldEnvironment.environment
 	dn.sky_light = $Moon
 	add_child(dn)
+	var moments := Moments.new()
+	moments.fortress = fortress
+	moments.player = player
+	moments.ui = $UI
+	add_child(moments)
+	siege.siege_ended.connect(moments.night_over)
 	_spawn_boss()
 	var crypt := Gruft.new()
 	crypt.name = "Gruft"

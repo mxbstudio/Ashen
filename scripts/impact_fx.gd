@@ -186,6 +186,25 @@ static func timber(parent: Node, foot: Vector3, dir: Vector3, length: float) -> 
 			_burst(parent, at + Vector3(0, 0.6, 0), 14, 1.6, 3.4, 0.1, Color(0.16, 0.08, 0.05), Color(0.42, 0.2, 0.1), 1.4)
 
 
+## Das Tor birst (31.12.): Bohlen fliegen ins Lager, Staub rollt nach, Glutfunken stieben hinterher.
+static func gate_burst(parent: Node, at: Vector3) -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.17, 0.13, 0.1)
+	wood.roughness = 1.0
+	for i in 26:
+		var t := _log(randf_range(0.7, 2.6), randf_range(0.05, 0.13), 5, wood)
+		parent.add_child(t)
+		_toss(t, at + Vector3(randf_range(-2.8, 2.8), randf_range(0.4, 3.0), 0.4), Vector3(randf_range(-3.0, 3.0), 0, randf_range(2.0, 9.0)), randf_range(0.5, 1.9), 0.1, 9.0)
+	for i in 5:
+		var p := _burst(parent, at + Vector3(i * 1.2 - 2.4, 0.5, 0.6), 34, 2.6, 7.5, 1.5, Color(0.3, 0.27, 0.25), Color(0.6, 0.5, 0.42, 0.5), -0.12)
+		if p:
+			p.direction = Vector3(0, 0.25, 1)
+			p.spread = 38.0
+			p.damping_min = 3.0
+			p.damping_max = 6.0
+	sparks(parent, at + Vector3(0, 1.4, 0.8), 60)
+
+
 ## Abbauen (18.12.): der Fels zerbricht in Brocken, die in Bögen davonfliegen, zweimal aufschlagen und versinken.
 static func chunks(parent: Node, pos: Vector3, r: float, ore: bool) -> void:
 	if Config.impact <= 0.0 or parent == null:

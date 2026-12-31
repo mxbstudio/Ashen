@@ -6,7 +6,6 @@ class_name Combo
 extends Node3D
 
 const NOTES := [0.12, 0.42, 0.72]    # Anteil des Ausholens, bei dem die drei Töne steigen
-const PITCH := [1.0, 1.189, 1.498]   # d, f, a
 const CUT_HOLD := 0.62               # s zwischen dem Schnitt und dem Fallen (Silent Cut)
 const HANG := 1.7                    # m vor dem Helden schwebt die Sichel (Ash Crescent)
 
@@ -111,7 +110,7 @@ func _process(delta: float) -> void:
 	if casting:
 		_left = Config.combo_hold
 		while _note < (2 if minor() else NOTES.size()) and f >= NOTES[_note]:
-			Sfx.play("chime", 0.0, 0.0, 0.0, PITCH[_note])
+			Sfx.play("chime", 0.0, 0.0, 0.0, Sfx.note([0, 1, 3][_note]))
 			_note += 1
 		if key == "silent":
 			_hold(0.3)

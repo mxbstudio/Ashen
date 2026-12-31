@@ -138,8 +138,8 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 		return
 	if _from and "revealed_until" in _from:
 		_from.revealed_until = _now() + Config.attacker_reveal   # 37. Chat (Max): Angreifer kurz sichtbar
-	if is_dashing() or protect_timer > 0.0:
-		return   # während des Dashs und kurz nach dem Wiedererscheinen unverwundbar
+	if is_dashing() or protect_timer > 0.0 or Moments.safe > 0.0:
+		return   # während des Dashs, kurz nach dem Wiedererscheinen und in großen Momenten unverwundbar
 	if _now() < _invuln_until:
 		return   # Letzter Wall
 	amount *= 1.0 - torch_cover(global_position)   # Fackelträger

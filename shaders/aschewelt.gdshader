@@ -41,6 +41,7 @@ uniform float haze = 0.3;
 uniform float madness = 0.0;
 uniform float siege = 0.0;
 uniform float boss_night = 0.0;
+uniform float dawn = 0.0;         // Moment „erster Sonnenstrahl“: 0 = aus, bis 1 zieht die Lichtkante über das Bild
 
 const vec3 SKY = vec3(-0.697, 0.486, 0.528);    // zum Mond / zur Sonne
 
@@ -90,6 +91,18 @@ void fragment() {
 	float ground = (1.0 - smoothstep(0.04, 0.16, w.y)) * smoothstep(-0.28, -0.08, w.y);   // Bach und Böschung sind keine Asche
 	float wet = smoothstep(-0.10, -0.25, w.y);   // Bach: dunkel, spiegelt nur
 	vec3 gm = ground_at(p);
+
+	// ---- Morgen: die Lichtkante kommt von der Sonne her, Höheres wird zuerst getroffen; dahinter klingt der Strahl ab
+	float nt = night;
+	float beam = 0.0;
+	if (dawn > 0.0) {
+		vec2 sun = normalize(SKY.xz);
+		float q = dot(p - map_center, vec2(-sun.y, sun.x));
+		float gap = dot(p - map_center, sun) + w.y * 1.6 + (texture(noise_tex, vec2(q * 0.02, 0.3)).r - 0.5) * 9.0 - mix(26.0, -34.0, dawn);
+		float hit = smoothstep(-2.0, 5.0, gap);
+		nt = 1.0 - hit;
+		beam = hit * exp(-max(gap, 0.0) / 15.0) * (0.35 + 0.65 * smoothstep(0.35, 0.65, texture(noise_tex, vec2(q * 0.045, dawn * 0.05)).g)) * smoothstep(1.0, 0.8, dawn);
+	}
 
 	// ---- Fläche: Richtung aus der Tiefe, am Boden aus dem Höhenfeld der Asche
 	vec3 N;
@@ -172,7 +185,7 @@ void fragment() {
 		vec3 c = mix(vec3(1.0, 0.36, 0.15), vec3(1.0, 0.50, 0.24), smoothstep(0.05, 0.55, att));
 		c = mix(c, vec3(1.0, 0.68, 0.42), smoothstep(0.55, 1.0, att));
 		float pale = kind > 4.5 && kind < 5.5 ? 1.0 - flare : (kind > 2.5 && kind < 3.5 ? 1.0 : 0.0);
-		c = mix(c, mix(vec3(0.60, 0.60, 0.60), vec3(0.78, 0.655, 0.52), night) * mix(0.8, 1.0, att), pale);
+		c = mix(c, mix(vec3(0.60, 0.60, 0.60), vec3(0.78, 0.655, 0.52), nt) * mix(0.8, 1.0, att), pale);
 		c = mix(vec3(0.36, 0.46, 0.62), c, smoothstep(0.0, 0.42, att));   // zum Rand hin verliert das Feuer seine Farbe
 		fire += c * att * nl * nl * (kind > 5.5 || (kind > 2.5 && kind < 3.5) ? 0.85 : 1.9);
 	}
@@ -180,15 +193,15 @@ void fragment() {
 	vec3 hue = (fire + 0.02) / (max(fire.r, max(fire.g, fire.b)) + 0.02);   // Farbe des Lichts hier: färbt Rauch und Dunst
 	float sky = pow(max(dot(N, SKY) * 0.72 + 0.28, 0.0), 1.4) * (1.0 - 0.78 * gm.b * ground);
 	vec3 amb = mix(vec3(0.16, 0.19, 0.235) + vec3(0.54, 0.55, 0.55) * sky,
-			(vec3(0.034, 0.050, 0.080) + vec3(0.085, 0.130, 0.205) * sky) * moon, night);
-	amb += mix(vec3(0.15, 0.17, 0.195), vec3(0.020, 0.032, 0.055) * moon, night) * max(N.y, 0.0) * (1.0 - ground * 0.65);
+			(vec3(0.034, 0.050, 0.080) + vec3(0.085, 0.130, 0.205) * sky) * moon, nt);
+	amb += mix(vec3(0.15, 0.17, 0.195), vec3(0.020, 0.032, 0.055) * moon, nt) * max(N.y, 0.0) * (1.0 - ground * 0.65);
 	for (int i = 0; i < cold_count; i++) {   // Altar, Runen, Wegmarken, Segen
-		amb += cold_col[i].rgb * cold[i].w * pow(1.0 - smoothstep(0.0, cold[i].z, length(p - cold[i].xy)), 2.0) * mix(0.15, 0.55, night);
+		amb += cold_col[i].rgb * cold[i].w * pow(1.0 - smoothstep(0.0, cold[i].z, length(p - cold[i].xy)), 2.0) * mix(0.15, 0.55, nt);
 	}
 	float contact = 1.0 - 0.68 * smoothstep(0.08, 0.95, gm.g);    // dunkel am Fuß der Wände
 	fire *= mix(1.0, contact, 0.45);
 	amb *= mix(1.0, contact, 0.75 * max(ground, foot));
-	vec3 lit = amb + fire * mix(0.6, 1.0, night);
+	vec3 lit = amb + fire * mix(0.6, 1.0, nt);
 
 	// ---- Stoffe
 #ifdef SPAR
@@ -210,11 +223,11 @@ void fragment() {
 	vec3 floor_c = mix(earth, ash, cover) * lit * mix(1.0, shade, ground);
 	float ember = smoothstep(0.80, 0.93, (src.r - src.b) / max(src.r, 0.001)) * smoothstep(0.25, 0.6, src.r);   // Glut, nicht angeleuchtetes Holz
 	float cold_glow = smoothstep(0.75, 0.9, (src.g - src.r) / max(src.g, 0.001)) * smoothstep(0.2, 0.5, src.g);   // Pilze, Kräuter, Maskenaugen leuchten kalt
-	vec3 thing = mix(vec3(ls), src, mix(0.28, 0.62, fig)) * mix(1.05, 1.0, night);
+	vec3 thing = mix(vec3(ls), src, mix(0.28, 0.62, fig)) * mix(1.05, 1.0, nt);
 	thing = mix(thing, vec3(ls) * vec3(0.75, 0.72, 0.72), leaves * 0.35);
-	thing = thing * mix(1.0, 0.9, night) + vec3(0.150, 0.138, 0.135) * mix(1.0, mix(clamp(ls / near, 0.25, 2.2), clamp(sqrt(ls) * 4.6 + 0.04, 0.1, 1.9), leaves), mix(0.7, 1.0, leaves)) * lit * (1.0 - ember) * (1.0 - 0.8 * wet) + src * fire * 0.3;
-	thing += vec3(0.034, 0.050, 0.078) * (0.25 + sky) * clamp(ls / near, 0.35, 1.8) * moon * night * step(0.05, gm.g) * (1.0 - fig) * (1.0 - ember);   // Mond auf Gebäuden: die Form bleibt lesbar
-	thing *= 1.0 - 0.5 * fig * (1.0 - ember) * smoothstep(0.05, 0.6, max(fire.r, 1.0 - night));
+	thing = thing * mix(1.0, 0.9, nt) + vec3(0.150, 0.138, 0.135) * mix(1.0, mix(clamp(ls / near, 0.25, 2.2), clamp(sqrt(ls) * 4.6 + 0.04, 0.1, 1.9), leaves), mix(0.7, 1.0, leaves)) * lit * (1.0 - ember) * (1.0 - 0.8 * wet) + src * fire * 0.3;
+	thing += vec3(0.034, 0.050, 0.078) * (0.25 + sky) * clamp(ls / near, 0.35, 1.8) * moon * nt * step(0.05, gm.g) * (1.0 - fig) * (1.0 - ember);   // Mond auf Gebäuden: die Form bleibt lesbar
+	thing *= 1.0 - 0.5 * fig * (1.0 - ember) * smoothstep(0.05, 0.6, max(fire.r, 1.0 - nt));
 	thing += ash * lit * leaves * smoothstep(0.02, 0.22, ls) * 0.30;
 	thing = mix(thing, src * vec3(2.4, 1.7, 1.2), ember);
 	thing = mix(thing, src * 1.3, cold_glow);
@@ -232,7 +245,7 @@ void fragment() {
 	smoke = smoothstep(0.30, 0.85, smoke);
 	float La = light_at(pa);
 	float inside = smoothstep(0.0, 0.60, L);
-	if (night > 0.02) {
+	if (nt > 0.02) {
 		vec3 dark = col * vec3(0.62, 0.78, 1.0) + vec3(0.010, 0.015, 0.026) * (0.35 + smoke * 1.6);
 		dark *= mix(0.82, 2.2, fig);   // Figuren bleiben im Dunkeln lesbar
 		dark = mix(dark, col, cold_glow);
@@ -240,23 +253,28 @@ void fragment() {
 		dark *= 1.0 - siege * (0.12 + 0.10 * sin(TIME * 1.1 + smoke * 3.0));
 		vec3 mood = mix(vec3(1.0), vec3(1.9, 0.62, 0.45), boss_night);
 		dark *= mood;
-		col = mix(col, mix(dark, col, inside), night);
-		col += vec3(0.060, 0.088, 0.135) * smoothstep(0.0, 0.50, L) * (1.0 - smoothstep(0.25, 0.90, L)) * (0.25 + 0.75 * sky) * mood * night;   // Mondsaum um das Licht
-		col += hue * 0.55 * La * La * smoke * 0.07 * night;
+		col = mix(col, mix(dark, col, inside), nt);
+		col += vec3(0.060, 0.088, 0.135) * smoothstep(0.0, 0.50, L) * (1.0 - smoothstep(0.25, 0.90, L)) * (0.25 + 0.75 * sky) * mood * nt;   // Mondsaum um das Licht
+		col += hue * 0.55 * La * La * smoke * 0.07 * nt;
 	}
 	float ahead = dot(p - map_center, map_fwd);
-	if (night < 0.98) {   // kalter Aschetag: Bodennebel in Schichten, fern heller
+	if (nt < 0.98) {   // kalter Aschetag: Bodennebel in Schichten, fern heller
 		float fog = clamp(smoothstep(-2.0, 16.0, ahead) * 0.55 + smoke * 0.22 * exp(-max(w.y, 0.0) / 1.6), 0.0, 0.8) * (1.0 - 0.6 * wet);
-		col = mix(col, vec3(0.215, 0.235, 0.265), fog * (1.0 - night));
+		col = mix(col, vec3(0.215, 0.235, 0.265), fog * (1.0 - nt));
 	}
 	col = mix(col, src * vec3(2.6, 1.45, 0.9), ember * (1.0 - ground));
 	col += vec3(1.0, 0.24, 0.04) * crack * crack * smoulder
-			* (0.55 + 0.45 * sin(TIME * 0.9 + texture(noise_tex, p * 0.09).r * 14.0)) * 0.6 * night;
-	vec3 veil = mix(vec3(0.20, 0.215, 0.24), vec3(0.017, 0.026, 0.045) + hue * 0.075 * La, night);
+			* (0.55 + 0.45 * sin(TIME * 0.9 + texture(noise_tex, p * 0.09).r * 14.0)) * 0.6 * nt;
+	vec3 veil = mix(vec3(0.20, 0.215, 0.24), vec3(0.017, 0.026, 0.045) + hue * 0.075 * La, nt);
 	col = mix(col, veil, clamp((0.33 + smoke) * haze * exp(-max(w.y, 0.0) / 2.2) * mix(0.55, 1.0, smoothstep(-3.0, 15.0, ahead)), 0.0, 0.5) * (1.0 - ember));
 
+	if (beam > 0.001) {   // fahles Gold, flach über die Asche gestreift: Orange bleibt der Glut
+		float rake = max(dot(N, normalize(vec3(SKY.x, 0.22, SKY.z))) * 0.85 + 0.15, 0.0);
+		col += vec3(1.05, 0.84, 0.56) * beam * (rake * rake * mix(0.22 + 0.4 * clamp(ls / near, 0.0, 2.0) * 0.5, 0.9, ground * cover) + smoke * 0.16);
+	}
+
 	// Wahnsinns-Sicht (16.12., Max): im Dunkeln lila Umrisse von allem, was über dem Boden steht
-	float mk = smoothstep(0.15, 0.75, madness) * mix(0.3, 1.0 - inside, night);
+	float mk = smoothstep(0.15, 0.75, madness) * mix(0.3, 1.0 - inside, nt);
 	if (mk > 0.02 && w.y > 0.2) {
 		vec2 o = (2.0 + 1.5 * mk) * VIEWPORT_SIZE.y / 1080.0 * px;
 		float dz = 0.0;

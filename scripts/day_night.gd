@@ -33,7 +33,7 @@ var _shown := -1.0   # angezeigter Nacht-Anteil (gleitet weich nach, z. B. nach 
 func _process(delta: float) -> void:
 	if fortress == null:
 		return
-	var target: float = fortress.night()
+	var target: float = minf(fortress.night(), 1.0 - Moments.dawn)   # nach gehaltener Nacht wird es früher hell
 	if _shown < 0.0:
 		_shown = target
 	else:

@@ -231,6 +231,7 @@ func _update_ash(lamp: Node3D, lamp_r: float, n: int) -> void:
 	_ash_mat.set_shader_parameter("haze", Config.look_haze * 0.3)
 	_ash_mat.set_shader_parameter("siege", _siege_shown)
 	_ash_mat.set_shader_parameter("boss_night", _boss_shown)
+	_ash_mat.set_shader_parameter("dawn", Moments.dawn if Moments.dawn < 1.0 else 0.0)
 
 
 ## Lichtkarte über den sichtbaren Boden legen: Achsen wie das Bild (rechts, von der Kamera weg), Config.light_map_m

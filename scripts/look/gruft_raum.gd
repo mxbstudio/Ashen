@@ -9,7 +9,7 @@ const EMBER := Color(1.0, 0.42, 0.13)
 const BACK := Vector2(-0.7071, -0.7071)      # von der Kamera weg
 
 
-const SOUND := "res://sounds/gruft_%s.ogg"   # gerechnet von tools/klang/gruft_klang.py
+const SOUND := "res://sounds/gruft_%s.ogg"
 
 
 static func shape(b: GruftBau, i: int) -> void:
@@ -323,7 +323,7 @@ class Censer extends Node3D:
 
 	func _process(delta: float) -> void:
 		_t += delta
-		rotation = Vector3(sin(_t * 1.05) * 0.085, 0, cos(_t * 1.05) * 0.13)   # ächzt an den Umkehrpunkten (gruft_klang.py)
+		rotation = Vector3(sin(_t * 1.05) * 0.085, 0, cos(_t * 1.05) * 0.13)   # ächzt an den Umkehrpunkten (gruft_gibbets.ogg)
 
 
 # --- The Ashfall: die Decke ist eingestürzt, Mond und Asche fallen herein -------------------------------------------
