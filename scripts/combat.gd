@@ -278,6 +278,7 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	player.runes.struck(target, amount, ctx)
 	if not target.is_alive():   # 19.12. Ahnengruft: Kills je Skill, Bewohner gerettet
 		Run.count("kills", 1.0, skill)
+		Chronicle.keeper_slew(get_tree().get_first_node_in_group("fortress").day, Engine.get_physics_frames() / 60.0)
 		if prey != null and is_instance_valid(prey) and prey.is_in_group("residents"):
 			Run.count("saved")
 	var mad: Dictionary = ctx.get("mad", {})

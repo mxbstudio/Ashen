@@ -38,6 +38,8 @@ var last_night := 0                # in dieser Nacht (= Tag) gab es zuletzt eine
 var is_final := false
 var count := 0                     # wie viele Belagerungen schon waren
 var _to_spawn := 0
+var _foes := 0                     # so viele kamen in dieser Belagerung (Chronik) …
+var _boss_name := ""               # … und dieser Boss
 var _elites := 0                    # so viele Runenträger kommen noch …
 var _elite_gap := 0                 # … verteilt: der nächste, sobald nur noch _elites × so viele Angreifer fehlen
 var _spawn_t := 0.0
@@ -277,6 +279,8 @@ func _start() -> void:
 	_to_spawn = roundi(_to_spawn * _night["size"] * get_tree().get_first_node_in_group("gruft").siege_factor())
 	_boss_tier = boss_tier(fortress.day)
 	_mini = maxi(count / Config.miniboss_every, 1) if _night.has("leader") else mini_boss(count, fortress.day)
+	_foes = _to_spawn
+	_boss_name = ""
 	_elites = 0 if _night.has("horde") or fortress.day < Config.elite_night else 1 + (fortress.day - Config.elite_night) / Config.elite_every
 	_elite_gap = _to_spawn / (_elites + 1)
 	_setup_extras()
@@ -590,6 +594,7 @@ func _spawn_boss() -> void:
 	b.global_position = Vector3(0, 0, -48 if Config.siege_squads else -36)   # 24. Chat: schreitet aus dem Dunkeln heran
 	b.home = b.global_position
 	_enemies.append(b)
+	_boss_name = b.boss_name
 	get_tree().call_group("hud", "bell")
 	Sfx.play("omen", 3.0, 0.0)
 	Sfx.play("roar", 0.0, 0.05)   # 25. Chat
@@ -649,7 +654,7 @@ func _defend(delta: float) -> void:
 		dmg *= 2.0
 	dmg *= shooter.combat_factor()   # Kampftraining (v0.4)
 	shooter.train("kampf", Config.combat_xp_per_shot)   # wer kämpft, wird besser (Wunsch Max)
-	fortress.defense.shoot(self, shooter.global_position + Vector3(0, 1.2, 0), best, dmg)   # 1 Pfeil (sonst Stein)
+	fortress.defense.shoot(self, shooter.global_position + Vector3(0, 1.2, 0), best, dmg, shooter.res_name)   # 1 Pfeil (sonst Stein)
 	Sfx.play_at("shoot", shooter.global_position, -10.0)
 
 
@@ -679,6 +684,8 @@ func _guard_step(delta: float) -> void:
 		g.train("kampf", Config.combat_xp_per_shot)
 		g.fight.stab(best.global_position)
 		best.take_damage(dmg, null)
+		if not best.is_alive():
+			Chronicle.slew(g.res_name, fortress.day)
 		Sfx.play_at("hit", g.global_position, -12.0)
 
 
@@ -692,6 +699,8 @@ func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 	if is_instance_valid(target) and target.is_alive():
 		target.take_damage(amount, null)
 		fortress.defense.kindle(target)
+		if not target.is_alive() and _heal.get("by", "") != "":
+			Chronicle.slew(_heal["by"], fortress.day)
 
 
 func _check_end() -> void:
@@ -777,6 +786,7 @@ func _end(held: bool) -> void:
 		var loot: String = _loss_text()
 		get_tree().call_group("hud", "toast", ("The intruders are gone." if attackers_alive() + _escaped > 0 \
 				else "All intruders have been slain.") + (" Plundered: " + loot if loot != "" else ""))
+	Chronicle.night(fortress.day, night_id, held, _foes, gate.low if held else 0.0, _boss_name, _boss_tier > 0)
 	siege_ended.emit(held, was_final)
 
 

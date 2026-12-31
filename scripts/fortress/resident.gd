@@ -1015,6 +1015,8 @@ func hit(target: Node3D, amount: float, ctx: Dictionary) -> void:
 	if is_instance_valid(target) and target.is_alive():
 		target.take_damage(amount, self)
 		_fort().defense.kindle(target)
+		if not target.is_alive():
+			Chronicle.slew(res_name, _fort().day)
 		if ctx.has("burn") and target.is_alive():   # Brandpfeile vom Schützensteg
 			target.ignite(ctx["burn"], Config.ember_burn_time)
 

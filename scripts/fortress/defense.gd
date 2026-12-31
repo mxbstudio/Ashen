@@ -27,7 +27,7 @@ func shot_range(r: float) -> float:
 
 ## Ein Bewohner (oder der Turm) schießt: verbraucht 1 Pfeil – ohne Pfeile fliegt ein Stein.
 ## by = wer den Treffer meldet (hit()), dmg = Schaden mit Pfeil.
-func shoot(by: Node, from: Vector3, target: Node3D, dmg: float) -> void:
+func shoot(by: Node, from: Vector3, target: Node3D, dmg: float, who := "") -> void:
 	var arrow := Node3D.new()
 	arrow.set_script(ArrowScript)
 	if has_arrows():
@@ -40,7 +40,7 @@ func shoot(by: Node, from: Vector3, target: Node3D, dmg: float) -> void:
 	arrow.global_position = from
 	# Brandpfeile (Technik): wer oben auf dem Schützensteg über dem Tor steht, setzt in Brand (resident.hit)
 	var fire: bool = gate_level() >= 3 and not arrow.stone and from.y > 5.0
-	arrow.launch(target, dmg, {"burn": Config.fire_arrow_dps} if fire else {}, by)
+	arrow.launch(target, dmg, {"by": who}.merged({"burn": Config.fire_arrow_dps} if fire else {}), by)
 
 
 ## Ein verschossener Pfeil landet: ein Teil bleibt brauchbar liegen (Haufen in der Nähe, sonst ein neuer).
