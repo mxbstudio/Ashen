@@ -62,7 +62,7 @@ func update_label() -> void:
 				a.append("%d %s" % [me.animals[sp], me.get_parent().livestock.animal_name(sp, me.animals[sp]) if me.get_parent() is Fortress else sp])
 		t += "\n" + (", ".join(a) if not a.is_empty() else "empty") + " (place %d)" % me.stall_room()
 	if me.kind == "workshop" and me.built:
-		t += "\nWood here: %d" % int(me.input.get("holz", 0.0))
+		t += "\n%s here: %d" % [Goods.name_of("holz"), int(me.input.get("holz", 0.0))]
 		if me.has_forge():
 			var fj := me.forge_job(me.get_parent())
 			if not fj.is_empty():

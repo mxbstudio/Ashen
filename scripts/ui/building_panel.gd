@@ -584,8 +584,8 @@ var _way := ""
 
 func _paths() -> void:
 	_box.add_child(_section("Level 4: choose one path"))
-	_box.add_child(_text("The choice is final. Bosses of night %d and %d carry an Ember Heart (you have %d)" % [Config.boss_night_every,
-			Config.boss_night_every * 2, int(fortress.amount("herz"))], 18, Color(1, 1, 1, 0.6)))
+	_box.add_child(_text("The choice is final. The boss of every %dth night carries an Ember Heart (you have %d)" % [Config.boss_night_every,
+			int(fortress.amount("herz"))], 18, Color(1, 1, 1, 0.6)))
 	var why: String = fortress.missing_text(Config.path_cost)
 	for w: String in ["a", "b"]:
 		var sure: bool = _way == b.kind + w and why == ""

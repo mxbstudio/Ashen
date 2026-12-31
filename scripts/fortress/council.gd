@@ -88,7 +88,7 @@ func _plan() -> Dictionary:
 		return _grow("gatherer", "We eat %d a day and bring in %d. We need more hands in the grove." % [roundi(eat),
 				roundi(l.per_day_in("food"))])
 	# Holz: nur wenn der Vorrat schwindet (Bauen kostet auch Holz – das allein ist kein Engpass)
-	if l.net("holz") < 0.0 and f.wood_seconds_left() < Config.day_length * 2.0:
+	if not Run.treeless() and l.net("holz") < 0.0 and f.wood_seconds_left() < Config.day_length * 2.0:
 		return _grow("woodcutter", "We burn %d wood a day and bring in %d. The fire will starve before we do." % [
 				roundi(l.per_day_out("holz")), roundi(l.per_day_in("holz"))])
 	# Die erste Verstärkung ist billig und rettet die frühen Nächte: vor neuen Häusern, sobald gekocht wird

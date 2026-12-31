@@ -76,11 +76,13 @@ const TROOPS := [
 
 ## Was fehlt noch, damit diese Art baubar wird? Liste von Texten wie „Zimmerei“ oder „Rinderstall oder Schweinestall“.
 func kind_needs(kind: String) -> Array:
+	if kind == "woodcutter" and Run.treeless():
+		return ["trees"]
 	var out := []
 	for group in UNLOCKS.get(kind, []) + _cost_needs(kind):
 		var ok := false
 		for k in group:
-			if fort._has_built(k):
+			if fort._has_built(k) or k == "woodcutter" and Run.treeless():
 				ok = true
 				break
 		var t := " or ".join(group.map(func(k): return BuildingData.NAMES.get(k, k)))

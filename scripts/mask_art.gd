@@ -205,6 +205,10 @@ func _lage(id: String) -> void:
 			var tip := a + Vector2(rng.randf_range(-14, 14), -PAD + 2)
 			_line(a, tip, 1.4, Color(0.22, 0.16, 0.1, 1.0), "out")
 			_line(a.lerp(tip, 0.5), a.lerp(tip, 0.5) + Vector2(8, -6), 1.0, Color(0.22, 0.16, 0.1, 1.0), "out")
+		"bonereach":   # Knochensplitter im Rand
+			for i in 7:
+				var e := _edge(rng.randf() * TAU, 2.0)
+				_line(e, e + Vector2(rng.randf_range(-7, 7), rng.randf_range(-9, 3)), rng.randf_range(1.6, 3.0), Color(0.78, 0.74, 0.64, 1.0))
 		"steinhang":   # Steinstaub
 			for i in 60:
 				_dab(_inside(), rng.randf_range(0.5, 1.4), Color(0.7, 0.68, 0.64, 0.35), "in")

@@ -31,6 +31,7 @@ const FINDS := {
 	"carcass": [0.12, "ribs", 3.6, [["haeute", 2]]],
 	"grave": [0.18, "stelae", 3.4, [["speere", 1], ["eisen", 2], ["pfeile", 20]]],
 }
+const BATTLEFIELD := 0.11          # Bonereach: Anteil der Baumplätze mit Gerippe oder Speer
 const AMBUSH := 0.35               # so oft lauert an einem Grab etwas
 const CELL := 32.0                 # Raster der Fundstellen
 const TILE := 16.0                 # Bodenkachel
@@ -137,6 +138,12 @@ func plan() -> Array:
 			var q := _off_stream(Vector3(p.x, 0, p.y))
 			if out < 0.0 and rng.randf() < lg["rock"]:
 				_spec({"k": "rock", "p": q, "r": rng.randf_range(0.6, 1.4)})
+			elif Run.treeless():   # Bonereach: Gerippe und Speere eines alten Schlachtfelds, am Rand Fels an Fels
+				if out >= 0.0:
+					_spec({"k": "rock", "p": q, "r": rng.randf_range(1.4, 2.2)})
+				elif rng.randf() < BATTLEFIELD:
+					_spec({"k": "deko", "p": q, "img": ["ribs", rng.randf_range(2.6, 7.5)] if rng.randf() < 0.65 else ["spear", rng.randf_range(2.4, 3.2)],
+							"flip": rng.randf() < 0.5})
 			else:
 				trees.append([q, rng.randf_range(2.5, 5.0), rng.randf() * TAU])
 		x += SPACING
@@ -325,6 +332,9 @@ func _load(i: int) -> void:
 			n = Node3D.new()
 			n.set_script(FoodScript)
 			n.zone_id = d.get("zone", "")
+		"deko":
+			n = Deko.new()
+			marks.prop(n, d["img"][0], d["img"][1], Vector3.ZERO, d["flip"])
 		_:
 			n = SmallFind.new()
 			n.loot = d["loot"]
@@ -374,6 +384,12 @@ func _stream_ground() -> void:
 			g.position = Vector3((cx + 0.5) * TILE, -0.01, (cz + 0.5) * TILE)   # unter dem festen Boden, wo sie sich überlappen
 			add_child(g)
 			_tiles[c] = g
+
+
+## Steht nur da, nichts zu merken.
+class Deko extends Node3D:
+	func state() -> Array:
+		return []
 
 
 # --- Speicherstand -------------------------------------------------------------------------------------------------

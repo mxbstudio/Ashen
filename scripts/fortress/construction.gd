@@ -452,6 +452,26 @@ func add_site(kind: String, pos: Vector3, faces: Variant = null) -> Node3D:
 	return b
 
 
+## Verlassenes Gebäude zum Start eines Laufs (Run.LAGEN "ruins"), so nah an p wie möglich: fertig oder halb gebaut, das Material
+## liegt schon da.
+func add_ruin(kind: String, p: Vector3, done: bool) -> void:
+	var spots := Hex.centers_in(p.x - 16, p.z - 16, p.x + 16, p.z + 16)
+	spots.sort_custom(func(a, b): return a.distance_squared_to(p) < b.distance_squared_to(p))
+	for c in spots:
+		var at := place(kind, c)
+		if _ground_blocker(at[0], kind, at[1]) != "":
+			continue
+		var b := add_site(kind, at[0], at[1])
+		if done:
+			b.improve()
+			b.wanted = b.capacity()
+		else:
+			for g in b.build_cost():
+				b.input[g] = float(b.build_cost()[g])
+			b.add_work(b.site_seconds() * 0.5)
+		return
+
+
 # --- Versetzen (30.12., Max: „Ich kenne mich irgendwann gar nicht mehr aus“) ----------------------------------------
 var moving: Building               # wird gerade im Baumenü versetzt: Sein alter Platz zählt als frei
 

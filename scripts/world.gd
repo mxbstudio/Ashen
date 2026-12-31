@@ -45,7 +45,8 @@ func _ready() -> void:
 	var forest := Node3D.new()
 	forest.set_script(ForestScript)
 	add_child(forest)
-	forest.setup(_back_grove(rng) + out.plan() + _camp_trees())   # die Reihenfolge steht im Spielstand
+	var trees := _back_grove(rng) + out.plan() + _camp_trees()
+	forest.setup([] if Run.treeless() else trees)   # die Reihenfolge steht im Spielstand
 	out.setup(_ground_mat, BACK_FOOD)
 	add_child(out)
 	for q in [Vector3(45.0, 0, -93.2), Vector3(46.6, 0, -94.0), Vector3(47.9, 0, -92.6)]:   # Quelle des Bachs
