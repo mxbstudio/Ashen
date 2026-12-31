@@ -141,7 +141,7 @@ func _people() -> Control:
 ## Eine Zeile: Bild, Name und Rang, darunter Arbeit und Zustand, rechts die Stimmung als Wort mit Linie. Die ganze Zeile ist ein Knopf.
 func _person_row(r: Node3D) -> Control:
 	var is_open: bool = _detail == r.res_name
-	var b := UiStyle.button("", Color(1, 1, 1) if is_open else Color(0.55, 0.55, 0.6), 20, Vector2(0, 104))
+	var b := UiStyle.button("", Color(1, 1, 1) if is_open else Color(0.55, 0.55, 0.6), 20, Vector2(0, 124))
 	b.clip_contents = true
 	b.pressed.connect(func(): _detail = "" if is_open else r.res_name; _rebuild())
 	var row := HBoxContainer.new()
@@ -151,7 +151,7 @@ func _person_row(r: Node3D) -> Control:
 	row.add_theme_constant_override("separation", 14)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
-	row.add_child(UiStyle.picture("koepfe/" + ResidentData.look(r.res_name, r.traits, r.is_child()), Vector2(120, 0), 0.25, 1.2))
+	row.add_child(UiStyle.picture(ResidentData.portrait(r.res_name, r.traits, r.is_child()), Vector2(142, 0), 0.25, 1.2))
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.size_flags_stretch_ratio = 2.6
