@@ -13,6 +13,7 @@ var _punch := 0.0
 
 
 func _init() -> void:
+	add_to_group("no_photo")
 	billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	no_depth_test = true
 	fixed_size = true

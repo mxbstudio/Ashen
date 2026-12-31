@@ -92,9 +92,10 @@ static func erbe() -> Dictionary:
 	return d if d is Dictionary else {"asche": 0, "runs": 0, "best": 0}
 
 
-## Laufende: Nächte, Avatar-Nächte und die Asche im Lager werden gutgeschrieben. handed = das Feuer übergeben (31.12.), sonst
-## ging es aus – dann ist die Hälfte der Asche verloren. Gibt den Text für den Ende-Bildschirm zurück.
-func credit_run(handed: bool) -> String:
+## Laufende: Nächte, Avatar-Nächte und die Asche im Lager werden gutgeschrieben, die Chronik kommt zur neuen Maske. handed = das
+## Feuer übergeben (31.12.), sonst ging es aus – dann ist die Hälfte der Asche verloren. Gibt die Chronik (Chronicle.page) mit
+## "gain" = Asche fürs Erbe und "longest" = längster Lauf bisher zurück.
+func credit_run(handed: bool) -> Dictionary:
 	var nights: int = maxi(fortress.day - 1, 0)
 	var won := handed and nights >= Config.avatar_every
 	var storms: int = nights / Config.avatar_every * Config.erbe_win
@@ -106,6 +107,7 @@ func credit_run(handed: bool) -> String:
 	e["runs"] = int(e.get("runs", 0)) + 1
 	var old := int(e.get("best", 0))
 	e["best"] = maxi(int(e.get("best", 0)), nights)
+	e["moment"] = Chronicle.book["best"].get("kind", "")
 	# 19.12. Ahnengruft: neue Totenmaske; die getragene kehrt nur zurück, wenn der Avatar überstanden und das Feuer übergeben ist
 	var crypt: Array = e.get("crypt", [])
 	if won and not Run.mask.is_empty():
@@ -114,10 +116,11 @@ func credit_run(handed: bool) -> String:
 	crypt.append(m)
 	e["crypt"] = crypt.slice(maxi(crypt.size() - Config.crypt_size, 0))
 	erbe_write(e)
-	return ("Your longest yet.\n\n" if nights > old else "Your longest: %d nights.\n\n" % old) + "%s's death mask rests in the crypt%s:\n%s\n\n" % [Run.mask_title(m), " – until you slay the %s that bears it" %
-			Run.FOES[m.get("bearer", "lost")].trim_suffix("s") if m.get("held", false) else "", Run.mask_text(m)] + "Legacy: +%d ash (%d nights × %d%s, %d from storage%s%s) – now %d" % [gain, nights, Config.erbe_per_night,
-			" + %d for the Avatar" % storms if storms > 0 else "", ash,
-			"" if handed else ", half of it lost", ", Ember %d: +%d %%" % [Run.glut, roundi(Config.glut_bonus * Run.glut * 100)] if Run.glut > 0 else "", e["asche"]]
+	var run := Chronicle.page(handed, nights, fortress.residents.map(func(r): return {"name": r.res_name, "traits": r.traits, "mind": r.mind.memories}), m)
+	run["gain"] = gain
+	run["longest"] = nights > old
+	Chronicle.keep(run, e["crypt"])
+	return run
 
 
 static func erbe_write(e: Dictionary) -> void:

@@ -13,6 +13,14 @@ laufen weiter.
 Offen: Rückmeldung. **Als Nächstes:** sechs neue Runen für Stab und Feuer (Bone, Maw, Chain, Hush, Hoard, Oath), sobald Max' Midjourney-Bild der Steine da ist
 (Prompt: https://claude.ai/artifact/5DXpJnLZXkLbpmvbqx5BtB).
 
+**Chronik am Laufende (31.12., Max: „Ja, alles einbauen“):** Endet ein Lauf (Feuer aus oder übergeben), erscheint statt des Ergebnis-Kastens eine Seite:
+Foto des besten Augenblicks, Palisade (ein Pfahl je Nacht, so hoch wie der tiefste Stand des Tors, rot = gefallen, Kreuze = Tote), wer das Tor hielt,
+wer fiel, ein Satz eines Überlebenden aus seinen Erinnerungen, die neue Totenmaske. `chronicle.gd` schreibt im Spielstand mit; bester Augenblick = viele
+Kills in 4 s, Boss, knapp gehaltenes Tor oder gerettetes Leben; höchstens drei Fotos je Lauf (`TIERS`), die Art des letzten Laufs zählt weniger. **Teilen:** Browser
+= Teilen-Menü des Geräts, sonst Bild speichern; App = Galerie (Pictures/Ashen) und Teilen-Menü, ab Android 10. **Archiv:** „Read the chronicle“ an jeder Maske in
+der Ahnengruft, verschwindet mit ihr. Geprüft: beide Enden im Spiel, Hoch- und Querformat, Speichern, alter Spielstand, Teilen im Browser. Offen: Teilen in der App
+und Ruckeln beim Foto am Handy ungetestet, Rückmeldung.
+
 **Endloser Modus und Bonereach (31.12., Max: „Mach den freien Modus dann aber unendlich lang“; Wahl: „Endlos und Bonereach zusammen“):**
 (1) **Kein Ende mehr.** Der Avatar kommt in Nacht 20 und dann alle 20 Nächte, die vier Nacht-Bosse reihum alle 7 (Leben und Kraft wachsen mit der Nacht). Ab Nacht 30 legt sich
 alle 10 Nächte ein Fluch auf den Pass, bis alle sechs wirken; alle 10 Nächte reicht das Licht des Feuers 1,5 m weiter. (2) **Das Feuer hat Leben.** Fällt das Tor, treten zwei Drittel

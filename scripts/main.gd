@@ -118,5 +118,6 @@ func _on_siege_ended(held: bool, avatar: bool) -> void:
 
 
 func _on_fire_out() -> void:
-	main_menu.show_end("The fire has gone out",
-			"The darkness has swallowed the camp.\nThe passage is lost.", false)
+	if siege.active:
+		siege.chronicle(false)
+	main_menu.show_end(false)

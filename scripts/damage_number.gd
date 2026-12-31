@@ -6,6 +6,7 @@ var _px := 0.0012                  # 60. Chat: schwere Treffer springen groß au
 
 
 func setup(amount: float, col: Color, small := false, big := false) -> void:
+	add_to_group("no_photo")   # nicht auf dem Foto der Chronik
 	text = str(roundi(amount))
 	modulate = col
 	billboard = BaseMaterial3D.BILLBOARD_ENABLED
