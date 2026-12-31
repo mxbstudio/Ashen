@@ -129,4 +129,7 @@ die Musik, Momente −15 LUFS, Einzelklänge mono −16 LUFS, Räume mono 32 kHz
 
 **31.12.2026 (Max: „Dash und Holzhacken sind delayed“, „Dash smoother und leiser“):** Vorlauf vorn abgeschnitten (hit 35 ms, swing und shoot 45,
 blast 260, chain 300, scream 330, sling 340), der Schlag kommt jetzt sofort. **Neue Klänge immer ohne Vorlauf ablegen** (−6 dB nach höchstens rund 60 ms).
-`dash_1.ogg` ist aus der schon gekauften Aufnahme ESM_SNLS_wind_dark_full_neutral_swells_03 geformt.
+
+| Datei | Original bei Splice | Asset-UUID |
+|---|---|---|
+| dash_1 (65 ms Vorlauf ab, Höhen −5 dB, weich ausgeblendet) | ESM_MVG_fx_movement_one_shot_slow_dash_2_cloak_armed_whoosh_hard | `20582cbb-a0df-43f6-a83a-0e41b7e00b95` |

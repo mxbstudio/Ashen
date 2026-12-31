@@ -20,7 +20,7 @@ const SOUNDS := [
 	["omen", "Rumble", "Omens, madness, boss call, skill “Rift”", 1, -4.0],
 	["hit", "Hit", "A blow strikes an enemy", 1, -12.0],
 	["swing", "Swing", "Hero's sword/sickle strike", 1, -12.0],
-	["dash", "Dash", "Hero's dash: a soft rush of air", 1, -27.0],
+	["dash", "Dash", "Hero's dash: a cloak rushing through the air", 1, -23.0],
 	["shoot", "Shot", "Arrow from hero and residents", 1, -14.0],
 	["hurt", "Pain", "Hero is hit", 1, -7.0],
 	["slam", "Impact", "heavy blow (boss, Lost, skill)", 1, -6.0],
