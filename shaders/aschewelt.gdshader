@@ -327,7 +327,7 @@ void fragment() {
 		col = mix(col, vec3(0.44, 0.09, 1.3), max(line, 0.06 * mk * smoothstep(0.2, 0.6, w.y)));
 	}
 	float edge = lost_at(p);
-	if (edge > -26.0) {   // Rand der Welt: Der Boden zerfällt in Schollen, dahinter ist nichts
+	if (edge > -26.0 && w.y > -6.0) {   // Rand der Welt: Der Boden zerfällt in Schollen, dahinter ist nichts (w.y: nicht, wo das Lager im Süden endet)
 		vec2 fw = normalize(v_dir.xz);
 		if (ground > 0.5) {
 			vec2 q = plate(p);
