@@ -14,6 +14,7 @@ var rng := RandomNumberGenerator.new()
 var rooms: Array[Vector2] = []     # Mitten; 0 = Ankunft, main - 1 = letzter Raum des Wegs, danach Seitenräume
 var main := 0
 var floor_mats: Array[ShaderMaterial] = []   # je Raum
+var grounds: Array[MeshInstance3D] = []      # … und sein Boden
 var kinds: Array = []              # Raumart je Raum (gruft_raum.gd)
 var sleepers := {}                 # Raum → [Vector3(x, Blickrichtung, z)]: Plätze für Gegner, die reglos zwischen Statuen stehen
 var glow_mat: ShaderMaterial       # Glut in den Fugen (für das Portal)
@@ -175,9 +176,9 @@ func _build_ground() -> void:
 	path_mat.set_shader_parameter("noise_tex", NOISE)
 	path_mat.render_priority = 3
 	# Boden und Wand je Raum ein Netz: So trifft jedes nur seine eigenen Lichter, und was nicht im Bild ist, fällt weg.
-	var grounds := _tools()
+	var tops := _tools()
 	for t in floor_tiles:
-		_tile(grounds[room_at(_ctr(t))], t)
+		_tile(tops[room_at(_ctr(t))], t)
 	for i in rooms.size():
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/gruft_boden.gdshader")
@@ -188,7 +189,7 @@ func _build_ground() -> void:
 		m.set_shader_parameter("tint", Color(1.06, 1.0, 0.92))   # Knochenstaub: der Weg ist hell, die Wand schwarz
 		m.next_pass = path_mat
 		floor_mats.append(m)
-		_add(grounds[i].commit(), m, Vector3.ZERO)
+		grounds.append(_add(tops[i].commit(), m, Vector3.ZERO))
 	# Wand: Ring um Ring nach außen
 	var walls := _tools()
 	var shafts := {}               # Schacht → Wand darunter
@@ -394,9 +395,11 @@ static func stone_mat(kind: String) -> Material:
 	else:
 		m = StandardMaterial3D.new()
 		m.albedo_color = {"slab": Color(0.62, 0.62, 0.64), "lintel": Color(0.4, 0.42, 0.46), "bone": Color(0.95, 0.88, 0.8), "iron": Color(0.07, 0.065, 0.06), "chain": Color(0.11, 0.1, 0.095),
-				"socket": Color(0.01, 0.01, 0.01), "ash": Color(0.62, 0.62, 0.63), "statue": Color(1.0, 1.0, 1.04), "wax": Color(0.6, 0.52, 0.42), "coal": Color(0.03, 0.025, 0.022)}[kind]
+				"socket": Color(0.01, 0.01, 0.01), "ash": Color(0.62, 0.62, 0.63), "statue": Color(1.0, 1.0, 1.04), "wax": Color(0.6, 0.52, 0.42), "pipe": Color(0.62, 0.68, 0.70), "timber": Color(0.17, 0.15, 0.135), "coal": Color(0.03, 0.025, 0.022), "void": Color(0.6, 0.0, 0.6)}[kind]
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.roughness = 0.5 if kind == "iron" else 0.8
+		m.roughness = 0.5 if kind in ["iron", "pipe"] else 0.8
+		if kind == "void":         # Kennfarbe: aschewelt.gdshader macht daraus Schwarz, in das kein Nebel zieht
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		if kind in ["slab", "bone", "lintel", "ash", "statue"]:
 			m.albedo_texture = preload("res://assets/look/basalt_kopf.png")
 			m.normal_enabled = true
@@ -407,6 +410,11 @@ static func stone_mat(kind: String) -> Material:
 		elif kind == "chain":   # verliert sich nach oben (Farbe je Glied)
 			m.vertex_color_use_as_albedo = true
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+		elif kind == "pipe":
+			m.vertex_color_use_as_albedo = true
+			m.albedo_texture = preload("res://assets/look/basalt_kopf.png")   # angelaufenes Zinn
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3(1.3, 0.5, 1.3)
 		elif kind == "coal":
 			m.emission_enabled = true
 			m.emission = Color(0.9, 0.2, 0.03) * 0.7
@@ -646,16 +654,16 @@ static func mouth(parent: Node3D, at: Vector3) -> void:
 		beam.begin(Mesh.PRIMITIVE_TRIANGLES)
 		b._post(beam, Vector2.ZERO, e[1], e[2])
 		b._add(beam.commit(), stone_mat("lintel"), Vector3(e[2] * 0.5, e[0], 0.1), Vector3(0, 0, PI / 2.0 + e[3]))
-	for i in 7:   # der Boden der Oberwelt lässt sich nicht öffnen: Stufen, die flacher, schmaler und schwarz werden
+	for i in 3:   # der Boden der Oberwelt lässt sich nicht öffnen: drei Stufen, dahinter Schwärze
 		var s := BoxMesh.new()
 		s.size = Vector3(2.9, 0.34 - i * 0.045, 0.5)
 		var m: StandardMaterial3D = stone_mat("slab").duplicate()
-		m.albedo_color = Color(0.5, 0.49, 0.5) * pow(0.55, i)
-		b._add(s, m, Vector3(0, 0.02, 0.75 - i * 0.48))
-	for e in [[Vector3(3.6, 0.04, 3.6), Vector3(0, 0.04, -1.7)], [Vector3(3.6, 3.4, 0.05), Vector3(0, 1.7, -2.7)]]:   # Finsternis dahinter
+		m.albedo_color = Color(0.5, 0.49, 0.5) * pow(0.4, i)
+		b._add(s, m, Vector3(0, 0.17, 0.75 - i * 0.48))
+	for e in [[Vector3(3.6, 0.04, 3.6), Vector3(0, 0.20, -1.7)], [Vector3(3.6, 3.4, 0.05), Vector3(0, 1.7, -2.7)]]:   # Finsternis dahinter
 		var dark := BoxMesh.new()
 		dark.size = e[0]
-		b._add(dark, stone_mat("socket"), e[1])
+		b._add(dark, stone_mat("void"), e[1])
 	b.skulls(Vector3(-2.0, 0, 1.9), 6)
 	b.skulls(Vector3(2.4, 0, 2.0), 4)
 	var wide := BoxShape3D.new()

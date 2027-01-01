@@ -189,13 +189,17 @@ func _process(_delta: float) -> void:
 		bs = 1.0 if _siege.has_boss() else 0.0
 	_siege_shown = move_toward(_siege_shown, sg, _delta * 0.25)
 	_boss_shown = move_toward(_boss_shown, bs, _delta * 0.15)
-	var mat := _mat if Lights.below else _ash_mat
+	var cave := Lights.below and not Lights.mist
+	var mat := _mat if cave else _ash_mat
 	if material_override != mat:
 		material_override = mat
 	mat.set_shader_parameter("madness", _mad_shown)
 	_update_figures(mat, _delta)
 	_update_cold(focus, mat)
-	if Lights.below:
+	if cave:
+		_mat.set_shader_parameter("flood", 1.0 if Figur.deep > 0.0 else 0.0)
+		_mat.set_shader_parameter("dark_color", Lights.air[0])
+		_mat.set_shader_parameter("smoke_color", Lights.air[1])
 		_mat.set_shader_parameter("lights", _buf)   # nur für den Lichtschein um Flammen
 		_mat.set_shader_parameter("halo_count", mini(mini(Config.look_halos, Config.eco(MAX_LIGHTS, 4)), n))
 		_mat.set_shader_parameter("brightness", clampf(Config.brightness, 0.0, 1.0))
@@ -244,6 +248,10 @@ func _update_ash(lamp: Node3D, lamp_r: float, n: int) -> void:
 	_ash_mat.set_shader_parameter("lights", fires)
 	_ash_mat.set_shader_parameter("light_count", mini(n, MAX_LIGHTS))
 	Unmaking.it.show_in(_ash_mat)
+	if Lights.mist:   # Monsterwelt: fern der Karte, hier verschwindet nichts
+		_ash_mat.set_shader_parameter("unmake_area", Vector4(-5e5, -9.9e5, 1e6, 1e6))
+		_ash_mat.set_shader_parameter("unmake_near", 0.0)
+	_ash_mat.set_shader_parameter("flood", 1.0 if Lights.mist and Figur.deep > 0.0 else 0.0)
 	_ash_mat.set_shader_parameter("ground_center", _ground.center)
 	_ash_mat.set_shader_parameter("ground_size", _ground.extent)
 	for m in [_ash_mat] + Lights.mapped:
@@ -283,7 +291,7 @@ func _place_map(cam: Camera3D, delta: float) -> void:
 		m.set_shader_parameter("map_right", right)
 		m.set_shader_parameter("map_fwd", fwd)
 		m.set_shader_parameter("map_size", size)
-	if not Lights.below:
+	if not Lights.below or Lights.mist:
 		_ground.follow(c, right, fwd, size, delta)
 
 

@@ -49,6 +49,7 @@ var raid_left := 0.0               # s, bis sie mit der Beute abziehen
 var ram := false                   # First Night: zuletzt kommt noch ein Rammbock-Träger
 var _spared := 0                   # … und so viele Bewohner überleben den Einbruch sicher
 var spoils := {}                   # Ware → was die einfachen Angreifer dieser Nacht schon fallen ließen (rune_drops.gd)
+var _hushed_day := 0               # Tag, dessen stille Nacht schon bemerkt wurde
 var dread := 0.0                   # wie viel stärker die Dunkelheit wurde, weil das Tor zu leicht hielt (0 – Config.dread_max; im Spielstand)
 var _turn := ""                    # diese Nachtart folgt noch, wenn die erste fast geschlagen ist
 var _caller: EnemyBase = null      # The Gravecaller (enemies/gravecaller.gd), solange er da ist …
@@ -88,7 +89,22 @@ func is_siege_night(n: int) -> bool:
 
 ## Kommt heute Nacht noch eine Belagerung?
 func siege_tonight() -> bool:
-	return is_siege_night(fortress.day) and last_night < fortress.day
+	return is_siege_night(fortress.day) and last_night < fortress.day and not silent()
+
+
+## Muss das Dorf damit rechnen? Dass eine Nacht still bleibt, merkt es erst, wenn die Glocke schweigt.
+func due() -> bool:
+	return siege_tonight() if fortress.phase() == "night" else is_siege_night(fortress.day) and last_night < fortress.day
+
+
+## Die Welle dieser Nacht käme aus einem Portal, das zu ist (zones/dungeons.gd). Nach Config.hush_most stillen Nächten schickt
+## der Avatar dann einen Spähtrupp (_start).
+func silent() -> bool:
+	return _unsent() and fortress.day - 1 - maxi(last_night, Config.siege_first_night - 1) < Config.hush_most
+
+
+func _unsent() -> bool:
+	return boss_tier(fortress.day) == 0 and Gruft.is_shut(night_type(fortress.day))
 
 
 ## Tobt gerade der Sturm des Avatars?
@@ -123,7 +139,7 @@ func boss_name(t: int) -> String:
 
 
 func omen_active() -> bool:
-	return not active and siege_tonight() and fortress.phase() == "free" \
+	return not active and due() and fortress.phase() == "free" \
 			and fortress.phase_left() <= Config.siege_warning
 
 
@@ -146,7 +162,8 @@ func wind(n: int) -> Array:
 
 
 ## 26.12. (Max: Nächte zufällig, mehr als drei Arten): Art der Nacht n (NightData). Folgt wie der Wind aus dem Lauf-Zufall;
-## keine der letzten drei Arten kommt gleich wieder. Die erste Nacht und die Boss-Nächte bringen die gewohnte Mischung.
+## je seltener ihr Portal (Dungeons), desto seltener; keine der letzten zwei Arten kommt gleich wieder. Auch geschlossene Portale
+## werden gezogen: Sonst kämen die schweren Wellen öfter, sobald die leichten fehlen. Die erste Nacht und die Boss-Nächte bringen die gewohnte Mischung.
 func night_type(n: int) -> String:
 	if Config.horde_always and boss_tier(n) == 0:
 		return "swarm"
@@ -157,8 +174,8 @@ func night_type(n: int) -> String:
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([Run.world_seed, "night", i])
 		var pool: Array = NightData.DEFS.keys().filter(func(id): return NightData.DEFS[id]["from"] <= i and not id in last)
-		last.append("march" if boss_tier(i) > 0 else pool[r.randi() % pool.size()])
-		if last.size() > 3:
+		last.append("march" if boss_tier(i) > 0 else pool[r.rand_weighted(pool.map(func(id): return NightData.DEFS[id]["often"]))])
+		if last.size() > 2:
 			last.pop_front()
 	return last[-1]
 
@@ -183,6 +200,10 @@ func _night_step() -> void:
 		_wind_told = fortress.day
 		var w := wind(fortress.day)
 		get_tree().call_group("hud", "toast", "Tonight the wind of %s blows strong – %s wanes." % [w[0], w[1]], 6.0)
+	if ph == "night" and _hushed_day != fortress.day and not active and last_night < fortress.day and is_siege_night(fortress.day) and silent():
+		_hushed_day = fortress.day
+		Sfx.play("toll", -10.0, 0.0)
+		get_tree().call_group("hud", "toast", "The bell hangs still. Nothing comes out of %s any more." % Dungeons.DEFS[night_type(fortress.day)]["name"], 7.0)
 	if ph == "night" and _fate_day != fortress.day:
 		_fate_day = fortress.day
 		if Run.fate_night(fortress.day, boss_tier(fortress.day) > 0):   # 20.12.: der Ahne flüstert
@@ -295,22 +316,30 @@ func _start() -> void:
 	if not FirstNight.on():   # zählt nicht mit: neun Angreifer, die zweite Nacht bleibt wie immer
 		count += 1
 	_boss_tier = boss_tier(fortress.day)
+	var scouts := _unsent()
 	_to_spawn = _usual_size()
 	if _boss_tier == 5 and fortress.day == Config.avatar_every:   # sein erstes Kommen: feste Größe
 		_to_spawn = Config.avatar_siege_size_boss if get_parent().get("boss_defeated") else Config.avatar_siege_size
 	elif rain_day == fortress.day:
 		_to_spawn = roundi(_to_spawn * (1.0 + Config.rain_more))
-	night_id = night_type(fortress.day)
+	night_id = "march" if scouts else night_type(fortress.day)
 	_night = NightData.DEFS[night_id]
-	_to_spawn = roundi(_to_spawn * _night["size"] * get_tree().get_first_node_in_group("gruft").siege_factor() * _more())
-	_turn = _second_type(fortress.day)
-	_call_t = Config.gravecaller_after if _is_called(fortress.day) else -1.0
+	var share := 1.0 if _boss_tier == 0 else 1.0 - Gruft.shut_count() / float(NightData.DEFS.size())   # Bosse kommen ohne die Truppen geschlossener Portale
+	if scouts:
+		share = Config.scouts_share
+	elif Dungeons.adrift(night_id):   # das Nichts um sein Portal nährt es
+		share += Config.adrift_more
+	_to_spawn = roundi(_to_spawn * _night["size"] * share * _more())
+	_turn = "" if scouts else _second_type(fortress.day)
+	_call_t = Config.gravecaller_after if not scouts and _is_called(fortress.day) else -1.0
 	_caller = null
 	_fallen.clear()
-	_mini = mini_boss(count, fortress.day)
+	_mini = 0 if scouts else mini_boss(count, fortress.day)
 	_foes = _to_spawn
 	_boss_name = ""
 	_elites = 0 if _night.has("horde") or fortress.day < Config.elite_night else 1 + (fortress.day - Config.elite_night) / Config.elite_every
+	if scouts:
+		_elites = 1
 	_elite_gap = _to_spawn / (_elites + 1)
 	_setup_extras()
 	_muster()
@@ -331,7 +360,8 @@ func _start() -> void:
 	get_tree().call_group("hud", "bell")
 	Sfx.play("bell", 2.0, 0.0)
 	get_tree().call_group("hud", "toast",
-			"The bell tolls – the Avatar's storm!" if _boss_tier == 5 else "The bell tolls – siege!")
+			"The bell tolls – the Avatar's storm!" if _boss_tier == 5 else
+			"The bell tolls – the Avatar has missed his host. He sends scouts." if scouts else "The bell tolls – siege!")
 
 
 ## „Die Dunkelheit lernt“ bringt mehr Angreifer; ein Schwarm ist schon einer und wächst nur halb so stark.
@@ -365,7 +395,9 @@ func _second_type(n: int) -> String:
 	r.seed = hash([Run.world_seed, "turn", n])
 	if n < Config.turn_from or boss_tier(n) > 0 or r.randf() >= Config.turn_chance:
 		return ""
-	var pool: Array = NightData.DEFS.keys().filter(func(id): return id != "march" and id != night_id and NightData.DEFS[id]["from"] <= n)
+	var pool: Array = NightData.DEFS.keys().filter(func(id): return id != "march" and id != night_id and NightData.DEFS[id]["from"] <= n and not Gruft.is_shut(id))
+	if pool.is_empty():
+		return ""
 	return pool[r.randi() % pool.size()]
 
 
@@ -636,7 +668,7 @@ func _setup_extras() -> void:
 	var d: int = fortress.day
 	fortress.plunder_started()
 	_crow_flocks = 0
-	if d >= Config.crow_night and _boss_tier == 0 and _rng.randf() < Config.crow_sturm_chance:
+	if d >= Config.crow_night and _boss_tier == 0 and not Gruft.is_shut("crows") and _rng.randf() < Config.crow_sturm_chance:
 		_crow_flocks = 1
 	_crow_flocks = 0 if Unmaking.holds("crowtree") else _night.get("crows", _crow_flocks)
 	_crow_t = 6.0
@@ -970,9 +1002,42 @@ func _dismiss() -> void:
 			e.queue_free()
 
 
+## Erfahrung, die eine Belagerung dieser Art heute etwa brächte (für das geschlossene Portal).
+func wave_xp(id: String) -> float:
+	var worth := {NightData.Crawler: Config.xp_crawler, NightData.LightEater: Config.xp_lighteater, NightData.Lost: Config.xp_lost,
+			NightData.Slinger: Config.xp_slinger, NightData.Breaker: Config.xp_breaker, NightData.Shield: Config.xp_shield}
+	var mix := NightData.mix(id, fortress.day)
+	var each := 0.0
+	for s in mix:
+		each += mix[s] * worth[s]
+	return each * _usual_size() * NightData.DEFS[id]["size"]
+
+
+## Das Portal dieser Welle ging zu, während sie am Tor steht: Sie zerfällt auf der Stelle.
+func wave_ends(id: String) -> void:
+	if not active or _boss_tier > 0 or night_id != id:
+		return
+	_to_spawn = 0
+	_wave = 0
+	_boss_t = -1.0
+	_call_t = -1.0
+	_crow_flocks = 0
+	_turn = ""
+	_fallen.clear()
+	_risers.clear()
+	raiding = false
+	if _horde:
+		_horde.finish()
+	for e in _enemies:
+		if is_instance_valid(e) and e.is_alive():
+			e.player = null        # ohne Erfahrung und Beute
+			e.hp = 0.0
+			e._die()
+
+
 ## Diese Nacht in die Chronik (auch, wenn mitten in der Belagerung das Feuer erlischt: main.gd).
 func chronicle(held: bool) -> void:
-	Chronicle.night(fortress.day, night_type(fortress.day), held, _foes, gate.low if held else 0.0, _boss_name, _boss_tier > 0)
+	Chronicle.night(fortress.day, night_id, held, _foes, gate.low if held else 0.0, _boss_name, _boss_tier > 0)
 
 
 ## 31.12. „Die Dunkelheit lernt“: Hielt das Tor mühelos, kommt sie stärker wieder; war es knapp oder fiel es, lässt sie nach.

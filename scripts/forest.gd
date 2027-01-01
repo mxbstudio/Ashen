@@ -761,7 +761,7 @@ func _refresh_view() -> void:
 	for cx in range(lo.x, hi.x + 1):
 		for cz in range(lo.y, hi.y + 1):
 			for i in _grid.get(Vector2i(cx, cz), []):
-				if Unmaking.lost_at(_pos[i]) > 6.0:
+				if Unmaking.lost_at(_pos[i]) > 6.0 or Dungeons.clearing(_pos[i]):
 					continue
 				_slot[i] = Vector2i(n[i % KINDS], n[KINDS])
 				n[i % KINDS] += 1

@@ -16,6 +16,7 @@ const FROM := Vector2(-420, -432)
 const SIZE := Vector2i(141, 73)
 const FAR := 120.0                 # weiter vom Rand weg zählt nicht
 const PATH_HALF := 11.0            # so breit (halb) bleibt der Weg zu einem Ort stehen, wenn ringsum alles fehlt
+const RIDGE_HALF := 6.0            # … und der Grat zu einem verschlungenen Ort, unter dem noch ein Portal brennt
 const FALL := 4.0                  # so weit hinter dem Rand gibt es keinen Boden mehr
 const OUTER := ["ribs", "chimneys", "crowtree", "ore", "stelae", "pyre"]
 const INNER := ["oak", "watch", "sisters", "stones"]
@@ -97,7 +98,12 @@ static func title(key: String) -> String:
 
 ## Brennt dort eine Laterne (dann wirkt die Gabe)?
 static func holds(key: String) -> bool:
-	return is_instance_valid(it) and key in it.lamps
+	return is_instance_valid(it) and (key in it.lamps or it.freed(key))
+
+
+## Das Portal unter diesem Ort ist zu: Er steht für immer, samt Gabe, und braucht keine Laterne.
+func freed(key: String) -> bool:
+	return not key in order
 
 
 ## Meter hinter dem Rand der Welt, < 0: hier ist noch Boden.
@@ -138,7 +144,7 @@ func lamp_count() -> int:
 
 
 func can_hold(key: String) -> bool:
-	return lamps.size() < lamp_count() and key != falling and not key in lost and not key in lamps
+	return key in order and lamps.size() < lamp_count() and key != falling and not key in lost and not key in lamps
 
 
 # --- Verändern --------------------------------------------------------------------------------------------------
@@ -148,6 +154,18 @@ func hold(key: String) -> void:
 	_redraw()
 	Sfx.play("ignite", -2.0)
 	get_tree().call_group("hud", "toast", "%s is held. %s" % [title(key), GIFTS[key][0]], 6.0)
+
+
+## Das Portal unter diesem Ort ging zu (Gruft): Er ist frei. Ist er fort, kommt er zurück.
+func portal_shut(key: String) -> void:
+	if not key in order:
+		return
+	order.erase(key)
+	lost.erase(key)
+	lamps.erase(key)
+	if falling == key:
+		falling = ""
+	_redraw()
 
 
 ## Die Flamme kommt heim ans Dorffeuer; der Ort ist wieder an der Reihe, wo er vorher stand.
@@ -198,7 +216,7 @@ func morning(day: int) -> void:
 		Sfx.play("toll", -4.0)
 		get_tree().call_group("hud", "toast", "%s is gone." % title(key), 5.0)
 	var got := []
-	for k in lamps:
+	for k in GIFTS.keys().filter(holds):
 		var g: Array = GIFTS[k][1]
 		if not g.is_empty():
 			_fort.add_good(g[0], g[1])
@@ -321,6 +339,11 @@ func _bake(gone: Array, ruin: int) -> PackedFloat32Array:
 		ways.append(_ways["ruin"])
 	elif ruin == Ruin.Ground.GONE:
 		away.append(site)
+	var ridges := []               # [Abstand zum Weg, Eingang] verschlungener Orte mit offenem Portal
+	for k in gone:
+		if Dungeons.anchored(k):
+			var q := Dungeons.mouth(Dungeons.at_mark(k))
+			ridges.append([_ways[k], Vector2(q.x, q.z)])
 	for z in SIZE.y:
 		for x in SIZE.x:
 			var p := _at(x, z)
@@ -348,6 +371,8 @@ func _bake(gone: Array, ruin: int) -> PackedFloat32Array:
 			e += _noise[i]
 			for w in ways:
 				e = minf(e, w[i] - PATH_HALF + _noise[i] * 0.15)
+			for r in ridges:
+				e = minf(e, minf(r[0][i] - RIDGE_HALF, p.distance_to(r[1]) - 15.0) + _noise[i] * 0.08)
 			if ruin == Ruin.Ground.HERE:
 				e = minf(e, p.distance_to(site) - Ruin.LAND + _noise[i] * 0.2)
 			out[i] = clampf(e, -FAR, FAR)

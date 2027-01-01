@@ -4,7 +4,7 @@
 class_name Glutportal
 extends Node3D
 
-const HOME := preload("res://assets/look/gruft/lagerfeuer.jpg")
+var home: Texture2D = preload("res://assets/look/gruft/lagerfeuer.jpg")   # was man dahinter sieht
 var bare := false                  # nur der Riss, ohne Klauen (am Lagerfeuer)
 var crack := 0.0
 var open := 0.0
@@ -25,7 +25,7 @@ func _ready() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/glutportal.gdshader")
 	_mat.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
-	_mat.set_shader_parameter("home", HOME)
+	_mat.set_shader_parameter("home", home)
 	_mat.render_priority = 5         # über der Dunkelheit
 	var q := QuadMesh.new()
 	q.size = Vector2(4.6, 5.8)

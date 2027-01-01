@@ -18,6 +18,7 @@ uniform vec2 map_fwd;
 uniform vec2 map_size;
 uniform float night = 1.0;
 uniform float moon = 1.0;
+uniform vec4 veil = vec4(0.0);   // erstarrte Armee (zones/monsterwelt.gd): Mitte x, z, ab hier verschluckt sie der Dunst, bis hier ganz
 uniform sampler2D color_tex : source_color, filter_linear_mipmap;
 uniform sampler2D normal_tex : filter_linear_mipmap;
 uniform sampler2D orm_tex : filter_linear_mipmap;
@@ -33,6 +34,7 @@ varying vec3 v_pos;
 varying vec3 v_n;
 varying vec3 v_t;
 varying float v_spot;
+varying flat float v_far;
 
 float light_at(vec2 p) {
 	vec2 d = p - map_center;
@@ -53,6 +55,7 @@ void vertex() {
 	mat4 m = bone(pair & 63, row);
 	vec3 at = MODEL_MATRIX[3].xyz;
 	float L = light_at(at.xz);
+	v_far = veil.w > 0.0 ? smoothstep(veil.z, veil.w, distance(at.xz, veil.xy)) : 0.0;
 #ifdef EYES
 	vec3 w = (MODEL_MATRIX * (m * vec4(VERTEX, 1.0))).xyz;
 	float blink = step(0.06, fract(TIME * (0.21 + 0.1 * v_seed) + v_seed * 7.0));
@@ -86,11 +89,11 @@ void fragment() {
 #ifdef EYES
 	float r = length(UV);
 	ALBEDO = (vec3(1.0, 0.10, 0.03) * pow(max(1.0 - r, 0.0), 2.0) + vec3(1.0, 0.45, 0.25) * smoothstep(0.34, 0.12, r))
-			* mix(1.0, 0.45, smoothstep(0.1, 0.6, v_fire.x) * night);
+			* mix(1.0, 0.45, smoothstep(0.1, 0.6, v_fire.x) * night) * (1.0 - 0.55 * v_far);
 #else
 	if (v_spot > 0.5) {
 		ALBEDO = vec3(0.0);
-		ALPHA = 0.62 * smoothstep(1.0, 0.25, length(UV)) * (1.0 - v_state.z);
+		ALPHA = 0.62 * smoothstep(1.0, 0.25, length(UV)) * (1.0 - v_state.z) * (1.0 - v_far);
 	} else {
 		float gone = v_state.z;
 		float n = texture(noise_tex, vec2(v_pos.x + v_pos.y * 0.7, v_pos.z - v_pos.y * 0.7) * 0.45 + v_seed).g;
@@ -135,6 +138,7 @@ void fragment() {
 		col = mix(col, vec3(1.0, 0.42, 0.12), v_state.y * 0.55);
 		col = mix(col, vec3(0.12, 0.115, 0.11) * (0.3 + in_light), smoothstep(0.0, 0.35, gone));
 		col += vec3(1.6, 0.45, 0.08) * smoothstep(0.10, 0.0, edge) * step(0.001, gone);         // Glutkante beim Zerfall
+		col = mix(col, vec3(0.088, 0.110, 0.114), v_far * 0.95 * (1.0 - step(0.001, gone)));
 		ALBEDO = film(col * 1.12);
 		ALPHA = 1.0;
 	}

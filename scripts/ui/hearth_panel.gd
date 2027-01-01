@@ -1,4 +1,4 @@
-## Menü am Dorffeuer (31.12.): oben die Aschekarte (unmaking_map.gd), die Endgame-Builds (builds_page.gd) und der Ausbau zum Festplatz, darunter die Glutrunen im Feuer (rune_panel.gd). Geöffnet vom Knopf
+## Menü am Dorffeuer (31.12.): oben die Portale (portal_map.gd), die Aschekarte (unmaking_map.gd), die Endgame-Builds (builds_page.gd) und der Ausbau zum Festplatz, darunter die Glutrunen im Feuer (rune_panel.gd). Geöffnet vom Knopf
 ## am Feuer (build_button.gd).
 extends "res://scripts/ui/talent_panel.gd"
 
@@ -13,6 +13,10 @@ func _make_button() -> void:
 
 func _rows() -> void:
 	_box.get_parent().move_child(_box, 0)
+	if not FirstNight.on():
+		var portals := PortalMap.new()
+		portals.close = close
+		_box.add_child(portals)
 	if Unmaking.it.known():
 		_box.add_child(UnmakingMap.new())
 		var page := BuildsPage.new()

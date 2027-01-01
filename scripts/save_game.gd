@@ -60,8 +60,8 @@ func blocker() -> String:
 		return "Not before dawn"
 	if siege.active:
 		return "No saving during a siege"
-	if Lights.below:
-		return "Not below the earth"
+	if Lights.below and not Gruft.resting():
+		return "Below the earth, only at a rest fire"
 	if not player.is_alive():
 		return "Not until the hero lives again"
 	return "" if fortress.is_fire_burning() else "Not until the campfire burns"
@@ -168,7 +168,7 @@ func _collect() -> Dictionary:
 		"layout": LAYOUT,
 		"time": play_time,
 		"player": {
-			"pos": [p.x, p.z], "health": player.health,
+			"pos": [0.0, 7.6] if Lights.below else [p.x, p.z], "health": player.health,
 			"xp": player.xp, "level": player.level, "carry": player.carry, "goods": player.goods,
 			"fuel": player.lantern.fuel,
 			"slots": Array(bar.slots), "stash": Array(bar.stash), "levels": bar.levels,

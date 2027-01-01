@@ -39,7 +39,7 @@ func _process(delta: float) -> void:
 	else:
 		_shown = move_toward(_shown, target, delta * 0.5)   # höchstens ganz Tag → Nacht in 2 s
 	Lights.night = 1.0 if Lights.below else target
-	_apply(_shown)
+	_apply(1.0 if Lights.mist else _shown)
 	_lit_t -= delta
 	if _lit_t <= 0.0:
 		_lit_t = 0.5
@@ -76,8 +76,8 @@ func _apply(n: float) -> void:
 	var r: bool = Config.readable
 	Lights.set_rim(Config.readable_rim * (1.0 + 0.4 * n) if r else 0.0)
 	if sky_light:
-		sky_light.visible = not Lights.below
-	if Lights.below:
+		sky_light.visible = not Lights.below or Lights.mist
+	if Lights.below and not Lights.mist:
 		Lights.set_rim(1.5)
 		environment.ambient_light_color = Gruft.AMBIENT
 		environment.ambient_light_energy = 1.5

@@ -6,6 +6,8 @@ extends Node
 var _sources: Array[Node3D] = []
 var night := 0.0   # Nacht-Anteil 0 (Tag) … 1 (Nacht), gesetzt von scripts/day_night.gd
 var below := false   # der Held ist in der Gruft (zones/gruft.gd): dort ist immer Nacht
+var air := [Color(0.011, 0.013, 0.014), Color(0.078, 0.088, 0.086)]   # Finsternis und Dunst dort unten (Dungeons)
+var mist := false    # … und dort hinter einem Portal, in der Monsterwelt: kalter Dunst statt Finsternis
 var _rim: ShaderMaterial
 
 

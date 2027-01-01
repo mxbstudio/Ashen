@@ -149,7 +149,7 @@ func _draw_dial(c: Vector2, r: float) -> void:
 		if now > s[0]:
 			draw_arc(c, r - 2.5, -PI / 2.0 + TAU * s[0], -PI / 2.0 + TAU * minf(now, s[1]), 32, s[2], 3.5, true)
 	var n: float = Lights.night
-	var blood: bool = siege != null and (siege.siege_tonight() or siege.active)
+	var blood: bool = siege != null and (siege.due() or siege.active)
 	if n < 0.5:
 		draw_circle(c, 8.5, Color(0.9, 0.66, 0.32, 1.0 - n), true, -1.0, true)
 		if blood:
@@ -960,8 +960,9 @@ func _draw_pointers(font: Font) -> void:
 	if siege and siege.raiding:
 		_pointer(font, cam, fortress.fire.global_position, "The fire", Color(1, 0.35, 0.15))
 		return
-	if Gruft.open_near(player):
-		_pointer(font, cam, Gruft.MOUTH, "The Ossuary", UiStyle.BONE)
+	var near := Gruft.open_near(player)
+	if near != "":
+		_pointer(font, cam, Dungeons.mouth(near), Dungeons.DEFS[near]["name"], UiStyle.BONE)
 	_pointer(font, cam, Vector3(0, 0, -12), "Gate", UiStyle.BONE)
 
 

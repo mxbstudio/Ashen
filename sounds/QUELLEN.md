@@ -133,3 +133,5 @@ blast 260, chain 300, scream 330, sling 340), der Schlag kommt jetzt sofort. **N
 | Datei | Original bei Splice | Asset-UUID |
 |---|---|---|
 | dash_1 (65 ms Vorlauf ab, Höhen −5 dB, weich ausgeblendet) | ESM_MVG_fx_movement_one_shot_slow_dash_2_cloak_armed_whoosh_hard | `20582cbb-a0df-43f6-a83a-0e41b7e00b95` |
+
+**1.1.2027:** gruft_choir (Orgel, die von selbst atmet) und gruft_roost (Wind im Turm, Flügel, ferne Krähen aus crow_1) sind gerechnet, nicht gekauft: `tools/klang/gruft_klang.py`.

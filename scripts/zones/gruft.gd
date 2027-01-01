@@ -1,55 +1,50 @@
-## The Ossuary (24.12., Max): die erste Gruft unter der Karte. Entwurf: Projektordner look/dungeons/.
-## - Eingang draußen (MOUTH), einmal am Tag. Drei Etagen, jedes Mal neu gemischt (look/gruft_bau.gd), Dunkelheit 1–3.
+## Unter der Karte (24.12., Max; 1.1.: mehrere Dungeons mit Portal statt einer Gruft). Welche es gibt: zones/dungeons.gd.
+## - Eingänge draußen (Dungeons.mouth). Die Etagen sind jedes Mal neu gemischt (look/gruft_bau.gd), Dunkelheit = Etage.
 ## - Laternen-Stufe gegen Dunkelheit: je fehlende Stufe schrumpft der Lichtkreis (light_factor). Unten sieht man Gegner nur
 ##   im Licht (Lights.below). Erschlagene lassen Glut liegen, die ein paar Sekunden leuchtet (ember).
-## - Heim nur durchs Glutportal: überall rufbar (Ort _rift), kostet Öl, bei Belagerung nichts. Die Uhr des Dorfs läuft weiter.
-## - Schwarzglas (Ware) für die Laterne; auf Etage 3 der Grabwächter und das Ankerfeuer, das jede Belagerung schwächt.
-## - Tod: Schwarzglas bleibt auf der Etage liegen, bis man es holt oder wieder stirbt.
-## Der Gruftraum liegt weit neben der Karte (DEEP); solange der Held unten ist, ruht die Oberwelt (World unsichtbar).
+## - Rastfeuer auf jeder Config.rest_every-ten Etage: speichert, heilt beim Anzünden, füllt die Laterne, macht dort eine Stufe heller, und vom Dorffeuer
+##   (ui/portal_map.gd) tritt der Held direkt hierher.
+## - Auf der letzten Etage das Portal: dahinter die Monsterwelt (zones/monsterwelt.gd) mit dem Endboss. Fällt er, ist das Portal
+##   zu (is_shut), und die Welle kommt nie wieder (siege.silent).
+## - Heim durchs Glutportal: überall rufbar (Ort _rift), kostet Öl, bei Belagerung nichts. Die Uhr des Dorfs läuft weiter.
+## - Schwarzglas (Ware) für die Laterne, je Etage einmal am Tag. Tod: Es bleibt auf der Etage liegen, bis man es holt oder wieder stirbt.
+## Alles liegt weit neben der Karte (DEEP); solange der Held unten ist, ruht die Oberwelt (World unsichtbar).
 class_name Gruft
 extends Node3D
 
-const MOUTH := Vector3(0, 0, -76)
 const DEEP := Vector3(0, 0, -3000)
 const AMBIENT := Color(0.34, 0.36, 0.44)
-const NAME := "The Ossuary"
-const FLOORS := 3
 const GLASS := Color(0.62, 0.62, 0.95)
-const WARDEN := preload("res://scripts/enemies/grabwaechter.gd")
+const Rook := preload("res://scripts/enemies/rook.gd")
 const KARTE := preload("res://scripts/ui/gruft_karte.gd")
 const EMBER := Color(1.0, 0.55, 0.25)
 const FOES := {"crawler": preload("res://scripts/enemies/crawler.gd"), "lost": preload("res://scripts/enemies/lost.gd"),
 	"slinger": preload("res://scripts/enemies/slinger.gd"), "shieldbearer": preload("res://scripts/enemies/shieldbearer.gd"),
-	"lighteater": preload("res://scripts/enemies/lighteater.gd")}
-## Gruppen je Etage; eine davon je Raum
-const PACKS := [
-	[["crawler", "crawler", "crawler"], ["lost"], ["crawler", "crawler", "lost"]],
-	[["crawler", "crawler", "crawler", "slinger"], ["lost", "lost"], ["shieldbearer", "crawler", "crawler"], ["lighteater", "crawler", "crawler"]],
-	[["shieldbearer", "slinger", "slinger"], ["lost", "lost", "crawler", "crawler"], ["shieldbearer", "lost", "lighteater"]],
-]
-## Räume je Etage (look/gruft_raum.gd): oben fällt noch Mondlicht herein, unten kommt das Licht aus der Tiefe
-const ROOMS := [
-	["vigil", "nave", "ashfall", "gibbets", "guard"],
-	["vigil", "nave", "ashfall", "gibbets", "guard", "well", "span"],
-	["nave", "gibbets", "guard", "well", "span"],
-]
+	"lighteater": preload("res://scripts/enemies/lighteater.gd"), "drowned": preload("res://scripts/enemies/drowned.gd")}
 const WAKE := 9.0                  # m: so nah erwachen die Gegner eines Raums …
 const WAKE_STONE := 3.4            # … und die Statuen, die keine sind
 
 static var _me: Gruft
 
 var floor_no := 0                  # 0 = oben
-var anchor := false                # das Ankerfeuer auf Etage 3 brennt
-var _day := 0                      # an diesem Tag war er schon unten
-var _lost := [0, 0]                # [Etage, Schwarzglas], das beim Tod liegen blieb
+var den := ""                      # in diesem Dungeon (Dungeons.DEFS)
+var closed: Array = []             # Dungeons, deren Portal zu ist
+var rest := {}                     # Dungeon -> Etage des tiefsten Rastfeuers, das brennt
+var stolen := 0                    # so viele Krähen tragen gerade Licht davon (enemies/rook.gd)
+var _looted := {}                  # Dungeon -> [Tag, tiefste Etage, die heute schon ihr Schwarzglas zeigte]
+var _lost := {}                    # Dungeon -> [Etage, Schwarzglas], das beim Tod liegen blieb
 var _hero: Node3D
 var _fort: Node3D
 var _siege: Node
 var _deep: Node3D
 var _bau: GruftBau
 var _foes: Array[EnemyBase] = []
-var _warden: EnemyBase
+var _wards: Array = []             # wer das Portal bewacht
+var _gate: Glutportal              # das Portal in die Monsterwelt
+var _world: Monsterwelt
+var _flood: Flut
 var _rift: Ort
+var _fire: GruftBau.Bowl            # die Schale der Ankunft (Rastfeuer)
 var _portal: Glutportal
 var _portal_open := false
 var _portal_left := 0.0
@@ -71,10 +66,11 @@ func _ready() -> void:
 	_siege = get_tree().get_first_node_in_group("siege")
 	_hero.died.connect(_on_died)
 	_hero.respawned.connect(_leave)
-	GruftBau.mouth(self, MOUTH)
-	var way := _ort(self, MOUTH + Vector3(1.1, 0, 1.1), "Descend into " + NAME, 0.0, func(_h): _go_down())
-	way.reach = 3.2
-	way.usable = func() -> bool: return open_today() and not _alarm()
+	for id in Dungeons.DEFS:
+		GruftBau.mouth(self, Dungeons.mouth(id))
+		var way := _ort(self, Dungeons.mouth(id) + Vector3(1.1, 0, 1.1), "Descend into " + Dungeons.DEFS[id]["name"], 0.0, func(_h): enter(id, 1))
+		way.reach = 3.2
+		way.usable = open_now
 	_rift = _ort(self, Vector3.ZERO, "Call the rift home", Config.rift_seconds, func(_h): _rift_open())
 	_rift.reach = INF
 	_rift.usable = func() -> bool: return floor_no > 0 and _portal == null and not _busy
@@ -105,47 +101,77 @@ func _ort(parent: Node3D, at: Vector3, text: String, secs: float, what: Callable
 
 # --- Regeln, die andere fragen -----------------------------------------------------------------------------------
 
-func open_today() -> bool:
-	return _fort.day != _day and not FirstNight.on()
+func open_now() -> bool:
+	return floor_no == 0 and not _alarm() and not FirstNight.on()
 
 
 func _alarm() -> bool:
 	return _siege.active or _siege.warning_active()
 
 
-## Für den Wegweiser im HUD: Eingang offen und nicht weit.
-static func open_near(hero: Node3D) -> bool:
-	return is_instance_valid(_me) and _me.open_today() and hero.global_position.distance_to(MOUTH) < 70.0
+## Ist das Portal dieser Welle zu?
+static func is_shut(id: String) -> bool:
+	return is_instance_valid(_me) and id in _me.closed
 
 
-## Laternen-Stufe: geschliffenes Glas, wache Runen Wick und Dawn im Stab, Ankerfeuer, Segen „Torchbearer“.
+static func shut_count() -> int:
+	return _me.closed.size() if is_instance_valid(_me) else 0
+
+
+## Der Eingang, durch den er hinabstieg.
+static func way_in() -> Vector3:
+	return Dungeons.mouth(_me.den) if _me.den != "" else Vector3.INF
+
+
+## Für den Wegweiser im HUD: der Dungeon mit offenem Portal ganz in der Nähe ("" = keiner).
+static func open_near(hero: Node3D) -> String:
+	if is_instance_valid(_me) and _me.open_now():
+		for id in Dungeons.DEFS:
+			if not is_shut(id) and hero.global_position.distance_to(Dungeons.mouth(id)) < 70.0:
+				return id
+	return ""
+
+
+## Steht der Held an einem brennenden Rastfeuer? Nur dort kann er unten speichern.
+static func resting() -> bool:
+	return is_instance_valid(_me) and _me.floor_no > 0 and _me.rest.get(_me.den, 0) == _me.floor_no and _me._fire != null \
+			and _me._fire.global_position.distance_to(_me._hero.global_position) < 4.5
+
+
+func _def() -> Dictionary:
+	return Dungeons.DEFS[den]
+
+
+## Laternen-Stufe: geschliffenes Glas, wache Runen Wick und Dawn im Stab, ein Rastfeuer in diesem Dungeon, Segen „Torchbearer“.
 func grade() -> int:
-	var g: int = _fort.crafting.lantern_grade + int(anchor)
+	var g: int = _fort.crafting.lantern_grade + int(rest.has(den))
 	g += int(_hero.runes.has("docht")) + int(_hero.runes.has("morgen"))
 	return g + (Config.crypt_torch_grades if _hero.torch_light_mult() > 1.0 else 0)
 
 
 ## Faktor für den Lichtkreis der Laterne (lantern.get_light_radius).
 static func light_factor() -> float:
-	var over := _me.grade() - _me.floor_no
-	return pow(Config.crypt_dark_step, -over) if over < 0 else 1.0 + Config.crypt_light_bonus * over / Config.lantern_radius_max
-
-
-func siege_factor() -> float:
-	return 1.0 - Config.anchor_relief * int(anchor)
+	var over := _me.grade() - _me.floor_no if _me._world == null else 0
+	return (pow(Config.crypt_dark_step, -over) if over < 0 else 1.0 + Config.crypt_light_bonus * over / Config.lantern_radius_max) \
+			* maxf(pow(Config.rook_share, _me.stolen), 0.3)
 
 
 # --- Hinab ---------------------------------------------------------------------------------------------------------
 
-func _go_down() -> void:
+## Hinein in diesen Dungeon, gleich auf Etage n (1 oder die des tiefsten Rastfeuers).
+func enter(id: String, n: int) -> void:
 	if _busy:
 		return
 	_dark(func() -> void:
-		if floor_no == 0:
-			_day = _fort.day
-			_warned = _alarm()
-			get_tree().call_group("save", "save_soon")
-		_build_floor(floor_no + 1))
+		den = id
+		_warned = _alarm()
+		get_tree().call_group("save", "save_soon")
+		_build_floor(n))
+
+
+func _go_down() -> void:
+	if not _busy:
+		_dark(_build_floor.bind(floor_no + 1))
 
 
 ## Bild schwarz, dann what, dann wieder hell.
@@ -168,34 +194,69 @@ func _build_floor(n: int) -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):   # Streuner oben verlieren seine Spur
 		if e.has_meta("roams"):
 			e.queue_free()
+	Lights.air = _def()["air"]
 	_deep = Node3D.new()
 	_deep.position = DEEP
 	add_child(_deep)
-	_bau = GruftBau.new(_deep, [4, 4, 5][n - 1], 2, n < FLOORS, ROOMS[n - 1])
+	var d := _def()
+	var last: bool = n == d["floors"]
+	if n > d["floors"]:
+		_cross_over()
+		return
+	_bau = GruftBau.new(_deep, [4, 4, 5][mini(n, 3) - 1], 2, not last, d["rooms"][n - 1])
 	var start := _bau.rooms[0]
 	_hero.global_position = DEEP + Vector3(start.x + 0.8, 0, start.y + 1.2)
 	_hero.velocity = Vector3.ZERO
+	if d.get("flood", false):
+		_flood = Flut.new(_bau, _hero)
+		_deep.add_child(_flood)
 	for i in range(1, _bau.rooms.size()):
-		if n < FLOORS or i != _bau.main - 1:
-			_pack(i, PACKS[n - 1][randi() % PACKS[n - 1].size()])
-	for i in range(_bau.main, _bau.rooms.size()):   # Seitenräume lohnen sich
-		_glass(GruftRaum.spot(_bau, i), [1, 1, 2][n - 1])
-	if _lost[0] == n and _lost[1] > 0:
+		if not last or i != _bau.main - 1:
+			_pack(i, d["packs"][n - 1].pick_random())
+	for i in d["thieves"][n - 1] if d.has("thieves") else 0:
+		_foe(Rook, GruftRaum.spot(_bau, 1 + (i + 1) % (_bau.rooms.size() - 1)) + Vector2(1.5, -1.5))
+	var been: Array = _looted.get(den, [0, 0])
+	if been[0] != _fort.day or been[1] < n:   # Seitenräume lohnen sich, jeden Tag einmal
+		_looted[den] = [_fort.day, n]
+		for i in range(_bau.main, _bau.rooms.size()):
+			_glass(GruftRaum.spot(_bau, i), 1 if n < 3 else 2)
+	var fallen: Array = _lost.get(den, [0, 0])
+	if fallen[0] == n and fallen[1] > 0:
 		var fell := GruftRaum.spot(_bau, 1)
-		LootDrop.place(_deep, Vector3(fell.x, 0, fell.y) + DEEP, GLASS, "Black Glass", "mask", "you fell here", _take.bind(_lost[1]),
+		LootDrop.place(_deep, Vector3(fell.x, 0, fell.y) + DEEP, GLASS, "Black Glass", "mask", "you fell here", _take.bind(fallen[1]),
 				preload("res://assets/ui/waren/schwarzglas.svg"))
-		_lost = [0, 0]
-	if n < FLOORS:
+		_lost.erase(den)
+	_rest_fire(Vector3(start.x - 2.6, 0, start.y - 2.6))
+	if last:
+		_last_room(_bau.rooms[_bau.main - 1])
+	else:
 		var down := _ort(_deep, _bau.stairs_at, "Descend – floor %d" % (n + 1), 0.0, func(_h): _go_down())
 		down.reach = 3.2
 		_mark(down, "stairs", EMBER, "Floor %d" % (n + 1), Vector3(0, 0, -2.4))
-	else:
-		_last_room(_bau.rooms[_bau.main - 1])
 	var short := n - grade()
-	get_tree().call_group("hud", "found", "%s · Floor %d" % [NAME, n], "Darkness %d – Lantern %d" % [n, grade()], Color(1.0, 0.55, 0.28))
+	get_tree().call_group("hud", "found", "%s · Floor %d" % [d["name"], n], d["rule"] if n == 1 else "Darkness %d – Lantern %d" % [n, grade()], Color(1.0, 0.55, 0.28))
 	if short > 0:
 		get_tree().call_group("hud", "toast", "The dark swallows your light. A finer lantern glass would hold it off.", 5.0)
 	Sfx.play("omen", -8.0)
+
+
+## Die Schale im ersten Raum. Auf Rast-Etagen ist sie kalt, bis der Held sie anzündet.
+func _rest_fire(p: Vector3) -> void:
+	var rests := floor_no % Config.rest_every == 0
+	var lit: bool = not rests or rest.get(den, 0) >= floor_no
+	_fire = _bau.bowl(p, lit, rests)
+	if not rests:
+		return
+	var o := _ort(_deep, p + Vector3(0.6, 0, 0.6), "Kindle the rest fire", 1.5, func(_h) -> void:
+		rest[den] = floor_no
+		_fire.ignite()
+		_hero.heal(_hero.max_hp())
+		Sfx.play("ignite")
+		Sfx.play("choir", -8.0)
+		get_tree().call_group("hud", "found", "The rest fire burns", "The village fire leads straight here now", Color(1.0, 0.6, 0.3))
+		get_tree().call_group("save", "save_soon"))
+	o.usable = func() -> bool: return rest.get(den, 0) < floor_no
+	_mark(o, "fire", EMBER, "Rest fire", Vector3(0, 0, -0.8))
 
 
 func _pack(room: int, kinds: Array) -> void:
@@ -210,7 +271,9 @@ func _pack(room: int, kinds: Array) -> void:
 	if not sleep.is_empty():
 		return
 	for i in kinds.size():
-		_foe(FOES[kinds[i]], GruftRaum.spot(_bau, room, i, kinds.size()))
+		var e := _foe(FOES[kinds[i]], GruftRaum.spot(_bau, room, i, kinds.size()))
+		if _flood:
+			_flood.sink(e)
 
 
 func _foe(script: Script, at: Vector2) -> EnemyBase:
@@ -242,22 +305,69 @@ func _take(n: int) -> String:
 	return "+%d Black Glass" % n
 
 
-## Etage 3: der Grabwächter vor dem Ankerfeuer.
+## Letzte Etage: das Portal, aus dem die Welle kommt, und wer davor steht.
 func _last_room(at: Vector2) -> void:
 	var p := Vector3(at.x, 0, at.y)
-	var fire := _bau.bowl(p + Vector3(-1.6, 0, -4.4), anchor, true)
-	_warden = _foe(WARDEN, at + Vector2(-1.0, -2.0))
-	_warden.died.connect(func(e: EnemyBase) -> void:
-		LootDrop.drop(_deep, e.global_position, GLASS, "Black Glass", "glass", _take.bind(3))
-		get_tree().call_group("hud", "toast", "The warden falls." if anchor else "The warden falls. The anchor fire can be lit.", 5.0))
-	var o := _ort(_deep, fire.position + Vector3(0, 0, 0.8), "Light the anchor fire", 2.0, func(_h) -> void:
-		anchor = true
-		fire.ignite()
-		Sfx.play("ignite")
-		Sfx.play("choir", -8.0)
-		get_tree().call_group("hud", "found", "The anchor fire burns", "%d %% fewer attackers each siege" % roundi(Config.anchor_relief * 100), Color(1.0, 0.6, 0.3)))
-	o.usable = func() -> bool: return not anchor and not is_instance_valid(_warden)
-	_mark(o, "fire", EMBER, "Anchor fire", Vector3(0, 0, -0.8))
+	_wards = []
+	if is_shut(den):
+		for a in 7:                # kalt: nur die Klauen liegen noch da
+			_bau.rubble(at + GruftRaum.BACK * 3.4 + Vector2.from_angle(a * 2.4) * 0.45 * sqrt(a), 0.4, 3)
+		return
+	_gate = Glutportal.new()
+	_gate.position = p + Vector3(GruftRaum.BACK.x, 0, GruftRaum.BACK.y) * 3.6
+	_gate.home = preload("res://assets/look/gruft/heer.jpg")
+	_deep.add_child(_gate)
+	_gate.set_open(1.0, 0.0 if _def().get("guard", false) else 1.0)
+	if _def().get("guard", false):
+		_wards.append(_foe(_def()["boss"], at))
+		_wards[0].died.connect(func(e: EnemyBase) -> void:
+			LootDrop.drop(_deep, e.global_position, GLASS, "Black Glass", "glass", _take.bind(3))
+			get_tree().call_group("hud", "toast", "The warden falls. Behind him the portal tears open.", 5.0)
+			Sfx.play("blast", -4.0)
+			_gate.create_tween().tween_method(func(k: float) -> void: _gate.set_open(1.0, k), 0.0, 1.0, 1.6))
+	else:
+		var kinds: Array = _def()["packs"][-1].pick_random()
+		for i in kinds.size():
+			_wards.append(_foe(FOES[kinds[i]], at + Vector2.from_angle(TAU * i / kinds.size()) * 1.9))
+	var o := _ort(_deep, _gate.position + Vector3(1.0, 0, 1.0), "Step into the world they come from", 0.0, func(_h): _go_down())
+	o.reach = 2.4
+	o.usable = func() -> bool: return not _wards.any(func(e): return is_instance_valid(e) and e.is_alive())
+	_mark(o, "gate", Color(1.0, 0.36, 0.14), "The portal", Vector3(-1.0, 0, -1.0))
+
+
+# --- Monsterwelt (zones/monsterwelt.gd) ------------------------------------------------------------------------------
+
+func _cross_over() -> void:
+	_bau = null
+	Lights.mist = true
+	_world = Monsterwelt.new()
+	_world.id = den
+	_world.hero = _hero
+	_world.fallen.connect(_portal_falls)
+	_deep.add_child(_world)
+	_hero.global_position = DEEP + Monsterwelt.START
+	_hero.velocity = Vector3.ZERO
+	get_tree().call_group("hud", "found", "The other side", "The birthplace of %s" % _def()["wave"], Color(0.62, 0.74, 0.78))
+	Sfx.play("omen", -2.0)
+
+
+## Der Endboss ist gefallen: Das Portal ist zu, für immer. Die Welle zahlt alles auf einmal aus.
+func _portal_falls(where: Vector3) -> void:
+	closed.append(den)
+	var d := _def()
+	_hero.gain_xp(roundi(_siege.wave_xp(den) * Config.portal_xp))
+	for g in d["pays"]:
+		var n: int = d["pays"][g]
+		LootDrop.drop(_deep, where, Goods.color_of(g), Goods.name_of(g), g, func() -> String:
+			_hero.goods[g] = _hero.goods.get(g, 0) + n
+			return "+%d %s" % [n, Goods.name_of(g)])
+	LootDrop.drop(_deep, where, GLASS, "Black Glass", "glass", _take.bind(4))
+	_siege.wave_ends(den)
+	Unmaking.it.portal_shut(d["mark"])
+	get_tree().call_group("hud", "found", "The portal is shut", "%s will never come again" % d["wave"], Color(0.62, 0.74, 0.78))
+	var left := Dungeons.DEFS.keys().filter(func(id): return not is_shut(id)).size()
+	get_tree().call_group("hud", "toast", "%s. The embers open a way home." % ("No portal you know of still burns" if left == 0
+			else "%s more still burn%s" % [Run.number(left, true), "s" if left == 1 else ""]), 7.0)
 
 
 # --- Karte und Schilder (ui/gruft_karte.gd, hud._draw_pointers) -------------------------------------------------------
@@ -281,7 +391,7 @@ func _mark(o: Ort, kind: String, col: Color, text: String, off := Vector3.ZERO) 
 
 ## Entdeckte Ziele, die es noch gibt.
 func marks() -> Array:
-	return _marks.filter(func(m): return is_instance_valid(m[4]) and not m[4].is_queued_for_deletion() and _bau.seen.has(_bau.tile_at(m[0])))
+	return [] if _bau == null else _marks.filter(func(m): return is_instance_valid(m[4]) and not m[4].is_queued_for_deletion() and _bau.seen.has(_bau.tile_at(m[0])))
 
 
 # --- Unten ---------------------------------------------------------------------------------------------------------
@@ -292,13 +402,15 @@ func _process(delta: float) -> void:
 	_wake_t -= delta
 	if _wake_t <= 0.0:
 		_wake_t = 0.25
-		_wake()
-		_bau.explore(hero_on_plan(), Config.crypt_sight)
+		if _bau:
+			_wake()
+			_bau.explore(hero_on_plan(), Config.crypt_sight)
 		if not _warned and _alarm():
 			_warned = true
 			Sfx.play("bell", 0.0, 0.0)
 			get_tree().call_group("hud", "toast", "The bell tolls above. Call the rift – it asks no oil now.", 7.0)
-	_bau.path_mat.set_shader_parameter("hero", _hero.global_position - DEEP)
+	if _bau:
+		_bau.path_mat.set_shader_parameter("hero", _hero.global_position - DEEP)
 	for e in _embers.duplicate():
 		if not e.burn(delta):
 			_embers.erase(e)
@@ -314,6 +426,8 @@ func _process(delta: float) -> void:
 ## Gegner schlafen, bis der Held nah ist oder sie getroffen werden (spart auch Rechenzeit).
 func _wake() -> void:
 	_foes = _foes.filter(func(e) -> bool:
+		if is_instance_valid(e) and e.has_meta("sunk"):
+			return not _flood.heard(e)
 		if is_instance_valid(e) and (e.hp < e.max_hp or e.global_position.distance_to(_hero.global_position) < (WAKE_STONE if e.has_meta("shell") else WAKE)):
 			if e.has_meta("shell"):
 				_break_shell(e)
@@ -336,15 +450,44 @@ func _break_shell(e: EnemyBase) -> void:
 
 
 ## Glut eines Erschlagenen bleibt liegen und leuchtet (enemy_base._die).
-func ember(at: Vector3) -> void:
+func ember(where: Vector3) -> void:
 	if floor_no == 0:
 		return
 	if _embers.size() >= 10:
 		_embers.pop_front().queue_free()
 	var e := Ember.new()
 	_deep.add_child(e)
-	e.global_position = Vector3(at.x, 0.05, at.z)
+	e.global_position = Vector3(where.x, 0.05, where.z)
 	_embers.append(e)
+
+
+## Eine Krähe nimmt Licht aus der Laterne mit (enemies/rook.gd). Gibt zurück, wo sie sich damit niederlässt.
+func steal(from: Vector3) -> Vector3:
+	stolen += 1
+	if stolen == 1:
+		get_tree().call_group("hud", "toast", "She took a piece of your light. Bring her down.", 4.0)
+	var best := from
+	var far := 0.0
+	for i in 24:                   # so weit wie möglich, aber der Weg dorthin ist frei und die Glut vom Helden aus zu sehen
+		var way := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24.0)
+		var r := 1.0
+		while r < 10.0 and _open(from + way * (r + 1.0)):
+			r += 1.0
+		if r * randf_range(0.7, 1.0) > far:
+			far = r
+			best = from + way * (r - 0.5)
+	return best
+
+
+func _open(p: Vector3) -> bool:
+	var q := Vector2(p.x - DEEP.x, p.z - DEEP.z)
+	return _bau.inside(q) if _bau else q.length() < Monsterwelt.RADIUS - 1.5
+
+
+## Sie ist tot: Ihr Stück Licht fliegt zurück.
+func give_back(from: Vector3) -> void:
+	stolen = maxi(stolen - 1, 0)
+	EmberStream.release(_hero, from, 3, Vector3.UP)
 
 
 class Ember extends Node3D:
@@ -391,14 +534,15 @@ func _rift_begin() -> void:
 	var best := here
 	for a in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, PI]:
 		var p := here + Vector3(-0.707, 0, -0.707).rotated(Vector3.UP, a) * 2.9
-		if _bau.inside(Vector2(p.x, p.z)):
+		if _open(p + DEEP):
 			best = p
 			break
 	_portal = Glutportal.new()
 	_portal.position = best
-	_bau.glow_mat.set_shader_parameter("spot", best)
-	_bau.path_mat.next_pass = _bau.glow_mat
-	_portal.floor_glow = _bau.glow_mat
+	if _bau:
+		_bau.glow_mat.set_shader_parameter("spot", best)
+		_bau.path_mat.next_pass = _bau.glow_mat
+		_portal.floor_glow = _bau.glow_mat
 	_deep.add_child(_portal)
 	_rift.global_position = _portal.global_position
 	_grow = create_tween()
@@ -409,7 +553,7 @@ func _rift_begin() -> void:
 func _rift_open() -> void:
 	_portal_open = true
 	_portal_left = 25.0
-	if not _alarm():
+	if not _alarm() and not (_world and is_shut(den)):
 		_hero.lantern.drain(_hero.lantern_max() * Config.rift_oil)
 	Sfx.play("blast", -6.0)
 	get_tree().call_group("camera", "impact", 0.4)
@@ -444,9 +588,9 @@ func _on_died() -> void:
 	if floor_no > 0:
 		var n: int = _hero.goods.get("schwarzglas", 0)
 		_hero.goods.erase("schwarzglas")
-		_lost = [floor_no, n]
+		_lost[den] = [mini(floor_no, _def()["floors"]), n]
 		if n > 0:
-			get_tree().call_group("hud", "toast", "%d black glass lies on floor %d, where you fell." % [n, floor_no], 6.0)
+			get_tree().call_group("hud", "toast", "%d black glass lies on floor %d, where you fell." % [n, _lost[den][0]], 6.0)
 
 
 func _leave() -> void:
@@ -464,6 +608,12 @@ func _clear() -> void:
 	_portal = null
 	if _grow:
 		_grow.kill()
+	_gate = null
+	_world = null
+	_flood = null
+	_fire = null
+	stolen = 0
+	Lights.mist = false
 	_embers.clear()
 	for e in _foes:
 		if is_instance_valid(e):
@@ -478,14 +628,23 @@ func _clear() -> void:
 		_deep = null
 
 
-# --- Speicherstand: nur der Fortschritt, nie mitten in der Gruft ---------------------------------------------------------
+# --- Speicherstand: nur der Fortschritt, nie mitten im Dungeon ---------------------------------------------------------
 
 func save_data() -> Dictionary:
-	return {"day": _day, "anchor": anchor, "lost": _lost}
+	return {"closed": closed, "rest": rest, "looted": _looted, "lost": _lost}
 
 
 func load_data(d: Dictionary) -> void:
-	_day = int(d.get("day", 0))
-	anchor = bool(d.get("anchor", false))
-	var l: Array = d.get("lost", [0, 0])
-	_lost = [int(l[0]), int(l[1])]
+	closed = d.get("closed", [])
+	rest = {}
+	_looted = {}
+	_lost = {}
+	if not d.has("closed"):        # vor dem 1.1. gab es nur The Ossuary mit einem Ankerfeuer
+		if d.get("anchor", false):
+			rest["march"] = 3
+		_lost["march"] = d.get("lost", [0, 0])
+		return
+	for k in d["rest"]:
+		rest[k] = int(d["rest"][k])
+	_looted = d["looted"]
+	_lost = d["lost"]

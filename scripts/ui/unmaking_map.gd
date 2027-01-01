@@ -61,6 +61,8 @@ func _refresh() -> void:
 	if _pick in u.lamps:
 		_line("Your lantern burns here. While it does, the place stands, and the fire at home reaches one metre less.", 21, Color(1, 1, 1, 0.55))
 		_button("Call the flame home", func() -> void: u.let_go(_pick))
+	elif u.freed(_pick):
+		_line("The portal beneath it is shut. The dark has no claim on this place.", 21, Color(1, 1, 1, 0.55))
 	elif _pick in u.lost:
 		_line("Gone. Where it stood, there is no ground.", 21, Color(1, 1, 1, 0.55))
 		if u.owed > 0:
@@ -151,6 +153,11 @@ func _draw_places(on: Control) -> void:
 				on.draw_circle(p, PIC * (0.7 - r * 0.05), Color(Ruin.COLD, 0.03), true, -1.0, true)
 		var col := Color(0.2, 0.21, 0.24) if k in u.lost else Color(1.6, 1.5, 1.35) if held else Color(1.25, 1.25, 1.25)
 		on.draw_texture_rect(tex, Rect2(p - box * Vector2(0.5, 0.62), box), false, col)
+		if Dungeons.anchored(k):       # darunter brennt noch ein Portal
+			var q := p + Vector2(PIC * 0.42, PIC * 0.3)
+			for r in 7:
+				on.draw_circle(q, 15.0 - r * 1.8, Color(1.0, 0.42, 0.12, 0.07), true, -1.0, true)
+			on.draw_colored_polygon(PackedVector2Array([q + Vector2(1, -13), q + Vector2(5, 1), q + Vector2(-1, 13), q + Vector2(-4, 2)]), Color(1.0, 0.5, 0.18))
 		if k == _pick:
 			on.draw_arc(p, PIC * 0.62, 0.0, TAU, 48, Color(UiStyle.BONE, 0.8), 2.0, true)
 

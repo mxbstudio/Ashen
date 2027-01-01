@@ -7,8 +7,9 @@ render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, blen
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform vec4 lights[48];          // x, z, Radius, Art (0 Feuer, 1 Fackel, 2 Torfeuer, 3 Laterne, 4 Leuchtfeuer)
 uniform float brightness = 0.0;   // hellt die Dunkelheit überall auf (1 = ganz weg)
-uniform vec3 dark_color = vec3(0.016, 0.010, 0.006);   // Ruß-Schwarz
-uniform vec3 smoke_color = vec3(0.11, 0.078, 0.052);  // brauner Rauch in der Finsternis
+uniform vec3 dark_color;           // Finsternis und kalter Dunst darin, je Dungeon anders (Dungeons „air“)
+uniform vec3 smoke_color;
+uniform float flood = 0.0;         // 1 = schwarzes Wasser: Der Nebel gibt die Fläche frei
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;   // R/G weiches Rauschen, B Kamm-Rauschen (Ranken)
 uniform int halo_count = 0;       // Lichtschein nur für die nächsten Lichter (Leistung)
 #include "res://shaders/nebel.gdshaderinc"
@@ -30,7 +31,7 @@ uniform vec3 mad_color : source_color = vec3(0.62, 0.28, 1.0);
 vec3 light_mid(int k) {
 	if (k == 1) { return vec3(1.0, 0.42, 0.09); }    // Fackel: orange
 	if (k == 2) { return vec3(0.95, 0.32, 0.06); }   // Torfeuer: kräftig rot-gold
-	if (k == 3) { return vec3(1.0, 0.68, 0.28); }    // Laterne: gelblich
+	if (k == 3) { return vec3(0.96, 0.78, 0.56); }    // Laterne: fahl wie Knochen
 	if (k == 4) { return vec3(1.0, 0.55, 0.16); }    // Leuchtfeuer
 	return vec3(1.0, 0.5, 0.14);                     // Feuer
 }
@@ -117,7 +118,8 @@ void fragment() {
 	vec3 tint = vec3(0.0);
 	if (has_light) {
 		vec3 mid = mix(light_mid(int(kind_f)), light_mid(int(kind_f) + 1), fract(kind_f));
-		vec3 edge_c = mix(vec3(0.45, 0.12, 0.04), mid * 0.5, 0.3);   // tiefrot, nicht blutig
+		bool lamp = abs(kind_f - 3.0) < 0.6;
+		vec3 edge_c = lamp ? smoke_color * 4.0 : mix(vec3(0.45, 0.12, 0.04), mid * 0.5, 0.3);   // Laterne verliert sich im Dunst, Feuer tiefrot
 		vec3 core_c = mix(mid, vec3(1.0, 0.93, 0.75), 0.65);
 		tint = mix(edge_c, mid, smoothstep(0.12, 0.55, light));
 		tint = mix(tint, core_c, smoothstep(0.6, 0.97, light));
@@ -125,7 +127,7 @@ void fragment() {
 		tint_k = amount;
 		// Saum: ganz außen glimmt es tiefrot
 		float rim = smoothstep(0.02, 0.18, light) * (1.0 - smoothstep(0.18, 0.4, light));
-		add += vec3(0.02, 0.004, 0.001) * rim;
+		add += (lamp ? smoke_color * 0.14 : vec3(0.02, 0.004, 0.001)) * rim;
 		// Ranken-Saum: die Finger glimmen an den Kanten
 		add += vec3(0.12, 0.03, 0.01) * tend * (1.0 - tend) * 4.0 * light;
 	}
@@ -187,8 +189,8 @@ void fragment() {
 		gap = max(gap, fog_gap(i, length(p - figures[i].xy)));
 	}
 	vec2 fog = fog_at(world, normalize(ray));
-	float k = 0.80 * (1.0 - exp(-1.8 * fog.x)) * (1.0 - 0.8 * gap) * smoothstep(1.6, 0.2, world.y);
-	vec3 mist = (vec3(0.040, 0.044, 0.054) + mix(vec3(0.16, 0.16, 0.17), tint, 0.40) * light * 0.55) * mix(0.55, 1.2, fog.y);
+	float k = mix(0.80, 0.34, flood) * (1.0 - exp(-1.8 * fog.x)) * (1.0 - 0.8 * gap) * smoothstep(1.6, 0.2, world.y);
+	vec3 mist = (smoke_color * 0.58 + mix(vec3(0.16, 0.16, 0.17), tint, 0.40) * light * 0.55) * mix(0.55, 1.2, fog.y);
 	ALBEDO = mix(col, mist, k);
 	ALPHA = mix(alpha, 1.0, k);
 }

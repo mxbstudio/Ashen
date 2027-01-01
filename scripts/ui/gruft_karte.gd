@@ -41,7 +41,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	var on: bool = gruft.floor_no > 0 and not get_tree().paused
+	var on: bool = gruft.plan() != null and not get_tree().paused
 	if _button.visible != on:   # nur bei Bedarf ändern, sonst geht ein Fingertipp verloren
 		_button.visible = on
 	_button.size = _button.custom_minimum_size

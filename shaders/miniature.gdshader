@@ -123,9 +123,9 @@ void fragment() {
 		// matte Farben werden grau, nur Glut, Blut und Magie bleiben farbig
 		float high = max(col.r, max(col.g, col.b));
 		float keep = smoothstep(0.18, 0.42, high - min(col.r, min(col.g, col.b))) * smoothstep(0.12, 0.35, high);
-		col = mix(vec3(l) * vec3(0.97, 0.98, 1.02), col, keep);
+		col = mix(vec3(l) * vec3(0.90, 1.0, 1.01), col, keep);
 		col = (col - 0.5) * 1.1 + 0.5;
-		col *= mix(vec3(1.0), mix(vec3(0.78, 0.86, 1.04), vec3(1.02, 1.0, 0.95), lit), grade);   // kalt … warm
+		col *= mix(vec3(1.0), mix(vec3(0.72, 0.94, 0.97), vec3(1.02, 1.0, 0.95), lit), grade);   // kalter Dunst … fahles Licht
 		col = clamp(col, 0.0, 1.0);
 		col = mix(col, col * col * (3.0 - 2.0 * col), 0.3 * grade);   // S-Kurve: Schwarz tiefer, Licht kräftiger
 		col = mix(col, raw * vec3(0.95, 0.7, 0.7), blood);

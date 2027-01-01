@@ -19,6 +19,7 @@ const CHUNKS := {
 	"asche": [Color.BLACK, 0.0, Vector3.ONE, true], "glass": [Color.BLACK, 0.0, Vector3.ONE, true],
 	"eisen": [Color(0.5, 0.52, 0.56), 0.7, Vector3.ONE, true],
 	"holz": [Color(0.2, 0.13, 0.08), 0.0, Vector3(0.6, 0.6, 3.2), false],     # Splitter der Ramme
+	"holzkohle": [Color(0.035, 0.033, 0.032), 0.0, Vector3(1.0, 0.8, 1.5), true],
 	"stoff": [Color(0.24, 0.2, 0.17), 0.0, Vector3(2.4, 0.2, 1.7), false],    # Lumpen
 	"haeute": [Color(0.2, 0.1, 0.08), 0.0, Vector3(2.8, 0.15, 1.4), false],    # Flughaut
 }

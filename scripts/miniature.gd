@@ -33,15 +33,16 @@ func _process(_delta: float) -> void:
 	if _rect.visible != on:
 		_rect.visible = on
 	if on:
+		var cave := Lights.below and not Lights.mist
 		var r: bool = Config.readable   # 39. Chat: lesbar = Unschärfe und dunkler Rand nur noch ganz außen
 		var mini := 1.0 if Config.miniature else 0.0
 		var sh := _soft if Config.miniature and Config.miniature_blur > 0.0 and not Config.power_save else _sharp   # Akku sparen: ohne Mipmaps
 		if _mat.shader != sh:
 			_mat.shader = sh
-		_mat.set_shader_parameter("grade", 0.65 if Lights.below else Config.look_grade)
-		_mat.set_shader_parameter("grain", Config.look_grain * (0.25 if Lights.below else 1.0))
+		_mat.set_shader_parameter("grade", 0.65 if cave else Config.look_grade)
+		_mat.set_shader_parameter("grain", Config.look_grain * (0.25 if cave else 1.0))
 		_mat.set_shader_parameter("bloom", Config.look_bloom)
-		_mat.set_shader_parameter("gruft", 1.0 if Lights.below else 0.0)
+		_mat.set_shader_parameter("gruft", 1.0 if cave else 0.0)
 		_mat.set_shader_parameter("coarse", 1.0 / get_viewport().scaling_3d_scale)
 		_mat.set_shader_parameter("blur", Config.miniature_blur * (0.25 if r else 1.0) * mini)
 		_mat.set_shader_parameter("inner", maxf(Config.miniature_inner, 0.25) if r else Config.miniature_inner)

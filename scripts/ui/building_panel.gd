@@ -383,7 +383,7 @@ func _tools() -> void:
 	if cr.lantern_grade <= Config.lantern_glass.size():
 		_buy("laterne", "Lantern, grade %d" % (cr.lantern_grade + 1), "Holds off one more level of darkness in the crypt",
 				cr.lantern_cost(), cr.grind_lantern)
-		_hint("Black glass lies in The Ossuary, a crypt north of the gate.")
+		_hint("Black glass lies under the earth. The nearest way down is The Ossuary, north of the gate.")
 	for kind in ["wood", "stone", "food"]:
 		var lvl: int = cr.tools[kind]
 		var title := "%s, level %d" % [Crafting.TOOL_NAMES[kind], lvl + 1]

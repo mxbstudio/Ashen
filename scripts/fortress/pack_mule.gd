@@ -95,8 +95,8 @@ func _think() -> void:
 	var hero := get_tree().get_first_node_in_group("player") as Node3D
 	var out: bool = hero.is_alive() and hero.global_position.z < -12.3 and not get_tree().get_first_node_in_group("siege").active
 	if out and Lights.below:
-		if _far(Gruft.MOUTH) < 40.0:   # es wartet oben am Eingang
-			_go(Gruft.MOUTH + Vector3(3.0, 0, 2.0))
+		if _far(Gruft.way_in()) < 40.0:   # es wartet oben am Eingang
+			_go(Gruft.way_in() + Vector3(3.0, 0, 2.0))
 		return
 	if out:
 		var d := _far(hero.global_position)

@@ -431,10 +431,13 @@ func _build_tree(idle: String) -> void:
 	tree.active = true
 
 
+static var deep := 0.0             # im Wasser der Drowned Nave stehen alle so tief (zones/flut.gd)
+
+
 ## 16.12.: im Bachbett (World.height_at) sinkt die Figur mit dem Boden ab – sie watet durchs Wasser.
 func _wade() -> void:
 	var p := root.global_position
-	var y := (root.get_parent() as Node3D).global_position.y + WorldScript.height_at(p)
+	var y := (root.get_parent() as Node3D).global_position.y + WorldScript.height_at(p) - deep
 	if absf(p.y - y) > 0.005:
 		root.global_position = Vector3(p.x, y, p.z)
 

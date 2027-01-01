@@ -42,6 +42,11 @@ static func shape(b: GruftBau, i: int) -> void:
 			s.append(["c", m + Vector2(2.2, -2.8), 3.7])
 		"guard":
 			s.append(["c", m, 6.6])
+		"choir":       # Halle mit tiefer Nische für die Orgel
+			s.append(["c", m, 6.3])
+			s.append(["c", m + BACK * 5.0, 4.0])
+		"roost":       # Turm
+			s.append(["c", m, 6.4])
 
 
 ## Platz für Gegner k von n; ohne k: die freie Stelle, an der ein Fund liegt.
@@ -61,7 +66,6 @@ static func furnish(b: GruftBau, i: int) -> void:
 		"ring":
 			for k in 8:
 				b.rubble(m + Vector2.from_angle(TAU * (k + 0.5) / 8.0) * 4.7, 0.35, 3)
-			b.bowl(Vector3(m.x - 2.6, 0, m.y - 2.6), true)
 		"arena":
 			for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 				b.pillar(m + q * 4.6, rng.randf_range(2.0, 4.8) if q.x + q.y < 1 else 0.7)
@@ -87,6 +91,10 @@ static func furnish(b: GruftBau, i: int) -> void:
 			_ashfall(b, i, m)
 		"guard":
 			_guard(b, i, m)
+		"choir":
+			_choir(b, i, m)
+		"roost":
+			_roost(b, i, m)
 	if ResourceLoader.exists(SOUND % b.kinds[i]):
 		b.root.add_child(Voice.new(b.kinds[i], m))
 
@@ -395,6 +403,190 @@ static func _guard(b: GruftBau, i: int, m: Vector2) -> void:
 	light(b, Vector3(m.x, 0, m.y), MOON, 3.2, 9.5, 2.2, 0.0, 8.2, 0.8)
 
 
+# --- The Choir (The Drowned Nave): die Orgel spielt noch, leise und von selbst ---------------------------------------
+
+static func _choir(b: GruftBau, i: int, m: Vector2) -> void:
+	b.floor_mats[i].set_shader_parameter("tint", Color(0.7, 0.84, 0.95))
+	var foot := m + BACK * 7.4
+	var side := Vector2(-BACK.y, BACK.x)
+	var st := GruftBau._tool()
+	for k in 17:                   # Prospekt: drei Türme, dazwischen niedrige Felder
+		var x := (k - 8) * 0.56
+		var tall := 3.2 + 2.9 * pow(absf(cos(k * PI / 8.0)), 2.0) + (1.7 if absi(k - 8) < 2 else 0.0)
+		var p := foot + side * x - BACK * (0.9 - 0.045 * x * x)
+		pipe(st, Transform3D(Basis(Vector3(1, 0, 1).normalized(), b.rng.randf_range(-0.03, 0.03)), Vector3(p.x, 0.9, p.y)), 0.2, tall)
+	b._add(st.commit(), GruftBau.stone_mat("pipe"), Vector3.ZERO)
+	var base := GruftBau._tool()
+	for k in 9:
+		var x := (k - 4) * 1.02
+		var p := foot + side * x - BACK * (0.75 - 0.045 * x * x)
+		b._post(base, p, 0.62, 0.95 + b.rng.randf_range(-0.05, 0.12))
+		b._post(base, p - BACK * 0.8, 0.5, 0.42)
+		var c := CylinderShape3D.new()
+		c.radius = 0.8
+		c.height = 4.0
+		b._block(c, p)
+	b._add(base.commit(), GruftBau.stone_mat("pillar"), Vector3.ZERO)
+	b.root.add_child(Breath.new(Vector3(foot.x, 0, foot.y) - Vector3(BACK.x, 0, BACK.y) * 0.9, side))
+	for e in [[-0.75, 4.2, 0.5], [0.75, 4.2, -0.4], [-0.25, 5.1, 0.2], [0.3, 5.3, 0.0]]:   # die Gemeinde kniet bis zur Brust im Wasser
+		var p: Vector2 = foot - BACK.rotated(e[0]) * e[1]
+		var s := statue(b, "beter_w" if e[2] > 0.0 else "beter_m", p, (foot - p).angle() + e[2] * 0.3, "statue", 1.3, 0.5)
+		s.position.y = -0.3
+	for q in [Vector2(-4.6, 2.9), Vector2(3.1, -4.4)]:
+		b.pillar(m + q, b.rng.randf_range(0.5, 1.4))
+	moonbeam(b, m + BACK * 3.0, 3.0, 1.5)
+
+
+## Kaltes Leuchten in den Mündungen der Orgel, das atmet.
+class Breath extends Node3D:
+	var _t := 0.0
+	var _glows: Array[MeshInstance3D] = []
+	var _light := OmniLight3D.new()
+
+	func _init(at: Vector3, side: Vector2) -> void:
+		position = at
+		for k in 5:
+			var g := Wegmarken.glow(Vector3(side.x, 0, side.y) * (k - 2) * 1.5 + Vector3(0, 1.5, 0), Color(0.4, 0.7, 0.8), 2.0, 0.0)
+			add_child(g)
+			_glows.append(g)
+		_light.light_color = Color(0.5, 0.75, 0.88)
+		_light.omni_range = 8.0
+		_light.position = Vector3(0, 2.0, 0) - Vector3(BACK.x, 0, BACK.y) * 1.2
+		add_child(_light)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		for k in _glows.size():
+			_glows[k].material_override.set_shader_parameter("strength", 0.16 + 0.14 * sin(_t * 0.8 - absf(k - 2) * 0.7))
+		_light.light_energy = 1.5 + 0.7 * sin(_t * 0.8)
+
+
+## Orgelpfeife: Fußkegel, Aufschnitt, Rohr, oben offen. at = Lage des Fußes (y = Richtung der Pfeife, z = vorn).
+static func pipe(st: SurfaceTool, at: Transform3D, r: float, h: float) -> void:
+	const N := 10
+	var ring := [[0.0, r * 0.25, 0.6], [r * 2.6, r, 0.9], [r * 2.6, r, 0.9], [h - r * 1.1, r, 1.0], [h - r * 1.1, r * 1.12, 1.25], [h, r * 1.12, 1.25], [h, r * 0.86, 0.5], [h - r, r * 0.86, 0.02]]
+	for j in ring.size() - 1:
+		for k in N:
+			for v in [[j, k], [j + 1, k + 1], [j + 1, k], [j, k], [j, k + 1], [j + 1, k + 1]]:
+				var e: Array = ring[v[0]]
+				var a: float = TAU * v[1] / N
+				st.set_color(Color(e[2], e[2], e[2]))
+				st.set_normal(at.basis * (Vector3(cos(a), 0.0, sin(a)) * (-1.0 if j == 6 else 1.0) + (Vector3.UP * 3.0 if j == 5 else Vector3.ZERO)).normalized())
+				st.add_vertex(at * Vector3(cos(a) * e[1], e[0], sin(a) * e[1]))
+	var lip := r * 3.0                 # Aufschnitt: schwarzer Schlitz, darüber ein heller Grat
+	for e in [[lip, lip + r * 1.0, 0.0, 0.8, 1.03], [lip + r * 1.0, lip + r * 1.25, 1.7, 0.85, 1.08]]:
+		for v in [[-1, 0], [-1, 1], [1, 1], [-1, 0], [1, 1], [1, 0]]:
+			st.set_color(Color(e[2], e[2], e[2]))
+			st.set_normal(at.basis.z)
+			st.add_vertex(at * Vector3(v[0] * r * e[3] * 0.75, e[v[1]], r * e[4]))
+
+
+# --- The Roost (The Rookery): ein Turm, von innen mit Nestern bewachsen --------------------------------------------------
+
+static func _roost(b: GruftBau, i: int, m: Vector2) -> void:
+	b.floor_mats[i].set_shader_parameter("tint", Color(0.78, 0.76, 0.74))
+	var rng := b.rng
+	var beams := GruftBau._tool()
+	var twigs := GruftBau._tool()
+	var box := BoxMesh.new()
+	var sits: Array[Transform3D] = []
+	for e in [[-PI * 0.75, 2.9, 5.2], [-PI * 0.52, 3.9, 4.4], [-PI * 0.98, 3.7, 4.2], [-PI * 0.63, 5.6, 5.0]]:   # Balken ragen aus der Wand hinten, darauf Nester
+		var d := Vector2.from_angle(e[0])
+		var from := m + d * 7.6
+		var mid: Vector2 = from - d * e[2] * 0.5
+		box.size = Vector3(e[2], 0.2, 0.24)
+		beams.append_from(box, 0, Transform3D(Basis(Vector3.UP, -d.angle()) * Basis(Vector3.BACK, rng.randf_range(-0.09, 0.05)), Vector3(mid.x, e[1], mid.y)))
+		_nest(twigs, rng, Vector3(from.x, e[1] + 0.1, from.y) - Vector3(d.x, 0, d.y) * 1.9, 0.72)
+		for k in 3:
+			var s: Vector2 = from - d * (e[2] * (0.62 + 0.16 * k))
+			sits.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(s.x, e[1] + 0.3, s.y)))
+	for p in [m + BACK * 4.9, m + Vector2(-4.9, 1.9), m + Vector2(2.0, -4.9)]:     # herabgefallene am Boden
+		_nest(twigs, rng, Vector3(p.x, 0.0, p.y), 1.05)
+		var c := CylinderShape3D.new()
+		c.radius = 0.9
+		c.height = 4.0
+		b._block(c, p)
+	b.skulls(Vector3(m.x + BACK.x * 4.9, 0.3, m.y + BACK.y * 4.9), 4)
+	b._add(beams.commit(), GruftBau.stone_mat("timber"), Vector3.ZERO)
+	b._add(twigs.commit(), GruftBau.stone_mat("timber"), Vector3.ZERO)
+	for p in [Vector2(-3.4, -3.9), Vector2(-4.2, -2.6)]:
+		chain(b, Vector3(m.x + p.x, 1.4, m.y + p.y), Vector3(m.x + p.x, 7.5, m.y + p.y), 0.1)
+	var birds := MultiMesh.new()       # schlafend, Köpfe eingezogen
+	birds.transform_format = MultiMesh.TRANSFORM_3D
+	birds.use_custom_data = true
+	birds.mesh = Flock._make_bird()
+	birds.instance_count = sits.size()
+	for k in sits.size():
+		birds.set_instance_transform(k, sits[k] * Transform3D(Basis(Vector3.RIGHT, 0.9), Vector3.ZERO))
+		birds.set_instance_custom_data(k, Color(rng.randf(), 0.8, 1.0, 0.0))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = birds
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/kraehen.gdshader")
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.root.add_child(mi)
+	var high := m + BACK * 3.4         # Streulicht auf den Nestern
+	light(b, Vector3(high.x, 0, high.y), MOON, 5.0, 9.0, 3.0, 5.6)
+	moonbeam(b, m + BACK * 1.2, 2.7, 1.35)
+	feathers(b, Vector3(m.x, 0, m.y))
+
+
+## Nest: ein Kranz aus verkeilten Zweigen.
+static func _nest(st: SurfaceTool, rng: RandomNumberGenerator, at: Vector3, r: float) -> void:
+	var stick := BoxMesh.new()
+	for k in 46:
+		var a := rng.randf() * TAU
+		var up := rng.randf()
+		stick.size = Vector3(rng.randf_range(0.5, 1.15) * r, 0.045, 0.045)
+		st.append_from(stick, 0, Transform3D(Basis(Vector3.UP, -a + PI / 2.0 + rng.randf_range(-0.5, 0.5)) * Basis(Vector3.BACK, rng.randf_range(-0.35, 0.35)),
+				at + Vector3(cos(a), 0, sin(a)) * r * (0.62 + 0.3 * up) + Vector3(0, 0.06 + 0.42 * r * up, 0)))
+
+
+## Schwarze Federn: liegen am Boden, und einzelne trudeln noch herab.
+static func feathers(b: GruftBau, at: Vector3) -> void:
+	var quill := GruftBau._tool()
+	for v in [Vector3(0, 0, -0.17), Vector3(0.035, 0, 0.0), Vector3(0, 0, 0.17), Vector3(0, 0, -0.17), Vector3(0, 0, 0.17), Vector3(-0.035, 0, 0.0)]:
+		quill.set_normal(Vector3.UP)
+		quill.add_vertex(v)
+	var mesh := quill.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.035, 0.037, 0.042)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = 0.35
+	mesh.surface_set_material(0, mat)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = 90
+	for k in 90:
+		var p := Vector2.from_angle(b.rng.randf() * TAU) * 5.9 * sqrt(b.rng.randf())
+		mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, b.rng.randf() * TAU).scaled(Vector3.ONE * b.rng.randf_range(0.8, 1.7)), at + Vector3(p.x, 0.06, p.y)))
+	var lie := MultiMeshInstance3D.new()
+	lie.multimesh = mm
+	lie.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.root.add_child(lie)
+	var p := CPUParticles3D.new()
+	p.amount = Config.eco(14, 8)
+	p.lifetime = 6.0
+	p.preprocess = 6.0
+	p.position = at + Vector3(0, 6.0, 0)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(3.5, 0.5, 3.5)
+	p.direction = Vector3.DOWN
+	p.spread = 25.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.8
+	p.initial_velocity_max = 1.1
+	p.particle_flag_rotate_y = true
+	p.angular_velocity_min = -110.0
+	p.angular_velocity_max = 110.0
+	p.tangential_accel_min = -0.3
+	p.tangential_accel_max = 0.3
+	p.mesh = mesh
+	b.root.add_child(p)
+
+
 # --- Bausteine ------------------------------------------------------------------------------------------------------
 
 ## Gebackene Figur aus Stein (tools/look/gruft_statuen.gd). look = Blickrichtung als Winkel am Boden, solid = 0: nur Hülle.
@@ -476,7 +668,7 @@ class Glow extends Node3D:
 		l.position.y = y
 		add_child(l)
 		if lit > 0.0:
-			set_meta("light_kind", 0.0)
+			set_meta("light_kind", 3.0 if col == MOON else 0.0)   # Mond fahl wie die Laterne, sonst Feuer
 
 	func _enter_tree() -> void:
 		if _lit > 0.0:

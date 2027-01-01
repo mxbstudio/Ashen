@@ -37,6 +37,7 @@ uniform int cold_count = 0;
 uniform float night = 1.0;
 uniform float moon = 1.0;         // Helligkeit außerhalb des Lichts (Regler Brightness, Darkness at night)
 uniform float haze = 1.0;         // Regler „Cold mist“
+uniform float flood = 0.0;        // 1 = alles steht unter Wasser (Monsterwelt der Drowned Nave)
 uniform float madness = 0.0;
 uniform float siege = 0.0;
 uniform float boss_night = 0.0;
@@ -149,6 +150,9 @@ void fragment() {
 	float ls = dot(src, vec3(0.3, 0.59, 0.11));
 	float ground = (1.0 - smoothstep(0.04, 0.16, w.y)) * smoothstep(-0.28, -0.08, w.y);   // Bach und Böschung sind keine Asche
 	float wet = smoothstep(-0.10, -0.25, w.y);   // Bach: dunkel, spiegelt nur
+	float pond = flood * (1.0 - smoothstep(0.05, 0.10, w.y));
+	wet = max(wet, pond);
+	ground *= 1.0 - pond;
 	vec3 gm = ground_at(p);
 
 	// ---- Morgen: die Lichtkante kommt von der Sonne her, Höheres wird zuerst getroffen; dahinter klingt der Strahl ab
@@ -201,18 +205,20 @@ void fragment() {
 	float foot = 0.0;   // an Wänden hochgewehte Asche
 	float who = 0.0;    // Art der nächsten Figur
 	float gap = 0.0;    // so weit öffnet sich der Nebel
-	float next = 0.95;
+	float next = 9.0;
 	for (int i = 0; i < figure_count; i++) {
 		float d = length(p - figures[i].xy);
 		gap = max(gap, fog_gap(i, d));
-		if (d < 0.95 && w.y < figures[i].z && ground < 0.99) {
-			fig = max(fig, smoothstep(0.95, 0.75, d));
+		float wide = 0.95 + max(figures[i].z - 2.4, 0.0) * 0.6;   // Endbosse sind breiter
+		if (d < wide && w.y < figures[i].z && ground < 0.99) {
+			fig = max(fig, smoothstep(wide, wide - 0.2, d));
 			if (d < next) {
 				next = d;
 				who = figures[i].w;
 			}
 		}
 	}
+	fig *= 1.0 - pond;
 	if (ground < 0.99) {
 		float rough = texture(ash_tex, (p + w.y) / 2.6).b - 0.5;
 		float at_house = step(0.05, gm.g);
@@ -358,6 +364,8 @@ void fragment() {
 		col = mix(col, mist, (1.0 - exp(-k * haze)) * (1.0 - 0.96 * body) * (1.0 - ember) * (1.0 - 0.5 * wet));
 		col += hue * La * La * smoke * 0.05 * nt * (1.0 - body);
 	}
+
+	col *= 1.0 - 0.94 * smoothstep(0.08, 0.20, min(src.r, src.b) - src.g * 2.0);   // Kennfarbe Purpur: Schlund eines Dungeons (gruft_bau.gd „void“)
 
 	if (beam > 0.001) {   // fahles Gold, flach über die Asche gestreift: Orange bleibt der Glut
 		float rake = max(dot(N, normalize(vec3(SKY.x, 0.22, SKY.z))) * 0.85 + 0.15, 0.0);

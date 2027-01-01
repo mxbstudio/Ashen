@@ -1,7 +1,13 @@
 # Aschen – Fortschritt
 
-**Entwurf: zehn Dungeons gegen zehn Angriffswellen (1.1., Idee Max, noch nicht gebaut, wartet auf seine Wahl):** Je Nachtart ein Dungeon mit Portal in die Monsterwelt und Endboss. Ist er besiegt, bleiben die Nächte dieser Welle still.
-Leichte Wellen kommen oft, schwere selten; höchstens zwei stille Nächte hintereinander, dann ein Spähtrupp. Alle zehn zu: elftes Portal unter dem Dorffeuer. Vier Etappen, zuerst drei Portale mit allen Grundlagen. Bilder, Seite, Werkzeug: Projektordner look/portale/.
+**Etappe 1: drei Portale gegen drei Angriffswellen (1.1., Idee Max, Wahl „Etappe 1 mit drei Portalen“, Entwurf https://claude.ai/artifact/6MJPpoJYAn7yfBoAjPkrfw):** The Ossuary (The March, vor dem Tor), The Drowned Nave (The Lost, neben dem Steinkreis)
+und The Rookery (The Crows, am Crow Tree), je drei Etagen, darunter das Portal in die Monsterwelt: Die ganze Armee steht im Kreis, nur der Endboss tritt vor. Ist er besiegt, bleiben die Nächte dieser Welle still. Nachtarten werden gewichtet gezogen (leicht 4, mittel 2, schwer 1; `night_data` „often“);
+höchstens zwei stille Nächte hintereinander (`hush_most`), dann ein Spähtrupp (`scouts_share` 33 %). Still wird nie angekündigt. Das Portal zahlt sofort Waren und die Erfahrung von zwei Belagerungen (`portal_xp`).
+**Regeln:** Ossuary: Wächter nur von hinten verwundbar. Nave: knietiefes Wasser, Schritte machen Ringe, die Ertrunkene wecken, Stillstehen macht still. Rookery: Krähen tragen Licht davon (`rook_share`). **Bosse:** The Grave Warden (steht wieder auf, rammt den Schild, ruft Marschierer), The Choirmaster
+(Orgel auf dem Rücken, zielt voraus; genug Schaden in einem Lied, und er verstummt), The Rook Mother (zerstiebt in 260 Krähen). **Rastfeuer** auf Etage 3 (`rest_every`): heilt, füllt die Laterne, speichert, danach Direktweg vom Dorffeuer. Es ersetzt das Ankerfeuer (alte Stände übernommen), auch dessen „10 % weniger Angreifer“ ist weg.
+**Verschlungene Orte:** Der Eingang bleibt auf einem Grat erreichbar, die Welle wird 25 % stärker (`adrift_more`), Schließen holt den Ort für immer zurück. Karte der Portale am Dorffeuer. Kalter Dunst jetzt auch in der Tiefe. Die Eingänge waren seit dem kalten Dunst nicht mehr schwarz, behoben.
+Gemessen (Testspieler, Tag 3, Stufe 8): ganzer Dungeon 3 bis 4 min, Boss 30 bis 65 s. Nave und Rookery schafft er meist, The Ossuary in 5 von 6 Anläufen ab Etage 3 mit voller Kraft; an einem Stück scheitert er dort öfter. Geprüft: 36 Grundrisse begehbar, ganzer Ablauf je Dungeon, Speichern, alte Stände, stille Nacht, Spähtrupp, Bilder Breit/Handy/Battery Saver.
+Einfacher geblieben: Bosse haben vorhandene Klänge (die Räume eigene, selbst gerechnet), die Armee ist die Figur der Horde, Bossbilder fehlen noch (Midjourney). Offen: Rückmeldung, Handy-Bildrate in der Monsterwelt, Balance im ganzen Lauf.
 
 **Kalter Dunst als neuer Grundlook (1.1., Max nach dem Vorbild offrealm, „Der vibe. Die Farben.“, Wahl „Nur der Dunst“, Probe https://claude.ai/artifact/Ux1NHHnHKshLPnA7hQ1WeQ):** Graugrüne Mitteltöne statt Schwarz, totes Gras unter flacher Asche, heller Nebel,
 in dem die Ferne verschwindet; nachts verbirgt Nebel statt Schwarz, was das Licht nicht erreicht. Nur Feuer, Glut und Treffer haben Farbe. Gegner und Bewohner stehen dunkel davor, der Held ist unverändert, die Ringe um die Stämme sind weicher. Umrisse hinter Bäumen schmaler und gedämpft.
@@ -1106,6 +1112,8 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 
 
 ## Für eine spätere Etappe gemerkt (Max)
+
+- **Zehn Portale, Etappen 2 bis 4** (1.1.): vier mittlere (Garrison Below, Gallows Pit, The Unlit, Weeping Quarry), drei schwere (Red Vein, Ram Foundry, The Maw), elftes Portal unter dem Dorffeuer, wenn alle zehn zu sind.
 - **Universität, Zeitalter, Wunder als Siegziel** (Claude-Vorschlag aus AoE2, 59. Chat; Max hat noch nicht entschieden).
   Turm-Techniken für den kleinen Wachturm wollte Max nicht.
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
