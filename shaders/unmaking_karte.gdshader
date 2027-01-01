@@ -2,7 +2,7 @@
 // schwarzen Grund; das Gebiet, das als Nächstes fällt, ist von Rissen durchzogen. Feld wie in aschewelt.gdshader.
 shader_type canvas_item;
 
-uniform sampler2D unmake_map : filter_linear;
+uniform sampler2D unmake_map : filter_linear, repeat_disable;
 uniform vec4 unmake_area;
 uniform float unmake_t = 0.0;
 uniform float unmake_near = 0.0;

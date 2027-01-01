@@ -324,6 +324,8 @@ func _bake(gone: Array, ruin: int) -> PackedFloat32Array:
 	for z in SIZE.y:
 		for x in SIZE.x:
 			var p := _at(x, z)
+			if p.y > Outland.CENTER.y:
+				return out         # hinter der Mauer bleibt alles stehen
 			var i := z * SIZE.x + x
 			var e := p.distance_to(Outland.CENTER) - Config.unmake_safe
 			if e > -40.0:   # Abstand zur Mittellinie zwischen dem nächsten stehenden und dem nächsten verlorenen Ort

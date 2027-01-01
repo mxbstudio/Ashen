@@ -1,5 +1,8 @@
 # Aschen – Fortschritt
 
+**Dorf wieder frei vom Nichts (1.1., Max: „Die Dunkelheit ist bei mir aktuell auch im Dorf angekommen“):** Die Kartentextur des Randes wiederholte sich, deshalb lag ihr Nordrand über dem Dorf: Fiel dort ein
+Ort, wurde es südlich vom Feuer schwarz (nur Bild, seit #637). Jetzt `repeat_disable`, und hinter der Mauer gilt die Welt immer als heil. Geprüft mit Bildern bis „alle zehn Orte fort“, Tag und Nacht, und mit geladenem Stand.
+
 **Weniger Eisen aus Belagerungen (1.1., Max: „47 Iron aus einer Belagerung … viiiiel zu viel“):** Jeder Brecher und fast jeder zweite Schildträger ließ Eisen fallen, und seit „mehr statt zähere Gegner“ (#639) kommen zu starken
 Dörfern bis zu 2,5-mal so viele. Jetzt hängt die Menge nicht mehr an der Gegnerzahl: Alle einfachen Angreifer einer Nacht zusammen lassen höchstens 6 Eisen fallen (`loot_night`, `rune_drops._scarce`; je mehr schon fiel, desto seltener), ein Boss
 dazu 3. Dasselbe gilt je Ware für Holz, Stoff und Häute, die aus demselben Grund mitgewachsen waren. Asche, Runen, Talismane, Bosse, Beute bei Tag und in der Gruft unverändert; woher Eisen kommt, entscheidet Max noch.

@@ -46,7 +46,7 @@ uniform float dawn = 0.0;         // Moment „erster Sonnenstrahl“: 0 = aus, 
 const vec3 SKY = vec3(-0.697, 0.486, 0.528);    // zum Mond / zur Sonne
 
 // Die Welt verschwindet (zones/unmaking.gd): Meter hinter dem Rand der Welt, R = jetzt, G = nach dem nächsten Fall
-uniform sampler2D unmake_map : filter_linear;
+uniform sampler2D unmake_map : filter_linear, repeat_disable;   // sonst läge der Nordrand der Karte über dem Dorf
 uniform vec4 unmake_area;         // Ecke (x, z) und Größe
 uniform float unmake_t = 0.0;     // so weit ist der Rand heute Nacht schon
 uniform float unmake_near = 0.0;  // 1 = heute Nacht fällt ein Ort: dort reißt der Boden schon
