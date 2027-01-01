@@ -1,5 +1,10 @@
 # Aschen – Fortschritt
 
+**Weniger Eisen aus Belagerungen (1.1., Max: „47 Iron aus einer Belagerung … viiiiel zu viel“):** Jeder Brecher und fast jeder zweite Schildträger ließ Eisen fallen, und seit „mehr statt zähere Gegner“ (#639) kommen zu starken
+Dörfern bis zu 2,5-mal so viele. Jetzt hängt die Menge nicht mehr an der Gegnerzahl: Alle einfachen Angreifer einer Nacht zusammen lassen höchstens 6 Eisen fallen (`loot_night`, `rune_drops._scarce`; je mehr schon fiel, desto seltener), ein Boss
+dazu 3. Dasselbe gilt je Ware für Holz, Stoff und Häute, die aus demselben Grund mitgewachsen waren. Asche, Runen, Talismane, Bosse, Beute bei Tag und in der Gruft unverändert; woher Eisen kommt, entscheidet Max noch.
+Gerechnet mit 200 Nächten je Art: Schilde Nacht 14 im Mittel 44 → 6, Rammen 79 → 6, gewohnte Mischung Nacht 10 9 → 5, Nacht 4 unverändert.
+
 **Lager für alle Waren (1.1., Max: „kann Eisen und Stoff nicht ablegen … bei 60 voll, obwohl man 500 Holz lagern kann“):** Vorratslager gaben nur Holz, Stein, Nahrung und Getreide mehr Platz;
 Bretter, Holzkohle, Erz, Eisen, Stoff, Häute, Leder und Heilkräuter blieben immer bei 60. Jetzt wachsen sie genauso mit (+30 je Stufe, `fortress.good_cap`, Liste `Transport.WARES`). Betriebe machen von selbst weiter nur bis 60 auf Vorrat
 (sonst würde alles Holz zu Kohle), mehr über die Grenze im Gebäude-Menü. Bleibt etwas in der Trage, nennt eine Meldung die Ware (vorher bei Eisen gar keine); der Storage zeigt überall Menge/Platz. Offen: Rückmeldung.

@@ -48,6 +48,7 @@ var raiding := false               # Tor gefallen: Angreifer sind im Lager
 var raid_left := 0.0               # s, bis sie mit der Beute abziehen
 var ram := false                   # First Night: zuletzt kommt noch ein Rammbock-Träger
 var _spared := 0                   # … und so viele Bewohner überleben den Einbruch sicher
+var spoils := {}                   # Ware → was die einfachen Angreifer dieser Nacht schon fallen ließen (rune_drops.gd)
 var dread := 0.0                   # wie viel stärker die Dunkelheit wurde, weil das Tor zu leicht hielt (0 – Config.dread_max; im Spielstand)
 var _turn := ""                    # diese Nachtart folgt noch, wenn die erste fast geschlagen ist
 var _caller: EnemyBase = null      # The Gravecaller (enemies/gravecaller.gd), solange er da ist …
@@ -286,6 +287,7 @@ func _update_omen() -> void:
 
 func _start() -> void:
 	active = true
+	spoils.clear()
 	gate.low = 1.0
 	fire.omen = false
 	last_night = fortress.day

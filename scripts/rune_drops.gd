@@ -7,7 +7,8 @@
 ##   Hat der Held ein Ziel (builds.gd), trägt ab Config.build_charm_night der nächste Boss sicher dessen Talisman, und Runen des Ziels
 ##   kommen zuerst.
 ## - Ember Heart (26.12.): jeder Nacht-Boss, für die vierte Stufe eines Gebäudes (BuildingData.PATHS).
-## - Waren (_goods): Eisen und Asche brauchen keinen Platz in der Trage, alles muss heim ins Lager.
+## - Waren (_goods): Eisen und Asche brauchen keinen Platz in der Trage, alles muss heim ins Lager. In einer Belagerung hängt
+##   die Menge nicht an der Zahl der Angreifer: je Ware höchstens Config.loot_night (_scarce), dazu, was Bosse tragen.
 class_name RuneDrops
 extends RefCounted
 
@@ -76,11 +77,21 @@ static func _goods(e: Node3D) -> Dictionary:
 		EaterScript: out = {"haeute": _maybe(Config.loot_scraps)}
 		ShieldScript: out = {"eisen": _maybe(Config.loot_iron_shield)}
 		BreakerScript: out = {"holz": 2 * _maybe(Config.loot_wood_breaker), "eisen": Config.loot_iron_breaker}
+	if e.siege_gate != null:
+		_scarce(out, e.get_tree().get_first_node_in_group("siege").spoils)
 	if e.is_in_group("boss"):
 		out = {"asche": Config.loot_ash_mini if e.mini > 0 else Config.loot_ash_boss, "eisen": Config.loot_iron_boss}
 	if e.has_meta("nemesis"):
 		out["asche"] = Config.loot_ash_mini
 	return out
+
+
+## Je mehr von einer Ware diese Nacht schon fiel, desto seltener fällt sie noch. Asche ausgenommen.
+static func _scarce(out: Dictionary, spoils: Dictionary) -> void:
+	for g in out:
+		if g != "asche":
+			out[g] *= _maybe(1.0 - float(spoils.get(g, 0)) / Config.loot_night)
+			spoils[g] = spoils.get(g, 0) + out[g]
 
 
 static func _maybe(chance: float) -> int:
