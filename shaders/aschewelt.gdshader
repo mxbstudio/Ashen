@@ -328,7 +328,7 @@ void fragment() {
 			f = mix(vec3(ls), src, 0.62) + vec3(0.150, 0.138, 0.135) * mix(1.0, clamp(relief, 0.25, 2.2), 0.7) * (amb + chill + fire * mix(0.6, 1.0, nt)) + src * fire * 0.3;
 			f *= 1.0 - 0.5 * smoothstep(0.05, 0.6, max(fire.r, 1.0 - nt));
 			f = mix(f, (f * vec3(1.36, 1.72, 2.2) + vec3(0.016, 0.024, 0.042)) * mood, nt * (1.0 - inside));
-			f *= mix(0.42, 1.05, smoothstep(0.0, 0.22, dot(f, vec3(0.3, 0.59, 0.11))));
+			f += (vec3(0.012, 0.016, 0.024) + hue * 0.035 * La * (0.4 + 0.6 * smoke) + vec3(0.060, 0.088, 0.135) * smoothstep(0.0, 0.50, L) * (1.0 - smoothstep(0.25, 0.90, L)) * (0.25 + 0.75 * sky)) * nt;   // Schein der Laterne in der Luft, Mondsaum
 		} else {   // Gegner und Bewohner stehen dunkel vor dem hellen Grund
 			f = (foe ? vec3(0.062, 0.066, 0.072) : vec3(0.105, 0.098, 0.088)) * mix(vec3(1.0), tone, 0.30) * (0.25 + 0.75 * clamp(sqrt(ls) * 2.6, 0.0, 1.5));
 			f *= dim * (0.5 + 0.8 * sky) * mix(1.0, 1.5, nt) + glow * 1.1 + chill * 2.0;
