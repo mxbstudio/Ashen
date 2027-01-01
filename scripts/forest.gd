@@ -574,6 +574,7 @@ func _set_visual(i: int) -> void:
 	_stumps[i % KINDS].set_instance_transform(_slot[i].x, _stump_transform(i))
 	_litter.set_instance_transform(_slot[i].y, t.translated_local(Vector3(0, 0.04, 0)).scaled_local(
 			Vector3.ONE * Outline.RECTS[i % KINDS].z) if standing(i) else HIDDEN)
+	_litter.set_instance_custom_data(_slot[i].y, Color(Outline.SPINE[i % KINDS][0].y * _height[i] * SIZE * 1.9 + 0.35, 0, 0))   # Ring um den Stamm
 
 
 ## Kippwinkel, Fallrichtung, dann stehend: Fallkerb, Fällschnitt – liegend: entastet, Stücke (shaders/impostor.gdshader).

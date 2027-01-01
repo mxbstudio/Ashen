@@ -5,8 +5,8 @@ bleibt der angefangene Schlag geladen und holt beim nächsten Gegner nur noch de
 Geprüft: alle Angriffe, Combos, The Thousand Cuts. Kämpfe mit viel Dash werden dadurch leichter. Offen: Rückmeldung, Balance im echten Lauf.
 
 **Starker Nebel, klarere Figuren (1.1., Max: „optisch noch zu unübersichtlich“, Wahl „Nebel mit klareren Figuren“, Probe https://claude.ai/artifact/Kv4HgF2rXVpGDfP5kuN88K):** Dichter Nebel zieht in Bänken über den Boden
-und verschluckt Kleinkram; um den Held und um sichtbare Gegner reißt er auf (versteckte verrät er nicht), Bewohner stehen dunkel davor. Der Held ist knochenhell, Gegner sind bleich mit dunkelroter Glut. Bäume rund um den Helden sind bis auf den
-Stumpf abgebrochen; wer einen fällt, sieht ihn vom ersten Hieb an ganz. Der Nadelteppich darunter ist zarter. Gilt auch im Battery Saver (zwei statt drei Nebelschichten), bei der Horde und in der Gruft (dort nur kriechender Nebel am Boden, Figuren unverändert).
+und verschluckt Kleinkram; um den Held und um sichtbare Gegner reißt er auf (versteckte verrät er nicht), Bewohner stehen dunkel davor. Gegner sind bleich mit dunkelroter Glut. **Nach Max' Rückmeldung zu #645** sieht der Held wieder aus wie vorher, die Bäume stehen wieder ganz, und um jeden Stamm liegt
+ein schwacher Ring: Mulde in der Asche mit hellem, freiem Rand (`nadelteppich.gdshader`). Umrisse hinter Bäumen sind im Nebel tags und nachts klar zu sehen. Schwarzer Nebel ist nur als Probe gezeigt. Gilt auch im Battery Saver (zwei statt drei Nebelschichten), bei der Horde und in der Gruft (dort nur kriechender Nebel am Boden, Figuren unverändert).
 Stärke: Regler „Haze in the distance“ (`look_haze`, 0 = kein Nebel). Geprüft mit Bildern: Kampf, Dorf Tag/Nacht, Battery Saver, Gruft (drei Räume), Horde, Holzfällen. Bildzeit am Rechner ohne Grafikkarte rund 7 % länger. In der Probe stieg der
 Gegner-Kontrast von 5 auf 11 %. Offen: Rückmeldung, Handy-Bildrate.
 

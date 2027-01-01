@@ -320,23 +320,18 @@ void fragment() {
 	vec3 veil = mix(vec3(0.20, 0.215, 0.24), vec3(0.017, 0.026, 0.045) + hue * 0.075 * La, nt);
 	col = mix(col, veil, clamp((0.33 + smoke) * haze * exp(-max(w.y, 0.0) / 2.2) * mix(0.55, 1.0, smoothstep(-3.0, 15.0, ahead)), 0.0, 0.5) * (1.0 - ember));
 
-	// Figuren heben sich ab: Held knochenfahl, Gegner bleich mit dunkelroter Glut; Zustände (Brand, Fessel …) färben weiter
+	// Gegner heben sich ab: bleich mit dunkelroter Glut; Zustände (Brand, Fessel …) färben weiter
 	float body = step(0.3, fig) * (1.0 - ground) * (1.0 - leaves);
-	if (body > 0.0 && who < 2.95) {
-		float far = mix(1.0, 0.45 + 0.55 * inside, nt);
-		if (who < 1.5) {
-			float cloth = clamp(pow(ls * mix(9.0, 7.0, nt), 0.8) * 1.25, 0.0, 1.9);
-			col = mix(col, vec3(0.80, 0.71, 0.58) * (0.14 + 0.80 * cloth) * mix(0.7, 1.0, far) * mix(0.50, 1.0, nt), body * 0.88 * smoothstep(0.74, 0.56, next) * step(w.y, 2.05));   // eng am Körper: Wurzeln und Zweige neben ihm bleiben Holz
-		} else {
+	if (body > 0.0 && who > 1.5 && who < 2.95) {
 #ifdef SPAR
-			near = min(near, 0.014);   // nur vier Proben ringsum: im Feuerschein wären die Gegner sonst schwarz
+		near = min(near, 0.014);   // nur vier Proben ringsum: im Feuerschein wären die Gegner sonst schwarz
 #endif
-			float relief = clamp(ls / near, 0.0, 1.25) * (0.25 + 0.75 * max(dot(N, normalize(vec3(-0.75, 0.55, 0.35))) * 0.6 + 0.4, 0.0));
-			float heat = smoothstep(0.45, 0.72, (src.r - src.b) / max(src.r, 0.001)) * smoothstep(0.05, 0.35, src.r);
-			vec3 bone = mix(vec3(0.50, 0.54, 0.62), vec3(0.60, 0.53, 0.47), inside * nt) * (0.05 + 0.85 * relief * relief) * mix(0.75, 1.0, far);
-			bone *= mix(vec3(1.0), src / max(ls, 0.002), 0.14);
-			col = mix(col, mix(bone, vec3(0.95, 0.15, 0.035) * (0.25 + 0.9 * src.r), heat * 0.85), body * 0.80);
-		}
+		float far = mix(1.0, 0.45 + 0.55 * inside, nt);
+		float relief = clamp(ls / near, 0.0, 1.25) * (0.25 + 0.75 * max(dot(N, normalize(vec3(-0.75, 0.55, 0.35))) * 0.6 + 0.4, 0.0));
+		float heat = smoothstep(0.45, 0.72, (src.r - src.b) / max(src.r, 0.001)) * smoothstep(0.05, 0.35, src.r);
+		vec3 bone = mix(vec3(0.50, 0.54, 0.62), vec3(0.60, 0.53, 0.47), inside * nt) * (0.05 + 0.85 * relief * relief) * mix(0.75, 1.0, far);
+		bone *= mix(vec3(1.0), src / max(ls, 0.002), 0.14);
+		col = mix(col, mix(bone, vec3(0.95, 0.15, 0.035) * (0.25 + 0.9 * src.r), heat * 0.85), body * 0.80);
 	}
 
 	// ---- Nebel: Häuser und Stämme stehen bis zur Traufe darin, Fernes verblasst, am Feuer wird er warm
