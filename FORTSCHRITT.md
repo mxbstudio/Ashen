@@ -4,6 +4,12 @@
 bleibt der angefangene Schlag geladen und holt beim nächsten Gegner nur noch den Rest aus. Ansturm und Enterhaken bewegen den Helden selbst und warten deshalb das Ende des Dashs ab (höchstens 0,33 s). Gemessen (15 s, Dash alle 0,75 s): vorher 0 bis 1 Schläge, jetzt 11 bis 17, genau so viele wie ohne Dash.
 Geprüft: alle Angriffe, Combos, The Thousand Cuts. Kämpfe mit viel Dash werden dadurch leichter. Offen: Rückmeldung, Balance im echten Lauf.
 
+**Starker Nebel, klarere Figuren (1.1., Max: „optisch noch zu unübersichtlich“, Wahl „Nebel mit klareren Figuren“, Probe https://claude.ai/artifact/Kv4HgF2rXVpGDfP5kuN88K):** Dichter Nebel zieht in Bänken über den Boden
+und verschluckt Kleinkram; um den Held und um sichtbare Gegner reißt er auf (versteckte verrät er nicht), Bewohner stehen dunkel davor. Der Held ist knochenhell, Gegner sind bleich mit dunkelroter Glut. Bäume rund um den Helden sind bis auf den
+Stumpf abgebrochen; wer einen fällt, sieht ihn vom ersten Hieb an ganz. Der Nadelteppich darunter ist zarter. Gilt auch im Battery Saver (zwei statt drei Nebelschichten), bei der Horde und in der Gruft (dort nur kriechender Nebel am Boden, Figuren unverändert).
+Stärke: Regler „Haze in the distance“ (`look_haze`, 0 = kein Nebel). Geprüft mit Bildern: Kampf, Dorf Tag/Nacht, Battery Saver, Gruft (drei Räume), Horde, Holzfällen. Bildzeit am Rechner ohne Grafikkarte rund 7 % länger. In der Probe stieg der
+Gegner-Kontrast von 5 auf 11 %. Offen: Rückmeldung, Handy-Bildrate.
+
 **Dorf wieder frei vom Nichts (1.1., Max: „Die Dunkelheit ist bei mir aktuell auch im Dorf angekommen“):** Die Kartentextur des Randes wiederholte sich, deshalb lag ihr Nordrand über dem Dorf: Fiel dort ein
 Ort, wurde es südlich vom Feuer schwarz (nur Bild, seit #637). Jetzt `repeat_disable`, und hinter der Mauer gilt die Welt immer als heil, egal wie groß das Dorf wird; auch der Südrand des Lagers wird nicht mehr schwarz. Geprüft mit Bildern bis „alle zehn Orte fort“, Tag und Nacht, und mit geladenem Stand.
 
@@ -19,6 +25,8 @@ Offen: Rückmeldung, Handy-Bildrate mit mehreren Großbetrieben, Kosten im echte
 Dörfern bis zu 2,5-mal so viele. Jetzt hängt die Menge nicht mehr an der Gegnerzahl: Alle einfachen Angreifer einer Nacht zusammen lassen höchstens 6 Eisen fallen (`loot_night`, `rune_drops._scarce`; je mehr schon fiel, desto seltener), ein Boss
 dazu 3. Dasselbe gilt je Ware für Holz, Stoff und Häute, die aus demselben Grund mitgewachsen waren. Asche, Runen, Talismane, Bosse, Beute bei Tag und in der Gruft unverändert; woher Eisen kommt, entscheidet Max noch.
 Gerechnet mit 200 Nächten je Art: Schilde Nacht 14 im Mittel 44 → 6, Rammen 79 → 6, gewohnte Mischung Nacht 10 9 → 5, Nacht 4 unverändert.
+Testspieler, je zwei Läufe alt und neu bis Nacht 11: Rammen-Nacht 11 mit Boss 43 → 9 Eisen; Torstufe 3 in Nacht 7 statt 6, drei bis vier Rüstungsteile bis Tag 10 wie vorher. Neu 20 von 21 Nächten gehalten (Nacht 4 verloren, bis dahin
+war auch ohne Grenze kaum Eisen gefallen), alt 20 von 20. Offen: Rückmeldung, Torstufe 4 und 5 (18 und 32 Eisen) kamen in den Läufen nicht vor.
 
 **Lager für alle Waren (1.1., Max: „kann Eisen und Stoff nicht ablegen … bei 60 voll, obwohl man 500 Holz lagern kann“):** Vorratslager gaben nur Holz, Stein, Nahrung und Getreide mehr Platz;
 Bretter, Holzkohle, Erz, Eisen, Stoff, Häute, Leder und Heilkräuter blieben immer bei 60. Jetzt wachsen sie genauso mit (+30 je Stufe, `fortress.good_cap`, Liste `Transport.WARES`). Betriebe machen von selbst weiter nur bis 60 auf Vorrat

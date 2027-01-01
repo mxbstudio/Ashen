@@ -11,6 +11,7 @@ uniform vec3 dark_color = vec3(0.016, 0.010, 0.006);   // Ruß-Schwarz
 uniform vec3 smoke_color = vec3(0.11, 0.078, 0.052);  // brauner Rauch in der Finsternis
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;   // R/G weiches Rauschen, B Kamm-Rauschen (Ranken)
 uniform int halo_count = 0;       // Lichtschein nur für die nächsten Lichter (Leistung)
+#include "res://shaders/nebel.gdshaderinc"
 // Lichtkarte (15.12., FPS): Lichtkreise, Schatten und Ranken kommen fertig aus shaders/light_map.gdshader
 uniform sampler2D light_map : filter_linear;
 uniform vec2 map_center;
@@ -180,6 +181,14 @@ void fragment() {
 	float rest = 1.0 - a;
 	vec3 col = dcol * a + rest * tint_k * tint * 0.35 + add * rest + glow + cold_add;
 	float alpha = clamp(a + rest * tint_k, 0.0, 1.0);
-	ALBEDO = col;
-	ALPHA = alpha;
+	// Nebel kriecht über die Platten, der Schein der Kerzen färbt ihn
+	float gap = 0.0;
+	for (int i = 0; i < figure_count; i++) {
+		gap = max(gap, fog_gap(i, length(p - figures[i].xy)));
+	}
+	vec2 fog = fog_at(world, normalize(ray));
+	float k = 0.80 * (1.0 - exp(-1.8 * fog.x)) * (1.0 - 0.8 * gap) * smoothstep(1.6, 0.2, world.y);
+	vec3 mist = (vec3(0.040, 0.044, 0.054) + mix(vec3(0.16, 0.16, 0.17), tint, 0.40) * light * 0.55) * mix(0.55, 1.2, fog.y);
+	ALBEDO = mix(col, mist, k);
+	ALPHA = mix(alpha, 1.0, k);
 }

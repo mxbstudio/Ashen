@@ -6,7 +6,10 @@ extends MeshInstance3D
 const MAX_LIGHTS := 48
 const MAX_OCC := 96          # Schattenwerfer insgesamt im Shader (16. Chat)
 const MAX_OCC_PER_LIGHT := 16
+const MAX_FIGURES := 48
 const MAX_COLD := 8          # kalte Lichtflecken im Shader (20. Chat)
+
+const HordeCrawler := preload("res://scripts/enemies/horde_crawler.gd")
 
 var player: Node3D
 var _mat: ShaderMaterial              # Gruft
@@ -190,6 +193,7 @@ func _process(_delta: float) -> void:
 	if material_override != mat:
 		material_override = mat
 	mat.set_shader_parameter("madness", _mad_shown)
+	_update_figures(mat, _delta)
 	_update_cold(focus, mat)
 	if Lights.below:
 		_mat.set_shader_parameter("lights", _buf)   # nur für den Lichtschein um Flammen
@@ -203,7 +207,30 @@ func _process(_delta: float) -> void:
 		ash.update(_buf, n, focus, lp, lamp_r, _spark_sources(list, n))
 
 
-## Aschewelt: Lichter (die Laterne des Helden zuerst), Figuren, Aschekarte und Stimmung der Nacht.
+## Figuren für Look und Nebel: Held und Gegner zuerst (im vollen Dorf reichten die Plätze sonst nicht), die Horde zeichnet sich selbst.
+## Art: 1 Held, 2 Gegner, 3 Bewohner; 2,9 = ungesehen, dann bleibt der Nebel über ihm zu und verrät ihn nicht.
+func _update_figures(mat: ShaderMaterial, delta: float) -> void:
+	var foes := PackedVector4Array()
+	var folk := PackedVector4Array()
+	for f in _ground.figures():
+		var at := Vector4(f.global_position.x, f.global_position.z, f.get_meta("tall", 2.4), 1.0)
+		if f == player:
+			foes.append(at)
+		elif f.is_in_group("prey"):
+			at.w = 3.0
+			folk.append(at)
+		elif not f is HordeCrawler:
+			var shut := move_toward(f.get_meta("shut", 0.9), 0.0 if f.get_meta("seen", true) else 0.9, delta * 2.5)
+			f.set_meta("shut", shut)
+			at.w = 2.0 + shut
+			foes.append(at)
+	foes.append_array(folk)
+	mat.set_shader_parameter("figure_count", mini(foes.size(), Config.eco(MAX_FIGURES, 16)))
+	foes.resize(MAX_FIGURES)
+	mat.set_shader_parameter("figures", foes)
+
+
+## Aschewelt: Lichter (die Laterne des Helden zuerst), Aschekarte und Stimmung der Nacht.
 func _update_ash(lamp: Node3D, lamp_r: float, n: int) -> void:
 	var eco := _ash_eco if Config.power_save else _ash_soft
 	if _ash_mat.shader != eco:
@@ -216,12 +243,6 @@ func _update_ash(lamp: Node3D, lamp_r: float, n: int) -> void:
 	fires.resize(MAX_LIGHTS)
 	_ash_mat.set_shader_parameter("lights", fires)
 	_ash_mat.set_shader_parameter("light_count", mini(n, MAX_LIGHTS))
-	var who := PackedVector4Array()
-	for f in _ground.figures().slice(0, Config.eco(24, 10)):
-		who.append(Vector4(f.global_position.x, f.global_position.z, f.get_meta("tall", 2.4), 0.0))
-	_ash_mat.set_shader_parameter("figure_count", who.size())
-	who.resize(24)
-	_ash_mat.set_shader_parameter("figures", who)
 	Unmaking.it.show_in(_ash_mat)
 	_ash_mat.set_shader_parameter("ground_center", _ground.center)
 	_ash_mat.set_shader_parameter("ground_size", _ground.extent)

@@ -76,12 +76,13 @@ func _blink() -> bool:
 
 ## Körper bzw. nur die Augen zeigen.
 func _apply() -> void:
+	enemy.set_meta("seen", seen == Seen.FULL)   # darkness.gd: nur um ihn öffnet sich der Nebel
 	for c in enemy.model.get_children():
 		if c is Node3D:
 			var eye: bool = enemy._eye_nodes.has(c)   # die Körper haben eigene glühende Augen, die Kugeln nur fürs Dunkel
 			c.visible = seen == (Seen.EYES if eye else Seen.FULL)
 	for m in enemy.model.find_children("*", "MeshInstance3D", true, false):
-		_front(m, _ghost)
+		_front(m, _ghost and Lights.below)   # über Tage hebt ihn die Aschewelt aus dem Nebel
 	Umriss.put(enemy.model, Umriss.ENEMY, _hidden, enemy.rim)
 	for e in enemy._eye_nodes:
 		e.scale = Vector3.ONE * (2.2 if seen == Seen.EYES else 1.0)   # im Dunkeln größer, damit man sie am Handy erkennt
