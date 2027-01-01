@@ -1,5 +1,8 @@
 # Aschen – Fortschritt
 
+**Entwurf: zehn Dungeons gegen zehn Angriffswellen (1.1., Idee Max, noch nicht gebaut, wartet auf seine Wahl):** Je Nachtart ein Dungeon mit Portal in die Monsterwelt und Endboss. Ist er besiegt, bleiben die Nächte dieser Welle still.
+Leichte Wellen kommen oft, schwere selten; höchstens zwei stille Nächte hintereinander, dann ein Spähtrupp. Alle zehn zu: elftes Portal unter dem Dorffeuer. Vier Etappen, zuerst drei Portale mit allen Grundlagen. Bilder, Seite, Werkzeug: Projektordner look/portale/.
+
 **Kalter Dunst als neuer Grundlook (1.1., Max nach dem Vorbild offrealm, „Der vibe. Die Farben.“, Wahl „Nur der Dunst“, Probe https://claude.ai/artifact/Ux1NHHnHKshLPnA7hQ1WeQ):** Graugrüne Mitteltöne statt Schwarz, totes Gras unter flacher Asche, heller Nebel,
 in dem die Ferne verschwindet; nachts verbirgt Nebel statt Schwarz, was das Licht nicht erreicht. Nur Feuer, Glut und Treffer haben Farbe. Gegner und Bewohner stehen dunkel davor, der Held ist unverändert, die Ringe um die Stämme sind weicher. Umrisse hinter Bäumen schmaler und gedämpft.
 Kanten werden jetzt überall geglättet (FXAA), vor allem im Battery Saver, der die Welt gröber zeichnet und deshalb pixelig wirkte. Der Kampf ist unverändert (ruhiger Kampf nicht gewählt), die Gruft auch.
