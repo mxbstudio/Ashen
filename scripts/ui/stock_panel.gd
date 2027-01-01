@@ -176,7 +176,7 @@ func _animal_rows() -> void:
 	_box.add_child(UiStyle.label("Slaughter, breeding and searching for animals: “open” in front of the stall.", 20, Color(1, 1, 1, 0.55)))
 
 
-## Eine Ware als Feld: Symbol, Menge groß unten rechts, darunter der Name. Holz und Stein mit Füllstand, Leeres blass.
+## Eine Ware als Feld: Symbol, Menge groß unten rechts, darunter der Name. Was eine eigene Lagergrenze hat, mit Füllstand, Leeres blass.
 func _tile(id: String, n: float) -> Control:
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -191,7 +191,7 @@ func _tile(id: String, n: float) -> Control:
 	i.modulate.a = 1.0 if n > 0.0 else 0.3
 	p.add_child(i)
 	v.add_child(p)
-	var full: float = {"holz": n / maxf(fortress.wood_cap(), 1.0), "stein": n / maxf(fortress.stone_cap(), 1.0)}.get(id, 0.0)
+	var full := n / _cap(id) if _cap(id) > 0 else 0.0
 	p.draw.connect(func() -> void:
 		var r := Rect2(Vector2.ZERO, p.size)
 		p.draw_rect(r, Color(0.79, 0.66, 0.5, 0.28 if n > 0.0 else 0.1), false, 1.0)
@@ -206,8 +206,14 @@ func _tile(id: String, n: float) -> Control:
 	return v
 
 
-func _amount_text(id: String, n: float) -> String:
+## Lagergrenze dieser Ware (0 = keine eigene).
+func _cap(id: String) -> int:
 	match id:
-		"holz": return "%d/%d" % [int(n), fortress.wood_cap()]
-		"stein": return "%d/%d" % [int(n), fortress.stone_cap()]
-	return str(int(n))
+		"holz": return fortress.wood_cap()
+		"stein": return fortress.stone_cap()
+		"getreide": return fortress.grain_cap()
+	return fortress.good_cap() if id in Transport.WARES else 0
+
+
+func _amount_text(id: String, n: float) -> String:
+	return "%d/%d" % [int(n), _cap(id)] if _cap(id) > 0 else str(int(n))

@@ -3,6 +3,9 @@
 class_name Transport
 extends RefCounted
 
+## Waren mit eigener Lagergrenze (fortress.good_cap).
+const WARES := ["bretter", "holzkohle", "eisenerz", "eisen", "stoff", "haeute", "leder", "heilkraeuter"]
+
 var fort: Fortress   # die Festung
 
 
@@ -18,8 +21,8 @@ func room_for(id: String) -> float:
 		"holz": return fort.wood_cap() - fort.wood
 		"stein": return fort.stone_cap() - fort.stone
 		"getreide": return fort.grain_cap() - fort.amount(id)
-		"bretter", "holzkohle", "eisenerz", "eisen", "stoff", "haeute", "leder", "heilkraeuter":
-			return Config.good_cap - fort.amount(id)
+	if id in WARES:
+		return fort.good_cap() - fort.amount(id)
 	if Goods.is_food(id):
 		return fort.food_cap() - fort.food
 	return 9999.0

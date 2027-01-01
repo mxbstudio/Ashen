@@ -316,6 +316,11 @@ func food_cap() -> int:
 	return Config.food_cap + Config.storehouse_bonus * _levels_sum("storehouse")
 
 
+## Bretter, Eisen, Stoff … (Transport.WARES), je Ware.
+func good_cap() -> int:
+	return Config.good_cap + Config.storehouse_bonus * _levels_sum("storehouse")
+
+
 ## Getreide: so viel passt ins Lager, jedes Vorratslager gibt mehr Platz (28. Chat: Kornspeicher entfernt).
 func grain_cap() -> int:
 	return Config.grain_cap + Config.granary_bonus * _levels_sum("storehouse")

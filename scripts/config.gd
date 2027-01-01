@@ -102,7 +102,7 @@ var vital_reserve := 5            # Nahrung: darunter darf nichts verbraucht wer
 var fire_wood_reserve := 20       # 37. Chat (Max): Holz darunter bleibt fürs Feuer – niemand nimmt mehr welches (24.12. vorher 10)
 var wood_cap := 60                 # so viel Holz passt ohne Vorratslager ins Lager (Etappe 5, vorher 30)
 var food_cap := 400                 # Nahrung (Etappe 5: die Trupps bringen ~390 Getreide, vorher 25)
-var storehouse_bonus := 30         # Vorratslager: +30 auf Holz, Stein und Nahrung je Stufe
+var storehouse_bonus := 30         # Vorratslager: +30 auf alles außer Getreide je Stufe
 var cost_storehouse := 5           # Baukosten in Holz
 var cost_workshop := 8             # Werkstatt (baut Bögen)
 # --- Gebäude der Stufe 1 (Etappe 5 der Mauer) ---
@@ -198,7 +198,7 @@ var cost_mine_boards := 4
 var cost_smithy := 8               # Schmiede: Holz + Stein + Bretter
 var cost_smithy_stone := 6
 var cost_smithy_boards := 6
-var good_cap := 60                 # Lagergrenze für Brot, Bier, Bretter, Holzkohle, Eisenerz, Eisen (je Gut)
+var good_cap := 60                 # je Ware (Transport.WARES): so viel passt ohne Vorratslager ins Lager, und so viel machen Betriebe von selbst auf Vorrat
 # --- Stufe 6: Vorrat und Textil (Etappe 9 der Mauer). Salz ist der Engpass (haltbare Vorräte). ---
 var spoil_per_day := 0.1           # so viel von Fleisch, Milch und Fisch verdirbt je Tag im Lager (Anteil)
 var butcher_seconds := 60.0        # Schlachter: s je geschlachtetem Tier (nur Tiere über dem Zuchtbestand)

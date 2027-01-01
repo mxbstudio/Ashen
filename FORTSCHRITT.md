@@ -1,5 +1,9 @@
 # Aschen – Fortschritt
 
+**Lager für alle Waren (1.1., Max: „kann Eisen und Stoff nicht ablegen … bei 60 voll, obwohl man 500 Holz lagern kann“):** Vorratslager gaben nur Holz, Stein, Nahrung und Getreide mehr Platz;
+Bretter, Holzkohle, Erz, Eisen, Stoff, Häute, Leder und Heilkräuter blieben immer bei 60. Jetzt wachsen sie genauso mit (+30 je Stufe, `fortress.good_cap`, Liste `Transport.WARES`). Betriebe machen von selbst weiter nur bis 60 auf Vorrat
+(sonst würde alles Holz zu Kohle), mehr über die Grenze im Gebäude-Menü. Bleibt etwas in der Trage, nennt eine Meldung die Ware (vorher bei Eisen gar keine); der Storage zeigt überall Menge/Platz. Offen: Rückmeldung.
+
 **Endgame-Builds: Gerüst und die ersten drei (31.12., Max: „10 unique endgame-builds, sowohl für den Helden als auch für das Dorf“, Wahl: „Frei, erst drei Builds“, Entwurf https://claude.ai/artifact/KGwAxeRraSNWBpf1bkJdZb):**
 Nichts Altes verschwindet. Ein Build hat **neun Teile** (Skill, Combo, Gebäude, Stabrunen, Talisman, Feuerrunen, Klinge, Rüstung, letzte Grenze); jedes wirkt allein und mischt sich frei. Neuer Abschnitt „What the fire could make of you“ im Menü am Dorffeuer:
 was schon da ist, wie man an den Rest kommt, ein freiwilliges **Ziel** (jederzeit änderbar; lenkt eine von drei Karten, die Runenträger und ab Nacht 8 den Talisman eines Bosses) und die **Vision**: 20 s als voller Build in einem Saal, ohne Folgen.

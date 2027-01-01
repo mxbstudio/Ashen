@@ -570,7 +570,15 @@ func _craft_rest(fort: Node) -> String:
 	if Goods.is_food(o):
 		full = fort.food >= fort.food_cap() - 1 if not resting else fort.food >= fort.food_cap() * 0.85
 		return "food storage full" if full else ""
-	full = fort.transport.room_for(o) < r["n"] if not resting else fort.transport.room_for(o) < Config.good_cap * 0.15
+	var room: float = fort.transport.room_for(o)
+	var enough := false
+	# Ohne eigene Grenze ist bei good_cap Schluss, auch wenn mehr ins Lager passt: sonst wird alles Holz zu Kohle
+	if o in Transport.WARES and not limits.has(o) and Config.good_cap < fort.good_cap():
+		enough = room >= r["n"]
+		room = minf(room, Config.good_cap - fort.amount(o))
+	full = room < r["n"] if not resting else room < Config.good_cap * 0.15
+	if full and enough:
+		return "enough %s for now%s" % [Goods.name_of(o), " – raise the limit for more" if o == limit_good() else ""]
 	return ("storage full (%s)%s" % [Goods.name_of(o), " – level 2 smelts it into iron" if kind == "mine" and level == 1 else ""]) if full else ""
 
 
@@ -600,7 +608,7 @@ func description(l := 1) -> String:
 	if l > MAX_LEVEL and path != "":
 		return BuildingData.path_text(kind, path)
 	match kind:
-		"storehouse": return "+%d storage for wood and food" % (Config.storehouse_bonus * l)
+		"storehouse": return "+%d space for wood, food, stone and every other good" % (Config.storehouse_bonus * l)
 		"farm": return "grain around the farmhouse (%d beds), %s – sow, wait about 2 days, then reap everything at once: %d grain per bed" % [
 				BEDS * l, _places(l), Config.field_yield]
 		"stall": return "Still empty – choose which animals should live here"

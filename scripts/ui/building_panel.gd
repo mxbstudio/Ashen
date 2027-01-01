@@ -317,7 +317,8 @@ func _limit() -> void:
 					b.limits[g] = n
 				b.update_need(fortress)
 				fortress.labor._assign_jobs(), g)
-	_hint("When this much is in storage, the building rests and its people help elsewhere. “off” = until storage is full.")
+	_hint("When this much is in storage, the building rests and its people help elsewhere. “off” = %s." % (
+			"until there are %d" % Config.good_cap if g in Transport.WARES else "until storage is full"))
 
 
 # --- Werkstatt / Schmiede ---------------------------------------------------------------------------------------

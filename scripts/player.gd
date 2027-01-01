@@ -481,6 +481,8 @@ func _physics_process(delta: float) -> void:
 	if src != null:
 		heal(Config.fire_heal_per_second * vital() * delta)
 		unload()
+	else:
+		_full_warned = false
 	_dig = ""
 	_gather(delta)
 	if fig and _pray_at == null:   # 23.12.: Der Held schwingt Axt oder Hacke
@@ -821,7 +823,6 @@ func toggle_gather() -> void:
 		pray(_ort)
 	elif gather_kind() != "":
 		gather_on = true
-		_full_warned = false
 
 
 ## 55. Chat (Max): Der Held packt an Baustellen mit an – die Baustelle, an der er steht und bauen oder Material aus
@@ -1131,12 +1132,18 @@ func unload() -> void:
 			parts.append("+%d %s" % [n, Goods.name_of(g)])
 		if goods[g] <= 0:
 			goods.erase(g)
+	var left := goods.keys().map(func(g): return Goods.name_of(g))
+	for k in ["wood", "food", "stone"]:
+		if carry[k] > 0:
+			left.append(k)
+	var txt := "Unloaded: " + ", ".join(parts) if not parts.is_empty() else ""
+	if not left.is_empty() and (txt != "" or not _full_warned):   # einmal je Besuch am Feuer
+		_full_warned = true
+		txt += ("\n" if txt != "" else "") + "Storage full for %s – build or improve a Storehouse" % ", ".join(left)
 	if not parts.is_empty():
 		fort.hearth.fire("hort", fort.stockpile.global_position)
-		get_tree().call_group("hud", "toast", "Unloaded: " + ", ".join(parts))
-	elif carry_total() > 0 and not _full_warned:
-		_full_warned = true
-		get_tree().call_group("hud", "toast", "Storage full – build a Storehouse!")
+	if txt != "":
+		get_tree().call_group("hud", "toast", txt)
 
 
 func _flat(v: Vector3) -> Vector2:
