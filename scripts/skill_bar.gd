@@ -9,10 +9,11 @@
 ## - Ohne Angriff in der Leiste passiert nichts.
 ## - Die Leiste läuft, sobald ein Angriff der Leiste einen Gegner in Reichweite hat (+2 m). Mit dem Knopf
 ##   „Leiste: AN/AUS“ (Taste R) lässt sie sich ganz abschalten.
-## - Ein Dash unterbricht den aktuellen Cast (Fortschritt geht verloren).
+## - Ein Dash unterbricht nichts (1.1., Max): das Ausholen läuft in der Bewegung weiter. Ist danach niemand mehr in Reichweite,
+##   bleibt der angefangene Cast geladen und holt beim nächsten Gegner nur noch den Rest aus.
 ## - Jedes Feld holt mit seiner Animation aus, der Treffmoment fällt aufs Ende der Ausholzeit.
 ## - Combos (24.12.): passen zwei Angriffe hintereinander zusammen (SkillData.COMBOS), wird der zweite zur Combo
-##   (skills/combo.gd), höchstens alle Config.combo_every s. Ein Dash bricht nur das Ausholen ab, die Combo bleibt geladen.
+##   (skills/combo.gd), höchstens alle Config.combo_every s.
 extends Node
 
 signal skill_fired(id: String, slot: int)
@@ -38,6 +39,7 @@ var _attack_count := 0             # Glockenseil: jeder 3. Angriff doppelt
 var _pdir := 1                     # Pendel: aktuelle Laufrichtung (+1 rechts, −1 zurück)
 var _last_index := -1              # zuletzt ausgelöstes Feld (für den Spiegel)
 var _haste_next := []              # Hast (20. Chat): Ausholen-Faktoren für die nächsten Angriffe/Segen
+var _paused := false              # angefangener Cast ruht (niemand in Reichweite), die Figur hat losgelassen
 var _held := 0.0                   # s, die der Schlag schon auf einen Gegner im Feld wartet
 var combo: Combo                   # geladen: der nächste Angriff wird zur Combo
 var combo_wait := 0.0              # s, bis die nächste Combo laden kann
@@ -146,6 +148,7 @@ func mode_name() -> String:
 	return "Off" if not active else ("Hold" if always else "Normal")
 
 
+## Tod: der angefangene Cast ist weg.
 func interrupt() -> void:
 	progress = 0.0
 
@@ -171,10 +174,11 @@ func on_kill() -> void:
 func _physics_process(delta: float) -> void:
 	player.combat.aura_step(delta)
 	combo_wait = maxf(combo_wait - delta, 0.0)
-	running = active and has_attack() and player.is_alive() and (always or player.combat.enemy_near())
+	var dashing: bool = progress > 0.0 and player.is_evading()   # im Dash läuft der Cast weiter, auch wenn die Gegner kurz fern sind
+	running = active and has_attack() and player.is_alive() and (always or dashing or player.combat.enemy_near())
 	if not running:
-		progress = 0.0
 		waiting = false
+		_pause()
 		return
 	index = clampi(index, 0, slots.size() - 1)
 	# leere Slots (mit dem Leeren Kelch nicht) und Auren überspringen
@@ -183,11 +187,13 @@ func _physics_process(delta: float) -> void:
 		_advance_index()
 		guard += 1
 	# Die Leiste lädt, sobald irgendein Angriff der Leiste einen Gegner in Reichweite hat (+ etwas Puffer).
-	waiting = not always and not player.combat.bar_in_range()
+	waiting = not always and not dashing and not player.combat.bar_in_range()
 	if waiting:
+		_pause()
 		return
-	if progress == 0.0 and (SkillData.is_attack(slots[index]) or SkillData.is_support(slots[index])):
-		player.anim_windup(slots[index], current_cast_time())   # Animation holt aus
+	if (progress == 0.0 or _paused) and (SkillData.is_attack(slots[index]) or SkillData.is_support(slots[index])):
+		player.anim_windup(slots[index], current_cast_time() - progress)   # Animation holt aus
+	_paused = false
 	if _holds_back(delta):
 		return
 	progress += delta
@@ -201,16 +207,28 @@ func _physics_process(delta: float) -> void:
 		_advance_index()
 
 
+func _pause() -> void:
+	if progress > 0.0 and not _paused:
+		_paused = true
+		if player.fig:
+			player.fig.art.release()
+
+
 ## Ausgeholt, aber niemand steht im Feld: höchstens Config.strike_wait s in der Ausholpose bleiben, statt in die Luft zu schlagen.
+## Ein Dash zählt dabei nicht mit, und Angriffe, die den Helden selbst bewegen, warten sein Ende ab.
 func _holds_back(delta: float) -> bool:
-	if always or not SkillData.is_attack(slots[index]):
+	if not SkillData.is_attack(slots[index]):
 		return false
 	var art: Kampfkunst = player.fig.art if player.fig else null
 	var gate := current_cast_time() - (art.lead() if art else 0.1)
-	if progress >= gate or progress + delta < gate or _held >= Config.strike_wait or player.combat.reaches(slots[index]):
+	var dashing: bool = player.is_evading()
+	var late := progress + delta >= gate
+	if not (late and dashing and player.combat.moves_hero(slots[index])) and (always or not late or progress >= gate
+			or _held >= Config.strike_wait or player.combat.reaches(slots[index])):
 		_held = 0.0
 		return false
-	_held += delta
+	if not dashing:
+		_held += delta
 	if art:
 		art.wait(delta * 1.5)
 	return true

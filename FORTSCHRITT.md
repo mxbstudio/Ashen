@@ -1,5 +1,9 @@
 # Aschen – Fortschritt
 
+**Dash unterbricht keine Attacken mehr (1.1., Max: „Der Dash soll nicht die Attacken unterbrechen“):** Das Ausholen läuft im Dash weiter, der Schlag fällt auch mitten in der Bewegung, und der Held dreht sich dabei zum Gegner. Endet der Dash außer Reichweite,
+bleibt der angefangene Schlag geladen und holt beim nächsten Gegner nur noch den Rest aus. Ansturm und Enterhaken bewegen den Helden selbst und warten deshalb das Ende des Dashs ab (höchstens 0,33 s). Gemessen (15 s, Dash alle 0,75 s): vorher 0 bis 1 Schläge, jetzt 11 bis 17, genau so viele wie ohne Dash.
+Geprüft: alle Angriffe, Combos, The Thousand Cuts. Kämpfe mit viel Dash werden dadurch leichter. Offen: Rückmeldung, Balance im echten Lauf.
+
 **Dorf wieder frei vom Nichts (1.1., Max: „Die Dunkelheit ist bei mir aktuell auch im Dorf angekommen“):** Die Kartentextur des Randes wiederholte sich, deshalb lag ihr Nordrand über dem Dorf: Fiel dort ein
 Ort, wurde es südlich vom Feuer schwarz (nur Bild, seit #637). Jetzt `repeat_disable`, und hinter der Mauer gilt die Welt immer als heil, egal wie groß das Dorf wird; auch der Südrand des Lagers wird nicht mehr schwarz. Geprüft mit Bildern bis „alle zehn Orte fort“, Tag und Nacht, und mit geladenem Stand.
 

@@ -508,7 +508,7 @@ func _interrupt() -> void:
 		_field.release()
 	_field = null
 	if _state == State.CAST or _state == State.BLESS:
-		_body.fig.art.stop()
+		_body.fig.art.release()
 		_state = State.REST
 		_t = 0.4
 

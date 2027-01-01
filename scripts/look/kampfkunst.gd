@@ -154,10 +154,10 @@ func wait(time: float) -> void:
 	_still = time
 
 
-## Dash, Treffer oder Pause: sofort loslassen.
-func stop() -> void:
+## Niemand mehr da: die Ausholpose loslassen. Ein Hieb, der schon getroffen hat, schwingt zu Ende.
+func release() -> void:
 	_next = []
-	if _keys.size() > 1:
+	if _open:
 		var p := _pose(_now)
 		_keys = [[_now, 0, p], [_now, 0, p]]
 	_open = false

@@ -26,6 +26,7 @@ var facing := Vector3(0, 0, 1)     # Blickrichtung auf dem Boden
 var _dash_time := 0.0
 var _dash_cd := 0.0
 var _dash_dir := Vector3.ZERO
+var _strike_dir := Vector3.ZERO    # Schlag im Dash: so lange schaut er dorthin statt in Dash-Richtung
 var _dash_juice := false           # 18.12. (Max, Video): eigener Dash mit Ausholen, Nachbildern, Speedlines, Rutschen
 var _dash_age := 0.0               # s seit Dash-Beginn (für Stauchen/Strecken)
 var _ghost_t := 0.0                # Takt der Nachbilder
@@ -127,6 +128,11 @@ func is_alive() -> bool:
 
 func is_dashing() -> bool:
 	return _dash_time > 0.0
+
+
+## Im Dash oder noch im Ausrutschen danach
+func is_evading() -> bool:
+	return _dash_time > 0.0 or _skid_t > 0.0
 
 
 ## self_inflicted: Blutopfer/Blutschwur/Wahn – wirkt auch im Dash, tötet aber nicht.
@@ -511,6 +517,10 @@ func _physics_process(delta: float) -> void:
 		var md := _mouse_dir()
 		if md != Vector3.ZERO:
 			facing = md   # 30. Chat: Figur schaut zum Mauszeiger, gelaufen wird mit WASD
+	if not is_evading():
+		_strike_dir = Vector3.ZERO
+	elif _strike_dir != Vector3.ZERO:
+		facing = _strike_dir
 
 	if Input.is_action_just_pressed("dash"):
 		try_dash()
@@ -659,6 +669,13 @@ func charge(dir: Vector3, dist: float) -> float:
 	return _dash_time
 
 
+## Der Schlag geht in Richtung dir.
+func face_strike(dir: Vector3) -> void:
+	facing = dir
+	if is_evading():
+		_strike_dir = dir
+
+
 func try_dash() -> void:
 	if _dash_cd > 0.0 or _dash_time > 0.0:
 		return
@@ -666,12 +683,10 @@ func try_dash() -> void:
 	var inp := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if _mouse_aim and inp.length() > 0.05 and camera_rig:
 		_dash_dir = camera_rig.screen_to_ground(inp).normalized()   # mit Maus-Blick: Dash in Laufrichtung
-	skill_bar.interrupt()   # Dash unterbricht den aktuellen Cast
-	if fig:
-		fig.art.stop()
 	facing = _dash_dir
 	_dash_time = Config.dash_duration
 	_dash_cd = Config.dash_cooldown * (0.85 if armor_trait("leather") else 1.0)
+	_strike_dir = Vector3.ZERO
 	_dash_juice = true
 	_dash_age = 0.0
 	_ghost_t = 0.0
@@ -703,6 +718,8 @@ func _dash_step(delta: float) -> void:
 
 ## Form der Figur: Ausholen (gestaucht) → Dash (lang gestreckt nach vorn) → Rutschen (leicht gestaucht) → normal.
 func _dash_shape() -> Vector3:
+	if _strike_dir != Vector3.ZERO:   # Schlag im Dash: unverzerrt, der Hieb ist das Bild
+		return Vector3.ONE
 	if _dash_juice:
 		return Vector3(1.2, 0.78, 1.2) if _dash_age < 0.04 else Vector3(0.82, 0.9, 1.4)
 	if _skid_t > 0.0:

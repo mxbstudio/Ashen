@@ -91,6 +91,11 @@ func bar_in_range() -> bool:
 	return best > 0.0 and nearest_enemy(best + Config.bar_range_margin) != null
 
 
+## Bewegt dieser Angriff den Helden selbst (Ansturm, Enterhaken)?
+func moves_hero(id: String) -> bool:
+	return form(id) == "charge" or (id == "hook" and _br("hook", "a"))
+
+
 ## Träfe der Angriff gerade jemanden?
 func reaches(id: String) -> bool:
 	var area := form_area(id)
@@ -600,7 +605,7 @@ func _form_strike(id: String, f: String, mult: float, ctx: Dictionary, back := f
 	var center: Vector3 = area["center"]
 	var H := Hex.height()
 	if f != "far" and f != "ring":
-		player.facing = area["dir"]
+		player.face_strike(area["dir"])
 	if f == "ring" and SkillData.KIND.get(id, "") == "F":
 		player.hop()   # Fernkampf rundum: hochspringen und von oben schießen
 	var clock := {} if f == "charge" else _strike_fx(id, f, area)
