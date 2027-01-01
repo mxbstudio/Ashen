@@ -89,6 +89,11 @@ void fragment() {
 	float x = local.x - cut_i.x;
 	float jag = 0.22 * fract(sin(floor(x * 24.0) * 12.9898) * 43758.5) + 0.05 * abs(fract(x * 24.0) - 0.5);   // gerissene Fasern
 
+	// Rund um den Helden sind Stämme abgebrochen (1.1.): nichts verdeckt ihn und die Gegner. Wird der Baum gefällt, steht er ganz da.
+	float broken = mix(1.3, 15.0, max(pow(smoothstep(clear_r.x, clear_r.y + 2.0, near), 1.6), smoothstep(0.0, 0.05, state.z)));
+	if (!lying && !stump && (h > broken + jag * 2.0 + 0.5 * fract(sin(floor(local.x * 7.0) * 78.2) * 437.5)
+			|| broken < 2.0 + 7.0 * grain && abs(x) > cut_i.y * 1.1 && h > cut * (1.9 - 0.65 * abs(x) / cut_i.y))) discard;   // am Stumpf hängen keine Zweige mehr, nur Wurzeln
+
 	// Schnittfläche des Stumpfs: helle Scheibe von schräg oben
 	float r = cut_i.y;
 	float dy = (local.y - cut * UP) / TOWARDS;

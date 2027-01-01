@@ -30,8 +30,6 @@ uniform vec2 ground_size;
 uniform vec4 lights[48];          // x, z, Radius, Art (3 Laterne/Fenster, 5 Held, 6 Glut im Haus, +10 = erlöschend); [0] = Laterne des Helden
 uniform float flare = 0.0;        // Laterne des Helden lodert von Glut auf (lantern.gd)
 uniform int light_count = 0;
-uniform vec4 figures[24];         // x, z und Höhe der Figuren: auf ihnen liegt keine Asche
-uniform int figure_count = 0;
 uniform vec4 cold[8];             // kaltes Licht: x, z, Radius, Stärke
 uniform vec4 cold_col[8];
 uniform int cold_count = 0;
@@ -50,6 +48,8 @@ uniform sampler2D unmake_map : filter_linear, repeat_disable;   // sonst läge d
 uniform vec4 unmake_area;         // Ecke (x, z) und Größe
 uniform float unmake_t = 0.0;     // so weit ist der Rand heute Nacht schon
 uniform float unmake_near = 0.0;  // 1 = heute Nacht fällt ein Ort: dort reißt der Boden schon
+
+#include "res://shaders/nebel.gdshaderinc"   // voller Pfad: die SPAR-Fassung entsteht erst im Spiel und hat keinen eigenen Ort
 
 varying flat vec3 v_dir;
 
@@ -183,10 +183,21 @@ void fragment() {
 	float cap = 0.0;    // Ascheschicht auf den Dächern (Kennfarbe Blau, aschenhaus.gdshader)
 	float fig = 0.0;    // Figur: keine Asche, dunkler als der Boden, damit sie sich abhebt
 	float foot = 0.0;   // an Wänden hochgewehte Asche
-	if (ground < 0.99) {
-		for (int i = 0; i < figure_count; i++) {
-			fig = max(fig, smoothstep(0.95, 0.75, length(p - figures[i].xy)) * step(w.y, figures[i].z));
+	float who = 0.0;    // Art der nächsten Figur
+	float gap = 0.0;    // so weit öffnet sich der Nebel
+	float next = 0.95;
+	for (int i = 0; i < figure_count; i++) {
+		float d = length(p - figures[i].xy);
+		gap = max(gap, fog_gap(i, d));
+		if (d < 0.95 && w.y < figures[i].z && ground < 0.99) {
+			fig = max(fig, smoothstep(0.95, 0.75, d));
+			if (d < next) {
+				next = d;
+				who = figures[i].w;
+			}
 		}
+	}
+	if (ground < 0.99) {
 		float rough = texture(ash_tex, (p + w.y) / 2.6).b - 0.5;
 		float at_house = step(0.05, gm.g);
 		cap = smoothstep(0.10, 0.30, src.b - max(src.r, src.g));
@@ -286,14 +297,14 @@ void fragment() {
 	smoke = smoothstep(0.30, 0.85, smoke);
 	float La = light_at(pa);
 	float inside = smoothstep(0.0, 0.60, L);
+	vec3 mood = mix(vec3(1.0), vec3(1.9, 0.62, 0.45), boss_night);
+	float press = 1.0 - siege * (0.12 + 0.10 * sin(TIME * 1.1 + smoke * 3.0));
 	if (nt > 0.02) {
 		vec3 dark = col * vec3(0.62, 0.78, 1.0) + vec3(0.010, 0.015, 0.026) * (0.35 + smoke * 1.6);
 		dark *= mix(0.82, 2.2, fig);   // Figuren bleiben im Dunkeln lesbar
 		dark = mix(dark, col, cold_glow);
 		dark += vec3(0.05, 0.080, 0.13) * (1.0 - ground) * cover * sky * 0.6;
-		dark *= 1.0 - siege * (0.12 + 0.10 * sin(TIME * 1.1 + smoke * 3.0));
-		vec3 mood = mix(vec3(1.0), vec3(1.9, 0.62, 0.45), boss_night);
-		dark *= mood;
+		dark *= press * mood;
 		col = mix(col, mix(dark, col, inside), nt);
 		col += vec3(0.060, 0.088, 0.135) * smoothstep(0.0, 0.50, L) * (1.0 - smoothstep(0.25, 0.90, L)) * (0.25 + 0.75 * sky) * mood * nt;   // Mondsaum um das Licht
 		col += hue * 0.55 * La * La * smoke * 0.07 * nt;
@@ -308,6 +319,38 @@ void fragment() {
 			* (0.55 + 0.45 * sin(TIME * 0.9 + texture(noise_tex, p * 0.09).r * 14.0)) * 0.6 * nt;
 	vec3 veil = mix(vec3(0.20, 0.215, 0.24), vec3(0.017, 0.026, 0.045) + hue * 0.075 * La, nt);
 	col = mix(col, veil, clamp((0.33 + smoke) * haze * exp(-max(w.y, 0.0) / 2.2) * mix(0.55, 1.0, smoothstep(-3.0, 15.0, ahead)), 0.0, 0.5) * (1.0 - ember));
+
+	// Figuren heben sich ab: Held knochenfahl, Gegner bleich mit dunkelroter Glut; Zustände (Brand, Fessel …) färben weiter
+	float body = step(0.3, fig) * (1.0 - ground) * (1.0 - leaves);
+	if (body > 0.0 && who < 2.95) {
+		float far = mix(1.0, 0.45 + 0.55 * inside, nt);
+		if (who < 1.5) {
+			float cloth = clamp(pow(ls * mix(9.0, 7.0, nt), 0.8) * 1.25, 0.0, 1.9);
+			col = mix(col, vec3(0.80, 0.71, 0.58) * (0.14 + 0.80 * cloth) * mix(0.7, 1.0, far) * mix(0.50, 1.0, nt), body * 0.88 * smoothstep(0.74, 0.56, next) * step(w.y, 2.05));   // eng am Körper: Wurzeln und Zweige neben ihm bleiben Holz
+		} else {
+#ifdef SPAR
+			near = min(near, 0.014);   // nur vier Proben ringsum: im Feuerschein wären die Gegner sonst schwarz
+#endif
+			float relief = clamp(ls / near, 0.0, 1.25) * (0.25 + 0.75 * max(dot(N, normalize(vec3(-0.75, 0.55, 0.35))) * 0.6 + 0.4, 0.0));
+			float heat = smoothstep(0.45, 0.72, (src.r - src.b) / max(src.r, 0.001)) * smoothstep(0.05, 0.35, src.r);
+			vec3 bone = mix(vec3(0.50, 0.54, 0.62), vec3(0.60, 0.53, 0.47), inside * nt) * (0.05 + 0.85 * relief * relief) * mix(0.75, 1.0, far);
+			bone *= mix(vec3(1.0), src / max(ls, 0.002), 0.14);
+			col = mix(col, mix(bone, vec3(0.95, 0.15, 0.035) * (0.25 + 0.9 * src.r), heat * 0.85), body * 0.80);
+		}
+	}
+
+	// ---- Nebel: Häuser und Stämme stehen bis zur Traufe darin, Fernes verblasst, am Feuer wird er warm
+	if (haze > 0.0) {
+		float thing_k = (1.0 - ground) * (1.0 - body) * (1.0 - wet);
+		float deep = mix(0.55, 1.25, smoothstep(-9.0, 14.0, ahead));
+		vec2 fog = fog_at(w, v_dir);
+		float k = (fog.x * deep * 1.9 + 0.12 * ground) * (1.0 - 0.78 * gap * ground) * (1.0 - 0.92 * body);
+		k += exp(-max(w.y, 0.0) / 2.2) * thing_k * 0.45 * deep * (1.0 - gap);
+		k = max(k, thing_k * smoothstep(2.0, 17.0, ahead) * 0.70);
+		col *= mix(0.80, 1.0, max(nt, body)) * (1.0 - 0.40 * gap * ground);   // der Tag bleibt düster
+		vec3 mist = mix(vec3(0.225, 0.238, 0.262), (vec3(0.140, 0.178, 0.240) * moon * mix(1.05, 1.0, inside)) * mood * press + hue * 0.24 * smoothstep(0.1, 1.0, L), nt);
+		col = mix(col, mist * mix(0.62, 1.20, fog.y), 0.93 * (1.0 - exp(-4.5 * haze * k)) * (1.0 - ember * (1.0 - ground)) * (1.0 - 0.7 * wet));
+	}
 
 	if (beam > 0.001) {   // fahles Gold, flach über die Asche gestreift: Orange bleibt der Glut
 		float rake = max(dot(N, normalize(vec3(SKY.x, 0.22, SKY.z))) * 0.85 + 0.15, 0.0);
