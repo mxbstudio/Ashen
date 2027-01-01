@@ -1,7 +1,8 @@
 extends "res://tools/look/baukasten.gd"
 ## Bäckt alle Gebäude außer den Wohnhäusern (24.12., Max: „düster, Gothic / Diablo Style, aber erkennbar“): Stein, Spitzbögen,
 ## Schiefer. Was es ist, sagen Bauform und Arbeitsgerät in echter Größe. Aufruf:
-## godot --headless --script tools/look/aschenbau.gd [-- name …] → assets/look/3d/<name>[_<stufe>].res
+## godot --headless --script tools/look/aschenbau.gd [-- name …] → assets/look/3d/<name>[_<stufe>].res, aufgestockt
+## <name>_3_<geschosse>, Flügel großer Betriebe <name>_anbau[_<geschosse>].
 ## Vorn ist +z, die Kamera sieht +x und +z. Haupthaus in x ±1,9, z ±2; Stufe 2 baut links an (x bis −3,5), Stufe 3 füllt
 ## den Vorplatz (z bis 3,5). Meta: lichter [[Bodenpunkt, Radius]] (an, wenn jemand da ist), zeichen [[Art, Ort, Größe]]
 ## (immer), fuss [halbe Grundfläche, Höhe] (Schatten, wenn anders als das Standardhaus), arbeit [Stelle, Blickziel],
@@ -168,6 +169,7 @@ func baeckerei(l: int, hoch := true) -> void:
 		aufbau(3.1, 2.8, 2.4, 2.0, 1, hoch); kamin(v(-0.9, 2.3, -0.6), 0.6, 2.7); sack(v(-1.5, 0, 1.55), 0.45); return
 	var h := 2.45; var g := geschoss(l, hoch)
 	if g > 0.0: stock(v(0, h, 0), 3.15, 2.85, g, 2, 2); h += g + 0.05
+	h = mehrstock(h, 3.2, 2.9)
 	kiste(v(0, h + 0.05, 0), v(3.4, 0.14, 3.1), col(HOLZ)); h += 0.1; for q in [[v(-1.55, h, 1.42), v(1.55, h, 1.42)], [v(1.55, h, 1.42), v(1.55, h, -1.35)]]: zaun(q[0], q[1])
 	rund(v(0, h, 0), [Vector2(1.1, 0), Vector2(0.78, 2.3)], 10, HOLZ * 1.4, 0.4); schindeln(v(0, h, 0), [Vector2(1.14, 0), Vector2(0.82, 2.3)], DACH * 1.2, 0.3, 0.28); helm(v(0, h + 2.25, 0), 0.8, 1.6, 0.07)
 	rohr([v(0, h + 1.9, 0.5), v(0, h + 1.9, 1.5)], 0.1, 0.08, EISEN); meta["fluegel"] = v(0, h + 1.9, 1.5); bogenfenster(v(0.62, h + 0.7, 0.62), 0.24, 0.55, Basis(UP, PI / 4))
@@ -226,6 +228,7 @@ func zimmerei(l: int, hoch := true) -> void:
 		for q in [[Basis(), w, 1.5], [R90, 3.0, w * 0.5]]: for i in 12: kiste(q[0] * v(((i + 0.5) / 12 - 0.5) * q[1], 0, q[2]) + UP * (h + g * 0.5), v(q[1] / 12 - 0.02, g + rnd(0, .08), 0.07), col(HOLZ * 1.8, 0.45), q[0])
 		for x in [-0.7, 0.7]: gitterfenster(v(x, h + g * 0.52, 1.57), 0.55, g * 0.45)
 		gitterfenster(v(w * 0.5 + 0.07, h + g * 0.52, 0), 0.55, g * 0.45, R90); h += g + 0.08
+	h = mehrstock(h, 3.3, 3.0)
 	satteldach(Vector3.ZERO, 3.3, 3.0, h, 1.9, hoch or l < 3)
 	if not hoch and l == 2: zwerchgiebel(v(0.7, h, 0.55), 1.4)
 	stamm(v(-1.5, 0.75, 1.0), v(0.35, 0.75, 1.0), 0.25, HOLZ * 1.5); kiste(v(0.95, 0.62, 1.0), v(1.0, 0.28, 0.4), col(SCHNITT * 0.8)); blatt(v(0.5, 0.75, 1.0), 0.6, 20, Z_AUF); for x in [-1.1, 0.0, 1.1]: kiste(v(x, 0.25, 1.0), v(0.14, 0.5, 0.6), col(HOLZ))
@@ -879,6 +882,88 @@ func vorratslager_4a() -> void:
 		fass(v(x, 0, 2.15), 0.26, 0.6); for i in 9: var d := v(rnd(-.16, .16), 0, rnd(-.16, .16)); rohr([v(x, 0.4, 2.15) + d, v(x, 1.15 + rnd(0, .1), 2.15) + d * 1.5], 0.012, 0.012, HELL * 1.4, 3); kiste(v(x, 1.12, 2.15) + d * 1.5, v(0.05, 0.14, 0.012), col(BEIN * 0.8), Basis(UP, rnd(0, 3)))
 	karren(v(-1.15, 0, 2.55)); sack(v(-0.35, 0, 2.2), 0.5)
 
+# --- Flügel großer Betriebe (1.1.2027, Max: „richtig große Betriebe“) --------------------------------------------------
+## Anbau Wand an Wand neben dem Haupthaus: Was dort geschieht, füllt hier eine ganze Halle. mehr = aufgestockte Geschosse.
+func anbau(art: String) -> void:
+	call("anbau_" + art)
+
+func anbau_kochstelle() -> void:   # Sudhaus: zwei Kupferkessel in offenen Bögen, Fässer, breiter Schlot
+	var glut := Color(1.0, 0.31, 0.05, 0.42)
+	mauer(Vector3.ZERO, 3.1, 2.8, 2.5); for x in [-0.78, 0.78]: portal(v(x, 0, 1.4), 1.15, 2.15, Basis(), false, glut)
+	portal(v(1.55, 0, -0.1), 1.15, 2.15, R90, false, glut); strebe(v(1.55, 0, 1.15), 2.1, R90)
+	var h := aufbau(3.3, 3.0, 2.5, 2.0, 1, true)
+	for x in [-0.78, 0.78]: sudkessel(v(x, 0, 1.75), 0.8)
+	kamin(v(0.0, h - 0.2, -0.75), 0.95, 2.9, "rauch", true); sudkessel(v(2.0, 0, -0.1), 0.72)
+	for q in [[2.05, 0.95, 0.0], [2.05, -1.1, 0.0], [2.0, -1.1, 0.68]]: fass(v(q[0], q[2], q[1]), 0.3, 0.68)
+	laterne(v(0, 2.2, 1.85), 0.9); licht(0, 2.3, 3.2); licht(2.2, 0, 2.4); arbeit(0.0, 2.6, -0.5, 1.7)
+
+func sudkessel(o: Vector3, k: float) -> void:   # kupferner Braukessel auf gemauertem Herd
+	rund(o, [Vector2(0.52, 0), Vector2(0.5, 0.5), Vector2(0.4, 0.52)].map(func(p): return p * k), 10, QUADER, 0.3); kiste(o + v(0, 0.2, 0.47) * k, v(0.34, 0.26, 0.12) * k, Color(1.0, 0.33, 0.05, 0.9))
+	rund(o, [Vector2(0.42, 0.5), Vector2(0.52, 0.75), Vector2(0.46, 1.05), Vector2(0.2, 1.3), Vector2(0.1, 1.38), Vector2(0.1, 1.75)].map(func(p): return p * k), 12, Color(0.19, 0.085, 0.045, 0.0), 0.18)
+	zeichen("dampf", o + UP * 1.8 * k, 0.7); zeichen("glut", o + v(0, 0.3, 0.6) * k, 1.1)
+
+func anbau_holzfaeller() -> void:   # Holzhof: Blockhalle mit offener Front, Stämme bis unters Dach, Kettenzug am Giebel
+	blockhaus(v(0, 0, -0.1), 3.0, 2.5, 2.5, 1.9, true); var h := aufbau(3.25, 2.95, 2.55, 1.9, 1, true, false)
+	kiste(v(0, 1.25, 1.17), v(2.0, 2.2, 0.1), HOLZ * 0.22); for s in [-1, 1]: krumm(v(s * 1.05, 0, 1.4), v(s * 1.05, 2.4, 1.4), 0.14); stamm(v(-1.3, 2.3, 1.42), v(1.3, 2.3, 1.42), 0.14, HOLZ * 1.4)
+	stapel(v(-0.35, 0, 1.4), 5, 0.9, 0.16); stapel(v(1.9, 0, -0.1), 5, 2.1, 0.17, true); stapel(v(1.15, 0, 2.1), 3, 0.8, 0.13)
+	stamm(v(0, h + 0.5, 1.2), v(0, h + 0.5, 2.5), 0.1, HOLZ * 1.3); rohr([v(0, h + 0.5, 2.3), v(0, 2.35, 2.3)], 0.025, 0.025, EISEN, 4); stamm(v(-0.7, 2.1, 2.3), v(0.7, 2.15, 2.3), 0.17, HOLZ * 1.5)
+	hackklotz(v(-1.45, 0, 2.05)); laterne(v(1.25, 2.1, 1.6), 0.85); licht(0, 2.2, 3.0); licht(2.2, 0, 2.0); arbeit(-0.9, 2.75, -1.45, 2.05)
+
+func anbau_sammler() -> void:   # Pilzkeller: drei Gewölbe voller Leuchtpilze, Galerien mit Schnüren an jedem Geschoss
+	var gruen := PILZ * Color(0.9, 0.8, 0.8, 1.0)
+	mauer(Vector3.ZERO, 3.1, 2.8, 2.45); for x in [-1.0, 0.0, 1.0]: portal(v(x, 0, 1.4), 0.72, 1.9, Basis(), false, gruen)
+	for z in [-0.7, 0.55]: portal(v(1.55, 0, z), 0.8, 1.9, R90, false, gruen)
+	aufbau(3.25, 3.0, 2.45, 1.9, 1, true); for i in mehr + 1: galerie(2.5 + i * 2.05)
+	for p in [[-1.0, 1.75, 0.9], [0.0, 1.8, 1.1], [1.0, 1.75, 0.8], [2.0, 0.5, 1.0], [2.0, -0.7, 0.8]]: zeichen("pilze", v(p[0], 0, p[1]), p[2])
+	zeichen("sporen", v(0, 0.9, 1.7), 1.3); for q in [[-1.5, 2.0], [0.5, 2.05], [1.55, 1.95]]: korb(v(q[0], 0, q[1]))
+	laterne(v(-1.4, 2.0, 1.75), 0.8); licht(0, 2.2, 3.0); licht(2.2, 0, 2.4); arbeit(0.5, 2.6, 0.0, 1.4)
+
+func anbau_vorratslager() -> void:   # Speicher: breites Ladetor, je Geschoss eine Ladeluke mit Kranbalken, Rampe voller Kisten
+	mauer(Vector3.ZERO, 3.1, 2.9, 2.6); portal(v(-0.15, 0, 1.45), 1.75, 2.35); for z in [-1.15, 0.0, 1.2]: strebe(v(1.55, 0, z), 2.3, R90)
+	var h := aufbau(3.3, 3.1, 2.6, 2.0, 1, true, false, 0.25); for i in mehr: portal(v(0, 2.8 + i * 2.05, 1.72 + 0.03 * i), 0.95, 1.65)
+	var k := h + 0.95; kiste(v(0, k, 2.0), v(0.17, 0.17, 1.6), col(HOLZ)); rohr([v(0, k, 2.65), v(0, 2.75, 2.65)], 0.03, 0.03, HELL, 4); holzkiste(v(0, 2.1, 2.65), 0.66, 0.4)
+	for q in [[1.15, 0, 1.95, 0.62], [1.2, 0.6, 1.95, 0.5], [1.75, 0, 1.75, 0.5], [-1.45, 0, 1.9, 0.6]]: holzkiste(v(q[0], q[1], q[2]), q[3], rnd(-0.3, 0.3))
+	for z in [-0.55, 0.55]: fass(v(2.05, 0, z), 0.3, 0.72); fass(v(2.05, 0, z + 0.45), 0.24, 0.6)
+	sack(v(-1.4, 0.58, 1.9), 0.42); laterne(v(1.15, 2.3, 1.75), 0.85); licht(0, 2.3, 2.8); arbeit(0.45, 2.7, 1.15, 1.95)
+
+func anbau_baeckerei() -> void:   # Ofenhaus: zwei Kuppelöfen in der Front, einer an der Seite, zwei Schlote
+	mauer(Vector3.ZERO, 3.0, 2.7, 2.45); var h := aufbau(3.25, 2.9, 2.45, 1.9, 1, true)
+	for q in [[v(-0.78, 0, 1.0), Basis()], [v(0.8, 0, 1.0), Basis()], [v(1.1, 0, -0.35), R90]]:
+		var o: Vector3 = q[0]; var b: Basis = q[1]; var pr := [Vector2(0.74, 0.75), Vector2(0.64, 1.15), Vector2(0.4, 1.4), Vector2(0, 1.5)]
+		rund(o, [Vector2(0.74, 0)] + pr, 12, QUADER, 0.35); aschehaube(o, pr, 0.06, 0.75); portal(o + b * v(0, 0.3, 0.68), 0.5, 0.6, b, false, Color(1.0, 0.33, 0.05, 0.85))
+		kiste(o + b * v(0, 0.15, 0.82), v(0.9, 0.3, 0.32), col(WERK * 0.85), b); for i in 2: laib(o + b * v(-0.2 + i * 0.4, 0.31, 0.9)); zeichen("glut", o + b * v(0, 0.6, 1.0), 1.1); zeichen("flamme", o + b * v(0, 0.35, 0.75), 0.3)
+	kamin(v(-0.85, h - 0.2, -0.7), 0.62, 2.9); kamin(v(0.75, h - 0.2, -0.7), 0.62, 2.5)
+	for q in [[0.0, 1.85, 0.5], [-1.55, 1.75, 0.45], [2.0, 0.85, 0.5], [2.1, -1.15, 0.45]]: sack(v(q[0], 0, q[1]), q[2])
+	laterne(v(0, 2.15, 1.75), 0.9); licht(0, 2.3, 3.2); licht(2.3, -0.3, 2.4); arbeit(0.05, 2.7, 0.8, 1.9)
+
+func anbau_heilerstube() -> void:   # Krankensaal: Kirchenschiff mit Strebepfeilern, in jedem Geschoss grüne Fenster
+	var h := 2.9 + mehr * 2.05
+	mauer(Vector3.ZERO, 3.0, 2.8, h); portal(v(-0.9, 0, 1.4), 0.8, 2.05)
+	for i in mehr + 1:
+		for x in [0.15, 0.95] if i == 0 else [-0.9, 0.0, 0.9]: bogenfenster(v(x, 0.85 + i * 2.05, 1.4), 0.42, 1.45, Basis(), GLAS)
+		for z in [-0.75, 0.0, 0.75]: bogenfenster(v(1.5, 0.85 + i * 2.05, z), 0.36, 1.45, R90, GLAS)
+	for z in [-1.3, 1.3]: strebe(v(1.5, 0, z), h - 0.4, R90, true)
+	for x in [-0.4, 1.4]: strebe(v(x, 0, 1.4), h - 0.4, Basis(), true)
+	satteldach(Vector3.ZERO, 3.0, 2.8, h, 2.2, true); turmchen(v(0, h + 0.9, 0), 0.45, 1.5, 1.7, GLAS); zeichen("kraut", v(0, h + 2.0, 0.5), 0.7)
+	krug(v(0.5, 0, 1.85), 0.38); krug(v(0.95, 0, 1.75), 0.28); kerze(v(-1.45, 0.02, 1.8), 0.25); kerze(v(-1.3, 0.02, 1.9), 0.16); laterne(v(-0.9, 2.55, 1.8), 0.8); licht(-0.5, 2.1, 2.8); licht(2.2, 0, 2.2); arbeit(-0.4, 2.4, -0.9, 1.4)
+
+func anbau_werkstatt() -> void:   # Gießhalle: weiter Bogen auf die Esse, Glutrinne, zwei Schlote, Hammerwerk
+	mauer(Vector3.ZERO, 3.1, 2.8, 2.6); portal(v(0, 0, 1.4), 2.05, 2.5, Basis(), false, Color(1.0, 0.30, 0.05, 0.46)); portal(v(1.55, 0, 0), 1.3, 2.2, R90, false, Color(1.0, 0.30, 0.05, 0.42))
+	var h := aufbau(3.3, 3.0, 2.6, 2.0, 1, true); kamin(v(-1.0, h - 0.2, -0.75), 0.8, 3.1, "rauch", true); kamin(v(0.95, h - 0.2, -0.75), 0.8, 2.6, "rauch", true)
+	rund(v(0, 0, 1.35), [Vector2(0.6, 0), Vector2(0.66, 0.7), Vector2(0.5, 0.78)], 12, QUADER, 0.3); glutbett(v(0, 0.72, 1.35), 0.5, 20); zeichen("glut", v(0, 0.9, 1.8), 1.8); zeichen("flamme", v(0, 0.75, 1.5), 0.45)
+	rinne([v(0.3, 0, 1.95), v(0.3, 0, 2.5), v(1.5, 0, 2.5)]); form(v(1.75, 0, 1.75)); amboss(v(-1.15, 0, 2.0), 0.6); zeichen("funken", v(-1.15, 0.9, 2.0), 0.6)
+	strebe(v(1.55, 0, 1.2), 2.2, R90); strebe(v(1.55, 0, -1.2), 2.2, R90); klingen(v(-1.1, h - 0.5 if mehr else 2.0, 1.72)); laterne(v(1.3, 2.35, 1.8), 0.9)
+	licht(0, 2.3, 3.4); licht(2.3, 0, 2.4); arbeit(-0.6, 2.6, -1.15, 2.0)
+
+func anbau_zimmerei() -> void:   # Sägehalle: offene Ständerhalle, großes Blatt, Bretterstöße bis an den Balken
+	for x in [-1.5, 0.0, 1.5]: for z in [-1.3, 1.3]: pfeilerstumpf(v(x, 0, z), 0.6); krumm(v(x, 0.55, z), v(x, 2.5, z), 0.14, HOLZ, 0.02)
+	wand(v(0, 0, -1.35), 3.0, 2.4); kiste(v(0, 2.5, 0), v(3.35, 0.2, 3.0), col(HOLZ)); for x in [-0.75, 0.75]: for s in [-1, 1]: kiste(v(x + s * 0.52, 2.2, 1.3), v(0.11, 0.8, 0.11), col(HOLZ), dreh(0, 0, s * 0.8))
+	var h := mehrstock(2.6, 3.3, 3.0); satteldach(Vector3.ZERO, 3.35, 3.05, h, 1.9, true)
+	blatt(v(-0.75, 0.9, 0.95), 0.8, 24, Z_AUF); stamm(v(-1.6, 0.85, 1.05), v(0.05, 0.85, 1.05), 0.2, HOLZ * 1.5); for x in [-1.35, -0.15]: kiste(v(x, 0.32, 1.05), v(0.14, 0.64, 0.6), col(HOLZ)); zeichen("spaene", v(-0.6, 1.1, 1.3), 1.2)
+	bretter(v(0.8, 0, 0.6), 11, 1.15); bretter(v(0.75, 0, -0.6), 14, 1.2); bretter(v(2.0, 0, -0.1), 7, 1.9, true); bretter(v(-0.7, 0, -0.6), 9, 1.2)
+	laterne(v(0, 2.3, 1.6), 0.95); licht(0, 2.0, 3.2); arbeit(-0.75, 2.2, -0.75, 1.0)
+
+const HOCH := ["kochstelle", "holzfaeller", "sammler", "baeckerei", "zimmerei"]   # Haupthaus lässt sich aufstocken (Building.can_raise)
 const FLACH := ["kochstelle", "holzfaeller", "sammler", "vorratslager", "baeckerei", "heilerstube", "werkstatt", "zimmerei"]   # ab Stufe 2 auch niedrig (BuildingData.LOW)
 const ARTEN := {"tor": 5, "tor_offen": 5, "feuerstelle": 1, "aschefaenger": 3, "friedhof": 3, "grabstein": 4,
 		"kochstelle": 3, "holzfaeller": 3, "sammler": 3, "vorratslager": 3, "baeckerei": 3, "fluegel": 1, "heilerstube": 3,
@@ -893,7 +978,10 @@ func _initialize() -> void:
 		var stufen := range(1, ARTEN[art] + 1).map(func(l): return ["_%d" % l if l > 1 else "", ("hofgebaeude" if art == "hof" else art), [l]])
 		if art in FLACH: for l in [2, 3]: stufen.append(["_flach_%d" % l, art, [l, false]])
 		for w in ["_4a", "_4b"]: if has_method(art + w): stufen.append([w, art + w, []])
+		if art in FLACH: for m in 3: stufen.append(["_anbau" + ["", "_1", "_2"][m], "anbau", [art], m])
+		if art in HOCH: for m in [1, 2]: stufen.append(["_3_%d" % m, art, [3], m])
 		for q in stufen:
+			mehr = q[3] if q.size() > 3 else 0
 			r.seed = hash(art); at = Transform3D(); meta = {}; st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			callv(q[1], q[2]); st.index(); sichern(st.commit(null, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES), art + q[0])
 	quit()

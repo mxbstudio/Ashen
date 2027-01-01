@@ -326,12 +326,12 @@ func grain_cap() -> int:
 	return Config.grain_cap + Config.granary_bonus * _levels_sum("storehouse")
 
 
-## Alle Stufen dieser Gebäudeart zusammen (mehrere Vorratslager zählen alle).
+## Stufe und Ausbauten dieser Gebäudeart (0 = steht nicht).
 func _levels_sum(kind: String) -> int:
 	var n := 0
 	for b in buildings:
 		if b.kind == kind:
-			n += b.level
+			n += b.levels()
 	return n
 
 
@@ -445,17 +445,17 @@ var _hovered: Node3D = null
 func _hover_step() -> void:
 	var cam := get_viewport().get_camera_3d()
 	var hit: Node3D = null
-	if cam:
+	if cam and construction.placing == "":
 		var mp := get_viewport().get_mouse_position()
 		var o := to_local(cam.project_ray_origin(mp))
 		var d := global_transform.basis.inverse() * cam.project_ray_normal(mp)
 		if d.y < -0.001:
 			for y in [3.0, 1.5, 0.0]:
 				var p: Vector3 = o + d * ((y - o.y) / d.y)
-				for b in buildings:
+				for b in construction.parts():
 					var r: Array = b.rect()
 					if p.x >= r[0] and p.x <= r[2] and p.z >= r[1] and p.z <= r[3]:
-						hit = b
+						hit = b.main if b is Wing else b
 						break
 				if hit:
 					break

@@ -29,6 +29,7 @@ var _back_btn: Button
 var _helpers: Node3D               # Raster, Sperrflächen, Vorschau (nur beim Setzen)
 var _ghost: MeshInstance3D
 var _ghost_door: MeshInstance3D
+var _ghost_wings: Array = []
 var _faces := false                # Tür nach +x
 var _turned := false               # … auf Wunsch gedreht
 var _ghost_mat := StandardMaterial3D.new()
@@ -165,6 +166,15 @@ func move(b: Building) -> void:
 	_start_placing(b.kind)
 
 
+## Einen Flügel an den Betrieb b setzen (Gebäude-Menü, Improve): dieselbe Vorschau, sie startet am nächsten freien Platz.
+func grow(b: Building) -> void:
+	touch_controls.reset()
+	get_tree().paused = true
+	visible = true
+	fortress.construction.growing = b
+	_start_placing(b.kind)
+
+
 func close() -> void:
 	_end_placing()
 	visible = false
@@ -185,7 +195,7 @@ func _rebuild() -> void:
 	_box.add_child(UiStyle.label("Build", 44, Color(1, 0.85, 0.6)))
 	for group in Growth.BUILD_GROUPS:
 		_box.add_child(UiStyle.section(group[0]))
-		var locked: Array = group[1].filter(func(k): return not fortress.growth.kind_unlocked(k))
+		var locked: Array = group[1].filter(func(k): return not fortress.growth.kind_unlocked(k) or fortress.construction.taken(k))
 		for kind in group[1].filter(func(k): return not k in locked) + locked:
 			_box.add_child(_entry(kind, kind in locked))
 	var list: Array = fortress.construction.sites()
@@ -226,7 +236,7 @@ func _entry(kind: String, locked: bool) -> Control:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
-	if n != Vector2i.ZERO:
+	if kind == "house" and n != Vector2i.ZERO:
 		var q := UiStyle.label("%d×%s" % [n.x, " +%d" % n.y if n.y else ""], 22, Color(UiStyle.BONE, 0.7))
 		q.autowrap_mode = TextServer.AUTOWRAP_OFF
 		head.add_child(q)
@@ -236,7 +246,9 @@ func _entry(kind: String, locked: bool) -> Control:
 	d.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 	v.add_child(d)
 	if locked:
-		var l := UiStyle.label(fortress.growth.kind_needs_text(kind), 18, Color(0.86, 0.5, 0.3, 0.85))
+		var stands: bool = fortress.construction.taken(kind)
+		var l := UiStyle.label("Stands already. Enlarge it in its own menu" if stands else fortress.growth.kind_needs_text(kind), 18,
+				Color(0.62, 0.9, 0.62, 0.8) if stands else Color(0.86, 0.5, 0.3, 0.85))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		v.add_child(l)
 	else:
@@ -285,7 +297,7 @@ func _desc(kind: String) -> String:
 		"woodcutter": return "2 woodcutters: fell trees up to %d m around the hut – best by the grove" % int(Config.hut_radius)
 		"gatherer": return "2 gatherers: tend %d mushroom beds at the hut from the start, each level adds %d. By the grove they pick the wild patches too. Food right away, but little – and nothing but mushrooms drives people mad" % [
 				Config.mushroom_beds, Config.mushroom_beds_level]
-		"storehouse": return "a second stockpile: everyone nearby brings and fetches goods here · +%d space for wood, food, stone and every other good" % Config.storehouse_bonus
+		"storehouse": return "A second stockpile: everyone nearby brings and fetches goods here · +%d space for wood, food, stone and every other good" % Config.storehouse_bonus
 		"workshop": return "1 job: bows (needs wood)"
 		"fisherhut": return "By the brook (east edge): %d fishers catch fish by day. Safe in the village, or outside: unprotected, but %d %% more fish" % [
 				Config.fisherhut_places, roundi((1.0 / Config.fisherhut_camp - 1.0) * 100.0)]
@@ -323,6 +335,7 @@ func _site_row(s: Node3D) -> Control:
 func _start_placing(kind: String) -> void:
 	_placing = kind
 	fortress.construction.placing = kind
+	fortress._hover_step()   # das Schild unter der Maus weicht den Zeichen
 	get_tree().call_group("hud", "queue_redraw")
 	fortress.paths.set_highlight(true, Construction.district_of(kind))
 	fortress.paths_out.set_highlight(true)
@@ -332,24 +345,30 @@ func _start_placing(kind: String) -> void:
 	touch_controls.visible = false   # Joystick und Knöpfe stören beim Setzen
 	var p: Vector3 = player.global_position + player.facing * 4.0
 	var old: Building = fortress.construction.moving
+	var works: Building = fortress.construction.growing
+	var spot: Array = fortress.construction.wing_spot(works) if works else []
+	fortress.construction.growing = works   # wing_spot setzt es zurück
 	if old:
 		p = old.position
+	elif works:
+		p = spot[0] if spot else works.position + Vector3(3.4, 0, 0)
 	elif BuildingData.AT_WALL.has(kind):
 		p.z = Construction.BUILD_MIN.y + 2.0   # Mine und Steinbruch gehören an die Mauer
 	elif BuildingData.is_outwork(kind):
 		p = ZoneDefs.stream_nearest(player.global_position) - Vector3(2.8, 0, 0)
 	_about.visible = old == null
-	_about.text = _desc(kind)
-	_turned = old != null and BuildingData.is_slim(kind) and old.faces != BuildingData.faces_x(kind, p)
-	_ok_btn.text = ("Move here" if old else "Build here") + UiStyle.key_hint("Enter")
-	_turn_btn.visible = BuildingData.is_slim(kind)
-	_set_pos(p if old else _find_free_near(p))
+	_about.text = _desc(kind) if works == null else works.wing_text()
+	_turned = spot and spot[1] != BuildingData.faces_x(kind, p) or old != null and BuildingData.is_slim(kind) and old.faces != BuildingData.faces_x(kind, p)
+	_ok_btn.text = ("Move here" if old else "Add wing" if works else "Build here") + UiStyle.key_hint("Enter")
+	_turn_btn.visible = BuildingData.is_slim(kind) and (old == null or old.wings.is_empty())
+	_set_pos(p if old or works else _find_free_near(p))
 	if camera_rig:
-		camera_rig.global_position = p if old else player.global_position
+		camera_rig.global_position = p if old or works else player.global_position
 
 
 func _end_placing() -> void:
 	fortress.construction.set_moving(null)
+	fortress.construction.growing = null
 	_placing = ""
 	fortress.construction.placing = ""
 	get_tree().call_group("hud", "queue_redraw")
@@ -368,7 +387,7 @@ func _end_placing() -> void:
 
 
 func _back_to_list() -> void:
-	if fortress.construction.moving:
+	if fortress.construction.moving or fortress.construction.growing:
 		close()
 	else:
 		_show_list()
@@ -382,6 +401,12 @@ func _confirm() -> void:
 		if _pos != old.position or _faces != old.faces:
 			fortress.construction.move(old, _pos, _faces)
 			Sfx.play("pickup", -4.0)
+		close()
+		return
+	var works: Building = fortress.construction.growing
+	if works:
+		fortress.construction.add_wing(works, _pos, _faces)
+		Sfx.play("pickup", -4.0)
 		close()
 		return
 	var b: Node3D = fortress.construction.add_site(_placing, _pos, _faces)
@@ -440,6 +465,8 @@ func _set_pos(p: Vector3) -> void:
 		_ghost.position = Vector3(_pos.x, 1.02, _pos.z)
 		_ghost_door.position = Vector3(w.size.x / 2.0, -0.1, 0) if _faces else Vector3(0, -0.1, w.size.y / 2.0)
 		_ghost_door.rotation.y = PI / 2.0 if _faces else 0.0
+		for i in _ghost_wings.size():   # beim Versetzen kommen die Flügel mit
+			_ghost_wings[i].position = old.wings[i].position - old.position
 	var why: String = fortress.construction.place_blocker(_pos, _placing, _faces)
 	var ok := why == ""
 	var col := Color(0.35, 1.0, 0.45) if ok else Color(1.0, 0.35, 0.3)
@@ -448,20 +475,21 @@ func _set_pos(p: Vector3) -> void:
 	_ok_btn.disabled = not ok
 	if _hex_view:
 		_draw_hexes()
-	var title: String = BuildingData.NAMES[_placing]
-	_info.text = "%s – %s\n%s" % [title, "costs nothing, residents rebuild it here" if fortress.construction.moving else BuildingData.cost_text(_cost_of(_placing)),
+	var works: Building = fortress.construction.growing
+	var title: String = "New wing: " + works.display_name() if works else BuildingData.NAMES[_placing]
+	_info.text = "%s – %s\n%s" % [title, "costs nothing, residents rebuild it here" if fortress.construction.moving else BuildingData.cost_text(fortress.construction.grow_cost(works, false) if works else _cost_of(_placing)),
 			("There's room here. Drag or tap a hex to move." if _in_village()
 			else "There's room here. Drag or tap to move.") if ok else "Not here: %s" % why]
-	var joins: String = fortress.construction.quarter.joins(_placing, _pos, _faces) if ok else ""
+	var joins: String = fortress.construction.quarter.joins(_placing, _pos, _faces) if ok and works == null else ""
 	if joins != "":
 		_info.text += "\nWall to wall with: " + joins
 	# Nachbarn (Wunsch Max): wer würde hier direkt beliefern bzw. beliefert werden?
 	var near: String = fortress.transport.near_partners_text(_placing, [_pos.x - 2.0, _pos.z - 2.0, _pos.x + 2.0, _pos.z + 2.0])
-	if near != "":
+	if near != "" and works == null:
 		_info.text += "\nDelivered directly (no stockpile): " + near
 	# 60. Chat (Max): Viertel nur als Hinweis – bauen darf man überall
 	var d: Array = Construction.district_of(_placing)
-	if ok and not d.is_empty() and _in_village() and not (_pos.x >= d[1][0] and _pos.x <= d[1][2] and _pos.z >= d[1][1] and _pos.z <= d[1][3]):
+	if ok and works == null and not d.is_empty() and _in_village() and not (_pos.x >= d[1][0] and _pos.x <= d[1][2] and _pos.z >= d[1][1] and _pos.z <= d[1][3]):
 		_info.text += "\nTip: fits better in the %s quarter (%s, highlighted)." % [d[0], d[2]]
 
 
@@ -474,11 +502,14 @@ func _make_helpers() -> void:
 	_helpers.add_child(_hex_view)
 	_ghost = MeshInstance3D.new()        # die Mauern …
 	_ghost_door = MeshInstance3D.new()   # … und die Tür
-	for part in [[_ghost, Vector3.ONE, _helpers], [_ghost_door, Vector3(1.1, 1.8, 0.12), _ghost]]:
+	var old: Building = fortress.construction.moving
+	_ghost_wings = old.wings.map(func(_w): return MeshInstance3D.new()) if old else []
+	for part in [[_ghost, Vector3.ONE, _helpers], [_ghost_door, Vector3(1.1, 1.8, 0.12), _ghost]] + range(_ghost_wings.size()).map(
+			func(i): return [_ghost_wings[i], Vector3(old.wings[i].footprint().x, 2.0, old.wings[i].footprint().y), _ghost]):
 		var box := BoxMesh.new()
 		box.size = part[1]
 		part[0].mesh = box
-		part[0].material_override = _ghost_mat if part[0] == _ghost else _door_mat
+		part[0].material_override = _door_mat if part[0] == _ghost_door else _ghost_mat
 		part[0].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part[2].add_child(part[0])
 
@@ -491,6 +522,10 @@ func _draw_hexes() -> void:
 			_pos.z + 14.0 if _in_village() else minf(_pos.z + 14.0, Hex.WALL_OUT)).filter(
 			func(c): return c.distance_to(_pos) < 14.0)
 	var mine := {}
+	var old: Building = fortress.construction.moving
+	for q in old.wings if old else []:
+		for c in BuildingData.plot_hexes(_placing, _pos + q.position - old.position, q.faces):
+			mine[Hex.key(c)] = c
 	for c in BuildingData.plot_hexes(_placing, _pos, _faces):
 		mine[Hex.key(c)] = c
 	var lines := PackedVector3Array()
@@ -523,7 +558,7 @@ func _hex_busy(c: Vector3) -> bool:
 	if _in_village():
 		return fortress.construction.hex_owner(c) != null or Construction.core_reason(c) != "" or not fortress.construction.is_free_ground(c, 0.0) \
 				or get_tree().get_first_node_in_group("forest").trees_on([c]) != []
-	for b in fortress.buildings:
+	for b in fortress.construction.parts():
 		if BuildingData.is_outwork(b.kind):
 			var a: Array = b.rect()
 			if c.x > a[0] and c.x < a[2] and c.z > a[1] and c.z < a[3]:

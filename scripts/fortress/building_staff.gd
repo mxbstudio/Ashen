@@ -138,34 +138,46 @@ const WORK_ANIM := {"woodcutter": ["TreeChopping", "axt"], "mine": ["TreeChoppin
 		"sheepfold": ["Farm_Watering", ""]}
 
 
+## Der Flügel, in dem Platz i liegt: nach dem Haupthaus je Flügel Config.wing_jobs, dann die Geschosse (null = Haupthaus).
+func _wing(i: int) -> Wing:
+	var n := i - me.main_places()
+	return me.wings[n / Config.wing_jobs] if n >= 0 and n < me.wings.size() * Config.wing_jobs else null
+
+
 ## Arbeitsplatz Nr. i draußen vor der Seite, die zur Kamera zeigt (Modell-Vorderseite +z, gespiegelt +x), damit
 ## man den Arbeiter sieht statt ihn hinter dem Gebäude zu verlieren. [Stelle, Blickwinkel, weg vom Haus]; Farm: am Beet.
 ## Der Erste steht am Arbeitsplatz, den das Modell mitbringt (Meta „arbeit“), falls es einen gibt.
 func work_place(i: int) -> Array:
+	var wing := _wing(i)
+	var q: Node3D = wing if wing else me
+	if wing:
+		i = (i - me.main_places()) % Config.wing_jobs
 	if me.is_field() and me.built and me.cell_count() > 0 and i < me.workers.size() and _role(i).is_empty():
 		return me.farming.spot(me.workers[i])
-	if i == 0 and is_instance_valid(me.look) and me.look.has_meta("work") and me.tower == Vector2.INF:
-		var pr: Array = me.look.get_meta("work")
+	if i == 0 and is_instance_valid(q.look) and q.look.has_meta("work") and q.tower == Vector2.INF \
+			and (wing == null or _free_for_work(me.get_parent(), q.look.get_meta("work")[0].global_position, wing)):
+		var pr: Array = q.look.get_meta("work")
 		var p: Vector3 = pr[0].global_position
 		var d: Vector3 = pr[1].global_position - p
-		var out := Vector3(p.x - me.global_position.x, 0, p.z - me.global_position.z).normalized()
+		var out := Vector3(p.x - q.global_position.x, 0, p.z - q.global_position.z).normalized()
 		return [Vector3(p.x, 0, p.z), atan2(d.x, d.z), out]
-	var c := me.global_position
-	var lo := Vector2(c.x - me.footprint().x / 2.0, c.z - me.footprint().y / 2.0)
-	var hi := Vector2(c.x + me.footprint().x / 2.0, c.z + me.footprint().y / 2.0)
+	var c := q.global_position
+	var fp: Vector2 = q.footprint() / 2.0
+	var lo := Vector2(c.x, c.z) - fp
+	var hi := Vector2(c.x, c.z) + fp
 	var flip := false
-	if is_instance_valid(me.look):
-		var bb: AABB = me.look.global_transform * (me.look.get_child(0) as MeshInstance3D).get_aabb()
+	if is_instance_valid(q.look):
+		var bb: AABB = q.look.global_transform * (q.look.get_child(0) as MeshInstance3D).get_aabb()
 		lo = Vector2(bb.position.x, bb.position.z)
 		hi = Vector2(bb.end.x, bb.end.z)
-		flip = me.look.get_meta("flip")
+		flip = q.look.get_meta("flip")
 	var side: float = [0.0, -1.5, 1.5, -3.0, 3.0][i % 5]
 	var f := me.get_parent()
 	for front_x in ([flip, not flip]):   # erst vor der Tür, sonst an der anderen Kameraseite
 		var p := Vector3(c.x + side, 0, hi.y + 0.6) if not front_x else Vector3(hi.x + 0.6, 0, c.z + side)
 		p.x = clampf(p.x, lo.x + 0.5, hi.x + 0.6)
 		p.z = clampf(p.z, lo.y + 0.5, hi.y + 0.6)
-		if f == null or not f is Fortress or _free_for_work(f, p):
+		if f == null or not f is Fortress or _free_for_work(f, p, q):
 			return [p, deg_to_rad(135.0) if not front_x else deg_to_rad(-45.0),   # seitlich zur Kamera, halb zum Haus
 					Vector3.RIGHT if front_x else Vector3.BACK]                      # [2] = Richtung vom Haus weg
 	return [work_spot_front(), 0.0, Vector3.BACK]
@@ -230,15 +242,18 @@ func free_seat(r: Node3D) -> void:
 ## 52. Chat (Max: Arbeitende besser ins Gebäude einbinden): Arbeitet er drinnen (unsichtbar)? Nur der Erste arbeitet
 ## draußen vor dem Haus, die anderen gehen durch die Tür hinein; Felder, Gärten und Ställe alle draußen.
 func inside_work(r: Node3D) -> bool:
+	var i := me.workers.find(r)
+	if _wing(i) and (i - me.main_places()) % Config.wing_jobs == 0:
+		return false                   # an jedem Flügel sieht man einen
 	return WORK_ANIM.has(me.kind) and not String(WORK_ANIM[me.kind][0]).begins_with("Farm_") \
-			and me.workers.find(r) >= 1 and _role(me.workers.find(r)).is_empty()   # 56. Chat: Helfer arbeiten sichtbar draußen
+			and i >= 1 and _role(i).is_empty()   # 56. Chat: Helfer arbeiten sichtbar draußen
 
 
-func _free_for_work(f: Node3D, p: Vector3) -> bool:
+func _free_for_work(f: Node3D, p: Vector3, q: Node3D) -> bool:
 	if not f.construction.is_free_ground(p, 0.5):
 		return false
 	var lp := p - f.global_position
-	var mine := me.rect()
+	var mine: Array = q.rect()
 	for a in f.construction.blocked_areas():
 		if a != mine and lp.x > a[0] - 0.4 and lp.x < a[2] + 0.4 and lp.z > a[1] - 0.4 and lp.z < a[3] + 0.4:
 			return false

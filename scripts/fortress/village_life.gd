@@ -80,7 +80,7 @@ func _mood_step(dt: float) -> void:
 ## Grabsteine an der Westmauer (innen), mit Namen.
 func _update_graves() -> void:
 	var cem := _cemetery()
-	var cap := 18 if cem == null else maxi(18, Config.cemetery_graves * cem.level)
+	var cap := 18 if cem == null else maxi(18, Config.cemetery_graves * cem.levels())
 	while _grave_nodes.size() < graves.size() and _grave_nodes.size() < cap:
 		var i := _grave_nodes.size()
 		var g := Node3D.new()
@@ -97,8 +97,8 @@ func _update_graves() -> void:
 		l.position.y = 1.25
 		g.add_child(l)
 		_grave_nodes.append(g)
-	var turn := Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0)) if cem and cem.faces else Basis()
 	for i in _grave_nodes.size():
+		var turn := Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0)) if cem and cem.faces else Basis()
 		_grave_nodes[i].position = _grave_pos(i, cem)
 		(_grave_nodes[i].get_child(0) as Node3D).basis = turn
 	for i in _grave_nodes.size():
@@ -116,7 +116,11 @@ func _cemetery() -> Node3D:
 
 ## Platz des i-ten Grabsteins: auf dem Friedhof je Stufe 12 (Modell „friedhof“: Mitte, links, vorn) – ohne Friedhof an der Westmauer.
 func _grave_pos(i: int, cem: Node3D) -> Vector3:
-	if cem != null and i < Config.cemetery_graves * cem.level:
+	if cem != null and i < Config.cemetery_graves * cem.levels():
+		var w: int = i / Config.cemetery_graves - cem.level   # ab hier liegen sie in den Flügeln
+		if w >= 0:
+			cem = cem.wings[w]
+			i %= Config.cemetery_graves
 		var p := Vector3(-1.35 + (i % 4) * 0.9, 0, -0.3 + (i / 4) * 0.72)
 		if i >= 24:
 			p = Vector3(-3.2 + (i % 6) * 0.95, 0, 2.15 + (i / 6 - 4) * 0.7)

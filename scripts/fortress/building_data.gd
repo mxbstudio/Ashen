@@ -154,6 +154,38 @@ const LANE := 1.6                  # m – so breit bleibt jede Gasse mindestens
 const JOINS := LOW + ["house"]
 
 
+# --- Große Betriebe (1.1.2027, Max): jede Art steht nur einmal, wächst aber weiter: Flügel in die Breite, Geschosse in die Höhe
+## Diese Arten wachsen nicht über ihre Stufen hinaus (Wohnhäuser darf man dafür mehrfach bauen).
+const NO_GROWTH := ["house", "gatework", "stall", "festground", "altar"]
+## Nur diese Haupthäuser lassen sich aufstocken; die anderen tragen ihre vierte Stufe, dort wachsen die Flügel (Modelle: _3_<n>).
+const RAISES := ["kitchen", "woodcutter", "gatherer", "bakery", "sawmill"]
+## So heißen sie ab Config.great_from Ausbauten.
+const GREAT := {"farm": "Great Farmstead", "kitchen": "Great Tavern", "woodcutter": "Timber Yard", "gatherer": "Mushroom Vaults",
+		"storehouse": "Great Granary", "cattle": "Cattle Estate", "pigsty": "Swine Estate", "henhouse": "Great Roost",
+		"sheepfold": "Wool Estate", "workshop": "Great Forge", "bakery": "Great Bakery", "sawmill": "Great Sawmill",
+		"charcoal": "Kiln Field", "mine": "Deep Mine", "quarry": "Great Quarry", "herbgarden": "Cloister Gardens",
+		"ashcatcher": "Ash Works", "cemetery": "Necropolis", "infirmary": "Hospital", "fisherhut": "Fishery"}
+
+
+## Modell eines Flügels: Häuser haben eigene (tools/look/aschenbau.gd, anbau_…), Höfe und Gruben die ihrer Stufen, je Platz
+## (p) eine andere.
+static func wing_file(k: String, floors: int, p: Vector3) -> String:
+	if k in LOW:
+		return LOOK_3D[k] + "_anbau" + ("_%d" % floors if floors > 0 else "")
+	return look_file(k, 1 if k == "cemetery" else 1 + posmod(int(floorf(p.x * 7.0 + p.z * 13.0)), 3))
+
+
+## Grundfläche in m (x, z), fx = Tür nach +x.
+static func footprint(k: String, fx: bool) -> Vector2:
+	return Vector2(3.0, 3.4) if fx and is_slim(k) else Vector2(3.4, 3.0)
+
+
+## Gesperrte Fläche (x0, z0, x1, z1) um p.
+static func rect(p: Vector3, size: Vector2) -> Array:
+	var h := size / 2.0 + Vector2(0.3, 0.3)
+	return [p.x - h.x, p.z - h.y, p.x + h.x, p.z + h.y]
+
+
 static func is_slim(k: String) -> bool:
 	return not k in WIDE
 
@@ -167,13 +199,15 @@ static func tall(p: Vector3) -> bool:
 
 ## Modelldatei (assets/look/3d) einer Art auf Stufe l. Fischerhütte und der Stall ohne Tierart haben nur eine Form, Wohnhäuser
 ## je Platz eine andere (variant 0 bis 2): drei niedrige, mit zweitem Geschoss drei hohe und ein breites zur Kamera hin.
-static func look_file(k: String, l: int, path := "", high := true, variant := 0) -> String:
+static func look_file(k: String, l: int, path := "", high := true, variant := 0, floors := 0) -> String:
 	if k == "house":
 		return "wohnhaus" + (["", "_2", "_3"][variant] if l <= 1 else "_%d" % (5 + variant) if high else "_4")
 	if l > Building.MAX_LEVEL:
 		return LOOK_3D[k] + "_4" + path
 	if l <= 1 or k in ["fisherhut", "stall"]:
 		return LOOK_3D[k]
+	if floors > 0 and high and l == Building.MAX_LEVEL and k in RAISES:
+		return LOOK_3D[k] + "_3_%d" % floors
 	return LOOK_3D[k] + ("_%d" if high or not k in LOW else "_flach_%d") % l
 
 

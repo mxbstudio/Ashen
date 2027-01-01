@@ -1,7 +1,7 @@
 ## Dorfrat (19.12., Entwurf „Denkende Bewohner“ Schritt 3): Alle Config.council_interval s nimmt er den größten Engpass
 ## aus dem Dorfgedächtnis (fortress.ledger) und geht die Kette rückwärts – Essen fehlt, Getreide ist da → die Küche ist
 ## zu klein; Getreide fehlt → Farm; Holz fehlt → Holzfäller; alle Betten belegt → Wohnhaus. Daraus wird ein Vorschlag:
-## ein Gebäude ausbauen oder neu bauen (mit Bauplatz-Wertung). 24.12. (Max): Er entscheidet auch über das Tor – die
+## ein Gebäude ausbauen, vergrößern (Geschoss, Flügel) oder neu bauen (mit Bauplatz-Wertung). 24.12. (Max): Er entscheidet auch über das Tor – die
 ## erste Verstärkung von sich aus, die zweite ab Config.council_gate_day, sonst, wenn das Tor in der letzten Belagerung
 ## unter die Hälfte fiel (dann vor allem anderen) – und baut
 ## dafür, was die Stufe braucht (Zimmerei, Steinbruch, Köhlerei, Mine, Werkstatt). Sprecher ist der Vorsteher, der klügste Erwachsene.
@@ -17,7 +17,7 @@ const FIRST := [["kitchen", "There is grain, and no one can eat it raw. We need 
 	["woodcutter", "The fire ate through the woodpile overnight. Someone has to cut more, every day."]]
 
 var mode := Mode.SUGGEST
-var proposal := {}                 # {key, kind, b (Ausbau) oder pos (Neubau), why, ask}
+var proposal := {}                 # {key, kind, b (Ausbau, mit up: Geschoss oder Flügel bei pos) oder pos (Neubau), why, ask}
 var clearing := {}                 # beschlossener Neubau {kind, pos, faces, day}, auf dessen Platz erst Bäume fallen müssen
 var elder_name := ""               # Vorsteher
 var _declined := {}                # key -> Tag, an dem er abgelehnt wurde (erst am übernächsten Tag wieder)
@@ -107,7 +107,7 @@ func _plan() -> Dictionary:
 		if not g.is_empty():
 			return g
 	# 26.12.: drei Werkstätten laufen weit bis zum nächsten Lager – ein Vorratslager zwischen sie
-	if _far_shops().size() >= 3:
+	if not f.has_built("storehouse") and _far_shops().size() >= 3:
 		var s := _new("storehouse", "Half the day we carry things across the village. We need a storehouse out there.")
 		if not s.is_empty():
 			return s
@@ -187,6 +187,8 @@ func _grow(kind: String, why: String) -> Dictionary:
 		if not f.construction.can_build(b):
 			if b.can_improve() and f.construction.improve_blocker(b) == f.missing_text(f.construction.improve_cost(b)):
 				return _lack(kind, f.cost_missing(f.construction.improve_cost(b)))   # Ausbau geht, sobald das Material da ist
+			if b.can_grow():
+				return _enlarge(b, why)
 			continue
 		var key := "up:%s:%d" % [b.name, b.level]
 		if _declined.get(key, -9) >= f.day - 1:
@@ -197,13 +199,38 @@ func _grow(kind: String, why: String) -> Dictionary:
 	return _new(kind, why)
 
 
+## Ein ausgebauter Betrieb wächst weiter: abwechselnd ein Flügel (wo Platz ist) und ein Geschoss.
+func _enlarge(b: Building, why: String) -> Dictionary:
+	var c: Construction = _fort().construction
+	var key := "grow:%s:%d" % [b.name, b.grown()]
+	if _declined.get(key, -9) >= _fort().day - 1 or b.needs_worker() and _fort().labor.free_count() < Config.wing_jobs:
+		return {}   # abgelehnt, oder niemand frei für neue Plätze
+	var tall := b.next_floor() != null
+	var wide := b.wings.size() < Config.max_wings
+	for up in [true, false] if b.wings.size() > b.floor_sum() else [false, true]:
+		if not (tall if up else wide):
+			continue
+		var cost := c.grow_cost(b, up)
+		if c.grow_blocker(b, up) != "":
+			return _lack(b.kind, _fort().cost_missing(cost))
+		var p := {"key": key, "kind": b.kind, "b": b, "up": up, "why": why,
+				"ask": "Enlarge: %s, %s (%s)?" % [b.display_name(), "another floor" if up else "a new wing", BuildingData.cost_text(cost)]}
+		if not up:
+			var at := c.wing_spot(b)
+			if at.is_empty():
+				continue
+			p.merge({"pos": at[0], "faces": at[1]})
+		return p
+	return {}
+
+
 ## Neues Gebäude dieser Art am besten freien Platz – oder erst das, was es freischaltet bzw. ihm fehlt.
 func _new(kind: String, why: String) -> Dictionary:
 	var f := _fort()
 	var key := "new:" + kind
-	var have: int = f.buildings.filter(func(x): return x.kind == kind).size()
-	if have >= 1 + f.residents.size() * (3 if kind == "house" else 1) / Config.council_per_kind:
-		return {}   # genug von dieser Art für so viele Bewohner
+	if f.construction.taken(kind) or kind == "house" \
+			and f.buildings.filter(func(x): return x.kind == kind).size() >= 1 + f.residents.size() / Config.council_per_house:
+		return {}   # steht schon, oder genug Häuser für so viele Bewohner
 	if _declined.get(key, -9) >= f.day - 1:
 		return {}
 	if not f.growth.kind_unlocked(kind):
@@ -332,7 +359,13 @@ func decline() -> void:
 
 func _carry_out(p: Dictionary, alone: bool) -> void:
 	var f := _fort()
-	if p.has("b"):
+	if p.has("up"):
+		if is_instance_valid(p["b"]) and f.construction.grow_blocker(p["b"], p["up"]) == "":
+			if p["up"]:
+				f.construction.add_floor(p["b"])
+			else:
+				f.construction.add_wing(p["b"], p["pos"], p["faces"])
+	elif p.has("b"):
 		if not is_instance_valid(p["b"]) or not f.construction.can_build(p["b"]):
 			return
 		f.construction.build(p["b"])
@@ -381,7 +414,7 @@ func _show_marker() -> void:
 	_marker.visible = not p.is_empty()
 	if p.is_empty():
 		return
-	_marker.global_position = p["b"].global_position if p.has("b") else p["pos"]
+	_marker.global_position = p["pos"] if p.has("pos") else p["b"].global_position
 	(_marker.get_child(1) as Label3D).text = "Council: " + BuildingData.NAMES[p["kind"]] + ("?" if clearing.is_empty() else ", felling trees")
 
 

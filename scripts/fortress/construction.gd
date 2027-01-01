@@ -88,6 +88,115 @@ func improve_blocker(b: Node3D) -> String:
 	return fort.missing_text(improve_cost(b))
 
 
+# --- Große Betriebe (1.1.2027, Max: „jedes Gebäude nur ein Mal, dafür richtig weit ausbaubar“) --------------------------
+
+var growing: Building              # für ihn wird gerade im Baumenü ein Flügel gesetzt
+
+
+## Steht diese Art schon? Nur Wohnhäuser darf man mehrfach bauen; Ställe gibt es einen je Tierart.
+func taken(kind: String) -> bool:
+	if kind == "stall":
+		return fort.buildings.any(func(b): return b.kind == "stall") \
+				or BuildingData.STALLS.all(func(k): return taken(k))
+	return kind != "house" and fort.buildings.any(func(b): return b.kind == kind)
+
+
+## Alle Häuser, die Platz brauchen: Gebäude und ihre Flügel, ohne das, das gerade versetzt wird.
+func parts() -> Array:
+	var out := []
+	for b in fort.buildings:
+		if b != moving:
+			out.append_array(b.parts())
+	return out
+
+
+## Was der nächste Flügel bzw. das nächste Geschoss (up) kostet.
+func grow_cost(b: Building, up: bool) -> Dictionary:
+	var n := b.grown()
+	var k: float = (Config.grow_cost[0] + Config.grow_cost[1] * n) * (Config.floor_share if up else 1.0)
+	var d := BuildingData.kind_cost(b.kind)
+	for g in d:
+		d[g] = ceili(d[g] * k)
+	d["stein"] = d.get("stein", 0) + Config.grow_stone[0] + Config.grow_stone[1] * n
+	if n >= 2:
+		d["bretter"] = d.get("bretter", 0) + Config.grow_boards * (n - 1)
+	return d
+
+
+## Warum geht der nächste Flügel bzw. das nächste Geschoss (noch) nicht? "" = es geht.
+func grow_blocker(b: Building, up: bool) -> String:
+	if not b.can_grow():
+		return "not now"
+	if up and b.next_floor() == null:
+		if b.wings.size() < Config.max_wings and b.parts().all(func(q): return q.floors >= Config.max_floors or q == b):
+			return "Build a wing first, the floors go on top of it" if not b.kind in BuildingData.RAISES else "Full height. The next wing can rise again"
+		return "Full height" if b.parts().all(func(q): return BuildingData.tall(q.position)) else "It must not hide the fire"
+	if not up and b.wings.size() >= Config.max_wings:
+		return "As wide as it gets"
+	return fort.missing_text(grow_cost(b, up))
+
+
+## Freier Platz für einen Flügel von b, so nah wie möglich: [Lage, Tür nach +x], [] = keiner.
+func wing_spot(b: Building) -> Array:
+	growing = b
+	var out := []
+	var spots := []
+	for q in b.parts():
+		var r := 10.0 if b.is_field() else 8.0
+		spots.append_array(range(-20, 21).map(func(i): return q.position + Vector3(i * 0.5, 0, 0)) if BuildingData.AT_WALL.has(b.kind)
+				else Hex.centers_in(q.position.x - r, q.position.z - r, q.position.x + r, q.position.z + r))
+	spots.sort_custom(func(x, y): return x.distance_squared_to(b.position) < y.distance_squared_to(b.position))
+	var seen := {}
+	for c in spots:
+		var at := place(b.kind, c)
+		if seen.has(at):
+			continue
+		seen[at] = true
+		if _ground_blocker(at[0], b.kind, at[1]) == "":
+			out = at
+			break
+	growing = null
+	return out
+
+
+func add_wing(b: Building, pos: Vector3, fx: bool) -> void:
+	_pay(grow_cost(b, false))
+	b.add_wing(pos, fx)
+	_grew(b, "a new wing")
+
+
+func add_floor(b: Building) -> void:
+	_pay(grow_cost(b, true))
+	b.add_floor(b.next_floor())
+	_grew(b, "another floor")
+
+
+func _grew(b: Building, what: String) -> void:
+	Run.count("built")
+	fort.paths.hex_dirty = true
+	_used_dirty = true
+	fort.get_tree().call_group("forest", "clear_buildings")
+	fort.hearth.fire("kette", b.work_spot())
+	if b.kind == "cemetery":
+		fort.life._update_graves()
+	if b.is_stall():
+		fort.livestock.house_animals()
+	b.wanted = b.capacity()
+	fort.labor._assign_jobs()
+	fort.message.emit("%s grows: %s%s" % [b.display_name(), what, ", %d jobs now" % b.capacity() if b.capacity() > 0 else ""])
+
+
+## Steht ein Flügel von growing bei p nah genug an seinem Betrieb? (Häuser Wand an Wand: quarter.gd)
+func _near_works(kind: String, p: Vector3, fx: bool) -> bool:
+	var size := func(a: Array) -> Rect2: return Rect2(a[0], a[1], a[2] - a[0], a[3] - a[1])
+	var mine: Rect2 = size.call(BuildingData.plot_rect(kind, p, fx))
+	return kind in BuildingData.JOINS or growing.parts().any(func(q):
+		if growing.is_field() or BuildingData.is_outwork(kind):
+			return q.position.distance_to(p) < 2.0 * Config.yard_reach + 2.5
+		var g := Quarter.gap(mine, size.call(BuildingData.plot_rect(kind, q.position, q.faces)))
+		return maxf(g.x, g.y) < 2.5)
+
+
 ## Vierte Stufe: einen der zwei Wege gehen (Gebäude-Menü).
 func ascend(b: Node3D, way: String) -> void:
 	for g in Config.path_cost:
@@ -189,7 +298,7 @@ static func district_of(kind: String) -> Array:
 ## Alle gesperrten Flächen: Natur, Gebäude und Baustellen (Haupthaus).
 func blocked_areas() -> Array:
 	var out: Array = NATURE_AREAS.duplicate()
-	for b in fort.buildings:
+	for b in parts():
 		out.append(b.rect())
 	return out
 
@@ -236,7 +345,7 @@ static func _hides_way(p: Vector3) -> bool:
 ## Wächst dort, wo die Mauern hinkommen, ein Pilzbeet?
 func _on_beds(p: Vector3, fx: bool) -> bool:
 	var w := BuildingData.walls(p, fx).grow(0.6)
-	return fort.buildings.any(func(b): return b != moving and b.beds.any(func(q): return w.has_point(Vector2(q.position.x + b.position.x, q.position.z + b.position.z))))
+	return fort.buildings.any(func(b): return b != moving and b != growing and b.beds.any(func(q): return w.has_point(Vector2(q.position.x + b.position.x, q.position.z + b.position.z))))
 
 
 ## 55. Chat: welche kleine Wabe welches Gebäude (oder welche Baustelle) belegt – Schlüssel Hex.key.
@@ -249,8 +358,8 @@ func hex_owner(c: Vector3) -> Node3D:
 	if _used_dirty:
 		_used_dirty = false
 		_used.clear()
-		for b in fort.buildings:
-			if b.kind != "gatework" and b != moving and Hex.is_inside(b.position):
+		for b in parts():
+			if b.kind != "gatework" and Hex.is_inside(b.position):
 				for h in BuildingData.plot_hexes(b.kind, b.position, b.faces):
 					_used[Hex.key(h)] = b
 	return _used.get(Hex.key(c))
@@ -279,15 +388,15 @@ func place(kind: String, p: Vector3, turned := false) -> Array:
 	var c := place_pos(kind, p)
 	var fx := BuildingData.faces_x(kind, c) != (turned and BuildingData.is_slim(kind))
 	if not kind in BuildingData.JOINS:
-		return [c, fx]
-	for f in [fx, not fx]:
+		return [c, moving.faces if moving and not moving.wings.is_empty() else fx]
+	for f in [moving.faces] if moving and not moving.wings.is_empty() else [fx, not fx]:   # mit Flügeln bleibt er, wie er ist
 		var h := BuildingData.walls(Vector3.ZERO, f).size / 2.0
 		var spots := [[c.distance_to(p) + 0.6, c]]
 		for o in quarter.plots():
 			var r: Rect2 = o[0].grow_individual(h.x, h.y, h.x, h.y)   # Mitte auf dem Rand = Wand an Wand
-			if not o[3] or not r.grow(Quarter.GATE + 2.0).has_point(Vector2(p.x, p.z)):
+			if not o[3] or growing and not o[2] in growing.parts() or not r.grow(Quarter.GATE + 2.0).has_point(Vector2(p.x, p.z)):
 				continue
-			for g in [0.0, Quarter.GATE]:
+			for g in [0.0] if growing else [0.0, Quarter.GATE]:
 				for k in 2:
 					var at := [o[0].position[1 - k] + h[1 - k], o[0].end[1 - k] - h[1 - k]]     # vorn oder hinten bündig
 					if g == 0.0:
@@ -303,7 +412,7 @@ func place(kind: String, p: Vector3, turned := false) -> Array:
 		for x in spots:
 			if _ground_blocker(x[1], kind, f) == "":
 				return [x[1], f]
-	return [c, fx]
+	return [c, moving.faces if moving and not moving.wings.is_empty() else fx]
 
 
 ## Darf an diesem Haus ein Garten angelegt werden? (gebaut, noch keiner, und die Fläche daneben ist frei)
@@ -318,7 +427,7 @@ var _solid: Array = []             # [x0, z0, x1, z1] der festen Häuser (Felder
 func _update_solid() -> void:
 	_solid.clear()
 	var m := 0.3                     # so viel Abstand halten sie zur Wand
-	for b in fort.buildings:
+	for b in parts():
 		if not b.built or b.kind == "festground":
 			continue   # darüber kann man laufen
 		var fp: Vector2 = b.footprint() / 2.0
@@ -371,8 +480,8 @@ func _brook_blocker(p: Vector3) -> String:
 		return "must be right by the brook (east edge, near bank)"
 	if d < 2.0:
 		return "too close to the water"
-	for b in fort.buildings:
-		if BuildingData.is_outwork(b.kind) and b != moving and b.position.distance_to(p) < Config.outwork_gap:
+	for b in parts():
+		if BuildingData.is_outwork(b.kind) and b.position.distance_to(p) < (3.6 if growing and b in growing.parts() else Config.outwork_gap):
 			return "too close to %s" % b.display_name()
 	return ""
 
@@ -397,8 +506,17 @@ const FELL_FIRST := "fell the trees on this spot first"
 
 
 func place_blocker(p: Vector3, kind: String, fx: bool) -> String:
-	if moving:
-		return _ground_blocker(p, kind, fx)   # steht schon, kostet nichts
+	if moving:                     # steht schon, kostet nichts; seine Flügel kommen mit
+		for q in moving.parts():
+			var why := _ground_blocker(p + q.position - moving.position, kind, fx if q == moving else q.faces)
+			if why != "":
+				return why + (" (one of its wings)" if q != moving else "")
+		return ""
+	if growing:
+		var no := grow_blocker(growing, false)
+		return no if no != "" else _ground_blocker(p, kind, fx)
+	if taken(kind):
+		return "it already stands, let it grow instead"
 	if not fort.growth.kind_unlocked(kind):
 		return fort.growth.kind_needs_text(kind)
 	var miss := fort.missing_text(BuildingData.kind_cost(kind), true)
@@ -406,6 +524,8 @@ func place_blocker(p: Vector3, kind: String, fx: bool) -> String:
 
 
 func _ground_blocker(p: Vector3, kind: String, fx: bool) -> String:
+	if growing and not _near_works(kind, p, fx):
+		return "a wing must stand right beside its works"
 	var by_brook := BuildingData.is_outwork(kind)
 	if by_brook:
 		var wet := _brook_blocker(p)
@@ -457,6 +577,8 @@ func add_site(kind: String, pos: Vector3, faces: Variant = null) -> Node3D:
 ## Verlassenes Gebäude zum Start eines Laufs (Run.LAGEN "ruins"), so nah an p wie möglich: fertig oder halb gebaut, das Material
 ## liegt schon da.
 func add_ruin(kind: String, p: Vector3, done: bool) -> void:
+	if taken(kind):
+		return
 	var spots := Hex.centers_in(p.x - 16, p.z - 16, p.x + 16, p.z + 16)
 	spots.sort_custom(func(a, b): return a.distance_squared_to(p) < b.distance_squared_to(p))
 	for c in spots:
@@ -496,6 +618,8 @@ func move(b: Building, pos: Vector3, faces: bool) -> void:
 			r.haul._after_carry()
 		if r.routine._seat_b == b:
 			r._stand_up()
+	for w in b.wings:
+		w.position += pos - b.position
 	b.position = pos
 	b.faces = faces
 	_used_dirty = true
@@ -616,6 +740,8 @@ func site_work(b: Node3D, amount: float) -> void:
 
 ## 16.12. (Max): Der fertige Stall bekommt seine Tierart (Gebäude-Menü).
 func choose_stall(b: Node3D, k: String) -> void:
+	if taken(k):
+		return
 	b.change_kind(k)
 	b.wanted = b.capacity()
 	fort.livestock.house_animals()

@@ -3,6 +3,14 @@
 **Dorf wieder frei vom Nichts (1.1., Max: „Die Dunkelheit ist bei mir aktuell auch im Dorf angekommen“):** Die Kartentextur des Randes wiederholte sich, deshalb lag ihr Nordrand über dem Dorf: Fiel dort ein
 Ort, wurde es südlich vom Feuer schwarz (nur Bild, seit #637). Jetzt `repeat_disable`, und hinter der Mauer gilt die Welt immer als heil, egal wie groß das Dorf wird; auch der Südrand des Lagers wird nicht mehr schwarz. Geprüft mit Bildern bis „alle zehn Orte fort“, Tag und Nacht, und mit geladenem Stand.
 
+**Große Betriebe (1.1., Max: „jedes Gebäude nur ein Mal … sodass richtig große Betriebe entstehen … in die Höhe oder in die Breite“, Wohnhäuser ausgenommen):** Jede Gebäudeart steht nur noch einmal. Ist sie auf Stufe 3, wächst sie im Menü unter Improve
+weiter: **New wing** (+2 Plätze, bis 4 Flügel, Platz auf der Karte wählen, steht Wand an Wand) und **Another floor** (+1 Platz, alle dort 8 % schneller, bis 2 Geschosse auf Haupthaus und jedem Flügel; nur Häuser, nicht Höfe, Ställe und Gruben).
+Mit Platz für bis zu 21 Leute statt 3; ab drei Erweiterungen neuer Name (Great Tavern, Timber Yard, Kiln Field …). Flügel haben eigene Modelle, Geschosse wachsen sichtbar aus dem Dach, in jedem Flügel arbeitet jemand. Farmflügel bringen eigene Beete, Stallflügel Platz für Tiere,
+Friedhofflügel Gräber, Heilerflügel Betten, Lagerflügel Platz. Kosten steigen je Erweiterung (`grow_cost`, `grow_stone`, `grow_boards`). Der Dorfrat schlägt Erweiterungen vor, aber nur, wenn alle Plätze besetzt und zwei Leute frei sind. Versetzen nimmt alle Flügel mit.
+**Alte Spielstände:** Doppelte werden zu Flügeln des besten; was nicht passt, wird erstattet. Der vierte Ausbau mit Wahl bleibt (ein Weg je Art). Geprüft: alle Arten mit vier Flügeln, keine unerreichbare Tür, Speichern, alter Stand mit 22 Gebäuden, Versetzen, Dorfleben.
+Gerechnet (Testspieler ohne Belagerung, gleiche Karte vorher/nachher, 7 Tage, zwei Wälder): einmal gleich (29 zu 30 Leute), einmal 22 zu 18, weil der Dorfrat früh Holz in die Holzfäller steckte; niemand verhungert.
+Offen: Rückmeldung, Handy-Bildrate mit mehreren Großbetrieben, Kosten im echten Lauf.
+
 **Weniger Eisen aus Belagerungen (1.1., Max: „47 Iron aus einer Belagerung … viiiiel zu viel“):** Jeder Brecher und fast jeder zweite Schildträger ließ Eisen fallen, und seit „mehr statt zähere Gegner“ (#639) kommen zu starken
 Dörfern bis zu 2,5-mal so viele. Jetzt hängt die Menge nicht mehr an der Gegnerzahl: Alle einfachen Angreifer einer Nacht zusammen lassen höchstens 6 Eisen fallen (`loot_night`, `rune_drops._scarce`; je mehr schon fiel, desto seltener), ein Boss
 dazu 3. Dasselbe gilt je Ware für Holz, Stoff und Häute, die aus demselben Grund mitgewachsen waren. Asche, Runen, Talismane, Bosse, Beute bei Tag und in der Gruft unverändert; woher Eisen kommt, entscheidet Max noch.

@@ -64,7 +64,22 @@ func _make_herd() -> void:
 		me.add_child(me._herd)
 	var pw := pen_size()
 	me._herd.area = Rect2(-pw.x + 0.3, -0.1, pw.x * 2.0 - 0.6, pw.y)   # der Pferch vor dem Stall
-	me._herd.set_animals(me.animals)
+	for w in me.wings:
+		if w.herd == null:
+			w.herd = AnimalsScript.new()
+			w.herd.area = Rect2(-2.3, -0.1, 4.6, 2.6)
+			w.add_child(w.herd)
+	show_herd()
+
+
+## Die Tiere gleichmäßig auf den Stall und seine Flügel verteilen.
+func show_herd() -> void:
+	var all := me.herds()
+	for i in all.size():
+		var part := {}
+		for sp in me.animals:
+			part[sp] = (me.animals[sp] + all.size() - 1 - i) / all.size()
+		all[i].set_animals(part)
 
 
 ## Stall: halbe Breite und Tiefe des Pferchs vor dem Stall (wächst mit der Stufe).
@@ -85,15 +100,18 @@ func _build_house() -> void:
 		_build_look()
 	if me.kind == "farm":
 		_build_fields()
-	_build_bodies()
+	bodies(me, me._house, me.level > 1)
 	me.staff._build_seats()
 	MeshMerge.merge(me._house)
 
 
+func file() -> String:
+	return BuildingData.look_file(me.kind, clampi(me.level, 1, Building.MAX_LEVEL + int(me.level > Building.MAX_LEVEL)), me.path, BuildingData.tall(me.global_position),
+			posmod(int(floorf(me.position.x * 7.0 + me.position.z * 13.0)), 3), me.floors)   # Wohnhaus: fest je Platz
+
+
 func _build_look() -> void:
-	var file := BuildingData.look_file(me.kind, clampi(me.level, 1, Building.MAX_LEVEL + int(me.path != "")), me.path, BuildingData.tall(me.global_position),
-			posmod(int(floorf(me.position.x * 7.0 + me.position.z * 13.0)), 3))   # Wohnhaus: fest je Platz
-	me.look = LookProp.building(file, me.faces)
+	me.look = LookProp.building(file(), me.faces)
 	me._house.add_child(me.look)
 	var mi: MeshInstance3D = me.look.get_child(0)
 	if mi.mesh.has_meta("fluegel"):   # Windmühle der Bäckerei
@@ -104,18 +122,18 @@ func _build_look() -> void:
 		hub.add_child(me._sails)
 
 
-## Feste Körper: Haupthaus (Stall: der Schuppen hinten) und bei Mine, Steinbruch und Farm ab Stufe 2 der Anbau links.
-func _build_bodies() -> void:
-	if me.is_stall():
-		_body(_box(Vector3(3.4, 2.0, 1.4)), Vector3(0, 1.0, -1.2))
+## Feste Körper von q (Haupthaus oder Flügel) unter root: das Haus (Stall: der Schuppen hinten), bei Mine, Steinbruch und
+## Farm ab Stufe 2 (annex) der Anbau links.
+static func bodies(q: Node3D, root: Node3D, annex: bool) -> void:
+	if q.kind in BuildingData.STALLS:
+		_body(root, _box(Vector3(3.4, 2.0, 1.4)), Vector3(0, 1.0, -1.2))
 	else:
 		# 32. Chat: kein schmaler Spalt zur Mauer, in dem der Held festhängt
-		var gap: float = WorldScript.wall_gap(me.global_position.z - 1.5)
-		var fp := me.footprint()
-		_body(_box(Vector3(fp.x, 3.0, fp.y + gap)), Vector3(0, 1.5, -gap / 2.0))
-		if me.level > 1 and is_instance_valid(me.look) and not BuildingData.is_slim(me.kind):
-			var flip: bool = me.look.get_meta("flip")
-			_body(_box(Vector3(2.4, 3.0, 2.0) if flip else Vector3(2.0, 3.0, 2.4)), Vector3(-0.5, 1.5, -2.7) if flip else Vector3(-2.7, 1.5, -0.5))
+		var gap: float = WorldScript.wall_gap(q.global_position.z - 1.5)
+		var fp: Vector2 = q.footprint()
+		_body(root, _box(Vector3(fp.x, 3.0, fp.y + gap)), Vector3(0, 1.5, -gap / 2.0))
+		if annex and is_instance_valid(q.look) and not BuildingData.is_slim(q.kind):
+			_body(root, _box(Vector3(2.4, 3.0, 2.0) if q.faces else Vector3(2.0, 3.0, 2.4)), Vector3(-0.5, 1.5, -2.7) if q.faces else Vector3(-2.7, 1.5, -0.5))
 
 
 static func _box(size: Vector3) -> BoxShape3D:
@@ -124,19 +142,20 @@ static func _box(size: Vector3) -> BoxShape3D:
 	return box
 
 
-func _body(shape: Shape3D, pos: Vector3) -> void:
+static func _body(root: Node3D, shape: Shape3D, pos: Vector3) -> void:
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	cs.position = pos
 	var body := StaticBody3D.new()
 	body.add_child(cs)
-	me._house.add_child(body)
+	root.add_child(body)
 
 
 ## Farm: ringsum wächst Getreide. Man kann hindurchlaufen.
 func _build_fields() -> void:
-	if me.farming.crops:
-		me.farming.crops.queue_free()
-	me.farming.crops = FieldCrops.new(me)
-	me.add_child(me.farming.crops)
-	me.farming.crops.update(me.farming.cell_state, me.farming.cell_t)
+	for c in me.farming.crops:
+		c.queue_free()
+	me.farming.crops.assign(me.parts().map(func(q): return FieldCrops.new(me, q)))
+	for c in me.farming.crops:
+		me.add_child(c)
+	me.farming.show_crops()

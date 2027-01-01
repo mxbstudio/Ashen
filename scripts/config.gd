@@ -408,6 +408,18 @@ var stone_throw_range := 0.6       # … und reicht so weit wie ein Schuss (Ante
 # Gebäude-Stufen (v0.2): Stufe 2 und 3 kosten so viel Holz
 var upgrade3_stone := 3            # 34. Chat: Stufe 3 kostet zusätzlich so viel Stein
 
+# Große Betriebe (1.1.2027, Max): jedes Gebäude nur einmal, nach Stufe 3 wachsen Flügel (Breite) und Geschosse (Höhe)
+var max_wings := 4                 # Flügel je Betrieb
+var max_floors := 2                # aufgestockte Geschosse je Haus
+var wing_jobs := 2                 # Arbeitsplätze je Flügel (je Geschoss einer)
+var floor_speed := 0.08            # … und so viel schneller arbeiten alle je Geschoss
+var grow_cost := [1.5, 0.35]       # Kosten: Baukosten × (erster Wert + zweiter je Ausbau davor), ein Geschoss …
+var floor_share := 0.75            # … kostet nur diesen Anteil
+var grow_stone := [3, 2]           # dazu Stein: erster Wert + zweiter je Ausbau davor
+var grow_boards := 4               # ab dem dritten Ausbau: so viele Bretter je Ausbau davor nach dem ersten
+var grow_seconds := 6.0            # s, in denen Flügel und Geschosse aus dem Boden wachsen
+var great_from := 3                # ab so vielen Ausbauten heißt er „Great …“ (BuildingData.GREAT)
+
 # --- Sammeln ----------------------------------------------------------------
 var gather_seconds := 1.2          # s pro Einheit, solange man neben der Fundstelle steht (v0.1: 0,6)
 var hero_build_rate := 2.0        # Held an der Baustelle (Knopf „Mitbauen“, 55. Chat): baut so schnell wie 2 Bewohner
@@ -942,7 +954,7 @@ var duty_helpers := 0.15           # so ein Anteil der Erwachsenen hilft höchst
 var duty_load := 3                 # so viel holt bzw. kocht ein Helfer auf einmal
 var wits_noise := 0.12             # Nutzen-Rechnung: Zufall je Klugheits-Stufe unter 5 (Klugheit 1: ±0,48 → oft nicht das Beste)
 var council_interval := 15.0       # Dorfrat: so oft (s) schaut er nach dem größten Engpass
-var council_per_kind := 12        # Dorfrat: höchstens 1 + Bewohner / 12 Gebäude derselben Art
+var council_per_house := 4        # Dorfrat: höchstens 1 + Bewohner / 4 Wohnhäuser
 var plea_interval := 120.0         # Bitten an den Hüter: so viele s (bis × 1,5) zwischen zwei Bitten (Max: alle 2–3 min)
 var plea_range := 25.0             # nur Bewohner in so vielen m um den Held kommen zu ihm
 var plea_enemy_range := 16.0       # kein Gegner so nah am Held

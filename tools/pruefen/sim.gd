@@ -1,5 +1,5 @@
 extends Node
-# Headless-Simulation (19.12. ins Repo): Dorf ohne Belagerungen, Held tut nichts. SCEN=A–D, DAYS, TS (Zeitraffer).
+# Headless-Simulation (19.12. ins Repo): Dorf ohne Belagerungen, Held tut nichts. SCEN=A–D, DAYS, TS (Zeitraffer), SEED (gleicher Wald).
 # Aufruf: SCEN=D DAYS=3 TS=8 ~/gd/godot --headless res://tools/pruefen/sim.tscn
 # SIEGE=1: mit Belagerungen (ab der üblichen ersten Nacht) – prüft Steg, Wachen, Schützen, Hilfe.
 var scen := "A"
@@ -21,6 +21,8 @@ func _ready() -> void:
 	if not sieges:
 		C.siege_first_night = 9999
 	C.render_auto = false
+	if OS.get_environment("SEED") != "":
+		seed(int(OS.get_environment("SEED")))
 	Run.begin("", "bach", 0, [])
 	Run.pending = "start"
 	var m = load("res://scenes/main.tscn").instantiate()

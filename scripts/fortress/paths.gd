@@ -173,7 +173,7 @@ func refresh(dt: float) -> void:
 	cov.fill(0)
 	if outside:
 		# 23. Chat: draußen – nur die Gebäude vor der Mauer sperren
-		for b in fort.buildings:
+		for b in fort.construction.parts():
 			if not Hex.is_inside(b.position):
 				_mark(cov, b.rect())
 	else:

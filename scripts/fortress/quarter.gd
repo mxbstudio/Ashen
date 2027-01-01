@@ -26,9 +26,9 @@ func _init(host: Fortress) -> void:
 	fort = host
 
 
-## Alle Gebäude im Dorf als [Mauern, Tür nach +x, Gebäude, wächst mit].
+## Alle Gebäude und Flügel im Dorf als [Mauern, Tür nach +x, Gebäude, wächst mit].
 func plots() -> Array:
-	return fort.buildings.filter(func(b): return b.kind != "gatework" and b != fort.construction.moving and Hex.is_inside(b.position)).map(
+	return fort.construction.parts().filter(func(b): return b.kind != "gatework" and Hex.is_inside(b.position)).map(
 			func(b): return [BuildingData.walls(b.position, b.faces), b.faces, b, b.kind in BuildingData.JOINS])
 
 
@@ -64,7 +64,13 @@ static func door(h: Array, all: Array, kind: String) -> Array:
 	return [c + Vector2.ONE * 1.35, c]
 
 
+## Art des Hauses für door(): Nur vor dem Haupthaus stehen Tische und Betten, nicht vor seinen Flügeln.
+static func _front(o: Array) -> String:
+	return "" if o[2] is Wing else o[2].kind
+
+
 ## Passen die Mauern eines neuen Hauses hierher? Wand an Wand oder mit Gasse, alle Türen frei, kein Hof ohne Ausgang.
+## Ein Flügel (construction.growing) braucht keine eigene Tür, muss aber an seinem Betrieb stehen.
 func blocker(kind: String, p: Vector3, fx: bool) -> String:
 	var mine := [BuildingData.walls(p, fx), fx, null, kind in BuildingData.JOINS]
 	var all := plots()
@@ -89,10 +95,13 @@ func blocker(kind: String, p: Vector3, fx: bool) -> String:
 		if not next.any(func(t): return _joined(t[0], o[0])):
 			return "leave a lane to: %s (or build wall to wall)" % o[2].display_name()
 	all.append(mine)
-	if mine[3] and door(mine, all, kind).is_empty():
+	var host := fort.construction.growing
+	if host and mine[3] and not next.any(func(o): return o[2] in host.parts()):
+		return "a wing must stand wall to wall with its works"
+	if mine[3] and host == null and door(mine, all, kind).is_empty():
 		return "its door would be blocked"
 	for o in next:
-		if door(o, all, o[2].kind).is_empty():
+		if o[2] is Building and door(o, all, o[2].kind).is_empty():
 			return "this would block the door of: %s" % o[2].display_name()
 	if next.size() + tips.size() > 1 and _closed(all.map(func(o): return o[0]), mine[0].get_center()):
 		return "the yard needs a way out"
@@ -145,7 +154,7 @@ func refresh() -> void:
 	_for = h
 	for o in all:
 		if o[3]:
-			var d := door(o, all, o[2].kind)
+			var d := door(o, all, _front(o))
 			o[2].door = Vector3(d[0].x, 0, d[0].y) if d else o[2].position
 			o[2].tower = d[1] if d else Vector2.INF
 	_run += 1

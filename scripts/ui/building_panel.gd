@@ -143,6 +143,8 @@ func _rebuild() -> void:
 	if b.kind == "altar":
 		_relics()
 	_page("Improve")
+	if b.can_grow():
+		_grow()
 	if _path_open():
 		_paths()
 	if b.kind == "workshop":
@@ -183,7 +185,11 @@ func _header() -> Control:
 	names.add_theme_constant_override("separation", -4)
 	names.add_child(_text(b.display_name(), 34, Color(1, 0.83, 0.48)))
 	var state := _state()
-	names.add_child(_text("Level %d of %d%s" % [b.level, b.max_level(), " · " + state[0] if state[0] != "" else ""], 19, state[1]))
+	var size := "Level %d of %d" % [b.level, b.max_level()]
+	for q in [[b.wings.size(), "wing"], [b.floor_sum(), "floor"]]:
+		if q[0] > 0:
+			size += " · %d %s%s" % [q[0], q[1], "s" if q[0] > 1 else ""]
+	names.add_child(_text(size + (" · " + state[0] if state[0] != "" else ""), 19, state[1]))
 	head.add_child(names)
 	var help := UiStyle.icon_button("info")
 	help.custom_minimum_size = Vector2(58, 58)
@@ -196,6 +202,8 @@ func _header() -> Control:
 
 ## Zustand: arbeitet / ruht – Grund / baut gerade aus.
 func _state() -> Array:
+	if b._rise and b.grown() > 0:
+		return ["growing", Color(1, 0.85, 0.5)]
 	if b.has_site_work() or b._rise:
 		return ["being upgraded", Color(1, 0.85, 0.5)]
 	if b.resting:
@@ -392,14 +400,14 @@ func _tools() -> void:
 ## 16.12. (Max): leerer Stall – welche Tiere sollen hier wohnen? (gilt für immer)
 func _choose_stall() -> void:
 	_box.add_child(_section("Which animals?"))
-	for k in BuildingData.STALLS:
+	for k in BuildingData.STALLS.filter(func(x): return not fortress.construction.taken(x)):
 		var room: int = {"henhouse": Config.stall_hens, "pigsty": Config.stall_pigs, "sheepfold": Config.stall_sheep,
 				"cattle": Config.stall_cattle}[k]
 		var gives := ", ".join(BuildingData.kind_outputs(k).map(func(g): return Goods.name_of(g)))
 		var btn := UiStyle.button("%s – %d places: %s" % [BuildingData.NAMES[k], room, gives], Color(0.85, 0.75, 0.5), 21, Vector2(0, 64))
 		btn.pressed.connect(func(): fortress.construction.choose_stall(b, k); _rebuild())
 		_box.add_child(btn)
-	_box.add_child(_text("The choice is permanent (to change: tear down and rebuild).", 18, Color(1, 1, 1, 0.55)))
+	_box.add_child(_text("The choice is permanent (each kind of stall stands only once).", 18, Color(1, 1, 1, 0.55)))
 
 
 func _animals() -> void:
@@ -556,6 +564,11 @@ func _footer() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_END
 	if b.can_improve():
 		row.add_child(_upgrade())
+	elif b.can_grow() and (_measure > 0 or not _pages.get_child(-1).visible):   # führt zur Seite Improve
+		var more := _offer("", "Enlarge", "Add a wing or another floor", {}, "", true)
+		more.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		more.pressed.connect(func(): _tab = 99; _rebuild())
+		row.add_child(more)
 	if fortress.construction.can_move(b):
 		var mv := UiStyle.button("Move", UiStyle.BONE, 21, Vector2(96, 0))
 		var it := b                # close() leert b
@@ -578,6 +591,21 @@ func _upgrade() -> Button:
 		up.pressed.connect(func(): fortress.construction.build(b); _rebuild())
 	up.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return up
+
+
+## Große Betriebe: ein Flügel in die Breite (Platz wählt man auf der Karte) oder ein Geschoss in die Höhe.
+func _grow() -> void:
+	_box.add_child(_section("Enlarge"))
+	var it := b                    # close() leert b
+	var c: Construction = fortress.construction
+	for up in [false, true] if b.kind in BuildingData.LOW else [false]:
+		var why := c.grow_blocker(b, up)
+		var wait := why == "" or why.begins_with("Missing")
+		_buy("floor" if up else "wing", "Another floor" if up else "New wing", (b.floor_text() if up else b.wing_text()) if wait else why,
+				c.grow_cost(b, up) if wait else {}, (func(): c.add_floor(it)) if up else (func(): close(); get_node("../Build").grow(it)),
+				"" if wait else "—")
+	_hint("There is only one of each works, but it keeps growing: up to %d wings, and up to %d floors on top of every house that doesn't hide the fire." % [
+			Config.max_wings, Config.max_floors])
 
 
 ## Vierte Stufe: zwei Wege, einer davon für den Rest des Laufs. Der erste Tipp wählt aus, erst der zweite baut.

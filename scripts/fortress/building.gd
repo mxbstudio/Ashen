@@ -16,12 +16,16 @@ var level := 0                     # 0 = noch nicht gebaut
 var built := false                 # = level >= 1
 var workers: Array[Node3D] = []    # zugeteilte Bewohner
 var last_workers: Array[Node3D] = []   # 16. Chat: wer zuletzt hier gearbeitet hat (bringt beim Ruhen die Ware weg)
+var wings: Array[Wing] = []        # Flügel: der Betrieb wächst in die Breite (BuildingData.NO_GROWTH tut es nicht) …
+var floors := 0                    # … und in die Höhe: Geschosse auf dem Haupthaus
 var wanted := 0                    # so viele sollen hier arbeiten (Einteilen-Menü; beim Bauen = alle Plätze)
 var resting := false               # wird gerade nicht gebraucht (Lager voll / genug Bögen) -> Arbeiter helfen woanders
 var limits := {}                   # 57. Chat, Gebäude-Menü: Gut -> Grenze („Fällen bis 80“), fehlt = aus (Lager voll)
 var breed := true                  # Stall: Junge bekommen (Gebäude-Menü)
 var path := ""                     # 26.12.: gewählter Weg der vierten Stufe ("a"/"b", BuildingData.PATHS)
-var _rise: Node3D                  # die vierte Stufe wächst gerade aus dem Boden
+var _rise: Node3D                  # vierte Stufe, Flügel oder Geschoss wächst gerade aus dem Boden …
+var _rise_secs := 1.0              # … so lange
+var _rise_done: Callable           # … und dann
 var prayed_day := 0                # 18.12.: Holzaltar – an diesem Tag hat der Held schon gebetet
 var night_work := false            # 18.12. (Max): Nachtarbeit – wer noch Kraft hat, arbeitet nach Feierabend weiter
 var priority := false              # 18.12.: Vorrang – Arbeiter und Material zuerst hierher
@@ -52,6 +56,7 @@ var _plot: MeshInstance3D
 # Jedes Beet: 0 = leer (wird gesät), 1 = wächst (cell_t Sekunden), 2 = reif (wartet auf Ernte).
 # Kein Saatgut: die Farm behält selbst, was sie zum Säen braucht, und liefert Getreide direkt.
 const BEDS := 8
+const WING_BEDS := 16              # … und je Flügel (ein zweiter Hof mit eigenem Feld)
 var _sails: Node3D                 # Bäckerei mit Mühle: Flügel drehen sich
 # --- Ställe (Etappe 7 der Mauer): Tiere wohnen hier und geben Milch, Eier, Stoff, Fleisch und Häute.
 var animals := {}                  # Art -> Anzahl, die hier wohnen (verteilt die Festung, siehe fortress.livestock.house_animals())
@@ -165,6 +170,8 @@ func _forge_ready(r: Dictionary) -> bool:
 func display_name() -> String:
 	if level > MAX_LEVEL and path != "":
 		return BuildingData.PATHS[kind][path][0]
+	if grown() >= Config.great_from:
+		return BuildingData.GREAT[kind]
 	if is_inn():
 		return "Tavern"
 	if has_forge():
@@ -217,6 +224,57 @@ var home: Hut                      # Wohnhaus: wer hier wohnt
 var look: Node3D   # das Modell (Leuchtstellen an/aus: day_night.gd)
 
 
+## Haupthaus und Flügel.
+func parts() -> Array:
+	return [self] + wings
+
+
+## Aufgestockte Geschosse am ganzen Betrieb.
+func floor_sum() -> int:
+	return wings.reduce(func(n, w): return n + w.floors, floors)
+
+
+## So oft ist er über die Stufen hinaus gewachsen.
+func grown() -> int:
+	return wings.size() + floor_sum()
+
+
+## So viel zählt er, wo die Stufe zählt (Lagerplatz, Gräber).
+func levels() -> int:
+	return level + grown()
+
+
+## Wächst er noch über seine letzte Stufe hinaus?
+func can_grow() -> bool:
+	return built and _rise == null and not kind in BuildingData.NO_GROWTH and (level >= MAX_LEVEL or BuildingData.is_outwork(kind))
+
+
+## Was ein Flügel bringt.
+func wing_text() -> String:
+	match kind:
+		"storehouse": return "+%d space for every good" % Config.storehouse_bonus
+		"cemetery": return "+%d graves, +%d jobs" % [Config.cemetery_graves, Config.wing_jobs]
+		"farm": return "A second field with %d beds, +%d jobs" % [WING_BEDS, Config.wing_jobs]
+	return "+%d %s+%d jobs" % [stall_room(2), "places, ", Config.wing_jobs] if is_stall() else "+%d jobs" % Config.wing_jobs
+
+
+## Was ein Geschoss bringt.
+func floor_text() -> String:
+	return "+%d space for every good" % Config.storehouse_bonus if kind == "storehouse" \
+			else "+1 job, everyone works %d %% faster" % roundi(Config.floor_speed * 100)
+
+
+## Hier kommt das nächste Geschoss hin: auf den niedrigsten Teil, das Haupthaus zuerst (null = keins mehr). Vor dem Feuer
+## bleiben die Häuser niedrig.
+func next_floor() -> Node3D:
+	var best: Node3D = null
+	for q in parts() if kind in BuildingData.LOW else []:
+		if (q != self or kind in BuildingData.RAISES) and q.floors < Config.max_floors and BuildingData.tall(q.position) \
+				and (best == null or q.floors < best.floors):
+			best = q
+	return best
+
+
 ## Farm (29. Chat): Hof mit Feldern ringsum.
 func is_field() -> bool:
 	return kind == "farm"
@@ -237,7 +295,7 @@ func change_kind(k: String) -> void:
 
 ## So viele Tiere passen in diesen Stall.
 func stall_room(at_level := -1) -> int:
-	var l := level if at_level < 0 else at_level
+	var l := (level if at_level < 0 else at_level) + 2 * wings.size()
 	match kind:
 		"cattle": return Config.stall_cattle * l
 		"pigsty": return Config.stall_pigs * l
@@ -260,18 +318,17 @@ func animal_count() -> int:
 
 ## Anzahl der Beete der Farm (Baustelle: die der Stufe 1).
 func cell_count() -> int:
-	return BEDS * maxi(level, 1)
+	return BEDS * maxi(level, 1) + WING_BEDS * wings.size()
 
 
 ## Grundfläche in m (x, z).
 func footprint() -> Vector2:
-	return Vector2(3.0, 3.4) if faces and BuildingData.is_slim(kind) else Vector2(3.4, 3.0)
+	return BuildingData.footprint(kind, faces)
 
 
 ## Gesperrte Fläche (x0, z0, x1, z1) – Lage relativ zur Festung.
 func rect() -> Array:
-	var h := footprint() / 2.0 + Vector2(0.3, 0.3)
-	return [position.x - h.x, position.z - h.y, position.x + h.x, position.z + h.y]
+	return BuildingData.rect(position, footprint())
 
 
 ## Baukosten (Stufe 1) in Holz – siehe auch build_cost().
@@ -321,26 +378,27 @@ func _replant(wood_in: int) -> void:
 			break
 
 
-## Freie Stellen im Hof rings um das Haus (Setzlinge der Försterei, Pilzbeete).
+## Freie Stellen im Hof rings um das Haus und seine Flügel (Setzlinge der Försterei, Pilzbeete).
 func _yard_spots() -> Array:
-	var f := get_parent()
-	if not f is Fortress:
-		return []
-	var c := global_position
-	var lo := Vector2(global_position.x, global_position.z) - footprint() / 2.0
-	var hi := Vector2(global_position.x, global_position.z) + footprint() / 2.0
-	if is_instance_valid(look):   # das Modell ist größer als die Grundfläche
-		var bb: AABB = look.global_transform * (look.get_child(0) as MeshInstance3D).get_aabb()
+	return parts().reduce(func(pts, q): return _spots_around(q, pts), []) if get_parent() is Fortress else []
+
+
+func _spots_around(q: Node3D, pts: Array) -> Array:
+	var f: Fortress = get_parent()
+	var c := q.global_position
+	var lo: Vector2 = Vector2(c.x, c.z) - q.footprint() / 2.0
+	var hi: Vector2 = Vector2(c.x, c.z) + q.footprint() / 2.0
+	if is_instance_valid(q.look):   # das Modell ist größer als die Grundfläche
+		var bb: AABB = q.look.global_transform * (q.look.get_child(0) as MeshInstance3D).get_aabb()
 		lo = Vector2(bb.position.x, bb.position.z)
 		hi = Vector2(bb.end.x, bb.end.z)
-	var pts := []
 	for k in 18:
 		var p := Hex.spot(c, 20.0 * k + (10.0 if k % 2 else 0.0), 4.0 if k % 2 else 3.0)
 		if p.x > lo.x - 0.3 and p.x < hi.x + 0.3 and p.z > lo.y + 0.8:
 			continue                   # im Haus oder davor
 		var o: Node3D = f.construction.hex_owner(Hex.center(p))
-		if (o == null or o == self) and Lanes.dist(p.x, p.z) > 1.2 and Hex.on_side(c, p, 1.0) and f.construction.is_free_ground(p, 0.6) \
-				and pts.all(func(q): return q.distance_to(p) > 1.4):
+		if (o == null or o == q) and Lanes.dist(p.x, p.z) > 1.2 and Hex.on_side(c, p, 1.0) and f.construction.is_free_ground(p, 0.6) \
+				and pts.all(func(x): return x.distance_to(p) > 1.4):
 			pts.append(p)
 	return pts
 
@@ -359,7 +417,7 @@ var beds: Array = []
 
 
 func bed_count(l: int) -> int:
-	return Config.mushroom_beds + Config.mushroom_beds_level * (l - 1)
+	return Config.mushroom_beds + Config.mushroom_beds_level * (l - 1 + 2 * wings.size())
 
 
 func _plant_beds() -> void:
@@ -371,6 +429,15 @@ func _plant_beds() -> void:
 		bed.global_position = spots[i * spots.size() / n]   # rundum verteilt
 		beds.append(bed)
 	get_tree().call_group("resources", "tend")
+
+
+## Die Beete neu um das Haus verteilen (versetzt, neuer Flügel); wofür kein Platz ist, das fällt weg, bis der nächste Ausbau neue anlegt.
+func _move_beds() -> void:
+	var spots := _yard_spots()
+	while beds.size() > spots.size():
+		beds.pop_back().queue_free()
+	for i in beds.size():
+		beds[i].global_position = spots[i * spots.size() / beds.size()]
 
 
 ## Material für die Baustelle: Gut -> Menge.
@@ -587,13 +654,19 @@ func wanted_workers() -> int:
 
 
 func capacity(at_level := -1) -> int:
+	var n := main_places(at_level)
+	return n + Config.wing_jobs * wings.size() + floor_sum() if n > 0 else 0
+
+
+## Plätze im Haupthaus.
+func main_places(at_level := -1) -> int:
 	var l := mini(level if at_level < 0 else at_level, MAX_LEVEL)   # die vierte Stufe bringt eine Wirkung, keine Plätze
 	if l <= 0 or not needs_worker():
 		return 0
 	if kind == "woodcutter" or kind == "gatherer":
 		return l + 1   # Stufe 1: 2 Arbeiter, jede Stufe einer mehr
 	if is_field():
-		return clampi(ceili(float(cell_count()) / maxf(Config.field_cells_per_farmer, 1)), 1, 4)
+		return clampi(ceili(float(BEDS * l) / maxf(Config.field_cells_per_farmer, 1)), 1, 4)
 	if is_stall():
 		return mini(l, BuildingStaff.ROLES[kind].size() + 1)   # 56. Chat: Stufe 2 Melker o. ä., Stufe 3 Schlachter
 	if kind == "infirmary":
@@ -608,7 +681,7 @@ func description(l := 1) -> String:
 	if l > MAX_LEVEL and path != "":
 		return BuildingData.path_text(kind, path)
 	match kind:
-		"storehouse": return "+%d space for wood, food, stone and every other good" % (Config.storehouse_bonus * l)
+		"storehouse": return "+%d space for wood, food, stone and every other good" % (Config.storehouse_bonus * (l + grown()))
 		"farm": return "grain around the farmhouse (%d beds), %s – sow, wait about 2 days, then reap everything at once: %d grain per bed" % [
 				BEDS * l, _places(l), Config.field_yield]
 		"stall": return "Still empty – choose which animals should live here"
@@ -633,7 +706,7 @@ func description(l := 1) -> String:
 				"; fruit trees: every second harvest is %d fruit" % Config.orchard_fruit if l >= 2 else ". Level 2: fruit trees (orchard)"]
 		"ashcatcher": return "%s, %d ash each every %d s – %d× during ash rain. Ash buys shapes for your attacks or remains as a legacy at the end of the run" % [
 				_places(l), Config.ashcatch_ash, int(Config.ashcatch_seconds), roundi(Config.rain_catch)]
-		"cemetery": return "Room for %d graves – grief fades faster, mourners visit the grave. 1 gravedigger: buries the dead (funeral) and tends the graves" % (Config.cemetery_graves * l)
+		"cemetery": return "Room for %d graves – grief fades faster, mourners visit the grave. 1 gravedigger: buries the dead (funeral) and tends the graves" % (Config.cemetery_graves * (l + grown()))
 		"infirmary": return "%d healers: learn healing here, then heal residents and guards in the village (%d health every %d s)" % [
 				Config.healer_places * l, int(Config.healer_amount), int(Config.healer_interval)]
 		"festground": return "The village celebrates here: hold a village feast in the Storage menu (mood +%d for %s days)" % [
@@ -784,22 +857,19 @@ func take_down() -> void:
 		LookProp.set_lit(look, false)
 	(_plot.mesh as PlaneMesh).size = footprint() + Vector2(0.6, 0.6)
 	modeler._build_house()         # steht kurz am neuen Platz, damit Beete und Garten ihre Stelle finden
-	if not beds.is_empty():
-		var spots := _yard_spots()
-		while beds.size() > spots.size():
-			beds.pop_back().queue_free()   # so viel Platz ist hier nicht; der nächste Ausbau legt neue an
-		for i in beds.size():
-			beds[i].global_position = spots[i * spots.size() / beds.size()]
+	_move_beds()
 	if home:
 		home.place_garden()
 	_house.queue_free()
 	_house = null
 	look = null
 	_sails = null
-	if _herd:
-		_herd.visible = false
-	if farming.crops:
-		farming.crops.visible = false
+	for w in wings:
+		w.clear()
+	for h in herds():
+		h.visible = false
+	for c in farming.crops:
+		c.visible = false
 	_plot.visible = true
 	modeler._make_site()
 	get_parent().construction._update_solid()
@@ -813,13 +883,56 @@ func settle() -> void:
 	progress = 0.0
 	Sfx.play_at("gate", global_position, 0.0, 0.0)
 	modeler._build_house()
+	for w in wings:
+		w.build()
 	modeler._make_herd()
-	if _herd:
-		_herd.visible = true
+	for h in herds():
+		h.visible = true
 	get_parent().construction._update_solid()
 	if replants():
 		_plant_grove()
 	update_label()
+
+
+## Die sichtbaren Tiere: am Stall und an seinen Flügeln.
+func herds() -> Array:
+	return ([_herd] + wings.map(func(w): return w.herd)).filter(is_instance_valid)
+
+
+## Neuer Flügel bei pos; now = steht sofort (Spielstand), sonst wächst er aus dem Boden.
+func add_wing(pos: Vector3, fx: bool, n := 0, now := false) -> void:
+	var w := Wing.new(self, pos, fx, n)
+	get_parent().add_child(w)
+	wings.append(w)
+	var done := func():
+		w.build()
+		if is_field():
+			farming._init_cells()
+			modeler._build_fields()
+		if kind == "gatherer":
+			_move_beds()
+			_plant_beds()
+		if replants():
+			_plant_grove()
+		modeler._make_herd()
+		get_parent().construction._update_solid()
+		update_label()
+	if now:
+		done.call()
+	else:
+		_raise(w, w.look_file(), Config.grow_seconds, done)
+
+
+## Ein Geschoss mehr auf dem Teil q (next_floor).
+func add_floor(q: Node3D) -> void:
+	q.floors += 1
+	_raise(q, modeler.file() if q == self else q.look_file(), Config.grow_seconds, func():
+		if q == self:
+			modeler._build_house()
+		else:
+			q.build()
+		get_parent().construction._update_solid()
+		update_label())
 
 
 var _hammer_ms := 0
@@ -912,7 +1025,7 @@ func _advance(dt: float) -> Dictionary:
 				if r[1] == "learn":
 					work += 0.5 * w.efficiency() * w.skill_factor(cat)
 			w.train(cat, dt * Config.work_share * (staff.helper("learn") if r.size() > 0 and r[1] == "learn" else 1.0))
-	work *= 1.0 + staff.helper("speed")
+	work *= (1.0 + staff.helper("speed")) * (1.0 + Config.floor_speed * floor_sum())
 	match kind:
 		"cemetery":
 			_burial_work(dt * work)
@@ -1034,10 +1147,10 @@ var _mill_t := 0.0
 
 
 func _mill_step(dt: float) -> void:
-	if input.get("getreide", 0.0) < 1.0 or input.get("mehl", 0.0) >= Config.mill_bake_flour * 3.0:
+	if input.get("getreide", 0.0) < 1.0 or input.get("mehl", 0.0) >= Config.mill_bake_flour * _rounds():
 		_mill_t = 0.0
 		return
-	_mill_t += dt * maxf(staff.helper("mill"), 1.0)   # 56. Chat: Müller
+	_mill_t += dt * maxf(staff.helper("mill"), 1.0) * (1.0 + 0.5 * grown())   # 56. Chat: Müller
 	while _mill_t >= Config.mill_seconds and input.get("getreide", 0.0) >= 1.0:
 		_mill_t -= Config.mill_seconds
 		input["getreide"] -= 1.0
@@ -1064,8 +1177,13 @@ func _produce(good: String, amount: float, secs: float) -> int:
 ## So viel darf am Gebäude liegen, bevor es wartet. Farm: die Ernte von vier Beeten (mindestens).
 func output_cap() -> float:
 	if is_field():
-		return maxf(OUTPUT_MAX, 4.0 * Config.field_yield)
-	return OUTPUT_MAX
+		return maxf(OUTPUT_MAX, 4.0 * Config.field_yield) * (1.0 + 0.5 * wings.size())
+	return OUTPUT_MAX * (1.0 + 0.25 * grown())
+
+
+## Für so viele Durchgänge liegen Zutaten bereit: drei, im großen Betrieb einer je Arbeiter.
+func _rounds() -> float:
+	return maxf(3.0, workers.size())
 
 
 ## Wie viel kann noch abgeholt werden (ohne das schon Reservierte)?
@@ -1115,15 +1233,15 @@ func input_need(g: String) -> float:
 		if not built or wanted == 0 or _limit_hit:
 			return 0.0
 		var kept := _coal_kept(get_parent())
-		var left: float = maxf(Config.smelter_coal * 3.0 - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)
+		var left: float = maxf(Config.smelter_coal * _rounds() - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)
 		return left if kept == 0.0 else clampf(get_parent().amount(g) - kept, 0.0, left)
 	if not built or resting or workers.is_empty():
 		return 0.0
 	if has_mill() and g == "getreide":   # Getreide für die Mühle: Vorrat für 3 Backgänge (Mehl zählt mit)
-		return maxf(Config.mill_bake_flour * 3.0 - input.get("getreide", 0.0) - input.get("mehl", 0.0)
+		return maxf(Config.mill_bake_flour * _rounds() - input.get("getreide", 0.0) - input.get("mehl", 0.0)
 				- incoming.get("getreide", 0.0), 0.0)
 	var per: float = my_recipe()["in"].get(g, 0)
-	return maxf(per * 3.0 - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)   # Vorrat für 3 Durchgänge
+	return maxf(per * _rounds() - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)   # Vorrat für _rounds Durchgänge
 
 
 ## Wie viel soll vorrätig sein? Werkstatt: Holz für zwei Bögen · Kochstelle: Getreide für 6 Brei.
@@ -1131,7 +1249,7 @@ func input_wanted() -> float:
 	var g := input_good()
 	if g == "" or not built or resting or workers.is_empty():
 		return 0.0
-	var want := Config.bow_wood_cost * 2.0 if kind == "workshop" else 6.0
+	var want := (Config.bow_wood_cost * 2.0 if kind == "workshop" else 6.0) * _rounds() / 3.0
 	return maxf(want - input.get(g, 0.0) - incoming.get(g, 0.0), 0.0)
 
 
@@ -1143,8 +1261,19 @@ func drop_spot(rng: RandomNumberGenerator) -> Vector3:
 ## Vierte Stufe: das neue Haus schiebt sich aus dem Boden durch das alte, am Ende schlägt die Glocke.
 func ascend(way: String) -> void:
 	path = way
-	_rise = LookProp.building(BuildingData.look_file(kind, MAX_LEVEL + 1, path), look.get_meta("flip"))
-	add_child(_rise)
+	_raise(self, BuildingData.look_file(kind, MAX_LEVEL + 1, path), Config.path_seconds, func():
+		improve()
+		Sfx.play("bell")
+		Lights.cold_flash(global_position, 7.0, AshFx.EMBER, 2.0)
+		get_parent().message.emit("%s stands. There is no way back" % display_name()))
+
+
+## Das neue Modell von q (Haupthaus oder Flügel) schiebt sich in secs aus dem Boden, dann done.
+func _raise(q: Node3D, file: String, secs: float, done: Callable) -> void:
+	_rise = LookProp.building(file, q.faces)
+	q.add_child(_rise)
+	_rise_secs = secs
+	_rise_done = done
 	_timer_rise = 0.0
 
 
@@ -1154,21 +1283,18 @@ var _timer_rise := 0.0
 func _rise_step(delta: float) -> void:
 	var was := _timer_rise
 	_timer_rise += delta
-	var k := minf(_timer_rise / Config.path_seconds, 1.0)
+	var k := minf(_timer_rise / _rise_secs, 1.0)
 	_rise.position = Vector3(sin(_timer_rise * 37.0) * 0.025, -7.0 * (1.0 - k) * (1.0 - k * 0.4), 0)
 	if floorf(was / 0.45) != floorf(_timer_rise / 0.45):
 		var a := randf() * TAU
-		ImpactFx.dust(get_parent(), global_position + Vector3(cos(a), 0, sin(a)) * randf_range(1.5, 3.0), Vector3.UP)
+		ImpactFx.dust(get_parent(), _rise.global_position * Vector3(1, 0, 1) + Vector3(cos(a), 0, sin(a)) * randf_range(1.5, 3.0), Vector3.UP)
 		get_tree().call_group("camera", "impact", 0.05)
 		Sfx.play_at("slam", global_position, -14.0, 0.2)
 	if k < 1.0:
 		return
 	_rise.queue_free()
 	_rise = null
-	improve()
-	Sfx.play("bell")
-	Lights.cold_flash(global_position, 7.0, AshFx.EMBER, 2.0)
-	get_parent().message.emit("%s stands. There is no way back" % display_name())
+	_rise_done.call()
 
 
 func _process(delta: float) -> void:
@@ -1205,4 +1331,7 @@ func hit(target: Node3D, amount: float, _heal: Dictionary) -> void:
 ## Wo stehen die Fischer? Nebeneinander am Steg.
 func outwork_spot(r: Node3D) -> Vector3:
 	var i := maxi(workers.find(r), 0)
+	if i >= main_places() and not wings.is_empty():
+		i -= main_places()
+		return wings[i / Config.wing_jobs % wings.size()].position - position + Vector3(1.6 + 0.4 * (i % Config.wing_jobs), 0, 0.3 - 0.6 * (i % Config.wing_jobs))
 	return Vector3(1.6 + 0.4 * i, 0, 0.3 - 0.6 * i)

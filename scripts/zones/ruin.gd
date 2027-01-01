@@ -313,14 +313,19 @@ func _build() -> void:
 ## Seine Häuser am alten Platz [Modell, Stelle, gespiegelt], nur vom Feuer weggerückt, damit in der Mitte Platz zum Kämpfen ist.
 static func houses() -> Array:
 	var out := []
+	var all: Array = Run.rival["buildings"].duplicate()
 	for b in Run.rival["buildings"]:
+		for w in b[7] if b.size() > 7 else []:   # Flügel großer Betriebe
+			all.append([b[0], w[0], w[1], 2, "", w[2]])
+	for b in all:
 		var p := Vector3(b[1], 0, b[2]) - Fortress.FIRE_POS
 		p = p.normalized() * sqrt(p.length_squared() + PLAZA * PLAZA)
 		if not BuildingData.LOOK_3D.has(b[0]) or p.length() > REACH - 2.0 or absf(p.x) < 3.4 and p.z > 0.0:   # vorn führt der Weg hinein
 			continue
 		if out.any(func(o): return o[1].distance_to(p) < 3.6):
 			continue
-		out.append([BuildingData.look_file(b[0], clampi(int(b[3]), 1, Building.MAX_LEVEL + int(b[4] != "")), b[4], true, posmod(int(b[1] * 7.0 + b[2] * 13.0), 3)), p, b[5]])
+		out.append([BuildingData.look_file(b[0], clampi(int(b[3]), 1, Building.MAX_LEVEL + int(b[4] != "")), b[4], true, posmod(int(b[1] * 7.0 + b[2] * 13.0), 3),
+				int(b[6]) if b.size() > 6 else 0), p, b[5]])
 	return out
 
 

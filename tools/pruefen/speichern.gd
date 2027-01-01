@@ -22,6 +22,11 @@ func _ready() -> void:
 		b.improve()
 		if k == "stall":
 			f.construction.choose_stall(b, "cattle")
+		if k in ["kitchen", "farm", "stall"]:   # 1.1.: große Betriebe
+			var w := f.construction.wing_spot(b)
+			f.construction.add_wing(b, w[0], w[1])
+			if k == "kitchen":
+				f.construction.add_floor(b)
 	f.livestock.herd["kuh"] = 3
 	f.livestock.house_animals()
 	f.crafting.order_gear("waffe")
@@ -58,7 +63,7 @@ func _ready() -> void:
 	if names.call(d1) != names.call(d2):
 		print("UNTERSCHIED Bewohner")
 		bad += 1
-	var blds := func(d): return d["fort"]["buildings"].map(func(b): return "%s/%d%s" % [b["kind"], b["level"], "/moved" if b["moved"] else ""])
+	var blds := func(d): return d["fort"]["buildings"].map(func(b): return "%s/%d%s%s" % [b["kind"], b["level"], "/moved" if b["moved"] else "", "/%s/%s" % [b["floors"], b["wings"]] if b.get("wings") else ""])
 	if blds.call(d1) != blds.call(d2):
 		print("UNTERSCHIED Gebäude: ", blds.call(d1), " -> ", blds.call(d2))
 		bad += 1

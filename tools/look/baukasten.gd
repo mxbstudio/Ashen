@@ -466,11 +466,18 @@ func zwerchgiebel(o: Vector3, w: float) -> void:   # Quergiebel über der Traufe
 func geschoss(l: int, hoch: bool) -> float:
 	return (2.0 if l > 2 else 1.05) if hoch and l > 1 else (0.95 if l > 2 else 0.0)
 
+## Aufgestockte Betriebe (1.1.2027): so viele volle Geschosse kommen unter dem Dach dazu, jedes kragt etwas weiter aus.
+var mehr := 0
+func mehrstock(h: float, w: float, d: float, licht_ := 0.7) -> float:
+	for i in mehr: stock(v(0, h + 0.05, 0.05), w + 0.06 * i, d + 0.05 * i, 2.0, 3, 2, licht_); h += 2.05
+	return h
+
 ## Alles über dem Erdgeschoss (Oberkante h), gibt die Traufhöhe zurück. Hoch: Stufe 2 Kniestock, Stufe 3 volles Geschoss
 ## mit Gaube. Sonst (Häuser zur Kamera hin): Stufe 2 ein Quergiebel, Stufe 3 dazu der Kniestock.
 func aufbau(w: float, d: float, h: float, hr: float, l: int, hoch: bool, laengs := true, licht_ := 0.7) -> float:
 	var g := geschoss(l, hoch)
 	if g > 0.0: stock(v(0, h + 0.05, 0.05), w, d, g, 3, 2, licht_); h += g + 0.05; w += 0.12; d += 0.08
+	h = mehrstock(h, w, d, licht_)
 	satteldach(v(0, 0, 0.05), w, d, h, hr, laengs)
 	if laengs and not hoch and l > 1: zwerchgiebel(v(-0.7, h, 0.75), 1.4)
 	if not laengs and l > (2 if hoch else 1): gaube(v(w * 0.5 - 0.45, h + 0.35, 0.1))

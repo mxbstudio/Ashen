@@ -137,7 +137,7 @@ func _keeper(score: float, m: Dictionary) -> Dictionary:
 	for k in ["level", "slots", "levels", "branches", "forms", "run_forms", "armor", "gear", "runes", "talismans", "equipped"]:
 		hero[k] = d["player"][k]
 	return {"score": score, "mask": m, "gate": siege.gate.level, "hero": hero,
-			"buildings": d["fort"]["buildings"].filter(func(b): return b["level"] > 0).map(func(b): return [b["kind"], b["x"], b["z"], b["level"], b["path"], b["fx"]])}
+			"buildings": d["fort"]["buildings"].filter(func(b): return b["level"] > 0).map(func(b): return [b["kind"], b["x"], b["z"], b["level"], b["path"], b["fx"], b.get("floors", 0), b.get("wings", [])])}
 
 
 static func erbe_write(e: Dictionary) -> void:
@@ -215,6 +215,8 @@ func _collect() -> Dictionary:
 				"moved": b.level > 0 and not b.built, "night": b.night_work, "prio": b.priority})
 		if not b.beds.is_empty():
 			d["fort"]["buildings"].back()["beds"] = b.beds.map(func(x): return x.state())
+		if b.grown() > 0:
+			d["fort"]["buildings"].back().merge({"floors": b.floors, "wings": b.wings.map(func(w): return [w.position.x, w.position.z, w.faces, w.floors])})
 		if b.is_field():
 			var e: Dictionary = d["fort"]["buildings"].back()
 			e["cell_state"] = b.farming.cell_state.duplicate()
@@ -412,24 +414,59 @@ static func _split_court(e: Dictionary) -> Array:
 		return d)
 
 
+## Seit dem 1.1.2027 gibt es jedes Gebäude außer dem Wohnhaus nur einmal: Aus alten Ständen wird das höchste seiner Art der
+## Betrieb, die anderen werden an ihrem Platz seine Flügel. Was sie an Waren hatten, was zu viel ist und ein zweiter Weg der
+## vierten Stufe kommt als Gut -> Menge zurück.
+static func _join_doubles(list: Array) -> Dictionary:
+	var back := {}
+	var give := func(c: Dictionary): for g in c: back[g] = back.get(g, 0.0) + float(c[g])
+	var main := {}
+	for e in list:
+		var old: Variant = main.get(e["kind"])
+		if old == null or [int(e["level"]), int(e.get("path", "") != "")] > [int(old["level"]), int(old.get("path", "") != "")]:
+			main[e["kind"]] = e
+	for e in list.duplicate():
+		var m: Dictionary = main[e["kind"]]
+		if is_same(m, e) or e["kind"] == "house":
+			continue
+		list.erase(e)
+		give.call(e.get("input", {}))
+		give.call(e.get("output", {}))
+		if e.get("path", "") != "":
+			give.call(Config.path_cost)
+		if int(e["level"]) == 0:
+			continue                   # Baustelle
+		if e["kind"] in BuildingData.NO_GROWTH or m.get("wings", []).size() >= Config.max_wings:
+			give.call(BuildingData.kind_cost(e["kind"]))
+			continue
+		m.get_or_add("wings", []).append([e["x"], e["z"], e.get("fx"), 0])
+		if int(m.get("wanted", -1)) >= 0:
+			m["wanted"] = int(m["wanted"]) + mini(maxi(int(e.get("wanted", 0)), 0), Config.wing_jobs)
+	return back
+
+
 func _apply_buildings(saved: Array) -> void:
 	var list := []
 	for e in saved:
+		if str(e["kind"]) in GONE_KINDS:
+			continue   # gestrichen (Baustelle oder Gebäude aus älteren Spielständen)
+		if e["kind"] == "church":
+			e["kind"] = "altar"   # 19.12.: Kloster und Altar sind eins
+		if e["kind"] == "orchard":
+			e["kind"] = "herbgarden"   # 19.12.: der Obstgarten ist Stufe 2 des Kräutergartens
+			e["level"] = maxi(int(e.get("level", 0)), 1)
 		list.append_array(_split_court(e) if e["kind"] == "house" and not e.has("fx") else [e])
+	var back := _join_doubles(list)
 	for e in list:
 		var kind := str(e["kind"])
-		if kind in GONE_KINDS:
-			continue   # gestrichen (Baustelle oder Gebäude aus älteren Spielständen)
-		if kind == "church":
-			kind = "altar"   # 19.12.: Kloster und Altar sind eins
 		var lvl := int(e.get("level", 0))
-		if kind == "orchard":
-			kind = "herbgarden"   # 19.12.: der Obstgarten ist Stufe 2 des Kräutergartens
-			lvl = maxi(lvl, 1)
 		var b: Node3D = fortress.construction.add_site(kind, Vector3(float(e["x"]), 0, float(e["z"])), e.get("fx"))
 		b.path = str(e.get("path", ""))
+		b.floors = int(e.get("floors", 0))
 		for i in mini(lvl, b.max_level()):
 			b.improve()
+		for w in e.get("wings", []):
+			b.add_wing(Vector3(float(w[0]), 0, float(w[1])), BuildingData.faces_x(kind, Vector3(float(w[0]), 0, float(w[1]))) if w[2] == null else bool(w[2]), int(w[3]), true)
 		if e.get("moved", false):
 			b.take_down()              # wurde beim Speichern gerade versetzt
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()
@@ -457,6 +494,8 @@ func _apply_buildings(saved: Array) -> void:
 				b.farming.cell_t[i] = float(tt[i]) if i < tt.size() else 0.0
 			b.farming.grow(0.0)
 		b.update_label()
+	for g in back:
+		fortress.add_good(g, back[g])
 
 
 func _apply_player(p: Dictionary) -> void:

@@ -61,7 +61,7 @@ func _update_lit() -> void:
 		LookProp.set_lit(l, Lights.night > 0.35 and FirstNight.lit_at(l.global_position))
 	for b in get_tree().get_nodes_in_group("buildings"):
 		_night_lamp(b, Lights.night > 0.35)
-	for b in get_tree().get_nodes_in_group("buildings"):
+	for b in get_tree().get_nodes_in_group("buildings") + get_tree().get_nodes_in_group("wings"):
 		var look = b.get("look")
 		if not is_instance_valid(look) or not look.has_meta("lit_r"):
 			continue

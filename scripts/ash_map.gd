@@ -159,7 +159,7 @@ func _draw_ways(n: Node2D) -> void:
 
 
 func _draw_bodies(n: Node2D) -> void:
-	for b in get_tree().get_nodes_in_group("buildings"):
+	for b in get_tree().get_nodes_in_group("buildings") + get_tree().get_nodes_in_group("wings"):
 		if b.built and b.shadow_radius() > 0.0:
 			var foot := [b.footprint() * 0.5, 2.2]
 			if is_instance_valid(b.look):
@@ -167,7 +167,7 @@ func _draw_bodies(n: Node2D) -> void:
 			_body(n, b.global_position, foot[0], foot[1])
 	var reach := extent.length() * 0.5
 	for r in Lights.occluders_around(center, reach):
-		if not r.is_in_group("buildings"):
+		if not r.is_in_group("buildings") and not r is Wing:
 			var s: float = r.shadow_radius()
 			_body(n, r.global_position, Vector2(s, s) * 0.8, s * 1.3)
 	var forest := get_tree().get_first_node_in_group("forest")

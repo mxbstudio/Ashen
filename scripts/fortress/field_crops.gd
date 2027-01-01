@@ -14,16 +14,26 @@ static var _clump: ArrayMesh
 var _mat := ShaderMaterial.new()
 var _cut := {}                     # Beet -> true: abgeerntet, noch nicht neu gesät (Stoppeln)
 var _last: Array = []
+var _first := 0                    # dieses und die nächsten _count Beete der Farm stehen hier
+var _count := 0
 
 
-func _init(farm: Building) -> void:
+
+## q = das Haupthaus oder ein Flügel der Farm, um den das Getreide steht.
+func _init(farm: Building, q: Node3D) -> void:
+	position = q.position - farm.position
+	var n := Building.BEDS * farm.level
+	_first = 0 if q == farm else n + Building.WING_BEDS * farm.wings.find(q)
+	_count = n if q == farm else Building.WING_BEDS
 	_mat.shader = preload("res://shaders/getreide.gdshader")
 	_mat.set_shader_parameter("cam_right", LookProp.CAM.x)
-	add_child(_stalks(farm))
+	add_child(_stalks(farm, q))
 
 
 ## reap = Beet -> Anteil, der schon gemäht ist (im Shader 1 + Anteil).
-func update(state: Array, time: Array, reap := {}) -> void:
+func update(all: Array, times: Array, reap := {}) -> void:
+	var state := all.slice(_first, _first + _count)
+	var time := times.slice(_first, _first + _count)
 	var v := PackedFloat32Array()
 	v.resize(MAX_CELLS)
 	v.fill(-1.0)
@@ -34,19 +44,19 @@ func update(state: Array, time: Array, reap := {}) -> void:
 			v[i] = -2.0 if _cut.has(i) else -1.0
 		else:
 			_cut.erase(i)
-			v[i] = 1.0 + reap.get(i, 0.0) if state[i] == 2 else clampf(time[i] / maxf(Config.field_grow_seconds, 1.0), 0.0, 1.0)
+			v[i] = 1.0 + reap.get(_first + i, 0.0) if state[i] == 2 else clampf(time[i] / maxf(Config.field_grow_seconds, 1.0), 0.0, 1.0)
 	_last = state.duplicate()
 	_mat.set_shader_parameter("cells", v)
 
 
 ## Büschel ohne Reihen und ohne gerade Kanten: Rauschen macht Rand und Dichte ungleichmäßig, jedes gehört zum nächsten Beet.
-func _stalks(farm: Building) -> MultiMeshInstance3D:
+func _stalks(farm: Building, q: Node3D) -> MultiMeshInstance3D:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(farm.position)
+	rng.seed = hash(q.position)
 	var noise := FastNoiseLite.new()
 	noise.seed = rng.randi() % 1000
 	noise.frequency = 0.45
-	var beds := range(farm.cell_count()).map(func(i): return farm.farming._cell_local(i))
+	var beds := range(_first, _first + _count).map(func(i): return farm.farming._cell_local(i) - position)
 	var step: float = Config.eco(STEP, STEP * 1.35)
 	var at: Array = []             # [Ort, Beet, wie weit außen im Beet (0…1)]
 	var n := ceili(Config.yard_reach / step)
