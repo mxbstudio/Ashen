@@ -19,6 +19,7 @@ var _grow_vis := 0.0
 var _wild_t := 0.0                 # Takt für das Nachwachsen von selbst
 var _grid := {}                    # Vector2i -> Array[int]
 var _moved := false                # Spielstand von vor einer Änderung der Karte (andere Zahl an Bäumen)
+var _now := PackedInt32Array()     # Nummer vor dem Auslichten (1.1.2027) -> heutige Nummer, −1 = dort steht keiner mehr
 var _base := 0                     # so viele Bäume kommen aus der Karte; dahinter die Plätze der Förstereien
 var _labels := {}                  # Baum -> [Label3D, Restzeit]
 ## 22.12. (große Karte, ~11 000 Bäume): gezeichnet und mit Kollision versehen werden nur die Bäume rund um den Helden.
@@ -82,6 +83,10 @@ func _ready() -> void:
 func setup(trees: Array) -> void:
 	for t in trees:
 		var i := _pos.size()
+		if t.size() > 3:               # Auslichten (1.1., Max: lichterer Wald)
+			_now.append(-1)
+			continue
+		_now.append(i)
 		_pos.append(t[0])
 		_height.append(t[1])
 		_yaw.append(t[2])
@@ -888,18 +893,23 @@ func load_data(d: Dictionary, same: bool) -> void:
 		var i := _add_tree(Vector3(float(e[0]), 0, float(e[1])), float(e[2]), float(e[3]))
 		_wood[i] = _share(i, Config.tree_wood)
 	var old := int(d.get("base", 0))
-	var at := func(k): return int(k) + (_base - old if int(k) >= old else 0)   # 27.12.: am Ende kamen die Bäume im Dorf dazu
-	_moved = old != _base
+	var thick := old == _now.size()   # Stand von vor dem Auslichten
+	_moved = old != _base and not thick
+	var at := func(k: String) -> int:
+		if thick and int(k) < old:
+			return _now[int(k)]
+		return int(k) + (_base - old if int(k) >= old else 0)   # 27.12.: am Ende kamen die Bäume im Dorf dazu
 	if same and old > 0:
-		for k in d.get("cut", {}):
-			_wood[at.call(k)] = mini(int(d["cut"][k]), _share(at.call(k), Config.tree_wood))
-		for k in d.get("dir", {}):
-			_dir[at.call(k)] = float(d["dir"][k])
-		for k in d.get("part", {}):
-			_part[at.call(k)] = float(d["part"][k])
+		var cut: Dictionary = d.get("cut", {})
+		for k in cut:
+			if at.call(k) >= 0:
+				_wood[at.call(k)] = mini(int(cut[k]), _share(at.call(k), Config.tree_wood))
+		for part in [["dir", _dir], ["part", _part], ["grow", _grow]]:
+			var from: Dictionary = d.get(part[0], {})
+			for k in from:
+				if at.call(k) >= 0:
+					part[1][at.call(k)] = float(from[k])
 		for i in _wood.size():
 			if _wood[i] > 0 and not standing(i):
 				_fall_dir(i)   # ältere Stände kennen die Richtung nicht
-		for k in d.get("grow", {}):
-			_grow[at.call(k)] = float(d["grow"][k])
 	_refresh_view()

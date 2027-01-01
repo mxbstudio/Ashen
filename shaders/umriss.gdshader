@@ -12,7 +12,7 @@ stencil_mode read, write, compare_not_equal, 1;   // je Bildpunkt nur einmal, au
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform vec3 color : source_color = vec3(1.0);
-uniform float width = 3.0;        // Bildpunkte bei 1080 Höhe
+uniform float width = 1.8;        // Bildpunkte bei 1080 Höhe
 uniform float veil = 0.14;
 
 void vertex() {

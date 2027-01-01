@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Kalter Dunst als neuer Grundlook (1.1., Max nach dem Vorbild offrealm, „Der vibe. Die Farben.“, Wahl „Nur der Dunst“, Probe https://claude.ai/artifact/Ux1NHHnHKshLPnA7hQ1WeQ):** Graugrüne Mitteltöne statt Schwarz, totes Gras unter flacher Asche, heller Nebel,
+in dem die Ferne verschwindet; nachts verbirgt Nebel statt Schwarz, was das Licht nicht erreicht. Nur Feuer, Glut und Treffer haben Farbe. Gegner und Bewohner stehen dunkel davor, der Held ist unverändert, die Ringe um die Stämme sind weicher. Umrisse hinter Bäumen schmaler und gedämpft.
+Kanten werden jetzt überall geglättet (FXAA), vor allem im Battery Saver, der die Welt gröber zeichnet und deshalb pixelig wirkte. Der Kampf ist unverändert (ruhiger Kampf nicht gewählt), die Gruft auch.
+**Lichterer Wald:** draußen steht je nach Lage gut ein Drittel bis die Hälfte weniger Bäume (By the Brook: 45 %, am Kartenrand dicht wie bisher, im Lager unverändert; Holzfäller im Dorf merken nichts). Bis 45 m vor dem Tor bleiben dort 74 statt 137 Bäume, rund 3000 Holz. Alte Spielstände: gefällte Bäume bleiben gefällt (geprüft).
+Regler: „Cold mist“ (`look_haze`, 0 = klar), „Dark corners and film grain“ (`look_grade`). Geprüft mit Bildern: Kampf am Tor, Wald, Dorf Tag/Nacht, weit herausgezoomt, Bach, Battery Saver mit 60 % Auflösung, Horde mit 299 Kriechern, zwei Gruft-Räume. Bildzeit am Rechner ohne Grafikkarte praktisch gleich (221 zu 213 ms, Battery Saver 95 zu 98 ms).
+Offen: Rückmeldung, Handy-Bildrate.
+
 **Dash unterbricht keine Attacken mehr (1.1., Max: „Der Dash soll nicht die Attacken unterbrechen“):** Das Ausholen läuft im Dash weiter, der Schlag fällt auch mitten in der Bewegung, und der Held dreht sich dabei zum Gegner. Endet der Dash außer Reichweite,
 bleibt der angefangene Schlag geladen und holt beim nächsten Gegner nur noch den Rest aus. Ansturm und Enterhaken bewegen den Helden selbst und warten deshalb das Ende des Dashs ab (höchstens 0,33 s). Gemessen (15 s, Dash alle 0,75 s): vorher 0 bis 1 Schläge, jetzt 11 bis 17, genau so viele wie ohne Dash.
 Geprüft: alle Angriffe, Combos, The Thousand Cuts. Kämpfe mit viel Dash werden dadurch leichter. Offen: Rückmeldung, Balance im echten Lauf.
@@ -7,7 +14,7 @@ Geprüft: alle Angriffe, Combos, The Thousand Cuts. Kämpfe mit viel Dash werden
 **Starker Nebel, klarere Figuren (1.1., Max: „optisch noch zu unübersichtlich“, Wahl „Nebel mit klareren Figuren“, Probe https://claude.ai/artifact/Kv4HgF2rXVpGDfP5kuN88K):** Dichter Nebel zieht in Bänken über den Boden
 und verschluckt Kleinkram; um den Held und um sichtbare Gegner reißt er auf (versteckte verrät er nicht), Bewohner stehen dunkel davor. Gegner sind bleich mit dunkelroter Glut. **Nach Max' Rückmeldung zu #645** sieht der Held wieder aus wie vorher, die Bäume stehen wieder ganz, und um jeden Stamm liegt
 ein schwacher Ring: Mulde in der Asche mit hellem, freiem Rand (`nadelteppich.gdshader`). Umrisse hinter Bäumen sind im Nebel tags und nachts klar zu sehen. Schwarzen Nebel hat Max nach einer Probe abgelehnt, der helle bleibt. Gilt auch im Battery Saver (zwei statt drei Nebelschichten), bei der Horde und in der Gruft (dort nur kriechender Nebel am Boden, Figuren unverändert).
-Stärke: Regler „Haze in the distance“ (`look_haze`, 0 = kein Nebel). Geprüft mit Bildern: Kampf, Dorf Tag/Nacht, Battery Saver, Gruft (drei Räume), Horde, Holzfällen. Bildzeit am Rechner ohne Grafikkarte rund 7 % länger. In der Probe stieg der
+(Farben und Gegner-Bleiche davon am selben Tag durch den kalten Dunst ersetzt.) Geprüft mit Bildern: Kampf, Dorf Tag/Nacht, Battery Saver, Gruft (drei Räume), Horde, Holzfällen. Bildzeit am Rechner ohne Grafikkarte rund 7 % länger. In der Probe stieg der
 Gegner-Kontrast von 5 auf 11 %. Offen: Rückmeldung, Handy-Bildrate.
 
 **Dorf wieder frei vom Nichts (1.1., Max: „Die Dunkelheit ist bei mir aktuell auch im Dorf angekommen“):** Die Kartentextur des Randes wiederholte sich, deshalb lag ihr Nordrand über dem Dorf: Fiel dort ein

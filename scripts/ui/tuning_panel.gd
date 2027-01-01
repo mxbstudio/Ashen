@@ -14,8 +14,8 @@ const SoundPanel := preload("res://scripts/ui/sound_panel.gd")
 const ENTRIES := [
 	# 28. Chat (Wunsch Max): auf die wichtigsten ~40 Werte gekürzt – alle übrigen stehen weiter in config.gd.
 	["View & Tech"],
-	["Grim colors (color only in light)", "look_grade", 0, 1.5, 0.05, "0 = image as before"],
-	["Film grain", "look_grain", 0, 2, 0.1, "only with grim colors"],
+	["Dark corners and film grain", "look_grade", 0, 1.5, 0.05, "0 = off"],
+	["Film grain", "look_grain", 0, 2, 0.1, "only with dark corners"],
 	["Impact (camera shake)", "impact", 0, 2, 0.1, "0 = off, 1 = normal"],
 	["Blood", "blood", 0, 2, 0.25, "splatter on hits, pools under the dead; 0 = off"],
 	["Camera width m (zoom)", "camera_width", 8, 32, 1, "also: two fingers, +/− or mouse wheel"],
@@ -26,7 +26,7 @@ const ENTRIES := [
 	["Attackers visible s", "attacker_reveal", 0, 6, 0.5, "after a hit on the hero, also behind/in the dark"],
 	["Shadows on (1) / off (0)", "shadows", 0, 1, 1, "Trees, rocks, buildings"],
 	["Graphics: 3D resolution", "render_scale", 0.3, 1.0, 0.05, "less = more FPS, controls stay sharp"],
-	["Haze in the distance", "look_haze", 0, 1, 0.1, "cold veil at the top of the screen; 0 = off"],
+	["Cold mist", "look_haze", 0, 1, 0.1, "pale fog above ground; 0 = off"],
 	["Figure shadows from fire m", "shadow_figure", 0, 0.5, 0.02, "hero and residents cast long shadows; 0 = off"],
 	["Soft light edges", "light_fade", 0, 1.5, 0.1, "Light and sight circle fade out long; 0 = short like up to #423"],
 	["Graphics: automatic resolution", "render_auto", 0, 1, 1, "1 = draw coarser briefly at low FPS"],

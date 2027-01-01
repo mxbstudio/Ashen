@@ -1,6 +1,7 @@
 // Aschewelt (24.12., Max): warmes Feuerlicht läuft weich in kaltes Mondlicht aus, der Boden ist dicke, weiche Asche. Ein bildfüllendes
 // Rechteck (darkness.gd) liest das fertige Bild und die Tiefe, rechnet daraus die Stelle in der Welt aus und beleuchtet
 // sie neu: Asche als Höhenfeld mit Verwehungen und Spuren (ash_map.gd), Feuer von der Seite, kaltes Mond-/Taglicht.
+// Kalter Dunst (1.1., Max): graugrüne Mitteltöne statt Schwarz, totes Gras, heller Nebel, in dem die Ferne verschwindet.
 // Orange gehört der Glut (31.12.): Feuer leuchtet orange, Laternen und Fenster fahl wie Talg, am Tag nur weiß; Stoffe sind fast
 // farblos. Die Laterne des Helden wird erst orange, wenn Glut in sie strömt (flare).
 // Alles, was vor dem Rechteck durchsichtig gezeichnet wird, fehlt im Bild: Wege, Bach und Acker sind deshalb „scissor“,
@@ -35,7 +36,7 @@ uniform vec4 cold_col[8];
 uniform int cold_count = 0;
 uniform float night = 1.0;
 uniform float moon = 1.0;         // Helligkeit außerhalb des Lichts (Regler Brightness, Darkness at night)
-uniform float haze = 0.3;
+uniform float haze = 1.0;         // Regler „Cold mist“
 uniform float madness = 0.0;
 uniform float siege = 0.0;
 uniform float boss_night = 0.0;
@@ -118,6 +119,21 @@ float height(vec2 p) {
 	return h;
 }
 
+// Totes Gras als gemalte Striche (b = Meter nach rechts, Meter in die Tiefe): 0 dunkler Fuß … 1 helle Spitze, ohne Wiederholung
+float blades(vec2 b, float wide, float tall) {
+	float best = 0.0;
+	for (int k = -1; k <= 1; k++) {
+		float c = floor(b.x / wide) + float(k);
+		float lean = (hash2(vec2(c, 3.0)).x - 0.5) * 0.5;
+		float y = (b.y + hash2(vec2(c, 1.0)).y * 7.0) / tall;
+		vec2 h = hash2(vec2(c, floor(y)));
+		float t = fract(y);
+		float x = abs(b.x / wide - c - 0.5 - (h.x - 0.5) * 0.9 - lean * t * t) / (1.0 - t * 0.85);
+		best = max(best, smoothstep(0.62, 0.25, x) * step(h.y, 0.85) * (0.25 + 0.75 * t) * (0.6 + 0.4 * h.x));
+	}
+	return best;
+}
+
 void vertex() {
 	POSITION = vec4(VERTEX.xy * 2.0, 0.0, 1.0);
 	v_dir = -INV_VIEW_MATRIX[2].xyz;
@@ -158,7 +174,7 @@ void fragment() {
 		N = normalize(cross(dot(r, r) < dot(l, l) ? r : l, dot(u, u) < dot(d, d) ? u : d));
 		N *= dot(N, v_dir) > 0.0 ? -1.0 : 1.0;
 #ifdef SPAR
-		leaves = smoothstep(0.12, 0.40, min(length(r - l), length(u - d)));   // Nadeln: zerklüftet in beiden Richtungen
+		leaves = smoothstep(0.04, 0.16, min(length(r - l), length(u - d)));   // Nadeln: zerklüftet in beiden Richtungen
 #else
 		for (int i = 0; i < 8; i++) {   // Nadeln: viele Tiefensprünge ringsum
 			float a = float(i) * 2.4;
@@ -179,7 +195,7 @@ void fragment() {
 	float drift = texture(ash_tex, p / 21.0).r;
 	float grain = texture(ash_tex, p / 2.3).b;
 	float bare = gm.r * mix(0.55, 1.2, smoothstep(0.3, 0.7, texture(noise_tex, p * 0.13).g));   // Wege: Asche unregelmäßig weggetreten
-	float cover = mix(0.55, 1.0, smoothstep(0.08, 0.42, drift * 0.7 + grain * 0.3)) * (1.0 - bare * 0.92);
+	float cover = 0.0;   // Asche auf Dächern, Fels und Böschung
 	float cap = 0.0;    // Ascheschicht auf den Dächern (Kennfarbe Blau, aschenhaus.gdshader)
 	float fig = 0.0;    // Figur: keine Asche, dunkler als der Boden, damit sie sich abhebt
 	float foot = 0.0;   // an Wänden hochgewehte Asche
@@ -208,7 +224,7 @@ void fragment() {
 		up = max(max(up, foot) * (1.0 - fig), cap);
 		up = mix(up, 1.0 - wet, step(w.y, 0.0));   // Böschung
 		leaves *= 1.0 - fig;
-		cover = mix(up * 0.96, cover, ground);
+		cover = up * 0.96 * (1.0 - ground);
 		vec3 n = normalize(N + (texture(ash_tex, (p + w.y) / 2.2).rgb - 0.5) * 0.12 * cover);
 		n = normalize(mix(n, normalize(N * vec3(1.0, 0.4, 1.0) + vec3(0.0, 0.95, 0.0)), max(foot, cap * 0.35)));
 		N = normalize(mix(n, ground_n, ground));
@@ -247,13 +263,13 @@ void fragment() {
 	vec3 amb = mix(vec3(0.16, 0.19, 0.235) + vec3(0.54, 0.55, 0.55) * sky,
 			(vec3(0.034, 0.050, 0.080) + vec3(0.085, 0.130, 0.205) * sky) * moon, nt);
 	amb += mix(vec3(0.15, 0.17, 0.195), vec3(0.020, 0.032, 0.055) * moon, nt) * max(N.y, 0.0) * (1.0 - ground * 0.65);
+	vec3 chill = vec3(0.0);
 	for (int i = 0; i < cold_count; i++) {   // Altar, Runen, Wegmarken, Segen
-		amb += cold_col[i].rgb * cold[i].w * pow(1.0 - smoothstep(0.0, cold[i].z, length(p - cold[i].xy)), 2.0) * mix(0.15, 0.55, nt);
+		chill += cold_col[i].rgb * cold[i].w * pow(1.0 - smoothstep(0.0, cold[i].z, length(p - cold[i].xy)), 2.0) * mix(0.15, 0.55, nt);
 	}
 	float contact = 1.0 - 0.68 * smoothstep(0.08, 0.95, gm.g);    // dunkel am Fuß der Wände
 	fire *= mix(1.0, contact, 0.45);
 	amb *= mix(1.0, contact, 0.75 * max(ground, foot));
-	vec3 lit = amb + fire * mix(0.6, 1.0, nt);
 
 	// ---- Stoffe
 #ifdef SPAR
@@ -262,34 +278,36 @@ void fragment() {
 		around += linear_screen(SCREEN_UV + vec2(i < 2 ? 18.0 : -18.0, (i & 1) == 0 ? 18.0 : -18.0) * px) * 0.25;
 	}
 	float wide = max(dot(around, vec3(0.3, 0.59, 0.11)), 0.0005);
-	float near = wide;
+	float near = mix(wide, 0.025, 0.65);   // nur vier Proben ringsum: allein daran gemessen würden Dächer und Nadeln fleckig
 #else
 	vec3 around = pow(textureLod(screen_tex, SCREEN_UV, 5.5).rgb, vec3(2.2));
 	float wide = max(dot(around, vec3(0.3, 0.59, 0.11)), 0.0005);
 	float near = max(dot(pow(textureLod(screen_tex, SCREEN_UV, 3.5).rgb, vec3(2.2)), vec3(0.3, 0.59, 0.11)), 0.0004);
 #endif
 	float shade = mix(0.55, 1.0, smoothstep(0.12, 0.8, ls / wide));   // echte Schatten (Bäume, Figuren) auf der Asche
-	vec3 ash = mix(vec3(0.50, 0.485, 0.47), vec3(0.62, 0.61, 0.60), smoothstep(0.3, 0.8, texture(noise_tex, p * 0.03).r));
-	ash *= (0.82 + 0.26 * grain) * mix(0.86, 1.04, drift) * (1.0 + 0.35 * cap);
-	vec3 earth = mix(vec3(0.055, 0.047, 0.043) * (0.6 + 0.9 * grain), mix(vec3(ls), src, 0.35) / wide * 0.07, smoothstep(0.3, 0.7, bare));   // Weg, Acker
-	vec3 floor_c = mix(earth, ash, cover) * lit * mix(1.0, shade, ground);
 	float ember = smoothstep(0.80, 0.93, (src.r - src.b) / max(src.r, 0.001)) * smoothstep(0.25, 0.6, src.r);   // Glut, nicht angeleuchtetes Holz
 	float cold_glow = smoothstep(0.75, 0.9, (src.g - src.r) / max(src.g, 0.001)) * smoothstep(0.2, 0.5, src.g);   // Pilze, Kräuter, Maskenaugen leuchten kalt
-	vec3 thing = mix(vec3(ls), src, mix(0.28, 0.62, fig)) * mix(1.05, 1.0, nt);
-	thing = mix(thing, vec3(ls) * vec3(0.75, 0.72, 0.72), leaves * 0.35);
-	thing = thing * mix(1.0, 0.9, nt) + vec3(0.150, 0.138, 0.135) * mix(1.0, mix(clamp(ls / near, 0.25, 2.2), clamp(sqrt(ls) * 4.6 + 0.04, 0.1, 1.9), leaves), mix(0.7, 1.0, leaves)) * lit * (1.0 - ember) * (1.0 - 0.8 * wet) + src * fire * 0.3;
-	thing += vec3(0.034, 0.050, 0.078) * (0.25 + sky) * clamp(ls / near, 0.35, 1.8) * moon * nt * step(0.05, gm.g) * (1.0 - fig) * (1.0 - ember);   // Mond auf Gebäuden: die Form bleibt lesbar
-	thing *= 1.0 - 0.5 * fig * (1.0 - ember) * smoothstep(0.05, 0.6, max(fire.r, 1.0 - nt));
-	thing += ash * lit * leaves * smoothstep(0.02, 0.22, ls) * 0.30;
-	thing = mix(thing, src * vec3(2.4, 1.7, 1.2), ember);
-	thing = mix(thing, src * 1.3, cold_glow);
-	// Schwelbrand: verkohlte Stellen, in deren Rissen es nachts noch glimmt
-	float smoulder = smoothstep(0.60, 0.78, textureLod(noise_tex, p * 0.037 + 0.41, 3.0).g) * ground * (1.0 - bare);
-	float crack = smoulder > 0.0 ? smoothstep(0.60, 0.98, texture(ash_tex, p / 5.2 + 0.3).a) : 0.0;
-	floor_c *= 1.0 - smoulder * (0.25 + 0.4 * crack);
-	vec3 col = mix(thing, floor_c, mix(cover, 1.0, ground) * (1.0 - ember * (1.0 - ground)));
+	vec2 b = vec2(dot(p, map_right), dot(p, map_fwd));
+	vec3 floor_c = vec3(0.0);
+	if (ground > 0.0) {   // totes Gras, in den Mulden flache Asche, dazwischen getretene Wege
+		float blade = blades(b, 0.075, 0.62);
+#ifndef SPAR
+		blade = max(blade, blades(b + 31.7, 0.11, 0.95) * 0.9);
+#endif
+		float patches = texture(noise_tex, p * 0.017).r * 0.65 + texture(noise_tex, p * 0.052 + 0.2).g * 0.35;
+		floor_c = mix(vec3(0.074, 0.084, 0.068), vec3(0.152, 0.156, 0.126), smoothstep(0.34, 0.66, patches));
+		floor_c *= 0.80 + mix(0.10, 0.62, smoothstep(0.38, 0.62, texture(noise_tex, p * 0.083 + 0.6).b)) * (blade - 0.38);
+		floor_c = mix(floor_c, vec3(0.185, 0.190, 0.180) * (0.9 + 0.2 * grain), smoothstep(0.50, 0.72, drift * 0.6 + patches * 0.5) * 0.7);
+		floor_c = mix(floor_c, vec3(0.128, 0.104, 0.086) * (0.75 + 0.5 * grain), smoothstep(0.25, 0.75, bare));
+		floor_c *= mix(0.50, 1.0, shade) * mix(0.45, 1.0, contact);
+	}
+	float relief = clamp(ls / near, 0.12, 2.4);
+	vec3 tone = clamp(src / max(ls, 0.002), vec3(0.6), vec3(1.5, 1.3, 1.05));
+	vec3 thing = mix(vec3(0.098, 0.102, 0.098) * mix(vec3(1.0), tone, 0.30) * (0.30 + 0.70 * relief),
+			vec3(0.026, 0.037, 0.033) * (0.5 + 0.9 * relief), leaves);
+	thing = mix(thing, vec3(0.118, 0.125, 0.118) * (0.7 + 0.6 * grain) * (0.25 + 0.75 * relief), cover * (1.0 - leaves) * 0.85);
 
-	// ---- Nacht: draußen kaltes Mondlicht, das Feuer läuft weich darin aus
+	// ---- Licht darauf: trüber Tag, nachts mattes Mondlicht; kräftig leuchtet nur das Feuer
 	vec2 pa = p + v_dir.xz * ((1.4 - w.y) / min(v_dir.y, -0.01));   // Rauch hängt auf 1,4 m
 	vec2 wr = texture(noise_tex, pa * 0.012 + vec2(TIME * 0.0012, -TIME * 0.0008)).rg - 0.5;
 	float smoke = texture(noise_tex, pa * 0.022 + wr * 0.35 + vec2(TIME * 0.0022, TIME * 0.0012)).b * 0.7
@@ -297,59 +315,53 @@ void fragment() {
 	smoke = smoothstep(0.30, 0.85, smoke);
 	float La = light_at(pa);
 	float inside = smoothstep(0.0, 0.60, L);
-	vec3 mood = mix(vec3(1.0), vec3(1.9, 0.62, 0.45), boss_night);
-	float press = 1.0 - siege * (0.12 + 0.10 * sin(TIME * 1.1 + smoke * 3.0));
-	if (nt > 0.02) {
-		vec3 dark = col * vec3(0.62, 0.78, 1.0) + vec3(0.010, 0.015, 0.026) * (0.35 + smoke * 1.6);
-		dark *= mix(0.82, 2.2, fig);   // Figuren bleiben im Dunkeln lesbar
-		dark = mix(dark, col, cold_glow);
-		dark += vec3(0.05, 0.080, 0.13) * (1.0 - ground) * cover * sky * 0.6;
-		dark *= press * mood;
-		col = mix(col, mix(dark, col, inside), nt);
-		col += vec3(0.060, 0.088, 0.135) * smoothstep(0.0, 0.50, L) * (1.0 - smoothstep(0.25, 0.90, L)) * (0.25 + 0.75 * sky) * mood * nt;   // Mondsaum um das Licht
-		col += hue * 0.55 * La * La * smoke * 0.07 * nt;
+	vec3 mood = mix(vec3(1.0), vec3(1.35, 0.80, 0.72), boss_night * nt) * (1.0 - siege * nt * (0.07 + 0.05 * sin(TIME * 1.1 + smoke * 3.0)));
+	vec3 dim = mix(vec3(1.02, 1.08, 1.05), vec3(0.56, 0.66, 0.69) * mix(0.82, 1.0, inside) * moon, nt) * mood;
+	vec3 glow = fire * mix(0.35, 1.0, nt);
+	vec3 col = mix(thing, floor_c, ground) * (dim * (0.55 + 0.62 * sky) * mix(1.16, 1.28, inside) + glow * 1.75 + chill * 3.0);
+
+	float body = smoothstep(0.1, 0.5, fig) * (1.0 - ground);
+	bool foe = who > 1.5 && who < 2.95;
+	if (body > 0.01) {
+		vec3 f;
+		if (who > 0.5 && who < 1.5) {   // der Held behält sein eigenes Licht
+			f = mix(vec3(ls), src, 0.62) + vec3(0.150, 0.138, 0.135) * mix(1.0, clamp(relief, 0.25, 2.2), 0.7) * (amb + chill + fire * mix(0.6, 1.0, nt)) + src * fire * 0.3;
+			f *= 1.0 - 0.5 * smoothstep(0.05, 0.6, max(fire.r, 1.0 - nt));
+			f = mix(f, (f * vec3(1.36, 1.72, 2.2) + vec3(0.016, 0.024, 0.042)) * mood, nt * (1.0 - inside));
+			f *= mix(0.42, 1.05, smoothstep(0.0, 0.22, dot(f, vec3(0.3, 0.59, 0.11))));
+		} else {   // Gegner und Bewohner stehen dunkel vor dem hellen Grund
+			f = (foe ? vec3(0.062, 0.066, 0.072) : vec3(0.105, 0.098, 0.088)) * mix(vec3(1.0), tone, 0.30) * (0.25 + 0.75 * clamp(sqrt(ls) * 2.6, 0.0, 1.5));
+			f *= dim * (0.5 + 0.8 * sky) * mix(1.0, 1.5, nt) + glow * 1.1 + chill * 2.0;
+			if (foe) {
+				float heat = smoothstep(0.50, 0.85, (src.r - src.b) / max(src.r, 0.001)) * smoothstep(0.15, 0.60, src.r);
+				f += vec3(0.150, 0.016, 0.008) * heat * heat;
+			}
+		}
+		col = mix(col, f, body);
 	}
+	col = mix(col, vec3(0.105, 0.130, 0.132) * mix(1.0, 0.45, nt) * (0.7 + 0.9 * texture(noise_tex, b * vec2(0.05, 0.30) + vec2(TIME * 0.006, 0.0)).g), wet);
+	ember *= (1.0 - ground) * (foe ? 1.0 - body : 1.0);
+	col = mix(col, src * vec3(2.6, 1.45, 0.8), ember);
+	col = mix(col, src * 0.75, cold_glow);
+
+	// ---- Nebel: zieht in Schichten, öffnet sich um Figuren. Fernes verschwindet darin, Bäume und Mauern bleiben als Schattenriss;
+	// nachts verbirgt er statt Schwarz, was das Licht nicht erreicht
 	float ahead = dot(p - map_center, map_fwd);
-	if (nt < 0.98) {   // kalter Aschetag: Bodennebel in Schichten, fern heller
-		float fog = clamp(smoothstep(-2.0, 16.0, ahead) * 0.55 + smoke * 0.22 * exp(-max(w.y, 0.0) / 1.6), 0.0, 0.8) * (1.0 - 0.6 * wet);
-		col = mix(col, vec3(0.215, 0.235, 0.265), fog * (1.0 - nt));
-	}
-	col = mix(col, src * vec3(2.6, 1.45, 0.9), ember * (1.0 - ground));
-	col += vec3(1.0, 0.24, 0.04) * crack * crack * smoulder
-			* (0.55 + 0.45 * sin(TIME * 0.9 + texture(noise_tex, p * 0.09).r * 14.0)) * 0.6 * nt;
-	vec3 veil = mix(vec3(0.20, 0.215, 0.24), vec3(0.017, 0.026, 0.045) + hue * 0.075 * La, nt);
-	col = mix(col, veil, clamp((0.33 + smoke) * haze * exp(-max(w.y, 0.0) / 2.2) * mix(0.55, 1.0, smoothstep(-3.0, 15.0, ahead)), 0.0, 0.5) * (1.0 - ember));
-
-	// Gegner heben sich ab: bleich mit dunkelroter Glut; Zustände (Brand, Fessel …) färben weiter
-	float body = step(0.3, fig) * (1.0 - ground) * (1.0 - leaves);
-	if (body > 0.0 && who > 1.5 && who < 2.95) {
-#ifdef SPAR
-		near = min(near, 0.014);   // nur vier Proben ringsum: im Feuerschein wären die Gegner sonst schwarz
-#endif
-		float far = mix(1.0, 0.45 + 0.55 * inside, nt);
-		float relief = clamp(ls / near, 0.0, 1.25) * (0.25 + 0.75 * max(dot(N, normalize(vec3(-0.75, 0.55, 0.35))) * 0.6 + 0.4, 0.0));
-		float heat = smoothstep(0.45, 0.72, (src.r - src.b) / max(src.r, 0.001)) * smoothstep(0.05, 0.35, src.r);
-		vec3 bone = mix(vec3(0.50, 0.54, 0.62), vec3(0.60, 0.53, 0.47), inside * nt) * (0.05 + 0.85 * relief * relief) * mix(0.75, 1.0, far);
-		bone *= mix(vec3(1.0), src / max(ls, 0.002), 0.14);
-		col = mix(col, mix(bone, vec3(0.95, 0.15, 0.035) * (0.25 + 0.9 * src.r), heat * 0.85), body * 0.80);
-	}
-
-	// ---- Nebel: Häuser und Stämme stehen bis zur Traufe darin, Fernes verblasst, am Feuer wird er warm
 	if (haze > 0.0) {
-		float thing_k = (1.0 - ground) * (1.0 - body) * (1.0 - wet);
-		float deep = mix(0.55, 1.25, smoothstep(-9.0, 14.0, ahead));
+		float solid = (1.0 - ground) * (1.0 - body) * (1.0 - wet);
 		vec2 fog = fog_at(w, v_dir);
-		float k = (fog.x * deep * 1.9 + 0.12 * ground) * (1.0 - 0.78 * gap * ground) * (1.0 - 0.92 * body);
-		k += exp(-max(w.y, 0.0) / 2.2) * thing_k * 0.45 * deep * (1.0 - gap);
-		k = max(k, thing_k * smoothstep(2.0, 17.0, ahead) * 0.70);
-		col *= mix(0.80, 1.0, max(nt, body)) * (1.0 - 0.40 * gap * ground);   // der Tag bleibt düster
-		vec3 mist = mix(vec3(0.225, 0.238, 0.262), (vec3(0.140, 0.178, 0.240) * moon * mix(1.05, 1.0, inside)) * mood * press + hue * 0.24 * smoothstep(0.1, 1.0, L), nt);
-		col = mix(col, mist * mix(0.62, 1.20, fog.y), 0.93 * (1.0 - exp(-4.5 * haze * k)) * (1.0 - ember * (1.0 - ground)) * (1.0 - 0.7 * wet));
+		float deep = smoothstep(3.0, 21.0, ahead);
+		float k = fog.x * 0.85 * mix(0.55, 1.5, smoothstep(-8.0, 14.0, ahead)) * (1.0 - 0.70 * gap);
+		k += deep * deep * 2.4 * mix(1.0, 0.72, smoothstep(0.0, 7.0, w.y)) * (1.0 - 0.55 * solid);
+		k += solid * exp(-max(w.y, 0.0) / 1.8) * 0.30 + (1.0 - inside) * nt * 0.55;
+		vec3 mist = mix(vec3(0.190, 0.222, 0.212), vec3(0.112, 0.138, 0.144) * moon + hue * 0.12 * La * La, nt) * mix(0.80, 1.15, fog.y) * mood;
+		col = mix(col, mist, (1.0 - exp(-k * haze)) * (1.0 - 0.96 * body) * (1.0 - ember) * (1.0 - 0.5 * wet));
+		col += hue * La * La * smoke * 0.05 * nt * (1.0 - body);
 	}
 
 	if (beam > 0.001) {   // fahles Gold, flach über die Asche gestreift: Orange bleibt der Glut
 		float rake = max(dot(N, normalize(vec3(SKY.x, 0.22, SKY.z))) * 0.85 + 0.15, 0.0);
-		col += vec3(1.05, 0.84, 0.56) * beam * (rake * rake * mix(0.22 + 0.4 * clamp(ls / near, 0.0, 2.0) * 0.5, 0.9, ground * cover) + smoke * 0.16);
+		col += vec3(1.05, 0.84, 0.56) * beam * (rake * rake * mix(0.22 + 0.2 * relief, 0.9, ground) + smoke * 0.16);
 	}
 
 	// Wahnsinns-Sicht (16.12., Max): im Dunkeln lila Umrisse von allem, was über dem Boden steht

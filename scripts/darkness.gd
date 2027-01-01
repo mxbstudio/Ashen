@@ -250,7 +250,7 @@ func _update_ash(lamp: Node3D, lamp_r: float, n: int) -> void:
 		m.set_shader_parameter("night", Lights.night)
 		m.set_shader_parameter("moon", 1.0 + (0.96 - Config.darkness_night) * 2.5 + (Config.brightness - 0.45) * 1.5)
 		m.set_shader_parameter("light_map", _map.get_texture())
-	_ash_mat.set_shader_parameter("haze", Config.look_haze * 0.3)
+	_ash_mat.set_shader_parameter("haze", Config.look_haze)
 	_ash_mat.set_shader_parameter("siege", _siege_shown)
 	_ash_mat.set_shader_parameter("boss_night", _boss_shown)
 	_ash_mat.set_shader_parameter("dawn", Moments.dawn if Moments.dawn < 1.0 else 0.0)

@@ -123,6 +123,8 @@ func plan() -> Array:
 	var dense := FastNoiseLite.new()   # Dickichte und Lichtungen wechseln sich ab
 	dense.seed = Run.world_seed
 	dense.frequency = 0.02
+	var thin := RandomNumberGenerator.new()   # eigener Zufall: Felsen, Funde und Nummern der Bäume bleiben, wie sie waren
+	thin.seed = Run.world_seed + 1
 	var trees := []
 	var x := -RADIUS - EDGE + 2.0
 	while x < RADIUS + EDGE - 2.0:
@@ -146,6 +148,8 @@ func plan() -> Array:
 							"flip": rng.randf() < 0.5})
 			else:
 				trees.append([q, rng.randf_range(2.5, 5.0), rng.randf() * TAU])
+				if out < 0.0 and thin.randf() < 0.6 * (1.0 - lg["skip"]):
+					trees[-1].append("thin")   # forest.setup lässt ihn aus
 		x += SPACING
 	return trees
 

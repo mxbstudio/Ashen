@@ -100,7 +100,7 @@ void fragment() {
 		}
 		vec3 src = texture(color_tex, UV).rgb;
 		src *= src * 0.55 + 0.38;                                    // dunkler und kräftiger, sonst wird die Menge im Feuer weiß
-		src = mix(src, dot(src, vec3(0.3, 0.59, 0.11)) * vec3(1.55, 1.62, 1.75), 0.55);   // bleich wie die anderen Gegner, hebt sich vom Nebel ab
+		src = mix(src, dot(src, vec3(0.3, 0.59, 0.11)) * vec3(0.80, 0.84, 0.80), 0.60);   // dunkel wie die anderen Gegner vor dem hellen Dunst
 		src *= mix(0.65, 1.15, v_seed);
 		vec3 orm = texture(orm_tex, UV).rgb;
 		vec3 nt = texture(normal_tex, UV).xyz * 2.0 - 1.0;
@@ -124,12 +124,12 @@ void fragment() {
 		float spec = pow(max(dot(N, H), 0.0), 18.0) * (1.0 - orm.g) * 0.9;
 		vec3 fire = warm * in_light * (nl * nl * 1.7 + spec);
 		float sky = pow(max(dot(N, SKY) * 0.72 + 0.28, 0.0), 1.4);
-		vec3 amb = mix(vec3(0.16, 0.19, 0.235) + vec3(0.54, 0.55, 0.55) * sky, (vec3(0.034, 0.050, 0.080) + vec3(0.085, 0.130, 0.205) * sky) * moon, night);
+		vec3 amb = mix(vec3(0.16, 0.19, 0.235) + vec3(0.54, 0.55, 0.55) * sky, (vec3(0.046, 0.055, 0.060) + vec3(0.120, 0.145, 0.155) * sky) * moon, night);
 		float rim = pow(1.0 - clamp(dot(N0, V), 0.0, 1.0), 3.0) * smoothstep(-0.1, 0.4, dot(N, SKY));
 		vec3 col = src * (amb + fire) * mix(0.45, 1.0, orm.r) * 1.6;
-		col += vec3(0.10, 0.15, 0.23) * rim * moon * mix(1.0, 0.45, in_light) * night;         // Mond am Umriss: die Masse bleibt lesbar
+		col += vec3(0.13, 0.155, 0.165) * rim * moon * mix(1.0, 0.45, in_light) * night;         // Mond am Umriss: die Masse bleibt lesbar
 		col *= mix(0.35, 1.0, smoothstep(0.0, 0.75, v_pos.y));                                    // unten im Gedränge dunkel
-		col = mix(col, mix(vec3(0.19, 0.20, 0.22), vec3(0.075, 0.095, 0.130) * moon + warm * in_light * 0.08, night), 0.55 * smoothstep(0.7, 0.0, v_pos.y));   // die Füße stehen im Nebel
+		col = mix(col, mix(vec3(0.190, 0.222, 0.212), vec3(0.090, 0.110, 0.115) * moon + warm * in_light * 0.08, night), 0.55 * smoothstep(0.7, 0.0, v_pos.y));   // die Füße stehen im Nebel
 		vec3 glow = texture(glow_tex, UV).rgb;
 		col += glow * mix(1.1, 2.2, in_light) * (1.0 - gone);
 		col = mix(col, vec3(1.0, 0.42, 0.12), v_state.y * 0.55);

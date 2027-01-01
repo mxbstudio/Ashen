@@ -6,9 +6,9 @@ extends Node
 
 const WorldScript := preload("res://scripts/world.gd")
 
-const HERO := Color(1.0, 0.72, 0.38)
-const ENEMY := Color(1.0, 0.13, 0.05)
-const FOLK := Color(0.5, 0.58, 0.62)     # Bewohner: fahl, damit das Dorf nicht leuchtet
+const HERO := Color(0.62, 0.57, 0.47)     # gedämpft: das hellste im Bild bleibt das Feuer
+const ENEMY := Color(0.42, 0.10, 0.07)
+const FOLK := Color(0.30, 0.33, 0.34)
 const WALL_BACK := 9.0                   # m – so weit hinter Mauer und Tor verdecken sie Figuren (world.gd WALL_CUT)
 const CHECK := 0.15
 const OVER := Material.RENDER_PRIORITY_MIN + 4   # nach Aschewelt, Nadeln und Schein
