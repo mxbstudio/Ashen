@@ -1,5 +1,8 @@
 # Aschen – Fortschritt
 
+**Entwurf: Story-Kern und Intro „The Lantern Road“ (2.1., Idee Max, https://claude.ai/artifact/NzfZ3wBxcWCqwtFSDSb8M1):** Was nicht beleuchtet ist, hört auf zu existieren; nur Talg aus den Toten hält es fest. Intro auf der letzten beleuchteten Straße:
+Laternen füllen, Talg in Massen ernten, dann erst die Mauer. Ersetzt die erste Hälfte von „The First Night“. Im Lauf füllen die Bewohner selbst. Nur Probe mit Bildern und Film, nichts eingebaut, wartet auf Max' Wahl.
+
 **Nasser Boden mit echten Spiegelungen (2.1., Probe https://claude.ai/artifact/WTRULDJa8pQDA1PK5krHGX, Max: „Bau bitte beides ein und ein on/off- Button im Menü“):** Nasses Pflaster mit Pfützen ums Dorffeuer, auf dem Dorfweg und vor dem Tor;
 in der Gruft rauer Stein mit Wasser in Mulden und Fugen, die Wände aus behauenem, feuchtem Mauerstein (Texturen aus Material Maker, kostenlos). Knopf oben im Werte-Menü: **Reflections On** (`reflections`, Standard) spiegelt wirklich, was im Bild steht; **Off** lässt nur Feuer und dunkle Umrisse schimmern und kostet weniger.
 Bildzeit am Rechner ohne Grafikkarte gegenüber vorher: Dorf +8 % aus / +16 % an, Gruft +10 / +19 %. Im Battery Saver läuft der Strahl mit 16 statt 28 Schritten.
