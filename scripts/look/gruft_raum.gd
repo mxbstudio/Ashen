@@ -167,9 +167,8 @@ static func shaft(b: GruftBau, pit: Array, wall: Mesh) -> void:
 # --- The Nave: Mondlicht zwischen Säulen --------------------------------------------------------------------------
 
 static func _nave(b: GruftBau, i: int, m: Vector2) -> void:
-	var mat := b.floor_mats[i]
-	mat.set_shader_parameter("wet", 0.85)
-	mat.set_shader_parameter("tint", Color(0.88, 0.95, 1.08))
+	b.soak(i, "wet", 0.85)
+	b.floor_mats[i].set_shader_parameter("tint", Color(0.88, 0.95, 1.08))
 	var along := Vector2(0, 1) if b.leads(i, Vector2.RIGHT) or b.leads(i, Vector2.LEFT) else Vector2(1, 0)
 	var side := Vector2(along.y, along.x)
 	for k in [-5.9, -2.9, 2.9, 5.9]:
@@ -347,8 +346,8 @@ class Censer extends Node3D:
 
 static func _ashfall(b: GruftBau, i: int, m: Vector2) -> void:
 	var c := m + BACK * 1.6
-	b.floor_mats[i].set_shader_parameter("drift", Vector4(c.x, c.y, 8.5, 1.0))
-	b.floor_mats[i].set_shader_parameter("wet", 0.0)
+	b.soak(i, "drift", Vector4(c.x, c.y, 8.5, 1.0))
+	b.soak(i, "wet", 0.0)
 	dune(b, m + BACK * 4.0, 3.0, 1.15)
 	dune(b, m + Vector2(-4.0, 2.7), 1.7, 0.45)
 	dune(b, m + Vector2(3.4, -4.3), 1.8, 0.6)

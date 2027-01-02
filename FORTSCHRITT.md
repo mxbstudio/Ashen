@@ -1,7 +1,9 @@
 # Aschen – Fortschritt
 
-**Probe nasser Boden mit Spiegelungen (2.1., Max: „Ja. Und mach auch mal die Spiegelungen. Nur mal zum Test“), noch nicht eingebaut:** Nasses Pflaster ums Dorffeuer und am Tor, behauener Mauerstein und Pfützen in der Gruft, beides mit Material Maker (kostenlos) erzeugt.
-Zwei Fassungen: nachgeahmter Glanz und echte Spiegelungen. Bildzeit am Rechner ohne Grafikkarte: Dorf +8 / +16 %, Gruft +10 / +19 %. Battery Saver im Bild geprüft; Handy und Browser nicht gemessen. Wartet auf Max' Wahl.
+**Nasser Boden mit echten Spiegelungen (2.1., Probe https://claude.ai/artifact/WTRULDJa8pQDA1PK5krHGX, Max: „Bau bitte beides ein und ein on/off- Button im Menü“):** Nasses Pflaster mit Pfützen ums Dorffeuer, auf dem Dorfweg und vor dem Tor;
+in der Gruft rauer Stein mit Wasser in Mulden und Fugen, die Wände aus behauenem, feuchtem Mauerstein (Texturen aus Material Maker, kostenlos). Knopf oben im Werte-Menü: **Reflections On** (`reflections`, Standard) spiegelt wirklich, was im Bild steht; **Off** lässt nur Feuer und dunkle Umrisse schimmern und kostet weniger.
+Bildzeit am Rechner ohne Grafikkarte gegenüber vorher: Dorf +8 % aus / +16 % an, Gruft +10 / +19 %. Im Battery Saver läuft der Strahl mit 16 statt 28 Schritten.
+Einfacher geblieben: Spiegeln kann sich nur, was im Bild zu sehen ist; das Wasser der Drowned Nave und der Wald draußen sind unverändert. Geprüft mit Bildern: Dorf Tag/Nacht, Tor, Wald, vier Gruft-Räume, Drowned Nave, Monsterwelt, Battery Saver, beide Stellungen, Browser. Offen: Rückmeldung, Handy-Bildrate.
 
 **Etappe 1: drei Portale gegen drei Angriffswellen (1.1., Idee Max, Wahl „Etappe 1 mit drei Portalen“, Entwurf https://claude.ai/artifact/6MJPpoJYAn7yfBoAjPkrfw):** The Ossuary (The March, vor dem Tor), The Drowned Nave (The Lost, neben dem Steinkreis)
 und The Rookery (The Crows, am Crow Tree), je drei Etagen, darunter das Portal in die Monsterwelt: Die ganze Armee steht im Kreis, nur der Endboss tritt vor. Ist er besiegt, bleiben die Nächte dieser Welle still. Nachtarten werden gewichtet gezogen (leicht 4, mittel 2, schwer 1; `night_data` „often“);

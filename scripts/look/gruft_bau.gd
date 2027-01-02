@@ -14,6 +14,8 @@ var rng := RandomNumberGenerator.new()
 var rooms: Array[Vector2] = []     # Mitten; 0 = Ankunft, main - 1 = letzter Raum des Wegs, danach Seitenräume
 var main := 0
 var floor_mats: Array[ShaderMaterial] = []   # je Raum
+static var mirrors: Array[ShaderMaterial] = []   # je Raum: was sich im Nassen spiegelt (Lichter gibt darkness.gd)
+static var mirror := Shader.new()                # Fassung wählt darkness.gd
 var grounds: Array[MeshInstance3D] = []      # … und sein Boden
 var kinds: Array = []              # Raumart je Raum (gruft_raum.gd)
 var sleepers := {}                 # Raum → [Vector3(x, Blickrichtung, z)]: Plätze für Gegner, die reglos zwischen Statuen stehen
@@ -179,16 +181,21 @@ func _build_ground() -> void:
 	var tops := _tools()
 	for t in floor_tiles:
 		_tile(tops[room_at(_ctr(t))], t)
+	mirrors.clear()
 	for i in rooms.size():
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/gruft_boden.gdshader")
-		m.set_shader_parameter("top_tex", preload("res://assets/look/basalt_kopf.png"))
-		m.set_shader_parameter("nrm_tex", preload("res://assets/look/boden_steine_nrm.jpg"))
-		m.set_shader_parameter("noise_tex", NOISE)
 		m.set_shader_parameter("gain", 2.7)
 		m.set_shader_parameter("tint", Color(1.06, 1.0, 0.92))   # Knochenstaub: der Weg ist hell, die Wand schwarz
-		m.next_pass = path_mat
+		var wet := ShaderMaterial.new()
+		wet.shader = mirror
+		wet.render_priority = Material.RENDER_PRIORITY_MIN   # noch vor der Dunkelheit
+		wet.next_pass = path_mat
+		m.next_pass = wet
 		floor_mats.append(m)
+		mirrors.append(wet)
+		soak(i, "noise_tex", NOISE)
+		soak(i, "stone_tex", preload("res://assets/look/mauerstein.png"))
 		grounds.append(_add(tops[i].commit(), m, Vector3.ZERO))
 	# Wand: Ring um Ring nach außen
 	var walls := _tools()
@@ -381,6 +388,12 @@ func _add(mesh: Mesh, mat: Material, at: Vector3, rot := Vector3.ZERO, par: Node
 	return mi
 
 
+## Wert, den Boden und Spiegelung eines Raums gemeinsam brauchen (gruft_nass.gdshaderinc).
+func soak(room: int, key: String, value: Variant) -> void:
+	floor_mats[room].set_shader_parameter(key, value)
+	mirrors[room].set_shader_parameter(key, value)
+
+
 static func stone_mat(kind: String) -> Material:
 	if _mats.has(kind):
 		return _mats[kind]
@@ -388,7 +401,6 @@ static func stone_mat(kind: String) -> Material:
 	if kind in ["wall", "pillar"]:
 		m = Basalt.material()
 		m.set_shader_parameter("tint", Color(0.95, 0.98, 1.08) if kind == "wall" else Color(1.35, 1.36, 1.42))
-		m.set_shader_parameter("side_m", 4.5 if kind == "wall" else 2.6)
 	elif kind == "glass":
 		m = ShaderMaterial.new()
 		m.shader = preload("res://shaders/schwarzglas.gdshader")

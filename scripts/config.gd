@@ -375,6 +375,7 @@ var look_grade := 0.2              # 60. Chat: düstere Farbabstufung (Farbe nur
 var look_grain := 1.0              # 60. Chat: feine Filmkörnung (nur mit look_grade)
 var look_bloom := 0.7              # 24.12.: Glut und Feuer überstrahlen ihre Umgebung (nur Full Glory; 0 = aus)
 var light_fade := 1.0              # 16.12. (Max): Lichtränder und Sichtkreis laufen lang und weich aus (0 = kurz wie bis #423)
+var reflections := true            # 2.1. (Max): echte Spiegelungen im nassen Boden; aus = nachgeahmter Glanz (kostet weniger)
 var look_haze := 1.0               # 1.1. (Max): kalter Dunst der Aschewelt, 0 = aus
 var miniature_blur := 3.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.45         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)

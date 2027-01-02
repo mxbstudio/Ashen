@@ -6,7 +6,7 @@ class_name Basalt
 static func material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/basalt.gdshader")
-	m.set_shader_parameter("side_tex", preload("res://assets/look/basalt_seite.png"))
+	m.set_shader_parameter("stone_tex", preload("res://assets/look/mauerstein.png"))
 	m.set_shader_parameter("top_tex", preload("res://assets/look/basalt_kopf.png"))
 	return m
 

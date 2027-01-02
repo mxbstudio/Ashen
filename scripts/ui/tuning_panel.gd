@@ -138,6 +138,7 @@ func _ready() -> void:
 	_box.add_child(UiStyle.label("Adjust Values", 40, Color(1, 0.8, 0.45)))
 	_box.add_child(UiStyle.label("Change with − / +, then “Close” and try it out.", 22, Color(1, 1, 1, 0.6)))
 	_switch("power_save", "Graphics: Battery Saver  (30 FPS, cooler phone)", "Graphics: Full Glory  (all effects, warmer phone)")   # 21.12.
+	_switch("reflections", "Reflections: On  (real, more work for the phone)", "Reflections: Off  (simple glow on wet ground)")   # 2.1.
 	_switch("perf_card", "Measure frame rate: On  (card after each siege)", "Measure frame rate: Off")   # 31.12.
 	for e in ENTRIES:
 		if e.size() == 1:

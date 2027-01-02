@@ -14,8 +14,7 @@ const HordeCrawler := preload("res://scripts/enemies/horde_crawler.gd")
 var player: Node3D
 var _mat: ShaderMaterial              # Gruft
 var _ash_mat: ShaderMaterial          # Aschewelt
-var _ash_soft: Shader
-var _ash_eco: Shader                  # Battery Saver: ohne Feinheiten und Mipmaps
+var _defs := "?"                     # Fassung der Shader, siehe _pick_shaders
 var _ground: AshMap
 var _map: SubViewport               # Lichtkarte (15.12., FPS): Lichtkreise und Schatten in kleiner Auflösung
 var _map_mat: ShaderMaterial
@@ -44,9 +43,8 @@ func _ready() -> void:
 	_mat.set_shader_parameter("noise_tex", load("res://shaders/smoke_noise.png"))   # Rauch und Ranken (19. Chat)
 	_mat.render_priority = Material.RENDER_PRIORITY_MIN + 1   # vor Schrift, Flammen und Augen zeichnen (nur die Wege am Boden davor, 17. Chat)
 	_ash_mat = ShaderMaterial.new()
-	_ash_soft = load("res://shaders/aschewelt.gdshader")
-	_ash_eco = Shader.new()
-	_ash_eco.code = "#define SPAR\n" + _ash_soft.code
+	_ash_mat.shader = Shader.new()
+	_ash_mat.set_shader_parameter("pave_tex", preload("res://assets/look/pflaster.png"))
 	_ash_mat.set_shader_parameter("ash_tex", preload("res://assets/look/asche.png"))
 	_ash_mat.set_shader_parameter("noise_tex", preload("res://assets/look/rausch.png"))
 	_ash_mat.render_priority = _mat.render_priority
@@ -189,6 +187,7 @@ func _process(_delta: float) -> void:
 		bs = 1.0 if _siege.has_boss() else 0.0
 	_siege_shown = move_toward(_siege_shown, sg, _delta * 0.25)
 	_boss_shown = move_toward(_boss_shown, bs, _delta * 0.15)
+	_pick_shaders()
 	var cave := Lights.below and not Lights.mist
 	var mat := _mat if cave else _ash_mat
 	if material_override != mat:
@@ -201,6 +200,9 @@ func _process(_delta: float) -> void:
 		_mat.set_shader_parameter("dark_color", Lights.air[0])
 		_mat.set_shader_parameter("smoke_color", Lights.air[1])
 		_mat.set_shader_parameter("lights", _buf)   # nur für den Lichtschein um Flammen
+		for m in GruftBau.mirrors:
+			m.set_shader_parameter("lights", _buf)
+			m.set_shader_parameter("light_count", mini(n, 12))
 		_mat.set_shader_parameter("halo_count", mini(mini(Config.look_halos, Config.eco(MAX_LIGHTS, 4)), n))
 		_mat.set_shader_parameter("brightness", clampf(Config.brightness, 0.0, 1.0))
 	else:
@@ -234,11 +236,17 @@ func _update_figures(mat: ShaderMaterial, delta: float) -> void:
 	mat.set_shader_parameter("figures", foes)
 
 
+## Battery Saver (SPAR: ohne Feinheiten und Mipmaps) und echte Spiegelungen (MIRROR) sind eigene Fassungen: Aus kostet so nichts.
+func _pick_shaders() -> void:
+	var defs := ("#define SPAR\n" if Config.power_save else "") + ("#define MIRROR\n" if Config.reflections else "")
+	if defs != _defs:
+		_defs = defs
+		_ash_mat.shader.code = defs + preload("res://shaders/aschewelt.gdshader").code
+		GruftBau.mirror.code = defs + preload("res://shaders/gruft_spiegel.gdshader").code
+
+
 ## Aschewelt: Lichter (die Laterne des Helden zuerst), Aschekarte und Stimmung der Nacht.
 func _update_ash(lamp: Node3D, lamp_r: float, n: int) -> void:
-	var eco := _ash_eco if Config.power_save else _ash_soft
-	if _ash_mat.shader != eco:
-		_ash_mat.shader = eco
 	var fires := _buf.duplicate()
 	if lamp and lamp_r > 0.0:
 		fires.push_front(Vector4(lamp.global_position.x, lamp.global_position.z, lamp_r, 5.0))
