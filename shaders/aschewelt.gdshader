@@ -10,6 +10,13 @@
 // Blut und Nadeln werden danach multipliziert. SPAR („#define SPAR“, Battery Saver) rechnet weniger Feuer und Spiegelungen, das Bild ist dasselbe.
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled;
+// Zwei Durchgänge (darkness.gd): FIGURE zeichnet nur die Bildpunkte der Figuren (Stencil 2, Umriss.mark), der andere alles übrige.
+// Nach dem Abstand allein zählten auch Tor, Wände und Stämme neben einer Figur als Figur und wurden dunkel.
+#ifdef FIGURE
+stencil_mode read, compare_equal, 2;
+#else
+stencil_mode read, compare_not_equal, 2;
+#endif
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
@@ -250,6 +257,7 @@ void fragment() {
 	for (int i = 0; i < figure_count; i++) {
 		float d = length(p - figures[i].xy);
 		gap = max(gap, fog_gap(i, d));
+#ifdef FIGURE
 		float wide = 0.95 + max(figures[i].z - 2.4, 0.0) * 0.6;   // Endbosse sind breiter
 		if (d < wide && w.y < figures[i].z && ground < 0.99) {
 			fig = max(fig, smoothstep(wide, wide - 0.2, d));
@@ -258,6 +266,7 @@ void fragment() {
 				who = figures[i].w;
 			}
 		}
+#endif
 	}
 	fig *= 1.0 - pond;
 	if (ground < 0.99) {

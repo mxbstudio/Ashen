@@ -2,6 +2,7 @@
 // durch die Risse der Kohle schimmert kaltes Licht, beim Ausholen (heat) hell. ash: zerfällt von oben her.
 shader_type spatial;
 render_mode cull_disabled;
+stencil_mode write, compare_always, 2;   // Figur, siehe Umriss.mark
 
 uniform sampler2D farbe : source_color, filter_linear_mipmap;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap;

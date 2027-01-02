@@ -7,6 +7,7 @@ extends RefCounted
 ## Midjourney-Bildern (docs/konzept/ki/ui/, zugeschnitten mit tools/ui/zuschneiden.py).
 const EMBER := Color(1.0, 0.6, 0.29)
 const BONE := Color(0.92, 0.88, 0.81)
+const RED := Color(0.93, 0.24, 0.20)   # Blut, kälter als die Glut: nur der Knopf zum Schließen
 static var _tex := {}
 
 
@@ -243,10 +244,13 @@ static func place_corner(b: Button, i: int, always := false) -> void:
 
 
 ## Knopf zum Schließen („Close“) oder einen Schritt zurück („Back“): überall gleich groß und immer unten rechts (31.12., Max).
-## In einer Knopfreihe immer der letzte. main = glutgefüllt, nur wo kein wichtigerer Knopf daneben steht.
+## In einer Knopfreihe immer der letzte. Schrift immer rot (2.1.2027, Max).
 const CLOSE := Vector2(190, 92)
-static func close_button(cb: Callable, text := "Close", main := false) -> Button:
-	var b := button(text, EMBER if main else BONE, 26, CLOSE, main)
+static func close_button(cb: Callable, text := "Close") -> Button:
+	var b := button(text, BONE, 26, CLOSE)
+	b.add_theme_color_override("font_color", RED)
+	b.add_theme_color_override("font_hover_color", RED.lightened(0.25))
+	b.add_theme_color_override("font_pressed_color", RED.darkened(0.2))
 	b.pressed.connect(cb)
 	return b
 
@@ -275,7 +279,7 @@ static func foot(parent: Control, cb := Callable(), text := "Close") -> HBoxCont
 	row.offset_bottom = -30
 	parent.add_child(row)
 	if cb:
-		row.add_child(close_button(cb, text, true))
+		row.add_child(close_button(cb, text))
 	return row
 
 

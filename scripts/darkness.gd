@@ -13,7 +13,9 @@ const HordeCrawler := preload("res://scripts/enemies/horde_crawler.gd")
 
 var player: Node3D
 var _mat: ShaderMaterial              # Gruft
-var _ash_mat: ShaderMaterial          # Aschewelt
+var _ash_mat: ShaderMaterial          # Aschewelt …
+var _figure_mat: ShaderMaterial       # … und dieselbe noch einmal nur für die Figuren (next_pass, Stencil)
+var _shared: Array = []               # Namen ihrer gemeinsamen Werte
 var _defs := "?"                     # Fassung der Shader, siehe _pick_shaders
 var _ground: AshMap
 var _map: SubViewport               # Lichtkarte (15.12., FPS): Lichtkreise und Schatten in kleiner Auflösung
@@ -49,6 +51,10 @@ func _ready() -> void:
 	_ash_mat.set_shader_parameter("noise_tex", preload("res://assets/look/rausch.png"))
 	LanternRoad.show_in(_ash_mat)
 	_ash_mat.render_priority = _mat.render_priority
+	_figure_mat = ShaderMaterial.new()
+	_figure_mat.shader = Shader.new()
+	_figure_mat.render_priority = _mat.render_priority
+	_ash_mat.next_pass = _figure_mat
 	_ground = AshMap.new()
 	add_child(_ground)
 	_ash_mat.set_shader_parameter("ground_map", _ground.get_texture())
@@ -220,6 +226,9 @@ func _update_figures(mat: ShaderMaterial, delta: float) -> void:
 	var foes := PackedVector4Array()
 	var folk := PackedVector4Array()
 	for f in _ground.figures():
+		if not f.has_meta("marked"):
+			f.set_meta("marked", true)
+			Umriss.mark(f)
 		var at := Vector4(f.global_position.x, f.global_position.z, f.get_meta("tall", 2.4), 1.0)
 		if f == player:
 			foes.append(at)
@@ -242,7 +251,10 @@ func _pick_shaders() -> void:
 	var defs := ("#define SPAR\n" if Config.power_save else "") + ("#define MIRROR\n" if Config.reflections else "")
 	if defs != _defs:
 		_defs = defs
-		_ash_mat.shader.code = defs + preload("res://shaders/aschewelt.gdshader").code
+		var code: String = preload("res://shaders/aschewelt.gdshader").code
+		_ash_mat.shader.code = defs + code
+		_figure_mat.shader.code = "#define FIGURE\n" + defs + code
+		_shared = _ash_mat.shader.get_shader_uniform_list().map(func(u): return u["name"])
 		GruftBau.mirror.code = defs + preload("res://shaders/gruft_spiegel.gdshader").code
 
 
@@ -271,6 +283,8 @@ func _update_ash(lamp: Node3D, lamp_r: float, n: int) -> void:
 	_ash_mat.set_shader_parameter("siege", _siege_shown)
 	_ash_mat.set_shader_parameter("boss_night", _boss_shown)
 	_ash_mat.set_shader_parameter("dawn", Moments.dawn if Moments.dawn < 1.0 else 0.0)
+	for k in _shared:
+		_figure_mat.set_shader_parameter(k, _ash_mat.get_shader_parameter(k))
 
 
 ## Lichtkarte über den sichtbaren Boden legen: Achsen wie das Bild (rechts, von der Kamera weg), Config.light_map_m

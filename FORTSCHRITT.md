@@ -1,5 +1,8 @@
 # Aschen – Fortschritt
 
+**Dunkle Fläche an Tor und Gebäuden weg, Close rot (2.1., Max mit Bildern zu #655):** Die Aschewelt erkannte Figuren nur am Abstand, darum wurden Tor, Wände und Stämme im Umkreis von knapp 1 m mit abgedunkelt. Jetzt kennzeichnen die Figuren ihre eigenen Bildpunkte (Stencil 2, `Umriss.mark`), und nur die werden dunkel.
+Bildzeit am Rechner ohne Grafikkarte unverändert (283 zu 282 ms). Knopf zum Schließen (auch „Back“ an derselben Stelle): rote Schrift (`UiStyle.RED`), ohne Glutfüllung. Geprüft: Vergleich alt/neu an Tor und Schmiede, Tag/Nacht, acht Gegnerarten, zwei Menüs. Offen: Rückmeldung.
+
 **Bauzeit, ein Look für beide Grafikstufen, Intro ohne Schwarzbild (2.1., Rückmeldung Max zu #654):**
 **Bauen:** Ausbau, Flügel, Geschoss und vierte Stufe waren mit dem Bezahlen fertig. Jetzt ist jeder Ausbau Bauarbeit: Gerüst ums Haus, Balken, bis zu drei Bauleute, der Held kann mitbauen. Das Gebäude arbeitet dabei weiter, Neues gibt es erst am Ende.
 Arbeit = 25 s + 3 s je Einheit Material für einen Bewohner (`build_seconds`, `build_per_good`; vorher 35 s fest), gilt auch für Neubauten. Ein laufender Ausbau wird gespeichert; der Dorfrat plant erst weiter, wenn er steht.

@@ -140,7 +140,7 @@ func _rebuild() -> void:
 	clear.disabled = _selected == -1
 	clear.pressed.connect(_on_clear)
 	_foot.add_child(clear)
-	_foot.add_child(UiStyle.close_button(close, "Close", true))
+	_foot.add_child(UiStyle.close_button(close))
 	UiStyle.pass_touch(_box)
 
 

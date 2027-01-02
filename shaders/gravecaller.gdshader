@@ -2,6 +2,7 @@
 // UV2.x = Lage (0 Gewand, 1 Kapuze, 2/3 Haende, 4 Kranz), UV2.y = wie frei der Stoff haengt, CUSTOM0 = linker Arm, rechter Arm, Fetzen, Holz.
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+stencil_mode write, compare_always, 2;   // Figur, siehe Umriss.mark
 
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D form : filter_linear_mipmap_anisotropic, repeat_disable;   // rg = Neigung, b = Stickerei

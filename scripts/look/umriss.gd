@@ -85,8 +85,26 @@ static func material(color: Color, rim: bool) -> ShaderMaterial:
 	return _mats[key]
 
 
+## Alle festen Teile unter root als Figur kennzeichnen: Die Aschewelt malt genau diese Bildpunkte dunkel vor den Grund. Eigene
+## Shader (waechter, hueter, gravecaller) tragen das Zeichen selbst.
+static func mark(root: Node3D) -> void:
+	for g: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+		var mats := [g.material_override]
+		var mesh: Mesh = g.mesh if g is MeshInstance3D else g.multimesh.mesh if g is MultiMeshInstance3D and g.multimesh else null
+		if mesh and mats[0] == null:
+			for i in mesh.get_surface_count():
+				mats.append(g.get_active_material(i) if g is MeshInstance3D else mesh.surface_get_material(i))
+		for m in mats:
+			if m is BaseMaterial3D and not m.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS]:
+				m.stencil_mode = BaseMaterial3D.STENCIL_MODE_CUSTOM
+				m.stencil_flags = BaseMaterial3D.STENCIL_FLAG_WRITE
+				m.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_ALWAYS
+				m.stencil_reference = 2
+
+
 ## Umriss an oder aus für alle Teile unter root. rim = Teile ohne eigenes Randlicht bekommen das gemeinsame.
 static func put(root: Node3D, color: Color, on: bool, rim := true) -> void:
+	mark(root)
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		if m.material_override is BaseMaterial3D and m.material_override.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 			continue   # Schein der Laterne, Fellbüschel
