@@ -27,6 +27,7 @@ const DEFS := {
 	"fleisch": {"name": "Meat", "group": "Food", "stage": 3, "color": Color(0.75, 0.3, 0.3), "food": true},
 	"obst": {"name": "Fruit", "group": "Food", "stage": 8, "color": Color(0.85, 0.3, 0.25), "food": true},   # Obstgarten
 	# Handwerk
+	"talg": {"name": "Tallow", "group": "Crafts", "stage": 1, "color": Color(0.86, 0.8, 0.66)},   # 2.1.: tropft aus Gegnern, füllt die Laternen (lantern_road.gd)
 	"werkzeug": {"name": "Tools", "group": "Crafts", "stage": 1, "color": Color(0.55, 0.55, 0.6)},
 	"holzkohle": {"name": "Charcoal", "group": "Crafts", "stage": 5, "color": Color(0.15, 0.15, 0.15)},
 	"eisenerz": {"name": "Iron Ore", "group": "Crafts", "stage": 5, "color": Color(0.5, 0.35, 0.3)},

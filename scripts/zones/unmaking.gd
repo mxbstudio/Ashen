@@ -1,13 +1,13 @@
 ## Die Welt verschwindet (31.12., Max: „Beides, Welt zuerst“). Entwurf: https://claude.ai/artifact/PYY3sAY2ijzDmKPEQCXih2
 ## - Ab Nacht Config.unmake_from fällt alle unmake_every Nächte eine Wegmarke mit ihrem ganzen Gebiet ins Nichts, die äußeren
 ##   zuerst (order, je Lauf gemischt). unmake_safe Meter ums Tor bleiben immer.
-## - Eine Laterne an der Marke (HoldLantern) hält den Ort und gibt dem Dorf seine Gabe (GIFTS), kostet aber 1 m Licht am Dorffeuer.
+## - Eine Laterne an der Marke (HoldLantern) hält den Ort und gibt dem Dorf seine Gabe (GIFTS), kostet aber jeden Abend Talg (lantern_road.gd).
 ##   Zurück ruft man sie auf der Aschekarte im Menü am Dorffeuer (ui/unmaking_map.gd).
 ## - Am letzten Tag eines Ortes liegt dort alles neu und doppelt (harvest_at).
 ## - Übersteht das Tor eine Nacht des Avatars, gibt das Dunkel Config.unmake_back Orte zurück (owed).
 ## Das Feld: je Gitterpunkt (CELL m) die Meter hinter dem Rand der Welt (< 0: noch da), einmal wie es ist (_now), einmal wie es
 ## nach dem nächsten Fall sein wird (_then). In der Nacht wandert der Rand vom einen zum anderen (_t). Der Boden-Shader
-## (aschewelt.gdshader, lost_at) liest dieselben Zahlen aus field.
+## (aschewelt.gdshader, lost_at) liest dieselben Zahlen aus field. Im Intro liegt ein eigenes, feineres Feld darüber (lay).
 class_name Unmaking
 extends Node3D
 
@@ -47,6 +47,7 @@ var _spared := 0                   # Nacht, in der die Galgeneiche schon einen v
 var _now := PackedFloat32Array()
 var _then := PackedFloat32Array()
 var _t := 0.0
+var _grid := [FROM, CELL, SIZE]    # Ecke, Maschenweite und Punkte des Feldes, das gerade gilt
 var _noise := PackedFloat32Array()
 var _ways := {}                    # Marke -> je Gitterpunkt der Abstand zu ihrem Weg (höchstens 99)
 var _fort: Fortress
@@ -235,6 +236,12 @@ func _process(delta: float) -> void:
 		_fort = get_tree().get_first_node_in_group("fortress")
 		_hero = get_tree().get_first_node_in_group("player")
 		return
+	if laid():                     # das Intro führt den Rand selbst
+		_look -= delta
+		if _look <= 0.0:
+			_look = 0.4
+			_edge_ash()
+		return
 	if _start < 0:                 # Spielstand von vorher: das Dorf bekommt einen Tag Vorwarnung
 		_start = _fort.day + 2
 	if _fort.phase() == "night" and falling == "" and falls(_fort.day):
@@ -272,11 +279,12 @@ func _at(x: int, z: int) -> Vector2:
 
 
 func _read(f: PackedFloat32Array, p: Vector3) -> float:
-	var q := ((Vector2(p.x, p.z) - FROM) / CELL).clamp(Vector2.ZERO, Vector2(SIZE) - Vector2(1.001, 1.001))
+	var size: Vector2i = _grid[2]
+	var q: Vector2 = ((Vector2(p.x, p.z) - _grid[0]) / _grid[1]).clamp(Vector2.ZERO, Vector2(size) - Vector2(1.001, 1.001))
 	var x := int(q.x)
 	var z := int(q.y)
-	var i := z * SIZE.x + x
-	return lerpf(lerpf(f[i], f[i + 1], q.x - x), lerpf(f[i + SIZE.x], f[i + SIZE.x + 1], q.x - x), q.y - z)
+	var i := z * size.x + x
+	return lerpf(lerpf(f[i], f[i + 1], q.x - x), lerpf(f[i + size.x], f[i + size.x + 1], q.x - x), q.y - z)
 
 
 ## Einmal je Spiel: Zerklüftung des Randes und Abstand zu den Wegen.
@@ -380,26 +388,44 @@ func _bake(gone: Array, ruin: int) -> PackedFloat32Array:
 
 
 func _redraw() -> void:
+	_grid = [FROM, CELL, SIZE]
 	_t = 0.0
 	_now = _bake(lost, _ruin.ground)
 	var k := falling if falling != "" else next()
 	var sinks := _fort != null and _ruin.falls(_fort.day)
 	_then = _bake(lost + ([k] if k != "" and (falling != "" or not sinks or falls(_fort.day)) else []), Ruin.Ground.GONE if sinks else _ruin.ground) if k != "" or sinks else _now
+	_paint()
+	var out := get_parent() as Outland
+	out.renew(func(p: Vector3) -> bool: return lost_at(p) > 0.0)
+
+
+func _paint() -> void:
 	var raw := PackedByteArray()
 	raw.resize(_now.size() * 4)
 	for i in _now.size():
 		raw.encode_half(i * 4, _now[i])
 		raw.encode_half(i * 4 + 2, _then[i])
-	field = ImageTexture.create_from_image(Image.create_from_data(SIZE.x, SIZE.y, false, Image.FORMAT_RGH, raw))
-	var out := get_parent() as Outland
-	out.renew(func(p: Vector3) -> bool: return lost_at(p) > 0.0)
+	field = ImageTexture.create_from_image(Image.create_from_data(_grid[2].x, _grid[2].y, false, Image.FORMAT_RGH, raw))
 	get_tree().call_group("forest", "refresh")
+
+
+## Ein eigenes Feld über die Welt legen (Intro, first_road.gd): jetzt und gleich; der Rand wandert mit _t. _redraw() nimmt es wieder fort.
+func lay(from: Vector2, cell: float, size: Vector2i, now: PackedFloat32Array, then: PackedFloat32Array) -> void:
+	_grid = [from, cell, size]
+	_now = now
+	_then = then
+	_t = 0.0
+	_paint()
+
+
+func laid() -> bool:
+	return _grid[1] != CELL
 
 
 ## Für den Boden-Shader und die Aschekarte.
 func show_in(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("unmake_map", field)
-	m.set_shader_parameter("unmake_area", Vector4(FROM.x, FROM.y, CELL * SIZE.x, CELL * SIZE.y))
+	m.set_shader_parameter("unmake_area", Vector4(_grid[0].x, _grid[0].y, _grid[1] * _grid[2].x, _grid[1] * _grid[2].y))
 	m.set_shader_parameter("unmake_t", _t)
 	m.set_shader_parameter("unmake_near", 1.0 if _fort and (falls(_fort.day) or _ruin.falls(_fort.day)) else 0.0)
 

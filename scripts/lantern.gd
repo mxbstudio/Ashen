@@ -16,6 +16,7 @@ signal refilling_changed(active: bool)
 
 var fuel := 0.0                    # Sekunden Brenndauer übrig
 var refilling := false
+var fat := 0.0                     # 0 … 1: im Intro randvoll mit Talg (first_road.gd), scheint weiter
 var omen := false                  # Vorzeichen der Belagerung: Laterne zuckt mit
 var _light: OmniLight3D
 var _glow: MeshInstance3D
@@ -82,7 +83,7 @@ func fraction() -> float:
 ## Aktueller Lichtradius in Metern (für Gegner, HUD usw.)
 func get_light_radius() -> float:
 	var p: Node = owner   # der Held (Laterne hängt am Modell)
-	var k := 1.0
+	var k := 1.0 + Config.tallow_light * fat
 	if p and p.has_method("torch_light_mult"):
 		k *= p.torch_light_mult()   # Fackelträger (20. Chat)
 	if Lights.below:

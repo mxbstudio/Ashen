@@ -101,6 +101,7 @@ func _rebuild() -> void:
 	_box.add_child(row)
 	var shop := UiStyle.button("Buy shapes · %d ash in storage" % int(get_tree().get_first_node_in_group("fortress").amount("asche")), UiStyle.EMBER, 26, Vector2(0, 84))
 	shop.pressed.connect(_open_shapes)
+	shop.visible = not FirstNight.on()
 	_box.add_child(shop)
 
 	_info = UiStyle.label(_info_text(), 24, Color(1, 0.9, 0.7))
@@ -145,6 +146,8 @@ func _rebuild() -> void:
 
 func _info_text() -> String:
 	if _selected == -1:
+		if FirstNight.on():
+			return "Tap the new skill, then the slot it should go to."
 		return "%s – or tap a slot." % ("Hold a card, then drag it" if DisplayServer.is_touchscreen_available() else "Drag and drop skills")
 	var id: String = player.skill_bar.slots[_selected]
 	var head := "Slot %d selected.\n" % (_selected + 1)
@@ -160,6 +163,8 @@ func _info_text() -> String:
 
 
 func _open_shapes() -> void:
+	if FirstNight.on():
+		return
 	_shapes.bar = player.skill_bar
 	_shapes.visible = true
 	_shapes.refresh()

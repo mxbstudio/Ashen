@@ -10,7 +10,7 @@ var _omni: OmniLight3D
 
 
 func _ready() -> void:
-	set_meta("light_kind", 3.0)   # Farbe im Dunkelheits-Shader: hell-gelblich wie eine Laterne
+	set_meta("light_kind", 3.4)   # Farbe im Dunkelheits-Shader: fahl und stark wie die Laternen der Straße
 	Lights.register(self)
 	_omni = OmniLight3D.new()     # echtes, fahl-goldenes Licht in der Szene (sonst nur „kein Schwarz“)
 	_omni.light_color = Color(1.0, 0.93, 0.78)

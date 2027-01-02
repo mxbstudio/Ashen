@@ -283,7 +283,8 @@ func _set_sub(on: bool) -> void:
 
 func _main() -> void:
 	_set_sub(false)
-	_set_plate(0, "Continue", _continue, _running or not _data.is_empty())
+	var road := _data.is_empty() and not _running and _erbe().has("road")   # mitten auf der Laternenstraße aufgehört
+	_set_plate(0, "Continue", _first_night if road else _continue, road or _running or not _data.is_empty())
 	if _running and _may_hand_on():
 		_set_plate(1, "Hand On the Fire", _hand_on_screen)
 	else:
@@ -471,7 +472,7 @@ func _run_screen() -> void:
 	var go := UiStyle.button("Through the Gate", Color(0.5, 0.9, 0.5), 34, Vector2(0, 110))
 	go.pressed.connect(_start_run)
 	_box.add_child(go)
-	var first := UiStyle.button("The First Night\nalone from the crypt, carry the fire home, hold the gate", Color(0.8, 0.8, 0.8), 21, Vector2(0, 80))
+	var first := UiStyle.button("The First Night\nwalk the lantern road, bring the tallow home, hold the gate", Color(0.8, 0.8, 0.8), 21, Vector2(0, 80))
 	first.pressed.connect(_first_night)
 	_box.add_child(first)
 	_skin(_box)
@@ -584,6 +585,7 @@ func _unlock(id: String, defs: Dictionary) -> void:
 
 
 ## The First Night (31.12.): fester Lauf, dieselbe Welt. Der Spielstand davor bleibt, bis am ersten Morgen gespeichert wird.
+## Wer auf der Laternenstraße aufhörte, setzt an seiner letzten Laterne wieder an (first_road.gd).
 func _first_night() -> void:
 	Config.reset()
 	Run.begin("bauern", "bach", 0, [])

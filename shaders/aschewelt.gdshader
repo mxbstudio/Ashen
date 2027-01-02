@@ -30,7 +30,7 @@ uniform vec2 map_size;
 uniform sampler2D ground_map : filter_linear;   // ash_map.gd: R Spur/freie Erde, G Verwehung an Wänden, B Hausschatten
 uniform vec2 ground_center;
 uniform vec2 ground_size;
-uniform vec4 lights[48];          // x, z, Radius, Art (3 Laterne/Fenster, 5 Held, 6 Glut im Haus, +10 = erlöschend); [0] = Laterne des Helden
+uniform vec4 lights[48];          // x, z, Radius, Art (3 Laterne/Fenster, 3.4 Laterne an der Straße, 5 Held, 6 Glut im Haus, +10 = erlöschend); [0] = Laterne des Helden
 uniform float flare = 0.0;        // Laterne des Helden lodert von Glut auf (lantern.gd)
 uniform int light_count = 0;
 uniform vec4 cold[8];             // kaltes Licht: x, z, Radius, Stärke
@@ -55,6 +55,8 @@ uniform float unmake_near = 0.0;  // 1 = heute Nacht fällt ein Ort: dort reißt
 
 #include "res://shaders/nebel.gdshaderinc"   // voller Pfad: die SPAR-Fassung entsteht erst im Spiel und hat keinen eigenen Ort
 
+uniform sampler2D road_map : filter_linear, repeat_disable;     // die Laternenstraße (zones/lantern_road.gd): Abstand zur Mitte, 1 = 16 m
+uniform vec4 road_area;
 uniform sampler2D pave_tex : repeat_enable, filter_linear_mipmap;   // Material Maker: RG Neigung, B Höhe, A Helligkeit
 
 // Flamme eines Feuers im Spiegel: h Meter über dem Boden, x Meter daneben; weich = verwaschen auf rauem Stein
@@ -211,20 +213,23 @@ void fragment() {
 		ground_n = normalize(vec3(h - height(p + vec2(0.05, 0.0)), 0.0575, h - height(p + vec2(0.0, 0.05))));
 	}
 
-	// ---- Pflaster auf dem Platz ums Feuer, am Tor und auf dem Dorfweg (Lanes.STREETS); am Rand bricht es Platte für Platte ab
+	// ---- Pflaster auf dem Platz ums Feuer, am Tor, auf dem Dorfweg (Lanes.STREETS) und der Laternenstraße; am Rand bricht es Platte für Platte ab
 	float pave = 0.0;
 	float pool = 0.0;
 	float damp = 0.0;
 	vec4 slab = vec4(0.5);
 	vec3 mir = vec3(0.0, 1.0, 0.0);   // spiegelnde Fläche: Stein rau, Wasser glatt
 	float lane = abs(p.x);
+	float road = texture(road_map, (p - road_area.xy) / road_area.zw).r * 16.0;
 	float village = max(smoothstep(19.0, 12.0, length(p)), smoothstep(7.0, 3.0, lane) * smoothstep(-32.0, -24.0, p.y) * smoothstep(42.0, 36.0, p.y));
+	village = max(village, smoothstep(7.0, 3.5, road));
 	if (ground > 0.01 && village > 0.0) {
 		slab = texture(pave_tex, p / 3.9);
 		vec2 nz = texture(noise_tex, p * 0.047 + 0.3).rg;
 		float low = texture(noise_tex, p * 0.043 + 0.7).b * 0.55 + texture(noise_tex, p * 0.095 + 0.1).g * 0.45;
 		float yard = max(smoothstep(12.5, 8.0, length(p - vec2(0.0, 1.0))), smoothstep(7.0, 3.5, abs(p.x)) * smoothstep(6.0, 0.0, p.y) * smoothstep(-30.0, -20.0, p.y));
 		yard = max(yard, smoothstep(2.6, 1.3, lane) * smoothstep(-2.0, 2.0, p.y) * smoothstep(39.0, 35.0, p.y));
+		yard = max(yard, smoothstep(4.4, 1.8, road));
 		pave = smoothstep(0.40, 0.56, yard + (nz.r - 0.5) * 0.9 + (slab.b - 0.5) * 0.35);
 		float high = mix(0.40 + grain_at(p) * 0.25, slab.b, pave);
 		pool = village * smoothstep(0.02, 0.16, smoothstep(0.43, 0.66, low) * mix(0.62, 0.86, pave) - high * 0.72);
@@ -319,7 +324,7 @@ void fragment() {
 			float hn = max(dot(mir, hv), 0.0);
 			gloss += c * att * (pow(hn, mix(22.0, 260.0, pool)) * mix(0.55, 1.6, pool) + pow(hn, 9.0) * 0.10);
 		}
-		fire += c * att * nl * nl * (kind > 5.5 || (kind > 2.5 && kind < 3.5) ? 0.85 : 1.9);
+		fire += c * att * nl * nl * (kind > 3.3 && kind < 3.5 ? 4.2 : (kind > 5.5 || (kind > 2.5 && kind < 3.5) ? 0.85 : 1.9));
 	}
 	fire *= smoothstep(0.0, 0.60, L);
 	vec3 hue = (fire + 0.02) / (max(fire.r, max(fire.g, fire.b)) + 0.02);   // Farbe des Lichts hier: färbt Rauch und Dunst

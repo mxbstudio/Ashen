@@ -1219,7 +1219,11 @@ func _update_name_label() -> void:
 
 ## Sagt etwas: Worte über dem Kopf, ploppen auf und verwehen nach ein paar s. Es spricht höchstens einer.
 func shout(text: String) -> void:
-	get_tree().call_group("sprueche", "queue_free")
+	speak(self, text)
+
+
+static func speak(who: Node3D, text: String) -> void:
+	who.get_tree().call_group("sprueche", "queue_free")
 	var l := Label3D.new()
 	l.add_to_group("sprueche")
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -1237,7 +1241,9 @@ func shout(text: String) -> void:
 	l.modulate = Color(0.93, 0.88, 0.79)
 	l.outline_modulate = Color(0.02, 0.015, 0.01, 0.9)
 	l.text = text
-	add_child(l)
+	l.width = 560.0                # so passt ein langer Satz auch hochkant ganz ins Bild
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	who.add_child(l)
 	var tw := l.create_tween()
 	l.scale = Vector3.ONE * 0.6
 	tw.tween_property(l, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

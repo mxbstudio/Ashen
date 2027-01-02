@@ -18,6 +18,7 @@ const LEAP_HIT := 0.35             # … und trifft so viel später
 const FPS := 30.0
 
 static var pressed := false        # der Held steckt mitten darin: er bekommt seinen Umriss (look/umriss.gd)
+var aggro: float = Config.horde_aggro   # m – so nah am Helden lassen sie vom Tor ab
 var waiting := false               # eine Welle sammelt sich noch im Dunkeln
 var _all: Array[Member] = []
 var _dying_now: Array[Member] = []
@@ -264,7 +265,7 @@ func _find_prey() -> void:
 	_prey.clear()
 	pressed = _all.filter(func(m): return m.at.distance_squared_to(Vector2(_hero.global_position.x, _hero.global_position.z)) < 9.0).size() > 5
 	if is_instance_valid(_hero) and _hero.is_alive() and _hero.runes.hidden <= 0.0 and _hero.global_position.z < _gate.global_position.z:
-		_prey.append([_hero, Vector2(_hero.global_position.x, _hero.global_position.z), Config.horde_aggro])
+		_prey.append([_hero, Vector2(_hero.global_position.x, _hero.global_position.z), aggro])
 	for group in ["prey", "converts", "iron"]:
 		for r in get_tree().get_nodes_in_group(group):
 			if r.is_alive() and r.global_position.z < _gate.global_position.z - 3.5 and (group != "prey" or r.is_exposed()):

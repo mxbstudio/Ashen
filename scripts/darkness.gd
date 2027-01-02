@@ -47,6 +47,7 @@ func _ready() -> void:
 	_ash_mat.set_shader_parameter("pave_tex", preload("res://assets/look/pflaster.png"))
 	_ash_mat.set_shader_parameter("ash_tex", preload("res://assets/look/asche.png"))
 	_ash_mat.set_shader_parameter("noise_tex", preload("res://assets/look/rausch.png"))
+	LanternRoad.show_in(_ash_mat)
 	_ash_mat.render_priority = _mat.render_priority
 	_ground = AshMap.new()
 	add_child(_ground)

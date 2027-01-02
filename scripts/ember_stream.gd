@@ -8,20 +8,20 @@ const MAX := 220
 const HANG := 0.38                 # s, bis sie den Helden anpeilt
 const PER_XP := 4                  # Körner je Erfahrungspunkt (dazu 8, höchstens 34 je Gegner)
 
-var _grains: Array = []            # [Ort, Tempo, Alter, Abflug, Erfahrung, Größe, Ziel]
+var _grains: Array = []            # [Ort, Tempo, Alter, Abflug, Erfahrung, Größe, Ziel, Talg?]
 var _hero: Node3D
 
 
 ## Aus pos bricht Glut im Wert von xp und fliegt zum Helden. away = Schlagrichtung. to = anderes Ziel (Glut-Ritual: ein
-## Bewohner; The Gravecaller: feiner und weniger, damit sie ihn nicht verdeckt; dort zählt sie nicht als Erfahrung).
-static func release(hero: Node3D, pos: Vector3, xp: int, away := Vector3.ZERO, to: Node3D = hero) -> void:
+## Bewohner; The Gravecaller: feiner und weniger, damit sie ihn nicht verdeckt; dort zählt sie nicht als Erfahrung). pale = Talg (lantern_road.gd): fahl und wenig, zählt nichts.
+static func release(hero: Node3D, pos: Vector3, xp: int, away := Vector3.ZERO, to: Node3D = hero, pale := false) -> void:
 	var s: EmberStream = hero.get_parent().get_node_or_null("EmberStream")
 	if s == null:
 		s = EmberStream.new()
 		s.name = "EmberStream"
 		s._hero = hero
 		hero.get_parent().add_child(s)
-	var n: int = clampi(xp * PER_XP + 8, 8, 34) / Config.eco(1, 2)
+	var n: int = (5 if pale else clampi(xp * PER_XP + 8, 8, 34)) / Config.eco(1, 2)
 	if to.is_in_group("thief"):
 		n = ceili(n / 3.0)
 	n = mini(n, MAX - s._grains.size())
@@ -33,7 +33,7 @@ static func release(hero: Node3D, pos: Vector3, xp: int, away := Vector3.ZERO, t
 		var a := randf() * TAU
 		var v := Vector3(cos(a), randf_range(0.7, 2.1), sin(a)) * randf_range(1.6, 4.2) + away.normalized() * 2.0
 		s._grains.append([pos + Vector3(cos(a), randf_range(-0.6, 0.6), sin(a)) * 0.25, v, 0.0,
-				HANG + 0.03 * i + randf() * 0.2, xp / n + (1 if i < xp % n else 0), randf_range(0.6, 1.4) * (0.5 if to.is_in_group("thief") else 1.0), to])
+				HANG + 0.03 * i + randf() * 0.2, xp / n + (1 if i < xp % n else 0), randf_range(0.6, 1.4) * (0.5 if to.is_in_group("thief") else 1.0), to, pale])
 
 
 func _ready() -> void:
@@ -90,4 +90,4 @@ func _process(delta: float) -> void:
 		var size: float = 0.2 * g[5]
 		var long := size * (1.0 + minf(flat.length() * 0.22, 5.0))
 		multimesh.set_instance_transform(i, Transform3D(Basis(up.cross(eye.z) * size, up * long, eye.z), g[0] - up * long * 0.3))
-		multimesh.set_instance_color(i, Color(clampf(1.2 - absf(g[2] - g[3]) * 0.5, 0.35, 1.0), 0, 0))
+		multimesh.set_instance_color(i, Color(clampf(1.2 - absf(g[2] - g[3]) * 0.5, 0.35, 1.0), float(g[7]), 0))

@@ -130,6 +130,8 @@ func _pop_in(row: Control) -> void:
 ## Eins davon verbessert immer einen Skill aus der Leiste (26.12., Max: „man fühlt sich so schwach“), eins führt zum Ziel
 ## (builds.gd). Ist die Leiste ausgelernt, vertiefen Karten Talisman und Klinge eines Builds ("deep:<Teil>").
 func _pick_options() -> Array[String]:
+	if not FirstNight.cards().is_empty():
+		return FirstNight.cards()
 	var pool: Array[String] = []
 	var bar: Node = player.skill_bar
 	var dark_ok: bool = player.madness.value >= Config.madness_dark_offer

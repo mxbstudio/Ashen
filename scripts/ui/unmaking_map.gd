@@ -48,6 +48,10 @@ func _refresh() -> void:
 		c.queue_free()
 	var u := Unmaking.it
 	var day: int = u._fort.day
+	if not u.lamps.is_empty():
+		var n := LanternRoad.it.nights()
+		_line("Light for %s" % ("one night" if n == 1 else "%d nights" % n if n > 0 else "tonight is not certain"), 28, UiStyle.BONE if n > 1 else Color(1, 0.5, 0.35))
+		_line("%d tallow in storage. It drips from everything you kill outside." % int(u._fort.amount("talg")), 21, Color(1, 1, 1, 0.55))
 	if u.owed > 0:
 		_line("The dark owes you %s. Choose what comes home." % ("one place" if u.owed == 1 else Run.number(u.owed) + " places"), 24, UiStyle.EMBER)
 	if _pick == "":
@@ -59,7 +63,7 @@ func _refresh() -> void:
 	_line(Unmaking.title(_pick), 32, UiStyle.BONE)
 	_line(Unmaking.GIFTS[_pick][0], 24, Color(0.86, 0.83, 0.77))
 	if _pick in u.lamps:
-		_line("Your lantern burns here. While it does, the place stands, and the fire at home reaches one metre less.", 21, Color(1, 1, 1, 0.55))
+		_line("Your lantern burns here. While it does, the place stands. It drinks %d tallow a night." % LanternRoad.cost(_pick), 21, Color(1, 1, 1, 0.55))
 		_button("Call the flame home", func() -> void: u.let_go(_pick))
 	elif u.freed(_pick):
 		_line("The portal beneath it is shut. The dark has no claim on this place.", 21, Color(1, 1, 1, 0.55))

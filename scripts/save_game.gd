@@ -293,6 +293,7 @@ func _apply_fortress(f: Dictionary) -> void:
 	var saved: Dictionary = f.get("stock", {})
 	for k in saved:
 		st[str(k)] = float(saved[k])
+	st.get_or_add("talg", float(Config.tallow_start))   # Stände von vor der Laternenstraße
 	fortress.stock = st
 	fortress.crafting.tool_wear = float(f.get("tool_wear", 0.0))
 	fortress.bows = int(f.get("bows", 0))

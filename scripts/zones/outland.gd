@@ -148,7 +148,7 @@ func plan() -> Array:
 							"flip": rng.randf() < 0.5})
 			else:
 				trees.append([q, rng.randf_range(2.5, 5.0), rng.randf() * TAU])
-				if out < 0.0 and thin.randf() < 0.6 * (1.0 - lg["skip"]):
+				if out < 0.0 and thin.randf() < 0.6 * (1.0 - lg["skip"]) or LanternRoad.keeps_free(q):
 					trees[-1].append("thin")   # forest.setup lässt ihn aus
 		x += SPACING
 	return trees
@@ -261,6 +261,7 @@ func setup(ground: ShaderMaterial, grove_food: Array) -> void:
 func _ready() -> void:
 	add_to_group("outland")
 	add_child(Unmaking.new())
+	add_child(LanternRoad.new())
 	marks = Wegmarken.new()
 	add_child(marks)
 	for i in 14:   # Steinkreis um die Boss-Arena
@@ -421,11 +422,12 @@ func save_data() -> Dictionary:
 		if not st.is_empty():
 			out[str(i)] = [st, 0.0]
 	return {"found": out, "shrines": marks.shrines.map(func(s): return s.prayed_day),
-			"unmake": Unmaking.it.save_data()}
+			"unmake": Unmaking.it.save_data(), "road": LanternRoad.it.save_data()}
 
 
 func load_data(d: Dictionary) -> void:
 	Unmaking.it.load_data(d.get("unmake", {}))
+	LanternRoad.it.load_data(d.get("road", {}))
 	for k in d.get("found", {}):
 		var i := int(k)
 		if i < _specs.size():

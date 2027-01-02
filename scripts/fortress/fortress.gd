@@ -207,7 +207,7 @@ func average_mood() -> float:
 static func start_stock() -> Dictionary:
 	return {"holz": float(Config.fire_wood_start), "getreide": float(Config.food_start),
 			"stein": float(Config.stone_start), "werkzeug": float(Config.tools_start),
-			"heilkraeuter": float(Config.herbs_start),
+			"heilkraeuter": float(Config.herbs_start), "talg": float(Config.tallow_start),
 			"pfeile": float(Config.arrows_start)}
 
 

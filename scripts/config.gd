@@ -639,6 +639,15 @@ var gravecaller_life := 0.6        # … mit diesem Anteil seines Lebens
 var gravecaller_reach := 9.0       # m – näher, und Hände greifen aus dem Boden
 var gravecaller_grasp := 1.5       # m Halbmesser
 var gravecaller_pause := 1.6       # s zwischen zwei Griffen
+# Talg und Laternen (zones/lantern_road.gd)
+var tallow_start := 4              # so viel liegt am Anfang im Lager
+var tallow_kill := 0.06            # Talg je erschlagenem Gegner draußen …
+var tallow_boss := 2.0             # … und je Boss
+var tallow_road := 1               # kostet die Straße am Tor je Nacht …
+var tallow_reach := 120.0          # … und jeder gehaltene Ort je so viele m Weg
+var tallow_light := 0.8            # Intro: randvoll scheint die Laterne des Helden so viel weiter …
+var tallow_might := 0.8            # … und er schlägt so viel härter
+
 # Die Welt verschwindet (zones/unmaking.gd)
 var unmake_from := 4               # ab dieser Nacht fällt ein Ort (0 = nie) …
 var unmake_every := 2              # … und dann alle so viele Nächte einer

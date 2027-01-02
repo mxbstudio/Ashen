@@ -1150,7 +1150,7 @@ var _ult_ready_at := 0.0
 
 
 func ult_unlocked() -> bool:
-	return player.level >= Config.ult_level
+	return player.level >= Config.ult_level or FirstNight.dawn()
 
 
 ## Sekunden, bis die Ultimate wieder bereit ist (0 = bereit).
@@ -1165,7 +1165,7 @@ func ultimate() -> void:
 	var dawn := Node3D.new()
 	dawn.set_script(DawnScript)
 	dawn.follow = player
-	dawn.radius = Config.ult_radius
+	dawn.radius = Config.ult_radius * (2.6 if FirstNight.dawn() else 1.0)
 	dawn.duration = Config.ult_time
 	player.get_parent().add_child(dawn)
 	dawn.global_position = player.global_position

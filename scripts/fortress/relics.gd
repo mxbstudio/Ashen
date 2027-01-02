@@ -65,7 +65,8 @@ func _relic() -> Node3D:
 
 func _process(_delta: float) -> void:
 	var p := get_tree().get_first_node_in_group("player")
-	if p == null or not p.is_alive():
+	visible = not FirstNight.on()
+	if p == null or not p.is_alive() or not visible:
 		return
 	for i in lying.duplicate():
 		if Vector2(SPOTS[i].x - p.global_position.x, SPOTS[i].z - p.global_position.z).length() < Config.relic_pickup:
