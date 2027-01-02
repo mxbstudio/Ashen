@@ -51,9 +51,8 @@ var _crack := -1.0                 # >= 0: der Boden bricht gerade
 var _along := PackedFloat32Array() # je Gitterpunkt: m vom Tor …
 var _beside := PackedFloat32Array()# … und m hinter dem Seitenrand
 var _limit := 0.0                  # weiter voraus lässt ihn das Dunkel noch nicht
-var _veil := 0.0
+var _warn := 0.0                   # so lange, bis ihn wieder jemand zurückruft
 var _sob_t := 4.0                  # so lange, bis wieder einer weint
-var _died := 0.0
 var _horde: Horde
 
 
@@ -62,7 +61,6 @@ func begin(night: FirstNight, saved: Dictionary) -> void:
 	_main = night.get_parent()
 	_hero = _main.get_node("Player")
 	_hero.dashed.connect(func(): _dashed = true)
-	_hero.died.connect(func(): _died = _s())
 	chapter = int(saved.get("chapter", KETTLE))
 	var bar: Node = _hero.skill_bar
 	_set_bar(saved.get("slots", ["sickle", "", ""]))
@@ -614,37 +612,53 @@ func _process(delta: float) -> void:
 		_hero.ally_rally(brim * Config.tallow_might, 0.0, 0.0, 0.5)
 	if _night.step == FirstNight.ROAD:
 		_crack_step(delta)
-		_stay_on(delta)
 	tick.emit()
 
 
-## Neben dem Grat und weit voraus im Dunkeln ist für ihn kein Weg: Es wird schwarz, dann steht er wieder auf der Straße.
-func _stay_on(delta: float) -> void:
-	_veil -= delta
-	if _veil > 0.0:
+## Neben dem Grat und weit voraus im Dunkeln ist für ihn kein Weg. Er watet hinein wie gegen Strömung: je weiter, desto
+## schwerer, bis er steht, und es schiebt ihn sanft zurück. Kein Schwarzbild, kein Sprung (2.1.2027, Max: „wie ein Reset“).
+func _physics_process(delta: float) -> void:
+	if _night.step != FirstNight.ROAD or not _hero.is_alive():
 		return
+	_warn -= delta
+	var at := _hero.global_position
 	var s := _s()
-	var off := Unmaking.lost_at(_hero.global_position) > Unmaking.FALL
-	if not off and s > _limit:
+	var off := Unmaking.lost_at(at) / 3.0
+	var ahead := (_limit - s) / 7.0
+	var push := Vector3.ZERO
+	if off > 0.0:
+		var out := Vector3(Unmaking.lost_at(at + Vector3(0.5, 0, 0)) - Unmaking.lost_at(at - Vector3(0.5, 0, 0)), 0,
+				Unmaking.lost_at(at + Vector3(0, 0, 0.5)) - Unmaking.lost_at(at - Vector3(0, 0, 0.5)))
+		if out.length() < 0.1:   # weit draußen ist das Feld flach
+			out = (at - LanternRoad.at(s)) * Vector3(1, 0, 1)
+		push -= out.normalized() * minf(off * off, 3.0)
+	if ahead > 0.0:
+		push += (LanternRoad.at(s + 1.0) - LanternRoad.at(s)).normalized() * minf(ahead * ahead, 3.0)
+	if push == Vector3.ZERO:
 		return
-	if not off and s > _limit - 9.0:
-		_veil = 4.0
-		walkers[0].say("Not without us. Nobody comes back from there alone.")
-		return
-	_veil = 2.0
-	Sfx.play("omen")
-	_main.get_node("Gruft")._dark(func() -> void: _stand(LanternRoad.HOLLOW if chapter == HARVEST else LanternRoad.at(clampf(s, _limit + 1.0, _edge - 5.0))))
+	_hero.move_and_collide(push * Config.player_speed * delta)
+	_hero.global_position.y = 0.0
+	if _warn <= 0.0 and maxf(off, ahead) > 0.35:
+		_warn = 6.0
+		Sfx.play("omen", -8.0)
+		_say("There is no ground out there. Stay by the lamps." if off > ahead else "Not without us. Nobody comes back from there alone.")
 
 
-func _stand(at: Vector3) -> void:
-	_hero.global_position = at
-	_hero.velocity = Vector3.ZERO
-	_hero.unstick()
+func _say(text: String) -> void:
+	if not walkers.is_empty() and is_instance_valid(walkers[0]):
+		walkers[0].say(text)
 
 
-## Nach dem Tod steht er auf der Straße wieder auf, ein Stück zurück.
-func stand_up() -> void:
-	_stand(LanternRoad.HOLLOW if chapter == HARVEST else LanternRoad.at(clampf(_died + 6.0, 0.0, _edge - 5.0)))
+## Hier stirbt er nicht: Er geht in die Knie, die Laterne flammt auf und treibt alles zurück, dann steht er am selben Fleck auf.
+func catch_fall() -> void:
+	Lights.cold_flash(_hero.global_position, 9.0, AshFx.BONE, 2.2)
+	Sfx.play("bell", -5.0)
+	for e: EnemyBase in get_tree().get_nodes_in_group("enemies"):
+		var away := (e.global_position - _hero.global_position) * Vector3(1, 0, 1)
+		if away.length() < 9.0:
+			e.knockback(away.normalized() * 9.0)
+			e.frighten(3.0)
+	_say(["Up, Keeper. Up. We have only you.", "Not here. Not like the others. Get up."].pick_random())
 
 
 ## Die Glocke: Kriecher meiden Licht, also geht es aus, das fernste zuerst.

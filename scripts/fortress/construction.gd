@@ -51,25 +51,9 @@ func improve_cost(b: Node3D) -> Dictionary:
 	return d
 
 
-func improve_wood(b: Node3D) -> int:
-	return int(improve_cost(b).get("holz", 0))
-
-
-## Was der nächste Ausbau außer Holz kostet.
-func improve_extra(b: Node3D) -> Dictionary:
-	var d := improve_cost(b)
-	d.erase("holz")
-	return d
-
-
 ## Alles, was der nächste Ausbau kostet (für den Knopf): „4 Holz, 4 Stein“.
 func improve_cost_text(b: Node3D) -> String:
-	var d := {}
-	var w := improve_wood(b)
-	if w > 0:
-		d["holz"] = w
-	d.merge(improve_extra(b))
-	return BuildingData.cost_text(d) if not d.is_empty() else "free of charge"
+	return BuildingData.cost_text(improve_cost(b))
 
 
 ## Warum kann dieses Gebäude (noch) nicht verbessert werden? "" = es geht.
@@ -160,30 +144,52 @@ func wing_spot(b: Building) -> Array:
 
 
 func add_wing(b: Building, pos: Vector3, fx: bool) -> void:
-	_pay(grow_cost(b, false))
-	b.add_wing(pos, fx)
-	_grew(b, "a new wing")
-
-
-func add_floor(b: Building) -> void:
-	_pay(grow_cost(b, true))
-	b.add_floor(b.next_floor())
-	_grew(b, "another floor")
-
-
-func _grew(b: Building, what: String) -> void:
-	Run.count("built")
+	_start(b, grow_cost(b, false), {"do": "wing", "x": pos.x, "z": pos.z, "fx": fx})
 	fort.paths.hex_dirty = true
 	_used_dirty = true
 	fort.get_tree().call_group("forest", "clear_buildings")
+
+
+func add_floor(b: Building) -> void:
+	_start(b, grow_cost(b, true), {"do": "floor"})
+
+
+## Arbeit (s) eines Bewohners, um so viel Material zu verbauen.
+static func work_for(cost: Dictionary) -> float:
+	return Config.build_seconds + Config.build_per_good * cost.values().reduce(func(n, x): return n + x, 0)
+
+
+## Ausbau bezahlen und anfangen: fertig wird er durch Arbeit (site_work).
+func _start(b: Building, cost: Dictionary, p: Dictionary) -> void:
+	_pay(cost)
+	p["secs"] = work_for(cost)
+	b.begin(p)
+	fort.labor._assign_jobs()
+	fort.message.emit("Work begins: %s. Lend a hand and it goes faster" % b.display_name())
+
+
+func _finish_project(b: Building) -> void:
+	var what: String = b.project["do"]
+	b.finish()
+	Run.count("built")   # 19.12. Ahnengruft (Bauen und Ausbauen)
 	fort.hearth.fire("kette", b.work_spot())
+	if what == "way":
+		return   # wächst noch, meldet sich selbst
 	if b.kind == "cemetery":
-		fort.life._update_graves()
+		fort.life._update_graves()   # die Gräber ziehen auf den Friedhof
 	if b.is_stall():
 		fort.livestock.house_animals()
-	b.wanted = b.capacity()
+	b.wanted = b.capacity()   # neue Plätze: freie Bewohner rücken automatisch nach
 	fort.labor._assign_jobs()
-	fort.message.emit("%s grows: %s%s" % [b.display_name(), what, ", %d jobs now" % b.capacity() if b.capacity() > 0 else ""])
+	var say := "%s is now level %d" % [b.display_name(), b.level]
+	if what != "up":
+		say = "%s grows: %s%s" % [b.display_name(), "a new wing" if what == "wing" else "another floor", ", %d jobs now" % b.capacity() if b.capacity() > 0 else ""]
+	elif b.kind == "house":
+		say = "The house " + ("has an upper floor: room for %d" % b.home.places() if b.level == 2 else "is timber-framed now")
+	elif b.level == 2:
+		say = {"kitchen": "The Cookfire is now a Tavern – meals are eaten here", "workshop": "The Workshop is now a Smithy: tools, weapons and armor are made here",
+				"bakery": "The Bakery now has a mill: grain → flour → bread, faster and more"}.get(b.kind, say)
+	fort.message.emit(say)
 
 
 ## Steht ein Flügel von growing bei p nah genug an seinem Betrieb? (Häuser Wand an Wand: quarter.gd)
@@ -199,53 +205,13 @@ func _near_works(kind: String, p: Vector3, fx: bool) -> bool:
 
 ## Vierte Stufe: einen der zwei Wege gehen (Gebäude-Menü).
 func ascend(b: Node3D, way: String) -> void:
-	for g in Config.path_cost:
-		fort.add_good(g, -float(Config.path_cost[g]))
-	Run.count("built")
-	b.ascend(way)
-	fort.hearth.fire("kette", b.work_spot())
+	_start(b, Config.path_cost, {"do": "way", "way": way})
 
 
-## Eine Stufe verbessern (sofort, bezahlt mit Holz aus dem Lager).
+## Eine Stufe verbessern (bezahlt aus dem Lager).
 func build(b: Node3D) -> void:
-	if not can_build(b):
-		return
-	var c: int = improve_wood(b)
-	fort.wood -= c
-	var extra := improve_extra(b)
-	for g in extra:
-		fort.add_good(g, -float(extra[g]))
-	Run.count("built")   # 19.12. Ahnengruft (Bauen und Ausbauen)
-	b.improve()
-	fort.hearth.fire("kette", b.work_spot())
-	if b.kind == "cemetery":
-		fort.life._update_graves()   # die Gräber ziehen auf den Friedhof
-	b.wanted = b.capacity()   # neue Plätze: freie Bewohner rücken automatisch nach
-	fort.labor._assign_jobs()
-	if b.level == 1:
-		fort.message.emit("%s built (−%d wood)" % [b.display_name(), c])
-	elif b.kind == "kitchen" and b.level == 2:
-		fort.message.emit("The Cookfire is now a Tavern – meals are eaten here (−%d wood)" % c)
-	elif b.kind == "workshop" and b.level == 2:
-		fort.message.emit("The Workshop is now a Smithy: tools, weapons and armor are made here (−%d wood, %s)" % [
-				c, BuildingData.cost_text(extra)])
-	elif b.kind == "house":
-		fort.message.emit("The house %s (%s)" % ["has an upper floor: room for %d" % b.home.places() if b.level == 2 else "is timber-framed now",
-				improve_cost_text_paid(c, extra)])
-	elif b.kind == "bakery" and b.level == 2:
-		fort.message.emit("The Bakery now has a mill: grain → flour → bread, faster and more (%s)" % improve_cost_text_paid(c, extra))
-	else:
-		fort.message.emit("%s at level %d (−%d wood)" % [b.display_name(), b.level, c])
-
-
-## „−4 Holz, −4 Stein“
-static func improve_cost_text_paid(w: int, extra: Dictionary) -> String:
-	var parts := []
-	if w > 0:
-		parts.append("−%d wood" % w)
-	for g in extra:
-		parts.append("−%d %s" % [extra[g], Goods.name_of(g)])
-	return ", ".join(parts)
+	if can_build(b):
+		_start(b, improve_cost(b), {"do": "up"})
 
 
 # --- Bauen (Etappe 4 der Mauer): Raster, Baustellen ---------------------------
@@ -606,7 +572,7 @@ func set_moving(b: Building) -> void:
 
 
 func can_move(b: Building) -> bool:
-	return b.built and b._rise == null and not b.kind in ["gatework", "festground"]
+	return b.built and not b.busy() and not b.kind in ["gatework", "festground"]
 
 
 ## Fertiges Gebäude abbauen; am neuen Platz bauen es freie Bewohner in kurzer Zeit wieder auf (Building.settle).
@@ -653,16 +619,14 @@ func _drop_building(b: Node3D) -> void:
 
 
 func sites() -> Array:
-	return fort.buildings.filter(func(b): return not b.built)
+	return fort.buildings.filter(func(b): return not b.built or not b.project.is_empty())
 
 
 ## Wie viele Hände brauchen die Baustellen gerade im Lager? (Bauleute + Träger, wenn Material fehlt)
 func site_hands_needed() -> int:
 	var n := 0
 	var carry := false
-	for b in fort.buildings:
-		if b.built:
-			continue
+	for b in sites():
 		if b.has_site_work():
 			n += maxi(Config.builders_per_site - b.builders.size(), 0)
 		if not b.materials_complete() and _site_can_get(b):
@@ -684,7 +648,7 @@ func _site_can_get(b: Node3D) -> bool:
 ## Bauleute: Freie Bewohner im Lager gehen zu Baustellen, deren Material vollständig ist.
 func _builder_step() -> void:
 	for b in fort.buildings:
-		if b.built or not b.has_site_work():
+		if not b.has_site_work():
 			continue
 		b.builders = b.builders.filter(func(w): return is_instance_valid(w) and w.haul.building_site() == b)
 		while b.builders.size() < Config.builders_per_site:
@@ -711,6 +675,9 @@ func site_work(b: Node3D, amount: float) -> void:
 		return
 	for r in fort.residents:
 		r.haul.leave_site(b)
+	if not b.project.is_empty():
+		_finish_project(b)
+		return
 	if b.kind == "gatework":
 		fort.defense._finish_gatework(b)
 		return

@@ -24,9 +24,11 @@ func _ready() -> void:
 			f.construction.choose_stall(b, "cattle")
 		if k in ["kitchen", "farm", "stall"]:   # 1.1.: große Betriebe
 			var w := f.construction.wing_spot(b)
-			f.construction.add_wing(b, w[0], w[1])
+			b.add_wing(Wing.new(b, w[0], w[1], 0), true)
 			if k == "kitchen":
-				f.construction.add_floor(b)
+				f.construction.add_floor(b)   # noch im Bau
+			if k == "farm":
+				f.construction.add_wing(b, f.construction.wing_spot(b)[0], false)
 	f.livestock.herd["kuh"] = 3
 	f.livestock.house_animals()
 	f.crafting.order_gear("waffe")

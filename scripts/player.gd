@@ -193,9 +193,14 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 	if _from:
 		var away := global_position - _from.global_position
 		Blood.hit(get_parent(), global_position + Vector3(0, 1.1, 0), away, clampf(amount / max_hp() * 2.5, 0.1, 0.8))
-		if health <= 0.0:
+		if health <= 0.0 and not FirstNight.on_road():
 			Blood.burst(get_parent(), global_position + Vector3(0, 1.1, 0), away, 1.0)
-	if health <= 0.0:
+	if health <= 0.0 and FirstNight.caught():
+		health = max_hp() * 0.6
+		_knee = 1.5
+		_invuln_until = _now() + 3.5
+		skill_bar.interrupt()
+	elif health <= 0.0:
 		_die()
 	elif _from and _from.is_in_group("enemies"):
 		runes.fire("stein", _from)
@@ -447,6 +452,9 @@ func _check_pocket() -> void:
 	unstick(seen)
 
 
+var _knee := 0.0                   # s: so lange kniet er noch (FirstRoad.catch_fall)
+
+
 func _die() -> void:
 	health = 0.0
 	_burst = 0.0
@@ -491,8 +499,9 @@ func _physics_process(delta: float) -> void:
 		_full_warned = false
 	_dig = ""
 	_gather(delta)
+	_knee -= delta
 	if fig and _pray_at == null:   # 23.12.: Der Held schwingt Axt oder Hacke
-		fig.work(_swing if _dig != "" else "", {"wood": "axt", "stone": "hacke"}.get(_dig, ""))
+		fig.work("Fixing_Kneeling" if _knee > 0.0 else _swing if _dig != "" else "", {"wood": "axt", "stone": "hacke"}.get(_dig, ""))
 	if _pray_at:
 		_praying(delta)
 
@@ -545,6 +554,8 @@ func _physics_process(delta: float) -> void:
 
 	if _walk_to != Vector3.INF and _dash_time <= 0.0 and input.length() <= 0.05:   # nicht über die Stelle hinauslaufen
 		velocity = velocity.limit_length(_flat(_walk_to).distance_to(_flat(global_position)) / delta)
+	if _knee > 0.0 and _dash_time <= 0.0:
+		velocity = Vector3.ZERO
 	if _drag_t > 0.0 and not is_dashing():
 		_drag_t -= delta
 		velocity = _drag
@@ -569,7 +580,7 @@ func _physics_process(delta: float) -> void:
 			_push_n = _push_n + 1 if global_position.distance_to(_push_from) < 0.5 else 0
 			if _push_n == 1:
 				_check_pocket()
-			elif _push_n >= 3 and respawn_point and not Lights.below:   # Notausgang (Max, 20.12.): 3 s fest -> ans Lagerfeuer
+			elif _push_n >= 3 and respawn_point and not Lights.below and not FirstNight.on_road():   # Notausgang (Max, 20.12.): 3 s fest -> ans Lagerfeuer
 				_push_n = 0
 				global_position = respawn_point.global_position + Vector3(0, 0, 2.5)
 				get_tree().call_group("hud", "toast", "Stuck – back at the fire", 3.0)
@@ -850,7 +861,7 @@ func _build_target() -> Node3D:
 		return null
 	var p: Vector3 = global_position - fort.global_position
 	for b in fort.construction.sites():
-		var a: Array = b.rect()
+		var a: Array = b.yard.rect()
 		if (b.has_site_work() or _site_gift(b) > 0) and p.x > a[0] - 1.5 and p.x < a[2] + 1.5 \
 				and p.z > a[1] - 1.5 and p.z < a[3] + 1.5:
 			return b
@@ -939,8 +950,8 @@ func _gather(delta: float) -> void:
 			return
 		var fort := get_tree().get_first_node_in_group("fortress")
 		fort.construction.site_work(site, delta * Config.hero_build_rate)
-		_ring().show_at(site.global_position, site.site_fraction(), Color(1, 0.8, 0.45), 2.5)
-		if site.built:
+		_ring().show_at(site.yard.global_position, site.site_fraction(), Color(1, 0.8, 0.45), 2.5)
+		if not site.has_site_work():
 			gather_on = false
 			_ring().hide_ring()
 		return

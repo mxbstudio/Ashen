@@ -225,11 +225,11 @@ func start_build(site: Node3D) -> void:
 	me._stand_up()
 	me.activity = "building: %s" % site.display_name()
 	me._path.clear()
-	var h: Vector2 = site.footprint()
+	var h: Vector2 = site.yard.footprint()
 	# eine Stelle am Rand der Baustelle, zur Kamera hin (50. Chat: man sieht ihn hämmern)
 	var side := Vector3(1, 0, 1).normalized().rotated(Vector3.UP, me._rng.randf_range(-0.9, 0.9))
 	var r := absf(side.x) * h.x / 2.0 + absf(side.z) * h.y / 2.0 + 0.45
-	me._path.append(site.global_position + side * r)
+	me._path.append(site.yard.global_position + side * r)
 
 
 ## Baustelle, an der er gerade baut (oder null).
@@ -258,13 +258,13 @@ func _stop_build() -> void:
 
 func _build_step(delta: float) -> void:
 	var f := me._fort()
-	if not is_instance_valid(_site) or _site.built or f == null or not me.on_shift() \
+	if not is_instance_valid(_site) or f == null or not me.on_shift() \
 			or Zones.recalled(me.get_tree()) or me.satiety < Config.hungry_below or not _site.has_site_work():
 		_stop_build()   # (kein Material für weitere Arbeit da: er hilft lieber tragen)
 		return
 	if not me._follow_path(delta, me._speed()):
 		return
-	var to := _site.global_position - me.global_position
+	var to: Vector3 = _site.yard.global_position - me.global_position
 	me.rotation.y = atan2(to.x, to.z)
 	me._gather_t += delta
 	f.construction.site_work(_site, delta * me.efficiency() * me.skill_factor("bauen") * f.crafting.tool_speed())

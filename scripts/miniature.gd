@@ -1,11 +1,9 @@
-## Miniatur-Look (Wunsch Max): Bildschirm-Effekt über der 3D-Welt, unter der Bedienung.
-## Tilt-Shift-Optik: ein waagerechter Streifen ist scharf, oben und unten unscharf (shaders/miniature.gdshader). An/aus im Werte-Menü (Config.miniature).
+## Letzter Bildschirm-Effekt über der 3D-Welt, unter der Bedienung (shaders/miniature.gdshader): Kantenglättung, dunkler Rand,
+## Körnung, Farbabstufung der Gruft, Wahnsinn. Ohne Unschärfe und Schein: Max findet das klare Bild schöner (2.1.2027).
 extends CanvasLayer
 
 var _rect: ColorRect
 var _mat: ShaderMaterial
-var _soft: Shader                 # mit Unschärfe (Miniatur an)
-var _sharp: Shader                # 15.12. (FPS): nur Farbabstufung, ohne Mipmaps vom Bild
 
 
 func _ready() -> void:
@@ -15,10 +13,7 @@ func _ready() -> void:
 	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mat = ShaderMaterial.new()
-	_soft = load("res://shaders/miniature.gdshader")
-	_sharp = Shader.new()
-	_sharp.code = "#define SHARP\n" + _soft.code
-	_mat.shader = _soft
+	_mat.shader = preload("res://shaders/miniature.gdshader")
 	_rect.material = _mat
 	add_child(_rect)
 
@@ -34,17 +29,12 @@ func _process(_delta: float) -> void:
 		_rect.visible = on
 	if on:
 		var cave := Lights.below and not Lights.mist
-		var r: bool = Config.readable   # 39. Chat: lesbar = Unschärfe und dunkler Rand nur noch ganz außen
+		var r: bool = Config.readable   # 39. Chat: lesbar = dunkler Rand nur noch ganz außen
 		var mini := 1.0 if Config.miniature else 0.0
-		var sh := _soft if Config.miniature and Config.miniature_blur > 0.0 and not Config.power_save else _sharp   # Akku sparen: ohne Mipmaps
-		if _mat.shader != sh:
-			_mat.shader = sh
 		_mat.set_shader_parameter("grade", 0.65 if cave else Config.look_grade)
 		_mat.set_shader_parameter("grain", Config.look_grain * (0.25 if cave else 1.0))
-		_mat.set_shader_parameter("bloom", Config.look_bloom)
 		_mat.set_shader_parameter("gruft", 1.0 if cave else 0.0)
 		_mat.set_shader_parameter("coarse", 1.0 / get_viewport().scaling_3d_scale)
-		_mat.set_shader_parameter("blur", Config.miniature_blur * (0.25 if r else 1.0) * mini)
 		_mat.set_shader_parameter("inner", maxf(Config.miniature_inner, 0.25) if r else Config.miniature_inner)
 		_mat.set_shader_parameter("soft", Config.miniature_soft)
 		_mat.set_shader_parameter("darkness", Config.miniature_dark * (0.3 if r else 1.0) * mini)

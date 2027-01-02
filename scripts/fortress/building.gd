@@ -1,7 +1,7 @@
 ## Ein Gebäude im Lager mit Stufen (0 = Baustelle, 1–3 = gebaut/verbessert).
 ## Etappe 4 der Mauer: Gebäude werden im Baumenü frei auf dem Raster gesetzt (oder eine Ruine wird repariert).
 ## Erst ist es eine Baustelle: Träger bringen das Material vom Lagerplatz (input), dann bauen Bewohner
-## (progress bis Config.build_seconds). Danach einfaches Haus, jede Stufe bekommt ein kleines Fähnchen mehr.
+## (progress bis site_seconds). Danach einfaches Haus; jeder Ausbau ist wieder Bauarbeit (project), es arbeitet dabei weiter.
 ## Stufen: Vorratslager mehr Lagerplatz · Trümmerhof/Pilzkeller mehr Arbeitsplätze ·
 ## Wachturm mehr Schaden, Reichweite und Tempo.
 class_name Building
@@ -23,6 +23,8 @@ var resting := false               # wird gerade nicht gebraucht (Lager voll / g
 var limits := {}                   # 57. Chat, Gebäude-Menü: Gut -> Grenze („Fällen bis 80“), fehlt = aus (Lager voll)
 var breed := true                  # Stall: Junge bekommen (Gebäude-Menü)
 var path := ""                     # 26.12.: gewählter Weg der vierten Stufe ("a"/"b", BuildingData.PATHS)
+var project := {}                  # laufender Ausbau, schon bezahlt: {do: up/way/floor/wing, secs, way, x, z, fx} …
+var yard: Node3D = self            # … an diesem Teil wird gebaut (Haupthaus, Flügel oder der neue Flügel)
 var _rise: Node3D                  # vierte Stufe, Flügel oder Geschoss wächst gerade aus dem Boden …
 var _rise_secs := 1.0              # … so lange
 var _rise_done: Callable           # … und dann
@@ -40,7 +42,7 @@ var reserved := {}                 # Gut -> Menge, die ein Träger schon abholen
 var incoming := {}                 # Gut -> Menge, die gerade hergebracht wird
 # --- Baustelle (Etappe 4 der Mauer) ---
 const SIZE := 4.0                  # Grundfläche 4 × 4 m = 2 × 2 Rasterfelder
-var progress := 0.0                # Bauarbeit in Sekunden (fertig bei Config.build_seconds)
+var progress := 0.0                # Bauarbeit in Sekunden (fertig bei site_seconds)
 var builders: Array = []           # Bewohner, die gerade hier bauen
 var _site: Node3D                  # Gerüst und Bretterstapel der Baustelle
 var _bar: Node3D                   # Fortschrittsbalken
@@ -226,7 +228,7 @@ var look: Node3D   # das Modell (Leuchtstellen an/aus: day_night.gd)
 
 ## Haupthaus und Flügel.
 func parts() -> Array:
-	return [self] + wings
+	return [self] + wings + ([yard] if yard != self and not yard in wings else [])
 
 
 ## Aufgestockte Geschosse am ganzen Betrieb.
@@ -246,7 +248,7 @@ func levels() -> int:
 
 ## Wächst er noch über seine letzte Stufe hinaus?
 func can_grow() -> bool:
-	return built and _rise == null and not kind in BuildingData.NO_GROWTH and (level >= MAX_LEVEL or BuildingData.is_outwork(kind))
+	return built and not busy() and not kind in BuildingData.NO_GROWTH and (level >= MAX_LEVEL or BuildingData.is_outwork(kind))
 
 
 ## Was ein Flügel bringt.
@@ -442,8 +444,8 @@ func _move_beds() -> void:
 
 ## Material für die Baustelle: Gut -> Menge.
 func build_cost() -> Dictionary:
-	if level > 0 and not built:
-		return {}                  # wird versetzt: alles Material ist schon da
+	if level > 0:
+		return {}                  # Ausbau oder versetzt: alles Material ist schon da
 	if kind == "gatework":   # Etappe 10: Material für die nächste Torstufe
 		var fort := get_parent()
 		var l: int = fort.defense.gate_level() + 1 if fort is Fortress else 2
@@ -471,13 +473,13 @@ func site_fraction() -> float:
 	return clampf(progress / maxf(site_seconds(), 1.0), 0.0, 1.0)
 
 
-## Arbeit bis zur Fertigstellung (s): Farm = Hof + umgraben je Beet, sonst Config.build_seconds.
+## Arbeit bis zur Fertigstellung (s): je mehr Material, desto länger; Farm dazu umgraben je Beet.
 func site_seconds() -> float:
+	if not project.is_empty():
+		return project["secs"]
 	if level > 0:
 		return Config.build_seconds * Config.move_share   # versetzt: nur wieder aufbauen
-	if is_field():
-		return Config.build_seconds + Config.field_plow_seconds * cell_count()
-	return Config.build_seconds
+	return Construction.work_for(build_cost()) + (Config.field_plow_seconds * cell_count() if is_field() else 0.0)
 
 
 ## Anteil des Materials, der schon auf der Baustelle liegt (0–1).
@@ -494,7 +496,7 @@ func material_fraction() -> float:
 ## Gibt es gerade etwas zu bauen? Gebaut werden darf schon, sobald das erste Material da ist –
 ## so weit, wie das Material reicht (Wunsch Max: Bauen ging zu langsam los).
 func has_site_work() -> bool:
-	if built:
+	if built and project.is_empty():
 		return false
 	if materials_complete():
 		return progress < site_seconds()
@@ -503,13 +505,13 @@ func has_site_work() -> bool:
 
 ## Ein Bewohner baut: amount Sekunden Arbeit. true = fertig.
 func add_work(amount: float) -> bool:
-	if built or material_fraction() <= 0.0:
+	if built and project.is_empty() or material_fraction() <= 0.0:
 		return false
 	progress = minf(progress + amount, site_seconds() * material_fraction())
 	var now := Time.get_ticks_msec()
 	if now - _hammer_ms > 1300:   # 21. Chat: auf der Baustelle wird gehämmert
 		_hammer_ms = now
-		Sfx.play_at("hammer", global_position, 0.0, 0.15)
+		Sfx.play_at("hammer", yard.global_position, 0.0, 0.15)
 	update_label()
 	return progress >= site_seconds() and materials_complete()
 
@@ -517,7 +519,7 @@ func add_work(amount: float) -> bool:
 func can_improve() -> bool:
 	if BuildingData.is_outwork(kind) or kind == "gatework" or kind == "stall":   # Stall: erst die Tiere wählen
 		return false   # 23. Chat: Fischerhütte, Erzgrube haben feste Plätze – Verbessern brachte nichts
-	return level < max_level() and _rise == null   # 34. Chat (Max): jedes Gebäude im Dorf hat Stufen und füllt damit seine Wabe
+	return level < max_level() and not busy()   # 34. Chat (Max): jedes Gebäude im Dorf hat Stufen und füllt damit seine Wabe
 
 
 func needs_worker() -> bool:
@@ -899,10 +901,43 @@ func herds() -> Array:
 	return ([_herd] + wings.map(func(w): return w.herd)).filter(is_instance_valid)
 
 
-## Neuer Flügel bei pos; now = steht sofort (Spielstand), sonst wächst er aus dem Boden.
-func add_wing(pos: Vector3, fx: bool, n := 0, now := false) -> void:
-	var w := Wing.new(self, pos, fx, n)
-	get_parent().add_child(w)
+## Ausbauen ist Bauarbeit (2.1.2027, Max: „Die Gebäude werden Instant fertig“): Gerüst, Balken, Bauleute wie an einer
+## Baustelle. Das Gebäude arbeitet dabei weiter, was neu ist, gibt es erst am Ende (finish).
+func begin(p: Dictionary, done := 0.0) -> void:
+	project = p
+	progress = done
+	if p["do"] == "wing":
+		yard = Wing.new(self, Vector3(p["x"], 0, p["z"]), p["fx"], 0)
+		get_parent().add_child(yard)
+	elif p["do"] == "floor":
+		yard = next_floor()
+	modeler._make_site()
+	update_label()
+
+
+## Die Arbeit ist getan.
+func finish() -> void:
+	var p := project
+	var at := yard
+	project = {}
+	yard = self
+	progress = 0.0
+	_clear_site()
+	match p["do"]:
+		"up": improve()
+		"way": ascend(p["way"])
+		"floor": add_floor(at)
+		"wing": add_wing(at)
+
+
+func busy() -> bool:
+	return _rise != null or not project.is_empty()
+
+
+## Neuer Flügel; now = steht sofort (Spielstand), sonst wächst er aus dem Boden.
+func add_wing(w: Wing, now := false) -> void:
+	if not w.is_inside_tree():
+		get_parent().add_child(w)
 	wings.append(w)
 	var done := func():
 		w.build()

@@ -59,7 +59,18 @@ static func cards() -> Array[String]:
 
 ## Ist seine Laterne voll genug für Daybreak?
 static func dawn() -> bool:
-	return on() and _me.step == ROAD and _me.road.brim >= 1.0
+	return on_road() and _me.road.brim >= 1.0
+
+
+static func on_road() -> bool:
+	return on() and _me.step == ROAD
+
+
+## Auf der Straße fängt ihn die Laterne auf, statt dass er stirbt.
+static func caught() -> bool:
+	if on_road():
+		_me.road.catch_fall()
+	return on_road()
 
 
 static func road_render(e: EnemyBase) -> void:
@@ -110,7 +121,6 @@ func _ready() -> void:
 	_fire.strength = FIRE_REST
 	_gate.hp = 0.0
 	_gate._update_look()   # aus den Angeln; aufhalten tut es trotzdem, damit nichts ins Lager läuft
-	_hero.respawned.connect(_on_respawned)
 	_siege.siege_ended.connect(func(_held, _final): _go(DAWN))
 	var ui := main.get_node("UI")
 	for n in ["BuildButton", "GateButton", "ZoomButtons", "VillageSigns"]:
@@ -320,12 +330,6 @@ func _edda() -> void:
 
 
 # --- Tod, Überspringen, Morgen -------------------------------------------------------------------------------------
-
-## Auf der Straße steht er dort wieder auf, danach wie immer am Feuer.
-func _on_respawned() -> void:
-	if step == ROAD:
-		road.stand_up()
-
 
 func skip() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):

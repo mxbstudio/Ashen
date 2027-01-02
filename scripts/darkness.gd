@@ -237,7 +237,7 @@ func _update_figures(mat: ShaderMaterial, delta: float) -> void:
 	mat.set_shader_parameter("figures", foes)
 
 
-## Battery Saver (SPAR: ohne Feinheiten und Mipmaps) und echte Spiegelungen (MIRROR) sind eigene Fassungen: Aus kostet so nichts.
+## Battery Saver (SPAR: weniger Feuer und Spiegelschritte, gleicher Look) und echte Spiegelungen (MIRROR) sind eigene Fassungen: Aus kostet so nichts.
 func _pick_shaders() -> void:
 	var defs := ("#define SPAR\n" if Config.power_save else "") + ("#define MIRROR\n" if Config.reflections else "")
 	if defs != _defs:

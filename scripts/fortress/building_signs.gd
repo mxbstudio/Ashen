@@ -11,6 +11,9 @@ func _init(host: Building) -> void:
 
 
 func update_label() -> void:
+	if me._bar:
+		me._bar.set_fraction(maxf(me.site_fraction(), 0.002))
+		me._bar.visible = me.progress > 0.0   # Balken erst, wenn gebaut wird
 	if not me.built:
 		var t := ("Rebuilding: %s" if me.level > 0 else "Construction site: %s") % me.display_name()
 		var c := me.build_cost()
@@ -26,13 +29,12 @@ func update_label() -> void:
 					parts.append("%d %s" % [miss, Goods.name_of(g)])
 			t += "\nneeds " + ", ".join(parts)
 		_set_label(t, 3.2)
-		if me._bar:
-			me._bar.set_fraction(maxf(me.site_fraction(), 0.002))
-			me._bar.visible = me.progress > 0.0   # Balken erst, wenn gebaut wird
 		return
 	var t := me.display_name() + (" (Lv. %d)" % me.level if me.level > 1 and me.path == "" and not me.is_inn() and not me.has_forge() and not me.has_mill() else "") \
 			+ (" (Lv. %d)" % (me.level - 1) if me.has_forge() and me.level > 2 and me.path == "" else "") \
 			+ (" (Lv. %d)" % me.inn_level() if me.inn_level() > 1 else "")
+	if not me.project.is_empty():
+		t += "\nbeing upgraded – %d %%%s" % [roundi(me.site_fraction() * 100.0), "\n(waiting for builders)" if me.builders.is_empty() else ""]
 	if me.needs_worker() and me.resting:
 		t += "\n(resting – %s)" % me.rest_reason()
 	elif me.needs_worker():

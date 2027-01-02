@@ -211,7 +211,7 @@ func _collect() -> Dictionary:
 	for b in fortress.buildings:
 		d["fort"]["buildings"].append({"kind": b.kind, "x": b.position.x, "z": b.position.z, "level": b.level if b.path == "" else b.max_level(), "path": b.path, "fx": b.faces,
 				"wanted": b.wanted, "output": b.output.duplicate(), "input": b.input.duplicate(),
-				"progress": b.progress, "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "prayed": b.prayed_day,
+				"progress": b.progress, "project": b.project.duplicate(), "limits": b.limits.duplicate(), "breed": b.breed, "keep": b.keep, "cart": b.cart, "prayed": b.prayed_day,
 				"moved": b.level > 0 and not b.built, "night": b.night_work, "prio": b.priority})
 		if not b.beds.is_empty():
 			d["fort"]["buildings"].back()["beds"] = b.beds.map(func(x): return x.state())
@@ -467,11 +467,13 @@ func _apply_buildings(saved: Array) -> void:
 		for i in mini(lvl, b.max_level()):
 			b.improve()
 		for w in e.get("wings", []):
-			b.add_wing(Vector3(float(w[0]), 0, float(w[1])), BuildingData.faces_x(kind, Vector3(float(w[0]), 0, float(w[1]))) if w[2] == null else bool(w[2]), int(w[3]), true)
+			b.add_wing(Wing.new(b, Vector3(float(w[0]), 0, float(w[1])), BuildingData.faces_x(kind, Vector3(float(w[0]), 0, float(w[1]))) if w[2] == null else bool(w[2]), int(w[3])), true)
 		if e.get("moved", false):
 			b.take_down()              # wurde beim Speichern gerade versetzt
 		b.wanted = int(e.get("wanted", -1)) if int(e.get("wanted", -1)) >= 0 else b.capacity()
 		b.progress = float(e.get("progress", 0.0))
+		if not e.get("project", {}).is_empty():
+			b.begin(e["project"], b.progress)
 		for k in e.get("limits", {}):
 			b.limits[str(k)] = int(e["limits"][k])
 		b.breed = bool(e.get("breed", true))

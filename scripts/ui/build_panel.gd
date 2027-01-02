@@ -198,7 +198,7 @@ func _rebuild() -> void:
 		var locked: Array = group[1].filter(func(k): return not fortress.growth.kind_unlocked(k) or fortress.construction.taken(k))
 		for kind in group[1].filter(func(k): return not k in locked) + locked:
 			_box.add_child(_entry(kind, kind in locked))
-	var list: Array = fortress.construction.sites()
+	var list: Array = fortress.construction.sites().filter(func(s): return not s.built)
 	if not list.is_empty():
 		_box.add_child(UiStyle.section("Construction sites"))
 		for s in list:

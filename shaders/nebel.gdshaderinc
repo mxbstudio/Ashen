@@ -3,11 +3,7 @@
 // Braucht vorher noise_tex.
 uniform vec4 figures[48];         // x, z, Höhe, Art: 1 Held, 2 Gegner (bis 2,9 = ungesehen, der Nebel bleibt zu), 3 Bewohner
 uniform int figure_count = 0;
-#ifdef SPAR
 const int FOG_LAYERS = 2;
-#else
-const int FOG_LAYERS = 3;
-#endif
 
 // So weit öffnet die Figur i den Nebel (0…1), d = Abstand zu ihr am Boden
 float fog_gap(int i, float d) {
@@ -23,11 +19,7 @@ vec2 fog_at(vec3 w, vec3 ray) {
 		float h = i == 0 ? 0.5 : (i == 1 ? 1.6 : 3.0);
 		vec2 q = w.xz + ray.xz * (h - w.y) / min(ray.y, -0.01);
 		float n = texture(noise_tex, q * vec2(0.020, 0.031) + swirl * 0.10 + vec2(TIME * 0.0075, TIME * 0.0030) + h).b;
-#ifdef SPAR
 		n = n * 0.65 + 0.21;
-#else
-		n = n * 0.65 + texture(noise_tex, q * vec2(0.060, 0.085) + swirl * 0.22 - vec2(TIME * 0.0060, -TIME * 0.0050)).b * 0.35;
-#endif
 		f.y += smoothstep(0.28, 0.66, n) / float(FOG_LAYERS);
 		f.x += smoothstep(0.32, 0.62, n) * smoothstep(h + 0.5, h - 0.7, w.y) * (i == 0 ? 0.60 : 0.45);
 	}

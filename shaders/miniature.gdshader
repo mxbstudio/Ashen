@@ -1,24 +1,15 @@
-// Miniatur-Look als Tilt-Shift-Optik (Wunsch Max, 1.12.): Ein waagerechter Streifen um den Helden ist scharf,
-// nach oben und unten wird das Bild immer unschärfer – wie ein Foto von einer Modelllandschaft, das mit einem
-// Tilt-Shift-Objektiv gemacht wurde. Dazu kräftigere Farben und etwas mehr Kontrast (wie bemalte Modelle).
-// Der Rand wird dunkler (oben/unten mit der Unschärfe, an den Seiten nur leicht), und mit Wahnsinn wabert die Grenze.
+// Letzter Schritt des Bildes: Kantenglättung, Farbabstufung der Gruft, Körnung, Wahnsinn.
+// Der Rand wird dunkler (oben/unten außerhalb eines Streifens, an den Seiten nur leicht), mit Wahnsinn wabert die Grenze.
 shader_type canvas_item;
 
-// 15.12. (FPS): ohne Miniatur wird eine Fassung mit „#define SHARP“ genutzt – dann baut Godot keine Mipmaps vom Bild
-#ifdef SHARP
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
-#else
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
-#endif
-uniform float inner = 0.1;       // halbe Höhe des scharfen Streifens (Anteil der Bildhöhe)
-uniform float soft = 0.3;        // so weit (Bildhöhe) nimmt die Unschärfe oberhalb/unterhalb des Streifens zu
-uniform float blur = 7.0;        // Unschärfe in Bildpunkten am Rand
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;   // ohne Mipmaps: nichts verwischt, und sie kosten viel
+uniform float inner = 0.1;       // halbe Höhe des hellen Streifens (Anteil der Bildhöhe)
+uniform float soft = 0.3;        // so weit (Bildhöhe) wird es oberhalb/unterhalb des Streifens dunkler
 uniform float darkness = 0.75;   // so dunkel wird der Rand (0 = gar nicht, 1 = schwarz)
 uniform float wave = 1.0;        // wie stark die Grenze wabert (0 = ruhig)
 // 60. Chat, Stufe 2 „Düster“: dunkle Ecken und feine Körnung, in der Gruft dazu Farbe nur im Licht, Schatten kalt und entsättigt
 uniform float grade = 1.0;
 uniform float grain = 1.0;
-uniform float bloom = 1.0;       // Überstrahlen von Glut und Feuer (0 = aus)
 uniform float gruft = 0.0;       // 1 = in der Gruft: düstere Farbabstufung (grade) und ganz dunkler Rand
 uniform float coarse = 1.0;      // Bildpunkte je gezeichnetem Punkt der 3D-Welt (Battery Saver zeichnet sie gröber)
 // 16.12. (Max) Wahnsinn kippt das Bild ins Negativ, verschmiert und doppelt – auch am Tag (0 … 1)
@@ -83,35 +74,6 @@ void fragment() {
 	float band = b * (1.0 - b) * 4.0;
 	uv += vec2(sin(TIME * 1.7 + d.y * 38.0), cos(TIME * 1.3 + d.x * 38.0)) * px * 2.5 * band * wave;
 	vec3 col = smooth_at(uv, px * coarse);
-#ifndef SHARP
-	if (b > 0.01 && blur > 0.0) {
-		// 15.12. (FPS): 9 statt 17 Proben, dafür eine Stufe gröbere Mipmap – sieht gleich weich aus
-		float rad = b * blur * 0.75;
-		float lod = b * 2.6;
-		vec3 sum = textureLod(screen_tex, uv, lod).rgb;
-		for (int i = 0; i < 8; i++) {
-			float a = float(i) * 0.785398 + 0.39;
-			sum += textureLod(screen_tex, uv + vec2(cos(a), sin(a)) * px * rad, lod).rgb;
-		}
-		col = sum / 9.0;
-	}
-#endif
-#ifndef SHARP
-	// 24.12. (Max: alles weicher): ein weicher Filmschein über dem ganzen Bild
-	vec3 veil = vec3(0.0);
-	for (int i = 0; i < 8; i++) {
-		float a = float(i) * 0.785 + 0.3;
-		vec2 o = vec2(cos(a), sin(a)) * px;
-		veil += (textureLod(screen_tex, uv + o * 7.0, 2.5).rgb * 0.55 + textureLod(screen_tex, uv + o * 26.0, 4.5).rgb * 0.45) / 8.0;
-	}
-	col = mix(col, 1.0 - (1.0 - col) * (1.0 - veil * 0.55), mix(0.25, 0.55, gruft));
-	// 24.12. Überstrahlen: nur Glut und Feuer bluten in die Umgebung (grobe Mipmaps des Bildes, drei Zugriffe)
-	vec3 g1 = textureLod(screen_tex, uv, 3.0).rgb;
-	vec3 g2 = textureLod(screen_tex, uv, 4.5).rgb;
-	vec3 g3 = textureLod(screen_tex, uv, 6.0).rgb;
-	vec3 gl = g1 * smoothstep(0.25, 0.7, g1.r - g1.b) * 0.35 + g2 * smoothstep(0.14, 0.5, g2.r - g2.b) * 0.4 + g3 * smoothstep(0.08, 0.35, g3.r - g3.b) * 0.4;
-	col += gl * vec3(1.0, 0.62, 0.35) * bloom * (1.0 - col);
-#endif
 	if (gruft > 0.0) {   // über Tage bleiben die sanften Mitteltöne der Aschewelt
 		// 22.12. Blut: tiefes Rot ist fast ohne Helligkeit und würde zu Schwarz entsättigt. Glut hat mehr Grün als Blau, Blut nicht.
 		vec3 raw = col;

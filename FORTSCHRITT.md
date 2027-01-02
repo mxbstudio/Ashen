@@ -1,5 +1,12 @@
 # Aschen – Fortschritt
 
+**Bauzeit, ein Look für beide Grafikstufen, Intro ohne Schwarzbild (2.1., Rückmeldung Max zu #654):**
+**Bauen:** Ausbau, Flügel, Geschoss und vierte Stufe waren mit dem Bezahlen fertig. Jetzt ist jeder Ausbau Bauarbeit: Gerüst ums Haus, Balken, bis zu drei Bauleute, der Held kann mitbauen. Das Gebäude arbeitet dabei weiter, Neues gibt es erst am Ende.
+Arbeit = 25 s + 3 s je Einheit Material für einen Bewohner (`build_seconds`, `build_per_good`; vorher 35 s fest), gilt auch für Neubauten. Ein laufender Ausbau wird gespeichert; der Dorfrat plant erst weiter, wenn er steht.
+**Grafik:** Full Glory hat jetzt denselben Look wie der Battery Saver (klares Bild ohne Unschärfe, Filmschein und Überstrahlen, gleiche Flocken, gleicher Nebel), nur mit voller Auflösung, freier Bildrate, feineren Schatten und mehr Funken. `look_bloom`, `miniature_blur` gestrichen.
+**Intro:** Wer neben die Straße oder zu weit voraus läuft, watet wie gegen eine Strömung und wird sanft zurückgeschoben, statt Schwarzbild und Sprung. Er stirbt dort nicht mehr: Er geht in die Knie, die Laterne treibt alles zurück, er steht am selben Fleck auf. Auch „Stuck – back at the fire“ greift auf der Straße nicht mehr.
+Geprüft: ganzes Intro ohne Sprung, Rand und Grenze mit Dash, zwei Läufe bis Tag 8 (14 von 14 Nächten gehalten), Speichern mitten im Ausbau, Bilder beider Grafikstufen. Offen: Rückmeldung zur Bauzeit, Handy-Bildrate in Full Glory.
+
 **Intro „The Lantern Road“ und Talg im ganzen Lauf (2.1., Idee Max, Wahl „Intro und Talg zusammen“, Entwurf https://claude.ai/artifact/NzfZ3wBxcWCqwtFSDSb8M1):** Was nicht beleuchtet ist, hört auf zu existieren; nur Talg aus den Toten hält es fest.
 **Intro** (ersetzt Gruft, Glut und Feuer der ersten Nacht): 196 m Straße von den Drowned Stones zum Tor, ängstliche Leute an den Laternen. Jede Laterne eine Lektion im Kampf: ein Skill, Light Arrow und Combo, Dash, Kartenwahl, Reihenfolge in der Leiste, Modifikator, Ernte an der Senke (bis 210 Kriecher in Wellen), einmal Daybreak,
 dann heim, die Laternen gehen an, Talg ins Feuer, Tor, neun Angreifer. Erst stirbt die Flamme, dann bricht der Boden. Edda kommt als Rammbock-Träger wieder, die zwei Begleiter ziehen am Morgen ein. Gespeichert an sechs Laternen (Continue setzt dort an), Skip jederzeit, der Tod kostet nichts. Testspieler: 5 min bis zum Morgen.

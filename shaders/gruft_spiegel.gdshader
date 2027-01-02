@@ -5,11 +5,10 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, shadows_disabled;
 #include "res://shaders/gruft_nass.gdshaderinc"
 #ifdef MIRROR
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
-#ifdef SPAR
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+#ifdef SPAR
 const int STEPS = 16;
 #else
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 const int STEPS = 28;
 #endif
 #endif
@@ -83,7 +82,7 @@ void fragment() {
 		}
 		hit = smoothstep(0.45, 0.15, past) * smoothstep(0.15, 0.4, ray.y);   // an Kanten geht der Strahl dahinter vorbei und trifft nichts
 		vec2 uv = (at + by * far).xy * 0.5 + 0.5;
-		back = mix(back, textureLod(screen_tex, uv, mix(2.5, 0.5, pool)).rgb * 1.5, hit * smoothstep(9.0, 6.0, far) * smoothstep(1.0, 0.92, uv.y));
+		back = mix(back, texture(screen_tex, uv).rgb * 1.5, hit * smoothstep(9.0, 6.0, far) * smoothstep(1.0, 0.92, uv.y));
 	}
 	float a = mix(0.18 * step(0.01, wet) * (1.0 - ash_at(wp.xz, n, n2)), 0.72, pool) * mix(0.3, 1.0, hit);
 #else

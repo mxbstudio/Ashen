@@ -204,8 +204,8 @@ func _header() -> Control:
 func _state() -> Array:
 	if b._rise and b.grown() > 0:
 		return ["growing", Color(1, 0.85, 0.5)]
-	if b.has_site_work() or b._rise:
-		return ["being upgraded", Color(1, 0.85, 0.5)]
+	if b.busy():
+		return ["being upgraded – %d %%" % roundi(b.site_fraction() * 100.0) if not b._rise else "being upgraded", Color(1, 0.85, 0.5)]
 	if b.resting:
 		return ["resting – %s" % b.rest_reason(), Color(1, 0.75, 0.5)]
 	if b.needs_worker() and b.workers.is_empty():

@@ -7,17 +7,17 @@
 // Nasser Boden (2.1., Max): Pflaster ums Dorffeuer, auf dem Dorfweg und vor dem Tor, Pfützen dazwischen. Mit „#define MIRROR“
 // (Config.reflections) läuft für jeden nassen Bildpunkt ein Strahl durch das Tiefenbild; ohne spiegeln sich nur Feuer und Umrisse.
 // Alles, was vor dem Rechteck durchsichtig gezeichnet wird, fehlt im Bild: Wege, Bach und Acker sind deshalb „scissor“,
-// Blut und Nadeln werden danach multipliziert. SPAR („#define SPAR“, Battery Saver) lässt Feinheiten weg.
+// Blut und Nadeln werden danach multipliziert. SPAR („#define SPAR“, Battery Saver) rechnet weniger Feuer und Spiegelungen, das Bild ist dasselbe.
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled;
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
-#ifdef SPAR
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+// R Verwehung, G Windrippen, B Korn, A Risse
+#ifdef SPAR
 const int FIRES = 7;
-uniform sampler2D ash_tex : repeat_enable, filter_linear_mipmap;               // R Verwehung, G Windrippen, B Korn, A Risse
+uniform sampler2D ash_tex : repeat_enable, filter_linear_mipmap;
 #else
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 const int FIRES = 16;
 uniform sampler2D ash_tex : repeat_enable, filter_linear_mipmap_anisotropic;
 #endif
@@ -128,9 +128,6 @@ vec3 ground_at(vec2 p) {
 float height(vec2 p) {
 	vec3 g = ground_at(p);
 	float h = texture(ash_tex, p / 21.0).r * 0.34 + texture(ash_tex, p / 9.0).g * 0.011 + g.g * 0.55 - g.r * 0.16;
-#ifndef SPAR
-	h += texture(ash_tex, p / 4.0).b * 0.006;
-#endif
 	return h;
 }
 
@@ -161,7 +158,11 @@ void vertex() {
 void fragment() {
 	mat4 ip = INV_PROJECTION_MATRIX;
 	mat4 iv = INV_VIEW_MATRIX;
+#ifdef SPAR
 	vec2 px = 1.0 / VIEWPORT_SIZE;
+#else
+	vec2 px = 1.0 / (0.75 * VIEWPORT_SIZE);   // tastet so weit wie im Battery Saver (3D zu 75 %), sonst sähen Kanten und Nadeln anders aus
+#endif
 	vec3 w = world_at(SCREEN_UV, ip, iv);
 	vec2 p = w.xz;
 	vec3 src = linear_screen(SCREEN_UV);
@@ -195,16 +196,7 @@ void fragment() {
 		vec3 d = w - world_at(SCREEN_UV - vec2(0.0, 5.0 * px.y), ip, iv);
 		N = normalize(cross(dot(r, r) < dot(l, l) ? r : l, dot(u, u) < dot(d, d) ? u : d));
 		N *= dot(N, v_dir) > 0.0 ? -1.0 : 1.0;
-#ifdef SPAR
 		leaves = smoothstep(0.04, 0.16, min(length(r - l), length(u - d)));   // Nadeln: zerklüftet in beiden Richtungen
-#else
-		for (int i = 0; i < 8; i++) {   // Nadeln: viele Tiefensprünge ringsum
-			float a = float(i) * 2.4;
-			vec2 o = vec2(cos(a), sin(a)) * (2.0 + float(i)) * px;
-			leaves += step(0.16, length(world_at(SCREEN_UV + o, ip, iv) - world_at(SCREEN_UV + o + 1.5 * px, ip, iv))) * 0.125;
-		}
-		leaves = smoothstep(0.02, 0.14, leaves);
-#endif
 		N = normalize(mix(N, vec3(0.3, 0.7, 0.55), leaves * 0.75));   // ruhige Fläche, die Form kommt aus dem gebackenen Licht
 	}
 	vec3 ground_n = vec3(0.0, 1.0, 0.0);
@@ -341,18 +333,12 @@ void fragment() {
 	amb *= mix(1.0, contact, 0.75 * max(ground, foot));
 
 	// ---- Stoffe
-#ifdef SPAR
 	vec3 around = vec3(0.0);
 	for (int i = 0; i < 4; i++) {
 		around += linear_screen(SCREEN_UV + vec2(i < 2 ? 18.0 : -18.0, (i & 1) == 0 ? 18.0 : -18.0) * px) * 0.25;
 	}
 	float wide = max(dot(around, vec3(0.3, 0.59, 0.11)), 0.0005);
 	float near = mix(wide, 0.025, 0.65);   // nur vier Proben ringsum: allein daran gemessen würden Dächer und Nadeln fleckig
-#else
-	vec3 around = pow(textureLod(screen_tex, SCREEN_UV, 5.5).rgb, vec3(2.2));
-	float wide = max(dot(around, vec3(0.3, 0.59, 0.11)), 0.0005);
-	float near = max(dot(pow(textureLod(screen_tex, SCREEN_UV, 3.5).rgb, vec3(2.2)), vec3(0.3, 0.59, 0.11)), 0.0004);
-#endif
 	float shade = mix(0.55, 1.0, smoothstep(0.12, 0.8, ls / wide));   // echte Schatten (Bäume, Figuren) auf der Asche
 	float ember = smoothstep(0.80, 0.93, (src.r - src.b) / max(src.r, 0.001)) * smoothstep(0.25, 0.6, src.r);   // Glut, nicht angeleuchtetes Holz
 	float cold_glow = smoothstep(0.75, 0.9, (src.g - src.r) / max(src.g, 0.001)) * smoothstep(0.2, 0.5, src.g);   // Pilze, Kräuter, Maskenaugen leuchten kalt
@@ -360,9 +346,6 @@ void fragment() {
 	vec3 floor_c = vec3(0.0);
 	if (ground > 0.0) {   // totes Gras, in den Mulden flache Asche, dazwischen getretene Wege
 		float blade = blades(b, 0.075, 0.62);
-#ifndef SPAR
-		blade = max(blade, blades(b + 31.7, 0.11, 0.95) * 0.9);
-#endif
 		float patches = texture(noise_tex, p * 0.017).r * 0.65 + texture(noise_tex, p * 0.052 + 0.2).g * 0.35;
 		floor_c = mix(vec3(0.074, 0.084, 0.068), vec3(0.152, 0.156, 0.126), smoothstep(0.34, 0.66, patches));
 		floor_c *= 0.80 + mix(0.10, 0.62, smoothstep(0.38, 0.62, texture(noise_tex, p * 0.083 + 0.6).b)) * (blade - 0.38);
@@ -447,11 +430,7 @@ void fragment() {
 				if (gone > 0.0) { far = mid; past = gone; } else lo = mid;
 			}
 			vec2 uv = (at + by * far).xy * 0.5 + 0.5;
-#ifdef SPAR
 			vec3 s = linear_screen(uv);
-#else
-			vec3 s = pow(textureLod(screen_tex, uv, mix(2.5, 0.6, pool)).rgb, vec3(2.2));
-#endif
 			vec3 wh = w + ray * far;
 			float ls2 = dot(s, vec3(0.3, 0.59, 0.11));
 			float heat = smoothstep(0.80, 0.93, (s.r - s.b) / max(s.r, 0.001)) * smoothstep(0.25, 0.6, s.r);
@@ -515,7 +494,7 @@ void fragment() {
 	// Wahnsinns-Sicht (16.12., Max): im Dunkeln lila Umrisse von allem, was über dem Boden steht
 	float mk = smoothstep(0.15, 0.75, madness) * mix(0.3, 1.0 - inside, nt);
 	if (mk > 0.02 && w.y > 0.2) {
-		vec2 o = (2.0 + 1.5 * mk) * VIEWPORT_SIZE.y / 1080.0 * px;
+		vec2 o = (2.0 + 1.5 * mk) / 1080.0 * vec2(VIEWPORT_SIZE.y / VIEWPORT_SIZE.x, 1.0);
 		float dz = 0.0;
 		for (int i = 0; i < 4; i++) {
 			vec2 k = i < 2 ? vec2(i == 0 ? o.x : -o.x, 0.0) : vec2(0.0, i == 2 ? o.y : -o.y);

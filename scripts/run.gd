@@ -65,7 +65,7 @@ const BOONS := {
 	"saved": {"ref": 2.0, "name": "The Saved Follow", "text": "3 more people come with the main troop", "people": 3},
 	"gathered": {"ref": 8.0, "name": "Laden Hands", "text": "25 wood and 15 stone at once",
 		"goods": {"holz": 25, "stein": 15}},
-	"built": {"ref": 1.0, "name": "Builder's Hands", "text": "construction 20 % faster", "config": {"build_seconds": 0.8}},
+	"built": {"ref": 1.0, "name": "Builder's Hands", "text": "construction 20 % faster", "config": {"build_seconds": 0.8, "build_per_good": 0.8}},
 }
 const BURDENS := {
 	"mad_gain": {"ref": 20.0, "name": "Haunted", "text": "30 madness at once", "madness": 30.0},

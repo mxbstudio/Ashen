@@ -360,7 +360,7 @@ var healer_range := 3.0             # m – so nah muss er am Verletzten sein
 var healer_seek := 14.0             # m – so weit sucht er Verletzte (läuft hin)
 var outwork_flee_hp := 0.4         # Fischer/Heiler draußen: darunter brechen sie ab und gehen heim
 # --- Können (Wunsch Max): Bewohner werden in dem, was sie tun, langsam besser ---
-# --- Miniatur-Look (Wunsch Max): Mitte scharf, Rand unscharf ---
+# --- Bildrand (früher Tilt-Shift; 2.1.2027, Max: das Bild des Battery Savers ist schöner, darum überall scharf) ---
 var miniature := true
 var readable := true               # 39. Chat (Max: „man erkennt alles nur schwer“): lesbarer – kaum Unschärfe, mehr Grundlicht,
                                    # Randlicht an den Figuren. Aus = Bild wie bis #315
@@ -373,15 +373,13 @@ var perf_card := false           # 31.12.: nach jeder Belagerung eine Karte mit 
 var light_map_m := 0.15          # 15.12. (FPS): Meter je Punkt der Lichtkarte (Lichtkreise + Schatten); größer = mehr FPS, gröbere Schattenränder
 var look_grade := 0.2              # 60. Chat: düstere Farbabstufung (Farbe nur im Licht, kalte Schatten, Vignette; 0 = aus)
 var look_grain := 1.0              # 60. Chat: feine Filmkörnung (nur mit look_grade)
-var look_bloom := 0.7              # 24.12.: Glut und Feuer überstrahlen ihre Umgebung (nur Full Glory; 0 = aus)
 var light_fade := 1.0              # 16.12. (Max): Lichtränder und Sichtkreis laufen lang und weich aus (0 = kurz wie bis #423)
 var reflections := true            # 2.1. (Max): echte Spiegelungen im nassen Boden; aus = nachgeahmter Glanz (kostet weniger)
 var look_haze := 1.0               # 1.1. (Max): kalter Dunst der Aschewelt, 0 = aus
-var miniature_blur := 3.0          # Unschärfe oben und unten (Bildpunkte; Tilt-Shift-Optik, vorher 7 rundum)
 var miniature_dark := 0.45         # so dunkel wird der unscharfe Rand (0 = gar nicht, 1 = schwarz)
 var miniature_wave := 1.0          # Wabern bei vollem Wahnsinn (beginnt ab Wahnsinn 20, 0 = nie)
-var miniature_inner := 0.1         # halbe Höhe des scharfen Streifens (Anteil der Bildhöhe)
-var miniature_soft := 0.3          # Übergang: so weit (Bildhöhe) nimmt die Unschärfe oben/unten zu
+var miniature_inner := 0.1         # halbe Höhe des hellen Streifens (Anteil der Bildhöhe)
+var miniature_soft := 0.3          # Übergang: so weit (Bildhöhe) wird es oben/unten dunkler
 var skill_xp_base := 90.0          # s Übung für Stufe 1; Stufe n braucht base × (1 + 2 + … + n) s (Stufe 5: 1350 s)
 var skill_bonus := 0.1             # je Stufe so viel schneller (+10 %)
 var skill_max := 5
@@ -468,7 +466,8 @@ var carrier_load := 6              # so viel trägt einer auf einmal (Etappe 3; 
 var carrier_speed := 2.6           # Träger: Tempo m/s
 # --- Bauen (Etappe 4 der Mauer) ---
 var move_share := 0.5             # Gebäude versetzen: so viel davon dauert der Wiederaufbau
-var build_seconds := 35.0          # Arbeit pro Baustelle (Sekunden für einen Bewohner mit Fleiß 1)
+var build_seconds := 25.0          # Arbeit pro Baustelle und Ausbau (Sekunden für einen Bewohner mit Fleiß 1) …
+var build_per_good := 3.0          # … und so viel je Einheit Material
 var site_carriers := 2             # freie Hände fürs Material, wenn einer Baustelle etwas fehlt (26.12.: 1 → 2)
 var builders_per_site := 3         # so viele Bewohner bauen höchstens gleichzeitig an einer Baustelle
 # Kleiner Wachturm draußen vor der Mauer (Wunsch Max, 4.12.): Baustelle, 1 Turmwache, Fackel oben
@@ -1128,7 +1127,7 @@ var brightness := 0.45             # 39. Chat (Max: „heller“): 0,25 → 0,45
 var look_ash_fall := 0.45          # m/s – so schnell rieselt die Asche herab (wie Schnee)
 var look_ash := true               # Asche und Glut in der Luft (nur im Licht sichtbar, am Tag schwach überall)
 # 20. Chat: Asche als echte 3D-Flocken (scripts/ash_fall.gd, shaders/ash.gdshader) statt im Dunkelheits-Shader gemalt
-var look_ash_count := 650          # so viele Flocken gleichzeitig (weniger = schneller am Handy)
+var look_ash_count := 325          # so viele Flocken gleichzeitig (weniger = schneller am Handy)
 var look_ash_size := 0.1           # m – Größe einer Flocke
 var look_ash_bright := 1.0         # Helligkeit der Flocken
 var look_ash_top := 5.5            # m – so hoch beginnen sie zu fallen
@@ -1201,7 +1200,8 @@ func _process(_delta: float) -> void:
 		Engine.max_fps = fps
 
 
-## Wert je nach „Battery Saver“ (power_save): `full` bei voller Pracht, sonst `saver`.
+## Wert je nach „Battery Saver“ (power_save): `full` bei voller Pracht, sonst `saver`. Nur Menge und Auflösung, nie der Look:
+## Beide Stufen sollen gleich aussehen (2.1.2027, Max).
 func eco(full, saver):
 	return saver if power_save else full
 
