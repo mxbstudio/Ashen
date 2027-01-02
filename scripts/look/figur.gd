@@ -2,29 +2,17 @@
 ## Quelle: Quaternius „Universal Animation Library“ 1 und 2, Standard (CC0), Gliederpuppe. Nur benötigte Animationen
 ## behalten (tools/look/figur_kuerzen.py); bewegung.glb hat kein Mesh – ihre Spuren werden beim Laden aufs Skelett der
 ## Puppe umgehängt.
-## Unten läuft immer Stehen/Gehen/Laufen (nach Tempo gemischt). Skills spielen darüber als „Schuss“ (OneShot): beim
-## Laufen nur der Oberkörper, im Stand der ganze Körper. Jede Skill-Animation ist das Ausholen: sie wird so schnell
-## abgespielt, dass ihr Treffmoment genau aufs Ende der Ausholzeit fällt. Der nächste Skill blendet aus der laufenden
-## Bewegung heraus ein – so gehen die Skills fließend ineinander über.
+## Stehen/Gehen/Laufen nach Tempo gemischt; die Angriffe des Helden rechnet kampfkunst.gd darüber.
 class_name Figur
 extends RefCounted
 
 const WorldScript := preload("res://scripts/world.gd")
 
-## Skill → [Animation, Treffmoment in s] (Treffmoment = schnellste Bewegung der rechten Hand, tests/impact.gd)
-const SKILLS := {
-	"sickle": ["Polearm_Attack", 0.4], "sickle2": ["TwoHand_Attack", 0.57], "scythe": ["Staff_Spin", 0.6],
-	"rift": ["Polearm_Attack", 0.4], "bell": ["TwoHand_Attack", 0.57], "ashstorm": ["TwoHand_Attack", 0.57],
-	"purge": ["Spell_Simple_Enter", 0.33], "scream": ["Spell_Simple_Enter", 0.33],
-	"bow": ["Spell_Simple_Shoot", 0.2], "lance": ["Spell_Simple_Shoot", 0.2], "bind": ["Spell_Simple_Shoot", 0.2],
-	"ember": ["OverhandThrow", 0.38], "seeds": ["OverhandThrow", 0.38], "hook": ["Melee_Hook", 0.25],
-	"support": ["Spell_Simple_Enter", 0.33],
-}
 ## 50. Chat (Max: Arbeiter sieht man am Gebäude arbeiten): Arbeits-Animationen (UAL 1+2, arbeit.glb und bewegung.glb).
 ## 52. Chat: Nachtwache mit Fackel (Idle_Torch), Gäste sitzen am Tisch (Sitting_Idle) und essen/trinken (Consume).
+## 23.12.: Mähen, Säen, Pflücken, Jäten, Garbe tragen aus feld.res (tools/figur/feld_backen.gd), Axthiebe aus axthieb.gd.
 const WORK := ["TreeChopping", "Farm_Harvest", "Farm_PlantSeed", "Farm_Watering", "Chest_Open", "Fixing_Kneeling",
 		"Interact", "PickUp_Table", "Push", "Idle_Torch", "Sitting_Idle"]
-const SKIN := Color(0.62, 0.48, 0.38)
 const UPPER := ["spine_01", "spine_02", "spine_03", "neck_01", "Head", "clavicle_l", "upperarm_l", "lowerarm_l",
 		"hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
 
@@ -34,19 +22,23 @@ var skeleton: Skeleton3D
 var tree: AnimationTree
 var _act: AnimationNodeAnimation
 var grip: SkeletonModifier3D        # Held: linke Hand greift den Stab
-var _sickle_b := false             # Sichel wechselt zwischen Hieb A und B
+var body: MeshInstance3D          # sein Körper (Nachbild beim Dash)
+var art: Kampfkunst                 # Held: Angriffe aus Code
+var _pace := 0.0                   # geglättetes Tempo
 var _att := {}                     # Knochen → BoneAttachment3D
-var skin_mat: StandardMaterial3D   # Haut der Bauern (Kopf, Unterarme), blinkt bei Treffern
 var _work := ""                    # laufende Arbeits-Animation ("" = keine)
 var _tools := {}                   # Werkzeug in der rechten Hand: Name → Knoten (beim ersten Mal gebaut)
 var _tool := ""
+var staff: Node3D                  # Stab des Helden (weg, solange er Axt oder Hacke hält)
 var _lifted := {}                  # Fuß-Knochen → gerade angehoben (für foot_down)
+var _raised := false               # Werkzeug-Hand gerade oben (für tool_hit)
+var _work_pos := 0.0               # Stelle in der Arbeits-Animation (für passed)
+var _carrying := false             # trägt eine Garbe
 var _sip_at := 0                   # sitzt am Tisch: ab und zu ein Bissen/Schluck (Consume, nur Oberkörper)
-static var _bare: ArrayMesh        # nur Kopf und Unterarme der Puppe (einmal gebaut, für alle Bauern)
 
 
-## outfit: "ranger" (Held) oder "Male_Peasant" / "Female_Peasant" (Bewohner).
-static func make(parent: Node3D, outfit := "ranger") -> Figur:
+## look: "" = der Held, sonst ein Bewohner aus assets/look/bewohner (z. B. "zaeh_m", siehe ResidentData.look).
+static func make(parent: Node3D, look := "") -> Figur:
 	var f := Figur.new()
 	f.root = (load("res://assets/look/figur/puppe.glb") as PackedScene).instantiate()
 	parent.add_child(f.root)
@@ -65,26 +57,165 @@ static func make(parent: Node3D, outfit := "ranger") -> Figur:
 				a.loop_mode = Animation.LOOP_LINEAR   # Arbeit wiederholt sich
 			lib.add_animation(n, a)
 		more.free()
-	f._build_tree("Polearm_Idle" if outfit == "ranger" else "Idle")   # Held in Stab-Kampfhaltung
-	if outfit == "ranger":
+	Axthieb.add_to(lib, f.skeleton)
+	var field: AnimationLibrary = load("res://assets/look/figur/feld.res")
+	for n in field.get_animation_list():
+		lib.add_animation(n, field.get_animation(n))
+	f._build_tree("Polearm_Idle" if look == "" else "Idle")   # Held in Stab-Kampfhaltung
+	if look == "":
 		f._look()
 	else:
-		f._peasant(outfit)
+		f.wear("bewohner/" + look)
 	return f
 
 
-## Held „Wächter“ (Max' Figur aus dem Hauptmenü): sein Bild-zu-3D-Modell (18.12.), mit tools/figur/waechter_bauen.gd
-## an das Skelett der Puppe gebunden; darauf Max' Vorder- und Rückansicht projiziert (assets/look/figur/moench_*.jpg).
+## Held „Wächter“ (Max' Figur aus dem Hauptmenü): sein Bild-zu-3D-Modell, 22.12. neu aufbereitet (Teile getrennt,
+## Texturen aus allen Ansichten gebacken): tools/figur/waechter_backen.py, dann waechter_bauen.gd.
 func _look() -> void:
 	var p := _puppet()
+	body = p
+	var skin: Skin = preload("res://assets/look/figur/waechter_skin.res")
+	_cloth(skin)
 	p.mesh = preload("res://assets/look/figur/waechter.res")
-	p.skin = preload("res://assets/look/figur/waechter_skin.res")
+	p.skin = skin
 	var m := ShaderMaterial.new()   # ohne Umrisslinie (Max: kein dicker schwarzer Rahmen)
-	m.shader = preload("res://shaders/moench.gdshader")
-	m.set_shader_parameter("front", preload("res://assets/look/figur/moench_vorne.jpg"))
-	m.set_shader_parameter("back", preload("res://assets/look/figur/moench_hinten.jpg"))
+	m.shader = preload("res://shaders/waechter.gdshader")
+	Lights.rims.append(m)
+	m.set_shader_parameter("farbe", preload("res://assets/look/figur/waechter_farbe.png"))
+	m.set_shader_parameter("relief", preload("res://assets/look/figur/waechter_normal.png"))
+	m.set_shader_parameter("orm", preload("res://assets/look/figur/waechter_orm.png"))
 	p.material_override = m
+	p.lod_bias = 6.0   # volle Form: ausgedünnt verschmieren die Falten, und es gibt nur einen Helden
 	_staff()
+
+
+## Laterne am Gürtel (vorn links), schwingt mit der Kutte. glow = leuchtendes Glas (lantern.gd steuert Größe/Flackern).
+func hang_lantern(glow: Node3D) -> void:
+	var iron := StandardMaterial3D.new()
+	iron.vertex_color_use_as_albedo = true
+	iron.metallic = 0.5
+	iron.roughness = 0.5
+	var bar := iron.duplicate() as StandardMaterial3D   # Zylinder haben keine Punktfarben
+	bar.vertex_color_use_as_albedo = false
+	bar.albedo_color = Color(0.17, 0.16, 0.15)
+	const C := Color(0.17, 0.16, 0.15)
+	var out := Vector3.BACK.rotated(Vector3.UP, PI / 4.0)
+	var upright := skeleton.get_bone_global_rest(skeleton.find_bone("kutte1_0")).basis.inverse()
+	var l := Node3D.new()
+	l.transform = Transform3D(upright, upright * (out * 0.15 + Vector3.DOWN * 0.2))
+	_turned(l, [[-0.085, 0.002, C], [-0.085, 0.058, C], [-0.065, 0.058, C * 1.4], [-0.06, 0.045, C]], iron)
+	_turned(l, [[0.055, 0.045, C], [0.06, 0.064, C * 1.4], [0.075, 0.055, C], [0.1, 0.022, C], [0.12, 0.018, C * 1.4], [0.125, 0.002, C]], iron)
+	for i in 5:
+		var a := TAU * i / 5.0
+		_part(l, _cyl(0.005, 0.005, 0.125), Vector3(cos(a) * 0.05, -0.002, sin(a) * 0.05), Vector3.ZERO, bar)
+	_part(l, _cyl(0.005, 0.005, 0.1), Vector3(0, 0.17, 0), Vector3.ZERO, bar)
+	var glass := Node3D.new()
+	glass.scale = Vector3(0.28, 0.4, 0.28)
+	glow.position = Vector3.ZERO
+	glass.add_child(glow)
+	l.add_child(glass)
+	attach("kutte1_0", l)
+	(skeleton.get_node("Cloth") as Cloth).lantern = l
+
+
+## Stoff-Ketten (Knochen aus waechter_skin.res, dort steht auch ihre Bindehaltung):
+## Kette → [Eltern-Knochen, Glieder, Steifheit (1/s), Länge des letzten Glieds]
+const CLOTH := {
+	"kutte0": ["pelvis", 3, 5.0, 0.26], "kutte1": ["pelvis", 3, 5.0, 0.26], "kutte2": ["pelvis", 3, 5.0, 0.26],
+	"kutte3": ["pelvis", 3, 5.0, 0.26], "kutte4": ["pelvis", 3, 5.0, 0.26], "kutte5": ["pelvis", 3, 5.0, 0.26],
+	"kutte6": ["pelvis", 3, 5.0, 0.26], "kutte7": ["pelvis", 3, 5.0, 0.26],
+	"aermel_l": ["lowerarm_l", 2, 1.5, 0.16], "aermel_r": ["upperarm_r", 2, 1.5, 0.19],
+}
+func _cloth(skin: Skin) -> void:
+	var bind := {}
+	for i in skin.get_bind_count():
+		bind[str(skin.get_bind_name(i))] = skin.get_bind_pose(i)
+	var cloth := Cloth.new()
+	cloth.name = "Cloth"
+	for chain: String in CLOTH:
+		var c: Array = CLOTH[chain]
+		var above: String = c[0]
+		for k in c[1]:
+			var b := "%s_%d" % [chain, k]
+			var bone := skeleton.add_bone(b)
+			skeleton.set_bone_parent(bone, skeleton.find_bone(above))
+			skeleton.set_bone_rest(bone, bind[above] * bind[b].affine_inverse())
+			skeleton.reset_bone_pose(bone)
+			var next := "%s_%d" % [chain, k + 1]
+			var length: float = (bind[b] * bind[next].affine_inverse()).origin.length() if bind.has(next) else c[3]
+			var out := Vector3.ZERO   # Kutte: wohin die Beine sie drücken dürfen
+			if chain.begins_with("kutte"):
+				out = Vector3.BACK.rotated(Vector3.UP, int(chain.right(1)) * PI / 4.0)
+			cloth.links.append([bone, skeleton.find_bone(above), length, c[2], out])
+			above = b
+	skeleton.add_child(cloth)
+
+
+## 22.12.: Kutte und Ärmel hängen, schwingen nach und wehen beim Laufen. Jedes Glied ist ein Pendel an seinem
+## Eltern-Knochen; die Beine schieben die Kutte vor sich her (Hülle um Knie und Füße). Schwerer, ruhiger Stoff (Max:
+## „zappelig“): er macht FOLLOW der Körperbewegung sofort mit, der Druck der Beine kommt und geht weich.
+class Cloth extends SkeletonModifier3D:
+	const GRAVITY := 9.0
+	const DRAG := 9.0          # Luftwiderstand (1/s)
+	const FOLLOW := 0.8        # Anteil der Körperbewegung, den der Stoff ohne Nachschwingen mitmacht
+	const LEG := 0.125         # Abstand Stoff–Beinachse (m)
+	const PUSH := 30.0         # so schnell schiebt ein Bein die Kutte weg (1/s) …
+	const FALL := 5.0          # … und so langsam fällt sie zurück
+	var links := []            # [Knochen, Eltern, Länge, Steifheit, Druckrichtung]
+	var lantern: Node3D        # hängt an kutte1_0, bleibt aber aufrecht (zeigt das Öl, muss man immer sehen)
+	var _tip := []             # je Glied: [Ende (Welt), Tempo (m/s), Druck der Beine (m)]
+	var _world := Transform3D()
+
+	func _process_modification_with_delta(delta: float) -> void:
+		var sk := get_skeleton()
+		var world := sk.global_transform
+		var dt := clampf(delta, 0.001, 0.033)
+		var pelvis := sk.get_bone_global_pose(sk.find_bone("pelvis"))
+		var turn := pelvis.basis * sk.get_bone_global_rest(sk.find_bone("pelvis")).basis.inverse()
+		var legs := PackedVector3Array()
+		for sd in ["l", "r"]:
+			var a := sk.get_bone_global_pose(sk.find_bone("thigh_" + sd)).origin
+			var b := sk.get_bone_global_pose(sk.find_bone("calf_" + sd)).origin
+			var c := sk.get_bone_global_pose(sk.find_bone("foot_" + sd)).origin
+			legs.append_array([a.lerp(b, 0.35), a.lerp(b, 0.7), b, (b + c) / 2.0, c])
+		var fresh := _tip.is_empty() or _world.origin.distance_to(world.origin) > 1.5   # Start, Versetzen
+		if fresh:
+			_tip.resize(links.size())
+		var carry := world * _world.affine_inverse()
+		_world = world
+		for i in links.size():
+			var l: Array = links[i]
+			var pose: Transform3D = sk.get_bone_global_pose(l[1]) * sk.get_bone_rest(l[0])
+			var from := pose.origin
+			var rest: Vector3 = from + pose.basis.y.normalized() * l[2]
+			if fresh:
+				_tip[i] = [world * rest, Vector3.ZERO, 0.0]
+			var start: Vector3 = _tip[i][0]
+			start = start.lerp(carry * start, FOLLOW)
+			var speed: Vector3 = (_tip[i][1] + Vector3.DOWN * GRAVITY * dt) * exp(-DRAG * dt)
+			var p := (start + speed * dt).lerp(world * rest, 1.0 - exp(-l[3] * dt))
+			p = world.affine_inverse() * p
+			p = from + (p - from).normalized() * l[2]
+			speed = (world * p - start) / dt
+			var push: float = _tip[i][2]
+			var out: Vector3 = turn * l[4]
+			out = Vector3(out.x, 0.0, out.z).normalized()
+			if out != Vector3.ZERO:   # der Druck verschiebt nur, er gibt dem Stoff keinen Schwung
+				var need := 0.0
+				for leg in legs:
+					need = maxf(need, (out.dot(leg) + LEG - out.dot(p)) * smoothstep(-0.18, -0.04, leg.y - p.y))
+				push = lerpf(push, need, 1.0 - exp(-(PUSH if need > push else FALL) * dt))
+			_tip[i] = [world * p, speed.limit_length(6.0), push]
+			if push > 0.001:   # so weit drehen, dass das Ende um „push“ weiter außen liegt (Länge bleibt)
+				var v := p - from
+				var o := v.dot(out)
+				var side := v - out * o
+				var far := minf(o + push, l[2] * 0.97)
+				p = from + out * far + side.normalized() * sqrt(l[2] * l[2] - far * far)
+			var q := Quaternion(pose.basis.y.normalized(), (p - from).normalized())
+			sk.set_bone_global_pose(l[0], Transform3D(Basis(q) * pose.basis, from))
+		if lantern:
+			lantern.basis = sk.get_bone_global_pose(sk.find_bone("kutte1_0")).basis.orthonormalized().inverse()
 
 
 ## Kampfstab (Max: Speer im Bild ist ein Stab): liegt in der rechten Hand, die linke greift per IK mit zu.
@@ -94,27 +225,33 @@ const STAFF_GRIP := 0.29       # dort greift die linke Hand (vorn; wie in Kevin 
 const STAFF_XF := Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 0.09, 0.0))
 func _staff() -> void:
 	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.2, 0.14, 0.09)
-	wood.roughness = 0.85
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color(0.16, 0.15, 0.14)
-	iron.metallic = 0.7
-	iron.roughness = 0.5
-	var staff := Node3D.new()
+	wood.vertex_color_use_as_albedo = true
+	wood.roughness = 0.8
+	var iron := wood.duplicate() as StandardMaterial3D
+	iron.metallic = 0.55
+	iron.roughness = 0.42
+	staff = Node3D.new()
 	staff.transform = STAFF_XF
-	for part in [[0.022, STAFF[0], STAFF[1], wood], [0.03, STAFF[0], STAFF[0] + 0.12, iron],
-			[0.03, STAFF[1] - 0.16, STAFF[1], iron]]:
-		var mi := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = part[0]
-		cm.bottom_radius = part[0]
-		cm.height = part[2] - part[1]
-		cm.radial_segments = 8
-		cm.rings = 1
-		mi.mesh = cm
-		mi.material_override = part[3]
-		mi.position.y = (part[1] + part[2]) / 2.0
-		staff.add_child(mi)
+	var lo: float = STAFF[0]
+	var hi: float = STAFF[1]
+	# Profile: [Höhe, Halbmesser, Farbe]; Holz wächst knorrig, Eisen bleibt rund
+	const BARK := Color(0.1, 0.075, 0.055)
+	const HIDE := Color(0.13, 0.085, 0.055)
+	const IRON := Color(0.2, 0.195, 0.19)
+	var shaft := []
+	for i in 61:
+		var y := lerpf(lo + 0.05, hi - 0.05, i / 60.0)
+		var grip_at := absf(y) < 0.09 or absf(y - STAFF_GRIP) < 0.09   # Lederwicklung an den Griffstellen
+		shaft.append([y, 0.025 + (0.0025 if i % 2 else 0.0) if grip_at else 0.021 + 0.004 * maxf(sin(y * 17.0), 0.0) ** 4,
+				HIDE * (1.0 if i % 2 else 0.6) if grip_at else BARK * randf_range(0.8, 1.25)])
+	_turned(staff, shaft, wood, 0.0035)
+	_turned(staff, [[lo - 0.03, 0.002, IRON * 1.3], [lo + 0.02, 0.017, IRON], [lo + 0.03, 0.029, IRON * 1.4],
+			[lo + 0.045, 0.029, IRON], [lo + 0.05, 0.025, IRON * 0.6], [lo + 0.15, 0.026, IRON], [lo + 0.155, 0.031, IRON * 1.4],
+			[lo + 0.175, 0.031, IRON], [lo + 0.18, 0.02, IRON * 0.5]], iron)
+	_turned(staff, [[hi - 0.3, 0.02, IRON * 0.5], [hi - 0.295, 0.03, IRON], [hi - 0.275, 0.03, IRON * 1.4], [hi - 0.27, 0.02, IRON * 0.5]], iron)
+	_turned(staff, [[hi - 0.2, 0.02, IRON * 0.5], [hi - 0.195, 0.032, IRON * 1.4], [hi - 0.175, 0.032, IRON], [hi - 0.17, 0.026, IRON * 0.6],
+			[hi - 0.06, 0.028, IRON], [hi - 0.05, 0.042, IRON * 1.2], [hi - 0.03, 0.046, IRON * 1.5], [hi - 0.01, 0.036, IRON],
+			[hi, 0.018, IRON * 0.6], [hi + 0.015, 0.02, IRON], [hi + 0.09, 0.002, IRON * 1.6]], iron)
 	attach("hand_r", staff)
 	grip = Grip.new()
 	skeleton.add_child(grip)
@@ -122,137 +259,125 @@ func _staff() -> void:
 	var kampf: AnimationLibrary = preload("res://assets/look/figur/kampf.res")
 	for n in kampf.get_animation_list():
 		lib.add_animation(n, kampf.get_animation(n))
-	for n in STAFF_MOVES:
-		lib.add_animation(n, _staff_move(STAFF_MOVES[n], lib.get_animation(STAFF_MOVES[n][1])))
+	art = Kampfkunst.new()
+	skeleton.add_child(art)
+	skeleton.move_child(art, 0)   # vor Kutte und Griff
 
 
-## Eigene Stab-Bewegung (Rundschlag; Stoß und Hieb kommen aus kampf.res): Schlüsselposen je Knochen als Drehung um die Weltachsen (Grad, YXZ),
-## bezogen auf die T-Pose und zusätzlich zur Drehung des Eltern-Knochens. Nicht genannte Knochen machen die Grund-Animation.
-## Name → [Länge s, Grund-Animation, [Zeit, {Knochen: Drehung}], ...]
-const STAFF_MOVES := {   # Rundschlag: der Stoß (kampf.res) dreht sich einmal um die eigene Achse
-	"Staff_Spin": [0.95, "Polearm_Attack", [0.0, {"root": Vector3.ZERO}], [0.3, {"root": Vector3(0, -30, 0)}],
-		[0.45, {"root": Vector3(0, 90, 0)}], [0.6, {"root": Vector3(0, 210, 0)}], [0.75, {"root": Vector3(0, 330, 0)}],
-		[0.95, {"root": Vector3(0, 360, 0)}]],
-}
-func _staff_move(move: Array, base: Animation) -> Animation:
-	var a := base.duplicate() as Animation
-	a.loop_mode = Animation.LOOP_NONE
-	a.length = move[0]
-	var bones := {}
-	for k in move.slice(2):
-		for b in k[1]:
-			bones[b] = true
-	for b in bones:
-		var path := NodePath("Armature/Skeleton3D:" + b)
-		for i in range(a.get_track_count() - 1, -1, -1):
-			if a.track_get_path(i) == path and a.track_get_type(i) == Animation.TYPE_ROTATION_3D:
-				a.remove_track(i)
-		var bi := skeleton.find_bone(b)
-		var pi := skeleton.get_bone_parent(bi)
-		var pg := skeleton.get_bone_global_rest(pi).basis if pi >= 0 else Basis()
-		var rest := skeleton.get_bone_rest(bi).basis
-		var t := a.add_track(Animation.TYPE_ROTATION_3D)
-		a.track_set_path(t, path)
-		for k in move.slice(2):
-			var e: Vector3 = k[1].get(b, Vector3.ZERO)
-			var g := Basis.from_euler(e * PI / 180.0)
-			a.rotation_track_insert_key(t, k[0], (pg.inverse() * g * pg * rest).get_rotation_quaternion())
-	return a
+## Drehteil um die y-Achse aus Ringen [Höhe, Halbmesser, Farbe]; gnarl = Unregelmäßigkeit (m), windet sich um den Stab.
+func _turned(parent: Node3D, rings: Array, mat: Material, gnarl := 0.0) -> void:
+	const N := 10
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in rings:
+		for j in N + 1:
+			var a := TAU * j / N
+			var ridge := sin(a * 3.0 + r[0] * 22.0)   # gedrehte Rippen, die Furchen dunkler
+			st.set_color((r[2] as Color) * (1.0 + 0.45 * ridge if gnarl > 0.0 else 1.0))
+			st.add_vertex(Vector3(cos(a), 0, sin(a)) * (r[1] + gnarl * ridge) + Vector3(sin(r[0] * 5.0), 0, cos(r[0] * 7.0)) * gnarl
+					+ Vector3(0, r[0], 0))
+	for i in rings.size() - 1:
+		for j in N:
+			var k := i * (N + 1) + j
+			for v in [k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1]:
+				st.add_index(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	parent.add_child(mi)
 
 
-## Linke Hand an den Stab: einfache Zwei-Knochen-IK nach der Animation (Godots TwoBoneIK3D bewegte hier nichts).
-## Ziel = Griffstelle im Raum der rechten Hand; der Ellbogen bleibt auf der Seite, auf die ihn die Animation beugt.
+## Hand nach `t` strecken (Skelett-Raum): einfache Zwei-Knochen-IK nach der Animation (Godots TwoBoneIK3D bewegte hier
+## nichts). side = "_l"/"_r". Der Ellbogen bleibt auf der Seite, auf die ihn die Animation beugt, oder zeigt nach pole.
+static func reach(sk: Skeleton3D, side: String, t: Vector3, pole := Vector3.ZERO) -> void:
+	var bones := ["upperarm" + side, "lowerarm" + side, "hand" + side].map(sk.find_bone)
+	var up: Transform3D = sk.get_bone_global_pose(bones[0])
+	var lo: Transform3D = sk.get_bone_global_pose(bones[1])
+	var ha: Transform3D = sk.get_bone_global_pose(bones[2])
+	var a := up.origin
+	var l1 := a.distance_to(lo.origin)
+	var l2 := lo.origin.distance_to(ha.origin)
+	var to := t - a
+	var d := clampf(to.length(), 0.05, (l1 + l2) * 0.999)
+	var dir := to.normalized()
+	var bend := (lo.origin - a if pole == Vector3.ZERO else pole).slide(dir)
+	if bend.length() < 0.01:
+		bend = Vector3(0, -1, -0.5).slide(dir)
+	var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+	var elbow := a + dir * x + bend.normalized() * sqrt(maxf(l1 * l1 - x * x, 0.0))
+	var q1 := Quaternion((lo.origin - a).normalized(), (elbow - a).normalized())
+	var lo2 := Transform3D(Basis(q1) * lo.basis, elbow)
+	var q2 := Quaternion((Basis(q1) * (ha.origin - lo.origin)).normalized(), (a + dir * d - elbow).normalized())
+	sk.set_bone_global_pose(bones[0], Transform3D(Basis(q1) * up.basis, a))
+	sk.set_bone_global_pose(bones[1], Transform3D(Basis(q2) * lo2.basis, elbow))
+	sk.set_bone_global_pose(bones[2], Transform3D(Basis(q2 * q1) * ha.basis, a + dir * d))
+
+
+## Linke Hand an den Stab: Ziel = Griffstelle im Raum der rechten Hand.
 class Grip extends SkeletonModifier3D:
-	var bones := []
 	func _process_modification_with_delta(_d: float) -> void:
 		var sk := get_skeleton()
-		if bones.is_empty():
-			bones = ["upperarm_l", "lowerarm_l", "hand_l", "hand_r"].map(sk.find_bone)
-		var up: Transform3D = sk.get_bone_global_pose(bones[0])
-		var lo: Transform3D = sk.get_bone_global_pose(bones[1])
-		var ha: Transform3D = sk.get_bone_global_pose(bones[2])
-		var t: Vector3 = sk.get_bone_global_pose(bones[3]) * STAFF_XF * Vector3(0, STAFF_GRIP, 0)
-		var a := up.origin
-		var l1 := a.distance_to(lo.origin)
-		var l2 := lo.origin.distance_to(ha.origin)
-		var to := t - a
-		var d := clampf(to.length(), 0.05, (l1 + l2) * 0.999)
-		var dir := to.normalized()
-		var bend := (lo.origin - a) - dir * (lo.origin - a).dot(dir)
-		if bend.length() < 0.01:
-			bend = Vector3(0, -1, -0.5) - dir * Vector3(0, -1, -0.5).dot(dir)
-		var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
-		var elbow := a + dir * x + bend.normalized() * sqrt(maxf(l1 * l1 - x * x, 0.0))
-		var q1 := Quaternion((lo.origin - a).normalized(), (elbow - a).normalized())
-		var lo2 := Transform3D(Basis(q1) * lo.basis, elbow)
-		var q2 := Quaternion((Basis(q1) * (ha.origin - lo.origin)).normalized(), (a + dir * d - elbow).normalized())
-		sk.set_bone_global_pose(bones[0], Transform3D(Basis(q1) * up.basis, a))
-		sk.set_bone_global_pose(bones[1], Transform3D(Basis(q2) * lo2.basis, elbow))
-		sk.set_bone_global_pose(bones[2], Transform3D(Basis(q2 * q1) * ha.basis, a + dir * d))
-
-
-## Bewohner: Bauernkleidung, dazu Kopf und Unterarme der Puppe in Hautfarbe (dem Gewand fehlen sie).
-func _peasant(outfit: String) -> void:
-	var p := _puppet()
-	if _bare == null:
-		_bare = _bare_mesh(p)
-	p.mesh = _bare
-	skin_mat = StandardMaterial3D.new()
-	skin_mat.albedo_color = SKIN
-	p.material_override = skin_mat
-	_dress("bauern.glb", outfit)
+		Figur.reach(sk, "_l", sk.get_bone_global_pose(sk.find_bone("hand_r")) * STAFF_XF * Vector3(0, STAFF_GRIP, 0))
 
 
 func _puppet() -> MeshInstance3D:
 	return root.find_children("*", "MeshInstance3D", true, false)[0]
 
 
-## Kleidung aus `file` (nur Teile, deren Name mit `prefix` beginnt) aufs Skelett der Puppe hängen. Gibt ihr Material.
-func _dress(file: String, prefix: String) -> StandardMaterial3D:
-	var src := (load("res://assets/look/figur/" + file) as PackedScene).instantiate()
-	var cloth: StandardMaterial3D
-	for mi: MeshInstance3D in src.find_children(prefix + "*", "MeshInstance3D", true, false):
-		if cloth == null:
-			cloth = mi.mesh.surface_get_material(0).duplicate()
-		mi.owner = null
-		mi.reparent(skeleton, false)
+## Körper aus Formeln anziehen (assets/look/<gegner|bewohner>/, gebaut von tools/figur/), manche Knochen länger (Meta „knochen“).
+func wear(path: String) -> void:
+	var p := _puppet()
+	p.mesh = load("res://assets/look/%s.res" % path)
+	p.skin = load("res://assets/look/%s_skin.res" % path)
+	var longer: Dictionary = p.mesh.get_meta("knochen")
+	for b: String in longer:
+		var i := skeleton.find_bone(b)
+		skeleton.set_bone_rest(i, Transform3D(skeleton.get_bone_rest(i).basis, longer[b]))
+		skeleton.reset_bone_pose(i)
+	mat = baked(path)
+	p.material_override = mat
+
+
+## Bewohner: Aufsatz auf den Körper (Kragen, Glutanhänger), folgt demselben Skelett.
+func adorn(path: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = load("res://assets/look/%s.res" % path)
+	mi.skin = load("res://assets/look/%s_skin.res" % path)
+	mi.material_override = baked(path)
+	skeleton.add_child(mi)
+	mi.skeleton = NodePath("..")
+	return mi
+
+
+## Rüstung des Helden (armor_data.gd): je Zone das Netz ihrer Schale.
+var _armor := {}
+func wear_armor(armor: Dictionary) -> void:
+	for z in _armor:
+		_armor[z].queue_free()
+	_armor.clear()
+	for z in armor:
+		var mi := MeshInstance3D.new()
+		mi.mesh = load("res://assets/look/ruestung/%s_%s.res" % [z, armor[z]["sh"]])
+		mi.skin = body.skin
+		mi.material_override = _armor_mat(armor[z]["sh"])
+		skeleton.add_child(mi)
 		mi.skeleton = NodePath("..")
-		mi.material_override = cloth
-	src.free()
-	return cloth
+		_armor[z] = mi
 
 
-## Aus der Puppe nur die Dreiecke behalten, die vor allem an Hals, Kopf, Unterarm, Hand oder Fingern hängen.
-static func _bare_mesh(p: MeshInstance3D) -> ArrayMesh:
-	var a := p.mesh.surface_get_arrays(0)
-	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
-	var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
-	var per := bones.size() / (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-	var keep := {}
-	for i in p.skin.get_bind_count():
-		var n := str(p.skin.get_bind_name(i))
-		if n in ["neck_01", "Head"] or n.begins_with("lowerarm") or n.begins_with("hand") \
-				or n.contains("_0") and not n.begins_with("spine"):
-			keep[i] = true
-	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var out := PackedInt32Array()
-	for t in range(0, idx.size(), 3):
-		var ok := true
-		for k in 3:
-			var v := idx[t + k]
-			var best := 0
-			for j in per:
-				if w[v * per + j] > w[v * per + best]:
-					best = j
-			if not keep.has(bones[v * per + best]):
-				ok = false
-				break
-		if ok:
-			out.append_array([idx[t], idx[t + 1], idx[t + 2]])
-	a[Mesh.ARRAY_INDEX] = out
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return m
+## Je Schale ein Bogen für alle Zonen, im selben Licht wie der Held.
+var armor_mats := {}
+func _armor_mat(shell: String) -> ShaderMaterial:
+	if not armor_mats.has(shell):
+		var m := body.material_override.duplicate() as ShaderMaterial
+		for k in ["farbe", "relief", "orm"]:
+			m.set_shader_parameter(k, load("res://assets/look/ruestung/%s_%s.png" % [shell, {"relief": "normal"}.get(k, k)]))
+		m.set_shader_parameter("steel", 1.0)
+		m.set_shader_parameter("bright", {"leather": 0.62, "lamellar": 0.72, "plate": 0.9}.get(shell, 1.1))
+		Lights.rims.append(m)
+		armor_mats[shell] = m
+	return armor_mats[shell]
 
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, rot_x: float, mat: Material) -> void:
@@ -279,9 +404,10 @@ func _build_tree(idle: String) -> void:
 	var work := AnimationNodeAnimation.new()
 	work.animation = "TreeChopping"
 	bt.add_node("work", work)
+	bt.add_node("work_seek", AnimationNodeTimeSeek.new())   # neue Arbeit fängt vorn an
 	bt.add_node("busy", AnimationNodeBlend2.new())   # 0 = Stehen/Gehen, 1 = Arbeit
 	_act = AnimationNodeAnimation.new()
-	_act.animation = "Sword_Regular_A"
+	_act.animation = "Consume"
 	bt.add_node("act", _act)
 	bt.add_node("act_speed", AnimationNodeTimeScale.new())
 	var shot := AnimationNodeOneShot.new()
@@ -293,7 +419,8 @@ func _build_tree(idle: String) -> void:
 	bt.connect_node("loco_speed", 0, "loco")
 	bt.connect_node("act_speed", 0, "act")
 	bt.connect_node("busy", 0, "loco_speed")
-	bt.connect_node("busy", 1, "work")
+	bt.connect_node("work_seek", 0, "work")
+	bt.connect_node("busy", 1, "work_seek")
 	bt.connect_node("shot", 0, "busy")
 	bt.connect_node("shot", 1, "act_speed")
 	bt.connect_node("output", 0, "shot")
@@ -304,10 +431,13 @@ func _build_tree(idle: String) -> void:
 	tree.active = true
 
 
+static var deep := 0.0             # im Wasser der Drowned Nave stehen alle so tief (zones/flut.gd)
+
+
 ## 16.12.: im Bachbett (World.height_at) sinkt die Figur mit dem Boden ab – sie watet durchs Wasser.
 func _wade() -> void:
 	var p := root.global_position
-	var y := (root.get_parent() as Node3D).global_position.y + WorldScript.height_at(p)
+	var y := (root.get_parent() as Node3D).global_position.y + WorldScript.height_at(p) - deep
 	if absf(p.y - y) > 0.005:
 		root.global_position = Vector3(p.x, y, p.z)
 
@@ -315,11 +445,13 @@ func _wade() -> void:
 ## Jedes Bild: speed = Tempo (m/s). Ab 4 m/s läuft die Laufanimation schneller statt die Füße rutschen zu lassen.
 func update(speed: float) -> void:
 	_wade()
+	_pace = lerpf(_pace, speed, 0.2)   # Anlaufen und Stehenbleiben gehen ineinander über
+	speed = _pace
 	tree.set("parameters/loco/blend_position", minf(speed, 4.0))
 	tree.set("parameters/loco_speed/scale", maxf(speed / 4.0, 1.0))
-	tree.set("parameters/shot/filter_enabled", speed > 0.5)   # beim Laufen schlägt nur der Oberkörper
-	if grip:   # beim Laufen schwingt die linke Hand frei, sonst liegt sie am Stab
-		grip.influence = move_toward(grip.influence, 1.0 if tree.get("parameters/shot/active") or speed < 0.5 else 0.0, 0.2)
+	if grip:   # beim Laufen schwingt die linke Hand frei, sonst liegt sie am Stab; Angriffe greifen selbst
+		grip.influence = move_toward(grip.influence, 1.0 - art.weight if speed < 0.5 and _tool == "" else 0.0, 0.2)
+		art.run = move_toward(art.run, 1.0 if speed > 0.5 else 0.0, 0.12)
 	# am Tisch isst/trinkt nur der Oberkörper, die Beine bleiben sitzen
 	(tree.tree_root as AnimationNodeBlendTree).get_node("shot").filter_enabled = _work == "Sitting_Idle"
 	if _work == "Sitting_Idle" and speed < 0.3:
@@ -328,10 +460,13 @@ func update(speed: float) -> void:
 			_act.animation = "Consume"
 			tree.set("parameters/act_speed/scale", 1.0)
 			tree.set("parameters/shot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
-	var b: float = move_toward(tree.get("parameters/busy/blend_amount"), 1.0 if _work != "" and speed < 0.3 else 0.0, 0.08)
+	var b: float = move_toward(tree.get("parameters/busy/blend_amount"), 1.0 if _work != "" and speed < 0.3 else 0.0,
+			0.04 if _work in ["Farm_Pick", "Farm_Weed"] else 0.08)   # hinknien braucht länger
 	tree.set("parameters/busy/blend_amount", b)
 	for t in _tools:   # Werkzeug nur beim Arbeiten in der Hand
-		_tools[t].visible = t == _tool and b > 0.5
+		_tools[t].visible = t == _tool and (b > 0.5 or _work == "")   # ohne Bewegung: trägt es zur nächsten Stelle
+	if staff:
+		staff.visible = _tool == "" or (b <= 0.5 and _work != "")
 
 
 ## 54. Chat (Max: Schritt-Klang passte nicht zu den Schritten): true im Bild, in dem ein Fuß aufsetzt –
@@ -348,6 +483,21 @@ func foot_down() -> bool:
 	return down
 
 
+## 20.12. (Max: Holzhacken nicht im Takt): true im Bild, in dem Axt/Hacke auftrifft (TreeChopping gemessen:
+## rechte Hand oben ~1,65 m, saust in 0,1 s auf ~1,06 m herab – Auftreffen, sobald sie unter 1,2 m fällt).
+## Bei den Axthieben steht der Treffer fest (Axthieb.HIT).
+func tool_hit() -> bool:
+	if _work.begins_with("Hieb"):
+		return passed(Axthieb.HIT) and tree.get("parameters/busy/blend_amount") > 0.5
+	var y := skeleton.get_bone_global_pose(skeleton.find_bone("hand_r")).origin.y
+	if y > 1.45:
+		_raised = true
+	elif y < 1.2 and _raised:
+		_raised = false
+		return true
+	return false
+
+
 ## Arbeiten: Animation aus WORK (läuft im Stand in Schleife), dazu Werkzeug in der Hand ("axt", "hammer", "hacke").
 ## work("") = aufhören.
 func work(name: String, tool := "") -> void:
@@ -355,9 +505,26 @@ func work(name: String, tool := "") -> void:
 		_work = name
 		if name != "":
 			(tree.tree_root as AnimationNodeBlendTree).get_node("work").animation = name
+			tree.set("parameters/work_seek/seek_request", 0.0)
 	_tool = tool
 	if tool != "" and not _tools.has(tool):
 		_tools[tool] = _make_tool(tool)
+
+
+## true im Bild, in dem die Arbeits-Animation die Stelle at (s) überschreitet.
+func passed(at: float) -> bool:
+	var now: float = tree.get("parameters/work/current_position")
+	var hit := _work_pos < at and now >= at
+	_work_pos = now
+	return hit
+
+
+## Garbe auf den Armen: gehen mit angewinkelten Armen.
+func carry(on: bool) -> void:
+	if on != _carrying:
+		_carrying = on
+		var loco := (tree.tree_root as AnimationNodeBlendTree).get_node("loco") as AnimationNodeBlendSpace1D
+		(loco.get_blend_point_node(1) as AnimationNodeAnimation).animation = "Walk_Carry" if on else "Walk"
 
 
 ## Werkzeug (52. Chat: runde Stiele, geformte Köpfe statt Kisten): Stiel durch die Faust, Kopf oben.
@@ -370,14 +537,40 @@ func _make_tool(tool: String) -> Node3D:
 	iron.metallic = 0.7
 	iron.roughness = 0.4
 	var t := Node3D.new()
-	var l := 0.45 if tool == "hammer" else (0.55 if tool == "fackel" else 0.7)
-	var top := l - 0.17
-	_part(t, _cyl(0.018, 0.022, l), Vector3(0, 0.06, l / 2.0 - 0.15), Vector3(PI / 2.0, 0, 0), wood)   # Stiel
+	if tool == "saat":
+		return _seed_bag(t)
+	if tool == "sense":
+		return _scythe(t, wood, iron)
+	if tool == "klinge":
+		return _greatsword(t, wood, iron)
+	var l: float = {"hammer": 0.45, "fackel": 0.55, "axt": 1.0}.get(tool, 0.7)
+	var back := 0.38 if tool == "axt" else 0.15   # so weit steht der Stiel hinten über (Axt: Platz für die zweite Hand)
+	var top := l - back - 0.02
+	_part(t, _cyl(0.018, 0.022, l), Vector3(0, 0.06, l / 2.0 - back), Vector3(PI / 2.0, 0, 0), wood)   # Stiel
 	match tool:
-		"axt":   # Keil, Schneide nach vorn, schmaler Rücken
-			var w := PrismMesh.new()
-			w.size = Vector3(0.03, 0.24, 0.2)
-			_part(t, w, Vector3(0, 0.13, top), Vector3(0, 0, PI), iron)
+		"axt":   # Fälleraxt: schmal am Stiel, zur Schneide (+y) hin breit, geschwungen und dünn
+			iron.albedo_color = Color(0.2, 0.2, 0.21)
+			iron.metallic = 0.45
+			iron.roughness = 0.55
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			const RIM := [[-0.05, -0.035, 0.022], [0.03, -0.035, 0.022], [0.13, -0.1, 0.006], [0.165, -0.05, 0.002], [0.175, 0.0, 0.002],
+					[0.165, 0.05, 0.002], [0.13, 0.09, 0.006], [0.03, 0.035, 0.022], [-0.05, 0.035, 0.022]]   # y, z, halbe Dicke
+			for i in RIM.size():
+				var a: Array = RIM[i]
+				var b: Array = RIM[(i + 1) % RIM.size()]
+				for s: float in [1.0, -1.0]:
+					var tri := [Vector3(s * 0.022, 0.0, 0.0), Vector3(s * a[2], a[0], a[1]), Vector3(s * b[2], b[0], b[1])]
+					if s < 0.0:
+						tri.reverse()
+					for v in tri:
+						st.add_vertex(v)
+				var q := [Vector3(a[2], a[0], a[1]), Vector3(-a[2], a[0], a[1]), Vector3(b[2], b[0], b[1]), Vector3(-b[2], b[0], b[1])]
+				for k in [0, 1, 2, 2, 1, 3]:
+					st.add_vertex(q[k])
+			st.generate_normals()
+			iron.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_part(t, st.commit(), Vector3(0, 0.06, top), Vector3.ZERO, iron)
 		"hammer":
 			_part(t, _cyl(0.04, 0.04, 0.15), Vector3(0, 0.06, top + 0.02), Vector3(0, 0, PI / 2.0), iron)
 		"hacke":   # gebogene Spitzhacke: zwei Spitzen
@@ -404,6 +597,69 @@ func _make_tool(tool: String) -> Node3D:
 	return t
 
 
+## Zweihänder der Iron Guard: breite, dunkle Klinge mit Hohlkehle, gerade Parierstange.
+func _greatsword(t: Node3D, wood: Material, iron: Material) -> Node3D:
+	iron.albedo_color = Color(0.2, 0.2, 0.215)
+	iron.metallic = 0.55
+	iron.roughness = 0.42
+	_part(t, _cyl(0.02, 0.022, 0.42), Vector3(0, 0.06, -0.12), Vector3(PI / 2.0, 0, 0), wood)
+	_part(t, _cyl(0.0, 0.045, 0.07), Vector3(0, 0.06, -0.35), Vector3(PI / 2.0, 0, 0), iron)
+	var guard := BoxMesh.new()
+	guard.size = Vector3(0.035, 0.36, 0.045)
+	_part(t, guard, Vector3(0, 0.06, 0.11), Vector3.ZERO, iron)
+	for w in [[0.1, 0.014], [0.03, 0.026]]:   # Klinge, darauf der Grat
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var ring := func(z: float, k: float) -> Array: return [Vector3(0, w[0] * 0.5 * k, z), Vector3(w[1] * 0.5, 0, z), Vector3(0, -w[0] * 0.5 * k, z), Vector3(-w[1] * 0.5, 0, z)]
+		var rows := [ring.call(0.0, 1.0), ring.call(1.05, 0.8), ring.call(1.28, 0.02)]
+		for i in 2:
+			for k in 4:
+				for v in [rows[i][k], rows[i + 1][k], rows[i][(k + 1) % 4], rows[i][(k + 1) % 4], rows[i + 1][k], rows[i + 1][(k + 1) % 4]]:
+					st.add_vertex(v)
+		st.generate_normals()
+		_part(t, st.commit(), Vector3(0, 0.06, 0.12), Vector3.ZERO, iron)
+	attach("hand_r", t)
+	return t
+
+
+## Sense: langer Stiel vom Blatt (unten) bis über die linke Hand, Blatt quer dazu mit der Schneide zum Schnitter.
+func _scythe(t: Node3D, wood: Material, iron: Material) -> Node3D:
+	_part(t, _cyl(0.016, 0.022, 1.62), Vector3(0, 0.09, -0.28), Vector3(PI / 2.0, 0, 0), wood)
+	for z in [0.0, 0.42]:   # die beiden Griffe
+		_part(t, _cyl(0.018, 0.018, 0.13), Vector3(0, 0.04, z), Vector3.ZERO, wood)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 8:
+		var q := []
+		for k in [i, i + 1]:
+			var u: float = k / 8.0
+			var c := Vector3(u * 0.72, 0.09, -1.08 + 0.2 * u * u)   # leicht gebogen
+			q.append_array([c, c + Vector3(0, 0, 0.075 * sqrt(1.0 - u * 0.98))])
+		for v in [q[0], q[1], q[3], q[0], q[3], q[2]]:
+			st.add_vertex(v)
+	st.generate_normals()
+	var steel := iron.duplicate() as StandardMaterial3D
+	steel.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_part(t, st.commit(), Vector3.ZERO, Vector3.ZERO, steel)
+	attach("hand_r", t)
+	return t
+
+
+## Saatbeutel an der linken Hüfte; die Körner fliegen aus der rechten Hand (cast_seed).
+func _seed_bag(t: Node3D) -> Node3D:
+	var linen := StandardMaterial3D.new()
+	linen.albedo_color = Color(0.3, 0.25, 0.18)
+	var m := SphereMesh.new()
+	m.radius = 0.11
+	m.height = 0.34
+	m.radial_segments = 10
+	m.rings = 5
+	_part(t, m, Vector3(0.2, -0.08, 0.1), Vector3(0.1, 0, 0.2), linen)
+	attach("pelvis", t)
+	t.global_basis = root.global_basis
+	return t
+
+
 static func _cyl(top: float, bottom: float, h: float) -> CylinderMesh:
 	var c := CylinderMesh.new()
 	c.top_radius = top
@@ -423,16 +679,21 @@ func _part(parent: Node3D, mesh: Mesh, pos: Vector3, rot: Vector3, mat: Material
 	parent.add_child(mi)
 
 
-## Skill ausholen: die Animation läuft so schnell, dass ihr Treffmoment nach `time` Sekunden kommt.
-func windup(id: String, time: float) -> void:
-	if id == "sickle":
-		_sickle_b = not _sickle_b
-		if _sickle_b:
-			id = "sickle2"
-	var s: Array = SKILLS.get(id, SKILLS["support"])
-	_act.animation = s[0]
-	tree.set("parameters/act_speed/scale", clampf(s[1] / maxf(time, 0.05), 0.4, 3.0))
-	tree.set("parameters/shot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+## Rückengestell (26.12., Technik „Pack Frame“): starr am Rücken, mit Scheiten, sobald etwas in der Trage liegt.
+var _frame: Array[MeshInstance3D] = []
+func back_frame(loaded: bool) -> void:
+	if _frame.is_empty():
+		for n in ["trage", "trage_holz"]:
+			var mi := MeshInstance3D.new()
+			mi.mesh = load("res://assets/look/maultier/%s.res" % n)
+			mi.material_override = baked("maultier/" + n)
+			mi.transform = skeleton.get_bone_global_rest(skeleton.find_bone("spine_03")).affine_inverse() * Transform3D(Basis(), Vector3(0, -0.03, 0.055))
+			attach("spine_03", mi)
+			_frame.append(mi)
+		for u in root.get_children():
+			if u is Umriss:
+				u.refresh()
+	_frame[1].visible = loaded
 
 
 ## Etwas an einen Knochen hängen (Klinge, Laternenglas).
@@ -446,36 +707,25 @@ func attach(bone: String, node: Node3D) -> void:
 
 
 # --- Gegner (16.12., Max: echte Figuren statt Grundformen) -------------------------------------------------------
-## Gegner nutzen dieselbe Puppe wie Held und Bewohner, aber schlanker: ein gemeinsamer Animations-Satz für alle
-## (einmal gebaut), kein AnimationTree, Animation läuft nur, solange man den Gegner sieht. Jede Art bekommt ein
-## Gewand ("" = nackte Puppe, "ranger", "Male_Peasant", "Female_Peasant"), eine Körperform (Knochen → Skalierung,
-## siehe Shape) und Glutrisse (shaders/glut.gdshader als zweiter Durchgang, Stärke glow): je stärker, desto mehr Glut.
+## 22.12. (Max: „modern und brutal“): jede Art ist ein eigener Körper aus Formeln (tools/figur/gegner_formen.py) auf dem
+## Skelett der Puppe, manche Knochen länger (Meta „knochen“). Ein gemeinsamer Animations-Satz für alle (einmal gebaut),
+## kein AnimationTree, Animation läuft nur, solange man den Gegner sieht. Glut (Wunden, Augen, Risse) steckt in der
+## Leuchttextur: glow = Stärke.
 ## roles: "idle", "walk", "run", "attack", "windup", "throw", "die", "rise" → Animationsname (Rest: ENEMY_ROLES).
-const ENEMY_ROLES := {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "run": "Jog_Fwd", "attack": "Zombie_Scratch",
-		"windup": "Zombie_Scratch", "throw": "OverhandThrow", "die": "Death01", "rise": "LayToIdle"}
-const ASH_TINT := Color(0.62, 0.6, 0.58)   # Gewänder verblichen, aschig
-const DEAD_SKIN := Color(0.3, 0.3, 0.31)
+const ENEMY_ROLES := {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "run": "Jog_Fwd", "attack": "claw",
+		"windup": "smash", "throw": "hurl", "hurt": "hurt", "die": "Death01", "rise": "LayToIdle"}
+const ENEMY_HIT := 0.8   # s bis zum Treffer in den Kampfbewegungen (tools/figur/gegner_backen.gd)
 static var _enemy_lib: AnimationLibrary
 
 var roles := {}
-var mats: Array[StandardMaterial3D] = []   # für Treffer-/Brenn-Farben und den Zerfall (EnemyBase._mats)
-var glow_mat: ShaderMaterial               # Glutrisse (energy: Stärke, der Zerfall blendet sie aus)
+var mat: StandardMaterial3D                # Körper aus Formeln: für Treffer-/Brenn-Farben und den Zerfall (EnemyBase._mats)
 var glow := 0.0
 var _loco := ""
 var _act_left := 0.0                       # s, die die einmalige Bewegung noch läuft
+var _swing_at := 0.0                       # s in der Animation, ab der zugeschlagen wird (0 = kein Angriff)
 
 
-## Verformt die Puppe nach der Animation: Knochenname → Skalierung (x/z = Dicke, y = Länge des Knochens).
-class Shape extends SkeletonModifier3D:
-	var scales := {}                       # Knochen-Index → Vector3
-
-	func _process_modification() -> void:
-		var sk := get_skeleton()
-		for i in scales:
-			sk.set_bone_pose_scale(i, scales[i])
-
-
-static func enemy(parent: Node3D, outfit: String, glow: float, shape := {}, size := 1.0, role_over := {}) -> Figur:
+static func enemy(parent: Node3D, kind: String, glow: float, size := 1.0, role_over := {}) -> Figur:
 	var f := Figur.new()
 	f.root = (load("res://assets/look/figur/puppe.glb") as PackedScene).instantiate()
 	f.root.scale = Vector3.ONE * size
@@ -487,44 +737,43 @@ static func enemy(parent: Node3D, outfit: String, glow: float, shape := {}, size
 	f.roles = ENEMY_ROLES.duplicate()
 	f.roles.merge(role_over, true)
 	f.glow = glow
-	f.glow_mat = ShaderMaterial.new()
-	f.glow_mat.shader = preload("res://shaders/glut.gdshader")
-	f.glow_mat.set_shader_parameter("energy", glow)
+	f.wear("gegner/" + kind)
+	f.set_glow(1.0)
 	var p := f._puppet()
-	if outfit == "ranger":
-		p.visible = false
-		f.mats.append(f._ash(f._dress("ranger.glb", "")))
-	elif outfit != "":
-		f._peasant(outfit)
-		f.skin_mat.albedo_color = DEAD_SKIN
-		f.mats.append(f._ash(f.skin_mat))
-		f.mats.append(f._ash(f._dress("bauern.glb", outfit)))
-	else:
-		var skin := StandardMaterial3D.new()
-		skin.albedo_color = DEAD_SKIN * 0.6
-		p.material_override = skin
-		f.mats.append(f._ash(skin))
-	for mi: MeshInstance3D in f.skeleton.find_children("*", "MeshInstance3D", true, false):
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.lod_bias = 0.05   # ausgedünnte Fassung (Godot erzeugt sie beim Import): ~6.000 statt ~25.000 Dreiecke, kaum zu sehen
-	if not shape.is_empty():
-		var m := Shape.new()
-		for b in shape:
-			m.scales[f.skeleton.find_bone(b)] = shape[b]
-		f.skeleton.add_child(m)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.lod_bias = 0.35   # so viele auf einmal: aus der Spielkamera reicht die ausgedünnte Fassung
 	f._loco = f.roles["idle"]
 	f.anim.play("g/" + f._loco)
 	f.anim.seek(randf() * f.anim.current_animation_length, true)
 	return f
 
 
-## Ein Material aschig machen: verblichen, matt, Glutrisse darüber. Ändert das Material selbst (jede Figur hat eigene).
-func _ash(m: StandardMaterial3D) -> StandardMaterial3D:
-	if m.albedo_texture:
-		m.albedo_color *= ASH_TINT
-	m.roughness = 1.0
-	m.next_pass = glow_mat
+## Gebackene Texturen eines Körpers. emission bleibt frei fürs Aufblitzen, die Glut kommt aus der Textur dazu.
+static func baked(path: String) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	var tex := func(t: String) -> Texture2D: return load("res://assets/look/%s_%s.png" % [path, t])
+	m.albedo_texture = tex.call("farbe")
+	m.normal_enabled = true
+	m.normal_texture = tex.call("normal")
+	var orm: Texture2D = tex.call("orm")
+	m.ao_enabled = true
+	m.ao_texture = orm
+	m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	m.roughness_texture = orm
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	m.metallic = 1.0
+	m.metallic_texture = orm
+	m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	m.emission_enabled = true
+	m.emission = Color.BLACK
+	m.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
+	m.emission_texture = tex.call("glut")
 	return m
+
+
+## Glut heller/dunkler (1 = normal): Aufwachen, Zerfall.
+func set_glow(k: float) -> void:
+	mat.emission_energy_multiplier = glow * k
 
 
 ## Alle Gegner-Animationen einmal laden (Pfade auf das Skelett der Puppe umhängen) – alle Gegner teilen sie.
@@ -532,7 +781,10 @@ static func _enemy_animations() -> AnimationLibrary:
 	if _enemy_lib:
 		return _enemy_lib
 	_enemy_lib = AnimationLibrary.new()
-	var keep := {"Idle": 1, "Walk": 1, "Jog_Fwd": 1, "Sword_Regular_C": 1, "OverhandThrow": 1, "Melee_Hook": 1}
+	var art: AnimationLibrary = load("res://assets/look/figur/gegner_kunst.res")
+	for n in art.get_animation_list():
+		_enemy_lib.add_animation(n, art.get_animation(n))
+	var keep := {"Idle": 1, "Walk": 1, "Jog_Fwd": 1}
 	for file in ["puppe", "bewegung", "gegner1", "gegner2"]:
 		var src := (load("res://assets/look/figur/%s.glb" % file) as PackedScene).instantiate()
 		var ap: AnimationPlayer = src.find_children("*", "AnimationPlayer", true, false)[0]
@@ -553,6 +805,8 @@ static func _enemy_animations() -> AnimationLibrary:
 func enemy_update(delta: float, speed: float, full: float, seen: bool) -> void:
 	_wade()
 	if _act_left > 0.0:
+		if _swing_at > 0.0 and anim.current_animation_position >= _swing_at:
+			anim.speed_scale = 1.0   # ausgeholt: der Hieb läuft in echtem Tempo
 		_act_left -= delta
 		if _act_left <= 0.0:
 			_loco = ""   # zurück zum Stehen/Gehen
@@ -566,15 +820,26 @@ func enemy_update(delta: float, speed: float, full: float, seen: bool) -> void:
 		anim.advance(delta)
 
 
-## Einmalige Bewegung (Rolle aus roles), so schnell, dass sie in `time` s fertig ist (0 = normales Tempo).
+## Einmalige Bewegung (Rolle aus roles). Angriffe: der Treffer kommt in `time` s – das Ausholen dehnt sich, der Hieb bleibt
+## schnell; 0 = er schlägt sofort zu. Andere Bewegungen dauern `time` s (0 = normales Tempo).
 func enemy_act(role: String, time := 0.0) -> void:
 	var n: String = roles.get(role, "")
 	if n == "":
 		return
-	var len := anim.get_animation("g/" + n).length
+	var a := anim.get_animation("g/" + n)
 	anim.play("g/" + n, 0.08)
-	anim.speed_scale = clampf(len / time, 0.5, 3.0) if time > 0.0 else 1.0
-	_act_left = len / anim.speed_scale
+	anim.seek(0.0)
+	_swing_at = a.get_marker_time("swing") if a.has_marker("swing") else 0.0
+	if _swing_at > 0.0:
+		var pre := time - (ENEMY_HIT - _swing_at)   # so lange darf das Ausholen dauern
+		if pre < 0.05:
+			pre = 0.0
+			anim.seek(_swing_at)
+		anim.speed_scale = _swing_at / pre if pre > 0.0 else 1.0
+		_act_left = pre + a.length - _swing_at
+	else:
+		anim.speed_scale = clampf(a.length / time, 0.5, 3.0) if time > 0.0 else 1.0
+		_act_left = a.length / anim.speed_scale
 
 
 func acting() -> bool:

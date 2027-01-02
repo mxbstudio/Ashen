@@ -119,7 +119,6 @@ def main():
         return
     os.makedirs(DST, exist_ok=True)
     # Texturen: Licht raus, 512 px reichen im Spielabstand (Web-Download klein halten)
-    save(dim_glow(load("1_basalt_seite"), 0.6), None, "basalt_seite", (512, 1024))
     save(dim_glow(load("2_basalt_kopf"), 0.6), None, "basalt_kopf", (512, 512))
     save(load("3_weg"), None, "weg", (512, 512))
     save(load("4_gras"), None, "gras", (512, 512))

@@ -3,7 +3,7 @@
 // Steinen (assets/look/pfad.png), Kies = ausgetretener Steinweg (assets/look/steinweg.png). Die weiche Abtastung + Schwelle rundet die Ecken der
 // Rasterfelder ab, sodass verbundene Felder wie ein Weg aussehen. Beleuchtet wie der Boden (Dunkelheit wirkt).
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_back, specular_disabled;
+render_mode blend_mix, cull_back, specular_disabled;
 
 uniform sampler2D map : filter_linear, repeat_disable;
 uniform vec2 origin;
@@ -66,4 +66,7 @@ void fragment() {
 	ALBEDO = mix(ALBEDO, zc, zk * (1.0 - ALPHA) );
 	EMISSION += zc * zk * 0.12;
 	ALPHA = max(ALPHA, zk * 0.22);
+#ifndef HIGHLIGHT
+	ALPHA_SCISSOR_THRESHOLD = 0.35;   // 24.12.: undurchsichtig zeichnen, damit aschewelt.gdshader den Weg im Bild findet
+#endif
 }

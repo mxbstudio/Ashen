@@ -1,5 +1,5 @@
 ## Sicht: Was sieht der Hüter von diesem Gegner? (hängt als Kind an jedem Gegner)
-## - VOLL: der Gegner steht im Licht (Feuer, Fackel, Feuerstelle, Tag) oder im Kreis der Heldenlaterne
+## - VOLL: der Gegner steht im Licht (Feuer, Tag) oder im Kreis der Heldenlaterne
 ##         – 19.12. (Max, wie bei Diablo): keine Sichtlinie mehr, Bäume/Felsen/Mauern verdecken nichts; wer im
 ##         Laternenkreis im Schatten steht, wird über der Dunkelheit gezeichnet
 ## - AUGEN: im Dunkeln, aber ganz nah (Config.eyes_range) -> kurz aufblitzende Augen (dreizehnter Chat)
@@ -17,6 +17,7 @@ static var _front_mats := {}       # Material -> Kopie, die nach der Dunkelheits
 
 var seen := Seen.FULL
 var _ghost := false                # nur wegen eines Treffers sichtbar (über der Dunkelheit gezeichnet)
+var _hidden := false               # etwas steht davor: Umriss (look/umriss.gd)
 var _t := 0.0
 var _phase := randf() * 3.0
 @onready var enemy: Node3D = get_parent()
@@ -38,8 +39,10 @@ func _process(delta: float) -> void:
 		or now == Seen.FULL and Lights.in_hero_lantern(enemy.global_position) and Lights.light_level(enemy.global_position) <= 0.0
 	if ghost:
 		now = Seen.FULL
-	if now != seen or ghost != _ghost:
+	var hidden: bool = now == Seen.FULL and Umriss.hidden(enemy.global_position)
+	if now != seen or ghost != _ghost or hidden != _hidden:
 		seen = now
+		_hidden = hidden
 		_ghost = ghost
 		_apply()
 	elif seen != Seen.FULL:
@@ -73,12 +76,14 @@ func _blink() -> bool:
 
 ## Körper bzw. nur die Augen zeigen.
 func _apply() -> void:
+	enemy.set_meta("seen", seen == Seen.FULL)   # darkness.gd: nur um ihn öffnet sich der Nebel
 	for c in enemy.model.get_children():
 		if c is Node3D:
-			c.visible = seen == Seen.FULL or (seen == Seen.EYES and enemy._eye_nodes.has(c))
+			var eye: bool = enemy._eye_nodes.has(c)   # die Körper haben eigene glühende Augen, die Kugeln nur fürs Dunkel
+			c.visible = seen == (Seen.EYES if eye else Seen.FULL)
 	for m in enemy.model.find_children("*", "MeshInstance3D", true, false):
-		_front(m, _ghost)
-		m.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
+		_front(m, _ghost and Lights.below)   # über Tage hebt ihn die Aschewelt aus dem Nebel
+	Umriss.put(enemy.model, Umriss.ENEMY, _hidden, enemy.rim)
 	for e in enemy._eye_nodes:
 		e.scale = Vector3.ONE * (2.2 if seen == Seen.EYES else 1.0)   # im Dunkeln größer, damit man sie am Handy erkennt
 	if seen != Seen.FULL:
@@ -96,7 +101,7 @@ static func _front(m: MeshInstance3D, on: bool) -> void:
 	if not on:
 		var orig: Array = m.get_meta("rv")
 		m.material_override = orig[0]
-		for i in n:
+		for i in mini(n, orig.size() - 1):   # die Spur eines Stabes hat mal eine Fläche, mal keine
 			m.set_surface_override_material(i, orig[i + 1])
 		m.remove_meta("rv")
 		return

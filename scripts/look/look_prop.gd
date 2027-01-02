@@ -6,16 +6,12 @@ class_name LookProp
 ## Kamerawinkel wie camera_rig (PITCH_DEG, YAW_DEG) – die Bilder sind in genau diesem Winkel gemalt.
 static var CAM := Basis.from_euler(Vector3(deg_to_rad(-35.264), deg_to_rad(45.0), 0.0))
 static var _mats := {}
-static var _tri := {}                 # Mesh -> TriangleMesh (Leuchtstellen aufs Modell legen)
-const SPOTS := preload("res://scripts/look/leuchtstellen.gd").SPOTS
-const SEATS := preload("res://scripts/look/leuchtstellen.gd").SEATS
-const WORK := preload("res://scripts/look/leuchtstellen.gd").WORK
-const MARKS := preload("res://scripts/look/leuchtstellen.gd").MARKS
 
 
 ## w = Bildbreite in Metern. flip spiegelt das Bild, tint tönt es (Erzader, Fachwerk). shadow = Schatten am Boden.
-static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85, 0.85), shadow := true) -> Node3D:
-	var key := "%s|%s|%s|%s" % [file, w, flip, tint]
+## over: über der Dunkelheit zeichnen (Wegmarken, look_prop_mond.gdshader).
+static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85, 0.85), shadow := true, over := false) -> Node3D:
+	var key := "%s|%s|%s|%s|%s" % [file, w, flip, tint, over]
 	var m: ShaderMaterial = _mats.get(key)
 	var sm: ShaderMaterial = _mats.get(key + "|s")
 	var tex: Texture2D = load("res://assets/look/%s.png" % file)
@@ -27,7 +23,9 @@ static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85
 	var h := maxf(0.2, (anchor.y * w * aspect - up.dot(Vector3(-s, 0, -s) * 0.5)) / up.y)
 	if m == null:
 		m = ShaderMaterial.new()
-		m.shader = preload("res://shaders/look_prop.gdshader")
+		m.shader = preload("res://shaders/look_prop_mond.gdshader") if over else preload("res://shaders/look_prop.gdshader")
+		if over:
+			m.render_priority = Material.RENDER_PRIORITY_MIN + 2
 		m.set_shader_parameter("tex", tex)
 		m.set_shader_parameter("width_m", w)
 		m.set_shader_parameter("aspect", aspect)
@@ -69,151 +67,55 @@ static func make(file: String, w: float, flip := false, tint := Color(0.85, 0.85
 	return root
 
 
-## 40. Chat (Max' Idee): echtes 3D-Modell, das Bild (übermalte Ton-Vorlage, tools/look/haus_3d.gd) wird von vorn
-## darauf gelegt. Ein flaches Viereck darunter zeigt den gemalten Boden ums Modell, weich auslaufend, mit Kontaktschatten
-## (43. Chat, Max: „noch nicht smooth genug auf dem Boden“, shaders/look_plate.gdshader).
-## w/anchor wie beim Rendern der Vorlage. flip spiegelt Modell und Bild (x ↔ z: Tür nach +x statt +z).
-static func model(file: String, mesh: Mesh, w: float, anchor: Vector2, flip := false, tint := Color(0.85, 0.85, 0.85)) -> Node3D:
-	var key := "m|%s|%s|%s" % [file, flip, tint]
-	var m: ShaderMaterial = _mats.get(key)
-	if m == null:
-		m = ShaderMaterial.new()
-		m.shader = preload("res://shaders/look_prop.gdshader")
-		m.set_shader_parameter("tex", load("res://assets/look/%s.png" % file))
-		m.set_shader_parameter("width_m", w)
-		m.set_shader_parameter("anchor", anchor)
-		m.set_shader_parameter("cam_right", CAM.x)
-		m.set_shader_parameter("cam_up", CAM.y)
-		m.set_shader_parameter("flip", -1.0 if flip else 1.0)
-		m.set_shader_parameter("mirrored", flip)
-		m.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
-		m.set_shader_parameter("flatten", 0.0)   # Licht folgt den echten Flächen (sonst leuchtet das Haus von hinten mit)
-		m.set_shader_parameter("tufts", 0.0)
-		m.set_shader_parameter("foot_dark", 0.2)
-		_mats[key] = m
+## Gebäude der Aschewelt (tools/look/aschenbau.gd), Tür nach +z oder gespiegelt nach +x (flip). Was dazugehört,
+## steht als Meta am Mesh: Lichter (nur wenn jemand da ist, set_lit), Erkennungszeichen (laufen immer), Arbeitsplatz und
+## Sitzplätze als Punkte unter root.
+static func building(file: String, flip := false) -> Node3D:
+	if not _mats.has("asche|lit"):
+		for k in [["asche", 0.25], ["asche|lit", 1.0]]:
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://shaders/aschenhaus.gdshader")
+			m.set_shader_parameter("ash_tex", preload("res://assets/look/asche.png"))
+			m.set_shader_parameter("glow", k[1])
+			_mats[k[0]] = m
 	var root := Node3D.new()
-	if flip:
-		root.basis = Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0))
 	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = m
+	mi.mesh = load("res://assets/look/3d/%s.res" % file)
+	mi.material_override = _mats["asche"]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # Schatten liegt in der Aschekarte
+	if flip:
+		mi.basis = Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0))
 	root.add_child(mi)
-	_add_spots(root, m, key, mesh, w, anchor, SPOTS.get(file.get_file(), []))
-	_add_marks(root, mesh, w, anchor, MARKS.get(file.get_file(), []))
-	# 52. Chat: Sitzplätze [Punkt am Sitz, Punkt am Tisch] und Arbeitsplatz [Stelle, Blickziel] (gedreht mit root)
-	root.set_meta("seats", SEATS.get(file.get_file(), []).map(func(st): return _pair(root, st, w, anchor)))
-	if WORK.has(file.get_file()):
-		root.set_meta("work", _pair(root, WORK[file.get_file()], w, anchor))
-	var pm: ShaderMaterial = _mats.get(key + "|p")
-	if pm == null:   # Boden ums Modell: weich auslaufend + Kontaktschatten (look_plate)
-		pm = ShaderMaterial.new()
-		pm.shader = preload("res://shaders/look_plate.gdshader")
-		for u in ["tex", "width_m", "anchor", "cam_right", "cam_up", "flip", "tint"]:
-			pm.set_shader_parameter(u, m.get_shader_parameter(u))
-		pm.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
-		var bb := mesh.get_aabb()
-		pm.set_shader_parameter("foot_c", Vector2(bb.get_center().x, bb.get_center().z))
-		pm.set_shader_parameter("foot_h", Vector2(bb.size.x, bb.size.z) * 0.5)
-		_mats[key + "|p"] = pm
-	var q := PlaneMesh.new()
-	q.size = Vector2.ONE * w * 1.1
-	var g := MeshInstance3D.new()
-	g.mesh = q
-	g.material_override = pm
-	g.position.y = 0.03
-	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(g)
+	root.set_meta("flip", flip)
+	var spot := func(p: Vector3, n := Node3D.new()) -> Node3D:
+		n.position = mi.basis * p
+		root.add_child(n)
+		return n
+	var glows: Array[Node3D] = []
+	for l in mi.mesh.get_meta("lichter", []):
+		var g: Node3D = spot.call(l[0])
+		g.set_meta("glow_r", l[1])
+		if mi.mesh.get_meta("zeichen", []).any(func(mk): return mk[0] in ["glut", "flamme"]):
+			g.set_meta("glow_kind", 6.0)   # Ofen, Esse, Feuerschale: Glut statt Talglicht
+		g.visible = false
+		glows.append(g)
+	for mk in mi.mesh.get_meta("zeichen", []):
+		spot.call(mk[1], _mark(mk[0], mk[2]))
+	for q in [["seats", "sitze"], ["beds", "betten"]]:
+		root.set_meta(q[0], mi.mesh.get_meta(q[1], []).map(func(st): return st.map(spot)))
+	if mi.mesh.has_meta("arbeit"):
+		root.set_meta("work", mi.mesh.get_meta("arbeit").map(spot))
+	root.set_meta("lit_mats", [_mats["asche"], _mats["asche|lit"]])
+	root.set_meta("glows", glows)
+	var bb := mi.mesh.get_aabb()
+	root.set_meta("lit_r", maxf(bb.size.x, bb.size.z) * 0.5 + 1.0)
 	return root
 
 
 ## Felsbrocken (39. Chat): eins der 6 Bilder, an der Stelle fest ausgewürfelt (gleich nach Laden). r = Halbmesser.
 static func rock(pos: Vector3, r: float, ore := false) -> Node3D:
 	var n := posmod(int(floorf(pos.x * 7.0 + pos.z * 13.0)), 6) + 1
-	return make("7_felsbrocken_%d" % n, r * 2.3, n % 2 == 0, Color(1.0, 0.66, 0.5) if ore else Color(0.85, 0.85, 0.85))
-
-
-## 45. Chat (Max: Laternen und Fenster nachts an, wenn jemand drin ist): zweites Material mit leuchtenden Stellen
-## (shaders/look_prop.gdshader, glow) und je Stelle ein Lichtkreis für die Dunkelheit (Lights.glows, nur Bild).
-## Gerechnet ohne Spiegelung (das erledigt die Drehung von root): Bildpunkt → Strahl entlang der Kamera.
-static func _add_spots(root: Node3D, m: ShaderMaterial, key: String, mesh: Mesh, w: float, anchor: Vector2, spots: Array) -> void:
-	if spots.is_empty():
-		return
-	var lit: ShaderMaterial = _mats.get(key + "|lit")
-	if lit == null:
-		lit = m.duplicate()
-		var mids: Array[Vector2] = []
-		var inv: Array[Vector4] = []
-		var lamps: Array[float] = []
-		for sp in spots.slice(0, 8):
-			var e := _edges(sp)
-			mids.append(e[0] / 1024.0)
-			var t := Transform2D(e[1] / 2048.0, e[2] / 2048.0, Vector2.ZERO).affine_inverse()   # Kanten → -1…1
-			inv.append(Vector4(t.x.x, t.y.x, t.x.y, t.y.y))
-			lamps.append({"f": 0.0, "r": 2.0}.get(sp[0], 1.0))
-		lit.set_shader_parameter("spot_c", mids)
-		lit.set_shader_parameter("spots", inv)
-		lit.set_shader_parameter("spot_lamp", lamps)
-		lit.set_shader_parameter("spot_count", mids.size())
-		lit.set_shader_parameter("glow", 1.6)
-		_mats[key + "|lit"] = lit
-	var tri := _tri_of(mesh)
-	var glows: Array[Node3D] = []
-	for sp in spots:
-		var px := Vector2(sp[5], sp[6]) if sp[0] == "l" else _edges(sp)[0]
-		var on_plane := CAM.x * (px.x / 1024.0 - anchor.x) * w - CAM.y * (px.y / 1024.0 - anchor.y) * w
-		var p: Vector3
-		if sp[0] == "l":   # Laterne: Fußpunkt auf dem Boden
-			p = _ground(px, w, anchor)
-		else:              # Fenster/Feuer: wo der Blick das Modell trifft, etwas davor
-			var hit := tri.intersect_ray(on_plane + CAM.z * 50.0, -CAM.z)
-			if hit.is_empty():
-				continue
-			p = hit["position"] + hit["normal"] * 0.6
-		var g := Node3D.new()
-		g.position = Vector3(p.x, 0.0, p.z)
-		g.set_meta("glow_r", 3.2 if sp[0] == "l" else 1.8)
-		g.visible = false
-		root.add_child(g)
-		if sp[0] == "l":   # das Glas leuchtet (die gemalte Laterne steht meist neben dem Modell auf dem Boden-Viereck)
-			var glass := MeshInstance3D.new()
-			glass.mesh = _glass_mesh()
-			var d := Vector2(sp[1] + sp[3], sp[2] + sp[4]) * 0.5 - px
-			glass.position = CAM.x * d.x / 1024.0 * w + Vector3.UP * (-d.y / 1024.0 * w / CAM.y.y)
-			glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			g.add_child(glass)
-		glows.append(g)
-	var bb := mesh.get_aabb()
-	root.set_meta("lit_mats", [m, lit])
-	root.set_meta("glows", glows)
-	root.set_meta("lit_r", maxf(bb.size.x, bb.size.z) * 0.5 + 1.5)
-
-
-## Stelle im Bild → [Mitte, Kante quer, Kante hoch] in Bildpunkten. Fenster "f"/"r": Parallelogramm aus den Ecken
-## oben links, oben rechts, unten links; Laterne/Feuer: Rechteck x0, y0, x1, y1.
-static func _edges(sp: Array) -> Array[Vector2]:
-	if sp[0] in ["f", "r"]:
-		var a := Vector2(sp[1], sp[2])
-		var e1 := Vector2(sp[3], sp[4]) - a
-		var e2 := Vector2(sp[5], sp[6]) - a
-		return [a + (e1 + e2) * 0.5, e1, e2]
-	return [Vector2(sp[1] + sp[3], sp[2] + sp[4]) * 0.5, Vector2(sp[3] - sp[1], 0), Vector2(0, sp[4] - sp[2])]
-
-
-## Zwei Bodenpunkte [x0, y0, x1, y1] im Bild als Knoten unter root (folgen der Spiegelung).
-static func _pair(root: Node3D, st: Array, w: float, anchor: Vector2) -> Array:
-	var out := []
-	for k in [0, 2]:
-		var n := Node3D.new()
-		n.position = _ground(Vector2(st[k], st[k + 1]), w, anchor)
-		root.add_child(n)
-		out.append(n)
-	return out
-
-
-## Bildpunkt (1024 px) → Punkt auf dem Boden (ungespiegelt).
-static func _ground(px: Vector2, w: float, anchor: Vector2) -> Vector3:
-	var on_plane := CAM.x * (px.x / 1024.0 - anchor.x) * w - CAM.y * (px.y / 1024.0 - anchor.y) * w
-	return on_plane - CAM.z * (on_plane.y / CAM.z.y)
+	return make("7_felsbrocken_%d" % n, r * 2.3, n % 2 == 0, Color(1.0, 0.66, 0.5) if ore else Color(0.85, 0.85, 0.85), false)   # Schatten liegt in der Aschekarte
 
 
 ## Leuchtstellen an/aus (day_night.gd: dunkel und jemand drin).
@@ -230,61 +132,106 @@ static func set_lit(root: Node3D, on: bool) -> void:
 			Lights.glows.erase(g)
 
 
-static var _glass: SphereMesh
-static func _glass_mesh() -> SphereMesh:
-	if _glass == null:
-		_glass = SphereMesh.new()
-		_glass.radius = 0.12
-		_glass.height = 0.24
-		_glass.radial_segments = 8
-		_glass.rings = 4
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color(1.0, 0.8, 0.45)
-		_glass.material = mat
-	return _glass
+## Flamme (look_flame.gdshader), Fuß im Ursprung; über scale lodert sie.
+static func flame(size: Vector2, at: Vector3, seed := 0.0) -> MeshInstance3D:
+	var q := QuadMesh.new()
+	q.size = size
+	q.center_offset.y = size.y * 0.5          # Fuß unten, damit die Flamme nach oben wächst
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/look_flame.gdshader")
+	m.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
+	m.set_shader_parameter("seed", seed)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = at
+	return mi
 
 
-static func _tri_of(mesh: Mesh) -> TriangleMesh:
-	var tri: TriangleMesh = _tri.get(mesh)
-	if tri == null:
-		tri = mesh.generate_triangle_mesh()
-		_tri[mesh] = tri
-	return tri
+## Brennende Laterne: Eisenkäfig mit Dach und Ring, dahinter Glas, das um die Flamme hell ist, dazu ein weicher Schein.
+## k = Größe (1 = 0,5 m hoch). Der Ursprung liegt in der Mitte des Glases.
+static var _lantern: ArrayMesh
+static func lantern(k := 1.0) -> Node3D:
+	if _lantern == null:
+		var iron := StandardMaterial3D.new()
+		iron.vertex_color_use_as_albedo = true
+		iron.roughness = 0.6
+		iron.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var glass := StandardMaterial3D.new()
+		glass.vertex_color_use_as_albedo = true
+		glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		const C := Holzbau.IRON
+		var turn := func(prof: Array, sides: int) -> ArrayMesh:
+			return Holzbau._surface(func(u: float, v: float) -> Array:
+				var p: Array = prof[roundi(v * (prof.size() - 1))]
+				return [Vector3(cos(u * TAU) * p[0], p[1], sin(u * TAU) * p[0]), p[2]], Vector2i(sides, prof.size() - 1))
+		var cage := SurfaceTool.new()
+		cage.begin(Mesh.PRIMITIVE_TRIANGLES)
+		cage.append_from(turn.call([[0.0, -0.17, C], [0.13, -0.17, C], [0.13, -0.13, C * 1.5], [0.1, -0.125, C]], 6), 0, Transform3D.IDENTITY)
+		cage.append_from(turn.call([[0.1, 0.13, C], [0.155, 0.12, C * 1.5], [0.06, 0.22, C], [0.05, 0.27, C], [0.02, 0.28, C], [0.02, 0.36, C]], 6), 0, Transform3D.IDENTITY)
+		for i in 6:
+			var a := TAU * i / 6.0
+			cage.append_from(turn.call([[0.011, -0.14, C], [0.011, 0.14, C]], 4), 0, Transform3D(Basis.IDENTITY, Vector3(cos(a), 0, sin(a)) * 0.108))
+		cage.set_material(iron)
+		_lantern = cage.commit()
+		var core := SurfaceTool.new()
+		core.append_from(turn.call([[0.09, -0.13, Color(0.5, 0.36, 0.2)], [0.095, -0.05, Color(1.0, 0.82, 0.58)], [0.095, 0.0, Color(1.0, 0.93, 0.8)],
+				[0.095, 0.06, Color(0.8, 0.6, 0.38)], [0.09, 0.13, Color(0.2, 0.14, 0.08)]], 6), 0, Transform3D.IDENTITY)
+		core.set_material(glass)
+		core.commit(_lantern)
+	var root := Node3D.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _lantern
+	mi.scale = Vector3.ONE * k
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	root.add_child(Wegmarken.glow(Vector3.ZERO, Color(1.0, 0.8, 0.58), 1.6 * k, 0.4))
+	return root
 
 
-## 16.12. (Max: Gebäude sofort erkennen): Erkennungszeichen, laufen immer (leuchtstellen.gd MARKS). Jedes sitzt auf
-## dem Strahl durch seinen Bildpunkt – dort, wo er das Modell trifft (etwas davor), sonst am Boden.
+## Laternenpfahl aus krummem Holz: Pfosten mit Arm, daran hängt die Laterne. at = Fuß.
+static func lamp_post(root: Node3D, at: Vector3) -> void:
+	var p := Node3D.new()
+	p.position = at
+	root.add_child(p)
+	Holzbau.pole(p, Vector3.ZERO, Vector3(0.05, 2.25, 0.0), 0.06)
+	Holzbau.pole(p, Vector3(-0.1, 2.02, 0.0), Vector3(0.48, 2.14, 0.0), 0.035)
+	MeshMerge.merge(p)
+	var l := lantern()
+	l.position = Vector3(0.42, 1.75, 0.0)
+	p.add_child(l)
+
+
+## 16.12. (Max: Gebäude sofort erkennen): Erkennungszeichen, laufen immer (Meta „zeichen“ am Mesh).
 ## [Teilchen: Farbe, Größe, Lebenszeit, Steigen, Menge, leuchtet?]
 const SMOKE := {"rauch": [Color(0.62, 0.6, 0.56, 0.5), 1.0, 4.0, 0.7, 8, false],
 		"qualm": [Color(0.4, 0.38, 0.36, 0.85), 1.6, 5.0, 0.8, 12, false],
 		"dampf": [Color(0.85, 0.85, 0.85, 0.5), 0.8, 2.5, 0.9, 8, false],
-		"dunst": [Color(0.55, 0.6, 0.18, 0.4), 1.8, 5.0, 0.12, 8, false],
+		"dunst": [Color(0.42, 0.42, 0.26, 0.35), 1.8, 5.0, 0.12, 8, false],
 		"funken": [Color(1.0, 0.62, 0.22, 1.0), 0.1, 1.3, 2.2, 14, true],
-		"pollen": [Color(0.5, 1.0, 0.55, 1.0), 0.2, 4.0, 0.25, 20, true]}
-## Rauch vor der Dunkelheit zeichnen (wird nachts mit abgedunkelt), Leuchtendes danach (liegt im Dunkeln obenauf)
-const UNDER_DARK := Material.RENDER_PRIORITY_MIN
+		"pollen": [Color(0.5, 1.0, 0.55, 1.0), 0.2, 4.0, 0.25, 20, true],
+		"sporen": [Color(0.35, 1.0, 0.85, 1.0), 0.12, 5.0, 0.15, 14, true],
+		"spaene": [Color(0.75, 0.55, 0.32, 1.0), 0.12, 0.9, 1.4, 8, false]}
+## Alles liegt über der Dunkelheit (aschewelt.gdshader kennt nur Undurchsichtiges); der Rauch wird nachts mit dunkler (dim_smoke)
 const OVER_DARK := Material.RENDER_PRIORITY_MIN + 3
-## Leuchten: [Farbe, Größe] (Glut, Kräuterschein); Pilze wie die Nahrungsstellen draußen (resource_node.gd)
-const GLOWS := {"glut": [Color(1.0, 0.45, 0.12), 1.3], "kraut": [Color(0.3, 1.0, 0.45), 1.1]}
+## Leuchten: [Farbe, Größe] (Glut, Kräuterschein, Wahnsinn); Pilze wie die Nahrungsstellen draußen (resource_node.gd)
+const GLOWS := {"glut": [Color(1.0, 0.45, 0.12), 1.3], "kraut": [Color(0.3, 1.0, 0.45), 1.1], "wahn": [Color(0.42, 0.14, 1.0), 1.3]}
 const MUSHROOM := Color(0.45, 0.85, 0.75)
 static var _soft: GradientTexture2D
+static var _smoke: Array[WeakRef] = []
 
 
-static func _add_marks(root: Node3D, mesh: Mesh, w: float, anchor: Vector2, marks: Array) -> void:
-	if marks.is_empty():
-		return
-	var tri := _tri_of(mesh)
-	for mk in marks:
-		var px := Vector2(mk[1], mk[2])
-		var on_plane := CAM.x * (px.x / 1024.0 - anchor.x) * w - CAM.y * (px.y / 1024.0 - anchor.y) * w
-		var hit := tri.intersect_ray(on_plane + CAM.z * 50.0, -CAM.z)
-		var n := _mark(mk[0], mk[3] if mk.size() > 3 else 1.0)
-		n.position = hit["position"] + CAM.z * 0.25 if not hit.is_empty() else _ground(px, w, anchor)
-		root.add_child(n)
+## Rauch nach der Tageszeit (day_night.gd): nachts fast so dunkel wie die Luft.
+static func dim_smoke(night: float) -> void:
+	_smoke = _smoke.filter(func(r): return r.get_ref() != null)
+	for r in _smoke:
+		r.get_ref().albedo_color = Color.WHITE.lerp(Color(0.13, 0.15, 0.2), night)
 
 
 static func _mark(k: String, s: float) -> Node3D:
+	if k == "flamme":
+		return flame(Vector2(1.0, 1.5) * s, Vector3.ZERO, s)
 	if _soft == null:
 		_soft = GradientTexture2D.new()
 		_soft.fill = GradientTexture2D.FILL_RADIAL
@@ -304,12 +251,14 @@ static func _mark(k: String, s: float) -> Node3D:
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # unter gespiegelten Gebäuden zeigt die Rückseite zur Kamera
 		mat.albedo_texture = _soft
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.render_priority = OVER_DARK if d[5] else UNDER_DARK
+		mat.render_priority = OVER_DARK
 		if d[5]:
 			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		else:
+			_smoke.append(weakref(mat))
 		q.material = mat
 		p.mesh = q
-		p.amount = d[4]
+		p.amount = maxi(d[4] / Config.eco(1, 2), 1)
 		p.lifetime = d[2]
 		p.preprocess = d[2]
 		p.direction = Vector3.UP
@@ -332,25 +281,9 @@ static func _mark(k: String, s: float) -> Node3D:
 		return p
 	var root := Node3D.new()
 	if k == "pilze":   # ein Büschel leuchtender Pilze
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA   # durchsichtig gezeichnet, damit es über der Dunkelheit liegt
-		mat.render_priority = OVER_DARK
-		mat.no_depth_test = true
-		mat.albedo_color = MUSHROOM
-		for i in 5:
-			var cap := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = (0.07 + 0.025 * (i % 3)) * s
-			sm.height = sm.radius
-			sm.radial_segments = 8
-			sm.rings = 3
-			sm.material = mat
-			cap.mesh = sm
-			var a := TAU * i / 5.0 + 0.7 * i
-			cap.position = Vector3(cos(a), 0.0, sin(a)) * 0.16 * s * (i % 2 + 0.4)
-			cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(cap)
+		var tuft := Mushrooms.tuft()
+		tuft.scale = Vector3.ONE * 0.36 * s
+		root.add_child(tuft)
 	var c: Color = MUSHROOM if k == "pilze" else GLOWS[k][0]
 	var halo := MeshInstance3D.new()   # weicher Schein (auch am Tag)
 	var hq := QuadMesh.new()
@@ -363,8 +296,7 @@ static func _mark(k: String, s: float) -> Node3D:
 	hm.albedo_texture = _soft
 	hm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	hm.render_priority = OVER_DARK
-	hm.no_depth_test = true   # das gemalte Bild weicht vom Modell ab (z. B. Ofen ohne eigene Form), sonst verdeckt
-	hm.albedo_color = Color(c, 0.6)
+	hm.albedo_color = Color(c, 0.2 if k == "pilze" else 0.6)
 	hq.material = hm
 	halo.mesh = hq
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

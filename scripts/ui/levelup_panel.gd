@@ -22,18 +22,15 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	add_to_group("touch_blockers")
-	var bg := ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.82)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	UiStyle.backdrop(self)
 	_box = VBoxContainer.new()
 	_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_box.offset_left = 36
 	_box.offset_right = -36
 	UiStyle.keep_in_column(_box, 36)
-	_box.offset_top = 210
+	_box.offset_top = 96
 	_box.offset_bottom = -60
-	_box.add_theme_constant_override("separation", 22)
+	_box.add_theme_constant_override("separation", 12)
 	add_child(_box)
 	add_to_group("levelup")
 
@@ -67,6 +64,56 @@ func _open_next() -> void:
 	_pop_in(row)
 
 
+## Der Hüter des besten Laufs ist gefallen (zones/ruin.gd): eine seiner Kräfte wählen. list: "skill:<id>", "rune:<id>", "talisman:<id>" oder Boni.
+func open_spoils(who: String, list: Array, take: Callable) -> void:
+	touch_controls.reset()
+	get_tree().paused = true
+	visible = true
+	for c in _box.get_children():
+		c.queue_free()
+	_box.add_child(UiStyle.label(who, 42, Ruin.COLD))
+	_box.add_child(UiStyle.label("Take one of his powers. He will not have it next time.", 26, Color(1, 1, 1, 0.7)))
+	var row := _row()
+	for what in list:
+		var b := _spoil(what, maxi(list.size(), 3))
+		b.pressed.connect(func() -> void:
+			take.call(what)
+			if BONI.has(what):
+				_choose(what)
+			else:
+				_open_next())
+		row.add_child(b)
+	_pop_in(row)
+
+
+func _spoil(what: String, n: int) -> Button:
+	if BONI.has(what):
+		return _card(what)
+	var id := what.get_slice(":", 1)
+	var card: SkillCard
+	var text := ""
+	match what.get_slice(":", 0):
+		"skill":
+			var lv: int = Ruin.it.gain(id)
+			var br: String = player.skill_bar.branches.get(id, Run.rival["hero"]["branches"].get(id, "a") if lv > 2 and SkillData.BRANCHES.has(id) else "")
+			card = SkillCard.make(id, lv, br, Vector2.ZERO, "" if player.skill_bar.owns(id) else "NEW")
+			var rule: String = "\n" + SkillData.BRANCHES[id][br][1] if br != "" else ""
+			text = "%s, level %d%s\n%s" % [SkillData.type_name(id), lv, rule, SkillData.DEFS[id]["desc"]]
+		"rune":
+			card = SkillCard.make("", 1, "", Vector2.ZERO)
+			card.title = RuneData.name_of(id)
+			text = "Rune from his staff\nWhen %s\nThen %s" % [RuneData.DEFS[id]["say"][0], RuneData.DEFS[id]["say"][1]]
+		"talisman":
+			card = SkillCard.make("", 1, "", Vector2.ZERO)
+			card.title = TalismanData.name_of(id)
+			text = "Talisman\n" + TalismanData.desc_of(id)
+	var b := _card_button(card, text, Ruin.COLD, n)
+	if what.begins_with("rune:"):   # der Stein statt der leeren Karte
+		card.add_sibling(RuneFx.picture(id, card.custom_minimum_size.x))
+		card.queue_free()
+	return b
+
+
 ## Karten klappen nacheinander auf (16.12., Reel „Level-ups juicy“): klein und blass → mit Überschwung groß.
 func _pop_in(row: Control) -> void:
 	for i in row.get_child_count():
@@ -80,22 +127,34 @@ func _pop_in(row: Control) -> void:
 
 
 ## 3 verschiedene Angebote: "new:<id>" (neuer Skill) oder "up:<id>" (Verbesserung); sonst Boni.
+## Eins davon verbessert immer einen Skill aus der Leiste (26.12., Max: „man fühlt sich so schwach“), eins führt zum Ziel
+## (builds.gd). Ist die Leiste ausgelernt, vertiefen Karten Talisman und Klinge eines Builds ("deep:<Teil>").
 func _pick_options() -> Array[String]:
 	var pool: Array[String] = []
 	var bar: Node = player.skill_bar
 	var dark_ok: bool = player.madness.value >= Config.madness_dark_offer
 	for id in SkillData.DEFS:
-		if SkillData.is_dark(id) and not dark_ok and not bar.owns(id):
+		if SkillData.is_dark(id) and not dark_ok and not bar.owns(id) and not id in player.builds.goal_skills():
 			continue   # dunkle Skills nur bei Wahnsinn
 		if not bar.owns(id):
 			pool.append("new:" + id)
 		elif bar.level_of(id) < Config.max_skill_level:
 			pool.append("up:" + id)
 	pool.shuffle()
-	var out: Array[String] = []
+	if player.builds.goal != "":   # Skills des Ziels zuerst verbessern
+		var fits := func(id): return id.substr(3) in player.builds.goal_skills()
+		pool = pool.filter(fits) + pool.filter(func(id): return not fits.call(id))
+	var out: Array[String] = pool.filter(func(id): return id.begins_with("up:") and bar.slots.has(id.substr(3))).slice(0, 1)
+	for k in player.builds.deepenable().slice(0, 2):
+		out.append("deep:" + k)
+	for id in player.builds.goal_skills():   # eine Karte passt zum Ziel (builds.gd), neue Skills in der Reihenfolge des Builds
+		if not bar.owns(id):
+			out.append("new:" + id)
+			break
 	for id in pool:
-		if out.size() < 3:
+		if out.size() < 3 and not out.has(id):
 			out.append(id)
+	out.shuffle()
 	var boni := BONI.keys()
 	boni.shuffle()
 	for b in boni:
@@ -110,9 +169,13 @@ func _card(id: String) -> Button:
 	if BONI.has(id):
 		text = "%s\nBonus\n%s" % [BONI[id]["name"], BONI[id]["desc"]]
 		col = Color(0.6, 0.9, 0.6)
+	elif id.begins_with("deep:"):
+		var k := id.substr(5)
+		text = "%s\nDeeper, %d of %d\n%s" % [Builds.title(k), player.builds.deep.get(k, 0) + 1, Config.deep_max, BuildData.RISE[k.get_slice(":", 0)]]
+		col = Color(1.0, 0.62, 0.3)
 	elif id.begins_with("new:"):
 		var sid := id.substr(4)
-		text = ("DARK: " if SkillData.is_dark(sid) else ("LIGHT: " if SkillData.is_light(sid) else "NEW: ")) + UiStyle.skill_text(sid)
+		text = ("DARK: " if SkillData.is_dark(sid) else ("LIGHT: " if SkillData.is_light(sid) else "NEW: ")) + UiStyle.skill_text(sid) + SkillData.combo_text(sid, player.skill_bar.owns)
 		col = SkillData.color(sid)
 	else:
 		var sid := id.substr(3)
@@ -127,9 +190,9 @@ func _card(id: String) -> Button:
 	var sid := id.substr(id.find(":") + 1)
 	var bar: Node = player.skill_bar
 	var card: SkillCard
-	if BONI.has(id):
+	if BONI.has(id) or id.begins_with("deep:"):
 		card = SkillCard.make("", 1, "", Vector2.ZERO)
-		card.title = BONI[id]["name"]
+		card.title = text.get_slice("\n", 0)
 	else:
 		card = SkillCard.make(sid, bar.level_of(sid) + 1 if bar.owns(sid) else 1, bar.branches.get(sid, ""), Vector2.ZERO,
 				text.get_slice(":", 0) if id.begins_with("new:") else "")
@@ -138,29 +201,38 @@ func _card(id: String) -> Button:
 	return b
 
 
-## Reihe für die Karten zur Auswahl, mittig.
-func _row() -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
+## Die Angebote untereinander.
+func _row() -> VBoxContainer:
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
 	_box.add_child(row)
 	return row
 
 
-## Große Skillkarte zum Antippen (Max, 16.12.), darunter klein, was sie kann.
-func _card_button(card: SkillCard, text: String, col: Color) -> Button:
-	var b := UiStyle.button("", col, 18, Vector2(0, 680))
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+## Ein Angebot: links die Karte, rechts Name und was sie kann.
+func _card_button(card: SkillCard, text: String, col: Color, n := 3) -> Button:
+	var h := minf(372.0, (get_viewport_rect().size.y - 330.0) / n - 16.0)
+	var b := UiStyle.button("", col, 18, Vector2(0, h))
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	row.add_theme_constant_override("separation", 22)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.custom_minimum_size = Vector2((h - 16.0) / 1.4, 0)
+	row.add_child(card)
 	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 6)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.custom_minimum_size = Vector2(0, 390)
-	v.add_child(card)
-	var l := UiStyle.label(text, 19, Color(1, 1, 1, 0.75))
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(l)
-	b.add_child(v)
+	var name: String = SkillData.DEFS[card.id]["name"] if card.id != "" else card.title
+	if card.branch != "" :
+		name = SkillData.branch_name(card.id, card.branch)
+	for t in [[name, 30, Color(1, 0.86, 0.66)]] + Array(text.split("\n")).map(func(q): return [q, 20, Color(UiStyle.BONE, 0.8)]):
+		var l := UiStyle.label(t[0], t[1], t[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		v.add_child(l)
+	row.add_child(v)
+	b.add_child(row)
 	return b
 
 
@@ -173,7 +245,9 @@ func _choose(id: String) -> void:
 			player.bonus_wick += 20.0
 			player.lantern.fuel += 20.0
 		_:
-			if id.begins_with("up:"):
+			if id.begins_with("deep:"):
+				player.builds.deep[id.substr(5)] = player.builds.deep.get(id.substr(5), 0) + 1
+			elif id.begins_with("up:"):
 				var sid := id.substr(3)
 				if player.skill_bar.needs_branch(sid):
 					_show_branches(sid)

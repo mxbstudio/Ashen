@@ -2,7 +2,7 @@
 // UV.y längs in m, in Fließrichtung). Wellen aus zwei verschobenen Rauschlagen (Glanz vom Feuer), heller Saum am
 // Ufer, nasser Schlamm, der ausgefranst in den Boden ausläuft. Billig: 3 Bildabfragen, kein Spiegel-Pass.
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_back, shadows_disabled;
+render_mode blend_mix, cull_back, shadows_disabled;
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float water_k = 0.5;      // Anteil Wasser an der Bandbreite (Rest = Ufer)
@@ -39,4 +39,5 @@ void fragment() {
 	ROUGHNESS = mix(0.95, 0.12, wet);
 	SPECULAR = mix(0.2, 0.7, wet);
 	ALPHA = 1.0 - smoothstep(0.55, 1.0, b + (n - 0.5) * 0.5);
+	ALPHA_SCISSOR_THRESHOLD = 0.5;   // undurchsichtig, sonst fehlt der Bach in aschewelt.gdshader
 }

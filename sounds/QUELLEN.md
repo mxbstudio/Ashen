@@ -60,13 +60,12 @@ Gleiche Aufbereitung; Schleifen (Gemurmel, Musik, Bach, Feuer) mit weicher Über
 
 **25. Chat (6.12.2026):** 16 neue Klänge, 42 Kandidaten (Max: „Nutze gern die 48 Credits“ – das Splice-Tageslimit ließ
 nur 43 Downloads zu, daher bei Schleuder, Leiter, Falle, Amboss, Hahn und Trinken nur 2 Kandidaten). Gleiche
-Aufbereitung (Marschtrommel: ganze Schleife bis 16 s, −20 LUFS). Max hat danach je Klang einen gewählt – nur dieser liegt
+Aufbereitung. Max hat danach je Klang einen gewählt – nur dieser liegt
 noch hier (`<klang>_1.ogg`), die anderen sind gelöscht.
 
 | Datei | Original bei Splice | Pack | Asset-UUID |
 |---|---|---|---|
 | `horn_1.ogg` (früher Kandidat 3) | ELIXIR_fx_war_horn_D#.wav | Fabian Mazur presents ELIXIR | `e1bbedb7-429d-4c47-aac2-f10699d59220` |
-| `drums_1.ogg` | MNT_SLA_75_drums_daoli_toms_march_death_suspense.wav | Montage by Splice | `baf5d6f4-e51d-492b-8f62-98e45403801c` |
 | `dust_1.ogg` | ESM_EMWI_FX_whoosh_earth_fine_grainy_dirt_debris_short_bright_04.wav | Epic Stock Media | `c2899072-0b35-4516-906f-8ad8f32c916b` |
 | `sling_1.ogg` (früher Kandidat 2) | ESM_EMWI_FX_whoosh_stone_boulder_throw_spell_cast_release_debris_09.wav | Epic Stock Media | `fdfe7b0b-1191-442f-aec1-b1c3f3e610ec` |
 | `roar_1.ogg` (früher Kandidat 2) | BRS_Abominog_Roar_Deep_Snarl.wav | Big Room Sound | `ff47f4fa-6e57-442a-8466-13527c1dbd8a` |
@@ -78,3 +77,61 @@ noch hier (`<klang>_1.ogg`), die anderen sind gelöscht.
 | `rooster_1.ogg` (früher Kandidat 2) | FF_ES_foley_rooster_morning.wav | Field & Foley | `c6805f0c-c264-4951-a4b6-b9b34fa7bb7c` |
 | `howl_1.ogg` (früher Kandidat 3) | FF_HFFX_sfx_creature_howl_brown.wav | Field & Foley | `d335c158-224d-493a-a674-5df9348a2cd6` |
 | `whisper_1.ogg` (früher Kandidat 3) | Soundiron_Sick2_Ambience_Evp_11.wav | Soundiron | `df935e15-8250-4945-9f7a-abd7c1d5cc3d` |
+
+**31.12.2026:** Musik-Lagen, große Momente, Baumfällen, Combo-Töne und Gruft-Räume (Max: „nimm splice dafür“). Aus einzelnen
+Aufnahmen zusammengesetzt und auf „The Wall“ gestimmt (f-Moll, 13 Cent tief, 85 BPM): Lagen −20 LUFS und genau so lang wie
+die Musik, Momente −15 LUFS, Einzelklänge mono −16 LUFS, Räume mono 32 kHz als nahtlose Schleife.
+
+| Datei | Original bei Splice | Asset-UUID |
+|---|---|---|
+| musicpulse_1, musicmarch_1, musicstorm_1, stingboss_1, stinggate_1 | MNT_OTR large taiko single hit | `aec932a3-cb06-4216-b9f5-9ebc754dd455` |
+| wie oben, ohne pulse | MNT_OTR large taiko slap | `85cd52d1-3dc4-4f12-b201-dd2336ae67ff` |
+| musicmarch_1, musicstorm_1 | MNT_OTR mid taiko low single hit | `cc37952e-fa52-4c82-acfd-3852a7bc8d6f` |
+| musicmarch_1, musicstorm_1 | MNT_OTR mid taiko low flam | `ebada63a-7dae-43a7-8b47-562143a9da34` |
+| musicmarch_1 | MNT_OTR mid taiko high rim flam | `e676f6f2-13ee-4f93-b2b8-db2cf82c991d` |
+| musicmarch_1, musicstorm_1, stingboss_1, stinggate_1 | SC_TKO_chu_daiko_duo_hit_punch | `fff39035-6559-470b-9713-a114b9800dfa` |
+| alle Lagen, stingboss_1, stinggate_1 | SC_TKO_hira_hit_deep_single | `53f4d35c-1655-4439-94a4-4c5e31b09b54` |
+| musicpulse_1, stingboss_1, stinggate_1, timber_1 | ESM_Cinematic_Big_Drum_Bottom_Hit_2 | `7c38c157-4f74-46ed-9fdf-7a9ca790c875` |
+| musicmarch_1, musicstorm_1 | KMRBI_AS3_cello_one_shot_short_dry_F1 | `41593182-e07c-41ed-9593-658bd7163f15` |
+| musicmarch_1, musicstorm_1 | KMRBI_AS3_cello_one_shot_short_dry_C2 | `68fa734a-6c61-4a15-b346-3978c9ff1952` |
+| musicmarch_1, musicstorm_1 | KMRBI_AS3_cello_one_shot_short_dry_E1 | `9af086c7-4194-481b-8551-a152cd526fcc` |
+| musicmarch_1, musicstorm_1 | MNT_FT_cello_stacatto_strong_G | `ca8f5ad9-bc18-45b9-a26a-50aba343b334` |
+| musicpulse_1, musicmarch_1, alle sting* | SSS_double_bass_low_bow_E | `6546a71c-a3ab-401d-8354-8a69384fe335` |
+| musicpulse_1, musicstorm_1, stingboss_1 | SO_MTS_tremolo_Bb | `cfab2c71-af50-401d-baad-b5a8136e1975` |
+| musicmarch_1, stingdawn_1 | SC_CB_french_horn_celestial_note_long_soft_D | `2d6ff5bd-0b65-4643-8ba9-cff33abbf502` |
+| stingdawn_1 | SC_CB_french_horn_celestial_note_sustain_low_A# | `413ea837-da88-4ba7-a899-4ed60c6a254d` |
+| musicstorm_1, stingboss_1, stinggate_1 | KSHMR_Brass_Sustain_01_-_Low_F | `0a558829-d5bb-49a3-b102-579d7a173c20` |
+| musicstorm_1 | DS_MPH_brass_trombone_staccato_low_C | `eb0d4d69-b6bb-42fb-a04f-0cf6fc0f3675` |
+| musicstorm_1 | MNT_SKS_brass_trombone_crescendo_alt_F | `543150f4-77e6-4e77-a8a4-815d5260d8c1` |
+| musicstorm_1, stingboss_1, stinggate_1 | ESM_Movie_Trailer_Braaam_One_Shot_Dark_Synthetic_F_01 | `c523e8ee-ce0e-4dd0-8b92-30ac11bb2bf9` |
+| musicstorm_1, stingboss_1, stinggate_1, gruft_vigil | KSHMR_Choir_12_Sustain_Fm | `08647c52-a78f-43f9-8f69-1d2ef5750d99` |
+| stingboss_1 | MNT_VE_vox_vowel_gothic_choir_reverb_Fm | `08230990-ecfd-4658-9c07-c2fbd2078745` |
+| musicstorm_1, stinggate_1 | MNT_CC_vox_tb_chordal_pad_falling_Fm | `68940ecf-d820-48a5-98e8-a7aa769710a2` |
+| musicstorm_1, stinggate_1, toll_1 | SO_CP_timpani_ff_C | `d03c5a5d-a5fe-4bdf-8c18-4064b393c584` |
+| musicstorm_1, alle sting* | Sus_Cym_01_-_03 | `5d2ff7eb-f2e3-44c7-95ae-19afb822e573` |
+| stingdawn_1 | SO_TS_chord_sustained_moss_D | `03d61a26-19f2-44fa-84dd-ddf72c6bf2b4` |
+| stingdawn_1 | SO_MTS_chord_coral_Eb | `d979a407-18fc-4823-a0bd-763485665141` |
+| stingdawn_1 | SO_TS_chord_sustained_guava_G | `635786f3-c487-4359-a9db-d1be23712c82` |
+| chime_1, toll_1, stingdawn_1 | BOS_IOT_Kyee-Naung_Waing_One_Shot__Shame_F | `74bb89c9-90f3-4b5b-abfe-6f3cb6a2ea11` |
+| toll_1, stingboss_1, stinggate_1 | rust3_cymbalid_stick_deep_f_v02_r03 | `b8e625cc-b2b9-49ba-b03e-31fd48ead776` |
+| creak_1 | SPLC-7301_FX_Oneshot_Wood_Strain_Pull_Spike_Beam | `f0e816ee-b2ef-4c8c-bb9a-15ff38a81aab` |
+| creak_1 | BranchBreakSlow_SFXB.2160 | `e44975ea-589a-4e2c-b138-5bcf7cfba484` |
+| creak_1, timber_1 | ESM_GB_wood_tree_falling_long_02_impact_destroy_fall | `d60a9024-9761-4ecd-b1e0-a43deebff0ef` |
+| timber_1 | ImpactTreeFall_S08IM.495 | `42526ab2-64ec-43fc-9047-fe5cc409548f` |
+| gruft_well | ESM_Cooking_Game_Loop_Ambience_Lava | `2ef7ba03-939c-48da-8b78-6883e34f9ee8` |
+| gruft_span, gruft_nave, gruft_gibbets | ESM_SNLS_wind_dark_full_neutral_swells_03 | `75f23441-04ae-4c34-ba0e-69bad109b83e` |
+| gruft_nave | ESM_SNLS_water_drip_singular_fall_light_reverb_03 | `729bc1b3-11b7-459c-9969-5ea8d45de190` |
+| gruft_vigil | TORI_LETZLER_vocal_phrase_cinematic_long_demonic_whispers_wet | `c5954b1a-7074-4e11-8ca4-f49d5f15afe0` |
+| gruft_gibbets | SqueakHandleMetal_S011TX.51 | `428f57e9-e5cf-43cd-ab06-1f6baefff94c` |
+| gruft_gibbets | BRS_Lift_Chain_Rattles_Mvs_Shrt_1 | `1a96ab70-76d4-4f87-a182-853574d27027` |
+| gruft_ashfall | ESM_PG_cave_stone_debris_falling | `9e6063c4-689a-4362-8a41-b57e17d6a8e0` |
+| gruft_guard | ESM_Undead_Vocal_Hard_Slow_Breathing | `3a5c3e75-be57-440b-9ab4-29f55b5c11ea` |
+
+**31.12.2026 (Max: „Dash und Holzhacken sind delayed“, „Dash smoother und leiser“):** Vorlauf vorn abgeschnitten (hit 35 ms, swing und shoot 45,
+blast 260, chain 300, scream 330, sling 340), der Schlag kommt jetzt sofort. **Neue Klänge immer ohne Vorlauf ablegen** (−6 dB nach höchstens rund 60 ms).
+
+| Datei | Original bei Splice | Asset-UUID |
+|---|---|---|
+| dash_1 (65 ms Vorlauf ab, Höhen −5 dB, weich ausgeblendet) | ESM_MVG_fx_movement_one_shot_slow_dash_2_cloak_armed_whoosh_hard | `20582cbb-a0df-43f6-a83a-0e41b7e00b95` |
+
+**1.1.2027:** gruft_choir (Orgel, die von selbst atmet) und gruft_roost (Wind im Turm, Flügel, ferne Krähen aus crow_1) sind gerechnet, nicht gekauft: `tools/klang/gruft_klang.py`.

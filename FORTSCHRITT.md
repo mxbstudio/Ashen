@@ -1,13 +1,933 @@
 # Aschen – Fortschritt
 
+**Nasser Boden mit echten Spiegelungen (2.1., Probe https://claude.ai/artifact/WTRULDJa8pQDA1PK5krHGX, Max: „Bau bitte beides ein und ein on/off- Button im Menü“):** Nasses Pflaster mit Pfützen ums Dorffeuer, auf dem Dorfweg und vor dem Tor;
+in der Gruft rauer Stein mit Wasser in Mulden und Fugen, die Wände aus behauenem, feuchtem Mauerstein (Texturen aus Material Maker, kostenlos). Knopf oben im Werte-Menü: **Reflections On** (`reflections`, Standard) spiegelt wirklich, was im Bild steht; **Off** lässt nur Feuer und dunkle Umrisse schimmern und kostet weniger.
+Bildzeit am Rechner ohne Grafikkarte gegenüber vorher: Dorf +8 % aus / +16 % an, Gruft +10 / +19 %. Im Battery Saver läuft der Strahl mit 16 statt 28 Schritten.
+Einfacher geblieben: Spiegeln kann sich nur, was im Bild zu sehen ist; das Wasser der Drowned Nave und der Wald draußen sind unverändert. Geprüft mit Bildern: Dorf Tag/Nacht, Tor, Wald, vier Gruft-Räume, Drowned Nave, Monsterwelt, Battery Saver, beide Stellungen, Browser. Offen: Rückmeldung, Handy-Bildrate.
+
+**Etappe 1: drei Portale gegen drei Angriffswellen (1.1., Idee Max, Wahl „Etappe 1 mit drei Portalen“, Entwurf https://claude.ai/artifact/6MJPpoJYAn7yfBoAjPkrfw):** The Ossuary (The March, vor dem Tor), The Drowned Nave (The Lost, neben dem Steinkreis)
+und The Rookery (The Crows, am Crow Tree), je drei Etagen, darunter das Portal in die Monsterwelt: Die ganze Armee steht im Kreis, nur der Endboss tritt vor. Ist er besiegt, bleiben die Nächte dieser Welle still. Nachtarten werden gewichtet gezogen (leicht 4, mittel 2, schwer 1; `night_data` „often“);
+höchstens zwei stille Nächte hintereinander (`hush_most`), dann ein Spähtrupp (`scouts_share` 33 %). Still wird nie angekündigt. Das Portal zahlt sofort Waren und die Erfahrung von zwei Belagerungen (`portal_xp`).
+**Regeln:** Ossuary: Wächter nur von hinten verwundbar. Nave: knietiefes Wasser, Schritte machen Ringe, die Ertrunkene wecken, Stillstehen macht still. Rookery: Krähen tragen Licht davon (`rook_share`). **Bosse:** The Grave Warden (steht wieder auf, rammt den Schild, ruft Marschierer), The Choirmaster
+(Orgel auf dem Rücken, zielt voraus; genug Schaden in einem Lied, und er verstummt), The Rook Mother (zerstiebt in 260 Krähen). **Rastfeuer** auf Etage 3 (`rest_every`): heilt, füllt die Laterne, speichert, danach Direktweg vom Dorffeuer. Es ersetzt das Ankerfeuer (alte Stände übernommen), auch dessen „10 % weniger Angreifer“ ist weg.
+**Verschlungene Orte:** Der Eingang bleibt auf einem Grat erreichbar, die Welle wird 25 % stärker (`adrift_more`), Schließen holt den Ort für immer zurück. Karte der Portale am Dorffeuer. Kalter Dunst jetzt auch in der Tiefe. Die Eingänge waren seit dem kalten Dunst nicht mehr schwarz, behoben.
+Gemessen (Testspieler, Tag 3, Stufe 8): ganzer Dungeon 3 bis 4 min, Boss 30 bis 65 s. Nave und Rookery schafft er meist, The Ossuary in 5 von 6 Anläufen ab Etage 3 mit voller Kraft; an einem Stück scheitert er dort öfter. Geprüft: 36 Grundrisse begehbar, ganzer Ablauf je Dungeon, Speichern, alte Stände, stille Nacht, Spähtrupp, Bilder Breit/Handy/Battery Saver.
+Einfacher geblieben: Bosse haben vorhandene Klänge (die Räume eigene, selbst gerechnet), die Armee ist die Figur der Horde, Bossbilder fehlen noch (Midjourney). Offen: Rückmeldung, Handy-Bildrate in der Monsterwelt, Balance im ganzen Lauf.
+
+**Kalter Dunst als neuer Grundlook (1.1., Max nach dem Vorbild offrealm, „Der vibe. Die Farben.“, Wahl „Nur der Dunst“, Probe https://claude.ai/artifact/Ux1NHHnHKshLPnA7hQ1WeQ):** Graugrüne Mitteltöne statt Schwarz, totes Gras unter flacher Asche, heller Nebel,
+in dem die Ferne verschwindet; nachts verbirgt Nebel statt Schwarz, was das Licht nicht erreicht. Nur Feuer, Glut und Treffer haben Farbe. Gegner und Bewohner stehen dunkel davor, der Held ist unverändert, die Ringe um die Stämme sind weicher. Umrisse hinter Bäumen schmaler und gedämpft.
+Kanten werden jetzt überall geglättet (FXAA), vor allem im Battery Saver, der die Welt gröber zeichnet und deshalb pixelig wirkte. Der Kampf ist unverändert (ruhiger Kampf nicht gewählt), die Gruft auch.
+**Lichterer Wald:** draußen steht je nach Lage gut ein Drittel bis die Hälfte weniger Bäume (By the Brook: 45 %, am Kartenrand dicht wie bisher, im Lager unverändert; Holzfäller im Dorf merken nichts). Bis 45 m vor dem Tor bleiben dort 74 statt 137 Bäume, rund 3000 Holz. Alte Spielstände: gefällte Bäume bleiben gefällt (geprüft).
+Regler: „Cold mist“ (`look_haze`, 0 = klar), „Dark corners and film grain“ (`look_grade`). Geprüft mit Bildern: Kampf am Tor, Wald, Dorf Tag/Nacht, weit herausgezoomt, Bach, Battery Saver mit 60 % Auflösung, Horde mit 299 Kriechern, zwei Gruft-Räume. Bildzeit am Rechner ohne Grafikkarte praktisch gleich (221 zu 213 ms, Battery Saver 95 zu 98 ms).
+Offen: Rückmeldung, Handy-Bildrate.
+
+**Dash unterbricht keine Attacken mehr (1.1., Max: „Der Dash soll nicht die Attacken unterbrechen“):** Das Ausholen läuft im Dash weiter, der Schlag fällt auch mitten in der Bewegung, und der Held dreht sich dabei zum Gegner. Endet der Dash außer Reichweite,
+bleibt der angefangene Schlag geladen und holt beim nächsten Gegner nur noch den Rest aus. Ansturm und Enterhaken bewegen den Helden selbst und warten deshalb das Ende des Dashs ab (höchstens 0,33 s). Gemessen (15 s, Dash alle 0,75 s): vorher 0 bis 1 Schläge, jetzt 11 bis 17, genau so viele wie ohne Dash.
+Geprüft: alle Angriffe, Combos, The Thousand Cuts. Kämpfe mit viel Dash werden dadurch leichter. Offen: Rückmeldung, Balance im echten Lauf.
+
+**Starker Nebel, klarere Figuren (1.1., Max: „optisch noch zu unübersichtlich“, Wahl „Nebel mit klareren Figuren“, Probe https://claude.ai/artifact/Kv4HgF2rXVpGDfP5kuN88K):** Dichter Nebel zieht in Bänken über den Boden
+und verschluckt Kleinkram; um den Held und um sichtbare Gegner reißt er auf (versteckte verrät er nicht), Bewohner stehen dunkel davor. Gegner sind bleich mit dunkelroter Glut. **Nach Max' Rückmeldung zu #645** sieht der Held wieder aus wie vorher, die Bäume stehen wieder ganz, und um jeden Stamm liegt
+ein schwacher Ring: Mulde in der Asche mit hellem, freiem Rand (`nadelteppich.gdshader`). Umrisse hinter Bäumen sind im Nebel tags und nachts klar zu sehen. Schwarzen Nebel hat Max nach einer Probe abgelehnt, der helle bleibt. Gilt auch im Battery Saver (zwei statt drei Nebelschichten), bei der Horde und in der Gruft (dort nur kriechender Nebel am Boden, Figuren unverändert).
+(Farben und Gegner-Bleiche davon am selben Tag durch den kalten Dunst ersetzt.) Geprüft mit Bildern: Kampf, Dorf Tag/Nacht, Battery Saver, Gruft (drei Räume), Horde, Holzfällen. Bildzeit am Rechner ohne Grafikkarte rund 7 % länger. In der Probe stieg der
+Gegner-Kontrast von 5 auf 11 %. Offen: Rückmeldung, Handy-Bildrate.
+
+**Dorf wieder frei vom Nichts (1.1., Max: „Die Dunkelheit ist bei mir aktuell auch im Dorf angekommen“):** Die Kartentextur des Randes wiederholte sich, deshalb lag ihr Nordrand über dem Dorf: Fiel dort ein
+Ort, wurde es südlich vom Feuer schwarz (nur Bild, seit #637). Jetzt `repeat_disable`, und hinter der Mauer gilt die Welt immer als heil, egal wie groß das Dorf wird; auch der Südrand des Lagers wird nicht mehr schwarz. Geprüft mit Bildern bis „alle zehn Orte fort“, Tag und Nacht, und mit geladenem Stand.
+
+**Große Betriebe (1.1., Max: „jedes Gebäude nur ein Mal … sodass richtig große Betriebe entstehen … in die Höhe oder in die Breite“, Wohnhäuser ausgenommen):** Jede Gebäudeart steht nur noch einmal. Ist sie auf Stufe 3, wächst sie im Menü unter Improve
+weiter: **New wing** (+2 Plätze, bis 4 Flügel, Platz auf der Karte wählen, steht Wand an Wand) und **Another floor** (+1 Platz, alle dort 8 % schneller, bis 2 Geschosse auf Haupthaus und jedem Flügel; nur Häuser, nicht Höfe, Ställe und Gruben).
+Mit Platz für bis zu 21 Leute statt 3; ab drei Erweiterungen neuer Name (Great Tavern, Timber Yard, Kiln Field …). Flügel haben eigene Modelle, Geschosse wachsen sichtbar aus dem Dach, in jedem Flügel arbeitet jemand. Farmflügel bringen eigene Beete, Stallflügel Platz für Tiere,
+Friedhofflügel Gräber, Heilerflügel Betten, Lagerflügel Platz. Kosten steigen je Erweiterung (`grow_cost`, `grow_stone`, `grow_boards`). Der Dorfrat schlägt Erweiterungen vor, aber nur, wenn alle Plätze besetzt und zwei Leute frei sind. Versetzen nimmt alle Flügel mit.
+**Alte Spielstände:** Doppelte werden zu Flügeln des besten; was nicht passt, wird erstattet. Der vierte Ausbau mit Wahl bleibt (ein Weg je Art). Geprüft: alle Arten mit vier Flügeln, keine unerreichbare Tür, Speichern, alter Stand mit 22 Gebäuden, Versetzen, Dorfleben.
+Gerechnet (Testspieler ohne Belagerung, gleiche Karte vorher/nachher, 7 Tage, zwei Wälder): einmal gleich (29 zu 30 Leute), einmal 22 zu 18, weil der Dorfrat früh Holz in die Holzfäller steckte; niemand verhungert.
+Offen: Rückmeldung, Handy-Bildrate mit mehreren Großbetrieben, Kosten im echten Lauf.
+
+**Weniger Eisen aus Belagerungen (1.1., Max: „47 Iron aus einer Belagerung … viiiiel zu viel“):** Jeder Brecher und fast jeder zweite Schildträger ließ Eisen fallen, und seit „mehr statt zähere Gegner“ (#639) kommen zu starken
+Dörfern bis zu 2,5-mal so viele. Jetzt hängt die Menge nicht mehr an der Gegnerzahl: Alle einfachen Angreifer einer Nacht zusammen lassen höchstens 6 Eisen fallen (`loot_night`, `rune_drops._scarce`; je mehr schon fiel, desto seltener), ein Boss
+dazu 3. Dasselbe gilt je Ware für Holz, Stoff und Häute, die aus demselben Grund mitgewachsen waren. Asche, Runen, Talismane, Bosse, Beute bei Tag und in der Gruft unverändert; woher Eisen kommt, entscheidet Max noch.
+Gerechnet mit 200 Nächten je Art: Schilde Nacht 14 im Mittel 44 → 6, Rammen 79 → 6, gewohnte Mischung Nacht 10 9 → 5, Nacht 4 unverändert.
+Testspieler, je zwei Läufe alt und neu bis Nacht 11: Rammen-Nacht 11 mit Boss 43 → 9 Eisen; Torstufe 3 in Nacht 7 statt 6, drei bis vier Rüstungsteile bis Tag 10 wie vorher. Neu 20 von 21 Nächten gehalten (Nacht 4 verloren, bis dahin
+war auch ohne Grenze kaum Eisen gefallen), alt 20 von 20. Offen: Rückmeldung, Torstufe 4 und 5 (18 und 32 Eisen) kamen in den Läufen nicht vor.
+
+**Lager für alle Waren (1.1., Max: „kann Eisen und Stoff nicht ablegen … bei 60 voll, obwohl man 500 Holz lagern kann“):** Vorratslager gaben nur Holz, Stein, Nahrung und Getreide mehr Platz;
+Bretter, Holzkohle, Erz, Eisen, Stoff, Häute, Leder und Heilkräuter blieben immer bei 60. Jetzt wachsen sie genauso mit (+30 je Stufe, `fortress.good_cap`, Liste `Transport.WARES`). Betriebe machen von selbst weiter nur bis 60 auf Vorrat
+(sonst würde alles Holz zu Kohle), mehr über die Grenze im Gebäude-Menü. Bleibt etwas in der Trage, nennt eine Meldung die Ware (vorher bei Eisen gar keine); der Storage zeigt überall Menge/Platz. Offen: Rückmeldung.
+
+**Endgame-Builds: Gerüst und die ersten drei (31.12., Max: „10 unique endgame-builds, sowohl für den Helden als auch für das Dorf“, Wahl: „Frei, erst drei Builds“, Entwurf https://claude.ai/artifact/KGwAxeRraSNWBpf1bkJdZb):**
+Nichts Altes verschwindet. Ein Build hat **neun Teile** (Skill, Combo, Gebäude, Stabrunen, Talisman, Feuerrunen, Klinge, Rüstung, letzte Grenze); jedes wirkt allein und mischt sich frei. Neuer Abschnitt „What the fire could make of you“ im Menü am Dorffeuer:
+was schon da ist, wie man an den Rest kommt, ein freiwilliges **Ziel** (jederzeit änderbar; lenkt eine von drei Karten, die Runenträger und ab Nacht 8 den Talisman eines Bosses) und die **Vision**: 20 s als voller Build in einem Saal, ohne Folgen.
+**The Endless Pyre:** Tod trägt das Feuer weiter (Soot Lung, The Unquenched, Ember Arsenal). **The Second Harvest:** Erschlagene stehen auf, schützen den Helden und mähen rundum, morgens tragen sie Holz und Stein heim (Grave Dirt, The Gleaner,
+House of the Risen). **The Thousand Cuts:** Jeder Dash lässt eine Linie stehen, ein Atemzug Stillstand, und alle schneiden zugleich (Ash Thread, The Needle, neuer Weg The Runners' Yard fürs Lagerhaus, Swiftbound/Echobound tragen Runen). Klingen: Schwert unter Gear für 1 Ember Heart + 60 Asche umschmieden.
+Hält das Dorf die Avatar-Nacht, fallen zwei **Grenzen** (je 50 Asche). Ist die Leiste ausgelernt, kommen Karten, die Talisman oder Klinge vertiefen (bis 5). Voller Build = Siegel im Hauptmenü. **„Die Dunkelheit lernt“ bringt für alle mehr statt zähere Gegner** (`dread_size` 0,3 → 0,6, `dread_tough` 1,0 → 0,5; Schwarm nur halb so viel mehr).
+**Behoben:** Kriecher, die im selben Bild starben, in dem ein Schwarm ins Lager brach, blieben mit 0 Leben unsichtbar am Tor stehen und nagten es am Tag durch. Bewohner, die am Altar der Stufe 4 beteten, lösten einen Fehler aus.
+**Gemessen (Testspieler):** vier Läufe über 20 Nächte (je Build einer, einer ohne): Skill, Combo und Runen bis Nacht 9, Talisman Nacht 10 bis 12, Klinge Nacht 15; Harvest braucht die Heilerstube, die der Dorfrat nicht von selbst baute. Der Lauf mit Pyre endete
+an Tag 20 durch die toten Kriecher (siehe Behoben). Volle Builds: Avatar-Nacht 16 von 17 gehalten (ohne Build 4 von 4). Schwarm Nacht 19: im kleinsten Dorf (34 Leute) hält Pyre mit 100 % Tor, Harvest erst mit gefallenen Grenzen (10 %), Cuts nicht, ohne Build auch nicht;
+in einem Dorf mit 86 Leuten halten Harvest (69 %) und Cuts (32 %). Endlos ab Nacht 20: Pyre 9 von 10, Cuts 8 von 11, Harvest 6 von 7 Nächten, das Feuer ging nie aus. Hüter Tag 17: Pyre 38 s, Harvest 42 s, Cuts rund 20 s, ohne Build verloren (je ein bis zwei Kämpfe). Bonereach nur mit Harvest: Nacht 3 bis 5 gebrochen, 6 bis 10 gehalten.
+Bewusst anders als der Entwurf: Das Feuer frisst bei Pyre nicht mehr Holz; in Bonereach können auch Verbrannte aufstehen; Klänge und Kartenbilder sind vorhandene. Werte `blade_cost`, `limit_ash`, `bar_lift`, `cut_damage`, `risen_*`. Offen: Rückmeldung, Handy-Bildrate, die anderen sieben Builds. Schwach: Cuts gegen Rammböcke.
+
+**Ruine und Hüter, Teil 2 der verschwindenden Welt (31.12., Max: „Der beste letzte Lauf soll immer der Feind sein“):** Am Morgen nach dem ersten verlorenen Ort liegt am Rand der Welt das Dorf des
+besten Laufs (Nächte × Glut-Bonus) eingestürzt in der Asche, je Lauf woanders, gut 250 m Weg vom Tor. An seinem kalten Feuer kniet der **Hüter** (z. B. „Osric, Keeper of 14 Nights“) mit der Totenmaske, Rüstung
+und den Skills, Karten und Runen dieses Laufs. Bis Nacht 9 nutzt er zwei Skills, bis 14 vier und eine Rune, danach alle und die Geister seiner Wachen. Jeder Angriff zeigt seine Waben vorher blutrot; er zielt dorthin,
+wohin der Held läuft. Flucht oder Tod: Er kniet sich hin und heilt. **Beute:** dritte Laterne, ein Ort zurück, eine von 2/3/4 seiner Kräfte zur Wahl; die fehlt ihm im nächsten Lauf, die Lücke füllt der Skill, der ihn
+am härtesten traf. Nach Nacht 18 holt das Nichts die Ruine. Ohne eigenen Lauf wartet „The First Keeper“; Läufe von vor #637 bekommen ein gewürfeltes Dorf. Kein Erzfeind, wenn er derselbe wäre. Karte am Dorffeuer und
+New Run zeigen, wer wartet. Werte `keeper_*`, `ruin_until`, `hp_shade`. Geprüft: alle Regeln, Speichern, alter Stand, jeder Skill und jede Karte einmal; Testkämpfe Nacht 6/12/16 mit rund 45/50/85 s: Wer meist ausweicht, gewinnt;
+wer selten ausweicht, fällt ab Nacht 12 oft nach 4 bis 5 Treffern. Bild in der Ruine nicht teurer als Wald (Rechnung ohne Grafikkarte). Klänge sind vorhandene, keine neuen. Offen: Rückmeldung, Handy-Bildrate, ganzer Lauf mit Hüter.
+
+**Die Welt verschwindet, Teil 1 (31.12., Max: „Beides, Welt zuerst“, Entwurf https://claude.ai/artifact/PYY3sAY2ijzDmKPEQCXih2):** Ab Nacht 4 fällt jede zweite Nacht eine der zehn Wegmarken
+mit ihrem ganzen Gebiet ins Nichts, die äußeren zuerst, je Lauf in anderer Reihenfolge (The Captain's Pyre frühestens als vierte). Der Boden bricht in Schollen, Bäume zerfallen, dahinter ist nichts;
+110 m ums Tor und der Weg zu jedem stehenden Ort bleiben. Wer über den Rand tritt, steht am Feuer: −25 % Leben (nie tödlich), +12 Wahnsinn. **Laterne** am Eisenhaken neben jeder Marke hält den Ort (eine von
+Anfang an, eine zweite vom Captain), nimmt dem Dorffeuer 1 m und gibt eine Gabe (`Unmaking.GIFTS`; kein Eisen, das entscheidet Max noch). Am letzten Tag eines Ortes liegt dort alles neu und doppelt.
+Eine gehaltene Avatar-Nacht gibt drei Orte zurück. **Aschekarte** im Menü am Dorffeuer (ab Tag 3): was noch steht, was als Nächstes fällt, Flamme heimrufen, Orte zurückholen. Alte Spielstände: erster Fall
+nach zwei Tagen Vorlauf. Werte `unmake_*`, `gift_*`. **Vorarbeit für Teil 2:** Das Dorf des besten Laufs (Nächte × Glut-Bonus) mit Skills, Runen und Rüstung liegt ab jetzt im Erbe (`keeper`).
+Geprüft: jede Regel und jede Gabe einzeln, Speichern und alter Stand, dazu die Uhr weitergedreht, bis alle zehn Orte fort sind; Testspieler 2 Läufe, Nächte 2 bis 10 mit vier gefallenen Orten: 18 von 18 gehalten. Am Rand kostet das Bild rund 2 % mehr (Rechnung ohne Grafikkarte).
+Offen: Rückmeldung, Handy-Bildrate am Rand.
+
+**Sechs neue Glutrunen für Stab und Feuer (31.12., Max' Steine-Bild; Wahl: „Erst Dorffeuer, dann neue Runen“):** Bone (Asche der Gefallenen, zerspringende Tote,
+am Feuer schleppen je 30 Erschlagene Waren bis zum Morgen), Maw (zieht zusammen, macht satt), Chain (Schaden teilen, Häuser verbinden), Hush (verbirgt, Nebel vorm Tor), Hoard (Beute, Knappes heranschaffen) und Oath
+(bei wenig Leben, Pfeile, Schwur der Wachen). Jede Rune passt an alle drei Stellen von Stab und Feuer. **Je Lauf liegen 10 von 15 Runen in der Welt**: Ember, Swift, Stone, Echo
+und Thorn immer, fünf ausgelost (`RuneData.roll`, Reiter der Runen zeigt sie); ein alter Spielstand behält alle 15. Acht neue Runenwörter (Stab: Open Grave, Iron Choir, Held Breath,
+Two Fires; Feuer: The Dead Shift, The Long Table, One Roof, Lost in the Ash) und das Geheimnis The Covenant: Oath als AND an beiden Orten, dann weckt jeder Satz den anderen
+(höchstens alle 15 s, ohne Kettenreaktion). Runenträger tragen die neuen Runen ebenfalls, aber mit den fünf bekannten Zusatzkräften. Asche aus dem Feuer höchstens 6 am Tag (`rune_ash_day`).
+Geprüft: alle 3.600 Sätze an Stab und Feuer ohne Fehler, jede Wirkung einzeln nachgemessen, Speichern und alter Stand; Testspieler 3 × 14 Nächte mit den neuen Runen: 37 von 39 gehalten, kein Lauf verloren. Das Feuer spricht je Tag: Hush 1×,
+Maw 3×, Bone 2 bis 4×.
+Offen: Rückmeldung, Handy-Bildrate.
+
+**Close immer unten rechts (31.12., Max: „bei jedem Gebäude/Menü/sonst was“):** Ein Knopf für alles, 190 × 92, `UiStyle.close_button` (in einer Reihe immer der
+letzte), `foot` (Fußleiste der Vollbild-Menüs), `corner_close` (freie Fläche). Heißt überall „Close“ (vorher Done/Next/Close), einen Schritt zurück „Back“. Gilt für
+Residents, Storage, Build, Gear, Bar, Feuer, Sounds, Values, alle Gebäude, Bauplatz, Shapes, Armor bench, New Run/Legacy/Hand On, Chronik und Messkarte. Neue Menüs
+nehmen dieselben Bausteine. In der Werkbank ist die Bank dafür etwas höher, „Let the smith do it“ steht unter „Make it“. Mitgefunden: Die Chronik blieb schwarz, wenn
+eine Erinnerung nur Zeilen mit Platzhaltern hatte (`chronicle._quote`). Offen: Rückmeldung.
+
+**Klang auf den Punkt (31.12., Max: „Der Dash und das Holzhacken sind ordentlich delayed“, „Dash smoother und leiser“):** Gemessen: Der Axtklang startet
+höchstens ein Bild nach dem Treffer, die Datei hat keinen Vorlauf, im Browser liegen 3 ms zwischen Auslösen und Start (der 180-ms-Puffer gilt nur für die
+Musik). Der Rest kommt aus dem Tonweg des Handys und den Bluetooth-Kopfhörern. Behoben: sieben Klänge hatten Vorlauf in der Datei (Treffer, Hieb, Schuss, Glutstoß,
+Kette, Schrei, Schleuder, 35 bis 340 ms). Der Dash hat einen eigenen Klang (`dash`, Umhang-Dash aus Splice, nachdem der selbst geformte Luftzug Max nicht gefiel; rund 7 dB leiser als früher, im Klang-Menü einstellbar).
+Offen: Rückmeldung, Vergleich ohne Bluetooth; mögliche Hilfe: Ausgleich, der vorhersehbare Klänge wie Axthiebe früher startet.
+
+**The Gravecaller (31.12., Max' Bild, „Ja, so einbauen“):** Ab Nacht 8 kommt in 35 % der Nächte (nie mit Boss, nicht in Bonereach) 18 s nach dem Läuten ein Rufer, 27 m vor dem
+Tor. Er zieht die Glut der Gefallenen in seine Kugel und ruft jeden einmal mit 60 % Leben zurück; sein Tod gibt alles heraus, am Morgen geht er damit. Wer näher als 9 m kommt, nach dem
+greift er aus dem Boden. Werte `gravecaller_*`. **Figur:** Max' Bild selbst, in Lagen zerlegt, mit Tiefe versehen und im Shader bewegt (Federn, laufende Stoffwellen), Tod = leeres Gewand,
+das zu Asche zerfällt. Er blickt immer zur Kamera und hat keine Rückseite. Geprüft: Nächte 10 und 18 mit ihm gehalten (Tor tiefster Stand 100 % und 54 %), davor 8 Nächte: sechsmal
+erschlagen nach 16 bis 71 s. Offen: Rückmeldung, Handy-Bildrate.
+
+**Update-Knopf im Hauptmenü reagiert wieder (31.12., Max: „Man kann den Update Button im Menü nicht drücken“):** Er wurde dort in jedem Bild
+kurz aus- und wieder eingeblendet, das verschluckte jeden Tipp (seit #578; im Spiel ging er). Jetzt mit echten Fingertipps geprüft.
+
+**Bäume fallen lebendig um (31.12., Max: „Die Bäume fallen sehr statisch um“):** Erst reißen die letzten Fasern (ruckweises Neigen mit
+Spänen und rieselnden Nadeln), dann kippt er, große Bäume langsam (gut 3 s), kleine schnell. Die Krone hängt im Fahrtwind zurück und
+peitscht beim Aufprall durch, der Stamm dreht sich vom Stumpf, der Fuß springt hoch, die Äste federn nach (`forest.Sturz`, Biegung im
+`impostor.gdshader`). Beim Aufschlag rollt eine Aschewolke weg, Nadeln und Zweige fliegen, Nachbarbäume zittern, die Kamera stößt je nach
+Größe. Der Splice-Klang ächzt genau so lange, wie der Baum fällt. Mitgefunden: Staub und Nadeln waren im neuen Look unsichtbar
+(Farbe wie der Boden); alle Teilchen lagen anfangs kurz als schwarzer Fleck am Ursprung (`billboard_keep_scale`); Schnittkante jetzt
+gerissene Fasern statt oranger Zacken. Offen: Bildrate am Handy.
+
+**Späte Nächte mit echter Gefahr (31.12., Max: „Alle vier Bausteine“; der vierte ist The Gravecaller, oben):**
+**Die Dunkelheit lernt** (`siege._learn`, ab Nacht 6): Blieb das Tor fast heil, kommt die nächste Nacht stärker, nach einem Einbruch schwächer (`dread` 0 bis 2,5 in
+Schritten von 0,25, wirkt auf Zahl, Leben, Schaden, Truppabstand; steht im Spielstand, wird nie angezeigt). **Die Nacht kippt** (ab Nacht 8, 50 %): Hielt das Tor über
+80 %, folgt auf die erste Nachtart eine zweite, halb so groß. **Einbruch** kostet höchstens ein Fünftel der Bewohner (`raid_deaths`), der Rest verbarrikadiert sich.
+Alle Werte im Werte-Menü unter „Belagerung“. Gemessen (Testspieler, 3 Läufe, 40 Nächte ab Nacht 8): 8 Nächte Tor unberührt (vorher 32 von 48), 7 knapp gehalten (unter 50 %),
+4 Einbrüche, danach immer wieder gehalten; kein Lauf verloren. Offen: Rückmeldung, Handy-Bildrate (weiter bis rund 40 Angreifer gleichzeitig).
+
+**Musik wächst mit der Horde, große Momente, Splice-Klänge (31.12., Max: „nimm splice dafür. Auch für die anderen neuen Sounds“, Wahl: „Alles einbauen“):**
+Über „The Wall“ legen sich nachts drei Lagen: Puls, Marsch, Sturm (`musicpulse/march/storm`, genauso lang wie die Musik, f-Moll, 85 BPM). `Sfx.tension` steigt mit
+Gegnern am Tor, Horde und Boss, eine Lage setzt immer auf der nächsten Takt-Eins ein. Die alte Marschtrommel (75 BPM) ist gestrichen. Combo-Töne folgen dem laufenden Akkord
+(`Sfx.note`), vorher d-Moll gegen f-Moll. **Drei Momente** (`moments.gd`): Boss (Schlag nach 1,9 s), Fall des Tors (Horde stockt 1,6 s, Sturm nach 3,4 s), erster Sonnenstrahl nach
+gehaltener Nacht. Die Zeit läuft weiter, der Held bleibt lenkbar und ist kurz unverwundbar, die Oberfläche blendet 2 bis 5 s aus. **Klänge:** Lagen, Momente, Baumfällen (`creak`, `timber`),
+Combo-Töne (`chime`, `toll`) und alle sieben Gruft-Räume bestehen jetzt aus Splice-Aufnahmen (`sounds/QUELLEN.md`), die gerechneten Fassungen sind entfernt.
+Im Browser liefen die Lagen bis zu 1,4 s versetzt und der Musikstart hielt das Spiel an: Musik läuft dort jetzt als Strom (`playback_type`, Puffer im Workflow), gemessener Versatz 3 ms.
+Offen: Rückmeldung zum Klang, Handy-Bildrate; ändert sich die Länge des Baumfalls (heute 2,5 s), muss `creak` mitwachsen.
+
+**Menüs bebildert (31.12., Max: „Die alten Skills finde ich besser. Sonst passt es“, „Die alten Ressourcensymbole finde ich auch besser“):** Skill-Karten und Waren
+behalten ihre bisherigen Symbole. Neu: Residents zeigt 48 Gesichter (`assets/ui/koepfe`: je Eigenschaft und Geschlecht zwei, der Name entscheidet, `ResidentData.portrait`),
+Build ein Bild je Gebäude und den Preis in Symbolen, Storage Felder mit Menge und Füllstand, Level-up die Karten untereinander mit Text rechts, dahinter
+überall Rauch und Glut (`UiStyle.backdrop`). Build kürzt die Beschreibung auf zwei Zeilen, beim Setzen steht sie ganz. Das Ember Heart bekam ein eigenes Symbol. Bausteine in `ui_style.gd`:
+`art`, `picture`, `icon`, `price`, `section`. Kommt ein Gebäude oder eine Eigenschaft dazu oder ändert sich ein Hausmodell, muss das Bild neu gerendert werden
+(Werkzeuge im Projektordner `look/menue_bilder/werkzeug`, Blender, nur CC0-Quellen: MakeHuman, Poly Haven, ambientCG). Geprüft: alle Bilder vorhanden, Hoch- und Querformat,
+Kaufen im Gebäude-Menü. Offen: Rückmeldung, Handy; das Porträt zeigt nicht genau die Figur im Dorf, Gesichter können doppelt vorkommen.
+
+**Geführte erste Nacht (31.12., Max: „Ja, so einbauen“):** Der allererste Lauf beginnt mit „The First Night“ (`first_night.gd`), später jederzeit unter „New Run“ zu
+spielen. Der Held kommt allein aus der Gruft, schlägt Kriecher, weicht einem Verlorenen aus (Dash), nimmt dessen lebendige Glut, trägt sie heim, entzündet das fast tote Feuer
+(das Licht läuft durchs Dorf), richtet das Tor auf und hält es gegen neun Angreifer und einen Rammbock-Träger; am Morgen kommen zwei Fremde. Höchstens drei Wörter je Hinweis,
+am Ort selbst; Leiste, Meldungen und Knöpfe erscheinen erst, wenn man sie braucht (Menü-Reihe vollständig ab Tag 3). Nicht verlierbar: Das Tor fällt nicht unter 25 %, der Tod kostet
+nichts. „Skip“ oben links. Gespeichert wird erst am Morgen, bis dahin bleibt ein alter Spielstand. Die Nacht zählt nicht als Belagerung, Nacht 2 bleibt bei 18 Angreifern.
+Mitgift: 15 Holz, 14 Brei, 2 Bögen. Danach bittet der Rat in allen Läufen zuerst um Cookfire und Woodcutter. Die fünf Meldungen beim Start sind gestrichen (Bonereach behält eine).
+Geprüft: Testspieler braucht rund 80 bis 100 s; Tod und Überspringen in mehreren Schritten, Speichern, Laden, normaler Start. Offen: Rückmeldung, ein echter Neuling, Handy.
+
+**Runen am Dorffeuer (31.12., Max: „Baue auch welche für das Dorf mit ein“; Entwurf: „Erst Dorffeuer, dann neue Runen“):** Die neun Glutrunen sprechen am
+Dorffeuer einen zweiten Satz mit eigener Bedeutung, z. B. „When the gate is struck, basalt grows over the gate and it tolls again a minute later“ (alle Texte:
+`rune_data.gd`, „hearth“). Die drei Fassungen öffnen sich, sobald der Stab voll ist; gesetzt wird am Feuer („Open the hearth“, dort jetzt auch der Ausbau
+zum Feast Ground), derselbe Beutel wie der Stab, in der Belagerung gesperrt. Erwachen kostet 12 Asche je Rune aus dem Lager; Ember als Auslöser: 8 Asche ins Feuer
+werfen (`hearth_ash`). Seltene Auslöser wirken stark, häufige schwach (`might`, danach eingestellt: Träger 5× am Tag, neue Leute 2 bis 3×, Wachen 1 bis 3×, Tor 1 bis
+4× je Nacht, Glocke und Morgen 1×). Hilfe fürs Tor wartet, bis dort gekämpft wird, höchstens 8× je Nacht (`hearth_war`). Zwei Runenwörter: Eternal Hearth, Basalt Crown.
+Bild: Symbole ums Feuer, Glutlinie durch die Gassen zum Ort, dort das Siegel; in der Ferne ein leiser Glockenton, morgens ein Bericht. Beutel, Fassungen und Erwachen
+teilen sich Stab und Feuer (`rune_sockets.gd`). Gemessen (Testspieler, je 20 Nächte): ohne Runen im Feuer, mit Basalt Crown und mit „hauler, workshop, dread“ alle
+Nächte gehalten; tiefster Stand des Tors ab Nacht 9: 65 % ohne, 100 % mit Basalt Crown (fing 4 bis 131 Schaden je Nacht ab). Das Dorf wuchs mit Runen nicht schneller. Alte Spielstände
+laufen weiter.
+Offen: Rückmeldung.
+
+**Chronik am Laufende (31.12., Max: „Ja, alles einbauen“):** Endet ein Lauf (Feuer aus oder übergeben), erscheint statt des Ergebnis-Kastens eine Seite:
+Foto des besten Augenblicks, Palisade (ein Pfahl je Nacht, so hoch wie der tiefste Stand des Tors, rot = gefallen, Kreuze = Tote), wer das Tor hielt,
+wer fiel, ein Satz eines Überlebenden aus seinen Erinnerungen, die neue Totenmaske. `chronicle.gd` schreibt im Spielstand mit; bester Augenblick = viele
+Kills in 4 s, Boss, knapp gehaltenes Tor oder gerettetes Leben; höchstens drei Fotos je Lauf (`TIERS`), die Art des letzten Laufs zählt weniger. **Teilen:** Browser
+= Teilen-Menü des Geräts, sonst Bild speichern; App = Galerie (Pictures/Ashen) und Teilen-Menü, ab Android 10. **Archiv:** „Read the chronicle“ an jeder Maske in
+der Ahnengruft, verschwindet mit ihr. Geprüft: beide Enden im Spiel, Hoch- und Querformat, Speichern, alter Spielstand, Teilen im Browser. Offen: Teilen in der App
+und Ruckeln beim Foto am Handy ungetestet, Rückmeldung.
+
+**Endloser Modus und Bonereach (31.12., Max: „Mach den freien Modus dann aber unendlich lang“; Wahl: „Endlos und Bonereach zusammen“):**
+(1) **Kein Ende mehr.** Der Avatar kommt in Nacht 20 und dann alle 20 Nächte, die vier Nacht-Bosse reihum alle 7 (Leben und Kraft wachsen mit der Nacht). Ab Nacht 30 legt sich
+alle 10 Nächte ein Fluch auf den Pass, bis alle sechs wirken; alle 10 Nächte reicht das Licht des Feuers 1,5 m weiter. (2) **Das Feuer hat Leben.** Fällt das Tor, treten zwei Drittel
+der Eindringlinge es aus (höchstens 2,5 % je Sekunde, also mindestens 40 s), der Rest plündert; geht es aus, ist der Lauf vorbei und die halbe Lager-Asche verloren. Bei Tag heilt es 0,3 % je
+Sekunde. (3) **„Hand On the Fire“** im Menü, bei Tag ab Tag 2: freiwillig aufhören, die ganze Asche zählt (höchstens 10 je Nacht), nach Nacht 20 gilt die Maske als gewonnen. Rekord oben neben
+dem Tag. (4) **Bonereach** (kostenlos wählbarer Ort): kein Baum, Mine fertig, Haus und Vorratslager halb fertig. Erschlagene bleiben liegen und sind Brennstoff und Baumaterial („Bone“ statt „Wood“);
+der Held und freie Bewohner holen sie herein. Wer beim Läuten noch draußen liegt, steht wieder auf (höchstens 35 % der Angreifer dieser Nacht, `remains_rise`); The Bone Lord (Nacht 7) weckt
+alle 12 s bis zu fünf. Behoben: Der Dorfrat wartete dort auf einen Holzfäller und baute nie das Tor aus.
+Gemessen (Testspieler): Bonereach, drei Läufe bis Nacht 9/10: 24 von 27 Nächten gehalten, die Verluste alle in den ersten fünf Nächten, Vorrat 70 bis 140 Knochen.
+Normaler Ort: Nächte 2 bis 18 gehalten, 19 und 20 gebrochen, das Feuer hielt, danach Nacht 21 wieder gehalten (Lauf bis Nacht 22). Unverteidigt ist das Feuer nach rund 50 s aus.
+Offen: Rückmeldung, Kampagne selbst (Karte, Mitnehmen, weitere Orte) laut Entwurf.
+
+**Orange nur für Glut (31.12., Max: „Ja, so einbauen“):** Orange sind in der Welt nur noch Feuer, Öfen, Glut und Treffer. Laternen und bewohnte Fenster leuchten
+fahl wie Talg, die Torlaterne ist am Tag aus. Die Laterne des Helden wird erst orange, wenn Glut in sie strömt (`lantern.ember_light`, Lichtart 5 in
+`aschewelt.gdshader`; Öfen und Feuerschalen in Häusern = Art 6). Holz fast farblos, rote Bodenflecken weg (nachts glimmen nur feine Risse), Pfeile „Gate“ und
+„The Ossuary“ knochenfarben. Warme Bildfläche: Dorf nachts 10,7 → 5,6 %, Tor am Tag 4,3 → 1,0 %. Menüs und der goldene Umriss unverändert. Offen: Rückmeldung.
+
+**Sieben Gruft-Räume mit eigener Form, Stimmung und eigenem Klang (31.12., Max: „Einbauen, mit eigenem Klang je Raum“):** Sie ersetzen die acht alten,
+die sich nur in kleinen Dingen unterschieden. The Well (Rundgang um einen Glutschacht), The Span (Stege an Ketten über dem Nichts), The Nave
+(Säulenschiff, Mondstrahlen, steinerner Riese), The Vigil (Kerzenaltar, versteinerte Beter), The Gibbets (Käfige, schwingende Glutschale), The Ashfall
+(eingestürzte Decke, Asche), The Silent Guard (Ritterstatuen; je Etage 1 bis 3 davon sind echte Schildträger, der Stein platzt ab 3,4 m ab, `WAKE_STONE`;
+vorher sind sie kein Ziel). Je Etage kein Raum doppelt; Etage 1 ohne Schacht und Stege, Etage 3 ohne Kerzen und Aschefall (`Gruft.ROOMS`). Klänge selbst
+gerechnet, Grundton D, schon im Gang davor zu hören (17 m); unten Musik 7 dB und Wind 14 dB leiser, kein Heulen. Boden und Wand je Raum ein Netz (höchstens
+acht Lichter je Netz). Nebenbei: Flammenschein nicht mehr durch Wände, rote Flecken an den Wänden schwächer. Geprüft: 81 Grundrisse, jeder Raum erreichbar;
+Erwachen der Statuen; Zeichenaufrufe etwa wie vorher. Offen: Rückmeldung, Lautstärke am Handy, Bildrate am Handy.
+
+**Bildrate am Handy messen (31.12., Max: „Mach alles“):** Knopf „Measure frame rate“ oben im Werte-Menü, standardmäßig aus (`perf_card`). An: Jede
+Belagerung wird von der Glocke bis zum Ende gemessen, danach zeigt eine Karte Mittelwert, langsamstes 1 %, Anteil pünktlicher Bilder, Hänger, Verlauf mit
+Gegnerzahl, schlechteste Sekunde (Rechenzeit, Zeichenaufrufe, 3D-Auflösung) und das Gerät (`ui/perf_card.gd`). Pausen zählen nicht. **Behoben:** Im Battery
+Saver (höchstens 30 FPS) hielt die automatische Auflösung das Spiel immer für zu langsam (Grenze 40 FPS) und zeichnete die 3D-Welt nach wenigen Sekunden nur noch
+mit 38 statt 75 %. Jetzt gelten dort 25 und 28 FPS; nach jedem Rückschritt wartet sie doppelt so lange. Geprüft: gleiche Szene bei 30 FPS vorher
+38 %, jetzt 75 %. Offen: Max' Screenshot nach einer Horde, Wärme am Handy.
+
+**Bewohner mit Bewusstsein, Etappe 1 (30.12., Max: „mehr Bewusstsein … Dopamin/Serotonin/Endorphin“; Entwurf: „Ja, so bauen“):** Jeder Bewohner hat vier
+Botenstoffe (Antrieb, innere Ruhe, Rausch, Stress), daraus wird die Stimmung berechnet. An Freuden gewöhnt man sich (Bier, Wirtshaus, gehaltene Nacht), Rausch im Kampf
+betäubt und kostet danach Antrieb. Dazu höchstens fünf Erinnerungen (gerettet, Versprechen gehalten oder gebrochen, Tod, Wunde, Hunger, Einbruch …): Sie heben
+oder drücken die Ruhe und ergeben die Meinung über den Hüter (ersetzt die Treue). Wer gerettet wurde, meldet sich zuerst als Wache; wer umsonst wartete, bittet nicht mehr und
+erzählt es zu Hause; Trauernde meiden einen Tag lang den Todesort; wer dem Hüter nichts mehr glaubt, dreht ihm am Feuer den Rücken zu. **Sprüche** nur über den Köpfen, höchstens einer
+gleichzeitig, danach 25 bis 45 s Ruhe, nie im Kampf: rund 500 Bausteine (Tatsache + Reaktion nach Charakter), jeder nur, wenn er stimmt, kein Satz zweimal je
+Lauf. **Beistand:** er selbst (merkt sich, was half), Angehörige (gehen hin, bringen Essen, springen am nächsten Tag ein; kann misslingen), für Einsame Prediger und Ruhige, und der Held: 6 s
+bei ihm bleiben oder im Bewohner-Menü den Rest des Tages freigeben. Höchstens ein Drittel des Dorfs ist zugleich „am Ende“. Behoben: Nachtarbeit senkte die
+Stimmung nie (jetzt Stress); neue Arbeit riss Bewohner aus der Freizeit; Neue bekamen Namen von Toten. Alte Spielstände laufen weiter. Gemessen (Testspieler, vier Läufe): alle vier
+gewonnen, 75 von 76 Nächten gehalten; 249 Sprüche, kein Satz doppelt; Stimmung am Ende 71 bis 94 statt 78 bis 99, Dorf 54 bis 78 statt 70 bis 78 Bewohner.
+Offen: Rückmeldung. Etappe 2: bleibende Prägung (Furchtlose, Zerbrochene), Zögern vor dem Wiedergänger eines Freundes, Aufhalten am Tor. Etappe 3: Freunde und Rivalen, Gerede.
+
+**Dorf übersichtlicher (30.12., Max: „Ich kenne mich irgendwann gar nicht mehr richtig aus“; Entwurf: „Alle drei“):** Drei Teile. (1) Zeichen statt
+Namen: Jedes Gebäude außer den Wohnhäusern trägt ein rundes Zeichen, Ringfarbe = Food / Crafts / Care and faith; einen Namen hat nur das nächste
+Gebäude, Bewohner nur noch bei Trauer, Wahn oder Angst. Fehlt eine Zutat, glüht das Zeichen rot und zeigt sie (ersetzt die roten Waren über dem
+Dach). (2) Dorfblick: im Lager über 24 m hinaus herauszoomen (jetzt bis 40 statt 32 m), dann alle Namen, Entferntes am Bildrand mit Spitze,
+Engpässe oben als Zeile, Tippen öffnet das Menü (Abholen, Beten und Werkbank nur vor Ort). (3) „Move“ im Gebäude-Menü versetzt
+Fertiges kostenlos: Stufe, Vorrat, Arbeiter und Beete bleiben, Bewohner bauen es in halber Bauzeit wieder auf (`move_share` 0.5); nachts baut
+niemand, dann steht es bis zum Morgen still. Nicht versetzbar: Tor und Festplatz. Neu: `ui/village_signs.gd`, `BuildingData.SIGNS`, `construction.move`,
+`building.take_down/settle`, `village_view` 24. Geprüft: zehn Gebäudearten versetzt, mittendrin gespeichert und geladen, 19 Zeichen angetippt.
+Offen: Bildrate am Handy im Dorfblick, Rückmeldung.
+
+**Angriffe klarer und wuchtiger (30.12., Max: „noch professionelleren Touch … Clean, übersichtlich, dopamin-triggernd“; Probe: „Alles einbauen“):**
+Treffer landen jetzt, wenn die Klinge beim Gegner ankommt, nicht alle im selben Bild (`combat._deal`). Der Getroffene bleibt kurz stehen (`hit_stop`), der Hieb steckt
+mit (`Kampfkunst.hold`, keine Zeitlupe), dann Rückstoß (`hit_push`); Tote fliegen weg (`kill_fling`). Ab drei Treffern eine hochzählende Summe statt vieler Zahlen (`hit_tally.gd`),
+dazu steigt der Ton je Treffer (`NOTES`). Gerichtete Hiebe zielen dorthin, wo sie am meisten treffen (`_best_dir`). Steht niemand im Feld, bleibt der ausgeholte Schlag höchstens
+0,6 s stehen (`strike_wait`, nicht bei „Hold“). Schmale helle Schneide, ruhige Waben, Vorwarnung schwerer Schläge als feiner roter Ring (`warnung.gdshader`). Kette und Rolle
+zeigen weiter Einzelzahlen. Gemessen (12 Gegner, 40 s): Reaping Strike + Light Arrow +12 % Schaden, Scythe + Bell Toll −4 %; bei zwei Gegnern am Rand der Reichweite gehen dort 9 von 21
+Schlägen ins Leere statt 20 von 22. Offen: Klang und Bildrate am Handy, Rückmeldung.
+
+**Ställe bekommen verlässlich Tiere (30.12., Max: „Viele haben einfach keine Tiere … findet aber auch immer welche“):** Nachgestellt: vier neue Ställe
+standen nach 6 Tagen alle leer. Ein leerer Stall „ruht“ und gibt seine Arbeiter ab, die Morgensuche brauchte aber zwei Arbeiter; und der erste Stall einer Art
+nahm alle Tiere. Jetzt zieht für jeden Stall ohne Zuchtpaar von selbst jemand los (`livestock.pair_searches`), bringt es sicher mit (Rinder: Kuh und Ochse) und
+ist einen Arbeitstag weg; wer erst nach der halben Arbeitszeit geht, kommt am nächsten Abend zurück. Jeder Stall schickt sofort seinen eigenen
+Sucher, höchstens das halbe Dorf zugleich. Hat niemand frei, geht einer aus dem unwichtigsten Gebäude. Jeder Stall bekommt erst ein Paar, dann wird aufgefüllt. Wer sucht, verliert seinen Arbeitsplatz
+nicht mehr. Weitere Tiere: Nachwuchs, Händler oder Suche mit Chance wie bisher. Geprüft: drei Testdörfer über 6 Tage, Speichern und Laden. Offen: Rückmeldung.
+
+**Gebäudemenüs aufgeräumt (30.12., Max: „die ganzen Knöpfe … unübersichtlich“; Entwurf: „Das Menü ist nice“):** `ui/building_panel.gd` hat Reiter
+statt einer langen Liste: Work, Eigenes der Art (Forge/Bows, Animals, Relics) und Improve mit der Zahl der bezahlbaren Verbesserungen. Käufe sind gleiche
+Zeilen mit Preis als Symbol, Fehlendes rot (`_offer`, `_buy`); Schalter glimmen, wenn sie an sind (`_switches`); Erklärungen nur mit „?“ (`_hint`). Das Blatt ist
+nur so hoch wie seine längste Seite. Die Armor bench steht oben im Reiter Forge. Neuer Inhalt: mit `_page(…)` eine Seite beginnen, leere Seiten bekommen
+keinen Reiter. Geprüft: alle Käufe, Schalter und Reiter. Offen: Bedienung am Handy, Rückmeldung.
+
+**Rüstung selbst machen (30.12., Max: „zur Schmiede gehen und dort seine eigene Rüstung herstellen“; Entwurf: „Ja, so einbauen“):** Schmiede
+(Werkstatt ab Stufe 2) → „Armor bench“. Vier Teile (Chest, Shoulders, Bracer, Boots), jedes aus Futter (Stoff = mehr Glutheilung, Häute = mehr Leben) und
+Schale (Leder, Kette, Lamellen, Platte). Drei Handgriffe je Teil: Futter nähen; Leder ziehen, Ringe schließen, Platten schnüren oder Blech treiben; anlegen. Güte
+Rough/Clean/Masterwork = ×1/1,1/1,2, nichts misslingt. „Let the smith do it“ überspringt die Handgriffe: rough, oder clean, wenn der Held die Machweise einmal
+sauber gezeigt hat (bleibt im Erbe). Trägt der halbe Körper eine Schale, wirkt ihre Eigenheit (Leder: Dash 15 % früher; Kette: −15 % von kleinen Gegnern; Lamellen:
+erster Treffer nach 8 s −40 %; Platte: −25 % von schweren Gegnern, aber langsamer). Umbauen gibt das alte Material ganz zurück, bezahlt wird erst beim Anlegen, „Save up for
+it“ lässt Eisen, Leder und Futter liegen. Fehlt Leder, zählen Häute eins zu eins. Die Teile sind am Helden zu sehen. Alte Mail Armor wird Kette an Brust, Schultern
+und Armschiene, alte Stiefel werden Lederstiefel. Werte: `armor_data.gd` (`gear_armor_hp`, `gear_boots_speed` gestrichen). Eisen-Drops unverändert.
+Gemessen (Testspieler, 20 Nächte): erstes Teil Tag 5 bis 8, alles angelegt Tag 5 bis 15 (alte Rüstung Tag 6 bis 9), Nächte 2 bis 18 in fünf Läufen alle gehalten,
+kein Tod. Bevor Häute zählten, fehlte tagelang Leder. Offen: Bildrate am Handy, Rückmeldung.
+
+**Dorfrat lässt Bäume auf dem Bauplatz fällen (30.12.):** Seit „erst fällen, dann bauen“ fand der Rat an der Mauer keinen Platz für den Steinbruch und
+blieb hängen. Gibt es keinen Platz ohne Bäume, nimmt er jetzt den besten mit wenigen (`council.best_spot`), sagt im Vorschlag, wie viele fallen müssen, und
+zeichnet sie an (`forest.marked`, `council.clearing`, im Spielstand). Wer Holz macht, fällt sie zuerst; dann entsteht die Baustelle. Nach 3 Tagen ohne Erfolg
+gibt er den Platz auf (`council_clear_days`). Geprüft: drei Testdörfer, Platz nach rund einem Arbeitstag frei, danach Köhlerei und Rennofen von selbst.
+
+**Eisenerz staut sich nicht mehr (30.12., Max: „60 Iron ore aber 0 Iron“):** Nachgestellt: Eisen entsteht nur in der Mine ab Stufe 2 und nur mit
+Holzkohle; fehlte eins davon, lief das Erz auf 60 voll und das Schild sagte nur „storage full“. Jetzt: (1) 1 statt 2 Holzkohle je Eisen (`smelter_coal`), sie war der
+Engpass. (2) Die Köhlerei bringt Kohle sofort und direkt zum Rennofen, auch wenn er ruht. (3) Ohne Kohle gräbt er nur bis 20 Erz weiter (`ore_stock`) und
+zeigt das rote Kohle-Zeichen; das Schild nennt den Grund (Stufe 2 fehlt, Kohle fehlt, Kohle liegt fürs Tor zurück). (4) Fürs Tor bleibt nur noch dessen eigene Kohle
+liegen; vorher schmolz er nach 4 Eisen gar nichts mehr, bis das Tor gebaut war. (5) Der Dorfrat schlägt ab 20 Erz Köhlerei bzw. Rennofen vor, auch wenn die Mine ruht
+(vorher blockierte das den Ausbau). (6) Grenze im Menü der Mine ab Stufe 2 zählt Eisen statt Erz. Werkstätten zeigen „Wood missing“, wenn nur noch
+die Reserve fürs Feuer da ist. Gemessen in 4 Tagen: rund 22 statt 13 Eisen (Köhlerei Stufe 1), 24 statt 19 (Stufe 2), ohne Erz im Lager 16 statt 8. Eisen von Gegnern
+unverändert. Offen: Rückmeldung.
+
+**Düngen mit Asche gestrichen (30.12., Max: „hinfällig, wenn es eh Asche regnet“):** Knopf der Farm, Wert `ash_fertilize` und Feld im Spielstand
+sind weg. Der Ertrag bleibt 3 Getreide je Beet (gedüngt waren es 4, der Schalter war anfangs aus). Asche kauft weiter Formen und bleibt als Erbe.
+
+**Gebäude wachsen zusammen (30.12., Max: „fließender aneinander bauen … neue Formen … Durchgänge … Höfe“; Entwurf: „Ja, mit einzelnen Wohnhäusern“):**
+`fortress/quarter.gd`, alles folgt nur aus der Lage, im Spielstand steht nur die Türseite (`fx`). Beim Setzen rasten Häuser Wand an Wand oder mit 2,5 m Durchgang
+ein (`construction.place`), Knopf „Turn“ (R) dreht die Tür. Wand an Wand = Dächer am Nachbarn abgeschnitten; Lücke bis 3,1 m = Torhaus (zeigt eine Tür hinein: Bogen oder
+Leine); verdeckt ein Haus die Tür der Ecke, wird ein Treppenturm der Eingang; von drei Seiten umbaut ab 14 m² = Hof mit Platten, Brunnen oder Baum, Mauer mit Bogentor.
+Regeln: jede Tür bleibt frei (2,5 m davor), Kochstelle und Heilerstube nie zugebaut, kein Hof ohne Ausgang, sonst Gasse ab 1,6 m. Es wachsen mit: `BuildingData.JOINS`
+(Wohnhaus, Kochstelle, Holzfäller, Sammler, Vorratslager, Bäckerei, Heilerstube, Werkstatt, Zimmerei). Wohnhäuser einzeln statt als Gruppe am Brunnen: 5 Holz für 4 Plätze,
+Stufe 2 (4 Holz, 2 Stein) 8 Plätze, Stufe 3 (3 Holz, 1 Stein, 4 Bretter) Fachwerk; drei ausgebaute kosten so viel wie vorher die Gruppe. Alte Gruppen werden beim Laden
+zu einzelnen Häusern an denselben Stellen, gleich viele Plätze (`save_game._split_court`). Dorfrat baut ebenfalls angrenzend. Geprüft: Hof aus neun Häusern, 27 wild und
+30 vom Rat gesetzte Häuser (jede Tür erreichbar), alter Stand, Speichertest, Bautest. Rechenzeit im Container: ein Schnitt rund 17 ms, je Haus auf eigene Bilder verteilt. Offen:
+Bildrate am Handy, Rückmeldung.
+
+**Bauen und Wege im Lager (30.12., Wunschliste Max):** Farm ohne trapezförmige Felder: Das Getreide wächst ohne Reihen und Kanten rings um den Hof
+(`field_crops.gd`, `farming.bed_angle`), 8 Beete je Stufe wie vorher, an Baustelle und Vorschau keine Feldflächen mehr. Erst fällen, dann bauen: Steht
+oder liegt auf dem Bauplatz ein Baum, geht es nicht (`forest.tree_on`, im Baumenü rot); Stümpfe räumt der Bau weg. Bäume vor Häusern verschwinden nicht mehr
+von selbst, wachsen dort nur nicht nach. Ein einziger, gerader Weg vom Hain über das Feuer zum Tor (`Lanes.STREETS`), dafür rund 45 Bäume mehr im Lager. Mine und
+Steinbruch passen Wand an Wand (7 statt 10,4 m Abstand). Fischerhütte auch im Lager am Westufer; dort sicher, fängt aber langsamer (`fisherhut_camp`
+0,7, meine Wahl, damit draußen einen Sinn behält). Geprüft: Stand aus #602 geladen, Speichertest, 4 Tage Simulation (Holz 41 statt 39 je Tag). Offen: Rückmeldung.
+
+**Eisenmine dreht sich nicht mehr weg (30.12., Max: „manchmal 90° verdreht und lässt sich nicht platzieren“):** Westlich des Tors drehte sich die Mine zum
+Feuer und passte dort nirgends hin. Mine und Steinbruch (`BuildingData.AT_WALL`) stehen jetzt immer mit dem Rücken an der Mauer und rasten beim Setzen dort ein,
+egal wohin man tippt (`construction.place_pos`). Freie Plätze für die Mine: 23 statt 10. Geprüft: ganze Mauer abgefahren, Ausbau bis Stufe 3.
+
+**Häuser im richtigen Maßstab (29.12., Max: „proportional noch nicht ganz korrekt“; Entwurf: „Ja, so einbauen“):** Die Leute sind 1,85 m groß,
+Haustüren waren aber nur 1,25 bis 1,6 m und Geschosse 1,35 m hoch. Jetzt: Türen rund 2 m, Erdgeschoss ab 2,3 m (Schweinestall 1,85 m), größere Fenster; Stufe 2 bekommt
+einen Kniestock, Stufe 3 ein volles Obergeschoss mit Gaube statt zwei Zwergengeschossen (`baukasten.gd` `geschoss`). Grundflächen, Bauplätze und Wege gleich.
+Stufe 1 ist rund 0,5 m höher, Stufe 3 etwa wie vorher; Häuser verdecken im Testdorf 34 statt 31 % des Bodens. Offen: Rückmeldung.
+
+**Sechs neue Nadelbäume (29.12., Max: „dichte Nadelbäume … hochprofessionell und urig“; Entwurf: „Ja, alle sechs einbauen“):** Urfichte,
+Lanzentanne, Wettertanne (mehrere Wipfel), Witwenfichte (halb tot, Flechten), Krummkiefer und Jungfichte ersetzen die Asche-Kiefern überall. Gebaut in
+`tools/impostor/nadelbaum.gd`: jede Nadel einzeln, das Licht zwischen den Astlagen wird beim Backen ausgerechnet. Je Art ein eigener Atlas
+(`assets/look/wald/baum0…5_*.webp`), Umrisse in `look/baum_umriss.gd`. Die Aschewelt beleuchtet Nadeln jetzt als ruhige Fläche statt als graues Rauschen, auch im
+Sparmodus. Holz je Art (`forest.WOOD`): 60, 40, 60, 40, 24, 16, im Schnitt wie bisher 40. Kreis kahler Kronen um den Helden 5,5 bis 8,5 m (vorher 4,5 bis
+7,5; `forest.CLEAR`). Stammdicke zählt für Kollision und Standplatz beim Fällen. Geprüft: alle Arten ganz gefällt, Speichern, Holz der Bewohner (27 statt 24 in 400 s),
+Browser. Rechenzeit im Test: + 5 %, im Sparmodus + 9 %; Download + 3,4 MB. Offen: Bildrate am Handy, Rückmeldung.
+
+**Runenträger (29.12., Max: „Ja, so einbauen“ zum Entwurf Elitegegner nach Diablo 4):** `enemies/elite.gd`. Ab Nacht 4 kommt ein Verlorener oder Schildträger
+mit einer Glutrune, alle 4 Nächte einer mehr (`elite_night`, `elite_every`; nicht in der Horde), über den Angriff verteilt. 4× Leben, 1,3× Größe, 1,25× Schaden,
+5× Glut. Die Rune schwebt über ihm, lädt sichtbar auf und bestimmt seine Kraft, immer mit Siegel am Boden als Vorwarnung: Cinderbound (Glutwelle, hindurchdashen),
+Thornbound (Dornen unter dem Helden), Stonebound (Kette zieht heran), Wardbound (Kuppeln schützen die anderen), Nightbound (ruft Kriecher). Nicht bekehrbar.
+Beute: Der erste jeder Nacht lässt genau seine Rune fallen, bei den anderen zerspringt sie. Einfache Gegner geben nur noch die ersten drei Runen (sonst wäre der Stab
+bis Nacht 4 leer). Drei Testläufe über 20 Nächte: alle gewonnen, kein Tod, der Held verliert ab Nacht 9 rund doppelt so viel Leben wie vorher; Träger stehen
+meist 15 bis 30 s; 21 bis 24 Runen je Lauf (vorher 18 bis 19). Bildrate am Handy ungemessen.
+
+**Wachen und Schützen am Tor sterben nicht, solange es steht (29.12., Max: „Erst, wenn das Tor kaputt ist“):** Wer als Wache am Tor, in Eisen davor
+oder als Schütze auf dem Steg steht, wird noch verletzt, fällt aber nie unter die Hälfte seines Lebens (`gate_guard_floor`) und bleibt auf seinem Platz.
+Fällt das Tor, gilt das nicht mehr (`resident_fight.behind_gate`). Geprüft: 5 schwere Treffer je Mann, vorher tot, jetzt 50 %; nach Torbruch sterblich.
+
+**Balancing nach Vorbild Diablo 4 (29.12., Max: „man stirbt sofort“, „einige Gegner halten zu viel aus“, „viel davon abschauen“):** Ursache
+gemessen: Das Heldenleben wuchs kaum (100, mit Rüstung 170), der Gegnerschaden bis Tag 20 auf gut das Vierfache; wehrlos vor dem Tor war man in der
+Horde Nacht 10 nach 0,5 s tot, Nacht 18 nach 0,2 s. Verlorene, Schildträger und Brecher brauchten spät 14, 15 und 25 Heldentreffer.
+Jetzt: +5 Leben je Stufe (`hero_life_per_level`); alle Treffer zusammen nehmen auf einmal höchstens 35 % des Lebens (`burst_cap`, Bosse 60 %, je Sekunde
+werden 18 % wieder frei), also mindestens gut 3,5 s bis zum Tod; ankommende Glut heilt (`ember_heal` 0,6 % je Erfahrungspunkt); feste
+Heilungen, Schilde und das Feuer wachsen mit dem Höchstleben (`player.vital`). Gegnerleben: Verlorene 55 statt 80, Schildträger 50 statt 70,
+Brecher 110 statt 150, und es wächst nur zu 45 % mit (`enemy_life_share`), ihr Schaden voll. Dafür mehr Angreifer (`siege_growth` 9 statt 7) und mehr
+Torschaden (`gate_power_share` 0,8 statt 0,5).
+Testläufe: Bot vorher 18 Tode, Nacht 19 und 20 verloren (ein ganzer Lauf); jetzt kein Tod in drei Läufen (zwei gewonnen, einer kurz vor
+Schluss), wehrlos stehend 3,6 bis 5,4 s. Das Tor steht ab Nacht 8 meist bei 100 %: für einen sicheren Spieler eher zu leicht, Max soll es fühlen.
+Offen: Ein vierter Lauf stürzte an Tag 14 einmal in der Engine ab (Pfeiltreffer, `arrow.gd` 45, Code dort unverändert), Ursache unbekannt.
+Vorbild Diablo 4: Leben wächst mit der Stufe, Heilung in Anteilen vom Höchstleben, einfache Gegner fallen in 1 bis 3 Treffern, Starke in 3 bis 6.
+Nicht übernommen: Rüstungswerte in Prozent, Tränke (im 28. Chat gestrichen).
+
+**Horde (28.12., Max: „so ne richtige Horde fände ich mega nice“, „Mach das mal mit der Schwarmtechnik“):** Die Schwarm-Nacht bringt jetzt bis zu
+`horde_max` 300 Kriecher zugleich (vorher 40), je Nacht sechsmal so viele wie sonst (Nacht 3: 150, Nacht 10: 444). Sie kommen in Wellen (erste
+`horde_first` 60 %): sammeln sich fünf Sekunden im Dunkeln (rote Augen, ein paar Fackeln), brechen mit Hornstoß los, umringen den Helden, klettern am Tor übereinander und
+zerfallen im Morgengrauen zu Asche. Ausgleich: wenig Leben (0,35), nur jeder vierte gibt Erfahrung (`horde_xp`), höchstens fünf springen den
+Helden zugleich an (`horde_biters`), vier schaden dem Tor (`horde_gate`), nach einem Torbruch kommen 14 herein (`horde_raiders`). Rechenzeit für 300:
+rund 2 ms je Bild (alte Bauart: gut 10), zwei Zeichenaufrufe.
+Zum Ausprobieren im Werte-Menü (Siege): „Horde every night“ und „Horde: Crawlers per wave“. Bei Flächentreffern zeigen nur die ersten 12 (Handy 7)
+Gegner je Bild Zahl, Funken und Blut. Offen: Bildrate am Handy.
+
+**Enges, verwinkeltes Dorf (27.12., Max: „Gebäude brauchen zu viel Platz … uriger und verflochtener“, „Weg im Lager zu eintönig und groß“,
+„Lichtung vor dem Tor“; Entwurf: „Ja, alles zusammen“):** Alle Häuser neu und schmal (Mauern 3,4 × 3 m), ausgebaut wird nach oben. Acht Arten
+gibt es ab Stufe 2 hoch und niedrig: vor dem Feuer zur Kamera hin niedrig, sonst hoch (`BuildingData.tall`, folgt aus der Lage, nichts im Spielstand).
+Wohnhäuser: drei im Winkel um den Brunnen, ab Stufe 3 wächst eins nach dem anderen um ein Geschoss (gleich viele Plätze wie vorher). Gassen
+mindestens 1,6 m (`BuildingData.LANE`), dahinein Brücken, Bögen, Leinen (`fortress/lanes.gd`). Neue Bauregeln: Lichtung am Tor 11 m, kein Haus vor
+dem Weg Tor–Feuer. Straßen ersetzt durch schmale gewundene Wege mit Platten und Laternen. Rund 75 statt 35 Bäume im Lager, bis ans Dorf; was auf dem
+Bauplatz steht oder das Haus verdeckt, wird gerodet. Beim Setzen sind Bäume um den Bauplatz kahl. Wegsuche auf 1-m-Feldern mit
+`AStarGrid2D` (0,15 ms je Suche). Alte Spielstände: Gebäude bleiben, wo sie stehen; die sechs Häuser einer Wabe werden drei mit
+Geschossen, alle behalten ihr Haus. Geprüft: alle Arten bis Stufe 3, Speichern, alter Stand, 88 Wege, 4 Tage Simulation (Holz 52 statt 49 je Tag).
+Farm, Stall, Mine, Steinbruch, Friedhof brauchen weiter ihren Hof. Offen: Bildrate am Handy, Spielgefühl.
+
+**Deutlich weniger Beute, Häute statt Leder (27.12., Max: „Reduziere den loot nochmal ordentlich“, „statt Leder-Drops lieber Häute“):** Gemessen
+gut halb so viel: Eisen, Asche, Stoff, Holz, Häute je Gegner seltener (`loot_*`), Talismane seltener, Runen von einfachen Gegnern nur alle
+`rune_days` 2 Tage. Lichtfresser lassen Häute fallen; die Gerbgrube (Rinder- und Schweinestall ab Stufe 2) macht jetzt auch Häute aus dem Lager
+zu Leder (`building_farming._stall_work`). Damit Ausrüstung nicht wieder zu lange dauert, kostet das Schwert 2 statt 3 und die Rüstung 3
+statt 5 Eisen. Vier Testläufe bis Tag 10: Schwert zu Nacht 4 bis 5, Rüstung zu Nacht 5 bis 6 (wie vorher), alle Nächte 2 bis 9 gehalten. Ohne die
+Preissenkung war beides 1 bis 2 Tage später und 4 von 21 Nächten verloren. Helme und Schilde der Wachen kommen etwa 1 bis 2 Tage später.
+
+**Beute passt zum Gegner (27.12., Max: „soll nur dann was droppen, wenn es zum Gegner passt“):** Die pauschale Beute am Morgen ist weg. Was fällt,
+steht je Gegner in `rune_drops._goods`: Verlorene Lumpen (Stoff) und Asche, Schleuderer Asche, Lichtfresser Häute, Schildträger
+Eisen, Brecher Holz und Eisen, Bosse wie bisher. Kriecher, Krähen und wiedergekehrte Bewohner nichts. Runen nur noch von Gegnern mit Händen und Ausrüstung
+(Verlorene, Schleuderer, Schildträger, Brecher) und Bossen. Geprüft mit je 100 Gegnern.
+**Max überlegt noch, woher Eisen kommen soll.**
+
+**Held hackt direkt Holz, Nächte ohne Ankündigung (27.12., Max: „Manchmal sammelt der Held food, bevor er Holz hackt“, „es braucht keine
+Ankündigung, was für eine Art Angriff kommt“):** Pilze in Reichweite gingen immer vor, auch mitten beim Hacken, wenn er am Baum weiterging.
+Jetzt bleibt er am angefangenen Baum bis zum Stumpf, sonst gilt Stein, Holz, Pilze (`player._gather_target`). Eine Baustelle daneben
+unterbricht das Hacken auch nicht mehr. Nachgestellt vorher/nachher. Namen und Texte der Nachtarten sind ganz gestrichen, der Wind bleibt.
+
+**Jede Nacht macht dich stärker, in drei Schritten (26.12., Max: „man fühlt sich so schwach“, „immer das gleiche“; zum Vorschlag: „Nächte …
+random … gerne auch mehr als nur drei Optionen. Der Rest ist gut“):**
+(1) Stärke: Verlorene (`loot_iron_lost`), Schildträger, Brecher und Bosse lassen Eisen fallen (`rune_drops._drop_iron`, braucht keinen Platz
+in der Trage). Eine der drei Karten verbessert immer einen Skill aus der Leiste. Schwert und Rüstung brauchen nur Eisen + Kohle, Schwert
++ 30 %. Die Schmiede braucht keine Mine mehr vorher (`improve_blocker`). Schmiede rüstet die Wachen von selbst aus (Speere, dann Helm, Schild, Wams; `defense.guards_need`), Bestellknöpfe weg. Wachen,
+Bögen und Steine treffen härter (`guard_damage` 4 → 10). Arbeitstag 225 statt 165 s, Nacht gleich. Dagegen: mehr Gegner
+(`siege_size` 18, `siege_growth` 7, höchstens 140, gleichzeitig weiter höchstens 40), 60 % im Zug (`siege_column_share`), der Rest in Trupps von
+den Seiten; stärker schon ab Tag 6 (`enemy_late_from` 5, `enemy_late_per_day` 0,15); Stufen brauchen mehr Erfahrung (`xp_level_step` 9);
+Torstufe 4 und 5 kosten mehr Eisen (18 und 32).
+(2) Kurze Wege: jedes Vorratslager ist ein zweiter Lagerplatz (`fortress.store_near`; der Vorrat bleibt einer). Der Dorfrat baut nah am Lager
+und an Partnern (`council.best_spot`, `_partners`), will ein Vorratslager, wenn drei Werkstätten weiter als `council_store_dist` laufen, und
+die Schmiede, sobald `council_iron` Eisen liegt. Bestehende Dörfer bleiben, wie sie sind. Platzsuche 8 statt bis 370 ms (kein Ruckeln).
+(3) Zehn Nachtarten, zufällig (`night_data.gd`, `siege.night_type`: folgt aus dem Lauf-Zufall, keine der letzten drei kommt gleich wieder,
+Boss-Nächte bleiben die gewohnte Mischung). 
+Gemessen (Testspieler, 2 Läufe bis Nacht 19 mit den Endwerten, Vergleich 4 Läufe #589 bis Nacht 14): alle 36 Nächte gehalten, Tor meist unberührt, in
+einem Lauf viermal unter 70 % (tiefster Stand 6 %). Schwert ab Tag 4, Rüstung ab Tag 6 (vorher in 14 Tagen nie). Treffer je Gegner bis Tag 9
+rund 2 (vorher 2,2 bis 3,2), ab Tag 10 rund 3,4 (vorher 2,8 bis 4,3). Schmiede trägt 16 statt rund 46 % der Zeit. Alle zehn Nachtarten einzeln geprüft.
+Fehler behoben (alt): Beim Fortsetzen eines Spielstands brach das Laden der Welt ab, Wald, Funde draußen und Gruft fingen neu an
+(`main_menu._continue` lief vor `main.gd`). Nacht 20: einer der zwei Läufe gewann, einer verlor. Offen: Bildrate am Handy bei über 100 Gegnern je Nacht, Spielgefühl.
+
+**Schmiede steht nicht mehr still, Eisen fließt wieder (26.12., Max: „kaum Eisen“, „Upgrades mega schwer zu bekommen“):** Zwei Fehler. (1) Eine
+Bestellung, der Leder, Stoff oder Bretter fehlten, hielt alles andere auf: keine Speere, Helme, Werkzeuge, und die Schmiede zog dafür Eisen an
+sich. Jetzt wird sie übersprungen, bis alles da ist (`crafting.lacks`), das Menü „Gear“ sagt, worauf sie wartet. (2) Die Bewohner trugen Leder
+und Stoff auf, die für eine bestellte Rüstung im Lager lagen (`crafting.on_order` hält sie jetzt zurück). Ausrüstung lagert nur noch Eisen für
+ein Stück an der Schmiede statt für zwei. Nachgestellt: vorher in 4 Tagen nichts geschmiedet bei 14 Eisen im Lager, jetzt 3 bis 4 Speere und 1
+Helm; mit Leder und Stoff war das Kettenhemd vorher auch nach 4 Tagen nicht fertig, jetzt nach 1 bis 2. 
+
+**Weicher Lichtrand „Mondlicht“ (26.12., Max: „ganz ganz weich … hochprofessionell und modern“, aus drei Entwürfen C gewählt):** Der
+orangene Glutsaum zwischen Lichtkreis und Dunkel ist ganz weg. Feuerlicht verliert zum Rand hin seine Farbe und läuft in kühles Mondlicht
+aus (`aschewelt.gdshader`), die Nacht ist rund ums Licht etwas heller, in Bossnächten rötlich. Der Dorfweg endet am Tor nicht mehr mit einer
+geraden Kante (`ash_map_weg.gdshader`). Offen: Bildrate am Handy (es wird weniger gerechnet als vorher).
+
+**Gegner ab Tag 8 stärker (26.12., Balance-Lauf #587, Max: „Ja, so einbauen“):** `enemy_late_per_day` 0,10: nach Tag 7 kommen je Tag 10
+Punkte Leben und Schaden dazu (Nacht 19: × 3,3 statt × 2,1). Vorher hielt das Tor in Nacht 8 bis 19 im Mittel bei 91 bis 100 %, damit bei
+66 bis 74 % (nur zwei Läufe, einer davon in Nacht 20 verloren). Offen: Spielgefühl, die sechs Wege einzeln gemessen.
+
+**Vierte Gebäudestufe mit endgültiger Wahl (26.12., Max: „eine vierte Stufe … wo man sich für eine Sache entscheiden muss“, „Ja, alle
+sechs so einbauen“):** Infirmary, Altar und Smithy gehen auf Stufe 3 einen von zwei Wegen (`BuildingData.PATHS`, Gebäude-Menü, zweimal
+tippen). Kosten `path_cost`: 1 Ember Heart (Boss der Nacht 7 und 14, also höchstens zwei Wege vor Nacht 20) + 30 Bretter + 30 Stein. Das
+neue Haus wächst 14 s aus dem Boden (`building.ascend`). Mercy Ward: 3 Tote je Tag überleben schwer verletzt und liegen einen Tag im Bett.
+House of the Risen: Tote kämpfen bis zum Morgen weiter, Trauer × 1,5. Chapel of Dawn: Wahnsinn sinkt nachts, Laterne + 25 %. Black
+Chapel: + 1 % Schaden je 2 Wahnsinn, kein Gebet mehr. Iron Guard: die zwei besten Kämpfer in Rüstung vor dem Tor (− 70 % Schaden, Hieb × 3).
+Ember Arsenal: Pfeile zünden an, Brennende zerplatzen beim Tod. Werte in `config.gd` (path_/ward_/risen_/dawn_/black_/iron_/arsenal_).
+Geprüft: 30 Logiktests, Speichern, Bilder. Offen: Bildrate am Handy.
+
+**Mehr tragen, schneller bauen (26.12., Max: „mehr tragen … ein Esel … schnelleres Bauen“, Karte „Erst Lasttier, dann vierte Stufe“):**
+Technik „Pack Frame“ (Werkstatt, 10 Holz + 8 Bretter): Trage 12 statt 6, sichtbar am Rücken samt Scheiten. Fehlt einer Baustelle Material,
+gehen zwei statt einem los (`site_carriers`); ihr Schild sagt, was fehlt („needs 4 Wood“). Fehler behoben: war das Lager übervoll, gab
+Abladen Ware daraus zurück in die Trage. Packtier (`fortress/pack_mule.gd`): blindes Maultier, folgt draußen, trägt 24, hört Gegner auf 17 m
+(Ohren, Glocke), lädt im Dorf selbst an Baustellen und im Lager ab, kann sterben (Last bleibt liegen). Kaufbar im
+Stall ab Stufe 2 (20 Bretter + 10 Getreide), Aussehen von Max freigegeben („Ja, so einbauen“). Danach vierte Gebäudestufe.
+
+**Umrisse auch für Bewohner, an Mauer und Tor; Holzfällen (26.12., Max):** Bewohner bekommen einen fahlen, stahlgrauen Umriss, wenn etwas
+vor ihnen steht (`Umriss.hidden`: Baum, Gebäude, bis 9 m hinter Mauer und Tor), Held und Gegner jetzt auch an Mauer und Tor. Die zwei
+Basaltgrate direkt vor dem Tor sind weg; die übrigen Grate, Bäume und Funde stehen unverändert (kein neues `MAP_V`). Bäume fallen zu der
+Seite, von der man kommt; liegt dort ein Gebäude, Fels oder die Mauer, zur nächsten freien Richtung (`forest._free_dir`), Stämme aus alten
+Ständen drehen sich beim Weiterarbeiten heraus. Der Held geht beim Holzmachen normal schnell (vorher halb, 6 statt 3 m/s), Bewohner auch.
+Mitgefunden: Zwischen dichten Bäumen schob ihn der Nachbarstamm immer wieder von seiner Stelle weg. Geprüft: 22 Bäume ganz gefällt, 11
+davon mit zwei Häusern daneben, alle fertig nach rund 1 min (vorher blieb er neben Häusern meist hängen). Offen: Bildrate am Handy.
+
+**Ashen V2 wieder ausgebaut (25.12., Max: „Es sieht nicht so geil wie auf dem Bild aus. Wir lassen die alte Version“, „Ja, raus damit“):**
+Der Versuch, das ganze Spiel in den Stil von Max' gemaltem Waldbild zu bringen (#580 bis #582 und ein Entwurf), ist beendet: Seite `/v2/`,
+Knopf im Hauptmenü, Shader, Bilder und Werkzeuge sind weg, das Spiel steht wieder genau auf dem Stand von #579. Der alte Spielstand war
+immer getrennt und bleibt. Code aufgehoben: Commit `0678c0b` und Projektdateien `look/ashen_v2/code`. Erfahrung: Das Bild lebt davon, dass
+jeder Fleck für einen festen Blick gemalt ist; mit freiem Bauen und Laufen ist das nicht zu erreichen.
+
+**Feste Bäume, Umriss für Verdeckte (25.12., Max: „Bäume werden zu transparent … deutlich erkennbare Umrisse“, dann „Ja, so einbauen“):**
+Stämme vor dem Helden werden nicht mehr weggerastert. Verdeckte Teile des Helden bekommen einen goldenen, die von Gegnern einen roten
+Umriss (`look/umriss.gd`, `umriss.gdshader`, Stencil), nur wenn ein Baum (`forest.hides`) oder beim Helden auch ein Gebäude davor steht.
+Tiefe der Bäume verlustfrei und feiner (+0,9 MB): keine Blöcke mehr auf der Rinde. Wurzeln draußen ohne Bodenasche. Rechenzeit je Bild im
+Container rund 7 % mehr (fünf Gegner hinter Bäumen). Offen: Bildrate am Handy.
+
+**Update-Symbol unter „Menu“ (25.12., Max: „kein Update Button“, „unten mit zu den drei Punkten … optisch angepasst“):** Fünftes Symbol
+oben rechts, im Hauptmenü ganz oben. Immer da (nur App): Antippen sucht von Hand und sagt „Latest“ oder „No connection“, glühend mit
+Build-Nummer = Update bereit. Vorher schwieg die Suche bei jedem Fehler und wartete dann 10 min; gefragt wird jetzt `update.json` im
+Release statt der GitHub-Schnittstelle (die erlaubt nur 60 Abfragen je Stunde und Internet-Adresse, im Mobilfunk mit vielen geteilt).
+Keine Neuinstallation nötig. Offen: Bestätigung am Handy.
+
+**Gruft übersichtlicher (25.12., Max: „etwas unübersichtlich. Die Kristalle sieht man kaum“):** Boden hell wie Knochenstaub, Wände dunkel,
+fahle Kante am Rand des Wegs, auch außerhalb der Laterne schwach zu sehen (`shaders/gruft_pfad.gdshader`). Schwarzglas mannshoch, mit
+glühenden Kanten und Lichtsäule (`shaders/schwarzglas.gdshader`). Treppe mit glühenden Stufenkanten, Lichtsäule und, wo Platz ist,
+Glutschalen. Entdeckte Ziele tragen ein Schild, außerhalb des Bilds zeigt ein Pfeil hin. Steht der Held an Glas, Treppe oder Ankerfeuer, wird
+der Knopf groß und glüht; vorher sah er aus wie „Call the rift home“. Durchsichtige Karte um den Helden (`ui/gruft_karte.gd`, Knopf über
+dem Zoom oder M, Wahl wird gemerkt): zeigt nur Entdecktes (`crypt_sight` 7 Platten), offene Kante = dort geht es weiter. Rückmeldung offen.
+
+**Baumstumpf lässt sich wieder ausgraben (24.12., Max):** Ein Hieb bringt mit dem Startwerkzeug knapp unter 1 Holz, und am Stumpf wurde dieser
+Rest nach jedem Hieb gelöscht – er kam nie voran (Bewohner auch nicht). Dazu macht der Held jetzt nach dem Stamm mit dem Stumpf weiter
+und nimmt sonst das Nächste, ob Baum oder Stumpf (vorher ging jeder Baum in der Nähe vor).
+
+**Tor, Feuerstelle, Aschefänger, Friedhof gotisch (24.12.):** Damit ist nichts Gemaltes und kein Kasten mehr am Dorf. Tor: Stufe 1 Stämme und
+Bohlen, ab 2 steinerner Spitzbogen, 3 Zinnen und Geländer, 4 Eisenflügel mit Maßwerk, Banner und Steinfiguren, 5 Torhaus mit zwei Türmen und
+Oberdeck; aufgebrochen liegen die Flügel im Dorf. Friedhof: Gruftkapelle, Eisenzaun, Bogentor; Gräber (vier Formen) stehen je Stufe in einem
+eigenen Feld (Mitte, links, vorn) statt immer enger. Aschefänger: Eisenbecken auf vier Pfeilern. Alles in `aschenbau.gd`. Gestrichen:
+`modelle_3d.gd`, `LookProp.model`, gemalte Tor-Bilder, alte Hof-Ausstattung (`DECO`), Zaun/Fässer/Bank in `holzbau.gd`.
+
+**Nacht ruhiger (24.12., Max: „orangener Rand nachts … dezenter … alles außerhalb etwas dunkler“):** `aschewelt.gdshader`: Glutsaum nur
+noch ein dünner dunkelroter Rand, außerhalb des Lichts rund 20 % dunkler. Figuren im Dunkeln dafür heller, Gegner bleiben erkennbar.
+
+**Alle Gebäude gotisch (24.12.):** Erst waren sie riesige Gegenstände (#569), Max: „Neee, die Gebäude sollen schon ernst sein. So sind
+sie zu albern. Mach sie düster, Gothic / Diablo Style. Aber halt irgendwie erkennbar, was es ist.“ Jetzt Bruchstein, Strebepfeiler,
+Spitzbögen, steile Schieferdächer mit Eisenkamm; den Zweck zeigen Bauform und Arbeitsgerät in echter Größe: Klosterküche mit Feuerbögen,
+Schmiede mit offener Esse, Hospitalkapelle mit grüner Rosette, Zehntscheuer mit Kran, Backhaus mit Kuppelofen und Turmmühle, Fachwerk über
+Pilzgewölbe, Blockhaus, Sägehalle, Glashaus, Minenportal mit Förderturm, Schachtöfen, Kreuzgang-Ruine als Festplatz, Schrein, Ställe mit
+Bogenreihe (Hühner: Taubenturm). 22 Arten, die meisten in 3 Stufen. Bausteine `tools/look/baukasten.gd`, Gebäude `aschenbau.gd [-- namen]`
+(alles in rund 10 s gebacken); Lichter, Rauch, Standfläche, Arbeitsplatz, Sitze stehen als `meta` am Mesh. Wohnhäuser: weniger Asche auf dem
+Dach. Max: „Gebäude sind ok.“ Offen: Bildrate am Handy.
+
+**Rote Fehler in der App behoben (24.12., Max' Handybild #568):** Beim Zurückkehren in die App suchte der Update-Knopf nach Updates,
+während Godot das Anhängen von Knoten sperrt. Folge: zwei rote Meldungen je Rückkehr, und die Suche lief dabei nie (nur beim Start). Jetzt
+`call_deferred`. „Porters“ ist am schmalen Handy nicht mehr rechts abgeschnitten. Beim Holzhacken
+steht „Cutting up: 6 wood“ jetzt über dem Helden statt unter seinem Lebensbogen, „+1 Wood“ darüber.
+
+**Vierzehn neue Combos und das Leisten-Menü (24.12., Max: „mehr Combos … auch schwächere, aber coole. Auch utility oder
+Support/defensive“):** Jetzt 17. Alles Nötige steht je Combo in `SkillData.COMBOS` (Form, Reichweite, Schadensfarben, Kraft, Text), Bild und
+Wirkung in `skills/combo.gd`. Groß: Butcher's Wheel, Judgement, Harvest Moon, Ember Rosary, Firestorm. Klein (`minor`: 0,7 s Stille,
+3 s Abstand, leiser): Grave Toll, Bastion, Pale Mercy, Dread Cry, Beacon, Parting Cut, Grave Thorns, Cauterize, Falling Star. Auch Segen
+können eine Combo beginnen oder beenden. Gemessen (9 feste Gegner, 30 s, gegen dieselbe Leiste ohne Combo): große +25 bis +38 %, kleine
++13 bis +32 %; Bastion, Mercy, Beacon mehr, aber von sehr wenig. Mit Pyre Choir (sterbliche Gegner, 45 s) kein Aufschaukeln.
+Leisten-Menü: Wischen scrollt jetzt auch über den Karten, zum Ziehen 0,2 s halten; „Clear slot“ und „Done“ stehen fest unten; Glutfaden mit
+Name über den Feldern; Liste aller Combos. Offen: Bildrate am Handy, Rückmeldung.
+
+**Aschewelt, der eigene Look (24.12., Max: „Ja, bauen“ zu Fassung 3; Entwürfe im Projektordner look/brennende_nacht/):** Das Licht brennt
+Löcher in die Nacht (glühende Brandkante am Rand jedes Lichts), der Boden ist weiche Asche mit Verwehungen, Schwelbrand und echten Spuren
+von Held, Bewohnern und Gegnern (nach 30 s zugeweht). Ein Shader (`aschewelt.gdshader`) beleuchtet das fertige Bild neu und ersetzt über
+Tage die alte Dunkelheit samt Reglern (Moonlit night, Ash world, Wet ground); die Gruft behält ihre Finsternis (`darkness.gdshader`).
+Bodenkarte: `ash_map.gd` (Spuren, Wege, Äcker, Asche an Wänden, Hausschatten). Blut und Nadeln werden auf die Asche multipliziert.
+Wohnhäuser neu aus Code (`tools/look/aschenhaus.gd`, rund 6.000 Dreiecke): verkohltes Holz, Schindeldach unter Asche; ausgebaut mit
+rauchendem Schlot. Gemessen im Container (Prozessor statt Grafikchip, Hochformat, Nacht, Dorf/Wald): Battery Saver 245/260 statt 268/282 ms je
+Bild, Full Glory 648/512 statt 408/509. Am Handy ungemessen. Offen: Rückmeldung.
+
+**Grafik-Verbesserungen 1 bis 4 (24.12., Max wählte „Punkte 1 bis 4“ aus der Analyse https://claude.ai/artifact/1CKEpgMb2w4bwsYiSFbXQD):**
+*Kampf frei:* Bäume vor dem Helden bis 5 m durchsichtig (`impostor.gdshader`), Treffer und Tod glühen (`HIT_GLOW`) statt weiß zu blitzen,
+Lebensbalken dünn und dunkelrot, Schadenszahlen kleiner und knochenfarben. *Text und Knöpfe* (`hud.gd`): ein großer Schriftzug zur
+gleichen Zeit im oberen Viertel (Boss vor Stufe vor Combo vor Fund). Meldungen warten bis 2 s nach dem Kampf, kurze verfallen nach 20 s,
+Antworten auf Knöpfe kommen sofort (`toast(…, now)`). Menü-Reihe im Kampf weg (`UiStyle.fight`), Tasten gehen weiter. Am PC keine
+Handy-Knöpfe, Leiste tiefer (`UiStyle.bottom`), Symbole und Zoom am Bildrand (`UiStyle.right_edge`). *Held nachts:* kaltes Randlicht auf der
+Rückseite, warmer Schein der Laterne auf der Kutte (`waechter.gdshader`), Schein ums Glas, dunklerer Boden unter ihm (`lantern.gd`).
+*Klötze ersetzt:* `LookProp.flame/lantern/lamp_post` (Tor, Angreifer-Fackeln, Dorflaternen), `look/holzbau.gd` (Aschefänger, Übungsplatz,
+Friedhof, Fässer, Gestelle, Zaun), Bruchkanten der Kiefern verkohlt (Atlas neu gebacken).
+Offen aus der Analyse: 5 Menüs und Karten bebildern, 6 Orange nur für Glut, 7 Dorf nachts und Boden (neuer Gesamt-Look).
+Bildrate am Handy ungemessen, Rückmeldung offen.
+
+**Balance nach dem Bot-Lauf (24.12., Max: „Alle elf“; Messung: https://claude.ai/artifact/BzKGEcWht2poFQv5mxZbG3):**
+Runen: `rune_damage` 1,8 → 1,2, Thorn-Kette springt nur noch 1- statt 6-mal weiter, Pyre Choir ohne ×1,5 und ohne wachsenden Kreis
+(+405 → +117 % Schaden). Letzte Nacht: `final_siege_size` 90 → 70 (nach besiegtem Hauptmann 70 → 55), Avatar 4000 → 1500 Leben, Schaden
+×2,5 → ×1,5. `fire_wood_reserve` 10 → 20, dafür `fire_wood_start` 20 → 30. Dorfrat: Tor Stufe 3 ab Tag 8 von sich aus (`council_gate_day`), ein schwaches Tor geht vor allem
+anderen. Talisman von Verlorenen 12 → 4 %. Gruft: Gegner wachsen nur halb so schnell (`crypt_power_share`), Glut gibt dort 1 statt 2 s Öl
+(`crypt_ember_oil`). Gemessen mit allem zusammen (4 Bot-Läufe, alle mit Pyre
+Choir): Nächte 2–19 70 von 72 gehalten, letzte Nacht 3 von 4 (vorher 0 von 16), Tor Stufe 3 an Tag 9–10 in allen vier. Offen: Max' Gefühl,
+ob die Nächte 8–18 jetzt zu ruhig sind.
+
+**Erste Gruft „The Ossuary“ (24.12., Max: „Ok, lass das machen. Aber das Portal sieht noch nicht professionell genug aus“):** Eingang ist
+ein Basalttor im Wald, 64 m genau nördlich vom Tor, einmal am Tag betretbar (nicht bei Glocke oder Belagerung). Drei Etagen, jedes Mal neu
+gewürfelt (`look/gruft_bau.gd`, Ablauf `zones/gruft.gd`). Dunkelheit = Etage; je fehlende Laternen-Stufe Lichtkreis ×0,8. Stufen: Start 1,
+Schwarzglas in der Werkstatt schleifen (`Config.lantern_glass` 4/6/9/13), wache Runen Wick/Dawn im Stab und Ankerfeuer je +1, Torchbearer +3. Glas liegt in
+Seitenkammern (1/1/2 Kammerfunde), der Grabwächter auf Etage 3 (nur von hinten verwundbar) lässt 3 fallen; er bewacht das Ankerfeuer
+(Laterne voll, Angreifer −10 %). Heimweg überall: Glutportal rufen (4 s knien, Treffer bricht ab, ⅓ Öl, bei der Glocke gratis). Beim Tod
+bleibt das Glas auf der Etage liegen. Unten wird nicht gespeichert. Portal neu: Riss zwischen Basaltklauen (`look/glutportal.gd`).
+**Alte Spielstände:** Dorf bleibt, die Außenwelt wird einmal neu ausgelegt (`Run.MAP_V` 3). Noch nicht drin: Portal vom Lagerfeuer zurück
+zum Ankerfeuer, Tiefe 2 und 3, gerettete Bewohner, seltene Runen. Bildrate am Handy ungemessen (rund 80–110k Dreiecke je Bild).
+
+**Glutrunen im Stab (24.12., Max: „Ok, passt. Aber optisch muss es noch professioneller und hochwertiger aussehen“):** Drei Runen im Stab
+ergeben einen Satz: WHEN (Auslöser), THEN (Wirkung), AND (Steigerung, darf fehlen). Neun Runen, 729 Sätze (`rune_data.gd`, `runes.gd`).
+Eingesetzte Runen sind kalt und erwachen durch die Glut toter Gegner (`Config.rune_wake` 12). Sechs geheime Runenwörter: passen zwei von
+drei, schwanken die Symbole; gefundene stehen im Kodex (Erbe „words“). Funde: die ersten drei nach je 8 Gegnern, dann eine am Tag, dazu jeder
+Boss (`rune_kills_*`). Einsetzen im Gear-Menü (`ui/rune_panel.gd`), während der Belagerung gesperrt. Braucht kein Ausrüstungsteil.
+Look (Max 24.12.: „Ja, einbauen“): neun Steine aus Max' Midjourney-Bild (`docs/konzept/ki/runen.webp`) in Beute und Menü, am Stab nichts. Haarfeine Glutsymbole ziehen
+um den Helden durch den Boden (`runes.gd` ORBIT/SYMBOL): kalt Aschespur, wach glimmend, spricht der Satz heller, nahe Gegner → schwächer.
+Symbole, Siegel und die Glutlinie `RuneFx.ripple` (statt der Druckwelle) liegen im Gelände: `shaders/rune_boden.gdshaderinc` folgt Bachbett und
+Ascherippen, Linien verschwinden stellenweise unter Asche. Bilder: `tools/runen/runen_backen.py`.
+**Ersetzt** Prozent-Runen, verborgene Runen, Verschmelzen, Abrieb und Runenwörter beim Schmied;
+alte Spielstände bekommen ihre passenden Runen in den Beutel. Gemessen (9 feste Gegner, 60 s, bei `rune_damage` 1): zwei Runen +2 bis
++9 %, drei +4 bis +36 %; jetzt 1,2 (Balance, oben). Offen: Rüstung und Stiefel, Bildrate am Handy, Rückmeldung.
+
+**Skill-Combos, die ersten drei (24.12., Max: „Jo geil!“; Entwurf https://claude.ai/artifact/6L4MAHMasUR7szddU397Ya):** Liegen zwei
+passende Angriffe hintereinander in der Leiste (`SkillData.COMBOS`), wird der zweite zur Combo (`skills/combo.gd`): Schlag 1 bleibt
+liegen, 1,2 s Stille (Rand dunkel, Bild rückt heran, drei Töne), Einschlag mit Name. Ohne Knopf, Dash oder Zeitlupe, höchstens alle 5 s.
+Reap → Arrow = **Ash Crescent** (Bahn, 6 Waben), Bell → Reap = **Silent Cut** (2 Ringe, hält fest), Ember → Bell = **Pyre Bell**
+(3 Ringe). Modifikatoren und Auren dazwischen stören nicht. Dash: Combo bleibt 4 s geladen. Glutfaden zwischen den Feldern zeigt matt
+„passt“, glühend „geladen“. Der Schwung 1-2-3 ist gestrichen; was er im Schnitt gab, steckt in `Config.attack_damage` 1,28. Gemessen an
+neun festen Gegnern über 60 s: mit Combo rund ein Viertel bis ein Drittel mehr Schaden als ohne. Shatter und Kindle gelten für normale
+Schläge weiter. Offen: Bildrate am Handy, Rückmeldung.
+
+**Asche von Bossen und starken Gegnern (24.12., Max: „Ja“):** Nacht-Bosse lassen 10 Asche fallen, Rottenführer und Erzfeind 5 (immer),
+Verlorene und Brecher mit 25 % Chance 1 (`Config.loot_ash_*`, `RuneDrops._drop_ash`, `LootDrop` Art „ash“: glimmende Brocken mit kurzer
+Lichtsäule). Sie liegt in der Trage, ohne Platz zu brauchen, und muss heim ans Feuer. Bot (3 Läufe, erste Tage): etwa 1–2 Asche am Tag.
+
+**Formen im Lauf kaufen (24.12., Max: „etwas stark, wenn man direkt die halbe Map trifft“):** Legacy → Shapes schaltet mit Erbe-Asche nur
+noch frei, welche Form bis zu welcher Stufe es gibt (Preise wie bisher). Jeder Lauf beginnt mit den Grundformen auf Stufe I; Freigeschaltetes
+kauft man im Leisten-Menü („Buy shapes“ oder Form-Karte antippen) mit Asche aus dem Lager, nur für diesen Lauf (`skill_bar.run_forms`, im
+Spielstand). `Config.run_form_price` 5/8/12, `run_raise_price` 12/24. Gemessen (Simulation): ein Aschefänger Stufe 1 bringt etwa 6 Asche am
+Tag. Ausgegebene Asche fehlt am Ende im Erbe. Alte Spielstände starten ohne gekaufte Formen, Freischaltungen bleiben.
+
+**Unterschiedliche Bewohner, die stärker werden (24.12., Max: „Ja, alle acht einbauen“, „Übung, dann Glut-Ritual“; Entwürfe im
+Projektordner look/bewohner/):** Die erste Eigenschaft bestimmt den Körper: elf Arten als Mann und Frau, dazu Junge und Mädchen, alle aus
+Formeln (`tools/figur/bewohner_formen.py`, um 5500 Dreiecke); der Name streut Größe und Stoffton. Der alte Einheitsbauer ist gelöscht.
+Stufen (`Resident.rank`): Newcomer → **Proven**, sobald ein Können Stufe 3 erreicht (`Config.proven_*`: Leben ×1,25, Aufsatz am Körper) →
+**Emberforged** im Glut-Ritual (Residents-Menü, „Forge in embers“): Er geht ans Lagerfeuer, der Held muss dabeistehen und gibt 75 %
+der Erfahrung, die sein nächstes Level kostet (`forge_share`). Leben und Schaden ×2, Arbeit ×1,5, höchstens drei zugleich, ihr Tod ist
+endgültig. Wachhelm, Schild und Lederwams (auch am Boden liegend) sind jetzt richtige Stücke statt Grundkörper. Gemessen am Feuer mit
+acht Bewohnern: 90 statt 180 Zeichenaufrufe, 202k statt 258k Dreiecke; Bildrate am Handy ungemessen.
+**Nachgebessert (Max: „sehen mir zu sehr nach Helden aus … halbwegs normale Bewohner“):** schmale Schultern, lockerer Kittel und Hose oder
+langes Kleid, je Eigenschaft nur ein, zwei Alltagsmerkmale (Schürze, Wolldecke, Tasche, Augenbinde …) und ein eigener Stoffton. Proven =
+Lederkragen statt Schulterplatte, Emberforged = angekohlter Kragen mit glimmendem Saum und Glutanhänger statt Brustpanzer. Werte unverändert.
+
+**Dorfrat entscheidet über Zimmerei und Tor (24.12., Max; Einbrüche bleiben, wie sie sind):** `council._gate`: Die erste Torverstärkung
+will der Rat immer (sobald eine Kochstelle steht, vor neuen Häusern), die zweite ab Tag 8, sonst, wenn das Tor in der letzten Belagerung unter die
+Hälfte fiel (`gate.low`, im Spielstand). Er baut dafür selbst, was fehlt (Holzfäller, Steinbruch, Zimmerei; für Stufe 3 Köhlerei, Mine 2,
+Werkstatt 2). Bis das Tor sein Eisen und seine Kohle hat, fangen Schmiede und Rennofen damit nichts anderes an (`council.saves`). Es gilt
+der Schalter im Lager-Menü: „Suggestions“ fragt, „Acts alone“ baut. Bot, 4 Läufe mit „Acts alone“: Stufe 2 an Tag 3–4 (vorher nie),
+Stufe 3 an Tag 9–10 in drei Läufen; ab Nacht 6 fällt das Tor beim Bot weiter oft, mit Stufe 3 hielt es 3 von 5 Nächten.
+
+**Nacht-Look mit Glutstrom (24.12., Max: „Ja, alles einbauen“, Vergleich im Projektordner look/glutstrom/):** Getötete Gegner zerfallen zu
+Glut, die in den Helden jagt (`ember_stream.gd`, ein MultiMesh, höchstens 220 Körner). Bei der Ankunft zählt sie: Erfahrung in der Leiste,
+Öl für die Laterne (`Config.ember_oil` 2 s je Erfahrungspunkt, in der Gruft 1 s) und Auflodern (`ember_flare` 0,45, nur im Bild: für Gegner und Sicht gilt
+weiter `get_light_radius`). Laternenlicht 2,4 → 5,5 und zur Kamera versetzt, Baumschatten löschen den Lichtkreis nicht mehr. Lagerfeuer aus
+drei weichen Flammenzungen. Bewohner mit Kapuzen und dunklerer Haut. Glut überstrahlt (`look_bloom`, nur Full Glory). Offen: Bildrate am Handy.
+
+**Fehler Kette (24.12.):** Starb der Gegner, während die Asche-Kette flog, warf das Spiel jedes Bild eine Fehlermeldung (102 je Kette,
+`ash_fx.chain`, jetzt `weakref`). **Balance-Messung mit Bot** (Projektordner werkzeuge/bot/): Mit Holztor (200) hält das Dorf Nacht 2–5
+etwa jede zweite Belagerung, ab Nacht 6 fiel das Tor in jeder gemessenen Nacht. Ein Tor mit 350 half nur
+wenig; gelöst über den Dorfrat (oben).
+
+**Düstere Pilze (23.12., Max' Wahl aus drei Entwürfen, Projektordner look/pilze/):** Die flachen türkisen Scheiben sind weg. In den Beeten
+der Sammlerhütte und in ihren Körben wachsen „Wundkappen“ (dunkle, aufgerissene Hüte, aus den Rissen glimmt es türkis), an wilden Stellen
+„Schädelbrut“ (graue Pilze um einen Schädel mit glimmenden Höhlen). Alles aus Code (`look/mushrooms.gd`, `shaders/pilz*.gdshader`), je drei
+Formen, einmal gebaut und geteilt (4–7 Tsd. Dreiecke je Stelle). Fünf Teile verschwinden beim Pflücken nacheinander; der Schädel bleibt
+auch an leeren Stellen liegen. Offen: Bildrate am Handy.
+
+**Abholzen wie in echt (23.12., Max: „der Baum wackelt nicht dann, wenn die Axt einschlägt“, „gesamter Ablauf, wie er in echt wäre“,
+„man steigt immer dort ein, wie der Baum gerade ist“):** Neue beidhändige Axthiebe aus Code (`look/axthieb.gd`); gearbeitet, gezittert
+und geklungen wird genau im Treffer-Bild (`forest.hit`), für Held und Bewohner (auch Feuerholz und Dolch). Ablauf je Baum (40 Holz wie
+bisher): Fallkerb (5), Fällschnitt von der Gegenseite (3), kippen, entasten vom Fuß zur Spitze (`Config.tree_limb` 10), Stamm von der
+Spitze her in 7 Stücke hacken (22), Stumpf (2). Der Zustand samt Fallrichtung und angefangenem Holz steckt im Baum und im Spielstand;
+`forest.work_at` sagt, wo und wie es weitergeht, Held und Bewohner gehen von selbst dorthin. Bewohner machen angefangene Bäume zuerst
+fertig und nehmen sich möglichst je einen eigenen. Der Ladekreis am Baum ist weg. Ertrag der Bewohner in der Simulation wie vorher (41–45
+statt 44 Holz in 800 s), der Held braucht wegen der Wege etwas länger. Offen: Bildrate am Handy, Klang.
+
+**Pilze gegen Getreide, Pilz-Wahn, Feldarbeit (23.12., Max):** Pilze sind sofort da und stetig, aber wenig; Getreide kommt erst zur Ernte,
+bringt dann mehr. Das Feld reift als Ganzes (`farming._phase`: säen → warten → mähen), dazwischen sind die Bauern frei. Gemessen
+(Simulation, Stufe 1): Sammlerhütte + Hain 21–23 Pilze/Tag (davon ~11 auch ohne Hütte), Farm + Kochstelle ~26 Brei/Tag (vorher 25 zu 18).
+`mushroom_bed_seconds` 60 → 90, `kitchen_porridge` 2 → 3, Brot 5 → 8, mit Mühle 7 → 10, `field_sow/harvest_seconds` 10/12.
+**Pilz-Wahn** je Bewohner (`resident.madness`, `digest`): +6 je Pilz, −12 je anderer Mahlzeit; Stufen 25/50/75 drücken die Stimmung um
+6/15/30. Nur Pilze: erste Stimmen Tag 4, halbes Dorf Tag 6, gezeichnet ab Tag 9, bis Tag 12 niemand verloren; gemischt: niemand. Wer
+Stimmen hört, meidet Pilze, wenn anderes da ist. **Altar** ab Stufe 1: Betroffene beten von selbst, einmal am Tag, −4/−8/−14.
+**Bewegungen** (`tools/figur/feld_backen.tscn` → `look/figur/feld.res`): mit der Sense mähen (der Bestand fällt mit), Garbe binden und auf den
+Armen einbringen, von Hand säen, knien und pflücken (der Pilz verschwindet beim Griff, `body.picked`). Jeder Bauer hat sein eigenes Beet.
+
+**Knöpfe im Stil „Glutlinie“ (23.12., Max' Wahl aus drei Entwürfen, Projektordner look/knoepfe/):** Alle Knöpfe sind weiche dunkle
+Bänder mit feiner Linie (`ui/glut_box.gd`, `UiStyle.dress`), gedrückt/gewählt steigt Glut auf, der wichtigste Knopf ist glutgefüllt.
+Menü-Reihe und die vier Knöpfe oben rechts haben Linien-Symbole (`assets/ui/symbole/`), dort untereinander (`place_corner`).
+Dash/Attack und leere Skill-Felder sind feine Ringe. Die alten Midjourney-Steinknöpfe und ihre Werkzeuge sind gelöscht. Der
+Rahmen des Gebäude-Menüs und das Hauptmenü (Max' Bilder) bleiben.
+
+**Lebensbogen links, Knopf „Menu“ (23.12., Max):** Der Bogen steht jetzt wie eine Klammer links neben dem Helden (füllt sich von unten,
+Verstand-Linie außen), die Trage bleibt unter den Füßen. „Menu“ unter „Save“ führt ins Hauptmenü (`main_menu.open_from_game`):
+speichert automatisch, der Lauf wartet angehalten dahinter, „Continue“ macht genau dort weiter. In der Belagerung kann nicht
+gespeichert werden; dafür wird bei der Warnung 5 s vorher gespeichert (`save_game.save_soon`), dort landet man nach dem Schließen.
+
+**Nur Kluge führen den Dorfrat (23.12., Max):** Vorsteher wird nur, wer Klugheit ≥ `council_wits` 4 hat (vorher
+`council_foresight`), der Rat plant dadurch immer voraus. Ist niemand klug genug, ruht er: keine Vorschläge, kein eigenes
+Bauen, kein eigener Holz/Essen-Vorrang; Meldung + Hinweis im Lager-Menü. Von den vier Ersten ist immer mindestens einer klug
+(vorher in rund jedem vierten Lauf keiner).
+
+**Statistik der oberen Leiste und Trage am Helden (23.12., Max):** Antippen der Leiste zeigt acht Rohstoffe (`GOODS_SHOWN`: Holz, Essen,
+Stein, Bretter, Getreide, Werkzeug, Pfeile, Heilkräuter) mit Vorrat und +/− pro Tag; Glocken-Knopf, Belagerung und Bitten
+rutschen solange nach unten (`hud.top_end`). Was der Held trägt, steht mit Symbolen direkt unter dem Lebensbogen statt oben rechts.
+
+**Pilzzucht ab Stufe 1 (23.12., Max: „muss direkt losgehen und halbwegs kontinuierlich funktionieren“).** Die Sammlerhütte
+legt beim Bau eigene Beete im Hof an (`building._plant_beds`, `resource_node.gd`), 3 je Hütte, jede Stufe 2 mehr, gleich voll
+(5 Pilze). Danach wächst laufend Pilz für Pilz nach, je Stelle einer alle `mushroom_bed_seconds` 60 s; das gilt auch für wilde
+Stellen in 16 m. Vorher war eine Stelle erst leer und kam nach 200 s zurück, ohne Hain in der Nähe gab es nichts. Name
+„Mushroom Farm“, Bedingung Kräutergarten und ×4 auf Stufe 3 gestrichen. Beete stehen im Spielstand (`beds`).
+
+**Update-Knopf ohne Installation (23.12., Max: „alles von alleine updaten“):** Die App lädt nur noch die Spieldaten (~37 MB,
+`Aschen-<Build>-<Hülle>.pck` im Release „android“), prüft die Prüfsumme und startet neu. `scripts/boot.gd` (erstes Autoload)
+legt sie beim Start über die App, `ui/update_button.gd` fragt beim Start und beim Zurückkehren nach dem neuesten Build. Zwei
+Fehlstarts → Update wird gelöscht, die App läuft mit ihren eigenen Daten. Spielstände bleiben. **Eine neue APK von Hand ist nur nötig,
+wenn sich die Hülle ändert:** Godot-Version, `project.godot` (auch neue Autoloads), `boot.gd`, `assets/ui/fonts/`, Android-Teil
+von `export_presets.cfg`. Also diese Dateien nur ändern, wenn es sein muss, und Max dann sagen, dass er neu installieren muss.
+
+**Große Kiefern und echtes Baumfällen (23.12., Max: „so groß wie in echt“, „dass er umkippt und da dann liegt“; freigegeben):**
+Bäume 8–15 m statt rund 3 m, mit Bartflechten, Nadelteppich und glimmendem Baumrest. Im Umkreis von 4,5–7,5 m um den Helden
+werden Kronen kahl (jeder Baum liegt belaubt und kahl im Atlas), damit man Held und Gegner sieht. Nach `Config.tree_fell` 8 Hieben
+kippt der Baum weg vom Helden, schlägt auf (Staub, Klang, Kamerastoß) und bleibt liegen; die übrigen 32 Holz kommen aus dem Stamm,
+der dabei erst die Nadeln verliert und dann kürzer wird. Holzmenge gleich, Spielstände bleiben gültig (`forest.standing`). Der Held
+schwingt beim Hacken Axt bzw. Spitzhacke. Bildzeit im Container wie vorher. Clip: Projektordner look/kiefern_gross/.
+Offen: Bildrate am Handy, Klang (`creak`, `timber`), Gegner unter Kronen weiter weg.
+
+**Sichtbares Getreide (23.12., Max: „Man sieht nicht, wie das Getreide wächst“; reif = fahles Stroh, seine Wahl).**
+`fortress/field_crops.gd` (`FieldCrops`, ein MultiMesh + ein Boden-Netz je Farm): Furchen und Halme je Beet nach der echten
+Reife (`cell_state`/`cell_t`): leer, Keim, halbhoch, Ähren, reif, Stoppeln bis zur neuen Saat. Beim Wachsen ändert sich nur
+der Shader-Wert `cells` (`getreide.gdshader`, Boden `acker.gdshader`). Battery Saver: weniger Büschel.
+
+**Geist des Ahnen (23.12., Max: „Fahler Geist“; Ahnenmasken Build 3 von 3):** In der Schicksalsnacht der getragenen Maske
+(gefallen: Nacht seines Todes, Sieg: jede Boss-Nacht) tritt er beim Helden aus der Asche und kämpft bis zum Morgen mit seinem
+Lieblings-Skill (Grundform, Karte I). `ancestor.gd` = Verhalten, `look/ahne.gd` = Aussehen. Schaden `Config.ancestor_damage`
+0,5 des Helden (wächst mit dessen höchster Angriffsstufe), alle `ancestor_interval` 1,9 s; Rache-Bonus gilt auch für ihn.
+Unverwundbar, Gegner beachten ihn nicht. Test: 4 Kriecher in 13 s teils bis ganz erledigt, je nach Skill.
+
+**Aschkrähe im Stil der neuen Gegner (23.12., Max: „Krähen an Gegner angleichen“; freigegeben):** Körper aus Formeln
+(`crow`, `crow_wing`, `crow_sack` in `gegner_formen.py`): aufgerissener Rücken mit Glut, nackter Schädel, verkohlte Federspitzen,
+Beutel als Beute. Flügel aus Arm und Hand, `crow._flap` schlägt, segelt und rüttelt beim Stehlen. Kein Randlicht (`EnemyBase.rim`),
+an Federn flimmert es. Augenkugeln leuchten nur noch im Dunkeln (auch beim Lichtfresser). Werte unverändert.
+
+**Mehr Nahrung (23.12., Max: „recht wenig Nahrung“).** Engpass war die Kochstelle: ihr Koch trägt Getreide und Brei
+selbst, schneller kochen half in der Simulation kaum. Jetzt 1 Getreide → `Config.kitchen_porridge` 2 Brei (vorher 1, auch
+beim Kochen in der Freizeit), Brot 3 → 5, mit Mühle 4 → 7. Simulation Tag 9 mit je einer Kochstelle, Farm und
+Sammlerhütte (18–22 Bewohner): 83–120 Nahrung statt 50–56, Bilanz deutlich positiv.
+
+**Obere Leiste und Lebensbogen (23.12., Max: „weniger Symbole oben“, „Lebensleiste wie links oben“ = sein Midjourney-Bild):**
+Oben stehen nur noch Tagesuhr (Tag, Phase, Belagerung rot), Holz, Essen in Tagen und Bewohner (`hud.gd` `_draw_topbar`), mit Pfeil
+steigt/fällt; Antippen zeigt 8 s Feuerzeit, Bilanz, Zuzug, Wind. Andere Waren nur im Lager. „Carrying“ nur beim Tragen.
+Leben = roter Bogen am Boden um die Füße (`_draw_player_bars`), Schild weiß; dünner Außenbogen = Verstand (Glut), der Wahn frisst
+ihn von rechts violett. Zahl und Stufenname am Helden sowie `hero_bar_width` gestrichen. Offen (Entwurf, ohne Max' OK): Touch-Knöpfe nur bei Touch.
+Belagerung, Boss-Balken und Meldungen stapeln sich jetzt von oben nach unten (vorher übereinander), Angreiferzahl steht im Titel.
+
+**Dash-Nachbild repariert (23.12., Max: Fehlermeldung „source mesh must be a valid ArrayMesh“):** Seit den Kampfbewegungen (#528)
+griff der Dash statt des Heldenkörpers die Stabspur, das Nachbild blieb leer. Jetzt fest `Figur.body`. Das Nachbild friert nur noch
+die Knochen ein statt das ganze Netz neu zu rechnen (`ImpactFx.ghost`): 0,16 statt 9,5 ms im Container, dreimal je Dash.
+
+**Blut (22.12., Max: „bring blutsplatter mit ins Spiel“).** `scripts/blood.gd` (`Blood.hit` bei Treffern, `Blood.burst` beim Tod):
+Tropfen und Schwaden fliegen in Schlagrichtung (`blut_tropfen.gdshader`, neu gemalt wie der Pinselschlag), Flecken und
+Lachen am Boden (`blut_fleck.gdshader`, Formen `assets/look/blut.png` aus `tools/look/blut_backen.py`), erst nass und
+dunkelrot, nach ~25 s geronnen. Held und Bewohner bluten auch; Steinkoloss nicht (`enemy.bleeds` 0), Wiedergänger wenig (0,7).
+Zwei Zeichenaufrufe für alles; feste Plätze: 320 Flecken / 400 Tropfen (Battery Saver 160 / 200), der älteste zerbröselt.
+Regler „Blood“ (`Config.blood`, 0 = aus, 2 = doppelt). `miniature.gdshader` lässt tiefes Blutrot stehen (wurde zu Schwarz
+entsättigt), Glut bleibt unberührt. Blut brennt nicht (Brandschaden ohne Spritzer), im Bach bleibt kein Fleck.
+
+**Bell Toll als Pinselschlag (22.12., Max: gemalter Kampf-Clip als Vorbild, erste Probe „zu statisch und sauber“; zweite
+freigegeben):** Nur Bild, Schaden unverändert. `AshFx.slam()` ersetzt bei Bell Toll Fahnen und Wellen: Der Boden reißt an der
+Stabspitze auf (`asche_riss.gdshader`, Umriss und Uhr vom Wabenfeld), rund 140 Pinseltupfer fliegen in ungleichen Garben auf
+eigenen Bahnen und werden 14-mal je Sekunde neu gemalt (`asche_strich.gdshader`), danach bricht es viermal aus den Rissen nach.
+Battery Saver halbiert die Tupfer. Clip: Projektordner look/pinselschlag/. Offen: Bildrate am Handy.
+
+**Asche-Kiefern (22.12., Max: „Erstelle solche Bäume, nutze nur Code“, Vorbild Kiefern-Reel von Gab3D; gewählt: Asche-Farben):**
+Der Wald besteht aus Kiefern statt toter Stämme: dicht, halb tot (rostrote Krone), abgebrochen, schief; dazu passende
+Stümpfe. Form (`tools/impostor/tree_hd.gd`), Rindenplatten und Nadeln (`tree.gdshader`, Farben `bake.gd` PALETTE) sind rein
+gerechnet, die Poly-Haven-Rinde ist raus, `tree_mesh.gd` auch (Stumpf = fünfte Atlas-Zeile). `impostor.gdshader`: Wind
+(`wind`), Kronen vor dem Helden werden gerastert durchsichtig (`hero`), Licht trifft die echte Tiefe. Bäume etwa ein Viertel
+höher. Bildzeit im Container wie vorher, Download +1,5 MB. Bilder: Projektordner look/kiefern/. Offen: Bildrate am Handy.
+
+**Kampfbewegungen aus Code (22.12., Max: „genau solche smoothen Animationen“, drei Vorbild-Clips; freigegeben):**
+`scripts/look/kampfkunst.gd` ersetzt die fertigen Angriffs-Animationen des Helden. Eine Pose sind Zahlen (Hüfte, Drehung, Rücken,
+Griff, Stab, Füße), ein Angriff 3–6 Schlüsselposen um den Treffmoment; Arme/Beine per IK. Sieben Bewegungen: Hieb/Rückhand/Wirbel
+(Sichel im Wechsel), Wirbel (Scythe, Ash Storm), Sprungschlag mit Drehung (Bell), Aufwärtshieb (Shadowrend), Stoß (Lance, Light
+Arrow, Hook), Wurf (Ember, Seeds, Bind), Stab rammen (Segen, Purge, Scream). Jeder Hieb klingt 0,12 s aus und fließt in die nächste
+Ausholpose; im Laufen schlägt nur der Oberkörper. Stabspur `shaders/stab_spur.gdshader`; bei der Rückhand fegt das Bodenfeld
+andersherum. Stehen/Laufen wechselt weich (`Figur._pace`). Schaden und Tempo unverändert. ~0,16 ms je Bild im Container.
+Clip: Projektordner look/smooth/.
+
+**Neue Gegner-Körper (22.12., Max: „viel zu unprofessionell … richtig nice modern und brutal“; freigegeben 23.12.):** Alle acht Gegner sind
+eigene Figuren, komplett aus Formeln: `tools/figur/gegner_formen.py` (Baukasten `form.py`: Abstandsfelder → feines Netz → Spielnetz mit
+UV, Gewichten und gebackenen Texturen), dann `gegner_bauen.gd` → `assets/look/gegner/`. `Figur.enemy(art, glut, größe, rollen)`, starre
+Teile `EnemyBase.add_part`. Glut steckt in der Leuchttextur, ein Durchgang statt zwei. Fleck unter den Füßen (`ground_shadow`). Boss-Farbton
+je Stufe in `boss.gd TIERS`. Ranger-Gewand gelöscht. Ersetzt auch den alten Steinkoloss (Blender); der Weg
+über starre Blender-Teile ist gelöscht (`blender_model.gd` liefert nur noch die Kiste). Werte, Tempo und Trefferflächen unverändert.
+
+**Rammbock-Träger (22.12., Max: „wirre Konstruktion … viel zu viel Schaden, ohne Vorwarnung“; freigegeben 23.12.):** Die Ramme hängt rechts an
+vier Ketten an einem Gerüst auf seinem Buckel (`rig` in `gegner_formen.py`), links ein Gegengewicht; `Breaker.Carry` lässt sie pendeln und
+führt beide Hände per IK (`Figur.reach`, auch für den Stab des Helden). Gegen den Helden: 1,3 s Ausholen mit Warnstreifen am Boden
+(`breaker_windup`), Richtung steht ab Beginn fest, Schaden 11 statt 18 (`breaker_damage`), Pause 1,5 s. Vorher traf er sofort bei
+Berührung. Nebenbei behoben: im Lager brach `_physics_process` das Ausholen von Verlorenem, Schildträger, Wiedergänger und Nacht-Boss in jedem Bild ab, sie
+schlugen dort nie zu (`_raid_fights`).
+
+**Gegner-Bewegungen im selben Stil (22.12., Max: „danach auch Gegner“; freigegeben 23.12.):** `tools/figur/gegner_backen.gd` rechnet
+Posen mit `Kampfkunst` und backt sie in `assets/look/figur/gegner_kunst.res` (kostet im Spiel nichts extra). Wiedergänger: beide
+Fäuste/Kralle, Kriecher: Sprung vor dem Biss, Schleuderin: Wurf mit Ausholen (Geschoss fliegt im Treffmoment), Schildträger:
+Schildstoß, Boss: Schwerthieb und Sprungschlag (Fläche). `Figur.enemy_act(rolle, zeit)`: `zeit` = Sekunden bis zum Treffer, nur das
+Ausholen dehnt sich. Treffer ab 3 Schaden: Zurückzucken (nicht Boss, Ramme, Kriecher; unterbricht keinen Angriff). Schaden,
+Vorwarnung und Tempo unverändert.
+
+**Asche-Skills (22.12., Max: Effekte aus dem Reel „Aurea Fyllo“ als dunkle Asche; „Einbauen, Lanze fahl“; dann „mach die
+anderen skills, pass es dem Hexagonfeld an, das kannst du smoother“):** Nur Bild, Schaden unverändert. Wabenfeld und Effekt
+teilen eine Uhr (`HexField.clock` in `scripts/hex_field.gd`): Beim Ausholen kriecht Glimmen vom Helden nach außen, beim Schlag
+läuft in 0,2 s eine Front über die Waben, dann verglühen sie (0,95 s). `skills/ash_fx.gd` füllt genau diese Waben:
+`slash` (Sichel, Schneide folgt dem Wabenrand), `beam` (Lance, Light Arrow, Purge), `thorns` (Shadowrend, Binding Light),
+`plumes` (alle übrigen), `meteors` (ferne Formen), `wave` (Rundum-Formen, Explosionen), `chain` (Chain Hook). Lichtskills in
+Knochenlicht (`pale`). Ash Storm = Trichter, Bulwark = `ash_dome.gd`. Ersetzt und entfernt: `bell_wave.gd`, `hex_glow.gdshader`.
+Bilder und Clip: Projektordner look/asche_skills/. Offen: Bildrate am Handy.
+
+**Große Karte (22.12., Max: „mindestens ne halbe Minute laufen, bevor man einen neuen besonderen Ort sieht“; gewählt: 30 s
+Abstand + Heimweg-Schrein):** `scripts/zones/outland.gd` – Halbkreis um das Tor, Radius 405 m (rund 25-mal so groß), je Lauf
+ausgewürfelt. Vier Wegmarken 195 m, sechs (mit Boss) 382 m vom Tor, alle mind. 183 m auseinander. Ausgetretene Pfade (`TRAILS`,
+Boden-Shader `trail`), etwa alle 6–10 s ein kleiner Fund (Pilze, Erzader, Feuerstelle, Gerippe, Grab mit Hinterhalt:
+`small_find.gd`), dichter Wald als Rand. Gegner erscheinen bis 55 m um den Helden und verschwinden ab 75 m. Randschein 215 m.
+Heimweg-Schrein je Wegmarke (`home_shrine.gd`): einmal am Tag 3 s knien → Lagerfeuer, Treffer bricht ab. Bäume (~11 000),
+Felsen, Funde und Bodenkacheln gibt es nur rund um den Helden; gemessen gegen #524: gleiche Ladezeit, Bild etwas schneller.
+Alte Spielstände: Dorf bleibt, draußen wird neu angelegt (`Run.MAP_V` 2). Die Zonen draußen (`ZoneDefs.ZONES`) sind weg.
+
+**Rückmeldung zu #523 (22.12., Max: „Kutte etwas zappelig, sonst nice“):**
+- `Figur.Cloth` ruhiger: Tempo in m/s (unabhängig von der Bildrate), Stoff macht 80 % der Körperbewegung sofort mit
+  (`FOLLOW`), Bein-Druck kommt/geht weich (`PUSH`/`FALL`) und gibt keinen Schwung. Zittern der Säume im Test (120 Hz
+  Bild, 60 Hz Bewegung): Stand 231 → 10, Gehen 399 → 104, Rennen 1201 → 276, Dash 1192 → 244 m/s².
+- Laternen-Leiste im HUD gestrichen. Das Glas am Gürtel zeigt das Öl (`lantern.gd` FLAME → EMBER → SOOT = aus) und
+  hängt immer aufrecht; Lichtstärke fällt stärker mit (0,6–1,6). Im Wahn lügt jetzt das Glas statt der Leiste.
+- `dash_duration` 0,18 → 0,21 (gut 15 % weiter: Dash 3,6 → 4,2 m plus Ausrutschen).
+
+**Held „Wächter“ neu aufbereitet (22.12., Max: „Ja, einbauen“).** Max: „cleaner, professioneller, ähnlich wie
+Diablo 4“. Ursache des alten Looks: Bilder saßen ~25 px neben dem Modell, Seiten waren verschmiert, Ärmel/Kutte verwachsen.
+- `tools/figur/waechter_backen.py` (trennt Rumpf, Ärmel, Beine; Bettrolle als Form; backt Farbe/Relief/Rauheit aus drei
+  Ansichten in `quelle/ansicht_*.png`) → `waechter_bauen.gd` → `waechter.res` + `waechter_{farbe,normal,orm}.png`.
+- Stoff: `Figur.Cloth` (Pendel an 28 eigenen Knochen, Beine schieben die Kutte), ~0,06 ms je Bild im Container.
+- `shaders/waechter.gdshader` (ersetzt moench): eigenes Randlicht mit Relief (`Lights.set_rim`), Saum glimmt (`ember`).
+- Laterne am Gürtel (`Figur.hang_lantern`) statt gelber Scheibe an der Hand; Stab gedrechselt (`_turned`).
+- `rim.gdshader`: abgewandte Flächen leuchten nicht mehr weiß (gilt für alle Figuren).
+
+*Kurz halten. Älteres steht in `docs/FORTSCHRITT_ARCHIV.md`; wie alles zusammenhängt in `docs/SYSTEME.md`.*
+
+**Licht lesbarer (22.12., Lupe Schritt 1, Max „Ja“):** Tag kühl-grau und deutlich heller (`day_night.gd` DAY_* Ambient
+0,95 / Sonne 0,95, `Config.darkness_day` 0,6 → 0,2, Tagesschleier + Dunst kühl, Boden draußen `out_dim` 0,85), Nacht
+unverändert. Tag-Sicht im Spiel davon entkoppelt (`Lights.DAY_SIGHT_NIGHT` 0,625 = alter Wert). Randlicht
+`readable_rim` 0,6 mit pow 3,5 (schmaler Saum). Pfützen spiegeln fahl grau mit Kräuseln + nassem Saum
+(`look_ground.gdshader`). Asche 650 Flocken, nahe Flocken höchstens 1,3× groß, vor dem Helden nur jede dritte.
+Bilder: Projektordner look/licht_lesbar/.
+
+**Kupferstich ganz raus (22.12., Max: „ist eigentlich schon lange draußen“):** Die Schraffur am Lichtrand
+(`darkness.gdshader` `engrave`, `Config.look_engrave`, Regler im Werte-Menü) war noch an und lag als schräges
+Streifenmuster über dem Boden. Komplett gestrichen, samt Shader-Wert `fade` (nur für die Striche).
+
+**Wald als Impostor (22.12., Max: „wir versuchen es mal“, Idee aus Video „Octahedral Impostor“):** Bäume sind je ein Viereck
+zur festen Kamera (`shaders/impostor.gdshader`), Bilder aus `assets/look/wald/baum_{farbe,normale,tiefe}.webp` (je Wuchsart
+8 Drehungen), gebacken mit `tools/impostor/bake.gd`, danach `saum.py`. Normalenbild = Laterne beleuchtet mit Relief,
+Tiefenbild = Figuren stehen richtig hinter Stamm/Ästen. `forest.IMPOSTOR_RECT` kommt aus der Ausgabe des Bäckers.
+Wegmarken-Bäume bleiben 3D. Später möglich: Felsen, Ruinen.
+
+**Karte lesbar (21.12., Max: „einzigartig, düster, hochprofessionell“, Glutader gestrichen):** Entwurf
+https://claude.ai/artifact/VFiA5jmqpW3nB8JJRwTFGG. `scripts/look/wegmarken.gd`: Torschlucht vor dem Tor (zwei Basaltgrate,
+am Tor niedrig, je ein Schleichpfad), zehn Wegmarken je Zone mit eigener Silhouette und Akzentfarbe (Glut/Mond/Grün/Rot),
+gezeichnet über der Dunkelheit (22.12.: Max' Midjourney-Bilder `assets/look/wegmarken/`, `LookProp.make(…, over)` →
+`shaders/look_prop_mond.gdshader`, gemeinsamer Teil `look_prop.gdshaderinc`; Helligkeit DAY_TINT 0,75 / NIGHT_TINT 0,6 /
+MOON_LIFT 0,7, Kollision je Marke in MARKS) mit
+eigenem Schein (`darkness._update_cold`, Gruppe „wegmarke“, nur Bild). Gebietstitel über `hud.found` (einmal je Besuch,
+11 m), Randschein für Wegmarken außerhalb des Bildes (`shaders/randschein.gdshader`). „Food N“ nur bis 7 m.
+Arena-Schild weg (Speere mit Bannern). Bäume/Felsen weichen Graten und Wegmarken. Offen: Regionen
+mit eigener Handschrift (Boden, Dichte), Krähen fliegen auf, Rauch aus dem Schlot.
+
+**Battery Saver (21.12., Max: Handy wird warm):** `Config.power_save` (am Handy Standard an), Werte über `Config.eco(voll, sparen)`.
+Sparen: höchstens 30 FPS, pausiert/Menüs 15 (`Config._process`), 3D-Auflösung ×0,75, Lichtkarte ×1,7 gröber, Schatten nur an
+den 4 nächsten Lichtern (8 Werfer je Licht), Lichtschein 4, keine Tilt-Shift-Unschärfe, Asche/Funken/Treffer-/Rauch-Teilchen
+halb. Knopf ganz oben im Werte-Menü „Graphics: Battery Saver / Full Glory“. Renderer Compatibility: kein FSR/SSAO/Glow.
+
+**Große Dorf-Dateien aufgeteilt (20.12., Max):** Spiel unverändert. `fortress.gd` 3.529 → 846 Zeilen, `resident.gd`
+3.031 → 1.369, `building.gd` 2.697 → 1.056; die Teile liegen in 18 eigenen Dateien (Übersicht in `docs/SYSTEME.md`,
+Abschnitt „Teilsysteme“). Nebenbei: `class_name` für Festung/Bewohner/Gebäude statt Preload-Konstanten,
+`is_outside_kind` = `is_outwork`, ungenutztes `armed_target` gestrichen. Neue Prüfungen: `tools/pruefen/speichern.tscn`
+(Speichern + Laden) und `SIEGE=1` für die Simulation.
+
+**Rat „Acts alone“ fragt nichts mehr (20.12., Max):** Steht der Dorfrat auf „Acts alone“, kommen keine Bitten-Karten
+mehr (auch keine Gespräche, Trauer, Botengänge, Wahn-Verdächtigungen). Holz/Essen-Vorrang ruft der Vorsteher
+selbst aus und meldet es nur (`pleas._act_alone`). Bei „Suggestions“ bleibt alles wie bisher.
+
+**Ahnenmasken nach Lauf, Build 1 von 3 (20.12., Max):** Entwurf https://claude.ai/artifact/DtexmZftLzmaDSiQPkDHDK.
+Maske speichert jetzt Herkunft, Lage, Glut, Flüche, Töter (`stats.last_foe`). Segen-Stärke `p` = (0,4 + `mask_per_night`
+0,055 × Nächte) × (1 + `mask_per_glut` 0,1 × Glut), Last-Stärke `bp` 0,5–1,5 nach Messwert (`Run._scaled`, Zahlen im Text
+wachsen mit, `_scale_text`; alte Masken 1,0). Vermächtnis: Rache +`mask_vengeance` 30 % gegen die Gegnerart des Töters
+(`combat.hit`), Fluchbrecher (Sieg-Masken: Flüche des Ahnen wirken halb). Stimme `Run.whisper` beim Aufheben und in der
+Schicksalsnacht (gefallen: Nacht danach; Sieg: Boss-Nächte, `siege._night_step`). Build 2: Masken-Bild `MaskArt.texture(m)` (scripts/mask_art.gd): Grundmaske je Herkunft
+(assets/ui/masken/, aus Max' Raster docs/konzept/ki/masken_raster.png; alte Masken fest nach id), darüber Risse (Sieg
+Gold, Niederlage dunkel + ausgebrochenes Stück), Kerben je Nacht, Segen-/Last-Zeichen, Old Wound je Gegnerart,
+Glutadern, Fluch- und Lage-Spuren. Zu sehen in der Gruft (Bild neben dem Knopf), vor dem Tor (Sprite3D) und im Gesicht
+des Erzfeinds (hängt an seinen Augen). Build 3 siehe oben.
+
+**Feinschliff (20.12., Max):** Asche fällt beim Dash nicht mehr kurz schneller (Flocken-Kasten richtet sich nach
+`camera_width`, nicht nach dem Dash-Zoom-Kick). Dash-Klang startet 0,06 s in die Datei (`Sfx.play(…, from)`), knallt sofort.
+Holzfäller/Steinhauer: Hack-Klang genau beim Auftreffen der Axt/Hacke (`Figur.tool_hit`, rechte Hand fällt unter 1,2 m),
+nicht mehr beim Abschluss des Sammelns (`take_one(…, false)`). Farm: flache Acker-Keile und grüne Wachstums-Klötze
+gestrichen (flackerten auf dem unebenen Boden), Pflöcke bleiben; was wächst, steht im Schild. Held klemmte nach dem
+Bauen zwischen zwei Häusern: `player.unstick` sucht jetzt einen Fleck mit 0,8 m Luft und befreit ihn auch, wenn er ringsum
+eingeschlossen ist: drückt er 1 s gegen etwas, ohne voranzukommen, prüft `_check_pocket`, ob er von dort 6 m weit
+kommt (0,5-m-Felder), sonst springt er aus der Ecke (Zäune ab 0,1 m Höhe zählen). Prüfungen nutzen jetzt die echte Körperbreite
+(`BODY_R` 0,39 statt 0,3 m). Notausgang (Max): kommt er 3 s lang beim Laufen keine 0,5 m pro Sekunde voran, steht er
+wieder neben dem Lagerfeuer („Stuck – back at the fire“).
+
+**Starke Karten holen länger aus (20.12., Max):** Wabenwert = Summe der Schadensanteile (Gelb 0,25 … Lila 1); je Punkt
+über `form_windup_free` 3 kommen `form_windup_per_point` 0,1 s Ausholzeit dazu (`SkillData.form_windup`, `skill_bar.cast_time`).
+Pfeil+Linie 0,65/0,95/1,33 s, Reap+Fächer 0,85/1,15/1,62 s, Glocke+Nova 1,6/1,9/2,35 s. Karten zeigen „+x s wind-up“.
+
+**Formen im Legacy (20.12., Max):** Kampfschule gestrichen. Formen-Karten kauft man im Hauptmenü unter Legacy → Shapes
+mit Erbe-Asche, sie bleiben für alle Läufe (Erbe "forms": {Form: Stufe}, `ui/shapes_page.gd`, `skill_bar.legacy_forms`).
+Preise `legacy_form_price` 20/35/50 (einfach/mittel/stark), `legacy_raise_price` 30 (II) / 60 (III). Alte Spielstände:
+Gekauftes wandert einmal gratis ins Erbe, Kampfschulen verschwinden. Heilerstube braucht nur noch den Kräutergarten.
+
+**Grundformen = Karten (20.12., Max):** Kein Angriff hat mehr eine eigene Reichweite; auch die Grundform trifft nur die
+Waben ihrer Karte (Stufe aus der Kampfschule, Schadensfarben). Neue Grundkarten: Sense Sichel, Glut + Fessel Ferner Kreis,
+Saat Streuregen, Läutern Stern, Schrei Fächer (Rest wie vorher). Linie jetzt 7/9/11 Waben, vorn lila, hinten gelb.
+Long Cut/Far Shot/Maw = Karte eine Stufe größer (über III: +25 % Schaden); Lance a = Dawn Ray (Laternenlicht), Hook b =
+Heavy Chain, Bind a = Searing Light. Eigenes Bild: Welle (Glocke/Läutern/Schrei), Strahl auf der Linie. Alte Reichweiten-
+Werte (bell_radius, rift_length …), Glut-Geschoss und Grundform-Funktionen gestrichen.
+
+**Kampfschule (20.12., Max):** Ausbau-Knopf direkt oben auf der Bildseite (`school_page.UP`, vorher nur hinter
+„‹ Building“ zu finden). Form-Karten zeigen alle passenden Angriffe als Zeichen (bis 5 je Zeile, 2 Zeilen): eigene hell
+und vorn, übrige grau (`FormCard.users/owned`, „+N“ gestrichen).
+
+**Absturz-Fix (19.12.):** Kräutergarten setzen ließ die App abstürzen (Platzberechnung lud die fehlende Datei
+`kraeutergarten_3` statt `obstgarten_3`). Jetzt `Building.look_file()`; neuer Bautest `tools/pruefen/bauen.tscn`.
+
+**Verschlanken, Runde 2 (19.12.)** (Max' Wahl nach dem Whiteboard).
+- **Gestrichen:** Combo-/Übergangs-Knopf (Nachsetzen, Ketten-Boni), Wachturm besteigen samt Wachtürmen/Außenposten,
+  Fackelpfähle + Laternen-Ausbau + Feuerstellen draußen (Bewohner arbeiten nur noch im Hain und an Hütten; Torchbearer füllt
+  jetzt die Laterne), Patrouillen + Wachstube (Begleitschutz weg; Heiler warten an der Heilerstube), Schmelze, Gerberei,
+  Brauerei, Obstgarten als eigene Art, Ausrüstung Kopf/Handschuhe/Beine. Alte Spielstände: gestrichene Arten fallen weg,
+  Obstgarten → Kräutergarten St. 2, Runenwörter wandern auf den neuen Platz.
+- **Tor = ein Stufenweg:** Holz → Bohlen → beschlagen (Feuerpfeile, +6 Holzkohle) → Eisen → **Torhaus** (St. 5, braucht
+  Werkstatt, 14 Bretter + 16 Stein + 6 Eisen, `gate_health_5` 1300): zweiter Steg oben mit 4 Plätzen (12 Schützen).
+  Steinwerk-Technik weg. Der zweite Steg ist ein Platzhalter aus Kästen (`gate._upper_deck`) – Vorlage für Midjourney offen.
+- **Ausbau statt eigener Gebäude:** Eisenmine St. 2 = Rennofen (mit Holzkohle direkt Eisen, Lager-Erz zuerst), Rinder-/
+  Schweinestall St. 2 = Gerbgrube (Häute → Leder), Wirtshaus braut jeden 3. Gang 2 Bier, solange < `inn_beer_stock` 8,
+  Kräutergarten St. 2 = jede 2. Ernte Obst (Bild `obstgarten_2/3`). Schmiede braucht Eisenmine St. 2.
+- **Ausrüstung 3 Plätze:** Waffe, Rüstung (`gear_armor_hp` 70), Stiefel; Fassungen 4/4/3. **Talismane öfter:**
+  Rottenführer 40 %, Bosse 75 %, davon 75 % Talisman; Verlorene 12 %.
+- **Träger:** kommen sofort nach dem Tippen, warten bis die Trage voll ist, der Erste nimmt Holz/Essen/Stein komplett mit.
+- **Bewohner-Menü** = reine Liste; Besetzen −/+ nur im Gebäude-Menü.
+- **Token sparen:** Prüf-Werkzeuge im Repo (`tools/pruefen/`, siehe `docs/SYSTEME.md` „Prüfen“).
+- **Paranoide Bitten** (Max' Idee): ab Wahnstufe 1 andere Gespräche je Stufe (`pleas.TALK`), unter jeder Bitte flüstert
+  der Wahn (`VOICE`); ab Stufe 2 Verdächtigungen gegen andere Bewohner („Watch them“ = Verdächtigter −16 Stimmung/Treue,
+  „You're imagining it“ = Treue +2). Kloster-Bilder `kirche*` gelöscht (Max).
+
+**Verschlanken, Runde 1 (19.12.)** (Thread „Spiel analysieren und verschlanken“, Whiteboard
+https://claude.ai/artifact/Nm3nSbxRPZadudqF9fwLAL; Max' Wahl). Systemkarte für neue Chats: `docs/SYSTEME.md`.
+- **Fokus-Netz + Mindestvorrat gestrichen** (`ui/focus_matrix.gd` weg; Dorfrat und Pflichten übernehmen). Die
+  Warnungs-Bitten „Wood first“/„Food first“ setzen jetzt `fortress.rush` bis zum nächsten Morgen (mehr Helfer holen das,
+  Transport +2,5 Vorrang). Baustellen: nur freie Bewohner bauen (`Config.builders_per_site`).
+- **Ereigniskarten gestrichen** (`ui/event_panel.gd` weg, samt Rationen kürzen und „Verwandte suchen“; `fortress.away`
+  ist nur noch die Tiersuche). Wahn-Entscheidungen sollen in paranoide Bitten übergehen (Max' Idee, offen).
+- **Altar und Kloster sind eins** (Art `church` gestrichen, alte Stände: Kloster → Altar). Altar St. 1: Held betet,
+  Reliquien kommen hierher · ab St. 2: Stimmung +`church_mood` 8 für alle (+2 auf St. 3), Trauer doppelt so schnell,
+  Bewohner beten dort · St. 3: kaltes Licht. Kloster-Bilder gelöscht.
+- Runen und Runenwörter bleiben (Max will sie später schön machen).
+
+**Feedback-Runde nach Build #494 (19.12.).**
+- Schrift: `assets/ui/fonts/Symbole.ttf` (DejaVu-Teilmenge ✓ ✕ ✗ ● ○ ★ ▸ ▾) als 2. Ersatzschrift in `text.tres` – das ✓
+  fehlte überall (Legacy, Priority, Night work …). Legacy: Freigeschaltetes „✓ … – unlocked“ leuchtet wie Gewähltes.
+- Roter Kreis: `EnemyBase._interrupt()` (Verlorener/Boss überschreiben) bricht das Ausholen ab, sobald ein Gegner
+  nicht mehr in `_think` ist (Angst, Bekehren, Bewohner jagen, Belagerung, Tag …).
+- Reap/Nahkampf setzt nicht mehr von selbst nach (Combo-Knopf in Runde 2 ganz gestrichen).
+- Lichtkuppel filigran: feines Wabennetz, schmaler Saum, aufsteigendes Lichtband, haarfeiner Bodenring.
+- Ressourcenleiste: Waren-Symbole (`assets/ui/waren`, Bewohner = `mensch.svg` in Stimmungsfarbe, Nahrung = Brot),
+  wird bei Platzmangel bis 70 % kleiner; Statuszeile kürzt „per day“ → „/day“ und verkleinert die Schrift bis 13.
+- Sicht: Gegner bis `Config.sight_min_radius` 6 m immer sichtbar (auch ohne Laterne/Feuer), Augen bis `eyes_range` 9 m.
+- Ahnenmaske: die gewählte (Standard: jüngste) Maske liegt draußen vor dem Tor (`Run.offered`, `Run.place_mask`,
+  `LootDrop.place` Art "mask" mit Text darüber). Aufheben = tragen (`Run.wear`: Wirkung ab da, verlässt die Gruft),
+  Banner „Brother X's Death Mask – Fury“. Liegenlassen = Lauf ohne Maske, sie bleibt in der Gruft.
+
 **Denkende Bewohner, Schritt 3 + 4 – Dorfrat und Bitten an den Hüter (19.12.).**
 - **Dorfrat** (`fortress/council.gd`, `fortress.council`): alle `Config.council_interval` 15 s Engpass-Kette aus dem
-  Dorfgedächtnis: Essen negativ + Getreide da → Kochstelle; sonst Farm, sonst Sammler · Holz negativ und Vorrat < 1 Tag
-  (Vorsteher klug: 2) → Holzfäller · Getreide stapelt sich → Kochstelle · alle Betten belegt und Essen positiv → Wohnwabe.
+  Dorfgedächtnis: Essen negativ + Getreide da → Kochstelle; sonst Farm, sonst Sammler · Holz negativ und Vorrat < 2 Tage
+  → Holzfäller · Getreide stapelt sich → Kochstelle · alle Betten belegt und Essen positiv → Wohnwabe.
   `_grow`: erst ausbauen, neu nur wenn alle besetzt und höchstens 1 + Bewohner/`council_per_kind` 12 je Art; fehlt
   Material → warten, fehlt Stein/Bretter und niemand stellt sie her → Steinbruch/Zimmerei. Bauplatz-Wertung `best_spot`
-  (Viertel der Art, Nähe zu Hain/Feuer/Feldern, Straße). Vorsteher = klügster Erwachsener; ab Klugheit
-  `council_foresight` 4 plant er voraus, sonst erst wenn es knapp ist; stirbt er, meldet das Spiel den Nachfolger.
+  (Viertel der Art, Nähe zu Hain/Feuer/Feldern, Straße). Vorsteher = klügster Erwachsener (seit 23.12. nur
+  ab Klugheit `council_wits` 4); stirbt er, meldet das Spiel den Nachfolger.
   Schalter im Lager-Menü „Village council: Off / Suggestions / Acts alone“ (Standard Suggestions, Spielstand).
   Vorschläge: blasses Sechseck + „Council: Farm?“ am Bauplatz bzw. über dem Gebäude; vorgetragen vom Vorsteher.
 - **Bitten** (`fortress/pleas.gd`, Karte `ui/request_card.gd`, hält das Spiel nicht an): Held tagsüber im Dorf, keine
@@ -79,7 +999,7 @@ Alles aus mit Wucht 0. Probebild: Projektordner look/dash/probe.jpg.
 **Wirtschaft effektiver (18.12.)** (Max: „Bewohner, die nicht müde sind, auch nachts arbeiten lassen“ + „X freie
 Bewohner folgen dem Helden und bringen die Rohstoffe ins Lager“ + eigene Vorschläge, „setz alles direkt um“).
 - **Träger:** Knopf „Porters 0/3“ neben dem Sammel-Knopf (Taste G, `ui/gather_button.gd`), `fortress.porters_wanted`
-  (Spielstand). Freie Bewohner (`fortress._porter_step`, die dem Helden nächsten) folgen ihm (`State.FOLLOW`); hat er
+  (Spielstand). Freie Bewohner (`fortress.transport._porter_step`, die dem Helden nächsten) folgen ihm (`State.FOLLOW`); hat er
   `Config.porter_take` 3 von einer Sorte und ist im Lager Platz, nimmt einer sie ab (`player.porter_load/hand_over`) und
   bringt sie zum Lagerplatz. Volle Trage stoppt das Sammeln nicht mehr, solange ein Träger kommt. Nur zur Arbeitszeit.
   Träger zählen nicht als frei (`is_free`), bekommen also keine Arbeit.
@@ -110,7 +1030,7 @@ Skill-Zeichen (Midjourney-Bild fehlt), Schleuderer zielen nie auf den Helden, nu
 um 25/35/50 je Stufe (Weglaufen bricht ab, Gesunkenes bleibt, Gebet verbraucht) (`Config.altar_madness`), **1 Gebet pro Tag auf jeder Stufe** (Max), `prayed_day` im Spielstand.
 Ab Stufe 3 beten Bewohner dort wie im Kloster (Stimmung + Trauer, `fortress.altar_level`). Bild: Max' Midjourney-Blatt
 (`docs/konzept/ki/3d/altar_stufen.png`, `freistellen.py altar_stufen=altar,altar_2,altar_3`), alle Stufen 5 m breit.
-Neu in `modelle_3d.gd`: `_canvas` = dünne Leinwand zur Kamera, zeigt nur Gemaltes (Laternen, Gebetsbänder).
+Neu in `modelle_3d.gd` (inzwischen gelöscht): `_canvas` = dünne Leinwand zur Kamera, zeigt nur Gemaltes (Laternen, Gebetsbänder).
 
 **Bauen nur mit Material im Lager (18.12.)** (Max: Eisenmine ließ sich ohne Bretter anfangen). Neue Bausteine
 `fortress.cost_missing` / `missing_text` (Holz: Feuerreserve bleibt; bei Baustellen zählt, was offene Baustellen noch
@@ -122,12 +1042,6 @@ Feuerreserve). „needs: Carpentry, Carpentry“ doppelt behoben. Lücke: Holz/S
 jetzt Gradienten-Rauschen (Wert-Rauschen zeigte sein Gitter als Kästen, die mit der Zeit trieben: Negativ-Rand,
 Schlieren-Länge) und läuft seitengerecht (`da`, vorher hochkant gestreckt). Schlieren je Bildpunkt versetzt
 (`jit`) statt 4 harter Kopien (Namensbalken wurden zu Kästen-Reihen).
-
-**Combos per Knopf (18.12.)** (Max: Übergänge dashten zu oft und unkontrolliert). Die Leiste greift ohne Übergang an;
-wo einer gekommen wäre, öffnet `skill_bar._offer_combo` ein Fenster (`Config.combo_window` 1,5 s): Combo-Knopf über
-dem Dash-Knopf (Taste X) zeigt den Namen + schrumpfenden Ring. Drücken (`fire_combo`) = derselbe Skill noch einmal mit
-Übergang (Bewegung + Wirkung), danach `Config.combo_cooldown` 6 s (Knopf grau mit Sekunden). `chain_fast` gestrichen.
-Schwung 1-2-3 und der kleine Nachsetz-Schritt im Nahkampf bleiben automatisch.
 
 **Neuer Held „Wächter“ mit Kampfstab (18.12.)** (Max: Figur aus dem Hauptmenü als Hauptfigur). Körper = Max' Bild-zu-3D-
 Modell (weiß, 39k Dreiecke, `tools/figur/quelle/waechter_weiss.glb`), mit `tools/figur/waechter_bauen.gd` (headless) auf
@@ -144,789 +1058,11 @@ sickle2, bell, ashstorm); Rundschlag (scythe) = Stoß + eine Drehung (`STAFF_MOV
 großen Bewegungen (Ärmel mit Rumpf verwachsen). Geprüft und verworfen: Sketchfab „Lowpoly Monk Costume“ (bunt, ohne
 Kopf), „Shadow Monk Assassin“ (1,9 Mio. Dreiecke).
 
-**Trefferstopp ganz gestrichen (17.12.)** (Max: Zeitlupe blieb beim Tod und beim Level-Up hängen, „komplett raus“). Keine Zeitlupe mehr (`camera_rig.impact` nur noch Kamerastoß), auch nicht bei kritischen Treffern am Helden und beim Stufenaufstieg.
-
-**Hauptmenü (17.12.)** (Max: „Hauptmenü, in dem man landet, wenn man das Game startet oder die Runde verloren/gewonnen
-hat“, dann sein Midjourney-Bild in Ebenen zerlegt + eigene Schrift). `ui/main_menu.gd` (ersetzt continue_panel und
-game_over.gd) auf eigener Ebene `Menu`; UI und 3D-Welt sind solange aus. Bild = Max' Midjourney-Startmenü mit Titel
-und drei Rahmen (`assets/ui/menue/menue.jpg`, Original `docs/konzept/ki/ui/hauptmenue/menue_midjourney.jpg`); ein
-Shader lässt orange Flammen flackern/züngeln und den Runenkreis + Titelglut pulsieren (zündet beim Öffnen), Glut
-steigt auf. Bild immer bildschirmhoch (Handy: Seiten etwas abgeschnitten; Breitbild: Ränder laufen ins Dunkel).
-Unsichtbare Knöpfe über den gemalten Rahmen (`PLATES` in Bildpixeln): „Continue“ (grau ohne Spielstand), „New Run“,
-„Legacy“ (neu: Erbe ansehen + Herkünfte/Lagen freischalten, vorher in New Run). Nach Sieg/Niederlage Ergebnis +
-Erbe-Gutschrift im dunklen Kasten im Kreis. Unterseiten über abgedunkeltem Bild, Spielstand wird erst beim Losgehen
-gelöscht. Start-Toasts nur noch bei neuem Lauf (`main.intro`). Unterseiten-Knöpfe = Rahmen aus Max' Bild (`assets/ui/menue/knopf.png`, `main_menu._skin`, gewählt = wärmer).
-**Schrift „Ashen“**: aus Max' Musterbild (`docs/konzept/ki/ui/schrift_vorlage.jpg`) nachgezeichnet
-(`tools/ui/schrift_zeichen.py` + `schrift_bauen.py`, potrace → `assets/ui/fonts/Ashen.otf`, 78 Zeichen: A–Z, a–z,
-0–9, Satzzeichen, ’ · –). Ist jetzt die Schrift für alles (`text.tres`); fehlende Zeichen (Klammern, %, „ “ …) kommen
-aus Alegreya. Cinzel gestrichen. Lücken: kein Kerning, Großbuchstaben auf gleiche Höhe gezogen (im Musterbild
-schwankten sie). Offen: Knopf „Main menu“ im Spiel, Menümusik.
-
-**Formen nur per Kauf + Menü-Vorlage (17.12.)** (Max: „jeder Skill hat erstmal nur eine Hexagon-Karte, die restlichen
-muss man sich kaufen“). Jeder Angriff hat am Anfang nur seine Grundform; `SkillData.SKILL_FORMS` listet je Skill die
-passenden Formen (jede Sonderform passt zu 2–4 Skills), gekauft in der Kampfschule gilt eine Form für alle passenden
-Skills (auch Linie/Fächer/Nova/Fernkreis kosten jetzt). Sperre „andere Formen ab Skill-Stufe II“ gestrichen. Auf jeder
-Form-Karte der Kampfschule stehen die Zeichen der eigenen passenden Skills, dahinter „+N“ (`FormCard.users`). Alte
-Spielstände verlieren die bisher freien Formen. Gebäude-Menü und Karten nach Max' Midjourney-Vorlage
-(`docs/konzept/ki/ui/menue_vorlage.jpg`, zugeschnitten mit `tools/ui/menue_vorlage.py`): Glut-Leiste oben, Leiste
-unten, Steingrund (`UiStyle.sheet()`), Karte mit Goldrand (`UiStyle.draw_card`). Offen: Knöpfe noch blaues Eisen.
-Kampfschule (Max: „mein Bild nehmen, wie es ist“): ganze Bildseite `school_page.gd` = Max' Bild (KI-Text entfernt,
-geschärft, `assets/ui/kampfschule.jpg`), vier Form-Karten je Seite in den Rahmen, Blättern; Antippen lernt die Form,
-danach hebt es sie auf II/III; Lagerbestand oben, Kosten rot wenn zu wenig, Antippen sagt, was fehlt. „‹ Building“ führt zum normalen Gebäude-Menü (Ausbau). Seite ist top_level + touch_blocker (sonst nahm die Handy-Steuerung die Finger).
-
-**Nasser Boden + Dunst (17.12.)** (Paket 2 zum Midjourney-Bild, Max: „Jo, do it“). Boden-Shader mit Glanz
-(`look_ground.gdshader` wetness): feuchte Erde etwas dunkler und matt glänzend, Pfützen auf Wegen und in Senken
-(dunkel mit einem Hauch Himmel, fast glatt), in denen Feuer und Mond echte Glanzlichter werfen. Dunst: der obere
-Bildrand verschwimmt nicht mehr ins Schwarz, sondern in einen Schleier (nachts kalt-blau, am Tag warm-grau,
-`miniature.gdshader` haze). Regler „Wet ground“ und „Haze in the distance“ (0 = aus). Echte Spiegelbilder gehen im
-Browser-Renderer nicht. Offen: Paket 4 (Häuser feiner bemalen, braucht Max' Bilder).
-
-**Mondnacht wie im Midjourney-Bild (17.12.)** (Max ließ einen Screenshot von Midjourney „wie Diablo 4“ umgestalten,
-wählte Paket 1 + 3). Nachts ist es außerhalb des Lichts nicht mehr fast schwarz: kaltes Mondlicht (Mond ×8, Grundlicht
-×1,6 in `day_night`), Finsternis höchstens 0,55 und kalt-blau (`darkness.gdshader` moonlight), Schatten blaugrau
-(`miniature.gdshader` moon); Holz und Dächer behalten im warmen Feuerschein ihre Farbe (Aschewelt nur noch im Dunkeln).
-Gegner bleiben im Dunkeln unsichtbar (enemy_sight). Held und Bewohner werfen lange Schatten vom Feuer weg
-(`darkness._figures`, nur Bild, `Config.shadow_figure` 0,22 m). Regler „Moonlit night“ und „Figure shadows“ im
-Werte-Menü. Schrift: alle Texte ohne eigene Schrift jetzt in Alegreya (OFL, SemiBold, Normalziffern,
-`assets/ui/fonts/text.tres` als Projekt-Schrift), Cinzel bleibt für Titel. Vergleich im Projektordner
-`look/mj_vergleich/`. Offen: Häuser feiner bemalen (Paket 4); Fenster leuchten
-weiter nur, wenn jemand drin ist (Max' frühere Entscheidung).
-
-**Direkt zum Abnehmer (17.12.)** (Max: „Gebäude bringen ihre Rohstoffe direkt zu Gebäuden, die sie brauchen, wenn das
-näher als das Vorratslager ist“). Gab es schon, aber nur bis 6 m Abstand. Jetzt geht jede Ware direkt zum nächsten
-Gebäude, das sie braucht (alle Zutaten aller Rezepte: Hof → Backhaus/Brauerei/Kochstelle, Holzfäller → Zimmerei/Werkstatt,
-Mine → Rennofen …), sobald es näher liegt als der Lagerplatz (Luftlinie Mitte zu Mitte, `fortress._direct_dist`);
-wie beim Lager erst mit voller Ladung (oder so viel, wie gebraucht wird). Baumenü zeigt die Partner nach derselben
-Regel. `neighbor_radius` gestrichen. Lücke: Luftlinie, Wege durchs Tor werden nicht eingerechnet.
-
-**Treffer knackiger (17.12.)** (Reel „Make hits punchy“, Max: „Jup“). Gegner leuchten beim Treffer 0,08 s grell weiß
-(Eigenleuchten statt nur weißer Farbe, `enemy_base.FLASH_TIME`; Leuchten wird beim Bau schon eingeschaltet, eigene
-Glut der Blender-Modelle bleibt), federn 0,14 s gestaucht zurück (`SQUASH_TIME`, schwer ×1,6). **Trefferstopp
-gestrichen** (Max: „fühlt sich an, als würde es ruckeln“): keiner mehr bei Treffern, Tod, Kombos; nur noch, wenn der
-Held selbst ≥ 20 % Leben auf einmal verliert (80 ms, `player.take_damage`) und beim Stufenaufstieg. Kamerastoß bleibt.
-**Probe:** beim Tod schwillt der Gegner ~85 ms an und blitzt weiß, dann zerfällt er wie bisher. Alles über „Wucht“.
-
-**Stufenaufstieg mächtiger (16.12.)** (Max: „inverted Design von außen nach innen in den Helden hinein ziehen und dann
-mit den Hexagons von innen nach außen mit ganz feinen weißen Linien … kurz shaken“). Beim Aufladen (jetzt 0,8 s) zieht
-sich das Negativ mit hellem Rand vom Bildrand immer schneller in den Helden (`miniature.gdshader` „pull“,
-`hud.invert_pull`), dann läuft die Wabenwelle als feine weiße Linien 11 m nach außen (statt gold), Kamerastoß voll (1,0).
-
-**Wind der Nacht, Patzer, Ahnengruft (19.12.)** (Warhammer-Recherche, Max: „Starte mit 1 und 2“). 1 **Wind der Nacht:**
-jede Nacht weht ein Element (Light, Shadow, Fire, Blade, Resonance) stark (+30 %), ein anderes schwach (−20 %), nur nachts
-(`siege.wind`, aus `Run.world_seed` + Tag, nicht gespeichert). Ansage abends, Statuszeile „Wind +Fire −Shadow“.
-2 **Patzer:** ab Wahn 50 (8 %) bzw. 75 (16 %) artet ein Angriff aus: ×1,5 Schaden, lila Blitz, „Miscast!“, draußen reißt
-4,5 m neben dem Helden ein Glutriss mit 2 Kriechern auf (`spawner.spawn_miscast`), im Dorf 8 % Leben Rückschlag.
-3 **Ahnengruft:** Messwerte je Lauf in `Run.stats` (Kills je Skill, Wahn erhalten/geheilt, Leben geheilt, Bewohner gerettet
-(Gegner erschlagen, der einen Bewohner jagte, oder Heilen/Schild auf Bewohner = ¼), Rohstoffe vom Held, Schaden je Gegnerart,
-Tode des Helden, tote Bewohner, Torbrüche, Gebaut). Am Laufende entsteht eine Totenmaske (`Run.make_mask`): Segen = guter
-Wert mit dem höchsten Anteil am Bezugswert je Nacht (`Run.BOONS`), Last = schlechter (`Run.BURDENS`). Gruft im Erbe
-(`crypt`, max. 10). Beim Start („New Run“) 1 Maske wählbar; sie zerfällt nach dem Lauf, außer bei Sieg. Masken verlorener
-Läufe trägt ein Erzfeind (häufigste Schadensquelle, sonst Lost One): ab Nacht 3 jede Nacht, ×6 Leben, ×1,5 Schaden,
-im Dunkeln sichtbar; erschlagen → Maske wieder frei. Lücken: Bezugswerte geschätzt (Balance), Gruft nur im jeweiligen
-Browser/App, Masken haben noch kein Bild, Erzfeind ohne eigenes Aussehen/Namensband.
-
-**Stufenaufstieg saftig (16.12.)** (Reel „Make level ups juicy“, Max: „Jo, könnte nice sein“). 1 Beim Tod fliegen
-3–8 Glutkörner vom Gegner in die XP-Leiste (`hud.xp_embers`), die Leiste füllt sich erst, wenn sie ankommen (blitzt
-gold, leises Ticken). 2 Volle Leiste lädt 0,45 s pulsierend auf. 3 Knall: Wabenwelle 7 m um den Helden
-(`cast_indicator.wave`, Glut-Shader), Asche-Druckwelle am Boden (`ImpactFx.shockwave`), Funken, Trefferstopp + Kamerastoß,
-Gegner im Umkreis 6 m werden zurückgeworfen. 4 Warmer Lichtblitz, „Level N“ springt groß auf. 5 Nach 0,85 s öffnet das
-Menü, die Karten klappen nacheinander mit Überschwung auf (`levelup_panel._pop_in`). Läuft in echter Zeit
-(`hud._level_step`), Stufen ohne Glut (Talisman-XP) feiern sofort. Dabei die großen Skillkarten (#445) wieder mit
-dem englischen Stand (#446) zusammengeführt. Lücke: Speichern in den 1,3 s zwischen Aufstieg und Kartenwahl verliert die Wahl.
-
-**Spiel auf Englisch (16.12.)** (Max: „Deutsch klingt nicht so nice … ändere es einfach direkt so, wie du denkst“).
-Alle rund 1.800 Texte im Spiel stehen jetzt fest auf Englisch im Code (keine Sprachwahl, kein `tr()`), Spielname „Ashen“
-(auch App-Name; APK-Datei heißt weiter `Aschen.apk`). Bewohnernamen englisch-mittelalterlich (Hanna → Edith …, Geschlecht
-gleich). Neue Texte ab jetzt auf Englisch schreiben. Kommentare, FORTSCHRITT und Gespräche bleiben deutsch.
-Gestrichen: Flüstern des Wahnsinns (Text am Rand + Klang `whisper`). Interne Schlüssel (`"holz"`, `"kochstelle"` …)
-bleiben deutsch; `bond_kind` heißt jetzt „Sibling“/„Partner“ (alte Paare im Spielstand verlieren die Bindung).
-Ausgewählte Namen: Kochstelle = Cookfire, Wirtshaus = Tavern, Köhlerei = Charcoal Pit, Rennofen = Bloomery, Kloster =
-Monastery, Kampfschule = Training Yard, Festplatz = Feast Ground, Sichelhieb = Reaping Strike, Morgengrauen = Daybreak,
-Wahnsinn = Madness (lucid/uneasy/marked/lost), Lichtfresser = Lighteater, Rottenführer = Pack Leader, Hauptmann = Captain.
-
-**Skill-Zeichen (16.12.)** Max' 33 Midjourney-Bilder (je Skill links Grund, Mitte Abzweigung A, rechts B), zugeordnet
-und ausgeschnitten mit `tools/ui/skill_zeichen.py` (farbig = Zeichen, Staub weg, weiße Maske 160 px) nach
-`assets/ui/skills/<id>[_a|_b].png`; Quellbilder im Projektordner look/skillkarten/bilder/. Getönt nach Skillart wie in
-Max' Bildern (`SkillData.ICON_TINT`: Angriff orange, Modifikator cyan, Aura gelb, Segen grün), nach gewählter Abzweigung.
-Zu sehen in der Leiste (Zeichen statt Name, Stufe bei der Cast-Zeit), als Skillkarte (`ui/skill_card.gd`, Stil der
-Form-Karten) in Leisten-Menü, Vorrat und beim Ziehen, und beim Stufenaufstieg. Fehlt noch:
-Ultimate Morgengrauen. Glut kam in 4 Farben – orange genommen.
-
-**Angriffs-Effekte weg (16.12., Max):** Die bunten Bilder der Angriffe sind gestrichen (Hiebbogen `slash_effect.gd`
-gelöscht, Strahlen/Wellen der Formen, Sprung-Strahlen der Kette). Was bleibt: die aufglühenden Waben, die Bewegung des
-Helden und die fallende Salve (Ferner Kreis/Streuregen). Glocke, Saat usw. behalten ihre eigenen Wellen.
-
-**Waben im Boden, Hieb deckt sie auf (16.12.)** (Max: Waben „mehr ins Gelände einfügen … feiner … der Schlag deckt die
-Hexagons kurz auf“; Probe look/hieb_waben/, Max: „Jo nice“). Beim Ausholen nur feine glühende Umrisse (heller mit dem
-Laden). Beim Auslösen glüht jede Wabe auf, wenn der Hieb über sie fährt, und kühlt in 0,45 s ab: Fächer/Halbmond/Querriegel
-von einer Seite zur anderen, sonst von der Mitte nach außen, in `cast_indicator.SWEEP` (0,16 s). Waben additiv mit Rauschen
-(`shaders/hex_glow.gdshader`), Figuren verdecken sie, sie folgen der Bodenhöhe (Bachbett). `slash_effect.gd` fährt als
-Bogen im selben Takt mit verblassender Spur (auch Sichel/Sense-Grundform).
-
-**Reichweiten mit Schadensfarben (16.12.)** (Max: Muster im Kartendesign, „Nova II ein Wabenring mehr“, „Gelb, Orange,
-Rot und Lila … um es zu balancen“; Vorschlag look/reichweiten/, Max: „direkt ins Spiel bauen“). Jede gewählte Form trifft
-Waben in 4 Farben: Gelb 25 %, Orange 50 %, Rot 75 %, Lila 100 % vom Skill-Schaden (`SkillData.TIER_DAMAGE`). Je Form 3
-Stufen, Budget je Stufe 14/26/42 Punkte (Gelb 1 … Lila 4), selbst zielende Formen −20 %, Spur/Ansturm +10–15 %.
-Muster in `scripts/form_patterns.gd`, erzeugt von `tools/formen/muster.py` (dort ändern). 15 Formen: die 10 alten
-(„Kreis um dich“ heißt jetzt Nova) + neu in der Kampfschule Dreizack (St. 1), Halbmond, Wellen (St. 2), Streuregen,
-Ansturm (St. 3; Held stürmt vor, `player.charge`). Kampfschule: „verstärken +20 %“ ersetzt durch **Form auf Stufe II/III
-heben** (II: 4 Eisen + 6 Stein, III: doppelt, ab Kampfschule Stufe 2); alte Spielstände: verstärkt = Stufe II.
-Karten (`FormCard`, aus Waben gezeichnet, kein Bild) unter jedem Feld im Leisten-Menü und in der Kampfschule. Bodenanzeige
-beim Ausholen in den Schadensfarben. Gestrichen: Schaden je Form (`FORMS`), `form_boost`, `chain_jumps`, `chain_falloff`.
-Lücken: die **Grundform** jedes Skills wirkt wie bisher (eigene Geschosse/Zweige, Skill-Farbe, Karte einfarbig orange);
-Glutsaat/Aschesturm nutzen die Farben nicht (setzen Samen bzw. den Sturm in die Waben). Lila ist auch die Wahnsinnsfarbe.
-
-**Zweiter Stall-Arbeiter sucht morgens Tiere (16.12.)** (Max: „der zweite Stall-Arbeiter immer automatisch jeden Morgen
-nach Tieren“). Bei Arbeitsbeginn zieht in jedem Stall mit 2 Arbeitern der zweite von selbst los (`fortress._morning_searches`,
-Chance dann ~99 %), zurück zur Abenddämmerung wie bisher. Nicht, wenn der Stall voll ist oder dieselbe Tierart schon gesucht
-wird. Der Stall arbeitet tagsüber mit einem Arbeiter. Knopf „Suchen“ bleibt für Ställe mit nur einem Arbeiter.
-
-**Wahnsinn nur bei Treffer (16.12.)** (Max: „Skills, die etwas senken oder erhöhen, nur noch, wenn sie ein Ziel treffen …
-Licht und Schatten nicht mehr so viel“; „lila Balken rechts/links weg“). `combat.perform` sammelt die Wahnsinns-Änderung
-(Licht- und Dunkel-Angriffe, Andacht, Schattenpakt, Blutmond) in `ctx["mad"]`; erst der erste Treffer in `hit` löst sie
-ein (einmal je Angriff, auch bei Echo). Grabgeläut-Zweig „b“ genauso. Werte kleiner: Läuterung 1,5 → 0,6, Lichtlanze/Fessellicht
-0,8 → 0,3, Andacht 3 → 1 (+0,3 je Stufe), Schattenriss 0,6 → 0,25, Leerenschrei 1 → 0,4, Sense 3 → 1, Pakt 1,5 → 0,6,
-Blutmond 3 → 1. Bleibt immer: Preis von Opferlicht (Laterne/Leben/Wahn) und Morgengrauen (Ulti, −10). Lücke: Glutsaat
-mit Pakt/Andacht ändert den Wahnsinn nicht (Samen zünden später ohne den Angriffs-Kontext).
-Der violette Bildschirmrand bei Wahnsinn (`hud._draw_madness`) ist gestrichen, Flüstern bleibt.
-
-**Umbauen statt neu bauen (16.12.)** (Max: „Kräutergarten zum Obstgarten upgradebar und das Startlagerfeuer zum
-Festplatz“). Obstgarten und Festplatz sind nicht mehr im Baumenü. **Kräutergarten → Obstgarten**: im Gebäude-Menü „Zum
-Obstgarten umbauen“, Stufe und Arbeiter bleiben, kostet die Obstgarten-Baukosten × Stufe (`fortress.herb_to_orchard`,
-`building.change_kind`, auch für die Stallwahl). Obst statt Heilkräuter – für Kräuter einen neuen Kräutergarten bauen.
-**Lagerfeuer → Festplatz**: sobald freigeschaltet (Zimmerei + Schafstall), zeigt der Knopf am Feuer „Lagerfeuer zum
-Festplatz ausbauen [E]“ (Festplatz-Baukosten, sofort). Der Festplatz steht dann fest links neben dem Feuer
-(`fortress.FEST_POS`), Stufe 2/3 und Dorffest wie bisher in seinem Menü. Alte Spielstände: ein gebauter Festplatz bleibt, wo er ist.
-Probebild: Festplatz Stufe 1/3 am Feuer passt ohne Überdeckung.
-
-**Wahnsinns-Sicht (16.12.)** (Max: „je höher der Wahnsinn, desto klarer sieht man im Dunkeln … lila Linien“; dann
-„Negativbild … wie in Herr der Ringe mit dem Ring“). **Lila Umrisse** (#434): `darkness.gdshader` sucht Tiefensprünge
-(4 Nachbarn) an allem, was über dem Boden steht (auch Bäume, Basalt), nur im Dunkeln, ab Wahnsinn ~20 zart, ab 75 kräftig.
-**Negativ** (auch am Tag): `miniature.gdshader` – Schlieren vom Helden weg + Doppelbild, das Negativ kriecht vom Rand zur
-Mitte, bei 100 ganz; lila Linien bleiben lila. Probebilder im Projektordner look/wahnsinn/. Lücken: Handy-FPS ungetestet
-(6 Bildabfragen ab Wahnsinn 20); nachts bei 100 ist die Dunkelheit weg (weiß); Trugbilder offen.
-**Sicht** (Max: „Er sieht alles und kann alles angreifen, was in Reichweite ist“): ab `Config.madness_sight` (50) gilt
-`Lights.hero_can_see` überall als gesehen – Ziele, Lebensbalken, Angriffe wie im Licht.
-
-**Spielfeld plastischer (16.12.)** (Max: Boden, Weg und Fluss „sehr zweidimensional“; Wahl „Bach + Weg, dann 3D-Streu“).
-**Bachbett** 0,8 m tief (`World.BED_DEPTH`): Höhenkarte `World._make_height` (0,5 m je Bildpunkt, bisher nur der Bach),
-`look_ground.gdshader` senkt den Boden ab und rechnet das Licht aus der Neigung, Böschung aus nasser Erde; Bodenkacheln
-dafür im 0,5-m-Raster (`MeshMerge.tiled_plane` sub); Ufersteine (MultiMesh je 16 m). Figuren (Held, Bewohner, Gegner)
-**waten** im Bach (`Figur._wade`, `World.height_at`). **Wege ausgetreten**: Kante neigt sich zur Mitte, dunkler Saum innen,
-kleiner Wall außen (`paths.gdshader` sink); Rauschen dort aus der Rausch-Textur statt sin() (Flacker-Gefahr am Handy).
-Verworfen: Boden-Buckel nur aus Licht (wirkt fleckig). Lücken: Pfeile/Beute im Bachbett schweben etwas; Handy-FPS ungetestet.
-3D-Streu (Steine, Büschel, Äste, Knochen) getestet – im dunklen Look kaum sichtbar, Max: weglassen.
-
-**Weiche Lichtränder (16.12.)** (Max: „Kupferstreifen brauchen einen ganz langen Fade-out, genau wie jedes Licht und der
-Sichtkreis“; Vorschlag look/licht_weich/vorschlag.jpg, Max: „Ja, so bauen“). Jedes Licht (Feuer, Fackel, Laterne, Fenster,
-Heldenlaterne) und der Sichtkreis am Tag werden ab dem Kern weich dunkler bis 1,45 × Radius (vorher 0,65 … 1,06; #426: ¼ … 1,25, Max: „noch mehr“,
-`falloff` in `light_map.gdshader`). Kupferstich-Striche nur noch am Lichtrand, laufen nach außen dünn aus. Regler
-`Config.light_fade` „Lichtränder weich“ (0 = wie bis #423, bis 1,5 noch länger). Kostet keine FPS. Lücken: Sicht-Regeln unverändert (Gegner
-tauchen am echten Radius auf, dort ist es schon fast dunkel); Lichtkreise wirken etwas kleiner; am Tag Striche im Sichtkreis.
-
-**Bauen erst mit dem Rohstoff-Gebäude (16.12.)** (Max: „alle Gebäude, die Bretter brauchen, erst mit Zimmerei … das
-gleiche für jeden Rohstoff“). `fortress._cost_needs`: für jede Ware der Baukosten muss ihr Hersteller stehen (Bretter →
-Zimmerei, Stein → Steinbruch, Stoff → Schafstall, Eisen → Rennofen), automatisch aus `kind_cost`/`kind_outputs`. Ausnahme
-Holz. Neu dadurch: Steinbruch vor allen Stein-Gebäuden, Zimmerei vor Kloster/Festplatz. Ausbau-Kosten nicht betroffen.
-
-**Hast abgeschwächt (16.12.)** (Max: „viel zu stark … dmg-reduktion von 50%“): ein Angriff mit Hast macht nur noch halben
-Schaden (`Config.haste_damage` 0,5, `combat.gd`), sofortiges Auslösen bleibt. Segen mit Hast unverändert.
-
-**Arbeiter räumen ab (16.12.)** (Max: nichts soll lange herumliegen, aber auch nicht für jedes Stück gelaufen werden).
-Arbeiter tragen ihre Ware wie bisher los, sobald eine volle Ladung bereitliegt (Karren: mehr) oder das Gebäude voll ist
-bzw. stillsteht; neu: in den letzten `Config.carry_tidy_seconds` (25 s) der Arbeitszeit auch halbe Ladungen, damit über
-Nacht nichts liegt. Gebäude-Menü: „Liegt bereit“ statt „Wartet aufs Abholen“, Abholen-Knopf für den Held bleibt.
-
-**Namen, Waren-Symbole, Vorratslager (16.12.)** (Max). Gebäudenamen stehen wieder gerade (zur Kamera), aber mitten auf
-der vorderen Dachfläche (`building._roof_spot`). **Waren-Symbole** je Ware (`assets/ui/waren/<id>.svg`, game-icons.net,
-CC BY 3.0 – Hinweis in `LIZENZ.txt`, eingefärbt nach `Goods`-Farbe): vor jedem Gebäude zeigen Symbol + Anzahl, was
-zum Abholen bereitliegt (`building._show_wares`, höchstens 3, Zahl orange = voll; die Textzeile „zum Abholen“ ist weg).
-**Vorratslager-Menü:** „Trage abladen“ und „Holen“ (Knopf je Ware mit Symbol, `fortress.take_out`; Holz ohne Feuerreserve).
-An Baustellen legt „Material abladen“ jetzt jede Ware aus der Trage ab, die der Bau braucht (z. B. Bretter, `player._site_loads`).
-
-**Gebäude unverwechselbar (16.12.)** (Max: „Gebäude sehen alle zu gleich aus“, Skizzen look/gebaeude_unique/).
-**Erkennungszeichen** je Gebäudebild (`leuchtstellen.gd` MARKS, gebaut in `LookProp._add_marks`), laufen immer (nur das
-Fensterlicht hängt an Arbeitern): Sammlerhütte türkis leuchtende Pilze in Körben/Beeten (wie die Nahrungsstellen),
-Bäckerei glühender Ofen + Rauch, Brauerei dampfender Kessel, Köhlerei Qualm + Glut, Rennofen Glut + Funken, Gerberei
-gelbgrüner Dunst, Heilerstube grüner Kräuterschein, Kräutergarten grüne Pollen, Schmiede (Werkstatt St. 2/3) Funken +
-Rauch. Leuchtendes wird nach der Dunkelheit gezeichnet (nachts sichtbar), Rauch davor (nachts abgedunkelt).
-**Ein Stall für alle Tiere:** Im Baumenü nur noch „Stall“ (`stall`, 7 Holz + 2 Stein, `Config.cost_stall`, gilt für alle
-Ställe und Stufen; ersetzt die vier Einzelkosten). Fertig gebaut: im Gebäude-Menü Hühner/Schweine/Schafe/Rinder wählen
-(`fortress.choose_stall`, gilt für immer), dann wird er zum jeweiligen Stall. Stufe 1 = Rinderstall-Bild für alle,
-Stufe 2/3 = Bilder der Tierart. Fläche reicht für jede Art (Vereinigung der Stufe-3-Bilder). Alte Spielstände unverändert.
-Lücken: Stall braucht jetzt Stein (Steinbruch) – auch für Hühner; Kochstelle ohne Zeichen (Rauch verschwand unterm Dach).
-
-**Wiederspielwert Teil 3 (16.12.): Lagen.** Im Startfenster unter „Wo schlagt ihr das Lager auf?“ (`Run.LAGEN`):
-**Am Bach** (offen, Fische 30 % schneller), **Steinhang** (50 Asche: viele Felsen, +15 Stein, Steinbruch/Mine schneller,
-wenig Wald), **Toter Wald** (50 Asche: dichter Wald, +25 Holz, Setzlinge schneller, kaum Felsen). Dazu jeder Lauf ein
-eigener Zufall für Wald und Felsen draußen (`Run.world_seed`, `world._make_obstacles`/`_new_forest`; 0 = alter fester
-Wald, alte Stände). Weil die Welt beim Szenenstart entsteht, lädt „Durch das Tor“ bzw. „Weiterspielen“ (andere Lage)
-die Szene einmal neu (`Run.pending` "start"/"load"). Mauer, Tor, Dorf, Bach und Zonen bleiben gleich.
-**Wiederspielwert fertig** (Teile 1–3). Lücken: Balance (20 Nächte, Herkünfte, Flüche, Lagen) nicht durchgespielt.
-
-**Wiederspielwert Teil 2 (16.12.): Herkunft, Glut-Grad, Startfenster „Neuer Lauf“.** Jeder neue Lauf beginnt im
-Startfenster (`ui/continue_panel.gd`, auch nach Sieg/Niederlage): Erbe-Stand, **Herkunft** (3 zufällige der offenen,
-`scripts/run.gd` `Run.ORIGINS`): offen Bauern, Köhlersippe, Stadtflüchtlinge; mit Erbe-Asche freischalten Bergleute 60,
-Mönche 80, Söldner 100 (gespeichert in `aschen_erbe.json` "open"). Herkunft ändert Vorhut-Waren, Faktor auf Waren,
-Leute/Tiere im Hauptzug, sofort baubare Gebäude, Stimmung, Held-Leben, Config-Werte. **Glut-Grad 0–5**: so viele Flüche
-aus 6 (`Run.CURSES`: Kalter Winter, Blutmond, Krähenplage, Mageres Land, Hungrige Mäuler, Wahnsinnige Nächte, im
-Fenster schon zu sehen), je Grad +20 % Erbe (`Config.glut_bonus`). Flüche = Faktoren auf Config, im Spielstand ("run")
-und nach dem Laden neu angewandt. Lücke: Stärke von Herkünften/Flüchen geschätzt, nicht durchgespielt.
-
-**App-Update beim Start (16.12.)** (Max: „Ja“ zu Weg 1). Die Android-App fragt einmal beim Start bei GitHub (Release
-„android“, Text „Build #N“), ob es eine neuere APK gibt (`debug_overlay._check_update`, nur Android, keine weiteren Abfragen).
-Wenn ja: Knopf „Update #N laden“ oben → öffnet den Download im Browser, dann „Öffnen“ und „Installieren“ tippen. Gleicher
-Schlüssel → Spielstand bleibt. APK hat jetzt die Internet-Berechtigung (`export_presets.cfg`). Lücke: direkt in der App
-installieren ginge nur mit Android-Plugin/Gradle-Build – bewusst nicht.
-
-**Wiederspielwert Teil 1 (16.12., Schritt 6)** (Max: „Jap“ zum Entwurf https://claude.ai/artifact/DXWGu6VuocNuGsrXDRFrS6 –
-20 Nächte, Herkunft aus 3 wählen, Glut-Grad beim Start, Erbe = mehr Auswahl statt Stärke, Asche als Dünger).
-**Ein Lauf = 20 Nächte** (`nights_to_win` 50 → 20, ~100 min): Bosse Nacht 7 und 14 (`boss_night_every` 7), Avatar Nacht 20,
-`siege_growth` 2 → 3, Trupps Tag 3/6 (vorher 4/8). Alte Spielstände spielen ihre 50 Nächte zu Ende (`siege.goal` im Stand).
-**Aschefänger** (Idee Max, `ashcatcher`, Gruppe „Asche“ im Baumenü, frei ab Holzfäller, 15 Holz, einfache Form: Pfosten,
-schräge Lederbahnen, Urne): 1 Asche je 45 s Arbeit. Neue Ware **Asche**. **Farm „Mit Asche düngen“** (Knopf im Farm-Menü,
-`b.fertilize`): je Ernte 1 Asche aus dem Lager → +1 Getreide je Rasterfeld. **Ascheregen** (heißt nicht Aschesturm, den
-Namen hat schon ein Skill): an Belagerungs-Tagen ab Tag 3 mit 25 % (nicht Boss-Nächte/letzte Nacht) morgens angesagt,
-den ganzen Tag 2,5× so viele Flocken, Fänger 3×, nachts +30 % Angreifer (`siege.rain_day`, gespeichert). **Asche-Erbe**
-(`user://aschen_erbe.json`, wird nie gelöscht): am Laufende (auch Niederlage) 5 je überstandene Nacht + 50 Sieg + Asche im
-Lager; steht auf dem Ende-Bildschirm und beim Start. Werte im Werte-Menü (Belagerung). Ausgeben geht noch nicht (Teil 2).
-Lücken: Erbe nur im Browser (App getrennt, Website-Daten löschen = weg); Balance nicht durchgespielt; Fänger ohne Midjourney-Bild.
-**Nächste Teile:** 2 Herkünfte (3 aus 6) + Glut-Grad/Flüche + Startbildschirm „Erbe“ (Freischaltungen), 3 Lagen (Zufall auf der Karte).
-
-**Neue Gegner: echte Figuren (16.12., Schritt 5)** (Max: „Ja, versuch es mal“; Steinkoloss „hat nicht schlecht“ → bleibt).
-Kriecher, Schildträger, Schleuderer, Brecher und Bosse sind jetzt Figuren mit Skelett (dieselbe Quaternius-Puppe wie
-Held/Bewohner, `Figur.enemy`): Gewand (nackte Puppe, Waldläufer, Bauer/Bäuerin), **Körperform je Art** (`Figur.Shape`,
-Knochen → Skalierung nach der Animation: Kriecher lange dünne Arme, Brecher massig mit kleinem Kopf, Hauptmann breite
-Schultern), **Glutrisse** (`shaders/glut.gdshader`, zweiter Durchgang, Rauschen im Modellraum; Stärke = Gefahr: Wiedergänger
-0,3 … Boss 2,6), Augen folgen dem Kopf. Animationen aus UAL 1/2 (`gegner1.glb`, `gegner2.glb`: Zombie-Gang/-Kratzen,
-geduckt, Schild, Tragen, Sterben, Aufstehen), ein gemeinsamer Satz für alle, laufen nur, solange man den Gegner sieht;
-Angriffe per `EnemyBase.pose()`. **Leistung:** `lod_bias` 0,05 → Godots ausgedünnte Fassung (~6.000 statt ~25.000 Dreiecke je
-Figur). **Wiedergänger** (`wiedergaenger.gd`, kämpft wie ein Verlorener, `hp_restless` 50): Tote, die bis zur nächsten Nacht
-nicht bestattet sind (`fortress.restless`, Totengräber/`bury_next` verhindert es), stehen nachts vor der Mauer mit Namen
-und Kleidung auf; erschlagen „findet Ruhe“ (tröstet wie eine Trauerfeier). Unverändert: Steinkoloss, Lichtfresser, Krähen.
-Lücken: Köpfe kahl (wie Bewohner), Schild/Ramme/Klinge einfache Formen, nur in Testbildern geprüft (nicht am Handy).
-
-**Diagonales Flackern (15.12.)** (Max: „Bild flackert leicht, diagonal“, Schalter-Test: „Düstere Farben“). Ursache: die
-Filmkörnung in `miniature.gdshader` nahm Zufall aus `sin()` großer Zahlen – Handy-Chips rechnen das ungenau, die Körnung
-wurde entlang schräger Linien (~22°) gleich und flackerte als Streifen. Jetzt Zufall ohne `sin()`. Nebenbei: Kacheln von
-Boden/Wegen liegen auf gemeinsamem Raster (`MeshMerge.tiled_plane`, keine Haarrisse). **Werte-Menü wieder immer da** (Max, 15.12.: „dann braucht man das Debug-Ding nicht“), auch in der App.
-
-**Waren selbst ins Lager + Karren je Gebäude (15.12.)** (Max: „jedes Gebäude soll die Waren selbst ins Lager bringen
-… und kann sich einen Karren anschaffen“). Ware eines Gebäudes tragen nur noch seine eigenen Arbeiter (bzw. wer zuletzt
-dort gearbeitet hat, wenn es ruht) – keine fremden Helfer mehr (`fortress._resting_carrier`). Im Gebäude-Menü jedes
-Gebäudes mit Arbeitern: **„Karren anschaffen“** (`Config.cart_wood` 5 Holz + `cart_iron` 1 Eisen) → seine Arbeiter tragen `cart_factor` 2×
-so viel (`carry_load(b)`, auch Zutaten holen und Hütten-Arbeiter draußen), man sieht sie mit Handkarren (`resident._build_cart`).
-Im Spielstand (`cart`). Technik **Handkarren** der Werkstatt dafür gestrichen (Max), Schubkarre bleibt. Lücke: hat ein Gebäude nie Arbeiter
-gehabt, bleibt seine Ware liegen (oder der Held holt sie per „Abholen“).
-
-**Ausmisten (15.12., Schritt 4)** (Max: „Lass 5. und 6. noch drin … der Rest kann weg“). Gestrichen: **alte
-Gebäudearten** Wirtshaus (macht die Kochstelle ab Stufe 2), Trümmerhof, Pilzkeller, Hausgarten-Gebäude; **Probe-Szene
-`?look`** mit 10 Bildern; **Leistungstest** im Werte-Menü; **Runen am Boden** (nur alte Spielstände); unbenutzte Werte;
-**Karrenschuppen** samt Karrenfahrern und **Lagerplätzen draußen** (Knopf „Abladen“, Taste G, auch an Feuerstellen);
-**kleine Fackel** (draußen bleiben Laterne, Fackelpfähle, Feuerstellen). Werte-Menü kurz nur mit `?debug` (am selben Abend wieder freigeschaltet, siehe oben).
-Alte Spielstände: gestrichene Gebäude fallen beim Laden weg (`save_game.GONE_KINDS`). Zustände 6/7 der Bewohner heißen
-`_GONE1/_GONE2` (Nummern bleiben, weil Stellen mit Zahlen vergleichen). **Bleiben** (Max): Fokus-Netz im Bewohner-Menü,
-Runen und Talismane – will Max später überarbeiten. Ebenfalls behalten: 4 Ställe, Friedhof, Fischerhütte.
-Lücke: nur Ladetest + Spielstart headless geprüft, nicht mit einem großen Dorf durchgespielt.
-
-**Platzhalter: Bäume und Bach (15.12., Schritt 3)** (Max wählte „Bäume später übermalen“: beides rein, dazu Baum-Vorlagen
-für Midjourney). **Bäume** (`scripts/tree_mesh.gd`, `forest.gd`): knorrige tote Bäume statt Spießen – Stamm mit
-Wurzelanlauf, gebogene Äste in zwei Stufen, Farbe über Eckpunkte (unten verkohlt, oben aschgrau), 4 Varianten
-(Baum i → Variante i % 4) je ein MultiMesh + eins für Stümpfe; ~600 Dreiecke je Baum, Höhe = Kartenwert × 1,2.
-Fällen/Stumpf/Setzling wie bisher. **Bach** (`shaders/water.gdshader`, `world._make_water`/`_stream_band`): Band in
-16-m-Stücken (Licht im Browser-Renderer je Stück), dunkles fließendes Wasser, Saum, nasser Schlammrand ausgefranst;
-drinnen im Bild leicht geschlängelt (Spielregeln bleiben gerade bei x 41). Achtung: Band-Reihenfolge muss nach oben
-zeigen (sonst Rückseite → Normale nach unten → kein Licht). **Noch Kisten ohne Bild:** Friedhof (grüner Klotzbaum),
-Karrenschuppen, Fischerhütte – Vorlagen liegen in look/vorlagen_stufen/, Max kann übermalen (oder Ausmisten, Schritt 4).
-Kontaktschatten: schon da (look_plate seit 43. Chat), nichts Neues gebaut. Bilder: Projektordner look/platzhalter/.
-
-**Aschewelt + Kupferstich (15.12.)** (Max wählte beides aus der Stil-Probe, Bilder im Projektordner look/stil_probe/).
-**Aschewelt** (`miniature.gdshader` `ash_world`, `Config.look_ashworld` 1): matte Farben (Erde, Holz, Stein) werden
-aschgrau, nur kräftige Farben bleiben (Glut, Feuerschein, Blut, Magie). **Kupferstich** (`darkness.gdshader` `engrave`,
-`Config.look_engrave` 1): im Übergang zwischen Licht und Finsternis Striche im Bild (gleich dicht bei jeder Auflösung,
-vom Rauch verbogen, Strichdruck schwankt), ab Halbdunkel gekreuzt; ganz dunkel bleibt schwarz. Beide mit Regler im
-Werte-Menü. Lücke: Striche gehen auf dem Foto-Boden teils unter, am Handy noch nicht angesehen.
-
-**61. Chat (15.12.): Gebäudenamen liegen auf dem Dach** (Max: Namen und Infos ans Gebäude, kleiner, „als läge die
-Schrift auf dem Dach“). Bei gemalten Modellen liegt der Name flach auf der vorderen Dachfläche (`building._roof_spot`:
-größte zur Kamera geneigte Fläche im oberen Teil des Modells, einmal je Modell gerechnet), läuft auf dem Bildschirm
-immer nach rechts und füllt höchstens ~70 % der Dachbreite (`pixel_size` ≤ 0,011). Infos darunter, kleiner, ebenfalls
-auf dem Dach. Gebäude ohne gemaltes Modell (Wirtshaus, Schmiede, Felder) und Baustellen: wie bisher schwebend, aber
-kleiner (24/17 statt 32/21). Bilder: Projektordner look/namen_dach/.
-
-**FPS-Umbau (15.12.)** (Max: „Beides nacheinander“ – erst FPS, dann Stil-Probe). Aussehen bleibt gleich (Vergleichsbilder
-Tag/Nacht/Tor im Container geprüft, Helligkeit auf 0,1 gleich). **Lichtkarte**: Lichtkreise, Schatten der Bäume/Häuser
-und Ranken rechnet `shaders/light_map.gdshader` nicht mehr je Bildpunkt (bis 48 Lichter × 16 Schattenwerfer), sondern
-einmal je Punkt einer kleinen Bodenkarte rund ums Bild (`darkness.gd` `_place_map`, SubViewport, `Config.light_map_m`
-0,15 m je Punkt, nach hinten 12 m Rand für hohe Wände); `darkness.gdshader` liest nur noch einen Wert. **Bildschirm-Effekt**
-(`miniature.gdshader`): Unschärfe mit 9 statt 17 Proben; ohne Miniatur eine Fassung ohne Mipmaps (`#define SHARP`).
-**Boden und Wege in 16-m-Kacheln** (`MeshMerge.tiled_plane`): jedes echte Licht zeichnet im Browser-Renderer alles, was
-es berührt, noch einmal – vorher den ganzen Kartenboden je Licht, jetzt nur die Kacheln drumherum. **Auflösung automatisch**
-(`Config.render_auto`, `main._process`): unter 40 FPS (2 s) eine Stufe gröber bis 60 %, über 55 FPS (4 s) zurück.
-Werte-Menü: „Auflösung automatisch“, „Lichtkarte m je Punkt“. Lücke: echte FPS am Handy nicht gemessen (Container nur Software-Grafik).
-
-**Fenster nachts (15.12.)** (Max: Leuchten nicht in der Perspektive der gemalten Fenster, an allen Gebäuden, leicht
-flackern): Fenster in `leuchtstellen.gd` jetzt als Parallelogramm schräg wie die Wand (Ecken oben links, oben rechts,
-unten links), rundes Kirchenfenster als "r". Alle Gebäudebilder neu vermessen, neu dazu: Köhlerei 2/3, Rinderstall 1/2,
-Sammler 2 (Seitenfenster), Wohnhaus 5 (beide neu gesetzt), Kirche-Rosette. Shader `look_prop` (spot_c + umgekehrte
-Kantenmatrix) und Lichtkreis (`darkness.gd`) flackern ganz leicht, jede Stelle für sich. Stallluken, Hühnerställe,
-Mine, Steinbruch, Zimmerei, Werkstatt haben keine Fenster.
-
-**60. Chat (15.12.): Dorf übersichtlicher** (Max wählte „A + C + D, B nur als Anzeige“; Testbilder im Projektordner
-look/dorf_ordnung/). **Feste Dorfstraßen** (`fortress.STREETS`): Tor–Feuer–Querstraße (z 26, vor dem Hain), dazu an
-beiden Seiten des Hains (x ±32) nach Süden. 4 m breit, immer Kies (`paths.street`, verblassen nicht, +10 % Tempo), darauf
-wird nicht gebaut (`Config.street_clear` 3 m, ersetzt die alte Torgasse). Alte Spielstände: Gebäude auf der Straße
-bleiben, die Straße ist dort unterbrochen. **Wege erdig** (`paths.gdshader`): weicher Rand, dunklere Kante, grüne/blaue
-Flecken der Bilder zum Erdton gezogen. **Weniger Schrift**: Gebäudenamen nur nah am Helden (`Config.label_near` 9 m),
-beim Bauen, über Baustellen und unter der Maus (`fortress._label_step`, `building.show_name`). **Viertel** (nur Anzeige,
-`fortress.DISTRICTS`): beim Setzen leuchtet das passende Viertel (Wohnen West, Handwerk Ost, Höfe Süd, Kloster Südwest),
-außerhalb steht ein Tipp. Lücken: Wirtshaus und Schmiede haben noch kein gemaltes Bild (braune Kisten); Wohnhäuser
-bräuchten für Abgrenzung eigene Dächer (Midjourney, später).
-
-**60. Chat (15.12.): Schlachten repariert.** Im Stall-Menü stand „Halten bis“ auf „alle“, und von dort war der
-Minus-Knopf gesperrt (Plus tat nichts) – man konnte also nie einstellen, dass der Stall schlachtet. Jetzt: Minus zählt
-von der Stallgröße herunter, unterste Stufe = Zuchtbestand (`Config.butcher_keep`, Rinder ×2), Plus bis zurück auf „alle“.
-Der Stall schlachtet weiter selbst (alle `butcher_seconds` Arbeit eins, nur mit Arbeiter am Stall); der Knopf „… schlachten“
-geht sofort.
-
-**60. Chat, Teil 2 (15.12.): Düster-Look** (Max: „Ja, bitte“ zu Stufe 2). Farbabstufung im Bildschirm-Effekt
-(`shaders/miniature.gdshader`, läuft jetzt auch ohne Miniatur): **Farbe nur im Licht** – dunkle Stellen entsättigt und
-kalt (blaugrau), helle warm und kräftig, S-Kurve für tieferes Schwarz, Vignette in den Ecken, feine Filmkörnung.
-Werte-Menü: „Düstere Farben“ (`Config.look_grade` 1, 0 = wie vorher, bis 1,5) und „Filmkörnung“ (`look_grain`).
-Unscharfe Ascheflocken halb so groß (`ash.gdshader` grow 2,6 → 1,3). Start- und Hinweistexte höher (17 % statt 30 %
-Bildhöhe) und kleiner, der Held bleibt frei. Vergleichsbild: Projektordner look/duester/vorher_nachher.jpg.
-Bewusst nicht: Bodennebel (hatte Max im 20. Chat wieder entfernt). Lücke: nur in Software-Grafik geprüft.
-
-**60. Chat (15.12.): Wucht** (Max wählte Stufe 1 aus dem Plan „Aschen auf das nächste Level“,
-https://claude.ai/artifact/UCLTZsGeoN9QS7b1tp22ha; danach folgt Stufe 2 Düster-Look). **Kamerastoß** und **Trefferstopp**
-(`camera_rig.impact(trauma, stop)`, Gruppe „camera“, Spiel läuft kurz mit `Engine.time_scale` 0,05, mind. 90 ms Abstand):
-schwere Treffer (≥ 25 % Leben) 45 ms, Tod 50 ms (Boss 120 ms), Kombo-Rufe 70 ms; Held getroffen nur Stoß. Treffer des
-Helden: **Glutfunken** (`scripts/impact_fx.gd`), kleiner Rückstoß (nicht beim Boss), schwer = Aufprall-Klang. **Tod**:
-Gegner glüht auf, wird aschgrau und blendet in 0,7 s aus (`DISSOLVE_TIME`), sinkt ein, Ascheflocken steigen auf, dumpfer
-Schlag unter dem Asche-Klang (statt Schrumpfen). Schadenszahlen: normal kleiner (34), schwere groß und orange mit
-Aufsprung; Kombo-Texte kleiner. **Roter Rand** weich in Bändern, unter 30 % Leben pocht er wie ein Herzschlag. Schalter
-„Wucht“ im Werte-Menü (`Config.impact`, 0 = aus, 2 = doppelt). Lücke: Stärke nur in Software-Grafik geprüft – am Handy testen.
-
-**59. Chat, Teil 2 (15.12.): Ideen aus Age of Empires 2** (Max: „setz alles um, außer das mit dem Turm“).
-**Techniken** (`fortress.TECHS`, einmal kaufen, im Gebäude-Menü unter „Techniken“, gespeichert `techs`): Doppelaxt
-(Holzfäller, fällen 25 % schneller), Schwerer Pflug (Farm St. 2, +1 Getreide je Rasterfeld), Steinmetzkunst (Steinbruch
-St. 2, 30 % schneller), Schubkarre/Handkarren (Werkstatt St. 1/2: tragen ×1,5/×2, gehen +10/20 %, `carry_load`,
-`walk_factor`), Befiederte Pfeile (Schmiede, +25 % Schussweite in `shot_range`), Mauerwerk (Wachstube, Tor +30 % Leben),
-Brandpfeile (Wachstube St. 2: Schützen auf dem Steg über dem Tor setzen in Brand, `resident.hit` mit ctx „burn“),
-Markt (Vorratslager: Händler alle 2 Tage, 4 Angebote, Kurs 1,25). **Sturmglocke**: Knopf oben in der Mitte während
-einer Belagerung; alle gehen heim wie zur Nachtruhe (`resident._ph`), jedes Haus schießt so oft, wie Bewohner darin
-sind (`fortress._bell_step`); Entwarnung per Knopf oder morgens. **Kirche heißt jetzt Kloster**, dazu **Reliquien**
-(`fortress/relics.gd`): 5 leuchtende Stellen draußen, der Held hebt sie auf, im Dorf kommen sie ins Kloster; je Reliquie
-jeden Morgen Wahnsinn −3 und Stimmung +1 für alle. Lücke: Werte nicht durchgespielt, Haus-Schüsse nur im Code geprüft.
-
-**59. Chat (15.12.): Händler und Kampfschule** (Max: „mach beides“; **kein Gold** – Max wählte Ware gegen Ware).
-**Händler** (`fortress/trader.gd`): kommt ab Tag `Config.trader_first_day` 3 alle `trader_every` 3 Tage morgens mit Karren
-neben den Lagerplatz, geht zum Feierabend, nicht bei laufender Belagerung. 3 Angebote: nimmt, wovon (nach Wert `VALUE`)
-am meisten im Lager liegt, bringt Knappes; Kurs `trader_markup` 1,5, je Angebot 3×; mit 35 % ein Tier für einen Stall mit
-freiem Platz. Tauschen oben im Lager-Menü, Ware sofort im Lager; im Spielstand (`trader`).
-**Kampfschule** (`school`, nach der Wachstube, kein Arbeiter, Bild vorerst = Wachstube): kauft neue Reichweiten-Formen
-(`SkillData.FORMS` mit 4. Zahl = nötige Stufe): Stufe 1 Stern (6 Strahlen à 2 Waben, 75 %), Außenring (nur 2. Ring, 85 %),
-Stufe 2 Querriegel (5 Waben quer, stößt zurück, 70 %), Spur (Waben der letzten 3 s Weg, 60 %), Stufe 3 Sprungkette
-(3 Treffer, je Sprung ×0,8, 65 %), Wandernder Kreis (rollt 3 Waben vor, 55 %). Gekauft = für alle Angriffe wählbar
-(`SkillData.forms_for`, `skill_bar.bought_forms`). Formen verstärken: +20 % Schaden auch in der Grundform
-(`skill_bar.boosted_forms`). Kosten `Config.school_form_cost` 3 Eisen + 6 Bretter, `school_boost_cost` 4 Eisen + 6 Stein.
-Lücken: Werte nicht durchgespielt; Kampfschule braucht noch ein eigenes Midjourney-Bild. Enthält das Abholen per Trage
-(duxe1y, Build #392). **Tiersuche ohne feste Zeit**: zurück zur Abenddämmerung, je früher losgeschickt, desto eher Tiere.
-
-**58. Chat (15.12.): Baumstümpfe blockieren nicht mehr.** Jeder Baum hatte einen festen Kollisions-Zylinder, der nie
-verschwand – auch nach dem Fällen und Ausrupfen lief man gegen Unsichtbares. Jetzt halten nur stehende Bäume auf
-(`forest._shapes`, in `_set_visual`); Stümpfe, Setzlinge und leere Plätze sind begehbar. Tiersuche im Test geprüft:
-geht los, kommt zurück, bringt Tiere (Knopf im Stall-Menü „öffnen“).
-
-**57. Chat, Teil 2 (14.12.): Gebäude-Menü vor Ort** (Max: „Jo passt“ zum Entwurf, Bild im Projektordner
-look/gebaeude_menue/entwurf.jpg). Vor einem Gebäude heißt der Knopf jetzt „… öffnen“ (Taste E, `build_button.gd`) statt
-„verbessern“ – auch an Gebäuden auf höchster Stufe. Das Menü (`scripts/ui/building_panel.gd`) schiebt sich von unten
-hoch, die Kamera rückt das Gebäude in den freien Streifen oben, das Spiel pausiert. Inhalt: Zustand, Beschreibung,
-Arbeiter (alle Plätze mit Rolle und Name, gesperrte „ab Stufe N“, − / +), **Grenze** (neu: `building.limits`,
-`limit_good()`; „Holz bis 80“ – ist so viel im Lager, ruht das Gebäude, wieder los unter 90 %), unten Verbessern
-(Kosten, neue Rolle oder mehr Plätze) und Schließen. Je Art: Werkstatt/Schmiede: Aufträge für Wachen (aus „Ausrüstung“
-umgezogen), „Pfeile bis / Werkzeug bis“ (`target_of`, Grundwert wie bisher), Werkzeug-Stufen (aus „Bewohner“ umgezogen);
-Ställe: Tiere, **Junge an/aus** (`breed`), **Halten bis** (`keep`, `keep_room()`; darüber schlachtet der Stall),
-Schlachten und Tiere suchen (aus „Lager“ umgezogen, dort nur noch die Übersicht); Festplatz: Dorffest (aus „Lager“);
-Wohnhäuser: wer dort wohnt; Friedhof: Gräber. Max entschied: umziehen statt doppelt. Held-Ausrüstung bleibt im
-Menü „Ausrüstung“, das Tor behält seinen eigenen Knopf. Grenzen, Junge, Halten bis stehen im Spielstand.
-Lücke: Tiere ohne Stall kann man nicht mehr schlachten (nur im Stall-Menü).
-Teil 3 (15.12., Max): Zeile „Wartet aufs Abholen: …“ mit Knopf **„Abholen“** – der Held packt die Ware in seine
-Trage (so viel passt, `Config.carry_capacity` 6, Pfeile im Bündel zu 10) und lädt sie am Feuer ins Lager ab
-(`fortress.pick_up_from`, `player.goods` für alles außer Holz/Stein, im Spielstand; Trage-Anzeige zeigt die Waren).
-
-**57. Chat (14.12.): Tiere suchen lassen** (Max: „Tiere bekommt man kaum“). Bisher kamen Tiere nur mit den Trupps
-(Tag 4: 2 Ochsen, 6 Hühner; Tag 8: 1 Kuh, 2 Schweine) und vom Hirten (4 Schafe), sonst nur Zucht. Neu im Lager-Menü
-unter „Tiere“: je gebautem Stall Knopf **„Suchen“** (nur zur Arbeitszeit, je Stallart eine Suche). Ein Arbeiter des
-Stalls (sonst ein Bewohner ohne Arbeit) geht durchs Tor, kommt zur Abenddämmerung zurück (59. Chat, Max) und bringt mit: Hühner 2–3, Schweine 1–2, Schafe 2, Rinder 1 (Kuh, wenn keine da ist).
-Erfolgschance = übrige Arbeitszeit beim Losschicken (`fortress.search_chance`, mind. `animal_search_min` 10 %). Code: `fortress.send_search/_search_back`, Eintrag in `away` mit Stallart.
-Schlachten im Lager-Menü lässt das letzte Zuchtpaar stehen (Kuh + Ochse, sonst 2 Tiere; `can_slaughter`).
-**56. Chat, Teil 3 (14.12.): Rollen am Gebäude** (Max: „Alle Rollen direkt machen“, Plan-Doc
-https://claude.ai/artifact/LLb4D6E1gLyhirFpgTdJWX). Platz 1–2 machen die Hauptarbeit (Ställe: nur Platz 1), ab Platz 3
-Helfer mit eigener Wirkung, Bewegung und Stelle draußen (`building.ROLES`, `helper()`, `_role`, `work_anim`). Fehlt einer
-der Ersten (Pause, Nachtschicht), rückt der Nächste in die Hauptarbeit nach. Wirkungen: speed (Küchenhilfe, Schlepper,
-Blasebalg, Zuschläger, Netzflicker, Melker/Eiersammler/Scherer/Futterknecht), yield (Spalter, Sortierer, Drescher,
-Mälzer, Zuschneider, Steinmetz, Gehilfe, Baumpfleger, Trockner), save Holz (Heizer, Meilerwächter), regrow (Pflanzer:
-pflanzt schon ab Stufe 2, Setzlinge 2× schneller; Pilzpfleger), grow (Knecht), mill (Müller), mood (Schankwirt +3),
-learn (Lehrling), slaughter (Schlachter +1 Fleisch/Haut). Ställe haben jetzt so viele Plätze wie ihre Stufe.
-Holzfäller-/Sammler-Helfer gehen nicht hinaus. Rollen im Bewohner-Menü (Gebäudezeile und „Försterei · Pflanzer“),
-neue Rolle steht im Verbessern-Knopf („Neu: …“). Werte noch nicht im Spiel durchgespielt.
-**56. Chat, Teil 2 (14.12.)** (Max): **Sichtkegel gestrichen** – rundum sieht man gleich weit, wie bei Diablo
-(Blickfeld-Werte `hero_view_*`, `hero_lamp_*`, `hero_behind_dark`, `player.view_dir`, `Lights.in_hero_view` und die
-Blickfeld-Teile in den Shadern Dunkelheit/Asche/Funken ganz entfernt). **Nachts eine Laterne an jedem Gebäude** drinnen
-(Pfahl mit Glas an der vorderen rechten Modell-Ecke, leuchtet die ganze Nacht, `day_night._night_lamp`).
-**Verbessern-Knopf** erscheint auch, wenn man in einer Wabe des Baufelds steht und zum Gebäude schaut (egal von welcher
-Seite, `build_button._near`); vorn zählt jetzt die feste Stelle `work_spot_front` – bei der Farm wanderte `work_spot`
-mit dem bearbeiteten Feld, daher das Flackern. Rohstoff-Leiste beginnt tiefer und lässt rechts Platz für
-Klänge/Werte/Speichern (am Handy lagen die Knöpfe darüber).
-**56. Chat (14.12.): Reichweiten-Formen für Angriffe** (Max: „Jo passt“ zum Entwurf). Die Form sagt, *wo* ein Angriff
-trifft, der Skill, *was* passiert. 4 Formen (`SkillData.FORMS`): Linie (100 %), Fächer (2 Ringe, 120°, 80 %), Kreis um
-dich (Held + 6 Nachbarwaben, 70 %), ferner Kreis (7 Waben um den Gegner mit den meisten Nachbarn in
-`Config.form_far_range` 10 m, 60 %, Salve fällt 0,35 s vom Himmel). Erlaubte Formen je Angriff in
-`SkillData.SKILL_FORMS`, die erste ist die Grundform und läuft wie bisher über die alte Skill-Funktion; andere Formen über
-`combat._form_strike` (alle Gegner in den Waben, Wirkung je Skill in `_form_effect`: Brand, Stoß+Erschüttern, Furcht,
-Fessel, Heranziehen; Aschesturm entsteht dort, Glutsaat legt Samen auf die Waben). Fernkampf im „Kreis um dich“: Held
-springt hoch (`player.hop`). Andere Formen erst ab Skill-Stufe 2. Ketten-Art folgt der Form (Linie/fern = F, Fächer = N,
-Kreis = R). Beim Ausholen leuchten die getroffenen Waben (`cast_indicator`, `combat.form_area`), beim Auslösen blitzen sie.
-Wählen im Leisten-Menü: Knopf unter dem Feld, Antippen wechselt (`skill_bar.forms`, gespeichert). Abzweigungen ersetzt:
-Sichel „Wirbel“ → „Langer Schnitt“ (+1 Wabe Reichweite, −15 %), Pfeil „Salve“ → „Weitschuss“ (+2 Waben).
-Lücken: Segen/Modifikatoren/Auren ohne Form; ferner Kreis zielt nur automatisch; Prozentwerte noch nicht durchgespielt.
-
-**55. Chat, Teil 4 (14.12.)** (Max): Knopf „Speichern“ oben rechts unter „Werte“ (`save_game.manual_save`); das
-Morgen-Speichern bleibt. Geht nicht während einer Belagerung, bei totem Held oder aus gegangenem Lagerfeuer – dann
-sagt ein Hinweis, warum.
-**55. Chat, Teil 3 (14.12.)** (Max): Wer im Wirtshaus/an der Kochstelle am Tisch sitzt, macht keine Pause mehr (isst zu
-Ende) und erholt sich beim Sitzen so schnell wie in einer Pause (`resident._can_break`, `Config.energy_break_rate`).
-Der Held legt Holz und Stein aus der Trage auf eine Baustelle: Knopf „Material abladen“ (Taste C) an der Baustelle,
-danach baut er gleich mit (`player._unload_at_site`). Plätze der Gebäude dürfen aneinanderstoßen (kein Pflichtabstand,
-feste Teile bleiben ≥ 1,2 m auseinander).
-**55. Chat, Teil 2 (14.12.): Palisaden gestrichen, Waben auch draußen, Held baut mit** (Max): Palisaden ganz entfernt
-(Bauen, Knopf P, Gegner schlagen nicht mehr durch, Roden; alte Spielstände: `save_game.GONE_KINDS`). Draußen dasselbe
-2-m-Wabenraster wie drinnen (drinnen und draußen liegen auf einem Raster): Feuerstellen, Wachtürme und Fischerhütten
-rasten ein, das Baumenü zeigt draußen die Waben statt des 2-m-Quadratrasters. Feuerstellen mindestens
-`Config.firepit_spacing` 8 m auseinander, ihr Ring am Boden ist wieder der Lichtkreis. **Held packt an Baustellen mit an**:
-steht er an einer Baustelle mit Arbeit, heißt der Sammeln-Knopf „Mitbauen“ (Taste C); er baut wie 2 Bewohner
-(`Config.hero_build_rate`), bis er losläuft oder die Baustelle fertig ist (ruht, solange die Leiste kämpft).
-**55. Chat (14.12.): Kleine Waben, Dorf enger** (Max: Waben als spätere Reichweitenanzeige, „ein Ring um den Helden
-≈ 2 m“): Waben im Dorf 2 m von Mitte zu Mitte (`Config.hex_radius` 6 → 1,1547). Ein Gebäude belegt so viele Waben, wie
-sein gemaltes Modell auf **Stufe 3** braucht (`building.plot_hexes`/`plot_rect`, Rechteck aus `<bild>_3.res`, meist ~15
-Waben; der Ausbau passt also immer). Höfe als Kreis (`YARD_KINDS`): Farm-Felder, Försterei-Bäume, Karren mit Zaun
-(`Config.yard_reach` 4,45 m wie die alte Wabe), Wohnhäuser mit Garten (home_ring + 2,2 m). Plätze dürfen aneinanderstoßen
-(Max: über das Gelände kann man laufen, fest sind nur die Häuser); die Wegsuche nimmt lieber freie Waben
-(`paths._hex_pen` über `fortress.hex_owner`).
-Kern (`fortress.core_reason`): 4 m um die Feuermitte (`Config.fire_clear`, Feuerstelle 1,4 m + gut 2,5 m), Weg Feuer–Tor
-(±2,5 m), Lagerplatz, Torplatz, Übungsplatz; der Festring ist gestrichen. Bewohner bummeln jetzt 2,2–3,2 m ums Feuer.
-Baumenü: nur die Waben im Umkreis von 14 m werden gezeigt (besetzt rot, der neue Platz grün/rot). Hain + Pilzstellen 35 m
-näher (`world.BACK_GROVE_MIN_Z` 67 → 32, `NATURE_AREAS`, `ZoneDefs.GROVE`); alte Spielstände: Gebäude bleiben, wo sie
-stehen, Bäume auf ihrem Platz sind weg (`forest.clear_buildings`). **Steinbruch wird nie gespiegelt**
-(`building.faces_x`): Felswand immer hinten an der Klippe (Max: „90° im Uhrzeigersinn“ = das Originalbild).
-**54. Chat (13.12.): Handy-Rand und Schritte** (Max, App): Kamera-Loch und runde Ecken schnitten oben Text ab →
-`UiStyle.safe_top()` (nur Android: Höhe des Kamera-Ausschnitts aus `get_display_safe_area`, mind. 24) rückt
-Build-Zeile, Rohstoff-Leiste, „Klänge“/„Werte“ und oben verankerte Menü-Inhalte (`fit_column`) nach unten; Browser
-unverändert. **Schritt-Klang beim Aufsetzen des Fußes** statt festem Takt: `Figur.foot_down()` (Knöchel sinkt unter
-0,17 m, nachdem er über 0,25 m war; gemessen an Walk/Jog).
-**53. Chat (13.12.): Kürzere Ladezeiten** (Max): Spieldaten (pck) 49 → 21 MB: alle Bilder unter `assets/look` und
-`look/figur` verlustbehaftet (WebP 0,8 statt verlustfrei; neue Bilder automatisch über `[importer_defaults]` in
-project.godot), die 91 Gebäude-Meshes `assets/look/3d/*.res` komprimiert gespeichert (13,3 → 3,1 MB;
-`modelle_3d.gd` speichert mit `FLAG_COMPRESS`). Engine (index.wasm, 39,5 MB, gepackt ~10 MB) bleibt – kleiner nur mit
-selbst gebauter Engine. Ein Zwischenspeicher im Browser (Service Worker, Build #368) ließ das Spiel am Handy nach dem
-Ladebalken hängen → wieder entfernt; `tools/web/sw.js` räumt ihn auf Handys ab (löscht Speicher, meldet sich ab).
-**Android-App** (Max' Wahl): Workflow-Job `android` baut bei jedem Push eine APK (arm64, Preset „Android“, Paket
-de.mxbstudio.aschen, versionCode = Build-Nummer) → https://github.com/mxbstudio/Ashen/releases/download/android/Aschen.apk.
-Signiert mit Secret `ANDROID_KEYSTORE` (EC-Schlüssel, base64, 1352 Zeichen – längere kamen beim Kopieren am Handy abgeschnitten an; Kopie im Projektordner android/, Passwort im Preset), ohne Secret kein APK.
-Startfenster zeigt im Browser die Ladezeit (Download/Engine/Spiel), „Spielstand geladen (x s)“. Grund fürs Neuladen nach dem Minimieren: der
-Handy-Browser verwirft den Tab im Hintergrund (Speicher) – verhindern lässt sich das nicht, nur schneller neu starten.
-**52. Chat (13.12.): Tagesrhythmus und Schichten** (Max): Tag 3 min, Nacht 2 min: Arbeit 165 s, Freizeit 45 s (15 s
-in der Dämmerung, 30 s im Dunkeln), Nachtruhe 90 s; es dunkelt ab Feierabend über 30 s (`Config.dusk_share`). **Jeder
-hat seinen Tagesablauf** (`resident.shift()`, an `fortress.phase(shift)`): fängt bis zu 15 s früher/später an und hört
-entsprechend auf (`shift_spread`, gespeichert als `shift`), Bäcker 20 s früher (`baker_early`). Gebäude arbeiten nur mit
-denen, die gerade Arbeitszeit haben (`resident.on_shift()`). **Nachtschicht** (`building.needs_night_shift`): Wirtshaus,
-Wachstube, Köhlerei – ab 2 Arbeitern arbeitet der zuletzt eingeteilte um `night_shift_offset` = 135 s verschoben (2:15–5:00,
-Freizeit morgens, Schlaf mittags); die Nachtwache der Wachstube patrouilliert nicht, sondern steht mit Fackel innen am
-Tor (`fortress.NIGHTWATCH_POS`, Animation `Idle_Torch`). Menü: „Frühaufsteher/Langschläfer/Nachtschicht“.
-**Gasthaus heißt jetzt Wirtshaus.** Gäste **setzen sich an die gemalten Tische** (`leuchtstellen.gd` SEATS: Bodenpunkte
-Sitz/Tisch in kochstelle_2/_3, `LookProp` legt sie an, `building.take_seat`), sitzen (`Sitting_Idle`) und essen/trinken
-mit dem Oberkörper (`Consume`); volle Tische = im Stehen. **Nur einer arbeitet draußen**, die anderen gehen hinein
-(`building.inside_work`, unsichtbar, Fenster leuchtet nachts); Felder/Gärten/Ställe alle draußen. Werkzeuge runder/geformt,
-Fackel leuchtet. Animationen neu: `bewegung.glb` + Sitting_Idle, Idle_Torch; `arbeit.glb` + Consume (`figur_kuerzen.py … ohne_mesh`).
-Verworfen: 3D-Requisiten (Amboss, Werkbank) vor den gemalten Häusern – wirkten wie Klötze neben dem Bild. Stattdessen
-(Max: ja) **steht der Erste am gemalten Arbeitsplatz**: `leuchtstellen.gd` WORK je Bild [Stelle x, y, Blickziel x, y]
-(63 Bilder: Ofenbrett, Kessel, Erzhaufen, Hackklotz, Kirchentür, Meiler, Beete, Trog, Stamm …), `LookProp` legt die
-Punkte an, `building.work_place(0)` nimmt sie. Kontrollblatt: Testszene `tests/work_shot.tscn` (nicht im Git, `NUR=kind,…`).
-**51. Chat (13.12.): Bewohner-Übersicht schlanker** (Max): Bewohner zu Zonen draußen schicken ist gestrichen (Menü-
-Abschnitt „Hain und Zonen draußen“, `fortress.zone_jobs`/`change_zone_job`, `resident.zone_key`; alte Spielstände laden,
-der Eintrag wird ignoriert). In Zonen gehen nur noch selbstständige Helfer und die Hütten-Arbeiter. Die Liste aller
-Bewohner ist ein Knopf zum Aufklappen (beim Öffnen zu); aufgeklappt eine Zeile je Bewohner: Name · Arbeit · Zustand
-(satt/hungrig, Energie bzw. Schlaf/Trauer/Angst) · Stimmung; Antippen zeigt Eigenschaften, Haus, Partner, Ausrüstung,
-Können. Fokus- und Bögen-Text gekürzt.
-**51. Chat (13.12.): Bäume an der Försterei wachsen 4× schneller** (Max): `Config.tree_regrow` 300 → 75 s
-(ein Setzling der Försterei ist nach ¼ Tag wieder fällbar statt nach 1 Tag). Wildwuchs bleibt wie bisher 600 s
-(`tree_wild_slow` 2 → 8). Die Beschreibung der Försterei nennt jetzt Sekunden statt Tage. Danach (Max): **Die Försterei pflanzt rund um ihr eigenes
-Gebäude** (`building._plant_grove`): beim Ausbau auf Stufe 3 legt sie in ihrer Wabe Baumplätze an (hinter und neben
-dem Haus, nicht davor und nicht auf dem Wegrand; je nach Modellgröße ~5) und setzt dort gleich Setzlinge. Die Plätze
-hängen hinten an den Wald an (`forest.add_spots`, gespeichert als `extra`); sie liegen der Hütte am nächsten, also
-fällen und bepflanzen die Holzfäller sie zuerst.
-**50. Chat (13.12.): Arbeiter sieht man am Gebäude arbeiten** (Max): Wer in einem Gebäude arbeitet, steht jetzt an
-einem festen Platz draußen vor der Seite, die zur Kamera zeigt (`building.work_place(i)`: vor der Tür +z bzw. gespiegelt
-+x, 0,6 m vor dem Modell-Umriss, nebeneinander versetzt; ist dort ein anderes Gebäude, die andere Kameraseite), schaut
-halb zum Haus und spielt eine Arbeits-Animation mit Werkzeug (`building.WORK_ANIM`): Holzfäller/Mine/Steinbruch hacken
-(Axt/Spitzhacke), Schmiede hämmert, Werkstatt/Zimmerei/Karren knien und hämmern, Gerberei kniet, Rennofen schiebt
-(Blasebalg), Küche/Bäckerei/Köhlerei arbeiten am Tisch, Lager/Brauerei an der Kiste, Kirche/Heilerstube „Interact“,
-Sammler/Obst/Farm ernten, Kräuter-/Hausgarten und Ställe gießen, Hühner füttern (säen). Draußen in den Zonen hacken
-Holzfäller und Steinbrecher, Sammler ernten; Bauleute knien mit Hammer an der Baustelle (jetzt auf der Kameraseite).
-Das alte Wackeln (`rotation.z`) beim Sammeln/Bauen ist ersetzt. Animationen aus Max' Quaternius UAL 1+2 (CC0):
-`arbeit.glb` (neu) und `bewegung.glb` (um 4 ergänzt, beide mit `gltf-transform resample` verkleinert), in `Figur.work()`
-als Blend über Stehen/Gehen; Werkzeug aus Kisten an `hand_r`, nur sichtbar beim Arbeiten. Fenster-Licht nachts bleibt:
-der Arbeitsplatz liegt im Umkreis, der als „drin“ zählt. Noch offen: Tragen-Animation (`Walk_Carry`), Sitzen beim Essen.
-**49. Chat (13.12.): Dorf größer** (Max: keine Bauplätze mehr): das Lager hinter der Klippe reicht jetzt bis x = ±66
-(vorher ±48) und 30 m weiter nach Süden (Südrand z = 76, vorher 46); Baugebiet `fortress.BUILD_MIN/MAX` (-64, -10) …
-(64, 74), etwa doppelt so viele Waben. Der Hain mit Pilzstellen ist mit an den neuen Südrand gerückt (gleiche Bäume,
-nur 30 m versetzt), der Bach fließt bis zum neuen Rand, der Boden ist so breit wie das Lager. Die Klippe bleibt.
-Alte Spielstände laden weiter: Gebäude bleiben, wo sie sind; Trampelpfade werden auf das größere Raster umgerechnet
-(`paths.load_data`, speichert jetzt auch die Ecke x0/z0).
-**48. Chat (12.12.): Tor-Vorlage für Midjourney** (Max): `tools/look/modelle_3d.gd` baut jetzt auch das Tor in der
-Klippe mit Schützensteg (`tor`, `tor_2` … `tor_4` = Holztor, Bohlentor, Beschlagenes Tor, Eisentor; der Steg wächst mit:
-Geländer → Brustwehr → Schilde, Geländer hinten, Pfeilfass → Zinnen, Schutzdach, Kohlebecken). Links die Westwand der
-Schlucht als Basalt, nur als Hilfe beim Übermalen. Alle 4 Stufen auf einem Blatt 2×2 (`look/tor/tor_stufen.png`,
-1600×1600, je Feld 800 px, Reihenfolge links oben 1, rechts oben 2, links unten 3, rechts unten 4), Einzelbilder daneben.
-Projektion: Bildbreite 13 m, Anker (0.533, 0.808). **Max' Bild ist eingebaut:** `gate.gd` zeigt je Stufe das Modell
-`3d/tor[_N]` (Tor + Steg + Leiter), zerbrochen `tor[_N]_offen` (ohne Flügel, die alten dunklen Flügel liegen am Boden);
-Treffer lassen es kurz hell aufblitzen. `gate_nest.gd` hat keine eigenen Klötze mehr. Den Fels links braucht das Spiel
-nicht (Max' Frage): er ist aus Modell und Bild entfernt (Bild-Alpha mit dem Modell-Umriss maskiert), die Klippe bleibt
-der Basalt-Shader. `freistellen.py` schneidet Blätter jetzt auch in Zeilen (`tor_stufen=tor,tor_2/tor_3,tor_4`).
-Lücke: Die rechte Klippe verdeckt im Spiel einen Teil des Tors (wie vorher).
-**47. Chat (12.12.): Knöpfe und Menüs im Diablo-Look** (Max' Midjourney-Bilder, Originale `docs/konzept/ki/ui/`):
-`python3 tools/ui/zuschneiden.py` schneidet `knoepfe.png` (4 Zustände untereinander: normal, gedrückt, gesperrt, hover)
-zu 9-Slice-Bildern (`assets/ui/knopf_<zustand>.png`, 56 px hoch, Ecken 30 px, Mitte nahtlos) und `skillarten.png` (2×2)
-zu runden Rahmen `skill_<art>.png` (Angriff, Modifikator, Aura, Segen). Alles läuft über `UiStyle.box()` (Zustand
-von selbst: weißer Rahmen ab 3 px = gedrückt, grau = gesperrt; „hover“ ausdrücklich). Skill-Leiste: runde Rahmen je
-Art, Cast-Fortschritt als Bogen. Runder Knopf (Dash, Angriff): `tools/ui/rahmen.py` → `knopf_rund.png`. Überschriften
-ab Größe 30 in Cinzel (OFL). Vorlagen + Prompts für Midjourney im Projektordner `look/menues/midjourney/`.
-Noch offen: Skillart-Rahmen auch in Leisten-Menü/Karten, Titelband hinter Überschriften (Vorlage 4), Max' Test.
-**44. Chat (12./13.12.): Speichern nur noch jeden Morgen** (Max): zu Beginn der Arbeitszeit (die Belagerung ist dann
-vorbei) speichert das Spiel, sobald es geht (Held lebt, Feuer brennt), und meldet „Spielstand gespeichert“
-(`save_game.morning_save`, aus `fortress._clock_step`). Gestrichen: Speichern alle 20 s (`autosave_interval`), beim
-Verlassen des Tabs und die kleine „gespeichert“-Einblendung. Wer mitten am Tag aufhört, macht beim Laden am letzten
-Morgen weiter. Stand liegt im Browser (user:// = IndexedDB).
-**43. Chat (12.12.): Gebäude verschwimmen mit dem Boden** (Max: „nicht smooth genug“, nach #344 „ganz smooth
-verschwimmen“): der gemalte Boden unter den 3D-Gebäuden blendet ab dem Modell-Umriss über 2 m in die Foto-Erde und
-nimmt dabei deren Farbe an; dazu weicher Kontaktschatten (`shaders/look_plate.gdshader` aus `LookProp.model`; Werte:
-`blur_m` 1 m, `fade_r` 2 m, `fray` 0,5, `blend_dim` 0,9, `ao` 0,45, `ao_r` 1 m, `ground_col` = Mittelfarbe der Erde).
-Die Bilder haben keine Mipmaps, deshalb verwischt der Shader die Bildmaske mit 16 Proben. Vergleiche im Projektordner
-`look/einbetten/`. Für später denkbar: Steine/Grasbüschel am Fuß, Boden leicht angehoben.
-**42. Chat (11.12.): Skills gehen fließend ineinander über** (Max: wie Riven, Leiste bleibt automatisch): neuer Held
-mit Skelett (Quaternius-Puppe, CC0), jeder Skill holt mit eigener Animation aus, 16 Übergänge zwischen den Skill-Arten,
-Schwung; danach Held im Waldläufer-Gewand und Bewohner als Bauern (Quaternius Outfits, CC0) – Details unter „Kette und Schwung (42. Chat)“.
-**Stand (40. Chat, 11.12.): Diablo-Look – Foto-Boden und 3D-Haus** (Erde und Steine von Poly Haven mit Relief; die
-Wohnhäuser sind jetzt echte 3D-Modelle mit Max' übermaltem Midjourney-Bild) – Details unter „Diablo-Look (40. Chat)“.
-39. Chat: **Aufgeräumt + Arbeiter tragen selbst** (Max' Liste: Erzgrube, Fischteich, Ruinen, Wachturm im
-Dorf und Wege malen gestrichen; Steinbruch von Anfang an; Baumenü scrollt weich; Angreifer nach Treffer normal sichtbar
-und angreifbar) – Details unter „Aufräumen und Transport (39. Chat)“. Davor im selben Chat: **Einzelstücke im neuen Look**
-(Hütten, Feuerstelle, Felsen als gemalte KI-Bilder, PR 50) – Details unter „Einzelstücke (39. Chat)“. 38. Chat: **Boden im neuen Look** (Gras im Grün der KI-Textur, Erde ums Feuer, Schotter am Klippenfuß).
-37. Chat: **Die große Mauer ist eine Basalt-Klippe** (100 m, unregelmäßige Säulen, Wehrgang
-gestrichen, Schützensteg über dem Tor) – Details unten unter „Basalt-Klippe (37. Chat)“. Von Max getestet (#301/#302:
-„begeistert“), dazu Angreifer kurz sichtbar und Holz-Reserve 10.
-36. Chat: Probe-Szene des Look-Prototyps (`?look`). 35. Chat: Zielbild, Plan, KI-Bilder. 34. Chat: **Waben auch im Dorf** (Archiv).
-Ältere Chats, Etappen und Versionen (v0.1–v0.6, Chats 1–33) stehen im **Archiv `docs/FORTSCHRITT_ARCHIV.md`** – nur bei
-Bedarf lesen. v0.6 „Überlebe 10 Nächte“ ist gesichert (Branch `aschen-v0.6`, spielbar unter `/v06/`).
-
-## Sicherung von v0.6 (vor dem Umbau)
-- **Branch `aschen-v0.6`** = Stand von v0.6 „Überlebe 10 Nächte“ (Commit `03c801b`, vorher auf
-  `claude/inspiring-hopper-ct8n3b`). Wird nicht mehr verändert, dient zum Wiederherstellen.
-  (Ein Git-Tag ließ sich aus der Claude-Umgebung nicht pushen, der Branch reicht. Der Branch `aschen-v0.4`
-  ist eine versehentlich angelegte ältere Sicherung und kann gelöscht werden.)
-- **Spielbar unter https://mxbstudio.github.io/Ashen/v06/**: Die Action „Web-Export“ übernimmt den Ordner `v06/`
-  bei jedem Build aus `gh-pages` (oder baut ihn einmalig aus dem Branch neu). Pushes auf die Sicherungs-Branches
-  lösen keinen Build aus.
-- **Achtung Speicherstand:** Beide Versionen laufen auf derselben Seite und teilen sich den Browser-Speicher
-  (`user://spielstand.json`). Die neue Version muss deshalb **einen eigenen Dateinamen** bekommen
-  (z. B. `user://mauer_spielstand.json`), sonst überschreibt sie den Spielstand von v0.6.
-
-## Look-Prototyp „2,5D“ (geplant, Max 35. Chat)
-Ziel-Look (Max' Bild vom 10.12., `docs/konzept/zielbild_basalt.jpg`; Ordner hat `.gdignore`): düstere Nacht in Blaugrün, warmes Lagerfeuerlicht, gemalt mit Tusche-Kanten,
-die Mauer als **Basalt-Klippe** (senkrechte Säulen, abgebrochene Köpfe, Geröll am Fuß). Methode: Skill
-`iso-2d-in-3d-game-pipeline`. Bäume und Kleinkram erst später. **Zeichnungen per KI.**
-- **Mauer:** echte Blöcke, am besten **sechseckige Basaltsäulen** (passt zu den Waben) in verschiedenen Höhen; darauf
-  eine **kachelbare Basalt-Textur** (Seiten: Säulenrillen und Risse, oben: raue Köpfe) per Shader mit dunklen Kanten.
-  Kein Projizieren eines Gesamtbilds: so bleibt jede Mauerform möglich und der Zoom scharf.
-- **Einzelstücke** (Hütte, Feuerstelle, Felsbrocken): KI-Bild im Kamerawinkel (35,3°/45°, orthografisch) auf grobe
-  Proxys projiziert (Blender, `.glb`).
-- **Licht kommt aus Godot**, nicht aus den Bildern: KI-Bilder mit gleichmäßigem Licht, ohne Schlagschatten.
-- Held mit Umrisslinie, Nebel und Farbkorrektur, alles im Web-Build prüfen (Handy und PC).
-- Konzeptbild der Blockmauer: `docs/konzept/spielflaeche_mauer.svg` (`tools/svg/mauer_svg.py [seed]`).
-- **Bilder:** Max erzeugt sie in Midjourney nach Claudes Prompts (`docs/konzept/prompts_look_prototyp.md`); sein
-  Basalt-Bild vom 10.12. ist selbst erstellt (Stil-Referenz, darf nachgebaut werden).
-- **Die 8 Bilder liegen in `docs/konzept/ki/`** (`1_basalt_seite` 1024×2048, `2_basalt_kopf`, `3_weg`, `4_gras` je 1024²,
-  `5_huette`, `6_feuerstelle` 1024², `7_felsbrocken`, `8_geroell` 1344×896). Stil passt gut zum Zielbild.
-  Befund: Texturen kacheln nahtlos, aber große Einzelstücke wiederholen sich sichtbar (Felsblock im Weg, abgebrochene
-  Säulen in der Basalt-Seite) → mischen/drehen oder später neu erzeugen. Bilder haben teils eingemaltes Licht
-  (orange Kanten, leuchtende Hüttenfenster) und Schlagschatten auf weißem Grund (Feuerstelle, Felsen) → beim
-  Freistellen entfernen. Gras recht grün/satt → im Shader entsättigen. Hütte und Felsen in passender Schrägsicht.
-
-### Probe-Szene (36. Chat)
-- **Aufruf:** Web-Build mit `?look` hinter der Adresse (`main.gd` wechselt dann zu `scenes/look_probe.tscn`).
-  Tippen/Klicken oder Pfeiltasten: Held läuft, Kamera folgt.
-- **Bilder:** `tools/look/freistellen.py` → `assets/look/` (Hintergrund = helle Fläche am Rand, die Tusche-Kontur
-  stoppt das Füllen; Schlagschatten fallen mit weg; sattes Orange abgedunkelt; weiße Fenster dunkel; Sammelbilder in
-  Einzelstücke zerlegt; Texturen auf 512 px).
-- **Mauer** (`scripts/look/probe.gd` `_wall`, `shaders/basalt.gdshader`): 5 Reihen Sechseck-Säulen (Halbmesser 0,85 m,
-  hinten 9–20 m hoch, vorn 45 % abgebrochen 1,2–5,5 m, einzelne Stümpfe davor), Köpfe schräg abgebrochen, alles ein
-  Mesh. Seiten = Textur 1, Köpfe = Textur 2, **Tusche-Kanten im Shader** an jeder Säulenkante (0,07 m).
-- **Einzelstücke** (`shaders/look_prop.gdshader`): „Project from View“ in Echtzeit – das Bild wird entlang der festen
-  Kamerarichtung auf eine Kiste (Iso-Achsen) gelegt, die die Zeichnung genau abdeckt; Proxy-Größe und Anker rechnet
-  `_prop` aus der Bildbreite (m). **Kein Blender nötig.** Licht teils flach (`flatten` 0,6), damit Kistenkanten nicht auffallen.
-- **Boden** (`look_ground.gdshader`): Gras entsättigt (20 %), blaugrün, zwei gedrehte Lagen gegen das Kachelmuster;
-  Weg grau entlang eines Linienzugs; dunkler Schotter am Mauerfuß.
-- **Licht:** Mond blaugrün mit Schatten, Lagerfeuer orange (18 m, Schatten an), Nebel, Filmic, Kontrast 1,12.
-  Flamme = Billboard mit Rauschen in harten Farbstufen + Funken. Held = `held_b.glb` + Umrisslinie (`shaders/outline.gdshader`, Inverted Hull).
-- **Kamera wie im Spiel** (orthografisch 35,3°/45°) – die KI-Bilder sind in diesem Winkel gemalt, steiler würde sie verzerren.
-- Vergleich mit dem Zielbild: ähnliche Farben und Stimmung, Säulen lesen sich als Basalt. **Lücken:** Säulen
-  regelmäßiger und schmaler als im Zielbild (dort breite, verwitterte Blöcke, Felsnasen); weniger warmes Orange an der
-  Mauer; Flamme noch einfach; Proxys sind Kisten (Held kann hinter flachem Geröll falsch verdeckt werden); keine
-  Bäume fehlen (später).
-- **Nach Max' Test (Build #296, „schon ganz nice“):** Held läuft nicht mehr in Mauer, Felsen und Hütte (Kreise je
-  Säule/Stück in `blockers`); Einzelstücke werfen keine Schatten mehr (Kisten-Schatten wirkten zufällig), nur Mauer und Held. Software-Grafik im Container 5–7 FPS – Handy-Leistung erst im Web-Build prüfen.
-
-### Basalt-Klippe (37. Chat)
-Max' Vorgaben: 100 m hoch (Ende nie sichtbar), Wehrgang fällt weg, Säulen mal breit, mal schmal. Max' Antworten:
-Wachturm bleibt (schießt nur noch innen), Schützen-Ersatz am Tor, draußen wird die Klippe abgeschnitten.
-- **Bausteine** (`scripts/look/basalt.gd`, `class_name Basalt`): `column` (Säule mit beliebigem Umriss, schräger Kopf,
-  verdeckte Seiten fallen weg), `scatter` (Poisson-Punkte mit wechselndem Abstand), `cells` (Voronoi → 5- bis 7-Ecke),
-  `material`. Die Probe-Szene nutzt dieselben Bausteine. Shader `shaders/basalt.gdshader`: Kopfhöhe jetzt in `UV2.y`
-  (vorher `COLOR.r`, reichte nur bis 32 m), dazu `cut_y`, Loch vor dem Helden (`hole_r`, gerastert, bleibt undurchsichtig
-  gezeichnet), nach oben dunkler (`dark_from` 25 → `dark_to` 90 m, bis 20 %), Schnittfläche dunkel (Rückseiten).
-- **Mauer** (`world._make_great_wall`): ein Mesh, Säulen 0,6–2 m (`WALL_COL_MIN/MAX`, Gruppen breit/schmal), ±84 m,
-  ~5 000 Dreiecke, Bau ~80 ms. Hinten 80–100 m; vorderster Meter: 35 % abgebrochen (1,5–8 m), 20 % Absätze (12–40 m);
-  Stümpfe innen (bis 1 m vor der Mauer) und draußen (bis 1,5 m). Am Tor eine glatte Schlucht (6 m). Kollision unverändert
-  (Kästen 3 m hoch), die Kollisions-Kästen der alten Tortürme sind weg.
-- **Draußen** (Held nördlich der Mauermitte): Die Kamera schaut von Süden, eine 100-m-Wand würde fast alles verdecken →
-  Klippe auf **7,5 m** abgeschnitten (`WALL_CUT`, gleitet in < 1 s), dazu ein Loch um den Helden (`wall_fade_width` 6 m =
-  Halbmesser, `wall_fade_alpha` 0,45). Die einzelnen 6-m-Mauerstücke (`_wall_segs`) sind gestrichen.
-- **Kamera:** `DISTANCE` 40 → 160 m, `far` 100 → 330 (sonst schneidet die Bildebene die hohe Klippe ab; orthografisch,
-  das Bild bleibt gleich).
-- **Wehrgang gestrichen:** Treppen, Posten, Baustelle (Knopf am Übungsplatz), Kamera oben, `Config.wallwalk_*`,
-  Spielstand-Eintrag. Alte Spielstände laden weiter (eine Wehrgang-Baustelle darin wird übersprungen).
-- **Schützensteg** (`scripts/fortress/gate_nest.gd`, ersetzt `wall_stair.gd`): Holzsteg 6,8 m hoch in der Schlucht über
-  dem Tor, Leiter an der Westwand. **2 Plätze je Torstufe** (2/4/6/8), werden vor den Turm-Plätzen besetzt; Reichweite
-  am Boden gemessen, kein Höhenbonus mehr.
-- ~~Wachturm bleibt~~ (39. Chat gestrichen), schoss (Turm und Bewohner darauf) nur noch diesseits der Klippe (`world.is_inside`, z > −13,5:
-  Lager und Tordurchgang). Held auf dem Turm: Hinweis „Weitblick übers Dorf“.
-- Test: lädt ohne Fehler; Sturm → 2 Bewohner auf dem Steg (Höhe 6,8, `on_nest`); Bilder innen/draußen/Schlucht angesehen.
-- **Lücken:** Anstürme werden schwerer (höchstens 8 Plätze statt 12 Wehrgang-Plätze + Turm schießt nicht mehr hinaus) –
-  nach Max' Test anpassen. Der Held selbst kann von drinnen weiter durch die Klippe zielen (Skills prüfen keine Mauer).
-  Krähen fliegen weiter „über“ die 100-m-Mauer. Der Steg kann draußen den Helden kurz verdecken (nicht im Loch).
-  Leistung am Handy erst im Web-Build prüfen.
-
-- **Nach Max' Test (Build #301, „begeistert“), zwei Wünsche:**
-  - **Angreifer kurz sichtbar:** Wer den Helden trifft (`player.take_damage` setzt `enemy.revealed_until`), ist
-    `Config.attacker_reveal` **2,5 s** sichtbar, auch hinter dem Helden und im Dunkeln – als **rote Silhouette** über der
-    Dunkelheits-Maske (`enemy_sight.gd`, `material_overlay`, Priorität MIN + 3 wie die Asche). Werte-Menü „Angreifer sichtbar s“.
-  - **Holz-Reserve 10:** neu `Config.fire_wood_reserve` 10 (vorher galt `vital_reserve` 5 für Holz und Nahrung; Nahrung
-    bleibt bei 5). Träger nehmen beim Abholen höchstens, was über der Reserve liegt (vorher konnten sie unter die Grenze
-    greifen, wenn das Feuer inzwischen verbrannt hatte). Werte-Menü „Holz-Reserve fürs Feuer“.
-
-### Boden im neuen Look (38. Chat)
-- **Ein Boden für alles** (`world._make_ground`, `shaders/look_ground.gdshader`, auch von der Probe-Szene genutzt): eine
-  Fläche über Außengebiet und Lager. Gras in der Farbe der Textur (Max nach #305: blaugrün war zu nah am Basalt; Max probierte graugrün und ocker, entschied dann: das Grün der Gras-Textur, etwas entkräftet, `grass_sat` 0,65, `grass_tint` 1,25/1,15/0,92; zwei gedrehte Lagen + großes Rauschen, kahle Stellen),
-  **abgetretene Erde ums Feuer** (`worn_r` 13 m, Erde = `weg.png` kleiner in zwei Lagen, gedämpft), **dunkler Schotter am
-  Klippenfuß** auf beiden Seiten und im Tordurchgang (`wall_half`), draußen dunkler (`out_dim` 0,75).
-- Gestrichen: die 84 weichen Bodenflecken (`_spot`, `shaders/ground_spot.gdshader`), der helle Fleck um den Festungskern
-  und der Weg-Linienzug der Probe-Szene (dort jetzt Erde ums Feuer).
-- Wege (`paths.gdshader`): Kies kühler grau, Trampelpfad dunkle Erde statt Rotbraun und voll deckend (sonst im Ocker unsichtbar). Waben-Linien im Baumenü bleiben gut
-  lesbar (Testbilder), unverändert.
-- **Lücken:** Leistung am Handy erst im Web-Build prüfen.
-
-### Einzelstücke (39. Chat)
-- **Baustein `LookProp`** (`scripts/look/look_prop.gd`, aus `probe._prop` herausgezogen, Probe-Szene nutzt ihn mit):
-  `make(bild, breite_m, flip, tint)` gibt einen Knoten am Fuß mit der Bild-Kiste zurück; Materialien werden je Bild
-  geteilt. Shader `look_prop`: Skalierung der Node verkleinert das Bild mit, `flip` spiegelt, `tint` ist jetzt eine Farbe.
-- **Feuerstelle** (`fire.gd`): Bild 3 m statt Steinkreis und Scheiten; Flamme = 2 gemalte Billboards (`look_flame`,
-  behält jetzt die Skalierung) statt Kegeln. Licht, Flackern, Omen, Ring unverändert.
-- **Felsen** (`rock_node.gd`, Deko-Felsen `world._make_rock`): `LookProp.rock` wählt eins der 6 Felsbrocken-Bilder fest nach
-  Ort (gleich nach Laden), Breite 2,3 × Halbmesser, jedes zweite gespiegelt; **Erzader rostrot** getönt; schrumpft beim Abbau.
-- **Hütten der Wohnwabe** (`hut.gd`): Bild 2,6 m, **Tür nach rechts oder links vorn** (gespiegelt, je nach Blick zum
-  Platz); **Fachwerk = dasselbe Bild etwas heller**. Garten bleibt im alten Look.
-- **Gegen „aufgeklebt“ (Max nach den ersten Bildern):** Schatten am Boden in Form der Zeichnung (`look_shadow.gdshader`:
-  flaches Viereck, Bodenpunkt schaut entlang der Sonne auf einen „Pappaufsteller“ durchs Stück; Sonne von links ≈30°,
-  Stärke 0,7, dazu dunkler Fleck am Fuß 0,55; kein Schatten-Pass, Feuerstelle ohne). Im Bild: Fuß abgedunkelt
-  (`foot_dark` 0,45 bis 0,6 m), Unterkante ausgefranst wie Gras davor (`tufts` 0,16 m), Farbe weniger satt (`sat` 0,8).
-- **Maßstab (Max wählte „groß“ aus 3 Stufen, nach #309):** Haus 3,8 m statt 2,6 (`hut.W`; Bett, Garten, Kollision
-  rechnen daraus), Häuserring 3,9 m statt 3 (`Config.home_ring`), Bodentextur `tile_m` 4 statt 7 m (Gras feiner).
-  Gärten liegen dadurch knapp über dem Wabenrand.
-- **Lücken:** Hütten südlich vom Brunnen zeigen die Tür zur Kamera statt zum Platz (Rückseiten-Bild per Midjourney
-  später); kein eigenes Fachwerk-Bild; alle anderen Gebäude noch Klötze; Leistung am Handy im Web-Build prüfen.
-
-### Aufräumen und Transport (39. Chat, Max' Liste vom 11.12.)
-- **Steinbruch** und **Fischerhütte** (draußen am Bach) **von Anfang an** baubar, der **kleine Wachturm** draußen auch
-  (hing am Wachturm). Gruppen im Baumenü: Steinbruch unter „Grundversorgung“.
-- **Gestrichen** (Code, Werte, Baumenü-Texte): **Erzgrube** (Erz nur noch aus der Mine; Erzadern draußen bleiben, Bewohner
-  finden dort weiter nebenbei Erz), **Fischteich**, **die drei Ruinen** (Lager, Schmiede, Wachhaus; `world.RUINS`,
-  `RUIN_COST`, `ruin_id`), **Wachturm im Dorf** (Schützen nur noch auf dem Steg am Tor, 2–8 Plätze; Held kann nur noch
-  den kleinen Wachturm besteigen), **Wege malen** im Baumenü (Kies/Pflaster, `road_cost*`, `road_speed`; Pflaster ganz weg).
-  Alte Spielstände laden weiter: diese Arten werden übersprungen (`save_game.GONE_KINDS`), reparierte Ruinen stehen als
-  normales Gebäude; gemalte Wege draußen verfallen.
-- **Trampelpfade auch draußen** (`paths.gd`): dasselbe wie im Dorf (Abnutzung → Trampelpfad → Kies, verblasst wieder).
-- **Baumenü am PC:** Mausrad gleitet weich (110 px je Raste, `build_panel._scroll_wheel`), Wischen am Handy unverändert.
-- **Angreifer sichtbar (Nachtrag Max):** Wer den Helden trifft, ist 2,5 s **normal** zu sehen (keine rote Silhouette;
-  `enemy_sight._front` zeichnet Kopien seiner Materialien nach der Dunkelheits-Maske) und **wird von den Angriffen
-  erfasst** (`combat.nearest_enemies`).
-- **Transport (Max wählte „Arbeiter bringen selbst“):** Gebäude-Waren bringt einer der eigenen Arbeiter zum Lagerplatz,
-  sobald eine volle Ladung bereitliegt (oder das Gebäude stillsteht/voll ist); Zutaten holt der Arbeiter selbst, der
-  dem Lager am nächsten ist (meist gleich nach dem Abliefern). Freie Bewohner tragen nur noch **Baumaterial**, Pfeile und
-  Ausrüstung von Gefallenen. **`carrier_load` 4 → 6.** Ruht ein Gebäude ohne Arbeiter, springt wie bisher ein anderer
-  ein (`_resting_carrier`). **Holzfäller und Sammler** (nach Max' Test von #313: Hütten blieben voll – ihre Arbeiter sind
-  draußen und nie zum Abholen da) legen nicht mehr an der Hütte ab, sondern tragen ihre Ladung gleich zum Lagerplatz;
-  Reste im Hütten-Puffer holt ein Helfer. Getestet headless: Steinbruch und Holzfäller tragen selbst, Speichern/Laden ohne Fehler.
-- **Karrenschuppen bleibt** (Max: „erstmal lassen“) – er hängt auch an den Lagerplätzen an den Fackeln draußen
-  (Sammler legen dort ab) und am „Abladen“ des Helden.
-- **Heller (Max nach #314: „man erkennt alles nur sehr schwer“):** `brightness` 0,25 → 0,45, `darkness_day` 0,7 → 0,6,
-  `darkness_village` 0,55 → 0,45. Im Werte-Menü verstellte Werte bleiben vorrangig.
-- **„Lesbar“ (Probe, Max: „auch bei Helligkeit 1 zu unübersichtlich“):** Schalter `Config.readable` (Werte-Menü, Standard an).
-  Tilt-Shift-Unschärfe ×0,25, Rand-Abdunklung ×0,3, scharfer Streifen ≥ 0,25; Grundlicht ×1,8, Mond nachts ×3, Sonne/Mond
-  ×1,25 (`day_night.gd`); Dunkelheits-Maske ×0,8 (`darkness.gd`); Boden ruhiger (`look_ground` `calm` 0,85: Hell/Dunkel-
-  Flecken angeglichen); **Randlicht** an Held, Bewohnern, Gegnern (`shaders/rim.gdshader`, ein Material
-  `Lights.rim_material`, Stärke `readable_rim` 0,55, nachts +40 %). Vergleichsbilder (links aus, rechts an) im Projektordner
-  `look/lesbar_tag.jpg`, `look/lesbar_nacht.jpg`. Randlicht zeigt Bewohner auch im Dunkeln (Gegner nicht, die sind dann
-  ganz ausgeblendet).
-- **Wege mit Max' Bildern** (nach #316): Trampelpfad = `assets/look/pfad.png` (Erde mit Steinen), Kies = `steinweg.png`
-  (ausgetretener Steinweg), je 3,5 m, zwei gedrehte Lagen (`paths.gdshader`); Vorlagen `docs/konzept/ki/9_pfad.png`,
-  `10_steinweg.png`. Randlicht `readable_rim` 0,55 → 0,3 (Max: „Schein um die Bewohner zu hell“). Helligkeit bleibt so.
-- **Lücken:** Weit entfernte Gebäude produzieren weniger (der Arbeiter ist unterwegs). Verteidigung schwächer ohne
-  Wachturm – nach Max' Test anpassen.
-
-### Diablo-Look (40. Chat)
-Max: „soll aussehen, als könnte es von Diablo 3 oder 4 sein“, Mauer bleibt. Poly Haven und ambientCG sind jetzt in der
-Claude-Umgebung freigeschaltet (Default + eigene Umgebung „Ashen“).
-- **Boden** (`look_ground.gdshader`, `world._make_ground`): Gras-Lage = Poly Haven „forest_ground_04“
-  (`assets/look/boden_erde*.jpg`), Erde ums Feuer/kahle Stellen = „rocky_trail“ (`boden_steine*.jpg`), je Farbe +
-  Normalmap (1k, zusammen ~1,9 MB). Shader neu: `grass_nrm`, `dirt_nrm`, `nrm_depth` (2), `dirt_sat` (0,8), `dirt_dim` (0,8);
-  im Spiel `tile_m` 6 (kleiner wirkt Foto-Boden wie Matsch), `grass_sat` 0,8, `grass_tint` 0,85. Die Probe-Szene
-  behält das gemalte Gras. **Gestrichen:** `calm` (ruhigerer Boden unter „Lesbar“ – machte den Foto-Boden zu Brei).
-- Verglichen (Bilder im Projektordner `look/diablo/`): Waldboden (ambientCG Ground037), Erde + Steine, Moos + Steine
-  (Poly Haven aerial_grass_rock). Max nahm „Erst nur den Boden“, Variante von Claude gewählt (2), Max testet.
-- **Alle Gebäude (Max: „Bereite mir alle vor“):** `tools/look/modelle_3d.gd` (vorher haus_3d.gd) baut jetzt auch 34
-  Gebäude-Formen (`assets/look/3d/<name>.res`, Liste `MODELS` mit Bildbreite und Bildmitte). Übersichten für Max im
-  Projektordner `look/diablo/blatt_1…6.jpg` (je 3 × 2, 400 px je Feld), Reihenfolge: 1 kochstelle holzfaeller sammler
-  vorratslager truemmerhof pilzkeller · 2 werkstatt karrenschuppen gasthaus baeckerei brauerei zimmerei · 3 koehlerei
-  eisenmine rennofen schmiede steinbruch gerberei · 4 kirche friedhof wachstube heilerstube fischerhuette wachturm ·
-  5 obstgarten kraeutergarten festplatz hof rinderstall schweinestall · 6 huehnerstall schafstall brunnen feuerstelle.
-  Noch nicht im Spiel: Einbau in `building.gd` kommt, sobald Max' Bilder da sind (Stufen-Anbauten wie Gasthaus an der
-  Kochstelle, Mühle, Pferche und Felder bleiben vorerst wie sie sind).
-- **Befund:** Neben echter Erde wirken gemalte Feuerstelle/Hütten und die Platzhalter-Figuren fremder.
-- **3D-Modell übermalen (Max' Idee):** Freie Häuser waren nicht erreichbar (Poly Haven hat keine, andere Seiten gesperrt),
-  darum baut `tools/look/haus_3d.gd` ein Haus aus einfachen Formen (CSG → `assets/look/haus_3d.res`) und rendert eine
-  Ton-Vorlage im Spielwinkel (8 m breit). Max übermalt sie in Midjourney („Retexture“, Prompt im Thread),
- `LookProp.model` legt das Bild von
-  vorn aufs Modell (look_prop-Shader, `flatten` 0,25), echte Schatten, flacher Fleck darunter zeigt den gemalten Boden.
-  Gespiegelt = Modell x↔z getauscht. **Wohnhäuser (`hut.gd`) nutzen das jetzt** (Maßstab 0,65, fester Körper gegen
-  Durchlaufen); die Probe-Szene behält `huette.png`. Nach Max' Test (#321: Dach saß nicht, Durchlaufen): Dach ist ein
-  volles Prisma, **6 ähnliche Varianten** (`haus_3d_1…6.res`, Länge/Dachhöhe/Kamin/Anbau/Vordach/Bank/Kisten/Holz),
-  Vorlagen im Projektordner `look/diablo/haus_vorlage_<n>.png`. Max' Bilder: `docs/konzept/ki/9_haeuser_3d.png` (alle 6 in einem, über die Übersicht gemalt) → `assets/look/haus_3d_<n>.png`; Variante fest je Platz (`assets/look/3d/haus_<n>`). Gespiegelte Modelle: Shader-Wert `mirrored` dreht die Normale zurück (sonst Licht von innen – das war der „schwebende“ Dach-Eindruck); `flatten` 0 für Modelle. So lassen sich weitere Gebäude genauso machen: Form bauen → Vorlage → Max malt → einbauen.
 
 ## Nächster Chat
-**Rückmeldung zu den neuen Gegnern** (Größen, Glut, Formen), dann Schritt 6 aus dem Plan:
-Wiederspielwert (Lauf über 20 Nächte, Zufallslage, Herkünfte, Flüche, Asche über mehrere Läufe).
-Testbild der Nacht am Feuer: `tests/shot.tscn` (CONF="schalter=wert;…", TAGZEIT, POS, OUT).
+Nächster Schritt: große Dateien aufteilen (fortress/resident/building je ~3000 Zeilen → Teilsysteme wie `council.gd`).
+Offen vom Whiteboard: Startbildschirm, Abzweigungen, Einstieg schrittweise, Torhaus-Bild (Midjourney). Treue/Stimmung: Max noch unentschieden. Danach Balance-Durchlauf.
+Testen: Werkzeuge in `tools/pruefen/` (siehe `docs/SYSTEME.md`). Ältere Hinweise:
 - Testszenen (nicht im Git, bei Bedarf neu anlegen): `tests/t.tscn` (34. Chat, headless: alle Dorf-Waben mit Grund,
   Wohnwabe 1→5, Farm-Keile, Kanten-Wege, Wegsuche um Waben, Turm auf Ecke, Speichern/Laden, alter Stand → Neustart,
   2 Spieltage), `tests/s.tscn` (Bilder: Dorf von oben, Wohnwabe, Farm, Stall, Setzen im Baumenü).
@@ -936,6 +1072,7 @@ Testbild der Nacht am Feuer: `tests/shot.tscn` (CONF="schalter=wert;…", TAGZEI
   Godot 4.7.2 muss im Container erst geladen werden (GitHub-Release); nach neuen `class_name`-Skripten erst `--import`.
   **Achtung:** fehlende `Config.xxx` meldet der Ladetest nicht – dafür kurz per Python alle `Config.xxx` gegen
   `config.gd` prüfen.
+
 
 ## Die Mauer (v0.7) – Entscheidungen und Etappenplan
 Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/artifact/Afr561m4CJMBpXi3Z1Wyv4
@@ -978,98 +1115,10 @@ Max' Whiteboard „Aufbausimulation – Ausbaureihenfolge“: https://claude.ai/
 Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/Stein, Gebäude, Zonen)
 übergangsweise weiter, damit jeder Build spielbar bleibt.
 
-### Blender-Modelle im Spiel (27. Chat, Max' Wahl B / C / B)
-- `assets/models/held_b.glb` (2 040 Dreiecke), `verlorener_c.glb` (1 136), `kiste_b.glb` (1 612) – erzeugt mit
-  `tools/blender/export_spiel.py` (ohne Unterteilung). `scripts/blender_model.gd` (`BlenderModel`): lädt das glb,
-  Schmutz als Vertex-Farbe, Glut gedämpft (Blender rechnet sie viel heller), bewegt die starren Teile: Beine/Arme
-  pendeln beim Gehen, „attack“ (Schwertarm), „cast“ (Laterne heben), „windup“/„smash“ (Verlorener hebt beide Arme
-  während der Vorwarnung und schlägt zu), Zucken bei Treffern.
-- **Werte-Menü „Ansicht → Grafik: Blender-Modelle“** (`Config.blender_models`, Standard an; 0 = alte Formen).
-  Held und Kisten schalten sofort um, Gegner ab dem nächsten.
-- **Held:** Laternenträger mit Kapuze, Laterne am Stab (die alte Leuchtkugel ist dann aus, das Licht bleibt gleich).
-- **Verlorener:** Aschekoloss mit glimmenden Rissen; Augen wie bisher (im Dunkeln nur die Augen). Der **Schildträger**
-  behält vorerst die alten Formen (`blender_file = ""`).
-- **Kisten:** am Lagerplatz und auf dem Rücken der Träger; die Bretter haben die Farbe des Guts, Kohle/Glut bleiben.
-  Am Lagerplatz glimmen dadurch viele Kisten orange – evtl. zu unruhig, sag Bescheid.
-- **Dunkelheit hinter dem Helden** (`Config.hero_behind_dark`, Werte-Menü, 0 … 1, Schritt 0,05): 1 = schwarz wie
-  bisher, 0,5 = halb, 0 = wie vorn. Nur Bild: Gegner hinter dem Helden bleiben unsichtbar (Sicht-Regeln gleich).
-  `shaders/darkness.gdshader` mischt jetzt gleichmäßig zwischen „hinten offen“ und „hinten schwarz“.
-- **Lücken:** Teile bewegen sich steif (kein Skelett). Die Laterne am Modell wird nicht dunkler, wenn der Brennstoff
-  ausgeht. Kisten-Farben der Güter sind schlechter zu unterscheiden als vorher.
-
-### Stilprobe Blender (27. Chat)
-- Skripte `tools/blender/` (`lib.py` Grundformen/Materialien/Licht, `held.py`, `lost.py`, `kiste.py`, `run.py`),
-  Übersichtsbilder `docs/stilprobe_blender/held.jpg`, `lost.jpg`, `kiste.jpg` (beide Ordner mit `.gdignore`).
-- Figuren aus **starren Teilen** mit Drehpunkten (Rumpf, Kopf, ArmL/ArmR, BeinL/BeinR, Waffe, Umhang, Laterne/Schild).
-- **Schmutz/Asche als Vertex-Farben** (glTF-tauglich), keine gemalten Texturen. Glut/Augen/Laterne = leuchtende Teile.
-- **Dreiecke je Modell:** Held 6,6–8,5 k, Verlorener 5,6–7,1 k, Kiste 1,9–6,6 k – für viele Gegner gleichzeitig am Handy
-  eher viel; nach Max' Wahl ausdünnen (Kiste A ist schon schlank).
-- **Lücken:** Die Bilder sind mit Cycles gerendert (weiche Schatten, Glut-Licht) – im Spiel (Godot, Handy-Renderer)
-  wirkt es flacher. Feine Details (Kerzen, Rippen, Ketten) gehen im Spielabstand unter; zählt vor allem die Silhouette.
-
-### Stilprobe Grafik: KayKit (26. Chat) – wieder entfernt
-- Gebaut als Build #237: Held = KayKit-Ritter, Verlorener/Schildträger/Schleuderer = Skelette (mit Animationen),
-  Lagerplatz mit Holzboden/Kisten/Fässern, umschaltbar im Werte-Menü. Quelle: freie KayKit-Pakete (CC0, GitHub).
-- **Max: „Ich finde es nicht gut. Mach es wieder raus.“** → komplett zurückgenommen (Code und `assets/kaykit/`),
-  Spiel wie Build #234. Im Git nachvollziehbar (Commit „Stilprobe Grafik: KayKit …“ und der Revert danach), falls
-  einzelne Ideen später helfen (Waffen an Knochen, Augen am Kopf, Teile einzeln ausblenden in `enemy_sight.gd`).
-- Stattdessen: eigene düstere Modelle per Blender (siehe „Nächster Chat“).
-
-### Neue Klänge (25. Chat, Wunsch Max)
-- **42 Splice-Credits** ausgegeben (Max hatte 48 freigegeben; das **Splice-Tageslimit** – 100 Downloads je 24 h, heute
-  nur noch 43 frei – ließ nicht mehr zu). Je Klang 3 Kandidaten, bei Schleuder, Leiter, Falle, Amboss, Hahn, Trinken 2.
-  **Max hat gewählt** (Kriegshorn K3, Schleuder K2, Leiter K2, Boss-Brüllen K2, Falle K2, Glut-Explosion K3, Chor K3,
-  Hahn K2, Heulen K3, Flüstern K3, sonst K1); die übrigen sind gelöscht. Lautstärken unten = Max' Werte. Quellen: `sounds/QUELLEN.md`. Alle Klang-Dateien zusammen jetzt ca. 2,6 MB.
-- **Wo sie spielen** (Standard-Lautstärke in Klammern):
-  Kriegshorn (−8) – Trupp bricht auf (`siege.gd`, höchstens alle 15 s) · Marschtrommel (−10, Schleife) – solange ein
-  Trupp anrückt, lauter je näher (`siege.marching_center()`, `sfx._loops_step`) · Zu Asche (−18) – jeder Gegner stirbt
-  (`enemy_base._die`) · Schleuder (−14) – statt „Schuss“ · Leiter (−10) – statt „Holz-Schlag“ · Boss-Brüllen (−4) –
-  Boss erscheint + ruft Kriecher (statt Grollen) · Falle (−6) – Stachelgrube/Fußangel · Segen (−10) – Schutzwall,
-  Handauflegen, Letzter Wall, Fackelträger (statt „Aufheben“) · Kette (−8) – Kettenhaken · Glut-Explosion (−10) –
-  Glutsaat, Aschesturm, Pechgraben · Chor (−8) – Morgengrauen (statt „Aufstieg“) · Amboss (−14) – Schmiede stellt ein
-  Stück fertig · Hahn (−16) – Arbeitstag beginnt · Heulen (−20) – nachts alle 40–90 s, im Dorf leiser · Trinken (−8) –
-  Trank (statt „Aufheben“) · Flüstern (−16) – mit dem Wahnsinns-Flüstern (statt leisem Grollen).
-- **Lücken:** „Zu Asche“ kommt in Belagerungen sehr oft – evtl. leiser stellen. Die Marschtrommel-Datei ist kein
-  nahtloser Loop (kleiner Sprung beim Wiederholen möglich). Getestet: alle Kandidaten laden, Trupp → Horn + Trommel
-  (Lautstärke steigt beim Anmarsch), Ultimate ohne Fehler (`tests/sound25.gd`, `tests/siege25.gd`, nicht im Git).
-
-### Kette und Schwung (42. Chat)
-- Max: nicht neue Angriffe, sondern die **vorhandenen Skills** sollen immer aneinander anschließen; Leiste bleibt automatisch.
-- **Held = Puppe mit Skelett** (`scripts/look/figur.gd`, `class_name Figur`), ersetzt `held_b` (gelöscht, samt
-  `tools/blender/held.py`). Quaternius Universal Animation Library 1+2 Standard (CC0, von Max hochgeladen; quaternius.com/itch.io
-  aus der Claude-Umgebung gesperrt). `assets/look/figur/puppe.glb` (Puppe 1,83 m, 13,7 k Dreiecke, 9 Animationen, 1,7 MB) +
-  `bewegung.glb` (Stehen, Gehen, Laufen, Rolle, Zauber, Treffer, Schwerthieb – ohne Mesh, 0,8 MB, Spuren werden beim Laden aufs
-  Skelett umgehängt). Gekürzt mit `tools/look/figur_kuerzen.py` + `npx @gltf-transform/cli prune`. Dunkle Puppe mit
-  Umrisslinie, Randlicht, einfache Klinge an `hand_r`, Laternenglas an `hand_l`.
-- **Gewand:** Quaternius „Modular Character Outfits – Fantasy“ (CC0, gleiches Skelett), `Male_Ranger` mit dunkler
-  Grundfarbe (Texturen auf 1024 verkleinert) → `assets/look/figur/ranger.glb` (4,6 MB). Die Puppe selbst ist versteckt
-  (breiter als das Gewand), im Kapuzenloch sitzt eine dunkle Kugel als Gesicht. Grüne Grundfarbe und die Bauern-Outfits
-  (Originale) liegen in den Projektdateien unter `look/figur/outfits/`.
-- **Bewohner** (`resident.gd` `_fig_step`): `Figur.make(self, "Male_Peasant"/"Female_Peasant")` statt Kapsel, Frau oder
-  Mann nach Namen (`ResidentData.WOMEN`). `assets/look/figur/bauern.glb` (beide Bauern, 3,7 MB). Dem Bauerngewand fehlen
-  Kopf und Unterarme: dafür bleiben von der Puppe nur diese Dreiecke stehen (`Figur._bare_mesh`, Hautfarbe, blinkt rot
-  bei Treffern). Stehen = `Idle` (neu in bewegung.glb), Gehen/Laufen nach Tempo. Wachhelm, Schild, Lederwams hängen an
-  Kopf/Unterarm/Brust. Noch offen: Haare/Gesicht, Arbeits-Animationen (hacken, tragen, sitzen).
-- **Animation:** AnimationTree – unten Stehen/Gehen/Laufen nach Tempo, Skills als OneShot darüber (beim Laufen nur
-  Oberkörper). Beginnt ein Feld zu laden, holt die Skill-Animation aus (`Figur.SKILLS`: Skill → Animation + Treffmoment);
-  sie läuft so schnell, dass der Treffmoment aufs Ende der Ausholzeit fällt. Der nächste Skill blendet aus der laufenden
-  Bewegung ein. Sichel wechselt Hieb A/B. Zauber-Animationen (Läuterung, Schrei, Segen) wirken noch schwach.
-- **Übergänge** (`SkillData.KIND`, `TRANSITIONS`, Wirkung in `combat._chain`, Werte `chain_*` in `config.gd`): Arten
-  N Nahkampf (Sichel, Sense, Riss), F Fernkampf (Bogen, Glut, Lanze, Haken, Fessel, Saat), R Rundum (Glocke, Läuterung,
-  Schrei, Sturm), S Segen. NN Nachsetzen +20 % · NF Absprung 2 m, Ausholen ×0,5 · NR Radius +30 % · NS Segen ×0,5 Ausholen ·
-  FN Vorstoß bis 6 m zum zuletzt getroffenen · FF 2. Geschoss 60 % · FR Welle beim getroffenen Gegner · FS Segen-Reichweite
-  ×1,5 · RN Sog (Gegner bis 6 m heran) + Hieb rundum · RF Fächer +2 Geschosse (ohne Geschoss +25 %) · RR 2. Welle 50 % ·
-  RS Segen ×2 Radius · SN Heilung 3 je Treffer · SF +25 % · SR Schild 5 (4 s) · SS +25 %. Name erscheint kurz über dem Helden.
-  Modifikatoren unterbrechen nicht; Nahkampf setzt immer 1,5 m nach.
-- **Schwung:** Angriffe ohne Pause 1 → 2 → 3; je Stufe +15 % Schaden, −10 % Ausholzeit; 3. Angriff erschüttert 1 s und
-  stößt leicht zurück. Dash oder Pause (kein Gegner) bricht Kette und Schwung ab. Anzeige „Schwung ●●○“.
-- `?look`: Knopf „Skill“/Leertaste zeigt der Reihe nach alle Skill-Animationen.
-- Bogen auf dem Rücken (Build #340) wieder entfernt: Die freien Bibliotheken haben keine Bogen-Animation, wirkte zufällig.
-  Max wählte: Bogenschuss heißt jetzt **Lichtpfeil** (aus der Hand, Zauber-Animation). Mixamo (echte Bogen-Animationen)
-  wäre möglich, aber Lizenz-Graubereich beim öffentlichen Repo.
-- **Offen:** Anzeige der Übergänge im Leisten-Menü; Look der Puppe (Rüstung, Umhang, Laterne); bessere Zauber-Animationen.
 
 ## Für eine spätere Etappe gemerkt (Max)
+
+- **Zehn Portale, Etappen 2 bis 4** (1.1.): vier mittlere (Garrison Below, Gallows Pit, The Unlit, Weeping Quarry), drei schwere (Red Vein, Ram Foundry, The Maw), elftes Portal unter dem Dorffeuer, wenn alle zehn zu sind.
 - **Universität, Zeitalter, Wunder als Siegziel** (Claude-Vorschlag aus AoE2, 59. Chat; Max hat noch nicht entschieden).
   Turm-Techniken für den kleinen Wachturm wollte Max nicht.
 *Aufgeräumt im 25. Chat (6.12.): oben was noch offen ist, unten kurz was erledigt ist.*
@@ -1092,7 +1141,6 @@ Bis die neuen Systeme stehen, laufen die alten Festungs-Systeme (Holz/Nahrung/St
 - **Midjourney → 3D** (Max' Frage, 27. Chat): per Code nur mit Bild-zu-3D (TripoSR/TRELLIS/Hunyuan3D, braucht
   `huggingface.co` im Container-Netz, langsam ohne Grafikkarte) – oder Max erzeugt das Modell auf Tripo/Meshy und schickt die glb.
 - **Ersatz für die Talente** (Max, 28. Chat: „dafür überlege ich mir etwas anderes“).
-- **Fokus-Netz im Bewohner-Menü überarbeiten** (Max, Ausmisten 15.12.: bleibt vorerst, später verbessern).
 - **Runen und Talismane neu gestalten** (Max, 28. Chat; beim Ausmisten 15.12. bewusst behalten, später verbessern).
 - **Balance-Durchlauf über 50 Nächte** (Claude-Vorschlag): passen Essen, Holz, Belagerungen und Bosse über die ganze Partie?
 - **Weitere Klänge (Splice)**: Max (25. Chat) – ja, Max gibt eine Gesamtzahl an Credits frei, nicht jeden Klang einzeln.

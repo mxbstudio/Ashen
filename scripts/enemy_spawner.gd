@@ -7,7 +7,8 @@ const Crawler := preload("res://scripts/enemies/crawler.gd")
 const LightEater := preload("res://scripts/enemies/lighteater.gd")
 const Lost := preload("res://scripts/enemies/lost.gd")
 const Restless := preload("res://scripts/enemies/wiedergaenger.gd")
-const WorldScript := preload("res://scripts/world.gd")
+const SPAWN_FAR := 55.0            # 22.12. (große Karte): Gegner tauchen höchstens so weit vom Helden auf …
+const LOSE_AT := 75.0              # … und verschwinden wieder, wenn er sie so weit hinter sich lässt
 const SaveScript := preload("res://scripts/save_game.gd")
 ## Erzfeind (19.12., Ahnengruft): Gegnerart → Skript (Run.BEARERS)
 const BEARER_SCRIPTS := {"crawler": Crawler, "lighteater": LightEater, "lost": Lost,
@@ -18,14 +19,12 @@ const BEARER_SCRIPTS := {"crawler": Crawler, "lighteater": LightEater, "lost": L
 @export var enabled := true
 
 var _timer := 1.0
-var _raid_timer := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	add_to_group("spawner")
 	_rng.randomize()
-	_raid_timer = Config.torch_raid_interval
 
 
 func alive_count() -> int:
@@ -33,15 +32,17 @@ func alive_count() -> int:
 
 
 func _process(delta: float) -> void:
-	if not enabled or player == null:
+	if not enabled or player == null or Lights.below:
 		return
-	_raid_step(delta)
 	_timer -= delta
 	if _timer > 0.0:
 		return
 	# Tag und Nacht: nachts kommt öfter Nachschub und es streifen mehr Gegner umher
 	_timer = Lights.by_time(Config.spawn_interval_day, Config.spawn_interval_night)
 	var limit := roundi(Lights.by_time(Config.max_enemies_day, Config.max_enemies))
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.has_meta("roams") and e.global_position.distance_to(_around()) > LOSE_AT:
+			e.queue_free()
 	# Sitzt der Hüter sicher am Feuer, streifen nur halb so viele Gegner umher
 	if Lights.fixed_source_at(player.global_position) != null:
 		limit /= 2
@@ -68,12 +69,13 @@ func _spawn_group(script: Script, count: int, center := Vector3.INF) -> void:
 		for i in count:
 			var e: EnemyBase = script.new()
 			e.player = player
+			e.set_meta("roams", true)
 			add_child(e)
 			e.global_position = center + Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(-1.2, 1.2))
 			e.rise(), 1.0 if count < 3 else 1.3)
 
 
-## 16.12.: ein unbestatteter Toter steht draußen im Dunkeln wieder auf (fortress._restless_rise).
+## 16.12.: ein unbestatteter Toter steht draußen im Dunkeln wieder auf (fortress.life._restless_rise).
 func spawn_restless(dead: String) -> void:
 	var p := Vector3(_rng.randf_range(-20, 20), 0, _rng.randf_range(-34, -24))   # im Dunkeln vor der Mauer
 	for attempt in 10:
@@ -87,6 +89,23 @@ func spawn_restless(dead: String) -> void:
 		add_child(e)
 		e.global_position = p
 		e.rise())
+
+
+## House of the Risen (26.12.): der Gefallene steht auf, wo er lag, und kämpft bis zum Morgen für das Dorf (crumble).
+## strength > 0: ein erschlagener Gegner (builds/harvest.gd), halb so zäh, dafür mit der Stärke des Tages.
+func raise(dead: String, pos: Vector3, strength := 0.0) -> EnemyBase:
+	var e: EnemyBase = Restless.new()
+	e.res_name = dead
+	e.player = player
+	add_child(e)
+	e.global_position = Vector3(pos.x, 0, pos.z)
+	e.max_hp = Config.risen_hp * (0.5 * EnemyBase.life_at(strength) if strength > 0.0 else 1.0)
+	e.hp = e.max_hp
+	e.power = maxf(strength, Config.risen_power)
+	e.convert(INF, false)
+	ImpactFx.ash(self, e.global_position, 1.6)
+	Lights.cold_flash(e.global_position, 3.0, AshFx.EMBER, 1.5)
+	return e
 
 
 ## 19.12. Patzer (combat.perform): ein Glutriss reißt ein paar Schritte neben dem Helden auf, Kriecher steigen heraus.
@@ -108,6 +127,14 @@ func spawn_nemesis() -> void:
 		e.hp_scale = Config.nemesis_hp
 		e.set_meta("nemesis", true)
 		add_child(e)
+		if e._eye_nodes.size() == 2:   # 20.12.: er trägt die Maske im Gesicht (folgt den Augen, im Dunkeln mit ihnen sichtbar)
+			var face := Sprite3D.new()
+			face.texture = MaskArt.texture(m.merged({"held": false}, true))
+			face.pixel_size = 0.32 / face.texture.get_height()
+			face.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			face.position = (e._eye_nodes[1].position - e._eye_nodes[0].position) * 0.5
+			face.render_priority = -1
+			e._eye_nodes[0].add_child(face)
 		e.global_position = p
 		e.power *= Config.nemesis_power
 		e.xp *= 10
@@ -130,8 +157,10 @@ static func nemesis_slain(hud_tree: SceneTree) -> void:
 ## Sucht eine dunkle Stelle mit genug Abstand zum Hüter und zum Feuer.
 func _find_spawn_point() -> Vector3:
 	for attempt in 30:   # 24. Chat: mehr Versuche (größerer Abstand zum Licht)
-		var p := Vector3(_rng.randf_range(WorldScript.OUT_MIN.x + 3.0, WorldScript.OUT_MAX.x - 3.0), 0,
-				_rng.randf_range(WorldScript.OUT_MIN.y + 3.0, -20.0))   # 21. Chat: ganze (größere) Karte
+		var d := Vector2.from_angle(_rng.randf() * TAU) * SPAWN_FAR * sqrt(_rng.randf())
+		var p := _around() + Vector3(d.x, 0, d.y)
+		if not Outland.is_outside(p, 6.0) or Unmaking.lost_at(p) > -4.0:
+			continue
 		if absf(p.x) < 8.0 and p.z > -24.0:
 			continue   # nicht direkt vor dem Tor
 		if p.distance_to(player.global_position) < Config.spawn_min_distance:
@@ -140,47 +169,16 @@ func _find_spawn_point() -> Vector3:
 			continue
 		if Lights.fixed_source_at(p, Config.spawn_light_margin) != null:
 			continue
-		if p.distance_to(WorldScript.BOSS_POS) < 14.0:
-			continue   # nicht in der Boss-Arena
+		if p.distance_to(Outland.BOSS_POS) < 14.0 or Ruin.covers(p):
+			continue   # nicht in der Boss-Arena, nicht in der Ruine
 		return p
 	return Vector3.INF
 
 
-## Raubzug: ein Lichtfresser fliegt zu einer zufälligen brennenden Fackel.
-func _raid_step(delta: float) -> void:
-	if Lights.night < 0.5:
-		return   # 33. Chat: am Tag keine Raubzüge
-	_raid_timer -= delta * Config.raid_speed_night
-	if _raid_timer > 0.0:
-		return
-	_raid_timer = Config.torch_raid_interval
-	if alive_count() >= Config.max_enemies:
-		return
-	var lit := []
-	for t in get_tree().get_nodes_in_group("torches") + get_tree().get_nodes_in_group("fire_pits") \
-			+ get_tree().get_nodes_in_group("outpost_torches"):
-		if t.is_burning():
-			lit.append(t)
-	if lit.is_empty():
-		return
-	var torch: Node3D = lit[_rng.randi() % lit.size()]
-	# Startpunkt: im Dunkeln, ein Stück von der Fackel entfernt, nicht direkt beim Hüter
-	for attempt in 20:
-		var a := _rng.randf() * TAU
-		var p := torch.global_position + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(16.0, 24.0)
-		if not WorldScript.is_outside(p, 2.0) or (absf(p.x) < 8.0 and p.z > -24.0):
-			continue
-		if p.distance_to(player.global_position) < Config.spawn_min_distance:
-			continue
-		if Lights.fixed_source_at(p, Config.spawn_light_margin) != null:
-			continue
-		var e: EnemyBase = LightEater.new()
-		e.player = player
-		e.torch_target = torch
-		add_child(e)
-		e.global_position = p
-		return
-
+## Um diese Stelle streifen Gegner: um den Helden – ist er im Lager, vor dem Tor.
+func _around() -> Vector3:
+	var p := player.global_position
+	return p if Outland.is_outside(p) else Vector3(0, 0, -30)
 
 
 ## Steht ein Bewohner draußen in der Nähe? (Dort sollen keine Gegner aus dem Nichts erscheinen.)

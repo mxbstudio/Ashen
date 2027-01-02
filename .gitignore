@@ -7,3 +7,6 @@
 /tests/
 __pycache__/
 tools/android/*.keystore
+tools/figur/quelle/gegner/
+tools/figur/quelle/bewohner/
+tools/figur/quelle/maultier/

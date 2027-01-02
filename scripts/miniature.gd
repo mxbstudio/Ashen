@@ -9,6 +9,7 @@ var _sharp: Shader                # 15.12. (FPS): nur Farbabstufung, ohne Mipmap
 
 
 func _ready() -> void:
+	add_to_group("grade")
 	layer = 0                      # über der 3D-Welt, unter der Bedienung (UI liegt auf Ebene 1)
 	_rect = ColorRect.new()
 	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -22,24 +23,27 @@ func _ready() -> void:
 	add_child(_rect)
 
 
+## Foto der Chronik: ohne das Negativ des Stufenaufstiegs (nur dieses eine Bild, _process setzt es wieder).
+func calm() -> void:
+	_mat.set_shader_parameter("pull", 2.0)
+
+
 func _process(_delta: float) -> void:
 	var on: bool = Config.miniature or Config.look_grade > 0.0   # 60. Chat: Farbabstufung läuft auch ohne Miniatur
 	if _rect.visible != on:
 		_rect.visible = on
 	if on:
+		var cave := Lights.below and not Lights.mist
 		var r: bool = Config.readable   # 39. Chat: lesbar = Unschärfe und dunkler Rand nur noch ganz außen
 		var mini := 1.0 if Config.miniature else 0.0
-		var sh := _soft if Config.miniature and Config.miniature_blur > 0.0 else _sharp
+		var sh := _soft if Config.miniature and Config.miniature_blur > 0.0 and not Config.power_save else _sharp   # Akku sparen: ohne Mipmaps
 		if _mat.shader != sh:
 			_mat.shader = sh
-		_mat.set_shader_parameter("grade", Config.look_grade)
-		_mat.set_shader_parameter("grain", Config.look_grain)
-		_mat.set_shader_parameter("ash_world", Config.look_ashworld)
-		_mat.set_shader_parameter("moon", Config.look_moonlight)
-		var hz := Color(0.18, 0.17, 0.14).lerp(Color(0.09, 0.11, 0.145), Lights.night) * Config.look_haze   # warm-grau am Tag, kalt nachts
-		_mat.set_shader_parameter("haze", Vector3(hz.r, hz.g, hz.b))
-		_mat.set_shader_parameter("saturation", lerpf(1.0, 1.3, mini))
-		_mat.set_shader_parameter("contrast", lerpf(1.0, 1.1, mini))
+		_mat.set_shader_parameter("grade", 0.65 if cave else Config.look_grade)
+		_mat.set_shader_parameter("grain", Config.look_grain * (0.25 if cave else 1.0))
+		_mat.set_shader_parameter("bloom", Config.look_bloom)
+		_mat.set_shader_parameter("gruft", 1.0 if cave else 0.0)
+		_mat.set_shader_parameter("coarse", 1.0 / get_viewport().scaling_3d_scale)
 		_mat.set_shader_parameter("blur", Config.miniature_blur * (0.25 if r else 1.0) * mini)
 		_mat.set_shader_parameter("inner", maxf(Config.miniature_inner, 0.25) if r else Config.miniature_inner)
 		_mat.set_shader_parameter("soft", Config.miniature_soft)

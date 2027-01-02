@@ -5,6 +5,9 @@ extends Node
 
 var _sources: Array[Node3D] = []
 var night := 0.0   # Nacht-Anteil 0 (Tag) … 1 (Nacht), gesetzt von scripts/day_night.gd
+var below := false   # der Held ist in der Gruft (zones/gruft.gd): dort ist immer Nacht
+var air := [Color(0.011, 0.013, 0.014), Color(0.078, 0.088, 0.086)]   # Finsternis und Dunst dort unten (Dungeons)
+var mist := false    # … und dort hinter einem Portal, in der Monsterwelt: kalter Dunst statt Finsternis
 var _rim: ShaderMaterial
 
 
@@ -13,7 +16,18 @@ func rim_material() -> ShaderMaterial:
 	if _rim == null:
 		_rim = ShaderMaterial.new()
 		_rim.shader = preload("res://shaders/rim.gdshader")
+		rims.append(_rim)
 	return _rim
+
+
+## Alle Materialien mit Randlicht (rim.gdshader, Held: waechter.gdshader)
+var rims: Array[ShaderMaterial] = []
+func set_rim(strength: float) -> void:
+	for m in rims:
+		m.set_shader_parameter("strength", strength)
+
+## Materialien, die ihr Licht selbst aus der Lichtkarte holen (Horde: schwarm.gdshader); darkness.gd füttert sie.
+var mapped: Array[ShaderMaterial] = []
 
 # Schatten „Weg 2“ (16. Chat): Schattenwerfer als Kreise am Boden (x, z, Halbmesser).
 # Felsen und Gebäude melden sich an (Raster, stehen still, Methode shadow_radius()), die Bäume fragt der Wald selbst ab
@@ -66,9 +80,20 @@ func register_occluder(node: Node3D) -> void:
 
 
 func unregister_occluder(node: Node3D) -> void:
-	var c = node.get_meta("occ_cell", null)
+	var c: Variant = node.get_meta("occ_cell") if node.has_meta("occ_cell") else null
 	if c != null and _occ_grid.has(c):
 		_occ_grid[c].erase(node)
+
+
+## Felsen und Gebäude im Umkreis r um p (für die Aschekarte, ash_map.gd).
+func occluders_around(p: Vector2, r: float) -> Array:
+	var out := []
+	var a := _occ_key(Vector3(p.x - r, 0, p.y - r))
+	var b := _occ_key(Vector3(p.x + r, 0, p.y + r))
+	for x in range(a.x, b.x + 1):
+		for z in range(a.y, b.y + 1):
+			out.append_array(_occ_grid.get(Vector2i(x, z), []).filter(is_instance_valid))
+	return out
 
 
 func _occ_key(p: Vector3) -> Vector2i:
@@ -179,6 +204,9 @@ func can_see(pos: Vector3, viewer: Vector3) -> bool:
 ## Steht der Held selbst im Licht? 0 … 1 (19. Chat, Max: „den schwarzen Schleier soll man nur sehen, wenn er im Dunkeln
 ## ist“). Licht fremder Quellen (Feuer, Fackeln, Laternen … – nicht die eigene Laterne) oder Tageslicht. Dann gilt das
 ## Blickfeld nicht: er sieht rundum, was hell ist (Bild und Logik gleich). Einmal pro Bild gerechnet.
+# Bis zu diesem Nacht-Anteil sieht der Held rundum bei Tageslicht (früher aus der Tagesdunkelheit abgeleitet; 22.12. fest,
+# damit der hellere Tag im Bild die Dämmerung im Spiel nicht verlängert)
+const DAY_SIGHT_NIGHT := 0.625
 var _hl_frame := -1
 var _hl := 0.0
 func hero_in_light(hero: Node3D) -> float:
@@ -186,7 +214,7 @@ func hero_in_light(hero: Node3D) -> float:
 	if f == _hl_frame:
 		return _hl
 	_hl_frame = f
-	var best := clampf((1.0 - night) * (1.0 - Config.darkness_day) / 0.25, 0.0, 1.0)
+	var best := clampf((1.0 - night) / DAY_SIGHT_NIGHT, 0.0, 1.0)
 	if best < 1.0 and is_instance_valid(hero):
 		var pos := hero.global_position
 		for s in _sources:
@@ -220,14 +248,16 @@ func hero_can_see(pos: Vector3, hero: Node3D) -> bool:
 	if in_hero_lantern(pos):
 		return true
 	# fünfzehnter Chat: sonst nur, was im Licht steht – am Tag reicht das gedämpfte Tageslicht, wenn es hell genug ist (wie im Bild)
-	return (1.0 - night) * (1.0 - Config.darkness_day) >= 0.25
+	return night <= 1.0 - DAY_SIGHT_NIGHT
 
 
 ## Liegt die Stelle im Kreis der Heldenlaterne? Schatten zählen hier nicht (19.12., Max: wie bei Diablo).
+## Auch bei leerer Laterne sieht der Held Gegner bis Config.sight_min_radius (19.12., Max: „nervt, wenn man sie nicht sieht“),
+## außer in der Gruft: dort ist die Laterne die Grenze.
 func in_hero_lantern(pos: Vector3) -> bool:
 	var lamp := get_tree().get_first_node_in_group("hero_lantern")
 	return lamp != null and Vector2(pos.x - lamp.global_position.x, pos.z - lamp.global_position.z).length() \
-		< lamp.get_light_radius()
+		< maxf(lamp.get_light_radius(), 0.0 if below else Config.sight_min_radius)
 
 
 ## Liegt die Stelle innerhalb irgendeines Lichtkreises?

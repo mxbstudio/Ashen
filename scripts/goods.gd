@@ -34,7 +34,9 @@ const DEFS := {
 	"stoff": {"name": "Cloth", "group": "Crafts", "stage": 6, "color": Color(0.6, 0.5, 0.7)},
 	"haeute": {"name": "Hides", "group": "Crafts", "stage": 6, "color": Color(0.6, 0.45, 0.35)},
 	"leder": {"name": "Leather", "group": "Crafts", "stage": 6, "color": Color(0.5, 0.3, 0.18)},
-	"asche": {"name": "Ash", "group": "Crafts", "stage": 1, "color": Color(0.42, 0.4, 0.38)},   # 16.12. Aschefänger: Dünger oder Erbe
+	"asche": {"name": "Ash", "group": "Crafts", "stage": 1, "color": Color(0.42, 0.4, 0.38)},   # 16.12. Aschefänger: Formen kaufen oder Erbe
+	"schwarzglas": {"name": "Black Glass", "group": "Crafts", "stage": 1, "color": Color(0.24, 0.2, 0.3)},   # 24.12.: nur aus der Gruft, für die Laterne
+	"herz": {"name": "Ember Heart", "group": "Crafts", "stage": 1, "color": Color(1.0, 0.32, 0.08)},   # 26.12.: aus Nacht-Bossen, für die vierte Stufe
 	# Waffen & Versorgung
 	"boegen": {"name": "Bows", "group": "Arms & Supplies", "stage": 1, "color": Color(0.55, 0.35, 0.18)},
 	"ruestung": {"name": "Gear", "group": "Arms & Supplies", "stage": 5, "color": Color(0.5, 0.52, 0.58)},   # für den Held
@@ -42,7 +44,6 @@ const DEFS := {
 	"schild": {"name": "Shields", "group": "Arms & Supplies", "stage": 5, "color": Color(0.6, 0.45, 0.28)},
 	"lederwams": {"name": "Leather Jerkins", "group": "Arms & Supplies", "stage": 6, "color": Color(0.45, 0.3, 0.2)},
 	"speere": {"name": "Spears", "group": "Arms & Supplies", "stage": 2, "color": Color(0.6, 0.55, 0.45)},
-	"laterne": {"name": "Lanterns", "group": "Arms & Supplies", "stage": 5, "color": Color(0.35, 0.33, 0.25)},   # Schmiede, für die Fackeln
 	"pfeile": {"name": "Arrows", "group": "Arms & Supplies", "stage": 1, "color": Color(0.7, 0.6, 0.45)},
 	"heilkraeuter": {"name": "Healing Herbs", "group": "Arms & Supplies", "stage": 1, "color": Color(0.4, 0.75, 0.4)},
 }
@@ -52,7 +53,7 @@ const DEFS := {
 const EAT_ORDER := ["pilze", "fisch", "obst", "eier", "milch", "gemuese", "fleisch", "brei", "brot", "bier"]
 
 ## 28. Chat (Wunsch Max, Verschlanken): alle Speisen sättigen gleich. Abwechslung gibt einen kleinen
-## Energie-Bonus (resident._eat, Config.diet_energy). Bier sättigt wenig, hebt aber die Stimmung.
+## Energie-Bonus (resident.routine._eat, Config.diet_energy). Bier sättigt wenig, hebt aber die Stimmung.
 const FOOD_EFFECT := {"bier": [0.5, 0.0]}
 
 
@@ -72,7 +73,7 @@ const LEGACY := {"wood": "holz", "food": "pilze", "stone": "stein"}
 
 
 static func name_of(id: String) -> String:
-	return DEFS.get(id, {}).get("name", id)
+	return "Bone" if id == "holz" and Run.treeless() else DEFS.get(id, {}).get("name", id)
 
 
 static func is_food(id: String) -> bool:

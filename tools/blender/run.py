@@ -2,13 +2,10 @@ import sys, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import importlib, lib
 from lib import *
-import lost, kiste
+import kiste
 OUT = sys.argv[sys.argv.index("--")+1] if "--" in sys.argv else "out"
 which = sys.argv[-1].split(",")
 jobs = {
- "lost_a": (lost.lost_a, dict(target=(0,0,1.25), dist=6.2)),
- "lost_b": (lost.lost_b, dict(target=(0,0,1.25), dist=6.2)),
- "lost_c": (lost.lost_c, dict(target=(0,0,1.3), dist=6.4)),
  "kiste_a": (kiste.kiste_a, dict(target=(0,0,0.35), dist=2.6, elev=35)),
  "kiste_b": (kiste.kiste_b, dict(target=(0,0,0.35), dist=2.6, elev=35)),
  "kiste_c": (kiste.kiste_c, dict(target=(0,0,0.4), dist=2.8, elev=35)),
@@ -19,7 +16,7 @@ for k in which:
     t=time.time()
     reset(); lib._mats.clear()
     fn, cam = jobs[k]
-    stage(); root = fn(); pose(root, **({} if k.startswith('kiste') else {}))  if not k.startswith('kiste') else None
+    stage(); root = fn()
     lights_mood()
     camera(**cam)
     render(os.path.join(OUT, k+".png"))

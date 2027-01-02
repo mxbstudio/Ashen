@@ -32,18 +32,7 @@ func _ready() -> void:
 	stick.material_override = wm
 	stick.position.y = -0.55
 	add_child(stick)
-	_flame = MeshInstance3D.new()
-	var fm := SphereMesh.new()
-	fm.radius = 0.14
-	fm.height = 0.4
-	fm.radial_segments = 6
-	fm.rings = 3
-	_flame.mesh = fm
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.55, 0.15)
-	_flame.material_override = m
-	_flame.position.y = 0.12
+	_flame = LookProp.flame(Vector2(0.5, 0.85), Vector3(0, -0.12, 0), randf())
 	add_child(_flame)
 	Lights.register(self)
 
@@ -71,7 +60,7 @@ func _process(delta: float) -> void:
 		_drop()
 		return
 	var model: Node3D = holder.get("model")
-	var a: float = model.rotation.y if model else 0.0
+	var a: float = model.rotation.y if model else holder.yaw
 	var right := Vector3(cos(a), 0, -sin(a))
 	var fwd := Vector3(sin(a), 0, cos(a))
 	var k: float = model.scale.x if model else 1.0

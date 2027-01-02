@@ -14,9 +14,9 @@ uniform vec3 cam_up;
 uniform float flip = 1.0;
 uniform vec3 sun = vec3(-0.83, 0.49, 0.25);   // Richtung zur Sonne (≈30° hoch): Licht von links, Schatten fällt nach rechts
 uniform vec3 plane_n = vec3(0.7071, 0.0, 0.7071);
-uniform float strength = 0.7;
+uniform float strength = 0.4;
 uniform float foot_r = 1.0;                    // Halbmesser des dunklen Flecks am Fuß
-uniform float blur = 2.5;                      // weich (Mip-Stufe)
+uniform float blur = 4.0;                      // weich (Mip-Stufe)
 
 varying vec3 rel;
 varying float k;
@@ -39,5 +39,5 @@ void fragment() {
 	}
 	float blob = 1.0 - smoothstep(0.5, 1.2, length(p.xz) / (foot_r * k));
 	ALBEDO = vec3(0.02, 0.03, 0.035);
-	ALPHA = max(a * strength, blob * 0.55);
+	ALPHA = max(a * strength, blob * 0.4);
 }

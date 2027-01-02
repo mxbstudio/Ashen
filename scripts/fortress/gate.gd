@@ -2,16 +2,20 @@
 extends StaticBody3D
 
 signal broken
+signal blocked(amount: float)      # der Basalt hat etwas abgefangen
 
 var hp := 0.0
-var _mat := StandardMaterial3D.new()
+var _mat: ShaderMaterial
 var _flash := 0.0
-var _doors: Array[MeshInstance3D] = []
 var shape: CollisionShape3D        # zerbrochen: Gegner laufen durch (Einbruch ins Lager)
-var level := 1                     # 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor, 4 Eisentor (Etappe 10)
-var _look: Node3D                  # 48. Chat: 3D-Modell mit Max' Midjourney-Bild (Tor + Schützensteg, je Stufe)
+var level := 1                     # 1 Holztor, 2 Bohlentor, 3 beschlagenes Tor (Feuerpfeile), 4 Eisentor, 5 Torhaus (zweiter Steg)
+var brace := 0.0                   # First Night: tiefer als dieser Anteil fällt es nicht
+var low := 1.0                     # tiefster Stand (Anteil) in der letzten Belagerung – danach richtet sich der Dorfrat
+var shell := 0.0                   # Basalt aus dem Dorffeuer (hearth_runes.gd): fängt Schläge ab, bis er bricht
+var _look: Node3D                  # Tor + Schützensteg, je Stufe ein Modell
 
-const LEVEL_NAMES := ["", "Wooden Gate", "Plank Gate", "Studded Gate", "Iron Gate"]
+const LEVEL_NAMES := ["", "Wooden Gate", "Plank Gate", "Studded Gate", "Iron Gate", "Gatehouse"]
+const MAX_LEVEL := 5
 
 
 func _ready() -> void:
@@ -25,52 +29,40 @@ func _ready() -> void:
 	shape.shape = box
 	shape.position.y = 1.5
 	add_child(shape)
-	_mat.albedo_color = Color(0.15, 0.1, 0.07)
-	for side in [-1, 1]:   # Flügel am Boden, nur wenn das Tor zerbrochen ist
-		var d := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(2.9, 6.3, 0.3)
-		d.mesh = bm
-		d.material_override = _mat
-		d.position = Vector3(side * 1.5, 0.3, 0)
-		d.rotation.x = 1.3
-		add_child(d)
-		_doors.append(d)
 	set_level(level)
 
 
 ## Leben des Tors auf seiner Stufe.
 func max_hp() -> float:
-	var f := get_tree().get_first_node_in_group("fortress") if is_inside_tree() else null
-	var m := 1.3 if f and f.has_tech("masonry") else 1.0   # Technik Mauerwerk
 	match level:
-		2: return Config.gate_health_2 * m
-		3: return Config.gate_health_3 * m
-		4: return Config.gate_health_4 * m
-	return Config.gate_health * m
+		2: return Config.gate_health_2
+		3: return Config.gate_health_3
+		4: return Config.gate_health_4
+		5: return Config.gate_health_5
+	return Config.gate_health
 
 
 func level_name(l := -1) -> String:
-	return LEVEL_NAMES[clampi(level if l < 0 else l, 1, 4)]
+	return LEVEL_NAMES[clampi(level if l < 0 else l, 1, MAX_LEVEL)]
 
 
 ## Neue Stufe (Torverstärkung fertig, oder aus dem Spielstand). Das Tor ist danach heil.
 func set_level(l: int) -> void:
-	level = clampi(l, 1, 4)
+	level = clampi(l, 1, MAX_LEVEL)
 	hp = max_hp()
+	low = 1.0
 	_update_look()
 
 
-## Modell der Stufe (tools/look/modelle_3d.gd: tor, tor_2 … tor_4; zerbrochen ohne Flügel: …_offen).
+## Modell der Stufe (tools/look/aschenbau.gd: tor, zerbrochen tor_offen). Eigenes Material, damit Treffer aufblitzen.
 func _update_look() -> void:
 	if _look:
 		_look.free()
-	var file := "tor" + ("_%d" % level if level > 1 else "")
-	_look = LookProp.model("3d/" + file, load("res://assets/look/3d/%s%s.res" % [file, "_offen" if hp <= 0.0 else ""]),
-			13.0, Vector2(0.533, 0.808))
+	_look = LookProp.building(("tor" if hp > 0.0 else "tor_offen") + ("_%d" % level if level > 1 else ""))
+	var mi: MeshInstance3D = _look.get_child(0)
+	_mat = mi.material_override.duplicate()
+	mi.material_override = _mat
 	add_child(_look)
-	for d in _doors:
-		d.visible = hp <= 0.0
 
 
 ## Innen vor dem Tor (dort sammeln sich die Wachen).
@@ -85,12 +77,14 @@ func is_intact() -> bool:
 func take_damage(amount: float) -> void:
 	if hp <= 0.0:
 		return
-	var pl := get_tree().get_first_node_in_group("player")
-	if pl and pl.has_method("rune_stat") and pl.is_alive() and pl.rune_stat("gate_guard") > 0.0 \
-			and pl.global_position.distance_to(global_position) < Config.rune_gate_range:
-		amount *= maxf(1.0 - pl.rune_stat("gate_guard"), 0.3)   # Runen „Mauer“, „Torwacht“
-	hp = maxf(hp - amount, 0.0)
 	_flash = 0.1
+	var held := minf(shell, amount)
+	shell -= held
+	amount -= held
+	if held > 0.0:
+		blocked.emit(held)
+	hp = maxf(hp - amount, brace * max_hp())
+	low = minf(low, hp / max_hp())
 	if hp <= 0.0:
 		shape.set_deferred("disabled", true)
 		_update_look()
@@ -105,5 +99,4 @@ func repair_full() -> void:
 
 func _process(delta: float) -> void:
 	_flash -= delta   # Treffer: Tor blitzt kurz hell auf
-	var m: ShaderMaterial = _look.get_child(0).material_override
-	m.set_shader_parameter("tint", Vector3(1.6, 1.3, 1.1) if _flash > 0.0 else Vector3(0.85, 0.85, 0.85))
+	_mat.set_shader_parameter("flash", 0.12 if _flash > 0.0 else 0.0)

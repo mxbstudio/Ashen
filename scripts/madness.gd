@@ -1,15 +1,14 @@
 ## Wahnsinn des Hüters (v0.3). Hängt als Kind am Hüter ("Madness").
-## - Steigt draußen in der Dunkelheit (außerhalb von Feuer, Fackeln, Feuerstellen, Leuchtfeuer),
+## - Steigt draußen in der Dunkelheit (außerhalb von Feuer und Torfeuer),
 ##   schneller bei schwacher oder leerer Laterne – und durch dunkle Skills.
-## - Sinkt nur langsam am Feuer (Ruhe kostet Zeit), etwas durch den Tod, manche Ereignisse und Licht-Skills.
-##   Talismane: Herdstein (am Feuer ×3), Glutamulett (auch an Fackeln, Feuerstellen, Leuchtfeuer).
+## - Sinkt nur langsam am Feuer (Ruhe kostet Zeit), etwas durch den Tod und Licht-Skills.
+##   Talismane: Herdstein (am Feuer ×3), Glutamulett (auch an den Torfeuern).
 ## - Stufen: 25 unruhig · 50 gezeichnet · 75 verloren. Jede Stufe +10 % Schaden.
 ##   Ab 25: dunkle Skills im Stufenaufstieg. Ab 50: Trugbilder (falsche Augen im Dunkeln),
 ##   die Anzeige lügt manchmal, die Bewohner fürchten dich. Ab 75: Trugbilder springen dich an.
 ##   Bei 100: der Wahn zehrt am Leben.
 extends Node
 
-const WorldScript := preload("res://scripts/world.gd")
 
 const STAGE_NAMES := ["lucid", "uneasy", "marked", "lost"]
 
@@ -31,8 +30,6 @@ func _ready() -> void:
 func add(amount: float) -> void:
 	if amount > 0.0 and player.has_talisman("madstone"):
 		amount *= 2.0
-	if amount > 0.0 and player.has_method("rune_stat"):
-		amount *= maxf(1.0 - player.rune_stat("calm"), 0.2)   # Runen „Glut“, „Morgenrot“
 	var before := value
 	value = clampf(value + amount, 0.0, 100.0)
 	if value != before:
@@ -49,7 +46,7 @@ func stage_name() -> String:
 
 
 func damage_bonus() -> float:
-	return Config.madness_damage_per_stage * stage()
+	return Config.madness_damage_per_stage * stage() + (value * Config.black_damage if player.way("altar_b") else 0.0)
 
 
 ## Lügt die Anzeige gerade? 0 = nein, sonst Stärke (für hud.gd).
@@ -61,6 +58,8 @@ func _process(delta: float) -> void:
 	if get_tree().paused or not player.is_alive():
 		return
 	_update_value(delta)
+	if player.way("altar_a"):
+		add(-Config.dawn_calm * Lights.by_time(0.0, 1.0) * delta)   # Chapel of Dawn: nur nachts
 	var st := stage()
 	if st != _last_stage:
 		if st > _last_stage:
@@ -108,6 +107,8 @@ func _update_value(delta: float) -> void:
 		rate += Config.madness_empty_rate
 	elif f < 0.3:
 		rate += Config.madness_low_lantern_rate
+	if Unmaking.holds("sisters"):
+		rate *= Config.gift_sisters
 	add(rate * Lights.by_time(Config.madness_day_factor, Config.madness_night_factor) * delta)
 
 
@@ -116,7 +117,7 @@ func _spawn_phantom(rushing: bool) -> void:
 	for attempt in 8:
 		var a := _rng.randf() * TAU
 		var p: Vector3 = player.global_position + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(8.0, 13.0)
-		if not WorldScript.is_outside(p, 1.0) or Lights.is_lit(p):
+		if not Outland.is_outside(p, 1.0) or Lights.is_lit(p):
 			continue
 		var ph := Phantom.new()
 		ph.player = player

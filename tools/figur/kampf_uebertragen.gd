@@ -7,8 +7,7 @@
 extends SceneTree
 
 const SRC := "res://_kev/HumanM@%s.fbx"
-const ANIMS := {"AttackPolearm01": "Polearm_Attack", "CombatIdlePolearm01": "Polearm_Idle",
-		"Attack2H01": "TwoHand_Attack"}   # Treffmoment: Stoß 0,40 s, Hieb von oben 0,57 s (Stabspitze am schnellsten)
+const ANIMS := {"CombatIdlePolearm01": "Polearm_Idle"}   # Angriffe kommen seit 22.12. aus kampfkunst.gd
 const FPS := 30.0
 const MAP := {"B-hips": "pelvis", "B-spine": "spine_01", "B-chest": "spine_03", "B-neck": "neck_01", "B-head": "Head",
 		"B-shoulder.L": "clavicle_l", "B-upperArm.L": "upperarm_l", "B-forearm.L": "lowerarm_l", "B-hand.L": "hand_l",

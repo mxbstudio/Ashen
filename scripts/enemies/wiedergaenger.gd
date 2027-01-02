@@ -1,7 +1,7 @@
 ## Wiedergänger (16.12., Max): ein toter Bewohner, den niemand bestattet hat, steht in einer der nächsten Nächte draußen
 ## wieder auf – in seiner Kleidung, mit seinem Namen über dem Kopf. Kämpft wie ein Verlorener (holt sichtbar aus),
 ## hat aber weniger Leben. Erschlagen findet er Ruhe: das Dorf fasst sich (wie bei einer Trauerfeier).
-## Der Friedhof mit Totengräber verhindert das (fortress.restless, bury_next).
+## Der Friedhof mit Totengräber verhindert das (fortress.life.restless, bury_next).
 extends "res://scripts/enemies/lost.gd"
 
 var res_name := ""                 # vor add_child setzen
@@ -11,13 +11,13 @@ var _rise_t := 0.0
 func _build() -> void:
 	super._build()
 	is_lost = false
+	bleeds = 0.7
 	max_hp = Config.hp_restless
 	hit_radius = 0.5
 
 
 func _body() -> void:
-	var woman := ResidentData.is_woman(res_name)
-	use_figure("Female_Peasant" if woman else "Male_Peasant", 0.3, {"spine_01": Vector3(0.85, 1.05, 0.85)})
+	use_figure("wiedergaenger", 1.6)
 	var l := Label3D.new()
 	l.text = res_name
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -50,6 +50,8 @@ func _bar_height() -> float:
 
 func _die() -> void:
 	super._die()
+	if is_converted():
+		return   # vom House of the Risen: er wird Asche, niemand findet Trost
 	var f := get_tree().get_first_node_in_group("fortress")
 	if f:
-		f.restless_rest(res_name)
+		f.life.restless_rest(res_name)

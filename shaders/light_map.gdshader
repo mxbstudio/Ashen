@@ -92,9 +92,9 @@ void fragment() {
 	}
 	if (lamp_r > 0.0) {
 		float dl = dist_h + (smoke - 0.5) * edge_noise * min(lamp_r * 0.3, 1.8);
-		float lamp_lit = falloff(dl, lamp_r, 0.5, 1.1);
+		float lamp_lit = min(falloff(dl, lamp_r, 0.5, 1.1) * 1.3, 1.0);   // 24.12.: der Kampf rund um den Helden ist nachts lesbar
 		if (lamp_lit > 0.0 && lamp_occ.y > 0.5) {
-			lamp_lit *= shade(p, lamp_pos, lamp_occ);
+			lamp_lit *= mix(0.45, 1.0, shade(p, lamp_pos, lamp_occ));   // 24.12.: im dichten Wald löschten die Stämme den ganzen Lichtkreis
 		}
 		if (lamp_lit > lit) {
 			lit = lamp_lit;

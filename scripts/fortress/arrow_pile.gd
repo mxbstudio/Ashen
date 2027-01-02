@@ -5,7 +5,7 @@ extends Node3D
 
 var output := {"pfeile": 0.0}
 var reserved := {}
-var workers: Array = []            # keiner arbeitet hier (für fortress._find_carrier)
+var workers: Array = []            # keiner arbeitet hier (für fortress.transport._find_carrier)
 var _sticks: Array = []
 var _label: Label3D
 var _rng := RandomNumberGenerator.new()

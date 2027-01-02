@@ -137,12 +137,14 @@ void vertex() {
 		col += vec3(1.0, 0.38, 0.07) * glow * smoulder * 1.6;
 		// Glut nahe am Feuer, die nicht im Hauptlicht steht (Funken), bleibt trotzdem sichtbar
 		col *= fade_in * bright;
+		// 22.12.: vor dem Helden (zur Kamera hin) nur noch jede dritte Flocke – der Vordergrund bleibt ruhig
+		col *= 1.0 - step(0.33, h1(id * 11.3)) * smoothstep(2.0, 5.0, (VIEW_MATRIX * vec4(wp, 1.0)).z - (VIEW_MATRIX * vec4(hero.x, 0.8, hero.z, 1.0)).z);
 
 		// Lage im Bild: Größe, Tiefe, Unschärfe
 		vec4 vp = VIEW_MATRIX * vec4(wp, 1.0);
 		vec4 vh = VIEW_MATRIX * vec4(hero.x, 0.8, hero.z, 1.0);
 		float dz = vp.z - vh.z;                               // > 0: näher an der Kamera als der Held
-		float persp = clamp(1.0 + dz * 0.035, 0.7, 1.9);      // nahe Flocken größer (Kamera ist orthografisch)
+		float persp = clamp(1.0 + dz * 0.02, 0.7, 1.3);       // nahe Flocken größer (Kamera ist orthografisch; 22.12.: höchstens 1,3 statt 1,9)
 		vec4 clip = PROJECTION_MATRIX * vp;
 		float sy = 0.5 - 0.5 * clip.y / clip.w;               // 0 oben … 1 unten (wie der Tilt-Shift)
 		float tb = tilt_on * smoothstep(tilt_inner, tilt_inner + tilt_soft, abs(sy - 0.45));
@@ -150,7 +152,7 @@ void vertex() {
 		float blur = max(tb, db);
 		float size = flake * (0.6 + 0.8 * b) * persp;
 		size = mix(size, size * 0.6, landed);
-		float grow = 1.0 + 1.3 * blur;                        // unscharf: weiche Scheibe (60. Chat: halb so groß, ruhiger) …
+		float grow = 1.0 + 0.7 * blur;                        // unscharf: weiche Scheibe (60. Chat: halb so groß, ruhiger) …
 		float sz = max(size * grow, px_world * 2.2);
 		col *= pow(size / max(sz, 0.0001), 1.2) * mix(1.0, grow * 0.9, blur);   // … und blasser (gleiche Lichtmenge)
 		v_col = col;

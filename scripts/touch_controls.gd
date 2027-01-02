@@ -1,6 +1,6 @@
 ## Touch-Steuerung fürs Handy:
 ## - untere Bildschirmhälfte: Joystick erscheint dort, wo der Daumen aufsetzt
-## - rechts unten: großer Dash-Knopf, links daneben „Angriff“ (Normal → Dauer → Aus), darüber „Combo“ (nur wenn aktiv)
+## - rechts unten: großer Dash-Knopf, links daneben „Angriff“ (Normal → Dauer → Aus)
 ## Die Eingaben werden als ganz normale "Aktionen" weitergegeben (wie Tasten),
 ## deshalb funktionieren Touch und Tastatur gleich.
 extends Control
@@ -10,8 +10,8 @@ const IDLE_ALPHA := 0.35
 var _joy_index := -1
 var _joy_center := Vector2.ZERO
 var _joy_vec := Vector2.ZERO
-var _button_touch := {}     # Touch-Nummer -> Aktion ("dash"/"auto"/"ult"/"combo")
-var _pressed := {"dash": false, "auto": false, "ult": false, "combo": false}
+var _button_touch := {}     # Touch-Nummer -> Aktion ("dash"/"auto"/"ult")
+var _pressed := {"dash": false, "auto": false, "ult": false}
 
 
 func _ready() -> void:
@@ -29,8 +29,6 @@ func button_center(action: String) -> Vector2:
 			return Vector2(right - r - 40, s.y - r - 40)
 		"auto":
 			return Vector2(right - r - 40 - r * 2.0, s.y - r * 0.7 - 30)
-		"combo":   # 18.12. (Max): über dem Dash-Knopf
-			return Vector2(right - Config.button_radius - 40, s.y - Config.button_radius * 2.0 - 40 - button_radius("combo") - 24)
 		"ult":
 			# Ultimate „Morgengrauen“ (20. Chat): rechts unter den Zoom-Knöpfen (zoom_buttons.gd) – dort deckt er
 			# weder die Skill-Leiste noch den Joystick zu (Max, Handy-Bild #207)
@@ -39,46 +37,34 @@ func button_center(action: String) -> Vector2:
 	return Vector2.ZERO
 
 
-## Runde Knöpfe rechts unten (28. Chat: Trank-Knöpfe entfernt).
+## Runde Knöpfe rechts unten – nur am Handy, am PC gibt es Tasten (hud.gd zeigt dort Angriff und Daybreak als Zeile).
 func actions() -> Array:
+	if not UiStyle.is_phone():
+		return []
+	return ["dash", "auto", "ult"] if _has_ult() else ["dash", "auto"]
+
+
+func _has_ult() -> bool:
 	var pl := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
-	var out := ["dash", "auto"]
-	if pl != null and pl.combat.ult_unlocked():
-		out.append("ult")
-	if pl != null and (not pl.skill_bar.combo.is_empty() or pl.skill_bar.combo_cd > 0.0):
-		out.append("combo")
-	return out
+	return pl != null and pl.combat.ult_unlocked()
 
 
-var _n_actions := -1
+var _had_ult := true       # beim Laden keine Meldung
 var _check_t := 0.0
 
 
-## Trank-Knopf erscheint, sobald es einen Alchemisten gibt – dann einmal neu zeichnen.
+## Neuer Knopf „Daybreak“: melden und neu zeichnen.
 func _process(delta: float) -> void:
 	_check_t -= delta
 	if _check_t > 0.0:
 		return
 	_check_t = 0.5
-	var n := actions().size()
-	if n != _n_actions:
-		if n > _n_actions and _n_actions >= 0 and actions().has("ult"):
-			get_tree().call_group("hud", "toast", "New: Daybreak – round button on the right below zoom (key U)", 6.0)
-		_n_actions = n
-		queue_redraw()
-	elif actions().has("ult"):
-		queue_redraw()   # Abklingzeit anzeigen
-
-
-## Combo-Knopf: jedes Bild neu zeichnen, solange er da ist (Fenster-Ring, Abklingzeit).
-func _physics_process(_delta: float) -> void:
-	var shown := actions().has("combo")
-	if shown or _combo_shown:
-		queue_redraw()
-	_combo_shown = shown
-
-
-var _combo_shown := false
+	var ult := _has_ult()
+	if ult and not _had_ult:
+		get_tree().call_group("hud", "toast", "New: Daybreak – " + ("round button on the right below zoom" if UiStyle.is_phone() else "press U"), 6.0)
+	if ult or _had_ult:
+		queue_redraw()   # Knopf neu oder Abklingzeit
+	_had_ult = ult
 
 
 func button_radius(action: String) -> float:
@@ -102,7 +88,7 @@ func reset() -> void:
 	_joy_index = -1
 	_joy_vec = Vector2.ZERO
 	_button_touch.clear()
-	_pressed = {"dash": false, "auto": false, "ult": false, "combo": false}
+	_pressed = {"dash": false, "auto": false, "ult": false}
 	queue_redraw()
 
 
@@ -119,10 +105,6 @@ func _on_touch_down(index: int, pos: Vector2) -> void:
 		return
 	for action in actions():
 		if pos.distance_to(button_center(action)) <= button_radius(action) * 1.2:
-			if action == "combo":
-				_fire_combo()
-				get_viewport().set_input_as_handled()
-				return
 			if action == "ult":
 				_fire_ult()
 				get_viewport().set_input_as_handled()
@@ -153,7 +135,7 @@ func toggle_auto() -> void:
 		return
 	var m: String = pl.skill_bar.cycle_mode()
 	get_tree().call_group("hud", "toast", {"Normal": "Attack: normal (only with enemies)",
-			"Hold": "Attack: continuous", "Off": "Attack: off"}[m])   # 23. Chat: „Leiste“ → „Angriff“
+			"Hold": "Attack: continuous", "Off": "Attack: off"}[m], 2.5, true)   # 23. Chat: „Leiste“ → „Angriff“
 	queue_redraw()
 
 
@@ -164,21 +146,12 @@ func _fire_ult() -> void:
 		queue_redraw()
 
 
-func _fire_combo() -> void:
-	var pl := get_tree().get_first_node_in_group("player")
-	if pl:
-		pl.skill_bar.fire_combo()
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("auto_attack") and not get_tree().paused:
 		toggle_auto()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ultimate") and not get_tree().paused:
 		_fire_ult()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("combo") and not get_tree().paused:
-		_fire_combo()
 		get_viewport().set_input_as_handled()
 
 
@@ -234,7 +207,7 @@ func _draw() -> void:
 		draw_circle(_joy_center, r, Color(1, 1, 1, 0.12))
 		draw_arc(_joy_center, r, 0, TAU, 48, Color(1, 0.8, 0.5, 0.5), 3.0)
 		draw_circle(_joy_center + _joy_vec * r, r * 0.42, Color(1, 0.8, 0.5, 0.55))
-	else:
+	elif UiStyle.is_phone():
 		# Hinweis, wo der Joystick ist
 		var c := Vector2(UiStyle.column(size).position.x + 40 + r, size.y - 40 - r)
 		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, 0.12), 2.0)
@@ -253,24 +226,13 @@ func _draw() -> void:
 			a = 0.35 if cd > 0.0 else 0.7
 			col = Color(0.6, 0.6, 0.6, a) if cd > 0.0 else Color(1.0, 0.95, 0.65, a)
 			label = "Day-\nbreak" if cd <= 0.0 else "%d s" % ceili(cd)
-		if action == "combo":
-			var bar = get_tree().get_first_node_in_group("player").skill_bar
-			if bar.combo.is_empty():
-				col = Color(0.6, 0.6, 0.6, 0.3)
-				label = "%d s" % ceili(bar.combo_cd)
-			else:
-				col = Color(1.0, 0.55, 0.15, 0.85)
-				label = SkillData.TRANSITIONS[bar.combo.tr].replace(" ", "\n")
-				# Zeitfenster: Ring schrumpft
-				draw_arc(c, br + 8.0, -PI / 2.0, -PI / 2.0 + TAU * bar.combo_left / Config.combo_window, 48,
-						Color(1.0, 0.8, 0.4, 0.9), 5.0)
 		if action == "auto":
 			var m := _auto_mode()
 			a = 0.45 if m == "Off" else 0.6
 			col = {"Normal": Color(0.95, 0.8, 0.45, a), "Hold": Color(1.0, 0.45, 0.3, a), "Off": Color(0.6, 0.6, 0.6, a)}[m]
 			label = "Attack\n" + m
 		UiStyle.draw_knob(self, c, br, col)
-		var fs := 30 if action == "dash" else (17 if action == "combo" else 24)
+		var fs := 30 if action == "dash" else 24
 		var ts := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 		if action == "auto" or label.contains("\n"):
 			fs = 20 if action == "auto" else 17
@@ -280,12 +242,6 @@ func _draw() -> void:
 		else:
 			draw_string(font, c + Vector2(-ts.x / 2.0, ts.y / 4.0), label,
 					HORIZONTAL_ALIGNMENT_CENTER, -1, fs, Color(1, 1, 1, 0.85))
-		var hint := UiStyle.key_hint({"dash": "Space", "auto": "V", "ult": "U", "combo": "X"}[action]).strip_edges()
-		if hint != "":
-			var hs := font.get_string_size(hint, HORIZONTAL_ALIGNMENT_CENTER, -1, 16)
-			var hy := (br + 18.0) if action != "dash" else (ts.y / 4.0 + 24)
-			draw_string(font, c + Vector2(-hs.x / 2.0, hy), hint,
-					HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(1, 1, 1, 0.5))
 
 
 func _auto_mode() -> String:

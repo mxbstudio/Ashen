@@ -1,5 +1,7 @@
 # Hinweise für Claude
 
+- **Zuerst `docs/SYSTEME.md` lesen** (Systemkarte: was wo liegt, wie es zusammenhängt), dann nur gezielt die
+  nötigen Dateien – spart viel Kontext. Die Karte aktuell halten.
 - Nach jedem Push, der das Spiel verändert: warten, bis der Web-Build (GitHub Action „Web-Export“) durchgelaufen ist,
   und Max **immer den Link zum Spiel schicken**: https://mxbstudio.github.io/Ashen/
   (mit der Build-Nummer, die oben links im Spiel stehen sollte, z. B. `#38`).

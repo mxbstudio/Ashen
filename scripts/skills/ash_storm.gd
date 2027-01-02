@@ -9,55 +9,35 @@ var dps := 6.0
 var follow: Node3D = null          # Wanderwirbel: folgt dem Helden
 var ctx := {}
 var _tick := 0.0
-var _mesh: MeshInstance3D
-var _mat: StandardMaterial3D
+var _mats: Array[ShaderMaterial] = []
 var _total := 3.0
 
 
 func _ready() -> void:
 	add_to_group("ash_storms")
 	_total = time_left
-	_mat = StandardMaterial3D.new()
-	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_mat.albedo_color = Color(0.55, 0.3, 0.15, 0.32)
-	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_mesh = MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = radius * 1.05
-	cm.bottom_radius = radius * 0.8
-	cm.height = 2.2
-	cm.radial_segments = 24
-	cm.cap_top = false
-	cm.cap_bottom = false
-	_mesh.mesh = cm
-	_mesh.material_override = _mat
-	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mesh.position.y = 1.1
-	add_child(_mesh)
-	# Glutfetzen, die im Kreis wirbeln
-	var em := StandardMaterial3D.new()
-	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	em.albedo_color = Color(1.0, 0.45, 0.1)
-	for i in 10:
-		var b := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.12, 0.12, 0.12)
-		b.mesh = bm
-		b.material_override = em
-		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var a := TAU * i / 10.0
-		var r := radius * (0.4 + 0.55 * fmod(i * 0.37, 1.0))
-		b.position = Vector3(cos(a) * r, 0.3 + fmod(i * 0.61, 1.0) * 1.8, sin(a) * r)
-		_mesh.add_child(b)
+	var storm := preload("res://shaders/asche_sturm.gdshader")
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE
+	var low := AshFx.material(storm)
+	low.set_shader_parameter("ground", true)
+	var disc := AshFx.node(self, plane, low)   # Strudel am Boden: so weit reicht der Schaden
+	disc.scale = Vector3(radius * 2.0, 1.0, radius * 2.0)
+	disc.position.y = 0.05
+	var high := AshFx.material(storm, 1)
+	var h := clampf(radius * 1.5, 3.2, 5.5)
+	AshFx.node(self, AshFx.funnel(), high).scale = Vector3(radius, h, radius)
+	_mats = [low, high, AshFx.flakes(self, 70, Vector3(radius, h, radius), false)]
+	ImpactFx.shockwave(get_parent(), global_position + Vector3(0, 0.2, 0), 0.5)
 
 
 func _process(delta: float) -> void:
 	time_left -= delta
 	if follow and is_instance_valid(follow):
 		global_position = global_position.lerp(Vector3(follow.global_position.x, 0, follow.global_position.z), minf(1.0, delta * 6.0))
-	_mesh.rotation.y += delta * 5.0
-	_mat.albedo_color.a = 0.32 * clampf(time_left / 0.5, 0.0, 1.0) * clampf((_total - time_left) / 0.2, 0.0, 1.0)
+	var form := clampf(time_left / 0.45, 0.0, 1.0) * clampf((_total - time_left) / 0.3, 0.0, 1.0)
+	for m in _mats:
+		m.set_shader_parameter("form", form)
 	if time_left <= 0.0 or combat == null or not is_instance_valid(combat):
 		queue_free()
 		return
@@ -65,6 +45,7 @@ func _process(delta: float) -> void:
 	if _tick > 0.0:
 		return
 	_tick = 0.5
+	Lights.cold_flash(global_position, radius * 1.2, AshFx.EMBER, 0.9)
 	var inside := []
 	var burn_dps := 0.0
 	for e in combat.enemies():

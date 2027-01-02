@@ -15,6 +15,7 @@ signal leveled_up(level: int)
 @onready var skill_bar: Node = $SkillBar
 
 const MadnessScript := preload("res://scripts/madness.gd")
+var _umriss: Umriss
 var fig: Figur = null              # 42. Chat: Held mit Skelett (Quaternius-Puppe), siehe figur.gd
 var _road_fort: Node3D = null       # 23. Chat: für das Tempo auf Wegen
 var madness: Node                  # Wahnsinn (v0.3), siehe madness.gd
@@ -25,6 +26,7 @@ var facing := Vector3(0, 0, 1)     # Blickrichtung auf dem Boden
 var _dash_time := 0.0
 var _dash_cd := 0.0
 var _dash_dir := Vector3.ZERO
+var _strike_dir := Vector3.ZERO    # Schlag im Dash: so lange schaut er dorthin statt in Dash-Richtung
 var _dash_juice := false           # 18.12. (Max, Video): eigener Dash mit Ausholen, Nachbildern, Speedlines, Rutschen
 var _dash_age := 0.0               # s seit Dash-Beginn (für Stauchen/Strecken)
 var _ghost_t := 0.0                # Takt der Nachbilder
@@ -40,241 +42,72 @@ var carry := {"wood": 0, "food": 0, "stone": 0}   # Inhalt der Trage
 var goods := {}                    # 57. Chat: übrige Waren in der Trage (am Gebäude abgeholt), Gut -> Menge
 var _gather_t := 0.0
 var _full_warned := false
-var on_tower: Node3D = null        # Wachturm, auf dem er gerade steht (oder null)
-# --- Rüstung (Wunsch Max, 2.12.) – im Spielstand. 28. Chat: Talentbaum entfernt ---
-var gear := {}                     # Ausrüstung: Platz ("kopf", "torso" …) -> true, wenn das Teil angelegt ist (gear_data.gd)
-var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“ (+), Ereignisse (−)
+# --- Ausrüstung (im Spielstand) ---
+var gear := {}                     # „waffe“ -> true, wenn das Schwert angelegt ist (gear_data.gd)
+var armor := {}                    # Rüstung: Zone -> {"lin", "sh", "q"} (armor_data.gd), ändern nur über wear_armor / set_armor
+var armor_sum := ArmorData.sum({})
+var _hit_at := -99.0               # Lamellen: Zeitpunkt des letzten Treffers
+var bonus_hp := 0.0                # Bonus-Karte „Zähigkeit“, Herkunft
 var bonus_wick := 0.0              # Bonus-Karte „Langer Docht“
-# --- Runen (Wunsch Max, zehnter Chat) – siehe rune_data.gd, alles im Spielstand ---
-var runes := {}                    # Runenbeutel: Rune -> Anzahl
-var sockets := {}                  # Platz -> Array von {"id": Rune, "left": Belagerungen übrig (-1 = dauerhaft)}
-var words := {}                    # Platz -> Runenwort (dann keine einzelnen Runen in diesem Teil)
-var _rune_cache := {}
-var _rune_dirty := true
-var _rush_t := 0.0                 # Sturmschritt: nach einem Kill kurz schneller
+var runes := Runes.new()           # Glutrunen im Stab (24.12., runes.gd)
+var builds := Builds.new()         # Endgame-Builds (31.12., builds/builds.gd)
 var _stuck_t := 0.0                # Takt der Prüfung, ob er in einem Gebäude steckt
+var _push_t := 0.0                 # s, die er laufen will (_check_pocket)
+var _push_from := Vector3.ZERO
+var _push_n := 0                   # Sekunden in Folge ohne Vorankommen
 
 
-## Maximales Leben: Grundwert + Bonus-Karten/Ereignisse + Rüstung + Runen.
+## Maximales Leben: Grundwert + Stufe + Bonus-Karten + Rüstung.
 func max_hp() -> float:
-	return maxf(Config.player_max_health + bonus_hp + gear_hp() + rune_stat("hp"), 30.0)
+	return maxf(Config.player_max_health + Config.hero_life_per_level * (level - 1) + bonus_hp + armor_sum["hp"], 30.0)
+
+
+## Feste Heilungen und Schilde gelten für das Anfangsleben und wachsen mit dem Höchstleben mit.
+func vital() -> float:
+	return max_hp() / Config.player_max_health
 
 
 func lantern_max() -> float:
-	return Config.lantern_burn_time + bonus_wick + rune_stat("wick")
+	return Config.lantern_burn_time + bonus_wick
 
 
-## Ausrüstung: Leben aus Helm, Kettenhemd und Beinschienen.
-func gear_hp() -> float:
-	var h := 0.0
-	for s in gear:
-		if GearData.DEFS[s]["effect"] == "hp":
-			h += GearData.value(s)
-	return h
-
-
-## Wirkung eines Teils, wenn es angelegt ist (sonst 0) – für Schaden, Angriffszeit, Tempo.
-func gear_bonus(effect: String) -> float:
-	for s in gear:
-		if GearData.DEFS[s]["effect"] == effect:
-			return GearData.value(s)
-	return 0.0
-
-
-## Ein Ausrüstungsteil aus der Werkstatt anlegen.
+## Das fertige Schwert anlegen.
 func equip_gear(slot: String) -> void:
-	if gear.has(slot) or not GearData.DEFS.has(slot):
-		return
-	var before := max_hp()
 	gear[slot] = true
-	_rune_dirty = true
-	health += max_hp() - before
-	get_tree().call_group("hud", "toast", "%s equipped: %s" % [GearData.DEFS[slot]["name"], GearData.effect_text(slot)])
+	get_tree().call_group("hud", "toast", "%s equipped: %s" % [GearData.DEFS[slot]["name"], GearData.effect_text()])
 
 
-## ---------------------------------------------------------------- Runen
-## Summe einer Wirkung aus allen eingesetzten Runen und Runenwörtern (zwischengespeichert).
-func rune_stat(key: String) -> float:
-	if _rune_dirty:
-		_rune_cache = {}
-		for slot in sockets:
-			if not gear.has(slot):
-				continue
-			for e in sockets[slot]:
-				var d: Dictionary = RuneData.fx(e["id"], slot)
-				for k in d:
-					_rune_cache[k] = float(_rune_cache.get(k, 0.0)) + float(d[k])
-		for slot in words:
-			if not gear.has(slot):
-				continue
-			var d: Dictionary = RuneData.WORDS[words[slot]]["fx"]
-			for k in d:
-				_rune_cache[k] = float(_rune_cache.get(k, 0.0)) + float(d[k])
-		_rune_dirty = false
-	return float(_rune_cache.get(key, 0.0))
-
-
-## Leben bleibt anteilig gleich, wenn sich das maximale Leben durch Runen ändert.
-func _runes_changed() -> void:
+## Ein Rüstungsteil anlegen (Werkbank): mehr Höchstleben kommt sofort dazu.
+func wear_armor(zone: String, piece: Dictionary) -> void:
 	var before := max_hp()
-	_rune_dirty = true
-	var after := max_hp()
-	if after > before:
-		health += after - before
-	health = minf(health, after)
+	var a := armor.duplicate()
+	a[zone] = piece
+	set_armor(a)
+	health = clampf(health + max_hp() - before, 1.0, max_hp())
 
 
-func rune_count(id: String) -> int:
-	return int(runes.get(id, 0))
+func set_armor(a: Dictionary) -> void:
+	armor = a
+	armor_sum = ArmorData.sum(a)
+	if fig:
+		fig.wear_armor(a)
+		_umriss.refresh()
 
 
-## Eine Rune finden (Beutel). source z. B. „einem Runenstein“.
-func add_rune(id: String, source := "", n := 1) -> void:
-	if not RuneData.DEFS.has(id):
-		return
-	runes[id] = rune_count(id) + n
-	if source != "":
-		get_tree().call_group("hud", "toast", "Rune found: %s (from %s)" % [RuneData.name_of(id), source], 4.0)
-		Sfx.play("pickup", 0.0, 0.0)
+func armor_trait(shell: String) -> bool:
+	return shell in armor_sum["traits"]
 
 
-func _take_rune(id: String, n := 1) -> bool:
-	if rune_count(id) < n:
-		return false
-	runes[id] = rune_count(id) - n
-	if runes[id] <= 0:
-		runes.erase(id)
-	return true
-
-
-func free_sockets(slot: String) -> int:
-	if not gear.has(slot) or words.has(slot):
-		return 0
-	return RuneData.SOCKETS[slot] - (sockets[slot] as Array).size() if sockets.has(slot) else RuneData.SOCKETS[slot]
-
-
-## Rune aus dem Beutel in ein Teil setzen.
-func socket_rune(slot: String, id: String) -> bool:
-	if free_sockets(slot) <= 0 or not _take_rune(id):
-		return false
-	if not sockets.has(slot):
-		sockets[slot] = []
-	sockets[slot].append({"id": id, "left": int(RuneData.DEFS[id].get("wear", -1))})
-	_runes_changed()
-	return true
-
-
-## Rune herausnehmen: normale zurück in den Beutel, verborgene zerfallen.
-func unsocket_rune(slot: String, idx: int) -> void:
-	if not sockets.has(slot) or idx < 0 or idx >= sockets[slot].size():
-		return
-	var e: Dictionary = sockets[slot][idx]
-	sockets[slot].remove_at(idx)
-	if sockets[slot].is_empty():
-		sockets.erase(slot)
-	if RuneData.is_hidden(e["id"]):
-		get_tree().call_group("hud", "toast", "The rune %s crumbles to dust." % RuneData.name_of(e["id"]))
-	else:
-		add_rune(e["id"])
-	_runes_changed()
-
-
-## Alle normalen Runen eines Teils zurück in den Beutel (vor dem Runenwort). Verborgene zerfallen.
-func clear_sockets(slot: String) -> void:
-	while sockets.has(slot):
-		unsocket_rune(slot, 0)
-
-
-## Hat der Held die Runen für dieses Runenwort (Beutel + Fassungen des Teils)?
-func can_make_word(wid: String) -> bool:
-	var w: Dictionary = RuneData.WORDS[wid]
-	if not gear.has(w["slot"]) or words.has(w["slot"]):
-		return false
-	var have := runes.duplicate()
-	for e in sockets.get(w["slot"], []):
-		have[e["id"]] = int(have.get(e["id"], 0)) + 1
-	var need := {}
-	for r in w["runes"]:
-		need[r] = int(need.get(r, 0)) + 1
-	for r in need:
-		if int(have.get(r, 0)) < need[r]:
-			return false
-	return true
-
-
-## Runen für ein bestelltes Runenwort aus dem Beutel nehmen (das Teil wird vorher geleert).
-func reserve_word(wid: String) -> bool:
-	if not can_make_word(wid):
-		return false
-	var w: Dictionary = RuneData.WORDS[wid]
-	clear_sockets(w["slot"])
-	for r in w["runes"]:
-		_take_rune(r)
-	return true
-
-
-## Bestellung zurückgenommen: Runen zurück in den Beutel.
-func return_word_runes(wid: String) -> void:
-	for r in RuneData.WORDS[wid]["runes"]:
-		add_rune(r)
-
-
-## Der Schmied hat das Runenwort eingeschmiedet.
-func apply_word(slot: String, wid: String) -> void:
-	words[slot] = wid
-	_runes_changed()
-	get_tree().call_group("hud", "toast", "Runeword “%s” forged: %s" % [RuneData.WORDS[wid]["name"],
-			RuneData.fx_text(RuneData.WORDS[wid]["fx"])], 5.0)
-
-
-## Verschmelzen: 3 gleiche normale Runen -> 1 der nächsten.
-func fuse_runes(id: String) -> bool:
-	var nxt := RuneData.next_of(id)
-	if nxt == "" or rune_count(id) < 3:
-		return false
-	_take_rune(id, 3)
-	add_rune(nxt)
-	return true
-
-
-## Nach jeder Belagerung: verborgene Runen in den Fassungen nutzen sich ab.
-func runes_wear() -> void:
-	var broke := []
-	for slot in sockets.keys():
-		for e in sockets[slot].duplicate():
-			if int(e["left"]) < 0:
-				continue
-			e["left"] = int(e["left"]) - 1
-			if e["left"] <= 0:
-				sockets[slot].erase(e)
-				broke.append(RuneData.name_of(e["id"]))
-		if sockets[slot].is_empty():
-			sockets.erase(slot)
-	if not broke.is_empty():
-		_runes_changed()
-		get_tree().call_group("hud", "toast", "Crumbled: rune %s" % ", ".join(broke), 5.0)
-
-
-## Erlittener Schaden: Anteil, der durch Runen wegfällt.
-func rune_armor() -> float:
-	var a := rune_stat("armor")
-	if madness and madness.value >= 25.0:
-		a += rune_stat("mad_armor")
-	if lantern and lantern.fuel <= 0.0:
-		a += rune_stat("dark_lantern_armor")
-	return a
-
-
-## Ein Gegner fällt: Runen-Wirkungen je Kill.
-func rune_on_kill() -> void:
-	if rune_stat("kill_heal") > 0.0:
-		heal(rune_stat("kill_heal"))
-	if rune_stat("kill_lantern") > 0.0:
-		lantern.fuel = minf(lantern.fuel + rune_stat("kill_lantern"), lantern_max())
-	if rune_stat("kill_calm") > 0.0:
-		madness.value = maxf(madness.value - rune_stat("kill_calm"), 0.0)
-	if rune_stat("rush") > 0.0:
-		_rush_t = 2.0
+## Eigenheiten der Schalen gegen einen Treffer.
+func _armor_block(amount: float, foe: String) -> float:
+	if armor_trait("mail") and foe in ArmorData.SMALL:
+		amount *= 0.85
+	if armor_trait("plate") and foe in ArmorData.HEAVY:
+		amount *= 0.75
+	if armor_trait("lamellar") and _now() - _hit_at >= 8.0:
+		amount *= 0.6
+	_hit_at = _now()
+	return amount
 
 
 func _ready() -> void:
@@ -285,6 +118,8 @@ func _ready() -> void:
 	madness = MadnessScript.new()
 	madness.name = "Madness"
 	add_child(madness)
+	add_child(runes)
+	add_child(builds)
 
 
 func is_alive() -> bool:
@@ -293,6 +128,11 @@ func is_alive() -> bool:
 
 func is_dashing() -> bool:
 	return _dash_time > 0.0
+
+
+## Im Dash oder noch im Ausrutschen danach
+func is_evading() -> bool:
+	return _dash_time > 0.0 or _skid_t > 0.0
 
 
 ## self_inflicted: Blutopfer/Blutschwur/Wahn – wirkt auch im Dash, tötet aber nicht.
@@ -306,8 +146,8 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 		return
 	if _from and "revealed_until" in _from:
 		_from.revealed_until = _now() + Config.attacker_reveal   # 37. Chat (Max): Angreifer kurz sichtbar
-	if is_dashing() or protect_timer > 0.0:
-		return   # während des Dashs und kurz nach dem Wiedererscheinen unverwundbar
+	if is_dashing() or protect_timer > 0.0 or Moments.safe > 0.0:
+		return   # während des Dashs, kurz nach dem Wiedererscheinen und in großen Momenten unverwundbar
 	if _now() < _invuln_until:
 		return   # Letzter Wall
 	amount *= 1.0 - torch_cover(global_position)   # Fackelträger
@@ -326,13 +166,20 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 	var foe := Run.foe_kind(_from)   # 19.12. Ahnengruft: Last „Old Wound“, Schaden je Gegnerart
 	if foe != "" and foe == Run.mask.get("foe", ""):
 		amount *= 1.0 + Run.mask_bonus("foe_dmg")
-	amount *= maxf(1.0 - rune_armor(), 0.25)   # Runen
-	if _from and rune_stat("thorns") > 0.0 and _from.has_method("take_damage") and _from.is_in_group("enemies"):
-		_from.take_damage(rune_stat("thorns"), self)   # Runen „Dorn“, „Aschenleib“
+	amount = builds.guard(_armor_block(amount, foe))
+	if amount <= 0.0:
+		return
+	# Kein plötzlicher Tod: alle Treffer zusammen nehmen auf einmal höchstens burst_cap (29.12.)
+	var cap := Config.burst_cap_boss if _from and _from.is_in_group("boss") else Config.burst_cap
+	amount = minf(amount, maxf(max_hp() * (cap - _burst), 1.0))
+	_burst += amount / max_hp()
 	if _from:
 		DebugOverlay.watch("Last hit", "%s (%d)" % [_from.get_script().resource_path.get_file().get_basename(), int(amount)])
 	if foe != "":
 		Run.count("hurt", minf(amount, health), foe)
+		Run.stats["last_foe"] = foe   # 20.12.: Töter der Maske (Rache)
+	if health >= max_hp() * 0.5 and health - amount < max_hp() * 0.5:
+		get_tree().get_first_node_in_group("fortress").hearth.fire("schwur", HearthRunes.GATE)
 	health -= amount
 	if _now() < _guard_until and health < max_hp() * 0.2:   # Letzter Wall (20. Chat)
 		health = max_hp() if _guard_full else maxf(health, 1.0)
@@ -343,8 +190,15 @@ func take_damage(amount: float, _from: Node3D = null, self_inflicted := false) -
 	Sfx.play("hurt")
 	get_tree().call_group("camera", "impact", clampf(amount / max_hp() * 3.0, 0.15, 0.6))   # 60. Chat: Wucht
 	_spawn_number(amount, Color(1, 0.3, 0.25))
+	if _from:
+		var away := global_position - _from.global_position
+		Blood.hit(get_parent(), global_position + Vector3(0, 1.1, 0), away, clampf(amount / max_hp() * 2.5, 0.1, 0.8))
+		if health <= 0.0:
+			Blood.burst(get_parent(), global_position + Vector3(0, 1.1, 0), away, 1.0)
 	if health <= 0.0:
 		_die()
+	elif _from and _from.is_in_group("enemies"):
+		runes.fire("stein", _from)
 
 
 # --- Segen (zwölfter Chat): Weckruf und Schutzwall wirken auch auf den Held ---
@@ -392,7 +246,10 @@ var _torch_until := 0.0
 var _torch_bonus := 0.0
 var _guard_until := 0.0
 var _guard_full := false
+var _drag := Vector3.ZERO           # so schnell reißt ihn eine Kette mit (m/s), noch _drag_t s
+var _drag_t := 0.0
 var _invuln_until := 0.0
+var _burst := 0.0                  # Anteil des Höchstlebens, den er eben verloren hat (Config.burst_cap)
 var _haste_until := 0.0
 
 
@@ -424,6 +281,12 @@ func ally_guard(t: float, full: bool) -> void:
 	_guard_full = full
 
 
+## Kette eines Runenträgers reißt ihn nach `to` (elite.gd).
+func drag_to(to: Vector3) -> void:
+	_drag = (to - global_position) / 0.25
+	_drag_t = 0.25
+
+
 func haste_run(t: float) -> void:
 	_haste_until = _now() + t
 
@@ -448,10 +311,31 @@ func gain_xp(amount: int) -> void:
 	while xp >= xp_for_next_level():
 		xp -= xp_for_next_level()
 		level += 1
+		health += Config.hero_life_per_level
 		leveled_up.emit(level)   # gefeiert wird erst, wenn die Glut in der Leiste ankommt (hud)
 
 
 ## EP, die für die nächste Stufe nötig sind (lv: von dieser Stufe aus, 0 = jetzige).
+## Glut (ember_stream.gd) ist beim Helden angekommen: die Leiste füllt sich, sie heilt ihn, die Laterne bekommt Öl und lodert auf.
+func gather_embers(amount: int) -> void:
+	lantern.feed(amount)
+	heal(max_hp() * Config.ember_heal * (1.0 + armor_sum["heal"]) * amount)
+	runes.feed(amount)
+	get_tree().call_group("hud", "xp_arrived", amount)
+
+
+## Ein einzelnes Korn schlägt ein: Klang steigt, je dichter die Glut kommt.
+var _ember_run := 0
+var _ember_ms := 0
+func ember_hit() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _ember_ms > 900:
+		_ember_run = 0
+	_ember_ms = now
+	_ember_run = mini(_ember_run + 1, 40)
+	Sfx.play("pickup", -15.0, 0.02, 0.7 + 0.02 * _ember_run)
+
+
 func xp_for_next_level(lv := 0) -> int:
 	return Config.xp_first_level + Config.xp_level_step * ((lv if lv > 0 else level) - 1)
 
@@ -473,23 +357,6 @@ func _spawn_number(amount: float, col: Color, prefix := "") -> void:
 
 func has_talisman(id: String) -> bool:
 	return equipped.has(id)
-
-
-## Einen zufälligen, noch nicht gefundenen Talisman finden. source: wer ihn gebracht hat (für die Meldung).
-## Gibt die id zurück ("" = alle schon gefunden -> stattdessen EP).
-func find_talisman(source: String) -> String:
-	var pool := []
-	for id in TalismanData.DEFS:
-		if not talismans.has(id):
-			pool.append(id)
-	if pool.is_empty():
-		gain_xp(8)
-		get_tree().call_group("hud", "toast", "Nothing new – but experience (+8 XP)")
-		return ""
-	var id: String = pool[randi() % pool.size()]
-	gain_talisman(id)
-	get_tree().call_group("hud", "toast", "Talisman: %s (from %s)" % [TalismanData.name_of(id), source], 4.0)
-	return id
 
 
 func gain_talisman(id: String) -> void:
@@ -518,53 +385,71 @@ func toggle_talisman(id: String) -> bool:
 
 
 ## 45. Chat: steckt er in einem Hindernis (Anbau fertig gebaut, alter Spielstand), auf den nächsten freien Fleck.
-func unstick() -> void:
-	var q := PhysicsShapeQueryParameters3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = 0.3
-	cyl.height = 1.0
-	q.shape = cyl
-	q.collision_mask = collision_mask
+## 20.12. (Max: klemmte nach dem Bauen zwischen zwei Gebäuden): der neue Fleck braucht 0,8 m Luft ringsum und liegt
+## außerhalb der Ecke, in der er feststeckt (pocket = Felder, die er von hier aus erreicht).
+func unstick(pocket := {}) -> void:
+	var q := _body_query(BODY_R)
+	var p := global_position + Vector3(0, 0.9, 0)
+	q.transform = Transform3D(Basis(), p)
 	var space := get_world_3d().direct_space_state
-	var p := global_position
-	for r in 17:   # Ringe zu 0,5 m, je 16 Richtungen
-		for i in (16 if r > 0 else 1):
+	if pocket.is_empty() and space.intersect_shape(q, 1).is_empty():
+		return
+	(q.shape as CylinderShape3D).radius = 0.8
+	for r in range(2, 25):   # Ringe zu 0,5 m, je 16 Richtungen
+		for i in 16:
 			var a := TAU * i / 16.0
-			q.transform = Transform3D(Basis(), p + Vector3(sin(a), 0, cos(a)) * r * 0.5 + Vector3(0, 0.9, 0))
+			var o := Vector3(sin(a), 0, cos(a)) * r * 0.5
+			if pocket.has(Vector2i(roundi(o.x * 2.0), roundi(o.z * 2.0))):
+				continue
+			q.transform = Transform3D(Basis(), p + o)
 			if space.intersect_shape(q, 1).is_empty():
-				if r > 0:
-					global_position = q.transform.origin - Vector3(0, 0.9, 0)
+				global_position = q.transform.origin - Vector3(0, 0.9, 0)
 				return
 
 
-## Turm besteigen: oben stehen, nicht laufen, mit mehr Reichweite schießen.
-func climb(tower: Node3D) -> void:
-	on_tower = tower
-	skill_bar.interrupt()
-	velocity = Vector3.ZERO
-	global_position = tower.top_position()
-	Sfx.play("gate", -4.0)
+## BODY_R = Kapsel aus player.tscn (0,4 m), knapp darunter, damit Anlehnen an eine Wand nicht zählt – mit 0,3 m hielt
+## die Prüfung Spalte für frei, durch die der Held nicht passt, und übersah, dass er in einem Haus steckte (20.12.).
+const BODY_R := 0.39
 
 
-## Vom Turm herabsteigen: unten vor dem Turm abstellen.
-func descend() -> void:
-	if on_tower == null:
-		return
-	var spot: Vector3 = on_tower.work_spot()
-	on_tower = null
-	skill_bar.interrupt()
-	global_position = spot
-	Sfx.play("gate", -4.0)
+## Figur als Zylinder (0,1 … 1,7 m hoch, auch niedrige Zäune zählen).
+func _body_query(radius: float) -> PhysicsShapeQueryParameters3D:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = radius
+	cyl.height = 1.6
+	q.shape = cyl
+	q.collision_mask = collision_mask
+	return q
 
 
-## Zusätzliche Reichweite (auf dem Turm).
-func range_bonus() -> float:
-	return on_tower.climb_range_bonus() if on_tower else 0.0
+## Drückt er eine Sekunde gegen etwas, ohne voranzukommen: Felder (0,5 m), die er von hier aus erreicht. Kommt er
+## damit nicht 6 m weit, ist er eingeschlossen -> unstick(Felder). Sonst steht er nur an einer Wand.
+func _check_pocket() -> void:
+	var q := _body_query(BODY_R)
+	var space := get_world_3d().direct_space_state
+	var base := global_position + Vector3(0, 0.9, 0)
+	var seen := {Vector2i.ZERO: true}
+	var todo: Array[Vector2i] = [Vector2i.ZERO]
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_front()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if seen.has(n):
+				continue
+			q.transform = Transform3D(Basis(), base + Vector3(n.x, 0, n.y) * 0.5)
+			if not space.intersect_shape(q, 1).is_empty():
+				continue
+			if n.length_squared() >= 144:   # 6 m weit gekommen: frei
+				return
+			seen[n] = true
+			todo.append(n)
+	unstick(seen)
 
 
 func _die() -> void:
-	on_tower = null
 	health = 0.0
+	_burst = 0.0
 	dead_timer = Config.respawn_delay
 	Sfx.play("death", 0.0, 0.0)
 	model.visible = false
@@ -574,7 +459,6 @@ func _die() -> void:
 
 
 func _respawn() -> void:
-	on_tower = null
 	madness.add(-Config.madness_death_relief)   # der Tod klärt den Geist etwas
 	health = max_hp()
 	lantern.fuel = lantern_max()
@@ -588,6 +472,7 @@ func _respawn() -> void:
 func _physics_process(delta: float) -> void:
 	_dash_cd = maxf(_dash_cd - delta, 0.0)
 	hurt_flash = maxf(hurt_flash - delta, 0.0)
+	_burst = maxf(_burst - Config.burst_refill * delta, 0.0)
 	if protect_timer > 0.0:
 		protect_timer -= delta
 		model.visible = fmod(protect_timer, 0.2) > 0.1 or protect_timer <= 0.0   # blinkt
@@ -596,20 +481,18 @@ func _physics_process(delta: float) -> void:
 		if dead_timer <= 0.0:
 			_respawn()
 		return
-	if rune_stat("regen") > 0.0 and health < max_hp():
-		heal(rune_stat("regen") * delta)   # Runen
-	if _rush_t > 0.0:
-		_rush_t -= delta
 
 	# Am Feuer: langsam heilen, Trage abladen (28. Chat: Tränke entfernt)
 	var src := Lights.refill_source_at(global_position)
 	if src != null:
-		heal(Config.fire_heal_per_second * delta)
+		heal(Config.fire_heal_per_second * vital() * delta)
 		unload()
-	if on_tower:
-		_tower_step(delta)
-		return
+	else:
+		_full_warned = false
+	_dig = ""
 	_gather(delta)
+	if fig and _pray_at == null:   # 23.12.: Der Held schwingt Axt oder Hacke
+		fig.work(_swing if _dig != "" else "", {"wood": "axt", "stone": "hacke"}.get(_dig, ""))
 	if _pray_at:
 		_praying(delta)
 
@@ -619,6 +502,10 @@ func _physics_process(delta: float) -> void:
 		move = camera_rig.screen_to_ground(input)
 		if move.length() > 1.0 or not Config.joystick_analog:
 			move = move.normalized()
+		facing = move.normalized()
+	elif _walk_to != Vector3.INF and _dash_time <= 0.0:   # beim Holzmachen zur nächsten Stelle am Baum
+		var way := _flat(_walk_to) - _flat(global_position)
+		move = Vector3(way.x, 0, way.y).normalized()
 		facing = move.normalized()
 	elif _pray_at:
 		var d := _flat(_pray_at.global_position) - _flat(global_position)
@@ -630,6 +517,10 @@ func _physics_process(delta: float) -> void:
 		var md := _mouse_dir()
 		if md != Vector3.ZERO:
 			facing = md   # 30. Chat: Figur schaut zum Mauszeiger, gelaufen wird mit WASD
+	if not is_evading():
+		_strike_dir = Vector3.ZERO
+	elif _strike_dir != Vector3.ZERO:
+		facing = _strike_dir
 
 	if Input.is_action_just_pressed("dash"):
 		try_dash()
@@ -640,8 +531,7 @@ func _physics_process(delta: float) -> void:
 		if _dash_juice:
 			_dash_step(delta)
 	else:
-		velocity = move * Config.player_speed * (1.0 + gear_bonus("speed") + rune_stat("speed") + (0.3 if _now() < _haste_until else 0.0)
-				+ (rune_stat("rush") if _rush_t > 0.0 else 0.0))   # Lederstiefel, Runen
+		velocity = move * Config.player_speed * (1.0 + armor_sum["speed"] + (0.3 if _now() < _haste_until else 0.0))
 		if Config.road_hero:
 			if _road_fort == null:
 				_road_fort = get_tree().get_first_node_in_group("fortress")
@@ -653,18 +543,47 @@ func _physics_process(delta: float) -> void:
 			var k := maxf(_skid_t, 0.0) / Config.dash_skid
 			velocity = velocity * (1.0 - k) + _dash_dir * Config.dash_speed * 0.3 * k
 
+	if _walk_to != Vector3.INF and _dash_time <= 0.0 and input.length() <= 0.05:   # nicht über die Stelle hinauslaufen
+		velocity = velocity.limit_length(_flat(_walk_to).distance_to(_flat(global_position)) / delta)
+	if _drag_t > 0.0 and not is_dashing():
+		_drag_t -= delta
+		velocity = _drag
+	var mask := collision_mask
+	if _dig == "wood" and (_walk_to == Vector3.INF or _walk_t > 0.3):   # am Stamm schieben ihn die Nachbarbäume nicht weg
+		collision_mask = 0
 	move_and_slide()
+	collision_mask = mask
 	global_position.y = 0.0
 	_stuck_t -= delta
 	if _stuck_t <= 0.0:
 		_stuck_t = 0.5
-		unstick()
+		if _dig != "wood":           # beim Holzmachen darf er zwischen den Stämmen stehen (sonst schöbe es ihn immer wieder weg)
+			unstick()
+	# will er laufen, kommt aber 1 s lang keine 0,5 m voran (auch wenn er zittert): eingeschlossen? (20.12.)
+	if move.length() > 0.3 and _dash_time <= 0.0 and _walk_to == Vector3.INF:
+		if _push_t == 0.0:
+			_push_from = global_position
+		_push_t += delta
+		if _push_t > 1.0:
+			_push_t = 0.0
+			_push_n = _push_n + 1 if global_position.distance_to(_push_from) < 0.5 else 0
+			if _push_n == 1:
+				_check_pocket()
+			elif _push_n >= 3 and respawn_point and not Lights.below:   # Notausgang (Max, 20.12.): 3 s fest -> ans Lagerfeuer
+				_push_n = 0
+				global_position = respawn_point.global_position + Vector3(0, 0, 2.5)
+				get_tree().call_group("hud", "toast", "Stuck – back at the fire", 3.0)
+	else:
+		_push_t = 0.0
+		_push_n = 0
 	# Schritte (21. Chat)
 	var spd := Vector2(velocity.x, velocity.z).length()
 	if spd > 0.8 and _dash_time <= 0.0 and fig and fig.foot_down():   # 54. Chat: Klang beim Aufsetzen des Fußes
 		Sfx.play("step", 0.0, 0.15)
 
 	# Figur in Blickrichtung drehen
+	if _dig != "" and _walk_to == Vector3.INF:
+		facing = Vector3(_dig_at.x - global_position.x, 0, _dig_at.z - global_position.z).normalized()
 	var target_angle := atan2(facing.x, facing.z)
 	model.rotation.y = lerp_angle(model.rotation.y, target_angle, 1.0 - exp(-40.0 * delta))
 	model.scale = model.scale.lerp(_dash_shape(), 0.5)
@@ -701,39 +620,36 @@ func _mouse_dir() -> Vector3:
 	return to.normalized() if to.length() > 0.4 else Vector3.ZERO
 
 
-## Auf dem Turm: steht oben fest, dreht sich zum nächsten Gegner.
-func _tower_step(delta: float) -> void:
-	velocity = Vector3.ZERO
-	global_position = on_tower.top_position()
-	face_nearest_enemy()
-	var target_angle := atan2(facing.x, facing.z)
-	model.rotation.y = lerp_angle(model.rotation.y, target_angle, 1.0 - exp(-40.0 * delta))
-	_fig_step(0.0)
-
-
-# --- 42. Chat: Held mit Skelett -------------------------------------------------------------
-## Baut beim ersten Aufruf die Figur (die alte Kapsel-Figur aus player.tscn bleibt versteckt): dunkle Puppe mit
-## Umrisslinie und Randlicht, Klinge in der rechten Hand (figur.gd), Laternenglas in der linken.
 func _fig_step(spd: float) -> void:
 	if fig == null:
 		for n in ["Body", "Head", "Nose"]:
 			model.get_node(n).visible = false
 		fig = Figur.make(model)
-		for mi: MeshInstance3D in fig.root.find_children("*", "MeshInstance3D", true, false):
-			mi.material_overlay = Lights.rim_material()   # 39. Chat: Randlicht (lesbarer)
+		fig.art.struck.connect(_struck)
+		fig.wear_armor(armor)
+		_umriss = Umriss.add(fig.root, Umriss.HERO)
 		var glow: MeshInstance3D = lantern.get("_glow")
 		if glow:
 			glow.get_parent().remove_child(glow)
-			glow.position = Vector3(0.0, -0.25, 0.0)
-			glow.scale = Vector3.ONE * 0.8
-			fig.attach("hand_l", glow)
+			fig.hang_lantern(glow)
+	if capacity() > Config.carry_capacity:
+		fig.back_frame(carry_total() > 0)
 	fig.update(spd)
+
+
+## Der Stab trifft (22.12.): Sprungschlag bricht den Boden auf, der Wirbel fegt Asche weg.
+func _struck(move: String) -> void:
+	if move == "slam":
+		if camera_rig:
+			camera_rig.impact(0.45)
+	elif move == "spin":
+		ImpactFx.dust(get_parent(), global_position, facing)
 
 
 ## Von skill_bar.gd, sobald ein Feld zu laden beginnt: die Skill-Animation holt aus, ihr Treffmoment fällt aufs Ende.
 func anim_windup(id: String, time: float) -> void:
 	if fig:
-		fig.windup(id if not SkillData.is_support(id) else "support", time)
+		fig.art.windup(id, time)
 
 
 ## Reichweiten-Form „Kreis um dich“ bei Fernkampf (56. Chat): die Figur springt hoch und landet wieder.
@@ -743,25 +659,9 @@ func hop() -> void:
 	tw.tween_property(model, "position:y", 0.0, 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 
-## Kette (42. Chat): zum Gegner nachsetzen (höchstens max_dist, bleibt Config.momentum_stop vor ihm stehen) oder mit
-## back = true von ihm wegspringen. Nutzt die Dash-Bewegung. Gibt zurück, wie lange sie dauert (so lange wartet der Treffer).
-func lunge(e: Node3D, max_dist: float, back := false) -> float:
-	if on_tower or e == null or not is_instance_valid(e) or _dash_time > 0.0:
-		return 0.0
-	var to := e.global_position - global_position
-	to.y = 0.0
-	var dist := max_dist if back else minf(max_dist, to.length() - Config.momentum_stop - e.hit_radius)
-	if dist <= 0.05 or to.length() < 0.1:
-		return 0.0
-	facing = to.normalized()
-	_dash_dir = -facing if back else facing
-	_dash_time = dist / Config.dash_speed
-	return _dash_time
-
-
 ## Form „Ansturm“ (16.12.): dist m nach vorn stürmen, mit der Dash-Bewegung. Gibt zurück, wie lange es dauert.
 func charge(dir: Vector3, dist: float) -> float:
-	if on_tower or _dash_time > 0.0 or dist <= 0.05:
+	if _dash_time > 0.0 or dist <= 0.05:
 		return 0.0
 	facing = dir
 	_dash_dir = dir
@@ -769,19 +669,24 @@ func charge(dir: Vector3, dist: float) -> float:
 	return _dash_time
 
 
+## Der Schlag geht in Richtung dir.
+func face_strike(dir: Vector3) -> void:
+	facing = dir
+	if is_evading():
+		_strike_dir = dir
+
+
 func try_dash() -> void:
-	if on_tower:
-		return   # auf dem Turm kein Dash
 	if _dash_cd > 0.0 or _dash_time > 0.0:
 		return
 	_dash_dir = facing
 	var inp := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if _mouse_aim and inp.length() > 0.05 and camera_rig:
 		_dash_dir = camera_rig.screen_to_ground(inp).normalized()   # mit Maus-Blick: Dash in Laufrichtung
-	skill_bar.interrupt()   # Dash unterbricht den aktuellen Cast
 	facing = _dash_dir
 	_dash_time = Config.dash_duration
-	_dash_cd = Config.dash_cooldown
+	_dash_cd = Config.dash_cooldown * (0.85 if armor_trait("leather") else 1.0)
+	_strike_dir = Vector3.ZERO
 	_dash_juice = true
 	_dash_age = 0.0
 	_ghost_t = 0.0
@@ -791,7 +696,7 @@ func try_dash() -> void:
 	ImpactFx.streaks(get_parent(), self, _dash_dir)
 	if camera_rig:
 		camera_rig.kick()
-	Sfx.play("swing", -4.0, 0.2)
+	Sfx.play("dash")
 	dashed.emit()
 
 
@@ -801,7 +706,7 @@ func _dash_step(delta: float) -> void:
 	_ghost_t -= delta
 	if _ghost_t <= 0.0 and fig:
 		_ghost_t = Config.dash_duration / 3.0
-		ImpactFx.ghost(get_parent(), fig.root.find_children("*", "MeshInstance3D", true, false)[0])
+		ImpactFx.ghost(get_parent(), fig.body)
 	if _dash_time <= 0.0:
 		_dash_juice = false
 		_skid_t = Config.dash_skid
@@ -813,6 +718,8 @@ func _dash_step(delta: float) -> void:
 
 ## Form der Figur: Ausholen (gestaucht) → Dash (lang gestreckt nach vorn) → Rutschen (leicht gestaucht) → normal.
 func _dash_shape() -> Vector3:
+	if _strike_dir != Vector3.ZERO:   # Schlag im Dash: unverzerrt, der Hieb ist das Bild
+		return Vector3.ONE
 	if _dash_juice:
 		return Vector3(1.2, 0.78, 1.2) if _dash_age < 0.04 else Vector3(0.82, 0.9, 1.4)
 	if _skid_t > 0.0:
@@ -822,12 +729,18 @@ func _dash_shape() -> Vector3:
 
 ## Dreht den Hüter zum nächsten Gegner, falls einer in Kampfreichweite ist.
 func face_nearest_enemy() -> void:
-	var e: Node3D = combat.nearest_enemy(Config.combat_range + range_bonus())
+	var e: Node3D = combat.nearest_enemy(Config.combat_range)
 	if e:
 		var to := e.global_position - global_position
 		to.y = 0
 		if to.length() > 0.1:
 			facing = to.normalized()
+
+
+## So viel passt in die Trage; das Rückengestell (Technik) verdoppelt sie.
+func capacity() -> int:
+	var fort := get_tree().get_first_node_in_group("fortress")
+	return Config.frame_capacity if fort and fort.crafting.has_tech("pack_frame") else Config.carry_capacity
 
 
 func carry_total() -> int:
@@ -837,17 +750,19 @@ func carry_total() -> int:
 	return n
 
 
-## Träger (18.12.): welche Sorte ein Träger jetzt abnehmen soll ("" = keine) – ab Config.porter_take Stück,
-## und nur, wenn im Lager dafür Platz ist (sonst ginge sie verloren).
-func porter_load() -> String:
+## Träger (18.12.; 19.12. Max: erst wenn die Trage voll ist, dann der ganze Schwung): Was ein Träger jetzt abnimmt –
+## Holz, Essen, Stein, soweit im Lager Platz ist. Leer = noch nicht voll bzw. nichts abzugeben.
+func porter_load() -> Array:
+	if carry_total() < capacity():
+		return []
 	var fort := get_tree().get_first_node_in_group("fortress")
-	var best := ""
+	var out := []
 	for k in ["wood", "food", "stone"]:
 		var room: float = {"wood": fort.wood_cap() - fort.wood, "food": fort.food_cap() - fort.food,
 				"stone": fort.stone_cap() - fort.stone}[k]
-		if carry[k] >= Config.porter_take and room >= carry[k] and (best == "" or carry[k] > carry[best]):
-			best = k
-	return best
+		if carry[k] > 0 and room >= carry[k]:
+			out.append(k)
+	return out
 
 
 func hand_over(kind: String) -> int:
@@ -859,9 +774,9 @@ func hand_over(kind: String) -> int:
 	return n
 
 
-## Platz, den Waren in der Trage brauchen: Pfeile zählen im Bündel zu 10, alles andere je Stück.
+## Platz, den Waren in der Trage brauchen: Pfeile zählen im Bündel zu 10, Beute (Asche, Schwarzglas, Eisen) gar nicht, alles andere je Stück.
 static func goods_units(g: String, n: int) -> int:
-	return ceili(n / 10.0) if g == "pfeile" else n
+	return ceili(n / 10.0) if g == "pfeile" else 0 if g in ["asche", "schwarzglas", "herz", "eisen"] else n
 
 
 ## Sammeln nur auf Knopfdruck (Wunsch Max, 17. Chat – vorher automatisch beim Stehenbleiben, das störte den Kampf):
@@ -875,13 +790,40 @@ var gather_on := false
 ## Was liegt in Reichweite? "" = nichts, sonst "drop"/"build" (Baustelle: Material abladen bzw. mitbauen), "wood",
 ## "food" oder "stone".
 func gather_kind() -> String:
+	if FirstNight.on():
+		_ort = _find_ort()
+		return "ort" if _ort else ""
 	var site := _build_target()
 	if site != null:
 		return "drop" if _site_gift(site) > 0 else "build"
 	var t := _gather_target()
 	if t[0] != null:
 		return "stone" if t[0].is_in_group("rocks") else t[0].kind
+	_ort = _find_ort()
+	if _ort != null:
+		return "ort"
 	return "wood" if t[1] >= 0 else ""
+
+
+var _ort: Ort = null
+
+func ort_label() -> String:
+	return _ort.label if is_instance_valid(_ort) else ""
+
+
+## Steht er an etwas Bestimmtem (Glas, Treppe …)? Der Heimweg-Riss geht überall und zählt nicht.
+func at_ort() -> bool:
+	return is_instance_valid(_ort) and _ort.reach < INF
+
+
+## Stelle zum Niederknien in Reichweite (Schrein, Treppe, Riss …) oder null.
+func _find_ort() -> Ort:
+	var best: Ort = null
+	if _pray_at == null:
+		for s: Ort in get_tree().get_nodes_in_group("shrines"):
+			if s.global_position.distance_to(global_position) < s.reach and (best == null or s.reach < best.reach) and s.ready_now() and FirstNight.allows(s):
+				best = s
+	return best
 
 
 ## Knopf „Sammeln“ gedrückt: an/aus.
@@ -894,9 +836,10 @@ func toggle_gather() -> void:
 	if site != null:
 		_unload_at_site(site)
 		gather_on = site.has_site_work()
-	elif gather_kind() != "" and not on_tower:
+	elif gather_kind() == "ort":
+		pray(_ort)
+	elif gather_kind() != "":
 		gather_on = true
-		_full_warned = false
 
 
 ## 55. Chat (Max): Der Held packt an Baustellen mit an – die Baustelle, an der er steht und bauen oder Material aus
@@ -906,7 +849,7 @@ func _build_target() -> Node3D:
 	if fort == null:
 		return null
 	var p: Vector3 = global_position - fort.global_position
-	for b in fort.sites():
+	for b in fort.construction.sites():
 		var a: Array = b.rect()
 		if (b.has_site_work() or _site_gift(b) > 0) and p.x > a[0] - 1.5 and p.x < a[2] + 1.5 \
 				and p.z > a[1] - 1.5 and p.z < a[3] + 1.5:
@@ -952,39 +895,50 @@ func _unload_at_site(b: Node3D) -> void:
 	get_tree().call_group("hud", "toast", "Delivered to the site: " + ", ".join(parts))
 
 
+## [Stein oder Pilze, Baum]. Ein angefangener Baum bleibt es bis zum Stumpf, auch wenn der Held dabei an etwas anderem
+## vorbeikommt. Sonst Stein, dann Holz, dann Pilze (Max, 27.12.: nicht erst Nahrung sammeln, wenn er Holz hacken soll).
 func _gather_target() -> Array:
-	var node: Node3D = null
-	var tree := -1
 	var forest := get_tree().get_first_node_in_group("forest")
-	for r in get_tree().get_nodes_in_group("resources"):
-		if r.is_available() and _flat(r.global_position).distance_to(_flat(global_position)) < Config.gather_range:
-			node = r
-			break
-	if node == null:
-		for r in get_tree().get_nodes_in_group("rocks"):
-			if r.is_available() and _flat(r.global_position).distance_to(_flat(global_position)) < r.reach():
-				node = r
-				break
-	if node == null and forest:
-		tree = forest.nearest(global_position, Config.gather_range)
-	return [node, tree]
+	if forest and _dig_tree >= 0 and forest.has_wood(_dig_tree):
+		return [null, _dig_tree]
+	for r in get_tree().get_nodes_in_group("rocks"):
+		if r.is_available() and _flat(r.global_position).distance_to(_flat(global_position)) < r.reach():
+			return [r, -1]
+	var tree: int = forest.nearest(global_position, Config.gather_range) if forest else -1
+	if tree < 0:
+		for r in get_tree().get_nodes_in_group("resources"):
+			if r.is_available() and _flat(r.global_position).distance_to(_flat(global_position)) < Config.gather_range:
+				return [r, -1]
+	return [null, tree]
+
+
+var _dig := ""                     # was der Held gerade abbaut (wood, stone)
+var _dig_at := Vector3.ZERO
+var _dig_tree := -1
+var _swing := ""                   # Bewegung dazu ("" = geht oder wartet, Werkzeug in der Hand)
+var _walk_to := Vector3.INF        # Platz am Baum, zu dem er gerade geht (forest.work_at)
+var _walk_best := INF              # so nah war er schon dran …
+var _walk_t := 0.0                 # … und seit so vielen s kommt er nicht näher (dann drängt er sich zwischen den Bäumen durch)
 
 
 func _gather(delta: float) -> void:
-	if velocity.length() >= 0.1 and gather_on:
+	if gather_on and (Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.05 or _dash_time > 0.0
+			or (velocity.length() >= 0.1 and _walk_to == Vector3.INF and _dig_tree < 0)):
 		gather_on = false              # losgelaufen: Sammeln vorbei (neu bestätigen)
+	_walk_to = Vector3.INF
 	if not gather_on:
 		_gather_key = ""
+		_dig_tree = -1
 		_ring().hide_ring()
 		return
-	var site := _build_target()
+	var site := _build_target() if _dig_tree < 0 else null
 	if site != null:
 		_gather_key = ""
 		if skill_bar.running and not skill_bar.waiting and (not skill_bar.always or combat.enemy_near()):
 			_ring().hide_ring()          # wie beim Sammeln: solange die Leiste kämpft, ruht das Bauen
 			return
 		var fort := get_tree().get_first_node_in_group("fortress")
-		fort.site_work(site, delta * Config.hero_build_rate)
+		fort.construction.site_work(site, delta * Config.hero_build_rate)
 		_ring().show_at(site.global_position, site.site_fraction(), Color(1, 0.8, 0.45), 2.5)
 		if site.built:
 			gather_on = false
@@ -995,6 +949,7 @@ func _gather(delta: float) -> void:
 	var tree: int = t[1]
 	var forest := get_tree().get_first_node_in_group("forest")
 	var key := str(node.get_instance_id()) if node else ("tree%d" % tree if tree >= 0 else "")
+	_dig_tree = tree
 	if key != _gather_key:
 		_gather_key = key
 		_gather_t = 0.0
@@ -1002,13 +957,13 @@ func _gather(delta: float) -> void:
 		gather_on = false
 		_ring().hide_ring()
 		return
-	if carry_total() >= Config.carry_capacity:
+	if carry_total() >= capacity():
 		_ring().hide_ring()
 		var fort0 := get_tree().get_first_node_in_group("fortress")
-		if fort0 and fort0.porters_on() > 0 and porter_load() != "":
+		if fort0 and ((fort0.transport.porters_on() > 0 and not porter_load().is_empty()) or (is_instance_valid(fort0.mule) and fort0.mule.serves(self))):
 			return   # 18.12.: ein Träger kommt gleich und nimmt es ab – weitersammeln
 		gather_on = false
-		get_tree().call_group("hud", "toast", "Hands full (%d)" % Config.carry_capacity)
+		get_tree().call_group("hud", "toast", "Hands full (%d)" % capacity())
 		return
 	if skill_bar.running and not skill_bar.waiting and (not skill_bar.always or combat.enemy_near()):
 		# 16. Chat (Max): nicht gleichzeitig schießen und sammeln – solange die Leiste kämpft, ruht das Sammeln
@@ -1017,27 +972,66 @@ func _gather(delta: float) -> void:
 		return
 	var kind: String = ("stone" if node.is_in_group("rocks") else node.kind) if node else "wood"
 	var fort := get_tree().get_first_node_in_group("fortress")
-	var need: float = Config.gather_seconds * (fort.tool_factor(kind) if fort else 1.0)   # Werkzeuge
+	var need: float = Config.gather_seconds * (fort.crafting.tool_factor(kind) if fort else 1.0)   # Werkzeuge
+	if tree >= 0:
+		_chop_tree(forest, tree, need, delta)
+		return
 	_gather_t += delta
 	# Ladekreis um das, was gerade abgebaut wird
-	var col: Color = {"wood": Color(1, 0.75, 0.45), "food": Color(0.5, 1, 0.85), "stone": Color(0.8, 0.8, 0.9)}[kind]
-	var spot: Vector3 = node.global_position if node else forest.tree_pos(tree)
-	var rr: float = (node.radius + 0.5) if node and node.is_in_group("rocks") else 1.0
-	_ring().show_at(spot, _gather_t / need, col, rr)
+	if kind == "stone":
+		_dig = kind
+		_dig_at = node.global_position
+		_swing = "TreeChopping"
+	_ring().show_at(node.global_position, _gather_t / need, GATHER_COLOR[kind], (node.radius + 0.5) if kind == "stone" else 1.0)
 	if _gather_t >= need:
 		_gather_t = 0.0
-		var ok: bool = node.take_one() if node else forest.take_one(tree)
-		if ok:
-			carry[kind] += 1
-			Run.count("gathered")
-			if kind == "food":
-				Sfx.play("pickup", -6.0)   # Holz und Stein: Holzhacken/Spitzhacke kommen aus forest/rock_node (21. Chat)
-			var num := Label3D.new()
-			num.set_script(preload("res://scripts/damage_number.gd"))
-			num.setup(1, col)
-			num.text = "+1 " + {"wood": "Wood", "food": "Food", "stone": "Stone"}[kind]
-			get_parent().add_child(num)
-			num.global_position = global_position + Vector3(0, 2.4, 0)
+		var got: int = node.take(capacity() - carry_total()) if node is Remains else int(node.take_one())
+		if got > 0:
+			_gathered(kind, got)
+			if kind != "stone":
+				Sfx.play("pickup", -6.0)   # Stein: Spitzhacke kommt aus rock_node (21. Chat)
+
+
+const GATHER_COLOR := {"wood": Color(1, 0.75, 0.45), "food": Color(0.5, 1, 0.85), "stone": Color(0.8, 0.8, 0.9)}
+func _gathered(kind: String, n: int) -> void:
+	carry[kind] += n
+	Run.count("gathered", n)
+	runes.gathered()
+	var num := Label3D.new()
+	num.set_script(preload("res://scripts/damage_number.gd"))
+	num.setup(n, GATHER_COLOR[kind])
+	num.text = "+%d %s" % [n, {"wood": Goods.name_of("holz"), "food": "Food", "stone": "Stone"}[kind]]
+	get_parent().add_child(num)
+	num.global_position = global_position + Vector3(0, 3.5 if kind == "wood" else 2.4, 0)   # Holz: über der Schrift vom Baum
+
+
+## Holz machen (23.12.): Er geht von selbst zu der Stelle, an der der Baum gerade ist, und haut zu. Gearbeitet wird mit jedem
+## Hieb, der trifft; wie weit der Baum ist, merkt sich der Wald (forest.hit).
+func _chop_tree(forest: Node3D, tree: int, need: float, delta: float) -> void:
+	var w: Array = forest.work_at(tree, self)
+	var far := _flat(w[0]).distance_to(_flat(global_position))
+	var working := _swing.begins_with("Hieb")
+	_dig = "wood"
+	_dig_at = w[1]
+	_swing = w[2]
+	if far < _walk_best - 0.05 or far > _walk_best + 0.5:
+		_walk_best = far
+		_walk_t = minf(_walk_t, 0.31)   # drängt er sich schon durch, bleibt es dabei, bis er da ist
+	if far > (0.4 if working else 0.12) and _walk_t < 2.5:
+		_walk_t += delta
+		_walk_to = w[0]
+		_swing = ""
+	elif far <= 0.4:
+		_walk_t = 0.0
+	_ring().hide_ring()   # wie weit er ist, sieht man am Baum selbst
+	if _swing == "":
+		return
+	_gather_t += delta / need
+	if fig and fig.tool_hit():
+		var got: int = forest.hit(tree, self, _gather_t, capacity() - carry_total())
+		_gather_t = 0.0
+		if got > 0:
+			_gathered("wood", got)
 
 
 var _gather_ring: Node3D = null
@@ -1045,34 +1039,74 @@ var _gather_ring: Node3D = null
 # --- Beten am Holzaltar (18.12., Max) ------------------------------------------------------------------------------
 var _pray_at: Node3D = null        # Altar, an dem der Held gerade kniet
 var _pray_t := 0.0
+var _pray_hp := 0.0                # Leben beim Hinknien (Ort: ein Treffer bricht ab)
 
 
 ## Knopf im Gebäude-Menü: knien, der Wahnsinn sinkt gleichmäßig über Config.pray_seconds (Max: smooth).
 ## Weglaufen bricht ab – was bis dahin gesunken ist, bleibt, das Gebet des Tages ist aber verbraucht.
+## 24.12.: an einem Ort (Schrein, Treppe, Riss …) geschieht danach, was der Ort vorgibt.
 func pray(altar: Node3D) -> void:
+	if altar is Ort and altar.seconds <= 0.0:
+		altar.done.call(self)
+		return
 	_pray_at = altar
 	_pray_t = 0.0
-	altar.prayed_day = get_tree().get_first_node_in_group("fortress").day
+	_pray_hp = health
+	if altar is Ort:
+		altar.begun.call()
+	else:
+		altar.prayed_day = get_tree().get_first_node_in_group("fortress").day
 	if fig:
-		fig.work("Fixing_Kneeling")
+		fig.work(altar.move if altar is Ort else "Fixing_Kneeling")
 	Sfx.play("choir", -8.0)
 
 
 func _praying(delta: float) -> void:
-	if Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.05 or not is_instance_valid(_pray_at):
+	var ort := _pray_at as Ort
+	if Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.05 or not is_instance_valid(_pray_at) \
+			or (ort and health < _pray_hp):
 		_end_prayer()
-		get_tree().call_group("hud", "toast", "Prayer interrupted")
+		if ort:
+			ort.stopped.call()
+		get_tree().call_group("hud", "toast", "Interrupted", 2.5, true)
 		return
-	var calm: float = Config.altar_madness[clampi(_pray_at.level, 1, 3) - 1]
-	var dt := minf(delta, Config.pray_seconds - _pray_t)
+	var calm: float = 0.0 if ort else Config.altar_madness[clampi(_pray_at.level, 1, 3) - 1]
+	var secs := ort.seconds if ort else Config.pray_seconds
+	var dt := minf(delta, secs - _pray_t)
 	_pray_t += dt
-	madness.add(-calm * dt / Config.pray_seconds)
-	_ring().show_at(_pray_at.global_position, _pray_t / Config.pray_seconds, Color(0.75, 0.55, 1.0), 2.5)
-	if _pray_t < Config.pray_seconds:
+	madness.add(-calm * dt / secs)
+	_ring().show_at(_pray_at.global_position, _pray_t / secs, Color(1.0, 0.5, 0.2) if ort else Color(0.75, 0.55, 1.0), 2.5)
+	if _pray_t < secs:
 		return
 	Sfx.play("bell", -6.0)
+	if ort:
+		_end_prayer()
+		ort.done.call(self)
+		return
 	get_tree().call_group("hud", "toast", "Your mind clears – madness −%d" % int(calm))
 	_end_prayer()
+
+
+## Heimweg-Schrein: der Held (samt Trage) und die Träger, die ihm folgen, stehen am Lagerfeuer.
+func go_home(said := "The embers carried you home") -> void:
+	var fire := respawn_point.global_position + Vector3(0, 0, 2.5)
+	for r in get_tree().get_nodes_in_group("residents"):
+		if r.haul.porter and r.global_position.distance_to(global_position) < 20.0:
+			r._path.clear()
+			r.global_position = fire + Vector3(randf_range(-2.0, 2.0), 0, randf_range(0.5, 2.0))
+	global_position = fire
+	velocity = Vector3.ZERO
+	ImpactFx.dust(get_parent(), fire, Vector3.UP)
+	get_tree().call_group("hud", "toast", said, 4.0)
+
+
+## Vierte Stufe (Fortress.way) oder null.
+var _village: Fortress
+
+func way(id: String) -> Building:
+	if _village == null:
+		_village = get_tree().get_first_node_in_group("fortress") as Fortress
+	return _village.way(id) if _village else null
 
 
 func _end_prayer() -> void:
@@ -1092,7 +1126,7 @@ func _ring() -> Node3D:
 
 ## Am Feuer (und per Knopf im Vorratslager): Trage in die Festung abladen.
 func unload() -> void:
-	if carry_total() == 0:
+	if carry_total() == 0 and goods.is_empty():
 		return
 	var fort := get_tree().get_first_node_in_group("fortress")
 	if fort == null:
@@ -1102,24 +1136,31 @@ func unload() -> void:
 		fort.pleas.hero_brought(k, gave[k])   # 19.12.: Botengang für einen Bewohner
 	var parts := []
 	if gave["wood"] > 0:
-		parts.append("+%d wood" % gave["wood"])
+		parts.append("+%d %s" % [gave["wood"], Goods.name_of("holz").to_lower()])
 	if gave["food"] > 0:
 		parts.append("+%d food" % gave["food"])
 	if gave["stone"] > 0:
 		parts.append("+%d stone" % gave["stone"])
 	for g in goods.keys():   # 57. Chat: am Gebäude abgeholte Waren
-		var n := mini(goods[g], int(fort.room_for(g)))
+		var n := mini(goods[g], int(fort.transport.room_for(g)))
 		if n > 0:
 			fort.add_good(g, n)
 			goods[g] -= n
 			parts.append("+%d %s" % [n, Goods.name_of(g)])
 		if goods[g] <= 0:
 			goods.erase(g)
-	if not parts.is_empty():
-		get_tree().call_group("hud", "toast", "Unloaded: " + ", ".join(parts))
-	elif carry_total() > 0 and not _full_warned:
+	var left := goods.keys().map(func(g): return Goods.name_of(g))
+	for k in ["wood", "food", "stone"]:
+		if carry[k] > 0:
+			left.append(k)
+	var txt := "Unloaded: " + ", ".join(parts) if not parts.is_empty() else ""
+	if not left.is_empty() and (txt != "" or not _full_warned):   # einmal je Besuch am Feuer
 		_full_warned = true
-		get_tree().call_group("hud", "toast", "Storage full – build a Storehouse!")
+		txt += ("\n" if txt != "" else "") + "Storage full for %s – build or improve a Storehouse" % ", ".join(left)
+	if not parts.is_empty():
+		fort.hearth.fire("hort", fort.stockpile.global_position)
+	if txt != "":
+		get_tree().call_group("hud", "toast", txt)
 
 
 func _flat(v: Vector3) -> Vector2:

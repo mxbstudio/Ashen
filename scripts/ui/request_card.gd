@@ -1,5 +1,5 @@
 ## 19.12. (Denkende Bewohner): kleine Karte, wenn das Dorf den Hüter um etwas bittet – das Spiel läuft weiter.
-## Wer spricht, was er sagt, zwei bis drei Antworten. Inhalt kommt von fortress.current_request() (Dorfrat, Bewohner).
+## Wer spricht, was er sagt, zwei bis drei Antworten. Inhalt kommt von fortress.labor.current_request() (Dorfrat, Bewohner).
 extends PanelContainer
 
 var _req := {}
@@ -12,7 +12,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # verschwindet, solange ein Menü das Spiel anhält
 	add_to_group("touch_blockers")
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_theme_stylebox_override("panel", UiStyle.box(Color(0.05, 0.04, 0.035, 0.88), Color(0.85, 0.65, 0.4, 0.6)))
+	add_theme_stylebox_override("panel", UiStyle.panel())
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	add_child(v)
@@ -30,7 +30,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var f := get_tree().get_first_node_in_group("fortress")
-	var r: Dictionary = f.current_request() if f and not get_tree().paused else {}
+	var r: Dictionary = f.labor.current_request() if f and not get_tree().paused else {}
 	if r.get("key", "") != _req.get("key", ""):
 		_req = r
 		_fill()
@@ -38,9 +38,9 @@ func _process(_delta: float) -> void:
 		visible = not _req.is_empty()
 	if visible:
 		var vp := get_viewport_rect().size
-		var w := minf(UiStyle.column(vp).size.x - 32.0, 620.0)
+		var w := minf(UiStyle.column(vp).size.x - 140.0, 620.0)   # links und rechts frei (Symbole oben rechts)
 		size = Vector2(w, 0)
-		position = Vector2(vp.x - w - 20.0 if vp.x > vp.y * 1.2 else (vp.x - w) / 2.0, 150.0 + UiStyle.safe_top(get_viewport()))
+		position = Vector2(vp.x - w - 20.0 if vp.x > vp.y * 1.2 else (vp.x - w) / 2.0, maxf(150.0 + UiStyle.safe_top(get_viewport()), get_tree().get_first_node_in_group("hud").top_end + 8.0))
 
 
 func _fill() -> void:

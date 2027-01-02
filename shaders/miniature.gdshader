@@ -15,18 +15,15 @@ uniform float soft = 0.3;        // so weit (Bildhöhe) nimmt die Unschärfe obe
 uniform float blur = 7.0;        // Unschärfe in Bildpunkten am Rand
 uniform float darkness = 0.75;   // so dunkel wird der Rand (0 = gar nicht, 1 = schwarz)
 uniform float wave = 1.0;        // wie stark die Grenze wabert (0 = ruhig)
-uniform float saturation = 1.3;
-uniform float contrast = 1.1;
-// 60. Chat, Stufe 2 „Düster“: Farbe nur im Licht – Schatten kalt und entsättigt, Licht warm und farbig, tieferes
-// Schwarz (S-Kurve), Ecken dunkler, feine Körnung. 0 = Bild wie vorher.
+// 60. Chat, Stufe 2 „Düster“: dunkle Ecken und feine Körnung, in der Gruft dazu Farbe nur im Licht, Schatten kalt und entsättigt
 uniform float grade = 1.0;
 uniform float grain = 1.0;
-uniform float ash_world = 1.0;
-uniform vec3 haze = vec3(0.0); // 17.12. Dunst in der Ferne: oben verschwimmt das Bild in diese Farbe statt in Schwarz (0 = wie vorher)
-uniform float moon = 0.0;      // 17.12. Mondnacht: Holz und Dächer behalten im warmen Feuerschein ihre Farbe (Aschewelt nur im Dunkeln)
+uniform float bloom = 1.0;       // Überstrahlen von Glut und Feuer (0 = aus)
+uniform float gruft = 0.0;       // 1 = in der Gruft: düstere Farbabstufung (grade) und ganz dunkler Rand
+uniform float coarse = 1.0;      // Bildpunkte je gezeichnetem Punkt der 3D-Welt (Battery Saver zeichnet sie gröber)
 // 16.12. (Max) Wahnsinn kippt das Bild ins Negativ, verschmiert und doppelt – auch am Tag (0 … 1)
 uniform float pull = 2.0;      // 16.12. (Max) Stufenaufstieg: Negativ außerhalb dieses Rands, zieht sich in den Helden (2 = aus)
-uniform float madness = 0.0;   // 15.12. (Max) Aschewelt: matte Farben werden grau, nur Glut, Blut und Magie bleiben farbig
+uniform float madness = 0.0;
 
 // 15.12. (Max: diagonaler Flacker-Streifen am Handy): Zufall ohne sin() – sin() großer Zahlen (Bildpunkt × 311) rechnen
 // Handy-Grafikchips ungenau, dann wird die Körnung entlang schräger Linien gleich und flackert als Streifen.
@@ -49,6 +46,27 @@ float vnoise(vec2 p) {
 	return 0.5 + mix(mix(g00, g10, u.x), mix(g01, g11, u.x), u.y);
 }
 
+// Kantenglättung (FXAA): läuft an der Kante entlang statt in alle Richtungen zu verwischen
+vec3 smooth_at(vec2 uv, vec2 px) {
+	const vec3 L = vec3(0.299, 0.587, 0.114);
+	vec3 m = texture(screen_tex, uv).rgb;
+	float nw = dot(texture(screen_tex, uv + vec2(-1.0, -1.0) * px).rgb, L);
+	float ne = dot(texture(screen_tex, uv + vec2(1.0, -1.0) * px).rgb, L);
+	float sw = dot(texture(screen_tex, uv + vec2(-1.0, 1.0) * px).rgb, L);
+	float se = dot(texture(screen_tex, uv + vec2(1.0, 1.0) * px).rgb, L);
+	float mm = dot(m, L);
+	float lo = min(mm, min(min(nw, ne), min(sw, se)));
+	float hi = max(mm, max(max(nw, ne), max(sw, se)));
+	if (hi - lo < max(0.012, hi * 0.07)) return m;
+	vec2 d = vec2(-((nw + ne) - (sw + se)), (nw + sw) - (ne + se));
+	float r = max((nw + ne + sw + se) * 0.03, 0.002);
+	d = clamp(d / (min(abs(d.x), abs(d.y)) + r), vec2(-8.0), vec2(8.0)) * px;
+	vec3 a = 0.5 * (texture(screen_tex, uv - d / 6.0).rgb + texture(screen_tex, uv + d / 6.0).rgb);
+	vec3 b = a * 0.5 + 0.25 * (texture(screen_tex, uv - d * 0.5).rgb + texture(screen_tex, uv + d * 0.5).rgb);
+	float lb = dot(b, L);
+	return lb < lo || lb > hi ? a : b;
+}
+
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	vec2 px = SCREEN_PIXEL_SIZE;
@@ -64,7 +82,7 @@ void fragment() {
 	// im Übergang flimmert das Bild leicht (wie Hitze oder Nebel)
 	float band = b * (1.0 - b) * 4.0;
 	uv += vec2(sin(TIME * 1.7 + d.y * 38.0), cos(TIME * 1.3 + d.x * 38.0)) * px * 2.5 * band * wave;
-	vec3 col = texture(screen_tex, uv).rgb;
+	vec3 col = smooth_at(uv, px * coarse);
 #ifndef SHARP
 	if (b > 0.01 && blur > 0.0) {
 		// 15.12. (FPS): 9 statt 17 Proben, dafür eine Stufe gröbere Mipmap – sieht gleich weich aus
@@ -78,20 +96,40 @@ void fragment() {
 		col = sum / 9.0;
 	}
 #endif
-	float l = dot(col, vec3(0.299, 0.587, 0.114));
-	float lit = smoothstep(0.04, 0.42, l);                     // 0 = Schatten, 1 = im Licht
-	col = mix(vec3(l), col, mix(saturation, mix(0.35, 1.2, lit), grade));
-	if (ash_world > 0.0) {
-		float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
-		float keep = smoothstep(0.18, 0.42, sat) * smoothstep(0.12, 0.35, max(col.r, max(col.g, col.b)));
-		keep = max(keep, moon * lit * smoothstep(0.0, 0.08, col.r - col.b));   // warm angeleuchtet = Farbe bleibt
-		col = mix(col, mix(vec3(l) * vec3(0.97, 0.98, 1.02), col, keep), ash_world);
+#ifndef SHARP
+	// 24.12. (Max: alles weicher): ein weicher Filmschein über dem ganzen Bild
+	vec3 veil = vec3(0.0);
+	for (int i = 0; i < 8; i++) {
+		float a = float(i) * 0.785 + 0.3;
+		vec2 o = vec2(cos(a), sin(a)) * px;
+		veil += (textureLod(screen_tex, uv + o * 7.0, 2.5).rgb * 0.55 + textureLod(screen_tex, uv + o * 26.0, 4.5).rgb * 0.45) / 8.0;
 	}
-	col = mix(col, vec3(l) * vec3(0.72, 0.86, 1.18), moon * (1.0 - lit) * 0.8);   // Mondnacht: Schatten kalt blaugrau
-	col = (col - 0.5) * contrast + 0.5;
-	col *= mix(vec3(1.0), mix(vec3(0.78, 0.86, 1.04), vec3(1.07, 0.98, 0.86), lit), grade);   // kalt … warm
-	col = clamp(col, 0.0, 1.0);
-	col = mix(col, col * col * (3.0 - 2.0 * col), 0.3 * grade);   // S-Kurve: Schwarz tiefer, Licht kräftiger
+	col = mix(col, 1.0 - (1.0 - col) * (1.0 - veil * 0.55), mix(0.25, 0.55, gruft));
+	// 24.12. Überstrahlen: nur Glut und Feuer bluten in die Umgebung (grobe Mipmaps des Bildes, drei Zugriffe)
+	vec3 g1 = textureLod(screen_tex, uv, 3.0).rgb;
+	vec3 g2 = textureLod(screen_tex, uv, 4.5).rgb;
+	vec3 g3 = textureLod(screen_tex, uv, 6.0).rgb;
+	vec3 gl = g1 * smoothstep(0.25, 0.7, g1.r - g1.b) * 0.35 + g2 * smoothstep(0.14, 0.5, g2.r - g2.b) * 0.4 + g3 * smoothstep(0.08, 0.35, g3.r - g3.b) * 0.4;
+	col += gl * vec3(1.0, 0.62, 0.35) * bloom * (1.0 - col);
+#endif
+	if (gruft > 0.0) {   // über Tage bleiben die sanften Mitteltöne der Aschewelt
+		// 22.12. Blut: tiefes Rot ist fast ohne Helligkeit und würde zu Schwarz entsättigt. Glut hat mehr Grün als Blau, Blut nicht.
+		vec3 raw = col;
+		float top = max(col.r, 0.001);
+		float blood = smoothstep(0.50, 0.66, (col.r - max(col.g, col.b)) / top) * smoothstep(0.13, 0.06, (col.g - col.b) / top) * smoothstep(0.04, 0.12, col.r) * smoothstep(0.88, 0.72, col.r);
+		float l = dot(col, vec3(0.299, 0.587, 0.114));
+		float lit = smoothstep(0.04, 0.42, l);                     // 0 = Schatten, 1 = im Licht
+		col = mix(vec3(l), col, mix(1.3, mix(0.35, 1.2, lit), grade));
+		// matte Farben werden grau, nur Glut, Blut und Magie bleiben farbig
+		float high = max(col.r, max(col.g, col.b));
+		float keep = smoothstep(0.18, 0.42, high - min(col.r, min(col.g, col.b))) * smoothstep(0.12, 0.35, high);
+		col = mix(vec3(l) * vec3(0.90, 1.0, 1.01), col, keep);
+		col = (col - 0.5) * 1.1 + 0.5;
+		col *= mix(vec3(1.0), mix(vec3(0.72, 0.94, 0.97), vec3(1.02, 1.0, 0.95), lit), grade);   // kalter Dunst … fahles Licht
+		col = clamp(col, 0.0, 1.0);
+		col = mix(col, col * col * (3.0 - 2.0 * col), 0.3 * grade);   // S-Kurve: Schwarz tiefer, Licht kräftiger
+		col = mix(col, raw * vec3(0.95, 0.7, 0.7), blood);
+	}
 	float mk = smoothstep(0.2, 1.0, madness);
 	if (mk > 0.0) {
 		vec3 src = texture(screen_tex, uv).rgb;
@@ -118,11 +156,11 @@ void fragment() {
 		col += vec3(1.0) * (1.0 - smoothstep(0.0, 0.012, abs(e - pull)));   // feiner heller Rand
 	}
 	float vig = smoothstep(0.45, 0.95, length(d * vec2(1.0, 1.25)));
-	col *= 1.0 - vig * 0.4 * grade;
-	col += (hash(FRAGCOORD.xy + fract(TIME * 7.3) * 113.0) - 0.5) * 0.045 * grain * grade;
+	col *= 1.0 - vig * 0.45 * grade;
+	col += (hash(FRAGCOORD.xy + fract(TIME * 7.3) * 113.0) - 0.5) * 0.045 * grain * grade * mix(0.4, 1.0, gruft);
 	// Dunkelheit folgt der Unschärfe, mit rauchigen Schlieren im Übergang
 	float side = smoothstep(0.3, 0.75, abs(d.x)) * 0.45;   // an den Seiten nur leicht dunkler
 	float dk = clamp(max(smoothstep(inner + 0.08, inner + soft + 0.15, rw), side) + (n - 0.5) * 0.35 * band * wave, 0.0, 1.0);
-	col = mix(col, vec3(0.015, 0.012, 0.025) + haze * smoothstep(0.02, -0.12, d.y), dk * darkness);
+	col = mix(col, vec3(0.015, 0.012, 0.025), dk * darkness * mix(0.08, 1.0, gruft));
 	COLOR = vec4(col, 1.0);
 }

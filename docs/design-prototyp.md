@@ -30,7 +30,7 @@ macht Spaß. Vor allem: Fühlt sich die Skill-Leiste gut an, und erzeugt das sch
 - **Belagerung**: alle 8 min, Vorzeichen (Feuer flackert, Grollen), dann Glocke. Nur das Tor nimmt Schaden;
   Bewohner und Wachturm verteidigen. Tor fällt → ein Bewohner stirbt.
 - **Sieg**: Boss besiegen, danach die letzte Belagerung halten.
-- **Steuerung**: Hochformat. Touch-Joystick (untere Hälfte), Dash (unterbricht Cast, unverwundbar), Trank.
+- **Steuerung**: Hochformat. Touch-Joystick (untere Hälfte), Dash (unverwundbar, Angriffe laufen weiter), Trank.
   Tastatur: WASD, Leertaste, Q.
 
 ## Technik

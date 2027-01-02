@@ -25,19 +25,8 @@ func _build() -> void:
 	hunt_interval = 2.0
 	_side = 1.0 if randf() < 0.5 else -1.0
 	_throw_t = randf_range(1.0, Config.slinger_interval)
-	# 16.12.: hagere Frau im Bauernkleid, Beutel mit Glut an der Hüfte
-	use_figure("Female_Peasant", 0.9, {"spine_01": Vector3(0.85, 1.0, 0.85), "neck_01": Vector3(0.9, 1.4, 0.9)}, 0.95,
-			{"idle": "Zombie_Idle", "walk": "Walk", "run": "Jog_Fwd"})
-	var pouch := SphereMesh.new()
-	pouch.radius = 0.1
-	pouch.height = 0.2
-	pouch.radial_segments = 6
-	pouch.rings = 3
-	var p := MeshInstance3D.new()
-	p.mesh = pouch
-	p.material_override = make_mat(Color(0.8, 0.35, 0.1))
-	p.position = Vector3(0.16, -0.05, 0.05)
-	_fig.attach("pelvis", p)
+	# 22.12.: Hexe mit Knochenmaske, Glutkorb auf dem Rücken, Glut in der Wurfhand
+	use_figure("schleuderin", 1.8, 0.95, {"idle": "Zombie_Idle", "walk": "Walk", "run": "Jog_Fwd"})
 	add_collision(0.35, 1.3)
 
 
@@ -69,9 +58,9 @@ func _pick_target() -> void:
 	var fort := get_tree().get_first_node_in_group("fortress")
 	if fort == null:
 		return
-	var cands: Array = fort.defenders() + fort.guards()
+	var cands: Array = fort.defense.defenders() + fort.defense.guards()
 	for r in fort.residents:
-		if r.is_alive() and (r.is_on_watch() or r.is_exposed()) and not cands.has(r):
+		if r.is_alive() and (r.fight.is_on_watch() or r.is_exposed()) and not cands.has(r):
 			cands.append(r)
 	var best_d := INF
 	for r in cands:
@@ -113,6 +102,8 @@ func _siege_think(delta: float) -> Vector3:
 	if v.length() > 1.5 and global_position.distance_to(aim.global_position) > Config.slinger_range * 0.9:
 		return v.normalized() * speed
 	_throw_t -= delta
+	if _throw_t <= 0.45 and not _fig.acting():
+		pose("throw", _throw_t)   # holt aus, das Geschoss fliegt im Treffmoment los
 	if _throw_t <= 0.0:
 		_throw_t = Config.slinger_interval * randf_range(0.85, 1.15)
 		_throw(aim)
@@ -128,5 +119,4 @@ func _throw(aim: Node3D) -> void:
 	var is_gate := aim == siege_gate
 	var dmg := Config.slinger_gate_damage if is_gate else Config.slinger_damage * power * Config.resident_damage_factor
 	shot.launch(global_position + Vector3(0, 1.6, 0), aim, dmg, self, is_gate)
-	pose("throw", 0.6)   # Wurfbewegung
 	Sfx.play_at("sling", global_position, 0.0, 0.12)   # 25. Chat (vorher Schuss)

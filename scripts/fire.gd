@@ -1,9 +1,10 @@
 ## Das Feuer: großes warmes Licht. In seiner Nähe füllt sich die Laterne auf.
 ## Brennt nur, solange die Festung Holz hat. Wenig Holz -> kleinerer Lichtkreis.
 ## omen = true lässt es unruhig flackern (Vorzeichen einer Belagerung, Etappe 7).
+## 31.12. (endloser Lauf): Es hat ein eigenes Leben. Fällt das Tor, treten Eindringlinge es aus (tread); ist es aus, ist der
+## Lauf vorbei. Bei Tag erholt es sich, und alle Config.fire_grow_every überstandenen Nächte reicht sein Licht dauerhaft weiter.
 extends Node3D
 
-@export var light_radius := 10.0      # so weit reicht der Lichtkreis
 @export var refill_range := 3.5       # so nah muss der Hüter ran, um aufzufüllen
 
 var _light: OmniLight3D
@@ -11,11 +12,14 @@ var _flames: Array[MeshInstance3D] = []
 var _ring: MeshInstance3D
 var _t := 0.0
 var omen := false
+var strength := 1.0                   # First Night: 1 = es brennt, darunter glimmt nur noch ein Rest
+var life := 100.0                     # Prozent
+var _room := 0.0                      # so viel können sie ihm gerade nehmen (höchstens Config.fire_tread_max je Sekunde)
+var _hit := 0.0                       # 1 = eben getreten: duckt sich
 var _fort: Node
 
 
 func _ready() -> void:
-	light_radius = Config.fire_light_radius
 	refill_range = Config.fire_refill_range
 	_build()
 	Lights.register(self)
@@ -25,13 +29,32 @@ func _exit_tree() -> void:
 	Lights.unregister(self)
 
 
+## Lichtkreis bei vollem Leben und genug Holz; jede Laterne draußen an einem Ort (unmaking.gd) nimmt ihm einen Meter.
+func full_radius() -> float:
+	return Config.fire_light_radius + (Config.fire_grow * mini((_fort.day - 1) / Config.fire_grow_every, 10) - Unmaking.it.lamps.size() if _fort else 0.0)
+
+
 func get_light_radius() -> float:
 	if _fort == null:
-		return light_radius
+		return full_radius()
 	if not _fort.is_fire_burning():
 		return 0.0
-	# unter 5 Holz schrumpft der Lichtkreis
-	return light_radius * lerpf(0.55, 1.0, clampf(_fort.wood / 5.0, 0.0, 1.0))
+	# unter 5 Holz schrumpft der Lichtkreis, ebenso wenn es ausgetreten wird
+	return full_radius() * strength * _fort.hearth.light() * lerpf(0.55, 1.0, minf(clampf(_fort.wood / 5.0, 0.0, 1.0), life / 100.0))
+
+
+## Ein Eindringling tritt hinein.
+func tread(amount: float) -> void:
+	amount = minf(amount, _room)
+	if amount <= 0.0 or life <= 0.0:
+		return
+	_room -= amount
+	life -= amount
+	_hit = 1.0
+	ImpactFx.sparks(get_parent(), global_position + Vector3(0, 0.8, 0), 8)
+	Sfx.play_at("ignite", global_position, -2.0, 0.15)
+	if life <= 0.0:
+		_fort.quench()
 
 
 func can_refill_at(pos: Vector3) -> bool:
@@ -52,22 +75,10 @@ func _build() -> void:
 	body.add_child(shape)
 	add_child(body)
 
-	# Feuerstelle: 3D-Modell mit Max' gemaltem Bild (41. Chat, Bild 4 m breit, Mitte 0,6 m hoch), Flamme gemalt mit
-	# Rauschen in harten Farbstufen
-	add_child(LookProp.model("3d/feuerstelle", load("res://assets/look/3d/feuerstelle.res"), 4.0,
-			Vector2(0.5, 0.5 + 0.6 * LookProp.CAM.y.y / 4.0)))
-	var flame_mat := ShaderMaterial.new()
-	flame_mat.shader = preload("res://shaders/look_flame.gdshader")
-	flame_mat.set_shader_parameter("noise_tex", preload("res://shaders/smoke_noise.png"))
-	for i in 2:
-		var q := QuadMesh.new()
-		q.size = Vector2(1.3, 1.7) * (1.0 - i * 0.3)
-		q.center_offset.y = q.size.y * 0.5          # Fuß unten, damit die Flamme nach oben wächst
-		var flame := MeshInstance3D.new()
-		flame.mesh = q
-		flame.material_override = flame_mat
-		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		flame.position = Vector3((i - 0.5) * 0.25, 0.25, 0) + LookProp.CAM.z * 1.1   # vor das Bild
+	add_child(LookProp.building("feuerstelle"))   # drei Zungen aus shaders/look_flame.gdshader davor
+	for i in 3:
+		var flame := LookProp.flame(Vector2(1.7, 2.5) * [1.0, 0.72, 0.55][i],
+				Vector3([0.0, 0.3, -0.28][i], 0.12, [0.0, 0.1, 0.12][i]) + LookProp.CAM.z * 1.1, i * 0.37)   # vor das Bild
 		add_child(flame)
 		_flames.append(flame)
 
@@ -90,7 +101,7 @@ func _build() -> void:
 
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.6, 0.3)
-	_light.omni_range = light_radius * 1.2
+	_light.omni_range = Config.fire_light_radius * 1.2
 	_light.omni_attenuation = 0.7
 	_light.light_energy = 2.2
 	_light.shadow_enabled = false
@@ -101,7 +112,12 @@ func _build() -> void:
 func _process(delta: float) -> void:
 	if _fort == null:
 		_fort = get_tree().get_first_node_in_group("fortress")
+		_fort.fire = self
 	_t += delta
+	_room = minf(_room + Config.fire_tread_max * delta, Config.fire_tread_max)
+	_hit = maxf(_hit - delta * 2.5, 0.0)
+	if life < 100.0 and _fort.phase() != "night":
+		life = minf(life + Config.fire_heal * delta, 100.0)
 	var r := get_light_radius()
 	if r <= 0.0:
 		_light.visible = false
@@ -113,7 +129,7 @@ func _process(delta: float) -> void:
 	if omen:
 		# unruhiges Flackern: Vorzeichen der Belagerung
 		flicker += (sin(_t * 5.3) * sin(_t * 13.1)) * 0.45
-	var size_k := r / light_radius
+	var size_k := r / full_radius() * (1.0 - 0.25 * _hit)
 	_light.light_energy = 2.2 * (1.0 + flicker) * lerpf(0.6, 1.0, size_k)
 	_light.omni_range = r * 1.2 * (1.0 + flicker * 0.3)
 	for i in _flames.size():

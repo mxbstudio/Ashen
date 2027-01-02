@@ -14,9 +14,10 @@ const SoundPanel := preload("res://scripts/ui/sound_panel.gd")
 const ENTRIES := [
 	# 28. Chat (Wunsch Max): auf die wichtigsten ~40 Werte gekürzt – alle übrigen stehen weiter in config.gd.
 	["View & Tech"],
-	["Grim colors (color only in light)", "look_grade", 0, 1.5, 0.05, "0 = image as before"],
-	["Film grain", "look_grain", 0, 2, 0.1, "only with grim colors"],
+	["Dark corners and film grain", "look_grade", 0, 1.5, 0.05, "0 = off"],
+	["Film grain", "look_grain", 0, 2, 0.1, "only with dark corners"],
 	["Impact (camera shake)", "impact", 0, 2, 0.1, "0 = off, 1 = normal"],
+	["Blood", "blood", 0, 2, 0.25, "splatter on hits, pools under the dead; 0 = off"],
 	["Camera width m (zoom)", "camera_width", 8, 32, 1, "also: two fingers, +/− or mouse wheel"],
 	["Wall in front of the hero: opacity", "wall_fade_alpha", 0.05, 1, 0.05, "1 = never see-through (previously 0.18)"],
 	["Readable on (1) / off (0)", "readable", 0, 1, 1, "little blur, more base light, calmer ground, rim light"],
@@ -25,13 +26,9 @@ const ENTRIES := [
 	["Attackers visible s", "attacker_reveal", 0, 6, 0.5, "after a hit on the hero, also behind/in the dark"],
 	["Shadows on (1) / off (0)", "shadows", 0, 1, 1, "Trees, rocks, buildings"],
 	["Graphics: 3D resolution", "render_scale", 0.3, 1.0, 0.05, "less = more FPS, controls stay sharp"],
-	["Ash world (dull colors grey)", "look_ashworld", 0, 1, 0.1, "0 = off, embers and firelight stay colored"],
-	["Moonlit night", "look_moonlight", 0, 1, 0.1, "cold blue moonlight instead of black, warm wood in firelight; 0 = off"],
-	["Haze in the distance", "look_haze", 0, 1, 0.1, "cold veil at the top of the screen; 0 = off"],
-	["Wet ground", "look_wet", 0, 1, 0.1, "puddles and damp earth shine in fire and moonlight; 0 = off"],
+	["Cold mist", "look_haze", 0, 1, 0.1, "pale fog above ground; 0 = off"],
 	["Figure shadows from fire m", "shadow_figure", 0, 0.5, 0.02, "hero and residents cast long shadows; 0 = off"],
-	["Engraving at the light's edge", "look_engrave", 0, 1, 0.1, "0 = off"],
-	["Soft light edges", "light_fade", 0, 1.5, 0.1, "Light, sight circle, engraving fade out long; 0 = short like up to #423"],
+	["Soft light edges", "light_fade", 0, 1.5, 0.1, "Light and sight circle fade out long; 0 = short like up to #423"],
 	["Graphics: automatic resolution", "render_auto", 0, 1, 1, "1 = draw coarser briefly at low FPS"],
 	["Graphics: light map m per point", "light_map_m", 0.05, 0.5, 0.05, "more = more FPS, softer shadows"],
 	["PC controls: size", "ui_scale_pc", 0.4, 1.2, 0.1, "Phone: always 1"],
@@ -44,7 +41,7 @@ const ENTRIES := [
 	["Start & Supplies"],
 	["Residents at start", "residents_start", 1, 12, 1, "after restart"],
 	["Wood at start", "fire_wood_start", 5, 60, 5, "after restart"],
-	["Wood reserve for the fire", "fire_wood_reserve", 0, 30, 1, "below this, nobody takes wood (previously 5)"],
+	["Wood reserve for the fire", "fire_wood_reserve", 0, 30, 1, "below this, nobody takes wood (previously 10)"],
 	["Grain at start", "food_start", 5, 300, 5, "after restart"],
 	["Fire: seconds per wood", "fire_seconds_per_wood", 5, 60, 5, ""],
 	["Food: seconds per resident", "food_seconds_per_person", 60, 600, 30, ""],
@@ -58,6 +55,9 @@ const ENTRIES := [
 	["Goods"],
 	["Farm: growth until ripe (s)", "field_grow_seconds", 60, 1800, 60, ""],
 	["Farm: grain per grid field", "field_yield", 1, 8, 1, ""],
+	["Mushroom beds: s per mushroom", "mushroom_bed_seconds", 30, 300, 10, ""],
+	["Residents: madness per mushroom eaten", "shroom_madness", 0, 30, 1, ""],
+	["Cookfire: porridge per grain", "kitchen_porridge", 1, 4, 1, ""],
 	["Bakery: s per bake", "bakery_seconds", 5, 120, 5, ""],
 	["Bakery with mill: s per bake", "mill_bake_seconds", 5, 120, 5, ""],
 	["Milk per cow per day", "milk_per_cow", 0, 10, 0.5, ""],
@@ -71,9 +71,22 @@ const ENTRIES := [
 	["Attackers per siege", "siege_size", 4, 50, 2, ""],
 	["Increase per siege", "siege_growth", 0, 20, 1, ""],
 	["Enemies stronger per day (+)", "enemy_power_per_day", 0.0, 0.3, 0.01, "0,08 = +8 %"],
+	["Enemy life: share of that growth", "enemy_life_share", 0.0, 1.0, 0.1, "damage always grows fully"],
+	["The darkness learns: at most (+)", "dread_max", 0.0, 4.0, 0.25, "0 = never adapts to the village; from night 6"],
+	["A second wave turns the night: chance", "turn_chance", 0, 1, 0.05, "from night 8, only if the gate held well"],
+	["The Gravecaller comes: chance", "gravecaller_chance", 0, 1, 0.05, "from night 8, never with a boss"],
+	["Breach: residents who may die", "raid_deaths", 0, 1, 0.05, "share of the village, the rest barricade themselves"],
+	["The world is unmade: from night", "unmake_from", 0, 20, 1, "0 = never; a place falls every other night"],
+	["The world is unmade: every … nights", "unmake_every", 1, 10, 1, ""],
+	["The Keeper in the ruin: health on night 5", "keeper_hp", 100, 3000, 50, "+100 per night"],
+	["The Keeper in the ruin: damage", "keeper_damage", 4, 80, 2, ""],
 	["Max enemies at once", "max_enemies", 4, 30, 2, "Performance!"],
+	["Rune bearers from night", "elite_night", 2, 20, 1, "enemies with a rune and its power; not on horde nights"],
+	["Horde: Crawlers per wave", "horde_max", 50, 500, 50, "Performance! From the next horde night"],
+	["Horde every night on (1) / off (0)", "horde_always", 0, 1, 1, "to try it out; not on boss nights"],
 	["Gate health", "gate_health", 50, 600, 25, "from the next repair"],
-	["Nights until victory", "nights_to_win", 2, 60, 1, ""],
+	["Avatar every … nights", "avatar_every", 2, 60, 1, ""],
+	["Fire: % lost per second when trodden", "fire_tread_max", 0, 10, 0.5, "with 4 or more intruders in it"],
 	["Boss every … nights", "boss_night_every", 0, 25, 1, "0 = none"],
 	["Ash rain: chance per day", "rain_chance", 0, 1, 0.05, "from day 3, not on boss nights"],
 	["Ash rain: more attackers", "rain_more", 0, 1, 0.05, "0,3 = +30 %"],
@@ -81,8 +94,10 @@ const ENTRIES := [
 	["Legacy: ash per night", "erbe_per_night", 0, 20, 1, ""],
 	["Night boss: health", "siege_boss_hp", 200, 5000, 100, "first boss"],
 	["Small boss: health", "miniboss_hp", 100, 2000, 50, "first"],
-	["Pack Leader: loot chance", "loot_mini_chance", 0, 1, 0.05, "rune or talisman"],
-	["Night boss: loot chance", "loot_boss_chance", 0, 1, 0.05, "rune or talisman"],
+	["Pack Leader: talisman chance", "loot_mini_chance", 0, 1, 0.05, "a rune always drops"],
+	["Night boss: talisman chance", "loot_boss_chance", 0, 1, 0.05, "a rune always drops"],
+	["Runes: strength", "rune_damage", 0, 3, 0.1, "1.2 = as measured"],
+	["Runes: embers to awaken", "rune_wake", 1, 60, 1, "1 per weak enemy"],
 	["Sight"],
 	["Darkness at night", "darkness_night", 0, 1, 0.02, "1 = black"],
 	["Fully visible in the dark up to m", "sight_near", 0, 10, 0.5, ""],
@@ -94,6 +109,7 @@ var _value_labels := {}
 var _changes_label: Label
 var _menu_button: Button
 var _save_button: Button             # „Speichern“ oben rechts (55. Chat, Wunsch Max)
+var _main_button: Button            # „Menu“ = zum Hauptmenü
 
 
 func _ready() -> void:
@@ -120,7 +136,10 @@ func _ready() -> void:
 	_box.add_theme_constant_override("separation", 10)
 	scroll.add_child(_box)
 	_box.add_child(UiStyle.label("Adjust Values", 40, Color(1, 0.8, 0.45)))
-	_box.add_child(UiStyle.label("Change with − / +, then “Next” and try it out.", 22, Color(1, 1, 1, 0.6)))
+	_box.add_child(UiStyle.label("Change with − / +, then “Close” and try it out.", 22, Color(1, 1, 1, 0.6)))
+	_switch("power_save", "Graphics: Battery Saver  (30 FPS, cooler phone)", "Graphics: Full Glory  (all effects, warmer phone)")   # 21.12.
+	_switch("reflections", "Reflections: On  (real, more work for the phone)", "Reflections: Off  (simple glow on wet ground)")   # 2.1.
+	_switch("perf_card", "Measure frame rate: On  (card after each siege)", "Measure frame rate: Off")   # 31.12.
 	for e in ENTRIES:
 		if e.size() == 1:
 			var h := UiStyle.label(e[0], 30, Color(1, 0.75, 0.4))
@@ -137,19 +156,9 @@ func _ready() -> void:
 	reset.pressed.connect(_reset_all)
 	_box.add_child(reset)
 	UiStyle.pass_touch(_box)
-	# fester "Weiter"-Knopf unten
-	var done := UiStyle.button("Next", Color(0.5, 0.9, 0.5), 32, Vector2(0, 100))
-	done.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	done.offset_left = 24
-	done.offset_right = -24
-	UiStyle.keep_in_column(done, 24)
-	done.offset_top = -130
-	done.offset_bottom = -30
-	done.pressed.connect(close)
-	add_child(done)
+	UiStyle.foot(self, close)
 	# kleiner Knopf oben rechts zum Öffnen (über der Rohstoff-Leiste, dreizehnter Chat)
-	_menu_button = UiStyle.button("Values", Color(0.7, 0.7, 0.8), 15, Vector2(76, 28))
-	_menu_button.add_to_group("touch_blockers")
+	_menu_button = UiStyle.icon_button("values")
 	_menu_button.pressed.connect(open)
 	add_sibling.call_deferred(_menu_button)
 	# Klang-Menü (vierzehnter Chat) – eigener Knopf „Klänge“ links daneben
@@ -158,26 +167,28 @@ func _ready() -> void:
 	sounds.name = "Sounds"
 	sounds.touch_controls = touch_controls
 	add_sibling.call_deferred(sounds)
-	_save_button = UiStyle.button("Save", Color(0.6, 0.85, 1.0), 15, Vector2(76, 28))
-	_save_button.add_to_group("touch_blockers")
+	_save_button = UiStyle.icon_button("save")
 	_save_button.pressed.connect(func(): get_tree().call_group("save", "manual_save"))
 	add_sibling.call_deferred(_save_button)
+	_main_button = UiStyle.icon_button("menu")
+	_main_button.pressed.connect(func(): get_tree().call_group("main_menu", "open_from_game"))
+	add_sibling.call_deferred(_main_button)
 
 
 func _process(_delta: float) -> void:
-	if _menu_button.is_inside_tree():
-		var vp := get_viewport_rect().size
-		_menu_button.size = _menu_button.custom_minimum_size
-		_menu_button.position = Vector2(UiStyle.column(vp).end.x - _menu_button.size.x - 6.0,
-				1.0 + UiStyle.safe_top(get_viewport()))   # oben rechts
-		var show := not get_tree().paused
-		if _menu_button.visible != show:
-			_menu_button.visible = show
-		if _save_button.is_inside_tree():
-			_save_button.size = _save_button.get_combined_minimum_size()
-			_save_button.position = _menu_button.position + Vector2(_menu_button.size.x - _save_button.size.x,
-					_menu_button.size.y + 4.0)   # unter „Werte“
-			_save_button.visible = show
+	UiStyle.place_corner(_menu_button, 1)
+	UiStyle.place_corner(_save_button, 2)
+	UiStyle.place_corner(_main_button, 3)
+
+
+## Breiter Knopf, der einen Wert an- und ausschaltet.
+func _switch(key: String, on: String, off: String) -> void:
+	var b := UiStyle.button(on if Config.get(key) else off, Color(1.0, 0.75, 0.4), 26, Vector2(0, 80))
+	b.pressed.connect(func():
+		Config.set(key, not Config.get(key))
+		Config.keep_as_default(key)
+		b.text = on if Config.get(key) else off)
+	_box.add_child(b)
 
 
 func _row(e: Array) -> Control:
