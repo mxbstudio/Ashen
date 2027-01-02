@@ -8,15 +8,17 @@ var goal := Vector3.ZERO
 var eyes := Vector3.INF
 var pose := ""
 var pace := 3.0
+var look := ""
 var _fall := 0.0
 
 
-static func make(parent: Node, look: String, at: Vector3, kettle := true) -> RoadFolk:
+static func make(parent: Node, body: String, at: Vector3, kettle := true) -> RoadFolk:
 	var f := RoadFolk.new()
 	parent.add_child(f)
 	f.global_position = at
 	f.goal = at
-	f.fig = Figur.make(f, look)
+	f.look = body
+	f.fig = Figur.make(f, body)
 	if kettle:
 		f.fig.attach("hand_l", RoadLamp.kettle())
 	return f
@@ -38,6 +40,10 @@ func say(text: String) -> void:
 	Resident.speak(self, text)
 
 
+func sob() -> void:
+	Sfx.play_at("sob", global_position, 0.0, 0.06, 1.1 if look.ends_with("_w") else 0.92)
+
+
 func drop() -> void:
 	_fall = maxf(_fall, 0.01)
 
@@ -51,12 +57,12 @@ func lie() -> void:
 
 
 ## Einen Schritt zum Ziel; true = angekommen (dann tut er pose und schaut auf eyes).
-static func stride(who: Node3D, body: Figur, to: Vector3, speed: float, act: String, look: Vector3, delta: float) -> bool:
+static func stride(who: Node3D, body: Figur, to: Vector3, speed: float, act: String, see: Vector3, delta: float) -> bool:
 	var way := to - who.global_position
 	way.y = 0.0
 	var there := way.length() < 0.05
 	var go := minf(way.length(), speed * delta)
-	var face := look - who.global_position if there and look != Vector3.INF else way
+	var face := see - who.global_position if there and see != Vector3.INF else way
 	if not there:
 		who.global_position += way.normalized() * go
 	if Vector2(face.x, face.z).length() > 0.05:

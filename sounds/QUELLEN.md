@@ -135,3 +135,12 @@ blast 260, chain 300, scream 330, sling 340), der Schlag kommt jetzt sofort. **N
 | dash_1 (65 ms Vorlauf ab, Höhen −5 dB, weich ausgeblendet) | ESM_MVG_fx_movement_one_shot_slow_dash_2_cloak_armed_whoosh_hard | `20582cbb-a0df-43f6-a83a-0e41b7e00b95` |
 
 **1.1.2027:** gruft_choir (Orgel, die von selbst atmet) und gruft_roost (Wind im Turm, Flügel, ferne Krähen aus crow_1) sind gerechnet, nicht gekauft: `tools/klang/gruft_klang.py`.
+
+**2.1.2027 (Max: „Ja, 4 Credits“), Laternenstraße:** ohne Vorlauf, −16 LUFS, Spitzen begrenzt.
+
+| Datei | Original bei Splice (Epic Stock Media) | Asset-UUID |
+|---|---|---|
+| collapse_1 | ESM_EMWI_FX_impact_earth_immediate_dark_rumble_crash_deep_09 | `b183ead0-a77a-4d63-bbb9-2b5b5c9ada01` |
+| sob_1 | ESM_Ghost_Vocal_One_Shot_Crying_Dry_Short_Quiet_Cry | `9937334f-dd2a-4d5c-85d3-bad984522893` |
+| pour_1 (ein Fünftel tiefer und langsamer, Höhen ab: dickes Fett statt Wasser) | ESM_FG_FX_…_water_pour_milking_pail_1_liquid_cow_bucket_metal_pan | `016c1926-3ada-4ad3-bae2-258d940dab86` |
+| snuff_1 (Höhen gedämpft, gekürzt) | ESM_GB_fx_foley_one_shot_firebrst_flame_extinguish_long_02_burn_fire_flame | `be8286c8-b9be-4c83-b449-d6349cabdb14` |

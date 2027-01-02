@@ -211,6 +211,7 @@ func _kindle() -> void:
 	Lights.cold_flash(_fire.global_position, 9.0, AshFx.EMBER, 2.0)
 	ImpactFx.sparks(get_parent(), _fire.global_position + Vector3(0, 1.0, 0), 60)
 	ImpactFx.shockwave(get_parent(), _fire.global_position + Vector3(0, 0.25, 0))
+	Sfx.play("pour", 2.0, 0.05)
 	Sfx.play("slam", -2.0, 0.05)
 	get_tree().call_group("camera", "impact", 0.7)
 	create_tween().tween_property(_fire, "strength", 1.0, 1.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

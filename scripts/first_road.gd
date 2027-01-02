@@ -52,6 +52,7 @@ var _along := PackedFloat32Array() # je Gitterpunkt: m vom Tor …
 var _beside := PackedFloat32Array()# … und m hinter dem Seitenrand
 var _limit := 0.0                  # weiter voraus lässt ihn das Dunkel noch nicht
 var _veil := 0.0
+var _sob_t := 4.0                  # so lange, bis wieder einer weint
 var _died := 0.0
 var _horde: Horde
 
@@ -122,6 +123,7 @@ func _kettle() -> void:
 		_night._drop_place()
 		l.lit = true
 		EmberStream.release(_hero, _hero.global_position + Vector3(0, 1, 0), 0, Vector3.ZERO, l, true)
+		Sfx.play("pour", 0.0, 0.05)
 		Sfx.play_at("ignite", l.global_position, 0.0, 0.0))
 	await _until(func(): return l.lit, "Fill the lamp", func(): return l.global_position + Vector3(0, 1.4, 0), "", 2.0)
 	await _pause(0.8)
@@ -162,6 +164,7 @@ func _arrow() -> void:
 			return "Light Arrow")
 	await _until(func(): return _s() < 138.0 or got[0], "Walk on", _ahead)
 	walkers[0].say("Lem. Oh, Lem.")
+	walkers[0].sob()
 	await _until(func(): return got[0], "Take it", func(): return at + Vector3(0.9, 0, 0.5), "", 3.0)
 	walkers[0].say("Take it. He has no more use for it.")
 	await _pause(1.0)
@@ -196,6 +199,7 @@ func _edda() -> void:
 	await _until(func(): return _s() < 100.5, "Walk on", _ahead)
 	await _dies(8, 103)
 	walkers[1].say("Edda!")
+	walkers[1].sob()
 	await _pause(2.0)
 
 
@@ -349,7 +353,7 @@ func _dies(i: int, s: float) -> void:
 		l.fat -= _dt / 3.2
 		await tick
 	l.lit = false
-	Sfx.play_at("dust", l.global_position, 2.0, 0.1)
+	Sfx.play_at("snuff", l.global_position, 4.0, 0.06)
 	await _pause(0.9)
 	_want = s
 	await _until(func(): return l._fall > 0.6)
@@ -441,8 +445,14 @@ func _join(i: int) -> void:
 
 
 ## Sie gehen hinter ihm; wird gekämpft, bleiben sie zurück; beim Feuer stellen sie sich darum.
-func _folk_step() -> void:
+func _folk_step(delta: float) -> void:
 	var fight := not _foes.is_empty()
+	_sob_t -= 0.0 if fight else delta
+	if _sob_t <= 0.0:
+		_sob_t = randf_range(6.0, 11.0)
+		var near := _keepers.keys().filter(func(i): return i != 10 and _keepers[i].global_position.distance_to(_hero.global_position) < 18.0)
+		if not near.is_empty():    # Lem weint nicht mehr
+			_keepers[near.pick_random()].sob()
 	for i in walkers.size():
 		var w := walkers[i]
 		if _night.step > FirstNight.ROAD:
@@ -569,8 +579,7 @@ func _crack_step(delta: float) -> void:
 		_next = maxf(_want, _s() + BACK)
 		_crack = 0.0
 		_lay(_field(_edge), _field(_next))
-		Sfx.play("slam", -3.0, 0.08)
-		Sfx.play("omen", -7.0, 0.05)
+		Sfx.play("collapse", 0.0, 0.08)
 		get_tree().call_group("camera", "impact", 0.55)
 		for i in 5:
 			ImpactFx.dust(_main, LanternRoad.at(_next + 1.0 + i, randf_range(-6.0, 6.0)), Vector3.UP)
@@ -595,7 +604,7 @@ func _crack_step(delta: float) -> void:
 # --- Ablauf ----------------------------------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	_folk_step()
+	_folk_step(delta)
 	_hero.lantern.fat = move_toward(_hero.lantern.fat, brim, delta * 0.5)
 	if not _hero.is_alive():
 		return
@@ -642,7 +651,7 @@ func stand_up() -> void:
 func go_dark() -> void:
 	for l: RoadLamp in [lamps[4], lamps[3], lamps[2], lamps[1], lamps[0]]:
 		l.lit = false
-		Sfx.play_at("dust", l.global_position, -4.0, 0.1)
+		Sfx.play_at("snuff", l.global_position, 0.0, 0.1)
 		await get_tree().create_timer(0.35, false).timeout
 		if lamps.is_empty():
 			return

@@ -279,8 +279,8 @@ func _process(delta: float) -> void:
 		var n: Node3D = _nodes[i]
 		if n is RoadLamp:
 			var lit: bool = _spots[i][3] < _burns and _spots[i][2] in _paid
-			if lit and not n.lit and n.global_position.distance_to(_hero.global_position) < 25.0:
-				Sfx.play_at("ignite", n.global_position, -10.0, 0.1)
+			if lit != n.lit and n.global_position.distance_to(_hero.global_position) < 25.0:
+				Sfx.play_at("ignite" if lit else "snuff", n.global_position, -10.0 if lit else -4.0, 0.1)
 			n.lit = lit
 			n.fat = 0.25 if _spots[i][2] in dry else 1.0
 

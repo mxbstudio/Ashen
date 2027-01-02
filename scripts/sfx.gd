@@ -74,6 +74,11 @@ const SOUNDS := [
 	["chime", "Combo notes", "three rising notes before a combo lands", 1, -11.0],
 	["toll", "Combo strike", "a combo lands", 1, -4.0],
 	["howl", "Howl", "now and then at night, far off in the dark", 1, -20.0],
+	# 2.1.: die Laternenstraße
+	["collapse", "Ground breaks", "Lantern road: the world falls away", 1, -5.0],
+	["sob", "Sobbing", "Lantern road: those who keep the lamps", 1, -14.0],
+	["pour", "Tallow", "Tallow poured into a lamp or the fire", 1, -10.0],
+	["snuff", "Flame dies", "A lantern on the road goes out", 1, -12.0],
 ]
 const MUSIC := ["musicday", "musicnight", "musicpulse", "musicmarch", "musicstorm"]   # laufen auf den Taktschlag gleich
 const LOOPS := ["wind", "stream", "crackle"] + MUSIC   # laufen als Schleife
